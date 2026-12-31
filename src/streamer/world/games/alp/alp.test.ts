@@ -17,10 +17,13 @@ function begins(kept?: unknown): { s: State; r: Rules; goes(keys: Input | 'hands
   } }
 }
 
-it('the first key wakes him, and W alone takes him out of the cellar and to the first bell in half a minute', () => {
+// No key had ended the film: the engine's keys are taken from him while he sleeps, and the rules had looked at those (2026-12-31).
+it('the first key wakes him at once, and W alone takes him out of the cellar and to the first bell in half a minute', () => {
   const { r, goes } = begins()
   expect(goes({}, () => false, 60)).toBe(60)
   expect(r.first?.is).toBe('sleeps')
+  goes({ drive: 1 }, () => false, 2)
+  expect(r.first?.is).not.toBe('sleeps')
   expect(goes({ drive: 1 }, () => r.bells.length > 0, 60 * 30)).toBeLessThan(60 * 30)
 })
 
