@@ -7,6 +7,7 @@ import { MAPS } from '../../maps'
 import { create, eyeOf, step } from '../../ride'
 import type { Eye, Input, State, V3 } from '../../types'
 import { LAP, trackAt, trackNear } from './line'
+import { pitOf } from './pit'
 import { SIZES } from './racerdraw'
 import { frameOf, racersOf } from './racers'
 import { onTray } from './tray'
@@ -41,6 +42,23 @@ it('throws whoever holds W and nothing else over the gap, wherever on the road h
     }
     expect(s.moments.filter((m) => m.kind === 'fall'), `start ${k}`).toEqual([])
     expect(trackNear(s.ride.at[0], s.ride.at[2], s.ride.at[1]).s).toBeGreaterThan(234)
+  }
+})
+
+// Regression (2026-12-30): whoever rolled over the zebra while the ducks waited was braked to a walk by the first honk; and the pit has to let go of him again, whatever comes.
+it('waves whoever holds W and nothing else through the pit, once, and on through the cone and over the gap', () => {
+  for (const seed of [1, 2, 3]) {
+    const s = create(w, { seed, ride: 'wheel', at: w.spots['rally.gate']! })
+    let slowest = 99
+    for (let i = 0; i < 60 * 45 && !(trackNear(s.ride.at[0], s.ride.at[2], s.ride.at[1]).s > 225 && !s.ride.air); i++) {
+      step(w, s, { drive: 1 })
+      if (!s.held && i > 200 && i < 560) slowest = Math.min(slowest, s.ride.v)
+    }
+    expect(slowest, `seed ${seed}: on the way to the box`).toBeGreaterThan(5)
+    expect(s.held ?? null).toBe(null)
+    expect(pitOf(s)?.n).toBe(1)
+    expect(s.moments.filter((m) => m.kind === 'fall'), `seed ${seed}`).toEqual([])
+    expect(trackNear(s.ride.at[0], s.ride.at[2], s.ride.at[1]).s).toBeGreaterThan(225)
   }
 })
 
