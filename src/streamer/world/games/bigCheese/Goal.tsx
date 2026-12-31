@@ -25,8 +25,9 @@ const THERE = 20, FOOT = 14, WAY = 288, BEND = 34, RAMP = 262
 /** So near the way he is on it, and so far from it he is not any more; and as long as he falls he is where he was before, for then he is out over the edge. Without that the number went
  * up and down by 50 with every tumble on the road round the foot. */
 const NEAR = { on: 6, off: 10, falls: 45 }
-/** Behind his back it changes over to the other side only when that is the shorter way round by so much. */
-const TURNS = 0.35
+/** Behind his back it changes over to the other side only when that is the shorter way round by so much, and has been for so many ticks: "right, left, right, left, all the time 415 m; probably the beach is exactly behind me,
+ * but it does not tell me so. Annoyed, lost" (a stranger, 2026-12-31). */
+const TURNS = 0.35, SURE = 50
 /** How much of the picture it keeps clear at each side; and under it stands his face. */
 const EDGE = { x: 0.06, top: 0.1, low: 0.46 }
 /** Both ways up end at the ring: it hangs over that, and nothing that is written on it is covered. */
@@ -91,7 +92,7 @@ function upThere(r: Rules, s: State, on: Here | null): Where {
  * goal is (2026-12-29). With somebody on top it is where he wants to go, of two of them the nearer one: "the cake has been riding with me for 90 s and nothing ever says where to"
  * (2026-12-31). But whoever is on his way up the mountain is told how far that is. */
 export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w, shot }) => {
-  const was = useRef({ on: false, side: 0, who: '', tick: 0, to: [0, 0, 0] as V3 }).current
+  const was = useRef({ on: false, side: 0, other: 0, who: '', tick: 0, to: [0, 0, 0] as V3 }).current
   if (s.auto || s.hang || s.place === 'under' || s.fall?.kind === 'drop' || r.pause || r.end || r.won || r.flag || s.inside || s.held === 'sky' || homeOf(s)?.sits || climbOf(s) || (inFinale(s) && !calledBack(s)) || (r.open && !r.open.out) || storyOf(s)?.show || hasTheStage(s)) return null
   const p = s.ride.at
   const falls = s.fall || refereeOf(s)?.off
@@ -116,7 +117,9 @@ export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w
   const [away, right] = [sub(to, shot.at), cross(sub(shot.aim, shot.at), shot.up)]
   const aside = dot(away, right) / (Math.hypot(...away) * Math.hypot(...right) || 1)
   if (at) was.side = 0
-  else if (!was.side || was.side * aside < -TURNS) was.side = Math.sign(aside) || 1
+  else if (!was.side) was.side = Math.sign(aside) || 1
+  if (at || was.side * aside > -TURNS) was.other = s.tick
+  else if (s.tick - was.other > SURE) was.side = Math.sign(aside) || 1
   const faces = [faceOf(s), headAt(s, w), ...wishesAt(w, s, shot)].filter((f) => f !== null)
   let y = at ? clamp(at.y, Math.max(EDGE.top * shot.h, TAG.high * emOf(shot) + 7), EDGE.low * shot.h) : EDGE.low * 0.7 * shot.h
   let x = at ? clamp(at.x, low, high) : was.side < 0 ? low : high
