@@ -380,4 +380,4 @@ export const KINDS: readonly Kind[] = [
   kind('buttercup', 1.05, [3.4, 6], 1, [1, 0.45, 0.5]), kind('bellflower', 1.05, [2.6, 4.6], 0.9, [1, 0, 0.1]), kind('yarrow', 1.7, [4.2, 6.6], 0.6, [1, 0.1, 0.15]), kind('plantain', 1.1, [2.6, 4.6], 0.8, [1, 0, 0.12]),
   kind('poppy', 1.5, [4.4, 7], 1.1, [1, 0.7, 0.6]), kind('cornflower', 1.4, [4.4, 6.8], 0.9, [1, 0.45, 0.5]), kind('sorrel', 1.7, [5.4, 8], 0.8, [1, 0, 0.1]), kind('aster', 0.85, [1.3, 2.4], 0.4, [1, 0.8, 0.45]),
 ]
-export const EARED: readonly Kind[] = [other('panicle', 0.72, [5, 9], 1.2), other('timothy', 1.35, [4.6, 7.8], 0.9), other('quaking', 1.5, [3, 5], 1.2), other('straw', 1.9, [4, 7], 0.8), other('trefoil', 0.36, [1, 1], 0), other('moss', 1.1, [1, 1], 0), other('stone', 2.3, [1, 1], 0), other('litter', 3.4, [1, 1], 0)]
+export const EARED: readonly Kind[] = [other('panicle', 0.72, [5, 9], 1.2), other('timothy', 1.35, [4.6, 7.8], 0.9), other('quaking', 1.5, [3, 5], 1.2), other('straw', 3, [4, 7], 0.8), other('trefoil', 0.36, [1, 1], 0), other('moss', 1.1, [1, 1], 0), other('stone', 2.3, [1, 1], 0), other('litter', 3.4, [1, 1], 0)]

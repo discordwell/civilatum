@@ -43,7 +43,7 @@ void main(){
   vec3 seen=sight(at);
   float tall=mix(stands.x,stands.y,k.w), least_=whose.x>1.5?1.:tall;
   // In high grass they stand as high as that, or nobody would see them.
-  if(whose.x<.5&&g.x>2.) tall*=clamp(g.x*.92/stands.y,.75,1.25);
+  if(whose.x<.5&&g.x>2.) tall=max(tall,min(g.x*mix(.9,1.12,k.w),tall*2.));
   if(whose.x>.5&&whose.x<1.5) tall*=clamp(g.x/7.2,.55,1.3);
   if(room(at,y)<min(least_,1.2)) { none(); return; }
   size*=mix(1.,whose.x>1.5?.8:.24,seen.z);

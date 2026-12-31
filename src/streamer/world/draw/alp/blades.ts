@@ -150,15 +150,21 @@ void main(){
 #ifdef HIGH
   vec3 c=mix(vec3(.27,.42,.13),vec3(.45,.56,.17),clamp(own*.8+dry*.5,0.,1.));
   c=mix(c,vec3(.24,.41,.21),step(.8,fract(own*5.7))*.75);
-  float straw=step(.9-.16*clamp(dry,0.,1.),fract(own*11.3+k.x));
+  float straw=step(.95-.1*clamp(dry,0.,1.),fract(own*11.3+k.x));
 #else
   vec3 c=mix(vec3(.25,.42,.12),vec3(.43,.55,.17),clamp(own*.7+dry*.6,0.,1.));
   float straw=step(.93-.12*clamp(dry,0.,1.),fract(own*11.3+k.x));
 #endif
   c=mix(c,vec3(.72,.6,.36),straw*.85);
-  // Pale at its foot, where no light comes, and the last hand's breadth of the tip is often dry.
+#ifdef HIGH
+  // Deep and blue at its foot, warm and light at its tip: that is what gives a meadow its depth, from the hill too (Codex's meadow had it, 2026-12-31).
+  c*=mix(vec3(.66,.8,.9),vec3(1.2,1.12,.86),smoothstep(.05,.95,up));
+#else
+  // Pale at its foot, where no light comes.
   c=mix(mix(c,vec3(.5,.5,.27),.35),c,smoothstep(0.,.3,up));
-  c=mix(c,vec3(.68,.56,.3),smoothstep(.86,1.,up)*step(.45,fract(own*3.3))*.7);
+#endif
+  // The last hand's breadth of the tip is often dry.
+  c=mix(c,vec3(.68,.56,.3),smoothstep(.86,1.,up)*step(.6,fract(own*3.3))*.6);
   P_u=vec4(P,up);
   N_v=vec4(N,side);
   S_s=vec4(S,sun);
