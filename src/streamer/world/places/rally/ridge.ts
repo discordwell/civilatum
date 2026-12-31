@@ -2,6 +2,7 @@ import { add, box, cross, mul, turned, unit, within, type Frame, type RGB, type 
 import { find } from '../../isle/finds'
 import { lineOf, onLine } from '../../ride/rails'
 import { mouths } from '../../isle/mouth'
+import { pitOf } from './pit'
 import { tow } from './tow'
 import { sign } from '../../signs'
 import { STUFF, type Rail, type Site } from '../../types'
@@ -56,7 +57,9 @@ export function buildRidge(site: Site): void {
   }, { solid: true, floor: 'wood', seen: 260 })
 
   foot(site, from, way, rise)
-  mouths(site, 'rally.ridge.mouths', [{ at: from, yaw: way, seen: [from[0] + 3 * Math.cos(way), from[1], from[2] - 3 * Math.sin(way)], deep: 27, run: 5, most: 7 }, { at: [from[0] + 6 * Math.cos(way), from[1] + 2, from[2] - 6 * Math.sin(way)], yaw: way, seen: [from[0] + 3 * Math.cos(way), from[1], from[2] - 3 * Math.sin(way)], deep: 27, run: 4.5, most: 7 }])
+  mouths(site, 'rally.ridge.mouths', [{ at: from, yaw: way, seen: [from[0] + 3 * Math.cos(way), from[1], from[2] - 3 * Math.sin(way)], deep: 27, run: 5, most: 7 }, { at: [from[0] + 6 * Math.cos(way), from[1] + 2, from[2] - 6 * Math.sin(way)], yaw: way, seen: [from[0] + 3 * Math.cos(way), from[1], from[2] - 3 * Math.sin(way)], deep: 27, run: 4.5, most: 7 }],
+    // It lies right behind the box, and whoever is on his way there means that.
+    (s) => { const left = pitOf(s)?.to ?? null; return left === null || left <= 0 })
   site.way({ id: 'up', pull: 3.4, points: [[from[0] - 2 * Math.cos(way), from[1], from[2] + 2 * Math.sin(way)], from, to, [top[0], deck, top[2]]] })
 
   // Where he comes down on the edge of the foot there is a shelf with a board before it, over the road: he has to stop and turn.

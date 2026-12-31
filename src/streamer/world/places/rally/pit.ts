@@ -10,7 +10,7 @@ import { garage } from './garage'
 import { boxAt, inBox, waves } from './lane'
 import { footAt, T, type Pit } from './plan'
 import { FINISH } from './gate'
-import { trackAt } from './line'
+import { trackAt, trackNear } from './line'
 import { racersOf } from './racers'
 
 // THE PIT STOP. Six rubber ducks who take racing very seriously. Whoever rolls into their box is stopped, hung up on a hook, given a new wheel (it is the same
@@ -100,7 +100,9 @@ export function buildPit(site: Site): void {
   site.actor(pit)
   // From the folder over the zebra and round to the left, on to the grid: before him is the line, and behind it the race.
   const grid = trackAt(24, 1.5)
-  mouths(site, 'rally.start.mouth', [{ at: grid.at, yaw: grid.yaw, seen: trackAt(13, -2).at, deep: 32, run: 6 }, { at: trackAt(31, -1).at, yaw: trackAt(31).yaw, seen: FINISH.o, deep: 48, run: 6 }])
+  mouths(site, 'rally.start.mouth', [{ at: grid.at, yaw: grid.yaw, seen: trackAt(13, -2).at, deep: 32, run: 6 }], (s) => trackNear(s.ride.at[0], s.ride.at[2]).side < -2.5)
+  // And whoever looks at the gate itself, over the grass.
+  mouths(site, 'rally.gate.mouth', [{ at: trackAt(31, -1).at, yaw: trackAt(31).yaw, seen: FINISH.o, deep: 48, run: 6 }], (s) => trackNear(s.ride.at[0], s.ride.at[2]).side < 8)
   site.lens(overTheCrowd(box))
 }
 

@@ -55,7 +55,7 @@ export const TOYS: readonly Toy[] = [
   { id: 'pipe', place: 'flips', at: [PIPE.x0 + 8, PIPE.z], from: { 'the gate': GATE, 'the west': [150, PIPE.z - 6] }, in: on(PIPE.x0 + 3, PIPE.x1, PIPE.z - 9, PIPE.z + 9, F - 0.5), gives: 'to and fro, the jack in the box' },
   { id: 'deck', place: 'flips', at: [UP.x1 + 1, UP.z0 - 5], from: { 'the lot': [168, -128], 'the door': [149, -112] }, in: on(UP.x0 - 0.5, UP.x1 + 0.5, UP.z1, UP.z0, F + 2), gives: 'up to the slides' },
   // ---- cone rally
-  { id: 'race', place: 'rally', at: flat(LINE), far: 48, from: { 'the grid': flat(6), 'the folder': [150, 79] }, in: (s) => ['count', 'on'].includes(racersOf(s)?.race.is ?? ''), gives: 'a lap against five ducks' },
+  { id: 'race', place: 'rally', at: flat(LINE), far: 48, from: { 'the grid': flat(6), 'the folder': [165, 83.6] }, in: (s) => ['count', 'on'].includes(racersOf(s)?.race.is ?? ''), gives: 'a lap against five ducks' },
   { id: 'pit', place: 'rally', at: flat(34, 25.5), from: { 'the lane': flat(14, 19), 'the track': flat(8, 2) }, in: says('pitstop'), gives: 'a new wheel in 1.80 s' },
   { id: 'cone', place: 'rally', at: flat(TUNNEL.mouth), from: { 'the track': flat(105) }, y: 60, in: (s) => { const t = trackNear(s.ride.at[0], s.ride.at[2], s.ride.at[1]); return t.s > TUNNEL.mouth + 8 && t.s < TUNNEL.tip && Math.abs(t.side) < 7 }, gives: 'through the giant cone and over the gap' },
   { id: 'closed', place: 'rally', at: [plankAt(0)[0], plankAt(0)[2]], from: { 'the track': flat(330), 'the track back': flat(374, -1), 'the verge': flat(334, -7) }, on: onPlanks, in: (s) => { const p = plankAt(Math.floor(PLANKS / 2) + 5); return !s.fall && s.ride.at[1] > 4 && Math.hypot(s.ride.at[0] - p[0], s.ride.at[2] - p[2]) < 3 }, gives: 'over the pond, over the hole, barely' },

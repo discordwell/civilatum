@@ -98,16 +98,16 @@ export function draws(s: State, id: string, mouths: readonly Mouth[]): { mouth: 
     if (asks < cost) [best, name, way, cost] = [m, own, next, asks]
   }
   if (!best || !mine(s, r, name, cost)) return null
-  const { turn } = way
-  // A key to the other side, and he goes his own way.
-  if (Math.abs(s.input.lean) > 0.5 && Math.abs(turn) > 0.12 && s.input.lean * turn > 0) return null
-  const near = far(best.at, r.at), most = Math.min(near < 5 ? TURNS * 2 : TURNS, (r.v / 60 / bend(near)) * 1.15), own = Math.abs(s.input.lean) > 0.3 && s.input.lean * turn < 0 ? HELPS : 1, by = clamp(turn * 0.2, -most, most) * own
+  const { turn } = way, near = far(best.at, r.at)
+  // A key to the other side, and he goes his own way; but not on its very doorstep.
+  if (near > 3.5 && Math.abs(s.input.lean) > 0.5 && Math.abs(turn) > 0.12 && s.input.lean * turn > 0) return null
+  const most = Math.min(near < 5 ? TURNS * 2 : TURNS, (r.v / 60 / bend(near)) * 1.15), own = Math.abs(s.input.lean) > 0.3 && s.input.lean * turn < 0 ? HELPS : 1, by = clamp(turn * 0.2, -most, most) * own
   r.yaw = wrap(r.yaw + by)
   // He leans into it, as if he had done it, and is steadier for it.
   r.lean += (clamp(-by * 9, -0.24, 0.24) - r.lean) * 0.06
   if (best.most && r.v > best.most) r.v -= 0.12
   if (best.least && r.v < best.least) r.v += 0.12
-  return { mouth: best, left: far(best.at, r.at) }
+  return { mouth: best, left: near }
 }
 
 /** The mouths of one toy, which do nothing but that: two toys need two ids, or the one that has him hands him to the other. `when`: not always, for whoever is closed now and then. */
