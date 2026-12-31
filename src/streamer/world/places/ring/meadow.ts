@@ -118,7 +118,7 @@ function* sown(site: Site): Generator<void, Plant[][], void> {
 }
 
 export function* meadow(site: Site): Generator<void, void, void> {
-  const beds = yield* sown(site), frames = beds.map((b) => new Float32Array(b.length * 12))
+  const beds = yield* sown(site), frames = beds.map((b) => new Float32Array(b.length * 12)), names = beds.map((b) => new Int32Array(b.length))
   /** What he was last asked for: eight hundred flowers sway every other tick, and nobody sees the difference. */
   let shown: { by: MeadowMe; tick: number; out: Many[] } | null = null
   const me: Actor<MeadowMe> = {
@@ -153,9 +153,9 @@ export function* meadow(site: Site): Generator<void, void, void> {
       const t = m.tick / 60, [now, , old] = m.at as [[number, number], [number, number], [number, number]], out: Many[] = []
       const gust = 1 - 0.75 * m.held, glad = m.tick - m.saved, sad = clamp(1 - (m.tick - m.fell) / 110) * clamp((m.tick - m.fell) / 8)
       for (const [k, bed] of beds.entries()) {
-        const d = frames[k]!
+        const d = frames[k]!, who = names[k]!
         let n = 0
-        for (const p of bed) {
+        for (const [j, p] of bed.entries()) {
           const dx = p.x - now[0], dz = p.z - now[1], far = Math.sqrt(dx * dx + dz * dz)
           if (far > AWAY) continue
           // Away from the line he has just come along.
@@ -194,13 +194,15 @@ export function* meadow(site: Site): Generator<void, void, void> {
           xx *= e; xy *= e; xz *= e
           const hop = glad < 40 && far < LOOK[1] ? Math.max(0, Math.sin(clamp((glad - p.own * 14) / 24) * Math.PI)) * 0.22 : 0
           const w = p.size * (1 - hop * 0.3 - 0.4 * lies), h = p.size * (1 + hop * (1 - lies) - 0.14 * sad * +!p.blade - 0.4 * lies)
+          // Only those near him are in the list: without a name the one that was out of his way was another one with every step (a stranger among the poppies, 2026-12-31).
+          who[n] = j
           const i = n++ * 12
           d[i] = p.x; d[i + 1] = p.y - 0.3 * lies; d[i + 2] = p.z
           d[i + 3] = xx * w; d[i + 4] = xy * w; d[i + 5] = xz * w
           d[i + 6] = yx * h; d[i + 7] = yy * h; d[i + 8] = yz * h
           d[i + 9] = (xy * yz - xz * yy) * w; d[i + 10] = (xz * yx - xx * yz) * w; d[i + 11] = (xx * yy - xy * yx) * w
         }
-        if (n) out.push({ prop: PROPS[k]!, at: d, n })
+        if (n) out.push({ prop: PROPS[k]!, at: d, n, who })
       }
       shown = { by: m, tick: m.tick, out: out.map((o) => ({ ...o, same: true })) }
       return out

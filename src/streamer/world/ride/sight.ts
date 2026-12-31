@@ -114,3 +114,9 @@ export function past(see: Sight, a: V3, b: V3): number {
   for (const [k, h] of [[-1, 0.9], [1, 0.9], [-1, -0.9], [1, -0.9]] as const) if (see(a, [b[0] + x * k, b[1] + h, b[2] + z * k]) < 1) hid++
   return hid < 2 ? 1 : u
 }
+
+/** Is something before him who lies there? Past a post one sees him; but a wall seen from its end is as thin, and hides all of him (2026-12-31). */
+export function covered(see: Sight, him: V3, eye: V3): boolean {
+  const l = Math.hypot(eye[0] - him[0], eye[2] - him[2]) || 1, [x, z] = [(him[2] - eye[2]) / l, (eye[0] - him[0]) / l]
+  return past(see, him, eye) < 1 || [-0.6, 0, 0.6].every((k) => see([him[0] + x * k, him[1] + 0.3, him[2] + z * k], eye) < 1)
+}

@@ -10,7 +10,7 @@ import { MOST_PLACES } from './light'
 import { joined, placed, writings, type Writing } from './reading'
 import { shaped, type Shape, type Shaped, type Tips } from './shapes'
 import { spare } from './spare'
-import { GOING, HOUSE, type Goings } from './way'
+import { GOING, HOUSE, whoseIs, type Goings, type Whose } from './way'
 
 /** Metres a thing is still drawn at for each metre of its size. */
 export const SEEN = 95
@@ -148,12 +148,14 @@ export function blocks(gl: GL, list: readonly Block[]) {
 /** Texels a copy takes in the picture of frames, and copies in a row of it. */
 const ROW = 256
 
-interface Kind { airy: boolean; shapes: Shape[]; from: number; n: number; r: number; middle: number; box: Shaped['box']; says: Writing[]; seen: number; stands: Stand[] }
+interface Kind { airy: boolean; whose: Whose; shapes: Shape[]; from: number; n: number; r: number; middle: number; box: Shaped['box']; says: Writing[]; seen: number; stands: Stand[] }
 /** Copies side by side, asked together whether anybody sees them: numbers `from` to `to`, the ball round all of them, and the largest one's size. */
 interface Stand { from: number; to: number; x: number; y: number; z: number; r: number; largest: number }
 /** Metres of a square in which they are asked together, and how many at the most. */
 const YARD = 28, MANY = 24
 const PLAINLY: RGB = [1, 1, 1]
+/** Those with a name are numbered from there on, and no kind has more of them. */
+const NAMED = 1e10, MOST_OF = 1e4
 /** Nobody's ground is -1 to the shaders. */
 const whose = (place: number) => (place < MOST_PLACES ? place : -1)
 
@@ -214,7 +216,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
         frames.set(at.subarray(old * 15, old * 15 + 15), f)
         frames[f + 15] = whose(place[old]!)
       })
-      const kind: Kind = { airy: !prop.solid, shapes, from, n, r, middle, box, says, seen: prop.seen ?? 0, stands: [] }
+      const kind: Kind = { airy: !prop.solid, whose: whoseIs(prop), shapes, from, n, r, middle, box, says, seen: prop.seen ?? 0, stands: [] }
       kinds.push(kind)
       for (let i = from; i < from + n; i++) encircle(kind, i)
       if (stays) for (let i = from, begun = from; i < from + n; i++) {
@@ -267,7 +269,11 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
   }
   const runs: number[] = []
   const kindOf: Kind[] = []
+  /** Which one each of them is (Many.who); without, it is known by its number. */
+  let named: Int32Array | null = null
   return {
+    /** From number `first` on they are these. */
+    names(first: number, who: Int32Array, n: number) { (named ??= new Int32Array(all)).set(who.subarray(0, n), first) },
     says, saysNow,
     *load(): Generator<void> {
       while (loading && !loading.next().done) yield
@@ -332,7 +338,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
             if (goes && far - r < near && gone < GOING) {
               const f = i * 16, { mid, half } = k.box, axis = (a: number, by: number): V3 => [frames[f + 3 + a * 3]! * by, frames[f + 4 + a * 3]! * by, frames[f + 5 + a * 3]! * by]
               const [mx, my, mz] = [axis(0, mid[0]!), axis(1, mid[1]!), axis(2, mid[2]!)]
-              const u = goes.of(own + i, [frames[f]! + mx[0] + my[0] + mz[0], frames[f + 1]! + mx[1] + my[1] + mz[1], frames[f + 2]! + mx[2] + my[2] + mz[2]], axis(0, half[0]!), axis(1, half[1]!), axis(2, half[2]!), 'all')
+              const u = goes.of(named ? NAMED + own * MOST_OF + named[i]! : own + i, [frames[f]! + mx[0] + my[0] + mz[0], frames[f + 1]! + mx[1] + my[1] + mz[1], frames[f + 2]! + mx[2] + my[2] + mz[2]], axis(0, half[0]!), axis(1, half[1]!), axis(2, half[2]!), k.whose)
               if (u) {
                 away[gone * 2] = i + 1
                 away[gone++ * 2 + 1] = u

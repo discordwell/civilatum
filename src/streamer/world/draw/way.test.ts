@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import type { V3 } from '../../deadwatch/ending/mesh'
 import { lens } from '../land/lens'
-import { goings, whole } from './way'
+import { goings, hides, whole, whoseIs, type Whose } from './way'
 
 // The best picture of an hour, his face just before the fall, had a mug before it (2026-12-31). What stands between the eye and him goes, and what stands beside him does not.
 const him: V3 = [0, 1.95, 0], shot = lens({ at: [-9, 4, 0], aim: him, up: [0, 1, 0], wide: 0.9 }, 1600, 900)
@@ -56,4 +56,21 @@ test('nothing is half there for longer than a tenth of a second, however it flie
   }
   expect(most).toBeGreaterThan(0)
   expect(most).toBeLessThanOrEqual(6)
+})
+// Third link, L9030 and L11071 (2026-12-31): the inside of a tree over the whole picture. Half of all trees are higher than what counts as a house, and those never went.
+test('a tree goes when the eye stands in its leaves or it hides him, and beside him it stays', () => {
+  const tree = (x: number, z: number, whose: Whose): boolean => hides([x, 5.2, z], [2.8, 0, 0], [0, 5.2, 0], [0, 0, 2.8], him, shot, whose)
+  expect([tree(-9, 1, 'tree'), tree(-5, 0.5, 'tree'), tree(-5, 0.5, 'all')]).toEqual([true, true, false])
+  expect(tree(-3, 7, 'tree')).toBe(false)
+  // Under its leaves the eye sees him.
+  expect(hides([-9, 7.4, 1], [2.8, 0, 0], [0, 5.2, 0], [0, 0, 2.8], him, { ...shot, at: [-9, 1.5, 0] }, 'lives')).toBe(false)
+})
+test('what no ray finds goes even when it is as large as a house', () => {
+  const sheet = (whose: Whose): boolean => hides([-4, 3, 0], [0.4, 0, 0], [0, 3.6, 0], [0, 0, 5.1], him, shot, whose)
+  expect([sheet('soft'), sheet('all')]).toEqual([true, false])
+  expect([whoseIs({ id: 'heap.page.3' }), whoseIs({ id: 'things.fir', solid: true }), whoseIs({ id: 'things.hut', solid: true })]).toEqual(['soft', 'tree', 'all'])
+})
+test('whoever overtakes the eye and him goes, although its middle is beside the lens already', () => {
+  const van = (z: number, whose: Whose = 'lives'): boolean => hides([-9.4, 3, z], [3.6, 0, 0], [0, 2.6, 0], [0, 0, 1.4], him, shot, whose)
+  expect([van(1.2), van(3.4)]).toEqual([true, false])
 })

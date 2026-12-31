@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { box, turned } from '../../../deadwatch/ending/mesh'
+import { box, Sink, turned } from '../../../deadwatch/ending/mesh'
 import { choose } from '../../hats/works'
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
@@ -8,7 +8,9 @@ import { RATE } from '../../noise/dsp'
 import type { GiftKind, Input, MapDef, Prop, State, Wheel, World } from '../../types'
 import { fallIn, sky } from '../sky'
 import { KINDS } from './all'
-import { call } from './flock'
+import { oneOf } from '../../draw/troupe'
+import { lens } from '../../land/lens'
+import { call, drawFlock } from './flock'
 import { gift } from './home'
 import { stick } from './rules'
 
@@ -146,6 +148,22 @@ describe('whoever comes along with him', () => {
 })
 
 // He had fallen over the edge of the world with him, came down out of the sky, and the ox was gone: "Where is the ox? Not in the picture" (a stranger's first ride, 2026-12-31).
+// Third link, L3221 and L3341 (2026-12-31): fifteen seconds at a wall, and the backs of ducks before his face.
+it('no duck is drawn between him and whoever looks on, wherever it stands', () => {
+  const w = field(), s = on(w), { at } = s.ride
+  has(s, w, 'duck')
+  call(s, s.ride as Wheel)
+  const d = s.gifts!.flock!.all[0]!, sink = new Sink(), shot = lens({ at: [at[0] - 7, at[1] + 2.6, at[2]], aim: [at[0], at[1] + 2, at[2]], up: [0, 1, 0], wide: 1 }, 1600, 900)
+  for (const far of [1.5, 3, 4.5, 6]) for (const aside of [-0.9, -0.2, 0, 0.4]) for (const up of [0, 1.6]) {
+    Object.assign(d, { at: [at[0] - 7 + far, at[1] + up, at[2] + aside], tick: s.tick - 100, leaves: 0 })
+    sink.clear()
+    s.tick += 60
+    drawFlock(sink, s, shot)
+    const { foot } = oneOf(sink.data, 0)!, head = shot.see([foot[0], foot[1] + 1.4, foot[2]])!, wheel = shot.see([at[0], at[1] + 1.9, at[2]])!, his = (900 / 2 / Math.tan(0.5) / 7) * 0.7
+    // Beside him, or lower than his wheel.
+    expect(Math.abs(head.x - 800) > his * 0.8 || head.y > wheel.y, `${far} ${aside} ${up}: ${head.x.toFixed(0)} ${head.y.toFixed(0)}`).toBe(true)
+  }
+})
 it('the first ox finds him again, wherever he has got to, and stays as long as the hat is on his head at all', () => {
   const w = field(), s = on(w, ['cowboy', 'anvil'])
   call(s, s.ride as Wheel, 'herd')

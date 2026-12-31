@@ -1,6 +1,6 @@
 import type { Eye, Fall, Hang, State, V3, World } from '../types'
 import { fit, lastSeen } from './lent'
-import { past, sightOf } from './sight'
+import { covered, past, sightOf } from './sight'
 import { DT, clamp, wrap } from './tuning'
 import { faceAt, HANG, middleOf } from './hang'
 import { around, round, type Round } from './round'
@@ -195,7 +195,7 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
   if (stays && c.k > 0) {
     c.gives = null
     c.eye = after(c, w, s, f, shape, own, dt)
-    c.hid = past(sightOf(w, s), f.him.at, c.eye.at) < 1 ? c.hid + ticks : 0
+    c.hid = covered(sightOf(w, s), f.him.at, c.eye.at) ? c.hid + ticks : 0
     if (c.hid <= T.waits) return c.eye
     // And not again in this fall, or it would go to and fro.
     c.lost = true

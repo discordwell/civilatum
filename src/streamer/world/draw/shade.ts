@@ -181,6 +181,9 @@ vec3 dome(vec3 n){
   return shade*(.68+.32*n.y)+glow*vec3(.11,.085,.06)*side;
 }
 /** Whether a paint is a yellow or an orange one, and no brown (wood, cardboard) and no gold that is nearly grey. */
+// 1: a lawn, whatever yellow is in its green. It stays green in the shade of the sky and in the warmest sun: a bank behind his title had been as golden as he is, (228, 181, 40), for whatever is yellow goes
+// to orange. The straw of the old west is none (0).
+float leafy=0.;
 float golden(vec3 c){
   float most=max(c.r,max(c.g,c.b)), pure=(most-c.b)/max(most,1e-4);
   return smoothstep(.86,.95,pure)*smoothstep(.13,.3,c.g/max(c.r,1e-4))*(1.-smoothstep(.8,1.05,c.g/max(c.r,1e-4)))*smoothstep(.05,.22,most);
@@ -192,7 +195,7 @@ vec3 painted(vec3 c, vec3 n, float sun, vec4 r, float soft){
   vec3 turn=smoothstep(vec3(-.12,-.07,-.04)-soft*vec3(.42,.26,.2),vec3(.74),vec3(l)), sky=dome(n)*r.a+r.rgb;
 #if !AS_GREY && !AS_OLD && !AS_CARD
   // A blue sky makes yellow green. In the shade of something it goes to orange and down to brown, as every painter has it: a duck, a helmet, straw.
-  sky=mix(sky,bright(sky)*vec3(2.1,1.12,.5)+glow*.035,golden(c));
+  sky=mix(sky,bright(sky)*vec3(2.1,1.12,.5)+glow*.035,golden(c)*(1.-leafy));
 #endif
   return c*(glow*turn*sun+sky);
 }
@@ -401,6 +404,7 @@ float dropped(vec3 p, float left){
 const vec3 SHEET=vec3(.93,.88,.77);
 /** What colour a lawn is where it is asked for this one: lush here, sunburnt there. */
 vec3 lawn(vec3 c, float tone){ return mix(vec3(dot(c,GREY3)),c,.86)*mix(vec3(.8,.83,.66),vec3(1.1,.95,.62),tone); }
+vec3 green(vec3 lit, float sun){ return lit*mix(vec3(1.),vec3(.78,.98,1.12),sun*leafy); }
 /** The lawn of a toy race track. */
 float squares(vec2 p){
   vec2 s=sin(vec2(p.x+p.y*.35,p.y-p.x*.35)*.42);
