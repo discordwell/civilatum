@@ -30,6 +30,8 @@ export const CREW: readonly Hand[] = [
   { waits: [1.6, 5], works: [1.7, 1.9], from: 8, till: T.back + 3 },
   { waits: [-5, -4.2], works: [-3.3, 0.5], from: 10, till: T.back - 3 },
 ]
+/** Metres. */
+const ASIDE = 4.2
 /** Where the used one comes to lie, and where the new one stands and waits. */
 const USED: V3 = [8.7, 0.5, -4.4], FRESH: readonly [number, number] = [-1.1, 4.9]
 /** The tip of the crane: a ruler over the box, so high that somebody on top of his hats still has room under it. */
@@ -62,6 +64,8 @@ export function drawCrew(sink: Sink, f: Frame, me: Pit, s: State, shot: Shot): v
   const far = Math.hypot(shot.at[0] - f.o[0], shot.at[2] - f.o[2])
   const t = me.does === 'stop' ? s.tick - me.since : me.n ? T.off + s.tick - me.left : 1e6
   const now = s.tick / 60, does = t < T.off, glad = rise(T.back + 4, T.back + 12, t) * (1 - rise(T.off + 70, T.off + 95, t))
+  // As he shoots off those on his right jump out of the way of whoever looks after him: a yellow back as large as the picture had been all one saw of it.
+  const aside = rise(T.off - 12, T.off + 4, t) * (1 - rise(T.off + 90, T.off + 115, t))
   const his: V3 = [0, does && t > T.hooked ? footAt(t) : 1.96, 0]
   for (const [i, { waits, works, from, till }] of CREW.entries()) {
     // From afar three of them are six.
@@ -71,6 +75,7 @@ export function drawCrew(sink: Sink, f: Frame, me: Pit, s: State, shot: Shot): v
     // The one with the old wheel runs off with it and comes back; the one with the new one runs behind it.
     if (i === 1 && t > T.out && t < T.sits) { const v = rise(T.out, T.gone - 4, t) * (1 - rise(T.gone + 2, T.sits, t)); [x, z] = [mix(x, 4.6, v), mix(z, -4.3, v)] }
     if (i === 2 && t < T.there && t > T.comes) z = Math.max(z, wheelAt(t, true)[2] + 1.35)
+    if (z > 0) [z, y] = [z + ASIDE * aside, y + 4.4 * aside * (1 - aside)]
     const eyes = Math.atan2(z, -x), turn = i === 3 ? 0.5 : eyes
     const p: Bird & { flap: number } = { style: 0, flap: 0, live: lives(s, me, i + 20), squash: 0.1 * me.ready * (does ? 0 : 1) * (0.6 + 0.4 * Math.sin(now * 9 + i)) + wobble((s.tick - me.hurt) / 60) * (me.who === i ? 1 : 0) }
     if (i === 1 || i === 2) {
@@ -91,7 +96,7 @@ export function drawCrew(sink: Sink, f: Frame, me: Pit, s: State, shot: Shot): v
   crane(sink, f, t, does, now)
   // The lolly: STOP across the lane; up with it, GO, and it swings back.
   const go = t >= T.go && t < T.off + 60, up = rise(T.go + 2, T.go + 9, t) * (1 - rise(T.off + 60, T.off + 90, t))
-  const held = within(f, turned([6.65, 0.35 + up * 1.5, 3.4], 0, mix(1.02 - 0.25 * (1 - me.ready) * (does ? 0 : 1), -0.12, up) + (does ? 0.03 * Math.sin(t * 0.4) : 0.05 * Math.sin(now * 5) * me.ready)))
+  const held = within(f, turned([6.65, 0.35 + up * 1.5, 3.4 + ASIDE * aside], 0, mix(1.02 - 0.25 * (1 - me.ready) * (does ? 0 : 1), -0.12, up) + (does ? 0.03 * Math.sin(t * 0.4) : 0.05 * Math.sin(now * 5) * me.ready)))
   stamp(sink, go ? (signs.go ??= sign('GO', GO)) : (signs.stop ??= sign('STOP', STOP)), held)
   // On the topmost of a pad of notes somebody writes along while they work; and then what it came to, and what they think of it.
   if (far > 60 || (!me.n && !does)) return

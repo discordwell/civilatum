@@ -45,7 +45,7 @@ export function takes(me: Me, s: State): void {
   if (far < LINE.far - NOSE || far > LINE.far + 0.8 || Math.abs(right) > ENDS || fx < 0.4 || r.at[1] > behind(0, 0)[1] + LINE.high - 3.4) return
   const near = figures(me).filter((f) => f.c !== '.').sort((a, b) => Math.abs(a.at + 0.2 - right) - Math.abs(b.at + 0.2 - right))[0]
   if (!near) return
-  beats((me.beat ??= quiet()), s)
+  if (!beats((me.beat ??= quiet()), s)) return
   me.took = { tick: s.tick, what: which(me.beat, 2) ? 'line' : 'sock', i: near.i, figure: near.c, right, off: null }
   say(s, me.took.what === 'sock' ? 'fwip' : 'canvas', 3, r.at, 1)
 }

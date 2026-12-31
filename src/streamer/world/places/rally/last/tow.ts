@@ -27,7 +27,7 @@ export function bar(site: Site, id: string, hook: V3, steel: readonly [number, n
     step(m, s) {
       const r = s.ride, t = s.tick - m.tick
       if (r.kind === 'wheel' && !s.fall && s.moments.some((o) => o.tick === s.tick && o.kind === 'off' && o.what === id) && Math.hypot(r.at[0] - hook[0], r.at[2] - hook[2]) < 5) {
-        beats(m, s)
+        if (!beats(m, s)) return
         m.yaw = r.yaw
       }
       if (t === HITS && !s.fall) say(s, 'lid', 3, r.at, 1)

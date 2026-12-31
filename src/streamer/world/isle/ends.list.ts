@@ -9,6 +9,7 @@ import { find, LONG } from '../places/runner/line'
 import { FOOT } from '../places/runner/ways'
 import type { Input, Moment, Spot, State, World } from '../types'
 import { lineOf } from './lines'
+import { GOALS } from './lines/goals'
 import { hand } from './lines/hands'
 import { steer } from './steer'
 
@@ -55,5 +56,8 @@ export const RIDES: readonly Ride[] = [
   { id: 'ox toss', at: ring(222, 1.6), v: 8, over: no((s) => s.moments.some((m) => m.kind === 'toss' && m.tick < s.tick && s.tick - m.tick < 200 && s.ride.kind === 'wheel' && s.ride.air > 0)) },
   { id: 'song', at: ring(24), v: 8, over: no((s) => { const d = whereOn(s.ride.at[0], s.ride.at[2]).s; return d > 38 && d < 91 }) },
   { id: 'cone', at: () => { const p = trackAt(100); return { at: p.at, yaw: p.yaw } }, v: 9, over: no((s) => (s.cast['rally.tip'] as { out: number } | undefined)?.out === s.tick) },
+  { id: 'giant', at: spot('coast.gate'), v: 7, over: left('coast.neck') },
+  { id: 'whirlwind', at: (w) => on(w, -186, -147, Math.atan2(-12, -18), 14), v: 7, over: said('whirled') },
+  { id: 'train', at: () => GOALS.trail!.start, v: 3, hand: (w, seed) => hand('good', seed, (s) => GOALS.trail!.goal(s, w)), over: (s) => lineOf(s, 'trail')?.won === s.tick },
   { id: 'chute', at: (w) => on(w, STAND.x, STAND.z + 1, Math.PI / 2, 14), v: 3, over: left('coast.chute') },
 ]

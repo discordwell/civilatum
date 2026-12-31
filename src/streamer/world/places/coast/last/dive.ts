@@ -28,7 +28,7 @@ export function dives(site: Site): void {
       if (!m.up) { if (r.air && !s.fall && Math.hypot(x - FROM.x, z - FROM.z) < 4 && y > 8 && Math.cos(r.yaw) > 0.5) m.up = s.tick }
       else if (s.tick - m.up > 45 && (s.fall?.hit || r.wet > 0.3 || (!r.air && !s.fall))) {
         m.up = 0
-        beats(m, s)
+        if (!beats(m, s)) return
       } else if (s.fall && s.tick - m.up > 400) m.up = 0
       if (m.n < 1 || t > 200) return
       if (t === (which(m, 2) === 0 ? T.comes : COMES)) {

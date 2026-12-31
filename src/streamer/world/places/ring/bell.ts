@@ -51,8 +51,7 @@ export function bell(site: Site): void {
         m.v *= -0.25
         m.rung = s.tick
         say(s, 'ding', 5, atIn(f, [0, TALL, 0]), 1, 'bell')
-        beats((m.beat ??= quiet()), s)
-        if (which(m.beat, 2) === 1 && !s.fall) [m.off, m.home] = [s.tick, 0]
+        if (beats((m.beat ??= quiet()), s) && which(m.beat, 2) === 1 && !s.fall) [m.off, m.home] = [s.tick, 0]
       }
       if (m.y > 0) return
       m.y = 0

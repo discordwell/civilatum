@@ -31,7 +31,7 @@ export function sticks(site: Site, rail: string, feet: readonly Foot[], bow: rea
       if (r.kind === 'wheel' && !s.fall && s.moments.some((o) => o.tick === s.tick && o.kind === 'off' && o.what === rail)) {
         const far = feet.map((f) => Math.hypot(f.at[0] - r.at[0], f.at[2] - r.at[2])), k = far[0]! < far[1]! ? 0 : 1
         if (far[k]! > 5) return
-        beats(m, s)
+        if (!beats(m, s)) return
         Object.assign(m, { foot: k, snap: 0, long: 0 })
         return
       }

@@ -125,7 +125,7 @@ function brush(s: Sink, f: Frame, spin: number, c: RGB, far: number): void {
 }
 
 /** As white as foam is in the shade too: it had looked like curlers. */
-const SUDS: RGB = [1.7, 1.72, 1.76]
+const SUDS: RGB = [1.35, 1.38, 1.44]
 /** Foam on all he has on his head, and a beard. */
 function froth(s: Sink, st: State, k: number): void {
   const top = topOf(st)

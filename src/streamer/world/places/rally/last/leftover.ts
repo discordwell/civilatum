@@ -26,7 +26,7 @@ export function setLeftover(site: Site, at: V3): void {
     begin: () => ({ ...quiet(), left: null }),
     step(m, s) {
       const r = s.ride, t = s.tick - m.tick
-      if (r.kind === 'wheel' && s.moments.some((o) => o.tick === s.tick && o.kind === 'pitstop')) { beats(m, s); m.left = null; return }
+      if (r.kind === 'wheel' && s.moments.some((o) => o.tick === s.tick && o.kind === 'pitstop')) { if (beats(m, s)) m.left = null; return }
       if (t > 200 || m.n < 1) return
       if (which(m, 2) === 1) {
         if (t === 12 || t === 30) say(s, 'clink', 1, r.at, 0.7)
@@ -62,7 +62,7 @@ wears(ID, {
     const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)], on = (a: number, b: number, y: number): V3 => [r.at[0] + c * a - n * b, r.at[1] + y, r.at[2] + n * a + c * b]
     if (which(m, 2) === 0) {
       if (m.left || t > DRAGS) return
-      const [a, b] = place(t), bounce = Math.abs(Math.sin(t * 0.33)) * 0.34, f = turned(on(a, b, 0.04 + bounce), r.yaw + 0.45 + 0.2 * Math.sin(t * 0.21), 0.16 * Math.sin(t * 0.27), 0.4 + 0.14 * Math.sin(t * 0.33))
+      const [a, b] = place(t), bounce = Math.abs(Math.sin(t * 0.33)) * 0.34, f = turned(on(a, b, 0.04 + bounce), r.yaw + 1.05 + 0.2 * Math.sin(t * 0.21), 0.16 * Math.sin(t * 0.27), 0.4 + 0.14 * Math.sin(t * 0.33))
       const d = duck(sink, sized(f, 0.86), { flap: 0.6 + 0.4 * Math.sin(t * 0.9), quack: 0.35, nod: -0.25, live: lives(s, m, 27), mien: { wide: 1, brow: 0.7 } })
       blank(sink, sized({ ...d.crown, o: add(d.crown.o, d.crown.y, -0.1) }, 0.4))
       // The hose is as tight as a string.

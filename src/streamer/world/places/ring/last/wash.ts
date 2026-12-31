@@ -1,4 +1,4 @@
-import { add, cross, hex, mul, smooth, stamp, turned, unit, type Frame, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, cross, dice, hex, mul, smooth, stamp, turned, unit, type Frame, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { at, line, partOf, puff, white } from '../../../../roll/props/kit'
 import { wears } from '../../../hero/worn'
 import { beats, quiet, which, type Beat } from '../../../isle/beat'
@@ -24,7 +24,7 @@ export function washed(site: Site, mid: V3): void {
     step(m, s) {
       const r = s.ride
       if (r.kind === 'wheel' && s.moments.some((o) => o.tick === s.tick && o.kind === 'wash' && o.what === 'out')) {
-        beats(m, s)
+        if (!beats(m, s)) return
         m.off = null
         return
       }
@@ -93,7 +93,7 @@ wears(ID, {
 
 // ---- the foam
 
-const FOAMY: RGB = [1.6, 1.62, 1.66], SHADE: RGB = [1.25, 1.4, 1.55], DARK = hex(0x33405a)
+const FOAMY: RGB = [1.02, 1.04, 1.1], SHADE: RGB = [0.74, 0.86, 1], DARK = hex(0x33405a)
 function foamy(s: Sink, st: State, site: Site, t: number): void {
   const r = st.ride
   if (r.kind !== 'wheel' || t < 0 || t > FOAM + BURSTS) return
@@ -120,7 +120,7 @@ function foamy(s: Sink, st: State, site: Site, t: number): void {
   }
   const u = (t - FOAM) / BURSTS
   for (let i = 0; i < 26; i++) {
-    const a = i * 2.4, up = (i * 0.618) % 1, out = 0.3 + (1.5 + up) * (1 - (1 - u) ** 2), q = (0.1 + 0.16 * ((i * 0.377) % 1)) * (1 - u) ** 0.6
+    const a = dice(i) * 6.283, up = dice(i + 40), out = 0.3 + (1.5 + up) * (1 - (1 - u) ** 2), q = (0.1 + 0.16 * ((i * 0.377) % 1)) * (1 - u) ** 0.6
     puff(s, turned(add(f.o, [Math.cos(a) * out, 0.4 + up * 3 + u * 0.9 - 1.2 * u * u * (i % 3), Math.sin(a) * out]), 0), [q, q, q], i % 3 ? FOAMY : SHADE, 7, i % 3 ? STUFF.matt : STUFF.gloss)
   }
 }

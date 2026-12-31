@@ -29,7 +29,7 @@ const late: Actor<Late> = {
     else if (m.flew && (s.fall || s.held || r.kind !== 'wheel')) m.flew = false
     else if (m.flew && !r.air) {
       m.flew = false
-      beats(m, s)
+      if (!beats(m, s)) return
     }
     const t = s.tick - m.tick
     if (t > 200 || r.kind !== 'wheel') return
@@ -99,9 +99,9 @@ const PAPERS = [0xff5d8f, 0xffc531, 0x35c4b5, 0xff5d8f, 0xf7f0dc, 0x8b5cf6].map(
 function drink(s: Sink, hand: V3, ahead: V3, t: number): void {
   if (t < U.up || t > U.gone) return
   const u = Math.max(0, (t - U.goes) / (U.gone - U.goes)), up = unit(add([0, 1, 0], ahead, -0.12 + 0.05 * Math.sin(t * 0.2))), rise = smooth((t - U.up) / 8), o = add(add(hand, [0, 1, 0], 5.5 * u * u), ahead, -5 * u * u)
-  const tip = add(o, up, 0.4 + 2.05 * rise), open = smooth((t - U.open) / 6), turns = smooth((t - U.turns) / 5) * (1 + 0.25 * Math.exp(-Math.max(0, t - U.turns) / 5) * Math.sin(t))
+  const tip = add(o, up, 0.35 + 1.45 * rise), open = smooth((t - U.open) / 6), turns = smooth((t - U.turns) / 5) * (1 + 0.25 * Math.exp(-Math.max(0, t - U.turns) / 5) * Math.sin(t))
   line(s, turned([0, 0, 0], 0), add(o, up, -0.35), add(tip, up, 0.22), 0.045, hex(0xf0cf98), 6, STUFF.wood)
-  const r = 0.12 + 1.42 * open, y = lerp(-0.52, 0.66, turns), side = unit(cross(ahead, up)), g: Frame = { o: tip, x: cross(up, side), y: up, z: side }
+  const r = 0.12 + 1.3 * open, y = lerp(-0.42, 0.6, turns), side = unit(cross(ahead, up)), g: Frame = { o: tip, x: cross(up, side), y: up, z: side }
   dome(s, turned2(g, t * 0.02 + u * 9), [[0.02, 0], [r * 0.34, y * 0.24], [r * 0.7, y * 0.6], [r, y]], PAPERS, 6, 0.08, STUFF.paper)
 }
 const turned2 = (f: Frame, a: number): Frame => ({ ...f, x: add(mul(f.x, Math.cos(a)), f.z, Math.sin(a)), z: add(mul(f.z, Math.cos(a)), f.x, -Math.sin(a)) })

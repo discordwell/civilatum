@@ -22,7 +22,7 @@ export function buoys(site: Site, id: string, stand: V3): void {
     step(m, s) {
       const r = s.ride, t = s.tick - m.tick
       if (r.kind === 'wheel' && !s.fall && s.moments.some((o) => o.tick === s.tick && o.kind === 'off' && o.what === id)) {
-        beats(m, s)
+        if (!beats(m, s)) return
         say(s, 'peep', 3, stand, 1)
       }
       if (m.n < 1 || t > 240 || s.fall || r.kind !== 'wheel') return

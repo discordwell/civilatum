@@ -1,4 +1,4 @@
-import { add, clamp, cross, hex, mul, tube, unit, type Frame, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, clamp, cross, hex, mul, tube, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { puff } from '../../../../roll/props/kit'
 import { beats, quiet, which, type Beat } from '../../../isle/beat'
 import { say } from '../../../ride/moments'
@@ -11,7 +11,7 @@ import { F, PINS, PINS_LATER, PIPE } from '../plan'
 
 interface Rolls extends Beat { inside: number; side: number; from: V3 }
 const R = 1.45, FAST = 25 / 60, BEHIND = 9
-const BALL = hex(0xc8e23c), SHINE = hex(0xf4ffb0), HOLE = hex(0x1d1428)
+const BALL: RGB = [1.55, 1.3, 0.12], SHINE: RGB = [1.7, 1.6, 1.1], HOLE = hex(0x1d1428)
 
 /** Its way: out of the pipe beside him, round to the pins, and through them or past them. */
 function wayOf(m: Rolls): readonly V3[] {
@@ -47,7 +47,7 @@ const gutter: Actor<Rolls> = {
     else if (m.inside) {
       const out = x >= PIPE.x1 - 1 ? 1 : x <= PIPE.x0 + 1 ? -1 : 0
       if (out && m.inside > 70 && t > 300 && !s.fall && r.v > 2) {
-        beats(m, s)
+        if (!beats(m, s)) return
         Object.assign(m, { side: out, from: [x - out * BEHIND, F, Math.max(PIPE.z - 2.2, Math.min(PIPE.z + 1, z)) - 3.7 * out] })
         say(s, 'marble', 2, m.from, 1)
       }
