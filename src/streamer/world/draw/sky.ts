@@ -36,9 +36,10 @@ ${HEAVEN}
 float hash(float n){ return fract(sin(mod(n,1013.)*12.9898)*43758.5453); }
 vec3 blots(vec2 p){ return textureLod(marks,vec3(p,${BLOTS}.),0.).rgb; }
 /** What the dice say for a cloud: whole numbers, for every card has its own idea of the sine of a large one, and with that each of them had other clouds. This roll was chosen out of thousands: the three that
- * look like something are there, the large ones hang all round, and none hides what a place wants to show (the gull on the runner's fence is as white as they are). */
+ * look like something are there, the large ones hang all round, and none hides what a place
+ * wants to show (the sun over the coast; the gull on the fence of the runner is as white as they are). */
 float rolled(int own, int what){
-  uint v=uint(own*16+what+124986*4096)*747796405u+2891336453u;
+  uint v=uint(own*16+what+160905*4096)*747796405u+2891336453u;
   v=((v>>((v>>28u)+4u))^v)*277803737u;
   return float(((v>>22u)^v)>>8u)/16777215.;
 }
@@ -224,6 +225,7 @@ vec3 heaven(vec3 d, float px){
   vec3 at;
   float heavy=max(smoothstep(.5,1.,topClouds.w),min(abs(lowRain.w)*1.4,1.)), more=1.+.35*heavy;
   dim=mix(dim*(1.-.1*late),lit*vec3(.48,.49,.57),.6*(1.-heavy)*(1.-night)*(1.-.75*late));
+  dim*=1.+.35*max(-l.z,0.)*(1.-late)*(1.-night)*(1.-heavy);
   lit=mix(lit,dim*1.15,(.8-.35*late)*heavy); dim*=1.-.45*heavy;
   if(d.y<.02&&part>.05){
     // Where the world ends one looks down over its edge, and there it goes on: a sea of wool, one row of lumps behind the other.
@@ -241,6 +243,8 @@ vec3 heaven(vec3 d, float px){
       c=mix(c,mix(w.rgb*(.6+.4*deep),air,.12+.19*f),w.a);
     }
   }
+  // Before the sun wool is a lampshade.
+  vec3 shines=glow*vec3(.95,.72,.42)*(exp(-near_*near_*150.)*1.5+exp(-near_*near_*14.)*.22)*(1.-night)*(1.-.7*heavy);
   // Of plastic where everything is a toy.
 #if AS_TOY
   const float SMOOTH=3.;
@@ -248,11 +252,11 @@ vec3 heaven(vec3 d, float px){
   const float SMOOTH=0.;
 #endif
   vec4 w=tuft(p,to,by,2,.0,.065,.085*more,part*.55,px,SMOOTH,at);
-  if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.42),w.a); }
+  if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.42)+shines,w.a); }
   w=tuft(p,to,by,1,.07,.08,.15*more,part*.7,px,SMOOTH,at);
-  if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.18),w.a); }
+  if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.18)+shines,w.a); }
   w=tuft(p,to,by,0,.12,.07,.262*more,part,px,SMOOTH,at);
-  if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.05),w.a); }
+  if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.05)+shines,w.a); }
 #endif
   return c;
 #endif
