@@ -14,5 +14,5 @@ export const pitstop: Directed = {
     },
   },
   // Its builder has given the box and the way out of the cone an eye of their own (places/rally/eyes.ts).
-  takes: [{ run: 'lane', from: 552, to: 828 }, { run: 'lane', from: 1968, to: 2116 }],
+  takes: [{ run: 'lane', from: 584, to: 828 }, { run: 'lane', from: 1992, to: 2130 }],
 }
