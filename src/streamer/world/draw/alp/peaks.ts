@@ -8,20 +8,20 @@ import { floats, FULL, openTexture, bindTexture, pass, whole, type GL, type Pass
 
 /** Points of the picture to half a turn, and from its foot to its top; and of the map of heights, from near to far. */
 const FINE = { wide: 4096, high: 640, deep: 1024 }, COARSE = { wide: 2048, high: 320, deep: 512 }
-const NEAR = 0.8, FAR = 72, FOOT = -0.02
+const NEAR = 0.42, FAR = 72, FOOT = -0.02
 const RAD = Math.PI / 180
 
 /** A ridge from one point to another: where each lies (degrees from the east over the south, kilometres) and how high one sees it (degrees); how steep it falls away from there; and how ragged it is. */
 type Ridge = readonly [a: number, ra: number, ea: number, b: number, rb: number, eb: number, steep: number, ragged: number]
 const RIDGES: readonly Ridge[] = [
   // The one everybody would draw: four edges that lean together, and a shoulder to each side.
-  [80, 10, 14.6, 80.6, 9.6, 12.2, 2.5, 0.2], [80, 10, 14.6, 76.4, 10.3, 8.6, 2.3, 0.35], [80, 10, 14.6, 84.6, 10.5, 9.4, 2.3, 0.35], [80.6, 9.6, 12.2, 83, 8.2, 5.2, 1.9, 0.4], [80, 10, 14.6, 79, 11.8, 9, 2, 0.3],
-  [76.4, 10.3, 8.6, 70, 11, 6.2, 1.6, 0.7], [70, 11, 6.2, 64, 12.5, 4.1, 1.3, 0.7], [84.6, 10.5, 9.4, 90, 11.4, 7.4, 1.6, 0.7], [90, 11.4, 7.4, 95, 12, 8.2, 1.7, 0.7], [95, 12, 8.2, 102, 13, 5, 1.3, 0.7],
+  [80, 10, 18, 80.6, 9.6, 15.2, 2.5, 0.2], [80, 10, 18, 76.2, 10.3, 11, 2.3, 0.35], [80, 10, 18, 84.8, 10.5, 12, 2.3, 0.35], [80.6, 9.6, 15.2, 83, 8, 6.4, 1.9, 0.4], [80, 10, 18, 79, 11.8, 11, 2, 0.3],
+  [76.2, 10.3, 11, 71, 11.5, 8.4, 1.6, 0.8], [71, 11.5, 8.4, 66.5, 12.5, 9.8, 1.9, 0.6], [66.5, 12.5, 9.8, 61, 14, 5.4, 1.5, 0.8], [84.8, 10.5, 12, 90, 11.4, 9.2, 1.6, 0.7], [90, 11.4, 9.2, 95, 12, 11.2, 1.8, 0.7], [95, 12, 11.2, 103, 13, 6.2, 1.4, 0.7],
   // Before the sun: low, far, one behind the other, and a gap where it comes up.
   [8, 26, 4.4, 17, 28, 5.6, 1.1, 0.7], [17, 28, 5.6, 27, 30, 3.4, 1, 0.7], [27, 30, 3.4, 36, 33, 1.7, 0.8, 0.6], [44, 33, 1.8, 52, 30, 3.6, 0.9, 0.6], [52, 30, 3.6, 60, 27, 2.4, 0.9, 0.6],
   [20, 17, 2.3, 31, 18, 1.3, 0.7, 0.5], [47, 19, 1.4, 59, 17, 2.5, 0.7, 0.5],
   // Hills with woods on them that stand out of the clouds like islands.
-  [2, 4.6, 5.2, 9, 5.4, 3.2, 0.7, 0.4], [9, 5.4, 3.2, 16, 6.4, 1, 0.5, 0.4], [55, 6.4, 1.2, 61, 6, 2.3, 0.5, 0.4], [61, 6, 2.3, 68, 6.8, 0.8, 0.5, 0.4], [104, 5.2, 1.6, 110, 5, 3.7, 0.6, 0.4], [110, 5, 3.7, 119, 5.8, 1.4, 0.55, 0.4],
+  [2, 4.6, 5.2, 9, 5.4, 3.2, 0.7, 0.4], [9, 5.4, 3.2, 16, 6.4, 1, 0.5, 0.4], [50, 6.6, 0.9, 60, 6, 2.6, 0.45, 0.5], [60, 6, 2.6, 72, 6.4, 1.9, 0.45, 0.5], [72, 6.4, 1.9, 84, 6.8, 2.9, 0.5, 0.5], [84, 6.8, 2.9, 94, 7, 1.2, 0.45, 0.5], [66, 4.4, 0.5, 74, 4.1, 1.5, 0.35, 0.4], [74, 4.1, 1.5, 82, 4.6, 0.4, 0.35, 0.4], [100, 5.4, 1.1, 110, 5, 3.9, 0.55, 0.4], [110, 5, 3.7, 119, 5.8, 1.4, 0.55, 0.4],
   // The great white one in the south-west, with ice down to the clouds.
   [120, 17, 6.4, 131, 16, 10.2, 0.95, 0.4], [131, 16, 10.2, 145, 15.5, 13.1, 0.95, 0.3], [145, 15.5, 13.1, 159, 16, 10.6, 0.95, 0.35], [159, 16, 10.6, 169, 17, 6.6, 1, 0.5], [145, 15.5, 13.1, 141, 12.4, 5.5, 0.9, 0.3], [159, 16, 10.6, 156, 12.6, 4, 0.9, 0.35],
   [169, 17, 6.6, 178, 19, 8.2, 1.2, 0.7], [178, 19, 8.2, 187, 20, 5.8, 1.1, 0.7], [187, 20, 5.8, 196, 20, 9.4, 1.3, 0.6], [196, 20, 9.4, 206, 19, 5.6, 1.2, 0.7], [206, 19, 5.6, 214, 17, 7.4, 1.2, 0.7], [214, 17, 7.4, 224, 15, 5, 1.1, 0.6],
@@ -31,21 +31,19 @@ const RIDGES: readonly Ridge[] = [
   // Needles in the north-east.
   [330, 9.5, 6.5, 338, 9, 12.2, 2.2, 1.3], [338, 9, 12.2, 344, 9.4, 9.4, 2.2, 1.4], [344, 9.4, 9.4, 350, 9.8, 12.6, 2.3, 1.3], [350, 9.8, 12.6, 358, 11, 6.4, 1.8, 1.2],
 ]
-const list = RIDGES.map(([a, ra, ea, b, rb, eb, steep, ragged]) => {
-  const p = (az: number, r: number): string => `${(Math.cos(az * RAD) * r).toFixed(3)},${(Math.sin(az * RAD) * r).toFixed(3)}`
-  return [`vec4(${p(a, ra)},${p(b, rb)})`, `vec4(${(Math.tan(ea * RAD) * ra).toFixed(3)},${(Math.tan(eb * RAD) * rb).toFixed(3)},${steep.toFixed(2)},${ragged.toFixed(2)})`]
-})
+/** The same as a shader wants it: from where to where, and how high its two ends are, how steep it falls, how ragged it is. */
+const lines = RIDGES.flatMap(([a, ra, , b, rb]) => [Math.cos(a * RAD) * ra, Math.sin(a * RAD) * ra, Math.cos(b * RAD) * rb, Math.sin(b * RAD) * rb])
+const hows = RIDGES.flatMap(([, ra, ea, , rb, eb, steep, ragged]) => [Math.tan(ea * RAD) * ra, Math.tan(eb * RAD) * rb, steep, ragged])
 
 /** Where a direction lies in the picture, for whoever makes it and for whoever looks at it. */
 const LIES = `
 const float PI_=3.14159265;
 /** The tangent of the height its upper edge has in this direction: in the north the mountain is near. */
-float lid_(float round_){ float n=abs(mod(round_-4.68+PI_,2.*PI_)-PI_); return mix(.92,.31,smoothstep(.78,1.24,n)); }
+float lid_(float round_){ float n=abs(mod(round_-4.68+PI_,2.*PI_)-PI_); return mix(.92,.37,smoothstep(.78,1.24,n)); }
 `
 const HEIGHTS = `
 const int MANY=${RIDGES.length};
-const vec4 LINE[MANY]=vec4[MANY](${list.map((l) => l[0]).join()});
-const vec4 HOW[MANY]=vec4[MANY](${list.map((l) => l[1]).join()});
+uniform vec4 LINE[MANY], HOW[MANY];
 const float NEAR_=${NEAR.toFixed(3)}, LOG_=${Math.log(FAR / NEAR).toFixed(6)};
 vec2 toss(vec2 p){ vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973)); a+=dot(a,a.yzx+33.33); return fract((a.xx+a.yz)*a.zy); }
 float soft_(vec2 p){
@@ -58,10 +56,10 @@ float ridged(vec2 p){ float s=0., a=.5, w=1.; for(int i=0;i<4;i++){ float n=1.-a
 const float FALLS_=1.9;
 float falls_(float top_, float by){ return top_*pow(max(1.-by/(top_*FALLS_),0.),FALLS_); }
 /** The great shapes: the highest of all ridges here. */
-float massif(vec2 p){
+float massif(vec2 p, out float crest_){
   // No edge of a mountain is straight.
   vec2 q=p+.32*vec2(soft_(p*.55+3.1),soft_(p*.55+9.7))+.1*vec2(soft_(p*1.9+1.7),soft_(p*1.9+5.3));
-  float h=-.12;
+  float h=-.3; crest_=0.;
   for(int i=0;i<MANY;i++){
     vec4 s=LINE[i], k=HOW[i];
     vec2 ab=s.zw-s.xy, o=q-s.xy;
@@ -72,38 +70,43 @@ float massif(vec2 p){
     // Between its two ends a ridge sags and has teeth.
     top_*=1.-.1*mid+(.13*soft_(vec2(along*1.1,float(i)))+.055*soft_(vec2(along*3.3,float(i)+.5)))*k.w*min(mid*3.,1.);
     float m=falls_(top_,d*k.z), e=clamp(.5+.5*(h-m)/.05,0.,1.);
+    crest_=mix(m/top_,crest_,e);
     h=mix(m,h,e)+.05*e*(1.-e);
   }
-  float r=length(p), a=atan(p.y,p.x);
+  float r=max(length(p),1e-3);
   // The slope behind the pasture, up to the foot of its own walls.
-  float n=abs(mod(a-4.7+PI_,2.*PI_)-PI_), up=.2+.36*(r-.8)+.055*(r-.8)*(r-.8)+.09*soft_(p*1.3)+.04*soft_(p*3.1);
-  h=max(h,up*(1.-smoothstep(.62,1.02,n+.08*soft_(vec2(r*2.,a*3.))))*(1.-smoothstep(3.4,5.,r)));
+  // (How far round from the north; an arc tangent has a seam there on some machines.)
+  float n=acos(clamp(-p.y/r,-1.,1.)), up=.01+.33*(r-.42)+.065*(r-.42)*(r-.42)+(.09*soft_(p*1.3)+.04*soft_(p*3.1))*smoothstep(.5,1.4,r);
+  h=max(h,mix(-.3,up,(1.-smoothstep(.62,1.02,n+.08*soft_(p/r*3.+r*.7)))*(1.-smoothstep(3.4,5.,r))));
   // Far behind all of them, the others.
   h=max(h,(ridged(p*.085+4.)*3.3-.75)*smoothstep(30.,46.,r)*(.8+.35*soft_(p*.03)));
   return h;
 }
+float massif(vec2 p){ float c; return massif(p,c); }
 /** Water runs down and makes furrows, and smaller ones into those: waves whose crests run downhill, each point of a loose grid with its own. The height, and how that grows. */
 vec3 rills(vec2 p, vec2 across){
   vec2 i=floor(p), f=p-i;
   vec4 s=vec4(0.);
   for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
-    vec2 o=vec2(x,y), c=o+toss(i+o)-f;
-    float w=exp(-dot(c,c)*3.), a=dot(c,across)*5.4;
+    vec2 o=vec2(x,y), c=o+.2+.6*toss(i+o)-f;
+    float w=exp(-dot(c,c)*3.2), a=dot(c,across)*5.4;
     s+=vec4(cos(a),sin(a)*across*5.4,1.)*w;
   }
   return s.xyz/s.w;
 }
 /** How high it is at a point, in all detail that one sees from here: z of what comes out is how deep in a furrow, -1 to 1. */
 float ground_(vec2 p, float px, out float furrow){
-  float e=.05, h=massif(p);
+  float e=.05, crest_, h=massif(p,crest_);
   vec2 g=vec2(massif(p+vec2(e,0.))-h,massif(p+vec2(0.,e))-h)/e;
   furrow=0.;
-  float amp=.17*smoothstep(.02,1.1,h), often=1.35, rest=1.;
+  // The crest itself they leave whole.
+  float amp=.17*smoothstep(.02,1.1,h)*(1.-.66*smoothstep(.76,1.,crest_)), often=1.35, rest=1.;
   for(int i=0;i<7;i++){
     if(1./often<px*2.5) break;
     float l=length(g);
     vec2 across=l>1e-4?vec2(-g.y,g.x)/l:vec2(1.,0.);
-    vec3 r=rills(p*often,across);
+    // Each with a grid of its own: where the borders of all of them had met there was a wall.
+    vec3 r=rills(p*often+vec2(17.31,9.17)*float(i+1),across);
     float a=amp*smoothstep(.0,.5,l);
     h+=a*r.x; g+=a*often*r.yz;
     furrow+=r.x*rest*smoothstep(.0,.5,l)*.5; rest*=.62;
@@ -118,15 +121,15 @@ float ground_(vec2 p, float px, out float furrow){
 float woods(vec2 p, float h, float steep_){ return smoothstep(.12,-.06,h-(.8+.28*soft_(p*1.7)+.13*soft_(p*6.)))*(1.-smoothstep(1.3,1.9,steep_))*smoothstep(.0,.05,h+.03*soft_(p*4.)); }
 /** Spruces: each a cone. */
 float spruces(vec2 p, out float own){
-  const float APART=88.;
+  const float APART=118.;
   vec2 q=p*APART, i=floor(q), f=q-i;
   float h=0.; own=.5;
   for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
     vec2 o=vec2(x,y), t=toss(i+o), c=o+t-f;
-    float tall=.45+.55*fract(t.x*17.3+t.y*5.1), m=tall*(1.-length(c)*1.5);
+    float tall=.45+.55*fract(t.x*17.3+t.y*5.1), m=tall*(1.-length(c)*1.55);
     if(m>h){ h=m; own=fract(t.x*31.7+t.y*13.3); }
   }
-  return h*.032;
+  return h*.03;
 }
 `
 const POLAR = `
@@ -183,7 +186,14 @@ ${HEIGHTS}
 ${FINDS}
 void main(){
   float a=(float(half_)+uv.x)*PI_, t=mix(${FOOT},lid_(a),uv.y), r=meets(int(gl_FragCoord.x),t);
-  if(r<0.){ color=vec4(.5,.5,.5,0.); return; }
+  float over_=0.;
+  if(r<0.){
+    // The sky right over a crest has what the crest is made of: whatever lies between the two in the picture is then half a crest and no line round it.
+    float crest_=texelFetch(steepest,ivec2(int(gl_FragCoord.x),textureSize(polar,0).y-1),0).r-.0004, step_=(lid_(a)-(${FOOT}))/size.y;
+    if(t-crest_>step_*4.){ color=vec4(.5,.5,.5,0.); return; }
+    over_=1.; t=crest_; r=meets(int(gl_FragCoord.x),t);
+    if(r<0.){ color=vec4(.5,.5,.5,0.); return; }
+  }
   vec2 d=vec2(cos(a),sin(a)), p=d*r;
   float px=r*PI_/size.x, e=max(px*1.2,.0025), f0, f1, own=.5, h=t*r;
   float h0=ground_(p,px,f0);
@@ -206,7 +216,7 @@ void main(){
     stuff=mix(stuff,.015+.1*own+.055*clamp(c/.02,0.,1.),smoothstep(.15,.5,w));
   }else if(wood>.02) stuff=mix(stuff,.06+.05*soft_(p*40.)+.03*f0,smoothstep(.2,.6,wood+.3*soft_(p*22.)));
   stuff=mix(stuff,1.,snow);
-  color=vec4(n.xz*.5+.5,stuff,.5+.5*log(r/NEAR_)/LOG_);
+  color=vec4(n.xz*.5+.5,stuff,over_>.5?0.:.5+.5*log(r/NEAR_)/LOG_);
 }`
 const LIT = `
 in vec2 uv;
@@ -228,7 +238,10 @@ float heightAt(vec2 p){
   return mix(mix(h[0],h[1],f.x),mix(h[2],h[3],f.x),f.y);
 }
 void main(){
-  vec4 m=texelFetch(around,ivec2(gl_FragCoord.xy),0);
+  // Of the four points under this one the farthest that is no sky: a shadow needs to be no finer.
+  ivec2 at=ivec2(gl_FragCoord.xy)*2;
+  vec4 m=vec4(0.);
+  for(int i=0;i<4;i++){ vec4 q=texelFetch(around,at+ivec2(i&1,i>>1),0); if(q.a>m.a) m=q; }
   if(m.a<.25){ color=vec4(1.); return; }
   float a=(float(half_)+uv.x)*PI_, r=NEAR_*exp((m.a*2.-1.)*LOG_), t=mix(${FOOT},lid_(a),uv.y);
   vec2 n=m.rg*2.-1.;
@@ -261,29 +274,32 @@ vec3 peaked(vec3 c, vec3 d, float px){
   float x=a/PI_, half_=min(floor(x),1.);
   vec3 q=vec3(clamp(x-half_,.5/${FINE.wide}.,1.-.5/${FINE.wide}.),v,half_);
   vec4 m=textureLod(around,q,0.), s=textureLod(sunlit,q,0.);
-  float there=smoothstep(.12,.42,m.a);
+  float there=smoothstep(.1,.4,m.a);
   if(there<=0.) return c;
-  float r=.8*exp(max(m.a*2.-1.,0.)*${Math.log(FAR / NEAR).toFixed(6)}), high=t*r;
+  float r=${NEAR}*exp(max(max(m.a,there<1.?.8:0.)*2.-1.,0.)*${Math.log(FAR / NEAR).toFixed(6)}), high=t*r;
   vec3 n=vec3(m.r*2.-1.,0.,m.g*2.-1.);
   n.y=sqrt(max(1.-dot(n,n),.02));
   // What it is made of.
   float k=m.b;
-  vec3 wood=mix(vec3(.012,.022,.014),vec3(.045,.07,.028),smoothstep(.0,.17,k)), meadow=vec3(.1,.13,.045), rock=mix(vec3(.105,.098,.1),vec3(.3,.27,.25),smoothstep(.36,.68,k)), snow=vec3(.84,.88,.95);
+  vec3 wood=mix(vec3(.008,.015,.011),vec3(.034,.05,.024),smoothstep(.0,.17,k)), meadow=vec3(.1,.13,.045), rock=mix(vec3(.085,.084,.092),vec3(.27,.25,.24),smoothstep(.36,.68,k)), snow=vec3(.84,.88,.95);
   vec3 paint=mix(mix(wood,meadow,smoothstep(.17,.26,k)),mix(rock,snow,smoothstep(.7,.92,k)),smoothstep(.28,.4,k));
   float sun_=dot(s,alpSuns), white=smoothstep(.7,.92,k);
   // The shadow of the earth climbs up them, soft at its edge.
   if(alpPeak.w>0.) sun_*=smoothstep(-.35,.55,(high-alpPeak.w*(18.+r))/.9);
-  float l=dot(n,discNight.xyz);
+  float l=dot(n,alpTo.xyz);
   // Snow is not a wall: light goes into it and comes out round the corner.
   float falls=mix(max(l,0.),smoothstep(-.25,1.,l)*.92,white*.6);
   vec3 lit=paint*(alpPeak.rgb*sun_*falls+alpPeakSky.rgb*(.62+.38*n.y)+(alpPeak.rgb*.05+alpPeakSky.rgb*.12)*(1.-n.y));
   // Between them and us lies the air: blue in the shade, and towards the sun it is light itself.
-  vec3 air=alpSky(vec3(d.x,max(d.y,.0)*.6+.012,d.z));
+  float ahead_=max(dot(d,discNight.xyz),0.);
+  vec3 air=alpSky(vec3(d.x,max(d.y,.0)*.6+.012,d.z))*mix(vec3(.62,.74,1.02),vec3(1.),ahead_*ahead_*ahead_*ahead_);
   float thick=alpPeakSky.w*(r*.021*exp(-high*.28)+.0016*r*r*.12);
-  // At their feet it lies thicker, out of the clouds.
-  thick+=alpPeakSky.w*(.75*exp(-high*4.2/(1.+r*.06))+.35*exp(-high*1.3))*smoothstep(1.6,9.,r);
-  float lost=1.-exp(-thick);
-  vec3 seen=mix(lit,air*vec3(.93,.97,1.03),lost);
+  thick+=alpPeakSky.w*.3*exp(-high*1.3)*smoothstep(1.6,9.,r);
+  vec3 seen=mix(lit,air,1.-exp(-thick));
+  // At their feet it comes up out of the clouds and has their colours.
+  float foot_=(.35+.65*alpPeakSky.w)*(1.3*exp(-high*(5.5+1.5*sin(a*11.+2.*sin(a*5.)))/(1.+r*.09))+.3*exp(-high*2.2))*mix(.35,1.,smoothstep(6.5,9.5,r))*smoothstep(1.2,4.,r)+1.6*exp(-max(high,0.)*24.);
+  vec3 mist=mix(alpHollow.rgb*1.05+alpCrest.rgb*.13,alpSky(vec3(d.x,.02,d.z)),.1+.6*ahead_*ahead_*ahead_);
+  seen=mix(seen,mist,1.-exp(-foot_));
   return mix(c,seen,there);
 }
 `
@@ -304,7 +320,7 @@ export function peaks(gl: GL, small = false): Peaks {
     *load() {
       if (me.around || !floats(gl)) return
       const frame = gl.createFramebuffer(), polar = layers(gl.R16F, wide, deep, 2, gl.NEAREST)
-      const around = layers(gl.RGBA8, wide, high, 2, gl.LINEAR), sunlit = layers(gl.RGBA4, wide, high, 2, gl.LINEAR)
+      const around = layers(gl.RGBA8, wide, high, 2, gl.LINEAR), sunlit = layers(gl.RGBA4, wide / 2, high / 2, 2, gl.LINEAR)
       const two = [0, 1].map(() => {
         const tex = gl.createTexture()!, t = gl.TEXTURE_2D
         openTexture(gl, tex)
@@ -344,7 +360,14 @@ export function peaks(gl: GL, small = false): Peaks {
         p.int('polar', 1)
         gl.uniform1i(p.at('half_'), half)
       }
-      for (const n of [0, 1]) yield* slices(all.polar, layer(polar, n), wide, deep, 12, () => gl.uniform1f(all.polar.at('half_'), n))
+      const ridges = (p: Pass): void => {
+        gl.uniform4fv(p.at('LINE'), lines)
+        gl.uniform4fv(p.at('HOW'), hows)
+      }
+      for (const n of [0, 1]) yield* slices(all.polar, layer(polar, n), wide, deep, 12, () => {
+        ridges(all.polar)
+        gl.uniform1f(all.polar.at('half_'), n)
+      })
       for (const n of [0, 1]) {
         let from = 0
         for (let back = 0; back < deep; back = back ? back * 2 : 1) {
@@ -361,12 +384,13 @@ export function peaks(gl: GL, small = false): Peaks {
           bindTexture(gl, 2, two[from]!)
           all.round.int('steepest', 2)
           gl.uniform2f(all.round.at('size'), wide, high)
+          ridges(all.round)
         })
         gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
         layer(around, n)()
         openTexture(gl, plain)
         gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, wide, high)
-        yield* slices(all.lit, layer(sunlit, n), wide, high, 12, () => {
+        yield* slices(all.lit, layer(sunlit, n), wide / 2, high / 2, 8, () => {
           polarTo(all.lit, n)
           bindTexture(gl, 2, plain)
           all.lit.int('around', 2)

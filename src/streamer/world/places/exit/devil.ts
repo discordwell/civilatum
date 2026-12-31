@@ -8,6 +8,7 @@ import { CARTON } from '../../ride/things'
 import type { Actor, Site } from '../../types'
 import { canopyFrame } from './desert'
 import { HIGH } from './ground'
+import { carried } from './last/carried'
 import { letterbox } from './roadside'
 import { Sink as Sheet } from '../../../deadwatch/ending/mesh'
 
@@ -121,4 +122,7 @@ export function drawDevil(s: Sink, t: number, grip = 0) {
   })
 }
 
-export const theDevil = (site: Site): void => site.actor(devil)
+export const theDevil = (site: Site): void => {
+  site.actor(devil)
+  carried(site, [WALK.x, HIGH, WALK.z])
+}

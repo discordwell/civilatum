@@ -148,7 +148,7 @@ export function fly(w: World, s: State, r: Wheel, near: readonly Near[], was: nu
   r.air++
   goes(w, r, [r.at[0], r.at[1] + r.vy * dtOf(r), r.at[2]])
   const on = rest(w, near, r.at[0], Math.max(was, r.at[1]), r.at[2], r.yaw, { radius: r.radius, climb: LAND.lip })
-  const water = s.carry?.deep ? null : waterAt(w, r.at[0], r.at[2])
+  const water = s.carry?.deep ? null : waterAt(w, r.at[0], r.at[2], r.at[1])
   if (water !== null && r.vy <= 0 && r.at[1] < water - 0.5 && (!on || on.y < water - DRAFT_AT)) return plunge(w, s, r)
   if (on && r.at[1] <= on.y && r.vy - rises(on) < r.v * on.slope + 0.5) return land(w, s, r, on)
   if (reaches(w, s, r, near)) return
