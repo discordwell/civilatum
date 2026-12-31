@@ -74,8 +74,8 @@ function mine(s: State, r: Wheel, id: string, cost: number): boolean {
 export function draws(s: State, id: string, mouths: readonly Mouth[]): { mouth: Mouth; left: number } | null {
   const r = s.ride
   if (r.kind !== 'wheel' || s.auto || s.input.drive <= 0 || r.air > 2 || r.v < 1.5 || s.fall || s.held || s.rail || s.hang) return null
-  // Just got into another: on the first plank of the seesaws the trampoline beside them had fetched him off it.
-  if (r.drawn?.till && s.tick < r.drawn.till && r.drawn.into !== id) return null
+  // Just got into another: on the first plank of the seesaws the trampoline beside them had fetched him off it. Only if he steers for this one it may have him.
+  const peace = !!r.drawn?.till && s.tick < r.drawn.till && r.drawn.into !== id
   // The mouth that has him, not the toy: over a row of planks its other end had turned him round half way.
   const was = r.drawn && s.tick - r.drawn.tick < 2 ? r.drawn.was : ''
   let best: Mouth | null = null, name = '', way = { turn: 0, long: 0 }, cost = Infinity
@@ -95,6 +95,7 @@ export function draws(s: State, id: string, mouths: readonly Mouth[]): { mouth: 
     // A long way round is none any more: he has missed it; and what one gets into only from its other side one does not mean.
     if (next.long > (has ? 60 : 2 * d + 12)) continue
     const asks = has ? next.long * KEEPS : next.long + looks * METRES
+    if (peace && !(Math.abs(s.input.lean) > 0.5 && s.input.lean * next.turn < 0)) continue
     if (asks < cost) [best, name, way, cost] = [m, own, next, asks]
   }
   if (!best || !mine(s, r, name, cost)) return null

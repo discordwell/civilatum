@@ -78,7 +78,7 @@ export const TOYS: readonly Toy[] = [
   { id: 'backs', place: 'trail', at: [-184, 112], from: { 'the street': [-172, 106], 'the prairie': [-176, 124] }, far: 14, in: (s) => on(-212, -183, 109, 115, 8.4)(s) || says('boing', (m) => near(m, s))(s), gives: 'over the backs of eight oxen, or tossed over them' },
   { id: 'river', place: 'trail', at: [-214.5, 77], from: { 'the water': [-203, 72], 'the far bank': [-222, 62] }, y: 1, in: (s) => dry(s) && !s.fall && s.ride.at[1] > 1.4, gives: 'out of the river, up to the town' },
   // ---- flamingos
-  { id: 'pier', place: 'coast', at: [10, -256], from: { 'the sand': [-3, -237], 'the chairs': [18, -226] }, in: on(4, 16, -320, -268, 2.4), gives: 'the pier with the holes, the giant' },
+  { id: 'pier', place: 'coast', at: [10, -256], from: { 'the sand': [-3, -237], 'the chairs': [18, -226] }, on: (s) => s.ride.at[2] < -249 && Math.abs(s.ride.at[0] - 10) < 6 && s.ride.at[1] > 0.6, in: on(4, 16, -320, -268, 2.4), gives: 'the pier with the holes, the giant' },
   { id: 'chairs', place: 'coast', at: [24, -236], from: { 'the boards': [2, -238], 'the hotel': [8, -224] }, in: says('boing', (m, s) => m.weight >= 3 && near(m, s)), gives: 'thrown from chair to chair' },
   { id: 'row', place: 'coast', at: [-2.4, -217], from: { 'the gate': [0, -190], 'the boards': [14, -212] }, in: says('plastic', (m, s) => near(m, s, 12)), gives: 'a hundred flamingos fall in a row' },
   // ---- last exit
