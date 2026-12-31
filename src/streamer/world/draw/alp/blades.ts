@@ -143,10 +143,10 @@ void main(){
 #ifdef HIGH
   float through=mix(through_(P.xz,high,b2),1.,.3*free), sun=through*mix(.5,1.,stemmy(P+key*.5,.7))*sunbeam(P,vec3(0.,1.,0.)), open_=under_(over_,1.);
 #else
-  float through=stemmy(P+key*.12,flecks(at,through_(P.xz,high,b2))), sun=through*sunbeam(P+vec3(0.,.1,0.),vec3(0.,1.,0.)), open_=mix(.38,1.,smoothstep(0.,.75,up))*mix(.5,1.,smoothstep(2.5,.8,g.x));
+  float through=stemmy(P+key*.12,flecks(at,through_(P.xz,high,b2))), sun=through*sunbeam(P+vec3(0.,.1,0.),vec3(0.,1.,0.)), open_=mix(.38,1.,smoothstep(0.,.75,up))*mix(.5,1.,(1.-smoothstep(.8,2.5,g.x)));
 #endif
   // Fresh or parched, blue or yellow in its green, straw of last year.
-  float dry=smoothstep(.62,.2,g.z)*.5+(big.r-.5)*.7, own=fract(k.z*7.3+r.x*3.1);
+  float dry=(1.-smoothstep(.2,.62,g.z))*.5+(big.r-.5)*.7, own=fract(k.z*7.3+r.x*3.1);
 #ifdef HIGH
   vec3 c=mix(vec3(.27,.42,.13),vec3(.45,.56,.17),clamp(own*.8+dry*.5,0.,1.));
   c=mix(c,vec3(.24,.41,.21),step(.8,fract(own*5.7))*.75);
@@ -225,7 +225,7 @@ void main(){
       float R=.011+.012*h.y, q=length(o)/R;
       float in_=1.-smoothstep(1.-px/R*.5,1.+px/R*.5,q);
       vec2 s=o/R;
-      float up_=s.x, spark=exp(-dot(s-vec2(.35,.3),s-vec2(.35,.3))*26.), low_=smoothstep(.1,-.8,up_);
+      float up_=s.x, spark=exp(-dot(s-vec2(.35,.3),s-vec2(.35,.3))*26.), low_=(1.-smoothstep(-.8,.1,up_));
       vec3 drop=mix(lit*.8,airAt(vec3(way.x,.4,way.z))*.6,.35)+glow*S_s.w*(t*2.4*low_+vec3(9.)*spark);
       lit=mix(lit,drop,in_*(1.-smoothstep(9.,16.,far)));
     }

@@ -29,7 +29,7 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   vec3 deep=mix(vec3(.33,.3,.15),vec3(.26,.35,.12),smoothstep(.3,.62,g.z+(fine.r-.5)*.5));
   deep*=.5+.5*fine.b+.45*grit.g;
   // The meadow from afar: fresh and parched, and where it stands high the brown of its ears over it.
-  float dry=smoothstep(.62,.2,g.z)*.5+(big.r-.5)*.7, high_=smoothstep(1.2,4.,g.x);
+  float dry=(1.-smoothstep(.2,.62,g.z))*.5+(big.r-.5)*.7, high_=smoothstep(1.2,4.,g.x);
   vec3 low_=mix(vec3(.3,.45,.13),vec3(.45,.55,.18),clamp(.35+dry*.6+(mid.r-.5)*.5,0.,1.));
   vec3 tall_=mix(vec3(.3,.46,.16),vec3(.5,.54,.22),clamp(.4+dry*.5+(mid.b-.5)*.7,0.,1.));
   vec3 over=mix(low_,tall_,high_)*(.88+.5*(fine.r-.5)+.36*(blots(mat2(.6,.8,-.8,.6)*p/27.).b-.5)+.7*(grit.b-.5)*(1.-smoothstep(.04,.2,px)));
