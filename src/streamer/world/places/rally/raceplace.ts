@@ -17,6 +17,8 @@ export interface Placed {
   since: number
   next: number
   from: number
+  /** The tick at which he was home: then it is large for longer. */
+  ends?: number
   /** Whether that was for the better. */
   up: boolean
   /** Where it hangs, and how fast it goes. */
@@ -32,7 +34,7 @@ const INK: RGB = [0.19, 0.125, 0.21], CREAM: RGB = [1, 0.97, 0.88]
 /** What there is to say: nothing before all cones are down, and at the end what he came in as, for a while. */
 const placeOf = (race: Race | undefined, s: State): number => (!race ? 0 : race.is === 'on' ? race.place : race.is === 'after' && (!race.came || s.tick - race.came < STAYS) ? race.place : 0)
 
-const swell = (t: number): number => (t < 0 || t > SWELLS ? 0 : Math.min(1, t / 7) * (1 - clamp((t - SWELLS + 16) / 16)) * (1 + 0.16 * Math.exp(-t / 7) * Math.cos(t * 0.7)))
+const swell = (t: number, lasts = SWELLS): number => (t < 0 || t > lasts ? 0 : Math.min(1, t / 7) * (1 - clamp((t - lasts + 16) / 16)) * (1 + 0.16 * Math.exp(-t / 7) * Math.cos(t * 0.7)))
 
 export const raceplace: Actor<Placed> = {
   id: 'rally.place', at: FINISH.o, wakes: 330, seen: 330, roams: true,
@@ -47,6 +49,7 @@ export const raceplace: Actor<Placed> = {
       Object.assign(me, { says: me.next, since: s.tick, up: !was || me.next < was })
       if (was && me.says) say(s, me.up ? 'race-up' : 'race-down', 1, s.ride.at, 1)
     }
+    me.ends = race?.is === 'after' ? race.came || 0 : 0
     if (!me.says) return void (me.at = null)
     // It hangs over his shoulder, and is dragged along by its string.
     const him = s.fall?.him.at ?? s.ride.at, goal = [him[0], him[1] + 3.7, him[2]] as const, r = s.ride
@@ -59,7 +62,7 @@ export const raceplace: Actor<Placed> = {
   },
   draw(me, sink, s, shot) {
     const him = s.fall?.him.at ?? s.ride.at, all = racersOf(s)
-    if (me.says && me.at) balloon(sink, me.at, [him[0], him[1] + (s.fall ? 0.6 : 2.5), him[2]], me.says, swell(s.tick - me.since), s.load ? -1.6 : -1.05, s.tick, shot)
+    if (me.says && me.at) balloon(sink, me.at, [him[0], him[1] + (s.fall ? 0.6 : 2.5), him[2]], me.says, Math.max(swell(s.tick - me.since), me.ends ? 1.5 * swell(s.tick - me.ends, 190) : 0), s.load ? -1.6 : -1.05, s.tick, shot)
     // A duck that has won has the golden one, for all to see.
     if (all?.race.is !== 'after' || all.race.first < 0 || s.tick - all.race.since > STAYS) return
     const { o } = frameOf(all.all[all.race.first]!)

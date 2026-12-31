@@ -24,9 +24,11 @@ interface Flag extends Runner {
   to: number
   /** Where it goes when all is well again: out of his way, or he rolled by and its flag hung before his face (a stranger, 2026-12-31). */
   aside?: V3
+  /** He is over the line: since when it runs before him with the chequered flag. The board stands in one place, and whoever came in turned round, past the post, never saw it (a stranger, 2026-12-31). */
+  ends?: number
 }
 /** Ticks after which it comes, and after which it is content; how far before him it stays, and metres at which it is left behind. */
-const COMES = 45, CONTENT = 50, LEADS = 7.4, GONE = 45
+const COMES = 45, CONTENT = 50, LEADS = 7.4, GONE = 45, ENDS = 210
 /** So far round to his right, at least and at most: he is in the left third of the picture, and whoever is on the other side of him is hidden by him (2026-12-31). */
 const ROUND = [0.12, 0.42] as const
 const SIZE = 1.15
@@ -51,8 +53,15 @@ export const raceflag: Actor<Flag> = {
     me.lost = goal ? me.lost + 1 : s.fall ? me.lost : 0
     me.right = goal || s.fall ? 0 : me.right + 1
     if (goal) me.to = wrap(Math.atan2(r.at[2] - goal[2], goal[0] - r.at[0]) - r.yaw)
+    const race = racersOf(s)?.race, home = race?.is === 'after' && race.came ? s.tick - race.came : -1
+    if (home < 0) me.ends = 0
+    else if (home < 20 && !me.ends) {
+      me.ends = s.tick
+      if (me.does === 'lies') me.does = 'runs'
+    }
+    const ends = !!me.ends && home < ENDS
     if (me.does === 'gone') {
-      if (me.lost < COMES) return
+      if (me.lost < COMES && !(ends && home < 60)) return
       // In from the right edge of the picture; from behind him it ran past the lens, and its flag hung before him (a stranger, 2026-12-31). Where there is no ground, from ahead.
       const p = [byHim(s, 3, 10), byHim(s, 9, 6), byHim(s, 12, 1)].find((q) => floorAt(w, q, 6) !== null), y = p && floorAt(w, p, 6)
       if (!p || y == null) return
@@ -61,7 +70,7 @@ export const raceflag: Actor<Flag> = {
     }
     const far = flat(me.at, r.at)
     if (far > GONE) return void (me.does = 'gone')
-    if (me.does === 'runs' && me.right > CONTENT) {
+    if (me.does === 'runs' && me.right > CONTENT && !ends) {
       me.does = 'lies'
       me.since = s.tick
       me.aside = byHim(s, 11, 7.5)
@@ -72,7 +81,7 @@ export const raceflag: Actor<Flag> = {
       const to = me.aside ?? me.at, off = flat(me.at, to)
       return void runs(me, to, off < 0.5 ? 0 : Math.min(13, 5 + off * 2), w, 0.55)
     }
-    const q = r.yaw + clamp(me.to, -ROUND[1], -ROUND[0]), leads = goal ? Math.min(LEADS, flat(goal, r.at) + 2) : LEADS
+    const q = r.yaw + clamp(ends ? 0 : me.to, -ROUND[1], -ROUND[0]), leads = goal ? Math.min(LEADS, flat(goal, r.at) + 2) : LEADS
     const to: V3 = [r.at[0] + Math.cos(q) * leads, r.at[1], r.at[2] - Math.sin(q) * leads], off = flat(me.at, to)
     runs(me, to, off < 0.4 ? 0 : Math.min(17, Math.abs(r.v) + off * 2.6), w, 0.55)
     if (off < 1.2) me.yaw = wrap(me.yaw + wrap(Math.atan2(me.at[2] - r.at[2], r.at[0] - me.at[0]) - me.yaw) * 0.3)
@@ -87,7 +96,7 @@ export const raceflag: Actor<Flag> = {
   },
 }
 
-const POLE: RGB = [0.9, 0.72, 0.47], CLOTH: RGB = [1, 0.376, 0.094], WHITE: RGB = [1, 0.98, 0.92]
+const POLE: RGB = [0.9, 0.72, 0.47], CLOTH: RGB = [1, 0.376, 0.094], WHITE: RGB = [1, 0.98, 0.92], BLACK: RGB = [0.14, 0.12, 0.18]
 /** Half as wide as its cloth is, and as high; and how high its middle is. */
 const [WIDE, HIGH, UP] = [1.12, 0.84, 3.35]
 
@@ -99,18 +108,21 @@ function flag(s: Sink, me: Flag, st: State, shot: Shot, hops: number): void {
   const foot: V3 = [me.at[0] - x[0] * 0.82, me.at[1] + 0.7 + hops, me.at[2] - x[2] * 0.82]
   const o = [0, 1, 2].map((k) => foot[k]! + y[k]! * (UP - 0.7) + x[k]! * WIDE) as unknown as V3
   line(s, turned([0, 0, 0], 0), foot, [o[0] + y[0] * HIGH - x[0] * WIDE, o[1] + y[1] * HIGH, o[2] + y[2] * HIGH - x[2] * WIDE], 0.05, POLE, 6, STUFF.wood)
+  const over = !!me.ends
   // It flaps, a little: what is on it goes along.
   const wave = (u: number): number => 0.1 * Math.sin(u * 2.4 - t * 9) * (u + 1) * 0.5
   const at = (u: number, v: number, over = 0): V3 => { const k = wave(u) + over; return [0, 1, 2].map((a) => o[a]! + x[a]! * u * WIDE + y[a]! * v * HIGH + z[a]! * k) as unknown as V3 }
   const n = 6
   for (let i = 0; i < n; i++) {
     const [a, b] = [(i / n) * 2 - 1, ((i + 1) / n) * 2 - 1]
-    s.quad(at(a, -1), at(b, -1), at(b, 1), at(a, 1), z, CLOTH, STUFF.flat)
+    if (over) for (let j = 0; j < 4; j++) s.quad(at(a, j / 2 - 1), at(b, j / 2 - 1), at(b, j / 2 - 0.5), at(a, j / 2 - 0.5), z, (i + j) % 2 ? WHITE : BLACK, STUFF.flat)
+    else s.quad(at(a, -1), at(b, -1), at(b, 1), at(a, 1), z, CLOTH, STUFF.flat)
     s.quad(at(a, 1, -0.03), at(b, 1, -0.03), at(b, -1, -0.03), at(a, -1, -0.03), mul(z, -1), CLOTH, STUFF.cloth)
   }
   // Which way that is in the picture: 0 straight on, to the left above it.
   const ahead = unit(sub(st.ride.at, shot.at)), way = st.ride.yaw + me.to, turn = wrap(way - Math.atan2(-ahead[2], ahead[0]))
   const put = (p: readonly [number, number][]): void => { for (let i = 1; i + 1 < p.length; i += 2) if (p[i + 2]) s.quad(at(...p[i - 1]!, 0.03), at(...p[i]!, 0.03), at(...p[i + 2]!, 0.03), at(...p[i + 1]!, 0.03), z, WHITE, STUFF.flat) }
+  if (over) return
   const k = HIGH / WIDE
   if (me.does === 'lies') return void write(s, { o: at(0, 0, 0.05), x, y, z }, '✓', { high: 1.15, fat: 1.2, colour: WHITE, seed: 5, middle: true, stuff: STUFF.flat })
   if (Math.abs(turn) < 2.2) {

@@ -78,11 +78,15 @@ function sheet(s: Sink, f: Frame, row: readonly number[], t: number): void {
 /** Ticks for which paper flies up round whoever has won. */
 const FOUNTAIN = 230
 function fountain(s: State, race: Race): void {
-  const t = s.tick - race.since
-  if (race.is !== 'after' || t > FOUNTAIN + 100) return
-  const duck = race.first >= 0 ? racersOf(s)!.all[race.first] : null
-  const o = duck ? frameOf(duck).o : s.fall?.him.at ?? s.ride.at
-  for (let i = 0; i < 90; i++) {
+  if (race.is !== 'after') return
+  const duck = race.first >= 0 ? racersOf(s)!.all[race.first] : null, him = s.fall?.him.at ?? s.ride.at
+  if (duck) flies(frameOf(duck).o, s.tick - race.since, 90)
+  // Whoever is home has some of it too, whatever he came in as.
+  if (race.came) flies(him, s.tick - race.came, race.won ? 90 : 36)
+}
+function flies(o: V3, t: number, many: number): void {
+  if (t > FOUNTAIN + 100) return
+  for (let i = 0; i < many; i++) {
     const life = 100, born = Math.floor((dice(i * 3.1) * FOUNTAIN) / 1), age = t - born
     if (age < 0 || age > life) continue
     const u = age / 60, a = dice(i * 7.7) * 6.283, out = 0.7 + 2.2 * dice(i * 1.9), v = 6.4 + 3 * dice(i * 5.3), y = 1.6 + v * u - 5.2 * u * u

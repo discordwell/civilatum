@@ -105,6 +105,7 @@ export function teller(knows: Knows) {
     }
     return { lean, much: lean ? clamp((s.tick - since) / 6) * (0.6 + 0.4 * clamp(Math.abs(s.lean) / T.danger)) : 0, down: lean !== 0 && key === lean }
   }
+  /** Also while he tips: to have Space wait until he is upright cost more jumps than it saved falls (signs.check.ts, 2026-12-31). */
   function jump(s: State): Pick<Tells, 'space' | 'spot' | 'lands'> {
     const none = { space: '', spot: null, lands: null } as const
     const leaps = leapsOf(courseOf(s)), n = leaps.findIndex((l) => s.x < l.edge), leap = leaps[n]
