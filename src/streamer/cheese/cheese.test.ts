@@ -9,7 +9,7 @@ import { find, LONG as DOWN } from '../world/places/runner/line'
 import { eyeOf } from '../world/ride'
 import type { State } from '../world/types'
 import { cheese } from './game'
-import { middle, stick } from './hands'
+import { middle, thumbed } from './hands'
 import { asks } from './Hints'
 import { begun, rulesOf, since, TICK, tick } from './run'
 import { takeUp } from './save'
@@ -186,7 +186,7 @@ it('he goes on however slow the machine is, and never leaps', () => {
 // He had turned off the road although the thumb went straight up: it had come down 39 pixels beside the stick that showed itself (2026-12-31).
 it('a thumb that goes straight up means straight on, wherever it has come down; and on the arrow it is shown it has pushed that', () => {
   /** What the stick says when a thumb comes down there, beside its middle, and goes so far up. */
-  const says = (asks: 'go' | 'lean', dx: number, dy: number, up = 0) => { const { x, y } = middle(asks, dx, dy); return stick(-x / 58, (y + up) / 58) }
+  const says = (asks: 'go' | 'lean', dx: number, dy: number, up = 0) => { const { x, y } = middle(asks, dx, dy); return thumbed(-x, -y - up) }
   for (const [dx, dy] of [[-39, 0], [39, 10], [12, -50], [-70, 30], [0, 0]] as const) {
     expect(says('go', dx, dy, 50).lean).toBeCloseTo(0)
     expect(says('go', dx, dy, 50).drive).toBe(1)

@@ -672,13 +672,15 @@ export interface Wheel {
   log?: number
   /** Hands off in the water: the way to the nearest beach, east and south. */
   home?: readonly [number, number] | null
-  /** A key to the side is down: since when, and how far off the road's way he looked then. */
-  asked?: { tick: number; off: number | null }
-  /** The tick at which he was last steered on purpose; and for how many more he has been steered away from the road, and it lets him. ride/lure.ts */
+  /** How fast he was steered in this tick, radians a second to the right: by the hand and by what it was pointed at. ride/steer.ts */
+  steers?: number
+  /** The tick at which he was last steered on purpose; and the same until a road has him again: so long he goes the way he was given. ride/lure.ts */
   meant?: number
   own?: number
+  /** How far off the road's way he looked as the hand came down, in radians. */
+  asked?: number
   /** What he is pointed at, when that was looked at last, and whether one gets there; and where he comes back to the road he was drawn off. */
-  to?: { id: string; tick: number; open: boolean; /** What it costs him, in metres. */ cost?: number }
+  to?: { id: string; tick: number; open: boolean; /** What it costs him, in metres. */ cost?: number; /** The hand has turned him to it, from that side; and since when he looks in. */ by?: -1 | 0 | 1; in?: number }
   /** The gate he has turned to and cannot reach in a straight line; `open` once he can. */
   wish?: { id: string; at: V3; way: number; tick: number; open?: boolean }
   back?: V3
@@ -716,7 +718,7 @@ export interface Wheel {
   /** Ticks for which he still rolls faster than he can: a new wheel. Written by places/rally/pit.ts, counted by ride/wheel.ts. */
   hot?: number
   /** Which toy draws him in: `was` won the last tick, `id` offers him the shortest way so far in this one. `into`: the one he has just got into, and until when no other may have him. Written by isle/mouth.ts. */
-  drawn?: { tick: number; id: string; cost: number; was: string; into?: string; till?: number }
+  drawn?: { tick: number; id: string; cost: number; was: string; into?: string; till?: number; /** The hand has turned him to it, from that side; and since when he looks in. */ brought?: { id: string; hand: -1 | 0 | 1; in?: number } }
   twirl?: number | null
   twirls?: number
   /** The tick at which he went over an edge and could have held on by his paws, whether he did or not. ride/hang.ts */

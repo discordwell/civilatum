@@ -88,10 +88,10 @@ function caught(r: Wheel, out: number, left: number, back: number, rim: number):
 }
 
 /** To the right, radians a second, for whoever does not steer. */
-function leads(r: Wheel, yaw: number, u: number, bend: number): void {
+function leads(r: Wheel, yaw: number, u: number, bend: number, lean: number): void {
   const side = -Math.atan2(u, 8)
-  const off = wrap(yaw - side - r.yaw)
-  r.yaw = wrap(r.yaw + (clamp(off * FIRM, -LEADS, LEADS) + bend * r.v * 0.25) * DT)
+  const by = clamp(wrap(yaw - side - r.yaw) * FIRM, -LEADS, LEADS) + bend * r.v * 0.25
+  if (by * lean <= 0) r.yaw = wrap(r.yaw + by * DT)
 }
 
 /** On the way to the belt: off the ring where the singing road ends; or from the end of the road back to it, for whoever has pressed right there: for so many ticks after that he means it. */
@@ -100,7 +100,7 @@ const FIRST = { line: IN, wide: 3.6, turned: 0.9 }, ONCE_MORE = { line: AGAIN, w
 const free = (s: State): boolean => !s.auto && !waitsFor(s, 'window') && !cursorOf(s)?.chase
 /** Where one is on the way to the belt once one has left the ring. */
 const comes: V3 = [IN[Math.floor(IN.length / 2)]!.x, 0, IN[Math.floor(IN.length / 2)]!.z]
-function led(r: Wheel, { line, wide, turned }: typeof FIRST): boolean {
+function led(r: Wheel, { line, wide, turned }: typeof FIRST, lean: number): boolean {
   let [best, at, u]: [number, number, number] = [wide, -1, 0]
   for (let i = 1; i < line.length; i++) {
     const [a, b] = [line[i - 1]!, line[i]!], [dx, dz] = [b.x - a.x, b.z - a.z], l = Math.hypot(dx, dz)
@@ -114,7 +114,8 @@ function led(r: Wheel, { line, wide, turned }: typeof FIRST): boolean {
   const off = wrap(b.yaw + Math.atan2(u, 7) - r.yaw)
   if (Math.abs(off) > turned) return false
   // Firmly: the ring's own middle pulls him the other way.
-  r.yaw = wrap(r.yaw + clamp(off * 3.4 + bend * r.v * 0.8, -1.9, 1.9) * DT)
+  const by = clamp(off * 3.4 + bend * r.v * 0.8, -1.9, 1.9)
+  if (by * lean <= 0) r.yaw = wrap(r.yaw + by * DT)
   return true
 }
 
@@ -221,7 +222,8 @@ export const rides: Actor<Rides> = {
     if (r.kind !== 'wheel' || s.fall || s.held || s.rail || s.odd?.sure) return void (me.pace = 0)
     me.pace = Math.max(0, me.pace - DT / LASTS)
     for (let i = s.moments.length - 1; i >= 0 && s.moments[i]!.tick === s.tick; i--) if (s.moments[i]!.kind !== 'thunk' || s.moments[i]!.weight > 3) me.pace = Math.min(1, me.pace + (PACE[s.moments[i]!.kind] ?? 0))
-    const hands = s.input.lean === 0 && s.input.drive > 0
+    // A thumb a little aside is as good as none, but it is not turned the other way.
+    const { lean } = s.input, hands = Math.abs(lean) < 0.12 && s.input.drive > 0
     const here = find(r.at[0], r.at[2])
     if (here && here.s > 0 && here.s < LONG && Math.abs(here.u) < HALF + 1.6 && Math.abs(r.at[1] - on(here.s).y) < 6) {
       const p = on(here.s)
@@ -248,7 +250,7 @@ export const rides: Actor<Rides> = {
       }
       const out = here.u * Math.sign(p.wall)
       caught(r, out, (down ? 1 : -1) * Math.sign(p.wall), wrap(p.yaw + (down ? 0 : Math.PI) - r.yaw), Math.abs(p.wall) > 0.3 ? HALF - 0.5 + rimAt(here.s) * 0.6 : Infinity)
-      if (hands && down) leads(r, p.yaw, here.u - p.wall * clamp((r.v * r.v * Math.abs(p.bend)) / (G * 0.22) - 1.2, -1, 2.8), p.bend)
+      if (hands && down) leads(r, p.yaw, here.u - p.wall * clamp((r.v * r.v * Math.abs(p.bend)) / (G * 0.22) - 1.2, -1, 2.8), p.bend, lean)
       if (down) eased(r, here.s)
       return
     }
@@ -256,7 +258,7 @@ export const rides: Actor<Rides> = {
     if (s.input.lean > 0.3 && Math.hypot(x, z) < 11 && Math.cos(r.yaw - AGAIN[0]!.yaw) > 0) me.again = s.tick
     if (!hands || r.air || r.v < 2 || !free(s)) return
     // Whoever sits on his hats and points along the ring has him on the ring; who presses right there has the belt all the same.
-    if ((strays(r, s.aim?.to, comes) || !led(r, FIRST)) && s.tick - me.again < MEANS) led(r, ONCE_MORE)
+    if ((strays(r, s.aim?.to, comes) || !led(r, FIRST, lean)) && s.tick - me.again < MEANS) led(r, ONCE_MORE, lean)
   },
   draw() {},
 }
