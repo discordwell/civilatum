@@ -52,8 +52,8 @@ const plain = (s: Sink, x0: number, z0: number, x1: number, z1: number, y0: numb
 
 const COURSE = 3.3
 /** The windows of the southern gable, over the balcony, and its door; from x to x, y to y. */
-export const WINDOWS: readonly (readonly [x0: number, x1: number, y0: number, y1: number])[] = [[-32, -22.5, 59.4, 70.4], [-17, -7.5, 59.4, 70.4], [19, 28.5, 59.4, 70.4]]
-const DOOR = [0.5, 12.5, BALCONY.y, 73.5] as const, LOFT = [-3.4, 3.4, 77, 82] as const, EAST = [14, 22, 54, 63] as const
+export const WINDOWS: readonly (readonly [x0: number, x1: number, y0: number, y1: number])[] = [[-33.7, -24.1, 59.4, 70.4], [24.1, 33.7, 59.4, 70.4]]
+const DOOR = [-5, 7, BALCONY.y, 73.5] as const, LOFT = [-3.4, 3.4, 77, 82] as const, EAST = [14, 22, 54, 63] as const
 /** How the wood looks that high up on that side: burnt to the south, silver to the west and north; under the eaves the rain never comes. */
 const colour = (side: 's' | 'n' | 'e' | 'w', y: number, u: number, seed: number): RGB => {
   const under = rise(side === 's' ? 72 : 60, side === 's' ? 84 : 68, y), old = side === 's' ? mix3(BURNT, [0.45, 0.31, 0.19], 0.5 + 0.5 * blots(u / 15, y / 5, 63)) : side === 'n' ? mix3(GREY, [0.38, 0.4, 0.33], 0.4) : side === 'e' ? mix3(SILVER, [0.46, 0.35, 0.24], 0.45) : SILVER
@@ -138,14 +138,14 @@ function lit(site: Site): void {
       const [x, y, z] = s.ride.at, near = Math.hypot(x - LAMP[0], z - LAMP[2]) < 46 && y > 40 && y < 72, dark = s.night ?? 0
       if (!near) return []
       const flicker = 1 + 0.05 * Math.sin(s.tick * 0.31) + 0.04 * Math.sin(s.tick * 0.83)
-      return [{ at: [LAMP[0] + 2.2, 57.5, 40.6], r: 8.5, high: 15, hue: [2.3 * flicker, 1.35 * flicker, 0.55 * flicker], air: 0 }, ...(dark > 0.2 ? [{ at: [-12.2, BALCONY.y, 53.2] as V3, r: 7.5, high: 22, hue: [1.5 * dark * flicker, 0.85 * dark * flicker, 0.32 * dark * flicker] as V3, air: 0 }] : [])]
+      return [{ at: [LAMP[0] + 2.2, 57.5, 40.6], r: 8.5, high: 15, hue: [2.3 * flicker, 1.35 * flicker, 0.55 * flicker], air: 0 }, ...(dark > 0.2 ? [{ at: [-28.8, BALCONY.y, 53.2] as V3, r: 7.5, high: 22, hue: [1.5 * dark * flicker, 0.85 * dark * flicker, 0.32 * dark * flicker] as V3, air: 0 }] : [])]
     },
   })
 }
 /** What one sees through the open wing: a room of boards, a table, on it a lamp and a cheese under a cloth. */
-export const LAMP: V3 = [-15.2, 64.2, 41.8]
+export const LAMP: V3 = [-31.8, 64.2, 41.8]
 function room(site: Site): void {
-  const [x0, x1] = [WINDOWS[1]![0] - 5, WINDOWS[1]![1] + 5], [z0, z1] = [27, WALL.z - 2.6], [y0, y1] = [50, 75], table = 59.2
+  const [x0, x1] = [WINDOWS[0]![0] - 4.6, WINDOWS[0]![1] + 5], [z0, z1] = [27, WALL.z - 2.6], [y0, y1] = [50, 75], table = 59.2
   site.draw((s) => {
     for (let i = 0; i < 8; i++) { const [a, b] = [y0 + i * 3.2, y0 + i * 3.2 + 3.12], c = each(HONEY, i + 4, 0.18); plain(s, x0, z0, x1, z0, a, b, [0, 0, 1], c, ALP.board); plain(s, x0, z1, x0, z0, a, b, [1, 0, 0], paler(c, 0.9), ALP.board); plain(s, x1, z0, x1, z1, a, b, [-1, 0, 0], paler(c, 0.9), ALP.board) }
     for (let i = 0; i < 6; i++) { const a = z0 + i * 3.2; s.quad([x0, y1, a], [x1, y1, a], [x1, y1, a + 3.1], [x0, y1, a + 3.1], [0, -1, 0], each(HONEY, i + 40, 0.15), ALP.board) }
@@ -153,12 +153,12 @@ function room(site: Site): void {
     hewn(s, turned([(x0 + x1) / 2 + 2, 66.5, z0 + 1.3], 0), { half: [6, 0.2, 1.2], c: GREY, seed: 3, stuff: ALP.board })
     for (let i = 0; i < 4; i++) { const f = turned([x0 + 6.6 + i * 2.7, 68.35, z0 + 0.75], 0, -0.16), ring = (r: number, d: number): V3[] => Array.from({ length: 14 }, (_, j): V3 => { const a = (j / 14) * Math.PI * 2; return place(f, [Math.cos(a) * r, Math.sin(a) * r, d]) }); skin(s, [ring(1.6, 0), ring(1.55, 0.2), ring(1, 0.06), ring(0.02, 0.05)], each([0.72, 0.68, 0.6], i, 0.08), ALP.shell) }
   }, { seen: 200 })
-  once(site, 'table', [-13, table, 40], 0, 0, (s) => {
-    for (let i = 0; i < 4; i++) hewn(s, turned([-13 + 0.1 * i, table - 0.3, 35.8 + i * 2.7], 0), { half: [7.4, 0.3, 1.32], c: each([0.6, 0.46, 0.3], i, 0.1), seed: i + 5, stuff: ALP.board, e: 0.06 })
+  once(site, 'table', [-29.6, table, 40], 0, 0, (s) => {
+    for (let i = 0; i < 4; i++) hewn(s, turned([-29.6 + 0.1 * i, table - 0.3, 35.8 + i * 2.7], 0), { half: [7.4, 0.3, 1.32], c: each([0.6, 0.46, 0.3], i, 0.1), seed: i + 5, stuff: ALP.board, e: 0.06 })
   }, { seen: 200 })
   site.draw((s) => {
     // The cheese, and the cloth over it: it hangs down at its sides and lies in folds.
-    const c: V3 = [-10.3, table, 41.4], N = 30, rows: V3[][] = ([[0.04, 2.15], [0.55, 2.16], [0.93, 2.08], [1.03, 1.7], [1.12, 0.7], [1.3, 0.1], [1.62, 0.06]] as const).map(([r, y], i) => Array.from({ length: N }, (_, j): V3 => { const a = (j / N) * Math.PI * 2, wave = i < 3 ? 0 : (i - 2) * 0.055 * Math.sin(a * 9 + i * 0.3) + 0.05 * (i - 2) * Math.sin(a * 4 + 1); return [c[0] + Math.cos(a) * 2.6 * (r + wave), c[1] + y + 0.03 * Math.sin(a * 7), c[2] + Math.sin(a) * 2.6 * (r + wave)] }))
+    const c: V3 = [-26.9, table, 41.4], N = 30, rows: V3[][] = ([[0.04, 2.15], [0.55, 2.16], [0.93, 2.08], [1.03, 1.7], [1.12, 0.7], [1.3, 0.1], [1.62, 0.06]] as const).map(([r, y], i) => Array.from({ length: N }, (_, j): V3 => { const a = (j / N) * Math.PI * 2, wave = i < 3 ? 0 : (i - 2) * 0.055 * Math.sin(a * 9 + i * 0.3) + 0.05 * (i - 2) * Math.sin(a * 4 + 1); return [c[0] + Math.cos(a) * 2.6 * (r + wave), c[1] + y + 0.03 * Math.sin(a * 7), c[2] + Math.sin(a) * 2.6 * (r + wave)] }))
     skin(s, rows.reverse(), [0.74, 0.71, 0.63], ALP.wool)
     // The lamp: a foot of brass, a glass, a flame.
     const l = LAMP, turnedOf = (all: readonly (readonly [number, number])[], col: RGB, stuff: number): void => skin(s, all.map(([y, r]) => Array.from({ length: 14 }, (_, j): V3 => { const a = -(j / 14) * Math.PI * 2; return [l[0] + Math.cos(a) * r, table + y, l[2] + Math.sin(a) * r] })), col, stuff)
@@ -206,7 +206,7 @@ export function* walls(site: Site): Generator<void, void, void> {
     plain(s, -x - 0.2, -z, -x - 0.2, z, 18, 69, [-1, 0, 0], GREY, ALP.beam)
     for (const k of [1, -1]) for (const [y0, y1] of [[k > 0 ? top : 30, 68], [68, 86]] as const) { const w0 = y0 > 60 ? x : x + 0.2, w1 = y1 > 80 ? 2 : x; s.quad([-w0, y0, k * (z + 0.3)], [w0, y0, k * (z + 0.3)], [w1, y1, k * (z + 0.3)], [-w1, y1, k * (z + 0.3)], [0, 0, k], GREY, ALP.beam) }
   }, { solid: 'only', floor: 'wood' })
-  for (const [i, w] of WINDOWS.entries()) sash(site, w, { open: i === 1, seed: i * 50 })
+  for (const [i, w] of WINDOWS.entries()) sash(site, w, { open: i === 0, seed: i * 50 })
   yield
   room(site)
   lit(site)

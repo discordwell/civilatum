@@ -107,7 +107,7 @@ function leaning(site: Site): void {
   site.way({ id: 'hut.leans', pull: 3.6, points: [add(a, sub(a, b), 0.03), a, b, ...onto, [-15, TOP + 0.02, front]] })
   // Along the top of the rail he goes as on any narrow way.
   site.way({ id: 'hut.rail', pull: 2.1, points: [[W - 1.4, TOP + 0.02, front], [21, TOP + 0.02, front], [-12, TOP + 0.02, front], [-21, TOP + 0.02, front], [-W + 0.4, TOP + 0.02, front]] })
-  site.way({ id: 'hut.balcony', pull: 5.4, points: [[LANES.out, Y + 0.1, 44], [LANES.out + 0.5, Y + 0.05, 48.2], [-44, Y + 0.02, 50.4], [-38, Y + 0.02, 52.2], [-20, Y + 0.02, 53.6], [0, Y + 0.02, 54], [12, Y + 0.02, 52.4], [20, Y + 0.02, 51], [33, Y + 0.02, 50.6]] })
+  site.way({ id: 'hut.balcony', pull: 5.4, points: [[LANES.out, Y + 0.1, 44], [LANES.out + 0.5, Y + 0.05, 48.2], [-44, Y + 0.02, 50.4], [-38, Y + 0.02, 52.2], [-22, Y + 0.02, 53.7], [-4, Y + 0.02, 54], [10, Y + 0.02, 52.4], [20, Y + 0.02, 51], [33, Y + 0.02, 50.6]] })
   // Out of the wood and round the corner.
   mouths(site, 'hut.corner.mouth', [{ at: [-41.6, Y, 51.4], yaw: 0, seen: [-46, Y, 50.6], deep: 9, run: 1.5, most: 4.4 }], (s) => s.ride.at[0] < -42 && s.input.lean >= -0.1)
   // At its eastern end he comes round onto it.
@@ -154,7 +154,7 @@ const bush = (n: number): Prop => {
   return { id: `hut.geranium${n}`, draw: (s) => grown(s, false), far: (s) => grown(s, true), plain: 72, seen: 700 }
 }
 /** Where their boxes hang, on the outer side of the rail: from x to x. */
-export const BOXES: readonly (readonly [number, number])[] = [[-37.4, -24], [-18.6, -8.6], [2.5, 17.6], [24, 37.5]]
+export const BOXES: readonly (readonly [number, number])[] = [[-40.4, -34.6], [-23, -7.6], [9.2, 23], [34.6, 40.4]]
 interface Shy { hit: number; x: number }
 function* flowers(site: Site): Generator<void, void, void> {
   const z = front + 2.75, kinds = [bush(0), bush(1), bush(2)], tall = 1.45
@@ -291,10 +291,10 @@ function* left(site: Site): Generator<void, void, void> {
     skin(s, [hole(1.08, 1.5), hole(0.98, 1.62), hole(0.86, 1.5)], paler(c, 1.12), ALP.board)
     cap(s, hole(0.92, 1.53), f.y, [0.05, 0.04, 0.035], ALP.board)
   }
-  for (const [i, [x, z, a]] of ([[-3.6, 49.7, 0.05], [-4.3, 51.9, -0.16]] as const).entries()) once(site, 'clog', [x, Y, z], a, 0, (s) => clog(s, turned([x, Y + 0.02, z], a), i), { seen: 200, floor: 'wood', solid: (s) => stone(s, turned([x, Y + 0.8, z], a), [2.7, 0.8, 1.1], GREY, 1, { flat: 0, fine: 8 }) })
+  for (const [i, [x, z, a]] of ([[-9.4, 49.7, 0.05], [-10.1, 51.9, -0.16]] as const).entries()) once(site, 'clog', [x, Y, z], a, 0, (s) => clog(s, turned([x, Y + 0.02, z], a), i), { seen: 200, floor: 'wood', solid: (s) => stone(s, turned([x, Y + 0.8, z], a), [2.7, 0.8, 1.1], GREY, 1, { flat: 0, fine: 8 }) })
   yield
   // A broom of birch twigs against the wall, and a strap for a cow bell on its peg.
-  const b = between([-37.6, Y + 5.6, 50.4], [-36.4, Y + 21, BACK + 0.4])
+  const b = between([-40.3, Y + 5.6, 50.4], [-39.9, Y + 21, BACK + 0.4])
   once(site, 'broom', b.f.o, b.yaw, b.roll, (s) => {
     pole(s, b.f, { half: b.half, r: [0.34, 0.27], c: [0.52, 0.44, 0.33], seed: 8, sides: 8, crook: 0.2, knots: 4 })
     const foot = place(b.f, [-b.half, 0, 0])
