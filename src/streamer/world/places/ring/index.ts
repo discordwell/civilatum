@@ -36,7 +36,7 @@ import { sprinkler } from './sprinkler'
 import { wash } from './wash'
 
 /** Down at the sea, wherever that is. "For the third time I bring grandma to a beach with sand, sea and sun, and for the third time she stays sitting. What does she want?!" (2026-12-31) */
-const atTheSea = (s: State, w: World): boolean => s.ride.at[1] < 5 && [[20, 0], [-20, 0], [0, 20], [0, -20]].some(([x, z]) => {
+const atTheSea = (s: State, w: World): boolean => s.ride.at[1] < 4.4 && [[14, 0], [-14, 0], [0, 14], [0, -14]].some(([x, z]) => {
   const p = [s.ride.at[0] + x!, s.ride.at[2] + z!] as const, water = waterAt(w, ...p)
   return water !== null && water < 0.5 && (w.solid.under(p[0], s.ride.at[1] + 3, p[1])?.y ?? -9) < water - 0.4
 })

@@ -176,7 +176,7 @@ test('on a beach that is not hers Grandma has the word, and says once more what 
   go(12)
   expect([speaker(w, s)!.a.id, me(s, 'grandma').says]).toEqual(['dummy', undefined])
   // The beach beyond the old west.
-  s.ride.at = [-270, w.solid.under(-270, 60, 156)!.y, 156]
+  s.ride.at = [-278, w.solid.under(-278, 60, 160)!.y, 160]
   go(12)
   expect([speaker(w, s)!.a.id, me(s, 'grandma').says !== undefined]).toEqual(['grandma', true])
 })
