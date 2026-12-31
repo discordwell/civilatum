@@ -13,7 +13,7 @@ import { inside, through, tight, type Narrow } from './narrow'
 import { lineOf, middleOf, railOf } from './rails'
 import { shown } from './show'
 import { past, sightOf, type Sight } from './sight'
-import { DT, FEEL, FLOOR, G, clamp, wrap } from './tuning'
+import { DT, FEEL, FLOOR, G, clamp, follows, wrap } from './tuning'
 import { upright } from './turns'
 
 // The camera behind the cheese, and a good way round to its right: one sees the yellow face of it, his cheek, and where
@@ -169,6 +169,8 @@ interface Cam {
   lift: number
   drop: number
   wide: number
+  /** How far the lens is open, and how fast it goes. */
+  lens: { tick: number; wide: number; v: number } | null
   roll: number
   /** What has hit it, 0 to 1, evenly less from then on; how far it nods, and how fast; and a sudden kick of speed. */
   shake: number
@@ -255,7 +257,7 @@ const apart = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2
 function begin(s: State, calm: boolean): Cam {
   const much = about(s, calm), stand = swayed(standOf(much), s.ride.at, calm ? 0 : 1 - much.topples, 1.78), aside = VIEWS[0].aside + stand.round
   return { tick: s.tick, gone: 0, yaw: facing(s) + aside, turning: 0, spin: 0, faced: facing(s), at: [...middle(s, towerHigh(s))], aside, view: 0, since: s.tick, cut: -99, hid: 0, back: stand.back, free: 99,
-    up: stand.up, high: stand.up, much, stand, goal: stand, gaze: 0, grade: 0, winds: 0, bent: 0, down: s.fall ? 1 : 0, peek: 0, blind: false, shape: 1.78, nod: 0, nodV: 0, rush: 0, lift: 0, drop: 0, wide: stand.wide, roll: 0, shake: 0, sky: 0, over: 1, out: 0, narrow: 0, low: 99, gate: null, push: [0, 0, 0], clear: [0, 0, 0],
+    up: stand.up, high: stand.up, much, stand, goal: stand, gaze: 0, grade: 0, winds: 0, bent: 0, down: s.fall ? 1 : 0, peek: 0, blind: false, shape: 1.78, nod: 0, nodV: 0, rush: 0, lift: 0, drop: 0, wide: stand.wide, lens: null, roll: 0, shake: 0, sky: 0, over: 1, out: 0, narrow: 0, low: 99, gate: null, push: [0, 0, 0], clear: [0, 0, 0],
     dodge: [0, 0, 0], tall: towerHigh(s), left: stand.left, seen: s.tick }
 }
 /** How much of the slope it goes along with. */
@@ -658,6 +660,15 @@ function hidden(c: Cam, w: World, s: State, see: Sight, dt: number): void {
   c.free = Math.max(room, near - Math.min(70, VIEW.pulls + VIEW.hurries * late) * dt)
 }
 
+/** The lens goes after it softly. Where the eye had to come nearer it opened by twenty degrees within the same second, and two who watched were queasy (2026-12-31): now he is larger for a moment.
+ * It closes faster: open for longer than it has to be, it has the next board beside the road in it. */
+function lens(c: Cam, s: State, to: number, fast: number): number {
+  const was = c.lens, dt = was ? (s.tick - was.tick) * DT : -1
+  const [wide, v] = was && dt >= 0 && dt < 1.5 && c.cut !== s.tick ? follows(was.wide, was.v, to, fast, dt) : [to, 0]
+  c.lens = { tick: s.tick, wide, v }
+  return wide
+}
+
 function place(c: Cam, w: World, s: State, shape: number, calm: Calm): Eye {
   // It goes down with him where the ground takes his weight (ride/body.ts), and back up past it as his cheese does.
   const dips = calm || s.fall || s.ride.kind !== 'wheel' ? 0 : -0.15 * (s.ride.body?.dent ?? 0)
@@ -675,8 +686,9 @@ function place(c: Cam, w: World, s: State, shape: number, calm: Calm): Eye {
   const f: V3 = [(c.at[0] - at[0]) / far, 0, (c.at[2] - at[2]) / far]
   const right: V3 = [-f[2], 0, f[0]]
   // From too near it opens until he is no larger than he should be, and from too far it closes; but not in a loop, nor when it looks at him who has fallen.
-  const open = fit(c.wide + (calm ? 0 : 0.09 * c.rush), shape), { topples } = c.much, free = s.fall || s.rail || s.hang || s.held ? 1 : 0
-  const wide = free ? Math.min(LENS.most, open + 0.3 * clamp((4.4 - far) / 3)) : widthFor({ at, aim: c.at, up: [0, 1, 0], wide: open }, s, leastOf(shape) * mix(1, 0.94, c.much.backs) * (1 - topples), mix(FRAME.most, 0.7, topples))
+  const punch = calm ? 0 : 0.09 * c.rush, open = fit(c.wide, shape), { topples } = c.much, free = s.fall || s.rail || s.hang || s.held ? 1 : 0
+  const sees = free ? Math.min(LENS.most, open + 0.3 * clamp((4.4 - far) / 3)) : widthFor({ at, aim: c.at, up: [0, 1, 0], wide: open }, s, leastOf(shape) * mix(1, 0.94, c.much.backs) * (1 - topples), mix(FRAME.most, 0.7, topples))
+  const wide = lens(c, s, sees, free ? 9 : sees > (c.lens?.wide ?? 0) ? 3.6 : 14) + punch
   const half = Math.hypot(far, at[1] - c.at[1]) * Math.tan(wide / 2) * shape
   const aside = c.left * half * beside(shape)
   const on = mix(VIEW.ahead * clamp(far / c.back), 0.5, c.down)

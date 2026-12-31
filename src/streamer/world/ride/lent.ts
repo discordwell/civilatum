@@ -15,7 +15,7 @@ import { drowned } from './water'
 type On = Lens | 'game'
 const GAME = 0.6
 /** To one that is about two of them, for he stands there and nobody is in a hurry. */
-const SLOW = 0.75
+const SLOW = 0.8
 /** No place does it in less, and a long way takes longer: so many metres a second, on the whole. */
 const SOFT = 0.5, PACE = 22
 /** And so many seconds more, if it goes half round him on its way. */
@@ -128,6 +128,11 @@ export function shows({ at, aim, wide }: Eye, him: V3, shape: number): boolean {
 const open = (w: World, s: State, a: Eye, b: Eye): boolean => past(sightOf(w, s), a.at, b.at) === 1
 
 const where = (s: State): V3 => (s.fall ? s.fall.him.at : s.ride.at)
+/** What it looks at, taken as near as he is: on the way from an eye that looks at him to one that looks at the mountain that point had run off ahead, and nearly all of the turn lay in the first tenth of it (2026-12-31). */
+function aimed(e: Eye, him: V3): V3 {
+  const f = sub(e.aim, e.at), l = Math.hypot(...f) || 1, d = sub(him, e.at)
+  return add(e.at, f, Math.max(3, (d[0] * f[0] + d[1] * f[1] + d[2] * f[2]) / l) / l)
+}
 /** `own` is what he would see without; `game` what the game lends, which goes before any place. */
 export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean, game?: Eye | null): Eye {
   if (!w.lenses.length && game === undefined) return framed(w, own, s, shape)
@@ -159,7 +164,7 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
     const far = Math.hypot(was.last.at[0] - to.at[0], was.last.at[1] - to.at[1], was.last.at[2] - to.at[2])
     blend = calm || far > CUT || (by !== 'game' && by.clear && !open(w, s, was.last, to)) ? 0 : by === 'game' ? (now?.eye.both ? SLOW : GAME) : by.blend && Math.max(SOFT, by.blend, far / PACE)
     since = tick
-    off = { at: sub(was.last.at, to.at), aim: sub(was.last.aim, to.aim), up: sub(was.last.up, to.up), wide: was.last.wide - to.wide, round: blend ? round(w, s, where(s), was.last.at, to.at) : null }
+    off = { at: sub(was.last.at, to.at), aim: sub(aimed(was.last, heart), aimed(to, heart)), up: sub(was.last.up, to.up), wide: was.last.wide - to.wide, round: blend ? round(w, s, where(s), was.last.at, to.at) : null }
     if (off.round) blend = Math.max(GAME, blend) + (ROUND * Math.min(Math.PI, Math.abs(off.round.turn))) / Math.PI
   }
   // And none goes softly through the skin of the water.
@@ -168,7 +173,7 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
   if (s.hang) blend = 0
   const u = blend ? clamp((tick - since) * DT / blend) : 1
   const k = 1 - u * u * (3 - 2 * u)
-  const goes = k ? { ...to, at: off.round ? around(to.at, where(s), off.at[1], off.round, k) : add(to.at, off.at, k), aim: add(to.aim, off.aim, k), up: add(to.up, off.up, k), wide: to.wide + off.wide * k } : to
+  const goes = k ? { ...to, at: off.round ? around(to.at, where(s), off.at[1], off.round, k) : add(to.at, off.at, k), aim: add(aimed(to, heart), off.aim, k), up: add(to.up, off.up, k), wide: to.wide + off.wide * k } : to
   // Whoever falls just then is in it all the way there, however close the eye is that waits for him; and so is he who has brought somebody.
   const eye = k && (s.fall || now?.eye.both) ? turned(goes, where(s), shape, s.fall ? INSIDE : ROOM, true) : goes
   // Small from the first picture on, as somebody finds him who has only just come: then it has closed already.

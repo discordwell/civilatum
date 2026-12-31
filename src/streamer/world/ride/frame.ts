@@ -1,6 +1,6 @@
 import type { Eye, State, V3, Wheel } from '../types'
 import { towerHigh } from './hats'
-import { DT, clamp, wrap } from './tuning'
+import { DT, clamp, follows, wrap } from './tuning'
 
 // The frame somebody holds round him. He with his wheel, and with all that sits on his head, takes 35 to 57 percent of its height, which is what the pictures have that one likes best; the foot of the
 // wheel stands in it and not on its edge, and so do the tips of his ears. An eye that has come too near opens the lens, one from which he is small closes it, and either looks up or down just so far.
@@ -10,8 +10,8 @@ import { DT, clamp, wrap } from './tuning'
 export const FRAME = { least: 0.36, most: 0.55, /** Under his foot, and over his ears. */ foot: 0.06, ears: 0.045, /** Small he is only for a moment. */ small: 0.3 }
 /** From the ground to the tips of his ears, and to the crown of his helmet, on which all the rest sits; and so much nearer to the eye than its middle the rim of the wheel is. */
 const EARS = 3.95, CROWN = 3.55, RIM = 0.3
-/** Seconds in which it makes most of the room for whoever has got on. */
-const SOON = 0.2
+/** How fast it makes room for whoever gets on: most of it within half a second, beginning and ending softly. It had opened by ten degrees in a fifth of one, and two who watched it were queasy (2026-12-31). */
+const SOON = 6.5
 /** No lens opens farther than this, or he is drawn out at the side of the picture; and none is narrower. */
 export const LENS = { most: 1.42, least: 0.42 }
 
@@ -27,13 +27,14 @@ export function along(s: State, high: number): V3 {
   return [at[0] + Math.sin(yaw) * side, at[1] + up, at[2] + Math.cos(yaw) * side]
 }
 /** How high it is on his head, as the frame has it: somebody who has just got on is there from one tick to the next, and the lens would jump open. */
-const talls = new WeakMap<State, { tick: number; tall: number }>(), jumps = new WeakMap<State, { tall: number; on: number }>()
+const talls = new WeakMap<State, { tick: number; tall: number; v: number }>(), jumps = new WeakMap<State, { tall: number; on: number }>()
 /** Somebody so tall is in the air and comes down on whatever sits up there now: it makes room for him at once (guest.ts). */
 export const expects = (s: State, tall: number): void => void jumps.set(s, { tall, on: s.load?.tall ?? 0 })
 function tower(s: State): number {
   const soon = jumps.get(s), tall = towerHigh(s) + (soon && soon.on === (s.load?.tall ?? 0) ? soon.tall : 0), was = talls.get(s), gone = was ? s.tick - was.tick : 0
-  if (!was || gone < 0 || gone > 90) return talls.set(s, { tick: s.tick, tall }), tall
-  if (gone) Object.assign(was, { tick: s.tick, tall: tall + (was.tall - tall) * Math.exp((-gone * DT) / SOON) })
+  if (!was || gone < 0 || gone > 90) return talls.set(s, { tick: s.tick, tall, v: 0 }), tall
+  ;[was.tall, was.v] = follows(was.tall, was.v, tall, SOON, gone * DT)
+  was.tick = s.tick
   return was.tall
 }
 /** The tips of his ears or whatever is higher than they are. */

@@ -2,7 +2,7 @@ import { moves, seen, stands, type Chunk } from '../film/coarse'
 import { sunk } from '../hats/works/sea'
 import { towerHigh } from '../ride/hats'
 import { filled, past, sightOf } from '../ride/sight'
-import { add, clamp, cross, dot, mix3, Sink, smooth, sub, unit } from '../../deadwatch/ending/mesh'
+import { add, clamp, cross, dot, mix3, mul, Sink, smooth, sub, unit } from '../../deadwatch/ending/mesh'
 import { fit } from '../ride/lent'
 import { waterAt } from '../ride/water'
 import type { Eye, State, V3, World } from '../types'
@@ -107,6 +107,11 @@ const PAIRS = [0.9, 0.6, 1.25, 0.35, 1.6, 2].flatMap((round) => [1, -1].flatMap(
 const LOOKS_A_TICK = 2, FREE = 0.06
 /** How little one likes a place: from a little behind whoever has been brought one sees both faces best; not from high up; and not from half round the two of them, for there the eye is not. */
 const unloved = (round: number, up: number, turn: number): number => Math.abs(Math.abs(round) - 0.9) + up * 0.16 + Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) * 0.45
+/** Whoever gets off goes from here to there: right past an eye that stands beside that way. */
+function goesPast(o: V3, from: V3, to: V3, tall: number): boolean {
+  const d = sub(to, from), u = clamp(dot(sub(o, from), d) / (dot(d, d) || 1)), p = add(from, d, u)
+  return Math.hypot(o[0] - p[0], o[1] - p[1] - tall / 2, o[2] - p[2]) < 3.4
+}
 /** What goes about by itself is open on one side only: from behind it one saw a carton and nobody in it (Lift.moves). `a`: from there to the eye, as an angle on the map. */
 const shut = (a: number, faces: number | undefined): number => (faces === undefined || Math.cos(a + faces) > 0.45 ? 0 : 0.5)
 /** Whoever waited there comes to meet the two: ticks after which it looks once more, and what may be before a face then; seconds in which it goes over to a better place. */
@@ -124,21 +129,28 @@ interface Pair {
   o: V3 | null; from: V3 | null; went: number
 }
 const pairs = new WeakMap<State, Pair>()
-/** From one point the two of them, from their feet to over their heads, whatever shape the window has; `walks`: she is not there yet, but here. */
-export function both(own: Eye, o: V3, a: V3, high: number, b: V3, tall: number, shape: number, walks: V3 = b): Eye {
-  const points = [[a, high, 1], [b, tall, Math.max(0.5, tall * 0.4)], [walks, tall, Math.max(0.5, tall * 0.4)]].flatMap(([p, h, r]) => { const [x, y, z] = p as V3, l = Math.hypot(x - o[0], z - o[2]) || 1, [ax, az] = [(-(z - o[2]) / l) * (r as number), ((x - o[0]) / l) * (r as number)]; return [-1, 1].flatMap((k) => [y - 0.2, y + (h as number)].map((v): V3 => [x + ax * k, v, z + az * k])) })
-  let aim = between(a, b), wide = 0.6
-  // What it looks at is the middle of all of them as they are in the picture, and not in the world: twice is enough.
-  for (let i = 0; i < 3; i++) {
-    const d: V3 = [aim[0] - o[0], aim[1] - o[1], aim[2] - o[2]], l = Math.hypot(...d) || 1, f: V3 = [d[0] / l, d[1] / l, d[2] / l], flat = Math.hypot(f[0], f[2]) || 1, r: V3 = [-f[2] / flat, 0, f[0] / flat], u: V3 = [-f[1] * r[2], f[0] * r[2] - f[2] * r[0], f[1] * r[0]]
-    const all = points.map((p) => { const e: V3 = [p[0] - o[0], p[1] - o[1], p[2] - o[2]], far = Math.max(0.5, e[0] * f[0] + e[1] * f[1] + e[2] * f[2]); return [(e[0] * r[0] + e[2] * r[2]) / far, (e[0] * u[0] + e[1] * u[1] + e[2] * u[2]) / far] as const })
-    const [left, right, low, top] = [Math.min(...all.map((q) => q[0])), Math.max(...all.map((q) => q[0])), Math.min(...all.map((q) => q[1])), Math.max(...all.map((q) => q[1]))], [x, y] = [(left + right) / 2, (low + top) / 2]
-    aim = [aim[0] + (r[0] * x + u[0] * y) * l, aim[1] + u[1] * y * l, aim[2] + (r[2] * x + u[2] * y) * l]
-    wide = 2 * Math.atan(Math.max((top - low) / 2, (right - left) / 2 / shape) * 1.22)
+/** So far a lens opens: in a wide window, and upright, where it has to for two beside each other. */
+const opens = (shape: number): number => (shape < 1 ? 1.85 : 1.3)
+/** From one point the two of them, from their feet to over their heads, whatever shape the window has; `walks`: she is not there yet, but here. `needs`: so wide a lens it takes to have both, though none opens as far. */
+export function both(own: Eye, o: V3, a: V3, high: number, b: V3, tall: number, shape: number, walks: V3 = b): Eye & { needs: number } {
+  // Whoever comes past right before the eye is let go: it had turned after them into the sky, and opened to ninety-nine degrees (2026-12-31).
+  const passes = 1 - smooth((Math.hypot(walks[0] - o[0], walks[1] + tall / 2 - o[1], walks[2] - o[2]) - 3.2) / 2.6), goes = mix3(walks, b, passes)
+  const points = [[a, high, 1], [b, tall, Math.max(0.5, tall * 0.4)], [goes, tall, Math.max(0.5, tall * 0.4)]].flatMap(([p, h, r]) => { const [x, y, z] = p as V3, l = Math.hypot(x - o[0], z - o[2]) || 1, [ax, az] = [(-(z - o[2]) / l) * (r as number), ((x - o[0]) / l) * (r as number)]; return [-1, 1].flatMap((k) => [y - 0.2, y + (h as number)].map((v): V3 => [x + ax * k, v, z + az * k])) })
+  const start = between(a, b), l = Math.max(2, Math.hypot(start[0] - o[0], start[1] - o[1], start[2] - o[2]))
+  let f = unit(sub(start, o)), needs = 0.6
+  // It looks at the middle of all of them as they are in the picture, and not in the world. In angles, so that it finds it from between the two as well.
+  for (let i = 0; i < 4; i++) {
+    const flat = Math.hypot(f[0], f[2]) || 1, r: V3 = [-f[2] / flat, 0, f[0] / flat], u = cross(r, f)
+    const all = points.map((p) => { const e = sub(p, o), far = dot(e, f); return [Math.atan2(dot(e, r), far), Math.atan2(dot(e, u), Math.max(1, far))] as const })
+    const [left, right, low, top] = [Math.min(...all.map((q) => q[0])), Math.max(...all.map((q) => q[0])), Math.min(...all.map((q) => q[1])), Math.max(...all.map((q) => q[1]))]
+    const [aside, over, half] = [(left + right) / 2, (low + top) / 2, Math.min(1.5, (right - left) / 2)]
+    f = unit(add(add(mul(f, Math.cos(aside) * Math.cos(over)), r, Math.sin(aside) * Math.cos(over)), u, Math.sin(over)))
+    needs = 2 * Math.atan(Math.max(Math.tan((top - low) / 2), Math.tan(half) / shape) * 1.22)
   }
+  const aim = add(o, f, l)
   // What has to stay in sight begins before the nearer one: whoever is nearer than that and large is left out by the painter (draw/way.ts), and it had been Grandma herself.
   const [p, q] = [a, b].map((e): V3 => [e[0] - o[0], e[1] + 1.5 - o[1], e[2] - o[2]]) as [V3, V3], d = Math.hypot(...p) < Math.hypot(...q) ? p : q, k = Math.max(0.3, 1 - 1.6 / (Math.hypot(...d) || 1))
-  return { ...own, at: o, aim, up: [0, 1, 0], wide: Math.max(0.5, wide), on: [o[0] + d[0] * k, o[1] + d[1] * k, o[2] + d[2] * k], both: true }
+  return { ...own, at: o, aim, up: [0, 1, 0], wide: clamp(needs, 0.5, opens(shape)), needs, on: [o[0] + d[0] * k, o[1] + d[1] * k, o[2] + d[2] * k], both: true }
 }
 /** He who has brought her and she who is there, both of them for as long as it lasts, their faces and nothing before them: "Grandma gets to her deck chair, and the picture looks through the legs of a bench" (a
  * stranger, 2026-12-31). What is drawn is asked, solid or not, a little in each tick, while he still rolls to a stop. Null when nothing of it is new, or the two are too far apart. */
@@ -162,7 +174,7 @@ function thereEye(w: World, s: State, own: Eye): Eye | null {
   const hides = (o: V3): number => {
     const eye = both(own, o, him, high, its, there.tall, shape), all = [...me!.about, ...me!.moving, ...moves(me!.hers, null, s, eye, room_, new Set())]
     const face = (p: V3, low: number, top: number, half: number): number => seen(eye, all, { foot: [p[0], p[1] + low, p[2]], top: [p[0], p[1] + top, p[2]], half, under: 0 }, shape).hid
-    return Math.max(face(him, 2, 3.6, 0.7), face(its, there.tall * 0.35, there.tall, Math.max(0.3, there.tall * 0.25))) + (past(sightOf(w, s), [him[0], him[1] + 2.3, him[2]], o) < 1 ? 1 : 0) + Math.max(0, eye.wide - 1.15) * 0.8
+    return Math.max(face(him, 2, 3.6, 0.7), face(its, there.tall * 0.35, there.tall, Math.max(0.3, there.tall * 0.25))) + (past(sightOf(w, s), [him[0], him[1] + 2.3, him[2]], o) < 1 ? 1 : 0) + Math.max(0, eye.needs - 1.15) * 0.8 + (eye.needs > opens(shape) + 0.05 ? 1 : 0)
   }
   const gone = Math.max(1, s.tick - me.tick), age = s.tick - there.since
   me.tick = s.tick
@@ -177,7 +189,7 @@ function thereEye(w: World, s: State, own: Eye): Eye | null {
     const { round, up } = me.ways[me.next++]!, back = 3.6 + there.tall * 1.3 + far * 0.12, a = (far > 0.5 ? Math.atan2(its[2] - him[2], its[0] - him[0]) : -yaw) + round
     const o: V3 = [its[0] + Math.cos(a) * back, Math.max(its[1], at[1] - 2) + up, its[2] + Math.sin(a) * back]
     if ((w.solid.under(o[0], o[1] + 3, o[2])?.y ?? -99) > o[1] - 0.6 || w.solid.touch(o, 0.6).length) continue
-    const cost = hides(o) + me.next * 0.002 + shut(a, there.faces)
+    const cost = hides(o) + me.next * 0.002 + shut(a, there.faces) + (goesPast(o, meOf(s, there.id)?.at ?? him, its, there.tall) ? 0.4 : 0)
     if (cost < me.cost) [me.cost, me.best] = [cost, o]
   }
   if (me.best && me.best !== me.o && (good() || me.next >= PAIRS.length) && me.cost < 1) Object.assign(me, { from: me.o, o: me.best, went: s.tick })
