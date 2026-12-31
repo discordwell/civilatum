@@ -1,4 +1,4 @@
-import { dice, dot, FLOATS, hex, type Frame, type RGB, type Sink } from '../../deadwatch/ending/mesh'
+import { dice, dot, FLOATS, hex, type Frame, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { BOARD, plainly } from '../draw/kept'
 import { STUFF } from '../types'
 import { glyph, type Stroke } from './glyphs'
@@ -253,7 +253,7 @@ const BEFORE = 24000, MORE = 300, BEHIND = 0.55
 export const lightOf = ([r, g, b]: RGB, warm = false): number => (warm ? 0.45 : 0.21) * Math.max(r, 0) ** 2.2 + 0.72 * Math.max(g, 0) ** 2.2 + (warm ? 0.04 : 0.07) * Math.max(b, 0) ** 2.2
 /** So light, of its board, may dark ink be, and so light a board that somebody writes on in chalk: then one is four and a half times as light as the other also in the shade, where the board is held at 0.3 (draw/surface.ts,
  * legible; scripts/signs.mjs counts it). A red or an orange pen is darker on white for it, and a red board under white letters too. */
-const MOST = { ink: 0.07, board: 0.09 }
+const MOST = { ink: 0.07, board: 0.073 }
 const dimmed = (c: RGB, k: number): RGB => { const u = k ** (1 / 2.2); return [c[0] * u, c[1] * u, c[2] * u] }
 /** The corners of the triangle one is at, as they lie in the frame of the words; so many points under the words, seven beside each other in three rows, and what is under each. */
 const flat = new Float64Array(6), POINTS = 21, under = new Float64Array(2 * POINTS)
@@ -423,6 +423,18 @@ function penned(l: Laid, hand: Hand): Float64Array {
   } : undefined)
   return Float64Array.from(out)
 }
+
+/** A patch of fresh tar where `write` is to write in white on a floor: asphalt with the sun on it is too light for that. */
+export function tar(sink: Sink, f: Frame, text: string, hand: Hand): void {
+  const { w, h, high } = measure(text, hand), n = 18, by = high * 0.55
+  const rim = (i: number): V3 => {
+    const a = ((i % n) / n) * Math.PI * 2, c = Math.cos(a), d = Math.sin(a), k = (1 + 0.09 * Math.sin((i % n) * 2.4 + w)) / (Math.abs(c) ** 5 + Math.abs(d) ** 5) ** 0.2, [u, v] = [c * k * (w / 2 + by), d * k * (h / 2 + by)]
+    return [0, 1, 2].map((q) => f.o[q]! + f.x[q]! * u + f.y[q]! * v) as unknown as V3
+  }
+  sink.room(n * 3)
+  for (let i = 0; i < n; i++) for (const p of [f.o, rim(i), rim(i + 1)]) sink.corner(p[0], p[1], p[2], f.z[0], f.z[1], f.z[2], TAR, STUFF.matt)
+}
+const TAR: RGB = [0.13, 0.125, 0.18]
 
 /** The same lines for a drawing in HTML, a letter after the other: paths of a pen `pen` thick with round ends, y down, their middle at 0. */
 export function traced(text: string, hand: Hand): Written & { pen: number; paths: string[] } {

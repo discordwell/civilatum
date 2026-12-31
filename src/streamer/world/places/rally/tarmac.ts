@@ -27,6 +27,9 @@ const WORDS: readonly (readonly [s: number, side: number, high: number, text: st
   [66, 0.4, 2.1, 'SLOWER'], [130.5, 0.2, 1.7, 'breathe in'], [240, -0.2, 2.2, 'LEFT'], [253, -0.6, 1.5, '(sea)'], [382, 0, 2, 'DUCK'], [438, 0.3, 1.3, 'mind your head'], [531, 0.6, 1.7, 'OTHER LEFT'], [612, 0.2, 2, 'BREAD'],
 ]
 
+/** Whiter than the lines: in the sun these were too little for whoever reads them at speed. */
+const WORD: RGB = [0.98, 0.97, 0.94]
+
 /** `line`: see paintRoad. */
 export function wearRoad(site: Site, line = 0): void {
   site.draw((s) => {
@@ -67,7 +70,7 @@ export function wearRoad(site: Site, line = 0): void {
     }
     // Everybody has a number; the last one's says who he is.
     for (const [i, n] of ['1', '3', '4', '5', '', '6', '7'].entries()) if (n) ground(s, site, line + GRID[i]![0] + 0.5, GRID[i]![1], n, 1.7, LINE)
-    for (const [at, side, high, text, c] of WORDS) ground(s, site, at, side, text, high, c ?? LINE)
+    for (const [at, side, high, text, c] of WORDS) ground(s, site, at, side, text, high, c ?? WORD)
     // In the giant cone everybody has to go through the middle, and one sees it.
     const inside = (s0: number, s1: number, side: (at: number) => number, half: number, c: RGB, over: number): void => {
       const n = Math.max(1, Math.round((s1 - s0) / 2)), p = (i: number, k: number): V3 => { const at = s0 + ((s1 - s0) * i) / n, o = trackAt(at, side(at) + k * half).at; return [o[0], o[1] + over, o[2]] }
