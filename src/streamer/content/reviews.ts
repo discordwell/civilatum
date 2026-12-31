@@ -116,7 +116,7 @@ export const REVIEWS: readonly ReviewDef[] = [
     'bigFall',
     'he fell for so long that i wrote this while he was falling',
     '{n} meters. his cheese got there first',
-    '{n} meters down. that is a building',
+    '{n} meters down. we have a church like that',
     'he fell past everything i did this week',
     'he said a whole sentence on the way down',
   ),
