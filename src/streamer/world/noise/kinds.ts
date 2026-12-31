@@ -29,6 +29,7 @@ const KINDS: Record<string, readonly Part[]> = {
   pancake: [['sack', 1.5, 0.7], ['flap', 1, 0.7, 0.01], ['plank', 0.8, 0.6, 0.01]], peel: [['flap', 0.7, 1.4], ['creak', 0.5, 1.7, 0.08]], rounds: [['cork', 0.9, 1.1]],
   imprint: [['sack', 1.5, 0.6], ['crump', 1, 0.8, 0.01]], through: [['box', 1.3, 0.7], ['box', 1, 0.9, 0.05], ['flap', 0.8, 0.8, 0.09], ['uhoh', 0.7, 1, 0.75]],
   // ---- the alp
+  leafThrows: [['flap', 1, 0.7], ['boing', 0.45, 0.8, 0.03], ['whoosh', 0.8, 1.1, 0.06]], caw: [['creak', 1.1, 0.62], ['creak', 0.9, 0.58, 0.3]], drips: [['plop', 0.25, 1.9], ['plop', 0.2, 2.3, 0.09]], rustle: [['flap', 0.3, 1.9], ['hiss', 0.2, 1.7, 0.02]],
   puffs: [['hiss', 0.22, 1.5], ['whoosh', 0.4, 1.8, 0.03], ['whoosh', 0.22, 0.8, 0.25]],
   // ---- prairie and river
   free: [['wedding'], ['moo', 0.6, 1.2, 0.3]], slam: [['plank', 1.6, 0.55], ['sign', 0.9, 0.7, 0.02], ['sack', 1, 0.7, 0.03]], canvas: [['flap', 1], ['sack', 0.8]], queue: [['paddle', 0.4, 1.3]], peg: [['plank', 0.7, 1.7], ['oof', 0.35, 1.5, 0.05]],

@@ -3,7 +3,12 @@ import type { Place } from '../../../types'
 import { mown, nothing, trodden } from '../../flora/sown'
 import { beds } from './beds'
 import { earth } from './earth'
+import { fence } from './fence'
 import { AHEAD, from, G, level, on, path } from './lay'
+import { litter } from './litter'
+import { play } from './play'
+import { scarecrow } from './scarecrow'
+import { tools } from './tools'
 
 // The kitchen garden: for a mouse a jungle in rows. .drafts/streamer/units/finished/garden.md
 
@@ -25,8 +30,17 @@ export const garden: Place = {
   *build(site) {
     yield* earth(site)
     yield* beds(site)
+    yield* fence(site)
+    yield* scarecrow(site)
+    yield* tools(site)
+    yield* litter(site)
+    play(site)
     const [vx, vz] = on(-74, 1)
     site.spot('gate', ...on(-46, 0), AHEAD)
     site.spot('view', vx, vz, AHEAD)
+    // Where the furrow begins, before the leaf that throws, and for whoever looks at the rest of it.
+    site.spot('run', ...on(-49, 1), AHEAD - 0.6)
+    site.spot('leap', ...on(-44, 3), AHEAD - 0.35)
+    site.spot('can', ...on(28, 23), AHEAD + 0.7)
   },
 }

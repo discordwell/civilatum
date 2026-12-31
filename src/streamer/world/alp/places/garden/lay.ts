@@ -22,7 +22,7 @@ export const path = (s: number): number => 3.4 * rise(2, 12, s) * (1 - rise(20, 
 /** A bed somebody has dug: from where to where, and what its earth is like: ridges so far apart and so high, which run along the path or across it. */
 interface Bed { s: readonly [number, number]; t: readonly [number, number]; apart?: number; high?: number; across?: boolean; lies?: number }
 export const BEDS = {
-  salad: { s: [-45.5, -30.5], t: [6.2, 22.4], lies: 0.75 }, saladLeft: { s: [-45.5, -30.5], t: [-22.4, -6.2], lies: 0.75 },
+  salad: { s: [-43, -29.5], t: [6.2, 22.4], lies: 0.75 }, saladLeft: { s: [-45, -29.5], t: [-22.4, -6.2], lies: 0.75 },
   onions: { s: [-45.5, -11], t: [30.5, 38.4], apart: 3.9, high: 0.45, lies: 0.8 },
   carrots: { s: [-27.5, 2.5], t: [15.4, 30.4], apart: 5, high: 1.15, lies: 0.75 },
   cabbages: { s: [-45.5, 1], t: [-38.4, -23.2], apart: 7.6, high: 0.6, lies: 0.7 },
@@ -30,8 +30,8 @@ export const BEDS = {
   berries: { s: [6, 44], t: [-38.4, -8.4], apart: 9.6, high: 1, lies: 0.6 },
 } as const satisfies Record<string, Bed>
 
-/** The furrow he rides in: a line of points, from the gate through the carrots and under the pumpkins to the can. How deep it is and how wide. */
-export const RUN: readonly (readonly [s: number, t: number])[] = [[-47, 25.5], [-38, 26.4], [-28, 26.2], [-19, 23.4], [-9, 22.6], [0, 24.6], [8, 27.4], [17, 25.4], [25, 19.2], [32, 14.8], [38, 13.2]]
+/** The furrow he rides in: a line of points, from the gate round behind the salad, through the carrots and under the pumpkins to the can. How deep it is and how wide. */
+export const RUN: readonly (readonly [s: number, t: number])[] = [[-49, 1], [-46.6, 7.5], [-43.6, 14.6], [-38.4, 21.4], [-31, 25.6], [-22, 26.2], [-13.5, 22.8], [-5, 20.6], [3, 22.6], [10, 27], [18, 28.8], [25.4, 25.4], [30.6, 19.6], [35.4, 14.6]]
 export const FURROW = { deep: 1.5, wide: 3.1 } as const
 /** Metres from the middle of that line. */
 export function besideRun(s: number, t: number): number {
@@ -59,10 +59,11 @@ export function dug(s: number, t: number): number {
     y = Math.max(y, k * (lies + high * (w ** 0.8 - 0.45)))
   }
   const d = besideRun(s, t)
-  if (d < 7) {
+  if (d < 7 && s > -G.s) {
     // It is a trough with a bank on both sides that he can lean into.
-    const { wide, deep } = FURROW
-    y = mix(y, 0.55 - deep * (1 - rise(0.3, wide, d)) + 0.75 * rise(wide * 0.75, wide * 1.15, d) * (1 - rise(wide * 1.3, wide * 2, d)), 1 - rise(wide * 1.2, 6.6, d))
+    // At the gate it is as flat as the path.
+    const { wide } = FURROW, begun = rise(-48, -39, s), deep = FURROW.deep * begun
+    y = mix(y, 0.55 * begun - deep * (1 - rise(0.3, wide, d)) + 0.75 * begun * rise(wide * 0.75, wide * 1.15, d) * (1 - rise(wide * 1.3, wide * 2, d)), 1 - rise(wide * 1.2, 6.6, d))
   }
   return y + 0.16 * hills(s / 1.9, t / 1.9, 42) + 0.09 * hills(s / 0.8, t / 0.8, 43)
 }
@@ -70,3 +71,8 @@ export function dug(s: number, t: number): number {
 export const ground = (s: number, t: number): number => level(s, t) + dug(s, t)
 /** A point of it on the map, so far above the earth. */
 export const put = (s: number, t: number, up = 0): V3 => { const [x, z] = on(s, t); return [x, ground(s, t) + up, z] }
+
+/** The scarecrow: where his pole stands, and how high over the earth there his arms are (their upper side) and the brim of his hat at its crown. */
+export const CROW = { s: 14, t: -1.2, arm: 16.4, reach: 11.8, brim: 17.7 } as const
+/** The can, on its side: the middle of its mouth, the way through it, how long it is and how wide inside. */
+export const CAN = { s: 36.2, t: 13.8, ds: 0.77, dt: -0.638, long: 7.4, r: 2.75 } as const

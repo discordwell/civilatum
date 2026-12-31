@@ -1,0 +1,173 @@
+import { dot, mix3, sub, unit, type V3 } from '../../../../deadwatch/ending/mesh'
+import { mix, rise } from '../../../land/noise'
+import { throwHim } from '../../../ride/fling'
+import { say } from '../../../ride/moments'
+import { board, lineOf } from '../../../ride/rails'
+import { DT, G as DOWN, clamp, wrap } from '../../../ride/tuning'
+import type { Actor, Many, Prop, Rail, Site } from '../../../types'
+import { bell } from '../../bells'
+import { poleAt, POLES } from './beds'
+import { CROWS, HIP, NECK } from './crow'
+import { AHEAD, CROW, dir, put } from './lay'
+import { parasol, stalk } from './leaves'
+import { armAt, BRIM, FOOT, hatAt, him } from './scarecrow'
+
+// What there is to do in the garden: a leaf throws him up onto the string, along that he balances to the scarecrow's arm, where a crow makes room for him, one step at a time; and on top of the hat hangs the bell.
+
+/** The twelve numbers of a frame that is turned by `yaw`, nodded and rolled, and squeezed along its height. */
+function frame(o: V3, yaw: number, nod = 0, roll = 0, size = 1, squeeze = 1): number[] {
+  const [cy, sy, cn, sn, cr, sr] = [Math.cos(yaw), Math.sin(yaw), Math.cos(nod), Math.sin(nod), Math.cos(roll), Math.sin(roll)]
+  // x ahead, y up, z to the right: nodding turns ahead down, rolling turns up to the right.
+  const ahead: V3 = [cy * cn, -sn, -sy * cn], right: V3 = [sy, 0, cy], up: V3 = [cy * sn, cn, -sy * sn]
+  const y: V3 = [up[0] * cr + right[0] * sr, up[1] * cr, up[2] * cr + right[2] * sr], z: V3 = [right[0] * cr - up[0] * sr, -up[1] * sr, right[2] * cr - up[2] * sr]
+  return [...o, ...ahead.map((v) => v * size), ...y.map((v) => v * size * squeeze), ...z.map((v) => v * size)]
+}
+const copy = (prop: Prop, numbers: readonly number[][]): Many => ({ prop, at: Float32Array.from(numbers.flat()), n: numbers.length })
+
+// ---- the string
+
+const Y = 10.4, SAG = 0.42
+/** From pole to pole on the right side of the nave, and from the last one up to the end of his arm. */
+const KNOTS: readonly V3[] = [...POLES.s.map((s, i): V3 => { const u = (Y - 0.3 + i * 0.12) / POLES.high, p = poleAt(s, 1, u), d = dir(0, 0, -0.45); return [p[0] + d[0], p[1] + 0.2, p[2] + d[2]] }), him(CROW.reach + 0.5, armAt(CROW.reach) - 0.05)]
+/** Where he goes along it: between two poles it gives under him. */
+const WAY: V3[] = KNOTS.flatMap((a, i) => { const b = KNOTS[i + 1]; return b ? Array.from({ length: 7 }, (_, k): V3 => { const u = k / 7, m = mix3(a, b, u); return [m[0], m[1] - 4 * SAG * u * (1 - u), m[2]] }) : [a] })
+export const STRING: Rail = { id: 'garden.string', kind: 'wire', points: WAY, reach: 2, speed: 0.8, keen: 0.42, both: true, floor: 'cloth' }
+const TWINE = [0.6, 0.5, 0.33] as const
+/** One length of it, a metre from x = 0 to 1. */
+const CORD: Prop = { id: 'garden.cord', seen: 260, draw: (s) => stalk(s, [[0, 0, 0], [0.5, 0, 0], [1, 0, 0]], () => 0.14, TWINE, { round: 6, bits: 1, kind: 'husk' }) }
+const KNOT: Prop = { id: 'garden.knot', seen: 160, draw: (s) => { for (let k = 0; k < 4; k++) stalk(s, Array.from({ length: 11 }, (_, i): V3 => { const a = (i / 10) * Math.PI * 2; return [Math.cos(a) * 0.44, k * 0.21 + 0.05 * Math.sin(a * 2), Math.sin(a) * 0.44] }), () => 0.12, TWINE, { round: 5, bits: 1, kind: 'husk' }); stalk(s, [[0.4, 0.3, 0], [0.7, -0.2, 0.1], [0.62, -0.9, 0.2]], () => 0.1, TWINE, { round: 5, bits: 2, kind: 'husk', sway: (u) => 0.2 * u }) } }
+interface StringMe { dip: number; v: number; at: number }
+const string: Actor<StringMe> = {
+  id: 'garden.twang', at: KNOTS[2]!, wakes: 90, seen: 260,
+  begin: () => ({ dip: 0, v: 0, at: 1.5 }),
+  step(me, s) {
+    const mine = s.rail?.id === STRING.id ? s.rail : null
+    if (mine) {
+      const l = lineOf(STRING), f = (clamp(mine.along / l.long) * (WAY.length - 1)) / 7
+      if (Math.floor(f) !== Math.floor(me.at) && s.tick - mine.since > 10) say(s, 'creak', 1, s.ride.at, 0.35)
+      me.at = clamp(f, 0.01, KNOTS.length - 1.01)
+      me.dip = 1
+      me.v = 0
+      return
+    }
+    // Let go it swings, and comes to rest.
+    me.v += (-me.dip * 160 - me.v * 2.6) * DT
+    me.dip += me.v * DT
+  },
+  draw() {},
+  copies(me) {
+    const out: number[][] = [], piece = (a: V3, b: V3): void => { const d = sub(b, a), l = Math.hypot(...d), x = unit(d), z = unit([-d[2], 0, d[0]]), y: V3 = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]]; out.push([...a, x[0] * l, x[1] * l, x[2] * l, ...y, ...z]) }
+    for (let i = 0; i + 1 < KNOTS.length; i++) {
+      const [a, b] = [KNOTS[i]!, KNOTS[i + 1]!], own = Math.floor(me.at) === i, u = own ? me.at - i : 0.5
+      // Where he stands it has a corner; where he is not it hangs a hand's breadth.
+      const deep = own ? 4 * SAG * u * (1 - u) * me.dip + 0.2 * (1 - Math.abs(me.dip)) : 0.2, m = mix3(a, b, u), mid: V3 = [m[0], m[1] - deep - 0.13, m[2]]
+      const low = (p: V3): V3 => [p[0], p[1] - 0.13, p[2]]
+      for (const [p, q] of [[low(a), mid], [mid, low(b)]] as const) { const h = mix3(p, q, 0.5), bend = own && me.dip > 0.8 ? 0.02 : 0.05, c: V3 = [h[0], h[1] - bend, h[2]]; piece(p, c); piece(c, q) }
+    }
+    return [copy(CORD, out)]
+  },
+}
+
+// ---- the leaf that throws him
+
+/** Its middle, and where it throws him: onto the beginning of the string. */
+const LEAP = { s: -36.2, t: 8.4, r: 2.4, high: 1.15 } as const
+const LEAPS = put(LEAP.s, LEAP.t)
+const SPRUNG: Prop = { id: 'garden.sprung', seen: 200, draw: (s) => parasol(s, 0, 2, 1.5) }
+interface LeapMe { hit: number; from: V3; go: readonly [number, number]; up: number; time: number; dip: number; v: number }
+const leaper: Actor<LeapMe> = {
+  id: 'garden.leaf', at: LEAPS, wakes: 60, seen: 200,
+  begin: () => ({ hit: 0, from: [0, 0, 0], go: [0, 0], up: 0, time: 0, dip: 0, v: 0 }),
+  step(me, s, w) {
+    const r = s.ride, to = WAY[0]!
+    if (r.kind !== 'wheel') return
+    if (me.time) {
+      const t = (s.tick - me.hit) * DT
+      if (s.fall || s.rail) me.time = 0
+      else if (t >= me.time) { me.time = 0; Object.assign(r, { at: to, yaw: AHEAD, lean: 0, leanV: 0, side: 0 }); board(w, s, STRING.id, 4.2); return }
+      else {
+        // No wind and no key takes him from his way.
+        r.at = [me.from[0] + me.go[0] * t, me.from[1] + me.up * t - (DOWN * t * t) / 2, me.from[2] + me.go[1] * t]
+        r.yaw = wrap(r.yaw + clamp(wrap(AHEAD - r.yaw), -0.07, 0.07))
+        Object.assign(r, { v: Math.hypot(...me.go), side: 0, vy: me.up - DOWN * t, lean: r.lean * 0.9, leanV: r.leanV * 0.7, air: 14 })
+      }
+    }
+    me.v += (-me.dip * 210 - me.v * 5) * DT
+    me.dip += me.v * DT
+    if (me.time || s.fall || s.held || s.rail || r.air || Math.hypot(r.at[0] - LEAPS[0], r.at[2] - LEAPS[2]) > LEAP.r - 0.7 || r.at[1] > LEAPS[1] + 1.6 || Math.abs(r.v) < 1) return
+    const top = to[1] + 1.5, up = Math.sqrt(2 * DOWN * (top - r.at[1])), time = up / DOWN + Math.sqrt((2 * (top - to[1])) / DOWN)
+    Object.assign(me, { hit: s.tick, from: r.at, go: [(to[0] - r.at[0]) / time, (to[2] - r.at[2]) / time] as const, up, time, dip: 1, v: -4 })
+    throwHim(s, [me.go[0], up, me.go[1]], true)
+    say(s, 'leafThrows', 3, r.at, 1)
+  },
+  lure: (me, s) => (me.time || s.rail ? null : LEAPS),
+  draw() {},
+  copies: (me) => [copy(SPRUNG, [frame([LEAPS[0], LEAPS[1] - 0.25, LEAPS[2]], AHEAD + 2.4, 0.16 * me.dip, 0, 1.06, clamp(1 - 0.72 * me.dip, 0.2, 1.5))])],
+}
+
+// ---- the crow
+
+/** `t`: where on the arms she stands, metres to the right; `steps`: how far she has gone sideways; `flies`: since which tick, from where, to where; which eye looks at him, and since when. */
+interface CrowMe { t: number; steps: number; flies: number; from: number; to: number; eye: 1 | -1; since: number; turn: number; nod: number; said: number; /** How far on her way from one arm to the other. */ u: number }
+const HOME = 6.4, FAR = -6.6, FLIGHT = 0.95
+const crow: Actor<CrowMe> = {
+  id: 'garden.crow', at: him(0, CROW.arm), wakes: 140, seen: 420,
+  begin: () => ({ t: HOME, steps: 0, flies: 0, from: 0, to: 0, eye: 1, since: 0, turn: 0, nod: 0, said: -999, u: 0 }),
+  step(me, s) {
+    const r = s.ride, rel = sub(r.at, FOOT), out = dir(0, 0, 1), on_ = rel[1] > CROW.arm - 3 && Math.hypot(rel[0], rel[2]) < CROW.reach + 5, his = dot(rel, out)
+    if (me.flies) {
+      me.u = clamp(((s.tick - me.flies) * DT) / FLIGHT)
+      if (me.u >= 1) { me.t = me.to; me.flies = 0; say(s, 'leaf', 1, him(me.t, CROW.arm), 0.5) }
+      return
+    }
+    if (on_) {
+      // She keeps three steps between them, and goes the faster the faster he comes. Where her arm ends she has another one.
+      const side = Math.sign(me.t), want = side * Math.min(Math.abs(me.t), Math.max(0, (his * side) - 4.4)), gap = want - me.t
+      if (Math.abs(gap) > 0.02 && his * side > 0) {
+        const v = clamp(Math.abs(gap) * 4, 1.2, 7) * DT, go = Math.sign(gap) * Math.min(v, Math.abs(gap)), before = Math.floor(me.steps / 0.8)
+        me.t += go
+        me.steps += Math.abs(go)
+        if (Math.floor(me.steps / 0.8) !== before) say(s, 'tack', 1, him(me.t, CROW.arm), 0.4)
+      }
+      if (Math.abs(me.t) < 3.9 || (his * side > 0 && Math.abs(me.t) > Math.abs(his) - 2.6)) {
+        Object.assign(me, { flies: s.tick, from: me.t, to: side > 0 ? FAR : HOME })
+        say(s, 'flutter', 2, him(me.t, CROW.arm + 3), 0.8)
+        if (s.tick - me.said > 240) { me.said = s.tick; say(s, 'caw', 2, him(me.t, CROW.arm + 5), 1) }
+      }
+    } else if (me.t < 0 && Math.hypot(rel[0], rel[2]) > 30) Object.assign(me, { flies: s.tick, from: me.t, to: HOME })
+    // She looks at him with one eye, thinks about it, and then with the other.
+    if (s.tick - me.since > 100 + 70 * Math.abs(Math.sin(s.tick * 0.013))) { me.eye = me.eye > 0 ? -1 : 1; me.since = s.tick }
+    const at = him(me.t, CROW.arm + 5), near = Math.hypot(...sub(r.at, at)) < 46, to = near ? wrap(Math.atan2(at[2] - r.at[2], r.at[0] - at[0]) - (AHEAD + Math.PI) + me.eye * 1.15) : 0.7 * Math.sin(s.tick * 0.011) + 0.5 * me.eye
+    // A bird's head does not turn, it is somewhere else.
+    const quick = 0.28
+    me.turn += clamp(clamp(to, -2.3, 2.3) - me.turn, -quick, quick)
+    me.nod += (clamp((at[1] - r.at[1] - 2.5) / 30, -0.4, 0.55) - me.nod) * 0.2
+  },
+  heard(me, s) { if (s.tick - me.said > 90) { me.said = s.tick; say(s, 'caw', 2, him(me.t, CROW.arm + 5), 1) } },
+  where: (me) => him(me.t, CROW.arm),
+  hears: 22,
+  draw() {},
+  copies: (me) => pose(me),
+}
+/** Where the pieces of her are. */
+function pose(me: CrowMe): Many[] {
+  const { u } = me
+  const t = me.flies ? mix(me.from, me.to, rise(0, 1, u)) : me.t, over = me.flies ? 6.2 * Math.sin(Math.PI * u) : 0, step = Math.sin((me.steps / 0.8) * Math.PI) * 0.35, foot = armAt(t) - 0.55, yaw = AHEAD + Math.PI, flap = me.flies ? 0.5 * Math.sin(u * 26) : 0
+  const o = him(t, foot + over + Math.abs(step) * 0.35, me.flies ? 3.2 * Math.sin(Math.PI * u) : 0), lean = me.flies ? 0.3 : 0, body = frame(o, yaw, lean, step * 0.2 + flap * 0.3, 1, 1 + flap * 0.12)
+  const at = (p: V3): V3 => [0, 1, 2].map((k) => body[k]! + body[3 + k]! * p[0] + body[6 + k]! * p[1] + body[9 + k]! * p[2]) as unknown as V3
+  const feet = [1, -1].map((side) => { const q = at([HIP[0], me.flies ? 0.5 : side * step > 0 ? Math.abs(step) : 0, side * HIP[2]]); return frame(q, yaw + 0.1 * side, me.flies ? 0.9 : 0) })
+  return [copy(CROWS.body, [body]), copy(CROWS.head, [frame(at(NECK), yaw + me.turn, me.nod + 0.05 * Math.sin(me.steps * 4))]), copy(CROWS.foot, feet)]
+}
+
+export function play(site: Site): void {
+  site.rail(STRING)
+  site.actor(string)
+  for (const [i, k] of KNOTS.entries()) if (i < KNOTS.length - 1) site.put(KNOT, k[0] + dir(0, 0, 0.45)[0], k[2] + dir(0, 0, 0.45)[2], { y: k[1] - 0.5, abs: true, yaw: i * 1.3 })
+  site.actor(leaper)
+  site.actor(crow)
+  // Along his arm, up over the shoulder onto the brim, and there he is under the bell.
+  const arm = [CROW.reach + 0.6, 9, 6, 4.4].map((t) => him(t, armAt(t) + 0.05)), brim = [BRIM * 0.92, 2.5].map((t) => him(t, hatAt(t, 0) + 0.05))
+  site.way({ id: 'garden.arm', pull: 2.1, points: [...arm, ...brim] })
+  const top = him(0, CROW.brim + 4.3)
+  bell(site, { id: 'garden', at: [top[0] - dir(0.9, 0, 0)[0], top[1], top[2] - dir(0.9, 0, 0)[2]], note: 2 })
+}
