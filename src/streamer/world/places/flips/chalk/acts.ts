@@ -108,7 +108,7 @@ export function atTheEdge(d: Doing, since: number): void {
   d.off = 0.28 * Math.max(0, beat); d.legs = beat > 0.3 ? 'hangs' : 'stands'; d.crouch = beat < 0 ? 0.25 * -beat : -0.1
   d.eye = 'open'; d.mouth = turns ? 'open' : 'smile'; d.ears = beat; d.tail = 0.6 + 0.4 * beat
   d.nod = -0.1 * beat; d.bend = 0.12 * beat
-  arms(d, [0.42 - 0.58 * Math.cos(w), 0.25 + 0.45 * Math.sin(w)], [-2.3, 0.6], 2.6)
+  arms(d, [-0.06 - 0.4 * Math.cos(w), 0.02 + 0.34 * Math.sin(w)], [-2.3, 0.6], 2.9)
 }
 
 /** Seconds from one piece of nonsense to the next; and how long each of them lasts. */
@@ -137,10 +137,11 @@ function unravels(p: Pen, d: Doing, t: number): void {
   // What it has pulled out so far lies about before it.
   const long = pulls * (1 - back)
   if (long < 0.05) return
-  const high = 2 * Math.min(1, part)
-  const many = Math.max(2, Math.round(long * 11)), q: number[] = [0.7, high + 0.95]
-  for (let i = 1; i <= many; i++) { const a = i * 1.9; q.push(1.75 + Math.cos(a) * (0.35 + 0.05 * i) + 0.05 * i, 0.12 + 0.55 * Math.abs(Math.sin(a * 0.62)) * long + (i === 1 ? high * 0.5 : 0)) }
-  p.line(q, 2)
+  const high = 2 * Math.min(1, part), many = Math.max(3, Math.round(long * 15))
+  // From its hand down in a curl, for a straight one looks like a third leg; and there it lies in a heap.
+  const q: number[] = [0.72, high + 0.95, 1.15, high * 0.7 + 0.95, 0.95, high * 0.5 + 0.7, 1.3, high * 0.3 + 0.75]
+  for (let i = 0; i < many; i++) { const a = i * 1.45; q.push(1.65 + Math.cos(a) * (0.3 + 0.022 * i), 0.42 * long + 0.1 + Math.sin(a) * (0.12 + 0.024 * i) * long) }
+  p.line(q, 1.5)
 }
 /** What does one do with one's hands? One takes off one's head and spins it on a finger. */
 function heads(d: Doing, t: number): void {

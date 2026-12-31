@@ -152,7 +152,7 @@ const piano: Thing = {
   draw(p, x, dir, t, done) {
     const on = x * dir, near = Math.abs(x) < 9, falls = done ? 1 : near ? soft(on, -1.7, -0.5) ** 2 : 0, y = 3.3 * (1 - falls)
     if (falls < 1) { p.line([0, 5.2, 0, y + 1.86], 1.2, 0.9, CORNERS); p.line([-1.1, y + 1.5, 0, y + 1.9, 1.1, y + 1.5], 1.1, 0.9, CORNERS) }
-    else p.line([0, 5.2, 0.05, 4.6, -0.05, 4.2], 1.2, 0.9)
+    else for (const k of [-1, 0, 1]) p.line([0, 5.2, 0.03, 4.7, k * 0.12, 4.45, k * 0.3, 4.3], 1.2, 0.9)
     p.push(0, y, falls === 1 ? -0.13 : 0.05 * Math.sin(t * 0.5))
     p.line([-1.3, 0, 1.3, 0, 1.3, 1.6, 0.3, 1.6, -1.3, 1.6, -1.3, 0], 2, 1, CORNERS)
     p.line([-1.3, 0.78, 1.42, 0.78, 1.42, 0.52, -1.3, 0.52], 1.6, 1, CORNERS)

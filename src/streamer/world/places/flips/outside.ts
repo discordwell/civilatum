@@ -61,7 +61,7 @@ const ORDER: readonly (readonly Thing[])[] = [[cat, holes, loop, shark, piano, w
 /** Where the first of them ends: before that it needs room for itself. In the size of what is drawn. */
 const FREE = 3.6
 /** Metres from one of them to the next: there it stands when he stands, and does what it likes. */
-const ROOM = 1.5
+const ROOM = 2.3
 interface Stands { it: Thing; x: number; size: number }
 function placed(lie: Lie): Stands[] {
   const out: Stands[] = []
@@ -204,7 +204,6 @@ const outside = (lie: Lie, all: readonly Stands[]): Actor<OutsideMe> => {
       d.wide *= round ? less * 0.6 : less
       d.high *= less
       pen.begin(n, 1)
-      pen.left = me.on === s.tick ? 0 : (s.tick - me.on) * 1.5
       // From far away, or where it is small, only the lines that make it what it is.
       const far = nearest(shot.at[0], shot.at[2], x).far
       pen.thick = bold(far)
@@ -221,6 +220,8 @@ const outside = (lie: Lie, all: readonly Stands[]): Actor<OutsideMe> => {
         pen.wiped = 0
         pen.press = 1
       }
+      // Somebody is only just drawing it, line by line: the wheel first.
+      pen.left = (s.tick - me.on) * 1.5
       pen.push(x, 0, 0, dir * size, size)
       const slows = !track.edge && Math.abs(v) - Math.abs(log[row(late + 14) + 5]!)
       if (seen.fall > 0) falls(pen, d, seen.fall, t)

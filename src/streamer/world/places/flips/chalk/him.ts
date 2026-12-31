@@ -89,7 +89,7 @@ export function wheel(p: Pen, turn: number, part = 1): void {
   if (part < 1) {
     if (part > 0.05) p.bow(0, 0, 1, GAP[0] + GAP[1], GAP[0] + GAP[1] + (Math.PI * 2 - GAP[1]) * part, 2.1)
     p.pop()
-    HOLES.forEach(([x, y, r], i) => { const out = part < 0.92 - i * 0.16; p.bow(out ? -1.7 + i * 0.42 : x, out ? r - 1 : y, r, 0.4, 6.9, 1.1, 0.85) })
+    HOLES.forEach(([x, y, r], i) => { const out = part < 0.92 - i * 0.16; p.bow(out ? -1.15 + i * 0.36 : x, out ? r * 0.8 - 1 : y, out ? r * 0.8 : r, 0.4, 6.9, 1.1, 0.85) })
     return
   }
   p.line(rind, 2.1, 1)
