@@ -4,6 +4,7 @@ import { clamp, mix } from '../../../roll/math'
 import { block, Distant, puff } from '../../../roll/props/kit'
 import { CARS, frameOf, heart } from '../../ride/cars'
 import { beginFall } from '../../ride/fall'
+import { mouths } from '../../isle/mouth'
 import { say } from '../../ride/moments'
 import { STUFF, type Actor, type Body, type Site, type State } from '../../types'
 import { CANVAS, F } from './plan'
@@ -30,6 +31,8 @@ export const THROWS = {
   sends: 0.46, draws: 7,
   /** With W held as another throws him up, he takes along so much of that. */
   run: 0.098,
+  /** As hard as that it takes whoever only rolls onto it. */
+  first: 9,
 }
 /** How much of a fall comes back at a number on the BOUNCE box, 12 to 30: from the canvas, and from the floor. */
 export const givesAt = (dial: number): { canvas: number; floor: number } =>
@@ -47,6 +50,8 @@ export interface CanvasState {
   falls: number
   /** The cheese is up in the air over it: as long as that lasts he keeps his feet. */
   flies: boolean
+  /** The tick at which it has thrown him last. */
+  threw?: number
   /** How much of a fall it gives back. A game or the BOUNCE box writes it. */
   gives: number
 }
@@ -97,6 +102,7 @@ export const canvas: Actor<CanvasState> = {
     say(s, 'trampoline', hard > 14 ? 3 : 2, r.at, clamp(hard / 24), canvas.id)
   },
   step(me, s) {
+    if (s.cast['flips.car']) firstHop(me, s)
     me.falls = s.ride.air > 6 && !s.held ? Math.max(0, -s.ride.vy) : 0
     if (me.load) hold(me, s)
     else if (me.flies) {
@@ -121,6 +127,17 @@ export const canvas: Actor<CanvasState> = {
   draw(me, sink, s) { paint(sink, me, s) },
 }
 const BODY: readonly Body[] = [{ shape: 'box', f: turned([X, F + CANVAS.high / 2, Z], 0), half: [HX, CANVAS.high / 2, HZ], floor: 'rubber' }]
+
+/** On the island whoever rolls onto it at a trot is in the air with that, a little at first; what he comes down with is more. Nobody had found out that it throws: rolling it was a floor. */
+function firstHop(me: CanvasState, s: State): void {
+  const r = s.ride
+  if (r.kind !== 'wheel' || r.air || s.held || s.fall || me.load || Math.abs(r.v) < 2 || Math.abs(r.at[1] - TOP) > 0.3 || !inCanvas(r.at[0], r.at[2], -1.4)) return
+  const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
+  dent(me, r.at[0], r.at[2], 9, s.tick)
+  me.load = { tick: s.tick, hard: THROWS.first, vx: r.v * c, vz: -r.v * n, high: 0, let: -99 }
+  s.held = canvas.id
+  say(s, 'trampoline', 2, r.at, 0.4, canvas.id)
+}
 
 /** It sinks in with it, and lets go of it on the way up. */
 function hold(me: CanvasState, s: State): void {
@@ -178,6 +195,7 @@ function hold(me: CanvasState, s: State): void {
     s.odd = { ...s.odd, sure: true }
   }
   me.load = null
+  me.threw = s.tick
   s.held = null
   say(s, 'boing', up > 18 ? 4 : 2, r.at, clamp(up / THROWS.most), canvas.id)
 }
@@ -251,6 +269,24 @@ function paint(s: Sink, me: CanvasState, state: State): void {
     for (const k of p.corners) s.data[start + k + 1] = p.y
   }
   normals(s.data, start)
+}
+
+/** Years later there is a board along both its long sides as well: from the gate, the loop and the cannon one had stood before a wall a metre high. */
+export function setSkirt(site: Site): void {
+  // Whoever has just been thrown goes on where he wants to: with W held he had reached its far edge, and was drawn back to its middle for ten seconds (a stranger, 2026-12-31).
+  mouths(site, 'flips.canvas.mouths', [{ at: [X, F, Z], deep: 25 }], (s) => s.tick - ((s.cast[canvas.id] as CanvasState | undefined)?.threw ?? -1e6) > 420)
+  const long = 3.4, half = HX - 1.2
+  site.draw((s) => {
+    for (const k of [-1, 1]) for (let i = 0; i < 6; i++) {
+      const mid = X - half + ((i + 0.5) * half) / 3
+      const points: V3[] = Array.from({ length: 7 }, (_, j) => {
+        const u = j / 6
+        return [mid, F + (CANVAS.high + 0.02) * (u + 0.2 * u * (1 - u) * (2 * u - 1)), Z + k * (HZ + long * (1 - u))]
+      })
+      const slope = CANVAS.high / long
+      way(s, stops(points, points.map(() => [0, 1, slope * k])), { half: half / 6 - 0.03, down: F - 0.2 })
+    }
+  }, { solid: true, floor: 'wood' })
 }
 
 export function setCanvas(site: Site): void {

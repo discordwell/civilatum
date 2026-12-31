@@ -39,7 +39,7 @@ export const seesaws: Actor<SeesawState> = {
       // The anvil lies on the far end of the longest and holds it down.
       else if (i === 0 && anvil) push = 6
       // Nobody on it: the end that is nearer to him comes down, slowly.
-      else push = Math.abs(dx) > long / 2 + 1.2 || Math.abs(dz) > 3 ? Math.sign(dx) * 1.1 : 0
+      else push = Math.abs(dx) > long / 2 + 0.7 || Math.abs(dz) > 3 ? Math.sign(dx) * 1.1 : 0
       me.w[i] = (me.w[i] + push / 60) * 0.985
       const was = me.tip[i]
       me.tip[i] += me.w[i] / 60
@@ -58,7 +58,7 @@ export const seesaws: Actor<SeesawState> = {
     // Without the anvil the other end comes up under him at once.
     if (s.moments.some((m) => m.tick >= s.tick - 1 && m.kind === 'hat' && m.what === 'anvil')) {
       me.w[0] = -3
-      if (!s.fall) Object.assign(r, { vy: 8.4, air: 14 })
+      if (!s.fall) Object.assign(r, { vy: 11.5, v: Math.max(r.v, 8.6), air: 14, help: 90, soft: true })
       me.threw = s.tick
       say(s, 'boing', 4, r.at, 0.6, seesaws.id)
     }

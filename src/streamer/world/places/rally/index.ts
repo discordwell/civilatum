@@ -7,21 +7,21 @@ import type { Place, Site, Spot, State, V3 } from '../../types'
 import { bareRally, raced } from './bare'
 import { buildCones } from './cones'
 import { crowd, seatsOf } from './crowd'
-import { BEAM, buildGate, GATE } from './gate'
+import { BEAM, buildGate, FINISH, LINE } from './gate'
 import { popper } from './popper'
 import { wearRoad } from './tarmac'
 import { trackside } from './trackside'
 import { marshals } from './marshals'
 import { bay } from './bay'
 import { wornFolder } from './folder'
+import { lowHook } from './hook'
 import { arrives } from './arrive'
 import { buildPit } from './pit'
 import { buildJetty, PLANKS, plankAt } from './jetty'
 import { keeper } from './keeper'
 import { GRID, paintRoad, ZEBRA } from './marks'
-import { HIS } from './race'
 import { closeJetty } from './planks'
-import { onTheGrid, throughCone, underBridge, underJump, VIEW } from './eyes'
+import { throughCone, underBridge, underJump, VIEW } from './eyes'
 import { protest } from './protest'
 import { seven } from './seven'
 import { buildRidge } from './ridge'
@@ -72,9 +72,9 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
   *build(site) {
     buildTrack(site, back, !race)
     yield
-    paintRoad(site)
+    paintRoad(site, race ? 0 : LINE)
     yield
-    wearRoad(site)
+    wearRoad(site, race ? 0 : LINE)
     yield
     buildGate(site, race)
     yield
@@ -88,7 +88,8 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     yield
     site.spot('rally', 146, 77, -0.38)
     site.spot('gate', 146, 77, -0.38)
-    site.spot('start', ...flat(trackAt(...GRID[HIS])))
+    // On the grid, behind the zebra: whoever rolls on from there is in the race.
+    site.spot('start', ...flat(trackAt(LINE + GRID[4][0] - 9, 2.5)))
     site.spot('view', ...VIEW)
     ways(site)
     site.actor(tip(who ?? ((s) => racersOf(s)?.all.map((r) => ({ at: frameOf(r).o, wide: 1 })) ?? []), !race))
@@ -112,8 +113,8 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     bay(site, 176, 153, 0.4)
     yield
     buildRidge(site)
+    lowHook(site)
     site.lens(throughCone)
-    site.lens(onTheGrid)
     site.lens(underBridge)
     site.lens(underJump)
     yield
@@ -122,7 +123,7 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     site.actor(seven)
     protest(site)
     machine(site, 'coneRally', 155.6, 95.4, 2.6)
-    find(site, 'cone', GATE.o[0], GATE.o[2], { y: BEAM.top + 1, given: (s) => (racersOf(s)?.race.won && !s.ride.air ? [s.ride.at[0], s.ride.at[1] + 9, s.ride.at[2]] : null) })
+    find(site, 'cone', FINISH.o[0], FINISH.o[2], { y: BEAM.top + 1, given: (s) => (racersOf(s)?.race.won && !s.ride.air ? [s.ride.at[0], s.ride.at[1] + 9, s.ride.at[2]] : null) })
     site.actor(crowd(seatsOf(site)))
     yield
     buildCones(site)

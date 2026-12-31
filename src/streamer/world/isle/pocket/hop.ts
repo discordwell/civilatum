@@ -18,7 +18,8 @@ function around(w: World, s: State, at: V3, far: number, does: (i: number, p: V3
 export function hop(w: World, s: State, at: V3, far: number, up: number): void {
   around(w, s, at, far, (i, p, d) => {
     const q = s.loose.find((l) => l.i === i)?.q ?? w.loose[i]!.q
-    if (d > 1.2) loosen(w, s, i, { at: p, q, v: [0, up * (1 - d / (far * 1.3)), 0], w: [((i % 3) - 1) * 1.2, 0, ((i % 2) - 0.5) * 2] })
+    // Not what is as tall as a house: the anvil on his head had thrown down all ten pins before he was there himself (a stranger, 2026-12-31).
+    if (d > 1.2 && w.loose[i]!.kind.half[1] < 2.5) loosen(w, s, i, { at: p, q, v: [0, up * (1 - d / (far * 1.3)), 0], w: [((i % 3) - 1) * 1.2, 0, ((i % 2) - 0.5) * 2] })
   })
 }
 /** Blown away: whatever lies before him, no further aside than half as far as it is ahead. */

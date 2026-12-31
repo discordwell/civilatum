@@ -131,6 +131,16 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
 - **On arriving:** the card with your `file` on it comes by itself, once.
 - **A game with its rules on this page:** put it into `games/index.ts`, then `?game=streamer&only=world&play=<name>&level=2`. `&hats=box,party` puts hats on him. `world.run(600, 'bot')` lets its bot play.
 
+## Into a toy (`isle/mouth.ts`)
+
+**Whoever points roughly at a toy and rolls on is in it, the first time.** `isle/toys.check.ts [place.toy] [tries] [v]` says whether that is so: for each toy of `isle/toys.list.ts` and each side one comes from, with W alone, with W alone twenty degrees off, and with a beginner's hands. A new toy gets a line there. A place takes half a minute to a minute.
+
+- **`mouths(site, 'flips.pins.mouths', [{ at, yaw, seen, deep, run, most, least }])`**, in `build`: `at` and `yaw` where one goes in and which way (without a `yaw` it is open to all sides), `seen` what he looks at when he wants to be in it, `deep` from how far, `run` how many metres straight before it he has room for, `most` and `least` how fast he comes.
+  A last argument says when not. Every toy has an id of its own. Outside of forty degrees before a mouth he goes the shortest way a wheel can go (Dubins), inside of them as down a funnel. A plank or a narrow way wants a second mouth further on, or he rolls off its other side.
+- **Only one toy has him:** the one he looks at, and it keeps him (`Wheel.drawn`). A thing that moves asks every tick: `draws(s, id, [mouth])` (`cannon.ts`, `exit/devil.ts`).
+- **On the road that W alone goes along** a mouth takes people away from where the road goes: `heap.test.ts` and `ring.test.ts` say so. Say with the last argument that he has to have turned off it (`rainbow.ts`).
+- It does nothing for the autopilot, for whoever brakes, and in the air.
+
 ## Do not touch the ground (`isle/lines/`)
 
 A line over things that stand there already, 45 to 90 seconds: on the first piece one instrument begins a tune, each piece is a bar and a voice more, the wheel on the ground pulls the plug, and it goes on from any piece but the last he had.
@@ -293,9 +303,11 @@ A rag rug unrolled down a hill of its own, its bends in old tractor tyres, a til
 - **The cone is a lantern.** It is morning here at every hour, and `SUN` (`giant.ts`) stands behind the giant cone for whoever comes in. Its outside is painted as that sun shines through it, and whoever drives in there throws his shadow on its western wall (`lantern.ts`: an outline for
   each, seen from the left). In the game Cone Rally, which has a light of its own for each cup, it is an ordinary cone: `rallyPlace({ race: true })` leaves out all that belongs to the island only.
 - **It is a party popper too** (`popper.ts`): each time somebody has popped out of its tip (`Tip.out`) paper flies over the gap for six seconds.
-- **The pit stop** (`plan.ts` says what happens at which tick, `crew.ts` who does it, `pit.ts` what becomes of him): `lane.ts` waves whoever does not steer from the zebra into the box; there he is `held` for 1.8 s, and thrown out at 13 m/s. Not again within 14 s, nor in a race, nor with
+- **The race** (`race.ts`): it begins for whoever rolls up to the gate the right way round, `begins`; the gate stands at `LINE` (`gate.ts`), 46 m on, where he sees it as he comes in over the zebra (in the game Cone Rally it is at 0). Ducks that are far off are set down behind his eye and come past him.
+- **`dare.ts`**: a duck that overtakes him outside a race may be caught up. **`hook.ts`**: the coat hook under the missing bridge; a hat it holds is out of `State.hats` until it is back. **`tow.ts`**: the ski tow up the giant cone, a rail, and the two ducks who slide. **`planks.ts`**: the bridge that is CLOSED.
+- **The pit stop** (`plan.ts` says what happens at which tick, `crew.ts` who does it, `pit.ts` what becomes of him): `lane.ts` leads whoever has steered into the lane to the box; there he is `held` for 1.8 s, and thrown out at 13 m/s, a third faster for 30 s (`Wheel.hot`). Not again within 14 s, nor in a race, nor with
   somebody on his head who wants to go somewhere. `showtime(s)`: seconds until then. A duck hurries so that it goes through the cone just while he hangs on the hook.
-- **With W alone** one comes from the folder over the zebra through the pit, up the hill, through the cone and over the gap, in 35 s (`rally.test.ts`): look at that after each change of the lane, the stands or the land.
+- **With W alone** one comes from the folder over the zebra round to the left on to the grid, under the gate and into the race, up the hill, through the cone and over the gap, in 35 s (`rally.test.ts`): look at that after each change of the lane, the stands or the land.
 
 **A ride one can send** (`places/runner/rival/`, its `index.ts` says which file is whose). How long it took him from the first thread of the rug to the last hangs behind it on a washing line, a sock for each figure; on Big Cheese's own page one key (`cheese/Post.tsx`) makes one line and an address of that ride, and who opens it stands at the top beside the one who sent it, as a piece of cardboard on a stick.
 
@@ -316,6 +328,8 @@ The car that never came down lands on the canvas every 5.5 s (`sky-car.ts`), and
 - **It is the blue hour** (`STUCK` in `bare.ts`), and nowhere else on the island; the violet dusk is that of `exit` alone, and the evening of the mountain is gold (`isle/story/hour.ts`). Three of the masts lay a white pool on the floor where the tour goes (`POOLS` in `flood.ts`).
 - **The sun stands in the loop** for whoever comes in at the gate, for some four seconds: keep the line from there to (196, -188) free, and whatever hangs in the air there. The game FLIP LOT has its own evening (`EVENING`), with the sun before the deck.
 - **The floor** is colour (`asphalt`) and paint a hair above it (`floor.ts`); `free(x, z)` says whether nothing stands there. What only came later is in `SINCE` (`index.ts`): the game has none of it.
+- **Tricks** (`tricks.ts`): whatever he does in the air has a name, `nameOf`, the rarest thing about it first, and a sheet snaps up before him with it. A new one is a line there.
+- **What came only later stands elsewhere than in the game** (`BOX_LATER`, `PINS_LATER` in `plan.ts`, the loop's legs and `TAKES`, the skirt round the canvas, the apron up to the deck): the game FLIP LOT is as it was.
 - **The crowd** (`crowd.ts`) looks at the car or at him, and jumps for any moment of weight 3 near him.
 ## The meadow between everything (`places/ring/`)
 

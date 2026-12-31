@@ -1,5 +1,6 @@
 import { duckling } from '../../isle/duckling'
 import { find } from '../../isle/finds'
+import { mouths } from '../../isle/mouth'
 import type { Place, V3 } from '../../types'
 import { bareCoast } from './bare'
 import { boats } from './boats'
@@ -78,6 +79,8 @@ export const coast: Place = {
     site.rail(NECK)
     site.rail(ALONG)
     for (const l of VIEWS) site.lens(l)
+    mouths(site, 'coast.pier.mouths', [{ at: [DOCK.x, DOCK.low, DOCK.foot + 1], yaw: Math.PI / 2, seen: [DOCK.x, DOCK.low, DOCK.foot - 8], deep: 26, run: 5, most: 7.4 }, { at: [DOCK.x, DOCK.y - 0.6, DOCK.rails], yaw: Math.PI / 2, deep: 17, run: 5, most: 7.4 }])
+    mouths(site, 'coast.chairs.mouths', [{ at: [23, 1.3, LANE], yaw: 0, seen: [26, 1.3, LANE], deep: 25 }])
     const y = (x: number, z: number): number => dockY(z) ?? site.land(x, z)
     // Whoever holds W and nothing else keeps to it, from the end of the road to the giant.
     site.way({ id: 'along', pull: 11, points: Array.from({ length: Math.floor(WAY.long / 2.5) + 1 }, (_, i) => {
