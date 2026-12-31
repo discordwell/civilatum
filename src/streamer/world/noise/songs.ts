@@ -89,13 +89,16 @@ const C: Song = {
   ],
   back: [none, [_, _, _, _, 80, _, 83, _], none, [_, _, _, _, 78, _, 81, _], none, none, none, [_, _, _, _, _, 74, 76, 77]],
 }
-/** Bass, hands and feet; then the oldest joke there is, and the thunk says the end of it. */
+/** One figure of the left hand, up and down the chords like somebody on stairs; then the oldest joke there is, and the thunk says the end of it. */
 const D: Song = {
-  line: [none, none, none, none, none, none, [84, _, 79, 79, 81, _, 79, _], [_, _, 83, _, 84, _, _, _]],
+  line: [
+    [72, _, 76, 79, _, 81, 79, _], [72, _, 76, 79, _, 81, 82, 81], [77, _, 81, 84, _, 86, 84, _], [72, _, 76, 79, _, 81, 79, _],
+    [74, _, 79, 83, _, 81, 79, 77], [76, _, 74, 72, _, _, _, _], [84, _, 79, 79, 81, _, 79, _], [_, _, 83, _, 84, _, _, _],
+  ],
   chords: [['C', 'C'], ['C', 'C'], ['F', 'F'], ['C', 'C'], ['G', 'G7'], ['C', 'C'], ['C', 'C'], ['G7', 'C']],
   under: [none, none, none, none, none, none, none, none],
   back: [
-    [_, _, _, 76, _, 79, _, _], none, [_, _, _, 81, _, 84, _, _], none, [_, _, _, 83, _, 79, _, 77], [76, _, _, _, _, _, _, _], none, none,
+    none, [_, _, _, _, _, _, _, 84], none, [_, _, _, _, _, _, _, 84], none, [_, _, _, _, 79, 81, 79, 76], none, none,
   ],
 }
 export const SONGS = { A, A2, B, C, D }

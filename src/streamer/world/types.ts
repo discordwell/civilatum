@@ -392,6 +392,8 @@ export interface Rail {
   wide?: number
   /** One can get on at its end too. */
   both?: boolean
+  /** What he rolls on there. Left out: a wire, a tube, a lift and a cannon are metal, whatever else carries him is smooth as a road. */
+  floor?: Floor
 }
 
 /** Something one may want to go to: whoever points at it roughly and holds nothing but W comes to it. Every hat, whoever waits for a lift, every gift, the beginning of every rail and both ends

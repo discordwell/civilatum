@@ -6,7 +6,7 @@ import type { Mode, Wave } from './dsp'
 import { kept } from './shelf'
 
 // What each floor says to a wheel. A strip of it, so many metres long, is what the wheel feels as it runs along; it is
-// played as fast as he rolls, so that planks tick faster and the studs hum higher all by themselves. What the floor and
+// played as fast as he rolls, so that planks tick faster and the studs purr higher all by themselves. What the floor and
 // the cheese do with it, their own ringing, stays at its pitch: that is `body`.
 
 /** The speed at which a strip is written down. */
@@ -36,6 +36,8 @@ export interface Strip {
   /** The end runs into the beginning. */
   noise(low: number, high: number, gain: number, swell?: (metre: number) => number): void
   put(metre: number, w: Wave, gain?: number): void
+  /** One after the other about so many metres apart, and never evenly: at a steady speed an even row is one tone that stands for as long as he keeps it. */
+  row(each: number, thing: (metre: number) => { w: Wave; gain: number }): void
   /** `n` things at random places. */
   strew(n: number, thing: (i: number) => { w: Wave; gain: number }): void
   long: number
@@ -44,12 +46,11 @@ export interface Strip {
 const loose = (dice: () => number, power = 3): number => dice() ** power
 
 export const FLOORS: Record<Floor, FloorSound> = {
-  // Studs so close together that they hum, on a hollow plate with joints.
+  // Studs so close together that they purr, on a hollow plate with joints.
   plate: {
     long: 16,
     strip(k) {
-      const each = 0.05
-      for (let i = 0; i < k.long / each; i++) k.put(i * each, push(3.4, k.dice, 0.1), 0.8 + 0.4 * k.dice())
+      k.row(0.05, () => ({ w: push(3.4, k.dice, 0.1), gain: 0.8 + 0.4 * k.dice() }))
       k.noise(160, 900, 0.006)
     },
     body: [[235, 5, 1.5], [470, 6, 0.8], [1080, 5, 0.35]],
@@ -156,7 +157,8 @@ export const FLOORS: Record<Floor, FloorSound> = {
       k.noise(110, 700, 0.03, lumps(k, 1.6))
       k.strew(k.long * 0.9, () => ({ w: push(0.7, k.dice, 0.3), gain: 0.8 * loose(k.dice) }))
     },
-    body: [[128, 8, 1.6], [617, 32, 2.6], [1493, 46, 2.4]],
+    // The sharper it rang, the more it was one note, whatever he did: which note it is the treads say, and those are in tune.
+    body: [[128, 6, 1.6], [617, 8, 2.1], [1493, 9, 1.7]],
     bare: 0.12, open: [3200, 8200], loud: -42, hard: 0.95,
     struck: [[128, 0.5, 0.4], [617, 0.9, 0.3], [1493, 0.7, 0.2], [2711, 0.5, 0.12]],
   },
@@ -165,7 +167,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
     long: 18,
     strip(k) {
       const swell = lumps(k, 1.1)
-      for (let i = 0; i < k.long / 0.02; i++) k.put(i * 0.02, push(1.1, k.dice, 0.5), 0.5 * swell(i * 0.02))
+      k.row(0.02, (m) => ({ w: push(1.1, k.dice, 0.5), gain: 0.5 * swell(m) }))
       k.strew(k.long * 1.5, () => ({ w: push(6 + 5 * k.dice(), k.dice), gain: 6 + 9 * k.dice() }))
       k.noise(500, 2400, 0.012)
     },
@@ -226,7 +228,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
     bare: 0.12, open: [5500, 9500], loud: -47, hard: 1,
     struck: [[1240, 0.12, 0.3], [2380, 0.1, 0.25], [4120, 0.06, 0.15]],
   },
-  // As a wet finger on a glass.
+  // As a sleeve on a window; the finger on the glass is in the treads.
   glass: {
     long: 24,
     strip(k) {
@@ -234,7 +236,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
       k.strew(k.long * 5, () => ({ w: push(0.3, k.dice, 0.2), gain: 1.4 * loose(k.dice, 3) }))
       k.noise(2500, 6000, 0.004)
     },
-    body: [[698, 60, 2.2], [1862, 60, 1.3], [3520, 60, 0.8]],
+    body: [[698, 9, 1.8], [1862, 11, 1.4], [3520, 14, 1]],
     bare: 0.1, open: [4200, 9000], loud: -44, hard: 1,
     struck: [[1318, 0.5, 0.25], [2960, 0.4, 0.2], [4990, 0.25, 0.12]],
   },
@@ -294,6 +296,12 @@ function lay(floor: Floor): Wave {
       }
     },
     put: (metre, thing, gain = 1) => void add(w, thing, metre / PACE, gain, true),
+    row(each, thing) {
+      for (let m = 0; m < f.long; m += each * (0.52 + 0.96 * dice())) {
+        const { w: t, gain } = thing(m)
+        add(w, t, m / PACE, gain, true)
+      }
+    },
     strew(n, thing) {
       for (let i = 0; i < n; i++) {
         const { w: t, gain } = thing(i)
@@ -304,14 +312,13 @@ function lay(floor: Floor): Wave {
   f.strip(k)
   // Pushes all go one way; a loudspeaker cannot stay there, and nobody hears what is lower than this.
   w.set(pass(pass(joined(w, w), 'high', 75), 'high', 75).subarray(w.length))
-  const gain = 10 ** ((f.loud + UNDER - loudness(heard(f, w, 1.2))) / 20)
+  const gain = 10 ** ((f.loud + UNDER - loudness(rolled(f, w.slice(0, Math.round(1.2 * RATE)), PACE))) / 20)
   for (let i = 0; i < w.length; i++) w[i] *= gain
   return w
 }
-/** The strip as it comes out of its body at 8 m/s: what rolling.ts builds out of the browser's filters. */
-function heard(f: FloorSound, w: Wave, sec: number): Wave {
-  const x = w.slice(0, Math.round(sec * RATE))
-  const out = pass(x, 'low', opened(f, PACE)).map((v) => v * f.bare)
+/** A piece of the strip, played as fast as `v` has it, as it comes out of its body: what rolling.ts builds out of the browser's filters. */
+export function rolled(f: FloorSound, x: Wave, v: number): Wave {
+  const out = pass(x, 'low', opened(f, v)).map((s) => s * f.bare)
   for (const [hz, q, g] of f.body) add(out, pass(x, 'band', hz, q), 0, g)
   return out
 }
