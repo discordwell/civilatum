@@ -17,6 +17,7 @@ import { READ } from './reading'
 import { IS } from './said'
 import { COMMON } from './shade'
 import { WIND } from './wind'
+import { WOODEN, WOODSTUFF } from './alp/grove/stuffs'
 
 /** `#if`s in the shaders ask for a style by these. */
 export const STYLES: Readonly<Record<Style, number>> = { trash: 0, grey: 1, 1985: 2, card: 3, toy: 4, sunset: 5, storm: 6, alp: 7 }
@@ -237,6 +238,10 @@ ${ALPINE}
 #if AS_ALP && !defined(HERO) && !defined(LIVE)
 ${GROWN}
 #endif
+#if AS_ALP && !defined(HERO)
+${WOODEN}
+${WOODSTUFF}
+#endif
 /**
  * Light that somebody holds before a sign: whatever the hour and the shade, its board (or chalk on a dark one) is so light that one can read it, and the one to be read now a little lighter. \`paint\` is how light it is painted.
  * What the light is like there, its colour and where it falls, stays.
@@ -251,6 +256,9 @@ void main(){
   if(S==${ALP.grown}.){ grown(); return; }
 #endif
   float K=S, pale=0.;
+#if AS_ALP && !defined(HERO)
+  if(wooden(color)) return;
+#endif
 #if AS_ALP
   // The alp's own stuffs (alp/stuff.ts, alp/look.ts). What is left of them here is only how the light goes on with them.
   int alp_=K>49.5&&K<99.5?int(K+.5):0;

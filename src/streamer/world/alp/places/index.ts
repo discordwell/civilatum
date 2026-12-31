@@ -1,10 +1,10 @@
 import { brook } from './brook'
+import { wood } from './wood'
 import type { Place, Site, V3 } from '../../types'
 import { meadow } from '../flora/clocks'
 import { chicks, cock, hen } from '../folk'
 import { folk } from '../folk/settle'
 import { gameOf, SOWN } from '../game'
-import { standIn } from '../standins'
 import { hut } from './hut'
 import { garden } from './garden'
 import { edge } from './edge'
@@ -21,7 +21,6 @@ import { between } from './alp'
 const plot = (id: string, x: number, z: number, rx: number, rz: number, view: readonly [x: number, z: number, yaw: number], who?: (site: Site) => void, more?: Partial<Place>): Place => ({
   id, file: id, x, z, rx, rz, ...more,
   build(site: Site) {
-    standIn(id)(site)
     who?.(site)
     site.spot('gate', view[0], view[1], view[2])
     site.spot('view', view[0], view[1], view[2])
@@ -49,7 +48,7 @@ export const PLACES: readonly Place[] = [
   { ...hens, *build(site) { yield* hens.build(site) ?? []; flock(site) } },
   edge,
   tree,
-  plot('wood', -204, -216, 84, 84, [-156, -170, W]),
+  wood,
   highMeadow,
   plot('rocks', 132, -304, 104, 58, [84, -272, E]),
   // All that lies between them.

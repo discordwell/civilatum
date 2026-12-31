@@ -191,6 +191,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.wind.bind(p)
     k.tread.bind(p)
     k.meadow.bind(p)
+    if (p.at('woody')) k.map!.grove?.bind(p)
     bindTexture(gl, 0, k.tiles(), gl.TEXTURE_2D_ARRAY)
     bindTexture(gl, 1, k.sharp.depth)
     bindTexture(gl, 2, k.wide.depth)
@@ -305,6 +306,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         begin(p)
         ground.bind(p, 4)
       }, view, pace.level(), k.cover, cost, was)
+      k.map!.grove?.draw(s, view, pace.level(), (p) => {
+        begin(p)
+        ground.bind(p, 4)
+        k.meadow.bind(p)
+      }, cost)
+      was('the wood')
       gl.stencilMask(0xff)
       gl.disable(gl.STENCIL_TEST)
     }

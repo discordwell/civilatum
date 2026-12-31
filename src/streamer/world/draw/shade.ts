@@ -7,6 +7,7 @@ import { SHARP } from './eye'
 import { MOST_BEAMS } from './light'
 import { BLOTS, TILES } from './marks'
 import { ALP } from './alp/block'
+import { WOODLIGHT } from './alp/grove/light'
 import { MISTY } from './alp/mist'
 
 const float = (n: number) => (Number.isInteger(n) ? `${n}.` : `${n}`)
@@ -118,6 +119,9 @@ float softly(vec3 uv, vec3 n){
 #else
 float softly(vec3 uv, vec3 n){ return texture(nearShade,uv); }
 #endif
+#if AS_ALP
+${WOODLIGHT}
+#endif
 /** 1 in the sun, 0 in the shadow. */
 float sunbeam(vec3 p, vec3 n){
   float slant=1.-max(dot(n,key),0.);
@@ -126,6 +130,11 @@ float sunbeam(vec3 p, vec3 n){
   float inner=1.-smoothstep(.9,.985,max(max(abs(a.x),abs(a.y)),abs(a.z)));
   float sharp=1., wide=1.;
   if(inner>0.) sharp=softly(a*.5+.5,n);
+#if AS_ALP
+  // Under the crowns of the wood the sun is where somebody has let it in, and only what stands near throws a shadow there.
+  float roof_=roofed_(p.xz);
+  if(roof_>=1.) return mix(1.,sharp,inner)*shafts_(p);
+#endif
   if(inner<1.){
     vec3 b=(sunFar*vec4(p+n*sizes.y*(.7+1.8*slant),1.)).xyz;
     float out_=smoothstep(.86,.99,max(max(abs(b.x),abs(b.y)),abs(b.z)));
@@ -136,6 +145,9 @@ float sunbeam(vec3 p, vec3 n){
     }
   }
   float lit=mix(wide,sharp,inner);
+#if AS_ALP
+  if(roof_>0.) lit=mix(lit,mix(1.,sharp,inner)*shafts_(p),roof_);
+#endif
 #ifdef FRAGMENT
   if(film.y>1.5){
     vec2 four=vec2(ivec2(gl_FragCoord.xy)&1)-.5;
@@ -148,7 +160,7 @@ float sunbeam(vec3 p, vec3 n){
 }
 /** What stands round a point: how much of the sky is left over it (a), and the light its neighbours and the ground throw at it (rgb). */
 float deepIn(vec3 p){ return well.w<=0.?0.:well.w*(1.-smoothstep(well.y,well.z,p.y))*(1.-smoothstep(well.x-1.,well.x+2.,length(p.xz))); }
-vec4 about(vec3 p, vec3 n){
+vec4 about_(vec3 p, vec3 n){
   float down=.5-.5*n.y;
   vec3 plain=(glow*.5+shade)*vec3(.2,.19,.13)*down;
   if(overhead.z<=0.) return vec4(plain,1.);
@@ -190,6 +202,14 @@ vec4 about(vec3 p, vec3 n){
 #else
   return mix(vec4(plain,1.),vec4(back,clamp(open_*(1.-.62*deepIn(p)),.12,1.)),in_);
 #endif
+}
+vec4 about(vec3 p, vec3 n){
+  vec4 r=about_(p,n);
+#if AS_ALP
+  float roof_=roofed_(p.xz);
+  if(roof_>0.) r=woodsky(r,p,n,roof_);
+#endif
+  return r;
 }
 /** The light of the sky, where nothing is in its way: most from above, and warm from where the sun is. */
 vec3 dome(vec3 n){
@@ -395,7 +415,7 @@ vec3 lamped(vec3 c, vec3 p, vec3 n){
 /** Far things pale, into the very air that stands behind them; least of all what stands high. */
 #if AS_ALP
 ${MISTY}
-vec3 hazy(vec3 c, float far, vec3 way, float y){ return misty(c,far,way,y); }
+vec3 hazy(vec3 c, float far, vec3 way, float y){ return misty(woodmist(c,far,way,y),far,way,y); }
 #else
 vec3 hazy(vec3 c, float far, vec3 way, float y){
   float t=max(far-glowFrom.w,0.)/max(shadeTo.w-glowFrom.w,1.), thin=exp(-max(y-max(sizes.w,-3.)-12.,0.)/70.);
