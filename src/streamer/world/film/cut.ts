@@ -93,7 +93,7 @@ function slots(g: Great, a: number, b: number, wet: number): Slot[] {
       return [
         { a, b: from - s(0.35), wants: [['chase', 1.05], ['beside', 0.95], ['face', 0.9], ['stand', 0.8]] },
         { a: from - s(0.35), b: to - s(0.12), wants: [['arc', 1.3], ['below', 0.9], ['beside', 0.8]] },
-        { a: to - s(0.12), b, wants: [['face', 1.05], ['stand', 1], ['wide', 0.9]] },
+        { a: to - s(0.12), b, wants: [['face', 1.05], ['stand', 1], ['wide', 0.6]] },
       ]
     case 'cannon': {
       // Up there as long as it lasts, and down here in time to see him come.
