@@ -7,6 +7,7 @@ import { lying, type Runner } from '../../isle/first/state'
 import { clamp } from '../../land/noise'
 import { say } from '../../ride/moments'
 import { wrap } from '../../ride/tuning'
+import { write } from '../../signs'
 import { STUFF, type Actor, type Shot, type State, type World } from '../../types'
 import { FINISH } from './gate'
 import { plankAt, PLANKS } from './jetty'
@@ -21,6 +22,8 @@ interface Flag extends Runner {
   lost: number
   right: number
   to: number
+  /** Where it goes when all is well again: out of his way, or he rolled by and its flag hung before his face (a stranger, 2026-12-31). */
+  aside?: V3
 }
 /** Ticks after which it comes, and after which it is content; how far before him it stays, and metres at which it is left behind. */
 const COMES = 45, CONTENT = 50, LEADS = 7.4, GONE = 45
@@ -61,11 +64,13 @@ export const raceflag: Actor<Flag> = {
     if (me.does === 'runs' && me.right > CONTENT) {
       me.does = 'lies'
       me.since = s.tick
+      me.aside = byHim(s, 11, 7.5)
       say(s, 'race-right', 2, me.at, 1)
     }
     if (me.does === 'lies') {
       if (me.lost > COMES) me.does = 'runs'
-      return void runs(me, me.at, 0, w)
+      const to = me.aside ?? me.at, off = flat(me.at, to)
+      return void runs(me, to, off < 0.5 ? 0 : Math.min(13, 5 + off * 2), w, 0.55)
     }
     const q = r.yaw + clamp(me.to, -ROUND[1], -ROUND[0]), leads = goal ? Math.min(LEADS, flat(goal, r.at) + 2) : LEADS
     const to: V3 = [r.at[0] + Math.cos(q) * leads, r.at[1], r.at[2] - Math.sin(q) * leads], off = flat(me.at, to)
@@ -75,7 +80,7 @@ export const raceflag: Actor<Flag> = {
   },
   draw(me, sink, s, shot) {
     if (me.does === 'gone') return
-    const hops = me.does === 'lies' ? Math.abs(Math.sin((s.tick - me.since) * 0.16)) * 0.55 * clamp(1 - (s.tick - me.since - 80) / 40) : 0
+    const hops = me.does === 'lies' && me.v < 1 ? Math.abs(Math.sin((s.tick - me.since) * 0.16)) * 0.55 * clamp(1 - (s.tick - me.since - 150) / 40) : 0
     const f = sized(turned([me.at[0], me.at[1] + hops, me.at[2]], me.yaw), SIZE)
     waddle(sink, f, { step: me.hop, call: Number((s.tick - me.since) % 70 > 55), live: lives(s, me, 77) }, false)
     flag(sink, me, s, shot, hops)
@@ -107,6 +112,7 @@ function flag(s: Sink, me: Flag, st: State, shot: Shot, hops: number): void {
   const ahead = unit(sub(st.ride.at, shot.at)), way = st.ride.yaw + me.to, turn = wrap(way - Math.atan2(-ahead[2], ahead[0]))
   const put = (p: readonly [number, number][]): void => { for (let i = 1; i + 1 < p.length; i += 2) if (p[i + 2]) s.quad(at(...p[i - 1]!, 0.03), at(...p[i]!, 0.03), at(...p[i + 2]!, 0.03), at(...p[i + 1]!, 0.03), z, WHITE, STUFF.flat) }
   const k = HIGH / WIDE
+  if (me.does === 'lies') return void write(s, { o: at(0, 0, 0.05), x, y, z }, '✓', { high: 1.15, fat: 1.2, colour: WHITE, seed: 5, middle: true, stuff: STUFF.flat })
   if (Math.abs(turn) < 2.2) {
     const [c, m] = [Math.cos(turn), Math.sin(turn)], p = (a: number, b: number): [number, number] => [(a * c - b * m) * k, a * m + b * c]
     const tri = (a: [number, number], b: [number, number], c0: [number, number]): void => s.quad(at(...a, 0.03), at(...b, 0.03), at(...c0, 0.03), at(...a, 0.03), z, WHITE, STUFF.flat)
