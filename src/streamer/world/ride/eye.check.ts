@@ -184,10 +184,13 @@ if (what === 'danger') {
     for (let i = 0; i < 200; i++) go({ drive: 1 })
     let from = 0
     for (let i = 0; i < 900 && !from; i++) { go({ drive: 1, lean: side }); if (r().trouble) from = s.tick }
+    let [least, runs] = [180, 0]
     for (let i = 0; i < 170; i++) {
+      if (r().trouble && !s.fall) { const e = eyeOf(w, s, SHAPE), a = on(e, him(s, 0)), b = on(e, him(s, HEAD)), l = Math.atan2((b.x - a.x) * SHAPE, a.y - b.y) * DEG * side; least = Math.min(least, l); runs++ }
       if (i % 9 === 0) console.log(line((s.tick - from) / 60, s, eyeOf(w, s, SHAPE)))
       go({ drive: 1, lean: saves && i > 27 ? (i < 60 ? -side : 0) : side }, !saves || i < 27)
     }
+    console.log(`all but over for ${f(runs / 60, 2)} s, and on the screen he leans to ${side > 0 ? 'the right' : 'the left'} by ${f(least, 0)} degrees at least`)
   }
 }
 if (what === 'air') {

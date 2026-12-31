@@ -25,6 +25,8 @@ interface Show {
   free: number
   /** Ticks for which he has been hidden from there. */
   hid: number
+  /** Where it was when it began to give him back. */
+  gives?: Eye | null
   /** To him it does not go, it is there. */
   cuts?: boolean
 }
@@ -32,13 +34,15 @@ const shows = new WeakMap<State, Show>()
 const T = {
   /** Seconds to him and back. */
   there: 0.3,
-  back: 0.6,
+  back: 0.8,
   wide: 1.02,
   /** From here on, metres, it goes after him; so many metres behind him and above it is then, and for the last half second. */
   dives: 6,
   after: [2.1, 4.5],
   close: [1.6, 2.9],
   last: 0.5,
+  /** Before he falls far it is never nearer to him than this. */
+  room: 4.2,
   /** So long he may be behind something, in ticks; and so long after he lies still it stays where it is, in seconds. */
   waits: 5,
   stays: 0.15,
@@ -72,6 +76,12 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   const left = f.still <= s.tick ? 0 : untilDown(him, f.him.v, floor)
   const down = c.held[1] - him[1]
   if (!c.off && f.still > s.tick && !f.wet && f.from.at[1] - him[1] > T.dives * 0.5 && down > T.dives && him[1] - floor > 2) c.off = sub(c.eye.at, him)
+  // He tumbles towards it, and it had come close to see his face: it gives way, or it would have to whirl round after him.
+  const [x, z] = [c.held[0] - him[0], c.held[2] - him[2]], away = Math.hypot(x, z)
+  if (!c.off && away < T.room && away > 0.1) {
+    const k = 1 + (T.room / away - 1) * (1 - Math.exp(-dt * 7)), to: V3 = [him[0] + x * k, c.held[1], him[2] + z * k]
+    if (sightOf(w, s)(him, to) === 1 && floorOf(w, [to[0], to[1] + 1, to[2]]) < to[1] - 0.5) c.held = to
+  }
   let at = c.held
   let near = 0
   if (c.off) {
@@ -131,6 +141,7 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
   // It stays until he is up and runs; with something in between it gives him back at once.
   const stays = f && s.tick < Math.min(f.up, f.still + T.stays / DT + (f.hit && f.hit.how !== 'puff' ? 600 : 0))
   if (stays && c.k > 0) {
+    c.gives = null
     c.eye = after(c, w, s, f, shape, own, dt)
     c.hid = past(sightOf(w, s), f.him.at, c.eye.at) < 1 ? c.hid + gone : 0
     if (c.hid <= T.waits) return c.eye
@@ -138,5 +149,6 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
   c.k = calm ? 0 : Math.max(0, c.k - dt / (c.hid > T.waits ? T.there : T.back))
   c.from = own
   if (c.k <= 0) return void shows.delete(s), own
-  return (c.eye = between(own, c.eye, smooth(c.k)))
+  c.gives ??= c.eye
+  return (c.eye = between(own, c.gives, smooth(c.k)))
 }
