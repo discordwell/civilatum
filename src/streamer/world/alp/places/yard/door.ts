@@ -93,8 +93,8 @@ export const blade: Actor<{ on: true }> = {
   draw(_me, _sink, s) {
     const z = s.ride.at[2], a = doorOf(s)?.a ?? AJAR
     // Only for whoever is inside: from the yard it is a hole in the dark.
-    const much = rise(DOOR.out - 1, DOOR.in - 6, z)
-    if (much <= 0.01) return
+    const much = 0.12 + 0.88 * rise(DOOR.in - 2, 0, z)
+    if (z > DOOR.in + 2) return
     // Where the gap is: from the edge of the leaf to the jamb.
     const f = frame(a), tip: V3 = add(f.o, f.x, WIDE), k = LOW[0] / LOW[2], at = (p: V3): number => p[0] - (p[2] - DOOR.in) * k, [x0, x1] = [Math.max(DOOR.from, Math.min(at(tip), DOOR.to)), DOOR.to - 0.2 - (DOOR.out - DOOR.in) * k]
     const wide = Math.max(0, x1 - x0), fall = 0.208, high = DOOR.side - FLOOR
