@@ -357,7 +357,7 @@ export interface Kind { id: Flower | Other; draw: (p: Plant, near: Near) => void
 const kind = (id: Flower, apart: number, tall: readonly [number, number], limp: number, looks: Kind['looks']): Kind => ({ id, draw: HEADS[id], apart, tall, limp, looks })
 const other = (id: Other, apart: number, tall: readonly [number, number], limp: number): Kind => ({ id, draw: EARS[id], apart, tall, limp, looks: [1, 0, 0.2] })
 export const KINDS: readonly Kind[] = [
-  kind('daisy', 0.62, [1.2, 1.9], 0.5, [1, 0.75, 0.5]), kind('clover', 0.95, [1.7, 3], 0.5, [1, 0.15, 0.35]), kind('dandelion', 1.5, [1.6, 3.4], 0.6, [1, 0.6, 0.35]), kind('clock', 1.9, [3, 4.5], 0.8, [1, 0, 0.2]),
+  kind('daisy', 0.62, [1.2, 1.9], 0.5, [1, 0.75, 0.5]), kind('clover', 0.95, [1.7, 3], 0.5, [1, 0.15, 0.35]), kind('dandelion', 1.5, [1.6, 3.4], 0.6, [1, 0.6, 0.35]), kind('clock', 1.9, [2.3, 3.5], 0.22, [1, 0, 0.2]),
   kind('buttercup', 1.05, [3.4, 6], 1, [1, 0.45, 0.5]), kind('bellflower', 1.05, [2.6, 4.6], 0.9, [1, 0, 0.1]), kind('yarrow', 1.7, [4.2, 6.6], 0.6, [1, 0.1, 0.15]), kind('plantain', 1.1, [2.6, 4.6], 0.8, [1, 0, 0.12]),
   kind('poppy', 1.5, [4.4, 7], 1.1, [1, 0.7, 0.6]), kind('cornflower', 1.4, [4.4, 6.8], 0.9, [1, 0.45, 0.5]), kind('sorrel', 1.7, [5.4, 8], 0.8, [1, 0, 0.1]), kind('aster', 0.85, [1.3, 2.4], 0.4, [1, 0.8, 0.45]),
 ]
