@@ -45,6 +45,13 @@ export function padAt(me: Pad, tick: number): { y: number; v: number } {
   return { y: me.from + d * u * u * (3 - 2 * u), v: (d * 6 * u * (1 - u) * 60) / ticks }
 }
 
+/** Where the arrow is on the glass for him, or null: a little beside the pad it still goes with him. */
+function shown([x, y, z]: V3): { u: number; v: number } | null {
+  const [dx, dz] = [x - MIDDLE[0], z - MIDDLE[2]]
+  if (Math.abs(dx) > HALF[0] + 3 || Math.abs(dz) > HALF[2] + 2 || y > CASE.y1 + 5) return null
+  return { u: Math.max(-13, Math.min(12, -dx * SCALE.u)), v: Math.max(-8, Math.min(9.6, dz * SCALE.v)) }
+}
+
 const pad: Actor<Pad> = {
   // Its picture is what one sees of the mountain from the whole north.
   id: PAD, at: MIDDLE, wakes: 330, seen: 330,
@@ -57,14 +64,14 @@ const pad: Actor<Pad> = {
     const here = Math.abs(dx) < HALF[0] && Math.abs(dz) < HALF[2]
     // A click is a jump that comes down; whoever has the bug that he cannot jump squeaks.
     const by = s.bugs.includes('jumpGone') ? 'squeak' : 'land'
-    const down = here && s.moments.some((m) => m.kind === by && m.tick === s.tick)
+    // Wherever the arrow goes with him it clicks with him: before the edge of the pad it hopped over "Empty Trash" and pressed nothing (a player, 2026-12-31).
+    const arrow = shown(s.ride.at), down = arrow && s.moments.some((m) => m.kind === by && m.tick === s.tick)
     if (s.night && s.night > 0.6) me.dark = s.tick + 2
     if (down && s.tick - me.clicked > 10) {
       me.clicked = s.tick
       const on = Math.abs(dx - UP.x) < UP.r + 0.55 && Math.abs(dz - UP.z) < UP.r + 0.55
       say(s, 'click', on ? 3 : 1, s.ride.at, on ? 1 : 0.4)
-      const [u, h] = [-dx * SCALE.u, dz * SCALE.v]
-      if (!clicks(me, s, u, h) && on && !v && me.up < CLICKS) Object.assign(me, { up: me.up + 1, from: y, since: s.tick })
+      if (!clicks(me, s, arrow.u, arrow.v) && on && !v && me.up < CLICKS) Object.assign(me, { up: me.up + 1, from: y, since: s.tick })
     }
     goesOn(me, s)
     // Nobody on it, and nobody up there: down it comes.
@@ -95,11 +102,8 @@ const pad: Actor<Pad> = {
     if (y > 0.4) for (const x of [-9, 9])
       box(sink, turned([x, (MIDDLE[1] + o[1]) / 2 - 0.2, o[2] + 5], 0),
         [0.35, (o[1] - MIDDLE[1]) / 2, 0.35], hex(0x9ab0c9), STUFF.metal)
-    const [x, , z] = s.ride.at
-    const [dx, dz] = [x - MIDDLE[0], z - MIDDLE[2]]
-    const here = Math.abs(dx) < HALF[0] + 3 && Math.abs(dz) < HALF[2] + 2 && s.ride.at[1] < CASE.y1 + 5
     // Who is behind the monitor does not see what is on it.
-    if (shot.at[2] < CASE.z0 + 4) picture(sink, s, y / (STEP * CLICKS), here ? { u: Math.max(-13, Math.min(12, -dx * SCALE.u)), v: Math.max(-8, Math.min(9.6, dz * SCALE.v)) } : null, s.tick < me.dark, me.trash)
+    if (shot.at[2] < CASE.z0 + 4) picture(sink, s, y / (STEP * CLICKS), shown(s.ride.at), s.tick < me.dark, me.trash)
     falling(sink, me, s)
   },
 }
