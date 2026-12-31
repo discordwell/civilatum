@@ -94,9 +94,9 @@ function legible({ mid, out, half: broad, high }: Writing, { at, ahead, right, u
   // All of it has to be in the picture.
   const cut = Math.max(0, Math.abs(x) + half - 1) / Math.max(half, 1e-3) + Math.max(0, Math.abs(y) + size - 1) / size
   if (cut > 0.5) return 0
-  // What he stands before nobody reads; a corner of it he may cover.
+  // What he stands before nobody reads: black letters round his face are what one sees, and not his face. A corner of it he may cover.
   const h = sub(him, at), hd = dot(h, ahead), [hx, hw] = [dot(h, right) / (hd * wide), 0.5 / (hd * wide)]
-  const over = hd < deep && Math.abs(dot(h, up) / (hd * tall) - y) < size + 1.7 / (hd * tall) ? Math.max(0, Math.min(x + half, hx + hw) - Math.max(x - half, hx - hw)) / (2 * half) : 0, hidden = 1 - 0.8 * Math.min(1, over * 1.4)
+  const over = hd < deep && Math.abs(dot(h, up) / (hd * tall) - y) < size + 1.7 / (hd * tall) ? Math.max(0, Math.min(x + half, hx + hw) - Math.max(x - half, hx - hw)) / (2 * half) : 0, hidden = 1 - 0.92 * Math.min(1, over * 5)
   return Math.min(size, ENOUGH) * (0.35 + 0.65 * faces) * (1 - 0.35 * Math.abs(x)) * (1 - cut) * hidden
 }
 

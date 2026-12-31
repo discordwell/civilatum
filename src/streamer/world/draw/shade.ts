@@ -95,8 +95,11 @@ float softly(vec3 uv, vec3 n){
     if(d<uv.z+dot(tilt,o)-.0004){ sum+=d; n_+=1.; }
   }
   float plain=tap(nearShade,uv-vec3(0.,0.,.00012),1./${float(SHARP.texels)});
+  float gap=max(uv.z-(n_>0.?sum/n_:textureLod(nearDeep,uv.xy,0.).r),0.)*${float(2 * SHARP.deep)};
+  // A thread far off throws no line: the edge of a cloth 26 m away had been a zip of stripes down the side of a bath tub.
+  plain=mix(plain,1.,smoothstep(2.5,9.,gap));
   if(n_==0.) return plain;
-  float gap=max(uv.z-sum/n_,0.)*${float(2 * SHARP.deep)}, wide=clamp(gap*.024,.018,.17)/${float(2 * SHARP.half)};
+  float wide=clamp(gap*.024,.018,.17)/${float(2 * SHARP.half)};
   float lit=0.;
   for(int i=0;i<16;i++){
     vec2 o=spin*DISC[i]*wide*1.1;
@@ -183,6 +186,19 @@ vec3 painted(vec3 c, vec3 n, float sun, vec4 r, float soft){
   // It turns into the shade slowly, and the red last.
   vec3 turn=smoothstep(vec3(-.12,-.07,-.04)-soft*vec3(.42,.26,.2),vec3(.74),vec3(l));
   return c*(glow*turn*sun+dome(n)*r.a+r.rgb);
+}
+/**
+ * What is no thing and no lamp (the edge round a hat, the paper of a bubble): it is as bright as it is painted wherever it hangs, but in the colour of the light that is here, so that nothing of it is ever white in the
+ * evening; and at night it is paper in moonlight.
+ */
+vec3 byTheLight(vec3 c){
+#if AS_GREY || AS_OLD
+  return c/film.x;
+#else
+  vec3 hue=glow*.55+shade*.75;
+  hue/=max(max(hue.r,max(hue.g,hue.b)),1e-3);
+  return c*mix(vec3(1.),hue,.8)*mix(1.,.55,discNight.w)/film.x;
+#endif
 }
 /** What a smooth thing shows of the world: the sky, or below that the ground. */
 vec3 mirrored(vec3 d, vec4 r, float rough){
@@ -473,7 +489,8 @@ vec3 mould(vec2 p){
 // The seam lies on the plate below the studs. Look for it where the ray hit, never at the top of the ray. laid: the bricks are things of their own already, with joints and colours
 // (places/plate/floor.ts), and only their studs are missing.
 vec3 plate(vec3 p, vec3 way, float far, float px, bool laid, inout vec3 n, inout vec3 c, inout float polish, out vec2 q){
-  float body=1.-smoothstep(16.,40.,far);
+  // From twelve metres on they sink into it, and at twenty it is flat: farther off nobody sees a stud, only that half the picture flickers.
+  float body=1.-smoothstep(12.,20.,far);
   vec3 stud=vec3(1.);
   q=p.xz;
   float bed=1.;
@@ -485,6 +502,10 @@ vec3 plate(vec3 p, vec3 way, float far, float px, bool laid, inout vec3 n, inout
     n=normalize(vec3(m.x*body,m.y,m.z*body)+vec3(n.x,0.,n.z));
   }
   stud.yz*=mix(vec2(.7,.86),vec2(1.),body);
+  // What is flat there keeps a painted trace of them as far as a pixel is smaller than a stud is long before the eye, and is as dark as it was between them farther off: else the plate had
+  // ended there, and paving begun.
+  float long_=px/max(-way.y,.03), disc_=1.-smoothstep(STUD*APART-px*.8-.02,STUD*APART+px*.8+.02,length(mod(p.xz,APART)-APART*.5));
+  c*=1.-(1.-body)*mix(.3,.7*(1.-disc_),1.-smoothstep(.7,2.6,long_/APART));
   vec2 cell=floor(q*.25);
   vec3 code=mould(cell);
   bool turn=code.x>.5;

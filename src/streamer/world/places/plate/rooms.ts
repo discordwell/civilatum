@@ -1,5 +1,5 @@
 import { greyBoard, staple, strip, whiteBoard } from '../../things/packing'
-import { add, atIn, hex, mix3, mul, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, dice, hex, mix3, mul, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { say } from '../../ride/moments'
 import { STUFF, type LooseKind, type Site, type State } from '../../types'
 import { board, card, carton, page, rough, sheet, word } from './card'
@@ -85,27 +85,56 @@ function wade(me: { in: number }, c: Cloth, s: State): void {
     say(s, 'haah', 2, r.at, Math.min(1, was / 300))
   }
 }
+/** Its painted edge, so wide and as straight as somebody paints who has seventy metres of it to do; and strokes of the brush along it, some paler and some darker. As a colour that ran out over a metre it had been a picture
+ * out of focus between sharp studs (an art director, 2026-12-31). */
+const HEM = 0.26, STROKES = 46, pale = mix3(sea, foam, 0.5), deep = hex(0x2468c4)
+type Strokes = readonly { x: number; z: number; long: number; wide: number; bend: number; c: RGB }[]
+const strokesOf = new WeakMap<Cloth, Strokes>()
+const painted = (c: Cloth): Strokes => {
+  let all = strokesOf.get(c)
+  if (!all) strokesOf.set(c, all = Array.from({ length: STROKES }, (_, i) => {
+    const r = (k: number): number => dice(i * 11 + k)
+    return { x: c.x0 + 1.5 + (c.x1 - c.x0 - 5.5) * ((i + 0.8 * r(1)) / STROKES), z: c.z0 + 0.8 + (c.z1 - c.z0 - 1.6) * ((i * 0.618 + 0.2 * r(2)) % 1), long: 1.5 + 2.2 * r(3), wide: 0.05 + 0.07 * r(4), bend: 0.3 * (r(5) - 0.5), c: r(6) < 0.62 ? pale : deep }
+  }))
+  return all
+}
 function cloth(s: Sink, c: Cloth, y: number, t: number, text: string): void {
-  const [nx, nz] = [Math.round((c.x1 - c.x0) / 1), Math.max(4, Math.round((c.z1 - c.z0) / 1.3))]
-  const p = (i: number, j: number): V3 => {
-    const [x, z] = [c.x0 + ((c.x1 - c.x0) * i) / nx, c.z0 + ((c.z1 - c.z0) * j) / nz]
-    return [x, y + wave(c, x, z, t), z]
+  const [nx, nz] = [Math.round((c.x1 - c.x0) / 1.35), Math.max(4, Math.round((c.z1 - c.z0) / 1.3))], e = 0.3
+  const lies = (x: number, z: number): number => y + wave(c, x, z, t)
+  const slope = (x: number, z: number): V3 => {
+    const [dx, dz] = [(wave(c, x + e, z, t) - wave(c, x - e, z, t)) / (2 * e), (wave(c, x, z + e, t) - wave(c, x, z - e, t)) / (2 * e)], l = Math.hypot(dx, 1, dz)
+    return [-dx / l, 1 / l, -dz / l]
   }
   s.room(nx * nz * 6)
   // Each point of it once, though six corners meet there: place, normal, colour.
-  const e = 0.3, points = Array.from({ length: (nx + 1) * (nz + 1) }, (_, k): readonly [V3, V3, RGB] => {
-    const i = Math.floor(k / (nz + 1)), j = k % (nz + 1), q = p(i, j)
-    const [dx, dz] = [(wave(c, q[0] + e, q[2], t) - wave(c, q[0] - e, q[2], t)) / (2 * e), (wave(c, q[0], q[2] + e, t) - wave(c, q[0], q[2] - e, t)) / (2 * e)]
-    const l = Math.hypot(dx, 1, dz)
-    // A white hem all round, and lighter where it bulges.
-    const hem = i * j === 0 || i === nx || j === nz
-    return [q, [-dx / l, 1 / l, -dz / l], hem ? foam : mix3(sea, foam, Math.max(0, (q[1] - y - 0.17) * 1.6))]
+  const points = Array.from({ length: (nx + 1) * (nz + 1) }, (_, k): readonly [V3, V3, RGB] => {
+    const i = Math.floor(k / (nz + 1)), j = k % (nz + 1), x = c.x0 + ((c.x1 - c.x0) * i) / nx, z = c.z0 + ((c.z1 - c.z0) * j) / nz, h = lies(x, z)
+    // Lighter where it bulges.
+    return [[x, h, z], slope(x, z), mix3(sea, foam, Math.max(0, (h - y - 0.17) * 1.6))]
   })
   const put = (i: number, j: number): void => {
-    const [q, n, c] = points[i * (nz + 1) + j]!
-    s.corner(q[0], q[1], q[2], n[0], n[1], n[2], c, STUFF.cloth)
+    const [q, n, tint] = points[i * (nz + 1) + j]!
+    s.corner(q[0], q[1], q[2], n[0], n[1], n[2], tint, STUFF.cloth)
   }
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) for (const [a, b] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]) put(i + a, j + b)
+  /** Paint on it: a strip through these points, each with the two ends of its width. */
+  const paints = (rows: readonly (readonly [readonly [number, number], readonly [number, number]])[], tint: RGB, over: number): void => {
+    s.room((rows.length - 1) * 6)
+    for (let k = 1; k < rows.length; k++) {
+      const [[a, b], [d, g]] = [rows[k - 1]!, rows[k]!]
+      for (const [x, z] of [a, b, g, a, g, d]) {
+        const n = slope(x, z)
+        s.corner(x, lies(x, z) + over, z, n[0], n[1], n[2], tint, STUFF.cloth)
+      }
+    }
+  }
+  const long = nx, across = 3, rough = (k: number): number => HEM * (0.82 + 0.4 * dice(k * 3 + 5))
+  for (const [z, into] of [[c.z0, 1], [c.z1, -1]] as const) paints(Array.from({ length: long + 1 }, (_, i) => { const x = c.x0 + ((c.x1 - c.x0) * i) / long; return [[x, z], [x, z + into * rough(i + into)]] as const }), foam, 0.012)
+  for (const [x, into] of [[c.x0, 1], [c.x1, -1]] as const) paints(Array.from({ length: across + 1 }, (_, i) => { const z = c.z0 + ((c.z1 - c.z0) * i) / across; return [[x, z], [x + into * rough(i + 90), z]] as const }), foam, 0.012)
+  for (const { x, z, long: l, wide, bend, c: tint } of painted(c)) paints([0, 0.4, 1].map((u) => {
+    const w = wide * (u === 0 ? 0.55 : u === 1 ? 0.15 : 1), at = z + bend * Math.sin(u * Math.PI)
+    return [[x + l * u, at - w], [x + l * u, at + w]] as const
+  }), tint, 0.02)
   // The word lies on it and goes up and down with it.
   const from = s.n
   word(s, { o: [(c.x0 + c.x1) / 2, 0, (c.z0 + c.z1) / 2], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }, text, Math.min(4, (c.z1 - c.z0) * 0.5), hex(0x123a78))

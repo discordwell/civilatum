@@ -1,6 +1,6 @@
-import { add, cross, dot, hex, mul, Sink, sub, turned, unit, within } from '../../deadwatch/ending/mesh'
+import { add, cross, hex, mul, Sink, smooth, sub, turned, unit, within } from '../../deadwatch/ending/mesh'
 import { gold, pink, red, teal, white } from '../../roll/props/kit'
-import { fleshed } from '../cast/craft/flesh'
+import { edged } from '../cast/craft/figure'
 import { flake } from './pocket/smoke'
 import { hatAt, take } from '../ride/hats'
 import { lastSaid } from '../ride/moments'
@@ -120,66 +120,40 @@ function lie(s: Sink, st: State, m: FindMe, hat: string, o: V3, shot: Shot, larg
   const g = { ...f, y: mul(f.y, flat) }
   if (lies) {
     live.clear()
-    cuts.delete(live)
     lies(live, st, g)
   }
-  sticker(s, lies ? live : partOf(hat), g, k, shot, far)
+  sticker(s, lies ? live : partOf(hat), g, k, shot, { far, near: within2s(st, o) })
 }
-/** What the white edge is cut along: the coarse net of whatever is a figure, made once. */
-const cuts = new WeakMap<Sink, Sink>(), live = new Sink()
-function cutOf(part: Sink): Sink {
-  let cut = cuts.get(part)
-  if (!cut) cuts.set(part, (cut = fleshed(part, 0)))
-  return cut
+const live = new Sink()
+/** Its edge, by day; in the evening and at night it has the colour of the light there (draw/shade.ts `byTheLight`). */
+const EDGE: RGB = [1, 0.957, 0.8]
+/** How wide that is in a picture of 900 lines, however far off the thing is: while he is not near it, and when he could have it within about two seconds. Never less than so many pixels of the page. */
+const LINES = 900, THIN = 1.3, STRONG = 2.7, LEAST = 1.1
+/** As a thin line it is not as bright either; and farther off than so many metres, where a hat is thirty pixels in its cone of light, there is none. */
+const FAINT = 0.62, SEES = 85
+/** Seconds to it, straight on, from which on its edge grows, and at which it is all there; whoever stands is as quick as somebody who sets off. */
+const SOON = [2.9, 1.9] as const, SETS_OFF = 7.5
+function within2s(s: State, o: V3): number {
+  const at = s.fall?.him.at ?? s.ride.at, t = Math.hypot(o[0] - at[0], o[1] - at[1], o[2] - at[2]) / Math.max(SETS_OFF, Math.abs(s.ride.v))
+  return smooth((SOON[0] - t) / (SOON[0] - SOON[1]))
 }
-/** Warm, and a third thinner than it was at first: an edge of light and not of paper. */
-const EDGE: RGB = [1, 0.96, 0.85], THIN = 0.0042
-/** The thing, and behind it the same in white, a little to all sides: an edge of one width at any distance. `part` stays the same from picture to picture. For a day it had only its light, and in the golden
- * town a brown hat could not be found: "white outline = hat, they pile up" is how two strangers out of two had understood the whole game (2026-12-31). */
-export function sticker(s: Sink, part: Sink, f: Frame, k: number, shot: Shot, far: number, edge = EDGE): void {
+/**
+ * The thing, and round it a thin warm edge of one width at any distance, wider and brighter the nearer he is to having it (`near`, 0 to 1). For a day it had only its light, and in the golden town a brown hat could not be found:
+ * "white outline = hat, they pile up" is how two strangers out of two had understood the whole game (2026-12-31). But white and as wide as a finger it was what one saw first in fourteen of forty pictures, and him second.
+ */
+export function sticker(s: Sink, part: Sink, f: Frame, k: number, shot: Shot, { far = Math.hypot(...sub(f.o, shot.at)), near = 1, edge = EDGE }: { far?: number; near?: number; edge?: RGB } = {}): void {
   put(s, part, f, k)
-  if (far > 120) return
-  const back = unit(sub(f.o, shot.at))
-  const x = unit(cross(back, shot.up))
-  const y = cross(x, back)
-  const wide = THIN * far * Math.max(0.6, Math.min(1, 40 / far))
-  const deep = k * 1.1
-  const n = far < 45 ? 8 : 5, cut = cutOf(part)
-  // Pushed away from the eye along its own rays it stays the same size in the picture, and is behind everything of the hat.
-  const grow = (far + deep) / far, from = s.n
-  const by = (i: number): V3 => add(mul(x, Math.cos((i / n) * 6.2832) * wide * grow), y, Math.sin((i / n) * 6.2832) * wide * grow)
-  const first = by(0)
-  put(s, cut, { ...f, o: add(add(shot.at, sub(f.o, shot.at), grow), first) }, k * grow, edge, shot.at)
-  // The others are the same one, a little aside.
-  const many = s.n - from
-  s.room(((n - 1) * many) / TEN)
-  for (let i = 1; i < n; i++) {
-    const to = s.n, [dx, dy, dz] = sub(by(i), first)
-    s.data.copyWithin(to, from, from + many)
-    for (let j = to; j < to + many; j += TEN) {
-      s.data[j]! += dx
-      s.data[j + 1]! += dy
-      s.data[j + 2]! += dz
-    }
-    s.n += many
-  }
+  if (far > SEES) return
+  const from = s.n, px = (2 * Math.tan(shot.wide / 2) * far) / shot.h
+  put(s, part, f, k)
+  edged(s, from, mul(edge, FAINT + (1 - FAINT) * near), px * Math.max(LEAST, ((THIN + (STRONG - THIN) * near) * shot.h) / LINES), k * 1.1)
 }
 const TEN = 10
-/** `all`: in one colour, and then only what faces `eye`: of an edge nobody sees the back. */
-function put(s: Sink, p: Sink, f: Frame, k: number, all?: RGB, eye?: V3): void {
-  const from = s.n
+function put(s: Sink, p: Sink, { o, x, y, z }: Frame, k: number): void {
   s.room(p.n / TEN)
-  const { o, x, y, z } = f
   const [d, q] = [p.data, s.data]
-  let j = from
-  // The eye, as the thing sees it.
-  const to = eye && sub(eye, o), at = to && [x, y, z].map((a) => dot(to, a) / (dot(a, a) * k))
+  let j = s.n
   for (let i = 0; i < p.n; i += TEN) {
-    if (at && i % (3 * TEN) === 0 && (at[0]! - d[i]!) * d[i + 3]! + (at[1]! - d[i + 1]!) * d[i + 4]! + (at[2]! - d[i + 2]!) * d[i + 5]! < 0
-      && (at[0]! - d[i + TEN]!) * d[i + TEN + 3]! + (at[1]! - d[i + TEN + 1]!) * d[i + TEN + 4]! + (at[2]! - d[i + TEN + 2]!) * d[i + TEN + 5]! < 0) {
-      i += 2 * TEN
-      continue
-    }
     const [a, b, c, u, v, w] = [d[i] * k, d[i + 1] * k, d[i + 2] * k, d[i + 3], d[i + 4], d[i + 5]]
     q[j++] = o[0] + x[0] * a + y[0] * b + z[0] * c
     q[j++] = o[1] + x[1] * a + y[1] * b + z[1] * c
@@ -187,10 +161,7 @@ function put(s: Sink, p: Sink, f: Frame, k: number, all?: RGB, eye?: V3): void {
     q[j++] = x[0] * u + y[0] * v + z[0] * w
     q[j++] = x[1] * u + y[1] * v + z[1] * w
     q[j++] = x[2] * u + y[2] * v + z[2] * w
-    q[j++] = all ? all[0] : d[i + 6]
-    q[j++] = all ? all[1] : d[i + 7]
-    q[j++] = all ? all[2] : d[i + 8]
-    q[j++] = all ? STUFF.flat : d[i + 9]
+    for (let m = 6; m < TEN; m++) q[j++] = d[i + m]
   }
   s.n = j
 }
@@ -206,14 +177,14 @@ function glory(s: Sink, st: State, m: FindMe, hat: string, shot: Shot, { large =
     const o: V3 = [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u + (lands > LANDS ? 0.9 : 2.4) * 4 * u * (1 - u), from[2] + (to[2] - from[2]) * u]
     const f = within({ ...top, o }, turned([0, 0, 0], u * u * 14, 0, Math.sin(u * 9) * 0.4 * (1 - u)))
     const k = large + (1 - large) * u
-    sticker(s, partOf(hat, blaze), f, k, shot, Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), edge)
+    sticker(s, partOf(hat, blaze), f, k, shot, { edge })
   }
   cheer(s, st, shot, Math.max(0, (t - lands + 4) / GLORY), m.took, undefined, undefined, shines)
   // "The carton has jumped on my head. It looks at me out of two holes. What does IT want? It has not said." It is a hat, and has the name of its file (a stranger, 2026-12-31).
   whatFor(s, st, shot, named(hat) ?? hat, (t - lands + 4) / (GLORY * 1.7))
 }
 /** One hat of its kind as a sticker, for whoever shows one before it is his (`draws`). */
-export const shows = (s: Sink, hat: string, f: Frame, k: number, shot: Shot, { edge, blaze }: FindHow): void => sticker(s, partOf(hat, blaze), f, k, shot, Math.hypot(...sub(f.o, shot.at)), edge)
+export const shows = (s: Sink, hat: string, f: Frame, k: number, shot: Shot, { edge, blaze }: FindHow): void => sticker(s, partOf(hat, blaze), f, k, shot, { edge })
 
 /** He is the king of the world: rays behind him, paper over him. `u` goes from 0 to 1. */
 export function cheer(s: Sink, st: State, shot: Shot, u: number, seed: number, large = 4.6, n = 26, shines?: Shine): void {

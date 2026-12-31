@@ -128,6 +128,8 @@ export const ODD_STUFFS = `
     c*=.16;
 #endif
     soft=1.; shine=1.2; tight=130.; mirror_=1.5;
+    // On his head it had been a lamp, and he is what one looks at (shade.ts, yields). So there it gives less light, and a little of the sky comes through it: a little, with more it is milk.
+    if(his>.5){ own_=mix(own_*.68,airAt(normalize(way+vec3(0.,.06,0.)))*mix(vec3(1.),thin/max(max(thin.g,thin.r),.01),.8),.16); mirror_=.7; shine=.7; }
     n=normalize(n+(tuft.rgb-.5)*.03);
   }else if(K==Tinplate){
     // Printed sheet, pressed and folded: smooth paint, and wherever it was hit, bent or held for forty years, the metal.

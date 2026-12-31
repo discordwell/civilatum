@@ -138,6 +138,21 @@ function flying(o: Flight, way: V3, u: number): { at: V3; q: Quat } {
   return { at, q: toQuat(about([0, 1, 0], o.twist * u, f)) }
 }
 
+/** Half of him and his cheese, to the side and along his way, and how high they are; and over so many metres it gives way. */
+const HIS = { aside: 0.62, along: 1.15, high: 4 }, GIVES = 0.9
+/**
+ * Where it flies so that it goes past him and not through him, on the side on which it is. He had stood in the middle of a B in his first seconds, for a third of one ("inside the letter, body cut off by it", a stranger, 2026-12-31).
+ */
+function past(s: State, at: V3, q: Quat, size: number, side?: 1 | -1): V3 {
+  const r = s.ride
+  if (r.kind !== 'wheel' || s.fall || s.held) return at
+  const f = toFrame(q, at), half = [(LETTER.thick / 2) * size, (LETTER.high / 2) * size, (LETTER.wide / 2) * size], reach = (d: V3): number => [f.x, f.y, f.z].reduce((sum, a, k) => sum + half[k]! * Math.abs(a[0] * d[0] + a[1] * d[1] + a[2] * d[2]), 0)
+  const ahead: V3 = [Math.cos(r.yaw), 0, -Math.sin(r.yaw)], right: V3 = [-ahead[2], 0, ahead[0]], d = sub(at, r.at)
+  const along = Math.abs(d[0] * ahead[0] + d[2] * ahead[2]), lat = d[0] * right[0] + d[2] * right[2], to = side ?? (lat < 0 ? -1 : 1)
+  // How far it is into him along his way and from above: just at his edge it has not moved yet, further in it is beside him.
+  const into = Math.min(reach(ahead) + HIS.along - along, r.at[1] + HIS.high - (at[1] - reach([0, 1, 0]))), much = reach(right) + HIS.aside - lat * to
+  return into <= -GIVES || much <= 0 ? at : add(at, right, to * much * clamp((into + GIVES) / GIVES))
+}
 /** BIG as one toy: it drops, sways, nearly goes, and stands. */
 const DROP = 0.42
 function bigFrame(stand: Stand, t: number): Frame {
@@ -197,7 +212,8 @@ export const titleActor = (home: Stand): Actor<Title> => ({
           o.to = [r.at[0] + c * ahead + n * BESIDE * o.shoves, o.to[1], r.at[2] - n * ahead + c * BESIDE * o.shoves]
         }
         const { at, q } = flying(o, me.way, (s.tick - o.leaves) / (o.lands - o.leaves))
-        place(s, i, at, q, true, true, worn(stand, o.i))
+        place(s, i, past(s, at, q, stand.size ?? 1, o.shoves), q, true, true, worn(stand, o.i))
+        if (o.lands - s.tick === 1) { const [x, , z] = past(s, at, q, stand.size ?? 1, o.shoves); o.to = [x, o.to[1], z] }
       } else {
         // Down, and it rocks a little on its back.
         const t = (s.tick - o.lands) / 60

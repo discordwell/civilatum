@@ -363,6 +363,8 @@ export interface LooseKind {
   /** The same from far away, in a tenth of the triangles. Written by signs/, read by draw/still.ts. */
   far?(s: Sink): void
   shape: 'ball' | 'post' | 'box'
+  /** A post that ends in a point: it does not stand on that. ride/loose.ts */
+  pointed?: boolean
   /** Half of each side; a ball reads the first. */
   half: V3
   /** The cheese with him on it weighs 1, a car 4. */
@@ -511,9 +513,13 @@ export interface Actor<S = unknown> {
   traffic?: true
   /** Somebody may want to come to it, there: ride/lure.ts turns the wheel. Null: not now. */
   lure?(me: S, s: State, w: World): V3 | null
+  /** What it thinks of now, in a bubble: of all of them one at a time has one (isle/word.ts). Null: nothing. By isle/lift.ts, places/plate/green.ts and places/trail/tower.ts. */
+  thinks?(me: S, s: State, shot: Shot, w: World): Thought | null
   /** Where it is now, for whoever goes about without a body. By places/exit, read by ride/cast.ts. */
   where?(me: S, w: World): V3
 }
+/** `at`: the point over his head to which his bubble leads; `much` how far it has popped up, 0 to 1; `first`: he has just got on, and that is what one wants to know now. */
+export interface Thought { who: string; at: V3; much: number; first?: boolean }
 export interface Body {
   shape: 'box' | 'post' | 'ball'
   /** Its middle and axes, and half of each side along them. */
@@ -1118,6 +1124,8 @@ export interface State {
   top?: Top | null
   /** Until this tick everything that drives stands still (Actor.traffic): the traffic light on his head is red. hats/works/, read by ride/cast.ts */
   halt?: number
+  /** Until this tick words stand over the picture (the card with the name of a place), or he himself thinks of something: nobody else has a bubble. By isle/arrive.tsx and games/bigCheese, read by isle/word.ts */
+  words?: number
   /** What the sliders of the feel have been moved to; left out, as it is meant. ride/tuning.ts */
   feel?: { speed: number; weight: number; wobble: number; turn: number; jump: number; camera: number }
   /** The latest 60. */

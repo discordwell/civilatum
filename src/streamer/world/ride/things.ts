@@ -10,7 +10,7 @@ const low = (y: number) => turned([0, -y, 0], 0)
 const card = hex(0xd79a5f), tape = hex(0xf0d9a4)
 
 export const CONE: LooseKind = { id: 'cone', shape: 'post', half: [0.5, 0.69, 0.5],
-  mass: 0.09, bounce: 0.35, noise: 'cone', back: 25, draw: (s) => roadside(s, low(0.69)) }
+  mass: 0.09, bounce: 0.35, noise: 'cone', back: 25, pointed: true, draw: (s) => roadside(s, low(0.69)) }
 
 /** A light one, taped shut. They stack. */
 export const CARTON: LooseKind = {

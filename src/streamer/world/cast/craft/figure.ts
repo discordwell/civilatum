@@ -241,6 +241,8 @@ export interface Mien {
 
 /** The first corner of a figure says in its stuff which one it is; what is kept or falls through a hole adds 50 and 100 (draw/kept.ts). */
 export const MARK = 1000
+/** Added to it: this is only the edge of light round somebody (isle/finds.ts), the same net once more, a little larger and behind him. It has one colour, throws no shadow, and is nobody (`edged`). */
+export const EDGED = 200
 /** Corners a bone takes; and how many of them say what the face does, before the colours come. */
 export const CORNERS = 9, SAID = 3
 /** So long are the arms of the cross that stands for a bone: as long as the figure is large, so that whoever measures the corners knows how much room it takes. */
@@ -280,6 +282,28 @@ export function show<B extends string, P extends string>(s: Sink, it: Figure<B, 
   }
   d[s.n + FLOATS - 1] = -MARK * (it.n + 1)
   s.n = i
+}
+
+/** Makes edges of all figures from number `from` of a sink on, `wide` metres wide and `deep` metres behind them: the graphics card pushes their nets out by that (draw/toys.ts). What there is without bones has none. */
+export function edged(s: Sink, from: number, c: RGB, wide: number, deep: number): void {
+  const d = s.data
+  let to = from
+  for (let i = from; i < s.n;) {
+    const v = d[i + FLOATS - 1]!, it = v < -500 ? FIGURES[Math.ceil(-v / MARK) - 1] : undefined
+    if (!it) {
+      i += 3 * FLOATS
+      continue
+    }
+    const long = it.names.length * CORNERS * FLOATS
+    if (to !== i) d.copyWithin(to, i, i + long)
+    d[to + 6] = wide
+    d[to + 7] = deep
+    for (let k = SAID; k < SAID + it.colours.length; k++) d.set(c, to + k * FLOATS + 6)
+    d[to + FLOATS - 1] = v + EDGED
+    to += long
+    i += long
+  }
+  s.n = to
 }
 
 /**

@@ -73,9 +73,14 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
 
   // ---- keys
   const down = (e: KeyboardEvent): void => {
+    // A Mac tells nothing of a letter that is let go while Cmd is down: a picture of the screen, and he rolled on for good (2026-12-31). What is still held says so again and again, and counts as soon as Cmd is up.
+    if (e.key === 'Meta') held.clear()
     if (e.metaKey || e.ctrlKey || e.altKey) return
-    // A button that has the focus is pressed by them.
-    if (wants.open() && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Tab')) return
+    if (wants.open() && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Tab')) {
+      // A button that has the focus is pressed by them. After a click beside the window none has it, and then they go on, as they do when it opens.
+      if (e.code !== 'Tab' && !e.repeat && document.activeElement === document.body) wants.press('Enter')
+      return
+    }
     if (OURS.test(e.code)) e.preventDefault()
     // Down before the page listened, or before it began anew: it counts as held, but presses nothing.
     if (e.repeat) return void held.add(e.code)
@@ -175,9 +180,8 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
   let was: boolean[] = []
   let triggers = false
   const pad = (): Input | null => {
-    const all = navigator.getGamepads?.() ?? []
     let g: Gamepad | null = null
-    for (const p of all) if (p?.connected && (!g || p.mapping === 'standard')) g = p
+    for (const p of pads()) if (p?.connected && (!g || p.mapping === 'standard')) g = p
     if (!g) return null
     const now = g.buttons.map((b) => b.pressed || b.value > 0.4)
     const own = wants.left() && !wants.open() ? 2 : 0
@@ -245,7 +249,13 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     }
     felt = s.tick
     if (!long) return
-    for (const p of navigator.getGamepads?.() ?? []) void p?.vibrationActuator?.playEffect?.('dual-rumble', { duration: long, strongMagnitude: clamp(strong), weakMagnitude: clamp(weak) }).catch(() => {})
+    for (const p of pads()) {
+      try {
+        void p?.vibrationActuator?.playEffect?.('dual-rumble', { duration: long, strongMagnitude: clamp(strong), weakMagnitude: clamp(weak) }).catch(() => {})
+      } catch {
+        // It does not shake.
+      }
+    }
   }
 
   const own: [EventTarget, string, EventListener][] = [
@@ -276,6 +286,15 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
       ring.remove()
       hold.remove()
     },
+  }
+}
+
+/** Some browsers throw where a page may not ask, in a frame of somebody else's: then there is none. */
+function pads(): readonly (Gamepad | null)[] {
+  try {
+    return navigator.getGamepads?.() ?? []
+  } catch {
+    return []
   }
 }
 

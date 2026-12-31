@@ -3,7 +3,7 @@ import { lastSaid, say } from '../ride/moments'
 import { clamp } from '../ride/tuning'
 import { spun, toFrame } from '../ride/turns'
 import { waterAt } from '../ride/water'
-import type { Actor, Frame, Quat, Shot, Spot, State, V3, World } from '../types'
+import type { Actor, Frame, Quat, Shot, Spot, State, Thought, V3, World } from '../types'
 import { bubble, bubbleAt, toEye } from './bubble'
 import { outNow } from './home/out'
 import { nightLight, sleeps } from './story/asleep'
@@ -13,6 +13,7 @@ import type { Does, LiftPose } from './pose'
 import { onTheWay } from './route'
 import { topOf } from './tower'
 import { wishLarge } from './wish'
+import { hasTheWord, thinking } from './word'
 
 // Who wants a lift. He stands by the road, dressed for where he is going, and waves. Whoever rolls by nearer than 5 m has him on top of all the hats, and of everybody who sits there already
 // (pile.ts); whoever has looked at him and goes by a little farther off has him behind him, running, with his arms up. Up there he points: with his whole body along the road, turning in
@@ -473,6 +474,7 @@ export function lift(l: Lift): LiftActor {
       if (me.does === 'waits') say(s, 'lift-calls', 2, me.at, 1, l.id)
       l.heard?.(me, s, w)
     },
+    thinks: (me, s, shot, w) => wish(w, l.id, l, me, s, shot),
     draw(me, sink, s, shot, w) { if (me.does !== 'rides' && !(me.does === 'there' && outNow(s, l.id))) show(w, l, me, me.at, sink, s, shot) },
   }
 
@@ -545,20 +547,22 @@ const shows = (me: LiftMe, s: State): number => {
   return me.does === 'rides' && t < 2.2 ? clamp(Math.min(t * 5, (2.2 - t) * 4)) : 0
 }
 /** And while he waits, from so far away. */
-const thinks = (l: Lift, far: number): number => (far > (l.thinks ?? 75) ? 0 : clamp((75 - far) / 12))
+const calls = (l: Lift, far: number): number => (far > (l.thinks ?? 75) ? 0 : clamp((75 - far) / 12))
 const NO_ROOM = 150
 const overHim = (l: Lift, at: V3): V3 => add(at, [0, 1, 0], l.bubble ?? l.tall + 0.5)
 /** On top of a tower there is no room over him in the picture: there it stands beside his head. */
 const besideHim = (l: Lift, at: V3, shot: Shot): V3 => add(add(at, [0, 1, 0], l.tall * 0.3), toEye(at, shot).x, 1.5)
-/** Where somebody has a bubble over his head now, those who wait and the one who has just got on, and whoever sits on his hats: nothing that is written over the picture lies on one of them. */
+/** What he wants shows while he waits, and once more when he has got on: if nobody else has the word (word.ts). */
+function wish(w: World, id: string, l: Lift, me: LiftMe, s: State, shot: Shot): Thought | null {
+  const { at } = me, rides = me.does === 'rides'
+  if (!l.want || at[1] < -100 || (!rides && me.does !== 'waits') || (!rides && sleeps(s, flat(s.ride.at, at)) > 0.5)) return null
+  const much = rides ? (s.fall ? 0 : shows(me, s)) : calls(l, Math.hypot(at[0] - shot.at[0], at[1] - shot.at[1], at[2] - shot.at[2]))
+  return much > 0.02 ? { who: id, at: rides ? besideHim(l, at, shot) : overHim(l, at), much, first: rides } : null
+}
+/** Where somebody has a bubble over his head now, and whoever sits on his hats: nothing that is written over the picture lies on one of them. */
 export function wishesAt(w: World, s: State, shot: Shot): { at: V3; r: number }[] {
-  return liftsOf(w).flatMap(({ lift: l, id }) => {
-    const me = meOf(s, id)
-    if (me && onTop(me) && !(shows(me, s) > 0.02)) return [{ at: add(me.at, [0, 1, 0], l.tall * 0.5), r: Math.max(0.8, l.tall * 0.62) }]
-    if (!l.want || !me || me.at[1] < -100) return []
-    const far = Math.hypot(me.at[0] - shot.at[0], me.at[1] - shot.at[1], me.at[2] - shot.at[2])
-    return (me.does === 'waits' ? thinks(l, far) : s.fall ? 0 : shows(me, s)) > 0.02 ? [bubbleAt(me.does === 'rides' ? besideHim(l, me.at, shot) : overHim(l, me.at), shot)] : []
-  })
+  const word = thinking(w, s, shot), them = pileOf(w, s).filter(({ me, a }) => onTop(me) && word?.who !== a.id)
+  return [...them.map(({ me, a: { lift: l } }) => ({ at: add(me.at, [0, 1, 0], l.tall * 0.5), r: Math.max(0.8, l.tall * 0.62) })), ...(word ? [bubbleAt(word.at, shot)] : [])]
 }
 
 /** So far he leans towards where it goes, in radians. */
@@ -622,8 +626,6 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
     const lit = Math.min(1, Math.max(0, ((s.night ?? 0) - 0.5) * 3))
     if (lit) nightLight(sink, s, shot, at, me.yaw, l.tall, lit, asleep, me.nth + at[0])
   }
-  if (!l.want || asleep > 0.5) return
-  // What he wants shows while he waits, and when he says it once more.
-  const popped = me.does === 'waits' ? thinks(l, far) : shows(me, s)
-  if (popped > 0.02) bubble(sink, top ? besideHim(l, at, shot) : overHim(l, at), shot, refuses ? noRoom : l.want, popped, s.tick * DT, undefined, me.does === 'waits' ? add(r.at, [0, 1.8, 0]) : undefined)
+  const popped = l.want ? hasTheWord(w, s, shot, l.id) : 0
+  if (l.want && popped > 0.02) bubble(sink, top ? besideHim(l, at, shot) : overHim(l, at), shot, refuses ? noRoom : l.want, popped, s.tick * DT, top ? { head: add(at, top.y, l.tall * 0.75) } : { him: add(r.at, [0, 1.8, 0]) })
 }

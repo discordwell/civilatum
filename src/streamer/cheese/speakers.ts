@@ -12,8 +12,15 @@ export function speakers(): Speakers {
   const open = (): void => {
     if (!window.AudioContext || document.hidden) return
     if (!ctx) {
-      ctx = new AudioContext({ latencyHint: 'interactive' })
-      gain = gameOnly(ctx)
+      try {
+        ctx = new AudioContext({ latencyHint: 'interactive' })
+        gain = gameOnly(ctx)
+      } catch {
+        // No loudspeaker, or too many pages that have one: he rolls in silence, and the next key asks again.
+        void ctx?.close().catch(() => {})
+        ctx = gain = null
+        return
+      }
     }
     if (ctx.state !== 'running') void ctx.resume().catch(() => {})
   }

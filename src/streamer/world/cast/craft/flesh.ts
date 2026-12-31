@@ -2,7 +2,7 @@
 import { dot, FLOATS, hex, Sink, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { STUFF, type Herd } from '../../types'
 import { AT, NUMBERS, type Mesh } from './clay'
-import { AFAR, armOf, CORNERS, FIGURES, MARK, SAID, sculpt, STUFFS, type Figure, type Stuff } from './figure'
+import { AFAR, armOf, CORNERS, EDGED, FIGURES, MARK, SAID, sculpt, STUFFS, type Figure, type Stuff } from './figure'
 
 /** What each stuff is to the painter of plain triangles. */
 const PLAIN: Readonly<Record<Stuff, number>> = {
@@ -131,7 +131,7 @@ export function fleshed(s: Sink, level: number | 'outline' = 1): Sink {
         out.data.set(s.data.subarray(0, i))
         out.n = i
       }
-      if (level === 'outline') outline(out, f)
+      if (f.also >= EDGED) { /* An edge is nobody. */ } else if (level === 'outline') outline(out, f)
       else flesh(out, f, level)
       i += lengthOf(f.it)
       continue

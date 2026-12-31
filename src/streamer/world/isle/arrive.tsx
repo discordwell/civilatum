@@ -22,6 +22,7 @@ export function arriving(seen: Seen, s: State): void {
   // While one looks at the arrow alone nobody writes over the picture: his card lay over the very end of the chase, when that came by a gate. Whoever is somewhere else by then gets none.
   if (seen.card && hasTheStage(s)) seen.card = s.place === seen.card.place ? { ...seen.card, tick: s.tick + 40 } : null
   if (seen.card && s.tick - seen.card.tick > STAYS) seen.card = null
+  if (seen.card && s.tick > seen.card.tick) s.words = s.tick + 1
 }
 
 const css = (c: RGB): string => `rgb(${c.map((v) => Math.round(Math.min(1, v) * 255)).join(' ')})`

@@ -21,8 +21,9 @@ import { reads, type Writing } from './reading'
 import { rushing, type Rush } from './rush'
 import { drowned } from '../ride/water'
 import { shadows, TEXELS } from './shadows'
-import { FAR, OVER, PLAINER, type Counted, type Much } from './still'
+import { FAR, OVER, PLAINER, type Counted, type Drawing, type Much } from './still'
 import { grows, middle } from './tufts'
+import { goings } from './way'
 
 /** Ticks after which the programs that can cut the world are made, where there is somebody who does that. */
 const READY = 300
@@ -35,6 +36,8 @@ const HEAVING = ['land', 'still', 'copy', 'live', 'grass', 'flowers'] as const, 
 const BLURS = 34
 /** From so many metres in front of him something hides him; and how much of him one sees through it. */
 const THROUGH = 1.3, GHOST = 0.42
+/** In the stencil he is 1, and what covers him this. */
+const COVERS = 2
 /** The line round him: 0 thin and in his own colours (cream in a tile), 1 none, 2 cream paper. `&edge=` in the address tries the others. */
 export const DEFAULT_EDGE = 0
 const EDGE = Number(new URLSearchParams(location.search).get('edge') ?? DEFAULT_EDGE)
@@ -89,7 +92,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
   if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, tries: () => [], cost, none: true }
   const gl: GL = maybe
-  const pace = easing(), rush = rushing()
+  const pace = easing(), rush = rushing(), goes = goings()
   /** What stands still and is not there in this picture (Still.there). */
   let gone: readonly Block[] = []
   const falls = dusk()
@@ -144,7 +147,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** All that stands still, for one matrix; and crowds, if they are wanted. `what` it is for. */
-  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp)) {
+  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil'> = {}) {
     const map = k.map!
     if (piece) eye = piece.eye
     const begin = (p: Pass) => {
@@ -155,6 +158,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     begin(set.still)
     const dark = what.includes('shadow')
+    how.veil?.(false)
     map.blocks.draw(set.still, see, eye, much, cost, { dark, gone })
     begin(set.copy)
     const frames = (tex: WebGLTexture | null) => {
@@ -163,11 +167,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     for (const c of [map.copies, map.loose]) {
       frames(c.frames())
-      c.draw(set.copy, see, eye, much, cost, { dark })
+      c.draw(set.copy, see, eye, much, cost, { ...how, dark })
     }
-    if (crowds) map.crowds.draw(set.copy, see, eye, much, cost, dark, frames)
+    if (crowds) map.crowds.draw(set.copy, see, eye, much, cost, { ...how, dark }, frames)
     was(what)
     if (!set.land) return
+    how.veil?.(false)
     begin(set.land)
     map.ground.bind(set.land, 4)
     map.ground.draw(see, eye, cost)
@@ -213,17 +218,25 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.clearColor(0, 0, 0, 0)
     gl.clearStencil(0)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT)
+    // What covers him, and he is not seen through it: whatever is there many times, and whoever lives. All of that is either small, or it goes. Only through what is as large as a house, and what stands there once, one sees him.
+    const veil = (covers: boolean): void => gl.stencilFunc(gl.ALWAYS, covers ? COVERS : 0, COVERS)
+    gl.enable(gl.STENCIL_TEST)
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE)
+    gl.stencilMask(COVERS)
+    veil(false)
     if (k.live.some()) {
       begin(set.live)
       if (samples && !old) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
       k.live.seen(planes(view.vp), view.at, TINY.seen * much.plain, cost)
       k.skin.show(set.skin, begin, false, view, height, cost)
-      k.troupe.show(set.toy, begin, false, cost, { everybody: screen === k.small })
+      k.troupe.show(set.toy, begin, false, cost, { everybody: screen === k.small, veil })
       was('what moves')
     }
     // What goes thin before him is there in some of a pixel's samples and not in others; and so is the glass of a window.
     if (samples && !old) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
-    standing('what stands', k, set, view.vp, view.at, much, true, dress)
+    standing('what stands', k, set, view.vp, view.at, much, true, dress, undefined, undefined, { goes: screen === k.screen ? goes : undefined, veil })
+    gl.stencilMask(0xff)
+    gl.disable(gl.STENCIL_TEST)
     // And every piece the arrow has in its hand, with whatever lives on it.
     for (const p of pieces) {
       standing('what is carried', k, set, view.vp, view.at, much, true, dress, p)
@@ -368,7 +381,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.uniform1f(set.him.at('ghost'), ghost)
     gl.uniform1f(set.him.at('behind'), ghost ? THROUGH : 0)
     if (ghost) {
-      gl.stencilFunc(gl.EQUAL, 0, 1)
+      gl.stencilFunc(gl.EQUAL, 0, 1 | COVERS)
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR)
       gl.depthFunc(gl.GREATER)
       gl.depthMask(false)
@@ -439,7 +452,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.tread.follow(w, s)
     k.live.fill(live, hero)
     k.skin.fill(k.live.skins, k.live.otherSkins())
-    k.troupe.fill(k.live.ones, k.live.others(), { view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2, blurs, waits: look.fine }, herdsOf(w, s))
+    goes.look(s.tick, shotOf(eye, view, width, height))
+    k.troupe.fill(k.live.ones, k.live.others(), { goes, view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2, blurs, waits: look.fine }, herdsOf(w, s))
     k.over.fill(look.over, shotOf(eye, view, width, height), view)
     // Only the programs with CUT know glass that stands in the world (isle/finale). The others stay as cheap as they are.
     const cuts = k.cuts.busy(), plain = k.style(style), all = cuts || (s.cast.cursor && s.tick > READY) ? tries(k, style, plain, s, cuts, look.waits || look.fine) : plain

@@ -4,7 +4,8 @@ import { gulls, type Seat } from '../../isle/gulls'
 import { heap, type Lying } from '../../isle/bits'
 import { INK, write } from '../../signs'
 import { smalls } from '../../things/small'
-import { STUFF, type LooseKind, type Prop, type Site } from '../../types'
+import { pennant } from '../../things/pennant'
+import { STUFF, type Actor, type LooseKind, type Prop, type Site } from '../../types'
 import { FINISH } from './gate'
 import { LAP, trackAt } from './line'
 
@@ -84,19 +85,21 @@ function digits(s: Sink, f: Frame, c: string): void {
   for (const k of on) { const [y, z, h, w] = bars[k]!; box(s, within(f, turned([0, y, z], 0)), [0.004, h, w], hex(0x1c2418), STUFF.flat) }
 }
 
-/** Flags on a string between two points, cut out of whatever there was. */
-function bunting(s: Sink, a: V3, b: V3, sag: number, seed: number): void {
-  const n = Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / 1.15), w = turned([0, 0, 0], 0)
-  const at = (u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - sag * 4 * u * (1 - u), a[2] + (b[2] - a[2]) * u]
-  const COLOURS: readonly RGB[] = [ORANGE, white, hex(0x35a9f0), hex(0xffc21a)]
-  for (let i = 0; i < n; i++) {
-    const [p, q] = [at(i / n), at((i + 1) / n)], m = at((i + 0.5) / n), l = Math.hypot(q[0] - p[0], q[2] - p[2]) || 1, side: V3 = [(p[2] - q[2]) / l, 0, (q[0] - p[0]) / l]
-    line(s, w, p, q, 0.022, white, 3, STUFF.cloth)
-    const blows = 0.28 * Math.sin(i * 1.7 + seed), tip: V3 = [m[0] + side[0] * blows, m[1] - 0.92, m[2] + side[2] * blows]
-    const [c, d] = [at((i + 0.12) / n), at((i + 0.88) / n)]
-    s.quad(c, d, tip, tip, side, COLOURS[(i + seed) % 4]!, STUFF.cloth)
-  }
-}
+/** Strings of flags between two points, cut out of whatever there was. */
+const COLOURS: readonly RGB[] = [ORANGE, white, hex(0x35a9f0), hex(0xffc21a)]
+interface Hung { a: V3; b: V3; sag: number; seed: number }
+const manyOf = ({ a, b }: Hung): number => Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / 1.15)
+const hangs = ({ a, b, sag }: Hung, u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - sag * 4 * u * (1 - u), a[2] + (b[2] - a[2]) * u]
+const strung = (s: Sink, h: Hung): void => { for (let i = 0, n = manyOf(h); i < n; i++) line(s, turned([0, 0, 0], 0), hangs(h, i / n), hangs(h, (i + 1) / n), 0.022, white, 3, STUFF.cloth) }
+const bunting = (all: readonly Hung[], at: V3): Actor<0> => ({
+  id: 'rally.bunting', at, wakes: 200, seen: 200, begin: () => 0, step() {},
+  draw(_me, sink, s) {
+    for (const h of all) {
+      const n = manyOf(h), { a, b, seed } = h, l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, out: V3 = [(a[2] - b[2]) / l, 0, (b[0] - a[0]) / l]
+      for (let i = 0; i < n; i++) pennant(sink, hangs(h, (i + 0.12) / n), hangs(h, (i + 0.88) / n), out, 0.92, COLOURS[(i + seed) % 4]!, i + seed * 31, s.tick / 60)
+    }
+  },
+})
 
 /** Six in a row, one on top of the other where there are more. */
 const TRACES: readonly (readonly [s: number, side: number, what: readonly Lying[]])[] = [
@@ -118,19 +121,16 @@ export function trackside(site: Site): void {
   }
   const post = trackAt(21.5, 11.6)
   site.put(calculator, post.at[0], post.at[2], { yaw: Math.atan2(post.at[2] - 88, 172 - post.at[0]) })
+  const high = (s0: number, side: number, y: number): V3 => { const [x, , z] = trackAt(s0, side).at; return [x, site.land(x, z) + y, z] }
+  // From the beam of the gate to the sticks behind the grid, and over the way into the pit. Those there are higher: whoever looks into it over his shoulder (pit.ts) looked through a flag.
+  const beam = (z: number): V3 => atIn(FINISH, [-0.3, 8.2, z]), poles: V3[] = [high(18, -9.6, 0), high(18, 9.6, 0), high(25, 20.4, 0), high(20, 30, 0)], tall = [6.6, 6.6, 9.4, 9.4]
+  const from = (i: number): V3 => add(poles[i]!, [0, 1, 0], tall[i]! - 0.1)
+  const hung: Hung[] = [{ a: beam(-8.6), b: from(0), sag: 1.6, seed: 1 }, { a: beam(8.6), b: from(1), sag: 1.6, seed: 2 }, { a: from(0), b: from(1), sag: 1.3, seed: 3 }, { a: from(2), b: from(3), sag: 0.8, seed: 0 }]
   site.draw((s) => {
-    const high = (s0: number, side: number, y: number): V3 => { const [x, , z] = trackAt(s0, side).at; return [x, site.land(x, z) + y, z] }
-    // From the beam of the gate to the sticks behind the grid, and over the way into the pit.
-    const beam = (z: number): V3 => atIn(FINISH, [-0.3, 8.2, z])
-    const poles: V3[] = [high(18, -9.6, 0), high(18, 9.6, 0), high(25, 20.4, 0), high(20, 30, 0)]
-    // Those over the way into the pit are higher: whoever looks into it over his shoulder (pit.ts) looked through a flag.
-    const tall = [6.6, 6.6, 9.4, 9.4]
     for (const [i, p] of poles.entries()) { line(s, turned([0, 0, 0], 0), add(p, [0, 1, 0], -0.4), add(p, [0, 1, 0], tall[i]!), 0.09, hex(0xff6882), 7, STUFF.gloss); lathe(s, turned(add(p, [0, 1, 0], tall[i]!), 0), [[0, 0.13], [0.2, 0.1]], hex(0xffc21a), 8, STUFF.gloss, 'top') }
-    bunting(s, beam(-8.6), add(poles[0]!, [0, 1, 0], 6.5), 1.6, 1)
-    bunting(s, beam(8.6), add(poles[1]!, [0, 1, 0], 6.5), 1.6, 2)
-    bunting(s, add(poles[0]!, [0, 1, 0], 6.5), add(poles[1]!, [0, 1, 0], 6.5), 1.3, 3)
-    bunting(s, add(poles[2]!, [0, 1, 0], 9.3), add(poles[3]!, [0, 1, 0], 9.3), 0.8, 0)
+    for (const h of hung) strung(s, h)
   }, { seen: 260 })
+  site.actor(bunting(hung, poles[0]!))
   for (const [s, side, what] of TRACES) { const t = trackAt(s, side); heap(site, t.at[0], t.at[2], what) }
   // Something large and near at the edge, every so often: they are pencils to you and me.
   for (const [s, side, yaw, what] of [[332, -9.2, 0.4, 'pencil'], [470, -7.8, 2.8, 'pencil'], [604, 10.4, 0.3, 'crayon'], [508, 8.6, 1.2, 'rubber'], [58, -11.4, 0.2, 'mug']] as const) {

@@ -17,6 +17,8 @@ const SLEEPS = 16
 const AWAKE = 140
 /** Metres more than two of them reach: whoever stands on top of the one that is hit is looked at too. */
 const BESIDE = 2
+/** Whoever is pointed and has his foot up as high as that goes over, so much faster with every tick. */
+const TIPS = -0.35, TIPPED = 0.5
 /** Nobody sees it put itself back from so far away, in metres. */
 const UNSEEN = 55
 
@@ -255,7 +257,8 @@ function heap(w: World, s: State, movers: readonly Shover[], stands: readonly Ne
   while (queue.length) {
     const a = queue.pop()!
     const fresh = a >= still
-    const moves = Math.hypot(V[a * 3], V[a * 3 + 1], V[a * 3 + 2]) >= 0.9
+    // What stands in him or in his cheese has to get out, also while he stands: he had got up again right where a cone was.
+    const moves = Math.hypot(V[a * 3], V[a * 3 + 1], V[a * 3 + 2]) >= 0.9 || movers[a]?.his
     if (!moves && !fresh) continue
     for (let b = still; b < slots; b++) {
       if (!sleeps[b] || apart(a, b, 0.05)) continue
@@ -325,9 +328,16 @@ function heap(w: World, s: State, movers: readonly Shover[], stands: readonly Ne
     }
     v *= calm
     turn *= calm
+    // To the pile it is a post, with two ends as broad as each other; but nothing stands on its point.
+    const up = kind.pointed ? frameAt(l.at, l.q).y : null, tips = !!up && up[1] < TIPS
+    if (tips) {
+      const aside = Math.hypot(up[0], up[2]), [x, z] = aside > 0.01 ? [up[0] / aside, up[2] / aside] : [1, 0]
+      W[k * 3] -= z * TIPPED
+      W[k * 3 + 2] += x * TIPPED
+    }
     l.v = [V[k * 3], V[k * 3 + 1], V[k * 3 + 2]]
     l.w = [W[k * 3], W[k * 3 + 1], W[k * 3 + 2]]
-    l.quiet = v < 0.25 && turn * size < 0.25 ? l.quiet + 1 : 0
+    l.quiet = !tips && v < 0.25 && turn * size < 0.25 ? l.quiet + 1 : 0
     if (l.quiet >= SLEEPS) {
       l.v = [0, 0, 0]
       l.w = [0, 0, 0]

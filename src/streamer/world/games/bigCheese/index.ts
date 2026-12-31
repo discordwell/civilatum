@@ -27,7 +27,7 @@ import { fit } from '../../ride/lent'
 import { clamp } from '../../ride/tuning'
 import { onTrack } from '../../places/heap/ball'
 import { ROUTE } from '../../places/heap/way/route'
-import { begin, BLOWS, bot, esc, FLAG, FLAG_AT, input, keep, key, marks, showing, step, type Rules } from './rules'
+import { begin, BLOWS, bot, esc, FLAG, FLAG_AT, input, keep, key, marks, showing, step, THINKS, type Rules } from './rules'
 
 // Big Cheese: the whole island at once. Nobody has to do anything; the button is on top of the mountain in the middle.
 
@@ -54,7 +54,7 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
   eye(r, s, w, own, shape = 16 / 9) {
     const now = finaleEye(s, w, own, shape) ?? scruffEye(s, own) ?? cursorEye(s, own, shape) ?? painting.eye(r.paint, s, w, own) ?? oddly.eye(r.odd, s, own) ?? gazeEye(r.tour?.play, s, own) ?? islandEye(w, s, own, postcard(r.tour, s, w), shape) ?? storyEye(s, w, own, shape)
     // In the pause he looks at whoever has stopped him, before the title too. Else the title first, and from there over to whatever eye it is then.
-    return (r.end ? last.eye(r.end, s) : null) ?? (r.flag && !s.fall ? flagEye(s, shape) : null) ?? (r.pause ? pauseEye(w, s, own, shape, r.pause.room) : null) ?? (r.open ? opening.eye(r.open, s, now ?? own, shape) : null) ?? now
+    return (r.end ? last.eye(r.end, s, shape) : null) ?? (r.flag && !s.fall ? flagEye(s, shape) : null) ?? (r.pause ? pauseEye(w, s, own, shape, r.pause.room) : null) ?? (r.open ? opening.eye(r.open, s, now ?? own, shape) : null) ?? now
   },
   look(r, s) {
     const light = (r.end && inShaft(r.end) ? { weather: last.DUSK } : null) ?? underLook(s) ?? oddly.look(r.odd, s) ?? finaleLook(s, lit(r, s))
@@ -84,10 +84,10 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
 })
 /** Whoever has come out of the sky has not been past the one at the title that wants up the mountain ("Goal? Nobody says", two newcomers, 2026-12-29). */
 function thinks(sink: Sink, s: State, shot: Shot, t: number): void {
-  const show = Math.min(1, (t - 50) / 14, (320 - t) / 10)
+  const show = Math.min(1, (t - 50) / 14, (THINKS - t) / 10)
   const [x, y, z] = s.ride.at
   // Beside his head: over it are his hats.
-  if (show > 0) kept(sink, () => bubble(sink, add([x, y + 2, z], toEye([x, y, z], shot).x, 1.5), shot, mountain, show, s.tick / 60, 0.8))
+  if (show > 0) kept(sink, () => bubble(sink, add([x, y + 2, z], toEye([x, y, z], shot).x, 1.5), shot, mountain, show, s.tick / 60, { least: 0.8, head: [x, y + 2.9, z] }))
 }
 const one = (done: boolean): ReturnType<Game['goal']> => ({ have: Number(done), need: 1, done })
 export const bigCheese: Game<Rules> = { ...game(false), id: 'bigCheese', title: 'Big Cheese 1.0', ends: (r) => r.end !== null, goal: (r) => one(r.won || r.end !== null) }

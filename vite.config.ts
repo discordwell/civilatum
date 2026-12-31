@@ -1,6 +1,8 @@
-import { readFileSync, renameSync } from 'node:fs'
+import { readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
+import { brotliCompress } from 'node:zlib'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -133,6 +135,23 @@ function bareShaders(game: Game | null): Plugin {
   }
 }
 
+/**
+ * Beside each file of Big Cheese's page lies the same one packed as small as it gets (.br), for a server that hands those out as they are (Caddy: `file_server { precompressed br }`). One that packs while
+ * somebody waits does it in haste: 513 kB of the first script were sent, and these are 413 (2026-12-31). It costs the build a few seconds. A server that knows nothing of them goes on as ever.
+ */
+function packed(game: Game | null): Plugin {
+  let outDir = 'dist'
+  return {
+    name: 'cheese-packed',
+    configResolved(config) { outDir = resolve(config.root, config.build.outDir) },
+    async closeBundle() {
+      if (game !== 'cheese') return
+      const files = readdirSync(outDir, { recursive: true, encoding: 'utf8' }).filter((f) => /\.(html|js|css|svg)$/.test(f)).map((f) => resolve(outDir, f)).filter((f) => statSync(f).size > 1000)
+      await Promise.all(files.map(async (f) => writeFileSync(`${f}.br`, await promisify(brotliCompress)(readFileSync(f)))))
+    },
+  }
+}
+
 export default defineConfig(({ command }) => {
   const game = command === 'build' ? builtGame() : null // the dev server holds all
   return {
@@ -142,7 +161,7 @@ export default defineConfig(({ command }) => {
     // its camera fetches a file of them while playing (Civilatum's og.png is read by link previews alone).
     publicDir: `public/${game ?? 'streamer'}`,
     ...(game && { build: { rollupOptions: { input: { index: resolve(root, PAGES[game]) } } } }),
-    plugins: [react(), onePage(game), faceTrackerWasm(game), earsLater(game), placesLater(game), bareShaders(game)],
+    plugins: [react(), onePage(game), faceTrackerWasm(game), earsLater(game), placesLater(game), bareShaders(game), packed(game)],
     // A git worktree reaches node_modules through a symlink; the dev server must be allowed to serve files from there.
     server: { fs: { strict: false } },
   }

@@ -1,7 +1,8 @@
 import { add, hex, mix3, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { line as rod, oak, puff, white } from '../../../roll/props/kit'
 import { meets } from '../../isle/lines/hop'
-import { STUFF, type Actor, type Site, type State } from '../../types'
+import { pennant } from '../../things/pennant'
+import type { Actor, Site, State } from '../../types'
 import { HILL, TRACK } from './ground'
 import { roofOf } from './river'
 import { wrap } from './sums'
@@ -51,13 +52,13 @@ export function ropes(site: Site): void {
       })
     },
     draw(me, s, st) {
-      AT.forEach((_, i) => rope(s, ends[i]!, st.tick / 60 + i * 2, Math.exp(-(st.tick - me.tick[i]!) / 40) * me.much[i]!, (st.tick - me.tick[i]!) / 60))
+      AT.forEach((_, i) => rope(s, ends[i]!, i, st.tick / 60, Math.exp(-(st.tick - me.tick[i]!) / 40) * me.much[i]!, (st.tick - me.tick[i]!) / 60))
     },
   }
   site.actor(actor)
 }
 /** It hangs a little, and when somebody has been at it it swings. */
-function rope(s: Sink, [a, b]: readonly [V3, V3], t: number, much: number, since: number): void {
+function rope(s: Sink, [a, b]: readonly [V3, V3], nth: number, t: number, much: number, since: number): void {
   const swing = much * Math.cos(since * 11)
   // Along the track, the way they drive.
   const [nx, nz] = [b[2] - a[2], a[0] - b[0]], l = Math.hypot(nx, nz)
@@ -68,12 +69,7 @@ function rope(s: Sink, [a, b]: readonly [V3, V3], t: number, much: number, since
   const n = FLAGS + 1
   for (let i = 0; i < n; i++) rod(s, WORLD, p(i / n), p((i + 1) / n), 0.03, white, 5)
   for (let i = 1; i < n; i++) {
-    const o = p(i / n), w = 0.27, wave = 0.16 * Math.sin(t * 3.1 + i * 1.3) + 0.5 * swing
-    const [ax, az] = [((b[0] - a[0]) / l) * w, ((b[2] - a[2]) / l) * w]
-    const q: V3 = [o[0] - ax, o[1], o[2] - az], r: V3 = [o[0] + ax, o[1], o[2] + az], tip: V3 = [o[0] + (nx / l) * wave, o[1] - 0.62, o[2] + (nz / l) * wave]
-    for (const k of [1, -1]) {
-      s.room(3)
-      for (const v of k > 0 ? [q, r, tip] : [r, q, tip]) s.corner(v[0], v[1], v[2], (nx / l) * k, 0, (nz / l) * k, COLOURS[i % 4]!, STUFF.cloth)
-    }
+    const o = p(i / n), w = 0.27, [ax, az] = [((b[0] - a[0]) / l) * w, ((b[2] - a[2]) / l) * w]
+    pennant(s, [o[0] - ax, o[1], o[2] - az], [o[0] + ax, o[1], o[2] + az], [nx / l, 0, nz / l], 0.62, COLOURS[i % 4]!, i + nth * 17, t, 0.06 + 0.9 * swing)
   }
 }
