@@ -26,7 +26,7 @@ for (const { id, lift: l } of liftsOf(w)) {
       if (falls && on && !fell && t > on + 240) { fell = t; beginFall(w, s, 'tip') }
       if (fell && !again && t > fell + 30 && me().does === 'rides') again = t
       // To him first; then along the paths, eight metres ahead, slower in a bend.
-      const seeks = me().does !== 'rides', p = seeks ? me().at : flat(s.ride.at, goal) < 22 ? goal : onTheWay(w, s.ride.at, goal, 8), off = turn(Math.atan2(s.ride.at[2] - p[2], p[0] - s.ride.at[0]) - s.ride.yaw), v = s.ride.v, want = Math.abs(off) > 0.9 ? 3 : seeks ? 6 : 8.5
+      const seeks = me().does !== 'rides', p = seeks ? me().at : flat(s.ride.at, goal) < 26 ? goal : onTheWay(w, s.ride.at, goal, 8), off = turn(Math.atan2(s.ride.at[2] - p[2], p[0] - s.ride.at[0]) - s.ride.yaw), v = s.ride.v, want = Math.abs(off) > 0.9 ? 3 : seeks ? 6 : 8.5
       if (t % 60 === 0) { stuck = flat(s.ride.at, was) < 1 && !s.fall && !s.held ? stuck + 1 : 0; was = s.ride.at; if (stuck > 2) [back, stuck] = [70, 0] }
       go(back-- > 0 ? { drive: -1, lean: 0.4, jump: false, squeak: false } : { drive: v < want ? 1 : v > want + 2 ? -1 : 0, lean: Math.max(-1, Math.min(1, -off * 2.2)), jump: false, squeak: false })
     }

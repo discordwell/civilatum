@@ -5,7 +5,7 @@ import { at } from '../../cast/paint'
 import type { LiftPose } from '../../isle/pose'
 import { say } from '../../ride/moments'
 import type { Prop, Site, State, World } from '../../types'
-import { PIECES } from '../stream'
+import { along, middle } from '../stream'
 import { ALP } from '../stuff'
 import { ANT } from './insects'
 import { skinOf } from './kit'
@@ -112,11 +112,11 @@ export const TROUT = figure({
     { stuff: 'wing', paint: 'amber', bone: 'finR', pair: true, sheet: fin([0.88, -0.36, 0.42], [0.1, 0.8, 0.5], [0.7, 0.3, -1], 0.13, 0.32) },
   ],
 })
-/** Which pools have some, and how many. */
-const POOLS: readonly (readonly [piece: string, many: number])[] = [['fall', 4], ['mill', 4], ['high', 2], ['last', 3]]
+/** Which pools have some: a point in each, so far up and down from there they go, and how many. The deep ones: he is five metres long. */
+const POOLS: readonly (readonly [x: number, z: number, long: number, many: number])[] = [[182.5, -238, 9, 4], [181.5, -166, 7, 3], [209, -70, 8, 4], [271, 68, 7, 3]]
 const LEAP = 1.15
 function trout(site: Site): void {
-  const pen = new Pen(TROUT as unknown as Figure), all = POOLS.flatMap(([id, many], k) => { const p = PIECES.find((q) => q.id === id)!, [a, b] = [p.at[0]!, p.at.at(-1)!]; return Array.from({ length: many }, (_, i) => ({ k: k * 7 + i, y: p.y, wide: p.wide, a, b })) })
+  const pen = new Pen(TROUT as unknown as Figure), all = POOLS.flatMap(([x, z, long, many], n) => { const i = along(1, x, z).i; return Array.from({ length: many }, (_, k) => ({ k: n * 7 + k, i, long, y: middle(1, i).y })) })
   /** One of them jumps, now and then: seconds since he left the water. */
   const jump = (k: number, now: number): number => { const every = 13 + 9 * dice(k + 3), t = now + 31 * dice(k), slot = Math.floor(t / every); return dice(slot * 3 + k) < 0.6 ? t - slot * every : 99 }
   site.actor<{ tick: number; him: V3 }>({
@@ -141,9 +141,10 @@ function trout(site: Site): void {
       return [pen.done()]
     },
   })
-  function where({ k, y, wide, a, b }: (typeof all)[number], now: number): { o: V3; yaw: number } {
-    const t = now * 0.13 + dice(k + 9) * 20, u = 0.5 + 0.42 * Math.sin(t), side = (dice(k + 5) - 0.5) * wide * 0.8 + 0.5 * Math.sin(t * 2.3), dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, x = a[0] + dx * u - (dz / l) * side, z = a[1] + dz * u + (dx / l) * side
-    return { o: [x, y - 0.95 + 0.12 * Math.sin(t * 5), z], yaw: Math.atan2(dz, -dx) + 0.35 * Math.sin(t * 1.7) }
+  function where({ k, y, i, long }: (typeof all)[number], now: number): { o: V3; yaw: number } {
+    const t = now * 0.13 + dice(k + 9) * 20, m = middle(1, i + long * Math.sin(t)), side = ((dice(k + 5) - 0.5) * 0.9 + 0.12 * Math.sin(t * 2.3)) * m.wide
+    // His head upstream.
+    return { o: [m.x - m.way[1] * side, Math.min(y, m.y) - 0.95 + 0.12 * Math.sin(t * 5), m.z + m.way[0] * side], yaw: Math.atan2(m.way[1], -m.way[0]) + 0.35 * Math.sin(t * 1.7) }
   }
 }
 

@@ -21,7 +21,7 @@ import { SNAIL } from './snail'
 // fifteen metres of a path, or have one of its own: whoever is taken there is led along the paths (isle/route.ts).
 
 const HOMES = {
-  snail: [106, 138, -0.5], frog: [156, -166, 0], dormouse: [-223, -34, Math.PI], hedgehog: [-168, -184, -0.6], marmot: [122, -296, -Math.PI / 2],
+  snail: [106, 138, -0.5], frog: [243, 35, 0], dormouse: [-223, -34, Math.PI], hedgehog: [-168, -184, -0.6], marmot: [122, -296, -Math.PI / 2],
 } as const satisfies Record<string, readonly [x: number, z: number, yaw: number]>
 type Who = keyof typeof HOMES
 
