@@ -9,7 +9,7 @@ const FOLDS = 9, ACROSS = [-0.085, 0, 0.085, 0.34, 0.66] as const
 /** Metres: half as broad as it is, and as high as it is up to its knot. */
 const WIDE = 3.5, HIGH = 3.5
 /** Up its side, from the ground to the knot. */
-const UP = [0, 0.04, 0.09, 0.15, 0.22, 0.3, 0.4, 0.5, 0.6, 0.7, 0.79, 0.87, 0.94, 1] as const
+const UP = [0, 0.05, 0.12, 0.21, 0.32, 0.44, 0.57, 0.7, 0.82, 0.92, 1] as const
 
 /** How far out it stands at height `v`, 0 to 1: it sits broad on the ground, is broadest a little above it, and runs up to its knot. */
 const out = (v: number): number => WIDE * (v < 0.22 ? 0.84 + 0.16 * Math.sin((v / 0.22) * Math.PI * 0.5) : 0.045 + 0.955 * (1 - ((v - 0.22) / 0.78) ** 1.75) ** 0.92)
@@ -42,12 +42,12 @@ export function binBag(s: Sink, seed: number, c: RGB, fine: boolean): void {
   if (!fine) return
   // What is left over above the knot stands up and falls open, in the same folds.
   const ring = (a: number, r: number, y: number, wave: number): V3 => { const k = r * (1 + wave * Math.cos(a * 7 + seed)); return [Math.cos(a) * k, HIGH + y + wave * 0.24 * Math.sin(a * 7 + seed * 2) * r, -Math.sin(a) * k * 0.86] }
-  const rows = [[0.16, -0.02, 0], [0.13, 0.12, 0], [0.24, 0.38, 0.14], [0.5, 0.66, 0.26], [0.62, 0.72, 0.34]] as const, round = 28
+  const rows = [[0.16, -0.02, 0], [0.13, 0.12, 0], [0.24, 0.38, 0.14], [0.5, 0.66, 0.26], [0.62, 0.72, 0.34]] as const, round = 21
   s.room((rows.length - 1) * round * 6)
   for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < round; i++) {
     const p = (a: number, b: number): V3 => { const [r, y, wave] = rows[b]!; return ring((a / round) * tau, r, y, wave) }, n1 = (a: number, b: number): V3 => unit(cross(sub(p(a + 0.5, b), p(a - 0.5, b)), sub(p(a, Math.min(rows.length - 1, b + 1)), p(a, Math.max(0, b - 1)))))
     for (const [u, v] of [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]] as const) s.corner(...p(u, v), ...n1(u, v), v === rows.length - 1 ? mix3(c, LINE, 0.55) : c, STUFF.gloss)
   }
   // Its string: twice round, red.
-  for (const y of [0.05, 0.15]) lathe(s, turned([0, HIGH + y, 0], seed, 0.09, 0.05), [[-0.045, 0.17], [-0.045, 0.215], [0, 0.245], [0.045, 0.215], [0.045, 0.17]], mul([0.86, 0.2, 0.2], y > 0.1 ? 1 : 0.86), 14, STUFF.gloss, 'none')
+  for (const y of [0.05, 0.15]) lathe(s, turned([0, HIGH + y, 0], seed, 0.09, 0.05), [[-0.045, 0.18], [0, 0.245], [0.045, 0.18]], mul([0.86, 0.2, 0.2], y > 0.1 ? 1 : 0.86), 9, STUFF.gloss, 'none')
 }

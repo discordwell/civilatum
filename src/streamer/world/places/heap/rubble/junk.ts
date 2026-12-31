@@ -108,7 +108,7 @@ export const LEFT = {
 // ---- and what was thrown after them, at any time
 
 /** A bin bag, as high as three of him (bag.ts): with all its folds only right beside the road. */
-const bag = (seed: number, c: RGB): Junk => ({ r: 4, prop: { id: `heap.junk.bag.${seed}`, seen: 420, plain: 17, between: { upto: 52, draw: (s) => binBag(s, seed, c, false) }, draw: (s) => binBag(s, seed, c, true), far(s) {
+const bag = (seed: number, c: RGB): Junk => ({ r: 4, prop: { id: `heap.junk.bag.${seed}`, seen: 420, plain: 14, between: { upto: 44, draw: (s) => binBag(s, seed, c, false) }, draw: (s) => binBag(s, seed, c, true), far(s) {
   const [n, m] = [6, 3], p = (i: number, j: number): V3 => { const a = (i / n) * tau + seed, v = j / m, r = 3.4 * (v < 0.4 ? 1 : 1 - ((v - 0.4) / 0.6) ** 1.7 * 0.93); return [Math.cos(a) * r * 1.1, 3.5 * v ** 1.12, -Math.sin(a) * r] }
   for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n) * tau + seed; s.quad(p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1), unit([Math.cos(a), 0.25 + j * 0.5, -Math.sin(a)]), c, STUFF.gloss) }
 } } })
