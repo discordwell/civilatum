@@ -35,6 +35,13 @@ ${LIGHT}
 ${HEAVEN}
 float hash(float n){ return fract(sin(mod(n,1013.)*12.9898)*43758.5453); }
 vec3 blots(vec2 p){ return textureLod(marks,vec3(p,${BLOTS}.),0.).rgb; }
+/** What the dice say for a cloud: whole numbers, for every card has its own idea of the sine of a large one, and with that each of them had other clouds. This roll was chosen: the three that look
+ * like something are there, and the large ones hang all round. */
+float rolled(int own, int what){
+  uint v=uint(own*16+what+34014*4096)*747796405u+2891336453u;
+  v=((v>>((v>>28u)+4u))^v)*277803737u;
+  return float(((v>>22u)^v)>>8u)/16777215.;
+}
 /** Where one looks on a ring that hangs so far from the middle of the world: how far round, how high (of its own distance), and how much nearer it is there than from the middle. */
 vec3 ringed(vec2 p, vec2 to, float far){
   vec2 e=eye.xz;
@@ -53,13 +60,14 @@ vec4 tuft(vec2 p, vec2 to, vec2 by, int ring, float base, float rise, float size
   vec3 there=ringed(p,to,far);
   p=there.xy+by;
   px*=there.z;
-  float many=ring==0?9.:ring==1?14.:30., wide=TAU/many, id=mod(floor(p.x/wide),many), own=id+float(ring)*37.;
+  float many=ring==0?9.:ring==1?14.:30., wide=TAU/many, id=mod(floor(p.x/wide),many);
+  int own=int(id+.5)+ring*37;
   at=vec3(0.);
   // Where there are none there is not one.
-  if(.02+.98*hash(own*3.1+2.)>part) return vec4(0.);
-  float s=min(size*(ring==2?.55+.95*hash(own*5.3):.74+.52*hash(own*5.3)),wide*.5), mid=(floor(p.x/wide)+.5)*wide+(hash(own*7.7)-.5)*1.9*(wide*.5-s);
-  vec2 q=(p-vec2(mid,base+rise*hash(own*2.3)))/s;
-  float turn=hash(own*9.1)<.5?-1.:1.;
+  if(.02+.98*rolled(own,0)>part) return vec4(0.);
+  float s=min(size*(ring==2?.55+.95*rolled(own,1):.74+.52*rolled(own,1)),wide*.5), mid=(floor(p.x/wide)+.5)*wide+(rolled(own,2)-.5)*1.9*(wide*.5-s);
+  vec2 q=(p-vec2(mid,base+rise*rolled(own,3)))/s;
+  float turn=rolled(own,4)<.5?-1.:1.;
   vec2 on=vec2(q.x*.5*turn+.5,q.y+${FOOT});
   if(abs(q.x)>=1.) return vec4(0.);
 #if AS_CARD
@@ -68,7 +76,7 @@ vec4 tuft(vec2 p, vec2 to, vec2 by, int ring, float base, float rise, float size
 #endif
   if(on.y<=0.||on.y>=1.) return vec4(0.);
   at=vec3(1.,q)*s/there.z;
-  vec4 w=textureLod(wool,vec3(on,float(HANGS[int(id)+(ring==0?0:ring==1?9:23)])),max(log2(px/s*256.),blur));
+  vec4 w=textureLod(wool,vec3(on,float(HANGS[int(id+.5)+(ring==0?0:ring==1?9:23)])),max(log2(px/s*256.),blur));
   return turn<0.?w.grba:w;
 }
 /** Wool in the light. l is towards the sun as somebody sees it who looks at the cloud: right, up, and to himself. How much of it is here (w): its edge is a few points wide, px of its own size each. */
@@ -243,7 +251,7 @@ vec3 heaven(vec3 d, float px){
   if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.42),w.a); }
   w=tuft(p,to,by,1,.07,.08,.15*more,part*.7,px,SMOOTH,at);
   if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.18),w.a); }
-  w=tuft(p,to,by,0,.12,.07,.285*more,part,px,SMOOTH,at);
+  w=tuft(p,to,by,0,.12,.07,.262*more,part,px,SMOOTH,at);
   if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.05),w.a); }
 #endif
   return c;

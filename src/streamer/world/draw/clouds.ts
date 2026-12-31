@@ -2,6 +2,7 @@
 // have as many fibres as it likes; in the sky (sky.ts) it is one look into a tile. A tile knows how a cloud looks in light from the right (red), from the left (green) and from above (blue), and
 // in alpha how deep a point lies in the wool: half is its edge.
 import { FULL, pass, whole, type GL } from './gpu'
+import { rolling } from './marks'
 import { TOOLS } from './relief'
 
 type Lump = readonly [x: number, y: number, r: number, before?: number]
@@ -10,13 +11,13 @@ const CLOUDS: readonly (readonly Lump[])[] = [
   [[-0.7, 0.13, 0.15], [-0.44, 0.24, 0.24], [-0.08, 0.35, 0.33], [0.28, 0.24, 0.26], [0.56, 0.19, 0.2], [0.78, 0.1, 0.11]],
   [[-0.76, 0.14, 0.13], [-0.5, 0.31, 0.29], [-0.14, 0.2, 0.22], [0.14, 0.25, 0.22], [0.42, 0.17, 0.18], [0.67, 0.11, 0.12]],
   [[-0.38, 0.17, 0.2], [-0.06, 0.24, 0.25], [0.3, 0.18, 0.2], [-0.2, 0.46, 0.2], [0.12, 0.5, 0.23], [0.02, 0.68, 0.13]],
-  [[-0.58, 0.13, 0.14], [-0.3, 0.17, 0.18], [0.02, 0.2, 0.19], [0.32, 0.15, 0.16], [0.6, 0.12, 0.13]],
+  [[-0.62, 0.13, 0.14], [-0.38, 0.2, 0.2], [-0.08, 0.25, 0.24], [0.22, 0.2, 0.21], [0.47, 0.15, 0.16], [0.68, 0.1, 0.1]],
   [[-0.72, 0.14, 0.16], [-0.42, 0.32, 0.27], [-0.05, 0.17, 0.2], [0.3, 0.37, 0.3], [0.66, 0.18, 0.19], [0.1, 0.12, 0.16, 0.12]],
-  [[-0.8, 0.09, 0.09], [-0.56, 0.14, 0.15], [-0.26, 0.2, 0.2], [0.1, 0.17, 0.18], [0.4, 0.27, 0.24], [0.74, 0.14, 0.14]],
+  [[-0.76, 0.1, 0.11], [-0.54, 0.17, 0.18], [-0.24, 0.24, 0.24], [0.08, 0.19, 0.2], [0.36, 0.3, 0.27], [0.67, 0.17, 0.17]],
   [[-0.46, 0.22, 0.23], [-0.12, 0.16, 0.19, 0.08], [-0.16, 0.44, 0.22], [0.2, 0.28, 0.27], [0.52, 0.15, 0.17]],
   [[-0.34, 0.16, 0.17], [0, 0.25, 0.25], [0.33, 0.14, 0.15]],
   [[-0.66, 0.16, 0.17], [-0.36, 0.2, 0.2], [-0.08, 0.36, 0.24], [0.2, 0.52, 0.22], [0.2, 0.2, 0.22], [0.5, 0.24, 0.21], [0.76, 0.12, 0.12]],
-  [[-0.7, 0.2, 0.2], [-0.4, 0.13, 0.15], [-0.14, 0.15, 0.16], [0.14, 0.13, 0.14], [0.44, 0.25, 0.25], [0.76, 0.12, 0.13]],
+  [[-0.66, 0.2, 0.21], [-0.38, 0.17, 0.19], [-0.12, 0.17, 0.18], [0.14, 0.18, 0.19], [0.42, 0.28, 0.27], [0.72, 0.14, 0.15]],
   [[-0.42, 0.24, 0.25], [-0.04, 0.4, 0.29], [0.34, 0.3, 0.26], [-0.14, 0.13, 0.17, 0.14], [0.16, 0.15, 0.18, 0.12], [0.62, 0.13, 0.13], [-0.7, 0.11, 0.11]],
   [[-0.5, 0.12, 0.13], [-0.24, 0.26, 0.22], [0.08, 0.14, 0.17], [0.3, 0.12, 0.13], [0.72, 0.17, 0.12]],
   [[-0.6, 0.18, 0.19], [-0.26, 0.3, 0.26], [0.12, 0.26, 0.25], [0.44, 0.38, 0.22], [0.5, 0.14, 0.17], [0.76, 0.24, 0.13]],
@@ -30,7 +31,21 @@ const CLOUDS: readonly (readonly Lump[])[] = [
     [-1.1, 0.04, 0.2], [-0.02, 0, 0.2], [0.55, 0.05, 0.2]],
 ]
 export const MANY = CLOUDS.length, BANK = MANY - 1
-const MOST = 16, WIDE = 512, HIGH = 256, HAIRS = 12
+/** The first so many are only clouds, and on each of their large lumps sit some small ones: a row of balls that are all alike is no cloud. */
+const PLAIN = 13
+function* fluffed(cloud: readonly Lump[], seed: number): Generator<Lump> {
+  yield* cloud
+  const dice = rolling(seed)
+  for (const [x, y, r, before = 0] of cloud) {
+    const many = r > 0.23 ? 4 : r > 0.15 ? 3 : 0
+    // All round its upper side and out before it, each half as large or more, so that none looks like an ear.
+    for (let i = 0; i < many; i++) {
+      const a = -0.55 + ((i + 0.2 + 0.6 * dice()) / many) * 4.25, size = r * (0.46 + 0.2 * dice()), out = r * (0.5 + 0.18 * dice())
+      yield [x + Math.cos(a) * out, y + Math.sin(a) * out, size, before + r * (0.25 + 0.3 * dice())]
+    }
+  }
+}
+const MOST = 36, WIDE = 512, HIGH = 256, HAIRS = 12
 /** Under its foot so much of a tile is left for what hangs down; and how far from its edge alpha still tells the distance. */
 export const FOOT = 0.14, REACH = 0.08
 
@@ -57,7 +72,7 @@ void main(){
   // Pulled by hand: nothing round is quite round.
   vec2 q=at+(vec2(hills(big,ivec2(7),seed),hills(big,ivec2(7),seed+1))-.5)*.05+(vec2(hills(big,ivec2(19),seed+2),hills(big,ivec2(19),seed+3))-.5)*.022;
   float f1=fibres(at+3.,float(seed)+5.,.007), f2=fibres(at.yx+3.,float(seed)+9.,.005);
-  float d=9., sum=1e-5, k_=22.;
+  float d=9., sum=1e-5, k_=34.;
   vec3 n=vec3(0.), n0=vec3(0.,0.,1.);
   float z=0.;
   for(int i=0;i<${MOST};i++){
@@ -147,13 +162,14 @@ export function* clouds(gl: GL): Generator<void, WebGLTexture, void> {
   gl.texParameteri(t, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
   yield
   for (const [i, cloud] of CLOUDS.entries()) {
+    const all = i < PLAIN ? [...fluffed(cloud, 91 + i * 7)] : cloud
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, i)
     gl.viewport(0, 0, WIDE, HIGH)
     for (const what of [gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE]) gl.disable(what)
     whole(gl)
     program.use()
-    gl.uniform4fv(program.at('lumps[0]'), Float32Array.from({ length: MOST * 4 }, (_, k) => cloud[k >> 2]?.[k & 3] ?? 0))
+    gl.uniform4fv(program.at('lumps[0]'), Float32Array.from({ length: MOST * 4 }, (_, k) => all[k >> 2]?.[k & 3] ?? 0))
     gl.uniform1i(program.at('seed'), 20 + i * 31)
     gl.uniform1f(program.at('round_'), +(i === BANK))
     gl.drawArrays(gl.TRIANGLES, 0, 3)
