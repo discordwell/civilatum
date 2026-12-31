@@ -17,7 +17,7 @@ const RAD = Math.PI / 180
 /** Where the great peak stands (draw/alp/peaks.ts), in degrees from the east over the south. */
 const PEAK = 80
 const sized = (f: Frame, k: number): Frame => ({ o: f.o, x: [f.x[0] * k, f.x[1] * k, f.x[2] * k], y: [f.y[0] * k, f.y[1] * k, f.y[2] * k], z: [f.z[0] * k, f.z[1] * k, f.z[2] * k] })
-export const REVEALS: { map: () => Promise<MapDef>; style: Style; director: (w: World, create: Loaded['create']) => (t: number, shape: number) => Shown } = {
+export const REVEALS: { map: () => Promise<MapDef>; style: Style; /** `life`: the same seconds, but these go on while the show waits for its button. */ director: (w: World, create: Loaded['create']) => (t: number, life: number, shape: number) => Shown } = {
   map: () => import('../../world/alp/map').then((m) => m.alp),
   style: 'alp',
   director(w, create) {
@@ -28,20 +28,20 @@ export const REVEALS: { map: () => Promise<MapDef>; style: Style; director: (w: 
     // Out of the cloud in the south-west, over the sea of them; over the edge, low over the grass, and up behind him. Which way it looks, in degrees from the east over the south, and how far up.
     const way: readonly [V3, V3, V3, V3] = [[-336, -13, 262], [-236, 52, 306], [-92, 30, 160], [H[0] - 2.5, H[1] + 2.9, H[2] - 8.9]]
     const arrives = launch.title - 0.15
-    return (t, shape) => {
+    return (t, life, shape) => {
       const u = 1 - (1 - smooth((t - launch.over + 0.35) / (arrives - launch.over + 0.35))) ** 1.35, v = 1 - u
       const at = [0, 1, 2].map((i) => way[0][i]! * v ** 3 + 3 * way[1][i]! * u * v * v + 3 * way[2][i]! * u * u * v + way[3][i]! * u ** 3) as unknown as V3
       const round = (60 + (PEAK + 2 - 60) * u * u) * RAD, up = (-1 - 12 * u * v + 3.5 * u) * RAD
-      s.tick = 900 + Math.floor(t * 60)
+      s.tick = 900 + Math.floor(life * 60)
       // Whoever stands about looks round for us by himself (hero/); whoever rolls looks where he goes: there he has seen something, and has forgotten that he has come to rest.
-      s.ride = { ...newWheel({ at: H, yaw: -PEAK * RAD }), v: t > arrives ? 0.2 : 2.4, turn: 2.2 + 0.05 * Math.sin(t * 2.1), lean: 0.02 * Math.sin(t * 1.7) }
+      s.ride = { ...newWheel({ at: H, yaw: -PEAK * RAD }), v: t > arrives ? 0.2 : 2.4, turn: 2.2 + 0.05 * Math.sin(life * 2.1), lean: 0.02 * Math.sin(life * 1.7) }
       // He has heard somebody come.
-      s.act = t > arrives ? { kind: 'look', tick: 900 + Math.floor(arrives * 60) } : null
+      s.act = t > arrives ? { kind: 'look', tick: 900 + Math.floor((arrives + life - t) * 60) } : null
       return {
         s, look: { hour: light },
         eye: { at, aim: add(at, [Math.cos(up) * Math.cos(round), Math.sin(up), Math.cos(up) * Math.sin(round)], 20), up: [0, 1, 0], wide: shape < 1.5 ? 1.05 : 0.86 },
         // He is large here, as an ox is to a mouse, and has seen it all before.
-        more: (sink) => void greg(sink, sized(turned(ox, 2.5), 3.2), t * 0.6, null),
+        more: (sink) => void greg(sink, sized(turned(ox, 2.5), 3.2), life * 0.6, null),
       }
     }
   },

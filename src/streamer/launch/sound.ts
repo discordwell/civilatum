@@ -132,15 +132,15 @@ export function launchScore(): Beat[] {
   add(launch.upload, (o, t) => click(o, t, 0.4))
   for (let i = 0; i < 17; i++) {
     const u = i / 17
-    add(launch.upload + 0.2 + (launch.stuck - launch.upload - 0.25) * (u < 0.5 ? u * 0.8 : 0.2 + u * 0.8), (o, t) => tone(o, { t, f: 620 + i * 34, type: 'triangle', a: 0.002, d: 0.035, peak: 0.075 }))
+    add(launch.upload + 0.2 + (launch.stuck - launch.upload - 0.25) * (u < 0.5 ? u * 0.8 : 0.2 + u * 0.8), (o, t) => tone(o, { t, f: 620 + i * 34, type: 'triangle', a: 0.002, d: 0.035, peak: 0.13 }))
   }
   add(launch.stuck, (o, t) => tone(o, { t, f: 175, type: 'square', a: 0.002, hold: 0.05, d: 0.05, peak: 0.07, lp: 900 }))
 
   // It finds one; another; and then no end of them.
   const found = (t: number, i: number, peak: number): void => add(t, (o, at) => tone(o, { t: at, f: mtof([76, 76, 79, 81, 83][i % 5]! + 12 * Math.floor(i / 34)), type: 'square', a: 0.001, d: 0.03, peak, lp: 3600, pan: r() * 0.5 - 0.25 }))
-  FOUND.forEach((t, i) => found(t, i, 0.075))
+  FOUND.forEach((t, i) => found(t, i, 0.13))
   const last = FOUND.at(-1)!
-  for (let i = 0; i < 46; i++) found(last + (launch.greg - 0.12 - last) * (i / 46) ** 0.8, i, 0.045)
+  for (let i = 0; i < 46; i++) found(last + (launch.greg - 0.12 - last) * (i / 46) ** 0.8, i, 0.075)
   add(launch.greg, (o, t) => tone(o, { t, f: 147, to: 139, glide: 0.2, type: 'triangle', a: 0.004, hold: 0.1, d: 0.3, peak: 0.24 }))
   for (const late of [0.2, 0.52, 0.84, 1.3, 1.65, 2]) add(launch.greg + late, chew)
   add(launch.unticks, (o, t) => click(o, t, 0.5))
@@ -174,8 +174,8 @@ export function launchScore(): Beat[] {
   add(launch.opens, (o, t) => {
     const to = launch.over - launch.opens, over = launch.back - launch.over
     noise(o, { t, a: to, hold: 0.2, d: 1.6, peak: 0.2, bp: 340, bpTo: 1500, q: 0.6, send: 0.3 })
-    noise(o, { t: t + to * 0.6, a: 1.2, hold: over - 1.6, d: 1.4, peak: 0.07, bp: 620, bpTo: 420, q: 0.7, pan: -0.4, send: 0.2 })
-    noise(o, { t: t + to + 0.4, a: 1.6, hold: over - 2.6, d: 1.2, peak: 0.045, bp: 1100, bpTo: 760, q: 1.1, pan: 0.5, send: 0.3 })
+    noise(o, { t: t + to * 0.6, a: 1.2, hold: over - 1.6, d: 1.4, peak: 0.21, bp: 620, bpTo: 420, q: 0.7, pan: -0.4, send: 0.2 })
+    noise(o, { t: t + to + 0.4, a: 1.6, hold: over - 2.6, d: 1.2, peak: 0.13, bp: 1100, bpTo: 760, q: 1.1, pan: 0.5, send: 0.3 })
   })
   add(launch.title, (o, t) => {
     chordOf(o, t, [43, 55, 62, 67, 71, 74, 79], 0.9, 0.075)

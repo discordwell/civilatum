@@ -115,7 +115,7 @@ function Scenes() {
   return <div className="sm-root ln-part" data-solo={solo}>
     <div className="ln-stage">
       {scene === 'show' && <div className="ln-monitor">
-        {built && <LaunchShow at={shown.t} asks={shown.asks} waited={shown.waited} onPress={onPress} l={l} name={name} face={face} run={run} still={quiet} late={params.has('drawn') ? -1 : Infinity}/>}
+        {built && <LaunchShow at={shown.t} life={at} asks={shown.asks} waited={shown.waited} onPress={onPress} l={l} name={name} face={face} run={run} still={quiet} late={params.has('drawn') ? -1 : Infinity}/>}
       </div>}
       {scene === 'site' && <AllPlaying at={t} name={name} playing={playing} still={reduced}/>}
       {scene === 'card' && <EndingCard game={<TitleCard build="bigCheese" at={still + t}/>}

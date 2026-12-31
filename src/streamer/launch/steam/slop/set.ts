@@ -164,17 +164,17 @@ export function* slopSet(g: Loaded): Generator<void, { world: World; dress: (hat
   going.forEach(({ p }, i) => { p.goes = goesAt(i + FINDS.length, many) })
   for (const o of order) if (o.stays) o.p.goes = Infinity
   // Whatever has no loose piece of its own goes at once, a few of them together: each time some have gone the great shadow is drawn anew.
-  const gone = blocks.map(({ b, goes }): Block => {
-    const tick = tickOf(Math.ceil(goes * 9) / 9 + 0.04)
-    return { ...b, there: (s) => s.tick < tick }
+  const clock = { t: 0 }, gone = blocks.map(({ b, goes }): Block => {
+    const at = Math.ceil(goes * 9) / 9 + 0.04
+    return { ...b, there: () => clock.t < at }
   })
   const world: World = { ...w, land, blocks: gone, copies: stays, loose, actors: [], waters: w.waters.filter(({ box }) => !!box && Math.hypot((box[0] + box[2]) / 2, (box[1] + box[3]) / 2) > MEADOW), rails: [], airs: [], hats: [], lures: [], lenses: [] }
   delete (world as { mark?: number }).mark
-  return { world, dress: (hats) => putTogether(g, world, w.land, pieces, blocks, hats, many) }
+  return { world, dress: (hats) => putTogether(g, world, w.land, pieces, blocks, clock, hats, many) }
 }
 
 const white: RGB = hex(0xfffdf4)
-function putTogether({ create }: Loaded, world: World, old: Land, pieces: Piece[], blocks: readonly { at: V3; r: number; goes: number }[], hats: readonly string[], many: number) {
+function putTogether({ create }: Loaded, world: World, old: Land, pieces: Piece[], blocks: readonly { at: V3; r: number; goes: number }[], clock: { t: number }, hats: readonly string[], many: number) {
   const ground = heightOf(world.land)
   /** So many metres to the right of the middle of the meadow, away from the eye, and off the ground. */
   const spot = (x: number, z: number, up = 0): V3 => {
@@ -197,8 +197,10 @@ function putTogether({ create }: Loaded, world: World, old: Land, pieces: Piece[
   }
   const swells = (age: number): number => (age <= 0 ? 1 : age >= GOES ? 0 : age < GOES * 0.5 ? 1 + 0.32 * (age / GOES) * 2 : 1.32 * (1 - (age / GOES - 0.5) * 2))
 
-  function to(t: number): State {
-    s.tick = tickOf(t)
+  /** `life`: the same seconds, but these go on while the show waits for a button. */
+  function to(t: number, life: number): State {
+    clock.t = t
+    s.tick = tickOf(life)
     if (t < was) done = 0
     const again = t < was || was < 0
     was = t
@@ -219,8 +221,8 @@ function putTogether({ create }: Loaded, world: World, old: Land, pieces: Piece[
     const at = spot(HE.x, HE.z), quiet = t > launch.sunk + 0.1
     // He stands half to us, and when nothing else is left he looks at the ox.
     const to = spot(OX.x, OX.z), turns = smooth((t - launch.sunk - 0.55) / 0.3), other = Math.atan2(at[2] - to[2], to[0] - at[0]), yaw = FACES + 34 * RAD
-    s.ride = { ...newWheel({ at, yaw: yaw + Math.atan2(Math.sin(other - yaw), Math.cos(other - yaw)) * turns }), turn: 2.1 + 0.06 * Math.sin(t * 2.4), v: 0.2 }
-    s.act = quiet && !turns ? { kind: 'look', tick: tickOf(launch.sunk) } : null
+    s.ride = { ...newWheel({ at, yaw: yaw + Math.atan2(Math.sin(other - yaw), Math.cos(other - yaw)) * turns }), turn: 2.1 + 0.06 * Math.sin(life * 2.4), v: 0.2 }
+    s.act = quiet && !turns ? { kind: 'look', tick: tickOf(launch.sunk + life - t) } : null
     return s
   }
 
@@ -241,10 +243,10 @@ function putTogether({ create }: Loaded, world: World, old: Land, pieces: Piece[
   }
   return {
     world, to, eye: eyes, look: { style: 'trash', many: [over], weather: AIR } as Look,
-    more(sink: Sink, t: number, shot: Shot): void {
+    more(sink: Sink, t: number, life: number, shot: Shot): void {
       for (const { f, at, goes } of finds) {
         const k = swells(t - goes) * (f.size ?? 1)
-        if (k > 0) f.draw(sink, sized(turned(at, FACES + f.turn * RAD), k), t)
+        if (k > 0) f.draw(sink, sized(turned(at, FACES + f.turn * RAD), k), life)
         puff(sink, add(at, [0, 1, 0], f.high / 2), f.half * 1.1, t - goes)
       }
       for (const { at, r, goes } of puffs) {
@@ -252,7 +254,7 @@ function putTogether({ create }: Loaded, world: World, old: Land, pieces: Piece[
         if (t - goes < PUFF && r / Math.hypot(at[0] - shot.at[0], at[1] - shot.at[1], at[2] - shot.at[2]) > 0.012) puff(sink, at, Math.min(5, r * 0.8), t - goes)
       }
       const o = spot(OX.x, OX.z)
-      greg(sink, turned(o, FACES + (t < launch.take + 0.6 ? 26 : -38) * RAD), t, t < launch.take + 0.6 ? shot.at : null)
+      greg(sink, turned(o, FACES + (t < launch.take + 0.6 ? 26 : -38) * RAD), life, t < launch.take + 0.6 ? shot.at : null)
     },
     /** Where in the picture each of those is that have been found by then, the last one only while he is looked at. */
     marks(t: number, found: readonly number[], shot: Shot): (Mark | null)[] {

@@ -17,6 +17,8 @@ import './steam/shop.css'
 export interface LaunchShowProps {
   /** Second of the show (timing.ts `showAt`), the button that can be pressed now, and for how long the show has stood still for it. */
   at: number
+  /** Seconds since the second P: these do not wait. */
+  life?: number
   asks: Button | null
   waited: number
   onPress?: () => void
@@ -77,7 +79,7 @@ function placed({ on, all }: { on: Rect; all: number }, { w, h, k, x, y }: Fit):
   return { left: to(x + on.x * k, 0), top: to(y + on.y * k, 0), width: to(on.w * k, w), height: to(on.h * k, h) }
 }
 
-export function LaunchShow({ at: now, asks, waited, onPress, l, name, face, run = { seed: 1, hats: [] }, late, leaves, still: quiet }: LaunchShowProps) {
+export function LaunchShow({ at: now, life = now, asks, waited, onPress, l, name, face, run = { seed: 1, hats: [] }, late, leaves, still: quiet }: LaunchShowProps) {
   const still = useStill() || !!quiet
   const at = still ? stillAt(now) : now
   const { box, fit } = useFit()
@@ -101,7 +103,7 @@ export function LaunchShow({ at: now, asks, waited, onPress, l, name, face, run 
               {at < launch.check ? <Upload t={at}/> : at < launch.opens + 1 ? <Check t={at} asks={asks} waited={waited} onPress={onPress}/> : shop ? <Shop t={at} l={l} name={name}/> : <Ready t={at} asks={asks} waited={waited} onPress={onPress}/>}
             </div>}
             <div className="st-picture" hidden={!where} style={on}>
-              <Pictures t={at} now={now} w={fit.w} h={fit.h} bw={on.width} bh={on.height} still={still} run={run} late={late}/>
+              <Pictures t={at} life={life} w={fit.w} h={fit.h} bw={on.width} bh={on.height} still={still} run={run} late={late}/>
             </div>
             <div className="st-sheet st-front" style={sheet}><Arrow t={at}/><Left t={at}/><Title t={at}/></div>
           </div>}

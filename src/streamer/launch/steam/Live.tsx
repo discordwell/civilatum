@@ -46,8 +46,10 @@ const FREE = 0.66, BESIDE = 0.18, LEAST = 3, MOST = 90
 const LATE = 0.5
 const NAMES = [...SLOP.first, SLOP.greg]
 
-export function Live({ t: second, w, h, bw, bh, run, ready, small, still, late, onShown }: {
+export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, late, onShown }: {
   t: number
+  /** The same seconds, but these go on while the show waits for a button. */
+  life: number
   /** The window, in CSS pixels: they are painted for that, and what the page gives them is cut out of it. */
   w: number
   h: number
@@ -67,8 +69,8 @@ export function Live({ t: second, w, h, bw, bh, run, ready, small, still, late, 
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [marks, mark] = useState<(Mark | null)[]>([])
-  const now = useRef({ second, w, h, small, still, onShown })
-  now.current = { second, w, h, small, still, onShown }
+  const now = useRef({ second, life, w, h, small, still, onShown })
+  now.current = { second, life, w, h, small, still, onShown }
   const throws = useThrows()
   useEffect(() => {
     const { g, slop: clutter } = ready, holder = box.current!, slop = clutter.dress(run.hats.slice(-2)), sink = new Moving()
@@ -97,12 +99,12 @@ export function Live({ t: second, w, h, bw, bh, run, ready, small, still, late, 
       if (clutter.on.done) ready.alp?.on.work(until)
     }
     const opened = now.current.second
-    let last = performance.now()
+    let last = performance.now(), painted = ''
     let id = requestAnimationFrame(throws(function loop(time) {
       id = requestAnimationFrame(throws(loop))
       const took = Math.max(0, time - last)
       last = time
-      const { second: t, w, h } = now.current, shape = w / h, what = t < launch.upload ? 'button' : t < launch.over ? 'slop' : 'alp'
+      const { second: t, life, w, h, small } = now.current, shape = w / h, what = t < launch.upload ? 'button' : t < launch.over ? 'slop' : 'alp'
       if (loan && t >= launch.upload) {
         loan.back()
         loan = null
@@ -111,6 +113,10 @@ export function Live({ t: second, w, h, bw, bh, run, ready, small, still, late, 
       work(performance.now() + Math.min(MOST, Math.max(LEAST, took * (seen && there === what ? BESIDE : FREE))))
       const begun = what === 'button' ? 0 : what === 'slop' ? launch.check : launch.over + 1.6 // the cloud is thick for as long
       if (!seen || (there !== what && t > begun + LATE && t > opened + late)) return
+      // Nothing has moved: a pause costs nothing.
+      const is = [t, life, w, h, small].join()
+      if (there === what && is === painted) return
+      painted = is
       if (what === 'button') {
         if (!loan || !button || loan.warming) return
         const s = button.to(t)
@@ -120,15 +126,15 @@ export function Live({ t: second, w, h, bw, bh, run, ready, small, still, late, 
       if (what === 'slop') {
         const { on } = clutter
         if (!on.done) return
-        const s = slop.to(t), eye = slop.eye(t, shape)
-        draw(on.canvas, on.painter, { w: on.world, s, eye, look: slop.look, more: (to, from) => slop.more(to, t, from) })
+        const s = slop.to(t, life), eye = slop.eye(t, shape)
+        draw(on.canvas, on.painter, { w: on.world, s, eye, look: slop.look, more: (to, from) => slop.more(to, t, life, from) })
         // Not by what the painter hands back: that is for the size its canvas has on the page.
         mark(t < launch.take ? slop.marks(t, FOUND, lens(eye, w, h)) : [])
         return say(what, on.canvas)
       }
       const { alp } = ready
       if (!alp?.on.done) return
-      const { s, eye, look, more } = alp.shows(t, shape)
+      const { s, eye, look, more } = alp.shows(t, life, shape)
       draw(alp.on.canvas, alp.on.painter, { w: alp.on.world, s, eye, look: { style: REVEALS.style, ...look }, more })
       say(what, alp.on.canvas)
     }))

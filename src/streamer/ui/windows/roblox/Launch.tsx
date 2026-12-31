@@ -35,7 +35,7 @@ function useScore(at: number): void {
 }
 
 export function Launch({ s, out }: { s: GameState; out: Out }) {
-  const { t, asks, waited } = showAt(out, out.at + useSince(s, out.at)), at = Math.min(launch.end, t)
+  const life = useSince(s, out.at), { t, asks, waited } = showAt(out, out.at + life), at = Math.min(launch.end, t)
   const { name } = useChannel()
   useScore(at)
   const over = at >= launch.slam
@@ -46,7 +46,7 @@ export function Launch({ s, out }: { s: GameState; out: Out }) {
     const { hats = [], level } = carried(s, TIERS.at(-1)!.tier)
     return { seed: s.seed, hats, level }
   }, [])
-  return <LaunchShow at={at} asks={s.clock.paused ? null : asks} waited={waited} onPress={() => act({ type: 'build/press' })} l={out} name={name} face={<FaceOut s={s} />} run={run} leaves={mayLeave()} />
+  return <LaunchShow at={at} life={life} asks={s.clock.paused ? null : asks} waited={waited} onPress={() => act({ type: 'build/press' })} l={out} name={name} face={<FaceOut s={s} />} run={run} leaves={mayLeave()} />
 }
 
 /** The room: its light is what the picture has. Dim beside the page, green while it goes, white over the clouds, out while nothing happens; it warms while they roll in, holds its breath, and is gold. */

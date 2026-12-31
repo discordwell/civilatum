@@ -34,7 +34,8 @@ type Shown = Pick<Launch, 'at' | 'take' | 'release'>
 export type Button = 'take' | 'release'
 const BUTTONS: readonly (readonly [Button, from: number, waits: number])[] = [['take', launch.asks, launch.take], ['release', launch.asksAgain, launch.release]]
 
-/** Which second of the show it is at second `sec` of the stream's clock; which button can be pressed in it, and for how long the show has stood still for that one. */
+/** Which second of the show it is at second `sec` of the stream's clock; which button can be pressed in it, and for how long the show has stood still for that one. What only lives in the pictures
+ * goes by the stream's own seconds and does not wait. */
 export function showAt(l: Shown, sec: number): { t: number; asks: Button | null; waited: number } {
   let t = sec - l.at
   for (const [b, from, waits] of BUTTONS) {
