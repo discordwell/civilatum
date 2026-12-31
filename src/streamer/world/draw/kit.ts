@@ -3,6 +3,7 @@
 import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Style, World } from '../types'
 import { above, fromAbove } from './above'
+import { clouds } from './clouds'
 import { cover } from './cover'
 import { crowd } from './crowd'
 import { CUT_GROUND, CUT_SHADOW, cutter } from './cuts'
@@ -11,7 +12,6 @@ import { FULL, pass, readyWhole, target, troubles, type GL } from './gpu'
 import { ground } from './ground'
 import { lens } from './lens'
 import { bays } from './bay'
-import { clouds } from './clouds'
 import { AIR, air } from './light'
 import { marks } from './marks'
 import { MOTE_FRAGMENT, MOTE_VERTEX } from './motes'
@@ -98,8 +98,9 @@ export function kit(gl: GL) {
   gl.samplerParameteri(plain, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
   gl.samplerParameteri(plain, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
   gl.bindSampler(METRES, plain)
-  const drawing = marks(gl), baking = reliefs(gl), carding = clouds(gl)
-  let tiles: WebGLTexture | null = null, relief: WebGLTexture | null = null, wool: WebGLTexture | null = null
+  const drawing = marks(gl), baking = reliefs(gl), spinning = clouds(gl)
+  let wool: WebGLTexture | null = null
+  let tiles: WebGLTexture | null = null, relief: WebGLTexture | null = null
   const he = skin(gl)
   const parts = {
     skin: he, troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl), pools: pools(gl, stream(gl), stream(gl)),
@@ -128,14 +129,13 @@ export function kit(gl: GL) {
         else yield
       }
       while (!wool) {
-        const next = carding.next()
+        const next = spinning.next()
         if (next.done) wool = next.value
         else yield
       }
     },
-    relief: () => relief,
-    /** The clouds. */
     wool: () => wool,
+    relief: () => relief,
     tiles() {
       for (const _ of this.load());
       return tiles
@@ -163,8 +163,8 @@ export function kit(gl: GL) {
     dispose() {
       this.map?.dispose()
       gl.deleteTexture(tiles)
-      gl.deleteTexture(relief)
       gl.deleteTexture(wool)
+      gl.deleteTexture(relief)
       gl.deleteSampler(plain)
       for (const p of Object.values(parts)) p.dispose()
       for (const p of [...Object.values(flat), ...Object.values(holed), ...[...styles.values()].flatMap(({ above: a, ...s }) => [...Object.values(s), ...Object.values(a ?? {})])]) p?.dispose()

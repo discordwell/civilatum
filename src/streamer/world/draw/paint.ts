@@ -264,8 +264,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** The sky, behind everything there is already. */
   function heaven(k: Kit, set: Programs, begin: (p: Pass) => void, view: View) {
     begin(set.sky)
-    bindTexture(gl, 9, k.wool(), gl.TEXTURE_2D_ARRAY)
-    gl.uniform1i(set.sky.at('wool'), 9)
+    if (set.sky.at('wool')) {
+      bindTexture(gl, 9, k.wool(), gl.TEXTURE_2D_ARRAY)
+      gl.uniform1i(set.sky.at('wool'), 9)
+    }
     gl.uniformMatrix3fv(set.sky.at('rays'), false, rays(view))
     gl.depthFunc(gl.LEQUAL)
     whole(gl)

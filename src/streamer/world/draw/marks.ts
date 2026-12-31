@@ -11,7 +11,7 @@ type Ctx = CanvasRenderingContext2D
 const DARK = '#f00', LIGHT = '#0f0'
 type Dice = () => number
 
-export const rolling = (seed: number): Dice => () => {
+const rolling = (seed: number): Dice => () => {
   seed = (seed + 0x6d2b79f5) | 0
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t

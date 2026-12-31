@@ -1,183 +1,112 @@
-// The clouds, before they hang in the sky: cotton wool, pulled into lumps and glued on by a child. The graphics card makes each once, while the page loads, a tile for each of them, so it may
-// have as many fibres as it likes; in the sky (sky.ts) it is one look into a tile. A tile knows how a cloud looks in light from the right (red), from the left (green) and from above (blue), and
-// in alpha how deep a point lies in the wool: half is its edge.
+// A tray of little handfuls of cotton. Made once, like the relief of the cardboard, then lit in sky.ts.
 import { FULL, pass, whole, type GL } from './gpu'
-import { rolling } from './marks'
-import { TOOLS } from './relief'
 
-type Lump = readonly [x: number, y: number, r: number, before?: number]
-/** A cloud is two wide, from -1 to 1, and rests on 0; no lump is over 0.8. A lump that is smaller than nothing is a bite out of it, and under 0.1 only a hole in it. */
-const CLOUDS: readonly (readonly Lump[])[] = [
-  [[-0.7, 0.13, 0.15], [-0.44, 0.24, 0.24], [-0.08, 0.35, 0.33], [0.28, 0.24, 0.26], [0.56, 0.19, 0.2], [0.78, 0.1, 0.11]],
-  [[-0.76, 0.14, 0.13], [-0.5, 0.31, 0.29], [-0.14, 0.2, 0.22], [0.14, 0.25, 0.22], [0.42, 0.17, 0.18], [0.67, 0.11, 0.12]],
-  [[-0.38, 0.17, 0.2], [-0.06, 0.24, 0.25], [0.3, 0.18, 0.2], [-0.2, 0.46, 0.2], [0.12, 0.5, 0.23], [0.02, 0.68, 0.13]],
-  [[-0.62, 0.13, 0.14], [-0.38, 0.2, 0.2], [-0.08, 0.25, 0.24], [0.22, 0.2, 0.21], [0.47, 0.15, 0.16], [0.68, 0.1, 0.1]],
-  [[-0.72, 0.14, 0.16], [-0.42, 0.32, 0.27], [-0.05, 0.17, 0.2], [0.3, 0.37, 0.3], [0.66, 0.18, 0.19], [0.1, 0.12, 0.16, 0.12]],
-  [[-0.76, 0.1, 0.11], [-0.54, 0.17, 0.18], [-0.24, 0.24, 0.24], [0.08, 0.19, 0.2], [0.36, 0.3, 0.27], [0.67, 0.17, 0.17]],
-  [[-0.46, 0.22, 0.23], [-0.12, 0.16, 0.19, 0.08], [-0.16, 0.44, 0.22], [0.2, 0.28, 0.27], [0.52, 0.15, 0.17]],
-  [[-0.34, 0.16, 0.17], [0, 0.25, 0.25], [0.33, 0.14, 0.15]],
-  [[-0.66, 0.16, 0.17], [-0.36, 0.2, 0.2], [-0.08, 0.36, 0.24], [0.2, 0.52, 0.22], [0.2, 0.2, 0.22], [0.5, 0.24, 0.21], [0.76, 0.12, 0.12]],
-  [[-0.66, 0.2, 0.21], [-0.38, 0.17, 0.19], [-0.12, 0.17, 0.18], [0.14, 0.18, 0.19], [0.42, 0.28, 0.27], [0.72, 0.14, 0.15]],
-  [[-0.42, 0.24, 0.25], [-0.04, 0.4, 0.29], [0.34, 0.3, 0.26], [-0.14, 0.13, 0.17, 0.14], [0.16, 0.15, 0.18, 0.12], [0.62, 0.13, 0.13], [-0.7, 0.11, 0.11]],
-  [[-0.5, 0.12, 0.13], [-0.24, 0.26, 0.22], [0.08, 0.14, 0.17], [0.3, 0.12, 0.13], [0.55, 0.13, 0.1]],
-  [[-0.6, 0.18, 0.19], [-0.26, 0.3, 0.26], [0.12, 0.26, 0.25], [0.44, 0.38, 0.22], [0.5, 0.14, 0.17], [0.76, 0.24, 0.13]],
-  // And three that look like something: a duck, a cheese, a hand. Nobody says so.
-  [[-0.1, 0.27, 0.27], [-0.36, 0.27, 0.21], [0.18, 0.27, 0.24], [-0.56, 0.38, 0.13], [-0.68, 0.47, 0.075], [0.34, 0.44, 0.15], [0.38, 0.6, 0.19, 0.05], [0.56, 0.57, 0.085], [0.65, 0.55, 0.07], [-0.2, 0.33, 0.17, 0.14]],
-  [[0, 0.38, 0.33], [-0.16, 0.24, 0.21], [0.13, 0.22, 0.2], [-0.17, 0.52, 0.21], [0.22, 0.6, -0.21], [-0.15, 0.5, -0.065], [-0.21, 0.27, -0.05], [0.07, 0.24, -0.075], [-0.02, 0.38, -0.04], [0.23, 0.32, -0.04]],
-  [[-0.07, 0.2, 0.2, 0.03], [0.12, 0.2, 0.19, 0.02], [-0.18, 0.38, 0.1], [-0.21, 0.48, 0.095], [-0.24, 0.58, 0.085], [-0.03, 0.42, 0.105], [-0.03, 0.54, 0.1], [-0.03, 0.65, 0.088],
-    [0.12, 0.4, 0.1], [0.16, 0.51, 0.093], [0.2, 0.61, 0.082], [0.26, 0.33, 0.088], [0.33, 0.42, 0.08], [0.39, 0.49, 0.07], [-0.29, 0.22, 0.105], [-0.4, 0.3, 0.09]],
-  // The last one has no end: a bank of them that hangs down out of a storm, upside down, and comes in on the left where it went out on the right.
-  [[-0.92, 0.3, 0.2], [-0.68, 0.2, 0.24], [-0.4, 0.34, 0.19], [-0.2, 0.18, 0.2], [0.06, 0.4, 0.26], [0.32, 0.24, 0.18], [0.5, 0.44, 0.17], [0.7, 0.26, 0.22], [1.08, 0.3, 0.2], [-0.52, 0.02, 0.2], [0.2, 0.04, 0.24], [0.9, 0.04, 0.2],
-    [-1.1, 0.04, 0.2], [-0.02, 0, 0.2], [0.55, 0.05, 0.2]],
-]
-export const MANY = CLOUDS.length, BANK = MANY - 1
-/** The first so many are only clouds, and on each of their large lumps sit some small ones: a row of balls that are all alike is no cloud. */
-const PLAIN = 13
-function* fluffed(cloud: readonly Lump[], seed: number): Generator<Lump> {
-  yield* cloud
-  const dice = rolling(seed)
-  for (const [x, y, r, before = 0] of cloud) {
-    const many = r > 0.23 ? 4 : r > 0.15 ? 3 : 0
-    // All round its upper side and out before it, each half as large or more, so that none looks like an ear.
-    for (let i = 0; i < many; i++) {
-      const a = -0.55 + ((i + 0.2 + 0.6 * dice()) / many) * 4.25, size = r * (0.46 + 0.2 * dice()), out = r * (0.5 + 0.18 * dice())
-      yield [x + Math.cos(a) * out, y + Math.sin(a) * out, size, before + r * (0.25 + 0.3 * dice())]
-    }
-  }
-}
-const MOST = 36, WIDE = 512, HIGH = 256, HAIRS = 12
-/** Under its foot so much of a tile is left for what hangs down; and how far from its edge alpha still tells the distance. */
-export const FOOT = 0.14, REACH = 0.08
+const WIDTH = 512, HEIGHT = 256
+
+// From the back to the front. Middle (up from the bottom of the tile), and the two radii.
+// Six in the foreground and six on the horizon. Leave room round them for the threads that come loose.
+const HEAPS = [
+  [[92, 83, 54, 39], [167, 104, 64, 66], [249, 141, 85, 85], [348, 110, 60, 51],
+    [409, 78, 60, 37], [307, 86, 69, 50], [203, 79, 72, 49]],
+  [[82, 117, 43, 27], [145, 96, 62, 50], [331, 164, 62, 62], [412, 148, 54, 21],
+    [301, 92, 81, 59], [215, 111, 68, 46], [216, 80, 73, 45]],
+  [[77, 86, 42, 27], [173, 93, 82, 55], [248, 114, 46, 43], [336, 112, 71, 73],
+    [417, 98, 54, 46], [285, 77, 76, 44], [141, 82, 46, 33]],
+  [[94, 103, 46, 41], [154, 129, 54, 65], [219, 154, 53, 72], [290, 136, 56, 56],
+    [381, 91, 74, 37], [278, 78, 74, 43], [169, 86, 70, 54]],
+  [[85, 112, 49, 43], [174, 141, 70, 71], [238, 148, 55, 57], [337, 114, 68, 63],
+    [414, 80, 58, 36], [268, 95, 76, 56], [132, 84, 65, 45]],
+  [[96, 96, 49, 34], [175, 101, 60, 49], [271, 120, 77, 76], [399, 102, 65, 55],
+    [343, 96, 52, 51], [265, 74, 58, 38], [135, 78, 62, 33]],
+
+  [[86, 98, 44, 30], [147, 101, 48, 45], [224, 119, 72, 65], [317, 112, 55, 42],
+    [419, 80, 52, 22], [349, 81, 65, 34], [212, 77, 93, 40]],
+  [[91, 92, 53, 44], [180, 112, 64, 65], [277, 99, 71, 53], [393, 132, 61, 60],
+    [337, 94, 76, 53], [233, 79, 57, 40], [127, 78, 53, 36]],
+  [[106, 90, 52, 37], [203, 116, 78, 59], [269, 152, 64, 62], [309, 115, 64, 54],
+    [402, 86, 69, 41], [286, 84, 71, 47], [158, 78, 63, 38]],
+  [[82, 82, 42, 27], [156, 97, 69, 51], [236, 90, 42, 43], [300, 97, 53, 44],
+    [359, 119, 61, 55], [412, 87, 50, 36], [257, 75, 86, 36]],
+  [[107, 120, 59, 62], [186, 152, 65, 74], [271, 117, 62, 55], [358, 103, 68, 44],
+    [433, 89, 38, 25], [243, 76, 74, 41], [129, 86, 67, 50]],
+  [[94, 101, 60, 46], [209, 129, 80, 67], [328, 126, 67, 59], [404, 96, 62, 45],
+    [290, 79, 74, 46], [185, 84, 69, 48], [117, 75, 48, 29]],
+] as const
+
+/** The same outlines, without the wool, for coloured paper and the sixteen-colour machine. */
+export const PATTERN = HEAPS.flat().map((ball) => `vec4(${ball.join(',')})`).join(',\n')
 
 const FRAGMENT = `
-in vec2 uv;
-uniform vec4 lumps[${MOST}]; // where, how large (0: no more of them, less: gone), how far before the others
-uniform int seed;
-uniform float round_; // 1: it goes on for ever
+uniform vec4 balls[7];
+uniform float seed;
 out vec4 color;
-${TOOLS}
-/** Which way the fibres run: round and round, as the wool came off the roll. */
-vec2 runs(vec2 p, float s){ float a=3.1*sin(p.x*5.1+s+1.7*sin(p.y*4.3+s*1.3))+2.6*sin(p.y*6.7-s*.7+1.4*sin(p.x*7.9-s))+1.3*sin(p.x*19.+p.y*15.+s*2.); return vec2(cos(a),sin(a)); }
-/** Fibres: noise drawn out along the way they run. */
-float fibres(vec2 p, float s, float long_){
-  float sum=0.;
-  for(int side=0;side<2;side++){
-    vec2 q=p;
-    for(int i=0;i<8;i++){ q+=runs(q,s)*(side==0?long_:-long_); sum+=rnd(ivec2(floor(q*230.)),ivec2(4096),int(s)).x*(1.-float(i)/9.); }
-  }
-  return clamp((sum/8.89-.5)*2.5+.5,0.,1.);
+vec2 knots(vec2 p){
+  vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973)+seed);
+  a+=dot(a,a.yzx+33.33);
+  return fract((a.xx+a.yz)*a.zy)*2.-1.;
+}
+vec2 fleece(vec2 p){
+  vec2 i=floor(p), t=fract(p);
+  t=t*t*(3.-2.*t);
+  return mix(mix(knots(i),knots(i+vec2(1,0)),t.x),mix(knots(i+vec2(0,1)),knots(i+1.),t.x),t.y);
 }
 void main(){
-  vec2 at=vec2(uv.x*2.-1.,uv.y-${FOOT}), big=vec2(uv.x,uv.y*.5);
-  // Pulled by hand: nothing round is quite round.
-  vec2 q=at+(vec2(hills(big,ivec2(7),seed),hills(big,ivec2(7),seed+1))-.5)*.05+(vec2(hills(big,ivec2(19),seed+2),hills(big,ivec2(19),seed+3))-.5)*.022;
-  float f1=fibres(at+3.,float(seed)+5.,.007), f2=fibres(at.yx+3.,float(seed)+9.,.005);
-  float d=9., sum=1e-5, k_=34.;
-  vec3 n=vec3(0.), n0=vec3(0.,0.,1.);
-  float z=0.;
-  for(int i=0;i<${MOST};i++){
-    vec4 l=lumps[i];
-    if(l.z==0.) break;
-    if(l.z<0.) continue;
-    vec2 v=(q-l.xy)/l.z;
-    float a=length(v), e=(a-1.)*l.z;
-    if(e<d){ d=e; n0=vec3(v/max(a,1.),0.); z=max(z,l.w); }
-    float h=sqrt(max(1.-a*a,0.)), w=exp((h*l.z+l.w)*k_)*(1.-smoothstep(.9,1.02,a));
-    n+=vec3(v,h)*w;
-    sum+=w;
+  vec2 p=gl_FragCoord.xy;
+  vec2 bend=fleece(p/35.), nap=fleece(p/12.), fine=fleece(p/4.);
+  vec2 q=p+5.*bend+2.4*nap+1.15*fine;
+  float outer=1000., total=0.;
+  vec3 n=vec3(0.);
+  for(int i=0;i<7;i++){
+    vec4 ball=balls[i];
+    vec2 v=(q-ball.xy)/ball.zw;
+    float d=(length(v)-1.)*ball.w;
+    outer=min(outer,d);
+    float h=sqrt(max(0.,1.-dot(v,v)));
+    float weight=exp((ball.w*h+min(-d,0.)*3.+float(i)*5.)*.085);
+    n+=weight*vec3(v,h);
+    total+=weight;
   }
-  float hole=0.;
-  int many=0;
-  for(int i=0;i<${MOST};i++){
-    vec4 l=lumps[i];
-    if(l.z>0.) many++;
-    if(l.z>=0.) continue;
-    vec2 v=q-l.xy;
-    float far=length(v)+l.z;
-    if(l.z<-.1){
-      if(-far>d) n0=vec3(-v/max(length(v),.01),0.);
-      d=max(d,-far);
-      n+=vec3(-v/max(length(v),.01),.4)*sum*(1.-smoothstep(0.,.09,far));
-    }else{
-      hole=max(hole,1.-smoothstep(-.02,.02,far));
-      n+=vec3(-v/-l.z*1.6,.3)*sum*(1.-smoothstep(-.01,.02,far));
-    }
-  }
-  n0.z=sqrt(max(1.-dot(n0.xy,n0.xy),0.02));
-  float in_=smoothstep(0.,.3,sum-1e-5);
-  n=normalize(mix(n0,n/sum,in_)+vec3(0.,0.,1e-4));
-  z=mix(z,log(sum)/k_,in_);
-  vec3 P=vec3(q,z);
-  n=normalize(n+vec3((f1-.5)*.35,(f2-.5)*.35,0.));
-  vec3 lit=vec3(0.);
-  for(int j=0;j<3;j++){
-    vec3 way=j==0?vec3(.843,.32,.43):j==1?vec3(-.843,.32,.43):vec3(0.,.92,.39);
-    float s=smoothstep(-.5,1.05,dot(n,way));
-    for(int i=0;i<${MOST};i++){
-      vec4 l=lumps[i];
-      if(l.z<=0.) break;
-      vec3 c=vec3(l.xy,l.w)-P;
-      float t=dot(c,way), off=length(c-way*t);
-      s*=1.-.55*(1.-smoothstep(l.z*.45,l.z*1.1,off))*smoothstep(l.z*.2,l.z*1.1,t);
-    }
-    lit[j]=s;
-  }
-  // Where lumps meet it is deep.
-  float deep=1.;
-  for(int i=0;i<${MOST};i++){
-    vec4 l=lumps[i];
-    if(l.z<=0.) break;
-    vec3 c=vec3(l.xy,l.w)-P;
-    float r=max(length(c),l.z);
-    deep*=1.-.5*max(dot(n,c/r),0.)*(l.z*l.z)/(r*r);
-  }
-  lit*=deep*(1.-.45*hole);
-  lit*=.86+.28*(f1*.6+f2*.4);
-  if(round_>.5) d=min(d,q.y-.12);
-  // Its edge is frayed, and single fibres have come loose.
-  float edge=d+(f1-.5)*.024+(f2-.5)*.014;
-  float a=-edge;
-  for(int i=0;i<${HAIRS};i++){
-    vec3 r=rnd(ivec2(i,1),ivec2(4096),seed), s=rnd(ivec2(i,2),ivec2(4096),seed);
-    vec4 l=lumps[int(r.x*float(many))];
-    float turn=r.y*6.2832, R=mix(.03,.11,r.z*r.z), side=s.x<.5?1.:-1.;
-    vec2 out_=vec2(cos(turn),sin(turn)), from=l.xy+out_*l.z*.93, tilt=normalize(out_+vec2(-out_.y,out_.x)*side*mix(.4,2.,s.y));
-    vec2 c=from+vec2(-tilt.y,tilt.x)*side*R, v=q-c, w=from-c;
-    float g=atan(w.x*v.y-w.y*v.x,dot(w,v))*side, far=mix(.6,1.7,s.z);
-    if(g<0.) g+=6.2832;
-    float u=g/far;
-    if(u<1.) a=max(a,mix(.004,.0005,u)-abs(length(v)-R));
-  }
-  color=vec4(lit,clamp(.5+.5*a/${REACH},0.,1.));
+  n/=max(total,.0001);
+  // Wisps swept along the surface, with shorter curls crossing them. A few run on past the edge.
+  vec2 comb=p+vec2(6.,10.)*fleece(p/46.+2.)+nap*1.3;
+  vec2 strands=fleece(vec2((comb.x+comb.y*.4)/19.,(comb.y-comb.x*.4)*.69));
+  vec2 curls=fleece(vec2((q.x-q.y*.8)*.5+bend.y*6.,(q.y+q.x*.8)/11.));
+  float fibre=strands.x+curls.y*.75;
+  float edge=outer+1.24*fibre;
+  float cover=1.-smoothstep(-3.,3.,edge);
+  cover=max(cover,.65*smoothstep(.64,1.4,fibre)*(1.-smoothstep(1.,13.,outer)));
+  // A fold where two balls meet. Store the slope, the light left in the folds and the coverage.
+  float fold=1.-min(length(n),1.);
+  float wool=.64-.69*fold+.061*bend.x+.046*nap.y+.052*fine.x+.078*fibre;
+  color=vec4(.5+.5*n.xy,wool,cover);
 }`
 
-/** Makes one after the other. */
 export function* clouds(gl: GL): Generator<void, WebGLTexture, void> {
-  const t = gl.TEXTURE_2D_ARRAY, tex = gl.createTexture()!, frame = gl.createFramebuffer()!, program = pass(gl, FULL, FRAGMENT, ['CLOUDS'])
+  const t = gl.TEXTURE_2D_ARRAY, tex = gl.createTexture()!, frame = gl.createFramebuffer()!
+  const draw = pass(gl, FULL, FRAGMENT, ['CLOUDS'])
   gl.activeTexture(gl.TEXTURE0)
   gl.bindTexture(t, tex)
-  gl.texStorage3D(t, Math.log2(WIDE) + 1, gl.RGBA8, WIDE, HIGH, MANY)
+  gl.texStorage3D(t, Math.log2(WIDTH) + 1, gl.RGBA8, WIDTH, HEIGHT, HEAPS.length)
+  gl.texParameteri(t, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(t, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
   gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
   gl.texParameteri(t, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-  gl.texParameteri(t, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
   yield
-  for (const [i, cloud] of CLOUDS.entries()) {
-    const all = i < PLAIN ? [...fluffed(cloud, 91 + i * 7)] : cloud
+  for (const [i, balls] of HEAPS.entries()) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, i)
-    gl.viewport(0, 0, WIDE, HIGH)
+    gl.viewport(0, 0, WIDTH, HEIGHT)
     for (const what of [gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE]) gl.disable(what)
     whole(gl)
-    program.use()
-    gl.uniform4fv(program.at('lumps[0]'), Float32Array.from({ length: MOST * 4 }, (_, k) => all[k >> 2]?.[k & 3] ?? 0))
-    gl.uniform1i(program.at('seed'), 20 + i * 31)
-    gl.uniform1f(program.at('round_'), +(i === BANK))
+    draw.use()
+    gl.uniform1f(draw.at('seed'), (i + 1) * 0.316)
+    gl.uniform4fv(draw.at('balls[0]'), balls.flat())
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     yield
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null)
   gl.deleteFramebuffer(frame)
-  program.dispose()
+  draw.dispose()
   gl.activeTexture(gl.TEXTURE0)
   gl.bindTexture(t, tex)
   gl.generateMipmap(t)
