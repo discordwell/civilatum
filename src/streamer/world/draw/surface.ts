@@ -8,10 +8,10 @@ import { UNCUT } from './kept'
 import { AIR, MOST_PLACES } from './light'
 import { FOLIAGE, HATCH, TILES } from './marks'
 import { STEP, TIP } from './gpu'
+import { GOING } from './way'
 import { MATTER } from './matter'
 import { UNREAD } from './reading'
 import { COMMON } from './shade'
-import { WHOLE } from './way'
 import { WIND } from './wind'
 
 /** `#if`s in the shaders ask for a style by these. */
@@ -27,7 +27,7 @@ layout(location=2) in vec4 tint;
 #ifdef COPY
 layout(location=4) in uint which;
 uniform highp sampler2D frames;
-uniform vec3 boxMid, boxHalf; // the box round it, as it is drawn
+uniform vec2 goes[${GOING}]; // those that are out of his way (way.ts): the number of the copy and one more, and how much of it is gone, 0 to 1
 #endif
 #ifdef LIVE
 layout(location=3) in float stuff;
@@ -41,9 +41,6 @@ uniform float behind; // drawn as if he stood so many metres nearer: for what on
 #endif
 ${WIND}
 ${TIP}
-#ifdef COPY
-${WHOLE}
-#endif
 out vec3 P,N,C,Q,M;
 flat out vec3 O; // where the foot of a copy stands
 flat out float S,W,own,gone_; // gone_: so much of it is out of his way, 0 to 1 (way.ts)
@@ -113,7 +110,7 @@ void main(){
   if(S!=2.) C*=d.rgb;
   W=length(whither(o)-eye);
   O=o;
-  gone_=whole(whither(o+ax*boxMid.x+ay*boxMid.y+az*boxMid.z),ax*boxHalf.x,ay*boxHalf.y,az*boxHalf.z,true);
+  for(int k=0;k<${GOING};k++) if(int(goes[k].x)==i+1) gone_=goes[k].y;
   p.y+=swell(o.xz)*1.5;
 #elif !defined(LIVE)
   D=place<-.5?vec4(0.,0.,0.,1.):spots[int(place)];

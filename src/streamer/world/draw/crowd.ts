@@ -3,7 +3,7 @@ import type { Herd, Many, Prop, State, V3, World } from '../types'
 import type { Planes } from './eye'
 import type { GL, Pass } from './gpu'
 import type { Writing } from './reading'
-import { copies, type Counted, type Much } from './still'
+import { copies, type Counted, type Drawing, type Much } from './still'
 
 /** Everybody who comes in a herd (Actor.herds): the troupe draws them (troupe.ts). */
 export const herdsOf = (w: World, s: State): readonly Herd[] => w.actors.flatMap((a) => (a.herds && s.cast[a.id] !== undefined ? a.herds(s.cast[a.id]) : []))
@@ -50,10 +50,10 @@ export function crowd(gl: GL) {
     },
     /** All that is written on them (reading.ts). */
     *says(): Generator<Writing> { for (const { all, n } of kinds.values()) if (n) yield* all.saysNow(n) },
-    draw(p: Pass, see: Planes, eye: V3, near: Much, cost: Counted, dark: boolean, bind: (frames: WebGLTexture | null) => void) {
+    draw(p: Pass, see: Planes, eye: V3, near: Much, cost: Counted, how: Drawing, bind: (frames: WebGLTexture | null) => void) {
       for (const { all, n } of kinds.values()) if (n) {
         bind(all.frames())
-        all.draw(p, see, eye, near, cost, { dark, most: n })
+        all.draw(p, see, eye, near, cost, { ...how, most: n })
       }
     },
     dispose() { for (const { all } of kinds.values()) all.dispose() },

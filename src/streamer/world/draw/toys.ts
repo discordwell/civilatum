@@ -7,13 +7,14 @@ import { AIR, MOST_PLACES } from './light'
 import { ODD_STUFFS, ODD_WAYS } from './oddstuff'
 import { COMMON } from './shade'
 import { STUFFED, STUFFING } from './stuffs'
-import { WHOLE } from './way'
 import { CARDBOARD } from './surface'
 
 /** A row of the picture of bones: what the face does (2), where its eyes and its mouth are (3), its colours, and then three texels a bone. */
 export const EYES = 2, PAINTS = 5, BONES = PAINTS + MOST_PAINTS
 /** In the fourth number of this one stands how bright a light in him is, and in that of the others whether he is kept or uncut (figure.ts). */
 export const LIT = PAINTS + 1
+/** In the fourth number of this one how much of him is out of the mouse's way, 0 to 1 (way.ts). */
+export const GONE = PAINTS + 2
 /** How many of them there are in a row: room for thirty-seven bones. */
 export const ROW = 128
 
@@ -45,8 +46,6 @@ uniform highp sampler2D rig;
 uniform int first;
 uniform float behind; // drawn as if he stood so many metres nearer (fit.ts)
 uniform mat4 vp;
-uniform vec4 round_; // where his body is as he was made, and how far he reaches from there; 0: he is the mouse's own
-${WHOLE}
 #define PORT out
 ${share}
 void bone(int row, float i, float w, inout vec4 a, inout vec4 b, inout vec4 c){
@@ -77,15 +76,7 @@ void main(){
   vec2 foot_=vec2(texelFetch(rig,ivec2(${EYES},row),0).w,texelFetch(rig,ivec2(${EYES}+1,row),0).w);
   D=vec4(0.,0.,0.,1.);
   for(int i=0;i<${MOST_PLACES};i++) if(spots[i].z>0. && (D.z==0.||spots[i].z<D.z) && length(foot_-spots[i].xy)<spots[i].z*.8) D=spots[i];
-  gone_=0.;
-  if(round_.w>0.){
-    vec4 u=vec4(0.), v=u, w=u;
-    bone(row,0.,1.,u,v,w);
-    vec4 m=vec4(round_.xyz,1.);
-    float k=round_.w*length(vec3(u.x,v.x,w.x));
-    // Most are higher than they are wide.
-    gone_=whole(whither(vec3(dot(u,m),dot(v,m),dot(w,m))),vec3(k*.42,0.,0.),vec3(0.,k*.72,0.),vec3(0.,0.,k*.42),false);
-  }
+  gone_=texelFetch(rig,ivec2(${GONE},row),0).a;
   P=whither(P); N=turnedBy(N);
   if(also>${EDGED - 0.5}){
     // Only an edge round him (figure.ts, edged): out, across the way one looks, by as much as it is wide; and behind all of him, where it is as large in the picture.

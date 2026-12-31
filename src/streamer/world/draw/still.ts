@@ -1,5 +1,6 @@
 // What stands still: blocks of the map, each uploaded once, and the copies of props, of which only a short list of who
 // is in the picture goes to the graphics card each frame.
+import { GOING, HOUSE, type Goings } from './way'
 import { FLOATS, Sink, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import { room, ROOM } from '../ride/careye'
 import { type Block, type Copies, type Quat, type State, type World } from '../types'
@@ -156,9 +157,14 @@ const PLAINLY: RGB = [1, 1, 1]
 /** Nobody's ground is -1 to the shaders. */
 const whose = (place: number) => (place < MOST_PLACES ? place : -1)
 
+/** `dark`: for a shadow. `most`: only the first so many. `goes`: what stands before him goes (way.ts). `veil`: says before each kind whether it covers him or he is seen through it (paint.ts). */
+export interface Drawing { dark?: boolean; most?: number; goes?: Goings; veil?: (covers: boolean) => void }
+/** So many copies of others there have been: each has a number of its own among all of them. */
+let known = 0
 /** Every prop once, and where its copies stand. `stays`: nobody ever moves one of them. */
 export function copies(gl: GL, list: readonly Copies[], stays = false) {
-  const all = list.reduce((sum, c) => sum + c.n, 0)
+  const all = list.reduce((sum, c) => sum + c.n, 0), own = known, away = new Float32Array(GOING * 2)
+  known += all
   const rows = Math.max(1, Math.ceil(all / ROW))
   const frames = new Float32Array(ROW * rows * 16)
   // The middle and the size of each, for the question who is seen.
@@ -301,10 +307,13 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, first, ROW * 4, end - first, gl.RGBA, gl.FLOAT, frames, first * ROW * 16)
     },
     /** Whoever is in the picture. */
-    draw(p: Pass, see: Planes, eye: V3, { plain, seen, blurs = Infinity }: Much, cost: Counted, { dark = false, most = Infinity }: { dark?: boolean; most?: number } = {}) {
+    draw(p: Pass, see: Planes, eye: V3, { plain, seen, blurs = Infinity }: Much, cost: Counted, { dark = false, most = Infinity, goes, veil }: Drawing = {}) {
       if (!all) return
       finish()
       runs.length = kindOf.length = 0
+      away.fill(0)
+      let gone = 0
+      const near = goes?.far() ?? 0
       let n = 0
       for (const k of kinds) {
         const { shapes } = k, reach = (k.seen || k.r * SEEN) * seen, end = k.from + Math.min(k.n, most)
@@ -320,6 +329,15 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
             const soon = (far > blurs ? plain / 2 : plain) * r
             let q = 0
             while (far > shapes[q]!.upto * soon) q++
+            if (far - r < near && gone < GOING) {
+              const f = i * 16, { mid, half } = k.box, axis = (a: number, by: number): V3 => [frames[f + 3 + a * 3]! * by, frames[f + 4 + a * 3]! * by, frames[f + 5 + a * 3]! * by]
+              const [mx, my, mz] = [axis(0, mid[0]!), axis(1, mid[1]!), axis(2, mid[2]!)]
+              const u = goes!.of(own + i, [frames[f]! + mx[0] + my[0] + mz[0], frames[f + 1]! + mx[1] + my[1] + mz[1], frames[f + 2]! + mx[2] + my[2] + mz[2]], axis(0, half[0]!), axis(1, half[1]!), axis(2, half[2]!), 'all')
+              if (u) {
+                away[gone * 2] = i + 1
+                away[gone++ * 2 + 1] = u
+              }
+            }
             who[some] = i
             which[some++] = q
           }
@@ -340,15 +358,13 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
       gl.bindBuffer(gl.ARRAY_BUFFER, list_)
       if (room < n) gl.bufferData(gl.ARRAY_BUFFER, (room = Math.ceil(n * 1.5)) * 4, gl.STREAM_DRAW)
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, chosen, 0, n)
-      const thin = p.at('airy'), [mid, half] = [p.at('boxMid'), p.at('boxHalf')]
+      const thin = p.at('airy'), out = p.at('goes')
+      if (out) gl.uniform2fv(out, away)
       let was: Kind | null = null
       for (let i = 0; i < runs.length; i += 4) {
         const k = kindOf[i / 4]!
         if (thin && was?.airy !== k.airy) gl.uniform1f(thin, +k.airy)
-        if (half && was !== k) {
-          gl.uniform3fv(mid, k.box.mid)
-          gl.uniform3fv(half, k.box.half)
-        }
+        if (was !== k) veil?.(k.r < HOUSE * 1.7)
         was = k
         const [first, count, from, many] = [runs[i]!, runs[i + 1]!, runs[i + 2]!, runs[i + 3]!]
         gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, from * 4)
