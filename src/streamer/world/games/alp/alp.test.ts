@@ -49,7 +49,9 @@ it('every bell rings for whoever stands right under it', () => {
 })
 
 it('whoever comes back has his bells, his hats, whoever he has brought home, his hour and his place', () => {
-  const kept = { bells: ['yard', 'mill'], hats: [], home: ['snail'], hour: 0.2, at: [120, 20, 120, 1] }, { s, r } = begins(kept)
+  const kept = { bells: ['yard', 'mill'], hats: ['cork', 'duck'], home: ['snail'], hour: 0.2, at: [120, 20, 120, 1] }, { s, r } = begins(kept)
+  // A rubber duck is of the island, and stays there.
+  expect(s.hats).toEqual(['cork'])
   expect(r.bells).toEqual(kept.bells)
   expect(brought(s, 'snail')).toBe(true)
   expect(game.keep!(r, s)).toMatchObject({ bells: kept.bells, home: ['snail'], hour: 0.2 })
