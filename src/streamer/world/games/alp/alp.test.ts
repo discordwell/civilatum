@@ -27,12 +27,12 @@ it('the first key wakes him, and W alone takes him out of the cellar and to the 
 // He had stood under one, it rang again and again, and nobody gave him the keys back (2026-12-31).
 it('a bell rings once for whoever stays under it, and lets him go again', () => {
   const { s, r, goes } = begins()
-  // One that hangs so low that he reaches it standing on the ground.
-  const b = bellsOf(w).map((a) => a.bell).find(({ at: [x, y, z] }) => { const g = w.solid.under(x, y - 3, z); return g && y - g.y < 6 })!
+  // One that hangs so low that he reaches it standing on the ground, and not the one in the door, which he has rung on his way out.
+  const b = bellsOf(w).map((a) => a.bell).filter((o) => o.id !== 'yard').find(({ at: [x, y, z] }) => { const g = w.solid.under(x, y - 3, z); return g && y - g.y < 6 })!
   goes({ drive: 1 }, () => r.first?.is === 'out', 60 * 30)
   Object.assign(s.ride, { at: [b.at[0], w.solid.under(b.at[0], b.at[1] - 3, b.at[2])!.y, b.at[2]], v: 0 })
   goes({}, () => false, 60 * 6)
-  expect(s.moments.filter((m) => m.kind === 'bell')).toHaveLength(1)
+  expect(s.moments.filter((m) => m.kind === 'bell' && m.what === b.id)).toHaveLength(1)
   expect(s.held ?? null).toBeNull()
 })
 
