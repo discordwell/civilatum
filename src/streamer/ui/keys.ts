@@ -7,6 +7,7 @@
 import { useEffect, useRef } from 'react'
 import { keyedChars } from '../../ui/typing/model'
 import { MAIL_BY_ID } from '../content/mail'
+import { afterwards } from '../sim/afterwards'
 import { AGENTS, termOf } from '../sim/systems/agents'
 import { TIERS } from '../builds'
 import { TOTAL_POINTS, titleUp } from '../sim/systems/build'
@@ -156,8 +157,8 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   if (digit !== undefined) {
     const n = Number(digit)
     if (k.shift) return n >= 1 && n <= 4 ? [{ type: 'desk/layout', slot: (n - 1) as LayoutSlot }] : []
-    const pane = paneOfKey(n)
-    if (!hasPane(d, pane)) return [] // not on this desk yet: the Roblox window before the first build, a terminal not opened
+    const pane = paneOfKey(n, d)
+    if (!pane) return [] // not on this desk yet: the Roblox window before the first build, a terminal not opened
     if (isGame(pane)) return [{ type: 'desk/show', pane }]
     if (pane === 'inbox' && letterOpen(d)) return [{ type: 'desk/focus', pane: beforeMail(d) }]
     return [{ type: 'desk/focus', pane }, ...(pane === 'inbox' ? openWaiting(s) : [])]
@@ -174,7 +175,7 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   // What is on trial on him, kept.
   if (k.code === 'KeyB' && !k.shift) return s.stuff.trial ? [{ type: 'stuff/buy' }] : []
   // The terminals' switches, from any window: each button wears its letter while Alt is held (terminal/parts.tsx).
-  if (s.agents.terminals.length > 0 && !k.shift) {
+  if (s.agents.terminals.length > 0 && !k.shift && !afterwards(s)) {
     if (k.code === 'KeyF') return [{ type: 'agents/fast', on: !s.agents.fast }]
     if (k.code === 'KeyP') return s.agents.paused || s.agents.terminals.some((t) => t.job) ? [{ type: 'agents/pause', paused: !s.agents.paused }] : []
     if (k.code === 'KeyC') return anotherTerminal(s)
@@ -246,7 +247,7 @@ export function lessonKey(k: KeyPress, s: GameState): Action[] | null {
  */
 export function publishKey(k: KeyPress, s: GameState): Action[] | null {
   if (k.code !== 'KeyP' || k.shift || k.alt || k.ctrl || k.meta) return null
-  if (s.desk.focus !== 'roblox' || s.build.playtest || s.build.points < TOTAL_POINTS) return null
+  if (afterwards(s) || s.desk.focus !== 'roblox' || s.build.playtest || s.build.points < TOTAL_POINTS) return null
   if (!k.repeat) pressPublish()
   return []
 }

@@ -1,5 +1,5 @@
 // Very many of one thing that move by themselves (Actor.copies): boats, mice where the flamingos were. New frames in every picture.
-import type { Herd, Many, Prop, State, V3, World } from '../types'
+import type { Herd, Many, MapDef, Prop, State, V3, World } from '../types'
 import type { Planes } from './eye'
 import type { GL, Pass } from './gpu'
 import type { Writing } from './reading'
@@ -8,12 +8,12 @@ import { copies, type Counted, type Drawing, type Much } from './still'
 /** Everybody who comes in a herd (Actor.herds): the troupe draws them (troupe.ts). */
 export const herdsOf = (w: World, s: State): readonly Herd[] => w.actors.flatMap((a) => (a.herds && s.cast[a.id] !== undefined ? a.herds(s.cast[a.id]) : []))
 
-export function crowd(gl: GL) {
+export function crowd(gl: GL, lays?: MapDef['lays']) {
   /** `n` of them are in this picture; `lies`: whose frames lie from which copy on. */
   interface Kind { all: ReturnType<typeof copies>; room: number; n: number; lies: Map<number, { at: Float32Array; n: number }>; first: number; last: number }
   const kinds = new Map<Prop, Kind>()
   const make = (prop: Prop, room: number): Kind => ({
-    room, n: 0, lies: new Map(), first: Infinity, last: -1, all: copies(gl, [{ prop, n: room, place: new Uint8Array(room).fill(255), at: new Float32Array(room * 15).fill(1) }]),
+    room, n: 0, lies: new Map(), first: Infinity, last: -1, all: copies(gl, [{ prop, n: room, place: new Uint8Array(room).fill(255), at: new Float32Array(room * 15).fill(1) }], false, lays),
   })
   return {
     /** `more`: those that are no actor's (Look.many). */

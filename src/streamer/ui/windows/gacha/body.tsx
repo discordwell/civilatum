@@ -17,6 +17,7 @@ import { useAlt } from '../../desk/useAlt'
 import { usePaneKeys } from '../../keys'
 import { act, getState, useGame } from '../../store'
 import type { BodyProps } from '../types'
+import { afterwards } from '../../../sim/afterwards'
 import { roomOf } from '../camCover'
 import './toasts'
 
@@ -71,7 +72,7 @@ export default function GachaBody({ pane, focused }: BodyProps) {
       label={<Tape s={s} on="spin" />}
       money={s.money.balance}
       sale={
-        !g.autoOwned && s.money.balance >= GACHA.autoPrice
+        !g.autoOwned && !afterwards(s) && s.money.balance >= GACHA.autoPrice
           ? {
               label: AUTO_SPIN_TEXT.buy,
               price: GACHA.autoPrice,

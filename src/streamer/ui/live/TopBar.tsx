@@ -2,6 +2,7 @@
 // and at the right, small, the four layouts, the senses, the sound and the clock.
 import type { CSSProperties, ReactNode } from 'react'
 import { useChannel } from '../../identity/record'
+import { afterwards } from '../../sim/afterwards'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
 import { CLOCK, clockLabel, overtime, waitsForLine } from '../../sim/systems/clock'
 import { layoutOf } from '../../sim/systems/desk'
@@ -132,13 +133,17 @@ const LAYOUTS: { name: string; draw: ReactNode }[] = [
   },
 ]
 
+/** Once his game is out what stands beside a game is the shop's page of it. */
+const AFTER_LAYOUTS: Readonly<Record<number, string>> = { 1: 'Half a game, half Steam', 2: 'A game big, Steam beside it' }
+
 function Layouts({ s }: { s: GameState }) {
+  const named = (i: number, name: string): string => (afterwards(s) && AFTER_LAYOUTS[i]) || name
   const on = layoutOf(s.desk)
   return (
     <nav className="sm-layouts" aria-label="Layouts" data-cell="layouts">
       <kbd className="sm-cap shift">⇧</kbd>
       {LAYOUTS.map(({ name, draw }, i) => (
-        <button key={i} className={on === i ? 'on' : ''} title={name} aria-label={name} onClick={() => act({ type: 'desk/layout', slot: i as LayoutSlot })}>
+        <button key={i} className={on === i ? 'on' : ''} title={named(i, name)} aria-label={named(i, name)} onClick={() => act({ type: 'desk/layout', slot: i as LayoutSlot })}>
           <svg viewBox="0 0 22 16" aria-hidden="true">
             <rect x=".7" y=".7" width="20.6" height="14.6" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.3" />
             {draw}

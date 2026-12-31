@@ -4,7 +4,7 @@ import { COVER_DEEP } from '../cover'
 import { COMMON } from '../shade'
 import { WIND } from '../wind'
 import { BLOTS } from '../marks'
-import { MOVED, SOWN } from './glsl'
+import { MOVED, SHADES, SOWN } from './glsl'
 
 /** What a vertex of the meadow needs before it knows what it is: where in the picture's rings it stands, and on what. */
 export const PLACED = `
@@ -21,6 +21,9 @@ ${COMMON}
 ${WIND}
 ${SOWN}
 ${MOVED}
+#ifndef DARK
+${SHADES}
+#endif
 vec4 roll(vec2 p){ vec4 q=fract(vec4(p.xyx,p.x+p.y)*vec4(.1031,.1030,.0973,.1099)); q+=dot(q,q.wzxy+33.33); return fract((q.xxyz+q.yzzw)*q.zywx); }
 /** One ring goes over into the next one by one: each has a distance of its own at which it is gone. */
 float ringed(float d, float own){
@@ -40,7 +43,7 @@ float room(vec2 p, float y){
   return min(textureLod(cover,v,0.).r,min(textureLod(cover,v+w,0.).r,textureLod(cover,v-w,0.).r))*${COVER_DEEP}.+covered.w-y;
 }
 /** How much light of the sky is left between so many metres of grass over a point. */
-float under_(float over, float thick){ return .14+.86*exp(-max(over,0.)*.36*thick); }
+float under_(float over, float thick){ return .22+.78*exp(-max(over,0.)*.23*thick); }
 `
 
 export const BLADE_VERTEX = `
@@ -91,7 +94,7 @@ void main(){
   vec2 b2=textureLod(bed,((at+lay.x)/lay.y+.5)/lay.z,0.).xy;
   tall*=smoothstep(.62,.74,sqrt(max(1.-dot(b2,b2),0.)));
 #ifdef HIGH
-  tall*=mix(1.,.16,seen.z)*smoothstep(.5,1.6,d);
+  tall*=mix(1.,.16,seen.z)*smoothstep(.6,1.4+.17*tall,d);
 #else
   tall*=mix(1.,.6,seen.z);
 #endif
@@ -100,13 +103,19 @@ void main(){
   vec2 way=vec2(cos(turn),sin(turn));
   vec2 wind=blown(at,k.w)+rung_(at);
   float flat_=clamp(st.z,0.,1.)*.93;
-  vec2 push=st.xy*1.25+seen.xy*.9;
+  // What stands right beside the lens leans away from it, or its tips hang into the picture from above.
+  vec2 push=st.xy*1.25+seen.xy*.9+(at-eye.xz)/max(d,.3)*(1.-smoothstep(1.,5.,d))*.75;
 #ifdef HIGH
   vec2 lean=way*(.07+.2*k.z)+wind*.62+push;
 #else
   vec2 lean=way*.32+wind*.5+push*.8;
 #endif
   lean/=max(1.,length(lean)*.72);
+#ifdef HIGH
+  // A blade that stands beside the line to him and hangs over it lies down as a whole: from joint to joint it is longer than he is broad.
+  vec2 hangs=(lean*1.15+way*bends*.62)*tall;
+  tall*=mix(1.,.14,max(sight(at+hangs).z,max(sight(at+hangs*.62).z,sight(at+hangs*.3).z)));
+#endif
   // It goes up, over, and its tip hangs.
   float u2=up*up, hang=bends*(.34+.66*u2);
   vec2 out_=(lean*(.35+.65*up)*up*1.15+way*bends*u2*.62)*tall;
@@ -121,33 +130,48 @@ void main(){
   vec3 N=cross(S,T);
   float w=max(broad*shape.x,px*.62)*min((1.-up)*2.6,1.)*mix(.62,1.,min(up*3.5,1.));
   vec3 P=vec3(at.x+out_.x,y-.03+high,at.y+out_.y)+S*side*w*.5;
-  // What light there is: the sun past houses and trees, then through the grass; the sky between the blades.
-  float over_=max(g.x*.9-high,0.);
-#ifdef HIGH
-  float through=through_(P.xz,high,b2), sun=through*sunbeam(P,vec3(0.,1.,0.)), open_=under_(over_,1.);
+#ifdef DARK
+  P=cleared(P,y);
+  P_u=N_v=S_s=C_a=vec4(0.); own_=vec2(0.);
+  gl_Position=vp*vec4(P,1.);
+  return;
 #else
-  float through=flecks(at,through_(P.xz,high,b2)), sun=through*sunbeam(P+vec3(0.,.1,0.),vec3(0.,1.,0.)), open_=mix(.38,1.,smoothstep(0.,.75,up))*mix(.5,1.,smoothstep(2.5,.8,g.x));
+  P=cleared(P,y);
+  // What light there is: the sun past houses and trees, then through the grass; the sky between the blades.
+  // Where it is pressed down, and where it makes way, the sky looks in.
+  float free=max(flat_,seen.z), over_=max(g.x*.9-high,0.)*(1.-.7*free);
+#ifdef HIGH
+  float through=mix(through_(P.xz,high,b2),1.,.3*free), sun=through*mix(.5,1.,stemmy(P+key*.5,.7))*sunbeam(P,vec3(0.,1.,0.)), open_=under_(over_,1.);
+#else
+  float through=stemmy(P+key*.12,flecks(at,through_(P.xz,high,b2))), sun=through*sunbeam(P+vec3(0.,.1,0.),vec3(0.,1.,0.)), open_=mix(.38,1.,smoothstep(0.,.75,up))*mix(.5,1.,(1.-smoothstep(.8,2.5,g.x)));
 #endif
   // Fresh or parched, blue or yellow in its green, straw of last year.
-  float dry=smoothstep(.62,.2,g.z)*.5+(big.r-.5)*.7, own=fract(k.z*7.3+r.x*3.1);
+  float dry=(1.-smoothstep(.2,.62,g.z))*.5+(big.r-.5)*.7, own=fract(k.z*7.3+r.x*3.1);
 #ifdef HIGH
   vec3 c=mix(vec3(.27,.42,.13),vec3(.45,.56,.17),clamp(own*.8+dry*.5,0.,1.));
   c=mix(c,vec3(.24,.41,.21),step(.8,fract(own*5.7))*.75);
-  float straw=step(.9-.16*clamp(dry,0.,1.),fract(own*11.3+k.x));
+  float straw=step(.95-.1*clamp(dry,0.,1.),fract(own*11.3+k.x));
 #else
   vec3 c=mix(vec3(.25,.42,.12),vec3(.43,.55,.17),clamp(own*.7+dry*.6,0.,1.));
   float straw=step(.93-.12*clamp(dry,0.,1.),fract(own*11.3+k.x));
 #endif
   c=mix(c,vec3(.72,.6,.36),straw*.85);
-  // Pale at its foot, where no light comes, and the last hand's breadth of the tip is often dry.
+#ifdef HIGH
+  // Deep and blue at its foot, warm and light at its tip: that is what gives a meadow its depth, from the hill too (Codex's meadow had it, 2026-12-31).
+  c*=mix(vec3(.66,.8,.9),vec3(1.2,1.12,.86),smoothstep(.05,.95,up));
+#else
+  // Pale at its foot, where no light comes.
   c=mix(mix(c,vec3(.5,.5,.27),.35),c,smoothstep(0.,.3,up));
-  c=mix(c,vec3(.68,.56,.3),smoothstep(.86,1.,up)*step(.45,fract(own*3.3))*.7);
+#endif
+  // The last hand's breadth of the tip is often dry.
+  c=mix(c,vec3(.68,.56,.3),smoothstep(.86,1.,up)*step(.6,fract(own*3.3))*.6);
   P_u=vec4(P,up);
   N_v=vec4(N,side);
   S_s=vec4(S,sun);
   C_a=vec4(c,open_);
   own_=vec2(tall,k.z*61.+r.y*17.);
   gl_Position=vp*vec4(P,1.);
+#endif
 }`
 
 /** How a leaf takes the light, for blades and for plants: \`c\` its paint as light, \`thin\` how much of it goes through, \`n\` the side one sees. */
@@ -159,7 +183,7 @@ vec3 leafed(vec3 c, vec3 gone, vec3 n, vec3 way, float sun, float open_, float t
   vec3 front=c*max(l,0.)*(1.-.35*thin);
   // Against the sun most of it comes straight on: that is why grass burns when one looks into the light.
   float i2=into*into;
-  vec3 back=gone*max(-l*.82+.18,0.)*thin*(.55+1.5*i2*i2);
+  vec3 back=gone*max(-l*.82+.18,0.)*thin*(.68+2.1*i2*i2);
   vec3 h=halfway(way);
   float shine=pow(max(dot(n,h),0.),34.)*wax*(.25+.75*pow(1.-max(dot(-way,n),0.),3.));
   vec3 lit=glow*sun*(front+back+vec3(shine));
@@ -201,7 +225,7 @@ void main(){
       float R=.011+.012*h.y, q=length(o)/R;
       float in_=1.-smoothstep(1.-px/R*.5,1.+px/R*.5,q);
       vec2 s=o/R;
-      float up_=s.x, spark=exp(-dot(s-vec2(.35,.3),s-vec2(.35,.3))*26.), low_=smoothstep(.1,-.8,up_);
+      float up_=s.x, spark=exp(-dot(s-vec2(.35,.3),s-vec2(.35,.3))*26.), low_=(1.-smoothstep(-.8,.1,up_));
       vec3 drop=mix(lit*.8,airAt(vec3(way.x,.4,way.z))*.6,.35)+glow*S_s.w*(t*2.4*low_+vec3(9.)*spark);
       lit=mix(lit,drop,in_*(1.-smoothstep(9.,16.,far)));
     }

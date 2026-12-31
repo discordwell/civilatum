@@ -19,6 +19,8 @@ export const INBOX = {
   weights: {
     sponsor: 22, payout: 10, sale: 4, tokens: 8, notice: 5, bill: 4, fan: 15, hate: 4, spam: 2, scam: 11,
   } as Partial<Record<MailKind, number>>,
+  /** Once his game is out: a letter that has come does not come again for so many days. */
+  restDays: 5,
   /** The list keeps at most this many; the oldest finished go first. */
   maxMail: 40,
   /** Whoever was answered says something about it in chat this long after, and their next line comes this long after that. */

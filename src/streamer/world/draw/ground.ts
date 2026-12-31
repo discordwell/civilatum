@@ -3,6 +3,7 @@
 import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Land, World } from '../types'
 import { seesBox, type Planes } from './eye'
+import { paths } from './alp/paths'
 import { bindTexture, breath, grid, type GL, type Pass } from './gpu'
 import { heightAt } from '../solid'
 import { floorNo } from '../solid/floors'
@@ -112,7 +113,7 @@ export function ground(gl: GL, w: World) {
       place[k * 2] = land.place[k]!
       place[k * 2 + 1] = open[k]! * 255
     }
-    places = grid(gl, 'rg8', side, side, place)
+    places = w.map.lays ? grid(gl, 'rgba8', side, side, yield* paths(w, place)) : grid(gl, 'rg8', side, side, place)
     const paint = yield* paintwork(w)
     floors = grid(gl, 'rgba8', paint.wide, paint.wide, paint.floors)
     shares = grid(gl, 'rg8', paint.wide, paint.wide, paint.share)
@@ -151,7 +152,7 @@ export function ground(gl: GL, w: World) {
       for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) out.push(x, y, z, ...flow(x, z))
     }
     const on = (v: number) => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell)))
-    for (const { y, inside, flow, box: [x0, z0, x1, z1] = [-half, -half, half, half] } of w.waters) for (let j = on(z0 - cell); j < on(z1 + cell); j++) {
+    for (const { y, inside, flow, own, box: [x0, z0, x1, z1] = [-half, -half, half, half] } of w.waters) if (!own) for (let j = on(z0 - cell); j < on(z1 + cell); j++) {
       for (let i = on(x0 - cell); i < on(x1 + cell); i++) {
         const [x, z] = [i * cell - half, j * cell - half]
         if (![0, 1, 2].some((a) => [0, 1, 2].some((b) => inside(x + (a * cell) / 2, z + (b * cell) / 2)))) continue

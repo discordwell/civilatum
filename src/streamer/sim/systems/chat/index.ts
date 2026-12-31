@@ -26,9 +26,11 @@ import {
   STREAM_TITLES,
   SUB_ALERT_WEIGHTS,
 } from '../../../content/chat'
+import { titleAfter } from '../../../content/titles'
 import type { BurstCue, Donation, ShoutOutcome, SubKind } from '../../../content/chat'
 import { BUILDS, FEATURES } from '../../../builds'
 import { chance, pick, pickWeighted, randInt, randRange } from '../../rng'
+import { afterwards } from '../../afterwards'
 import { dayOne } from '../../dayOne'
 import type { Action, GameEvent, GameState, System } from '../../types'
 import { emit } from '../../util'
@@ -49,7 +51,7 @@ import { matchWords, namesViewer } from './match'
 import { onMoment, reacts } from './moments'
 import { goodMorning, remember } from './morning'
 import { badgeOf, chatter, chatterWho, monthsOf } from './names'
-import { buildOf, canSay } from './needs'
+import { buildOf, canSay, sayable } from './needs'
 import { tickSilence } from './silence'
 import { loudest, stageOf } from './stage'
 import { fresh, noteSaid, saidToday } from './words'
@@ -139,7 +141,7 @@ export const chatSystem: System = {
   onGoLive(s) {
     const c = (s.chat = freshStream(s, s.chat))
     const day = s.clock.day
-    c.title = dayOne(s) ? DAY_ONE_TITLE : fill(s, STREAM_TITLES[(day - 2) % STREAM_TITLES.length]!, { day })
+    c.title = dayOne(s) ? DAY_ONE_TITLE : afterwards(s) ? titleAfter(day - s.shop.from!, day) : fill(s, STREAM_TITLES[(day - 2) % STREAM_TITLES.length]!, { day })
     c.nextAsk = randRange(s, CHAT.askFirst[0], CHAT.askFirst[1])
     c.nextRainbow = randRange(s, CHAT.rainbowFirst[0], CHAT.rainbowFirst[1])
     c.nextWave = randRange(s, CHAT.waveEvery[0], CHAT.waveEvery[1])
@@ -227,6 +229,12 @@ const aimable = (s: GameState, id: number): boolean => s.chat.ask?.id === id || 
 
 // ---------- rainbow viewers ----------
 
+/** One of a viewer's own lines that can be said now. */
+const oneOf = (s: GameState, lines: readonly string[]): string => {
+  const now = sayable(s, lines)
+  return pick(s.chat.dice, now.length > 0 ? now : lines)
+}
+
 /** A viewer no one has met lately, painted in a rainbow, with 20 s to be shouted out. */
 function newRainbow(s: GameState, arrive?: readonly string[]): void {
   const c = s.chat
@@ -237,7 +245,7 @@ function newRainbow(s: GameState, arrive?: readonly string[]): void {
   }
   const v = pick(s, options)
   c.rainbowsSeen.push(v.id)
-  const line = say(s, pick(c.dice, arrive ?? v.arrive), v.name, 'rainbow')
+  const line = say(s, oneOf(s, arrive ?? v.arrive), v.name, 'rainbow')
   const now = s.clock.sec
   const until = now + CHAT.rainbowSec
   c.rainbow = { id: line.id, viewer: v.id, name: v.name, say: v.say, text: line.text, at: now, until, talk: 0 }
@@ -294,7 +302,7 @@ function rainbowLeaves(s: GameState): void {
   if (c.pointed === r.id) c.pointed = null
   c.today.rainbowsMissed++
   bump(s, CHAT.rainbowMissPoints)
-  say(s, pick(c.dice, v.ignored), v.name, 'rainbow')
+  say(s, oneOf(s, v.ignored), v.name, 'rainbow')
   remark(s, RAINBOW_CHAT.ignored, 3, { vars: { name: v.name } })
   startWave(s, 'rainbowIgnored', 0.5)
   emit(s, { type: 'chat/rainbowLeft', id: r.id, name: r.name })
@@ -324,7 +332,7 @@ function shoutOut(s: GameState, via: ShoutVia): void {
   bump(s, CHAT.shoutPoints + o.points, 'name')
   viewerBurst(s, o.viewers, CHAT.burstSec)
   const gift = Math.round((viewers / 1000) * o.giftPer1k)
-  say(s, DAY_ONE.paid[r.text] ?? DAY_ONE.years[r.text] ?? pick(c.dice, v.shouted), v.name, 'rainbow')
+  say(s, DAY_ONE.paid[r.text] ?? DAY_ONE.years[r.text] ?? oneOf(s, v.shouted), v.name, 'rainbow')
   switch (outcome) {
     case 'giftSubs': {
       const count = Math.max(5, Math.min(100, Math.round(viewers / 2000)))
@@ -580,7 +588,7 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
   },
   'build/playtest': (s) => void (s.chat.falls = 0),
   'build/report': (s, ev) => {
-    if (s.audience.share.roblox <= 0 || ev.ended === 'stream') return
+    if (s.audience.share.roblox <= 0 || ev.ended === 'stream' || afterwards(s)) return
     const at = s.clock.sec
     if (s.build.lastTest!.tier > 0) s.chat.hold = { what: 'test', at, until: at + CHAT.holdSec, metres: 0 }
   },

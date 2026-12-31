@@ -85,6 +85,7 @@ export type MomentKind =
   | 'donation'
   | 'shoutout'
   | 'guests'
+  | 'sold' // his game, once it is out: a round number of copies, or of reviews
 
 /** Something viewers see happen, open for a reaction for 2.5 s (stream.md 6). */
 export interface Moment {
