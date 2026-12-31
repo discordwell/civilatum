@@ -25,8 +25,18 @@ import './page.css'
 const TICK = 1000 / 60
 /** Milliseconds between two savings. */
 const SAVES = 2000
-/** Of the picture's width: so near its edge he is where a thumb lies. */
-const BESIDE = 0.27
+/** How wide the thumb's stick is, in CSS pixels, and where it may lie, as a part of the picture (page.css). */
+const STICK = 116, LIES = { home: 0.08, beside: 0.35 } as const
+/** Metres: half as wide as his cheese is, seen from behind and a little aside. */
+const HALF = 0.85
+/** Where it lies on nothing of him: at home, or beside him; and nowhere, for the moment in which he goes from the one to the other. */
+function free(shot: Shot | null, { ride: { at } }: State, left: boolean): keyof typeof LIES | 'nowhere' {
+  const him = shot?.see(at)
+  if (!shot || !him) return 'home'
+  const x = left ? shot.w - him.x : him.x, half = (HALF * shot.h) / (2 * Math.tan(shot.wide / 2) * him.far)
+  const is = (from: number): boolean => x + half < from * shot.w || x - half > from * shot.w + STICK
+  return is(LIES.home) ? 'home' : is(LIES.beside) ? 'beside' : 'nowhere'
+}
 
 // It begins before React does.
 const last = kept()
@@ -121,7 +131,7 @@ function Play({ w, next, grown, waits, s, level, again }: { w: World; next?: Wor
   // For a script that plays it, and for the tools.
   useEffect(() => void Object.assign(window, { cheese: { state: () => s, world: w } }), [s, w])
 
-  const mark = (name: 'film' | 'left' | 'beside', on: boolean): void => {
+  const mark = (name: 'film' | 'left' | 'stick', on: boolean | string): void => {
     const it = box.current!.dataset
     if (it[name] !== String(on)) it[name] = String(on)
   }
@@ -140,9 +150,7 @@ function Play({ w, next, grown, waits, s, level, again }: { w: World; next?: Wor
     const { film } = rulesOf(s)
     mark('film', (!!film && !film.woke) || !!meOf(s)?.other?.opened)
     mark('left', set.left)
-    // Is he where the thumb's stick would lie?
-    const x = m.shot && (m.shot.see(s.ride.at)?.x ?? 0) / m.shot.w
-    mark('beside', !!x && (set.left ? 1 - x : x) < BESIDE)
+    mark('stick', free(m.shot, s, set.left))
     m.hands?.ask(hands() === 'fingers' && !shows.current ? asks(rulesOf(s), s) : null)
     if (now - m.saved > SAVES) {
       m.saved = now
@@ -156,13 +164,13 @@ function Play({ w, next, grown, waits, s, level, again }: { w: World; next?: Wor
     <TrashFoot.Provider value={Foot}>
       <WorldView world={w} next={next} grown={grown} waits={waits} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => cheese.eye!(rulesOf(now), now, w, own, shape))}
         look={(now) => ({ style: 'trash', ...cheese.look!(rulesOf(now), now, w) })} sound={() => (shows.current ? null : loud.out())} drawn={first} hurry
-        more={(sink, now, shot) => cheese.draw!(rulesOf(now), sink, now, w, shot)} him={(sink, now, shot) => cheese.hero!(rulesOf(now), sink, now, w, shot)}>
-        {(now, shot, look) => (me.current.shot = shot, <>
-          {Over && here(rulesOf(now)) ? <Suspense fallback={null}><Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} /></Suspense> : rulesOf(now).pause && <Opens s={now} Foot={Foot} press={press} />}
+        more={(sink, now, shot) => { me.current.shot = shot; cheese.draw!(rulesOf(now), sink, now, w, shot) }} him={(sink, now, shot) => cheese.hero!(rulesOf(now), sink, now, w, shot)}>
+        {(now, shot, look) => <>
+          {Over && here(rulesOf(now)) ? <Suspense fallback={null}><Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} /></Suspense> : rulesOf(now).pause && <Opens p={rulesOf(now).pause!} s={now} next={next} look={look} Foot={Foot} press={press} />}
           <Hints r={rulesOf(now)} s={now} />
           {!tape && !rulesOf(now).pause && sends(now)}
           {!tape && <Buttons r={rulesOf(now)} press={press} squeak={() => me.current.hands?.squeak()} film={film} />}
-        </>)}
+        </>}
       </WorldView>
       {tape && Film && <Suspense fallback={null}><Film tape={tape} close={() => setTape(null)} sound={loud.out} /></Suspense>}
     </TrashFoot.Provider>

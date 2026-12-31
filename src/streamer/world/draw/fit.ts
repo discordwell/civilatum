@@ -202,7 +202,7 @@ void main(){
     vec3 v=transpose(mat3(f))*(eye-f[3].xyz);
     if(K==Whisker) q+=n*max(0.,pixelOf(f,v)*thin-.006*(1.-.88*data.y));
     // Seen on its edge the strap is thinner than any pixel: there it lies under his skin.
-    else q-=n*.05*(1.-smoothstep(.15,.4,abs(dot(n,v))/max(.00001,length(v)*length(n))));
+    else q.yz=vec2(-.04,0.)+(q.yz-vec2(-.04,0.))*(.84+.16*smoothstep(.15,.4,abs(dot(n,v))/max(.00001,length(v)*length(n))));
   }
   fluff=0.;
   if(down!=0){
