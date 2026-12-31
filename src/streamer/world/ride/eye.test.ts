@@ -82,9 +82,9 @@ it('comes round to his face before he falls, in a film too; and with reduced mot
     for (let i = 0; i < 900 && !s.fall; i++) {
       step(w, s, { drive: 1, lean: i < 120 ? 0 : 1 })
       const e = eyeOf(w, s, 1.78, calm)
-      // To his head, where he hangs out over the road.
-      const { at, yaw, lean } = s.ride as Wheel, out = 3 * Math.sin(lean)
-      far = Math.min(far, Math.hypot(...sub(e.at, [at[0] + Math.sin(yaw) * out, at[1] + 3 * Math.cos(lean), at[2] + Math.cos(yaw) * out])))
+      // To his head: the cheese tips about its middle, and he bends the other way.
+      const { at, yaw, lean } = s.ride as Wheel, out = 1.1 * Math.sin(lean)
+      far = Math.min(far, Math.hypot(...sub(e.at, [at[0] + Math.sin(yaw) * out, at[1] + 2.9, at[2] + Math.cos(yaw) * out])))
       leans = Math.max(leans, Math.hypot(e.up[0], e.up[2]))
     }
     return { far, leans }

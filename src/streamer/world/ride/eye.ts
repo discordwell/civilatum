@@ -251,7 +251,8 @@ function middle(s: State, tall: number, loop: V3 | null = null, near = 9, topple
     // Turned head over heels he stays in the middle.
     const [x, y, z] = !s.rail && s.ride.kind === 'wheel' ? upright(s, s.ride) : [0, 1, 0]
     const { at, yaw } = s.ride, lean = topples && s.ride.kind === 'wheel' ? s.ride.lean : 0
-    const [aside, less] = [Math.sin(lean) * (2.3 + tall * 0.44) * topples, (1 - Math.cos(lean)) * (1.2 + tall * 0.44) * topples]
+    // His cheese tips about its middle, and he bends the other way: his head is no farther out than this.
+    const [aside, less] = [Math.sin(lean) * 1.1 * topples, (1 - Math.cos(lean)) * 0.3 * topples]
     return [at[0] + x * VIEW.heart + Math.sin(yaw) * aside, at[1] + y * VIEW.heart + tall * 0.44 - less, at[2] + z * VIEW.heart + Math.cos(yaw) * aside]
   }
   const [a, b] = [heart(s), s.fall.thing.at]

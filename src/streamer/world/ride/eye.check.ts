@@ -47,11 +47,11 @@ function on(e: Eye, p: V3, shape = SHAPE): { x: number; y: number; far: number }
 const rolls = (e: Eye): number => { const { ahead, right } = axes(e), flat = unit(cross(ahead, [0, 1, 0])); return Math.asin(Math.max(-1, Math.min(1, dot(cross(flat, right), ahead)))) * DEG }
 
 const HIS = 1.63
-/** Along him, from the foot of the cheese (0) over his soles (2) to the top of his helmet (3.63). */
+/** Along him as he is drawn, from the foot of the cheese (0) over his soles (2) to the top of his helmet (3.63): it tips about its middle, and he bends the other way (hero/wheel.ts, hero/balance.ts). */
 function him(s: State, high: number): V3 {
   if (s.fall) return add(s.fall.him.at, [0, high - 2.4, 0])
-  const r = s.ride as Wheel, b = r.lean + (r.body?.over ?? 0) * 0.62, own = Math.max(0, high - 2) * (1 - 0.42 * (r.body?.squash ?? 0)), low = Math.min(2, high), a = r.air ? 0 : r.lean
-  const side = low * Math.sin(a) + own * Math.sin(r.air ? 0 : b), up = low * Math.cos(a) + own * Math.cos(r.air ? 0 : b)
+  const r = s.ride as Wheel, a = r.air ? 0 : r.lean, b = r.trouble ? a * 0.25 : a * 0.6, own = Math.max(0, high - 2) * (1 - 0.42 * (r.body?.squash ?? 0)), low = Math.min(2, high) - 1
+  const side = low * Math.sin(a) + own * Math.sin(b), up = Math.cos(a) + 0.45 * Math.abs(Math.sin(a)) + low * Math.cos(a) + own * Math.cos(b)
   return [r.at[0] + Math.sin(r.yaw) * side, r.at[1] + up, r.at[2] + Math.cos(r.yaw) * side]
 }
 const TOP = 2 + HIS, HEAD = 3.05
