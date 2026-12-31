@@ -4,7 +4,7 @@ import type { Eye, Look, Place, State, Style, Weather, World } from '../types'
 import { bodiesNear } from '../ride/bodies'
 import { groundAt } from '../ride/ground'
 import { cheeseOf } from '../ride/skid'
-import { waterAt } from '../ride/water'
+import { drowned, waterAt } from '../ride/water'
 import { conesOf, MOST_CONES } from './cones'
 import { CUTS } from './cuts'
 import type { GL } from './gpu'
@@ -53,6 +53,9 @@ const light3 = (c: RGB, k: number, tint: RGB = [1, 1, 1]): RGB => [lin(c[0]) * k
 /** Metres round a place over which its light comes in. */
 const BLEND = 45
 
+/** Down there all that is far is green, and one does not see far; near by everything has its own colours, and the light has come through waves (shade.ts, mirrorball). */
+const DEEP: Partial<Weather> = { top: [0.04, 0.5, 0.62], low: [0.1, 0.56, 0.62], sun: [0.25, 1, 0.2], glow: [0.92, 1.02, 1.1], shade: [0.5, 0.72, 0.8], haze: [7, 50], clouds: -0.25, rain: 0 }
+
 type Mutable = { -readonly [K in keyof Weather]: Weather[K] }
 const mix = (a: number, b: number, u: number) => a + (b - a) * u
 const mix3 = (a: RGB, b: RGB, u: number): RGB => [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)]
@@ -87,7 +90,7 @@ export function weather(w: World, at: V3, look: Look, night = 0, s?: State): Sky
     if (lit.wet) out.wet = mix(out.wet ?? 0, lit.wet, u)
     if (lit.haze) out.haze = [mix(out.haze[0], lit.haze[0], u), mix(out.haze[1], lit.haze[1], u)]
   }
-  const mood = MOODS[look.style ?? 'trash'], { weather: other, turned } = look
+  const mood = MOODS[look.style ?? 'trash'], { weather: other, turned } = s && drowned(w, s, at) ? { weather: DEEP, turned: undefined } : look
   if (mood === film) out.haze = [Math.max(CLEAR, out.haze[0]), out.haze[1]]
   // Late light and long shadows.
   let high = hour ? mix(mood.high, 1, hours) : mood.high
@@ -276,7 +279,7 @@ export function air(gl: GL): Air {
       put(13, over, Math.max(sky.rain, sky.wet ?? 0))
       const ball = s.top?.id === 'disco' && ride.kind === 'wheel' && !s.fall ? s.top : null
       // It goes with the beat: the moment of the thunk.
-      const party = from.at[1] < level + 0.15 && s.top?.id === 'fish' ? -1 : ball ? ball.on * (0.85 + 0.9 * Math.max(0, 1 - (s.tick - ball.tick) / 16)) : 0
+      const party = drowned(w, s, from.at) ? -1 : ball ? ball.on * (0.85 + 0.9 * Math.max(0, 1 - (s.tick - ball.tick) / 16)) : 0
       put(14, [exposure(sky, look), fine, mood.dust * (1 - 0.6 * night) * Math.min(1, (sky.low[0] + sky.low[1] + sky.low[2]) * 2)], from.wide)
       const { well, lamp } = look
       put(16, lamp?.at ?? [0, 0, 0], lamp?.reach ?? 0)

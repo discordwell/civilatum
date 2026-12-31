@@ -50,8 +50,8 @@ export function bays(gl: GL, w: World) {
     /** Both of its programs in this style, for whoever wants to know whether the card takes them (kit.ts). */
     tries(style: Style) { if (bay) for (const cut of [false, true]) of(style, cut) },
     *load(): Generator<void> { finish() },
-    /** `begin` gives a program what they all get. */
-    draw(s: State, cut: (low: V3, high: V3) => boolean, see: Planes, eye: V3, begin: (p: Pass) => void, cost: Counted) {
+    /** `begin` gives a program what they all get. `far`: only how far off it is, no colour. */
+    draw(s: State, cut: (low: V3, high: V3) => boolean, see: Planes, eye: V3, begin: (p: Pass) => void, cost: Counted, far = false) {
       if (!bay) return
       const low: V3 = [bay.box[0], -2, bay.box[1]], high: V3 = [bay.box[2], 5, bay.box[3]]
       if (!seesBox(see, low, high)) return
@@ -61,7 +61,7 @@ export function bays(gl: GL, w: World) {
       gl.uniform4f(p.at('bayNow'), ...bay.numbers(s))
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
-      gl.colorMask(true, true, true, false)
+      gl.colorMask(!far, !far, !far, false)
       gl.bindVertexArray(vao)
       const [x0, z0, x1, z1] = bay.box, afar = Math.hypot(Math.max(x0 - eye[0], 0, eye[0] - x1), Math.max(z0 - eye[2], 0, eye[2] - z1)) > AFAR
       const [from, n] = afar ? [many, wide] : [0, many]

@@ -137,7 +137,7 @@ export const storm: Work = {
     if (on && me.on < 0.05) say(s, 'freeze', 3, r.at)
     eases(me, on, 0.3, 0.06)
     // Somebody is right behind him.
-    if (on && me.n >= COLD.after + HURRIES) hurries(s, w, r)
+    if (on && me.n >= COLD.after + HURRIES) hurries(s, w, r, me.n - COLD.after - HURRIES)
     s.slick ??= []
     if (on) {
       const { ahead } = ways(r)

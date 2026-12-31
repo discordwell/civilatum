@@ -243,8 +243,10 @@ vec3 evened(vec3 here){
   if(high-low_<.05) return here;
   vec2 way=vec2(c+d-a-b,a+c-b-d);
   way=clamp(way/(min(abs(way.x),abs(way.y))+max((a+b+c+d)*.03,.008)),-6.,6.)*e;
-  vec3 p=.5*(texture(layer,uv-way/6.).rgb+texture(layer,uv+way/6.).rgb), q=p*.5+.25*(texture(layer,uv-way*.5).rgb+texture(layer,uv+way*.5).rgb);
-  float l=dot(q,G);
+  vec3 p=.5*(texture(layer,uv-way/6.).rgb+texture(layer,uv+way/6.).rgb), s=texture(layer,uv-way*.5).rgb, t=texture(layer,uv+way*.5).rgb, q=p*.5+.25*(s+t);
+  // An edge goes on to one side at least. Where it does not it is a dot, the small light in his eye: that stays round, and had been a cross (2026-12-31).
+  float l=dot(q,G), s_=dot(s,G)-m, t_=dot(t,G)-m;
+  if(s_*t_>0.&&min(abs(s_),abs(t_))>.45*(high-low_)) return here;
   return l<low_||l>high?p:q;
 }
 

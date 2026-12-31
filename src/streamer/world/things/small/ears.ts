@@ -111,11 +111,15 @@ function drawHeadphones(s: Sink, far: boolean): void {
     const reach = lying ? 0.6 : 0.52
     for (const k of far ? [1] : [-1, 1]) {
       const at = (x: number, y: number, z: number): V3 => add(ear_.o, add(add(mul(ear_.x, x), ear_.y, y), ear_.z, z))
-      const to = lying ? at(k * 0.5, 0.05, reach * 0.35) : at(k * reach, 0.06, 0)
-      paint(part, drawnAlong(smoothLine([tipAt, add(tipAt, [0, 0, 0.09]), mix3(add(tipAt, [0, 0, 0.12]), to, 0.45), to], far ? 3 : 8), rounded(0.02, 0.035, 0.012, 0), { up: [0, 1, 0] }), steel, { stuff: STUFF.metal, soft: 50 })
+      const to = lying ? at(k * 0.555, 0.07, 0.12) : at(k * reach, 0.06, 0)
+      // Under the one that lies there it goes down before the cushion, and round the shell.
+      const way = lying ? [tipAt, at(k * 0.05, -0.02, 0.655), at(k * 0.2, 0.06, 0.63), at(k * 0.42, 0.07, 0.44), at(k * 0.53, 0.07, 0.26), to] : [tipAt, add(tipAt, [0, 0, 0.09]), mix3(add(tipAt, [0, 0, 0.12]), to, 0.45), to]
+      paint(part, drawnAlong(smoothLine(way, far ? 4 : 18), ring(0.028, far ? 4 : 9), { up: [0, 1, 0] }), steel, { stuff: STUFF.metal, soft: 80 })
       if (!far) paint(part, placed(turnedOn([[0, 0.045], [0.02, 0.045], [0.034, 0]], 9), turned(to, 0, 0, sign * k * -Math.PI / 2)), tone(cloth, 0.8), { stuff: STUFF.gloss, soft: 40 })
     }
   }
+  // Where the two prongs of a fork come out of the band there is a hinge: they had ended in a white splinter there (2026-12-31).
+  if (!far) for (const end of [0, n]) paint(part, placed(turnedOn([[-0.115, 0], [-0.115, 0.05], [-0.1, 0.062], [0.1, 0.062], [0.115, 0.05], [0.115, 0]], 14), turned(add(bow[end]!, [0, 0, 0.03]), 0)), tone(cloth, 0.8), { stuff: STUFF.gloss, soft: 45 })
   s.room(part.n / 10)
   s.data.set(part.data.subarray(0, part.n), s.n)
   s.n += part.n

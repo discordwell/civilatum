@@ -2,6 +2,7 @@ import { expect, it } from 'vitest'
 import { box, turned } from '../../deadwatch/ending/mesh'
 import { buildNow } from '../land/build'
 import type { Input, MapDef, State, V3, Wheel } from '../types'
+import { stick } from '../isle/pocket/rules'
 import { create, step } from './engine'
 import { park } from './park'
 
@@ -42,6 +43,23 @@ it.each<[string, (s: State) => Input, boolean]>([
   expect([one.hang ?? null, one.held ?? null, one.fall]).toEqual([null, null, null])
   expect([...one.hats].sort()).toEqual(['crown', 'duck'])
   if (saved) expect((one.ride as Wheel).at[1]).toBeCloseTo(6, 1)
+})
+
+it('hanging over an edge with a balloon in his cheese: his paws slip, and he floats down with it', () => {
+  const s = tips()
+  stick(s, w, s.ride as Wheel, { kind: 'balloon', home: 'here', n: 0, tick: s.tick })
+  let [hung, air, fast] = [false, 0, 0]
+  for (let i = 0; i < 600; i++) {
+    step(w, s, { drive: 1 })
+    hung ||= s.hang?.phase === 'hangs'
+    expect(s.fall).toBeNull()
+    if (!hung || s.hang) continue
+    if (!s.ride.air) break
+    air++
+    fast = Math.max(fast, -(s.ride as Wheel).vy)
+  }
+  expect([hung, air > 90, fast < 3]).toEqual([true, true, true])
+  expect(s.ride.at[1]).toBeCloseTo(0, 0)
 })
 
 // The eye had looked at him through the roof of the family's car (2026-12-30).

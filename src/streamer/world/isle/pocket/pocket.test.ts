@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { box, turned } from '../../../deadwatch/ending/mesh'
 import { choose } from '../../hats/works'
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
 import { creature } from '../../noise/cast'
 import { RATE } from '../../noise/dsp'
-import type { GiftKind, Input, MapDef, State, Wheel, World } from '../../types'
+import type { GiftKind, Input, MapDef, Prop, State, Wheel, World } from '../../types'
 import { fallIn, sky } from '../sky'
 import { KINDS } from './all'
 import { call } from './flock'
@@ -167,5 +168,17 @@ describe('the hat on top', () => {
     }
     expect(s.fall, 'he himself does not slip on it').toBeNull()
     expect(ahead, 'metres he gets before him, sliding').toBeGreaterThan(4)
+  })
+  // Half of the way of the second one had been behind a bush and a tree (2026-12-31).
+  it('and he goes by on the side on which nothing stands before him', () => {
+    const bush: Prop = { id: 'bush', draw: (s) => box(s, turned([0, 1, 0], 0), [1.4, 1, 1.4], [0, 1, 0]) }
+    for (const side of [1, -1]) {
+      const w = field((site) => { for (let x = -26; x < 50; x += 4) site.put(bush, x, 3.4 * side) }, 2), s = on(w, ['storm'], 2)
+      for (let i = 0; i < 200 && !s.gifts?.slip; i++) run(w, s, 1, { drive: 1, squeak: true })
+      expect(s.gifts?.slip?.side, `bushes to his ${side > 0 ? 'right' : 'left'}`).toBe(-side)
+      // And ends before him on the road, not beside it among whatever grows there.
+      for (let i = 0; i < 300 && s.gifts?.slip?.does !== 'lies'; i++) run(w, s, 1)
+      expect(Math.abs(s.gifts!.slip!.at[2] - s.ride.at[2]), 'metres beside him').toBeLessThan(4)
+    }
   })
 })

@@ -5,6 +5,7 @@ import { find } from '../../isle/finds'
 import { drip, wisp } from '../../isle/pocket/smoke'
 import { say } from '../../ride/moments'
 import { hobbs } from '../../things'
+import { lineOf } from '../../isle/lines'
 import { STUFF, type Actor, type Body, type Site, type State, type World } from '../../types'
 import { glance } from './film'
 import { by, HIGH, SPIT } from './ground'
@@ -85,6 +86,8 @@ const sleeper: Actor<SleeperMe> = {
     say(s, 'storm-scratches', 2, me.where, i / 8)
   },
   body: () => BODIES,
+  // Whoever rolls along its face to the trampoline had the eye behind him in its cheek, for half a second (2026-12-31). From within one sees out.
+  hides: ({ into }) => (into ? [] : FACE),
   // While its eye is open a light goes over the whole place, from its left to its right.
   shines(me, s) {
     const u = (s.tick - me.heard) / (T.eye * 60)
@@ -108,7 +111,9 @@ const sleeper: Actor<SleeperMe> = {
     }
     const eye = local(shot.at)
     const inside = eye[0] < 15.5 && eye[0] > -11 && Math.abs(eye[2]) < 9.5 && eye[1] < 8.6
-    const [face, wears] = comesRound(f0, pose, smooth(me.turns))
+    const [glad, laughs] = gladWith(me, st)
+    pose.full += 0.5 * laughs * Math.abs(Math.sin(st.tick * 0.17))
+    const [face, wears] = comesRound(f0, pose, smooth(me.turns), glad, laughs)
     // The lamp that it ate shines through it, all the brighter the fuller it is of air and the darker the day; and where somebody has bumped into it there is a short circuit.
     const jolt = me.bumped ? Math.max(0, 1 - (st.tick - me.bumped) / 34) * (0.6 + 0.4 * Math.sin(st.tick * 1.7)) : 0
     storm(s, f0, wears, st.tick, inside, 0.3 + 0.2 * Math.max(0, pose.full) + 0.35 * (st.night ?? 0) + 1.5 * jolt + 0.6 * me.eye, face)
@@ -123,6 +128,13 @@ const sleeper: Actor<SleeperMe> = {
   },
 }
 
+/** It looks first, with large eyes; then it is glad with him, as well as it can; and then it laughs until its eyes are shut, looks whether he is still there, and laughs again. */
+function gladWith(me: SleeperMe, s: State): [glad: number, laughs: number] {
+  const won = lineOf(s, 'exit')?.won, t = won ? (s.tick - won) * DT : 1e3
+  const glad = me.turns < 0.5 ? 0 : smooth((t - 0.75) / 0.5) * smooth((me.turns - 0.5) * 2), u = won ? (t - 1.7) % 2.5 : -1
+  return [glad, t < 1.7 || u < 0 ? 0 : glad * smooth(u / 0.14) * (1 - smooth((u - 1.35) / 0.2))]
+}
+
 const toHim = (s: State): [number, number] => {
   const p = local(s.ride.at)
   return [Math.max(-1, Math.min(1, (p[2] / Math.max(12, p[0])) * 1.1)), Math.max(-1, Math.min(0.4, -0.7 + p[1] / 20))]
@@ -132,6 +144,9 @@ const toHim = (s: State): [number, number] => {
 const ball = (x: number, y: number, z: number, r: number): Body => ({ shape: 'ball', f: at(f0, [x, y, z]), half: [r, r, r], floor: 'cloud' })
 const BODIES: readonly Body[] = [ball(10.6, 5.1, 9.8, 5.3), ball(10.6, 5.1, -9.8, 5.3), ball(1.5, 7, 16, 7), ball(1.5, 7, -16, 7), ball(7, 3, 15.6, 5), ball(7.4, 3, -16, 5),
   ball(-6, 6, 15.6, 7), ball(-6, 6, -15.6, 7), ball(-14.5, 5, 9.6, 6.2), ball(-14.5, 5, -9.6, 6.2), ball(-15.4, 6, 3.4, 6.6), ball(-15.4, 6, -3.4, 6.6)]
+
+/** Its cheeks and what is over its mouth, as large as they are to be seen, for the eye. */
+const FACE: readonly Body[] = ([[11, 5.2, 10.7, 6.3, 5.7, 5.2], [11, 5.2, -10.7, 6.3, 5.7, 5.2], [11.5, 13, 0, 7.4, 6.4, 9.4]] as const).map(([x, y, z, ...half]) => ({ shape: 'box', f: at(f0, [x, y, z]), half, floor: 'cloud' }))
 
 /** Before its mouth it takes one along. */
 function draws(me: SleeperMe, s: State, [x, y, z]: V3, flow: number) {
