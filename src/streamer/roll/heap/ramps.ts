@@ -29,6 +29,16 @@ export const ramps: Part = {
       }
     }
   },
+  // What is written there never moves.
+  set(m, c) {
+    const flag = c.things.find((t) => t.kind === 'flag')
+    if (!flag || flag.x === c.goal) return
+    const f = lying(c, flag.x + flag.long / 2, 0, flag.z)
+    // In the whole game it is only passed. A stranger took it for a checkpoint, and fell to below it (2026-12-29).
+    const board = at(f, [0.1, 1.02, 0.12], 0, 0, -0.07)
+    box(m, board, [1.16, 0.44, 0.035], hex(0xe3b36b), 3)
+    write(m, at(board, [0, 0.03, 0.045]), ['NOT A', 'CHECKPOINT'], 0.036, hex(0x3a2a33), 0.62)
+  },
   things: {
     ducks: { draw(m, _f, t, _l, s, _look, _distant, eye) {
       const x = t.x + t.long / 2
@@ -63,11 +73,6 @@ export const ramps: Part = {
     flag: { draw(m, f, t, _l, s) {
       const age = s.goal && courseOf(s).goal === t.x ? (s.tick - s.goalTick!) / 60 : 0
       pennant(m, f, true, s.tick / 9, 1 - Math.exp(-age * 7) * Math.cos(age * 13))
-      if (courseOf(s).goal === t.x) return
-      // In the whole game it is only passed. A stranger took it for a checkpoint, and fell to below it (2026-12-29).
-      const board = at(f, [0.1, 1.02, 0.12], 0, 0, -0.07)
-      box(m, board, [1.16, 0.44, 0.035], hex(0xe3b36b), 3)
-      write(m, at(board, [0, 0.03, 0.045]), ['NOT A', 'CHECKPOINT'], 0.036, hex(0x3a2a33), 0.62)
     } },
   },
 }

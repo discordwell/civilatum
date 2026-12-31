@@ -3,7 +3,7 @@
 import { add, dot, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { herdsOf } from './crowd'
 import type { Piece } from './cuts'
-import type { Eye, Hung, Look, Painter, Shot, State, Style, World } from '../types'
+import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
 import { bindTexture, whole, type GL, type Pass } from './gpu'
@@ -22,6 +22,8 @@ import { grows, middle } from './tufts'
 
 /** Ticks after which the programs that can cut the world are made, where there is somebody who does that. */
 const READY = 300
+/** Metres from the eye at which nothing is sharp through a lens wide open (Eye.soft). In the climb he is fifteen away, and what is close behind him twenty to thirty. */
+const BLURS = 34
 /** From so many metres in front of him something hides him; and how much of him one sees through it. */
 const THROUGH = 1.3, GHOST = 0.42
 /** The line round him: 0 thin and in his own colours (cream in a tile), 1 none, 2 cream paper. `&edge=` in the address tries the others. */
@@ -77,8 +79,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, tries: () => [], cost, none: true }
   const gl: GL = maybe
   const pace = easing(), rush = rushing()
-  /** What stands still and is not there in this picture (Look.gone). */
-  let gone: string | undefined
+  /** What stands still and is not there in this picture (Still.there). */
+  let gone: readonly Block[] = []
   let all: Kit | null = null
   /** What `grow` has made ready and nobody has seen yet. */
   let next: ReturnType<typeof mapped> | null = null
@@ -156,20 +158,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
   }
 
-  /** What hangs over the picture, for what stands on the map. */
-  const none = new Float32Array(16)
-  const hangs = (it: Hung | null) => {
-    const all = it ? new Float32Array([...it.at, it.much, ...it.x, it.half[0], ...it.y, it.half[1], ...(it.hand ? [...it.hand.at, it.hand.r] : [0, 0, 0, 0])]) : none
-    return (p: Pass) => { if (p.at('hung[0]')) gl.uniform4fv(p.at('hung[0]'), all) }
-  }
-
   /** The world as one eye sees it, into a picture with its depth. */
-  function scene(k: Kit, style: Style, set: Programs, s: State, view: View, screen: Kit['screen'], width: number, height: number, samples: number, fine: number, much: Much, meadow: boolean, old: boolean, over: Hung | null = null) {
-    const plain = dressed(k), hang = hangs(over)
-    const dress = (p: Pass) => {
-      plain(p)
-      hang(p)
-    }
+  function scene(k: Kit, style: Style, set: Programs, s: State, view: View, screen: Kit['screen'], width: number, height: number, samples: number, fine: number, much: Much, meadow: boolean, old: boolean, wires: (() => void) | null = null) {
+    const dress = dressed(k)
     const begin = (p: Pass, piece = 0) => {
       p.use()
       k.cuts.only(p, piece)
@@ -203,11 +194,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
     const { ground } = k.map!
-    begin(set.water)
-    gl.uniform1f(set.water.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
-    foams(gl, set.water, s)
-    ground.bind(set.water, 4)
-    ground.flood(cost)
+    // In the black room there is no sea, and no grass: they are a mile below it.
+    if (!wires) {
+      begin(set.water)
+      gl.uniform1f(set.water.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
+      foams(gl, set.water, s)
+      ground.bind(set.water, 4)
+      ground.flood(cost)
+    }
     heaven(set, begin, view)
     k.map!.bay.draw(s, k.cuts.busy(), planes(view.vp), (p) => {
       begin(p)
@@ -241,6 +235,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     // He comes last: then the picture knows where one sees him, and where not.
     if (k.live.he()) {
+      if (screen === k.screen) k.over.clear(view, old ? 0 : 1)
       gl.enable(gl.STENCIL_TEST)
       gl.stencilFunc(gl.ALWAYS, 1, 1)
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE)
@@ -258,6 +253,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.colorMask(true, true, true, true)
     }
     was('he')
+    wires?.()
+    was('wires')
     screen.settle()
   }
 
@@ -361,8 +358,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     Object.assign(cost, { triangles: told = 0, calls: 0, level: pace.level(), parts: {} })
     const k = ready(w)
     const style = look.style ?? 'trash'
-    if (gone !== look.gone) k.shadowed = null
-    gone = look.gone
+    const away = w.blocks.filter((b) => b.there && !b.there(s))
+    if (away.length !== gone.length || away.some((b, i) => b !== gone[i])) k.shadowed = null
+    gone = away
     const old = style === '1985'
     k.cuts.set(s, canvas.height * scale)
     // How many pixels of the canvas one of the picture covers.
@@ -379,11 +377,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.tread.follow(w, s)
     k.live.fill(live, hero)
     k.skin.fill(k.live.skins, k.live.otherSkins())
-    k.troupe.fill(k.live.ones, k.live.others(), { view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2 }, herdsOf(w, s))
-    const over = look.over?.(eye, width / height) ?? null
-    // Something hangs over the picture (Look.over), or there is glass: only what stands about makes room for that. The ground, the grass and the water stay as cheap as they are.
-    const cuts = k.cuts.busy(), every = k.style(style, cuts), room = !cuts && (over || k.live.glass()) ? k.style(style, true) : null
-    const set = room ? { ...every, still: room.still, copy: room.copy, live: room.live, toy: room.toy } : every
+    const blurs = (eye.soft ?? 0) > 1 ? BLURS : undefined
+    k.troupe.fill(k.live.ones, k.live.others(), { view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2, blurs }, herdsOf(w, s))
+    k.over.fill(look.over, shotOf(eye, view, width, height), view)
+    // Only the programs with CUT know glass that stands in the world (isle/finale). The others stay as cheap as they are.
+    const cuts = k.cuts.busy(), every = k.style(style, cuts), set = !cuts && k.live.glass() ? { ...every, live: k.style(style, true).live } : every
     // Made while nobody waits for them: the arrow shows what it is about to do for a second and a half.
     if (s.cast.cursor && s.tick > READY) k.style(style, true)
     const always = '__play' in window
@@ -402,7 +400,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         k.map!.ground.bind(p, 4)
       }))
     }
-    const meadow = !!set.grass && grows(w.land, x, z)
+    const meadow = !!set.grass && !look.wires && grows(w.land, x, z)
     if (meadow) {
       k.cover.look(x, s.ride.at[1], z, always, dark.wider || again, (vp) => standing('cover of the grass', k, k.cover, vp, eye.at, FAR, false, (p) => {
         k.wind.calm(p)
@@ -419,7 +417,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     } else k.pools.on = null
     // Out of the lens nobody sees a single leaf.
-    scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, (eye.soft ?? 0) > 1 ? { ...much, plain: much.plain / 2 } : much, meadow, old, over)
+    scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, { ...much, blurs }, meadow, old,
+      look.wires && (() => k.wire.draw(look.wires, view, width, height, 1 / exposure(sky, look), cost)))
     // Dust, spray, wind, smears: into the light, before the lens looks at it.
     if (!old) k.puffs.draw(k, s, view, k.screen)
     const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky, look), eye.soft)
@@ -444,6 +443,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
       finish(k, set, view, k.screen, through, him, streaks, canvas.width, canvas.height)
     }
+    k.over.lay(view, old ? 0 : 1, k.screen.color, canvas.width, canvas.height)
     const css = canvas.clientWidth || canvas.width
     if (look.inset) mirror(k, set, w, s, look, sky, dark, canvas.width / css)
     cost.ms = performance.now() - begun

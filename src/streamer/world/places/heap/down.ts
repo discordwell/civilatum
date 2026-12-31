@@ -59,10 +59,10 @@ const rimAt = (b: number): V3 => {
 /** Sets it all down, and gives back the line of the paper. */
 export function down(site: Site): Rail {
   const bs = Array.from({ length: Math.ceil((RIM.to - RIM.from) / 6) + 1 }, (_, i) => Math.min(RIM.to, RIM.from + i * 6))
-  const rim: Rail = { id: 'heap.rim', kind: 'slide', reach: 0, push: 17, keen: 0.35, points: bs.map(rimAt),
+  const rim: Rail = { id: 'heap.rim', kind: 'slide', floor: 'metal', reach: 0, push: 17, keen: 0.35, points: bs.map(rimAt),
     ups: bs.map((b) => [-Math.sin(b * deg) * 0.42, 0.9, -Math.cos(b * deg) * 0.42]) }
   const points = WAY.map((p, i): V3 => (i === WAY.length - 1 ? [p[0], site.land(p[0], p[2]) + 0.06, p[2]] : p))
-  const receipt: Rail = { id: 'heap.receipt', kind: 'slide', reach: 0, points, ups: banked(points), wide: 2.2 }
+  const receipt: Rail = { id: 'heap.receipt', kind: 'slide', floor: 'paper', reach: 0, points, ups: banked(points), wide: 2.2 }
   site.rail(rim)
   site.rail(receipt)
   site.actor(actor(lineOf(rim), lineOf(receipt)))

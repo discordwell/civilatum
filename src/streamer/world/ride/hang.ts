@@ -6,6 +6,7 @@ import { flow } from './flow'
 import { groundAt } from './ground'
 import { say } from './moments'
 import { roomy } from './room'
+import { filled, past, sightOf, type Sight } from './sight'
 import { newWheel } from './state'
 import { DT, WHEEL, clamp, wrap } from './tuning'
 import { about, add, along, between, dot, leaning, toQuat, times } from './turns'
@@ -159,19 +160,21 @@ function inside(w: World, near: readonly Near[], { edge, out }: Ledge, radius: n
   return null
 }
 
-/** Along the edge, a little before it and at the height of his belly: the edge to one side, all that lies under him behind him. From where he came if it can be. */
-function from(w: World, { edge, out }: Ledge, yaw: number): V3 | null {
+/** Along the edge, a little before it and at the height of his belly: the edge to one side, all that lies under him behind him. From where he came if it can be; and never through what stands there and may
+ * drive off again, a wagon or a car. */
+function from(w: World, see: Sight, full: ReturnType<typeof filled>, { edge, out }: Ledge, yaw: number): V3 | null {
   const way = Math.sign(-Math.cos(yaw) * out[1] - Math.sin(yaw) * out[0]) || 1
   const him: V3 = [edge[0] + out[0] * 1.2, edge[1] - 0.2, edge[2] + out[1] * 1.2]
-  for (const [on, off, up] of [[3.3, 1.9, -0.35], [2.8, 2.7, -0.4], [3.4, 1.7, 0.9], [1.6, 3.6, -0.3]] as const) for (const side of [way, -way]) {
+  for (const [on, off, up] of [[3.3, 1.9, -0.35], [2.8, 2.7, -0.4], [3.4, 1.7, 0.9], [1.6, 3.6, -0.3], [3.2, 0.7, 1.7]] as const) for (const side of [way, -way]) {
     const at: V3 = [edge[0] - out[1] * on * side + out[0] * off, edge[1] + up, edge[2] + out[0] * on * side + out[1] * off]
-    if (!w.solid.ray(him, at) && !w.solid.ray(at, him) && !w.solid.touch(at, 0.5).length) return at
+    if (!w.solid.ray(him, at) && !w.solid.ray(at, him) && !w.solid.touch(at, 0.5).length && !full(at, 0.6) && past(see, him, at) === 1 && past(see, at, him) === 1) return at
   }
   return null
 }
 
 /** Where along that edge there is room for all of it: for him under it, for the cheese on it, and for the eye. Null if nowhere within a step. */
-function settles(w: World, near: readonly Near[], l: Ledge, radius: number, yaw: number, deep: number): { l: Ledge; room: number; seen: V3 } | null {
+function settles(w: World, s: State, near: readonly Near[], l: Ledge, radius: number, yaw: number, deep: number): { l: Ledge; room: number; seen: V3 } | null {
+  const see = sightOf(w, s), full = filled(w, s)
   for (const by of [0, 0.7, -0.7, 1.3, -1.3]) {
     const edge: V3 = [l.edge[0] - l.out[1] * by, l.edge[1], l.edge[2] + l.out[0] * by]
     const at = (d: number, y: number): V3 => [edge[0] + l.out[0] * d, edge[1] + y, edge[2] + l.out[1] * d]
@@ -181,7 +184,7 @@ function settles(w: World, near: readonly Near[], l: Ledge, radius: number, yaw:
     if ([at(1.3, -0.2), at(1.4, -1.7), at(2.6, -0.8), at(1.6, -Math.min(3.4, l.deep - 0.7))].some((p) => w.solid.touch(p, 0.55).length)) continue
     const body = l.on && near.find((k) => k.actor.id === l.on!.who && k.i === l.on!.i)?.body
     const it: Ledge = { ...l, edge, ...(body && { on: { ...l.on!, at: inFrame(body.f, edge) } }) }
-    const [room, seen] = [inside(w, near, it, radius), from(w, it, yaw)]
+    const [room, seen] = [inside(w, near, it, radius), from(w, see, full, it, yaw)]
     if (room !== null && seen) return { l: it, room, seen }
   }
   return null
@@ -189,7 +192,7 @@ function settles(w: World, near: readonly Near[], l: Ledge, radius: number, yaw:
 
 function begins(w: World, s: State, r: Wheel, near: readonly Near[], found: Ledge): boolean {
   if (s.hung !== undefined && chance(s) * HANG.one >= 1) return false
-  const it = found.deep < 1e6 ? settles(w, near, found, r.radius, r.yaw, T.tips) : null
+  const it = found.deep < 1e6 ? settles(w, s, near, found, r.radius, r.yaw, T.tips) : null
   if (!it) return false
   const { l, room, seen } = it
   const f = leaning(r.yaw, r.lean)
@@ -355,11 +358,11 @@ export function stays(s: State, f: Fall, radius: number): boolean {
 }
 const SLIDES = 15
 
+/** His face, as he hangs there. */
+export const faceAt = ({ edge, out }: Hang): V3 => [edge[0] + out[0] * 1.2, edge[1] - 0.3, edge[2] + out[1] * 1.2]
 /** Which way his belly is turned: to the cheese, and half to whoever looks. */
 export function facing(h: Hang): number {
   const [x, z] = [h.seen[0] - h.edge[0] - h.out[0] * 1.2, h.seen[2] - h.edge[2] - h.out[1] * 1.2]
   const l = Math.hypot(x, z) || 1
   return Math.atan2(-(z / l) * 1.1 + h.out[1] * 0.55, (x / l) * 1.1 - h.out[0] * 0.55)
 }
-/** Whether he could hang there. For the check. */
-export const tried = (w: World, l: Ledge): boolean => l.deep < 1e6 && !!settles(w, [], l, 1, edgeways(l.out), T.tips)

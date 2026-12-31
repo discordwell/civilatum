@@ -21,6 +21,8 @@ const LARGE = 1.75
 /** It sees him from here, and cannot wait from here. */
 const SEES = 40, HOPES = 13
 const GLORY = 66
+/** What lies there is drawn from so far away. */
+const SEEN = 200
 
 /** `at` is where it lies now; `took` the tick at which it became his, 0 before. */
 interface FindMe { yaw: number; took: number; at: V3 | null; glad: number }
@@ -33,7 +35,7 @@ export interface FindHow {
   climb?: boolean
   /** One more of it: it has its own place somewhere else, and that is where the window called Trash shows it. */
   also?: boolean
-  /** It does not lie there: it is given to him, from that point, in the tick in which this says one. `draws` shows it until then. */
+  /** It does not lie there: it is given to him, from that point, in the tick in which this says one, wherever he is then. `draws` shows it until then. */
   given?(s: State): V3 | null
   /** Somebody lives in it and moves as it lies there: drawn anew in every picture, in a space of its own that is `f` in the world. */
   lies?(part: Sink, s: State, f: Frame): void
@@ -44,9 +46,12 @@ export function find(site: Site, hat: string, x: number, z: number, how: FindHow
   const at: V3 = how.at ?? [x, how.abs ? how.y ?? 0 : (site.land(x, z) || 0) + (how.y ?? 0), z]
   const spot: HatSpot = { hat, at, on: how.on, given: !!how.given, climb: how.climb, also: how.also }
   site.hat(spot)
+  // Whoever carries it may be anywhere, and so may he who has won it: the glove came a minute late, for it only woke near the plate (2026-12-30).
+  const roams = !!how.on || !!how.given
   const me: Actor<FindMe> = {
-    id: how.also ? `hat-${hat}-2` : `hat-${hat}`, at: how.on ? [0, 0, 0] : at, wakes: how.on ? 1e4 : 130, seen: how.on ? 1e4 : 200,
+    id: how.also ? `hat-${hat}-2` : `hat-${hat}`, at: how.on ? [0, 0, 0] : at, wakes: roams ? 1e4 : 130, seen: roams ? 1e4 : SEEN,
     begin: () => ({ yaw: how.yaw ?? 0, took: 0, at: how.on ? null : at, glad: 0 }),
+    lure: (m) => (m.took || how.given ? null : m.at),
     step(m, s, w) {
       if (m.took) return
       const gift = how.given?.(s)
@@ -69,8 +74,8 @@ export function find(site: Site, hat: string, x: number, z: number, how: FindHow
     },
     draw(m, sink, s, shot) {
       if (m.took) return s.tick - m.took < GLORY && m.took <= s.tick ? glory(sink, s, m, hat, shot, how.large) : undefined
-      if (how.given) how.draws?.(sink, s, shot)
-      else if (m.at) lie(sink, s, m, hat, m.at, shot, how.large, how.lies)
+      if (!how.given) return m.at ? lie(sink, s, m, hat, m.at, shot, how.large, how.lies) : undefined
+      if (how.on || Math.hypot(at[0] - shot.at[0], at[2] - shot.at[2]) < SEEN + 60) how.draws?.(sink, s, shot)
     },
   }
   site.actor(me)

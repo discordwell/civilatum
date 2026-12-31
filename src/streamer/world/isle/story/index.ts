@@ -10,7 +10,7 @@ import { begins, STORY, storyOf, stepStory, type Story } from './story'
 
 export type { How } from './script'
 export { open, storyOf } from './story'
-export { drawStory, hungOf, storyEye } from './view'
+export { drawStory, storyEye } from './view'
 
 export const story: Actor<Story> = {
   id: STORY, at: [0, 0, 0], wakes: 1e5, seen: 1e5,

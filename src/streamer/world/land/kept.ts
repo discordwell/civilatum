@@ -12,6 +12,8 @@ const CLOSE = [[26, 4], [60, 7]] as const, SUDDEN = 2
 const ENOUGH = 1.2, PATIENT = 2.5
 /** The same where the machine cannot keep up, by how good its picture is (draw/pace.ts): pixels behind, times as many ticks near him, and those milliseconds. */
 const EASY = [[BEHIND, 1, ENOUGH], [BEHIND, 1, 1], [1.5, 1.5, 0.7], [2.2, 2, 0.4]] as const
+/** Through a lens as wide open as the climb's nobody sees so exactly what is far off: so many times both. */
+const BLURRED = 2.5
 /** Metres behind the eye where nobody sees how he moves: only his shadow might reach into the picture. */
 const BACK = 12
 /** Pixels to a radian there. */
@@ -43,11 +45,12 @@ export function begins(good = 0): void {
 }
 
 /** For how many ticks what lies on the desk may stay as it is, by how it differs from what was drawn before. */
-function rests(was: Drawn, box: Box, ticks: number, { at: eye, aim }: Shot, sudden = false): number {
+function rests(was: Drawn, box: Box, ticks: number, { at: eye, aim, soft = 0 }: Shot, sudden = false): number {
   const n = desk.n, d = desk.data, o = was.data
   // Something came or went; a little of it always does where only what faces the eye is drawn: then the box round him tells how far he has gone.
   const other = n !== was.n
-  if (Math.abs(n - was.n) > n * FEW) return 1
+  // Or it is not there yet, and will be there at once.
+  if (Math.abs(n - was.n) > n * FEW || (!n && sudden)) return 1
   const step = Math.max(1, Math.floor(n / FLOATS / LOOKED)) * FLOATS
   const [ax, ay, az] = [aim[0] - eye[0], aim[1] - eye[1], aim[2] - eye[2]]
   const long = Math.hypot(ax, ay, az) || 1
@@ -60,9 +63,9 @@ function rests(was: Drawn, box: Box, ticks: number, { at: eye, aim }: Shot, sudd
     before = Math.max(before, ((x - eye[0]) * ax + (y - eye[1]) * ay + (z - eye[2]) * az) / long)
   }
   if (before < -BACK) return LONGEST
-  const [behind, longer] = EASY[level]!
-  const longest = sudden && near < CLOSE[1][0] ? SUDDEN : Math.min(LONGEST, (CLOSE.find(([far]) => near < far)?.[1] ?? LONGEST) * longer)
-  return Math.min(longest, Math.max(1, Math.floor(behind / ((most / Math.max(near, 1) / ticks) * SHARP))))
+  const [behind, longer] = EASY[level]!, blurred = soft > 1 && near > CLOSE[1][0] ? BLURRED : 1
+  const longest = sudden && near < CLOSE[1][0] ? SUDDEN : Math.min(LONGEST, (CLOSE.find(([far]) => near < far)?.[1] ?? LONGEST) * longer) * blurred
+  return Math.min(longest, Math.max(1, Math.floor((behind * blurred) / ((most / Math.max(near, 1) / ticks) * SHARP))))
 }
 
 /** Puts it into the picture. */
@@ -104,7 +107,7 @@ export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot, w:
   a.draw(me, desk, s, shot, w)
   const { n } = desk, box = boxOf(desk.data, 0, n)
   const now = was ?? { data: new Float32Array(n), n: -1, made: 0, tick: 0, every: 1, low: [0, 0, 0], high: [0, 0, 0] }
-  now.every = was && age > 0 && age <= LONGEST * PATIENT ? rests(was, box, age, shot, a.sudden) : 1
+  now.every = was && age > 0 && age <= LONGEST * PATIENT * BLURRED ? rests(was, box, age, shot, a.sudden) : 1
   if (now.data.length < n) now.data = new Float32Array(Math.ceil(n * 1.2))
   now.data.set(desk.data.subarray(0, n))
   now.n = n

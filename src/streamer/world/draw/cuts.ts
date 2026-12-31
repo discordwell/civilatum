@@ -1,12 +1,10 @@
 // What the arrow does to the world (isle/cursor/), for every shader that draws something solid: boxes of it that turn blue, are cut out of it, and are somewhere else;
 // and rings that run through the ground from where it has clicked. The numbers are a block of their own beside `Air`, and nobody needs more than these to join in.
-// And what hangs over all of the picture (Look.over, the window of isle/story): whatever is nearer makes room for it.
-// All of it is there only in programs made with CUT (kit.ts `style(id, true)`), and those only draw while the arrow has something done to the world or something hangs there.
+// All of it is there only in programs made with CUT (kit.ts `style(id, true)`), and those only draw while the arrow has something done to the world.
 //
 //   vertex      p.y += swell(p.xz);      after it is where it stands (a copy: of its foot)
 //               P = p = whither(p);      what is carried is drawn where it is now; norm the same with turnedBy
 //   fragment    if (cutaway(P)) discard;         the ground, its grass and the water: cutaway(P, true)
-//               if (hides(P)) discard;           before the sheet that hangs there; dodges(P): 0 to 1, how thin it is before the arrow
 //               lit = marked(rung(lit, P), P);      light, before the haze
 //   the picture c = glassy(c, eye, way, metres);     once, where the depth is known and before the film gets its light: the boxes are of blue glass
 import type { V3 } from '../../deadwatch/ending/mesh'
@@ -37,8 +35,6 @@ vec3 rung(vec3 c, vec3 p){ return c; }
 bool sliced(vec3 from, vec3 p, inout vec3 n, out vec3 at){ at=p; return false; }
 bool hollow(vec3 p){ return false; }
 vec3 glassy(vec3 c, vec3 from, vec3 way, float far){ return c; }
-bool hides(vec3 p){ return false; }
-float dodges(vec3 p){ return 0.; }
 #endif
 #else
 layout(std140) uniform Cuts {
@@ -175,24 +171,6 @@ vec3 glassy(vec3 c, vec3 from, vec3 way, float far){
     c=mix(c,CHOSEN*.95/film.x,k*(.05+.2*deep));
   }
   return c;
-}
-// What hangs over the picture (Look.over): the sheet's middle, how much of it there is, 0 to 1; to its right, up, and half its sides; the ball's middle, and how large.
-uniform vec4 hung[4];
-/** That is nearer than the sheet, and lies before it. */
-bool hides(vec3 p){
-  if(hung[0].w<=0.) return false;
-  vec3 a=hung[0].xyz-eye, q=p-eye, n=cross(hung[1].xyz,hung[2].xyz);
-  float b=dot(q,n), t=dot(a,n)/min(b,-1e-4);
-  if(b>-1e-4||t<1.) return false;
-  a=q*t-a;
-  return abs(dot(a,hung[1].xyz))<hung[1].w&&abs(dot(a,hung[2].xyz))<hung[2].w;
-}
-/** How much of it is left out before the ball. */
-float dodges(vec3 p){
-  if(hung[3].w<=0.) return 0.;
-  vec3 a=hung[3].xyz-eye, q=p-eye;
-  float l=max(length(a),.01), t=dot(q,a)/l;
-  return t<.2||t>l-.4?0.:1.-smoothstep(.72,1.,length(q-a*(t/l))*l/(t*hung[3].w));
 }
 #endif
 #endif

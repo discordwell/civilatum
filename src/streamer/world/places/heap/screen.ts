@@ -2,6 +2,7 @@ import { add, box, cross, FLOATS, hex, mul, Sink, stamp, turned, unit } from '..
 import * as P from '../../../roll/props'
 import { block, Distant } from '../../../roll/props/kit'
 import { find } from '../../isle/finds'
+import { storyOf } from '../../isle/story/story'
 import { write } from '../../signs'
 import { STUFF, type Frame, type RGB, type Site, type State, type V3 } from '../../types'
 
@@ -207,6 +208,8 @@ function things(sink: Sink, up: number, far = false): void {
 function pointer(sink: Sink, s: State, pad: { u: number; v: number } | null): void {
   const t = s.tick / 60
   const away = !pad
+  // It is the one that has a window open out there now (isle/story): there is only one of it.
+  if (away && storyOf(s)?.show) return
   const [u, v] = pad ? [pad.u, pad.v] : [-10.6, 8.9]
   const r = s.ride
   const lean = away ? Math.sin(t * 1.4) * 0.12 : s.fall ? 1.5 : r.kind === 'wheel' ? r.lean * 1.4 : 0

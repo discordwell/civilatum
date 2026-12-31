@@ -24,6 +24,7 @@ export function gift(site: Site, kind: GiftKind, x: number, z: number, from?: nu
   site.actor({
     id, at: [x, from ?? land, z], wakes: 120, seen: 190,
     begin: () => ({ yaw: 0, glad: 0, back: 0, y: null }),
+    lure: (me, s) => (me.y === null || (s.gifts?.away[id] ?? 0) > s.tick ? null : at(me)),
     step(me, s, w: World) {
       me.y ??= w.solid.under(x, from ?? land + 2, z)?.y ?? land
       const away = s.gifts?.away[id]
@@ -74,7 +75,8 @@ export function gifts(site: Site): void {
   // On edges: at the end of the road up, on the deck of the stunt lot, on the roof of the filling station, on the cliff over the sea.
   gift(site, 'balloon', -7, 23, 46)
   gift(site, 'balloon', 137, -160, 22)
-  gift(site, 'balloon', -166.5, -152, 26)
+  // In its corner away from the road: elsewhere it stood before whoever rides the line of that place (exit/line.ts).
+  gift(site, 'balloon', -175, -160.8, 26)
   gift(site, 'balloon', -76, -280, 14)
   // Where one sees what one writes: the grey plate, the foot of the Heap, wet sand.
   gift(site, 'pen', 20, 240)

@@ -1,3 +1,4 @@
+import { spins } from '../ride/fall'
 import type { CarModel, State } from '../types'
 
 // Who is seen on the board: the mouse, his cheese, his cars and the ox, from the side. Everybody stands with his feet at 0, 0
@@ -322,7 +323,7 @@ function ox(c: C, steps: number, tick: number): void {
 function fallen(c: C, s: State): void {
   const f = s.fall!
   const t = s.tick - f.tick
-  const u = Math.max(0, Math.min(1, (s.tick - f.alone.coin) / 114))
+  const u = Math.max(0, Math.min(1, (s.tick - f.alone.coin) / spins(f)))
   c.save()
   c.translate(150, -8 - 34 * (1 - u))
   // The edge it stands on runs round.
@@ -332,9 +333,9 @@ function fallen(c: C, s: State): void {
   cheese(c, 1, false)
   c.restore()
   c.save()
-  const run = Math.max(0, Math.min(1, (t - 78) / 60))
+  const run = Math.max(0, Math.min(1, (t - 62) / 26))
   c.translate(-40 + 130 * run, t < 45 ? -40 * Math.abs(Math.sin(t * 0.07)) : 0)
   c.rotate(t < 45 ? t * 0.18 : 0)
-  mouse(c, 'helmet', { trot: run > 0 && run < 1 ? s.tick * 0.7 : 0, fear: t < 78 ? 0.6 : 0 })
+  mouse(c, 'helmet', { trot: run > 0 && run < 1 ? s.tick * 0.7 : 0, fear: t < 62 ? 0.6 : 0 })
   c.restore()
 }

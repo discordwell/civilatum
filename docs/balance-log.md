@@ -11,6 +11,45 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-31: he goes where one points him, and not where the road goes
+
+- **What** (`ride/lure.ts`, `ride/pull.ts`, `ride/wheel.ts`): with no key to the side
+  - whoever was steered within the last eight seconds and points within 0.52 rad (0.94 from close by) of a hat, a gift, somebody who waits, the mouth of a rail or the foot of a narrow way less than 26 m away is turned to it, at most 0.95 rad a second;
+  - whoever let go of a key held for four ticks or more and then points 0.26 rad off the road's way, and farther than when he pressed it, is not pulled back for four seconds (or until the road runs his way again), unless an edge or water is beside the road;
+  - whoever has not steered for eight seconds gets only what is within 0.3 rad and 2.4 m of his way, and is brought back to the road 34 m on;
+  - a thumb or a stick up to 0.3 aside is led in part, before only up to 0.1.
+  - On the mountain the arrow takes nobody down who has held a key to the side within the last minute (before: three falls since the last such key were enough).
+- **Why**: two strangers at their first ride: "what lies beside a road I can only reach by stopping and turning on the spot", seven times in ten minutes; "NO!! That was my mountain".
+- **Measured** (`ride/lure.check.ts`): 25 ticks of a key and then W: 70 % leave the road within five seconds, 26 before; only W: 20 % off it for more than two of ten seconds, 20 before; from 24 m away and 20 degrees beside something 57 % get it, 9 before; 10 degrees, 61 and 17. First minutes, W alone: the first gift after 18 s, 30 before.
+- **Expect**: more hats, gifts and riders in the first ten minutes, fewer who give up on one.
+- **What happened**:
+
+## 2026-12-31: whoever can only hold W gets over the roof and onto the train, and the wire is the hard part
+
+- **What** (`isle/lines/`, `places/exit/`, `places/trail/`):
+  - The strip leads whoever holds W and steers nothing (`carpet.ts`: `leads` of a piece): billboard, roof of the filling station (4.2 m/s at most), mattress, tree house, platform, three wagons, hay. Where he has to wait for somebody he comes to stand 1.6 m before the end of it, and its roll is a wall
+    for whoever steers into it: the roof, the mattress, the platform on the hill (new) and the last wagon (new). Nobody is lifted out any more who waits there longer than 4 s (`ride/safe.ts`).
+  - The last hoop of a wagon throws whoever rolls off it slowly as hard as he needs (5.8 m/s, now up to 10; `throws` in `train.ts`): some had come down between the two. On the last wagon he goes over only at its edge.
+  - The wire: `keen` 0.56 -> 0.6, `BLOWS` 2.6 -> 2.9 out and 1.35 -> 1.6 in, 0.55 of it up to the pole and all of it beyond, and a quarter less each time he has fallen in this run. The ridge: wind 5 -> 8 out and 2.5 -> 4 in, its groove 1.1 -> 0.8.
+  - While a line plays no arrow, no window and nobody of the first minutes comes to him (`onALine`). How long it took hangs at its end on a piece of a carton.
+- **Why**: a check: with W alone 23 of 80 went over the edge of the roof beside the mattress, 35 of 52 with late hands, and 28 of 52 rolled off the platform before a wagon was under it. Good hands fell more often than average ones between the second wagon and the third. And the exit line was too easy for whoever is good.
+- **Measured**: W alone with hands a quarter of a second late, 51 runs each: nobody goes over the edge of the roof (51 times before, counting those who tried again) or off the end of the platform (238 before); 50 of 51 see the end of exit within 150 s, 46 of 51 that of trail (1 and 1 before).
+  Three hands (`lines.check.ts`, seeds 29001 to 29060, which nothing was tuned on), a beginner 60 runs, the others 20:
+
+  | | gets there | time, median (longest) | times on the ground, mean (most) | begins from the first piece |
+  | --- | --- | --- | --- | --- |
+  | exit, beginner | 60/60 | 60 s (154) | 0.9 (3) | 1.0 |
+  | exit, average | 20/20 | 39 s (86) | 0.05 (1) | 1.05 |
+  | exit, good | 20/20 | 40 s (44) | 0 | 1.0 |
+  | trail, beginner | 60/60 | 59 s (178) | 0.2 (2) | 1.05 |
+  | trail, average | 20/20 | 57 s (122) | 0.15 (2) | 1.15 |
+  | trail, good | 20/20 | 56 s (84) | 0.05 (1) | 1.05 |
+
+  Where they come off: exit (53 falls in 100 runs) second wire 38 %, ridge 30, first wire 26, mattress 6. Trail (17 in 100): last wagon 35 %, logs 29, oxen 24, first wagon 6, raft 6. Four hundred runs of trail before it had other shares each time: oxen 46 %, logs 32, last wagon 33 at the most.
+- **Expect**: a beginner falls where there is nothing under him but a wire, and nowhere else twice. These average and good hands hardly ever fall on exit: they see at once and steer exactly. What is left for whoever is good is the number on the carton and the pale one.
+- **Not known**: how often people fall off the wire. `BLOWS` is the number for it.
+- **What happened**:
+
 ## 2026-12-30: only the ground pulls the plug, and somebody who is driven has something to hop over
 
 - **What** (`isle/lines/`, `places/exit/`, `places/trail/`):
@@ -57,6 +96,13 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **What does not wait any more**: 8 s on anything that is not of the line is off it (`T.lost`; changed the same day, see above). Before that 8 of 100 rides of the exit line hung somewhere for ten seconds to a hundred (a bonnet, a roof, another wire), and the wagon waited with them.
 - **Expect**: a beginner sees the end of it within two minutes, somebody good at once. What is worth doing again is the pale one who rolls ahead.
 - **Not known**: whether a person falls where these hands fall. They steer to points and never look around.
+## 2026-12-30: the arrow comes back, and does not give up
+
+- **What** (`src/streamer/world/isle/story/story.ts`): the second window comes 2 minutes after the first one (`REST`, 2.5 before, and that long from then on). What he had on his head at the first one is still news, for that window speaks only of him. And with nothing new it tries again after 4 minutes (`AGAIN`; never before).
+- **Why**: of 22 traces of four minutes on the own page only 2 saw a second window: whoever holds W finds no second hat, so nobody met its growing impatience.
+- **Expect**: a second window about 3 minutes after the first key for nearly everybody, and one every 2.5 to 4 minutes after that.
+- **What happened**:
+
 ## 2026-12-30: the window over the mountain waits until he can ride
 
 - **What** (`src/streamer/world/isle/story/story.ts`): the first one after 24 s in which he has rolled about (`EARLY`; 6 s of the run before, whether he had moved or not), at the latest after 70 s of that (80 s of the run). Not within 2.5 s of anything that is a show of its own (`QUIET`). Whoever steers straight for the mountain has it after 9 s (`STRAIGHT`), and the longer it waits the less it asks for
@@ -165,6 +211,14 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   Nothing is cut out, dropped, set down or put up on the bridge over the river (`ringroad.ts` `firmAt`). Scrolling: two little pulls of 0.7 m before the five of 9.5 (`scroll.ts` `PULLS`). Whoever rides past the folder finds it again further on, twice at most. The road no longer goes behind him within 62 m of somebody who lies on it (40).
 - **Why**: a check found that whoever leaves the road loses the chase and does not know why; and an average rider had been set down in the river under the bridge, piece of road and all, and needed 134 s.
 - **Expect**: seconds on the average, the longest, and holes gone through, 39 chases each: beginner 76, 90, 25 holes; average 76, 84, 12; good 75, 86, 1. All get away. Whoever only holds W and never steers now mostly gets away as well, and before nobody did.
+- **What happened**:
+
+## 2026-12-30: the folder comes before the river, and there he stands and looks
+
+- **What** (`src/streamer/world/isle/cursor/chase.ts`): the road is eaten for 34 to 68 m, and the folder comes as soon as there is room for it now and will not be for the next eighteen metres (`eaten`, `fits`). Behind the folder he is held at 1.1 m/s for three seconds (`GAPES`), and the end
+  of it takes 5.4 s and not 4 (`FOLDS`). Where no road can be taken away the arrow strikes beside him all the same. Under a roof (car wash, gates, sheds) it does nothing at all (`mind.ts` `OPEN`).
+- **Why**: with a river or an ox in between, nine seconds went by with hardly an arrow in the picture; and nobody saw what had run into the folder.
+- **Expect**: seconds, holes and falls, 24 chases each: beginner 77, 0.7, 0.5; average 78, 0.3, 0.5; good 77, 0.0, 0.3. All 72 get away. On the way to the folder the arrow is out of the picture for a quarter of a second a chase.
 - **What happened**:
 
 ## 2026-12-30: the arrow comes by, and is after him

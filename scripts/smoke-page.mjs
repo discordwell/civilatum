@@ -66,14 +66,19 @@ const server = createServer((req, res) => {
 await new Promise((ok) => server.listen(port, '127.0.0.1', ok))
 
 const FAKES = 'voice=fake&speech=fake&camera=fake'
-const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] })
-/** A machine without a graphics card draws a picture a second: SMOKE_PATIENCE=8 there, and every wait is so many times as long. */
+// Without a graphics card Mesa's own painter, where it is installed, is four times as quick as Chrome's.
+const LAVA = '/usr/share/vulkan/icd.d/lvp_icd.json', lava = process.platform === 'linux' && existsSync(LAVA)
+if (lava) process.env.VK_DRIVER_FILES = process.env.VK_ICD_FILENAMES = LAVA
+const painter = process.platform === 'darwin' ? ['--use-angle=metal'] : lava ? ['--use-gl=angle', '--use-angle=vulkan', '--enable-features=Vulkan', '--disable-vulkan-surface', '--ignore-gpu-blocklist', '--enable-gpu'] : []
+const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio', ...painter] })
+/** A machine without a graphics card draws a large picture in seconds: SMOKE_PATIENCE=4 there. Every wait is so many times as long, and the window small. */
 const PATIENCE = Number(process.env.SMOKE_PATIENCE ?? 1)
+const WINDOW = PATIENCE > 1 ? { width: 640, height: 400 } : { width: 1440, height: 900 }
 const problems = []
 
 /** Open one address, run `check` on the page, and keep every failure it meets. */
 async function visit(query, check, init) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  const page = await browser.newPage({ viewport: WINDOW })
   if (init) await page.addInitScript(init)
   const before = problems.length
   const fail = (what) => problems.push(`${query || '(bare)'}: ${what}`)
@@ -198,14 +203,15 @@ try {
     await visit('', async (page, fail) => {
       await drawn(page)
       const finger = (kind, x, y) => page.evaluate(([kind, x, y]) => document.querySelector('.cheese').dispatchEvent(new PointerEvent(kind, { pointerId: 7, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true })), [kind, x, y])
-      await finger('pointerdown', 300, 600)
-      await finger('pointermove', 300, 540)
+      const [across, down] = [WINDOW.width * 0.21, WINDOW.height * 0.67]
+      await finger('pointerdown', across, down)
+      await finger('pointermove', across, down - 60)
       await page.waitForFunction(() => document.querySelector('.thumb').dataset.asks === 'lean', null, { timeout: 60000 * PATIENCE })
-      await finger('pointerup', 300, 540)
+      await finger('pointerup', across, down - 60)
       // It has grown to its size.
       await page.waitForTimeout(600)
       const { x, y, width, height } = await page.locator('.thumb').first().boundingBox()
-      if (x + width > 720) fail('the stick is shown on the side where one jumps')
+      if (x + width > WINDOW.width / 2) fail('the stick is shown on the side where one jumps')
       await finger('pointerdown', x + width - 12, y + height / 2)
       // While he nearly falls the wrong side does nothing, for a second or two.
       const from = await page.evaluate(() => cheese.state().tick)
