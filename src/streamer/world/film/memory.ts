@@ -23,7 +23,8 @@ export const FALLS = ['tip', 'bonk', 'drop', 'splash', 'squash', 'thrown']
 const OUTSIDE = ['bugs', 'finish', 'lit', 'names', 'receipt', 'unasked'] as const
 type Outside = Partial<Pick<State, (typeof OUTSIDE)[number]>>
 
-export interface Taken { tick: number; s: State }
+/** `must`: from the one before it nobody could have told what is in it; a pause, a key of the game's own. */
+export interface Taken { tick: number; s: State; must?: true }
 export interface Told extends Moment { hats: number }
 /** Forty seconds, to be told again: nobody writes into it any more. */
 export interface Tape {
@@ -44,6 +45,8 @@ export interface Tape {
 
 const memory = {
   w: null as World | null, game: null as Game<any> | null, s: null as State | null, first: 0, last: -1,
+  /** When the last tick was, on the clock of the page: in a pause the world stands still. */
+  ran: 0,
   rows: new Float64Array(0), taken: [] as Taken[], outside: new Map<number, Outside>(), moments: [] as Told[], was: {} as Outside, stale: true,
   /** What was before the climb, or before he sat down at a machine: those have a picture of their own, and nothing of it can be told. */
   before: null as Tape | null,
@@ -77,6 +80,7 @@ export function remember(w: World, game: Game<any> | null, s: State, keys: Input
   // The world stood still: the rules of a pause have run, and nobody has written down what they did.
   if (s.tick === m.last) return void (m.stale = true)
   m.last = s.tick
+  m.ran = performance.now()
   const { ride, fall } = s
   const r = row(s.tick)
   r[X] = ride.at[0]
@@ -101,8 +105,8 @@ export function remember(w: World, game: Game<any> | null, s: State, keys: Input
     m.outside.set(s.tick, structuredClone(news))
   }
   if (m.stale || s.tick - (m.taken.at(-1)?.tick ?? -EVERY) >= EVERY) {
+    m.taken.push({ tick: s.tick, s: structuredClone(s), ...(m.stale ? { must: true } : null) })
     m.stale = false
-    m.taken.push({ tick: s.tick, s: structuredClone(s) })
     // One before the beginning has to stay, or nobody could tell the beginning.
     while (m.taken.length > 1 && m.taken[1]!.tick < s.tick - BACK) m.taken.shift()
     for (const t of m.outside.keys()) if (t < m.taken[0]!.tick) m.outside.delete(t)
@@ -123,6 +127,6 @@ export function tape(): Tape | null {
   }
 }
 /** The same, still being written: for whoever only looks at the last ticks. */
-export const lately = (): { s: State; first: number; last: number; moments: readonly Told[]; at(tick: number): Float64Array } | null =>
-  memory.s && { s: memory.s, first: memory.first, last: memory.last, moments: memory.moments, at: row }
+export const lately = (): { s: State; first: number; last: number; ran: number; moments: readonly Told[]; at(tick: number): Float64Array } | null =>
+  memory.s && { s: memory.s, first: memory.first, last: memory.last, ran: memory.ran, moments: memory.moments, at: row }
 

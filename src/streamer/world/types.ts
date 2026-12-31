@@ -160,10 +160,12 @@ export interface Place {
   /** It is only between these heights (`under`). Left out: at every height. */
   y?: readonly [low: number, high: number]
   light?: Partial<Weather>
-  /** Its light is the same at every hour: the sunset at the lot, the storm that never left. */
-  timeless?: boolean
   /** What is different about its light just now: the sun of the lot hops off the sea. By places/flips, read by draw/light.ts. */
   now?(s: State): Partial<Weather> | null
+  /** Its light is the same at every hour: the sunset at the lot, the storm that never left. `'day'`: at every hour of the day, and at night it is night there too: the morning at the beach. */
+  timeless?: boolean | 'day'
+  /** The sea before its shore, where that has a shape. */
+  bay?: Bay
   /** Points of the land's grid (even numbers) that are not there: each is a hole of 4 by 4 m, and the land round it is no higher than `y`. */
   holes?: readonly (readonly [x: number, z: number, y: number])[]
   /** Puddles that mirror the world, and what of it is only in them. */
@@ -189,6 +191,19 @@ export interface Place {
 }
 /** Of a place all that is known without what stands on it, and who lives there. */
 export type Bare = Omit<Place, 'build' | 'more' | 'Over' | 'covers' | 'takes' | 'hear' | 'leads' | 'later'>
+
+/** A piece of the sea with waves one can stand before: instead of the flat sea there. By places/coast (breakers.ts), drawn by draw/bay.ts; ride/water.ts lifts by it whoever swims there. */
+export interface Bay {
+  /** Where the flat sea is left out. Its net has to cover that, but for what lies under the land, and be level along the edge. */
+  box: readonly [x0: number, z0: number, x1: number, z1: number]
+  /** x and z of each point, and three points for each triangle: the farthest first, for one sees through the waves. */
+  net(): { points: Float32Array; order: Uint16Array }
+  /** GLSL, with `bayNow` and `time`: `float offShore(vec2 p)`, metres from the sand, and `vec2 rolled(vec2 p, float ground, out vec4 how)`, how high the water stands at p and how far it hangs over to the south. */
+  shape: string
+  numbers(s: State): readonly [number, number, number, number]
+  /** How much higher than the sea it stands there now, for whoever swims. */
+  lift(s: State, x: number, z: number): number
+}
 
 /** What a game or a place asks of the ears, all of it optional; from 0 to 1 where it is a number. Read by noise/ear.ts. */
 export interface Sounds {
@@ -521,6 +536,8 @@ export interface World {
   blocks: readonly Block[]
   copies: readonly Copies[]
   loose: readonly { kind: LooseKind; at: V3; q: Quat }[]
+  /** Another one as soon as anything loose stands in another order: a run knows what he has knocked over by its number (`State.of`, saved.ts). */
+  mark?: number
   actors: readonly Actor[]
   rails: readonly Rail[]
   airs: readonly Air[]
@@ -963,6 +980,8 @@ export interface State {
   rings?: { at: V3; tick: number }[]
   /** What has been moved. What still stands where it stood is not in here. */
   loose: Loose[]
+  /** By which island `loose` is numbered (`World.mark`). */
+  of?: number
   /** Spots with less grip than they should have, 0 to 1, until a tick: foam, puddles. Whoever spills them writes them, ride/car.ts reads them. */
   slick?: { at: V3; r: number; grip: number; till: number; /** It is ice, and drawn as that: since when. hats/works/ */ ice?: number }[]
   /** Everybody who is awake or has been, by their id. */
@@ -1056,6 +1075,8 @@ export interface Look {
   turned?: number
   /** The hour of the day: the map's own light is noon. */
   hour?: Hour | null
+  /** How much there is of each place's own light, 0 to 1: left out, as near as the eye is to it. Written by film/, where the eye is now here and now there. */
+  lit?: Readonly<Record<string, number>>
   /** A second, small picture in CSS pixels: a mirror. */
   inset?: { eye: Eye; x: number; y: number; w: number; h: number } | null
   /** The line in x behind which the world has been eaten: first a grey plan, then nothing. `way` 1: what lies below x is gone. */

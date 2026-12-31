@@ -26,7 +26,7 @@ export function create(w: World, o: Begin): State {
   const s: State = {
     map: w.map.id, seed: o.seed, dice: o.seed | 0, tick: 0, bugs: [...(o.bugs ?? [])],
     ride: o.ride === 'wheel' ? newWheel(at) : newCar(o.ride, at),
-    fall: null, rail: null, input: still(), place: null, safe: at, loose: [], cast: {},
+    fall: null, rail: null, input: still(), place: null, safe: at, loose: [], of: w.mark, cast: {},
     hats: [...(o.found ?? [])], sway: (o.found ?? []).map(() => [0, 0]), swayV: (o.found ?? []).map(() => [0, 0]), found: [...(o.found ?? [])],
     rider: null, moments: [], game: null,
   }

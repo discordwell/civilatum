@@ -1,4 +1,6 @@
 import { add, cross, dot, FLOATS, Sink, stamp, sub, unit } from '../../deadwatch/ending/mesh'
+import { fleshed, outlineOf } from '../cast/craft/flesh'
+import { drawCarried } from '../isle/pocket'
 import { lens } from '../land/lens'
 import { himself } from '../land/stage'
 import { frameOf } from '../ride/cars'
@@ -26,8 +28,16 @@ function chunk(data: Float32Array, from: number, to: number): Chunk {
 const parts = new Map<string, Sink>()
 function partOf(prop: Pick<Prop, 'id' | 'draw' | 'far'>): Sink {
   let p = parts.get(prop.id)
-  if (!p) parts.set(prop.id, (p = new Sink())), (prop.far ?? prop.draw)(p)
+  if (!p) {
+    ;(prop.far ?? prop.draw)((p = new Sink()))
+    parts.set(prop.id, (p = fleshed(p, 'outline')))
+  }
   return p
+}
+/** What stands in a sink from there on, if there is a figure of the workshop in it: to the sink that is only a cross for each bone, without a surface (cast/craft), and here it is what it looks like. */
+function flesh(sink: Sink, from: number): Chunk | null {
+  const own: Sink = Object.assign(Object.create(Sink.prototype) as Sink, { data: sink.data.subarray(from, sink.n), n: sink.n - from }), plain = fleshed(own, 'outline')
+  return plain === own ? null : chunk(plain.data, 0, plain.n)
 }
 const frame = (f: Float32Array, i: number): { o: V3; x: V3; y: V3; z: V3 } => {
   const v = (k: number): V3 => [f[i + k]!, f[i + k + 1]!, f[i + k + 2]!]
@@ -63,6 +73,7 @@ const FAR = 75
  * ago that he need not be asked again; whoever is found to be so far is added. */
 export function moves(w: World, game: Game<any> | null, s: State, eye: Eye, sink: Sink, away: Set<string>): Chunk[] {
   sink.clear()
+  const others: Chunk[] = []
   const shot = lens(eye, 1920, 1080), ends = [0], done = (): void => void (sink.n > ends.at(-1)! && ends.push(sink.n))
   const him = s.fall?.him.at ?? s.ride.at, gap = ({ o, r }: Chunk): number => Math.hypot(o[0] - him[0], o[2] - him[2]) - r
   for (const a of w.actors) {
@@ -73,10 +84,17 @@ export function moves(w: World, game: Game<any> | null, s: State, eye: Eye, sink
     a.draw(me, sink, s, shot, w)
     if (sink.n > from) {
       const far = gap(chunk(sink.data, from, sink.n))
-      if (far > FAR) sink.n = from
+      const figure = far > FAR ? null : flesh(sink, from)
+      if (figure) others.push(figure)
+      if (figure || far > FAR) sink.n = from
       if (far > FAR * 2) away.add(a.id)
     }
     done()
+    for (const herd of a.herds?.(me) ?? []) for (let k = 0, long = herd.it.names.length * 12; k < herd.n; k++) {
+      if (Math.hypot(herd.at[k * long]! - him[0], herd.at[k * long + 1]! - him[1], herd.at[k * long + 2]! - him[2]) > NEAR) continue
+      outlineOf(sink, herd, k)
+      done()
+    }
     for (const { prop, at, n } of a.copies?.(me) ?? []) for (let i = 0; i < n * 12; i += 12) {
       if (Math.hypot(at[i]! - him[0], at[i + 1]! - him[1], at[i + 2]! - him[2]) > NEAR) continue
       stamp(sink, partOf(prop), frame(at, i))
@@ -90,7 +108,12 @@ export function moves(w: World, game: Game<any> | null, s: State, eye: Eye, sink
   })
   game?.draw?.(s.game, sink, s, w, shot)
   done()
-  return ends.slice(1).map((to, i) => chunk(sink.data, ends[i]!, to))
+  // Whoever runs after him because of a hat: an ox is wider than he is.
+  drawCarried(sink, s, shot)
+  const run = flesh(sink, ends.at(-1)!)
+  if (run) others.push(run), (sink.n = ends.at(-1)!)
+  done()
+  return [...others, ...ends.slice(1).map((to, i) => chunk(sink.data, ends[i]!, to))]
 }
 /** He, for the time being: as high as from his soles to the top of his last hat, and so wide; `under` metres of it, what he rides, are wider. */
 export interface Slab { foot: V3; top: V3; half: number; under: number }
@@ -226,7 +249,7 @@ export function whoIn(w: World, s: State, eye: Eye, shape: number, rows: number)
     if (me === undefined) return false
     sink.clear()
     a.draw(me, sink, s, shot, w)
-    return sink.n > 0 && filled(eye, [chunk(sink.data, 0, sink.n)], shape, rows) > 0.0005
+    return sink.n > 0 && filled(eye, [flesh(sink, 0) ?? chunk(sink.data, 0, sink.n)], shape, rows) > 0.0005
   }).map((a) => a.id)
 }
 /** How much of so much of a picture, from the top down, is filled with these. */

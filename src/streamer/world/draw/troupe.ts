@@ -13,8 +13,9 @@ import { BONES, EYES, LIT, PAINTS, ROW, SLOTS, STRIDE, TOY_VERTEX } from './toys
 
 /** A net is fine enough while its meshes are so many pixels wide: then one sees that he is round. For the middle one, and for the coarsest. */
 const FAIR = 17, FAR = 12
-/** Whoever comes in hundreds (`afar`) is content with nets so much coarser, and with the coarsest of all while half of him is so many pixels high; on a slow machine. */
-const MODEST = 0.5, TINY = 58, TINIER = 100
+/** Whoever comes in hundreds (`afar`) is content with nets so much coarser, and with the coarsest of all while half of him is so many pixels high; on a slow machine
+ * (58 until 2026-12-30: then 117 birds of the beach, thirty and fifty metres off, had four times the triangles and looked the same). */
+const MODEST = 0.5, TINY = 84, TINIER = 120
 /** Further away than so many times his size nobody misses the shadow he throws; on a slow machine; and the same for one of hundreds. A grandstand of cones was a tenth of all
  * triangles for its shadow alone, and a beach of flamingos a quarter. */
 const DARK = 70, DARKER = 35, FLOCK = { dark: 40, darker: 12 }

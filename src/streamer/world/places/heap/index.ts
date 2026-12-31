@@ -6,6 +6,7 @@ import { bear } from './shape'
 import { basket } from './basket'
 import { beetle } from './beetle'
 import { bottle } from './bottle'
+import { desk } from './desk'
 import { down } from './down'
 import { folder } from './folder'
 import { machine } from './hamster'
@@ -16,9 +17,14 @@ import { mat } from './mat'
 import { names } from './names'
 import { pads } from './pad'
 import { throws } from './paper'
+import { lay, pages } from './pages'
 import { ramp } from './ramp'
+import { rubble } from './rubble'
+import { giants } from './rubble/giants'
+import { lamps } from './rubble/lamps'
 import { ruler } from './ruler'
 import { screen } from './screen'
+import { screens } from './screens'
 import { sheets } from './sheets'
 import { strata } from './strata'
 import { tape } from './tape'
@@ -51,13 +57,27 @@ export const heap: Place = {
       part(site)
       yield
     }
-    const stands = life(site)
+    // Whoever is alive has to be seen: the birds say when it will blow.
+    const alive = life(site), stands: (readonly [x: number, z: number, room: number])[] = [...alive]
     yield
     stands.push(...sheets(site))
     stands.push(...lying())
     mat(site)
     yield
-    yield* strata(site, stands)
+    stands.push(...(yield* strata(site, stands)))
+    stands.push(...screens(site))
+    yield
+    // First where the pages will open: nothing may stand before them.
+    const leaves = yield* lay(site, stands, alive)
+    yield* rubble(site, alive, leaves.filter((p) => p.what).map((p) => [p.at[0], p.at[2], 1.4]))
+    giants(site)
+    yield
+    lamps(site, alive)
+    desk(site)
+    yield
+    // White from the beginning, as the way itself is: in the beta the mountain round them is still a grey plan.
+    pages(coloured(site), leaves)
+    yield
     yield* basket(site)
     ramp(site)
     yield
