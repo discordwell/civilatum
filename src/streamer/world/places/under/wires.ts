@@ -1,84 +1,77 @@
-import { add, cross, hex, mul, sub, unit, type Sink } from '../../../deadwatch/ending/mesh'
-import { write } from '../../signs'
-import { STUFF, type RGB, type Shot, type State, type V3 } from '../../types'
-import { BOXES, type Box } from './plan'
+import { dice, type V3 } from '../../../deadwatch/ending/mesh'
+import { through } from '../../cast/craft/clay'
+import { BODY_NUMBERS, LINE_NUMBERS } from '../../draw/wire'
+import { glyph } from '../../signs/glyphs'
+import { BOXES, FLOORS } from './plan'
 
-// Green wire. Nothing of it can be seen, but where the cheese has just touched it, and where a squeak runs over it.
+// Green wire. Nothing of it can be seen, but where the cheese has just touched it, and where a squeak runs over it (draw/wire.ts): here is only where the lines are, once and for all.
 
-export interface Touch { at: V3; tick: number; far: number }
-/** Seconds a touch and a squeak stay to be seen, how far a rolling wheel lights, and how fast a squeak runs. */
-const FADES = 2.5, SHOWS = 3, NEAR = 3.4, RUNS = 40, REACH = 44
+/** Metres that go out together, and how strong and how thick an edge is, and a line on a floor. */
+const PIECE = 1, EDGE = [1.02, 0.02] as const, INNER = [0.62, 0.007] as const
+const SPARKS = 1.4
 
-interface Piece { a: V3; b: V3; m: V3; edge: boolean }
-/** Every metre of every line: the edges of a box, and on its top a line at each metre. */
-const PIECES: readonly Piece[] = BOXES.flatMap(({ at, half: [w, h, d] }) => {
-  const out: Piece[] = []
-  const line = (a: V3, b: V3, edge: boolean): void => {
-    const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])))
-    for (let i = 0; i < n; i++) {
-      const p = (u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]
-      out.push({ a: p(i / n), b: p((i + 1) / n), m: p((i + 0.5) / n), edge })
-    }
-  }
-  const c = (x: number, y: number, z: number): V3 => [at[0] + x * w, at[1] + y * h, at[2] + z * d]
-  for (const y of [-1, 1]) for (const k of [-1, 1]) {
-    line(c(-1, y, k), c(1, y, k), true)
-    line(c(k, y, -1), c(k, y, 1), true)
-  }
-  for (const x of [-1, 1]) for (const z of [-1, 1]) line(c(x, -1, z), c(x, 1, z), true)
-  const flat = h < 1
-  if (flat) {
-    for (let x = Math.ceil(at[0] - w + 0.01); x < at[0] + w - 0.01; x++) line([x, at[1] + h, at[2] - d], [x, at[1] + h, at[2] + d], false)
-    for (let z = Math.ceil(at[2] - d + 0.01); z < at[2] + d - 0.01; z++) line([at[0] - w, at[1] + h, z], [at[0] + w, at[1] + h, z], false)
-  } else for (const k of [-1, 1]) {
-    // What stands there has a cross on each side, as such boxes do.
-    line(c(-1, -1, k), c(1, 1, k), false)
-    line(c(k, -1, -1), c(k, 1, 1), false)
-  }
-  return out
-})
-const green: RGB = hex(0x39ff88)
-
-/** `gone`: the box that is not there any more. */
-export function wires(s: Sink, st: State, touches: readonly Touch[], squeak: { at: V3; tick: number } | null, shot: Shot, gone: (b: Box) => boolean): void {
-  const lost = BOXES.filter(gone)
-  const live = touches.filter((t) => st.tick - t.tick < FADES * 60)
-  const wave = squeak ? (st.tick - squeak.tick) / 60 : 99
-  const on = wave < REACH / RUNS + SHOWS
-  /** How brightly a point shines, 0 to 1. */
-  const shine = (m: V3): number => {
-    let k = 0
-    for (const t of live) {
-      const d = Math.abs(m[0] - t.at[0]) + Math.abs(m[2] - t.at[2])
-      if (d > t.far * 1.42) continue
-      const far = Math.hypot(m[0] - t.at[0], m[1] - t.at[1], m[2] - t.at[2])
-      if (far < t.far) k = Math.max(k, Math.min(1, (1 - far / t.far) * 1.7) * (1 - (st.tick - t.tick) / 60 / FADES))
-    }
-    if (!on) return k
-    const far = Math.hypot(m[0] - squeak!.at[0], m[1] - squeak!.at[1], m[2] - squeak!.at[2])
-    const since = wave - far / RUNS
-    if (far < REACH && since > 0) k = Math.max(k, since < 0.14 ? 1.5 : Math.min(1, (SHOWS - since) / 1.2) * 0.62)
-    return k
-  }
-  for (const p of PIECES) {
-    const k = shine(p.m)
-    if (k < 0.03) continue
-    if (lost.some((b) => Math.abs(p.m[0] - b.at[0]) <= b.half[0] && Math.abs(p.m[2] - b.at[2]) <= b.half[2] && Math.abs(p.m[1] - b.at[1]) <= b.half[1] + 0.01)) continue
-    const far = Math.hypot(p.m[0] - shot.at[0], p.m[1] - shot.at[1], p.m[2] - shot.at[2])
-    const way = sub(p.b, p.a)
-    const wide = mul(unit(cross(way, sub(shot.at, p.m))), (p.edge ? 0.035 : 0.018) + far * (p.edge ? 0.0011 : 0.0006))
-    const c: RGB = [Math.min(1, green[0] * k + Math.max(0, k - 1)), Math.min(1, green[1] * k), Math.min(1, green[2] * k + Math.max(0, k - 1))]
-    s.quad(add(p.a, wide, -1), add(p.b, wide, -1), add(p.b, wide), add(p.a, wide), unit(sub(shot.at, p.m)), c, STUFF.glow)
-  }
-  // The names somebody gave them, over each box, only while a squeak shows it; or a lamp.
-  if (!on && st.top?.id !== 'lamp') return
-  for (const b of BOXES) {
-    if (!b.name || lost.includes(b)) continue
-    const top: V3 = [b.at[0], b.at[1] + b.half[1] + 0.9, b.at[2]]
-    const k = shine([top[0], b.at[1], top[2]])
-    if (k < 0.1) continue
-    const z = unit([shot.at[0] - top[0], 0, shot.at[2] - top[2]])
-    const x = unit(cross([0, 1, 0], z))
-    write(s, { o: top, x, y: [0, 1, 0], z }, b.name, { high: 0.62, colour: mul(green, Math.min(1, k * 1.4)), stuff: STUFF.glow, fat: 0.5 })
-  }
+const line = (out: number[], a: V3, b: V3, [strong, thick]: readonly [number, number], piece = PIECE): void => {
+  const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / piece)), p = (u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]
+  for (let i = 0; i < n; i++) out.push(...p(i / n), ...p((i + 1) / n), strong, dice(out.length * 0.37 + i), 0, thick)
 }
+/** The edges of a box; on a floor a line at each metre, and what stands there has a cross on each side, as such boxes do. Sparks sit in its upper edges until something runs over them. */
+function boxes(): Float32Array {
+  const out: number[] = []
+  for (const { at, half: [w, h, d] } of BOXES) {
+    const c = (x: number, y: number, z: number): V3 => [at[0] + x * w, at[1] + y * h, at[2] + z * d]
+    for (const y of [-1, 1]) for (const k of [-1, 1]) {
+      line(out, c(-1, y, k), c(1, y, k), EDGE)
+      line(out, c(k, y, -1), c(k, y, 1), EDGE)
+    }
+    for (const x of [-1, 1]) for (const z of [-1, 1]) line(out, c(x, -1, z), c(x, 1, z), EDGE)
+    if (h < 1) {
+      const y = at[1] + h
+      for (let x = Math.ceil(at[0] - w + 0.01); x < at[0] + w - 0.01; x++) line(out, [x, y, at[2] - d], [x, y, at[2] + d], INNER)
+      for (let z = Math.ceil(at[2] - d + 0.01); z < at[2] + d - 0.01; z++) line(out, [at[0] - w, y, z], [at[0] + w, y, z], INNER)
+    } else for (const k of [-1, 1]) {
+      line(out, c(-1, -1, k), c(1, 1, k), INNER)
+      line(out, c(k, -1, -1), c(k, 1, 1), INNER)
+    }
+    const long = 4 * (w + d)
+    for (let i = 0; i < long / SPARKS; i++) {
+      const r = (k: number): number => dice(at[0] * 3.1 + at[2] * 7.7 + i * 13.3 + k * 5.1), u = r(0) * 2 - 1, side = r(1) < 0.5 ? -1 : 1, on = r(2) < w / (w + d) ? c(u, 1, side) : c(side, 1, u)
+      const way = r(3) * 2 * Math.PI, out_ = 1.2 + 2.6 * r(4)
+      out.push(...on, Math.cos(way) * out_, 1.4 + 2.6 * r(5), Math.sin(way) * out_, 1.5, r(6), -1, 0.012)
+    }
+  }
+  return Float32Array.from(out)
+}
+/** What somebody called it, with a pen as thin as everything here; its middle is at the origin. */
+function named(text: string, high = 0.62): Float32Array {
+  const k = high / 6, out: number[] = []
+  let x = 0
+  for (const c of text) {
+    const g = glyph(c)
+    for (const { points, corner } of g.lines) {
+      const at = points.map(([u, v]): V3 => [(x + u) * k, v * k, 0]), soft = corner.some((is) => !is) && at.length > 2, n = soft ? (at.length - 1) * 3 : at.length - 1
+      const p = (i: number): V3 => (soft ? through(at)(i / n) : at[i]!)
+      // Letters are seen when a squeak shows them or his lamp does, and not whenever he rolls by: that is group 1.
+      for (let i = 0; i < n; i++) out.push(...p(i), ...p(i + 1), 1.2, 0.3 + 0.6 * dice(x + 3), 1, 0.012)
+    }
+    x += (g.wide || 0) + 1.9
+  }
+  for (let i = 0; i < out.length; i += LINE_NUMBERS) out[i]! -= ((x - 1.9) * k) / 2, out[i + 3]! -= ((x - 1.9) * k) / 2
+  return Float32Array.from(out)
+}
+
+/** One does not look through a floor: whoever is below it comes up over its edge. A hair smaller than it is, so that its own lines lie on it. */
+function floors(): { data: Float32Array; ix: Uint32Array } {
+  const data = new Float32Array(FLOORS.length * 8 * BODY_NUMBERS), ix: number[] = []
+  FLOORS.forEach(({ at, half }, n) => {
+    for (let i = 0; i < 8; i++) data.set([0, 1, 2].map((k) => at[k]! + ((i >> k) & 1 ? 1 : -1) * (half[k]! - 0.02)).concat([0, 1, 0, 0, 0, 0, 0, 1, 0]), (n * 8 + i) * BODY_NUMBERS)
+    for (const [a, b, c, d] of [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]] as const) ix.push(...[a, b, c, a, c, d].map((i) => n * 8 + i))
+  })
+  return { data, ix: Uint32Array.from(ix) }
+}
+/** It stands where it stands. */
+export const BLACK = { mesh: floors(), bones: Float32Array.from([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), blind: true }
+
+export interface Lines { data: Float32Array; at?: V3 }
+export const ROOM: readonly Lines[] = [{ data: boxes() }, ...BOXES.flatMap((b) => (b.name ? [{ data: named(b.name), at: b.sign ?? ([b.at[0], b.at[1] + b.half[1] + 0.9, b.at[2]] as V3) }] : []))]
+/** The name it has here (the lead, 2026-12-30: "Over it, in the light of a squeak, stands the name it has there: `no cat`"). */
+export const NO_CAT = named('no cat', 1.1)

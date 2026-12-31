@@ -11,7 +11,9 @@ import { STUFF } from '../types'
 //
 //   gate(site, 'trail_west_OLD', x, z, yaw, tint)       yaw: the way out of the place
 
-const W = 7.3, H = 9.7, DOOR = 4.05, OPEN = 6.7, TAB = 1.9
+const W = 7.3, H = 9.7, TAB = 1.9
+/** Half the way through it, how high that is, and how far before its middle the flap hangs (cursor/stuck.ts). */
+export const DOOR = 4.05, OPEN = 6.7, HINGE = -0.95
 
 /** A sheet with the way cut out of it, `t` thick: looks along +z in its frame, foot on y 0. */
 function sheet(s: Sink, f: Frame, high: number, t: number, c: RGB, tab = false): void {
@@ -110,7 +112,8 @@ function clip(b: Brush) {
   b.dot([-0.31, -0.39, 0.006], 0.075, 0.063, rust, 7, STUFF.folder)
 }
 
-function worn(s: Sink, f: Frame) {
+/** What the years have left on it: creases, a label that was torn off, a sticker, a clip. */
+export function worn(s: Sink, f: Frame): void {
   const frame = within(f, turned([0, 0, 0], Math.PI / 2))
   for (const [k, z, tilt, colour] of [[1, 0.55, 0.075, straw], [-1, -0.62, -0.02, manila]] as const) {
     const sheet = within(frame, turned([0, 0, z], 0, tilt))
@@ -145,7 +148,7 @@ function worn(s: Sink, f: Frame) {
 export function flap(s: Sink, f: Frame, down: number): void {
   const a = (1 - down) * 1.35, [c, n] = [Math.cos(a), Math.sin(a)]
   const y: V3 = add(mul(f.y, c), f.x, n), x: V3 = add(mul(f.x, c), f.y, -n)
-  const g: Frame = { o: atIn(f, [-0.95, OPEN, 0]), x, y, z: f.z }
+  const g: Frame = { o: atIn(f, [HINGE, OPEN, 0]), x, y, z: f.z }
   const p = (u: number, v: number, w: number): V3 => atIn(g, [w, -v, u])
   for (const k of [-1, 1]) s.quad(p(-DOOR, 0, k * 0.09), p(DOOR, 0, k * 0.09), p(DOOR, OPEN, k * 0.09), p(-DOOR, OPEN, k * 0.09), mul(x, k), manila, STUFF.paper)
   for (const k of [-1, 1]) s.quad(p(k * DOOR, 0, -0.09), p(k * DOOR, 0, 0.09), p(k * DOOR, OPEN, 0.09), p(k * DOOR, OPEN, -0.09), mul(f.z, k), mul(manila, 0.8), 0)

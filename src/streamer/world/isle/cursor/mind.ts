@@ -5,6 +5,7 @@ import { clearAhead } from '../first/toys'
 import { climbOf } from '../../places/heap/gate'
 import { finaleOf } from '../finale/state'
 import { storyOf } from '../story/story'
+import { roofed } from '../../ride/narrow'
 import type { State, V3, World } from '../../types'
 import { hunt, stepChase } from './chase'
 import { go, press } from './hand'
@@ -45,12 +46,14 @@ const KINDS = ['click', 'delete', 'drop', 'menu', 'drag', 'scroll'] as const
 type Kind = (typeof KINDS)[number]
 const DROPS = [TREE, PIANO, OX, CARAVAN]
 
-/** Where he will be in so many metres: along the ring road if he is on it, else straight on. Null where that is no place for it: water, a slope, a wall. */
+/** What it does comes from above, and whoever falls through a hole is looked at from above: so far from a roof it keeps. In the car wash one had only seen its roof (2026-12-30). */
+const OPEN = 6
+/** Where he will be in so many metres: along the ring road if he is on it, else straight on. Null where that is no place for it: water, a slope, a wall, under a roof. */
 function ahead(s: State, w: World, far: number, aside = 0): { at: V3; yaw: number } | null {
   const on = isOn(s, 4.6)
   const p = on ? onRing(w, on, far, aside) : { at: beside(w, s.ride.at, s.ride.yaw, far, aside), yaw: s.ride.yaw }
   const g = w.solid.under(p.at[0], p.at[1] + 1, p.at[2])
-  if (!g || g.y < 0.9 || g.n[1] < 0.93 || Math.abs(g.y - s.ride.at[1]) > 2.5 + far * 0.12) return null
+  if (!g || g.y < 0.9 || g.n[1] < 0.93 || Math.abs(g.y - s.ride.at[1]) > 2.5 + far * 0.12 || roofed(w, p.at, OPEN)) return null
   return p
 }
 /** Level enough, so many metres to all sides, and nothing solid stands there. */
