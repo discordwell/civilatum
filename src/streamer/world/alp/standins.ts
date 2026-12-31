@@ -13,7 +13,9 @@ const solid = { solid: true } as const
 
 function hut(site: Site): void {
   site.draw((s) => {
-    box(s, at([0, 33, 0]), [42, 14, 48], GREY, ALP.wall)
+    // Its wall to the south, and what is behind that, is yard's.
+    for (const k of [1, -1]) s.quad([42 * k, 19, 48 * k], [42 * k, 19, -48 * k], [42 * k, 47, -48 * k], [42 * k, 47, 48 * k], [k, 0, 0], GREY, ALP.wall)
+    s.quad([42, 19, -48], [-42, 19, -48], [-42, 47, -48], [42, 47, -48], [0, 0, -1], GREY, ALP.wall)
     box(s, at([0, 57, 0]), [41, 11, 47], TIMBER, ALP.beam)
     box(s, at([0, 45.6, 54]), [41, 0.5, 6], TIMBER, ALP.board)
     s.room(12)
