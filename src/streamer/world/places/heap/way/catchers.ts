@@ -24,7 +24,7 @@ function pad(level: 0 | 1 | 2): Sink {
   const far = level === 2
   if (wads[level]) return wads[level]
   const part = new Sink(), k = BALL * 1.08
-  P.paperBall(part, undefined, 5, far ? 6 : 10, 4, 0, +!level)
+  P.paperBall(part, undefined, 5, far ? 6 : 10, 4, 0, [1, 0.45, 0][level])
   const f = turned([0.22, 1.47, 0.52], -0.14, 0.13, -0.38)
   const yellow = hex(0xffdc40), gum = hex(0xffe664)
   const text = new Sink()
