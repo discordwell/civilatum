@@ -186,12 +186,14 @@ test('on a beach that is not hers Grandma has the word, and says once more what 
 
 // "Dummy delivered, stands proudly on top of his box. Hmm: I expected him to go INTO it." (2026-12-31)
 test('the dummy gets into his carton, however high the tower is he jumps down from', () => {
-  const { s, go } = on(975)
-  for (const [nth, id] of ['cake', 'grandma', 'dummy'].entries()) Object.assign(me(s, id), { does: 'rides', nth, since: s.tick, rode: 1 })
-  const { x, z } = along(985), foot = w.spots['ring.carton']!.at
-  s.ride.at = [x, w.solid.under(x, 40, z)!.y, z]
-  go(120)
-  expect([me(s, 'dummy').does, Math.abs(me(s, 'dummy').at[1] - foot[1]) < 0.5]).toEqual(['there', true])
+  const foot = w.spots['ring.carton']!.at
+  for (const far of [985, 989.5]) {
+    const { s, go } = on(975), { x, z } = along(far)
+    for (const [nth, id] of ['cake', 'grandma', 'dummy'].entries()) Object.assign(me(s, id), { does: 'rides', nth, since: s.tick, rode: 1 })
+    s.ride.at = [x, w.solid.under(x, 40, z)!.y, z]
+    go(120)
+    expect([me(s, 'dummy').does, Math.abs(me(s, 'dummy').at[1] - foot[1]) < 0.5], `from ${Math.hypot(x - foot[0], z - foot[2]).toFixed(1)} m`).toEqual(['there', true])
+  }
 })
 
 // Up there he is drawn with the mouse, and by himself he had nothing to show: that was kept for a fifth of a second after he had come off, in every fall (2026-12-31).

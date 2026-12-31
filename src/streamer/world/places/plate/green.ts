@@ -3,7 +3,7 @@ import { green as paint, tri } from '../../../roll/props/kit'
 import { greenPad } from '../../../roll/props/summit'
 import { flops, jelly, sways } from '../../cast/figures'
 import { bubble } from '../../isle/bubble'
-import { LANDED, leapsUp, trail } from '../../isle/feasts'
+import { GOES, LANDED, leapsUp, trail } from '../../isle/feasts'
 import { confetti, rays } from '../../isle/finds'
 import { answers } from '../../isle/home/answers'
 import { outNow } from '../../isle/home/out'
@@ -72,8 +72,8 @@ export function greenThing(site: Site, x: number, z: number): void {
       if (t === null || !up) return false
       if (t === 0) Object.assign(me, { from: me.at, dark: true })
       const was = Math.floor((t - 1 / 60) * 60), { at: p, flies } = leapsUp(t, me.from, up)
-      if (was < 81 && t >= 1.35) say(s, 'jellyGoes', 4, me.at, 1, 'green')
-      if (was < LANDED * 60 && t >= LANDED) say(s, 'jellyThere', 5, up, 1, 'green')
+      if (was < Math.floor(GOES * 60) && t >= GOES) say(s, 'jellyGoes', 4, me.at, 1, 'green')
+      if (was < Math.floor(LANDED * 60) && t >= LANDED) say(s, 'jellyThere', 5, up, 1, 'green')
       Object.assign(me, { at: p, yaw: flies ? 0.25 : me.yaw, v: [0, 0, 0] })
       return true
     },

@@ -356,7 +356,7 @@ export function lift(l: Lift): LiftActor {
         const k = Math.min(1, 9 / (d || 1))
         const [x, z] = [me.from[0] + (to[0] - me.from[0]) * k, me.from[2] + (to[2] - me.from[2]) * k]
         // Into his box, and not onto the lid of it: from up there he had come down on that.
-        const y = floorAt(w, [x, l.stays && k === 1 ? goal[1] + 1.5 : me.from[1] + 1, z])
+        const y = floorAt(w, [x, l.stays && d * (1 - k) < 3 ? goal[1] + 1.5 : me.from[1] + 1, z])
         me.at = [me.from[0] + (x - me.from[0]) * u, me.from[1] + (y - me.from[1]) * u + 1.4 * 4 * u * (1 - u), me.from[2] + (z - me.from[2]) * u]
         me.yaw += turn(Math.atan2(me.from[2] - to[2], to[0] - me.from[0]) - me.yaw) * 0.2
         if (u < 1) return

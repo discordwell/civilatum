@@ -12,7 +12,7 @@ const ease = (u: number): number => { const k = Math.max(0, Math.min(1, u)); ret
 // ---- the jelly: it sees the light over it, makes itself long, makes itself flat, and is off
 
 /** When it has seen it, when it ducks, when it leaves and when it is there. */
-const LEAPS = { sees: 0.35, ducks: 1, goes: 1.35, there: 2.75 }
+const LEAPS = { sees: 0.25, ducks: 0.75, goes: 1.02, there: 2.1 }
 /** `squash` as for `jelly`; `flies` 0 to 1 on its way from the gate up to the light. */
 export function leapsUp(t: number, from: V3, to: V3): { at: V3; squash: number; flies: number } {
   const { sees, ducks, goes, there } = LEAPS
@@ -33,7 +33,7 @@ export function trail(s: Sink, t: number, from: V3, to: V3): void {
     puff(s, turned([p[0] + Math.cos(a) * out, p[1] + 0.8 + 2.4 * age - 9 * age * age, p[2] + Math.sin(a) * out], 0), [r, r * (1 + age), r], DROP, 9, STUFF.gloss)
   }
 }
-export const LANDED = LEAPS.there
+export const GOES = LEAPS.goes, LANDED = LEAPS.there
 
 // ---- the duckling: its mother throws it up into the air, and once more, and counts
 
