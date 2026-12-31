@@ -118,6 +118,10 @@ void main(){
   float fibre=nap.r-.5+.68*(nap.g-.5)+.45*(nap.a-.5)+.54*(tufts.b-.5);
   float grain=.18*(nap.b-.5)+.039*(tufts.r-.5);
   float edge=shine(1.-e,2.7);
+  vec3 to=sunward(n,V);
+  vec2 lies=inwards(e);
+  // Other mice, and he where there is no sun, have the plain light from behind.
+  float plain_=1.-his*worn_();
   float ao=1.;
   float fuzz=1.;
   vec3 c=brown;
@@ -217,7 +221,7 @@ void main(){
     lit=mix(lit,c*dot(tone,vec3(.34,.53,.13))*vec3(1.09,1.02,.93),.36+.49*dim);
   }
   if(K==Tape) lit=c*(.94+.17*nap.r+.24*abs(n.y));
-  if(K==Ear) lit+=vec3(.42,.122,.067)*sat(-l)*(.8-.36*detail.x);
+  if(K==Ear) lit+=vec3(.42,.122,.067)*sat(-l)*(.8-.36*detail.x)*plain_;
   if(K==Hat||K==Badge){
     vec3 reflected=mix(vec3(.333,.111,.043),mix(low,top,sat(R.y)),smoothstep(-.055,.021,R.y));
     lit=mix(lit,reflected,.079+.298*edge);
@@ -280,17 +284,54 @@ void main(){
   lit=mix(lit,vec3(1.,.99,.95),(1.-smoothstep(.03,.055,abs(under-.02)))*.9);
   float alpha=1.;
   if(fluff>0.){
-    lit+=glow*(.08+.49*sat(-dot(V,key))+.17*edge);
-    alpha=fluff*(.32+.68*edge);
+    // Those that stand up along his outline catch the sun behind him, on its side.
+    lit+=glow*mix(.05+.16*to.y+.12*edge,.08+.49*sat(-dot(V,key))+.17*edge,plain_);
+    alpha=fluff*mix(.32+.68*edge,1.,to.y*sat(to.x)*edge*(1.-plain_));
   }
   // In the basket it is darker than out there: somebody holds the lamp a little nearer. And whatever else is lit in there lights him too.
   lit=lin(lit)/film.x*(1.+.35*well.w)+lamped(lin(c),P,n)*(K==Glass||K==Nose?.1:1.);
+  bool wears=K!=Glass&&K!=Nose&&K!=Mouth&&K!=Tongue&&K!=Tooth&&K!=Whisker&&K!=Thread&&K!=Tape;
   // Glass and a wet nose stay dark, and the cheese has had its share (curd.ts).
   if(K!=Glass&&K!=Nose&&K!=Wax&&K!=Cheese&&K!=Crumb&&K!=Mouth&&pale<=0.) {
     lit+=lin(c)*beside*ao*(1.+fibre*fuzz*.6);
     // White wool is still wool: the brighter it is the less it gains, or his cheeks and his belly would be holes in the picture.
     float much=bright(lit)*film.x;
     if(fuzz>0.&&much>.36) lit*=(.36+mix(.42,.6,afar)*(1.-exp((.36-much)/mix(.42,.6,afar))))/much*(1.+fibre*fuzz*.16);
+  }
+  if(his>.5&&wears&&pale<=0.){
+    // The front of his head keeps the light of his lamp; from there it goes over into the shade of his back.
+    bool wheel_=K==Wax||K==Cheese||K==Crumb;
+    float dark=wheel_?1.:K==Face?mix(.58,.08,smoothstep(-.2,.3,detail.x)):K==Lid||K==Brow||K==Seam?.1:K==Ear?.35:K==Stitch?.1:K==Hat||K==Badge?.55:K==Paw||K==Finger?.45:.6;
+    vec3 was_=lit;
+    lit=turnedAway(lit,n,to,round_,dark);
+    // Cheese in the shade is a deeper orange, and never brown.
+    if(K==Cheese||K==Crumb) lit*=mix(vec3(1.),vec3(1.16,1.02,.35),sat(1.6-1.6*bright(lit)/max(bright(was_),1e-5)));
+    float rolled=1.;
+    if(K==Ear){
+      // The sun comes through them from behind, red at the root and clearer towards its side, and the wool at their rim and the thread are dark before it.
+      float through=to.y*worn_()*(1.-discNight.w)*(1.-dived), skin_=1.-smoothstep(.53,.87,detail.x+grain*.6);
+      vec3 root=(P-pose[dot(P-pose[0][3].xyz,pose[0][2].xyz)<0.?2:3][3].xyz)/max(length(pose[0][0].xyz),.01), across=discNight.xyz-V*dot(V,discNight.xyz);
+      float clear_=smoothstep(-.36,.36,dot(root,across)/max(length(across),.1)+.38*Q.y+grain);
+      vec3 coral=mix(vec3(1.7,.2,.1),vec3(3.4,.74,.27),clear_)*(.92+.17*detail.x+.68*fibre)/film.x;
+      lit=mix(lit*(1.-.3*through*(1.-skin_)),coral,through*skin_*.88);
+      // Its rim is a roll, and that has a bright side everywhere: only the outer one is his outline.
+      rolled=smoothstep(.35,.8,clear_);
+    }
+    // On wool the edge is made of hairs: it ends at each of them somewhere else.
+    // Inside an ear there are folds, and none of them is his outline.
+    if(ghost<=0.&&wheel_){
+      // On the rind it is a gloss that runs along the round: a thin line of sun in the red it has lit, thinner to both ends. Not on the outermost pixel: so bright a one has steps, however fine the picture is.
+      vec3 out_;
+      float in_=outlined(d,V,out_)*length(pose[0][0].xyz)/max(length(eye-P)*sizes.z,1e-5);
+      // Seen on its edge the whole rind is a few pixels broad: then the line is no more than a third of that, or he would have a white tyre.
+      vec3 round_=sunward(out_,V);
+      // It is so large that the sun can stand behind it: then that lies inwards from every point of its outline, and comes round all of it.
+      round_.x=max(round_.x,.75-.75*smoothstep(.14,.34,round_.z));
+      float broad=.42*(.12+.88*abs(dot(safe(pose[0][2].xyz),V)))*length(pose[0][0].xyz)/max(length(eye-P)*sizes.z,1e-5);
+      vec3 gloss=edgeOfLight(vec2(in_,broad),round_,sun,7.)*smoothstep(-1.2,1.6,in_)+edgeOfLight(vec2(in_,99.),round_,sun,12.)*vec3(.5,.09,.03);
+      lit+=gloss*(.3+.7*smoothstep(-.05,.7,round_.x))*(K==Wax?1.:.55)*(1.-dived);
+    // On what is thin, his tail, his toes, it keeps more of the sun's colour, or it is white paint; and on a seam or a brow there is none.
+    }else if(ghost<=0.&&K!=Brow&&K!=Seam&&K!=Stitch&&K!=Patch&&(K!=Ear||detail.y<.5||detail.x>.86)) lit+=rolled*(K==Cord||K==Paw||K==Finger?.6:1.)*edgeOfLight(fluff>0.?vec2(4.5*e*e,K==Wool||K==Paw||K==Finger||K==Cord?8.:99.):lies,to,sun,fuzz>0.?6.5+6.*nap.r:7.)*(1.-dived);
   }
   float here=ghost>0.?mix(ghost,.86,dived)+(1.-ghost)*.45*smoothstep(.45,.85,1.-e)*(1.-dived):1.-SOLID;
   // One finds him by his eyes, and black glass one looks through is a bubble.
