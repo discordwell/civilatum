@@ -9,8 +9,17 @@ import { heightAt } from '../../solid'
 import { waterAt } from '../../ride/water'
 import { cursorOf } from '../cursor/state'
 import { storyOf } from '../story'
+import { cheese } from '../../../cheese/game'
+import { begun, tick } from '../../../cheese/run'
+import { forget, remember } from '../../film/memory'
+import { worth } from '../../film/worth'
+import { along } from '../../places/ring/road'
+import { roadAt } from '../../ride/pull'
+import { newWheel } from '../../ride/state'
+import { meOf } from '../lift'
+import { metresTo } from '../route'
 import { lostAt } from './comers/scruff'
-import { firstOf } from './index'
+import { firstOf, send } from './index'
 
 let w: World
 beforeAll(() => { w = buildNow(bigCheese.map) })
@@ -101,4 +110,60 @@ it('nobody who rolls up a hill is fetched back from the sea', () => {
   }
   expect(taken).toEqual([])
   expect(fetched.length).toBeGreaterThan(5)
+})
+
+// "I roll through one beautiful thing after another, and at 27 s I ask for the first time what I am supposed to do." The first passenger had come after 92 s and 80 s (a stranger, 2026-12-31).
+it('somebody wants something of him before twenty seconds are over, whatever he does, and is there within a minute', () => {
+  const hands: Record<string, (t: number) => Input> = { 'W alone': () => ({ drive: 1 }), 'round in a circle': () => ({ drive: 1, lean: 1 }), 'stands still': (t) => (t < 12 ? { drive: 1 } : {}) }
+  for (const [name, keys] of Object.entries(hands)) {
+    const s = begun(w, 0)
+    let [on, there, asked]: (number | null)[] = [null, null, null]
+    forget()
+    while (s.tick < 60 * 60 && !(there && s.tick > 42 * 60)) {
+      const i = s.tick < 130 ? {} : keys(s.tick - 130), does = meOf(s, 'dummy')?.does
+      tick(w, s, i)
+      remember(w, cheese, s, { drive: 0, lean: 0, jump: false, squeak: false, ...i })
+      if (does === 'rides') on ??= s.tick / 60
+      if (does === 'there') there ??= s.tick / 60
+      // "Clip what? I have only just learned to push a stick" (the same one, in the seventh second).
+      if (worth()?.what) asked ??= (s.tick - firstOf(s)!.woke) / 60
+    }
+    expect(on, `${name}: on his hats`).toBeLessThan(20)
+    expect(there, `${name}: in his carton`).toBeLessThan(60)
+    expect(asked ?? 60, `${name}: "clip that?"`).toBeGreaterThan(40)
+  }
+}, 60_000)
+
+// "He falls off; the arrow takes him by the ear, I was at 65 m and am put down at 105. First time I say oh come on." Six times in ninety seconds (a stranger, 2026-12-31).
+it('out of the river the arrow never sets him down farther from where the ox on his head wants to go', () => {
+  const goal = w.spots['trail.daisies']!.at, wet: string[] = [], farther: string[] = []
+  for (const [x, z] of [[-196, 60], [-205, 66], [-214, 72], [-190, 52], [-222, 82]] as const) {
+    const level = waterAt(w, x, z)
+    if (level === null || heightAt(w.land, x, z) > level - 0.7) continue
+    wet.push(`${x} ${z}`)
+    const s = create(w, { seed: 1, ride: 'wheel', at: { at: [x, level, z], yaw: 0 } })
+    s.game = bigCheese.begin(s, w, 0)
+    step(w, s)
+    Object.assign(firstOf(s)!, { on: false, woke: 1 })
+    Object.assign(cursorOf(s)!, { on: true })
+    Object.assign(meOf(s, 'ox0')!, { does: 'rides', nth: 0, word: true, rode: 1 })
+    for (let i = 0; i < 12; i++) step(w, s)
+    const before = metresTo(w, s.ride.at, goal)
+    send(s, w, 'scruff')
+    for (let i = 0; i < 60 * 6 && (i < 60 || s.held); i++) step(w, s)
+    if (metresTo(w, s.ride.at, goal) > before + 2 || (s.ride.kind === 'wheel' && s.ride.wet > 0.2)) farther.push(`${x} ${z}: ${before.toFixed(0)} m, then ${metresTo(w, s.ride.at, goal).toFixed(0)} m`)
+  }
+  expect(wet.length).toBeGreaterThan(1)
+  expect(farther).toEqual([])
+})
+
+// "My thumb is straight up and he swings off along a path by himself, leaning hard, away from where the parasol pointed. Who is steering?" (the same one)
+it('at a fork he takes the arm that goes where he is pointed to', () => {
+  const arms = (s: number, aim?: [number, number]): string | undefined => {
+    const p = along(s, -1.5), on = roadAt(w, newWheel({ at: [p.x, w.solid.under(p.x, 60, p.z)!.y, p.z], yaw: p.yaw + Math.PI }), aim && [aim[0], 7, aim[1]])
+    return Object.values(w.ways).find((v) => v.points === on?.p)?.id
+  }
+  // Back along the ring from the old west, where the rag road comes in.
+  const ring = along(120), out = w.ways['runner.out']!.points.at(-12)!
+  for (const s of [157, 158, 159]) expect([arms(s, [ring.x, ring.z]), arms(s, [out[0], out[2]])], `${s} m`).toEqual(['ring', 'runner.out'])
 })
