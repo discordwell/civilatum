@@ -40,7 +40,7 @@ export const ox: Directed = {
     // The water; what is written there; you.
     { run: 'bank', from: 366, to: JUMPS + 92, eye: (t, _k, shape) => {
       const u = ease(t, 0, 140)
-      return upright(shape) ? eye([-221, 8.8, 90.6], [-209.6, 4.9, 80.4], 0.98) : eye([mix(-219.6, -219, u), 8, mix(88.6, 88.2, u)], [-206.9, 5.2, 79.4], 0.72)
+      return upright(shape) ? eye([-220.4, 8.6, 90], [-209.2, 7.4, 80], 0.94) : eye([mix(-219.6, -219, u), 8, mix(88.6, 88.2, u)], [-206.9, 5.2, 79.4], 0.72)
     } },
     // Into the evening.
     { run: 'river', from: 196, to: 306, eye: (t, k, shape, w) => both(k, t, shape, goes(w, k, t, through([{ t: 0, round: -26, far: 11.6, up: 0.7, wide: 0.84, over: 1.7 }, { t: 110, round: -14, far: 10.6, up: 0.6, wide: 0.84, over: 1.7 }], t))) },
