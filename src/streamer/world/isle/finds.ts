@@ -21,7 +21,7 @@ import { whatFor } from './whatfor'
 
 const LARGE = 1.75
 /** Once round in four seconds, up and down by so much; from so near the sun runs over it, for so many ticks. */
-const ROUND = (Math.PI * 2) / 240, BOBS = 0.1, NEAR = 12, RAY = 34
+const ROUND = (Math.PI * 2) / 240, BOBS = 0.1, NEAR = 12, RAY = 44
 /** Farther off than that nobody sees a star. */
 export const STARRY = 90
 const GLORY = 42
