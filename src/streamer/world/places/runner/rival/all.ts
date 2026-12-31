@@ -14,6 +14,7 @@ import { lump } from './lump'
 import { bows, footOf, frameOf, moves, other, paceOf } from './other'
 import { duckFor } from './puts'
 import { meOf, RIVAL, type Me, type Over } from './state'
+import { takes } from './took'
 import { wash } from './wash'
 import { hereOf, tenths } from './way'
 import { line } from './words'
@@ -30,7 +31,7 @@ export function step(me: Me, s: State): void {
   if (o?.does === 'meets' && !starts(me, s)) return duckFor(o, s)
   const now = clock(me, s)
   if (now === 'begins') {
-    Object.assign(me, { last: null, over: null })
+    Object.assign(me, { last: null, over: null, took: null })
     if (o) o.hung = 0
   }
   if (now === 'ends' && o && me.last && o.does !== 'waits') {
@@ -39,6 +40,7 @@ export function step(me: Me, s: State): void {
     o.won = me.over.how === 'lost' ? o.won + 1 : 0
     o.hung ||= s.tick + 8
   }
+  takes(me, s)
   if (o) moves(o, me, s, me.from >= 0 ? hereOf(s) : null)
   duckFor(o, s)
   if (me.over) {

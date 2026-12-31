@@ -1,0 +1,320 @@
+// The meadow of the alp: turf, high grass and flowers round the eye, on whatever says that something grows there (alp/flora/). In place of the island's lawn (draw/tufts.ts), and only in the style `alp`.
+import { CORNER, Plant } from '../../alp/flora/leafage'
+import { type Kind, type Near } from '../../alp/flora/plants'
+import { LAYERS, MOST, type Flora } from '../../alp/flora/sown'
+import { ALL, PLANT, tuftsAt, YARD as SQUARE, yardAt } from '../../alp/flora/stands'
+import type { State, World } from '../../types'
+import type { Cover } from '../cover'
+import type { View } from '../eye'
+import { bindTexture, openTexture, pass, type GL, type Pass } from '../gpu'
+import type { Counted } from '../still'
+import { styled } from '../surface'
+import { tiles, type Field, type Reach } from '../tufts'
+import { BLADE_FRAGMENT, BLADE_VERTEX } from './blades'
+import { BLOOM_FRAGMENT, BLOOM_VERTEX } from './bloom'
+import { RUNGS } from './glsl'
+import { stir } from './stir'
+
+/** The slots of the picture of what grows, and of the springs. */
+const FLORA = 15, STIR = 7
+
+/**
+ * Blades stand in rings round the eye, each wider apart and broader in the blade than the one before. `blades`: how many a tuft has; `bent`: in how many pieces each; `round`: metres they stand about its middle; `many`: how many of them there are, of all that could be.
+ */
+interface Ring extends Reach { blades: number; bent: number; broad: number; tall: number; round: number; many: number }
+type Rings = readonly Ring[]
+const ring = (apart: number, from: number, to: number, blades: number, bent: number, broad: number, round: number, many = 1, tall = 1): Ring => ({ apart, from, to, blades, bent, broad, round, many, tall })
+/** For each quality, the best first. */
+const HIGH: readonly Rings[] = [
+  [ring(0.36, 0, 12, 7, 6, 1, 0.7), ring(0.56, 9.5, 30, 7, 4, 1.5, 0.9), ring(1.15, 25, 74, 7, 3, 3, 1.6), ring(2.7, 62, 180, 6, 2, 7, 3.4), ring(6, 150, 460, 5, 2, 16, 7)],
+  [ring(0.55, 0, 13, 5, 4, 1.35, 0.8), ring(0.95, 10, 34, 5, 3, 2.3, 1.2), ring(2, 28, 90, 5, 2, 5, 2.4), ring(4.6, 76, 420, 5, 2, 11, 5)],
+  [ring(0.62, 0, 13, 5, 3, 1.5, 0.8), ring(1.15, 10, 36, 5, 2, 2.8, 1.4), ring(2.5, 30, 110, 5, 2, 6.2, 3), ring(6, 90, 420, 4, 1, 15, 7)],
+  [ring(0.8, 0, 14, 5, 2, 2, 1), ring(1.7, 11, 42, 4, 2, 4, 2), ring(4, 34, 260, 4, 1, 10, 5)],
+]
+const TURF: readonly Rings[] = [
+  [ring(0.17, 0, 6.5, 8, 3, 1, 0.3), ring(0.3, 5, 17, 7, 2, 1.8, 0.5), ring(0.72, 14, 46, 6, 1, 4.4, 1), ring(1.9, 38, 130, 5, 1, 11, 2.2)],
+  [ring(0.27, 0, 7.5, 6, 2, 1.4, 0.36), ring(0.55, 6, 21, 5, 1, 2.6, 0.7), ring(1.3, 18, 70, 5, 1, 6, 1.6)],
+  [ring(0.31, 0, 7.5, 6, 1, 1.6, 0.4), ring(0.66, 6, 24, 5, 1, 3.2, 0.9), ring(1.7, 20, 70, 4, 1, 8, 2)],
+  [ring(0.42, 0, 9, 5, 1, 2.1, 0.5), ring(1, 7.5, 34, 4, 1, 4.6, 1.2)],
+]
+
+/** For each quality: up to how many metres the finest net of a plant is drawn, the second and the last; and how many of them there are far off. */
+const BLOOM: readonly { near: readonly [number, number, number]; far: number }[] = [
+  { near: [7, 19, 120], far: 0.4 }, { near: [0, 13, 80], far: 0.3 }, { near: [0, 8, 60], far: 0.25 }, { near: [0, 4, 40], far: 0.25 },
+]
+/** Metres he goes, and how far he turns, until it is looked at anew which plants are in the picture; and by so much more than that is in it they are taken. */
+/** What grows in the turf is seen from this much nearer. */
+const NEARER = 0.4
+const LOW = ALL.findIndex((k) => k.id === 'trefoil')
+const AGAIN = { goes: 1.5, turns: 0.12 }
+
+/** For each square of so many points of the land the most and the least of what a layer has there. */
+const YARD = 8
+
+/** Triangles on the card. */
+interface Net { vao: WebGLVertexArrayObject; vbo: WebGLBuffer; n: number }
+
+export interface Meadow {
+  /** Everything it needs of a map, a little at a time. */
+  load(w: World): Generator<void>
+  /** Whether anything of this map is known here: only an alp has a meadow. */
+  has(w: World): boolean
+  /** Before a picture: he has moved. */
+  follow(w: World, s: State): void
+  /** What a program that asks for it has to be told: the soil too. */
+  bind(p: Pass): void
+  draw(w: World, begin: (p: Pass) => void, view: View, level: number, cover: Cover, cost: Counted, was: (what: string) => void): void
+  /** Makes every program there is of it (kit.ts `tries`). */
+  tries(): void
+  dispose(): void
+}
+
+export function meadow(gl: GL): Meadow {
+  let made: { turf: Pass; high: Pass; bloom: Pass } | null = null
+  const programs = () => made ??= {
+    turf: pass(gl, BLADE_VERTEX, BLADE_FRAGMENT, [...styled('alp'), 'TURF']), high: pass(gl, BLADE_VERTEX, BLADE_FRAGMENT, [...styled('alp'), 'HIGH']), bloom: pass(gl, BLOOM_VERTEX, BLOOM_FRAGMENT, [...styled('alp'), 'BLOOM']),
+  }
+  const springs = stir(gl)
+  let land: World['land'] | null = null, tex: WebGLTexture | null = null, most = new Uint8Array(0), least = most, yards = 0
+  const shapes = new Map<string, Net>()
+  /** So many blades of so many pieces, as triangles. */
+  const tuft = (blades: number, bent: number) => {
+    const name = `${blades} ${bent}`, had = shapes.get(name)
+    if (had) return had
+    const out: number[] = []
+    for (let b = 0; b < blades; b++) for (let i = 0; i < bent; i++) {
+      const [u, v] = [i / bent, (i + 1) / bent], put = (side: number, up: number) => out.push(side, up, b, 0)
+      put(-1, u); put(1, u)
+      if (i === bent - 1) put(0, 1)
+      else { put(1, v); put(-1, u); put(1, v); put(-1, v) }
+    }
+    const one = { vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, n: out.length / 4 }
+    gl.bindVertexArray(one.vao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, one.vbo)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STATIC_DRAW)
+    gl.enableVertexAttribArray(0)
+    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0)
+    gl.bindVertexArray(null)
+    shapes.set(name, one)
+    return one
+  }
+  const nets = new Map<string, Net>()
+  /** A plant as the card has it, made when it is first asked for. */
+  const net = ({ id, draw }: Kind, near: Near): Net => {
+    const name = `${id} ${near}`, had = nets.get(name)
+    if (had) return had
+    const p = new Plant()
+    draw(p, near)
+    const one = { vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, n: p.data.length / CORNER }
+    gl.bindVertexArray(one.vao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, one.vbo)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(p.data), gl.STATIC_DRAW)
+    for (const [i, many, at] of [[0, 4, 0], [1, 4, 4], [2, 4, 8], [3, 2, 12]] as const) {
+      gl.enableVertexAttribArray(i)
+      gl.vertexAttribPointer(i, many, gl.FLOAT, false, CORNER * 4, at * 4)
+    }
+    gl.bindVertexArray(null)
+    nets.set(name, one)
+    return one
+  }
+  /** For each kind and each of its nets the plants that are in the picture. */
+  const list = () => ({ n: 0, list: new Float32Array(PLANT * 64), buffer: gl.createBuffer()! })
+  const picked = Array.from({ length: ALL.length * 3 }, list)
+  /** The same for each ring of high grass. */
+  const sheaves = Array.from({ length: 5 }, list)
+  let seen: { at: readonly number[]; ahead: readonly number[]; wide: number; level: number } | null = null
+  const take = (p: ReturnType<typeof list>, plants: Float32Array, q: number): void => {
+    const o = p.n++ * PLANT
+    if (o + PLANT > p.list.length) {
+      const more = new Float32Array(p.list.length * 2)
+      more.set(p.list)
+      p.list = more
+    }
+    for (let m = 0; m < PLANT; m++) p.list[o + m] = plants[q + m]!
+  }
+  /** One shape as often as there are plants in a list. */
+  const many = (what: Net, { n, buffer }: ReturnType<typeof list>, cost: Counted): void => {
+    gl.bindVertexArray(what.vao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+    gl.enableVertexAttribArray(4)
+    gl.vertexAttribPointer(4, PLANT, gl.FLOAT, false, 0, 0)
+    gl.vertexAttribDivisor(4, 1)
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, what.n, n)
+    cost.triangles += (what.n / 3) * n
+    cost.calls++
+  }
+  /** Looks which of them are in the picture, if he has gone or turned far enough since the last time. */
+  const gather = (w: World, view: View, level: number): void => {
+    const { at, ahead, wide } = view
+    if (seen && seen.level === level && seen.wide === wide && Math.hypot(at[0] - seen.at[0]!, at[1] - seen.at[1]!, at[2] - seen.at[2]!) < AGAIN.goes && Math.hypot(...ahead.map((v, i) => v - seen!.ahead[i]!)) < AGAIN.turns) return
+    seen = { at: [...at], ahead: [...ahead], wide, level }
+    for (const p of [...picked, ...sheaves]) p.n = 0
+    const { near, far } = BLOOM[level]!, last = near[2], on = (v: number): number => Math.floor(v / SQUARE), l = Math.hypot(ahead[0], ahead[2]) || 1, [ax, az] = [ahead[0] / l, ahead[2] / l]
+    // Half the picture's angle, seen from above, and a little more; looking down there are no sides.
+    const down = Math.abs(ahead[1]), open = Math.atan(Math.hypot(wide, view.high) * (1 + 2 * down)) + AGAIN.turns, [c, s] = [Math.cos(open), Math.sin(open)], all = open > 1.45 || down > 0.75
+    const out = (x: number, z: number, more: number): boolean => !all && (x * ax + z * az) * s - Math.abs(x * az - z * ax) * c < -more
+    for (let j = on(at[2] - last); j <= on(at[2] + last); j++) for (let i = on(at[0] - last); i <= on(at[0] + last); i++) {
+      const [mx, mz] = [(i + 0.5) * SQUARE - at[0], (j + 0.5) * SQUARE - at[2]], r = SQUARE * 0.71, away = Math.hypot(mx, mz)
+      if (away - r > last || out(mx, mz, r + AGAIN.goes)) continue
+      yardAt(w, i, j).forEach((plants, n) => {
+        const k = n >= LOW ? NEARER : 1
+        if (away - r > last * k) return
+        for (let q = 0; q < plants.length; q += PLANT) {
+          const x = plants[q]! - at[0], z = plants[q + 1]! - at[2], d = Math.hypot(x, z)
+          if (d > last * k || out(x, z, 2 + AGAIN.goes)) continue
+          for (let step = 0; step < 3; step++) {
+            // The painter lets one net go over into the next over some metres: there both are there (blades.ts, `ringed`).
+            if (d > near[step]! * k * 1.04 + AGAIN.goes || (step && d < near[step - 1]! * k * 0.6 - AGAIN.goes) || !near[step]) continue
+            // Far off there are fewer, and each is larger, so that a drift keeps its colour.
+            if (step === 2 && plants[q + 2]! > far + (1 - far) * Math.max(0, 1 - (d / k - near[1]) / 22)) continue
+            take(picked[n * 3 + step]!, plants, q)
+          }
+        }
+      })
+    }
+    for (const [n, { apart, from, to }] of HIGH[level]!.entries()) for (let j = on(at[2] - to); j <= on(at[2] + to); j++) for (let i = on(at[0] - to); i <= on(at[0] + to); i++) {
+      const [mx, mz] = [(i + 0.5) * SQUARE - at[0], (j + 0.5) * SQUARE - at[2]], r = SQUARE * 0.71, away = Math.hypot(mx, mz)
+      if (away - r > to || away + r < from * 0.8 - AGAIN.goes || out(mx, mz, r + AGAIN.goes)) continue
+      const tufts = tuftsAt(w, i, j, apart)
+      for (let q = 0; q < tufts.length; q += PLANT) {
+        const x = tufts[q]! - at[0], z = tufts[q + 1]! - at[2], d = Math.hypot(x, z)
+        if (d < to * 1.04 + AGAIN.goes && d > from * 0.84 - AGAIN.goes && !out(x, z, 4 + AGAIN.goes)) take(sheaves[n]!, tufts, q)
+      }
+    }
+    for (const { n, list, buffer } of [...picked, ...sheaves]) if (n) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+      gl.bufferData(gl.ARRAY_BUFFER, list.subarray(0, n * PLANT), gl.DYNAMIC_DRAW)
+    }
+  }
+  const keep = (w: World, { layers }: Flora): void => {
+    const { side } = w.land, all = side * side * 4
+    if (tex) gl.deleteTexture(tex)
+    land = w.land
+    tex = gl.createTexture()
+    openTexture(gl, tex, gl.TEXTURE_2D_ARRAY)
+    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, side, side, LAYERS, 0, gl.RGBA, gl.UNSIGNED_BYTE, layers)
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k!, v!)
+    yards = Math.ceil(side / YARD)
+    most = new Uint8Array(yards * yards * LAYERS * 4)
+    least = most.slice().fill(255)
+    for (let k = 0; k < layers.length; k++) {
+      const c = (k >> 2) % (side * side), n = Math.floor(k / all) * 4 + (k & 3), i = c % side, j = (c - i) / side, y = ((j / YARD) | 0) * yards + ((i / YARD) | 0), o = y * LAYERS * 4 + n, v = layers[k]!
+      if (v > most[o]!) most[o] = v
+      if (v < least[o]!) least[o] = v
+    }
+  }
+  /** The most (or the least) there is of a number anywhere in that piece of the map. */
+  const inside = (of: Uint8Array, n: number, x0: number, z0: number, x1: number, z1: number, over: (a: number, b: number) => number, from: number): number => {
+    const { half, cell } = land!, on = (v: number): number => Math.min(yards - 1, Math.max(0, Math.floor((v + half) / cell / YARD)))
+    let out = from
+    for (let j = on(z0); j <= on(z1); j++) for (let i = on(x0); i <= on(x1); i++) out = over(out, of[(j * yards + i) * LAYERS * 4 + n]!)
+    return out
+  }
+  const rung = new Float32Array(RUNGS * 4)
+  /** Rows and columns of something, all that can be in the picture and may have it. */
+  function rows(p: Pass, view: View, r: Reach, n: number, cost: Counted, grows: (x0: number, z0: number, x1: number, z1: number) => boolean): void {
+    let row: Field | null = null
+    const flush = (): void => {
+      if (!row) return
+      const { x0, z0, wide, deep } = row
+      gl.uniform2f(p.at('corner'), x0, z0)
+      p.int('across', wide)
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, n, wide * deep)
+      cost.triangles += (n / 3) * wide * deep
+      cost.calls++
+      row = null
+    }
+    for (const { x0, z0, wide, deep } of tiles(view, r)) {
+      if (!grows(x0 * r.apart - 1, z0 * r.apart - 1, (x0 + wide) * r.apart + 1, (z0 + deep) * r.apart + 1)) continue
+      const was = row as Field | null
+      if (was && was.z0 === z0 && was.deep === deep && was.x0 + was.wide === x0) was.wide += wide
+      else {
+        flush()
+        row = { x0, z0, wide, deep }
+      }
+    }
+    flush()
+  }
+  const me: Meadow = {
+    *load(w) {
+      if (!w.map.flora || land === w.land) return
+      const work = w.map.flora(w)
+      for (;;) {
+        const step = work.next()
+        if (step.done) return keep(w, step.value)
+        yield
+      }
+    },
+    has: (w) => land === w.land,
+    follow(w, s) {
+      if (land !== w.land) for (const _ of me.load(w));
+      springs.follow(w, s)
+      rung.fill(0)
+      const all = (s.cast.meadow as { rung?: { at: readonly number[]; tick: number }[] } | undefined)?.rung ?? []
+      all.slice(-RUNGS).forEach(({ at, tick }, i) => rung.set([at[0]!, at.at(-1)!, (s.tick - tick) / 60, 1], i * 4))
+    },
+    bind(p) {
+      if (!p.at('flora') || !tex) return
+      bindTexture(gl, FLORA, tex, gl.TEXTURE_2D_ARRAY)
+      p.int('flora', FLORA)
+      springs.bind(p, STIR)
+      if (p.at('rungs[0]')) gl.uniform4fv(p.at('rungs[0]'), rung)
+    },
+    draw(w, begin, view, level, cover, cost, was) {
+      if (!tex) return
+      const { turf, high, bloom } = programs()
+      const ready = (p: Pass): void => {
+        begin(p)
+        me.bind(p)
+        bindTexture(gl, 9, cover.depth)
+        p.int('cover', 9)
+        gl.uniform4f(p.at('covered'), ...cover.at)
+      }
+      const shaped = (p: Pass, r: Ring, i: number): Net => {
+        gl.uniform4f(p.at('ring'), r.apart, r.from, r.to, i)
+        gl.uniform4f(p.at('shape'), r.broad, r.tall, r.many, r.round)
+        return tuft(r.blades, r.bent)
+      }
+      gather(w, view, level)
+      ready(high)
+      for (const [i, r] of HIGH[level]!.entries()) if (sheaves[i]!.n) many(shaped(high, r, i), sheaves[i]!, cost)
+      was('high grass')
+      ready(turf)
+      for (const [i, r] of TURF[level]!.entries()) {
+        const one = shaped(turf, r, i)
+        gl.bindVertexArray(one.vao)
+        rows(turf, view, r, one.n, cost, (...a) => inside(most, 1, ...a, Math.max, 0) > 0 && inside(least, 0, ...a, Math.min, 255) < (4.6 / MOST) * 255)
+      }
+      was('turf')
+      ready(bloom)
+      const { near } = BLOOM[level]!
+      for (const [i, k] of ALL.entries()) for (const step of [0, 1, 2] as const) {
+        const those = picked[i * 3 + step]!
+        if (!those.n) continue
+        const low = i >= LOW, one = net(k, step)
+        gl.uniform2f(bloom.at('whose'), i < 12 ? 0 : low ? 2 : 1, k.limp)
+        gl.uniform3f(bloom.at('looks'), ...k.looks)
+        gl.uniform4f(bloom.at('ring'), 1, step ? near[step - 1]! * (low ? NEARER : 1) : 0, near[step]! * (low ? NEARER : 1), i)
+        gl.uniform3f(bloom.at('stands'), k.tall[0], k.tall[1], step === 2 ? 1.5 : 1)
+        many(one, those, cost)
+      }
+      was('flowers and ears')
+    },
+    tries() { programs() },
+    dispose() {
+      springs.dispose()
+      if (tex) gl.deleteTexture(tex)
+      tex = land = null
+      for (const p of Object.values(made ?? {})) p.dispose()
+      made = null
+      for (const { vao, vbo } of [...shapes.values(), ...nets.values()]) {
+        gl.deleteVertexArray(vao)
+        gl.deleteBuffer(vbo)
+      }
+      shapes.clear()
+      nets.clear()
+      for (const { buffer } of [...picked, ...sheaves]) gl.deleteBuffer(buffer)
+    },
+  }
+  return me
+}

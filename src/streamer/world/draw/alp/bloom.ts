@@ -1,0 +1,127 @@
+// The flowers of the alp, the grasses in ear, clover leaves and moss: each a small net (alp/flora/plants.ts) that stands wherever the picture of what grows says so, bends in the wind along its stalk, and looks to the sun.
+import { AIR } from '../light'
+import { COMMON } from '../shade'
+import { BLOTS } from '../marks'
+import { LEAFLIGHT, PLACED } from './blades'
+
+export const BLOOM_VERTEX = `
+layout(location=0) in vec4 pos;   // from the axis of its stalk, and how far up that is; 2: on the head
+layout(location=1) in vec4 norm;  // which way it faces, what it is made of
+layout(location=2) in vec4 tint;  // its colour, how much light goes through
+layout(location=3) in vec2 lies;  // across and along
+layout(location=4) in vec4 plant; // where it stands, and two dice of its own (alp/flora/stands.ts)
+uniform vec2 whose;   // how it stands: 0 a flower, 1 grass in ear, 2 something in the turf; how limp it is
+uniform vec3 stands;  // how high, from and to; how much larger it is far off
+uniform vec3 looks;   // up, to the sun, any way
+${PLACED}
+out vec4 P_m, N_t, C_a, Q_s;
+out vec2 lies_;
+flat out float own_;
+void none(){ gl_Position=vec4(2.,2.,2.,1.); P_m=N_t=C_a=Q_s=vec4(0.); lies_=vec2(0.); own_=0.; }
+void main(){
+  vec2 at=plant.xy;
+  vec4 r=roll(plant.zw*811.), k=roll(plant.wz*577.+3.), g=sown(at);
+  float d=length(at-eye.xz), size=ringed(d,r.z), px=sizes.z*d;
+  if(size<.02) { none(); return; }
+  float y=ground(at);
+  vec2 b2=textureLod(bed,((at+lay.x)/lay.y+.5)/lay.z,0.).xy;
+  if(dot(b2,b2)>.5||(whose.x<1.5&&d<.9)) { none(); return; }
+  vec3 seen=sight(at);
+  vec4 st=stirred(at);
+  float tall=mix(stands.x,stands.y,k.w), least_=whose.x>1.5?1.:tall;
+  // In high grass they stand as high as that, or nobody would see them.
+  if(whose.x<.5&&g.x>2.) tall*=clamp(g.x*.92/stands.y,.75,1.25);
+  if(whose.x>.5&&whose.x<1.5) tall*=clamp(g.x/7.2,.55,1.3);
+  if(room(at,y)<min(least_,1.2)) { none(); return; }
+  size*=mix(1.,whose.x>1.5?.8:.24,seen.z);
+  tall*=whose.x>1.5?1.:size;
+  float turn=r.w*6.2832, own=k.x;
+  vec2 way=vec2(cos(turn),sin(turn));
+  vec2 wind=blown(at,own)+rung_(at);
+  float flat_=clamp(st.z,0.,1.)*.9;
+  vec2 lean=way*(.05+.16*k.z*k.z)+(wind*(whose.x>.5?.8:.62)+st.xy*1.2+seen.xy*.6)*whose.y;
+  lean/=max(1.,length(lean)*.8);
+  float t=min(pos.w,1.), t2=t*t, l2=dot(lean,lean);
+  // Its stalk as a rod that is held at its foot.
+  vec3 stem=vec3(lean.x*t2,(t-.38*l2*t2*t)*(1.-flat_),lean.y*t2)*tall;
+  vec3 T=vec3(lean.x*2.*t,max((1.-1.14*l2*t2)*(1.-flat_),.05),lean.y*2.*t);
+  T/=length(T);
+  float hangs=0.;
+  if(pos.w>1.5){
+    // And its head looks where it likes.
+    vec3 to=T*looks.x+vec3(key.x,.15,key.z)*looks.y*(1.-.8*discNight.w)+vec3(k.z-.5,0.,r.x-.5)*looks.z*2.;
+    T=to/max(length(to),.1);
+  }
+  vec3 A=vec3(way.x,0.,way.y);
+  A=A-T*dot(A,T);
+  A/=max(length(A),.05);
+  vec3 B=cross(A,T), o=pos.xyz;
+  // Nothing is thinner than most of a pixel: a stalk as thin as it is would come and go as he rolls.
+  float grows=mix(.82,1.18,k.z)*mix(1.,stands.z,smoothstep(20.,70.,d));
+  if(norm.w<.5) o.xz*=max(1.,px*.55/max(length(o.xz),.004));
+  else o*=grows;
+  if(whose.x>1.5) o*=size*mix(.75,1.3,k.w);
+  vec3 P=vec3(at.x,y-.02,at.y)+stem+A*o.x+T*o.y+B*o.z, N=A*norm.x+T*norm.y+B*norm.z;
+  float up=P.y-y, over_=max(g.x*.9-up,0.);
+  float through=mix(through_(P.xz,up,b2),1.,whose.x<.5?.25*step(.95,t):0.);
+  if(whose.x>1.5) through=flecks(at,through);
+  float sun=through*sunbeam(P+vec3(0.,.06,0.),vec3(0.,1.,0.));
+  P_m=vec4(P,norm.w);
+  N_t=vec4(N,tint.a);
+  C_a=vec4(tint.rgb*(1.+(k.x-.5)*.22)*(1.+(vec3(r.x,k.z,r.y)-.5)*.1),under_(over_,1.)*(whose.x>1.5?.75:1.));
+  Q_s=vec4(pos.xyz,sun);
+  lies_=lies;
+  own_=own;
+  gl_Position=vp*vec4(P,1.);
+}`
+
+export const BLOOM_FRAGMENT = `
+${AIR}
+in vec4 P_m, N_t, C_a, Q_s;
+in vec2 lies_;
+flat in float own_;
+out vec4 color;
+${COMMON}
+${LEAFLIGHT}
+void main(){
+  vec3 P=P_m.xyz, way=P-eye, c=C_a.rgb, n=N_t.xyz;
+  float far=length(way), px=sizes.z*far, m=floor(P_m.w+.5), thin=N_t.w, wax=.05;
+  way/=max(far,.001);
+  n/=max(length(n),1e-3);
+  if(dot(n,way)>0.) n=-n;
+  float near_=1.-smoothstep(.003,.014,px), u=lies_.x, v=lies_.y;
+  if(near_>0.){
+    if(m==1.){
+      // Fine folds run along a petal, and near its foot it is thicker.
+      float f=cos(u*25.)*.5+cos(u*47.+1.)*.25;
+      c*=1.+near_*.07*f;
+      thin*=mix(.75,1.,smoothstep(0.,.4,v));
+    }else if(m==2.){
+      float rib=1.-smoothstep(.02,.09,abs(u)), veins=smoothstep(.72,1.,cos((v*2.2-abs(u)*.8)*26.));
+      c*=1.+near_*(.28*rib+.12*veins-.05);
+      wax=.13;
+    }else if(m==3.){
+      // Hundreds of small flowers, in the two spirals they stand in.
+      float a=atan(Q_s.z,Q_s.x), q=sqrt(max(1.-v,0.))*9.;
+      vec2 w=vec2(a*13./6.2832+q,a*21./6.2832-q);
+      vec2 o=fract(w)-.5;
+      float dot_=1.-smoothstep(.1,.5,length(o));
+      c*=mix(1.,mix(.5,1.3,dot_),near_);
+      n=normalize(n+near_*(1.-dot_)*.7*vec3(o.x,0.,o.y));
+    }else if(m==5.){
+      float a=atan(Q_s.z,Q_s.x), dot_=length(fract(vec2(a*9./6.2832+floor(v*13.)*.5,v*13.))-.5);
+      c*=mix(1.,mix(1.35,.55,smoothstep(.15,.55,dot_)),near_);
+    }
+  }
+  if(m==0.) wax=.1;
+  vec3 l=lin(c);
+  // A green thing lets yellow green through, a petal its own colour, only deeper.
+  vec3 gone=m==1.?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*1.15:sieved(l);
+  vec3 lit=leafed(l,gone,n,way,Q_s.w,C_a.a,thin,wax);
+  if(m==4.){
+    // Hairs and spikelets: against the sun they burn, whatever way they lie.
+    float s=max(dot(way,key),0.);
+    lit+=l*glow*Q_s.w*(.16+1.5*s*s*s*s*s*s);
+  }
+  color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
+}`
