@@ -48,6 +48,8 @@ export interface Lift {
   room?: number
   /** So far what is there reaches round the middle of his place, in metres (default as he is tall): the mouse pulls up just beside that (halt.ts). */
   reach?: number
+  /** Half as wide as what one has to see of it (default a little less than half of how high it is): a beak, an ox from the side. */
+  wide?: number
   /** He goes on from wherever he is down, and that is so many metres from the hats at the most (default 9). */
   hops?: number
   /** He lies there, in high grass: one looks at it from higher up. */
@@ -126,6 +128,9 @@ export interface LiftMe {
   down: number
   /** Nearly there: the mouse pulls up at his place (halt.ts). */
   mark?: Mark | null
+  /** Where he comes down there; and where the mouse stands meanwhile (halt.ts). */
+  lands?: V3
+  stood?: V3
   /** The way he turns there, if he has none of his own: so that one sees his face and the mouse's (halt.ts). */
   looks?: number
   /** The tick at which he was there and got off. */
@@ -207,7 +212,7 @@ export function justThere(w: World, s: State, ticks: number): { id: string; sinc
     const me = meOf(s, id), mark = me?.does === 'rides' && me.mark ? me.mark : undefined, since = mark ? s.tick : me?.got
     if (!me || since === undefined || s.tick - since >= ticks || me.at[1] < -100 || (last && last.since >= since)) continue
     const stays = staysOf(l, s)
-    last = { id, mark, lies: l.lies, tall: l.room ?? l.tall, wide: Math.min(l.reach ?? 9, (l.room ?? l.tall) * 0.45), looks: stays?.[2] ?? me.looks, since, faces: l.moves?.(s).yaw, at: stays ? [stays[0], mark ? floorAt(w, [stays[0], (goalOf(w, l, s) ?? me.at)[1] + 1.5, stays[1]]) : me.at[1], stays[1]] : l.lives && me.does === 'there' ? me.from : goalOf(w, l, s) ?? me.at }
+    last = { id, mark, lies: l.lies, tall: l.room ?? l.tall, wide: l.wide ?? Math.min(l.reach ?? 9, (l.room ?? l.tall) * 0.45), looks: stays?.[2] ?? me.looks, since, faces: l.moves?.(s).yaw, at: stays ? [stays[0], mark ? floorAt(w, [stays[0], (goalOf(w, l, s) ?? me.at)[1] + 1.5, stays[1]]) : me.at[1], stays[1]] : l.lives && me.does === 'there' ? me.from : l.lives && me.does === 'leaves' && me.lands ? me.lands : goalOf(w, l, s) ?? me.at }
   }
   return last
 }
@@ -346,7 +351,9 @@ export function lift(l: Lift): LiftActor {
           say(s, 'lift-there', 4, me.at, 1, l.id)
           me.mark = null
           me.got = s.tick
+          me.stood = undefined
           hop(me, s, 'leaves')
+          me.lands = landing(me, w, s)
         }
         // Whatever else has got hold of him has him.
         if (me.mark && s.held !== PULLS_UP) me.mark = null
@@ -407,17 +414,9 @@ export function lift(l: Lift): LiftActor {
         return board(me, s, w)
       }
       case 'leaves': {
-        const goal = goalOf(w, l, s) ?? me.at, stays = staysOf(l, s)
-        const u = Math.min(1, t / T.leave)
-        const to: V3 = stays ? [stays[0], 0, stays[1]] : l.party && me.nth ? add(goal, [Math.cos(me.nth * 2.4), 0, Math.sin(me.nth * 2.4)], 1.4) : goal
-        // Only as far as somebody can jump; the rest he walks.
-        const d = flat(me.from, to)
-        const k = Math.min(1, (l.hops ?? 9) / (d || 1))
-        const [x, z] = [me.from[0] + (to[0] - me.from[0]) * k, me.from[2] + (to[2] - me.from[2]) * k]
-        // Into his box, and not onto the lid of it: from up there he had come down on that.
-        const y = floorAt(w, [x, stays && d * (1 - k) < 3 ? goal[1] + 1.5 : me.from[1] + 1, z])
+        const stays = staysOf(l, s), u = Math.min(1, t / T.leave), [x, y, z] = (me.lands = l.moves || !me.lands ? landing(me, w, s) : me.lands)
         me.at = [me.from[0] + (x - me.from[0]) * u, me.from[1] + (y - me.from[1]) * u + 1.4 * 4 * u * (1 - u), me.from[2] + (z - me.from[2]) * u]
-        me.yaw += turn((stays?.[2] ?? me.looks ?? Math.atan2(me.from[2] - to[2], to[0] - me.from[0])) - me.yaw) * 0.2
+        me.yaw += turn((stays?.[2] ?? me.looks ?? Math.atan2(me.from[2] - z, x - me.from[0])) - me.yaw) * 0.2
         if (u < 1) return
         me.squash = 1
         me.wrong = 0
@@ -489,6 +488,14 @@ export function lift(l: Lift): LiftActor {
     me.falls = []
     return true
   }
+  /** Where he comes down when he gets off: in his place, but only as far as somebody can jump; the rest he walks. */
+  function landing(me: LiftMe, w: World, s: State): V3 {
+    const goal = goalOf(w, l, s) ?? me.at, stays = staysOf(l, s)
+    const to: V3 = stays ? [stays[0], 0, stays[1]] : l.party && me.nth ? add(goal, [Math.cos(me.nth * 2.4), 0, Math.sin(me.nth * 2.4)], 1.4) : goal
+    const d = flat(me.from, to), k = Math.min(1, (l.hops ?? 9) / (d || 1)), x = me.from[0] + (to[0] - me.from[0]) * k, z = me.from[2] + (to[2] - me.from[2]) * k
+    // Into his box, and not onto the lid of it: from up there he had come down on that.
+    return [x, floorAt(w, [x, stays && d * (1 - k) < 3 ? goal[1] + 1.5 : me.from[1] + 1, z]), z]
+  }
   /** Up there: on whoever sits there already. */
   function sits(me: LiftMe, s: State, w: World, to: V3): void {
     me.squash = 1
@@ -539,7 +546,8 @@ export function lift(l: Lift): LiftActor {
       step(me, s, w)
       if (liftsOf(w).at(-1)?.id !== l.id) return
       stepPile(w, s)
-      if (justThere(w, s, HALT)) standsFast(s)
+      const there = justThere(w, s, HALT), his = there && !there.mark ? meOf(s, there.id)! : null
+      if (his) his.stood = standsFast(s, his.stood)
     },
     where: (me) => me.at,
     lure: (me, s, w) => (me.does === 'waits' && me.at[1] > -900 && pileOf(w, s).length < MOST ? me.at : null),

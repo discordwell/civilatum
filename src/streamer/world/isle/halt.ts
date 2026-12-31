@@ -96,10 +96,14 @@ export function rollsUp(s: State, me: Mark): boolean {
   Object.assign(r, { v: 0, lean: 0 })
   return true
 }
-/** While one looks at the two of them the keys are not his, so he does not have to keep his balance either: on the mountain's road he had stood there, leaned over, and fallen down it with nobody's hand on him (2026-12-31). */
-export function standsFast(s: State): void {
+/** While one looks at the two of them the keys are not his, so he does not have to keep his balance either: on the mountain's road he had stood there, leaned over, and fallen down it with nobody's hand on him; and if not, the wind had pushed him off
+ * it (2026-12-31). `at`: where he stands since he came to rest; it is given back. */
+export function standsFast(s: State, at: V3 | undefined): V3 | undefined {
   const r = s.ride
-  if (r.kind !== 'wheel' || s.fall || s.held || s.rail || r.air || Math.abs(r.v) > 0.8) return
+  // Whoever has been set down somewhere else meanwhile stays there.
+  if (r.kind !== 'wheel' || s.fall || s.held || s.rail || r.air || Math.abs(r.v) > 0.8 || (at && flat(at, r.at) > 1)) return undefined
   Object.assign(r, { lean: r.lean * 0.85, leanV: 0, side: 0, danger: 0, trouble: 0 } satisfies Partial<Wheel>)
+  if (at) Object.assign(r, { at: [at[0], r.at[1], at[2]], v: 0 } satisfies Partial<Wheel>)
+  return at ?? (Math.abs(r.v) < 0.25 ? r.at : undefined)
 }
 const clampTo = (v: number, most: number): number => Math.max(-most, Math.min(most, v))

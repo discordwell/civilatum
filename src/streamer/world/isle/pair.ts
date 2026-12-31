@@ -92,6 +92,8 @@ function goesPast(o: V3, from: V3, to: V3, tall: number): boolean {
 const shut = (a: number, faces: number | undefined): number => (faces === undefined || Math.cos(a + faces) > 0.45 ? 0 : 1.5)
 /** Whoever waited there comes to meet the two: ticks after which it looks once more, and what may be before a face then; seconds in which it goes over to a better place. */
 const AGAIN = [45, 100, 160], HIDDEN = 0.25, OVER = 0.7
+/** Farther from there than this, in metres, she has gone on, and nobody looks for her. */
+const LEFT = 5
 /** Whoever is at home within so many metres of there belongs to it: the mother duck has crossed a road. */
 const HERS = 12
 interface Pair {
@@ -151,7 +153,9 @@ export function thereEye(w: World, s: State, own: Eye): Eye | null {
     const [a, b] = [face(he, 0.7), face(she, Math.max(0.3, she.half * 0.5))]
     return { hid: Math.max(a.hid, b.hid), more: Math.max(0, b.near - 0.12) * 1.5 + (under(w, [he.at[0], he.at[1] + 2.3, he.at[2]], o) || under(w, [its[0], its[1] + there.tall * 0.7, its[2]], o) ? 1 : 0) + Math.max(0, lawn(w, eye, shape) - GRASS) * 1.2 }
   }
-  if (me.o && me.again < AGAIN.length && age > AGAIN[me.again]!) {
+  // The jelly is off long before that: he stays in the picture alone, and looks after it.
+  const hers = meOf(s, there.id)!.at, left = !there.mark && Math.hypot(hers[0] - its[0], hers[1] - its[1], hers[2] - its[2]) > LEFT
+  if (me.o && !left && me.again < AGAIN.length && age > AGAIN[me.again]!) {
     me.again++
     // As it looks from there: what hangs before one's own eye had lain right across this one.
     stirs(photo(own, me.o, he, she, shape).eye)
