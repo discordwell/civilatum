@@ -1,5 +1,5 @@
 import type { Rules } from '../../games/bigCheese/rules'
-import type { Eye } from '../../types'
+import type { Eye, V3 } from '../../types'
 import { ease, eye, goes, mix, through, upright, type Key } from './eyes'
 import type { Directed } from './told'
 
@@ -28,9 +28,9 @@ export const rainbow: Directed = {
   },
   takes: [
     // The note, so near that one reads it; and he gets on all the same.
-    { run: 'over', from: 58, to: 190, eye: (t, _k, shape): Eye => {
-      const u = ease(t, 20, 132)
-      return upright(shape) ? eye([mix(-7.4, -8, u), 7.6, mix(145.6, 146.4, u)], [mix(-15.4, -17, u), mix(7.6, 9.6, u), 134.6], 0.95) : eye([mix(-6.6, -7.4, u), 7.2, mix(144.2, 145.2, u)], [mix(-15.8, -18, u), mix(7.4, 9.2, u), 134.8], 0.8)
+    { run: 'over', from: 46, to: 190, eye: (t, _k, shape): Eye => {
+      const u = ease(t, 20, 132), on: V3 = [-15.4, 7.4, 134.6]
+      return upright(shape) ? eye([mix(-7.4, -8, u), 7.6, mix(145.6, 146.4, u)], [mix(-15.4, -17, u), mix(7.6, 9.6, u), 134.6], 0.95, { on }) : eye([mix(-6.6, -7.4, u), 7.2, mix(144.2, 145.2, u)], [mix(-15.8, -18, u), mix(7.4, 9.2, u), 134.8], 0.8, { on })
     } },
     // Up it goes, and one sees how high.
     { run: 'over', from: 190, to: OUT, eye: (t, _k, shape): Eye => {
