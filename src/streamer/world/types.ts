@@ -1,6 +1,7 @@
 import type { ComponentType, FC } from 'react'
 import type { Out } from '../../ui/audio/synth'
 import type { Frame, RGB, Sink, V3 } from '../deadwatch/ending/mesh'
+import type { Pose } from '../roll/pose'
 import type { Figure, Mien } from './cast/craft/figure'
 
 // What the parts of the world tell each other. What stands still is in a World, built once from a MapDef. What changes
@@ -322,8 +323,8 @@ export interface Put {
 /** Shapes that are there once, in the axes of the map. `only` solid: a shape one bumps into and does not see. `airy`: the eye looks through it, and
  * need not make way for it: something narrow one goes under. What one sees of it is a Prop without `solid`, which goes thin before him. */
 export interface Still { solid?: boolean | 'only'; airy?: boolean; floor?: Floor; seen?: number
-  /** Look.gone may name it, and then it is not there: somebody else draws it now. By places/heap. */
-  name?: string
+  /** It is there only while this holds, and else somebody draws it who moves it. By places/heap, read by draw/paint.ts. */
+  there?: (s: State) => boolean
   /** It lies flat on the ground: nobody would miss its shadow, and it is not drawn for one. By places/plate, read by draw/still.ts. */
   flat?: boolean }
 
@@ -525,7 +526,7 @@ export interface Body {
 // ---- the map, built
 
 /** Still triangles that lie in one square of the map: corners as a Sink writes them. */
-export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number; name?: string; flat?: boolean }
+export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number; there?: Still['there']; flat?: boolean }
 /** One prop and every copy of it: for each 12 numbers of a frame (o, x, y, z, already sized) and 3 of its tint. */
 export interface Copies { prop: Prop; place: Uint8Array; at: Float32Array; n: number }
 /**
@@ -1051,6 +1052,8 @@ export interface State {
   night?: number
   /** How much larger he is drawn, for one picture and never saved: places/heap/inside.ts, for the climb. */
   tall?: number
+  /** So much of another pose he still has, 0 to 1, for one picture and never saved: places/heap/inside.ts, where the climb hands him over. */
+  lead?: { pose: Pose; much: number } | null
   /** Another style for everything, now: 1985, while he is behind the bank's door. places/trail/bank.ts */
   style?: Style | null
   /** Rules a bug or a game changes for the wheel, for as long as it likes: ride/wheel.ts reads them. `g` 0.3 is the moon; `sure` he cannot fall. */

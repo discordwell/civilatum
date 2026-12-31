@@ -8,7 +8,8 @@ import { STUFF } from '../../world/types'
 import type { Course, Look, SectionId, Shot, State, ThingKind } from '../types'
 import { lying, type Draw, type Part } from './draw'
 import { family } from './family'
-import { basket, fill, flank, lining } from './flank'
+import { put } from './fit'
+import { basket, fill, flank, lining, thrown } from './flank'
 import { grey } from './grey'
 import { plate } from './plate'
 import { ramps } from './ramps'
@@ -88,7 +89,10 @@ function* build(c: Course) {
       for (let a = -6; a < 236; a += 11) cut(() => { for (let x = a; x < Math.min(a + 11, 236); x++) lining(m, c, x) })
       for (let a = -6; a < 236; a += 3) {
         cut(() => {
-          for (let x = a; x < a + 3; x++) flank(m, c, x, sectionAt(c, x).id)
+          for (let x = a; x < Math.min(236, a + 3); x++) {
+            flank(m, c, x, sectionAt(c, x).id)
+            thrown(m, c, x)
+          }
         })
         yield
       }
@@ -125,14 +129,17 @@ function* build(c: Course) {
       const center = stand(c, x, h, t.z).o
       const r = Math.max(2.3, t.long / 2 + 1)
       const half: V3 = [r, t.kind === 'cloud' ? 6 : 3.4, r]
+      let kept: { mesh: Float32Array; x: number; y: number; z: number; a: number; gone: boolean; plain: boolean } | null = null
       moving.push((into, over, s, look, shot) => {
         const l = s.things[n]
         if (away(s, t.kind)) return
         const at = t.kind === 'suitcase' ? stand(c, t.x + l.x, 1 + l.y, l.z).o : center
         if (t.kind !== 'cube' && !l.vy && !visible(shot, at, half)) return
-        const first = into.n
-        d.draw(into, f, t, l, s, look, distant(shot, center), shot.eye)
+        const first = into.n, plain = distant(shot, center), rests = d.rests?.(l, s, t)
+        if (rests && kept && kept.x === l.x && kept.y === l.y && kept.z === l.z && kept.a === l.a && kept.gone === !!l.gone && kept.plain === plain) return put(into, kept.mesh)
+        d.draw(into, f, t, l, s, look, plain, shot.eye)
         if (!SHINES.includes(t.kind)) dull(into, first)
+        kept = rests ? { mesh: into.data.slice(first, into.n), x: l.x, y: l.y, z: l.z, a: l.a, gone: !!l.gone, plain } : null
         d.over?.(over, f, t, l, s)
       })
     }

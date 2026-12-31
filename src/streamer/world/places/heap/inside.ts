@@ -1,22 +1,22 @@
-import { FLOATS, smooth, type Sink } from '../../../deadwatch/ending/mesh'
+import { smooth, turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { startAt } from '../../../roll/engine'
 import { local } from '../../../roll/head'
 import { hourAt, lampAt } from '../../../roll/hours'
 import { lens } from '../../../roll/lens'
 import { drawnBy } from '../../../roll/drawn'
-import { scenery } from '../../../roll/effects'
 import { tread } from '../../../roll/heap/tread'
-import { standing, toward, type Pose } from '../../../roll/pose'
+import { riding, type Pose } from '../../../roll/pose'
 import { helmetCone } from '../../../roll/props/road'
 import { company, himself } from '../../../roll/scene'
 import { squeaking } from '../../../roll/squeak'
+import { T } from '../../../roll/tuning'
 import type { Look as ClimbLook, Shot as ClimbShot, State as Climb } from '../../../roll/types'
 import { mouse, ON_CHEESE } from '../../hero/mouse'
 import { drawWheel } from '../../hero/wheel'
 import { himself as hero } from '../../land/stage'
 import type { Eye, Frame, Look, Shot, State, Take, V3, Wheel, World } from '../../types'
-import { ASLEEP } from './basket'
-import { climbOf, gateOf, TOP, turnedIn } from './gate'
+import { isLit, up } from './awake'
+import { climbOf, fromFoot, gateOf, SETTLES, turnedIn, type Gate } from './gate'
 import { CLIMB } from './shape'
 
 // The climb, seen: it goes on where it stands, on the top of the Heap, and the island's painter draws it with everything else. What roll/ says in its own
@@ -24,12 +24,6 @@ import { CLIMB } from './shape'
 // light goes over with it.
 
 const lift = ([x, y, z]: V3): V3 => [x, y + CLIMB, z]
-/** Whatever `draw` writes stands so much higher. */
-function up(m: Sink, draw: () => void): void {
-  const from = m.n
-  draw()
-  for (let i = from + 1; i < m.n; i += FLOATS) m.data[i]! += CLIMB
-}
 
 interface Eyes { see: ReturnType<typeof lens>; shot: ClimbShot; look: ClimbLook }
 const eyes = new WeakMap<Climb, Eyes>()
@@ -38,15 +32,17 @@ export const seenOf = (c: Climb): Eyes | undefined => eyes.get(c)
 
 /** What the page says, as roll/ wants to hear it. */
 const told = (s: State, look: Look, w: number, h: number): ClimbLook => ({
-  lit: s.lit, calm: look.calm, px: h, face: look.face ? { x: look.face.x / w, y: look.face.y / h, w: look.face.w / w, h: look.face.h / h } : undefined,
+  lit: isLit(s), calm: look.calm, px: h, face: look.face ? { x: look.face.x / w, y: look.face.y / h, w: look.face.w / w, h: look.face.h / h } : undefined,
 })
 
 /** The climb as he comes into it: where the eye has to be by then. */
 const foot = startAt({ course: 'full' }, 0)
-/** The last picture of a climb that he has just rolled out of at the top. */
-const last = new WeakMap<State, { eye: Eye; look: Partial<Look>; c: Climb; mine: ClimbLook }>()
-/** Ticks in which the eye goes back to him from there; and in which he comes down from his dance on the button. */
-const BACK = 80, SETTLES = 26
+/** The last picture of a climb that he has just come out of, and where he was in it. */
+const last = new WeakMap<State, { eye: Eye; look: Partial<Look>; at: V3 }>()
+/** Ticks in which the eye goes back to him from there. */
+const BACK = 80
+/** Metres before the foot of the climb in which he takes on the pose he has in there; and after it, in which he leaves it. */
+const TAKES = 3.5
 
 /** How much larger he is in the climb than out there: one looks at him from nearer, and all his poses are made for it. */
 const TALL = 1 / ON_CHEESE
@@ -57,7 +53,7 @@ function seen(c: Climb, s: State, look: Look, w: number, h: number): { eye: Eye;
   const shot = see(c, w, h, mine)
   eyes.set(c, { see, shot, look: mine })
   const { at, aim, up: over, wide } = shot.lens!
-  const lamp = lampAt(c, !!s.lit)
+  const lamp = lampAt(c, isLit(s))
   return {
     shot, mine,
     eye: { at: lift(at), aim: lift(aim), up: over, wide, on: lift(shot.aim), open: 1 - 0.45 * shot.far, soft: 1.7 },
@@ -85,14 +81,30 @@ const some = ({ weather, well, lamp }: Partial<Look>, u: number): Partial<Look> 
   weather, turned: u, well: well && { ...well, much: well.much * u }, lamp: lamp && { ...lamp, hue: [lamp.hue[0] * u, lamp.hue[1] * u, lamp.hue[2] * u] },
 })
 
-/** The island's mouse in the climb's poses: whoever makes him better out there makes him better in here. `rests`: how far he has done with them, 0 to 1. */
-function he(m: Sink, s: State, c: Climb, mine: ClimbLook, rests = 0, tall = TALL): void {
-  const his: State = { ...s, act: null, acting: undefined, tick: c.tick, tall, foot: null, fall: null, bugs: [], gear: { head: 'helmet', dents: c.dents },
+/** Out here he goes over from the pose the climb has him in into his own, and in there the other way round: how he holds himself in the climb now, and how much of that is left. */
+function led(me: Gate, s: State): State['lead'] {
+  const { glide, left } = me
+  if (glide?.to === 'in') {
+    // As the climb would have him so many metres before its beginning, his feet and all.
+    const m = fromFoot(glide)
+    return m < TAKES ? { pose: riding({ ...foot, x: -m, angle: T.phase - m, gait: -m * 5.4, speed: glide.v }), much: 1 - smooth(m / TAKES) } : null
+  }
+  const much = !left ? 0 : 1 - smooth(glide ? fromFoot(glide) / TAKES : me.top ? (s.tick - me.top) / SETTLES : 1)
+  return much ? { pose: riding(left!), much } : null
+}
+/** The cone that came along: up there it hops off his head. */
+function hops(m: Sink, { ride }: State, age: number): void {
+  const u = age / 45, [x, y, z] = ride.at
+  if (u < 1) helmetCone(m, turned([x + 3.2 * u, y + 3.5 + 6 * u - 9 * u * u, z - 1.5 * u], 0.4 + 5 * u, 0.1 + 7 * u, 0.16))
+}
+
+/** The island's mouse in the climb's poses: whoever makes him better out there makes him better in here. */
+function he(m: Sink, s: State, c: Climb, mine: ClimbLook, shot: Shot): void {
+  const his: State = { ...s, act: null, acting: undefined, tall: TALL, foot: null, fall: null, bugs: [], gear: { head: 'helmet', dents: c.dents },
     input: { ...s.input, squeak: squeaking(c) > 0.3 }, ride: { ...(s.ride as Wheel), v: c.fall ? 6 : c.speed, lean: c.fall ? 0 : c.lean, danger: c.peril ? 0.6 : 0, air: +!!(c.air || c.fall), whole: false } }
   const hand = {
     figure: (m: Sink, sole: Frame, pose: Pose): void => {
-      if (rests) toward(pose, rests, standing())
-      const lid = mouse(m, his, sole, pose, c.lean > 0.1 ? -1 : 1)
+      const lid = mouse(m, his, sole, pose, c.lean > 0.1 ? -1 : 1, shot)
       // One of the cones came along. He does not notice.
       if (c.hat) helmetCone(m, local(lid, [-0.08, -0.105, 0], 0.4, 0.1, 0.16))
     },
@@ -105,29 +117,27 @@ export function takes(w: World, s: State, own: () => Eye, look: Look, wide: numb
   const me = gateOf(s)
   const c = climbOf(s)
   if (!c) {
-    const age = me?.top ? s.tick - me.top : BACK
-    const was = age < BACK ? last.get(s) : undefined
-    const u = me?.glide ? turnedIn(me) : was ? 1 - smooth(age / BACK) : 0
+    const age = me?.top ? s.tick - me.top : BACK, glide = me?.glide
+    const was = glide?.to === 'out' || age < BACK ? last.get(s) : undefined
+    const u = glide ? turnedIn(me) : was ? 1 - smooth(age / BACK) : 0
     // Without sweeps the picture stays where it is until he is in there.
     if (!u || look.calm) return null
     const there = was ?? seen(foot, s, look, wide, high)
-    const big = { ...s, tall: mix(1, TALL, u) }
-    // On the button he goes on for a moment as he was in there, and what is still in the air comes down.
-    const still = was && { ...was.c, tick: was.c.tick + age }
+    const big = { ...s, tall: mix(1, TALL, u), lead: led(me!, s) }
     return {
-      eye: between(own(), s.ride.at, there.eye, was ? TOP : [0, CLIMB, 18.5], u), look: some(there.look, u), s,
-      others: still && ((m) => up(m, () => scenery(m, still))),
-      him: (m, shot) => (still && age < SETTLES ? he(m, s, still, was.mine, smooth(age / SETTLES), big.tall) : hero(m, w, big, shot, look.style)),
+      eye: between(own(), s.ride.at, there.eye, was?.at ?? [0, CLIMB, 18.5], u), look: some(there.look, u), s,
+      others: age < BACK && me!.left?.hat ? (m) => hops(m, s, age) : undefined,
+      him: (m, shot) => hero(m, w, big, shot, look.style),
     }
   }
   const { eye, look: light, shot, mine } = seen(c, s, look, wide, high)
-  last.set(s, { eye, look: light, c, mine })
+  last.set(s, { eye, look: light, at: s.ride.at })
   const [x, y, z, dark] = tread(c)
   const him: V3 = c.fall ? lift(shot.aim) : [x, y + CLIMB, z]
   return {
-    eye, alone: true, look: { ...light, gone: ASLEEP },
+    eye, alone: true, look: light,
     s: { ...s, night: (s.night ?? 0) + shot.night, ride: { ...s.ride, at: him, air: -9 * Math.log(Math.max(1e-3, dark)) } },
     others: (m) => up(m, () => company(m, c, mine, shot)),
-    him: (m) => he(m, s, c, mine),
+    him: (m, shot) => he(m, s, c, mine, shot),
   }
 }

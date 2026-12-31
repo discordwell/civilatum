@@ -41,7 +41,7 @@ export const road: Part = {
     if (gapAt(c, b + 0.01)) lip(m, c, b, 2.45)
   },
   things: {
-    cone: { draw(m, _f, t, l, s) {
+    cone: { rests: (l) => !l.vy, draw(m, _f, t, l, s) {
       const c = courseOf(s)
       const down = l.gone && l.hit < 0
       if (l.gone && !down) return
