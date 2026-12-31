@@ -46,11 +46,15 @@ export function islandOf(level: number, all: boolean): Promise<World> {
     return kept.w
   })
 }
-/** The same one with all that was missing on it; null if nothing was. `waits`: nothing moves until it is there. On a train the line breaks now and then: it is asked for again. */
+/** The same one with all that was missing on it; null if nothing was. `waits`: nothing moves until it is there. On a train the line breaks now and then: it is asked for again. And where the line is there and
+ * this is not, a newer version has taken it away. */
 export async function restOf(w: World, waits: () => boolean): Promise<World | null> {
   if (!lacks(w)) return null
   let places: readonly Place[] | null = null
-  while (!places) places = await everything().catch(() => new Promise<null>((go) => setTimeout(() => go(null), 3000)))
+  for (let n = 1; !places; n++) places = await everything().catch(() => new Promise<null>((go) => setTimeout(() => {
+    if (n > 2) anew(() => {})
+    go(null)
+  }, 3000)))
   const whole = await done(grown(w, places), () => (waits() ? SLICE : SPARE), () => (waits() ? rest() : picture()))
   if (kept?.id === w.map.id) kept.w = Promise.resolve(whole)
   return whole
