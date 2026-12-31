@@ -39,6 +39,8 @@ export interface Beetle {
   now: number
   /** It is in the air over one of the two holes since then. */
   kick?: { hole: number; tick: number } | null
+  /** On its way down it leaps over whoever is only just up again: where on the way he was. */
+  leaps?: number | null
   /** 0 behind it, 1 on top of it. */
   up?: number
   /** He is running just now, after a ball that he has kicked. */
@@ -53,6 +55,8 @@ const FOOT = 26
 const LANE = { down: 1.7, up: 2.6, rests: 3.3 }
 /** How high his ball flies on its way down where the road is gone; and how high he does over the planks and the canvases, and on his way up. */
 const HOPS = { ball: 5.2, his: [2.6, 2.6], up: [0, 2.6] } as const
+/** From so far before whoever lies there, or is only just up again, to as far behind him, and so high over him: "is a thing on my line really what greets me after a fall?" (a stranger, 2026-12-31). */
+const LEAP = { from: 9, high: 7 }
 /** Up there it lies beside the way to the gate, on the mountain's side: on the way itself it stood before whoever came up. */
 const ASIDE = -9.4
 const DT = 1 / 60
@@ -105,7 +109,8 @@ function behind(me: Beetle, s: State): boolean {
 export function ballAt(me: Beetle, t: Track, now: number): { at: V3; go: V3 } {
   if (me.kick) return kicked(t, me.kick.hole, me.aside, (now - me.kick.tick) * DT)
   const p = me.does === 'stands' || me.does === 'runs' ? overTrack(t, me.ball, me.aside, HOPS.ball) : onTrack(t, me.ball, me.aside)
-  return { at: add(p.at, [0, BALL, 0]), go: p.go }
+  const k = me.leaps == null ? 0 : clamp((me.leaps + LEAP.from - me.ball) / (2 * LEAP.from))
+  return { at: add(p.at, [0, BALL + 4 * LEAP.high * k * (1 - k), 0]), go: p.go }
 }
 /** Where he stands, his feet. */
 export function heAt(me: Beetle, t: Track): { at: V3; go: V3 } {
@@ -256,6 +261,11 @@ const actor: Actor<Beetle> = {
 }
 /** He and the ball: it rolls over him, or he leans on it and pushes, or he is in its way. */
 function touches(me: Beetle, s: State, w: World, t: Track): void {
+  if (me.leaps != null && (me.ball < me.leaps - LEAP.from || me.v >= 0)) me.leaps = null
+  if (me.v < -4 && me.leaps == null && !me.pressed && spared(s)) {
+    const here = locate(s.fall ? s.fall.him.at : s.ride.at, 6), before = here ? me.ball - here.d : -1
+    if (here && before > 0 && before < LEAP.from && Math.abs(here.aside - me.aside) < BALL + 1.4) me.leaps = here.d
+  }
   const { at: o, go } = ballAt(me, t, s.tick)
   const down = me.v < 0 ? mul(go, -1) : go
   if (me.pressed) {
@@ -264,8 +274,7 @@ function touches(me: Beetle, s: State, w: World, t: Track): void {
     if (flat(me.pressed, s, w, o, down, Math.abs(me.rolled - me.pressed.rolled))) me.pressed = null
     return
   }
-  // Whoever is only just up again it shoves aside.
-  const hit = me.v < -4 && !spared(s) ? meets(s, o, down, -me.v, BEETLE) : null
+  const hit = me.v < -4 && !spared(s) && me.leaps == null ? meets(s, o, down, -me.v, BEETLE) : null
   if (hit) {
     me.pressed = { ...hit, down: goesDown(s), rolled: me.rolled, bed: bed(w, hit.from, down, ROUND) }
     return
@@ -276,7 +285,7 @@ function touches(me: Beetle, s: State, w: World, t: Track): void {
     const he = heAt(me, t)
     if (blocks(me, s, add(he.at, [0, 1, 0]), he.go, 1.6, me.mine)) me.help = me.with = s.tick
   }
-  if (!me.kick && !gone(me.ball) && blocks(me, s, o, go, BALL, me.aside)) me.help = me.with = s.tick
+  if (!me.kick && me.leaps == null && !gone(me.ball) && blocks(me, s, o, go, BALL, me.aside)) me.help = me.with = s.tick
 }
 
 /** So fast something of his moves whoever is in it out of it, in metres a tick. */

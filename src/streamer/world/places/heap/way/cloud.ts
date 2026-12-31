@@ -17,7 +17,7 @@ const T = { ahead: 3, aside: 1.9, high: 6.3, grip: 0.1, slides: 7, carries: 0.13
 const COLD = { first: 0.1, swells: 0.95, calm: 1, blows: 4.2, tips: 2.4 }
 interface Me { at: V3; v: V3; yaw: number; glad: number; since: number; flash: number }
 /** How far it has swollen, 0 to 1, and how long ago it sneezed. */
-function cold(s: State): { ah: number; since: number } {
+export function cold(s: State): { ah: number; since: number } {
   const me = refereeOf(s)
   if (me?.act !== K || me.off) return { ah: 0, since: 9 }
   const age = (s.tick - me.since) / 60 - COLD.first

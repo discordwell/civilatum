@@ -35,7 +35,8 @@ const SLID = GOES.long + GOES.slides
 function falls(): Arc[] {
   const { d, aside } = walks(SLID), a = beside(d, aside, -0.5)
   const all = catchersOf(K).filter((c) => !c.inner), to = all.reduce((x, y) => (Math.abs(y.d - d) < Math.abs(x.d - d) ? y : x)).top
-  const lies = add(to, [0, -0.55, 0]), t1 = SLID + GOES.flies, t2 = t1 + 0.7
+  // At the lower end of it: in the middle he lands himself.
+  const { go } = onTrack(ROUTE, d), lies = add(add(to, go, -2.6), [0, -0.75, 0]), t1 = SLID + GOES.flies, t2 = t1 + 0.7
   return [{ t0: SLID, t1, a, b: lies, rise: 0.9 }, { t0: t1, t1: t2, a: lies, b: lies, rise: 1.7 }]
 }
 /** What it weighs on the first plank, as if it were he: how far to the right of its middle; null: it is not on it. */

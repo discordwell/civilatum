@@ -18,6 +18,8 @@ export const T = { every: 2.3, v: 6.4, r: 1.3, half: 0.62, top: 145, foot: 105.5
 /** Where each rolls, to the right of the middle: between two of them there is always room. More of them come on the mountain's side, and push him out over the edge.
  * Those nearest to its middle come for him: as long as they are so far off (`keeps`) they drift to where he rolls. */
 const LANES = [-0.85, 0.9, -0.9, 1.7, -0.8, -1.7]
+/** The very first one only rolls by, on his right, where the eye sees it: behind his own back a stranger had not seen it come (2026-12-31). */
+const FIRST = 2.2
 /** Where he stands: beside the road, on the mountain's side, and he looks down it. */
 const PIT = turned(beside(T.top, -5.6, 1), yawOf(onTrack(ROUTE, T.top).go) + Math.PI - 0.5)
 export interface Rolls { n: number; d: number; aside: number; off: number; v: number; age: number; hit: number; /** It has bounced off the beetle or his ball: up, and out over the edge, so fast up the road. */ up?: number;
@@ -38,7 +40,7 @@ const tyres: Actor<Me> = {
     me.stops += ((near ? 1 : 0) - me.stops) * 0.16
     if (near) me.next = Math.max(me.next, s.tick + 45)
     if (here && here.d > 72 && !near && here.d < T.top && s.tick >= me.next) {
-      me.all.push({ n: me.n, d: T.top, aside: LANES[me.n % LANES.length]!, off: 0, v: 0, age: 0, hit: 0 })
+      me.all.push({ n: me.n, d: T.top, aside: me.n ? LANES[me.n % LANES.length]! : FIRST, off: 0, v: 0, age: 0, hit: 0 })
       me.n++
       me.next = s.tick + (T.every * 60) / pace(s)
     }
@@ -52,7 +54,7 @@ const tyres: Actor<Me> = {
         continue
       }
       t.d -= (T.v * (0.4 + 0.6 * pace(s)) * Math.min(1, t.age / 40)) / 60
-      const lane = LANES[t.n % LANES.length]!
+      const lane = t.n ? LANES[t.n % LANES.length]! : FIRST
       if (here && Math.abs(lane) < 1 && t.d - here.d > T.keeps) t.aside += clamp(sided(clamp(here.aside, -1.7, 1.7) + lane) - t.aside, -T.drifts / 60, T.drifts / 60)
       // Whoever lies there, or is only just up again, it does not touch: it is over him in one leap.
       if (here && t.over === undefined && spared(s) && t.d > here.d && t.d - here.d < T.clears && Math.abs(t.aside - here.aside) < 2.4) t.over = here.d

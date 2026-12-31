@@ -38,7 +38,7 @@ const LETS = 3
 
 const referee: Actor<Me> = {
   id: WAY_ID, at: [0, 25, 0], wakes: 135, seen: 160,
-  begin: () => ({ act: -1, since: 0, falls: ACTS.map(() => 0), alone: 0, on: -1e4, off: null, steered: -1e4, up: -1e4, spills: [], again: 0, rose: -1e4, best: 0, fell: false, keys: 0 }),
+  begin: () => ({ act: -1, since: 0, falls: ACTS.map(() => 0), alone: 0, on: -1e4, off: null, steered: -1e4, up: -1e4, spills: [], again: 0, rose: -1e4, best: 0, knows: 0, fell: false, keys: 0 }),
   step(me, s, w) {
     if (s.ride.kind !== 'wheel') return
     counts(me, s)
@@ -73,6 +73,7 @@ const referee: Actor<Me> = {
       if (faces) me.up = s.tick
       if (!s.fall) {
         me.best = ACTS.reduce((at, { from }) => (here.d >= from - 2.4 ? Math.max(at, from - 2.4) : at), me.best)
+        me.knows = Math.max(me.knows, ACTS.filter(({ to }) => here.d > to).length)
         if (here.d > JOY.from && here.d < JOY.to) joys(s, s.ride, here)
         if (!steersNot(s, me)) rights(s.ride, me.again)
       }

@@ -8,9 +8,11 @@ import { buildNow } from '../../../land/build'
 import { lens } from '../../../land/lens'
 import { create, eyeOf, step } from '../../../ride'
 import type { Input, State, World } from '../../../types'
-import { onTrack } from '../ball'
+import { onTrack, trackOf } from '../ball'
+import { ballAt, beetleOf } from '../beetle'
 import { ACTS, refereeOf } from './acts'
-import { centre } from './bounce'
+import { bounceOf, centre } from './bounce'
+import { needs } from './hands'
 import { beside, locate, ROUTE, yawOf } from './route'
 import { tyresOf } from './tyres'
 
@@ -129,6 +131,44 @@ describe('the way up the Heap', () => {
     }
   })
 
+  // "A huge ball of crumpled paper rolls down exactly over me while I am standing up. Is that really what greets me after a fall?" (another stranger, 2026-12-31)
+  it('has the beetle\'s ball leap over whoever has only just got up', () => {
+    const s = at(120)
+    Object.assign(s.ride, { lean: 1.3, leanV: 2, help: 0 })
+    run(s, {}, 1, (q) => !!q.fall)
+    run(s, {}, 6, (q) => !q.fall)
+    const me = beetleOf(s)!, d = along(s)
+    Object.assign(me, { does: 'runs', since: s.tick, ball: d + 14, at: d + 20, v: -11, aside: 0.4, kick: null, pressed: null })
+    let [high, passed] = [99, false]
+    run(s, {}, 2.2, (q) => {
+      const { at: o } = ballAt(me, trackOf(w.ways['heap.wide']!), q.tick), p = q.ride.at
+      if (Math.hypot(o[0] - p[0], o[2] - p[2]) < 2) [high, passed] = [Math.min(high, o[1] - p[1]), true]
+      expect(q.act?.kind).not.toBe('sticker')
+      return false
+    })
+    expect(passed).toBe(true)
+    expect(high).toBeGreaterThan(6)
+    expect(along(s)).toBeGreaterThan(d - 0.5)
+  })
+
+  // "I pressed D for a quarter of a second, and in the air he turned all the way over": in the canvas he still hangs over to the side of the last one, and D was the wrong key already (the same one).
+  it('shows over the canvases the key that saves him, while he is still in one; and whoever taps it until he is upright lands upright', () => {
+    for (const until of [1, 2, 3]) {
+      const s = at(ACTS[4]!.from - 3)
+      // He does what the keys say, and nothing else.
+      run(s, (q) => ({ drive: 1, lean: needs(q) ?? 0 }), 14, (q) => {
+        expect(q.fall, `at ${along(q).toFixed(0)} m`).toBeNull()
+        return bounceOf(q)!.i === until && bounceOf(q)!.in
+      })
+      const o = bounceOf(s)!
+      expect(o.flops, `canvas ${until + 1}`).toBe(0)
+      if (until === 3) return
+      const says = needs(s)
+      run(s, {}, 1, (q) => !bounceOf(q)!.in)
+      expect(says, `canvas ${until + 1}`).toBe(-o.over)
+    }
+  })
+
   // "The picture changed between from above and from behind five times within one jump. I don't know where forward is."
   it('is seen from behind over all of its canvases, forward up in the picture, also when he falls there', () => {
     const s = at(ACTS[4]!.from - 3)
@@ -145,7 +185,7 @@ describe('the way up the Heap', () => {
     const s = at(ACTS[4]!.from - 3)
     run(s, { drive: 1 }, 12, (q) => !!q.ride.air && along(q) > centre(2) + 2)
     // Blown past the fourth.
-    s.ride.at = beside(along(s), 5.5, 1)
+    Object.assign(s.ride, { at: beside(along(s), 5.5, -1.6), vy: -6 })
     run(s, { drive: 1 }, 4, (q) => !!refereeOf(q)!.off)
     run(s, { drive: 1 }, 5, (q) => !refereeOf(q)!.off)
     expect(Math.abs(along(s) - centre(2))).toBeLessThan(2)

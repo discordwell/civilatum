@@ -3,8 +3,10 @@ import type { Input, State } from '../../../types'
 import { onTrack } from '../ball'
 import { beetleOf } from '../beetle'
 import { ACTS, actAt, refereeOf } from './acts'
-import { bounceOf, centre } from './bounce'
+import { BOUNCE, bounceOf, centre, leansTo } from './bounce'
+import { cold } from './cloud'
 import { gustOf } from './gusts'
+import { breezeOf } from './high'
 import { type Here, locate, ROUTE, yawOf } from './route'
 import { SHOWS } from './spots'
 import { tyresOf } from './tyres'
@@ -95,17 +97,28 @@ export function climbs(s: State, helps = false): Input | null {
 
 /** From here on whoever comes up for the first time sees his keys, before anything has pushed him; until he is over the planks. */
 const FIRST = { from: 60, to: ACTS[1]!.to + 1 }
+/** To which side what is here will push him in a moment, or is pushing him: 1 to the right, -1 to the left, 0 nothing, or one cannot say. */
+function comes(s: State, d: number): number {
+  const id = ACTS[actAt(d)]?.id
+  if (id === 'gusts') return gustOf(s).lean > 0.25 ? gustOf(s).side : 0
+  if (id === 'ramp') return breezeOf(s).scraps > 0.3 ? breezeOf(s).side : 0
+  if (id === 'cloud') return cold(s).ah > 0.4 || cold(s).since < 0.5 ? 1 : 0
+  return id === 'bounce' ? leansTo(s) : 0
+}
 /** Which key would save him now, -1 A and 1 D, 0 neither; null: he needs none. They are there before the first thing that pushes him ("I UNDERSTAND. Why only now!", a stranger after eight minutes, 2026-12-31),
- * from his third fall at one spot on, for whoever does not steer at all, and while the arrow waits for one of them. */
+ * then in each act he has not been through yet, when it is about to push him or he is about to go over; from his third fall at one spot on, for whoever does not steer at all, and while the arrow waits for
+ * one of them. */
 export function needs(s: State): number | null {
-  const me = refereeOf(s)
-  if (!me || s.auto) return null
+  const me = refereeOf(s), r = s.ride
+  if (!me || s.auto || r.kind !== 'wheel') return null
   // It holds him and waits: one, and the other.
   if (holdsHim(s)) return s.tick % 80 < 40 ? -1 : 1
-  if (me.off || s.fall || s.held) return null
-  const d = me.best < FIRST.to || me.again >= SHOWS ? locate(s.ride.at, 8)?.d ?? 0 : 0
-  const first = d > FIRST.from && d < FIRST.to && me.best < FIRST.to
-  if (!first && me.again < SHOWS && (me.act < 0 || !me.alone || s.tick - me.steered < 60 * 60)) return null
+  if (me.off || s.fall || (s.held && s.held !== BOUNCE)) return null
+  const d = locate(r.at, 8)?.d ?? 0, k = actAt(d), first = me.knows < 2 && d > FIRST.from && d < FIRST.to
+  const push = k >= me.knows ? comes(s, d) : 0
+  const now = first || push || (k >= me.knows && k > 0 && r.trouble > 0) || (d > 0 && me.again >= SHOWS) || (me.act >= 0 && me.alone && s.tick - me.steered >= 60 * 60)
+  if (!now) return null
+  if (push) return -push
   const off = sees(s)
   return off === null ? null : Math.abs(off) < 0.1 ? 0 : Math.sign(off)
 }

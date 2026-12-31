@@ -50,6 +50,8 @@ export interface Referee {
   rose: number
   /** When he last faced up the road, or across it. */
   up: number
+  /** How many of the acts he has been through, ever: in the one after them he sees his keys when it pushes him (hands.ts, `needs`). */
+  knows: number
   /** Where the highest act begins that he has ever come into, in metres along the way; 0: none yet. What he has reached stays his (isle/first/comers/scruff.ts). */
   best: number
 }
