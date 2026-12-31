@@ -17,7 +17,7 @@ export function dim(s: State): Partial<Weather> | null {
   const u = inside(s.ride.at)
   if (u < 0.01) return null
   const { shade, glow } = lightAt(hourOf(s)).light
-  return { shade: mix3(shade!, [shade![0] * 0.62, shade![1] * 0.5, shade![2] * 0.4], u), glow: mix3(glow!, [glow![0] * 1.5, glow![1] * 1.4, glow![2] * 1.25], u) }
+  return { shade: mix3(shade!, [shade![0] * 0.56, shade![1] * 0.43, shade![2] * 0.33], u), glow: mix3(glow!, [glow![0] * 1.5, glow![1] * 1.4, glow![2] * 1.25], u) }
 }
 interface Gap { at: V3; n: V3; r: number; high: number }
 const GAPS: readonly Gap[] = [
@@ -41,7 +41,7 @@ export const shafts: Actor<{ on: true }> = {
       for (let k = 0; k < n; k++) {
         const y = g.at[1] + (((k + 0.5) / n) * 2 - 1) * g.high * 0.5, from: V3 = [g.at[0], y, g.at[2]], long = Math.min((y - HOUSE.floor) / Math.max(sun[1], 0.05), 27)
         const breath = 1 + 0.25 * Math.sin(t * 0.7 + i * 2.3 + k) + 0.14 * Math.sin(t * 1.9 + i)
-        soft({ at: add(from, sun, -long / 2), size: Math.max(g.r, 0.34), tint: DUST, thick: (wide ? 0.1 : 0.15) * u * breath * clamp(into * 1.8) * (1 - night), odd: 0, way: mul(sun, -long / 2) })
+        soft({ at: add(from, sun, -long / 2), size: Math.max(g.r, 0.34), tint: DUST, thick: (wide ? 0.2 : 0.34) * u * breath * clamp(into * 1.8) * (1 - night), odd: 0, way: mul(sun, -long / 2) })
       }
     }
     // And what floats in it.
@@ -61,9 +61,9 @@ export const haze: Actor<{ on: true }> = {
   draw(_me, _sink, s) {
     const { sun } = lightAt(hourOf(s)).light, low = 1 - rise(0.3, 0.55, sun![1]), t = s.tick / 60, out = 1 - inside(s.ride.at)
     if (low * out < 0.05 || lightAt(hourOf(s)).night > 0.3) return
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 22; i++) {
       const a = i * 2.4, d = 5 + 22 * Math.sqrt(dice(i * 3)), x = -136 + Math.cos(a) * d + 3 * Math.sin(t * 0.06 + i), z = 114 + Math.sin(a) * d * 0.7 + 2 * Math.cos(t * 0.05 + i * 2)
-      soft({ at: [x, GROUND + 1.4 + 2.2 * dice(i * 7), z], size: 4.5 + 4 * dice(i * 5), tint: [1, 0.78, 0.5], thick: 0.085 * low * out * (0.75 + 0.25 * Math.sin(t * 0.3 + i)), odd: dice(i) })
+      soft({ at: [x, GROUND + 1.2 + 2.6 * dice(i * 7), z], size: 4.5 + 4 * dice(i * 5), tint: [1, 0.78, 0.5], thick: 0.15 * low * out * (0.75 + 0.25 * Math.sin(t * 0.3 + i)), odd: dice(i) })
     }
   },
 }

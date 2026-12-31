@@ -5,6 +5,8 @@ import { cap, CUT, GREY, paler, place, SILVER } from '../hut/timber'
 
 // Boards that somebody painted red, once. Where the rain runs down them, at their feet and along their edges the paint has gone, and the wood under it is silver.
 
+/** Nobody has ever painted it on the inside, and the sun has never been there. */
+const INSIDE: RGB = [0.5, 0.39, 0.27]
 const RED: RGB = [0.4, 0.105, 0.07], FADED: RGB = [0.5, 0.2, 0.145]
 
 export interface Board {
@@ -55,8 +57,8 @@ export function board(s: Sink, f: Frame, { half: [l, h, w], seed, red = 0, c = S
     return clamp((hills(x * 0.3 + seed * 3.1, z * 1.1 + seed, 8) * 0.7 + hills(x * 0.9 + seed, z * 2.3, 9) * 0.45 + red * 2 - 1 - edge - low * 1.4) * 3.2)
   }
   const tone = (i: number, k: number): RGB => {
-    const x = ((i / n) * 2 - 1) * l, z = k > m ? (k === m + 1 ? -w : w) : (1 - (2 * k) / m) * w, bare = paler(wood, (k > m ? 0.74 : 1) + 0.1 * hills(x * 0.7 + seed, z * 2, 3))
-    return mix3(bare, paint, left(x, z) * (k > m ? 0.5 : 1))
+    const x = ((i / n) * 2 - 1) * l, z = k > m ? (k === m + 1 ? -w : w) : (1 - (2 * k) / m) * w, bare = paler(k > m && red ? INSIDE : wood, (k > m ? 0.8 : 1) + 0.1 * hills(x * 0.7 + seed, z * 2, 3))
+    return k > m ? bare : mix3(bare, paint, left(x, z))
   }
   tinted(s, rows, tone, ALP.board)
   const cut = mix3(wood, CUT, 0.4)

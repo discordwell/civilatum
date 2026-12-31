@@ -11,8 +11,8 @@ const UNDER: V3 = [-154.6, GROUND + 2.7, 80.4]
 const PIVOT: V3 = [-154.2, GROUND + 3.2, 108.4]
 /** Over the hatch, looking down the ladder. */
 const ABOVE: V3 = [HATCH.x + 2.1, HOUSE.floor + 4.2, SOUTH - 4.8]
-/** In the corner beside the window: the hatch is at the other end of the room, with the day behind it. */
-const CORNER: V3 = [EAST - 2.6, HOUSE.floor + 3.4, 70.6]
+/** Beside the window, over the nests: the hatch is at the other end of the room, with the day behind it. */
+const CORNER: V3 = [EAST - 2.1, HOUSE.floor + 5.3, 75.4]
 /** Behind the straw: the window, and whoever looks out of it. */
 const STRAW: V3 = [HEAP.x + 6.4, GROUND + 6.6, HEAP.z + 15.5]
 /** Seconds one still sees the three of them in the window. */
