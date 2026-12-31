@@ -17,7 +17,7 @@ export const SLOPE = ROOF.half * Math.hypot(1, ROOF.fall)
 /** On the ridge: the boards where the roofers work, the hewn trunk from there to the bell, and the chimney that stands in its way. */
 export const DECK = { y: 89.6, west: -5.4, east: 6.4, north: -58, south: -44.5 } as const
 export const TRUNK = { y: 89.6, half: 0.76, north: -45, gap: -17.4, on: 9.4, south: 62 } as const
-export const CHIMNEY = { x: 2.2, z: -4, half: 3.5, top: 98 } as const
+export const CHIMNEY = { x: 3.6, z: -4, half: 3.5, top: 98 } as const
 /** The board that goes round it: its bends. */
 export const ROUND: readonly V3[] = [[0, 89.6, -18.4], [-3.7, 89.6, -8.8], [-3.7, 89.6, 0.8], [0, 89.6, 10.4]]
 export const COTE = { z: 54, half: 2.7, high: 98.2 } as const
@@ -47,10 +47,10 @@ export const RUN: readonly V3[] = [
 ]
 /** The tray on a rope that carries shingles up, and mice: where it hangs, from where to where; and the boards from there up to the ridge. */
 export const HOIST = { x: 45.6, z: 64, low: 23, high: 70.6 } as const
-export const BOARDS: readonly V3[] = [[45.6, roofAt(45.6) + 1.75, 56.5], [38.7, roofAt(38.7) + 1.75, 35.4], [31.8, roofAt(31.8) + 1.75, 16.4], [24.9, roofAt(24.9) + 1.75, -2.7], [18, roofAt(18) + 1.75, -21.8], [3.5, 89.68, -44.7]]
+export const BOARDS: readonly V3[] = [[45.6, roofAt(45.6) + 1.85, 56.5], [38.7, roofAt(38.7) + 1.9, 35.4], [31.8, roofAt(31.8) + 1.9, 16.4], [24.9, roofAt(24.9) + 1.9, -2.7], [18, roofAt(18) + 1.9, -21.8], [3.5, 89.68, -44.7]]
 
 /** The board that leans on the rail of the balcony, and the line for the wash, from the post at its western end over to the apple tree. */
-export const LEANS: readonly [V3, V3] = [[35.6, BALCONY.y + 0.1, 54.4], [-4.6, BALCONY.rail + 0.2, 54.8]]
+export const LEANS: readonly [V3, V3] = [[35.6, BALCONY.y + 0.1, 54.5], [-4.6, BALCONY.rail + 0.2, 54.2]]
 export const LINE: readonly [V3, V3] = [[-41.6, BALCONY.rail + 0.25, 57.4], [-140, 62, -20]]
 export const SAG = 9
 export const lineAt = (u: number): V3 => [LINE[0][0] + (LINE[1][0] - LINE[0][0]) * u, LINE[0][1] + (LINE[1][1] - LINE[0][1]) * u - SAG * 4 * u * (1 - u), LINE[0][2] + (LINE[1][2] - LINE[0][2]) * u]
