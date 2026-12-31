@@ -9,9 +9,10 @@ const SHARE = [0.066, 0.083] as const, CUT = [0.018, 0.026] as const
 /** Metres of half its size from which on it is a house: those stay, and the eye goes round them (ride/sight.ts). */
 const HOUSE = 4.5
 
-/** `m` is the middle of the thing, the others half of its sides: how much of it is gone, 0 to 1. Needs AIR and `vp`. */
+/** `m` is the middle of the thing, the others half of its sides: how much of it is gone, 0 to 1. `fills`: also when it only fills the picture. Whoever lives does not go for that: the cow at the edge that
+ * cannot believe what she sees is why one looks at that picture at all. Needs AIR and `vp`. */
 export const WHOLE = `
-float whole(vec3 m, vec3 x, vec3 y, vec3 z){
+float whole(vec3 m, vec3 x, vec3 y, vec3 z, bool fills){
   if(heart.w<.5) return 0.;
   vec3 a=heart.xyz-eye, q=m-eye;
   float l=max(length(a),.01), t=dot(q,a)/l;
@@ -24,6 +25,7 @@ float whole(vec3 m, vec3 x, vec3 y, vec3 z){
   float wide=abs(dot(x,right))+abs(dot(y,right))+abs(dot(z,right)), high=abs(dot(x,up))+abs(dot(y,up))+abs(dot(z,up)), near_=t/l;
   // He and his wheel are there: half a metre to each side of his middle, and two up and down. What is no larger than a crumb hides nothing.
   float hides_=smoothstep(.2,.32,max(wide,high))*(1.-smoothstep(0.,.35,abs(dot(off,right))-.8*wide-.55*near_))*(1.-smoothstep(0.,.35,abs(dot(off,up))-.8*high-1.9*near_));
+  if(!fills) return hides_;
   vec4 c=vp*vec4(m,1.);
   vec2 big=vec2(wide*length(vec3(vp[0][0],vp[1][0],vp[2][0])),high*length(vec3(vp[0][1],vp[1][1],vp[2][1])))/max(c.w,.3), at=c.xy/max(c.w,.3);
   vec2 there=max(min(at+big,1.)-max(at-big,-1.),0.)*.5;

@@ -84,7 +84,7 @@ void main(){
     vec4 m=vec4(round_.xyz,1.);
     float k=round_.w*length(vec3(u.x,v.x,w.x));
     // Most are higher than they are wide.
-    gone_=whole(whither(vec3(dot(u,m),dot(v,m),dot(w,m))),vec3(k*.42,0.,0.),vec3(0.,k*.72,0.),vec3(0.,0.,k*.42));
+    gone_=whole(whither(vec3(dot(u,m),dot(v,m),dot(w,m))),vec3(k*.42,0.,0.),vec3(0.,k*.72,0.),vec3(0.,0.,k*.42),false);
   }
   P=whither(P); N=turnedBy(N);
   gl_Position=vp*vec4(P,1.);

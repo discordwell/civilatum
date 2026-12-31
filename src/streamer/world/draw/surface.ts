@@ -113,7 +113,7 @@ void main(){
   if(S!=2.) C*=d.rgb;
   W=length(whither(o)-eye);
   O=o;
-  gone_=whole(whither(o+ax*boxMid.x+ay*boxMid.y+az*boxMid.z),ax*boxHalf.x,ay*boxHalf.y,az*boxHalf.z);
+  gone_=whole(whither(o+ax*boxMid.x+ay*boxMid.y+az*boxMid.z),ax*boxHalf.x,ay*boxHalf.y,az*boxHalf.z,true);
   p.y+=swell(o.xz)*1.5;
 #elif !defined(LIVE)
   D=place<-.5?vec4(0.,0.,0.,1.):spots[int(place)];
@@ -597,7 +597,7 @@ void main(){
   if(K==FLAT||K==5.||K==GLOW) lit=c/film.x*(K==GLOW?1.9:1.);
 #ifndef HERO
   // No lamp outshines him either while he is under it.
-  if(K==GLOW) lit*=mix(.55,1.,smoothstep(6.,10.,length(P-foot.xyz)));
+  if(K==GLOW) lit=yields(c,P)/film.x*1.9*mix(.62,1.,smoothstep(6.,10.,length(P-foot.xyz)));
 #endif
   if(screen_){
     lit=c/film.x*1.08;

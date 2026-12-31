@@ -6,8 +6,8 @@ import type { View } from './eye'
 // boards until it is their turn. Nobody keeps a list: where something is written is found in the corners themselves, for `write` gives them a stuff of their own (signs/hand.ts). Whoever says a stuff
 // there writes something that is always there, as whoever speaks does.
 
-/** A writing: its middle, which way it looks, how far it reaches from there, and how high all of it is. */
-export interface Writing { mid: V3; out: V3; r: number; high: number }
+/** A writing: its middle, which way it looks, how far it reaches from there, half of how wide it is, and how high all of it is. */
+export interface Writing { mid: V3; out: V3; r: number; half: number; high: number }
 const isWritten = (stuff: number): boolean => stuff === STUFF.written || stuff === STUFF.chalked || stuff === STUFF.marker
 
 interface Run { low: [number, number, number]; high: [number, number, number]; out: [number, number, number] }
@@ -22,8 +22,8 @@ export function writings(d: Float32Array, from: number, to: number): Writing[] {
       run = null
       continue
     }
-    // The next word on the same board, or somebody has gone on somewhere else.
-    if (run && apart(run, d, i) > Math.max(0.8, 1.2 * (run.high[1] - run.low[1]))) run = null
+    // The next word on the same board; or somebody has gone on somewhere else, or on its back.
+    if (run && (apart(run, d, i) > Math.max(0.8, 1.2 * (run.high[1] - run.low[1])) || run.out[0] * d[i + 3]! + run.out[1] * d[i + 4]! + run.out[2] * d[i + 5]! < 0.7)) run = null
     if (!run) runs.push(run = { low: [Infinity, Infinity, Infinity], high: [-Infinity, -Infinity, -Infinity], out: [d[i + 3]!, d[i + 4]!, d[i + 5]!] })
     for (let c = 0; c < 3; c++) for (let a = 0; a < 3; a++) {
       const v = d[i + c * FLOATS + a]!
@@ -32,28 +32,38 @@ export function writings(d: Float32Array, from: number, to: number): Writing[] {
     }
   }
   return joined(runs.map(({ low, high, out }): Writing => ({
-    mid: [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2], out: unit(out), r: Math.hypot(high[0] - low[0], high[1] - low[1], high[2] - low[2]) / 2, high: high[1] - low[1],
+    mid: [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2], out: unit(out), r: Math.hypot(high[0] - low[0], high[1] - low[1], high[2] - low[2]) / 2,
+    half: Math.hypot(high[0] - low[0], high[2] - low[2]) / 2, high: high[1] - low[1],
   })), 0.3)
 }
-/** Those that look the same way and are not farther apart than `gap` of their height are one. */
+/** Those on one board are one: they look the same way, lie in one plane, and are no farther apart, to the side and up, than `gap` of the lower one's height. */
 export function joined(all: readonly Writing[], gap: number): Writing[] {
   const out: Writing[] = []
-  for (const w of all) {
-    const i = out.findIndex((o) => dot(o.out, w.out) > 0.9 && Math.hypot(...sub(o.mid, w.mid)) < o.r + w.r + gap * Math.max(o.high, w.high))
-    if (i < 0) {
-      out.push(w)
-      continue
+  for (let w of all) {
+    for (let i = 0; i < out.length; i++) {
+      const one = both(out[i]!, w, gap)
+      if (!one) continue
+      // It has grown: another one may belong to it now.
+      out.splice(i, 1)
+      w = one
+      i = -1
     }
-    const o = out[i]!, d = sub(w.mid, o.mid), far = Math.hypot(...d), r = Math.max(o.r, w.r, (far + o.r + w.r) / 2), u = far ? Math.max(0, Math.min(1, (r - o.r) / far)) : 0
-    out[i] = { mid: [o.mid[0] + d[0] * u, o.mid[1] + d[1] * u, o.mid[2] + d[2] * u], out: o.out, r, high: Math.max(o.high, w.high, Math.abs(d[1]) + (o.high + w.high) / 2) }
+    out.push(w)
   }
   return out
 }
+function both(a: Writing, b: Writing, gap: number): Writing | null {
+  if (dot(a.out, b.out) < 0.9) return null
+  const d = sub(b.mid, a.mid), l = Math.hypot(a.out[0], a.out[2]) || 1, side: V3 = [a.out[2] / l, 0, -a.out[0] / l], u = dot(d, side), near = gap * Math.max(0.3, Math.min(a.high, b.high))
+  if (Math.abs(dot(d, a.out)) > 0.6 || Math.abs(u) > a.half + b.half + near || Math.abs(d[1]) > (a.high + b.high) / 2 + near) return null
+  const [x0, x1] = [Math.min(-a.half, u - b.half), Math.max(a.half, u + b.half)], [y0, y1] = [Math.min(-a.high / 2, d[1] - b.high / 2), Math.max(a.high / 2, d[1] + b.high / 2)], x = (x0 + x1) / 2
+  return { mid: [a.mid[0] + side[0] * x, a.mid[1] + (y0 + y1) / 2, a.mid[2] + side[2] * x], out: a.out, r: Math.hypot(x1 - x0, y1 - y0) / 2, half: (x1 - x0) / 2, high: y1 - y0 }
+}
 /** The same writing in the frame of a copy: twelve numbers from `f` on, o, x, y and z, sized. */
-export function placed({ mid, out, r, high }: Writing, d: ArrayLike<number>, f: number): Writing {
+export function placed({ mid, out, r, half, high }: Writing, d: ArrayLike<number>, f: number): Writing {
   const at = (v: V3, o: number): V3 => [0, 1, 2].map((a) => o * d[f + a]! + v[0] * d[f + 3 + a]! + v[1] * d[f + 6 + a]! + v[2] * d[f + 9 + a]!) as unknown as V3
   const k = Math.hypot(d[f + 6]!, d[f + 7]!, d[f + 8]!)
-  return { mid: at(mid, 1), out: unit(at(out, 0)), r: r * k, high: high * k }
+  return { mid: at(mid, 1), out: unit(at(out, 0)), r: r * k, half: half * k, high: high * k }
 }
 
 /** How much a pale one is left out, 0 to 1: a quarter of it stays (of four samples of a pixel, one). */
@@ -69,19 +79,20 @@ interface Mine extends Reading { tick: number; since: number }
 const kept = new WeakMap<State, Mine>()
 
 /** How well one can read it from there, 0: not at all. */
-function legible({ mid, out, r, high }: Writing, { at, ahead, right, up, wide, high: tall }: View, him: V3): number {
+function legible({ mid, out, half: broad, high }: Writing, { at, ahead, right, up, wide, high: tall }: View, him: V3): number {
   const v = sub(mid, at), deep = dot(v, ahead)
   if (deep < 1.5) return 0
   const far = Math.hypot(...v), faces = -dot(out, v) / far
   if (faces < 0.3) return 0
   const size = high / (2 * tall * deep)
   if (size < SMALL) return 0
-  const x = dot(v, right) / (deep * wide), y = dot(v, up) / (deep * tall), half = (r * faces) / (deep * wide)
+  const x = dot(v, right) / (deep * wide), y = dot(v, up) / (deep * tall), half = Math.max(0.01, (broad * faces) / (deep * wide))
   // All of it has to be in the picture.
   const cut = Math.max(0, Math.abs(x) + half - 1) / Math.max(half, 1e-3) + Math.max(0, Math.abs(y) + size - 1) / size
   if (cut > 0.5) return 0
-  // Behind him nobody reads it.
-  const h = sub(him, at), hd = dot(h, ahead), hidden = hd < deep && Math.abs(dot(h, right) / (hd * wide) - x) < half * 0.6 + 1 / (hd * wide) && Math.abs(dot(h, up) / (hd * tall) - y) < size * 0.6 + 1.6 / (hd * tall) ? 0.3 : 1
+  // What he stands before nobody reads; a corner of it he may cover.
+  const h = sub(him, at), hd = dot(h, ahead), [hx, hw] = [dot(h, right) / (hd * wide), 0.5 / (hd * wide)]
+  const over = hd < deep && Math.abs(dot(h, up) / (hd * tall) - y) < size + 1.7 / (hd * tall) ? Math.max(0, Math.min(x + half, hx + hw) - Math.max(x - half, hx - hw)) / (2 * half) : 0, hidden = 1 - 0.8 * Math.min(1, over * 1.4)
   return Math.min(size, ENOUGH) * (0.35 + 0.65 * faces) * (1 - 0.35 * Math.abs(x)) * (1 - cut) * hidden
 }
 

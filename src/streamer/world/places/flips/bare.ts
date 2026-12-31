@@ -14,7 +14,7 @@ export const EVENING: Partial<Weather> = { top: [0.42, 0.36, 0.78], low: [1, 0.6
   disc: [0.973, 0.156, -0.171] }
 /** Years later it has got stuck farther to the north, and the sun is all but gone: whoever comes in at the gate sees the last of it through the loop, all the way to the canvas. It is the blue hour, deep
  * blue above and a pale band over the sea, and nowhere else on the island is it: what is yellow here is he, and what is white is under the masts (flood.ts). */
-export const STUCK: Partial<Weather> = { top: [0.05, 0.19, 0.52], low: [0.56, 0.73, 0.98], glow: [0.6, 0.47, 0.45], shade: [0.47, 0.6, 0.93], sun: [0.471, 0.503, -0.725], disc: [0.545, 0.062, -0.839], clouds: 0.2, haze: [70, 460] }
+export const STUCK: Partial<Weather> = { top: [0.04, 0.2, 0.58], low: [0.46, 0.76, 1], glow: [0.62, 0.52, 0.46], shade: [0.48, 0.63, 0.98], sun: [0.471, 0.503, -0.725], disc: [0.545, 0.062, -0.839], clouds: 0.2, haze: [70, 460] }
 
 export const bareFlips: Bare = {
   id: 'flips', file: 'fliplot final FINAL 2', x: 194, z: -152, rx: 72, rz: 64,

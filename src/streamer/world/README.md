@@ -69,8 +69,8 @@ What other machines are strict about: nothing less than 0 under `pow`, `sqrt` an
 **One thing to look at.** Four rules that the painter keeps by itself:
 - **One writing at a time can be read** (`draw/reading.ts`), the others are pale on their boards until it is their turn. It finds what is written in the corners themselves: `write` gives them a stuff of its own (`STUFF.written`, `chalked`). Whoever says a `stuff` there is always read: `flat` for
   whoever speaks and for a word that jumps out of something, a floor's own paint for what lies on a floor (keep that pale). A game with another style than `trash` has all its writings.
-- **What is between the eye and him goes as a whole**, and so does what is nearer than he is and fills more than a twelfth of the picture (`draw/way.ts`): copies and figures by their own box, whoever is drawn by hand by the box round his drawing (`land/stage.ts`). Never a hole in a thing, never dots. What is
-  larger than a house stays, and so does what stands there once (`site.draw`): the eye goes round those. So a thing that may stand before him is a `Prop`.
+- **What is between the eye and him goes as a whole**, and so does what is nearer than he is and fills more than a twelfth of the picture (`draw/way.ts`): copies and figures by their own box, whoever is drawn by hand by the box round his drawing (`land/stage.ts`). Never a hole in a thing, never dots. Whoever lives goes only when he
+  is before the mouse (the cow at the edge of the picture stays). What is larger than a house stays, and so does what stands there once (`site.draw`): the eye goes round those. So a thing that may stand before him is a `Prop`.
 - **Within eight metres of him nothing is redder or brighter than he is** (`yields` in `shade.ts`), and no floor but sand shines brighter than that (`soil.ts`).
 - **Light from above** (`Actor.lights`, `draw/cones.ts`): a pool on the ground, on whatever stands in it and on him, and as much of it in the air as you say. At most six at once, the nearest to him; it throws no shadow.
 
