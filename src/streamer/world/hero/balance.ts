@@ -50,8 +50,8 @@ const slips = (t: number, danger: number): number => ease(Math.max(t - 0.42, dan
 /** How it sits then, for whoever draws it; and saved he pushes it up again. */
 export function slipped(s: State, r: Wheel, eye: number): ((lid: Frame) => Frame) | undefined {
   const since = age(s, 'save') / 60, was = lastSaid(s, 'save')
-  // How long he had been in trouble the moment knows (ride/wheel.ts).
-  const k = r.danger ? slips(inTrouble(s, r), r.danger) * ease(r.danger * 7) : was && since < 0.6 ? slips(was.power * 1.4, 0) * (1 - ease((since - 0.42) / 0.1)) : 0
+  // It stays there on the way back up, until he sees to it himself; how long he had been in trouble the moment knows (ride/wheel.ts).
+  const k = r.trouble ? slips(inTrouble(s, r), r.danger) : was && since < 0.6 ? slips(was.power * 1.4, 0) * (1 - ease((since - 0.42) / 0.1)) : 0
   if (k <= 0) return undefined
   const side = Math.sign(eye) || 1, jolts = 0.05 * Math.sin(s.tick * 0.75) * r.danger
   return (lid) => local(lid, [0.07 * k, -0.1 * k, 0.13 * k * side], 0.14 * k * side, (0.66 + jolts) * k * side, -0.16 * k)
