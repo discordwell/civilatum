@@ -1,12 +1,13 @@
 import { add, atIn, clamp, cross, dice, mul, smooth, unit, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
-import { coloursOf, figure, type Figure } from '../../cast/craft/figure'
+import { figure, type Figure } from '../../cast/craft/figure'
 import { say } from '../../ride/moments'
-import type { Actor, Herd, RGB, Site, State, World } from '../../types'
+import type { Actor, RGB, Site, State, World } from '../../types'
 import { FLOWERS, MOST, type Flower } from '../flora/sown'
 import { floraOf } from '../flora/grows'
 import { KINDS } from '../flora/plants'
 import { YARD, yardAt } from '../flora/stands'
 import { BEE, BUTTERFLIES, GRASSHOPPER, LADYBIRD } from './insects'
+import { HIDDEN, looking as framed, Pen, sizedBy } from './pen'
 
 // Who lives in the grass: bees that know where they are going, butterflies that do not, ladybirds that climb to the tip of a blade and open their wings, and a grasshopper who is gone. They are wherever there are flowers, on the flowers that
 // stand there (alp/flora/stands.ts): each square of the meadow has its own, and only those round him are worked out. Where somebody is comes out of the time and of who he is, and of how near the mouse is; so nothing of it is kept but the jumps.
@@ -74,36 +75,6 @@ const BLADE = figure({
     line: { path: (t) => [0, BLADE_LONG * t, 0], r: 0.014, flat: (t) => [0, 0, 0.15 * Math.sin(Math.PI * Math.min(1, 0.32 + 0.68 * t)) ** 0.8 * (t > 0.995 ? 0.02 : 1)], steps: 18, sides: 6 },
     hold: ((p: V3) => { const u = clamp((p[1] / BLADE_LONG) * PIECES - 0.5, 0, PIECES - 1), i = Math.min(PIECES - 2, Math.floor(u)); return [`b${i}`, `b${i + 1}`, u - i] }) as never }],
 })
-class Pen {
-  at = new Float32Array(0)
-  own = new Float32Array(0)
-  n = 0
-  readonly herd: Herd
-  private readonly bones: readonly { name: string; j: V3 }[]
-  constructor(readonly it: Figure, paints?: Partial<Record<string, RGB>>) {
-    this.bones = it.names.map((name) => ({ name, j: it.bones[name]! }))
-    const colours = paints && it.colours.map((c, i) => paints[c] ?? coloursOf(it)[i])
-    this.herd = { it, at: this.at, own: this.own, n: 0, ...(colours && { mien: { paints: colours } }) }
-  }
-  /** `turns`: for each bone how far it has turned about the way he looks (a wing), or its whole frame. */
-  put(f: Frame, turns: (name: string) => number | Frame, seed: number, shut = 0): void {
-    const size = this.bones.length * 12, i = this.n * size
-    if (this.at.length < i + size) { const more = new Float32Array(Math.max(size * 8, this.at.length * 2)); more.set(this.at); this.at = more; const own = new Float32Array((more.length / size) * 4); own.set(this.own); this.own = own }
-    let k = i
-    for (const { name, j } of this.bones) {
-      const t = turns(name)
-      let g: Frame
-      if (typeof t !== 'number') g = t
-      else if (!t) g = { ...f, o: atIn(f, j) }
-      else { const c = Math.cos(t), s = Math.sin(t); g = { o: atIn(f, j), x: f.x, y: add(mul(f.y, c), f.z, s), z: add(mul(f.z, c), f.y, -s) } }
-      for (const v of [g.o, g.x, g.y, g.z]) { this.at[k++] = v[0]; this.at[k++] = v[1]; this.at[k++] = v[2] }
-    }
-    this.own.set([seed, 0, 0, shut], this.n++ * 4)
-  }
-  done(): Herd { Object.assign(this.herd, { at: this.at, own: this.own, n: this.n }); return this.herd }
-}
-const framed = (o: V3, x: V3, up: V3): Frame => { const a = unit(x), z = unit(cross(a, up)), y = cross(z, a); return { o, x: a, y, z } }
-const sizedBy = (f: Frame, k: number): Frame => ({ o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) })
 const between = (a: V3, b: V3, u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]
 const TAU = Math.PI * 2
 
@@ -189,7 +160,6 @@ export function life(): Actor<LifeMe> {
     const coat = (k: 1 | -1): Frame => { const c = framed(atIn(g, [0.4, 0.66, 0.05 * k]), add(add(f.x, f.y, -1.0 * open), f.z, -0.55 * open * k), add(f.y, f.x, 0.8 * open)); return c }
     birds.put(g, (n) => (n === 'caseR' ? (open > 0.02 ? coat(1) : 0) : n === 'caseL' ? (open > 0.02 ? coat(-1) : 0) : n === 'wingR' ? (wings ? -beat : HIDDEN) : n === 'wingL' ? (wings ? beat : HIDDEN) : 0), sq.seed, Math.max(shut, now % 3.7 < 0.1 ? 1 : 0))
   }
-  const HIDDEN: Frame = { o: [0, -1e4, 0], x: [1e-4, 0, 0], y: [0, 1e-4, 0], z: [0, 0, 1e-4] }
   function hopper(me: LifeMe, sq: Square, key: number, now: number): void {
     const jump = me.gone.find((g) => g.key === key), t = jump ? me.tick - jump.tick : -1
     if (jump && t >= FLIES) return

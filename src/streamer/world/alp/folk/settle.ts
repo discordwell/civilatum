@@ -5,8 +5,10 @@ import type { LiftMe } from '../../isle/lift'
 import { lift, liftsOf, meOf, type Lift } from '../../isle/lift'
 import { pileOf } from '../../isle/pile'
 import type { Site, State, V3, World } from '../../types'
+import { colony, crowds } from './crowds'
 import { DORMOUSE } from './dormouse'
 import { fetcher } from './fetch'
+import { flyers } from './flyers'
 import { FROG, JUMP, type Jumps } from './frog'
 import { HEDGEHOG } from './hedgehog'
 import { lifeOf } from './meadow'
@@ -101,8 +103,8 @@ function watches(me: LiftMe, s: State, w: World): void {
   own.sees = abyss ?? who?.at ?? before(12)
   say(s, 'marmot-whistles', 3, me.at, 1, 'marmot')
 }
-/** The tick at which the young one has whistled at home: all of them stand (neighbours.ts). */
-export const whistled = (s: State): number => (meOf(s, 'marmot')?.own as Watch | undefined)?.at ?? -1e6
+/** The tick at which the young one has last whistled at home: all of them stand (crowds.ts). */
+const whistled = (s: State): number => { const me = meOf(s, 'marmot'); return me?.does === 'there' ? ((me.own as Watch | undefined)?.at ?? -1e6) : -1e6 }
 
 /** What each of them does besides, every tick. */
 const DOES: Readonly<Record<Who, Partial<Lift>>> = {
@@ -149,4 +151,7 @@ export function folk(site: Site): void {
   passengers(site)
   fetcher(site)
   lifeOf(site)
+  flyers(site)
+  crowds(site)
+  colony(site, whistled, (w) => { finds(w); return w.spots[liftsOf(w).find((a) => a.id === 'marmot')!.lift.to as string]!.at })
 }
