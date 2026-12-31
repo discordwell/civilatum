@@ -64,10 +64,11 @@ const round = (n: number): number => {
   const ten = 10 ** Math.floor(Math.log10(n))
   return ten * [1, 2, 5, 10].find((k) => k * ten >= n)!
 }
-/** What comes of it, for a channel that so many watch: who plays it that evening, who has it on the wishlist in the end, and who has written something. */
+/** What comes of it, for a channel that so many watch: who plays it that evening, who has it on the wishlist in the end, and who has written something. The more there were, the more; and over a
+ * million for anybody (the lead, 2026-12-31). */
 export const comesOf = (viewers: number): Pick<Launch, 'playing' | 'wishlists' | 'reviews'> => {
-  const wishlists = round(Math.max(1000, viewers * 20))
-  return { playing: round(Math.max(1000, viewers * 8)), wishlists, reviews: wishlists / 40 }
+  const wishlists = round(Math.max(1_000_000, viewers * 20))
+  return { playing: round(Math.max(1000, viewers * 8)), wishlists, reviews: wishlists / 20 }
 }
 
 /** Each wishlist that is one bell: the first ones one by one. Then they are too many (sound.ts goes on with his tune). */

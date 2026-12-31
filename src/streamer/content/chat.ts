@@ -4461,8 +4461,8 @@ export type LaunchBeat = 'press' | 'upload' | 'check' | 'greg' | 'spared' | 'plo
  */
 export const LAUNCH_CHAT: Readonly<Record<LaunchBeat, { readonly first: readonly string[]; readonly lines: readonly string[] }>> = {
   press: {
-    first: ['HE PRESSED IT', 'HE DID IT', 'IT CLICKED'],
-    lines: ['OOOO', 'NAHH', 'BAND', 'he actually pressed it', 'from zero lines of code', 'no way', 'WAKE UP EVERYBODY', 'my mom owes me ten dollars', 'he didnt even close his eyes', 'what a click'],
+    first: ['PRESSED', 'IT CLICKED', 'NO WAY BACK NOW'],
+    lines: ['OOOO', 'NAHH', 'BAND', 'from zero lines of code', 'no way', 'WAKE UP EVERYBODY', 'my mom owes me ten dollars', 'eyes open and everything', 'what a click'],
   },
   upload: {
     first: ['final FINAL', '97', 'it always stops at 97'],
@@ -4481,25 +4481,25 @@ export const LAUNCH_CHAT: Readonly<Record<LaunchBeat, { readonly first: readonly
   },
   sinks: { first: ['THE MOUNTAIN', 'it was a cake', 'pfffff'], lines: ['OOOO', 'NAHH', 'who opened the oven', 'my cakes do that', 'IT SANK', 'like my grades'] },
   quiet: { first: ['theres grass under there', 'greg didnt even look up', 'its so quiet'], lines: ['just him and greg', 'chew', 'there was a hill the whole time', 'awkward', 'one of you say something'] },
-  title: { first: ['wait', 'WAIT', 'thats the same game??'], lines: ['Cinema', 'GOTY', 'OOOO', 'HUH', 'he made THAT', 'take my money', 'i can smell the grass', 'it looks real. it looks like a real one', 'RELEASE IT', 'my fridge cant run this'] },
+  title: { first: ['wait', 'WAIT', 'thats the same game??'], lines: ['Cinema', 'GOTY', 'OOOO', 'HUH', 'THAT was under there', 'take my money', 'i can smell the grass', 'it looks real. it looks like a real one', 'RELEASE IT', 'my fridge cant run this'] },
   one: { first: ['ONE', 'somebody has it', 'who was that'], lines: ['OOOO', 'one is not zero', 'it dinged', 'one of us', 'it wasnt me'] },
-  mom: { first: ['MOM', 'HI MOM', 'its his MOM'], lines: ['{chemote}L', 'WW', 'W MOM', 'she presses W', 'and he goes', 'six minutes. thats a lot for my mom', 'hi mom', 'mom has better reviews than the paper'] },
+  mom: { first: ['MOM', 'HI MOM', 'its MOM'], lines: ['{chemote}L', 'WW', 'W MOM', 'she presses W', 'and he goes', 'six minutes. thats a lot for my mom', 'hi mom', 'mom has better reviews than the paper'] },
   rolls: {
     first: ['HERE THEY COME', 'IM WRITING ONE', 'read mine READ MINE'],
     lines: ['OOOO', 'W', 'WW', 'BAND', 'PaceMan', '{now} ALREADY', '{now} AND IT WONT STOP', 'THERE IS AN OX', 'thats MY review', 'i wrote the cat one', 'who is gary', 'hi garys boss', 'gary look behind you', 'the fridge guy made it',
-      'my dad just bought two', 'its on my moms computer now', 'he refunded it and came BACK', 'KEEP GOING', 'the reviews are on his FACE', 'move ur head i cant read', 'MOSTLY positive. who are the others', 'why is a vet in there'],
+      'my dad just bought two', 'its on my moms computer now', 'he refunded it and came BACK', 'KEEP GOING', 'the reviews are on your FACE', 'move ur head i cant read', 'MOSTLY positive. who are the others', 'why is a vet in there'],
   },
   halts: { first: ['why did it stop', '94', 'IT STOPPED'], lines: ['MONKA', 'NAHH', 'who is still typing', 'somebody is typing', 'one guy', 'WHO', 'nobody move'] },
   bored: { first: ['BORING??', '2114 HOURS', 'WHO IS THIS'], lines: ['NAHH', 'HUH', 'thats 88 days', 'he LIVES in there', 'two thousand hours sir', 'how is he bored', 'when did he have the TIME'] },
   edits: { first: ['IT DOESNT', 'HE EDITED IT', 'THE THUMB'], lines: ['OOOO', 'WW', 'HE TOOK IT BACK', 'IT DOESNT GET BORING'] },
   stands: {
     first: ['OVERWHELMINGLY', 'OVERWHELMINGLY POSITIVE', '{n}'],
-    lines: ['OOOO', 'GOTY', 'Cinema', 'SOYSCREAM', 'BAND', 'WW', 'W MOM', '{chemote}L', '{n} WISHLISTS', 'im overwhelmed', 'I WAS HERE', 'he made this by YELLING', 'NUMBER ONE', 'he beat the truck game', 'greg is a celebrity now', 'it was a CUBE',
+    lines: ['OOOO', 'GOTY', 'Cinema', 'SOYSCREAM', 'BAND', 'WW', 'W MOM', '{chemote}L', '{n} WISHLISTS', 'im overwhelmed', 'I WAS HERE', 'this was made by YELLING', 'NUMBER ONE', 'we beat the lawn game', 'greg is a celebrity now', 'it was a CUBE',
       'i told my boss. he already has it', 'one of those is mine', 'THE THUMB IS HUGE'],
   },
   dark: {
-    first: ['NOOOO', 'he turned it OFF', 'where did he go'],
-    lines: ['o7', 'GG', '{chemote}L', 'NOOOO', 'see you in there', 'he went to read the reviews', 'bye im going to look at the ox', 'he didnt say goodbye', 'he earned it', 'ok my turn'],
+    first: ['NOOOO', 'its OFF', 'come back'],
+    lines: ['o7', 'GG', '{chemote}L', 'NOOOO', 'see you in there', 'gone to read the reviews', 'bye im going to look at the ox', 'no goodbye', 'earned it', 'ok my turn'],
   },
 }
 

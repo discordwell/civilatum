@@ -68,10 +68,10 @@ const Card = memo(function Card({ r, loud }: { r: Review; loud: boolean }) {
 
 /** Where each of them comes to rest on the sheet: its left upper corner and how crooked it lies. The first ones beside each other, that they can be read; then over those, over the window's edge, and over his face. */
 const LIES: readonly (readonly [x: number, y: number, turn: number])[] = [
-  [420, 330, -4], [60, 560, 1.4], [640, 610, -1.6], [84, 330, 1.2], [-40, 760, -2.4], [690, 430, 2.2],
+  [330, 560, -3], [40, 640, 1.4], [640, 640, -1.6], [60, 250, 1.2], [-40, 770, -2.4], [690, 300, 2.2],
   [430, 770, -1.2], [-70, 450, 2.6], [900, 740, 1.8], [300, 660, -2], [780, 262, -1.2], [180, 822, 2.2], [1060, 560, -2.6], [560, 520, 1], [-90, 640, -1.6], [1010, 840, 1.4], [1130, 380, 3],
 ]
-/** The first of them stays on top of the rest for as long as nobody has said anything better than that it is ok. */
+/** The first of them is large, and has the page to itself for a moment. */
 const LOUD = 0
 const lies = (i: number): readonly [number, number, number] => {
   const known = LIES[i]
@@ -87,6 +87,6 @@ export function Reviews({ t }: { t: number }) {
   const swept = progress(t, launch.slam, 0.6) ** 2
   return <>{REVIEWS.map((r, i) => {
     const at = COMES[i]!, [x, y, turn] = lies(i), u = pop(progress(t, at, 0.34))
-    return t < at ? null : <div key={i} className="st-lies" style={{ zIndex: i === LOUD ? 99 : i, transform: `translate(${x + swept * (x - 500) * 2}px, ${y + (1 - u) * 520 + swept * 1100}px) rotate(${turn + (1 - u) * 5 + swept * turn * 12}deg)` }}><Card r={r} loud={i === LOUD}/></div>
+    return t < at ? null : <div key={i} className="st-lies" style={{ transform: `translate(${x + swept * (x - 500) * 2}px, ${y + (1 - u) * 520 + swept * 1100}px) rotate(${turn + (1 - u) * 5 + swept * turn * 12}deg)` }}><Card r={r} loud={i === LOUD}/></div>
   })}</>
 }

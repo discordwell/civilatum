@@ -38,8 +38,8 @@ const Verdict = memo(function Verdict({ id }: { id: string }) {
     <defs>
       <Wash id={id + 'milk'} colors={['#fffef2', '#fff9cf', '#ffdf69']}/><Wash id={id + 'enamel'} colors={['#ffd18b', '#ff8951', '#ed512a']}/>
       <g id={id + 'words'} style={FONT}>
-        <text x="46" y="499" fontSize="203" textLength="1500" lengthAdjust="spacingAndGlyphs">OVERWHELMINGLY</text>
-        <text x="282" y="752" fontSize="298" textLength="836" lengthAdjust="spacingAndGlyphs">POSITIVE</text>
+        <text x="46" y="472" fontSize="203" textLength="1500" lengthAdjust="spacingAndGlyphs">OVERWHELMINGLY</text>
+        <text x="276" y="742" fontSize="298" textLength="800" lengthAdjust="spacingAndGlyphs">POSITIVE</text>
       </g>
       <path id={id + 'thumb'} d="M20 99Q20 90 29 90H62V199H29Q20 199 20 190ZM79 94L110 62Q122 47 123 21Q123 9 139 11Q167 17 167 46L158 80H197Q221 80 214 107L195 178Q191 199 168 199H102L79 191Z"/>
     </defs>

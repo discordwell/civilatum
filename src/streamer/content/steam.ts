@@ -4,8 +4,8 @@
 /** One of them: whether the thumb is up, for how many hours, and what is written. No wisdom, nobody is touched, nobody explains why the game is good. */
 export interface Review { who: string; hours: number; says: string; down?: true }
 
-/** The first is from his mom, and stands there alone. */
-export const MOM: Review = { who: 'mom', hours: 0.1, says: 'my son made this. i press W and he goes' }
+/** The first is from the player's mom, and has the page to itself. (the lead, 2026-12-31) "my kid made this. i press W and he goes": anybody may be the player, and nobody here calls the player a he or a son. The mouse is a he. */
+export const MOM: Review = { who: 'mom', hours: 0.1, says: 'my kid made this. i press W and he goes' }
 
 /** In the order in which they come: the first ones can be read, and of the last ones one sees that there are many. */
 export const REVIEWS: readonly Review[] = [
@@ -35,7 +35,7 @@ export const REVIEWS: readonly Review[] = [
   { who: 'hedgetrimmer', hours: 58.8, says: 'the grass is nicer than mine. i have told mine' },
   { who: 'stairs_guy', hours: 150.3, says: 'i can’t do stairs any more without leaning' },
   { who: 'plant_two', hours: 47.5, says: 'i work in a cheese factory. we don’t talk about it there' },
-  { who: 'dad_of_ben', hours: 26, says: 'bought it for my son. he can have it when i’m done' },
+  { who: 'dad_of_ben', hours: 26, says: 'bought it for my kids. they can have it when i’m done' },
   { who: 'agendapoint4', hours: 14.6, says: 'writing this in a meeting. i am the one presenting' },
   { who: 'bathtime', hours: 8, says: 'dropped it in the bath. still going' },
   { who: 'upright', hours: 3, says: 'he has better posture than me' },

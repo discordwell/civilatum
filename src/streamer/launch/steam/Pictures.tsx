@@ -13,7 +13,7 @@ const whatAt = (t: number): What => (t < launch.upload ? 'button' : t < launch.o
 /** What the page has a frame for: live where it can be, and until its first picture is there, or if it never comes, drawn. `now` goes on where the show stands in stills. */
 /** `w` and `h`: the window; `bw` and `bh`: what the page gives the picture of it. */
 export function Pictures({ t, now, w, h, bw, bh, still, run, late = 0.25 }: { t: number; now: number; w: number; h: number; bw: number; bh: number; still: boolean; run: Run & { level?: number }; late?: number }) {
-  const [can, cannot] = useState(() => !still && drawsGl())
+  const [can, cannot] = useState(drawsGl)
   const [ready, set] = useState<Ready | null>(() => (can && late >= 0 ? isReady() : null))
   const [shown, show] = useState<What | null>(null)
   const from = useRef(now)
@@ -26,7 +26,7 @@ export function Pictures({ t, now, w, h, bw, bh, still, run, late = 0.25 }: { t:
   const what = whatAt(t)
   return <>
     {(shown !== what || !can || !ready) && <Drawn t={t}/>}
-    {can && ready && !missed && w > 0 && <Breaks then={() => cannot(false)}><ready.Live t={t} w={w} h={h} bw={bw} bh={bh} run={run} ready={ready} small={t > (launch.release + launch.turned) / 2} onShown={show} cannot={() => cannot(false)}/></Breaks>}
+    {can && ready && !missed && w > 0 && <Breaks then={() => cannot(false)}><ready.Live t={t} w={w} h={h} bw={bw} bh={bh} run={run} ready={ready} still={still} small={t > (launch.release + launch.turned) / 2} onShown={show} cannot={() => cannot(false)}/></Breaks>}
     <Cloud t={t} waits={shown !== 'alp' && can && !!ready && !missed}/>
   </>
 }

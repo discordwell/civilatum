@@ -23,7 +23,7 @@ interface Scene { w: World; s: State; eye: Eye; look: Look; more?: (sink: Sink, 
 const FREE = 11, BESIDE = 3
 const NAMES = [...SLOP.first, SLOP.greg]
 
-export function Live({ t: second, w, h, bw, bh, run, ready, small, onShown, cannot }: {
+export function Live({ t: second, w, h, bw, bh, run, ready, small, still, onShown, cannot }: {
   t: number
   /** The window, in CSS pixels: they are painted for that, and what the page gives them is cut out of it. */
   w: number
@@ -35,14 +35,16 @@ export function Live({ t: second, w, h, bw, bh, run, ready, small, onShown, cann
   ready: Ready
   /** On the shop's page it is small, and a quarter of it is enough. */
   small: boolean
+  /** For who wants less motion: nothing in it moves by itself. */
+  still: boolean
   /** Which of the pictures is there. */
   onShown: (what: 'button' | 'slop' | 'alp') => void
   cannot: () => void
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [marks, mark] = useState<(Mark | null)[]>([])
-  const now = useRef({ second, w, h, small, onShown })
-  now.current = { second, w, h, small, onShown }
+  const now = useRef({ second, w, h, small, still, onShown })
+  now.current = { second, w, h, small, still, onShown }
   const throws = useThrows()
   useEffect(() => {
     const { g } = ready, holder = box.current!, loan = borrow(g.w)
@@ -55,13 +57,13 @@ export function Live({ t: second, w, h, bw, bh, run, ready, small, onShown, cann
     const say = (what: 'button' | 'slop' | 'alp'): void => {
       if (there !== what) now.current.onShown((there = what))
     }
-    const draw = (canvas: HTMLCanvasElement, painter: Painter, { w: world, s, eye, look, more, him }: Scene): Shot | null => {
+    const draw = (canvas: HTMLCanvasElement, painter: Painter, { w: world, s, eye, look, more, him }: Scene): void => {
       const { w, h, small } = now.current, scale = Math.min(Math.max(1, devicePixelRatio), 2, 2108 / w) * (small ? 0.5 : 1)
       const [width, height] = [Math.round(w * scale), Math.round(h * scale)]
       if (canvas.width !== width) canvas.width = width
       if (canvas.height !== height) canvas.height = height
       const hero = live(sink, world, s, lens(eye, w, h), more && ((to, _s, shot) => more(to, shot)), him && ((to, _s, shot) => him(to, shot)), look.style, false, painter.cost.level)
-      return painter.draw(world, s, eye, sink, hero, look)
+      painter.draw(world, s, eye, sink, hero, { ...look, calm: now.current.still })
     }
     const work = (until: number): void => {
       const { second: t } = now.current
@@ -90,8 +92,8 @@ export function Live({ t: second, w, h, bw, bh, run, ready, small, onShown, cann
       if (!seen) return
       if (what === 'alp') {
         if (!last || second2) return
-        const { s, eye, look } = last.shows(t, shape)
-        draw(last.canvas, last.painter, { w: ready.alp!, s, eye, look: { style: REVEALS.style, ...look } })
+        const { s, eye, look, more } = last.shows(t, shape)
+        draw(last.canvas, last.painter, { w: ready.alp!, s, eye, look: { style: REVEALS.style, ...look }, more })
         if (there !== 'alp') {
           last.canvas.style.visibility = ''
           loan.canvas.style.visibility = 'hidden'
@@ -103,8 +105,10 @@ export function Live({ t: second, w, h, bw, bh, run, ready, small, onShown, cann
         const s = button.to(t)
         draw(loan.canvas, loan.painter, { w: g.w, s, eye: button.eye(shape), look: { style: 'trash' }, more: button.more, him: button.him })
       } else {
-        const s = slop.to(t), shot = draw(loan.canvas, loan.painter, { w: slop.world, s, eye: slop.eye(t, shape), look: slop.look, more: (to, from) => slop.more(to, t, from) })
-        mark(shot && t < launch.take ? slop.marks(t, FOUND, shot) : [])
+        const s = slop.to(t), eye = slop.eye(t, shape)
+        draw(loan.canvas, loan.painter, { w: slop.world, s, eye, look: slop.look, more: (to, from) => slop.more(to, t, from) })
+        // Not by what the painter hands back: that is for the size its canvas has on the page.
+        mark(t < launch.take ? slop.marks(t, FOUND, lens(eye, w, h)) : [])
       }
       say(what)
     }))

@@ -226,9 +226,9 @@ function putTogether({ create }: Loaded, world: World, old: Land, pieces: Piece[
   const eyes = (t: number, shape: number): Eye => {
     const drift = smooth((t - launch.check) / 3)
     // Along the finds; at Greg; at them again as the first ones go; and up and back, until one sees all of it.
-    const line: Eye = eye(spot(-1.3 + 0.8 * drift, -10.6, 2.3), spot(0.9 + 0.5 * drift, 6, 3.5), 0.86)
+    const line: Eye = eye(spot(1 + 0.5 * drift, -12.6, 2.5), spot(3.6 + 0.4 * drift, 6, 4.1), 0.82)
     const ox: Eye = eye(spot(OX.x + 0.4, OX.z - 7.4, 2.1), spot(OX.x + 1.5, OX.z, 1.75), 0.66)
-    const first: Eye = eye(spot(-1.6, -9.4, 2.2), spot(0.2, 6, 3.3), 0.86)
+    const first: Eye = eye(spot(-0.4, -9.8, 2.2), spot(1.4, 6, 3.3), 0.86)
     const all: Eye = eye(WIDE.at, [8, 15, -6], 0.76)
     const both: Eye = eye(spot(10.2, -7.6, 1.7), spot(12.6, 4, 3), 0.84)
     if (t < launch.greg - 0.2) return fit(line, shape)

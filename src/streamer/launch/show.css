@@ -38,9 +38,14 @@
   display: flex;
   align-items: flex-end;
 }
-.ln-face[data-large] {
+.ln-face[data-large='button'] {
   width: 33.3333%;
   height: 75%;
+}
+/* Beside what comes down across everything, and under its long word: never over a letter of it (the lead, 2026-12-31). */
+.ln-face[data-large='last'] {
+  width: 29%;
+  height: 45%;
 }
 .ln-face > svg {
   inset: auto 0 0;

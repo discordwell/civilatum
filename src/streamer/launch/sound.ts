@@ -1,5 +1,5 @@
 // The show, heard: a score of beats at the picture's own seconds (timing.ts), made with the store-free synth. The button goes down; a room with a computer in it, a bar that ticks and
-// stops; the check finds one thing after the other; they go plop, faster and faster, until it is one long plop; the hill sinks, and an ox chews. Over the clouds there is air, and a horn.
+// stops; the check finds one thing after the other; they go plop, faster and faster, until it is one long plop; the hill sinks, and an ox chews. Over the clouds there is wind and nothing else.
 // Then nothing, and one cricket. Then every wishlist is a note, and they come faster until they are his tune; it stops, somebody types; and the hit has the whole band and the crowd. The set switches off.
 import { bell, leveled, mallet, mtof, noise, rng, tone } from '../../ui/audio/synth'
 import type { Out } from '../../ui/audio/synth'
@@ -170,24 +170,20 @@ export function launchScore(): Beat[] {
   add(launch.sunk, (o, t) => (tone(o, { t, f: 95, to: 45, glide: 0.1, a: 0.002, d: 0.24, peak: 0.36 }), noise(o, { t, d: 0.09, peak: 0.12, lp: 700 })))
   for (const late of [0.42, 0.72, 1.02]) add(launch.sunk + late, chew)
 
-  // Up through the cloud; and out, and there is air.
-  add(launch.opens, (o, t) => noise(o, { t, a: launch.over - launch.opens, hold: 0.1, d: 1.4, peak: 0.2, bp: 340, bpTo: 1500, q: 0.6, send: 0.3 }))
-  const airs = launch.over, still = launch.back - airs
-  add(airs, (o, t) => {
-    ;[43, 50, 55, 59, 62, 67].forEach((m, i) => {
-      for (const det of [-6, 6]) tone(o, { t, f: mtof(m), type: 'sawtooth', detune: det, a: 0.9 + i * 0.12, hold: still - 2, d: 1.4, peak: 0.034, lp: 520, lpTo: 1500, pan: (i % 2 ? 1 : -1) * 0.4, send: 0.4 })
-    })
-    noise(o, { t, a: 1, hold: still - 2, d: 1.2, peak: 0.022, bp: 900, bpTo: 600, q: 0.5 })
+  // Up through the cloud, and out over it: there is nothing to be heard but the wind (the lead, 2026-12-31).
+  add(launch.opens, (o, t) => {
+    const to = launch.over - launch.opens, over = launch.back - launch.over
+    noise(o, { t, a: to, hold: 0.2, d: 1.6, peak: 0.2, bp: 340, bpTo: 1500, q: 0.6, send: 0.3 })
+    noise(o, { t: t + to * 0.6, a: 1.2, hold: over - 1.6, d: 1.4, peak: 0.07, bp: 620, bpTo: 420, q: 0.7, pan: -0.4, send: 0.2 })
+    noise(o, { t: t + to + 0.4, a: 1.6, hold: over - 2.6, d: 1.2, peak: 0.045, bp: 1100, bpTo: 760, q: 1.1, pan: 0.5, send: 0.3 })
   })
-  // Far away somebody has a horn, and an ox a bell.
-  const horn: readonly (readonly [late: number, m: number, hold: number])[] = [[0.7, 62, 0.42], [1.2, 67, 0.42], [1.7, 71, 0.75]]
-  for (const [late, m, hold] of horn) add(airs + late, (o, t) => tone(o, { t, f: mtof(m), type: 'sawtooth', a: 0.09, hold, d: 0.5, peak: 0.085, lp: 700, lpTo: 1100, q: 0.8, send: 0.7 }))
-  for (const [late, m, pan] of [[0.35, 88, 0.6], [1.0, 86, 0.6], [2.1, 88, -0.5], [2.45, 91, -0.5]] as const) add(airs + late, (o, t) => bell(o, { t, f: mtof(m), ratio: 1.52, index: 1.6, d: 0.5, peak: 0.022, pan, send: 0.6 }))
   add(launch.title, (o, t) => {
     chordOf(o, t, [43, 55, 62, 67, 71, 74, 79], 0.9, 0.075)
     bass(o, t, 31, 1.2, 0.34)
     ding(o, t + 0.04, 91, 0.09, 1.6)
     noise(o, { t, a: 0.003, d: 1.3, peak: 0.1, hp: 5200, send: 0.4 })
+    // Somewhere an ox has a bell.
+    for (const [late, m] of [[0.7, 79], [1.05, 76]] as const) bell(o, { t: t + late, f: mtof(m), ratio: 1.52, index: 1.6, d: 0.6, peak: 0.03, pan: -0.5, send: 0.6 })
   })
 
   room(launch.back, launch.turned)

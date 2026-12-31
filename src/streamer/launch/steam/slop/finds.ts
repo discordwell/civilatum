@@ -24,7 +24,7 @@ const cubed = (s: Sink, f: Frame): void => {
   if (!cube.n) hatOf('cube').draw(cube)
   stamp(s, cube, f)
 }
-const signs = board('SIGNS AHEAD', 'card', { high: 0.62, wide: 3.4, post: 1.5 })
+const signs = board('SIGNS AHEAD', 'card', { high: 0.62, wide: 3.4, post: 2.5 })
 const teal = hex(0x23b9b0), dark = hex(0x22313a), light = hex(0xaef7ee), pink = hex(0xff5fa8)
 /** Somebody has put a vape there, for a ramp. */
 function vape(s: Sink, f: Frame): void {
@@ -43,9 +43,9 @@ export const FINDS: readonly Find[] = [
   { x: -3.1, z: -0.4, turn: 0, half: 0.62, high: 1.5, draw: (s, f) => void cone(s, f) },
   { x: -1.1, z: 1.5, turn: 24, half: 1.25, high: 1.95, size: 2.2, draw: cubed },
   { x: 1.7, z: 4, turn: -14, up: 1.1, half: 1.6, high: 2.5, size: 2.8, draw: cubed },
-  { x: 4.3, z: 7.4, turn: -6, half: 1.9, high: 3.4, draw: (s, f) => stamp(s, boarded(), f) },
+  { x: 4.7, z: 7.4, turn: -6, half: 1.9, high: 4.5, draw: (s, f) => stamp(s, boarded(), f) },
   { x: -1.6, z: 7.6, turn: 112, half: 2.6, high: 1.9, draw: vape },
-  { x: -5, z: -2.1, turn: 26, half: 0.95, high: 1.9, draw: (s, f, t) => void duck(s, f, { nod: 0.08 * Math.sin(t * 3) }) },
+  { x: -1.5, z: -2.7, turn: 26, half: 0.95, high: 1.9, draw: (s, f, t) => void duck(s, f, { nod: 0.08 * Math.sin(t * 3) }) },
   { x: 0.5, z: -1.9, turn: -22, half: 0.95, high: 1.9, draw: (s, f, t) => void duck(s, f, { nod: 0.08 * Math.sin(t * 3 + 1), style: 3 }) },
   { x: 2.7, z: 0.1, turn: -34, half: 0.95, high: 1.9, draw: (s, f, t) => void duck(s, f, { nod: 0.08 * Math.sin(t * 3 + 2), style: 1 }) },
 ]

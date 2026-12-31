@@ -112,7 +112,7 @@ export function LaunchShow({ at: now, asks, waited, onPress, l, name, face, run 
         <div className="st-page" data-bare>
           {at >= launch.slam && <div className="ln-clip"><div className="st-sheet" style={sheet}><Finale t={at}/></div></div>}
         </div>
-        <div className="ln-face" data-large={at < launch.upload || at >= launch.slam || undefined}>{face}</div>
+        <div className="ln-face" data-large={at < launch.upload ? 'button' : at >= launch.slam + 0.08 ? 'last' : undefined}>{face}</div>
         <div className="st-page" data-bare><div className="st-sheet" style={sheet}><Reviews t={at}/><Rating t={at} l={l}/><Writes t={at}/><Falls t={at}/><Sum t={at} l={l}/></div></div>
       </div>
     </>}
