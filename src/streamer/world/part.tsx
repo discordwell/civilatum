@@ -27,12 +27,19 @@ import { GAMES } from './games'
 import { MAPS } from './maps'
 import type { Eye, Game, Input, Look, MapDef, Shot, Spot, State, Style, World } from './types'
 import { WorldView, type Lever } from './view'
+import { CHECKED } from './draw/reading'
+import { listens } from './signs/names'
 
 const query = new URLSearchParams(location.search)
 const STYLES: Style[] = ['trash', '1985', 'card', 'toy', 'sunset', 'storm', 'grey']
 const TICK = 1000 / 60
 const RIDES = ['wheel', 'wagon', 'card', 'racer', 'stunt', 'family'] as const
 const ride = RIDES.find((r) => r === query.get('ride')) ?? 'wheel'
+// &signs=1 for whoever checks what is written (scripts/signs.mjs): world.signs() says what is written where, and none of it is the one that is read.
+if (query.get('signs')) {
+  listens()
+  CHECKED.on = true
+}
 const num = (key: string): number | undefined => (query.get(key) ? Number(query.get(key)) : undefined)
 const pairs = (text: string | null): Record<string, number> =>
   Object.fromEntries((text ?? '').split(',').filter(Boolean).map((p) => [p.split(':')[0], Number(p.split(':')[1] ?? 1)]))
@@ -117,6 +124,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
   const [film, setFilm] = useState<Tape | null>(null)
   const clip = () => setFilm(openFilm())
   const seen = useRef<Seen>('behind')
+  const forced = useRef<Partial<Look>>({})
   const fly = useRef<Fly>({ at: [0, 40, 300], yaw: Math.PI / 2, pitch: -0.2 })
   const held = useRef(new Set<string>())
   const time = useRef(0)
@@ -190,6 +198,11 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       cost: () => ({ ...lever.current?.cost(), built }),
       /** Every program of the painter's, made at once: what the card has against any of them. */
       programs: () => lever.current!.tries(),
+      signs: () => lever.current!.signs(),
+      /** With nothing written on it, or with everything again. */
+      blank: (on = true) => { CHECKED.blank = on },
+      /** Another light than the one that is here: `world.light({ fine: true, weather: { sun: [0, 1, 0] } })`. */
+      light: (to: Partial<Look> = {}) => { forced.current = to },
       /** The window over the mountain, now, and what the arrow does with it (isle/story): 'first', 'twice', 'waits', 'cross', 'three', 'end'. */
       tell: (how?: How) => opens(tells(run.current), run.current, how),
       world,
@@ -258,7 +271,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
   return <>
     <div className="world-stage" style={{ width: w, height: h, '--face-r': `${face?.w ?? 0}px` } as CSSProperties}>
       <WorldView world={world} frame={frame} eye={eye} still={still} lever={lever}
-        look={(s, wide) => ({ ...look, ...(seen.current === 'map' ? { weather: { ...world.map.weather, haze: [1e5, 2e5], clouds: 0 } } : game?.look?.(s.game, s, world, wide)), face })}
+        look={(s, wide) => ({ ...look, ...(seen.current === 'map' ? { weather: { ...world.map.weather, haze: [1e5, 2e5], clouds: 0 } } : game?.look?.(s.game, s, world, wide)), ...forced.current, face })}
         sound={query.get('mute') === '1' ? undefined : loud.out} hear={game?.hear && ((s) => game.hear!(s.game, s, world))}
         more={game?.draw && ((sink, s, shot) => game.draw!(s.game, sink, s, world, shot))}
         him={game?.hero && ((sink, s, shot) => game.hero!(s.game, sink, s, world, shot))}>

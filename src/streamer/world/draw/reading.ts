@@ -1,5 +1,6 @@
 import { dot, FLOATS, sub, unit, type V3 } from '../../deadwatch/ending/mesh'
 import { STUFF, type State, type World } from '../types'
+import { saysAt } from '../signs/names'
 import type { View } from './eye'
 
 // One thing to read at a time. Everything here has something written on it, and all of it at once is noise: so on every stretch of road one writing can be read, and all the others stand pale on their
@@ -7,10 +8,10 @@ import type { View } from './eye'
 // there writes something that is always there, as whoever speaks does.
 
 /** A writing: its middle, which way it looks, how far it reaches from there, half of how wide it is, and how high all of it is. */
-export interface Writing { mid: V3; out: V3; r: number; half: number; high: number }
+export interface Writing { mid: V3; out: V3; r: number; half: number; high: number; /** The words, where somebody checks them (signs/names.ts). */ says?: string }
 export const isWritten = (stuff: number): boolean => stuff === STUFF.written || stuff === STUFF.chalked || stuff === STUFF.marker
 
-interface Run { low: [number, number, number]; high: [number, number, number]; out: [number, number, number] }
+interface Run { from: number; to: number; low: [number, number, number]; high: [number, number, number]; out: [number, number, number] }
 /** Metres from what has been written so far to the corner at `i`. */
 const apart = ({ low, high }: Run, d: Float32Array, i: number): number => Math.hypot(...[0, 1, 2].map((a) => Math.max(low[a]! - d[i + a]!, 0, d[i + a]! - high[a]!)))
 /** What is written between two numbers of a sink: words that lie one after the other in it, and those on the same board made one. */
@@ -24,16 +25,17 @@ export function writings(d: Float32Array, from: number, to: number): Writing[] {
     }
     // The next word on the same board; or somebody has gone on somewhere else, or on its back.
     if (run && (apart(run, d, i) > Math.max(0.8, 1.2 * (run.high[1] - run.low[1])) || run.out[0] * d[i + 3]! + run.out[1] * d[i + 4]! + run.out[2] * d[i + 5]! < 0.7)) run = null
-    if (!run) runs.push(run = { low: [Infinity, Infinity, Infinity], high: [-Infinity, -Infinity, -Infinity], out: [d[i + 3]!, d[i + 4]!, d[i + 5]!] })
+    if (!run) runs.push(run = { from: i, to: i, low: [Infinity, Infinity, Infinity], high: [-Infinity, -Infinity, -Infinity], out: [d[i + 3]!, d[i + 4]!, d[i + 5]!] })
+    run.to = i + 3 * FLOATS
     for (let c = 0; c < 3; c++) for (let a = 0; a < 3; a++) {
       const v = d[i + c * FLOATS + a]!
       if (v < run.low[a]!) run.low[a] = v
       if (v > run.high[a]!) run.high[a] = v
     }
   }
-  return joined(runs.map(({ low, high, out }): Writing => ({
+  return joined(runs.map(({ from: first, to: last, low, high, out }): Writing => ({
     mid: [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2], out: unit(out), r: Math.hypot(high[0] - low[0], high[1] - low[1], high[2] - low[2]) / 2,
-    half: Math.hypot(high[0] - low[0], high[2] - low[2]) / 2, high: high[1] - low[1],
+    half: Math.hypot(high[0] - low[0], high[2] - low[2]) / 2, high: high[1] - low[1], says: saysAt(d, first, (last - first) / FLOATS),
   })), 0.3)
 }
 /** Those on one board are one: they look the same way, lie in one plane, and are no farther apart, to the side and up, than `gap` of the lower one's height. */
@@ -58,13 +60,13 @@ function both(a: Writing, b: Writing, gap: number): Writing | null {
   const d = sub(b.mid, a.mid), l = Math.hypot(a.out[0], a.out[2]) || 1, side: V3 = [a.out[2] / l, 0, -a.out[0] / l], u = dot(d, side), near = gap * Math.max(0.3, Math.min(a.high, b.high))
   if (Math.abs(dot(d, a.out)) > 0.6 || Math.abs(u) > a.half + b.half + near || Math.abs(d[1]) > (a.high + b.high) / 2 + near) return null
   const [x0, x1] = [Math.min(-a.half, u - b.half), Math.max(a.half, u + b.half)], [y0, y1] = [Math.min(-a.high / 2, d[1] - b.high / 2), Math.max(a.high / 2, d[1] + b.high / 2)], x = (x0 + x1) / 2
-  return { mid: [a.mid[0] + side[0] * x, a.mid[1] + (y0 + y1) / 2, a.mid[2] + side[2] * x], out: a.out, r: Math.hypot(x1 - x0, y1 - y0) / 2, half: (x1 - x0) / 2, high: y1 - y0 }
+  return { mid: [a.mid[0] + side[0] * x, a.mid[1] + (y0 + y1) / 2, a.mid[2] + side[2] * x], out: a.out, r: Math.hypot(x1 - x0, y1 - y0) / 2, half: (x1 - x0) / 2, high: y1 - y0, says: a.says && b.says && a.says !== b.says ? `${a.says} | ${b.says}` : a.says ?? b.says }
 }
 /** The same writing in the frame of a copy: twelve numbers from `f` on, o, x, y and z, sized. */
-export function placed({ mid, out, r, half, high }: Writing, d: ArrayLike<number>, f: number): Writing {
+export function placed({ mid, out, r, half, high, says }: Writing, d: ArrayLike<number>, f: number): Writing {
   const at = (v: V3, o: number): V3 => [0, 1, 2].map((a) => o * d[f + a]! + v[0] * d[f + 3 + a]! + v[1] * d[f + 6 + a]! + v[2] * d[f + 9 + a]!) as unknown as V3
   const k = Math.hypot(d[f + 6]!, d[f + 7]!, d[f + 8]!)
-  return { mid: at(mid, 1), out: unit(at(out, 0)), r: r * k, half: half * k, high: high * k }
+  return { mid: at(mid, 1), out: unit(at(out, 0)), r: r * k, half: half * k, high: high * k, says }
 }
 
 /** How much a pale one is left out, 0 to 1: half of it stays, two samples of a pixel's four, and its ink is that of a sign that has hung in the sun for years (surface.ts). With a quarter of it somebody who had
@@ -81,6 +83,8 @@ const SMALL = 0.022, ENOUGH = 0.16
 export interface Reading { now: Writing | null; was: Writing | null; u: number; pale: number }
 interface Mine extends Reading { tick: number; since: number }
 const kept = new WeakMap<State, Mine>()
+/** For whoever checks the signs (scripts/signs.mjs): none of them is the one that is read; and with `blank` nothing is written on any of them, so that one sees the boards behind the letters. */
+export const CHECKED = { on: false, blank: false }
 
 /** How well one can read it from there, 0: not at all. */
 function legible({ mid, out, half: broad, high }: Writing, { at, ahead, right, up, wide, high: tall }: View, him: V3): number {
@@ -104,6 +108,7 @@ function legible({ mid, out, half: broad, high }: Writing, { at, ahead, right, u
 export function reads(w: World, s: State, view: View, all: () => Iterable<Writing>): Reading {
   let me = kept.get(s)
   const gone = me ? s.tick - me.tick : -1
+  if (CHECKED.on) return { now: null, was: null, u: 1, pale: CHECKED.blank ? 2 : PALE }
   if (me && gone === 0) return me
   const anew = !me || gone < 0 || gone > 40
   if (!me || anew) kept.set(s, (me = { now: null, was: null, u: 1, pale: PALE, tick: s.tick, since: -1e6 }))

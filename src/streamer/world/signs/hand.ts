@@ -237,9 +237,13 @@ function script(text: string, hand: Hand): Script {
   return it
 }
 
+/** For whoever checks what is written (signs/names.ts): it is told each text with its corners. */
+export const PEN: { hears: ((text: string, at: Float64Array, long: number) => void) | null } = { hears: null }
+
 /** Writes on a surface: the frame lies in it, x to the right as one reads, y up, z towards whoever reads. */
 export function write(sink: Sink, f: Frame, text: string, hand: Hand): Written {
   const { l, at } = script(text, hand)
+  PEN.hears?.(text, at, hand.long ?? 1)
   const { colour = INK, long = 1 } = hand
   const stuff = hand.stuff ?? (colour[0] + colour[1] + colour[2] > 1.3 ? STUFF.chalked : STUFF.written)
   const lift = 0.008 + l.unit * 0.05

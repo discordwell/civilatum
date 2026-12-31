@@ -122,6 +122,10 @@ void main(){
 #ifdef SHADOW
   if(S==${STUFF.nothing}.||S==${STUFF.arrow + UNCUT}.) gl_Position=vec4(2.,2.,2.,1.); // nothing throws no shadow, nor does what is only a sign (kept.ts)
 #endif
+#ifndef HERO
+  // Whoever checks the signs wants to see what is behind the letters (reading.ts, CHECKED).
+  if(moment.z>1.5&&(S==${STUFF.written}.||S==${STUFF.chalked}.||S==${STUFF.marker}.)) gl_Position=vec4(2.,2.,2.,1.);
+#endif
 #ifdef HERO
   if(behind>0.) gl_Position.z=gl_Position.w*(1.-2.*${NEAR}/max(gl_Position.w-behind,.3));
 #endif
