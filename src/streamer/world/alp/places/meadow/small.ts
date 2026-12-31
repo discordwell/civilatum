@@ -1,5 +1,6 @@
 import { add, ball, clamp, cross, dice, lerp, mix3, smooth, turned, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
-import { piece } from '../../../cast/paint'
+import { figure, show } from '../../../cast/craft/figure'
+import { at, piece } from '../../../cast/paint'
 import { say } from '../../../ride/moments'
 import type { Site } from '../../../types'
 import { ALP } from '../../stuff'
@@ -54,7 +55,28 @@ function lark(site: Site): void {
 
 // ---- the mole
 
-const EARTH: RGB = [0.27, 0.195, 0.13], PINK: RGB = [0.75, 0.42, 0.38], VELVET: RGB = [0.14, 0.125, 0.135]
+const EARTH: RGB = [0.27, 0.195, 0.13]
+/** All there is of him: velvet that has no nap, for he goes backwards as well as forwards, a wet nose with a cleft in it, and whiskers. */
+const NOSE = figure({
+  id: 'alp.mole', cell: 0.075, reach: 1.7, bones: { body: [0, 0, 0], nose: [0.62, 0.42, 0] },
+  paints: { velvet: 0x2c2628, sheen: 0x5a4f52, pink: 0xb8706a, pale: 0xd09a90, dark: 0x2a1214, hair: 0xb7afa2 },
+  skins: [
+    {
+      stuff: 'pelt', paint: ['velvet', 'sheen'], bone: 'body', soft: 0.24, up: [0.6, 1, 0], round: [0, 0, 0], worn: 0.6, patch: (p) => 0.62 - p[1] - 0.2 * Math.abs(p[2]),
+      hair: { many: 2100, long: (p) => 0.1 * clamp((1 - p[0]) * 2.2), wide: 0.026, stands: 0.55, wild: 0.3, way: () => [-0.5, 0.35, 0] },
+      lumps: [{ at: [-0.12, -0.42, 0], r: [0.66, 0.7, 0.62] }, { at: [0, 0.06, 0], to: [0.42, 0.36, 0], r: 0.44, thin: 0.3 }, { at: [0.42, 0.36, 0], to: [0.74, 0.44, 0], r: 0.27, thin: 0.17, bone: 'nose' }],
+    },
+    {
+      stuff: 'slug', paint: ['pink', 'pale'], bone: 'nose', soft: 0.05, cell: 0.4, worn: -0.7, patch: (p) => p[1] - 0.36,
+      lumps: [
+        { at: [0.84, 0.44, 0], r: [0.1, 0.13, 0.185] }, { at: [0.88, 0.45, 0.1], r: [0.085, 0.105, 0.09] }, { at: [0.88, 0.45, -0.1], r: [0.085, 0.105, 0.09] },
+        { at: [0.98, 0.4, 0.115], r: [0.06, 0.03, 0.036], turn: [0.5], cut: true, soft: 0.02 }, { at: [0.98, 0.4, -0.115], r: [0.06, 0.03, 0.036], turn: [-0.5], cut: true, soft: 0.02 }, { at: [0.98, 0.38, 0], r: [0.05, 0.15, 0.012], cut: true, soft: 0.025 },
+      ],
+    },
+    { stuff: 'dark', paint: 'dark', bone: 'nose', pair: true, bead: { at: [0.925, 0.4, 0.115], r: [0.02, 0.022, 0.026], out: [1, -0.4, 0.4] } },
+    ...[0, 1, 2, 3, 4].map((i) => ({ stuff: 'wire', paint: 'hair', bone: 'nose', pair: true, near: 1, line: { path: (t: number): V3 => [0.66 - 0.05 * i + 0.16 * t, 0.42 + (0.24 - 0.11 * i) * t - 0.1 * t * t, 0.17 + (0.72 + 0.14 * dice(i)) * t], r: (t: number) => 0.011 * (1 - 0.8 * t), steps: 8 } }) as const),
+  ],
+})
 const clod = piece((s: Sink) => stone(s, turned([0, 0, 0], 0), [1, 0.8, 0.9], (i) => mix3(EARTH, [0.36, 0.28, 0.19], 0.6 * dice(i)) as RGB, 3, { stuff: ALP.soil, fine: 9 }))
 interface MoleMe { /** Which of his hills, since when, and whether he has gone down again before his time. */ on: number; since: number; down: number }
 const T = { heaves: 1.5, out: 2.1, in: 6.6, away: 9 } as const
@@ -69,13 +91,13 @@ function mole(site: Site): void {
     id: 'meadow.mole', at: hills_[0]!, wakes: 70, seen: 80, hears: 40, sudden: true,
     begin: () => ({ on: 0, since: 0, down: 0 }),
     step(me, s) {
-      const at = hills_[me.on]!, t = (s.tick - me.since) / 60, [x, , z] = s.ride.at, far = Math.hypot(at[0] - x, at[2] - z), rake = rakeOf(s)
+      const o = hills_[me.on]!, t = (s.tick - me.since) / 60, [x, , z] = s.ride.at, far = Math.hypot(o[0] - x, o[2] - z), rake = rakeOf(s)
       // While the rake comes round he looks out just where it will come down. That is all there is to timing.
       if (rake && rake.n % 2 === 0 && rake.goes === 'up' && (me.on !== 1 || me.down || t > T.in)) return void Object.assign(me, { on: 1, since: s.tick - T.heaves * 60, down: 0 })
       // Too near; or something very long has come down on his head.
       if (!me.down && t > T.heaves && (far < 6.5 || (rake?.goes === 'lies' && rake.a > 1 && rake.hit === s.tick - 1 && me.on === 1))) {
         me.down = s.tick
-        say(s, 'noses', 1, at, 1)
+        say(s, 'noses', 1, o, 1)
       }
       if (t < T.away && !(me.down && s.tick - me.down > 150)) return
       Object.assign(me, { on: (me.on + 1 + (s.tick % 2)) % 3, since: s.tick, down: 0 })
@@ -90,14 +112,7 @@ function mole(site: Site): void {
       }
       if (up < 0.02) return
       const [x, y, z] = s.ride.at, yaw = Math.atan2(o[2] - z, x - o[0]) + 0.5 * Math.sin(t * 2.1), sniff = 0.05 * Math.sin(s.tick * 0.55) * (Math.sin(t * 1.7) > -0.2 ? 1 : 0), base = turned([o[0], top - 0.75 + 0.95 * up, o[2]], yaw, 0, clamp((y - o[1]) * 0.05, -0.2, 0.3))
-      const p = (a: number, b: number, c: number): V3 => add(add(add(base.o, base.x, a), base.y, b), base.z, c)
-      limb(sink, [p(-0.25, -0.5, 0), p(-0.1, 0, 0), p(0.12, 0.42, 0), p(0.5, 0.7 + sniff, 0), p(0.78, 0.8 + sniff * 2, 0)], (u) => lerp(0.62, 0.15, u ** 0.8), VELVET, ALP.fur, 14)
-      const tip = turned(p(0.86, 0.83 + sniff * 2, 0), yaw)
-      ball(sink, tip, [0.2, 0.19, 0.24], PINK, ALP.skin, 14)
-      for (const k of [-1, 1]) {
-        ball(sink, { ...tip, o: add(add(add(tip.o, tip.x, 0.17), tip.z, 0.09 * k), tip.y, 0.02) }, [0.05, 0.055, 0.045], [0.12, 0.05, 0.05], ALP.eye, 8)
-        for (let i = 0; i < 5; i++) { const w = p(0.5 + 0.05 * i, 0.66 + 0.05 * i + sniff, 0.12 * k), e = add(add(add(w, base.z, k * (0.65 + 0.15 * dice(i))), base.y, 0.28 - 0.14 * i), base.x, 0.2), side = unit(cross([k, 0.2, 0], base.y)); limb(sink, [w, mix3(w, e, 0.6), add(e, side, 0.03)], (u) => 0.014 - 0.01 * u, [0.6, 0.57, 0.52], ALP.wool, 4) }
-      }
+      show(sink, NOSE, { body: base, nose: at(base, [0.62 + sniff * 0.3, 0.42 + sniff * 1.3, 0], 0, 0, sniff * 2.5) }, { seed: 3 })
     },
   })
 }

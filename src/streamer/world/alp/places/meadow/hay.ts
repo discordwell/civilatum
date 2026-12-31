@@ -7,7 +7,7 @@ import type { Rack } from './plan'
 
 // Hay: grass of last week, pale and still a little green. A thick coat of it over what it lies on, and on that so many single blades that nobody asks where the coat is.
 
-export const PALE: RGB = [0.63, 0.58, 0.35], GREEN: RGB = [0.45, 0.51, 0.25], STRAW: RGB = [0.72, 0.62, 0.38], DUN: RGB = [0.4, 0.32, 0.18], UNDER: RGB = [0.25, 0.215, 0.115]
+export const PALE: RGB = [0.76, 0.71, 0.46], GREEN: RGB = [0.58, 0.64, 0.34], STRAW: RGB = [0.8, 0.73, 0.47], DUN: RGB = [0.52, 0.43, 0.26], UNDER: RGB = [0.25, 0.215, 0.115]
 /** What one blade of it is like. */
 export const blade = (n: number): RGB => {
   const k = dice(n), c = k < 0.42 ? mix3(PALE, STRAW, dice(n + 1)) : k < 0.8 ? mix3(PALE, GREEN, 0.4 + 0.6 * dice(n + 2)) : k < 0.92 ? DUN : STRAW
