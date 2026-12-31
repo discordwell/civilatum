@@ -2,6 +2,7 @@
 // worn it is) comes with its corners (cast/craft/clay.ts), who it is and what his face does from his row in the picture of bones (troupe.ts).
 import { AT, NUMBERS } from '../cast/craft/clay'
 import { FLAMINGO_EYE, MOST_PAINTS, STUFFS } from '../cast/craft/figure'
+import { COATS, COATS_LIT, COATS_OWN } from './alp/coats'
 import { NEAR } from './eye'
 import { AIR, MOST_PLACES } from './light'
 import { ODD_STUFFS, ODD_WAYS } from './oddstuff'
@@ -231,8 +232,7 @@ void main(){
   // \`relief\`: how far it stands out here, in metres; \`metal_\`: what it mirrors has its colour; \`dull\`: so little of its colour it gives back by itself.
   float worn=marks_.w, open=open_, shine=0., tight=20., mirror_=0., napped=0., soft=.3, relief=0., rough_=0., wavy=0., metal_=0., dull=1.;
   // What shines out of it by itself. Paint above white is a light of its own.
-  vec3 own_=max(paint-1.,0.); own_*=.7+.9*own_;
-  vec3 c=lin(min(paint,1.));
+  vec3 own_=max(paint-1.,0.); own_*=.7+.9*own_;${COATS_OWN}  vec3 c=lin(min(paint,1.));
   float seam=marks_.y, sx=dFdx(seam), sy=dFdy(seam);
   vec3 across_=slope(sx,sy);
   float glint=1.;
@@ -441,7 +441,7 @@ void main(){
     c=W.z<.05?lin(A):lin(p.a>0.?p.rgb*mix(vec3(1.),iris,bare_):A);
     float glass_=bare_*step(.05,W.z)*step(.01,p.a);
     shine=glass_; tight=120.; mirror_=.8*glass_; soft=.3; napped=1.-glass_;
-${ODD_STUFFS}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
+${COATS}${ODD_STUFFS}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
   else{ c=vec3(.012,.008,.012); }
   n=normalize(n-slope(dFdx(relief),dFdy(relief)));
   { vec3 g=(nap.rgb-vec3(.5,.53,.31))*rough_*fine+(tuft.rgb-vec3(.5,.53,.31))*wavy; n=normalize(n+g-n*dot(g,n)); }
@@ -542,7 +542,7 @@ ${ODD_STUFFS}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; 
     vec3 dyed=c*sqrt(max(c,vec3(.004)))*1.25;
     lit+=glow*in_*dyed*((.03+.66*sat(.22-l)*(.4+.6*sat(.75+.5*n.y)))*(1.-.6*facing)+1.15*pow(max(dot(way,key),0.),3.)*sat(.45-l));
   }
-  lit+=lamplight(c,P,n);
+${COATS_LIT}  lit+=lamplight(c,P,n);
   float edge=pow(1.-e,3.), back=max(dot(way,key)*.6+.4,0.);
   lit+=(c*.8+.045)*edge*napped*(shade*1.5*r.a+glow*back*back*1.1*(.25+.75*sun));
   if(shine>0.){

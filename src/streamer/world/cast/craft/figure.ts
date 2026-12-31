@@ -15,10 +15,12 @@ import { bead, bend, creased, fold, Heap, hold, limb, melt, Shape, slab, sweep, 
  * from its second paint to its third as one walks round it.
  * The second row came with the odd ones (draw/oddstuff.ts): `cotton` wool that light goes through, `glaze` fired clay, `jelly` out of a mould, `tinplate` what toys are printed on, `ply` a
  * painted board, `paper` that has been crumpled. From `cloth` on they came with the hats (draw/stuffs.ts), and their pattern lies on them as the figure stands.
+ * From `plume` on they are of the alp and are drawn nowhere else (draw/alp/coats.ts): feathers, flight feathers, short hair, armour, a wet eye.
  */
 export const STUFFS = ['rubber', 'hard', 'knit', 'plush', 'felt', 'yarn', 'wire', 'eye', 'dark', 'soap', 'beech', 'blown', 'sheen',
   'cotton', 'glaze', 'jelly', 'tinplate', 'ply', 'paper',
-  'cloth', 'silk', 'leather', 'card', 'foil', 'wood', 'tin', 'iron', 'straw', 'cake', 'gel', 'cheese', 'mache', 'clay', 'stone', 'mirror', 'glass', 'water'] as const
+  'cloth', 'silk', 'leather', 'card', 'foil', 'wood', 'tin', 'iron', 'straw', 'cake', 'gel', 'cheese', 'mache', 'clay', 'stone', 'mirror', 'glass', 'water',
+  'plume', 'vane', 'pelt', 'chitin', 'orb'] as const
 export type Stuff = typeof STUFFS[number]
 
 /** Half an eye of a flamingo as it stands in a garden: whoever else is `blown` has ridges and feathers as much larger as its eyes are. */

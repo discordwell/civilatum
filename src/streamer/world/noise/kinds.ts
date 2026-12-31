@@ -88,6 +88,11 @@ const KINDS: Record<string, readonly Part[]> = {
   lastWindow: [['bar', 1.1, 0.5], ['bar', 1, 0.667, 0.07], ['bar', 1, 0.375, 0], ['bar', 0.8, 0.794, 0.16], ['whoosh', 1.2, 0.4, 0.02], ['crump', 0.9, 0.5, 0.04]], lastFolds: [['flap', 1.4, 0.5], ['whoosh', 1.6, 0.45, 0.05], ['bar', 0.9, 1, 0.2], ['bar', 0.9, 1.26, 0.3], ['bar', 0.9, 1.498, 0.4], ['bar', 1, 2, 0.52]],
   knob: [['tk', 1.1, 0.8], ['boing', 0.25, 1.5, 0.02]], squeegee: [['balloon', 0.42, 1.5]], cork: [['cork', 1.3, 0.7]], bolts: [['peep', 1.2, 0.45], ['whoosh', 1.8, 0.7, 0.02], ['whee', 0.9, 1, 0.15]], swerves: [['whoosh', 1.3, 0.9]], rolls: [['whoosh', 1.7, 0.6], ['whee', 0.9, 1.1, 0.1]],
   givesUp: [['balloon', 0.7, 0.55], ['sigh', 0.9, 0.55, 0.2]], phew: [['relieved', 0.8]], canceled: [['tk', 1.6, 0.9], ['bar', 1, 1, 0.02], ['bar', 0.9, 1.335, 0.09]],
+  // ---- the small ones beside the path of the alp (alp/places/alp): goldfinches tinkle like a bunch of tiny keys
+  'finches-up': [['flap', 0.9, 1.7], ['flap', 0.8, 2, 0.05], ['flap', 0.7, 1.8, 0.11], ['peep', 0.5, 2.3, 0.02], ['peep', 0.45, 2.7, 0.09], ['peep', 0.5, 2.1, 0.16], ['peep', 0.4, 2.9, 0.22], ['peep', 0.4, 2.4, 0.31], ['bar', 0.12, 3.6, 0.05], ['bar', 0.1, 4.2, 0.17]],
+  'finch-twitters': [['peep', 0.3, 2.5], ['peep', 0.26, 2.9, 0.08], ['peep', 0.24, 2.2, 0.17]], 'finch-chats': [['peep', 0.26, 2.2], ['peep', 0.2, 2.6, 0.12], ['peep', 0.22, 2.35, 0.2], ['peep', 0.16, 3, 0.31]],
+  'finch-scolds': [['peep', 0.34, 1.7], ['balloon', 0.08, 2.4, 0.06], ['peep', 0.3, 1.6, 0.16], ['peep', 0.3, 1.75, 0.29]], 'finch-hops': [['flap', 0.35, 2.2], ['flap', 0.25, 2.4, 0.09]], 'finch-pulls': [['tk', 0.25, 2.1]],
+  'finch-lands': [['flap', 0.6, 1.8], ['tonk', 0.35, 2.6, 0.06], ['peep', 0.3, 2.3, 0.3]], 'finch-knocks': [['tonk', 0.7, 2.3]],
   wave: [['water', 0.4]], dive: [['whoosh', 0.8]], breath: [['gasp', 0.8]],
 }
 
