@@ -24,7 +24,8 @@ export function worn(w: World, s: State): Worn {
   const of: Worn = {
     wet: +swims,
     dust: swims || it.wet > 0.4 ? 0 : (floor === 'dirt' || floor === 'sand') && (goes || down) ? (down ? 1 : fast) : 0,
-    chips: !swims && floor === 'wood' && (goes || down) ? (down ? 1 : fast * 0.5) : 0,
+    // Boards are clean; where somebody saws they are not.
+    chips: !swims && s.place === ('wood' as string) && floor === 'wood' && (goes || down) ? (down ? 1 : fast * 0.5) : 0,
     snow: !swims && (floor as string) === 'snow' && (goes || down) ? (down ? 1 : fast) : 0,
   }
   for (const k of ['wet', 'dust', 'chips', 'snow'] as const) {

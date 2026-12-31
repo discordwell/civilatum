@@ -68,7 +68,7 @@ function* cut(gl: GL, m: Sculpt) {
 const SMEAR = { from: 5, all: 7, half: Math.PI / 18 }
 
 /** His coat in the finished game (alp/coat.ts): so many locks at the most, from how large he is in the picture on all of them lie on him, how many fewer there are where he is smaller, and what part of that at each quality. */
-const LOCKS = { most: 38000, all: 620, power: 1.25, least: 0.05, level: [1, 0.5, 0.22, 0.1] } as const
+const LOCKS = { most: 56000, all: 620, power: 1.25, least: 0.05, level: [1, 0.5, 0.22, 0.1] } as const
 
 export function skin(gl: GL) {
   const stock: (ReturnType<typeof cut> extends Generator<void, infer T> ? T : never)[] = []

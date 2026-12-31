@@ -2,6 +2,7 @@
 // (wheel.ts), all of it in the light that falls on the stone beside him. The colours in here are those of the thing in white daylight, as light.
 import { AIR } from '../light'
 import { MIEN } from '../mien'
+import { LIP } from '../portrait'
 import { names } from '../sculpt'
 import { COMMON } from '../shade'
 import { COAT, COAT_VERTEX, PORTS, STRANDS } from './coat'
@@ -37,6 +38,8 @@ vec3 shaded(vec3 n,float sun){
   vec3 hue=mix(glow*.3+vec3(bright(shade))*.34,shade*.2+vec3(.02,.018,.016),discNight.w);
   return hue*(.35+.65*smoothstep(-.4,.95,dot(n,lantern.xyz)))*(1.-.92*sun*smoothstep(-.15,.4,dot(n,key)));
 }
+/** What all the lamps there are throw on a white thing that looks that way: it goes in beside the light of the sky, and each stuff answers it in its own colour. */
+vec3 lamps(vec3 n){ return lamped(vec3(1.),P,n)+lamplight(vec3(1.),P,n); }
 /** A lock on his head: that is his face. */
 float strand_face(){ return K==Face?1.:0.; }
 /** A hair, or many side by side: light comes off it as from a thread, once white and once in its own colour, and where it stands before the sun it goes through. T: along it, t: from the root to the tip. */
@@ -59,10 +62,10 @@ vec3 threads(vec3 c,vec3 n,vec3 T,vec3 V,float sun,vec3 sky,float t,float own){
 float nook(vec3 r){
   if(K==Face||K==Lid){
     float z=abs(r.z);
-    return 1.-.42*spot(vec2((z-.364)*5.2,r.y*5.4))*smoothstep(.31,.47,r.x)-.3*smoothstep(.13,.33,r.y)-.3*spot(vec2(z*3.,(r.y+.52)*6.))-.3*smoothstep(-.3,-.5,r.y)*smoothstep(.5,.1,r.x);
+    return 1.-.42*spot(vec2((z-.364)*5.2,r.y*5.4))*smoothstep(.31,.47,r.x)-.3*smoothstep(.13,.33,r.y)-.3*spot(vec2(z*3.,(r.y+.52)*6.))-.3*(1.-smoothstep(-.5,-.3,r.y))*(1.-smoothstep(.1,.5,r.x));
   }
   if(K==Collar) return .62;
-  if(K==Coat) return 1.-.4*smoothstep(.12,.42,r.y)-.3*smoothstep(-.25,-.5,r.y);
+  if(K==Coat) return 1.-.4*smoothstep(.12,.42,r.y)-.3*(1.-smoothstep(-.5,-.25,r.y));
   if(K==Wool) return .72+.28*smoothstep(.1,.8,detail.x);
   return 1.;
 }
@@ -105,7 +108,7 @@ vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r,vec3 lamp_){
   vec3 gaze=looks_.xyz, v=safe(V*mat3(pose[0])), key_=safe(key*mat3(pose[0]));
   vec3 x=safe(cross(vec3(0.,1.,0.),gaze)), y=cross(gaze,x);
   // Frightened it is small, with white all round.
-  float small=1.+.4*face.y, wide=mix(.52,.3,sat(face.y))*mix(1.,1.18,discNight.w);
+  float small=1.+.4*face.y, wide=mix(.62,.36,sat(face.y))*mix(1.,1.18,discNight.w);
   vec3 in_=refract(-v,d,.74);
   float to=(.66-dot(d,gaze))/min(dot(in_,gaze),-.12);
   vec3 p=d+in_*max(to,0.);
@@ -158,8 +161,8 @@ vec3 nosed(vec3 n,vec3 V,vec3 d,float sun,vec4 r,vec3 lamp_,float px){
   vec2 o=vec2(z-.5,d.y+.2);
   float hole=1.-smoothstep(.0,.075,length(vec2(o.x*.8,o.y+.9*max(o.x,0.)*o.x*3.))-.13);
   hole*=smoothstep(.1,.35,d.x);
-  float groove=(1.-smoothstep(.0,.06,z))*smoothstep(-.05,-.5,d.y);
-  vec3 c=mix(vec3(.013,.0085,.008),vec3(.05,.026,.022),smoothstep(-.1,-.9,d.y)*.8);
+  float groove=(1.-smoothstep(.0,.06,z))*(1.-smoothstep(-.5,-.05,d.y));
+  vec3 c=mix(vec3(.013,.0085,.008),vec3(.05,.026,.022),(1.-smoothstep(-.9,-.1,d.y))*.8);
   c*=(.65+.5*h)*(1.-.85*hole)*(1.-.5*groove);
   vec3 H=safe(V+key);
   vec3 lit=c*(glow*sun*smoothstep(-.3,.9,dot(n,key))+dome(n)*r.a+r.rgb+lamp_);
@@ -200,7 +203,7 @@ vec3 enamelled(vec3 n,vec3 V,float sun,vec4 r,vec3 lamp_,float px){
   // Fine scratches, all ways, that one sees only where it shines.
   float scratch=(smoothstep(.72,.95,texture(pelt,vec2(round_*.9+up*1.3,up*.5-round_*.2)).r)+smoothstep(.76,.95,texture(pelt,vec2(up*2.2-round_*.4,round_*.55)).r))*fine;
   c=mix(c,c*.8+vec3(.07,.06,.045),scratch*.35);
-  c=mix(c,vec3(.36,.27,.18),(.1+.5*upon.y)*smoothstep(.38,.75,b.b+.15*c_.b)*(.35+.65*smoothstep(.5,-.05,up)));
+  c=mix(c,vec3(.36,.27,.18),(.1+.5*upon.y)*smoothstep(.38,.75,b.b+.15*c_.b)*(.35+.65*(1.-smoothstep(-.05,.5,up))));
   vec3 m=safe(n+(mat3(pose[1])*(vec3(b.b,c_.b,a.b)-.5))*.055/max(length(pose[1][0].xyz),.01)+(mat3(pose[1])*vec3(scratch*.05,0.,-scratch*.05))/max(length(pose[1][0].xyz),.01));
   vec3 lit=painted(c,m,sun,r,.12)+c*lamp_;
   lit*=mix(1.,.72,1.-ring);
@@ -249,6 +252,7 @@ uniform float fewer;      // how many of his locks lie on him (coat.ts): where t
 uniform highp mat4 pose[40];
 ${MIEN.replace('uniform vec4', 'uniform highp vec4').replace(/colour|extra/g, 'vec4(0.)')}
 out vec4 color;
+const float LIP=${LIP.y}, MOUTH=${LIP.wide};
 ${TOOLS}
 ${COAT}
 ${HAIR}
@@ -261,19 +265,29 @@ void main(){
   vec3 V=safe(eye-P);
   if(fluff.x>1.5){
     // A lock: a few hairs that come together at its tip, no two of them as long, dark at the root and lighter the farther they are out.
+    if(detail.w>.5){
+      // Dew: a lens as large as a pin's head, bright above from the ground's side and with the sun in it.
+      vec2 o=vec2(fluff.y*.0095,(fluff.z-.8)*detail.z)/.0062;
+      float q=dot(o,o);
+      if(q>1.) discard;
+      vec3 right=safe(cross(vec3(0.,1.,0.),V)), up_=cross(V,right), n=safe(right*o.x+up_*o.y+V*sqrt(max(0.,1.-q)));
+      vec3 lit=mix(shown(refract(-V,n,.75),vec4(D*.3,1.),.1)*.8,shown(reflect(-V,n),vec4(D*.3,1.),.05),.1+.7*q*q);
+      lit+=glow*(.3+.7*strand.a)*(3.*spot((o-vec2(.3,.35))*4.)+.6*spot((o+vec2(.3,.4))*2.2));
+      color=vec4(packed(lit),1.);
+      return;
+    }
     float t=fluff.z, x=(fluff.y*.5+.5)*${STRANDS}., i=min(floor(x),${STRANDS - 1}.), own=fract(sin((i+detail.y*57.)*12.9898)*43758.5453);
-    float soft=detail.x*(1.+t), ends=.66+.34*own, thick=mix(.5,.2,t)*smoothstep(ends,ends-.3,t);
-    float one=1.-smoothstep(thick-soft*.6,thick+soft*.6,abs(fract(x)-.5)), many=min(thick*1.7,1.);
-    float alpha=mix(one,many,smoothstep(.55,1.2,soft))*smoothstep(0.,.05,t+.02);
+    float soft=detail.x*(1.+t), ends=.66+.34*own, thick=mix(.5,.2,t)*(1.-smoothstep(ends-.5,ends,t));
+    float one=1.-smoothstep(thick-soft*.6,thick+soft*.6,abs(fract(x)-.5)), many=min(thick*1.9,1.);
+    float alpha=mix(one,many,smoothstep(.45,1.1,soft))*(1.-.35*t);
     if(alpha<.22) discard;
     vec3 n=safe(N), T=safe(comb+cross(n,comb)*(own-.5)*.3);
-    vec3 c=strand.rgb*(.66+.68*own);
-    float root=mix(.52,1.,smoothstep(.0,.6,t));
+    vec3 c=strand.rgb*(.72+.56*own);
+    float root=mix(.6,1.,smoothstep(.0,.6,t));
     c*=mix(vec3(root,root*.92,root*.86),vec3(1.08),smoothstep(.3,1.,t))*mix(1.,.5,upon.x);
-    c=mix(c,vec3(.36,.265,.175),upon.y*.55*smoothstep(.2,.8,own)*smoothstep(.3,-.5,n.y+.4));
-    vec3 lit=threads(c,n,T,V,strand.a,D+his*shaded(n,strand.a)*mix(.62,1.,strand_face()),t,own);
+    c=mix(c,vec3(.36,.265,.175),upon.y*.55*smoothstep(.2,.8,own)*(1.-smoothstep(-.5,.3,n.y+.4)));
+    vec3 lit=threads(c,n,T,V,strand.a,D+his*shaded(n,strand.a)*mix(.62,1.,strand_face())+lamps(n),t,own);
     lit=mix(lit,painted(vec3(.8,.82,.86),n,strand.a,vec4(D*.4,1.),.7),upon.w*step(.62,own)*smoothstep(.0,.5,n.y+.2)*smoothstep(.4,.9,t));
-    lit+=lamped(c,P,n)+lamplight(c,P,n);
     if(his<.5) lit=hazy(lit,length(P-eye),-V,P.y);
     color=vec4(packed(lit)*alpha,alpha);
     return;
@@ -287,7 +301,7 @@ void main(){
   vec4 r=about(P,n);
   // Somebody holds a sheet of white paper beside him: hardly any light, and one always sees his face.
   bool looks=K==Face||K==Lid||K==Glass||K==Nose;
-  vec3 lamp_=his*shaded(n,sun)*(looks?1.:.62), lit=vec3(0.), c=vec3(.3);
+  vec3 lamp_=his*shaded(n,sun)*(looks?1.:.62)+lamps(n), lit=vec3(0.), c=vec3(.3);
   vec3 rest_=K==Face?detail.xyz:Q;
   bool woolly=K==Face||K==Coat||K==Collar||K==Wool||K==Brow||K==Lid;
   float inner=0., bald=0., along_=0., turn_=0.;
@@ -303,7 +317,7 @@ void main(){
     else if(K==Ear){ vec3 v=Q-vec3(0.,-.36,0.); turn_=atan(v.z,v.y)*.15915; along_=length(v); many=vec2(12.,2.4); }
     else if(K==Paw){ turn_=atan(Q.z,Q.y)*.15915; along_=Q.x; many=vec2(3.,2.6); }
     else { turn_=atan(Q.z,Q.x)*.15915; along_=-Q.y; }
-    turn_+=(texture(pelt,rest_.zy*.55+rest_.x*.3).b-.5)*.02;
+    if(K!=Face) turn_+=(texture(pelt,rest_.zy*.55+rest_.x*.3).b-.5)*.015;
     vec4 hair=round_about(turn_,along_,many), locks_=round_about(turn_,along_*.4,vec2(floor(many.x*.36+.5),many.y));
     float j=(hair.g-.4)*.8, h=hair.r*.8+locks_.g*(K==Face?.12:.3)+.08, under_=smoothstep(.05,.55,fewer);
     Fur f=furAt(rest_,n,detail.x,detail.xy,K==Ear?2:K==Coat||K==Collar?4:0,j);
@@ -314,9 +328,8 @@ void main(){
     float ao=nook(rest_);
     if(K==Lid) c*=mix(.16,1.,smoothstep(.1,.32,detail.y))*(1.-.45*smoothstep(.5,1.,detail.y));
     if(K==Face) c=mix(c,vec3(.6,.08,.04),.6*mood.x);
-    c=mix(c,vec3(.33,.24,.16),upon.y*.5*smoothstep(.35,.7,hair.b)*smoothstep(.4,-.6,n.y));
+    c=mix(c,vec3(.33,.24,.16),upon.y*.5*smoothstep(.35,.7,hair.b)*(1.-smoothstep(-.6,.4,n.y)));
     lit=threads(c,w,T,V,sun,(dome(w)*r.a+r.rgb)*ao+lamp_,h,hair.g)*mix(1.,ao,.45);
-    lit+=lamped(c,P,n)+lamplight(c,P,n);
   }
   if(K==Ear&&inner>0.||bald>0.){
     vec4 cells=texture(pelt,K==Cord?vec2(detail.y*3.,Q.x*1.3):Q.xz*1.9+Q.y*.7), blot=texture(pelt,Q.xz*.7+Q.yy*.4);
@@ -327,10 +340,11 @@ void main(){
       // Pink, redder at the joints and the tips, wrinkled where it bends; and at the end of each finger a small claw.
       skin_=mix(vec3(.6,.275,.21),vec3(.52,.17,.125),smoothstep(.35,.7,blot.b));
       if(K==Finger){
-        float v=detail.y, bends=spot(vec2((v-.36)*9.,0.))+spot(vec2((v-.68)*10.,0.));
+        float v=detail.y, bends=spot(vec2((v-.38)*13.,0.))+spot(vec2((v-.68)*15.,0.));
         skin_=mix(skin_,vec3(.5,.13,.095),.4*bends+.4*smoothstep(.72,.9,v));
-        bump.x+=.34*sin(v*118.)*bends*fine;
-        skin_*=1.-.22*(.5+.5*cos(v*118.))*bends*fine;
+        float fold=v*74.+cells.b*3.5+1.4*sin(D.z*2.+D.y*3.);
+        bump.x+=.2*sin(fold)*bends*fine;
+        skin_*=1.-.17*(.5+.5*cos(fold))*bends*fine;
         float claw=smoothstep(.875,.915,v)*smoothstep(-.25,.35,D.y);
         skin_=mix(skin_,vec3(.52,.4,.3),claw*.9);
         rough=mix(rough,.24,claw);
@@ -342,15 +356,15 @@ void main(){
     }else if(K==Cord){
       // Rings of small scales, darker above, and hardly any hair.
       float ringed=fract(Q.x*17.+.16*sin(detail.y*12.566)), scale_=1.-smoothstep(.0,.2,ringed)*(1.-smoothstep(.85,1.,ringed)), many_=1.-smoothstep(.18,.5,px*17.);
-      skin_=mix(vec3(.5,.225,.17),vec3(.29,.13,.1),.7*smoothstep(-.4,.7,dot(n,vec3(0.,1.,0.))));
-      skin_*=1.-.42*scale_*many_;
+      skin_=mix(vec3(.6,.29,.215),vec3(.42,.2,.15),.6*smoothstep(-.4,.7,dot(n,vec3(0.,1.,0.))));
+      skin_*=1.-.34*scale_*many_;
       bump.x+=(ringed-.5)*.5*many_;
       skin_*=.9+.25*cells.a*fine;
       rough=.4;
     }else{
       // An ear: thin, warm, and one sees the blood in it when the sun is behind.
       vec2 q=vec2(Q.z*1.12,Q.y+.42);
-      float v=veins(q)*fine, folds=smoothstep(.55,.2,length(q))*.5;
+      float v=veins(q)*fine, folds=(1.-smoothstep(.2,.55,length(q)))*.5;
       skin_=mix(vec3(.58,.27,.205),vec3(.5,.17,.125),folds+.35*(blot.b-.3));
       skin_=mix(skin_,vec3(.36,.075,.065),v*.42);
       // From behind: the sun that falls on its other side.
@@ -367,7 +381,6 @@ void main(){
       vec3 bare=flesh(skin_,m,V,sun,r,lamp_,rough*(1.-.4*upon.x),1.)*under_;
       // Against the sun small things are red at their edge.
       bare+=glow*vec3(.55,.12,.05)*sat(-dot(V,key))*pow(1.-nv,2.2)*(.3+.7*sun)*.8;
-      bare+=lamped(skin_,P,n)+lamplight(skin_,P,n);
       if(detail.w>.5&&(K==Paw||K==Finger)){ vec3 gold=vec3(.8,.42,.06); bare=painted(gold*.5,n,sun,r,0.)+shown(reflect(-V,n),r,.2)*gold; }
       lit=mix(lit,bare,bald);
     }
@@ -376,7 +389,7 @@ void main(){
   else if(K==Nose) lit=nosed(n,V,d,sun,r,lamp_,px);
   else if(K==Hat||K==Badge) lit=enamelled(n,V,sun,r,lamp_,px);
   else if(K==Tape||K==Hem) lit=leathered(n,V,sun,r,lamp_,px);
-  else if(wheel_) lit=wheeled(n,d,V,sun,r,px);
+  else if(wheel_) lit=wheeled(n,d,V,sun,r,lamp_,px);
   else if(K==Thread) lit=flesh(mix(vec3(.2,.066,.05),vec3(.13,.04,.034),mood.w),n,V,sun,r,lamp_,.42,.8);
   else if(K==Tooth){
     c=mix(vec3(.74,.62,.4),vec3(.8,.76,.66),smoothstep(-.7,.4,-d.y));
@@ -397,7 +410,6 @@ void main(){
     c=mix(vec3(.035,.02,.014),vec3(.5,.42,.33),smoothstep(.1,.8,t));
     lit=c*(glow*.6*sun+shade)+glow*(.12*pow(sat(dot(to,safe(V+key))),20.)+.95*ahead)*mix(.4,1.,t);
   }
-  if(wheel_||K==Hat||K==Badge||K==Tape||K==Hem||K==Tooth||K==Tongue) lit+=lamped(wheel_?vec3(.6,.4,.15):K==Hat?vec3(.8,.5,.028):K==Badge?vec3(.5,.12,.08):vec3(.2,.1,.06),P,n)+lamplight(wheel_?vec3(.6,.4,.15):vec3(.4,.2,.06),P,n);
   if(K==Glass||K==Nose) lit+=lampHue.xyz*(lampAt.w>0.?1.:0.)*gloss(sat(dot(n,safe(V+safe(lampAt.xyz-P)))),1.,1.,.09)*.02;
   if(ghost>0.&&!wheel_){
     c=K==Glass?vec3(.02,.01,.006):K==Nose?vec3(.012,.008,.008):K==Hat?vec3(.8,.5,.028):c;
