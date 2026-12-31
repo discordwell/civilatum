@@ -308,7 +308,7 @@ const HIGH = `
 ${AIR}
 in float high_;
 out vec4 color;
-void main(){ color=vec4(vec3(.045,.085,.016)*(glow*key.y+shade*.8)*1.3,high_); }`
+void main(){ color=vec4(vec3(.05,.06,.027)*(glow*key.y+shade*.8),high_); }`
 
 interface Net { first: number; n: number }
 interface Cell { from: number; n: number; mid: V3; r: number; /** Of the half that a weak machine leaves out. */ more: boolean }

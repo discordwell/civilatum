@@ -10,7 +10,7 @@ import { beside, clamp, HOLE, HOLLOW, sub, type V3 } from './plan'
 // squeaks one of them opens, and shuts again. At night both are open.
 
 interface OwlMe { turn: number; /** How far each eye is open. */ one: number; two: number; heard: number; night: number; tick: number }
-const BROWN: RGB = hex(0x8c5f42), PALE: RGB = hex(0xe4c09a), WHITE: RGB = hex(0xf4dfc4)
+const BROWN: RGB = hex(0x54392a), PALE: RGB = hex(0x9c7a5e), WHITE: RGB = hex(0xc4a588)
 const HOME = beside(HOLE.h - 2.02, HOLE.round, 1.4), LOOKS = -HOLE.round * (Math.PI / 180)
 
 const owl: Actor<OwlMe> = {
@@ -47,7 +47,7 @@ function body(s: Sink, f: Frame, k: number): void {
   skin(s, 52, 34, (u, v) => {
     const w = u * Math.PI * 2, h = v * 2.75 * k, r = 1.16 * Math.sin(Math.PI * (0.2 + 0.66 * v) ** 0.85) * k, step = 0.05 * (1 - ((v * 11 + (Math.floor((u === 1 ? 0 : u) * 26) % 2) * 0.5) % 1))
     return atIn(f, [Math.cos(w) * (r + step) * 0.92, h, Math.sin(w) * (r + step)])
-  }, { c: (u, v) => { const front = 0.5 + 0.5 * Math.cos(u * Math.PI * 2), row = v * 11 + (Math.floor(u * 26) % 2) * 0.5, mid = 1 - Math.abs(((u * 26) % 1) - 0.5) * 2, drop = rise(0.35, 0.8, 1 - Math.abs((row % 1) - 0.45) * 2) * rise(0.15, 0.7, mid) * rise(0.2, 0.55, hash(Math.floor(u * 26), Math.floor(row))); return mixed(mixed(BROWN, WHITE, drop * 0.85), mixed(WHITE, BROWN, 0.9 * drop * (1 - 0.6 * v * v) + 0.12), rise(0.5, 0.85, front)) }, stuff: ALP.feather, flip: true })
+  }, { c: (u, v) => { const front = 0.5 + 0.5 * Math.cos(u * Math.PI * 2), row = v * 11 + (Math.floor(u * 26) % 2) * 0.5, mid = 1 - Math.abs(((u * 26) % 1) - 0.5) * 2, drop = rise(0.35, 0.8, 1 - Math.abs((row % 1) - 0.45) * 2) * rise(0.15, 0.7, mid) * rise(0.2, 0.55, hash(Math.floor(u * 26), Math.floor(row))); return mixed(mixed(BROWN, WHITE, drop * 0.85), mixed(PALE, BROWN, 0.9 * drop * (1 - 0.6 * v * v) + 0.15), rise(0.55, 0.9, front)) }, stuff: ALP.feather, flip: true })
 }
 function face(s: Sink, f: Frame): void {
   const p = (x: number, y: number, z: number): V3 => atIn(f, [x, y, z])
@@ -63,7 +63,7 @@ function eye(s: Sink, f: Frame, k: number, open: number): void {
   lathe(s, o, n, [[-0.1, 0.5], [0.05, 0.47], [0.11, 0.33], [0.08, 0.24]], (u, v) => mixed(WHITE, BROWN, 0.18 + 0.2 * Math.sin(u * 60) + 0.35 * v), ALP.feather, { segs: 20 })
   if (open > 0) lathe(s, o, n, [[0.07, 0.25], [0.15, 0.2], [0.185, 0.13], [0.19, 0.125], [0.195, 0.01]], (_u, v) => (v < 0.7 ? hex(0xd9a81c) : [0.015, 0.012, 0.01]), ALP.eye, { segs: 18 })
   const lid = 1 - open
-  if (lid) skin(s, 12, 6, (u, v) => { const a = (u - 0.5) * Math.PI, b = v * lid * 1.9 - 0.95, r = 0.262, y = -b * r, w = Math.sqrt(Math.max(0, r * r - y * y)); return add3(add3(o, mul3(n, 0.08 + 0.12 * Math.cos(a) * (w / r))), add3(mul3(f.y, y), mul3(f.z, Math.sin(a) * w))) }, { c: (_u, v) => mixed(mixed(PALE, BROWN, 0.45), hex(0x2a1c14), rise(0.74, 0.9, v)), stuff: ALP.feather, flip: true })
+  if (lid) skin(s, 12, 6, (u, v) => { const a = (u - 0.5) * Math.PI, b = v * lid * 1.9 - 0.95, r = 0.262, y = -b * r, w = Math.sqrt(Math.max(0, r * r - y * y)); return add3(add3(o, mul3(n, 0.08 + 0.12 * Math.cos(a) * (w / r))), add3(mul3(f.y, y), mul3(f.z, Math.sin(a) * w))) }, { c: (_u, v) => mixed(mixed(PALE, BROWN, 0.3), hex(0x1a110c), rise(0.74, 0.9, v)), stuff: ALP.feather, flip: true })
 }
 const mul3 = (p: V3, k: number): V3 => [p[0] * k, p[1] * k, p[2] * k]
 

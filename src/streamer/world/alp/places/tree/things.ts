@@ -8,9 +8,9 @@ import type { Actor, RGB, Site, World } from '../../../types'
 import { ALP } from '../../stuff'
 import { cord, lathe, lid, skin, timber } from '../yard/form'
 import { APPLES } from './apples'
-import { add, along, BASKET, bitAt, clamp, GREAT, LADDER, OTHERS, POLE, POLE_OF, sub, unit, type V3 } from './plan'
+import { ACROSS_, add, along, BASKET, BELL, bitAt, clamp, GREAT, LADDER, OTHERS, POLE, sub, unit, type V3 } from './plan'
 
-// What people have left at the tree: the forked pole under the great limb, the ladder from the bank, the basket, a nest box.
+// What people have left at the tree: the forked pole under the great limb, the ladder, the basket, a nest box; and a branch that a storm has left.
 
 const GREY: RGB = hex(0x8f8778), HONEY: RGB = hex(0xa98a5e), CUT: RGB = hex(0xb99c6c)
 const log = { stuff: ALP.beam, cut: ALP.cut, c: GREY, end: CUT, square: 2 } as const
@@ -28,21 +28,23 @@ function pole(site: Site): void {
   }, { solid: true, floor: 'wood', seen: 500 })
 }
 
-/** Two poles and what is between them: from its foot on the bank to its end in the tree. */
+/** Two poles and what is between them, as fruit is picked with here: it leans on the limb, and goes on over that into the leaves. */
 function ladder(site: Site): void {
-  const [a, b] = POLE_OF, go = unit(sub(b, a)), side = unit(cross(go, [0, 1, 0])), low = (k: number): V3 => add(add(a, go, -LADDER.down), side, -k * LADDER.foot)
-  // Its top lies in his way, so it is the top that is given.
-  const down: V3 = [0, -LADDER.r, 0], long = LADDER.down + Math.hypot(...sub(b, a))
+  const bit = bitAt(BELL, LADDER.on), go = unit([bit.go[0], 0, bit.go[2]]), out: V3 = [-go[2], 0, go[0]], top = add(add(bit.at, out, bit.r + 0.42), [0, 1, 0], 0.5), foot = add(top, out, LADDER.out), ground = (p: V3): V3 => [p[0], site.land(p[0], p[2]) - 0.4, p[2]]
+  const [a, b] = [-1, 1].map((k) => ({ low: ground(add(foot, go, k * LADDER.half[1])), high: add(top, go, k * LADDER.half[0]) })) as [{ low: V3; high: V3 }, { low: V3; high: V3 }], long = Math.hypot(...sub(a.high, a.low)), at = (p: { low: V3; high: V3 }, d: number): V3 => add(p.low, unit(sub(p.high, p.low)), d)
   site.draw((s) => {
-    timber(s, add(low(0), down), add(add(b, go, LADDER.beyond), down), { ...log, high: LADDER.r, wide: LADDER.r, thin: 0.86, n: 21, bow: 0.12, rough: 0.28, along: 26, c: GREY })
-    timber(s, add(low(1), down), add(add(add(a, go, 2.2), side, -LADDER.wide), [0, 0.3 - LADDER.r, 0]), { ...log, high: LADDER.r, wide: LADDER.r, thin: 0.84, n: 23, bow: 0.4, rough: 0.28, along: 26, c: GREY })
-    for (let i = 0; i < 15; i++) {
-      const d = 3 + i * 4.75, u = d / long, p = add(add(low(0), go, d), down)
-      // One is missing, and one has been put in new.
-      if (d > LADDER.down + 1.5 || i === 5) continue
-      timber(s, add(p, side, 0.3), add(add(p, side, -mix(LADDER.foot, LADDER.wide, u) - 0.3), [0, 0.3 * u, 0]), { ...log, high: 0.27, wide: 0.27, n: 30 + i, rough: 0.2, along: 3, round: 8, c: i === 9 ? HONEY : GREY })
-    }
+    for (const [k, p] of [a, b].entries()) timber(s, p.low, at(p, long + LADDER.over - k * 1.1), { ...log, high: 0.44, wide: 0.42, thin: 0.76, n: 21 + k, bow: 0.3, rough: 0.3, along: 16 })
+    // One is missing, and one has been put in new.
+    for (let i = 0; i < 7; i++) { const d = 3.6 + i * 4.75; if (i !== 2 && d < long + LADDER.over - 1.5) timber(s, at(a, d - 0.05), at(b, d + 0.12 * hash(i, 3)), { ...log, high: 0.24, wide: 0.24, n: 30 + i, rough: 0.2, along: 4, round: 8, c: i === 4 ? HONEY : GREY }) }
   }, { solid: true, floor: 'wood', seen: 420 })
+}
+/** What a storm has broken off: silver, without bark, its twigs snapped short; it has lain there so long that it has worn itself a bed. */
+function broken(site: Site): void {
+  const [a, b] = ACROSS_, go = unit(sub(b, a)), r = 0.5, p = (d: number, down = r, side = 0): V3 => add(add(add(a, go, d), [0, 1, 0], -down), unit(cross(go, [0, 1, 0])), side), long = Math.hypot(...sub(b, a))
+  site.draw((s) => {
+    cord(s, [p(-3.4, r + 0.5, 0.5), p(-1.6, r + 0.12, 0.12), p(0), p(long * 0.35, r + 0.03, -0.05), p(long * 0.7, r - 0.01, 0.04), p(long), p(long + 1.6, r - 0.15, 0.1), p(long + 3.4, r - 0.7, 0.5), p(long + 5, r - 1.6, 0.6)], (u) => 0.56 - 0.24 * u, hex(0xa39a8a), ALP.beam, 11)
+    for (const [d, side, up, l, k] of [[-2.4, 1, 0.5, 1.6, 0.2], [1.7, -1, -0.5, 1.1, 0.15], [long + 1.2, 1, 0.9, 2.2, 0.17], [long + 2.8, -1, 0.7, 1.7, 0.13]] as const) { const o = p(d), e = add(add(add(o, unit(cross(go, [0, 1, 0])), side * l * 0.8), [0, 1, 0], up * l), go, 0.5 * l); cord(s, [o, add(add(o, sub(e, o), 0.5), [0, 1, 0], 0.12), e], (u) => k * (1.3 - 0.6 * u), hex(0x9a907f), ALP.beam, 7) }
+  }, { solid: true, floor: 'wood', seen: 260 })
 }
 
 // ---- the basket
@@ -163,6 +165,7 @@ export function* things(site: Site): Generator<void, void, void> {
   pole(site)
   yield
   ladder(site)
+  broken(site)
   yield
   basket(site)
   nestBox(site)
