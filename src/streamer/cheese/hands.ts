@@ -17,8 +17,17 @@ export function stick(x: number, y: number, trigger = false): { drive: number; l
 }
 const DEAD = 0.16, SLACK = 0.14
 
-/** Metres of nothing: CSS pixels a thumb goes until it is pushed all the way. */
-const REACH = 58
+/** Metres of nothing: CSS pixels a thumb goes until it is pushed all the way; and from there on beside the middle one is on an arrow. */
+const REACH = 58, ARROW = 28
+/**
+ * A finger comes down so far to the right and below the middle of the stick that shows itself: where the middle is for it, from there. On the arrow it is asked to press it has pushed that one already; anywhere else the
+ * stick is under it, for a thumb that means straight on goes straight on: 39 pixels beside the middle it had taken him off the road in four seconds (2026-12-31).
+ */
+export function middle(asks: Asks, dx: number, dy: number): { x: number; y: number } {
+  if (asks === 'go' && Math.abs(dx) < ARROW && dy < -ARROW && dy > -REACH * 1.6) return { x: 0, y: -dy }
+  if (asks === 'lean' && Math.abs(dy) < ARROW && Math.abs(dx) > ARROW && Math.abs(dx) < REACH * 1.6) return { x: -dx, y: 0 }
+  return { x: 0, y: 0 }
+}
 const CODES = { KeyW: 'W', KeyA: 'A', KeyS: 'S', KeyD: 'D', KeyE: 'E' } as const
 /** Keys a page would scroll with, or leave. */
 const OURS = /^(?:Arrow|Space|Tab|Key[WASDE]$)/
@@ -40,6 +49,11 @@ export interface Wants {
 /** What whoever plays has still to find out, one thing at a time. */
 export type Asks = 'go' | 'lean' | 'jump'
 interface Finger { does: 'steer' | 'jump'; x: number; y: number; dx: number; dy: number }
+/** Those that were down as somebody else's hands were taken off: he has begun anew under them, and nobody lifts a thumb for that (a stranger steered nothing for two seconds, 2026-12-31). */
+let still = new Map<number, Finger>()
+/** While they are in nobody's hands one may lift all the same. */
+const lifts = (e: PointerEvent): void => void still.delete(e.pointerId)
+const between = (on: boolean): void => { for (const name of ['pointerup', 'pointercancel'] as const) on ? window.addEventListener(name, lifts) : window.removeEventListener(name, lifts) }
 
 export interface HandsOn {
   /** Once a picture. */
@@ -52,7 +66,9 @@ export interface HandsOn {
 }
 export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
   const held = new Set<string>()
-  const fingers = new Map<number, Finger>()
+  const fingers = still
+  between(false)
+  still = new Map()
   let squeaks = 0
 
   // ---- keys
@@ -82,7 +98,9 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
   const ring = document.createElement('div'), knob = document.createElement('i'), hold = document.createElement('div')
   ring.className = 'thumb'
   hold.className = 'thumb thumb-jump'
-  ring.innerHTML = `<svg viewBox="-58 -58 116 116">${[0, 90, -90].map((a) => `<path d="M-11 -51L0 -66L11 -51Z" transform="rotate(${a})" />`).join('')}</svg>`
+  const arrows = (...ways: number[]): string => `<svg viewBox="-58 -58 116 116">${ways.map((a) => `<path d="M-11 -51L0 -66L11 -51Z" transform="rotate(${a})" />`).join('')}</svg>`
+  ring.innerHTML = arrows(0, 90, -90)
+  hold.innerHTML = arrows(0)
   ring.append(knob)
   hold.append(document.createElement('i'))
   el.append(ring, hold)
@@ -95,12 +113,14 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     for (const it of [ring, hold]) it.dataset.asks = what ?? ''
   }
   ask(null)
-  /** A finger that comes down on what it is shown takes hold of that, and not of a stick of its own beside it: then what one sees there is true. */
+  /** A finger that comes down on what it is shown takes hold of that, and not of something of its own beside it: then what one sees there is true. */
   const shown = (does: Finger['does'], x: number, y: number, box: DOMRect): { x: number; y: number } | null => {
-    const it = does === 'steer' ? ring : hold
-    if (!it.dataset.asks || (it.dataset.asks === 'jump') !== (does === 'jump')) return null
+    const it = does === 'steer' ? ring : hold, asks = it.dataset.asks as Asks | ''
+    if (!asks || (asks === 'jump') !== (does === 'jump')) return null
     const at = it.getBoundingClientRect(), [mx, my] = [at.x + at.width / 2 - box.x, at.y + at.height / 2 - box.y]
-    return Math.hypot(x - mx, y - my) < REACH * 1.4 ? { x: mx, y: my } : null
+    if (does === 'jump') return Math.hypot(x - mx, y - my) < REACH * 1.4 ? { x: mx, y: my } : null
+    const to = middle(asks, x - mx, y - my)
+    return { x: x + to.x, y: y + to.y }
   }
   const lift = (id: number): void => {
     const f = fingers.get(id)
@@ -143,6 +163,10 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     }
     ;[f.dx, f.dy] = [dx, dy]
     knob.style.transform = `translate(${dx}px, ${dy}px)`
+  }
+  for (const f of fingers.values()) {
+    show(f.does === 'steer' ? ring : hold, f)
+    if (f.does === 'steer') push(f, f.x + f.dx, f.y + f.dy)
   }
   const end = (e: PointerEvent): void => lift(e.pointerId)
   const never = (e: Event): void => { if (!(e.target as Element).closest?.(UI)) e.preventDefault() }
@@ -225,7 +249,7 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
   }
 
   const own: [EventTarget, string, EventListener][] = [
-    [window, 'keydown', down as EventListener], [window, 'keyup', up as EventListener], [window, 'blur', letGo], [el, 'pointerdown', touch as EventListener],
+    [window, 'keydown', down as EventListener], [window, 'keyup', up as EventListener], [window, 'blur', letGo], [document, 'visibilitychange', letGo], [el, 'pointerdown', touch as EventListener],
     [window, 'pointermove', drag as EventListener], [window, 'pointerup', end as EventListener], [window, 'pointercancel', end as EventListener],
     [el, 'contextmenu', never], [el, 'touchstart', never], [document, 'gesturestart', never], [el, 'dragstart', never],
   ]
@@ -247,6 +271,8 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     squeak: () => { squeaks = 6 },
     off() {
       for (const [on, name, f] of own) on.removeEventListener(name, f)
+      still = fingers
+      between(true)
       ring.remove()
       hold.remove()
     },

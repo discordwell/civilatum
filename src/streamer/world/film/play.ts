@@ -2,8 +2,8 @@ import type { Out } from '../../../ui/audio/synth'
 import { ears } from '../noise/ear'
 import { FPS, type Film } from './cut'
 import type { State } from '../types'
-import type { Easel } from './make'
-import { reel } from './reel'
+import { rest, type Easel } from './make'
+import { reel, type Reel } from './reel'
 import { conducted } from './reels/tune'
 import { hearing } from './sound'
 
@@ -66,5 +66,39 @@ export function play(film: Film, { canvas, painter }: Easel, upright: boolean, s
     },
     // On the card he stands in the sky: then it is the last of what was.
     now: () => structuredClone(r.to(Math.max(0, last))),
+  }
+}
+
+/** The first showing is the making of it (make.ts `shown`): it goes as fast as a film, or, where the machine needs longer for a picture, a little slower; and nothing is left out. */
+export interface Watched extends Playing {
+  shown(n: number, r: Reel): Promise<void>
+  /** After the next picture there is a little time for something else. */
+  slack(): Promise<void>
+  /** Somebody waits for the file: from here on as fast as it can, and in silence. */
+  hurry(): void
+}
+export function watched(film: Film, sound: (() => Out | null) | undefined): Watched {
+  const ear = ears()
+  let [zero, hurried, over] = [0, false, false]
+  let at: { r: Reel; n: number } | null = null
+  return {
+    async shown(n, r) {
+      at = { r, n }
+      over = n + 2 >= film.length
+      if (hurried) return n % 3 === 2 ? rest() : undefined
+      const s = r.heard(n), due = (n * 1000) / FPS
+      ear.listen(s, film.tape.w, sound?.() ?? null, hearing(film, s, n, film.eye(n, 1)))
+      // Whoever is late goes on from there, and does not run after it.
+      zero = Math.max(zero || performance.now(), performance.now() - due)
+      do await new Promise(requestAnimationFrame)
+      while (!hurried && performance.now() < zero + due - 6)
+    },
+    slack: () => (hurried || over ? rest() : new Promise(requestAnimationFrame).then(rest)),
+    hurry() {
+      hurried = true
+      ear.close()
+    },
+    stop: () => ear.close(),
+    now: () => structuredClone(at ? at.r.to(at.n) : reel(film).to(0)),
   }
 }

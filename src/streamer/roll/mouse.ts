@@ -1,11 +1,14 @@
 import { add, along, atIn, ball, bend, dot, hex, len, mix3, mul, sub, tube, unit, type Frame, type RGB, type Sink,
   type V3 } from '../deadwatch/ending/mesh'
+import { bodyOf, headOf } from './body'
 import { drawer } from './drawn'
 import { crumb, fur, head, local, pink, umber } from './head'
 import { clamp } from './math'
 import type { Pose } from './pose'
 import { poseOf } from './tumble'
 import type { State } from './types'
+
+export { bodyOf, headOf }
 
 const vanilla = hex(0xffdfa2)
 
@@ -36,10 +39,6 @@ function tail(m: Sink, body: Frame, p: Pose, tick: number) {
   }
   tube(m, along(points, u => 0.067 - u * 0.039, [0, 0, 1]), { c: pink, segs: 7 })
 }
-
-export const bodyOf = (foot: Frame, p: Pose) => local(foot, [p.fore, p.up - p.coil * 0.21, 0], p.yaw, p.side, p.roll)
-/** Where his head is, and which way it looks. */
-export const headOf = (foot: Frame, p: Pose) => local(bodyOf(foot, p), [0.142, 0.582 - 0.334 * p.coil, 0], p.turn, p.cock, p.nod)
 
 export function torso(m: Sink, body: Frame, { coil }: Pose, draw = ball) {
   draw(m, body, [0.495 + coil * 0.057, 0.52 - coil * 0.19, 0.48 + coil * 0.03], fur, 0, 20)

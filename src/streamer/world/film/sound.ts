@@ -40,8 +40,8 @@ function loudness(parts: readonly Float32Array[]): number {
   return Math.sqrt(half.reduce((a, b) => a + b, 0) / Math.max(1, half.length))
 }
 
-/** All of it at once, and faster than one could hear it. It yields as it goes, and `null` where there is no sound to be had. */
-export async function soundtrack(film: Film, rest: () => Promise<void>): Promise<AudioBuffer | null> {
+/** All of it at once, and faster than one could hear it. It yields as it goes, after so `many` pictures of the film, and `null` where there is no sound to be had. */
+export async function soundtrack(film: Film, rest: () => Promise<void>, many = 20): Promise<AudioBuffer | null> {
   if (typeof OfflineAudioContext === 'undefined') return null
   const long = film.length / FPS
   const ctx = new OfflineAudioContext(2, Math.ceil((long + BEFORE) * RATE), RATE)
@@ -51,7 +51,7 @@ export async function soundtrack(film: Film, rest: () => Promise<void>): Promise
     const s = r.heard(n)
     ear.listen(s, film.tape.w, { ctx, dest: gain }, { ...hearing(film, s, n, film.eye(n, 16 / 9)), clock: Math.max(0, BEFORE - LEAD + n / FPS) })
     tune?.at(n, Math.max(0, BEFORE - LEAD + n / FPS), s)
-    if (n % 20 === 19) await rest()
+    if (n % many === many - 1) await rest()
   }
   ear.close()
   const raw = await ctx.startRendering()

@@ -1,0 +1,84 @@
+/* The cross is as large as a thumb, and its bar no higher for that. */
+.cheese .trash-win header button { position: relative; flex: none }
+.cheese .trash-win header button::after { content: ''; position: absolute; inset: 50%; width: 48px; height: 48px; translate: -50% -50% }
+/* The pause has all of the window here; and it lies over a game he plays in a machine too. */
+.cheese .trash-back { z-index: 5; font-size: max(12.5px, min(15px, 2.4cqh)) }
+.cheese .trash-win { left: calc(3cqw + var(--l) + var(--i) * 1.5cqw); top: calc(max(3cqh, var(--t)) + var(--i) * 1.6cqh); width: min(62cqw, 118cqh); height: calc(94cqh - max(0px, var(--b) - 3cqh) - max(0px, var(--t) - 3cqh)) }
+.cheese .cheese-foot { flex-wrap: wrap; gap: 0.6em 0.55em; padding: 0.75em 0.8em 0.85em }
+.cheese .cheese-foot button { min-height: 2.9em; padding: 0 0.95em; font-size: 1em }
+.cheese .cheese-foot .trash-go { padding: 0 1.6em; font-size: 1.12em }
+.cheese-foot a { flex-basis: 100%; display: block; box-sizing: border-box; min-height: 44px; padding: 0.85em 0 0.4em; line-height: 1.25; color: inherit; font-weight: 600; text-underline-offset: 0.2em }
+.cheese-foot em { opacity: 0.62 }
+/* It opens before the island has come: a cheese goes round in it for that moment. */
+.cheese-opens svg { width: 5em; animation: cheese-round 0.9s linear infinite; fill: #ffb92a }
+.cheese-opens path { stroke: #ff2436; stroke-width: 3; stroke-linejoin: round }
+.cheese-opens circle { fill: #d8640f }
+@keyframes cheese-round { to { transform: rotate(360deg) } }
+/* Upright: the window above, and he below it. Three in a row, and what is on or off stands under its name: so there is room for the island. */
+@container (max-aspect-ratio: 1/1) {
+  .cheese .trash-win { left: 3cqw; width: 94cqw; height: min(118cqw + 9.5em, 84cqh) }
+  .cheese .cheese-foot { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-flow: dense; gap: 0.5em; padding: 0.65em 0.7em 0.2em }
+  .cheese .cheese-foot button { min-height: 46px; padding: 0.2em 0.3em; white-space: normal; line-height: 1.12 }
+  .cheese .cheese-foot em { display: block; margin: 0; font-size: 0.92em }
+  .cheese .cheese-foot :is(.trash-go, .cheese-again) { grid-column: span 2 }
+  .cheese .cheese-foot a { grid-column: 1 / -1 }
+}
+/* With the bars of a browser round it an upright phone is not so high: the buttons are closer together, and the island is as large as ever. */
+@container cheese (max-aspect-ratio: 1/1) and (max-height: 760px) {
+  .cheese .trash-win { top: max(2cqh, var(--t)); height: min(82cqw + 14.5em, 95cqh) }
+  .cheese .trash-win header { padding: 0.25em 0.4em 0.25em 0.9em }
+  .cheese .cheese-foot { gap: 0.45em; padding: 0.55em 0.6em 0.5em }
+  .cheese .cheese-foot button { min-height: 2.6em }
+  .cheese .cheese-foot a { padding: 0 }
+}
+/* On a phone a place and its hats are one tag, or nobody knows whose is which: its name, and under that the hats that are there to be found. */
+@container (max-aspect-ratio: 1/1) or (max-height: 460px) {
+  .cheese .trash-win .trash-item { gap: 0; padding: 0 }
+  .cheese .trash-item .trash-folder { width: 2.3em; margin-bottom: -0.35em }
+  .cheese .trash-win .trash-item:has(.trash-hats) > span { align-self: stretch; box-sizing: border-box; width: auto; padding: 0.2em 0.4em 0; font-size: 0.84em; line-height: 1.18; text-align: center; border-bottom: 0; border-radius: 6px 6px 0 0 }
+  .cheese .trash-hats { gap: 0; margin-top: -1px; align-self: stretch; justify-content: center; padding: 0.05em 0.25em 0.15em; background: var(--paper); border: 2px solid var(--ink); border-radius: 6px }
+  .cheese .trash-item > span + .trash-hats { border-top: 0; border-radius: 0 0 6px 6px }
+  .cheese .trash-hat { width: 1.5em; height: 1.5em }
+  .cheese .trash-hat[data-hat=tinier] { width: 0.55em; height: 0.55em }
+  .cheese .trash-hat[data-top] { scale: 1; box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 3.5px #ffc93a }
+  .cheese .trash-win header:has(span) b { display: none }
+  .cheese .trash-win header span { margin: 0 0.4em 0 0; font-size: 0.88em; line-height: 1.2; opacity: 1; white-space: normal; text-wrap: balance }
+  /* What lies about on the map lies under the tags. */
+  .cheese .trash-item { z-index: 1 }
+  .cheese .trash-win .trash-item[data-picked] { z-index: 4; background: none }
+  /* The one that is picked opens: each hat on it is large enough for a thumb, and it stays inside of the window. */
+  .cheese .trash-item[data-picked] .trash-hat { width: 40px; height: 40px }
+  .cheese .trash-item[data-picked] .trash-hat[data-hat=tinier] { width: 16px; height: 16px }
+  .cheese .trash-item[data-picked] .trash-hats { gap: 3px; padding: 4px; align-items: center }
+  .cheese .trash-win .trash-item[data-picked]:is([data-place=exit], [data-place=trail]) { transform: translate(-34%, -34%) }
+  .cheese .trash-win .trash-item[data-picked]:is([data-place=flips], [data-place=rally]) { transform: translate(-66%, -34%) }
+  .cheese .trash-win .trash-item > em { align-self: stretch; margin: 3px 0 0; padding: 0.55em 0.8em 0.6em; font-size: 1.05em; text-align: center }
+  .cheese .trash-win .trash-bin { min-width: 44px; min-height: 44px; justify-content: center }
+  .cheese .trash-him { width: 2.1em; height: 2.1em; z-index: 3 }
+}
+/* A small one: only the names, or they lie on each other; its hats a folder shows when it is picked. By its name, for the map is a container too, and wider than it is high. */
+@container trash (max-aspect-ratio: 1/1) and (max-height: 720px) {
+  .cheese .trash-win .trash-item[data-place]:not([data-picked]) .trash-hats { display: none }
+  .cheese .trash-win .trash-item[data-place]:not([data-picked]) > span { border-bottom: 2px solid var(--ink); border-radius: 6px; padding-bottom: 0.2em }
+}
+/* A phone on its side: the island on the left, and what one can press in a column beside it. */
+@container (max-height: 460px) and (min-aspect-ratio: 1/1) {
+  .cheese .trash-win { top: calc(max(2.5cqh, var(--t))); height: calc(95cqh - max(0px, var(--b) - 2.5cqh)); width: min(70cqw, 170cqh); display: grid; grid-template: auto minmax(0, 1fr) / 1fr auto }
+  .cheese .trash-win header { grid-column: 1 / -1; padding: 0.15em 0.4em 0.15em 0.9em }
+  .cheese .cheese-foot { display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 0.4em; min-height: 0; width: 13.6em; padding: 0.3em 0.5em; border-top: 0; border-left: 3px solid var(--ink); overflow: auto }
+  .cheese .cheese-foot button { min-height: 44px; padding: 0.1em 0.2em; white-space: normal; line-height: 1.1 }
+  .cheese .cheese-foot em { display: block; margin: 0; font-size: 0.9em }
+  .cheese .cheese-foot :is(.trash-go, .cheese-clip, .cheese-again, a) { grid-column: 1 / -1 }
+  .cheese .cheese-foot a { padding: 0.3em 0 0; font-size: 0.9em }
+  .cheese .trash-under { height: 100% }
+}
+@container cheese (max-height: 330px) and (max-width: 520px) {
+  .cheese .trash-back { font-size: 10px }
+  .cheese .trash-win { left: 2cqw; width: 78cqw }
+  .cheese .cheese-foot { width: 8.8em; gap: 0.3em; padding: 0.3em 0.4em; border-left-width: 2px }
+  .cheese .cheese-foot button { flex: 0 1 2.3em; padding: 0 0.3em; font-size: 0.95em }
+  .cheese .cheese-foot a { font-size: 0.8em; line-height: 1.1 }
+  .cheese .trash-win .trash-hats { display: none }
+  .cheese .trash-item .trash-folder { width: 1.9em; margin: 0 }
+  .cheese .trash-him { width: 1.8em; height: 1.8em }
+}

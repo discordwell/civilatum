@@ -78,7 +78,7 @@ export function borrow(world: World): Loan {
  * The world in a box of any size. Whoever holds the run steps it in `frame` and hands the state back; `eye` says where one
  * looks from. What lies over the picture is drawn by `children`, with the state and the shot it was drawn from.
  */
-export function WorldView({ world, next, grown, waits, frame, eye, look = {}, more, him, sound, talking = false, hear, drawn, still = false, hurry = false, lever, children }: {
+export function WorldView({ world, next, grown, waits, frame, eye, look = {}, more, him, sound, talking = false, hear, drawn, still = false, hurry = false, rests, lever, children }: {
   /** Another one begins a new picture; the same island with more on it (land/build.ts `grown`) goes on in this one. */
   world: World
   /** That island, to be made ready while this one is shown; and it is, and may be handed in as `world`. */
@@ -105,12 +105,14 @@ export function WorldView({ world, next, grown, waits, frame, eye, look = {}, mo
   still?: boolean
   /** Nothing else is on the page that wants to move until the first picture is there: all of the time goes into that. */
   hurry?: boolean
+  /** So many milliseconds there have to be from one picture to the next: what lies in a hand gets warm. */
+  rests?: () => number
   lever?: { current: Lever | null }
   children?: (s: State, shot: Shot, look: Look) => ReactNode
 }) {
   const box = useRef<HTMLDivElement>(null)
-  const now = useRef({ world, next, grown, waits, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry })
-  now.current = { world, next, grown, waits, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry }
+  const now = useRef({ world, next, grown, waits, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry, rests })
+  now.current = { world, next, grown, waits, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry, rests }
   const [shown, show] = useState<{ s: State; shot: Shot } | null>(null)
   const [cannot, setCannot] = useState(false)
   const throws = useThrows()
@@ -210,7 +212,7 @@ export function WorldView({ world, next, grown, waits, frame, eye, look = {}, mo
       return shot
     }
     const loop = throws((time: number) => {
-      if (lent) {
+      if (lent || time - last < (now.current.rests?.() ?? 0)) {
         id = requestAnimationFrame(loop)
         return
       }

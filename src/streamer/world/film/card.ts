@@ -17,6 +17,7 @@ import { sunOf } from './track'
 
 /** Where one can play it: Big Cheese has a page of its own, the others live in Streamer Mode. */
 const SITE = 'discordwell.com/streamer'
+export const whereOf = (game: Game<any> | null): string => (game?.ride === 'wheel' || !game ? `${SITE}/cheese` : SITE)
 
 export interface Card {
   /** Its foot, in the middle of the shelf: x to the right in the picture, z to whoever looks. */
@@ -222,7 +223,7 @@ const ABOVE = 0.67
 
 /** `g` null: somebody has directed it (reels/), and nothing is said about it. */
 export function* carded(w: World, game: Game<any> | null, s: State, g: Great | null): Generator<void, Card, void> {
-  const wheel = s.ride.kind === 'wheel', line = g ? lineOf(g, s) : '', where = game?.ride === 'wheel' || !game ? `${SITE}/cheese` : SITE
+  const wheel = s.ride.kind === 'wheel', line = g ? lineOf(g, s) : '', where = whereOf(game)
   // His arms are up, and he has just jumped onto it.
   const tall = s.ride.kind === 'wheel' ? 4.3 + towerHigh(s) : Math.max(4.6, highOf(w, game, s, new Sink())), broad = s.ride.kind === 'wheel' ? 1.7 : Math.abs(CARS[s.ride.model].wheels[0]![0]) + 1.8
   const c = { tall, broad, line, lies: setting(game, wheel ? tall : 7, false, line, where), stands: setting(game, wheel ? tall : 13, true, line, where) }
