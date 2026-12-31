@@ -32,7 +32,7 @@ const HEAVENS: Readonly<Record<string, readonly Hung[]>> = {
   ],
   // The sun at 249, 12 high. To its left the ship smokes: before a cloud that is a hole in it.
   coast: [
-    { form: 'reef', at: 283, foot: 0.6, wide: 39 }, { form: 'tower', at: 258, foot: 6, wide: 21, turned: true },
+    { form: 'reef', at: 283, foot: 0.6, wide: 39 }, { form: 'tower', at: 254, foot: 6.2, wide: 21, turned: true },
     { form: 'bank', at: 58, foot: 0.7, wide: 39 }, { form: 'lean', at: 77, foot: 4.8, wide: 20 },
     { form: 'twins', at: 152, foot: 5.6, wide: 20 }, { form: 'reef', at: 168, foot: 0.8, wide: 36, turned: true },
   ],
