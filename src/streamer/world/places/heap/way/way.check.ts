@@ -72,7 +72,7 @@ const hands: Record<string, (seed: number) => Hands> = {
 }
 const DEFAULT = ['beginner', 'stranger', 'W', 'average', 'good']
 
-interface Ride { seed: number; time: number; there: boolean; falls: { d: number; tick: number; act: string }[]; saves: number; spot: number; lost: number; back: number; taken: string; end: string; fallen: number; unseen: number; longest: number; hops: number; turned: number }
+interface Ride { seed: number; time: number; there: boolean; falls: { d: number; tick: number; act: string }[]; saves: number; spot: number; lost: number; back: number; /** How often he wanted off it, by the referee: these hands never do. */ off: number; taken: string; end: string; fallen: number; unseen: number; longest: number; hops: number; turned: number }
 const world = process.env.PART ? buildNow(bigCheese.map) : (null as unknown as World)
 const [W, H] = [1280, 720]
 
@@ -84,8 +84,8 @@ function climb(name: string, seed: number): Ride {
   s.lit = true
   s.ride.v = 6
   const r = s.game as Rules, me = hands[name]!(seed)
-  const out: Ride = { seed, time: 0, there: false, falls: [], saves: 0, spot: 0, lost: 0, back: 0, taken: '', end: '', fallen: 0, unseen: 0, longest: 0, hops: 0, turned: 0 }
-  let [best, far, fell, since, unseen, held] = [-99, 0, false, 0, 0, '']
+  const out: Ride = { seed, time: 0, there: false, falls: [], saves: 0, spot: 0, lost: 0, back: 0, off: 0, taken: '', end: '', fallen: 0, unseen: 0, longest: 0, hops: 0, turned: 0 }
+  let [best, far, fell, since, unseen, held, left] = [-99, 0, false, 0, 0, '', -999]
   for (;;) {
     const keys = game.input!(r, s, world, me(s))
     if (!game.holds!(r, s)) step(world, s, keys)
@@ -125,6 +125,7 @@ function climb(name: string, seed: number): Ride {
     if (rolls) {
       const [low, back] = [best - p[1], on ? far - here.d : here ? 0 : far]
       out.lost = Math.max(out.lost, low)
+      if (process.env.V && back > 14 && back > out.back + 4) console.log(`${name} ${seed}: tick ${s.tick} ${back.toFixed(0)} m back, from ${far.toFixed(0)} m, last held by ${held || 'nobody'}`)
       out.back = Math.max(out.back, back)
       if (low > LOST || back > AWAY) {
         out.taken = `${held || 'nobody'}, ${(s.tick / 60).toFixed(0)} s, from ${far.toFixed(0)} m`
@@ -132,6 +133,7 @@ function climb(name: string, seed: number): Ride {
         break
       }
     }
+    if (s.held === 'heap.way' && here && Math.abs(here.aside) > 12.5 && s.tick - left > 240) (left = s.tick), out.off++
     if (on) [best, far] = [Math.max(best, p[1]), Math.max(far, here.d)]
     if (gateOf(s)?.glide || gateOf(s)?.climb || gateOf(s)?.drum === s.tick || (act && here && here.d >= to && rolls)) {
       out.there = true
@@ -153,7 +155,7 @@ function tells(name: string, all: readonly Ride[]): void {
   const spots = all.map((a) => a.spot), sum = (k: 'fallen' | 'unseen' | 'hops' | 'turned'): number => all.reduce((n, a) => n + a[k], 0)
   console.log(`${name.padEnd(14)} there ${up.length}/${seeds}${up.length ? ` in ${mean(up.map((a) => a.time)).toFixed(0)} s (${Math.min(...up.map((a) => a.time)).toFixed(0)} to ${Math.max(...up.map((a) => a.time)).toFixed(0)})` : ''}; falls ${mean(all.map((a) => a.falls.length)).toFixed(1)}: `
     + `${ACTS.map((a) => `${a.id} ${per(a.id)}`).join('  ')}  between ${per('between')}; saves ${mean(all.map((a) => a.saves)).toFixed(1)}
-               at one spot: ${mean(spots).toFixed(1)}, at most ${Math.max(...spots)}; back along the way ${Math.max(...all.map((a) => a.back)).toFixed(0)} m at most, lower than his best ${Math.max(...all.map((a) => a.lost)).toFixed(1)} m; taken away ${all.filter((a) => a.taken).length}/${seeds}
+               at one spot: ${mean(spots).toFixed(1)}, at most ${Math.max(...spots)}; back along the way ${Math.max(...all.map((a) => a.back)).toFixed(0)} m at most, lower than his best ${Math.max(...all.map((a) => a.lost)).toFixed(1)} m; taken away ${all.filter((a) => a.taken).length}/${seeds}, thought to want off ${all.reduce((n, a) => n + a.off, 0)} times
                after a fall not in the picture ${((100 * sum('unseen')) / (sum('fallen') || 1)).toFixed(0)}% of the time, ${((Math.max(...all.map((a) => a.longest)) * EACH) / 60).toFixed(1)} s at most; over the canvases forward is not up ${((100 * sum('turned')) / (sum('hops') || 1)).toFixed(0)}% of the time`
     + (up.length < seeds ? `\n               not there: ${all.filter((a) => !a.there).map((a) => `${a.seed} ${a.end}`).join('; ')}` : ''))
 }

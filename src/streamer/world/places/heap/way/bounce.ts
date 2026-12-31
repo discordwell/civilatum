@@ -4,14 +4,14 @@ import { clamp, G, TURN, wrap } from '../../../ride/tuning'
 import { STUFF, type Actor, type Frame, type Site, type State, type V3 } from '../../../types'
 import { onTrack } from '../ball'
 import { ACTS, hard, refereeOf } from './acts'
-import { beside, ROUTE, yawOf } from './route'
+import { beside, locate, ROUTE, yawOf } from './route'
 
 // Four canvases from the stunt lot, and nothing in between. They hang crooked, one to this side and the next to that: each throws him to the next one and over to the side
 // on which it hangs low, and he has as long as he flies to put that right. Whoever comes down flat is thrown off.
 
 export const K = ACTS.findIndex((a) => a.id === 'bounce')
 const ID = 'heap.way.bounce'
-export const T = { first: 190.6, apart: 7.6, half: 2.7, broad: 3.6, up: 9.4, more: 1.22, sinks: 9, jolt: 0.5, kick: 4.6, tips: 1.6, saves: 11, past: 0.2, bends: 0.15, keeps: 0.3, turns: 0.6, off: 0.2, flat: 1.45, flops: 0.9, saved: 0.7 }
+export const T = { first: 190.6, apart: 7.6, half: 2.7, broad: 3.6, up: 9.4, more: 1.22, sinks: 9, jolt: 0.5, kick: 4.6, tips: 1.6, saves: 11, past: 0.2, bends: 0.15, keeps: 0.3, turns: 0.6, off: 0.2, flat: 1.45, flops: 0.9, saved: 0.7, carries: 4.6, drifts: 1.5, within: 1.9 }
 export const N = 4
 const HIGH = 0.12
 /** How crooked each hangs: its right side low, in radians. */
@@ -85,6 +85,10 @@ const bounce: Actor<Me> = {
         const against = clamp(-r.shift * me.over * 1.3), own = 4 * r.shift - 9 * r.lean
         r.leanV += (against * T.saves * (-T.past * me.over - r.lean) + (1 - against) * r.lean * T.tips * (1 + Math.max(0, r.shift * me.over)) - own - against * 4 * r.leanV) / 60
         r.yaw += (r.shift * TURN.air * (1 - T.bends)) / 60
+        // And one sees what a key does: it carries him across, never past the edge of the canvas he is flying to. Nobody could tell whether A did anything up there (a stranger, 2026-12-31).
+        const way = Math.cos(wrap(r.yaw - yawOf(onTrack(ROUTE, centre(me.i)).go))) < 0 ? -1 : 1
+        const z = (locate(r.at)?.aside ?? 0) * way, wants = r.shift * T.carries + me.over * T.drifts * (1 - against)
+        r.side += ((z * wants > 0 ? wants * clamp((T.within - Math.abs(z)) / 0.8) : wants) - r.side) * 0.12
       }
       me.far = Math.max(me.far, Math.abs(r.lean))
       // Farther than flat he does not go: head down he hung through the canvas. And whoever cannot fall (games/bigCheese/odd.ts) not so far.

@@ -5,7 +5,7 @@ import { clamp } from '../../ride/tuning'
 import type { Actor, Site, State, V3, World } from '../../types'
 import { BALL, flat, meets, onTrack, ROUND, trackOf, type Pressed, type Track } from './ball'
 import { BOWS, KICK, paint } from './beetleview'
-import { refereeOf } from './way/acts'
+import { refereeOf, spared } from './way/acts'
 import { bed } from './way/bed'
 import { FLIES, HOLES, hops, kicked, overTrack } from './way/over'
 import { locate } from './way/route'
@@ -264,7 +264,8 @@ function touches(me: Beetle, s: State, w: World, t: Track): void {
     if (flat(me.pressed, s, w, o, down, Math.abs(me.rolled - me.pressed.rolled))) me.pressed = null
     return
   }
-  const hit = me.v < -4 ? meets(s, o, down, -me.v, BEETLE) : null
+  // Whoever is only just up again it shoves aside.
+  const hit = me.v < -4 && !spared(s) ? meets(s, o, down, -me.v, BEETLE) : null
   if (hit) {
     me.pressed = { ...hit, rolled: me.rolled, bed: bed(w, hit.from, down, ROUND) }
     return

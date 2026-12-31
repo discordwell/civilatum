@@ -30,6 +30,8 @@ export interface Off {
   /** How fast he turns over, about which axes. */
   spin: V3
   onHead: boolean
+  /** The key that led him over the edge, 1 D and -1 A, as long as he has not let go of it: he wants off (referee.ts). */
+  holds: -1 | 0 | 1
 }
 const T = { hang: 0.17, sinks: 0.17, sits: 0.42, rolls: 0.24, late: 0.34, middle: 0.6, g: 23 }
 
@@ -57,31 +59,36 @@ export function begin(s: State, act: number, catcher: number, soft: V3, gives: n
   const down = hangs[1] - soft[1]
   const hit = T.hang + clamp(Math.sqrt((2 * Math.max(1, down)) / T.g) + 0.16, 0.42, 0.85)
   const leaves = hit + T.sinks
-  const back = Math.hypot(seat[0] - soft[0], seat[2] - soft[2])
-  const sits = leaves + 0.95 + back * 0.013
-  const scoop = sits + T.sits
-  const last = scoop + T.rolls
   const on = add(soft, [0, 1, 0], T.middle)
-  const sat = add(seat, [0, 1, 0], T.middle)
   const lands = hit + T.late
   // Beside where he was: there it still wobbles.
   const beside = add(add(soft, ahead, 0.7), [0, 1, 0], 0.95)
-  const behind = add(add(seat, [Math.cos(yaw), 0, -Math.sin(yaw)], -2.7), [0, 1, 0], 1)
-  const off: Off = { tick: s.tick, act, catcher, hit, leaves, lands, sits, scoop, last, seat, yaw, spin: [-out[2] * 9 + ahead[0] * 3, roll(s) * 4 - 2, out[0] * 9 + ahead[2] * 3], onHead: roll(s) < 0.34,
-    him: [arc(0, T.hang, him, hangs, 0.15), toss(T.hang, hit, hangs, on), arc(hit, leaves, on, on, -gives), toss(leaves, sits, on, sat), arc(sits, scoop, sat, sat),
-      arc(scoop, last, sat, add(seat, [0, 1, 0], 2 * r.radius + T.middle), 0.5)],
+  const off: Off = { tick: s.tick, act, catcher, hit, leaves, lands, sits: 0, scoop: 0, last: 0, seat, yaw, spin: [-out[2] * 9 + ahead[0] * 3, roll(s) * 4 - 2, out[0] * 9 + ahead[2] * 3], onHead: roll(s) < 0.34, holds: 0,
+    him: [arc(0, T.hang, him, hangs, 0.15), toss(T.hang, hit, hangs, on), arc(hit, leaves, on, on, -gives)],
     it: [arc(0, 0.24, thing, add(add(thing, ahead, Math.max(1, Math.abs(r.v)) * 0.24), out, 1.1), 0.1)] }
   const rolled = off.it[0]!.b
   off.it.push(toss(0.24, lands, rolled, beside), arc(lands, lands + 0.15, beside, beside, -gives * 0.8))
-  const top = add(sat, [0, 1, 0], 1.75)
-  if (off.onHead) off.it.push(toss(lands + 0.15, sits + 0.12, beside, top), arc(sits + 0.12, scoop, top, behind, 0.7))
-  else off.it.push(toss(lands + 0.15, scoop - 0.06, beside, behind), arc(scoop - 0.06, scoop, behind, behind))
-  off.it.push(arc(scoop, last, behind, add(seat, [0, 1, 0], 1), 0))
+  onward(off, seat, yaw, r.radius)
   const q = f?.him.q ?? toQuat(leaning(r.yaw, r.lean))
   s.fall = { kind: 'thrown', tick: s.tick, him: { at: him, q, v: [0, 0, 0], w: [0, 0, 0] }, thing: { at: thing, q: f?.thing.q ?? times(toQuat(leaning(r.yaw, r.lean)), about([0, 0, 1], -r.turn)), v: [0, 0, 0], w: [0, 0, 0] },
     still: LATER, up: LATER, heave: LATER, on: LATER, alone: { yaw: r.yaw, lean: 0, turn: r.turn, v: 0, coin: LATER }, from: { at: r.at, yaw: r.yaw }, wet: false }
   Object.assign(r, { v: 0, side: 0, vy: 0, crouch: 0, wait: null, trouble: 0, danger: 0, air: 0, lean: 0, leanV: 0 })
   return off
+}
+
+/** From what has caught him to where he goes on. Until it has let go of him that can still become another place. */
+export function onward(off: Off, seat: V3, yaw: number, radius: number): void {
+  const { leaves, lands } = off, on = off.him[2]!.a, beside = off.it[2]!.a
+  const back = Math.hypot(seat[0] - on[0], seat[2] - on[2]), down = Math.max(0, on[1] - seat[1] - T.middle)
+  const sits = leaves + 0.95 + back * 0.013 + 0.3 * Math.sqrt((2 * down) / T.g)
+  const scoop = sits + T.sits, last = scoop + T.rolls
+  const sat = add(seat, [0, 1, 0], T.middle)
+  const behind = add(add(seat, [Math.cos(yaw), 0, -Math.sin(yaw)], -2.7), [0, 1, 0], 1)
+  const top = add(sat, [0, 1, 0], 1.75)
+  const its = off.onHead ? [toss(lands + 0.15, sits + 0.12, beside, top), arc(sits + 0.12, scoop, top, behind, 0.7)] : [toss(lands + 0.15, scoop - 0.06, beside, behind), arc(scoop - 0.06, scoop, behind, behind)]
+  Object.assign(off, { sits, scoop, last, seat, yaw,
+    him: [...off.him.slice(0, 3), toss(leaves, sits, on, sat), arc(sits, scoop, sat, sat), arc(scoop, last, sat, add(seat, [0, 1, 0], 2 * radius + T.middle), 0.5)],
+    it: [...off.it.slice(0, 3), ...its, arc(scoop, last, behind, add(seat, [0, 1, 0], 1), 0)] })
 }
 
 /** One tick of it. True when he rolls again. */

@@ -5,7 +5,7 @@ import { cursorOf } from '../cursor/state'
 import { storyOf } from '../story/story'
 import { answers } from './answers'
 import { choose, COMERS, comes, type ComerId } from './comers'
-import { lostAt } from './comers/scruff'
+import { helps, lostAt } from './comers/scruff'
 import { drawDuck, hides, stepDuck } from './duck'
 import { isFree } from './feet'
 import { nearKeys, stepNear } from './near'
@@ -30,8 +30,8 @@ const NEAR_BY = 4.5, TITLE_BY = 8
 /** Up the mountain and under the map something of its own goes on, and nobody has to come. */
 const busy = (s: State): boolean => s.place === 'under' || (s.place === 'heap' && s.ride.at[1] > 11.5)
 
-/** `steered`: the tick of his last key to the side. `thrown`: how often the mountain has thrown him off since, and when last; `lifted`: when the arrow last had him by the scruff. */
-const begins = (): First & { steered: number; thrown: number; threw: number; lifted: number } => ({ on: false, woke: 0, had: {}, stage: null, due: 0, near: null, duck: null, came: [], comer: null, quiet: 0, steered: 0, thrown: 0, threw: 0, lifted: -1e6 })
+/** `steered`: the tick of his last key to the side. `lifted`: when the arrow last had him by the scruff. */
+const begins = (): First & { steered: number; lifted: number } => ({ on: false, woke: 0, had: {}, stage: null, due: 0, near: null, duck: null, came: [], comer: null, quiet: 0, steered: 0, lifted: -1e6 })
 type Me = ReturnType<typeof begins>
 
 export const first: Actor<Me> = {
@@ -71,11 +71,10 @@ export function send(s: State, w: World, kind: ComerId): void {
 
 /** What he has had by now, however he came by it. */
 function looks(me: Me, s: State): void {
-  if (Math.abs(s.input.lean) > 0.1 || s.input.drive < 0) [me.steered, me.thrown] = [s.tick, 0]
+  if (Math.abs(s.input.lean) > 0.1 || s.input.drive < 0) me.steered = s.tick
   for (let i = s.moments.length - 1; i >= 0 && s.moments[i]!.tick >= s.tick - 1; i--) {
     const m = s.moments[i]!
     if (answers(m, s.ride.at)) me.quiet = s.tick
-    if (s.place === 'heap' && (m.kind === 'edge' || m.kind === 'fall') && s.tick - me.threw > 60) [me.thrown, me.threw] = [me.thrown + 1, s.tick]
   }
   const c = cursorOf(s), story = storyOf(s)
   if (s.fall || s.held || s.rail || s.inside || story?.show || c?.play || c?.chase) me.quiet = s.tick
@@ -113,8 +112,8 @@ function company(me: Me, s: State, w: World): void {
     me.comer = null
   }
   if (s.auto) return
-  if (s.tick % 6 === 0 && s.tick - me.woke < 60 * 60 * 10 && lostAt(s, w, me)) {
-    Object.assign(me, { lifted: s.tick, thrown: 0 })
+  if (s.tick % 6 === 0 && (helps(s) || (s.tick - me.woke < 60 * 60 * 10 && lostAt(s, w, me)))) {
+    me.lifted = s.tick
     me.comer = comes('scruff', me.came, s, w)
     me.came = [...me.came, 'scruff'].slice(-24)
     return

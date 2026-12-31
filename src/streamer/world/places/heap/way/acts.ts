@@ -16,11 +16,15 @@ export const ACTS: readonly Act[] = [
   { id: 'cloud', from: 229, to: 256, half: 3.5 },
   { id: 'ramp', from: 271, to: 288, half: 1.35, both: true },
 ]
+/** The first slope, from the doormat to where the first thing wants to tip him over. Nobody falls there; from `kerb` on toy bricks lie along its outside (kerb.ts). */
+export const JOY = { from: 19, kerb: 30, to: 66.5 }
 /** Half the width of what leads onto the first plank: as broad as the road, and then narrower. */
 export const MOUTH = { from: 67.6, to: 74 }
 export const plankHalf = (d: number): number => Math.max(1.9, 3.7 - Math.max(0, (d - MOUTH.from - 1) / (MOUTH.to - MOUTH.from - 1)) * 1.8)
 /** Half the width of the ramp, so many metres along the way: broad where one comes onto it, and before the ring. */
 export const rampHalf = (d: number): number => Math.min(3.2, Math.max(1.35, 3.2 - (d - 273) * 0.3, Math.min(2, 1.35 + (d - 285) * 0.25)))
+/** From this one on nobody gets through with W alone. */
+export const STORM = ACTS.findIndex((a) => a.id === 'cloud')
 /** Half the width of the way there, `d` metres along it. */
 export const halfAt = (k: number, d: number): number => (k < 0 ? 4 : ACTS[k]!.id === 'ramp' ? rampHalf(d) : ACTS[k]!.id === 'planks' ? plankHalf(d) : ACTS[k]!.half)
 export const actAt = (d: number): number => ACTS.findIndex((a) => d >= a.from && d <= a.to)
@@ -40,21 +44,39 @@ export interface Referee {
   steered: number
   /** An act has thrown him down although he is still over it: to the left or to the right. */
   lost?: -1 | 0 | 1
+  /** His falls up here of late, the latest last (spots.ts); how many of them near where he is now; and the tick at which he was back on his wheel after the last one. */
+  spills: Spill[]
+  again: number
+  rose: number
+  /** Where the highest act begins that he has ever come into, in metres along the way; 0: none yet. What he has reached stays his (isle/first/comers/scruff.ts). */
+  best: number
 }
+/** One fall: how far along the way, and when. */
+export interface Spill { d: number; tick: number }
 export const refereeOf = (s: State): Referee | undefined => s.cast[WAY_ID] as Referee | undefined
 
 /** So many ticks after he last pressed A or D he counts as somebody who does not steer. */
 const TRIES = 1200
 export const steersNot = (s: State, me: Referee): boolean => s.tick - me.steered >= TRIES
 const FORCE = 1.4, LOAD = 0.4
+/** For so many ticks nothing hits whoever is back on his wheel; what pushes him comes back little by little, from the first of these on. He had been knocked over four times in five seconds, always by the
+ * next tyre while he was getting up (a stranger, 2026-12-31). */
+const SPARES = { from: 60, to: 150 }
+export const spared = (s: State): boolean => !!s.fall || s.tick - (refereeOf(s)?.rose ?? -1e9) < SPARES.to
+const breath = (s: State): number => {
+  const me = refereeOf(s)
+  // Nobody creeps up the last two of them with W alone, from one breath to the next.
+  if (!me || (me.act >= STORM && steersNot(s, me))) return 1
+  return Math.max(0, Math.min(1, (s.tick - me.rose - SPARES.from) / (SPARES.to - SPARES.from)))
+}
 /** In 1.0 everything pushes a quarter harder than in the beta, and comes so much sooner after what came before. */
 export const pace = (s: State): number => (gateOf(s)?.shut ? 1 : 1.25)
-/** How hard an act pushes: harder the more he carries on his head. From his second fall in it on a third less each time,
+/** How hard an act pushes: harder the more he carries on his head. From his second fall in it, or near where he is now, on a third less each time,
  * for whoever steers. */
 export function hard(s: State, i: number): number {
   const me = refereeOf(s)
-  const falls = me && !steersNot(s, me) ? me.falls[i] ?? 0 : 0
-  return FORCE * pace(s) * (1 + LOAD * heavy(s)) * (2 / 3) ** Math.max(0, falls - 1)
+  const falls = me && !steersNot(s, me) ? Math.max(me.falls[i] ?? 0, me.again) : 0
+  return FORCE * pace(s) * (1 + LOAD * heavy(s)) * (2 / 3) ** Math.max(0, falls - 1) * breath(s)
 }
 
 /** What a push of 1 does in a second: how it leans him over, and the more the farther he is over; turns him and carries him aside. Who leans against it lies in it: so far over, held so firmly. */
@@ -92,6 +114,11 @@ export function straightens(s: State, r: Wheel, k: number, yaw: number, aside: n
   // On something narrow at once: there a key is a step to the side, and no more.
   if (ago < 100) r.yaw += (off * (ACTS[k]?.both ? 4 : 1.6)) / 60
   if (helps) r.yaw += ((off + Math.max(-0.5, Math.min(0.5, (aside / (ACTS[k]?.half ?? 4)) * 0.6))) * 0.9 * helps) / 60
+}
+
+/** Whoever has fallen here before comes upright again sooner, and does not see why; not against a key that wants him over. */
+export function rights(r: Wheel, again: number): void {
+  if (again > 1 && !r.air) r.leanV -= (r.lean * 5 * Math.min(2, again - 1) * (1 - Math.max(0, r.shift * Math.sign(r.lean)))) / 60
 }
 
 /** He is a little quicker on his feet here than on the roads below: a key leans him sooner. */

@@ -4,7 +4,7 @@ import { add, box, cross, hex, mix3, mul, stamp, type Sink, sub, turned, unit } 
 import { knock, say } from '../../../ride'
 import { wrap } from '../../../ride/tuning'
 import { STUFF, type Actor, type Site, type State, type V3 } from '../../../types'
-import { ACTS, hard, lively, pace, refereeOf } from './acts'
+import { ACTS, hard, lively, pace, refereeOf, spared } from './acts'
 import { beside, locate } from './route'
 
 // The last bit of the storm lives up here. It is glad that somebody has come, and keeps right over him. Where it has rained the road is like ice: he slides where
@@ -59,7 +59,7 @@ const cloud: Actor<Me> = {
       s.slick = [...(s.slick ?? []), { at, r: T.wet, grip: T.grip + 0.5 * Math.max(0, 1 - hard(s, K)), till: s.tick + 540 }]
     }
     const out = Math.sign(Math.cos(r.yaw - here.yaw) || 1)
-    if (since < 0.5 / 60) {
+    if (since < 0.5 / 60 && !spared(s)) {
       // In 1.0 it comes sooner and is no stronger: slow hands had fallen here four times.
       const much = hard(s, K) / pace(s)
       r.side += out * COLD.blows * much

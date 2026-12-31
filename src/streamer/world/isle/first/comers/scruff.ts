@@ -1,3 +1,9 @@
+import { Sink, stamp, turned } from '../../../../deadwatch/ending/mesh'
+import { onTrack } from '../../../places/heap/ball'
+import { JOY, refereeOf } from '../../../places/heap/way/acts'
+import { beside, locate, ROUTE, yawOf } from '../../../places/heap/way/route'
+import { asks, lifted } from '../../../places/heap/way/spots'
+import { marked } from '../../../places/plate/pointer'
 import { along, LONG, whereOn } from '../../../places/ring/road'
 import { say } from '../../../ride/moments'
 import { newWheel } from '../../../ride/state'
@@ -7,13 +13,19 @@ import type { Eye, State, V3, Wheel, World } from '../../../types'
 import { cursorOf } from '../../cursor/state'
 import { ease } from '../../cursor/arrow'
 import { DOWN, go, press } from '../../cursor/hand'
+import { drawTag } from '../../cursor/menu'
 import { storyOf } from '../../story/story'
 import type { Comer, ComerKind } from '../comers'
 import { byHim, flat, isFree } from '../feet'
 import { now, secs } from './move'
 
-// He rolls towards the sea, and steers nowhere; or he is in it already and does not get out. Then the arrow takes him by the scruff, cheese and all, and sets him back on the road. It does not
-// say why. It tidies up.
+// The arrow takes him by the scruff, cheese and all, and sets him down somewhere else. It does not say why. It tidies up.
+//
+//   home    he rolls towards the sea and steers nowhere, or he is in it already and does not get out: back on the road
+//   over    he has fallen at one spot of the way up again and again: over that, and it looks innocent. Whoever has never steered hangs there until he does
+//   up      he has been up there and is back at the doormat: up to where he had got. Only if he stands still on the mat or squeaks there; it waits, and he may ride as well
+//
+// It never takes him down the mountain. It had, after three falls: "NO! That was my mountain, the highest I ever was." (a stranger, 2026-12-31)
 
 /** While it has him: State.held. */
 const SCRUFF = 'scruff'
@@ -24,17 +36,31 @@ const seaAhead = (s: State, w: World): boolean => [0.7, 1.1, 1.5].some((t) => {
   const p = byHim(s, Math.max(3, s.ride.v) * t, 0), water = waterAt(w, p[0], p[2])
   return water !== null && (w.solid.under(p[0], s.ride.at[1] + 1.5, p[2])?.y ?? -9) < water - 0.7
 })
-/** Whoever holds a key to the side knows where he wants to go. And whoever holds only W up the mountain is thrown off it again and again: after so many times it takes him down to the road. */
-const THROWS = 3
-export function lostAt(s: State, w: World, { steered, thrown, lifted }: { steered: number; thrown: number; lifted: number }): boolean {
+/** It has nothing else in hand. */
+const idles = (s: State): boolean => {
   const c = cursorOf(s)
-  if (!c?.on || c.play || c.chase || c.glass || !isFreeOrSwims(s) || s.place === 'coast' || s.tick - lifted < 60 * 20) return false
+  return !!c?.on && !c.play && !c.chase && !c.glass
+}
+/** Whoever holds a key to the side knows where he wants to go. */
+export function lostAt(s: State, w: World, { steered, lifted }: { steered: number; lifted: number }): boolean {
+  if (!idles(s) || !isFreeOrSwims(s) || s.place === 'coast' || s.place === 'heap' || s.tick - lifted < 60 * 20) return false
   const r = s.ride as Wheel
-  if (s.place === 'heap') return thrown >= THROWS && !r.air
   // The ring road leads him over its bridges by itself, and the rag road round its bends, each of which has the sea before it; and while the window is open the arrow is up there.
   if (Math.hypot(r.at[0], r.at[2]) < 120 || storyOf(s)?.show || (s.place === 'runner' && r.at[1] > 5) || (r.wet < 0.1 && Math.abs(whereOn(r.at[0], r.at[2]).side) < 4.6)) return false
   return r.wet > 0.5 ? (r.log ?? 0) > 0.1 || s.tick - steered > 60 * 2.5 : !r.air && r.v > 2 && s.tick - steered > 60 * 1.6 && seaAhead(s, w)
 }
+/** On the mountain it has something to do for him: over the spot, or up to where he was. */
+export function helps(s: State): boolean {
+  if (!idles(s) || !isFree(s) || s.ride.air || storyOf(s)?.show) return false
+  return !!asks(s) || (offers(s) && flat(MAT.at, s.ride.at) < MAT.near)
+}
+/** The doormat (places/heap/mat.ts): half of it along x and z; from so near it waits over it, and so far off or so far up the road it has waited in vain. */
+const MAT = { at: [12.2, 7.3, 95.1] as V3, half: [8.6, 3] as const, near: 24, gone: 38, past: 38 }
+/** He has been farther up than the first slope. */
+const offers = (s: State): boolean => (refereeOf(s)?.best ?? 0) > JOY.to
+const onMat = ([x, , z]: V3): boolean => Math.abs(x - MAT.at[0]) < MAT.half[0] + 0.8 && Math.abs(z - MAT.at[2]) < MAT.half[1] + 1.2
+/** He stands: slower than this for so many ticks. */
+const STILL = { v: 0.9, ticks: 24 }
 const isFreeOrSwims = (s: State): boolean => isFree(s) || (s.ride.kind === 'wheel' && s.ride.wet >= 0.3 && !s.fall && !s.held && !s.rail)
 
 /** Back on the ring road, where he is nearest to it, and on he goes the way he went. */
@@ -50,9 +76,42 @@ export function scruffEye(s: State, own: Eye): Eye | null {
   return { ...own, at: [at[0] + (dx / l) * 13, at[1] + 2.4, at[2] + (dz / l) * 13], aim: [at[0], at[1] + 4.6, at[2]], up: [0, 1, 0], wide: 0.94 }
 }
 const from = (c: Comer): V3 => [c.yaw, c.v, c.hop]
+/** So long it holds whoever has never steered, over the edge, and swings him: until he presses A or D. And metres a second along the way up, and so long at least and at most. */
+const HELD = 3, FLIES = { v: 62, least: 1.9, most: 4.6, out: 8, high: 7 }
+/** How long it looks as if nothing had been. */
+const WHISTLES = 1.7
+
+/** Where it carries him `k` of the way: straight there, or round the mountain over the road he came. */
+function carried(c: Comer, k: number, u: number): V3 {
+  const a = from(c), arc = Math.sin(Math.PI * Math.min(1, u * 1.02)) ** 0.7
+  if (c.goes?.how !== 'up') return [a[0] + (c.at[0] - a[0]) * k, a[1] + (c.at[1] - a[1]) * k + 7 * arc, a[2] + (c.at[2] - a[2]) * k]
+  const { d, to } = c.goes, p = beside(d + (to - d) * k, FLIES.out * arc, FLIES.high * arc), near = Math.max(0, 1 - k * 9), there = Math.max(0, k * 9 - 8)
+  return [0, 1, 2].map((i) => p[i]! + (a[i]! - beside(d)[i]!) * near + (c.at[i]! - beside(to)[i]!) * there) as unknown as V3
+}
+/** Over the mat, its point down, tapping: here. */
+function waits(c: Comer, s: State): boolean {
+  const me = cursorOf(s)!, { at, v } = s.ride
+  if (!idles(s) || s.held || storyOf(s)?.show || flat(at, MAT.at) > MAT.gone || (locate(at, 6)?.d ?? 0) > MAT.past) return false
+  if (!me.move) me.at = [MAT.at[0], MAT.at[1] + 5.2 + 0.35 * Math.sin(secs(c, s) * 5), MAT.at[2]]
+  // For how long he has stood still there.
+  c.m = onMat(at) && Math.abs(v) < STILL.v && isFree(s) ? c.m + 1 : 0
+  if (c.m < STILL.ticks && !(onMat(at) && isFree(s) && s.moments.some((m) => m.tick >= s.tick - 1 && m.kind === 'squeak'))) return true
+  const to = refereeOf(s)!.best
+  c.goes = { how: 'up', d: locate(at, 30)?.d ?? 20, to, waits: false }
+  now(c, s, 'comes')
+  go(me, s, byHim(s, s.ride.v * GRABS, 0, 3.6), DOWN, GRABS)
+  return true
+}
+
 export const scruff: ComerKind = {
   can: () => true,
   begin(c, s) {
+    const over = s.place === 'heap' ? asks(s) : null
+    if (!over && offers(s) && flat(MAT.at, s.ride.at) < MAT.near) {
+      Object.assign(c, { does: 'waits', m: 0 })
+      return go(cursorOf(s)!, s, [MAT.at[0], MAT.at[1] + 5.2, MAT.at[2]], DOWN)
+    }
+    if (over) c.goes = { how: 'over', d: 0, to: over.to.d, waits: over.waits }
     c.does = 'comes'
     go(cursorOf(s)!, s, byHim(s, s.ride.v * GRABS, 0, 3.6), DOWN, GRABS)
   },
@@ -62,26 +121,43 @@ export const scruff: ComerKind = {
     const r = s.ride, t = secs(c, s)
     // It has nothing else on its mind (cursor/mind.ts).
     me.rest = s.tick
+    if (c.does === 'waits') return waits(c, s)
+    if (c.does === 'whistles') return whistles(c, s, t)
     if (c.does === 'comes') {
       if (t < GRABS) return !s.fall
       if (s.fall || s.held) return false
+      const there = c.goes ? { ...(c.goes.how === 'over' ? asks(s)?.to ?? seatAt(c.goes.to) : seatAt(c.goes.to)) } : home(s, w)
       me.move = null
       press(me, s, true)
       s.held = SCRUFF
       s.act = { kind: 'hang', tick: s.tick }
       // Where he was, kept in what this one does not need.
-      Object.assign(c, { at: home(s, w).at, m: home(s, w).yaw, yaw: r.at[0], v: r.at[1], hop: r.at[2] })
+      Object.assign(c, { at: there.at, m: there.yaw, yaw: r.at[0], v: r.at[1], hop: r.at[2] })
       Object.assign(r, { v: 0, side: 0, vy: 0, leanV: 0, crouch: 0, wait: null, wet: 0, air: 0, trouble: 0, danger: 0, log: undefined })
-      now(c, s, 'hangs')
+      if (c.goes) lifted(s)
+      now(c, s, c.goes?.waits ? 'holds' : 'hangs')
       say(s, 'startled', 3, r.at, 1)
       return true
     }
     if (s.held !== SCRUFF) return false
-    const a = from(c), long = clamp(flat(a, c.at) / 30, 1.5, HANGS), u = clamp(t / long), k = ease(u), up = 7 * Math.sin(Math.PI * Math.min(1, u * 1.02)) ** 0.7
-    const at: V3 = [a[0] + (c.at[0] - a[0]) * k, a[1] + (c.at[1] - a[1]) * k + up, a[2] + (c.at[2] - a[2]) * k]
-    // He swings.
+    if (c.does === 'holds') {
+      // He has never steered. It has time.
+      const u = ease(clamp(t / 0.5))
+      r.lean = 0.3 * Math.sin(t * 3.2) * u
+      r.at = [c.yaw, c.v + HELD * u, c.hop]
+      me.at = [r.at[0], r.at[1] + 3.5, r.at[2]]
+      if (t < 0.6 || Math.abs(s.input.lean) < 0.3) return true
+      Object.assign(c, { v: r.at[1] })
+      now(c, s, 'hangs')
+      say(s, 'glad', 2, r.at, 1)
+      return true
+    }
+    const a = from(c), up = c.goes?.how === 'up'
+    const long = up ? clamp((c.goes!.to - c.goes!.d) / FLIES.v, FLIES.least, FLIES.most) : clamp(flat(a, c.at) / 30, 1.5, HANGS), u = clamp(t / long), k = ease(u)
+    const at = carried(c, k, u)
+    // He swings, and looks where he is carried.
     r.lean = 0.34 * Math.sin(t * 6.5) * (1 - k * 0.6)
-    r.yaw = wrap(r.yaw + wrap(c.m - r.yaw) * 0.05)
+    r.yaw = wrap(r.yaw + wrap((up && u < 0.8 ? Math.atan2(r.at[2] - at[2], at[0] - r.at[0]) : c.m) - r.yaw) * (up ? 0.12 : 0.05))
     r.at = at
     me.at = [at[0], at[1] + 3.5, at[2]]
     if (u < 1) return true
@@ -92,7 +168,37 @@ export const scruff: ComerKind = {
     s.ride = { ...fresh, radius: r.radius, body: r.body, v: 5, help: 60, turn: r.turn }
     s.safe = { at: c.at, yaw: c.m }
     say(s, 'letgo', 2, r.at, 1)
+    if (c.goes) {
+      lifted(s)
+      now(c, s, 'whistles')
+      return true
+    }
     go(me, s, [c.at[0], c.at[1] + 9, c.at[2]], 0, 0.3)
     return false
   },
+  draw(c, sink, s, shot) {
+    if (c.does !== 'waits') return
+    // The mat is marked, as something one can drop a thing on; and what happens then stands over it.
+    const t = secs(c, s), [x, y, z] = MAT.at
+    marked(sink, turned([x, y + 0.25, z], 0.03), [MAT.half[0] + 0.5, 0.12, MAT.half[1] + 0.5], s.tick / 60, undefined, 0.09)
+    sign.clear()
+    const at: V3 = [x, y + 3.3, z - 1]
+    drawTag(sign, [0, 0, 0], [shot.at[0] - at[0], 0, shot.at[2] - at[2]], 'Put Back', Math.min(t, 1), 9)
+    stamp(sink, sign, turned(at, 0), 2.5)
+  },
 }
+const sign = new Sink()
+const seatAt = (d: number): { at: V3; yaw: number } => ({ at: beside(d), yaw: yawOf(onTrack(ROUTE, d + 3).go) })
+/** It was not here. It looks at the sky, a little way off, and whistles. */
+function whistles(c: Comer, s: State, t: number): boolean {
+  const me = cursorOf(s)!, here = locate(s.ride.at, 12)
+  if (t >= WHISTLES || s.fall || s.held || !here) return false
+  // Along with him, on the outer side, where he does not ride into it.
+  const p = beside(here.d + 7, 6.5, 5.5)
+  if (t < 1 / 60) go(me, s, p, 0, 0.25)
+  else if (!me.move) Object.assign(me, { at: p, over: 0.22 * Math.sin(t * 7) })
+  const n = Math.floor((t - 0.35) / 0.24)
+  if (n >= 0 && n < TUNE.length && Math.floor((t - 0.35 - 1 / 60) / 0.24) < n) say(s, 'note', 1, me.at, 0.7, `bird:${TUNE[n]}`)
+  return true
+}
+const TUNE = [79, 76, 72, 76, 79]
