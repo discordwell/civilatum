@@ -8,7 +8,7 @@ import { along, LONG } from './road'
 
 // What stands beside the road between the big things, one every 30 m: nothing one has to do, only something to look at.
 
-const leaf = hex(0x2fae5c)
+const leaf = hex(0x1c7a40)
 /** It was not made in time, so it is a green cone with TREE on it. He can knock it over. */
 const TREE: LooseKind = {
   id: 'tree cone', shape: 'post', half: [1.25, 1.9, 1.25], mass: 0.35, bounce: 0.2, noise: 'cone', back: 40,
