@@ -186,6 +186,8 @@ describe('the way up the Heap', () => {
     run(s, (q) => ({ drive: 1, lean: q.tick % 300 > 200 ? 1 : 0 }), 14, (q) => {
       const { at: from, aim } = eyeOf(w, q, 16 / 9, false, (own) => bigCheese.eye!(q.game as Rules, q, w, own, 16 / 9)), here = locate(q.fall ? q.fall.him.at : q.ride.at)
       if (!here || here.d < ACTS[4]!.from + 2 || here.d > ACTS[4]!.to) return false
+      // Whom something behind them has thrown flies past here with that one's eye.
+      if (q.fall && refereeOf(q)?.off && (refereeOf(q)!.off as { act?: number }).act !== 4) return false
       const [x, z] = [aim[0] - from[0], aim[2] - from[2]], l = Math.hypot(x, z), g = Math.hypot(here.go[0], here.go[2])
       // Within forty-five degrees of straight on.
       expect((x * here.go[0] + z * here.go[2]) / l / g, `at ${here.d.toFixed(0)} m`).toBeGreaterThan(0.7)
