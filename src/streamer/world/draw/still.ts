@@ -173,7 +173,9 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
   const airy: boolean[] = []
   /** Who has stepped out of the picture: how much of him is still there, 0 to 1, and how large he is else (the nine numbers of his axes). */
   const stepped = new Map<number, { k: number; own: Float32Array }>()
-  let stepsAt = 0
+  const hides = new Set<number>()
+  let small: Stand[] | null = null
+  let [stepsAt, looked] = [0, 0]
   return {
     *load(): Generator<void> {
       while (loading && !loading.next().done) yield
@@ -213,17 +215,23 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
       finish()
       const gone = Math.max(0, Math.min(10, tick - stepsAt))
       stepsAt = tick
-      const hides = new Set<number>()
-      if (him) {
-        const d = [him[0] - eye[0], him[1] - eye[1], him[2] - eye[2]] as const, long = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1
-        for (const k of kinds) for (const t of k.r < BY.least || k.r > BY.most ? [] : k.stands) {
-          if (Math.hypot(t.x - him[0], t.z - him[2]) > t.r + 14) continue
+      // Who is in the way it looks for every fourth tick; they go and come in every picture.
+      if (!him) hides.clear()
+      else if (tick - looked >= 4 || tick < looked) {
+        looked = tick
+        hides.clear()
+        const [dx, dy, dz] = [him[0] - eye[0], him[1] - eye[1], him[2] - eye[2]] as const, long = dx * dx + dy * dy + dz * dz || 1
+        small ??= kinds.filter((k) => k.r >= BY.least && k.r <= BY.most).flatMap((k) => k.stands)
+        for (const t of small) {
+          const ax = t.x - him[0], az = t.z - him[2], near = t.r + 14
+          if (ax * ax + az * az > near * near) continue
           for (let i = t.from; i < t.to; i++) {
-            const j = i * 4, [x, y, z, r] = [round[j]! - eye[0], round[j + 1]! - eye[1], round[j + 2]! - eye[2], round[j + 3]!]
-            const u = (x * d[0] + y * d[1] + z * d[2]) / long
+            const j = i * 4, x = round[j]! - eye[0], y = round[j + 1]! - eye[1], z = round[j + 2]! - eye[2], r = round[j + 3]!
+            const u = (x * dx + y * dy + z * dz) / long
             // What is before the lens counts as well; what he is at himself does not.
             if (u < -0.1 || u > 0.86 || r < BY.least || r > BY.most) continue
-            if (Math.hypot(x - d[0] * u, y - d[1] * u, z - d[2] * u) < r * 0.8 + 0.75 * Math.max(0.35, u)) hides.add(i)
+            const bx = x - dx * u, by = y - dy * u, bz = z - dz * u, room = r * 0.8 + 0.75 * Math.max(0.35, u)
+            if (bx * bx + by * by + bz * bz < room * room) hides.add(i)
           }
         }
       }
