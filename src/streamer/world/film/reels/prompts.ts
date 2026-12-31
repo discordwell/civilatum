@@ -8,7 +8,8 @@ export const prompts: Directed = {
     down: {
       at: 'heap.roll', long: 460, seed: 1, meets: [['bloom', 1], ['tonk', 365]],
       set(s) {
-        ;(s.game as Rules).day!.now = 0.42
+        // Up there the evening comes in a few seconds, and in the dark nobody reads what is on them.
+        ;(s.game as Rules).day = null
       },
       keys: () => () => ({ drive: 1 }),
     },
