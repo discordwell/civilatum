@@ -78,10 +78,14 @@ function over(w: World, e: Eye, him: V3): Eye {
   const y = heightAt(w.land, e.at[0], e.at[2]) + LEAST
   return y > e.at[1] && him[1] > heightAt(w.land, him[0], him[2]) - 1 ? { ...e, at: [e.at[0], y, e.at[2]] } : e
 }
+/** Nor does he slide to its edge while a place looks at something beside him: no farther from the middle than this. */
+const ASIDE = 0.32
 /** All of him is in it, from the foot of the cheese to the top of his hats, for every eye that comes near him and for one that a place makes out of his own and lifts. */
-function framed(w: World, own: Eye, s: State): Eye {
+function framed(w: World, own: Eye, s: State, shape: number): Eye {
   const e = own.near ? over(w, own, where(s)) : own
-  return !e.near || !rides(s) ? e : whole(e, s)
+  if (!e.near || !rides(s)) return e
+  const all = whole(e, s)
+  return e.both ? all : turned(all, where(s), shape, ASIDE, true)
 }
 const rides = (s: State): boolean => !s.fall && !s.hang && !s.held && !s.rail && !s.foot && s.ride.kind === 'wheel'
 /** A view in which he is small is for a moment: then it closes on him, whoever has lent it. Not one that is about somebody else as well (Eye.both). */
@@ -124,7 +128,7 @@ const open = (w: World, s: State, a: Eye, b: Eye): boolean => past(sightOf(w, s)
 const where = (s: State): V3 => (s.fall ? s.fall.him.at : s.ride.at)
 /** `own` is what he would see without; `game` what the game lends, which goes before any place. */
 export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean, game?: Eye | null): Eye {
-  if (!w.lenses.length && game === undefined) return framed(w, own, s)
+  if (!w.lenses.length && game === undefined) return framed(w, own, s, shape)
   const was = all.get(s)
   const tick = s.tick + (stood.get(s) ?? 0)
   const gone = was ? tick - was.tick : Infinity
@@ -144,7 +148,7 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
   if (now && now.lens !== 'game' && !s.held && !s.rail && (!shows(now.eye, heart, shape) || (past(see, heart, now.eye.at) < 1 && past(see, heart, own.at) === 1))) {
     if ((out += Math.min(9, gone)) > LOSES / DT) [lost, now, out] = [now.lens, null, 0]
   } else out = 0
-  const to = framed(w, now?.eye ?? own, s)
+  const to = framed(w, now?.eye ?? own, s, shape)
   const fresh = !was || gone < 0 || gone > 90
   let { since, blend, off } = fresh ? { since: 0, blend: 0, off: null as unknown as Apart } : was
   if (!fresh && now?.lens !== (was.on ?? undefined)) {

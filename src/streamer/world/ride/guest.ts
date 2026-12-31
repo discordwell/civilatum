@@ -10,7 +10,7 @@ import { DT, clamp, wrap } from './tuning'
 
 const T = {
   /** Seconds before the jump, as far as one can tell; the lens closes in so many; after so many from the jump on it lets go, and in so many it is back. */
-  before: 0.25, closes: 0.42, holds: 0.86, back: 0.8,
+  before: 0.25, closes: 0.5, holds: 0.86, back: 0.8,
   /** He may have turned right round meanwhile: it comes after him by no more than so many radians a second, and the last of it softly. */
   whirls: 1.9, softly: 3.2,
   /** While it lasts it turns by no more than this, in radians a second. */

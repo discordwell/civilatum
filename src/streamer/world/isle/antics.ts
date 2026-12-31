@@ -13,7 +13,7 @@ const LONG: Record<Trick, number> = { hops: 150, weaves: 200, ring: 170, wakes: 
 /** Ticks without anything to look at after which he does something; ticks between two hats he looks at. */
 const QUIET = 240, HATS = 45 * 60
 /** The ticks of it: he stands; reaches; the two jumps; how it makes him feel; and on. */
-const GAZE = { stands: 70, jumps: [130, 185], sad: 250, over: 330 } as const
+const GAZE = { stands: 70, jumps: [130, 185], sad: 250, over: 350, goes: 84 } as const
 
 export interface Play {
   /** The tick at which something last happened that one can see. */
@@ -128,7 +128,8 @@ const smooth = (u: number): number => { const v = Math.max(0, Math.min(1, u)); r
 export function gazeEye(p: Play | undefined, s: State, own: Eye): Eye | null {
   if (!p?.gaze?.eye) return null
   const age = s.tick - p.gaze.tick
-  const u = smooth((age - GAZE.stands + 20) / 46) * smooth((GAZE.over - age) / 46)
+  // At leisure, there and back: in half a second it had been a jump to whoever watched.
+  const u = smooth((age - GAZE.stands + 20) / GAZE.goes) * smooth((GAZE.over - age) / GAZE.goes)
   if (u <= 0) return null
   const [a, b] = [s.ride.at, p.gaze.at]
   const mid = between(a, b)

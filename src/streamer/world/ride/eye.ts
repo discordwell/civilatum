@@ -91,6 +91,8 @@ const VIEW = {
   after: 0.6,
   /** How soon it swings round behind him. */
   swing: 3.4,
+  /** By how much less when he only weaves. */
+  sways: 0.22,
   /** It keeps this far from everything. */
   room: 0.6,
   /** Nearer than this one sees nothing but his back: then it looks from wherever there is most room. And it never comes nearer than that. */
@@ -183,8 +185,9 @@ interface Cam {
   /** How far up he looks for him who has left the ground, in metres; and how steep it goes up, for one along. */
   gaze: number
   grade: number
-  /** How much it winds: how fast he turns, on the whole of the last second. */
+  /** How much it winds: how fast he turns, on the whole of the last second; and how much of that is the same way round. */
   winds: number
+  bent: number
   /** 1 while he lies in the road: then it looks at him, and not past him to where he is going. */
   down: number
   /** It looks over a hump: how much higher, in metres, and whether it has to. */
@@ -252,7 +255,7 @@ const apart = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2
 function begin(s: State, calm: boolean): Cam {
   const much = about(s, calm), stand = swayed(standOf(much), s.ride.at, calm ? 0 : 1 - much.topples, 1.78), aside = VIEWS[0].aside + stand.round
   return { tick: s.tick, gone: 0, yaw: facing(s) + aside, turning: 0, spin: 0, faced: facing(s), at: [...middle(s, towerHigh(s))], aside, view: 0, since: s.tick, cut: -99, hid: 0, back: stand.back, free: 99,
-    up: stand.up, high: stand.up, much, stand, goal: stand, gaze: 0, grade: 0, winds: 0, down: s.fall ? 1 : 0, peek: 0, blind: false, shape: 1.78, nod: 0, nodV: 0, rush: 0, lift: 0, drop: 0, wide: stand.wide, roll: 0, shake: 0, sky: 0, over: 1, out: 0, narrow: 0, low: 99, gate: null, push: [0, 0, 0], clear: [0, 0, 0],
+    up: stand.up, high: stand.up, much, stand, goal: stand, gaze: 0, grade: 0, winds: 0, bent: 0, down: s.fall ? 1 : 0, peek: 0, blind: false, shape: 1.78, nod: 0, nodV: 0, rush: 0, lift: 0, drop: 0, wide: stand.wide, roll: 0, shake: 0, sky: 0, over: 1, out: 0, narrow: 0, low: 99, gate: null, push: [0, 0, 0], clear: [0, 0, 0],
     dodge: [0, 0, 0], tall: towerHigh(s), left: stand.left, seen: s.tick }
 }
 /** How much of the slope it goes along with. */
@@ -337,6 +340,9 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number, calm: boolea
   const { flies, topples } = c.much, still = calm || falls || rail ? 0 : (1 - topples) * (1 - c.narrow)
   const bend = falls || rail ? 0 : bends(r) * (1 - topples)
   c.winds = ease(c.winds, Math.abs(bend), 1.2)
+  c.bent = ease(c.bent, bend, 1.2)
+  // Whoever swings to and fro goes straight on, and the picture does not swing with him: that had made somebody seasick who only watched.
+  const goes = mix(1, VIEW.sways, smooth((c.winds - 0.12) / 0.3) * (1 - smooth((Math.abs(c.bent) / (c.winds + 0.01) - 0.35) / 0.4)))
   const stand = (c.stand = swayed(standOf(c.much), s.ride.at, still, c.shape))
   c.goal = swayed(standOf(now), s.ride.at, still, c.shape)
   const m = middle(s, c.tall, loop, Math.min(c.back, c.free), topples)
@@ -365,9 +371,9 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number, calm: boolea
   const view = VIEWS[c.view]!
   c.aside = ease(c.aside, loop ? 1.3 : asideOf(c, view), loop ? 5 : 3)
   // Into the bend. Rolling backwards it waits where it is.
-  const lead = falls || rail ? 0 : -lean * VIEW.lead * clamp(v / 5) * (1 - topples)
+  const lead = falls || rail ? 0 : -lean * VIEW.lead * clamp(v / 5) * (1 - topples) * goes
   const to = wrap(face + c.aside + lead - c.yaw)
-  const swing = falls ? 1.2 : r.v < -0.5 ? 0.4 : (loop ? 6 : mix(VIEW.swing, 5, topples)) * mix(0.55, 1, clamp(v / 4))
+  const swing = falls ? 1.2 : r.v < -0.5 ? 0.4 : (loop ? 6 : mix(VIEW.swing, 5, topples)) * mix(0.55, 1, clamp(v / 4)) * goes
   const most = c.hid > VIEW.waits ? 5 : 2.6
   c.turning = ease(c.turning, clamp(to * (c.hid > 0 ? 8 : c.view ? Math.max(swing, 2.4) : swing), -most, most), 10)
   c.yaw = wrap(c.yaw + c.turning * dt)
@@ -384,7 +390,7 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number, calm: boolea
   c.sky = ease(c.sky, high, 3)
   c.wide = ease(c.wide, stand.wide + c.winds * VIEW.opens, 6)
   // He looks into the wide side of the picture: from his left he looks to its left.
-  c.left = ease(c.left, falls || loop ? 0.1 : stand.left * clamp(Math.sin(wrap(c.yaw - face)) * 5, -1, 1) - bend * VIEW.turns, 3)
+  c.left = ease(c.left, falls || loop ? 0.1 : stand.left * clamp(Math.sin(wrap(c.yaw - face)) * 5, -1, 1) - bend * VIEW.turns * goes, 3)
   c.roll = ease(c.roll, falls ? 0 : clamp(-lean * stand.leans, -stand.tilt, stand.tilt), 9)
   c.drop = ease(c.drop, falls || rail ? 0 : deep(w, r) * (1 - c.much.backs), 1.8)
   // Where the ground rises behind him it goes higher; but not onto a roof between the two.
