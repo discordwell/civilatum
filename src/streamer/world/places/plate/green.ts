@@ -1,4 +1,4 @@
-import { atIn, box, clamp, hex, mul, rod, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, box, clamp, hex, mul, rod, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { green as paint, tri } from '../../../roll/props/kit'
 import { greenPad } from '../../../roll/props/summit'
 import { flops, jelly, sways } from '../../cast/figures'
@@ -18,6 +18,11 @@ import { TOP } from './ground'
 // wanted to come along: "It taught me the wrong thing first", 2026-12-31.)
 
 const SIDE = 2, PAD_TOP = 0.65
+/** On his head it makes itself so small: as large as it stands on its pad it was larger than he is, and what one saw first in five of forty pictures (2026-12-31). */
+const SMALL = 0.62
+const grown = ({ o, x, y, z }: Frame, k: number): Frame => ({ o, x: mul(x, k), y: mul(y, k), z: mul(z, k) })
+/** How large it is now: it draws itself together as it hops up, and grows again as soon as it is off. */
+const sized = ({ does, t }: LiftPose): number => { const u = Math.min(1, t / 0.46); return does === 'rides' ? SMALL : does === 'hops' ? 1 - (1 - SMALL) * u * u : does === 'flies' || does === 'leaves' ? SMALL + (1 - SMALL) * u : 1 }
 /** Metres and metres a second: what frightens it, and what does not. */
 const FEAR = { near: 11, fast: 13 } as const, FOUND = 9
 const FAINTS = 10
@@ -61,9 +66,9 @@ export function greenThing(site: Site, x: number, z: number): void {
   const y = TOP + PAD_TOP
   const edge = 1.35
   const actor = lift({
-    id: 'green', at: [x + 1, z, Math.PI], y: 0, to: 'heap.gate', tall: SIDE, weight: 2, bubble: 2.9, want: mountain,
+    id: 'green', at: [x + 1, z, Math.PI], y: 0, to: 'heap.gate', tall: SIDE * SMALL, weight: 2, bubble: 2.9, want: mountain,
     // Up there it shakes all the more the nearer they are to going over, and its top is always a little behind.
-    draw: (s, p) => jelly(s, turned([0, runs(p) * 1.1, 0], 0), p.does !== 'rides' ? runs(p) * -0.3 + (runs(p) ? 0.12 : 0) : clamp(p.danger * 0.4 + p.high * -0.2 + 0.03 * Math.sin(p.now * 7), -0.3, 0.4),
+    draw: (s, p) => jelly(s, grown(turned([0, runs(p) * 1.1, 0], 0), sized(p)), p.does !== 'rides' ? runs(p) * -0.3 + (runs(p) ? 0.12 : 0) : clamp(p.danger * 0.4 + p.high * -0.2 + 0.03 * Math.sin(p.now * 7), -0.3, 0.4),
       [0.06 * Math.sin(p.now * 5.1) - 0.012 * p.v + 0.05 * p.danger * Math.sin(p.now * 47), 0.05 * Math.sin(p.now * 6.3) - 0.8 * p.lean, 0.03 * Math.sin(p.now * 3.7)]),
     rooted: true, ready: (me, s) => !!me.stop || (!own(me).faint && s.tick - own(me).left > own(me).long),
     step(me, s, w) { if (me.does === 'waits') alone(me, s, w) },

@@ -295,6 +295,8 @@ void main(){
   float here=ghost>0.?mix(ghost,.86,dived)+(1.-ghost)*.45*smoothstep(.45,.85,1.-e)*(1.-dived):1.-SOLID;
   // One finds him by his eyes, and black glass one looks through is a bubble.
   if(ghost>0.&&(K==Glass||K==Nose)) here=max(here,.92);
+  // What hides no more than the foot of his cheese hides that: a kerb of red bricks had looked like red glass (a stranger, 2026-12-31).
+  if(ghost>0.&&foot.w>0.&&heart.w>.5){ vec3 up_=heart.xyz-foot.xyz; here*=smoothstep(1.2,1.8,dot(P-foot.xyz,up_)/max(length(up_),.01)); }
 #if AS_OLD
   here=his;
 #else
