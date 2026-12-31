@@ -2,7 +2,7 @@ import { atIn, turned, type Frame, type RGB, type V3 } from '../../../deadwatch/
 import { clamp } from '../../../roll/math'
 import { block, lathe } from '../../../roll/props/kit'
 import { say } from '../../ride/moments'
-import { STUFF, type Actor, type Site } from '../../types'
+import { STUFF, type Actor, type Cone, type Site } from '../../types'
 import { edge, F, GATE } from './plan'
 import { beatOf, passes } from './quake'
 import { C, strut } from './shapes'
@@ -15,8 +15,15 @@ const HIGH = 21
 const MASTS: readonly (readonly [x: number, z: number])[] = [[267, -128], [241, -210.6], [184, -221.5], [126, -183], [201, -91.5]]
 const headOf = ([x, z]: readonly [number, number]): Frame => turned([x, F + HIGH, z], Math.atan2(-(-150 - z), 199 - x) - Math.PI / 2 + Math.PI, 0.34)
 const LAMPS: readonly V3[] = [-1, 0, 1].flatMap((i) => [-0.78, 0.78].map((j): V3 => [i * 1.62, j, 0.24]))
-const light: RGB = [3.4, 2.75, 1.9]
+const light: RGB = [2.5, 2.75, 3]
+/** Three of them do not look at the canvas but at the floor, where the way goes: a white pool of light each, and whoever rolls through it is the brightest thing here. Which mast, and where. */
+const POOLS: readonly (readonly [mast: number, x: number, z: number, r: number])[] = [[4, 157.5, -127.5, 5.6], [0, 197, -139.5, 5.6], [1, 221, -152, 5.6]]
 
+/** How bright number `i` is, 0 to 1: a tube like that needs a moment, and its plug is loose. */
+const burns = (me: Flood, i: number, tick: number): number => {
+  const t = tick - me.on[i]!
+  return !me.on[i] || t < 0 ? 0 : tick < me.out[i]! ? 0.1 : t < 22 ? (t % 7 < 3 ? 0.75 : 0.15) : clamp(0.7 + (t - 22) / 90)
+}
 interface Flood { /** For each the tick at which it went on, 0 for off; and until when its plug has no contact. */ on: number[]; out: number[]; away: boolean }
 export const flood: Actor<Flood> = {
   id: 'flips.flood', at: [199, F, -152], wakes: 190, seen: 330,
@@ -34,12 +41,14 @@ export const flood: Actor<Flood> = {
       if (passes(beat, m[0], m[1])) me.out[i] = s.tick + 9
     })
   },
+  lights: (me, s) => POOLS.flatMap(([i, x, z, r]): Cone[] => {
+    const k = burns(me, i, s.tick)
+    return k ? [{ at: [x, F, z], r, high: HIGH, hue: [1.25 * k, 1.3 * k, 1.36 * k], air: 0.22 * k }] : []
+  }),
   draw(me, sink, s) {
     MASTS.forEach((m, i) => {
-      const t = s.tick - me.on[i]!, f = headOf(m)
-      if (!me.on[i] || t < 0) return
-      // A tube like that needs a moment.
-      const much = s.tick < me.out[i]! ? 0.1 : t < 22 ? (t % 7 < 3 ? 0.75 : 0.15) : clamp(0.7 + (t - 22) / 90)
+      const much = burns(me, i, s.tick), f = headOf(m)
+      if (!much) return
       for (const [j, l] of LAMPS.entries()) {
         const k = much * (j === (i * 2 + 1) % 6 ? 0.25 : 1), n = 12, o = atIn(f, l)
         for (let a = 0; a < n; a++) {
