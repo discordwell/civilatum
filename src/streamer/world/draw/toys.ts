@@ -62,6 +62,8 @@ void main(){
   if(last>.001) bone(row,bones.z,last,a,b,c);
   vec4 p=vec4(point,1.);
   P=vec3(dot(a,p),dot(b,p),dot(c,p));
+  // A parachute of the dandelion clock that has flown is nowhere (alp/hats/flowers.ts).
+  if(int(made.x+.5)==${STUFFS.indexOf('down')}&&lines.z<=texelFetch(rig,ivec2(${LIT},row),0).a) P=vec3(a.w,b.w,c.w);
   // Squashed rubber has other normals than rubber that stands.
   vec3 x=vec3(a.x,b.x,c.x), y=vec3(a.y,b.y,c.y), z=vec3(a.z,b.z,c.z);
   N=cross(y,z)*normal.x+cross(z,x)*normal.y+cross(x,y)*normal.z;
