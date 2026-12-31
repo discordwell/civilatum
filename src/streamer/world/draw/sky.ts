@@ -35,10 +35,10 @@ ${LIGHT}
 ${HEAVEN}
 float hash(float n){ return fract(sin(mod(n,1013.)*12.9898)*43758.5453); }
 vec3 blots(vec2 p){ return textureLod(marks,vec3(p,${BLOTS}.),0.).rgb; }
-/** What the dice say for a cloud: whole numbers, for every card has its own idea of the sine of a large one, and with that each of them had other clouds. This roll was chosen: the three that look
- * like something are there, and the large ones hang all round. */
+/** What the dice say for a cloud: whole numbers, for every card has its own idea of the sine of a large one, and with that each of them had other clouds. This roll was chosen out of thousands: the three that
+ * look like something are there, the large ones hang all round, and none hides what a place wants to show (the gull on the runner's fence is as white as they are). */
 float rolled(int own, int what){
-  uint v=uint(own*16+what+34014*4096)*747796405u+2891336453u;
+  uint v=uint(own*16+what+124986*4096)*747796405u+2891336453u;
   v=((v>>((v>>28u)+4u))^v)*277803737u;
   return float(((v>>22u)^v)>>8u)/16777215.;
 }
