@@ -9,9 +9,9 @@ const HALVES = 6
 /** How wide the lens is open: pixels a far light is blurred by, of 1080 rows, for a thing one metre away that is sharp, at a usual angle; and the most. While he rides it
  * is nearly closed, for one reads what stands on the boards; only close to him it opens. */
 const OPEN = 34, MOST = 15
-/** Where he takes less of the picture's height than the first it opens, and all the way at the second, so that he is found in all that lies about: twice as far off as he is it is soft by three or four pixels then,
- * and nothing nearer than that. He is so many metres high with his wheel. */
-const FINDS = { from: 0.4, to: 0.27, by: 8.5, tall: 4 }
+/** Where he takes less of the picture's height than the first it opens, and all the way at the second, so that he is found in all that lies about: twice as far off as he is it is soft by two pixels then,
+ * and nothing nearer than that. More of it looked like a fault. He is so many metres high with his wheel. */
+const FINDS = { from: 0.36, to: 0.24, by: 5, tall: 4 }
 
 export interface Lens {
   /** Metres to what is sharp, how wide it is open, the most it blurs, and 1 if it blurs what is nearer too. */

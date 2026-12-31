@@ -48,14 +48,14 @@ interface Stand {
   tilt: number
 }
 const STANDS = {
-  rolls: { back: 6.4, up: 0.7, wide: 1.05, round: 0.1, over: 0.45, left: 0.24, leans: 0.15, tilt: 0.09 },
+  rolls: { back: 6.3, up: 0.7, wide: 1.05, round: 0.1, over: 0.45, left: 0.24, leans: 0.15, tilt: 0.09 },
   /** He stands about: a longer lens, and more of his cheek. */
   waits: { back: 7.2, up: 0.5, wide: 0.95, round: 0.22, over: 0.5, left: 0.24, leans: 0.15, tilt: 0.09 },
   fast: { back: 7.7, up: 0.35, wide: 1.2, round: 0.12, over: 0.4, left: 0.22, leans: 0.15, tilt: 0.09 },
   /** Off the ground: down where he has left it, and all of the sky round him. */
   flies: { back: 6.5, up: -0.1, wide: 1.12, round: 0, over: 1, left: 0.16, leans: 0, tilt: 0 },
   /** Backwards: from far enough and high enough that one sees what he rolls into, for that lies this side of him. */
-  backs: { back: 8, up: 4.6, wide: 1.12, round: -0.1, over: -6.6, left: 0.1, leans: 0.1, tilt: 0.06 },
+  backs: { back: 8.2, up: 4, wide: 1.16, round: -0.1, over: -5.4, left: 0.1, leans: 0.1, tilt: 0.06 },
   /** All but over: no farther round than this, or left would not be left any more. */
   topples: { back: 4, up: 0.15, wide: 1, round: 0.38, over: 0.35, left: 0.24, leans: 0.42, tilt: 0.19 },
 } satisfies Record<string, Stand>
@@ -375,7 +375,7 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number, calm: boolea
   const parted = falls ? Math.min(6, apart(heart(s), s.fall!.thing.at)) : 0
   // The faster he rolls back the farther off it has to be, to see where.
   const rolls = Math.max(0, -r.v - 3) * c.much.backs
-  const far = (falls ? 6.6 + parted * 0.55 : loop ? 19 : stand.back + c.winds * VIEW.bends + c.drop * 2.4 * (1 - topples) + c.tall * 0.9 - r.crouch * 0.5 + (rail ? 3.2 : 0) + rolls * 0.9) * (s.feel ?? FEEL).camera
+  const far = (falls ? 6.6 + parted * 0.55 : loop ? 19 : stand.back + c.winds * VIEW.bends + c.drop * 2.4 * (1 - topples) + c.tall * 0.55 - r.crouch * 0.5 + (rail ? 2.6 : 0) + rolls * 0.9) * (s.feel ?? FEEL).camera
   c.back = ease(c.back, far * (loop ? 1 : closer(c, view)), falls || loop ? 3.5 : mix(2, 9, topples))
   // High up in the air it looks down past him, at where he is going to land.
   const high = falls && s.fall!.shot || r.soft ? clamp((m[1] - (w.solid.under(m[0], m[1], m[2])?.y ?? 0) - 8) / 20) : 0
