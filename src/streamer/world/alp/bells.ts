@@ -33,8 +33,8 @@ export interface BellActor extends Actor<BellMe> { bell: Bell }
 export const TWELVE = ['yard', 'garden', 'hens', 'mill', 'edge', 'fall', 'tree', 'hives', 'wood', 'greg', 'cairn', 'hut'] as const
 export const GREAT = 'great'
 export const BELLS = 'bell.'
-/** So near he rings it, besides its own size. */
-const REACH = 2.6
+/** So near he rings it, besides its own size; and whoever is right under it stretches so far. The one on the ridge had hung half a metre over his helmet, and he had stood under it for good (whole.check, 2026-12-31). */
+const REACH = 2.6, STRETCH = 1.3
 
 // ---- the bells of a world
 
@@ -202,7 +202,7 @@ export function bell(site: Site, b: Bell, rest = false): boolean {
     id: BELLS + b.id, at: b.at, bell: b, wakes: 1e4, seen: 480,
     begin: () => ({ rang: 0, near: false, swing: 0, v: 0, clap: 0, clapV: 0, tied: 0 }),
     step(me, s) {
-      const o = middleOf(s, b), r = s.ride, him = s.fall?.him.at ?? add(r.at, [0, 2, 0]), far = Math.hypot(...sub(him, o))
+      const o = middleOf(s, b), r = s.ride, him = s.fall?.him.at ?? add(r.at, [0, 2, 0]), up = o[1] - him[1], far = Math.hypot(him[0] - o[0], Math.max(0, Math.abs(up) - (up > 0 ? STRETCH : 0)), him[2] - o[2])
       const reach = REACH + size * 0.4 + (told(s).help?.id === b.id ? told(s).help!.more : 0), comes = far < reach && !me.near
       me.near = far < reach + (me.near ? 0.8 : 0)
       if (comes && (!me.rang || s.tick - me.rang > 45)) {
