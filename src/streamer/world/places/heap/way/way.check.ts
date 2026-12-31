@@ -85,6 +85,7 @@ function climb(name: string, seed: number): Ride {
   s.ride.v = 6
   const r = s.game as Rules, me = hands[name]!(seed)
   const out: Ride = { seed, time: 0, there: false, falls: [], saves: 0, spot: 0, lost: 0, back: 0, off: 0, taken: '', end: '', fallen: 0, unseen: 0, longest: 0, hops: 0, turned: 0 }
+  let why = ''
   let [best, far, fell, since, unseen, held, left] = [-99, 0, false, 0, 0, '', -999]
   for (;;) {
     const keys = game.input!(r, s, world, me(s))
@@ -109,6 +110,8 @@ function climb(name: string, seed: number): Ride {
         const gone = !at || at.x < 20 || at.x > W - 20 || at.y < 14 || at.y > H - 14 || !!world.solid.ray(him, eye.at, false, true)
         out.fallen++
         out.unseen += Number(gone)
+        if (process.env.V && !gone && unseen * EACH > 8) console.log(`${name} ${seed}: tick ${s.tick} he had not been in the picture for ${((unseen * EACH) / 60).toFixed(2)} s, ${why}, at ${here?.d.toFixed(0)} m, ${s.fall?.kind ?? s.held ?? 'he rolls'}`)
+        why = !at ? 'behind the eye' : at.x < 20 || at.x > W - 20 || at.y < 14 || at.y > H - 14 ? `past its edge (${at.x.toFixed(0)}, ${at.y.toFixed(0)})` : 'behind something'
         unseen = gone ? unseen + 1 : 0
         out.longest = Math.max(out.longest, unseen)
       }

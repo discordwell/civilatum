@@ -48,12 +48,17 @@ export interface Referee {
   spills: Spill[]
   again: number
   rose: number
+  /** When he last faced up the road, or across it. */
+  up: number
   /** Where the highest act begins that he has ever come into, in metres along the way; 0: none yet. What he has reached stays his (isle/first/comers/scruff.ts). */
   best: number
 }
 /** One fall: how far along the way, and when. */
 export interface Spill { d: number; tick: number }
 export const refereeOf = (s: State): Referee | undefined => s.cast[WAY_ID] as Referee | undefined
+/** He has faced down the road for so many ticks that he means it: else he has only been spun round, and gets up with his face up the road. */
+const TURNED = 60
+export const goesDown = (s: State): boolean => s.tick - (refereeOf(s)?.up ?? s.tick) > TURNED
 
 /** So many ticks after he last pressed A or D he counts as somebody who does not steer. */
 const TRIES = 1200

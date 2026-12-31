@@ -105,7 +105,7 @@ const tyres: Actor<Me> = {
 const near = partOf(tyre), far = partOf(tyre, true)
 /** Never down the middle: there is always a side on which it does not come. */
 const sided = (aside: number): number => (Math.abs(aside) < T.side ? (Math.sign(aside) || 1) * T.side : aside)
-const dark = hex(0x2a2433), warn = hex(0xffbd17)
+const dark = hex(0x4c4159), warn = hex(0xffbd17)
 /** Where it comes down next, and next after that: a dark spot on the road with a yellow rim, as wide as it is, that closes as it falls. */
 function lands(sink: Sink, t: Rolls, v: number): void {
   const u = ((t.age / 60) % T.hop) / T.hop

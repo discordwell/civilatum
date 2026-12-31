@@ -3,9 +3,9 @@ import { say } from '../../../ride'
 import { holdsOn } from '../../../ride/hang'
 import { wrap } from '../../../ride/tuning'
 import { edgeOf } from '../../../ride/wheel'
-import { ACTS, actAt, halfAt, JOY, type Referee, refereeOf, rights, steersNot, STORM, straightens, lively, WAY_ID } from './acts'
+import { ACTS, actAt, goesDown, halfAt, JOY, type Referee, refereeOf, rights, steersNot, STORM, straightens, lively, WAY_ID } from './acts'
 import { type Catcher, catchersOf, gives } from './catchers'
-import { watched } from './eye'
+import { looksFrom, watched } from './eye'
 import { type Here, locate, ROUTE, yawOf } from './route'
 import { beforeAct, behindAct, goesOn, near, offIt, type Seat, spills } from './spots'
 import { begin, onward, step, type Off } from './thrown'
@@ -13,14 +13,14 @@ import { onTrack } from '../ball'
 
 // He who sees that somebody has gone over the edge, has him thrown back, and counts.
 
-/** `up`: when he last faced up the road, or across it. `fell`: he lies there. `keys`: for how many ticks he has held D, or A (less than 0). */
-type Me = Referee & { off: Off | null; up: number; fell: boolean; keys: number }
+/** `fell`: he lies there. `keys`: for how many ticks he has held D, or A (less than 0). */
+type Me = Referee & { off: Off | null; fell: boolean; keys: number }
 /** So far past the edge of the road he is over it: at once if he is falling that way, and else where the ground drops away. Whoever has caught himself out there rolls back on. */
 const OVER = { tipping: 0.9, upright: 2.3, tips: 0.35 }
 /** Who was not on it within so many ticks has not come from there; and past the last act nobody is over any edge, in metres. */
 const ON = 200, LAST = ACTS.at(-1)!.to + 4
-/** Whoever has faced down the road for so many ticks wants to go down, and may leave it where he likes; before that he has only spun round. After so many he is at least set down again as he faced. */
-const DOWN = 240, TURNED = 60
+/** Whoever has faced down the road for so many ticks wants to go down, and may leave it where he likes; before that he has only spun round, or is at least set down again as he faced (acts.ts, `goesDown`). */
+const DOWN = 240
 /** Whoever points so far out over its edge, in radians, has held the key there for so many ticks, and does not let go of it while he falls, wants off: what has caught him throws him on down, and there
  * he rides on. "No way out but forward" (a stranger, 2026-12-31). A key held too long is no wish: whoever has only steered too far lets go of it as he falls. And not off the last two acts: too much would be lost. */
 const OUT = 0.4, HOLDS = 12
@@ -87,10 +87,10 @@ const referee: Actor<Me> = {
       return
     }
     const inBite = here.d > BITE.from && here.d < BITE.to && here.aside > BITE.inner && here.aside < BITE.outer && high < -BITE.deep
-    if (inBite && !s.fall && !s.ride.air) return over(me, s, ACTS.length - 1, here)
+    if (inBite && !s.fall && !s.ride.air) return over(me, s, w, ACTS.length - 1, here)
     if (here.d > RING.from && here.d < RING.to && high < -DEEP && me.act === ACTS.length - 1 && s.tick - me.on < ON && !down) {
       me.falls[me.act]++
-      return over(me, s, me.act, here)
+      return over(me, s, w, me.act, here)
     }
     // Up the mountain beside the road there is nothing, until the terrace: it turns him round again.
     if (here.d > ACTS[0]!.from && here.d < ACTS.at(-2)!.to && !s.fall && here.aside < -half - 0.6 && Math.abs(high) < 7 && !ACTS[k]?.both && !down) s.ride.yaw += (wrap(here.yaw - 0.55 - s.ride.yaw) * 2.6) / 60
@@ -107,15 +107,15 @@ const referee: Actor<Me> = {
     const flies = both && !s.fall && s.ride.air > 0 && (up || high > 0.25)
     if (!lost && !hole && (s.tick - me.on > ON || here.d > LAST || down || flies || (inward && !both) || (!deep && Math.abs(here.aside) < (both ? half + 0.4 : edge)) || me.act < 0 || here.d < ACTS[0]!.from)) return void (down && (me.on = -1e4))
     // Behind an act he is through it: he goes on from there.
-    if (k < 0 && here.d > ACTS[me.act]!.to) return over(me, s, me.act, here, behindAct(me.act))
+    if (k < 0 && here.d > ACTS[me.act]!.to) return over(me, s, w, me.act, here, behindAct(me.act))
     // Off a plank and off the ramp there is an edge: sometimes he holds on by his paws.
     if (both && !lost && holdsOn(w, s)) return
     me.falls[me.act]++
     me.alone = (me.alone ?? 0) + 1
-    if (me.act >= STORM && steersNot(s, me)) return over(me, s, me.act, here, beforeAct(me.act), lost)
-    if (!steersNot(s, me) || me.falls[me.act]! < LETS) return over(me, s, me.act, here, undefined, lost)
+    if (me.act >= STORM && steersNot(s, me)) return over(me, s, w, me.act, here, beforeAct(me.act), lost)
+    if (!steersNot(s, me) || me.falls[me.act]! < LETS) return over(me, s, w, me.act, here, undefined, lost)
     me.falls[me.act] = 0
-    over(me, s, me.act, here, behindAct(me.act))
+    over(me, s, w, me.act, here, behindAct(me.act))
   },
   draw() {},
 }
@@ -130,7 +130,7 @@ function counts(me: Me, s: State): void {
   if (lies && !me.fell && d !== null) {
     spills(me, s, d)
     // He gets up with his face up the road, however the cheese spun as it went over: he had got up facing down, and W had taken him down through two acts.
-    if (s.fall && s.tick - me.up < TURNED) s.fall.from = { ...s.fall.from, yaw: yawOf(onTrack(ROUTE, d + 2).go) }
+    if (s.fall && !goesDown(s)) s.fall.from = { ...s.fall.from, yaw: yawOf(onTrack(ROUTE, d + 2).go) }
   }
   if (!lies && me.fell) me.rose = s.tick
   me.fell = lies
@@ -154,11 +154,12 @@ function wantsOff(me: Me, off: Off, s: State, w: World): void {
   if (!here) return
   const { at, yaw } = offIt(w, here)
   onward(off, at, yaw, s.ride.radius)
+  off.from = looksFrom(w, off)
   me.up = -1e4
 }
 
 /** Something of act `k` has him, on the side on which he is or to which he was thrown, and throws him back a little way, or `to` somewhere else. */
-function over(me: Me, s: State, k: number, here: Here, to: Seat = goesOn(s, k, here.d), lost = 0): void {
+function over(me: Me, s: State, w: World, k: number, here: Here, to: Seat = goesOn(s, k, here.d), lost = 0): void {
   if (s.ride.kind !== 'wheel') return
   const inward = (lost || here.aside) < 0
   me.on = -1e4
@@ -168,9 +169,10 @@ function over(me: Me, s: State, k: number, here: Here, to: Seat = goesOn(s, k, h
   const i = all.reduce((best, c, j) => (far(c) < far(all[best]!) ? j : best), 0)
   const side = inward ? -1 : 1, points = side * wrap(here.yaw - s.ride.yaw) > OUT && side * me.keys > HOLDS && k < STORM
   // Whoever had turned round goes on down, from the lower end of what has thrown him.
-  if (s.tick - me.up > TURNED && Math.cos(s.ride.yaw - here.yaw) < -0.3) to = { ...(ACTS[k]!.hole ? beforeAct(k) : to), yaw: wrap(to.yaw + Math.PI) }
+  if (goesDown(s) && Math.cos(s.ride.yaw - here.yaw) < -0.3) to = { ...(ACTS[k]!.hole ? beforeAct(k) : to), yaw: wrap(to.yaw + Math.PI) }
   me.off = begin(s, k, i, all[i]!.top, gives(all[i]!), to.at, to.yaw, inward ? [here.go[2], 0, -here.go[0]] : [-here.go[2], 0, here.go[0]])
   me.off.holds = points ? side : 0
+  me.off.from = looksFrom(w, me.off)
   s.held = WAY_ID
 }
 

@@ -9,6 +9,7 @@ import { breezy } from './high'
 import { kerb } from './kerb'
 import { planking } from './planks'
 import { way as referee } from './referee'
+import { showing } from './shows'
 import { rolling } from './tyres'
 
 export { lying } from './catchers'
@@ -16,7 +17,7 @@ export { aloft } from './high'
 /** The seven acts of the way up. */
 export function acts(site: Site): void {
   const mine = coloured(site)
-  for (const act of [kerb, brick, planking, rolling, blowing, canvases, raining, breezy]) act(mine)
+  for (const act of [kerb, brick, planking, showing, rolling, blowing, canvases, raining, breezy]) act(mine)
   catching(mine)
   referee(mine)
 }

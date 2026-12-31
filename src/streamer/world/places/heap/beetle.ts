@@ -5,7 +5,7 @@ import { clamp } from '../../ride/tuning'
 import type { Actor, Site, State, V3, World } from '../../types'
 import { BALL, flat, meets, onTrack, ROUND, trackOf, type Pressed, type Track } from './ball'
 import { BOWS, KICK, paint } from './beetleview'
-import { refereeOf, spared } from './way/acts'
+import { goesDown, refereeOf, spared } from './way/acts'
 import { bed } from './way/bed'
 import { FLIES, HOLES, hops, kicked, overTrack } from './way/over'
 import { locate } from './way/route'
@@ -35,7 +35,7 @@ export interface Beetle {
   with?: number
   legs: number
   feelers: number
-  pressed: (Pressed & { rolled: number }) | null
+  pressed: (Pressed & { rolled: number; /** He was on his way down. */ down?: boolean }) | null
   now: number
   /** It is in the air over one of the two holes since then. */
   kick?: { hole: number; tick: number } | null
@@ -259,15 +259,15 @@ function touches(me: Beetle, s: State, w: World, t: Track): void {
   const { at: o, go } = ballAt(me, t, s.tick)
   const down = me.v < 0 ? mul(go, -1) : go
   if (me.pressed) {
-    // He gets up with his face to where he was going, up the road or down it.
-    me.pressed.yaw = Math.atan2(-go[2], go[0]) + (Math.cos(me.pressed.yaw) * go[0] - Math.sin(me.pressed.yaw) * go[2] < 0 ? Math.PI : 0)
+    // He gets up with his face up the road, or down it if he was on his way down.
+    me.pressed.yaw = Math.atan2(-go[2], go[0]) + (me.pressed.down ? Math.PI : 0)
     if (flat(me.pressed, s, w, o, down, Math.abs(me.rolled - me.pressed.rolled))) me.pressed = null
     return
   }
   // Whoever is only just up again it shoves aside.
   const hit = me.v < -4 && !spared(s) ? meets(s, o, down, -me.v, BEETLE) : null
   if (hit) {
-    me.pressed = { ...hit, rolled: me.rolled, bed: bed(w, hit.from, down, ROUND) }
+    me.pressed = { ...hit, down: goesDown(s), rolled: me.rolled, bed: bed(w, hit.from, down, ROUND) }
     return
   }
   // Where the road is gone there is no room for two: nothing of his pushes anybody there.

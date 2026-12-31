@@ -4,7 +4,7 @@ import { shown } from '../../plate/opening'
 import '../../plate/opening.css'
 import { needs } from './hands'
 
-/** The two keys under him, for whoever has been thrown off without having pressed one of them; the one that would save him now is down. */
+/** The two keys under him, when he needs them (hands.ts, `needs`); the one that would save him now is down. */
 export function WayKeys({ s, shot }: { s: State; shot: Shot }) {
   const now = needs(s)
   const at = now === null || (shot.w < 420 && hands() === 'keys') ? null : shown(shot, s)

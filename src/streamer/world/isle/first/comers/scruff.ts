@@ -54,8 +54,8 @@ export function helps(s: State): boolean {
   if (!idles(s) || !isFree(s) || s.ride.air || storyOf(s)?.show) return false
   return !!asks(s) || (offers(s) && flat(MAT.at, s.ride.at) < MAT.near)
 }
-/** The doormat (places/heap/mat.ts): half of it along x and z; from so near it waits over it, and so far off or so far up the road it has waited in vain. */
-const MAT = { at: [12.2, 7.3, 95.1] as V3, half: [8.6, 3] as const, near: 24, gone: 38, past: 38 }
+/** The doormat (places/heap/mat.ts): half of it along x and z; at its upper end the arrow waits, where whoever stands on it sees it; from so near it waits over it, and so far off or so far up the road it has waited in vain. */
+const MAT = { at: [12.2, 7.3, 95.1] as V3, half: [8.6, 3] as const, waits: [17.6, 11.6, 92] as V3, near: 24, gone: 38, past: 38 }
 /** He has been farther up than the first slope. */
 const offers = (s: State): boolean => (refereeOf(s)?.best ?? 0) > JOY.to
 const onMat = ([x, , z]: V3): boolean => Math.abs(x - MAT.at[0]) < MAT.half[0] + 0.8 && Math.abs(z - MAT.at[2]) < MAT.half[1] + 1.2
@@ -88,11 +88,11 @@ function carried(c: Comer, k: number, u: number): V3 {
   const { d, to } = c.goes, p = beside(d + (to - d) * k, FLIES.out * arc, FLIES.high * arc), near = Math.max(0, 1 - k * 9), there = Math.max(0, k * 9 - 8)
   return [0, 1, 2].map((i) => p[i]! + (a[i]! - beside(d)[i]!) * near + (c.at[i]! - beside(to)[i]!) * there) as unknown as V3
 }
-/** Over the mat, its point down, tapping: here. */
+/** At the mat, its point down, tapping: here. */
 function waits(c: Comer, s: State): boolean {
   const me = cursorOf(s)!, { at, v } = s.ride
   if (!idles(s) || s.held || storyOf(s)?.show || flat(at, MAT.at) > MAT.gone || (locate(at, 6)?.d ?? 0) > MAT.past) return false
-  if (!me.move) me.at = [MAT.at[0], MAT.at[1] + 5.2 + 0.35 * Math.sin(secs(c, s) * 5), MAT.at[2]]
+  if (!me.move) me.at = [MAT.waits[0], MAT.waits[1] + 0.35 * Math.sin(secs(c, s) * 5), MAT.waits[2]]
   // For how long he has stood still there.
   c.m = onMat(at) && Math.abs(v) < STILL.v && isFree(s) ? c.m + 1 : 0
   if (c.m < STILL.ticks && !(onMat(at) && isFree(s) && s.moments.some((m) => m.tick >= s.tick - 1 && m.kind === 'squeak'))) return true
@@ -109,7 +109,7 @@ export const scruff: ComerKind = {
     const over = s.place === 'heap' ? asks(s) : null
     if (!over && offers(s) && flat(MAT.at, s.ride.at) < MAT.near) {
       Object.assign(c, { does: 'waits', m: 0 })
-      return go(cursorOf(s)!, s, [MAT.at[0], MAT.at[1] + 5.2, MAT.at[2]], DOWN)
+      return go(cursorOf(s)!, s, MAT.waits, DOWN)
     }
     if (over) c.goes = { how: 'over', d: 0, to: over.to.d, waits: over.waits }
     c.does = 'comes'
@@ -182,9 +182,9 @@ export const scruff: ComerKind = {
     const t = secs(c, s), [x, y, z] = MAT.at
     marked(sink, turned([x, y + 0.25, z], 0.03), [MAT.half[0] + 0.5, 0.12, MAT.half[1] + 0.5], s.tick / 60, undefined, 0.09)
     sign.clear()
-    const at: V3 = [x, y + 3.3, z - 1]
+    const at: V3 = [MAT.waits[0], y + 2.7, MAT.waits[2]]
     drawTag(sign, [0, 0, 0], [shot.at[0] - at[0], 0, shot.at[2] - at[2]], 'Put Back', Math.min(t, 1), 9)
-    stamp(sink, sign, turned(at, 0), 2.5)
+    stamp(sink, sign, turned(at, 0), 1.9)
   },
 }
 const sign = new Sink()
@@ -195,8 +195,9 @@ function whistles(c: Comer, s: State, t: number): boolean {
   if (t >= WHISTLES || s.fall || s.held || !here) return false
   // Along with him, on the outer side, where he does not ride into it.
   const p = beside(here.d + 7, 6.5, 5.5)
-  if (t < 1 / 60) go(me, s, p, 0, 0.25)
-  else if (!me.move) Object.assign(me, { at: p, over: 0.22 * Math.sin(t * 7) })
+  // Up first, or it would go right across him; and only over there it turns round.
+  if (t < 1 / 60) go(me, s, p, DOWN, 0.3, 3.4)
+  else if (!me.move) Object.assign(me, { at: p, over: DOWN * (1 - ease((t - 0.3) / 0.2)) + 0.22 * Math.sin(t * 7) * ease((t - 0.3) / 0.2) })
   const n = Math.floor((t - 0.35) / 0.24)
   if (n >= 0 && n < TUNE.length && Math.floor((t - 0.35 - 1 / 60) / 0.24) < n) say(s, 'note', 1, me.at, 0.7, `bird:${TUNE[n]}`)
   return true

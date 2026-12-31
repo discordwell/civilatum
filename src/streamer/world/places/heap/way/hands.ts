@@ -6,6 +6,7 @@ import { ACTS, actAt, refereeOf } from './acts'
 import { bounceOf, centre } from './bounce'
 import { gustOf } from './gusts'
 import { type Here, locate, ROUTE, yawOf } from './route'
+import { SHOWS } from './spots'
 import { tyresOf } from './tyres'
 
 // What somebody sees who goes up here, and hands that do what is right: the autopilot has them, and the people of the check see with these eyes.
@@ -92,10 +93,21 @@ export function climbs(s: State, helps = false): Input | null {
   return { drive: 1, lean: Math.abs(more) > 0.05 ? Math.sign(more) : 0 }
 }
 
-/** Whoever has been thrown off and still has not steered: which key would save him now, -1 A and 1 D, 0 neither. Null: he has found them. */
+/** From here on whoever comes up for the first time sees his keys, before anything has pushed him; until he is over the planks. */
+const FIRST = { from: 60, to: ACTS[1]!.to + 1 }
+/** Which key would save him now, -1 A and 1 D, 0 neither; null: he needs none. They are there before the first thing that pushes him ("I UNDERSTAND. Why only now!", a stranger after eight minutes, 2026-12-31),
+ * from his third fall at one spot on, for whoever does not steer at all, and while the arrow waits for one of them. */
 export function needs(s: State): number | null {
   const me = refereeOf(s)
-  if (!me || s.auto || me.off || s.fall || me.act < 0 || !me.alone || s.tick - me.steered < 60 * 60) return null
+  if (!me || s.auto) return null
+  // It holds him and waits: one, and the other.
+  if (holdsHim(s)) return s.tick % 80 < 40 ? -1 : 1
+  if (me.off || s.fall || s.held) return null
+  const d = me.best < FIRST.to || me.again >= SHOWS ? locate(s.ride.at, 8)?.d ?? 0 : 0
+  const first = d > FIRST.from && d < FIRST.to && me.best < FIRST.to
+  if (!first && me.again < SHOWS && (me.act < 0 || !me.alone || s.tick - me.steered < 60 * 60)) return null
   const off = sees(s)
-  return off === null ? null : Math.abs(off) < 0.05 ? 0 : Math.sign(off)
+  return off === null ? null : Math.abs(off) < 0.1 ? 0 : Math.sign(off)
 }
+/** The arrow has him by the scruff and does not go on until he steers (isle/first/comers/scruff.ts). */
+const holdsHim = (s: State): boolean => s.held === 'scruff' && (s.cast.first as { comer?: { does: string } | null } | undefined)?.comer?.does === 'holds'

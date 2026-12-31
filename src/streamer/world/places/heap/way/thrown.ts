@@ -32,6 +32,8 @@ export interface Off {
   onHead: boolean
   /** The key that led him over the edge, 1 D and -1 A, as long as he has not let go of it: he wants off (referee.ts). */
   holds: -1 | 0 | 1
+  /** From where one sees all of it (eye.ts): so much farther along the way, out and up than usual. */
+  from?: [number, number, number]
 }
 const T = { hang: 0.17, sinks: 0.17, sits: 0.42, rolls: 0.24, late: 0.34, middle: 0.6, g: 23 }
 
