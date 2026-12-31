@@ -4,6 +4,7 @@ import { closes, FRAME, leastOf, shareOf, whole } from './frame'
 import { around, round, type Round } from './round'
 import { alone } from './show'
 import { past, sightOf } from './sight'
+import { clear } from './swing'
 import { DT, clamp, wrap } from './tuning'
 import { drowned } from './water'
 
@@ -33,11 +34,11 @@ const SMALL = 1.3, CLOSES = 0.7
 const INSIDE = 0.56
 /** And with an eye that knows the shape of the window no farther than this. */
 const ROOM = 0.8
-interface Lent { on: On | null; tick: number; since: number; blend: number; idle: number; last: Eye; off: Apart; /** For how many ticks one has not seen him with it, and which lens has lost him so for good, until he has left its box. */ gone: number; lost: Lens | null; /** For how many seconds he has been small in it. */ small: number }
+interface Lent { on: On | null; tick: number; since: number; blend: number; idle: number; last: Eye; off: Apart; /** For how many ticks one has not seen him with it, and which lens has lost him so for good, until he has left its box. */ gone: number; lost: Lens | null; /** For how many seconds he has been small in it. */ small: number; /** `last` as it was shown: gone round him a little (swing.ts). */ shown: Eye }
 interface Apart { at: V3; aim: V3; up: V3; wide: number; round?: Round | null }
 const all = new WeakMap<State, Lent>()
 /** What one saw a moment ago, whoever lent it. */
-export const lastSeen = (s: State): Eye | undefined => { const l = all.get(s); return l && s.tick - l.tick < 9 ? l.last : undefined }
+export const lastSeen = (s: State): Eye | undefined => { const l = all.get(s); return l && s.tick - l.tick < 9 ? l.shown : undefined }
 /** Ticks that went by while a game held the world still. */
 const stood = new WeakMap<State, number>()
 /** A game says so in each of them (Game.holds): then an eye goes over in a pause too. */
@@ -164,6 +165,7 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
   const his = rides(s) && !eye.both && !eye.still && (eye.near || (now && now.lens !== 'game')) ? shareOf(eye, s) : null
   const small = his === null ? 0 : fresh ? (his < FRAME.small ? SMALL + CLOSES : 0) : clamp(was.small + (his < FRAME.small ? 1 : his > leastOf(shape) ? -1 : 0) * gone * DT, 0, SMALL + CLOSES)
   const last = near(eye, s, shape, small)
-  all.set(s, { on: now?.lens ?? null, tick, since, blend, idle, last, off, gone: out, lost, small })
-  return last
+  const shown = eye.still ? last : clear(w, s, last, his !== null && !!eye.near, calm)
+  all.set(s, { on: now?.lens ?? null, tick, since, blend, idle, last, off, gone: out, lost, small, shown })
+  return shown
 }

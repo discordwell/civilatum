@@ -18,6 +18,7 @@ import { create, step } from './engine'
 import { eyeOf } from './eye'
 import { lentOf } from './lent'
 import { person } from './people'
+import { postsOf } from './poles'
 import { FEEL } from './tuning'
 
 const SHAPE = Number(process.env.SHAPE ?? 1600 / 900), f = (x: number, n = 1): string => x.toFixed(n), pct = (n: number, of: number): string => `${f((n / (of || 1)) * 100)}%`
@@ -38,8 +39,10 @@ export function picOf(w: World, s: State, e: Eye): Pic | null {
   const rim = wheel ? Array.from({ length: 16 }, (_, i) => atIn(wheel, [Math.cos(i * 0.3927), Math.sin(i * 0.3927), 0])) : [bones[7]!.o, bones[8]!.o]
   const ears = [2, 3].flatMap((k) => Array.from({ length: 8 }, (_, i) => atIn(bones[k]!, [0.05, Math.sin(i * 0.785) * 0.44, Math.cos(i * 0.785) * 0.41])))
   const top = topOf(s), crown = s.hats.length || s.load ? [add(top.o, top.y, s.load?.tall ?? 0)] : []
-  const all = [...rim, ...ears, helmet, ...(s.fall ? [] : crown)].map(y), [low, high] = [Math.max(...all), Math.min(...all)], mid = shot.see(head.o), tip = shot.see(add(head.o, head.x, 1))
-  return { share: low - high, foot: Math.max(...rim.map(y)), ear: Math.min(...ears.map(y), y(helmet), ...crown.map(y)), x: (mid?.x ?? -1e3) / (SHAPE * 900), looks: Math.sign((tip?.x ?? 0) - (mid?.x ?? 0)), nose, helmet, tall: s.load?.tall ?? 0 }
+  const all = [...rim, ...ears, helmet, ...(s.fall ? [] : crown)].map(y), [low, high] = [Math.max(...all), Math.min(...all)], mid = shot.see(head.o), tip = shot.see(add(head.o, head.x, 1)), looks = Math.sign((tip?.x ?? 0) - (mid?.x ?? 0))
+  // Before his nose, or where his cheek ends when he has turned to us: what is behind his head one does not see.
+  const across = unit(cross(unit(sub(e.aim, e.at)), e.up)), cheek = add(head.o, across, 0.6 * looks), before = dot(sub(nose, cheek), across) * looks > 0 ? nose : cheek
+  return { share: low - high, foot: Math.max(...rim.map(y)), ear: Math.min(...ears.map(y), y(helmet), ...crown.map(y)), x: (mid?.x ?? -1e3) / (SHAPE * 900), looks, nose: before, helmet, tall: s.load?.tall ?? 0 }
 }
 
 /** Metres to whatever one sees in a small field of the picture, column by column: the solid world, and what stands there in many copies. */
@@ -55,8 +58,15 @@ export function lineBy(w: World, e: Eye, at: V3, over: boolean, looks: number): 
     const way = unit(add(add(ahead, right, x * high), up, y * high)), from = add(e.at, way, far + 1.4), hit = w.solid.ray(from, add(from, way, FAR), false, false)
     return hit ? len(sub(hit.at, e.at)) : FAR * 4
   }))
-  // From one column to the next it is suddenly nearer or farther, in most of the rows, and at most one column off from row to row.
+  // What is not solid no ray finds: each of those by itself, its two edges.
   let best: number | null = null
+  for (const p of postsOf(w)) {
+    const at_ = (h: number): { x: number; y: number; far: number } => { const q = sub([p.x, h, p.z], e.at), deep = dot(q, ahead); return { x: dot(q, right) / deep / high - x0, y: dot(q, up) / deep / high - y0, far: deep } }
+    const [a, b] = [at_(p.low), at_(p.high)], r = p.r / Math.max(1, a.far) / high, [low, top] = over ? [0.02, 0.02 + FIELD.high] : [-0.45 * FIELD.high, 0.55 * FIELD.high]
+    if (a.far < far + 1 || a.far > FAR || a.y > low + 0.03 || b.y < top - 0.03) continue
+    for (const x of [a.x - r, a.x + r]) { const by = over ? Math.abs(x) : x * looks - 0.008; if (by >= 0 && by < (over ? FIELD.near / 2 : FIELD.near)) best = Math.min(best ?? 9, by) }
+  }
+  // From one column to the next it is suddenly nearer or farther, in most of the rows, and at most one column off from row to row.
   for (let i = 1; i < FIELD.cols; i++) {
     let rows = 0
     for (let j = 0; j < FIELD.rows; j++) if ([i - 1, i, i + 1].some((k) => k > 0 && k < FIELD.cols && Math.max(deep[k]![j]!, deep[k - 1]![j]!) > 1.3 * Math.min(deep[k]![j]!, deep[k - 1]![j]!))) rows++
@@ -95,7 +105,7 @@ const tell = (name: string, t: Tally): void => {
 
 type Bot = (s: State) => Input
 /** With the rules of the game, tick by tick. */
-function play(w: World, game: Game<unknown>, at: World['spots'][string], keys?: Bot): { s: State; go(): void; eye(): Eye } {
+export function play(w: World, game: Game<unknown>, at: World['spots'][string], keys?: Bot): { s: State; go(): void; eye(): Eye } {
   const s = create(w, { seed: 1, ride: 'wheel', at, bugs: [], found: [] })
   s.feel = { ...FEEL }
   s.game = game.begin(s, w, 0)
@@ -110,21 +120,24 @@ function play(w: World, game: Game<unknown>, at: World['spots'][string], keys?: 
 const RIDES = ['way:ring', 'way:gully', 'way:flips.tour', 'way:heap.wide', 'way:coast.along', 'from:ring.bell', 'from:trail.gate', 'from:exit.gate', 'from:coast.gate', 'from:rally.gate']
 interface Ridden { all: Omit<Tally, 'by'> & { by: [string, number][] }; spells: string[] }
 
-/** One ride, so many ticks long. */
-function ridden(w: World, game: Game<unknown>, name: string, ticks: number): Ridden {
-  const [how, id] = name.split(':') as [string, string], all = tally(), spells: string[] = [], EVERY = 6
-  let [small, line, off] = [0, 0, 0], run: ReturnType<typeof play>
+/** Somebody at the keys, there. */
+export function keysOf(w: World, game: Game<unknown>, name: string): ReturnType<typeof play> {
+  const [how, id] = name.split(':') as [string, string]
   if (how === 'way') {
     const way = w.ways[id]!, every = way.points.filter((_, i) => i % Math.max(1, Math.round(way.points.length / (way.loop ? 110 : 50))) === 0 || i === way.points.length - 1), [a, b] = [every[0]!, every[1]!]
-    run = play(w, game, { at: [a[0], a[1] + 0.5, a[2]], yaw: Math.atan2(-(b[2] - a[2]), b[0] - a[0]) }, person('beginner', 1, { points: every.map((p): readonly [number, number] => [p[0], p[2]]), leaps: [], loop: !!way.loop }))
-  } else {
-    let n = id.length * 7919 + 13, key: Input = {}, left = 0
-    const dice = (): number => (n = (Math.imul(22695477, n) + 1) >>> 0) / 4294967296
-    run = play(w, game, w.spots[id]!, () => {
-      if (left-- <= 0) [key, left] = [{ drive: dice() < 0.92 ? 1 : -1, lean: dice() < 0.55 ? 0 : dice() < 0.5 ? 1 : -1, jump: dice() < 0.08 }, 15 + dice() * 60]
-      return key
-    })
+    return play(w, game, { at: [a[0], a[1] + 0.5, a[2]], yaw: Math.atan2(-(b[2] - a[2]), b[0] - a[0]) }, person('beginner', 1, { points: every.map((p): readonly [number, number] => [p[0], p[2]]), leaps: [], loop: !!way.loop }))
   }
+  let n = id.length * 7919 + 13, key: Input = {}, left = 0
+  const dice = (): number => (n = (Math.imul(22695477, n) + 1) >>> 0) / 4294967296
+  return play(w, game, w.spots[id]!, () => {
+    if (left-- <= 0) [key, left] = [{ drive: dice() < 0.92 ? 1 : -1, lean: dice() < 0.55 ? 0 : dice() < 0.5 ? 1 : -1, jump: dice() < 0.08 }, 15 + dice() * 60]
+    return key
+  })
+}
+/** One ride, so many ticks long. */
+function ridden(w: World, game: Game<unknown>, name: string, ticks: number): Ridden {
+  const all = tally(), spells: string[] = [], EVERY = 6, run = keysOf(w, game, name)
+  let [small, line, off] = [0, 0, 0]
   for (let i = 0; i < ticks; i++) {
     run.go()
     const e = run.eye()
