@@ -1,3 +1,4 @@
+import { THROWN } from '../../hero/knitted'
 import { say } from '../../ride/moments'
 import { clamp } from '../../ride/tuning'
 import { along, whereOn } from '../../places/ring/road'
@@ -75,6 +76,15 @@ export const sails: NonNullable<Lift['step']> = (me: LiftMe, s: State, w: World)
   me.own = { sail: { tick: s.tick, to, n: (sail?.n ?? 0) + 1 } }
   me.at = [to[0], to[1] + HIGH, to[2]]
   say(s, 'whee', 2, me.at, 0.7)
+}
+/** She throws him what she has been knitting (hero/knitted.ts); and as soon as it is on he shows everybody. */
+export function warms(me: LiftMe, s: State): void {
+  if (me.got === undefined) return
+  const t = s.tick - me.since, on = Math.round(THROWN.on * 60)
+  if (t === Math.round(THROWN.goes * 60)) say(s, 'toss', 2, me.at, 0.6, 'grandma')
+  if (t !== on) return
+  say(s, 'warm', 3, s.ride.at, 1, 'grandma')
+  if (!s.fall && !s.held && !s.auto) s.act = { kind: 'point', tick: s.tick, at: [s.ride.at[0] - Math.cos(s.ride.yaw) * 1.4, s.ride.at[1] + 2.3, s.ride.at[2] + Math.sin(s.ride.yaw) * 1.4] }
 }
 /** How far her parasol is open: 1 in the air, and then it shuts. */
 export const parasolOf = (own: unknown, tick: number): number => {

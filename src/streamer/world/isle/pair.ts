@@ -46,9 +46,10 @@ export function photo(own: Eye, o: V3, him: One, her: One, shape: number): Photo
   }
   const needs = 2 * Math.atan(t), wide = clampIn(needs, LENS[0], shape < 1 ? LENS[2] : LENS[1]), k = Math.tan(wide / 2), l = Math.max(2, Math.hypot(...sub(mid, o)))
   const f: V3 = [Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch)], part = (q: Box): Box => ({ left: q.left / k / shape, right: q.right / k / shape, low: q.low / k, top: q.top / k, far: q.far })
+  // Both of them are sharp: as with every other eye the nearer one had been, and he a cloud behind Grandma's shoulder.
   // What has to stay in sight begins before the nearer one: whoever is nearer than that and large is left out by the painter (draw/way.ts), and it had been Grandma herself.
   const [p, q] = [him, her].map(({ at }): V3 => [at[0] - o[0], at[1] + 1.5 - o[1], at[2] - o[2]]) as [V3, V3], d = Math.hypot(...p) < Math.hypot(...q) ? p : q, u = Math.max(0.3, 1 - 1.6 / (Math.hypot(...d) || 1))
-  return { eye: { ...own, at: o, aim: add(o, f, l), up: [0, 1, 0], wide, on: [o[0] + d[0] * u, o[1] + d[1] * u, o[2] + d[2] * u], both: true }, him: part(a), her: part(b), needs }
+  return { eye: { ...own, at: o, aim: add(o, f, l), up: [0, 1, 0], wide, soft: 0, on: [o[0] + d[0] * u, o[1] + d[1] * u, o[2] + d[2] * u], both: true }, him: part(a), her: part(b), needs }
 }
 const clampIn = (v: number, low: number, high: number): number => Math.max(low, Math.min(high, v)), clampTo = (v: number, most: number): number => clampIn(v, -most, most)
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
@@ -69,11 +70,12 @@ function dear({ eye, him, her, needs }: Photo, he: One, she: One, shape: number,
     + 0.35 * Math.abs(Math.cos(to(he.at) - yaw)) + Math.max(0, eye.wide - 1) * 0.5 + Math.max(0, over) * 4
 }
 
-/** Whoever is nearer than this to him, in metres, is in one picture with him. */
-const PAIR = 30
+/** Whoever is nearer than this to him, in metres, is in one picture with him. And so many metres before he stands it goes over there, so that it is there when she gets off: until then it rides along behind him, for he came past
+ * right before it, or was not to be seen at all. */
+const PAIR = 30, GOES = 3.4
 /** Where it may stand: so far round her from the side away from him, in radians; so far from her, besides half of how wide she is, and so high over her foot, for
  * somebody who is a metre high and for each metre more. */
-const ROUND = [0.25, 0.45, 0.7, 1, 1.35, 1.75, 2.2, 2.7], FAR = [0.8, 1.15, 1.6, 2.2], UP = [0.25, 0.5, 0.85]
+const ROUND = [0.25, 0.45, 0.7, 1, 1.35, 1.75, 2.2, 2.7], FAR = [0.7, 0.95, 1.25, 1.65, 2.2], UP = [0.28, 0.5, 0.85]
 /** So many of the best of them it looks at, so many in a tick, once it knows what stands about there; what of a face may be behind something before it looks on for a better one; and what of a picture may be ground right before
  * the lens. */
 const LOOKS = 44, LOOKS_A_TICK = 2, FREE = 0.06, GRASS = 0.34
@@ -94,7 +96,7 @@ interface Pair {
   about: Chunk[]; moving: Chunk[]; near: World; hers: World
   /** Where he will stand, and the places it may stand in, the best first; null: they are not worked out yet. */
   he: V3; ways: { o: V3; dear: number }[] | null
-  next: number; cost: number; best: V3 | null; again: number
+  next: number; cost: number; best: V3 | null; again: number; stirred: boolean
   /** Where the eye is, where it came from, and since when; and how high he is with whoever still sits on him, a little later than that is so. */
   o: V3 | null; from: V3 | null; went: number; high: number
 }
@@ -125,7 +127,7 @@ export function thereEye(w: World, s: State, own: Eye): Eye | null {
   if (me?.who !== there.id || s.tick - me.tick > 90 || s.tick < me.tick) {
     // All that stands there in one tick, and all that moves in the next: together they take as long as a picture.
     const within = (from: number, to: number): World => ({ ...w, loose: from ? w.loose : [], actors: w.actors.filter((a) => { const l = Math.hypot(a.at[0] - its[0], a.at[2] - its[2]); return l >= from && l < to }) })
-    pairs.set(s, { who: there.id, tick: s.tick, age, about: stands(w, between(stop, its), Math.hypot(its[0] - stop[0], its[2] - stop[2]) * 0.6 + 9, new Map()), moving: [], near: within(HERS, PAIR), hers: within(0, HERS), he: stop, ways: null, next: 0, cost: Infinity, best: null, again: 0, o: null, from: null, went: 0, high: tall })
+    pairs.set(s, { who: there.id, tick: s.tick, age, about: stands(w, between(stop, its), Math.hypot(its[0] - stop[0], its[2] - stop[2]) * 0.6 + 9, new Map()), moving: [], near: within(HERS, PAIR), hers: within(0, HERS), he: stop, ways: null, next: 0, cost: Infinity, best: null, again: 0, stirred: false, o: null, from: null, went: 0, high: tall })
     return null
   }
   const gone = Math.max(1, s.tick - me.tick)
@@ -145,10 +147,12 @@ export function thereEye(w: World, s: State, own: Eye): Eye | null {
   if (me.o && me.again < AGAIN.length && age > AGAIN[me.again]!) {
     me.again++
     stirs()
-    if (hides(me.o) > HIDDEN) Object.assign(me, { ways: null, next: 0, cost: Infinity, best: null })
+    if (hides(me.o) > HIDDEN) Object.assign(me, { ways: null, stirred: true, next: 0, cost: Infinity, best: null })
   }
   if (!me.ways) {
-    stirs()
+    // A tick for each of the two: together they take as long as a picture.
+    if (!me.stirred) return stirs(), me.stirred = true, me.o && kept()
+    me.stirred = false
     const away = Math.atan2(its[2] - he.at[2], its[0] - he.at[0]), here = Math.atan2(own.at[2] - its[2], own.at[0] - its[0])
     me.ways = ROUND.flatMap((k) => [k, -k]).flatMap((k) => FAR.flatMap((far) => UP.map((up) => {
       const a = away + k, large = 1 + she.high, l = far * large + she.half, o: V3 = [its[0] + Math.cos(a) * l, its[1] + up * large, its[2] + Math.sin(a) * l]
@@ -159,7 +163,8 @@ export function thereEye(w: World, s: State, own: Eye): Eye | null {
   const good = (): boolean => me!.best !== null && me!.cost <= (me!.ways![me!.next]?.dear ?? Infinity) + FREE
   if (me.next < me.ways.length && !good() && me.next >= 0) for (let n = LOOKS_A_TICK * Math.min(gone, 6); n > 0 && me.next < me.ways.length && !good(); n--) {
     const { o, dear: least } = me.ways[me.next++]!
-    if ((w.solid.under(o[0], o[1] + 3, o[2])?.y ?? -99) > o[1] - 0.55 || w.solid.touch(o, 0.55).length) continue
+    // Over the grass, and not in it.
+    if ((w.solid.under(o[0], o[1] + 3, o[2])?.y ?? -99) > o[1] - 0.28 * (1 + she.high) || w.solid.touch(o, 0.55).length) continue
     const cost = least + hides(o) * 1.4 + (goesPast(o, [he.at[0], he.at[1] + 3, he.at[2]], its, there.tall) ? 0.3 : 0)
     if (cost < me.cost) [me.cost, me.best] = [cost, o]
   }
@@ -167,7 +172,7 @@ export function thereEye(w: World, s: State, own: Eye): Eye | null {
   return kept()
 
   function kept(): Eye | null {
-    if (!me!.o) return null
+    if (!me!.o || (there!.mark && there!.mark.long - there!.mark.gone > GOES)) return null
     const k = me!.from ? smooth((s.tick - me!.went) / 60 / OVER) : 1, walks = meOf(s, there!.id)?.at
     // Who has to go on foot is in it on the way as well.
     const far = !there!.mark && walks ? Math.hypot(walks[0] - its[0], walks[2] - its[2]) : 0, on: One = far > 1.2 && far < PAIR ? { ...she, at: mix3(its, walks!, 0.5), half: she.half + far / 2 } : she

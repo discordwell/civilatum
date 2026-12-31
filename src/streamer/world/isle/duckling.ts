@@ -60,4 +60,4 @@ const bow = hex(0xef273a), yellow = hex(0xffd22e)
 
 const PLACES = ['plate', 'trail', 'exit', 'coast', 'flips']
 export const duckling = (site: Site, place: string, x: number, z: number, yaw: number, more: Partial<Lift> = {}): void =>
-  site.actor(lift({ id: `duckling-${place}`, at: [x, z, yaw], to: MOTHER, near: 12, party: 'ducklings', sticks: true, tall: 0.62, room: 1.9, weight: 0.3, draw: (sink, p) => chick(sink, { ...p, seed: PLACES.indexOf(place) }), want: family, ...more }))
+  site.actor(lift({ id: `duckling-${place}`, at: [x, z, yaw], to: MOTHER, near: 12, party: 'ducklings', sticks: true, tall: 0.62, room: 1.9, reach: 1.1, weight: 0.3, draw: (sink, p) => chick(sink, { ...p, seed: PLACES.indexOf(place) }), want: family, ...more }))

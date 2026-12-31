@@ -28,7 +28,7 @@ export function dummies(site: Site): void {
   const where = (s: State): Pick<CartonMe, 'at' | 'yaw' | 'does' | 'hop'> => cartonOf(s) ?? { ...home, does: 'stands', hop: 0 }
   site.spot('carton', home.at[0], home.at[2], home.yaw)
   site.actor(lift({
-    id: FIRST_ONE, awake: true, at: [from.x, from.z, from.yaw + Math.PI], to: 'ring.carton', near: NEAR, tall: 2.5, weight: 1, size: 0.94, bubble: 3,
+    id: FIRST_ONE, awake: true, at: [from.x, from.z, from.yaw + Math.PI], to: 'ring.carton', near: NEAR, tall: 2.5, reach: 1.45, weight: 1, size: 0.94, bubble: 3,
     moves(s) {
       const now = where(s), p = atIn(frameOf(now), [0.15, rises(now), 0])
       return { at: p, yaw: now.yaw, runs: now.does === 'runs' }

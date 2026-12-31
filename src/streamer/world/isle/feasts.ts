@@ -35,7 +35,7 @@ export function trail(s: Sink, t: number, from: V3, to: V3): void {
 }
 export const GOES = LEAPS.goes, LANDED = LEAPS.there
 
-// ---- the duckling: its mother throws it up into the air, and once more, and counts
+// ---- the duckling: its mother throws it up into the air, and once more, and counts (welcome.ts)
 
 /** Seconds of a throw, and how high each is; then it hops to its place behind her. */
 const THROW = 0.72, HIGH = [2.4, 3.4, 4.6, 1.5] as const
@@ -45,18 +45,6 @@ export function thrownUp(t: number): { up: number; turn: number; n: number; home
   if (u >= 1) return { up: 0, turn: 0, n: HIGH.length, home: ease((t - THROW * HIGH.length) / 0.5) }
   return { up: HIGH[n]! * 4 * u * (1 - u), turn: n % 2 ? u * Math.PI * 2 : 0, n, home: 0 }
 }
-/** So many of them she has again: a card on a stick, that comes out of the ground beside her. */
-export function counted(s: Sink, foot: V3, yaw: number, n: number, of: number, t: number): void {
-  const up = ease(t / 0.3) * ease((FEAST - t) / 0.3)
-  if (up < 0.02) return
-  const f = turned([foot[0], foot[1] - 2.9 * (1 - up), foot[2]], yaw, 0, 0.05 * Math.sin(t * 9) * Math.exp(-t)), k = 1 + 0.25 * Math.exp(-Math.max(0, t - 1.45) * 7) * +(t > 1.45)
-  block(s, at(f, [0, 1.1, 0]), [0.06, 1.1, 0.06], hex(0xb98552), 0.02, STUFF.wood)
-  block(s, at(f, [0.06, 2.6, 0]), [0.05, 0.6 * k, 1.5 * k], hex(0xfffaf0), 0.04, STUFF.card)
-  const g = at(f, [0.13, 2.6, 0])
-  // The new one is added while one looks on.
-  write(s, { o: g.o, x: [-g.z[0], -g.z[1], -g.z[2]], y: g.y, z: g.x }, `${t > 1.45 ? n : n - 1} of ${of}`, { high: 0.78 * k, wide: 2.7, lines: 1, middle: true, colour: INK, fat: 0.9, seed: n })
-}
-
 // ---- the ox: he lands on his belly among the daisies, and rolls in them like a dog
 
 /** `flat`: his legs are out; `roll`: how far he has turned over, in radians; `kicks` 0 to 1. */
@@ -95,4 +83,5 @@ export function flower(s: Sink, f: Frame, k: number, i: number): void {
 }
 /** What grows round it at each kiss. */
 export const blooms = (t: number, i: number): number => ease((t - 1.05 - Math.floor(i / 4) * 0.62 - (i % 4) * 0.06) / 0.25)
-export const around = (i: number): V3 => { const a = i * 2.4 + 0.5, r = 1.05 + 0.5 * ((i * 7) % 5) / 5; return add([0, 0, 0], [Math.cos(a) * r, 0, Math.sin(a) * r], 1) }
+/** Not before its face: there somebody looks at it, and a stem had stood right across it. */
+export const around = (i: number): V3 => { const a = 1 + ((i * 2.4 + 0.5) % 6.2832) * 0.68, r = 1.05 + 0.5 * ((i * 7) % 5) / 5; return add([0, 0, 0], [Math.cos(a) * r, 0, Math.sin(a) * r], 1) }

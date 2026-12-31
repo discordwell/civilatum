@@ -178,7 +178,7 @@ export function theWires(site: Site): void {
   // Beside the road, and nothing stands between it and whoever looks.
   const [x, z] = by(13, 7.6)
   const sits = atIn(last, [0.1, 0, 0.82])
-  site.actor(lift({ id: 'pigeon', at: [sits[0], sits[2], 0.6], to: [x, HIGH, z], near: 6, rooted: true, leaps: 12, tall: 0.62, weight: 0.4, size: 1.25, draw: coward, want: ground, bubble: 1, lives: hugsFirst }))
+  site.actor(lift({ id: 'pigeon', at: [sits[0], sits[2], 0.6], to: [x, HIGH, z], near: 6, rooted: true, leaps: 12, tall: 0.62, reach: 1.7, room: 1.35, weight: 0.4, size: 1.25, draw: coward, want: ground, bubble: 1, lives: hugsFirst }))
   prints(site)
   // The cloud sits on the end of its lead.
   const hat = atIn(last, [0.25, 0, -0.35])

@@ -6,7 +6,7 @@ import { scrollBar } from '../../isle/cursor/bar'
 import { prize } from '../../isle/cursor/prize'
 import { finale } from '../../isle/finale'
 import { first } from '../../isle/first'
-import { sails } from '../../isle/first/gran'
+import { sails, warms } from '../../isle/first/gran'
 import { home } from '../../isle/home'
 import { shows } from '../../isle/home/opera'
 import { lift } from '../../isle/lift'
@@ -91,6 +91,6 @@ export const ring: Place = {
     site.actor(stops)
     prize(site)
     // From the foot of her hill she goes up by herself: with W alone he slides off it into the sea, twenty metres from her chair (2026-12-31).
-    site.actor(lift({ id: 'grandma', at: [2.6, 163, -Math.PI / 2], to: 'coast.grandma', near: 18, stays: [CHAIR.x, CHAIR.z, CHAIR.yaw], tall: 2.3, weight: 2, size: GRANNY, bubble: 3, draw: granny, want: beach, lives: shows, step: sails, almost: atTheSea }))
+    site.actor(lift({ id: 'grandma', at: [2.6, 163, -Math.PI / 2], to: 'coast.grandma', near: 18, stays: [CHAIR.x, CHAIR.z, CHAIR.yaw], tall: 2.3, weight: 2, size: GRANNY, bubble: 3, draw: granny, want: beach, lives: (me, s) => (warms(me, s), shows(me, s)), step: sails, almost: atTheSea }))
   },
 }

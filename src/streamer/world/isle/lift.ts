@@ -13,6 +13,7 @@ import { full as noRoom, MOST, onTop, pileOf, seatsOf, stepPile } from './pile'
 import type { Does, LiftPose } from './pose'
 import { onTheWay } from './route'
 import { topOf } from './tower'
+import { welcomes } from './welcome'
 import { wishLarge } from './wish'
 import { hasTheWord, thinking } from './word'
 
@@ -197,13 +198,15 @@ export function justThere(w: World, s: State, ticks: number): { id: string; sinc
     const me = meOf(s, id), mark = me?.does === 'rides' && me.mark ? me.mark : undefined, since = mark ? s.tick : me?.got
     if (!me || since === undefined || s.tick - since >= ticks || me.at[1] < -100 || (last && last.since >= since)) continue
     const stays = staysOf(l, s)
-    last = { id, mark, tall: l.room ?? l.tall, wide: l.reach ?? l.tall * 0.42, looks: stays?.[2] ?? me.looks, since, faces: l.moves?.(s).yaw, at: stays ? [stays[0], mark ? floorAt(w, [stays[0], (goalOf(w, l, s) ?? me.at)[1] + 1.5, stays[1]]) : me.at[1], stays[1]] : l.lives && me.does === 'there' ? me.at : goalOf(w, l, s) ?? me.at }
+    last = { id, mark, tall: l.room ?? l.tall, wide: Math.min(l.reach ?? 9, (l.room ?? l.tall) * 0.45), looks: stays?.[2] ?? me.looks, since, faces: l.moves?.(s).yaw, at: stays ? [stays[0], mark ? floorAt(w, [stays[0], (goalOf(w, l, s) ?? me.at)[1] + 1.5, stays[1]]) : me.at[1], stays[1]] : l.lives && me.does === 'there' ? me.at : goalOf(w, l, s) ?? me.at }
   }
   return last
 }
 
 /** Somebody is where he wanted to be: seconds of it that are a feast (feasts.ts). The wheel stands still as long (HALT, eyes.ts). */
 export const FEAST = 4
+/** And so long he throws up his arms. */
+const CHEERS = 1.4
 /** Seconds since he got off, or null when that is over, or was in an earlier playtest. */
 export function feastOf(me: LiftMe, s: State): number | null {
   const t = (s.tick - me.since) / 60
@@ -399,9 +402,15 @@ export function lift(l: Lift): LiftActor {
         me.squash = 1
         me.wrong = 0
         me.auto = !!s.auto
-        return go(me, s, 'there')
+        go(me, s, 'there')
+        // All that a hat has goes to a person (welcome.ts).
+        say(s, 'lift-home', 5, me.at, 1, l.id)
+        if (!s.fall && !s.auto && !s.held) s.act = { kind: 'cheer', tick: s.tick }
+        return
       }
       case 'there': {
+        // He has cheered.
+        if (s.act?.kind === 'cheer' && s.act.tick === me.since && t > CHEERS) s.act = null
         // Whom the autopilot has brought wants to go again one day: it rolls for hours.
         if (me.auto && s.auto && t > 200 && flat(me.at, r.at) > 160 && flat(home(w), r.at) > 90) {
           Object.assign(me, { at: home(w), falls: [], auto: false })
@@ -504,7 +513,10 @@ export function lift(l: Lift): LiftActor {
       l.heard?.(me, s, w)
     },
     thinks: (me, s, shot, w) => wish(w, l.id, l, me, s, shot),
-    draw(me, sink, s, shot, w) { if (me.does !== 'rides' && !(me.does === 'there' && outNow(s, l.id))) show(w, l, me, me.at, sink, s, shot) },
+    draw(me, sink, s, shot, w) {
+      if (me.does !== 'rides' && !(me.does === 'there' && outNow(s, l.id))) show(w, l, me, me.at, sink, s, shot)
+      if (me.does === 'there') welcomes(sink, w, s, shot, l.id, me)
+    },
   }
 
   function fly(me: LiftMe, w: World): void {

@@ -75,7 +75,7 @@ export function cakes(site: Site): void {
   const kept: CakeMe = { slip: 0, was: 0 }
   site.draw((s) => table(s, turned([x, y, z], 0.4), 0.95, 0.95), { solid: true, floor: 'wood' })
   site.actor(lift({
-    id: 'cake', awake: true, at: [x, z, 0.4], y: 0.02, to: PARTY, near: 16, tall: 1.9, weight: 1.5, size: 0.82, bubble: 2.2, want: wanted,
+    id: 'cake', awake: true, at: [x, z, 0.4], y: 0.02, to: PARTY, near: 16, tall: 1.9, reach: 1, weight: 1.5, size: 0.82, bubble: 2.2, want: wanted,
     stays: [32, -179.5, 0], almost: (s) => s.place === 'rally', waits: { high: 1.12, draw: (s) => table(s, turned([0, 0, 0], 0), 0.95, 0.95) },
     step(me, s) {
       const own = (me.own ??= { ...kept }) as CakeMe
