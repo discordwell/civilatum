@@ -34,8 +34,11 @@ function netOf(w: World): Net {
   return net
 }
 
-/** The road he is on: how much it wants to turn him (to the left, in radians, and its middle counts), how far off its own way he looks, half of its width, and which piece of it, which way along. */
-export function roadAt(w: World, r: Wheel): On | null {
+/** So far along each arm of a fork one looks whether it goes there, in metres; and how much that counts, against how far it would turn him. */
+const FORK = 16, THERE = 1.6
+/** The road he is on: how much it wants to turn him (to the left, in radians, and its middle counts), how far off its own way he looks, half of its width, and which piece of it, which way along.
+ * `aim`: where whoever sits on his hats points. Of two arms he takes the one that goes there; else the main one. */
+export function roadAt(w: World, r: Wheel, aim?: V3): On | null {
   const near = w.land.road && netOf(w).cells.get(cell(r.at[0]) * 1000 + cell(r.at[2]))
   if (!near) return null
   let [best, on]: [number, On | null] = [Infinity, null]
@@ -57,11 +60,22 @@ export function roadAt(w: World, r: Wheel): On | null {
     if (way < 0) along += Math.PI
     const side = Math.sin(along) * ox + Math.cos(along) * oz
     const turn = wrap(along - Math.atan2(side, 9) - r.yaw)
-    const cost = Math.abs(turn) * half + off - (main ? half : 0)
-    if (Math.abs(turn) < 0.8 && cost < best) [best, on] = [cost, { to: turn * k, off: wrap(along - r.yaw), half, p, i, way }]
+    if (Math.abs(turn) >= 0.8) continue
+    const it: On = { to: turn * k, off: wrap(along - r.yaw), half, p, i, way }
+    const cost = Math.abs(turn) * half + off + (aim ? Math.abs(wrap(towards(r.at, aim) - towards(r.at, farther(it, r.at, FORK)))) * half * THERE : main ? -half : 0)
+    if (cost < best) [best, on] = [cost, it]
   }
   return on
 }
+
+const towards = (a: V3, b: V3): number => Math.atan2(a[2] - b[2], b[0] - a[0])
+/** Would whoever turns that way, to `to`, turn away from where he is pointed to? What lies about as far to the side as he already looks he may have. */
+export function strays(r: Wheel, aim: V3 | undefined, to: V3): boolean {
+  if (!aim) return false
+  const there = towards(r.at, aim)
+  return Math.abs(wrap(towards(r.at, to) - there)) > Math.max(ASIDE, Math.abs(wrap(r.yaw - there)) + 0.12)
+}
+const ASIDE = 0.3
 
 /** The point of it so many metres on. */
 export function farther({ p, i, way }: On, from: V3, metres: number): V3 {
@@ -76,7 +90,7 @@ export function farther({ p, i, way }: On, from: V3, metres: number): V3 {
 }
 
 /** How fast it turns him to the right, in radians a second. */
-export function pull(w: World, r: Wheel): number {
-  const on = r.v < 2 ? null : roadAt(w, r)
+export function pull(w: World, r: Wheel, aim?: V3): number {
+  const on = r.v < 2 ? null : roadAt(w, r, aim)
   return on ? clamp(-on.to * 1.7, -0.62, 0.62) * clamp((r.v - 2) / 3) : 0
 }

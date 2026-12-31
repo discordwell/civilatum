@@ -7,7 +7,8 @@ import type { Actor, Frame, Quat, Shot, Spot, State, V3, World } from '../types'
 import { bubble, bubbleAt, toEye } from './bubble'
 import { outNow } from './home/out'
 import { nightLight, sleeps } from './story/asleep'
-import { full as noRoom, MOST, onTop, pileOf, seatsOf, speaker, stepPile } from './pile'
+import { waitsFor } from './first/state'
+import { full as noRoom, MOST, onTop, pileOf, seatsOf, stepPile } from './pile'
 import type { Does, LiftPose } from './pose'
 import { onTheWay } from './route'
 import { topOf } from './tower'
@@ -65,6 +66,8 @@ export interface Lift {
   heard?(me: LiftMe, s: State, w: World): void
   /** Where he stands or sits for good, if not at the edge of `near`; and the way he looks there. */
   stays?: readonly [x: number, z: number, yaw: number]
+  /** What he wants to be in goes about by itself: where it is now, which way it looks, and whether it is on its feet. In place of `to` and `stays`. By places/ring/dummy.ts. */
+  moves?(s: State): { at: V3; yaw: number; runs: boolean }
   /** What he sits or stands on where he waits by the road (stops.ts), and how high that is. */
   waits?: { high: number; draw(sink: Sink): void }
   /** Who has no goal gets off wherever he likes: where he stands in the next playtest. */
@@ -168,11 +171,11 @@ export const lately = (s: State, id: string, ticks = 900): boolean => { const go
 export function bringAll(w: World, s: State, ids: readonly string[]): void {
   for (const a of liftsOf(w)) {
     const { id, lift: l } = a
-    const own = l.again?.(w), goal = own?.at ?? goalOf(w, l)
+    const own = l.again?.(w), goal = own?.at ?? goalOf(w, l, s)
     if (!goal || !ids.includes(id)) continue
     const me = (s.cast[id] ??= a.begin(() => 0.5)) as LiftMe
-    const [x, z] = l.stays ?? [goal[0], goal[2]]
-    Object.assign(me, { does: 'there', at: [x, floorAt(w, [x, goal[1] + 1.5, z]), z], yaw: l.stays?.[2] ?? own?.yaw ?? me.yaw } satisfies Partial<LiftMe>)
+    const stays = staysOf(l, s), [x, z] = stays ?? [goal[0], goal[2]]
+    Object.assign(me, { does: 'there', at: [x, floorAt(w, [x, goal[1] + 1.5, z]), z], yaw: stays?.[2] ?? own?.yaw ?? me.yaw } satisfies Partial<LiftMe>)
   }
 }
 
@@ -182,7 +185,7 @@ export function justThere(w: World, s: State, ticks: number): { id: string; sinc
   for (const { id, lift: l } of liftsOf(w)) {
     const me = meOf(s, id)
     if (me?.got === undefined || s.tick - me.got >= ticks || me.at[1] < -100 || (last && last.since >= me.got)) continue
-    last = { id, tall: l.room ?? l.tall, since: me.got, at: l.stays ? [l.stays[0], me.at[1], l.stays[1]] : l.lives && me.does === 'there' ? me.at : goalOf(w, l) ?? me.at }
+    last = { id, tall: l.room ?? l.tall, since: me.got, at: ((stays) => (stays ? [stays[0], me.at[1], stays[1]] as const : l.lives && me.does === 'there' ? me.at : goalOf(w, l, s) ?? me.at))(staysOf(l, s)) }
   }
   return last
 }
@@ -198,7 +201,8 @@ export function feastOf(me: LiftMe, s: State): number | null {
 export const stopOf = (me: LiftMe, l: Lift, home: V3): V3 => (me.stop ? add(me.stop.at, [0, 1, 0], l.waits?.high ?? 0) : home)
 
 export const partyOf = (l: Lift): string => l.party ?? l.id
-export const goalOf = (w: World, l: Lift): V3 | null => (typeof l.to === 'string' ? w.spots[l.to]?.at ?? null : l.to)
+export const goalOf = (w: World, l: Lift, s: State): V3 | null => l.moves?.(s).at ?? (typeof l.to === 'string' ? w.spots[l.to]?.at ?? null : l.to)
+const staysOf = (l: Lift, s: State): Lift['stays'] => { const now = l.moves?.(s); return now ? [now.at[0], now.at[2], now.yaw] : l.stays }
 /** Has anybody ever sat on his hats, or been brought anywhere? */
 const knows = (w: World, s: State): boolean => liftsOf(w).some(({ id }) => { const me = meOf(s, id); return !!me && (me.rode !== undefined || me.does === 'there') })
 /** Is the mouse looking at him? */
@@ -226,7 +230,8 @@ export function lift(l: Lift): LiftActor {
     me.nth = 1 + pileOf(w, s).reduce((n, o) => (o.me !== me && (o.me.does === 'rides' || o.me.does === 'hops') ? Math.max(n, o.me.nth) : n), -1)
     me.lost = me.wrong = 0
     me.rode ??= s.tick
-    me.word = false
+    // Whoever climbs up again after a fall has it still.
+    if (!['runs', 'sits', 'flies'].includes(me.does)) me.word = false
     me.left = undefined
     hop(me, s, 'hops')
   }
@@ -251,7 +256,8 @@ export function lift(l: Lift): LiftActor {
           me.saw = s.tick
           if (far < T.sees) me.left ??= s.tick
         }
-        if (!wheel || s.fall || s.held || (l.ready && !l.ready(me, s))) return
+        // Somebody new has one of them first, and brings him (isle/first); only a duckling asks nobody.
+        if (!wheel || s.fall || s.held || (l.ready && !l.ready(me, s)) || (!l.moves && !l.sticks && waitsFor(s, 'brought'))) return
         let now = !!l.boards?.(me, s, w, far)
         if (!l.boards) {
           if (far > T.first.calls) return
@@ -299,7 +305,7 @@ export function lift(l: Lift): LiftActor {
       case 'rides': {
         if (s.fall) return thrown(me, s)
         me.at = seatsOf(w, s).get(l.id)?.o ?? me.at
-        const goal = goalOf(w, l)
+        const goal = goalOf(w, l, s)
         if (!goal) return
         // One after the other, and nobody gets off inside the mountain on top of which he wants to be.
         if (flat(r.at, goal) < (l.near ?? 9) && Math.abs(r.at[1] - goal[1]) < 16 && !s.held && !s.rail && !liftsOf(w).some((a) => meOf(s, a.id)?.does === 'leaves' && s.tick - meOf(s, a.id)!.since < 16)) {
@@ -308,7 +314,7 @@ export function lift(l: Lift): LiftActor {
           return hop(me, s, 'leaves')
         }
         if (s.tick % 6) return
-        if (speaker(w, s)?.me === me) return aim(me, s, w, goal)
+        if (me.word && s.aim?.id === l.id) return aim(me, s, s.aim.to)
         // The others look where it goes.
         me.lost = me.wrong = 0
         me.yaw = turn(me.yaw + Math.max(-0.42, Math.min(0.42, turn(r.yaw - me.yaw) * 0.5)))
@@ -354,15 +360,15 @@ export function lift(l: Lift): LiftActor {
         return board(me, s, w)
       }
       case 'leaves': {
-        const goal = goalOf(w, l) ?? me.at
+        const goal = goalOf(w, l, s) ?? me.at, stays = staysOf(l, s)
         const u = Math.min(1, t / T.leave)
-        const to: V3 = l.stays ? [l.stays[0], 0, l.stays[1]] : l.party && me.nth ? add(goal, [Math.cos(me.nth * 2.4), 0, Math.sin(me.nth * 2.4)], 1.4) : goal
+        const to: V3 = stays ? [stays[0], 0, stays[1]] : l.party && me.nth ? add(goal, [Math.cos(me.nth * 2.4), 0, Math.sin(me.nth * 2.4)], 1.4) : goal
         // Only as far as somebody can jump; the rest he walks.
         const d = flat(me.from, to)
         const k = Math.min(1, 9 / (d || 1))
         const [x, z] = [me.from[0] + (to[0] - me.from[0]) * k, me.from[2] + (to[2] - me.from[2]) * k]
         // Into his box, and not onto the lid of it: from up there he had come down on that.
-        const y = floorAt(w, [x, l.stays && d * (1 - k) < 3 ? goal[1] + 1.5 : me.from[1] + 1, z])
+        const y = floorAt(w, [x, stays && d * (1 - k) < 3 ? goal[1] + 1.5 : me.from[1] + 1, z])
         me.at = [me.from[0] + (x - me.from[0]) * u, me.from[1] + (y - me.from[1]) * u + 1.4 * 4 * u * (1 - u), me.from[2] + (z - me.from[2]) * u]
         me.yaw += turn(Math.atan2(me.from[2] - to[2], to[0] - me.from[0]) - me.yaw) * 0.2
         if (u < 1) return
@@ -378,12 +384,12 @@ export function lift(l: Lift): LiftActor {
           return go(me, s, 'waits')
         }
         if (l.lives?.(me, s, w)) return
-        const goal = goalOf(w, l)
-        const [x, z, yaw] = l.stays ?? [goal?.[0] ?? me.at[0], goal?.[2] ?? me.at[2], me.yaw]
-        const rest: V3 = l.stays || !l.party || !me.nth ? [x, me.at[1], z] : add([x, me.at[1], z], [Math.cos(me.nth * 2.4), 0, Math.sin(me.nth * 2.4)], 1.4)
+        const goal = goalOf(w, l, s), stays = staysOf(l, s)
+        const [x, z, yaw] = stays ?? [goal?.[0] ?? me.at[0], goal?.[2] ?? me.at[2], me.yaw]
+        const rest: V3 = stays || !l.party || !me.nth ? [x, me.at[1], z] : add([x, me.at[1], z], [Math.cos(me.nth * 2.4), 0, Math.sin(me.nth * 2.4)], 1.4)
         if (flat(me.at, rest) > 0.4) return walk(me, w, rest, T.walks)
         me.v = [0, 0, 0]
-        if (l.stays) me.yaw += turn(yaw - me.yaw) * 0.08
+        if (stays) me.yaw += turn(yaw - me.yaw) * 0.08
         return
       }
       case 'cross': {
@@ -426,9 +432,8 @@ export function lift(l: Lift): LiftActor {
     go(me, s, 'flies')
   }
   /** Turns to where it goes on, and knows when it is the wrong way. */
-  function aim(me: LiftMe, s: State, w: World, goal: V3): void {
+  function aim(me: LiftMe, s: State, p: V3): void {
     const r = s.ride
-    const p = onTheWay(w, r.at, goal)
     const want = Math.atan2(r.at[2] - p[2], p[0] - r.at[0])
     const against = Math.abs(r.v) > 2 && Math.cos(want - (r.v < 0 ? r.yaw + Math.PI : r.yaw)) < -0.25
     const was = me.wrong > 0
@@ -581,7 +586,7 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
     const x = unit(add(ahead, y, -dot(ahead, y))), z = cross(x, y)
     f = { o: add(add(at, [0, 1, 0], l.tall * 0.5 * rolls), y, -l.tall * 0.5 * rolls), x, y, z }
   }
-  const points = !!top && me.wrong < 0.5 && speaker(w, s)?.me === me
+  const points = !!top && me.wrong < 0.5 && !!me.word
   // Where it is not straight on he leans over that way, before the crossing and in it.
   if (points && f.y[1] > 0.5) {
     const k = LEANS * clamp(Math.abs(turn(me.yaw - r.yaw)) / 0.9), y = unit(add(f.y, f.x, k)), x = unit(add(f.x, f.y, -k))

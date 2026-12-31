@@ -1,5 +1,5 @@
 import type { State, V3, Wheel, World } from '../types'
-import { farther, pull, roadAt } from './pull'
+import { farther, pull, roadAt, strays } from './pull'
 import type { On } from './pull'
 import { clamp, wrap } from './tuning'
 import { waterAt } from './water'
@@ -9,7 +9,8 @@ import { waterAt } from './water'
 //   1. what he is pointed at: a hat, somebody who waits, the mouth of a loop, the foot of a plank (Actor.lure, Site.lure, and by themselves every rail and every narrow way);
 //      or a toy, which knows best how one gets into it, and turns the wheel itself (isle/mouth.ts): the two make their offers in the same metres, and the smaller one has him;
 //   2. nobody, for as long as he has just been steered away from the road he was on, if there is somewhere to go;
-//   3. the road (pull.ts); and whoever did not steer himself and was drawn off it is brought back to it, a little farther on.
+//   3. the road (pull.ts); and whoever did not steer himself and was drawn off it, or knocked off, is brought back to it, a little farther on.
+// With somebody on his hats who points somewhere (State.aim) nothing of all this takes him away from there: not a hat to the other side, and of two roads he has the one that goes there.
 
 const T = {
   /** Metres from which on something draws, and so near he has it. */
@@ -66,6 +67,7 @@ function chosen(w: World, s: State, r: Wheel): { m: Mouth; cost: number } | null
     // Near by he may be farther off it.
     if (aside > miss || a > cone * (1 + clamp((12 - d) / 12) * 0.8)) return
     if (m.way !== undefined && Math.abs(wrap(m.way - r.yaw)) > 1.15) return
+    if (strays(r, s.aim?.to, m.at)) return
     const cost = (d + a * METRES + (m.plain ? PLAIN : 0)) * (r.to?.id === m.id ? KEEPS : 1)
     if (cost < least) [best, least] = [m, cost]
   }
@@ -129,6 +131,7 @@ export function steered(w: World, s: State, r: Wheel): void {
 /** None is held, and he rolls on: radians a second to the right. */
 export function led(w: World, s: State, r: Wheel): number {
   // The autopilot knows where it wants to go, and a film stays what it was directed to be.
+  const aim = s.aim?.to
   if (s.led === 'road' || s.auto) return pull(w, r)
   if (r.asked) {
     const { tick, off: was } = r.asked, road = roadAt(w, r)
@@ -139,12 +142,18 @@ export function led(w: World, s: State, r: Wheel): number {
   if (to !== null) return to
   // A toy has him: no road pulls him out of its mouth.
   if (r.drawn?.was && offered(s, r) < Infinity) return 0
+  if (s.tick % 10 === 0 && !r.back) {
+    // He has not steered, and is off it all the same: the ox that lies there had thrown whoever held W alone out into the meadow, and on he had gone, into the sea (2026-12-31).
+    const road = s.tick - (r.meant ?? -1e6) < T.idle ? null : roadAt(w, r, aim)
+    if (road) r.onward = farther(road, r.at, T.back)
+    else if (r.onward) [r.back, r.onward] = [r.meant !== undefined && s.tick - r.meant < T.idle ? undefined : r.onward, undefined]
+  }
   if (r.back) {
     const [x, y, z] = r.back
     if (!roadAt(w, r) && Math.hypot(x - r.at[0], z - r.at[2]) > 2 && Math.abs(y - r.at[1]) < 8) return towards(r, x, z)
     r.back = undefined
   }
-  if (!r.own) return pull(w, r)
+  if (!r.own) return pull(w, r, aim)
   r.own--
   // It runs his way again.
   const road = roadAt(w, r)

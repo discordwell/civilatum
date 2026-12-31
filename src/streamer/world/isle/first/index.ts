@@ -9,15 +9,18 @@ import { helps, lostAt } from './comers/scruff'
 import { drawDuck, hides, stepDuck } from './duck'
 import { isFree } from './feet'
 import { nearKeys, stepNear } from './near'
+import { brought, meOf } from '../lift'
+import { arrives, FIRST_ONE } from './errand'
 import { cues, FIRST, firstOf, had, waitsFor, type First } from './state'
 
-// The first minutes are a little play with a fixed order: he goes through his title, he nearly falls, he has his first hat, the window comes over the mountain, a duck sticks in his
-// cheese, somebody waves, the arrow does something to him. One thing at a time. Each happens where he goes, whichever way that is: whoever does something else than expected gets the
+// The first minutes are a little play with a fixed order: he goes through his title, he nearly falls, somebody wants a lift and he brings him home, he has his first hat for it, the window comes over the
+// mountain, a duck sticks in his cheese, Grandma waves, the arrow does something to him. One thing at a time. Each happens where he goes, whichever way that is: whoever does something else than expected gets the
 // same a little later and elsewhere. And whenever nothing has answered him for a while, something comes to him.
 //
 //   state.ts    the order, and whose turn it is       near.ts     he nearly falls
-//   box.ts      the first hat, on feet                duck.ts     the first gift overtakes him
-//   gran.ts     Grandma sails down                    comers/     what comes when nothing else does
+//   errand.ts   who gets on first, and his carton     box.ts      the first hat, on feet
+//   duck.ts     the first gift overtakes him          gran.ts     Grandma sails down
+//   comers/     what comes when nothing else does
 //   answers.ts  what counts as an answer; isle/quiet.check.ts measures by it
 
 export { layBox } from './box'
@@ -83,6 +86,8 @@ function looks(me: Me, s: State): void {
   const title = s.cast[TITLE] as Title | undefined
   if (title?.hit && !title.self) had(s, 'title')
   if (s.found.length) had(s, 'hat')
+  if (meOf(s, FIRST_ONE)?.rode !== undefined) had(s, 'rider')
+  if (brought(s, FIRST_ONE)) had(s, 'brought')
   // The window was there, and is gone again.
   if (story?.n && !story.show) had(s, 'window')
   if (s.gifts?.in) had(s, 'gift')
@@ -93,7 +98,9 @@ function plays(me: Me, s: State, w: World): void {
   const t = (from: number): number => (s.tick - from) / 60
   // He has gone round it: it will do without him.
   if (!me.had.title && t(me.woke) > TITLE_BY) had(s, 'title')
-  if (me.had.title && !me.had.near && !me.near) {
+  // Somebody comes and wants something of him: that is enough at once, and with him up there it is another thing to fall.
+  if (me.had.rider && !me.near) had(s, 'near')
+  if (me.had.title && !me.had.near && !me.near && me.stage !== 'rider') {
     if (t(me.had.title) > NEAR_BY + 14) had(s, 'near')
     else if (t(me.had.title) > NEAR_BY && !me.comer && isFree(s) && !s.ride.air && COMERS.ball.can(s, w)) {
       me.comer = { ...comes('ball', me.came, s, w), shoves: true }
@@ -102,8 +109,8 @@ function plays(me: Me, s: State, w: World): void {
   }
   stepNear(s)
   stepDuck(me, s, w)
-  if (s.rider && !waitsFor(s, 'gift')) had(s, 'waves')
-  cues(me, s)
+  if (s.rider && s.rider !== FIRST_ONE && !waitsFor(s, 'gift')) had(s, 'waves')
+  cues(me, s, arrives(s))
 }
 
 /** The arrow is on its way to him, or has him; or it is wanted. True: then nobody else comes. */
@@ -126,8 +133,8 @@ function company(me: Me, s: State, w: World): void {
   if (fetches(me, s, w, () => helps(s) || (s.tick - me.woke < 60 * 60 * 10 && lostAt(s, w, me)))) return
   const since = (s.tick - me.woke) / 60, patient = PATIENT.find(([till]) => since < till)![1]
   if (s.tick - me.quiet < patient * 60 || s.tick % 10 || !isFree(s) || s.ride.air || busy(s) || me.duck || me.near) return
-  // Its turn is now, and it is on its way: nothing else gets between.
-  if (me.on && me.stage && s.tick - me.due < 60 * 3) return
+  // Its turn is now, and it is on its way: nothing else gets between. Nor while he has somebody to bring, unless that takes long.
+  if (me.on && ((me.stage && s.tick - me.due < 60 * 3) || me.stage === 'rider' || (me.had.rider && !me.had.brought && arrives(s) < 14))) return
   const kind = choose(me.came, s, w)
   if (!kind) return
   me.comer = comes(kind, me.came, s, w)

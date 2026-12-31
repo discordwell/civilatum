@@ -4,13 +4,15 @@ import { follows, shoveOf } from '../ride/hats'
 import { say } from '../ride/moments'
 import { DT } from '../ride/tuning'
 import { INK, write } from '../signs'
-import type { Frame, State, V3, World } from '../types'
+import { waterAt } from '../ride/water'
+import type { Aim, Frame, State, V3, World } from '../types'
 import { goalOf, liftsOf, meOf, partyOf, type LiftActor, type LiftMe } from './lift'
-import { metresTo } from './route'
+import { metresTo, onTheWay } from './route'
 import { topOf } from './tower'
 
 // Whoever gets on sits on whoever is there already, on top of all the hats: Grandma on a cake on an ox on a cardboard box. Each hangs over a little later than the one below him. When somebody gets
-// off, those above him come down one with a plop. All of them want to be somewhere; the word has whoever is nearest to it.
+// off, those above him come down one with a plop. All of them want to be somewhere; the word has one of
+// them, until he is there: the nearest of those who were there when it was free. Where that is from here (State.aim) is worked out here and nowhere else.
 
 /** So many are enough, and the next one says so. */
 export const MOST = 6
@@ -65,33 +67,68 @@ export function stepPile(w: World, s: State): void {
     weight += a.lift.weight
   })
   s.load = weight ? { tall, weight: weight / Math.sqrt(up.length) } : null
-  if (s.tick % 10 === 0 || !all.some(({ me }) => me.word)) givesWord(w, s, all)
+  if (s.tick % TELLS === 0 || (all.length && !all.some(({ me }) => me.word))) s.aim = aims(w, s, givesWord(w, s, all))
   const top = all.at(-1)
   s.rider = top ? partyOf(top.a.lift) : null
 }
 
 /** `far`: metres along the roads. */
 export interface Word extends On { goal: V3; far: number }
-/** So much nearer another one has to be before he gets the word: between two who were as far the tag had gone to and fro. */
-const NEARER = 40
+/** Every so many ticks it is worked out anew. */
+const TELLS = 6
+/** One aim until it is done: whoever has the word keeps it, however near somebody else's place comes, unless that lies right before them: so near, in metres along the road, or in plain sight. */
+const NEAR = 40, IN_SIGHT = 110
 /** So far from where he wants to be it is not that; and so many ticks between two times at which he says so. */
 const ELSEWHERE = 60, AGAIN = 60 * 9
-const wantsTo = (w: World, s: State, o: On): Word | null => { const goal = goalOf(w, o.a.lift); return goal && { ...o, goal, far: metresTo(w, s.ride.at, goal) } }
-/** Who of them has the word: whoever has the shortest way, also while they lie round him and climb up again. The tag over the picture is about him, and he points. */
+const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
+const wantsTo = (w: World, s: State, o: On): Word | null => { const goal = goalOf(w, o.a.lift, s); return goal && { ...o, goal, far: o.a.lift.moves?.(s).runs ? flat(s.ride.at, goal) : metresTo(w, s.ride.at, goal) } }
+/** Who of them has the word, also while they lie round him and climb up again. The tag over the picture is about him, and he points. */
 export function speaker(w: World, s: State): Word | null {
   const on = pileOf(w, s).find(({ me }) => me.word)
   return on ? wantsTo(w, s, on) : null
 }
-/** Six times a second. */
-function givesWord(w: World, s: State, all: readonly On[]): void {
-  const can = all.flatMap((o) => wantsTo(w, s, o) ?? []), now = can.find(({ me }) => me.word), best = can.reduce<Word | null>((b, o) => (b && b.far <= o.far ? b : o), null)
+function givesWord(w: World, s: State, all: readonly On[]): Word | null {
+  const can = all.flatMap((o) => wantsTo(w, s, o) ?? []), now = can.find(({ me }) => me.word), least = (of: readonly Word[]): Word | null => of.reduce<Word | null>((b, o) => (b && b.far <= o.far ? b : o), null)
   const no = can.find((o) => o.me.does === 'rides' && o.far > ELSEWHERE && o.a.lift.almost?.(s, w))
   if (no && s.tick - (no.me.says ?? -1e6) > AGAIN) {
     no.me.says = s.tick
     say(s, 'lift-wrong', 2, no.me.at, 0.8, no.a.id)
   }
-  const next = no ?? (now && best && now.far < best.far + NEARER ? now : best)
-  if (next) for (const { me } of all) me.word = me === next.me
+  // Two that are as near had taken it from each other on every hop: "flower, beach, flower, beach" (2026-12-31).
+  const before = now && least(can.filter((o) => o !== now && o.far < now.far * 0.6 && (o.far < NEAR || (flat(s.ride.at, o.goal) < IN_SIGHT && rolls(w, s.ride.at, o.goal)))))
+  const next = before ?? now ?? least(can)
+  for (const { me } of all) me.word = me === next?.me
+  return next ?? null
+}
+
+/** So far ahead along the road he points. So near he goes straight there, whatever lies between; and from so far, if one can roll there: and a little longer when he already does. */
+const AHEAD = 20, HERE = 30, STRAIGHT = [100, 120] as const
+/** Metres in a tenth of a second that are more than he can have rolled: then the net of roads has found another way, and he has not moved. Ticks for which it has to get farther until it says so. */
+const LEAPS = 2.5, WRONG = 90
+/** Where it goes on from here. The tag had pointed right and her parasol left, for each had looked at another point of the way; 395 m had become 460 at the turn it had shown itself, and 150 had become 145, 150, 155 while he
+ * went the right way (a stranger, 2026-12-31). */
+function aims(w: World, s: State, o: Word | null): Aim | null {
+  if (!o) return null
+  const { at } = s.ride, { goal } = o, was = s.aim?.id === o.a.id ? s.aim : null, d = flat(at, goal)
+  const straight = !!o.a.lift.moves?.(s).runs || d < HERE || (d < STRAIGHT[was?.straight ? 1 : 0] && rolls(w, at, goal)), far = straight ? d : o.far
+  if (!was) return { id: o.a.id, goal, to: straight ? goal : onTheWay(w, at, goal, AHEAD), straight, far, left: far, off: 0 }
+  const by = far - was.far, leaps = Math.abs(by) > LEAPS + (Math.abs(s.ride.v) * TELLS) / 60
+  const off = leaps ? was.off : by > 0.05 ? Math.min(WRONG + 60, was.off + TELLS) : Math.max(0, was.off - 2 * TELLS)
+  // On the right way it shrinks as he rolls, faster or slower until it is true; the wrong way it waits until there is no doubt.
+  const told = leaps ? was.left : by < 0 ? was.left + by * (was.left / Math.max(1, was.far)) : off > WRONG ? was.left + by : was.left
+  return { id: o.a.id, goal, to: straight ? goal : onTheWay(w, at, goal, AHEAD), straight, far, left: Math.max(0, told > far ? Math.max(far, told - 4) : told), off }
+}
+/** Can one roll straight there: ground all the way, nothing in between, no water? */
+function rolls(w: World, from: V3, to: V3): boolean {
+  const d = flat(from, to), n = Math.ceil(d / 4)
+  let y = from[1]
+  for (let i = 1; i < n; i++) {
+    const u = i / n, x = from[0] + (to[0] - from[0]) * u, z = from[2] + (to[2] - from[2]) * u, g = w.solid.under(x, y + 2.4, z), water = waterAt(w, x, z)
+    if (!g || Math.abs(g.y - y) > 2.2 || (water !== null && water > g.y + 0.3)) return false
+    y = g.y
+  }
+  const u = Math.max(0, 1 - 6 / d)
+  return !w.solid.ray([from[0], from[1] + 2, from[2]], [from[0] + (to[0] - from[0]) * u, from[1] + 2 + (to[1] - from[1]) * u, from[2] + (to[2] - from[2]) * u])
 }
 
 /** Six of them on a wheel, and that is all: what somebody thinks for whom there is no room. */

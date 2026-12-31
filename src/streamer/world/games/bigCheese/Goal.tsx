@@ -2,10 +2,8 @@ import { useRef, type FC } from 'react'
 import { cross, dot, mix3, sub } from '../../../deadwatch/ending/mesh'
 import { firstOf } from '../../isle/first/state'
 import { HALT } from '../../isle/eyes'
-import { justThere, wishesAt, type LiftActor } from '../../isle/lift'
+import { justThere, liftsOf, wishesAt, type LiftActor } from '../../isle/lift'
 import { wishPicture } from '../../isle/pictures'
-import { speaker } from '../../isle/pile'
-import { onTheWay } from '../../isle/route'
 import { headAt } from '../../places/heap/beetle'
 import { climbOf, CLIMBS, TOP as BUTTON } from '../../places/heap/gate'
 import { RING, TERRACE } from '../../places/heap/shape'
@@ -60,23 +58,20 @@ const lies = (x: number, y: number, face: { at: V3; r: number }, shot: Shot): bo
 
 /** Ticks after his first key in which nobody new is told about the mountain: "600 m of what?", three strangers out of three had asked, and why it grows (2026-12-31). */
 const FIRST_MINUTE = 3600
-/** So near to where somebody on his hats wants to be both of them see it; and so near to it the tag hangs over it, and before that over the road, so far ahead of him. */
-const HERE = 13, OVER_IT = 30, ON_THE_ROAD = 24
-/** From so far away it hangs over the place as well, if he sees what is in the sky there, and says how far that is as he sees it: it had pointed right, by the road over the bridge, and the
- * daisy hung on the left ("I don't believe the label", 2026-12-31). */
-const SEEN = 120
+/** So near to where somebody on his hats wants to be both of them see it. */
+const HERE = 13
 
 /** Where the way up ends: the jelly's goal (places/plate/green.ts). */
 const UP_THERE = 'heap.gate'
 
 /** What the tag hangs over, how far it still is, and what is on it: what somebody on top of his hats thinks of, or the light on the mountain. */
 interface Where { to: V3; left: number; far: number; who: LiftActor | null }
+/** Where to, and how far, is worked out in one place, for whoever sits up there and points as well (isle/pile.ts): over the goal, once he can roll straight at it, and before that over the road ahead of him. */
 function wantsTo(w: World, s: State): Where | null {
-  const word = speaker(w, s)
-  if (!word?.a.lift.want || word.far < HERE) return null
-  const { goal, far, a } = word, p = s.ride.at, straight = Math.hypot(goal[0] - p[0], goal[2] - p[2])
-  const over = straight < OVER_IT || (straight < SEEN && !w.solid.ray([p[0], p[1] + 4, p[2]], [goal[0], goal[1] + 12, goal[2]])), [x, y, z] = over ? goal : onTheWay(w, p, goal, ON_THE_ROAD)
-  return { to: [x, y + (over ? 4.5 : 3.6), z], left: far, far: over ? straight : far, who: a }
+  const aim = s.aim, who = aim && liftsOf(w).find(({ id }) => id === aim.id)
+  if (!aim || !who?.lift.want || aim.far < HERE) return null
+  const [x, y, z] = aim.to
+  return { to: [x, y + (aim.straight ? 4.5 : 3.6), z], left: aim.far, far: aim.left, who }
 }
 function upThere(r: Rules, s: State, on: Here | null): Where {
   // Straight at it leads round the wrong side of the mountain: first to where the way up begins, and then a bend ahead of him along that.

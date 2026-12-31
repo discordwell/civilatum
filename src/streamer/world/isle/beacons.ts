@@ -93,10 +93,11 @@ export function beacons(site: Site): void {
 function hangs({ of, high, size = 1, always, draw }: Beacon): Actor<BeaconMe> {
   const mine = (w: World): ReturnType<typeof liftsOf> => liftsOf(w).filter(({ id }) => id.startsWith(of))
   let foot: V3 | null = null
-  const footOf = (w: World): V3 => {
-    if (foot) return foot
-    const goal = goalOf(w, mine(w)[0]!.lift)!
-    return (foot = [goal[0], w.solid.under(goal[0], goal[1] + 3, goal[2])?.y ?? goal[1], goal[2]])
+  const footOf = (w: World, s: State): V3 => {
+    const { lift: l } = mine(w)[0]!, goal = foot ?? goalOf(w, l, s)!
+    // The carton goes about by itself.
+    if (l.moves) return goal
+    return (foot ??= [goal[0], w.solid.under(goal[0], goal[1] + 3, goal[2])?.y ?? goal[1], goal[2]])
   }
   return {
     // It is drawn wherever one can see it from; and only while there is something to see.
@@ -111,12 +112,12 @@ function hangs({ of, high, size = 1, always, draw }: Beacon): Actor<BeaconMe> {
       if (waits) me.up = Math.min(1, me.up + DT / RISES)
       else if (me.up) {
         me.gone = s.tick
-        say(s, 'whoosh', 1, add(footOf(w), [0, 1, 0], high), 0.4)
+        say(s, 'whoosh', 1, add(footOf(w, s), [0, 1, 0], high), 0.4)
       }
     },
     draw(me, sink, s, shot, w) {
       if (!me.up) return
-      const p = footOf(w), now = s.tick * DT, t = me.gone ? (s.tick - me.gone) * DT : 0, u = 1 - (1 - me.up) ** 3
+      const p = footOf(w, s), now = s.tick * DT, t = me.gone ? (s.tick - me.gone) * DT : 0, u = 1 - (1 - me.up) ** 3
       // As the wind goes over the island; and off with it.
       const o: V3 = [p[0] + Math.sin(now * 0.43) * 1.4 * u + t * t * 0.75, p[1] + 4 + (high - 4) * u + Math.sin(now * 0.7) * 0.5 + t * 3 + t * t * 1.1, p[2] + Math.cos(now * 0.31) * 1.4 * u + t * t * 0.5]
       const [dx, dz] = [o[0] - shot.at[0], o[2] - shot.at[2]], far = Math.hypot(dx, dz)

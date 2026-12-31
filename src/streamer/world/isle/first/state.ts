@@ -4,8 +4,9 @@ import type { Comer } from './comers'
 // What the little play of the first minutes remembers. Whoever has a part in it (the window over the mountain, Grandma, the arrow) asks here whether it is his turn.
 
 export const FIRST = 'first'
-/** In this order, and one at a time. Whatever he does himself before its time counts: then nobody brings it to him. */
-export const BEATS = ['title', 'near', 'hat', 'window', 'gift', 'waves', 'arrow'] as const
+/** In this order, and one at a time: he is through his title, he nearly falls, somebody gets on (errand.ts), is where he wanted to be, and thanks him with his first hat; the window comes over the mountain, before or
+ * after that; a duck, Grandma, the arrow. Whatever he does himself before its time counts: then nobody brings it to him. */
+export const BEATS = ['title', 'near', 'rider', 'brought', 'hat', 'window', 'gift', 'waves', 'arrow'] as const
 export type Beat = (typeof BEATS)[number]
 
 /** He is shoved over just past the edge, this once, and comes back: since when, to which side of him, and how fast that throws him on. */
@@ -35,11 +36,15 @@ export const lying = (at: V3, yaw = 0): Runner => ({ does: 'lies', at, yaw, v: 0
 
 export const firstOf = (s: State): First | undefined => s.cast[FIRST] as First | undefined
 
-/** Seconds from the one before it to each; and none of these before so many after his first key. */
-const AFTER: Readonly<Record<Beat, number>> = { title: 0, near: 0, hat: 2.5, window: 5, gift: 3.5, waves: 8, arrow: 12 }
-const EARLIEST: Partial<Record<Beat, number>> = { window: 14 }
+/** Seconds from the one before it to each. */
+const AFTER: Readonly<Record<Beat, number>> = { title: 0, near: 0, rider: 1.2, brought: 0, hat: 1, window: 2, gift: 3.5, waves: 6, arrow: 12 }
 /** So long whoever has the stage may wait for a good moment before the next one is let on; and that long when he is already on his way. */
 const GIVES_UP = 14, ON_HIS_WAY = 26
+/** By then, in seconds of the run, and so long after his first key, somebody comes who wants something of him, whether he has nearly fallen or not (a stranger: "from that moment on I had something to do and wanted to do it",
+ * and it had been after 92 s, 2026-12-31). */
+const WANTED = { by: 13, woke: 2 }
+/** While he has him on top nobody else comes but the window over the mountain: a breath after he has got on, if it is over before he is there; and in any case so long after, and then he brings him afterwards. */
+const BREATH = 3.4, WINDOW = 12.5, LATEST = 11
 
 /** It is on from the first key: the autopilot is nobody new, and neither is a run that was saved before there was a play, which has one that never begins (saved.ts). */
 const goesOn = (me?: First): me is First => !!me?.on && !!me.woke
@@ -59,19 +64,28 @@ export function had(s: State, beat: Beat): void {
   me.had[beat] = s.tick
   if (me.stage === beat) me.stage = null
 }
-/** Who has the stage from now on. The title and the shove see to themselves; all others wait until he has had both. */
-export function cues(me: First, s: State): void {
-  const left = BEATS.slice(2).filter((b) => me.had[b] === undefined)
-  if (me.stage) {
-    if (s.tick - me.due < (me.stage === 'gift' && me.duck ? ON_HIS_WAY : GIVES_UP) * 60 || left.length < 2) return
-    // He finds no good moment here: the next one first, and he again after that.
-    Object.assign(me, { stage: left[(left.indexOf(me.stage) + 1) % left.length], due: s.tick, duck: null })
+/** Straight on from the plate lies the mountain, and once he is there one cannot see what hangs over it. */
+const toIt = ({ ride: { at, yaw, v } }: State): boolean => { const far = Math.hypot(at[0], at[2]); return v > 3 && far < 190 && (at[0] * Math.cos(yaw) - at[2] * Math.sin(yaw)) / far < -0.6 }
+/** Who has the stage from now on. The title and the shove see to themselves. `left`: seconds until whoever he has on top is there, as he rolls now. */
+export function cues(me: First, s: State, left: number): void {
+  const since = (b: Beat): number => (s.tick - (me.had[b] ?? s.tick)) / 60
+  const goes = (stage: Beat | null): void => void Object.assign(me, { stage, due: s.tick })
+  if (me.had.rider === undefined) {
+    if (me.stage !== 'rider' && !me.near && (since('near') > AFTER.rider || (s.tick > WANTED.by * 60 && s.tick - me.woke > WANTED.woke * 60))) goes('rider')
     return
   }
-  const next = left[0]
-  if (!next || me.had.near === undefined) return
-  const last = Math.max(...BEATS.map((b) => me.had[b] ?? 0))
-  // Straight on from the plate lies the mountain, and once he is there one cannot see what hangs over it.
-  const { at, yaw, v } = s.ride, soon = next === 'window' && v > 3 && (at[0] * Math.cos(yaw) - at[2] * Math.sin(yaw)) / Math.hypot(at[0], at[2]) < -0.6 && Math.hypot(at[0], at[2]) < 190
-  if (s.tick - last >= (soon ? 2.5 : AFTER[next]) * 60 && (soon || s.tick - me.woke >= (EARLIEST[next] ?? 0) * 60)) Object.assign(me, { stage: next, due: s.tick })
+  if (me.had.brought === undefined) {
+    const shows = me.had.window === undefined && since('rider') > BREATH && (left > WINDOW || (toIt(s) && left > 4) || (since('rider') > LATEST && left > 4))
+    if (shows !== (me.stage === 'window')) goes(shows ? 'window' : null)
+    return
+  }
+  const open = BEATS.filter((b) => me.had[b] === undefined && b !== 'title' && b !== 'near')
+  if (me.stage) {
+    if (s.tick - me.due < (me.stage === 'gift' && me.duck ? ON_HIS_WAY : GIVES_UP) * 60 || open.length < 2) return
+    // He finds no good moment here: the next one first, and he again after that.
+    goes(open[(open.indexOf(me.stage) + 1) % open.length]!)
+    return void (me.duck = null)
+  }
+  const next = toIt(s) && open.includes('window') ? 'window' : open[0]
+  if (next && s.tick - Math.max(...BEATS.map((b) => me.had[b] ?? 0)) >= AFTER[next] * 60) goes(next)
 }
