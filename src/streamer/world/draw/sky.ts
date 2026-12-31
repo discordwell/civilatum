@@ -127,9 +127,9 @@ vec3 heaven(vec3 d, float px){
     float f=float(i), s=.17+.085*f;
     vec2 q=vec2(round_*(i==1||i==4?-1.:1.)/TAU*floor(TAU/s*.36+.5)+f*.37+time*(.0012+.0014*f),${1 - FOOT - 0.02}-(p.y-(.03+.06*f+.026*f*f))/s*.8);
     vec4 w=q.y<0.?vec4(.2,.2,.1,1.):textureLod(wool,vec3(q.x,min(q.y,.999),${BANK}.),max(log2(px/s*256.),0.));
-    float deep=smoothstep(.1,.75,q.y), under=smoothstep(.45,.95,w.b)*deep, e=min(px/s*2.3*.5/${REACH},.42);
+    float deep=smoothstep(.1,.75,q.y), under=w.b*w.b*deep, e=min(px/s*2.3*.5/${REACH},.42);
     vec3 body=mix(lowD,topD,.6+.12*f)*(1.-.1*f), lit=mix(lowD,vec3(1.,.72,.5),.3-.05*f+.4*facing*facing)*(1.-.1*f);
-    c=mix(c,mix(body*(.5+.45*deep+.35*(w.r+w.g-.9)),lit,under*(.85-.08*f)),smoothstep(.5-e,.5+e,w.a));
+    c=mix(c,mix(body*(.74+.22*deep+.3*(w.r+w.g-.9)),lit,under*(.86-.11*f)),smoothstep(.5-e,.5+e,w.a));
   }
   float bolt=step(.965,hash(floor(time*3.)))*step(.3,fract(time*9.))*keyWind.w;
   return lin(c+vec3(.35,.3,.45)*bolt*step(1.,keyWind.w))*1.1;
