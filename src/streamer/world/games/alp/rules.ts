@@ -1,12 +1,13 @@
-import { BELLS, bellsOf, GREAT, middleOf, strikes } from '../../alp/bells'
+import { bellsOf, GREAT, middleOf, strikes } from '../../alp/bells'
 import { bringAll, brought, justThere } from '../../isle/lift'
 import { haltOf, nextOne } from '../../isle/next'
 import { HALT } from '../../isle/halt'
 import { facesOn } from '../../ride/pen'
 import { newWheel } from '../../ride/state'
 import { say } from '../../ride/moments'
-import type { Input, State, V3, Wheel, World } from '../../types'
-import { DAY, goesOn, goesTo, hourOf, lightOf } from './day'
+import type { Input, State, V3, World } from '../../types'
+import { lightAt } from '../../alp/hours'
+import { DAY, goesTo, hourOf, nights } from './day'
 import * as evening from './evening'
 import * as help from './help'
 import type { Kept, Rules } from './state'
@@ -24,7 +25,8 @@ export function begin(s: State, w: World, kept?: unknown): Rules {
   Object.assign(s, { hats: [...(was.hats ?? [])], found: [...(was.hats ?? [])], sway: (was.hats ?? []).map(() => [0, 0]), swayV: (was.hats ?? []).map(() => [0, 0]) } satisfies Partial<State>)
   bringAll(w, s, was.home ?? [])
   const r: Rules = {
-    bells, day: { now: was.day ?? DAY.sunrise }, first: null, struck: null, eve: was.night ? { is: 'night', tick: s.tick - evening.SLEEPS, shown: 1 } : null, tries: null, help: null, stood: 0, wind: 0, strap: 0, title: 0,
+    // Whoever has had the great bell already wakes up in the morning.
+    bells, hour: was.over ? DAY.sunrise : was.hour ?? DAY.sunrise, night: 0, dawn: 0, first: null, struck: null, eve: was.over ? { is: 'night', tick: 0, shown: 1 } : null, tries: null, help: null, stood: 0, wind: 0, strap: 0, title: 0,
   }
   if (old) {
     if (was.at) {
@@ -40,7 +42,7 @@ export function begin(s: State, w: World, kept?: unknown): Rules {
 const near = (v: number): number => Math.round(v * 10) / 10
 export function keep(r: Rules, s: State): Kept {
   const { at, yaw } = s.safe
-  return { bells: r.bells, hats: s.found, home: Object.keys(s.cast).filter((id) => brought(s, id)), day: Math.round(r.day.now * 1000) / 1000, ...(r.eve?.is === 'night' && { night: true }), ...(!r.first && { at: [near(at[0]), near(at[1]), near(at[2]), Math.round(yaw * 100) / 100] }) }
+  return { bells: r.bells, hats: s.found, home: Object.keys(s.cast).filter((id) => brought(s, id)), hour: Math.round(r.hour * 1000) / 1000, ...(r.eve?.is === 'night' && { over: true }), ...(!r.first && { at: [near(at[0]), near(at[1]), near(at[2]), Math.round(yaw * 100) / 100] }) }
 }
 
 /** The bus stops: whoever has just been brought where he wanted to be gets off, and one sees it. Then the keys are his again. */
@@ -70,10 +72,10 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   help.step(r, s, w)
   if (s.tick - (justThere(w, s, HALT)?.since ?? s.tick) > 70) facesOn(w, s, nextOne(s))
   // The hour.
-  if (r.eve?.is === 'night') evening.nights(r, s)
-  else goesTo(r.day, r.eve ? evening.hour(r.eve, s) : hourOf(r.bells.length / those(w)), r.eve ? 2.5 : 1)
-  s.night = lightOf(r.day.now).night
   stands(r, s, w)
+  if (r.eve?.is === 'night') nights(r, s)
+  else goesTo(r, r.eve ? evening.hour(r.eve) : hourOf(r.bells.length / those(w)), r.eve ? 2 : 1)
+  s.night = lightAt(r.hour).night
   if (r.title && s.tick - r.title > wake.TITLE) r.title = 0
 }
 
@@ -81,7 +83,9 @@ function rung(r: Rules, s: State, w: World, id: string): void {
   if (id === GREAT) return evening.rung(r, s, w)
   const first = !r.bells.includes(id)
   if (first) r.bells.push(id)
-  r.strap = s.tick
+  r.told = undefined
+  // Not over the title.
+  r.strap = r.title ? Math.max(s.tick, r.title + wake.TITLE - 20) : s.tick
   struck.strikes(r, s, w, id, first)
   if (first && r.bells.length >= those(w) && !r.eve) r.eve = { is: 'calls', tick: s.tick, shown: 0 }
 }
@@ -101,5 +105,3 @@ function stands(r: Rules, s: State, w: World): void {
 }
 /** Ticks the strap is to be seen. */
 export const STRAP = 220
-void BELLS
-void (0 as unknown as Wheel)

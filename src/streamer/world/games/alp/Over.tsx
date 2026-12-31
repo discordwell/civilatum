@@ -2,6 +2,7 @@ import type { FC } from 'react'
 import { TWELVE } from '../../alp/bells'
 import { Cap, useHands, type KeyName } from '../../hands'
 import type { Look, Shot, State, World } from '../../types'
+import { shut } from './day'
 import { STRAP } from './rules'
 import type { Rules } from './state'
 import { asks, dark, TITLE } from './wake'
@@ -52,7 +53,7 @@ const Strap: FC<{ r: Rules; s: State; t: number }> = ({ r, s, t }) => {
 }
 
 export const Over: FC<{ r: Rules; s: State; w: World; shot: Shot; look?: Look; press(key: string): void }> = ({ r, s }) => {
-  const black = dark(r, s), asked = asks(r, s), title = r.title && s.tick >= r.title ? s.tick - r.title : null, strap = r.strap ? s.tick - r.strap : null
+  const black = Math.max(dark(r, s), shut(r, s)), asked = asks(r, s), title = r.title && s.tick >= r.title ? s.tick - r.title : null, strap = r.strap ? s.tick - r.strap : null
   return <>
     {black > 0 && <div className="alp-dark" style={{ opacity: black }} />}
     {title !== null && <Title t={title} />}

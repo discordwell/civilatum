@@ -2,8 +2,8 @@ import { cross, dot, smooth, sub, unit } from '../../../deadwatch/ending/mesh'
 import { bellsOf, GREAT, middleOf } from '../../alp/bells'
 import { blink, delight } from '../../ride/body'
 import type { Eye, Input, State, V3, Wheel, World } from '../../types'
-import { lightOf } from './day'
 import type { Rules, Struck } from './state'
+import { lightAt } from '../../alp/hours'
 
 // A bell has rung for the first time, and for a moment one looks at nothing else: he and the bell in one picture, and behind them as much of the world as there is. If he stands there it holds him, and he cannot fall; if he came by rolling or flying he rolls on, and only the time is slower for a breath.
 
@@ -50,7 +50,7 @@ const HEAD = 2.7
 export function place(s: State, w: World, id: string): V3 | null {
   const b = bellsOf(w).find((a) => a.bell.id === id)?.bell
   if (!b) return null
-  const at = s.ride.at, him: V3 = [at[0], at[1] + HEAD, at[2]], it = middleOf(s, b), size = b.size ?? 2.2, mid: V3 = [(him[0] + it[0]) / 2, (him[1] + it[1]) / 2, (him[2] + it[2]) / 2], apart = Math.hypot(...sub(him, it)), sun = lightOf(told(s)).light.sun ?? [0.6, 0.5, 0.6]
+  const at = s.ride.at, him: V3 = [at[0], at[1] + HEAD, at[2]], it = middleOf(s, b), size = b.size ?? 2.2, mid: V3 = [(him[0] + it[0]) / 2, (him[1] + it[1]) / 2, (him[2] + it[2]) / 2], apart = Math.hypot(...sub(him, it)), sun = lightAt((s.game as Rules).hour).light.sun ?? [0.6, 0.5, 0.6]
   let best: { at: V3; dear: number } | null = null
   for (let k = 0; k < 20; k++) for (const up of [-1.4, 0.2, 2]) for (const far of [1, 0.72]) {
     const a = (k / 20) * Math.PI * 2, d = (7.2 + apart * 0.9 + size * 0.7) * far, o: V3 = [mid[0] + Math.cos(a) * d, mid[1] + up, mid[2] - Math.sin(a) * d], ground = w.solid.under(o[0], o[1] + 3, o[2])?.y ?? -1e3
@@ -63,7 +63,6 @@ export function place(s: State, w: World, id: string): V3 | null {
   }
   return best?.at ?? null
 }
-const told = (s: State): number => (s.game as Rules).day.now
 
 /** He and it, and slowly nearer. */
 export function eye(it: Struck, s: State, w: World, own: Eye, shape: number): Eye | null {

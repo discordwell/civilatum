@@ -1,10 +1,9 @@
+import { lightAt } from '../../alp/hours'
 import { alp } from '../../alp/map'
-import { bellsOf, GREAT } from '../../alp/bells'
 import { pilot } from '../../land/pilot'
 import { himself } from '../../land/stage'
 import type { Game, State } from '../../types'
 import * as air from './air'
-import { lightOf } from './day'
 import { Over } from './Over'
 import { begin, keep, keys, step } from './rules'
 import type { Rules } from './state'
@@ -31,9 +30,7 @@ export const game: Game<Rules> = {
   },
   draw: (_r, sink, s, w, shot) => air.draw(sink, s, w, shot),
   hero(r, sink, s, w, shot) { if (!r.first || !wake.hero(r.first, sink, s, w, shot)) himself(sink, w, s, shot, 'alp') },
-  look: (r) => ({ style: 'alp', hour: lightOf(r.day.now) }),
+  look: (r) => ({ style: 'alp', hour: lightAt(r.hour) }),
   goal: (r, _s) => ({ have: r.bells.length, need: Math.max(12, r.bells.length), done: false, unit: 'bells' }),
   showing: () => [],
 }
-void bellsOf
-void GREAT

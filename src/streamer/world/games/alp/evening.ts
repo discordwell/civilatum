@@ -6,7 +6,7 @@ import { brought, liftsOf } from '../../isle/lift'
 import { say } from '../../ride/moments'
 import { clamp, wrap } from '../../ride/tuning'
 import type { Eye, Spot, State, V3, Wheel, World } from '../../types'
-import { DAY, goesOn, goesTo } from './day'
+import { DAY } from './day'
 import type { Eve, Rules } from './state'
 import { both, place } from './struck'
 
@@ -29,21 +29,12 @@ const RINGS = { near: 170, answers: 205, each: 43, all: 840 } as const
 const FEAST = { him: 260, away: 450, title: 480, all: 830 } as const
 /** So near to the lantern in the yard he pulls up there; and after so many ticks of dusk it is night, whether he has come or not. */
 const HOME = 19, WAITS = 60 * 60 * 7
-/** So long the night stays, before the days go on by themselves. */
-export const SLEEPS = 60 * 200
 
 const great = (w: World) => bellsOf(w).find((a) => a.bell.id === GREAT)?.bell
 const next = (e: Eve, s: State, is: Eve['is']): void => void Object.assign(e, { is, tick: s.tick, shown: 0 } satisfies Partial<Eve>)
 
 /** The hour it is to be, for each. */
-export function hour(e: Eve, s: State): number {
-  const t = (s.tick - e.tick) / 60
-  return e.is === 'calls' ? DAY.glow : e.is === 'rings' ? 0.83 : e.is === 'back' ? 0.86 + 0.03 * smooth(t / 90) : 0.93
-}
-export function nights(r: Rules, s: State): void {
-  if (s.tick - r.eve!.tick < SLEEPS) goesTo(r.day, DAY.night, 2)
-  else goesOn(r.day)
-}
+export const hour = (e: Eve): number => (e.is === 'calls' ? DAY.glow : e.is === 'rings' ? DAY.glow : DAY.dusk)
 
 /** The lamp in the chapel, 0 to 1: from when one has seen it go on. */
 export const lampOf = (s: State): number => { const e = (s.game as Rules | null)?.eve; return !e ? 0 : e.is !== 'calls' ? 1 : e.shown ? smooth((s.tick - e.shown - 70) / 40) : 0 }
@@ -105,7 +96,7 @@ export function step(r: Rules, s: State, w: World): void {
     if (far < HOME && calm(s) && Math.abs(home.at[1] - s.ride.at[1]) < 6) {
       if (s.tick % 6 === 0) e.mark = pullsUp(w, s, home.at, 3.1, 4.4, home.yaw)
       if (!e.mark && far < 8) next(e, s, 'feast')
-    } else if (t > WAITS) { s.called = null; next(e, s, 'night') }
+    } else if (t > WAITS) { s.called = null; r.night = s.tick; next(e, s, 'night') }
     return
   }
   if (e.is === 'feast') {
@@ -120,6 +111,7 @@ export function step(r: Rules, s: State, w: World): void {
     if (t < FEAST.all) return
     lets(s)
     say(s, 'won', 5, s.ride.at)
+    r.night = s.tick
     return next(e, s, 'night')
   }
   // They stay while he is about, and go home when he has ridden on.

@@ -1,7 +1,6 @@
 import type { Told } from '../../alp/now'
 import type { Mark } from '../../isle/halt'
 import type { V3 } from '../../types'
-import type { Day } from './day'
 
 // What the game on the alp keeps of its own in State.game: plain JSON.
 
@@ -27,7 +26,11 @@ export interface Tries { id: string; n: number; tick: number }
 
 export interface Rules extends Told {
   bells: string[]
-  day: Day
+  hour: number
+  /** The hour as day.ts has written it last; since when it has been night, and since when his eyes are shut: 0 not. */
+  told?: number
+  night: number
+  dawn: number
   first: First | null
   struck: Struck | null
   eve: Eve | null
@@ -43,4 +46,4 @@ export interface Rules extends Told {
 }
 
 /** What the next playtest gets again. */
-export interface Kept { bells?: string[]; hats?: string[]; home?: string[]; day?: number; night?: boolean; at?: readonly [x: number, y: number, z: number, yaw: number] }
+export interface Kept { bells?: string[]; hats?: string[]; home?: string[]; hour?: number; over?: boolean; at?: readonly [x: number, y: number, z: number, yaw: number] }

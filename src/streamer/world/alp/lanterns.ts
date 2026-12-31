@@ -20,7 +20,7 @@ function burns(s: State, i: number): number {
   const e = told(s).eve
   if (!e || !lit(s)) return 0
   // At night they burn too, and in the morning somebody has put them out.
-  const day = told(s).day?.now ?? 0, on = e.is === 'rings' ? Math.max(0, Math.min(1, (s.tick - e.tick - FIRST - i * EACH) / 40)) : e.is === 'night' && (day < 0.76 || day > 1.13) ? 0 : 1
+  const hour = told(s).hour ?? 0, on = e.is === 'rings' ? Math.max(0, Math.min(1, (s.tick - e.tick - FIRST - i * EACH) / 40)) : e.is === 'night' ? Math.max(0, Math.min(1, (hour - 0.62) * 25)) : 1
   return on * (0.93 + 0.05 * Math.sin(s.tick * 0.21 + i * 2.1) + 0.03 * Math.sin(s.tick * 0.53 + i))
 }
 

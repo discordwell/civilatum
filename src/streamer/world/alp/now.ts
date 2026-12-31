@@ -6,8 +6,8 @@ import type { State, V3 } from '../types'
 export interface Told {
   /** The bells that have rung, by their names, the first one first. */
   bells: readonly string[]
-  /** The hour of the day: DAY in games/alp/day.ts. */
-  day: { now: number }
+  /** The hour of the day, 0 to 1 (alp/hours.ts). */
+  hour: number
   /** The great bell and what comes of it; null before all the others have rung. */
   help?: { /** The bell he has gone for again and again: it rings from so many metres farther off (games/alp/help.ts). */ id: string; more: number } | null
   eve: { is: 'calls' | 'rings' | 'back' | 'feast' | 'night'; tick: number } | null
