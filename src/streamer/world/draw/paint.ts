@@ -375,7 +375,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.tread.follow(w, s)
     k.live.fill(live, hero)
     k.skin.fill(k.live.skins, k.live.otherSkins())
-    k.troupe.fill(k.live.ones, k.live.others(), { view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2 }, herdsOf(w, s))
+    const blurs = (eye.soft ?? 0) > 1 ? BLURS : undefined
+    k.troupe.fill(k.live.ones, k.live.others(), { view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2, blurs }, herdsOf(w, s))
     const over = look.over?.(eye, width / height) ?? null
     // Something hangs over the picture (Look.over), or there is glass: only what stands about makes room for that. The ground, the grass and the water stay as cheap as they are.
     const cuts = k.cuts.busy(), every = k.style(style, cuts), room = !cuts && (over || k.live.glass()) ? k.style(style, true) : null
@@ -415,7 +416,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     } else k.pools.on = null
     // Out of the lens nobody sees a single leaf.
-    scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, (eye.soft ?? 0) > 1 ? { ...much, blurs: BLURS } : much, meadow, old, over)
+    scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, { ...much, blurs }, meadow, old, over)
     // Dust, spray, wind, smears: into the light, before the lens looks at it.
     if (!old) k.puffs.draw(k, s, view, k.screen)
     const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky, look), eye.soft)

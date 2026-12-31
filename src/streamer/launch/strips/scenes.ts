@@ -63,8 +63,8 @@ const stands = (s: State, at: V3, yaw: number, more: Partial<ReturnType<typeof n
 
 const SEA: V3 = [86, 0, 294]
 const PLATE: V3 = [0, 4, 238]
-/** The way of whoever is thrown off the top. */
-const LEAVES = (f: number): V3 => [TOP[0] - f * 1.7, TOP[1] + (f ? 1.2 - f * f * 1.9 : 0), TOP[2] + f * 0.5]
+/** The way of whoever is thrown off the top: well out, or the climb's storm and its ramps are before him. */
+const LEAVES = (f: number): V3 => [TOP[0] - f * 4.5, TOP[1] + (f ? 1.2 - f * f * 1.9 : 0), TOP[2] + f * 0.5]
 const TOWN: V3 = [-187, 6.2, 86]
 
 export const SCENES: Readonly<Record<Feed, Scene>> = {
