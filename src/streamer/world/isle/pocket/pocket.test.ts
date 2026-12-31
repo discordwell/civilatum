@@ -57,7 +57,7 @@ describe('whoever comes along with him', () => {
       const it = s.gifts![kin]!.all[0]!
       expect(it.at[1], `${kin} on the ground`).toBeCloseTo(4, 0)
       s.cuts = [{ id: 'hole', at: [it.at[0], 0, it.at[2]], half: [3, 12, 3], yaw: 0, blue: 0, gone: true, floor: 4 }]
-      run(w, s, 60, {})
+      run(w, s, 90, {})
       expect(it.at[1], `${kin} in the hole`).toBeLessThan(-3)
       fallIn(s, 10, 0, 60, 2)
       run(w, s, 30, {})

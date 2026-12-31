@@ -2,6 +2,7 @@ import { add, hex, turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { duckling, ox } from '../../cast'
 import { lives } from '../../cast/craft/alive'
 import { sized } from '../../cast/paint'
+import { uncut } from '../../draw/kept'
 import { diceOf } from '../../ride/dice'
 import { say } from '../../ride/moments'
 import { DT, clamp, wrap } from '../../ride/tuning'
@@ -138,6 +139,8 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
     let ny = d.at[1] + d.vy * DT
     const ground = w.solid.under(d.at[0], d.at[1] + 1.2, d.at[2])?.y ?? -Infinity
     const floor = Math.max(ground, afloat(w, d.at[0], d.at[2], kin === 'herd') - 0.12)
+    // Where all at once there is nothing under him he hangs in the air for a moment too long, as he himself does.
+    if (floor === -Infinity && (d.up ?? 0) < HANGS) [ny, d.vy] = [d.at[1], 0]
     if (ny <= floor) {
       if (kin === 'herd' && floor > ground && d.vy < -4) say(s, 'splash', 1, [d.at[0], floor, d.at[2]], 0.9)
       d.wet = kin === 'herd' && floor > ground
@@ -182,6 +185,8 @@ function talks(s: State, f: Flock, kin: Kin): void {
 
 /** Ticks he has to have been in the air to come down on his belly, and for which he lies there. */
 const LONG_WAY = 70, FLAT = 34
+/** Ticks: as long as the arrow lets him stand on nothing (isle/cursor/boxes.ts). */
+const HANGS = 24
 
 export function drawFlock(sink: Sink, s: State, shot: Shot): void {
   const him = s.fall?.him.at ?? s.ride.at
@@ -202,13 +207,15 @@ export function drawFlock(sink: Sink, s: State, shot: Shot): void {
     if ((d.up ?? 0) > 24 || (d.wet && !d.leaves)) {
       const t = s.tick / 60 + i * 1.7
       const f = turned(add(d.at, [0, 1, 0], 0.18 * Math.sin(t * 1.9)), d.yaw + 0.16 * Math.sin(t * 0.8), 0.15 * Math.sin(t * 1.5 + i), 0.1 + 0.13 * Math.sin(t * 1.1))
-      return ox(sink, sized(f, size), { step: t * (1.15 + 0.12 * (i % 3)), run: 1, leap: 0.3, ears: 0.75, toss: Math.sin(t * 0.9) > 0.9 ? 0.4 : 0.2, swim: 1, ...its })
+      return void uncut(sink, () => ox(sink, sized(f, size), { step: t * (1.15 + 0.12 * (i % 3)), run: 1, leap: 0.3, ears: 0.75, toss: Math.sin(t * 0.9) > 0.9 ? 0.4 : 0.2, swim: 1, ...its }))
     }
     // Down from a great height: flat, and then a little of a jump up again.
     const down = d.flat === undefined ? 99 : s.tick - d.flat
     if (down < 60) dust(d.at, down / 60, i)
     const flat = down < FLAT ? clamp((FLAT - down) / 20) : 0
-    ox(sink, sized(turned(d.at, d.yaw), size), { step: flat ? 0 : step, run: 1, leap: flies ? 0.75 : 0, ears: flies ? 0.75 : 0, toss: calls && !flat ? 0.4 : 0, flat, sneeze: flat > 0.6 ? 1 : 0, ...its })
+    // What the arrow has cut out is not drawn there: whoever falls through it is.
+    const all = (draw: () => unknown): unknown => (d.up ? uncut(sink, draw) : draw())
+    all(() => ox(sink, sized(turned(d.at, d.yaw), size), { step: flat ? 0 : step, run: 1, leap: flies ? 0.75 : 0, ears: flies ? 0.75 : 0, toss: calls && !flat ? 0.4 : 0, flat, sneeze: flat > 0.6 ? 1 : 0, ...its }))
   })
 }
 /** What he raises where he comes down: a ring of dust that runs out over the ground. */
