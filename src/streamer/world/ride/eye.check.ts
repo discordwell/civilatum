@@ -94,7 +94,7 @@ if (what === 'forty') {
       const level = on(e, add(e.at, unit([a.ahead[0], 0, a.ahead[2]]), 5000)).y, back = behind(w, e, him(s, HEAD + 0.2)), high = Math.hypot((foot.x - top.x) * SHAPE, foot.y - top.y)
       all.push({ x: head.x, high, over: level - head.y, sky: back > 200 })
       console.log(`${String(++n).padStart(2, '0')}-${g.split('.')[0]}-${i * 4}s`.padEnd(18), f(r.v).padStart(4), f(r.lean * DEG, 0).padStart(4), String(r.air).padStart(5), f(r.danger, 2).padStart(5), '|', f(head.x, 2).padStart(5), f(head.y, 2), `${f(high * 100, 0)}%`.padStart(5), ' |',
-        f((level - head.y) * 100, 0).padStart(4), (back === Infinity ? 'sky' : `${f(back, 0)} m`).padStart(7), s.fall ? 'FALLS' : '     ', '|', f(Math.hypot(e.at[0] - r.at[0], e.at[2] - r.at[2])).padStart(5), f(e.at[1] - r.at[1]).padStart(5), f(e.wide * DEG, 0).padStart(4), f(Math.asin(a.ahead[1]) * DEG).padStart(6))
+        f((level - head.y) * 100, 0).padStart(4), (back === Infinity ? 'sky' : `${f(back, 0)} m`).padStart(7), s.fall ? 'FALLS' : e.at[1] < heightAt(w.land, e.at[0], e.at[2]) + 0.25 ? 'GROUND' : '     ', '|', f(Math.hypot(e.at[0] - r.at[0], e.at[2] - r.at[2])).padStart(5), f(e.at[1] - r.at[1]).padStart(5), f(e.wide * DEG, 0).padStart(4), f(Math.asin(a.ahead[1]) * DEG).padStart(6))
     }
   }
   const spread = (l: number[]): string => { const m = l.reduce((p, q) => p + q) / l.length, o = [...l].sort((p, q) => p - q); return `${f(o[2]!, 2)} to ${f(o.at(-3)!, 2)}, spread ${f(Math.sqrt(l.reduce((p, q) => p + (q - m) ** 2, 0) / l.length), 3)}` }
@@ -426,7 +426,7 @@ if (what === 'back') {
 if (what === 'cuts') {
   // An eye that is somewhere else from one picture to the next, and eyes that come and go within a second. With the rules of the game, and the hands of the autopilot and of somebody who goes where he likes.
   const game = (await GAMES.bigCheese!())!, w = buildNow(MAPS.island!), tell: Record<string, number> = {}, where: string[] = []
-  const lost: Record<string, number> = {}, spots: string[] = []
+  const lost: Record<string, number> = {}, edge: Record<string, number> = {}, spots: string[] = []
   let [ticks, cuts, soon, gone] = [0, 0, 0, 0]
   for (const id of (process.env.FROM ?? 'ring.bell,heap.gate,plate.gate,trail.gate,exit.gate,coast.gate,flips.gate,rally.gate,runner.gate').split(',')) for (const free of process.env.FREE ? [true] : [false, true]) {
     if (!w.spots[id]) { console.log('no spot', id); continue }
@@ -447,11 +447,13 @@ if (what === 'cuts') {
         if (far > 1.5 || turn > 9) { cuts++; const k = s.fall ? 'in a fall' : lentOf(s) || 'his own'; tell[k] = (tell[k] ?? 0) + 1; if (where.length < 14) where.push(`${k} at ${now.map((q) => f(q, 0)).join(' ')} (${f(far)} m, ${f(turn, 0)} degrees)`) }
       }
       const lent = lentOf(s)
+      if (e.at[1] < heightAt(w.land, e.at[0], e.at[2]) + 0.25 && now[1] > heightAt(w.land, now[0], now[2]) - 1) { const n = `the eye is in the ground, ${lent || 'his own'}`; edge[n] = (edge[n] ?? 0) + 1 }
+      if (!s.fall && !s.held && !s.hang) { const [a, b] = [on(e, him(s, 0)), on(e, him(s, TOP))], k = a.y > 1.02 ? 'his foot' : b.y < -0.02 ? 'his head' : ''; if (k) { const n = `${k}, ${lent || 'his own'}`; edge[n] = (edge[n] ?? 0) + 1 } }
       const how = seen(w, s, e)
       if (how === 'not in it' || how === 'hidden') { const k = `${how}${s.fall ? ' in a fall' : ''}, ${lent || 'his own'}`; lost[k] = (lost[k] ?? 0) + 1; if (++gone === 20 && spots.length < 16) spots.push(`${k} at ${now.map((q) => f(q, 0)).join(' ')} tick ${s.tick} from ${id}${free ? ' free' : ''}`) } else gone = 0
       if (lent !== lens) { if (i - since < 60 && !s.fall) { soon++; tell[`${lens || 'own'} > ${lent || 'own'}`] = (tell[`${lens || 'own'} > ${lent || 'own'}`] ?? 0) + 1 } lens = lent; since = i }
       last = e
     }
   }
-  console.log(`${f(ticks / 3600)} minutes: ${cuts} cuts, ${soon} times an eye came or went within a second of the last\n${Object.entries(tell).sort((p, q) => q[1] - p[1]).map(([k, v]) => `${k} ${v}`).join(', ')}\n${where.join('; ')}\none does not see him ${f((Object.values(lost).reduce((p, q) => p + q, 0) / ticks) * 100)}% of the time: ${Object.entries(lost).sort((p, q) => q[1] - p[1]).slice(0, 10).map(([k, v]) => `${k} ${f(v / 60)} s`).join('; ')}\n${spots.join('; ')}`)
+  console.log(`${f(ticks / 3600)} minutes: ${cuts} cuts, ${soon} times an eye came or went within a second of the last\n${Object.entries(tell).sort((p, q) => q[1] - p[1]).map(([k, v]) => `${k} ${v}`).join(', ')}\n${where.join('; ')}\none does not see him ${f((Object.values(lost).reduce((p, q) => p + q, 0) / ticks) * 100)}% of the time: ${Object.entries(lost).sort((p, q) => q[1] - p[1]).slice(0, 10).map(([k, v]) => `${k} ${f(v / 60)} s`).join('; ')}\n${spots.join('; ')}\ncut off by the edge of the picture: ${Object.entries(edge).sort((p, q) => q[1] - p[1]).slice(0, 12).map(([k, v]) => `${k} ${f(v / 60)} s`).join('; ')}`)
 }

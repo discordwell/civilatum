@@ -53,7 +53,7 @@ const STANDS = {
   /** Off the ground: down where he has left it, and all of the sky round him. */
   flies: { back: 6.5, up: -0.1, wide: 1.12, round: 0, over: 1, left: 0.16, leans: 0, tilt: 0 },
   /** Backwards: from far enough and high enough that one sees what he rolls into, for that lies this side of him. */
-  backs: { back: 12.5, up: 4.9, wide: 1.2, round: -0.1, over: -2.8, left: 0.1, leans: 0.1, tilt: 0.06 },
+  backs: { back: 9.5, up: 4.4, wide: 1.25, round: -0.1, over: -3.4, left: 0.1, leans: 0.1, tilt: 0.06 },
   /** All but over: no farther round than this, or left would not be left any more. */
   topples: { back: 4, up: 0.15, wide: 1, round: 0.38, over: 0.35, left: 0.34, leans: 0.42, tilt: 0.19 },
 } satisfies Record<string, Stand>
@@ -63,9 +63,9 @@ const WAYS = ['waits', 'fast', 'backs', 'flies', 'topples'] as const satisfies r
 /** How soon there is all of it, and how soon nothing of it any more. */
 const SOON: Record<Way, readonly [comes: number, goes: number]> = { waits: [2.5, 4], fast: [2.5, 2.5], backs: [4, 3.5], flies: [11, 8], topples: [10, 5.5] }
 
-/** No long road looks the same all the way: as he goes along it comes nearer and falls back, by such a part, and he moves to the left in the picture and to the right. How far, and with how many
+/** No long road looks the same all the way: as he goes along it comes nearer and falls back a little, by such a part, and he moves to the left in the picture and to the right. How far, and with how many
  * metres between. It goes round him by just as much as that, so that it goes on looking the same way: the world never turns by itself. And where he stands the picture stands. */
-const SWAYS = { back: 0.17, up: 0.15, left: 0.19, metres: 19 }
+const SWAYS = { back: 0.15, up: 0.15, left: 0.19, metres: 19 }
 
 const VIEW = {
   /** Above his feet the point it looks at. */
@@ -210,7 +210,7 @@ const beside = (shape: number): number => clamp((shape - 0.8) / 0.7)
 function swayed(stand: Stand, [x, , z]: V3, much: number, shape: number): Stand {
   const [u, v] = [Math.sin((x + z * 0.6) / SWAYS.metres + 1.2), Math.sin((z * 1.1 - x * 0.7) / SWAYS.metres + 4)].map((k) => k * much) as [number, number]
   const left = stand.left + SWAYS.left * v, angle = (l: number): number => Math.atan(l * beside(shape) * Math.tan(stand.wide / 2) * shape)
-  return { ...stand, back: stand.back * (1 + SWAYS.back * u), up: stand.up + SWAYS.up * u, left, round: stand.round + angle(left) - angle(stand.left) }
+  return { ...stand, back: stand.back * (1 + SWAYS.back * (u - 0.35 * much)), up: stand.up + SWAYS.up * u, left, round: stand.round + angle(left) - angle(stand.left) }
 }
 const smooth = (u: number): number => { const v = clamp(u); return v * v * (3 - 2 * v) }
 const KEYS = Object.keys(STANDS.rolls) as (keyof Stand)[]
@@ -340,17 +340,17 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number, calm: boolea
   const parted = falls ? Math.min(6, apart(heart(s), s.fall!.thing.at)) : 0
   // The faster he rolls back the farther off it has to be, to see where.
   const rolls = Math.max(0, -r.v - 3) * c.much.backs
-  const far = (falls ? 8 + parted * 0.55 : loop ? 19 : stand.back + Math.abs(bend) * VIEW.bends + c.drop * 2.4 * (1 - topples) + c.tall * 0.9 - r.crouch * 0.5 + (rail ? 3.2 : 0) + rolls * 2.2) * (s.feel ?? FEEL).camera
+  const far = (falls ? 8 + parted * 0.55 : loop ? 19 : stand.back + Math.abs(bend) * VIEW.bends + c.drop * 2.4 * (1 - topples) + c.tall * 0.9 - r.crouch * 0.5 + (rail ? 3.2 : 0) + rolls * 0.9) * (s.feel ?? FEEL).camera
   c.back = ease(c.back, far * (loop ? 1 : view.back), falls || loop || c.view ? 3.5 : mix(4, 9, topples))
   // High up in the air it looks down past him, at where he is going to land.
   const high = falls && s.fall!.shot || r.soft ? clamp((m[1] - (w.solid.under(m[0], m[1], m[2])?.y ?? 0) - 8) / 20) : 0
-  c.high = stand.up + rolls * 0.6 - c.grade * c.back * VIEW.slopes
+  c.high = stand.up + rolls * 0.4 - c.grade * c.back * VIEW.slopes
   c.up = ease(c.up, c.high + c.drop * 2.4 + high * 7 + c.tall * 0.2 + (falls ? 0.9 : 0) + (rail && !loop ? 1 : 0) + (loop ? 0 : view.up), view.up || flies || topples ? 6 : 3.4)
   c.sky = ease(c.sky, high, 3)
   c.wide = ease(c.wide, stand.wide + Math.abs(bend) * VIEW.opens, 6)
   c.left = ease(c.left, falls || loop ? 0.1 : stand.left - bend * VIEW.turns, 3)
   c.roll = ease(c.roll, falls ? 0 : clamp(-lean * stand.leans, -stand.tilt, stand.tilt), 9)
-  c.drop = ease(c.drop, falls || rail ? 0 : deep(w, r), 1.8)
+  c.drop = ease(c.drop, falls || rail ? 0 : deep(w, r) * (1 - c.much.backs), 1.8)
   // Where the ground rises behind him it goes higher; but not onto a roof between the two.
   const need = c.out > 0.05 ? 0 : lifted(c, w, s, see)
   c.lift = ease(c.lift, need, need > c.lift ? 14 : 4)

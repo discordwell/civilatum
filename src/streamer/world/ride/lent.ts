@@ -1,4 +1,6 @@
+import { heightAt } from '../solid'
 import type { Eye, Lens, State, V3, World } from '../types'
+import { towerHigh } from './hats'
 import { dives } from './show'
 import { past, sightOf } from './sight'
 import { DT, clamp, wrap } from './tuning'
@@ -19,6 +21,8 @@ const OVER_HIM = 0.6
 const SOON = 0.5
 /** From one change to the next at least so many seconds. */
 const KEEPS = 1
+/** So high over the ground his own eye is at least. */
+const LEAST = 0.7
 /** So many seconds a place may look away from him. */
 const LOSES = 0.35
 /** Farther than this, in metres, it does not go over softly. */
@@ -61,6 +65,22 @@ function turned(e: Eye, on: V3, shape: number, inside: number): Eye {
 
 /** Some draw themselves up for the shape of the window; but he is in the picture with those too. */
 const suits = (l: Lens, e: Eye, him: V3, shape: number): Eye => (l.eye.length > 1 ? turned(e, him, shape, ROOM) : fitted(e, him, shape))
+
+/** On a slope the land behind him is higher than he is: the eye stands on it and not in it. But not if he is under it himself. */
+function over(w: World, e: Eye, him: V3): Eye {
+  const y = heightAt(w.land, e.at[0], e.at[2]) + LEAST
+  return y > e.at[1] && him[1] > heightAt(w.land, him[0], him[2]) - 1 ? { ...e, at: [e.at[0], y, e.at[2]] } : e
+}
+/** All of him, from the foot of the cheese to the top of his hats: an eye that comes near him, or one that a place makes out of his own and lifts, looks down just far enough for that. */
+function whole(w: World, own: Eye, s: State): Eye {
+  const e = own.near ? over(w, own, where(s)) : own
+  if (!e.near || s.fall || s.hang || s.held || s.rail || s.ride.kind !== 'wheel') return e
+  const { at, lean } = s.ride, [x, y, z] = sub(e.aim, e.at), flat = Math.hypot(x, z), far = Math.hypot(at[0] - e.at[0], at[2] - e.at[2])
+  if (far < 1 || flat < 0.1) return e
+  const half = (e.wide / 2) * 0.95, looks = Math.atan2(y, flat), foot = Math.atan2(at[1] - e.at[1], far), top = Math.atan2(at[1] + 3.7 * Math.cos(lean) + towerHigh(s) - e.at[1], far)
+  const by = Math.min(looks - half - foot, looks + half - top)
+  return by > 0 ? { ...e, aim: [e.aim[0], e.at[1] + Math.tan(looks - by) * flat, e.aim[2]] } : e
+}
 
 function lens(w: World, s: State, idle: number, shape: number, his: Eye, lost: Lens | null): { lens: On; eye: Eye } | null {
   // While he hangs by his paws, or falls far, there is only one place to look from.
@@ -111,7 +131,7 @@ const around = (to: V3, him: V3, up: number, { turn, far }: { turn: number; far:
 
 /** `own` is what he would see without; `game` what the game lends, which goes before any place. */
 export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean, game?: Eye | null): Eye {
-  if (!w.lenses.length && game === undefined) return own
+  if (!w.lenses.length && game === undefined) return whole(w, own, s)
   const was = all.get(s)
   const tick = s.tick + (stood.get(s) ?? 0)
   const gone = was ? tick - was.tick : Infinity
@@ -130,7 +150,7 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
   if (now && now.lens !== 'game' && !s.held && !s.rail && !shows(now.eye, add(where(s), [0, 1, 0], s.fall ? 0 : 1.9), shape)) {
     if ((out += Math.min(9, gone)) > LOSES / DT) [lost, now, out] = [now.lens, null, 0]
   } else out = 0
-  const to = now?.eye ?? own
+  const to = whole(w, now?.eye ?? own, s)
   const fresh = !was || gone < 0 || gone > 90
   let { since, blend, off } = fresh ? { since: 0, blend: 0, off: null as unknown as Apart } : was
   if (!fresh && now?.lens !== (was.on ?? undefined)) {
