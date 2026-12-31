@@ -23,7 +23,7 @@ export const groups: Record<string, string[]> = {
   'Wheel & water': ['Cylinder', 'Whole', 'Ring', 'Swimming hats', 'Flamingo', 'Landing mark'],
   Riding: ['Trot', 'Wobble', 'Crouch', 'Jump', 'Thunk', 'Landing', 'Lean', 'Push', 'Brake',
   'Swim', 'Wire', 'Uphill', 'Idle'],
-  Standing: Object.keys(IDEAS).filter((k) => k !== 'yawn'),
+  Standing: [...Object.keys(IDEAS).filter((k) => k !== 'yawn'), 'drew'],
   Falls: beats, Garage: Object.keys(cars),
 }
 export const poses = Object.values(groups).flat()
@@ -202,6 +202,10 @@ export function example(pose: string, t: number, lean: number, count: number, ri
         const last = { knock: 'snack', whistle: 'toss' }[pose as string] as Idling | undefined
         s.tick = Math.round(60 * (0.8 + (last ? lasts(last) + 1 : 0) + (t % lasts(pose as Idling))))
         r.body = { ...newPoise(), still: s.tick, idea: FIRSTS.indexOf(last ?? (pose as Idling)) }
+      } else if (pose === 'drew') {
+        s.gifts = { in: { kind: 'pen', home: '', n: 99, tick: 0 }, shoved: null, out: [], away: {} }
+        s.tick = Math.round(60 * (0.8 + (t % 2.4)))
+        r.body = { ...newPoise(), still: s.tick }
       } else r.body = { ...newPoise(), still: s.tick }
   }
   return s

@@ -147,6 +147,16 @@ const whistle: Idea = { long: 2.6, plays(p, t, { eye, near }) {
 } }
 const yawn: Idea = { long: 1.3, plays(p, t, { eye }) { yawns(p, t / 1.3, eye) } }
 
+/** There is a marker in his cheese (isle/pocket/pen.ts), and he has seen what comes of it: he looks at the line behind him, all the way back; at what he stands on; and at you. */
+const drew: Idea = { long: 2.75, plays(p, t, me) {
+  const { eye, near } = me, back = between(t, 0, 1.12, 0.17), down = between(t, 1, 1.78, 0.13), you = between(t, 1.68, 2.75, 0.12), sees = ease((t - 0.5) / 0.14)
+  toward(p, back, { ...turnsInto(FACES.calm, FACES.unsure, sees), arch: 0.4 + 0.5 * sees, yaw: eye * 0.72, hips: eye * 0.2, turn: eye * (1.02 + 0.08 * Math.sin(t * 5)), nod: 0.02 + 0.14 * sees, up: p.up + 0.05, ears: 0.3 + 0.6 * sees, gaze: [-7, -0.6 + 1.4 * sees, near * 2.4], you: 0, hands: both(me, [-0.1, -0.12, near * 0.8], [0.3, 0.1, -near * 0.62]) })
+  toward(p, down, { ...FACES.calm, arch: 0.7, pucker: 0.35, yaw: eye * 0.42, hips: eye * 0.2, roll: -0.3, coil: 0.1, fore: -0.06, up: 0.56, turn: eye * 0.2, nod: -0.3, ears: 0.5, gaze: [0.5, -0.7, near * 0.7], you: 0, hands: both(me, [0.1, 0.02, near * 0.7], [0.4, 0, -near * 0.5]) })
+  toward(p, you, { ...turnsInto(FACES.unsure, FACES.glad, ease((t - 2) / 0.2)), yaw: eye * 0.4, turn: eye * 0.5, nod: 0.06, cock: 0.16 * near, ears: 0.6, wag: 0.8, up: p.up + 0.04 * Math.abs(Math.sin(t * 7)), you: 1 })
+} }
+/** So many metres of line he has to have drawn for that. */
+const DREW = 9
+
 /** In this order, and each time he stops he begins with another one (`Poise.idea`): with one that goes wrong. */
 export const IDEAS = { crane, snack, knock, tail, toss, whistle, polish, yawn } as const
 export type Idling = keyof typeof IDEAS
@@ -166,6 +176,7 @@ export function bored(p: Pose, s: State, r: Wheel, still: number, idea: number, 
   // To one side, ears first.
   toward(p, between(t, -0.6, 0.1, 0.2), { turn: eye * 0.24, nod: 0.2, ears: 0.6, gaze: [3, 2.4, near * -2] })
   if (t < 0) return {}
+  if (s.gifts?.in?.kind === 'pen' && s.gifts.in.n > DREW && t < drew.long / PACE) return drew.plays(p, t * PACE, me) ?? {}
   const bare = !s.hats.length && !s.rider && !s.gear?.head, wide = !r.whole && Math.abs(wrap(r.turn - Math.PI)) < 0.95
   const his = ORDER.filter((k) => { const { free, level } = IDEAS[k] as Idea; return (!free || bare) && (!level || !wide) })
   let i = ORDER.indexOf(FIRSTS[idea % FIRSTS.length]!)

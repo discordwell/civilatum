@@ -56,7 +56,11 @@ export function tread(gl: GL) {
       }
     }
     for (const { at: [x, , z], r, ice } of s.slick ?? []) if (ice !== undefined) down(x, z, r * 1.3)
-    for (const d of ink ?? []) for (let i = 1; i < d.length; i += 3) down(d[i]!, d[i + 2]!, 0.42)
+    for (const d of ink ?? []) for (let i = 1; i < d.length; i += 3) {
+      // Its points lie up to a metre apart.
+      const [x, z] = [d[i]!, d[i + 2]!], [a, b] = i > 3 ? [d[i - 3]!, d[i - 1]!] : [x, z], n = Math.max(1, Math.ceil(Math.hypot(x - a, z - b) / 0.4))
+      for (let k = 1; k <= n; k++) down(a + ((x - a) * k) / n, b + ((z - b) * k) / n, 0.42)
+    }
     if (rows.size) upload(rows)
   }
   const wrap = (i: number): number => ((i % DOTS) + DOTS) % DOTS

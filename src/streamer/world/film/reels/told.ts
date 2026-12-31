@@ -42,7 +42,7 @@ export interface Take {
   from: number
   to: number
   /** `t` counts from `from`. `shape`: how much wider than high the picture is. Nobody's words or bubbles are in it, unless it says how near they have to be (`Eye.talk`).
-   * Left out: what whoever plays it sees, for the best of the island has been given an eye by its builder. */
+   * Left out: what whoever plays it sees, for the best of the island has been given an eye by its builder; but in the climb of the wastebasket each take needs one of its own. */
   eye?(t: number, k: Track, shape: number, w: World): Eye
 }
 export interface Directed {
@@ -92,7 +92,7 @@ export function played(run: Run, w: World, game: Game<any>, each?: (s: State, i:
     const k = keys(s, i), input = game.input?.(s.game, s, w, k) ?? k
     if (!game.holds?.(s.game, s)) step(w, s, input)
     game.step(s.game, s, w, input)
-    remember(w, game, s, k)
+    remember(w, game, s, k, true)
     for (let k = s.moments.length - 1; k >= 0 && s.moments[k]!.tick === s.tick; k--) came.push({ kind: s.moments[k]!.kind, tick: s.tick })
     each?.(s, i)
   }
