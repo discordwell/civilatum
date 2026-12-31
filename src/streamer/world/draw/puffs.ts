@@ -13,9 +13,9 @@ import { LIGHT } from './shade'
 
 /** What it is stands in its own number, two and two: a cloud or the wind, water, a flake, light in the air, rain. */
 const KINDS = `
-const int WATER=1, FLAKE=2, SHAFT=3, RAIN=4;
+const int WATER=1, FLAKE=2, SHAFT=3, RAIN=4, DUST=5;
 `
-const KIND = { water: 2, flake: 4, shaft: 6, rain: 8 } as const
+const KIND = { water: 2, flake: 4, shaft: 6, rain: 8, dust: 10 } as const
 
 const VERTEX = `
 ${AIR}
@@ -136,9 +136,16 @@ void main(){
   if(r>=1.) discard;
   // Lumps of it, and never the same one twice.
   vec3 n=texture(marks,vec3(q*.17+vec2(odd*5.7,odd*3.3),${BLOTS}.)).rgb;
-  float body=1.-smoothstep(.12,.98,sqrt(r)+(n.r-.5)*.62+(n.g-.5)*.2);
+  float far_=sqrt(r)+(n.r-.5)*.62+(n.g-.5)*.2, body=1.-smoothstep(.12,.98,far_), thick=tint.a;
+  if(kind==DUST){
+    // What he throws up is lumps with an edge, and as it thins it tears from outside inwards: only paler and paler it was a spot on the lens.
+    float left_=clamp(tint.a,0.,1.);
+    far_+=(texture(marks,vec3(q*.31+vec2(odd*2.3,odd*7.1),${BLOTS}.)).r-.5)*.3;
+    body=1.-smoothstep(.66*left_-.3,.66*left_+.3,far_);
+    thick=.3+.6*left_;
+  }
   // Thin where it touches something, and right before the eye.
-  float a=min(body*tint.a,1.)*clamp((world-deep+.05)/(big*.7),0.,1.)*smoothstep(.6,2.2,deep);
+  float a=min(body*thick,1.)*clamp((world-deep+.05)/(big*.7),0.,1.)*smoothstep(.6,2.2,deep);
   if(a<.004) discard;
   vec3 m=right*q.x+up*q.y-ahead*sqrt(1.-r)*.8+(n.b-.5)*.9*up;
   float l=clamp(dot(m,key)/max(length(m),.01)*.55+.5,0.,1.);
@@ -264,7 +271,7 @@ export function puffs(gl: GL) {
       }
       const u = (s.tick - p.born) / p.life
       const hides = k < his ? Math.min(1, Math.max(0, (p.at[1] + p.size * 0.6 - s.ride.at[1] - FACE) * 2)) : 0
-      put(p.at, p.size, p.tint, p.thick * Math.min(1, u * 9 + 0.35) * (1 - u) ** 1.4 * (1 - 0.85 * hides) * (k < his - 0.3 ? 0.62 : 1), [0, 0, 0], p.odd)
+      put(p.at, p.size, p.tint, p.thick * Math.min(1, u * 9 + 0.35) * (1 - u) ** 1.4 * (1 - 0.85 * hides) * (k < his - 0.3 ? 0.62 : 1), [0, 0, 0], p.odd + KIND.dust)
     }
     const r = s.ride
     const much = s.fall || r.kind !== 'wheel' ? 0 : Math.min(1, Math.max(0, (Math.hypot(r.v, r.vy) - WIND.from) / (WIND.to - WIND.from)))
