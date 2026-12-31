@@ -3,14 +3,13 @@ import { hills } from '../../land/noise'
 import { lineOf, onLine } from '../../ride/rails'
 import type { Actor, Rail, Site } from '../../types'
 import { bell, GREAT } from '../bells'
-import { wireFree } from '../now'
+import { lamp, wireFree } from '../now'
 import { ALP } from '../stuff'
 
 // STAND-IN (job bells) for what the place `rocks` makes: the little cableway, its wire, the needle in the clouds with its chapel, and the great bell. As large as it will be, and one gets over; it goes as soon as `rocks` has hung the great bell.
 
 const NEEDLE = [352, -196] as const, FRAME = [262, -240] as const, TOP = 72
 const BEAM: RGB = [0.44, 0.36, 0.28], ROCK: RGB = [0.5, 0.48, 0.46], LIME: RGB = [0.72, 0.7, 0.65]
-const lamp = (s: { game: unknown; tick: number }): number => { const e = (s.game as { eve?: { is: string; shown: number } | null } | null)?.eve; return !e ? 0 : e.is !== 'calls' ? 1 : e.shown ? Math.max(0, Math.min(1, (s.tick - e.shown - 70) / 40)) : 0 }
 
 export function needle(site: Site): void {
   const [nx, nz] = NEEDLE, crown: V3 = [nx + 1.8, TOP + 7.6, nz]

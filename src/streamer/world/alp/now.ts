@@ -10,7 +10,7 @@ export interface Told {
   hour: number
   /** The great bell and what comes of it; null before all the others have rung. */
   help?: { /** The bell he has gone for again and again: it rings from so many metres farther off (games/alp/help.ts). */ id: string; more: number } | null
-  eve: { is: 'calls' | 'rings' | 'back' | 'feast' | 'night'; tick: number } | null
+  eve: { is: 'calls' | 'rings' | 'back' | 'feast' | 'night'; tick: number; /** Since when one has been shown the lamp over there; 0: not yet. */ shown: number } | null
 }
 export const told = (s: State): Partial<Told> => (s.game ?? {}) as Partial<Told>
 
@@ -18,6 +18,11 @@ export const told = (s: State): Partial<Told> => (s.game ?? {}) as Partial<Told>
 export const rang = (s: State, id: string): boolean => !!told(s).bells?.includes(id)
 /** All of them have, and it is evening: the lamp in the chapel is lit, and the crate no longer stands across the wire. */
 export const wireFree = (s: State): boolean => !!told(s).eve
+/** The lamp in the chapel on the needle, 0 to 1: it goes on while one looks at it. */
+export function lamp(s: State): number {
+  const e = told(s).eve
+  return !e ? 0 : e.is !== 'calls' ? 1 : e.shown ? Math.max(0, Math.min(1, (s.tick - e.shown - 70) / 40)) : 0
+}
 /** The great bell has rung: the lanterns are lit, and whoever lives here comes to the yard. */
 export const lit = (s: State): boolean => { const is = told(s).eve?.is; return !!is && is !== 'calls' }
 /** Ticks since it rang, or null: whoever lives here holds his breath meanwhile (12 s). */
