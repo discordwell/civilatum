@@ -58,7 +58,7 @@ const STANDS = {
   /** Off the ground: down where he has left it, and all of the sky round him. */
   flies: { back: 6.5, up: -0.9, wide: 1.12, round: 0, over: 1, left: 0.16, leans: 0, tilt: 0 },
   /** Backwards: from far enough and high enough that one sees what he rolls into, for that lies this side of him. */
-  backs: { back: 8.2, up: 4, wide: 1.16, round: -0.1, over: -5.4, left: 0.1, leans: 0.1, tilt: 0.06 },
+  backs: { back: 8.3, up: 3.2, wide: 1.16, round: -0.1, over: -4.4, left: 0.1, leans: 0.1, tilt: 0.06 },
   /** All but over: no farther round than this, or left would not be left any more. */
   topples: { back: 4, up: -0.6, wide: 1, round: 0.38, over: 0.35, left: 0.24, leans: 0.42, tilt: 0.19 },
 } satisfies Record<string, Stand>
