@@ -184,20 +184,20 @@ export default function Photo({ tape, state, easel, upright, line, turn: turned,
     return () => clearInterval(id)
   }, [phone, painted])
   /** What has become of it, for as long as it stands on the button. */
-  const [did, tell] = useState<{ what: 'copied' | 'late' } | null>(null)
+  const [did, tell] = useState<'copied' | 'late' | 'sent' | null>(null)
   useEffect(() => {
-    if (did?.what !== 'copied') return
+    if (did !== 'copied' && did !== 'sent') return
     const id = window.setTimeout(tell, 1800, null)
     return () => clearTimeout(id)
   }, [did])
   const press = async (what: 'send' | 'save' | 'copy'): Promise<void> => {
     setFlash((f) => f + 1)
-    if (what === 'copy') return copy(picture('image/png', SIZES.slice(-1))).then(() => tell({ what: 'copied' }), console.error)
+    if (what === 'copy') return copy(picture('image/png', SIZES.slice(-1))).then(() => tell('copied'), console.error)
     const has = ready.current?.n === changes.current.n ? ready.current.blob : null
     const blob = has ?? (await picture(phone ? 'image/jpeg' : 'image/png', phone ? HAND : SIZES)), name = fileName(tape, FACES[face]!.name, phone ? 'jpg' : 'png')
     if (what === 'save') return download(blob, name)
     const how = await share(new File([blob], name, { type: blob.type }), `${line ?? ''} https://${whereOf(game)}/`.trim(), !!has)
-    tell(how === 'late' ? { what: how } : null)
+    tell(how === 'late' || how === 'sent' ? how : null)
   }
 
   const acts = { press: () => void press(phone ? 'send' : 'save').catch(console.error), save: () => void press('save').catch(console.error), copy: () => { if (copies()) void press('copy') }, soft: () => setSoft(!soft), turn: turned, back: back ?? close, face: setFace, go }
@@ -253,9 +253,9 @@ export default function Photo({ tape, state, easel, upright, line, turn: turned,
       </button>)}
     </div>
     <div className="film-bar">
-      {phone && <Do act={acts.press} main calls={did?.what === 'late'}><Up />Send</Do>}
+      {phone && <Do act={acts.press} main calls={did === 'late'}><Up />{did === 'late' ? 'Ready. Send' : did === 'sent' ? 'Sent' : 'Send'}</Do>}
       <Do act={acts.save} main={!phone} hint="Enter">Save</Do>
-      {!phone && copies() && <Do act={acts.copy} hint="C">{did?.what === 'copied' ? 'Copied' : 'Copy'}</Do>}
+      {!phone && copies() && <Do act={acts.copy} hint="C">{did === 'copied' ? 'Copied' : 'Copy'}</Do>}
       <Do act={acts.soft} hint="B" on={soft}>Soft</Do>
       <Do act={acts.turn} hint="U">{upright ? 'Wide' : 'Upright'}</Do>
       <Do act={acts.back} hint="Esc">{back ? 'The film' : 'Close'}</Do>

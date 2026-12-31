@@ -59,7 +59,7 @@
 .trash-win footer { flex: none; display: flex; gap: 0.6em; padding: 0.6em 0.8em; background: #f7e7c3; border-top: 3px solid #302035 }
 .trash-win footer button { padding: 0.45em 1em; white-space: nowrap; background: #fffaf0; border: 2px solid #302035; border-radius: 8px; box-shadow: 0 2px 0 #302035 }
 .trash-win footer button:hover { background: #fff; translate: 0 -1px }
-.trash-win footer button:active { translate: 0 2px; box-shadow: none }
+.trash-win footer button:is(:active, [data-down]) { translate: 0 2px; box-shadow: none }
 .trash-win footer .trash-go { background: #ffc93a }
 .trash-item b { font-weight: inherit; white-space: nowrap }
 /* Two thirds of the stream or half of it: long names in two lines, so that they are large enough to read. */

@@ -13,21 +13,32 @@ export function everyFinger(): () => void {
   let had: { on: HTMLElement; till: number } | null = null
   /** What says `data-press` answers as the finger comes down, by itself. */
   const over = (at: EventTarget | null): HTMLElement | null => { const on = (at as Element | null)?.closest?.<HTMLElement>(PRESSED); return on && !('press' in on.dataset) ? on : null }
+  /** A browser shows only the first finger what it presses (`:active`): the look for all of them is `[data-down]`. */
+  const looks = new Map<number, HTMLElement>()
+  const lets = (id: number): void => {
+    delete looks.get(id)?.dataset.down
+    looks.delete(id)
+  }
   const down = (e: PointerEvent): void => {
     if (e.pointerType === 'mouse') return
     had = null
     fingers.set(e.pointerId, { on: over(e.target), among: false })
+    const seen = (e.target as Element | null)?.closest?.<HTMLElement>(PRESSED)
+    if (seen) looks.set(e.pointerId, seen).get(e.pointerId)!.dataset.down = ''
     if (fingers.size > 1) for (const f of fingers.values()) f.among = true
   }
   const up = (e: PointerEvent): void => {
     const f = fingers.get(e.pointerId)
-    fingers.delete(e.pointerId)
+    gone(e)
     // It may have slid off, and what it was on may have gone.
     if (!f?.among || !f.on?.isConnected || over(document.elementFromPoint(e.clientX, e.clientY)) !== f.on) return
     had = { on: f.on, till: e.timeStamp + LATE }
     f.on.click()
   }
-  const gone = (e: PointerEvent): void => void fingers.delete(e.pointerId)
+  const gone = (e: PointerEvent): void => {
+    fingers.delete(e.pointerId)
+    lets(e.pointerId)
+  }
   /** Should a browser click after all, it has been pressed already. */
   const click = (e: MouseEvent): void => {
     if (!e.isTrusted || !had || e.timeStamp > had.till || over(e.target) !== had.on) return
@@ -36,7 +47,10 @@ export function everyFinger(): () => void {
     e.stopImmediatePropagation()
   }
   // A phone that was taken out of one's hand tells of no finger any more.
-  const none = (): void => fingers.clear()
+  const none = (): void => {
+    fingers.clear()
+    for (const id of [...looks.keys()]) lets(id)
+  }
   const own: [EventTarget, string, EventListener][] = [
     [window, 'pointerdown', down as EventListener], [window, 'pointerup', up as EventListener], [window, 'pointercancel', gone as EventListener], [window, 'click', click as EventListener],
     [window, 'blur', none], [document, 'visibilitychange', none],

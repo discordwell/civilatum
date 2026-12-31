@@ -7,7 +7,7 @@ import { clip } from './clip'
 import { choose, set } from './save'
 import './pause.css'
 
-const PICTURES = { auto: 'by itself', better: 'better', faster: 'faster' } as const
+const PICTURES = { auto: 'automatic', better: 'better', faster: 'faster' } as const
 const NEXT = { auto: 'better', better: 'faster', faster: 'auto' } as const
 
 interface Asked {
@@ -26,7 +26,7 @@ export const pauseFoot = ({ again, next, film }: Asked): Foot => function PauseF
     {clip() && <button type="button" className="cheese-clip" onClick={film}>Clip that</button>}
     <Switch name="Music" on={set.music > 0} set={(on) => choose({ music: Number(on) })} />
     <Switch name="Noises" on={set.noises > 0} set={(on) => choose({ noises: Number(on) })} />
-    <button type="button" onClick={() => choose({ picture: NEXT[set.picture] })}>Picture <em>{PICTURES[set.picture]}</em></button>
+    <button type="button" onClick={() => choose({ picture: NEXT[set.picture] })}>Graphics <em>{PICTURES[set.picture]}</em></button>
     {hands !== 'keys' && <Switch name="Left-handed" on={set.left} set={(left) => choose({ left })} />}
     <button type="button" className="cheese-again" onBlur={() => ask(false)} onClick={() => (sure ? again() : ask(true))}>{sure ? 'Are you sure?' : round === null ? 'Start again' : `Again, ${wordsOf(round)}`}</button>
     <a href="../">Make this game yourself: <b>Streamer Mode</b></a>

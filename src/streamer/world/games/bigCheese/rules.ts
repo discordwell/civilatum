@@ -283,6 +283,8 @@ export function key(r: Rules, k: string, s: State, w: World): void {
   if (!place) return
   resume(r, s)
   r.open = null
+  // The name of the place he leaves has nothing to say up there.
+  r.seen.card = null
   ends(s)
   const spot = w.spots[`${place.id}.land`]
   if (spot) fallOnto(s, spot, 20)

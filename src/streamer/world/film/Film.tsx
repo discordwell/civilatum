@@ -18,6 +18,8 @@ type Saving = { u: number } | { made: Made } | { failed: true } | null
 type Wants = 'send' | 'save'
 const keyOf = (n: number, upright: boolean): string => `${n} ${upright}`
 
+/** So long it says that it has gone out. */
+const SAYS = 2600
 /** On a phone: as much as one sees there and in whatever it is sent with, every second picture, and as good as the painter can. About as much work as the game itself, so that it is made as he watches it.
  * And for a desk all there is. */
 const PHONE = { long: 1280, short: 720, each: 2 } as const, DESK = { long: 1920, short: 1080, each: 1 } as const
@@ -39,9 +41,9 @@ export default function Film({ tape, close, sound, photo = false }: FilmProps) {
   const files = useRef(new Map<string, Made>())
   const job = useRef(0), torn = useRef(new Set<string>()), making = useRef<Watched | null>(null)
   const [phone] = useState(() => sends('video/mp4'))
-  /** What he has pressed before it was there; and whether by then it was too long ago. */
-  const [wants, setWants] = useState<Wants | null>(null), wanted = useRef(wants), [late, setLate] = useState(false)
-  const want = (what: Wants | null): void => { setWants((wanted.current = what)); if (what) setLate(false) }
+  /** What he has pressed before it was there; and what has become of that: it is there, and by now it was too long ago; or it has gone out. */
+  const [wants, setWants] = useState<Wants | null>(null), wanted = useRef(wants), [how, setHow] = useState<'late' | 'sent' | null>(null)
+  const want = (what: Wants | null): void => { setWants((wanted.current = what)); if (what) setHow(null) }
   const live = useRef({ sound })
   live.current = { sound }
 
@@ -70,7 +72,8 @@ export default function Film({ tape, close, sound, photo = false }: FilmProps) {
     let gone = false
     setFilm(null)
     void (async () => {
-      const work = cutFilm(tape, n)
+      // Of two things he may have meant one and the other, in turn.
+    const work = tape.also ? cutFilm(n % 2 ? tape.also : tape, n >> 1) : cutFilm(tape, n)
       try {
         for (let until = performance.now() + 9; !gone;) {
           const x = work.next()
@@ -102,6 +105,7 @@ export default function Film({ tape, close, sound, photo = false }: FilmProps) {
   const other = (change: () => void): void => {
     job.current++
     want(null)
+    setHow(null)
     setSaving(null)
     change()
   }
@@ -109,8 +113,8 @@ export default function Film({ tape, close, sound, photo = false }: FilmProps) {
   /** On its way out of here. */
   const goes = useCallback(async (made: Made, what: Wants, fresh: boolean): Promise<void> => {
     if (what === 'save') return download(made.blob, made.name)
-    const how = await share(new File([made.blob], made.name, { type: made.blob.type }), film ? `${film.card.line} https://${whereOf(tape.game)}/` : '', fresh)
-    setLate(how === 'late')
+    const did = await share(new File([made.blob], made.name, { type: made.blob.type }), film ? `${film.card.line} https://${whereOf(tape.game)}/` : '', fresh)
+    setHow(did === 'late' || did === 'sent' ? did : null)
   }, [film, tape])
   const run = useCallback(async (looksOn: boolean): Promise<void> => {
     const it = loan.current
@@ -149,6 +153,11 @@ export default function Film({ tape, close, sound, photo = false }: FilmProps) {
   useEffect(() => {
     if (first) void run(true)
   }, [first, key, run])
+  useEffect(() => {
+    if (how !== 'sent') return
+    const id = setTimeout(setHow, SAYS, null)
+    return () => clearTimeout(id)
+  }, [how])
   const asks = (what: Wants): void => {
     if (!film) return
     if (had) return void goes(had, what, true)
@@ -184,12 +193,12 @@ export default function Film({ tape, close, sound, photo = false }: FilmProps) {
   const says = (what: Wants, done: string, else_: string): string => (u !== null && wants === what ? `${Math.round(u * 100)} %` : saving && 'failed' in saving && (what === 'send') === phone ? 'Did not work. Again' : had ? done : else_)
   return createPortal(<div className="film" data-upright={upright} data-phone={phone || undefined} role="dialog" aria-label="The film">
     <div className="film-stage" ref={stage}>
-      {!film && !broken && <p className="film-wait" role="status">cutting</p>}
+      {(!film || (first && !u)) && !broken && <p className="film-wait" role="status">cutting</p>}
       {broken && <p className="film-wait" role="status">The film tore.</p>}
       {film && !broken && tape.old && <p className="film-hint" role="status">no cameras in there. this was before.</p>}
     </div>
     <div className="film-bar">
-      {phone && <Do act={acts.main} main off={off} fill={u} calls={late && !!had}><Up />{says('send', 'Send', 'Send')}</Do>}
+      {phone && <Do act={acts.main} main off={off} fill={u} calls={how === 'late' && !!had}><Up />{says('send', how === 'late' ? 'Ready. Send' : how === 'sent' ? 'Sent' : 'Send', 'Send')}</Do>}
       <Do act={acts.save} main={!phone} hint="Enter" off={off || (!phone && u !== null)} fill={phone ? null : u}>{says('save', phone ? 'Save' : 'Saved', 'Save')}</Do>
       <Do act={acts.next} hint="N" off={off}>Another cut</Do>
       <Do act={acts.turn} hint="U" off={broken}><Shape upright={!upright} />{upright ? 'Wide' : 'Upright'}</Do>

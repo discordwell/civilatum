@@ -21,7 +21,7 @@
 .film .film-do kbd { position: relative; padding: 0.15em 0.4em; font: 700 0.66em/1 'Archivo Variable', system-ui, sans-serif; color: #6b5a5e; border: 1.5px solid #cbb9a6; border-radius: 4px }
 .film .film-do[data-main='true'] kbd { color: #6b4a00; border-color: #b98a10 }
 @media (hover: hover) { .film .film-do:not(:disabled):hover { translate: 0 -2px } }
-.film .film-do:not(:disabled):active { translate: 0 3px }
+.film .film-do:not(:disabled):is(:active, [data-down]) { translate: 0 3px }
 .film .film-do:focus-visible { outline: 3px solid #4db4ff; outline-offset: 3px }
 .film .film-do:disabled { cursor: default }
 /* What fills up while it is being made is not waiting for anybody. */

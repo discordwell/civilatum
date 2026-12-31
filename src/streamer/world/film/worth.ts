@@ -18,6 +18,8 @@ let kept: { great: Great; tape: Tape | null } | null = null
 const AFTER_IT = 4 * 60, KEEPS = 150 * 60
 /** Something of the last seconds is worth a film too: then he means that. */
 const JUST = 10 * 60, GOOD = 3
+/** So long after it whoever presses still means it; later he means what has just been, however little that was: ducks ran after her, and she was shown the hat of half a minute ago (2026-12-31). */
+const MEANT = 20 * 60, SINCE = 14 * 60
 /** There is a film of something rare that nobody has looked at yet: the clapper says so. */
 export function waiting(): boolean {
   const m = lately()
@@ -26,18 +28,18 @@ export function waiting(): boolean {
   else if (!kept.tape && m.s.tick === m.last && m.last - kept.great.to >= AFTER_IT) kept.tape = tape()
   return !!kept
 }
-/** What whoever asks now gets: that one, if nothing has happened since. */
+/** What whoever asks now gets. Where there are two things he may mean, the other one is every second cut. */
 export function asked(): Tape | null {
-  const m = lately()
-  if (!m || !waiting() || !kept) return tape()
-  const { great, tape: its } = kept
-  if (m.s.tick === m.last && greats(m, Math.max(m.first, great.to + 60, m.last - JUST), m.last).some((g) => g.worth >= GOOD)) {
-    // Both are in what he remembers now: `Another cut` is about the other one.
-    if (m.last - great.from < BACK / 2) kept = null
-    return tape()
-  }
-  kept = null
-  return its ?? tape()
+  const m = lately(), all = tape(), it = waiting() ? kept : null
+  // It has been asked, and here he is.
+  now = kept = null
+  if (!all || !m || !it) return all
+  const that = it.tape ?? all, age = m.last - it.great.to
+  // In the climb he remembers nothing since.
+  if (all.old) return that
+  if (age < SINCE) return all
+  const just: Tape = { ...all, from: Math.max(all.from, all.to - SINCE) }
+  return age > MEANT || greats(m, m.last - JUST, m.last).some((g) => g.worth >= GOOD) ? { ...just, also: that } : { ...that, also: just }
 }
 
 /** Somebody has asked, and there is no film to be had: he is told so, for two seconds and a half. */

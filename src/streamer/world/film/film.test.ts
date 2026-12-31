@@ -45,9 +45,11 @@ describe('what he remembers', () => {
     play(60)
     expect(tape()!.from).toBeGreaterThan(at)
     expect(waiting()).toBe(true)
-    const t = open()!
-    expect(t.from).toBeLessThan(at)
-    expect(t.moments.some((m) => m.kind === 'hat')).toBe(true)
+    // By now she means what has just been, and the hat is the other cut.
+    const { also: that, ...just } = open()!
+    expect([just.to, just.from > at]).toEqual([s.tick, true])
+    expect(that!.from).toBeLessThan(at)
+    expect(that!.moments.some((m) => m.kind === 'hat')).toBe(true)
     // He has had it: the next one is of now.
     expect(waiting()).toBe(false)
     expect(open()!.to).toBe(s.tick)

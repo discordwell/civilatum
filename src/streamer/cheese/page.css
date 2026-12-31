@@ -71,7 +71,7 @@
 .cheese-buttons { position: absolute; right: calc(max(12px, var(--r)) + 2px); top: calc(max(12px, var(--t)) + 2px); z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 10px }
 .cheese-buttons button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--ink); background: var(--paper); border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 rgb(48 32 53 / 0.4); opacity: 0.86; cursor: pointer }
 .cheese-buttons button:hover { opacity: 1 }
-.cheese-buttons button:active { translate: 0 2px; box-shadow: 0 1px 0 rgb(48 32 53 / 0.4) }
+.cheese-buttons button:is(:active, [data-down]) { translate: 0 2px; box-shadow: 0 1px 0 rgb(48 32 53 / 0.4) }
 /* There is a film of something rare, and nobody has looked at it: the red light of a camera is on. */
 .cheese-buttons button[data-lit] { position: relative; background: #ffdf4a; opacity: 1 }
 .cheese-buttons button[data-lit]::after { content: ''; position: absolute; right: -7px; top: -7px; width: 15px; height: 15px; box-sizing: border-box; background: #ef273a; border: 2.5px solid var(--ink); border-radius: 50%; animation: cheese-light 1.1s steps(2, jump-none) infinite alternate }
@@ -84,6 +84,9 @@
 /* Beside the thumb that jumps, where it does not lie on it. */
 .cheese-buttons .cheese-squeak { position: fixed; right: calc(max(14px, var(--r)) + 2px); bottom: calc(max(12px, var(--b)) + 2px); width: 60px; height: 60px; background: none; border: 0; box-shadow: none }
 .cheese-squeak .cap-eek { width: 60px; height: 60px; filter: drop-shadow(0 3px 0 rgb(48 32 53 / 0.4)) }
+/* One sees that it was pressed, also in a tram without a sound: it goes back slower than a tap is long. */
+.cheese-squeak .cap-eek { transition: scale 0.3s cubic-bezier(0.2, 1.6, 0.5, 1) }
+.cheese-buttons .cheese-squeak[data-down] .cap-eek { scale: 1.35; transition: none }
 .cap-eek path { fill: var(--paper); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round }
 .cap-eek text { fill: var(--ink); stroke: none; font: 900 13.5px 'Archivo Variable', system-ui, sans-serif; letter-spacing: -0.02em }
 .cheese[data-left=true] .cheese-buttons { align-items: flex-start; right: auto; left: calc(max(12px, var(--l)) + 2px) }
