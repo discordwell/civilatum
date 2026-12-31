@@ -139,12 +139,12 @@ export function* directed(d: Directed, island: (play: string) => { w: World; gam
       Object.assign(film, { ticks: Float64Array.from([...film.ticks, ...ticksOf(take.from)]), cuts: [...film.cuts, was], eye: (i: number, shape: number) => (i < was ? eye(i, shape) : seen(i - was, shape)) })
     } else {
       const lead = Math.min(LEAD, take.from - t.from), ticks = ticksOf(take.from - lead)
-      const film: Film = { tape: t, track: { ...track, from: take.from - lead }, great: none, all: [], shots: [], ticks, cuts: [lead], card: null as unknown as Card, length: ticks.length, shotAt: () => null as never, eye: (i, shape) => seen(i - lead, shape) }
+      const film: Film = { tape: t, track: { ...track, from: take.from - lead, lit: {} }, great: none, all: [], shots: [], ticks, cuts: [lead], card: null as unknown as Card, length: ticks.length, shotAt: () => null as never, eye: (i, shape) => seen(i - lead, shape) }
       parts.push({ at: at - lead, from: at, film })
     }
     yield
   }
-  const end = parts.at(-1)!.film, ticks = Float64Array.from(all), card = yield* carded(end.tape.w, end.tape.game, last!, none)
+  const end = parts.at(-1)!.film, ticks = Float64Array.from(all), card = yield* carded(end.tape.w, end.tape.game, last!, null)
   for (const { film } of parts) {
     const { eye, ticks: { length } } = film
     Object.assign(film, { card, eye: (i: number, shape: number) => (i < length ? eye(i, shape) : cardEye(card, i - length, shape)) })

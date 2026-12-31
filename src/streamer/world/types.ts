@@ -1070,6 +1070,8 @@ export interface Look {
   turned?: number
   /** The hour of the day: the map's own light is noon. */
   hour?: Hour | null
+  /** How much there is of each place's own light, 0 to 1: left out, as near as the eye is to it. Written by film/, where the eye is now here and now there. */
+  lit?: Readonly<Record<string, number>>
   /** A second, small picture in CSS pixels: a mirror. */
   inset?: { eye: Eye; x: number; y: number; w: number; h: number } | null
   /** The line in x behind which the world has been eaten: first a grey plan, then nothing. `way` 1: what lies below x is gone. */

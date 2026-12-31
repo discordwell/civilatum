@@ -1,4 +1,4 @@
-import { cross, FLOATS, unit, type Sink } from '../../deadwatch/ending/mesh'
+import { add, cross, FLOATS, unit, type Sink } from '../../deadwatch/ending/mesh'
 import { hero as draw, landing, type HeroFrames } from '../hero'
 import { bib } from '../isle/home/bib'
 import { squash } from '../hero/frame'
@@ -78,7 +78,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
   if (him) him(sink, s, shot)
   else himself(sink, w, s, shot, style)
   if (s.ride.kind === 'car' && s.ride.squash) squash(sink, hero * FLOATS, frameOf(s.ride), s.ride.squash)
-  if (s.act?.kind === 'sticker') press(sink, hero * FLOATS, s)
+  if (s.act?.kind === 'sticker') press(sink, hero * FLOATS, w, s)
   return hero
 }
 
@@ -86,7 +86,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
  * `sticker`: something has rolled over him (places/heap/ball.ts), and `what` says for how many ticks he and his cheese are as
  * flat as one, on their side, on the ground whose way up is `ride.up`. At the end he pops up again.
  */
-export function press(sink: Sink, from: number, s: State): void {
+export function press(sink: Sink, from: number, w: World, s: State): void {
   const { at, up, yaw } = s.ride as { at: V3; up?: V3; yaw: number }
   const n = up ?? [0, 1, 0]
   const age = s.tick - s.act!.tick, left = Number(s.act!.what) - age
@@ -96,6 +96,12 @@ export function press(sink: Sink, from: number, s: State): void {
   const ahead: V3 = unit(cross([Math.sin(yaw), 0, Math.cos(yaw)], n).map((v) => -v) as unknown as V3)
   const left3 = cross(n, ahead)
   const right = cross(ahead, n)
+  // On top of all that lies under him, a sheet of paper, the edge of a plank: he is thinner than either.
+  let over = 0
+  if (n[1] > 0.8) for (const a of [-1.2, 0, 1.2]) for (const b of [-1.8, -0.6, 0.6, 1.8]) {
+    const p = add(add(at, ahead, a), left3, b), lies = w.solid.under(p[0], p[1] + 0.5, p[2])?.y ?? -Infinity
+    over = Math.max(over, Math.min(0.5, (lies - p[1]) * n[1]))
+  }
   const d = sink.data
   for (let i = from; i < sink.n; i += FLOATS) {
     const [x, y, z] = [d[i] - at[0], d[i + 1] - at[1], d[i + 2] - at[2]]
@@ -103,7 +109,7 @@ export function press(sink: Sink, from: number, s: State): void {
     const along = (v: V3): number => x * v[0] + y * v[1] + z * v[2]
     const [a, h, b] = [along(ahead), along(n), along(right)]
     for (let k = 0; k < 3; k++) {
-      const lies = at[k] + ahead[k] * a * 1.18 + left3[k] * (h - 1.6) * 1.18 + n[k] * (0.09 - b * 0.03)
+      const lies = at[k] + ahead[k] * a * 1.18 + left3[k] * (h - 1.6) * 1.18 + n[k] * (0.14 + over - b * 0.03)
       const stands = at[k] + (k === 1 ? y : k ? z : x) + n[k] * h * (pop - 1)
       d[i + k] = stands + (lies - stands) * u
       d[i + 3 + k] += (n[k] * (b > 0 ? -1 : 1) * 0.4 + n[k] - d[i + 3 + k]) * u * 0.8
