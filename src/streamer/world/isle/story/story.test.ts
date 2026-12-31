@@ -14,7 +14,7 @@ import { towerOf } from '../tower'
 import { climbs, HOURS, morning } from './hour'
 import { PRESS } from '../trashkeys'
 import { SCRIPTS, handAt, paneAt } from './script'
-import { open, storyOf } from './story'
+import { open, shuts, stepStory, storyOf } from './story'
 import { buttonsIn, handOf, LEAF, sceneOf } from './view'
 import { inUse, sentence } from './words'
 
@@ -88,6 +88,23 @@ test('the button of the window is one, upright too: pressed, and it shuts', () =
 })
 
 // The next playtest begins a new state: what the day had come to and what the window has said is in what a game keeps (Game.keep), and nowhere else.
+// "I tap OK, it is gone, and there it is again": the second time the pointer tries twice, and whoever has pressed himself took it for a tap that had not counted (a stranger, 2026-12-31).
+test('whoever has pressed OK himself is rid of the window, also the time it comes twice', () => {
+  const opens = (his: boolean): number => {
+    const s = create(w, { seed: 1, ride: 'wheel' }), me = (s.game = bigCheese.begin(s, w, 0), storyOf(s)!)
+    Object.assign(me, { on: true, n: 1 })
+    open(me, s, 'twice')
+    let [times, pressed] = [0, false]
+    for (let i = 0; i < 60 * 9 && me.show; i++) {
+      s.tick++
+      stepStory(me, s, w)
+      if (s.moments.some((m) => m.tick === s.tick && m.kind === 'window')) times++
+      if (his && times === 1 && !pressed && s.tick - me.show!.since > 90) pressed = (shuts(s), true)
+    }
+    return times
+  }
+  expect([opens(false), opens(true)]).toEqual([2, 1])
+})
 test('the next playtest goes on at the same hour, and the window does not come for the first time again', () => {
   const s = onTheRing(bigCheese)
   const r = s.game as Rules

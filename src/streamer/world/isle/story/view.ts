@@ -13,14 +13,16 @@ import { partsOf, window, wordIn, type WindowLook } from './window'
 
 const TITLE = 'Trash', SAYS = 'The trash cannot be emptied.'
 
+/** From the second time on it is smaller: it had stood before the best crash of the first three minutes (a stranger, 2026-12-31). */
+const mostOf = (show: Show): number => (show.small ? 0.76 : 1)
 /** All of it at this moment: where it stands, what it looks like, and at which second of its script it is. */
 interface Scene extends Stands { show: Show; script: Script; t: number; look: WindowLook; /** 1 to the left of his hats: then they are where the arrow would hang from its right end. */ left: 0 | 1 }
 export function sceneOf(s: State, eye: Eye, shape: number): Scene | null {
   const show = storyOf(s)?.show
   // Nor behind the title at the end of a film (film/card.ts), where nobody says anything.
   if (!show || s.tick < show.since || eye.talk === 0) return null
-  const held = heldOf(s), stands = standsAt(s, eye, shape, held)
-  return { ...stands, left: held && held.side < 0 ? 1 : 0, show, script: SCRIPTS[show.how], t: (s.tick - show.since) / 60, look: { title: TITLE, text: [SAYS, show.text], buttons: ['OK'], wide: stands.wide, high: stands.high, runs: show.how === 'end' } }
+  const held = heldOf(s) ?? heldAt(s, eye, shape, 1, mostOf(show)), stands = standsAt(s, eye, shape, held)
+  return { ...stands, left: held.side < 0 ? 1 : 0, show, script: SCRIPTS[show.how], t: (s.tick - show.since) / 60, look: { title: TITLE, text: [SAYS, show.text], buttons: ['OK'], wide: stands.wide, high: stands.high, runs: show.how === 'end' } }
 }
 /** How far beside the first one another window stands, in metres; to his left there is less room for that. */
 const beside = ({ left, high }: Scene, { du = 0 }: Pane): number => du * (1 - 0.62 * left) * high
@@ -158,7 +160,7 @@ export function storyEye(s: State, w: World, own: Eye, shape: number): Eye | nul
   if (show && g.since !== show.since) Object.assign(g, { since: show.since, side: show.how === 'end' ? 1 : sideOf(own), held: null })
   const script = show && SCRIPTS[show.how], t = show ? (s.tick - show.since) / 60 : 99
   // Until the last of it is shut and the arrow is on its way home.
-  const wants = script && !s.fall && !s.held && !s.rail && t < Math.max(script.keys.at(-1)!.t, ...script.panes.map((p) => p.shuts)) ? turned(s, own, shape, g.side) : { round: 0, up: 0, past: 0 }
+  const wants = script && !s.fall && !s.held && !s.rail && t < Math.max(script.keys.at(-1)!.t, ...script.panes.map((p) => p.shuts)) ? turned(s, own, shape, g.side, mostOf(show)) : { round: 0, up: 0, past: 0 }
   // In a second it is there; and somebody who is about to go over has his own eye. It turns its head for longer than it goes round him.
   const danger = s.ride.kind === 'wheel' ? s.ride.danger : 0, calm = (from: number): number => 1 - clamp((danger - from) * 3)
   const ease = (was: number, to: number, fast: number): number => was + (to - was) * (1 - Math.exp(-dt * fast))
@@ -175,7 +177,7 @@ export function storyEye(s: State, w: World, own: Eye, shape: number): Eye | nul
   const free = turns ? PARTS.find((part) => sees(part)) ?? 0 : 1
   g.free = ease(g.free, free, free === g.free ? 0 : turns && !sees(g.free, NOW) ? 12 : free < g.free ? 5 : 1.6)
   const eye = round(past, at, g.round * g.free, g.up)
-  if (script) g.held = holds(g.held, heldAt(s, eye, shape, g.side), dt, script.panes.some((p) => t > p.opens))
+  if (script) g.held = holds(g.held, heldAt(s, eye, shape, g.side, mostOf(show)), dt, script.panes.some((p) => t > p.opens))
   return eye
 }
 /** It makes room at once and takes more room late: when he ducks for a moment it does not swing across him and back. */

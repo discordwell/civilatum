@@ -1,5 +1,6 @@
 import { along, LONG, whereOn } from '../../places/ring/road'
 import { say } from '../../ride/moments'
+import { wrap } from '../../ride/tuning'
 import { waterAt } from '../../ride/water'
 import type { Spot, State, V3, World } from '../../types'
 import type { LiftMe } from '../lift'
@@ -114,7 +115,11 @@ function stands(s: State, w: World): Spot | null {
   return null
 }
 /** The carton would stand between him and whoever looks past him to the mountain. */
-export const besideIt = (s: State): boolean => { const it = cartonOf(s); return !!it && flat(it.at, s.ride.at) < 17 }
+export function besideIt(s: State): boolean {
+  const it = cartonOf(s), { at } = s.ride
+  if (!it || flat(it.at, at) >= 17) return false
+  return Math.abs(wrap(Math.atan2(at[2] - it.at[2], it.at[0] - at[0]) - Math.atan2(at[2], -at[0]))) < 0.5
+}
 /** Each tick. `his`: the dummy. */
 export function stepCarton(me: CartonMe, s: State, w: World, his: LiftMe | undefined): void {
   hatOnTop(me, s)
