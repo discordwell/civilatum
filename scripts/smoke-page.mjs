@@ -287,10 +287,16 @@ try {
         const behind = async (it) => { await told(it, 'blur'); await it.evaluate(() => { window.requestAnimationFrame = () => 0 }) }
         await drawn(page)
         await finds(page, 'duck')
-        await behind(page)
+        // Opened while he is still played in the first one it is there after one loading: it had begun again for each step he took meanwhile, and never came (2026-12-31).
         const other = await page.context().newPage()
+        let loads = 0
+        other.on('load', () => loads++)
+        await page.keyboard.down('KeyW')
         await other.goto(base)
         await drawn(other)
+        await page.keyboard.up('KeyW')
+        if (loads > 1) fail(`a second tab loaded itself ${loads} times while he was played in the first one`)
+        await behind(page)
         if (await hats(other) !== 1) fail('a second tab does not begin with the run of the first one')
         await finds(other, 'party')
         await behind(other)

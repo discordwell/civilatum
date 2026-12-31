@@ -1,5 +1,5 @@
 import { shorter } from '../builds/json'
-import { mend } from '../world/saved'
+import { mend, sound } from '../world/saved'
 import type { State, World } from '../world/types'
 import type { Rules } from './game'
 import { wishes, type Wishes } from '../world/wishes'
@@ -34,27 +34,32 @@ function write(key: string, text: string | null): boolean {
 
 /** A run and how often the button on the top has been reached before it. */
 export interface Kept { level: number; s: State }
+/** Somebody has pressed "Start again", and has not touched him since: he begins that round with these on his head. */
+export interface Anew { level: number; hats: string[] }
+/** Each page signs what it writes: one that has just taken him over says so with the very same run, and the other one, looked at a second later, had not known and written over it. */
+const ME = Math.random().toString(36).slice(2)
 /** The run as this page last read or wrote it. */
 let knew: string | null = null
 /** Another one lies there: he has been played on in another tab since. That one counts, and this page writes nothing over it: an old tab had taken three hats away as it was shut (2026-12-31). */
 export const elsewhere = (): boolean => { const now = raw(RUN); return now !== null && now !== knew }
-/** A millimetre is as good as thirteen digits, and a quarter of their room. */
-export function keep(k: Kept): void {
-  if (elsewhere()) return
-  const text = JSON.stringify(shorter({ ...k, s: { ...k.s, moments: k.s.moments.slice(-20) } }, 1e3))
+/** A millimetre is as good as thirteen digits, and a quarter of their room. `sure`: it is he who is played just now, and whatever lies there is of somebody nobody looks at. */
+export function keep(k: Kept | Anew, sure = false): void {
+  if (!sure && elsewhere()) return
+  const run = 's' in k ? (shorter({ ...k, s: { ...k.s, moments: k.s.moments.slice(-20) } }, 1e3) as Kept) : k
+  const text = JSON.stringify({ ...run, by: ME })
   if (write(RUN, text)) knew = text
 }
-/** With this one nobody can begin. It lies beside, for whoever wants to know why, until another one does. */
-export function putAside(): void {
+/** With this one nobody can go on. It lies beside, for whoever wants to know why, until another one does; and `gone`: nobody can even begin where he stood, with his hats. */
+export function putAside(gone = true): void {
   if (elsewhere()) return
   const was = raw(RUN)
-  write(RUN, null)
+  if (gone) write(RUN, null)
   if (was) write(ASIDE, was)
 }
-export function kept(): Kept | null {
+export function kept(): Kept | Anew | null {
   knew = raw(RUN)
-  const k = read(RUN) as Kept | null
-  if (k && Number.isInteger(k.level) && k.level >= 0 && k.s?.ride && k.s.map && Array.isArray(k.s.found ?? [])) return k
+  const k = read(RUN) as (Kept & Anew) | null
+  if (k && Number.isInteger(k.level) && k.level >= 0 && (k.s ? k.s.ride && k.s.map && Array.isArray(k.s.found ?? []) : Array.isArray(k.hats))) return k
   putAside()
   return null
 }
@@ -66,16 +71,17 @@ export function kept(): Kept | null {
 export function takeUp(w: World, k: Kept | null, fresh: (from?: State) => State, runs: (s: State) => void): State {
   if (!k || k.s.map !== w.map.id) return fresh(k?.s)
   try {
-    const s = structuredClone(k.s)
-    mend(w, s, fresh())
+    const s = structuredClone(k.s), anew = fresh()
+    mend(w, s, anew)
     // Whoever shut the page in the pause has come back to go on, and not to look at a window.
     Object.assign(s.game as Rules, { pause: null })
     const test = structuredClone(s)
-    for (let i = 0; i < 60; i++) runs(test)
-    if (test.ride.at.every(Number.isFinite)) return s
+    if (sound(s, anew)) for (let i = 0; i < 60; i++) runs(test)
+    if (sound(test, anew)) return s
   } catch {
     // It is another game by now.
   }
+  putAside(false)
   return fresh(k.s)
 }
 

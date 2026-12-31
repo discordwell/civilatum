@@ -1,4 +1,5 @@
 import { create, step } from '../world/ride'
+import { placed } from '../world/saved'
 import type { Input, State, World } from '../world/types'
 import { start } from './film'
 import { cheese, shapeOf, type Rules } from './game'
@@ -12,7 +13,7 @@ export function begun(w: World, level: number, from?: State): State {
   const was = from && rulesOf(from)
   // Nobody has touched him yet: then he begins as he does for everybody.
   const on = was?.film?.woke === 0 ? undefined : from
-  const s = create(w, { seed: 2 + 2 * level, ride: 'wheel', at: on?.safe ?? start(w, shapeOf()), found: from?.found })
+  const s = create(w, { seed: 2 + 2 * level, ride: 'wheel', at: on && placed(on.safe?.at) ? on.safe : start(w, shapeOf()), found: from?.found?.filter((hat) => typeof hat === 'string') })
   s.game = cheese.begin(s, w, level, on && did(on))
   s.lit = true
   if (on) {

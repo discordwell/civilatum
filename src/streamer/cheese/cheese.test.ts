@@ -102,6 +102,24 @@ it('after something has broken he goes on as whoever he was, and not by himself'
   expect([begun(w, 0, begun(w, 0)).auto, rulesOf(begun(w, 0, begun(w, 0))).film?.woke]).toEqual([true, 0])
 })
 
+// The page stood still for good, or he did, and loading it anew helped nobody (a stranger, 2026-12-31).
+it('of a run that is damaged inside the hats are left, and he begins anew; and a good one is taken for nothing else', () => {
+  const s = begun(w, 0)
+  Object.assign(s, { hats: ['duck'], found: ['duck'], sway: [[0, 0]], swayV: [[0, 0]] })
+  for (let i = 0; i < 300; i++) tick(w, s, { drive: 1 })
+  const [fresh, runs] = [(from?: State) => begun(w, 0, from), (t: State) => tick(w, t, {})]
+  const takes = (damage: (s: State) => void): State => { const k = JSON.parse(JSON.stringify(s)) as State; damage(k); return takeUp(w, { level: 0, s: k }, fresh, runs) }
+  expect(takes(() => {}).tick).toBe(s.tick)
+  const ways: Record<string, (s: State) => void> = {
+    'as quick as no number': (k) => { k.ride.v = 1e308 }, 'in nowhere': (k) => { k.ride.at = [1e300, 0, 0] }, 'nowhere safe either': (k) => { k.ride.at = k.safe.at = [1e300, 1e300, 1e300] }, 'no speed': (k) => { k.ride.v = null as never },
+    'no wheel': (k) => { (k.ride as { radius: unknown }).radius = null }, 'rules that are a word': (k) => { k.game = 'x' }, 'a hat that is nothing': (k) => { k.hats = [null as never] }, 'an endless tick': (k) => { k.tick = 1e300 }, 'a tick that is a word': (k) => { k.tick = 'ten' as never },
+  }
+  for (const [name, damage] of Object.entries(ways)) {
+    const on = takes(damage)
+    expect([name, on.tick, on.found, on.ride.at.every((v) => Math.abs(v) < 1000)]).toEqual([name, 0, ['duck'], true])
+  }
+})
+
 it('whoever only holds W has a hat within twenty seconds, something in his cheese within three quarters of a minute, and then somebody who comes along', () => {
   const s = begun(w, 0)
   let [gift, hat] = [0, 0]
