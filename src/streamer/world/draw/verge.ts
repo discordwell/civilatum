@@ -89,7 +89,8 @@ vec3 bits(vec2 q, float off, float px, out vec2 dome){
     if(seed.z>(i==0?.3:.34)*exp(-max(off,0.)*(i==0?3.4:2.8))) continue;
     vec2 v=fract(pos)-.5-.36*(seed.xy-.5), a=abs(v), b=abs(v+sun*(.1+.14*seed.x));
     float r=.13+.2*seed.x, d=max(max(a.x,a.y*1.15),(a.x+a.y)*.74), k=1.-smoothstep(r-aa,r+aa,d);
-    all.z=max(all.z,(1.-smoothstep(r*.8,r*1.1+aa,max(max(b.x,b.y*1.15),(b.x+b.y)*.74)))*(1.-smoothstep(.2,.5,aa)));
+    all.z=max(all.z,(1.-smoothstep(r*.8,r*1.1+aa,max(max(b.x,b.y*1.15),(b.x+b.y)*.74)))*(1.-smoothstep(.1,.32,aa)));
+    k*=1.-smoothstep(.1,.32,aa);
     if(k>all.x){ all.x=k; all.y=.86+.4*seed.y; dome=v/r; }
   }
   return all;

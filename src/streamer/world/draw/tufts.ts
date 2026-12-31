@@ -102,7 +102,7 @@ void edging(){
     P=vec3(at.x,y-.012,at.y)+vec3(q.x*c-q.z*s,q.y,q.x*s+q.z*c)*large+vec3(from.x,0.,from.y)/max(length(from),.2)*near_*.3;
     N=normalize(vec3(n.x*c-n.z*s,n.y,n.x*s+n.z*c)+(up-vec3(0.,1.,0.)));
     vec3 grey=mix(vec3(dot(dye.rgb,GREY3)),dye.rgb,dye.b>dye.r?.25:.85);
-    C=vec4((dye.b>dye.r?grey*vec3(1.75,1.62,1.5):grey*1.08)*(.82+.42*fract(turn*2.3))*mix(.55,1.,smoothstep(-.1,.45,shape_.y)),0.);
+    C=vec4((dye.b>dye.r?grey*vec3(2.,1.86,1.72):grey*1.16)*(.86+.4*fract(turn*2.3))*mix(.66,1.,smoothstep(-.1,.45,shape_.y)),0.);
   }
   P=whither(P); N=turnedBy(N);
   gl_Position=vp*vec4(P,1.);

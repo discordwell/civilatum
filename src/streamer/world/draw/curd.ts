@@ -152,9 +152,9 @@ vec3 dairy(vec3 n,vec3 m,vec3 V,float sun,vec4 nap,vec4 fleck,vec4 around,float 
     rim+=.0012*(fleck.g-.5);
     float inside=1.-smoothstep(-aa,aa,rim);
     // The larger the hole, the rounder its rim.
-    // Fast, and the holes run into streaks: how far they have, and how much of a streak there is. No rim is left of them then.
+    // Fast, and the holes run into streaks: how far they have, and how much of a streak there is. Each stays where it is as well, as in a photograph with a flash: with streaks alone he rode on a pizza (three of twelve pictures were lost by that, 2026-12-31).
     float blurs=surface<2?smoothstep(0.,.1,whirl):0., hollow=blurs>0.?smeared(Q,surface):0.;
-    float lip=(1.-smoothstep(0.,.014+.17*h.w,abs(rim)))*(1.-blurs);
+    float lip=(1.-smoothstep(0.,.014+.17*h.w,abs(rim)))*(1.-.2*blurs);
     float rind=surface==1?side*2.67:surface==2?max(r,side*1.85):r;
     float cut=detail.x>.5?1.:dot(vec2(abs(Q.x),Q.y),wedge.yx);
     float crumbs=surface==2?1.:1.-smoothstep(0.,.038,cut);
@@ -181,8 +181,8 @@ vec3 dairy(vec3 n,vec3 m,vec3 V,float sun,vec4 nap,vec4 fleck,vec4 around,float 
     if(blurs>0.){
       // Hollow all the same: dark in its middle and light where it runs out.
       vec3 pit=mix(vec3(.6,.21,.022),vec3(.5,.165,.015),smoothstep(.15,.85,hollow));
-      lit=mix(lit,painted(pit,w,sun*.5,around,.52)*falls+pit*his*besideHim(w,sun)*.3,smoothstep(.04,.6,hollow)*blurs);
-      inside*=1.-blurs;
+      lit=mix(lit,painted(pit,w,sun*.5,around,.52)*falls+pit*his*besideHim(w,sun)*.3,smoothstep(.04,.75,hollow)*.7*blurs);
+      inside*=1.-.12*blurs;
     }
     if(inside>0.){
       vec3 o=Q-h.xyz;
