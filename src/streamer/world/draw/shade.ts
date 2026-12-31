@@ -316,14 +316,17 @@ vec2 inwards(float e){
   float q=e*e, grows=max(length(vec2(dFdx(q),dFdy(q))),1e-6);
   return vec2(q/grows,2./grows);
 }
-/** How much of his outline here has the sun on it: the side towards it; more of it the nearer it stands behind him, and all round where it stands straight behind him. */
-float sunOn(vec3 to){
+/**
+ * How much of his outline here has the sun on it: the side towards it; more of it the nearer it stands behind him, and all round where it stands straight behind him. But not on what is as thin as a finger, \`round_\` pixels:
+ * a line on both sides of that is a drawing.
+ */
+float sunOn(vec3 to, float round_){
   float near_=(1.-smoothstep(.15,.5,to.z))*smoothstep(-.25,.15,to.x), behind_=1.-smoothstep(.04,.14,to.z);
-  return max(smoothstep(0.,.55,to.x),max(near_,behind_));
+  return max(smoothstep(0.,.55,to.x),max(near_,behind_)*smoothstep(4.,16.,round_));
 }
 /** The edge of light on the side towards the sun, where that stands behind him: \`wide\` pixels of a picture 900 high, softer inwards, in the colour of the sun of the place and the hour. */
 vec3 edgeOfLight(vec2 lies, vec3 to, float sun, float wide){
-  float much=to.y*sunOn(to)*worn_(), night=discNight.w;
+  float much=to.y*sunOn(to,lies.y)*worn_(), night=discNight.w;
   if(much<=0.) return vec3(0.);
   // In a picture as small as a tile it is two pixels all the same, and something as thin as his tail has it on half of its side.
   float px=min(max(wide*2.*tan(film.w*.5)/(sizes.z*900.),1.7)*mix(1.,.6,night),.65*lies.y);
