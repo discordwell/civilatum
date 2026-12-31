@@ -3,6 +3,7 @@
 import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Style, World } from '../types'
 import { above, fromAbove } from './above'
+import { brooks } from './alp/brook'
 import { clouds } from './clouds'
 import { cover } from './cover'
 import { crowd } from './crowd'
@@ -71,15 +72,16 @@ function programs(gl: GL, style: Style, plain?: Programs): Programs {
 }
 
 /** The parts that one map needs. `was`: the same island before some of it had come (land/build.ts `grown`). It has the same ground and the same sea, and they are handed on. */
-export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof ground>; bay: ReturnType<typeof bays> }) {
+export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof ground>; bay: ReturnType<typeof bays>; brook: ReturnType<typeof brooks> }) {
   const parts = { ground: was?.ground ?? ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies, true), loose: loose(gl, w), bay: was?.bay ?? bays(gl, w) }
-  const crowds = crowd(gl)
+  const crowds = crowd(gl), brook = was?.brook ?? brooks(gl, w)
   return {
-    ...parts, crowds, w,
-    *load(): Generator<void> { for (const p of Object.values(parts)) yield* p.load() },
+    ...parts, crowds, brook, w,
+    *load(): Generator<void> { for (const p of [...Object.values(parts), ...(brook ? [brook] : [])]) yield* p.load() },
     dispose(ground = true) {
       for (const p of Object.values(parts)) if (ground || (p !== parts.ground && p !== parts.bay)) p.dispose()
       crowds.dispose()
+      if (ground) brook?.dispose()
     },
   }
 }
@@ -163,6 +165,7 @@ export function kit(gl: GL) {
           parts.pools.program(style, cut)
         }
         this.map?.bay.tries(style)
+        if (style === 'alp') this.map?.brook?.wear(style)
       }
       return troubles(gl)
     },

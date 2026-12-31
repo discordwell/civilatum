@@ -1,3 +1,4 @@
+import { brook } from './brook'
 import type { Place, Site } from '../../types'
 import { peaks, standIn } from '../standins'
 
@@ -15,7 +16,7 @@ const E = 0, N = Math.PI / 2, W = Math.PI, S = -Math.PI / 2
 export const PLACES: readonly Place[] = [
   plot('hut', 0, 0, 62, 60, [0, -146, S]),
   plot('yard', 0, 100, 80, 44, [14, 66, S]),
-  plot('brook', 214, -90, 66, 170, [196, -6, N]),
+  brook,
   plot('garden', 158, 100, 62, 50, [92, 158, E]),
   plot('hens', -152, 100, 56, 46, [-104, 158, N]),
   plot('edge', 0, 192, 72, 38, [2, 160, S]),
