@@ -46,6 +46,8 @@ function beside(points: readonly V3[], i: number, side: number): V3 {
 }
 /** Between it and the mountain, in metres along the way: from there to there. It is so far from the middle, so high over the way and so thick. */
 const REST = { from: 5, to: 33, aside: -4.25, high: 1.35, up: 2.05, deep: 1.45 }
+/** So near to it he leans on it, in metres; so far round it still turns him, and so fast, in radians and radians a tick. */
+const LEANS = 1.9, TURNS = { most: 2.2, fast: 0.04 } as const
 const GEL: RGB = hex(0xa9d8c6)
 const CUP: RGB = hex(0xc9cbd3), WAX: RGB = hex(0xfff4de), WICK: RGB = hex(0x2a211e)
 /** The tea lights: metres along the way from one to the next, and beside its middle. One is the size of a real one: he is eight centimetres high. */
@@ -99,7 +101,17 @@ export function foot(site: Site): void {
   // One wall for whoever rolls along it.
   site.draw((s) => lumps.forEach((f) => box(s, { ...f, o: add(f.o, [0, 1, 0], 0.1) }, [SUGAR.half * 1.25, SUGAR.half * 1.3, SUGAR.half], WHITE)), { solid: 'only', floor: 'stone' })
   const actor: Actor<0> = {
-    id: 'heap.foot', at: [0, 8, 88], wakes: 200, seen: 240, begin: () => 0, step() {},
+    id: 'heap.foot', at: [0, 8, 88], wakes: 200, seen: 240, begin: () => 0,
+    // Whoever leans on it with nothing but W is turned the way up, and not back down: who had jumped onto the way from below was thrown off it again.
+    step(_me, s) {
+      const r = s.ride
+      if (r.kind !== 'wheel' || s.fall || s.held || s.auto || s.input.drive <= 0 || Math.abs(s.input.lean) > 0.3) return
+      let [near, best] = [REST.deep + LEANS, -1]
+      mids.forEach((p, i) => { const d = Math.hypot(p[0] - r.at[0], p[2] - r.at[2]); if (d < near && Math.abs(p[1] - r.at[1]) < 4) [near, best] = [d, i] })
+      if (best < 0) return
+      const a = mids[Math.max(0, best - 1)]!, b = mids[Math.min(mids.length - 1, best + 2)]!, by = Math.atan2(a[2] - b[2], b[0] - a[0]) - r.yaw, off = Math.atan2(Math.sin(by), Math.cos(by))
+      if (Math.abs(off) < TURNS.most) r.yaw += Math.max(-TURNS.fast, Math.min(TURNS.fast, off * 0.14))
+    },
     lights: () => cones,
     draw(_me, sink, s, { at: eye }) {
       for (const [i, c] of cups.entries()) {
