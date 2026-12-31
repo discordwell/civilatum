@@ -31,7 +31,7 @@ const CUT = 45
 const INSIDE = 0.56
 /** And with an eye that knows the shape of the window no farther than this. */
 const ROOM = 0.8
-interface Lent { on: On | null; tick: number; since: number; blend: number; idle: number; last: Eye; off: Apart; /** For how many ticks he has not been in its picture, and which lens has lost him so for good, until he has left its box. */ gone: number; lost: Lens | null }
+interface Lent { on: On | null; tick: number; since: number; blend: number; idle: number; last: Eye; off: Apart; /** For how many ticks one has not seen him with it, and which lens has lost him so for good, until he has left its box. */ gone: number; lost: Lens | null }
 interface Apart { at: V3; aim: V3; up: V3; wide: number; /** How far round him, and how much farther from him, if it goes round. */ round?: { turn: number; far: number } | null }
 const all = new WeakMap<State, Lent>()
 /** Ticks that went by while a game held the world still. */
@@ -115,7 +115,7 @@ const open = (w: World, s: State, a: Eye, b: Eye): boolean => past(sightOf(w, s)
 
 const where = (s: State): V3 => (s.fall ? s.fall.him.at : s.ride.at)
 /** From an eye before him to one behind him, or the other way: by the side on which one sees him. Null: straight on. */
-function round(w: World, s: State, a: V3, b: V3): Apart['round'] {
+export function round(w: World, s: State, a: V3, b: V3): Apart['round'] {
   const him = where(s), [p, q, d] = [sub(a, him), sub(b, him), sub(b, a)], [m, n] = [Math.hypot(p[0], p[2]), Math.hypot(q[0], q[2])]
   const u = clamp(-(p[0] * d[0] + p[2] * d[2]) / (d[0] * d[0] + d[2] * d[2] || 1))
   if (Math.hypot(p[0] + d[0] * u, p[2] + d[2] * u) > OVER_HIM * Math.min(m, n)) return null
@@ -124,7 +124,7 @@ function round(w: World, s: State, a: V3, b: V3): Apart['round'] {
   return { turn: seen(near) >= seen(other) - 0.1 ? near : other, far: m - n }
 }
 
-const around = (to: V3, him: V3, up: number, { turn, far }: { turn: number; far: number }, k: number): V3 => {
+export const around = (to: V3, him: V3, up: number, { turn, far }: { turn: number; far: number }, k: number): V3 => {
   const [x, z] = [to[0] - him[0], to[2] - him[2]], a = Math.atan2(z, x) + turn * k, r = Math.hypot(x, z) + far * k
   return [him[0] + Math.cos(a) * r, to[1] + up * k, him[2] + Math.sin(a) * r]
 }
@@ -147,7 +147,8 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
     if (!was.on) now = null
     else if (eye && shows(eye, add(where(s), [0, 1, 0], s.fall ? 0 : 1.9), shape)) now = { lens: was.on, eye }
   }
-  if (now && now.lens !== 'game' && !s.held && !s.rail && !shows(now.eye, add(where(s), [0, 1, 0], s.fall ? 0 : 1.9), shape)) {
+  const heart = add(where(s), [0, 1, 0], s.fall ? 0 : 1.9), see = sightOf(w, s)
+  if (now && now.lens !== 'game' && !s.held && !s.rail && (!shows(now.eye, heart, shape) || (past(see, heart, now.eye.at) < 1 && past(see, heart, own.at) === 1))) {
     if ((out += Math.min(9, gone)) > LOSES / DT) [lost, now, out] = [now.lens, null, 0]
   } else out = 0
   const to = whole(w, now?.eye ?? own, s)

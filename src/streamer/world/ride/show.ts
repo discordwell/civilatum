@@ -1,5 +1,5 @@
 import type { Eye, Fall, Hang, State, V3, World } from '../types'
-import { fit } from './lent'
+import { around, fit, round } from './lent'
 import { past, sightOf } from './sight'
 import { DT, clamp } from './tuning'
 import { HANG, middleOf } from './hang'
@@ -25,8 +25,9 @@ interface Show {
   free: number
   /** Ticks for which he has been hidden from there. */
   hid: number
-  /** Where it was when it began to give him back. */
+  /** Where it was when it began to give him back; and how far round him his own is, if the straight way there goes through him. */
   gives?: Eye | null
+  round?: ReturnType<typeof round>
   /** To him it does not go, it is there. */
   cuts?: boolean
 }
@@ -153,6 +154,8 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
   c.k = calm ? 0 : Math.max(0, c.k - dt / (c.hid > T.waits ? T.there : T.back))
   c.from = own
   if (c.k <= 0) return void shows.delete(s), own
-  c.gives ??= c.eye
-  return (c.eye = between(own, c.gives, smooth(c.k)))
+  const him = f ? f.him.at : s.ride.at
+  if (!c.gives) Object.assign(c, { gives: c.eye, round: round(w, s, c.eye.at, own.at) })
+  const k = smooth(c.k), eye = between(own, c.gives!, k)
+  return (c.eye = c.round ? { ...eye, at: around(own.at, him, c.gives!.at[1] - own.at[1], c.round, k) } : eye)
 }
