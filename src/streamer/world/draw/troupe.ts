@@ -198,7 +198,8 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         const edge = one.row[PAINTS * 4 + 3]! >= EDGED
         const level = LEANER.find(({ upto }) => px < upto)?.level ?? (it.afar && px < (easy ? TINIER : TINY) ? AFAR : mesh > FAIR && !easy && !edge ? 2 : (mesh * COARSER[0]) / COARSER[1] > FAR ? 1 : 0)
         const seen = sees(see, x, y, z, size)
-        if (seen && !nets[it.n]?.[level]) missed.set(`${it.id} ${level}`, [it, level])
+        // (And for an edge none is made that would not be there: somebody else waits for his.)
+        if (seen && !edge && !nets[it.n]?.[level]) missed.set(`${it.id} ${level}`, [it, level])
         const dx = x - him[0], dy = y - him[1], dz = z - him[2], along = dx * sun[0] + dy * sun[1] + dz * sun[2]
         const near = long(dx - along * sun[0], dy - along * sun[1], dz - along * sun[2]) < SHARP.half * 1.42 + 6 + size
         // Most are higher than they are wide.
