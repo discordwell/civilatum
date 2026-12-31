@@ -2,17 +2,12 @@
 // Its air bubbles are spheres in the wheel's own space (curd.ts).
 import { add, cross, sub, type V3 } from '../../deadwatch/ending/mesh'
 import { T } from '../../roll/tuning'
+import { bitten, brink } from './bites'
 import { cloth as c, Sculpt, tau } from './sculpt'
 
 export const half = 0.485
 /** Half as wide as the strip between its rinds. */
 const TREAD = 0.34
-/** Somebody has been at the two edges of the cut with his teeth: where across the strip each bite is, how wide, and how deep in radians. So the gap is no seat and no doorway, and where it stands on the ground it has no ruler's edge. */
-const BITES = [[[-0.215, 0.113, 0.1], [0.004, 0.107, 0.155], [0.217, 0.111, 0.12]], [[-0.166, 0.163, 0.16], [0.16, 0.166, 0.13]]] as const
-const bitten = (end: number, z: number): number =>
-  BITES[end]!.reduce((most, [at, wide, deep]) => Math.max(most, deep * Math.sqrt(Math.max(0, 1 - ((z - at) / wide) ** 2))), 0)
-/** As far as that goes in along the strip, it goes three quarters as far down the face of the cut. */
-const brink = (end: number, z: number): number => 0.996 - 0.75 * bitten(end, z)
 const wax = [
   [0.872, 0.47], [0.884, 0.492], [0.904, 0.507], [0.938, 0.513], [0.968, 0.505],
   [0.99, 0.482], [1.004, 0.448], [1.011, 0.408], [1.01, 0.366], [1.003, 0.342], [0.986, 0.326],
