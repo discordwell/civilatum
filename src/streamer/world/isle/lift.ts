@@ -8,6 +8,7 @@ import { bubble, bubbleAt, toEye } from './bubble'
 import { outNow } from './home/out'
 import { nightLight, sleeps } from './story/asleep'
 import { waitsFor } from './first/state'
+import { asideOf, markOf, PULLS_UP, pullsUp, rollsUp, type Mark } from './halt'
 import { full as noRoom, MOST, onTop, pileOf, seatsOf, stepPile } from './pile'
 import type { Does, LiftPose } from './pose'
 import { onTheWay } from './route'
@@ -45,6 +46,8 @@ export interface Lift {
   size?: number
   /** So many metres of what goes on where he gets off have to be seen (default `tall`): the eye stays as far away. */
   room?: number
+  /** So far what is there reaches round the middle of his place, in metres (default as he is tall): the mouse pulls up just beside that (halt.ts). */
+  reach?: number
   /** At night he does not sleep, and needs no lantern. */
   awake?: boolean
   /** The picture in his bubble, drawn flat round the origin, 1 m wide and high, looking along +z. */
@@ -113,6 +116,10 @@ export interface LiftMe {
   /** The ticks at which he fell lately, and how often in all. */
   falls: number[]
   down: number
+  /** Nearly there: the mouse pulls up at his place (halt.ts). */
+  mark?: Mark | null
+  /** The way he turns there, if he has none of his own: so that one sees his face and the mouse's (halt.ts). */
+  looks?: number
   /** The tick at which he was there and got off. */
   got?: number
   /** It was the autopilot that brought him. */
@@ -184,12 +191,13 @@ export function bringAll(w: World, s: State, ids: readonly string[]): void {
 }
 
 /** Who has been brought where he wanted to be within the last so many ticks, the latest of them: since when, and where he sits down. */
-export function justThere(w: World, s: State, ticks: number): { id: string; since: number; at: V3; tall: number; /** Which way that is open, if it goes about by itself. */ faces?: number } | null {
+export function justThere(w: World, s: State, ticks: number): { id: string; since: number; at: V3; tall: number; /** Half as wide as it is. */ wide: number; /** The way he looks there. */ looks?: number; /** Which way that is open, if it goes about by itself. */ faces?: number; /** He is still on his hats, and the mouse pulls up there. */ mark?: Mark } | null {
   let last: ReturnType<typeof justThere> = null
   for (const { id, lift: l } of liftsOf(w)) {
-    const me = meOf(s, id)
-    if (me?.got === undefined || s.tick - me.got >= ticks || me.at[1] < -100 || (last && last.since >= me.got)) continue
-    last = { id, tall: l.room ?? l.tall, since: me.got, faces: l.moves?.(s).yaw, at: ((stays) => (stays ? [stays[0], me.at[1], stays[1]] as const : l.lives && me.does === 'there' ? me.at : goalOf(w, l, s) ?? me.at))(staysOf(l, s)) }
+    const me = meOf(s, id), mark = me?.does === 'rides' && me.mark ? me.mark : undefined, since = mark ? s.tick : me?.got
+    if (!me || since === undefined || s.tick - since >= ticks || me.at[1] < -100 || (last && last.since >= since)) continue
+    const stays = staysOf(l, s)
+    last = { id, mark, tall: l.room ?? l.tall, wide: l.reach ?? l.tall * 0.42, looks: stays?.[2] ?? me.looks, since, faces: l.moves?.(s).yaw, at: stays ? [stays[0], mark ? floorAt(w, [stays[0], (goalOf(w, l, s) ?? me.at)[1] + 1.5, stays[1]]) : me.at[1], stays[1]] : l.lives && me.does === 'there' ? me.at : goalOf(w, l, s) ?? me.at }
   }
   return last
 }
@@ -310,11 +318,24 @@ export function lift(l: Lift): LiftActor {
         me.at = seatsOf(w, s).get(l.id)?.o ?? me.at
         const goal = goalOf(w, l, s)
         if (!goal) return
-        // One after the other, and nobody gets off inside the mountain on top of which he wants to be.
-        if (flat(r.at, goal) < (l.near ?? 9) && Math.abs(r.at[1] - goal[1]) < 16 && !s.held && !s.rail && !liftsOf(w).some((a) => meOf(s, a.id)?.does === 'leaves' && s.tick - meOf(s, a.id)!.since < 16)) {
+        const off = (): void => {
           say(s, 'lift-there', 4, me.at, 1, l.id)
+          me.mark = null
           me.got = s.tick
-          return hop(me, s, 'leaves')
+          hop(me, s, 'leaves')
+        }
+        // Whatever else has got hold of him has him.
+        if (me.mark && s.held !== PULLS_UP) me.mark = null
+        if (me.mark) {
+          if (rollsUp(s, me.mark)) return off()
+        // One after the other, and nobody gets off inside the mountain on top of which he wants to be.
+        } else if (flat(r.at, goal) < (l.near ?? 9) && Math.abs(r.at[1] - goal[1]) < 16 && !s.held && !s.rail && !liftsOf(w).some((a) => { const o = meOf(s, a.id); return o?.does === 'leaves' && s.tick - o.since < 16 })) {
+          const stays = staysOf(l, s)
+          // He stands already, for somebody else has just got off here.
+          me.mark = s.auto || justThere(w, s, FEAST * 60) ? null : pullsUp(w, s, stays ? [stays[0], goal[1], stays[1]] : goal, l.reach ?? l.tall * 0.42, l.room ?? l.tall, stays?.[2])
+          if (!me.mark) return off()
+          s.held = PULLS_UP
+          me.looks = stays ? undefined : asideOf(w, goal, markOf(me.mark))
         }
         if (s.tick % 6) return
         if (me.word && s.aim?.id === l.id) return aim(me, s, s.aim.to)
@@ -373,7 +394,7 @@ export function lift(l: Lift): LiftActor {
         // Into his box, and not onto the lid of it: from up there he had come down on that.
         const y = floorAt(w, [x, stays && d * (1 - k) < 3 ? goal[1] + 1.5 : me.from[1] + 1, z])
         me.at = [me.from[0] + (x - me.from[0]) * u, me.from[1] + (y - me.from[1]) * u + 1.4 * 4 * u * (1 - u), me.from[2] + (z - me.from[2]) * u]
-        me.yaw += turn(Math.atan2(me.from[2] - to[2], to[0] - me.from[0]) - me.yaw) * 0.2
+        me.yaw += turn((stays?.[2] ?? me.looks ?? Math.atan2(me.from[2] - to[2], to[0] - me.from[0])) - me.yaw) * 0.2
         if (u < 1) return
         me.squash = 1
         me.wrong = 0
@@ -432,6 +453,10 @@ export function lift(l: Lift): LiftActor {
     me.falls = []
     return true
   }
+  function letsGo(me: LiftMe, s: State): void {
+    if (me.mark && s.held === PULLS_UP) s.held = null
+    me.mark = null
+  }
   function thrown(me: LiftMe, s: State): void {
     // Each in another direction, but not so far that one does not see them all come down round him: from up there they had flown right out of the picture.
     const him = s.fall?.him ?? { at: s.ride.at, v: [0, 0, 0] as V3 }, side = Math.sin(me.nth * 2.1 + s.tick), up = 4.5 + me.nth * 0.5
@@ -441,6 +466,7 @@ export function lift(l: Lift): LiftActor {
     me.q = [0, 0, 0, 1]
     me.falls = [...me.falls.filter((f) => s.tick - f < T.minute), s.tick]
     me.down++
+    letsGo(me, s)
     say(s, 'lift-falls', 1, me.at, 1, l.id)
     go(me, s, 'flies')
   }
@@ -505,7 +531,7 @@ export function sweeps(w: World, s: State, y: number): number {
     // Whoever sits on somebody who is gone is gone as well.
     if (me.does !== 'rides' || !seat || (!n && seat.o[1] + a.lift.tall * 0.8 < y)) continue
     const aside = (n % 2 ? 1 : -1) * (1.1 + 0.5 * n), back = -v * 0.16
-    Object.assign(me, { does: 'flies', since: s.tick, swept: true, v: [x * back - z * aside, 4.6 + 0.9 * n, z * back + x * aside], w: [aside * 1.6, 1.5, Math.sign(v || 1) * 5], q: [0, 0, 0, 1] } satisfies Partial<LiftMe>)
+    Object.assign(me, { does: 'flies', since: s.tick, swept: true, mark: null, v: [x * back - z * aside, 4.6 + 0.9 * n, z * back + x * aside], w: [aside * 1.6, 1.5, Math.sign(v || 1) * 5], q: [0, 0, 0, 1] } satisfies Partial<LiftMe>)
     say(s, 'lift-falls', 1, me.at, 1, a.id)
     n++
   }
