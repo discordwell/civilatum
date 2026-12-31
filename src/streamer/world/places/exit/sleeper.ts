@@ -85,6 +85,8 @@ const sleeper: Actor<SleeperMe> = {
     say(s, 'storm-scratches', 2, me.where, i / 8)
   },
   body: () => BODIES,
+  // Whoever rolls along its face to the trampoline had the eye behind him in its cheek, for half a second (2026-12-31). From within one sees out.
+  hides: ({ into }) => (into ? [] : FACE),
   // While its eye is open a light goes over the whole place, from its left to its right.
   shines(me, s) {
     const u = (s.tick - me.heard) / (T.eye * 60)
@@ -141,6 +143,9 @@ const toHim = (s: State): [number, number] => {
 const ball = (x: number, y: number, z: number, r: number): Body => ({ shape: 'ball', f: at(f0, [x, y, z]), half: [r, r, r], floor: 'cloud' })
 const BODIES: readonly Body[] = [ball(10.6, 5.1, 9.8, 5.3), ball(10.6, 5.1, -9.8, 5.3), ball(1.5, 7, 16, 7), ball(1.5, 7, -16, 7), ball(7, 3, 15.6, 5), ball(7.4, 3, -16, 5),
   ball(-6, 6, 15.6, 7), ball(-6, 6, -15.6, 7), ball(-14.5, 5, 9.6, 6.2), ball(-14.5, 5, -9.6, 6.2), ball(-15.4, 6, 3.4, 6.6), ball(-15.4, 6, -3.4, 6.6)]
+
+/** Its cheeks and what is over its mouth, as large as they are to be seen, for the eye. */
+const FACE: readonly Body[] = ([[11, 5.2, 10.7, 6.3, 5.7, 5.2], [11, 5.2, -10.7, 6.3, 5.7, 5.2], [11.5, 13, 0, 7.4, 6.4, 9.4]] as const).map(([x, y, z, ...half]) => ({ shape: 'box', f: at(f0, [x, y, z]), half, floor: 'cloud' }))
 
 /** Before its mouth it takes one along. */
 function draws(me: SleeperMe, s: State, [x, y, z]: V3, flow: number) {

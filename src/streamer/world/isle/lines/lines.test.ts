@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
-import { atIn, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, turned, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { houseFrame } from '../../places/exit/home'
-import { board as billboard, ridge, top } from '../../places/exit/line'
+import { board as billboard, ridge, SPRING, top } from '../../places/exit/line'
+import { STORM } from '../../places/exit/sleeper'
 import { HILL } from '../../places/trail/ground'
 import { LIFT } from '../../places/trail/watertower'
-import { board, create, step } from '../../ride'
+import { board, create, eyeOf, step } from '../../ride'
 import type { Input, State } from '../../types'
 import { GOALS } from './goals'
 import { hand } from './hands'
@@ -89,6 +90,25 @@ describe('the lines', () => {
       lets(s, 3.5, { drive })
       const [x, , z] = into(top, s.ride.at)
       expect([l.won > 0, Math.hypot(x + 1, z - 0.35) < 0.5], `W ${drive}: ${x.toFixed(2)}, ${z.toFixed(2)}`).toEqual([true, true])
+    }
+  }, 30000)
+  // The eye had been in the cheek of the storm behind whoever came to the trampoline along its face, and for a quarter of a second after it had thrown him (2026-12-31).
+  it('the eye keeps out of the face of the storm', () => {
+    for (const [far, round] of [[18, 2.094], [24, 2.618]] as const) {
+      const [x, y, z] = SPRING.at, o: V3 = [x + Math.cos(round) * far, y + 0.4, z - Math.sin(round) * far]
+      const s = create(w, { seed: 1, ride: 'wheel', at: { at: o, yaw: round + Math.PI } }), sp = () => s.cast['exit.spring'] as { hit: number } | undefined
+      s.saves = 99
+      for (let i = 0; i < 700 && !(sp()?.hit && s.tick - sp()!.hit > 60); i++) {
+        const off = Math.atan2(s.ride.at[2] - z, x - s.ride.at[0]) - s.ride.yaw, a = Math.atan2(Math.sin(off), Math.cos(off))
+        step(w, s, sp()?.hit ? {} : { drive: 1, lean: Math.abs(a) > 0.12 ? -Math.sign(a) : 0 })
+        const eye = eyeOf(w, s, 1.78, false, (own) => own).at
+        if (!sp()?.hit) continue
+        for (const [cx, cy, cz, rx, ry, rz] of [[10.6, 5.1, 9.4, 6.2, 5.4, 5.3], [13, 7.9, 3, 4.5, 3.1, 4]] as const) {
+          const [ex, ey, ez] = into(turned(STORM.at, STORM.yaw), eye)
+          expect(Math.hypot((ex - cx) / rx, (ey - cy) / ry, (ez - cz) / rz), `from ${far} m, tick ${s.tick}: the eye in its face`).toBeGreaterThan(1)
+        }
+      }
+      expect(sp()!.hit).toBeGreaterThan(0)
     }
   }, 30000)
   // The old telephone wires begin on the same roof: the tune had died on them after eight seconds, high up in the air (2026-12-30).
