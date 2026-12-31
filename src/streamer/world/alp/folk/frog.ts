@@ -39,7 +39,7 @@ const limb = (bone: Bone, long: number, r: number, thin: number, more: readonly 
   stuff: 'wetskin', paint: ['green', 'belly', 'dark'], bone, pair: true, table: bone, soft: 0.1, cell: 0.8, patch: (p) => p[1] + 0.055 + 0.03 * Math.sin(p[0] * 9), band: (p) => Math.hypot((p[0] - long * 0.52) * 1.6, p[2] * 0.8) - 0.045 - (p[1] < 0.02 ? -0.3 : 0),
   lumps: [{ at: [0, 0, 0], to: [long, 0, 0], r, thin }, ...more],
 })
-export const FROG_FIGURE = figure({
+const FROG_FIGURE = figure({
   id: 'alp.frog', cell: 0.064, reach: 1.7,
   bones: { body: [0, 0, 0], head: HEAD, throat: [0.42, 0.72, 0], eyeR: EYE, eyeL: [EYE[0], EYE[1], -EYE[2]], thighR: [0, 0, 0], thighL: [0, 0, 0], shinR: [0, 0, 0], shinL: [0, 0, 0], footR: [0, 0, 0], footL: [0, 0, 0],
     armR: [0, 0, 0], armL: [0, 0, 0], foreR: [0, 0, 0], foreL: [0, 0, 0], handR: [0, 0, 0], handL: [0, 0, 0] },

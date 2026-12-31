@@ -79,7 +79,7 @@ const between = (a: V3, b: V3, u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1]
 const TAU = Math.PI * 2
 
 /** The jumps: which square's hopper, when, and which way. Plain JSON. */
-export interface LifeMe { tick: number; at: V3; v: number; gone: { key: number; tick: number; from: V3; way: number }[] }
+interface LifeMe { tick: number; at: V3; v: number; gone: { key: number; tick: number; from: V3; way: number }[] }
 const GONE = 60 * 24, FLIES = 74
 
 export function life(): Actor<LifeMe> {

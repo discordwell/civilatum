@@ -51,10 +51,6 @@ export class Soft {
     return x
   }
 }
-/** Bones along a chain of points: each looks to the next one, with `up` as nearly up as it can be. */
-export function chain(points: readonly V3[], up: V3 = [0, 1, 0]): Frame[] {
-  return points.slice(0, -1).map((o, i) => framed(o, sub(points[i + 1]!, o), up))
-}
 /** A frame at `o` that looks along `x`. */
 export function framed(o: V3, x: V3, up: V3 = [0, 1, 0]): Frame {
   const a = unit(x), z0 = cross(a, up), z = unit(len(z0) > 1e-3 ? z0 : cross(a, [0, 0.01, 1])), y = cross(z, a)

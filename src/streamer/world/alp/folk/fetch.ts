@@ -11,7 +11,7 @@ import { BEAK, jackdaw, standing } from './jackdaw'
 // The jackdaw stands at the edge and sees to it that nobody is lost. Whoever has gone over it and is gone in the clouds hangs from her bill a moment later: she brings him back to a path, sets him down, looks at him
 // as one looks at children, says one word, and flies back to where she was.
 
-export const DAW = 'jackdaw'
+const DAW = 'jackdaw'
 /** Below this he is in the clouds; so long nothing happens at all, and that is the joke; she comes up through them; she carries him so fast, and so long at least and at most. */
 const T = { clouds: -7, gone: 0.75, up: 1.15, fast: 34, least: 1.5, most: 3.4, down: 0.45, looks: 3.1, home: 30 } as const
 /** Where she stands when nobody needs her: at the end of the path to the edge. */

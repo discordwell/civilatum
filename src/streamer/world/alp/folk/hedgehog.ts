@@ -21,7 +21,7 @@ const FACE: readonly Lump<Bone>[] = [
 const face = skinOf(FACE, 0.16), onFace = (z: number, y: number, x = 2, off = 0): V3 => face([x, y, z * 2.4], [-1, 0, -z * 1.4], off)
 const paw = (bone: Bone, long: number, wide: number): Skin<Bone, Paint> => ({ stuff: 'pelt', paint: 'skin', bone, pair: true, table: 'paw', soft: 0.04, cell: 0.42, near: 1,
   lumps: [{ at: [long * 0.35, 0, 0], r: [long * 0.52, 0.05, wide] }, ...[-1, -0.33, 0.33, 1].map((u) => ({ at: [long * 0.7, 0, u * wide * 0.7] as V3, to: [long * (1.25 - 0.12 * u * u), -0.01, u * wide * 1.2] as V3, r: 0.036, thin: 0.026 }))] })
-export const HEDGEHOG_FIGURE = figure({
+const HEDGEHOG_FIGURE = figure({
   id: 'alp.hedgehog', cell: 0.075, reach: 1.9,
   bones: { body: MIDDLE, head: HEAD, brow: [0.55, 1.0, 0], nose: NOSE, mouth: [1.04, 0.5, 0], earR: [0.52, 0.98, 0.35], earL: [0.52, 0.98, -0.35], eyeR: EYE, eyeL: [EYE[0], EYE[1], -EYE[2]],
     armR: [0, 0, 0], armR2: [0, 0, 0], armR3: [0, 0, 0], armL: [0, 0, 0], armL2: [0, 0, 0], armL3: [0, 0, 0], legR: [0, 0, 0], legR2: [0, 0, 0], legR3: [0, 0, 0], legL: [0, 0, 0], legL2: [0, 0, 0], legL3: [0, 0, 0], handR: [0, 0, 0], handL: [0, 0, 0], footR: [0, 0, 0], footL: [0, 0, 0] },

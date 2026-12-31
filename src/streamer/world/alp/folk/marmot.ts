@@ -44,7 +44,7 @@ const paw = (bone: Bone, l: number, wide: number, thick: number): Skin<Bone, Pai
 const claws = (bone: Bone, l: number, wide: number, thick: number): Skin<Bone, Paint>[] => [-1, -0.33, 0.33, 1].map((u) => ({
   stuff: 'chitin', paint: 'black', worn: 0.6, bone, pair: true, table: bone, near: 2, line: { path: (t) => [l * (1.2 - 0.12 * u * u) + 0.1 * t, -thick * 0.2 - 0.05 * t * t, u * wide * (1.1 + 0.05 * t)], r: (t) => thick * 0.34 * (1 - 0.85 * t), steps: 5, sides: 5 },
 }))
-export const MARMOT_FIGURE = figure({
+const MARMOT_FIGURE = figure({
   id: 'alp.marmot', cell: 0.085, reach: 2.6,
   bones: { hips: HIPS, chest: CHEST, head: HEAD, puff: [0.33, 2.15, 0], jaw: [0.3, 2.08, 0], gape: MOUTH, teeth: [0.62, 2.12, 0], earR: [-0.02, 2.62, 0.36], earL: [-0.02, 2.62, -0.36], eyeR: EYE, eyeL: [EYE[0], EYE[1], -EYE[2]], tail1: [-0.6, 0.35, 0], tail2: [-1.0, 0.3, 0],
     armR: [0, 0, 0], armR2: [0, 0, 0], armR3: [0, 0, 0], armL: [0, 0, 0], armL2: [0, 0, 0], armL3: [0, 0, 0], legR: [0, 0, 0], legR2: [0, 0, 0], legR3: [0, 0, 0], legL: [0, 0, 0], legL2: [0, 0, 0], legL3: [0, 0, 0], handR: [0, 0, 0], handL: [0, 0, 0], footR: [0, 0, 0], footL: [0, 0, 0] },
@@ -78,7 +78,7 @@ export const MARMOT_FIGURE = figure({
 
 const ME = {}
 /** A whistle is so long, in seconds. */
-export const WHISTLE = 0.62
+const WHISTLE = 0.62
 export interface Watch { /** The tick of his last whistle, and where that is which he has seen. */ at: number; sees?: V3 | null }
 
 /** `up`: 1 he stands as straight as he can, 0 he sits in the grass and eats. */
