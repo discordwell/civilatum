@@ -6,6 +6,7 @@ import { create, step } from '../ride'
 import { mend } from '../saved'
 import { along, whereOn } from '../places/ring/road'
 import type { Input, State, V3, Wheel } from '../types'
+import { lostAt } from './first/comers/scruff'
 import { liftsOf, type LiftMe } from './lift'
 import { MOST, pileOf, seatsOf, speaker } from './pile'
 import { metresTo } from './route'
@@ -143,4 +144,27 @@ test('the metres on the tag go down and up as he rolls, also across a meadow', (
       last = far
     }
   }
+})
+
+// "I WAS ASHORE, the daisy straight ahead, 75 m, everything right, and then the pointer grabs me and carries me back. VERY ANNOYED" - and once more, 25 m before it (2026-12-31).
+test('the arrow does not carry him off who has somebody on top and is nearly there', () => {
+  const goal = w.spots['trail.daisies']!.at, at: V3 = [goal[0] - 34, 0, goal[2]], when = { steered: -1e6, thrown: 0, lifted: -1e6 }
+  const s = create(w, { seed: 1, ride: 'wheel', at: { at: [at[0], w.solid.under(at[0], 40, at[2])!.y, at[2]], yaw: Math.PI } })
+  s.game = bigCheese.begin(s, w, 0)
+  step(w, s)
+  Object.assign(s.ride, { v: 9, yaw: Math.PI })
+  Object.assign(s.cast.cursor as object, { on: true, play: null, chase: null, glass: null })
+  s.tick = 5000
+  const lost: boolean[] = []
+  for (const does of ['waits', 'rides'] as const) {
+    Object.assign(me(s, 'ox0'), { does, nth: 0, word: true })
+    let any = false
+    for (let d = 0; d < 40; d++) {
+      const x = at[0] - d
+      s.ride.at = [x, w.solid.under(x, 40, at[2])?.y ?? 0, at[2]]
+      any ||= lostAt(s, w, when)
+    }
+    lost.push(any)
+  }
+  expect(lost).toEqual([true, false])
 })
