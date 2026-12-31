@@ -112,14 +112,20 @@ const OVER: Lens = {
   },
 }
 
-interface Words { /** Which side he went over, and how far along it. */ side: number; d: number; on: boolean }
+interface Words { /** Which side he went over, and how far along it. */ side: number; d: number; on: boolean; /** He waves, since that tick. */ waves: number }
 const words: Actor<Words> = {
   id: 'coast.words', at: [0, 0, 0], wakes: 1200, seen: 1200,
-  begin: () => ({ side: 0, d: 0, on: false }),
+  begin: () => ({ side: 0, d: 0, on: false, waves: 0 }),
   step(me, s) {
     const [px, py, pz] = s.ride.at
     const out = outOf(s.ride.at)
     me.on = out > -3 && out < 60 && py < 6 && py > -60
+    // Down past all of it he waves at whoever looks on, as one does who goes by in a lift.
+    if (me.on && py < -4 && !me.waves && !s.act && !s.fall && !s.held) s.act = { kind: 'look', what: 'hi', tick: (me.waves = s.tick) }
+    if (me.waves && (!me.on || s.held)) {
+      if (s.act?.tick === me.waves) s.act = null
+      me.waves = 0
+    }
     if (!me.on || py < -4) return
     me.side = sideOf(s.ride.at)
     const { x, z } = SIDES[me.side]!
