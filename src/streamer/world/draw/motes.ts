@@ -40,6 +40,11 @@ void main(){
   float seen=lit*(.10+1.5*to*to*to)*smoothstep(.7,1.8,far)*(1.-smoothstep(.75,1.,edge))*(.4+.6*s.z)*(1.-.8*discNight.w)*film.z;
   // Before a bright sky by day there is nothing for them to light up: there they were white dots of one pixel, as on a broken screen (an art director, 2026-12-31).
   seen*=1.-.94*smoothstep(-.03,.07,way.y)*(1.-discNight.w)*smoothstep(.12,.4,bright(low));
+#if AS_ALP
+  // Out over the clouds there is no pollen, and before them it would be a hole in the picture.
+  float along_;
+  seen*=smoothstep(-2.,9.,alpEdge(p.xz,along_))*mix(1.,.35,smoothstep(-.2,-.02,way.y));
+#endif
   // And none is smaller than a pixel and a half: it is weaker instead.
   float least=1.5*sizes.z*far;
   seen*=min(1.,size*size/(least*least)); size=max(size,least);

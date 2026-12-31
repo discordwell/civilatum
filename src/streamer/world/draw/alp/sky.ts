@@ -54,7 +54,7 @@ vec3 cirrus(vec3 c, vec3 d, float px){
   float where_=textureLod(veil,w*.017+vec2(.62,.1),2.).g;
   // Here a feather, there a feather, and between them nothing.
   float there=smoothstep(.4,.74,a.g*.62+where_*.5-.06+.16*(b.g-.5));
-  float much=there*(.25+.75*smoothstep(.3,.85,a.r*.75+b.r*.35))*smoothstep(.012,.1,d.y)*(1.-.5*smoothstep(.5,1.,d.y));
+  float much=there*(.25+.75*smoothstep(.3,.85,a.r*.95+b.r*.16))*smoothstep(.012,.1,d.y)*(1.-.5*smoothstep(.5,1.,d.y));
   float s=max(dot(d,discNight.xyz),0.);
   vec3 lit=alpFlare.rgb*(.15+.24*s*s+.5*pow(s,24.))+alpHollow.rgb*.5;
   return c+(lit-c*.35)*clamp(much*alpCrest.w,0.,1.)*.66;
