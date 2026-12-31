@@ -407,7 +407,8 @@ void main(){
   // The steepest are as steep as they can be, and none of them lies.
   slope/=max(1.,length(slope));
   vec2 g=GOES[layer];
-  color=clamp(vec4(slope*.5+.5,me.y,me.z<0.?(me.x-g.x)/(g.y-g.x):me.z),0.,1.);
+  // Without a height of its own (from 0 to 0) it is always a mask, also where that dips below nothing: pale patches on every log (2026-12-31).
+  color=clamp(vec4(slope*.5+.5,me.y,me.z<0.&&g.y>g.x?(me.x-g.x)/(g.y-g.x):me.z),0.,1.);
 }`
 
 /** Points on a side. All seventeen are 24 MB on the card, with the smaller copies. */

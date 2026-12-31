@@ -1,4 +1,4 @@
-import { add, atIn, cross, dice, dirIn, facing, hex, mul, sub, tube, turned, unit, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { add, atIn, box, cross, dice, dirIn, facing, hex, mul, sub, tube, turned, unit, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { axes } from '../draw/alp/axes'
 import { hills } from '../land/noise'
 import type { MapDef, Paint, Place, Prop, Site } from '../types'
@@ -90,7 +90,9 @@ const SAMPLES: Record<string, Sample> = {
   board: { x: -25, z: -15, far: 11, high: 9, solid: true, draw(s, f) {
     for (let i = 0; i < 6; i++) {
       const g: Frame = { o: atIn(f, [(i - 2.5) * 3.04, 4.5 + 0.3 * dice(i) - 0.15, 0.1 * dice(i + 7)]), x: dirIn(f, unit([0.006 * (dice(i + 3) - 0.5), 1, 0])), y: dirIn(f, unit([-1, 0, 0.03 * (dice(i + 5) - 0.5)])), z: f.z }
-      timber(s, g, [4.6 + 0.25 * dice(i + 1), 1.48, 0.21], i === 3 ? LARCH : OLD, ALP.board, i * 7, 0.012)
+      // Hewn ones, and two that are nothing but a box: those have their nails by themselves.
+      if (i === 1 || i === 4) box(s, g, [4.7, 1.48, 0.21], OLD, ALP.board)
+      else timber(s, g, [4.6 + 0.25 * dice(i + 1), 1.48, 0.21], i === 3 ? LARCH : OLD, ALP.board, i * 7, 0.012)
     }
     for (const y of [1.6, 7]) timber(s, { ...f, o: atIn(f, [0, y, -1.1]) }, [9.4, 0.8, 0.8], OLD, ALP.beam, y)
   } },
