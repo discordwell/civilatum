@@ -16,7 +16,7 @@ import { cellar as vault, DOOR, FLOOR, ROOM, walls, yard as stones } from './sto
 
 const S = -Math.PI / 2
 /** The light in the cellar: what comes in at the door, and next to nothing else. Over the last metres to the door it is already that of the morning outside, brighter than it is: his eyes are used to the dark. */
-const DARK: Partial<Weather> = { sun: LOW, glow: [2.3, 1.84, 1.2], shade: [0.27, 0.25, 0.24] }
+const DARK: Partial<Weather> = { sun: LOW, glow: [2.1, 1.78, 1.32], shade: [0.3, 0.33, 0.42] }
 /** Under the house: its land is not there, and hut keeps its own. */
 export const cellar: Place = {
   id: 'cellar', file: 'cellar', x: (ROOM.x0 + ROOM.x1) / 2, z: (ROOM.z0 + ROOM.z1) / 2, rx: (ROOM.x1 - ROOM.x0) / 2, rz: (ROOM.z1 - ROOM.z0) / 2,

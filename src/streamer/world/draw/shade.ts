@@ -179,6 +179,10 @@ vec4 about(vec3 p, vec3 n){
   // And in a hall (a roof that goes on for ten metres; a tree is none) the light goes to and fro: on the floor inside an orange cone lies orange.
   vec4 roof=textureLod(above,uv,5.6);
   float hall=lid*smoothstep(1.7,5.,roof.a-q.y);
+#if AS_ALP
+  // A stone vault under a house is no tent: what the sun does to the roof high above nobody sees down there.
+  near_.rgb*=mix(1.,.3,hall); roof.rgb*=.2;
+#endif
   vec3 back=near_.rgb*(down*.62/(1.+.3*max(p.y-near_.a,0.))+.45*lid*(1.-down))+(roof.rgb*1.9+shade*.07)*hall*(1.-down)*(1.-well.w);
   return mix(vec4(plain,1.),vec4(back,clamp(open_*(1.-.62*deepIn(p)),.12,1.)),in_);
 }

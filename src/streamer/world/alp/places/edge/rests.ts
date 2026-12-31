@@ -5,7 +5,7 @@ import type { Actor, Eye, Site, State } from '../../../types'
 
 export const WAITS = 5
 /** Where: on the last metres of turf, on the bench, on the rail, under the cross. */
-const AREA = { x0: -80, x1: 40, z0: 200, z1: 238 } as const
+const AREA = { x0: -80, x1: 40, z0: 190, z1: 238 } as const
 const here = ({ ride: { at }, fall, rail, held, hang }: State): boolean => !fall && !rail && !held && !hang && at[0] > AREA.x0 && at[0] < AREA.x1 && at[2] > AREA.z0 && at[2] < AREA.z1 && at[1] > 6
 export interface RestMe { still: number; since: number }
 const ID = 'edge.rests'

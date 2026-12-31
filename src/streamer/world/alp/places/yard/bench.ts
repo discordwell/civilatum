@@ -1,4 +1,4 @@
-import { add, clamp, dice, mix3, mul, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, clamp, dice, mix3, mul, Sink, stamp, WORLD, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills, rise } from '../../../land/noise'
 import { say } from '../../../ride/moments'
 import { STUFF, type Actor, type Site } from '../../../types'
@@ -47,6 +47,24 @@ function boot(s: Sink, n: number): void {
   cord(s, flowing([[0.42, 3.95, 0.7], [0.8, 3.2, 1.15], [0.75, 1.8, 1.3], [1, 0.75, 1.5], [1.6, 0.12, 1.9]], 5), 0.065, [0.45, 0.36, 0.22], ALP.rope, 5)
 }
 
+const lying = new Sink()
+/** All of her but her tail, made once, round (0, 0, 0) on the bench. */
+function asleep(): Sink {
+  if (lying.n) return lying
+  const stripe = (p: V3, k: number): RGB => { const w = Math.sin(p[0] * 3.1 + 1.6 * Math.sin(p[2] * 0.9) + k), g = rise(0.1, 0.75, w) * rise(0.5, 1.6, p[1]); return mix3([0.42, 0.4, 0.37], [0.13, 0.125, 0.12], g * 0.85) }
+  const lump = (at: V3, r: V3, k = 0, c?: RGB, segs = 22): void => skin(lying, segs, Math.round(segs * 0.6), (u, v) => { const a = u * 2 * Math.PI, b = v * Math.PI; return [at[0] + Math.sin(b) * Math.cos(a) * r[0], at[1] + Math.cos(b) * r[1], at[2] + Math.sin(b) * Math.sin(a) * r[2]] }, { c: (_u, _v, p) => c ?? stripe(p, k), stuff: ALP.fur })
+  lump([0.2, 1.42, 0], [2.9, 1.72, 1.75])
+  lump([1.6, 1.3, 0.35], [1.75, 1.45, 1.6], 1)
+  // Her head on her paws.
+  lump([-2.5, 1.12, 0.95], [1.18, 1, 1.08], 2)
+  lump([-3.3, 0.78, 1.5], [0.46, 0.36, 0.44], 0, [0.66, 0.63, 0.58], 12)
+  lump([-3.62, 0.94, 1.72], [0.13, 0.1, 0.13], 0, [0.4, 0.2, 0.19], 8)
+  for (const k of [0, 1]) lump([-2.7 + k * 0.7, 0.32, 1.95 + k * 0.12], [0.72, 0.34, 0.36], 0, [0.68, 0.65, 0.6], 12)
+  for (const k of [0, 1]) skin(lying, 8, 3, (u, v) => { const a = u * 2 * Math.PI, w = (1 - v) * 0.42; return [-2.35 + k * 0.62 + Math.cos(a) * w * 0.9, 1.85 + v * 0.85, 0.75 - k * 0.75 + Math.sin(a) * w * 0.55 + v * 0.1] }, { c: [0.3, 0.28, 0.26], stuff: ALP.fur, flip: true })
+  // Eyes shut: a dark line each.
+  for (const k of [0, 1]) cord(lying, [[-3.36 + k * 0.72, 1.36, 1.55 + k * 0.42], [-3.12 + k * 0.62, 1.29, 1.72 + k * 0.3], [-2.92 + k * 0.6, 1.36, 1.8 + k * 0.2]], 0.045, [0.05, 0.045, 0.04], ALP.fur, 4)
+  return lying
+}
 /** Whoever comes along the bench in front of her: she takes her tail out of the way, without waking up. (Hers is a stand-in until alp/folk/cat.ts is there.) */
 export interface CatMe { lift: number; v: number; said: number }
 export const cat: Actor<CatMe> = {
@@ -59,20 +77,9 @@ export const cat: Actor<CatMe> = {
     if (comes && s.tick - me.said > 400) { me.said = s.tick; say(s, 'purr', 1, [CAT.x, BENCH.seat + 1.5, CAT.z], 0.4) }
   },
   draw(me, sink, s) {
-    const t = s.tick / 60, breath = 1 + 0.018 * Math.sin(t * 1.5), o: V3 = [CAT.x, BENCH.seat, CAT.z - 0.4]
-    const stripe = (p: V3, k: number): RGB => { const w = Math.sin((p[0] - o[0]) * 3.1 + 1.6 * Math.sin((p[2] - o[2]) * 0.9) + k), g = rise(0.1, 0.75, w) * rise(o[1] + 0.5, o[1] + 1.6, p[1]); return mix3([0.42, 0.4, 0.37], [0.13, 0.125, 0.12], g * 0.85) }
-    const lump = (at: V3, r: V3, k = 0, c?: RGB, segs = 22): void => skin(sink, segs, Math.round(segs * 0.6), (u, v) => { const a = u * 2 * Math.PI, b = v * Math.PI; return [at[0] + Math.sin(b) * Math.cos(a) * r[0], at[1] + Math.cos(b) * r[1], at[2] + Math.sin(b) * Math.sin(a) * r[2]] }, { c: (_u, _v, p) => c ?? stripe(p, k), stuff: ALP.fur })
-    lump(add(o, [0.2, 1.42 * breath, 0]), [2.9, 1.72 * breath, 1.75])
-    lump(add(o, [1.6, 1.3, 0.35]), [1.75, 1.45 * breath, 1.6], 1)
-    // Her head on her paws.
-    lump(add(o, [-2.5, 1.12, 0.95]), [1.18, 1.0, 1.08], 2)
-    lump(add(o, [-3.3, 0.78, 1.5]), [0.46, 0.36, 0.44], 0, [0.66, 0.63, 0.58], 12)
-    lump(add(o, [-3.62, 0.94, 1.72]), [0.13, 0.1, 0.13], 0, [0.4, 0.2, 0.19], 8)
-    for (const k of [0, 1]) lump(add(o, [-2.7 + k * 0.7, 0.32, 1.95 + k * 0.12]), [0.72, 0.34, 0.36], 0, [0.68, 0.65, 0.6], 12)
-    const hear = 0.14 * Math.max(0, Math.sin(t * 0.7)) ** 12
-    for (const k of [0, 1]) skin(sink, 8, 3, (u, v) => { const a = u * 2 * Math.PI, w = (1 - v) * 0.42; return add(o, [-2.35 + k * 0.62 + Math.cos(a) * w * 0.9 - hear * k * v, 1.85 + v * 0.85, 0.75 - k * 0.75 + Math.sin(a) * w * 0.55 + v * 0.1]) }, { c: [0.3, 0.28, 0.26], stuff: ALP.fur, flip: true })
-    // Eyes shut: a dark line each.
-    for (const k of [0, 1]) cord(sink, [[-3.36 + k * 0.72, 1.36, 1.55 + k * 0.42], [-3.12 + k * 0.62, 1.29, 1.72 + k * 0.3], [-2.92 + k * 0.6, 1.36, 1.8 + k * 0.2]].map((p) => add(o, p as unknown as V3)), 0.045, [0.05, 0.045, 0.04], ALP.fur, 4)
+    const t = s.tick / 60, o: V3 = [CAT.x, BENCH.seat, CAT.z - 0.4]
+    // Breathing she gets a little higher, and hardly wider.
+    stamp(sink, asleep(), { ...WORLD, o }, [1, 1 + 0.018 * Math.sin(t * 1.5), 1])
     // The tail hangs over the edge, and its tip beats time.
     const beat = Math.sin(t * 2.1) * Math.max(0, Math.sin(t * 0.37)) * 0.55, up = me.lift, edge = BENCH.z1 - o[2] + 0.12
     const line = flowing([[2.9, 0.75, 0.3], [3.5, 0.5 + up * 1.4, 1.5], [3.6, 0.38 + up * 4.6, edge - 0.9 - up * 0.3], [3.6 + beat * 0.1, -0.5 + up * 7.2, edge + 0.2 - up * 0.6], [3.55 + beat * 0.5, -2.1 + up * 9.4, edge + 0.32 + up * 0.2], [3.4 + beat * 1.3, -3.4 + up * 10.6, edge + 0.4 + up * 1.2]].map((p) => add(o, p as unknown as V3)), 4)
