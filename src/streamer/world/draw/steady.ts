@@ -102,7 +102,7 @@ void main(){
   // Its fourth number says how many pictures it is made of: nothing, one, two, or enough.
   float many=floor(had.a*3.+.5);
   // Where what was says nothing, or something quite wrong, what is now has to do alone. So it is at his outline, behind which all is another thing in every picture: his ears and his helmet had steps there.
-  float alone=max(max(1.-.5*many,smoothstep(.9,2.,most)),.75*passes);
+  float alone=max(max(1.-.5*many,smoothstep(.9,2.,most)),.3*passes);
   if(alone>0.) now=mix(now,evenly(p,lum[0],lum[2],lum[6],lum[8],low_,high),alone);
   // And the farther what was lies from it, the more of what is now goes in: his paw before his belly had been a smear of both.
   float much=max(max(whose>.9?trust.y*hit:trust.y,many<2.5?1./(many+2.):0.),.6*smoothstep(1.2,3.2,most));
