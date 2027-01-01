@@ -41,6 +41,8 @@ interface Easel { world: World; canvas: HTMLCanvasElement; painter: ReturnType<t
  * the show that is made of it (launch/island). */
 let parked: (Easel & { timer: number }) | null = null
 const PARKS = 1500
+/** Points across that a canvas has at the most. On the alp it is as wide as the screen and fewer points are drawn for it (draw/steady.ts); else each of them is, and a wider screen pulls them. */
+const WIDEST = { alp: 3456, else: 2108 } as const
 /** Milliseconds of each picture for an island that grows. And while everything waits for it, when a picture need come only so often. */
 const SPARE = 4, WAITS = 80, STILL = 250
 function park(e: Easel): void {
@@ -183,14 +185,14 @@ export function WorldView({ world, next, grown, waits, frame, eye, look = {}, mo
     const draw = (time: number): Shot | null => {
       const { clientWidth: w, clientHeight: h } = holder
       if (!w || !h) return null
-      // Sized just before it is drawn: a size set later in the frame wipes it.
-      const scale = Math.min(now.current.still ? 2 : Math.max(1, devicePixelRatio), 2, 2108 / w)
-      const [width, height] = [Math.round(w * scale), Math.round(h * scale)]
-      if (canvas.width !== width) canvas.width = width
-      if (canvas.height !== height) canvas.height = height
       const { world, frame, eye, more, him } = now.current
       const s = frame(time)
       const plain = lookOf(now.current.look, s, w)
+      // Sized just before it is drawn: a size set later in the frame wipes it.
+      const scale = Math.min(now.current.still ? 2 : Math.max(1, devicePixelRatio), 2, (plain.style === 'alp' ? WIDEST.alp : WIDEST.else) / w)
+      const [width, height] = [Math.round(w * scale), Math.round(h * scale)]
+      if (canvas.width !== width) canvas.width = width
+      if (canvas.height !== height) canvas.height = height
       const calms = plain.calm ?? calm.matches
       // A place has laid its own picture over all of it (places/heap: the climb).
       if (over && world.map.places.some((p) => p.covers?.(s))) {

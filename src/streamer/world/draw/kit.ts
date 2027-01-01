@@ -10,6 +10,7 @@ import { meadow } from './alp/meadow'
 import { brooks } from './alp/brook'
 import { tiles as carved } from './alp/tiles'
 import { COAT_FRAGMENT, COAT_VERTEX } from './alp/he'
+import { steady } from './steady'
 import { stuck, STUCK_FRAGMENT, STUCK_VERTEX } from './alp/stuck'
 import { groves } from './alp/grove'
 import { clouds } from './clouds'
@@ -58,6 +59,8 @@ export interface Programs {
   still: Pass; copy: Pass; live: Pass; skin: Pass; toy: Pass; him: Pass; land: Pass; water: Pass; sky: Pass; film: Pass
   /** On the alp: for the little that can be thin or goes from before him. `still` and `copy` know nothing of that there, and are so much quicker for it (surface.ts, ENTIRE). */
   thin: { still: Pass; copy: Pass } | null
+  /** The film in two halves, where the last pictures are mixed in between them (steady.ts): on the alp. */
+  halves: { lights: Pass; prints: Pass } | null
   /** What sticks to his cheese, on the alp (alp/stuck.ts). */
   stuck: Pass | null
   /** Not in every style, nor on every card. */
@@ -84,6 +87,7 @@ function programs(gl: GL, style: Style, plain?: Programs): Programs {
     sky: plain?.sky ?? pass(gl, SKY_VERTEX, style === 'alp' ? ALP_HEAVEN : SKY, s),
     motes: plain ? plain.motes : ['grey', '1985'].includes(style) ? null : pass(gl, MOTE_VERTEX, MOTE_FRAGMENT, s),
     film: pass(gl, FULL, FILM, s),
+    halves: plain ? plain.halves : style === 'alp' ? { lights: pass(gl, FULL, FILM, [...s, 'LIGHTS']), prints: pass(gl, FULL, FILM, [...s, 'PRINTS']) } : null,
     above: fromAbove(gl, s, FINER),
     colours: plain ? plain.colours : style === '1985' ? pass(gl, FULL, OLD_COLOURS) : null,
     tube: plain ? plain.tube : style === '1985' ? pass(gl, FULL, OLD_SCREEN) : null,
@@ -140,6 +144,8 @@ export function kit(gl: GL) {
     /** Kept for some metres; `near` is what stands still in the sharp one, and only on a weaker machine (shadows.ts). */
     wide: byTurns<Shaded>(() => target(gl, 'shadow')), near: byTurns<Shaded>(() => target(gl, 'shadow')),
     screen: target(gl, 'picture'),
+    /** Where the last pictures are mixed in, the two change places in each: its depth is that of the picture before, and its colours take what the first half of the film makes. */
+    spare: target(gl, 'picture'), steady: steady(gl), goes: target(gl, 'ways'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
     small: target(gl, 'picture'),
     // For 1985, which makes something of the finished picture.
@@ -230,7 +236,7 @@ export function kit(gl: GL) {
       gl.deleteTexture(alps)
       gl.deleteSampler(plain)
       for (const p of Object.values(parts)) p.dispose()
-      for (const p of [...Object.values(flat), ...Object.values(holed_ ?? {}), ...[...styles.values()].flatMap(({ above: a, thin: t, ...s }) => [...Object.values(s), ...Object.values(a ?? {}), ...Object.values(t ?? {})])]) p?.dispose()
+      for (const p of [...Object.values(flat), ...Object.values(holed_ ?? {}), ...[...styles.values()].flatMap(({ above: a, thin: t, halves: h, ...s }) => [...Object.values(s), ...Object.values(a ?? {}), ...Object.values(t ?? {}), ...Object.values(h ?? {})])]) p?.dispose()
     },
   }
 }

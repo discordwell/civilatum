@@ -1,5 +1,5 @@
 // The passes between the light and the picture (film.ts has what they do): which there are, in what size, and at which quality each is left out.
-import { mul, smooth } from '../../deadwatch/ending/mesh'
+import { add, mul, smooth, sub } from '../../deadwatch/ending/mesh'
 import { NEAR, type View } from './eye'
 import { BLUR, CORNERS, DOWN, EVEN, SOFT, UP } from './film'
 import { bindTexture, floats, FULL, pass, target, whole, type GL, type Pass, type Target } from './gpu'
@@ -20,7 +20,7 @@ export interface Lens {
   has: [number, number, number]
 }
 
-export const rays = ({ right, up, ahead, wide, high }: View): number[] => [...mul(right, wide), ...mul(up, high), ...ahead]
+export const rays = ({ right, up, ahead, wide, high, off = [0, 0] }: View): number[] => [...mul(right, wide), ...mul(up, high), ...sub(ahead, add(mul(right, wide * off[0]), mul(up, high * off[1])))]
 
 export function lens(gl: GL) {
   const rich = floats(gl)
@@ -37,7 +37,7 @@ export function lens(gl: GL) {
   return {
     corners: () => pics?.even.color ?? null, soft: () => pics?.again.color ?? null, halo: () => halo[0]?.color ?? null,
     /** `fine`: 0 nothing of it, 1 what is cheap, 2 all. `sharp`: metres to him. `finds`: he is what one looks at (Eye.both). */
-    through(screen: Target, wideShade: WebGLTexture | null, view: View, fine: number, sharp: number, exposure: number, soft?: number, finds = false): Lens {
+    through(screen: Target, wideShade: WebGLTexture | null, view: View, fine: number, sharp: number, soft?: number, finds = false): Lens {
       const { w, h } = screen, small = finds && soft === undefined ? smooth((FINDS.from - FINDS.tall / (2 * sharp * view.high)) / (FINDS.from - FINDS.to)) : 0
       const open = OPEN * Math.min(1.7, Math.max(0.6, 0.52 / view.high)) * (soft ?? 0.3 + 0.7 * smooth((5.6 - sharp) / 2.6))
       const at: Lens['at'] = [sharp, (Math.max(open, FINDS.by * sharp * small) * h) / 1080, (MOST * h) / 1080, soft ? 1 : 0]
@@ -83,10 +83,18 @@ export function lens(gl: GL) {
           one()
         }
       }
+      return { at, has: [1, +(fine > 1), 1] }
+    },
+    /** The glow, out of the picture it will lie on: `cut`, so many of its points each way are one of the first of these. */
+    glows(screen: Target, fine: number, exposure: number, first = fine > 1 ? 2 : 4): void {
+      if (!p || !pics || !fine) return
+      gl.disable(gl.DEPTH_TEST)
+      gl.disable(gl.BLEND)
+      whole(gl)
       p.down.use()
       let from: Target = screen
       halo.forEach((to, i) => {
-        const cut = (i ? 1 : part) * 2
+        const cut = i ? 2 : first
         to.begin(Math.max(2, Math.ceil(from.w / cut)), Math.max(2, Math.ceil(from.h / cut)))
         read(p.down, 'layer', 1, from.color)
         gl.uniform2f(p.down.at('size'), from.w, from.h)
@@ -106,7 +114,6 @@ export function lens(gl: GL) {
         one()
       }
       gl.disable(gl.BLEND)
-      return { at, has: [1, +(fine > 1), 1] }
     },
     dispose() {
       if (p) for (const x of Object.values(p)) x.dispose()

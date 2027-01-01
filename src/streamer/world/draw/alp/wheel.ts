@@ -17,7 +17,7 @@ float woven(vec2 q){
 /** Unevenness, all ways alike: hairs are in the other two numbers. */
 vec3 uneven(vec4 a,vec4 b){ return vec3(a.b,b.b,a.a)-.5; }
 /** Noise on something with three sides, without a seam. */
-vec4 all3(vec3 q,vec3 d){ vec3 a=d*d; a*=a; a/=max(dot(a,vec3(1.)),1e-4); return texture(pelt,q.yz)*a.x+texture(pelt,q.zx+.37)*a.y+texture(pelt,q.xy+.71)*a.z; }
+vec4 all3(vec3 q,vec3 d){ vec3 a=d*d; a*=a; a/=max(dot(a,vec3(1.)),1e-4); return texture(pelt,q.yz,again.w)*a.x+texture(pelt,q.zx+.37,again.w)*a.y+texture(pelt,q.xy+.71,again.w)*a.z; }
 
 vec3 wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,vec3 lamp_,float px){
   vec3 flat_=vec3((Q.x<0.?-1.:1.)*wedge.y,wedge.x,0.);
