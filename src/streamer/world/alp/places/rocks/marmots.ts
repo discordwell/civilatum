@@ -3,6 +3,7 @@ import { headAt } from '../../../cast/craft/alive'
 import { grownMarmot } from '../../folk/marmot'
 import { whistled } from '../../folk/settle'
 import { clamp, mix, rise } from '../../../land/noise'
+import { brought } from '../../../isle/lift'
 import { smoke } from '../../../isle/pocket/smoke'
 import { say } from '../../../ride/moments'
 import { wrap } from '../../../ride/tuning'
@@ -11,7 +12,8 @@ import { ALP } from '../../stuff'
 import { MOUND, RUNS } from './plan'
 import { lumps, skin } from './skin'
 
-// The marmots on the brow: one of them always stands and looks. When he comes into sight that one whistles, and they are gone, plop, plop, plop. Whoever then waits has one of them behind him.
+// The marmots on the brow: one of them always stands and looks. When he comes into sight that one whistles, and they are gone, plop, plop, plop. Whoever then waits has one of them behind him. They are the young one
+// who wants a lift (alp/folk/marmot.ts), grown up; since he has been brought home they let one come nearer.
 
 /** Where each has its door, and how large it is; the first is the one who watches. */
 export const HOMES: readonly (readonly [x: number, z: number, size: number])[] = [[117.5, -268.5, 1], [98.6, -262.5, 0.94], [111.8, -260.5, 1.04], [104.4, -256.5, 0.9], [97.4, -253, 0.98], [110.4, -251.8, 0.95], [91.4, -266.5, 0.86]]
@@ -60,7 +62,7 @@ export function marmots(site: Site): void {
       if (sledge > 0) {
         // They have seen a sledge before. They all stand, and look, until it is there.
         if (sledge < leaps - 14 && sledge > 20) me.to.forEach((t, i) => { if (!t) { me.to[i] = 1; me.wait[i] = 10 + ((i * 37) % 50) } })
-        if (sledge > leaps - 44 && s.tick - me.sang > 400) { me.sang = s.tick; say(s, 'whistle', 2, [HOMES[0]![0], ground[0]! + 7, HOMES[0]![1]], 0.9, 'marmot') }
+        if (sledge > leaps - 44 && s.tick - me.sang > 400) { me.sang = s.tick; say(s, 'marmot-whistles', 3, [HOMES[0]![0], ground[0]! + 7, HOMES[0]![1]], 0.9, 'marmot') }
         HOMES.forEach((_, i) => { if (me.to[i] && sledge > passes[i]! - 11) { me.to[i] = 0; me.wait[i] = 1; me.fled = s.tick } })
         me.behind = -1
       } else if (s.tick - whistled(s) < 420) {
@@ -69,9 +71,9 @@ export function marmots(site: Site): void {
         me.behind = -1
         me.calm = 0
       } else if (me.to.some(Boolean) && me.behind < 0) {
-        if (far < 40) {
+        if (far < (brought(s, 'marmot') ? 17 : 40)) {
           me.sang = s.tick
-          say(s, 'whistle', 2, [HOMES[0]![0], ground[0]! + 7, HOMES[0]![1]], 0.9, 'marmot')
+          say(s, 'marmot-whistles', 3, [HOMES[0]![0], ground[0]! + 7, HOMES[0]![1]], 0.9, 'marmot')
           flees(me, s, from)
         }
       } else if (me.behind < 0) {

@@ -1,18 +1,21 @@
-import { add, along, box, ball, cross, dice, mul, sub, tube, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, along, box, ball, cross, dice, mul, sub, tube, turned, unit, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { clamp, mix, rise } from '../../../land/noise'
 import { gentle } from '../../../ride/flow'
 import { say } from '../../../ride/moments'
 import { lineOf, onLine } from '../../../ride/rails'
 import { wrap } from '../../../ride/tuning'
-import type { Body, Rail, Site, State, Wheel } from '../../../types'
+import type { Body, Many, Prop, Rail, Site, State, Wheel } from '../../../types'
+import { wireFree } from '../../now'
 import { ALP } from '../../stuff'
-import { NEEDLE } from './needle'
+import { NEEDLE, TIED } from './needle'
 import { beam, TIMBER } from './timber'
 
 // The little cableway by which they send the milk down: a deck of planks over the edge, a frame of beams, an iron wheel, a crate on two rollers, a lever; and a wire that goes out over the clouds until one does not see it any more.
 
 /** From the end of the path outwards: which way the wire goes, seen from above. */
 const TO = unit([NEEDLE.x - 256, 0, NEEDLE.z + 246]) as V3, RIGHT: V3 = [-TO[2], 0, TO[0]]
+/** For whoever looks at all of it (eyes.ts): a point so many metres out from where the deck begins, to its right, and over it. */
+export const byTheDeck = (d: number, side: number, up: number): V3 => on(d, side, DECK.y + up)
 /** Where the deck begins, how high it lies, how long and how wide it is. */
 const DECK = { x: 260.2, z: -244.2, y: 92.3, long: 13, wide: 4.6 } as const
 const on = (d: number, side: number, y: number): V3 => [DECK.x + TO[0] * d + RIGHT[0] * side, y, DECK.z + TO[2] * d + RIGHT[2] * side]
@@ -89,15 +92,8 @@ export function* station(site: Site): Generator<void> {
   wire(site)
 }
 
-/** The twelve that have to have rung before the wire is free. */
-const TWELVE = ['hut', 'yard', 'garden', 'hens', 'edge', 'fall', 'mill', 'tree', 'hives', 'wood', 'greg', 'cairn'] as const
-/** How long ago the last of the twelve rang, in ticks; null as long as one is missing. The game says so, or the bells themselves. */
-export function allRung(s: State): boolean {
-  const said = (s.game as { bells?: readonly string[] } | undefined)?.bells
-  return TWELVE.every((id) => said?.includes(id) || !!(s.cast['bell.' + id] as { rang?: number } | undefined)?.rang)
-}
 /** `free`: the tick at which the crate has begun to go up, 0: it stands before the wire. `shakes`: he has run against it. `gust`: when the next one comes, and from which side. */
-export interface WireMe { free: number; shake: number; shakeV: number; gust: { at: number; side: number; hard: number }; /** He has gone over and hangs by his tail: since when, where on the wire, to which side, which way he went. */ tail: { tick: number; along: number; side: number; back: boolean } | null; /** Once on each way over. */ used: boolean; hums: number }
+export interface WireMe { free: number; shake: number; shakeV: number; gust: { at: number; side: number; hard: number }; /** He has gone over and hangs by his tail: since when, where on the wire, to which side, which way he went. */ tail: { tick: number; along: number; side: number; back: boolean } | null; /** Once on each way over. */ used: boolean; tick: number }
 /** Seconds it takes to hoist the crate out of the way, and how high; a gust says so with a sound so many ticks before, and lasts so many. */
 const HOISTS = 6, HIGH = 6.8, WARNS = 85, BLOWS = 110
 const lifted = (me: WireMe, tick: number): number => (me.free ? HIGH * rise(0, 1, (tick - me.free) / 60 / HOISTS) : 0)
@@ -105,9 +101,10 @@ const lifted = (me: WireMe, tick: number): number => (me.free ? HIGH * rise(0, 1
 function wire(site: Site): void {
   site.actor<WireMe>({
     id: 'rocks.cable', at: [A[0], A[1], A[2]], wakes: 420, seen: 1200,
-    begin: (roll) => ({ free: 0, shake: 0, shakeV: 0, gust: { at: 600 + Math.floor(roll() * 300), side: 1, hard: 1 }, tail: null, used: false, hums: 0 }),
+    begin: (roll) => ({ free: 0, shake: 0, shakeV: 0, gust: { at: 600 + Math.floor(roll() * 300), side: 1, hard: 1 }, tail: null, used: false, tick: 0 }),
     step(me, s) {
-      if (!me.free && allRung(s)) { me.free = s.tick; say(s, 'knock', 2, A, 0.8, 'wood') }
+      me.tick = s.tick
+      if (!me.free && wireFree(s)) { me.free = s.tick; say(s, 'knock', 2, A, 0.8, 'wood') }
       me.shakeV += (-60 * me.shake - 2.2 * me.shakeV) / 60
       me.shake += me.shakeV / 60
       const r = s.ride, there = s.rail?.id === WIRE.id
@@ -128,7 +125,6 @@ function wire(site: Site): void {
         if (!s.fall && !r.air) me.used = false
         return leads(s, r, me)
       }
-      if (s.tick - me.hums > 200) { me.hums = s.tick; say(s, 'hum', 1, r.at, 0.5, 'wire') }
       // A gust says that it comes, and he who leans into it feels nothing but wind.
       const { gust } = me, t = s.tick - gust.at
       if (t === -WARNS) say(s, 'gust', 1, add(r.at, RIGHT, -9 * gust.side), 0.7)
@@ -142,13 +138,14 @@ function wire(site: Site): void {
       const turn = lifted(me, s.tick) * 1.1
       wheel(sink, { o: on(FRAME.d, 0, DECK.y + FRAME.high - 1.9), x: TO, y: [0, 1, 0], z: RIGHT }, 0.8, turn, 4)
       wheel(sink, { o: on(FRAME.d - 0.2, FRAME.side + 1.9, DECK.y + 4.4), x: TO, y: [0, 1, 0], z: RIGHT }, 2.7, 0.3 + turn * 0.6)
-      crate(sink, me, s)
+      ropes(sink, crateFrame(me, s.tick))
       if (me.tail) {
         // His tail, twice round the wire and down to him.
         const o = onLine(lineOf(WIRE), me.tail.along + (me.tail.back ? 0.5 : -0.5)).at, { up } = s.ride as Wheel, side = unit(cross(up, TO)), hold = Array.from({ length: 22 }, (_, i): V3 => { const a = i * 0.62; return i < 18 ? add(add(add(o, TO, (i - 9) * 0.035), up, 0.24 * Math.cos(a)), side, 0.24 * Math.sin(a)) : add(add(o, up, (i - 17) * 0.55), side, 0.55 + 0.1 * (i - 17)) })
         tube(sink, along(hold, (u) => 0.085 + 0.03 * u, TO), { c: [0.86, 0.5, 0.42], stuff: ALP.skin, segs: 7 })
       }
     },
+    copies: (me): Many[] => { const f = crateFrame(me, me.tick); return [{ prop: CRATE, n: 1, at: Float32Array.from([...f.o, ...f.x, ...f.y, ...f.z]) }] },
     // Up under the beam it is in nobody's way.
     body: (me): Body[] => { if (me.free) return []; const f = crateFrame(me, 0); return [{ shape: 'box', f: { ...f, o: add(f.o, f.y, 2.9) }, half: [3.1, 2.9, 2.7], floor: 'wood' }] },
     hit(me, _i, hard, s) { if (hard < 1 || Math.abs(me.shakeV) > 0.4) return; me.shakeV += Math.min(1.6, hard * 0.22); say(s, 'knock', 1, on(8, 0, DECK.y + 3), clamp(hard / 8, 0.2, 1), 'wood') },
@@ -198,7 +195,7 @@ function wires(sink: Sink, u: number, t: number, eye: V3): void {
   for (let i = 0; i <= N; i++) {
     const v = i / N, p = hangs(v), sway = 0.16 * Math.sin(Math.PI * v) * Math.sin(t * 1.7 + v * 5)
     low.push(add([p[0], p[1] - (u >= 0 ? 0.9 * Math.min(v / Math.max(u, 0.02), (1 - v) / Math.max(1 - u, 0.02), 1) : 0), p[2]], RIGHT, sway * 0.5))
-    high.push(add([mix(ends[0], B[0] + 2 * TO[0], v), mix(ends[1], B[1] + 7.5, v) - 3 * 4 * v * (1 - v) + 0.1 * Math.sin(t * 2.3 + v * 9), mix(ends[2], B[2] + 2 * TO[2], v)], RIGHT, sway))
+    high.push(add([mix(ends[0], TIED[0], v), mix(ends[1], TIED[1], v) - 3 * 4 * v * (1 - v) + 0.1 * Math.sin(t * 2.3 + v * 9) * Math.sin(Math.PI * v), mix(ends[2], TIED[2], v)], RIGHT, sway))
   }
   const far = (p: V3): number => Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2])
   tube(sink, along(low, () => 1, RIGHT).map((r) => ({ ...r, rx: Math.max(0.12, far(r.o) * 0.0009), rz: Math.max(0.12, far(r.o) * 0.0009) })), { c: [0.62, 0.6, 0.57], stuff: ALP.tin, segs: 7 })
@@ -209,20 +206,23 @@ function crateFrame(me: WireMe, tick: number): Frame {
   return { o: add(top, y, -9), x, y, z: unit(cross(x, y)) }
 }
 /** An open box of boards that has seen more milk than rain, on four irons, and over them the two rollers on which it goes over; it hangs from the pulley under the beam. */
-function crate(sink: Sink, me: WireMe, s: State): void {
-  const f = crateFrame(me, s.tick), p = (x: number, y: number, z: number): V3 => add(add(add(f.o, f.x, x), f.y, y), f.z, z)
+const CRATE: Prop = { id: 'crate', seen: 900, plain: 300, draw(sink) {
+  const f = WORLD, p = (x: number, y: number, z: number): V3 => add(add(add(f.o, f.x, x), f.y, y), f.z, z)
   for (const x of [-1, 1]) {
     wheel(sink, { ...f, o: p(x * 1.3, 7.7, 0) }, 0.6, x, 4)
     for (const z of [-1, 1]) tube(sink, along([p(x * 1.3, 7.7, z * 0.45), p(x * 1.5, 6.9, z * 0.9), p(x * 2.7, 5.6, z * 2.5), p(x * 2.7, 0.3, z * 2.5)], () => 0.11), { c: IRON, stuff: ALP.iron, segs: 6 })
   }
   tube(sink, along([p(-1.6, 8.5, 0), p(0, 8.75, 0), p(1.6, 8.5, 0)], () => 0.15), { c: IRON, stuff: ALP.iron, segs: 7 })
-  const hook = p(0, 8.7, 0), over = on(FRAME.d, 0.8, DECK.y + FRAME.high - 1.9)
-  tube(sink, along([hook, add(hook, sub(over, hook), 0.5), over], () => 0.1), { c: [0.6, 0.53, 0.42], stuff: ALP.rope, segs: 6 })
-  const winch = on(FRAME.d - 0.2, FRAME.side + 1.9, DECK.y + 4.4)
-  tube(sink, along([on(FRAME.d, -0.8, DECK.y + FRAME.high - 1.9), on(FRAME.d, 2.6, DECK.y + FRAME.high - 1.6), on(FRAME.d, FRAME.side + 1.9, DECK.y + FRAME.high - 2.2), winch], () => 0.1), { c: [0.6, 0.53, 0.42], stuff: ALP.rope, segs: 6 })
   for (const z of [-2.65, 2.65]) for (let i = 0; i < 3; i++) box(sink, { ...f, o: p(0, 1.15 + i * 1.75, z) }, [3.1, 0.78, 0.15], mul(OLD, 0.9 + 0.2 * dice(i + z)) as unknown as RGB, ALP.board)
   for (const x of [-2.95, 2.95]) for (let i = 0; i < 3; i++) box(sink, { ...f, o: p(x, 1.15 + i * 1.75, 0) }, [0.15, 0.78, 2.5], mul(OLD, 0.85 + 0.2 * dice(i + x)) as unknown as RGB, ALP.board)
   box(sink, { ...f, o: p(0, 0.22, 0) }, [3, 0.16, 2.6], OLD, ALP.board)
   // A can is always in it.
   tube(sink, ([[0.4, 1.5], [4.6, 1.5], [5.4, 0.85], [6.2, 0.85], [6.3, 1.05], [6.6, 1.05], [6.7, 0.4]] as const).map(([y, r]) => ({ o: p(-0.8, y, 0.3), x: f.x, z: f.z, rx: r, rz: r })), { c: [0.6, 0.62, 0.64], stuff: ALP.tin, segs: 20 })
+} }
+/** The rope from the crate over the pulley and down to the wheel with which one winds. */
+function ropes(sink: Sink, f: Frame): void {
+  const hook = add(f.o, f.y, 8.7), over = on(FRAME.d, 0.8, DECK.y + FRAME.high - 1.9)
+  tube(sink, along([hook, add(hook, sub(over, hook), 0.5), over], () => 0.1), { c: [0.6, 0.53, 0.42], stuff: ALP.rope, segs: 6 })
+  const winch = on(FRAME.d - 0.2, FRAME.side + 1.9, DECK.y + 4.4)
+  tube(sink, along([on(FRAME.d, -0.8, DECK.y + FRAME.high - 1.9), on(FRAME.d, 2.6, DECK.y + FRAME.high - 1.6), on(FRAME.d, FRAME.side + 1.9, DECK.y + FRAME.high - 2.2), winch], () => 0.1), { c: [0.6, 0.53, 0.42], stuff: ALP.rope, segs: 6 })
 }
