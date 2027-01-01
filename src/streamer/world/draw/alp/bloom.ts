@@ -53,9 +53,9 @@ void main(){
   if(whose.x>.5&&whose.x<1.5) tall*=clamp(g.x/7.2,.55,1.3);
   if(room(at,y)<min(least_,1.2)) { none(); return; }
   size*=mix(1.,whose.x>1.5?.8:.24,seen.z);
-  // None of them stands right before the lens, for from a metre a daisy is as large as he is; and the nearer one is to it the lower it is, so that in the picture none reaches over the middle of his wheel: what is large and soft there stands in a lower corner.
-  size*=whose.x<1.5?smoothstep(1.,2.4,d):smoothstep(1.2,3.6,d);
-  if(whose.x<1.5&&heart.w>.5) tall=mix(min(tall,max(1.5,eye.y-y+(mix(foot.y,heart.y,.45)-eye.y)*d/max(length(heart.xz-eye.xz),1.))),tall,smoothstep(5.,11.,d));
+  // None of them stands right before the lens, for from a metre a daisy is as large as he is; and the nearer one is to it the lower it is, so that in the picture none reaches over the middle of his wheel: what is large and soft there stands in a lower corner. An ear is no beauty from so near, and goes.
+  size*=whose.x<.5?smoothstep(1.,2.4,d):whose.x<1.5?mix(.12,1.,smoothstep(2.2,4.2+.3*tall,d)):smoothstep(1.2,3.6,d);
+  if(whose.x<.5&&heart.w>.5) tall=mix(min(tall,max(1.5,eye.y-y+(mix(foot.y,heart.y,.45)-eye.y)*d/max(length(heart.xz-eye.xz),1.))),tall,smoothstep(5.,11.,d));
   tall*=whose.x>1.5?1.:size;
   float t=min(pos.w,1.), limp=whose.y*(whose.x>.5?1.25:1.);
   vec2 way;
