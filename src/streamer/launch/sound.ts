@@ -170,12 +170,21 @@ export function launchScore(): Beat[] {
   add(launch.sunk, (o, t) => (tone(o, { t, f: 95, to: 45, glide: 0.1, a: 0.002, d: 0.24, peak: 0.36 }), noise(o, { t, d: 0.09, peak: 0.12, lp: 700 })))
   for (const late of [0.42, 0.72, 1.02]) add(launch.sunk + late, chew)
 
-  // Up through the cloud, and out over it: there is nothing to be heard but the wind (the lead, 2026-12-31).
+  // Up through the cloud.
   add(launch.opens, (o, t) => {
     const to = launch.over - launch.opens, over = launch.back - launch.over
     noise(o, { t, a: to, hold: 0.2, d: 1.6, peak: 0.2, bp: 340, bpTo: 1500, q: 0.6, send: 0.3 })
     noise(o, { t: t + to * 0.6, a: 1.2, hold: over - 1.6, d: 1.4, peak: 0.21, bp: 620, bpTo: 420, q: 0.7, pan: -0.4, send: 0.2 })
     noise(o, { t: t + to + 0.4, a: 1.6, hold: over - 2.6, d: 1.2, peak: 0.13, bp: 1100, bpTo: 760, q: 1.1, pan: 0.5, send: 0.3 })
+  })
+  // The two lips of the gap touch down in succession just before the axle goes by.
+  add(launch.pass - 0.57, (o, t) => {
+    noise(o, { t, a: 0.41, d: 0.38, peak: 0.18, bp: 180, bpTo: 390, q: 0.9, pan: -0.48 })
+    noise(o, { t: t + 0.31, a: 0.32, d: 0.48, peak: 0.21, bp: 420, bpTo: 150, q: 0.9, pan: 0.44 })
+    for (const dt of [0.25, 0.33]) {
+      noise(o, { t: t + dt, d: 0.07, peak: 0.14, lp: 850, pan: -0.32 })
+      tone(o, { t: t + dt, f: 117, to: 67, d: 0.09, peak: 0.095, pan: -0.32 })
+    }
   })
   add(launch.title, (o, t) => {
     chordOf(o, t, [43, 55, 62, 67, 71, 74, 79], 0.9, 0.075)
