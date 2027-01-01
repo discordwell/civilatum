@@ -183,15 +183,17 @@ void main(){
       if(t<230.) f+=(textureLod(fleece,w/6.1+vec3(time*.01,-time*.02,0.),max(lod+1.6,0.)).r-.48)*.26*(1.-t/230.);
       over+=(.56-f)*(4.+9.*hb.y+34.*ragged)*near_;
     }
-    if(over>0.){
+    // The longer the steps, the softer the edge: a crest that is now met and now missed had flickered.
+    float soft=max(least-2.,0.)*.8;
+    if(over>soft){
       fresh=true;
-      t+=min(max(over/slope*.85,least),most)*(i==0.?dither:1.);
+      t+=min(max((over-soft)/slope*.85,least),most)*(i==0.?dither:1.);
       if(t>b) break;
       continue;
     }
     // The deeper in, the longer its steps: nothing is as sharp there.
-    float into=-over, by=least*(1.+.5*min(into,7.)*.3+.6*dither*step(i,1.));
-    float dens=(.12*smoothstep(0.,4.6,into)+.006)*thin;
+    float into=soft-over, by=least*(1.+.5*min(into,7.)*.3+.6*dither*step(i,1.));
+    float dens=(.12*smoothstep(0.,4.6+2.2*soft,into)+.006)*thin;
     vec4 s=textureLod(through,q,max(lod,0.));
     // How much of it the sun has come through, down here.
     float away=top_-p.y, thick=away<3.?mix(s.x,s.y,clamp(away/3.,0.,1.)):away<8.?mix(s.y,s.z,(away-3.)/5.):mix(s.z,s.w,min((away-8.)/10.,1.4));
@@ -232,7 +234,7 @@ void main(){
     t=max(min(t,b),60.);
     float before_=t;
     bool met=false;
-    for(int i=0;i<52;i++){
+    for(int i=0;i<72;i++){
       float over=overAll(eye+d*t,t);
       if(over<0.){
         met=true;
@@ -241,7 +243,7 @@ void main(){
         break;
       }
       before_=t;
-      t+=max(over*.8,t*.055);
+      t+=max(over*.8,t*mix(.02,.055,smoothstep(2.,45.,over)));
       if(t>FAR_) break;
     }
     if(met){
