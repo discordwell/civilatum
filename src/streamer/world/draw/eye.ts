@@ -21,6 +21,8 @@ export interface View {
   vp: Float32Array
   /** Where what is built makes way for him (strip.ts). */
   strips?: readonly Strip[] | null
+  /** So far beside its place everything is drawn, in halves of the picture: a fraction of a point, another one each time (steady.ts). `vp` has it in it. */
+  off?: readonly [x: number, y: number]
 }
 
 const safe = (v: V3, or: V3): V3 => {
@@ -45,6 +47,13 @@ export function viewOf(eye: Eye, aspect: number): View {
     vp[c * 4 + 3] = w[c]!
   }
   return { at: eye.at, right, up, ahead, wide, high, vp }
+}
+
+/** The same view, and everything in it drawn so far beside its place. */
+export function aside(view: View, off: readonly [x: number, y: number]): View {
+  const vp = new Float32Array(view.vp)
+  for (let c = 0; c < 16; c += 4) for (const a of [0, 1] as const) vp[c + a]! += off[a] * vp[c + 3]!
+  return { ...view, vp, off }
 }
 
 /** What the painter hands back, `w` by `h` CSS pixels. */
