@@ -9,6 +9,8 @@ import { FAR, MOST, NEAR, type Flora, type Sown } from './sown'
 
 // The one answer to the question what grows where: worked out from the land, the water and the paths, and over that what the places say (`Place.flora`, sown.ts). The painter (draw/alp/) and whoever has to know where a clock stands ask here.
 
+/** Along the edge: from so many metres on the grass is as anywhere else, up to so many it is short, and how high that is. */
+const SHORT = { from: 7.8, to: 10.5, grass: 0.42 } as const
 /** Within a wheel of a path nothing is higher than half a wheel: one sees where one is going, and nothing leans into the lens (an art director, 2027-01-01). Metres from its edge, how high, and over how many more metres it gets as high as it likes. */
 const VERGE = { wide: 2.6, high: 1.3, soft: 2.4 } as const
 /** Rows of soft hills, 0 to 1, made once: looked up they are ten times as quick as worked out, and nobody sees that they come again after 256 steps. */
@@ -64,10 +66,19 @@ function* cover(said: Sown, land: World['land']): Generator<void, Cover, void> {
 const made = new WeakMap<World['land'], Flora>()
 const GRASS = floorNo('grass')
 
+/** What is being worked on: the painter does it in pieces, and a rule that needs all of it at once goes on where he is. Each had begun anew, and a fifth of a second of that fell into one picture (2027-01-01). */
+const works = new WeakMap<World['land'], Generator<void, Flora, void>>()
 /** What grows on this land, a row at a time: made once for each. */
 export function* flora(w: World): Generator<void, Flora, void> {
-  const had = made.get(w.land)
-  if (had) return had
+  const work = works.get(w.land) ?? grows(w)
+  works.set(w.land, work)
+  for (let all = made.get(w.land); ; all = made.get(w.land)) {
+    if (all) return all
+    work.next()
+    if (!made.has(w.land)) yield
+  }
+}
+function* grows(w: World): Generator<void, Flora, void> {
   const { land } = w, { side, cell, half } = land, points = side * side
   const layers = new Uint8Array(points * 4), noise = hilly()
   const byte = (v: number): number => (v <= 0 ? 0 : v >= 1 ? 255 : (v * 255 + 0.5) | 0)
@@ -77,6 +88,8 @@ export function* flora(w: World): Generator<void, Flora, void> {
     const [k, l] = [(i + 1) % SIDE, ((j + 1) % SIDE) * SIDE], m = j * SIDE
     return (noise[m + i]! * (1 - a) + noise[m + k]! * a) * (1 - b) + (noise[l + i]! * (1 - a) + noise[l + k]! * a) * b
   }
+  /** The points so near to the edge, and how near. */
+  const brim: { o: number; rim: number }[] = []
   const closes = new Uint8Array(points)
   const row = (j: number): void => {
     const z = j * cell - half
@@ -97,6 +110,7 @@ export function* flora(w: World): Generator<void, Flora, void> {
       let thick = other ? 0 : rise(-3, -0.6, path + (n2 - 0.5) * 1.6) * rise(0.4, 3, rim) * (1 - 0.75 * rise(0.8, 1.15, steep))
       if (other) grass = 0
       const o = k * 4
+      if (rim > -4 && rim < SHORT.to) brim.push({ o, rim: rim + (n2 - 0.5) * 1.4 })
       layers[o] = byte(grass / MOST)
       layers[o + 1] = byte(thick)
       layers[o + 2] = byte(damp)
@@ -132,8 +146,14 @@ export function* flora(w: World): Generator<void, Flora, void> {
     const path = land.road?.[k] ?? 24
     if (path < VERGE.wide + VERGE.soft && !closes[k]) layers[k * 4] = Math.min(layers[k * 4]!, byte(mix(VERGE.high, MOST, rise(VERGE.wide, VERGE.wide + VERGE.soft, path)) / MOST))
   }
+  // Last of all, whatever anybody has said: three wheels before the edge the grass is short and thin and nothing stands in it that hides where the land ends (the lead, 2027-01-01: "high grass, and behind it, without a warning, the edge").
+  for (const { o, rim } of brim) {
+    const u = 1 - rise(SHORT.from, SHORT.to, rim), thin = mix(0.34, 0.8, rise(0, SHORT.from, rim))
+    layers[o] = Math.round(mix(layers[o]!, Math.min(layers[o]!, byte(SHORT.grass / MOST)), u))
+    layers[o + 1] = Math.round(layers[o + 1]! * mix(1, thin, u))
+  }
   yield
-  const all: Flora = { layers, ...yield* fields(land, { layers, verge: VERGE.wide, says, covers }) }
+  const all: Flora = { layers, ...yield* fields(land, { layers, verge: VERGE.wide, brim: SHORT.from, says, covers }) }
   made.set(land, all)
   return all
 }

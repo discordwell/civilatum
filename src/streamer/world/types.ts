@@ -9,6 +9,7 @@ import type { Out } from '../../ui/audio/synth'
 import type { Frame, RGB, Sink, V3 } from '../deadwatch/ending/mesh'
 import type { Pose } from '../roll/pose'
 import type { Figure, Mien } from './cast/craft/figure'
+import type { Gets } from './ride/onward'
 
 // What the parts of the world tell each other. What stands still is in a World, built once from a MapDef. What changes
 // while one plays is in a State: plain JSON, stepped 60 times a second, the same for the same seed and keys.
@@ -300,6 +301,8 @@ export interface MapDef {
   sea: number | null
   /** The sea stops where the map does, and one sees it: straight as the edge of a table. Left out, it goes on to the horizon. */
   ends?: boolean
+  /** Where it ends over nothing but air: how far a point is from there, in metres, and below 0 out beyond it. Whoever rides on a map that says so looks after himself (ride/onward.ts): with nothing but W held he stops at that edge and goes along whatever stands in his way, and S holds him on a slope. */
+  edge?(x: number, z: number): number
   weather: Weather
   places: readonly Place[]
   /** Roads that belong to no place. Later ones join earlier ones, and those of the places come after these. */
@@ -345,6 +348,8 @@ export interface Prop {
   needles?: boolean
   /** It hangs high up in a tree: for the light from above it is not there, or each had laid a black spot on whatever is under it. Read by draw/still.ts. */
   hangs?: true
+  /** Where it would go out of his way it only gets thinner, and one still sees that it is there: wire. Read by draw/still.ts. */
+  thins?: true
 }
 export interface Put {
   /** Above the land (default 0); with `abs`, the height itself. */
@@ -588,6 +593,8 @@ export interface Actor<S = unknown> {
   lap?(me: S): V3 | null
   /** It drives on a road: a red light stops it. */
   traffic?: true
+  /** One wants to get at it: whoever runs against it with W held stands before it and looks, and does not go round it (ride/onward.ts). */
+  stops?: true
   /** Somebody may want to come to it, there: ride/lure.ts turns the wheel. Null: not now. */
   lure?(me: S, s: State, w: World): V3 | null
   /** What it thinks of now, in a bubble: of all of them one at a time has one (isle/word.ts). Null: nothing. By isle/lift.ts, places/plate/green.ts and places/trail/tower.ts. */
@@ -739,6 +746,19 @@ export interface Wheel {
   won?: number
   /** In a corner with nothing but W: where, for how many ticks, when he bumped into something last, and which way he turns out of it. ride/pen.ts */
   pen?: { at: readonly [x: number, z: number]; ticks: number; bump: number; to?: number }
+  /** What he does by himself so that W always leads on, and never back; the tick at which he last ran into something that is in his way; for how many ticks he has pushed and hardly moved; when he looked down from the edge last; and how much too fast he comes to it, 0 to 1. ride/onward.ts */
+  gets?: Gets
+  met?: number
+  /** And that was something he wants to get at, and does not go round (Actor.stops). */
+  stop?: number
+  pushed?: number
+  /** Where he has been, step by step; and the last corner he was in, how often in a row it was that one, which way he was going then, and which ways he has tried in vain to leap down from there. */
+  trail?: V3[]
+  cornered?: { at: V3; n: number; way?: number; not?: number[] }
+  peered?: number
+  /** The last tick at which a hand has steered him. */
+  steered?: number
+  hurries?: number
   /** W or S as it was a tick ago: whoever goes back and forth by himself is not stuck. */
   drove?: number
   /** The wall that moved it last, and when: another one opposite, right after, and it is between the two. */

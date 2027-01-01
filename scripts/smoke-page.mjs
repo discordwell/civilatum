@@ -245,6 +245,8 @@ try {
         const touch = (type, ...touchPoints) => screen.send('Input.dispatchTouchEvent', { type, touchPoints })
         const stick = { id: 1, x: 90, y: 585 }
         const second = async (what) => {
+          // What is still flying in is pressed where it comes to rest: a finger that aimed at it on its way missed it, one time in four (2027-01-01).
+          await page.locator(what).first().evaluate((it) => Promise.all(it.getAnimations().map((a) => a.finished.catch(() => {}))), null, { timeout: 30000 * PATIENCE })
           const box = await page.locator(what).first().boundingBox({ timeout: 30000 * PATIENCE })
           const at = { id: 2, x: box.x + box.width / 2, y: box.y + box.height / 2 }
           await touch('touchStart', stick, at)
@@ -268,7 +270,11 @@ try {
         if (!(await page.locator('[role=dialog]').count())) return fail('a second finger on the pause does nothing')
         const music = alp ? '[role=dialog] button:has-text("Sound")' : '.cheese-foot button:has-text("Music")', on = await page.locator(music).getAttribute('aria-pressed')
         await second(music)
-        if ((await page.locator(music).getAttribute('aria-pressed')) === on) fail('a second finger on a switch does nothing, or switches it twice')
+        // On a busy machine the switch may say so a picture later than that; and a second click would come after the first.
+        const pressed = () => page.locator(music).getAttribute('aria-pressed')
+        for (let i = 0; i < 20 && (await pressed()) === on; i++) await page.waitForTimeout(100)
+        await page.waitForTimeout(300)
+        if ((await pressed()) === on) fail('a second finger on a switch does nothing, or switches it twice')
         if (!alp) {
           await second('[data-place=rally]')
           if (!(await says(() => document.querySelector('[data-place=rally]')?.textContent.includes('go there')))) fail('a folder that is picked does not say what the next tap does')

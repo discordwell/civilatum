@@ -16,7 +16,7 @@ export type { Rules } from './state'
 // The finished game: the alp (.drafts/streamer/FINISHED.md). What one does here nobody says: twelve bells hang about, each on top of something; whoever has rung them all has the great one before him, over the clouds.
 //
 //   rules.ts  the tick, and what is kept    wake.ts     the first minute        day.ts   the hour goes with the bells    struck.ts  a bell has rung, and one looks at it
-//   air.ts    flashes, petals, birds        evening.ts  the great bell          help.ts  whoever tries five times        eye.ts     who has the picture     Over.tsx   title, keys, the strap
+//   air.ts    flashes, petals, birds        evening.ts  the great bell          help.ts  whoever tries five times     guide.ts  the jackdaw shows him the next one        eye.ts     who has the picture     Over.tsx   title, keys, the strap
 
 /** What the autopilot is about: beside the state, for it is nobody's business. */
 const bots = new WeakMap<State, Hands>()

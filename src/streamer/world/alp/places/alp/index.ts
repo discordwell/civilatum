@@ -7,7 +7,7 @@ import { forest } from './forest'
 import { gate, spring, stile } from './made'
 import { mark, on } from './on'
 import { puddle, PUDDLES } from './puddle'
-import { grit, stones } from './stones'
+import { grit, rim, stones } from './stones'
 import { gully, gutter, underfoot } from './underfoot'
 import { GAP_AT, holeAt, wall } from './wall'
 import { weasel } from './weasel'
@@ -40,6 +40,8 @@ export const between: Place = {
     yield* fence(site, 1396, 84, 9.8, 2, { falls: 7 })
     stile(site, on(site, 1484), 9.8)
     stones(site)
+    yield
+    rim(site)
     yield
     grit(site, ROUND.long)
     yield

@@ -1,4 +1,4 @@
-// tsx src/streamer/world/alp/folk/fetch.check.ts: twelve times over the edge, from all round the alp, riding and jumping, with somebody on top: does she bring him back to a path each time, how long is he away, and
+// tsx src/streamer/world/alp/folk/fetch.check.ts: twelve times over the edge, from all round the alp, with somebody on top; he jumps, for by himself he stops there (ride/onward.ts): does she bring him back to a path each time, how long is he away, and
 // is everybody still there who was with him?
 import { MAPS } from '../../maps'
 import { buildNow } from '../../land/build'
@@ -25,7 +25,7 @@ for (const [i, deg] of turns.entries()) {
   Object.assign(meOf(s, id)!, { does: 'rides', nth: 0, since: s.tick, rode: s.tick, at: s.ride.at })
   let over = 0, home = 0
   for (let t = 0; t < 60 * 24 && !home; t++) {
-    step(w, s, { drive: s.cast.jackdaw && (s.cast.jackdaw as DawMe).times ? 0 : 1, lean: 0, jump: i % 3 === 1 && t % 40 < 20, squeak: false })
+    step(w, s, { drive: s.cast.jackdaw && (s.cast.jackdaw as DawMe).times ? 0 : 1, lean: 0, jump: (i % 3 === 1 || edge(s.ride.at[0], s.ride.at[2]) < 9) && t % 40 < 20, squeak: false })
     const me = s.cast.jackdaw as DawMe
     if (!over && edge(s.ride.at[0], s.ride.at[2]) < 0) over = s.tick
     if (me.times && me.does === 'looks') home = s.tick

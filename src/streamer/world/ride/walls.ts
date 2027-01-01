@@ -9,6 +9,7 @@ import { touching } from './ground'
 import { say } from './moments'
 import { goes } from './room'
 import { gentle } from './flow'
+import { meets } from './onward'
 import { handOf } from './steer'
 import { DT, KIND, WALL, WHEEL, clamp } from './tuning'
 
@@ -109,6 +110,7 @@ export function against(w: World, s: State, r: Wheel, near: readonly Near[], wit
   const into = -(ahead * r.v + right * r.side) + ((its?.[0] ?? 0) - mx) * hit.n[0] + ((its?.[2] ?? 0) - mz) * hit.n[1]
   if (into <= 0) return true
   if (hit.squeezed) {
+    if (w.map.edge && s.input.drive > 0) meets(s, r, hit.who?.actor.stops)
     r.v *= 0.99
     r.nudge *= 0.5
     r.side = 0
@@ -120,6 +122,9 @@ export function against(w: World, s: State, r: Wheel, near: readonly Near[], wit
   // Pushed back by somebody who drives at him he still goes the way he pedals, and round it: a toy car had shoved him before it along the road for a quarter of a minute (2026-12-31).
   const way = its && s.input.drive * r.v < 0 ? Math.sign(s.input.drive) : Math.sign(r.v || 1)
   const facing = -ahead * way
+  // Where he gets on by himself (onward.ts) a wall does not turn him: he does, and never back.
+  const minds = !!w.map.edge && !s.auto && !s.led && s.input.drive > 0
+  if (minds && facing > 0.35) meets(s, r, hit.who?.actor.stops)
   // In the water he leans on it and pushes.
   if (r.wet > 0.4) {
     r.v *= facing > 0.5 ? 0.6 : 0.97
@@ -140,11 +145,11 @@ export function against(w: World, s: State, r: Wheel, near: readonly Near[], wit
     r.v = drives - (r.v - drives) * WALL.back
     r.leanV += (roll(s) < 0.5 ? -1 : 1) * clamp(into / 6) * 0.9
     r.help = 12
-    r.nudge = turn * 2.5
+    r.nudge = minds ? 0 : turn * 2.5
     return true
   }
   // At an angle: round it goes, and on along the wall.
-  if (hit.end * way >= 0) {
+  if (hit.end * way >= 0 && !r.gets) {
     const want = turn * Math.min(WALL.along, (Math.asin(clamp(facing)) + 0.1) * 9)
     r.nudge += (want - r.nudge) * 0.35
   }
