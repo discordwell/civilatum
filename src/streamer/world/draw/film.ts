@@ -2,6 +2,7 @@
 // very bright, a lens that is sharp where he is, rain, and at the end the film: a curve that never burns out, and the colours somebody chose.
 import { AIR, RAYS } from './light'
 import { ALP_FILM } from './alp/film'
+import { SHAFT, SHAFT_SEEN } from './alp/shaft'
 import { HEAVEN, LIGHT } from './shade'
 import { FLITTED, NOWHERE, WENT } from './went'
 
@@ -253,6 +254,10 @@ vec3 curve(vec3 x){
 }
 #if AS_ALP
 ${ALP_FILM}
+#ifndef PRINTS
+${SHAFT}
+${SHAFT_SEEN}
+#endif
 #endif
 /** The lowest quality has one sample a pixel: its steps are blurred along the edge they are on (after FXAA). */
 vec3 evened(vec3 here){
@@ -384,12 +389,19 @@ void main(){
         wide_+=texture(corners,uv+o.yx*vec2(-.1,.1)).g;
       }
       k.g=near_*.14+wide_*.075;
-      float shaft=smoothstep(.04,.4,max(1.-wide_*.25,1.-k.g));
-      c+=film.z*glow*thick*k.g*k.g*(.007+mix(.07,.4,shaft)*pow(facing,4.)+mix(.12,.5,shaft)*pow(facing,24.))*(1.-.6*discNight.w);
-      c*=1.-film.z*thick*(1.-k.g)*(.07+.24*facing*facing);
+      float shaft=smoothstep(.04,.4,max(1.-wide_*.25,1.-k.g)), dust_=film.z;
+#if AS_ALP
+      // In the cellar it has the shape of the gap of its door, and nothing of this (alp/shaft.ts): that asks only what stands still, and hung a cloud of gold before the shut leaf.
+      dust_*=1.-within_();
+#endif
+      c+=dust_*glow*thick*k.g*k.g*(.007+mix(.07,.4,shaft)*pow(facing,4.)+mix(.12,.5,shaft)*pow(facing,24.))*(1.-.6*discNight.w);
+      c*=1.-dust_*thick*(1.-k.g)*(.07+.24*facing*facing);
     }
     c+=vec3(1.,.7,.35)*sum.b/sum.a;
   }
+#if AS_ALP
+  if(gap.z>0.) c+=shaft_(way,far,fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))+again.x));
+#endif
   if(has.y>.5){
     vec4 s=texture(soft,uv);
     float k=softly(far);
