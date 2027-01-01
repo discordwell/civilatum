@@ -118,8 +118,8 @@ vec3 ringed(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
   float q=r*(1.+.05*sin(a*2.+seed)+.03*sin(a*3.-seed*2.))+.05*(blots(p*.6+seed).r-.5)*r, k=q/max(R,.2);
   float many=R*8.5, at_=k*many+.8*sin(k*9.+seed), f=fract(at_), w=fwidth(at_);
   float late=smoothstep(.45,.93,f)*(1.-smoothstep(.95,1.,f)), show=1.-smoothstep(.25,.7,w);
-  vec3 c=mix(vec3(.80,.60,.38),vec3(.66,.43,.25),smoothstep(.62,.42,k));
-  c=mix(c,vec3(.58,.36,.20),smoothstep(.12,.0,k));
+  vec3 c=mix(vec3(.80,.60,.38),vec3(.66,.43,.25),1.-smoothstep(.42,.62,k));
+  c=mix(c,vec3(.58,.36,.20),1.-smoothstep(0.,.12,k));
   c*=1.-.42*mix(.35,late,show);
   // It has stood in the rain: grey comes in from the edge.
   c=mix(c,vec3(.62,.57,.50)*(.8+.4*grain),smoothstep(.45,1.,k*.75+.5*(blots(p*.35+seed+4.).b-.3))*.5);
@@ -132,7 +132,7 @@ vec3 ringed(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
     crack=min(crack,mix(1.,smoothstep(.0,.035+.05*k,d-.03*k),along_*smoothstep(.05,.2,k)*step(k,.55+.2*float(i))));
   }
   c*=mix(.18,1.,crack);
-  c*=smoothstep(1.03,.985,k)*.35+.65;
+  c*=(1.-smoothstep(.985,1.03,k))*.35+.65;
   n=normalize(n+vec3(cut-.5,late*.4-.1,grain-.5)*.12*show);
   float sun=sunbeam(P,n);
   vec4 r_=about(P,n);

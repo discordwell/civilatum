@@ -23,7 +23,10 @@ export const DOWN: readonly (readonly [x: number, z: number])[] = [[-233.5, -287
 const needles: Paint = { floor: 'dirt', tint: [0.4, 0.27, 0.19] }
 export const PATHS: readonly Road[] = [
   // Into the wood, past the fly agaric and the mouth of the log, under the roots where somebody is at home, and out again at the ants'.
-  { id: 'wood.in', wide: 5.6, paint: needles, points: [[-153, -170.5], [-168, -170], [-184, -167.5], [-199, -171], [-212, -178.5], [-226, -183], [-240, -181], [-252, -176], [-261, -165], [-263, -151], [-259, -140]] },
+  { id: 'wood.in', wide: 6.2, paint: needles,
+    // At both its ends it runs beside the round for a while, and there it draws nobody in: whoever only holds W goes round.
+    pull: (x, z) => +(x < -204 && z < -160),
+    points: [[-153, -170.5], [-168, -170], [-184, -167.5], [-199, -171], [-212, -178.5], [-226, -183], [-240, -181], [-252, -176], [-261, -165], [-263, -151], [-259, -140]] },
   // The path to the wall runs up along the edge, in the sun. Here it forks, and this one leads to the wood cutter's.
   { id: 'wood.up', wide: 6, steep: 14, main: true, paint: needles, points: [[-111, -243], [-119, -254], [-131, -263.5], [-142, -274], [-151, -283.5], [-160.5, -287.8], [-171, -288]] },
   // And down again: over the edge of the bank, through the log, out into the light.

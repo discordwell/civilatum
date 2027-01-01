@@ -1,4 +1,4 @@
-import { add, dice, mul, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, dice, mul, tube, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hash, mix } from '../../../land/noise'
 import { say } from '../../../ride/moments'
 import { DT, G } from '../../../ride/tuning'
@@ -13,6 +13,8 @@ const HALF = 1.25, THICK = 0.47
 const SCALE: readonly RGB[] = [[0.5, 0.32, 0.18], [0.42, 0.26, 0.15], [0.57, 0.38, 0.22]]
 export function cone(s: Sink, f: Frame, rows = 13, each = 9): void {
   const at = (x: number, r: number, a: number): V3 => add(add(add(f.o, f.x, x), f.y, Math.cos(a) * r), f.z, Math.sin(a) * r)
+  // What the scales stand on, and its tip.
+  tube(s, [[-HALF, 0.12], [-HALF * 0.7, THICK * 0.72], [HALF * 0.2, THICK * 0.7], [HALF * 0.8, THICK * 0.42], [HALF * 1.02, 0.05]].map(([x, r]) => ({ o: at(x!, 0, 0), x: f.y, z: f.z, rx: r!, rz: r! })), { c: [0.24, 0.15, 0.09], stuff: ALP.split, segs: 8 })
   s.room(rows * each * 9)
   for (let j = 0; j < rows; j++) for (let i = 0; i < each; i++) {
     const u = (j + 0.5) / rows, x = mix(-HALF * 0.94, HALF * 0.82, u), r = THICK * Math.sin(Math.PI * Math.min(1, 0.14 + 0.82 * u)) ** 0.62, a = ((i + 0.5 * (j % 2) + 0.1 * dice(i * 7 + j)) / each) * 2 * Math.PI, w = (2.5 / each) * 1.25, long = (HALF * 3.5) / rows, open = 1.12 + 0.14 * dice(i + j * 13), c = SCALE[(i * 5 + j * 3) % 3]!
