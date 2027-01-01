@@ -62,6 +62,8 @@ const T = {
 /** Where the land ends. He brakes so hard (m/s²), stands that far from it, needs so long to see it, and where it goes on along it within so much of a turn he does not stop at all. He looks down so long, and not again so soon; from so near on one sees that he comes too fast; so near beside his way it is in it; and steeper than that, metres for a metre, is no meadow. */
 const EDGE = { brake: 7.6, stands: 2.7, sees: 0.12, past: 0.72, beside: 1.5, steep: 1.35, looks: 68, again: 60 * 25, near: 8 } as const
 
+/** A rail begins there, or ends and may be ridden back. */
+const mouths = (w: World, x: number, y: number, z: number): boolean => w.rails.some((a) => a.kind !== 'lift' && [a.points[0], a.both ? a.points.at(-1) : undefined].some((p) => p && Math.hypot(p[0] - x, p[2] - z) < 4 && Math.abs(p[1] - y) < 2.5))
 /** How far it is to where there is nothing any more, the way he goes: along the road he is on, or straight on; on open land also if it is right beside that, or if it goes down there as no meadow does. */
 function toEdge(w: World, near: readonly Near[], r: Wheel, far: number): number {
   const road = roadAt(w, r), on = !road || Math.abs(road.off) > 0.35 ? null : road, [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
@@ -69,7 +71,8 @@ function toEdge(w: World, near: readonly Near[], r: Wheel, far: number): number 
   const land = !on && Math.abs(foot - r.at[1]) < 0.4
   for (let d = 0.8; d <= far; d += 0.8) {
     const [x, y, z] = on ? farther(on, r.at, d) : [r.at[0] + c * d, land ? foot : r.at[1], r.at[2] + n * d]
-    if (gone(w, near, x, y, z)) return d
+    // Where a wire begins he is not to stop.
+    if (gone(w, near, x, y, z)) return mouths(w, x, y, z) ? Infinity : d
     if (!land) continue
     const was = foot
     foot = heightAt(w.land, x, z)
@@ -115,7 +118,8 @@ export function onward(w: World, s: State, r: Wheel, key: Required<Input>, here:
     }
     r.pushed = 0
     if (!r.air && here && key.drive >= 0) r.hurries = tooFast(w, near, r)
-    return null
+    // Nobody touches a key, and he stands: he goes on looking where he looked. Balancing had turned him, and the view with him, from the finest peak there is to some milk cans (2027-01-01).
+    return !key.drive && !key.lean && here && !r.air && !r.wet && Math.abs(r.v) < 0.3 ? { key, turn: 0 } : null
   }
   const last = r.trail?.at(-1)
   if (!last || Math.hypot(r.at[0] - last[0], r.at[2] - last[2]) > T.step) { if (!r.gets?.back) r.trail = [...(r.trail ?? []), r.at].slice(-T.trail) }

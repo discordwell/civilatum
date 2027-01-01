@@ -46,7 +46,7 @@ const plays = (i: Input): boolean => !!(i.drive || i.lean || i.jump || i.squeak)
 export function keys(f: First, s: State, i: Input): Input {
   // The engine gets nothing of it, and neither does `step`: so it is noted here.
   if (f.is === 'sleeps' && plays(i)) f.called = true
-  return f.is === 'sleeps' ? {} : i.drive && i.drive < 0 && f.is === 'stands' ? { ...i, drive: 0 } : i
+  return f.is === 'sleeps' ? {} : i
 }
 
 /** He is awake, and stands in the aisle. */

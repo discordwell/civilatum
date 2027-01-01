@@ -101,7 +101,8 @@ export function* walls(site: Site): Generator<void, void, void> {
 export function* cellar(site: Site): Generator<void, void, void> {
   const { x0, x1, z0, z1, spring, crown } = ROOM, mid = (x0 + x1) / 2, half = (x1 - x0) / 2
   const inner = (_u: number, _v: number, p: V3): RGB => mul(mix3(washed(p[0] + 90, p[1] * 0.8 + 6, p[2], 0), [0.36, 0.34, 0.31], 0.5 * rise(31, 41, p[1])), 0.84)
-  const stones = paving([x0 - 1, z0 - 1, x1 + 1, z1 + 1.2], 6.4, 0.16, 11)
+  // Under the walls too: a stone whose middle lies behind one is there all the same, and where it was left out he stood on black (2027-01-01).
+  const stones = paving([x0 - 5, z0 - 5, x1 + 5, z1 + 1.2], 6.4, 0.16, 11)
   for (let i = 0; i < stones.length; i += 24) {
     site.draw(function* (s) {
       for (const [k, { at, round }] of stones.slice(i, i + 24).entries()) {

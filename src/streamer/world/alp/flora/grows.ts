@@ -40,6 +40,10 @@ const WHERE: Readonly<Record<Flower, readonly [wide: number, share: number, many
   houseleek: [9, 0.5, 0, () => 0],
 }
 
+/** Along the edge: from so many metres on the grass is as anywhere else, up to so many it is short, and how high that is; and what may flower there, for it is no higher than his hub. */
+const SHORT = { from: 7.8, to: 10.5, grass: 0.42 } as const
+const LOW: ReadonlySet<Flower> = new Set<Flower>(['daisy', 'clover', 'gentian', 'edelweiss', 'campion', 'houseleek'])
+
 /** Rows of soft hills, 0 to 1, made once: looked up they are ten times as quick as worked out, and nobody sees that they come again after 256 steps. */
 const SIDE = 256
 let kept: Float32Array | null = null
@@ -92,6 +96,8 @@ export function* flora(w: World): Generator<void, Flora, void> {
     return (noise[m + i]! * (1 - a) + noise[m + k]! * a) * (1 - b) + (noise[l + i]! * (1 - a) + noise[l + k]! * a) * b
   }
   const kinds = FLOWERS.map((f, n) => ({ n, wide: WHERE[f][0], from: 1 - WHERE[f][1], many: WHERE[f][2], fits: WHERE[f][3] }))
+  /** The points so near to the edge, and how near. */
+  const brim: { o: number; rim: number }[] = []
   const row = (j: number): void => {
     const z = j * cell - half
     for (let i = 0; i < side; i++) {
@@ -113,6 +119,7 @@ export function* flora(w: World): Generator<void, Flora, void> {
       if (other) grass = 0
       const here: Here = { path, rim, water, steep, grass, damp, stand, hem, low: 1 - rise(0.9, 1.7, grass), north: -z }
       const o = k * 4
+      if (rim > -4 && rim < SHORT.to) brim.push({ o, rim: rim + (n2 - 0.5) * 1.4 })
       layers[o] = byte(grass / MOST)
       layers[o + 1] = byte(thick)
       layers[o + 2] = byte(damp)
@@ -148,6 +155,13 @@ export function* flora(w: World): Generator<void, Flora, void> {
       }
     }
     yield
+  }
+  // Last of all, whatever anybody has said: three wheels before the edge the grass is short and thin and nothing stands in it that hides where the land ends (the lead, 2027-01-01: "high grass, and behind it, without a warning, the edge").
+  for (const { o, rim } of brim) {
+    const u = 1 - rise(SHORT.from, SHORT.to, rim), thin = mix(0.34, 0.8, rise(0, SHORT.from, rim))
+    layers[o] = Math.round(mix(layers[o]!, Math.min(layers[o]!, byte(SHORT.grass / MOST)), u))
+    layers[o + 1] = Math.round(layers[o + 1]! * mix(1, thin, u))
+    for (let n = 0; n < FLOWERS.length; n++) if (!LOW.has(FLOWERS[n]!)) { const l = points * 4 * (1 + (n >> 2)) + o + (n & 3); layers[l] = Math.round(layers[l]! * (1 - 0.94 * u)) }
   }
   const all: Flora = { layers }
   made.set(land, all)

@@ -2,14 +2,14 @@ import { add, clamp, len, smooth, sub, type Sink } from '../../../deadwatch/endi
 import { liftsOf, meOf } from '../../isle/lift'
 import { netOf } from '../../isle/route'
 import { topOf } from '../../isle/tower'
-import { say } from '../../ride/moments'
+import { lastSaid, say } from '../../ride/moments'
 import { newWheel } from '../../ride/state'
 import type { Eye, Site, State, V3, World } from '../../types'
 import { waterAt } from '../../ride/water'
 import { heightAt } from '../../solid'
 import { tallAt } from '../flora/grows'
 import { edge } from '../height'
-import { told } from '../now'
+import { rang, told } from '../now'
 import { BEAK, jackdaw, standing } from './jackdaw'
 import { guides, shows, showsHer } from './shows'
 
@@ -32,8 +32,8 @@ const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 const mix = (a: V3, b: V3, u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]
 const turn = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 const him = (s: State): V3 => s.fall?.him.at ?? s.ride.at
-/** So near to where he fell a place may say itself where he tries again: with a spot called `again`. */
-const AGAIN = 40
+/** So near to where he fell a place may say itself where he tries again, with a spot called `again`: as long as he has not rung its bell. After that he had been carried back 75 metres, away from where he was going (a stranger with the link, 2027-01-01). */
+const AGAIN = 90
 /** So far from where he comes down, and so far to his right of the way he looks, she stands afterwards. */
 const BESIDE = { far: 7.6, right: 0.3 } as const
 const beside = (w: World, at: V3, way: number): V3 => { const a = way - BESIDE.right, x = at[0] + Math.cos(a) * BESIDE.far, z = at[2] - Math.sin(a) * BESIDE.far; return [x, w.solid.under(x, at[1] + 3, z)?.y ?? at[1], z] }
@@ -46,8 +46,6 @@ function roomy(w: World, at: V3, way: number): boolean {
 }
 /** The nearest piece of path with room on it that is well away from the edge, and the way it goes there: away from the edge. */
 function path(w: World, from: V3): { at: V3; yaw: number } {
-  const [again] = Object.entries(w.spots).filter(([n, { at }]) => n.endsWith('.again') && flat(at, from) < AGAIN).map(([, o]) => o).sort((a, b) => flat(a.at, from) - flat(b.at, from))
-  if (again) return again
   const net = netOf(w), all: { i: number; d: number }[] = []
   for (let i = 0; i < net.n; i++) if (edge(net.x[i]!, net.z[i]!) > 16 && net.from[i + 1]! > net.from[i]!) all.push({ i, d: Math.hypot(net.x[i]! - from[0], net.z[i]! - from[2]) })
   let first: { at: V3; yaw: number } | null = null
@@ -68,8 +66,12 @@ function path(w: World, from: V3): { at: V3; yaw: number } {
 const outwards = (x: number, z: number): readonly [number, number] => { const a = edge(x - 4, z) - edge(x + 4, z), b = edge(x, z - 4) - edge(x, z + 4), l = Math.hypot(a, b) || 1; return [a / l, b / l] }
 /** Where she sets him down: where he still stood well, or near there; on open, level ground with short grass, away from the edge. And the way he was going: over the edge nobody wants to go, so that is along it. */
 function back(w: World, s: State, p: V3): { at: V3; yaw: number } {
-  const [again] = Object.entries(w.spots).filter(([n, { at }]) => n.endsWith('.again') && flat(at, p) < AGAIN).map(([, o]) => o).sort((a, b) => flat(a.at, p) - flat(b.at, p))
+  const off = lastSaid(s, 'off')
+  // Off the wire he comes back to where it begins, and faces it.
+  if (off && s.tick - off.tick < 1200 && w.rails.find((a) => a.id === off.what)?.kind === 'wire') return path(w, p)
+  const [again] = Object.entries(w.spots).filter(([n, { at }]) => n.endsWith('.again') && flat(at, p) < AGAIN && !rang(s, n.split('.')[0]!)).map(([, o]) => o).sort((a, b) => flat(a.at, p) - flat(b.at, p))
   const from = flat(s.safe.at, p) < 70 ? s.safe.at : p, went = s.fall?.from.yaw ?? s.ride.yaw, to = told(s).guide?.way.at(-1)
+  if (again) return again
   for (let r = 0; r <= 44; r += 4) for (let k = 0; k < (r ? 12 : 1); k++) {
     const x = from[0] + Math.cos(k * 0.5236) * r, z = from[2] + Math.sin(k * 0.5236) * r, land = heightAt(w.land, x, z), g = edge(x, z) > 13 ? w.solid.under(x, land + 3, z) : null
     if (!g || Math.abs(g.y - land) > 0.3 || g.n[1] < 0.95 || tallAt(w, x, z) > 1.4 || waterAt(w, x, z) !== null || w.solid.touch([x, g.y + 1.3, z], 1.15).length) continue
@@ -79,9 +81,9 @@ function back(w: World, s: State, p: V3): { at: V3; yaw: number } {
     const yaw = over > -0.1 ? Math.atan2(-(ox * k1 * 0.95 - oz * 0.3), -oz * k1 * 0.95 - ox * 0.3) : went
     const behind = (d: number): number => tallAt(w, x - Math.cos(yaw) * d, z + Math.sin(yaw) * d)
     if (behind(3.5) > 1.6 || behind(6.5) > 1.6 || !roomy(w, at, yaw)) continue
-    return again && flat(again.at, p) < flat(at, p) ? again : { at, yaw }
+    return { at, yaw }
   }
-  return again ?? path(w, p)
+  return path(w, p)
 }
 /** Where one looks from while he is in the clouds and she goes after him: from above the edge, over which he went, down to where that was. */
 function above(w: World, p: V3): V3 {
