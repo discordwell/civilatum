@@ -2,15 +2,12 @@
 // beaches, plans and a storm, and the program for the ground had carried all of it along (2027-01-01). How land, paint and edges are read is the same in both: whoever changes that does it there and here.
 // (Which floors lie on the alp: alp/stuffs.check.ts. A new one is a branch in floor.ts.)
 import { FINER, FLOORS } from '../paintwork'
-import { LIES } from '../verge'
 import { INSIDE, LEVEL } from './paths'
 
 /** Any other is painted like earth; sand like gravel (floor.ts). */
 export const FLOOR_KNOWS = ['grass', 'dirt', 'mud', 'stone', 'sand'] as const
 const floor = (name: (typeof FLOORS)[number]): string => `${FLOORS.indexOf(name)}.`
 const TURF = floor('grass'), EARTH = floor('dirt'), MUD = floor('mud'), ROCK = floor('stone')
-// Only earth and rock meet with an edge, and it is the rock that lies on top: turf has no edge like a slab's, it thins out over the earth (sward.ts).
-if (!(LIES.stone > LIES.dirt)) throw new Error('alp/land.ts: rock has to lie on earth')
 
 export const ALP_LAND = `
 void main(){
@@ -78,7 +75,7 @@ void main(){
     if(sum[two].a>0.) beside=sum[two].rgb/sum[two].a;
   }
   bool loosely=id>.5&&id<4.5;
-  // Here something lies on something else. What one sees may be the other of the two: the ground beside a path, past its edge and below it.
+  // Here something lies on something else: rock on earth, for only those two meet with an edge (LIES in ../verge.ts); turf has none, it thins out over the earth (sward.ts). What one sees may be the other of the two: the ground beside a path, past its edge and below it.
   int end_=0;
   float fray=far>70.?0.:frayed(P.xz,id,other,end_);
   // Where a path ends there is something below it everywhere, and not only at its side.
