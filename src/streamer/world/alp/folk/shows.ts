@@ -127,7 +127,8 @@ function before(s: State, w: World, g: Guide): { at: V3; exactly: boolean } {
 /** Where one should see her now. */
 export function wishOf(me: DawMe, s: State, w: World): Wish {
   const g = told(s).guide, { at } = s.ride
-  if (!g || me.does === 'leaves' || s.fall || s.held || s.hang) return { is: 'away' }
+  if (!g || me.does === 'leaves' || s.held) return { is: 'away' }
+  if (s.fall || s.hang) return { is: 'looks' }
   if (me.does === 'perches') return !g.stays && flat(at, g.sits) < HIS ? { is: 'away' } : { is: 'there', at: g.sits, stays: g.stays }
   if (me.does === 'comes' && g.left < HIS * 1.6) return { is: 'away' }
   if (me.does === 'comes' && flat(me.at, at) > COMES) return { is: 'there', at: me.from }

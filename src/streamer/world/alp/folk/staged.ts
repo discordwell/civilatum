@@ -22,6 +22,8 @@ export type Wish =
   | { is: 'waits'; on: readonly V3[] }
   /** There, and nowhere else; `stays`: whoever comes by. */
   | { is: 'there'; at: V3; stays?: boolean }
+  /** He lies there, or hangs: she sits where she is and looks, if she is not in the way. */
+  | { is: 'looks' }
   | { is: 'away' }
 
 /** How one sees her. */
@@ -141,6 +143,8 @@ function begins(p: Play, l: Lens, s: State, w: World, wish: Wish, h: readonly Bo
   p.comes = false
   p.lane = null
   if (wish.is === 'leads') p.way = s.ride.yaw + shown(p, wish.round)
+  // (When the lens jumps as he falls, she sits where she sat.)
+  if (wish.is === 'looks' && p.seat && p.is !== 'out') return go(p, fits(l, p.seat, h) ? 'sits' : 'out')
   p.seat = wish.is === 'there' ? wish.at : wish.is === 'waits' ? firstOf(l, w, wish.on, h) : wish.is === 'leads' ? perchOf(l, s, w, wish.way, wish.exactly, p.way, h, NEAR.at + NEAR.more) : null
   if (p.seat) {
     p.mid = over(p.seat)
@@ -174,6 +178,7 @@ function decides(p: Play, l: Lens, s: State, w: World, wish: Wish, h: readonly B
   // Once she is on her way out nothing calls her back, and when she is gone she is for a moment.
   if (p.is === 'goes') return
   if (wish.is === 'away') { if (p.is !== 'out') leaves(p, l); return }
+  if (wish.is === 'looks') { if (p.is === 'flies' || (p.is !== 'out' && !fits(l, p.seat!, h))) leaves(p, l); return }
   if (wish.is === 'there') return bell(p, l, s, wish.at, !!wish.stays, h)
   if (p.is === 'sits' && hides(l, p.mid)) go(p, 'out')
   const seated = p.is === 'sits' || p.is === 'lands', whole = !seated || fits(l, p.seat!, h, p.is === 'sits' ? p.yaw : undefined)
@@ -193,9 +198,19 @@ function decides(p: Play, l: Lens, s: State, w: World, wish: Wish, h: readonly B
   if (perch) return lands(p, l, s, perch)
   const lane = laneOf(l, s, w, p.way, wish.exactly, air, p.is === 'flies' ? p.lane : null)
   if (lane) return into(p, l, s, lane)
-  // Nowhere else: she waits where she sits until he is there. And in the air she stays for a while, for he passes most things in a second, and longer where something only hides her.
+  // Nowhere else: she waits where she sits until he is there.
   if (seated && whole && far > NEAR.last && off < 1) return
-  if (p.is === 'flies' && !(wish.exactly && p.vain > LOOKS) && (p.vain += LOOKS) < (w.solid.touch(p.mid, 1.9).length ? VAIN : VAIN * 2.5)) return
+  // And in the air she stays where she is, though something hides her: he passes most things in a second. Only what she would fly through, or a way that is not hers any more, drives her out.
+  if (p.is === 'lands') {
+    const a = l.see(p.mid)
+    p.lane = { k: Math.sign(a[0] - (air[0]!.left + air[0]!.right) / 2) || 1, y: a[1], far: Math.max(18, a[2]) }
+    return into(p, l, s, p.lane)
+  }
+  if (p.is === 'flies') {
+    const wrong = Math.abs(turn(bearing(s, p.mid) - p.way))
+    p.vain = w.solid.touch(p.mid, 1.9).length || wrong > (wish.exactly ? 0.3 : 1) ? p.vain + LOOKS : 0
+    if (p.vain < (wish.exactly ? LOOKS * 3 : VAIN)) return
+  }
   if (p.is !== 'out') leaves(p, l)
 }
 /** On the bell. Where one does not see it she is there without a word; far off she is small, and whoever turns his lens past her may. Nearer she is gone before she is in his way. */
@@ -299,16 +314,18 @@ function out(p: Play, l: Lens, dt: number): void {
 /** Off with a push, in a bow, and softly down onto it. On her way she keeps clear of him and, once she is whole, inside. */
 function down(p: Play, l: Lens, h: readonly Box[]): void {
   const to = over(p.seat!), u = clamp((p.tick - p.since) / 60 / p.long), d = sub(to, p.from), end: V3 = [d[0] * 0.5, -3, d[2] * 0.5], [a, b, c, e] = [1 - 3 * u * u + 2 * u ** 3, u - 2 * u * u + u ** 3, 3 * u * u - 2 * u ** 3, u ** 3 - u * u], bow = (1 + Math.min(4, len(d) * 0.12)) * 4 * u * (1 - u)
-  const mid = [0, 1, 2].map((k) => a * p.from[k]! + b * p.long * p.off[k]! + c * to[k]! + e * end[k]! + (k === 1 ? bow : 0)) as unknown as V3, [x, y, far] = l.see(mid), box = l.round(mid, reach(works(p), tucks(p)), held(p))
+  const mid = [0, 1, 2].map((k) => a * p.from[k]! + b * p.long * p.off[k]! + c * to[k]! + e * end[k]! + (k === 1 ? bow : 0)) as unknown as V3, [x, y, far] = l.see(mid), box = wider(l.round(mid, reach(works(p), tucks(p)), held(p)))
   if (p.comes && (inside(x, y, box) || u > 0.5)) p.comes = false
   const [nx, ny] = far > 2 && u < 0.8 ? keeps(x, y, box, h, !p.comes) : [x, y]
   p.mid = u >= 1 ? to : nx !== x || ny !== y ? l.put([nx, ny], far) : mid
   p.at = [nx, ny, far]
   if (u >= 1) { p.turns = 0; go(p, 'sits') }
 }
+/** Her wings beat, and the lens turns on meanwhile. */
+const wider = (b: Box): Box => ({ left: b.left * 1.1, right: b.right * 1.1, low: b.low * 1.1, top: b.top * 1.1 })
 /** A step in her lane. */
 function keepsLane(p: Play, l: Lens, him: V3, h: readonly Box[], dt: number): void {
-  const t = p.tick / 60, [x, y, far] = p.at, a = p.at, v = p.slides, b = l.round(p.mid, reach(works(p), tucks(p)), held(p)), head = h[0]!, mid = (head.left + head.right) / 2, lane = p.lane!, room = across(lane.k, lane.y, b, h) ?? [mid, mid], column = (q: number): boolean => q + b.right > head.left && q - b.left < head.right
+  const t = p.tick / 60, [x, y, far] = p.at, a = p.at, v = p.slides, b = wider(l.round(p.mid, reach(works(p), tucks(p)), held(p))), head = h[0]!, mid = (head.left + head.right) / 2, lane = p.lane!, room = across(lane.k, lane.y, b, h) ?? [mid, mid], column = (q: number): boolean => q + b.right > head.left && q - b.left < head.right
   let gx = clamp(towards(l, him, p.way, Math.max(far, 12)) + 0.02 * Math.sin(t * 0.9), room[0], room[1]), gy = lane.y, gf = lane.far + 0.8 * Math.sin(t * 0.7)
   // Over his head, and on her way to his other side, she is as high as that takes, and as far off; and she does not go there before she is.
   if (!lane.k || column(x + v[0] * 0.25) || (gx - mid) * (x - mid) < 0) {
@@ -354,12 +371,12 @@ function keeps(x: number, y: number, b: Box, h: readonly Box[], edge: boolean): 
 /** Hard at it as she rises and before she sits, and in between she sails; in her lane three or four strokes, and then she sails a little. */
 function works(p: Play): number {
   const t = (p.tick - p.since) / 60, u = clamp(t / p.long)
-  if (p.is === 'goes') return 0.85
+  if (p.is === 'goes' || p.comes) return 0.15
   if (p.is === 'lands') return 0.2 + 0.5 * (1 - smooth(u / 0.35)) + 0.45 * smooth((u - 0.62) / 0.3)
   return clamp(0.12 + 0.34 * smooth((Math.sin((p.tick / 60) * 1.9) + 0.25) * 2) + Math.max(0, p.slides[1]) * 0.3 + 0.4 * (1 - smooth(t / 0.5)), 0.1, 0.85)
 }
-/** As she comes down over the lens, and a little whenever she sails to a perch. */
-const tucks = (p: Play): number => { const t = (p.tick - p.since) / 60; return p.sweeps ? 1 - smooth((t - 0.35) / 0.5) : p.is === 'lands' ? 0.35 * Math.sin(Math.PI * clamp((t / p.long - 0.2) / 0.5)) : 0 }
+/** As she comes down over the lens; over every edge, like a stone, so that it cuts her for no longer than it has to; and a little whenever she sails to a perch. */
+const tucks = (p: Play): number => { const t = (p.tick - p.since) / 60; return p.is === 'goes' ? smooth(t / 0.15) * 0.8 : p.comes && !p.sweeps ? 0.8 : p.sweeps ? 1 - smooth((t - 0.35) / 0.5) : p.is === 'lands' ? 0.35 * Math.sin(Math.PI * clamp((t / p.long - 0.2) / 0.5)) : 0 }
 const held = (p: Play): Frame => at(standing([0, 0, 0], p.yaw), [0, 0, 0], 0, p.bank, p.nod)
 function shows(p: Play, l: Lens, s: State): Staged | null {
   if (p.is === 'out') return null

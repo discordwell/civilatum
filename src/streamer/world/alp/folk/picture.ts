@@ -13,7 +13,7 @@ const AIR: readonly V3[] = [as(3.35, 0.3, 0), as(2.3, 1.2, 0), as(-3.3, -0.35, 0
 const TIP = { ahead: 1.1, out: 6.9, rests: 0.7, beats: 3.9, tucked: 0.52 } as const
 export const STANDS: readonly V3[] = [as(-3.95, -1.6, 0), as(2.05, 0.6, 0), as(1.2, 1.4, 0), as(0.4, -2.85, 0.6), as(0.4, -2.85, -0.6), as(-1.2, -0.5, 0.95), as(-1.2, -0.5, -0.95)]
 /** In halves of the picture: as near to its edge as that she may come. */
-export const EDGE = 0.05
+export const EDGE = 0.075
 
 export type In = readonly [x: number, y: number]
 /** In the picture: where something begins and ends; or how far something reaches round its middle. */

@@ -179,6 +179,8 @@ if (shard) {
     for (const r of mine) console.log(row(r.from, r.looks, r.ticks, r.about, r.cuts, r.bells, r.leads, r.seen, r.gains))
     const sum = (f: (r: Ridden) => number): number => mine.reduce((a, r) => a + f(r), 0), looks = mine.flatMap((r) => r.looks), cuts = mine.flatMap((r) => r.cuts)
     console.log(row('all', looks, sum((r) => r.ticks), sum((r) => r.about), cuts, sum((r) => r.bells), sum((r) => r.leads), sum((r) => r.seen), sum((r) => r.gains)))
+    const every = sum((r) => r.ticks) / 30, all_ = (is: (l: Look) => boolean): string => ((looks.filter(is).length / every) * 100).toFixed(2)
+    console.log(`of all ${every.toFixed(0)} looks of these rides she covers him in ${all_((l) => l.on > 0.002)} %, touches him in ${all_((l) => l.near)} %, and the edge cuts her in ${all_((l) => l.out > TIP && l.out < 1 - TIP)} %; ${sum((r) => r.bells)} bells`)
     for (const does of new Set(looks.map((l) => l.does))) { const some = looks.filter((l) => l.does === does); console.log(row(`  ${does}`, some, sum((r) => r.ticks), some.length * 30, cuts.filter((c) => c.does === does), 0)) }
     if (v) for (const r of mine) {
       const [from, to] = [Number(process.env.FROM ?? 0) * 60, Number(process.env.TO ?? 1e9) * 60]
