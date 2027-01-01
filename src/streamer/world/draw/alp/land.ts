@@ -133,10 +133,10 @@ void main(){
   vec3 sward_=c;
   // Earth drinks the rain: it gets dark of it and holds little of the sky.
   if(WET>0.&&!turf){ gloss=WET*(soft_?.25:1.); c*=1.-.3*WET; }
-  // The groove he has left in what is soft.
+  // The groove he has left in what is soft. A path that many have trodden takes hardly a print: he only brushes the dust off it.
   if(soft_){
     float t_=trodden(P.xz,SAND_UP);
-    c*=1.-.38*smoothstep(.25,.75,t_)+.1*smoothstep(.05,.3,t_)*(1.-smoothstep(.3,.6,t_));
+    c*=1.-(id==${MUD}?.3:.1)*smoothstep(.25,.75,t_)+.1*smoothstep(.05,.3,t_)*(1.-smoothstep(.3,.6,t_));
   }
   vec3 paint_=c;
   if(slab){
