@@ -19,13 +19,13 @@ export const COCK: readonly [x: number, z: number] = [11, -163]
 export const OVER: readonly [x: number, z: number] = [-16, -131]
 
 /** A rack hay hangs on to dry: the middle of its ridge, the way that runs, half its length, half its width at the ground, and how high it is over the land there. */
-export interface Rack { id: string; at: readonly [x: number, z: number]; yaw: number; long: number; wide: number; high: number; /** He rides along its ridge: no pole sticks out of it there. */ ridden?: true }
+export interface Rack { id: string; at: readonly [x: number, z: number]; yaw: number; long: number; wide: number; high: number; /** He rides along its ridge: no pole sticks out of it there. */ ridden?: true; /** So much of its length is empty, at its far end: one sees its poles. */ bare?: number }
 export const RACKS: readonly Rack[] = [
   { id: 'high', at: [35, -223], yaw: -0.785, long: 13, wide: 10.6, high: 17.4, ridden: true },
   { id: 'near', at: [16, -207.6], yaw: -0.12, long: 8, wide: 6.2, high: 12 },
   { id: 'path', at: [60, -164], yaw: -0.2, long: 12, wide: 9.5, high: 17 },
-  { id: 'low', at: [83, -156], yaw: 0.55, long: 10, wide: 8.5, high: 15.5 },
-  { id: 'last', at: [52, -143], yaw: -0.05, long: 9.5, wide: 8, high: 14 },
+  { id: 'low', at: [83, -156], yaw: 0.55, long: 10, wide: 8.5, high: 15.5, bare: 0.12 },
+  { id: 'last', at: [52, -143], yaw: -0.05, long: 9.5, wide: 8, high: 14, bare: 0.42 },
 ]
 /** The plank from the hill up to the ridge of the highest. */
 export const PLANK = { from: [3.4, -251.2], wide: 1.62 } as const

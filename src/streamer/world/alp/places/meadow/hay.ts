@@ -67,13 +67,14 @@ export function rack(site: Site, r: Rack, seed: number): void {
   const ground = (a: number, c: number): number => { const [px, , pz] = place(f, [a, 0, c]); return site.land(px, pz) - y }
   // From one eave over the ridge to the other: v 0 to 1; how far out of the slope the hay hangs, more in its folds and over each pole.
   const n = Math.hypot(high, wide), out: V3 = [0, wide / n, high / n], low = (k: number, a: number): number => Math.max(EAVE + ground(a, k * wide * 0.7), 3) / high
+  const ends = long + 0.9, full = 1 - (r.bare ?? 0)
   const roof = (more: number, ragged: number) => (u: number, v: number): V3 => {
-    const k = v < 0.5 ? -1 : 1, a = (u * 2 - 1) * (long + 0.9), t = Math.abs(v * 2 - 1), foot = low(k, a) + ragged * 0.05 * hills(a / 1.7, k * 3 + seed, 7), h = 1 - t * (1 - foot)
+    const k = v < 0.5 ? -1 : 1, a = (u * 2 * full - 1) * ends, t = Math.abs(v * 2 - 1), foot = low(k, a) + ragged * 0.05 * hills(a / 1.7, k * 3 + seed, 7), h = 1 - t * (1 - foot)
     const over = smooth(1 - t * 5), lumps = 0.55 * hills(a / 4.1 + seed, h * 5 + k * 4, 5) + 0.3 * hills(a / 1.3, h * 13 + k * 9, 6) + 0.35 * Math.sin(h * high * 1.25 + 1)
     const q = (THICK + lumps) * more * (1 - 0.35 * over) * (0.75 + 0.25 * smooth(t * 1.6)), belly = 0.9 * Math.sin(t * Math.PI) * more
     return [a + 0.25 * hills(h * 6, a + seed, 8), h * high + out[1] * (q + belly) * (1 - over) + over * (q + 0.35), k * ((1 - h) * wide + out[2] * (q + belly) * smooth(t * 6))]
   }
-  const world = (g: Coat): Coat => (u, v) => place(f, g(u, v)), outer = world(roof(1, 1)), inner = world(roof(0.12, 1.6)), area = long * 2 * n * 2
+  const world = (g: Coat): Coat => (u, v) => place(f, g(u, v)), outer = world(roof(1, 1)), inner = world(roof(0.12, 1.6)), area = long * 2 * n * 2 * full
   const poles = (s: Sink): void => {
     let i = seed * 17
     const stick = (a: V3, b: V3, r0: number, r1: number, c: RGB = each(GREY, i, 0.2)): void => { const { f: g, half } = between(place(f, a), place(f, b)); pole(s, g, { half, r: [r0, r1], c, seed: i++, sides: 8, crook: 0.35, knots: 4 }) }
@@ -87,7 +88,7 @@ export function rack(site: Site, r: Rack, seed: number): void {
   }
   const hay = (s: Sink, fine: number): void => {
     // Its lower edge and what is under the ridge from inside are dark.
-    coat(s, outer, { nu: Math.round(long * 1.5 * Math.min(1, fine * 1.6)), nv: fine > 0.5 ? 30 : 14, many: Math.round(area * 9 * fine), long: 2.6, seed, wild: 0.75, wide: fine > 0.5 ? 0.036 : 0.11 })
+    coat(s, outer, { nu: Math.round(long * full * 1.5 * Math.min(1, fine * 1.6)), nv: fine > 0.5 ? 30 : 14, many: Math.round(area * 9 * fine), long: 2.6, seed, wild: 0.75, wide: fine > 0.5 ? 0.036 : 0.11 })
     coat(s, inner, { under: true, nu: 10, nv: 10, many: Math.round(area * 0.9 * fine), long: 2, seed: seed + 50, wide: 0.05, deep: () => 0.9 })
     // At its eaves it hangs down in locks, and out over both ends.
     for (let q = 0; q < area * 1.7 * fine; q++) {

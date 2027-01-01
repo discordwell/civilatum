@@ -7,7 +7,12 @@ import { DT, clamp } from './tuning'
 
 // The tower on his head. Each hat sways against the one below it: `sway` is how far, ahead and to the right, in metres.
 
-const NEAR = 1.8
+/** Those on his head, from the bottom up: none while they hang on his back. Whoever asks how high he is, or where somebody sits, asks here and not `s.hats`. */
+export const onHead = (s: State): readonly string[] => (s.slung?.back ? [] : s.hats)
+/** Ticks in which they slip onto his back, and in which they are back on his head; so long he waits until whoever has sat there is out of the way. */
+export const SLIPS = 26, FLICKS = 34, WAITS = 40
+
+const NEAR = 1.8, AWAY = 7
 /** One that has to be climbed to lies at his feet, or at most so much higher. */
 const UP_THERE = 0.6
 
@@ -24,23 +29,66 @@ export function hatAt(w: World, s: State, h: HatSpot): V3 | null {
 export function take(s: State, hat: string, at: V3): void {
   if (s.found.includes(hat)) return
   s.found.push(hat)
+  puts(s, hat, at)
+}
+function puts(s: State, hat: string, at: V3): void {
   s.hats.push(hat)
   s.sway.push([0, 0])
   s.swayV.push([0, 0])
   if (s.ride.kind === 'wheel') delight(s.ride, 1)
   say(s, 'hat', 4, at, 1, hat)
 }
+/** The lowest of them stays where he has just found another: that lay at the place of `spot`. */
+function lays(s: State, spot: string): void {
+  const hat = s.hats.shift()!
+  s.sway.shift()
+  s.swayV.shift()
+  s.laid = { ...s.laid, [spot]: { hat, tick: s.tick, near: true } }
+}
+/** He comes back with more than he wears here, from another day or out of a game that was saved when the tower had no end: the last ones he has on, and the others lie where he had found them. */
+export function wearsLast(s: State, most: number): void {
+  if (s.hats.length <= most) return
+  const less = s.hats.splice(0, s.hats.length - most)
+  s.sway.splice(0, less.length)
+  s.swayV.splice(0, less.length)
+  s.laid = { ...s.laid, ...Object.fromEntries(less.map((hat) => [hat, { hat, tick: -1e6, near: false }])) }
+}
 
 export function stepHats(w: World, s: State): void {
-  const r = s.ride
+  const r = s.ride, most = w.map.wears
+  if (most) wearsLast(s, most)
   if (!s.fall && !s.auto) for (const h of w.hats) {
-    if (s.found.includes(h.hat)) continue
+    const laid = s.laid?.[h.hat]
+    if (s.found.includes(h.hat) && !laid) continue
     const at = hatAt(w, s, h)
-    if (!at || Math.abs(at[0] - r.at[0]) > NEAR || Math.abs(at[2] - r.at[2]) > NEAR) continue
+    // What he has just laid down he does not pick up again before he has been away.
+    if (laid?.near) laid.near = !!at && Math.hypot(at[0] - r.at[0], at[2] - r.at[2]) < AWAY
+    if (!at || laid?.near || Math.abs(at[0] - r.at[0]) > NEAR || Math.abs(at[2] - r.at[2]) > NEAR) continue
     if (at[1] < r.at[1] - 1 || at[1] > r.at[1] + (h.climb ? UP_THERE : 4.2) || (h.climb && r.kind === 'wheel' && r.air > 0)) continue
-    take(s, h.hat, at)
+    if (laid) puts(s, laid.hat, at)
+    else take(s, h.hat, at)
+    if (most && s.hats.length > most) lays(s, h.hat)
+    else if (laid) delete s.laid![h.hat]
   }
+  if (most) slings(s)
   sways(s)
+}
+/** Somebody gets on: onto his back with them, before he sits. He has got off: a moment later he flicks them up over his head, and is pleased with himself. */
+function slings(s: State): void {
+  const it = s.slung
+  if (s.rider) {
+    if (it?.back) delete it.free
+    else s.slung = { back: true, tick: s.tick }
+  } else if (it?.back && !s.fall) {
+    it.free ??= s.tick
+    if (s.tick - it.free < WAITS) return
+    s.slung = { back: false, tick: s.tick }
+    if (s.hats.length && s.ride.kind === 'wheel') delight(s.ride, 1)
+  } else if (it && !it.back && s.tick - it.tick === FLICKS && s.hats.length) {
+    // They come down on his head, and give.
+    for (const v of s.swayV) v[0] += 1.8
+    say(s, 'plop', 1, s.ride.at, 0.5)
+  }
 }
 
 const T = { stiff: 62, less: 0.1, damp: 2.6, nod: 0.022, most: 0.8, jolt: 1.6 }
@@ -84,4 +132,4 @@ function sways(s: State): void {
 }
 
 /** How high it all is above his own head, in metres: hats, and who sits on them. */
-export const towerHigh = (s: State): number => s.hats.reduce((high, id, i) => high + rises(hatOf(id), i < s.hats.length - 1 ? hatOf(s.hats[i + 1]) : undefined) / (1 + 0.052 * i), 0) + (s.load?.tall ?? 0)
+export const towerHigh = (s: State): number => onHead(s).reduce((high, id, i, all) => high + rises(hatOf(id), i < all.length - 1 ? hatOf(all[i + 1]!) : undefined) / (1 + 0.052 * i), 0) + (s.load?.tall ?? 0)
