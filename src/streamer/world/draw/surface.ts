@@ -623,7 +623,9 @@ void main(){
 #if AS_ALP
   // A leaf and a petal are thin: what lies on the other side of them does not stand in their own shadow.
   bool thin_=alp_==A_LEAF||alp_==A_PETAL;
-  float sun=storm?1.:sunbeam(at,thin_&&dot(n,key)<0.?-n:n);
+  // Asked where the thing itself is, and not where each of its fibres looks: those lay in shadows of their own, as dark flecks.
+  vec3 plain_=alp_>0?N/max(length(N),.00001):n;
+  float sun=storm?1.:sunbeam(thin_?at+key*.14:at,thin_&&dot(plain_,key)<0.?-plain_:plain_);
 #else
   float sun=storm?1.:sunbeam(at,stud.y<1.||stud.z<1.?vec3(0.,1.,0.):n)*stud.y;
 #endif
