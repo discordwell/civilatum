@@ -373,6 +373,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       p.int('nearDeep', SLOTS.metres)
     }
     if (p.at('clouded_')) k.alp().laps(p)
+    if (p.at('bounced')) k.bounce.bind(p)
     if (p.at('above')) {
       bindTexture(gl, 12, k.above.picture)
       p.int('above', 12)
@@ -780,6 +781,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const seen: Seen = { texels: dark.texels, pixel: (2 * view.high) / height / finer, fine, over: k.above.over, reading }
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     const alp = style === 'alp' ? k.alp() : null, hour = look.hour?.at ?? 0
+    alp?.back(...k.bounce.much())
     alp?.other(hour, s.tick / 60, eye.at)
     // In its shadow a thing is no finer than it is itself.
     dark.draw((what, vp, how, moving, { piece, ...only } = {}) => standing(what, k, dark.flat, vp, eye.at, { ...how, grain: [how.grain?.[0] ?? 0, grain] }, moving, k.wind.calm, piece, undefined, only), was)
@@ -902,6 +904,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const css = canvas.clientWidth || canvas.width
     if (drawnWith(gl) > knew) pace.news()
     if (look.inset) mirror(k, set, w, s, look, sky, dark, canvas.width / css)
+    if (alp) k.bounce.follow(w, s, look, k.map!.crown.grown)
     cost.ms = performance.now() - begun
     return shotOf(eye, view, css, canvas.clientHeight || canvas.height)
   }

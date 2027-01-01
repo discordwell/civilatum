@@ -33,6 +33,7 @@ layout(std140) uniform Alp {
   vec4 alpCool;      // what goes before the sun: how much of it that takes, 0: nothing does; metres from its front to its end; where its edge bulges; how much of the sun is gone where the eye is
   vec4 alpHeap;      // the sun on the clouds that stand over the peaks
   vec4 alpWander;    // the shades of all the other clouds, far off: how far they have gone, in kilometres, x and z; how much of them there is; how near the cloud is to the sun, 1: before it
+  vec4 alpBack;      // how much there is of the light that comes back from everything (bounce/), 0 to 1: until then it is guessed; and how strong it is (bounce/index.ts, STRONG)
 };
 const vec4 ALP_SEA=vec4(${SEA.level}.,${SEA.swing}.,1./${SEA.tile}.,0.);
 /** How far inland a point is, and below nothing how far out over the clouds: near enough for a mist. */
@@ -87,7 +88,7 @@ vec3 alpFoot(vec3 d){
 }
 `
 const RIMS = 48
-export const FLOATS = (HEIGHTS * 3 + 14 + RIMS / 4) * 4
+export const FLOATS = (HEIGHTS * 3 + 15 + RIMS / 4) * 4
 
 /** So much brighter than one scattering makes it, from the horizon up: between the gold and the blue it has to be pale, or the two of them make a brown. */
 const LIFT = [1, 1.25, 1.8, 2.4, 2.6] as const
@@ -118,12 +119,14 @@ export function alpAir(gl: GL) {
     const a = (i / RIMS) * 2 * Math.PI
     d[(HEIGHTS * 3 + 8) * 4 + i] = edge(Math.cos(a) * 200, Math.sin(a) * 200) + 200
   }
+  const o = HEIGHTS * 3
   let was = NaN
   return {
+    /** The light that comes back: how much of it there is, and how strong it is (bounce/index.ts). */
+    back(much: number, strong: V3): void { d.set([much, ...strong], (o + 14 + RIMS / 4) * 4) },
     /** `at`: the hour. `seconds`: how long the clouds have drifted. `eye`: where from. `seen`: 1 if the sea has been drawn for the eye that looks now; `size`: one over the width and the height of its picture. */
     set(at: number, seconds: number, eye: V3, seen: number, size: readonly [number, number] = [0, 0]): void {
       const put = (i: number, v: RGB | readonly number[], last: number): void => { d.set(v, i * 4); d[i * 4 + 3] = last }
-      const o = HEIGHTS * 3
       if (at !== was) {
         const a = airAt(at)
         table(a).forEach((c, i) => put(i, c, 0))

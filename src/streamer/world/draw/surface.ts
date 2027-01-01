@@ -301,7 +301,8 @@ void main(){
   bool thin_=MAY_GROWN&&S==${ALP.grown}.||MAY_LEAFY&&(S==${ALP.leaf}.||S==${ALP.petal}.);
   bool under_=MAY_WOODS&&S==${ALP.gill}.;
   sunHere=sunbeam(under_?P+vec3(key.x,max(key.y,.3),key.z)*2.6:thin_?P+key*.12:P,under_?vec3(0.,1.,0.):thin_&&dot(by_,key)<0.?-by_:by_);
-  roundHere=about(P,by_);
+  // (Some shapes look away from whoever stands before them, as the vault of the cellar does. What comes back is asked on the side one sees.)
+  roundHere=about(P,dot(by_,P-eye)>.05*length(P-eye)?-by_:by_);
 #endif
 #if OF==5
   grown();
@@ -699,8 +700,8 @@ void main(){
   r.a*=stud.z;
 #if AS_ALP
   sun*=beamA;
-  // What its neighbours throw at it has some of their colour, and not all.
-  r.rgb=mix(vec3(bright(r.rgb)),r.rgb,.55);
+  // What its neighbours throw at it has some of their colour, and not all; less of it where that is only guessed.
+  r.rgb=mix(vec3(bright(r.rgb)),r.rgb,mix(.55,.68,alpBack.x));
   r*=openA;
 #endif
 #ifdef HERO

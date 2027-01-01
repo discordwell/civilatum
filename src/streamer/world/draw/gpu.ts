@@ -255,7 +255,7 @@ function makes(gl: GL, vert: string, frag: string, defines: readonly string[], w
     : `the painter (${defines.at(-1)}): ${[...parts.map((p) => gl.getShaderInfoLog(p)), gl.getProgramInfoLog(id)].join(' ').replace(/\s+/g, ' ')}`)
   /** Two of its pictures in one slot: nothing complains of that, and one of them is read as the other. On the alp the turf had taken the tiles of stone and timber for the map of what grows where (2027-01-01). Asked of whoever has drawn. */
   const shared = (): string | null => {
-    const kinds: number[] = [gl.SAMPLER_2D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_2D_SHADOW], lies = new Map<number, string>()
+    const kinds: number[] = [gl.SAMPLER_2D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_3D], lies = new Map<number, string>()
     for (let i = 0; i < gl.getProgramParameter(id, gl.ACTIVE_UNIFORMS); i++) {
       const { name, type } = gl.getActiveUniform(id, i)!
       // What nobody has laid anywhere (a forest, where there is none) only seems to be in the first slot.
