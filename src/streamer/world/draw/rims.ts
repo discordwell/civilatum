@@ -84,6 +84,7 @@ export function rims(gl: GL) {
         gl.depthFunc(gl.ALWAYS)
         // In the stencil he is 1 (paint.ts).
         gl.enable(gl.STENCIL_TEST)
+        gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP)
         for (const his of [0, 1]) {
           gl.stencilFunc(gl.EQUAL, his, 1)
           gl.uniform1f(p.at('his'), his)
