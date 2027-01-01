@@ -209,11 +209,11 @@ Everything of it lies on one table: `?game=streamer&only=world&map=alp.samples&s
 | the end of a log, fresh | `cut` | the lids of a `tube` (its middle is the heart), or a flat piece |
 | a roof | `shingle` | One large sloping plane: rows, gaps, the shadow of each row on the next are painted, 4.5 to a row, 2.5 wide. Whatever is smaller than 6.8 is one single shingle: lay a row of those along the eaves, for there one sees that it is thick |
 | a trunk | `bark` | a `tube` from the foot up, wider at the foot |
-| a boulder; a wall; a flagstone | `rock`; `wall`; `flag` | `rock` on anything, best on a `lump`. `wall` is laid stones with joints, for large upright faces; single stones that one can count are `rock`. `flag` is one worn stone, without joints |
+| a boulder; a wall; a flagstone | `rock`; `wall`; `flag` | `rock` on anything, best on a `lump`. `wall` is laid stones with joints, 2 to 2.4 m to a course, for large faces: upright ones, and bent ones as a tower or a vault, whose courses run level and stack round the arch. Do not model its stones as well, only how the whole of it bulges; single stones that one can count are `rock`. `flag` is one worn stone, without joints |
 | moss, heaped earth | `moss`, `soil` | any soft shape |
 | brass, iron, tin | `brass`, `iron`, `tin` | round shapes: a flat one shows one piece of sky. Bright where it bends most and looks up |
 | hay and straw, rope | `straw`, `rope` | along the shape. Loose ends as thin tubes of `stalk`. A rope is a round tube or `skin`: three strands are painted round it |
-| petal, leaf, stalk | `petal`, `leaf`, `stalk` | Two skins back to back, 1.5 cm apart: the sun comes through. A leaf's middle rib is yours, its veins are painted |
+| petal, leaf, stalk | `petal`, `leaf`, `stalk` | Two skins back to back, a centimetre or two apart: the sun comes through. A leaf's middle rib is yours, its veins are painted |
 | fruit, mushroom; egg, snail; pot; horn, hoof, beak | `skin`; `shell`; `clay`; `horn` | round |
 | fleece, felt; ox; cat; bird | `wool`; `hide`; `fur`; `feather` | For what lies still. Whoever lives is a figure of the workshop (`cast/craft/`) and has its stuffs |
 | old snow; ice; a drop; a flame | `snow`; `ice`; `dew`; `glow` | a drop is a flat ball; it shows the sky upside down |

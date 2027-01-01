@@ -23,7 +23,7 @@ export const TILES = {
   /** Stones laid on one another; and flags laid beside one another. Blue is the number of the stone, alpha how far in from its edge. */
   wall: [9, 6, 1.6, 0, 1],
   flags: [24, 24, 0.4, 0, 1],
-  moss: [1.8, 1.8, 1.4, 0, 0.16],
+  moss: [2.4, 2.4, 1.5, 0, 0.16],
   soil: [4.5, 4.5, 0.8, -0.08, 0.08],
   /** Pebbles, close together: blue is the number of each. */
   pebbles: [3, 3, 1.3, 0, 0.16],
@@ -295,14 +295,16 @@ const PAINTED: Record<Tile, string> = {
   return vec3(h,c.w,clamp(d/1.2*.75+.25,0.,1.));`,
 
   moss: `
-  // Cushions, and out of each stand small stars.
-  vec2 w=vec2(rough(p,ivec2(5),3),rough(p,ivec2(5),8))-.5, to, t2;
-  vec4 a=cells(p+.06*w,ivec2(5),12,to), b=cells(p+.02*w,ivec2(23),13,t2), c=cells(p,ivec2(47),19);
-  float dome_=sqrt(max(1.-a.x*a.x*1.1,0.));
-  float an=atan(t2.y,t2.x), star=(1.-smoothstep(.05,.62,b.x))*(.55+.45*cos(an*6.+b.w*6.28));
-  float tip_=1.-smoothstep(.0,.5,c.x);
-  float h=.085*dome_*(.6+.4*a.z)+.035*star*(.5+.5*b.z)+.012*tip_;
-  return vec3(h,.18+.28*dome_*(.7+.3*a.w)+.34*star+.2*tip_*c.w,-1.);`,
+  // Cushions, deep between them; and out of each stand stars, none as large as the next, some still closed, and over them the brown stalks of its fruit.
+  vec2 w=vec2(rough(p,ivec2(5),3),rough(p,ivec2(5),8))-.5, to, t2, t3;
+  vec4 a=cells(p+.09*w,ivec2(4,5),12,to), b=cells(p+.03*w,ivec2(27),13,t2), c=cells(p+.02*w+.31,ivec2(41),19,t3);
+  float dome_=sqrt(max(1.-a.x*a.x*1.15,0.))*smoothstep(0.,.22,a.y+.04);
+  float an=atan(t2.y,t2.x), am_=atan(t3.y,t3.x), wide_=.34+.36*b.z, open_=.25+.75*b.w;
+  float star=(1.-smoothstep(wide_*.1,wide_,b.x))*mix(1.,.5+.5*cos(an*(5.+floor(b.z*3.))+b.w*6.28),open_*.8);
+  float small=(1.-smoothstep(.04,.2+.36*c.z,c.x))*mix(1.,.5+.5*cos(am_*5.+c.w*6.28),.7)*step(.25,c.w);
+  float fuzz=rough(p,ivec2(70),23);
+  float h=.1*dome_*(.55+.45*a.z)+.036*max(star*(.4+.6*b.z),small*.8)+.014*fuzz;
+  return vec3(h,.08+.3*dome_*(.6+.4*a.w)+.34*max(star*(.55+.45*b.w),small*.75)+.26*(fuzz-.35),-1.);`,
 
   soil: `
   // Trodden, dried, trodden again: crumbs, a few small stones that have come up, and hair cracks where it has dried.
@@ -407,7 +409,8 @@ void main(){
   // The steepest are as steep as they can be, and none of them lies.
   slope/=max(1.,length(slope));
   vec2 g=GOES[layer];
-  color=clamp(vec4(slope*.5+.5,me.y,me.z<0.?(me.x-g.x)/(g.y-g.x):me.z),0.,1.);
+  // Without a height of its own (from 0 to 0) it is always a mask, also where that dips below nothing: pale patches on every log (2026-12-31).
+  color=clamp(vec4(slope*.5+.5,me.y,me.z<0.&&g.y>g.x?(me.x-g.x)/(g.y-g.x):me.z),0.,1.);
 }`
 
 /** Points on a side. All seventeen are 24 MB on the card, with the smaller copies. */

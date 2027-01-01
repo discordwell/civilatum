@@ -1,4 +1,4 @@
-import { add, atIn, cross, dice, dirIn, facing, hex, mul, sub, tube, turned, unit, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { add, atIn, box, cross, dice, dirIn, facing, hex, mul, sub, tube, turned, unit, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { axes } from '../draw/alp/axes'
 import { hills } from '../land/noise'
 import type { MapDef, Paint, Place, Prop, Site } from '../types'
@@ -90,7 +90,9 @@ const SAMPLES: Record<string, Sample> = {
   board: { x: -25, z: -15, far: 11, high: 9, solid: true, draw(s, f) {
     for (let i = 0; i < 6; i++) {
       const g: Frame = { o: atIn(f, [(i - 2.5) * 3.04, 4.5 + 0.3 * dice(i) - 0.15, 0.1 * dice(i + 7)]), x: dirIn(f, unit([0.006 * (dice(i + 3) - 0.5), 1, 0])), y: dirIn(f, unit([-1, 0, 0.03 * (dice(i + 5) - 0.5)])), z: f.z }
-      timber(s, g, [4.6 + 0.25 * dice(i + 1), 1.48, 0.21], i === 3 ? LARCH : OLD, ALP.board, i * 7, 0.012)
+      // Hewn ones, and two that are nothing but a box: those have their nails by themselves.
+      if (i === 1 || i === 4) box(s, g, [4.7, 1.48, 0.21], OLD, ALP.board)
+      else timber(s, g, [4.6 + 0.25 * dice(i + 1), 1.48, 0.21], i === 3 ? LARCH : OLD, ALP.board, i * 7, 0.012)
     }
     for (const y of [1.6, 7]) timber(s, { ...f, o: atIn(f, [0, y, -1.1]) }, [9.4, 0.8, 0.8], OLD, ALP.beam, y)
   } },
@@ -234,7 +236,9 @@ const SAMPLES: Record<string, Sample> = {
     skin(s, 20, 90, (u, v) => {
       const a = v * Math.PI * 2 * 2.8, k = 0.09 + 0.91 * v ** 2.1, b = u * Math.PI * 2, R = 0.62 * k, r = 0.44 * k
       return atIn(f, [-Math.cos(a) * (R + r * Math.cos(b)) - 0.2, 0.96 + Math.sin(a) * (R + r * Math.cos(b)), 0.5 * (1 - k) + r * Math.sin(b)])
-    }, (u, v) => (Math.abs(u - 0.02) < 0.06 || Math.abs(u - 0.25) < 0.05 ? hex(0x6e4526) : v > 0.97 ? hex(0xe8d9bb) : hex(0xc8a067)), ALP.shell)
+    }, (u, v) => (Math.abs(u - 0.02) < 0.06 || Math.abs(u - 0.25) < 0.05 ? hex(0x6e4526) : hex(0xc8a067)), ALP.shell)
+    // Nobody is at home: its mouth is dark.
+    { const a = Math.PI * 2 * 2.8; lump(s, { ...f, o: atIn(f, [-Math.cos(a) * 0.62 - 0.2, 0.96 + Math.sin(a) * 0.62 + 0.05, 0]) }, [0.41, 0.2, 0.41], hex(0x24160e), ALP.skin, 2, 0, 18) }
     skin(s, 30, 20, (u, v) => { const a = u * Math.PI * 2, t = v * Math.PI, r = Math.sin(t) * (0.38 + 0.05 * Math.cos(t)); return atIn(f, [1.5 - Math.cos(t) * 0.5, 0.4 + Math.cos(a) * r, 0.5 - Math.sin(a) * r]) }, hex(0xe3c7a4), ALP.shell)
   } },
   clay: { x: 32, z: 27, far: 6, high: 3, draw(s, f) {
@@ -252,7 +256,8 @@ const SAMPLES: Record<string, Sample> = {
   } },
   wool: { x: -31, z: 35, far: 6, high: 3, draw(s, f) {
     skin(s, 44, 26, (u, v) => { const a = u * Math.PI * 2, t = v * Math.PI, r = 1.35 * (1 + 0.012 * Math.sin(a * 22 + t * 9)); return atIn(f, [Math.sin(t) * Math.cos(a) * r, 1.32 - Math.cos(t) * r, Math.sin(t) * Math.sin(a) * r]) }, hex(0xb8473a), ALP.wool)
-    lump(s, within(f, at(3, 0.95, 0.3, 0.6)), [1.7, 1.15, 1.3], WHITE, ALP.wool, 6, 0.34, 36)
+    // A fleece, rolled up as it came off the sheep.
+    skin(s, 46, 26, (u, v) => { const a = u * Math.PI * 2, t = v * Math.PI, x = Math.sin(t) * Math.cos(a), y = -Math.cos(t), z = Math.sin(t) * Math.sin(a), k = 1 + 0.16 * hills(x * 2.3 + 5, z * 2.3 + y, 6) + 0.08 * hills(x * 5, z * 5 + y * 4, 7); return atIn(f, [3 + x * 1.7 * k, 1 + Math.max(y, -0.8) * 1.15 * k, 0.3 + z * 1.35 * k]) }, WHITE, ALP.wool)
   } },
   hide: { x: -21, z: 35, far: 7, high: 3, draw(s, f) {
     // The back of an ox, as he sees it when he rolls by.
