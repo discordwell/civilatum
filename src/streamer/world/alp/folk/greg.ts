@@ -115,8 +115,6 @@ const RIBBON: readonly (readonly [p: V3, half: number])[] = (() => {
 
 export function greg(g: Lies): Actor<Me> {
   const f = frameOf(g)
-  /** His hulk, from his rump to his chest, a little less than he is all round: three boxes on the ground. */
-  const HULK: Body[] = ([[-9, 2.6, 4], [-3, 3.4, 5.2], [4.6, 4.2, 4.6]] as const).map(([x, half, wide]) => { const high = (topAt(Math.min(x, 3.4)) - 1.4) / 2; return { shape: 'box', f: turned(atIn(f, [x, high, 0]), g.yaw), half: [half, high, wide], floor: 'cloth' } })
   return {
     id: ID, at: add(g.at, [0, 12, 0]), wakes: 320, seen: 900,
     begin: () => ({ chews: 0, side: 1, stops: 0, left: 24, turn: 0, nod: 0, earR: 0, earL: 0, fly: -999, where: 0, hears: -999, rang: 0, to: 1, on: -999, at: 0, t: 0 }),
@@ -174,8 +172,6 @@ export function greg(g: Lies): Actor<Me> {
       for (const [q, r] of [[between(neck, throat, 0.35), 3], [between(neck, throat, 1), 2.6], [between(poll, nose, 0.05), 2.3], [between(poll, nose, 0.45), 1.8], [between(poll, nose, 0.85), 1.4]] as const) out.push({ shape: 'ball', f: turned(atIn(f, q), g.yaw), half: [r, r, r], floor: 'cloth' })
       return out
     },
-    // The lens goes round him, and not into him: what one stands on is only his back.
-    hides: () => HULK,
     where: () => add(g.at, [0, 12, 0]),
   }
 }
