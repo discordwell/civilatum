@@ -1,12 +1,14 @@
 // What the light that comes back from everything takes, in Node and with one hand: node node_modules/tsx/dist/cli.mjs src/streamer/world/draw/alp/bounce/bounce.check.ts [save=<file>]
-// The alp is laid, settled and learnt as on the page (index.ts), and a part of its bricks is worked out. Run it after you have built something large: there is room for so many bricks and no more. `save` writes down what is laid, for the tests in rust/src/points.rs that look at the real alp.
+// The alp is laid, settled and learnt as on the page (index.ts), and a part of its bricks is worked out. Run it after you have built something large: there is room for so many bricks and no more. `save` only writes down what is laid, for the tests in rust/src/points.rs that look at the real alp.
 // (The crown of the apple tree is not in it: only the painter has that. It takes some four hundred bricks.)
+import { Sink } from '../../../../deadwatch/ending/mesh'
 import { alp } from '../../../alp/map'
 import { buildNow } from '../../../land/build'
 import { machine, plans } from '../../../rust'
 import { JOBS } from '../../../rust/jobs'
+import { keepsRough, roughOf, shaped } from '../../shapes'
 import { cubes, ROOMS, sizeOf } from './card'
-import { eyes, feed, gaps, ROOM, wishes } from './feed'
+import { eyes, feed, gaps, ROOM, triangles, wishes } from './feed'
 
 const run = <T>(g: Generator<unknown, T>): { it: T; longest: number; took: number } => {
   let [longest, took] = [0, 0]
@@ -24,7 +26,10 @@ const timed = async <T>(what: string, work: () => T | Promise<T>): Promise<T> =>
   return it
 }
 const w = buildNow(alp), { land } = w, him = [8, 24, -31] as const, one = await machine(await plans())
-const seen = run(eyes(w)), list = run(feed(w, him))
+// As the painter makes them, before the first picture.
+keepsRough(triangles)
+for (const { prop } of w.copies) run(shaped(new Sink(), prop, []))
+const seen = run(eyes(w)), list = run(feed(w, him, roughOf))
 await JOBS.begin(one, { room: ROOM, gaps: gaps(), eyes: seen.it })
 await timed('the land is laid', () => JOBS.land(one, { y: land.y, tint: land.tint, side: land.side, cell: land.cell, half: land.half, part: [-1e4, -1e4, 1e4, 1e4] }))
 let [bytes, rust] = [0, 0]
@@ -40,7 +45,8 @@ console.log(`${list.it.length} pieces, ${MB(bytes)}, are laid: ${ms(rust)}`)
 const all = await timed('all of it is settled', () => JOBS.settle(one, { last: true, eyes: seen.it }))
 console.log(`  ${MB(all.size)} for everybody to learn; whoever lays has ${MB(one.memory.buffer.byteLength)}, and is begun anew afterwards`)
 const save = process.argv.find((a) => a.startsWith('save='))
-if (save) (await import('node:fs')).writeFileSync(save.slice(5), Buffer.from(await all.arrayBuffer()))
+if (save) for (const [end, what] of [['', await all.arrayBuffer()], ['.eyes', seen.it.buffer], ['.wishes', wishes().buffer]] as const) (await import('node:fs')).writeFileSync(save.slice(5) + end, Buffer.from(what as ArrayBuffer))
+if (save) process.exit()
 const hand = await machine(await plans()), plan = (await timed('it is learnt', () => JOBS.learn(hand, { room: ROOM, all, wishes: wishes(), eyes: seen.it })))!
 const sizes = [0, 0, 0, 0]
 for (const b of plan.bricks) sizes[sizeOf(b)]!++

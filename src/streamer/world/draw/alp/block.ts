@@ -26,7 +26,7 @@ layout(std140) uniform Alp {
   vec4 alpRim[12];   // how far out the edge of the pasture is, every seven degrees and a half from the east over the south
   vec4 alpSize;      // one over the width and the height of the picture that is drawn
   vec4 alpDrift;     // how far the clouds have gone, x and z; how much comes up over the edge; 1 if there is a picture of the sea for this eye
-  vec4 alpBack;      // how much there is of the light that comes back from everything (bounce/), 0 to 1: until then it is guessed; how strong it is, how dark the shade, and what is left in the darkest corner
+  vec4 alpBack;      // how much there is of the light that comes back from everything (bounce/), 0 to 1: until then it is guessed; and how strong it is (bounce/index.ts, STRONG)
 };
 const vec4 ALP_SEA=vec4(${SEA.level}.,${SEA.swing}.,1./${SEA.tile}.,0.);
 /** How far inland a point is, and below nothing how far out over the clouds: near enough for a mist. */

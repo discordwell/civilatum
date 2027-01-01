@@ -308,7 +308,7 @@ mod tests {
     /// As the shader asks (draw/alp/bounced.ts): at a place of the map a little before the thing, by the way it faces.
     fn asked(lit: &mut Lit, (plan, bricks, whose): &All, p: V3, n: V3) -> [f32; 4] {
         let low = lit.world.is.room.low;
-        let size = plan.size_at([0, 1, 2].map(|a| ((p[a] - low[a]) / SQUARE).floor() as i32)).unwrap();
+        let size = plan.size_at([0, 1, 2].map(|a| ((p[a] + n[a] * 0.7 - low[a]) / SQUARE).floor() as i32)).unwrap();
         let off = 0.3 + 0.4 * (1 << SIZES[size as usize]) as f32;
         let q = [0, 1, 2].map(|a| p[a] + n[a] * off - low[a]);
         let c = q.map(|v| (v / SQUARE).floor() as i32);
@@ -427,6 +427,11 @@ mod tests {
         assert!(one == other);
     }
 
+    /// Where points are wanted in it, as the page has it.
+    fn the_alps_plan() -> (Vec<Wish>, Vec<V3>) {
+        let read = |end: &str| std::fs::read(std::env::var("ALP").unwrap() + end).unwrap().chunks_exact(4).map(|b| f32::from_le_bytes(b.try_into().unwrap())).collect::<Vec<f32>>();
+        (read(".wishes").chunks_exact(7).map(|w| Wish { low: [w[0], w[1], w[2]], high: [w[3], w[4], w[5]], size: w[6] as u32 }).collect(), read(".eyes").chunks_exact(3).map(|e| [e[0], e[1], e[2]]).collect())
+    }
     fn the_alp_settled() -> crate::blocks::Settled {
         let all = std::fs::read(std::env::var("ALP").unwrap()).unwrap();
         let word = |i: usize| u32::from_le_bytes(all[i * 4..i * 4 + 4].try_into().unwrap()) as usize;
@@ -447,8 +452,8 @@ mod tests {
         let world = World::of(the_alp_settled()).unwrap();
         println!("top {:?}", t.elapsed());
         let t = now();
-        let wish = |low, high, size| Wish { low, high, size };
-        let plan = Plan::of(&world, &[wish([-400.0, 100.0, -400.0], [-120.0, 200.0, -130.0], 2), wish([-400.0, 0.0, -400.0], [400.0, 200.0, -345.0], 2)], &[]);
+        let (wishes, eyes) = the_alps_plan();
+        let plan = Plan::of(&world, &wishes, &eyes);
         println!("plan {:?}, bricks {:?}", t.elapsed(), [0, 1, 2, 3].map(|s| plan.1.iter().filter(|b| b.size == s).count()));
         let mut where_: std::collections::BTreeMap<String, [usize; 4]> = Default::default();
         for b in &plan.1 {
@@ -503,12 +508,23 @@ mod tests {
         let world = World::of(the_alp_settled()).unwrap();
         let see = numbers("SEE");
         let (from, to) = ([see[0], see[1], see[2]], [see[3], see[4], see[5]]);
-        let wish = |low, high| Wish { low, high, size: 0 };
-        let fine = [wish([-20.0, 20.0, -42.0], [40.0, 42.0, 56.0]), wish([-168.0, 32.0, 66.0], [-132.0, 50.0, 94.0])];
-        let (plan, bricks, whose) = Plan::of(&world, if var("COARSE") == "1" { &[] } else { &fine }, &[]);
+        let (wishes, eyes) = the_alps_plan();
+        let (plan, bricks, whose) = Plan::of(&world, &wishes, &eyes);
         let mut lit = Lit::new(world);
         let l = numbers("LIGHT");
         lit.shines(Light::of(&if l.len() == 12 { l } else { vec![0.19, 0.212, 1.0, 8.9, 6.0, 3.0, 0.45, 0.55, 0.95, 1.2, 0.9, 0.8] }));
+        // `ASK=x,y,z,x,y,z`: what somebody is told at that place of the map who looks that way, from half a metre before it to half a metre behind.
+        let ask = numbers("ASK");
+        if ask.len() == 6 {
+            let all: All = (plan, bricks, whose);
+            for k in -4..=4 {
+                let n = [ask[3], ask[4], ask[5]];
+                let p = add([ask[0], ask[1], ask[2]], n, k as f32 * 0.25);
+                let c = [0, 1, 2].map(|a| ((p[a] + n[a] * 0.7 - lit.world.is.room.low[a]) / SQUARE).floor() as i32);
+                println!("asked at {p:?}: size {:?}, {:?}", all.0.size_at(c), asked(&mut lit, &all, p, n));
+            }
+            return;
+        }
         let (wide, high) = (384usize, 216usize);
         let low = lit.world.is.room.low;
         let ahead = unit(add(to, from, -1.0));

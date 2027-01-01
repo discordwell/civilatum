@@ -626,7 +626,7 @@ A wall in the sun lights the one across from it, and behind the barrel it is dar
 - **When:** nothing before the first picture; then what is near him, in some three seconds, and the whole alp after it, near him first (`index.ts`). With another hour it is done anew, near him first, and the crew sleeps in between. Until then, where there is no crew, and on every other map, it is guessed as before (`about_`).
 - **Flowers, grass, pebbles and whoever moves** throw nothing back, and get light like everything else. The cellar has a light of its own, as bright as its door stands open.
 - **What you may have to say** (`feed.ts`): `WISHES`, where points are wanted a metre apart (somebody gets into it) or four will do; `GAPS`, where boards have slits narrower than a block, or it is night behind them; `MUCH`, a new stuff one sees through.
-- **How strong it is:** `STRONG` in `index.ts`. In nature a cellar is black beside a strip of sun; it is lifted where there is little sky, and as it is in the open.
+- **How strong it is:** `STRONG` in `index.ts`. In nature a cellar is black beside a strip of sun. What is dark is lifted, the more the darker it is, as eyes get used to it; in the open it is as it is.
 - **Look at it:** `world.bounce(false)` on the page is the old way, `true` the new one, in the same place; `&bounce=0` from the start. `world.bounce()` says how far it is and what it takes. The light alone, in seconds and without the page: the test `seen` in `points.rs`.
 - **After you have built something large:** `node node_modules/tsx/dist/cli.mjs src/streamer/world/draw/alp/bounce/bounce.check.ts` says how many bricks the alp has, and there is room for 12,000. What has none is guessed.
 

@@ -34,9 +34,9 @@ vec4 bounced_(vec3 p, vec3 n){
   vec3 m=n*n, s=step(n,vec3(0.))*${f(ACROSS)};
   m/=max(m.x+m.y+m.z,1e-4);
   vec4 r=textureLod(bounced,vec3(at.x+s.x,at.yz)*ONE,0.)*m.x+textureLod(bounced,vec3(at.x+${f(2 * ACROSS)}+s.y,at.yz)*ONE,0.)*m.y+textureLod(bounced,vec3(at.x+${f(4 * ACROSS)}+s.z,at.yz)*ONE,0.)*m.z;
-  // Strength is a matter of taste (index.ts, STRONG): the less sky there is the stronger, as eyes get used to the dark; and in no corner it is black.
-  float half_=max(.5+.5*n.y,.02), open_=pow(clamp(r.a/half_,0.,1.),alpBack.z);
-  vec3 back_=r.rgb*r.rgb*${f(MOST)}*mix(alpBack.y,1.1,smoothstep(0.,.7,open_));
-  return vec4(back_+(glow*vec3(.6,.42,.24)+shade*vec3(.5,.42,.36))*alpBack.w*(1.-open_),open_*half_/(.68+.32*n.y));
+  // As it is in nature. And then as eyes have it, that get used to the dark: measured by what there is in the open the less there is of it the more it is lifted, and nowhere is it black (index.ts, STRONG).
+  vec3 back_=r.rgb*r.rgb*${f(MOST)}, sky_=shade*r.a;
+  float open_=.85*bright(shade)+.07*bright(glow), has=bright(back_+sky_)/open_+alpBack.w, lift=clamp(pow(has,-alpBack.y),1.,alpBack.z);
+  return vec4((back_+(glow*.07+shade*.5)*vec3(1.,.86,.7)*alpBack.w)*lift,r.a*lift/(.68+.32*n.y));
 }
 `

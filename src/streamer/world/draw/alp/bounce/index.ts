@@ -22,9 +22,9 @@ const QUEUE = 3
 const AT_ONCE = 0.15, SOON = 0.3, AGAIN = 0.5, OVER = 1.2
 /** By so much two lights have to differ (`unlike`), or the old one will do. */
 const OTHER = 0.05
-/** How strong it is: what comes back where there is no sky, times so much (in the open it is as it is); the shade, to that power; and the least there is anywhere, as a part of what sun and sky give. In nature it is 1, 1, 0: so the cellar
- * was black but for the strip of sun (tried in four strengths, 2027-01-01). */
-const STRONG: V3 = [3.3, 0.85, 0.018]
+/** How strong it is. What is there is lifted the more the less it is, as eyes get used to the dark: by that power of what part it is of the light in the open, so many times at the most; and the least there is anywhere, as such a part.
+ * 0, 1, 0 is nature: there the cellar is black but for its strip of sun, and the balcony under the eaves but for what comes through its hearts. */
+const STRONG: V3 = [0.42, 5, 0.006]
 
 /** Twelve numbers that say what shines (rust/src/light.rs). */
 type Light = Float32Array
