@@ -80,7 +80,7 @@ function sow({ side, cell, half }: World['land'], { layers, flowers }: Flora, co
       const x = (i + 0.02 + 0.96 * hash(i, j, seed)) * apart, z = (j + 0.02 + 0.96 * hash(i, j, seed + 1)) * apart
       if (x < x0 || z < z0 || x >= x0 + YARD || z >= z0 + YARD) continue
       // They stand together: where there is one there are more, and one or two on their own.
-      const grass = at(0, x, z) * MOST, many = low ? rise(-1.5, 0.1, at(3, x, z) * 16 - 3 + (hash(i, j, seed + 5) - 0.5)) * at(1, x, z) * (1 - rise(1.4, 3, grass)) * rise(-0.1, 0.4, blots(x / 9, z / 9, seed) + 0.5 * (at(2, x, z) - 0.4))
+      const grass = at(0, x, z) * MOST, many = low ? rise(-1.5, 0.1, at(3, x, z) * 16 - 3 + (hash(i, j, seed + 5) - 0.5)) * at(1, x, z) * (1 - rise(1.4, 3, grass)) * rise(0.08, 0.5, blots(x / 9, z / 9, seed) + 0.5 * (at(2, x, z) - 0.4))
         : rise(1.6, 3.4, grass) * (0.2 + 0.8 * rise(-0.2, 0.35, blots(x / 21, z / 21, seed)))
       if (hash(i, j, seed + 2) < many) out.push(x, z, hash(i, j, seed + 3), hash(i, j, seed + 4))
     }
