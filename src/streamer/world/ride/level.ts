@@ -70,7 +70,7 @@ const CLOSE: readonly Clearing[] = [0.44, 0.33].flatMap((near) => ROUND.map((tur
 const OPEN: readonly Clearing[] = UP.flatMap((rise) => NEAR.flatMap((near) => ROUND.map((turn) => ({ turn, rise, near })))).sort((a, b) => cost(a) - cost(b)), INDOORS = [...OPEN, ...CLOSE]
 /** And what that counts against what one does not see of him, where there is no clear view: the painter takes away what is left between them, so it does not come right up to him for it. */
 const DEAR = 0.2
-/** So many of them it looks at in one look; from where it is it goes on to them in the next. With him behind something it is in a hurry. */
+/** So many of them it looks at in one look; from where it is it goes on to them in the next. With him behind something it is in a hurry, and asks only whether it sees him from there; what stands beside him it looks at once it has him. */
 const LOOKS = { rule: 14, hidden: 38 } as const
 /** The box round him: 1.3 times as wide and as high as he is. What is nearer to him than that does not stand before him but beside him. */
 const BOX = { wide: 0.86, over: 0.3, low: 0.55, room: 1.15 } as const
@@ -150,7 +150,7 @@ export function hides(s: State, see: Sight, eye: V3, by: V3, enough = 1): number
 /** Across the picture beside him, in parts of the way to him, and over its middle: looks that should get farther than three quarters of the way. Of eighteen one may be stopped; what stops more of them is a post over a sixth of the picture, and nobody looks at him any more. */
 const BESIDE = [-0.62, -0.36, 0.3, 0.5, 0.7, 0.9] as const, OVER = [0.34, 0.06, -0.2] as const, FULL = { far: 0.78, lets: 0.06, counts: 0.6 } as const
 /** A post that goes by is there for a moment only, and after it comes the next one: it looks so many seconds on from where it is at home, and from anywhere else. */
-const PASSING = [0, 0.4, 0.8] as const, THEN = [0, 0.4] as const
+const PASSING = [0, 0.4, 0.8] as const, THEN = [0, 0.4] as const, NONE: readonly number[] = []
 /** From so much of him hidden on it does not count what stands beside him as well. */
 const MUCH = 0.3
 /** Something that stands there, and not the ground it stands on. */
@@ -201,8 +201,9 @@ export function clears(c: Clear, s: State, see: Sight, stops: Stops, at: (way: C
   }
   if (!c.best) c.next = 0
   // The least of them that is clear; and where none is, the one from which one sees most of him.
-  for (let n = 0; n < (gone > 0.1 ? LOOKS.hidden : LOOKS.rule) && c.next < ways.length; n++) {
-    const way = ways[c.next++]!, k = poor(way, SOON, THEN, c.best ? Math.min(1, c.best.hid) : 1)
+  const hurries = gone > 0.1
+  for (let n = 0; n < (hurries ? LOOKS.hidden : LOOKS.rule) && c.next < ways.length; n++) {
+    const way = ways[c.next++]!, k = poor(way, SOON, hurries ? NONE : THEN, c.best ? Math.min(1, c.best.hid) : 1)
     if (k < 0.02) return goes(way, 0)
     if (!c.best || k + cost(way) * DEAR < c.best.hid) c.best = { way, hid: k + cost(way) * DEAR }
   }
