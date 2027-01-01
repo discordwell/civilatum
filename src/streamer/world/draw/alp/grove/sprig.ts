@@ -87,9 +87,9 @@ void main(){
   vec3 lit;
   if(m>${P.spray - 0.5}){
     float close_=m==${P.spray}.?1.-smoothstep(.06,.17,px):0., needles=close_>0.?(tiled(vec2(v*${LONG}.*large_,u*8.*large_+own_*9.)*1.1,${TILE.needles}.,${METRES.needles.toFixed(1)}).b-.45)*close_:0.;
-    // In so many of the four samples of a pixel it is there (the painter has asked for that), and where a pixel has only one it is there or it is not.
+    // In so many of the four samples of a pixel it is there (the painter has asked for that), or in so many of the pictures that are mixed into one (steady.ts); and where there is neither it is there or it is not.
     vec3 tuft=m==${P.deep}.?vec3(1.,layered(u,v,own_),0.):frayed(u,v,v*${LONG}.*large_,px,own_,needles);
-    if(tuft.x<(film.y<.5?.5:.1)) discard;
+    if(again.z>.5?tuft.x<1.&&tuft.x<=grainy():tuft.x<(film.y<.5?.5:.1)) discard;
     // Its cones hang at the top, where the boughs are short: a brown in the green, as large as a tuft.
     c=mix(c,vec3(.28,.2,.125),.55*tuft.z*(1.-smoothstep(.16,.4,large_)));
     color=vec4(packed(crowned(c,n,P,way,far,px,tuft.y)),tuft.x);
