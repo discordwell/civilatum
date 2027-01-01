@@ -3,7 +3,7 @@ import { add, atIn, smooth, turned, type V3 } from '../../deadwatch/ending/mesh'
 import { progress } from '../../builds/titles/frame'
 import type { Loaded } from '../../builds/worldGame'
 import { bones, directs } from '../../world/alp/folk/greg'
-import { topAt, type GregPose } from '../../world/alp/folk/shapes/ox'
+import type { GregPose } from '../../world/alp/folk/shapes/ox'
 import { HOURS, lightAt } from '../../world/alp/hours'
 import { GREG, RACKS } from '../../world/alp/places/meadow/plan'
 import { diceOf } from '../../world/ride/dice'
@@ -45,7 +45,7 @@ interface Picture { at: V3; round: number; v: number; turn: number; act?: Act | 
 type Scene = { /** From when on. */ from: number; hour: number; /** Where everybody is awake. */ place: V3; shows: (t: number, shape: number, s: State) => Picture }
 
 function director(w: World, create: Loaded['create']): Director {
-  const scenes = [near(w), wide(w), both()].map((scene) => {
+  const scenes = [near(w), wide(w), both(w)].map((scene) => {
     const s = create(w, { seed: 3, bugs: [], ride: 'wheel', at: { at: scene.place, yaw: 0 }, found: [] }), hour = lightAt(scene.hour)
     Object.assign(s, { auto: true, gear: { head: 'helmet' }, night: hour.night })
     for (const a of w.actors) if (Math.hypot(a.at[0] - scene.place[0], a.at[2] - scene.place[2]) < (a.wakes ?? 120)) s.cast[a.id] = a.begin(diceOf(s.seed, a.id))
@@ -97,10 +97,10 @@ function wide(w: World): Scene {
     from: launch.rides, hour: 0.03, place: ridge(0),
     shows(t, shape) {
       const u = (t - launch.rides) * 3, at = ridge(3 + u), rises = glides(t, launch.rides, launch.both - launch.rides, 0, 1)
-      const from = add([35.5, 99.6 + 1.8 * rises, -255], towards(45, 0), 0.4 * u)
+      const from = add([32.5, 99 + 1.5 * rises, -252.5], towards(45, 0), 0.4 * u)
       return {
         at, round: -HAY.yaw / RAD, v: 3, turn: 2 + u,
-        eye: { at: from, aim: add(from, shape < TALL ? towards(84, 1) : towards(95, -2 - 1.6 * rises), 20), up: SIDE, wide: shape < TALL ? 1 : 0.84, soft: 0.3, on: add(at, [0, 2, 0]) },
+        eye: { at: from, aim: add(from, shape < TALL ? towards(82, 0) : towards(86, 0.5 - 1.5 * rises), 20), up: SIDE, wide: shape < TALL ? 0.95 : 0.67, soft: 0.3, on: add(at, [0, 2, 0]) },
       }
     },
   }
@@ -108,32 +108,33 @@ function wide(w: World): Scene {
 
 // ---- the last: he and Greg
 
-/** Where he stands on Greg's neck: along him, and to his right. */
-const STANDS = [2.5, 2.2] as const
+/** Where he stands on Greg, behind the strap: along him, and to his right. What is solid of Greg lies so far inside of his skin (ox.ts, `gregSolid`). */
+const STANDS = [1, 0.9] as const, SKIN = 0.3
 /** The great peak (draw/alp/peaks.ts). */
 const PEAK = towards(82, 16)
 /** He has heard somebody. */
 const TURNS = launch.both + 1.15
 /** One mouthful, in seconds: as he chews where he lies (folk/greg.ts). */
 const CHEWS = 0.9
-function both(): Scene {
-  const ox = turned(GREG.at, GREG.yaw)
+function both(w: World): Scene {
+  // Beside the neck there is nothing under him, though from where the lens stands it looks as if there were (2027-01-01: he had hung in the air).
+  const ox = turned(GREG.at, GREG.yaw), over = atIn(ox, [STANDS[0], 24, STANDS[1]]), back = (w.solid.under(...over)?.y ?? GREG.at[1] + 17.6) + SKIN - GREG.at[1]
   return {
     from: launch.both, hour: 0.655, place: GREG.at,
     shows(t, shape, s) {
       const now = s.tick / 60, u = now / CHEWS, tall = shape < TALL, hears = progress(t, TURNS - 0.15, 0.25) * (1 - progress(t, TURNS + 1.1, 0.7))
       // Round along his own shoulder, to whoever stands on his neck; and he has seen it all before.
       const pose: GregPose = {
-        turn: 2.75 + 0.02 * Math.sin(now * 0.7), nod: (tall ? 0.3 : 0.4) + 0.02 * Math.sin(now * 0.9), lids: 0.4, breath: Math.sin(now * 1.1),
+        turn: 2.88 + 0.02 * Math.sin(now * 0.7), nod: (tall ? 0.3 : 0.36) + 0.02 * Math.sin(now * 0.9), lids: 0.4, breath: Math.sin(now * 1.1),
         chew: Math.max(0, Math.sin(u * Math.PI * 2)), slide: Math.sin(u * Math.PI * 2 - 0.9), earL: -0.1 + 0.9 * smooth(hears), earR: 0.15 * Math.sin(now * 0.8),
       }
       directs(s, pose)
-      const poll = bones(pose)[2], on = tall ? add(poll, [0.3, 1.4, 0]) : [STANDS[0], topAt(STANDS[0]) - 0.1 + 0.12 * pose.breath!, STANDS[1]] as V3, at = atIn(ox, on)
+      const poll = bones(pose)[2], on = tall ? add(poll, [0.3, 1.4, 0]) : [STANDS[0], back + 0.12 * pose.breath!, STANDS[1]] as V3, at = atIn(ox, on)
       const looks: Act = { kind: 'lookUp', tick: -900, at: add(at, PEAK, 300) }, turns: Act = { kind: 'look', what: 'glad', tick: s.tick - Math.round((t - TURNS) * 60) }
       const nears = glides(t, launch.both, 3.4, 1.6, 0)
       const view: View = tall
         ? { round: 68, up: 4, far: 21 + nears, wide: shape < 0.7 ? 0.8 : 0.62, x: 0.5, y: shape < 0.7 ? 0.42 : 0.36 }
-        : { round: 72, up: 5.5, far: 20.3 + nears, wide: 0.44, x: Math.max(0.675, 0.04 + 1.06 / shape), y: 0.56 }
+        : { round: 78, up: 4.4, far: 19.5 + nears, wide: 0.44, x: Math.max(0.675, 0.04 + 1.06 / shape), y: 0.6 }
       return {
         at, round: 125, v: 0, turn: 4.6, ...(t < TURNS ? { act: looks, acting: { seen: looks, from: null, tick: -900 } } : { act: turns, acting: { seen: turns, from: looks, tick: turns.tick } }),
         eye: { ...sees(add(at, [0, 2, 0]), view, shape), soft: 1.2, on: add(at, [0, 2.2, 0]) },

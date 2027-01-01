@@ -70,20 +70,21 @@ const Frame = ({ x, y, w, h, name }: { x: number; y: number; w: number; h: numbe
   <rect x={x} y={y - 36} width={name.length * 17 + 22} height="36" fill="#ffdc78"/><text x={x + 11} y={y - 9} fontSize="29" fontWeight="700" fill="#302125">{name}</text>
 </g>
 
-/** Over the clouds. */
+/** The last moment of it, as it is where it is live (Reveal.tsx): evening, the great peak burns, and he stands on Greg. What is upper left is left to the title. */
 function Alp({ t }: { t: number }) {
-  const id = useId(), comes = out(progress(t, launch.over + 0.3, launch.title - launch.over - 0.3))
+  const id = useId()
   return <>
-    <Sky id={id} colors={['#5b6f9d', '#c9b9c4', '#ffe9c9']}/>
-    <circle cx="260" cy="380" r="150" fill="#fff6dc" opacity=".8"/>
-    <path d="M380 520L620 330L700 380L820 130L930 330L1010 300L1290 520Z" fill="#6d7892"/>
-    <path d="M820 130L700 380L770 330L806 400L850 310L900 370L930 330Z" fill="#f4f5fa"/>
-    {[0, 1, 2].map((i) => <path key={i} fill={['#e9e2e6', '#f5efee', '#fffaf4'][i]} transform={`translate(${((t * (14 + i * 9)) % 200) - 100} ${i * 60})`}
-      d="M-300 560Q-180 480 -40 530Q90 440 260 520Q400 450 560 530Q720 460 900 530Q1060 450 1230 530Q1400 470 1560 530Q1720 460 2000 560V1200H-300Z"/>)}
-    <g transform={`translate(0 ${(1 - comes) * 520})`}>
-      <path d="M-800 760C100 640 700 720 1100 800C1400 850 1800 900 2400 1000V1400H-800Z" fill="#6fa83f"/>
-      <Him x={660} y={820} k={1} at={t}/>
+    <Sky id={id} colors={['#6468a6', '#b48cba', '#efb3ab']}/>
+    <g transform="translate(150 0)">
+      <path d="M700 560L930 330L1010 380L1210 60L1370 330L1450 290L1760 560Z" fill="#6a6590"/>
+      <path d="M1210 60L1010 380L1100 300L1150 400L1204 290L1262 410L1330 312L1370 330Z" fill="#ffb391"/><path d="M930 330L860 400L930 372L986 404L1010 380Z" fill="#f0a79c"/>
     </g>
+    {[0, 1].map((i) => <path key={i} fill={['#c9b0cf', '#e3cbd8'][i]} transform={`translate(${((t * (9 + i * 7)) % 200) - 100} ${i * 70})`}
+      d="M-300 560Q-180 480 -40 530Q90 440 260 520Q400 450 560 530Q720 460 900 530Q1060 450 1230 530Q1400 470 1560 530Q1720 460 2000 560V1200H-300Z"/>)}
+    <path d="M-800 860C-200 800 300 810 700 850H2400V1400H-800Z" fill="#5d7a3c"/>
+    <path d="M430 1000C470 800 700 700 960 708C1260 700 1500 800 1660 1000V1400H430Z" fill="#a2492c"/>
+    <Ox x={500} y={880} k={2.1} i={Math.sin(t * 7) > 0 ? 0 : 1}/>
+    <Him x={1040} y={726} k={0.78} at={t}/>
   </>
 }
 
