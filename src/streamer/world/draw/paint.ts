@@ -716,7 +716,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         fresh = missed
         return shot
       }
-      if (entire || asks) return draw(w, s, eye, live, hero, look)
+      if (entire || asks) {
+        const shot = draw(w, s, eye, live, hero, look)
+        // Whoever has waited for this one goes on from it.
+        entire ||= !!shot
+        return shot
+      }
       if (first.rests(share)) return null
       const shot = first.draw(() => draw(w, s, eye, live, hero, look))
       if (shot) entire = true

@@ -65,6 +65,8 @@
 [data-on=alp] .film-wait { color: #f4e6cf; font-size: 1.3em; font-weight: 600; animation: none }
 [data-on=alp] .film .film-do { color: var(--burnt); background: linear-gradient(#dfc294, #cfab7a); border: 3px solid #4a3524; border-radius: 13px; box-shadow: none }
 [data-on=alp] .film .film-do[data-main='true'] { background: linear-gradient(#eed3a4, #ddb985) }
+/* As high as a thumb, also where there is nobody to send it with. */
+@media (pointer: coarse) { [data-on=alp] .film .film-do { min-height: 46px } }
 [data-on=alp] .film .film-do > i { background: rgb(110 58 18 / 0.34) }
 [data-on=alp] .film .film-do kbd { color: #6b4a2a; border-color: rgb(74 53 36 / 0.45) }
 [data-on=alp] .film .film-do:focus-visible { outline: 2px dashed #f4e6cf; outline-offset: 4px }

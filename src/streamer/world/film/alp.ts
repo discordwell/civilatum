@@ -55,13 +55,16 @@ interface Set { strips: Float32Array; wide: number }
 const sets = new Map<string, Set>()
 /** Rows a capital has: more than it will have in a picture. */
 const ROWS = 120
+/** The font is there: whoever makes a file waits for it, or the title is in whatever the machine has (2027-01-01: it was in all eight films). */
+export const lettersThere = async (): Promise<void> => void (typeof document === 'undefined' || (await document.fonts.load(`680 20px ${FACE}`)))
+const FACE = "'Archivo Variable'"
 function printed(text: string, weight: number, apart: number): Set | null {
   const key = `${text} ${weight}`, had = sets.get(key)
   if (had) return had
   // In Node, where the checks play, there is nobody who prints.
   const c = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d', { willReadFrequently: true })
   if (!c) return null
-  const size = ROWS / 0.686, font = (): void => { c.font = `${weight} ${size}px 'Archivo Variable', system-ui, sans-serif`; (c as { fontStretch?: string }).fontStretch = 'semi-expanded'; c.textBaseline = 'alphabetic'; c.fillStyle = '#fff' }
+  const size = ROWS / 0.686, font = (): void => { c.font = `${weight} ${size}px ${FACE}, system-ui, sans-serif`; (c as { fontStretch?: string }).fontStretch = 'semi-expanded'; c.textBaseline = 'alphabetic'; c.fillStyle = '#fff' }
   font()
   let x = 4
   const at = [...text].map((l) => { const now = x; x += c.measureText(l).width + apart * size; return now }), wide = Math.ceil(x - apart * size) + 4, high = Math.ceil(ROWS * 1.5)
@@ -78,7 +81,9 @@ function printed(text: string, weight: number, apart: number): Set | null {
     if (b > a) out.push(a / ROWS, b / ROWS, (ROWS * 1.12 - j) / ROWS)
   }
   const it = { strips: Float32Array.from(out), wide: wide / ROWS }
-  sets.set(key, it)
+  // Whoever looks on sees it in another one until it comes.
+  if (document.fonts.check(`680 20px ${FACE}`)) sets.set(key, it)
+  else void lettersThere()
   return it
 }
 
@@ -87,7 +92,7 @@ const NEAR = 5, IVORY: V3 = [1, 0.975, 0.93]
 /** Where a line stands: its middle and its foot, and how high a capital is, in parts of the picture's height, from its middle. */
 interface Line { text: string; weight: number; apart: number; high: number; y: number }
 const lines = (shape: number, where: string): readonly Line[] => (shape < 1
-  ? [{ text: 'BIG', weight: 680, apart: 0.16, high: 0.098 * shape * 1.7, y: 0.2 }, { text: 'CHEESE', weight: 680, apart: 0.16, high: 0.098 * shape * 1.7, y: 0.2 - 0.15 * shape * 1.7 }, { text: where, weight: 560, apart: 0.02, high: 0.0235 * shape * 1.7, y: -0.06 }]
+  ? [{ text: 'BIG', weight: 680, apart: 0.16, high: 0.098 * shape * 1.7, y: 0.25 }, { text: 'CHEESE', weight: 680, apart: 0.16, high: 0.098 * shape * 1.7, y: 0.25 - 0.15 * shape * 1.7 }, { text: where, weight: 560, apart: 0.02, high: 0.0235 * shape * 1.7, y: -0.035 }]
   : [{ text: 'BIG CHEESE', weight: 680, apart: 0.16, high: 0.105, y: 0.19 }, { text: where, weight: 560, apart: 0.03, high: 0.027, y: 0.085 }])
 /** The title and the address, over the picture (Look.over). */
 export function alpTitle(sink: Sink, shot: Shot, n: number, where: string): void {

@@ -2,11 +2,13 @@
 //   &upright=1 for a phone  &strip=24 so many pictures of it on a sheet, in place of the film
 // From a script (scripts/reel.mjs): reels.strip(name, { many, from, to, upright }) in seconds, reels.big(name, second, upright), reels.scout(name, run, tick, eyes), reels.file(name, upright).
 import { useEffect, useRef, useState } from 'react'
+import '@fontsource-variable/archivo/standard.css'
 import { painter as paint } from '../../draw'
 import { GAMES } from '../../games'
 import { buildNow } from '../../land/build'
 import { ownOut } from '../../noise/own'
 import type { Eye, Game, Painter, V3, World } from '../../types'
+import { lettersThere } from '../alp'
 import { FPS, type Film } from '../cut'
 import { make, pictureEncoder, rest, soundEncoder } from '../make'
 import { play } from '../play'
@@ -45,6 +47,7 @@ async function film(name: string): Promise<Film> {
   if (!films.has(name)) {
     for (const r of Object.values(d.runs)) await island(r.play ?? 'bigCheese')
     films.set(name, told(directed(d, (id) => islands.get(id)!)))
+    await lettersThere()
   }
   return films.get(name)!
 }
