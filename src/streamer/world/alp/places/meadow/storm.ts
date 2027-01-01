@@ -35,6 +35,8 @@ interface StormMe {
   now: number; him: V3; dark?: boolean
 }
 
+/** Nearer than this it begins to be there, in metres. */
+const NEAR = 120
 const clocks = new WeakMap<World['land'], readonly (readonly [x: number, z: number])[]>()
 /** All that stand in the clearing. */
 export function gladeOf(w: World): readonly (readonly [x: number, z: number])[] {
@@ -126,6 +128,8 @@ const actor = (site: Site): Actor<StormMe> => ({
     me.now = s.tick
     me.him = s.ride.at
     me.dark = (s.night ?? 0) > 0.5
+    // From the cellar nobody asks where each of them stands: all that grows on the alp has to be known for that.
+    if (!me.fly && Math.hypot(s.ride.at[0] - GLADE.at[0], s.ride.at[2] - GLADE.at[1]) > NEAR) return
     if (stalks?.land !== w.land) stalks = { land: w.land, at: gladeOf(w).map(([x, z]): V3 => [x, w.solid.under(x, 300, z)?.y ?? 0, z]) }
     if (me.fly && s.held !== FLIES) me.fly = null
     if (me.fly) return flies(me, s, w)

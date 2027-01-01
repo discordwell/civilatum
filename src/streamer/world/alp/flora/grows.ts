@@ -64,10 +64,19 @@ function* cover(said: Sown, land: World['land']): Generator<void, Cover, void> {
 const made = new WeakMap<World['land'], Flora>()
 const GRASS = floorNo('grass')
 
+/** What is being worked on: the painter does it in pieces, and a rule that needs all of it at once goes on where he is. Each had begun anew, and a fifth of a second of that fell into one picture (2027-01-01). */
+const works = new WeakMap<World['land'], Generator<void, Flora, void>>()
 /** What grows on this land, a row at a time: made once for each. */
 export function* flora(w: World): Generator<void, Flora, void> {
-  const had = made.get(w.land)
-  if (had) return had
+  const work = works.get(w.land) ?? grows(w)
+  works.set(w.land, work)
+  for (let all = made.get(w.land); ; all = made.get(w.land)) {
+    if (all) return all
+    work.next()
+    if (!made.has(w.land)) yield
+  }
+}
+function* grows(w: World): Generator<void, Flora, void> {
   const { land } = w, { side, cell, half } = land, points = side * side
   const layers = new Uint8Array(points * 4), noise = hilly()
   const byte = (v: number): number => (v <= 0 ? 0 : v >= 1 ? 255 : (v * 255 + 0.5) | 0)
