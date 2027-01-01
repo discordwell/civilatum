@@ -4,6 +4,7 @@ import { type Kind, type Near } from '../../alp/flora/plants'
 import { FLOWERS, MOST, YARD as SQUARE, type Flora } from '../../alp/flora/sown'
 import { ALL, PLANT, tuftsAt, yardAt } from '../../alp/flora/stands'
 import { AGAIN as REGROWS, meadowOf } from '../../alp/flora/clocks'
+import { doorsteps, STEP, type Doorstep } from '../../alp/homes'
 import type { State, World } from '../../types'
 import type { Cover } from '../cover'
 import type { V3 } from '../../../deadwatch/ending/mesh'
@@ -46,9 +47,9 @@ const TURF: readonly Rings[] = [
   [ring(0.44, 0, 8, 5, 1, 2.2, 0.5), ring(1, 6.6, 30, 4, 1, 4.8, 1.2)],
 ]
 
-/** For each quality: up to how many metres the finest net of a plant is drawn, the second and the last; and how many of them there are far off. */
+/** For each quality: up to how many metres the finest net of a plant is drawn (three wheels at the best), the second and the last; and how many of them there are far off. */
 const BLOOM: readonly { near: readonly [number, number, number]; far: number }[] = [
-  { near: [6.5, 15, 120], far: 0.3 }, { near: [3.5, 10.5, 80], far: 0.27 }, { near: [0, 9, 60], far: 0.25 }, { near: [0, 4, 40], far: 0.25 },
+  { near: [7.8, 15, 120], far: 0.3 }, { near: [3.5, 10.5, 80], far: 0.27 }, { near: [0, 9, 60], far: 0.25 }, { near: [0, 4, 40], far: 0.25 },
 ]
 /** The far rings of high grass are kept in squares so many times as large. */
 const BROAD = 4
@@ -68,6 +69,8 @@ const reach = (n: number, step: 0 | 1 | 2, near: readonly number[]): [number, nu
   return [step ? end(step - 1) : 0, end(step)]
 }
 const AGAIN = { goes: 1.2, turns: 0.12 }
+/** No two flowers at one door stand farther from each other. */
+const DOOR = 12
 const NETS = [0, 1, 2] as const
 
 /** For each square of so many points of the land the most and the least of what grows there. */
@@ -101,6 +104,8 @@ export function meadow(gl: GL): Meadow {
     fluff: pass(gl, FLUFF_VERTEX, FLUFF_FRAGMENT, [...styled('alp'), 'FLUFF']),
   }
   const springs = stir(gl)
+  // What comes up at no door is open.
+  const open = (): void => gl.vertexAttrib1f(5, 1)
   let land: World['land'] | null = null, tex: WebGLTexture | null = null, most = new Uint8Array(0), least = most, yards = 0
   const shapes = new Map<string, Net>()
   /** Triangles for the card, each corner there only once: what stands in a meadow has three to four triangles to a corner, and each corner asks for wind, light and ground. */
@@ -339,6 +344,9 @@ export function meadow(gl: GL): Meadow {
     return out
   }
   const rung = new Float32Array(RUNGS * 4)
+  /** What flowers at the doors of those who are home. */
+  let doors: readonly Doorstep[] = []
+  const door = gl.createBuffer()!
   /** The clocks that have burst, by where they stand: which way he went, and how many seconds ago. */
   let bald = new Map<string, { x: number; z: number; v: readonly [number, number]; age: number }>()
   const chutes = [parachute(13, 0.007), parachute(7, 0.016)].map((data) => {
@@ -404,6 +412,11 @@ export function meadow(gl: GL): Meadow {
         yardAt(w, i, j)
         if (i % 2) yield
       }
+      // And what it is made of: asked for by the first picture, all of it at once, it had taken that forty milliseconds.
+      for (const kind of ALL) for (const step of NETS) {
+        net(kind, step)
+        yield
+      }
     },
     has: (w) => land === w.land,
     follow(w, s) {
@@ -411,6 +424,7 @@ export function meadow(gl: GL): Meadow {
       if (!stems.w) stems.begin(1, 1)
       from = null
       springs.follow(w, s)
+      doors = doorsteps(w, s)
       rung.fill(0)
       const me_ = meadowOf(s)
       me_?.rung.slice(-RUNGS).forEach(({ at, tick }, i) => rung.set([at[0], at[2], (s.tick - tick) / 60, 1], i * 4))
@@ -458,6 +472,7 @@ export function meadow(gl: GL): Meadow {
         many(tuft(6, 2), darks[ALL.length]!, cost)
       }
       ready(darkBloom)
+      open()
       gl.uniform4f(darkBloom.at('ring'), 1, 0, 1e4, 0)
       for (const [i, kind] of ALL.entries()) if (darks[i]!.n) {
         stood(darkBloom, kind, i, 1)
@@ -493,6 +508,7 @@ export function meadow(gl: GL): Meadow {
       }
       was('turf')
       ready(bloom)
+      open()
       const { near } = BLOOM[level]!
       for (const [i, k] of ALL.entries()) for (const step of [0, 1, 2] as const) {
         const those = picked[i * 3 + step]!
@@ -501,6 +517,29 @@ export function meadow(gl: GL): Meadow {
         stood(bloom, k, i, step === 2 ? 1.7 : 1)
         gl.uniform4f(bloom.at('ring'), 1, ...reach(i, step, near), +(step === 2))
         many(one, those, cost)
+      }
+      // And at the doors of those who are home: few, and while they come up each picture is another.
+      for (const { flower, plants } of doors) {
+        const i = FLOWERS.indexOf(flower), n = plants.length / STEP, away = n ? Math.hypot(plants[0]! - view.at[0], plants[1]! - view.at[2]) : Infinity
+        for (const step of NETS) {
+          const [from, to] = reach(i, step, near)
+          if (away > to + DOOR || away < from * HANDS - DOOR || !to) continue
+          const one = net(ALL[i]!, step, level > 0)
+          stood(bloom, ALL[i]!, i, step === 2 ? 1.7 : 1)
+          gl.uniform4f(bloom.at('ring'), 1, from, to, +(step === 2))
+          gl.bindVertexArray(one.vao)
+          gl.bindBuffer(gl.ARRAY_BUFFER, door)
+          gl.bufferData(gl.ARRAY_BUFFER, plants, gl.STREAM_DRAW)
+          for (const [at, size, skip] of [[4, PLANT, 0], [5, 1, PLANT * 4]] as const) {
+            gl.enableVertexAttribArray(at)
+            gl.vertexAttribPointer(at, size, gl.FLOAT, false, STEP * 4, skip)
+            gl.vertexAttribDivisor(at, 1)
+          }
+          gl.drawElementsInstanced(gl.TRIANGLES, one.n, gl.UNSIGNED_INT, 0, n)
+          gl.disableVertexAttribArray(5)
+          cost.triangles += (one.n / 3) * n
+          cost.calls++
+        }
       }
       was('flowers and ears')
       // The clocks: those in the two nearer nets have their parachutes one by one, unless they have burst; and those fly wherever that was.
@@ -553,6 +592,7 @@ export function meadow(gl: GL): Meadow {
         gl.deleteBuffer(vbo)
       }
       gl.deleteBuffer(clocks)
+      gl.deleteBuffer(door)
       shapes.clear()
       nets.clear()
       for (const { buffer } of [...picked, ...sheaves, ...darks]) gl.deleteBuffer(buffer)

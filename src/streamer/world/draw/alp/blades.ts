@@ -76,6 +76,12 @@ ${PLACED}
 out vec4 P_u, N_v, S_s, C_a;
 flat out vec2 own_;
 void none(){ gl_Position=vec4(2.,2.,2.,1.); P_u=N_v=S_s=C_a=vec4(0.); own_=vec2(0.); }
+// How far over a blade goes at the most, radians: no more than 18 degrees from one of its joints to the next, of which it has six in the high grass near by and four in the turf (meadow.ts).
+#ifdef HIGH
+const float MOST_=1.72;
+#else
+const float MOST_=1.25;
+#endif
 void main(){
 #ifdef HIGH
   vec4 r=roll(plant.zw*811.), k=roll(plant.wz*577.+blade.z*13.);
@@ -145,7 +151,7 @@ void main(){
   lean/=max(1.,length(lean)*.72);
   // All that moves it and its own weight bend it one way together: it stands in one plane, as a blade does.
   vec2 bent=lean*.95+way*bends*1.15;
-  float much=max(length(bent),1e-3), from_=min(.38*length(lean),.6), more=min(much,1.72-from_);
+  float much=max(length(bent),1e-3), from_=min(.38*length(lean),.6), more=min(much,MOST_-from_);
   bent/=much;
   // Where it is pressed down it leans from its foot on, and keeps its length.
   from_=mix(from_,1.52,flat_);
