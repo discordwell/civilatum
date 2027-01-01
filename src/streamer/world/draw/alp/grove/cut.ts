@@ -1,4 +1,6 @@
 // What is cut out of a strip, point by point: where a leaf of the wood ends, its veins, how it is vaulted (alp/places/wood/sprigs.ts has the strips). An outline like that is round for a lens that touches it, and costs no triangle. `u` goes across the strip from -1 to 1, `v` along it from 0 to 1, and `own` is a number of the leaf's own.
+import { BLOTS } from '../../marks'
+
 export const CUT = `
 /** Each says: how far inside one is (below 0 there is nothing), how far it is pressed up there, in metres, and how much of the light round about gets to it. */
 float die_(float a, float b){ return fract(sin(a*12.9898+b*78.233)*43758.5453); }
@@ -58,7 +60,7 @@ vec3 plumed(inout vec3 c, float u, float v, float own, float px, vec3 P){
  */
 vec3 stemmed_(inout vec3 c, inout vec3 n, float u, float v, float own, float px, vec3 P){
   float edge=v<.7?.07-abs(u):-1., much=.3, tip=0.;
-  for(int i=0;i<5;i++){
+  for(int i=0;i<4;i++){
     float year=float(i), turn=die_(own+.1,year);
     vec2 q=vec2(u,(v-.74+.135*year)*5.6);
     float d=length(q), a=atan(q.x,q.y);
@@ -73,7 +75,9 @@ vec3 stemmed_(inout vec3 c, inout vec3 n, float u, float v, float own, float px,
       break;
     }
   }
-  c=mossy(own,mix(.35,1.05,much),blots(P.xz/19.))*much*(.75+.65*tip);
+  // (Most of such a strip is air: that is gone before anything is looked up for it.)
+  if(edge<0.) return vec3(-1.,0.,1.);
+  c=mossy(own,mix(.35,1.05,much),textureLod(marks,vec3(P.xz/19.,${BLOTS}.),0.).rgb)*much*(.75+.65*tip);
   c=mix(c,vec3(.27,.2,.09),(1.-smoothstep(.06,.3,v))*.5);
   n=normalize(n+normalize(cross(vec3(0.,1.,0.),n)+1e-4)*u*.8);
   return vec3(edge,0.,mix(.85,1.12,smoothstep(.2,.8,v)));

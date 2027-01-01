@@ -21,7 +21,7 @@ function gills(s: Sink, f: Frame, many: number, from: number, to: number, under:
   for (let i = 0; i < many; i++) {
     const a = (i / many) * 2 * Math.PI, way = add(mul(f.x, Math.cos(a)), f.z, Math.sin(a)), n = add(mul(f.x, -Math.sin(a)), f.z, Math.cos(a)), start = i % 2 ? mix(from, to, 0.45) : from
     // (Its lower edge hangs a little to one side: from right below one had looked up between them at bare flesh.)
-    const at = (u: number, low: number): V3 => { const r = mix(start, to, u), hangs = low * deep * Math.sin(Math.PI * clamp(0.14 + 0.86 * u)) ** 0.7 * (1 - rise(0.8, 1, u)); return add(add(add(f.o, way, r), f.y, under(r) - hangs), n, 0.14 * hangs) }
+    const at = (u: number, low: number): V3 => { const r = mix(start, to, u), hangs = low * deep * Math.sin(Math.PI * clamp(0.14 + 0.86 * u)) ** 0.7 * (1 - rise(0.5, 1, u)); return add(add(add(f.o, way, r), f.y, under(r) - hangs), n, 0.14 * hangs) }
     for (let k = 0; k < pieces; k++) {
       const [p, q] = [k / pieces, (k + 1) / pieces], [A, B, C, D] = [at(p, 0), at(q, 0), at(q, 1), at(p, 1)]
       // How near the rim it is stands in the paint: there the light comes through.

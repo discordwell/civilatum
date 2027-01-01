@@ -132,7 +132,7 @@ const bilberry: Kind = {
       const points: P3[] = [o], n = 6
       for (let i = 0; i < n; i++) { a += (i % 2 ? 1 : -1) * mix(0.3, 0.9, r()); o = [o[0] + Math.cos(a) * mix(0.28, 0.6, r()), o[1] + mix(0.55, 0.9, r()) * (1 - i * 0.05), o[2] + Math.sin(a) * mix(0.28, 0.6, r())]; points.push(o) }
       // It has edges, and where a twig goes off it is a little thicker.
-      if (near < 2) stick(p, points, (v, u) => 0.058 * (1 - 0.55 * v) * (near ? 1 : 1 + 0.25 * Math.cos(u * Math.PI * 4)), (_, v) => blend([0.3, 0.27, 0.13], [0.38, 0.47, 0.15], step(0, 0.35, v)), 0, (v) => v, near ? 3 : 8)
+      stick(p, points, (v, u) => 0.058 * (1 - 0.55 * v) * (near ? 1 : 1 + 0.25 * Math.cos(u * Math.PI * 4)), (_, v) => blend([0.3, 0.27, 0.13], [0.38, 0.47, 0.15], step(0, 0.35, v)), 0, (v) => v, [8, 3, 2][near]!)
       const leaves = [7, 5, 3][near]!
       for (let i = 1; i <= n; i++) for (let t = 0; t < (i < 3 ? 1 : 3); t++) {
         // (Each twig has dice of its own: so it is the same bush from wherever one sees it.)
