@@ -107,6 +107,8 @@ function winds(way: readonly V3[], u: number, metres: number): number {
 
 // ---- where the lens is
 
+/** By so much of how far off it should be it is too near. */
+const CLOSE = 0.6
 /** Ticks for which somebody may go by between the two of them. */
 const GOES_BY = 40
 /** He is where one of them waits for him, and comes as he should. */
@@ -208,7 +210,9 @@ export function step(r: Rules, s: State, w: World): void {
     const last = (k.way.length - 1) * STEP, is = along(k.way, at, k.u + v * DT, 5), here = k.kind === 'other' && gone > SOON.ticks ? STANDS.findIndex(waits(at, s.ride.yaw)) : -1
     k.u += v * DT
     k.u += (is.u - k.u) * 0.1
-    if (busy(r, s, w) || k.hid >= 10 || is.far > 5 || k.u > last) return searches.delete(s), ends()
+    // He has turned towards it, and would fill the picture with his cheese.
+    const near = flat(place(k, k.u), at) < CLOSE * Math.hypot(standOf(k).ahead, standOf(k).aside)
+    if (busy(r, s, w) || k.hid >= 10 || near || is.far > 5 || k.u > last) return searches.delete(s), ends()
     if (here >= 0) return ends(stand(here))
     // After one of those one rides on with him on his other side, if it came while one saw him as always; and after that the next of them comes.
     const to = k.kind === 'other' ? SPECIAL : k.after ? null : (['other'] as const)
