@@ -359,6 +359,7 @@ ${AIR}
 in vec2 q;
 in vec3 P;
 flat in vec4 B;
+uniform float flits;   // 1: only the mark that it flits (../steady.ts)
 out vec4 color;
 ${COMMON}
 ${TOLD}
@@ -376,7 +377,8 @@ void main(){
   float small_=1.-smoothstep(1.2,5.,B.z), bead=(1.-smoothstep(.55,1.,r))*mix(.38+.35*rim+.5*glint,.85,small_);
   // As fast as it falls it is no bead but a thread of light, thick in its middle and gone at both ends.
   float thread_=(1.-q.x*q.x)*(1.-q.x*q.x)*(1.-q.y*q.y)*mix(.62,.9,small_), a=mix(bead,thread_,B.w)*B.x*smoothstep(.5,1.6,at_);
-  color=vec4(packed(c),a);
+  if(flits>.5&&a<.1) discard;
+  color=vec4(packed(c),flits>.5?FLITS:a);
 }`
 export const MIST_VERTEX = `
 ${AIR}

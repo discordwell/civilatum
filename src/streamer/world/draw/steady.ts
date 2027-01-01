@@ -7,7 +7,7 @@ import { NEAR, type View } from './eye'
 import { bindTexture, FULL, pass, target, whole, type GL, type Pass, type Target } from './gpu'
 import { movers } from './goes'
 import { LIGHT } from './shade'
-import { NOWHERE } from './went'
+import { FLITTED, NOWHERE } from './went'
 
 /** So many pictures lie beside their place in so many ways before it begins again. So many make one that nobody sees run; and of a film, where each goes on from the one before, so many are enough. */
 const PLACES = 16
@@ -77,7 +77,7 @@ void main(){
     return;
   }
   vec2 by=texelFetch(ways,clamp(at,ivec2(0),most_),0).rg;
-  if(how.x<.5||by.x>${NOWHERE - 1}.){ color=vec4(whole_(mild.rgb/mild.a)+(grain-.5)/1023.,0.); return; }
+  if(how.x<.5||by.x>${NOWHERE - 1}.){ color=vec4(whole_(by.x>${FLITTED - 1}.&&how.x>.5?now:mild.rgb/mild.a)+(grain-.5)/1023.,0.); return; }
   mean/=9.;
   // Whose point it is, and how sure the way (film.ts).
   float whose=texelFetch(light,clamp(at,ivec2(0),most_),0).a;

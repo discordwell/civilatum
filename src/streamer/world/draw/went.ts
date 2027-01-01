@@ -2,6 +2,8 @@
 
 /** Farther than any point goes: it was not there, or nobody has seen it. */
 export const NOWHERE = 9
+/** And so far what never was where it is now, and is gone in the next picture. */
+export const FLITTED = 2 * NOWHERE
 
 /** For the first half of the film (film.ts, LIGHTS), which has the depth, the way each line of sight goes and the eye. */
 export const WENT = `

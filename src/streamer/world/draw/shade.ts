@@ -66,6 +66,8 @@ const vec3 GREY3=vec3(.3,.59,.11);
 #endif
 // And what goes with the wind or runs downhill: nobody knows where a point of that was in the picture before (steady.ts).
 #define SWAYS .667
+// And what flits is somewhere else in every picture, a drop, a spark: of that only the newest counts. (Nobody but that and his thinnest hairs writes so little.)
+#define FLITS .3334
 ${LIGHT}
 ${HEAVEN}
 /** Half way between the sun and the eye, for a shine. Whoever looks straight into the sun has the two against each other, and nothing is half way. */

@@ -658,7 +658,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         dressed(k)(p)
       }, cost)
       // Dust, spray, wind, smears: into the light, before the lens looks at it.
-      if (!old) k.puffs.draw(k, s, view, k.screen, conesOf(w, s))
+      if (!old) k.puffs.draw(k, s, view, k.screen, conesOf(w, s), steadies)
       return k.lens.through(k.screen, k.wide.shown.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), eye.soft ?? alp?.opens(Math.abs(s.ride.v), s.tick), !!eye.near && !eye.both)
     }
     if (steadies) {

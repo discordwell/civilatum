@@ -79,8 +79,8 @@ function backFrom(was: Float32Array, now: Float32Array, j: number, out: Float32A
     out[o + r * 4 + 3] = was[j + 12 + r]! - m0 * now[j + 12]! - m1 * now[j + 13]! - m2 * now[j + 14]!
   }
 }
-/** In the picture of how far he has gone he is swollen by so much, for his hair, and his cheese by so much, for what sticks to it: parts of his size, and so large is half of him. Smaller than so many pixels nobody asks. */
-const WENT = { he: 0.05, cheese: 0.015, half: 0.6, least: 14, bones: 40 }
+/** In the picture of how far he has gone he is swollen by so much, for his hair, and his cheese by so much, for what sticks to it: parts of his size, and so large is half of him; `close`: metres that the picture may be off where he is drawn as he is. Smaller than so many pixels nobody asks. */
+const WENT = { he: 0.05, cheese: 0.015, half: 0.6, close: [0.05, 0.05], least: 14, bones: 40 } as const
 
 /** From so many radians a second on the holes of his cheese smear, at so many all the way: along 20 degrees of its turn. */
 const SMEAR = { from: 5, all: 7, half: Math.PI / 18 }
@@ -264,7 +264,8 @@ export function skin(gl: GL) {
     },
     /** Everybody as he is, with how he was (goes.ts). */
     went(p: Pass, begin: Begin, view: View, height: number, cost: Counted): void {
-      for (let i = 0; i < drawn; i++) {
+      // First swollen, for his hair; then as he is, for where his foot stands near his cheese the swollen foot had taken a piece of the rind along.
+      for (const close of [false, true]) for (let i = 0; i < drawn; i++) {
         const f = figures[i]!, was = before.get(f.frames), n = counts[f.kind]
         if (f.pale || !was || was.n !== pictures || was.kind !== f.kind) continue
         if (!since) {
@@ -274,8 +275,8 @@ export function skin(gl: GL) {
         }
         const a = f.frames, px = Math.hypot(a[0]!, a[1]!, a[2]!) * height / (view.high * Math.max(0.01, Math.hypot(a[12]! - view.at[0], a[13]! - view.at[1], a[14]! - view.at[2])))
         if (px < WENT.least) continue
-        const size = Math.hypot(a[0]!, a[1]!, a[2]!), swells = n === 1 ? WENT.cheese : WENT.he
-        begin(p, slackOf(size * swells, size * (n === 1 ? 1 : WENT.half)))
+        const size = Math.hypot(a[0]!, a[1]!, a[2]!), swells = close ? 0 : n === 1 ? WENT.cheese : WENT.he
+        begin(p, close ? WENT.close : slackOf(size * swells, size * (n === 1 ? 1 : WENT.half)))
         gl.uniform1f(p.at('swells_'), swells)
         for (let b = 0; b < n; b++) backFrom(was.frames, a, b * 16, bones, b * 12)
         openTexture(gl, since)

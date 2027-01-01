@@ -3,7 +3,7 @@
 import { AIR, RAYS } from './light'
 import { ALP_FILM } from './alp/film'
 import { HEAVEN, LIGHT } from './shade'
-import { WENT } from './went'
+import { FLITTED, NOWHERE, WENT } from './went'
 
 const DEEP = `
 uniform highp sampler2D depth;
@@ -392,6 +392,8 @@ void main(){
 #endif
 #ifdef LIGHTS
   way_=went();
+  // A drop, a spark: of that only the newest counts. But his hair, which is as thin, goes with him.
+  if(base.a>.17&&base.a<.5&&texelFetch(goes,ivec2(gl_FragCoord.xy),0).r>${NOWHERE - 1}.) way_=vec2(${FLITTED}.);
   // Its fourth number says how sure that is: nothing where he is, a third where nobody knows, two where it was there but sways, and all of it where it stands still.
   color=vec4(packed(c),base.a<.17?0.:sure_<.5?.3334:base.a<.9?.6667:1.);
 #else
