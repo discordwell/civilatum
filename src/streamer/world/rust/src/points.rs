@@ -155,6 +155,14 @@ struct Knows {
     /// It lies in something, or under the ground.
     buried: bool,
 }
+/// As the card keeps it, 0 to 1: of light its third root and of the sky its root. Most of it is dark, and what is dark is lifted afterwards, with every step in it (draw/alp/bounce/glsl.ts has the way back).
+fn kept(v: [f32; 4]) -> [f32; 4] {
+    let light = |v: f32| (v / MOST).clamp(0.0, 1.0).cbrt();
+    [light(v[0]), light(v[1]), light(v[2]), v[3].clamp(0.0, 1.0).sqrt()]
+}
+fn given_back(v: [f32; 4]) -> [f32; 4] {
+    [v[0].powi(3) * MOST, v[1].powi(3) * MOST, v[2].powi(3) * MOST, v[3] * v[3]]
+}
 const NOTHING: Knows = Knows { ways: [[0.0; 4]; 6], buried: true };
 
 /// Rays from a point of each size, for a picture one looks at.
@@ -268,13 +276,11 @@ impl<'a> Asks<'a> {
             let ways = if coarsest == b.size { self.answers(b.size, p) } else { self.between(coarsest, p.map(|v| (v << k) as f32)) };
             for (i, way) in ways.iter().enumerate() {
                 let at = (((z as usize * ACROSS + y as usize) * many + nth) * 6 * ACROSS + i * ACROSS + x as usize) * 4;
-                // Of light its third root and of the sky its root: most of it is dark, and what is dark is lifted afterwards, with every step in it.
-                for a in 0..3 { out[at + a] = ((way[a] / MOST).clamp(0.0, 1.0).cbrt() * 255.0).round() as u8 }
-                out[at + 3] = (way[3].clamp(0.0, 1.0).sqrt() * 255.0).round() as u8;
+                for (a, v) in kept(*way).iter().enumerate() { out[at + a] = (v * 255.0).round() as u8 }
             }
         } } }
     }
-    /// What the points of a coarser lattice say at a place between them.
+    /// What the points of a coarser lattice say at a place between them: mixed as the card does it, which knows nothing of roots.
     fn between(&mut self, size: u32, at: V3) -> [[f32; 4]; 6] {
         let wide = (1 << SIZES[size as usize]) as f32;
         let q = at.map(|v| v / wide);
@@ -285,9 +291,9 @@ impl<'a> Asks<'a> {
             let much = (0..3).map(|a| if on[a] == 1.0 { part[a] } else { 1.0 - part[a] }).product::<f32>();
             if much == 0.0 { continue }
             let ways = self.answers(size, [0, 1, 2].map(|a| (low[a] + on[a]) as i32));
-            for w in 0..6 { for a in 0..4 { sum[w][a] += ways[w][a] * much } }
+            for w in 0..6 { for (a, v) in kept(ways[w]).iter().enumerate() { sum[w][a] += v * much } }
         }
-        sum
+        sum.map(given_back)
     }
 }
 
@@ -327,7 +333,7 @@ mod tests {
                 for a in 0..4 { sum[a] += k * much * out[((c[2] * ACROSS + c[1]) * 6 * ACROSS + i * ACROSS + c[0]) * 4 + a] as f32 / 255.0 }
             }
         }
-        [sum[0].powi(3) * MOST, sum[1].powi(3) * MOST, sum[2].powi(3) * MOST, sum[3].powi(2)]
+        given_back(sum)
     }
     type All = (Plan, Vec<Brick>, Vec<u16>);
     fn of(world: World) -> (Lit, All) {
