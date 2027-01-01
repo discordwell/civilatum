@@ -7,8 +7,9 @@ import { AGAIN as REGROWS, meadowOf } from '../../alp/flora/clocks'
 import type { State, World } from '../../types'
 import type { Cover } from '../cover'
 import type { V3 } from '../../../deadwatch/ending/mesh'
-import { fromSun, type View } from '../eye'
+import { fromSun, planes, seesBox, type Planes, type View } from '../eye'
 import { bindTexture, openTexture, pass, target, type GL, type Pass } from '../gpu'
+import type { Hides } from '../hidden'
 import type { Counted } from '../still'
 import { NOTHING, styled } from '../surface'
 import { tiles, type Field, type Reach } from '../tufts'
@@ -40,8 +41,8 @@ const HIGH: readonly Rings[] = [
   [ring(0.85, 0, 13, 5, 1, 2.2, 1), ring(1.8, 11, 42, 4, 1, 4.6, 2), ring(4.2, 34, 260, 4, 1, 12, 5)],
 ]
 const TURF: readonly Rings[] = [
-  [ring(0.17, 0, 6, 8, 3, 1, 0.3), ring(0.25, 4.8, 11, 8, 2, 1.4, 0.42), ring(0.36, 9, 26, 9, 1, 1.9, 0.6), ring(0.62, 21, 74, 10, 1, 3.6, 0.95, 1, 1.1), ring(1.8, 60, TUFTS, 10, 1, 8, 1.8, 1, 1.3)],
-  [ring(0.27, 0, 6.5, 6, 2, 1.4, 0.36), ring(0.5, 5.2, 17, 6, 1, 2.6, 0.7), ring(1.1, 14, 56, 5, 1, 6, 1.5), ring(2.5, 48, 150, 8, 1, 11, 2.2, 1, 1.2)],
+  [ring(0.17, 0, 6, 8, 3, 1, 0.3), ring(0.25, 4.8, 11, 8, 2, 1.4, 0.42), ring(0.36, 9, 26, 9, 1, 1.9, 0.6), ring(0.7, 21, 78, 8, 1, 4.2, 1, 1, 1.1), ring(1.9, 56, 125, 8, 1, 9, 1.9, 1, 1.3), ring(5, 106, TUFTS, 6, 1, 20, 4.4, 1, 1.5)],
+  [ring(0.27, 0, 6.5, 6, 2, 1.4, 0.36), ring(0.5, 5.2, 17, 6, 1, 2.6, 0.7), ring(1.1, 14, 56, 5, 1, 6, 1.5), ring(2.8, 48, 125, 7, 1, 12, 2.5, 1, 1.25)],
   [ring(0.32, 0, 6.5, 6, 1, 1.7, 0.4), ring(0.66, 5.2, 22, 5, 1, 3.4, 0.9), ring(1.6, 18, 60, 4, 1, 8, 1.9)],
   [ring(0.44, 0, 8, 5, 1, 2.2, 0.5), ring(1, 6.6, 30, 4, 1, 4.8, 1.2)],
 ]
@@ -72,6 +73,10 @@ const NETS = [0, 1, 2] as const
 
 /** For each square of so many points of the land the most and the least of what grows there. */
 const YARD = 8
+/** The box round a ring of turf is cut into so many pieces to a side, and only those go to the card that are in the picture and behind nothing: a million triangles are five milliseconds there (2027-01-01). More pieces leave out more, and each row of them is a call of its own. */
+const PIECES = 15
+/** So high over the ground and so far beside its own place a blade of turf can be. */
+const REACHES = { up: 1.7, side: 0.8 }
 
 /** Triangles on the card. */
 interface Net { vao: WebGLVertexArrayObject; vbo: WebGLBuffer; n: number }
@@ -87,7 +92,7 @@ export interface Meadow {
   shade(w: World, begin: (p: Pass, vp: Float32Array) => void, view: View, sun: V3, level: number, cover: Cover, cost: Counted, whole: boolean): void
   /** What a program that asks for it has to be told: the soil too. */
   bind(p: Pass): void
-  draw(w: World, begin: (p: Pass) => void, view: View, level: number, cover: Cover, cost: Counted, was: (what: string) => void): void
+  draw(w: World, begin: (p: Pass) => void, view: View, level: number, cover: Cover, cost: Counted, was: (what: string) => void, /** Who lies behind what the last pictures showed (hidden.ts). */ hides?: Hides | null): void
   /** Makes every program there is of it (kit.ts `tries`). */
   tries(): void
   dispose(): void
@@ -350,8 +355,19 @@ export function meadow(gl: GL): Meadow {
     return one
   })
   const clocks = gl.createBuffer()!
+  /** The lowest and the highest ground in that piece of the map: of a small one its corners and its middle say it, of a large one every second point. */
+  const lies = (x0: number, z0: number, x1: number, z1: number): readonly [number, number] => {
+    const many = Math.min(12, Math.max(2, Math.ceil(Math.max(x1 - x0, z1 - z0) / (land!.cell * 2))))
+    let [low, high] = [Infinity, -Infinity]
+    for (let j = 0; j <= many; j++) for (let i = 0; i <= many; i++) {
+      const y = ground(x0 + ((x1 - x0) * i) / many, z0 + ((z1 - z0) * j) / many)
+      if (y < low) low = y
+      if (y > high) high = y
+    }
+    return [low - 0.5, high + 0.5]
+  }
   /** Rows and columns of something, all that can be in the picture and may have it. */
-  function rows(p: Pass, view: View, r: Reach, n: number, cost: Counted, grows: (x0: number, z0: number, x1: number, z1: number) => boolean): void {
+  function rows(p: Pass, view: View, see: Planes, hides: Hides | null, r: Reach, n: number, cost: Counted, grows: (x0: number, z0: number, x1: number, z1: number) => boolean): void {
     let row: Field | null = null
     const flush = (): void => {
       if (!row) return
@@ -363,8 +379,11 @@ export function meadow(gl: GL): Meadow {
       cost.calls++
       row = null
     }
-    for (const { x0, z0, wide, deep } of tiles(view, r)) {
-      if (!grows(x0 * r.apart - 1, z0 * r.apart - 1, (x0 + wide) * r.apart + 1, (z0 + deep) * r.apart + 1)) continue
+    for (const { x0, z0, wide, deep } of tiles(view, r, PIECES)) {
+      const [ax, az, bx, bz] = [x0 * r.apart - REACHES.side, z0 * r.apart - REACHES.side, (x0 + wide) * r.apart + REACHES.side, (z0 + deep) * r.apart + REACHES.side]
+      if (!grows(ax, az, bx, bz)) continue
+      const [low, high] = lies(ax, az, bx, bz), a: V3 = [ax, low, az], b: V3 = [bx, high + REACHES.up, bz]
+      if (!seesBox(see, a, b) || hides?.box(a, b)) continue
       const was = row as Field | null
       if (was && was.z0 === z0 && was.deep === deep && was.x0 + was.wide === x0) was.wide += wide
       else {
@@ -465,7 +484,7 @@ export function meadow(gl: GL): Meadow {
       gl.disable(gl.POLYGON_OFFSET_FILL)
       from = vp
     },
-    draw(w, begin, view, level, cover, cost, was) {
+    draw(w, begin, view, level, cover, cost, was, hides = null) {
       if (!tex) return
       const { turf, high, bloom, fluff } = programs()
       const ready = (p: Pass): void => {
@@ -483,11 +502,12 @@ export function meadow(gl: GL): Meadow {
       ready(high)
       for (const [i, r] of HIGH[level]!.entries()) if (sheaves[i]!.n) many(shaped(high, r, i), sheaves[i]!, cost)
       was('high grass')
+      const see = planes(view.vp)
       ready(turf)
       for (const [i, r] of TURF[level]!.entries()) {
         const one = shaped(turf, r, i)
         gl.bindVertexArray(one.vao)
-        rows(turf, view, r, one.n, cost, (...a) => inside(most, 1, ...a, Math.max, 0) > 0 && inside(least, 0, ...a, Math.min, 255) < (4.6 / MOST) * 255)
+        rows(turf, view, see, hides, r, one.n, cost, (...a) => inside(most, 1, ...a, Math.max, 0) > 0 && inside(least, 0, ...a, Math.min, 255) < (4.6 / MOST) * 255)
       }
       was('turf')
       ready(bloom)

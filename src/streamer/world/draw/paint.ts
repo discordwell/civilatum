@@ -512,7 +512,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       k.meadow.draw(k.map!.w, (p) => {
         begin(p)
         ground.bind(p, 4)
-      }, view, pace.level(), k.cover, cost, was)
+      }, view, pace.level(), k.cover, cost, was, hides)
       k.map!.grove?.draw(s, view, pace.level(), much, (p) => {
         begin(p)
         ground.bind(p, 4)
