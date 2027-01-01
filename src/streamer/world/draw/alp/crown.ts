@@ -4,7 +4,7 @@ import { SPRAY, WOOD, type Crown, type Now } from '../../alp/flora/leaves'
 import type { State, V3, World } from '../../types'
 import { sees, type Planes } from '../eye'
 import { COVER_DEEP } from '../cover'
-import { bindTexture, pass, type GL, type Pass } from '../gpu'
+import { bindTexture, pass, welded, type GL, type Pass } from '../gpu'
 import { AIR } from '../light'
 import { BLOTS } from '../marks'
 import { COMMON } from '../shade'
@@ -346,7 +346,7 @@ export function crowns(gl: GL, w: World) {
   /** Of all its wood, and of what stands still of it: the middle of a ball round it, and how large that is. */
   const round: { mid: V3; r: number }[] = []
   const buffers: WebGLBuffer[] = []
-  const buffer = (data: Float32Array | Uint32Array, kind: number = gl.ARRAY_BUFFER): WebGLBuffer => {
+  const buffer = (data: Float32Array | Uint32Array | Uint8Array, kind: number = gl.ARRAY_BUFFER): WebGLBuffer => {
     const b = gl.createBuffer()!
     buffers.push(b)
     gl.bindBuffer(kind, b)
@@ -414,7 +414,10 @@ export function crowns(gl: GL, w: World) {
     }
     leaves = gl.createVertexArray()
     gl.bindVertexArray(leaves)
-    buffer(new Float32Array(net))
+    // Each corner of a leaf once: what it takes to say where it hangs is a good deal (LEAF_VERTEX).
+    const { data, ix } = welded(new Uint8Array(new Float32Array(net).buffer), 12)
+    buffer(ix, gl.ELEMENT_ARRAY_BUFFER)
+    buffer(data)
     gl.enableVertexAttribArray(0)
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0)
     list = buffer(all)
@@ -465,7 +468,7 @@ export function crowns(gl: GL, w: World) {
     gl.vertexAttribPointer(1, 4, gl.FLOAT, false, SPRAY * 4, from * SPRAY * 4)
     gl.vertexAttribPointer(2, 4, gl.FLOAT, false, SPRAY * 4, (from * SPRAY + 4) * 4)
     gl.vertexAttribPointer(3, 3, gl.FLOAT, false, SPRAY * 4, (from * SPRAY + 8) * 4)
-    gl.drawArraysInstanced(gl.TRIANGLES, first, n, many)
+    gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, first * 4, many)
     cost.triangles += (n / 3) * many
     cost.calls++
   }

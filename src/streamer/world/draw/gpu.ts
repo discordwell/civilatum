@@ -550,6 +550,37 @@ export function pack(data: Float32Array, floats: number, tips?: Float32Array, la
   return u
 }
 
+/**
+ * Triangles with every corner once: `data` (`each` bytes a corner) without those that are the same in every number, and for each corner of a triangle which one it is. Nothing looks different for it; but a stone had each of its
+ * corners worked out six times, in every picture and in every shadow of it, and lay six times on the card.
+ */
+export function welded(data: Uint8Array, each: number): { data: Uint8Array; ix: Uint32Array } {
+  const per = each >> 2, n = data.length / each, u = new Uint32Array(data.buffer, data.byteOffset, n * per), out = new Uint32Array(n * per), ix = new Uint32Array(n)
+  const size = 1 << Math.ceil(Math.log2(Math.max(16, n * 1.5))), slots = new Int32Array(size).fill(-1)
+  let many = 0
+  for (let i = 0, p = 0; i < n; i++, p += per) {
+    let h = 0
+    for (let k = 0; k < per; k++) {
+      h = Math.imul(h ^ u[p + k]!, 0x9e3779b1)
+      h ^= h >>> 15
+    }
+    for (let slot = h & (size - 1); ; slot = (slot + 1) & (size - 1)) {
+      const had = slots[slot]!
+      if (had < 0) {
+        slots[slot] = many
+        for (let k = 0; k < per; k++) out[many * per + k] = u[p + k]!
+        ix[i] = many++
+        break
+      }
+      let k = 0
+      while (k < per && out[had * per + k] === u[p + k]) k++
+      if (k < per) continue
+      ix[i] = had
+      break
+    }
+  }
+  return { data: new Uint8Array(out.buffer, 0, many * each), ix }
+}
 /** The packed corners of the bound buffer as attributes 0 to 2, and 5. */
 export function corners(gl: GL): void {
   gl.enableVertexAttribArray(0)

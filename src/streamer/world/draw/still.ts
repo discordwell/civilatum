@@ -6,7 +6,7 @@ import { ALP } from '../alp/stuff'
 import { STRIDE } from '../land/blocks'
 import { STUFF, type Block, type Copies, type LooseKind, type MapDef, type Quat, type State, type World } from '../types'
 import { sees, seesBox, type Planes } from './eye'
-import { corners, grid, openTexture, pack, PACKED, type GL, type Pass } from './gpu'
+import { corners, grid, openTexture, pack, PACKED, welded, type GL, type Pass } from './gpu'
 import { lean, sparse } from './lean'
 import { MOST_PLACES } from './light'
 import { joined, placed, type Writing } from './reading'
@@ -105,12 +105,24 @@ function thinLast(data: Uint8Array): readonly [data: Uint8Array, whole: number] 
   return [out, whole]
 }
 
+/** Of so many corners of triangles one is left, at the most, where each lies on the card once (welded): on the alp it is 0.3. What has more of them gets a shelf of its own. */
+const ONES = 0.45
+/** Corners and the triangles they make, behind those that lie on that shelf already. Its `vao` is the one that is bound. */
+function put(gl: GL, on: { vbo: WebGLBuffer; used: number; named: number }, data: Uint8Array, ix: Uint32Array): void {
+  gl.bindBuffer(gl.ARRAY_BUFFER, on.vbo)
+  gl.bufferSubData(gl.ARRAY_BUFFER, on.used * PACKED, data)
+  if (on.used) for (let i = 0; i < ix.length; i++) ix[i]! += on.used
+  gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, on.named * 4, ix)
+  on.used += data.length / PACKED
+  on.named += ix.length
+}
+
 /** All the triangles of the map that are there once. `apart`: what can be thin lies behind the rest, to be drawn by itself. */
 export function blocks(gl: GL, list: readonly Block[], apart = false) {
   const found: Writing[] = []
   let said: { n: number; all: Writing[] } = { n: 0, all: [] }
-  /** `first`, `count`: what of it is drawn next, `runs` pieces: from which corner, how many. */
-  interface Shelf { vao: WebGLVertexArrayObject; vbo: WebGLBuffer; used: number; room: number; first: Int32Array; count: Int32Array; runs: number }
+  /** `first`, `count`: what of it is drawn next, `runs` pieces: from which byte of `ibo`, how many corners. `used` of `room` corners lie in it, and `named` of `names` times one of them is named for a triangle. */
+  interface Shelf { vao: WebGLVertexArrayObject; vbo: WebGLBuffer; ibo: WebGLBuffer; used: number; room: number; named: number; names: number; first: Int32Array; count: Int32Array; runs: number }
   /** `n` corners of a shelf, from corner `first` on; the first `whole` of them are never thin. */
   interface Made { on: Shelf; first: number; n: number; whole: number }
   const shelves: Shelf[] = [], many = gl.getExtension('WEBGL_multi_draw')
@@ -119,20 +131,21 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
   /** Whole, and in each of the grains. */
   const made: (Made | undefined)[][] = list.map(() => [])
   const lay = (own: Uint8Array): Made => {
-    const [data, whole] = apart ? thinLast(own) : [own, own.length / PACKED], n = data.length / PACKED
+    const [all, whole] = apart ? thinLast(own) : [own, own.length / PACKED], { data, ix } = welded(all, PACKED), n = ix.length, m = data.length / PACKED
     let on = shelves.at(-1)
-    if (!on || on.used + n > on.room) {
-      shelves.push((on = { vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, used: 0, room: Math.max(n, Math.min(SHELF, due || SHELF / 4)), first: new Int32Array(list.length), count: new Int32Array(list.length), runs: 0 }))
+    if (!on || on.named + n > on.names || on.used + m > on.room) {
+      const names = Math.max(n, Math.min(SHELF, due || SHELF / 4))
+      shelves.push((on = { vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, ibo: gl.createBuffer()!, used: 0, room: Math.max(m, Math.ceil(names * ONES)), named: 0, names, first: new Int32Array(list.length), count: new Int32Array(list.length), runs: 0 }))
       gl.bindVertexArray(on.vao)
       gl.bindBuffer(gl.ARRAY_BUFFER, on.vbo)
       gl.bufferData(gl.ARRAY_BUFFER, on.room * PACKED, gl.STATIC_DRAW)
       corners(gl)
-      gl.bindVertexArray(null)
-    }
-    gl.bindBuffer(gl.ARRAY_BUFFER, on.vbo)
-    gl.bufferSubData(gl.ARRAY_BUFFER, on.used * PACKED, data)
-    on.used += n
-    return { on, first: on.used - n, n, whole }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, on.ibo)
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, on.names * 4, gl.STATIC_DRAW)
+    } else gl.bindVertexArray(on.vao)
+    put(gl, on, data, ix)
+    gl.bindVertexArray(null)
+    return { on, first: on.named - n, n, whole }
   }
   const make = (i: number): Made => {
     const { n, packed, says } = list[i]!
@@ -142,9 +155,9 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
   }
   const note = (on: Shelf, from: number, n: number): void => {
     const last = on.runs - 1
-    if (last >= 0 && on.first[last]! + on.count[last]! === from) on.count[last]! += n
+    if (last >= 0 && on.first[last]! + on.count[last]! * 4 === from * 4) on.count[last]! += n
     else {
-      on.first[on.runs] = from
+      on.first[on.runs] = from * 4
       on.count[on.runs++] = n
     }
   }
@@ -154,8 +167,8 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
   const flush = (cost: Counted): void => {
     for (const s of shelves) if (s.runs) {
       gl.bindVertexArray(s.vao)
-      if (many) many.multiDrawArraysWEBGL(gl.TRIANGLES, s.first, 0, s.count, 0, s.runs)
-      else for (let r = 0; r < s.runs; r++) gl.drawArrays(gl.TRIANGLES, s.first[r]!, s.count[r]!)
+      if (many) many.multiDrawElementsWEBGL(gl.TRIANGLES, s.count, 0, gl.UNSIGNED_INT, s.first, 0, s.runs)
+      else for (let r = 0; r < s.runs; r++) gl.drawElements(gl.TRIANGLES, s.count[r]!, gl.UNSIGNED_INT, s.first[r]!)
       cost.calls += many ? 1 : s.runs
       s.runs = 0
     }
@@ -233,9 +246,10 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
     },
     dispose() {
       wanted.clear()
-      for (const { vao, vbo } of shelves) {
+      for (const { vao, vbo, ibo } of shelves) {
         gl.deleteVertexArray(vao)
         gl.deleteBuffer(vbo)
+        gl.deleteBuffer(ibo)
       }
     },
   }
@@ -270,7 +284,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
   // The middle and the size of each, for the question who is seen.
   const round = new Float32Array(all * 4)
   const kinds: Kind[] = []
-  const vao = gl.createVertexArray()!, vbo = gl.createBuffer()!, list_ = gl.createBuffer()!
+  const vao = gl.createVertexArray()!, vbo = gl.createBuffer()!, ibo = gl.createBuffer()!, list_ = gl.createBuffer()!
   let texture: WebGLTexture | null = null
   const mesh = new Sink()
   const chosen = new Uint32Array(Math.max(1, all * 2))
@@ -329,18 +343,28 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       from += n
       yield
     }
-    gl.bindVertexArray(vao)
-    gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
-    gl.bufferData(gl.ARRAY_BUFFER, (mesh.n / FLOATS) * PACKED, gl.STATIC_DRAW)
-    corners(gl)
     const some = 6000 * FLOATS
     const along = new Float32Array(mesh.n / FLOATS).fill(-1)
     for (const [at, tip] of tips) along.set(tip, at)
     const lays = axes && (yield* axes(mesh.data, mesh.n))
+    // Each corner once, piece by piece: what number `i` of `mesh` was is now what number `i` of `ibo` names.
+    const pieces: ReturnType<typeof welded>[] = []
     for (let i = 0; i < mesh.n; i += some) {
       const n = Math.min(some, mesh.n - i)
-      gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
-      gl.bufferSubData(gl.ARRAY_BUFFER, (i / FLOATS) * PACKED, pack(mesh.data.subarray(i, i + n), n, along.subarray(i / FLOATS), lays?.subarray((i / FLOATS) * 5)))
+      pieces.push(welded(pack(mesh.data.subarray(i, i + n), n, along.subarray(i / FLOATS), lays?.subarray((i / FLOATS) * 5)), PACKED))
+      yield
+    }
+    gl.bindVertexArray(vao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
+    gl.bufferData(gl.ARRAY_BUFFER, pieces.reduce((n, p) => n + p.data.length, 0), gl.STATIC_DRAW)
+    corners(gl)
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo)
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, (mesh.n / FLOATS) * 4, gl.STATIC_DRAW)
+    const on = { vbo, used: 0, named: 0 }
+    for (const { data, ix } of pieces) {
+      gl.bindVertexArray(vao)
+      put(gl, on, data, ix)
+      gl.bindVertexArray(null)
       yield
     }
     gl.bindVertexArray(vao)
@@ -358,12 +382,13 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
     loading = null
   }
   /** Where the leaner nets lie, and the kinds that somebody would have liked to have them of. */
-  const shelves: { vao: WebGLVertexArrayObject; vbo: WebGLBuffer; used: number; room: number }[] = [], wanted = new Map<Kind, number>()
-  const lay = (data: Uint8Array): Leaner => {
-    const n = data.length / PACKED
+  const shelves: { vao: WebGLVertexArrayObject; vbo: WebGLBuffer; ibo: WebGLBuffer; used: number; room: number; named: number; names: number }[] = [], wanted = new Map<Kind, number>()
+  const lay = (own: Uint8Array): Leaner => {
+    const { data, ix } = welded(own, PACKED), n = ix.length, m = data.length / PACKED
     let on = shelves.at(-1)
-    if (!on || on.used + n > on.room) {
-      shelves.push((on = { vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, used: 0, room: Math.max(n, SHELF / 2) }))
+    if (!on || on.named + n > on.names || on.used + m > on.room) {
+      const names = Math.max(n, SHELF / 2)
+      shelves.push((on = { vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, ibo: gl.createBuffer()!, used: 0, room: Math.max(m, Math.ceil(names * ONES)), named: 0, names }))
       gl.bindVertexArray(on.vao)
       gl.bindBuffer(gl.ARRAY_BUFFER, on.vbo)
       gl.bufferData(gl.ARRAY_BUFFER, on.room * PACKED, gl.STATIC_DRAW)
@@ -372,12 +397,12 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       gl.enableVertexAttribArray(4)
       gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, 0)
       gl.vertexAttribDivisor(4, 1)
-      gl.bindVertexArray(null)
-    }
-    gl.bindBuffer(gl.ARRAY_BUFFER, on.vbo)
-    gl.bufferSubData(gl.ARRAY_BUFFER, on.used * PACKED, data)
-    on.used += n
-    return { vao: on.vao, first: on.used - n, n }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, on.ibo)
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, on.names * 4, gl.STATIC_DRAW)
+    } else gl.bindVertexArray(on.vao)
+    put(gl, on, data, ix)
+    gl.bindVertexArray(null)
+    return { vao: on.vao, first: on.named - n, n }
   }
   /** It is drawn once more for that: nobody has kept its corners. */
   function* leaner(k: Kind): Generator<void> {
@@ -435,8 +460,8 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       const run = flat.slice(from, i)
       gl.uniform1f(p.at('place'), place)
       gl.bindVertexArray(vao)
-      if (many) many.multiDrawArraysWEBGL(gl.TRIANGLES, Int32Array.from(run, (l) => l.first), 0, Int32Array.from(run, (l) => l.n), 0, run.length)
-      else for (const { first, n } of run) gl.drawArrays(gl.TRIANGLES, first, n)
+      if (many) many.multiDrawElementsWEBGL(gl.TRIANGLES, Int32Array.from(run, (l) => l.n), 0, gl.UNSIGNED_INT, Int32Array.from(run, (l) => l.first * 4), 0, run.length)
+      else for (const { first, n } of run) gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, first * 4)
       cost.calls += many ? 1 : run.length
       cost.triangles += run.reduce((n, l) => n + l.n, 0) / 3
     }
@@ -606,7 +631,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
         was = k
         const [first, count, from, many] = [runs[i]!, runs[i + 1]!, runs[i + 2]!, runs[i + 3]!]
         gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, from * 4)
-        gl.drawArraysInstanced(gl.TRIANGLES, first, count, many)
+        gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4, many)
         cost.triangles += (count / 3) * many
         cost.calls++
       }
@@ -616,9 +641,11 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       for (const s of shelves) {
         gl.deleteVertexArray(s.vao)
         gl.deleteBuffer(s.vbo)
+        gl.deleteBuffer(s.ibo)
       }
       gl.deleteVertexArray(vao)
       gl.deleteBuffer(vbo)
+      gl.deleteBuffer(ibo)
       gl.deleteBuffer(list_)
       gl.deleteTexture(texture)
     },

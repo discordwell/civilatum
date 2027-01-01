@@ -288,8 +288,7 @@ void main(){
   if(screen_) K=FLAT;
   if(room) K=GLOSS;
 #ifdef ENTIRE
-  // Nothing of it is thin and nothing goes before the lens (still.ts keeps what may): not one point of it is ever thrown away. A card that draws in tiles then asks first who is in front, and paints only that one. With a
-  // single \`discard\` in here it painted the whole hut behind its front wall too: 11 of 16 milliseconds in the garden, 27 of 32 under the apple tree (2027-01-01).
+  // Nothing of it is thin and nothing goes before the lens (still.ts keeps what may): not one point of it is ever thrown away, and a card may ask first who is in front.
   const bool wire=false;
 #else
   bool wire=K==WIRE;
