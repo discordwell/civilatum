@@ -8,15 +8,16 @@ import { doorsteps, STEP, type Doorstep } from '../../alp/homes'
 import type { State, World } from '../../types'
 import type { Cover } from '../cover'
 import type { V3 } from '../../../deadwatch/ending/mesh'
-import { fromSun, type View } from '../eye'
+import { fromSun, planes, seesBox, type Planes, type View } from '../eye'
 import { bindTexture, openTexture, pass, target, welded, type GL, type Pass } from '../gpu'
+import type { Hides } from '../hidden'
 import type { Counted } from '../still'
 import { NOTHING, styled } from '../surface'
 import { tiles, type Field, type Reach } from '../tufts'
 import { BLADE_FRAGMENT, BLADE_VERTEX, HANDS } from './blades'
 import { BLOOM_FRAGMENT, BLOOM_VERTEX } from './bloom'
 import { FLIES, FLUFF_FRAGMENT, FLUFF_VERTEX, FLUFFS, parachute } from './fluff'
-import { RUNGS } from './glsl'
+import { RUNGS, TUFTS } from './glsl'
 import { SLOTS } from '../slots'
 import { stir } from './stir'
 
@@ -35,14 +36,14 @@ type Rings = readonly Ring[]
 const ring = (apart: number, from: number, to: number, blades: number, bent: number, broad: number, round: number, many = 1, tall = 1): Ring => ({ apart, from, to, blades, bent, broad, round, many, tall })
 /** For each quality, the best first. */
 const HIGH: readonly Rings[] = [
-  [ring(0.38, 0, 11, 6, 6, 1.08, 0.7), ring(0.58, 9, 26, 6, 4, 1.75, 0.9), ring(1.1, 22, 66, 6, 2, 3.5, 1.6), ring(2.4, 56, 170, 7, 1, 7.5, 3.2), ring(5.6, 145, 460, 5, 1, 17, 7)],
+  [ring(0.38, 0, 11, 6, 6, 1.08, 0.7), ring(0.58, 9, 26, 6, 4, 1.75, 0.9), ring(1.1, 22, 66, 6, 2, 3.5, 1.6), ring(2.4, 56, 170, 7, 1, 7.5, 3.2), ring(4.2, 145, 460, 7, 1, 11, 5.4)],
   [ring(0.55, 0, 11, 6, 3, 1.35, 0.8), ring(0.92, 9, 30, 6, 2, 2.3, 1.2), ring(1.9, 25, 84, 6, 1, 5, 2.4), ring(4.6, 72, 420, 5, 1, 13, 5)],
   [ring(0.66, 0, 11, 6, 2, 1.6, 0.8), ring(1.2, 9, 34, 5, 1, 3.2, 1.4), ring(2.6, 28, 110, 5, 1, 7, 3), ring(6, 90, 420, 4, 1, 17, 7)],
   [ring(0.85, 0, 13, 5, 1, 2.2, 1), ring(1.8, 11, 42, 4, 1, 4.6, 2), ring(4.2, 34, 260, 4, 1, 12, 5)],
 ]
 const TURF: readonly Rings[] = [
-  [ring(0.17, 0, 6, 6, 4, 1.18, 0.3), ring(0.25, 4.8, 11, 7, 2, 1.5, 0.42), ring(0.42, 9, 22, 7, 1, 2.6, 0.65), ring(0.85, 18, 54, 6, 1, 5.4, 1.1), ring(2.1, 45, 130, 5, 1, 12, 2.4)],
-  [ring(0.27, 0, 6.5, 6, 2, 1.4, 0.36), ring(0.5, 5.2, 17, 6, 1, 2.6, 0.7), ring(1.1, 14, 56, 5, 1, 6, 1.5)],
+  [ring(0.17, 0, 6, 6, 4, 1.18, 0.3), ring(0.25, 4.8, 11, 8, 2, 1.4, 0.42), ring(0.36, 9, 26, 9, 1, 1.9, 0.6), ring(0.7, 21, 78, 8, 1, 4.2, 1, 1, 1.1), ring(1.9, 56, 125, 8, 1, 9, 1.9, 1, 1.3), ring(3.7, 104, TUFTS, 8, 1, 12, 3.7, 1, 1.15)],
+  [ring(0.27, 0, 6.5, 6, 2, 1.4, 0.36), ring(0.5, 5.2, 17, 6, 1, 2.6, 0.7), ring(0.9, 14, 58, 6, 1, 5.2, 1.3), ring(2.6, 46, 125, 7, 1, 12, 2.5, 1, 1.25)],
   [ring(0.32, 0, 6.5, 6, 1, 1.7, 0.4), ring(0.66, 5.2, 22, 5, 1, 3.4, 0.9), ring(1.6, 18, 60, 4, 1, 8, 1.9)],
   [ring(0.44, 0, 8, 5, 1, 2.2, 0.5), ring(1, 6.6, 30, 4, 1, 4.8, 1.2)],
 ]
@@ -75,6 +76,10 @@ const NETS = [0, 1, 2] as const
 
 /** For each square of so many points of the land the most and the least of what grows there. */
 const YARD = 8
+/** The box round a ring of turf is cut into so many pieces to a side, and only those go to the card that are in the picture and behind nothing: a million triangles are five milliseconds there (2027-01-01). More pieces leave out more, and each row of them is a call of its own. */
+const PIECES = 14
+/** So high over the ground and so far beside its own place a blade of turf can be. */
+const REACHES = { up: 1.7, side: 0.8 }
 
 /** Triangles on the card. */
 interface Net { vao: WebGLVertexArrayObject; vbo: WebGLBuffer; ebo: WebGLBuffer; n: number }
@@ -90,7 +95,7 @@ export interface Meadow {
   shade(w: World, begin: (p: Pass, vp: Float32Array) => void, view: View, sun: V3, level: number, cover: Cover, cost: Counted, whole: boolean): void
   /** What a program that asks for it has to be told: the soil too. */
   bind(p: Pass): void
-  draw(w: World, begin: (p: Pass) => void, view: View, level: number, cover: Cover, cost: Counted, was: (what: string) => void): void
+  draw(w: World, begin: (p: Pass) => void, view: View, level: number, cover: Cover, cost: Counted, was: (what: string) => void, /** Who lies behind what the last pictures showed (hidden.ts). */ hides?: Hides | null): void
   /** Makes every program there is of it (kit.ts `tries`). */
   tries(): void
   dispose(): void
@@ -106,7 +111,7 @@ export function meadow(gl: GL): Meadow {
   const springs = stir(gl)
   // What comes up at no door is open.
   const open = (): void => gl.vertexAttrib1f(5, 1)
-  let land: World['land'] | null = null, tex: WebGLTexture | null = null, most = new Uint8Array(0), least = most, yards = 0
+  let land: World['land'] | null = null, tex: WebGLTexture | null = null, most = new Uint8Array(0), least = most, heights = new Float32Array(0), yards = 0
   const shapes = new Map<string, Net>()
   /** Triangles for the card, each corner there only once: what stands in a meadow has three to four triangles to a corner, and each corner asks for wind, light and ground. */
   const card = (data: AllowSharedBufferSource, order: Uint32Array, reads: readonly (readonly [at: number, many: number, from: number])[], each: number): Net => {
@@ -330,17 +335,30 @@ export function meadow(gl: GL): Meadow {
     yards = Math.ceil(side / YARD)
     most = new Uint8Array(yards * yards * 4)
     least = most.slice().fill(255)
+    heights = new Float32Array(yards * yards * 2)
+    for (let k = 0; k < heights.length; k++) heights[k] = k & 1 ? -Infinity : Infinity
+    // Each square with the first points of the next one, or what lies between them would be in neither.
+    for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) {
+      const y = w.land.y[j * side + i] || 0
+      for (const b of j % YARD || !j ? [(j / YARD) | 0] : [j / YARD - 1, j / YARD]) for (const a of i % YARD || !i ? [(i / YARD) | 0] : [i / YARD - 1, i / YARD]) {
+        const k = (b * yards + a) * 2
+        if (y < heights[k]!) heights[k] = y
+        if (y > heights[k + 1]!) heights[k + 1] = y
+      }
+    }
     for (let k = 0; k < layers.length; k++) {
       const c = k >> 2, i = c % side, j = (c - i) / side, o = (((j / YARD) | 0) * yards + ((i / YARD) | 0)) * 4 + (k & 3), v = layers[k]!
       if (v > most[o]!) most[o] = v
       if (v < least[o]!) least[o] = v
     }
   }
+  /** In which row or column of those squares something lies. */
+  const square = (v: number): number => Math.min(yards - 1, Math.max(0, Math.floor((v + land!.half) / land!.cell / YARD)))
   /** The most (or the least) there is of a number anywhere in that piece of the map. */
   const inside = (of: Uint8Array, n: number, x0: number, z0: number, x1: number, z1: number, over: (a: number, b: number) => number, from: number): number => {
-    const { half, cell } = land!, on = (v: number): number => Math.min(yards - 1, Math.max(0, Math.floor((v + half) / cell / YARD)))
+    const i0 = square(x0), i1 = square(x1), j1 = square(z1)
     let out = from
-    for (let j = on(z0); j <= on(z1); j++) for (let i = on(x0); i <= on(x1); i++) out = over(out, of[(j * yards + i) * 4 + n]!)
+    for (let j = square(z0); j <= j1; j++) for (let i = i0; i <= i1; i++) out = over(out, of[(j * yards + i) * 4 + n]!)
     return out
   }
   const rung = new Float32Array(RUNGS * 4)
@@ -360,8 +378,23 @@ export function meadow(gl: GL): Meadow {
     return one
   })
   const clocks = gl.createBuffer()!
+  /** The lowest and the highest ground in that piece of the map: of a small one its corners say it, of a large one the squares it touches, worked out once: asked point by point it had taken three milliseconds of each picture. */
+  const lies = (x0: number, z0: number, x1: number, z1: number): readonly [number, number] => {
+    if (x1 - x0 < 6 && z1 - z0 < 6) {
+      const [a, b, c, d] = [ground(x0, z0), ground(x1, z0), ground(x0, z1), ground(x1, z1)]
+      return [Math.min(a, b, c, d) - 0.7, Math.max(a, b, c, d) + 0.7]
+    }
+    const i0 = square(x0), i1 = square(x1), j1 = square(z1)
+    let [low, high] = [Infinity, -Infinity]
+    for (let j = square(z0); j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const k = (j * yards + i) * 2
+      if (heights[k]! < low) low = heights[k]!
+      if (heights[k + 1]! > high) high = heights[k + 1]!
+    }
+    return [low - 0.5, high + 0.5]
+  }
   /** Rows and columns of something, all that can be in the picture and may have it. */
-  function rows(p: Pass, view: View, r: Reach, n: number, cost: Counted, grows: (x0: number, z0: number, x1: number, z1: number) => boolean): void {
+  function rows(p: Pass, view: View, see: Planes, hides: Hides | null, r: Reach, n: number, cost: Counted, grows: (x0: number, z0: number, x1: number, z1: number) => boolean): void {
     let row: Field | null = null
     const flush = (): void => {
       if (!row) return
@@ -373,8 +406,11 @@ export function meadow(gl: GL): Meadow {
       cost.calls++
       row = null
     }
-    for (const { x0, z0, wide, deep } of tiles(view, r)) {
-      if (!grows(x0 * r.apart - 1, z0 * r.apart - 1, (x0 + wide) * r.apart + 1, (z0 + deep) * r.apart + 1)) continue
+    for (const { x0, z0, wide, deep } of tiles(view, r, PIECES)) {
+      const [ax, az, bx, bz] = [x0 * r.apart - REACHES.side, z0 * r.apart - REACHES.side, (x0 + wide) * r.apart + REACHES.side, (z0 + deep) * r.apart + REACHES.side]
+      if (!grows(ax, az, bx, bz)) continue
+      const [low, high] = lies(ax, az, bx, bz), a: V3 = [ax, low, az], b: V3 = [bx, high + REACHES.up, bz]
+      if (!seesBox(see, a, b) || hides?.box(a, b)) continue
       const was = row as Field | null
       if (was && was.z0 === z0 && was.deep === deep && was.x0 + was.wide === x0) was.wide += wide
       else {
@@ -391,8 +427,8 @@ export function meadow(gl: GL): Meadow {
     gl.uniform3f(p.at('stands'), tall[0], tall[1], larger)
   }
   const ground = (x: number, z: number): number => {
-    const { side, cell, half, y } = land!, on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell)))
-    return y[on(z) * side + on(x)] || 0
+    const { side, cell, half, y } = land!
+    return y[Math.min(side - 1, Math.max(0, Math.round((z + half) / cell))) * side + Math.min(side - 1, Math.max(0, Math.round((x + half) / cell)))] || 0
   }
   const me: Meadow = {
     *load(w) {
@@ -482,7 +518,7 @@ export function meadow(gl: GL): Meadow {
       gl.disable(gl.POLYGON_OFFSET_FILL)
       from = vp
     },
-    draw(w, begin, view, level, cover, cost, was) {
+    draw(w, begin, view, level, cover, cost, was, hides = null) {
       if (!tex) return
       const { turf, high, bloom, fluff } = programs()
       const ready = (p: Pass): void => {
@@ -500,11 +536,12 @@ export function meadow(gl: GL): Meadow {
       ready(high)
       for (const [i, r] of HIGH[level]!.entries()) if (sheaves[i]!.n) many(shaped(high, r, i), sheaves[i]!, cost)
       was('high grass')
+      const see = planes(view.vp)
       ready(turf)
       for (const [i, r] of TURF[level]!.entries()) {
         const one = shaped(turf, r, i)
         gl.bindVertexArray(one.vao)
-        rows(turf, view, r, one.n, cost, (...a) => inside(most, 1, ...a, Math.max, 0) > 0 && inside(least, 0, ...a, Math.min, 255) < (4.6 / MOST) * 255)
+        rows(turf, view, see, hides, r, one.n, cost, (...a) => inside(most, 1, ...a, Math.max, 0) > 0 && inside(least, 0, ...a, Math.min, 255) < (4.6 / MOST) * 255)
       }
       was('turf')
       ready(bloom)

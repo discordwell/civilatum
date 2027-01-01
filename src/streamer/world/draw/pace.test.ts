@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { easing } from './pace'
+import { beats, easing } from './pace'
 
 const kept = new Map<string, string>()
 beforeEach(() => {
@@ -78,4 +78,23 @@ it('what the page does between two pictures says nothing about the machine', () 
     pace.now((t += i < 60 ? 130 : 38), true)
     expect(pace.step(true)).toMatchObject({ level: 0, scale: 0.66 })
   }
+})
+
+// Every browser that tests the alp shows sixty pictures a second. On the owner's screen, which shows 120, one came after one beat and the next after two (2027-01-01).
+it('spaces pictures evenly on a quick screen, and never further apart than a sixtieth of a second', () => {
+  const beatsApart = (hertz: number, misses = (_: number): boolean => false): number[] => {
+    const beat = beats(false), apart: number[] = []
+    let last = 0
+    for (let i = 1; i < 600; i++) {
+      if (misses(i)) continue
+      const due = beat((i * 1000) / hertz)
+      if (((i - last) * 1000) / hertz < due) continue
+      apart.push(i - last)
+      last = i
+    }
+    return [...new Set(apart.slice(-50))]
+  }
+  expect([60, 75, 90, 120, 144, 240].map((hz) => beatsApart(hz))).toEqual([[1], [1], [1], [2], [2], [4]])
+  // Also where at first every other picture comes a beat too late.
+  expect(beatsApart(120, (i) => i < 90 && i % 3 === 1)).toEqual([2])
 })

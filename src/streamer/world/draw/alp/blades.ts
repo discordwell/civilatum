@@ -110,8 +110,9 @@ void main(){
   // Under a stand there is none of it but at its edge. And towards the path it thins out in bays.
   float worn=smoothstep(-.9,.9,g.w+2.1*smoothstep(.42,.7,small.r*.6+textureLod(marks,vec3(at/17.,${BLOTS}.),0.).g*.4)+(small.g-.5)*2.4+(small.b-.5)*1.2);
   // Where there is little of it whole tufts are missing, and not blades out of each: a blade alone on the bare path looked like litter.
-  if(g.y*worn*shape.z<k.z*.3+.7*fract(r.z*7.3+r.w*3.1)||g.x>3.6+k.x) { none(); return; }
-  tall=min(g.x,1.05)*mix(.5,1.15,k.w*k.w*.7+.3*r.w)*mix(.6,1.,worn)*(.75+.5*small.r);
+  float tuft=tufty(at);
+  if(g.y*worn*shape.z*(.62+.7*tuft)<k.z*.3+.7*fract(r.z*7.3+r.w*3.1)||g.x>3.6+k.x) { none(); return; }
+  tall=min(g.x,1.05)*mix(.6,1.15,k.w*k.w*.7+.3*r.w)*mix(.6,1.,worn)*rises(tuft);
   broad=mix(.022,.046,k.x);
   bends=.25+.85*k.y*k.y;
   // Where the snow has gone only now most of it still lies as that had pressed it, brown, and here and there a fresh one comes up through it.
@@ -201,7 +202,8 @@ void main(){
 #ifdef HIGH
   float through=mix(through_(P.xz,high,b2),1.,.3*free), sun=through*mix(.5,1.,stemmy(P+key*.5,.7))*sunbeam(P,vec3(0.,1.,0.)), open_=under_(over_,1.);
 #else
-  float through=stemmy(P+key*.12,flecks(at,through_(P.xz,high,b2))), sun=through*sunbeam(P+vec3(0.,.1,0.),vec3(0.,1.,0.)), open_=mix(.38,1.,smoothstep(0.,.75,up))*mix(.5,1.,(1.-smoothstep(.8,2.5,g.x)));
+  // Each throws a shadow on the next one: near by that is the picture of them from the sun, and everywhere the tufts on each other, and its own foot stands in the dark.
+  float deep_=mix(.46,1.,smoothstep(0.,.8,high/max(min(g.x,1.05),.2))), through=min(stemmy(P+key*.12,flecks(at,through_(P.xz,high,b2))),between_(P.xz,high,min(g.x,1.05)))*mix(deep_,1.,.25), sun=through*sunbeam(P+vec3(0.,.1,0.),vec3(0.,1.,0.)), open_=deep_*mix(.5,1.,(1.-smoothstep(.8,2.5,g.x)));
 #endif
   // Fresh or parched, blue or yellow in its green, straw of last year. All of it close together: what is bright in a picture is he, and a flower (the art director, 2027-01-01).
   float dry=(1.-smoothstep(.2,.62,g.z))*.5+(big.r-.5)*.7, own=fract(k.z*7.3+r.x*3.1);
@@ -219,12 +221,17 @@ void main(){
   c*=mix(vec3(.66,.8,.9),vec3(1.2,1.12,.86),smoothstep(.05,.95,up));
 #else
   c=mix(c,mix(vec3(.5,.41,.25),vec3(.37,.31,.2),own)*(.8+.4*k.w),old_);
-  // Pale at its foot, where no light comes.
+  // Pale at its foot, where no light comes; and each tuft has a green of its own, the more of it the farther off, where one sees them and no longer their blades.
   c=mix(mix(c,vec3(.5,.5,.27),.35),c,smoothstep(0.,.3,up));
+  // (From still farther all of that is less again: light tufts on dark are camouflage from the roof.)
+  float off_=smoothstep(9.,42.,d), calm_=smoothstep(85.,150.,d);
+  c*=mix(mix(mix(.7,.56,off_),mix(1.42,1.86,off_),smoothstep(.1,.95,up))*mix(1.,mix(.7,1.22,fract(r.x*5.3+r.w*2.7)),off_),mix(.82,1.12,up),calm_);
+  // And the colour of its field, where that has no single flowers any more (sward.ts).
+  if(d>45.){ vec4 field_=fielded(at); c=mix(c,field_.rgb,field_.a*smoothstep(45.,150.,d)*step(fract(k.z*17.3+r.x*5.1),.65)*smoothstep(.3,.75,up)); }
 #endif
   // The last hand's breadth of the tip is often dry.
   c=mix(c,vec3(.68,.56,.3),smoothstep(.86,1.,up)*step(.6,fract(own*3.3))*.6);
-  c*=1.+.3*gusts(at)*up;
+  c*=1.+mix(.3,.46,smoothstep(20.,60.,d))*gusts(at)*up;
   P_u=vec4(P,up);
   N_v=vec4(N,side);
   S_s=vec4(S,sun);
@@ -291,5 +298,11 @@ void main(){
       lit=mix(lit,drop,in_*(1.-smoothstep(9.,16.,far)));
     }
   }
-  color=vec4(packed(hazy(lit,far,way,P.y)),SWAYS);
+#ifdef TURF
+  // Far off a blade goes less than a point with the wind: where it was one knows, as of the ground it stands on, and it need not be new in each picture (steady.ts). Without that the slopes shimmered. One by one, or there would be a line.
+  float still_=step(24.+22.*fract(own_.y*.37),far);
+#else
+  const float still_=0.;
+#endif
+  color=vec4(packed(hazy(lit,far,way,P.y)),mix(SWAYS,SOLID,still_));
 }`
