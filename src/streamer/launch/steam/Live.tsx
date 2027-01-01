@@ -1,6 +1,6 @@
 // The live pictures, each of a whole world: the button, on the canvas that was in the window all the time; all of the slop, and then none; the finished game. The other two have canvases of their own, and those are
 // got ready while he still looks at Publish.
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useThrows } from '../../world/breaks'
 import { painter as paint, steps } from '../../world/draw'
 import { Moving } from '../../world/land/kept'
@@ -110,7 +110,8 @@ export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, 
   const now = useRef({ second, life, w, h, small, still, onShown })
   now.current = { second, life, w, h, small, still, onShown }
   const throws = useThrows()
-  useEffect(() => {
+  // Before anything of it is seen: or the drawn button flashes up in the picture in which he presses.
+  useLayoutEffect(() => {
     const { g, slop: clutter } = ready, holder = box.current!, slop = clutter.dress(run.hats.slice(-2)), sink = new Moving()
     const own = ready.button?.on
     const lend = (): Loan | null => {
@@ -124,6 +125,8 @@ export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, 
       for (const c of holder.querySelectorAll('canvas')) c.style.visibility = c === canvas ? '' : 'hidden'
       if (there !== what) now.current.onShown((there = what))
     }
+    // The last picture of the game is still on it. If the card has to compile something first for the new one, that stands there meanwhile, and not the drawn button.
+    if (loan && !loan.warming && !own) say('button', loan.canvas)
     const draw = (on: { canvas: HTMLCanvasElement; painter: Painter }, scene: Scene): void => {
       const { w, h, small, still } = now.current
       if (!on.canvas.isConnected) holder.append(on.canvas)
@@ -137,7 +140,7 @@ export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, 
       if (clutter.on.done) ready.alp?.on.work(until, share)
     }
     const opened = now.current.second
-    let last = performance.now(), painted = ''
+    let last = performance.now(), painted = '', first = true
     let id = requestAnimationFrame(throws(function loop(time) {
       id = requestAnimationFrame(throws(loop))
       const took = Math.max(0, time - last)
@@ -156,6 +159,8 @@ export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, 
       work(performance.now() + Math.min(MOST, Math.max(LEAST, took * (looks ? BESIDE : FREE))), what === 'button' ? Infinity : looks ? 1 : 0.1)
       const begun = what === 'button' ? 0 : what === 'slop' ? launch.check : launch.over + 1.6 // the cloud is thick for as long
       if (!seen || (there !== what && t > begun + LATE && t > opened + late)) return
+      // What is on the canvas already is seen first, for a new picture may take the card a second.
+      if (first) return void (first = false)
       // Nothing has moved: a pause costs nothing.
       const is = [t, life, w, h, small].join()
       if (there === what && is === painted) return
