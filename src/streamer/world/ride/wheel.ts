@@ -71,7 +71,9 @@ export function stepWheel(w: World, s: State, r: Wheel, hand: Key, near: readonl
   // He pushes and pushes and gets nowhere, or up and back down on one spot: safe.ts takes him out of there.
   const far = r.rub ? Math.hypot(r.at[0] - r.rub[0], r.at[2] - r.rub[1]) : Infinity
   r.won = (r.won ?? 0) + r.v * Math.sign(key.drive) * DT
-  if (key.drive === 0 || key.drive * (r.drove ?? 0) < 0 || far > 5 || (far > 1.3 && r.won > 1.3)) {
+  // Whoever holds S on a slope where S holds him stands there because he wants to, and so does he who stands before what stops him: they had been set back every four and a half seconds (an agent, 2027-01-01).
+  const holds = (!!w.map.edge && key.drive < 0 && !r.wet && !r.cliff && !!here && Math.abs(r.v) < 0.3) || (r.stop !== undefined && s.tick - r.stop < 8)
+  if (key.drive === 0 || holds || key.drive * (r.drove ?? 0) < 0 || far > 5 || (far > 1.3 && r.won > 1.3)) {
     r.rub = [r.at[0], r.at[2]]
     r.stuck = r.won = 0
   } else r.stuck++

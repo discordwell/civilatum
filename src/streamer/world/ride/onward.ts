@@ -2,10 +2,10 @@ import { heightAt } from '../solid'
 import type { Input, State, V3, Wheel, World } from '../types'
 import type { Near } from './bodies'
 import { say } from './moments'
-import { DARES, gone, KEEPS, past, ROUND, straight, type Past } from './past'
+import { DARES, gone, KEEPS, leaps, past, ROUND, straight, type Past } from './past'
 import { farther, roadAt } from './pull'
 import type { Rest } from './rest'
-import { TURN, clamp, wrap } from './tuning'
+import { DRIVE, TURN, clamp, wrap } from './tuning'
 
 // Whoever holds nothing but W always gets on (a stranger with the link, 2027-01-01: "W held, and he stands still for forty seconds"; "he turned round by himself and rode away from it; here somebody closes the tab"). Only on a map that says where it ends (MapDef.edge): the alp.
 //
@@ -39,6 +39,8 @@ export interface Gets {
   /** He stands before something he wants to get at (Actor.stops). */
   stands?: true
   dares?: number
+  /** Until then he is about to leap down from where he is, that way. */
+  leaps?: number
 }
 
 const T = {
@@ -56,6 +58,8 @@ const T = {
   tries: 2, again: 50,
   /** So long he waits there for a hand; and after so many corners and right angles in one place he tries nothing more. */
   waits: 104, gives: 7,
+  /** And to turn to the brink of a roof and roll over it he has so many ticks. */
+  leaps: 200,
   /** Where he has been he remembers by steps of so many metres, so many of them: out of a nook he rolls back along those, at once if it is no more than `near`; so often; and for so many ticks at the most. */
   step: 0.8, trail: 26, near: 6, often: 2, lasts: 420,
   /** At so many looks he has come no farther than that. */
@@ -114,7 +118,18 @@ export function onward(w: World, s: State, r: Wheel, key: Required<Input>, here:
   r.hurries = undefined
   if (s.auto || s.led || s.carry?.through) return null
   // Hands off, back, to the side, or away from the ground: it is his again.
+  // So he stands: on a slope he holds the brake for it.
+  const steep = !!here && Math.hypot(here.slope, here.cross) >= DRIVE.holds, rest = steep ? -1 : 0
   const takes = key.drive <= 0 || Math.abs(key.lean) >= T.hand || key.jump
+  // Nobody touches a key, and there the land ends: he brakes as he does with W held, and stands. Letting go had been the one sure way down (an agent, 2027-01-01).
+  if (!key.drive && Math.abs(key.lean) < T.hand && !key.jump && here && !r.wait && !r.air && r.wet <= 0.4 && !r.cliff && (r.v > 0.3 || (steep && r.v >= 0 && r.gets?.is === 'stops')) && w.map.edge!(r.at[0], r.at[2]) < 40) {
+    const needs = stopsIn(r.v) + EDGE.stands
+    if (r.gets?.is === 'stops' || toEdge(w, near, r, needs + 0.8) <= needs) {
+      if (r.gets?.is !== 'stops') begins(s, r, 'stops')
+      r.hurries = clamp((r.v - 1.6) / 4) || undefined
+      return { key: { ...key, drive: -1 }, turn: 0 }
+    }
+  }
   if (takes || r.wait || r.air || !here || r.wet > 0.4 || r.cliff) {
     // Over a bump he is still about the same.
     if (r.gets && (takes || r.air > 20 || r.wet > 0.4)) {
@@ -144,7 +159,7 @@ export function onward(w: World, s: State, r: Wheel, key: Required<Input>, here:
     } else g = turnsAside(w, s, r, near)
   }
   if (g?.is === 'looks') {
-    if (s.tick - g.since < EDGE.looks) return goes(r.v > 0.3 ? -1 : 0)
+    if (s.tick - g.since < EDGE.looks) return goes(r.v > 0.3 ? -1 : rest)
     stopsShowing(s)
     g = turnsAside(w, s, r, near)
   }
@@ -174,18 +189,30 @@ export function onward(w: World, s: State, r: Wheel, key: Required<Input>, here:
       // Nor behind him, nor down from it: he looks a right angle farther round, and waits there once more. That is no ride back: he stands, and whoever plays sees him look for a way. When he has looked all round he stands there and waits for a hand.
       if (!wants && (r.cornered?.n ?? 0) < T.gives && waited >= (stays ? 40 : T.waits + 30) && (!open || open.bay)) {
         const sides = ([g.side || 1, -(g.side || 1)] as (1 | -1)[]).map((d) => ({ d, to: ways(w, near, r, wrap(g!.way + (d * Math.PI) / 2), 0) })), best = sides.find((o) => o.to && !o.to.bay) ?? sides.find((o) => o.to) ?? sides[0]!
+        // Up on a roof every way comes back to the same nook: down he goes. Everybody who had rung the bell on the hives had stood there for good (an agent, 2027-01-01).
+        const down = !best.to || best.to.bay || (r.cornered?.n ?? 0) > 1 ? leaps(w, near, r, g.way) : null
+        if (down !== null) {
+          stopsShowing(s)
+          g = begins(s, r, 'along', { way: down, leaps: s.tick + T.leaps })
+          return goes(rest, 0)
+        }
         const way = wrap(g.way + (best.d * Math.PI) / 2)
         r.cornered = { at: r.cornered?.at ?? r.at, n: (r.cornered?.n ?? 0) + 1 }
-        if (!best.to) { g = begins(s, r, 'corner', { way, side: best.d }); return goes(0, 0) }
+        if (!best.to) { g = begins(s, r, 'corner', { way, side: best.d }); return goes(rest, 0) }
         stopsShowing(s)
         g = begins(s, r, 'along', { way, to: best.to.to })
-        return goes(0, 0)
+        return goes(rest, 0)
       }
-      if (!open || open.bay) return goes(0, faces)
+      if (!open || open.bay) return goes(rest, faces)
     }
     stopsShowing(s)
     // What he has got into he does not go into once more.
     g = begins(s, r, 'along', { way: g.way, shut: back ? [...(g.shut ?? []), ...[[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]): V3 => [r.at[0] + a!, r.at[1], r.at[2] + b!])].slice(-T.most) : g.shut, ...(back && { back, backed: T.often, bayed: true }), dares })
+  }
+  if (g.leaps) {
+    r.stuck = r.pushed = 0
+    if (s.tick < g.leaps) return goes(Math.abs(wrap(r.yaw - g.way)) < 0.3 ? 1 : 0, clamp(wrap(r.yaw - g.way) * 4, -2.4, 2.4))
+    g.leaps = undefined
   }
   // Along it.
   if (g.back) {
@@ -217,7 +244,7 @@ export function onward(w: World, s: State, r: Wheel, key: Required<Input>, here:
     }
     g.none = way ? 0 : (g.none ?? 0) + 1
     if (!way) {
-      if (g.none < T.tries) return goes(0)
+      if (g.none < T.tries) return goes(rest)
       // Out of a nook he rolls backwards, and looks where he was going all the while.
       const back = (g.backed ?? 0) < T.often ? backs(w, s, near, r, g, T.near) : null
       if (back) {
@@ -225,7 +252,7 @@ export function onward(w: World, s: State, r: Wheel, key: Required<Input>, here:
         return goes(-1)
       }
       corner(s, r, g.way)
-      return goes(0)
+      return goes(rest)
     }
     g.to = way.to
     g.line = way.line
@@ -271,7 +298,8 @@ function ways(w: World, near: readonly Near[], r: Wheel, way: number, side: 1 | 
 /** He has seen enough of it: the way along it is his from now on, and not the one out there. */
 function turnsAside(w: World, s: State, r: Wheel, near: readonly Near[]): Gets {
   const to = ways(w, near, r, r.yaw, 0)
-  return begins(s, r, 'along', to ? { to: to.to, way: wrap(r.yaw + turnsTo(r, to.to)) } : {})
+  // Where it goes on nowhere he goes back along his own steps.
+  return to ? begins(s, r, 'along', { to: to.to, way: wrap(r.yaw + turnsTo(r, to.to)) }) : corner(s, r, r.yaw)
 }
 
 /** Is it time to do something about it? Null: no. Where it goes on within a little of his way he only turns there, and does not stop. */

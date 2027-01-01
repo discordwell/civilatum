@@ -124,3 +124,26 @@ export function past(w: World, near: readonly Near[], r: Wheel, from: V3, way: n
   const bay = Math.abs((widest % WIDE) - ASIDE) >= BAY ? leads(widest) : null
   return bay && { ...bay, bay: true }
 }
+
+/** Down from a roof, where there is no other way: he rolls so far to its brink, and flies so far beyond it; so deep he leaps, and so far from the edge of the alp. */
+const LEAP = { rolls: 7, flies: [1.6, 2.6, 3.6], deep: 14, rim: 14 } as const
+/** Which way he leaps down from here: where it is not deep, not far, and not far round from the way he was going; null: nowhere. */
+export function leaps(w: World, near: readonly Near[], r: Wheel, way: number): number | null {
+  const o = r.at, free = (x: number, y: number, z: number): boolean => !BALLS.some(([up, size]) => touching(w, near, [x, y + up, z], size).some((c) => (c.wall ? c.wall.high : c.at[1]) > y + KERB))
+  // What he leans against already is not in his way.
+  const leans = free(o[0], o[1], o[2]) ? 0.5 : 1.5
+  let [best, least]: [number | null, number] = [null, Infinity]
+  for (let k = -11; k <= 12; k++) {
+    const a = wrap(way + (k * Math.PI) / 12), c = Math.cos(a), n = -Math.sin(a)
+    let y = o[1]
+    for (let d = 0.5; d <= LEAP.rolls; d += 0.5) {
+      const x = o[0] + c * d, z = o[2] + n * d, g = groundAt(w, near, x, y + 0.6, z)
+      if ((d > leans && !free(x, y, z)) || (g && g.y > y + KERB)) break
+      if (g && g.y > y - DOWN) { y = g.y; continue }
+      const lands = LEAP.flies.map((f) => { const [u, v] = [x + c * f, z + n * f], b = groundAt(w, near, u, y + 0.6, v); return b && b.n[1] > 0.72 && free(u, y, v) && (w.map.edge?.(u, v) ?? INLAND) > LEAP.rim && waterAt(w, u, v) === null ? y - b.y : Infinity }), falls = lands.filter(Number.isFinite), deep = falls.length > 1 ? Math.max(...falls) : Infinity
+      if (deep <= LEAP.deep && deep + d * 0.3 + Math.abs(k) * 0.3 < least) [best, least] = [a, deep + d * 0.3 + Math.abs(k) * 0.3]
+      break
+    }
+  }
+  return best
+}
