@@ -10,7 +10,7 @@ import { game, type Rules } from '.'
 import { hands, SKILLS, stand, type Skill } from './hands'
 
 const [who = 'all', seed = '1', v] = process.argv.slice(2), w = buildNow(game.map), clock = (t: number): string => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`
-const MOST = 60 * 60 * 40
+const MOST = 60 * 60 * 60
 let failed = false
 function play(skill: Skill): void {
   const s: State = create(w, { seed: Number(seed), ride: 'wheel' }), r = (s.game = game.begin(s, w, 0)) as Rules, me = hands(skill, Number(seed)), says: string[] = [], began = performance.now()

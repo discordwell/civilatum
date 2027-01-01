@@ -93,6 +93,12 @@ function chapel(site: Site): void {
     for (const z of [-1, 1]) box(s, { ...F, o: at(mid, C.wall / 2, z * C.half) }, [x, C.wall / 2, 0.3], LIME, ALP.clay)
     box(s, { ...F, o: at(C.back, C.wall / 2, 0) }, [0.3, C.wall / 2, C.half], LIME, ALP.clay)
     for (const z of [-1, 1]) box(s, { ...F, o: at(C.front, C.wall / 2, z * 2.7) }, [0.3, C.wall / 2, 1], LIME, ALP.clay)
+    // The posts of the porch and the roof: whoever looks for a view of the bell (games/alp/struck.ts) has to know that they stand before it.
+    for (const z of [-1, 1]) {
+      box(s, { ...F, o: at(C.porch - 0.5, C.wall / 2, z * 3.3) }, [0.43, C.wall / 2, 0.43], STONE, ALP.beam)
+      const wide = C.half + 1.2, down = unit(add(mul(F.z, z), [0, 1, 0], -slope)), up = unit(add(mul(F.z, z * slope), [0, 1, 0]))
+      box(s, { o: at((C.back + C.porch - 0.2) / 2, C.ridge + 0.1 - (wide * slope) / 2, (z * wide) / 2), x: F.x, y: up, z: down }, [(C.porch - C.back + 2) / 2, 0.16, Math.hypot(wide, wide * slope) / 2], STONE, ALP.shingle)
+    }
   }, { solid: 'only', floor: 'stone' })
   site.draw((s) => {
     // Dark inside, and a door of three boards that has stood open since the last time.
