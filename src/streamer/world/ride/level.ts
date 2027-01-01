@@ -99,6 +99,8 @@ const lasts = new WeakMap<State, { tick: number; eye: Eye; /** Where he was then
 /** What one saw last, all done. And what one sees now: eye.ts says so at the very end. */
 export const lastLook = (s: State): { eye: Eye; him: V3 } | undefined => { const l = lasts.get(s); return l && s.tick - l.tick >= 0 && s.tick - l.tick < 9 ? l : undefined }
 export const looks = (s: State, eye: Eye): Eye => (lasts.set(s, { tick: s.tick, eye, him: where(s) }), eye)
+/** Where it would have been in the last look, had nothing held it back. */
+const asked = new WeakMap<State, V3>()
 /** How far round him it is, as an angle on the map. */
 const bearing = (at: V3, him: V3): number => Math.atan2(at[2] - him[2], at[0] - him[0])
 /** Nor does it open or close faster than this, in radians a second. */
@@ -108,17 +110,20 @@ const LAGS = 0.38, CATCHES = 6
 /** Last of all: whoever lent it, it does not turn faster than that, or somebody who only watches gets seasick. `free`: a picture that a game has set up for itself. `own`: it is his own, or on its way back to that: then it goes round him no faster either.
  * Behind him, round a post and back from the eye of a place, all at once, that had been 250 degrees a second (a stranger, 2027-01-01). */
 export function steady(s: State, e: Eye, free: boolean, own = false): Eye {
-  const was = lasts.get(s), gone = was ? s.tick - was.tick : 0
-  if (!was || free || gone < 0 || gone > 30 || Math.hypot(...sub(e.at, was.eye.at)) > Math.max(CUTS[0], CUTS[1] * gone)) return e
+  const was = lasts.get(s), gone = was ? s.tick - was.tick : 0, before = asked.get(s)
+  // Whether it is a cut says where it would be from one look to the next, and not how far it has fallen behind that: more than five metres behind it had jumped after it all at once.
+  const cuts = !before || Math.hypot(...sub(e.at, before)) > Math.max(CUTS[0], CUTS[1] * gone)
+  asked.set(s, e.at)
+  if (!was || free || gone < 0 || gone > 30 || cuts) return e
+  let to = e
   if (own && !s.fall && !e.both) {
-    const by = wrap(bearing(e.at, where(s)) - bearing(was.eye.at, was.him)), most = TURNS * (gone / 60), over = by - clamp(by, -most, most)
-    if (over) return steady(s, orbit(e, where(s), -over), free)
+    const by = wrap(bearing(e.at, where(s)) - bearing(was.eye.at, was.him)), most = TURNS * (gone / 60)
+    to = orbit(e, where(s), clamp(by, -most, most) - by)
   }
-  const way = sub(e.aim, e.at)
-  const last = sub(was.eye.aim, was.eye.at), goes = turned(last, way, (TURNS + CATCHES * Math.max(0, apart(last, way) - LAGS)) * (gone / 60))
+  const way = sub(to.aim, to.at), last = sub(was.eye.aim, was.eye.at), goes = turned(last, way, (TURNS + CATCHES * Math.max(0, apart(last, way) - LAGS)) * (gone / 60))
   // Whoever falls it opens for at once, or he is out of the picture.
-  const wide = s.fall ? e.wide : clamp(e.wide, was.eye.wide - OPENS.closes * (gone / 60), was.eye.wide + OPENS.opens * (gone / 60))
-  return goes === way && wide === e.wide ? e : { ...e, wide, aim: [e.at[0] + goes[0], e.at[1] + goes[1], e.at[2] + goes[2]] }
+  const wide = s.fall ? to.wide : clamp(to.wide, was.eye.wide - OPENS.closes * (gone / 60), was.eye.wide + OPENS.opens * (gone / 60))
+  return goes === way && wide === to.wide ? to : { ...to, wide, aim: [to.at[0] + goes[0], to.at[1] + goes[1], to.at[2] + goes[2]] }
 }
 /** How little one likes a picture of two (isle/pair.ts) here: it looks down at them by more than that, or the horizon is not in the upper half of it. */
 export function tips(e: Eye): number {
