@@ -80,10 +80,10 @@ void main(){
         vec2 o=q-i-g-.5-(r.xy-.5)*.95;
         float rays=8.+floor(r.w*4.), d=length(o), a=atan(o.y,o.x)/6.2832*rays+r.z*9., k=mod(floor(a),rays), long_=(.58+.3*r.w)*(.66+.34*fract(sin(k*12.9898+r.z*78.2)*437.5)), t=d/long_;
         if(t>1.) continue;
-        float across=(fract(a)-.5)/rays*6.2832*d, wide=.085*sqrt(1.-t)+.02*(1.-t), u=across/wide;
+        float across=(fract(a)-.5)/rays*6.2832*d, wide=.07*sqrt(1.-t)+.012, u=across/wide;
         if(abs(u)>1.&&d>.1) continue;
         u=clamp(u,-1.,1.);
-        float h=(float(l)*.8+1.5*(1.-t)*(1.-.25*u*u)+.5*r.w)/5.;
+        float h=(float(l)*.72+1.75*(.3+.7*(1.-t))*(1.-.6*u*u)+.45*r.w)/5.;
         if(h>best.z){
           vec2 out_=o/max(d,.04);
           best=vec4(.5+.5*(out_*.5*smoothstep(.03,.2,d)+vec2(-out_.y,out_.x)*u*.6),min(h,1.),r.z);

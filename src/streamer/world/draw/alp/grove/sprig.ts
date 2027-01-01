@@ -76,7 +76,8 @@ void main(){
   C_s=vec4(tint.rgb*(1.+(own-.5)*.24)*(1.+(vec3(fract(own*7.),fract(own*13.),fract(own*29.))-.5)*.12),crown_?1.:sunbeam(P,vec3(0.,1.,0.)));
   R_o=crown_?vec4(0.,0.,0.,1.):about(P,vec3(0.,1.,0.));
   // Down among them it is dark.
-  R_o*=how.w>.5?mix(.42,1.,clamp(pos.y*1.7,0.,1.)):mix(.55,1.,smoothstep(0.,2.4,tall));
+  // (What lies there and has bark lies on top: a twig had been black beside needles that were not.)
+  R_o*=how.w>.5?mix(.42,1.,clamp(pos.y*1.7,0.,1.)):norm.w>${WOODEN_PART.bark - 0.5}&&norm.w<${WOODEN_PART.bark + 0.5}?1.:mix(.55,1.,smoothstep(0.,2.4,tall));
   lies_=lies;
   own_=own;
   large_=stand.w;
@@ -120,7 +121,7 @@ void main(){
     // (Of its own, and of its plant's: a thousand tufts are one net, and had been one tuft.)
     own=fract(floor(v*.5)/16.+own_*7.31);
     v=fract(v*.5)*2.-.5;
-    if(m==${P.berry}.) leaf.x=berried(u,v*2.-1.,way,n);
+    if(m==${P.berry}.) leaf.x=berried(u,v*2.-1.,own,way,n);
     else if(m==${P.blade}.) leaf=toothed(c,u,v,own,px);
     else if(m==${P.leaflets}.) leaf=leaflets(c,u,v,own,px,front_);
     else if(m==${P.heart}.) leaf=hearted(c,u,v,px,front_);

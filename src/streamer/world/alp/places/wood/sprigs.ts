@@ -112,10 +112,10 @@ const fern: Kind = {
       named(p, from, 5)
     }
     // And two that are still rolled up: a stalk in brown scales, and on top of it a snail of green.
-    if (near < 2) for (const [turn, high, size] of [[0.9, 3.1, 0.42], [3.7, 2.1, 0.34]] as const) {
+    if (near < 2) for (const [turn, high, size] of [[0.9, 3.9, 0.5], [3.7, 2.7, 0.4]] as const) {
       const c = Math.cos(turn), s = Math.sin(turn), turns = near ? 9 : 26, up = near ? 2 : 6
       const at = (i: number): P3 => {
-        const q = Math.max(0, i - up) / (turns - up), a = q * 10.5, w = size * (1 - q) ** 0.8, x = 0.25 + 0.12 * Math.min(1, i / up) + size - Math.cos(a) * w, y = high * Math.min(1, i / up) + Math.sin(a) * w
+        const q = Math.max(0, i - up) / (turns - up), a = q * 10.5, w = size * (1 - q) ** 0.8, x = 0.5 + 0.7 * Math.min(1, i / up) ** 1.5 + size - Math.cos(a) * w, y = high * Math.min(1, i / up) + Math.sin(a) * w
         return [c * x, y - 0.1, s * x]
       }
       stick(p, Array.from({ length: turns + 1 }, (_, i) => at(i)), (v) => mix(0.1, 0.045, v) * (1 + 0.5 * step(0.2, 0.45, v) * (1 - v)), (u, v) => blend(blend([0.34, 0.22, 0.11], [0.42, 0.5, 0.18], step(0.1, 0.4, v)), [0.5, 0.36, 0.18], near ? 0 : 0.55 * step(0.2, 0.9, Math.sin(v * 190 + u * 9))), 0, () => 0.15, near ? 3 : 5)

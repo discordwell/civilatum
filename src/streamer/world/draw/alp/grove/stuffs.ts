@@ -47,12 +47,19 @@ vec2 resin(vec2 p){
   }
   return o;
 }
+/** The tile of moss on whatever side of a thing this is, in the metres of the world: what is painted on a root is longer than it is, and moss had run down it in streaks. */
+vec4 mossed(vec3 P, vec3 n){
+  vec3 a=abs(n), x=dFdx(P), y=dFdy(P);
+  // (How fine it is has to be said: from one side to the next the place on the tile jumps.)
+  float k=.97*exp2(again.w)/${METRES.moss.toFixed(1)};
+  bool lies=a.y>.52, east=a.x>a.z;
+  vec2 q=lies?P.xz:east?P.zy:P.xy, qx=lies?x.xz:east?x.zy:x.xy, qy=lies?y.xz:east?y.zy:y.xy;
+  return textureGrad(woody,vec3(q*.97/${METRES.moss.toFixed(1)}+.3,${TILE.moss}.),qx*k,qy*k);
+}
 /** Bark: \`p\` is where on the trunk, round it and along it in metres, \`moss\` how green it is there. */
 vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float px){
   vec3 big=blots(P.xz/5.3+P.y*.13), mid=blots(vec2(P.x+P.z,P.y)/2.1);
-  vec4 t=tiled(p,${TILE.bark}.,${METRES.bark.toFixed(4)}), g=tiled(p*1.07+.3,${TILE.moss}.,${METRES.moss.toFixed(1)}), g2=tiled(P.xz*.97+.6,${TILE.moss}.,${METRES.moss.toFixed(1)});
-  // On a root what is painted is longer than it is, and moss had run down it in streaks: what lies there is measured on the ground. One goes over into the other stem by stem.
-  if(g2.b+(smoothstep(.3,.62,n.y)-.5)*2.4>g.b) g=g2;
+  vec4 t=tiled(p,${TILE.bark}.,${METRES.bark.toFixed(4)}), g=mossed(P,n);
   // Twenty times round the trunk, and here and there thirteen times: so nobody sees that it is always the same piece of bark.
   vec4 t2=tiled(p*.65+vec2(0.,.37),${TILE.bark}.,${METRES.bark.toFixed(4)});
   t=mix(t,t2,smoothstep(.4,.6,blots(vec2(P.x+P.z,P.y)/9.+.3).g*.65+blots(vec2(P.x-P.z,P.y*.7)/3.3).r*.35));

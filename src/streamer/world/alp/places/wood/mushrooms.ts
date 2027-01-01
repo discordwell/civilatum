@@ -20,7 +20,8 @@ function gills(s: Sink, f: Frame, many: number, from: number, to: number, under:
   s.room(many * pieces * 6)
   for (let i = 0; i < many; i++) {
     const a = (i / many) * 2 * Math.PI, way = add(mul(f.x, Math.cos(a)), f.z, Math.sin(a)), n = add(mul(f.x, -Math.sin(a)), f.z, Math.cos(a)), start = i % 2 ? mix(from, to, 0.45) : from
-    const at = (u: number, low: number): V3 => { const r = mix(start, to, u); return add(add(f.o, way, r), f.y, under(r) - low * deep * Math.sin(Math.PI * clamp(0.14 + 0.86 * u)) ** 0.7) }
+    // (Its lower edge hangs a little to one side: from right below one had looked up between them at bare flesh.)
+    const at = (u: number, low: number): V3 => { const r = mix(start, to, u), hangs = low * deep * Math.sin(Math.PI * clamp(0.14 + 0.86 * u)) ** 0.7 * (1 - rise(0.8, 1, u)); return add(add(add(f.o, way, r), f.y, under(r) - hangs), n, 0.14 * hangs) }
     for (let k = 0; k < pieces; k++) {
       const [p, q] = [k / pieces, (k + 1) / pieces], [A, B, C, D] = [at(p, 0), at(q, 0), at(q, 1), at(p, 1)]
       // How near the rim it is stands in the paint: there the light comes through.
@@ -64,11 +65,11 @@ function agaric(s: Sink, o: V3, size: number, { press, lean, way }: Give = REST,
     // (It goes on into the cap, up to where its leaves begin.)
     cols: close ? 30 : fine ? 18 : 10, rows: close ? [...steps(20).map((v) => v * 0.27), ...steps(7).slice(1).map((v) => 0.27 + v * 1.06)] : steps(fine ? 16 : 7).map((v) => v * 1.33), round: true, stuff: ALP.fungus,
     paint: (u, v) => { const t = 0.94 + 0.1 * dice(Math.floor(u * 18) + Math.floor(v * 14) * 31); return [CREAM[0] * t, CREAM[1] * t, CREAM[2] * t] },
-    at: (u, v) => { const a = u * 2 * Math.PI, p = stem(v), r = k * (0.36 + 0.42 * Math.exp(-((v * 4.05 - 0.25) ** 2) / 0.45) + 0.07 * (v < 0.25 ? Math.max(0, Math.sin(v * 95)) : 0) + 0.05 * v) * (1 + 0.3 * press) * (1 + 0.03 * Math.sin(a * 6 + v * 9)); return [p[0] + Math.cos(a) * r, p[1] - 0.25 * k, p[2] + Math.sin(a) * r] },
+    at: (u, v) => { const a = u * 2 * Math.PI, p = stem(v), r = k * (0.36 + 0.42 * Math.exp(-((v * 4.05 - 0.25) ** 2) / 0.45) + (v < 0.25 ? 0.045 * Math.max(0, Math.sin(v * 95)) * clamp(0.55 + 0.9 * Math.sin(a * 3 + Math.floor(v * 15.1) * 2.3) * Math.sin(a * 5 + Math.floor(v * 15.1))) : 0) + 0.05 * v) * (1 + 0.3 * press) * (1 + 0.03 * Math.sin(a * 6 + v * 9)); return [p[0] + Math.cos(a) * r, p[1] - 0.25 * k, p[2] + Math.sin(a) * r] },
   })
   // Its skirt: pleated, its hem in rags, and on one side it has torn up to the stem.
   const ring: Frame = { ...f0, o: stem(0.74) }, tear = (u: number): number => Math.max(Math.exp(-(((u - 0.18) / 0.035) ** 2)), 0.5 * Math.exp(-(((u - 0.62) / 0.02) ** 2))), rags = (u: number): number => 1 - 0.72 * tear(u) - 0.07 * (0.5 + 0.5 * Math.sin(u * 2 * Math.PI * 9 + 2 * Math.sin(u * 2 * Math.PI * 4)))
-  turnedOut(s, ring, (v) => [k * (0.4 + 0.72 * v ** 0.8), k * (0.18 - 0.62 * v * v)], close ? 72 : fine ? 30 : 12, fine ? 5 : 2, (_, v) => mul(CREAM, 1.04 - 0.12 * v) as RGB, ALP.fungus, (u, v) => 0.1 * v * Math.sin(u * 2 * Math.PI * 7) + 0.07 * v * v * Math.sin(u * 2 * Math.PI * 13 + 1) + 0.16 * v ** 5 * Math.sin(u * 2 * Math.PI * 3 + 2), false, rags)
+  turnedOut(s, ring, (v) => [k * (0.4 + 0.72 * v ** 0.8), k * (0.18 - 0.62 * v * v)], close ? 72 : fine ? 48 : 12, fine ? 5 : 2, (_, v) => mul(CREAM, 1.04 - 0.12 * v) as RGB, ALP.fungus, (u, v) => 0.1 * v * Math.sin(u * 2 * Math.PI * 7) + 0.07 * v * v * Math.sin(u * 2 * Math.PI * 13 + 1) + 0.16 * v ** 5 * Math.sin(u * 2 * Math.PI * 3 + 2), false, rags)
   // The cap: a dome, and the harder it is pressed the flatter.
   const R = 2.5 * k * (1 + 0.1 * press), H = 1.28 * k * (1 - 0.35 * press), q = turned(add(o, tip), 0, Math.sin(way) * lean * 0.8, -Math.cos(way) * lean * 0.8)
   // (Its rim rolls under: cut off straight it had been a lid.)
@@ -83,7 +84,7 @@ function agaric(s: Sink, o: V3, size: number, { press, lean, way }: Give = REST,
   }
   // Its flesh, between the skin and the leaves.
   // (It goes down to the rim, and so do they: from below one had looked at the red skin from inside.)
-  const rim = dome(1)[1], skinAt = (r: number): number => Math.asin(clamp(r / R, 0, 0.999)) / 1.52, down = (r: number, y: number): number => mix(y, rim + 0.01 * k, rise(R * 0.82, R * 0.95, r))
+  const rim = dome(1)[1], skinAt = (r: number): number => Math.asin(clamp(r / R, 0, 0.999)) / 1.52, down = (r: number, y: number): number => mix(y, rim + 0.01 * k, rise(R * 0.62, R * 1.02, r))
   turnedOut(s, q, (v) => { const r = mix(R * 0.963, 0.3 * k, v ** 1.6); return [r, down(r, dome(skinAt(r))[1] - 0.08 * k)] }, close ? 60 : fine ? 40 : 18, close ? 9 : 6, [0.86, 0.7, 0.5], ALP.fungus, (u, v) => (0.018 * Math.sin(u * 2 * Math.PI * 3 + 1) - 0.006) * (1 - v))
   gills(s, q, fine ? 112 : 40, 0.4 * k, R * 0.955, (r) => down(r, dome(skinAt(r))[1] - (0.34 - 0.2 * skinAt(r)) * k), 0.4 * k, [0.92, 0.88, 1], close ? 7 : 4)
 }

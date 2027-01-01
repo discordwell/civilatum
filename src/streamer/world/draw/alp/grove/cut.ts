@@ -16,7 +16,7 @@ vec3 toothed(inout vec3 c, float u, float v, float own, float px){
 /** A side leaf of a fern: its leaflets stand close and lean to its tip, each round at its end, finely notched, vaulted and turned a little by itself. Towards the tip they grow together. */
 vec3 leaflets(inout vec3 c, float u, float v, float own, float px, bool front_){
   float many=12.+floor(own*4.99), a=abs(u), side=u<0.?0.:7., s=v*many-a*1.15+(u<0.?0.:.35), k=floor(s), f=fract(s)-.5, d=die_(k+side,own), by=1.-smoothstep(.004,.02,px);
-  float ends=.9+.1*d, t=a/ends, half_=.455*sqrt(max(1.-pow(max(t-.42,0.)/.58,2.2),0.));
+  float ends=.8+.2*d, t=a/ends, half_=.455*sqrt(max(1.-pow(max(t-.42,0.)/.58,2.2),0.));
   half_*=1.-.13*by*(.5+.5*cos(a*41.+d*6.))*smoothstep(.1,.3,a);
   // (From farther off the gaps close before they are finer than the picture.)
   half_=mix(half_,min(half_*1.25,.5),max(smoothstep(.55,1.,v),smoothstep(.014,.04,px)));
@@ -78,14 +78,17 @@ vec3 stemmed_(inout vec3 c, inout vec3 n, float u, float v, float own, float px,
   n=normalize(n+normalize(cross(vec3(0.,1.,0.),n)+1e-4)*u*.8);
   return vec3(edge,0.,mix(.85,1.12,smoothstep(.2,.8,v)));
 }
-/** A berry is a ball: which way it looks at this point (\`n\` comes in as the way to the lens). At its end, where it hangs lowest, it has a little crown, and that stands out of its outline. */
-float berried(float u, float v, vec3 way, inout vec3 n){
+/** Which way the end of a berry looks that has the crown on it: down and to one side, for none hangs straight. */
+vec3 askew(float own){ return normalize(vec3(cos(own*43.),-.62,sin(own*43.))); }
+/** A berry is a ball: which way it looks at this point (\`n\` comes in as the way to the lens). Its little crown stands out of its outline. */
+float berried(float u, float v, float own, vec3 way, inout vec3 n){
   u*=1.12; v*=1.12;
   vec3 look=-way, side=normalize(cross(vec3(0.,1.,0.),look)+vec3(1e-4,0.,0.)), up=cross(look,side);
   float q=u*u+v*v;
-  // The rim of its crown: a ring round the lowest point, seen as an ellipse.
-  vec2 o=vec2(u,v+.93*up.y)/vec2(.4,max(.4*abs(look.y),.1));
-  float ring=1.-length(o);
+  // The rim of its crown: a ring, seen as an ellipse.
+  vec3 end=askew(own);
+  vec2 to=vec2(dot(end,side),dot(end,up)), e=to/max(length(to),.01), o=vec2(u,v)-.93*to;
+  float ring=dot(end,look)>-.3?1.-length(vec2(dot(o,e)/max(.4*abs(dot(end,look)),.1),dot(o,vec2(-e.y,e.x))/.4)):-1.;
   n=normalize(side*u+up*v+look*sqrt(max(1.-q,.0)));
   return max(1.-q,ring);
 }
@@ -97,10 +100,11 @@ vec3 juicy(vec3 c, vec3 n, vec3 way, float own, float sun, vec4 r, float px){
   float wax=mix(.5,1.,smoothstep(.2,.5,q.g+.1*n.y))*(.9+.16*(w.g-.5))*(1.-raw);
   vec3 b=mix(lin(mix(vec3(.06,.055,.105),vec3(.40,.44,.57),wax)),lin(c)*(.75+.5*q.g),raw);
   // Its crown: five blunt teeth round a small dish.
-  float out_=acos(clamp(-n.y,-1.,1.)), five=.03*cos(atan(n.z,n.x)*5.+own*6.), rim=1.-smoothstep(0.,.07,abs(out_-.43-five)), dish=1.-smoothstep(.34,.42,out_-five);
+  vec3 end=askew(own), a_=normalize(cross(end,vec3(.1,1.,0.))), b_=cross(end,a_);
+  float out_=acos(clamp(dot(n,end),-1.,1.)), five=.03*cos(atan(dot(n,b_),dot(n,a_))*5.+own*6.), rim=1.-smoothstep(0.,.07,abs(out_-.43-five)), dish=1.-smoothstep(.34,.42,out_-five);
   b*=1.-.72*dish;
   b=mix(b,lin(mix(vec3(.16,.14,.26),vec3(.36,.26,.14),raw)),rim*.8);
-  n=normalize(n+vec3(n.x,0.,n.z)*(dish*-1.4+rim*.5));
+  n=normalize(n+(n-end*dot(n,end))*(dish*-1.4+rim*.5));
   float e=1.-max(dot(n,-way),0.), bare=(1.-wax)*(1.-.6*dish);
   vec3 lit=painted(b,n,sun,r,.3*bare)+mirrored(reflect(way,n),r,.25)*(.04+.35*e*e*e*e)*bare+glow*sun*pow(max(dot(n,halfway(way)),0.),60.)*bare;
   // (A red one lets a little of the sun through.)
