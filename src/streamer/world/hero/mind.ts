@@ -33,6 +33,7 @@ export function eases(p: Pose, s: State, eye: number): void {
 
 /** It begins to tip: his eyes are down at the low edge of the wheel before his head is, the other brow goes up, one ear back; and on the way back he holds his breath. */
 export function tips(p: Pose, s: State, eye: number): void {
+  if (s.held) return
   const { over, head, most } = poise(s).mind ?? newMind(), k = Math.abs(over), side = Math.sign(over) || 1, sees = ease((k - 0.1) / 0.14)
   // Lies it there for longer he has to see to the road as well, and then back to that edge: down, up, and down again.
   const t = s.tick / 60, steady = 1 - ease((Math.abs(over - head) - 0.03) / 0.06), up = steady * ease(Math.sin(t * 3.4) * 2.5 - 0.6)
@@ -47,7 +48,8 @@ export function tips(p: Pose, s: State, eye: number): void {
 /** Everything else that comes to his mind. */
 export function thinks(p: Pose, s: State, r: Wheel, eye: number, pitch: number, foot: Frame): void {
   const { is, at, lasts, nth, who } = poise(s).mind ?? newMind(), t = at / 60, long = lasts / 60
-  if (is === 'road' || s.act || r.danger) return
+  // Held by somebody he does what that one wants, and his own thoughts stand still until he is let go: eyes shut as they just were they would have stayed shut.
+  if (is === 'road' || s.act || s.held || r.danger) return
   const eyes = between(t, long, 0.06), head = between(t, long, HEAD.takes, HEAD.after), near = Math.sign(-eye) || 1, other = nth % 2 ? 1 : -1
   PLAYS[is](p, { s, eye, pitch, foot, t, long, eyes, head, near, other, who })
 }
