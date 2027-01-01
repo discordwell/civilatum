@@ -35,7 +35,7 @@ const TRODDEN: readonly Sown[] = Array.from({ length: Math.ceil(ROUND.long / 44)
 
 export const BETWEEN: readonly Sown[] = [
   // The slope between tree and hut is white from the hens up to the sky line.
-  field('daisy', -124, -28, [44, 66], 0.8, 10), field('daisy', -190, 30, [46, 24], 1.2, 8),
+  field('daisy', -124, -28, [44, 66], 0.8, 10), field('daisy', -190, 30, [46, 24], 1, 8),
   // And where the tunnel lets him out, down towards the hut; and once more below the wood, before it goes down.
   field('daisy', 90, -154, [40, 22], 1.3, 8), along('daisy', 1078, 1126, 9, 15, 1.3),
   // All along the rim it is blue.

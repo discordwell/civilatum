@@ -23,6 +23,8 @@ export function* fields({ road, side, cell, half }: World['land'], { layers, ver
     if (!yard) flowers.set(key, (yard = FLOWERS.map(() => [])))
     yard[n]!.push(x, z, a, b)
   }
+  /** Whether there is low turf at a point of the land: nothing flowers anywhere else. */
+  const turfy = (k: number): boolean => layers[k * 4 + 1]! > TURF && layers[k * 4]! < (LOW / MOST) * 255
   /** Thicker here and thinner there. */
   const patchy = (x: number, z: number): number => 0.2 + 0.8 * rise(-0.25, 0.3, blots(x / 4.6, z / 4.6, 321))
   for (const [nth, said] of says.entries()) if (said.field) {
@@ -36,18 +38,18 @@ export function* fields({ road, side, cell, half }: World['land'], { layers, ver
       const o = (j - j0) * wide + i - i0, k = j * side + i, x = i * cell - half, z = j * cell - half
       if (!much[o]) continue
       much[o]! *= (said.flowers ?? 1) * rise(0.2, 1.6, road?.[k] ?? 24)
-      const full = Math.min(1, much[o]! * patchy(x, z)) * +(layers[k * 4 + 1]! > TURF && layers[k * 4]! < (LOW / MOST) * 255)
-      if (full * 255 > afar[k * 4 + 3]!) [...AFAR[said.field], 1].forEach((v, m) => { afar[k * 4 + m] = v * full * 255 })
+      const full = Math.min(1, much[o]! * patchy(x, z))
+      if (turfy(k) && full * 255 > afar[k * 4 + 3]!) [...AFAR[said.field], 1].forEach((v, m) => { afar[k * 4 + m] = v * full * 255 })
     }
     yield
-    /** Whether one may stand there: on low turf, and beside a path only what is lower than half a wheel. */
-    const free = (x: number, z: number): boolean => { const k = on(z) * side + on(x); return (road?.[k] ?? 24) > (tall[1] < 1.3 ? 0.5 : verge) && layers[k * 4 + 1]! > TURF && layers[k * 4]! < (LOW / MOST) * 255 }
+    /** Beside a path stands only what is lower than half a wheel. The forty clocks stand where a film has them (film/reels/clocks.ts). */
+    const free = (k: number): boolean => said.field === 'clock' || ((road?.[k] ?? 24) > (tall[1] < 1.3 ? 0.5 : verge) && turfy(k))
     for (let j = Math.floor((j0 * cell - half) / apart); j * apart < j1 * cell - half; j++) {
       for (let i = Math.floor((i0 * cell - half) / apart); i * apart < i1 * cell - half; i++) {
         const x = (i + 0.02 + 0.96 * hash(i, j, 321)) * apart, z = (j + 0.02 + 0.96 * hash(i, j, 322)) * apart, [u, v] = [(x + half) / cell, (z + half) / cell], [a, b] = [Math.floor(u), Math.floor(v)], o = (b - j0) * wide + a - i0
         if (a < i0 || b < j0 || a >= i1 || b >= j1) continue
         const many = mix(mix(much[o]!, much[o + 1]!, u - a), mix(much[o + wide]!, much[o + wide + 1]!, u - a), v - b)
-        if (hash(i, j, 323) < many && hash(i, j, 323) < many * patchy(x, z) && (said.field === 'clock' || free(x, z))) put(n, x, z, hash(i, j, 324), hash(i, j, 325))
+        if (hash(i, j, 323) < many && hash(i, j, 323) < many * patchy(x, z) && free(on(z) * side + on(x))) put(n, x, z, hash(i, j, 324), hash(i, j, 325))
       }
       if (j % 32 === 0) yield
     }
