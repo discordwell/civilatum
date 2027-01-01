@@ -1,5 +1,5 @@
 import { floorNo } from '../../solid/floors'
-import { clamp, hash, mix, rise } from '../../land/noise'
+import { blots, clamp, hash, mix, rise } from '../../land/noise'
 import type { World } from '../../types'
 import { edge } from '../height'
 import { brook } from '../stream'
@@ -161,11 +161,12 @@ export function* flora(w: World): Generator<void, Flora, void> {
     }
   }
   yield
+  // A field has no drifts, but it is thicker here and thinner there.
   for (const { said, n } of said_.flatMap((said) => (said.field ? [{ said, n: FLOWERS.indexOf(said.field) }] : []))) {
     const { apart: one } = KINDS[n]!, [x0, z0, x1, z1] = reach(said)
     for (let j = Math.floor(z0 / one); j * one < z1; j++) for (let i = Math.floor(x0 / one); i * one < x1; i++) {
       const x = (i + 0.02 + 0.96 * hash(i, j, 321)) * one, z = (j + 0.02 + 0.96 * hash(i, j, 322)) * one
-      if (hash(i, j, 323) < (said.flowers ?? 1) * holds(said, x, z)) put(n, x, z, hash(i, j, 324), hash(i, j, 325))
+      if (hash(i, j, 323) < (said.flowers ?? 1) * holds(said, x, z) * (0.2 + 0.8 * rise(-0.25, 0.3, blots(x / 4.6, z / 4.6, 321)))) put(n, x, z, hash(i, j, 324), hash(i, j, 325))
     }
   }
   const all: Flora = { layers, flowers }

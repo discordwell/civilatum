@@ -25,7 +25,7 @@ export const THROUGH: readonly (readonly [x: number, z: number])[] = [[-86, -171
 const RUNS = -Math.atan2(GLADE.way[1], GLADE.way[0])
 const GLADE_TURF: Sown = { at: GLADE.at, size: GLADE.half, yaw: RUNS, soft: 3, grass: 0.95, thick: 1, damp: 0.5, flowers: 0 }
 /** Forty of them, and thick enough that each hears the next one burst (storm.ts). */
-const GLADE_CLOCKS: Sown = { at: GLADE.at, size: [GLADE.half[0] - 2, GLADE.half[1] - 4.5], yaw: RUNS, soft: 1.5, field: 'clock', flowers: 0.82 }
+const GLADE_CLOCKS: Sown = { at: GLADE.at, size: [GLADE.half[0] - 2, GLADE.half[1] - 4.5], yaw: RUNS, soft: 1.5, field: 'clock', flowers: 0.66 }
 const W = FIELD.x - FIELD.rx
 export const flora: readonly Sown[] = [
   own('bellflower', FIELD.x, FIELD.z, FIELD.rx, FIELD.rz),
