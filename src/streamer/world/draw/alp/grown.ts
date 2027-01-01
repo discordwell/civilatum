@@ -16,7 +16,7 @@ vec3 swayed(vec3 p){
 const names = Object.keys(KINDS) as Kind[]
 /** What each lets through, how waxy it is, how much of it is wet, and how rough it is seen from the side (hairs). */
 const HOW: Readonly<Record<Kind, readonly [thin: number, wax: number, wet: number, hairy: number]>> = {
-  lettuce: [1, 0.3, 0.5, 0], cabbage: [0.4, 0.22, 0.42, 0], pumpkin: [0.85, 0.06, 0.14, 0.9], bean: [0.95, 0.1, 0.16, 0.2], jagged: [0.75, 0.16, 0.3, 0.5], broad: [0.8, 0.06, 0.12, 0.8], feather: [0.9, 0.1, 0.2, 0.2], blade: [0.95, 0.14, 0.14, 0.1],
+  lettuce: [1, 0.3, 0.5, 0], cabbage: [0.4, 0.22, 0.42, 0], pumpkin: [0.85, 0.06, 0.14, 0.9], bean: [0.95, 0.1, 0.16, 0.2], jagged: [0.75, 0.16, 0.3, 0.5], broad: [0.8, 0.06, 0.12, 0.8], feather: [0.9, 0.1, 0.2, 0.2], blade: [0.8, 0.14, 0.14, 0.1],
   petal: [0.95, 0.1, 0.1, 0], blossom: [0.9, 0.14, 0.05, 0.1], trumpet: [0.95, 0.12, 0.2, 0.3],
   stalk: [0.3, 0.1, 0.12, 1], berry: [0.35, 1, 0.34, 0], gourd: [0.06, 0.5, 0.2, 0], root: [0.12, 0.3, 0.2, 0], heart: [0, 0.03, 0, 0.3], pod: [0.6, 0.2, 0.12, 0.5], drop: [1, 1, 0, 0], husk: [0.5, 0.5, 0.05, 0.1], earth: [0, 0.03, 0, 0],
   felt: [0.12, 0.02, 0, 1], sacking: [0.25, 0.03, 0, 0.7], plume: [0.1, 0.42, 0, 0.35], tin: [0, 1, 0.3, 0],

@@ -367,7 +367,7 @@ export function meadow(gl: GL): Meadow {
   const door = gl.createBuffer()!
   /** The clocks that have burst, by where they stand: which way he went, and how many seconds ago. */
   let bald = new Map<string, { x: number; z: number; v: readonly [number, number]; age: number }>()
-  const chutes = [parachute(13, 0.007), parachute(7, 0.016), parachute(5, 0.02, true)].map((data) => {
+  const chutes = [parachute(13, 0.007), parachute(7, 0.016), parachute(5, 0.027, true)].map((data) => {
     const one = { vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, n: data.length / 4 }
     gl.bindVertexArray(one.vao)
     gl.bindBuffer(gl.ARRAY_BUFFER, one.vbo)

@@ -1,6 +1,5 @@
 import { dice, mix3, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { mix, rise } from '../../../land/noise'
-import { sheet } from '../../grown'
 import { GOLDEN, leaf, stalk } from './leaves'
 
 // Runner beans: what one storey of a pole is overgrown with, three metres of it. Leaves in threes, on stalks that hold them out into the light, the stem that winds up the pole, red blossoms, and long rough pods.
@@ -51,7 +50,10 @@ export function storey(s: Sink, near: 0 | 1 | 2, seed: number, { r = 0.3, many =
   if (near < 2) for (const q of near ? [0] : [0, 2.6]) stalk(s, [-0.02, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 1.02].map((u) => wind(u, q)), () => 0.1, STEM, { round: near ? 3 : 6, bits: near ? 1 : 2 })
   // From afar its leaves hang in two clumps, one to each side, and between them one looks into the dark round the pole: spread evenly they had been confetti (an art director, 2027-01-01).
   if (near === 2) {
-    sheet(s, (u, v) => { const a = u * Math.PI, q = (r + 0.3) * (0.8 + 0.3 * Math.sin(a * 2 + v * 5 + seed)); return [Math.cos(a) * q, high * (1.06 * v - 0.03), Math.sin(a) * q] }, { kind: 'husk', net: [5, 2], round: true, c: [0.11, 0.175, 0.065] })
+    for (let i = 0; i < 7; i++) {
+      const own = seed * 5 + i, p = wind((i + 0.9) / 7)
+      leaf(s, { kind: 'bean', at: p, turn: i * GOLDEN + seed, long: 1.35, wide: 0.72, up: -4 - 20 * dice(own), over: -84, shape: heartShaped, tip: 0, cup: 0.2, net: [2, 2], seed: own, c: () => [0.1, 0.165, 0.055] })
+    }
     for (let i = 0; i < Math.min(many, 7); i++) {
       const own = seed * 11 + i, side = i % 2 ? 1 : -1, p = wind(0.5 + side * 0.25 + 0.3 * (dice(own + 0.3) - 0.5)), deep = dice(own + 0.6)
       three(s, near, [p[0] * 0.8, p[1], p[2] * 0.8], side * open * 0.2 + (dice(own) - 0.5) * open * 0.55, own, 0.92 + 0.3 * dice(seed + i * 7), mix(0.5, 1.06, deep))
