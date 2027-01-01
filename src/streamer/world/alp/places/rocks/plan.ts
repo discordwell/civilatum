@@ -57,6 +57,15 @@ export function rounded(points: readonly (readonly [number, number])[], each = 2
 /** The path where it goes under the snow, from the west to the east; the roof lies over it from so many metres of it on to so many. */
 export const PATH = track([[133.4, -299.6], [139.8, -304.3], [146.4, -308.9], [153.3, -313], [160.6, -316.2], [168.2, -318.7], [175.9, -320.6], [183.8, -322], [191.8, -322.7], [199.8, -322.6], [207.6, -321.2], [215.1, -318.5], [222.2, -314.8]])
 export const ROOF = { from: 24, to: 70 } as const
+/** A point of it, and which way it goes there without a corner: eight metres beside one of those the wall of ice had a fold. */
+export function onPath(s: number): { x: number; z: number; way: readonly [number, number] } {
+  const { x, z } = PATH.at(s), a = PATH.at(s - 3), b = PATH.at(s + 3), l = Math.hypot(b.x - a.x, b.z - a.z)
+  return { x, z, way: [(b.x - a.x) / l, (b.z - a.z) / l] }
+}
+/** The two ends of the roof: a point, and the way out of it; and how far behind the middle of the path their faces go on, until the drift is as high as they are. */
+export const ENDS = [[ROOF.from, -1], [ROOF.to, 1]].map(([s, k]) => { const { x, z, way } = onPath(s!); return { x, z, out: [way[0] * k!, way[1] * k!] as const } }), BACK = 17
+/** How far between the two a point lies; less than nothing beside them. */
+export const underRoof = (x: number, z: number): number => Math.min(...ENDS.map((e) => -((x - e.x) * e.out[0] + (z - e.z) * e.out[1])))
 /** The sledge: from under the wall down the snow, round, over the path and the marmots, and out over the turf. */
 export const RUN = rounded([[193, -351.5], [185.5, -349.4], [177, -343.5], [167, -338], [150, -332.5], [136, -331.5], [123.5, -326.5], [115.5, -315], [111, -301], [108.5, -287], [106.5, -274], [105.5, -266], [103.5, -247], [101.5, -230], [99, -215], [96, -205]])
 export const RUNS = track(RUN)
@@ -86,9 +95,11 @@ export function snowOver(ground: Ground): Ground {
   return (x, z) => {
     const g = ground(x, z)
     if (!near(x, z)) return g - 0.14
-    const p = PATH.near(x, z), up = -p.aside, roof = rise(ROOF.from - 3, ROOF.from + 0.5, p.s) * (1 - rise(ROOF.to - 0.5, ROOF.to + 3, p.s))
+    const p = PATH.near(x, z), up = -p.aside, roof = rise(-0.4, 0.2, underRoof(x, z))
+    // (Before its two ends the drift keeps back behind the wall of the hollow: there stands the face of the ice.)
+    const ends = rise(ROOF.from - 11, ROOF.from - 4, p.s) * (1 - rise(ROOF.to + 4, ROOF.to + 11, p.s))
     // The drift behind the wall: how far inside of its edge one is, and how thick it is there.
-    const inside = Math.min(x - WEST + 3 * hills(z / 7, 3, 4), EAST - x + 3 * hills(z / 9, 5, 5) - rise(-346, -330, z) * 6, up - mix(6.4 + 1.5 * hills(x / 8, 2, 6), -9, roof))
+    const inside = Math.min(x - WEST + 3 * hills(z / 7, 3, 4), EAST - x + 3 * hills(z / 9, 5, 5) - rise(-346, -330, z) * 6, up - mix(6.4 + 1.5 * hills(x / 8, 2, 6) + 4.4 * ends, -9, roof))
     const drift = g + withHem(5.2 * rise(0, 9, inside), inside) + 1.6 * rise(-346, -362, z)
     const over = path(clamp(p.s, 0, PATH.long)) + 10.2 + 0.17 * Math.max(up, -3) + 0.0018 * up * up, wide = rise(ROOF.from - 11, ROOF.from - 1.5, p.s) * (1 - rise(ROOF.to + 1.5, ROOF.to + 11, p.s))
     let y = mix(drift, g + (over - g) * rise(0, 6, inside), wide)
@@ -103,7 +114,7 @@ export function snowOver(ground: Ground): Ground {
       y = Math.max(y, g + Math.hypot(thick * rise(0, 0.55, d), 0.34 * rise(-0.45, 0.1, d)) - (d > -0.45 ? 0 : 1))
     }
     const b = RUNS.near(x, z), bank = rise(46, 62, b.s) * (1 - rise(97, 110, b.s))
-    if (b.d < 16 && bank) y += bank * (3.4 * Math.exp(-(((b.aside - 7) / 2.3) ** 2)) + 0.05 * Math.max(0, b.aside) ** 1.5 * (b.aside < 7 ? 1 : Math.max(0, 1 - (b.aside - 7) / 3)))
+    if (b.d < 16 && bank) y += bank * (2.8 * Math.exp(-(((b.aside - 7) / 3) ** 2)) + 0.05 * Math.max(0, b.aside) ** 1.5 * (b.aside < 7 ? 1 : Math.max(0, 1 - (b.aside - 7) / 3)))
     // Where the sledge stands the wind has heaped it up: a hill to start from, and behind it a sill as high as its slats, up to which the path comes.
     const hill = 1 - rise(4, 11, Math.hypot(x - START.x, z - START.z)), high = START.y + SLATS, sill = rise(START.x + 3.9, START.x + 5.1, x) * (1 - rise(203, 210, x)) * (1 - rise(3.6, 8, Math.abs(z - START.z)))
     y = mix(mix(y, START.y - 0.1 * (START.x - x), hill), Math.max(high, g + 0.03), sill)

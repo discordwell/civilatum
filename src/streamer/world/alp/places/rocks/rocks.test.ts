@@ -1,11 +1,14 @@
 import { expect, it } from 'vitest'
+import { FLOATS } from '../../../../deadwatch/ending/mesh'
+import { unpacked } from '../../../land/blocks'
 import { buildNow } from '../../../land/build'
 import { create, step } from '../../../ride'
 import { putBack } from '../../../ride/safe'
 import type { State, Wheel } from '../../../types'
 import { alp } from '../../map'
+import { ALP } from '../../stuff'
 import { KIN, type MarmotsMe } from './marmots'
-import { PATH, snowOver } from './plan'
+import { PATH, ROOF, snowOver } from './plan'
 
 const w = buildNow(alp), begins = (spot: string | { at: readonly [number, number, number]; yaw: number }): State & { ride: Wheel } => create(w, { ride: 'wheel', seed: 1, at: typeof spot === 'string' ? w.spots[spot]! : spot }) as State & { ride: Wheel }
 
@@ -32,6 +35,25 @@ it('lets nobody in under the snow at the ends of the roof of ice', () => {
     }
     expect(under, `${at} m along, turned by ${turn}`).toBeLessThan(40)
   }
+})
+
+it('has a roof of ice that looks down over his head and up into the sun', () => {
+  // (It had been inside out: nobody saw why its top never had any sun, and the look into it ran the wrong way. And where the face of an end ran out to nothing it had corners that were nowhere.)
+  const looks = { down: 0, up: 0, wrong: 0, nowhere: 0 }
+  for (const b of w.blocks) {
+    const d = unpacked(b)
+    for (let i = 0; i < d.length; i += FLOATS) {
+      if (d[i + 9] !== ALP.snow) continue
+      const { s, aside } = PATH.near(d[i]!, d[i + 2]!)
+      if (Number.isNaN(s)) looks.nowhere++
+      if (!(s > ROOF.from + 4 && s < ROOF.to - 4 && Math.abs(aside) < 2)) continue
+      const { x, z } = PATH.at(s), top = d[i + 1]! - w.solid.under(x, 107, z)!.y > 9.4, up = d[i + 4]!
+      if (top ? up > 0.5 : up < 0) looks[top ? 'up' : 'down']++
+      else looks.wrong++
+    }
+  }
+  expect(looks).toMatchObject({ wrong: 0, nowhere: 0 })
+  expect(Math.min(looks.down, looks.up)).toBeGreaterThan(500)
 })
 
 // Seven of them had stood in a row, all alike, until he was there (an art director, 2027-01-01). Who notices when hangs on how near he is, on the whistle and on the sledge, and no picture shows that it is wrong.
