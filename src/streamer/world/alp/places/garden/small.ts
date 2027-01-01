@@ -68,22 +68,24 @@ const dew: Actor<DewMe> = {
 
 /** Which way each looks, and how fast it turns. */
 interface SunMe { yaw: number[]; v: number[]; rang: number }
+/** One stands up to the sun, the other is older and heavy with seeds, and no longer turns all the way. */
+const RESTS = [{ yaw: AHEAD, nods: -0.08, size: 0.94 }, { yaw: AHEAD - 0.62, nods: -0.5, size: 1.04 }] as const
 const sunflowers: Actor<SunMe> = {
   id: 'garden.suns', at: put(45, 0), wakes: 220, seen: 700,
-  begin: () => ({ yaw: SUNFLOWERS.map((_, i) => AHEAD + 0.12 * Math.sin(i * 2.7)), v: SUNFLOWERS.map(() => 0), rang: 0 }),
+  begin: () => ({ yaw: SUNFLOWERS.map((_, i) => RESTS[i]!.yaw), v: SUNFLOWERS.map(() => 0), rang: 0 }),
   step(me, s) {
     // The first time counts: beside it he rings it again and again, and each time they had begun anew.
     me.rang ||= (s.cast['bell.garden'] as BellMe | undefined)?.rang ?? 0
     for (let i = 0; i < SUNFLOWERS.length; i++) {
       // They look at the sun. When he has rung they look at him, one after the other, and stay with him as long as he is about.
       const at = faceAt(i, me.yaw[i]!), since = me.rang ? (s.tick - me.rang) * DT - 0.7 - 0.45 * i : -1, near = Math.hypot(at[0] - s.ride.at[0], at[2] - s.ride.at[2]) < 90
-      const want = since > 0 && near ? Math.atan2(at[2] - s.ride.at[2], s.ride.at[0] - at[0]) : AHEAD + 0.12 * Math.sin(i * 2.7)
+      const want = since > 0 && near ? Math.atan2(at[2] - s.ride.at[2], s.ride.at[0] - at[0]) : RESTS[i]!.yaw
       me.v[i] = me.v[i]! + (wrap(want - me.yaw[i]!) * 5.5 - me.v[i]! * 4.2) * DT
       me.yaw[i] = wrap(me.yaw[i]! + me.v[i]! * DT)
     }
   },
   draw() {},
-  copies: (me) => me.yaw.map((yaw, i) => copy(SUNHEAD[i]!, [frame(faceAt(i, yaw), yaw, (me.rang ? 0.26 : -0.1) + 0.07 * Math.sin(i * 2.3), 0.08 * me.v[i]! + i * 1.1, 0.9 + 0.05 * ((i * 3) % 5))])),
+  copies: (me) => me.yaw.map((yaw, i) => copy(SUNHEAD[i]!, [frame(faceAt(i, yaw), yaw, me.rang ? 0.26 + 0.05 * i : RESTS[i]!.nods, 0.08 * me.v[i]! + i * 1.1, RESTS[i]!.size)])),
 }
 
 // ---- strawberries that have come loose

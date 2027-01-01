@@ -26,7 +26,7 @@ const CARROT = several(4, (i) => plant(`carrot ${i}`, (s, near) => carrot(s, nea
 const ONION = several(4, (i) => plant(`onion ${i}`, (s, near) => onion(s, near, i + 1, 12.5 + 1.4 * i), 15, 46))
 const PARASOL = several(6, (i) => plant(`parasol ${i}`, (s, near) => parasol(s, near, i * 3 + 1, 4.6 + 0.62 * i), 17, 50))
 const TRUMPET = several(2, (i) => plant(`trumpet ${i}`, (s, near) => trumpet(s, near, i, i ? 0.55 : 1), 16, 50))
-const TALL = [31, 28.5] as const
+const TALL = [31, 25.5] as const
 const SUNSTALK = TALL.map((high, i) => plant(`sunflower ${i}`, (s, near) => sunStalk(s, near, i + 1, high), 22, 70, 600))
 export const SUNHEAD = several(TALL.length, (i) => plant(`sun ${i}`, (s, near) => sunHead(s, near, i + 1), 30, 90, 700))
 /** Round enough to bump into. */
