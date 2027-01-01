@@ -2,6 +2,7 @@ import { cross, tube, type Sink } from '../../../../deadwatch/ending/mesh'
 import { hash, hills, mix, rise } from '../../../land/noise'
 import type { RGB } from '../../../types'
 import { ALP } from '../../stuff'
+import { skin } from '../yard/form'
 import { add, axis, sub, topAt, unit, vineAt, LOW, type V3 } from './plan'
 import { paint } from './trunk'
 import { rings, type Net } from './wood'
@@ -60,16 +61,18 @@ export function leafy(land: Land): { sprays: number[]; flowers: V3[] } {
   }
   return { sprays, flowers }
 }
-/** A head of its flowers: long horns, cream, yellow where they are a day old, rose where they are still shut; and what they have in them hangs out. */
+/** A head of its flowers: long thin horns that bow out, cream, yellow where they are a day old, rose where they are still shut; the upper lip stands up and curls back, the lower one hangs, and what they have in them reaches far out. */
 export function flower(s: Sink): void {
-  for (let i = 0; i < 9; i++) {
-    const a = i * 2.4, up = 0.25 + 0.6 * hash(i, 1), d: V3 = unit([Math.cos(a), up, Math.sin(a)]), shut = i > 6, long = shut ? 0.5 : 0.75 + 0.2 * hash(i, 2), c: RGB = shut ? [0.78, 0.52, 0.5] : i % 3 ? [0.8, 0.76, 0.6] : [0.78, 0.64, 0.3]
-    const line = [0, 0.4, 0.75, 1].map((u): V3 => add([d[0] * long * u, d[1] * long * u, d[2] * long * u], [0, -1, 0], 0.12 * u * u))
-    tube(s, rings(line, shut ? [0.03, 0.04, 0.07, 0.03] : [0.03, 0.04, 0.05, 0.1]), { c, stuff: ALP.petal, segs: 6, caps: shut })
+  for (let i = 0; i < 10; i++) {
+    const a = i * 2.4, d: V3 = unit([Math.cos(a), 0.15 + 0.75 * hash(i, 1), Math.sin(a)]), shut = i > 6, long = (shut ? 0.42 : 0.6) + 0.16 * hash(i, 2), c: RGB = shut ? [0.66, 0.36, 0.34] : i % 3 ? [0.74, 0.66, 0.46] : [0.72, 0.54, 0.2]
+    const line = [0, 0.3, 0.6, 0.85, 1].map((u): V3 => add([d[0] * long * u, d[1] * long * u, d[2] * long * u], [0, -1, 0], 0.16 * u * u)), end = line[4]!, way = unit(sub(end, line[3]!)), x = unit(cross(way, [0, 1, 0])), y = cross(x, way)
+    tube(s, rings(line, shut ? [0.018, 0.022, 0.03, 0.045, 0.012] : [0.018, 0.02, 0.024, 0.034, 0.05]).map((r, k) => ({ ...r, c: k < 2 ? [c[0] * 0.9, c[1] * 0.78, c[2] * 0.72] as RGB : c })), { c, stuff: ALP.petal, segs: 7, caps: shut })
     if (shut) continue
-    // Four of its lips stand up together, the fifth hangs.
-    const end = line[3]!, x = unit(cross(d, [0, 1, 0])), y = cross(x, d)
-    for (const [w, h, back] of [[0.2, 0.3, 0.05], [0.07, -0.34, -0.12]] as const) s.quad(add(end, x, -w * 0.5), add(end, x, w * 0.5), add(add(add(end, y, h), d, -back), x, w), add(add(add(end, y, h), d, -back), x, -w), d, c, ALP.petal)
-    for (let k = -1; k <= 1; k++) tube(s, rings([end, add(add(add(end, d, 0.28), x, k * 0.08), y, 0.05)], [0.01, 0.014]), { c: [0.82, 0.68, 0.26], stuff: ALP.stalk, segs: 3 })
+    // Each lip a strip that curls: how broad, how long, which way.
+    for (const [wide, far, sign] of [[0.085, 0.3, 1], [0.04, 0.32, -1]] as const) {
+      const at = (u: number, v: number): V3 => { const q = v * 2.1, r = far / 2.1, w = (u - 0.5) * 2 * wide * Math.sqrt(Math.max(0.04, 1 - (v * 1.06 - 0.45) ** 2 * 1.9)); return add(add(add(end, y, sign * (0.03 + r * Math.sin(q))), way, r * (1 - Math.cos(q)) * (sign > 0 ? -0.9 : 0.25) + 0.05 * Math.sin(v * 3)), x, w) }
+      skin(s, 4, 6, at, { c: (_u, v) => [c[0] * (1 - 0.08 * v), c[1] * (1 - 0.12 * v), c[2] * (1 - 0.2 * v)], stuff: ALP.petal })
+    }
+    for (let k = -2; k <= 2; k++) { const tip = add(add(add(end, way, 0.26 + 0.05 * hash(i, k + 9)), x, k * 0.05), y, 0.05 + 0.03 * Math.cos(k)); tube(s, rings([end, add(add(end, sub(tip, end), 0.6), y, 0.02), tip], [0.006, 0.006, 0.006]), { c: [0.74, 0.7, 0.5], stuff: ALP.stalk, segs: 3, caps: false }); tube(s, rings([add(tip, x, -0.02), tip, add(tip, x, 0.02)], [0.006, 0.014, 0.006]), { c: [0.74, 0.52, 0.12], stuff: ALP.stalk, segs: 4 }) }
   }
 }

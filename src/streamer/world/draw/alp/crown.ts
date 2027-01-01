@@ -119,9 +119,6 @@ void main(){
   vec3 P=o+D*(v+.34)*len-vec3(0.,1.,0.)*hang*b*b*len*.8+F*(abs(e)*fold+wave)+X*e;
 #ifdef DARK
   gl_Position=vp*vec4(P,1.);
-#ifdef HIGH
-  high_=P.y;
-#endif
 #else
   vec3 T=normalize(D-vec3(0.,1.,0.)*hang*b*1.6+1e-4), N=F-X*u*fold*1.1;
   N-=T*dot(N,T);
@@ -249,17 +246,19 @@ void main(){
   vec3 P=P_a.xyz, way=P-eye, n=N_v/max(length(N_v),1e-3), m=n, c=C_v;
   float far=length(way), age=min(P_a.w,1.), bare=smoothstep(1.02,1.3,P_a.w), px=sizes.z*far;
   way/=max(far,.001);
+  // Once for both, bark and honey: written out in each of them it is twice as long to compile.
+  float sun=sunbeam(P,m);
+  vec4 r=about(P,m);
   if(P_a.w>2.5){
     // Honey: one sees the wood behind it through so much of amber, bent by its skin; light that has got into it comes out again on the other side; and the sky lies on it. Its paint says how thick it lies.
     float thick=C_v.r, face_=max(-dot(way,n),.1), into=max(dot(way,key),0.), e=1.-face_;
-    vec4 r=about(P,n);
-    float sun=sunbeam(P+n*.05,n), l=dot(n,key);
-    vec2 seen_=vec2((Q_v.x+Q_v.z)*.09,Q_v.y*.9)+n.xy*thick*.35;
-    vec3 grain=blots(seen_), fine_=blots(seen_*vec2(1.3,4.7));
-    vec3 wood=lin(mix(vec3(.4,.31,.2),vec3(.74,.61,.42),clamp(grain.r*.6+fine_.g*.5,0.,1.)))*(glow*sun*max(l*.8+.2,0.)+(dome(n)*r.a+r.rgb)*1.3);
-    vec3 lit=wood*exp(-vec3(.16,1.15,5.5)*(thick*1.5+.1)/mix(face_,1.,.55));
+    float l=dot(n,key);
+    vec2 seen_=vec2((Q_v.x+Q_v.z)*.05,Q_v.y*.5)+n.xy*thick*.3;
+    vec3 grain=blots(seen_), fine_=blots(seen_*vec2(1.3,2.3));
+    vec3 wood=lin(mix(vec3(.52,.42,.28),vec3(.72,.6,.42),clamp(grain.r*.6+fine_.g*.5,0.,1.)))*(glow*sun*max(l*.8+.2,0.)+(dome(n)*r.a+r.rgb)*1.3);
+    vec3 lit=wood*1.35*exp(-vec3(.05,.6,4.2)*(thick*1.35+.1)/mix(face_,1.,.55));
     float body=1.-exp(-thick*1.7);
-    lit+=vec3(.92,.38,.035)*body*(glow*(.16*sun*max(l,0.)+.75*into*into*into+.5*sun*smoothstep(-.1,.7,-l)+.03)+shade*.2*(.35+.65*r.a));
+    lit+=vec3(1.,.6,.09)*body*(glow*(.16*sun*max(l,0.)+.75*into*into*into+.5*sun*smoothstep(-.1,.7,-l)+.06)+shade*.16*(.3+.7*r.a));
     lit+=mirrored(reflect(way,n),r,.03)*(.04+.9*e*e*e*e)+glow*sun*(pow(max(dot(n,halfway(way)),0.),420.)*9.+pow(max(dot(n,halfway(way)),0.),40.)*.14);
     color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
     return;
@@ -290,18 +289,23 @@ void main(){
   n=normalize(mix(n,m+vec3(b.r-.5,.25,b.b-.5)*.9+vec3(f.g-.5,0.,f.r-.5)*.8,fur*.8));
   float dark=mix(.5+.5*deep,1.,max(fur,1.-rough));
   c=lin(c);
-  float sun=sunbeam(P,m);
-  vec4 r=about(P,m);
   r.a*=dark*mix(.12,1.,shut);
   sun*=mix(.4,1.,shut);
   vec3 lit=painted(c,n,sun*mix(dark,1.,.35),r,fur*.5);
   // What the leaves over it have let through, and what the grass throws up.
-  lit+=c*dark*(shade*vec3(.42,.42,.36)*(.75+.25*n.y)+glow*(vec3(.3,.36,.1)*.2*(.6+.4*n.y)+vec3(.34,.33,.15)*.22*(.55-.45*n.y)));
+  lit+=c*dark*(shade*vec3(.16,.16,.14)*(.75+.25*n.y)+glow*(vec3(.3,.36,.1)*.2*(.6+.4*n.y)+vec3(.34,.33,.15)*.22*(.55-.45*n.y)));
   // At its edge against the light, where it is rough, and in the moss.
   float e=1.-max(dot(-way,n),0.), into=max(dot(way,key),0.);
   lit+=(c*1.4+.012)*glow*sun*e*e*e*into*(.7+2.2*fur);
+  lit=hazy(lit*besideHisFeet(P,sun)*underHim(P),far,way,P.y);
+#ifdef HOLES
+  // Where a pixel has one sample only, there is nothing to go thin in: it is there, or it is not.
+  if(gone_>.5) discard;
+  color=vec4(packed(lit),SOLID);
+#else
   // In four steps, as everything goes that is in his way (surface.ts).
-  color=vec4(packed(hazy(lit*besideHisFeet(P,sun)*underHim(P),far,way,P.y)),gone_>0.?floor((1.-gone_)*4.+.5)*.25:SOLID);
+  color=vec4(packed(lit),gone_>0.?floor((1.-gone_)*4.+.5)*.25:SOLID);
+#endif
 }`
 /** How low the lowest thing over each spot is, for the grass (cover.ts). */
 const LOWEST = `
@@ -317,28 +321,23 @@ void main(){
   if(P_.y<y+.03||P_.y>y+${(COVER_DEEP / 8).toFixed(1)}) discard;
 }`
 const DARK = 'void main(){}'
-/** From straight above: what light comes from it, and how high it is (above.ts). */
-const HIGH = `
-${AIR}
-in float high_;
-out vec4 color;
-void main(){ color=vec4(vec3(.05,.06,.027)*(glow*key.y+shade*.8),high_); }`
-
 interface Net { first: number; n: number }
 interface Cell { from: number; n: number; mid: V3; r: number; /** Of the half that a weak machine leaves out. */ more: boolean }
 /** `low`: for the grass, which must not come up through a root. */
-type For = 'look' | 'dark' | 'above' | 'low'
+type For = 'look' | 'dark' | 'low'
 
 /** The leaves of a map: nothing at all where no place has any. */
 export function crowns(gl: GL, w: World) {
   const grows = w.map.places.flatMap((p) => p.crown ?? [])
   let crown: Crown | null = null, now: Now | null = null
   const scales = bark(gl)
-  let made: { fine: Pass; plain: Pass; dark: Pass; wood: Pass; darkWood: Pass; high: Pass; low: Pass } | null = null
+  let made: { fine: Pass; plain: Pass; dark: Pass; wood: Pass; darkWood: Pass; low: Pass } | null = null
+  /** The wood for a picture without samples, made when there first is one: a program that can leave something out costs every picture (cuts.ts). */
+  let holed: Pass | null = null
   const programs = () => {
     if (made) return made
-    const s = styled('alp'), d = [...s, 'DARK'], over = (v: string): string => v.replace('#ifndef DARK', 'out float high_;\n#ifndef DARK')
-    return (made = { fine: pass(gl, LEAF_VERTEX, LEAF_FRAGMENT, [...s, 'NEAR_']), plain: pass(gl, LEAF_VERTEX, LEAF_FRAGMENT, s), dark: pass(gl, LEAF_VERTEX, DARK, d), wood: pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, s), darkWood: pass(gl, WOOD_VERTEX, DARK, d), low: pass(gl, WOOD_VERTEX, LOWEST, [...d, 'LOW']), high: pass(gl, over(LEAF_VERTEX), HIGH, [...d, 'HIGH']) })
+    const s = styled('alp'), d = [...s, 'DARK']
+    return (made = { fine: pass(gl, LEAF_VERTEX, LEAF_FRAGMENT, [...s, 'NEAR_']), plain: pass(gl, LEAF_VERTEX, LEAF_FRAGMENT, s), dark: pass(gl, LEAF_VERTEX, DARK, d), wood: pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, s), darkWood: pass(gl, WOOD_VERTEX, DARK, d), low: pass(gl, WOOD_VERTEX, LOWEST, [...d, 'LOW']) })
   }
   const nets: Net[] = [], cells: Cell[] = [], fourth: Cell[] = []
   let leaves: WebGLVertexArrayObject | null = null, wood: WebGLVertexArrayObject | null = null, list: WebGLBuffer | null = null, fewest: WebGLBuffer | null = null, skin: WebGLBuffer | null = null
@@ -494,7 +493,7 @@ export function crowns(gl: GL, w: World) {
         gl.bindVertexArray(leaves)
         for (let step = 0; step < UPTO.length; step++) {
           if (!which.includes(step)) continue
-          told(what === 'dark' ? p.dark : what === 'above' ? p.high : step ? p.plain : p.fine)
+          told(what === 'dark' ? p.dark : step ? p.plain : p.fine)
           for (let i = 0; i < own.length; i++) if (which[i] === step) {
             const { from } = own[i]!
             let n = own[i]!.n
@@ -502,10 +501,9 @@ export function crowns(gl: GL, w: World) {
             run(nets[step]!, from, n, cost, few > 1 ? fewest : list)
           }
         }
-        if (what === 'above') return
       }
       if (part && part.i) return
-      const q = what === 'dark' ? p.darkWood : what === 'low' ? p.low : p.wood
+      const q = what === 'dark' ? p.darkWood : what === 'low' ? p.low : seen > 0.5 ? p.wood : (holed ??= pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, [...styled('alp'), 'HOLES']))
       const { mid, r } = round[what === 'look' ? 0 : 1]!
       if (!sees(see, ...mid, r)) return
       // On a weaker machine corners closer together than one can tell there are one, as everywhere (../lean.ts).
@@ -526,7 +524,11 @@ export function crowns(gl: GL, w: World) {
       cost.triangles += n / 3
       cost.calls++
     },
-    tries(): void { if (grows.length) programs() },
+    tries(): void {
+      if (!grows.length) return
+      programs()
+      holed ??= pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, [...styled('alp'), 'HOLES'])
+    },
     dispose(): void {
       for (const b of buffers) gl.deleteBuffer(b)
       gl.deleteVertexArray(leaves)
@@ -534,6 +536,7 @@ export function crowns(gl: GL, w: World) {
       for (const { vao } of plainer) gl.deleteVertexArray(vao)
       scales.dispose()
       for (const p of Object.values(made ?? {})) p.dispose()
+      holed?.dispose()
     },
   }
 }

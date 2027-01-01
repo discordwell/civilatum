@@ -336,6 +336,8 @@ export interface Prop {
   between?: { upto: number; draw(s: Sink): void }
   /** What grows on its `leaves` (draw/crown.ts) are needles. */
   needles?: boolean
+  /** It hangs high up in a tree: for the light from above it is not there, or each had laid a black spot on whatever is under it. Read by draw/still.ts. */
+  hangs?: true
 }
 export interface Put {
   /** Above the land (default 0); with `abs`, the height itself. */
@@ -392,6 +394,8 @@ export interface LooseKind {
   shape: 'ball' | 'post' | 'box'
   /** A post that ends in a point: it does not stand on that. ride/loose.ts */
   pointed?: boolean
+  /** As Prop.hangs: an apple. */
+  hangs?: true
   /** Half of each side; a ball reads the first. */
   half: V3
   /** The cheese with him on it weighs 1, a car 4. */

@@ -2,7 +2,7 @@ import type { Grove, Place, Site, World } from '../../../types'
 import { narrow } from '../../../ride/narrow'
 import { nothing, trodden } from '../../flora/sown'
 import { anthill, colony, lies } from './anthill'
-import { core, roots, trunk } from './bark'
+import { core, roots, trunk, footOf } from './bark'
 import { DOWN, land, PATHS } from './land'
 import { larch } from './larch'
 import { hollow, log, LOGAXIS } from './log'
@@ -33,7 +33,7 @@ export const wood: Place = {
   hear(s) { const [ahead, aside] = inLog(s.ride.at[0], s.ride.at[2]); return aside < LOG.in && ahead > 1 && ahead < LOGWAY.l - 1 && s.ride.at[1] < 79 ? { dull: 0.28 } : null },
   *build(site: Site) {
     for (const t of TRUNKS) {
-      const y = Math.min(...[0, 1, 2, 3].map((i) => site.land(t.x + Math.cos(i * 1.57) * t.r, t.z + Math.sin(i * 1.57) * t.r)))
+      const y = footOf(t, site.land)
       site.draw((s) => trunk(s, t, y), { floor: 'wood', seen: 900 })
       site.draw((s) => core(s, t, y), { solid: 'only', floor: 'wood' })
       site.draw((s) => roots(s, t, site.land, site.road), { solid: true, floor: 'wood', seen: 160 })

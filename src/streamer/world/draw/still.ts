@@ -203,7 +203,7 @@ const ROW = 256
 
 /** A net of fewer corners: where it lies. */
 interface Leaner { vao: WebGLVertexArrayObject; first: number; n: number }
-interface Kind { prop: Copies['prop']; /** For each of its shapes, and each of FINER; null: that would leave most of it. Nothing yet: nobody has asked. */ leaner: (Leaner | null)[][] | null; /** The same for each of its copies where it stands, if there are only a few of them; before those as it is, if it is small. */ once: (Leaner | null)[][][] | null; airy: boolean; whose: Whose; shapes: Shape[]; from: number; n: number; r: number; middle: number; box: Shaped['box']; says: Writing[]; seen: number; stands: Stand[] }
+interface Kind { prop: Copies['prop']; /** For each of its shapes, and each of FINER; null: that would leave most of it. Nothing yet: nobody has asked. */ leaner: (Leaner | null)[][] | null; /** The same for each of its copies where it stands, if there are only a few of them; before those as it is, if it is small. */ once: (Leaner | null)[][][] | null; airy: boolean; hangs: boolean; whose: Whose; shapes: Shape[]; from: number; n: number; r: number; middle: number; box: Shaped['box']; says: Writing[]; seen: number; stands: Stand[] }
 /** Copies side by side, asked together whether anybody sees them: numbers `from` to `to`, the ball round all of them, and the largest one's size. */
 interface Stand { from: number; to: number; x: number; y: number; z: number; r: number; largest: number }
 /** Metres of a square in which they are asked together, and how many at the most. */
@@ -214,8 +214,8 @@ const NAMED = 1e10, MOST_OF = 1e4
 /** Nobody's ground is -1 to the shaders. */
 const whose = (place: number) => (place < MOST_PLACES ? place : -1)
 
-/** `dark`: for a shadow. `most`: only the first so many. `goes`: what stands before him goes (way.ts). `veil`: says before each kind whether it covers him or he is seen through it (paint.ts). */
-export interface Drawing { dark?: boolean; most?: number; goes?: Goings; veil?: (covers: boolean) => void; part?: Part; /** Makes the program ready that draws what stands there once: with it go all those at once of which there are only a few. */ once?: () => Pass; /** And this one the one for copies, after that. */ begun?: () => void }
+/** `dark`: for a shadow. `above`: for the light from above. `most`: only the first so many. `goes`: what stands before him goes (way.ts). `veil`: says before each kind whether it covers him or he is seen through it (paint.ts). */
+export interface Drawing { dark?: boolean; above?: boolean; most?: number; goes?: Goings; veil?: (covers: boolean) => void; part?: Part; /** Makes the program ready that draws what stands there once: with it go all those at once of which there are only a few. */ once?: () => Pass; /** And this one the one for copies, after that. */ begun?: () => void }
 /** So many copies of others there have been: each has a number of its own among all of them. */
 let known = 0
 /** Every prop once, and where its copies stand. `stays`: nobody ever moves one of them. */
@@ -271,7 +271,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
         frames.set(at.subarray(old * 15, old * 15 + 15), f)
         frames[f + 15] = whose(place[old]!)
       })
-      const kind: Kind = { prop, leaner: null, once: null, airy: !prop.solid, whose: whoseIs(prop), shapes, from, n, r, middle, box, says, seen: prop.seen ?? 0, stands: [] }
+      const kind: Kind = { prop, leaner: null, once: null, airy: !prop.solid, hangs: !!prop.hangs, whose: whoseIs(prop), shapes, from, n, r, middle, box, says, seen: prop.seen ?? 0, stands: [] }
       kinds.push(kind)
       for (let i = from; i < from + n; i++) encircle(kind, i)
       if (stays) for (let i = from, begun = from; i < from + n; i++) {
@@ -445,7 +445,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, first, ROW * 4, end - first, gl.RGBA, gl.FLOAT, frames, first * ROW * 16)
     },
     /** Whoever is in the picture. */
-    draw(p: Pass, see: Planes, eye: V3, { plain, seen, blurs = Infinity, grain: [least, each] = [0, 0], leaner = 0 }: Much, cost: Counted, { dark = false, most = Infinity, goes, veil, part, once, begun }: Drawing = {}) {
+    draw(p: Pass, see: Planes, eye: V3, { plain, seen, blurs = Infinity, grain: [least, each] = [0, 0], leaner = 0 }: Much, cost: Counted, { dark = false, above = false, most = Infinity, goes, veil, part, once, begun }: Drawing = {}) {
       if (!all) return
       finish()
       runs.length = kindOf.length = vaos.length = flat.length = 0
@@ -454,7 +454,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       const near = goes?.far() ?? 0
       let n = 0
       for (const [nth, k] of kinds.entries()) {
-        if (part && nth % part.of !== part.i) continue
+        if ((above && k.hangs) || (part && nth % part.of !== part.i)) continue
         const { shapes } = k, reach = (k.seen || k.r * SEEN) * seen, end = k.from + Math.min(k.n, most)
         let some = 0
         for (const t of k.stands) {
@@ -559,15 +559,15 @@ export function loose(gl: GL, w: World) {
   // Whatever looks the same is one kind to the painter, however heavy it is.
   const kinds: { kind: LooseKind; who: number[] }[] = []
   w.loose.forEach(({ kind }, i) => {
-    const same = kinds.find(({ kind: k }) => k === kind || (k.draw === kind.draw && k.far === kind.far && k.seen === kind.seen && k.plain === kind.plain))
+    const same = kinds.find(({ kind: k }) => k === kind || (k.draw === kind.draw && k.hangs === kind.hangs && k.far === kind.far && k.seen === kind.seen && k.plain === kind.plain))
     if (same) same.who.push(i)
     else kinds.push({ kind, who: [i] })
   })
   const order = kinds.flatMap(({ who }) => who)
   const slot = new Int32Array(w.loose.length)
   order.forEach((i, k) => (slot[i] = k))
-  const all = copies(gl, kinds.map(({ kind: { id, draw, far, seen, plain }, who }) => ({
-    prop: { id, draw, far, seen, plain }, n: who.length, place: new Uint8Array(who.length).fill(255),
+  const all = copies(gl, kinds.map(({ kind: { id, draw, far, seen, plain, hangs }, who }) => ({
+    prop: { id, draw, far, seen, plain, hangs }, n: who.length, place: new Uint8Array(who.length).fill(255),
     at: Float32Array.from(who.flatMap((i) => [...standing(w.loose[i]!.at, w.loose[i]!.q), 1, 1, 1])),
   })), false, w.map.lays)
   let moved = new Set<number>()

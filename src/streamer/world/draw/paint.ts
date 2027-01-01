@@ -200,7 +200,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     for (const c of [...(only === 'stirs' ? [] : [map.copies]), ...(only === 'stays' || !last ? [] : [map.loose])]) {
       frames(c.frames())
       const stays = c === map.copies
-      c.draw(set.copy, see, eye, much, cost, { ...how, dark, part: stays ? part : undefined, once: stays && much.leaner ? () => (begin(set.still), how.veil?.(false), set.still) : undefined, begun: () => {
+      c.draw(set.copy, see, eye, much, cost, { ...how, dark, above: what === 'from above', part: stays ? part : undefined, once: stays && much.leaner ? () => (begin(set.still), how.veil?.(false), set.still) : undefined, begun: () => {
         begin(set.copy)
         frames(c.frames())
       } })
@@ -208,9 +208,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     if (crowds) map.crowds.draw(set.copy, see, eye, much, cost, { ...how, dark }, frames)
     was(what)
     if (only === 'stirs') return
-    // A tree of the alp: its wood and its leaves. It is as large as a house: he is seen through it.
+    // A tree of the alp: its wood and its leaves. It is as large as a house: he is seen through it. For the light from above it is not there, for a crown is no roof: what stood under it had been black.
     how.veil?.(false)
-    map.crown.draw(dark ? 'dark' : what === 'from above' ? 'above' : what === 'cover of the grass' ? 'low' : 'look', begin, see, eye, much, what === 'what stands', cost, part)
+    if (what !== 'from above') map.crown.draw(dark ? 'dark' : what === 'cover of the grass' ? 'low' : 'look', begin, see, eye, much, what === 'what stands', cost, part)
     was(`${what}: tree`)
     if (!set.land || !last) return
     how.veil?.(false)
