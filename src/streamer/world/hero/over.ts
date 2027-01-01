@@ -1,0 +1,39 @@
+import { clamp, ease, mix, wrap } from '../../roll/math'
+import { pair, toward, type Pose } from '../../roll/pose'
+import { T } from '../../roll/tuning'
+import { turnSeen } from './rolls'
+import type { Wheel } from '../types'
+
+// The gap comes round to his feet, on the alp: he steps over it. One foot stands on its edge, toes over the red rim, while the other reaches across, and for a moment he has both down with nothing in between; his head stays where it is, and it is
+// his knees that go. He never leaves his cheese for it: with air under both feet he and it had parted (two art directors, 2027-01-01), and a clip is known by one such picture. On the island it is the hop of stride.ts.
+
+/** Where the two footprints beside the gap are, in radians from its middle: a sole's half past its edge, so that the toes lie over it. How far out to the side, in radii: there nobody has bitten into it (draw/bites.ts). For how much of the step over
+ * it both feet are down, on either side of its middle; and how high a foot is on its way, in his own measure: running, and over the gap. */
+export const STEPS = { edge: T.wedge + 0.055, out: 0.35, both: 0.09, runs: 0.22, over: 0.15 } as const
+/** Radians before and after the middle of the gap in which he is at it (the two long steps of `stride`). */
+const REACH = Math.PI / 3
+
+/** How far he is with it: -1 it comes, 0 he stands over the middle of it, 1 it has gone by; null, it is somewhere else. */
+export function overGap(r: Wheel): number | null {
+  const along = wrap(turnSeen(r) - Math.PI) * (Math.sign(r.v) || 1) / REACH
+  return r.air || r.whole || Math.abs(along) >= 1 ? null : along
+}
+
+/** How much he needs both feet for it, whatever else he would do with them: while there is no cheese under his middle, all. */
+export const needs = (at: number): number => ease((T.wedge + 0.3 - Math.abs(at) * REACH) / 0.25)
+
+/** What the rest of him does about it, when everything else has been settled. `mine`: metres in one of his own measure; `dips`: how far the place he stands on has sunk into the gap, in that measure; `v`: how fast it goes by. */
+export function reaches(p: Pose, at: number, r: Wheel, mine: number, dips: number): void {
+  const wide = ease((at + 0.95) / 0.7) * (1 - ease((at - 0.2) / 0.7))
+  // He has come down on the other foot, and gives: a hand's breadth for a mouse, for a tenth of a second however fast it goes.
+  const since = ((at - STEPS.both) * REACH * r.radius) / Math.max(1.5, Math.abs(r.v)), gives = since > 0 ? Math.sin(Math.PI * clamp(since / 0.16)) * ease(Math.abs(r.v) / 2) : 0
+  p.up += dips
+  // The hips go down and he gets longer by as much: so the head stays level.
+  p.up -= 0.17 * wide + (0.05 / mine) * gives
+  p.coil = mix(p.coil, Math.min(p.coil, 0) - 0.3, wide) + 0.08 * gives
+  p.roll -= 0.1 * wide
+  // The tail goes up as his hips go down, and his paws are out to both sides, a little higher on the side of the foot that is in the air.
+  p.lift += 0.55 * wide
+  const first = ease((at + 0.9) / 0.3) * (1 - ease((at + 0.1) / 0.3)), then = ease((at - 0.05) / 0.3) * (1 - ease((at - 0.6) / 0.3))
+  toward(p, 0.75 * wide, { hands: [[0.02, 0.06 + 0.22 * first - 0.1 * then, -0.98], [0.02, 0.06 + 0.22 * then - 0.1 * first, 0.98]] })
+}

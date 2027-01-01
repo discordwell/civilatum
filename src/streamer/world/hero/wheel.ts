@@ -34,7 +34,7 @@ import { afoot, cubeHigh, giant, GIANT, sign, tumbled } from './odd'
 import { eachFrame, type HeroFrames } from './props'
 import { gives, groundIn, highSeen, turnSeen } from './rolls'
 import { snowed } from './snowed'
-import { skipOf, springs } from './skip'
+import { needs, overGap, reaches } from './over'
 import { slowly, turnsSlowly } from './springs'
 import { spread, squash, stride } from './stride'
 import { buoy } from './water'
@@ -113,9 +113,8 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
   const near = eye < 0 ? 1 : -1
   // Three quarters of his face, so that one sees what he feels while he watches the road; from there it is another 20 degrees to you, and his eyes (`glances`).
   Object.assign(p, { ...FACES.calm, yaw: eye * 0.27, turn: eye * (0.53 + 0.035 * Math.sin(t * 1.1) + 0.025 * Math.sin(t * 2.7)), gaze: [6, 0.8, 0] })
-  const skip = w.map.level ? skipOf(s, r) : undefined
-  stride(p, s, w.map.level ? { ...r, turn: turnSeen(r) } : r, t, drive < 0, skip)
-  const soles = p.feet, toes = p.toes
+  stride(p, s, level ? { ...r, turn: turnSeen(r) } : r, t, drive < 0, level)
+  const soles = [...p.feet] as Pose['feet'], toes = [...p.toes] as Pose['toes']
   p.cock += 0.05 * Math.sin(t * 1.7)
   p.nod += 0.05 * Math.sin(t * 1.3 + 1)
   if (level) eases(p, s, eye)
@@ -174,7 +173,13 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
       else recovers(p, age(s, 'up'), eye, 1 - clamp(v * 2))
     }
     lands(p, s)
-    if (skip) springs(p, skip, size * grown(s), (r.radius / (size * grown(s))) * (1 - Math.cos(dipsAt(r.turn) * 0.68)))
+    const at = level && !wet && !r.ring ? overGap(r) : null, mine = size * grown(s)
+    if (at !== null && !idles.steps) for (const i of [0, 1] as const) {
+      // Landing or all but over he had both of them beside the gap's edges, in the air.
+      p.feet[i] = mix3(p.feet[i], soles[i], needs(at))
+      p.toes[i] = mix(p.toes[i], toes[i], needs(at))
+    }
+    if (at !== null) reaches(p, at, r, mine, s.gifts?.in ? 0 : (r.radius / mine) * (1 - Math.cos(dipsAt(r.turn) * 0.68)))
   }
   if (!r.air) hears(p, s, foot)
   glances(p, s, r, eye)
