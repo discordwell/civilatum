@@ -173,6 +173,39 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     yield* own(k.pools.load(w))
     there.add(k.map!)
     joined = null
+    if (!w.map.places.some((p) => p.later)) yield* ahead(w)
+  }
+  /** The last picture there was: whoever looks ahead sees what lies there in the same light. */
+  let lately: { s: State; look: Look; sky: Parameters<Kit['air']['set']>[3]; dark: ReturnType<typeof shadows> } | null = null
+  /**
+   * What waits outside draws once while he is still asleep, small and for nobody, from each of `MapDef.ahead`: a card has a program ready only when it has drawn with it, and stands still for that, from a tenth of a second to a
+   * whole one. Where nobody had ever seen the alp twenty of them had fallen into the two seconds in which he rolls out of the door (2027-01-01). One new program to a picture.
+   */
+  function* ahead(w: World): Generator<unknown, void> {
+    for (const { at: [x, y, z], yaw } of (w.map.ahead ?? []).flatMap((id) => w.spots[id] ?? [])) {
+      const [ax, az] = [Math.cos(yaw), -Math.sin(yaw)], eye: Eye = { at: [x - ax * 9, y + 5, z - az * 9], aim: [x + ax * 20, y + 3, z + az * 20], up: [0, 1, 0], wide: 1.1 }
+      for (let missed = true; missed; ) {
+        // Not beside something that joins by itself, and not before the card is done with the last one.
+        while (!entire || fresh || !lately || first.rests(share)) yield LATER
+        missed = first.joins(() => peek(w, eye)).missed
+        yield LATER
+      }
+    }
+  }
+  function peek(w: World, eye: Eye): void {
+    const k = ready(w), { s, look, sky, dark } = lately!, set = k.style('alp'), [width, height] = [192, 108], view = viewOf(eye, width / height), had = { ...cost, parts: { ...cost.parts }, called: { ...cost.called } }
+    k.alp().other(look.hour?.at ?? 0, s.tick / 60)
+    k.air.turns(null)
+    k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, { texels: dark.texels, pixel: (2 * view.high) / height, fine: 2, over: k.above.over })
+    scene(k, 'alp', set, s, view, k.small, width, height, 0, 2, { ...BEST_ALP.much, holes: true }, false, false)
+    const begin = (p: Pass): void => {
+      p.use()
+      dressed(k)(p)
+    }
+    k.map!.brook?.draw('alp', s, view, k.small, 2, begin, cost)
+    k.map!.grove?.air(s, view, k.small, pace.level(), begin, cost)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    Object.assign(cost, had)
   }
   // When the graphics card has forgotten everything, the next picture makes it anew.
   const lost = (e: Event) => e.preventDefault()
@@ -203,8 +236,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       all.troupe.lives(w.map.id)
       next = null
       // What the alp has got ready beside it joins the picture that is there; another world begins its own.
-      if (more && w.map.id === 'alp') fresh = true
-      else {
+      if (more && w.map.id === 'alp') {
+        fresh = true
+        if (isFirm(gl)) opening = ahead(w)
+      } else {
         entire = false
         first.begins()
       }
@@ -685,6 +720,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     // On the alp a weaker machine has some things made easier for it; but not where somebody wants this one picture, whole.
     const easy = always ? 0 : eased, turn: Turn = { who: [k.near, k.cover.map, k.wide, k.above.map].find((t) => t?.busy) ?? null }
     const dark = shadows(gl, k, sky, view, s.ride.at, fine, cost, !!look.well, easy, turn)
+    if (style === 'alp') lately = { s, look, sky, dark }
     const [x, z] = middle(eye.at, view.ahead)
     const [ax, az] = [eye.at[0] + view.ahead[0] * 22, eye.at[2] + view.ahead[2] * 22]
     // It shows the light: when that has turned or the colour has run on, it looks again.
@@ -895,12 +931,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       // A machine that is known to be a weaker one gets what it will want there now: most of this time it waits for its programs.
       if (alp && pace.level()) for (const part of [k.map!.blocks, k.map!.copies, k.map!.crown]) yield* own(part.leaner())
       yield* compiled(gl)
+      if (alp && isFirm(gl)) opening = ahead(w)
     },
     opens(until) {
       // Not before the first picture is whole: the card has its hands full with that.
       if (entire && opening && steps(opening, until)) opening = null
     },
-    get opened() { return !joined },
+    get opened() { return !joined && !opening },
     get parts() { return joined ? [...joined] : 'all' },
     tries: (w) => ready(w).tries(),
     signs: (w) => [...written(ready(w))],

@@ -314,6 +314,8 @@ export interface MapDef {
   /** These are built before the others, so that what can be knocked over there has the same number whether the others come with them or later. */
   first?: readonly string[]
   /** The eye behind him is as high as his own, keeps the horizon where it is, and looks for a clear view of him (ride/level.ts). Left out, it is low and looks up at him. */
+  /** From these spots one sees everything that has a program of its own: the painter looks there, small and for nobody, while whoever plays is still inside (draw/paint.ts, `ahead`). */
+  ahead?: readonly string[]
   level?: {
     /** How high the grass stands at a point, in metres: an eye that waits for somebody who has fallen waits over it. */
     grass(w: World, x: number, z: number): number

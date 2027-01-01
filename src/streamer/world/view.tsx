@@ -257,11 +257,18 @@ export function WorldView({ world, next, grown, waits, indoors, opened, frame, e
       else if (!waits) grow(Math.max(SPARE, long * PART.grows))
       // Where each picture takes longer than from one to the next there is nothing in between, and whoever paused before the rest of the world was there waited for it for good (smoke-page.mjs `pause`, 2027-01-01).
       else if (long >= STILL) grow(WAITS)
+      tells()
       id = requestAnimationFrame(loop)
     })
     const opens = (ms: number): void => {
       painter.opens(performance.now() + ms)
-      if (painter.opened) now.current.opened?.()
+    }
+    let said = false
+    /** All of it is there, and has drawn once: that is said once. */
+    const tells = (): void => {
+      if (said || !painter.opened || now.current.world.map.places.some((p) => p.later)) return
+      said = true
+      now.current.opened?.()
     }
     const grow = (ms: number): void => {
       const { next, grown } = now.current

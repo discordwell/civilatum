@@ -192,11 +192,18 @@ export function firstPictures(gl: GL) {
         const draw = gl[n] as (...how: number[]) => void
         on[n] = (...how) => { if (!join.hush) draw.apply(gl, how) }
       }
+      // And those that draw many at once. (The same object for everybody who asks for it.)
+      const many = gl.getExtension('WEBGL_multi_draw') as unknown as Record<string, ((...how: unknown[]) => void) | undefined> | null, MANY = ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL']
+      if (many) for (const n of MANY) {
+        const draw = many[n]!
+        Object.defineProperty(many, n, { configurable: true, value: (...how: unknown[]) => { if (!join.hush) draw.apply(many, how) } })
+      }
       try {
         return { shot: draws(), missed: join.missed }
       } finally {
         joins.delete(gl)
         for (const n of DRAWS) delete on[n]
+        if (many) for (const n of MANY) delete many[n]
         if (join.some) pace.gives()
       }
     },
