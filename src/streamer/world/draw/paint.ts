@@ -171,7 +171,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     for (const c of [map.copies, map.loose]) {
       frames(c.frames())
-      c.draw(set.copy, see, eye, much, cost, { ...how, dark })
+      c.draw(set.copy, see, eye, much, cost, { ...how, dark, above: what === 'from above' })
     }
     if (crowds) map.crowds.draw(set.copy, see, eye, much, cost, { ...how, dark }, frames)
     was(what)
