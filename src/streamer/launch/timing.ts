@@ -54,6 +54,9 @@ export function showAt(l: Shown, sec: number): { t: number; asks: Button | null;
   }
   return { t, asks: null, waited: 0, hangs: false }
 }
+/** A live picture that is not there so soon after its beat has begun comes no more in it: nobody shall see the drawn one turn into it. (Until `waits` it is waited for.) For who wants less motion there is no beat to come late in:
+ * the show stands at one second of each, far behind its beginning, and until 2027-01-01 they never saw the finished game as it is painted. */
+export const tooLate = (t: number, begun: number, waits: number, still: boolean): boolean => !still && t > begun + 0.5 && t > waits
 /** They are there: for how many seconds the bar will have hung then. */
 export function hungUntil(l: Shown, sec: number): number {
   const { t, hangs, waited } = showAt(l, sec)

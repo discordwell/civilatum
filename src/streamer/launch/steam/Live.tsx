@@ -12,8 +12,9 @@ import { borrow, type Loan } from '../../world/view'
 import { SLOP } from '../../content/steam'
 import { stage, type Run } from '../island/stage'
 import type { Ready } from '../ready'
-import { launch } from '../timing'
+import { launch, tooLate } from '../timing'
 import { FOUND } from './found'
+import { PLACES } from './layout'
 import { REVEALS } from './Reveal'
 import type { Mark, SlopSet } from './slop/set'
 
@@ -75,10 +76,11 @@ export function cluttered({ world, dress }: { world: World; dress: (hats: readon
  * until all who are in it have their finest nets (small, for only its middle is drawn): Greg had been seen without his hair at the cut. */
 export function finished(world: World, create: Ready['g']['create']) {
   const shows = REVEALS.director(world, create), sink = new Moving(), [w, h] = SMALL
-  const all = [launch.over, launch.passes, launch.rides, launch.both].flatMap((t) => [{ t, large: 1 }, { t, large: ROWS / h }])
+  // The last of them also as the shop's page has it, upright: that comes while the page turns.
+  const all = [[launch.over], [launch.passes], [launch.rides], [launch.both], [launch.turned, PLACES.shop.w / PLACES.shop.h]].flatMap(([t, shape = w / h]) => [1, ROWS / h].map((large) => ({ t: t!, shape, large })))
   let tried = 0
   const on = easel(world, REVEALS.style, 'alp', (on) => {
-    const { t, large } = all[0]!, { s, eye, look } = shows(t, t, w / h)
+    const { t, shape, large } = all[0]!, { s, eye, look } = shows(t, t, shape)
     if (picture(sink, on, { w: world, s, eye: { ...eye, wide: nearer(eye.wide, 1 / large) }, look: { style: REVEALS.style, ...look } }, w, h, 1, false) && (large === 1 || !on.painter.lacks() || ++tried > TRIES)) all.shift()
     return !all.length
   })
@@ -92,8 +94,6 @@ const ROWS = 1080
 const TRIES = 300
 /** So much of each picture's time is for what will be seen later: while nothing is seen, and while something is; and the least and the most of it, in milliseconds. */
 const FREE = 0.66, BESIDE = 0.18, LEAST = 3, MOST = 90
-/** A live picture that is not there so soon after its beat has begun comes no more in it: nobody shall see the drawn one turn into it. */
-const LATE = 0.5
 const NAMES = [...SLOP.first, SLOP.greg]
 /** The sign and the vape: over them hang other names. */
 const BELOW: readonly number[] = [5, 6]
@@ -172,7 +172,7 @@ export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, 
       // The press is the press: nothing may stand still in it.
       work(performance.now() + Math.min(MOST, Math.max(LEAST, took * (looks ? BESIDE : FREE))), what === 'button' ? Infinity : looks ? 1 : 0.1)
       const begun = what === 'button' ? 0 : what === 'slop' ? launch.check : launch.over + 1.6 // the cloud is thick for as long
-      if (!seen || (there !== what && t > begun + LATE && t > opened + late)) return
+      if (!seen || (there !== what && tooLate(t, begun, opened + late, now.current.still))) return
       // What is on the canvas already is seen first, for a new picture may take the card a second.
       if (first) return void (first = false)
       // Nothing has moved: a pause costs nothing.

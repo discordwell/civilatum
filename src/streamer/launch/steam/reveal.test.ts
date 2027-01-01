@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { buildNow } from '../../world/land/build'
 import { create } from '../../world/ride/engine'
 import type { V3 } from '../../world/types'
-import { launch } from '../timing'
+import { launch, tooLate } from '../timing'
 import { REVEALS } from './Reveal'
 
 const w = buildNow(await REVEALS.map()), shows = REVEALS.director(w, create)
@@ -39,4 +39,9 @@ test('he does not leap from one place on Greg to another while the page comes ba
       expect(Math.hypot(...at.map((v, i) => v - before[i]!)), `in a window ${window} wide`).toBeLessThan(0.01)
     }
   }
+})
+
+test('who wants less motion gets the finished game as it is painted, too, though the show stands at a second far behind its beginning', () => {
+  expect(tooLate(launch.title + 1, launch.over, launch.opens, true)).toBe(false)
+  expect(tooLate(launch.title + 1, launch.over, launch.opens, false)).toBe(true)
 })

@@ -26,8 +26,8 @@ export const REVEALS: { map: () => Promise<MapDef>; style: Style; director: (w: 
 const RAD = Math.PI / 180, SIDE = [0, 1, 0] as V3
 /** Towards somewhere: in degrees from the east over the south, as the sun's are (alp/hours.ts), and over the horizon. */
 const towards = (round: number, high: number): V3 => [Math.cos(high * RAD) * Math.cos(round * RAD), Math.sin(high * RAD), Math.cos(high * RAD) * Math.sin(round * RAD)]
-/** As wide as a window mostly is. The pictures are composed for that, and for one that is higher than it is wide. */
-const BROAD = 16 / 9, TALL = 1.35
+/** As wide as a window mostly is. The pictures are composed for that, and for one that is higher than it is wide, or not much broader: there the streamer's face would lie over him. */
+const BROAD = 16 / 9, TALL = 1.55
 /** From `a` to `b` while it goes from `from` on for so many seconds, slow at both ends. */
 const glides = (t: number, from: number, long: number, a: number, b: number): number => a + (b - a) * smooth(progress(t, from, long))
 
@@ -42,7 +42,7 @@ function sees(p: V3, { round, up, far, wide, x, y }: View, shape: number): Pick<
 
 /** One of the three: where he is, which way he goes and how fast, what he does; and the eye. */
 interface Picture { at: V3; round: number; v: number; turn: number; act?: Act | null; acting?: State['acting']; eye: Eye }
-type Scene = { /** From when on. */ from: number; hour: number; /** Where everybody is awake. */ place: V3; shows: (t: number, shape: number, s: State, window: number) => Picture }
+type Scene = { /** From when on. */ from: number; hour: number; /** The tick it begins with, whatever the show has waited for until then: the clouds go by it. */ tick: number; /** Where everybody is awake. */ place: V3; shows: (t: number, shape: number, s: State, window: number) => Picture }
 
 function director(w: World, create: Loaded['create']): Director {
   const scenes = [near(w), wide(w), both(w)].map((scene) => {
@@ -51,13 +51,14 @@ function director(w: World, create: Loaded['create']): Director {
     for (const a of w.actors) if (Math.hypot(a.at[0] - scene.place[0], a.at[2] - scene.place[2]) < (a.wakes ?? 120)) s.cast[a.id] = a.begin(diceOf(s.seed, a.id))
     return { ...scene, s, hour }
   })
-  let last: (typeof scenes)[number] | null = null
+  let last: (typeof scenes)[number] | null = null, waited = 0
   return (t, life, shape, window = shape) => {
     let on = scenes[0]!
     for (const scene of scenes) if (t >= scene.from) on = scene
     const { s, hour, shows } = on, cut = on !== last
     last = on
-    s.tick = 900 + Math.floor(life * 60)
+    if (cut) waited = life - t
+    s.tick = on.tick + Math.floor((life - waited - Math.max(on.from, launch.over)) * 60)
     const { at, round, v, turn, act = null, acting, eye } = shows(t, shape, s, window), { ride } = s
     Object.assign(ride, { at, yaw: -round * RAD, v, turn })
     s.act = act
@@ -76,13 +77,13 @@ function near(w: World): Scene {
   const ground = (x: number, z: number, up: number): V3 => [x, heightAt(w.land, x, z) + up, z]
   const way = towards(COMES.round, 0), by = add(ground(...BELLS, 0), towards(44, 0), COMES.far)
   return {
-    from: -Infinity, hour: HOURS.sunrise, place: ground(...BELLS, 0),
+    from: -Infinity, hour: HOURS.sunrise, tick: 1950, place: ground(...BELLS, 0),
     shows(t, shape) {
       const along = (t - launch.passes) * COMES.v, at = ground(by[0] + way[0] * along, by[2] + way[2] * along, 0)
       // The lens goes a hand's breadth aside, no more: what is near moves before what is far.
       const from = add(ground(...BELLS, 0.8), towards(130, 0), glides(t, launch.over, launch.rides - launch.over, 0.35, -0.25))
       return {
-        at, round: COMES.round, v: COMES.v, turn: 1.9 + along,
+        at, round: COMES.round, v: COMES.v, turn: 4.4 + along,
         eye: { at: from, aim: add(from, towards(shape < TALL ? 50 : 46, 7), 20), up: SIDE, wide: shape < TALL ? 1.1 : 0.75, soft: 1.6, on: add(from, towards(42, 6), 3.8) },
       }
     },
@@ -96,7 +97,7 @@ function wide(w: World): Scene {
   // Along its ridge, which is a way of the game's own.
   const ridge = (u: number): V3 => { const x = HAY.at[0] + Math.cos(HAY.yaw) * u, z = HAY.at[1] - Math.sin(HAY.yaw) * u; return [x, w.solid.under(x, 110, z)?.y ?? 95, z] }
   return {
-    from: launch.rides, hour: 0.03, place: ridge(0),
+    from: launch.rides, hour: 0.03, tick: 2100, place: ridge(0),
     shows(t, shape) {
       const u = (t - launch.rides) * 3, at = ridge(3 + u), rises = glides(t, launch.rides, launch.both - launch.rides, 0, 1)
       const from = add([34, 98.6 + 1.5 * rises, -247.5], towards(45, 0), 0.4 * u)
@@ -115,14 +116,17 @@ const STANDS = [1, 0.9] as const, SKIN = 0.16
 /** The great peak (draw/alp/peaks.ts). */
 const PEAK = towards(82, 16)
 /** He has heard somebody. */
-const TURNS = launch.both + 1.15
+const TURNS = launch.both + 1.1
+/** So long it takes him to turn round. What he does comes in nine ticks (hero/cue.ts): that is a start, and here nobody is startled. */
+const SLOW = 0.45
 /** One mouthful, in seconds: as he chews where he lies (folk/greg.ts). */
 const CHEWS = 0.9
 function both(w: World): Scene {
   // Beside the neck there is nothing under him, though from where the lens stands it looks as if there were (2027-01-01: he had hung in the air).
   const ox = turned(GREG.at, GREG.yaw), over = atIn(ox, [STANDS[0], 24, STANDS[1]]), back = (w.solid.under(...over)?.y ?? GREG.at[1] + 17.6) + SKIN - GREG.at[1]
   return {
-    from: launch.both, hour: 0.655, place: GREG.at,
+    // At this minute a great cloud stands behind the shoulder of the peak (alp/clouds.ts), and the snow burns while the two of them still have the sun.
+    from: launch.both, hour: 0.67, tick: 12_000, place: GREG.at,
     shows(t, shape, s, window) {
       // In an upright window he stands on Greg's head, and stays there while the page comes back round a broad picture; in a broad one he is only there on the shop's page, and that comes when one sees the page from its edge.
       const now = s.tick / 60, u = now / CHEWS, tall = Math.min(shape, window) < TALL, hears = progress(t, TURNS - 0.15, 0.25) * (1 - progress(t, TURNS + 1.1, 0.7))
@@ -133,13 +137,13 @@ function both(w: World): Scene {
       }
       directs(s, pose)
       const poll = bones(pose)[2], on = tall ? add(poll, [0.3, 1.4, 0]) : [STANDS[0], back + 0.12 * pose.breath!, STANDS[1]] as V3, at = atIn(ox, on)
-      const looks: Act = { kind: 'lookUp', tick: -900, at: add(at, PEAK, 300) }, turns: Act = { kind: 'look', what: 'glad', tick: s.tick - Math.round((t - TURNS) * 60) }
+      const looks: Act = { kind: 'lookUp', tick: -900, at: add(at, PEAK, 300) }, since = Math.max(0, t - TURNS), turns: Act = { kind: 'look', what: 'glad', tick: s.tick - 9 * Math.min(1, since / SLOW) - 60 * Math.max(0, since - SLOW) }
       const nears = glides(t, launch.both, 3.4, 1.6, 0)
       // From a phone's shape to the shop's without a step.
       const slim = 1 - smooth((shape - 0.5) / 0.35)
       const view: View = tall
         ? { round: 68, up: 4, far: 21 + nears, wide: 0.56 + 0.18 * slim, x: 0.47 + 0.06 * slim, y: 0.35 + 0.07 * slim }
-        : { round: 78, up: 4.4, far: 19.5 + nears, wide: 0.44, x: Math.max(0.675, 0.04 + 1.06 / shape), y: 0.616 }
+        : { round: 80, up: 4.8, far: 19.5 + nears, wide: 0.44, x: Math.max(0.675, 0.065 + 1.06 / shape), y: 0.616 + 0.03 * smooth((BROAD - shape) / 0.2) }
       return {
         at, round: 125, v: 0, turn: 4.6, ...(t < TURNS ? { act: looks, acting: { seen: looks, from: null, tick: -900 } } : { act: turns, acting: { seen: turns, from: looks, tick: turns.tick } }),
         eye: { ...sees(add(at, [0, 2, 0]), view, shape), soft: 1.2, on: add(at, [0, 2.2, 0]) },
@@ -151,6 +155,8 @@ function both(w: World): Scene {
 /** Its title, as it has it itself (games/alp/Over.tsx), in the clear sky left of Greg's horn: nothing on it any more that one could peel off. `high`: how many times the height of the sheet the window has (LaunchShow.tsx). */
 export function Title({ t, high }: { t: number; high: number }) {
   if (t < launch.title || t > launch.back + 0.4) return null
-  const k = progress(t, launch.title, 0.7), goes = progress(t, launch.back, 0.3)
-  return <p className="st-title" data-tall={high > BROAD / TALL || undefined} style={{ '--high': high, letterSpacing: `${0.14 + 0.04 * smooth(k)}em`, opacity: smooth(k) - goes } as CSSProperties}>BIG CHEESE</p>
+  const k = progress(t, launch.title, 0.7), goes = progress(t, launch.back, 0.3), tall = BROAD / high < TALL
+  // On a phone it has all the sky over him to itself; where the window is nearly square the horn comes up on the right.
+  const slim = smooth((high - 1.8) / 1.4)
+  return <p className="st-title" data-tall={tall || undefined} style={{ '--high': high, letterSpacing: `${0.14 + 0.04 * smooth(k)}em`, opacity: smooth(k) - goes, ...(tall && { fontSize: 84 + 54 * slim, left: `${31 + 19 * slim}%` }) } as CSSProperties}>BIG CHEESE</p>
 }
