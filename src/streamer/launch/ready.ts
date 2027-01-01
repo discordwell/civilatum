@@ -66,7 +66,7 @@ export function prepareShow(level = 0): Promise<void> {
 }
 let wanted = false, broken = false
 /** Nothing of it has to be waited for any more: all of it is there, or never will be. */
-export const showReady = (): boolean => !drawsGl() || broken || !!isReady()?.alp?.on.done
+export const showReady = (): boolean => !!isReady()?.alp?.on.done || broken || !drawsGl()
 /** He may have left the window and come back while it was at it: then it begins once more. */
 async function whole(level: number): Promise<void> {
   broken = false

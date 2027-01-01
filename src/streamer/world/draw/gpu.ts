@@ -92,7 +92,7 @@ function pacing(gl: GL) {
         const { names, all } = learns(gl), quick = took < Math.max(QUICK, least * 1.6)
         if (names.length) {
           all.push([names.splice(0).join(' '), Math.round(took)])
-          fresh = quick ? fresh + 1 : 1
+          fresh = quick ? fresh + 2 : 1
         } else many = quick ? many * 2 : 1
       }
       return took >= QUICK && now - at < took * share
@@ -141,8 +141,10 @@ export function* together(gl: GL, ...works: Generator<unknown, unknown, void>[])
   }
 }
 
-/** The picture that is being made bit by bit: how many programs may still draw for the first time in it. */
-const bits = new WeakMap<GL, { left: number }>()
+/** The picture that is being made bit by bit: how much may still draw for the first time in it, and whether something has. A long program counts for several: the first ten are nothing but shadows, and after them it had got
+ * five long ones at once. */
+const bits = new WeakMap<GL, { left: number; some: boolean }>()
+const weighs = (frag: string): number => 1 + Math.floor(frag.length / 25_000)
 class Enough extends Error {}
 /** The first pictures of a world: each is given up where the next program would draw for the first time, and begun anew when the card has done. Nobody sees anything before the last of them, which is whole. */
 export function firstPictures(gl: GL) {
@@ -152,7 +154,7 @@ export function firstPictures(gl: GL) {
     begins: pace.begins,
     /** One more; null: it was given up. */
     draw<T>(draws: () => T): T | null {
-      bits.set(gl, { left: pace.fresh })
+      bits.set(gl, { left: pace.fresh, some: false })
       try {
         return draws()
       } catch (e) {
@@ -215,10 +217,10 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
   return {
     use() {
       const bit = bits.get(gl)
-      if (bit && bit.left <= 0) throw new Enough()
+      if (bit?.some && bit.left < (known ? 1 : weighs(frag))) throw new Enough()
       if (!known) {
         known = true
-        if (bit) bit.left--
+        if (bit) [bit.left, bit.some] = [bit.left - weighs(frag), true]
         learns(gl).names.push(name)
         firsts.set(gl, drawnWith(gl) + 1)
         const wrong = trouble()
