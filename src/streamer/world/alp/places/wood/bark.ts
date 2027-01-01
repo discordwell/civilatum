@@ -43,6 +43,15 @@ export function trunk(s: Sink, t: Trunk, y: number): void {
     paint: (u, h, p, n) => barked(u * ROUND, h + 3, mossy(p, n, h)),
   })
 }
+/**
+ * What one bumps into of it: round, with no walls and no corners between them. (Solid as it is drawn it had taken whoever came into the corner between two roots right into itself, one in four hundred.) Inside of it stands a second one, for whoever is very fast.
+ */
+export function core(s: Sink, t: Trunk, y: number): void {
+  for (const k of [1, 0.72]) skin(s, {
+    cols: 18, rows: [-3, 0, 1.5, 3.5, 7, 14, 30, 60, 120].filter((h) => h < t.high * 0.8), round: true, stuff: ALP.bark, paint: [0.4, 0.3, 0.2],
+    at: (u, h) => { const a = -u * 2 * Math.PI, r = k * t.r * (Math.max(0.05, 1 - h / t.high) ** 0.85 + 0.5 * Math.exp(-Math.max(h, 0) / (0.5 * t.r))), [lx, , lz] = leanAt(t, h); return [t.x + lx + Math.cos(a) * r, y + h, t.z + lz + Math.sin(a) * r] },
+  })
+}
 /** A line that lies on the ground, thick at its beginning: a root, a branch that has come down. */
 export function creeps(s: Sink, points: readonly V3[], thick: (u: number) => number, seed: number, moss = 1, segs = 12, tall = 1.25): void {
   const n = points.length - 1
