@@ -76,8 +76,8 @@ export const SLATS = 2.7, START = { x: 193, y: 121.6, z: -351.5 } as const
 /** The way up to it: along the wall, where the wind has piled the snow up higher and higher. */
 export const DRIFT = track(rounded([[240, -344.4], [232, -347.4], [223, -349.8], [213, -351.2], [202, -351.5]]))
 export type Ground = (x: number, z: number) => number
-/** Before it there lies what is left where it ended last week: thinner and thinner over the width of a wheel. `inside`: metres from its edge in. */
-const hem = (inside: number): number => 0.42 * rise(-2.8, 0.7, inside)
+/** So thick it lies there, `inside` metres from its edge in; and before that edge what is left of where it ended last week, thinner and thinner over the width of a wheel. It lies before it and not on it: whoever rolls out of the snow is turned aside by every hand's breadth it is higher there. */
+const withHem = (thick: number, inside: number): number => Math.hypot(thick, 0.42 * rise(-2.8, 0.7, inside))
 /** How high the snow lies at a point; where there is none, a little below the ground. */
 export function snowOver(ground: Ground): Ground {
   const road = new Map<number, number>()
@@ -89,18 +89,18 @@ export function snowOver(ground: Ground): Ground {
     const p = PATH.near(x, z), up = -p.aside, roof = rise(ROOF.from - 3, ROOF.from + 0.5, p.s) * (1 - rise(ROOF.to - 0.5, ROOF.to + 3, p.s))
     // The drift behind the wall: how far inside of its edge one is, and how thick it is there.
     const inside = Math.min(x - WEST + 3 * hills(z / 7, 3, 4), EAST - x + 3 * hills(z / 9, 5, 5) - rise(-346, -330, z) * 6, up - mix(6.4 + 1.5 * hills(x / 8, 2, 6), -9, roof))
-    const drift = g + 5.2 * rise(0, 9, inside) + hem(inside) + 1.6 * rise(-346, -362, z)
+    const drift = g + withHem(5.2 * rise(0, 9, inside), inside) + 1.6 * rise(-346, -362, z)
     const over = path(clamp(p.s, 0, PATH.long)) + 10.2 + 0.17 * Math.max(up, -3) + 0.0018 * up * up, wide = rise(ROOF.from - 11, ROOF.from - 1.5, p.s) * (1 - rise(ROOF.to + 1.5, ROOF.to + 11, p.s))
     let y = mix(drift, g + (over - g) * rise(0, 6, inside), wide)
     // The tongue, and the bank which the sledge throws up on the outside of its bend.
     const t = TONGUE.near(x, z), half = mix(8.5, 5.4, clamp(t.s / TONGUE.long)) + 1.3 * hills(t.s / 6, t.aside > 0 ? 8 : 4, 7), end = Math.min(half - Math.abs(t.aside), TONGUE.long - t.s, t.s + 5)
-    const tongue = t.d > 14 ? 0 : 2.3 * rise(0, 4.5, end) + hem(end)
+    const tongue = t.d > 14 ? 0 : withHem(2.3 * rise(0, 4.5, end), end)
     y = Math.max(y, g) + tongue * (1 - rise(0, 4, Math.max(y, g) - g))
     for (const [px, pz, long, wide_, turn, thick] of LEFT) {
       const [dx, dz] = [x - px, z - pz]
       if (Math.abs(dx) > 14 || Math.abs(dz) > 14) continue
       const [c, n] = [Math.cos(turn), Math.sin(turn)], d = 1 - Math.hypot((dx * c + dz * n) / long, (dz * c - dx * n) / wide_) + 0.22 * hills(x / 2.6, z / 2.6, 12)
-      y = Math.max(y, g + thick * rise(0, 0.55, d) + 0.34 * rise(-0.45, 0.1, d) - (d > -0.45 ? 0 : 1))
+      y = Math.max(y, g + Math.hypot(thick * rise(0, 0.55, d), 0.34 * rise(-0.45, 0.1, d)) - (d > -0.45 ? 0 : 1))
     }
     const b = RUNS.near(x, z), bank = rise(46, 62, b.s) * (1 - rise(97, 110, b.s))
     if (b.d < 16 && bank) y += bank * (3.4 * Math.exp(-(((b.aside - 7) / 2.3) ** 2)) + 0.05 * Math.max(0, b.aside) ** 1.5 * (b.aside < 7 ? 1 : Math.max(0, 1 - (b.aside - 7) / 3)))
