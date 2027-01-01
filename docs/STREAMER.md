@@ -501,7 +501,7 @@ Nobody has to do anything on the island:
   kicks the ball over the whole hole and runs after it (`beetle.ts`, `way/over.ts`). Whoever comes up behind him pushes too: then he gets on top of the ball, stays there as long as that one is close behind,
   and after 20 m of it gives him his hat. Tyres bounce off the ball.
   Coming down it rolls the mouse flat and takes him along once round; where the road is gone, or narrow, it leaves him where he was (`way/bed.ts`).
-  At its gate his hats stay on the sticky tape, and whoever rode along sits on it and waves. Inside A and D no longer steer but keep him upright: the first plate hangs down under a battery, and nobody can fall there. Where he has to jump a space bar lies on the way: down with Space as long as he is on it, and up where it ends.
+  At its gate his hats stay on the sticky tape, and whoever rode along sits on it and waves. Inside A and D no longer steer but keep him upright: the first plate hangs down under a battery, and nobody can fall there. Where he has to jump a space bar lies on the way: down with Space as long as he is on it, and up where it ends in green.
   A tag over the way says how far it is to the start of it, and then to the goal, in 1.0 with the climb (`games/bigCheese/Goal.tsx`). The next playtest goes on where the act you had got to begins,
   after midnight too.
 - **Do not touch the ground**, two so far (`isle/lines/`). A strip of red rind lies on the fallen billboard of `last exit` and on the platform over the wagon train of `trail_west_OLD`, and nothing says more. Roll onto it, and the band of
