@@ -125,12 +125,12 @@ function* fence(site: Site): Generator<void, void, void> {
 /** The trough: half a trunk, hollowed with an adze, its rim gnawed by beaks. */
 const GRAIN: Prop = {
   id: 'hens.grain', plain: 22, seen: 70,
-  draw: (s) => grain(s, { ...WORLD, o: [0, 0.1, 0] }, 7, 5),
-  far: (s) => grain(s, { ...WORLD, o: [0, 0.1, 0] }, 4, 3),
+  draw: (s) => grain(s, { ...WORLD, o: [0, 0.09, 0] }, 8, 8),
+  far: (s) => grain(s, { ...WORLD, o: [0, 0.09, 0] }, 4, 4),
 }
 export function grain(s: Sink, f: Frame, round = 7, n = 5): void {
-  const rows = Array.from({ length: n + 1 }, (_, i) => { const u = (i / n) * 2 - 1, r = 0.12 * Math.sqrt(Math.max(0.02, 1 - Math.abs(u) ** 2.4)); return Array.from({ length: round }, (_, k): V3 => { const a = (k / round) * Math.PI * 2, dent = Math.exp(-((a - Math.PI) ** 2) / 0.12) * 0.4; return place(f, [u * 0.27, -Math.cos(a) * r * (1 - dent), Math.sin(a) * r * 1.1]) }) })
-  skin(s, rows, (i) => paler([0.7, 0.47, 0.2], 0.85 + 0.12 * i), ALP.skin)
+  const rows = Array.from({ length: n + 1 }, (_, i) => { const u = -Math.cos((i / n) * Math.PI), r = 0.105 * Math.sqrt(Math.max(0.01, 1 - Math.abs(u) ** 2.2)); return Array.from({ length: round }, (_, k): V3 => { const a = (k / round) * Math.PI * 2, dent = Math.exp(-((a - Math.PI) ** 2) / 0.12) * 0.35; return place(f, [u * 0.2, -Math.cos(a) * r * (1 - dent), Math.sin(a) * r * 1.1]) }) })
+  skin(s, rows, (i) => paler([0.76, 0.66, 0.16], i ? 1 : 0.7), 1)
 }
 /** Where a grain lies that has been spilled, so far from the trough. */
 export const spilt = (i: number): readonly [x: number, z: number] => { const a = dice(i * 3 + 7) * 6.28, d = 1.9 + 7 * dice(i * 5 + 1) ** 1.7; return [TROUGH.x + 3.4 + Math.cos(a) * d * 1.15, TROUGH.z + 4.2 + Math.sin(a) * d * 0.8] }
