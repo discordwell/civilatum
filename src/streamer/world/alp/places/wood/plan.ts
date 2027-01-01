@@ -30,6 +30,8 @@ export const SHAFTS: readonly (readonly [x: number, y: number, z: number, r: num
   // Where the ride goes into the log; the bank; under the roots, where somebody is at home; the ring.
   [-223, 75, -216, 4.6], [-196, 84, -240, 5], [-247, 72, -189, 3.6], [-241, 72, -162, 5.4],
   // Behind the web; two far ones that only give the wood its depth.
+  // And one that lies across his way where he has just come in: he rides through it (an art director, 2027-01-01).
+  [-193, 70.4, -169.4, 4.4],
   [-172.8, 77.5, -210.7, 6], [-232, 84, -246, 5.5], [-276, 72, -226, 6.5], [-184, 80, -218, 3.6],
 ]
 /** The tangent of the height from which it comes down in here, at the least: through the gaps of the crowns the light of a low sun falls steeper than the sun stands. */

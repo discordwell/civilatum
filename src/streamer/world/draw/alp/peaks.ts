@@ -311,8 +311,11 @@ vec3 peaked(vec3 c, vec3 d, float px){
   vec3 seen=mix(lit,air,1.-exp(-thick));
   // A wood is the first thing to turn blue: what stands nearer (grove/stuffs.ts, woodfar) is darker and greener than this.
   seen=mix(seen,bright(air)*vec3(.66,1.,1.34),(1.-smoothstep(.13,.24,k))*(.07+.06*min(r,4.)));
-  // At their feet it comes up out of the clouds and has their colours.
-  float foot_=(.35+.65*alpPeakSky.w)*(1.3*exp(-high*(5.5+1.5*sin(a*11.+2.*sin(a*5.)))/(1.+r*.09))+.3*exp(-high*2.2))*mix(.35,1.,smoothstep(6.5,9.5,r))*smoothstep(1.2,4.,r)+1.6*exp(-max(high,0.)*24.);
+  // At their feet it comes up out of the clouds and has their colours. It lies there as a soft bank: how far off that is, is asked round about, for with each tree's own the fog had been combed from top to bottom.
+  vec2 by_=vec2(.005,.022);
+  float about_r=m.a*.2+.2*(textureLod(around,q+vec3(by_.x,0.,0.),0.).a+textureLod(around,q-vec3(by_.x,0.,0.),0.).a+textureLod(around,q+vec3(by_.x*.4,by_.y,0.),0.).a+textureLod(around,q-vec3(by_.x*.4,by_.y,0.),0.).a);
+  float rs=${NEAR}*exp(max(about_r*2.-1.,0.)*${Math.log(FAR / NEAR).toFixed(6)}), hs=t*rs, billow_=textureLod(veil,vec2(a*1.1+time*.00006,t*3.+.2),2.).g*.6+textureLod(veil,vec2(a*2.7,t*7.+.5-time*.00004),1.5).g*.4;
+  float foot_=(.35+.65*alpPeakSky.w)*(1.3*exp(-hs*(4.6+1.3*sin(a*11.+2.*sin(a*5.)))/(1.+rs*.09)*(1.35-.7*billow_))+.3*exp(-hs*2.2))*mix(.35,1.,smoothstep(6.5,9.5,rs))*smoothstep(1.2,4.,rs)+1.6*exp(-max(high,0.)*24.);
   vec3 mist=alpFoot(d);
   seen=mix(seen,mist,1.-exp(-foot_));
   // And cloud climbs into the valleys, here high up and there not at all: no mountain stands on a line.
