@@ -97,15 +97,16 @@ float behind(float far){ return smoothstep(90.,140.,far)*(1.-roofed_(eye.xz)); }
 vec3 barkfar(vec3 P, vec3 n, vec2 p, vec3 way, float px){
   // The net of a trunk has its outer side inside (places/wood/bark.ts): here it is turned to whoever looks, or the sun would light the side away from it.
   if(dot(n,way)>0.) n=-n;
-  vec2 q=vec2(p.x*${(3 / ROUND).toFixed(5)},P.y/21.); // three tiles round it, so that they meet
+  vec2 q=vec2(p.x*${(2 / ROUND).toFixed(5)},P.y/21.); // two tiles round it, so that they meet
   vec4 t=tiled(q,${TILE.bark}.,1.);
   vec3 big=blots(vec2(p.x/${ROUND}.,P.y/71.)), broad=blots(P.xz/37.+P.y/190.);
-  float fine=1.-smoothstep(.10,.34,px), in_=roofed_(P.xz);
-  vec3 c=mix(vec3(.33,.27,.225),mix(vec3(.15,.115,.095),vec3(.43,.35,.29),smoothstep(.2,.72,t.b)),fine)*(.84+.32*big.r);
+  float fine=1.-smoothstep(.16,.5,px), in_=roofed_(P.xz);
+  // (Seen from so far a crack is narrower than a point of its picture: what is left of it has to do.)
+  vec3 c=mix(vec3(.40,.325,.27),mix(vec3(.17,.125,.10),vec3(.52,.425,.35),smoothstep(.3,.66,t.b)),fine)*(.8+.4*big.r);
   // Lichen, on the side the weather comes from, in patches as large as a door.
   float side=smoothstep(.1,.85,dot(n,vec3(-.78,0.,-.62)));
   c=mix(c,vec3(.45,.47,.37)*(.85+.3*t.b),side*smoothstep(.36,.62,big.g+.2*(broad.r-.5))*.6);
-  vec3 m=carved(n,P,q,(t.rg*2.-1.)*.9*fine);
+  vec3 m=carved(n,P,q,(t.rg*2.-1.)*1.6*fine);
   // Under the crowns the sun comes to it from one side only, and the deeper it stands the less.
   float l=dot(m,key), sun=mix(.95,.3,in_)*mix(sunHere,1.,.6);
   vec3 dim=dome(m);
@@ -248,14 +249,14 @@ vec3 woodfar(vec3 c, float far, vec3 way, float y){
 }
 /**
  * The rim of a bough from afar, where it frays into tufts that lean towards its tip: \`u\` is how far out from its stem one is, \`along\` how many metres along. How much of a pixel it fills, soft as the picture is fine; how far one is out on a tuft (0 on the stem); and how
- * much in the middle of it. A tuft is two and a half metres, and whatever is finer goes before it is as fine as a pixel.
+ * much in the middle of it; and whether it is a cone that hangs there. A tuft is two and a half metres, and whatever is finer goes before it is as fine as a pixel.
  */
-vec3 frayed(float u, float along, float px, float own){
+vec4 frayed(float u, float along, float px, float own){
   float s=along/2.5-u*1.5+own*7., f=fract(s), h=fract(sin(floor(s)*12.9898+own*78.2)*43758.5453), calm=smoothstep(.45,1.2,px), fine=1.-smoothstep(.09,.24,px);
   float tuft=mix(1.-pow(abs(2.*f-1.),1.7),.6,calm), twig=abs(2.*fract(s*3.4+u*1.3+.35*sin(s*5.1+own*40.))-1.)*(.45+.55*h);
   // No two boughs have the same outline, and none an even one: here it is broad, and there something has broken off.
   float ends=(.56+.44*tuft*mix(.45,1.,h))*(.8+.2*sin(along*.83+own*51.)*sin(along*.31+own*29.))-.13*twig*fine;
-  return vec3(clamp((ends-u)/max(fwidth(u),.004)+.5,0.,1.),u/ends,tuft*(1.-.25*twig*fine));
+  return vec4(clamp((ends-u)/max(fwidth(u),.004)+.5,0.,1.),u/ends,tuft*(1.-.25*twig*fine),smoothstep(.62,.7,h)*smoothstep(.45,.7,u/ends)*(1.-calm));
 }
 /** A crown from afar, without one look at a picture: a dark body with a side in the light and one in the shade. \`tuft\`: how far out on one, and how much in its middle (-1: the dark in the middle of the crown); \`v\`: how far out from the trunk. */
 vec3 crowned(vec3 c, vec3 n, vec3 P, vec3 way, float far, float px, vec2 tuft, float v){

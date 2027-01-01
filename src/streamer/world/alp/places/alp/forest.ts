@@ -39,7 +39,7 @@ const SPRUCES: readonly Prop[] = KINDS.map(([r, high], i) => ({
   id: `alp.spruce.${i}`, floor: 'wood', seen: 900, plain: 95, draw: (s) => spruce(s, 7 + i * 13, r, high),
   far: (s) => {
     trunk(s, { x: 0, z: 0, r, high, lean: [0, 0], roots: 5 }, 0, { cols: 16, green: 0, flip: true })
-    net(s, 9, 6, (u, v) => { const [x, y, z] = within(2 * u - 1, v); return [(x * r) / 5, (y * high) / CROWN, (z * r) / 5] }, { colour: [0.05, 0.075, 0.055], stuff: ALP.moss, round: true })
+    net(s, 9, 6, (u, v) => { const [x, y, z] = within(2 * u - 1, v); return [(x * r) / 5, (y * high) / CROWN, (z * r) / 5] }, { colour: [0.022, 0.036, 0.018], stuff: ALP.moss, round: true })
   },
   solid: (s) => limb(s, [[0, -3, 0], [0, 20, 0], [0, 44, 0]], (v) => r * (1.2 - 0.4 * v), { seed: i, segs: 10, rings: 4, colour: [1, 1, 1] }),
 }))
@@ -49,7 +49,7 @@ const STAND = ([[-21, 15, 1], [-9, 26, 0], [7.5, 19, 2], [16, 31, 1], [27, 14, 0
   return { nth, x: x - Math.sin(yaw) * behind, z: z - Math.cos(yaw) * behind, yaw: i * 1.9, size: 0.92 + 0.16 * dice(i) }
 }).filter((t) => Math.abs(t.z) <= 380)
 /** The same for the painter of the wood (alp/places/wood/sown.ts), which hangs their boughs on them for whoever is far away. */
-export const FOREST: readonly Trunk[] = STAND.map(({ nth, x, z, size }) => { const [r, high] = KINDS[nth]; return { x, z, r: r * size, high: high * size, lean: [0, 0], roots: 5, broad: r / 5 } })
+export const FOREST: readonly Trunk[] = STAND.map(({ nth, x, z, size }) => { const [r, high] = KINDS[nth]; return { x, z, r: r * size, high: high * size, lean: [0, 0], roots: 5, broad: (r * size) / 4.6 } })
 export function* forest(site: Site): Generator<void, void, void> {
   for (const { nth, x, z, yaw, size } of STAND) site.put(SPRUCES[nth]!, x, z, { yaw, size })
   yield
