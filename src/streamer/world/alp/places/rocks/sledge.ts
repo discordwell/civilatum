@@ -124,10 +124,10 @@ export function sledge(site: Site, top: Ground): Rail {
       // It is back up there when nobody has seen who has pulled it.
       if (me.s > 0 && me.off && s.tick - me.off > 480 && [0, STOPS].every((at) => { const q = onLine(l, at).at; return Math.hypot(q[0] - s.ride.at[0], q[2] - s.ride.at[2]) > 48 })) Object.assign(me, { s: 0, v: 0, off: 0, dug: 0 })
     },
-    draw(me, sink, s) {
+    draw(me, sink, s, shot) {
       const on = s.rail?.id === rail.id
       rope(sink, frame(me, s.tick, me.aside), s.tick / 60, on && me.s < STOPS ? me.v : 0)
-      if (on || s.tick - me.off < 90) powder(me, s, l)
+      if (on || s.tick - me.off < 90) powder(me, s, l, shot.at)
     },
     copies: (me): Many[] => { const f = frame(me, me.tick, me.aside); return [{ prop: SLEDGE, n: 1, at: Float32Array.from([...f.o, ...f.x, ...f.y, ...f.z]) }] },
     body: (me): Body[] => { const f = frame(me, 1e9); return me.ride ? [] : [{ shape: 'box', f: { ...f, o: add(f.o, f.y, -0.2) }, half: [4.7, 0.2, 2], floor: 'wood' }] },
@@ -137,7 +137,9 @@ export function sledge(site: Site, top: Ground): Rail {
 
 const POWDER: RGB = [0.95, 0.97, 1], EARTH: RGB = [0.42, 0.33, 0.24]
 /** What it throws up: from under both runners as long as it is on the snow, a wall of it on the outside of the bend, a cloud where it comes down. All of it is worked out from where it is now and how fast, so a film tells it again. */
-function powder(me: Me, s: State, l: ReturnType<typeof lineOf>): void {
+function powder(me: Me, s: State, l: ReturnType<typeof lineOf>, eye: V3): void {
+  // Right before the lens it would be nothing but white.
+  const clear = (q: V3, size: number): number => rise(3 + size, 10 + size * 2, Math.hypot(q[0] - eye[0], q[1] - eye[1], q[2] - eye[2]))
   const v = Math.max(3, me.v), tick = s.tick
   for (let i = 0; i < 46; i++) {
     const born = (Math.floor(tick / 2) - i) * 2, age = (tick - born) / 60, at = me.s - v * age - 2
@@ -150,8 +152,9 @@ function powder(me: Me, s: State, l: ReturnType<typeof lineOf>): void {
       const wall = k > 0 ? bend : 0, throws = (2.6 + 4.6 * wall + 1.4 * dice(n + k)) * fast, lifts = (1.1 + 6.2 * wall + 0.9 * dice(n + k + 5)) * fast
       const q = add(add(add(p.at, z, k * (2.3 + throws * age)), p.up, -SLATS + 0.15 + lifts * age - (snowy ? 3.3 : 4.6) * age * age), p.go, v * (0.3 + 0.5 * wall) * age)
       const size = (0.3 + 0.5 * wall + age * (0.8 + 1.9 * wall)) * fast, thin = (1 - age / 1.7) ** 1.5
-      smoke(q, size, snowy ? POWDER : EARTH, thin * (snowy ? 0.24 + 0.66 * wall : 0.12), n + k)
-      if (wall > 0.3) smoke(add(add(q, p.up, -0.3 * age * lifts), z, -0.5 * age), size * 0.7, POWDER, thin * 0.7, n + k + 0.5)
+      const seen = thin * clear(q, size)
+      smoke(q, size, snowy ? POWDER : EARTH, seen * (snowy ? 0.24 + 0.6 * wall : 0.12), n + k)
+      if (wall > 0.3) smoke(add(add(q, p.up, -0.3 * age * lifts), z, -0.5 * age), size * 0.7, POWDER, seen * 0.65, n + k + 0.5)
       // And single grains, which the sun finds.
       if (snowy && age < 0.9) flake(add(add(q, p.up, 0.5 * lifts * age), z, k * 1.2 * age), [0.05, 0.05, 0.02], 0.03 + 0.03 * dice(n), n + age * 4, [1, 1, 1], 0.9 * (1 - age))
     }
