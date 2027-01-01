@@ -195,15 +195,15 @@ const TIES = 0.8
 const seedOf = (id: string): number => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7)
 
 /** One that has not rung catches the sun once in a while: a white glint, short, that one sees from a hundred metres and farther (the lead, 2027-01-01). Seconds from one to the next, and how long it is; how large, for each metre one is away from it, and at the most. */
-const CATCHES = { every: 6.5, long: 0.55, far: 0.013, most: 2.6 } as const
-const SUN: RGB = [3, 3, 2.9]
+const CATCHES = { every: 6.5, long: 0.7, far: 0.024, most: 4.6 } as const
+const SUN: RGB = [9, 9, 8.6]
 function catches(b: Bell, sink: Sink, s: State, o: V3, size: number, far: number, eye: V3): void {
   if (rang(s, b.id) || (b.id === GREAT && !wireFree(s)) || (s.night ?? 0) > 0.5) return
   const t = (s.tick / 60 + seedOf(b.id) * 0.37) % CATCHES.every, u = t / CATCHES.long
   if (u >= 1) return
   const d = unit(sub(eye, o)), k = Math.sin(Math.PI * u ** 0.7)
   // On its shoulder, outside of the brass.
-  star(sink, [o[0] + d[0] * 0.5 * size, o[1] - 0.3 * size, o[2] + d[2] * 0.5 * size], eye, k * Math.min(CATCHES.most, Math.max(0.3 * size, far * CATCHES.far)), 0.5 * u, SUN)
+  star(sink, [o[0] + d[0] * 0.5 * size, o[1] - 0.3 * size, o[2] + d[2] * 0.5 * size], eye, k * Math.min(CATCHES.most, Math.max(0.3 * size, far * CATCHES.far)), 0.5 * u, SUN, 0.2)
 }
 
 function hangs(b: Bell, me: BellMe, sink: Sink, s: State, shot: Shot): void {
