@@ -743,6 +743,8 @@ export interface Wheel {
   /** Ticks he has pushed and not come away from `rub`: to have rolled up and back down again does not count. `won`: metres since then, the way he pushes. */
   stuck: number
   rub?: readonly [x: number, z: number]
+  /** Since when he has got nowhere with W held, and round which point: also if he does something by himself in between (ride/wheel.ts, inVain). */
+  vain?: { at: V3; since: number }
   won?: number
   /** In a corner with nothing but W: where, for how many ticks, when he bumped into something last, and which way he turns out of it. ride/pen.ts */
   pen?: { at: readonly [x: number, z: number]; ticks: number; bump: number; to?: number }

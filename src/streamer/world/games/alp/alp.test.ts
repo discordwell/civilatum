@@ -2,7 +2,8 @@ import { expect, it } from 'vitest'
 import { bellsOf, TWELVE } from '../../alp/bells'
 import { alpHats } from '../../alp/hats/index'
 import { brought, liftsOf } from '../../isle/lift'
-import { metresTo } from '../../isle/route'
+import { metresTo, wayTo } from '../../isle/route'
+import { steer } from '../../isle/steer'
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
 import { SEA } from '../../ride/tuning'
@@ -199,4 +200,20 @@ it('in the pool under the fall he lies as deep in the water as his cheese does, 
   goes({}, () => false, 90)
   expect(wheel().ring).toBe(1)
   expect(deep() / wheel().radius).toBeCloseTo(SEA.draft, 1)
+})
+
+// Before the bridge over the brook a bank stands in the inside of the turn. Whoever held W and steered at it a little, as a thumb on glass does, stood there for good: he went along it by himself, was steered back, and each time that had
+// counted as getting on, so nobody ever lifted him out (the lead, 2027-01-01).
+it('whoever steers a little at a bank he does not get up is not left standing there', () => {
+  const s = create(w, { seed: 2, ride: 'wheel', at: { at: [223.6, 27, 34], yaw: 2.1 } }), r = (s.game = game.begin(s, w, 0)) as Rules, goal = w.spots['brook.frog.home']!.at
+  let longest = 0, since = 0, was = s.ride.at
+  for (let t = 0; t < 60 * 20; t++) {
+    // He looks right through the bank at where the way goes on.
+    const at = s.ride.at, [x, y, z] = wayTo(w, at, goal, 11).to, i = { drive: 0, lean: 0, jump: false, squeak: false, ...steer(s, [x + 0.36, y, z + 0.24], 6) }
+    step(w, s, i)
+    game.step(r, s, w, i)
+    if (Math.hypot(at[0] - was[0], at[2] - was[2]) > 6) [was, since] = [at, t]
+    longest = Math.max(longest, t - since)
+  }
+  expect(longest / 60).toBeLessThan(9)
 })

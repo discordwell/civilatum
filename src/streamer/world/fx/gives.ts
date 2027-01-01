@@ -218,11 +218,11 @@ function heard(fx: Fx, w: World, f: Foot, s: State, m: Moment): void {
 export function stays(fx: Fx, w: World, s: State, ticks: number): void {
   const r = s.ride
   if (r.kind !== 'wheel') return
-  const f = footOf(w, r), v = Math.abs(r.v), skid = r.skid ?? 0
+  const f = footOf(w, r), skid = r.skid ?? 0
   fx.seen = s.tick
   mark(fx, w, s, r, ticks)
   swims(fx, s, r)
-  melts(fx, s, r, f, -Math.sign(r.lean) * clamp(skid * 1.6 + clamp(Math.abs(r.lean) / 0.6) * clamp((v - 4.5) / 8.5, 0, 1.2)), ticks)
+  // (Nothing of the cheese itself: on a path of real earth the yellow band with its holes was a tape measure, 2027-01-01.)
   // In its light a rut is no darker than the earth beside it that lies in the shade of a blade.
   if (!s.fall && !s.held && !s.rail && !r.air && r.wet <= 0.6) tread(fx, s, r, { ...f, floor: { ...f.floor, track: f.floor.track * 0.35 } }, skid * 0.5)
 }

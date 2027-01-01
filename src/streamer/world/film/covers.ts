@@ -1,10 +1,11 @@
 import { FLOATS, Sink, stamp, sub, add } from '../../deadwatch/ending/mesh'
 import { found, lengthOf, outline, outlineOf } from '../cast/craft/flesh'
+import { hero } from '../hero'
 import { drawCarried } from '../isle/pocket'
 import { cornersOf, STRIDE } from '../land/blocks'
 import { boxOf } from '../land/kept'
 import { lens } from '../land/lens'
-import { madeWay } from '../draw/strip'
+import { madeWay, seenOf } from '../draw/strip'
 import { boxOfOne, goings, whole, whoseIs, type Goings } from '../draw/way'
 import { oneOf } from '../draw/troupe'
 import { room } from '../ride/careye'
@@ -146,7 +147,11 @@ export function covers(w: World, game: Game<any>) {
     carried.clear()
     drawCarried(carried, s, shot)
     taken('who comes along', carried)
-    const { hid, near } = whoCovers(eye, things, slab, shape, w.map.level && madeWay(eye, slab.foot, shape)), land = grounded(w, eye.at, slab)
+    if (w.map.level) {
+      one_.clear()
+      hero(one_, s, w, shot)
+    }
+    const { hid, near } = whoCovers(eye, things, slab, shape, w.map.level && madeWay(eye, seenOf(s, one_), shape)), land = grounded(w, eye.at, slab)
     let [all, most, by, full, what] = [0, 0, '', 0, '']
     for (const [i, n] of hid) { all += n; if (n > most) [most, by] = [n, things[i]!.id] }
     // What a place has built is all in one, walls to both sides of him and the roof, and so is a tunnel: in there he stands free. So with those it is one side of him that counts.

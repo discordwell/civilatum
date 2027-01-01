@@ -21,12 +21,13 @@ import { ROWS } from './old'
 import { BEST, BEST_ALP, easing, shareOf } from './pace'
 import { below, cropped } from './pools'
 import { reads, type Writing } from './reading'
+import { floorOf, type Layer, type Part } from './rims'
 import { rushing, type Rush } from './rush'
 import { drowned } from '../ride/water'
 import { CRISP, FOUR, SIXTEEN } from './steady'
 import { PARTS, shadows, TEXELS } from './shadows'
 import { SLOTS } from './slots'
-import { begins, strips } from './strip'
+import { ANYWHERE, begins, seenOf, strips } from './strip'
 import { FAR, OVER, PLAINER, type Counted, type Drawing, type Much } from './still'
 import { grows, middle } from './tufts'
 import type { Turn } from './turns'
@@ -134,6 +135,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   const pace = easing(isFirm(gl)), rush = rushing(), goes = goings()
   /** What stands still and is not there in this picture (Still.there). */
   let gone: readonly Block[] = []
+  /** Where in the last picture something lay like glass over what is behind it. */
+  let rimmed: Part | null = null
   const falls = dusk()
   let all: Kit | null = null
   /** What `grow` has made ready and nobody has seen yet. */
@@ -205,7 +208,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.alp().other(look.hour?.at ?? 0, s.tick / 60, eye.at)
     k.air.turns(null)
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, { texels: dark.texels, pixel: (2 * view.high) / height, fine: 2, over: k.above.over })
-    scene(k, 'alp', set, s, view, k.small, width, height, 0, 2, { ...BEST_ALP.much, holes: true, tries: true }, false, false)
+    const much = { ...BEST_ALP.much, holes: true, tries: true }
+    scene(k, 'alp', set, s, view, k.small, width, height, 0, 2, much, false, false)
+    rims(k, set, { ...view, strips: ANYWHERE }, k.small, much)
     const begin = (p: Pass): void => {
       p.use()
       dressed(k)(p)
@@ -285,7 +290,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** All that stands still, for one matrix; and crowds, if they are wanted. `what` it is for. */
   /** `soft`: what goes thin is there in some of a pixel's samples and not in others, from now on, or nothing is. */
   const soft = (on: boolean): void => { if (on) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); else gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE) }
-  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass; families?: Programs['families'] }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil' | 'part' | 'zone'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs'; /** What goes thin does so sample by sample. */ thins?: boolean; /** Without the ground and the crown of the tree, or nothing but those. */ ground?: 'without' | 'only'; /** The how manieth part of the picture this is (strip.ts), and 0 is all of it. */ nth?: number } = {}) {
+  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass; families?: Programs['families'] }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil' | 'part' | 'zone' | 'starts'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs'; /** What goes thin does so sample by sample. */ thins?: boolean; /** Without the ground and the crown of the tree, or nothing but those. */ ground?: 'without' | 'only'; /** The how manieth part of the picture this is (strip.ts), and 0 is all of it. */ nth?: number } = {}) {
     const map = k.map!
     if (piece) eye = piece.eye
     const begin = (p: Pass) => {
@@ -313,7 +318,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     if (only !== 'stirs' && ground !== 'only') {
       if (!own) begin(set.still)
       how.veil?.(false)
-      map.blocks.draw(set.still, see, eye, much, cost, { dark, gone, part, zone: how.zone, of: own ? (f) => own(f, map.copies.frames()) : undefined })
+      map.blocks.draw(set.still, see, eye, much, cost, { dark, gone, part, zone: how.zone, starts: how.starts, of: own ? (f) => own(f, map.copies.frames()) : undefined })
     }
     if (!own && ground !== 'only') begin(set.copy)
     // What can be knocked over comes with the last part of what stands for good, or by itself.
@@ -431,10 +436,19 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       const zone = { ahead: view.ahead, upto: Math.max(...view.strips.map((s) => s.near)) }
       standing('what stands', k, set, view.vp, view.at, much, true, dress, undefined, undefined, { ...how, ground: 'without', zone: { ...zone, nearer: false } })
       for (const [i, { left, right, low, top, near }] of view.strips.entries()) {
+        // Nothing is seen of a part that has another one all over it.
+        const over = view.strips[i + 1]
+        if (over && over.left <= left && over.right >= right && over.low <= low && over.top >= top) continue
         const { vp, from } = begins(view, near)
         gl.stencilFunc(gl.EQUAL, i * STRIP, STRIPS)
         gl.depthRange(from, 1)
         standing('what stands', k, set, vp, view.at, much, true, dress, undefined, planes(i ? cropped(vp, [left, low, right, top]) : vp), { ...how, ground: 'without', nth: i + 1, zone: { ...zone, nearer: true } })
+        // And the floor he rolls on, as far as it comes.
+        const floor = floorOf(gl, view, i, width, height)
+        if (floor) {
+          gl.depthRange(floor.from, floor.to)
+          before(k, set, view, much, floor, 4)
+        }
       }
       gl.depthRange(0, 1)
       gl.stencilMask(COVERS)
@@ -591,6 +605,23 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     screen.settle()
   }
 
+  /** What stands nearer than things begin in a part of the picture (strip.ts), with the program of the rest, which alone may leave points out. `glass`: what of it (surface.ts). */
+  function before(k: Kit, set: Programs, view: View, much: Much, { vp, see, upto, tell, starts }: Layer, glass: number): void {
+    const { copy } = set, dress = dressed(k)
+    copy.use()
+    dress(copy)
+    // What stands there once asks nothing of this one, but the card will not have the picture itself lie there, as the water has left it.
+    bindTexture(gl, 9, k.map!.copies.frames())
+    copy.int('frames', 9)
+    tell(copy)
+    gl.uniform1f(copy.at('glass'), glass)
+    standing('what stands before him', k, { ...set, still: copy, families: null }, vp, view.at, much, true, dress, undefined, see, { goes, ground: 'without', zone: { ahead: view.ahead, upto, nearer: true }, starts })
+    copy.use()
+    gl.uniform1f(copy.at('glass'), 0)
+  }
+  /** What was left out before him comes back round the free place (rims.ts). Gives the part of the picture in which there was any. */
+  const rims = (k: Kit, set: Programs, view: View, screen: Kit['screen'], much: Much): Part | null => (out('moves') ? k.rims.draw(view, screen, (layer) => before(k, set, view, much, layer, 3)) : null)
+
   /** The sky, behind everything there is already. */
   function heaven(k: Kit, set: Programs, begin: (p: Pass) => void, view: View) {
     begin(set.sky)
@@ -724,7 +755,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const pixel = old ? Math.max(2, Math.round(Math.min(canvas.width, canvas.height) / ROWS)) : 1 / scale
     const width = Math.ceil(canvas.width / pixel), height = Math.ceil(canvas.height / pixel)
     const view = viewOf(eye, width / height)
-    if (style === 'alp') view.strips = strips(eye, s.ride.at, width / height)
+    if (style === 'alp') view.strips = strips(eye, seenOf(s, live, hero), width / height)
     const grain = old ? 0 : (GRAIN * 2 * view.high) / height
     const blurs = (eye.soft ?? 0) > 1 ? BLURS : undefined
     /** Whether the last pictures are mixed into this one (steady.ts); and how many are drawn for it at once. */
@@ -823,7 +854,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const by = rush(s, view), streaks: Rush = fine && !look.calm ? by : [0, 0, 0]
     /** All that stands between the light and the lens, as this eye sees it. */
     const seenBy = (view: View): Lens => {
-      if (out('sky')) alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine, k.screen.depth, !!(look.fine || look.waits))
+      if (out('sky')) alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine, k.screen.depth, !!(look.fine || look.waits), rimmed)
       if (steadies) [k.screen, k.spare] = [k.spare, k.screen]
       scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, much, meadow, old,
         look.wires && (() => k.wire.draw(look.wires, view, width, height, 1 / exposure(sky, look), cost)))
@@ -840,6 +871,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (style === 'alp' && out('dust')) k.spray().draw(k, s, view, k.screen, cost, !entire)
       // Dust, spray, wind, smears: into the light, before the lens looks at it.
       if (!old && out('dust')) k.puffs.draw(k, s, view, k.screen, conesOf(w, s), steadies, style === 'alp')
+      if (style === 'alp') rimmed = rims(k, set, view, k.screen, much)
       return k.lens.through(k.screen, k.wide.shown.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), eye.soft ?? alp?.opens(Math.abs(s.ride.v), s.tick), !!eye.near && !eye.both)
     }
     if (steadies) {
@@ -981,6 +1013,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         k.meadow.tries()
         k.spray().tries()
         k.steady.ready()
+        k.rims.program()
       } else void k.holed
       yield* together(gl, k.load(turn, alp), ...(alp ? [k.alp().load(turn), k.carve(turn), own(k.skin.coats()), own(k.meadow.load(w))] : []), own(k.map!.load()), own(k.pools.load(w)))
       there.add(k.map!)
