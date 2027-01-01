@@ -14,7 +14,7 @@ function bough(s: Sink, at: V3, turn: number, long: number, seed: number, fine: 
   net(s, fine ? 6 : 2, steps, (u, v) => {
     const k = u * 2 - 1, out = long * v, wide = long * 0.27 * Math.sin(Math.PI * Math.min(1, 0.16 + v * 0.84)) ** 0.7 * (fine ? 0.72 + 0.5 * dice(seed + Math.round(v * steps) * 3 + Math.sign(k)) : 1), y = long * (-0.42 * v + 0.2 * v ** 3)
     return [at[0] + c * out - n * k * wide, at[1] + y - Math.abs(k) ** 1.4 * wide * (0.75 + 0.35 * dice(seed + Math.round(v * steps))), at[2] + n * out + c * k * wide]
-  }, { stuff: ALP.moss, colour: (u, v) => mix3(NEEDLES, TIPS, Math.min(1, 0.15 + 0.5 * v + 0.45 * Math.abs(u * 2 - 1) ** 2)) })
+  }, { stuff: ALP.moss, turn: true, colour: (u, v) => mix3(NEEDLES, TIPS, Math.min(1, 0.15 + 0.5 * v + 0.45 * Math.abs(u * 2 - 1) ** 2)) })
 }
 function spruce(s: Sink, seed: number, r: number, high: number, fine: boolean): void {
   const trunk = Array.from({ length: 7 }, (_, i): V3 => [0.8 * hills(i * 0.7, seed, 131), i ? high * (i / 6) : -3, 0.8 * hills(i * 0.7, seed + 5, 131)])

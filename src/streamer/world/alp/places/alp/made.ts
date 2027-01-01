@@ -1,7 +1,7 @@
 import { add, atIn, cross, dice, lerp, mix3, mul, sub, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills, rise } from '../../../land/noise'
 import { say } from '../../../ride/moments'
-import type { Prop, Site } from '../../../types'
+import { STUFF, type Prop, type Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { DARK, gneiss, GREY, HONEY, limb, lumps, net, rock, timber } from './forms'
 import { on, type Here } from './on'
@@ -109,14 +109,14 @@ function thread(s: Sink, a: V3, way: V3, low: number, t: number): void {
 /** To the left of the path a stone that is wet the whole year; out of it a hollowed branch, under that a basin, and what it does not hold goes over the path in a gutter. On a post hangs a tin mug, for whoever is large enough. */
 export function spring(site: Site, s0: number): void {
   const p = (along: number, right: number, up = 0): V3 => on(site, s0 + along, right, up).at, yaw = on(site, s0).yaw
-  const pipe = p(0, -11.4, 5.6), mouth = p(0, -8.7, 4.7), basin = p(0.4, -7.7), rim = basin[1] + 2
+  const pipe = p(-0.4, -12.6, 6.3), mouth = p(0.2, -7.9, 5), basin = p(0.4, -7.7), rim = basin[1] + 2
   site.draw((s) => {
     rock(s, turned(p(-1.6, -14.6, 1.6), yaw + 0.5), [5.2, 5.4, 3.6], 81, { net: [34, 24], faces: 8 })
     rock(s, turned(p(3.8, -13.2, 0.7), yaw + 1.9), [3, 2.6, 2.4], 82, { net: [24, 16] })
     rock(s, turned(p(-6.4, -11.6, 0.3), yaw), [2, 1.5, 1.7], 83, { net: [20, 13] })
     // Half a branch, hollowed out.
-    net(s, 10, 7, (u, v) => { const o = mix3(pipe, mouth, v), inner = u > 0.5, r = inner ? 0.3 : 0.44, b = Math.PI + Math.PI * (inner ? 2 - 2 * u : 2 * u); return [o[0] + Math.cos(yaw) * Math.cos(b) * r, o[1] + Math.sin(b) * r, o[2] - Math.sin(yaw) * Math.cos(b) * r] },
-      { stuff: ALP.bark, colour: (u) => (u > 0.5 ? DARK : [0.44, 0.35, 0.28]) })
+    net(s, 10, 7, (u, v) => { const o = mix3(pipe, mouth, v), inner = u > 0.5, r = inner ? 0.34 : 0.5, b = Math.PI + Math.PI * (inner ? 2 - 2 * u : 2 * u); return [o[0] + Math.cos(yaw) * Math.cos(b) * r, o[1] + Math.sin(b) * r, o[2] - Math.sin(yaw) * Math.cos(b) * r] },
+      { stuff: ALP.bark, turn: true, colour: (u) => (u > 0.5 ? DARK : [0.44, 0.35, 0.28]) })
   }, { solid: true, floor: 'stone', seen: 260 })
   site.draw((s) => {
     // The basin: a block of gneiss that somebody has hollowed out, its rim worn where they set their buckets down, moss on the side that never dries.
@@ -125,13 +125,15 @@ export function spring(site: Site, s0: number): void {
       const [k, y] = rows[Math.round(v * (rows.length - 1))]!, a = -u * Math.PI * 2, c = Math.cos(a), n = Math.sin(a), square = 1 / (Math.abs(c) ** 3.4 + Math.abs(n) ** 3.4) ** (1 / 3.4), inner = v > 0.55 ? 1 / square + (1 - 1 / square) * 0.55 : 1
       const p: V3 = [c * square * inner * k * 4.5, y, n * square * inner * k * 2.7], rough = 0.13 * lumps(p, 1.4, 8) + 0.05 * lumps(p, 0.5, 9)
       return atIn(f, [p[0] * (1 + rough * 0.3), p[1] + rough * (y > 1.5 ? 0.5 : 1) - (y > 1.9 && p[0] > 2 ? 0.12 : 0), p[2] * (1 + rough * 0.5)])
-    }, { round: true, stuff: ALP.rock, colour: (u, v, q) => (v > 0.62 ? [0.3, 0.3, 0.27] : mix3(gneiss(87)(u, v, q), [0.62, 0.59, 0.54], v > 0.3 ? 0.5 : 0)) })
+    }, { round: true, turn: true, stuff: ALP.rock, colour: (u, v, q) => (v > 0.62 ? [0.3, 0.3, 0.27] : mix3(gneiss(87)(u, v, q), [0.62, 0.59, 0.54], v > 0.3 ? 0.5 : 0)) })
     // The post with the mug.
     const o = p(6.6, -7.2); timber(s, add(o, [0, -2, 0]), add(o, [0.3, 11.4, 0.2]), [0.82, 0.7], { seed: 97, wedge: 0.6, segs: 11, rings: 9 })
     limb(s, [add(o, [0.1, 6.35, 0]), add(o, mul(outward(yaw), 1.15), 1).map((v, i) => (i === 1 ? o[1] + 6.5 : v)) as unknown as V3], () => 0.07, { seed: 1, segs: 6, rings: 3, stuff: ALP.iron, lump: 0, colour: IRON })
   }, { solid: true, floor: 'wood', seen: 260 })
   const nail = p(6.6, -7.2), side = outward(yaw), hook: V3 = [nail[0] + side[0] * 1.05, nail[1] + 6.45, nail[2] + side[2] * 1.05]
-  site.water({ id: 'spring', y: rim - 0.34, inside: (x, z) => { const [dx, dz] = [x - basin[0], z - basin[2]], a = dx * Math.cos(yaw) - dz * Math.sin(yaw), b = dx * Math.sin(yaw) + dz * Math.cos(yaw); return (a / 3.2) ** 2 + (b / 1.9) ** 2 < 1 }, box: [basin[0] - 6, basin[2] - 6, basin[0] + 6, basin[2] + 6] })
+  // Its water, never quite still, for more comes all the time.
+  site.draw((s) => net(s, 40, 9, (u, v) => { const a = -u * Math.PI * 2, r = v * 0.79, c = Math.cos(a), n = Math.sin(a), square = 1 / (Math.abs(c) ** 2.6 + Math.abs(n) ** 2.6) ** (1 / 2.6), x = c * square * r * 4.1, z = n * square * r * 2.45, far = Math.hypot(x, z - 0.2); return atIn(turned([basin[0], rim - 0.3, basin[2]], yaw + 0.12), [x, 0.05 * Math.sin(far * 5.5) * Math.exp(-far * 0.5), z]) },
+    { round: true, stuff: STUFF.water, colour: [0.2, 0.3, 0.3] }), { seen: 120 })
   const cup = one(MUG)
   site.actor<{ swing: number; v: number; rang: number }>({
     id: 'alp.spring', at: basin, wakes: 90, seen: 120, begin: () => ({ swing: 0, v: 0, rang: -99 }),

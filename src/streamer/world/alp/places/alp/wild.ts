@@ -55,7 +55,7 @@ function mushroom(s: Sink, o: V3, high: number, wide: number, lean: number, seed
   net(s, segs, fine ? 9 : 3, cap, { round: true, stuff: ALP.skin, colour: (u, v) => mix3(mix3(TAN, CAP, rise(0.05, 0.5, v)), PALE, 0.35 * rise(0.75, 1, v) + 0.08 * Math.sin(u * 90)) })
   // From the rim back up to the stalk: gills.
   net(s, fine ? 44 : 9, fine ? 3 : 1, (u, v) => { const p = cap(u, 1 - v * 0.86); return [p[0], lerp(cap(u, 1)[1], top[1] + wide * 0.2, rise(0, 1, v)) - (fine ? 0.045 * wide * (Math.round(u * 44) % 2) * Math.sin(Math.PI * Math.min(1, v + 0.1)) : 0), p[2]] },
-    { round: true, stuff: ALP.skin, turn: true, colour: (u) => mul(PALE, Math.round(u * 44) % 2 ? 0.98 : 0.66) as RGB })
+    { round: true, stuff: ALP.skin, colour: (u) => mul(PALE, Math.round(u * 44) % 2 ? 0.98 : 0.66) as RGB })
 }
 export const MUSHROOMS: readonly Prop[] = [[1.5, 0.95, 0.12], [1.15, 0.62, 0.2], [1.8, 1.15, 0.24], [0.8, 0.4, 0.05]].map(([h, w, l], i) => ({
   id: `alp.mushroom.${i}`, draw: (s) => mushroom(s, [0, -0.1, 0], h!, w!, l!, i * 2.3 + 1, true), far: (s) => mushroom(s, [0, -0.1, 0], h!, w!, l!, i * 2.3 + 1, false),
@@ -126,7 +126,7 @@ function feather(s: Sink, fine: boolean): void {
     // Its barbs point to the tip, and here and there they have come apart.
     const torn = fine ? 0.16 * Math.max(0, hills(v * 13, side + 4, 61) - 0.35) : 0, k = u * w
     return [o[0] + k * (0.75 + torn * 3), o[1] + 0.34 * k * (1 - 0.6 * k) - 0.05 * u, o[2] + side * k * (1 - torn)]
-  }, { stuff: ALP.feather, turn: side < 0, colour: (u, v) => { const bar = 0.5 + 0.5 * Math.sin((v + u * 0.05) * 40); return mix3(mix3([0.62, 0.5, 0.36], [0.33, 0.23, 0.15], rise(0.45, 0.7, bar)), [0.72, 0.65, 0.54], v < 0.2 ? 0.8 * (1 - v / 0.2) : 0.25 * u * (1 - bar)) } })
+  }, { stuff: ALP.feather, turn: side > 0, colour: (u, v) => { const bar = 0.5 + 0.5 * Math.sin((v + u * 0.05) * 40); return mix3(mix3([0.62, 0.5, 0.36], [0.33, 0.23, 0.15], rise(0.45, 0.7, bar)), [0.72, 0.65, 0.54], v < 0.2 ? 0.8 * (1 - v / 0.2) : 0.25 * u * (1 - bar)) } })
 }
 export const FEATHER: Prop = { id: 'alp.feather', draw: (s) => feather(s, true), far: (s) => feather(s, false) }
 
