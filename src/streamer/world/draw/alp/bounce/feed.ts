@@ -93,9 +93,9 @@ export function* feed(w: World, from: V3, rough: Rough = plainly, crown: Crown |
   }
   todo.push({ far: away(ROOFS[0]![0], ROOFS[0]![1]), piece: crowns })
   if (crown) {
-    const { sprays, wood } = crown, far = away(sprays[0]!, sprays[2]!), some = 1500
+    const { sprays, wood } = crown, far = away(sprays[0]!, sprays[2]!), some = 1000, handfuls = 400 // (of four triangles each)
     for (let i = 0; i < wood.order.length; i += some * 3) todo.push({ far, piece: () => wooden(crown, i, Math.min(wood.order.length, i + some * 3)) })
-    for (let i = 0; i < sprays.length; i += some * SPRAY) todo.push({ far, piece: () => leafy(sprays.subarray(i, i + some * SPRAY)) })
+    for (let i = 0; i < sprays.length; i += handfuls * SPRAY) todo.push({ far, piece: () => leafy(sprays.subarray(i, i + handfuls * SPRAY)) })
   }
   yield
   return todo.sort((a, b) => a.far - b.far)
