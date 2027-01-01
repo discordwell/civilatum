@@ -27,7 +27,7 @@ const clods = (n: number): Prop => {
   }
   return { id: `garden.clods ${n}`, draw: (s) => draw(s, false), far: (s) => draw(s, true), plain: 13, seen: 70 }
 }
-const CLODS = [0, 1, 2, 3].map(clods)
+export const CLODS = [0, 1, 2, 3].map(clods)
 /** Straw that somebody has shaken out round the plants, three metres of it. */
 const straw = (n: number): Prop => {
   const draw = (s: Sink, far: boolean): void => {

@@ -9,6 +9,7 @@ import { say } from '../../../ride/moments'
 import { wrap } from '../../../ride/tuning'
 import type { Body, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
+import { CLODS } from '../garden/litter'
 import { MOUND, RUNS } from './plan'
 import { lumps, skin } from './skin'
 
@@ -17,7 +18,7 @@ import { lumps, skin } from './skin'
 
 /** Where each has its door, and how large it is; the first is the one who watches. */
 export const HOMES: readonly (readonly [x: number, z: number, size: number])[] = [[117.5, -268.5, 1], [98.6, -262.5, 0.94], [111.8, -260.5, 1.04], [104.4, -256.5, 0.9], [97.4, -253, 0.98], [110.4, -251.8, 0.95], [91.4, -266.5, 0.86]]
-const EARTH: RGB = [0.45, 0.35, 0.25], PALE: RGB = [0.6, 0.5, 0.38]
+const EARTH: RGB = [0.58, 0.45, 0.32], PALE: RGB = [0.76, 0.62, 0.46]
 /** What they have dug out and thrown down the slope, trodden flat before the door, and the door: black. It lies on the slope as that lies, and its foot in the earth: made level it had stood out of the hill like a boat, and through the door one saw the grass. */
 interface Heap { x: number; z: number; yaw: number; r: number; high: number; /** How wide the door is; 0: none. */ hole: number; seed: number }
 const heap = (site: Site, { x, z, yaw, r, high, hole, seed }: Heap): void => {
@@ -28,12 +29,11 @@ const heap = (site: Site, { x, z, yaw, r, high, hole, seed }: Heap): void => {
     return [px, site.land(px, pz) + up(p), pz]
   }
   const at = (a: number, u: number): V3 => {
-    // More of it lies to one side; and nobody has made it round.
-    const far = r * (1.12 + 0.42 * Math.max(0, Math.cos(a)) + 0.18 * Math.sin(a * 2 + seed) + 0.1 * Math.sin(a * 5 - seed) + 0.07 * Math.sin(a * 9 + seed * 3)), back = 1 + 0.55 * Math.max(0, -Math.cos(a))
-    // It runs out over a wheel's width, thinner and thinner, until the grass has it.
+    const far = reach(r, seed, a), back = 1 + 0.55 * Math.max(0, -Math.cos(a))
+    // It runs out over a wheel's width, thinner and thinner, until the grass has it: rough only where it is thick, or its hem is that of a torn rag (the lead, 2027-01-01).
     return on(a, mix(far, hole * (1 + 0.14 * Math.sin(a * 3 + seed)), u), (p) => {
       const rough = 0.34 * lumps([p[0] + seed * 9, 0, p[2]], 2.1, seed) + 0.27 * lumps([p[0], 0, p[2] + seed * 5], 0.8, seed + 3) + 0.2 * Math.max(0, lumps([p[0], 2, p[2]], 0.42, seed + 5))
-      return high * back * (0.16 * rise(0, 0.3, u) + 0.84 * rise(0.12, 0.95, u)) * (hole ? 1 - 0.3 * rise(0.88, 1, u) : 1) - 0.2 * (1 - rise(0, 0.14, u)) + high * rough * rise(0, 0.25, u)
+      return high * back * (0.1 * rise(0, 0.3, u) + 0.9 * rise(0.1, 0.95, u)) * (hole ? 1 - 0.3 * rise(0.88, 1, u) : 1) - 0.14 * (1 - rise(0, 0.12, u)) + high * rough * rise(0.14, 0.5, u)
     })
   }
   for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) points.push(at((i / n) * Math.PI * 2, j / m))
@@ -44,7 +44,16 @@ const heap = (site: Site, { x, z, yaw, r, high, hole, seed }: Heap): void => {
     const k = (0.84 + 0.3 * lumps(p, 1.3, seed + 7)) * mix(0.72, 1, rise(0.06, 0.4, j / m)), pale = rise(0.25, 0.9, j / m) * (0.5 + 0.5 * Math.cos((i / n) * Math.PI * 2))
     return [mix(EARTH[0], PALE[0], pale) * k, mix(EARTH[1], PALE[1], pale) * k, mix(EARTH[2], PALE[2], pale) * k]
   }, ALP.soil, { round: true, turn: true }), { seen: 260 })
+  // What has rolled down lies at its hem, half in the grass, and a few of them have got farther.
+  for (let i = 0, many = Math.round(r * 15); i < many; i++) {
+    const a = ((i + 0.8 * site.dice()) / many) * Math.PI * 2, off = i % 4 ? 0.2 - 0.75 * site.dice() : 0.3 + 1.5 * site.dice() ** 2, [px, y, pz] = on(a, reach(r, seed, a) + off, () => 0)
+    site.put(CLODS[i % 4]!, px, pz, { y: y - 0.06, abs: true, yaw: site.dice() * 6.28, size: (i % 4 ? 0.24 : 0.18) + 0.3 * site.dice() ** 2 })
+  }
 }
+/** How far it reaches that way. More of it lies to one side; and nobody has made it round. */
+const reach = (r: number, seed: number, a: number): number => r * (1.12 + 0.42 * Math.max(0, Math.cos(a)) + 0.17 * Math.sin(a * 2 + seed) + 0.075 * Math.sin(a * 5 - seed))
+/** Round all of them the turf is worn through: there is earth under what has been thrown on it. */
+export const dugAt = (x: number, z: number): boolean => Math.hypot(x - MOUND.x, z - MOUND.z) < 7.6 || HOMES.some(([a, b, size]) => Math.hypot(x - a, z - b) < 5.6 * size)
 
 /** For how each of them holds himself, from picture to picture. */
 const KIN = HOMES.map(() => ({}))
