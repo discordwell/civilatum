@@ -31,7 +31,7 @@ void main(){
   // It is bent to one side, lies on what is there already, and one end of it has curled up.
   float bow=(e.z-.5)*.3*long_, t=up*2.-1.;
   vec2 q=at+way*long_*.5*t+beside*bow*(1.-t*t);
-  float pressed=clamp(stirred(q).z*1.6,0.,1.), high=.018+(.04*k.x+(.03+.15*e.w*e.w)*(1.-t*t)+.09*e.x*e.x*max(t,0.)*max(t,0.))*(1.-.85*pressed);
+  float pressed=clamp(stirred(q).z*1.6,0.,1.), high=.03+(.05*k.x+(.03+.15*e.w*e.w)*(1.-t*t)+.09*e.x*e.x*max(t,0.)*max(t,0.))*(1.-.85*pressed);
   vec2 along_=normalize(way-beside*bow*4.*t/max(long_,.1)), side_=vec2(-along_.y,along_.x);
   float w=max(broad*(1.-up*up*up)*mix(.2,1.,smoothstep(0.,.1+.1*k.x,up)),DRAWN*d*.6*min((1.-up)*7.,1.));
 #ifdef CASTS
@@ -49,7 +49,7 @@ void main(){
   // Bleached by one winter or by two, and darker where it has begun to rot.
   vec3 c=mix(vec3(.72,.63,.4),vec3(.8,.73,.51),k.x)*mix(1.,.66,step(.78,e.z)*(1.-.5*up));
   // (In the shade too it is straw: what light gets down there has been through the blades, as on the earth under it, land.ts.)
-  c*=mix(vec3(1.02,.92,.83),vec3(.97,.94,.88),light);
+  c*=mix(vec3(1.2,1.08,.97),vec3(.99,.95,.88),light);
   P_u=vec4(P,up);
   N_v=vec4(cross(S,T)*(cross(S,T).y<0.?-1.:1.),blade.x);
   S_s=vec4(S,light*sunbeam(P+vec3(0.,.1,0.),vec3(0.,1.,0.)));
