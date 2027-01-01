@@ -6,6 +6,7 @@ import { DT } from '../ride/tuning'
 import { INK, write } from '../signs'
 import type { Aim, Frame, State, V3, World } from '../types'
 import { goalOf, liftsOf, meOf, partyOf, type LiftActor, type LiftMe } from './lift'
+import { tallUp } from './pose'
 import { metresTo, rolls, wayTo } from './route'
 import { topOf } from './tower'
 
@@ -38,8 +39,8 @@ export function seatsOf(w: World, s: State): Map<string, Frame> {
     const gap = me.does === 'rides' ? Math.max(0, (me.up ?? 0) - high) : 0
     const seat: Frame = { o: add(f.o, f.y, gap), x, y, z }
     out.set(a.id, seat)
-    high += gap + a.lift.tall
-    f = { ...seat, o: add(seat.o, y, a.lift.tall) }
+    high += gap + tallUp(a.lift)
+    f = { ...seat, o: add(seat.o, y, tallUp(a.lift)) }
   }
   return out
 }
@@ -47,7 +48,7 @@ export function seatsOf(w: World, s: State): Map<string, Frame> {
 /** Once a tick, after all of them. The more there are the less each of them weighs: a tower of six is a feast and no punishment. */
 export function stepPile(w: World, s: State): void {
   const all = pileOf(w, s), up = all.filter(({ me }) => me.does === 'rides'), shove = shoveOf(s)
-  let [tall, weight, high]: [number, number, number] = [0, 0, 0], under: readonly [number, number] = s.sway.at(-1) ?? [0, 0]
+  let [tall, bulk, weight, high]: [number, number, number, number] = [0, 0, 0, 0], under: readonly [number, number] = s.sway.at(-1) ?? [0, 0]
   up.forEach(({ a, me }, i) => {
     const was = me.up ?? 0
     if (was > high + 0.001) {
@@ -61,11 +62,13 @@ export function stepPile(w: World, s: State): void {
     } else [me.up, me.upV] = [high, 0]
     follows((me.sway ??= [0, 0]), (me.swayV ??= [0, 0]), s.sway.length + i, under, shove)
     under = me.sway
-    high = me.up + a.lift.tall
-    tall += a.lift.tall
+    high = me.up + tallUp(a.lift)
+    tall += tallUp(a.lift)
+    bulk += a.lift.tall
     weight += a.lift.weight
   })
-  s.load = weight ? { tall, weight: weight / Math.sqrt(up.length) } : null
+  tall = Math.max(0, tall - (up[0]?.a.lift.clear ?? 0))
+  s.load = weight ? { tall, weight: weight / Math.sqrt(up.length), ...(bulk !== tall && { bulk }) } : null
   if (s.tick % TELLS === 0 || (all.length && !all.some(({ me }) => me.word))) s.aim = aims(w, s, givesWord(w, s, all))
   const top = all.at(-1)
   s.rider = top ? partyOf(top.a.lift) : null
