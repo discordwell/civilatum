@@ -1,13 +1,11 @@
-import { memo } from 'react'
-import { add, smooth, turned, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
-import { Logo } from '../../builds/titles/Logo'
-import { pop, progress } from '../../builds/titles/frame'
+import { add, smooth, turned, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { progress } from '../../builds/titles/frame'
 import type { Loaded } from '../../builds/worldGame'
 import { newWheel } from '../../world/ride/state'
 import { heightAt } from '../../world/solid'
+import { drawGreg } from '../../world/alp/folk/shapes/ox'
 import { HOURS, lightAt } from '../../world/alp/hours'
 import type { Eye, Look, MapDef, State, Style, World } from '../../world/types'
-import { greg } from '../island/ox'
 import { launch } from '../timing'
 
 // The finished game, for the five seconds in which nobody says anything: seconds in, a picture out. Whoever has something finer to show changes this file and nothing else: `map` is the world it is of, `style` how it is
@@ -17,7 +15,6 @@ export interface Shown { s: State; eye: Eye; look?: Look; more?: (sink: Sink) =>
 const RAD = Math.PI / 180
 /** Where the great peak stands (draw/alp/peaks.ts), in degrees from the east over the south. */
 const PEAK = 80
-const sized = (f: Frame, k: number): Frame => ({ o: f.o, x: [f.x[0] * k, f.x[1] * k, f.x[2] * k], y: [f.y[0] * k, f.y[1] * k, f.y[2] * k], z: [f.z[0] * k, f.z[1] * k, f.z[2] * k] })
 export const REVEALS: { map: () => Promise<MapDef>; style: Style; /** `life`: the same seconds, but these go on while the show waits for its button. */ director: (w: World, create: Loaded['create']) => (t: number, life: number, shape: number) => Shown } = {
   map: () => import('../../world/alp/map').then((m) => m.alp),
   style: 'alp',
@@ -28,7 +25,8 @@ export const REVEALS: { map: () => Promise<MapDef>; style: Style; /** `life`: th
     Object.assign(s, { auto: true, held: 'launch', gear: { head: 'helmet' }, night: light.night })
     /** So far beside him, away from us, and off the ground that is there. */
     const by = (x: number, z: number, up: number): V3 => [H[0] + x, heightAt(w.land, H[0] + x, H[2] + z) + up, H[2] + z]
-    const ox = by(15.5, 8, -0.5)
+    // Greg, as he is here (alp/folk/): on the island he was of felt. His head lies lower than his rump, for so does the ground.
+    const ox = turned(by(37, 7, -1.4), Math.PI - 0.34, 0, -0.1)
     // Out of the cloud in the south-west, over the sea of them; over the edge, low over the grass, and up behind him. Which way it looks, in degrees from the east over the south, and how far up.
     const way: readonly [V3, V3, V3, V3] = [[-336, -13, 262], [-236, 52, 306], [-66, 42, 132], by(-3.6, -9.8, 3.7)]
     const arrives = launch.title - 0.15
@@ -45,18 +43,15 @@ export const REVEALS: { map: () => Promise<MapDef>; style: Style; /** `life`: th
         s, look: { hour: light },
         eye: { at, aim: add(at, [Math.cos(up) * Math.cos(round), Math.sin(up), Math.cos(up) * Math.sin(round)], 20), up: [0, 1, 0], wide: shape < 1.5 ? 1.05 : 0.86 },
         // He is large here, as an ox is to a mouse, and has seen it all before.
-        more: (sink) => void greg(sink, sized(turned(ox, 2.5), 3.2), life * 0.6, null),
+        more: (sink) => void drawGreg(sink, ox, { now: life, turn: -0.2 - 0.34 * smooth((t - arrives) / 1.6), nod: 0.05 * Math.sin(life * 0.7), chew: t > arrives ? 0 : 0.5 + 0.5 * Math.sin(life * 5), lids: 0.4, earR: 0.5 * smooth((t - arrives) / 0.4) }),
       }
     }
   },
 }
 
-const Words = memo(function Words() {
-  return <Logo id="st-title" at={9} beta={false} narrow={false}/>
-})
-/** Its title, once everybody has seen enough. */
+/** Its title, as it has it itself (games/alp/Over.tsx), once everybody has seen enough: nothing on it any more that one could peel off. */
 export function Title({ t }: { t: number }) {
   if (t < launch.title || t > launch.back + 0.4) return null
-  const k = pop(progress(t, launch.title, 0.45)), goes = progress(t, launch.back, 0.3)
-  return <svg className="st-title" viewBox="-30 -30 660 480" style={{ transform: `scale(${k})`, opacity: 1 - goes }} role="img" aria-label="Big Cheese"><Words/></svg>
+  const k = progress(t, launch.title, 0.7), goes = progress(t, launch.back, 0.3)
+  return <p className="st-title" style={{ letterSpacing: `${0.2 + 0.05 * smooth(k)}em`, opacity: smooth(k) - goes }}>BIG CHEESE</p>
 }
