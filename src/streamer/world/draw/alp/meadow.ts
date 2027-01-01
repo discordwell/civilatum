@@ -16,10 +16,11 @@ import { BLADE_FRAGMENT, BLADE_VERTEX } from './blades'
 import { BLOOM_FRAGMENT, BLOOM_VERTEX } from './bloom'
 import { FLIES, FLUFF_FRAGMENT, FLUFF_VERTEX, FLUFFS, parachute } from './fluff'
 import { RUNGS } from './glsl'
+import { SLOTS } from '../slots'
 import { stir } from './stir'
 
-/** The slots of the picture of what grows, of the springs, and of the shadow that what grows throws: the soil has its own things where the plants have a free one. */
-const FLORA = 15, STIR = 7, STEMS = { plants: 6, soil: 9 }
+/** The slots of the springs, and of the shadow that what grows throws: the soil has its own things where the plants have a free one. */
+const STIR = 7, STEMS = { plants: 6, soil: 9 }
 /**
  * What grows near by throws a shadow with its own outline over the path and over itself (made first by Codex, 2026-12-31): metres to each side of a point so far before the eye, how deep, points across at each quality (0: none), and how far apart the tufts of it stand.
  */
@@ -47,8 +48,14 @@ const TURF: readonly Rings[] = [
 
 /** For each quality: up to how many metres the finest net of a plant is drawn, the second and the last; and how many of them there are far off. */
 const BLOOM: readonly { near: readonly [number, number, number]; far: number }[] = [
-  { near: [6.5, 15, 120], far: 0.3 }, { near: [0, 13, 80], far: 0.3 }, { near: [0, 8, 60], far: 0.25 }, { near: [0, 4, 40], far: 0.25 },
+  { near: [6.5, 15, 120], far: 0.3 }, { near: [3.5, 12, 80], far: 0.3 }, { near: [0, 9, 60], far: 0.25 }, { near: [0, 4, 40], far: 0.25 },
 ]
+/** The far rings of high grass are kept in squares so many times as large. */
+const BROAD = 4
+/** Milliseconds in one picture for squares nobody has looked at yet; and those nearer than so many metres are sown all the same. */
+const SOWS = { ms: 1.5, near: 34 }
+/** Metres round where he begins that are sown while the page loads. */
+const SOON = 120
 /** Metres he goes, and how far he turns, until it is looked at anew which plants are in the picture; and by so much more than that is in it they are taken. */
 /** What grows in the turf is seen from this much nearer. */
 const NEARER = 0.4
@@ -57,10 +64,11 @@ const LOW = ALL.findIndex((k) => k.id === 'trefoil')
 const EAR = 0.62
 /** From how many metres to how many a net of a kind is drawn. */
 const reach = (n: number, step: 0 | 1 | 2, near: readonly number[]): [number, number] => {
-  const end = (i: number): number => near[i]! * (n >= LOW ? NEARER : n >= FLOWERS.length && !i ? EAR : 1)
+  const end = (i: number): number => near[i]! * (n >= LOW ? NEARER : n >= FLOWERS.length && !i ? EAR : i ? 1 : ALL[n]!.fine ?? 1)
   return [step ? end(step - 1) : 0, end(step)]
 }
 const AGAIN = { goes: 1.2, turns: 0.12 }
+const NETS = [0, 1, 2] as const
 
 /** For each square of so many points of the land the most and the least of what a layer has there. */
 const YARD = 8
@@ -75,8 +83,8 @@ export interface Meadow {
   has(w: World): boolean
   /** Before a picture: he has moved. */
   follow(w: World, s: State): void
-  /** The shadow of what grows, before the picture that has it. */
-  shade(w: World, begin: (p: Pass, vp: Float32Array) => void, view: View, sun: V3, level: number, cover: Cover, cost: Counted): void
+  /** Before each picture: which plants are in it (`whole`: all of them, however long that takes), and the shadow they throw. */
+  shade(w: World, begin: (p: Pass, vp: Float32Array) => void, view: View, sun: V3, level: number, cover: Cover, cost: Counted, whole: boolean): void
   /** What a program that asks for it has to be told: the soil too. */
   bind(p: Pass): void
   draw(w: World, begin: (p: Pass) => void, view: View, level: number, cover: Cover, cost: Counted, was: (what: string) => void): void
@@ -144,7 +152,6 @@ export function meadow(gl: GL): Meadow {
   const darks = Array.from({ length: ALL.length + 1 }, list)
   const stems = target(gl, 'shadow')
   let from: Float32Array | null = null
-  let seen: { at: readonly number[]; ahead: readonly number[]; wide: number; level: number } | null = null
   const take = (p: ReturnType<typeof list>, plants: Float32Array, q: number): void => {
     const o = p.n++ * PLANT
     if (o + PLANT > p.list.length) {
@@ -152,7 +159,10 @@ export function meadow(gl: GL): Meadow {
       more.set(p.list)
       p.list = more
     }
-    for (let m = 0; m < PLANT; m++) p.list[o + m] = plants[q + m]!
+    p.list[o] = plants[q]!
+    p.list[o + 1] = plants[q + 1]!
+    p.list[o + 2] = plants[q + 2]!
+    p.list[o + 3] = plants[q + 3]!
   }
   /** One shape as often as there are plants in a list. */
   const many = (what: Net, { n, buffer }: ReturnType<typeof list>, cost: Counted): void => {
@@ -165,58 +175,139 @@ export function meadow(gl: GL): Meadow {
     cost.triangles += (what.n / 3) * n
     cost.calls++
   }
-  /** Looks which of them are in the picture, if he has gone or turned far enough since the last time. */
-  const gather = (w: World, view: View, level: number): void => {
-    const { at, ahead, wide } = view
-    if (seen && seen.level === level && seen.wide === wide && Math.hypot(at[0] - seen.at[0]!, at[1] - seen.at[1]!, at[2] - seen.at[2]!) < AGAIN.goes && Math.hypot(...ahead.map((v, i) => v - seen!.ahead[i]!)) < AGAIN.turns) return
-    seen = { at: [...at], ahead: [...ahead], wide, level }
-    for (const p of [...picked, ...sheaves, ...darks]) p.n = 0
-    const { near, far } = BLOOM[level]!, last = near[2], on = (v: number): number => Math.floor(v / SQUARE), l = Math.hypot(ahead[0], ahead[2]) || 1, [ax, az] = [ahead[0] / l, ahead[2] / l]
-    // Half the picture's angle as it lies on the ground, through its lower or its upper corners, and a little more; looking straight down there are no sides.
-    const across = l - view.high * Math.abs(ahead[1]), open = Math.atan2(wide, Math.max(across, 0.01)) + AGAIN.turns * 0.7, [c, s] = [Math.cos(open), Math.sin(open)], all = across < 0.25 || open > 1.45
+  /** The first `n` numbers of a list, all of them at once. */
+  const lay = (p: ReturnType<typeof list>, plants: Float32Array, n = plants.length): void => {
+    const o = p.n * PLANT
+    if (!n) return
+    if (o + n > p.list.length) {
+      const more = new Float32Array(Math.max(p.list.length * 2, o + n))
+      more.set(p.list)
+      p.list = more
+    }
+    p.list.set(n === plants.length ? plants : plants.subarray(0, n), o)
+    p.n += n / PLANT
+  }
+  /** How many numbers of a list belong to plants whose first die is below `share`: they come first. */
+  const below = (plants: Float32Array, share: number): number => {
+    let [a, b] = [0, plants.length / PLANT]
+    while (a < b) {
+      const m = (a + b) >> 1
+      if (plants[m * PLANT + 2]! < share) a = m + 1
+      else b = m
+    }
+    return a * PLANT
+  }
+  /** What of the picture is gathered on its own: the plants, the high grass, and whatever throws a shadow. From where each was looked at last. */
+  interface Look { x: number; y: number; z: number; ax: number; ay: number; az: number; wide: number; level: number }
+  const looks: (Look | null)[] = [null, null, null]
+  let turn = 0
+  /** Squares that each of them has asked for and that are not sown yet, the nearest last. */
+  const waits: { away: number; sow: () => void }[][] = [[], [], []]
+  /**
+   * Looks which of them are in the picture, if he has gone or turned far enough since the last time; one part of it in a picture, so that none takes long: he is not so fast that the others could not wait for the next two. What is near is asked one by one, what is farther a square at a time: the
+   * painter leaves out what is too far or too near (blades.ts, `ringed`). `whole`: this picture has to have all of it, however long that takes; else squares nobody has seen yet come a few in each picture, the farthest a moment later.
+   */
+  const gather = (w: World, view: View, level: number, whole: boolean): void => {
+    const [x, y, z] = view.at, [ax, ay, az] = view.ahead
+    const until = performance.now() + SOWS.ms
+    for (const [part, those] of waits.entries()) if (those.length) {
+      while (those.length && (whole || performance.now() < until)) those.pop()!.sow()
+      // All of them are there now: look again.
+      if (!those.length) looks[part] = null
+    }
+    for (let i = 0, first = turn; i < looks.length; i++) {
+      const part = (first + i) % looks.length, was = looks[part]
+      if (was && was.level === level && was.wide === view.wide && Math.hypot(x - was.x, y - was.y, z - was.z) < AGAIN.goes && Math.hypot(ax - was.ax, ay - was.ay, az - was.az) < AGAIN.turns) continue
+      looks[part] = { x, y, z, ax, ay, az, wide: view.wide, level }
+      const lists = [picked, sheaves, darks][part]!
+      for (const p of lists) p.n = 0
+      waits[part] = []
+      ;[plants, stands, shades][part]!(w, view, level, whole)
+      waits[part]!.sort((a, b) => b.away - a.away)
+      for (const { n, list, buffer } of lists) if (n) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+        gl.bufferData(gl.ARRAY_BUFFER, list.subarray(0, n * PLANT), gl.DYNAMIC_DRAW)
+      }
+      turn = part + 1
+      if (!whole) return
+    }
+  }
+  /** What of the map is in the picture, seen from above: a wedge from the eye on, a little broader than the picture. */
+  const wedge = ({ at, ahead, wide, high }: View) => {
+    const l = Math.hypot(ahead[0], ahead[2]) || 1, [ax, az] = [ahead[0] / l, ahead[2] / l]
+    // Half the picture's angle as it lies on the ground, through its lower or its upper corners; looking straight down there are no sides.
+    const across = l - high * Math.abs(ahead[1]), open = Math.atan2(wide, Math.max(across, 0.01)) + AGAIN.turns * 0.7, [c, s] = [Math.cos(open), Math.sin(open)], all = across < 0.25 || open > 1.45
+    /** Whether a point, from the eye, lies more than so many metres outside of it. */
     const out = (x: number, z: number, more: number): boolean => !all && (x * ax + z * az) * s - Math.abs(x * az - z * ax) * c < -more
-    for (let j = on(at[2] - last); j <= on(at[2] + last); j++) for (let i = on(at[0] - last); i <= on(at[0] + last); i++) {
-      const [mx, mz] = [(i + 0.5) * SQUARE - at[0], (j + 0.5) * SQUARE - at[2]], r = SQUARE * 0.71, away = Math.hypot(mx, mz)
-      if (away - r > last || out(mx, mz, r + AGAIN.goes)) continue
-      yardAt(w, i, j).forEach((plants, n) => {
-        const k = n >= LOW ? NEARER : 1
-        if (away - r > last * k) return
-        for (let q = 0; q < plants.length; q += PLANT) {
-          const x = plants[q]! - at[0], z = plants[q + 1]! - at[2], d = Math.hypot(x, z)
+    /** Each square of a size round a point that has something nearer than `to`, and is in the picture. */
+    const squares = (size: number, to: number, each: (i: number, j: number, away: number, r: number) => void, ox = at[0], oz = at[2], beside = false): void => {
+      const on = (v: number): number => Math.floor(v / size), r = size * 0.71
+      for (let j = on(oz - to); j <= on(oz + to); j++) for (let i = on(ox - to); i <= on(ox + to); i++) {
+        const mx = (i + 0.5) * size - ox, mz = (j + 0.5) * size - oz, away = Math.hypot(mx, mz)
+        if (away - r < to && (beside || !out(mx, mz, r + AGAIN.goes))) each(i, j, away, r)
+      }
+    }
+    return { ax, az, out, squares }
+  }
+  const plants = (w: World, view: View, level: number, whole: boolean): void => {
+    const { near, far } = BLOOM[level]!, last = near[2], { out, squares } = wedge(view), [ex, , ez] = view.at
+    squares(SQUARE, last, (i, j, away, r) => {
+      const yard = yardAt(w, i, j, whole || away < SOWS.near)
+      if (!yard) return void waits[0]!.push({ away, sow: () => { yardAt(w, i, j) } })
+      // So far off all of it is in the last net, and only the first few of each kind.
+      const plain = away - r > near[1] + 16
+      for (let n = 0; n < yard.length; n++) {
+        const list = yard[n]!, k = n >= LOW ? NEARER : 1
+        if (!list.length || away - r > last * k) continue
+        if (plain) {
+          lay(picked[n * 3 + 2]!, list, below(list, far))
+          continue
+        }
+        const nets = NETS.map((step) => reach(n, step, near))
+        for (let q = 0; q < list.length; q += PLANT) {
+          const x = list[q]! - ex, z = list[q + 1]! - ez, d = Math.sqrt(x * x + z * z)
           if (d > last * k || out(x, z, 1 + AGAIN.goes)) continue
-          for (const step of [0, 1, 2] as const) {
-            // The painter lets one net go over into the next over some metres: there both are there (blades.ts, `ringed`).
-            const [begins, ends] = reach(n, step, near)
-            if (d > ends * 1.04 + AGAIN.goes || (step && d < begins * 0.84 - AGAIN.goes) || !ends) continue
+          for (const step of NETS) {
+            // The painter lets one net go over into the next over some metres: there both are there.
+            const net = nets[step]!
+            if (d > net[1] * 1.04 + AGAIN.goes || (step && d < net[0] * 0.84 - AGAIN.goes) || !net[1]) continue
             // Far off there are fewer, and each is larger, so that a drift keeps its colour.
-            if (step === 2 && plants[q + 2]! > far + (1 - far) * Math.max(0, 1 - (d / k - near[1]) / 16)) continue
-            take(picked[n * 3 + step]!, plants, q)
+            if (step === 2 && list[q + 2]! > far + (1 - far) * Math.max(0, 1 - (d / k - near[1]) / 16)) continue
+            take(picked[n * 3 + step]!, list, q)
           }
         }
+      }
+    })
+  }
+  const stands = (w: World, view: View, level: number, whole: boolean): void => {
+    const { out, squares } = wedge(view), [ex, , ez] = view.at
+    HIGH[level]!.forEach(({ apart, from, to }, n) => {
+      const size = n > 2 ? SQUARE * BROAD : SQUARE, first = Math.max(0, from * 0.84 - AGAIN.goes) ** 2, last = (to * 1.04 + AGAIN.goes) ** 2
+      squares(size, to, (i, j, away, r) => {
+        if (away + r < from * 0.8 - AGAIN.goes) return
+        const tufts = tuftsAt(w, i, j, apart, size, whole || away - r < SOWS.near)
+        if (!tufts) return void waits[1]!.push({ away, sow: () => { tuftsAt(w, i, j, apart, size) } })
+        if (n > 1) return lay(sheaves[n]!, tufts)
+        for (let q = 0; q < tufts.length; q += PLANT) {
+          const x = tufts[q]! - ex, z = tufts[q + 1]! - ez, d = x * x + z * z
+          if (d < last && d > first && !out(x, z, 2 + AGAIN.goes)) take(sheaves[n]!, tufts, q)
+        }
       })
+    })
+  }
+  /** Whoever throws a shadow may stand beside the picture. */
+  const shades = (w: World, view: View, level: number): void => {
+    if (!SHADE.dots[level]) return
+    const { ax, az, squares } = wedge(view), fx = view.at[0] + ax * SHADE.ahead, fz = view.at[2] + az * SHADE.ahead, to = SHADE.half + AGAIN.goes, last = to * to
+    const those = (list: Float32Array, p: number, inner: boolean): void => {
+      if (inner) return lay(darks[p]!, list)
+      for (let q = 0; q < list.length; q += PLANT) if ((list[q]! - fx) ** 2 + (list[q + 1]! - fz) ** 2 < last) take(darks[p]!, list, q)
     }
-    for (const [n, { apart, from, to }] of HIGH[level]!.entries()) for (let j = on(at[2] - to); j <= on(at[2] + to); j++) for (let i = on(at[0] - to); i <= on(at[0] + to); i++) {
-      const [mx, mz] = [(i + 0.5) * SQUARE - at[0], (j + 0.5) * SQUARE - at[2]], r = SQUARE * 0.71, away = Math.hypot(mx, mz)
-      if (away - r > to || away + r < from * 0.8 - AGAIN.goes || out(mx, mz, r + AGAIN.goes)) continue
-      const tufts = tuftsAt(w, i, j, apart)
-      for (let q = 0; q < tufts.length; q += PLANT) {
-        const x = tufts[q]! - at[0], z = tufts[q + 1]! - at[2], d = Math.hypot(x, z)
-        if (d < to * 1.04 + AGAIN.goes && d > from * 0.84 - AGAIN.goes && !out(x, z, 2 + AGAIN.goes)) take(sheaves[n]!, tufts, q)
-      }
-    }
-    if (SHADE.dots[level]) {
-      // Whoever throws it may stand beside the picture.
-      const [fx, fz] = [at[0] + ax * SHADE.ahead, at[2] + az * SHADE.ahead], reach = SHADE.half + AGAIN.goes
-      for (let j = on(fz - reach); j <= on(fz + reach); j++) for (let i = on(fx - reach); i <= on(fx + reach); i++) {
-        const those = (list: Float32Array, to: number): void => { for (let q = 0; q < list.length; q += PLANT) if (Math.hypot(list[q]! - fx, list[q + 1]! - fz) < reach) take(darks[to]!, list, q) }
-        those(tuftsAt(w, i, j, SHADE.apart[level]!), ALL.length)
-        yardAt(w, i, j).forEach((plants, n) => { if (n < (level ? FLOWERS.length : LOW)) those(plants, n) })
-      }
-    }
-    for (const { n, list, buffer } of [...picked, ...sheaves, ...darks]) if (n) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-      gl.bufferData(gl.ARRAY_BUFFER, list.subarray(0, n * PLANT), gl.DYNAMIC_DRAW)
-    }
+    squares(SQUARE, to, (i, j, away, r) => {
+      const inner = away + r < to, yard = yardAt(w, i, j)
+      those(tuftsAt(w, i, j, SHADE.apart[level]!)!, ALL.length, inner)
+      for (let n = 0; n < (level ? FLOWERS.length : LOW); n++) those(yard[n]!, n, inner)
+    }, fx, fz, true)
   }
   const keep = (w: World, { layers }: Flora): void => {
     const { side } = w.land, all = side * side * 4
@@ -296,8 +387,17 @@ export function meadow(gl: GL): Meadow {
       const work = w.map.flora(w)
       for (;;) {
         const step = work.next()
-        if (step.done) return keep(w, step.value)
+        if (step.done) {
+          keep(w, step.value)
+          break
+        }
         yield
+      }
+      // What one sees first is sown before one sees it.
+      const { at } = w.map.start, on = (v: number): number => Math.floor(v / SQUARE)
+      for (let j = on(at[2] - SOON); j <= on(at[2] + SOON); j++) for (let i = on(at[0] - SOON); i <= on(at[0] + SOON); i++) {
+        yardAt(w, i, j)
+        if (i % 2) yield
       }
     },
     has: (w) => land === w.land,
@@ -312,9 +412,11 @@ export function meadow(gl: GL): Meadow {
       bald = new Map((me_?.bursts ?? []).filter((b) => s.tick - b.tick < REGROWS).map((b) => [`${b.x} ${b.z}`, { ...b, age: (s.tick - b.tick) / 60 }]))
     },
     bind(p) {
-      if (!p.at('flora') || !tex) return
-      bindTexture(gl, FLORA, tex, gl.TEXTURE_2D_ARRAY)
-      p.int('flora', FLORA)
+      if (!tex) return
+      if (p.at('flora')) {
+        bindTexture(gl, SLOTS.flora, tex, gl.TEXTURE_2D_ARRAY)
+        p.int('flora', SLOTS.flora)
+      }
       springs.bind(p, STIR)
       if (p.at('stems')) {
         const slot = p.at('cover') ? STEMS.plants : STEMS.soil
@@ -325,10 +427,11 @@ export function meadow(gl: GL): Meadow {
       }
       if (p.at('rungs[0]')) gl.uniform4fv(p.at('rungs[0]'), rung)
     },
-    shade(w, begin, view, sun, level, cover, cost) {
+    shade(w, begin, view, sun, level, cover, cost, whole) {
       const dots = SHADE.dots[level]!
-      if (!tex || !dots) return
-      gather(w, view, level)
+      if (!tex) return
+      gather(w, view, level, whole)
+      if (!dots) return
       const { darkHigh, darkBloom } = programs(), l = Math.hypot(view.ahead[0], view.ahead[2]) || 1, k = SHADE.ahead / l
       const vp = fromSun(sun, [view.at[0] + view.ahead[0] * k, ground(view.at[0] + view.ahead[0] * k, view.at[2] + view.ahead[2] * k), view.at[2] + view.ahead[2] * k], SHADE.half, SHADE.deep, dots)
       stems.begin(dots, dots)
@@ -374,7 +477,6 @@ export function meadow(gl: GL): Meadow {
         gl.uniform4f(p.at('shape'), r.broad, r.tall, r.many, r.round)
         return tuft(r.blades, r.bent)
       }
-      gather(w, view, level)
       ready(high)
       for (const [i, r] of HIGH[level]!.entries()) if (sheaves[i]!.n) many(shaped(high, r, i), sheaves[i]!, cost)
       was('high grass')

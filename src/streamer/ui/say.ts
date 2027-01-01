@@ -279,6 +279,7 @@ export function exchangeNow(s: GameState): ExchangeNow | null {
 onEvents((ev, s) => {
   if (ev.type === 'stream/calledOut' && ev.to === undefined) noteCallout(s, ev.game, ev.until)
   if (ev.type === 'inbox/adSaid') answers(s, MAIL_BY_ID[ev.def]!.slogan!, false, null, true)
+  if (ev.type === 'shop/reads') answers(s, ev.text, false)
   if (ev.type === 'chat/askClosed' || ev.type === 'guests/answered') closedAt = performance.now()
   if (ev.type === 'chat/askClosed' && ev.reply) {
     const { from, hue, text } = ev.ask

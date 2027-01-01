@@ -6,7 +6,7 @@ import { along, cross, toQuat, unit } from './turns'
 // How a fall ends says from how high it was, and nobody needs a number for that. From a metre or two there is a puff and he bounces on. From higher up he leaves the
 // shape of a mouse in what is soft, goes through cardboard, hats and all, and on what is hard he is as flat as paper and has to peel himself off.
 
-const SOFT: ReadonlySet<Floor> = new Set(['sand', 'wet', 'grass', 'dirt', 'mud', 'cloud'])
+const SOFT: ReadonlySet<Floor> = new Set(['sand', 'wet', 'grass', 'dirt', 'mud', 'cloud', 'snow'])
 const THIN: ReadonlySet<Floor> = new Set(['card', 'paper'])
 /** Metres: from here on there is more than a puff, and through cardboard only from here on. */
 export const HIGH = { shape: 3, hole: 5, all: 12 } as const

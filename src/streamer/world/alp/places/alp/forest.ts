@@ -14,11 +14,11 @@ function bough(s: Sink, at: V3, turn: number, long: number, seed: number, fine: 
   net(s, fine ? 6 : 2, steps, (u, v) => {
     const k = u * 2 - 1, out = long * v, wide = long * 0.27 * Math.sin(Math.PI * Math.min(1, 0.16 + v * 0.84)) ** 0.7 * (fine ? 0.72 + 0.5 * dice(seed + Math.round(v * steps) * 3 + Math.sign(k)) : 1), y = long * (-0.42 * v + 0.2 * v ** 3)
     return [at[0] + c * out - n * k * wide, at[1] + y - Math.abs(k) ** 1.4 * wide * (0.75 + 0.35 * dice(seed + Math.round(v * steps))), at[2] + n * out + c * k * wide]
-  }, { stuff: ALP.moss, colour: (u, v) => mix3(NEEDLES, TIPS, Math.min(1, 0.15 + 0.5 * v + 0.45 * Math.abs(u * 2 - 1) ** 2)) })
+  }, { stuff: ALP.moss, turn: true, colour: (u, v) => mix3(NEEDLES, TIPS, Math.min(1, 0.15 + 0.5 * v + 0.45 * Math.abs(u * 2 - 1) ** 2)) })
 }
 function spruce(s: Sink, seed: number, r: number, high: number, fine: boolean): void {
   const trunk = Array.from({ length: 7 }, (_, i): V3 => [0.8 * hills(i * 0.7, seed, 131), i ? high * (i / 6) : -3, 0.8 * hills(i * 0.7, seed + 5, 131)])
-  limb(s, trunk, (v) => r * (1 - 0.93 * v) * (1 + 0.55 * Math.exp(-((v * high) / 5))), { seed, segs: fine ? 22 : 9, rings: fine ? 40 : 8, lump: 0.06, colour: barky(seed, 0.3) })
+  limb(s, trunk, (v) => r * (1 - 0.93 * v) * (1 + 0.55 * Math.exp(-((v * high) / 5))), { seed, segs: fine ? 22 : 9, rings: fine ? 40 : 8, lump: 0.06, colour: barky(seed) })
   if (fine) for (let i = 0; i < 26; i++) { const y = high * (0.07 + 0.27 * (i / 26)), a = i * 2.4 + seed, l = r * (1.4 + 2.2 * dice(seed + i)), k = r * (1 - y / high); limb(s, [[Math.cos(a) * k * 0.9, y, Math.sin(a) * k * 0.9], [Math.cos(a) * (k + l * 0.6), y - 0.12 * l, Math.sin(a) * (k + l * 0.6)], [Math.cos(a + 0.2) * (k + l), y - 0.05 * l, Math.sin(a + 0.2) * (k + l)]], (v) => 0.24 * (1 - 0.8 * v), { seed: seed + i, segs: 5, rings: 5, colour: [0.32, 0.29, 0.25] }) }
   const rows = fine ? 24 : 9
   for (let i = 0; i < rows; i++) {
@@ -27,7 +27,7 @@ function spruce(s: Sink, seed: number, r: number, high: number, fine: boolean): 
   }
 }
 const SPRUCES: readonly Prop[] = [[3.6, 138], [4.4, 164], [2.9, 112]].map(([r, h], i) => ({
-  id: `alp.spruce.${i}`, floor: 'wood', seen: 900, plain: 130, draw: (s) => spruce(s, 7 + i * 13, r!, h!, true), far: (s) => spruce(s, 7 + i * 13, r!, h!, false),
+  id: `alp.spruce.${i}`, floor: 'wood', seen: 900, plain: 95, draw: (s) => spruce(s, 7 + i * 13, r!, h!, true), far: (s) => spruce(s, 7 + i * 13, r!, h!, false),
   solid: (s) => limb(s, [[0, -3, 0], [0, 20, 0], [0, 44, 0]], (v) => r! * (1.2 - 0.4 * v), { seed: i, segs: 10, rings: 4, colour: [1, 1, 1] }),
 }))
 /** Where they stand: along the wall from the gap, and so far behind it. */

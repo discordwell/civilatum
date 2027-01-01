@@ -30,6 +30,10 @@ void main(){
   if(S>49.5&&S<99.5) K=S==${ALP.glow}.?GLOW:MATT;
 #endif
   vec3 c=K==CHEESE?vec3(1.,.72,.12):C;
+#if AS_ALP
+  // The paint of a spruce says where on it one is (alp/places/wood/bark.ts); and nothing of the alp is a cheese.
+  if(S>49.5) c=S==${ALP.spruce}.?mix(vec3(.38,.31,.26),vec3(.3,.4,.12),C.b):C;
+#endif
 #if AS_GREY
   c=vec3(dot(c,GREY3));
 #else

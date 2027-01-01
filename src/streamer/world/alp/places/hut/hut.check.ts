@@ -11,7 +11,7 @@ import { WASH } from './balcony'
 const w = buildNow(MAPS.alp!)
 const tries = Number(process.argv[2] ?? 10), only = process.argv[3]
 const Y = BALCONY.y, ridge: V3[] = [[0, DECK.y, TRUNK.north + 3], ...ROUND, [0, TRUNK.y, 24], [0, TRUNK.y, 40], [0, TRUNK.y, COTE.z + 1]]
-const wood: V3[] = [[LANES.wall, 22, PILE.south - 3], [LANES.wall, 30, 20], [LANES.wall, 34, 1], [LANES.out, 38, 12], [LANES.out, 44, 36], [LANES.out, Y, 46], [-43, Y, 51]]
+const wood: V3[] = [[-54, 22.4, 47.8], [LANES.wall, 23, PILE.south - 5], [LANES.wall, 30, 20], [LANES.wall, 34, 1], [LANES.out, 38, 12], [LANES.out, 44, 36], [LANES.out, Y, 46], [-43, Y, 51]]
 /** Points one after the other: he is at one when he is so near it. `end`: there he wants to be. */
 interface Way { from: string; by: readonly V3[]; end(s: State): boolean; most?: number; /** Whoever holds only W gets there too. */ gate?: true }
 const rang = (s: State): boolean => ((s.cast['bell.hut'] as { rang: number } | undefined)?.rang ?? 0) > 0

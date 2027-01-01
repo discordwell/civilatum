@@ -29,7 +29,17 @@ const KINDS: Record<string, readonly Part[]> = {
   pancake: [['sack', 1.5, 0.7], ['flap', 1, 0.7, 0.01], ['plank', 0.8, 0.6, 0.01]], peel: [['flap', 0.7, 1.4], ['creak', 0.5, 1.7, 0.08]], rounds: [['cork', 0.9, 1.1]],
   imprint: [['sack', 1.5, 0.6], ['crump', 1, 0.8, 0.01]], through: [['box', 1.3, 0.7], ['box', 1, 0.9, 0.05], ['flap', 0.8, 0.8, 0.09], ['uhoh', 0.7, 1, 0.75]],
   // ---- the alp
+  canRoll: [['can', 0.8, 0.45], ['thunder', 0.25, 1.9, 0.02]], canOut: [['can', 1.1, 0.6], ['whoosh', 0.8, 1.2, 0.03]], leafThrows: [['flap', 1, 0.7], ['boing', 0.45, 0.8, 0.03], ['whoosh', 0.8, 1.1, 0.06]], caw: [['creak', 1.1, 0.62], ['creak', 0.9, 0.58, 0.3]], drips: [['plop', 0.25, 1.9], ['plop', 0.2, 2.3, 0.09]], rustle: [['flap', 0.3, 1.9], ['hiss', 0.2, 1.7, 0.02]],
   puffs: [['hiss', 0.22, 1.5], ['whoosh', 0.4, 1.8, 0.03], ['whoosh', 0.22, 0.8, 0.25]],
+  // Those who live there (alp/folk/), until each has a voice of his own.
+  'frog-hops': [['whoosh', 0.35, 1.5]], 'frog-lands': [['plop', 0.7, 0.8]], ouch: [['peep', 0.5, 1.25]], grasshopper: [['hiss', 0.14, 2.2]], trout: [['whoosh', 0.3, 1.6]], nestlings: [['peep', 0.35, 1.5], ['peep', 0.3, 1.6, 0.07], ['peep', 0.35, 1.45, 0.15], ['peep', 0.3, 1.65, 0.24]],
+  'marmot-whistles': [['peep', 1, 1.9], ['peep', 0.7, 1.85, 0.17]], jackdaw: [['peep', 0.8, 0.62], ['tk', 0.7, 0.8, 0.02]], 'jackdaw-wings': [['flap', 0.9, 0.7], ['flap', 0.8, 0.72, 0.36], ['flap', 0.7, 0.7, 0.72]], 'jackdaw-sets-down': [['sack', 0.5, 1.1], ['flap', 0.7, 0.8, 0.1]],
+  // The high meadow (alp/places/meadow).
+  clocks: [['whoosh', 0.7, 0.55, 0.1], ['gasp', 0.4, 1.2, 0.3]], lofted: [['flap', 0.8, 1.3], ['whoosh', 0.9, 0.8, 0.04], ['whee', 0.5, 1.1, 0.25]], silk: [['flap', 0.4, 1.6]], hayed: [['hiss', 0.14, 0.9], ['flap', 0.2, 1.7]],
+  lark: [['peep', 0.1, 1.9], ['peep', 0.1, 2.2, 0.09], ['peep', 0.09, 2, 0.17], ['peep', 0.1, 2.4, 0.26], ['peep', 0.08, 2.1, 0.35], ['peep', 0.09, 2.3, 0.44]],
+  noses: [['plop', 0.4, 1.5]], rake: [['plank', 0.9, 0.7]],
+  // Its hats (alp/hats/live.ts): the calf's bell, the flower's tongue, spores, a drop, five peas; and a leaf that turns over as he takes one.
+  dingle: [['bell', 0.26, 2.3], ['tonk', 0.16, 3.1]], tinkles: [['bell', 0.07, 4.4], ['bell', 0.05, 5.3, 0.07]], spores: [['hiss', 0.12, 0.7]], peas: [['tk', 0.35, 0.8], ['plop', 0.2, 2.1, 0.05], ['plop', 0.16, 2.4, 0.11]], turns: [['flap', 0.22, 1.9], ['flap', 0.14, 1.5, 0.12]],
   // ---- prairie and river
   free: [['wedding'], ['moo', 0.6, 1.2, 0.3]], slam: [['plank', 1.6, 0.55], ['sign', 0.9, 0.7, 0.02], ['sack', 1, 0.7, 0.03]], canvas: [['flap', 1], ['sack', 0.8]], queue: [['paddle', 0.4, 1.3]], peg: [['plank', 0.7, 1.7], ['oof', 0.35, 1.5, 0.05]],
   bell: [['bell', 0.7]], sold: [['bell', 0.7, 1.2], ['coin', 0.7, 1, 0.2]], halt: [['creak', 0.8], ['moo', 0.8, 1, 0.3]], west: [['wedding'], ['cheer', 0.5, 1, 0.3]], jerk: [['creak', 0.6, 1.2]], howdy: [['cheer', 0.5, 1.1, 0.1]], sees: [['moo', 0.5, 1.2]], types: [], disk: [['disk']],
@@ -60,6 +70,10 @@ const KINDS: Record<string, readonly Part[]> = {
   window: [['bar', 0.5, 1], ['bar', 0.45, 1.335, 0.07], ['bar', 0.4, 0.749, 0.0]], 'window-shut': [['flap', 0.35, 1.5]],
   // ---- the black room (places/under): it hardly makes a sound
   'cat-wakes': [['flap', 0.22, 0.6]], 'cat-soft': [['sack', 0.45, 0.7]], paw: [['sack', 0.5, 1.35]], 'paw-shoves': [['creak', 0.7, 0.62], ['creak', 0.5, 0.8, 0.7]], 'paw-off': [['whoosh', 0.9, 0.75], ['uhoh', 0.7, 1.15, 0.12]],
+  // ---- the old apple tree (alp/places/tree): what it has until the alp has sounds of its own
+  'swing-on': [['creak', 0.7, 0.7], ['hup', 0.6, 1.2, 0.1]], 'swing-end': [['creak', 0.5, 0.55]], 'swing-off': [['whoosh', 1.1, 0.8], ['whee', 0.6, 1.05, 0.1]],
+  'twig-bends': [['creak', 0.9, 0.9], ['creak', 0.7, 1.3, 0.25]], 'twig-throws': [['spring', 0.9, 0.8], ['whoosh', 1.1, 1, 0.03], ['whee', 0.6, 1.15, 0.1]], apple: [['flap', 0.5, 1.4]],
+  basket: [['sack', 1.2, 0.8], ['creak', 0.8, 1.2, 0.05]], pours: [['creak', 0.9, 0.8], ['sack', 0.7, 0.9, 0.1]], honey: [['plop', 0.5, 0.6]], bees: [['hiss', 0.6, 1.9], ['balloon', 0.3, 1.7, 0.05]], hum: [['hiss', 0.12, 2.2]], owl: [['coo', 0.5, 0.7]],
   // ---- the race, and the family
   'bridge-closed': [['plank', 0.9, 0.7], ['water', 0.8, 0.9, 0.12], ['cheer', 0.6, 1.1, 0.3]],
   dropped: [['quack', 0.8, 1.2], ['case', 0.6, 1.3, 0.05]], hooked: [['clack', 0.8, 1.4], ['whoosh', 0.5, 1.3, 0.04]], 'hat-back': [['plop', 0.8, 1.2], ['save', 0.4, 1.3, 0.06]], cakeGoes: [['cork', 1, 0.8], ['tadaa', 0.7, 1.2, 0.05]],
@@ -90,10 +104,9 @@ const KINDS: Record<string, readonly Part[]> = {
   lastWindow: [['bar', 1.1, 0.5], ['bar', 1, 0.667, 0.07], ['bar', 1, 0.375, 0], ['bar', 0.8, 0.794, 0.16], ['whoosh', 1.2, 0.4, 0.02], ['crump', 0.9, 0.5, 0.04]], lastFolds: [['flap', 1.4, 0.5], ['whoosh', 1.6, 0.45, 0.05], ['bar', 0.9, 1, 0.2], ['bar', 0.9, 1.26, 0.3], ['bar', 0.9, 1.498, 0.4], ['bar', 1, 2, 0.52]],
   knob: [['tk', 1.1, 0.8], ['boing', 0.25, 1.5, 0.02]], squeegee: [['balloon', 0.42, 1.5]], cork: [['cork', 1.3, 0.7]], bolts: [['peep', 1.2, 0.45], ['whoosh', 1.8, 0.7, 0.02], ['whee', 0.9, 1, 0.15]], swerves: [['whoosh', 1.3, 0.9]], rolls: [['whoosh', 1.7, 0.6], ['whee', 0.9, 1.1, 0.1]],
   givesUp: [['balloon', 0.7, 0.55], ['sigh', 0.9, 0.55, 0.2]], phew: [['relieved', 0.8]], canceled: [['tk', 1.6, 0.9], ['bar', 1, 1, 0.02], ['bar', 0.9, 1.335, 0.09]],
-  // ---- the way round the alp (alp/places/alp): roots under the wheel, each a little higher than the last; the gate, and its stone on a chain; a tin mug on a nail; a mole
+  // ---- the way round the alp (alp/places/alp): roots under the wheel, each a little higher than the last; the gate, and its stone on a chain; a tin mug on a nail
   'alp-root0': [['tonk', 0.75, 0.62], ['sack', 0.35, 0.8]], 'alp-root1': [['tonk', 0.75, 0.74], ['sack', 0.35, 0.9]], 'alp-root2': [['tonk', 0.75, 0.93], ['sack', 0.3, 1]],
   'alp-gate-opens': [['creak', 0.7, 0.7], ['creak', 0.4, 0.95, 0.4]], 'alp-gate-shuts': [['plank', 1.1, 0.6], ['coin', 0.25, 0.6, 0.02], ['plank', 0.5, 0.66, 0.22], ['plank', 0.25, 0.7, 0.38]], 'alp-mug': [['can', 0.6, 1.5], ['bell', 0.3, 2.4, 0.01]],
-  'alp-heaves': [['crump', 0.35, 0.7], ['sack', 0.3, 0.6]], 'alp-pat': [['sack', 0.8, 0.6], ['gulp', 0.5, 0.8, 0.02]],
   // ---- the small ones beside the path of the alp (alp/places/alp): goldfinches tinkle like a bunch of tiny keys
   'finches-up': [['flap', 0.9, 1.7], ['flap', 0.8, 2, 0.05], ['flap', 0.7, 1.8, 0.11], ['peep', 0.5, 2.3, 0.02], ['peep', 0.45, 2.7, 0.09], ['peep', 0.5, 2.1, 0.16], ['peep', 0.4, 2.9, 0.22], ['peep', 0.4, 2.4, 0.31], ['bar', 0.12, 3.6, 0.05], ['bar', 0.1, 4.2, 0.17]],
   'finch-twitters': [['peep', 0.3, 2.5], ['peep', 0.26, 2.9, 0.08], ['peep', 0.24, 2.2, 0.17]], 'finch-chats': [['peep', 0.26, 2.2], ['peep', 0.2, 2.6, 0.12], ['peep', 0.22, 2.35, 0.2], ['peep', 0.16, 3, 0.31]],

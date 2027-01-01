@@ -2,7 +2,8 @@ import { dice, mix3, turned, type RGB, type V3 } from '../../../../deadwatch/end
 import { blots, clamp, hills, mix, rise } from '../../../land/noise'
 import type { Paint, Road, Site } from '../../../types'
 import { ALP } from '../../stuff'
-import { WALL, WEDGE } from './plan'
+import { drift, high, mown, nothing, trodden, type Sown } from '../../flora/sown'
+import { BARREL, HOIST, WALL, WEDGE } from './plan'
 import { each, moss, MOSS, ROCK, stone, WARM } from './timber'
 
 // The ground the hut stands on, and the wedge behind it: whoever built here had seen what comes down that slope in winter, and has laid stones and turf against it as high as the roof. The snow goes over the hut; and so does a mouse.
@@ -46,7 +47,10 @@ function paint(x: number, z: number, _y: number, steep: number): Paint | null {
 }
 export const ground = { land, paint }
 /** Up its back: trodden by whoever goes up there to see to the roof. */
-export const up: Road = { id: 'hut.up', wide: 4.4, steep: 17, paint: { floor: 'dirt', tint: [0.6, 0.49, 0.37] }, points: [[41, -160], [16, -158], [-1, -150], ...[-140, -128, -116, -104, -92, -86, -81].map((z): V3 => [crest(z).x, crest(z).y, z])] }
+export const up: Road = { id: 'hut.up', wide: 4.4, steep: 17, paint: { floor: 'dirt', tint: [0.6, 0.49, 0.37] }, points: [[36, -160], [15, -158], [-1, -150], ...[-140, -128, -116, -104, -92, -86, -81].map((z): V3 => [crest(z).x, crest(z).y, z])] }
+
+/** And from the path beside the house to the hole in the wood: narrow, for only one goes there. (Straight before the hole the board to the bench of the yard goes by.) It leads nobody: the rail round the corner does, and a road would call him back out of the wood. */
+export const into: Road = { id: 'hut.in', wide: 3, steep: 16, pull: () => 0, paint: { floor: 'dirt', tint: [0.6, 0.48, 0.33] }, points: [[-79, 50.5], [-72, 48.2], [-62, 47.2], [-52, 47.8]] }
 
 /** Its sides are laid of stones without mortar, the largest below, course upon course, and between them grows what always grows there. */
 export function* wedge(site: Site): Generator<void, void, void> {
@@ -79,7 +83,16 @@ export function* wedge(site: Site): Generator<void, void, void> {
       // Its long side lies along the face, and the face looks to `yaw` from there.
       stone(s, turned(o, yaw + Math.PI / 2, 0, roll), r, each(mix3(ROCK, WARM, dice(seed + 5)), seed, 0.2), seed, { stuff: ALP.wall, fine: 8, flat: 5, square: 0.13 })
       if (dice(seed * 3) > 0.62) moss(s, turned([o[0] + Math.cos(yaw) * 0.7, o[1] + r[1] * 0.86, o[2] - Math.sin(yaw) * 0.7], seed), r[0] * 0.62, 0.4, seed, each(MOSS, seed, 0.2))
-    }), { solid: true, floor: 'stone', seen: 520 })
+    }), { seen: 520 })
+    // To bump into them their corners will do.
+    site.draw((s) => some.forEach(({ o, r, yaw, roll, seed }) => stone(s, turned(o, yaw + Math.PI / 2, 0, roll), r, ROCK, seed, { fine: 5, flat: 3, square: 0.13 })), { solid: 'only', floor: 'stone' })
     yield
   }
 }
+
+/** What grows there: nothing under the house, the wood and the barrel; short turf up the wedge, which the goats keep, and high grass at its foot, where nobody mows between the stones. */
+export const flora: readonly Sown[] = [
+  high(-24, -98, [7, 26], 5), high(25, -92, [5, 18], 4.5),
+  ...[-138, -122, -106, -92, -84].map((z) => mown(crest(z).x, z, crest(z).half + 1.5, 9)),
+  nothing(0, 0, WALL.x + 2.5, WALL.z + 3), trodden(0, -60, 34, 8), nothing(-60, 16, 17, 32), nothing(BARREL.x, BARREL.z, 6.6), trodden(HOIST.x, HOIST.z + 5, 5, 8), drift('buttercup', BARREL.x + 7, BARREL.z + 5, 7),
+]

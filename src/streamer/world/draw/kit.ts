@@ -11,6 +11,7 @@ import { brooks } from './alp/brook'
 import { tiles as carved } from './alp/tiles'
 import { COAT_FRAGMENT, COAT_VERTEX } from './alp/he'
 import { stuck, STUCK_FRAGMENT, STUCK_VERTEX } from './alp/stuck'
+import { groves } from './alp/grove'
 import { clouds } from './clouds'
 import { cover } from './cover'
 import { crowd } from './crowd'
@@ -36,6 +37,7 @@ import { FIT } from './fit'
 import { moving, stream } from './moving'
 import { FELT } from './felt'
 import { SKY, SKY_VERTEX } from './sky'
+import { SLOTS } from './slots'
 import { LAND_FRAGMENT, LAND_VERTEX } from './soil'
 import { blocks, copies, loose } from './still'
 import { FRAGMENT, NOTHING, STYLES, styled, VERTEX } from './surface'
@@ -82,22 +84,20 @@ function programs(gl: GL, style: Style, plain?: Programs): Programs {
 }
 
 /** The parts that one map needs. `was`: the same island before some of it had come (land/build.ts `grown`). It has the same ground and the same sea, and they are handed on. */
-export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof ground>; bay: ReturnType<typeof bays>; brook: ReturnType<typeof brooks> }) {
+export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof ground>; bay: ReturnType<typeof bays>; brook: ReturnType<typeof brooks>; grove: ReturnType<typeof groves> }) {
   const parts = { ground: was?.ground ?? ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies, true, w.map.lays), loose: loose(gl, w), bay: was?.bay ?? bays(gl, w), crown: crowns(gl, w) }
-  const crowds = crowd(gl, w.map.lays), brook = was?.brook ?? brooks(gl, w)
+  const crowds = crowd(gl, w.map.lays), brook = was?.brook ?? brooks(gl, w), grove = was?.grove ?? groves(gl, w)
   return {
-    ...parts, crowds, brook, w,
-    *load(): Generator<void> { for (const p of [...Object.values(parts), ...(brook ? [brook] : [])]) yield* p.load() },
+    ...parts, crowds, brook, grove, w,
+    *load(): Generator<void> { for (const p of [...Object.values(parts), ...(brook ? [brook] : []), ...(grove ? [grove] : [])]) yield* p.load() },
     dispose(ground = true) {
       for (const p of Object.values(parts)) if (ground || (p !== parts.ground && p !== parts.bay)) p.dispose()
       crowds.dispose()
       if (ground) brook?.dispose()
+      if (ground) grove?.dispose()
     },
   }
 }
-
-/** The slots at which a shadow is read as metres, what things are made of, and what those of the alp are. */
-export const METRES = 11, RELIEF = 14, ALPINE = 15
 
 export function kit(gl: GL) {
   readyWhole(gl)
@@ -117,7 +117,7 @@ export function kit(gl: GL) {
   gl.samplerParameteri(plain, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
   gl.samplerParameteri(plain, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
   gl.samplerParameteri(plain, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-  gl.bindSampler(METRES, plain)
+  gl.bindSampler(SLOTS.metres, plain)
   const drawing = marks(gl), baking = reliefs(gl), spinning = clouds(gl)
   let wool: WebGLTexture | null = null
   let alp: ReturnType<typeof alpine> | null = null
@@ -196,6 +196,7 @@ export function kit(gl: GL) {
         }
         this.map?.bay.tries(style)
         if (style === 'alp') this.map?.brook?.wear(style)
+        if (style === 'alp') this.map?.grove?.tries()
       }
       this.map?.crown.tries()
       parts.meadow.tries()

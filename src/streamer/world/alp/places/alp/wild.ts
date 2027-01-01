@@ -1,6 +1,5 @@
 import { add, ball, cross, dice, lerp, mix3, mul, turned, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills, rise } from '../../../land/noise'
-import { say } from '../../../ride/moments'
 import type { Prop, Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { GREY, limb, lumps, net, rock } from './forms'
@@ -25,17 +24,17 @@ export function strip(s: Sink, points: readonly V3[], wide: (v: number) => numbe
 
 const HEAP: RGB = [0.37, 0.265, 0.18], CRUMB: RGB = [0.47, 0.35, 0.245]
 /** How high a mole hill is, so far from its middle: 1 there. */
-export const heaped = (d: number, seed: number, a: number): number => Math.max(0, 1 - (d * (1 + 0.1 * Math.sin(a * 3 + seed))) ** 2) ** 0.75
-function hill(s: Sink, r: number, high: number, seed: number, fine: boolean, o: V3 = [0, 0, 0]): void {
+const heaped = (d: number, seed: number, a: number): number => Math.max(0, 1 - (d * (1 + 0.1 * Math.sin(a * 3 + seed))) ** 2) ** 0.75
+function hill(s: Sink, r: number, high: number, seed: number, fine: boolean): void {
   net(s, fine ? 26 : 9, fine ? 12 : 3, (u, v) => {
     const a = -u * TAU, d = v * 1.02, k = r * d * (1 + 0.08 * hills(a * 1.6, seed, 51))
     const p: V3 = [Math.cos(a) * k, high * heaped(d, seed, a), Math.sin(a) * k], rough = fine ? 0.16 * lumps(p, 0.55, seed) + 0.09 * lumps(p, 0.2, seed + 3) : 0
-    return [o[0] + p[0], o[1] + p[1] + rough * (1 - rise(0.85, 1, d)) - 0.14, o[2] + p[2]]
+    return [p[0], p[1] + rough * (1 - rise(0.85, 1, d)) - 0.14, p[2]]
   }, { round: true, stuff: ALP.soil, colour: (_u, v, p) => mul(mix3(HEAP, CRUMB, 0.5 + 0.5 * lumps(p, 0.3, seed)), 1.1 - 0.25 * v) as RGB })
   // Freshly dug it is nothing but crumbs, the large ones rolled down to its foot.
   if (fine) for (let i = 0; i < 190; i++) {
     const u = Math.sqrt((i + 0.5) / 190), a = i * 2.39996 + 0.5 * dice(seed + i), d = r * 1.12 * u, k = (0.1 + 0.2 * dice(seed + i * 7) ** 2) * (0.8 + 0.6 * u)
-    rock(s, turned([o[0] + Math.cos(a) * d, o[1] + high * heaped(Math.min(1, d / r), seed, a) + 0.1 * lumps([Math.cos(a) * d, 0, Math.sin(a) * d], 0.6, seed) - 0.12 + k * 0.45, o[2] + Math.sin(a) * d], a, dice(i) * 3), [k * 1.25, k * 0.9, k], seed + i, { net: [6, 4], stuff: ALP.soil, mossy: 0, faces: 4, base: mix3(HEAP, CRUMB, dice(seed + i * 11)) })
+    rock(s, turned([Math.cos(a) * d, high * heaped(Math.min(1, d / r), seed, a) + 0.1 * lumps([Math.cos(a) * d, 0, Math.sin(a) * d], 0.6, seed) - 0.12 + k * 0.45, Math.sin(a) * d], a, dice(i) * 3), [k * 1.25, k * 0.9, k], seed + i, { net: [6, 4], stuff: ALP.soil, faces: 4, base: mix3(HEAP, CRUMB, dice(seed + i * 11)) })
   }
 }
 export const HILLS: readonly Prop[] = [[2.3, 1.55], [1.8, 1.15], [2.8, 1.35]].map(([r, h], i) => ({
@@ -56,7 +55,7 @@ function mushroom(s: Sink, o: V3, high: number, wide: number, lean: number, seed
   net(s, segs, fine ? 9 : 3, cap, { round: true, stuff: ALP.skin, colour: (u, v) => mix3(mix3(TAN, CAP, rise(0.05, 0.5, v)), PALE, 0.35 * rise(0.75, 1, v) + 0.08 * Math.sin(u * 90)) })
   // From the rim back up to the stalk: gills.
   net(s, fine ? 44 : 9, fine ? 3 : 1, (u, v) => { const p = cap(u, 1 - v * 0.86); return [p[0], lerp(cap(u, 1)[1], top[1] + wide * 0.2, rise(0, 1, v)) - (fine ? 0.045 * wide * (Math.round(u * 44) % 2) * Math.sin(Math.PI * Math.min(1, v + 0.1)) : 0), p[2]] },
-    { round: true, stuff: ALP.skin, turn: true, colour: (u) => mul(PALE, Math.round(u * 44) % 2 ? 0.98 : 0.66) as RGB })
+    { round: true, stuff: ALP.skin, colour: (u) => mul(PALE, Math.round(u * 44) % 2 ? 0.98 : 0.66) as RGB })
 }
 export const MUSHROOMS: readonly Prop[] = [[1.5, 0.95, 0.12], [1.15, 0.62, 0.2], [1.8, 1.15, 0.24], [0.8, 0.4, 0.05]].map(([h, w, l], i) => ({
   id: `alp.mushroom.${i}`, draw: (s) => mushroom(s, [0, -0.1, 0], h!, w!, l!, i * 2.3 + 1, true), far: (s) => mushroom(s, [0, -0.1, 0], h!, w!, l!, i * 2.3 + 1, false),
@@ -116,6 +115,28 @@ export function thistleAt(site: Site, x: number, z: number, nth: number, yaw: nu
   return PLANTS[nth]!.heads.map(({ at, r }) => add(add(add(f.o, f.x, at[0] * size), f.y, (at[1] + r * 1.15) * size), f.z, at[2] * size))
 }
 
+// ---- where it closes over him
+
+const FRESH: RGB = [0.36, 0.52, 0.15], RIPE: RGB = [0.6, 0.57, 0.26]
+/** A tuft that has grown too tall for itself and bows over the path, along +z: blades, and between them stems with an ear that hangs. */
+function bower(s: Sink, seed: number, many: number, fine: boolean): void {
+  for (let i = 0; i < many; i++) {
+    const k = seed + i * 3.7, a = (dice(k) - 0.5) * 1.1, long = 12.5 + 5.5 * dice(k + 1), c = Math.sin(a), n = Math.cos(a), o: V3 = [1.6 * (dice(k + 2) - 0.5), -0.2, 0.9 * (dice(k + 3) - 0.5)], ear = i % 5 === 0, tint = mix3(FRESH, RIPE, ear ? 0.8 : 0.55 * dice(k + 4))
+    const at = (v: number): V3 => { const out = long * (0.07 * v + 0.63 * v ** 2.2), up = long * (0.8 * v - 0.36 * v ** 2.7); return [o[0] + c * out, o[1] + up, o[2] + n * out] }
+    const steps = fine ? 11 : 5, wide = ear ? 0.045 : 0.13 + 0.09 * dice(k + 5)
+    strip(s, Array.from({ length: steps + 1 }, (_, j) => at(j / steps)), (v) => wide * (ear ? 1 : Math.min(1, 0.35 + v * 3) * (1 - v ** 3)), (v) => mul(mix3(tint, RIPE, 0.35 * v), 0.72 + 0.4 * v) as RGB, ear ? ALP.stalk : ALP.leaf, [n, 0.25 * (dice(k + 6) - 0.5), -c])
+    if (ear && fine) for (let j = 0; j < 26; j++) { const v = 0.84 + 0.16 * (j / 26), q = at(v), w = j * 2.4; strip(s, [q, add(q, [Math.cos(w) * 0.2, -0.2, Math.sin(w) * 0.2]), add(q, [Math.cos(w) * 0.26, -0.46, Math.sin(w) * 0.26])], (t) => 0.055 * Math.sin(Math.PI * Math.min(1, 0.25 + t * 0.75)), () => mix3(RIPE, [0.5, 0.34, 0.3], 0.5 * dice(j + k)), ALP.straw, [-Math.sin(w), 0, Math.cos(w)]) }
+  }
+}
+const BOWERS: readonly Prop[] = [5, 41, 83].map((n, i) => ({ id: `alp.bower.${i}`, draw: (s) => bower(s, n, 13, true), far: (s) => bower(s, n, 7, false), plain: 38, seen: 130 }))
+/** From both sides, so that they cross over his head. */
+function bowers(site: Site, from: number, to: number): void {
+  for (let s = from, i = 0; s < to; s += 1.15, i++) {
+    const side = i % 2 ? 1 : -1, h = on(site, s, side * (3.5 + 0.8 * dice(i)))
+    site.put(BOWERS[i % 3]!, h.at[0], h.at[2], { yaw: h.yaw + (side > 0 ? Math.PI : 0) + 0.5 * (dice(i + 3) - 0.5), size: (0.86 + 0.26 * dice(i + 7)) * (Math.min(s - from, to - s) < 6 ? 0.8 : 1) })
+  }
+}
+
 // ---- what somebody has lost, or let fall
 
 /** A buzzard's feather, four metres long, brown with darker bars, its shaft ivory. It has come down with its quill first and stands a little in the turf. */
@@ -127,7 +148,7 @@ function feather(s: Sink, fine: boolean): void {
     // Its barbs point to the tip, and here and there they have come apart.
     const torn = fine ? 0.16 * Math.max(0, hills(v * 13, side + 4, 61) - 0.35) : 0, k = u * w
     return [o[0] + k * (0.75 + torn * 3), o[1] + 0.34 * k * (1 - 0.6 * k) - 0.05 * u, o[2] + side * k * (1 - torn)]
-  }, { stuff: ALP.feather, turn: side < 0, colour: (u, v) => { const bar = 0.5 + 0.5 * Math.sin((v + u * 0.05) * 40); return mix3(mix3([0.62, 0.5, 0.36], [0.33, 0.23, 0.15], rise(0.45, 0.7, bar)), [0.72, 0.65, 0.54], v < 0.2 ? 0.8 * (1 - v / 0.2) : 0.25 * u * (1 - bar)) } })
+  }, { stuff: ALP.feather, turn: side > 0, colour: (u, v) => { const bar = 0.5 + 0.5 * Math.sin((v + u * 0.05) * 40); return mix3(mix3([0.62, 0.5, 0.36], [0.33, 0.23, 0.15], rise(0.45, 0.7, bar)), [0.72, 0.65, 0.54], v < 0.2 ? 0.8 * (1 - v / 0.2) : 0.25 * u * (1 - bar)) } })
 }
 export const FEATHER: Prop = { id: 'alp.feather', draw: (s) => feather(s, true), far: (s) => feather(s, false) }
 
@@ -186,34 +207,6 @@ function twig(s: Sink, seed: number): void {
 }
 export const TWIGS: readonly Prop[] = [3, 17].map((n, i) => ({ id: `alp.twig.${i}`, draw: (s) => twig(s, n) }))
 
-// ---- the mole itself
-
-/** `high`: how much of the newest hill is there, 0 to 1; `heave`: the tick of its last push; `still`: for how long nobody has moved near it. */
-interface MoleMe { high: number; heave: number; still: number }
-/** The newest hill grows, in jerks, with the crumbs rolling down it, as long as whoever is near keeps still. A wheel on the turf, and nobody is at home. */
-function mole(site: Site, at: V3): void {
-  site.actor<MoleMe>({
-    id: 'alp.mole', at, wakes: 45, seen: 60, begin: () => ({ high: 0.35, heave: -99, still: 0 }),
-    step(me, s) {
-      const quiet = Math.abs(s.ride.v) < 0.6 && !s.fall && Math.hypot(s.ride.at[0] - at[0], s.ride.at[2] - at[2]) < 26
-      me.still = quiet ? me.still + 1 : 0
-      if (me.still > 50 && s.tick - me.heave > 38 && me.high < 1) {
-        me.heave = s.tick
-        me.high = Math.min(1, me.high + 0.11)
-        say(s, 'alp-heaves', 1, at, 0.8)
-      }
-    },
-    draw(me, s, st) {
-      const t = (st.tick - me.heave) / 60, k = me.high - 0.11 * Math.max(0, 1 - t * 5) + 0.05 * Math.exp(-t * 5) * Math.sin(t * 26), r = 1.1 + 0.8 * k
-      hill(s, r, 1.25 * k, 88, true, at)
-      if (t < 1.1) for (let i = 0; i < 9; i++) {
-        const a = dice(i * 3 + me.heave) * TAU, out = 0.2 + (0.6 + 1.2 * dice(i + me.heave)) * t, y = Math.max(0.08, 1.25 * k + (2.1 + dice(i)) * t - 7 * t * t), q = 0.08 + 0.1 * dice(i * 7)
-        rock(s, turned([at[0] + Math.cos(a) * out, at[1] + y, at[2] + Math.sin(a) * out], t * 9, t * 7), [q, q, q], i, { net: [6, 4], stuff: ALP.soil, mossy: 0, base: CRUMB, faces: 3 })
-      }
-    },
-  })
-}
-
 /** All of it, each thing where somebody or something has left it. What sits on the thistles, and where whoever is on his way across the path goes, it gives back. */
 export function wild(site: Site): { seats: V3[] } {
   const put = (prop: Prop, s: number, right: number, how: { yaw?: number; size?: number; up?: number; tilt?: readonly [number, number] } = {}): V3 => {
@@ -229,6 +222,7 @@ export function wild(site: Site): { seats: V3[] } {
   put(TWIGS[0]!, 958, 3.4, { yaw: 1.1 })
   put(TWIGS[1]!, 1006, -3.7, { yaw: -0.7 })
   put(TWIGS[0]!, 1016, 5.6, { yaw: 2.6, size: 0.8 })
+  bowers(site, 614, 660)
   // It had come this far when the cord gave.
   put(HAY[2]!, 902, 1.8, { yaw: 0.4 })
   put(HAY[1]!, 909, -2.6, { yaw: 1.9 })
@@ -239,7 +233,6 @@ export function wild(site: Site): { seats: V3[] } {
   put(SHOE, 353, -5, { yaw: 0.9, tilt: [0.16, 0.5], up: 0.3 })
   // A mole goes about under the turf, and its hills follow it.
   for (const [i, [s, right, k]] of ([[1486, -9.5, 1], [1493, -7.2, 0.86], [1499, -10.4, 1.1], [1503.5, -6.4, 0.8], [1509, -3.9, 0.72]] as const).entries()) put(HILLS[i % 3]!, s, right, { yaw: i * 2, size: k })
-  mole(site, on(site, 1513.5, -8.2).at)
   // Thistles on the wind's side, where no cow has eaten them.
   const seats = ([[1448, 9.4, 0, 0.4], [1455, 12.6, 2, 1.7], [1459, 8.6, 1, 2.9], [1467, 11.2, 0, 4.4], [1474, 9, 2, 5.2]] as const).flatMap(([s, right, nth, yaw]) => { const h = on(site, s, right).at; return thistleAt(site, h[0], h[2], nth, yaw, 0.92) })
   for (const [s, right, nth] of [[1120, 10.5, 1], [736, 9.8, 0]] as const) { const h = on(site, s, right).at; thistleAt(site, h[0], h[2], nth, s) }

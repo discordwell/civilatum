@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest'
+import { box, hex, Sink, stamp, tube, turned, WORLD, type V3 } from '../../../deadwatch/ending/mesh'
+import { ALP } from '../../alp/stuff'
+import { STEP } from '../gpu'
+import { axes, LAID } from './axes'
+
+// The axes are read off the order in which the drawing tools put their corners down. Whoever changes that order sees nothing break but the grain of all timber.
+
+const read = (draw: (s: Sink) => void) => {
+  const s = new Sink()
+  draw(s)
+  const d = axes(s.data, s.n)
+  return Array.from({ length: s.n / 10 }, (_, i) => ({ along: d[i * LAID]! / STEP, across: d[i * LAID + 1]! / STEP, long: d[i * LAID + 2]! / STEP, wide: d[i * LAID + 3]! / STEP, own: d[i * LAID + 4]!, at: [...s.data.subarray(i * 10, i * 10 + 3)] as unknown as V3 }))
+}
+const wood = hex(0x8f8171)
+
+describe('how a thing lies on its own axes', () => {
+  for (const bevel of [0, 0.045]) for (const yaw of [0, 0.7]) it(`grain runs along a beam${bevel ? ' with worn edges' : ''}, turned by ${yaw}, and rings are on its two ends`, () => {
+    const f = turned([3, 2, 1], yaw, 0.2), all = read((s) => { s.bevel = bevel; box(s, f, [1, 0.5, 6], wood, ALP.beam) }), ends = all.filter((c) => c.long < 0)
+    // An end is its face, and with worn edges the two of them that are laid beside it.
+    expect(ends).toHaveLength(bevel ? 36 : 12)
+    const z = (c: (typeof all)[number]): number => (c.at[0] - 3) * f.z[0] + (c.at[1] - 2) * f.z[1] + (c.at[2] - 1) * f.z[2]
+    for (const c of ends) expect(Math.abs(z(c))).toBeGreaterThan(5.9)
+    // From one end to the other, whichever it begins at: but the same one all round.
+    const sides = all.filter((c) => c.long > 0), way = Math.sign((sides[0]!.along - 6) * z(sides[0]!))
+    for (const c of sides) expect(c.along).toBeCloseTo(6 + way * z(c), 1)
+    expect(new Set(all.map((c) => c.own)).size).toBe(1)
+  })
+  it('goes along a trunk from ring to ring and once round it, and its lids are ends with the heart in the middle', () => {
+    const all = read((s) => tube(s, [[0, 2], [3, 1.5], [9, 1]].map(([y, r]) => ({ o: [0, y!, 0] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: r!, rz: r! })), { c: wood, stuff: ALP.bark, segs: 16 }))
+    const skin = all.filter((c) => c.long > 0), lids = all.filter((c) => c.long < 0)
+    expect(lids.length).toBe(16 * 3 * 2)
+    for (const c of skin) expect(c.along).toBeCloseTo(c.at[1], 0)
+    for (const c of skin) expect(c.wide).toBeLessThan(0)
+    expect(Math.max(...skin.map((c) => c.across))).toBeCloseTo(-skin[0]!.wide, 1)
+    for (const c of lids) expect(Math.hypot(c.along, c.across)).toBeCloseTo(Math.hypot(c.at[0], c.at[2]), 1)
+  })
+  it('is the same for a part that is stamped, and says nothing of what is not of the alp', () => {
+    const part = new Sink()
+    box(part, WORLD, [4, 0.2, 1], wood, ALP.board)
+    const all = read((s) => { stamp(s, part, turned([5, 5, 5], 1)); box(s, WORLD, [1, 1, 1], wood, 30) })
+    expect(all.slice(0, 36).filter((c) => c.long < 0)).toHaveLength(12)
+    expect(all.slice(36).every((c) => !c.long && !c.wide)).toBe(true)
+  })
+})

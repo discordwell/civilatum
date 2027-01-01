@@ -79,7 +79,7 @@ const between = (a: V3, b: V3, u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1]
 const TAU = Math.PI * 2
 
 /** The jumps: which square's hopper, when, and which way. Plain JSON. */
-interface LifeMe { tick: number; at: V3; v: number; gone: { key: number; tick: number; from: V3; way: number }[] }
+interface LifeMe { tick: number; at: V3; /** It is dark, and whoever flies by day sleeps. */ sleeps?: boolean; gone: { key: number; tick: number; from: V3; way: number }[] }
 const GONE = 60 * 24, FLIES = 74
 
 export function life(): Actor<LifeMe> {
@@ -106,21 +106,22 @@ export function life(): Actor<LifeMe> {
     pen.put(f, (n) => (n === 'wingR' ? -beat : n === 'wingL' ? beat : n === 'belly' ? { ...f, o: atIn(f, [-0.16, 0.42, 0]), x: unit(add(f.x, f.y, 0.22 * Math.sin(now * (flies ? 4 : 13) + who))) } : 0), who)
   }
   function butterfly(me: LifeMe, sq: Square, who: number, now: number): void {
-    const { from, to, u, sits, slot } = trip(sq, who + 40, now, 7 + 4 * dice(who + sq.seed + 3), 3.1), up = shy(me, to.at, 5.5), n = (who + sq.seed) % flies.length, pen = flies[n]!, size = [0.95, 1.15, 1.35][n]!
-    const goes = u < 1 || up > 0.03, k = smooth(u), t = now + who * 3
+    const { from, to, u, sits, slot } = trip(sq, who + 40, me.sleeps ? 5 : now, 7 + 4 * dice(who + sq.seed + 3), 3.1), up = shy(me, to.at, 5.5), n = (who + sq.seed) % flies.length, pen = flies[n]!, size = [0.95, 1.15, 1.35][n]!
+    const goes = !me.sleeps && (u < 1 || up > 0.03), k = me.sleeps ? 1 : smooth(u), t = now + who * 3
     // They fly as if somebody changed his mind for them, four times a second.
     const strays: V3 = [Math.sin(t * 3.1) + 0.6 * Math.sin(t * 7.3), 0.7 * Math.sin(t * 5.3) + 0.5 * Math.abs(Math.sin(t * 11)), Math.cos(t * 2.7) + 0.6 * Math.sin(t * 6.1)], loose = goes ? 4 * k * (1 - k) * (u < 1 ? 1 : 0) + up : 0
     const o = add(add(between(from.at, to.at, k), strays, 0.62 * loose), [0, 1, 0], 2.3 * 4 * k * (1 - k) * +(u < 1) + 2.4 * up - 0.42 * size), turn = goes ? 0.7 * Math.sin(t * 2.3) : 0
     const line: V3 = u < 1 ? [to.at[0] - from.at[0] + 0.01, 0.25, to.at[2] - from.at[2]] : [Math.cos(slot * 2.4), 0.18, Math.sin(slot * 2.4)], c = Math.cos(turn), z = Math.sin(turn)
     const f = sizedBy(framed(o, [line[0] * c - line[2] * z, line[1], line[0] * z + line[2] * c], [0, 1, 0]), size)
     // In the sun it opens and shuts, slowly, and now and then it stays open for a while.
-    const open = goes ? 0.35 + 1.05 * Math.sin(now * 38 + who) : 0.62 + 0.72 * Math.sin(sits * 1.5 - 1.2) * (Math.sin(sits * 0.7) > -0.4 ? 1 : 0.15)
+    const open = me.sleeps ? 1.42 : goes ? 0.35 + 1.05 * Math.sin(now * 38 + who) : 0.62 + 0.72 * Math.sin(sits * 1.5 - 1.2) * (Math.sin(sits * 0.7) > -0.4 ? 1 : 0.15)
     pen.put(f, (b) => (b === 'foreR' ? -open : b === 'foreL' ? open : b === 'hindR' ? -open * 0.9 + 0.04 : b === 'hindL' ? open * 0.9 - 0.04 : 0), who)
   }
   /** Fifteen seconds of a ladybird: up the blade, to its very tip; there she turns round, opens her coat, and goes. Or she does not: then she lies on her back in the grass for a while. */
   const TURN = 15
-  function ladybird(me: LifeMe, sq: Square, now: number): void {
-    const s = now + sq.seed * 3.7, slot = Math.floor(s / TURN), t = s - slot * TURN, on = (k: number): 0 | 1 => (dice(k * 7 + sq.seed) < 0.5 ? 0 : 1), a = on(slot), b = on(slot + 1), feet = sq.blades!, does = a !== b
+  function ladybird(me: LifeMe, sq: Square, day: number): void {
+    // At night she sits half way up.
+    const now = me.sleeps ? 3 - sq.seed * 3.7 : day, s = now + sq.seed * 3.7, slot = Math.floor(s / TURN), t = s - slot * TURN, on = (k: number): 0 | 1 => (dice(k * 7 + sq.seed) < 0.5 ? 0 : 1), a = on(slot), b = on(slot + 1), feet = sq.blades!, does = a !== b
     const up = t < 5.6 ? smooth(t / 5.6) * 0.985 : t < 7.6 ? 0.985 : 0, sway = 0.07 * Math.sin(now * 1.3 + sq.seed), off = t - 7.6, whips = off > 0 && off < 2.5 ? 0.6 * Math.exp(-off * 1.9) * Math.cos(off * 13) : 0
     const curves = [0, 1].map((k) => (k === a && up ? 0.22 + 1.25 * up * up + sway * (1 + up) + (t > 5.6 ? 0.05 * Math.sin(now * 9) : 0) : 0.22 + sway + (k === a ? 0.35 * whips : 0)))
     const lines = feet.map((foot, k) => {
@@ -183,11 +184,11 @@ export function life(): Actor<LifeMe> {
   }
   return {
     id: 'alp.life', at: [0, 0, 0], wakes: 1e5, seen: 1e5, roams: true,
-    begin: () => ({ tick: 0, at: [0, 0, 0], v: 0, gone: [] }),
+    begin: () => ({ tick: 0, at: [0, 0, 0], sleeps: false, gone: [] }),
     step(me, s: State, w) {
       world = w
       const him = s.fall?.him.at ?? s.ride.at
-      Object.assign(me, { tick: s.tick, at: [him[0], him[1], him[2]], v: s.ride.v })
+      Object.assign(me, { tick: s.tick, at: [him[0], him[1], him[2]], sleeps: (s.night ?? 0) > 0.55 })
       makes(me, w, s.tick < 2)
       if (s.tick % 3) return
       me.gone = me.gone.filter((g) => s.tick - g.tick < GONE || Math.hypot(g.from[0] - him[0], g.from[2] - him[2]) < 50)
@@ -208,7 +209,8 @@ export function life(): Actor<LifeMe> {
         round(me, w, (sq, key, near) => {
           const n = sq.perches.length
           if (n > 2) {
-            for (let k = 0; k < (near ? Math.min(4, Math.ceil(n / 7)) : 1); k++) bee(me, sq, k, now)
+            // The bees are at home then; the butterflies hang shut on the flower where the evening has found them.
+            if (!me.sleeps) for (let k = 0; k < (near ? Math.min(4, Math.ceil(n / 7)) : 1); k++) bee(me, sq, k, now)
             for (let k = 0; k < Math.min(near ? 2 : 1, Math.floor((n + 4 * dice(sq.seed + 31)) / 11)); k++) butterfly(me, sq, k, now)
           }
           if (sq.blades) ladybird(me, sq, now)

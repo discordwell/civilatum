@@ -5,9 +5,11 @@
 // Claude rushes (guestRush) and viewers rise a fifth; the guest's lines want answers in time, and each one left on read
 // costs interest and cuts the call short. The guests take turns, one event at a time.
 import { GUEST_EVENT_CHAT } from '../../../content/chat'
-import { GUESTS, GUEST_PARTS, ROSTER } from '../../../content/mail'
+import { NEUTRAL_BYE } from '../../../content/after'
+import { GUESTS, GUEST_PARTS, NEUTRAL, ROSTER } from '../../../content/mail'
 import type { GuestId, GuestLine, GuestSaid } from '../../../content/mail'
 import { TIERS } from '../../../builds/ladder'
+import { afterwards } from '../../afterwards'
 import type { GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
 import { AUDIENCE, bump, fanBonusTonight, feedAudience, openMoment } from '../audience'
@@ -29,9 +31,6 @@ const T = GUESTS_TUNING
 /** The last clock second at which a guest writes. */
 const lastInvite = (): number => CLOCK.liveSec - T.inviteFits
 
-/** Too late for a visit today, or the day has had something else: whoever's meter fills now comes tomorrow. */
-export const noneToday = (s: GameState): boolean => s.clock.sec > lastInvite() || hadToday(s)
-
 /** At this pace the meter is full while a guest can still write today: the day is theirs, and nothing else of its kind comes. */
 export function writesToday(s: GameState): boolean {
   const g = s.guests
@@ -47,7 +46,7 @@ const perGuest = (): Record<GuestId, number> =>
   Object.fromEntries(ROSTER.map((g) => [g.id, 0])) as Record<GuestId, number>
 
 const LINE_BY_ID: Record<string, GuestLine> = Object.fromEntries(
-  Object.values(GUEST_PARTS).flatMap((p) => [...p.hello, ...p.lines]).map((l) => [l.id, l]),
+  [...NEUTRAL, ...Object.values(GUEST_PARTS).flatMap((p) => [...p.hello, ...p.lines])].map((l) => [l.id, l]),
 )
 
 /**
@@ -79,8 +78,16 @@ export const offStream = (s: GameState): number => clamp(s.guests.offSec / T.off
 
 /** The meter's fill a live second, now. */
 export function meterRate(s: GameState): number {
+  if (afterwards(s)) return T.fillPerSec // there is nothing any more that he should be at
   const stalled = stalledForMoney(s) ? T.stalledPerSec : 0
   return T.fillPerSec + T.behindPerSec * behindPace(s) + T.offPerSec * offStream(s) + stalled
+}
+
+/** In how many days whoever is next calls in, at this pace: 0 today. A meter that is full too late for a visit brings them first thing on the next one. */
+export function daysToNext(s: GameState): number {
+  const full = s.clock.sec + (100 - s.guests.meter) / meterRate(s)
+  const day = Math.floor(full / CLOCK.liveSec)
+  return Math.max(hadToday(s) ? 1 : 0, full - day * CLOCK.liveSec > lastInvite() ? day + 1 : day)
 }
 
 /** The line a guest is waiting on an answer to, with its words. Chat draws it; the call tile shows it. */
@@ -100,6 +107,7 @@ export function farewell(s: GameState): GuestSaid | null {
 }
 
 const byeOf = (s: GameState, guest: GuestId): GuestSaid => {
+  if (afterwards(s)) return { ...NEUTRAL_BYE, guest }
   const bye = GUEST_PARTS[guest].bye
   return bye[(Math.max(1, s.guests.came[guest]) - 1) % bye.length]!
 }
@@ -282,6 +290,12 @@ function nextLine(s: GameState): GuestLine {
     v.hello = true
     return part.hello[(g.came[v.guest] - 1) % part.hello.length]!
   }
+  if (afterwards(s)) {
+    // Of all of them together: nobody asks what another one has just asked.
+    const said = Object.values(g.said).reduce((a, b) => a + b, 0)
+    g.said[v.guest]++
+    return { ...NEUTRAL[said % NEUTRAL.length]!, guest: v.guest }
+  }
   return part.lines[g.said[v.guest]++ % part.lines.length]!
 }
 
@@ -325,7 +339,7 @@ export function startVisit(
   g.next = nextGuest(g)
   // A smaller channel is brought less, by the root of its size: a stream nobody watches is no way to live off guests.
   const credit = Math.round((o.credit * Math.min(1, Math.sqrt(s.audience.fans / AUDIENCE.startFans))) / 500) * 500
-  giftCredit(s, credit)
+  if (credit > 0) giftCredit(s, credit)
   bump(s, o.interest)
   feedAudience(s, { guests: true })
   fanBonusTonight(s, T.fanBonus)

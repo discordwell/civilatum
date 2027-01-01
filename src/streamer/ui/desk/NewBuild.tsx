@@ -20,6 +20,7 @@ const LIGHTS: Record<TitleBuild, [string, string]> = {
   mouseGame: ['#f2bb00', '#3f68b8'],
   bigCheeseBeta: ['#ffc62e', '#189ff0'],
   bigCheese: ['#ffc22c', '#e8433c'],
+  alp: ['#ffc98a', '#5f8fd6'],
 }
 
 /** The game whose title is up, or null. */

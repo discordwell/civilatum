@@ -50,7 +50,7 @@ float banks(sampler2D hills, vec2 at, float lod){
   float r=length(at), much=smoothstep(1500.,6500.,r);
   if(much<=0.) return 0.;
   vec2 h=textureLod(hills,at/21000.+.37,lod).rg;
-  return much*(330.*max(h.x-.22,0.)*(.35+h.x));
+  return much*(340.*max(h.x-.16,0.)*(.35+h.x)+34.*(1.+sin(at.x*.00113+1.)*sin(at.y*.00137)));
 }
 `
 const THROUGH = `
@@ -139,7 +139,8 @@ void main(){
   float a=eye.y>TOP?(d.y<-1e-4?(TOP-eye.y)/d.y:d.y<.05?1500.:-1.):0.;
   if(a<0.||d.y>.06&&eye.y>TOP) return;
   float b=min(d.y<0.?min((LOW-9.-eye.y)/min(d.y,-1e-5),FAR_):d.y>1e-4?max((TOP-eye.y)/d.y,0.):FAR_,1500.);
-  float dither=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+  // Not the same start for all of them, or one saw the steps; and not too different, or one saw that.
+  float dither=.55+.45*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
   vec2 off=eye.xz+alpDrift.xy;
   vec3 sun=discNight.xyz;
   float c=dot(d,sun);
@@ -149,35 +150,38 @@ void main(){
   float T=1., t=a, mean=0., got=0.;
   float slope=max(-d.y,0.)+.85;
   // Whoever is in it himself sees white all round: the light there comes from everywhere, a little more from above and from where the sun is.
-  float in0=smoothstep(3.,-5.,eye.y-LOW-heave(off)-textureLod(hills,off*ALP_SEA.z,1.5).r*2.*ALP_SEA.y);
-  vec3 white=alpHollow.rgb*(1.15+.25*d.y)+alpCrest.rgb*(.2+.07*d.y+.3*pow(.5+.5*c,4.));
+  float in0=1.-smoothstep(-5.,3.,eye.y-LOW-heave(off)-textureLod(hills,off*ALP_SEA.z,1.5).r*2.*ALP_SEA.y);
+  vec3 white=alpHollow.rgb*(1.05+.7*d.y)+alpCrest.rgb*(.24+.2*d.y+.34*pow(.5+.5*c,5.));
+  float high_=smoothstep(.2,.55,sun.y)*(1.-discNight.w);
+  float billow=.9;
   bool fresh=true; // it has just come into a cloud: how high that lies among the others is asked once
-  float wide_=0., fold_=0.;
+  float wide_=0., fold_=0., turned=1.;
   for(float i=0.;i<steps&&t<b;i++){
     vec3 p=vec3(off.x+d.x*t,eye.y+d.y*t,off.y+d.z*t);
     float least=1.1+t*.0085, lod=log2(max(t*sizes.z*1.5/2.34,least*.32));
     vec2 q=p.xz*ALP_SEA.z;
     vec2 hb=textureLod(hills,q,max(lod,0.)).rg;
-    float top_=LOW+heave(p.xz)+hb.x*2.*ALP_SEA.y, over=p.y-top_, thin=1.;
+    float top_=LOW+heave(p.xz)+hb.x*2.*ALP_SEA.y, over=p.y-top_, thin=1., ragged=0.;
     vec2 here=eye.xz+d.xz*t;
     float r=length(here), most=1e4;
     if(alpDrift.z>0.&&r>150.&&r<400.){
       float along, e=alpEdge(here,along), w=abs(e)<75.?alpWisp(e,along):0.;
       // Where one stands up at the edge it does so steeply, and nobody jumps over it.
-      if(abs(e)<75.&&alpTongue(along)>.03) most=max(6.,t*.03);
+      if(abs(e)<48.&&p.y<36.&&alpTongue(along)>.08) most=max(9.,t*.045)*max(76./steps,1.);
       if(w>.01){
         // It climbs the rock, and the higher it gets the less of it there is.
         float up=min(w*1.3,1.)*(70.-hb.x*2.*ALP_SEA.y-heave(p.xz));
         thin=1.-.9*clamp((p.y-top_)/14.,0.,1.);
-        top_+=max(up,0.); over=p.y-top_;
+        top_+=max(up,0.); over=p.y-top_; ragged=w;
       }
     }
     // Where it boils its edge is torn.
     float near_=1.-smoothstep(260.,1100.,t);
-    if(near_>0.&&over<6.&&T>.12){
+    if(near_>0.&&over<6.+12.*ragged&&T>.12){
       vec3 w=vec3(p.x,p.y*1.15,p.z);
-      float f=textureLod(fleece,w/57.+vec3(0.,-time*.006,0.),max(lod-1.,0.)).r*.65+(t<420.?textureLod(fleece,w/17.+vec3(time*.004,-time*.013,0.),max(lod+.6,0.)).r*.35:.17);
-      over+=(.56-f)*(4.+9.*hb.y)*near_;
+      float f=textureLod(fleece,w/57.+vec3(0.,-time*.006,0.),max(lod-1.,0.)).r*.6+(t<420.?textureLod(fleece,w/17.+vec3(time*.004,-time*.013,0.),max(lod+.6,0.)).r*.4:.19);
+      if(t<230.) f+=(textureLod(fleece,w/6.1+vec3(time*.01,-time*.02,0.),max(lod+1.6,0.)).r-.48)*.26*(1.-t/230.);
+      over+=(.56-f)*(4.+9.*hb.y+34.*ragged)*near_;
     }
     if(over>0.){
       fresh=true;
@@ -187,7 +191,7 @@ void main(){
     }
     // The deeper in, the longer its steps: nothing is as sharp there.
     float into=-over, by=least*(1.+.5*min(into,7.)*.3+.6*dither*step(i,1.));
-    float dens=(.115*smoothstep(0.,5.,into)+.006)*thin;
+    float dens=(.12*smoothstep(0.,4.6,into)+.006)*thin;
     vec4 s=textureLod(through,q,max(lod,0.));
     // How much of it the sun has come through, down here.
     float away=top_-p.y, thick=away<3.?mix(s.x,s.y,clamp(away/3.,0.,1.)):away<8.?mix(s.y,s.z,(away-3.)/5.):mix(s.z,s.w,min((away-8.)/10.,1.4));
@@ -196,13 +200,26 @@ void main(){
     if(fresh){
       fresh=false;
       wide_=textureLod(hills,q,5.5+max(lod-4.,0.)).r*2.*ALP_SEA.y+LOW+heave(p.xz); fold_=textureLod(hills,q,3.+max(lod-2.,0.)).r*2.*ALP_SEA.y+LOW+heave(p.xz);
+      // A high sun gets through everywhere on top. What gives them a form then is which way a slope looks.
+      if(high_>0.){
+        float e=7.+t*.012, l=log2(e*.5/2.34+1.);
+        vec2 g=(vec2(textureLod(hills,q+vec2(e,0.)*ALP_SEA.z,l).r,textureLod(hills,q+vec2(0.,e)*ALP_SEA.z,l).r)-textureLod(hills,q,l).r)*2.*ALP_SEA.y/e;
+        turned=mix(1.,.3+.85*smoothstep(-.1,1.,dot(normalize(vec3(-g.x*1.5,1.,-g.y*1.5)),sun)),high_);
+      }
     }
     float open_=clamp(.55+(p.y-wide_)*.042,0.,1.)*clamp(.8+(p.y-fold_)*.075,.3,1.15);
-    vec3 lit=alpCrest.rgb*(once*exp(-thick)+.55*often*exp(-thick*.32)+.3*always*exp(-thick*.1))*(.22+.14*min(open_*1.4,1.));
+    vec3 lit=alpCrest.rgb*(once*exp(-thick)+.55*often*exp(-thick*.32)+.3*always*exp(-thick*.1))*(.22+.14*min(open_*1.4,1.))*turned;
     vec3 dim=mix(alpDeep.rgb,alpHollow.rgb,open_*exp(-into*.05));
-    dens+=.05*in0*thin;
+    float wool=1.;
+    if(in0>0.){
+      // Billows go by, thicker and thinner, so that the eye has something to hold on to.
+      float f=textureLod(fleece,vec3(p.x,p.y*1.6,p.z)/230.+time*vec3(.003,-.004,.002),0.).r*.68+textureLod(fleece,vec3(p.x,p.y*1.4,p.z)/71.+time*vec3(.006,-.009,.003),0.).r*.32;
+      f=smoothstep(.3,.68,f);
+      wool=.32+1.*f; billow+=(wool-billow)*T*.16;
+      dens=mix(dens,.004+.17*f*f,in0);
+    }
     float gone=1.-exp(-dens*by);
-    sum+=T*gone*mix(lit+dim,white*(in0>0.?.82+.36*textureLod(fleece,vec3(p.x,p.y*1.4,p.z)/67.+time*vec3(.003,-.006,.002),1.5).r:1.),in0*exp(-max(t-20.,0.)*.012));
+    sum+=T*gone*mix(lit+dim,white*wool,in0*exp(-max(t-20.,0.)*.012));
     mean+=T*gone*t; got+=T*gone;
     T*=1.-gone;
     if(T<.015) break;
@@ -210,7 +227,7 @@ void main(){
     if(t>b) break;
   }
   // Far away nobody sees into it: from here on it is a landscape, and one looks for where it is met.
-  if(T>.02&&t<FAR_&&d.y<.075){
+  if(T>.02&&d.y<.075){
     // Everybody from the same distance: what had made the near ones smooth would fray the edges here.
     t=max(min(t,b),60.);
     float before_=t;
@@ -244,6 +261,8 @@ void main(){
       mean+=T*FAR_; got+=T; sum+=T*(alpCrest.rgb*.3*(.8*often+.3+.35*once)+alpHollow.rgb*.75); T=0.;
     }
   }
+  // Nobody looks out of a cloud.
+  if(in0>0.){ float shut=T*in0*.98; sum+=shut*white*billow; mean+=shut*60.; got+=shut; T-=shut; }
   if(d.y<0.&&T>.0){
     // Below all of it is more of it.
     sum+=T*mix(mix(alpDeep.rgb,alpHollow.rgb,.35),white,in0); mean+=T*min(b,FAR_); got+=T; T=0.;
@@ -254,6 +273,7 @@ void main(){
     float lost=1.-exp(-max(r-200.,0.)*.000085*(.4+alpPeakSky.w));
     float s_=max(c,0.);
     sum=mix(sum,alpSky(vec3(d.x,.012,d.z))*mix(vec3(.7,.79,1.03),vec3(1.),s_*s_*s_*s_)*got,lost);
+    sum=mix(sum,alpFoot(d)*got,smoothstep(2600.,15000.,r)*.95);
   }
   color=vec4(sum,T);
 }`
@@ -315,7 +335,7 @@ export function sea(gl: GL) {
       made = { hills, through, fleece, march, light, frame }
     },
     /** The clouds as this eye sees them, at half the size. `sun`: where the light comes from that one sees; `before`: the picture before this, if it says anything about this one. False where there are none. */
-    look(rays: readonly number[], sun: V3, w: number, h: number, steps = 56, before?: Before): boolean {
+    look(rays: readonly number[], sun: V3, w: number, h: number, steps = 72, before?: Before): boolean {
       if (!made || !picture) return false
       const { hills, through, fleece, march, light, frame } = made, key = sun.map((v) => v.toFixed(2)).join()
       if (key !== lit) {

@@ -30,23 +30,13 @@ export function net(s: Sink, nu: number, nv: number, at: (u: number, v: number) 
 /** Noise in space, -1 to 1: hills in three planes, so that it runs round a thing without a seam. */
 export const lumps = (p: V3, wide: number, seed: number): number => (hills(p[0] / wide + 3.1, p[1] / wide - 1.7, seed) + hills(p[1] / wide + 5.3, p[2] / wide + 0.9, seed + 1) + hills(p[2] / wide - 2.2, p[0] / wide + 7.7, seed + 2)) / 1.9
 
-const GNEISS: readonly RGB[] = [[0.5, 0.49, 0.47], [0.56, 0.54, 0.5], [0.44, 0.44, 0.45], [0.52, 0.48, 0.43]]
-const MINT: RGB = [0.6, 0.65, 0.55], GOLD: RGB = [0.68, 0.56, 0.2], SOOT: RGB = [0.25, 0.25, 0.25], MOSS: RGB = [0.27, 0.36, 0.13], EARTH: RGB = [0.36, 0.28, 0.2]
-/** What has grown on a stone in two hundred years: lichen in rounds of mint and gold, black where water runs, moss on its foot and wherever it stays damp. `mossy` 0 to 1; `foot`: under this height it is damp from the ground. */
-export function weathered(p: V3, n: V3, seed: number, { mossy = 0.35, foot = 0.35, base = GNEISS[Math.floor(dice(seed) * 4)]! }: { mossy?: number; foot?: number; base?: RGB } = {}): RGB {
-  let c = mul(base, 0.92 + 0.16 * lumps(p, 0.7, seed)) as RGB
-  const round = (wide: number, k: number): number => { const v = lumps(p, wide, seed + k); return v > 0.42 ? Math.min(1, (v - 0.42) * 9) : 0 }
-  c = mix3(c, MINT, 0.72 * round(0.55, 11) * (0.4 + 0.6 * Math.max(0, n[1])))
-  c = mix3(c, GOLD, 0.8 * round(0.38, 23) * Math.max(0, 0.25 + n[1]))
-  c = mix3(c, SOOT, 0.5 * round(0.9, 31))
-  const wet = Math.max(0, 1 - Math.max(0, p[1]) / foot), green = Math.min(1, Math.max(0, wet * 0.9 + mossy * (0.5 * n[1] + 0.9 * lumps(p, 1.3, seed + 41))))
-  return mix3(mix3(c, EARTH, wet * 0.5), MOSS, green > 0.25 ? Math.min(1, (green - 0.25) * 2.4) : 0)
-}
+const GNEISS: readonly RGB[] = [[0.52, 0.51, 0.49], [0.58, 0.56, 0.52], [0.46, 0.46, 0.47], [0.55, 0.51, 0.46]]
+/** A stone as it was when it broke: each of another grey. What grows on it, runs down it and dries on it the painter adds by where it stands (README, "What the colour says"), as with everything here. */
+export const gneiss = (seed: number, base: RGB = GNEISS[Math.floor(dice(seed) * 4)]!) => (_u: number, _v: number, p: V3): RGB => mul(base, 0.95 + 0.1 * lumps(p, 0.9, seed)) as RGB
 
 /** A stone about its frame's middle, half its size along each axis: rounded off, with the faces along which it has split. */
-export function rock(s: Sink, f: Frame, r: V3, seed: number, { net: [nu, nv] = [20, 13] as readonly [number, number], stuff = ALP.rock as number, mossy = 0.35, faces = 7, blunt = 0.12, base = undefined as RGB | undefined } = {}): void {
+export function rock(s: Sink, f: Frame, r: V3, seed: number, { net: [nu, nv] = [20, 13] as readonly [number, number], stuff = ALP.rock as number, faces = 7, blunt = 0.12, base = undefined as RGB | undefined } = {}): void {
   const cuts = Array.from({ length: faces }, (_, i) => { const a = 6.283 * dice(seed * 3.1 + i), y = dice(seed * 5.7 + i) * 1.7 - 0.7, k = Math.sqrt(Math.max(0, 1 - Math.min(1, y * y))); return { n: unit([Math.cos(a) * k, y, Math.sin(a) * k]), d: 0.62 + 0.26 * dice(seed * 7.3 + i) } })
-  const low = f.o[1]
   net(s, nu, nv, (u, v) => {
     const a = -u * 6.28318, t = v * Math.PI, d: V3 = [Math.sin(t) * Math.cos(a), Math.cos(t), Math.sin(t) * Math.sin(a)]
     // As far out as the nearest face lets it be, and the edges between them worn.
@@ -54,19 +44,16 @@ export function rock(s: Sink, f: Frame, r: V3, seed: number, { net: [nu, nv] = [
     for (const { n, d: at } of cuts) { const k = dot(d, n); if (k > 0.05) { const to = at / k; far = to < far ? far - (far - to) * (1 - blunt) : far - Math.max(0, blunt * 0.6 - (to - far)) * 0.4 } }
     far *= 1 + 0.05 * lumps(mul(d, 2), 1, seed) + 0.025 * lumps(mul(d, 5), 1, seed + 5)
     return atIn(f, [d[0] * far * r[0], d[1] * far * r[1], d[2] * far * r[2]])
-  }, { round: true, stuff, colour: (_u, _v, p, n) => weathered([p[0] - f.o[0], p[1] - low + r[1] * 0.35, p[2] - f.o[2]], n, seed, { mossy, foot: Math.min(1.2, r[1] * 0.6), base }) })
+  }, { round: true, stuff, colour: gneiss(seed, base) })
 }
 
-const GREY: RGB = [0.52, 0.49, 0.45], HONEY: RGB = [0.56, 0.42, 0.27], DARK: RGB = [0.27, 0.23, 0.2]
-/** Wood that has stood outside: grey on top, darker in its cracks and where it is wet, honey where nobody has touched it. */
-export function silvered(p: V3, n: V3, seed: number, grain: number, wet = 0): RGB {
-  const c = mix3(HONEY, GREY, Math.min(1, 0.62 + 0.4 * n[1] + 0.25 * lumps(p, 2.3, seed)))
-  return mix3(mul(c, 0.86 + 0.22 * grain) as RGB, wet > 0 ? mix3(DARK, MOSS, 0.5 + 0.5 * lumps(p, 1.1, seed + 3)) : DARK, Math.max(0, wet) * 0.75 + (grain < 0.12 ? 0.35 : 0))
-}
+/** Timber: silver where it has stood in the rain, honey where nobody has touched it or it was cut yesterday; and what lies in a crack or in the wet. */
+const GREY: RGB = [0.56, 0.506, 0.443], HONEY: RGB = [0.7, 0.545, 0.345], DARK: RGB = [0.27, 0.23, 0.2]
+const silvered = (seed: number): RGB => mul(mix3(GREY, HONEY, 0.12 * dice(seed + 5)), 0.88 + 0.2 * dice(seed)) as RGB
 
-export interface Split { seed: number; /** How far it is from round to a wedge, 0 to 1. */ wedge?: number; segs?: number; rings?: number; stuff?: number; /** Under so many metres over its lower end it is damp. */ damp?: number; ends?: boolean; /** How crooked it has grown, for how thick it is. */ crooked?: number }
+export interface Split { seed: number; /** How far it is from round to a wedge, 0 to 1. */ wedge?: number; segs?: number; rings?: number; stuff?: number; ends?: boolean; /** How crooked it has grown, for how thick it is. */ crooked?: number }
 /** Timber along a line of points, `r` thick at each end: split with wedges and an axe, so it is flat on some sides, has long splinters and a twist, and its ends are where it broke or was cut. */
-export function timber(s: Sink, from: V3, to: V3, r: readonly [number, number], { seed, wedge = 0.6, segs = 9, rings = 7, stuff = ALP.beam, damp = 0, ends = true, crooked = 0.35 }: Split, sag = 0): void {
+export function timber(s: Sink, from: V3, to: V3, r: readonly [number, number], { seed, wedge = 0.6, segs = 9, rings = 7, stuff = ALP.beam, ends = true, crooked = 0.35 }: Split, sag = 0): void {
   const way = sub(to, from), long = Math.hypot(...way), y = unit(way), x0 = unit(Math.abs(y[1]) > 0.85 ? cross(y, [0, 0, 1]) : cross(y, [0, 1, 0])), z0 = cross(x0, y)
   const flat = Array.from({ length: 5 }, (_, i) => ({ a: (i + 0.7 * dice(seed + i * 3)) * 1.2566, d: 1 - wedge * (0.18 + 0.4 * dice(seed * 1.7 + i)) }))
   const rim = (a: number, v: number): number => {
@@ -78,11 +65,11 @@ export function timber(s: Sink, from: V3, to: V3, r: readonly [number, number], 
     const q = add(add(mix3(from, to, v), x0, crooked * r[0] * hills(v * 2.3 + seed, 0.5, 5)), z0, crooked * r[0] * hills(v * 2.1 - seed, 1.5, 6))
     return [q[0], q[1] - sag * 4 * v * (1 - v), q[2]]
   }
-  const twist = 0.5 * (dice(seed + 9) - 0.5), foot = Math.min(from[1], to[1])
+  const twist = 0.5 * (dice(seed + 9) - 0.5)
   net(s, segs, rings, (u, v) => {
     const a = u * 6.28318, k = lerp(r[0], r[1], v) * rim(a + twist * v, v)
     return add(add(mid(v), x0, Math.cos(a) * k), z0, Math.sin(a) * k)
-  }, { round: true, stuff, colour: (u, v, p, n) => silvered(p, n, seed, dice(Math.round(u * segs) * 7.7 + seed) * 0.8 + 0.2 * dice(Math.round(v * rings) + seed), damp ? 1 - (p[1] - foot) / damp : 0) })
+  }, { round: true, stuff, colour: silvered(seed) })
   if (!ends) return
   for (const end of [0, 1]) {
     const o = add(mid(end), y, (end ? 1 : -1) * 0.12 * r[0]), n = mul(y, end ? 1 : -1), k = lerp(r[0], r[1], end), ring = Array.from({ length: segs + 1 }, (_, i) => { const a = (i / segs) * 6.28318, q = k * rim(a + twist * end, end); return add(add(mid(end), x0, Math.cos(a) * q), z0, Math.sin(a) * q) })
@@ -111,10 +98,5 @@ export function limb(s: Sink, points: readonly V3[], r: (v: number) => number, {
     return add(add(o, x, Math.cos(a) * k), z, Math.sin(a) * k * flat)
   }, { round: true, stuff, colour })
 }
-/** Bark: grey ridges, brown between them, lichen on the weather side, moss where it is damp. */
-export const barky = (seed: number, mossy = 0.3) => (u: number, v: number, p: V3, n: V3): RGB => {
-  const c = mix3([0.3, 0.23, 0.17], [0.47, 0.41, 0.35], 0.5 + 0.5 * Math.sin(u * 40 + seed + 2 * hills(v * 9, u * 5, 8)))
-  const green = mossy * (0.6 + 0.6 * n[1]) + 0.5 * lumps(p, 0.9, seed)
-  return mix3(mix3(c, MINT, 0.5 * Math.max(0, lumps(p, 0.4, seed + 7) - 0.3)), MOSS, Math.min(1, Math.max(0, (green - 0.3) * 2)))
-}
-export { DARK, EARTH, GREY, HONEY, MINT, MOSS }
+export const barky = (seed: number) => (_u: number, _v: number, p: V3): RGB => mul(mix3([0.44, 0.35, 0.28], [0.5, 0.44, 0.38], dice(seed)), 0.94 + 0.12 * lumps(p, 1.1, seed)) as RGB
+export { DARK, GREY, HONEY }
