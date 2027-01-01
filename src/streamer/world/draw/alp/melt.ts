@@ -7,17 +7,21 @@ float thick(vec2 q, float much, float grass, float old){
   float a=blots(vec2(q.x*.17,q.y*.13+.3)).r, b=blots(vec2(q.x*.41+.5,q.y*.21)).g, strand=blots(vec2(q.x*.055+.2,q.y*.62)).b, x=abs(q.y);
   // Its edge goes in and out in slow tongues, no two of them alike on both sides.
   float edge=.62+.55*(a-.35)+.3*(b-.5), in_=edge-x, bead=(in_-.1)/.1;
-  float h=.3+.5*(strand-.4)+.62*exp(-bead*bead)+.3*(b-.5);
+  float h=.26+.34*(strand-.4)+.8*exp(-bead*bead)+.3*(b-.5);
   h=min(h,in_*9.)*(.55+.45*much);
   h-=(1.-much)*.35;
   // Between the blades there is air: it hangs from one to the next, along the way he went.
-  h-=grass*(.18+1.5*max(.52-strand,0.)+.9*max(.5-b,0.));
+  h-=grass*(.1+1.1*max(.47-strand,0.)+.8*max(.45-b,0.));
   return h-old*old*(.75+.8*(a-.4)+.5*(strand-.5));
 }
 /** \`p\`: where; \`n\`: out of the ground; \`x\`, \`z\`: along it and to its right; \`half_\`: metres to each side; \`way\`: the line of sight. As light, and how much of it covers what is there. */
 vec4 molten(vec3 p, vec3 n, vec3 x, vec3 z, vec2 q, float half_, float much, float grass, float old, vec3 way){
   float h=thick(q,much,grass,old);
-  if(h<.004) return vec4(0.);
+  // Beside it, away from the sun, its own small shadow: that is how thick it is.
+  if(h<.004){
+    float over=thick(q+vec2(dot(key,x),dot(key,z)/half_)*.045/max(key.y,.3),much,grass,old);
+    return vec4(0.,0.,0.,.42*smoothstep(.02,.22,over)*(1.-grass)*sunny(p+n*.05)*(1.-smoothstep(.8,1.,old)));
+  }
   // It stands up round like a drop: steep at its edge, and nearly flat in the middle.
   const float E=.014;
   float r=sqrt(h), rx=sqrt(max(thick(q+vec2(E,0.),much,grass,old),0.)), rz=sqrt(max(thick(q+vec2(0.,E/half_),much,grass,old),0.));
@@ -25,16 +29,20 @@ vec4 molten(vec3 p, vec3 n, vec3 x, vec3 z, vec2 q, float half_, float much, flo
   vec3 creases=blots(vec2(q.x*.9,q.y*1.7))-.5, m=normalize(n-(x*(rx-r)+z*(rz-r))*(.042/E)+(x*creases.r+z*creases.g)*.5*skin);
   float sun=sunny(p+n*.05), l=dot(m,key), against=max(dot(way,key),0.);
   // Light goes into it and comes out beside, warmer the farther it has gone: so the thick of it is orange and never brown, and the thin of it pale.
-  vec3 gold=mix(vec3(1.,.66,.2),vec3(.98,.42,.035),smoothstep(.1,.85,h));
+  vec3 gold=mix(vec3(1.,.64,.2),vec3(1.,.4,.03),smoothstep(.1,.8,h));
   gold=mix(gold,vec3(.74,.36,.07),.6*skin);
   // What he throws up sticks to it: on a path more and more of it, in the grass none.
   float dust_=(1.-grass)*smoothstep(.62-.34*old,.8-.3*old,blots(p.xz*1.7).g)*(.25+.5*old);
   gold=mix(gold,vec3(.4,.3,.19),dust_);
   vec3 c=gold*(glow*sun*(.3+.7*clamp(l*.75+.25,0.,1.))+shade*(.75+.35*m.y));
   c+=gold*gold*glow*sun*(.3+1.5*against*against*against)*(1.-.6*smoothstep(.2,.9,h))*(1.-.7*skin);
+  // Brown it never is, in whatever shade: a plank had lain in the grass.
+  c+=mix(gold,vec3(1.,.55,.1),.5)*max(.16/film.x-bright(c),0.)*(1.-.5*dust_);
   float wet=(1.-.85*skin)*(1.-dust_), nv=max(-dot(way,m),0.), f=.03+.6*pow(1.-nv,5.);
   vec3 b=reflect(way,m), half2=normalize(key-way+1e-5);
-  c=mix(c,airAt(normalize(vec3(b.x,abs(b.y)+.03,b.z))),f*wet*.75);
+  c=mix(c,airAt(normalize(vec3(b.x,abs(b.y)+.03,b.z))),f*wet*.6);
+  // Cheese does not go blue under a blue sky.
+  c.b=min(c.b,.5*c.g); c.r=max(c.r,1.45*c.g);
   c+=glow*sun*wet*(pow(max(dot(m,half2),0.),240.)*3.2+pow(max(dot(m,half2),0.),36.)*.22);
   return vec4(c,smoothstep(.004,.12,h)*(1.-smoothstep(.86,1.,old)));
 }

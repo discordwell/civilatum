@@ -53,6 +53,8 @@ void main(){
   vec3 ray=rays*vec3(here*2.-1.,1.), p=eye+ray*(${NEAR}/max(1.-textureLod(depth,here,0.).r,1e-6)), d=p-A.xyz, along=Z.xyz-A.xyz;
   float up_=dot(d,N.xyz);
   if(abs(up_)>.3) discard;
+  // Cheese in the grass lies over the blades as it would on the ground that one sees through them: each blade by itself had cut it into dashes.
+  if(W.y>1.5) d-=ray*(hangs*up_/min(dot(ray,N.xyz),-.3*length(ray)));
   float l=dot(along,along), u=l>1e-5?dot(d,along)/l:0.;
   // A band is laid piece by piece, and each has only its own stretch: where one lay over the next they had added up, and it glowed.
   if(u<0.||u>=1.) discard;
@@ -61,7 +63,7 @@ void main(){
   float r=length(from);
   vec3 way=normalize(ray);
   if(W.y>1.5){
-    // On a path it lies flat; on grass it is caught a hand higher. What stands on the far side of it is not under it.
+    // On grass it is caught a hand higher than on a path.
     if(up_>.07+.2*hangs||up_<-.2) discard;
     vec3 x=along/max(sqrt(l),1e-4), z=cross(x,N.xyz);
     vec4 c=molten(p,N.xyz,x,z,vec2(W.z+u*sqrt(l),dot(d,z)/N.w),N.w,Z.w,hangs,W.w,way);
