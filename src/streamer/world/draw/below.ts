@@ -46,6 +46,8 @@ void main(){
 
 /** How much larger and softer it is for each metre he is up there, and up to how many; how dark it is when he is all but down, and high up. */
 const HIGHER = { grows: 0.085, soft: 0.055, most: 9 }, SOFT = 0.07, DARK = [0.86, 0.5] as const
+/** On the alp the sun throws his shadow as well, and the ground is no bright tarmac: both together had been a hole, 1 of 255 in trodden grass (a stranger, 2027-01-01). So much of it there, and so much softer at its edge. */
+const ALP = { dark: 0.55, soft: 0.1 } as const
 /** The light of the lamp round it by day and by night, and where he learns how far he would jump. */
 const DAY: V3 = [0.075, 0.06, 0.04], NIGHT: V3 = [0.2, 0.16, 0.1]
 export const GOLD: V3 = [0.62, 0.4, 0.13]
@@ -64,7 +66,7 @@ export function below(gl: GL) {
   const four = new Float32Array(12)
   return {
     /** Blending is on, and nothing asks for the depth but the shader itself (puffs.ts). `light`: another light round it than that of the hour. */
-    draw(b: Below, view: View, screen: { w: number; h: number; depth: WebGLTexture | null }, night: number, light?: V3): void {
+    draw(b: Below, view: View, screen: { w: number; h: number; depth: WebGLTexture | null }, night: number, light?: V3, alp = false): void {
       if (b.much <= 0.01) return
       const { p, vao, vbo } = (made ??= make()), high = Math.min(b.high, HIGHER.most), large = 1 + HIGHER.grows * high, reach = (b.form === 'car' ? 3.1 : 2.3) * large
       const to: V3 = [b.at[0] - view.at[0], b.at[1] - view.at[1], b.at[2] - view.at[2]], far = Math.hypot(...to), z = unit(to), x = unit(cross(z, view.up)), y = cross(x, z), k = far > reach * 1.2 ? 1 / Math.sqrt(1 - (reach / far) ** 2) : 0
@@ -77,8 +79,8 @@ export function below(gl: GL) {
       bindTexture(gl, 2, screen.depth)
       gl.uniform2f(p.at('size'), screen.w, screen.h)
       gl.uniform4f(p.at('lies'), ...b.at, large)
-      gl.uniform4f(p.at('up'), ...b.n, SOFT + HIGHER.soft * high)
-      gl.uniform4f(p.at('way'), Math.cos(b.yaw), -Math.sin(b.yaw), b.form === 'car' ? 2 : b.form === 'alone' ? 1 : 0, DARK[0] + (DARK[1] - DARK[0]) * (high / HIGHER.most))
+      gl.uniform4f(p.at('up'), ...b.n, SOFT + (alp ? ALP.soft : 0) + HIGHER.soft * high)
+      gl.uniform4f(p.at('way'), Math.cos(b.yaw), -Math.sin(b.yaw), b.form === 'car' ? 2 : b.form === 'alone' ? 1 : 0, (DARK[0] + (DARK[1] - DARK[0]) * (high / HIGHER.most)) * (alp ? ALP.dark : 1))
       const [r, g, c] = light ?? DAY.map((d, i) => d + (NIGHT[i]! - d) * night) as unknown as V3
       gl.uniform4f(p.at('lamp'), r, g, c, b.much)
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)

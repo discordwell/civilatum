@@ -11,18 +11,17 @@ ${AIR}
 layout(location=0) in vec4 atA;    // from here, and since when
 layout(location=1) in vec4 atB;    // to there, and how much
 layout(location=2) in vec4 how;    // out of the ground; half as wide as it is
-layout(location=3) in vec4 what;   // what it is (fx/alp/thrown.ts MARK), its own number, seconds it lasts; 1: it hangs in grass
+layout(location=3) in vec4 what;   // what it is (fx/alp/thrown.ts MARK), its own number, seconds it lasts
 layout(location=4) in float nth;
 ${FLIES}
 flat out vec4 A;
 flat out vec4 Z;
 flat out vec4 N;
 flat out vec4 W;       // seconds, what, own, how much of its time is over
-flat out float hangs;
 void main(){
   float t=(tick-atA.w)/60.;
   if(how.w<=0.||t<0.||t>what.z){ gl_Position=vec4(2.,2.,2.,1.); return; }
-  A=atA; Z=atB; N=how; W=vec4(t,what.x,what.y,t/what.z); hangs=what.w;
+  A=atA; Z=atB; N=how; W=vec4(t,what.x,what.y,t/what.z);
   vec3 along=atB.xyz-atA.xyz;
   float l=length(along);
   vec3 x=l>1e-3?along/l:normalize(cross(how.xyz,vec3(.31,.1,.9))), z=cross(x,how.xyz);
@@ -37,7 +36,6 @@ flat in vec4 A;
 flat in vec4 Z;
 flat in vec4 N;
 flat in vec4 W;
-flat in float hangs;
 out vec4 color;      // what is added to what is there, and how much of that is left
 ${LIGHT}
 ${HEAVEN}
@@ -53,21 +51,18 @@ void main(){
   vec3 ray=rays*vec3(here*2.-1.,1.), p=eye+ray*(${NEAR}/max(1.-textureLod(depth,here,0.).r,1e-6)), d=p-A.xyz, along=Z.xyz-A.xyz;
   float up_=dot(d,N.xyz);
   if(abs(up_)>.3) discard;
-  // Cheese in the grass lies over the blades as it would on the ground that one sees through them: each blade by itself had cut it into dashes.
-  if(W.y>1.5) d-=ray*(hangs*up_/min(dot(ray,N.xyz),-.3*length(ray)));
   float l=dot(along,along), u=l>1e-5?dot(d,along)/l:0.;
   // A band is laid piece by piece, and each has only its own stretch: where one lay over the next they had added up, and it glowed.
-  // (Cheese covers what is under it: its pieces may overlap, and must where they meet at an angle, or there is a nick.)
-  if(u<(W.y>1.5?-.15:0.)||u>=(W.y>1.5?1.15:1.)) discard;
+  if(W.y<1.5&&(u<0.||u>=1.)) discard;
   vec3 from=d-along*u;
   from-=N.xyz*dot(from,N.xyz);
   float r=length(from);
   vec3 way=normalize(ray);
   if(W.y>1.5){
-    // On grass it is caught a hand higher than on a path.
-    if(up_>.07+.2*hangs||up_<-.2) discard;
-    vec3 x=along/max(sqrt(l),1e-4), z=cross(x,N.xyz);
-    vec4 c=molten(p,N.xyz,x,z,vec2(W.z+u*sqrt(l),dot(d,z)/N.w),N.w,Z.w,hangs,W.w,sqrt(clamp((W.x+(1.-u)*.018)*30.+.06,0.,1.)),way);
+    if(up_>.12||up_<-.15) discard;
+    float half_=max(sqrt(l)*.5,N.w), round_=step(l,1e-4);
+    vec3 x=round_>.5?normalize(cross(N.xyz,vec3(.31,.1,.9))):along/sqrt(l), z=cross(x,N.xyz), mid=d-along*.5;
+    vec4 c=molten(p,N.xyz,x,z,vec2(dot(mid,x),dot(mid,z)),vec2(half_,N.w),up_,round_,W.z,W.w,way);
     if(c.a<.01) discard;
     color=vec4(packed(c.rgb)*c.a,1.-c.a);
     return;

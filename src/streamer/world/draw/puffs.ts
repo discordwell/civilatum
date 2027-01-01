@@ -359,7 +359,7 @@ export function puffs(gl: GL) {
         gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
         gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW, 0, n)
       }
-      if (under) k.below.draw(under, view, screen, s.night ?? 0)
+      if (under) k.below.draw(under, view, screen, s.night ?? 0, undefined, s.map === 'alp')
       const ruts = fx ? floors(fx, s.tick) : 0
       if (ruts || fx?.now) begin(k.floor)
       if (ruts) {

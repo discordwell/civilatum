@@ -3,10 +3,10 @@ import { BLOTS } from '../marks'
 // Old snow and ice (ALP.snow, ALP.ice), as deep as one can look into them, for draw/surface.ts: all other stuffs are in look.ts. By places/rocks.
 //
 // What one can say with the paint: neutral is snow that light falls on; the more blue there is in it (blue less red), the deeper one looks into it, from .15 on into ice; and how dark it is holds for the light that comes through it, too.
-// Two of each: what lies still has all of it, and what moves (the snow on his cheese, and pieces of it) keeps what it has had: one sees it for a second, and every letter more is paid for by whoever comes for the first time.
+// Nothing that moves is made of it, and no program of what moves carries it: the snow on his cheese, and what comes off that, has a program of its own (snowed.ts) out of the tools that stand first here.
 
-/** Asks for COMMON before it. */
-export const HIGH = `
+/** Asks for COMMON before it, as all of these do. */
+export const CELLS = `
 vec3 hash3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
 /** Long soft waves in something smooth, as warm air leaves them in ice: how it leans there. */
 vec3 waves_(vec3 p){ return .55*cos(p.yzx*vec3(1.9,2.3,1.7)+vec3(0.,2.1,4.4)+1.3*sin(p.zxy*.9))+.3*cos(p.zxy*vec3(4.3,3.7,5.1)+vec3(1.,3.3,.4)+sin(p.yzx*2.1)); }
@@ -15,6 +15,8 @@ vec3 allRound(vec3 p, vec3 m){
   vec3 a=m*m; a*=a; a/=a.x+a.y+a.z+1e-4;
   return texture(marks,vec3(p.zy,${BLOTS}.)).rgb*a.x+texture(marks,vec3(p.xz+.37,${BLOTS}.)).rgb*a.y+texture(marks,vec3(p.xy+.71,${BLOTS}.)).rgb*a.z;
 }
+`
+export const EMBOSSED = `
 /** A surface that is \`h\` metres higher there: its normal, from how that grows from pixel to pixel. */
 vec3 embossed(vec3 n, vec3 p, float h){
   vec3 dx=dFdx(p), dy=dFdy(p), a=cross(dy,n), b=cross(n,dx);
@@ -22,56 +24,8 @@ vec3 embossed(vec3 n, vec3 p, float h){
   vec3 g=sign(det)*(dFdx(h)*a+dFdy(h)*b);
   return normalize(max(abs(det),1e-9)*n-g*min(1.,abs(det)*.7/max(length(g),1e-9)));
 }
-#if defined(HERO) || defined(LIVE)
-/** Snow of last winter: coarse as salt, grey from the dust of the whole spring, and dished by the sun. \`deep\`: how far one looks into it; */
-void firn(vec3 p, vec3 m, vec3 P, float far, float deep, inout vec3 n, inout vec3 c, inout vec4 how){
-  float near_=1.-smoothstep(12.,60.,far), close_=1.-smoothstep(2.,12.,far);
-  vec3 wide=allRound(p/11.,m), mid=allRound(p/2.7,m);
-  // Two tiles over each other, turned and never as large as each other: one alone that comes again looks knitted. (Bent instead, as it was, each grain was drawn out to a hair.)
-  vec3 q=p+.22*waves_(p*.37), q2=vec3(q.x*.8+q.z*.6,q.y+.37,q.z*.8-q.x*.6), m2=vec3(m.x*.8+m.z*.6,m.y,m.z*.8-m.x*.6);
-  vec3 small=mix(allRound(q/1.31,m),allRound(q.zxy/.83+.4,m.zxy),.5), grain=.5+.72*(allRound(q/.29,m)+allRound(q2/.43,m2)-1.);
-  float top_=smoothstep(.25,.8,n.y)*(1.-deep);
-  // Dust gathers on the ridges between the hollows.
-  float dust=smoothstep(.42,.72,mid.r*.55+wide.g*.5+.12*(small.b-.5))*top_;
-  c*=mix(vec3(1.),vec3(.8,.77,.72),dust*.75);
-  // Where it has been cut one sees the winter: each fall of snow a layer, and between two of them the dust of a fine week.
-  float side=1.-smoothstep(.3,.62,abs(n.y)), l=P.y*1.15+.6*(wide.r-.5)+.25*(mid.g-.5);
-  vec3 falls=textureLod(marks,vec3(l*.21,.42,${BLOTS}.),1.).rgb;
-  c*=1.-side*(1.-.93*deep)*(.34*smoothstep(.56,.62,falls.r)*(1.-smoothstep(.64,.74,falls.r))+.12*(falls.g-.3));
-  c*=1.+close_*(grain.g-.5)*.16+near_*(small.r-.5)*.07;
-  n=embossed(n,P,(near_*.04*(small.r-.5)+close_*.014*(grain.g-.5))*(1.-smoothstep(.12,.5,deep)));
-  n=normalize(n+waves_(p)*(.05+.11*deep)*near_);
-  // What has melted and frozen again has bubbles and long cracks in it.
-  c=mix(c,c*mix(vec3(.72,.86,.95),vec3(1.25,1.12,1.04),smoothstep(.35,.7,mid.g*.6+wide.b*.45)),deep*.8);
-  vec3 bent=p+.5*waves_(p*.45);
-  float line_=min(abs(fract(dot(bent,vec3(.21,.34,.13)))-.5),abs(fract(dot(bent,vec3(-.17,.11,.29))+.3)-.5)), crack=(1.-smoothstep(.001,.006+far*.0004,line_))*smoothstep(.4,.62,wide.g);
-  c=mix(c,vec3(.72,.86,.93),crack*deep*.3*near_);
-  // The red of the light does not come back out of it.
-  c*=mix(vec3(1.),vec3(.56,.84,1.06),deep*.8);
-  how=vec4(.1+.75*deep,mix(20.,70.,deep),.18,.3);
-}
-/** And in the light: it goes in white and comes out blue, and here and there a grain turns its face to the sun. */
-vec3 firnLit(vec3 lit, vec3 c, vec3 n, vec3 P, vec3 way, float far, float sun, vec4 r, float deep){
-  float l=dot(n,key), into=max(dot(way,key),0.);
-  // Inside, the light of the sun goes a hand's breadth past the edge of every shadow.
-  vec3 blue=mix(vec3(.62,.8,1.12),vec3(.16,.5,.86),deep);
-  lit+=c*glow*blue*(.05+.16*deep*(.35+.65*into*into));
-  lit+=c*shade*mix(vec3(.02,.05,.12),vec3(.05,.17,.27),deep)*(.35+.65*r.a);
-  // Whoever stands under it sees the day through it, and whatever brown the path throws at it is lost in that. It is no light that comes back from anything: as long as all of it was guessed nobody had missed it.
-  float under_=alpBack.x*(1.-smoothstep(.08,.45,r.a)), thin_=0.;
-  // Towards its mouth it is thinner and has more of the day behind it: as one even blue it was a painted wall (2027-01-01). Where that is the picture from above says: whether anything still stands over him a few metres on, the way it looks.
-  if(under_>0.) thin_=1.-smoothstep(-.6,5.4,textureLod(above,((P.xz+n.xz*4.5)-overhead.xy)/overhead.z*.5+.5,3.9).a-P.y);
-  lit=mix(lit,bright(lit)*vec3(.84,.98,1.16),.75*under_)+c*(shade*mix(vec3(.36,.54,.74),vec3(.9,1.02,1.14),thin_)+glow*mix(vec3(.08,.14,.22),vec3(.42,.46,.5),thin_))*under_;
-  lit=mix(lit,lit*vec3(.8,.97,1.12),.55*(1.-sun*smoothstep(-.1,.35,l)));
-  if(far<34.){
-    vec3 q=P*21.;
-    vec3 g=floor(q), h=hash3(g);
-    float spark=pow(max(dot(normalize(h-.5+n*.35),halfway(way)),0.),70.)*(1.-smoothstep(.06,.28,length(q-g-.5)));
-    lit+=glow*spark*(5.5-4.*deep)*(.05+.95*sun)*(1.-smoothstep(12.,34.,far));
-  }
-  return lit;
-}
-#else
+`
+export const GRAINS = `
 /** Cells in space, as grains lie in firn, crumbs in old snow and hollows on it, \`many\` sizes of them: from the point to the middle of its own (in cells), and how much farther it is to the next one; \`whose_\`: three numbers of it. Of a tile
  * nothing would be left on a steep side but threads. (The ends of the loops are no constants: so no compiler writes them out, twenty-four times over.) */
 vec4 cells_[3]=vec4[3](vec4(0.),vec4(0.),vec4(0.));
@@ -90,6 +44,12 @@ void cellsAt(vec3 a, vec3 b, vec3 c, int many, int eight){
     cells_[k]=vec4(mine.xyz,sqrt(next)-sqrt(mine.w));
   }
 }
+`
+export const HIGH = `
+${CELLS}
+${EMBOSSED}
+#if !defined(HERO) && !defined(LIVE)
+${GRAINS}
 // What one sees in the ice, for its light (firnLit): how thick it is, 0 to 1 and more; what of the day stands in its cracks and bubbles; how much of all this is ice and no snow; and how dark it has been painted.
 float thick_=0., stands_=0., icy_=0., under_=1., wet_=1.;
 /** Ice one looks into. The look goes on in it, bent, and meets what is there where it is: sheets of old cracks that stand in it, and air in three depths. So they move against one another as he rides under them. */

@@ -15,7 +15,7 @@ import { leads, restOf } from '../ride/regard'
 import { ringSeen } from '../ride/water'
 import type { Frame, Shot, Sink, State, V3, Wheel, World } from '../types'
 import { over } from './act'
-import { clears, holds, seen, trails } from './arms'
+import { clears, holds, onRind, seen, trails } from './arms'
 import { balances, LOW, saved, slipped, topples } from './balance'
 import { boarded, welcomes } from './boards'
 import { posed } from './worn'
@@ -33,8 +33,8 @@ import { grown } from './splat'
 import { afoot, cubeHigh, giant, GIANT, sign, tumbled } from './odd'
 import { eachFrame, type HeroFrames } from './props'
 import { gives, groundIn, highSeen, turnSeen } from './rolls'
-import { snowed } from './snowed'
-import { skipOf, springs } from './skip'
+import { snowOn, standsIn } from './snowed'
+import { needs, overGap, reaches } from './over'
 import { slowly, turnsSlowly } from './springs'
 import { spread, squash, stride } from './stride'
 import { buoy } from './water'
@@ -45,11 +45,8 @@ const blank = part(m => lathe(m, { o: [0, 0, 0], x: [1, 0, 0], y: [0, 0, 1], z: 
 
 /** `on`: the ground it stands on, and how much it gives there (rolls.ts). */
 export function drawWheel(m: Sink, s: State, hub: Frame, radius: number, on?: { at: V3; up: V3; give: number }) {
-  const snow = s.ride.kind === 'wheel' && s.ride.snow
-  if (snow) {
-    radius -= snow
-    snowed(m, hub, radius, snow)
-  }
+  // (What sticks to it is no cheese: that is painted round it, draw/alp/packed.ts.)
+  if (s.ride.kind === 'wheel') radius -= s.ride.snow ?? 0
   drawStuck(m, s, hub, radius)
   if (s.bugs.includes('cubeWheel')) return stamp(m, cube, hub, radius)
   const grey = s.style === 'grey' || (!s.style && (s.map === 'grey' || s.map.startsWith('mouseGame')))
@@ -113,9 +110,8 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
   const near = eye < 0 ? 1 : -1
   // Three quarters of his face, so that one sees what he feels while he watches the road; from there it is another 20 degrees to you, and his eyes (`glances`).
   Object.assign(p, { ...FACES.calm, yaw: eye * 0.27, turn: eye * (0.53 + 0.035 * Math.sin(t * 1.1) + 0.025 * Math.sin(t * 2.7)), gaze: [6, 0.8, 0] })
-  const skip = w.map.level ? skipOf(s, r) : undefined
-  stride(p, s, w.map.level ? { ...r, turn: turnSeen(r) } : r, t, drive < 0, skip)
-  const soles = p.feet, toes = p.toes
+  stride(p, s, level ? { ...r, turn: turnSeen(r) } : r, t, drive < 0, level)
+  const soles = [...p.feet] as Pose['feet'], toes = [...p.toes] as Pose['toes']
   p.cock += 0.05 * Math.sin(t * 1.7)
   p.nod += 0.05 * Math.sin(t * 1.3 + 1)
   if (level) eases(p, s, eye)
@@ -174,7 +170,13 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
       else recovers(p, age(s, 'up'), eye, 1 - clamp(v * 2))
     }
     lands(p, s)
-    if (skip) springs(p, skip, size * grown(s), (r.radius / (size * grown(s))) * (1 - Math.cos(dipsAt(r.turn) * 0.68)))
+    const at = level && !wet && !r.ring ? overGap(r) : null, mine = size * grown(s)
+    if (at !== null && !idles.steps) for (const i of [0, 1] as const) {
+      // Landing or all but over he had both of them beside the gap's edges, in the air.
+      p.feet[i] = mix3(p.feet[i], soles[i], needs(at))
+      p.toes[i] = mix(p.toes[i], toes[i], needs(at))
+    }
+    if (at !== null) reaches(p, at, r, mine, s.gifts?.in ? 0 : (r.radius / mine) * (1 - Math.cos(dipsAt(r.turn) * 0.68)))
   }
   if (!r.air) hears(p, s, foot)
   glances(p, s, r, eye)
@@ -206,13 +208,16 @@ function above(m: Sink, s: State, w: World, r: Wheel, road: Frame, hub: Frame, s
 }
 
 export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?: HeroFrames) {
+  // With snow on it he stands on that and it rolls on that, as thick as it is there (and pressed in by a fiftieth under his weight); and where it has packed the gap shut there is none to sink into or to hop over.
+  const all = r.radius, coat = snowOn(s), on = coat && standsIn(coat, r, all - (r.snow ?? 0), leanOf(r))
+  if (on) r = { ...r, radius: on.soles, whole: r.whole || on.shut }
   const road = ground(r.at, r.yaw, r.up)
   // Out of trouble it snaps upright (ride/body.ts).
   const tilt = leanOf(r)
   // Into the gap it sinks a little, and over what sticks in there it climbs.
   // On the alp it is heavy: it rests on its two ends, and gives where it stands (rolls.ts). On a wire, in the water and under a coat of snow it does not.
   const level = !!w.map.level, heavy = level && !s.gifts?.in, give = heavy && !s.rail && !r.wet && !r.snow && !r.air ? gives(s, r) : 0
-  const rim = r.radius * (Math.cos(tilt) * (heavy ? highSeen(r) : roundAt(s, r)) + Math.abs(Math.sin(tilt)) * 0.45 - give)
+  const rim = on ? on.ground * 0.98 : r.radius * (Math.cos(tilt) * (heavy ? highSeen(r) : roundAt(s, r)) + Math.abs(Math.sin(tilt)) * 0.45 - give)
   const has = (bug: string) => s.bugs.includes(bug)
   const turn = has('cubeWheel') ? tumbled(r) : heavy ? turnSeen(r) : r.turn
   const hub = local(road, [0, has('cubeWheel') ? cubeHigh(r, turn) : rim, 0], 0, tilt)
@@ -221,7 +226,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   if (dent) Object.assign(hub, { o: local(road, [0, (has('cubeWheel') ? cubeHigh(r, turn) : rim) * flat, 0], 0, tilt).o, x: mul(hub.x, fat), y: mul(hub.y, flat), z: mul(hub.z, fat) })
   const from = m.n
   // Kicked round under him it whirls about its own height, quickest in the middle.
-  drawWheel(m, s, within(r.twirl != null || r.itch ? within(hub, turned([0, 0, 0], r.twirl != null ? 2 * Math.PI * ease(r.twirl) : r.itch ?? 0)) : hub, spin(turn)), r.radius, give ? { at: r.at, up: road.y, give } : undefined)
+  drawWheel(m, s, within(r.twirl != null || r.itch ? within(hub, turned([0, 0, 0], r.twirl != null ? 2 * Math.PI * ease(r.twirl) : r.itch ?? 0)) : hub, spin(turn)), all, give ? { at: r.at, up: road.y, give } : undefined)
   // Under a giant it has no air left in it.
   if (has('mouseGiant')) giant(m, from, r.at, spread, squash)
   const top = r.whole || s.gifts?.in ? 0 : dipsAt(turn)
@@ -266,7 +271,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
     toward(p, s.lead.much, s.lead.pose)
   }
   const begins = m.n
-  const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames, undefined, acts ? undefined : cap ?? slipped(s, r, eye))
+  const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames, undefined, acts ? undefined : cap ?? slipped(s, r, eye), level && !planted ? (foot) => onRind(p, foot, r.air || r.ring ? null : { at: hub, radius: r.radius }) : undefined)
   glint(m, lid, cocked(s), shot.at)
   if (star && !acts) glint(m, { ...his, o: add(atIn(his, star.at), his.y, -0.1) }, star.since, shot.at, 0)
   if (!has('mouseGiant')) return lid
