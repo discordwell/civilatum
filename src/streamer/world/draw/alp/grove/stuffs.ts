@@ -238,12 +238,12 @@ vec3 piled(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
   vec4 r=roundHere;
   return softlit(lin(c),n,way,sun,r,.3);
 }
-/** The air before what stands behind everything: as much of it as before anything else, but blue. What the sunrise puts into it had made every wood purple. */
+/** The air before what stands behind everything: half as much of it as before anything else, for a tree is darker than all of that and had been paler in the evening than the mountain behind it; and blue. What the sunrise puts into it had made every wood purple. */
 vec3 woodfar(vec3 c, float far, vec3 way, float y){
   float lost=1.-exp(-max(far-glowFrom.w*.25,0.)/shadeTo.w*(1.6-.6*smoothstep(20.,120.,y)));
   vec3 air=alpSky(normalize(vec3(way.x,max(way.y,0.)*.35+.02,way.z)));
   // And what hangs between the trunks is thin for whoever looks in from outside, or the wood would be paler than the mountain behind it.
-  return mix(mix(c,woodmist(c,far,way,y),mix(.2,1.,roofed_(eye.xz))),mix(air,bright(air)*vec3(.72,1.,1.3),.65),clamp(lost,0.,.95));
+  return mix(mix(c,woodmist(c,far,way,y),mix(.2,1.,roofed_(eye.xz))),mix(air,bright(air)*vec3(.72,1.,1.3),.65),clamp(lost*.55,0.,.95));
 }
 /**
  * The rim of a bough from afar, where it frays into tufts that lean towards its tip: \`u\` is how far out from its stem one is, \`along\` how many metres along. How much of a pixel it fills, soft as the picture is fine; how far one is out on a tuft (0 on the stem); and how

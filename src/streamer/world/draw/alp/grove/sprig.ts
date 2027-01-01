@@ -87,7 +87,7 @@ void main(){
     // In so many of the four samples of a pixel it is there (the painter has asked for that), and where a pixel has only one it is there or it is not.
     if(tuft.x<(film.y<.5?.5:.1)) discard;
     // Its cones hang at the top, where the boughs are short: a brown in the green, as large as a tuft.
-    c=mix(c,vec3(.34,.225,.14),.7*tuft.w*(1.-smoothstep(.3,.62,large_)));
+    c=mix(c,vec3(.28,.2,.125),.55*tuft.w*(1.-smoothstep(.16,.4,large_)));
     color=vec4(packed(crowned(c,n,P,way,far,px,tuft.yz,v)),tuft.x);
     return;
   }
