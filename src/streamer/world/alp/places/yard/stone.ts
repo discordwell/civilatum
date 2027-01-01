@@ -4,11 +4,13 @@ import { STUFF, type Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { skin, slab } from './form'
 import { paving, type Point } from './lay'
-import { DOOR, FLOOR, ROOM } from './plan'
 
 // The ground floor of the hut: field stones, whitewashed once, with an arch in it that somebody taller than a cow has to stoop for. The wall is hut's from y = 46 on.
 
-export { DOOR, FLOOR, ROOM }
+export const FLOOR = 22.4
+/** The way out: from where to where, how high at its sides and in its middle, and how deep the wall is. */
+export const DOOR = { from: 9, to: 19, side: 36.6, top: 39.6, in: 41, out: 48.3 } as const
+export const ROOM = { x0: -18, x1: 38, z0: -40, z1: 41, spring: 30.4, crown: 41.4 } as const
 /** Dull and white, and nothing else: whatever the alp has for walls and clay goes green in the shade. */
 const LIMEWASH = STUFF.matt
 const LIME: RGB = [0.7, 0.68, 0.63], BARE: RGB = [0.42, 0.4, 0.37], DAMP: RGB = [0.27, 0.29, 0.2], GREY: RGB = [0.52, 0.485, 0.42]

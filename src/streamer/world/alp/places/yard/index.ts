@@ -6,7 +6,7 @@ import { swallow } from './birds'
 import { cans } from './cans'
 import { HIS, store } from './cheeses'
 import { DARK } from './dark'
-import { door } from './door'
+import { blade, door } from './door'
 import { wash } from './wash'
 import { hangs } from './lamp'
 import { leads } from './leads'
@@ -29,6 +29,7 @@ export const cellar: Place = {
   *build(site) {
     yield* vault(site)
     yield* store(site)
+    site.actor(blade)
     site.spot('begin', 8, ROOM.z0 + 9, S, FLOOR)
     site.spot('gate', 14, 20, S, FLOOR)
     site.spot('view', 8, ROOM.z0 + 9, S, FLOOR)

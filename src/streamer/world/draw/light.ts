@@ -95,7 +95,6 @@ export function weather(w: World, at: V3, look: Look, night = 0, s?: State): Sky
     for (const k of ['top', 'low', 'sun', 'glow', 'shade'] as const) if (lit[k]) out[k] = mix3(out[k], lit[k], u)
     for (const k of ['clouds', 'rain'] as const) if (lit[k] !== undefined) out[k] = mix(out[k], lit[k], u)
     if (lit.wet) out.wet = mix(out.wet ?? 0, lit.wet, u)
-    if (lit.dust !== undefined) out.dust = mix(out.dust ?? 1, lit.dust, u)
     if (lit.haze) out.haze = [mix(out.haze[0], lit.haze[0], u), mix(out.haze[1], lit.haze[1], u)]
   }
   const mood = MOODS[look.style ?? 'trash'], { weather: other, turned } = s && drowned(w, s, at) ? { weather: DEEP, turned: undefined } : look
@@ -308,7 +307,7 @@ export function air(gl: GL): Air {
       const ball = s.top?.id === 'disco' && ride.kind === 'wheel' && !s.fall ? s.top : null
       // It goes with the beat: the moment of the thunk.
       const party = drowned(w, s, from.at) ? -1 : ball ? ball.on * (0.85 + 0.9 * Math.max(0, 1 - (s.tick - ball.tick) / 16)) : 0
-      put(14, [exposure(sky, look), fine, mood.dust * (sky.dust ?? 1) * (1 - 0.6 * night) * Math.min(1, (sky.low[0] + sky.low[1] + sky.low[2]) * 2)], from.wide)
+      put(14, [exposure(sky, look), fine, mood.dust * (1 - 0.6 * night) * Math.min(1, (sky.low[0] + sky.low[1] + sky.low[2]) * 2)], from.wide)
       const { well, lamp } = look
       put(16, lamp?.at ?? [0, 0, 0], lamp?.reach ?? 0)
       put(17, lamp?.hue ?? [0, 0, 0], party)

@@ -112,8 +112,6 @@ export interface Weather {
   rain: number
   /** How wet the ground and what lies open are, 0 to 1, where it does not rain any more. By places/exit. */
   wet?: number
-  /** How much one sees of the dust in the air round the sun, as a part of what the hour or the style has: 1, if nobody says. */
-  dust?: number
   /** Towards the sun one sees, where that is not where the light comes from: one that sinks, or bounces. */
   disc?: V3
   /** How flat that sun is pressed, 0 to 1, and below 0 how long and thin. Written by games/flipLot, drawn in the style `sunset`. */
