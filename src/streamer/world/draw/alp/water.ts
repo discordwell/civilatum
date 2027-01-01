@@ -60,7 +60,8 @@ uniform vec4 lay_;                      // where the pictures from above begin, 
 uniform vec2 size;                      // the picture, in points
 uniform mat4 vp;
 uniform float plain;                    // 1: the machine is weak, and there is no picture of what is behind
-float metres(vec2 at){ return ${NEAR}/max(1.-textureLod(deep,at,0.).r,1e-6); }
+/** How far off what is behind it is. The weak machine's card compares that itself, and here it is far away. */
+float metres(vec2 at){ return plain>.5?1e5:${NEAR}/max(1.-textureLod(deep,at,0.).r,1e-6); }
 vec2 over(vec2 p){ return (p-lay_.xy)/lay_.zw; }
 /** The light net on whatever lies under moving water, or over it: two of them that slide over each other, and bright only where both are. */
 float netted(vec2 p){ return min(texture(tile,p/5.3+vec2(time*.021,-time*.013)).a,texture(tile,p.yx/4.4+vec2(-time*.017,time*.024)).a); }
@@ -286,7 +287,9 @@ void main(){
   vec2 q=vec2(U.x,U.y*3.1)+W.z*3.7;
   float s=U.z;
   float a=texture(tile,q/vec2(3.1,5.9)).b, b=texture(tile,q/vec2(1.05,3.3)+.3).b, c_=blots(vec2(U.x*.55,U.y*.62)+W.z).g, d=blots(vec2(U.x*1.9,U.y*1.1)+W.z*2.).r;
-  float body=a*.42+b*.3+c_*.42+d*.2;
+  // Further down there are only threads, side by side, each from the edge to the foot.
+  float e=texture(tile,vec2(U.x/.83,U.y*.21)+W.z*1.3).b, f=texture(tile,vec2(U.x/.37,U.y*.33)+W.z*2.9).b, low_=smoothstep(.35,1.2,s);
+  float body=mix(a*.42+b*.3,e*.46+f*.34,low_)+c_*.42+d*.2;
   // Whole at the edge, and in rags at the foot.
   float torn=W.x*(.35+.75*smoothstep(.1,1.5,s)), edge=abs(U.w*2.-1.);
   float hold=body-torn*.78-.34*smoothstep(.55,1.,edge)*(.5+s*.4)+.2*exp(-s*5.);
@@ -410,6 +413,8 @@ void main(){
   float at_=1./gl_FragCoord.w, room=metres(gl_FragCoord.xy/size)-at_;
   vec3 n=blots(q*.21+vec2(B.z*5.7+time*.012,B.z*3.3-time*.02)), m=blots(q.yx*.47+vec2(B.z*2.1-time*.02,B.z*7.3));
   float body=(1.-smoothstep(.1,1.,sqrt(r)+(n.r-.5)*.75+(m.g-.5)*.3));
+  // Whatever its lumps do, at its rim there is nothing of it.
+  body*=1.-smoothstep(.45,1.,r);
   float a=body*B.x*clamp(room/(R*.8)+.1,0.,1.)*smoothstep(1.,4.,at_);
   if(a<.003) discard;
   vec3 way=normalize(P-eye);
@@ -455,10 +460,10 @@ void main(){
   vec3 old=min(unpacked(textureLod(behind,here,0.).rgb),vec3(8.)), c=old*mix(vec3(1.),vec3(.5,.53,.56),wet), way=normalize(ray);
   float sun=wet>.02||n.y<.2?sunbeam(p,n):0.;
   // It shines in small pieces: a film of water has as many slopes as the stone under it.
-  vec2 fine=texture(tile,vec2(p.x+p.y*.7,p.z-p.y*.6)/1.5).rg+texture(tile,vec2(p.z-p.y*.5,p.x+p.y*.8)/.47).rg-1.;
-  vec3 m=normalize(n+vec3(fine.x,(fine.x-fine.y)*.4,fine.y)*1.1);
+  vec2 on_=flatten(p,n), fine=texture(tile,on_/1.7).rg+texture(tile,on_.yx/.55+.3).rg-1.;
+  vec3 s_=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))), t_=cross(s_,n), m=normalize(n+(s_*fine.x+t_*fine.y)*1.3);
   float slip=slanted(max(-dot(m,way),0.),4.);
-  c+=wet*(glow*sun*pow(max(dot(m,halfway(way)),0.),70.)*1.5+airAt(normalize(vec3(way.x,abs(reflect(way,m).y)+.05,way.z)))*(.015+slip*.4));
+  c+=wet*(glow*sun*pow(max(dot(m,halfway(way)),0.),48.)*.62+airAt(normalize(vec3(way.x,abs(reflect(way,m).y)+.05,way.z)))*(.015+slip*.4));
   // And light that comes up from the water dances on the underside of whatever is over it, and on what stands beside it in the shade.
   float below_=(1.-smoothstep(-.25,.5,n.y))*smoothstep(.15,.7,up_)*(1.-smoothstep(1.2,reach*2.+2.9,up_))*smoothstep(.36,.8,h.z)*fade;
   if(below_>.01) c+=old*glow*netted(p.xz+vec2(p.y,-p.y)*.55)*below_*(1.-.8*sun)*1.5;
