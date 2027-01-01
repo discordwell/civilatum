@@ -1,6 +1,9 @@
 import { expect, it } from 'vitest'
+import { dot, Sink, unit } from '../../../deadwatch/ending/mesh'
 import { bellsOf, TWELVE } from '../../alp/bells'
 import { alpHats } from '../../alp/hats/index'
+import { cheeseOf } from '../../hero/bones'
+import { shot } from '../../hero/demo'
 import { brought, liftsOf } from '../../isle/lift'
 import { metresTo, wayTo } from '../../isle/route'
 import { steer } from '../../isle/steer'
@@ -31,6 +34,24 @@ it('the first key wakes him at once, and W alone takes him out of the cellar and
   goes({ drive: 1 }, () => false, 2)
   expect(r.first?.is).not.toBe('sleeps')
   expect(goes({ drive: 1 }, () => r.bells.length > 0, 60 * 30)).toBeLessThan(60 * 30)
+})
+
+// In the first picture of the game it had stood a hand over the stones with its gap down, as high as a whole one; and as he got up the gap was at its side all at once (an art director, 2027-01-01).
+it('the cheese he has slept in stands on the stones of the cellar on its two ends, and nothing of it jumps as he gets up and rolls off', () => {
+  const { s, r, goes } = begins(), m = new Sink()
+  let was: V3 | null = null
+  for (let t = 1; r.first?.is === 'sleeps'; t++) {
+    goes({}, () => false, 1)
+    m.clear()
+    game.hero!(r, m, s, w, { ...shot, at: [s.ride.at[0] + 5, s.ride.at[1] + 2, s.ride.at[2]] })
+    const { o, x, y } = cheeseOf(m)!
+    if (was) expect(dot(unit(x), was), `at tick ${t} it has jumped`).toBeGreaterThan(Math.cos(0.3))
+    was = unit(x)
+    if (t < 345 || t > 530) continue
+    // Of its rim all but what is missing, which is straight down in its own frame.
+    const low = Math.min(...Array.from({ length: 60 }, (_, i) => (i - 30) * 0.105).filter((a) => Math.abs(a) > 0.6).map((a) => o[1] + x[1] * Math.sin(a) - y[1] * Math.cos(a)))
+    expect(Math.abs(low - w.solid.under(o[0], o[1], o[2])!.y), `at tick ${t} it stands on nothing`).toBeLessThan(0.1)
+  }
 })
 
 // Three strangers of three had rolled over the edge with W alone (2026-12-31); held back there, the next one stood still before it for forty seconds (2027-01-01).

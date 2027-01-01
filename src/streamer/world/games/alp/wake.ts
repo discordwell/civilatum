@@ -1,6 +1,9 @@
-import { ball, cross, hex, smooth, sub, turned, unit, type RGB } from '../../../deadwatch/ending/mesh'
+import { add, ball, cross, hex, smooth, sub, turned, unit, within, type RGB } from '../../../deadwatch/ending/mesh'
+import { gives, highSeen, turnSeen } from '../../hero/rolls'
 import { drawWheel } from '../../hero/wheel'
 import { himself } from '../../land/stage'
+import { spin } from '../../../roll/cheese'
+import { poise } from '../../ride/body'
 import { clamp, wrap } from '../../ride/tuning'
 import { wheelFrame } from '../../ride/turns'
 import { say } from '../../ride/moments'
@@ -38,8 +41,13 @@ export function begins(s: State, w: World): First {
   return { is: 'sleeps', since: s.tick, cellar }
 }
 const HELD = 'wakes'
-/** His cheese shows its face that way: a wheel rolls along its x and shows its face along z. And the gap is at the side then, a little up. */
-const facesTo = (yaw: number): number => yaw + Math.PI / 2, SLEEPS = 1.72
+/** His cheese shows its face that way: a wheel rolls along its x and shows its face along z. */
+const facesTo = (yaw: number): number => yaw + Math.PI / 2
+/** So far it has turned for the ride when he begins. For whoever looks the gap is straight down as long as he sleeps in it, and the cheese stands on its two ends; what is missing between the two it turns as he rolls round into the aisle. (It had stood as high
+ * as a whole one, a hand over the stones, and as he got up the gap was at its side all at once: an art director, 2027-01-01.) */
+const SLEEPS = 1.72
+/** So much lower its top is then. */
+const low = (r: Wheel): number => 1 - highSeen(r)
 
 const plays = (i: Input): boolean => !!(i.drive || i.lean || i.jump || i.squeak)
 /** The keys as the engine gets them. */
@@ -52,6 +60,7 @@ export function keys(f: First, s: State, i: Input): Input {
 /** He is awake, and stands in the aisle. */
 function stands(f: First, s: State, w: World): void {
   const { aisle } = spots(w)
+  delete (s.ride as Wheel).body?.less
   Object.assign(s.ride, { at: [aisle.at[0], w.solid.under(aisle.at[0], aisle.at[1] + 2, aisle.at[2])?.y ?? aisle.at[1], aisle.at[2]], yaw: aisle.yaw, v: 0, lean: 0, leanV: 0, air: 0 } satisfies Partial<Wheel>)
   s.safe = { at: s.ride.at, yaw: aisle.yaw }
   s.held = s.foot = s.act = null
@@ -105,10 +114,13 @@ function sleeps(f: First, s: State, w: World, t: number): void {
   if (t >= T.goes) {
     s.act = s.foot = null
     const long = T.there - T.goes, p = round(w, (t - T.goes) / long), was = round(w, Math.max(0, (t - T.goes - 1) / long))
+    poise(ride).less = SLEEPS * (1 - smooth((t - T.goes) / long))
     return void Object.assign(ride, { at: p.at, yaw: p.yaw, turn: SLEEPS + p.roll, v: (p.roll - was.roll) * 60, lean: 0 } satisfies Partial<Wheel>)
   }
-  const { at, tips } = waddles(w, t), top: V3 = [at[0], at[1] + 2, at[2]]
+  const { at, tips } = waddles(w, t)
   Object.assign(ride, { at, yaw: facesTo(bed.yaw), turn: SLEEPS + tips, v: 0, lean: 0, leanV: 0, air: 0 } satisfies Partial<Wheel>)
+  poise(ride).less = SLEEPS
+  const top: V3 = [at[0], at[1] + 2 - low(ride), at[2]]
   if (t > T.walks && t < T.drops && (t - T.walks) % STEP === 0) say(s, 'knock', 1, at, 0.3, 'box')
   if (t === T.down) say(s, 'land', 2, at, 0.6, 'cheese')
   if (t < T.up) s.foot = s.act = null
@@ -166,8 +178,8 @@ export function hero(f: First, sink: Sink, s: State, w: World, shot: Shot): bool
   if (f.is !== 'sleeps') return false
   const t = s.tick - f.since, r = s.ride as Wheel
   if (t >= T.stands) return false
-  const hub = wheelFrame(s, r)
-  drawWheel(sink, s, hub, r.radius)
+  const give = gives(s, r), stands = wheelFrame(s, r), hub = within({ ...stands, o: add(stands.o, [0, 1, 0], -low(r) - give) }, spin(turnSeen(r)))
+  drawWheel(sink, s, hub, r.radius, { at: r.at, up: [0, 1, 0], give })
   if (t < T.up) eyes(sink, s, hub, shot, t)
   else himself(sink, w, s, shot, 'alp')
   return true

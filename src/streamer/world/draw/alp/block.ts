@@ -1,5 +1,6 @@
 // The numbers of the alp's own air, for every shader of the style `alp`: its sky as a table of fifteen colours, the light on its peaks and on the sea of clouds, and where that has drifted to.
-import type { RGB, V3 } from '../../types'
+import { standsOn, widthOf } from '../../hero/rolls'
+import type { RGB, State, V3 } from '../../types'
 import { edge } from '../../alp/height'
 import { airAt, SUNS, sunsAt, type AlpAir } from '../../alp/hours'
 import { EDGE, fair, gone, nearSun, passing, planeOf } from '../../alp/passes'
@@ -28,13 +29,14 @@ layout(std140) uniform Alp {
   vec4 alpSuns;      // how much there is of each of the four baked suns
   vec4 alpTo;        // towards what lights the peaks: a little more from the side than the sun one sees
   vec4 alpRim[12];   // how far out the edge of the pasture is, every seven degrees and a half from the east over the south
-  vec4 alpSize;      // one over the width and the height of the picture that is drawn
+  vec4 alpSize;      // one over the width and the height of the picture that is drawn; half as wide as his cheese stands there
   vec4 alpDrift;     // how far the clouds have gone, x and z; how much comes up over the edge; 1 if there is a picture of the sea for this eye
   vec4 alpFront;     // the edge of the shade that runs over the land, as a plane: so many metres it is past a point (alp/passes.ts)
   vec4 alpCool;      // what goes before the sun: how much of it that takes, 0: nothing does; metres from its front to its end; where its edge bulges; how much of the sun is gone where the eye is
   vec4 alpHeap;      // the sun on the clouds that stand over the peaks; how much of the glow round the sun turns to rose
   vec4 alpWander;    // the shades of all the other clouds, far off: how far they have gone, in kilometres, x and z; how much of them there is; how near the cloud is to the sun, 1: before it
   vec4 alpBack;      // how much there is of the light that comes back from everything (bounce/), 0 to 1: until then it is guessed; and how strong it is (bounce/index.ts, STRONG)
+  vec4 alpStands[2]; // the two spots on which his cheese stands: where, x and z; how long each is along his way; how near it is to the ground, 1: it touches (hero/rolls.ts)
 };
 const vec4 ALP_SEA=vec4(${SEA.level}.,${SEA.swing}.,1./${SEA.tile}.,0.);
 /** How far inland a point is, and below nothing how far out over the clouds: near enough for a mist. */
@@ -88,8 +90,8 @@ vec3 alpFoot(vec3 d){
   return mix(alpHollow.rgb*.95+alpCrest.rgb*.27,alpSky(normalize(vec3(d.x,.02,d.z))),.1+.6*s*s*s);
 }
 `
-const RIMS = 48
-export const FLOATS = (HEIGHTS * 3 + 15 + RIMS / 4) * 4
+const RIMS = 48, NOWHERE = [0, 0, 1, 0, 0, 0, 1, 0] as const
+export const FLOATS = (HEIGHTS * 3 + 17 + RIMS / 4) * 4
 
 /** So much brighter than one scattering makes it, from the horizon up: between the gold and the blue it has to be pale, or the two of them make a brown. */
 const LIFT = [1, 1.25, 1.8, 2.4, 2.6] as const
@@ -126,6 +128,12 @@ export function alpAir(gl: GL) {
   return {
     /** The light that comes back: how much of it there is, and how strong it is (bounce/index.ts). */
     back(much: number, strong: V3): void { d.set([much, ...strong], (o + 14 + RIMS / 4) * 4) },
+    /** Where his cheese stands, and how wide. */
+    stands(s: State): void {
+      const r = s.ride, on = r.kind === 'wheel' && !r.air && !s.fall
+      d.set(on ? standsOn(s, r).flatMap(({ at: [x, , z], long, much }) => [x, z, long, much]) : NOWHERE, (o + 15 + RIMS / 4) * 4)
+      d[(o + 8 + RIMS / 4) * 4 + 2] = on ? widthOf(r) : 1
+    },
     /** `at`: the hour. `seconds`: how long the clouds have drifted. `eye`: where from. `seen`: 1 if the sea has been drawn for the eye that looks now; `size`: one over the width and the height of its picture. */
     set(at: number, seconds: number, eye: V3, seen: number, size: readonly [number, number] = [0, 0]): void {
       const put = (i: number, v: RGB | readonly number[], last: number): void => { d.set(v, i * 4); d[i * 4 + 3] = last }
