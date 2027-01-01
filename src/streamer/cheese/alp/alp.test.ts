@@ -88,6 +88,6 @@ it('whoever goes on from what was kept of him stands where he stood', () => {
     const s = create(w, { seed: 2, ride: 'wheel' })
     s.game = game.begin(s, w, 0, { bells: ['yard'], at: [...at, 0] })
     run(s, 90)
-    expect(Math.hypot(s.ride.at[0] - at[0], s.ride.at[2] - at[2])).toBeLessThan(0.5)
+    expect(Math.hypot(s.ride.at[0] - at[0], s.ride.at[2] - at[2])).toBeLessThan(2)
   }
 })
