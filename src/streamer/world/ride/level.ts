@@ -77,7 +77,7 @@ const BOX = { wide: 0.86, over: 0.3, low: 0.55, room: 1.15 } as const
 /** Seconds ahead for which a view has to be clear; and for which its first one has to be before it goes back there. */
 const SOON = [0, 0.3] as const, HOME = [0, 0.25, 0.5, 0.85] as const, STAYS = [0, 0.3, 0.6] as const
 /** It is there in a quarter of a second, and back in four fifths: how hard it is drawn (follows, tuning.ts); and it goes round him no faster than this. */
-const THERE = 15, BACK = 4.6, FAST = { turn: 1.5, rise: 7, near: 3.4 } as const
+const THERE = 15, BACK = 4.6, FAST = { turn: 1.5, rise: 7, near: 3.4 } as const, BESIDES = { hard: 5, slow: 0.4 } as const
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 /** How far one has to turn from one way to look to the other, in radians. */
@@ -130,9 +130,9 @@ export function tips(e: Eye): number {
  * many after he has gone over: his helmet has just left him then, and he is not yet upside down. */
 export const FALLS = { near: 5, over: 1, turns: 1.05, opens: 1.15 } as const, FACE = { from: 7, stays: 18, drifts: 0.12 } as const
 
-export interface Clear { now: Clearing; to: Clearing; v: Clearing; /** Which of the ways it looks at next. */ next: number; best: { way: Clearing; hid: number } | null; /** How much of him is behind something where it is going, 0 to 1, and for how many ticks. */ hid: number; since: number; /** What fills the picture there at each of the times it looks at, one of them in a look. */ full: number[]; turn: number }
+export interface Clear { now: Clearing; to: Clearing; v: Clearing; /** Which of the ways it looks at next. */ next: number; best: { way: Clearing; hid: number } | null; /** How much of him is behind something where it is going, 0 to 1, and for how many ticks. */ hid: number; since: number; /** What fills the picture there at each of the times it looks at, one of them in a look. */ full: number[]; turn: number; /** So much of him is hidden where it is, whatever else there is: then it has to hurry. */ gone: number }
 const FREE: Clearing = { turn: 0, rise: 0, near: 1 }
-export const unclouded = (): Clear => ({ now: { ...FREE }, to: FREE, v: { turn: 0, rise: 0, near: 0 }, next: 0, best: null, hid: 0, since: 0, full: [], turn: 0 })
+export const unclouded = (): Clear => ({ now: { ...FREE }, to: FREE, v: { turn: 0, rise: 0, near: 0 }, next: 0, best: null, hid: 0, since: 0, full: [], turn: 0, gone: 0 })
 
 /** How much of the box round him is behind something, seen from `eye`, 0 to 1. His feet count for less: a kerb may stand before them. `by`: so far on he will be. */
 export function hides(s: State, see: Sight, eye: V3, by: V3, enough = 1): number {
@@ -187,7 +187,7 @@ export function clears(c: Clear, s: State, see: Sight, stops: Stops, at: (way: C
   c.turn = (c.turn + 1) % fulls.length
   c.full[c.turn] = full(c.to, fulls[c.turn]!)
   const gone = hid(c.to, SOON), here = Math.min(1, gone + Math.max(...c.full.filter((f) => f !== undefined)))
-  c.hid = here
+  Object.assign(c, { hid: here, gone })
   if (here < 0.02) {
     // All of him is there; and is there something less than that, for a while? A few of them in a look.
     const own = cost(c.to)
@@ -212,12 +212,12 @@ export function clears(c: Clear, s: State, see: Sight, stops: Stops, at: (way: C
   Object.assign(c, { next: 0, best: null })
 }
 
-/** And it goes there. */
+/** And it goes there: in a hurry if he is hidden, and at leisure if only something stands beside him, or it turned to and fro with each post of a fence. */
 export function goesClear(c: Clear, dt: number): void {
-  const hard = cost(c.to) < cost(c.now) - 0.02 ? BACK : THERE
+  const hurries = c.gone > 0.05, hard = cost(c.to) < cost(c.now) - 0.02 ? BACK : hurries ? THERE : BESIDES.hard, slow = hurries ? 1 : BESIDES.slow
   for (const k of ['turn', 'rise', 'near'] as const) {
-    const [to, v] = follows(c.now[k], c.v[k], c.to[k], hard, dt), most = FAST[k] * dt, step = clamp(to - c.now[k], -most, most)
+    const [to, v] = follows(c.now[k], c.v[k], c.to[k], hard, dt), most = FAST[k] * slow * dt, step = clamp(to - c.now[k], -most, most)
     c.now[k] += step
-    c.v[k] = Math.abs(to - c.now[k]) > 1e-9 && step === to - c.now[k] ? v : clamp(v, -FAST[k], FAST[k])
+    c.v[k] = Math.abs(to - c.now[k]) > 1e-9 && step === to - c.now[k] ? v : clamp(v, -FAST[k] * slow, FAST[k] * slow)
   }
 }

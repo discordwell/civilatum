@@ -1,5 +1,5 @@
 // tsx src/streamer/world/games/alp/frame.check.ts [seconds=40] [v] [of=<part of a place's name, or tour>] [hand=w]     SHAPE=0.46 a phone held upright. SAVE=<folder>: the looks that are out, as JSON, to lay before and after beside each other.
-// Where he stands in the picture on the alp, twice a second: his eyes, where his wheel touches the ground, his middle, how much of the height he takes from his helmet to the ground, and how much room is under it; how far down the lens looks and how it leans; and how
+// Where he stands in the picture on the alp, twice a second: his eyes, where his wheel touches the ground, his middle, how large he is from his helmet to the ground, along him, as a part of the height, and how much room is under it; how far down the lens looks and how it leans; and how
 // much of the picture the largest thing beside him takes that is nearer than he is. Three hands from twelve places (alp/three.ts), and the ride by itself out of which the forty-four pictures are taken (picture n is tick 360 n, seed 1). And thirty times a second how fast it turns.
 // It rides in as many processes as the machine has room for (at most MANY=7), and takes less than a minute.
 import { spawn } from 'node:child_process'
@@ -24,12 +24,12 @@ const SHAPE = Number(process.env.SHAPE ?? 16 / 9), DEG = 180 / Math.PI
 
 /** One look. Parts of the picture, from its top and from its left. `is`: what he is about: rides, flies, near tipping over; or somebody else has him or the lens. */
 interface Look { ride: string; tick: number; is: 'rides' | 'flies' | 'danger' | 'falls' | 'taken'; who: string; eyes: number; sole: number; mid: number; high: number; down: number; leans: number; near: number; what: string; hid: number; by: string; tall: number; grade: number; at: V3; turned: boolean }
-interface Ridden { looks: Look[]; turns: number[]; zooms: number[]; slides: number[]; /** Where it went too fast. */ fast: string[] }
+interface Ridden { looks: Look[]; turns: number[]; zooms: number[]; slides: number[]; /** Where it went too fast; and how often it turned one way and, within three quarters of a second, back. */ fast: string[]; back: number }
 
 function rides(w: World, id: string, hand: (typeof HANDS)[number] | 'tour', long: number, seed: number): Ridden {
   const s: State = create(w, { seed, ride: 'wheel', ...(hand !== 'tour' && { at: w.spots[id]! }) }), r = (s.game = game.begin(s, w, 0)) as Rules, his = hand === 'tour' ? null : three(hand, seed), covered = covers(w, game), sink = new Sink()
-  const out: Ridden = { looks: [], turns: [], zooms: [], slides: [], fast: [] }
-  let told = -99
+  const out: Ridden = { looks: [], turns: [], zooms: [], slides: [], fast: [], back: 0 }
+  let told = -99, swung = { way: 0, tick: -99 }
   let was: { e: Eye; x: number; y: number } | null = null
   for (let t = 1; t <= long * 60; t++) {
     const i = game.input!(r, s, w, his ? his.keys(w, s, r, t - 1) : game.bot(r, s, w))
@@ -41,6 +41,8 @@ function rides(w: World, id: string, hand: (typeof HANDS)[number] | 'tour', long
     const mid = shot.see(s.fall?.him.at ?? add(ride.at, mul(ride.up, 1.9))), now = mid && { e, x: mid.x / 1000, y: mid.y / 1000 }
     if (was && now && !s.held && !s.fall) {
       out.turns.push(Math.acos(Math.min(1, dot(unit(d), unit(sub(was.e.aim, was.e.at))))) * DEG * 30)
+      const way = Math.sign((d[2] * (was.e.aim[0] - was.e.at[0]) - d[0] * (was.e.aim[2] - was.e.at[2])))
+      if (out.turns.at(-1)! > 40) { if (way !== swung.way && t - swung.tick < 45) out.back++; swung = { way, tick: t } }
       out.zooms.push(Math.abs(e.wide - was.e.wide) * DEG * 30)
       out.slides.push(Math.hypot(now.x - was.x, now.y - was.y) * 30)
       if ((out.turns.at(-1)! > 125 || out.zooms.at(-1)! > 60) && t - told > 30) { told = t; out.fast.push(`${id} ${hand} ${t}: turns ${out.turns.at(-1)!.toFixed(0)} opens ${out.zooms.at(-1)!.toFixed(0)} ${is} ${who}`) }
@@ -55,7 +57,7 @@ function rides(w: World, id: string, hand: (typeof HANDS)[number] | 'tour', long
     if (!a || !b || !top) continue
     const c = covered(s, e, SHAPE), n = unit([-d[2], 0, d[0]]), eyes = (a.y + b.y) / 2000
     out.looks.push({
-      ride: `${id} ${hand}`, tick: t, is, who: who || '-', eyes, sole: foot.y / 1000, mid: (mid.x / 1000 + (a.x + b.x) / 2000) / 2 / SHAPE, high: (foot.y - top.y) / 1000, down: -Math.atan2(d[1], Math.hypot(d[0], d[2])) * DEG,
+      ride: `${id} ${hand}`, tick: t, is, who: who || '-', eyes, sole: foot.y / 1000, mid: (mid.x / 1000 + (a.x + b.x) / 2000) / 2 / SHAPE, high: Math.hypot(foot.x - top.x, foot.y - top.y) / 1000, down: -Math.atan2(d[1], Math.hypot(d[0], d[2])) * DEG,
       leans: Math.asin(Math.max(-1, Math.min(1, dot(n, e.up) / Math.hypot(...e.up)))) * DEG, near: c.near, what: c.what, hid: c.hid, by: c.by, tall: s.load?.tall ?? 0,
       grade: Math.atan((ride.up[0] * Math.cos(ride.yaw) - ride.up[2] * Math.sin(ride.yaw)) / -Math.max(0.3, ride.up[1])) * DEG, at: ride.at.map(Math.round) as unknown as V3, turned: Math.cos(ride.yaw) * n[0] - Math.sin(ride.yaw) * n[2] < 0,
     })
@@ -99,6 +101,7 @@ if (process.env.RIDER) {
   console.log(`\n${'his own lens, riding'.padEnd(22)}${['1%', '5%', '25%', '50%', '75%', '95%', '99%'].map((h) => h.padStart(8)).join('')}`)
   spread('eyes', (q) => q.eyes), spread('sole', (q) => q.sole), spread('middle', side), spread('helmet to ground', (q) => q.high), spread('down, degrees', (q) => q.down), spread('leans, degrees', (q) => Math.abs(q.leans)), spread('beside him, near', (q) => q.near)
   for (const [title, l] of [['turns, degrees a s', all.flatMap((r) => r.turns)], ['opens, degrees a s', all.flatMap((r) => r.zooms)], ['he slides, heights a s', all.flatMap((r) => r.slides)]] as const) { const a = [...l].sort((p, q) => p - q); console.log(`${title.padEnd(23)}50% ${at(a, 0.5).toFixed(2)}   95% ${at(a, 0.95).toFixed(2)}   99% ${at(a, 0.99).toFixed(2)}   99.9% ${at(a, 0.999).toFixed(2)}   most ${at(a, 1).toFixed(2)}`) }
+  console.log(`turns back at once       ${((all.reduce((n, r) => n + r.back, 0) / all.reduce((n, r) => n + r.turns.length, 0)) * 1800).toFixed(1)} times a minute`)
   console.log('too fast at', all.flatMap((r) => r.fast).join(' · ') || 'nothing')
   const tally = (l: readonly string[]): string => [...l.reduce((m, k) => m.set(k, (m.get(k) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]).slice(0, 16).map(([k, n]) => `${k.slice(0, 40)} ${n}`).join(' · ')
   console.log('\nbeside him, over 5%:', tally(ordinary.filter((q) => q.near > 0.05).map((q) => q.what)))
