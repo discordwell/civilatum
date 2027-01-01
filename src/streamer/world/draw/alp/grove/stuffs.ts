@@ -90,7 +90,7 @@ vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float p
   return lit;
 }
 /** How much of it stands behind everything, and not round whoever is in the wood: 0 near by, and everywhere for an eye under its crowns. */
-float behind(float far){ return smoothstep(55.,95.,far)*(1.-roofed_(eye.xz)); }
+float behind(float far){ return smoothstep(90.,140.,far)*(1.-roofed_(eye.xz)); }
 /**
  * The same bark from across the pasture: plates, each as long as he is tall, and cracks between them. They go into one brown before they are finer than the picture. What stands in the paint of a trunk ends at ${LONG} m: above that it had been stripes, so how far up one is the height itself says.
  */
@@ -241,7 +241,8 @@ vec3 piled(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
 vec3 woodfar(vec3 c, float far, vec3 way, float y){
   float lost=1.-exp(-max(far-glowFrom.w*.25,0.)/shadeTo.w*(1.6-.6*smoothstep(20.,120.,y)));
   vec3 air=alpSky(normalize(vec3(way.x,max(way.y,0.)*.35+.02,way.z)));
-  return mix(woodmist(c,far,way,y),mix(air,bright(air)*vec3(.72,1.,1.3),.8),clamp(lost,0.,.95));
+  // And what hangs between the trunks is thin for whoever looks in from outside, or the wood would be paler than the mountain behind it.
+  return mix(mix(c,woodmist(c,far,way,y),.45),mix(air,bright(air)*vec3(.72,1.,1.3),.8),clamp(lost,0.,.95));
 }
 /**
  * The rim of a bough from afar, where it frays into tufts that lean towards its tip: \`u\` is how far out from its stem one is, \`along\` how many metres along. How much of a pixel it fills, soft as the picture is fine; how far one is out on a tuft (0 on the stem); and how

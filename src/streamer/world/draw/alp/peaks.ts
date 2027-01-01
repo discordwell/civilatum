@@ -307,6 +307,8 @@ vec3 peaked(vec3 c, vec3 d, float px){
   float thick=alpPeakSky.w*(r*.021*exp(-high*.28)+.0016*r*r*.12);
   thick+=alpPeakSky.w*.3*exp(-high*1.3)*smoothstep(1.6,9.,r);
   vec3 seen=mix(lit,air,1.-exp(-thick));
+  // A wood is the first thing to turn blue: what stands nearer (grove/stuffs.ts, woodfar) is darker and greener than this.
+  seen=mix(seen,bright(air)*vec3(.66,1.,1.34),(1.-smoothstep(.13,.24,k))*(.07+.06*min(r,4.)));
   // At their feet it comes up out of the clouds and has their colours.
   float foot_=(.35+.65*alpPeakSky.w)*(1.3*exp(-high*(5.5+1.5*sin(a*11.+2.*sin(a*5.)))/(1.+r*.09))+.3*exp(-high*2.2))*mix(.35,1.,smoothstep(6.5,9.5,r))*smoothstep(1.2,4.,r)+1.6*exp(-max(high,0.)*24.);
   vec3 mist=alpFoot(d);

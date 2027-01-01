@@ -51,10 +51,9 @@ export function bed(floor: Floor, col: number, row: number): Bed {
   return out
 }
 
-/** What stands on a trunk: dead branches as far up as no light comes, and then its crown, with the dark in the middle of it. */
-function* grows(t: Trunk, y: number, snags: List, boughs: List, crowns: List): Generator<void> {
+/** What stands on a trunk: dead branches as far up as no light comes, and then its crown. */
+function* grows(t: Trunk, y: number, snags: List, boughs: List): Generator<void> {
   const dice = diceOf(`spruce ${t.x} ${t.z}`), foot = t.high * 0.27, broad = t.broad ?? 1
-  crowns.add(t.x, y, t.z, t.high / CROWN, [t.lean[0] / 100, 1, t.lean[1] / 100], t.x)
   const out = (h: number, a: number, size: number, up: number, list: List): void => {
     const r = girth(t, a, h) * 0.92, [lx, , lz] = leanAt(t, h), c = Math.cos(a), s = Math.sin(a)
     // Its x goes out from the trunk, turned about an upright that may lean: that is how steep it stands there.
@@ -62,7 +61,7 @@ function* grows(t: Trunk, y: number, snags: List, boughs: List, crowns: List): G
   }
   for (let h = 13 + 9 * dice(); h < foot + 16; h += mix(3.4, 8.5, dice())) out(h, dice() * 6.2832, mix(0.45, 1.15, dice()) * (0.8 + 0.5 * rise(20, 70, h)), mix(-0.25, 0.3, dice()), snags)
   let turn = dice() * 6
-  for (let h = foot; h < t.high * 0.97; h += mix(5.6, 2.6, h / t.high)) {
+  for (let h = foot; h < t.high * 0.97; h += mix(5.6, 2.6, h / t.high) * broad) {
     const u = (h - foot) / (t.high - foot), many = u > 0.8 ? 4 : 5
     turn += 0.7
     for (let i = 0; i < many; i++) out(h + 2.4 * (dice() - 0.5), turn + ((i + 0.5 * dice()) / many) * 6.2832, mix(1.32, 0.14, u ** 0.9) * mix(0.78, 1.12, dice()) * (0.62 + 0.38 * rise(0, 0.12, u)) * broad, mix(-0.12, 0.62, u) + 0.16 * (dice() - 0.5), boughs)
@@ -81,8 +80,13 @@ const HAND: readonly (readonly [kind: SprigKind, x: number, z: number, size: num
 export interface Standing { all: Partial<Record<SprigKind, Float32Array>> }
 /** Everything large, once. */
 export function* standing(land: Land, floor: Floor): Generator<void, Standing> {
-  const { y } = ground(land), lists = { fern: new List(), bilberry: new List(), young: new List(), snag: new List(), bough: new List(), crown: new List(), bonnet: new List() }
-  for (const t of [...TRUNKS, ...FOREST]) yield* grows(t, y(t.x, t.z), lists.snag, lists.bough, lists.crown)
+  const { y } = ground(land), lists = { fern: new List(), bilberry: new List(), young: new List(), snag: new List(), bough: new List(), spray: new List(), crown: new List(), bonnet: new List() }
+  for (const t of TRUNKS) {
+    yield* grows(t, y(t.x, t.z), lists.snag, lists.bough)
+    lists.crown.add(t.x, y(t.x, t.z), t.z, t.high / CROWN, [t.lean[0] / 100, 1, t.lean[1] / 100], t.x)
+  }
+  // Those behind the wall have branches of their own for whoever is near, and the dark in the middle of their crowns (alp/places/alp/forest.ts).
+  for (const t of FOREST) yield* grows(t, y(t.x, t.z), new List(), lists.spray)
   for (const [kind, x, z, size, turn = 0] of HAND) lists[kind as 'fern'].add(x, floor.at(x, z).y - 0.05, z, size, [0, 1, 0], turn)
   // The ring: seventeen of them, all of one age, round nothing. And some on what has fallen.
   const roll = diceOf('the ring')

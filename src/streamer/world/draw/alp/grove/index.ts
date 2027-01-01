@@ -28,12 +28,15 @@ const DEEP = 9
 /** What covers the ground by the thousand, and lies in squares; everything else is there once and for all. */
 const SMALL = ['star', 'feather', 'sorrel', 'litter'] as const satisfies readonly SprigKind[]
 /** And those: how far each of them reaches from its foot, in metres, at the most; and how far to its sides where it is as high as the lens (below 0: it is never that low). */
-const LARGE = { fern: 9, bilberry: 5, young: 14, snag: 12, bough: 30, crown: CROWN, bonnet: 2 } as const
-const BROAD: Partial<Record<SprigKind, number>> = { fern: 6.5, bilberry: 3, young: 3.6, snag: -1, bough: -1, crown: -1, bonnet: 0.6, sorrel: 0.9 }
+const LARGE = { fern: 9, bilberry: 5, young: 14, snag: 12, bough: 30, spray: 30, crown: CROWN, bonnet: 2 } as const
+const BROAD: Partial<Record<SprigKind, number>> = { fern: 6.5, bilberry: 3, young: 3.6, snag: -1, bough: -1, spray: -1, crown: -1, bonnet: 0.6, sorrel: 0.9 }
 /** Metres he goes, and how far he turns, until it is looked at anew which of them are in the picture. */
 const AGAIN = { goes: 1.5, turns: 0.12 }
-/** How far a bough may point away from the eye, as a cosine, before it is behind its crown. */
-const AWAY = 0.55
+/**
+ * From a tree that stands so many metres off one sees no needles any more (sprigs.ts: a `spray`, and no `bough`), nor from so many metres to the bough itself. How far that may point away from the eye, as a cosine, before it is behind its crown.
+ * The trees behind the wall have needles of their own for whoever is near (alp/places/alp/forest.ts); these they get from so many metres on, by how good the picture is.
+ */
+const AFAR = { stands: 110, is: 130, behind: [48, 18, 0, 0] } as const, AWAY = 0.55
 interface Net { vao: WebGLVertexArrayObject; n: number }
 interface Picked { n: number; list: Float32Array; buffer: WebGLBuffer }
 
@@ -117,18 +120,23 @@ export function groves(gl: GL, w: World) {
     /** Outside of the cone of what one sees, by more than so many metres. */
     const out = (x: number, y: number, z: number, r: number): boolean => { const d = x * ahead[0] + y * ahead[1] + z * ahead[2], off = Math.sqrt(Math.max(0, x * x + y * y + z * z - d * d)); return d * s - off * c < -r }
     const pick = (kind: SprigKind, list: Float32Array, size: number): void => {
-      const { near, thins = 1 } = KINDS[kind] as Kind, k = names.indexOf(kind) * 3, n = list.length / SPRIG, last = near[2] * (level ? 0.5 + 0.5 * nearer : 1)
+      const { near, thins = 1 } = KINDS[kind] as Kind, near0 = KINDS.bough.near[0] * nearer, k = names.indexOf(kind) * 3, n = list.length / SPRIG, last = near[2] * (level ? 0.5 + 0.5 * nearer : 1)
       for (let i = 0; i < n; i++) {
         const q = i * SPRIG, x = list[q]! - at[0], y = list[q + 1]! - at[1], z = list[q + 2]! - at[2], d = Math.hypot(x, y, z)
         if (d > last || out(x, y, z, size * list[q + 3]! + AGAIN.goes)) continue
-        // A bough on the other side of its crown nobody sees from afar: that is closed.
-        if (kind === 'bough' && d >= near[0] * nearer && x * Math.cos(list[q + 7]!) - z * Math.sin(list[q + 7]!) > AWAY * d) continue
+        if (kind === 'bough' || kind === 'spray') {
+          const afar = list === standing.all.spray ? x * x + z * z >= AFAR.behind[level as 0]! ** 2 : d >= near0 && (d >= AFAR.is * nearer || x * x + z * z >= (AFAR.stands * nearer) ** 2)
+          // A bough on the other side of its crown nobody sees: that is closed.
+          if (afar !== (kind === 'spray') || (d >= near0 && x * Math.cos(list[q + 7]!) - z * Math.sin(list[q + 7]!) > AWAY * d)) continue
+        }
         // They lie in no order, so the first of them are as good as all.
         if (thins < 1 && i / n > (1 - (1 - thins) * Math.min(1, Math.max(0, d / near[2] - 0.16) / 0.5)) * small) continue
         take(picked[k + (d < near[0] * nearer ? 0 : d < near[1] * nearer ? 1 : 2)]!, list, q)
       }
     }
     for (const [kind, size] of Object.entries(LARGE) as [keyof typeof LARGE, number][]) if (standing.all[kind]) pick(kind, standing.all[kind]!, size)
+    // The same boughs once more, as one sees them from afar.
+    if (standing.all.bough) pick('spray', standing.all.bough, LARGE.bough)
     const reach = Math.max(...SMALL.map((k) => KINDS[k].near[2])), on = (v: number): number => Math.floor(v / BED)
     for (let j = on(at[2] - reach); j <= on(at[2] + reach); j++) for (let i = on(at[0] - reach); i <= on(at[0] + reach); i++) {
       const [x, z] = [(i + 0.5) * BED - at[0], (j + 0.5) * BED - at[2]], r = BED * 0.71
@@ -177,7 +185,7 @@ export function groves(gl: GL, w: World) {
         gl.uniform4f(sprig.at('how'), limp, metres[2] * (level ? 0.5 + 0.5 * LESS[level as 0]!.near : 1), thins < 1 ? 1.6 : 1, Number(kind === 'star' || kind === 'feather'))
         gl.uniform1f(sprig.at('broad'), BROAD[kind] ?? 0.4)
         // The rim of a bough from afar fills a part of a pixel (sprig.ts). Whose the pixel is stays as it was: that is what its last number says to the film.
-        const soft = kind === 'bough' && near > 0
+        const soft = kind === 'spray'
         if (soft) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
         gl.colorMask(true, true, true, !soft)
         gl.bindVertexArray(one.vao)
