@@ -1,7 +1,7 @@
 import type { Out } from '../../../../ui/audio/synth'
 import { game } from '../../games/alp'
 import { buildNow } from '../../land/build'
-import { pilot } from '../../land/pilot'
+import { follow, nearestOn, pilot } from '../../land/pilot'
 import { MAPS } from '../../maps'
 import { bellsOf, GREAT, middleOf, TWELVE } from '../../alp/bells'
 import { create, eyeOf, step } from '../../ride'
@@ -22,6 +22,8 @@ interface Trip { sec: number; /** Where he is at first; left out, where the game
 const stands: Keys = () => ({})
 /** He rolls, and stands, and rolls: up to these seconds, alternately. */
 const stops = (...at: number[]): Keys => { const auto = pilot(); return (w, s) => (at.filter((x) => s.tick / 60 >= x).length % 2 ? {} : auto(w, s)) }
+/** Round the other way: the autopilot knows only one. */
+const back = (): Keys => { let k = -1; return (w, s) => { const way = { ...w.ways.round!, points: [...w.ways.round!.points].reverse() }; if (k < 0) k = nearestOn(s, way); const r = follow(s, way, k); k = r.k; return r.input } }
 /** Where one stands when one rings the great bell. */
 function beside(w: World): Spot {
   const [x, y, z] = bellsOf(w).find((a) => a.bell.id === GREAT)!.at, side = x - 4
@@ -54,7 +56,7 @@ export const ALP_TAKES: readonly AlpTake[] = [
   // ---- the eight one hears first
   { name: 'alp.first', sec: 42, draw: (o) => trip(o, { sec: 41, keys: 'bot' }) },
   { name: 'alp.yard', sec: 40, draw: (o) => trip(o, { sec: 39, at: 'yard.gate', bells: 1, each: calm, keys: (_w, s) => ({ drive: s.tick > 560 && s.tick < 800 ? 1 : s.tick < 900 && s.tick > 800 ? -0.4 : 0, squeak: s.tick > 1500 && s.tick < 1507 }) }) },
-  { name: 'alp.ride', sec: 60, draw: (o) => trip(o, { sec: 59, at: [28, -193, 0], bells: 5, hour: 0.3 }) },
+  { name: 'alp.ride', sec: 60, draw: (o) => trip(o, { sec: 59, at: [66, -190, 0], bells: 5, hour: 0.3, keys: back() }) },
   { name: 'alp.wood', sec: 45, draw: (o) => trip(o, { sec: 44, at: [-120, -177, Math.PI], bells: 4, hour: 0.35, keys: stops(12, 34) }) },
   { name: 'alp.three', sec: 26, draw: (o) => trip(o, { sec: 25, at: 'edge.view', bells: 3, hour: 0.1, keys: stands, each: (s, w, t) => { calm(s); for (const [n, when] of [[0, 2], [3, 9], [5, 16]] as const) if (once(t, when)) ring(s, w, n) } }) },
   { name: 'alp.twelve', sec: 28, draw: (o) => trip(o, { sec: 27, at: 'edge.view', bells: 3, hour: 0.66, keys: stands, each: (s, w, t) => { calm(s); for (let n = 0; n < 12; n++) if (once(t, 1.5 + n * 1.15)) ring(s, w, [0, 2, 3, 1, 5, 6, 4, 9, 7, 8, 10, 11][n]!) } }) },
