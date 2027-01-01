@@ -124,15 +124,15 @@ void firn(vec3 p, vec3 m, vec3 P, vec3 way, float far, float deep, inout vec3 n,
     vec4 cup=cells_[0], crumb=cells_[1], grain=cells_[2];
     vec3 who=whose_[0], lump_=whose_[1], turn=whose_[2];
     float ridge=1.-smoothstep(0.,.42,cup.w), runs=1.-smoothstep(.04,.2,abs(fract(p.y*.55+wide.r*1.7+mid.g*.35)-.5));
-    n=normalize(n+(cup.xyz-n*dot(cup.xyz,n))*(.25+.75*who.x)*smoothstep(.3,.62,wide.r)*smoothstep(-.06,.2,cup.w)*1.15*near_*open_);
+    n=normalize(n+(cup.xyz-n*dot(cup.xyz,n))*(.25+.75*who.x)*smoothstep(.3,.62,wide.r)*smoothstep(-.06,.2,cup.w)*1.5*near_*open_);
     float dust=clamp((.5*ridge+.1)*smoothstep(.48,.7,mid.r*.6+wide.g*.4)+.75*runs*smoothstep(.48,.64,wide.b*.5+mid.b*.5),0.,1.)*(.35+.65*open_);
     // White on its crests; in the hollows it has more of the sky, and of itself.
     float low_=(1.-smoothstep(.05,.6,length(cup.xyz)))*near_*open_;
-    c*=mix(vec3(1.07,1.035,.985),vec3(.87,.915,.97),low_*(.3+.7*who.y))*(.95+.1*mid.b);
+    c*=mix(vec3(1.08,1.045,.995),vec3(.8,.865,.95),low_*(.35+.65*who.y))*(.95+.1*mid.b);
     // And crumbs, as large as a paw; some of them are earth, or a little stone.
     float round_=dot(crumb.xyz,crumb.xyz);
-    n=normalize(n+(-crumb.xyz+n*dot(crumb.xyz,n))*(.25+.9*lump_.x)*near_*near_*(1.-icy_));
-    c*=1.+near_*(.07-.26*round_+.12*(lump_.y-.5));
+    n=normalize(n+(-crumb.xyz+n*dot(crumb.xyz,n))*(.15+.65*lump_.x)*near_*near_*(1.-icy_));
+    c*=1.+near_*(.055-.2*round_+.1*(lump_.y-.5));
     c=mix(c,vec3(.27,.22,.175)*(.6+.8*lump_.y),near_*.85*step(lump_.z,.012+.2*dust*dust)*(1.-smoothstep(.11,.2,sqrt(round_)+.05*(who.x-.5))));
     // Where it has been cut one sees the winter: each fall of snow a layer, and between two of them the dust of a fine week.
     float side=(1.-smoothstep(.3,.62,abs(n.y)))*(1.-icy_), l=P.y*1.15+.6*(wide.r-.5)+.25*(mid.g-.5);
@@ -150,7 +150,7 @@ void firn(vec3 p, vec3 m, vec3 P, vec3 way, float far, float deep, inout vec3 n,
       c*=1.+close_*(.34*(turn.y-.55)-.3*dot(grain.xyz,grain.xyz)+.07);
       c=mix(c,vec3(.26,.2,.15),close_*.75*step(turn.z,dust*.13)*(1.-smoothstep(.16,.4,length(grain.xyz))));
     }
-    c*=mix(vec3(1.),vec3(.76,.7,.64),dust*mix(.7,.4,close_));
+    c*=mix(vec3(1.),vec3(.8,.755,.71),dust*mix(.65,.4,close_));
   }
   if(icy_>0.){
     iceIn(p,wide,way,far,deep,n);

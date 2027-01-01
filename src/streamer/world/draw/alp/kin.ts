@@ -81,7 +81,7 @@ void kith(vec3 by_){
     // Of the island's stuffs, and how each of them takes the light; the alp's say it themselves (look.ts).
     bool isle=k<50, glossy=${is(STUFF.gloss, STUFF.window)}, woven=${is(STUFF.cloth)}, water=${is(STUFF.water)}, plain=${is(STUFF.flat)}, glows=${is(STUFF.glow, ALP.glow)}, metal=${is(ALP.brass, ALP.iron, ALP.tin)}, snow=${is(ALP.snow)};
     // A petal and a leaf have a back, and a cloth too.
-    if(dot(n,way)>0.&&(woven||${is(ALP.petal, ALP.leaf)})) n=-n;
+    if(dot(n,way)>0.&&(woven||${is(ALP.petal, ALP.leaf, ALP.ice)})) n=-n;
 #ifdef LIVE
     // The paper on which somebody says or wants something.
     bool said=plain&&${IS.paper};

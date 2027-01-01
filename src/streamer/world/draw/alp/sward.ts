@@ -5,7 +5,7 @@ import { BLOTS } from '../marks'
 /** Asks for SOWN and COMMON before it. */
 export const SWARD = `
 /** What snow has lain on for half a year, and what a marmot has thrown out, is colder than the dust of a path, and dark from the wet. */
-vec3 chilled(vec3 earth, vec4 g){ return mix(earth,vec3(.375,.325,.275),thawed(g)); }
+vec3 chilled(vec3 earth, vec4 g){ return mix(earth,vec3(.315,.26,.212),thawed(g)); }
 /**
  * What lies there, as paint. \`own\`: what soil.ts would have painted; \`earth\`: what the path beside it is made of. Says how much of it is turf (mat_), and what grows there.
  */

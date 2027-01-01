@@ -57,6 +57,15 @@ export function rounded(points: readonly (readonly [number, number])[], each = 2
 /** The path where it goes under the snow, from the west to the east; the roof lies over it from so many metres of it on to so many. */
 export const PATH = track([[133.4, -299.6], [139.8, -304.3], [146.4, -308.9], [153.3, -313], [160.6, -316.2], [168.2, -318.7], [175.9, -320.6], [183.8, -322], [191.8, -322.7], [199.8, -322.6], [207.6, -321.2], [215.1, -318.5], [222.2, -314.8]])
 export const ROOF = { from: 24, to: 70 } as const
+/** A point of it, and which way it goes there without a corner: eight metres beside one of those the wall of ice had a fold. */
+export function onPath(s: number): { x: number; z: number; way: readonly [number, number] } {
+  const { x, z } = PATH.at(s), a = PATH.at(s - 3), b = PATH.at(s + 3), l = Math.hypot(b.x - a.x, b.z - a.z)
+  return { x, z, way: [(b.x - a.x) / l, (b.z - a.z) / l] }
+}
+/** The two ends of the roof: a point, and the way out of it; and how far behind the middle of the path their faces go on, until the drift is as high as they are. */
+export const ENDS = [[ROOF.from, -1], [ROOF.to, 1]].map(([s, k]) => { const { x, z, way } = onPath(s!); return { x, z, out: [way[0] * k!, way[1] * k!] as const } }), BACK = 17
+/** How far between the two a point lies; less than nothing beside them. */
+export const underRoof = (x: number, z: number): number => Math.min(...ENDS.map((e) => -((x - e.x) * e.out[0] + (z - e.z) * e.out[1])))
 /** The sledge: from under the wall down the snow, round, over the path and the marmots, and out over the turf. */
 export const RUN = rounded([[193, -351.5], [185.5, -349.4], [177, -343.5], [167, -338], [150, -332.5], [136, -331.5], [123.5, -326.5], [115.5, -315], [111, -301], [108.5, -287], [106.5, -274], [105.5, -266], [103.5, -247], [101.5, -230], [99, -215], [96, -205]])
 export const RUNS = track(RUN)
@@ -86,7 +95,7 @@ export function snowOver(ground: Ground): Ground {
   return (x, z) => {
     const g = ground(x, z)
     if (!near(x, z)) return g - 0.14
-    const p = PATH.near(x, z), up = -p.aside, roof = rise(ROOF.from - 3, ROOF.from + 0.5, p.s) * (1 - rise(ROOF.to - 0.5, ROOF.to + 3, p.s))
+    const p = PATH.near(x, z), up = -p.aside, roof = rise(-0.4, 0.2, underRoof(x, z))
     // (Before its two ends the drift keeps back behind the wall of the hollow: there stands the face of the ice.)
     const ends = rise(ROOF.from - 11, ROOF.from - 4, p.s) * (1 - rise(ROOF.to + 4, ROOF.to + 11, p.s))
     // The drift behind the wall: how far inside of its edge one is, and how thick it is there.
