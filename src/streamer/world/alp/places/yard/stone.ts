@@ -1,6 +1,6 @@
 import { add, clamp, dice, mix3, mul, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hash, hills, rise } from '../../../land/noise'
-import { STUFF, type Site } from '../../../types'
+import type { Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { skin, slab } from './form'
 import { paving, type Point } from './lay'
@@ -11,8 +11,7 @@ export const FLOOR = 22.4
 /** The way out: from where to where, how high at its sides and in its middle, and how deep the wall is. */
 export const DOOR = { from: 9, to: 19, side: 36.6, top: 39.6, in: 41, out: 48.3 } as const
 export const ROOM = { x0: -18, x1: 38, z0: -40, z1: 41, spring: 30.4, crown: 41.4 } as const
-/** Dull and white, and nothing else: whatever the alp has for walls and clay goes green in the shade. */
-const LIMEWASH = STUFF.matt
+const LIMEWASH = ALP.lime
 const LIME: RGB = [0.7, 0.68, 0.63], BARE: RGB = [0.42, 0.4, 0.37], DAMP: RGB = [0.27, 0.29, 0.2], GREY: RGB = [0.52, 0.485, 0.42]
 
 const midX = (DOOR.from + DOOR.to) / 2, halfX = (DOOR.to - DOOR.from) / 2
@@ -102,7 +101,8 @@ export function* cellar(site: Site): Generator<void, void, void> {
   const { x0, x1, z0, z1, spring, crown } = ROOM, mid = (x0 + x1) / 2, half = (x1 - x0) / 2
   const inner = (_u: number, _v: number, p: V3): RGB => mul(mix3(washed(p[0] + 90, p[1] * 0.8 + 6, p[2], 0), [0.36, 0.34, 0.31], 0.5 * rise(31, 41, p[1])), 0.84)
   // Under the walls too: a stone whose middle lies behind one is there all the same, and where it was left out he stood on black (2027-01-01).
-  const stones = paving([x0 - 5, z0 - 5, x1 + 5, z1 + 1.2], 6.4, 0.16, 11)
+  // And under the sill, cut off there: between the last of them and the sill he had rolled over black earth.
+  const stones = paving([x0 - 5, z0 - 5, x1 + 5, z1 + 5], 6.4, 0.16, 11).map((it) => ({ ...it, round: it.round.map(([x, z]): Point => [x, Math.min(z, z1 + 0.7)]) })).filter(({ round }) => round.some(([, z]) => z < z1 + 0.5))
   for (let i = 0; i < stones.length; i += 24) {
     site.draw(function* (s) {
       for (const [k, { at, round }] of stones.slice(i, i + 24).entries()) {
