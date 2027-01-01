@@ -474,7 +474,7 @@ void main(){
   vec2 on_=flatten(p,n), fine=texture(tile,on_/1.7).rg+texture(tile,on_.yx/.55+.3).rg-1.;
   vec3 s_=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))), t_=cross(s_,n), m=normalize(n+(s_*fine.x+t_*fine.y)*1.3);
   float slip=slanted(max(-dot(m,way),0.),4.);
-  c+=wet*(glow*sun*pow(max(dot(m,halfway(way)),0.),48.)*.62+airAt(normalize(vec3(way.x,abs(reflect(way,m).y)+.05,way.z)))*(.015+slip*.4));
+  c+=wet*(glow*sun*pow(max(dot(m,halfway(way)),0.),110.)*.55+airAt(normalize(vec3(way.x,abs(reflect(way,m).y)+.05,way.z)))*(.015+slip*.4));
   // And light that comes up from the water dances on the underside of whatever is over it, and on what stands beside it in the shade.
   float below_=(1.-smoothstep(-.25,.5,n.y))*smoothstep(.15,.7,up_)*(1.-smoothstep(1.2,reach*2.+2.9,up_))*smoothstep(.36,.8,h.z)*fade;
   if(below_>.01) c+=old*glow*netted(p.xz+vec2(p.y,-p.y)*.55)*below_*(1.-.8*sun)*1.5;
