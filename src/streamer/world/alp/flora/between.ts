@@ -26,7 +26,7 @@ const rim = (flower: Flower, from: number, to: number, deep: number, inland = de
   let r = 260
   for (let k = 0; k < 9; k++) r += edge(Math.cos(a) * r, Math.sin(a) * r) - inland
   return [Math.cos(a) * r, Math.sin(a) * r] as const
-}), deep / 2)
+}), deep / 2, 1.7)
 
 /** Where feet and hooves go nothing stands: a strip down its middle, here wider and there narrower. The other paths are narrower, and so is that. */
 const bare = (points: Line, size: number): Sown[] => Array.from({ length: Math.ceil((points.length - 1) / 6) }, (_, i): Sown => { const along = points.slice(i * 6, i * 6 + 7); return { at: along[0]!, size, along, soft: 1.2, thick: 0, flowers: 0 } })
@@ -35,11 +35,11 @@ const TRODDEN: readonly Sown[] = Array.from({ length: Math.ceil(ROUND.long / 44)
 
 export const BETWEEN: readonly Sown[] = [
   // The slope between tree and hut is white from the hens up to the sky line.
-  field('daisy', -122, -34, [48, 78], 0.95, 10), field('daisy', -190, 30, [46, 24], 1.2, 8),
+  field('daisy', -124, -28, [44, 66], 0.8, 10), field('daisy', -190, 30, [46, 24], 1.2, 8),
   // And where the tunnel lets him out, down towards the hut; and once more below the wood, before it goes down.
-  field('daisy', 82, -152, [36, 23], 1.3, 8), along('daisy', 1078, 1126, 9, 15, 1.3),
+  field('daisy', 90, -154, [40, 22], 1.3, 8), along('daisy', 1078, 1126, 9, 15, 1.3),
   // All along the rim it is blue.
-  rim('bellflower', 28, 62, 13), rim('bellflower', 112, 200, 12),
+  rim('bellflower', 28, 62, 15), rim('bellflower', 112, 200, 12),
   // Out of the yard: a wall of grass on the outside, the gate in it, and round the corner the garden.
   stand(62, 96, RIGHT, 5.4, 10), open(66, 140, LEFT, 12, 0.6), stand(114, 148, RIGHT, 7, 11),
   // Up to the crest between two walls, so that nobody sees what is behind it.

@@ -24,8 +24,8 @@ const bank = (side: -1 | 1, from: number, to: number, deep: number): Sown => ban
 /** What grows of itself round it is worked out from the land (flora/grows.ts); here only where somebody goes, or has built. */
 const flora: readonly Sown[] = [
   // Between path and water it is all yellow, up to the mill.
-  bank(1, 10, 30, 7), bank(-1, 12, 34, 6), band('buttercup', [[222, 24], [214, 6], [209, -14], [206, -36], [199, -58]], 9, 1.5, 3),
-  { ...nothing(MILL.at[0], MILL.at[2], MILL.deep + 0.6, MILL.long + 0.6), yaw: Math.PI / 4 }, { ...nothing(...doorstep, 6, 4), yaw: Math.PI / 4 }, mown(208, -32, 9, 24), { at: [0, 0], size: 5.5, along: [[199, -20], [193.5, -50], [190.5, -90]], grass: 0.6, thick: 1, flowers: 0.6 }, { ...trodden(200, -44, 3), at: [231, -72], size: [6, 9] }, trodden(165, -231, 5), trodden(162, -173, 5),
+  bank(1, 10, 30, 7), bank(-1, 12, 34, 6), band('buttercup', [[224, 24], [214, 6], [207, -14], [201, -36], [193, -58]], 10, 1.6, 3),
+  { ...nothing(MILL.at[0], MILL.at[2], MILL.deep + 0.6, MILL.long + 0.6), yaw: Math.PI / 4 }, { ...nothing(...doorstep, 6, 4), yaw: Math.PI / 4 }, mown(208, -32, 9, 24), { at: [0, 0], size: 5.5, along: [[199, -20], [193.5, -50], [190.5, -90]], grass: 0.6, thick: 1 }, { ...trodden(200, -44, 3), at: [231, -72], size: [6, 9] }, trodden(165, -231, 5), trodden(162, -173, 5),
   // In the water nothing grows, whatever is sown round about it.
   { ...nothing(POOL.x, POOL.z, POOL.r - 0.3), last: true }, ...[SPRING, RUN].map((way): Sown => ({ ...nothing(0, 0, 4.6), along: way.map(({ x, z }) => [x, z] as const), last: true })),
   nothing(POND.x, POND.z, POND.r + 0.6), { ...mown(POND.x - 9, POND.z + 3, 8, 7), damp: 1 },

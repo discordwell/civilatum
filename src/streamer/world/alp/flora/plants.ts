@@ -82,7 +82,7 @@ function outlined(p: Plant, turn: number, rows: readonly (readonly [out: number,
 const BOWL: readonly (readonly [out: number, wide: number, up: number])[] = [[0.03, 0.09, -0.05], [0.25, 0.36, 0.02], [0.55, 0.86, 0.16], [0.79, 1, 0.4], [0.93, 0.85, 0.56], [1, 0.63, 0.638], [1.036, 0.35, 0.669], [1.055, 0.12, 0.68]]
 const bowl = (size: number, wide: number, up: number, rows: readonly number[]) => rows.map((i) => { const [a, b, c] = BOWL[i]!; return [a * size, b * size * wide, (c * (0.62 + 0.38 * up)) * size] as const })
 
-const WHITE: RGB = [0.84, 0.84, 0.81], YOLK: RGB = [0.86, 0.6, 0.06], BUTTER: RGB = [0.84, 0.78, 0.07]
+const WHITE: RGB = [0.84, 0.84, 0.81], YOLK: RGB = [0.86, 0.6, 0.06], BUTTER: RGB = [0.9, 0.74, 0.05]
 
 /** Clover leaves: three hearts with a pale arrow on them, on a stalk. The arrow is the shader's. */
 function trefoil(p: Plant, near: Near, at: number, from: P3, r: number, turn: number, tilt = 0.12): void {
@@ -119,7 +119,7 @@ const HEADS: Record<Flower, (p: Plant, near: Near) => void> = {
     stalk(p, near, 0.02)
     const flower = (at: P3, r: number, seed: number, t: number): void => {
       const q = new Plant()
-for (let i = 0; i < 5; i++) outlined(q, (i / 5) * TAU + seed, bowl(r * (0.96 + 0.09 * ((i * 0.618) % 1)), 0.6, i % 2, [[0, 1, 2, 3, 4, 6], [0, 2, 3, 6], [0, 3, 6]][near]!), near === 0 ? 4 : near === 1 ? 2 : 1, 0.43, near ? 0 : 0.03, (_, v) => blend([0.76, 0.5, 0.03], BUTTER, Math.min(1, v * 1.3)), 0.6)
+      for (let i = 0; i < 5; i++) outlined(q, (i / 5) * TAU + seed, bowl(r * (0.96 + 0.09 * ((i * 0.618) % 1)), 0.6, i % 2, [[0, 1, 2, 3, 4, 6], [0, 2, 3, 6], [0, 3, 6]][near]!), near === 0 ? 3 : near === 1 ? 2 : 1, 0.43, near ? 0 : 0.03, (_, v) => blend([0.84, 0.54, 0.03], BUTTER, Math.min(1, v * 1.3)), 0.75)
       if (near < 2) {
         for (const [x, y, z] of spread(near ? 5 : 16, 0, 0.42)) spike(q, [x * 0.02, 0.02, z * 0.02], [x * 0.75, 0.35 + y * 0.6, z * 0.75], r * 0.42, 0.012, (_, v) => blend([0.66, 0.66, 0.16], [0.88, 0.68, 0.1], v), { part: 'hair', thin: 0.5, blunt: true, along: 1 })
         dome(q, near === 0 ? 1 : 2, r * 0.16, r * 0.2, () => [0.55, 0.62, 0.16])
@@ -359,7 +359,7 @@ export interface Kind { id: Flower | Other; draw: (p: Plant, near: Near) => void
 const kind = (id: Flower, apart: number, tall: readonly [number, number], limp: number, looks: Kind['looks']): Kind => ({ id, draw: HEADS[id], apart, tall, limp, looks })
 const other = (id: Other, apart: number, tall: readonly [number, number], limp: number): Kind => ({ id, draw: { ...EARS, ...LITTER }[id], apart, tall, limp, looks: [1, 0, 0.2] })
 export const KINDS: readonly Kind[] = [
-  kind('daisy', 0.62, [1.2, 1.9], 0.5, [1, 0.75, 0.5]), kind('clock', 1.9, [2.3, 3.5], 0.22, [1, 0, 0.2]), kind('buttercup', 1.05, [3.4, 6], 1, [1, 0.45, 0.5]), { ...kind('bellflower', 0.92, [2.6, 4.6], 0.9, [1, 0, 0.1]), fine: 1.5 },
-  { ...kind('poppy', 1.5, [4.4, 7], 1.1, [1, 0.7, 0.6]), fine: 2 }, kind('gentian', 0.95, [0.22, 0.46], 0.15, [1, 0.35, 0.95]), kind('edelweiss', 0.95, [1.1, 1.8], 0.35, [1, 0.5, 0.4]),
+  kind('daisy', 0.62, [1.2, 1.9], 0.5, [1, 0.75, 0.5]), kind('clock', 1.9, [2.3, 3.5], 0.22, [1, 0, 0.2]), { ...kind('buttercup', 0.9, [3.4, 6], 1, [1, 0.45, 0.5]), fine: 0.8 }, { ...kind('bellflower', 0.92, [2.6, 4.6], 0.9, [1, 0, 0.1]), fine: 1.5 },
+  { ...kind('poppy', 1.5, [4.4, 7], 1.1, [1, 0.7, 0.6]), fine: 2 }, kind('gentian', 0.66, [0.22, 0.46], 0.15, [1, 0.35, 0.95]), kind('edelweiss', 0.95, [1.1, 1.8], 0.35, [1, 0.5, 0.4]),
 ]
 export const EARED: readonly Kind[] = [other('panicle', 0.72, [5, 9], 1.2), other('timothy', 1.35, [4.6, 7.8], 0.9), other('quaking', 1.5, [3, 5], 1.2), other('straw', 3, [4, 7], 0.8), { ...other('sorrel', 1.3, [5.5, 8.5], 0.9), groups: true }, { ...other('oxeye', 1.15, [5, 7.6], 1), looks: [1, 0.8, 0.5], groups: true }, { ...other('thistle', 2, [5, 8], 0.4), groups: true }, other('trefoil', 0.36, [1, 1], 0), other('speedwell', 0.9, [1, 1], 0), other('wisp', 1.5, [1, 1], 0), other('tuft', 1.9, [1, 1], 0), other('moss', 1.1, [1, 1], 0), other('stone', 2.3, [1, 1], 0), other('litter', 3.4, [1, 1], 0)]
