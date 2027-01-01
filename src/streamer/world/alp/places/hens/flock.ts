@@ -163,6 +163,8 @@ function after(me: Flock, s: State, w: World, r: Wheel): void {
     h.off = [h.off[0] * k, h.off[1] * k]
     // Nor through one who is there already.
     for (const o of me.hens) if (o.rank < i && o.does === 'runs' && !stuck) { const dx = h.x - o.x, dz = h.z - o.z, d = Math.hypot(dx, dz) || 0.01, room = level ? 3 : 4.2; if (d < room && Math.abs(o.y - h.y) < 4) h.off = [h.off[0] + (dx / d) * (room - d) * 0.16, h.off[1] + (dz / d) * (room - d) * 0.16] }
+    // Only the first one is beside him: whoever comes from the other side goes round behind him.
+    if (!level && i > 0) { const dx = h.x - him[0], dz = h.z - him[2], d = Math.hypot(dx, dz) || 0.01; if (d < 8) h.off = [h.off[0] + (dx / d) * (8 - d) * 0.25, h.off[1] + (dz / d) * (8 - d) * 0.25] }
     if (!level) { const dx = h.x - BEND[0], dz = h.z - BEND[2], d = Math.hypot(dx, dz) || 0.01; if (d < 7.5) h.off = [h.off[0] + (dx / d) * (7.5 - d) * 0.2, h.off[1] + (dz / d) * (7.5 - d) * 0.2] }
     const [x, z] = [p[0] + h.off[0] - go[1] * h.side, p[2] + h.off[1] + go[0] * h.side], moved = Math.hypot(x - h.x, z - h.z)
     if (moved > 0.02 && !stuck) turns(h, Math.atan2(h.z - z, x - h.x), 7)
