@@ -1,4 +1,4 @@
-import { add, cross, dot, len, mul, sub, unit, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { add, cross, dot, FLOATS, len, mul, sub, unit, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { cheeseOf, framesOf } from '../hero/bones'
 import { heart } from '../ride/fall'
 import { along, topOfAll } from '../ride/frame'
@@ -40,9 +40,9 @@ const LENS = { near: 0.24, roofed: 0.28, half: 5, over: 8, wide: 0.4, round: 0.6
 /** For a picture that is there only so that the card has drawn like that as well (paint.ts, `ahead`): as if all there is up to so many metres stood before him. */
 export const ANYWHERE: readonly Strip[] = [{ left: -1, right: 1, low: -1, top: 1, near: NEAR }, { left: -1, right: 1, low: -1, top: 1, near: 30, free: { x: 0, y: 0, w: 0.2, h: 0.2, round: 0.2, wide: 0.2, shown: 0, comes: 1, floor: -Infinity } }]
 
-/** He as he is in this picture: what is drawn of him from corner `from` of that sink on. As he tips over, or throws his head back in a jump, his ears are far from where his cheese would have them. */
-export function seenOf(s: State, drawn: Sink, from = 0): Seen {
-  const bones = framesOf(drawn, from), f = s.fall, him = heart(s), own = cheeseOf(drawn, from)
+/** He as he is in this picture: what is drawn of him in that sink, `hero`: at which of its corners he begins (land/stage.ts). As he tips over, or throws his head back in a jump, his ears are far from where his cheese would have them. */
+export function seenOf(s: State, drawn: Sink, hero = 0): Seen {
+  const from = hero * FLOATS, bones = framesOf(drawn, from), f = s.fall, him = heart(s), own = cheeseOf(drawn, from)
   const balls: [V3, number][] = bones ? [HIS.head, HIS.helmet, HIS.ear, HIS.ear, HIS.chest].map((r, i) => [bones[i]!.o, r]) : [[f ? him : along(s, 2.85), HIS.all]]
   if (bones) balls.push([bones[7]!.o, HIS.sole], [bones[8]!.o, HIS.sole])
   if (bones && len(sub(bones[1]!.o, bones[0]!.o)) > LOST) balls.splice(1, 1)

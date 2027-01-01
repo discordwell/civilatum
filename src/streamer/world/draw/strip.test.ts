@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { dot, Sink, sub, unit, type V3 } from '../../deadwatch/ending/mesh'
+import { box, dot, FLOATS, Sink, sub, turned, unit, type V3 } from '../../deadwatch/ending/mesh'
 import { hero } from '../hero'
 import { cheeseOf, framesOf } from '../hero/bones'
 import { buildNow } from '../land/build'
@@ -55,6 +55,19 @@ test('what stands before him has no edge where it makes way: it is all there aga
   }
   expect(least).toBeGreaterThan(0.999)
   expect(step).toBeLessThan(0.15)
+})
+
+// In the game all that moves is drawn before him into the same sink: where he begins was counted wrong, nobody found his bones, and the free place was a ball over his cheese, beside him as soon as he leant (2027-01-01).
+test('he is found behind all that is drawn before him', () => {
+  for (const { s, drawn } of ride(160, leans)) {
+    const all = new Sink()
+    for (let i = 0; i < 3; i++) box(all, turned([i * 3, 0, 9], 0), [1, 1, 1], [1, 1, 1])
+    const hero = all.n / FLOATS
+    all.data = Float32Array.from([...all.data.subarray(0, all.n), ...drawn.data.subarray(0, drawn.n)])
+    all.n += drawn.n
+    expect(seenOf(s, all, hero)).toEqual(seenOf(s, drawn))
+    expect(seenOf(s, drawn).balls.length).toBeGreaterThan(5)
+  }
 })
 
 // He tipped head first over the rail of the bridge, and as his head hung lower than his soles the rail before his face was taken for a floor and stayed (2027-01-01).
