@@ -1,5 +1,5 @@
 // A tray of little handfuls of cotton. Made once, like the relief of the cardboard, then lit in sky.ts.
-import { FULL, openTexture, pass, whole, type GL } from './gpu'
+import { compiled, FULL, openTexture, pass, whole, type GL } from './gpu'
 
 const WIDTH = 512, HEIGHT = 256
 
@@ -130,34 +130,38 @@ void main(){
 
 const filled = (rows: readonly (readonly number[])[], n: number): number[] => { const all = rows.flat(); return [...all, ...Array<number>(n - all.length).fill(0)] }
 
-export function* clouds(gl: GL): Generator<void, WebGLTexture, void> {
-  const t = gl.TEXTURE_2D_ARRAY, tex = gl.createTexture()!, frame = gl.createFramebuffer()!
+/** Its program is asked for at once. */
+export function clouds(gl: GL): Generator<unknown, WebGLTexture, void> {
   const draw = pass(gl, FULL, FRAGMENT, ['CLOUDS'])
-  openTexture(gl, tex, t)
-  gl.texStorage3D(t, Math.log2(WIDTH) + 1, gl.RGBA8, WIDTH, HEIGHT, TILES.length)
-  gl.texParameteri(t, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-  gl.texParameteri(t, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-  gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
-  gl.texParameteri(t, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-  yield
-  for (const [i, { balls, bites = [], from = 0 }] of TILES.entries()) {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
-    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, i)
-    gl.viewport(0, 0, WIDTH, HEIGHT)
-    for (const what of [gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE]) gl.disable(what)
-    whole(gl)
-    draw.use()
-    gl.uniform1f(draw.at('seed'), (i + 1 - from / WIDTH) * 0.316)
-    gl.uniform1f(draw.at('from'), from)
-    gl.uniform4fv(draw.at('balls[0]'), filled(balls, MOST * 4))
-    gl.uniform3fv(draw.at('bites[0]'), filled(bites, 18))
-    gl.drawArrays(gl.TRIANGLES, 0, 3)
+  return function* (): Generator<unknown, WebGLTexture, void> {
+    const t = gl.TEXTURE_2D_ARRAY, tex = gl.createTexture()!, frame = gl.createFramebuffer()!
+    openTexture(gl, tex, t)
+    gl.texStorage3D(t, Math.log2(WIDTH) + 1, gl.RGBA8, WIDTH, HEIGHT, TILES.length)
+    gl.texParameteri(t, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(t, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    gl.texParameteri(t, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
     yield
-  }
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-  gl.deleteFramebuffer(frame)
-  draw.dispose()
-  openTexture(gl, tex, t)
-  gl.generateMipmap(t)
-  return tex
+    yield* compiled(gl)
+    for (const [i, { balls, bites = [], from = 0 }] of TILES.entries()) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, i)
+      gl.viewport(0, 0, WIDTH, HEIGHT)
+      for (const what of [gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE]) gl.disable(what)
+      whole(gl)
+      draw.use()
+      gl.uniform1f(draw.at('seed'), (i + 1 - from / WIDTH) * 0.316)
+      gl.uniform1f(draw.at('from'), from)
+      gl.uniform4fv(draw.at('balls[0]'), filled(balls, MOST * 4))
+      gl.uniform3fv(draw.at('bites[0]'), filled(bites, 18))
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+      yield
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    gl.deleteFramebuffer(frame)
+    draw.dispose()
+    openTexture(gl, tex, t)
+    gl.generateMipmap(t)
+    return tex
+  }()
 }

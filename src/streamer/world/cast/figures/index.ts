@@ -36,4 +36,3 @@ export { WEASEL } from './weasel'
 export * from './whirl'
 // And what he wears (hats/): each of them is a figure too.
 import '../../hats'
-export { MARMOT } from './marmot'

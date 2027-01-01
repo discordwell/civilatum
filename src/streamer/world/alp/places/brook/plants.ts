@@ -3,6 +3,7 @@ import type { Prop, Site } from '../../../types'
 import { along, inPond, LONG, middle, POND, POOL } from '../../stream'
 import { ALP } from '../../stuff'
 import { STONES } from './stones'
+import { MILL, offChannel, WHEEL } from './works'
 
 // What grows because the brook is there: ferns in the spray of the fall, marsh marigolds with their feet in the water, butterbur with leaves as large as a boat, sedge, and reed where it is still. The meadow is flora/'s.
 
@@ -98,11 +99,16 @@ const reed = (seed: number): Prop => {
 }
 
 const ferns = [3, 8, 14].map(fern), golds = [2, 5].map(marigold), burs = [4, 9].map(butterbur), sedges = [6, 12].map(sedge), reeds = [7, 11].map(reed)
+/** Whether that is in the walls of the mill, or before its door. */
+function atMill(x: number, z: number): boolean {
+  const [dx, dz] = [x - MILL.at[0], z - MILL.at[2]], out = dx * WHEEL.axis[0] + dz * WHEEL.axis[2], down = dx * WHEEL.down[0] + dz * WHEEL.down[2]
+  return Math.abs(out) < MILL.deep + 3 && down > -MILL.long - 3 && down < MILL.long + 7
+}
 export function* plants(site: Site): Generator<void> {
   const r = (a: number, b: number): number => a + (b - a) * site.dice(), some = <T>(list: readonly T[]): T => list[Math.floor(site.dice() * list.length)]!
   /** On a bank: so many metres along, on which side, so far from the edge of the water. */
   const bank = (run: 0 | 1, i: number, side: number, out: number): [number, number] => { const m = middle(run, i); return [m.x + m.way[1] * side * (m.wide + out), m.z - m.way[0] * side * (m.wide + out)] }
-  const free = (x: number, z: number, more: number): boolean => site.road(x, z) > more && !STONES.some((s) => Math.hypot(s.x - x, s.z - z) < s.r * 0.8)
+  const free = (x: number, z: number, more: number): boolean => site.road(x, z) > more && !atMill(x, z) && offChannel(x, z) > 2.4 + more && !STONES.some((s) => Math.hypot(s.x - x, s.z - z) < s.r * 0.8)
   // Ferns round the fall, thick in its spray, and in the shade of the gorge.
   for (let i = 0; i < 46; i++) {
     const a = (r(-28, 206) * Math.PI) / 180, d = POOL.r + r(1.4, 8), x = POOL.x + Math.cos(a) * d, z = POOL.z + Math.sin(a) * d, b = along(1, x, z)

@@ -96,8 +96,10 @@ const keys: Actor<Keys> = {
       const rang = me.rang.find(([k]) => k === i)
       if (!rang) return put(sink, rest)
       const u = Math.min(1, (s.tick - rang[1]) / 60 / RINGS.lasts)
-      const up = RINGS.high * Math.abs(Math.sin(u * 2 * Math.PI)) * (1 - u) ** 1.4
-      toy(sink, plank, turned([o[0], o[1] + up, o[2]], yaw, 0, angle + 1.1 * Math.sin(u * 9) * (1 - u)))
+      // As long as he is still over it, slow before the gate, it would come up through his wheel.
+      const off = ease((Math.hypot(s.ride.at[0] - o[0], s.ride.at[2] - o[2]) - 0.9) / 0.7)
+      const up = off * RINGS.high * Math.abs(Math.sin(u * 2 * Math.PI)) * (1 - u) ** 1.4
+      toy(sink, plank, turned([o[0], o[1] + up, o[2]], yaw, 0, angle + off * 1.1 * Math.sin(u * 9) * (1 - u)))
     })
   },
 }

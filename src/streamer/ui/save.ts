@@ -12,7 +12,7 @@ import type { PlayState } from '../builds'
 import { fillLacking, isObj } from '../builds/json'
 import { SAVE_VERSION, createGame, dispatch, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
-import { OLD_LADDER, countBack, letGo, toNewLadder } from '../sim/oldSaves'
+import { OLD_LADDER, countBack, letGo, toNewLadder, toTheShop } from '../sim/oldSaves'
 import { scoreValue } from '../sim/systems/clock'
 import type { Playtest } from '../sim/systems/build/types'
 import type { Phase, Score } from '../sim/systems/clock/types'
@@ -256,6 +256,7 @@ export function readSave(): SaveRead {
     const counted = state.build.run !== undefined
     if (raw.shape !== buildShape()) fillLacking(raw.state, createGame(state.seed))
     if (!counted) countBack(state)
+    toTheShop(state)
     letGo(state)
   } catch {
     return refused('corrupt')

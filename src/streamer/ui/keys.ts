@@ -10,6 +10,7 @@ import { MAIL_BY_ID } from '../content/mail'
 import { afterwards } from '../sim/afterwards'
 import { AGENTS, termOf } from '../sim/systems/agents'
 import { TIERS } from '../builds'
+import { mayLeave } from '../launch/seen'
 import { TOTAL_POINTS, titleUp } from '../sim/systems/build'
 import { beforeMail, hasPane, isGamePane, letterOpen, shownOn } from '../sim/systems/desk'
 import { askedNow, readyOf } from '../sim/systems/happening'
@@ -252,6 +253,9 @@ export function publishKey(k: KeyPress, s: GameState): Action[] | null {
   return []
 }
 
+/** What presses the two buttons of the show that follows. */
+const PRESSES: ReadonlySet<string> = new Set(['Enter', 'NumpadEnter', 'Space', 'KeyP'])
+
 // ---------- a new build's title ----------
 
 /** So long a title has been up before a key is for it: until then it is for what was there. */
@@ -314,12 +318,16 @@ export function liveKey(k: KeyPress, s: GameState): Action[] | null {
     if (own) return own
     if (k.code === 'Backspace') return takeBack(k, s) ?? []
   }
+  if (k.code === 'Escape' && s.build.launch && !s.clock.paused && mayLeave()) return k.repeat ? [] : [{ type: 'clock/endStream' }]
   if (k.code === 'Escape') return k.repeat ? [] : [{ type: 'clock/pause', paused: !s.clock.paused }]
   // The gear check opens from any window and from the pause card, and the same key puts it away.
   if (k.code === 'KeyG' && k.alt && !k.shift && !k.ctrl && !k.meta) return k.repeat ? [] : gearOpen() ? closeGear() : openGear(s)
   if (s.clock.paused) return null
-  // His game comes out: he has his face, and nothing else does anything.
-  if (s.build.launch) return shellKey(k, s)?.filter((a) => a.type === 'stream/emote') ?? null
+  // His game comes out: he has his face and the button that is there, and nothing else does anything.
+  if (s.build.launch) {
+    if (PRESSES.has(k.code) && !k.alt && !k.ctrl && !k.meta) return k.repeat ? [] : [{ type: 'build/press' }]
+    return shellKey(k, s)?.filter((a) => a.type === 'stream/emote') ?? null
+  }
   // It came up under his fingers: what they were at is no answer to it.
   if (lessonDeaf(s) && !k.alt && !k.ctrl && !k.meta) return []
   const lesson = lessonKey(k, s)

@@ -11,26 +11,26 @@ import { CLEARING, inLog, LOG, LOGBED } from './plan'
 
 const Y = CLEARING.y
 /** The stack: its middle, how thick a piece is, how long; and where its topmost ones lie. */
-export const STACK = { x: -224, z: -288, thick: 4.3, long: 16.5 } as const
+const STACK = { x: -224, z: -288, thick: 4.3, long: 16.5 } as const
 const ROW = STACK.thick * 0.872
-export const TOP = Y + STACK.thick + 2 * ROW
+const TOP = Y + STACK.thick + 2 * ROW
 /** The planks: where they begin on the ground and end on the stack, how wide the two of them are. */
-export const RAMP = { from: [-171, Y + 0.1, -288] as V3, to: [-220.6, TOP + 0.12, -288] as V3, wide: 5.2 } as const
-export const DUSTHILL = { x: -235, to: -228.6, z: -287.7, r: 16.5, high: 10.3 } as const
+const RAMP = { from: [-171, Y + 0.1, -288] as V3, to: [-220.6, TOP + 0.12, -288] as V3, wide: 5.2 } as const
+const DUSTHILL = { x: -235, to: -228.6, z: -287.7, r: 16.5, high: 10.3 } as const
 
 /** Metres a second down there, at the most. */
 const FAST = 18.5
 
 const PALE: RGB = [0.8, 0.62, 0.4], GREY: RGB = [0.55, 0.5, 0.45]
 /** The end of a trunk that somebody has sawn off: where on it a corner lies stands in its paint, and how large it is, for the painter draws the rings (draw/alp/grove/stuffs.ts). */
-export function sawn(s: Sink, o: V3, n: V3, r: number, seed: number, edge: (a: number) => number = () => 1): void {
+function sawn(s: Sink, o: V3, n: V3, r: number, seed: number, edge: (a: number) => number = () => 1): void {
   const f = facing(o, n), segs = 28
   s.room(segs * 3 * 3)
   const put = (a: number, k: number): void => { const c = Math.cos(a) * k, q = Math.sin(a) * k, e = edge(a); s.corner(...add(add(o, f.x, c * r * e), f.y, q * r * e), ...n, [0.5 + 0.5 * c, 0.5 + 0.5 * q, clamp((r + (seed % 1) * 0.02) / 8)], ALP.sawn) }
   for (let i = 0; i < segs; i++) { const [a, b] = [(i / segs) * 2 * Math.PI, ((i + 1) / segs) * 2 * Math.PI]; put(a, 0); put(a, 1); put(b, 1) }
 }
 /** A piece of a trunk, from one end to the other, with its bark and its two ends. */
-export function piece(s: Sink, a: V3, b: V3, r: number, seed: number, moss = 0.35, cols = 26): void {
+function piece(s: Sink, a: V3, b: V3, r: number, seed: number, moss = 0.35, cols = 26): void {
   const t = unit(sub(b, a)), long = Math.hypot(...sub(b, a)), x = unit(cross(Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], t)), y = cross(t, x), edge = (u: number): number => 1 + 0.04 * Math.sin(u * 2 + seed) + 0.025 * Math.sin(u * 5 + seed * 3)
   skin(s, {
     cols, rows: steps(8), round: true, stuff: ALP.spruce,
@@ -45,7 +45,7 @@ export function piece(s: Sink, a: V3, b: V3, r: number, seed: number, moss = 0.3
   }
 }
 /** Split wood, a plank, a handle: \`f\` lies along it. */
-const plank = (s: Sink, f: Frame, half: V3, c: RGB): void => { const was = s.bevel; s.bevel = 0.08; box(s, f, half, c, ALP.split); s.bevel = was }
+const plank = (s: Sink, f: Frame, half: V3, c: RGB, stuff: number = ALP.split): void => { const was = s.bevel; s.bevel = 0.08; box(s, f, half, c, stuff); s.bevel = was }
 const along3 = (a: V3, b: V3, up: V3 = [0, 1, 0]): Frame => { const x = unit(sub(b, a)), z = unit(cross(x, up)); return { o: mix3(a, b, 0.5), x, y: cross(z, x), z } }
 
 function stack(site: Site): void {
@@ -59,7 +59,7 @@ function stack(site: Site): void {
     piece(s, [-208, Y + 1.7, -271], [-196.6, Y + 1.7, -266], 1.75, 91, 0.9)
     piece(s, [-203, Y + 1.5, -304], [-188, Y + 1.5, -309], 1.6, 97, 0.9)
   }, { solid: true, floor: 'wood', seen: 260 })
-  site.draw((s) => { for (const k of [-1, 1]) for (const q of [-1, 1]) { const o: V3 = [x + k * thick * 2.13, Y - 1, z + q * 5]; plank(s, along3(o, add(o, [k * 0.7, 7.5, 0]), [0, 0, 1]), [4.2, 0.42, 0.42], GREY) } }, { solid: true, floor: 'wood', seen: 260 })
+  site.draw((s) => { for (const k of [-1, 1]) for (const q of [-1, 1]) { const o: V3 = [x + k * thick * 2.13, Y - 1, z + q * 5]; plank(s, along3(o, add(o, [k * 0.7, 7.5, 0]), [0, 0, 1]), [4.2, 0.42, 0.42], GREY, ALP.beam) } }, { solid: true, floor: 'wood', seen: 260 })
 }
 function ramp(site: Site): void {
   const { from, to, wide } = RAMP, f = along3(from, to), half = Math.hypot(...sub(to, from)) / 2
@@ -67,11 +67,13 @@ function ramp(site: Site): void {
     for (const k of [-1, 1]) {
       // Each bends a little under what has been rolled up on it.
       const n = 8, w = wide / 4 - 0.07, on = (u: number): V3 => atIn(f, [(u - 0.5) * 2 * half, -0.28 - 0.5 * Math.sin(Math.PI * u) * (0.8 + 0.2 * k), k * (wide / 4 + 0.02)])
-      for (let i = 0; i < n; i++) plank(s, along3(on(i / n), on((i + 1) / n)), [half / n + 0.02, 0.26, w * (1 - 0.03 * dice(i + k * 9))], mix3(PALE, GREY, 0.45 + 0.35 * dice(i * 3 + k)))
+      for (let i = 0; i < n; i++) plank(s, along3(on(i / n), on((i + 1) / n)), [half / n + 0.02, 0.26, w * (1 - 0.03 * dice(i + k * 9))], mix3(PALE, GREY, 0.45 + 0.35 * dice(i * 3 + k)), ALP.board)
     }
     // What holds them in the middle.
     piece(s, [-196, Y + 2.35, -293], [-196, Y + 2.35, -283], 2.35, 63, 0.7)
   }, { solid: true, floor: 'wood', seen: 420 })
+  // Between the two is a crack: he sees it, and nothing falls into it.
+  site.draw((s) => box(s, { ...f, o: atIn(f, [0, -0.36, 0]) }, [half * 0.98, 0.3, wide / 2 - 0.1], GREY, ALP.board), { solid: 'only', floor: 'wood' })
   site.way({ id: 'wood.ramp', pull: wide, points: [[-164, Y, -288], from, mix3(from, to, 0.5), to, [-228, TOP + 0.05, -288]] })
 }
 /** All that has come out of the saw: it lies as steep as sawdust lies, against the stack, and round on top. */
@@ -132,10 +134,10 @@ function horse(site: Site): void {
   site.draw((s) => {
     for (const k of [-1, 1]) {
       const x = o[0] + k * 4.6
-      for (const e of [-1, 1]) plank(s, along3([x + 0.45 * e, o[1], o[2] - e * 5], [x + 0.45 * e, o[1] + 11.4, o[2] + e * 3.4], [1, 0, 0]), [6.05, 0.5, 0.55], mix3(GREY, PALE, 0.2))
-      plank(s, along3([x, o[1] + 3.2, o[2] - 3.3], [x, o[1] + 3.2, o[2] + 3.3]), [3.6, 0.3, 0.4], GREY)
+      for (const e of [-1, 1]) plank(s, along3([x + 0.45 * e, o[1], o[2] - e * 5], [x + 0.45 * e, o[1] + 11.4, o[2] + e * 3.4], [1, 0, 0]), [6.05, 0.5, 0.55], mix3(GREY, PALE, 0.2), ALP.beam)
+      plank(s, along3([x, o[1] + 3.2, o[2] - 3.3], [x, o[1] + 3.2, o[2] + 3.3]), [3.6, 0.3, 0.4], GREY, ALP.beam)
     }
-    plank(s, along3([o[0] - 6, o[1] + 6.6, o[2] + 0.2], [o[0] + 6, o[1] + 6.6, o[2] + 0.2]), [6, 0.36, 0.36], GREY)
+    plank(s, along3([o[0] - 6, o[1] + 6.6, o[2] + 0.2], [o[0] + 6, o[1] + 6.6, o[2] + 0.2]), [6, 0.36, 0.36], GREY, ALP.beam)
     piece(s, [o[0] - 9.5, o[1] + 9.6, o[2] - 0.2], [o[0] + 8, o[1] + 9.8, o[2] + 0.1], 1.75, 71, 0.3)
   }, { solid: true, floor: 'wood', seen: 420 })
 }
@@ -151,7 +153,12 @@ export function* cutter(site: Site): Generator<void> {
   const on = (x: number, z: number): number => { const y = site.land(x, z), h = heap(x, z); return Math.max(y, y - 0.14 + h - 0.55 * Math.min(1, h)) }
   site.rail({ id: 'wood.slide', kind: 'slide', reach: 3.2, speed: 1, wide: 1.7, floor: 'dirt', points: DOWN.map(([x, z]) => { const [ahead] = inLog(x, z); return [x, ahead > -4 ? LOGBED[0] + LOG.up - LOG.in + 0.04 - 0.09 * ahead : on(x, z) + 0.03, z] }) })
   // Needles hold him back a little: as fast as one can bear.
-  site.actor({ id: 'wood.needles', at: [-242, Y, -262], wakes: 90, seen: 1, begin: () => ({}), step(_me, s) { if (s.rail?.id === 'wood.slide' && s.rail.v > FAST) s.rail.v += (FAST - s.rail.v) * 0.06 }, draw() { /* Nobody. */ } })
+  site.actor({ id: 'wood.needles', at: [-242, Y, -262], wakes: 90, seen: 1, begin: () => ({}), step(_me, s) {
+    if (s.rail?.id !== 'wood.slide') return
+    if (s.rail.v > FAST) s.rail.v += (FAST - s.rail.v) * 0.06
+    // As far as the sawdust goes it sprays as sand does, and sticks to him (draw/alp/stuck.ts).
+    if (s.rail.along < 27 && s.ride.kind === 'wheel') s.ride.floor = 'sand'
+  }, draw() { /* Nobody. */ } })
   site.way({ id: 'wood.over', pull: 5.4, points: [[-226, TOP + 0.05, -288], [-230.4, TOP - 0.9, -288], [-233.5, on(-233.5, -287.9), -287.9]] })
   yield
 }

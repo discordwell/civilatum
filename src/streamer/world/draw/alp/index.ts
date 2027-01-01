@@ -2,7 +2,7 @@
 import { sub } from '../../../deadwatch/ending/mesh'
 import type { V3 } from '../../types'
 import type { View } from '../eye'
-import { bindTexture, type GL, type Pass } from '../gpu'
+import { bindTexture, piecemeal, type GL, type Pass } from '../gpu'
 import { rays } from '../lens'
 import { SLOTS } from '../slots'
 import { alpAir } from './block'
@@ -23,11 +23,12 @@ export function alpine(gl: GL) {
   /** What the picture before this one was taken with. */
   let was: { view: View; width: number; height: number } | null = null
   return {
-    *load(): Generator<void> {
+    *load(share?: () => number): Generator<unknown, void, void> {
       if (loaded) return
-      yield* around.load()
-      yield* clouds.load()
-      yield* high.load()
+      const works = [around, clouds, high].map((p) => p.load())
+      // All of their programs are asked for before one of them waits.
+      for (const work of works) work.next()
+      for (const work of works) yield* piecemeal(gl, work, share)
       loaded = true
     },
     /** Before anything of the picture is drawn. `at`: the hour (alp/hours.ts). */

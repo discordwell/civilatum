@@ -26,6 +26,8 @@ void main(){
   float tall=mix(stands.x,stands.y,k.w);
   if(g.x>2.) tall=max(tall,min(g.x*mix(.9,1.12,k.w),tall*2.));
   vec3 seen=age<0.?sight(at):vec3(0.);
+  // None of them right before the lens, as with their stalks (bloom.ts).
+  if(age<0.) size*=mix(.12,1.,smoothstep(.8,1.5+.22*tall,d));
   tall*=age<0.?size*mix(1.,.24,seen.z):1.;
   vec2 way;
   vec3 T;
@@ -35,10 +37,11 @@ void main(){
   vec3 out_=vec3(cos(a)*sqrt(max(1.-h*h,0.)),h,sin(a)*sqrt(max(1.-h*h,0.)));
   vec4 q=roll(vec2(i*3.7+plant.z*97.,plant.w*131.+i));
   float grows=mix(.82,1.18,k.z), gone=1.;
+  if(age<0.) grows*=smoothstep(.1,.8,size);
   vec3 P0=head+vec3(0.,.03,0.)+out_*.07*grows, axis=out_, P=P0;
   if(age>=0.){
     // A few hold on for a second or two; those on the side from which he came go first.
-    float late=q.x*.28+max(dot(out_.xz,normalize(burst.xy+1e-3)),0.)*.16+(q.w>.86?q.y*2.2:0.), t=max(age-late,0.);
+    float late=q.x*.28+max(dot(out_.xz,normalize(burst.xy+1e-3)),0.)*.16+(q.w>.86?q.y*.7:0.), t=max(age-late,0.);
     // Blown off, and caught by the air at once; then up with the warm air, and away with the wind, each at its own pace and turning about its own way.
     // Whoever bursts it draws them along behind him and before him for a while: he rides through them.
     vec3 off=out_*(1.3+2.2*q.y)+vec3(0.,.9*q.x-.35,0.);

@@ -1,8 +1,8 @@
-import { add, clamp, cross, mul, Sink, stamp, sub, turned, unit, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, clamp, cross, mul, Sink, stamp, sub, turned, unit, WORLD, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills, rise } from '../../../land/noise'
 import { say } from '../../../ride/moments'
 import { lineOf, onLine } from '../../../ride/rails'
-import type { Actor, Eye, Rail, Site } from '../../../types'
+import type { Actor, Eye, Prop, Rail, Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { cord, lathe } from './form'
 import { thing } from './lay'
@@ -55,11 +55,19 @@ export const BELLY: Rail = {
   ups: [[0, 1, 0], [0, 1, 0], [0, 1, 0], ...round.map((p) => p.up), [0, 1, 0], [0, 1, 0], [0, 1, 0]],
 }
 
-export interface CanMe { roll: number; v: number; last: number }
+export interface CanMe { roll: number; v: number; last: number; /** He came backwards, a tick ago. */ back: boolean }
+const CAN: Prop = { id: 'yard.can.lies', draw: (s) => stamp(s, lying(), WORLD), seen: 260, plain: 160 }, AT = new Float32Array(12)
 const drum: Actor<CanMe> = {
   id: 'yard.drum', at: LIES.at, wakes: 90, seen: 260,
-  begin: () => ({ roll: 0, v: 0, last: 0 }),
+  begin: () => ({ roll: 0, v: 0, last: 0, back: false }),
   step(me, s) {
+    // Nobody backs into it: it would turn him round on the spot and throw him in.
+    if (s.rail?.id === BELLY.id && s.tick - s.rail.since < 2 && me.back) {
+      s.rail = null
+      s.ride.v = -1
+      say(s, 'off', 1, s.ride.at, 1, BELLY.id)
+    }
+    me.back = s.ride.v < 0
     const on = s.rail?.id === BELLY.id ? s.rail : null
     if (on) {
       const u = clamp((on.along - 6) / (lineOf(BELLY).long - 14))
@@ -73,7 +81,13 @@ const drum: Actor<CanMe> = {
     me.v += -me.roll * 0.035 - me.v * 0.045
     me.roll = clamp(me.roll + me.v, -0.2, 0.2)
   },
-  draw: (me, sink) => stamp(sink, lying(), { ...lieFrame(me.roll), o: add(LIES.at, F.z, -me.roll * LIES.belly) }),
+  // A copy, or it would have no dents (door.ts).
+  draw() {},
+  copies(me) {
+    const f = lieFrame(me.roll)
+    AT.set([...add(LIES.at, F.z, -me.roll * LIES.belly), ...f.x, ...f.y, ...f.z])
+    return [{ prop: CAN, at: AT, n: 1 }]
+  },
 }
 /** Before its mouth, low: one looks in after him, and he comes out into one's lap. */
 const HALF: V3 = [9.5, 6, 6.5]

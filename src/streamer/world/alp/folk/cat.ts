@@ -1,4 +1,4 @@
-import { add, atIn, clamp, dice, turned, unit, sub, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, clamp, dice, dirIn, turned, unit, sub, type V3 } from '../../../deadwatch/ending/mesh'
 import { rise } from '../../land/noise'
 import { say } from '../../ride/moments'
 import { wrap } from '../../ride/tuning'
@@ -11,7 +11,7 @@ import { catSolid, drawCat, FACE_AT, type CatPose } from './shapes/cat'
 
 export interface CatLies { at: V3; yaw: number }
 interface Me { /** The tick when the eye began to open, which one it is, and how it looks. */ opens: number; which: 1 | -1; x: number; y: number; ear: number; flick: number; rung: number[]; /** How far her tail is out of his way, and how fast it goes. */ lift: number; rises: number; dreams: number }
-const OPEN = 22, LOOKS = 240, SHUT = 34, REST = 420
+const OPEN = 22, LOOKS = 240, SHUT = 34, REST = 120
 /** How far the eye is open. */
 const opened = (me: Me, t: number): number => { const u = t - me.opens; return u < 0 ? 0 : rise(0, OPEN, u) * (1 - rise(OPEN + LOOKS, OPEN + LOOKS + SHUT, u)) }
 
@@ -47,7 +47,8 @@ export function cat(c: CatLies): Actor<Me> {
       me.lift = clamp(me.lift + me.rises, 0, 1.1)
       if (far < 16 && s.tick % 140 === 0) say(s, 'cat-purrs', 1, face, 0.5)
     },
-    heard: wakes, hears: 23,
+    // An ear she has for everybody, also for him who squeaks a second time; the eye opens when it has been shut for a while.
+    heard(me, s) { me.flick = s.tick; wakes(me, s) }, hears: 23,
     draw(me, sink, s) { drawCat(sink, f, poseOf(me, s.tick)) },
     where: () => face,
   }
@@ -65,5 +66,19 @@ function poseOf(me: Me, t: number): CatPose {
 /** Her, and what one can roll over: she is warm, and gives nothing away. */
 export function layCat(site: Site, c: CatLies): void {
   site.actor(cat(c))
+  const f = turned(c.at, c.yaw), face = atIn(f, FACE_AT.o), ahead = dirIn(f, FACE_AT.f)
+  // That eye is the whole joke, and from behind her or from under the bench nobody had seen it: as long as it is open one sees both of them, from wherever he squeaked.
+  site.lens({
+    id: 'cat.eye', at: face, half: [25, 12, 25], blend: 0.9, clear: true,
+    eye(s) {
+      const me = s.cast.cat as Me | undefined, t = s.tick - (me?.opens ?? -9999)
+      if (!me || s.fall || t < -18 || t > OPEN + LOOKS + SHUT) return null
+      const him = add(s.ride.at, [0, 2.4, 0]), d = sub(him, face), far = Math.hypot(d[0], d[2]), u: V3 = far > 2.5 ? [d[0] / far, 0, d[2] / far] : [-f.x[0], 0, -f.x[2]]
+      if (far > 24) return null
+      const side: V3 = [-u[2], 0, u[0]], k = side[0] * ahead[0] + side[2] * ahead[2] < 0 ? -1 : 1, way = unit([side[0] * k + ahead[0] * 0.8, 0.14, side[2] * k + ahead[2] * 0.8]), from = add(face, way, 6.6 + 0.34 * far)
+      const a = unit(sub(face, from)), b = unit(sub(him, from)), between = Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1))
+      return { at: from, aim: add(face, d, 0.42), up: [0, 1, 0], wide: clamp((between + 0.5) / 1.62, 0.62, 1.1), both: true }
+    },
+  })
   site.draw((s) => catSolid(s, turned(c.at, c.yaw)), { solid: 'only', floor: 'cloth' })
 }

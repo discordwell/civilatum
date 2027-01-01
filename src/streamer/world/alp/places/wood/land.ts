@@ -22,10 +22,13 @@ export function land(x: number, z: number, y: number): number {
 export const DOWN: readonly (readonly [x: number, z: number])[] = [[-233.5, -287.9], [-238, -286.6], [-242.2, -283], [-244.8, -277], [-245, -269.5], [-243.4, -261.5], [-240.4, -252.5], [-236.4, -243], [-231.4, -232.5], [-225.4, -222], [-219, -211.5], [-215.6, -206.7]]
 const needles: Paint = { floor: 'dirt', tint: [0.4, 0.27, 0.19] }
 export const PATHS: readonly Road[] = [
-  // Into the wood, past the fly agaric, and out again at the ants'.
-  { id: 'wood.in', wide: 5.6, paint: needles, points: [[-157, -177], [-171, -174.5], [-187, -168.4], [-202, -169.5], [-216, -173.5], [-230, -178], [-243, -174.5], [-251, -164], [-250, -148], [-242, -132], [-233, -108]] },
-  // Up to the wood cutter's place, along the edge in the sun.
-  { id: 'wood.up', wide: 6, steep: 14, paint: needles, points: [[-112, -178], [-108.5, -196], [-108, -216], [-111, -236], [-120, -250], [-133, -262.5], [-143, -274], [-151, -283.5], [-160.5, -287.8], [-171, -288]] },
+  // Into the wood, past the fly agaric and the mouth of the log, under the roots where somebody is at home, and out again at the ants'.
+  { id: 'wood.in', wide: 6.2, paint: needles,
+    // At both its ends it runs beside the round for a while, and there it draws nobody in: whoever only holds W goes round.
+    pull: (x, z) => +(x < -204 && z < -160),
+    points: [[-153, -170.5], [-168, -170], [-184, -167.5], [-199, -171], [-212, -178.5], [-226, -183], [-240, -181], [-252, -176], [-261, -165], [-263, -151], [-259, -140]] },
+  // The path to the wall runs up along the edge, in the sun. Here it forks, and this one leads to the wood cutter's.
+  { id: 'wood.up', wide: 6, steep: 14, main: true, paint: needles, points: [[-111, -243], [-119, -254], [-131, -263.5], [-142, -274], [-151, -283.5], [-160.5, -287.8], [-171, -288]] },
   // And down again: over the edge of the bank, through the log, out into the light.
   { id: 'wood.ride', wide: 6.4, steep: 30, dish: 0.9, paint: needles, points: [...DOWN.slice(3, -1), LOG.from, LOG.to, [-188.5, -171], [-180, -162.5]] },
 ]

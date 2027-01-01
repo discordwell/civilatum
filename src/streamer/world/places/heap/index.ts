@@ -8,6 +8,7 @@ import { beetle } from './beetle'
 import { bottle } from './bottle'
 import { desk } from './desk'
 import { down } from './down'
+import { fairy } from './fairy'
 import { folder } from './folder'
 import { foot } from './foot'
 import { machine } from './hamster'
@@ -27,6 +28,7 @@ import { ruler } from './ruler'
 import { screen } from './screen'
 import { screens } from './screens'
 import { sheets } from './sheets'
+import { keepsOff, sides } from './sides'
 import { strata } from './strata'
 import { tape } from './tape'
 import { trestles } from './trestles'
@@ -65,13 +67,15 @@ export const heap: Place = {
     stands.push(...lying())
     mat(site)
     yield
-    stands.push(...(yield* strata(site, stands)))
+    stands.push(...(yield* strata(keepsOff(site), stands)))
     stands.push(...screens(site))
     yield
     // First where the pages will open: nothing may stand before them.
     const leaves = yield* lay(site, stands, alive)
-    yield* rubble(site, alive, leaves.filter((p) => p.what).map((p) => [p.at[0], p.at[2], 1.4]))
+    yield* rubble(keepsOff(site), alive, leaves.filter((p) => p.what).map((p) => [p.at[0], p.at[2], 1.4]))
     giants(site)
+    sides(site)
+    fairy(site)
     yield
     lamps(site, alive)
     foot(site)

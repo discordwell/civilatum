@@ -34,16 +34,22 @@ export const BEDS = {
 export const RUN: readonly (readonly [s: number, t: number])[] = [[-49, 1], [-46.6, 7.5], [-43.6, 14.6], [-38.4, 21.4], [-31, 25.6], [-22, 26.2], [-13.5, 23.6], [-5, 21.6], [3, 22.8], [9, 25.2], [14, 26], [19.5, 25.3], [25.2, 22.9], [30.3, 19.6], [33.8, 16.6]]
 /** It has been dug on under the can and out to the path, or he would come out below the bed. */
 const TROUGH: typeof RUN = [...RUN, [39.8, 10.7], [44.6, 5.6]]
-export const FURROW = { deep: 1.5, wide: 4 } as const
-/** Metres from the middle of that line. */
-export function besideRun(s: number, t: number): number {
-  let far = Infinity
+export const FURROW = { deep: 1.3, wide: 4 } as const
+/** How far along that line each of its points is. */
+const FAR_ON = TROUGH.reduce<number[]>((all, [a, b], i) => { const p = TROUGH[i - 1]; return [...all, p ? all.at(-1)! + Math.hypot(a - p[0], b - p[1]) : 0] }, [])
+/** Metres from the middle of that line, and how far along it that is. */
+export function onRun(s: number, t: number): readonly [beside: number, along: number] {
+  let [far, along] = [Infinity, 0]
   for (let i = 1; i < TROUGH.length; i++) {
-    const [[a, b], [c, d]] = [TROUGH[i - 1]!, TROUGH[i]!], [x, y] = [c - a, d - b], u = Math.min(1, Math.max(0, ((s - a) * x + (t - b) * y) / (x * x + y * y)))
-    far = Math.min(far, Math.hypot(a + x * u - s, b + y * u - t))
+    const [[a, b], [c, d]] = [TROUGH[i - 1]!, TROUGH[i]!], [x, y] = [c - a, d - b], l = x * x + y * y, u = Math.min(1, Math.max(0, ((s - a) * x + (t - b) * y) / l)), q = Math.hypot(a + x * u - s, b + y * u - t)
+    if (q < far) [far, along] = [q, FAR_ON[i - 1]! + u * Math.sqrt(l)]
   }
-  return far
+  return [far, along]
 }
+export const besideRun = (s: number, t: number): number => onRun(s, t)[0]
+/** Crests across it that lift him a hand's breadth: how far along, and how high. */
+const CRESTS: readonly (readonly [along: number, high: number])[] = [[37, 0.62], [54, 0.72], [72, 0.72]]
+const crest = (along: number): number => CRESTS.reduce((y, [at, high]) => y + (Math.abs(along - at) < 5 ? high * Math.cos(((along - at) / 10) * Math.PI) ** 2 : 0), 0)
 /** Inside a bed 1, and 0 half a metre outside of it: earth slides. */
 const inBed = ({ s: [s0, s1], t: [t0, t1] }: Bed, s: number, t: number): number => {
   const e = 0.9
@@ -60,12 +66,12 @@ export function dug(s: number, t: number): number {
     const w = apart ? 0.5 - 0.5 * Math.cos(((along + 0.35 * hills(s / 7, t / 9, 41)) / apart) * 2 * Math.PI) : 0
     y = Math.max(y, k * (lies + high * (w ** 0.8 - 0.45)))
   }
-  const d = besideRun(s, t)
+  const [d, along] = onRun(s, t)
   if (d < 7 && s > -G.s) {
     // It is a trough with a bank on both sides that he can lean into.
     // At the gate it is as flat as the path.
     const { wide } = FURROW, begun = rise(-48, -39, s), deep = FURROW.deep * begun
-    y = mix(y, 0.55 * begun - deep * (1 - rise(1, wide, d)) + 0.8 * begun * rise(wide * 0.75, wide * 1.1, d) * (1 - rise(wide * 1.2, wide * 1.8, d)), 1 - rise(wide * 1.1, 7, d))
+    y = mix(y, 0.55 * begun - deep * (1 - rise(1, wide, d)) + 0.6 * begun * rise(wide * 0.75, wide * 1.1, d) * (1 - rise(wide * 1.2, wide * 1.8, d)), 1 - rise(wide * 1.1, 7, d)) + crest(along) * (1 - rise(wide * 0.6, wide * 1.05, d))
   }
   // Where he rolls it has been rolled.
   return y + (0.16 * hills(s / 1.9, t / 1.9, 42) + 0.09 * hills(s / 0.8, t / 0.8, 43)) * (0.12 + 0.88 * rise(1.4, 3.6, d))

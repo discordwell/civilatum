@@ -3,6 +3,7 @@ import { achoo } from './achoo'
 import { balance } from './balance'
 import { cardboard } from './cardboard'
 import { cat } from './cat'
+import { clocks } from './clocks'
 import { dad } from './dad'
 import { dive } from './dive'
 import { downhill } from './downhill'
@@ -26,4 +27,4 @@ import { wash } from './wash'
 import { wave } from './wave'
 
 /** The films somebody posts, by their names: `?game=streamer&only=world-film&reel=flamingos`, `node scripts/reel.mjs <dist> flamingos`. */
-export const REELS: Readonly<Record<string, Directed>> = Object.fromEntries([tower, achoo, publish, wash, dad, judges, marker, ox, selected, edge, dive, downhill, cat, flamingos, cardboard, pointer, road, balance, table, rainbow, pitstop, prompts, wave, minute, morning].map((d) => [d.name, d]))
+export const REELS: Readonly<Record<string, Directed>> = Object.fromEntries([clocks, tower, achoo, publish, wash, dad, judges, marker, ox, selected, edge, dive, downhill, cat, flamingos, cardboard, pointer, road, balance, table, rainbow, pitstop, prompts, wave, minute, morning].map((d) => [d.name, d]))

@@ -17,6 +17,8 @@ export interface Sown {
   yaw?: number
   /** Or a strip: a line of points, as wide to each side as `size` says. */
   along?: readonly (readonly [x: number, z: number])[]
+  /** It has the last word over every place: somebody stands there and has to be seen (alp/game.ts). */
+  last?: true
   /** Metres over which it begins, inwards. 3 left out. */
   soft?: number
   /** How high the grass stands, in metres: 0 none, 0.6 mown, 1.2 let go for a week, 4 to 9 high. */

@@ -66,7 +66,7 @@ void main(){
   vec4 p=vec4(point,1.);
   P=vec3(dot(a,p),dot(b,p),dot(c,p));
   // A parachute of the dandelion clock that has flown is nowhere (alp/hats/flowers.ts).
-  if(int(made.x+.5)==${STUFFS.indexOf('down')}&&lines.z<=texelFetch(rig,ivec2(${LIT},row),0).a) P=vec3(a.w,b.w,c.w);
+  if(int(made.x+.5)==${STUFFS.indexOf('fluff')}&&lines.z<=texelFetch(rig,ivec2(${LIT},row),0).a) P=vec3(a.w,b.w,c.w);
   // Squashed rubber has other normals than rubber that stands.
   vec3 x=vec3(a.x,b.x,c.x), y=vec3(a.y,b.y,c.y), z=vec3(a.z,b.z,c.z);
   N=cross(y,z)*normal.x+cross(z,x)*normal.y+cross(x,y)*normal.z;
@@ -648,5 +648,9 @@ ${GROWN_COVER}
   color=vec4(packed(lit),his>.5?1.:0.);
 #else
   color=his<.5?vec4(packed(lit),cover):ghost>0.?vec4(packed(lit*1.15+glow*(.12+.25*dived)*(1.-e)*(1.-e)),mix(ghost,.86,dived)+(1.-ghost)*.45*smoothstep(.45,.85,1.-e)*(1.-dived)):vec4(packed(lit),0.);
+#if AS_ALP
+  // He has a thin dark line round him (film.ts); round every hair of a dandelion clock it made a black ball of it.
+  if(K==Down&&his>.5&&ghost<=0.) color.a=SOLID;
+#endif
 #endif
 }`

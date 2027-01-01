@@ -29,7 +29,7 @@ const DUSK = 0.5
 
 export const GONE = 1e9
 /** The roll of tape before the climb (places/heap/gate.ts): his hats stay on it, and what sticks in his cheese falls out before it. */
-const GATE = 'heap.gate'
+export const GATE = 'heap.gate'
 export const giftsOf = (s: State): Gifts => (s.gifts ??= { in: null, shoved: null, out: [], away: {} })
 export const plain = (): Carry => ({ tug: 0, heavy: 0, light: 1, falls: 60, wind: 1, thunk: 1, fast: 1, through: false, deep: false, says: null, firm: false, swims: 0, tail: false, saves: false })
 
