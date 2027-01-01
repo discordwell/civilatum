@@ -86,8 +86,8 @@ function* alp(): Generator<() => void> {
 onmessage = ({ data }: MessageEvent<BandId>) => {
   for (const job of jobs(data)) {
     job()
-    const made = taken().map(({ name, w }) => ({ name, w: w.slice() }))
-    if (made.length) postMessage(made, { transfer: made.map(({ w }) => w.buffer) })
+    const made = taken().map(({ name, small: { small, most } }) => ({ name, small: { small: small.slice(), most } }))
+    if (made.length) postMessage(made, { transfer: made.map(({ small }) => small.small.buffer) })
   }
   postMessage('done')
 }

@@ -29,6 +29,6 @@ export const BUILD = {
   resultSec: 5,
   /** The ending of a game he has played to its goal has the stream for so long at most. */
   endingSec: 45,
-  /** Publishing: this share of the viewers more while the counter climbs. */
+  /** Publishing: this share of the viewers more while the reviews roll in. */
   launchViewers: 0.9,
 }

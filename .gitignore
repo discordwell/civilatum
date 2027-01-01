@@ -10,3 +10,5 @@ deploy/deploy.env
 deploy/*.local
 claudepad.md
 oldpad.md
+# what scripts/rust.mjs makes
+src/streamer/world/rust/out
