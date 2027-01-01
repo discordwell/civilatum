@@ -26,9 +26,9 @@ export function dry(s: Sink, o: V3, way: V3, to: V3, n: V3, long: number, wide: 
   }
 }
 type Coat = (u: number, v: number) => V3
-interface Laid { /** Pieces of the coat along u and v. */ nu: number; nv: number; /** How many blades lie on it, and how long they are. */ many: number; long: number; seed: number; /** The way they hang, at a point of it. */ hangs?: V3; wild?: number; wide?: number; /** Under its edge it is dark. */ deep?: (u: number, v: number) => number; under?: boolean }
+interface Laid { /** Pieces of the coat along u and v. */ nu: number; nv: number; /** How many blades lie on it, and how long they are. */ many: number; long: number; seed: number; /** The way they hang, at a point of it. */ hangs?: V3; wild?: number; wide?: number; /** Under its edge it is dark. */ deep?: (u: number, v: number) => number; under?: boolean; /** Trodden flat, 0 to 1, at a point of it: there nothing sticks up. */ flat?: (u: number, v: number) => number }
 /** A coat of hay over a formula, u and v from 0 to 1. Its outer side is the one that looks up; with `under` the one that looks down. */
-function coat(s: Sink, shape: Coat, { nu, nv, many, long, seed, hangs = [0, -1, 0], wild = 0.7, wide = 0.05, deep = () => 0, under }: Laid): void {
+function coat(s: Sink, shape: Coat, { nu, nv, many, long, seed, hangs = [0, -1, 0], wild = 0.7, wide = 0.05, deep = () => 0, under, flat = () => 0 }: Laid): void {
   const [o, p, q] = [shape(0.5, 0.5), shape(0.52, 0.5), shape(0.5, 0.52)], up = cross(sub(q, o), sub(p, o))[1] > 0, at: Coat = up === !under ? shape : (u, v) => shape(u, 1 - v)
   const grid = Array.from({ length: nu + 1 }, (_, i) => Array.from({ length: nv + 1 }, (_, j) => at(i / nu, j / nv)))
   skin(s, grid, (i, j) => { const k = deep((i + 0.5) / nu, (j + 0.5) / nv), c = mix3(mix3(PALE, GREEN, clamp(0.5 + 0.7 * hills(i / 3.1 + seed, j / 2.3, 4))), DUN, 0.1 + 0.3 * dice(i * 31 + j * 7 + seed)); return mix3(mul(c, wide > 0.08 ? 1 : 0.88), UNDER, k) as RGB }, ALP.straw, false)
@@ -36,8 +36,8 @@ function coat(s: Sink, shape: Coat, { nu, nv, many, long, seed, hangs = [0, -1, 
     const n = seed * 991 + q * 7.13, u = dice(n), v = dice(n + 0.37), e = 0.004, p = at(u, v), pu = sub(at(Math.min(1, u + e), v), at(Math.max(0, u - e), v)), pv = sub(at(u, Math.min(1, v + e)), at(u, Math.max(0, v - e)))
     const nn = unit(cross(pv, pu)), a = dice(n + 0.71) * Math.PI * 2, along = unit(add(mul(unit(pu), Math.cos(a)), unit(pv), Math.sin(a)))
     const down = add(hangs, nn, -(hangs[0] * nn[0] + hangs[1] * nn[1] + hangs[2] * nn[2])), sticks = dice(n + 0.9) ** 3
-    const way = unit(add(add(mul(along, wild), down, 1.1), nn, 0.14 + 0.75 * sticks)), k = deep(u, v)
-    dry(s, add(p, nn, -0.05), way, add(mul(hangs, 0.9), nn, 0.1), nn, long * (0.45 + 0.9 * dice(n + 1.3)), wide * (0.6 + 0.8 * dice(n + 1.7)), mix3(wide > 0.08 ? mix3(blade(n), PALE, 0.45) : blade(n), UNDER, k * 0.75) as RGB)
+    const lies = 1 - flat(u, v), way = unit(add(add(mul(along, wild), down, 1.1), nn, (0.14 + 0.75 * sticks) * lies)), k = deep(u, v)
+    dry(s, add(p, nn, -0.05), way, add(mul(hangs, 0.9), nn, 0.1), nn, long * (0.45 + 0.9 * dice(n + 1.3)) * (0.5 + 0.5 * lies), wide * (0.6 + 0.8 * dice(n + 1.7)), mix3(wide > 0.08 ? mix3(blade(n), PALE, 0.45) : blade(n), UNDER, k * 0.75) as RGB)
   }
 }
 
@@ -69,7 +69,7 @@ export function rack(site: Site, r: Rack, seed: number): void {
     const legs = [-long + 0.7, -long * 0.33, long * 0.33, long - 0.7]
     for (const a of legs) for (const k of [-1, 1]) {
       const lean = 0.7 * (dice(i) - 0.5), foot: V3 = [a + lean, ground(a, k * (wide + 0.3)) - 0.7, k * (wide + 0.3)]
-      stick(foot, [a - lean * 0.3 + k * 0.4, high + 1.5 + 0.8 * dice(i + 5), -k * 0.9], 0.52, 0.32)
+      stick(foot, [a - lean * 0.3 + k * 0.4, r.ridden ? high + 0.35 : high + 1.5 + 0.8 * dice(i + 5), -k * (r.ridden ? 0.3 : 0.9)], 0.52, 0.32)
     }
     stick([-long - 1.6, high - 0.15, 0], [long + 1.6, high + 0.05, 0], 0.5, 0.38, each(SILVER, seed, 0.1))
     for (const h of [0.34, 0.56, 0.78]) for (const k of [-1, 1]) stick([-long - 1.1 - dice(i), h * high, k * ((1 - h) * wide - 0.35)], [long + 1.1 + dice(i + 1), h * high + 0.3 * (dice(i + 2) - 0.5), k * ((1 - h) * wide - 0.35)], 0.34, 0.26, each(HONEY, i, 0.2))
@@ -142,6 +142,6 @@ export function chute(site: Site, line: readonly V3[], seed: number): void {
     const crest = o[1] + rim * smooth(a * a), high = b ? lerp(crest, lies, b ** 1.15) : crest
     return [px, Math.max(lies, high + (b || a > 0.7 ? (0.55 * hills(px / 3.4, pz / 3.4 + seed, 6) + 0.34 * hills(px / 1.5, pz / 1.5 + seed, 7)) * Math.min(1, up) * Math.min(1, b * 4 + 0.2) : 0)), pz]
   }
-  const mid = line[Math.floor(line.length / 2)]!, hay = (fine: number) => (s: Sink): void => coat(s, on, { nu: fine > 0.5 ? 40 : 18, nv: fine > 0.5 ? 34 : 14, many: Math.round(17000 * fine), long: 2.3, seed, wild: 0.8, wide: fine > 0.5 ? 0.036 : 0.11, deep: (_u, v) => 0.3 * (1 - smooth(Math.abs(v * 2 - 1) * 3)) })
+  const mid = line[Math.floor(line.length / 2)]!, hay = (fine: number) => (s: Sink): void => coat(s, on, { nu: fine > 0.5 ? 40 : 18, nv: fine > 0.5 ? 34 : 14, many: Math.round(17000 * fine), long: 2.3, seed, wild: 0.8, wide: fine > 0.5 ? 0.036 : 0.11, deep: (_u, v) => 0.3 * (1 - smooth(Math.abs(v * 2 - 1) * 3)), flat: (_u, v) => 1 - smooth((Math.abs(v * 2 - 1) - 0.3) * 4) })
   once(site, 'chute', mid, 0, 0, hay(1), { far: hay(0.22), plain: 66, seen: 520, floor: 'cloth', solid: (s) => skin(s, Array.from({ length: 25 }, (_, i) => Array.from({ length: 13 }, (_, j) => on(i / 24, j / 12))), PALE, ALP.straw, false) })
 }
