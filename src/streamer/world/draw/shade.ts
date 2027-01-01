@@ -564,6 +564,9 @@ vec3 ashen(vec3 lit, float sun, vec3 p){
 #if AS_ALP
 /** How dark it is right where his cheese stands: under the end that carries it, and a little already under the one that comes down (hero/rolls.ts). Without that it stood on nothing, or hovered (an art director, 2027-01-01). */
 float pressed(vec3 p, vec2 to){
+  // All the rest of the land has nothing of it.
+  vec2 far_=p.xz-touch.xz;
+  if(dot(far_,far_)>9.) return 0.;
   float dark=0., wide=alpSize.z;
   for(int i=0;i<2;i++){
     vec4 s=alpStands[i];
