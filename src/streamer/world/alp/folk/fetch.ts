@@ -234,6 +234,8 @@ export function fetcher(site: Site): void {
     begin: () => ({ does: 'stands', since: 0, at: POST, yaw: Math.PI / 2, to: POST, way: 0, from: POST, long: 1, times: 0 }),
     step, draw: (me, sink, s) => draw(me, sink, s), where: (me) => me.at,
     body: (me) => (me.does === 'stands' ? [{ shape: 'post', f: standing(add(me.at, [0, 1, 0], 2.2), me.yaw), half: [1, 2.2, 1], floor: 'cloth' }] : []),
+    // From her bill to the end of her tail: the eye goes round all of her, and not through her feathers.
+    hides: (me) => (me.does === 'stands' ? [{ shape: 'box', f: standing(add(me.at, [0, 1, 0], 2.2), me.yaw), half: [2.9, 2.2, 1.1], floor: 'cloth' }] : []),
     heard(me, s) { if (me.does === 'stands') say(s, 'jackdaw', 2, me.at, 1, DAW) },
   })
   site.lens({ id: DAW, at: [0, 60, 0], half: [900, 300, 900], blend: 0.35, eye: (s, _shape, own) => eye(s, own) })

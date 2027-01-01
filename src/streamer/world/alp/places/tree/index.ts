@@ -71,9 +71,9 @@ function* shell(s: Sink, net: Net, stiff: number): Generator<void, void, void> {
 const at = (d: number): readonly [number, number] => [PIVOT[0] + FLIES[0] * d, PIVOT[2] + FLIES[2] * d]
 const flora: readonly Sown[] = [
   // Nothing high stands before whoever comes by on the round and looks.
-  { at: [0, 0], along: [[-248, -57], [VIEW.x, VIEW.z], at(-20)], size: 11, soft: 6, grass: 0.7, thick: 0.95, flowers: { daisy: 0.35, clover: 0.3, poppy: 0, cornflower: 0, sorrel: 0, yarrow: 0, plantain: 0.1 } },
-  { at: [-200, -30], size: [36, 26], yaw: -0.7, soft: 9, grass: 0.75, thick: 0.9, damp: 0.5, flowers: { daisy: 0.3, clover: 0.25, dandelion: 0.12, poppy: 0, cornflower: 0, sorrel: 0, yarrow: 0.05 } },
-  { at: [HIVES.x + 4, HIVES.z + 4], size: [27, 21], soft: 11, grass: 0.62, thick: 1, flowers: { daisy: 0.35, clover: 0.45, poppy: 0, cornflower: 0, sorrel: 0, yarrow: 0 } },
+  { at: [0, 0], along: [[-248, -57], [VIEW.x, VIEW.z], at(-20)], size: 11, soft: 6, grass: 0.7, thick: 0.95, flowers: 0.6 },
+  { at: [-200, -30], size: [36, 26], yaw: -0.7, soft: 9, grass: 0.75, thick: 0.9, damp: 0.5, flowers: 0.5 },
+  { at: [HIVES.x + 4, HIVES.z + 4], size: [27, 21], soft: 11, grass: 0.62, thick: 1, flowers: 0.7 },
   { at: [0, 0], along: [[VIEW.x + 3, VIEW.z + 1.5], at(-22), at(-9), at(-3)], size: 2.4, soft: 2, grass: 0.35, thick: 0.12, flowers: 0.1 },
   // Round the swing it is bare, and one sees the board against the light.
   { at: [0, 0], along: [at(-5), at(6)], size: 5.5, soft: 3, grass: 0.3, thick: 0.18, flowers: 0 },

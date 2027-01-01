@@ -24,8 +24,10 @@ import { both, place } from './struck'
 const HELD = 'evening', HUMS = 270
 /** Ticks: until one sees the lamp, if he is calm by then; however wild he is; and for how long. */
 const LAMP = { soon: 200, late: 900, shows: 250 } as const
-/** Of the great one: so long one looks at the two of them; from when on and how far apart the others answer; and how long all of it takes. */
-const RINGS = { near: 170, answers: 205, each: 43, all: 840 } as const
+/** Of the great one: so long one looks at the two of them; from when on he rolls out from under it (before the view changes, or a post goes by between); from when on and how far apart the others answer; and how long all of it takes. */
+const RINGS = { near: 196, out: 96, answers: 225, each: 43, all: 860 } as const
+/** So many ticks before he rolls he turns to where. */
+const TURNS = 46
 /** So far beside its lip he stands meanwhile. */
 const CLEAR = 2
 /** At home: they and he; he alone; and up and away, with the title. */
@@ -55,7 +57,9 @@ export function rung(r: Rules, s: State, w: World): void {
   if (r.eve?.is !== 'calls') return
   next(r.eve, s, 'rings')
   // Behind the two of them stands what still sees the sun.
-  r.eve.eye = place(s, w, GREAT, PEAK)
+  const g = great(w)
+  r.eve.to = g && brow(w, middleOf(s, g), g.size!, s.ride.at)
+  r.eve.eye = place(s, w, GREAT, PEAK, r.eve.to)
   r.strap = 0
   s.fall = null
   s.rail = null
@@ -88,15 +92,16 @@ export function step(r: Rules, s: State, w: World): void {
   if (e.is === 'rings') {
     rests(s, w, HELD)
     // It swings wide: he gets out of its way; and then out from under the roof, to where one sees over to the alp.
-    const g = great(w)!, o = middleOf(s, g), [dx, dz] = [s.ride.at[0] - o[0], s.ride.at[2] - o[2]], l = Math.hypot(dx, dz) || 1, lacks = t < RINGS.near - 10 ? CLEAR + g.size! * 0.56 - l : 0
+    const g = great(w)!, o = middleOf(s, g), [dx, dz] = [s.ride.at[0] - o[0], s.ride.at[2] - o[2]], l = Math.hypot(dx, dz) || 1, lacks = t < RINGS.out ? CLEAR + g.size! * 0.56 - l : 0
     const by = (x: number, z: number, most: number): void => { const far = Math.hypot(x, z); if (far < 0.01) return; const k = Math.min(far, most, far * 0.07 + 0.004) / far; s.ride.at = [s.ride.at[0] + x * k, s.ride.at[1], s.ride.at[2] + z * k]; (s.ride as Wheel).turn += far * k }
     if (lacks > 0.01) by((dx / l) * lacks, (dz / l) * lacks, 0.05)
-    if (t >= RINGS.near - 10) { const to = (e.to ??= brow(w, o, g.size!, s.ride.at)); by(to[0] - s.ride.at[0], to[2] - s.ride.at[2], 0.075) }
+    const to = t < RINGS.out - TURNS ? null : (e.to ??= brow(w, o, g.size!, s.ride.at)), [ax, az] = to ? [to[0] - s.ride.at[0], to[2] - s.ride.at[2]] : [0, 0]
+    if (t >= RINGS.out) by(ax, az, 0.095)
     if (t === 10) s.act = { kind: 'lookUp', tick: s.tick }
     if (t === 90) s.act = { kind: 'cheer', tick: s.tick }
     if (t === RINGS.near) s.act = null
-    // Out over the clouds he turns to where they answer.
-    if (t > RINGS.near - 20) { const to = Math.atan2(s.ride.at[2] + 60, -s.ride.at[0]) - 0.35; s.ride.yaw = wrap(s.ride.yaw + clamp(wrap(to - s.ride.yaw), -0.03, 0.03)) }
+    // First to where he rolls, and there to where they answer.
+    if (to) { const way = Math.hypot(ax, az) > 0.7 ? Math.atan2(-az, ax) : Math.atan2(s.ride.at[2] + 60, -s.ride.at[0]) - 0.35; s.ride.yaw = wrap(s.ride.yaw + clamp(wrap(way - s.ride.yaw) * 0.12, -0.04, 0.04)) }
     const k = (t - RINGS.answers) / RINGS.each
     if (k >= 0 && Number.isInteger(k)) { const b = [...bellsOf(w)].filter((a) => a.bell.id !== GREAT).sort((a, c) => a.bell.note - c.bell.note)[k]; if (b) sounds(s, b.bell, 1, 'bell-answers') }
     if (t < RINGS.all) return
@@ -135,13 +140,13 @@ export function step(r: Rules, s: State, w: World): void {
   if (s.called && t > 60 * 60 && Math.hypot(gathersAt(w).at[0] - s.ride.at[0], gathersAt(w).at[2] - s.ride.at[2]) > 70) s.called = null
 }
 
-/** Before the chapel, on the side of the alp: level ground with nothing on it, some metres from the bell. */
+/** Before the chapel, some metres from the bell: level ground with nothing on it, straight on from where he is, or else a little more towards the alp; and on his way there no post goes by at his side. */
 function brow(w: World, bell: V3, size: number, now: V3): V3 {
-  const alp = Math.atan2(-60 - bell[2], -bell[0])
-  for (const far of [size * 0.56 + 5.2, size * 0.56 + 4.4, size * 0.56 + 3.4]) for (const turn of [0, 0.2, -0.2, 0.4, -0.4, 0.65, -0.65]) {
-    const x = bell[0] + Math.cos(alp + turn) * far, z = bell[2] + Math.sin(alp + turn) * far, y = w.solid.under(x, now[1] + 1, z)?.y
-    const round = [0, 1, 2, 3].every((k) => Math.abs((w.solid.under(x + Math.cos(k * 1.57) * 1.3, now[1] + 1, z + Math.sin(k * 1.57) * 1.3)?.y ?? -99) - now[1]) < 0.5)
-    if (y !== undefined && round && !w.solid.ray([x, now[1] + 2, z], [now[0], now[1] + 2, now[2]]) && !w.solid.touch([x, y + 1.9, z], 1.5).length) return [x, y, z]
+  const out = Math.atan2(now[2] - bell[2], now[0] - bell[0]), alp = wrap(Math.atan2(-60 - bell[2], -bell[0]) - out)
+  for (const turn of [0, 0.25, 0.5, 0.75, 1, -0.3]) for (const far of [size * 0.56 + 5.4, size * 0.56 + 4.4, size * 0.56 + 3.4]) {
+    const a = out + alp * turn, x = bell[0] + Math.cos(a) * far, z = bell[2] + Math.sin(a) * far, y = w.solid.under(x, now[1] + 1, z)?.y, l = Math.hypot(x - now[0], z - now[2]) || 1, side = [(-(z - now[2]) / l) * 1.3, ((x - now[0]) / l) * 1.3] as const
+    const round = [0, 1, 2, 3].every((k) => Math.abs((w.solid.under(x + Math.cos(k * 1.57) * 1.3, now[1] + 1, z + Math.sin(k * 1.57) * 1.3)?.y ?? -99) - now[1]) < 0.7)
+    if (y !== undefined && round && [-1, 0, 1].every((k) => !w.solid.ray([x + side[0] * k, now[1] + 2, z + side[1] * k], [now[0] + side[0] * k, now[1] + 2, now[2] + side[1] * k])) && !w.solid.touch([x, y + 1.9, z], 1.5).length) return [x, y, z]
   }
   return now
 }
@@ -266,8 +271,8 @@ function above(w: World, gx: number, gz: number, u: number): { at: V3; aim: V3 }
   const back = 12 + 8 * u, m = stage(w, 1.2, -0.6)
   return { at: [m[0] - gx * back, m[1] + 3.2 + 4.6 * u, m[2] - gz * back], aim: [m[0] + gx * 30, m[1] + 2.6 + 4.6 * u, m[2] + gz * 30] }
 }
-/** Which way is open: first to where the last light is, or else more and more to the south and the west. It had gone through the trough, and the title had stood over the dark (a stranger, 2026-12-31). */
+/** Which way is open: first to the peak, so that it stands under the title and the hens to both sides of it, or else more and more beside it. It had gone through the trough, and the title had stood over the dark (a stranger, 2026-12-31). */
 function opens(w: World): readonly [number, number] {
-  const ways = [[0.75, 0.66], [0.5, 0.87], [0.26, 0.97], [0, 1], [-0.26, 0.97], [-0.5, 0.87], [-0.8, 0.6]] as const, head = stage(w, ...HIM)
-  return ways.find(([x, z]) => [0, 0.2, 0.4, 0.6, 0.8, 1].every((u) => { const { at } = above(w, x, z, u); return !w.solid.touch(at, 1.2).length && !w.solid.ray(at, [head[0], head[1] + 3, head[2]]) && (w.solid.under(at[0], at[1] + 30, at[2])?.y ?? -99) < at[1] })) ?? ways[3]
+  const ways = [[0.17, 0.985], [0.3, 0.954], [0.03, 1], [0.5, 0.87], [-0.26, 0.97], [0.75, 0.66], [-0.5, 0.87], [-0.8, 0.6]] as const, head = stage(w, ...HIM)
+  return ways.find(([x, z]) => [0, 0.2, 0.4, 0.6, 0.8, 1].every((u) => { const { at } = above(w, x, z, u); return !w.solid.touch(at, 1.2).length && !w.solid.ray(at, [head[0], head[1] + 3, head[2]]) && (w.solid.under(at[0], at[1] + 30, at[2])?.y ?? -99) < at[1] })) ?? ways[0]
 }

@@ -151,7 +151,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
         p.toes[i] = toes[i]
       }
     }
-    if (!s.fall) saved(p, s, r, eye)
+    if (!s.fall) saved(p, s, r, eye, !!w.map.level)
     if (!r.danger) {
       if (Math.min(age(s, 'pancake'), age(s, 'imprint'), age(s, 'through')) < 320) asks(p, s)
       else recovers(p, age(s, 'up'), eye, 1 - clamp(v * 2))
@@ -192,8 +192,8 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   const has = (bug: string) => s.bugs.includes(bug)
   const turn = has('cubeWheel') ? tumbled(r) : r.turn
   const hub = local(road, [0, has('cubeWheel') ? cubeHigh(r, turn) : rim, 0], 0, tilt)
-  // Hard on the ground it gives, a quarter of its height, and swings back past round; and a little under whoever jumps on.
-  const dent = poise(s).dent + boarded(s), flat = 1 - 0.25 * dent, fat = 1 + 0.12 * dent
+  // Hard on the ground it gives, a quarter of its height, and swings back past round; and a little under whoever jumps on. On the alp it is a cheese of eight kilos: six parts of a hundred, and never more than nine.
+  const level = !!w.map.level, dent = poise(s).dent + boarded(s, level), flat = 1 - (level ? 0.08 : 0.25) * dent, fat = 1 + 0.12 * dent
   if (dent) Object.assign(hub, { o: local(road, [0, (has('cubeWheel') ? cubeHigh(r, turn) : rim) * flat, 0], 0, tilt).o, x: mul(hub.x, fat), y: mul(hub.y, flat), z: mul(hub.z, fat) })
   const from = m.n
   // Kicked round under him it whirls about its own height, quickest in the middle.

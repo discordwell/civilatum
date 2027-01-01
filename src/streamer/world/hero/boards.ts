@@ -15,10 +15,10 @@ function since(s: State): [t: number, heavy: number] {
 /** Down in the first picture, and back up past where it was: 1, and soon 0. */
 const sinks = (t: number): number => (t < 0.05 ? 0.7 + 6 * t : Math.exp(-(t - 0.05) * 8) * Math.cos((t - 0.05) * 15))
 
-/** How flat that makes the cheese (Poise.dent). */
-export const boarded = (s: State): number => {
+/** How flat that makes the cheese (Poise.dent). `level`: on the alp, where it gives little, one sees it under whoever weighs nothing too. */
+export const boarded = (s: State, level = false): number => {
   const [t, heavy] = since(s)
-  return t < 0.6 ? 0.9 * heavy * sinks(t) : 0
+  return t < 0.6 ? (level ? 0.7 + 0.3 * heavy : 0.9 * heavy) * sinks(t) : 0
 }
 
 export function welcomes(p: Pose, s: State, r: Wheel, eye: number) {
