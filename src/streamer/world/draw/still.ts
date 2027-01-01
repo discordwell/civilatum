@@ -260,6 +260,7 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
     },
     dispose() {
       wanted.clear()
+      gl.deleteBuffer(whose_)
       for (const { vao, vbo, ibo } of shelves) {
         gl.deleteVertexArray(vao)
         gl.deleteBuffer(vbo)
@@ -734,6 +735,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       gl.deleteVertexArray(vao)
       gl.deleteBuffer(vbo)
       gl.deleteBuffer(ibo)
+      gl.deleteBuffer(whose_)
       gl.deleteBuffer(list_)
       gl.deleteTexture(texture)
     },
