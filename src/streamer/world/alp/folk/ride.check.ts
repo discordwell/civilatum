@@ -1,5 +1,6 @@
-// tsx src/streamer/world/alp/folk/ride.check.ts [v]: does he get up Greg, from the tail to the strap, does the bell ring, and is he still up there five seconds later, when Greg looks round, though he goes on with whatever he does with his keys? Three hands, from the foot of the bank: one that only holds W, one that steers
+// tsx src/streamer/world/alp/folk/ride.check.ts [v]: does he get up Greg, from the tail to the strap, does the bell ring, and is he still up there eight seconds later, when Greg looks round, though he goes on with whatever he does with his keys? Three hands, from the foot of the bank: one that only holds W, one that steers
 // along the way as well as people do, one that never quite does and now and then presses a key for no reason. Each begins six times, up to four metres beside the way and turned away from it.
+// And `waits`: only W, straight at it, begun one tick later each time, twenty-four times, for whoever comes a hand's breadth sooner or later to an edge falls or does not (2026-12-31: three ticks later he had bumped into a joint in the tail and gone off to the side).
 import { dice } from '../../../deadwatch/ending/mesh'
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
@@ -37,7 +38,7 @@ for (const [name, hand] of Object.entries(HANDS)) {
   for (let k = 0; k < 6; k++) {
     const s = create(w, { seed: k + 1, ride: 'wheel', at: { ...from, at: [from.at[0] + Math.sin(from.yaw) * (k - 2.5) * 1.6, from.at[1] + 0.5, from.at[2] + Math.cos(from.yaw) * (k - 2.5) * 1.6], yaw: from.yaw + (((k * 5) % 6) - 2.5) * 0.16 } }), does = hand(k)
     let falls = 0, fell = false, high = 0, rang = 0, up = false
-    for (let t = 0; t < 60 * 40 && !(rang && t > rang + 300); t++) {
+    for (let t = 0; t < 60 * 40 && !(rang && t > rang + 480); t++) {
       step(w, s, does(s))
       if (s.fall && !fell) falls++
       fell = !!s.fall
@@ -50,3 +51,12 @@ for (const [name, hand] of Object.entries(HANDS)) {
   }
   console.log(name.padEnd(8), got.join(' | '))
 }
+const late: string[] = []
+for (let k = 0; k < 24; k++) {
+  const s = create(w, { seed: 1, ride: 'wheel', at: from })
+  for (let t = 0; t < k; t++) step(w, s, {})
+  let rang = false
+  for (let t = 0; t < 60 * 20 && !rang; t++) { step(w, s, { drive: 1 }); rang = !!lastSaid(s, 'bell', 'greg') }
+  if (!rang) late.push(`${k}`)
+}
+console.log('waits   ', late.length ? `NO BELL after ${late.join(', ')} ticks` : 'all 24 ring it')

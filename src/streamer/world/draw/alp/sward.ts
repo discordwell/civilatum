@@ -7,6 +7,7 @@ import { BLOTS } from '../marks'
 const FLECK: Readonly<Record<Flower, readonly [number, number, number]>> = {
   daisy: [0.86, 0.84, 0.76], clover: [0.66, 0.34, 0.46], dandelion: [0.86, 0.6, 0.06], clock: [0.7, 0.68, 0.6], buttercup: [0.86, 0.7, 0.06], bellflower: [0.44, 0.38, 0.74], yarrow: [0.8, 0.78, 0.7], plantain: [0.42, 0.34, 0.2],
   poppy: [0.8, 0.14, 0.05], cornflower: [0.24, 0.28, 0.74], sorrel: [0.6, 0.27, 0.15], aster: [0.52, 0.4, 0.74],
+  gentian: [0.1, 0.16, 0.66], edelweiss: [0.8, 0.8, 0.74], campion: [0.78, 0.34, 0.5], houseleek: [0.58, 0.3, 0.32],
 }
 const flecks = (n: number): string => `mat4x3(${FLOWERS.slice(n * 4, n * 4 + 4).flatMap((f) => FLECK[f]).map((v) => v.toFixed(3)).join()})`
 

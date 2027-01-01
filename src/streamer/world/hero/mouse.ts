@@ -73,7 +73,7 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
     bounds(out, within(base, head), 0.62, 0.94, 1.24)
     if (fx.ears >= 1) return within(base, lid)
   }
-  if (fx.tear) drop(m, local(head, [0.53 - 0.15 * fx.drop, -0.16 - 0.41 * fx.drop, 0.466], -0.61), fx.tear * 1.13)
+  if (fx.tear) drop(m, local(head, [0.53 - 0.15 * fx.drop, -0.16 - 0.41 * fx.drop, 0.466], -0.61), fx.tear * 1.13, s.map === 'alp')
   if (fx.bite) frames.mouth = cave(head, fx.bite)
   let top = gear(m, s, head, lid, body, p, fx.breath, fx.full)
   if (fx.tip && !s.foot && !s.fall && s.ride.kind === 'car' && s.ride.model !== 'wagon') {

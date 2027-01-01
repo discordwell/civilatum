@@ -1,4 +1,4 @@
-import { atIn, box, cross, hex, tube, type Frame, type Sink } from '../../../../deadwatch/ending/mesh'
+import { atIn, box, cross, hex, mix3, tube, type Frame, type Sink } from '../../../../deadwatch/ending/mesh'
 import { mouths } from '../../../isle/mouth'
 import { say } from '../../../ride'
 import { poise } from '../../../ride/body'
@@ -142,14 +142,14 @@ function ride(me: SwingMe, s: State): void {
 
 // ---- how it looks
 
-const WOOD: RGB = hex(0x9a8468), PALE: RGB = hex(0xb79f7c), HEMP: RGB = hex(0xa88f63)
+const WOOD: RGB = hex(0xa88d70), PALE: RGB = hex(0xcbb28e), HEMP: RGB = hex(0xa88f63)
 function hangs(s: Sink, me: SwingMe): void {
-  const f = boardAt(me.a, me.tilt), [bx, by, bz] = BOARD, n = 9
+  const f = boardAt(me.a, me.tilt), [bx, by, bz] = BOARD, n = 14
   // One plank, hewn and not sawn, hollow where they have all sat.
   const row = (i: number): { z: number; dip: number; half: number } => { const u = (i / n) * 2 - 1; return { z: u * bz, dip: 0.17 * Math.exp(-((u / 0.42) ** 2)), half: bx * (1 - 0.05 * u * u + 0.02 * Math.sin(i * 2.3)) } }
   const p = (x: number, y: number, z: number): V3 => atIn(f, [x, y, z])
   for (let i = 0; i < n; i++) {
-    const [a, b] = [row(i), row(i + 1)], tone = i > 2 && i < 6 ? PALE : WOOD
+    const [a, b] = [row(i), row(i + 1)], off = (((i + 0.5) / n) * 2 - 1) / 0.5, pale = Math.exp(-off * off), tone = mix3(WOOD, PALE, pale) as RGB
     s.quad(p(-a.half + 0.1, -a.dip * 0.5, a.z), p(-b.half + 0.1, -b.dip * 0.5, b.z), p(0, -b.dip, b.z), p(0, -a.dip, a.z), f.y, tone, ALP.board)
     s.quad(p(0, -a.dip, a.z), p(0, -b.dip, b.z), p(b.half - 0.1, -b.dip * 0.5, b.z), p(a.half - 0.1, -a.dip * 0.5, a.z), f.y, tone, ALP.board)
     s.quad(p(-a.half, -2 * by, a.z), p(-b.half, -2 * by, b.z), p(b.half, -2 * by, b.z), p(a.half, -2 * by, a.z), mul(f.y, -1), WOOD, ALP.board)

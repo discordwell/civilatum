@@ -69,6 +69,11 @@ export const GOLDEN = 2.399963
  * `rows`: how far out each row of its net lies, 0 to 1.
  */
 export interface Fan extends Omit<Leaf, 'shape' | 'tip' | 'net' | 'wide'> { broad?: number; across: number; rows: readonly number[]; /** How deep it is hollow along its rib, for each metre of its breadth. */ hollow?: number }
+/** Where a point of such a leaf lies, without its waves: for what lies in it. */
+export function inHollow(l: Pick<Fan, 'at' | 'turn' | 'long' | 'up' | 'over' | 'bow' | 'hollow'>, v: number): V3 {
+  const [r, h] = ribOf({ ...l, shape: () => 1, wide: 1, net: [1, 1], kind: 'cabbage', c: () => [0, 0, 0], seed: 0 })(v)
+  return [l.at[0] + Math.cos(l.turn) * r, l.at[1] + h - (l.hollow ?? 0) * v, l.at[2] + Math.sin(l.turn) * r]
+}
 export function fan(s: Sink, l: Fan): void {
   const { at, turn, long, broad = 1, across, rows, cup = 0, hollow = 0, frill = 0, many = 6, roll = 0, aside = 0, seed, kind, c, sway = 0 } = l, rib = ribOf({ ...l, shape: () => 1, wide: 1, net: [1, 1] }), [ct, st] = [Math.cos(turn), Math.sin(turn)]
   const [p1, p2, p3, p4] = [0, 1, 2, 3].map((k) => dice(seed + k * 0.29) * 6.28) as [number, number, number, number], [cr, sr] = [Math.cos(roll), Math.sin(roll)], OPEN = 1.44
@@ -118,16 +123,19 @@ export function lettuce(s: Sink, near: 0 | 1 | 2, { seed, red = 0, open = 1 }: S
 
 // ---- cabbage
 
+/** Its leaves, the outermost first. */
+const outer = (k: number, a: number, i: number, seed: number) => { const turn = k * GOLDEN + seed * 1.7; return { at: [Math.cos(turn) * 0.35, 0.45 + 0.5 * a, Math.sin(turn) * 0.35] as V3, turn, long: mix(5.3, 3.7, a) * (0.92 + 0.16 * dice(i)), up: mix(26, 62, a), over: mix(-8, 74, a) + 16 * (dice(i + 0.3) - 0.5), bow: 1.15, hollow: 0.2 } }
 /** A cabbage: the head, closed, and round it the great leaves in which the drops lie. Nine metres across, and one could live in it. */
 export function cabbage(s: Sink, near: 0 | 1 | 2, seed: number): void {
   const blue: RGB = [0.3, 0.45, 0.35], sea: RGB = [0.36, 0.5, 0.42], pale: RGB = [0.56, 0.68, 0.42], white: RGB = [0.68, 0.76, 0.62]
   const N = [11, 9, 6][near]!, rows = ([[0, 0.25, 0.5, 0.72, 0.88, 1], [0, 0.4, 0.75, 1], [0, 0.6, 1]] as const)[near]!, fine = [36, 16, 7][near]!, foot = 0.9
   const c = (green: RGB) => (_u: number, v: number): RGB => { const w = mix3(white, green, rise(0.04, 0.5, v)), deep = mix(0.45, 1, rise(0, 0.5, v)); return [w[0] * deep, w[1] * deep, w[2] * deep] }
   for (let k = 0; k < N; k++) {
-    const a = k / (N - 1), i = k + seed * 53, turn = k * GOLDEN + seed * 1.7
+    const a = k / (N - 1), i = k + seed * 53, l = outer(k, a, i, seed)
+    // A drop as large as his head has run together in the hollow of two of them.
+    if (near < 2 && k < 5 && k % 2) { const o = inHollow(l, 0.42), r = 0.42 + 0.16 * dice(i + 0.9); sheet(s, (u, v) => { const b = u * Math.PI, q = Math.PI * v; return [o[0] + Math.sin(q) * Math.cos(b) * r, o[1] + r * 0.62 + Math.cos(q) * r * 0.74, o[2] + Math.sin(q) * Math.sin(b) * r] }, { kind: 'drop', net: near ? [8, 5] : [18, 12], round: true, c: [0.5, 0.6, 0.5] }) }
     fan(s, {
-      kind: 'cabbage', at: [Math.cos(turn) * 0.35, foot * 0.5 + 0.5 * a, Math.sin(turn) * 0.35], turn, long: mix(5.3, 3.7, a) * (0.92 + 0.16 * dice(i)), broad: 0.92, up: mix(26, 62, a), over: mix(-8, 74, a) + 16 * (dice(i + 0.3) - 0.5), bow: 1.15,
-      cup: mix(0.16, 0.5, a), hollow: 0.2, frill: mix(0.34, 0.2, a), many: near === 2 ? 1.6 : 3.4, roll: 0.26 * (dice(i + 0.6) - 0.5), aside: 0.6 * (dice(i + 0.8) - 0.5), across: fine, rows, seed: i, sway: 0.05, c: c(mix3(blue, sea, dice(i + 0.1))),
+      ...l, kind: 'cabbage', broad: 0.92, cup: mix(0.16, 0.5, a), frill: mix(0.34, 0.2, a), many: near === 2 ? 1.6 : 3.4, roll: 0.26 * (dice(i + 0.6) - 0.5), aside: 0.6 * (dice(i + 0.8) - 0.5), across: fine, rows, seed: i, sway: 0.05, c: c(mix3(blue, sea, dice(i + 0.1))),
     })
   }
   // The head: leaves laid round it, each over the edge of the one before.
@@ -147,7 +155,7 @@ export function cabbage(s: Sink, near: 0 | 1 | 2, seed: number): void {
 // ---- stalks
 
 /** A stalk through some points: round, thinner towards its end; `r` at u from 0 to 1. */
-export function stalk(s: Sink, points: readonly V3[], r: (u: number) => number, c: RGB | ((u: number) => RGB), { round = 7, kind = 'stalk', sway = 0, bits = 1 }: { round?: number; kind?: Kind; sway?: number | ((u: number) => number); bits?: number } = {}): void {
+export function stalk(s: Sink, points: readonly V3[], r: (u: number) => number, c: RGB | ((u: number) => RGB), { round = 7, kind = 'stalk', sway = 0, bits = 1, blunt = false }: { round?: number; kind?: Kind; sway?: number | ((u: number) => number); bits?: number; /** Its ends are closed, and round. */ blunt?: boolean } = {}): void {
   const n = (points.length - 1) * bits, P = (i: number): V3 => points[Math.min(points.length - 1, Math.max(0, i))]!
   const at = (u: number): V3 => { const f = u * (points.length - 1), i = Math.min(points.length - 2, Math.floor(f)), q = f - i, [a, b, d, e] = [P(i - 1), P(i), P(i + 1), P(i + 2)]; return [0, 1, 2].map((k) => b[k]! + 0.5 * q * (d[k]! - a[k]! + q * (2 * a[k]! - 5 * b[k]! + 4 * d[k]! - e[k]! + q * (3 * (b[k]! - d[k]!) + e[k]! - a[k]!)))) as unknown as V3 }
   // Its two sides, handed on from ring to ring so that it does not twist.
@@ -160,10 +168,12 @@ export function stalk(s: Sink, points: readonly V3[], r: (u: number) => number, 
     x = [y[0]! / m, y[1]! / m, y[2]! / m]
     rings.push({ o: at(i / n), x, z: [t[1] * x[2] - t[2] * x[1], t[2] * x[0] - t[0] * x[2], t[0] * x[1] - t[1] * x[0]] })
   }
-  sheet(s, (u, v) => {
-    const { o, x: a, z: b } = rings[Math.round(v * n)]!, w = u * Math.PI, k = r(v), [p, q] = [Math.cos(w) * k, -Math.sin(w) * k]
+  // Two rows more at each end that draw together, if it is closed.
+  const more = blunt ? 2 : 0, rows = n + more * 2, along = (v: number): readonly [v: number, k: number, out: number] => { const j = Math.round(v * rows), e = j < more ? more - j : j > rows - more ? j - rows + more : 0; return [clamp((j - more) / n), e === 2 ? 0 : e ? 0.72 : 1, e ? (j < more ? -1 : 1) * (e === 2 ? 0.8 : 0.55) : 0] }
+  sheet(s, (u, w0) => {
+    const [v, thin, out] = along(w0), ring = rings[Math.round(v * n)]!, { x: a, z: b } = ring, w = u * Math.PI, k = r(v) * thin, g = out * r(v), t: V3 = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], o: V3 = [ring.o[0] + t[0] * g, ring.o[1] + t[1] * g, ring.o[2] + t[2] * g], [p, q] = [Math.cos(w) * k, -Math.sin(w) * k]
     return [o[0] + a[0] * p + b[0] * q, o[1] + a[1] * p + b[1] * q, o[2] + a[2] * p + b[2] * q]
-  }, { kind, net: [round, n], round: true, c: typeof c === 'function' ? (_, v) => c(v) : c, sway: typeof sway === 'function' ? (_, v) => sway(v) : sway })
+  }, { kind, net: [round, rows], round: true, c: typeof c === 'function' ? (_, v) => c(along(v)[0]) : c, sway: typeof sway === 'function' ? (_, v) => sway(along(v)[0]) : sway })
 }
 
 // ---- pumpkin

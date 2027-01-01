@@ -50,6 +50,8 @@ export function drops(): Float32Array {
 export function mists(): Float32Array {
   const list = new List(), dice = diceOf('mists'), r = (a: number, b: number): number => a + (b - a) * dice()
   const m = middle(0, LONG[0] - 0.3), [fx, fz] = [m.x + m.way[0] * 6.2, m.z + m.way[1] * 6.2]
+  // Where it comes down it boils, white and low; over that it rises, thin, and there the bow is.
+  for (let i = 0; i < 18; i++) { const a = r(0, 6.2832), v = r(0.8, 2.6); list.add(fx + r(-3.4, 3.4), POOL.y + r(-0.2, 0.5), fz + r(-1.6, 1.6), r(1.2, 2.2), Math.cos(a) * v, r(0.9, 2.4), Math.sin(a) * v, dice(), r(1.1, 2.4), 0.35, r(0.4, 0.75), 0.15) }
   for (let i = 0; i < 26; i++) {
     const a = r(0, 6.2832), v = r(0.6, 2.4)
     list.add(fx + r(-3, 3), POOL.y + r(0, 1.2), fz + r(-2, 2), r(4, 7), Math.cos(a) * v, r(0.8, 2.6), Math.sin(a) * v + 0.5, dice(), r(2.6, 5.4), 0.4, r(0.16, 0.34), 1)

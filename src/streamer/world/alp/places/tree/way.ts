@@ -5,12 +5,13 @@ import { poise } from '../../../ride/body'
 import { board } from '../../../ride/fling'
 import type { Actor, Body, Eye, Frame, RGB, Site, State } from '../../../types'
 import { bell, BELLS, type BellMe } from '../../bells'
-import { add, axis, BELL, bitAt, FOOT, GIVES, longOf, LOW, mul, OVER, POLE_OF, sub, topAt, unit, type V3 } from './plan'
+import { add, axis, BELL, bitAt, FOOT, GIVES, longOf, LOW, mul, OVER, ACROSS_, sub, topAt, unit, type V3 } from './plan'
 import { giveOf, shake, TWIG, type Gives } from './shaken'
-import { BARE, backOf } from './vine'
+import { paint } from './trunk'
+import { BARE, backOf, vineLine } from './vine'
 import type { Net } from './wood'
 
-// The way up, and the ride down. Up: along the back of the honeysuckle, twice and a half round the trunk, out onto the low limb, over a pole of the ladder to the limb with the bell, and out on that until it gives. When the bell rings the twig has bent
+// The way up, and the ride down. Up: along the back of the honeysuckle, twice and a half round the trunk, out onto the low limb, over a branch that lies there to the limb with the bell, and out on that until it gives. When the bell rings the twig has bent
 // under him like a board over water, and it throws him back: he turns in the air, comes down on the limb, and goes down it and round and round the trunk, and out between the roots.
 
 type Land = (x: number, z: number) => number
@@ -21,7 +22,7 @@ const FROM = GIVE - 3, ON = 12.4
 
 const steps = (a: number, b: number, by: number): number[] => { const n = Math.max(1, Math.round(Math.abs(b - a) / by)); return Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n)) }
 /** The way up as far as the limb with the bell: round the trunk he goes as on a rail, for nobody can turn a wheel as short as that; but he has to keep upright, and W and S are his (`climber`). */
-export const wayUp = (land: Land): V3[] => [...backOf(land).slice(1), topAt(LOW, 7.6), ...[0.02, 0.35, 0.65, 0.98].map((u) => add(POLE_OF[0], sub(POLE_OF[1], POLE_OF[0]), u)), topAt(BELL, ON + 1.8), topAt(BELL, ON + 4)]
+export const wayUp = (land: Land): V3[] => [...backOf(land).slice(1), topAt(LOW, 7.6), ...[0.02, 0.35, 0.65, 0.98].map((u) => add(ACROSS_[0], sub(ACROSS_[1], ACROSS_[0]), u)), topAt(BELL, ON + 1.8), topAt(BELL, ON + 4)]
 /** And down: the limb, over its foot, and the honeysuckle from its end to its beginning. */
 export function wayDown(land: Land): V3[] {
   const vine = backOf(land), out = steps(FROM, 6, 2).map((d) => topAt(BELL, d))
@@ -33,11 +34,12 @@ export function wayDown(land: Land): V3[] {
 
 /** Where it is worn bare. */
 export function bare(net: Net, land: Land): void {
-  const tone = (i: number): RGB => { const k = 0.9 + 0.16 * hills(i * 0.45, 2, 9); return [BARE[0] * k, BARE[1] * k, BARE[2] * k] }
-  net.strip(backOf(land).slice(4), (i) => 0.46 + 0.07 * hills(i * 0.5, 7, 3), tone)
-  net.strip(steps(6.4, 10, 0.6).map((d) => topAt(LOW, d)), (i) => 0.5 + 0.1 * hills(i * 0.5, 9, 3), tone)
-  const top = steps(3, END, 0.7)
-  net.strip(top.map((d) => topAt(BELL, d)), (i) => Math.min(0.55, bitAt(BELL, top[i]!).r * 0.6) * (1 + 0.15 * hills(i * 0.5, 4, 3)), tone, (i) => clamp((top[i]! - GIVE) / GIVES))
+  const tone = (i: number): RGB => { const k = 0.86 + 0.2 * hills(i * 0.45, 2, 9); return [BARE[0] * k, BARE[1] * k, BARE[2] * k] }, edge = (at: V3, n: V3): RGB => paint(at[0], at[1], at[2], n, 1, land(at[0], at[2]))
+  const vine = vineLine(land).slice(4)
+  net.strip(vine.map(({ at, r }) => [at[0], at[1] + r, at[2]]), { r: (i) => vine[i]!.r, half: (i) => 0.42 + 0.1 * hills(i * 0.5, 7, 3), bare: tone, edge })
+  const low = steps(6.4, 10, 0.6), top = steps(3, END, 0.7)
+  net.strip(low.map((d) => topAt(LOW, d)), { r: (i) => bitAt(LOW, low[i]!).r, half: (i) => 0.45 + 0.12 * hills(i * 0.5, 9, 3), bare: tone, edge })
+  net.strip(top.map((d) => topAt(BELL, d)), { r: (i) => bitAt(BELL, top[i]!).r, half: (i) => Math.min(0.5, bitAt(BELL, top[i]!).r * 0.62) * (1 + 0.2 * hills(i * 0.5, 4, 3)), bare: tone, edge, gives: (i) => clamp((top[i]! - GIVE) / GIVES) })
 }
 
 /** A floor along a line, level from side to side, for the wheel alone. */
@@ -163,7 +165,9 @@ function climbs(s: State, shape: number): Eye | null {
 function walks(s: State, shape: number): Eye | null {
   if (s.rail || s.fall) return null
   const { at } = s.ride, a = topAt(BELL, ON), b = topAt(BELL, END), w = sub(b, a), l = Math.hypot(w[0], w[2]), u = ((at[0] - a[0]) * w[0] + (at[2] - a[2]) * w[2]) / (l * l), off = Math.abs((at[0] - a[0]) * w[2] - (at[2] - a[2]) * w[0]) / l
-  if (s.held !== TWIG && (u < 0.02 || u > 1.15 || off > 3 || at[1] < 64)) return null
+  // Thrown, one sees him from out over the valley, with the whole tree behind him.
+  if (s.held === TWIG) { const x: V3 = [w[0] / l, 0, w[2] / l], z: V3 = [-x[2], 0, x[0]], from = add(add(b, x, shape < 1 ? 7 : 4.5), z, shape < 1 ? 8 : 9.5); return { at: [from[0], b[1] + 1.5, from[2]], aim: [mix(b[0], at[0], 0.8), mix(b[1], at[1], 0.75) + 1.6, mix(b[2], at[2], 0.8)], up: [0, 1, 0], wide: 0.95, on: add(at, [0, 2, 0]) } }
+  if ((u < 0.02 || u > 1.15 || off > 3 || at[1] < 64)) return null
   const x: V3 = [w[0] / l, 0, w[2] / l], z: V3 = [-x[2], 0, x[0]], back = shape < 1 ? 11 : 9.4
   return { at: add(add(add(at, x, -back * 0.74), z, back * 0.5), [0, 1, 0], 4), aim: add(add(at, x, 4), [0, 1, 0], 1.7), up: [0, 1, 0], wide: 0.92, on: add(at, [0, 2, 0]) }
 }
@@ -187,7 +191,7 @@ export function ways(site: Site): void {
   site.draw((s) => {
     floor(s, backOf(site.land), () => 0.78)
     floor(s, steps(3.5, 12.5, 0.8).map((d) => topAt(LOW, d)), () => 0.85)
-    floor(s, [add(POLE_OF[0], sub(POLE_OF[1], POLE_OF[0]), -0.06), POLE_OF[0], POLE_OF[1], add(POLE_OF[0], sub(POLE_OF[1], POLE_OF[0]), 1.08)], () => 0.5, 0.05)
+    floor(s, [add(ACROSS_[0], sub(ACROSS_[1], ACROSS_[0]), -0.06), ACROSS_[0], ACROSS_[1], add(ACROSS_[0], sub(ACROSS_[1], ACROSS_[0]), 1.08)], () => 0.5, 0.05)
     floor(s, steps(2, GIVE + 0.3, 0.8).map((d) => topAt(BELL, d)), (i) => mix(0.95, 0.62, rise(10, 44, i)))
   }, { solid: 'only', floor: 'wood' })
   site.rail({ id: UP, kind: 'slide', points: up, reach: 2.2, speed: 0.8, keen: 0.22, floor: 'wood' })
