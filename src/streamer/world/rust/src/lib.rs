@@ -82,7 +82,10 @@ pub unsafe extern "C" fn land(to: *mut Laying, heights: *const f32, tint: *const
             let k = [j * side + i, j * side + i + 1, (j + 1) * side + i, (j + 1) * side + i + 1];
             if k.iter().any(|&k| y[k].is_nan()) { continue }
             let p = |n: usize| [(i + n % 2) as f32 * cell - half, y[k[n]], (j + n / 2) as f32 * cell - half];
+            // Half as colourful as it is painted: a meadow is stalks and ears and shade as well, and a milk can beside it had been green.
             let c = [0, 1, 2].map(|a| k.iter().map(|&k| lin(tint[k * 3 + a])).sum::<f32>() / 4.0);
+            let grey = c[0] * 0.25 + c[1] * 0.65 + c[2] * 0.1;
+            let c = c.map(|v| (v + grey) * 0.5);
             let how = How { thing: false, much: 1.0, through: false };
             to.triangle([p(0), p(3), p(1)], c, how);
             to.triangle([p(0), p(2), p(3)], c, how);

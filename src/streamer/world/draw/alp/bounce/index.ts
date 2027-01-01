@@ -30,9 +30,9 @@ const STRONG: V3 = [0.64, 20, 0.06]
 
 /** Twelve numbers that say what shines (rust/src/light.rs), divided by how bright all of it is (glsl.ts). */
 type Light = Float32Array
-/** The sea of clouds as one sees it from above, between its hollows and its crests. `part`: so much of all that gets in. */
+/** The sea of clouds as one sees it from above, between its hollows and its crests, and half as bright as it is: all of it stood as a pale spot on the wall of the chapel, and nobody knew from where. `part`: so much of all that gets in. */
 function lightOf(sky: Sky, hour: number, sun: V3 = sky.sun, part = 1): Light {
-  const { glow, shade } = shines(sky), { hollow, crest } = airAt(hour), l = Math.hypot(...sun) || 1, below = hollow.map((v, i) => v * 0.6 + crest[i as 0] * 0.22), k = part / brightness(glow, shade)
+  const { glow, shade } = shines(sky), { hollow, crest } = airAt(hour), l = Math.hypot(...sun) || 1, below = hollow.map((v, i) => v * 0.35 + crest[i as 0] * 0.1), k = part / brightness(glow, shade)
   return Float32Array.of(...sun.map((v) => v / l), ...[...glow, ...shade, ...below].map((v) => v * k))
 }
 /** How far the sun has gone, and how much of all that shines is another colour, as a part of it. */

@@ -46,6 +46,6 @@ vec4 bounced_(vec3 p, vec3 n){
   // As it is in nature. And then as eyes have it, that get used to the dark: measured by what there is in the open the less there is of it the more it is lifted, and nowhere is it black (index.ts, STRONG).
   vec3 back_=r.rgb, sky_=shade*r.a;
   float open_=.85*bright(shade)+.07*bright(glow), has=bright(back_+sky_)/open_+alpBack.w, lift=clamp(pow(has,-alpBack.y),1.,alpBack.z);
-  return vec4((back_+(glow*.07+shade*.5)*vec3(1.,.86,.7)*alpBack.w)*lift,r.a*lift/(.68+.32*n.y));
+  return vec4((back_+(glow*.1+shade*.8)*vec3(1.,.87,.72)*alpBack.w)*lift,r.a*lift/(.68+.32*n.y));
 }
 `
