@@ -17,6 +17,13 @@ it('nobody lays a picture into a slot, or tells a program a whole number, past g
   expect(wrong).toEqual([])
 })
 
+it('nobody lays a picture of his own where a shadow is read as metres: a sampler lies there that lets nothing repeat', () => {
+  // The crowns of the far wood had been laid there as 11: a dark smear in the game, and right wherever they were tried out (2027-01-01).
+  const wrong = Object.entries(files).flatMap(([file, text]) => [...text.matchAll(/bindTexture\(gl, (\d+)\b/g)]
+    .filter(([, n]) => Number(n) === SLOTS.metres).map((m) => `${file}:${text.slice(0, m.index).split('\n').length} ${m[0]}`))
+  expect(wrong).toEqual([])
+})
+
 it('no two pictures that one shader may read at once lie in the same slot', () => {
   // What grows where and the tiles of stone and earth both had 15: whoever was laid last was read for both, and every path and every bare yard was green (2027-01-01).
   // 0 to 3 are the marks and the shadows, 12 is the world from above (paint.ts).
