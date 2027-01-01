@@ -45,7 +45,7 @@ const claws = (bone: Bone, l: number, wide: number, thick: number): Skin<Bone, P
   stuff: 'chitin', paint: 'black', worn: 0.6, bone, pair: true, table: bone, near: 2, line: { path: (t) => [l * (1.2 - 0.12 * u * u) + 0.1 * t, -thick * 0.2 - 0.05 * t * t, u * wide * (1.1 + 0.05 * t)], r: (t) => thick * 0.34 * (1 - 0.85 * t), steps: 5, sides: 5 },
 }))
 const MARMOT_FIGURE = figure({
-  id: 'alp.marmot', cell: 0.085, reach: 2.6, soon: 1.6,
+  id: 'alp.marmot', cell: 0.085, reach: 2.6, soon: 2.2,
   bones: { hips: HIPS, chest: CHEST, head: HEAD, puff: [0.33, 2.15, 0], jaw: [0.3, 2.08, 0], gape: MOUTH, teeth: [0.62, 2.12, 0], earR: [-0.02, 2.62, 0.36], earL: [-0.02, 2.62, -0.36], eyeR: EYE, eyeL: [EYE[0], EYE[1], -EYE[2]], tail1: [-0.6, 0.35, 0], tail2: [-1.0, 0.3, 0],
     armR: [0, 0, 0], armR2: [0, 0, 0], armR3: [0, 0, 0], armL: [0, 0, 0], armL2: [0, 0, 0], armL3: [0, 0, 0], legR: [0, 0, 0], legR2: [0, 0, 0], legR3: [0, 0, 0], legL: [0, 0, 0], legL2: [0, 0, 0], legL3: [0, 0, 0], handR: [0, 0, 0], handL: [0, 0, 0], footR: [0, 0, 0], footL: [0, 0, 0] },
   paints: { coat: 0x7d654a, belly: 0xa48a66, tips: 0xc4a780, crown: 0x46382c, pale: 0xcdbfa6, skin: 0x4a3a30, black: 0x14100e, iris: 0x3a2214, tooth: 0xf0dfae, throat: 0x5a1c1e },
@@ -125,7 +125,8 @@ export function marmot(s: Sink, p: LiftPose & Manner): void {
   }, { ...(p.paints && { paints: MARMOT_FIGURE.colours.map((c) => p.paints![c]) }), shut: Math.max(p.asleep ?? 0, blink(now, 8) * (1 - shout), shout * 0.0), wide: Math.max(p.danger, shout, +air), gaze: p.him && (p.wave || p.looks) ? sees.gaze : [clamp(turn - yaw, -1, 1), 0.05] })
 }
 /** His aunts and uncles on the brow of the rocks (places/rocks/marmots.ts): the same animal, so many times as large, paler and grey about the nose; and one that is younger than he is. */
-const GROWN = 2.5, OLD = { coat: [0.56, 0.47, 0.36], tips: [0.84, 0.76, 0.64], crown: [0.34, 0.29, 0.25], pale: [0.8, 0.77, 0.72], belly: [0.72, 0.58, 0.4] } as const
+export const GROWN = 2.5
+const OLD = { coat: [0.56, 0.47, 0.36], tips: [0.84, 0.76, 0.64], crown: [0.34, 0.29, 0.25], pale: [0.8, 0.77, 0.72], belly: [0.72, 0.58, 0.4] } as const
 const SMALL = { coat: [0.46, 0.35, 0.24], tips: [0.7, 0.58, 0.42], crown: [0.24, 0.18, 0.14], pale: [0.76, 0.7, 0.6], belly: [0.62, 0.46, 0.3] } as const
 export interface Grown extends Pick<Manner, 'digs' | 'holds'> { /** How straight he stands, 0 to 1: 1, something is there. */ tall?: number; /** The tick of his whistle. */ sang?: number; now: number; seed: number; me: object; /** The mouse's head, in the world, for whoever looks at him. */ him: V3 | null; small?: boolean; /** On all fours, and away. */ flees?: boolean }
 export function grownMarmot(s: Sink, f: Frame, { tall = 0, sang = -1e6, now, seed, me, him, digs, holds, small, flees }: Grown): void {

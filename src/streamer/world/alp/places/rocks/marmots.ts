@@ -1,6 +1,6 @@
 import { ball, dice, turned, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { headAt } from '../../../cast/craft/alive'
-import { grownMarmot } from '../../folk/marmot'
+import { GROWN, grownMarmot } from '../../folk/marmot'
 import { whistled } from '../../folk/settle'
 import { clamp, mix, rise } from '../../../land/noise'
 import { brought } from '../../../isle/lift'
@@ -18,17 +18,22 @@ import { lumps, skin } from './skin'
 
 /** Where each has its door, and how large it is; the first is the one who watches. */
 export const HOMES: readonly (readonly [x: number, z: number, size: number])[] = [[117.5, -268.5, 1.06], [98.6, -262.5, 0.94], [111.8, -260.5, 1], [104.4, -256.5, 1.12], [97.4, -253, 0.9], [110.4, -251.8, 0.95], [91.4, -266.5, 0.86]]
-/** What each of them is at as long as nobody comes: no two the same, none as large, none turned alike. `yaw`: which way it looks; `out`: how much of it is out of its door; `aside`: it stands beside that, so many metres; `tall`: how straight.
- * The last two only come up behind somebody's back. */
-interface Kin { does: 'watches' | 'peeps' | 'digs' | 'sits' | 'chews' | 'waits'; yaw: number; out: number; aside?: readonly [x: number, z: number]; tall: number }
+/**
+ * What each of them is at as long as nobody comes: no two the same, none as large, none turned alike. `yaw`: which way it looks; `aside`: it stands beside its door, so many metres; `out` and `tall`: how much of it is out of its door and how
+ * straight it stands, and the same once it has seen him, for each does that in its own way too: four of them, pulled up straight and with one stare, had been the same row of pins again (a stranger, 2027-01-01). `looks`: then at him.
+ * The last two only come up behind somebody's back.
+ */
+interface Kin { does: 'watches' | 'peeps' | 'digs' | 'sits' | 'chews' | 'waits'; yaw: number; aside?: readonly [x: number, z: number]; out: readonly [before: number, then: number]; tall: readonly [before: number, then: number]; looks: boolean }
 export const KIN: readonly Kin[] = [
-  { does: 'watches', yaw: -2.45, out: 1, aside: [-1.3, 2.7], tall: 0.8 },
-  { does: 'peeps', yaw: -2.85, out: 0.41, tall: 0.5 },
+  { does: 'watches', yaw: -2.45, out: [1, 1], aside: [-1.3, 2.7], tall: [0.8, 1], looks: true },
+  // Of this one there are a nose and two paws, and then only its eyes.
+  { does: 'peeps', yaw: -2.85, out: [0.41, 0.29], tall: [0.5, 0.5], looks: true },
   // Its back to whoever comes up the path, and its head in the door, which is never wide enough.
-  { does: 'digs', yaw: 0.2, out: 1, aside: [-3, 0.6], tall: 0.4 },
-  { does: 'sits', yaw: -1.5, out: 1, aside: [-2.3, 2.1], tall: 0.1 },
-  { does: 'chews', yaw: 2.5, out: 0.62, tall: 0 },
-  { does: 'waits', yaw: -0.9, out: 1, tall: 1 }, { does: 'waits', yaw: 2.8, out: 1, tall: 1 },
+  { does: 'digs', yaw: 0.2, out: [1, 1], aside: [-3, 0.6], tall: [0.4, 0.9], looks: true },
+  // She has somebody to look after and stays as she is; the small one wants to see him.
+  { does: 'sits', yaw: -1.5, out: [1, 1], aside: [-2.3, 2.1], tall: [0.1, 0.3], looks: false },
+  { does: 'chews', yaw: 2.5, out: [0.62, 0.84], tall: [0, 0.6], looks: true },
+  { does: 'waits', yaw: -0.9, out: [1, 1], tall: [1, 1], looks: true }, { does: 'waits', yaw: 2.8, out: [1, 1], tall: [1, 1], looks: true },
 ]
 /** The small one sits on the feet of the one who sits: so far before her, turned so, and so large beside her. */
 const SMALL = { ahead: 1.5, up: 0.5, yaw: 0.5, size: 0.44 } as const
@@ -38,6 +43,10 @@ const SMALL = { ahead: 1.5, up: 0.5, yaw: 0.5, size: 0.44 } as const
  */
 const SEES = 42, TURNED = 1.05, CLOSE = 24, FORGETS = 46, NEXT = 18
 /** Ticks: for how long there is dust over a door after somebody has gone in; for how long it digs and for how long it listens; seconds from one clod to the next, and for how long one flies. */
+/** If he only stands there they get used to him, one after the other: ticks until the first of them goes back to what it was at, from one to the next, and until the one who digs has come out again. */
+const USED = { to: 260, each: 70, digs: 620 } as const
+/** How much of its mind is on him, 0 to 1. */
+const minds = (me: MarmotsMe, s: State, i: number): number => { const t = s.tick - me.saw[i]!; return !me.saw[i] || t < 0 ? 0 : rise(0, 14, t) * (1 - 0.85 * rise(0, 90, t - USED.to - i * USED.each)) }
 const DUST = 160, DIGS = { all: 290, listens: 70 } as const, CLOD = { each: 0.085, flies: 0.95 } as const
 const EARTH: RGB = [0.58, 0.45, 0.32], PALE: RGB = [0.76, 0.62, 0.46]
 /** What they have dug out and thrown down the slope, trodden flat before the door, and the door: black. It lies on the slope as that lies, and its foot in the earth: made level it had stood out of the hill like a boat, and through the door one saw the grass. */
@@ -76,6 +85,8 @@ const heap = (site: Site, it: Heap): void => {
     site.put(CLODS[i % 4]!, px, pz, { y: y - 0.06, abs: true, yaw: site.dice() * 6.28, size: (i % 4 ? 0.24 : 0.18) + 0.3 * site.dice() ** 2 })
   }
 }
+/** A grown one as it stands, and a hand's breadth, in metres: so deep down all of it is gone. */
+const TALL = 8.2
 /** How far it reaches that way. More of it lies to one side; and nobody has made it round. */
 const reach = (r: number, seed: number, a: number): number => r * (1.12 + 0.42 * Math.max(0, Math.cos(a)) + 0.17 * Math.sin(a * 2 + seed) + 0.075 * Math.sin(a * 5 - seed))
 /** Round all of them the turf is worn through: there is earth under what has been thrown on it. */
@@ -130,6 +141,8 @@ export function marmots(site: Site): void {
           const turns = HOMES.map((_, i) => i).filter((i) => me.to[i]).sort((a, b) => +(KIN[a]!.does === 'digs') - +(KIN[b]!.does === 'digs') || from(a) - from(b))
           turns.forEach((i, k) => { sees(i, 1 + k * NEXT); if (KIN[i]!.does === 'digs') { me.to[i] = 0; me.wait[i] = (k + 1) * NEXT + 8; me.fled = s.tick + me.wait[i]! } })
         }
+        const digs = KIN.findIndex((k) => k.does === 'digs')
+        if (!me.to[digs] && me.saw[digs] && s.tick - me.saw[digs]! > USED.digs && nearest > CLOSE - 5 && Math.abs(s.ride.v) < 1.2) { me.to[digs] = 1; me.wait[digs] = 1 }
         // Near enough that he sees all of them, and one can count how they go.
         if (nearest < (brought(s, 'marmot') ? 9 : 17)) {
           me.sang = s.tick
@@ -162,24 +175,23 @@ export function marmots(site: Site): void {
       HOMES.forEach(([x, z, size], i) => {
         const u = me.up[i]!, kin = KIN[i]!, hole: V3 = [x, ground[i]! + 0.35, z]
         if (u > 0) {
-          const goes = !me.to[i] && !me.wait[i], saw = me.saw[i] && s.tick >= me.saw[i]! ? rise(0, 14, s.tick - me.saw[i]!) : 0, high = 8.2 * size
+          const goes = !me.to[i] && !me.wait[i], alone = me.alone === i, saw = alone ? 1 : minds(me, s, i), high = TALL * size
           // Out of its door first, and then beside it; back it is one leap, and down. Who comes up behind his back comes straight up, all of it: a lens looks there (eyes.ts).
-          const beside = !!kin.aside && me.alone !== i, way = beside ? onWay(u) : 0, up = beside ? Math.min(1, u / 0.5) : u, risen = me.to[i] ? rise(0, 1, up) + 0.03 * Math.sin(clamp(up) * Math.PI) : up * up
-          // Whoever has seen him comes up as far as he dares: the one of whom there was only a nose not much farther.
-          const out = risen * mix(kin.out, kin.does === 'peeps' && me.alone !== i ? 0.62 : 1, saw), o: V3 = [mix(x, stands[i]![0], way), mix(hole[1], stands[i]![1], way) + 0.9 * Math.sin(way * Math.PI) - high * (1 - out), mix(z, stands[i]![2], way)]
+          const beside = !!kin.aside && !alone, way = beside ? onWay(u) : 0, up = beside ? Math.min(1, u / 0.5) : u, risen = me.to[i] ? rise(0, 1, up) + 0.03 * Math.sin(clamp(up) * Math.PI) : up * up
+          const much = alone ? 1 : mix(...kin.out, saw), out = risen * much, o: V3 = [mix(x, stands[i]![0], way), mix(hole[1], stands[i]![1], way) + 0.9 * Math.sin(way * Math.PI) - high * (1 - out), mix(z, stands[i]![2], way)]
           const near = Math.hypot(s.ride.at[0] - x, s.ride.at[2] - z), seen = wrap(Math.atan2(-(s.ride.at[2] - o[2]), s.ride.at[0] - o[0]) - kin.yaw)
           // It turns to him as far as it likes to, and its head does the rest; whoever digs looks over its shoulder.
           const turns = kin.does === 'watches' ? 0.8 * (1 - rise(60, 110, near)) : kin.does === 'digs' ? 0.25 * saw : kin.does === 'waits' ? 0.8 : 0.45 * saw, back = goes && beside ? rise(0, 0.4, 1 - way) : 0
           const yaw = kin.yaw + clamp(seen, -1.2, 1.2) * turns, home = wrap(Math.atan2(o[2] - z, x - o[0]) - yaw), f = turned(o, yaw + home * back)
-          const listens = s.tick % DIGS.all < DIGS.listens, digs = kin.does === 'digs' && !saw && u > 0.95 && !listens
-          const big = (at: Frame, k: number): Frame => ({ ...at, x: [at.x[0] * k, at.x[1] * k, at.x[2] * k], y: [at.y[0] * k, at.y[1] * k, at.y[2] * k], z: [at.z[0] * k, at.z[1] * k, at.z[2] * k] }), him = saw > 0.3 || kin.does === 'watches' ? headAt(s) : null
-          grownMarmot(sink, big(f, size), { tall: mix(kin.tall, 1, saw), sang: i ? undefined : me.sang, now, seed: i, me: SOFT[i]!, him: near < 60 ? him : null, digs, holds: kin.does === 'peeps' && me.alone !== i ? 1.94 - 0.5 * saw : undefined, flees: goes && way > 0 && way < 1 })
+          const listens = s.tick % DIGS.all < DIGS.listens, digs = kin.does === 'digs' && saw < 0.3 && u > 0.95 && !listens
+          const big = (at: Frame, k: number): Frame => ({ ...at, x: [at.x[0] * k, at.x[1] * k, at.x[2] * k], y: [at.y[0] * k, at.y[1] * k, at.y[2] * k], z: [at.z[0] * k, at.z[1] * k, at.z[2] * k] }), head = near < 60 ? headAt(s) : null, holds = kin.does === 'peeps' && !alone ? ((1 - much) * TALL) / GROWN : undefined
+          grownMarmot(sink, big(f, size), { tall: alone ? 1 : mix(...kin.tall, saw), sang: i ? undefined : me.sang, now, seed: i, me: SOFT[i]!, him: kin.does === 'watches' || (kin.looks && saw > 0.3) ? head : null, digs, holds, flees: goes && way > 0 && way < 1 })
           if (digs) clods(sink, f, now)
           // On her feet sits the small one. It comes out after her, and is in the door before she is. `sits`: 1 on her feet, 0 down there.
           const sits = kin.does !== 'sits' || !beside ? 0 : me.to[i] ? rise(0.6, 1, u) : Math.min(1 - rise(0, 13, s.tick - me.fled), rise(0.6, 1, u))
           if (sits > 0.02) {
             const at = (a: number, feet: number): number => mix(a, feet, sits), runs = sits < 1 && !me.to[i]
-            grownMarmot(sink, big(turned([at(x, o[0] + f.x[0] * SMALL.ahead * size), at(hole[1], o[1] + SMALL.up) + Math.sin(sits * Math.PI) - 4 * (1 - rise(0, 0.45, sits)), at(z, o[2] + f.x[2] * SMALL.ahead * size)], yaw + SMALL.yaw + (runs ? Math.PI : 0)), size * SMALL.size), { tall: 0.3 + 0.7 * saw, now: now + 3, seed: 9, me: SOFT.at(-1)!, him: near < 60 ? him : null, small: true, flees: runs })
+            grownMarmot(sink, big(turned([at(x, o[0] + f.x[0] * SMALL.ahead * size), at(hole[1], o[1] + SMALL.up) + Math.sin(sits * Math.PI) - 4 * (1 - rise(0, 0.45, sits)), at(z, o[2] + f.x[2] * SMALL.ahead * size)], yaw + SMALL.yaw + (runs ? Math.PI : 0)), size * SMALL.size), { tall: 0.2 + 0.8 * saw, now: now + 3, seed: 9, me: SOFT.at(-1)!, him: saw > 0.3 ? head : null, small: true, flees: runs })
           }
         }
         // A little earth comes after whoever has gone.
@@ -190,7 +202,7 @@ export function marmots(site: Site): void {
         }
       })
     },
-    body: (me): Body[] => HOMES.flatMap(([, , size], i): Body[] => { const [x, , z] = me.alone === i ? [HOMES[i]![0], 0, HOMES[i]![1]] : stands[i]!, high = 3.4 * size * (me.saw[i] ? 1 : KIN[i]!.out); return me.up[i]! > 0.6 ? [{ shape: 'post', f: turned([x, ground[i]! + high, z], 0), half: [1.5 * size, high, 1.5 * size], floor: 'cloth', gives: true }] : [] }),
+    body: (me): Body[] => HOMES.flatMap(([, , size], i): Body[] => { const [x, , z] = me.alone === i ? [HOMES[i]![0], 0, HOMES[i]![1]] : stands[i]!, high = 3.4 * size * (me.alone === i ? 1 : mix(...KIN[i]!.out, me.saw[i] ? 1 : 0)); return me.up[i]! > 0.6 ? [{ shape: 'post', f: turned([x, ground[i]! + high, z], 0), half: [1.5 * size, high, 1.5 * size], floor: 'cloth', gives: true }] : [] }),
   })
 }
 /** What flies out behind whoever digs: between its hind legs, in a low arc, and down the heap. */
