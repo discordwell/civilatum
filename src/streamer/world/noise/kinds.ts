@@ -10,6 +10,8 @@ import { NOTES } from './tune'
 
 type Part = readonly [id: string, gain?: number, rate?: number, after?: number]
 const KINDS: Record<string, readonly Part[]> = {
+  // ---- the rocks of the alp
+  eagle: [['gust', 0.35, 0.7]], leap: [['whoosh', 1, 0.8]],
   // ---- the ring, and what stands on it
   plank: [['plank', 0.5]], board: [['plank', 0.9, 0.8]], tune: [['save'], ['cheer', 0.5, 1, 0.2]], wash: [['water', 0.8], ['hiss', 0.5, 0.8, 0.1]], brush: [['flap', 0.6, 1.3]],
   topple: [['box'], ['box', 0.8, 0.9, 0.12], ['box', 0.9, 1.1, 0.27], ['sack', 0.8, 0.8, 0.4]], burst: [['box', 1.2], ['box', 1, 0.85, 0.05], ['box', 0.9, 1.15, 0.11], ['crump', 1, 1, 0.08], ['box', 0.7, 0.95, 0.22], ['box', 0.5, 1.2, 0.36]],

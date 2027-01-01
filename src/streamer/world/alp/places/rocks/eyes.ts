@@ -2,12 +2,12 @@ import { add, mix3, mul, unit, type V3 } from '../../../../deadwatch/ending/mesh
 import { rise } from '../../../land/noise'
 import { lineOf, onLine } from '../../../ride/rails'
 import type { Eye, Rail, Site, State } from '../../../types'
-import { WIRE } from './cable'
+import { byTheDeck, WIRE } from './cable'
 import { CAIRN } from './cairn'
-import { bellEye, NEEDLE } from './needle'
+import { NEEDLE } from './needle'
 import { LEAPS, LANDS } from './sledge'
 
-// From where one looks among the rocks: round the cairn with him, after the sledge and once from below it, on the wire so that one sees the clouds go by between his feet, and past the great bell to everything there is.
+// From where one looks among the rocks: round the cairn with him, after the sledge and once from below it, and on the wire so that one sees the clouds go by between his feet. At a bell the game has the picture (games/alp/struck.ts).
 
 const near = (at: V3, aim: V3, wide: number, more: Partial<Eye> = {}): Eye => ({ at, aim, up: [0, 1, 0], wide, ...more }) as Eye
 /** On a rail: where he is, which way it goes there, and what is level to its right. */
@@ -40,6 +40,16 @@ export function eyes(site: Site, sledge: Rail): void {
       return near(mix3(chase.at, below.at, u), mix3(chase.aim, below.aim, u), 0.9 + 0.08 * u, { both: true })
     },
   })
+  // Where the path ends: the frame, dark; the wire, a line of light; and out there, small, where it goes to.
+  const end = byTheDeck(-7, 0, 2)
+  site.lens({
+    id: 'rocks.postcard', at: end, half: [8.5, 6, 9], blend: 1.3, clear: true,
+    eye(s, shape) {
+      if (s.fall || s.rail || s.ride.kind !== 'wheel' || Math.cos(s.ride.yaw) * 0.894 - Math.sin(s.ride.yaw) * 0.447 < 0.1) return null
+      const [x, y, z] = s.ride.at, go: V3 = [0.894, 0, 0.447], right: V3 = [-0.447, 0, 0.894], wide = Math.min(1, shape / 1.5)
+      return near(add(add([x, y + 3.5, z], go, -8.4), right, -3.9 * wide), add(add([x, y + 2.6, z], go, 9), right, -2.2 * wide), 0.9)
+    },
+  })
   site.lens({
     id: 'rocks.wire', at: [310, 90, -218], half: [52, 30, 34], blend: 1.2,
     eye(s) {
@@ -48,13 +58,6 @@ export function eyes(site: Site, sledge: Rail): void {
       // From above in the middle of it, where there is nothing under him at all.
       const mid = s.rail ? Math.sin(Math.PI * along) : 1
       return near(add(add(add(p, f, -7.4 + 1.4 * mid), [0, 1, 0], 4 + 2.3 * mid), right, 3.4), add(add(p, f, 3.2 - 1.6 * mid), [0, 1, 0], 1.5 - 1.3 * mid), 0.92)
-    },
-  })
-  site.lens({
-    id: 'rocks.great', at: [NEEDLE.x, NEEDLE.y + 4, NEEDLE.z], half: [10.5, 8, 10.5], blend: 1.4,
-    eye(s) {
-      const rang = (s.cast['bell.great'] as { rang?: number } | undefined)?.rang ?? 0
-      return rang && s.tick - rang < 330 && !s.fall && !s.rail ? { ...bellEye(s.ride.at), both: true, also: s.ride.at } as Eye : null
     },
   })
 }

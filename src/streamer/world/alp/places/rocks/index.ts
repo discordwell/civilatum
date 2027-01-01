@@ -1,5 +1,6 @@
 import type { Place, Site } from '../../../types'
 import { drift, nothing, type Sown } from '../../flora/sown'
+import { lies } from '../../../draw/alp/worn'
 import { mix, rise } from '../../../land/noise'
 import { eagle } from './eagle'
 import { rings } from './rings'
@@ -47,7 +48,7 @@ export const rocks: Place = {
     return Math.hypot(x - CAIRN.x, z - CAIRN.z) < 8.5 ? { floor: 'stone', tint: [0.52, 0.5, 0.46] } : null
   },
   roads: [{ id: 'rocks.station', wide: 7, steep: 14, main: true, paint: { floor: 'dirt', tint: [0.6, 0.5, 0.4] }, points: [[247.4, -284.9], [248.4, -275], [248.2, -265], [249, -257.5], [252, -251], [257.2, -246]] },
-    { id: 'rocks.up', wide: 4.6, steep: 17, paint: { floor: 'dirt', tint: [0.56, 0.48, 0.4] }, points: [[228.8, -310.3], [240, -316], [249.5, -326], [249, -337], [240, -345], [228, -349.3], [217, -351], [209, 125.2, -351.4], [203, 125.66, -351.5]] },
+    { id: 'rocks.up', wide: 4.6, steep: 17, paint: { floor: 'dirt', tint: [0.56, 0.48, 0.4] }, points: [[228.8, -310.3], [239, -314.5], [245.5, -322], [244, -331], [235.5, -337.5], [225, -342.5], [215, -348], [209, 125.2, -351], [203, 125.66, -351.5]] },
     { id: 'rocks.to-cairn', wide: 3.6, steep: 14, paint: { floor: 'dirt', tint: [0.56, 0.48, 0.4] }, points: [[116, -289], [125, -286], [133, -282.2]] }],
   *build(site: Site) {
     const top = snowOver(site.land)
@@ -66,10 +67,14 @@ export const rocks: Place = {
     const spot = (name: string, s: number, back = false): void => { const { x, z, way } = PATH.at(s); site.spot(name, x, z, Math.atan2(-way[1], way[0]) + (back ? Math.PI : 0)) }
     site.spot('gate', 84, -272, 0)
     site.spot('view', 84, -272, 0)
+    // Whoever falls there has it on his coat.
+    for (const [x, z, k] of [[150, -340, 20], [184, -345, 22], [112, -305, 11], [108, -285, 8]] as const) lies('snow', x, z, k)
     spot('ice', 27)
     spot('mouth', 12)
+    site.spot('up', 231, -311.3, 0.42)
     site.spot('sledge', 206, -351, Math.PI)
-    site.spot('home', 114, -272.5, 0.6)
+    // There the young one wants to be (alp/folk/settle.ts).
+    site.spot('marmot.home', 119, -274.5, 0.6)
     site.spot('deck', 252.4, -250.6, -0.75)
     site.spot('wire', 248.5, -268, -1.55)
     site.spot('cairn', 121, -287.6, -0.3)

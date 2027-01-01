@@ -612,6 +612,20 @@ Those that somebody has directed, each one idea: `tower achoo publish dad judges
 - **How hard it is:** a slope across, cobbles (`stone`), a way of 0.9 m, a `wire` with `keen` 0.5 (hardly), 0.75 (one has to do something), 1 (one in ten beginners). Up to 28 degrees he climbs, up to 62 he rolls, above that it is a wall; a step of 0.38 m is a kerb.
 - **After you have built something solid:** `ride.check.ts jolts 60 island` (somebody presses anything for an hour: where does he stick, shake, sink in?) and `ride.check.ts ways 6 island` (people on every road, falls a minute). In 5 s each, `node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/...`.
 
+## The rocks on the alp (`alp/places/rocks/`)
+
+The highest and the barest: old snow, stones, marmots, the cairn, and the wire over the clouds to the needle.
+
+- **`plan.ts` is where everything stands,** and how high the snow lies: `snowOver(ground)(x, z)`, a little below the ground where there is none. Snow (`snow.ts`), sledge, stones and the eagle's shadow all ask it, so whoever moves the drift moves them along. `PATH` is the piece of `to-rocks` over which the roof lies (`ROOF`: from which metre of it to which): whoever changes that path (`ways.ts`) changes `PATH` too.
+- **Snow is a floor of its own** (`snow`): soft, it creaks, and it sticks. For each metre in it his cheese gets larger (`Wheel.snow`, `roll.ts`; drawn by `hero/snowed.ts`), 1.6 m at most, and `Wheel.radius` with it; stone, wood or a knock has it off again. One flat stone lies in the path for that, where one comes out of the snow.
+- **Snow and ice as stuffs** (`draw/alp/high.ts`): `ALP.snow` painted neutral is snow the light falls on; the bluer the paint, the deeper one looks into it. `ALP.ice` is clear: one sees through it, and the sun stands in it. `ALP.shade` is a shadow and nothing else.
+- **The icicles** (`rings.ts`) are notes for whoever rides closer than 2.6 m to them, the longest the lowest.
+- **The sledge** (`sledge.ts`) is a rail, `rocks.sledge`, and somebody who draws it where he is on it. It is back at the top 8 s after he has left it, once he is 48 m from both of its ends. A and D take it 1.5 m to either side.
+- **The marmots** (`marmots.ts`: the young one of `alp/folk/marmot.ts`, grown up): the first of `HOMES` whistles when he comes nearer than 40 m, and all go. Who then stands still for four seconds has one behind him. When he sits on the sledge they stay until it is over them. `rocks.marmot.home` is where the young one wants to be.
+- **The cairn** (`cairn.ts`): nine slabs, each a box that leans up the way one goes and lies a sixth of a turn further than the one below. Hands off he is led round (`leads`), at a walk, and does not tip there; over the edge he goes all the same.
+- **The wire** (`cable.ts`) is the rail `rocks.wire`; the crate stands before it until `wireFree(s)`. A gust says that it comes 1.4 s before it is there. Whoever goes over is caught by his tail, once on each way.
+- **`rocks.check.ts [cairn | sledge | wire | path] [seeds]`**: four hands. W alone gets both bells, always; run it after you have moved a stone, the path or the snow.
+
 ## The hut on the alp (`alp/places/hut/`)
 
 - **Which file is whose:** `plan.ts` has every number two parts have to agree on (roof, ridge, gutter, barrel, tray, lanes in the wood, rail, line). `timber.ts` shapes wood and stone. `wedge.ts` is the ground and the bank behind the house, `roof.ts` shingles, poles, stones, ridge, chimney and the bell's posts, `walls.ts` stone, timber, windows and the room with the lamp, `balcony.ts` hearts, geraniums, rail, wash and web, `pile.ts` the wood with the way through it, his nest and the chopping place, `run.ts` the way down and the gutter, `barrel.ts`, `hoist.ts` the tray and the boards back up, `lenses.ts` the lent eyes, `ways.ts` who is led along what, the wind on the ridge and how one falls, `details.ts` what hangs on the eastern wall.

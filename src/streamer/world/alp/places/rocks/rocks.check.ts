@@ -8,6 +8,7 @@ import { person, PEOPLE, type Who } from '../../../ride/people'
 import { newWheel } from '../../../ride/state'
 import { game } from '../../../games/alp'
 import type { Input, State, Wheel } from '../../../types'
+import { TWELVE } from '../../bells'
 import { alp } from '../../map'
 import { WIRE } from './cable'
 import { NEEDLE } from './needle'
@@ -34,7 +35,7 @@ let slid = false
 const TASKS: Record<string, Task> = {
   cairn: { from: 'rocks.cairn', route: () => [...line('rocks.to-cairn'), ...line('rocks.cairn').slice(1)], rung: false, most: 150, done: rang('cairn') },
   wire: { from: 'rocks.deck', route: () => [...line('rocks.station').filter(([, z]) => z > -252), ...line('rocks.deck').slice(1), ...WIRE.points.map((p) => [p[0], p[2]] as const), [NEEDLE.x - 3, NEEDLE.z - 1.5], [NEEDLE.x + 9, NEEDLE.z + 4.5], [NEEDLE.x + 27, NEEDLE.z + 13.5]], rung: true, most: 180, done: rang('great') },
-  sledge: { from: 'rocks.sledge', route: () => { const p = w.rails.find((r) => r.id === 'rocks.sledge')!.points; return [[206, -351], ...p.map((q) => [q[0], q[2]] as const)] }, rung: false, most: 60, done: (s) => { slid ||= !!s.rail; return slid && !s.rail && !s.fall } },
+  sledge: { from: 'rocks.up', route: () => { const p = w.rails.find((r) => r.id === 'rocks.sledge')!.points; return [...line('rocks.up').slice(2), ...p.map((q) => [q[0], q[2]] as const)] }, rung: false, most: 120, done: (s) => { slid ||= !!s.rail; return slid && !s.rail && !s.fall } },
   path: { from: 'rocks.gate', route: () => line('to-rocks').filter(([x, z]) => x > 84 || z < -272), rung: false, most: 60, done: (s) => s.ride.at[0] > 252 && s.ride.at[2] > -252 },
 }
 const task = TASKS[what]
@@ -44,8 +45,8 @@ for (const who of ['W', 'beginner', 'average', 'good'] as readonly Hand[]) {
   const out: string[] = []
   for (let seed = Number(first); seed < Number(first) + Number(seeds); seed++) {
     const s = create(w, { ride: 'wheel', seed, at: w.spots[task.from]! })
-    s.game = game.begin(s, w, 0)
-    if (task.rung) (s.game as { bells: string[] }).bells = ['hut', 'yard', 'garden', 'hens', 'edge', 'fall', 'mill', 'tree', 'hives', 'wood', 'greg', 'cairn']
+    s.game = game.begin(s, w, 0, task.rung ? { bells: TWELVE, home: [], hour: 0.6 } : undefined)
+    
     s.saves = who === 'good' ? 99 : 0
     const fresh = (): ((s: State) => Input) => (who === 'W' ? () => W : person(who, seed, { points: task.route(), leaps: [], loop: false }))
     let [hand, tries] = [fresh(), 1]

@@ -1,4 +1,4 @@
-import { add, along, tube, turned, type Frame, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, along, box, sub, tube, turned, type Frame, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
 import { clamp } from '../../../land/noise'
 import { say } from '../../../ride/moments'
 import { wrap } from '../../../ride/tuning'
@@ -70,19 +70,21 @@ export function cairn(site: Site): void {
     copies: (me) => me.tips.map((t, i): Many => { const f = tipped(SLABS[i]!, t); return { prop: PROPS[i]!, n: 1, at: Float32Array.from([...f.o, ...f.x, ...f.y, ...f.z]) } as unknown as Many }),
     body: (me): Body[] => me.tips.map((t, i) => ({ shape: 'box', f: tipped(SLABS[i]!, t), half: SLABS[i]!.half, floor: 'stone' })),
   })
+  // What does not give lies a hand below what does: for whoever looks for a wall, or for ground to stand on.
+  site.draw((s) => { for (const { f, half } of SLABS) box(s, { ...f, o: add(f.o, f.y, -0.12) }, [half[0] * 0.97, half[1], half[2] * 0.97], SKIN, ALP.rock) }, { solid: 'only', floor: 'stone' })
   site.way({ id: 'cairn', points: WAY, pull: 2.2 })
-  // Two sticks of larch, wedged between the last stones, and the bell between them.
-  const { high } = SLABS[8]!, o: V3 = [CAIRN.x, high + 5.3, CAIRN.z], bark: RGB = [0.42, 0.36, 0.3]
+  // Two forked sticks of larch, wedged between the last stones, and in the forks the yoke of the bell.
+  const last = SLABS[8]!, out: V3 = [Math.cos(last.a), 0, Math.sin(last.a)], along_: V3 = [-out[2], 0, out[0]], size = 2.2, o: V3 = [CAIRN.x - out[0] * 0.35, last.high + 5.1, CAIRN.z - out[2] * 0.35], bark: RGB = [0.42, 0.36, 0.3]
   site.draw((s) => {
-    for (const [x, z, k] of [[2, -1.1, 0.24], [-1.8, -1.5, 0.21], [-0.2, 2.1, 0.19]] as const) {
-      const line = Array.from({ length: 10 }, (_, i): V3 => { const u = (i / 9) * 1.16; return [o[0] + x * (1 - u) + 0.13 * Math.sin(i * 1.3 + x * 3), high - 0.5 + (o[1] - high + 0.7) * u, o[2] + z * (1 - u) + 0.13 * Math.cos(i * 1.7 + z)] })
-      tube(s, along(line, (u) => k * (1 - 0.45 * u) * (1 + 0.16 * Math.sin(u * 23 + x))), { c: bark, stuff: ALP.bark, segs: 9, wave: (a, i) => 0.1 * Math.sin(a * 2 + i) + 0.06 * Math.sin(a * 5 - i) })
-      // Where a twig was.
-      for (const i of [3, 6]) tube(s, along([line[i]!, add(line[i]!, [Math.sin(i + x), 0.5, Math.cos(i * 2 + z)], 0.5)], (u) => 0.08 - 0.05 * u), { c: bark, stuff: ALP.bark, segs: 6 })
+    for (const k of [-1, 1]) {
+      const head = add(add(o, along_, k * 0.7 * size), [0, 1, 0], 0.03 * size), foot = add(add([o[0], last.high - 0.7, o[2]], along_, k * 2), out, k * 0.35)
+      const line = Array.from({ length: 11 }, (_, i): V3 => { const u = i / 10; return add(add(add(foot, sub(head, foot), u), along_, 0.13 * Math.sin(i * 1.3 + k)), out, 0.12 * Math.cos(i * 1.7 + k * 2) * Math.sin(u * 3.1)) })
+      tube(s, along(line, (u) => 0.27 * (1 - 0.35 * u) * (1 + 0.14 * Math.sin(u * 21 + k))), { c: bark, stuff: ALP.bark, segs: 10, wave: (a, i) => 0.1 * Math.sin(a * 2 + i) + 0.06 * Math.sin(a * 5 - i) })
+      for (const q of [-1, 1]) tube(s, along([add(head, [0, 1, 0], -0.35), add(add(head, out, q * 0.3), [0, 1, 0], 0.08), add(add(head, out, q * 0.36), [0, 1, 0], 0.65)], (u) => 0.16 - 0.08 * u), { c: bark, stuff: ALP.bark, segs: 7 })
+      for (const i of [3, 6]) tube(s, along([line[i]!, add(line[i]!, [Math.sin(i + k), 0.5, Math.cos(i * 2 + k)], 0.5)], (u) => 0.08 - 0.05 * u), { c: bark, stuff: ALP.bark, segs: 6 })
     }
-    tube(s, [-0.35, -0.1, 0.15].map((y) => ({ o: [o[0], o[1] + y, o[2]] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 0.3, rz: 0.3 })), { c: [0.6, 0.5, 0.36], stuff: ALP.rope, segs: 10 })
   }, { seen: 500 })
-  bell(site, { id: 'cairn', at: [o[0], o[1] - 0.3, o[2]], note: 10 })
+  bell(site, { id: 'cairn', at: o, note: 10, yaw: Math.atan2(-along_[2], along_[0]) })
 }
 /** Up there everybody goes at a walk, and round: hands off he follows the stones, and whoever steers does it himself. */
 function leads(s: State, on: number): void {

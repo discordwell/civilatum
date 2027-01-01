@@ -1,16 +1,19 @@
-import { ball, turned, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
-import { lives } from '../../../cast/craft/alive'
-import { marmot } from '../../../cast/figures/marmot'
+import { ball, Sink, stamp, turned, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
+import { brought } from '../../../isle/lift'
+import type { LiftPose } from '../../../isle/pose'
 import { clamp, mix, rise } from '../../../land/noise'
 import { smoke } from '../../../isle/pocket/smoke'
 import { say } from '../../../ride/moments'
 import { wrap } from '../../../ride/tuning'
 import type { Body, Prop, Site, State } from '../../../types'
+import { marmot, type Watch } from '../../folk/marmot'
+import { whistled } from '../../folk/settle'
 import { ALP } from '../../stuff'
 import { MOUND, RUNS } from './plan'
 import { lumps, skin } from './skin'
 
-// The marmots on the brow: one of them always stands and looks. When he comes into sight that one whistles, and they are gone, plop, plop, plop. Whoever then waits has one of them behind him.
+// The marmots on the brow: one of them always stands and looks. When he comes into sight that one whistles, and they are gone, plop, plop, plop. Whoever then waits has one of them behind him. They are the young one
+// who wants a lift (alp/folk/marmot.ts), grown up; since he has been brought home they let one come nearer.
 
 /** Where each has its door, and how large it is; the first is the one who watches. */
 export const HOMES: readonly (readonly [x: number, z: number, size: number])[] = [[117.5, -268.5, 1], [98.6, -262.5, 0.94], [111.8, -260.5, 1.04], [104.4, -256.5, 0.9], [97.4, -253, 0.98], [110.4, -251.8, 0.95], [91.4, -266.5, 0.86]]
@@ -35,6 +38,12 @@ const heap = (r: number, high: number, hole: number, seed: number) => (s: Parame
 const DOORS: readonly Prop[] = HOMES.map(([, , size], i) => ({ id: `burrow${i}`, seen: 260, draw: heap(3.7 * size, 0.85, 1.7 * size, i + 1) }))
 const KICKER: Prop = { id: 'mound', seen: 400, draw: heap(5.6, 1.9, 0, 21) }
 
+/** So many times as large as the young one. */
+const GROWN = 2.5
+const AWAKE: LiftPose = { does: 'waits', t: 9, now: 0, wave: 0, point: null, wrong: 0, danger: 0, v: 0, lean: 0, high: 0, squash: 0, nth: 0, falls: 0, far: 20 }
+/** For the picture alone: what each of them has just done with its head. */
+const them: readonly object[] = HOMES.map(() => ({})), one = new Sink()
+
 /** How far each is out of its hole, 0 to 1, and where it wants to be; how long until it moves; the tick of the last whistle; how long he has been waiting, and who looks at his back. */
 interface Me { up: number[]; to: number[]; wait: number[]; sang: number; calm: number; behind: number; fled: number }
 export function marmots(site: Site): void {
@@ -57,13 +66,17 @@ export function marmots(site: Site): void {
       if (sledge > 0) {
         // They have seen a sledge before. They all stand, and look, until it is there.
         if (sledge < leaps - 14 && sledge > 20) me.to.forEach((t, i) => { if (!t) { me.to[i] = 1; me.wait[i] = 10 + ((i * 37) % 50) } })
-        if (sledge > leaps - 44 && s.tick - me.sang > 400) { me.sang = s.tick; say(s, 'whistle', 2, [HOMES[0]![0], ground[0]! + 7, HOMES[0]![1]], 0.9, 'marmot') }
+        if (sledge > leaps - 44 && s.tick - me.sang > 400) { me.sang = s.tick; say(s, 'marmot-whistles', 3, [HOMES[0]![0], ground[0]! + 7, HOMES[0]![1]], 0.9, 'marmot') }
         HOMES.forEach((_, i) => { if (me.to[i] && sledge > passes[i]! - 11) { me.to[i] = 0; me.wait[i] = 1; me.fled = s.tick } })
         me.behind = -1
+      } else if (s.tick - whistled(s) < 420) {
+        // The young one calls: all of them stand, whoever is there.
+        me.to.forEach((t, i) => { if (!t) { me.to[i] = 1; me.wait[i] = 4 + i * 7 } })
+        me.behind = -1
       } else if (me.to.some(Boolean) && me.behind < 0) {
-        if (far < 40) {
+        if (far < (brought(s, 'marmot') ? 17 : 40)) {
           me.sang = s.tick
-          say(s, 'whistle', 2, [HOMES[0]![0], ground[0]! + 7, HOMES[0]![1]], 0.9, 'marmot')
+          say(s, 'marmot-whistles', 3, [HOMES[0]![0], ground[0]! + 7, HOMES[0]![1]], 0.9, 'marmot')
           flees(me, s, from)
         }
       } else if (me.behind < 0) {
@@ -91,9 +104,12 @@ export function marmots(site: Site): void {
         const u = me.up[i]!
         if (u > 0) {
           const out = me.to[i] ? rise(0, 1, u) + 0.03 * Math.sin(clamp(u) * Math.PI) : u * u, high = 8.2 * size, k = size
-          const seen = Math.atan2(-(s.ride.at[2] - z), s.ride.at[0] - x), own = [-1.1, -2.2, -0.5, -1.7, -2.6, -0.9, 2.8][i]!, near = Math.hypot(s.ride.at[0] - x, s.ride.at[2] - z), yaw = own + clamp(wrap(seen - own), -1.2, 1.2) * (1 - rise(60, 110, near)) * 0.8
-          const f = turned([x, ground[i]! + 0.35 - high * (1 - out), z], yaw), sings = i ? 0 : clamp(1 - Math.abs(s.tick - me.sang - 12) / 14)
-          marmot(sink, { ...f, x: [f.x[0] * k, f.x[1] * k, f.x[2] * k], y: [f.y[0] * k, f.y[1] * k, f.y[2] * k], z: [f.z[0] * k, f.z[1] * k, f.z[2] * k] }, { tall: 1 - rise(28, 70, near), calls: sings, live: lives(s, me, i) })
+          const seen = Math.atan2(-(s.ride.at[2] - z), s.ride.at[0] - x), rests = [-1.1, -2.2, -0.5, -1.7, -2.6, -0.9, 2.8][i]!, near = Math.hypot(s.ride.at[0] - x, s.ride.at[2] - z), yaw = rests + clamp(wrap(seen - rests), -1.2, 1.2) * (1 - rise(60, 110, near)) * 0.8
+          const f = turned([x, ground[i]! + 0.35 - high * (1 - out), z], yaw)
+          const later = i * 3.17, own: Watch = { at: i ? -9999 : me.sang + later * 60, sees: s.ride.at }
+          one.clear()
+          marmot(one, { ...AWAKE, now: s.tick / 60 + later, me: them[i], own, up: near < 70 || !i ? 1 : 0.4 + 0.6 * +(Math.sin(s.tick / 190 + i * 2) > 0) })
+          stamp(sink, one, f, [GROWN * k * 1.1, GROWN * k, GROWN * k * 1.12])
         }
         // A little earth comes after whoever has gone.
         if (!me.to[i] && u < 0.5 && s.tick - me.fled < 160) {

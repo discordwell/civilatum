@@ -52,7 +52,7 @@ export const MOUND = { x: 105.6, z: -266.5 } as const
 
 const WEST = 126, EAST = 210
 /** What else is left of it, in the shade of a stone or a hollow: middle, half as long and as wide, which way, how thick. */
-const LEFT: readonly (readonly [x: number, z: number, long: number, wide: number, turn: number, thick: number])[] = [[151, -268, 9, 4.6, 0.3, 1.1], [90, -311, 8, 4, -0.5, 0.9], [238, -291, 7, 3.4, 0.9, 0.8], [217, -296, 5, 3, -0.2, 0.6], [74, -286, 6, 3, 0.7, 0.6], [262, -302, 8, 3.6, 1.2, 0.9], [168, -286, 6, 3.4, -0.4, 0.7]]
+const LEFT: readonly (readonly [x: number, z: number, long: number, wide: number, turn: number, thick: number])[] = [[151, -268, 9, 4.6, 0.3, 1.1], [90, -311, 8, 4, -0.5, 0.9], [238, -291, 7, 3.4, 0.9, 0.8], [217, -296, 5, 3, -0.2, 0.6], [74, -286, 6, 3, 0.7, 0.6], [208, -284, 7, 3.4, 1.2, 0.8], [168, -286, 6, 3.4, -0.4, 0.7]]
 /** How high over the snow one stands on the sledge, and where that waits. */
 export const SLATS = 2.7, START = { x: 193, y: 123, z: -351.5 } as const
 export type Ground = (x: number, z: number) => number

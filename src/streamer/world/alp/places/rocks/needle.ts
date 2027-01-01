@@ -1,7 +1,8 @@
 import { add, along, box, cross, dice, mul, sub, tube, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills, mix, rise } from '../../../land/noise'
-import type { Eye, Site, State } from '../../../types'
-import { bell } from '../../bells'
+import type { Site } from '../../../types'
+import { lampOf } from '../../../games/alp/evening'
+import { bell, GREAT } from '../../bells'
 import { ALP } from '../../stuff'
 import { lump, lumps, skin, stone } from './skin'
 import { beam } from './timber'
@@ -17,7 +18,7 @@ const STONE: RGB = [0.53, 0.51, 0.485], LIME: RGB = [0.79, 0.77, 0.73], SHINGLE:
 
 /** How far out the rock is at an angle and a height: seven faces that have broken off in steps, each at a height of its own. */
 function out(a: number, y: number): number {
-  const base = mix(mix(34, 21, rise(-70, -6, y)), mix(17, 9.6, rise(6, 72, y)), rise(-14, 14, y))
+  const base = mix(mix(34, 21, rise(-70, -6, y)), mix(17, 10.6, rise(6, 72, y)), rise(-14, 14, y))
   let sum = 0
   for (let i = 0; i < 9; i++) {
     const way = i * 0.698 + 0.5 * dice(i + 3), k = Math.cos(a - way)
@@ -58,7 +59,9 @@ export function* needle(site: Site): Generator<void> {
 }
 
 /** Its measures: half as wide as it is, where its walls begin and end, how high they are; how high the ridge is, and how far the porch comes forward. */
-const C = { half: 3.7, back: -5.6, front: 1.6, wall: 7, ridge: 13.4, porch: 7.4 } as const
+const C = { half: 4.9, back: -4.6, front: 1.5, wall: 8.8, ridge: 17, porch: 7.4 } as const
+/** Where the great bell hangs from, and how large it is: its yoke lies on two posts of its own under the porch. */
+const CROWN = { x: 4.4, y: 9.3, size: 5 } as const
 const slope = (C.ridge - C.wall) / C.half
 function chapel(site: Site): void {
   site.draw((s) => {
@@ -110,19 +113,24 @@ function chapel(site: Site): void {
     box(s, { ...F, o: at((C.back + C.front) / 2, 0.1, 0) }, [(C.front - C.back) / 2, 0.1, C.half - 0.2], [0.2, 0.17, 0.14], ALP.board)
     for (const [z, n] of [[-C.half + 0.35, 1], [C.half - 0.35, -1]] as const) s.quad(at(C.back + 0.3, 0, z), at(C.front - 0.3, 0, z), at(C.front - 0.3, C.wall, z), at(C.back + 0.3, C.wall, z), mul(F.z, n), [0.36, 0.31, 0.26], ALP.clay)
     s.quad(at(C.back + 0.35, 0, -C.half), at(C.back + 0.35, 0, C.half), at(C.back + 0.35, C.wall, C.half), at(C.back + 0.35, C.wall, -C.half), F.x, [0.36, 0.31, 0.26], ALP.clay)
-    const hinge = at(C.front + 0.28, 0, -1.55), swung = turned([0, 0, 0], Math.atan2(-F.z[2], F.z[0]) + 0.3)
+    const hinge = at(C.front + 0.28, 0, -1.55), swung = turned([0, 0, 0], Math.atan2(-F.z[2], F.z[0]) + 0.42)
     for (let i = 0; i < 3; i++) box(s, { o: add(add(hinge, swung.x, 0.52 + i * 1.02), [0, 1, 0], 2.45 + 0.35 * (i % 2)), x: [0, 1, 0], y: swung.x, z: swung.z }, [2.35 + 0.35 * (i % 2), 0.49, 0.13], mul(SHINGLE, 0.95 + 0.12 * dice(i)) as unknown as RGB, ALP.board)
     for (const y of [1.2, 3.9]) box(s, { o: add(add(add(hinge, swung.x, 1.5), swung.z, 0.17), [0, 1, 0], y), x: swung.x, y: [0, 1, 0], z: swung.z }, [1.35, 0.13, 0.05], [0.16, 0.14, 0.13], ALP.iron)
     // The porch: two posts, a beam across from which the bell hangs, and the ridge over everything.
     for (const z of [-1, 1]) {
-      beam(s, at(C.porch - 0.5, 0.2, z * 3.3), at(C.porch - 0.5, C.wall + 0.3, z * 3.3), 0.85, 0.85, 31 + z, undefined, F.x)
+      beam(s, at(C.porch - 0.5, 0.2, z * 4.35), at(C.porch - 0.5, C.wall + 0.3, z * 4.35), 0.85, 0.85, 31 + z, undefined, F.x)
       beam(s, at(C.back - 0.9, C.wall + 0.1, z * C.half), at(C.porch + 0.7, C.wall + 0.1, z * C.half), 0.7, 0.8, 33 + z)
-      beam(s, at(C.porch - 0.5, C.wall - 1.9, z * 3.3), at(C.porch - 0.5, C.wall + 1.4, z * 1.5), 0.5, 0.5, 35 + z, undefined, F.x)
+      beam(s, at(C.porch - 0.5, C.wall - 2.1, z * 4.35), at(C.porch - 0.5, C.wall + 1.9, z * 2.4), 0.5, 0.5, 35 + z, undefined, F.x)
       for (const x of [C.back - 0.6, C.front + 0.4, C.porch]) beam(s, at(x, C.wall, z * (C.half + 0.9)), at(x, C.ridge - 0.25, 0), 0.5, 0.6, 37 + z + x, undefined, F.x)
     }
     beam(s, at(C.back - 0.9, C.ridge - 0.4, 0), at(C.porch + 0.7, C.ridge - 0.4, 0), 0.7, 0.7, 41)
-    beam(s, at(4.3, C.wall + 2.9, -2.6), at(4.3, C.wall + 2.9, 2.6), 0.95, 1.05, 43, undefined, F.x)
-    for (const z of [-0.8, 0.8]) tube(s, along([at(4.3, C.wall + 3.5, z), at(4.3, C.wall + 2.6, z), at(4.3, C.wall + 1.3, z * 0.3)], () => 0.13), { c: [0.17, 0.15, 0.14], stuff: ALP.iron, segs: 7 })
+    for (const z of [-1, 1]) {
+      const x = CROWN.x, y = CROWN.y + 0.11 * CROWN.size - 0.15, out = 0.71 * CROWN.size * z
+      beam(s, at(x, 0.1, out), at(x, y - 0.35, out), 0.75, 0.8, 91 + z, undefined, F.x)
+      // On each a block with a groove, black with grease.
+      beam(s, at(x - 0.75, y - 0.2, out), at(x + 0.75, y - 0.2, out), 0.6, 0.42, 94 + z, [0.3, 0.25, 0.2])
+      for (const k of [-1, 1]) beam(s, at(x + k * 2.1, 0.1, out + z * 0.1), at(x + k * 0.25, y - 2.4, out), 0.45, 0.5, 97 + z + k, undefined, F.x)
+    }
   }, { seen: 900 })
   site.draw((s) => {
     // Shingles split from larch: each a little different, the lower edge ragged, moss where it stays wet.
@@ -143,13 +151,11 @@ function chapel(site: Site): void {
     beam(s, t(5.1), t(7), 0.14, 0.14, 57, [0.18, 0.16, 0.15])
     beam(s, add(t(6.3), F.z, -0.55), add(t(6.36), F.z, 0.55), 0.13, 0.13, 58, [0.18, 0.16, 0.15])
   }, { seen: 1200 })
-  bell(site, { id: 'great', at: at(4.3, C.wall + 1.5, 0), note: 0, size: 5 })
+  bell(site, { id: GREAT, at: at(CROWN.x, CROWN.y, 0), note: 0, size: CROWN.size, yaw: Math.atan2(-F.z[2], F.z[0]) })
   lamp(site)
 }
-/** From behind the great bell, past it, back to where he has come from. */
-export const bellEye = (him: V3): Pick<Eye, 'at' | 'aim' | 'up' | 'wide'> => { const side = (him[0] - F.o[0]) * F.z[0] + (him[2] - F.o[2]) * F.z[2] > 0 ? -1 : 1; return { at: at(-1.6, 6.3, side * 6.6), aim: at(7.4, 5, -side * 1.4), up: [0, 1, 0], wide: 1.02 } }
-/** How dark it has to be before somebody lights it: 0 by day to 1. Nobody has ever seen who. */
-export const lampOf = (s: State): number => { const hour = (s.game as { hour?: number } | undefined)?.hour; return Math.max(rise(0.05, 0.5, s.night ?? 0), hour === undefined ? 0 : rise(0.6, 0.68, hour)) }
+/** Where the upper rope is tied: to the ridge of the porch. */
+export const TIED: V3 = at(C.porch + 0.9, C.ridge - 0.45, 0)
 function lamp(site: Site): void {
   const o = at(-1.2, 3.5, 0)
   site.actor<Record<string, never>>({
@@ -162,6 +168,9 @@ function lamp(site: Site): void {
       // What one sees of it from over there: the door and the two windows, lit from inside.
       const inner = (a: V3, b: V3, e: V3, d: V3, n: V3, k: number): void => sink.quad(a, b, e, d, n, c(k * flick), ALP.glow)
       inner(at(C.back + 0.5, 0.3, -2.6), at(C.back + 0.5, 0.3, 2.6), at(C.back + 0.5, 5.6, 2.6), at(C.back + 0.5, 5.6, -2.6), F.x, 0.62)
+      // Through the gap of the door, and a round hole over it.
+      inner(at(C.front - 0.4, 0.3, -1.5), at(C.front - 0.4, 0.3, 1.5), at(C.front - 0.4, 5.4, 1.5), at(C.front - 0.4, 5.4, -1.5), F.x, 1)
+      tube(sink, [[-0.02, 0.62], [0.02, 0.62]].map(([d, r]) => ({ o: at(C.front + 0.16 + d!, 12.4, 0), x: F.y, z: F.z, rx: r!, rz: r! })), { c: c(flick), stuff: ALP.glow, segs: 14 })
       for (const z of [-1, 1]) inner(at(-2.7, 3, z * (C.half - 0.25)), at(-1.3, 3, z * (C.half - 0.25)), at(-1.3, 5, z * (C.half - 0.25)), at(-2.7, 5, z * (C.half - 0.25)), mul(F.z, z), 0.85)
     },
     shines: (_me, s) => (lampOf(s) > 0.3 ? [{ at: at(1, 3.4, 0), way: [F.x[0], F.x[2]], reach: 20 }] : []),
