@@ -72,12 +72,12 @@ function rack(site: Site, x: number, from: number, bays: number, front: 1 | -1, 
   }
 }
 
-const COPPER: RGB = [0.6, 0.27, 0.12], SOOT: RGB = [0.09, 0.075, 0.07], IRON: RGB = [0.12, 0.115, 0.11]
+const COPPER: RGB = [0.78, 0.4, 0.22], SOOT: RGB = [0.09, 0.075, 0.07], IRON: RGB = [0.12, 0.115, 0.11]
 /** The kettle: beaten copper, black outside from the fire, red and bright inside. */
 function kettle(s: Sink): void {
   const beat = (p: V3): number => 1 + 0.12 * hills(p[0] * 1.7, p[1] * 1.7 + p[2] * 1.7, 5)
-  lathe(s, [0, 0, 0], [0, 1, 0], [[0, 0.1], [0.12, 1.6], [0.5, 2.8], [1.4, 3.85], [2.8, 4.35], [4.2, 4.3], [5.2, 4.15], [5.55, 4.3], [5.7, 4.62], [5.8, 4.7]], (_u, _v, p) => mul(mix3(SOOT, COPPER, rise(0.9, 2.7, p[1] + hills(p[0] * 0.8, p[2] * 0.8, 3) * 0.8)), beat(p)), ALP.brass, { segs: 34, dents: 0.03, n: 4 })
-  lathe(s, [0, 0, 0], [0, 1, 0], [[5.8, 4.7], [5.68, 4.55], [5.4, 4.2], [4.2, 4.12], [2.8, 4.18], [1.5, 3.7], [0.7, 2.7], [0.35, 1.5], [0.28, 0.05]], (_u, _v, p) => mul(COPPER, beat(p)), ALP.brass, { segs: 34, inside: true })
+  lathe(s, [0, 0, 0], [0, 1, 0], [[0, 0.1], [0.12, 1.6], [0.5, 2.8], [1.4, 3.85], [2.8, 4.35], [4.2, 4.3], [5.2, 4.15], [5.55, 4.3], [5.7, 4.62], [5.8, 4.7]], (_u, _v, p) => mul(mix3(SOOT, COPPER, rise(0.3, 1.5, p[1] + hills(p[0] * 0.8, p[2] * 0.8, 3) * 0.5)), beat(p)), ALP.tin, { segs: 34, dents: 0.03, n: 4 })
+  lathe(s, [0, 0, 0], [0, 1, 0], [[5.8, 4.7], [5.68, 4.55], [5.4, 4.2], [4.2, 4.12], [2.8, 4.18], [1.5, 3.7], [0.7, 2.7], [0.35, 1.5], [0.28, 0.05]], (_u, _v, p) => mul(COPPER, beat(p)), ALP.tin, { segs: 34, inside: true })
   for (const k of [1, -1]) { for (let i = 0; i < 3; i++) stone(s, [k * 4.3, 4.6 + (i % 2) * 0.35, (i - 1) * 0.5], [0.14, 0.14, 0.14], IRON, ALP.iron, i, 6) }
   // Its handle has fallen to one side.
   cord(s, Array.from({ length: 15 }, (_, i) => { const a = (i / 14) * Math.PI; return [Math.cos(a) * 4.35, 4.8 + Math.sin(a) * 1.1, Math.sin(a) * 4.7] as V3 }), 0.17, IRON, ALP.iron, 7)
