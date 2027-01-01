@@ -1,4 +1,4 @@
-import { add, clamp, dice, mix3, mul, sub, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, clamp, dice, mix3, sub, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { mouths } from '../../../isle/mouth'
 import { say } from '../../../ride/moments'
 import { lineOf, onLine } from '../../../ride/rails'
@@ -31,7 +31,7 @@ export function* hoist(site: Site): Generator<void, void, void> {
       const on = s.rail?.id === ID || s.rail?.id === HALF, l = lineOf(s.rail?.id === HALF ? railHalf : rail)
       if (on) {
         const y = onLine(l, s.rail!.along).at[1] - 0.06, was = me.y
-        if (!me.on) { say(s, 'creak', 2, s.ride.at, 0.8); say(s, 'hoist', 3, s.ride.at, 1) }
+        if (!me.on) say(s, 'creak', 3, s.ride.at, 0.8)
         // It has to be down here for him: whoever comes before it is gets it out of the air, softly.
         me.y += clamp(y - me.y, -1.2, 1.2)
         me.v = (me.y - was) / DT
@@ -163,5 +163,3 @@ function boards(site: Site): void {
   // (Under 6 both its ends would call whoever comes near, and whoever came over the wedge had been called away from the bell.)
   site.way({ id: 'hut.boards', pull: 6, points: [[x, high + 0.05, z - 3], ...BOARDS.map((p): V3 => add(p, [0, 0.03, 0])), [2.4, DECK.y + 0.02, -46.4]] })
 }
-void mul
-export type { State }

@@ -1,9 +1,9 @@
-import { add, dice, mix3, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, dice, mix3, turned, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import type { Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { rope } from './hoist'
 import { roofAt, WALL } from './plan'
-import { bead, between, cap, CUT, each, GREY, hewn, HONEY, once, paler, place, pole, SILVER, skin, stone } from './timber'
+import { bead, between, cap, each, GREY, hewn, HONEY, once, place, pole, SILVER, skin, stone } from './timber'
 
 // What hangs along the eastern wall under the eave, where the path goes by, and who has built under the beams. Everything has its peg.
 
@@ -75,6 +75,3 @@ export function* details(site: Site): Generator<void, void, void> {
   yield
   nests(site)
 }
-void CUT
-void paler
-void unit

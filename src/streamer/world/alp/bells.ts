@@ -24,8 +24,8 @@ export interface Bell {
   yaw?: number
   /** It hangs on somebody who moves: where it is now, and which way he looks. Then it hangs from his strap and has no yoke. */
   on?(s: State): { at: V3; yaw: number } | null
-  /** One rings it from somewhere else: the strap on an ox's neck, when the bell is under his throat. By folk/greg.ts */
-  by?(s: State): V3
+  /** One rings it from somewhere else: the strap on an ox's neck, when the bell is under his throat. By folk/greg.ts. Null: from right under it, just now. */
+  by?(s: State): V3 | null
 }
 /** `rang`: the tick at which it rang last, 0 never; whether he is beside it still: it rings once for each time he comes; how it swings, in radians, and how fast; the same of its clapper; and since when it has its ribbon. */
 export interface BellMe { rang: number; near: boolean; swing: number; v: number; clap: number; clapV: number; tied: number }

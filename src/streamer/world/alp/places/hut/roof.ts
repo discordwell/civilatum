@@ -3,7 +3,7 @@ import { soft } from '../../../fx/memory'
 import { blots, hills, rise } from '../../../land/noise'
 import type { Site } from '../../../types'
 import { ALP } from '../../stuff'
-import { CHIMNEY, COTE, DECK, onRoof, PITCH, PLANK, ROOF, roofAt, ROUND, SLOPE, TRUNK } from './plan'
+import { CHIMNEY, COTE, DECK, PITCH, PLANK, ROOF, roofAt, ROUND, SLOPE, TRUNK } from './plan'
 import { between, cap, CUT, DARK, DRY, each, flatOn, FRESH, GREY, hewn, HONEY, MOSS, moss, once, paler, place, pole, ROCK, SILVER, skin, stone, WARM } from './timber'
 
 // The roof: split larch shingles, three layers of them, and what holds them down. Twelve hundred of them, and no two are alike. On its ridge a hewn trunk, the boards of whoever mends it, the chimney, and at the end over the yard a bell.
@@ -258,4 +258,3 @@ export function* roof(site: Site): Generator<void, void, void> {
   cote(site)
   plank(site)
 }
-void onRoof
