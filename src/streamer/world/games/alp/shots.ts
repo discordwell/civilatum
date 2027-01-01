@@ -64,8 +64,10 @@ const VIEWS: Readonly<Record<Exclude<Kind, 'stands'>, readonly Stand[]>> = {
     { ahead: 3.8, aside: 6, up: 1.9, wide: 0.96, left: 0.14, long: 60 * 7, along: 1, takes: 0, soft: 1 },
   ],
 }
-/** And where somebody has put one and it stands still: he comes to `him`, no farther off than `near` and that way, and from there on one sees him from `at`. These know what he rides on there, narrow or not. `falls`: it sees him come down there, from so high up to so low. */
-const STANDS: readonly (Omit<Stand, 'ahead' | 'aside' | 'up' | 'along'> & { him: V3; yaw: number; near: number; at: V3; falls?: readonly [from: number, to: number] })[] = [
+/** And where somebody has put one and it stands still: he comes to `him`, no farther off than `near` and that way, and from there on one sees him from `at`. These know what he rides on there, narrow or not. `falls`: it sees him come down there, from so high up to so low. `rail`: it goes along with him on that one, and `at` is from him. */
+const STANDS: readonly (Omit<Stand, 'ahead' | 'aside' | 'up' | 'along'> & { him: V3; yaw: number; near: number; at: V3; falls?: readonly [from: number, to: number]; rail?: string })[] = [
+  // Up with the winch, as the hut has it too (alp/places/hut/lenses.ts); but there one goes over to it softly, and through the washing.
+  { him: [46, 23, 67], yaw: 0, near: 9, rail: 'hut.hoist', at: [-7.7, 3, 1.7], wide: 0.94, left: 0.1, long: 60 * 9, takes: 0, soft: 1 },
   // Off the end of the ridge, past the geraniums and all the hearts of the balcony.
   { him: [0, 60, 63], yaw: 0, near: 9, falls: [88, 31], at: [3, 48, 88], wide: 0.66, left: 0.08, low: 0.55, long: 180, takes: 0, soft: 0.3 },
   // Up from the boards onto the trunk he turns round: behind him the sun comes up, and before him lies all of the ridge.
@@ -112,7 +114,7 @@ const CLOSE = 0.6
 /** Ticks for which somebody may go by between the two of them. */
 const GOES_BY = 40
 /** He is where one of them waits for him, and comes as he should. */
-const waits = (at: V3, yaw: number) => ({ him, near, yaw: his, falls }: (typeof STANDS)[number]): boolean => !falls && flat(him, at) < near && Math.abs(him[1] - at[1]) < 2 && Math.cos(yaw - his) > 0.4
+const waits = (at: V3, yaw: number) => ({ him, near, yaw: his, falls, rail }: (typeof STANDS)[number]): boolean => !falls && !rail && flat(him, at) < near && Math.abs(him[1] - at[1]) < 2 && Math.cos(yaw - his) > 0.4
 const standOf = (k: Shot): Stand => (k.kind === 'stands' ? { ahead: 0, aside: 0, up: 0, along: 0, ...STANDS[k.side]! } : VIEWS[k.kind][Math.floor(k.side / 2)]!)
 /** It looks from here when he is `u` metres along. */
 function place(k: Shot, u: number): V3 {
@@ -120,6 +122,9 @@ function place(k: Shot, u: number): V3 {
   const v = standOf(k), at = u * v.along + v.ahead, half = k.side % 2 ? 1 : -1, f = goes(k.way, at), o = on(k.way, at)
   return [o[0] - f[2] * v.aside * half, o[1] + v.up, o[2] + f[0] * v.aside * half]
 }
+
+/** And where it is now. */
+const where = (k: Shot, s: State): V3 => (k.kind === 'stands' && STANDS[k.side]!.rail ? add(s.ride.at, STANDS[k.side]!.at) : place(k, k.u))
 
 /** Whether one sees him from there: his face, his heart and both sides of his head, over every blade and past everything that stands. */
 function sees(w: World, see: Sight, o: V3, him: V3): boolean {
@@ -201,11 +206,13 @@ export function step(r: Rules, s: State, w: World): void {
   if (!watched(s)) return void Object.assign(r, { shot: null, row: { since: s.tick, was: row.was } } satisfies Partial<Rules>)
   const ends = (next: Shot | null = null): void => void Object.assign(r, { shot: next, row: { since: s.tick, was: (k && k.kind !== 'other' ? [k.kind, ...row.was] : row.was).slice(0, 6) } } satisfies Partial<Rules>)
   const stand = (i: number): Shot => ({ kind: 'stands', tick: s.tick, long: STANDS[i]!.long, side: i, way: [s.ride.at, s.ride.at], u: 0, hid: 0 })
-  const { at, v } = s.ride, falls = s.hang ? -1 : STANDS.findIndex(({ him, near, falls }) => falls && at[1] < falls[0] && at[1] > falls[1] && flat(him, at) < near && (!!s.fall || (s.ride as Wheel).air > 0))
+  const { at, v } = s.ride
+  // These two see what nobody else does just then: how he falls, and how he goes up.
+  const only = s.hang ? -1 : STANDS.findIndex(({ him, near, falls, rail }) => flat(him, at) < near && (rail ? s.rail?.id === rail : falls && at[1] < falls[0] && at[1] > falls[1] && (!!s.fall || (s.ride as Wheel).air > 0)))
   if (k) {
-    if (s.tick % 4 === 0) k.hid = sees(w, sightOf(w, s), place(k, k.u), at) ? 0 : k.hid + 4
+    if (s.tick % 4 === 0) k.hid = sees(w, sightOf(w, s), where(k, s), at) ? 0 : k.hid + 4
     const gone = s.tick - k.tick, over = gone >= k.long
-    if (k.kind === 'stands') return STANDS[k.side]!.falls ? falls < 0 || over ? ends() : undefined : over || busy(r, s, w) || k.hid >= GOES_BY ? ends() : undefined
+    if (k.kind === 'stands') return STANDS[k.side]!.falls || STANDS[k.side]!.rail ? only !== k.side || over ? ends() : undefined : over || busy(r, s, w) || k.hid >= GOES_BY ? ends() : undefined
     // He does not ride on rails.
     const last = (k.way.length - 1) * STEP, is = along(k.way, at, k.u + v * DT, 5), here = k.kind === 'other' && gone > SOON.ticks ? STANDS.findIndex(waits(at, s.ride.yaw)) : -1
     k.u += v * DT
@@ -221,7 +228,7 @@ export function step(r: Rules, s: State, w: World): void {
     if (over) ends(k.kind === 'other' && free(s) < LONG * 60 ? null : begins(s, k.kind === 'other' || undefined))
     return
   }
-  if (falls >= 0) return void (r.shot = stand(falls))
+  if (only >= 0) return void (r.shot = stand(only))
   if (busy(r, s, w)) return void (row.since = s.tick)
   const here = s.tick - row.since < SOON.ticks || searches.has(s) ? -1 : STANDS.findIndex(waits(at, s.ride.yaw))
   if (here >= 0) return void (r.shot = stand(here))
@@ -234,7 +241,7 @@ export function step(r: Rules, s: State, w: World): void {
 export function eye(r: Rules, s: State, own: Eye, shape: number): Eye | null {
   const k = r.shot
   if (!k || !watched(s)) return null
-  const v = standOf(k), at = place(k, k.u), wide = fit(v.wide, shape), him = himOf(s, 0, [0, 1, 0]), base = { ...own, at, up: [0, 1, 0] as V3, wide, both: true, near: undefined, on: add(s.ride.at, [0, 2, 0]), takes: v.takes, take: k.tick, soft: v.soft }
+  const v = standOf(k), at = where(k, s), wide = fit(v.wide, shape), him = himOf(s, 0, [0, 1, 0]), base = { ...own, at, up: [0, 1, 0] as V3, wide, both: true, near: undefined, on: add(s.ride.at, [0, 2, 0]), takes: v.takes, take: k.tick, soft: v.soft }
   // His face is all of it: between his eyes and the crown of his helmet, and the rest of him is out of it.
   if (k.kind === 'face') { const d = sub(add(him.eyes, [0, -0.25, 0]), at), l = Math.hypot(d[0], d[2]), a = Math.atan2(d[2], d[0]) + Math.atan(v.left * Math.tan(wide / 2) * shape); return { ...base, aim: [at[0] + Math.cos(a) * l, at[1] + d[1], at[2] + Math.sin(a) * l] } }
   const { yaw, tilt } = composes(at, him, wide, shape, v.left), m = mix3(him.eyes, him.sole, 0.5)

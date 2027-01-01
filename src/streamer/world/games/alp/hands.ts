@@ -54,7 +54,8 @@ export function aims(r: Rules, s: State, w: World, leaves: ReadonlySet<string> =
  */
 type Stop = { leap: V3 } | { by: readonly (readonly [x: number, z: number])[]; id: string } | { guest: string } | { home: string } | { bell: string }
 export const SHOWS: readonly Stop[] = [
-  { bell: 'hut' }, { leap: [0, 22, 96] }, { id: 'hens', by: [[-34, 80], [-66, 106], [-87, 141], [-112, 116], [-131, 92], [-112, 116], [-87, 141]] }, { guest: 'snail' }, { guest: 'frog' }, { home: 'snail' }, { id: 'bridge', by: [[152, 97], [204, 149], [238, 84], [207, 20], [205, 3], [229, 2], [249, -6]] }, { home: 'frog' },
+  // (Round the milk can, or he is in it for three seconds, and nobody sees him.)
+  { id: 'yard', by: [[20, 76]] }, { bell: 'hut' }, { leap: [0, 22, 96] }, { id: 'hens', by: [[-34, 80], [-66, 106], [-87, 141], [-112, 116], [-131, 92], [-112, 116], [-87, 141]] }, { guest: 'snail' }, { guest: 'frog' }, { home: 'snail' }, { id: 'bridge', by: [[152, 97], [204, 149], [238, 84], [207, 20], [205, 3], [229, 2], [249, -6]] }, { home: 'frog' },
   { id: 'brook', by: [[248, -60], [195, -170]] }, { bell: 'cairn' }, { bell: 'greg' }, { guest: 'dormouse' }, { home: 'dormouse' },
 ]
 const LONG = 60 * 90, BY = 9
