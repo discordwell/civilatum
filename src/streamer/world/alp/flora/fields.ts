@@ -9,8 +9,8 @@ import { FLOWERS, keyOf, MOST, YARD, type Flora, type Flower, type Sown } from '
 
 /** How dense the grass has to be for it, 0 to 255: nothing flowers on rock, in the water or on a floor. And how high it is at most, in metres: in high grass is grass. */
 const TURF = 130, LOW = 1.9
-/** Its colour from afar, where one sees no flower any more: what of it one looks at from the side, over the green of its leaves. */
-const AFAR: Record<Flower, readonly [r: number, g: number, b: number]> = { daisy: [0.86, 0.85, 0.74], clock: [0.66, 0.64, 0.58], buttercup: [0.86, 0.78, 0.18], bellflower: [0.47, 0.42, 0.74], poppy: [0.74, 0.17, 0.1], gentian: [0.17, 0.28, 0.6], edelweiss: [0.78, 0.8, 0.7] }
+/** Its colour from afar, where one sees no flower any more, and how much of the green that covers: what is small and dark only tinges it, or it is a puddle. */
+const AFAR: Record<Flower, readonly [r: number, g: number, b: number, much: number]> = { daisy: [0.86, 0.85, 0.74, 1], clock: [0.66, 0.64, 0.58, 1], buttercup: [0.86, 0.78, 0.18, 0.85], bellflower: [0.47, 0.42, 0.74, 0.75], poppy: [0.74, 0.17, 0.1, 0.6], gentian: [0.24, 0.36, 0.5, 0.3], edelweiss: [0.78, 0.8, 0.7, 0.5] }
 
 /** What grows.ts has worked out: the four numbers of each point; all that has been said, and how far each of it reaches; metres beside a path in which nothing tall stands. */
 interface Ground { layers: Uint8Array; verge: number; says: readonly Sown[]; covers: readonly (Cover | null)[] }
@@ -28,7 +28,7 @@ export function* fields({ road, side, cell, half }: World['land'], { layers, ver
   /** Thicker here and thinner there. */
   const patchy = (x: number, z: number): number => 0.2 + 0.8 * rise(-0.25, 0.3, blots(x / 4.6, z / 4.6, 321))
   for (const [nth, said] of says.entries()) if (said.field) {
-    const n = FLOWERS.indexOf(said.field), { apart, tall } = KINDS[n]!, { i0, j0, wide, deep, u } = covers[nth]!, much = u.slice(), i1 = i0 + wide - 1, j1 = j0 + deep - 1
+    const n = FLOWERS.indexOf(said.field), { apart, tall } = KINDS[n]!, [red, green, blue, tinges] = AFAR[said.field], { i0, j0, wide, deep, u } = covers[nth]!, much = u.slice(), i1 = i0 + wide - 1, j1 = j0 + deep - 1
     // What has been said after it has the last word. How much of it holds is worked out at the points of the land and not between them.
     for (let q = nth + 1; q < says.length; q++) {
       const later = says[q]!, over = covers[q], left = later.field ? 0 : later.flowers
@@ -37,9 +37,11 @@ export function* fields({ road, side, cell, half }: World['land'], { layers, ver
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const o = (j - j0) * wide + i - i0, k = j * side + i, x = i * cell - half, z = j * cell - half
       if (!much[o]) continue
-      much[o]! *= (said.flowers ?? 1) * rise(0.2, 1.6, road?.[k] ?? 24)
-      const full = Math.min(1, much[o]! * patchy(x, z))
-      if (turfy(k) && full * 255 > afar[k * 4 + 3]!) [...AFAR[said.field], 1].forEach((v, m) => { afar[k * 4 + m] = v * full * 255 })
+      // Towards a path it thins out: whoever rides along it is before the field and not in it.
+      const path = road?.[k] ?? 24
+      much[o]! *= (said.flowers ?? 1) * rise(0.2, 1.6, path) * (said.field === 'clock' || tall[1] < 1.3 ? 1 : mix(0.2, 1, rise(verge, verge + 6, path)))
+      const full = Math.min(1, much[o]! * patchy(x, z)) * tinges
+      if (turfy(k) && full * 255 > afar[k * 4 + 3]!) [red, green, blue, 1].forEach((v, m) => { afar[k * 4 + m] = v * full * 255 })
     }
     yield
     /** Beside a path stands only what is lower than half a wheel. The forty clocks stand where a film has them (film/reels/clocks.ts). */
