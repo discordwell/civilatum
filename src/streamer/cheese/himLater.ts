@@ -19,10 +19,12 @@ export let hats: readonly Hat[] = [bare]
 export let [top, golden]: [Hat, Hat] = [bare, bare]
 export let [cube, missing, still]: [typeof Glitches.cube, typeof Glitches.missing, typeof Glitches.still] = [nothing, nothing, nothing]
 
-export async function fetchHim(): Promise<void> {
-  const [all, sunday, lost, glitches, ...rest] = await Promise.all([import('../world/hats'), import('../world/hats/sunday'), import('../world/hats/lost'), import('../roll/glitches'),
-    import('../world/isle/pocket'), import('../world/hero/car'), import('../world/ride/car')])
-  ;[carried, cars, drives] = rest
+/** `all`: also what there is only on the island: its hats, its bugs, its cars. */
+export async function fetchHim(everything = true): Promise<void> {
+  carried = await import('../world/isle/pocket')
+  if (!everything) return
+  const [all, sunday, lost, glitches, ...rest] = await Promise.all([import('../world/hats'), import('../world/hats/sunday'), import('../world/hats/lost'), import('../roll/glitches'), import('../world/hero/car'), import('../world/ride/car')])
+  ;[cars, drives] = rest
   ;[hats, top, golden] = [all.hats, sunday.top, lost.golden]
   ;({ cube, missing, still } = glitches)
 }
