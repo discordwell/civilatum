@@ -622,7 +622,12 @@ function clearly(c: Cam, me: Clear, w: World, s: State, see: Sight, dt: number, 
   if (looks && !s.fall && !s.rail) {
     const { at, by } = wayTo(c, w, s, see)
     const full = filled(w, s)
-    const stops: Stops = (a, b) => { if (see(a, b) === 1) return false; const hit = w.solid.ray(a, b, false, true); return !hit || hit.n[1] < 0.6 }
+    // The ground and the floor he rolls on stand before nobody; a beam one looks down on does.
+    const stops: Stops = (a, b) => {
+      if (see(a, b) === 1) return false
+      const hit = w.solid.ray(a, b, false, true)
+      return !hit || (!(hit.at[1] < heightAt(w.land, hit.at[0], hit.at[2]) + 0.4) && (hit.n[1] < 0.6 || hit.at[1] > s.ride.at[1] + 0.5))
+    }
     clears(me, s, see, stops, at, by, (p) => w.solid.touch(p, 0.35).length > 0 || full(p, 0.6), c.roof > 0.5)
   }
   goesClear(me, dt)

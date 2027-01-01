@@ -1,7 +1,7 @@
 // tsx src/streamer/world/games/alp/frame.check.ts [seconds=40] [v] [of=<part of a place's name, or tour>] [hand=w]     SHAPE=0.46 a phone held upright. SAVE=<folder>: the looks that are out, as JSON, to lay before and after beside each other.
 // Where he stands in the picture on the alp, twice a second: his eyes, where his wheel touches the ground, his middle, how much of the height he takes from his helmet to the ground, and how much room is under it; how far down the lens looks and how it leans; and how
 // much of the picture the largest thing beside him takes that is nearer than he is. Three hands from twelve places (alp/three.ts), and the ride by itself out of which the forty-four pictures are taken (picture n is tick 360 n, seed 1). And thirty times a second how fast it turns.
-// It rides in as many processes as the machine has room for, and takes less than a minute.
+// It rides in as many processes as the machine has room for (at most MANY=7), and takes less than a minute.
 import { spawn } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
@@ -73,7 +73,7 @@ if (process.env.RIDER) {
   // Whoever is free takes the next one; the long one goes first.
   const all: Ridden[] = []
   let next = 0
-  await Promise.all(Array.from({ length: Math.max(1, Math.min(7, availableParallelism() - 1, mine.length)) }, () => new Promise<void>((done) => {
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(Number(process.env.MANY ?? 7), availableParallelism() - 1, mine.length)) }, () => new Promise<void>((done) => {
     const p = spawn(process.execPath, [...process.execArgv, ...process.argv.slice(1)], { env: { ...process.env, RIDER: '1' }, stdio: ['ignore', 'inherit', 'inherit', 'ipc'] })
     p.on('message', (said: 'ready' | Ridden) => { if (said !== 'ready') all.push(said); if (next < mine.length) p.send(next++); else p.kill() })
     p.on('close', () => done())
