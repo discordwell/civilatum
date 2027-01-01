@@ -162,7 +162,7 @@ void main(){
   float through=mix(through_(P.xz,high,b2),1.,.3*free), sun=through*mix(.5,1.,stemmy(P+key*.5,.7))*sunbeam(P,vec3(0.,1.,0.)), open_=under_(over_,1.);
 #else
   // Each throws a shadow on the next one: near by that is the picture of them from the sun, and everywhere the tufts on each other, and its own foot stands in the dark.
-  float deep_=mix(.36,1.,smoothstep(0.,.8,high/max(min(g.x,1.05),.2))), through=min(stemmy(P+key*.12,flecks(at,through_(P.xz,high,b2))),between_(P.xz,high,min(g.x,1.05)))*mix(deep_,1.,.25), sun=through*sunbeam(P+vec3(0.,.1,0.),vec3(0.,1.,0.)), open_=deep_*mix(.5,1.,(1.-smoothstep(.8,2.5,g.x)));
+  float deep_=mix(.46,1.,smoothstep(0.,.8,high/max(min(g.x,1.05),.2))), through=min(stemmy(P+key*.12,flecks(at,through_(P.xz,high,b2))),between_(P.xz,high,min(g.x,1.05)))*mix(deep_,1.,.25), sun=through*sunbeam(P+vec3(0.,.1,0.),vec3(0.,1.,0.)), open_=deep_*mix(.5,1.,(1.-smoothstep(.8,2.5,g.x)));
 #endif
   // Fresh or parched, blue or yellow in its green, straw of last year. All of it close together: what is bright in a picture is he, and a flower (the art director, 2027-01-01).
   float dry=(1.-smoothstep(.2,.62,g.z))*.5+(big.r-.5)*.7, own=fract(k.z*7.3+r.x*3.1);
@@ -182,8 +182,9 @@ void main(){
   c=mix(c,mix(vec3(.5,.41,.25),vec3(.37,.31,.2),own)*(.8+.4*k.w),old_);
   // Pale at its foot, where no light comes; and each tuft has a green of its own, the more of it the farther off, where one sees them and no longer their blades.
   c=mix(mix(c,vec3(.5,.5,.27),.35),c,smoothstep(0.,.3,up));
-  float off_=smoothstep(9.,42.,d);
-  c*=mix(mix(.66,.5,off_),mix(1.42,1.86,off_),smoothstep(.1,.95,up))*mix(1.,mix(.7,1.22,fract(r.x*5.3+r.w*2.7)),off_);
+  // (From still farther all of that is less again: light tufts on dark are camouflage from the roof.)
+  float off_=smoothstep(9.,42.,d), calm_=smoothstep(85.,150.,d);
+  c*=mix(mix(mix(.7,.56,off_),mix(1.42,1.86,off_),smoothstep(.1,.95,up))*mix(1.,mix(.7,1.22,fract(r.x*5.3+r.w*2.7)),off_),mix(.82,1.12,up),calm_);
   // And the colour of its field, where that has no single flowers any more (sward.ts).
   if(d>45.){ vec4 field_=fielded(at); c=mix(c,field_.rgb,field_.a*smoothstep(45.,150.,d)*step(fract(k.z*17.3+r.x*5.1),.65)*smoothstep(.3,.75,up)); }
 #endif
@@ -258,7 +259,7 @@ void main(){
   }
 #ifdef TURF
   // Far off a blade goes less than a point with the wind: where it was one knows, as of the ground it stands on, and it need not be new in each picture (steady.ts). Without that the slopes shimmered. One by one, or there would be a line.
-  float still_=step(44.+26.*fract(own_.y*.37),far);
+  float still_=step(24.+22.*fract(own_.y*.37),far);
 #else
   const float still_=0.;
 #endif

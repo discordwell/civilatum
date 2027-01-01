@@ -126,7 +126,7 @@ void main(){
   // Turf, as one sees it between its blades, and how much of it there is; where it is thin the ground under it is earth, with the cracks, the stones and the crumbs a path has.
   float mat_, gloss=0., sheen=0.;
   vec4 grown_;
-  vec3 bare_=other==${EARTH}?beside:vec3(.5,.41,.31);
+  vec3 bare_=other==${EARTH}?beside:mix(vec3(.5,.41,.31),LOAM,.6);
   c=sward(c,id,bare_,P.xz,far,px,big,mid,mat_,grown_);
   bare_=chilled(bare_,grown_);
   bool thin_=turf&&mat_<.6, ground_=!turf||thin_;

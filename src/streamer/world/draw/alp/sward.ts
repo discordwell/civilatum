@@ -21,11 +21,13 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   fine=.5+(fine-.5)*1.4;
   float worn=smoothstep(-.9,.9,g.w+2.1*smoothstep(.42,.7,small.r*.6+mid.g*.4)+(small.g-.5)*2.4+(small.b-.5)*1.2);
   mat_=smoothstep(.12,.55,g.y*worn+(fine.g-.5)*.35*(1.-smoothstep(.02,.1,px)));
+  float tuft=mix(tufty(p),.7,smoothstep(1.2,2.4,g.x)), wide_=1.-smoothstep(.25,.9,px);
+  // Right before the lens the gaps between the tufts are the earth of a path, with its crumbs and cracks (floor.ts): painted here they were a brown smear.
+  if(film.y>1.5) mat_*=mix(smoothstep(-.02,.24,tuft+(fine.g-.5)*.3),1.,smoothstep(12.,30.,far));
   if(id==1.) own=chilled(earth,g);
   // Between the blades: moss where it is damp, straw, the dark.
   vec3 deep=mix(vec3(.33,.3,.15),vec3(.26,.35,.12),smoothstep(.3,.62,g.z+(fine.r-.5)*.5));
   // And where it stands low, between its tufts, the earth.
-  float tuft=mix(tufty(p),.7,smoothstep(1.2,2.4,g.x)), wide_=1.-smoothstep(.25,.9,px);
   deep=mix(deep,LOAM,.7*(1.-smoothstep(.06,.42,tuft)));
   deep*=.5+.5*fine.b+.45*grit.g;
   // Under a stand lies what has fallen in it: pale, or it would be a black hole where he has pressed it down.
@@ -35,7 +37,10 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   vec3 low_=mix(vec3(.325,.46,.14),vec3(.415,.525,.17),clamp(.35+dry*.6+(mid.r-.5)*.5,0.,1.));
   vec3 tall_=mix(vec3(.33,.47,.165),vec3(.455,.52,.205),clamp(.4+dry*.5+(mid.b-.5)*.7,0.,1.));
   vec3 over=mix(low_,tall_,high_)*(.88+.5*(fine.r-.5)+.36*(blots(mat2(.6,.8,-.8,.6)*p/27.).b-.5)+.7*(grit.b-.5)*(1.-smoothstep(.04,.2,px)));
-  over*=mix(.8,mix(.42,1.05,smoothstep(.08,.72,tuft)),wide_);
+  // (Where few blades stand on it the ground is what one sees, and light tufts on dark were camouflage.)
+  // Nor is it seen from far: there it is a breath lighter and darker, and from the roof the pasture had been army cloth (a stranger, 2027-01-01).
+  float calm_=film.y>1.5?smoothstep(75.,145.,far):1.;
+  over*=mix(.8,mix(mix(.42,1.05,smoothstep(.08,.72,tuft)),mix(.7,.88,tuft),calm_),wide_);
   over*=.94+.3*gusts(p);
   // Where snow has lain it lies flat and brown, as it was in October.
   float old_=thawed(g);
@@ -60,7 +65,7 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
 vec3 swardLit(vec3 c, vec3 n, vec3 way, float sun, vec4 r, float far, vec4 g, vec2 p){
   // The tufts stand in each other's light: near by one looks down between them, from afar at what of them is uppermost.
   float high=min(g.x,1.05), low_=1.-smoothstep(1.2,2.4,g.x);
-  if(film.y>1.5&&low_>0.&&far<320.) sun*=mix(1.,between_(p,mix(.04,rises(tufty(p))*high,smoothstep(60.,190.,far)),high),low_*(1.-smoothstep(200.,320.,far)));
+  if(film.y>1.5&&low_>0.&&far<160.) sun*=mix(1.,between_(p,mix(.04,rises(tufty(p))*high,smoothstep(65.,140.,far)),high),low_*(1.-smoothstep(85.,160.,far)));
   float into=max(dot(way,key),0.), slip=slanted(-dot(way,n),3.), off=smoothstep(4.,34.,far);
   vec3 gone=pow(max(c,vec3(1e-4)),vec3(.72,.7,.95))*vec3(1.02,1.12,.5);
   vec3 lit=glow*sun*(c*(.3+.55*max(dot(n,key),0.))+gone*off*(.1+.5*into*into*into)*(.4+.6*slip));
