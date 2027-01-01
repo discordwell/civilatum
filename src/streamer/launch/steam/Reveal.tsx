@@ -51,16 +51,18 @@ function director(w: World, create: Loaded['create']): Director {
     for (const a of w.actors) if (Math.hypot(a.at[0] - scene.place[0], a.at[2] - scene.place[2]) < (a.wakes ?? 120)) s.cast[a.id] = a.begin(diceOf(s.seed, a.id))
     return { ...scene, s, hour }
   })
+  let last: (typeof scenes)[number] | null = null
   return (t, life, shape) => {
     let on = scenes[0]!
     for (const scene of scenes) if (t >= scene.from) on = scene
-    const { s, hour, shows } = on
+    const { s, hour, shows } = on, cut = on !== last
+    last = on
     s.tick = 900 + Math.floor(life * 60)
     const { at, round, v, turn, act = null, acting, eye } = shows(t, shape, s), { ride } = s
     Object.assign(ride, { at, yaw: -round * RAD, v, turn })
     s.act = act
     s.acting = acting
-    return { s, eye: { both: true, talk: 0, ...eye }, look: { hour } }
+    return { s, eye: { both: true, talk: 0, ...eye }, look: { hour, cut } }
   }
 }
 
