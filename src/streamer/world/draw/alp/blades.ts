@@ -157,7 +157,8 @@ void main(){
   vec2 lean=way*mix(.32,.8,old_)+wind*.5*(1.-old_)+push*.8+b2*1.1*old_;
   // Where a path begins it hangs over its edge, tuft by tuft: nothing holds it up on that side.
   // So far it leans out: ten to twenty-five degrees over the ground, and longer than the rest of it, for nobody mows there.
-  float hangs_=(1.-smoothstep(.5,1.7,hem_))*(1.-smoothstep(1.2,2.6,g.w))*smoothstep(.1,.4,r.w)*step(k.x,.8);
+  // The last row all of it, or a single one stood up on the way; behind that four out of five.
+  float last_=1.-smoothstep(.5,1.7,hem_), hangs_=last_*(1.-smoothstep(1.2,2.6,g.w))*mix(smoothstep(.1,.4,r.w)*step(k.x,.8),1.,smoothstep(.6,.95,last_));
   vec2 off_way=vec2(0.);
   if(hangs_>0.){ off_way=vec2(g.w-sown(at+vec2(.7,0.)).w,g.w-sown(at+vec2(0.,.7)).w); off_way*=hangs_/max(length(off_way),.15); tall*=1.+hangs_*(.35+1.1*k.y); }
 #endif
