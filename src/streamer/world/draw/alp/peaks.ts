@@ -39,9 +39,6 @@ const RIDGES: readonly Ridge[] = [
   [214, 1.46, 7, 249, 1.08, 16.3, 0.73, 0.35], [249, 1.08, 16.3, 274, 0.82, 7.8, 0.64, 0.24],
   [258, 1.26, 8, 286, 1.47, 18, 0.72, 0.34], [286, 1.47, 18, 310, 1.26, 9, 0.6, 0.4],
   [277, 0.76, 4, 305, 1.04, 15.5, 0.78, 0.36], [305, 1.04, 15.5, 325, 1.2, 4, 0.67, 0.25],
-  // From the roof one sees between these two into the cloud at the foot of the white peak.
-  [62, 5.5, 2, 70, 4.9, 5.1, 0.64, 0.43], [70, 4.9, 5.1, 84, 4, 1.2, 0.6, 0.38],
-  [73, 6.1, 2, 88, 5.8, 5.4, 0.6, 0.5], [88, 5.8, 5.4, 99, 5.4, 1.5, 0.65, 0.3],
 ]
 /** The same as a shader wants it: from where to where, and how high its two ends are, how steep it falls, how ragged it is. */
 const lines = RIDGES.flatMap(([a, ra, , b, rb]) => [Math.cos(a * RAD) * ra, Math.sin(a * RAD) * ra, Math.cos(b * RAD) * rb, Math.sin(b * RAD) * rb])
@@ -108,7 +105,7 @@ vec3 rills(vec2 p, vec2 across){
   }
   return s.xyz/s.w;
 }
-/** How high it is at a point, in all detail that one sees from here: z of what comes out is how deep in a furrow, -1 to 1. */
+/** Keep the broad slope and the depth of the furrow so the trees follow the same folds as the rock. */
 float ground_(vec2 p, float px, out float furrow, out vec2 slope){
   float e=.05, crest_, rag_, h=massif(p,crest_,rag_);
   vec2 g=vec2(massif(p+vec2(e,0.))-h,massif(p+vec2(0.,e))-h)/e;
@@ -124,7 +121,6 @@ float ground_(vec2 p, float px, out float furrow, out vec2 slope){
     vec3 r=rills(p*often+vec2(17.31,9.17)*float(i+1),across);
     float a=amp*smoothstep(.0,.5,l);
     h+=a*r.x; g+=a*often*r.yz;
-    // Trees stand on the hillside, not on the individual facets of the stone underneath.
     if(i==2) slope=g;
     furrow+=r.x*rest*smoothstep(.0,.5,l)*.5; rest*=.62;
     amp*=.47; often*=2.03;
@@ -138,7 +134,7 @@ float ground_(vec2 p, float px, out float furrow, out vec2 slope){
  * has grass at the foot and a few trees have got a hold again along its sides. */
 float woods(vec2 p, float h, float steep_, float furrow){
   float broken=soft_(p*7.1)+.55*soft_(p*19.)+.3*soft_(p*49.);
-  float limit=.69+.25*soft_(p*1.7)+.14*broken+.2*min(furrow,.2);
+  float limit=.665+.25*soft_(p*1.7)+.14*broken+.22*min(furrow,.2);
   float cut=abs(p.x+.21+.16*p.y+.067*soft_(p*3.1)+.022*broken);
   float slide=(1.-smoothstep(.018,.06,cut+.016*broken))*smoothstep(.18,.39,h)*(1.-smoothstep(-1.2,-.8,p.y));
   return (1.-smoothstep(-.09,.1,h-limit))*(1.-smoothstep(.88,1.55,steep_+.28*broken))
@@ -155,7 +151,7 @@ float spruces(vec2 p, float r, out float own, out vec2 falls){
     float many=k==0?119.:144., here_=k==0?1.-smoothstep(.65,1.4,r):smoothstep(.55,1.1,r);
     if(here_<=0.) continue;
     vec2 q=p*many+float(k)*7.7;
-    q+=.24*vec2(soft_(q*1.91),soft_(q*2.47));
+    q+=.32*vec2(soft_(q*1.91),soft_(q*2.47));
     vec2 i=floor(q), f=q-i;
     for(int j=0;j<9;j++){
       vec2 o=vec2(j%3-1,j/3-1), t=toss(i+o), c=o+t-f;
@@ -249,10 +245,13 @@ void main(){
   float green=(1.-smoothstep(.7,1.15,steep_+.4*soft_(p*8.)))*(1.-smoothstep(-.12,.16,h-line+.12));
   float stuff=mix(rock,.27+.04*soft_(p*14.),green);
   if(wood>.01){
-    vec2 falls;
-    float c=spruces(p,r,own,falls);
+    vec2 falls=vec2(0.);
     float fine=1.-smoothstep(.0016,.005,px);
-    float tuft=soft_(p*93.);
+    float c=0.;
+    if(fine>0.) c=spruces(p,r,own,falls);
+    // A tuft no larger than a point belongs in this panorama. Grain added on the screen
+    // would travel with the lens and need another pair of reads in every picture.
+    float tuft=soft_(p*93.)+.83*(toss(gl_FragCoord.xy).y-.5);
     float w=smoothstep(.12,.68,wood+(.44*own-.22+.3*tuft)*fine);
     // Larch in drifts near the tree line, beech below. The tips get the sky and the light
     // from the side. Where a whole tree fits in one point only the stand should still show.
@@ -326,23 +325,13 @@ vec3 peaked(vec3 c, vec3 d, float px){
   vec4 m=textureLod(around,q,0.), s=textureLod(sunlit,q,0.);
   float there=smoothstep(.1,.4,m.a);
   if(there<=0.) return c;
-  // At the top of the wood the picture is only two or three points across a crown. Break up
-  // the boundary in angles, fixed to the mountain. The grain fades away with the width of a pixel.
-  float needles=0.;
-  if(m.b<.42){
-    float edge=(1.-smoothstep(.23,.42,m.b))*(1.-smoothstep(.0006,.0022,px));
-    vec3 b=textureLod(marks,vec3(x*89.,t*38.,${BLOTS}.),max(log2(px*18000.),0.)).rgb-.5;
-    vec2 shift=vec2(b.g,b.b)*vec2(.00038,.0022)*edge;
-    m=textureLod(around,q+vec3(shift,0.),0.);
-    needles=(b.b+.3*b.r)*edge;
-  }
   float r=${NEAR}*exp(max(max(m.a,there<1.?.8:0.)*2.-1.,0.)*${Math.log(FAR / NEAR).toFixed(6)}), high=t*r;
   vec3 n=vec3(m.r*2.-1.,0.,m.g*2.-1.);
   n.y=sqrt(max(1.-dot(n,n),.02));
   // What it is made of.
   float k=m.b, trees=1.-smoothstep(.18,.34,k);
   vec3 wood=mix(vec3(.009,.021,.018),vec3(.057,.115,.045),smoothstep(.0,.1,k));
-  wood=mix(wood,vec3(.145,.195,.061),smoothstep(.08,.18,k))*(1.+.59*needles);
+  wood=mix(wood,vec3(.145,.195,.061),smoothstep(.08,.18,k));
   vec3 meadow=vec3(.15,.165,.073), snow=vec3(.84,.88,.95);
   vec3 rock=mix(vec3(.085,.084,.092),vec3(.27,.25,.24),smoothstep(.36,.68,k));
   vec3 paint=mix(mix(wood,meadow,smoothstep(.18,.26,k)),mix(rock,snow,smoothstep(.7,.92,k)),smoothstep(.28,.4,k));
@@ -354,10 +343,12 @@ vec3 peaked(vec3 c, vec3 d, float px){
   float l=dot(n,mix(alpTo.xyz,key,trees));
   // Snow is not a wall: light goes into it and comes out round the corner.
   float falls=mix(max(l,0.),smoothstep(-.25,1.,l)*.92,white*.6);
-  // Light the tops as one canopy as well as the separate tufts. At a low sun only an
-  // exposed shoulder catches that second light.
+  // Only an exposed shoulder catches the light on the tips. The larches on the west face
+  // keep their gold a little longer than the deep green below.
   falls*=1.+trees*falls*falls*smoothstep(.1,.4,key.y);
-  vec3 lit=paint*(alpPeak.rgb*sun_*falls+alpPeakSky.rgb*(.62+.38*n.y)+(alpPeak.rgb*.05+alpPeakSky.rgb*.12)*(1.-n.y));
+  vec3 tips=1.+vec3(1.3,.49,.1)*trees*alpSuns.z*smoothstep(.18,.92,falls);
+  vec3 lit=paint*(tips*alpPeak.rgb*sun_*falls+alpPeakSky.rgb*(.62+.38*n.y)
+    +(alpPeak.rgb*.05+alpPeakSky.rgb*.12)*(1.-n.y));
   // Under the moon the individual trees recede into the silhouette of the hill.
   lit=mix(lit,vec3(.065,.077,.099)*alpPeakSky.rgb,trees*discNight.w*.78);
   // Between them and us lies the air: blue in the shade, and towards the sun it is light itself.
@@ -368,11 +359,13 @@ vec3 peaked(vec3 c, vec3 d, float px){
   vec3 seen=mix(lit,air,1.-exp(-thick));
   // The air between the spurs catches more light down in the valley, especially just after sunrise.
   float valley=(smoothstep(.96,1.52,r)+smoothstep(1.5,2.25,r))*(1.-smoothstep(2.8,5.,r));
-  float haze=valley*(.12+.22*alpDeep.w)*exp(-high*1.68);
-  seen=mix(seen,mix(air,alpHollow.rgb,.44),trees*(.019+haze));
+  float haze=valley*(.12+.22*alpDeep.w)*exp(-high*1.68)+.065*smoothstep(4.8,8.,r);
+  // A clearing has the same amount of air in front of it as the wood at its edges.
+  float hills=max(trees,(1.-smoothstep(.69,1.04,high))*(1.-smoothstep(3.,5.,r)));
+  seen=mix(seen,mix(air,alpHollow.rgb,.44),hills*(.019+haze));
   // And no slope is darker or bluer than what stands nearer in the same air (misty, mist.ts): a pine at the edge of the pasture had been paler than the wood behind it.
   float near_air=900./shadeTo.w;
-  near_air=mix(near_air,min(.4,near_air)*.68,trees);
+  near_air=mix(near_air,min(.4,near_air)*.68,hills);
   seen=mix(seen,alpSky(normalize(vec3(d.x,max(d.y,0.)*.35+.02,d.z))),1.-exp(-near_air*near_air*exp(-max(high,0.)*.9)));
   // For all that is fog, how far off the slope is, is asked of a picture sixteen times as coarse: along a slope one tree is twice as far off as the one beside it, and with each tree's own the fog had their tops for an edge and was combed from top to bottom.
   float round_r=(textureLod(around,q-vec3(.006,0.,0.),4.).a+textureLod(around,q,4.).a*2.+textureLod(around,q+vec3(.006,0.,0.),4.).a)*.25;
