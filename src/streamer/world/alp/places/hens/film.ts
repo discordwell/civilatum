@@ -2,7 +2,7 @@ import { add, clamp, dot, mix3, sub, unit, type V3 } from '../../../../deadwatch
 import type { Eye, Site, State } from '../../../types'
 import { COCK_ID, type CockMe } from './cock'
 import { chased, flockOf } from './flock'
-import { EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, RIDGE, ROOF, SOUTH, WINDOW } from './plan'
+import { COCK_AT, EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, RIDGE, ROOF, SOUTH, WINDOW } from './plan'
 
 // The eyes of the fright. Whoever is run after is seen from before or from the side, or one would not see by whom: his own eye is where they are.
 
@@ -52,8 +52,9 @@ export function film(site: Site): void {
     id: 'hens.street', at: [-148, ROOF.ridge + 2, HOUSE.z], half: [13, 3.4, 3], blend: 0.9,
     eye(s, shape, own): Eye | null {
       const { at: [x, y], yaw } = s.ride, deck = ROOF.ridge + RIDGE, { rise = 0 } = (s.cast[COCK_ID] ?? {}) as Partial<CockMe>
-      // When he crows it looks up with him.
-      return s.fall || y < deck - 0.4 || Math.cos(yaw) > -0.6 ? null : { ...own, at: [x + (shape < 1 ? 12 : 9.6), deck + 5.2 - 2 * rise, HOUSE.z + 2.7], aim: [-168, deck + 2.5 + 5.5 * rise, HOUSE.z - 0.9], up: [0, 1, 0], wide: (shape < 1 ? 1.05 : 0.9) + 0.12 * rise, both: true, near: 0 }
+      // The nearer he is to him the more it looks up, and when that one crows it looks up with him.
+      const near = clamp((x - COCK_AT.x - 3) / -9 + 1)
+      return s.fall || y < deck - 0.4 || Math.cos(yaw) > -0.6 ? null : { ...own, at: [x + (shape < 1 ? 12 : 9.6), deck + 5.2 - 2 * rise, HOUSE.z + 2.7], aim: [-168, deck + 2.5 + 0.9 * near + 2.9 * rise, HOUSE.z - 0.9], up: [0, 1, 0], wide: (shape < 1 ? 1.05 : 0.9) + 0.1 * near + 0.07 * rise, both: true, near: 0 }
     },
   })
   // She has him: one sees from below whom he sees.

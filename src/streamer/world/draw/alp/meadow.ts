@@ -19,7 +19,8 @@ import { RUNGS } from './glsl'
 import { stir } from './stir'
 
 /** The slots of the picture of what grows, of the springs, and of the shadow that what grows throws: the soil has its own things where the plants have a free one. */
-const FLORA = 15, STIR = 7, STEMS = { plants: 6, soil: 9 }
+// Not below sixteen: `alpine` has 15 (kit.ts), and a card has room for more pictures than one shader may read.
+const FLORA = 19, STIR = 7, STEMS = { plants: 6, soil: 9 }
 /**
  * What grows near by throws a shadow with its own outline over the path and over itself (made first by Codex, 2026-12-31): metres to each side of a point so far before the eye, how deep, points across at each quality (0: none), and how far apart the tufts of it stand.
  */

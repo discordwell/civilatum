@@ -172,7 +172,7 @@ function* roofs(site: Site): Generator<void, void, void> {
   // Along the ridge two boards, one over the other: the cock's own street. A pole lies on each side of it and holds the uppermost shingles down.
   once(site, 'coop.ridge', [X, ROOF.ridge + 0.4, Z], 0, 0, (s) => {
     const half = (ROOF.east - ROOF.west) / 2 + 0.8, n = 5
-    for (const k of [1, -1]) for (let i = 0; i < n; i++) { const l = half / n, t = 0.16; board(s, { o: [X - half + l * (2 * i + 1) + 0.3 * (dice(i + k) - 0.5), ROOF.ridge + RIDGE - 0.24 - (k > 0 ? 0 : 0.07) + 0.03 * dice(i), Z + k * 0.76], x: [1, 0, 0], y: [0, Math.cos(t), k * Math.sin(t)], z: [0, -k * Math.sin(t), Math.cos(t)] }, { half: [l + 0.25, 0.15, 0.86], seed: 540 + i * 2 + (k > 0 ? 0 : 1), c: mix3(SILVER, GREY, 0.3), every: 1.8, ragged: 0.4 }) }
+    for (const k of [1, -1]) for (let i = 0; i < n; i++) { const l = half / n, t = 0.16; board(s, { o: [X - half + l * (2 * i + 1) + 0.3 * (dice(i + k) - 0.5), ROOF.ridge + RIDGE - 0.24 - (k > 0 ? 0 : 0.07) + 0.03 * dice(i), Z + k * 0.76], x: [1, 0, 0], y: [0, Math.cos(t), k * Math.sin(t)], z: [0, -k * Math.sin(t), Math.cos(t)] }, { half: [l + 0.25, 0.15, 0.86], seed: 540 + i * 2 + (k > 0 ? 0 : 1), c: paler(SILVER, 1.28), every: 1.8, ragged: 0.4 }) }
   }, { seen: 700 })
   for (const [i, [x0, x1, k]] of POLES.entries()) {
     const z = Z + k * POLE.off, y = ROOF.ridge + RIDGE + 0.12, w = between([x0, y, z], [x1, y + 0.04, z])

@@ -15,3 +15,11 @@ it('nobody lays a picture into a slot, or tells a program a whole number, past g
     .map((m) => `${file}:${text.slice(0, m.index).split('\n').length} ${m[0]} take bindTexture, openTexture or Pass.int`)))
   expect(wrong).toEqual([])
 })
+
+it('no two pictures that the ground or a thing of the alp reads at once lie in the same slot', () => {
+  // The growth map and the tiles of stone and earth both had 15: whoever was bound last was read for both, and every path and every bare yard was green (2027-01-01).
+  const slots = Object.values(files).flatMap((text) => [...text.matchAll(/\b(METRES|RELIEF|ALPINE|FLORA|LAPS|WOODY) = (\d+)/g)].map(([, name, n]) => [name!, Number(n)] as const))
+  expect(slots.map(([name]) => name).sort()).toEqual(['ALPINE', 'FLORA', 'LAPS', 'METRES', 'RELIEF', 'WOODY'])
+  // 0 to 3 are the marks and the shadows, 12 is the world from above (paint.ts).
+  expect(new Set([0, 1, 2, 3, 12, ...slots.map(([, n]) => n)]).size).toBe(5 + slots.length)
+})
