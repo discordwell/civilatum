@@ -275,7 +275,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** All that stands still, for one matrix; and crowds, if they are wanted. `what` it is for. */
   /** `soft`: what goes thin is there in some of a pixel's samples and not in others, from now on, or nothing is. */
   const soft = (on: boolean): void => { if (on) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); else gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE) }
-  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass; families?: Programs['families'] }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil' | 'part' | 'zone'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs'; /** What goes thin does so sample by sample. */ thins?: boolean; /** Without the ground and the crown of the tree, or nothing but those. */ ground?: 'without' | 'only' } = {}) {
+  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass; families?: Programs['families'] }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil' | 'part' | 'zone'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs'; /** What goes thin does so sample by sample. */ thins?: boolean; /** Without the ground and the crown of the tree, or nothing but those. */ ground?: 'without' | 'only'; /** The how manieth part of the picture this is (strip.ts), and 0 is all of it. */ nth?: number } = {}) {
     const map = k.map!
     if (piece) eye = piece.eye
     const begin = (p: Pass) => {
@@ -284,7 +284,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.uniformMatrix4fv(p.at('vp'), false, vp)
       dress(p)
     }
-    const dark = what.includes('shadow'), { part, only, thins, ground } = how, last = !part || part.i === part.of - 1, { families } = set
+    const dark = what.includes('shadow'), { part, only, thins, ground, nth = 0 } = how, last = !part || part.i === part.of - 1, { families } = set
     // What goes thin does so sample by sample (surface.ts). On the alp only the rest can, what belongs to no family: of all others the card may ask first who is in front.
     const firm = (on: boolean): void => { if (thins) soft(!on) }
     const frames = (tex: WebGLTexture | null, p = set.copy) => {
@@ -316,7 +316,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       }, of: own ? (f, once) => {
         if (once) how.veil?.(false)
         return own(f, c.frames())
-      } : undefined })
+      } : undefined, panes: what === 'what stands' && much.holes ? nth : undefined })
     }
     if (crowds && ground !== 'only') {
       if (own) own(REST, null)
@@ -423,7 +423,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         const { vp, from } = begins(view, near)
         gl.stencilFunc(gl.EQUAL, i * STRIP, STRIPS)
         gl.depthRange(from, 1)
-        standing('what stands', k, set, vp, view.at, much, true, dress, undefined, planes(i ? cropped(vp, [left, low, right, top]) : vp), { ...how, ground: 'without', zone: { ...zone, nearer: true } })
+        standing('what stands', k, set, vp, view.at, much, true, dress, undefined, planes(i ? cropped(vp, [left, low, right, top]) : vp), { ...how, ground: 'without', nth: i + 1, zone: { ...zone, nearer: true } })
       }
       gl.depthRange(0, 1)
       gl.stencilMask(COVERS)
@@ -496,6 +496,38 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.stencilMask(0xff)
       gl.disable(gl.STENCIL_TEST)
     }
+    // What is fading before him or before the lens, laid over whatever one sees through it like glass: of its many leaves the nearest at each point, and that once. So first how far off they are, and then the colour.
+    if (much.holes) for (const c of [k.map!.copies, k.map!.loose]) for (const [i, strip] of [null, ...(view.strips ?? [])].entries()) if (c.fades(i)) {
+      begin(set.copy)
+      bindTexture(gl, 9, c.frames())
+      set.copy.int('frames', 9)
+      if (strip) {
+        const { vp, from } = begins(view, strip.near)
+        gl.uniformMatrix4fv(set.copy.at('vp'), false, vp)
+        gl.depthRange(from, 1)
+        gl.enable(gl.STENCIL_TEST)
+        gl.stencilMask(0)
+        gl.stencilFunc(gl.EQUAL, (i - 1) * STRIP, STRIPS)
+      }
+      gl.uniform1f(set.copy.at('glass'), 2)
+      gl.colorMask(false, false, false, false)
+      c.glass(set.copy, i, cost)
+      gl.colorMask(true, true, true, false)
+      gl.enable(gl.BLEND)
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+      gl.depthFunc(gl.EQUAL)
+      gl.depthMask(false)
+      c.glass(set.copy, i, cost)
+      gl.depthMask(true)
+      gl.depthFunc(gl.LESS)
+      gl.disable(gl.BLEND)
+      gl.colorMask(true, true, true, true)
+      gl.uniform1f(set.copy.at('glass'), 0)
+      gl.depthRange(0, 1)
+      gl.stencilMask(0xff)
+      gl.disable(gl.STENCIL_TEST)
+    }
+    was('what fades')
     // On the weakest machines the edge that is painted has to do.
     if (set.hem && fine && !wires) for (const part of [null, ...pieces]) {
       const from = part ? k.cuts.carried(view, part) : view
@@ -805,7 +837,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
           const see = planes(leans.vp), px = height / (2 * view.high)
           k.map!.loose.went(p.copy, begin, see, view.at, px, cost)
           k.map!.crowds.went(p.copy, begin, see, view.at, px, cost)
-          k.skin.went(p.skin, begin, leans, height, cost)
+          k.skin.went(p, begin, leans, height, cost)
           if (out('toys')) k.troupe.went(p.toy, begin, cost)
           was('how far they have gone')
         })
@@ -916,7 +948,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       const mixes = later && floats(gl) && !!pace.step(alp).mixes
       if (later) for (const p of k.indoors(set, mixes)) p.ask()
       holds(gl, false)
-      if (mixes) k.steady.ready()
+      if (mixes) {
+        k.steady.ready()
+        k.skin.writes()
+      }
       k.map!.bay.wear(style)
       if (later) {
         yield* together(gl, k.load(turn, true), k.carve(turn), own(k.skin.coats()), own(k.map!.load(true)))
@@ -928,6 +963,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (alp) {
         k.map!.brook?.wear(style)
         k.meadow.tries()
+        k.steady.ready()
+        k.skin.writes()
       } else void k.holed
       yield* together(gl, k.load(turn, alp), ...(alp ? [k.alp().load(turn), k.carve(turn), own(k.skin.coats()), own(k.meadow.load(w))] : []), own(k.map!.load()), own(k.pools.load(w)))
       there.add(k.map!)

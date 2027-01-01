@@ -53,8 +53,18 @@ function* cut(gl: GL, m: Sculpt) {
     gl.vertexAttribPointer(i, n, gl.FLOAT, false, 48, first * 4)
   }
   gl.bindVertexArray(null)
+  /** From which corner to which a kind has its own, his whiskers too. */
+  const spans = {} as Record<Model, readonly [from: number, to: number]>
+  for (const [kind, own] of Object.entries(m.parts) as [Model, { start: number; n: number }][]) {
+    let [from, to] = [Infinity, 0]
+    for (const { start, n } of kind === 'mouse' ? [own, m.whiskers] : [own]) for (let i = start; i < start + n; i++) {
+      from = Math.min(from, m.ix[i]!)
+      to = Math.max(to, m.ix[i]! + 1)
+    }
+    spans[kind] = [from, to]
+  }
   return {
-    parts: m.parts, fronts: m.fronts, whiskers: m.whiskers, vao, fibres, tufts,
+    parts: m.parts, fronts: m.fronts, whiskers: m.whiskers, vao, fibres, tufts, spans, indices, corners: m.used / 12,
     dispose() {
       fibres?.dispose()
       tufts?.dispose()
@@ -98,16 +108,72 @@ export function skin(gl: GL) {
   /** How he was in the picture before, by the frames he comes with (they are written anew in place), and in the how manieth that was. */
   const before = new WeakMap<Float32Array, { kind: Model; frames: Float32Array; n: number }>(), bones = new Float32Array(WENT.bones * 12)
   let pictures = 0, since: WebGLTexture | null = null
+  /**
+   * Where each of his corners is, written down by the card itself as it works them out, in this picture (`of[0]`) and in the one before, the how manieth that was, and two lists of both for it to draw from. His eyes, his nose and his
+   * lips slide over his head as he turns it, for they are where they look best from here (fit.ts): what his bones say of them had torn his face (two strangers, 2027-01-01).
+   */
+  interface Shape { level: number; n: number; of: WebGLBuffer[]; lists: WebGLVertexArrayObject[] }
+  const shapes = new Map<Float32Array, Shape>()
+  let writes: Pass | null = null
+  const writer = (): Pass => (writes ??= pass(gl, FIT, NOTHING, [], ['P']))
+  const undone = ({ of, lists }: Shape): void => { of.forEach((b) => gl.deleteBuffer(b)); lists.forEach((l) => gl.deleteVertexArray(l)) }
+  /** Writes them down for this picture. True: the picture before had them too. */
+  function written(f: Skinned, level: number): Shape | null {
+    const model = stock[level]!, [from, to] = model.spans[f.kind]
+    let it = shapes.get(f.frames)
+    if (!it || it.level !== level) {
+      if (it) undone(it)
+      const of = [0, 1].map(() => {
+        const b = gl.createBuffer()!
+        gl.bindBuffer(gl.ARRAY_BUFFER, b)
+        gl.bufferData(gl.ARRAY_BUFFER, model.corners * 12, gl.DYNAMIC_COPY)
+        return b
+      }), lists = [0, 1].map((k) => {
+        const list = gl.createVertexArray()!
+        gl.bindVertexArray(list)
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, model.indices)
+        for (const i of [0, 1]) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, of[(k + i) % 2]!)
+          gl.enableVertexAttribArray(i)
+          gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 12, 0)
+        }
+        return list
+      })
+      shapes.set(f.frames, (it = { level, n: -1, of, lists }))
+    }
+    const knew = it.n === pictures
+    it.of.reverse()
+    it.lists.reverse()
+    it.n = pictures + 1
+    const w = writer()
+    w.use()
+    posed(w, f)
+    gl.bindVertexArray(model.vao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, null)
+    gl.bindBufferRange(gl.TRANSFORM_FEEDBACK_BUFFER, 0, it.of[0]!, from * 12, (to - from) * 12)
+    gl.enable(gl.RASTERIZER_DISCARD)
+    gl.beginTransformFeedback(gl.POINTS)
+    gl.drawArrays(gl.POINTS, from, to - from)
+    gl.endTransformFeedback()
+    gl.disable(gl.RASTERIZER_DISCARD)
+    gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, null)
+    return knew ? it : null
+  }
   let on: Worn = { wet: 0, dust: 0, chips: 0, snow: 0 }
+
+  /** Tells a program how somebody lies, and what his face does. */
+  function posed(p: Pass, f: Skinned): void {
+    gl.uniformMatrix4fv(p.at('pose[0]'), false, f.frames, 0, 16 * counts[f.kind])
+    // Who is only a head has no chest, and that is where the wind is that whiskers and tufts hang back in.
+    if (counts[f.kind] === 4) gl.uniformMatrix4fv(p.at('pose[4]'), false, NOBODY)
+    gl.uniform4fv(p.at('mien[0]'), f.mien)
+  }
 
   /** `soft`: what is laid over him when he is there: his whiskers and tufts (1), and all his down (2). */
   function draw(p: Pass, f: Skinned, level: number, cost: Counted, soft: 0 | 1 | 2 = 0, through = false, locks = 0) {
     const model = stock[level]!
     const { start, n } = model.parts[f.kind]
-    gl.uniformMatrix4fv(p.at('pose[0]'), false, f.frames, 0, 16 * counts[f.kind])
-    // Who is only a head has no chest, and that is where the wind is that whiskers and tufts hang back in.
-    if (counts[f.kind] === 4) gl.uniformMatrix4fv(p.at('pose[4]'), false, NOBODY)
-    gl.uniform4fv(p.at('mien[0]'), f.mien)
+    posed(p, f)
     gl.bindVertexArray(model.vao)
     const some = (r: { start: number; n: number }) => {
       gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, 4 * r.start)
@@ -263,28 +329,45 @@ export function skin(gl: GL) {
         draw(p, f, px < (ghost ? 300 : 92) || (cost.level >= 2 && px < 240) ? 0 : px > close && !ghost ? 2 : 1, cost, ghost ? 0 : cost.level < 2 ? 2 : 1, !!ghost && px > 60)
       }
     },
+    /** Asks for the program that writes his corners down, so that it is there in time. */
+    writes: (): void => void writer(),
     /** Everybody as he is, with how he was (goes.ts). */
-    went(p: Pass, begin: Begin, view: View, height: number, cost: Counted): void {
-      // First swollen, for his hair; then as he is, for where his foot stands near his cheese the swollen foot had taken a piece of the rind along.
+    went(p: { skin: Pass; live: Pass }, begin: Begin, view: View, height: number, cost: Counted): void {
+      // First swollen, for his hair, as his bones go; then as he is, corner by corner, for where his foot stands near his cheese the swollen foot had taken a piece of the rind along.
       for (const close of [false, true]) for (let i = 0; i < drawn; i++) {
-        const f = figures[i]!, was = before.get(f.frames), n = counts[f.kind]
-        if (f.pale || !was || was.n !== pictures || was.kind !== f.kind) continue
+        const f = figures[i]!, a = f.frames, was = before.get(a), n = counts[f.kind]
+        if (f.pale) continue
+        const size = Math.hypot(a[0]!, a[1]!, a[2]!), px = size * height / (view.high * Math.max(0.01, Math.hypot(a[12]! - view.at[0], a[13]! - view.at[1], a[14]! - view.at[2])))
+        if (px < WENT.least) continue
+        const level = px < 200 ? 0 : 1
+        if (close && n > 1) {
+          const shape = written(f, level)
+          if (!shape) continue
+          begin(p.live, WENT.close)
+          gl.bindVertexArray(shape.lists[0]!)
+          const { parts, whiskers } = stock[level]!
+          for (const r of f.kind === 'mouse' ? [parts.mouse, whiskers] : [parts[f.kind]]) {
+            gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, 4 * r.start)
+            cost.triangles += r.n / 3
+            cost.calls++
+          }
+          continue
+        }
+        if (!was || was.n !== pictures || was.kind !== f.kind) continue
         if (!since) {
           openTexture(gl, (since = gl.createTexture()))
           gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, WENT.bones * 3, 1)
           for (const what of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, what, gl.NEAREST)
         }
-        const a = f.frames, px = Math.hypot(a[0]!, a[1]!, a[2]!) * height / (view.high * Math.max(0.01, Math.hypot(a[12]! - view.at[0], a[13]! - view.at[1], a[14]! - view.at[2])))
-        if (px < WENT.least) continue
-        const size = Math.hypot(a[0]!, a[1]!, a[2]!), swells = close ? 0 : n === 1 ? WENT.cheese : WENT.he
-        begin(p, close ? WENT.close : slackOf(size * swells, size * (n === 1 ? 1 : WENT.half)))
-        gl.uniform1f(p.at('swells_'), swells)
+        const swells = close ? 0 : n === 1 ? WENT.cheese : WENT.he
+        begin(p.skin, close ? WENT.close : slackOf(size * swells, size * (n === 1 ? 1 : WENT.half)))
+        gl.uniform1f(p.skin.at('swells_'), swells)
         for (let b = 0; b < n; b++) backFrom(was.frames, a, b * 16, bones, b * 12)
         openTexture(gl, since)
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n * 3, 1, gl.RGBA, gl.FLOAT, bones, 0)
         bindTexture(gl, 3, since)
-        p.int('since', 3)
-        draw(p, f, px < 200 ? 0 : 1, cost)
+        p.skin.int('since', 3)
+        draw(p.skin, f, level, cost)
       }
     },
     /** This picture is drawn: the next one will ask how everybody was in it. */
@@ -331,6 +414,9 @@ export function skin(gl: GL) {
       dark.dispose()
       gl.deleteTexture(yarn)
       gl.deleteTexture(since)
+      for (const it of shapes.values()) undone(it)
+      shapes.clear()
+      writes?.dispose()
       coat?.locks.dispose()
       gl.deleteTexture(coat?.fur ?? null)
     },
