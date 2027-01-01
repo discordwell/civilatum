@@ -1,67 +1,63 @@
-// Takes the picture one sees where a link to Big Cheese is posted, public/cheese/og.jpg (1200x630), and the one a phone puts on its home screen, icon.png (180x180), from the
-// game itself: he has just looked round, and the title stands behind him. It needs a graphics card. Again after the look of the island or of him has changed:
+// Takes the picture one sees where a link to Big Cheese is posted, public/cheese/og.jpg (1200x630), and the one a phone puts on its home screen, icon.png (180x180), from the finished game itself: the yard at sunrise, and
+// he in it. Again after the look of the alp or of him has changed. It looks through the workbench of Streamer Mode's page, where one may stand where one likes:
 //
-//   VITE_GAME=cheese pnpm vite build --outDir /tmp/cheese && node scripts/og-cheese.mjs /tmp/cheese
-import { createReadStream, existsSync } from 'node:fs'
+//   VITE_GAME=streamer pnpm vite build --outDir /tmp/streamer && node scripts/og-cheese.mjs /tmp/streamer
+//
+// CHROME_BIN: which browser. Without a graphics card (Linux) Mesa's painter draws it, in some minutes.
+import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 
-const [dist, out = fileURLToPath(new URL('../public/cheese/', import.meta.url)), only] = process.argv.slice(2)
-if (!dist) { console.log('og-cheese.mjs <built page> [out folder]'); process.exit(2) }
+const [dist, out = fileURLToPath(new URL('../public/cheese/', import.meta.url))] = process.argv.slice(2)
+if (!dist) { console.log('og-cheese.mjs <built page of Streamer Mode> [out folder]'); process.exit(2) }
+/** Where he stands on the map, and which way he looks; and the two eyes, in metres from his foot: where each stands, what it looks at, how wide it is. */
+const HE = { at: [8, 22.2, 76], yaw: -0.5 }
+const PICTURE = { by: [-7.5, 1.5, 2.5], to: [3, 3.4, -0.6], wide: 0.8 }, FACE = { by: [3.4, 3.1, 2.6], to: [0, 3.35, 0], wide: 0.62 }
+
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2' }
 const server = createServer((q, r) => {
-  const path = join(dist, new URL(q.url, 'http://x').pathname.replace(/\/$/, '/index.html'))
+  let path = join(dist, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/^\/streamer/, ''))
+  if (existsSync(path) && statSync(path).isDirectory()) path = join(path, 'index.html')
   if (!existsSync(path)) return r.writeHead(404).end()
   r.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream' })
   createReadStream(path).pipe(r)
 }).listen(0, '127.0.0.1')
 await new Promise((go) => server.once('listening', go))
-const browser = await chromium.launch({ ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {}), headless: true, args: process.env.GPU_ARGS?.split(' ') ?? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
-/** Without a graphics card: PATIENCE=8, and every wait is so many times as long. */
-const PATIENCE = Number(process.env.PATIENCE ?? 1)
-/** The page's clock goes by our hand, so that it is the same picture every time. */
-const byHand = () => {
-  let [t, waits] = [0, []]
-  window.requestAnimationFrame = (f) => waits.push(f)
-  window.cancelAnimationFrame = () => {}
-  window.pictures = (n) => {
-    for (let i = 0; i < n; i++) {
-      t += 1000 / 60
-      const now = waits
-      waits = []
-      for (const f of now) f(t)
-    }
-  }
-}
-const taken = async (width, height, scale, at, options) => {
-  const page = await (await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale })).newPage()
-  page.setDefaultTimeout(30000 * PATIENCE)
-  await page.addInitScript(byHand)
-  await page.goto(`http://127.0.0.1:${server.address().port}/`)
-  await page.addStyleTag({ content: '#boot, .cheese-buttons, .cheese-hint, .isle-goal { display: none !important }' })
-  await page.waitForFunction(() => { pictures(1); return performance.getEntriesByName('cheese:first').length }, null, { polling: 20 })
-  // The first seconds of whoever comes by a link have only half of the island. Here all of it is waited for, and then he begins again: a rainbow stands behind the title.
-  await page.waitForFunction(() => { pictures(2); return !cheese.world.map.places.some((p) => p.later) }, null, { polling: 20, timeout: 120000 * PATIENCE })
-  await page.keyboard.press('p')
-  await page.evaluate(() => pictures(12))
-  await page.getByRole('button', { name: 'Start again' }).click()
-  await page.getByRole('button', { name: 'Are you sure?' }).click()
-  await page.waitForFunction(() => { pictures(1); return cheese.state().tick < 40 && !document.querySelector('[role=dialog]') }, null, { polling: 20, timeout: 60000 * PATIENCE })
-  // So many ticks of the run: the warming up takes as many pictures as it takes.
-  await page.evaluate((till) => { while (cheese.state().tick < till) pictures(1) }, at)
-  const picture = await page.screenshot(options)
-  await page.close()
-  return picture
-}
+const LAVA = '/usr/share/vulkan/icd.d/lvp_icd.json', lava = process.platform === 'linux' && existsSync(LAVA)
+if (lava) process.env.VK_DRIVER_FILES = process.env.VK_ICD_FILENAMES = LAVA
+const browser = await chromium.launch({ ...(process.env.CHROME_BIN && { executablePath: process.env.CHROME_BIN }), headless: true,
+  args: lava ? ['--use-gl=angle', '--use-angle=vulkan', '--enable-features=Vulkan', '--disable-vulkan-surface', '--ignore-gpu-blocklist', '--enable-gpu'] : ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
 try {
-  const [from, till, step] = only ? only.split(',').map(Number) : [84, 84, 1]
-  for (let at = from; at <= till; at += step) await taken(1200, 630, 1, at, { path: join(out, only ? `og-${at}.jpg` : 'og.jpg'), type: 'jpeg', quality: 90 })
-  // He alone, twice as fine, and made small.
-  const him = await taken(1200, 630, 2, from, { type: 'png', clip: { x: 128, y: 106, width: 306, height: 306 } })
+  const page = await (await browser.newContext({ viewport: { width: 1200, height: 630 } })).newPage()
+  page.setDefaultTimeout(15 * 60000)
+  await page.goto(`http://127.0.0.1:${server.address().port}/streamer/?game=streamer&only=world&play=alp&at=yard.view&still=1&bare=1&mute=1&quality=0&voice=fake&speech=fake&camera=fake`)
+  await page.waitForFunction(() => window.world?.cost().triangles > 0, null, { polling: 500 })
+  const taken = async ({ by, to, wide }, options) => {
+    await page.evaluate(([he, by, to, wide]) => {
+      world.goto(he)
+      world.run(40, '')
+      const s = world.state()
+      // He looks at whoever looks at him.
+      s.act = { kind: 'look', tick: s.tick }
+      world.run(30, '')
+      const at = s.ride.at, off = (d) => at.map((v, i) => v + d[i])
+      world.light({ fine: true })
+      world.look({ at: off(by), aim: off(to), up: [0, 1, 0], wide, on: off([0, 2, 0]), soft: 1 })
+    }, [HE, by, to, wide])
+    // Twice: whoever was not in the picture before is in the next one.
+    for (let i = 0; i < 2; i++) {
+      await page.evaluate(() => world.look('behind'))
+      await page.evaluate(([at, aim, wide, on]) => { const o = world.state().ride.at, off = (d) => o.map((v, i) => v + d[i]); world.look({ at: off(at), aim: off(aim), up: [0, 1, 0], wide, on: off(on), soft: 1 }) }, [by, to, wide, [0, 2, 0]])
+      await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 100)))))
+    }
+    return page.screenshot(options)
+  }
+  await taken(PICTURE, { path: join(out, 'og.jpg'), type: 'jpeg', quality: 90 })
+  const face = await taken(FACE, { type: 'png', clip: { x: 285, y: 0, width: 630, height: 630 } })
   const small = await browser.newPage({ viewport: { width: 180, height: 180 } })
-  await small.setContent(`<body style="margin:0"><img width="180" height="180" style="display:block" src="data:image/png;base64,${him.toString('base64')}">`)
+  await small.setContent(`<body style="margin:0"><img width="180" height="180" style="display:block" src="data:image/png;base64,${face.toString('base64')}">`)
   await small.screenshot({ path: join(out, 'icon.png') })
 } finally {
   await browser.close()
