@@ -134,7 +134,11 @@ const HEADS: Record<Flower, (p: Plant, near: Near) => void> = {
   clock(p, near) {
     stalk(p, near, 0.034, [0.52, 0.5, 0.32], [0.56, 0.52, 0.36])
     dome(p, near, 0.075, 0.07, () => [0.78, 0.74, 0.6])
-    if (near === 2) for (const [x, y, z] of spread(16)) spike(p, [0, 0.02, 0], [x, y, z], 0.42, 0.13, () => [0.8, 0.8, 0.78], { part: 'hair', blunt: true, along: 1, thin: 0.8 })
+    // From across the path and farther: a pale ball with a ragged rim.
+    if (near === 2) {
+      p.sheet((u, v) => { const t = (v - 0.5) * Math.PI; return [Math.cos(u * Math.PI) * 0.33 * Math.cos(t), 0.03 + 0.33 * Math.sin(t), -Math.sin(u * Math.PI) * 0.33 * Math.cos(t)] }, { part: 'petal', net: [6, 4], colour: () => [0.74, 0.74, 0.72], thin: 0.6 })
+      for (const [x, y, z] of spread(18)) spike(p, [x * 0.25, 0.03 + y * 0.25, z * 0.25], [x, y, z], 0.17, 0.07, () => [0.78, 0.78, 0.76], { part: 'petal', along: 1, thin: 0.6 })
+    }
     cup(p, near, 0.075, 0.07, [0.5, 0.5, 0.32])
     if (near < 2) {
       for (let i = 0; i < 8; i++) spike(p, [Math.cos(i * 0.785) * 0.06, -0.03, Math.sin(i * 0.785) * 0.06], [Math.cos(i * 0.785) * 0.45, -0.89, Math.sin(i * 0.785) * 0.45], 0.2, 0.022, () => [0.46, 0.5, 0.26], { part: 'hair', thin: 0.4 })
@@ -228,9 +232,9 @@ for (let i = 0; i < 5; i++) outlined(q, (i / 5) * TAU + seed, bowl(r * (0.96 + 0
   },
   poppy(p, near) {
     stalk(p, near, 0.018, [0.42, 0.5, 0.26])
-    const red = (u: number, v: number): RGB => blend(blend([0.16, 0.03, 0.05], [0.62, 0.1, 0.06], step(0.06, 0.34, v)), [0.7, 0.2, 0.11], v * (1 - Math.abs(u) * 0.5))
+    const red = (u: number, v: number): RGB => blend(blend([0.16, 0.03, 0.05], [0.6, 0.13, 0.09], step(0.06, 0.34, v)), [0.66, 0.23, 0.15], v * (1 - Math.abs(u) * 0.5))
     // Two broad petals outside and two within that stand higher, like silk that has been crumpled.
-    for (let k = 0; k < 4; k++) outlined(p, (k * Math.PI) / 2, bowl(0.6 * (0.97 + 0.03 * k), 0.92, k % 2, [[0, 1, 2, 3, 4, 5, 7], [0, 2, 3, 5, 6], [0, 3, 6]][near]!), [8, 3, 1][near]!, 0.29, near ? 0.03 : 0.1, red, 0.95)
+    for (let k = 0; k < 4; k++) outlined(p, (k * Math.PI) / 2, bowl(0.6 * (0.97 + 0.03 * k), 0.92, k % 2, [[0, 1, 2, 3, 4, 5, 7], [0, 1, 2, 3, 5, 7], [0, 3, 6]][near]!), [8, 4, 1][near]!, 0.29, near ? 0.06 : 0.1, red, 0.95)
     if (near < 2) {
       dome(p, 1, 0.075, 0.15, (v) => blend([0.34, 0.42, 0.2], [0.44, 0.48, 0.28], v), 0, 'seed')
       const n = near ? 9 : 24
@@ -286,6 +290,59 @@ for (let i = 0; i < 5; i++) outlined(q, (i / 5) * TAU + seed, bowl(r * (0.96 + 0
     if (near === 0) ring(p, near, 12, 0.1, 0.41, 0.034, { lift: 0.42, droop: 0.34, colour: violet, seed: 18, blunt: 0.7, y: 0.012 })
     dome(p, near, 0.15, 0.08, (v) => blend([0.84, 0.52, 0.05], [0.84, 0.68, 0.1], v))
     if (near < 2) for (let i = 0; i < 8; i++) leaf(p, near, i < 5 ? 0 : 0.2 * (i - 4), i * 1.4, 0.85 - i * 0.05, 0.12, { spoon: 1, rise: 0.55, hang: 0.4, colour: [0.32, 0.45, 0.22] })
+  },
+  // Its trumpet is longer than its stalk, and of a blue one does not believe.
+  gentian(p, near) {
+    stalk(p, near, 0.03, [0.3, 0.44, 0.16], [0.34, 0.4, 0.2])
+    for (let i = 0; i < (near === 2 ? 3 : 6); i++) leaf(p, near, 0.02, i * 1.05 + 0.4, 0.5, 0.15, { rise: 0.12, hang: 0.06, fold: 0.3, spoon: 0.4, colour: [0.24, 0.42, 0.13] })
+    const long = 0.92, f = (u: number, v: number): P3 => {
+      const t = u * Math.PI, five = 0.5 + 0.5 * Math.cos(t * 5), small = 0.5 + 0.5 * Math.cos(t * 5 + Math.PI), open = step(0.72, 1, v)
+      const r = 0.05 + 0.13 * step(0, 0.7, v) + open * (0.2 * five + 0.09 * small), y = long * (Math.min(v, 0.78) / 0.78) + open * (0.05 - 0.1 * five)
+      return [Math.cos(t) * r, y - 0.12, Math.sin(t) * r]
+    }
+    p.sheet(f, { part: 'petal', net: [[30, 15, 5][near]!, [8, 4, 2][near]!], colour: (u, v) => {
+      const five = 0.5 + 0.5 * Math.cos(u * Math.PI * 5)
+      return v < 0.72 ? blend([0.2, 0.26, 0.3], [0.04, 0.08, 0.56], step(0.05, 0.6, v) * (0.6 + 0.4 * five)) : blend([0.03, 0.05, 0.62], [0.06, 0.16, 0.8], step(0.72, 1, v))
+    }, thin: 0.7 })
+    if (near === 0) {
+      dome(p, near, 0.05, 0.06, () => [0.8, 0.82, 0.7], 0.5)
+      for (let i = 0; i < 5; i++) spike(p, [0, 0, 0], [Math.cos(i * 1.257) * 0.34, 0.94, Math.sin(i * 1.257) * 0.34], 0.42, 0.05, () => [0.2, 0.32, 0.14], { part: 'leaf', thin: 0.3 })
+    }
+  },
+  // White felt, and in the middle of the star a few small yellow heads.
+  edelweiss(p, near) {
+    const felt: RGB = [0.8, 0.82, 0.76]
+    stalk(p, near, 0.028, [0.52, 0.58, 0.46], [0.62, 0.66, 0.56])
+    for (let i = 0; i < (near === 2 ? 2 : 6); i++) leaf(p, near, 0.03 + 0.12 * i, i * 2.4, 0.42 - 0.03 * i, 0.055, { rise: 0.5, hang: 0.2, fold: 0.3, colour: [0.52, 0.6, 0.44] })
+    ring(p, near, 6, 0.07, 0.52, 0.12, { lift: 0.06, droop: 0.1, blunt: 0.4, tip: 0.35, fold: 0.16, colour: (_: number, v: number) => blend([0.72, 0.76, 0.62], felt, step(0, 0.4, v)) })
+    ring(p, near, 6, 0.06, 0.36, 0.1, { lift: 0.1, droop: 0.05, y: 0.03, turn: 0.52, blunt: 0.4, tip: 0.35, fold: 0.16, colour: () => felt })
+    if (near < 2) for (let i = 0; i < 6; i++) {
+      const [x, z] = i ? [Math.cos(i * 1.257) * 0.105, Math.sin(i * 1.257) * 0.105] : [0, 0], q = i ? 0.05 : 0.07
+      p.sheet((u, v) => { const t = u * Math.PI, a = v * 1.5; return [x + Math.cos(t) * Math.cos(a) * q, 0.06 + Math.sin(a) * q * 1.2, z + Math.sin(t) * Math.cos(a) * q] }, { part: 'heart', net: near ? [4, 1] : [8, 3], colour: (_, v) => blend([0.66, 0.66, 0.5], [0.76, 0.64, 0.2], v), thin: 0.1 })
+    }
+  },
+  // A cushion as firm as a stone, and all over it small pink stars.
+  campion(p, near) {
+    const r = 1.05, high = 0.42
+    p.sheet((u, v) => { const t = u * Math.PI, a = v * 1.57, q = r * (1 + 0.08 * Math.sin(t * 3) + 0.05 * Math.sin(t * 7)); return [Math.cos(t) * Math.cos(a) * q, Math.sin(a) * high - 0.1, Math.sin(t) * Math.cos(a) * q] }, { part: 'leaf', at: 0, net: [[20, 10, 6][near]!, [5, 3, 1][near]!], colour: (u, v) => blend([0.15, 0.27, 0.08], [0.33, 0.48, 0.16], v * 0.7 + 0.3 * Math.abs(Math.sin(u * 40 + v * 23))), thin: 0.1 })
+    const d = dice(41), many = [46, 26, 9][near]!
+    for (let i = 0; i < many; i++) {
+      const t = d() * TAU, q = Math.sqrt(d()) * 0.93, x = Math.cos(t) * q * r, z = Math.sin(t) * q * r, y = Math.sqrt(1 - q * q) * high - 0.1 + 0.05, k = 0.085 + 0.03 * d(), turn = d() * TAU
+      if (near) { p.sheet((u, v) => [x + u * k, y + 0.015, z + (v * 2 - 1) * k], { part: 'petal', at: 0, net: [1, 1], colour: [0.78, 0.3, 0.5], thin: 0.5, faces: () => [0, 1, 0] }); continue }
+      for (let j = 0; j < 5; j++) p.sheet(outward({ turn: turn + j * 1.257, along: (v) => [v * k, 0.02 * v], wide: (v) => k * 0.4 * Math.sin(Math.min(1, v * 1.15) * 2.6), from: [x, y, z] }), { part: 'petal', at: 0, net: [1, 2], colour: (_, v) => blend([0.6, 0.2, 0.36], [0.84, 0.4, 0.6], v), thin: 0.6 })
+    }
+  },
+  // Thick leaves in a rose, green with red tips, and small ones round their mother.
+  houseleek(p, near) {
+    const rose = (x: number, z: number, r: number, turn: number): void => {
+      const many = [26, 14, 6][near]!
+      for (let i = 0; i < many; i++) {
+        const k = 1 - i / many, long = r * (0.3 + 0.7 * k), up = 0.9 - 0.75 * k
+        p.sheet(outward({ turn: turn + i * 2.4, along: (v) => [long * v * (1 - 0.25 * up), r * 0.12 + long * v * up + 0.12 * r * v * v], wide: (v) => r * 0.2 * Math.sin(Math.min(1, 0.25 + v) * 2.5) * (1 - v ** 4), fold: 0.42, from: [x, -0.03, z] }), { part: 'leaf', at: 0, net: near ? [2, 2] : [2, 5], colour: (_, v) => blend(blend([0.36, 0.5, 0.26], [0.46, 0.6, 0.34], v), [0.5, 0.16, 0.13], step(0.6, 1, v)), thin: 0.35 })
+      }
+    }
+    rose(0, 0, 0.62, 0)
+    for (const [x, z, r] of [[0.8, 0.2, 0.36], [-0.55, 0.62, 0.32], [-0.4, -0.72, 0.38], [0.45, -0.66, 0.24]] as const) rose(x, z, r, x * 5)
   },
 }
 
@@ -345,10 +402,13 @@ const EARS: Record<Exclude<Other, keyof typeof LITTER>, (p: Plant, near: Near) =
       trefoil(p, near, 0, to, 0.15 + 0.07 * roll(), roll() * TAU, 0.05)
     }
   },
-  // A cushion: many small stars that point outwards.
+  // A cushion of three humps, close as velvet: short stars that stand so near to one another that one sees no ground between them.
   moss(p, near) {
-    p.sheet((u, v) => { const a = (v * Math.PI) / 2; return [Math.cos(u * Math.PI) * 0.42 * Math.cos(a), 0.2 * Math.sin(a) - 0.02, -Math.sin(u * Math.PI) * 0.36 * Math.cos(a)] }, { part: 'seed', net: [[12, 7, 5][near]!, [4, 2, 1][near]!], colour: (_, v) => blend([0.16, 0.24, 0.07], [0.3, 0.42, 0.1], v), at: 0, thin: 0.2 })
-    if (near < 2) for (const [i, [x, y, z]] of spread(near ? 46 : 150, 0, 0.5).entries()) spike(p, [x * 0.41, y * 0.19 - 0.02, z * 0.35], [x * 0.5, 0.75, z * 0.5], (near ? 0.11 : 0.075) * (0.8 + 0.4 * ((i * 0.37) % 1)), near ? 0.026 : 0.014, (_, v) => blend([0.26, 0.38, 0.09], [0.52, 0.6, 0.17], v), { part: 'hair', at: 0, along: 1, thin: 0.6 })
+    const roll = dice(63)
+    for (const [ox, oz, k] of [[0, 0, 1], [0.34, 0.12, 0.68], [-0.2, 0.3, 0.58]].slice(0, near === 2 ? 1 : 3) as [number, number, number][]) {
+      p.sheet((u, v) => { const a = (v * Math.PI) / 2; return [ox + Math.cos(u * Math.PI) * 0.36 * k * Math.cos(a), 0.15 * k * Math.sin(a) - 0.02, oz - Math.sin(u * Math.PI) * 0.32 * k * Math.cos(a)] }, { part: 'hair', net: [[10, 6, 5][near]!, [3, 2, 1][near]!], colour: (_, v) => blend([0.2, 0.29, 0.08], [0.36, 0.48, 0.13], v), at: 0, thin: 0.3 })
+      if (near < 2) for (const [x, y, z] of spread(Math.round((near ? 80 : 300) * k), 0, 0.5)) spike(p, [ox + x * 0.35 * k, y * 0.145 * k - 0.02, oz + z * 0.31 * k], [x * 0.6 + (roll() - 0.5) * 0.5, 0.7, z * 0.6 + (roll() - 0.5) * 0.5], (near ? 0.08 : 0.07) * (0.6 + 0.8 * roll()), near ? 0.016 : 0.008, (_, v) => blend([0.3, 0.42, 0.1], [0.5, 0.6, 0.18], v), { part: 'hair', at: 0, along: 1, thin: 0.7 })
+    }
   },
 }
 
@@ -372,12 +432,13 @@ const LITTER: Record<'stone' | 'litter', (p: Plant, near: Near) => void> = {
 }
 
 /** How a kind stands: metres from one to the next where it is densest, how high it is (from, to), how much of the wind it takes, where its head looks (up, to the sun, any way), and how large its head is where it stands far off. */
-export interface Kind { id: Flower | Other; draw: (p: Plant, near: Near) => void; apart: number; tall: readonly [number, number]; limp: number; looks: readonly [up: number, sun: number, any: number] }
+export interface Kind { id: Flower | Other; draw: (p: Plant, near: Near) => void; apart: number; tall: readonly [number, number]; limp: number; looks: readonly [up: number, sun: number, any: number]; /** Its finest net is drawn from so many times as far: it is large. */ fine?: number }
 const kind = (id: Flower, apart: number, tall: readonly [number, number], limp: number, looks: Kind['looks']): Kind => ({ id, draw: HEADS[id], apart, tall, limp, looks })
 const other = (id: Other, apart: number, tall: readonly [number, number], limp: number): Kind => ({ id, draw: { ...EARS, ...LITTER }[id], apart, tall, limp, looks: [1, 0, 0.2] })
 export const KINDS: readonly Kind[] = [
   kind('daisy', 0.62, [1.2, 1.9], 0.5, [1, 0.75, 0.5]), kind('clover', 0.95, [1.7, 3], 0.5, [1, 0.15, 0.35]), kind('dandelion', 1.5, [1.6, 3.4], 0.6, [1, 0.6, 0.35]), kind('clock', 1.9, [2.3, 3.5], 0.22, [1, 0, 0.2]),
   kind('buttercup', 1.05, [3.4, 6], 1, [1, 0.45, 0.5]), kind('bellflower', 1.05, [2.6, 4.6], 0.9, [1, 0, 0.1]), kind('yarrow', 1.7, [4.2, 6.6], 0.6, [1, 0.1, 0.15]), kind('plantain', 1.1, [2.6, 4.6], 0.8, [1, 0, 0.12]),
-  kind('poppy', 1.5, [4.4, 7], 1.1, [1, 0.7, 0.6]), kind('cornflower', 1.4, [4.4, 6.8], 0.9, [1, 0.45, 0.5]), kind('sorrel', 1.7, [5.4, 8], 0.8, [1, 0, 0.1]), kind('aster', 0.85, [1.3, 2.4], 0.4, [1, 0.8, 0.45]),
+  { ...kind('poppy', 1.5, [4.4, 7], 1.1, [1, 0.7, 0.6]), fine: 2 }, kind('cornflower', 1.4, [4.4, 6.8], 0.9, [1, 0.45, 0.5]), kind('sorrel', 1.7, [5.4, 8], 0.8, [1, 0, 0.1]), kind('aster', 0.85, [1.3, 2.4], 0.4, [1, 0.8, 0.45]),
+  kind('gentian', 0.95, [0.35, 0.6], 0.15, [1, 0.3, 0.35]), kind('edelweiss', 0.95, [1.1, 1.8], 0.35, [1, 0.5, 0.4]), kind('campion', 1.9, [1, 1], 0, [1, 0, 0]), kind('houseleek', 1.7, [1, 1], 0, [1, 0, 0]),
 ]
-export const EARED: readonly Kind[] = [other('panicle', 0.72, [5, 9], 1.2), other('timothy', 1.35, [4.6, 7.8], 0.9), other('quaking', 1.5, [3, 5], 1.2), other('straw', 1.9, [4, 7], 0.8), other('trefoil', 0.36, [1, 1], 0), other('moss', 1.1, [1, 1], 0), other('stone', 2.3, [1, 1], 0), other('litter', 3.4, [1, 1], 0)]
+export const EARED: readonly Kind[] = [other('panicle', 0.72, [5, 9], 1.2), other('timothy', 1.35, [4.6, 7.8], 0.9), other('quaking', 1.5, [3, 5], 1.2), other('straw', 3, [4, 7], 0.8), other('trefoil', 0.36, [1, 1], 0), other('moss', 1.1, [1, 1], 0), other('stone', 2.3, [1, 1], 0), other('litter', 3.4, [1, 1], 0)]

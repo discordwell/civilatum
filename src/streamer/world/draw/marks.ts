@@ -3,6 +3,7 @@
 import { scraps } from './scraps'
 import { STUFF } from '../types'
 import { breath, openTexture, type GL } from './gpu'
+import { blot, rolling } from '../land/blots'
 
 /** Points on a side of a tile. */
 const SIZE = 512
@@ -10,13 +11,6 @@ type Ctx = CanvasRenderingContext2D
 /** Three pictures in one: dark strokes in red, light ones in green. */
 const DARK = '#f00', LIGHT = '#0f0'
 type Dice = () => number
-
-const rolling = (seed: number): Dice => () => {
-  seed = (seed + 0x6d2b79f5) | 0
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-}
 
 /** Draws it again beyond each edge it may cross, so that the tiles fit. `reach` in points. */
 function wrapped(c: Ctx, x: number, y: number, reach: number, draw: () => void) {
@@ -136,21 +130,11 @@ const MARKS: readonly Mark[] = [
   { id: 'blots', seed: 13, *draw(c) {
     // Smooth hills and valleys in each colour, for everything that must not look even.
     const rows = c.createImageData(SIZE, SIZE)
-    const layers = [4, 9, 23]
-    // For each a coarse one and one twice as fine.
-    const lattice = layers.map((n, k) => [n, n * 2].map((m) => Array.from({ length: m * m }, rolling(m * 77 + k))))
-    const at = (g: number[], n: number, x: number, y: number) => {
-      const xi = Math.floor(x), yi = Math.floor(y)
-      const u = x - xi, v = y - yi
-      const [a, b] = [u * u * (3 - 2 * u), v * v * (3 - 2 * v)]
-      const p = (i: number, j: number) => g[((j % n) + n) % n * n + ((i % n) + n) % n]!
-      return (p(xi, yi) * (1 - a) + p(xi + 1, yi) * a) * (1 - b) + (p(xi, yi + 1) * (1 - a) + p(xi + 1, yi + 1) * a) * b
-    }
+    const at = [0, 1, 2].map((k) => blot(k as 0))
     const due = breath()
     for (let y = 0; y < SIZE; y++) {
       for (let x = 0; x < SIZE; x++) for (let k = 0; k < 3; k++) {
-        const n = layers[k]!, u = (x / SIZE) * n, v = (y / SIZE) * n
-        const value = at(lattice[k]![0]!, n, u, v) * 0.68 + at(lattice[k]![1]!, n * 2, u * 2, v * 2) * 0.32
+        const value = at[k]!(x / SIZE, y / SIZE)
         rows.data[(y * SIZE + x) * 4 + k] = Math.min(255, Math.max(0, (value - 0.5) * 1.35 * 255 + 128))
         rows.data[(y * SIZE + x) * 4 + 3] = 255
       }

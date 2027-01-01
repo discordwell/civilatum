@@ -27,7 +27,7 @@ export function Fit({ text, most, className = 'big' }: { text: string; most: num
   const fitted = useRef('')
   useBeforePaint(() => {
     const el = ref.current
-    const room = el?.closest('.sm-place, .tm-log')
+    const room = el?.closest('.sh-slip, .sm-place, .tm-log')
     if (!el || !room) return
     // Its own width too: in a log it changes as the words beside your face do.
     const key = (): string => [text, most, room.clientWidth, room.clientHeight, el.clientWidth].join()

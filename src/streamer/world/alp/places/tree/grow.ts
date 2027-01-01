@@ -1,6 +1,6 @@
 import { hash } from '../../../land/noise'
 import { SPRAY } from '../../flora/leaves'
-import { add, along, axis, BELL, clamp, dot, FOOT, FORK, GIVES, GREAT, LIMBS, longOf, offSwing, sub, topAt, unit, type Limb, type V3 } from './plan'
+import { add, along, axis, BELL, bitAt, clamp, FOOT, FORK, GIVES, GREAT, LIMBS, longOf, LOW, OVER, offSwing, sub, unit, type Limb, type V3 } from './plan'
 
 // How the tree grows: from its limbs towards the light. Wherever leaves are to be hangs a point; every branch grows a step towards the points that are nearest to it, and a point that has been reached is gone. That makes the forks of a real
 // tree, and it fills the crown as somebody has composed it: in clouds of leaves with sky between them, bare and dark inside. Worked out once, while the page loads.
@@ -32,7 +32,7 @@ export function grownNow(): Grown {
 }
 
 /** Where leaves want to be. */
-function clouds(roll: () => number): V3[] {
+function* clouds(roll: () => number): Generator<void, V3[]> {
   const out: V3[] = [], mids: V3[] = [], { at: [cx, cy, cz], wide, up, down } = CROWN
   // The clouds: on the outside of the crown, none too near to another.
   for (let i = 0; i < 4000 && mids.length < 104; i++) {
@@ -44,7 +44,11 @@ function clouds(roll: () => number): V3[] {
     if (offSwing(p) < 2 || mids.some((m) => Math.hypot(m[0] - p[0], (m[1] - p[1]) * 1.25, m[2] - p[2]) < 8.2)) continue
     mids.push(p)
   }
+  // And one round the end of each limb that reaches farther than the crown.
+  for (const l of LIMBS) mids.push(add(l.at.at(-1)!, l === BELL ? [-1.5, 1.5, -1] : [0, 0.5, 0]), ...(l === LOW ? [20, 12, 5].map((d) => add(bitAt(l, longOf(l) - d).at, [0, 2.5, d % 2 ? 2 : -2])) : []))
+  yield
   for (const m of mids) {
+    if (mids.indexOf(m) % 8 === 7) yield
     const r = 4.8 + 3.2 * roll(), n = Math.round(r * r * 1.15)
     for (let i = 0; i < n; i++) {
       const a = roll() * Math.PI * 2, s = roll() * 2 - 1, q = Math.sqrt(1 - s * s), k = r * roll() ** 0.45
@@ -58,10 +62,10 @@ function clouds(roll: () => number): V3[] {
 /** Metres to where nothing may grow, below 0 in it: where the swing flies, over the limb he rides on, and round the trunk where his road is. */
 function free(p: V3): number {
   let off = offSwing(p)
-  for (const { at, r } of along(BELL)) {
-    const d = sub(p, at)
-    if (d[1] < -0.6 || d[1] > 5.6 + r) continue
-    off = Math.min(off, Math.hypot(d[0], d[2]) - 1.9)
+  if (p[0] > -195 && p[0] < -149 && p[1] > 60 && p[1] < 86) for (const { at, r } of along(BELL)) {
+    const up = p[1] - at[1]
+    if (up < -0.6 || up > 5.6 + r) continue
+    off = Math.min(off, Math.hypot(p[0] - at[0], p[2] - at[2]) - 1.9)
   }
   const h = p[1] - FOOT[1]
   if (h < FORK + 4) { const o = axis(h); off = Math.min(off, Math.hypot(p[0] - o[0], p[2] - o[2]) - 9.5) }
@@ -82,45 +86,56 @@ export function* grow(): Generator<void, Grown> {
       last = put(b.at, last)
       thick.set(last, b.r)
       if (l === BELL) nodes[last]!.gives = clamp((b.d - end + GIVES) / GIVES)
+      // The bough with the bell goes along with it, a third as far.
+      if (l === OVER) nodes[last]!.gives = 0.58 * clamp(b.d / longOf(l)) ** 1.2
       d += STEP
     }
   }
   LIMBS.forEach(first)
-  let wants = clouds(roll)
+  const wants = yield* clouds(roll)
   yield
-  /** For each point the branch that is nearest to it, and how far that is. */
-  const near = wants.map(() => ({ who: -1, far: Infinity }))
-  const look = (from: number): void => {
-    for (let i = 0; i < wants.length; i++) for (let k = from; k < nodes.length; k++) {
-      const [a, b] = [wants[i]!, nodes[k]!.at], far = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
-      if (far < near[i]!.far) near[i] = { who: k, far }
+  /** For each point the branch that is nearest to it, and how far that is, squared. In plain numbers: it is asked twenty million times. */
+  let many = wants.length
+  const px = Float64Array.from(wants, (p) => p[0]), py = Float64Array.from(wants, (p) => p[1]), pz = Float64Array.from(wants, (p) => p[2]), who = new Int32Array(many).fill(-1), away = new Float64Array(many).fill(Infinity)
+  const look = function* (from: number): Generator<void> {
+    const n = nodes.length - from, x = new Float64Array(n), y = new Float64Array(n), z = new Float64Array(n)
+    for (let k = 0; k < n; k++) [x[k], y[k], z[k]] = nodes[from + k]!.at
+    for (let i = 0; i < many; i++) {
+      let [best, d] = [who[i]!, away[i]!]
+      const [a, b, c] = [px[i]!, py[i]!, pz[i]!]
+      for (let k = 0; k < n; k++) { const e = (a - x[k]!) ** 2 + (b - y[k]!) ** 2 + (c - z[k]!) ** 2; if (e < d) { d = e; best = from + k } }
+      who[i] = best
+      away[i] = d
+      if (i % 400 === 399) yield
     }
   }
-  look(0)
-  yield
-  for (let round = 0; round < 60 && wants.length; round++) {
+  yield* look(0)
+  for (let round = 0; round < 60 && many; round++) {
     const pull = new Map<number, [number, number, number, number]>()
-    for (let i = 0; i < wants.length; i++) {
-      const { who, far } = near[i]!
-      if (who < 0 || far > SEES + round * 0.7) continue
-      const d = sub(wants[i]!, nodes[who]!.at), p = pull.get(who) ?? [0, 0, 0, 0]
-      p[0] += d[0] / far; p[1] += d[1] / far; p[2] += d[2] / far; p[3]++
-      pull.set(who, p)
+    for (let i = 0; i < many; i++) {
+      const far = Math.sqrt(away[i]!), one = who[i]!
+      if (far > SEES + round * 0.7) continue
+      const { at } = nodes[one]!, p = pull.get(one) ?? [0, 0, 0, 0]
+      p[0] += (px[i]! - at[0]) / far; p[1] += (py[i]! - at[1]) / far; p[2] += (pz[i]! - at[2]) / far; p[3]++
+      pull.set(one, p)
     }
+    yield
     const from = nodes.length
-    for (const [who, [x, y, z, n]] of pull) {
-      const { at, from: was } = nodes[who]!, went = was >= 0 ? unit(sub(at, nodes[was]!.at)) : ([0, 1, 0] as V3)
+    let done = 0
+    for (const [one, [x, y, z, n]] of pull) {
+      if (++done % 120 === 0) yield
+      const { at, from: was } = nodes[one]!, went = was >= 0 ? unit(sub(at, nodes[was]!.at)) : ([0, 1, 0] as V3)
       // Towards them, a little the way it came, never quite straight, and what is thin hangs.
       const go = unit([x / n + went[0] * 0.45 + (roll() - 0.5) * 0.5, y / n + went[1] * 0.35 + (roll() - 0.5) * 0.5 + 0.02, z / n + went[2] * 0.45 + (roll() - 0.5) * 0.5])
       const to = add(at, go, STEP * (0.8 + 0.4 * roll()))
-      if (kids[who]! > 3 || free(to) < 0) continue
-      const k = put(to, who)
-      nodes[k]!.gives = nodes[who]!.gives
+      if (kids[one]! > 3 || free(to) < 0) continue
+      const k = put(to, one)
+      nodes[k]!.gives = nodes[one]!.gives
     }
     if (nodes.length === from) break
-    look(from)
-    const left = wants.map((_, i) => near[i]!.far > THERE)
-    for (let i = left.length - 1; i >= 0; i--) if (!left[i]) { wants[i] = wants.at(-1)!; near[i] = near.at(-1)!; wants.pop(); near.pop() }
+    yield* look(from)
+    // What has been reached is gone; the last one takes its place.
+    for (let i = many - 1; i >= 0; i--) if (away[i]! <= THERE * THERE) { many--; px[i] = px[many]!; py[i] = py[many]!; pz[i] = pz[many]!; who[i] = who[many]!; away[i] = away[many]! }
     yield
   }
 
@@ -152,7 +167,7 @@ export function* grow(): Generator<void, Grown> {
   const at: number[] = []
   for (const [i, n] of nodes.entries()) {
     if (n.r > 0.13 || n.from < 0) continue
-    const p = nodes[n.from]!, go = unit(sub(n.at, p.at)), tip = n.next < 0, many = tip ? 3 : 2
+    const p = nodes[n.from]!, go = unit(sub(n.at, p.at)), tip = n.next < 0, many = tip ? 3 : roll() < 0.42 ? 2 : 1
     for (let k = 0; k < many; k++) {
       const u = tip && !k ? 1 : roll(), out = unit([roll() - 0.5, roll() * 0.75 - 0.2, roll() - 0.5])
       const o: V3 = [p.at[0] + (n.at[0] - p.at[0]) * u, p.at[1] + (n.at[1] - p.at[1]) * u, p.at[2] + (n.at[2] - p.at[2]) * u]
@@ -160,11 +175,11 @@ export function* grow(): Generator<void, Grown> {
       if (free(add(o, way, 1)) < 0.2) continue
       at.push(...o, p.limp + (n.limp - p.limp) * u, ...way, 0.84 + 0.34 * roll(), n.gives, 1, hash(i, k, 9))
     }
-    if (i % 400 === 0) yield
+    if (i % 150 === 0) yield
   }
   const sprays = Float32Array.from(at)
   yield* open(sprays)
-  kept = { nodes, chains, sprays, apples: apples(nodes, roll) }
+  kept = { nodes, chains, sprays, apples: yield* apples(nodes, roll) }
   return kept
 }
 
@@ -183,14 +198,15 @@ function* open(s: Float32Array): Generator<void> {
       sum += Math.exp(-deep * 0.24)
     }
     s[i + 9] = sum / ways.length
-    if (i % (SPRAY * 500) === 0) yield
+    if (i % (SPRAY * 150) === 0) yield
   }
 }
 
 /** Under which twigs apples hang: where one sees them, never two in one place, and beside the way to the bell. */
-function apples(nodes: readonly Node[], roll: () => number): V3[] {
+function* apples(nodes: readonly Node[], roll: () => number): Generator<void, V3[]> {
   const out: V3[] = [], way = along(BELL).filter((b) => b.d > 12), side = along(GREAT)
-  for (const n of nodes) {
+  for (const [i, n] of nodes.entries()) {
+    if (i % 700 === 699) yield
     if (out.length >= 110) break
     if (n.r > 0.1 || n.next >= 0) continue
     const low = n.at[1] < 90, by = Math.min(...way.map((b) => Math.hypot(...sub(b.at, n.at)))), beside = by < 8 || side.some((b) => Math.hypot(...sub(b.at, n.at)) < 5)
@@ -201,4 +217,3 @@ function apples(nodes: readonly Node[], roll: () => number): V3[] {
   }
   return out
 }
-export { dot, topAt }

@@ -382,7 +382,7 @@ function coin(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): voi
   // Flat it needs more room than on its edge.
   const [x, , z] = aside(w, near, before(w, near, it.at, [it.at[0] + ahead[0] * a.v * DT + dx + hx * near_, it.at[1], it.at[2] + ahead[2] * a.v * DT + dz + hz * near_]), it.q, r.radius).at
   const ground = groundAt(w, near, x, it.at[1] + 0.3, z)
-  const water = waterAt(w, x, z)
+  const water = waterAt(w, x, z, it.at[1])
   const afloat = water !== null && (!ground || water - 0.2 > ground.y)
   const floor = afloat ? water - 0.35 + 0.05 * Math.sin(s.tick * 0.09) : (ground?.y ?? it.at[1] - 1)
   const h = hubHeight(a.lean) * r.radius

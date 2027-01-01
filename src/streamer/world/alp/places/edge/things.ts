@@ -14,7 +14,7 @@ const WOOD = { c: SILVER, end: RINGS, stuff: ALP.beam, cut: ALP.cut } as const
 /** The bench: a plank on two stumps, and it looks to the south. */
 export const SEAT = { x0: -43.7, x1: -17, z: 217.4, y: 21.1 } as const
 /** The rail: from the end of the bench over the gap to the cross. A little lower in its middle. */
-export const RAIL: readonly V3[] = [[SEAT.x0 + 0.6, SEAT.y + 0.1, SEAT.z], [-50, 20.92, 217.4], [-57.5, 20.8, 217.4], [-65, 21, 217.4], [-72.6, 21.75, 217.4]]
+export const RAIL: readonly V3[] = [[SEAT.x0 + 0.6, SEAT.y - 0.36, SEAT.z], [-49, 20.6, 217.4], [-57.5, 20.62, 217.4], [-65, 21, 217.4], [-72.6, 21.75, 217.4]]
 const THICK = 0.5, APART = 0.47
 export const CROSS: V3 = [-76.2, 20.6, 216.3]
 export const BELL: V3 = [-72.4, 28, 217.1]
@@ -22,24 +22,26 @@ export const BELL: V3 = [-72.4, 28, 217.1]
 /** Lichen sits on the side the rain comes from. */
 const weathered = (n: number) => (_u: number, _v: number, p: V3, d: V3): RGB => mul(mix3(SILVER, LICHEN, 0.75 * rise(0.2, 0.6, hills(p[0] * 0.8 + n, p[2] * 0.8 + p[1] * 0.5, n)) * rise(-0.1, 0.6, d[1] - d[0] * 0.4)), 1 + 0.12 * hills(p[0] * 0.4, p[1] * 0.5 + n, n + 1))
 
+/** Where the root comes out of the ground, on the way to the edge. */
+export const ROOT: V3 = [0.7, 16.8, 189.5]
 export function* stands(site: Site): Generator<void, void, void> {
   const { x0, x1, z, y } = SEAT, ground = (x: number, pz: number): number => site.land(x, pz)
   for (const [k, n] of [[-1, 71], [1, 72]] as const) piece(site, [x0, y - 0.42, z + k * 1.5], [x1, y - 0.42 + 0.04 * k, z + k * 1.44], { ...WOOD, high: 0.42, wide: 1.4, n, square: 8, bow: 0.06, floor: 'wood' })
   for (const x of [x0 + 4.4, x1 - 5]) for (const k of [-1, 1]) piece(site, [x + 0.4 * k, ground(x, z) - 1, z + k * 2.1], [x + 0.1 * k, y - 0.7, z + k * 1.3], { ...WOOD, high: 0.62, wide: 0.6, n: 73 + k, square: 3 })
   yield
   // A stone that has always lain there, as high as the seat; somebody had put the bench beside it for that.
-  const S: V3 = [x1 + 6.6, ground(x1 + 6.6, z - 3.4), z - 3.4]
+  const S: V3 = [x1 + 5.4, ground(x1 + 5.4, z - 1.6), z - 1.6]
   site.draw((s) => {
-    const high = y - 0.42 - S[1]
+    const high = y - 0.27 - S[1]
     skin(s, 30, 16, (u, v) => {
       const a = u * 2 * Math.PI, r = v, k = 1 + 0.16 * Math.sin(a * 2 + 1) + 0.1 * Math.sin(a * 3.1) + 0.08 * hills(Math.cos(a) * 2, Math.sin(a) * 2, 95)
-      const px = Math.cos(a) * r * 7.4 * k, pz = Math.sin(a) * r * 6 * k
-      return [S[0] + px, S[1] - 1.4 + (high + 1.4) * (1 - 0.12 * r * r - 0.88 * rise(0.7, 1.05, r)) - 0.03 + 0.1 * hills(px * 0.5, pz * 0.5, 96) * rise(0, 0.4, r) - (r > 0.7 ? 0.25 * hills(px * 0.9, pz * 0.9, 97) : 0), S[2] + pz]
+      const px = Math.cos(a) * r * 11 * k, pz = Math.sin(a) * r * 7.4 * k
+      return [S[0] + px, S[1] - 1.4 + (high + 1.4) * (1 - rise(0.78, 1.06, r)) - 0.03 + 0.06 * hills(px * 0.5, pz * 0.5, 96) - (r > 0.85 ? 0.25 * hills(px * 0.9, pz * 0.9, 97) : 0), S[2] + pz]
     }, { c: (_u, _v, p, d) => mul(mix3(ROCK, LICHEN, 0.6 * rise(0.25, 0.7, hills(p[0] * 0.6, p[2] * 0.6 + p[1] * 0.4, 98)) * rise(0.1, 0.8, d[1])), 1 + 0.16 * hills(p[0] * 0.7, p[2] * 0.7 + p[1], 99)), stuff: ALP.rock })
   }, { solid: true, floor: 'stone', seen: 420 })
   // And a root of the pine that stood here once: up over it.
   const foot: V3 = [0, ground(0, 194) + 0.1, 194], up = (x: number, u: number, pz: number): V3 => [x, foot[1] + (y - 1.02 - foot[1]) * u, pz]
-  const line = flowing([[1, foot[1] - 2.2, 188.5], [0.5, foot[1] - 0.85, 192], up(-0.4, 0.13, 197), up(-1.8, 0.38, 202.4), up(-4.6, 0.7, 207.6), up(-8.9, 0.96, 212.2), up(-14.4, 1.01, 215.6), [-18.4, y - 1.9, 216.6], [-21.6, y - 5, 216.2]], 5)
+  const line = flowing([[1, foot[1] - 2.2, 188.5], [0.5, foot[1] - 0.85, 192], up(-0.4, 0.13, 197), up(-1.8, 0.38, 202.4), up(-4.6, 0.76, 207.6), up(-8.9, 1, 212.2), up(-14.4, 1.01, 215.6), [-18.4, y - 1.9, 216.6], [-21.6, y - 5, 216.2]], 5)
   thing(site, 'edge.root', [0, 0, 0], 0, {
     draw(s) {
       cord(s, line, (u) => 1.25 - 0.45 * u + 0.12 * Math.sin(u * 23), weathered(3), ALP.beam, 14)

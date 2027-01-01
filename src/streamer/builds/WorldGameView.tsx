@@ -29,6 +29,7 @@ const LOADING: Record<TitleBuild, string> = {
   mouseGame: 'Deleting everything',
   bigCheeseBeta: 'Putting the island back',
   bigCheese: 'Putting the island back',
+  alp: 'The sun is coming up',
 }
 const FAILED = 'It did not load. Reload the page: you go on from here.'
 

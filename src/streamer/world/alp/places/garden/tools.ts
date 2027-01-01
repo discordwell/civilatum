@@ -1,0 +1,109 @@
+import { ball, dice, mix3, turned, WORLD, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { mix, rise } from '../../../land/noise'
+import { narrow } from '../../../ride/narrow'
+import type { Prop, Rail, Site } from '../../../types'
+import { sheet } from '../../grown'
+import { ALP } from '../../stuff'
+import { GREY, hewn, pole } from '../hut/timber'
+import { berry, carrot, lay } from './fruit'
+import { AHEAD, CAN, dir, ground, on, put, RIGHT } from './lay'
+import { lettuce, stalk } from './leaves'
+
+// What has been left lying: the can that has rusted through, a spade in the ground, a basket with what is for lunch, and twine.
+
+const ZINC: RGB = [0.5, 0.52, 0.53], DARK: RGB = [0.3, 0.31, 0.32], RUST: RGB = [0.34, 0.17, 0.08]
+const turnedAlong = (s: Sink, profile: readonly (readonly [x: number, r: number])[], c: RGB, round: number, bits: number, ragged = 0): void => {
+  const n = (profile.length - 1) * bits
+  sheet(s, (u, v) => {
+    const f = v * (profile.length - 1), i = Math.min(profile.length - 2, Math.floor(f)), k = f - i, a = u * Math.PI, [p, q] = [profile[i]!, profile[i + 1]!]
+    let [x, r] = [mix(p[0], q[0], k), mix(p[1], q[1], k)]
+    // It has been dropped more than once; and where it stood in the wet its foot has gone in pieces.
+    r *= 1 + 0.012 * Math.sin(a * 3 + x) + 0.02 * Math.exp(-(((x - 4.6) / 1.1) ** 2)) * Math.max(0, Math.cos(a - 1))
+    x -= ragged * rise(0.93, 1, v) * (0.5 + 0.5 * Math.sin(a * 7 + 1) + 0.6 * Math.sin(a * 17) * 0.5)
+    return [x, Math.sin(a) * r, Math.cos(a) * r]
+  }, { kind: 'tin', net: [round, n], round: true, c: (_, v) => mix3(c, RUST, 0.7 * rise(0.86, 1, v)) })
+}
+/** The can: x from the middle of its mouth to its foot, which is not there any more. */
+function can(s: Sink, far: boolean): void {
+  const { long, r } = CAN, m = far ? 16 : 46
+  turnedAlong(s, [[0.02, r + 0.02], [-0.1, r + 0.16], [0.08, r + 0.24], [0.26, r + 0.1], [1.5, r + 0.12], [1.62, r + 0.24], [1.8, r + 0.24], [1.92, r + 0.12], [5.6, r + 0.14], [5.72, r + 0.26], [5.9, r + 0.26], [6.02, r + 0.14], [long, r + 0.16]], ZINC, m, 1, 1.1)
+  turnedAlong(s, [[0.02, r + 0.02], [2.4, r], [5, r], [long - 0.05, r + 0.05]], DARK, m, far ? 1 : 3, 1.1)
+  const tin = (points: V3[], w: (u: number) => number, round = 12): void => stalk(s, points, w, ZINC, { round: far ? 6 : round, bits: far ? 1 : 3, kind: 'tin' })
+  // Its spout stands up into the air with the rose at its end, stayed by a rod; its handle has gone into the earth on the other side.
+  const out = (x: number, y: number, z = 0): V3 => [x, y * 0.86 - z * 0.5, y * 0.5 + z * 0.86]
+  tin([out(5.5, r - 0.3), out(4.4, r + 1.5), out(2.6, r + 4), out(1, r + 6.3)], (u) => mix(0.98, 0.4, u ** 0.7), 18)
+  tin([out(1.05, r + 6.2), out(0.8, r + 6.6), out(0.45, r + 7.15)], (u) => mix(0.42, 1.25, u ** 1.4), 20)
+  sheet(s, (u, v) => { const a = u * Math.PI, q = v * 1.25, o = out(0.45 - 0.16 * (1 - v * v), r + 7.15 + 0.28 * (1 - v * v)), d = 0.52; return [o[0] + Math.cos(a) * q * 0.83, o[1] + Math.cos(a) * q * d * 0.86 - Math.sin(a) * q * 0.5, o[2] + Math.cos(a) * q * d * 0.5 + Math.sin(a) * q * 0.86] }, { kind: 'tin', net: [far ? 8 : 20, far ? 1 : 4], round: true, c: DARK })
+  tin([out(0.3, r + 0.1), out(1.1, r + 2.6), out(1.75, r + 4.9)], () => 0.13, 7)
+  tin([[1.7, r * 0.72, -r * 0.72], [1.2, r * 0.95 + 1.6, -r * 0.7 - 1.7], [3.4, r + 1.9, -r - 1.4], [5.4, r * 0.75 + 0.5, -r * 0.7 - 0.7], [5.7, r * 0.7, -r * 0.7]], () => 0.24, 9)
+}
+/** What he rolls on in there, and bumps into: its lower half, and the rest of it round him. */
+function hollow(s: Sink): void {
+  const { long, r } = CAN
+  for (const inside of [true, false]) sheet(s, (u, v) => { const a = u * Math.PI, q = r + (inside ? 0 : 0.22); return [-0.1 + (long - 0.6) * v, Math.sin(a) * q, Math.cos(a) * q] }, { kind: 'tin', net: [20, 3], round: true, c: DARK, flip: inside })
+}
+export const canYaw = Math.atan2(-dir(CAN.ds, 0, CAN.dt)[2], dir(CAN.ds, 0, CAN.dt)[0])
+/** A point of its axis, x metres from its mouth. */
+export const inCan = (x: number, up = 0): V3 => { const [px, pz] = on(CAN.s + CAN.ds * x, CAN.t + CAN.dt * x), y0 = ground(CAN.s, CAN.t); return [px, y0 + CAN.r - 0.25 + up - 0.045 * x, pz] }
+
+/** Through it: in at the mouth, round a little on its wall, and out over the rim of its foot, which somebody has trodden on: it is bent up. */
+export const THROUGH: Rail = {
+  id: 'garden.can', kind: 'tube', reach: 2.7, speed: 1.5, push: 12.5, floor: 'metal',
+  points: [[-1.2, 0, 0], [0.4, 0.1, 0], [2, 0.12, 0.32], [4, 0.12, 0.3], [5.6, 0.06, -0.1], [7, 0.24, 0], [8.1, 0.66, 0]].map(([x, up, side]) => { const p = inCan(x!, up! - CAN.r), d = dir(-CAN.dt, 0, CAN.ds); return [p[0] + d[0] * side!, p[1], p[2] + d[2] * side!] as V3 }),
+}
+
+/** A spade: its blade is in the ground to the tread. It is as high as a tower. */
+function spade(s: Sink): void {
+  // x goes up.
+  pole(s, turned([10.6, 0, 0], 0), { half: 7.2, r: [0.36, 0.3], c: [0.5, 0.4, 0.28], seed: 3, crook: 0.12, knots: 0, sides: 10, every: 2.4 })
+  hewn(s, { o: [18.3, 0, 0], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] }, { half: [1.05, 0.3, 0.3], c: [0.54, 0.44, 0.31], seed: 5, e: 0.24, rough: 0.02, every: 0.7 })
+  for (const side of [1, -1]) stalk(s, [[16.9, 0, side * 0.12], [17.5, 0, side * 0.62], [18.2, 0, side * 0.86]], () => 0.26, [0.5, 0.4, 0.28], { round: 8, bits: 3, kind: 'husk' })
+  sheet(s, (u, v) => { const x = mix(3.9, -1.2, v), w = 1.42 * (1 - 0.1 * v); return [x + 0.12 * (1 - u * u), 0.1 + 0.26 * (1 - u * u), u * w] }, { kind: 'tin', net: [8, 6], c: (_, v) => mix3([0.36, 0.34, 0.32], RUST, 0.5 + 0.4 * Math.sin(v * 9)) })
+  sheet(s, (u, v) => { const x = mix(3.9, -1.2, v), w = 1.42 * (1 - 0.1 * v); return [x + 0.12 * (1 - u * u), 0.02 + 0.26 * (1 - u * u), -u * w] }, { kind: 'tin', net: [8, 6], c: RUST })
+  stalk(s, [[3.4, 0.25, 0], [4.6, 0.12, 0], [6.2, 0, 0]], (u) => mix(0.26, 0.42, u), [0.36, 0.34, 0.32], { round: 10, bits: 2, kind: 'tin' })
+  for (const side of [1, -1]) hewn(s, { o: [3.92, 0.12, side * 0.95], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] }, { half: [0.46, 0.2, 0.05], c: RUST, seed: 7 + side, stuff: ALP.iron, endStuff: ALP.iron, e: 0.03, rough: 0.02, every: 1 })
+}
+
+const WICKER: RGB = [0.5, 0.36, 0.2]
+/** A basket, woven from willow, seven metres long; its foot is the origin. */
+function basket(s: Sink, far: boolean): void {
+  const wall = (h: number): number => 0.84 + 0.2 * h - 0.05 * h * h, A = 3.3, B = 2.45, H = 2.9
+  if (far) { sheet(s, (u, v) => { const a = u * Math.PI, k = wall(v * 1.2); return [Math.cos(a) * A * k, v * H, Math.sin(a) * B * k] }, { kind: 'sacking', net: [16, 3], round: true, c: WICKER }) }
+  else {
+    const N = 20
+    for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, p = (h: number): V3 => { const k = wall(h * 1.2); return [Math.cos(a) * A * k, h * H, Math.sin(a) * B * k] }; stalk(s, [p(0), p(0.5), p(1.04)], () => 0.09, [0.44, 0.31, 0.17], { round: 5, bits: 1, kind: 'husk' }) }
+    // Each rod goes before one stake and behind the next, and the one over it the other way round.
+    for (let j = 0; j < 13; j++) { const h = (j + 0.6) / 13; stalk(s, Array.from({ length: N * 2 + 1 }, (_, i): V3 => { const a = (i / N) * Math.PI, k = wall(h * 1.2), q = (i % 2 ? 0 : (i / 2 + j) % 2 ? 0.13 : -0.13); return [Math.cos(a) * (A * k + q), h * H + 0.02 * dice(i + j * 60), Math.sin(a) * (B * k + q)] }), () => 0.105, mix3(WICKER, [0.62, 0.48, 0.28], dice(j * 3)), { round: 4, bits: 1, kind: 'husk' }) }
+    for (const [h, r] of [[1.03, 0.2], [0.02, 0.17]] as const) stalk(s, Array.from({ length: 29 }, (_, i): V3 => { const a = (i / 28) * Math.PI * 2, k = wall(h * 1.2); return [Math.cos(a) * A * k, h * H + 0.07 * (i % 2), Math.sin(a) * B * k] }), () => r, WICKER, { round: 7, bits: 2, kind: 'husk' })
+  }
+  for (const z of [-0.14, 0.14]) stalk(s, Array.from({ length: 13 }, (_, i): V3 => { const a = (i / 12) * Math.PI; return [Math.cos(a) * A * 1.02, H + 3.7 * Math.sin(a) - 0.4, z + 0.12 * Math.sin(i * 2.2)] }), () => 0.17, WICKER, { round: far ? 4 : 7, bits: far ? 1 : 2, kind: 'husk' })
+}
+/** What lies in it: strawberries, carrots, a head of salad. */
+function lunch(s: Sink, near: 0 | 1 | 2): void {
+  const some = (draw: (t: Sink) => void, at: V3, yaw: number, nod: number, roll: number, size = 1): void => { const t = new (s.constructor as new () => Sink)(); draw(t); lay(s, t, at, yaw, nod, roll, size) }
+  some((t) => lettuce(t, near === 0 ? 1 : 2, { seed: 7 }), [-1.35, 2, 0.1], 0.4, 0.1, 0.25, 0.86)
+  for (let i = 0; i < (near === 2 ? 9 : 19); i++) { const a = i * 2.4, q = 0.36 * Math.sqrt(i + 0.4), r = 0.42 + 0.1 * dice(i); some((t) => berry(t, near === 0 && i < 6 ? 0 : near === 0 ? 1 : 2, r, i + 60, dice(i * 3) < 0.15 ? 0.8 : 1), [1.35 + Math.cos(a) * q, 2.95 - q * q * 0.12 + 0.1 * dice(i), Math.sin(a) * q * 1.15], i * 2.1, 1.1 + 1.4 * dice(i + 9), 1.2 * (dice(i + 4) - 0.5)) }
+  for (let i = 0; i < 3; i++) some((t) => carrot(t, near === 0 ? 1 : 2, i + 21), [0.15 + i * 0.12, 3 + 0.25 * i, 1.6 - i * 0.6], Math.PI / 2 + 0.25 * (i - 1), -1.25, 0.1 * i, 0.8)
+}
+const BASKET: Prop = { id: 'garden.basket', floor: 'wood', plain: 32, between: { upto: 80, draw: (s) => { basket(s, true); lunch(s, 1) } }, seen: 320, draw: (s) => { basket(s, false); lunch(s, 0) }, far: (s) => { basket(s, true); lunch(s, 2) }, solid: (s) => sheet(s, (u, v) => { const a = u * Math.PI; return [Math.cos(a) * 3.2, v * 3, Math.sin(a) * 2.4] }, { kind: 'tin', net: [12, 1], round: true, c: WICKER }) }
+
+/** A ball of twine, with its end lying about. */
+function twine(s: Sink): void {
+  const c: RGB = [0.58, 0.48, 0.32]
+  ball(s, { ...WORLD, o: [0, 1.02, 0] }, [0.98, 0.98, 0.98], [0.4, 0.32, 0.2], ALP.rope, 14)
+  for (let j = 0; j < 9; j++) { const [p, q] = [j * 0.62, 0.6 + 0.5 * Math.sin(j * 2.1)]; for (let k = -2; k <= 2; k++) stalk(s, Array.from({ length: 14 }, (_, i): V3 => { const a = (i / 13) * Math.PI * 2, h = k * 0.13, r = Math.sqrt(1.07 - h * h), [x, y, z] = [Math.cos(a) * r, h, Math.sin(a) * r], [y1, z1] = [y * Math.cos(q) - z * Math.sin(q), y * Math.sin(q) + z * Math.cos(q)]; return [x * Math.cos(p) - z1 * Math.sin(p), 1.03 + y1, x * Math.sin(p) + z1 * Math.cos(p)] }), () => 0.065, mix3(c, [0.7, 0.6, 0.42], dice(j * 5 + k)), { round: 3, bits: 1, kind: 'husk' }) }
+  stalk(s, [[0.7, 0.3, 0.5], [1.3, 0.08, 0.6], [2.2, 0.07, -0.2], [3.1, 0.07, 0.4], [4.2, 0.07, 1.4], [4.9, 0.07, 0.7]], () => 0.065, c, { round: 5, bits: 4, kind: 'husk' })
+}
+
+export function* tools(site: Site): Generator<void, void, void> {
+  const mouth = inCan(0)
+  site.put({ id: 'garden.can', floor: 'metal', plain: 60, seen: 400, draw: (s) => can(s, false), far: (s) => can(s, true), solid: hollow }, mouth[0], mouth[2], { y: mouth[1], abs: true, yaw: canYaw, tilt: [0, -0.045] })
+  site.rail(THROUGH)
+  const mid = inCan(CAN.long / 2)
+  narrow({ x: mid[0], z: mid[2], yaw: canYaw, wide: CAN.r * 1.7, long: CAN.long, low: 3.6 })
+  yield
+  { const p = put(-6.5, 16.6); site.put({ id: 'garden.spade', floor: 'wood', seen: 420, draw: spade, solid: (s) => { hewn(s, turned([8, 0, 0], 0), { half: [10, 0.4, 0.4], c: GREY, seed: 1, every: 20 }); hewn(s, turned([1.6, 0.1, 0], 0), { half: [2.3, 0.2, 1.4], c: GREY, seed: 1, every: 5 }) } }, p[0], p[2], { y: p[1] - 0.6, abs: true, yaw: RIGHT + 0.5, tilt: [0.05, Math.PI / 2 - 0.13] }) }
+  { const p = put(-46.4, -8.2); site.put(BASKET, p[0], p[2], { y: p[1] - 0.1, abs: true, yaw: AHEAD + 0.9, tilt: [0.03, 0.02] }) }
+  yield
+  { const p = put(-28.6, 7.4); site.put({ id: 'garden.twine', seen: 140, plain: 26, floor: 'cloth', draw: twine, far: (s) => ball(s, { ...WORLD, o: [0, 1.02, 0] }, [1.06, 1.06, 1.06], [0.52, 0.43, 0.29], ALP.rope, 10), solid: (s) => ball(s, { ...WORLD, o: [0, 1, 0] }, [1, 1, 1], GREY, ALP.rope, 8) }, p[0], p[2], { y: p[1], abs: true, yaw: 1 }) }
+}

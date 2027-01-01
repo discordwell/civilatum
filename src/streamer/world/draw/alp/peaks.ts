@@ -15,15 +15,15 @@ const RAD = Math.PI / 180
 type Ridge = readonly [a: number, ra: number, ea: number, b: number, rb: number, eb: number, steep: number, ragged: number]
 const RIDGES: readonly Ridge[] = [
   // The one everybody would draw: four edges that lean together, and a shoulder to each side.
-  [80, 10, 18, 80.6, 9.6, 15.2, 2.5, 0.2], [80, 10, 18, 76.2, 10.3, 11, 2.3, 0.35], [80, 10, 18, 84.8, 10.5, 12, 2.3, 0.35], [80.6, 9.6, 15.2, 83, 8, 6.4, 1.9, 0.4], [80, 10, 18, 79, 11.8, 11, 2, 0.3],
+  [80, 10, 18, 80.6, 9.6, 15.2, 2.5, 0.42], [80, 10, 18, 76.2, 10.3, 11, 2.3, 0.45], [80, 10, 18, 84.8, 10.5, 12, 2.3, 0.45], [80.6, 9.6, 15.2, 83, 8, 6.4, 1.9, 0.4], [80, 10, 18, 79, 11.8, 11, 2, 0.3],
   [76.2, 10.3, 11, 71, 11.5, 8.4, 1.6, 0.8], [71, 11.5, 8.4, 66.5, 12.5, 9.8, 1.9, 0.6], [66.5, 12.5, 9.8, 61, 14, 5.4, 1.5, 0.8], [84.8, 10.5, 12, 90, 11.4, 9.2, 1.6, 0.7], [90, 11.4, 9.2, 95, 12, 11.2, 1.8, 0.7], [95, 12, 11.2, 103, 13, 6.2, 1.4, 0.7],
   // Before the sun: low, far, one behind the other, and a gap where it comes up.
   [8, 26, 4.4, 17, 28, 5.6, 1.1, 0.7], [17, 28, 5.6, 27, 30, 3.4, 1, 0.7], [27, 30, 3.4, 36, 33, 1.7, 0.8, 0.6], [44, 33, 1.8, 52, 30, 3.6, 0.9, 0.6], [52, 30, 3.6, 60, 27, 2.4, 0.9, 0.6],
   [20, 17, 2.3, 31, 18, 1.3, 0.7, 0.5], [47, 19, 1.4, 59, 17, 2.5, 0.7, 0.5],
   // Hills with woods on them that stand out of the clouds like islands.
-  [2, 4.6, 5.2, 9, 5.4, 3.2, 0.7, 0.4], [9, 5.4, 3.2, 16, 6.4, 1, 0.5, 0.4], [50, 6.6, 0.9, 60, 6, 2.6, 0.45, 0.5], [60, 6, 2.6, 72, 6.4, 1.9, 0.45, 0.5], [72, 6.4, 1.9, 84, 6.8, 2.9, 0.5, 0.5], [84, 6.8, 2.9, 94, 7, 1.2, 0.45, 0.5], [66, 4.4, 0.5, 74, 4.1, 1.5, 0.35, 0.4], [74, 4.1, 1.5, 82, 4.6, 0.4, 0.35, 0.4], [100, 5.4, 1.1, 110, 5, 3.9, 0.55, 0.4], [110, 5, 3.7, 119, 5.8, 1.4, 0.55, 0.4],
+  [2, 4.6, 5.2, 9, 5.4, 3.2, 0.7, 0.4], [9, 5.4, 3.2, 16, 6.4, 1, 0.5, 0.4], [49, 6.6, 1, 60, 6, 3.3, 0.5, 0.6], [60, 6, 3.3, 72, 6.4, 2.3, 0.5, 0.6], [72, 6.4, 2.3, 85, 6.8, 4, 0.55, 0.6], [85, 6.8, 4, 96, 7, 1.6, 0.5, 0.6], [65, 4.4, 0.6, 73, 4.1, 2.1, 0.4, 0.5], [73, 4.1, 2.1, 82, 4.6, 0.5, 0.4, 0.5], [100, 5.4, 1.1, 110, 5, 3.9, 0.55, 0.4], [110, 5, 3.7, 119, 5.8, 1.4, 0.55, 0.4],
   // The great white one in the south-west, with ice down to the clouds.
-  [120, 17, 6.4, 131, 16, 10.2, 0.95, 0.4], [131, 16, 10.2, 145, 15.5, 13.1, 0.95, 0.3], [145, 15.5, 13.1, 159, 16, 10.6, 0.95, 0.35], [159, 16, 10.6, 169, 17, 6.6, 1, 0.5], [145, 15.5, 13.1, 141, 12.4, 5.5, 0.9, 0.3], [159, 16, 10.6, 156, 12.6, 4, 0.9, 0.35],
+  [120, 17, 6.4, 131, 16, 10.2, 0.95, 0.16], [131, 16, 10.2, 145, 15.5, 13.1, 0.95, 0.1], [145, 15.5, 13.1, 159, 16, 10.6, 0.95, 0.14], [159, 16, 10.6, 169, 17, 6.6, 1, 0.5], [145, 15.5, 13.1, 141, 12.4, 5.5, 0.9, 0.3], [159, 16, 10.6, 156, 12.6, 4, 0.9, 0.35],
   [169, 17, 6.6, 178, 19, 8.2, 1.2, 0.7], [178, 19, 8.2, 187, 20, 5.8, 1.1, 0.7], [187, 20, 5.8, 196, 20, 9.4, 1.3, 0.6], [196, 20, 9.4, 206, 19, 5.6, 1.2, 0.7], [206, 19, 5.6, 214, 17, 7.4, 1.2, 0.7], [214, 17, 7.4, 224, 15, 5, 1.1, 0.6],
   // The mountain the alp lies on.
   [221, 5.6, 13.5, 232, 5.2, 24, 1.5, 0.6], [232, 5.2, 24, 246, 5.2, 29, 1.7, 0.7], [246, 5.2, 29, 262, 5.4, 38.5, 1.9, 0.6], [262, 5.4, 38.5, 276, 5.5, 32, 1.8, 0.7], [276, 5.5, 32, 291, 5.3, 28.5, 1.7, 0.8], [291, 5.3, 28.5, 306, 5.4, 20, 1.5, 0.7],
@@ -56,10 +56,10 @@ float ridged(vec2 p){ float s=0., a=.5, w=1.; for(int i=0;i<4;i++){ float n=1.-a
 const float FALLS_=1.9;
 float falls_(float top_, float by){ return top_*pow(max(1.-by/(top_*FALLS_),0.),FALLS_); }
 /** The great shapes: the highest of all ridges here. */
-float massif(vec2 p, out float crest_){
+float massif(vec2 p, out float crest_, out float rag_){
   // No edge of a mountain is straight.
   vec2 q=p+.32*vec2(soft_(p*.55+3.1),soft_(p*.55+9.7))+.1*vec2(soft_(p*1.9+1.7),soft_(p*1.9+5.3));
-  float h=-.3; crest_=0.;
+    float h=-.3; crest_=0.; rag_=.6;
   for(int i=0;i<MANY;i++){
     vec4 s=LINE[i], k=HOW[i];
     vec2 ab=s.zw-s.xy, o=q-s.xy;
@@ -68,21 +68,21 @@ float massif(vec2 p, out float crest_){
     if(d*k.z>top_*FALLS_) continue;
     float along=t*l+float(i)*7.3, mid=t*(1.-t)*4.;
     // Between its two ends a ridge sags and has teeth.
-    top_*=1.-.1*mid+(.13*soft_(vec2(along*1.1,float(i)))+.055*soft_(vec2(along*3.3,float(i)+.5)))*k.w*min(mid*3.,1.);
+    top_*=1.-.1*mid+(.13*soft_(vec2(along*1.1,float(i)))+.03*soft_(vec2(along*3.3,float(i)+.5)))*k.w*min(mid*3.,1.);
     float m=falls_(top_,d*k.z), e=clamp(.5+.5*(h-m)/.05,0.,1.);
-    crest_=mix(m/top_,crest_,e);
+    crest_=mix(m/top_,crest_,e); rag_=mix(k.w,rag_,e);
     h=mix(m,h,e)+.05*e*(1.-e);
   }
   float r=max(length(p),1e-3);
   // The slope behind the pasture, up to the foot of its own walls.
   // (How far round from the north; an arc tangent has a seam there on some machines.)
   float n=acos(clamp(-p.y/r,-1.,1.)), up=.01+.33*(r-.42)+.065*(r-.42)*(r-.42)+(.09*soft_(p*1.3)+.04*soft_(p*3.1))*smoothstep(.5,1.4,r);
-  h=max(h,mix(-.3,up,(1.-smoothstep(.62,1.02,n+.08*soft_(p/r*3.+r*.7)))*(1.-smoothstep(3.4,5.,r))));
+  h=max(h,mix(-.3,up,(1.-smoothstep(.5,1.38,n+.12*soft_(p/r*3.+r*.7)+.1*soft_(p*2.3)))*(1.-smoothstep(3.4,5.,r))));
   // Far behind all of them, the others.
   h=max(h,(ridged(p*.085+4.)*3.3-.75)*smoothstep(30.,46.,r)*(.8+.35*soft_(p*.03)));
   return h;
 }
-float massif(vec2 p){ float c; return massif(p,c); }
+float massif(vec2 p){ float c, r; return massif(p,c,r); }
 /** Water runs down and makes furrows, and smaller ones into those: waves whose crests run downhill, each point of a loose grid with its own. The height, and how that grows. */
 vec3 rills(vec2 p, vec2 across){
   vec2 i=floor(p), f=p-i;
@@ -96,11 +96,11 @@ vec3 rills(vec2 p, vec2 across){
 }
 /** How high it is at a point, in all detail that one sees from here: z of what comes out is how deep in a furrow, -1 to 1. */
 float ground_(vec2 p, float px, out float furrow){
-  float e=.05, crest_, h=massif(p,crest_);
+  float e=.05, crest_, rag_, h=massif(p,crest_,rag_);
   vec2 g=vec2(massif(p+vec2(e,0.))-h,massif(p+vec2(0.,e))-h)/e;
   furrow=0.;
   // The crest itself they leave whole.
-  float amp=.17*smoothstep(.02,1.1,h)*(1.-.66*smoothstep(.76,1.,crest_)), often=1.35, rest=1.;
+  float amp=.17*(.22+1.2*min(rag_,.65))*smoothstep(.02,1.1,h)*(1.-.84*smoothstep(.74,.97,crest_)), often=1.35, rest=1.;
   for(int i=0;i<7;i++){
     if(1./often<px*2.5) break;
     float l=length(g);
@@ -118,7 +118,7 @@ float ground_(vec2 p, float px, out float furrow){
   return h;
 }
 /** Whether wood grows here, 0 to 1. */
-float woods(vec2 p, float h, float steep_){ return smoothstep(.12,-.06,h-(.8+.28*soft_(p*1.7)+.13*soft_(p*6.)))*(1.-smoothstep(1.3,1.9,steep_))*smoothstep(.0,.05,h+.03*soft_(p*4.)); }
+float woods(vec2 p, float h, float steep_){ return (1.-smoothstep(-.06,.12,h-(.8+.28*soft_(p*1.7)+.13*soft_(p*6.))))*(1.-smoothstep(1.3,1.9,steep_))*smoothstep(.0,.05,h+.03*soft_(p*4.)); }
 /** Spruces: each a cone. */
 float spruces(vec2 p, out float own){
   const float APART=118.;
@@ -198,11 +198,12 @@ void main(){
   float px=r*PI_/size.x, e=max(px*1.2,.0025), f0, f1, own=.5, h=t*r;
   float h0=ground_(p,px,f0);
   vec2 g=vec2(ground_(p+vec2(e,0.),px,f1)-h0,ground_(p+vec2(0.,e),px,f1)-h0)/e;
-  float steep_=length(g), wood=woods(p,h,steep_);
+  // On the ranges far behind nobody sees a wood: there it had stood before them like a saw.
+  float distant=smoothstep(13.,21.,r), steep_=length(g), wood=woods(p,h,steep_)*(1.-distant);
   vec3 n=normalize(vec3(-g.x,1.,-g.y));
   // From wood over meadow and rock to snow it is one scale, so that whatever lies between two of them is a mixture of these.
   float line=1.12+.2*soft_(p*.6)+.12*soft_(p*2.7)+.05*soft_(p*9.);
-  float lies=(h-line)*1.1+(n.y-.6)*1.7-f0*.42+.2*soft_(p*21.)+.1*soft_(p*55.);
+  float lies=(h-line)*1.1+(n.y-.6)*1.7-f0*.42*(1.-.6*distant)+.35*distant+.2*soft_(p*21.)+.1*soft_(p*55.);
   // On ice and high up it holds on steeper walls; and a wall that is really steep is bare.
   float snow=smoothstep(-.05,.2,lies+smoothstep(2.,3.6,h)*.35)*smoothstep(.17,.33,n.y+.07*soft_(p*13.));
   // Layers, each of another thickness, bent as the rock was.
@@ -298,8 +299,15 @@ vec3 peaked(vec3 c, vec3 d, float px){
   vec3 seen=mix(lit,air,1.-exp(-thick));
   // At their feet it comes up out of the clouds and has their colours.
   float foot_=(.35+.65*alpPeakSky.w)*(1.3*exp(-high*(5.5+1.5*sin(a*11.+2.*sin(a*5.)))/(1.+r*.09))+.3*exp(-high*2.2))*mix(.35,1.,smoothstep(6.5,9.5,r))*smoothstep(1.2,4.,r)+1.6*exp(-max(high,0.)*24.);
-  vec3 mist=mix(alpHollow.rgb*1.05+alpCrest.rgb*.13,alpSky(vec3(d.x,.02,d.z)),.1+.6*ahead_*ahead_*ahead_);
+  vec3 mist=alpFoot(d);
   seen=mix(seen,mist,1.-exp(-foot_));
+  // And cloud climbs into the valleys, here high up and there not at all: no mountain stands on a line.
+  float round_=a/6.283185, lod_=max(log2(px*512.*2.),0.), wide_=textureLod(veil,vec2(round_*3.+.8,.37),2.5).g*.62+textureLod(veil,vec2(round_*8.+.45,.81),2.5).g*.38;
+  float puffs=textureLod(veil,vec2(round_*11.+time*.00002,t*2.6+.13),lod_+1.).g*.6+textureLod(veil,vec2(round_*29.,t*7.+.4),lod_+1.).g*.4;
+  float level=(-.006+.085*smoothstep(.42,.8,wide_))*smoothstep(3.6,7.5,r)*(1.+.5*smoothstep(8.,14.,r))*(1.-smoothstep(18.,25.,r))+.05*(puffs-.52)*(1.-.7*smoothstep(18.,25.,r)), under=level-t;
+  float climbs=smoothstep(-.004,.014,under)*smoothstep(3.6,6.,r);
+  vec3 puff=alpHollow.rgb*(.8+.3*puffs)+alpCrest.rgb*(.16+.26*(1.-smoothstep(.0,.05,under))*smoothstep(.35,.7,puffs)+.5*ahead_*ahead_*ahead_*ahead_*ahead_*ahead_);
+  seen=mix(seen,mix(puff,mist,.35),climbs*.93);
   return mix(c,seen,there);
 }
 `
@@ -358,7 +366,7 @@ export function peaks(gl: GL, small = false): Peaks {
       const polarTo = (p: Pass, half: number): void => {
         bindTexture(gl, 1, polar, gl.TEXTURE_2D_ARRAY)
         p.int('polar', 1)
-        gl.uniform1i(p.at('half_'), half)
+        p.int('half_', half)
       }
       const ridges = (p: Pass): void => {
         gl.uniform4fv(p.at('LINE'), lines)
@@ -375,7 +383,7 @@ export function peaks(gl: GL, small = false): Peaks {
             polarTo(all.steepest, n)
             bindTexture(gl, 2, two[from]!)
             all.steepest.int('from', 2)
-            gl.uniform1i(all.steepest.at('back'), back)
+            all.steepest.int('back', back)
           })
           from = 1 - from
         }

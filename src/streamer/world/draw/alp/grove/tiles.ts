@@ -1,0 +1,137 @@
+// Four tiles that the wood is covered with, drawn once by the graphics card while the page loads: the scales of a spruce, needles that have been falling for a hundred years, moss, and wood that somebody has cut along its grain. Of each point: which way
+// it looks (xy), how high it lies, and a number that is the same for all of one scale, one needle, one star of moss.
+import { FULL, openTexture, pass, whole, type GL } from '../../gpu'
+
+export const TILE = { bark: 0, needles: 1, moss: 2, grain: 3 } as const
+/** Metres on a side of each. */
+export const METRES = { bark: 32 / 12, needles: 3.2, moss: 2, grain: 4 } as const
+const SIDE = 512
+
+const DRAWS = `
+in vec2 uv;
+uniform int which;
+out vec4 color;
+vec4 toss(vec2 p, vec2 many){ p=mod(p,many); vec4 a=fract(vec4(p.xyx,p.x+p.y*7.)*vec4(.1031,.1030,.0973,.1099)); a+=dot(a,a.wzxy+33.33); return fract((a.xxyz+a.yzzw)*a.zywx); }
+float soft_(vec2 p, vec2 many){
+  vec2 i=floor(p), f=p-i, u=f*f*(3.-2.*f);
+  return mix(mix(toss(i,many).x,toss(i+vec2(1.,0.),many).x,u.x),mix(toss(i+vec2(0.,1.),many).x,toss(i+1.,many).x,u.x),u.y);
+}
+float rough_(vec2 p, vec2 many){ return soft_(p,many)*.5+soft_(p*2.,many*2.)*.27+soft_(p*4.,many*4.)*.15+soft_(p*8.,many*8.)*.08; }
+/** One layer of scales: how high, and whose. They sit loosely, one side of each stands off. */
+vec2 scales(vec2 p, vec2 many, float seed, float gap){
+  vec2 q=p*many+(vec2(rough_(p*many*.5+seed,many*.5*vec2(1.)),rough_(p*many*.5+seed+3.7,many*.5*vec2(1.)))-.5)*.9, i=floor(q), f=q-i;
+  float a=9., b=9.; vec4 own=vec4(0.); vec2 to=vec2(0.);
+  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
+    vec2 g=vec2(x,y);
+    vec4 r=toss(i+g+seed*17.,many);
+    vec2 d=g+.5+(r.xy-.5)*.78-f;
+    float l=length(d*vec2(1.,.82));
+    if(l<a){ b=a; a=l; own=r; to=d; }else if(l<b) b=l;
+  }
+  float in_=smoothstep(gap*.4,gap*1.6,b-a), lift=.5+.5*dot(-to,normalize(vec2(own.z-.5,-.85)));
+  return vec2(in_*(.35+.42*own.w+.3*lift*lift)-(1.-in_)*.06,own.z);
+}
+vec2 barkAt(vec2 p){
+  vec2 a=scales(p,vec2(9.,6.),1.,.09), b=scales(p,vec2(14.,9.),2.,.12), c=scales(p,vec2(6.,4.),3.,.07);
+  // Here the old ones hold, there they have come off and the younger ones show.
+  float where_=rough_(p*vec2(5.,4.),vec2(5.,4.));
+  vec2 h=vec2(b.x*.5,b.y);
+  if(where_>.42&&a.x*.7+.12>h.x) h=vec2(a.x*.7+.12,a.y);
+  if(where_>.56&&c.x*.7+.28>h.x) h=vec2(c.x*.7+.28,c.y);
+  h.x+=(rough_(p*vec2(30.,24.),vec2(30.,24.))-.5)*.16;
+  return h;
+}
+void main(){
+  vec2 p=uv;
+  float e=1./${SIDE}.;
+  if(which==0){
+    vec2 h=barkAt(p);
+    vec2 d=vec2(barkAt(p+vec2(e,0.)).x-h.x,barkAt(p+vec2(0.,e)).x-h.x)*3.4;
+    color=vec4(.5-.5*d/sqrt(1.+dot(d,d)),clamp(h.x,0.,1.),h.y);
+  }else if(which==1){
+    // Needles, layer over layer; each is a rod.
+    vec4 best=vec4(.5,.5,0.,.5);
+    for(int l=0;l<7;l++){
+      vec2 many=vec2(l<3?13.:11.), q=p*many+vec2(float(l)*.37,float(l)*.61), i=floor(q);
+      for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
+        vec2 g=vec2(x,y);
+        vec4 r=toss(i+g+float(l)*31.,many), s=toss(i+g+float(l)*31.+7.,many);
+        if(s.z<.14) continue;
+        float a=r.z*6.2832, bend=(r.w-.5)*.5, long_=.52+.3*s.x;
+        vec2 to=vec2(cos(a),sin(a)), o=q-i-g-.5-(r.xy-.5);
+        float t=dot(o,to), side=dot(o,vec2(-to.y,to.x))-bend*t*t;
+        float wide=.044*(1.-.75*smoothstep(long_*.55,long_,abs(t)));
+        float u=side/wide;
+        if(abs(u)<1.&&abs(t)<long_){
+          float round_=sqrt(1.-u*u);
+          best=vec4(.5+.5*u*vec2(-to.y,to.x)*.92,(float(l)+.35+.6*round_)/7.6,s.y);
+        }
+      }
+    }
+    color=best;
+  }else if(which==2){
+    // Stars of moss from above, some over the others.
+    vec4 best=vec4(.5,.5,0.,.5);
+    for(int l=0;l<4;l++){
+      vec2 many=vec2(11.+float(l)*2.), q=p*many+vec2(float(l)*.43,float(l)*.29), i=floor(q);
+      for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
+        vec2 g=vec2(x,y);
+        vec4 r=toss(i+g+float(l)*23.,many);
+        vec2 o=q-i-g-.5-(r.xy-.5)*.9;
+        float d=length(o), a=atan(o.y,o.x)*7.+r.z*40., ray=.5+.5*cos(a);
+        float leaf=1.-smoothstep(.7,.98,d/(.42+.34*ray*ray)), h=(float(l)+(1.-d)*.75*mix(.55,1.,ray)+.35*r.w)/5.*leaf;
+        if(leaf>.3&&h>best.z){
+          vec2 slope=o*.75/max(d,.05)*smoothstep(.02,.3,d)+vec2(-o.y,o.x)/max(d,.05)*sin(a)*.45;
+          best=vec4(.5+.5*slope*.8,h,r.z);
+        }
+      }
+    }
+    color=best;
+  }else{
+    // Long fibres, a little wavy, and here and there one stands out.
+    vec2 q=vec2(p.x+.012*sin(p.y*6.2832*2.)+.02*(rough_(p*vec2(6.,3.),vec2(6.,3.))-.5),p.y);
+    float a=soft_(q*vec2(60.,3.),vec2(60.,3.))*.5+soft_(q*vec2(150.,7.),vec2(150.,7.))*.35+soft_(q*vec2(12.,2.),vec2(12.,2.))*.35;
+    vec2 q2=q+vec2(e,0.);
+    float b=soft_(q2*vec2(60.,3.),vec2(60.,3.))*.5+soft_(q2*vec2(150.,7.),vec2(150.,7.))*.35+soft_(q2*vec2(12.,2.),vec2(12.,2.))*.35;
+    float d=(b-a)*2.2;
+    color=vec4(.5-.5*d/sqrt(1.+d*d),.5,clamp(a,0.,1.),soft_(q*vec2(9.,1.),vec2(9.,1.)));
+  }
+}`
+
+export function tiles(gl: GL): { picture(): WebGLTexture | null; load(): Generator<void>; dispose(): void } {
+  let made: WebGLTexture | null = null
+  const many = Object.keys(TILE).length, t = gl.TEXTURE_2D_ARRAY
+  return {
+    picture: () => made,
+    *load() {
+      if (made) return
+      const tex = gl.createTexture()!, frame = gl.createFramebuffer(), p = pass(gl, FULL, DRAWS)
+      openTexture(gl, tex, t)
+      gl.texStorage3D(t, Math.log2(SIDE) + 1, gl.RGBA8, SIDE, SIDE, many)
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]] as const) gl.texParameteri(t, k, v)
+      // Bark is looked at along itself.
+      const odd = gl.getExtension('EXT_texture_filter_anisotropic')
+      if (odd) gl.texParameterf(t, odd.TEXTURE_MAX_ANISOTROPY_EXT, 4)
+      while (!p.ready()) yield
+      for (let i = 0; i < many; i++) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
+        gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, i)
+        gl.viewport(0, 0, SIDE, SIDE)
+        gl.disable(gl.DEPTH_TEST)
+        gl.disable(gl.BLEND)
+        whole(gl)
+        p.use()
+        p.int('which', i)
+        gl.drawArrays(gl.TRIANGLES, 0, 3)
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+        yield
+      }
+      openTexture(gl, tex, t)
+      gl.generateMipmap(t)
+      gl.deleteFramebuffer(frame)
+      p.dispose()
+      made = tex
+    },
+    dispose() { gl.deleteTexture(made); made = null },
+  }
+}

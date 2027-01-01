@@ -1,12 +1,11 @@
 import { clamp } from '../../deadwatch/ending/mesh'
-import type { Floor } from '../types'
-import { FLOORS, opened, PACE, stripOf } from './floors'
+import { groundOf, opened, PACE, stripOf, type Under } from './floors'
 import type { Held, Mixer } from './mixer'
 
 // A wheel on a floor, as long as it rolls: the floor's strip, as fast as he goes, through what floor and wheel ring at.
 
 interface Bed {
-  floor: Floor
+  floor: Under
   voice: Held
   open: BiquadFilterNode
   /** When it was last rolled on. */
@@ -16,8 +15,8 @@ interface Bed {
 /** `soft`: a tyre takes off the edge, and no more than so many Hz come through. */
 export function rolling(mx: Mixer, soft = 20000) {
   const beds: Bed[] = []
-  const lay = (floor: Floor, t: number): Bed => {
-    const f = FLOORS[floor]
+  const lay = (floor: Under, t: number): Bed => {
+    const f = groundOf(floor)
     const { ctx } = mx
     const open = ctx.createBiquadFilter()
     const voice = mx.hold(stripOf(floor), t, 'ground', (src) => {
@@ -40,7 +39,7 @@ export function rolling(mx: Mixer, soft = 20000) {
   }
   return {
     /** `v` m/s over the ground, `press` how hard: 0 in the air, 1 as he sits there, more when he leans on its edge. */
-    on(floor: Floor, v: number, press: number, pan: number, t: number) {
+    on(floor: Under, v: number, press: number, pan: number, t: number) {
       const speed = Math.abs(v)
       let bed = beds.find((b) => b.floor === floor)
       if (!bed && speed > 0.1 && press > 0) beds.push((bed = lay(floor, t)))
@@ -51,7 +50,7 @@ export function rolling(mx: Mixer, soft = 20000) {
         const k = here ? press * clamp(speed / PACE, 0, 2.2) ** 0.8 : 0
         b.voice.gain(k, t, press ? 0.035 : 0.012)
         if (speed > 0.05) b.voice.rate.setTargetAtTime(clamp(speed / PACE, 0.05, 5), t, 0.03)
-        b.open.frequency.setTargetAtTime(Math.min(soft, opened(FLOORS[b.floor], speed)), t, 0.05)
+        b.open.frequency.setTargetAtTime(Math.min(soft, opened(groundOf(b.floor), speed)), t, 0.05)
         b.voice.pan(pan, t)
       }
       for (let i = beds.length - 1; i >= 0; i--) {

@@ -4,7 +4,9 @@ import { BUGS, FEATURES, PIVOT, TIERS, buildOfTier, onWorld } from '../../../bui
 import type { BugId, FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT as T } from '../../../content/screens'
 import { bugsOf, knowsBugs, shownTier, stampable, unstamped } from '../../../sim/systems/build'
+import { afterwards } from '../../../sim/afterwards'
 import { shownOn } from '../../../sim/systems/desk'
+import { FINISHED_TITLE } from '../../panes'
 import type { TestResult } from '../../../sim/systems/build/types'
 import type { GameState } from '../../../sim/types'
 
@@ -104,7 +106,8 @@ export const bugCount = (n: number): string => (n === 1 ? T.bugs.one : fill(T.bu
 export function nightLine(s: GameState): string | null {
   const r = s.build.lastTest
   if (!r || r.ended !== 'stream' || r.day !== s.clock.day) return null
-  const { id, title: build } = buildOfTier(r.tier)
+  const { id } = buildOfTier(r.tier)
+  const build = afterwards(s) ? FINISHED_TITLE : buildOfTier(r.tier).title
   // It had been off the stream for hours, and he was in Deadwatch (a newcomer, 2026-12-29).
   if (r.stamped.length + r.found.length === 0 && !shownOn(s.desk).includes('roblox')) return null
   const line = r.stamped.length + r.found.length === 0 ? fill(T.night.none, { build }) : fill(T.night.kept, { build, what: resultLine(r, s) })

@@ -198,15 +198,14 @@ function hangs(b: Bell, me: BellMe, sink: Sink, s: State, shot: Shot): void {
   }
 }
 
-/** `rest`: only if nobody has hung it yet (standins/posts.ts); says whether it hangs now. */
-export function bell(site: Site, b: Bell, rest = false): boolean {
+export function bell(site: Site, b: Bell): void {
   const size = sizeOf(b), stiff = (70 * 2.2) / size, actor: BellActor = {
     id: BELLS + b.id, at: b.at, bell: b, wakes: 1e4, seen: 480, stays: true,
     begin: () => ({ rang: 0, near: false, swing: 0, v: 0, clap: 0, clapV: 0, tied: 0 }),
     step(me, s) {
       const o = middleOf(s, b), r = s.ride, him = s.fall?.him.at ?? add(r.at, [0, 2, 0]), from = b.by?.(s), up = o[1] - him[1]
       const far = from ? Math.hypot(...sub(r.at, from)) : Math.hypot(him[0] - o[0], Math.max(0, Math.abs(up) - (up > 0 ? STRETCH : 0)), him[2] - o[2])
-      const reach = REACH + (from ? 0 : size * 0.4) + (told(s).help?.id === b.id ? told(s).help!.more : 0), comes = far < reach && !me.near
+      const reach = REACH + (from ? 0 : size * 0.4) + (told(s).help?.id === b.id ? told(s).help!.more : 0), comes = far < reach && !me.near && (!from || Math.abs(r.v) > 1)
       me.near = far < reach + (me.near ? 0.8 : 0)
       if (comes && (!me.rang || s.tick - me.rang > 45)) {
         me.rang = s.tick
@@ -232,11 +231,5 @@ export function bell(site: Site, b: Bell, rest = false): boolean {
       return rang(s, b.id) || o[1] - y > 5.5 || o[1] < y - 1 ? null : [o[0], y, o[2]]
     },
   }
-  try {
-    site.actor(actor)
-    return true
-  } catch (e) {
-    if (rest) return false
-    throw e
-  }
+  site.actor(actor)
 }

@@ -3,15 +3,18 @@
 import { FULL, openTexture, pass, whole, type GL } from '../gpu'
 import { TOOLS } from '../relief'
 
-/** Of each: metres it covers along and across, the steepest slope it can keep, and from which height to which it goes (m). All of `along` go into 72 (axes.ts, AGAIN). */
+/** Of each: metres it covers along and across, the steepest slope it can keep, and from which height to which it goes (m). All of `along` go into 72 (axes.ts, AGAIN) but that of `cut`. */
 export const TILES = {
-  /** A face of old timber: what the rain left standing of each year, checks along it, knots. */
-  grain: [9, 3, 0.9, -0.12, 0.03],
-  /** Larch that was split and not sawn: straight, without a knot, washed out by the rain. */
-  split: [6, 2, 0.9, -0.08, 0.03],
+  /** A face of old timber: what the rain left standing of each year, long checks along it, a knot. Alpha is where it is silver. */
+  beam: [24, 4.25, 1.32, 0, 0],
+  /** Sawn, and planed by the weather. The same. */
+  board: [18, 4.6, 0.78, 0, 0],
+  /** The end of a tree: its heart is at (3.76, 4.02). Alpha is how far it is from there to the bark. */
+  cut: [7.74, 7.74, 0.85, 0, 0],
   /** Fibres, seen from a hand's breadth. */
-  fibre: [1.5, 0.5, 0.7, -0.008, 0.006],
-  bark: [6, 4, 1.1, -0.15, 0.1],
+  fibre: [3.6, 0.73, 0.55, 0, 0],
+  /** Long scales, deep between them. Alpha is where it is grey. */
+  bark: [12, 7.57, 1.75, 0, 0],
   rock: [6, 6, 1.1, -0.3, 0.3],
   /** Grit and pores, for whatever is of stone or earth. */
   grit: [0.9, 0.9, 0.8, -0.012, 0.012],
@@ -37,82 +40,186 @@ export type Tile = keyof typeof TILES
 const NAMES = Object.keys(TILES) as Tile[]
 export const tileNo = (name: Tile): number => NAMES.indexOf(name)
 
+/** Noise that comes out on the other side where it went in, for the three woods: quicker than TOOLS, and rougher. */
+const BRUSHES = `
+vec4 seed4(vec4 keys){
+  uvec4 h=uvec4(keys)*747796405u+2891336453u;
+  h=((h>>((h>>28u)+4u))^h)*277803737u;
+  return vec4((h>>22u)^h)*(1./4294967296.);
+}
+
+float hill(vec2 p, vec2 grid, int salt){
+  vec2 q=p*grid, u=fract(q), a=mod(floor(q),grid);
+  vec2 b=a+1.-grid*step(grid,a+1.);
+  vec4 h=seed4(vec4(a.x,b.x,a.x,b.x)+vec4(a.yy,b.yy)*512.+float(salt)*262144.);
+  u=u*u*(3.-2.*u);
+  return mix(mix(h.x,h.y,u.x),mix(h.z,h.w,u.x),u.y)-.5;
+}
+float hill(vec2 p, float n, int salt){ return hill(p,vec2(n),salt); }
+float crags(vec2 p, vec2 n, int salt){
+  return hill(p,n,salt)+.52*hill(p,n*2.,salt+1)+.28*hill(p,n*4.,salt+2)+.15*hill(p,n*8.,salt+3);
+}
+float crags(vec2 p, float n, int salt){ return crags(p,vec2(n),salt); }
+float hair(float d, float w){ return 1.-smoothstep(0.,w,abs(d)); }
+float band(float d, float w){ return hair(fract(d+.5)-.5,w); }
+
+// Distance to the seed, distance to the seam, two properties of this piece.
+vec4 chips(vec2 p, vec2 grid, int salt, out vec2 delta){
+  vec2 q=p*grid, a=floor(q), f=fract(q);
+  vec2 who=vec2(0.);
+  float first=8., next=8.;
+  delta=vec2(0.);
+  for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){
+    vec2 v=vec2(i,j), key=mod(a+v,grid);
+    vec4 r=seed4(key.x+key.y*512.+262144.*vec4(salt,salt+1,salt+2,salt+3));
+    vec2 o=f-v-.09-.82*r.xy;
+    float d=dot(o,o);
+    next=min(next,max(first,d));
+    if(d<first){ first=d; delta=o; who=r.zw; }
+  }
+  vec2 near_=sqrt(max(vec2(first,next),0.));
+  return vec4(near_.x,.5*(near_.y-near_.x),who);
+}
+vec4 chips(vec2 p, vec2 grid, int salt){
+  vec2 delta;
+  return chips(p,grid,salt,delta);
+}
+`
+
 /** Each says how high a point lies (m), what goes into blue, and what goes into alpha where that is not its height (less than nothing: its height). `z`: metres of the tile. */
 const PAINTED: Record<Tile, string> = {
-  grain: `
-  // The years run along it, bend round each knot, and drift; what cracks, cracks along them.
-  float v=p.y+.1*(hills(p,ivec2(2,2),3)-.5)+.03*(hills(p,ivec2(5,3),5)-.5);
-  float knots=0., eyes=0., halo=0.;
-  for(int i=0;i<4;i++){
-    vec3 r=rnd(ivec2(i,1),ivec2(97),41);
-    vec2 o=(fract(p-r.xy+.5)-.5)*z;
-    float size=.08+.13*r.z;
-    o.x*=.66;
-    float d=length(o)/size;
-    v+=sign(o.y+1e-4)*.03*exp(-d*.5)*(size/.2)*smoothstep(0.,.3,d);
-    knots=max(knots,1.-smoothstep(.8,1.,d));
-    eyes=max(eyes,(1.-smoothstep(.9,1.02,d))*(.5+.5*cos(d*15.)));
-    halo=max(halo,exp(-max(d-1.,0.)*1.7));
-  }
-  float year=v*34.+.8*(hills(vec2(p.x,v),ivec2(2,17),8)-.5), f=fract(year), who=rnd(ivec2(int(floor(year)),3),ivec2(34,97),9).x;
-  // Rain takes the soft wood first: the hard edge of each year stands up as a ridge.
-  float ridge=smoothstep(.1,.72,f)*(1.-smoothstep(.86,1.,f)), wide=.35+.65*who;
-  float streak=hills(vec2(p.x,v),ivec2(2,90),12)-.5, fine=hills(vec2(p.x,v),ivec2(24,300),14)-.5, band=hills(vec2(p.x,v),ivec2(2,13),19)-.5;
-  // Checks: long, thin to both ends, wide in their middle.
-  float crack=0., lip=0.;
-  for(int i=0;i<13;i++){
-    vec3 r=rnd(ivec2(i,2),ivec2(97),77), s=rnd(ivec2(i,5),ivec2(97),78);
-    float l=mix(.07,.46,s.x), x=fract(p.x-r.x+.5)-.5, t=clamp(x/l*.5+.5,0.,1.), taper_=pow(max(4.*t*(1.-t),0.),.7);
-    float y=fract(v-r.y+.5)-.5-.007*(hills(vec2(p.x,r.x),ivec2(11,2),50+i)-.5);
-    float d=abs(y)*z.y, w=mix(.007,.05,s.y*s.y*s.y)*taper_*(.75+.5*hills(vec2(p.x,r.y),ivec2(23,2),90+i))*step(abs(x),l);
-    crack=max(crack,(1.-smoothstep(w*.55,w+.006,d))*step(.0015,w));
-    lip=max(lip,(1.-smoothstep(w,w+.1,d))*step(.0015,w)*min(1.,w*40.));
-  }
-  crack*=1.-knots;
-  float h=.013*ridge*wide+.008*streak+.0022*fine+.012*band-.1*crack-.01*lip+.006*halo-.012*knots*eyes;
-  float tone=.55+.15*(ridge*wide-.3)+.2*streak+.13*fine+.16*band-.08*lip-.1*halo-.2*knots*(.4+.6*eyes);
-  return vec3(h,mix(tone,.03,crack),-1.);`,
+  beam: `
+  vec2 a=(p-vec2(.247,.347))*vec2(21.,6.8), b=(p-vec2(.78,.734))*vec2(34.,8.1);
+  float bend=crags(p,vec2(4,5),1), splinter=hill(p,vec2(91,253),6);
+  vec2 v=dot(a,a)<dot(b,b)?a:b;
+  float d=length(v)+.085*bend;
+  float whorl=1.-smoothstep(.17,.68,d);
+  float through=v.y*exp(-dot(v,v)*.98)*.123;
+  float y=p.y+.024*bend+.028*hill(p,vec2(3,2),31)-through;
+  vec2 q=vec2(p.x,y);
+  float torn=hill(q,vec2(8,15),43);
+  float tooth=hill(q,vec2(143,277),44);
+  float wood=crags(q,vec2(2,23),12);
+  float fibre=hill(q,vec2(9,209),17), soft=hill(q,vec2(12,58),15);
+  float ring=52.*y+2.34*hill(q,vec2(3,11),19)+.34*wood+.059*splinter;
+  float late=band(ring,.26), hard=band(ring-.072,.113);
+  float swirl=band(d*8.+.2*bend,.36);
+  late=mix(late,swirl,whorl);
+  // Tapering frost checks, some open to a black hair inside the knot.
+  float split=hill(q,vec2(3,48),20)+.23*wood+.062*soft;
+  float depth=hill(q,vec2(5,13),21)+.6*soft;
+  float fissure=smoothstep(.36,.52,split+.039*splinter);
+  float lip=hair(split-.342,.064);
+  float snap=hair(v.y+.19*v.x+.022*bend,.045)*hair(d,.79);
+  float check=max(snap,fissure*smoothstep(-.3,.12,depth));
+  float i=floor(y*14.);
+  vec4 cut=seed4(mod(i,14.)+vec4(87.,68.,44.,11.));
+  float s_=fract(p.x-cut.x+.5)-.5;
+  float l=.086+.247*cut.y;
+  float d1=fract(y*14.)-.21-.58*cut.z+.071*torn+.076*soft+.042*splinter;
+  float width=(hair(s_,l)*(.03+.103*cut.w)+.022)*(.89+.51*torn+.42*tooth+.47*soft);
+  float reach=1.-smoothstep(l*.58,l,abs(s_));
+  float cut_=hair(d1,width)*reach*smoothstep(-.18,.19,cut.y+.31*torn-.145);
+  float branch=hair(d1-.12+.48*s_+.15*wood,.054)*reach*smoothstep(-.17,.21,torn+.28*tooth);
+  check=max(check,max(cut_,branch));
+  lip+=hair(abs(d1)-width,.057)*reach;
+  float knot=whorl*(.23+.65*hair(d,.49)+.38*swirl)+.5*hair(d-.46,.046);
+  float chip=smoothstep(.21,.56,wood-.33*soft)*smoothstep(-.18,.33,fibre+.39*splinter);
+  float hewn=hill(p,vec2(17,5),22);
+  float h=.087*hewn+.027*wood+.011*fibre+.004*late+.002*hard-.064*check-.028*knot-.026*chip+.005*tooth;
+  float tint=.528+.134*wood+.091*fibre+.071*soft-.058*late-.021*hard+.044*lip-.41*check-.236*knot-.163*chip;
+  tint+=.138*tooth+.079*torn+.093*hewn;
+  float mask=.48+.54*hill(q,vec2(4,17),28)+.24*wood+.21*fibre-.34*knot-.39*check+.4*torn;
+  return vec3(h,tint,mask);`,
 
-  split: `
-  float v=p.y+.02*(hills(p,ivec2(2,2),3)-.5)+.006*(hills(p,ivec2(5,4),5)-.5);
-  float year=v*30.+.9*(hills(vec2(p.x,v),ivec2(2,15),8)-.5), f=fract(year), who=rnd(ivec2(int(floor(year)),3),ivec2(30,97),9).x;
-  float ridge=smoothstep(.1,.7,f)*(1.-smoothstep(.84,1.,f)), wide=.35+.65*who;
-  float streak=hills(vec2(p.x,v),ivec2(2,60),12)-.5, fine=hills(vec2(p.x,v),ivec2(17,260),14)-.5, flute=hills(vec2(p.x,v),ivec2(2,9),17)-.5;
-  float crack=0.;
-  for(int i=0;i<7;i++){
-    vec3 r=rnd(ivec2(i,2),ivec2(97),177), s=rnd(ivec2(i,5),ivec2(97),178);
-    vec2 o=fract(p-r.xy+.5)-.5;
-    float l=mix(.08,.34,s.x), t=clamp(o.x/l*.5+.5,0.,1.), w=mix(.006,.024,s.y*s.y)*max(4.*t*(1.-t),0.)*step(abs(o.x),l);
-    crack=max(crack,(1.-smoothstep(w*.5,w+.005,abs(o.y-.006*(hills(vec2(p.x,r.x),ivec2(7,2),50+i)-.5))*z.y))*step(.001,w));
+  board: `
+  vec2 a=(p-vec2(.317,.678))*vec2(21.,7.8), b=(p-vec2(.736,.236))*vec2(29.,11.6);
+  vec2 v=dot(a,a)<dot(b,b)?a:b;
+  float bend=crags(p,vec2(4,3),35);
+  float d=length(v)+.06*bend;
+  float y=p.y+.029*bend-.14*v.y*exp(-dot(v,v)*1.32);
+  vec2 q=vec2(p.x,y);
+  float fine=hill(q,vec2(24,317),42), stripe=crags(q,vec2(2,19),1);
+  // The plane of the saw passes in and out of the rings.
+  float arc=cos(y*6.283185+.51)+.082*cos(6.283185*p.x+.33)+.053*hill(q,vec2(2,6),6);
+  float years=arc*11.7+stripe*.12;
+  float ring=band(years,.223), edge=band(years-.145,.135);
+  float w=1.-smoothstep(.22,.64,d);
+  float swirls=band(d*7.3+.085*stripe,.33);
+  ring=mix(ring,swirls,w);
+  float knot=w*(.45+.6*hair(d,.34)+.35*swirls)+.4*hair(d-.47,.05);
+  float ray=hair(v.y-.15*v.x-.073*bend,.039)*hair(d,.72);
+  float split=max(ray,smoothstep(.426,.55,hill(q,vec2(3,89),17)+.22*stripe+.1*fine));
+  float saw=band(p.x*185.+p.y*3.+.25*bend+.26*stripe,.29)*smoothstep(-.14,.31,hill(p,vec2(14,4),30));
+  float streak=hill(q,vec2(5,86),16);
+  float h=.013*stripe+.0046*ring+.0036*fine-.023*split-.013*knot-.0015*saw;
+  float l=.539+.132*stripe+.123*fine+.103*streak-.118*ring-.026*edge-.25*knot-.32*split-.048*saw;
+  return vec3(h,l,.46+.56*stripe+.4*hill(q,vec2(5,15),9)-.17*knot+.08*ring);`,
+
+  cut: `
+  vec2 q=p-vec2(.486,.519);
+  float grain=hill(p,443.,14), knot=crags(p,5.,12);
+  vec2 v=q*vec2(1.044,.972);
+  float d=length(v);
+  float radius=d*(1.+.064*knot)+.006*hill(p,6.,22)+.0023*hill(p,26.,18);
+  float age=radius*91.+.85*sin(42.*radius)+.18*sin(153.*radius)+.042*grain;
+  age+=.156*hill(vec2(radius),51.,21)+.072*hill(vec2(radius),127.,23);
+  float wood=band(age,.238), early=hair(fract(age)-.34,.32);
+  float rays=hill(v/max(.001,d)*.29,142.,12);
+  float saw=band(p.y*156.+p.x*28.+3.*dot(q,q)+.29*knot,.235);
+  float split=0.;
+  float bend=hill(p,24.,7)+.4*hill(p,71.,8)+.22*grain;
+  for(int i=0;i<9;i++){
+    float k=float(i), a=k*2.42+1.79+.183*cos(4.7*k);
+    vec2 u=vec2(cos(a),sin(a));
+    float x=dot(q,u), y=dot(q,vec2(-u.y,u.x))+.011*knot+.006*bend;
+    float start=i<3?.011:fract(k*.733)*.24+.114;
+    float end=i<3?.16+.095*k:.58;
+    float reach=smoothstep(start,start+.052,x)*(1.-smoothstep(end-.06,end,x));
+    float j=hair(y+.14*(x-.14)+.004*knot,.0026)*hair(x-.17,.084);
+    split=max(split,j*reach);
+    float width=i<3?.002+.003*hair(x,.23):.001+.004*smoothstep(start,end,x);
+    width*=1.+.62*knot+.48*bend;
+    split=max(split,hair(y,width+.0011)*reach);
   }
-  return vec3(.014*ridge*wide+.012*streak+.003*fine+.03*flute-.07*crack,mix(.52+.16*(ridge*wide-.3)+.26*streak+.14*fine+.12*flute,.05,crack),-1.);`,
+  float pith=hair(d,.022);
+  float heart=smoothstep(.19,.41,radius+.044*knot)+.17*knot;
+  float light=.509-.151*wood+.04*early+.115*grain+.067*rays-.042*saw+.105*knot-.47*split-.21*pith;
+  return vec3(.0046*wood-.028*split+.0022*grain-.0019*saw+.0026*rays,light,heart);`,
 
   fibre: `
-  float bend_=.03*(hills(p,ivec2(3,2),1)-.5);
-  vec2 q=vec2(p.x,p.y+bend_);
-  float a=hills(q,ivec2(4,70),2), b=hills(q,ivec2(9,150),3), c=hills(q,ivec2(30,240),4);
-  float split=0.;
-  for(int i=0;i<10;i++){
-    vec3 r=rnd(ivec2(i,4),ivec2(97),31), s=rnd(ivec2(i,6),ivec2(97),32);
-    vec2 o=fract(q-r.xy+.5)-.5;
-    float l=mix(.06,.3,s.x), t=clamp(o.x/l*.5+.5,0.,1.), w=.0035*(.4+s.y)*max(4.*t*(1.-t),0.)*step(abs(o.x),l);
-    split=max(split,(1.-smoothstep(w*.5,w+.002,abs(o.y+.012*(hills(vec2(p.x,r.z),ivec2(13,3),80+i)-.5))*z.y))*step(.0004,w));
-  }
-  vec4 dirt=cells(p,ivec2(40,16),9);
-  float speck=step(.93,dirt.w)*(1.-smoothstep(.1,.26,dirt.x));
-  return vec3(.004*(a-.5)+.0024*(b-.5)+.0012*(c-.5)-.007*split,.5+.3*(a-.5)+.24*(b-.5)+.12*(c-.5)-.42*split-.24*speck,-1.);`,
+  float bend=hill(p,vec2(5,6),8)+.29*hill(p,vec2(11,23),4);
+  vec2 q=vec2(p.x,p.y+.012*bend);
+  float w=hill(q,vec2(9,104),1), hard=hill(q,vec2(39,250),3);
+  float fuzz=hill(q,vec2(149,377),6);
+  float tear=smoothstep(.25,.52,hard+.4*fuzz)*smoothstep(-.1,.33,w);
+  vec2 o;
+  vec4 pits=chips(q,vec2(33,77),7,o);
+  float pore=hair(length(o*vec2(.81,1.3)),.23)*step(.74,pits.w);
+  float nick=hair(w+.35*hard,.06)*smoothstep(.12,.42,hill(q,vec2(19,42),9));
+  float h=.0024*w+.0013*hard+.00088*fuzz-.0033*tear-.0026*pore-.0015*nick;
+  return vec3(h,.51+.14*w+.177*hard+.2*fuzz-.12*tear-.3*pore-.12*nick,.5+.55*w+.3*hard+.2*bend);`,
 
   bark: `
-  // Scales as a spruce has them, longer than wide, thin, one over the other: each is loose at its lower end. Between them it goes down to the red.
-  vec2 w=vec2(rough(p,ivec2(9,6),3),rough(p,ivec2(9,6),8))-.5, to, t2;
-  vec4 big=cells(p+vec2(.05,.035)*w,ivec2(7,10),21,to), small=cells(p+vec2(.05,.03)*w+.013,ivec2(13,21),33,t2);
-  float ga=smoothstep(.015,.11,big.y+.2*w.x), gb=smoothstep(.0,.07,small.y+.14*w.y);
-  float loose=smoothstep(-.5,.5,to.x), loose2=smoothstep(-.5,.5,t2.x);
-  float fine=rough(p,ivec2(21,44),14)-.5, flake=hills(p+.03*w,ivec2(14,90),15)-.5, layer_=hills(p+.05*w,ivec2(26,34),16);
-  float plates=floor(layer_*4.)/4.;
-  float h=-.12+.1*ga*(.55+.45*big.z)+.05*(1.-loose)*ga+(.018*small.z+.026*(1.-loose2))*gb*ga+.03*plates*ga+.03*fine+.012*flake;
-  float tone=.26+.2*ga+.1*(big.w-.5)*ga+.1*gb*ga+.1*(small.z-.5)*gb+.16*(plates-.4)*ga+.42*fine+.2*flake;
-  return vec3(h,clamp(tone,.02,.98),-1.);`,
+  vec2 w=vec2(crags(p,vec2(6,18),2),crags(p,vec2(4,14),7));
+  float grit=hill(p,279.,13), tooth=hill(p,vec2(63,158),18);
+  vec2 q=p+w*vec2(.031,.016)+.0026*tooth+.0017*grit;
+  vec2 o;
+  vec4 plate=chips(q,vec2(7,23),19,o);
+  vec4 layer=chips(q-.011*w.yx,vec2(17,39),23);
+  float wall=plate.y+.04*grit;
+  float groove=1.-smoothstep(.012,.097,wall);
+  float mouth=hair(wall,.17);
+  float lip=hair(wall-.137,.063)*smoothstep(-.28,.26,o.x);
+  float split=hair(layer.y,.089)*smoothstep(.06,.48,layer.w);
+  float under=hair(layer.y-.096,.094)*smoothstep(-.3,.32,tooth+.45*w.x);
+  float scale=hair(plate.x,.72);
+  float resin=hair(layer.y-.03,.037)*smoothstep(.12,.46,layer.w-.37*scale);
+  float long_=crags(q,vec2(3,27),30);
+  float h=.046*long_+.066*scale-.095*groove-.036*split+.022*lip+.012*under+.026*tooth+.011*grit;
+  float l=.54+.21*(plate.z-.5)+.17*(layer.z-.5)+.156*long_+.108*tooth+.095*grit;
+  l+=.095*lip+.074*under-.21*groove-.094*mouth-.145*split+.061*scale+.072*resin;
+  return vec3(h,l,.37+.58*w.y+.22*long_+.18*grit+.22*mouth);`,
 
   rock: `
   // Broken long ago along its own planes, then rounded by the frost; and what the rain has washed out of it.
@@ -152,8 +259,8 @@ const PAINTED: Record<Tile, string> = {
   wall: `
   // Six courses, none as high as the next, and in each so many stones, none as wide as the next. Nobody has cut them, only chosen.
   vec2 w=(vec2(rough(p,ivec2(9,6),3),rough(p,ivec2(9,6),8))-.5);
-  float v=p.y+.012*sin(p.x*12.566+1.)+.03*w.y;
-  v=fract(v);
+  // Where the tile begins again it is straight: there one may lay it on from somewhere else (look.ts).
+  float v=fract(p.y+(.012*sin(p.x*12.566+1.)+.03*w.y)*smoothstep(0.,.07,min(p.y,1.-p.y)));
   float at_[7]=float[7](0.,.17,.31,.5,.63,.83,1.);
   int row=0;
   for(int i=0;i<6;i++) if(v>=at_[i]) row=i;
@@ -241,23 +348,25 @@ const PAINTED: Record<Tile, string> = {
   float scratch=soft(s.x,.0045)*taper(s.y);
   vec2 to;
   vec4 c=cells(p+.03*(cloud_-.5),ivec2(7),22,to), pits=cells(p,ivec2(38),25);
-  float dent=1.-smoothstep(0.,.75,c.x), pit=step(.82,pits.w)*(1.-smoothstep(.1,.36,pits.x));
+  float dent=1.-smoothstep(0.,.75,c.x), pit=step(.94,pits.w)*(1.-smoothstep(.06,.3,pits.x))*smoothstep(.5,.62,rough(p,ivec2(5),31));
   return vec3(-.02*dent*c.z+.004*(fine-.5)-.0016*scratch-.006*pit,clamp(.5+.95*(cloud_-.5)+.6*(fine-.5),0.,1.),clamp(.5+.34*scratch-.45*pit+.3*(fine-.5),0.,1.));`,
 
   straw: `
-  float most=-1., tone=0., h=0.;
-  for(int i=0;i<64;i++){
+  float tone=0., h=0.;
+  for(int i=0;i<150;i++){
     vec3 r=rnd(ivec2(i,3),ivec2(997),5), s=rnd(ivec2(i,7),ivec2(997),5);
-    float a=(s.x-.5)*(i%4==0?2.6:.75), l=mix(.5,1.5,s.y);
+    float a=(s.x-.5)*(i%7==0?1.9:.36), l=mix(.6,1.5,s.y);
     vec2 d=vec2(cos(a),sin(a)), o=(fract(p-r.xy+.5)-.5)*z;
     float t=dot(o,d);
     o-=d*clamp(t,-l,l);
-    o+=vec2(-d.y,d.x)*.05*sin(t*2.+r.z*6.);
-    float r_=.022+.02*s.z, x=length(o)/r_, on_=1.-smoothstep(.88,1.02,x);
-    float top_=float(i)/64.*.075+.028*sqrt(max(1.-x*x,0.));
-    if(on_>.3&&top_>h){ h=top_; tone=.3+.62*r.z-.2*x*x; }
+    o+=vec2(-d.y,d.x)*.03*sin(t*2.+r.z*6.);
+    float r_=.016+.022*s.z, x=length(o)/r_, on_=1.-smoothstep(.88,1.02,x);
+    float top_=.012+float(i)/150.*.07+.026*sqrt(max(1.-x*x,0.));
+    // A knee here and there, and each is lighter along its middle.
+    float knee=1.-smoothstep(.0,.03,abs(fract(t*.8+r.z)-.5));
+    if(on_>.3&&top_>h){ h=top_; tone=.34+.6*r.z-.22*x*x-.16*knee; }
   }
-  return vec3(h,h>0.?tone:.04,-1.);`,
+  return vec3(h,h>0.?tone:.05,-1.);`,
 
   hair: `
   float wave_=.05*(hills(p,ivec2(2,3),1)-.5)+.02*(hills(p,ivec2(5,6),2)-.5), y=p.y+wave_;
@@ -284,6 +393,7 @@ out vec4 color;
 const vec3 KIND[${NAMES.length}]=vec3[${NAMES.length}](${NAMES.map((n) => `vec3(${TILES[n].slice(0, 3).map((v) => v.toFixed(4)).join()})`).join()});
 const vec2 GOES[${NAMES.length}]=vec2[${NAMES.length}](${NAMES.map((n) => `vec2(${TILES[n].slice(3).map((v) => v.toFixed(4)).join()})`).join()});
 ${TOOLS}
+${BRUSHES}
 ${NAMES.map((n) => `vec3 ${n}_(vec2 p, vec2 z){ ${PAINTED[n]} }`).join('\n')}
 vec3 stuff(vec2 p){
   vec2 z=KIND[layer].xy;
@@ -300,7 +410,7 @@ void main(){
   color=clamp(vec4(slope*.5+.5,me.y,me.z<0.?(me.x-g.x)/(g.y-g.x):me.z),0.,1.);
 }`
 
-/** Points on a side. All sixteen are 22 MB on the card, with the smaller copies. */
+/** Points on a side. All seventeen are 24 MB on the card, with the smaller copies. */
 const SIDE = 512
 
 /** Paints one tile after the other, a slice each. */

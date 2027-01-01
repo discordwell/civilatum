@@ -112,7 +112,7 @@ function Scenes() {
       </div>}
       {scene === 'site' && <AllPlaying at={t} name={name} playing={playing} still={reduced}/>}
       {scene === 'card' && <EndingCard game={<TitleCard build="bigCheese" at={still + t}/>}
-        name={name} ending={ending} receipt={receipt} onNewRun={() => change('show')}/>}
+        name={name} ending={ending} receipt={receipt} onGoOn={() => change('show')} onNewRun={() => change('show')}/>}
     </div>
     {!solo && <div className="ln-controls" onClick={e => {
       if (e.target instanceof HTMLButtonElement) e.target.blur()

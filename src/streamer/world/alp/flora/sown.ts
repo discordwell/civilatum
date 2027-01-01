@@ -1,7 +1,7 @@
 // What grows on the alp, and how somebody who builds a place says it: `flora` in the place, a list of these. Whatever nobody says is worked out from the land (grows.ts).
 
-/** The twelve that everybody knows, in the order in which the painter keeps them (four to a layer). */
-export const FLOWERS = ['daisy', 'clover', 'dandelion', 'clock', 'buttercup', 'bellflower', 'yarrow', 'plantain', 'poppy', 'cornflower', 'sorrel', 'aster'] as const
+/** The twelve that everybody knows, in the order in which the painter keeps them (four to a layer); and the four that grow only where it is highest, and only where a place says so (places/rocks). */
+export const FLOWERS = ['daisy', 'clover', 'dandelion', 'clock', 'buttercup', 'bellflower', 'yarrow', 'plantain', 'poppy', 'cornflower', 'sorrel', 'aster', 'gentian', 'edelweiss', 'campion', 'houseleek'] as const
 export type Flower = (typeof FLOWERS)[number]
 
 /**

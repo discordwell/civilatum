@@ -10,9 +10,11 @@ import { land } from './height'
 export type Corner = readonly [x: number, z: number, r: number]
 /** At the point of the path nearest to `at` it lies so much higher (or lower) than it would: it begins `before` metres before that, and is over `after` metres behind it. A `lip` is a crest that ends in an edge: it lifts whoever comes over it fast. */
 export interface Swell { at: readonly [x: number, z: number]; high: number; before: number; after: number; lip?: true }
+/** Here it is level for so many metres to each side, so much lower than it would be: water stays. */
+export interface Pond { at: readonly [x: number, z: number]; deep: number; flat: number; over: number }
 /** Here it is so many metres wide. */
 export interface Neck { at: readonly [x: number, z: number]; wide: number; long: number }
-export interface Lines { corners: readonly Corner[]; swells?: readonly Swell[]; necks?: readonly Neck[]; wide: number; /** The steepest it is without its swells, in degrees. */ steep: number; /** How much of a bank its bends have: 1 as much as one needs at `fast` metres a second. */ fast: number }
+export interface Lines { corners: readonly Corner[]; swells?: readonly Swell[]; necks?: readonly Neck[]; ponds?: readonly Pond[]; /** It has two ends, and does not come back to where it began. */ open?: true; wide: number; /** The steepest it is without its swells, in degrees. */ steep: number; /** How much of a bank its bends have: 1 as much as one needs at `fast` metres a second. */ fast: number }
 /** As it lies: a point every two metres, how far along each is, how much it leans (degrees, its left side up), how wide it is. */
 export interface Track { points: readonly V3[]; s: readonly number[]; banks: readonly number[]; wides: readonly number[]; long: number }
 
@@ -20,10 +22,12 @@ const STEP = 2
 /** The most it leans. */
 const LEANS = 15
 
-export function track({ corners, swells = [], necks = [], wide, steep, fast }: Lines): Track {
-  const flat = rounded(corners, STEP), n = flat.length, long = flat[n - 1]!.s + Math.hypot(flat[0]!.x - flat[n - 1]!.x, flat[0]!.z - flat[n - 1]!.z)
-  const on = (i: number): number => ((i % n) + n) % n
-  const gap = Array.from(flat, (p, i) => Math.hypot(flat[on(i + 1)]!.x - p.x, flat[on(i + 1)]!.z - p.z) || 0.01)
+export function track({ corners, swells = [], necks = [], ponds = [], open, wide, steep, fast }: Lines): Track {
+  const round = rounded(corners, STEP), last = corners.at(-1)!
+  const flat = open ? round.slice(0, round.findIndex((p) => Math.hypot(p.x - last[0], p.z - last[1]) < 0.6) + 1) : round, n = flat.length
+  const long = flat[n - 1]!.s + (open ? 0 : Math.hypot(flat[0]!.x - flat[n - 1]!.x, flat[0]!.z - flat[n - 1]!.z))
+  const on = (i: number): number => (open ? clamp(i, 0, n - 1) : ((i % n) + n) % n)
+  const gap = Array.from(flat, (p, i) => Math.hypot(flat[on(i + 1)]!.x - p.x, flat[on(i + 1)]!.z - p.z) || STEP)
   // It follows the land as a cart does that takes a run at things: its dents are gone, its hills are there.
   const want = flat.map((p) => land(p.x, p.z)), y = Float64Array.from(want)
   for (let turn = 0; turn < 260; turn++) for (let i = 0; i < n; i++) y[i] = (y[on(i - 1)]! + y[on(i + 1)]!) * 0.495 + want[i]! * 0.01
@@ -39,15 +43,18 @@ export function track({ corners, swells = [], necks = [], wide, steep, fast }: L
     }
   }
   const nearest = (x: number, z: number): number => flat.reduce((best, p) => (Math.hypot(p.x - x, p.z - z) < Math.hypot(best.x - x, best.z - z) ? p : best)).s
-  const apart = (s: number, from: number): number => { const d = s - from; return d > long / 2 ? d - long : d < -long / 2 ? d + long : d }
+  const apart = (s: number, from: number): number => { const d = s - from; return open ? d : d > long / 2 ? d - long : d < -long / 2 ? d + long : d }
   const lifts = swells.map((w) => ({ ...w, s: nearest(...w.at) })), slim = necks.map((w) => ({ ...w, s: nearest(...w.at) }))
+  const levels = ponds.map((w) => { const s = nearest(...w.at); return { ...w, s, y: y[flat.findIndex((p) => p.s === s)]! - w.deep } })
+  /** How much of a pond it is there. */
+  const still = (s: number, w: { s: number; flat: number; over: number }): number => 1 - rise(w.flat, w.flat + w.over, Math.abs(apart(s, w.s)))
   const points = flat.map((p, i): V3 => {
     let more = 0
     for (const { s, high, before, after, lip } of lifts) {
       const d = apart(p.s, s), u = clamp(d < 0 ? 1 + d / before : 1 - d / after)
       more += high * (lip ? u * u : rise(0, 1, u))
     }
-    return [p.x, y[i]! + more, p.z]
+    return [p.x, levels.reduce((at, w) => at + (w.y - at) * still(p.s, w), y[i]! + more), p.z]
   })
   // How sharply it turns, to the right more than nothing: smoothed, for nobody can lean over from one step to the next.
   const bends = flat.map((p, i) => {
@@ -55,14 +62,14 @@ export function track({ corners, swells = [], necks = [], wide, steep, fast }: L
     return Math.atan2(Math.sin(to - from), Math.cos(to - from)) / (3 * STEP)
   })
   const soft = bends.map((_, i) => [-4, -3, -2, -1, 0, 1, 2, 3, 4].reduce((sum, k) => sum + bends[on(i + k)]! * (5 - Math.abs(k)), 0) / 25)
-  const banks = soft.map((k) => clamp((Math.atan((k * fast * fast) / 14.5) * 180) / Math.PI * 0.62, -LEANS, LEANS))
+  const banks = soft.map((k, i) => clamp((Math.atan((k * fast * fast) / 14.5) * 180) / Math.PI * 0.62, -LEANS, LEANS) * levels.reduce((n, w) => n * (1 - still(flat[i]!.s, w)), 1))
   const wides = flat.map((p) => slim.reduce((w, q) => { const u = rise(0, 1, 1.6 * (1 - Math.abs(apart(p.s, q.s)) / q.long)); return w + (q.wide - wide) * u }, wide))
   return { points, s: flat.map((p) => p.s), banks, wides, long }
 }
 
 /** A spot beside a path: where it is, which way the path runs there (as a yaw), and how wide it is. */
 export interface Beside { x: number; z: number; y: number; yaw: number; s: number; wide: number }
-/** How far along it is at the point next to this one. */
+/** How far along it is at the point next to this one. (Only of one that goes round.) */
 export function near(t: Track, x: number, z: number): number {
   let [best, s] = [Infinity, 0]
   for (let i = 0; i < t.points.length; i++) {

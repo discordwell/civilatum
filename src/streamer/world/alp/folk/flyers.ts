@@ -1,10 +1,9 @@
-import { add, ball, clamp, dice, mix3, smooth, unit, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, clamp, dice, mix3, smooth, unit, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import type { Vane } from '../../cast/craft/clay'
 import { figure, show, type Figure, type Skin } from '../../cast/craft/figure'
 import { at, atIn } from '../../cast/paint'
 import { say } from '../../ride/moments'
-import type { Prop, Site, State, V3 as P, World } from '../../types'
-import { ALP } from '../stuff'
+import type { Site, State, V3 as P, World } from '../../types'
 import { BUTTERFLIES } from './insects'
 import { looking, Pen, rolled, sizedBy } from './pen'
 
@@ -108,16 +107,27 @@ function swallows(site: Site): void {
 
 // ---- at night
 
-const WORM: Prop = { id: 'alp.glowworm', seen: 120, draw: (s) => ball(s, WORLD, [0.035, 0.035, 0.035], [0.62, 1, 0.3], ALP.glow, 8), far: (s) => ball(s, WORLD, [0.05, 0.05, 0.05], [0.62, 1, 0.3], ALP.glow, 6) }
+/** A small beetle, and at the end of him a lamp: brighter than white, so the film round it glows (draw/film.ts). */
+const WORM = figure({
+  id: 'alp.glowworm', cell: 0.03, reach: 0.34, folds: 0.15,
+  bones: { body: [0, 0, 0], lamp: [-0.15, -0.02, 0], wingR: [0.04, 0.05, 0.03], wingL: [0.04, 0.05, -0.03] },
+  paints: { brown: 0x3a2a1c, lamp: 0xd8ff8a, glass: 0x9a8c6c },
+  skins: [
+    { stuff: 'chitin', paint: 'brown', bone: 'body', worn: 0.6, soft: 0.03, lumps: [{ at: [0, 0, 0], r: [0.17, 0.045, 0.055] }, { at: [0.15, 0.005, 0], r: [0.05, 0.035, 0.045] }] },
+    { stuff: 'hard', paint: 'lamp', bone: 'lamp', bead: { at: [-0.15, -0.02, 0], r: [0.055, 0.05, 0.075], out: [-1, 0, 0] } },
+    { stuff: 'wing', paint: 'glass', bone: 'wingR', pair: true, aside: true, worn: 0.6, sheet: { at: [-0.03, 0.055, 0.14], out: [0, 1, 0], up: [-0.3, 0, 1], outline: Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return [Math.cos(a) * 0.05, Math.sin(a) * 0.12] as const }), thick: 0.005 } },
+  ],
+  afar: [{ stuff: 'hard', paint: 'lamp', bone: 'lamp', line: { path: (t) => [-0.1 - 0.1 * t, -0.02, 0], r: (t) => 0.055 * Math.sin(Math.PI * (0.12 + 0.76 * t)), steps: 4, sides: 7 } }],
+})
 const SQUARE = 15, WORMS = 3, NEAR = 3
-interface WormMe { tick: number; night: number; him: V3; /** How long he has stood still, and how far they have come to him: 0 to 1. */ still: number; come: number; hum: number }
+interface WormMe { tick: number; night: number; him: V3; /** How long he has stood still, and how far they have come to him: 0 to 1. */ still: number; come: number }
 /** A hundred of them are about wherever it is dark. Each goes out and on again, and whoever stands still has them all round him. */
 function glowworms(site: Site): void {
   let world: World | null = null
-  const buffer = new Float32Array((NEAR * 2 + 1) ** 2 * WORMS * 12)
+  const pen = new Pen(WORM as unknown as Figure, { lamp: [1.9, 3.1, 0.55] })
   site.actor<WormMe>({
     id: 'glowworms', at: [0, 0, 0], wakes: 1e5, seen: 1e5, roams: true,
-    begin: () => ({ tick: 0, night: 0, him: [0, 0, 0], still: 0, come: 0, hum: 0 }),
+    begin: () => ({ tick: 0, night: 0, him: [0, 0, 0], still: 0, come: 0 }),
     step(me, s, w) {
       world = w
       me.tick = s.tick
@@ -127,23 +137,28 @@ function glowworms(site: Site): void {
       me.come += ((me.still > 50 ? 1 : 0) - me.come) * (me.still > 50 ? 0.008 : 0.05)
     },
     draw() {},
-    copies(me) {
-      let n = 0
-      if (me.night > 0.02 && world) {
+    herds(me) {
+      pen.n = 0
+      const w = world
+      if (me.night > 0.02 && w) {
         const now = me.tick / 60, [i, j] = [Math.floor(me.him[0] / SQUARE), Math.floor(me.him[2] / SQUARE)]
         for (let b = j - NEAR; b <= j + NEAR; b++) for (let a = i - NEAR; a <= i + NEAR; a++) for (let k = 0; k < WORMS; k++) {
-          const id = Math.abs(a * 131 + b * 47 + k * 17) + 5, t = now * 0.22 + dice(id) * 40, home: P = [(a + dice(id + 1)) * SQUARE + 3 * Math.sin(t * 1.3), 0, (b + dice(id + 2)) * SQUARE + 3 * Math.cos(t)]
-          // Those from close by get there; from farther away they are still on their way.
-          const far = Math.hypot(home[0] - me.him[0], home[2] - me.him[2]), come = smooth(me.come * 1.5 - far / 95), turn = id * 2.4 + now * (0.25 + 0.2 * dice(id + 4)), wide = 2.4 + 2.8 * dice(id + 5)
-          const y0 = world.solid.under(home[0], me.him[1] + 40, home[2])?.y
+          const id = Math.abs(a * 131 + b * 47 + k * 17) + 5, lit = me.night * smooth(0.5 + 0.75 * Math.sin(now * (0.9 + 0.5 * dice(id + 7)) + id)) * (0.75 + 0.5 * dice(id + 8))
+          // Dark ones nobody misses, unless they are right before him.
+          if (lit < 0.05 && me.come < 0.2) continue
+          const x0 = (a + dice(id + 1)) * SQUARE, z0 = (b + dice(id + 2)) * SQUARE, y0 = w.solid.under(x0, me.him[1] + 40, z0)?.y
           if (y0 === undefined || y0 < 4) continue
-          const o: P = [home[0] + (me.him[0] + Math.cos(turn) * wide - home[0]) * come, 0, home[2] + (me.him[2] + Math.sin(turn) * wide - home[2]) * come], y = y0 + 1.1 + 1.6 * dice(id + 3) + 0.7 * Math.sin(t * 3.1), z = me.him[1] + 0.8 + 3.6 * dice(id + 6) + 0.4 * Math.sin(t * 4)
-          const lit = me.night * smooth(0.5 + 0.75 * Math.sin(now * (0.9 + 0.5 * dice(id + 7)) + id)) * (0.75 + 0.5 * dice(id + 8))
-          if (lit < 0.06) continue
-          buffer.set([o[0], y + (z - y) * come, o[2], lit, 0, 0, 0, lit, 0, 0, 0, lit], n++ * 12)
+          // Those from close by get to him; from farther away they are still on their way.
+          const come = smooth(me.come * 1.5 - Math.hypot(x0 - me.him[0], z0 - me.him[2]) / 95), wide = 2.2 + 3.4 * dice(id + 5)
+          const go = (at_: number): V3 => {
+            const t = at_ * 0.22 + dice(id) * 40, turn = id * 2.4 + at_ * (0.25 + 0.2 * dice(id + 4))
+            return mix3([x0 + 3 * Math.sin(t * 1.3), y0 + 1.1 + 1.6 * dice(id + 3) + 0.7 * Math.sin(t * 3.1), z0 + 3 * Math.cos(t)], [me.him[0] + Math.cos(turn) * wide, me.him[1] + 0.8 + 3.6 * dice(id + 6) + 0.4 * Math.sin(t * 4), me.him[2] + Math.sin(turn) * wide], come)
+          }
+          const o = go(now), q = go(now + 0.1), f = looking(o, [q[0] - o[0] + 1e-4, (q[1] - o[1]) * 0.5 + 0.004, q[2] - o[2]]), beat = 0.5 + 0.9 * Math.sin(now * 119 + id)
+          pen.put(f, (n) => (n === 'lamp' ? sizedBy({ ...f, o: atIn(f, [-0.15, -0.02, 0]) }, Math.max(0.05, lit * 1.15)) : n === 'wingR' ? -beat : n === 'wingL' ? beat : 0), id)
         }
       }
-      return n ? [{ prop: WORM, at: buffer, n }] : []
+      return [pen.done()]
     },
   })
 }

@@ -21,7 +21,7 @@ export function hatOf(id: string): Hat {
   return byName.get(id) ?? others.get(id) ?? hats[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % hats.length]!
 }
 /** The crown of his helmet, for whatever is hollow and sits on it: a ball as round as that. */
-const HELMET: Profile = Array.from({ length: 9 }, (_, i) => { const d = i * 0.05; return [d, Math.sqrt(2 * 0.42 * d - d * d)] as const })
+const HELMET: Profile = Array.from({ length: 9 }, (_, i) => { const d = i * 0.05; return [d, Math.sqrt(2 * 1.1 * d - d * d)] as const })
 const wide = (p: Profile, far: number): number => {
   const i = p.findIndex(([d]) => d >= far)
   if (i < 1) return p[i < 0 ? p.length - 1 : 0]![1]

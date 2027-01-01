@@ -38,10 +38,10 @@ float alpEdge(vec2 p, out float along){
 /** Now and then a tongue of cloud comes up over the edge, here and there, licks at the turf and goes again: 0 to 1. */
 float alpTongue(float along){
   float t=alpDrift.x*.02, a=sin(along*.071+t*1.7+2.1*sin(along*.029-t*.8)), b=sin(along*.19-t*2.6+1.7*sin(along*.043+t));
-  return smoothstep(.25,1.2,a+.45*b)*alpDrift.z;
+  return smoothstep(.42,1.3,a+.45*b)*alpDrift.z;
 }
 /** And how much of it there is so far from the edge. */
-float alpWisp(float e, float along){ return alpTongue(along)*exp(-(e+6.)*(e+6.)/(e<-6.?900.:420.)); }
+float alpWisp(float e, float along){ return alpTongue(along)*exp(-(e+6.)*(e+6.)/(e<-6.?380.:420.)); }
 /** The sky of the alp without anything in it. */
 vec3 alpSky(vec3 d){
   float up=clamp(d.y,0.,1.), u=sqrt(up)*${HEIGHTS - 1}., i=min(floor(u),${HEIGHTS - 2}.), f=u-i;
@@ -60,6 +60,11 @@ vec3 alpSky(vec3 d){
   // Farther round it the gold turns to rose before the blue has it.
   float rose=exp(-near_*3.4)*(1.-exp(-near_*16.));
   return sky+alpFlare.rgb*alpFlare.w*(wide+rose*vec3(.085,.052,.1))*(.3+.7*exp(-up*2.6));
+}
+/** What lies at the foot of the peaks and at the end of the clouds, where nobody can tell the one from the other. */
+vec3 alpFoot(vec3 d){
+  float s=max(dot(d,discNight.xyz),0.);
+  return mix(alpHollow.rgb*.95+alpCrest.rgb*.27,alpSky(normalize(vec3(d.x,.02,d.z))),.1+.6*s*s*s);
 }
 `
 const RIMS = 48

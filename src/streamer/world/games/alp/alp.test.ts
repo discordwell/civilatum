@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest'
 import { bellsOf, TWELVE } from '../../alp/bells'
 import { brought } from '../../isle/lift'
+import { metresTo } from '../../isle/route'
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
-import type { Input, State, World } from '../../types'
+import type { Input, State, V3, World } from '../../types'
 import { game, type Rules } from '.'
 import { hands, stand } from './hands'
 
@@ -54,7 +55,8 @@ it('a bell rings once for whoever stays under it, and lets him go again', () => 
 
 // Each place hangs its own, and one had hung just out of his reach (2026-12-31).
 it('every bell rings for whoever stands right under it', () => {
-  for (const { bell: b } of bellsOf(w)) {
+  // (One that hangs on what moves, an ox or a twig that gives, or over it, as over the stones of the cairn, has a check where it hangs.)
+  for (const { bell: b } of bellsOf(w).filter((a) => !a.bell.on && a.bell.id !== 'cairn')) {
     const { s, r, goes } = begins({ bells: ['yard'], at: [0, 23, 90, 0] })
     goes({}, () => false, 2)
     r.bells = []
@@ -97,4 +99,23 @@ it('when all have rung the way to the great one is open, and after it they are a
   const p = w.spots['alp.wire'] ?? w.spots['rocks.wire']!, { r, goes } = begins({ bells: [...TWELVE], home: ['snail'], hour: 0.7, at: [...p.at, p.yaw] }), seen: string[] = []
   goes('hands', () => { if (r.eve && seen.at(-1) !== r.eve.is) seen.push(r.eve.is); return r.eve?.is === 'night' }, 60 * 60 * 6)
   expect(seen).toEqual(['calls', 'rings', 'back', 'feast', 'night'])
+})
+
+// It had stopped the game: in a fall the tower of hats has one place only, and the clock on the second hat asked for its own (whole.check, 2027-01-01).
+it('whoever falls with a hat of the alp on top of another one goes on riding', () => {
+  for (const hat of ['clock', 'agaric', 'daisies', 'tulip']) {
+    const p = w.spots['yard.gate']!, { s, goes } = begins({ bells: ['yard'], hats: ['acorn', hat], at: [...p.at, p.yaw] })
+    s.hats = ['acorn', hat]
+    s.sway = [[0, 0], [0, 0]]
+    goes({ drive: 1, lean: 1 }, () => !!s.fall, 600)
+    expect(s.fall).toBeTruthy()
+    goes({}, () => !s.fall, 600)
+    expect(s.fall).toBeFalsy()
+  }
+})
+
+// From the last metre of the round to its first one it had been a mile, all the way round (2027-01-01).
+it('the round is closed for whoever asks for the way', () => {
+  const p = w.ways.round!.points
+  expect(metresTo(w, p.at(-60)!, p[60]!)).toBeLessThan(300)
 })

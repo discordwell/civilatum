@@ -7,6 +7,7 @@ import { BLOTS } from '../marks'
 const FLECK: Readonly<Record<Flower, readonly [number, number, number]>> = {
   daisy: [0.86, 0.84, 0.76], clover: [0.66, 0.34, 0.46], dandelion: [0.86, 0.6, 0.06], clock: [0.7, 0.68, 0.6], buttercup: [0.86, 0.7, 0.06], bellflower: [0.44, 0.38, 0.74], yarrow: [0.8, 0.78, 0.7], plantain: [0.42, 0.34, 0.2],
   poppy: [0.8, 0.14, 0.05], cornflower: [0.24, 0.28, 0.74], sorrel: [0.6, 0.27, 0.15], aster: [0.52, 0.4, 0.74],
+  gentian: [0.1, 0.16, 0.66], edelweiss: [0.8, 0.8, 0.74], campion: [0.78, 0.34, 0.5], houseleek: [0.58, 0.3, 0.32],
 }
 const flecks = (n: number): string => `mat4x3(${FLOWERS.slice(n * 4, n * 4 + 4).flatMap((f) => FLECK[f]).map((v) => v.toFixed(3)).join()})`
 
@@ -28,10 +29,12 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   // Between the blades: moss where it is damp, straw, the dark.
   vec3 deep=mix(vec3(.33,.3,.15),vec3(.26,.35,.12),smoothstep(.3,.62,g.z+(fine.r-.5)*.5));
   deep*=.5+.5*fine.b+.45*grit.g;
+  // Under a stand lies what has fallen in it: pale, or it would be a black hole where he has pressed it down.
+  deep=mix(deep,vec3(.5,.44,.25)*(.6+.8*fine.b)*(.7+.5*grit.b),.6*smoothstep(1.2,3.5,g.x));
   // The meadow from afar: fresh and parched, and where it stands high the brown of its ears over it.
-  float dry=smoothstep(.62,.2,g.z)*.5+(big.r-.5)*.7, high_=smoothstep(1.2,4.,g.x);
+  float dry=(1.-smoothstep(.2,.62,g.z))*.5+(big.r-.5)*.7, high_=smoothstep(1.2,4.,g.x);
   vec3 low_=mix(vec3(.3,.45,.13),vec3(.45,.55,.18),clamp(.35+dry*.6+(mid.r-.5)*.5,0.,1.));
-  vec3 tall_=mix(vec3(.34,.45,.16),vec3(.5,.5,.24),clamp(.4+dry*.5+(mid.b-.5)*.7,0.,1.));
+  vec3 tall_=mix(vec3(.3,.46,.16),vec3(.5,.54,.22),clamp(.4+dry*.5+(mid.b-.5)*.7,0.,1.));
   vec3 over=mix(low_,tall_,high_)*(.88+.5*(fine.r-.5)+.36*(blots(mat2(.6,.8,-.8,.6)*p/27.).b-.5)+.7*(grit.b-.5)*(1.-smoothstep(.04,.2,px)));
   // Drifts of flowers keep their colour where no flower is drawn any more: as flecks, the smaller the farther off.
   if(far>18.){
@@ -52,6 +55,6 @@ vec3 swardLit(vec3 c, vec3 n, vec3 way, float sun, vec4 r, float far, vec4 g){
   float into=max(dot(way,key),0.), slip=slanted(-dot(way,n),3.), off=smoothstep(4.,34.,far);
   vec3 gone=pow(max(c,vec3(1e-4)),vec3(.72,.7,.95))*vec3(1.02,1.12,.5);
   vec3 lit=glow*sun*(c*(.3+.55*max(dot(n,key),0.))+gone*off*(.1+.5*into*into*into)*(.4+.6*slip));
-  return lit+c*(shade*mix(.6,.95,off)*r.a+glow*.07*sun)+gone*shade*.12*off;
+  return lit+c*(shade*mix(.78,.95,off)*r.a+glow*.07*sun)+gone*shade*.12*off;
 }
 `

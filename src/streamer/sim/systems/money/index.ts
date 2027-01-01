@@ -15,7 +15,7 @@ function freshReceipts(balance: number): Receipts {
   return {
     openBalance: balance,
     closeBalance: balance,
-    income: { subs: 0, donations: 0, gifts: 0, payouts: 0, sponsors: 0, gacha: 0, lamp: 0 },
+    income: { sales: 0, subs: 0, donations: 0, gifts: 0, payouts: 0, sponsors: 0, gacha: 0, lamp: 0 },
     spent: { tokens: 0, gacha: 0, autoSpin: 0, scams: 0, stuff: 0, claude: 0 },
     creditUsed: 0,
     donations: 0,
@@ -80,7 +80,7 @@ export function earn(s: GameState, amount: number, kind: IncomeKind): void {
   m.today.income[kind] += amount
   m.earned += amount
   m.flow.in += amount
-  if (kind !== 'subs') emit(s, { type: 'money/in', kind, amount })
+  if (kind !== 'subs' && kind !== 'sales') emit(s, { type: 'money/in', kind, amount })
 }
 
 /** Whether charge() would take this. */
@@ -121,7 +121,7 @@ export function giftCredit(s: GameState, amount: number): void {
 
 /** What a day earned outside Gacha Gamblor's own payouts: subs, donations, gifts and mail. */
 export const earnedOf = (r: Receipts): number =>
-  r.income.subs + r.income.donations + r.income.gifts + r.income.payouts + r.income.sponsors
+  (r.income.sales ?? 0) + r.income.subs + r.income.donations + r.income.gifts + r.income.payouts + r.income.sponsors
 
 /** Income a live second, Gacha Gamblor's payouts left out: today's so far, or yesterday's before a minute is in. */
 export function incomeRate(s: GameState): number {

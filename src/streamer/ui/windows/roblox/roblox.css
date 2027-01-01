@@ -67,6 +67,10 @@
   translate: 0 4px;
   box-shadow: 0 0 0 3px #fff8e4, 0 2px 0 3px #0a4f86;
 }
+/* Under Play stands the line of a game that is still being fetched. */
+.rb-game.idle .bv-wait p {
+  display: none;
+}
 .rb-play .tri {
   width: 0;
   height: 0;

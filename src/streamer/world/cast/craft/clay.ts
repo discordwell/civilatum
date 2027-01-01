@@ -155,16 +155,18 @@ export interface Coat { stuff: number; paints: number; wrap(p: V3): V3; marks(p:
 export function* melt(into: Heap, shape: Shape, cell: number, coat: Coat, lies?: (p: V3, out: V3) => V3): Generator<void> {
   const [low, high] = shape.room(), h = cell, o = low.map((v) => v - 1.6 * h) as unknown as V3
   const [nx, ny, nz] = [0, 1, 2].map((a) => Math.ceil((high[a]! - low[a]! + 3.2 * h) / h) + 1) as unknown as V3
-  const f = new Float32Array(nx * ny * nz), huge = nx * ny * shape.lumps.length > 3e4 // an ox of forty lumps and thirty metres: then each slab is work enough for one go
+  const f = new Float32Array(nx * ny * nz), huge = nx * ny * shape.lumps.length > 3e4 // an ox of forty lumps and thirty metres: then even a slab is too much for one go
+  let work = 0
   for (let k = 0, at = 0; k < nz; k++) {
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx;) {
       const d = shape.at(o[0] + i * h, o[1] + j * h, o[2] + k * h)
       f[at++] = d
       i++
+      if (huge && ++work % 900 === 0) yield
       // Far from the skin the next ones are far from it too.
       for (let far = Math.floor((Math.abs(d) * 0.55) / h) - 1; far > 0 && i < nx; far--, i++) f[at++] = d
     }
-    if (huge || k % 6 === 5) yield
+    if (k % 6 === 5) yield
   }
   const first = into.next, of = new Int32Array(nx * ny * nz).fill(-1), row = nx, slab = nx * ny
   const corners = [0, 1, row, row + 1, slab, slab + 1, slab + row, slab + row + 1]
@@ -195,10 +197,11 @@ export function* melt(into: Heap, shape: Shape, cell: number, coat: Coat, lies?:
       q = add(q, g, -Math.max(-h, Math.min(h, shape.at(...q))) / Math.max(0.5, dot(g, g)))
       const { bones, weights } = shape.held(...q)
       of[at] = first + n++
+      if (huge && n % 60 === 0) yield
       const out = unit(g)
       into.corner(q, out, bones, weights, coat, lies ? unit(lies(q, out)) : coat.wrap(q), coat.marks(q))
     }
-    if (huge || k % 3 === 2) yield
+    if (k % 3 === 2) yield
   }
   const quad = (a: number, b: number, c: number, d: number, flip: boolean): void => {
     if (a < 0 || b < 0 || c < 0 || d < 0) return
@@ -366,7 +369,7 @@ export const FIRST = -10
 /** How open each corner between `from` and `to` lies: in a fold it is dark. `all` is every shape that lay on the same table when it was made; `deep`: folds so many times as deep as a toy's, of somebody whose lumps
  * run into one another over metres: there one asks how much nearer they all are than they were on the skin. `wide`: only so many times the usual is what counts as near. */
 export function* fold(d: Float32Array, from: number, to: number, all: readonly Shape[], deep = 0, wide = 1): Generator<void> {
-  const some = Math.min(700, Math.ceil(4000 / Math.max(1, all.length)))
+  const some = deep ? 60 : Math.min(700, Math.ceil(4000 / Math.max(1, all.length)))
   let n = 0, lock = 1
   for (let i = from; i < to; i += NUMBERS) {
     const is = d[i + AT.open]!, own = is < 0 ? (is < FIRST ? FIRST - is : -is) : 1

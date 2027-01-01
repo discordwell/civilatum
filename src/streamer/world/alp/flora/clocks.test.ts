@@ -6,12 +6,12 @@ import { alp } from '../map'
 import { meadowOf } from './clocks'
 
 const w = buildNow(alp)
-const outOfTheYard = () => create(w, { seed: 1, ride: 'wheel', at: { at: [58, w.solid.under(58, 300, 106)!.y, 106], yaw: -0.52 } })
+const outOfTheYard = () => create(w, { seed: 1, ride: 'wheel', at: w.spots['yard.door'] })
 
 describe('the meadow answers', () => {
   it('a clock stands in the way of whoever holds nothing but W out of the yard, and bursts once', () => {
     const s = outOfTheYard()
-    for (let i = 0; i < 60 * 6; i++) step(w, s, { drive: 1 })
+    for (let i = 0; i < 60 * 20; i++) step(w, s, { drive: 1 })
     const all = meadowOf(s)!.bursts.map((b) => `${b.x} ${b.z}`)
     expect(all.length).toBeGreaterThan(0)
     expect(new Set(all).size).toBe(all.length)
