@@ -186,6 +186,10 @@ void kith(vec3 by_){
     else { cover=min(cover,fourth(1.-gone)); if(cover<=0.) discard; }
   }
 #endif
+#if defined(LIVE) && !defined(HERO)
+  // The bell of the ox from within, when he falls off his neck (toys.ts).
+  cover*=smoothstep(.9,2.6,far);
+#endif
   // What is far away on purpose is a pale picture of itself.
   vec3 air=hazy(lit,own_||W<0.?far:mix(far,W,.8),way,P.y);
 #ifdef LIVE
@@ -243,9 +247,9 @@ void his(vec3 by_){
 }
 `
 
-/** And where each of them begins. What stands still and is of no family has to give way before him, too (../strip.ts, ../rims.ts). */
+/** And where each of them begins. What stands still and is of no family has to give way before him, too (../strip.ts, ../rims.ts); and so has what is of the wood, in a program of its own for that (WAY, ../kit.ts). */
 export const ALPS_OWN = `
-#if !OF && !defined(LIVE) && !defined(HERO)
+#if (!OF || defined(WAY)) && !defined(LIVE) && !defined(HERO)
 ${THINS}
 void looks();
 void main(){

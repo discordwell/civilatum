@@ -1,4 +1,5 @@
 import { add, atIn, ball, cross, hex, mix3, mul, Sink, smooth, stamp, sub, tube, turned, unit, type Frame, type RGB, type Ring, type V3 } from '../../deadwatch/ending/mesh'
+import { hides } from '../draw/way'
 import { star } from '../hero/glint'
 import { say } from '../ride/moments'
 import type { Actor, Many, Prop, Shot, Site, State, World } from '../types'
@@ -229,6 +230,14 @@ function catches(b: Bell, sink: Sink, s: State, o: V3, size: number, far: number
   star(sink, [o[0] + d[0] * 0.5 * size, o[1] - 0.3 * size, o[2] + d[2] * 0.5 * size], eye, k * Math.min(CATCHES.most, Math.max(0.3 * size, far * CATCHES.far)), 0.5 * u, SUN, 0.2)
 }
 
+/** Its ribbon would fly before him: on the cairn it had lain across his face for two seconds of the finest picture there is (the lead, 2027-01-01). */
+const furled = new Map<string, boolean>()
+function crosses(s: State, b: Bell, size: number, shot: Shot): boolean {
+  const him = s.fall?.him.at ?? add(s.ride.at, [0, 2, 0]), m = tailOf(s, b), [a, c] = [0.95 * size, 0.8 * size]
+  const is = hides(m, [a, 0, 0], [0, c, 0], [0, 0, 0.5 * size], him, shot, 'lives', furled.get(b.id))
+  furled.set(b.id, is)
+  return is
+}
 function hangs(b: Bell, me: BellMe, sink: Sink, s: State, shot: Shot): void {
   const now = b.on?.(s), o = now?.at ?? b.at, yaw = now?.yaw ?? yawOf(b), size = sizeOf(b), far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), near: Near = far < 14 * size ? 0 : far < 45 * size ? 1 : 2
   // The yoke lies along x, and all of it turns about that.
@@ -241,7 +250,7 @@ function hangs(b: Bell, me: BellMe, sink: Sink, s: State, shot: Shot): void {
     const grown = smooth((s.tick - me.tied) / 60 / 0.5)
     // Round the end of its yoke, on the side to which the wind goes: there nothing is in its way. On a strap it is tied to the front of that.
     const end = still.x[0] * WIND[0] + still.x[2] * WIND[2] < 0 ? -1 : 1
-    if (grown > 0.02) ribbon(sink, b.on ? atIn(low, [0, 0.02 * size, 0.36 * size]) : atIn(still, [end * 0.5 * size, 0.1 * size, 0]), size * (b.id === GREAT ? 0.7 : 1), s.tick / 60, seedOf(b.id), grown, me.swing)
+    if (grown > 0.02 && !crosses(s, b, size, shot)) ribbon(sink, b.on ? atIn(low, [0, 0.02 * size, 0.36 * size]) : atIn(still, [end * 0.5 * size, 0.1 * size, 0]), size * (b.id === GREAT ? 0.7 : 1), s.tick / 60, seedOf(b.id), grown, me.swing)
   }
 }
 

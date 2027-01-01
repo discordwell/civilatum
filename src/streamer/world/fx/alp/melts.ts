@@ -28,19 +28,8 @@ export function melts(t: Thrown, s: State, p: Step, me: Runs, next: () => number
   const hot = p.rides && p.air ? me.warm : on ? clamp((Math.abs(p.v) - WARM.from + WARM.flow * flowing(r) + (me.at ? WARM.stays : 0)) / WARM.over) : 0
   me.warm = hot + (me.warm - hot) * (hot > me.warm ? SOON : COOLS)
   if (!on || me.warm < LEAST) return void (me.at = null)
-  // In the grass there is no band of it, it only drips: over the tufts it had lain like a yellow board (the lead, 2027-01-01).
-  if (p.floor === 'grass') me.at = null
-  else {
-    // It comes out from under him.
-    const at = add(add(add(p.at, p.ahead, -BEHIND * Math.sign(p.v)), p.right, edgeAt(r)), p.up, 0.01), much = clamp((me.warm - LEAST) / 0.3)
-    if (!me.at) me.at = at
-    const far = Math.hypot(at[0] - me.at[0], at[1] - me.at[1], at[2] - me.at[2])
-    if (far >= STEP) {
-      if (far < 1.6) mark(t, p.tick, me.at, at, p.up, HALF * (1 - 0.4 * clamp(Math.abs(p.lean) * 2)), much, LASTS, me.along, MARK.melt)
-      me.along += far
-      me.at = at
-    }
-  }
+  // (It left a band behind it, and on any ground that was barrier tape: two art directors, 2027-01-01. It only drips until somebody has a better one.)
+  me.at = null
   // Out of a bend it flies to the outside, and always a little to both sides.
   const outside = -Math.sign(p.lean) * clamp(p.skid * 1.6 + clamp(Math.abs(p.lean) / 0.6))
   me.owes = Math.min(me.owes + me.warm * (0.1 + 0.3 * Math.abs(outside)), 3)

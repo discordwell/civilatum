@@ -234,6 +234,20 @@ export function layGreg(site: Site, g: Lies): void {
     points: [...[-58, -46, -36].map((a) => ground(a, crest(a)[1])), ...RIBBON.filter((_, i) => i % 5 === 0).map(([p]) => on(p)), ...[-7, -3, 0.5, 3].map((x) => on([x, topAt(x), 0]))],
   })
   bell(site, { id: ID, at: hookOf(g, { cast: {}, tick: 0 } as unknown as State).at, note: 9, size: 4.2, on: (s) => hookOf(g, s), by: () => on(STRAP_AT) })
+  // Whoever falls off him, or beside him: a cut, to outside and below, with all of the ox behind him. Going over softly the lens had flown through his neck and through his bell for a second (the lead, 2027-01-01).
+  site.lens({
+    id: 'greg.fell', at: on([3, 11, 0]), half: [26, 17, 26], blend: 0,
+    eye(s) {
+      // And until he has rolled away from there: at once his own eye would stand in the hoof.
+      const r = s.ride, off = !s.fall && r.kind === 'wheel' && s.tick - (r.fell ?? -1e6) < 215
+      if (!s.fall && !off) return null
+      const { at: p, v }: { at: V3; v: V3 } = s.fall ? s.fall.him : { at: add(r.at, [0, 1.3, 0]), v: [0, 0, 0] }, [a, c] = inside(g, p[0], p[2]), low = site.land(p[0], p[2])
+      if (a < -22 || a > 21 || Math.abs(c) > 15) return null
+      // To the side to which he falls, and somewhat before him, for there is the face.
+      const side = Math.sign(c + 1.2 * (v[0] * Math.sin(g.yaw) + v[2] * Math.cos(g.yaw))) || 1, from = on([a + 3.2, 0, c + 6.6 * side]), up = Math.max(0, p[1] - low)
+      return { at: [from[0], Math.max(site.land(from[0], from[2]) + 1.7, low + 2.1 + 0.3 * up), from[2]], aim: [p[0], p[1] + 0.75, p[2]], up: [0, 1, 0], wide: 0.86, both: true }
+    },
+  })
   // When it has rung: over him, at the face that comes round.
   site.lens({
     id: 'greg.look', at: on([4, 19, 0]), half: [9, 9, 9], blend: 1.4,
