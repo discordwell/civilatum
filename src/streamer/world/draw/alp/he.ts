@@ -144,7 +144,7 @@ vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r){
   if(mood.y>0.) c=mix(c,mix(vec3(.75,.7,.6),vec3(.02,.01,.01),smoothstep(-.15,.15,sin(ang*sign(P.x)+edge_*13.-mood.z*.21))),sat(mood.y*1.6)*(1.-smoothstep(.9,1.05,edge_))*.8);
   // The white of it, seldom seen: ivory, with a little blood towards the corners.
   float white=smoothstep(.86,.97,edge_);
-  vec3 pale=mix(vec3(.66,.6,.52),vec3(.55,.27,.2),smoothstep(1.05,1.7,edge_)*.7);
+  vec3 pale=mix(vec3(.55,.5,.44),vec3(.48,.24,.18),smoothstep(1.05,1.7,edge_)*.7);
   // It lies in his head: towards the corners it is darker, or it is a ball that somebody has put there.
   float in_head=smoothstep(.12,.86,dot(d,vec3(.807,0.,d.z<0.?-.59:.59)));
   c=mix(c,pale*mix(vec3(.3,.22,.19),vec3(1.),in_head)*(glow*sun*smoothstep(-.3,.9,dot(n,key))+sky_*r.a+r.rgb+lamp_),white);
@@ -158,10 +158,14 @@ vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r){
   c*=1.-in_it;
   shows(reflect(-V,n),.95,in_it+.2*wet);
   vec3 right=safe(cross(vec3(0.,1.,0.),V)), up_=cross(V,right);
-  vec2 at=vec2(dot(n,right),dot(n,up_)), sun_=vec2(${LIGHT})+vec2(looks_.w,lid_.w);
+  vec2 at=vec2(dot(n,right),dot(n,up_));
+  vec3 goes_=mat3(pose[0])*gaze;
+  // At ten o'clock of his iris and not of the ball: when he looked up at his passenger it stood in his pupil, and he was blind (a stranger, 2027-01-01).
+  vec2 sun_=vec2(${LIGHT})+vec2(looks_.w,lid_.w)+vec2(.55,.45)*vec2(dot(goes_,right),dot(goes_,up_))/max(length(pose[0][0].xyz),.001);
+  sun_*=min(1.,.68/max(length(sun_),.001));
   // One light in each, soft, at ten o'clock, an eighth of the eye wide; and opposite a much smaller one, where that comes back from the ground.
   vec2 off=(at-sun_)*vec2(1.,.92);
-  float light_=1.-smoothstep(.045-.02*discNight.w,.18-.05*discNight.w,length(off)), back=spot((at+sun_*1.15)*29.);
+  float light_=1.-smoothstep(.045-.02*discNight.w,.18-.05*discNight.w,length(off)), back=spot((at-vec2(.4,-.33)-vec2(.5,.4)*(sun_-vec2(${LIGHT})))*29.);
   vec3 bright_=mix(airAt(vec3(.0,.5,.0))*1.6+glow*1.1,glow*2.6,.3+.5*sun)*mix(1.,.55,discNight.w)+min(lamp_,vec3(1.))*1.2*discNight.w;
   c+=bright_*(light_*.95+.12*spot(off*6.))*step(0.,dot(n,V));
   c+=bright_*back*.13;

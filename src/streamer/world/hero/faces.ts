@@ -45,7 +45,7 @@ export const FACES = {
   /** It is going to. */
   frets: face({ wide: 0.34, brow: 0.7, arch: 0.6, mouth: 0.26, smile: -0.85, pucker: 0.15 }),
   /** Not a breath. */
-  holds: face({ wide: 0.5, brow: 0.5, arch: 0.7, smile: -0.7, cheeks: 1.3 }),
+  holds: face({ wide: 0.5, brow: 0.5, arch: 0.7, smile: -0.7, cheeks: 0.6 }),
   /** From ear to ear, eyes half shut. Open: his teeth are as pale as his muzzle, and shut over them nobody saw it. */
   grins: face({ shut: 0.3, low: 0.88, arch: 0.55, mouth: 0.48, smile: 0.58 }),
   /** Out loud, with his eyes open. */

@@ -56,3 +56,27 @@ it('when it begins to tip his eyes are down at the low side before his head is; 
     expect(back.filter((l) => l.off < 12).length, 'he looks at us').toBeGreaterThan(20)
   }
 })
+
+it('down from a long jump he laughs', () => {
+  const { r, go } = rides()
+  go(240, { drive: 1 })
+  go(60, { drive: 1, jump: true })
+  let air = 0
+  for (let i = 0; i < 200 && (r.air || !air); i++) { go(1, { drive: 1 }); air = Math.max(air, r.air) }
+  expect(air, 'ticks in the air').toBeGreaterThan(20)
+  go(4, { drive: 1 })
+  expect(['laughs', 'glad']).toContain(r.body!.mind!.is)
+})
+
+it('weaving along he does not grin at us every time', () => {
+  const { r, go } = rides()
+  let grins = 0, was = -1
+  for (let t = 0; t < 1800; t++) {
+    go(1, { drive: 1, lean: Math.sin(t / 17) > 0.2 ? 1 : Math.sin(t / 17) < -0.2 ? -1 : 0 })
+    const { is, nth } = r.body!.mind!
+    if (nth !== was && is === 'grins') grins++
+    was = nth
+  }
+  expect(grins).toBeGreaterThan(0)
+  expect(grins).toBeLessThan(8)
+})

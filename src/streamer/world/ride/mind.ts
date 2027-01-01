@@ -9,9 +9,13 @@ import { edgeOf } from './wheel'
 // Which of them it is, is settled here, once a tick; how one sees it, in hero/mind.ts. The ride never reads it.
 
 /** Ticks, from and to. Between two things he watches the road. */
-const LASTS: Record<Muse, readonly [number, number]> = { road: [44, 84], grins: [28, 42], laughs: [120, 120], glad: [46, 62], whee: [56, 78], sees: [56, 74], far: [56, 72], basks: [58, 74], hums: [66, 84], wind: [44, 60], huffs: [54, 70], rider: [54, 70], you: [50, 66] }
+const LASTS: Record<Muse, readonly [number, number]> = { road: [44, 84], grins: [28, 42], sighs: [30, 40], laughs: [120, 120], glad: [46, 62], whee: [56, 78], sees: [56, 74], far: [56, 72], basks: [58, 74], hums: [66, 84], wind: [44, 60], huffs: [54, 70], rider: [54, 70], you: [50, 66] }
 /** So far over (of 1) it begins to be on his mind, and has been near enough for a grin when he is upright again; and that is upright. */
 const TIPS = { from: 0.16, near: 0.32, right: 0.12, /** From there on he has nothing to laugh at either; and saved with the other key he swings so far past the middle, and may grin all the same. */ stops: 0.6, swings: 0.4 } as const
+/** He grins at us no more often than that, in ticks: weaving along he had done it every other second, and that is a doll (a stranger, 2027-01-01). In between he only lets out his breath, and only if it was near enough. */
+const GRINS = { apart: 300, sighs: 0.42 } as const
+/** A thought that somebody has taken from him sooner than that was none. */
+const BRIEF = 20
 /** Off the ground for so many ticks it was a long jump; and for so many it was one at all. */
 const JUMP = { long: 48, some: 14 } as const
 /** Metres a second from which on he feels the wind, and from which on it is fun by itself; and how steep a hill is one, as a part of the way. */
@@ -21,10 +25,11 @@ const SIGHT = { from: 3.5, to: 26, ahead: -0.25 } as const
 /** His head is so much later than his eyes: twice a twentieth of a second. */
 const LATE = 0.25
 
-export const newMind = (): Mind => ({ is: 'road', at: 0, lasts: 60, nth: 0, over: 0, mid: 0, head: 0, most: 0, air: 0, was: [] })
+export const newMind = (): Mind => ({ is: 'road', at: 0, lasts: 60, nth: 0, over: 0, mid: 0, head: 0, most: 0, air: 0, was: [], since: 600 })
 const ticks = (is: Muse, nth: number): number => { const [from, to] = LASTS[is]; return Math.round(from + (to - from) * chance(nth * 1.7 + 0.3)) }
 function comes(m: Mind, is: Muse, who?: string): void {
-  if (is !== 'road') m.was = [is, ...m.was].slice(0, 3)
+  if (m.is !== 'road' && m.at >= BRIEF) m.was = [m.is, ...m.was].slice(0, 3)
+  if (is === 'grins' || is === 'laughs') m.since = 0
   Object.assign(m, { is, at: 0, nth: m.nth + 1, lasts: ticks(is, m.nth + 1), who })
 }
 /** Where whoever he looks after is now. */
@@ -37,7 +42,7 @@ export const whereIs = (s: State, who: string | undefined): V3 | null => {
 function answers(m: Mind, e: Moment): Muse | null {
   switch (e.kind) {
     case 'save': case 'bell': case 'haul': case 'twirled': return 'laughs'
-    case 'land': return e.what !== undefined ? null : m.air >= JUMP.long ? 'laughs' : m.air >= JUMP.some ? 'glad' : null
+    case 'land': return e.what !== undefined ? null : Math.abs(m.air) >= JUMP.long ? 'laughs' : Math.abs(m.air) >= JUMP.some ? 'glad' : null
     default: return null
   }
 }
@@ -76,21 +81,25 @@ export function minds(s: State, r: Wheel, key: Required<Input>): void {
   const far = Math.abs(m.over)
   m.most = Math.max(m.most, far)
   m.at++
+  m.since++
   for (let i = s.moments.length - 1; i >= 0 && s.moments[i]!.tick >= s.tick - 1; i--) {
     const to = s.moments[i]!.tick === s.tick - 1 ? answers(m, s.moments[i]!) : null
     if (to && (m.is !== 'laughs' || to === 'laughs')) comes(m, to)
   }
-  // On the ground again he has all of that tick to laugh at it.
-  m.air = r.air ? m.air + 1 : 0
+  // He is down in one tick, and asked about it in the next: set back at once he never laughed at a jump (2027-01-01).
+  m.air = r.air ? Math.max(0, m.air) + 1 : m.air > 0 ? -m.air : 0
   // All but over, and everything else is gone.
   if (r.danger || s.act) { if (m.is !== 'road') comes(m, 'road') }
   const laughs = m.is === 'laughs' || m.is === 'glad'
   if (far < TIPS.right && !r.danger) {
-    if (m.most > TIPS.near && !laughs && !r.air) comes(m, 'grins')
+    if (m.most > TIPS.near && !laughs && !r.air && !s.act) {
+      if (m.since > GRINS.apart) comes(m, 'grins')
+      else if (m.most > GRINS.sighs && m.is !== 'grins') comes(m, 'sighs')
+    }
     m.most = 0
-  } else if (m.is !== 'road' && far > (laughs ? TIPS.stops : m.is === 'grins' ? TIPS.swings : TIPS.from + 0.1)) comes(m, 'road')
+  } else if (m.is !== 'road' && far > (laughs ? TIPS.stops : m.is === 'grins' || m.is === 'sighs' ? TIPS.swings : TIPS.from + 0.1)) comes(m, 'road')
   if (m.at < m.lasts) return
   if (m.is !== 'road') return comes(m, 'road')
   // Who winds up for a jump or has to steer has no time for it, and comes back to it as soon as he has.
-  if (far < TIPS.from && !r.air && !key.jump && Math.abs(r.v) > 0.8) comes(m, ...next(s, r, m))
+  if (far < TIPS.from && m.most <= TIPS.near && !r.air && !key.jump && !s.act && Math.abs(r.v) > 0.8) comes(m, ...next(s, r, m))
 }

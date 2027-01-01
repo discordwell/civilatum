@@ -13,9 +13,9 @@ import { relative } from './frame'
 const HEAD = { after: 0.15, takes: 0.17 } as const
 /** What he does with his face while he watches the road, each stretch of it another way: a wheel and a half before him on the ground, as one should; far ahead, chin up; down at what comes under the wheel next. In his own measure. */
 const ROADS = [
-  { gaze: [5.2, -1.5, 0], mouth: 0.25, smile: 0.4, nod: 0, cock: 0.03, arch: 0.15, low: 0.24 },
-  { gaze: [9, 0.9, 0], mouth: 0.36, smile: 0.46, nod: 0.1, cock: -0.09, arch: 0.4, low: 0.42 },
-  { gaze: [2.6, -2.2, 0], mouth: 0, smile: 0.5, nod: -0.08, cock: 0.12, arch: 0.3, low: 0.5 },
+  { gaze: [5.2, -1.3, 0], mouth: 0.22, smile: 0.16, nod: 0, cock: 0.03, arch: 0.15, low: 0.2 },
+  { gaze: [9, 0.9, 0], mouth: 0.25, smile: 0.34, nod: 0.1, cock: -0.09, arch: 0.4, low: 0.3 },
+  { gaze: [3.4, -1.9, 0], mouth: 0, smile: 0.36, nod: -0.06, cock: 0.12, arch: 0.3, low: 0.3 },
 ] as const
 /** Ticks from one of them to the next. */
 const GOES_OVER = 16
@@ -26,7 +26,7 @@ const between = (t: number, long: number, soft: number, after = 0): number => ea
 export function eases(p: Pose, s: State, eye: number): void {
   const t = s.tick / 60, { at, nth } = poise(s).mind ?? newMind(), of = (n: number) => ROADS[Math.floor(chance(n * 2.3 + 0.7) * ROADS.length)]!
   // The two halves of his face are never quite the same, and which is the higher one changes by and by.
-  toward(p, 1, { ...FACES.eases, wry: 0.34 * Math.sin(t * 0.43 + 1) + 0.16 * Math.sin(t * 1.13), you: 0, mine: 1, droop: 0.1 + 0.03 * Math.sin(t * 0.9), lop: 0.05 * Math.sin(t * 0.71), turn: eye * (0.5 + 0.03 * Math.sin(t * 1.1)) })
+  toward(p, 1, { ...FACES.eases, wry: 0.34 * Math.sin(t * 0.43 + 1) + 0.16 * Math.sin(t * 1.13), you: 0, mine: 1, ears: p.ears - 0.06, lop: 0.05 * Math.sin(t * 0.71), turn: eye * (0.5 + 0.03 * Math.sin(t * 1.1)) })
   const was = of(nth - 1), now = of(nth), much = ease(at / GOES_OVER), base = { nod: p.nod, cock: p.cock }
   for (const [u, { gaze, nod, cock, ...face }] of [[1, was], [much, now]] as const) toward(p, u, { ...face, gaze: [...gaze], nod: base.nod + nod, cock: base.cock + cock })
 }
@@ -40,8 +40,8 @@ export function tips(p: Pose, s: State, eye: number): void {
   if (sees) toward(p, sees, { gaze: [mix(0.9, 6, up), mix(-1.9, 0.4, up), side * mix(1.7, 0.6, up)], you: 0, mine: 1 })
   const late = Math.abs(head), goes = ease((late - 0.1) / 0.16), to = Math.sign(head) || 1
   if (!goes) return
-  const much = ease((late - 0.34) / 0.3), back = ease((most - k - 0.08) / 0.14) * (1 - ease((0.1 - k) / 0.06))
-  toward(p, goes, { ...turnsInto(FACES.minds, turnsInto(FACES.frets, FACES.works, 0.5 * up), much), wry: -to * 0.95, lop: to * 0.24, ears: 0.2, droop: 0, nod: p.nod - 0.16 * (1 - up), cock: p.cock + 0.16 * to, turn: p.turn - to * 0.2 })
+  const much = ease((late - 0.34) / 0.3), back = ease((most - k - 0.08) / 0.14) * ease((late - k - 0.015) / 0.05) * (1 - ease((0.1 - k) / 0.06))
+  toward(p, goes, { ...turnsInto(FACES.minds, turnsInto(FACES.frets, FACES.works, 0.5 * up), much), wry: -to * 0.95, lop: to * 0.24, ears: 0.2, droop: 0, nod: p.nod - 0.16 + 0.3 * up, cock: p.cock + 0.16 * to * (1 - up), turn: p.turn - to * 0.2 * (1 - up) })
   toward(p, goes * back, { ...FACES.holds, wry: -to * 0.5, ears: 0.55 })
 }
 
@@ -50,24 +50,29 @@ export function thinks(p: Pose, s: State, r: Wheel, eye: number, pitch: number, 
   const { is, at, lasts, nth, who } = poise(s).mind ?? newMind(), t = at / 60, long = lasts / 60
   // Held by somebody he does what that one wants, and his own thoughts stand still until he is let go: eyes shut as they just were they would have stayed shut.
   if (is === 'road' || s.act || s.held || r.danger) return
-  const eyes = between(t, long, 0.06), head = between(t, long, HEAD.takes, HEAD.after), near = Math.sign(-eye) || 1, other = nth % 2 ? 1 : -1
-  PLAYS[is](p, { s, eye, pitch, foot, t, long, eyes, head, near, other, who })
+  const eyes = between(t, long, 0.06), head = between(t, long, HEAD.takes, HEAD.after), near = Math.sign(-eye) || 1, other = chance(nth * 4.3 + 0.2) < 0.5 ? 1 : -1
+  PLAYS[is](p, { s, eye, pitch, foot, t, long, eyes, head, near, other, dice: chance(nth * 7.7 + 0.5), who })
 }
-interface Now { s: State; eye: number; pitch: number; foot: Frame; t: number; long: number; eyes: number; head: number; /** On which side whoever looks is, + his right. */ near: number; /** 1 or -1, every second time the other one. */ other: number; who?: string }
-/** His face to whoever looks, all of it. */
-const toUs = ({ eye, pitch }: Now): Partial<Pose> => ({ yaw: eye * 0.42, turn: eye * 0.5, nod: 0.06 + 0.6 * Math.max(0, pitch), lift: LOW })
+interface Now { s: State; eye: number; pitch: number; foot: Frame; t: number; long: number; eyes: number; head: number; /** On which side whoever looks is, + his right. */ near: number; /** 1 or -1, this time the one and another time the other; and a number from 0 to 1 for what shall not always be the same. (Not by even and odd: between two thoughts there is always the road.) */ other: number; dice: number; who?: string }
+/** His face to whoever looks, all of it. Rolling backwards he sits turned round to us as it is, and would turn away for it. */
+const toUs = ({ s, eye, pitch }: Now): Partial<Pose> => ({ ...(s.input.drive >= 0 && { yaw: eye * 0.42, turn: eye * 0.5, lift: LOW }), nod: 0.06 + 0.6 * Math.max(0, pitch) })
 
 const PLAYS: Record<Exclude<Muse, 'road'>, (p: Pose, n: Now) => void> = {
-  // He finds us, and grins; or he laughs out loud.
+  // He finds us, and grins; or he laughs out loud; or he blows out all that air, eyes shut, and only then is glad.
   grins(p, n) {
+    const blows = n.dice > 0.66, face = blows ? turnsInto(FACES.blows, FACES.grins, ease((n.t - n.long * 0.5) / 0.1)) : n.dice > 0.33 ? FACES.grins : FACES.laughs
     toward(p, n.eyes, { you: 1 })
-    toward(p, between(n.t, n.long, 0.08, 0.05), { ...turnsInto(FACES.holds, n.other > 0 ? FACES.grins : FACES.laughs, ease((n.t - 0.08) / 0.09)), ...toUs(n), wry: 0.55 * n.other, ears: 0.35, lop: 0.12 * n.other, cock: 0.14 * n.near })
+    toward(p, between(n.t, n.long, 0.08, 0.05), { ...turnsInto(FACES.holds, face, ease((n.t - 0.08) / 0.09)), ...toUs(n), wry: 0.55 * n.other, ears: blows ? -0.25 : 0.15 + 0.35 * n.dice, lop: 0.2 * n.other, cock: (0.05 + 0.2 * n.dice) * n.other, nod: blows ? 0.16 : 0.05 })
+  },
+  // Again? He only lets out his breath, for himself, and an ear goes.
+  sighs(p, n) {
+    toward(p, between(n.t, n.long, 0.1), { ...FACES.blows, cheeks: 0.7 * (1 - ease((n.t - 0.12) / 0.2)), wry: 0.4 * n.other, lop: 0.35 * n.other * between(n.t, 0.5, 0.08, 0.1), nod: p.nod + 0.06 })
   },
   // First nothing moves; and then all of him laughs, arms wide, head back.
   laughs(p, n) {
     const u = between(n.t, n.long, 0.14), out = ease((n.t - 0.2) / 0.12), beat = Math.abs(Math.sin(n.t * 13)), wide = out * ease((n.long - n.t) / 0.3)
     toward(p, n.eyes, { you: 1 })
-    toward(p, u, { ...turnsInto(FACES.holds, FACES.joy, out), ...toUs(n), yaw: n.eye * mix(0.4, 0.7, out), turn: n.eye * mix(0.5, 0.24, out), nod: 0.06 + 0.6 * Math.max(0, n.pitch) + 0.12 * out + 0.05 * beat, wry: 0.25 * n.other, ears: mix(0.7, 0.35 + 0.3 * beat, out), cock: 0.08 * n.other * Math.sin(n.t * 6.5), shell: 0.09 * beat * out, mouth: mix(0, 0.86 + 0.14 * beat, out) })
+    toward(p, u, { ...turnsInto(FACES.holds, FACES.joy, out), ...toUs(n), ...(n.s.input.drive >= 0 && { yaw: n.eye * mix(0.4, 0.7, out), turn: n.eye * mix(0.5, 0.24, out) }), nod: 0.06 + 0.6 * Math.max(0, n.pitch) + 0.12 * out + 0.05 * beat, wry: 0.25 * n.other, ears: mix(0.7, 0.35 + 0.3 * beat, out), cock: 0.08 * n.other * Math.sin(n.t * 6.5), shell: 0.09 * beat * out, mouth: mix(0, 0.86 + 0.14 * beat, out) })
     p.up += 0.05 * beat * wide
     toward(p, wide, { hands: pair(0.36, 0.5 + 0.14 * Math.sin(n.t * 13), 1.44), arms: 1.25, splay: 1, side: 0 })
   },
@@ -99,7 +104,7 @@ const PLAYS: Record<Exclude<Muse, 'road'>, (p: Pose, n: Now) => void> = {
   // The sun on his nose, and eyes shut.
   basks(p, n) {
     toward(p, n.eyes, { shut: 1 })
-    toward(p, n.head, { ...FACES.basks, wry: 0.3 * n.other, ears: -0.25, droop: 0.3, nod: 0.36 + 0.03 * Math.sin(n.t * 9), cock: 0.16 * n.other })
+    toward(p, n.head, { ...FACES.basks, wry: 0.3 * n.other, ears: -0.3, nod: 0.36 + 0.03 * Math.sin(n.t * 9), cock: 0.16 * n.other })
   },
   // A tune, and his head goes with it.
   hums(p, n) {
@@ -120,8 +125,8 @@ const PLAYS: Record<Exclude<Muse, 'road'>, (p: Pose, n: Now) => void> = {
   },
   // Is he still up there?
   rider(p, n) {
-    toward(p, n.eyes, { gaze: [1, 9, 0], you: 0, mine: 1 })
-    toward(p, n.head, { ...FACES.laughs, mouth: 0.56, arch: 0.8, wry: 0.35 * n.other, ears: 0.4, nod: 0.34, cock: 0.2 * n.other, slip: 0.08 })
+    toward(p, n.eyes, { gaze: [3, 5.5, 0], you: 0, mine: 1 })
+    toward(p, n.head, { ...FACES.laughs, mouth: 0.56, arch: 0.8, wry: 0.35 * n.other, ears: 0.4, nod: 0.42, cock: 0.2 * n.other, slip: 0.08 })
   },
   // And you: one brow up.
   you(p, n) {

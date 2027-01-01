@@ -120,6 +120,8 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
   if (drive < 0) toward(p, -drive * clamp(v), { ...FACES.strain,
     yaw: eye * 0.76, hips: -near * Math.PI, turn: eye * 0.12, roll: -0.42, fore: -0.16, nod: 0.02,
     hands: pair(0.5, 0.02, 0.86), ears: -0.4, lift: 0.4,
+    // The road lies behind him, and that is where he looks.
+    ...(level && { gaze: [-7, 0.6, 0], brow: -0.55, droop: 0 }),
   })
   // Fast, the wind has him: low, forward, everything on him blown back.
   if (!r.air) toward(p, 0.85 * ease((v - 8.6) / 6), { ...FACES.wind, roll: -0.58, up: 0.62, fore: 0.1, nod: 0.05, ears: -1, curl: 0.12, lift: -0.05, wag: 1, slip: 0.06, hands: pair(-0.52, -0.1, 0.84) })

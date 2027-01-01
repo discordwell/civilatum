@@ -57,7 +57,8 @@ export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number
   const box = s && headgear(s) === 'box'
   const bare = s && ['box', 'bare', 'cowboy'].includes(headgear(s))
   // eek! With all he has: his mouth as wide as it goes, and his eyes shut tight.
-  const cry = s ? cries(s) : 0, shut = Math.max(p.shut, (1 - p.wide) * blink(tick), 0.94 * cry)
+  const cry = s ? cries(s) : 0, shut = Math.max(p.shut, (1 - Math.min(1, p.wide * (p.mine ? 3 : 1))) * blink(tick), 0.94 * cry)
+  // (With something else on his mind than us he does not blink when he is frightened: half over he had looked sleepy.)
   // 0 head, 1 lid, 2 & 3 ears. Spare row of each matrix carries the expression.
   // Alone he is content; when he is frightened that is gone. Whatever else he feels the pose says (faces.ts).
   bone(m, head, kind, shut, p.wide, opens(Math.max(p.mouth, 0.96 * cry), p.pucker), clamp(0.62 - p.wide * 1.1 + p.smile, -1.1, 1.2), [

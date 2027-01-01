@@ -875,8 +875,8 @@ export interface Poise {
   hop?: { up: number; tick: number }
 }
 
-/** The road before him; that he has just about saved it; the great laugh, and the small one of whoever is down again; and the small things in between: how it runs, somebody he sees, the peaks, the sun on his nose, a tune, the wind, the hill, whoever sits on him, you. */
-export type Muse = 'road' | 'grins' | 'laughs' | 'glad' | 'whee' | 'sees' | 'far' | 'basks' | 'hums' | 'wind' | 'huffs' | 'rider' | 'you'
+/** The road before him; that he has just about saved it, and the breath he lets out when that happens all the time; the great laugh, and the small one of whoever is down again; and the small things in between: how it runs, somebody he sees, the peaks, the sun on his nose, a tune, the wind, the hill, whoever sits on him, you. */
+export type Muse = 'road' | 'grins' | 'sighs' | 'laughs' | 'glad' | 'whee' | 'sees' | 'far' | 'basks' | 'hums' | 'wind' | 'huffs' | 'rider' | 'you'
 export interface Mind {
   is: Muse
   /** Ticks it has lasted, and how many it does. */
@@ -891,9 +891,10 @@ export interface Mind {
   over: number
   mid: number
   head: number
-  /** The farthest he has been over since he was last upright; and ticks he has been off the ground. */
+  /** The farthest he has been over since he was last upright; ticks he has been off the ground, and below 0, in the one tick in which he is asked about his landing, how many it were; and ticks since he grinned last. */
   most: number
   air: number
+  since: number
 }
 
 export type CarModel = 'wagon' | 'card' | 'racer' | 'stunt' | 'family'
