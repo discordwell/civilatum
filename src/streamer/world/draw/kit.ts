@@ -15,6 +15,7 @@ import { tiles as carved } from './alp/tiles'
 import { COAT_FRAGMENT, COAT_VERTEX } from './alp/he'
 import { steady } from './steady'
 import { spray } from './alp/spray'
+import { snowed, SNOWED_FRAGMENT, SNOWED_VERTEX } from './alp/snowed'
 import { stuck, STUCK_FRAGMENT, STUCK_VERTEX } from './alp/stuck'
 import { groves } from './alp/grove'
 import { clouds } from './clouds'
@@ -72,6 +73,8 @@ export interface Programs {
   halves: { lights: Pass; prints: Pass } | null
   /** What sticks to his cheese, on the alp (alp/stuck.ts). */
   stuck: Pass | null
+  /** And the snow he has rolled himself into (alp/snowed.ts). */
+  snowed: Pass | null
   /** Not in every style, nor on every card. */
   grass: Pass | null; flowers: Pass | null; hem: Pass | null; motes: Pass | null; above: ReturnType<typeof fromAbove>; colours: Pass | null; tube: Pass | null
 }
@@ -88,6 +91,7 @@ function programs(gl: GL, style: Style, plain?: Programs): Programs {
     skin: plain?.skin ?? (style === 'alp' ? pass(gl, COAT_VERTEX, COAT_FRAGMENT, s) : pass(gl, FIT, FELT, s)),
     toy: pass(gl, TOY_VERTEX, TOY_FRAGMENT, s),
     stuck: plain ? plain.stuck : style === 'alp' ? pass(gl, STUCK_VERTEX, STUCK_FRAGMENT, s) : null,
+    snowed: plain ? plain.snowed : style === 'alp' ? pass(gl, SNOWED_VERTEX, SNOWED_FRAGMENT, s) : null,
     him: plain?.him ?? pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE', 'HERO']),
     land: pass(gl, LAND_VERTEX, LAND_FRAGMENT, s),
     water: pass(gl, WATER_VERTEX, WATER_FRAGMENT, s),
@@ -160,7 +164,7 @@ export function kit(gl: GL) {
   let alps: WebGLTexture | null = null, carving: ReturnType<typeof carved> | null = null
   const he = skin(gl)
   const parts = {
-    skin: he, stuck: stuck(gl), troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), meadow: meadow(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), bounce: bounced(gl), lens: lens(gl), hidden: hidden(gl), puffs: puffs(gl), wire: wire(gl), over: over(gl), pools: pools(gl, stream(gl), stream(gl)),
+    skin: he, stuck: stuck(gl), snowed: snowed(gl), troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), meadow: meadow(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), bounce: bounced(gl), lens: lens(gl), hidden: hidden(gl), puffs: puffs(gl), wire: wire(gl), over: over(gl), pools: pools(gl, stream(gl), stream(gl)),
     sharp: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     /** Kept for some metres; `near` is what stands still in the sharp one, and only on a weaker machine (shadows.ts). */
     wide: byTurns<Shaded>(() => target(gl, 'shadow')), near: byTurns<Shaded>(() => target(gl, 'shadow')),
@@ -181,7 +185,7 @@ export function kit(gl: GL) {
       return [set.copy, ...(set.families?.slice(0, INDOORS) ?? [set.still]), set.him, set.skin, ...film, ...parts.lens.passes(!!set.halves), flat.still, flat.copy, flat.live, flat.land, parts.skin.dark, parts.troupe.dark]
     },
     later(set: Programs): readonly (readonly [part: Later, needs: readonly Pass[]])[] {
-      return [['moves', [set.live, parts.rims.program()]], ['toys', [set.toy]], ['dirt', set.stuck ? [set.stuck] : []], ['sky', [set.sky]], ['dust', set.motes ? [set.motes] : []], ['land', [set.land, set.water]], ['meadow', [parts.cover.still, parts.cover.copy, ...(set.families?.slice(INDOORS) ?? []), ...(set.wooden ? [set.wooden] : [])]], ['above', Object.values(set.above ?? {})]]
+      return [['moves', [set.live, parts.rims.program()]], ['toys', [set.toy]], ['dirt', set.stuck && set.snowed ? [set.stuck, set.snowed, parts.snowed.dark, parts.snowed.goes] : []], ['sky', [set.sky]], ['dust', set.motes ? [set.motes] : []], ['land', [set.land, set.water]], ['meadow', [parts.cover.still, parts.cover.copy, ...(set.families?.slice(INDOORS) ?? []), ...(set.wooden ? [set.wooden] : [])]], ['above', Object.values(set.above ?? {})]]
     },
     /** The stack of strokes, once it is painted. `share`: whoever has time for it says how much of it the page needs (gpu.ts, `piecemeal`). `alp`: without what only the island has, its cotton wool and the black room under it. */
     *load(share?: () => number, alp = false): Generator<unknown, void, void> {
