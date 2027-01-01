@@ -2,14 +2,23 @@ import { clamp, ease, mix, wrap } from '../../roll/math'
 import { pair, toward, type Pose } from '../../roll/pose'
 import { T } from '../../roll/tuning'
 import { turnSeen } from './rolls'
-import type { Wheel } from '../types'
+import type { V3, Wheel } from '../types'
 
 // The gap comes round to his feet, on the alp: he steps over it. One foot stands on its edge, toes over the red rim, while the other reaches across, and for a moment he has both down with nothing in between; his head stays where it is, and it is
 // his knees that go. He never leaves his cheese for it: with air under both feet he and it had parted (two art directors, 2027-01-01), and a clip is known by one such picture. On the island it is the hop of stride.ts.
 
-/** Where the two footprints beside the gap are, in radians from its middle: a sole's half past its edge, so that the toes lie over it. How far out to the side, in radii: there nobody has bitten into it (draw/bites.ts). For how much of the step over
- * it both feet are down, on either side of its middle; and how high a foot is on its way, in his own measure: running, and over the gap. */
-export const STEPS = { edge: T.wedge + 0.055, out: 0.35, both: 0.09, runs: 0.22, over: 0.15 } as const
+/** Where the two footprints beside the gap are, in radians from its middle: the one he leaves has its heel at the edge, on the other he comes down with his toes over it. How far out to the side, in radii: there nobody has bitten into it
+ * (draw/bites.ts). For how much of the step over it both feet are down, on either side of its middle; and how high a foot is on its way, in his own measure: running, and over the gap. */
+export const STEPS = { heel: T.wedge + 0.055, toes: T.wedge + 0.1, out: 0.35, both: 0.09, runs: 0.22, over: 0.15 } as const
+/** A foot that is far behind him stands on its ball, heel up, or his own leg would hide his toes: from so many radians behind him on, in how many more, how steep, and where his ball is, before the middle of his sole. */
+const BALL = { from: 0.28, in: 0.35, steep: 0.8, at: 0.1 } as const
+/** How much so: `behind`, in radians. */
+export const onBall = (behind: number): number => ease((behind - BALL.from) / BALL.in)
+/** The middle of a sole that is tipped so far over its ball, and how steep it is then; `slope` is how the ground lies under it, its front up. */
+export function tipped([x, y, z]: V3, slope: number, much: number): { at: V3; slope: number } {
+  const to = slope - BALL.steep * much
+  return { at: [x + BALL.at * (Math.cos(slope) - Math.cos(to)), y + BALL.at * (Math.sin(slope) - Math.sin(to)), z], slope: to }
+}
 /** Radians before and after the middle of the gap in which he is at it (the two long steps of `stride`). */
 const REACH = Math.PI / 3
 

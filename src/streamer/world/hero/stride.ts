@@ -3,7 +3,7 @@ import { age } from './leaps'
 import { size } from './frame'
 import { grown } from './splat'
 import { lies } from './rind'
-import { STEPS } from './over'
+import { onBall, STEPS, tipped } from './over'
 import { clamp, ease, mix, wrap } from '../../roll/math'
 import type { Pose } from '../../roll/pose'
 import { T } from '../../roll/tuning'
@@ -33,7 +33,7 @@ export function stride(p: Pose, s: State, r: Wheel, t: number, backwards: boolea
     : Math.sign(a) * (dist < 1.5 * step ? dist / (1.5 * step) : dist / step - 0.5)
   // The one on either side of it lies on its edge when he steps over it.
   const edges = steps && !whole && !big
-  const mark = (i: number) => { const n = i + 0.5 + (whole ? 0 : 0.5 * Math.sign(i + 0.5)); return edges && Math.abs(n) === 1 ? n * STEPS.edge : step * n }
+  const mark = (i: number) => { const n = i + 0.5 + (whole ? 0 : 0.5 * Math.sign(i + 0.5)); return edges && Math.abs(n) === 1 ? (n > 0 ? STEPS.toes : -STEPS.heel) : step * n }
   const j = Math.floor(phase)
   const u = phase - j
   // Over the gap the one foot is down a little before the other goes up.
@@ -61,9 +61,9 @@ export function stride(p: Pose, s: State, r: Wheel, t: number, backwards: boolea
     const reach = 1 - 0.59 * hop - high * across * 0.24
     const angle = (a - at) * amount * reach * (backwards ? -1 : 1)
     // Out at the rim where the gap is: how near this foot is to a footprint beside it.
-    const edge = edges ? 1 - clamp(Math.abs(Math.abs(at) - STEPS.edge) / step) : 0, out = mix(stance, STEPS.out * radius, edge)
+    const edge = edges ? 1 - clamp(Math.abs(Math.abs(at) - STEPS.heel) / step) : 0, out = mix(stance, STEPS.out * radius, edge)
     // On its way down to where it stands it does not go through what is there.
-    const rests = whole || big || s.gifts?.in ? null : lies(a - angle, (side * out) / radius, backwards ? -1 : 1), stands = (1 - clamp(hop * 5)) * (1 - high)
+    const rests = whole || big || s.gifts?.in ? null : lies(a - angle, (side * out) / radius, backwards ? -1 : 1), ball = edges ? onBall(-angle) * across : 0, stands = (1 - clamp(hop * 5)) * (1 - high) * (1 - ball)
     const lift = 0.067 + high * (steps ? mix(STEPS.runs, STEPS.over, across) : 0.37) + hop * HOP.feet - (rests ? rests.down * radius * stands : 0)
     let x = radius * Math.sin(angle)
     let y = radius * (Math.cos(angle) - Math.cos(notch * 0.68))
@@ -88,14 +88,15 @@ export function stride(p: Pose, s: State, r: Wheel, t: number, backwards: boolea
       slope = Math.atan2(squash * Math.sin(slope), spread * Math.cos(slope))
     }
     p.feet[i] = [x - lift * Math.sin(slope), y + lift * Math.cos(slope), side * out]
-    p.toes[i] = slope - high * 0.53
+    if (ball) ({ at: p.feet[i], slope } = tipped(p.feet[i], slope, ball))
+    p.toes[i] = slope - high * 0.53 * (1 - ball)
     const swing = clamp(angle, -0.4, 0.4)
     // Paws at his hips, and away from them.
     p.hands[i] = [0.16 - swing * 1.1, -0.1 - swing * 0.5 + hop * 0.24, side * (0.7 + hop * 0.2)]
     // His toes lie over the edge behind the gap as he faces; before it that is his heel, and he goes off over his toes.
     if (!steps) continue
-    ;(p.curls ??= [0, 0])[i] = edges && at * (backwards ? -1 : 1) > 0 ? ease(edge * 4 - 3) * (1 - high) : 0
-    ;(p.bears ??= [0, 0])[i] = clamp(1 - high * 4)
+    ;(p.curls ??= [0, 0])[i] = edges && at * (backwards ? -1 : 1) > 0 ? ease(edge * 4 - 3) * (1 - high) * (1 - 0.6 * ball) : 0
+    ;(p.bears ??= [0, 0])[i] = clamp(1 - high * 4) * (1 - ball)
   }
   p.up += 0.04 * Math.sin(t * 4) + 0.125 * pace * (steps ? mix(Math.sin(Math.PI * u), 0.72, across) : Math.sin(Math.PI * u)) + hop * HOP.body
   p.roll = -pace * (0.21 + push * 0.11)

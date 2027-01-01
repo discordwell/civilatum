@@ -1,11 +1,14 @@
 import { bow, figure, show, type Skin } from '../../cast/craft/figure'
 import { at, atIn, clamp, mix3, sized, smooth, tau, turned, type Frame, type V3 } from '../../cast/paint'
+import { lying } from '../../hero/dome'
 import type { Lift, LiftPose } from '../../isle/lift'
 
 const { sin, cos, abs } = Math
 const O: V3 = [0, 0, 0], HEAD: V3 = [0.96, 0.68, 0], HOUSE: V3 = [-0.36, 0.8, 0]
 type Side = 'R' | 'L'
-type Bone = 'foot' | 'head' | 'house' | 'tail' | `horn${Side}${1 | 2 | 3}` | `eye${Side}` | `lip${Side}`
+type Bone = 'foot' | 'head' | 'house' | 'tail' | 'toe' | `horn${Side}${1 | 2 | 3}` | `eye${Side}` | `lip${Side}`
+/** Where the front of his foot begins to go its own way, and his middle half: that lies on whatever he sits on, and its ends lift (hero/dome.ts). */
+const TOE = 0.4, MIDDLE = { hind: -0.8, fore: 0.62, deep: 0.03 } as const
 type Part = Skin<Bone, 'moss' | 'oat' | 'umber' | 'honey' | 'chestnut' | 'milk' | 'lime' | 'iris'>
 
 // Grow a tube from the apex down to the opening. Keep the coordinates of the straight tube on it.
@@ -47,8 +50,13 @@ const skins: Part[] = [
     patch: ([x, y, z]) => Math.min(y - 0.13, 0.81 - x + abs(z) * 0.42 + (y - 0.4) * 0.57),
     band: ([x, y, z]) => 0.37 - y + 0.56 * Math.max(x - 0.37, 0) + 0.49 * abs(z),
     seam: ([, y]) => y - 0.115,
-    hold: ([x, y]) => x < 0 ? ['foot', 'tail', smooth(-x - 0.43)]
-      : ['foot', 'head', smooth((y + 0.31 * x - 0.46) / 0.33)],
+    // His foot bends, front and back; up to his head he goes over from wherever it is.
+    hold: ([x, y]) => {
+      if (x < 0) return ['foot', 'tail', smooth((-x - 0.1) / 0.9)]
+      const neck = y + 0.31 * x, up = smooth((neck - 0.46) / 0.33)
+      // (All of the toe's already where the neck begins, or there is a fold between the two.)
+      return up > 0 ? ['toe', 'head', up] : ['foot', 'toe', Math.max(smooth((x - 0.02) / 0.5), smooth(x / 0.12) * smooth((neck - 0.24) / 0.22))]
+    },
     warp: ([x, y, z]) => {
       const wave = sin(30 * x + 8 * z) * Math.exp(-(((y - 0.095) / 0.067) ** 2))
       return [x, y + 0.009 * wave, z * (1 + 0.039 * wave)]
@@ -69,7 +77,7 @@ const skins: Part[] = [
   {
     // The edge of his foot, fine even where it comes to a point behind.
     stuff: 'slug', paint: ['oat', 'moss'], bone: 'foot', near: 1, patch: ([, y]) => 0.083 - y,
-    also: { bone: 'tail', by: ([x]) => smooth(-x - 0.43) },
+    hold: ([x]) => x < 0 ? ['foot', 'tail', smooth((-x - 0.1) / 0.9)] : ['foot', 'toe', smooth((x - 0.02) / 0.5)],
     line: { path: (t) => [-1.61 + t * 2.83, 0.073, 0.06 * (1 - t) ** 4], r: 1, steps: 36, sides: 10 },
     warp: ([x, y, z]) => {
       const u = (x + 1.61) / 2.83, w = sin(31 * x + 8 * z)
@@ -98,7 +106,7 @@ const skins: Part[] = [
 const GARDEN = figure({
   id: 'alp.snail', cell: 0.069, reach: 2.2,
   bones: {
-    foot: O, head: HEAD, house: HOUSE, tail: [-0.68, 0.112, 0],
+    foot: O, head: HEAD, house: HOUSE, tail: [-0.68, 0.112, 0], toe: [TOE, 0, 0],
     hornR1: O, hornR2: O, hornR3: O, hornL1: O, hornL2: O, hornL3: O,
     eyeR: O, eyeL: O, lipR: O, lipL: O,
   },
@@ -127,18 +135,22 @@ function crawl(p: LiftPose) {
   const up = him ? see * clamp(Math.atan2(him[1] - 1.36, Math.hypot(him[2], him[0] - 1)), -0.7, 0.82) : 0
   const look = 0.42 * left + (cross ? 0.3 * sin(t * 15) : 0.09 * swing) + 0.35 * clamp(p.point ?? 0, -1, 1)
   const bounce = squash * (0.2 + 0.8 * sin(squash * Math.PI))
-  const foot = sized(turned(O, 0), [1 + 0.06 * bounce, 1 - 0.13 * bounce, 1 + 0.1 * bounce])
-  const bones: Partial<Record<Bone, Frame>> = { foot }
+  // On the round of a helmet he lies as that is; on the ground he is straight.
+  const along = p.dome ? lying(p.dome, MIDDLE) : null
+  const foot = sized(along ? along(0) : turned(O, 0), [1 + 0.06 * bounce, 1 - 0.13 * bounce, 1 + 0.1 * bounce]), toe = along ? along(TOE) : at(foot, [TOE, 0, 0])
+  const bones: Partial<Record<Bone, Frame>> = { foot, toe }
   const lift = wave * (waits || after ? 1 : 0) * (1 - shrink)
   const stretch = (goes ? 0.091 : home ? 0.047 : 0.016) * inch
-  bones.tail = at(foot, [-0.68 + stretch, 0.112, 0], 0.104 * swing, 0, -0.35 * air)
+  bones.tail = at(along ? along(-0.68) : at(foot, [-0.68, 0, 0]), [stretch, 0.112, 0], 0.104 * swing, 0, -0.35 * air)
   bones.house = at(foot, [-0.36 - stretch * 0.45, 0.8 - 0.044 * shrink, 0.084 * lean],
     0.03 * inch, 0.37 * lean, 0.032 * inch + 0.06 * wind + scare * 0.085 * sin(now * 14))
-  const head = bones.head = at(foot, [
+  // His neck goes along with the front of his foot, and he holds his head up all the same.
+  const front = ([x, y, z]: V3): V3 => atIn(toe, [x - TOE, y, z]), level = along ? 0.6 * Math.asin(clamp(-toe.x[1] + foot.x[1], -0.9, 0.9)) : 0
+  const head = bones.head = at({ ...toe, o: front(O) }, [
     HEAD[0] + stretch + 0.19 * wind - 0.11 * shrink,
     HEAD[1] + 0.15 * wind + 0.077 * lift + 0.022 * swing + 0.085 * air - 0.288 * shrink,
     -0.116 * left - 0.22 * lean,
-  ], look, -0.6 * lean + 0.056 * swing, (rides ? 0.7 : 0.22) * up + 0.18 * wind - 0.36 * shrink + 0.08 * swing)
+  ], look, -0.6 * lean + 0.056 * swing, (rides ? 0.7 : 0.22) * up + 0.18 * wind - 0.36 * shrink + 0.08 * swing + level)
 
   for (const side of ['R', 'L'] as const) {
     // One watches the mouse. The other has already seen lunch.
@@ -160,7 +172,7 @@ function crawl(p: LiftPose) {
     const middle = mix3(atIn(head, [
       0.114, 0.186 + height * 0.53 + 0.2 * air + flutter + 0.204 * wind,
       k * (0.239 + 0.127 * wave) - 0.12 * lean,
-    ]), atIn(foot, [0.805, 1.085 + flutter + 0.125 * air - 0.088 * k * lean, k * 0.26 - 0.11 * lean]), wind)
+    ]), front([0.805, 1.085 + flutter + 0.125 * air - 0.088 * k * lean, k * 0.26 - 0.11 * lean]), wind)
     const [a, b, c] = bow(root, middle, tip, head.z)
     bones[`horn${side}1`] = a
     bones[`horn${side}2`] = b
