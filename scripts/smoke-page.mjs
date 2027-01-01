@@ -94,7 +94,9 @@ async function visit(query, check, init, how, before) {
   page.on('pageerror', (e) => fail(`page error: ${e.message}`))
   if (!before) {
     page.on('console', (m) => m.type() === 'error' && !nicknames(m.location().url) && fail(`console error: ${m.text()}`))
-    page.on('requestfailed', (r) => !nicknames(r.url()) && fail(`request failed: ${r.url()} (${r.failure()?.errorText})`))
+    // `?island` sends one on at once, and whatever the page one leaves had asked for is let go.
+    const leaves = (r) => query === '?island' && r.failure()?.errorText === 'net::ERR_ABORTED'
+    page.on('requestfailed', (r) => !nicknames(r.url()) && !leaves(r) && fail(`request failed: ${r.url()} (${r.failure()?.errorText})`))
     page.on('response', (r) => r.status() >= 400 && !nicknames(r.url()) && fail(`${r.status()}: ${r.url()}`))
   }
   try {
@@ -161,7 +163,7 @@ try {
         await drawn(page)
         // What whoever comes by a link waits for. More than asked is no failure, but somebody ought to know: one import too many brings half of the game back (world/README.md, "In two parts").
         const files = await page.evaluate(() => { const till = performance.getEntriesByName('cheese:first')[0].startTime; return performance.getEntriesByType('resource').filter((r) => r.responseEnd <= till).map((r) => r.name) })
-        const weighs = (how) => Math.round([base + 'index.html', ...files].filter((f) => f.startsWith(base)).reduce((n, f) => n + how(join(dist, f.slice(base.length))), 0) / 1000)
+        const weighs = (how) => Math.round([base + 'index.html', ...files].filter((f) => f.startsWith(base)).reduce((n, f) => n + how(join(dist, folder, f.slice(base.length))), 0) / 1000)
         const zipped = weighs((f) => { const what = readFileSync(f); return /\.(html|js|css)$/.test(f) ? gzipSync(what).length : what.length }), packed = weighs((f) => statSync(existsSync(`${f}.br`) ? `${f}.br` : f).size)
         console.log(`${packed <= 450 ? 'ok  ' : 'NOTE'}  ${packed} kB until the first picture, 450 asked, from a server that hands out the packed files (vite.config.ts); ${zipped} kB from one that does not`)
         await page.keyboard.down('KeyW')
