@@ -56,7 +56,7 @@ export const FINERY = `
         // A flamed tulip: ivory, and up the middle of each petal a crimson flame that runs out in feathers to its edge. seam is how far from that middle.
         float u=seam/(.1+.3*smoothstep(0.,.55,W.y)), v=W.y;
         float feather=lumps_(vec2(seam*34.+5.*lumps_(vec2(v*3.,seam*9.)),v*2.6-seam*5.)+float(third>.5)*3.), fine_=lumps_(vec2(seam*90.,v*3.4-seam*9.)+7.);
-        float flame=smoothstep(.34,.62,(1.05-u)*.62+.55*(feather-.42)+.22*(fine_-.5)+.18*smoothstep(.75,.2,v));
+        float flame=smoothstep(.34,.62,(1.05-u)*.62+.55*(feather-.42)+.22*(fine_-.5)+.18*(1.-smoothstep(.2,.75,v)));
         c=mix(lin(B)*(.9+.14*tuft.r),lin(A)*(.8+.45*feather),flame*(1.-.0*third));
         c=mix(c,lin(C),third); vein*=.35;
       }
