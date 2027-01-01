@@ -16,6 +16,8 @@ interface Ring {
   mid?: V3; wider?: number
   /** How far under it the middle of the picture lies, in heights of that (a fifth). */
   low?: number
+  /** So near the lens stands, and so much wider it is open, where something would hang in between. */
+  near?: number
 }
 /** From the deepest note to the highest, and from sunrise to evening: the day goes with the bells. */
 const RINGS: readonly Ring[] = [
@@ -26,7 +28,7 @@ const RINGS: readonly Ring[] = [
   { id: 'edge', way: [[-61, 217.4], [-66, 217.4], [-73, 217.4], [-80, 217.4]], y: 21.3, v: 5, rings: 98, hour: 0.18, round: 65, over: 8 },
   { id: 'hives', way: [[-176.5, 19.8], [-173.7, 17.2], [-170.5, 14.5]], y: 52.2, v: 3, waits: 60, rings: 87, hour: 0.25, round: 312, over: 2 },
   { id: 'fall', way: [[172.4, -252.1], [174.9, -253.9], [177.8, -255.3], [180.9, -256.1], [184, -256.1]], y: 79.6, v: 4, rings: 126, hour: 0.33, round: 225, over: 3, wider: 1.15 },
-  { id: 'tree', way: [[-161.2, -6.8], [-158.3, -3.9], [-154.6, -0.6]], y: 76.9, v: 4, rings: 108, hour: 0.4, round: 215, over: 6, mid: [-153.4, 78, 0.5] },
+  { id: 'tree', way: [[-161.2, -6.8], [-158.3, -3.9], [-154.6, -0.6]], y: 76.9, v: 4, rings: 108, hour: 0.4, round: 210, over: 9, near: 9.5, mid: [-153.4, 78, 0.5] },
   { id: 'mill', way: [[217.4, -85.4], [222, -80.9], [226.3, -76.5]], y: 75.1, v: 4, rings: 106, hour: 0.48, round: 205, over: 4 },
   { id: 'greg', way: [[-14, -222], [-13.4, -211.7]], y: 95, v: 4, rings: 134, hour: 0.55, round: 216, over: 9, wider: 1.4, low: -0.27 },
   { id: 'cairn', way: [[143.6, -276.8], [144.2, -275.7], [144.5, -274.4], [144.3, -273.2], [143.7, -272.3], [142.8, -271.6], [140.9, -271.2]], y: 107.9, v: 2.5, rings: 162, hour: 0.6, round: 112, over: 0 },
@@ -55,8 +57,8 @@ const run = ({ id, way, y, v, rings, hour, waits = 0, rail, jumps }: Ring, i: nu
 /** Ticks each of them has, and how long before it rings its picture begins; and how long after the last one listens to what the mountains say. */
 const EACH = 45, BEFORE = 14, LISTENS = 225
 /** The bell is always as large as in the last picture, and in the same place; only what is round it is somewhere else. */
-const take = ({ id, rings, round, over, mid, wider = 1, low = 0.2 }: Ring, from = rings - BEFORE, to = rings - BEFORE + EACH): Take => ({ run: id, from, to, eye(t, _k, shape, w) {
-  const { at, size = 2.2 } = bellsOf(w).find((a) => a.bell.id === id)!.bell as Bell, o: V3 = mid ?? [at[0], at[1] - 0.6 * size, at[2]], tall = upright(shape), high = size * (tall ? 5 : 4.2) * wider, wide = 0.7
+const take = ({ id, rings, round, over, mid, wider = 1, low = 0.2, near }: Ring, from = rings - BEFORE, to = rings - BEFORE + EACH): Take => ({ run: id, from, to, eye(t, _k, shape, w) {
+  const { at, size = 2.2 } = bellsOf(w).find((a) => a.bell.id === id)!.bell as Bell, o: V3 = mid ?? [at[0], at[1] - 0.6 * size, at[2]], tall = upright(shape), high = size * (tall ? 5 : 4.2) * wider, wide = near ? 2 * Math.atan(high / 2 / near) : 0.7
   // After the last one it goes back, and round him lies all of it.
   const gone = ease(t, EACH - 8, EACH + LISTENS), far = (high / 2 / Math.tan(wide / 2)) * (1 + 2.6 * gone)
   const a = ((round + 0.07 * (t + from - rings)) * Math.PI) / 180, b = ((over + 5 * gone) * Math.PI) / 180, left = (tall ? 0.13 : 0.06) * high
