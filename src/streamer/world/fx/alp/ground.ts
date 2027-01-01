@@ -190,6 +190,18 @@ export function scrapes(t: Thrown, w: World, s: State, p: Step, next: Next): voi
   }
 }
 
+/** Crumbs of snow that go along with a lump of it, a little to all sides. */
+export function crumbles(t: Thrown, w: World, p: Step, at: V3, v: V3, many: number, next: Next): void {
+  for (let i = 0; i < many; i++) throws(t, w, p, add(at, [next() - 0.5, next() * 0.5, next() - 0.5], 0.4), [v[0] + (next() - 0.5) * 1.8, v[1] + 1.4 * next(), v[2] + (next() - 0.5) * 1.8], 0.02 + 0.06 * next() ** 2, pick(SNOWY, next), BIT.snow, 4 + 3 * next(), next)
+}
+/** And a cloud of it, where there is much at once. */
+export function powders(t: Thrown, p: Step, at: V3, hard: number, next: Next): void {
+  for (let i = 0; i < 2 + 5 * hard; i++) {
+    const a = next() * 6.283, d: V3 = [Math.cos(a), 0.15 + 0.5 * next(), Math.sin(a)]
+    soft(t, p.tick, add(at, d, 0.5), add(mul(d, 1 + 1.6 * next()), p.ahead, 0.3 * p.v), 1.1 + 0.8 * next(), 0.25 + 0.3 * hard * next(), 0.9 + 0.5 * hard, 0.4 + 0.25 * hard, [0.95, 0.975, 1], next(), SOFT.powder)
+  }
+}
+
 /** It bursts: crumbs of cheese to all sides. */
 export function bursts(t: Thrown, w: World, p: Step, at: V3, v: V3, many: number, wild: number, next: Next): void {
   const here: Step = { ...p, at: [at[0], Math.min(at[1], p.at[1]), at[2]] }
@@ -207,6 +219,8 @@ export function heard(t: Thrown, w: World, s: State, p: Step, m: Moment, next: N
     case 'twirled': return thumps(t, w, here, 0.6, next)
     case 'fall': return bursts(t, w, here, [m.at[0], m.at[1] + 0.3, m.at[2]], s.fall?.thing.v ?? [0, 0, 0], 12, 2.6, next)
     case 'bump': return bursts(t, w, here, m.at, [0, 0, 0], Math.round(1 + 6 * hard), 1 + 1.8 * hard, next)
+    // He comes up from under the snow (alp/places/rocks/roll.ts).
+    case 'crump': return m.what === 'snow' ? powders(t, here, m.at, hard, next) : undefined
     case 'save': return thumps(t, w, here, 0.2 + 0.25 * hard, next)
   }
 }

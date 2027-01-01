@@ -2,6 +2,7 @@ import { dice, mul } from '../../../deadwatch/ending/mesh'
 import type { State, World } from '../../types'
 import { heard, rolls, scrapes } from './ground'
 import { cold, melts, type Runs } from './melts'
+import { sheds } from './sheds'
 import { thrown, type Thrown } from './thrown'
 import { crown, drips, parts, shaken, splashes } from './water'
 import { between, levelAt, stepAt, type Step } from './way'
@@ -54,6 +55,8 @@ export function throwsOn(w: World, s: State): void {
   const p = stepAt(w, s, gone > 0 && gone <= LONG ? was!.last : undefined)
   if (!was || gone < 0 || gone > LONG || Math.hypot(p.at[0] - was.last.at[0], p.at[2] - was.last.at[2]) > 1.2 * gone + 4) return void kept.set(s, { thrown: thrown(), last: p, seen: s.tick, soaked: 0, out: 0, was: 0, runs: cold() })
   for (const q of between(w, was.last, p)) tick(w, s, was, q)
+  let own = s.tick * 53 + s.seed * 7
+  sheds(was.thrown, w, s, p, was.seen, () => dice(++own))
   for (const [i, m] of s.moments.entries()) if (m.tick > was.seen) {
     // Which of those of its tick it is: that is the same whenever somebody looks.
     let n = m.tick * 977 + (i - s.moments.findIndex((o) => o.tick === m.tick)) * 41 + s.seed

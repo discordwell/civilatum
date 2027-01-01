@@ -309,14 +309,15 @@ export function skin(gl: GL) {
       drawn = all.length
       others = from
     },
-    /** The frame of his own cheese, if it is large enough in the picture for one to see what sticks to it. */
-    wheel(view: View, height: number): Float32Array | null {
-      for (let i = others; i < drawn; i++) {
-        const { kind, frames: a, pale } = figures[i]!
-        if ((kind !== 'wheel' && kind !== 'whole') || pale) continue
-        return Math.hypot(a[0]!, a[1]!, a[2]!) * height / (view.high * Math.max(0.01, Math.hypot(a[12]! - view.at[0], a[13]! - view.at[1], a[14]! - view.at[2]))) > 90 ? a : null
-      }
+    /** The frame of his own cheese. */
+    cheese(): Float32Array | null {
+      for (let i = others; i < drawn; i++) if ((figures[i]!.kind === 'wheel' || figures[i]!.kind === 'whole') && !figures[i]!.pale) return figures[i]!.frames
       return null
+    },
+    /** The same, if it is large enough in the picture for one to see what sticks to it. */
+    wheel(view: View, height: number): Float32Array | null {
+      const a = this.cheese()
+      return a && Math.hypot(a[0]!, a[1]!, a[2]!) * height / (view.high * Math.max(0.01, Math.hypot(a[12]! - view.at[0], a[13]! - view.at[1], a[14]! - view.at[2]))) > 90 ? a : null
     },
     shadow(vp: Float32Array, cost: Counted) {
       if (!drawn) return

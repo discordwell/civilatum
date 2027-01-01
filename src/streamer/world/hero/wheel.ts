@@ -33,7 +33,7 @@ import { grown } from './splat'
 import { afoot, cubeHigh, giant, GIANT, sign, tumbled } from './odd'
 import { eachFrame, type HeroFrames } from './props'
 import { gives, groundIn, highSeen, turnSeen } from './rolls'
-import { snowed } from './snowed'
+import { snowOn, standsIn } from './snowed'
 import { skipOf, springs } from './skip'
 import { slowly, turnsSlowly } from './springs'
 import { spread, squash, stride } from './stride'
@@ -45,11 +45,8 @@ const blank = part(m => lathe(m, { o: [0, 0, 0], x: [1, 0, 0], y: [0, 0, 1], z: 
 
 /** `on`: the ground it stands on, and how much it gives there (rolls.ts). */
 export function drawWheel(m: Sink, s: State, hub: Frame, radius: number, on?: { at: V3; up: V3; give: number }) {
-  const snow = s.ride.kind === 'wheel' && s.ride.snow
-  if (snow) {
-    radius -= snow
-    snowed(m, hub, radius, snow)
-  }
+  // (What sticks to it is no cheese: that is painted round it, draw/alp/packed.ts.)
+  if (s.ride.kind === 'wheel') radius -= s.ride.snow ?? 0
   drawStuck(m, s, hub, radius)
   if (s.bugs.includes('cubeWheel')) return stamp(m, cube, hub, radius)
   const grey = s.style === 'grey' || (!s.style && (s.map === 'grey' || s.map.startsWith('mouseGame')))
@@ -206,13 +203,16 @@ function above(m: Sink, s: State, w: World, r: Wheel, road: Frame, hub: Frame, s
 }
 
 export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?: HeroFrames) {
+  // With snow on it he stands on that and it rolls on that, as thick as it is there; and where it has packed the gap shut there is none to sink into or to hop over.
+  const all = r.radius, coat = snowOn(s), on = coat && standsIn(coat, r, all - (r.snow ?? 0))
+  if (on) r = { ...r, radius: on.soles, whole: r.whole || on.shut }
   const road = ground(r.at, r.yaw, r.up)
   // Out of trouble it snaps upright (ride/body.ts).
   const tilt = leanOf(r)
   // Into the gap it sinks a little, and over what sticks in there it climbs.
   // On the alp it is heavy: it rests on its two ends, and gives where it stands (rolls.ts). On a wire, in the water and under a coat of snow it does not.
   const level = !!w.map.level, heavy = level && !s.gifts?.in, give = heavy && !s.rail && !r.wet && !r.snow && !r.air ? gives(s, r) : 0
-  const rim = r.radius * (Math.cos(tilt) * (heavy ? highSeen(r) : roundAt(s, r)) + Math.abs(Math.sin(tilt)) * 0.45 - give)
+  const rim = on ? Math.cos(tilt) * on.ground + Math.abs(Math.sin(tilt)) * on.edge : r.radius * (Math.cos(tilt) * (heavy ? highSeen(r) : roundAt(s, r)) + Math.abs(Math.sin(tilt)) * 0.45 - give)
   const has = (bug: string) => s.bugs.includes(bug)
   const turn = has('cubeWheel') ? tumbled(r) : heavy ? turnSeen(r) : r.turn
   const hub = local(road, [0, has('cubeWheel') ? cubeHigh(r, turn) : rim, 0], 0, tilt)
@@ -221,7 +221,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   if (dent) Object.assign(hub, { o: local(road, [0, (has('cubeWheel') ? cubeHigh(r, turn) : rim) * flat, 0], 0, tilt).o, x: mul(hub.x, fat), y: mul(hub.y, flat), z: mul(hub.z, fat) })
   const from = m.n
   // Kicked round under him it whirls about its own height, quickest in the middle.
-  drawWheel(m, s, within(r.twirl != null || r.itch ? within(hub, turned([0, 0, 0], r.twirl != null ? 2 * Math.PI * ease(r.twirl) : r.itch ?? 0)) : hub, spin(turn)), r.radius, give ? { at: r.at, up: road.y, give } : undefined)
+  drawWheel(m, s, within(r.twirl != null || r.itch ? within(hub, turned([0, 0, 0], r.twirl != null ? 2 * Math.PI * ease(r.twirl) : r.itch ?? 0)) : hub, spin(turn)), all, give ? { at: r.at, up: road.y, give } : undefined)
   // Under a giant it has no air left in it.
   if (has('mouseGiant')) giant(m, from, r.at, spread, squash)
   const top = r.whole || s.gifts?.in ? 0 : dipsAt(turn)
