@@ -23,8 +23,8 @@ import { webOf } from '../../../alp/places/wood/web'
 const FINE = [44, 30, 20, 12] as const
 /** So much nearer the finer nets begin and everything ends, and so many of the small ones are left, on a weaker machine. */
 const LESS = [{ near: 1, small: 1 }, { near: 0.7, small: 0.75 }, { near: 0.45, small: 0.55 }, { near: 0.25, small: 0.35 }] as const
-/** From far off the wood is its boughs, five thousand of them: from so many metres on every second is left, then every third and every fourth, each so much larger; and from so many on nobody sees its floor for trunks. */
-const FAR_OFF = [{ half: Infinity, third: Infinity, fourth: Infinity, floor: Infinity }, { half: 130, third: 260, fourth: 400, floor: 130 }, { half: 95, third: 190, fourth: 300, floor: 100 }, { half: 60, third: 110, fourth: 160, floor: 60 }] as const, LARGER = [1, 1, 1.3, 1.5, 1.7] as const
+/** From far off the wood is its boughs, five thousand of them: on a weaker machine every second is left from so many metres on, and then every third, each so much larger (the dark in the middle of their crown closes what is left between them); and from so many on nobody sees its floor for trunks. */
+const FAR_OFF = [{ half: Infinity, third: Infinity, floor: Infinity }, { half: 260, third: 400, floor: 130 }, { half: 190, third: 300, floor: 100 }, { half: 110, third: 160, floor: 60 }] as const, LARGER = [1, 1, 1.15, 1.25] as const
 /** Where the picture's depth is read. */
 const DEEP = 9
 /** What covers the ground by the thousand, and lies in squares; everything else is there once and for all. */
@@ -118,7 +118,7 @@ export function groves(gl: GL, w: World) {
     if (seen && seen.level === level && seen.wide === wide && seen.blurs === much.blurs && Math.hypot(at[0] - seen.at[0]!, at[1] - seen.at[1]!, at[2] - seen.at[2]!) < AGAIN.goes && Math.hypot(...ahead.map((v, i) => v - seen!.ahead[i]!)) < AGAIN.turns) return
     seen = { at: [...at], ahead: [...ahead], wide, level, blurs: much.blurs }
     for (const p of picked) p.n = 0
-    const { half, third, fourth } = FAR_OFF[level as 0]!, { near: nearer, small } = LESS[level as 0]!, open = Math.min(1.5, Math.atan(Math.hypot(wide, high)) + AGAIN.turns), [c, s] = [Math.cos(open), Math.sin(open)]
+    const { near: nearer, small } = LESS[level as 0]!, open = Math.min(1.5, Math.atan(Math.hypot(wide, high)) + AGAIN.turns), [c, s] = [Math.cos(open), Math.sin(open)]
     /** Outside of the cone of what one sees, by more than so many metres. */
     const out = (x: number, y: number, z: number, r: number): boolean => { const d = x * ahead[0] + y * ahead[1] + z * ahead[2], off = Math.sqrt(Math.max(0, x * x + y * y + z * z - d * d)); return d * s - off * c < -r }
     const pick = (kind: SprigKind, list: Float32Array, size: number): void => {
@@ -128,22 +128,22 @@ export function groves(gl: GL, w: World) {
         if (d > last || out(x, y, z, size * list[q + 3]! + AGAIN.goes)) continue
         // They lie in no order, so the first of them are as good as all.
         if (thins < 1 && i / n > (1 - (1 - thins) * Math.min(1, Math.max(0, d / near[2] - 0.16) / 0.5)) * small) continue
-        const net = d < near[0] * nearer ? 0 : d < near[1] * nearer ? 1 : 2, every = kind !== 'bough' || d < half ? 1 : d < third ? 2 : d < fourth ? 3 : 4
-        if (i % every) continue
-        const to = picked[k + net]!
-        take(to, list, q)
-        if (every > 1) to.list[(to.n - 1) * SPRIG + 3]! *= LARGER[every]!
+        take(picked[k + (d < near[0] * nearer ? 0 : d < near[1] * nearer ? 1 : 2)]!, list, q)
       }
     }
     /** What hangs on a spruce: each bough with its needles, or as one sees it from afar. `own`: it has needles of its own, and only gets those from afar. */
     const hang = (list: Float32Array, own: boolean): void => {
-      const n = list.length / SPRIG, fine = names.indexOf('bough') * 3, whole = names.indexOf('spray') * 3, near0 = KINDS.bough.near[0] * nearer, near1 = KINDS.bough.near[1] * nearer, half = KINDS.spray.near[1] * nearer, from = (AFAR.stands * nearer) ** 2
+      const n = list.length / SPRIG, fine = names.indexOf('bough') * 3, whole = names.indexOf('spray') * 3, near0 = KINDS.bough.near[0] * nearer, near1 = KINDS.bough.near[1] * nearer, whole1 = KINDS.spray.near[1] * nearer, from = (AFAR.stands * nearer) ** 2, { half, third } = FAR_OFF[level as 0]!
       for (let i = 0; i < n; i++) {
         const q = i * SPRIG, x = list[q]! - at[0], y = list[q + 1]! - at[1], z = list[q + 2]! - at[2], flat = x * x + z * z, d = Math.sqrt(flat + y * y)
         if (out(x, y, z, LARGE.bough * list[q + 3]! + AGAIN.goes)) continue
         // One on the other side of its crown nobody sees: that is closed.
         if (d >= near0 && x * Math.cos(list[q + 7]!) - z * Math.sin(list[q + 7]!) > AFAR.away * d) continue
-        take(picked[own || (d >= near0 && (d >= near1 || flat >= from)) ? whole + (d < half ? 1 : 2) : fine + (d < near0 ? 0 : 1)]!, list, q)
+        const every = d < half ? 1 : d < third ? 2 : 3
+        if (i % every) continue
+        const to = picked[own || (d >= near0 && (d >= near1 || flat >= from)) ? whole + (d < whole1 ? 1 : 2) : fine + (d < near0 ? 0 : 1)]!
+        take(to, list, q)
+        if (every > 1) to.list[(to.n - 1) * SPRIG + 3]! *= LARGER[every]!
       }
     }
     for (const [kind, size] of Object.entries(LARGE) as [keyof typeof LARGE, number][]) if (kind !== 'bough' && standing.all[kind]) pick(kind, standing.all[kind]!, size)
