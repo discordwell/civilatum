@@ -55,8 +55,8 @@ const STIFF = [10, 7.6, 4.8] as const, MOST = [4, 3.2, 68] as const
 const ACROSS = [1.15, 1.6] as const, TURNS = 0.3
 /** So fast she goes out of the picture, in halves of it a second, and how soon she is as fast as that; and so fast she comes in. */
 const GOES = 4.6, SOON = 16, COMES = 4.2
-/** Her great entrance: once in so many ticks at the most, and when one has not seen her for so many; from over the lens, so many metres before it, and so high, in halves of the picture, that her shadow is there a quarter of a second before her; it lasts so many seconds. */
-const SWEEP = { again: 60 * 50, missed: 60 * 8, near: 5.2, high: 2.5, long: 1.35 } as const
+/** Her great entrance: once in so many ticks at the most, and when one has not seen her for so many; from over the lens, so many metres before it, and so high, in halves of the picture, that her shadow is there a quarter of a second before her; at least so far beside the middle; so fast away from the lens, in metres a second, for so many seconds, and then to her place; and so many seconds if that is a perch. */
+const SWEEP = { again: 60 * 50, missed: 60 * 8, near: 5.2, high: 2.5, beside: 0.55, slow: 6, over: 0.42, long: 1.35 } as const
 /** Farther than that, in metres, she is so small that it does not matter where she sits. */
 const SMALL = 34
 
@@ -230,11 +230,12 @@ function bell(p: Play, l: Lens, s: State, at: V3, stays: boolean, h: readonly Bo
 }
 /** Into the picture, to there. If she has not been in it for a while and he rolls: from behind whoever looks, over the lens, large, and away. Else down over its upper edge, from farther off. */
 function enters(p: Play, l: Lens, s: State, [x, , far]: readonly [number, number, number]): void {
-  const sweeps = s.tick - p.swept > SWEEP.again && s.tick - p.shown > SWEEP.missed && Math.abs(s.ride.v) > 3.5 && !s.ride.air && Math.abs(x) > 0.3 && far < 45, near = sweeps ? SWEEP.near : Math.max(24, far)
-  p.at = [clamp(x, -0.72, 0.72) * (sweeps ? 1.2 : 1), sweeps ? SWEEP.high : 1.3, near]
-  p.slides = [0, -COMES, sweeps ? 24 : 0]
+  const sweeps = s.tick - p.swept > SWEEP.again && s.tick - p.shown > SWEEP.missed && Math.abs(s.ride.v) > 3.5 && !s.ride.air && far < 45, near = sweeps ? SWEEP.near : Math.max(24, far)
+  // Large as she is there, she comes in well beside him.
+  p.at = [sweeps ? (x < 0 ? -1 : 1) * clamp(Math.abs(x) * 1.2, SWEEP.beside, 0.86) : clamp(x, -0.72, 0.72), sweeps ? SWEEP.high : 1.3, near]
+  p.slides = [0, -COMES, sweeps ? SWEEP.slow : 0]
   p.mid = l.put(p.at as unknown as In, near)
-  p.v = add(mul(l.up, -COMES * l.tall * near), l.ahead, sweeps ? 24 : 0)
+  p.v = add(mul(l.up, -COMES * l.tall * near), l.ahead, sweeps ? SWEEP.slow : 0)
   p.yaw = l.yaw - 0.5 * (Math.sign(x) || 1)
   p.sweeps = 0
   if (sweeps) p.swept = p.sweeps = p.tick
@@ -341,12 +342,16 @@ function keepsLane(p: Play, l: Lens, him: V3, h: readonly Box[], dt: number): vo
   // How fast that goes across the picture: she does not run after it.
   p.drifts = ease(p.drifts, p.goal === p.goal ? clamp((gx - p.goal) / dt, -2, 2) : 0, 12, dt)
   p.goal = gx
+  // Over the lens first, and then away.
+  const nears = p.sweeps > 0 && (p.tick - p.sweeps) / 60 < SWEEP.over
+  if (nears) gx = x
   const goals = [gx, gy + 0.02 * Math.sin(t * 1.35 + 1), gf]
   for (const k of [0, 1, 2] as const) {
     const o = STIFF[k], most = k === 2 ? Math.max(MOST[2], far * 1.7) : MOST[k]
     v[k] = clamp(v[k] + (o * o * (goals[k]! - a[k]) - 2 * o * (v[k] - (k ? 0 : p.drifts))) * dt, -most, most)
     // Coming in she is not slowed down at the edge.
     if (k === 1 && p.comes) v[1] = -COMES
+    if (k === 2 && nears) v[2] = SWEEP.slow
     a[k] += v[k] * dt
   }
   if (p.comes && (inside(a[0], a[1], b) || a[1] < -0.2)) { p.comes = false; v[1] *= 0.4 }
