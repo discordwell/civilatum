@@ -34,6 +34,9 @@ vec4 bounced_(vec3 p, vec3 n){
   vec3 m=n*n, s=step(n,vec3(0.))*${f(ACROSS)};
   m/=max(m.x+m.y+m.z,1e-4);
   vec4 r=textureLod(bounced,vec3(at.x+s.x,at.yz)*ONE,0.)*m.x+textureLod(bounced,vec3(at.x+${f(2 * ACROSS)}+s.y,at.yz)*ONE,0.)*m.y+textureLod(bounced,vec3(at.x+${f(4 * ACROSS)}+s.z,at.yz)*ONE,0.)*m.z;
-  return vec4(r.rgb*r.rgb*${f(MOST)},r.a/(.68+.32*n.y));
+  // Strength is a matter of taste (index.ts, STRONG): the less sky there is the stronger, as eyes get used to the dark; and in no corner it is black.
+  float half_=max(.5+.5*n.y,.02), open_=pow(clamp(r.a/half_,0.,1.),alpBack.z);
+  vec3 back_=r.rgb*r.rgb*${f(MOST)}*mix(alpBack.y,1.1,smoothstep(0.,.7,open_));
+  return vec4(back_+(glow*vec3(.6,.42,.24)+shade*vec3(.5,.42,.36))*alpBack.w*(1.-open_),open_*half_/(.68+.32*n.y));
 }
 `

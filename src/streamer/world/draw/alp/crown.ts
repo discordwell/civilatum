@@ -437,6 +437,8 @@ export function crowns(gl: GL, w: World) {
   return {
     load,
     follow(s: State): void { now = crown?.now(s) ?? null },
+    /** All of it, once it has grown, for whoever works out the light that comes back from it (bounce/). */
+    grown: (): Crown | null => crown,
     /** `begin` makes a program ready for this eye. */
     draw(what: For, begin: (p: Pass) => void, see: Planes, eye: V3, { plain, seen }: Much, looks: boolean, cost: Counted): void {
       if (!crown || !leaves) return

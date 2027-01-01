@@ -6,21 +6,21 @@ export interface Room { low: readonly [number, number, number]; n: readonly [num
 export interface Jobs {
   /** Whether they are there, and how much memory the Rust in one of them holds. */
   'holds': { of: null; gives: number }
-  /** One of them lays the world into small blocks, piece by piece. `stuffs`: how each is laid, five numbers for each of 256 (draw/alp/bounce/feed.ts). */
-  'begin': { of: { room: Room; stuffs: Float32Array }; gives: null }
-  /** Triangles as a Sink has them; with `frames`, fifteen numbers each, so many copies of them. */
-  'lay': { of: { corners: Float32Array; frames?: Float32Array }; gives: null }
+  /** One of them lays the world into small blocks, piece by piece. */
+  'begin': { of: { room: Room; /** Boxes in which things have gaps too narrow for a block, and how much of them is there: seven numbers each. */ gaps: Float32Array; /** Where he may be, three numbers each: only near those things are laid by the metre. */ eyes: Float32Array }; gives: null }
+  /** Triangles, ten numbers each (draw/alp/bounce/feed.ts `packed`); with `frames`, fifteen numbers each, so many copies of them. */
+  'lay': { of: { triangles: Float32Array; frames?: Float32Array }; gives: null }
   'land': { of: { y: Float32Array; tint: Float32Array; side: number; cell: number; half: number; /** Only so much of it: from x and z to x and z. */ part: readonly [x0: number, z0: number, x1: number, z1: number] }; gives: null }
   /** All that is laid, for everybody: it goes through the page without lying in its memory. `last`: nothing more will be laid. `eyes`: where he may be, three numbers each; what one sees from there is a front. */
   'settle': { of: { last: boolean; eyes: Float32Array }; gives: Blob }
   /** What is laid, learnt. `wishes`: boxes of the map (their lowest and highest corner) and how far apart points are wanted in them: 0 a metre, 1 two, 2 four. And where there are points in the air: each brick as one number, and for each square of the room which brick counts there. Null: it is more than there are numbers for. */
-  'learn': { of: { room: Room; all: Blob; wishes: Float32Array; eyes: Float32Array }; gives: { bricks: Uint32Array; whose: Uint32Array } | null }
+  'learn': { of: { room: Room; all: Blob; wishes: Float32Array; eyes: Float32Array }; gives: { bricks: Uint32Array; whose: Uint16Array } | null }
   /** The light in some bricks: twelve numbers say what shines (light.rs). `fine`: 1 as many rays as are good for a picture. */
   'shine': { of: { light: Float32Array; which: Uint32Array; fine: number }; gives: Uint8Array }
 }
 
 /** What lies in the memory of each: the blocks while they are laid, and then the world. */
-const has = new WeakMap<Machine, { laying?: number; stuffs?: Float32Array; hand?: number }>()
+const has = new WeakMap<Machine, { laying?: number; hand?: number }>()
 const of = (m: Machine) => { if (!has.has(m)) has.set(m, {}); return has.get(m)! }
 const NONE = new Float32Array(0)
 /** How many squares, pieces and patches there are, and where its lists lie. */
@@ -31,13 +31,12 @@ function lists(m: Machine, settled: number): { many: Uint32Array; bytes: [at: nu
 
 export const JOBS: { [K in keyof Jobs]: (m: Machine, of: Jobs[K]['of']) => Jobs[K]['gives'] | Promise<Jobs[K]['gives']> } = {
   'holds': (m) => m.memory.buffer.byteLength,
-  'begin': (m, { room, stuffs }) => {
-    Object.assign(of(m), { stuffs, laying: lent(m, Float32Array.of(...room.low, ...room.n), (at) => m.begin(at)) })
+  'begin': (m, { room, gaps, eyes }) => {
+    Object.assign(of(m), { laying: lent(m, Float32Array.of(...room.low, ...room.n), (at) => lent(m, gaps, (g) => lent(m, eyes, (e) => m.begin(at, g, gaps.length / 7, e, eyes.length / 3)))) })
     return null
   },
-  'lay': (m, { corners, frames = NONE }) => {
-    const { laying, stuffs } = of(m)
-    lent(m, corners, (c) => lent(m, frames, (f) => lent(m, stuffs!, (s) => m.lay(laying!, c, corners.length, f, frames.length / 15, s))))
+  'lay': (m, { triangles, frames = NONE }) => {
+    lent(m, triangles, (t) => lent(m, frames, (f) => m.lay(of(m).laying!, t, triangles.length, f, frames.length / 15)))
     return null
   },
   'land': (m, { y, tint, side, cell, half, part }) => {
@@ -63,9 +62,10 @@ export const JOBS: { [K in keyof Jobs]: (m: Machine, of: Jobs[K]['of']) => Jobs[
     mine.hand = lent(m, wishes, (at) => lent(m, eyes, (e) => m.learn(it, at, wishes.length / 7, e, eyes.length / 3)))
     if (!mine.hand) return null
     const plan = given(m, m.plan(mine.hand)), n = plan[0]!
-    return { bricks: plan.slice(1, n + 1), whose: plan.slice(n + 1) }
+    return { bricks: plan.slice(1, n + 1), whose: new Uint16Array(plan.slice(n + 1).buffer) }
   },
   'shine': (m, { light, which, fine }) => {
+    if (!of(m).hand) throw new Error('it has not learnt the world yet')
     const bytes = which.length * m.brick(), out = m.take(bytes)
     lent(m, light, (l) => lent(m, which, (w) => m.shine(of(m).hand!, l, w, which.length, fine, out)))
     const all = new Uint8Array(m.memory.buffer, out, bytes).slice()

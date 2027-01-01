@@ -1,249 +1,274 @@
 // The light that comes back from everything, on the alp. The crew works it out (rust/): one of them lays what stands still into small blocks, all of them learn that, and then each has some bricks of points to ask what they see.
-// Here is who tells them what to do next, near him first, and lays on the card what they have found. In a picture that is a third of a millisecond at the most; where nothing is left to do they sleep.
+// Here is who tells them what to do next, near him first, and lays on the card what they have found. Where nothing is left to do they sleep.
+import type { Crown } from '../../../alp/flora/leaves'
 import { airAt } from '../../../alp/hours'
-import { DARK } from '../../../alp/places/yard/dark'
+import { DARK, letsIn } from '../../../alp/places/yard/dark'
 import { crew as hire, type Crew } from '../../../rust/crew'
 import type { Look, State, V3, World } from '../../../types'
-import { bindTexture, openTexture, type GL, type Pass } from '../../gpu'
+import type { GL, Pass } from '../../gpu'
 import { shines, weather, type Sky } from '../../light'
-import { roughOf } from '../../shapes'
-import { SLOTS } from '../../slots'
-import { eyes, feed, ROOM, stuffs, wishes } from './feed'
-import { ACROSS, DEEP, HIGH, INDEX, LAYER, LAYERS, SQUARES, WIDE } from './glsl'
+import { keepsRough, roughOf } from '../../shapes'
+import { card, ROOMS, sizeOf, squaresOf, type Brick } from './card'
+import { eyes, feed, gaps, ROOM, wishes } from './feed'
 
-/** Of our own time in a picture, in milliseconds: for handing over, and for laying on the card. */
-const OURS = 0.3
-/** Metres round him that are laid first and have light first; and metres round him in which all of it has to be there before one sees any. */
-const NEAR = 64, SEEN = 40
-/** How many rays at first, as a part of all; and seconds over which the light goes over from what was guessed. */
-const SOON = 0.3, OVER = 1.2
-/** Squares on a side of a brick of each size. */
-const SIZES = [1, 2, 4, 16] as const
-/** Bytes of a brick, and bricks there is room for. */
-const BYTES = 6 * ACROSS ** 3 * 4, ROOMS = LAYERS * LAYER
-
-/** Bricks that are asked for together, for neighbours have points in common: up to eight, in a cube. `cellar`: it has a light of its own. */
-interface Lot { bricks: number[]; mid: V3; half: number; cellar: boolean; light: Float32Array | null; fine: number; busy: boolean }
-
-/** For whoever compares or measures (`world.bounce(...)` on the page): without it all is guessed as before; how far it is; and on with it, without a picture. */
-export const BOUNCE: { off: boolean; is: () => { near: number; all: number }; on: () => void } = { off: /[?&]bounce=0/.test(globalThis.location?.search ?? ''), is: () => ({ near: 0, all: 0 }), on: () => {} }
-
-const same = (a: Float32Array, b: Float32Array): number => {
-  // By how much the lights differ: how far the sun has gone, and how much brighter or darker it is, as a part.
-  const sum = (d: Float32Array): number => d.subarray(3).reduce((x, y) => x + y, 0) || 1
-  return Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) + a.subarray(3).reduce((m, v, i) => m + Math.abs(v - b[i + 3]!), 0) / Math.max(sum(a), sum(b))
-}
-/** So much of that and the light is worked out anew. */
+/** Milliseconds of a picture that are ours: until there is light round him, and then; and as many as we like where nobody plays. */
+const FIRST = 0.7, OURS = 0.22, WAITS = 400
+/** Metres round him in which all of it is laid first and has light first; and in which all has to be there before one sees any. */
+const NEAR = 44, SEEN = 26
+/** Lots that wait at each hand, so that none of them ever waits for the page. */
+const QUEUE = 2
+/** How many rays at first, and when another light comes, as a part of all; and seconds in which it goes over from what was guessed. */
+const SOON = 0.3, AGAIN = 0.5, OVER = 1.2
+/** By so much two lights have to differ (`unlike`), or the old one will do. */
 const OTHER = 0.05
+/** How strong it is: what comes back where there is no sky, times so much (in the open it is as it is); the shade, to that power; and the least there is anywhere, as a part of what sun and sky give. In nature it is 1, 1, 0: so the cellar
+ * was black but for the strip of sun (tried in four strengths, 2027-01-01). */
+const STRONG: V3 = [2.6, 0.9, 0.012]
 
-/** What shines at an hour, as the Rust wants it (light.rs). The sea of clouds as one sees it from above, between its hollows and its crests. */
-const shone = (sky: Sky, hour: number, sun: V3 = sky.sun): Float32Array => {
-  const { glow, shade } = shines(sky), { hollow, crest } = airAt(hour), l = Math.hypot(...sun) || 1
-  return Float32Array.of(...sun.map((v) => v / l), ...glow, ...shade, ...hollow.map((v, i) => v * 0.6 + crest[i as 0] * 0.22))
+/** Twelve numbers that say what shines (rust/src/light.rs). */
+type Light = Float32Array
+/** The sea of clouds as one sees it from above, between its hollows and its crests. */
+function lightOf(sky: Sky, hour: number, sun: V3 = sky.sun, part = 1): Light {
+  const { glow, shade } = shines(sky), { hollow, crest } = airAt(hour), l = Math.hypot(...sun) || 1, below = hollow.map((v, i) => v * 0.6 + crest[i as 0] * 0.22)
+  return Float32Array.of(...sun.map((v) => v / l), ...[...glow, ...shade, ...below].map((v) => v * part))
 }
+/** How far the sun has gone, and how much brighter or darker it is, as a part of the brighter one. */
+function unlike(a: Light, b: Light): number {
+  if (a === b) return 0
+  let [sun, light, all] = [0, 0, 1e-6]
+  for (let i = 0; i < 12; i++) if (i < 3) sun += (a[i]! - b[i]!) ** 2
+  else {
+    light += Math.abs(a[i]! - b[i]!)
+    all += Math.max(a[i]!, b[i]!)
+  }
+  return Math.sqrt(sun) + light / all
+}
+
+/** Bricks that are asked for together, for neighbours have points in common: up to eight in a cube. `inside`: it lies in the cellar, which has a light of its own. `hand`: who works on it: each has a sector round him, for what one has found out about a wall the others do not know. `light` and `fine` are what it has on the card. */
+interface Lot { bricks: Brick[]; mid: V3; half: number; inside: boolean; hand: number; light: Light | null; fine: number; busy: boolean }
+
+/** For whoever compares or measures (`world.bounce` on the page). */
+export const BOUNCE: {
+  /** All is guessed as before (`&bounce=0`). */
+  off: boolean
+  strong: V3
+  /** How far it is. */
+  is(): { good: number }
+  /** On with it without a picture; `plays`: in as small steps as in play. */
+  on(plays?: boolean): void
+  /** All of it from the beginning: only with `&bounce=again`, for then what has been handed over is kept. */
+  again: (() => void) | null
+} = { off: false, strong: STRONG, is: () => ({ good: 0 }), on() {}, again: null }
+const asked = new URLSearchParams(globalThis.location?.search ?? '').get('bounce')
+if (asked === '0') BOUNCE.off = true
 
 export function bounce(gl: GL) {
-  let world: World | null = null, tex: WebGLTexture | null = null, crew: Crew | null = null, gone = false
-  let work: Generator<unknown> | null = null, lots: Lot[] = [], whose: Uint32Array = new Uint32Array(0), bricks: Uint32Array = new Uint32Array(0)
-  const index = new Uint8Array(SQUARES * 4), dirty = new Set<number>()
-  /** Where each brick lies on the card, and how many squares of the index show it. */
-  const slots = new Map<number, number>(), shown = new Map<number, number>()
-  let free: number[] = [], much = 0, last = 0, flying = 0, left = 0
-  let arrived: { lot: Lot; light: Float32Array; fine: number; bytes: Uint8Array }[] = []
-  let day: Float32Array | null = null, cellar: Float32Array | null = null
-  const began = { at: 0, near: 0, all: 0, good: 0, most: 0, sum: 0, pictures: 0 }
+  const on = card(gl)
+  let world: World | null = null, crew: Crew | null = null, grown: () => Crown | null = () => null, at: V3 = [0, 0, 0]
+  /** Counts the beginnings: an answer to an earlier one is of no use to anybody. */
+  let turn = 0
+  /** What is to be done here, in pieces; what has come back; for each hand the lots that wait for it, the next one last, and where he was when that was settled. */
+  let works: Generator<unknown>[] = [], arrived: { lot: Lot; light: Light; fine: number; bytes: Uint8Array }[] = [], next: Lot[][] = [], settled: { at: V3; day: Light | null; inside: Light | null } | null = null
+  let lots: Lot[] = [], whole = false, flying: number[] = [], much = 0, last = 0, left = 0
+  let day: Light | null = null, inside: Light | null = null
+  const took = { from: 0, near: 0, all: 0, good: 0, longest: 0, sum: 0, pictures: 0 }
 
+  const stop = (): void => {
+    turn++
+    crew?.leave()
+    world = crew = settled = null
+    works = []
+    arrived = []
+    lots = []
+    next = []
+    whole = false
+    flying = []
+    much = left = 0
+    on.empty()
+  }
   const start = (w: World): void => {
     world = w
+    Object.assign(took, { from: performance.now(), near: 0, all: 0, good: 0, longest: 0, sum: 0, pictures: 0 })
+    const mine = turn, still = (): boolean => mine === turn
     void hire().then((c) => {
-      if (gone || world !== w) return c?.leave()
+      if (!still()) return c?.leave()
       crew = c
-      if (c) work = tells(w, c)
+      flying = Array.from({ length: c?.hands ?? 0 }, () => 0)
+      if (c) works.push(tells(w, c, still))
     })
   }
-  const stop = (): void => {
-    crew?.leave()
-    crew = null
-    world = null
-    work = null
-    lots = []
-    arrived = []
-    slots.clear()
-    shown.clear()
-    index.fill(0)
-    much = flying = 0
-  }
-  /** Everything that has to be said, piece by piece. */
-  function* tells(w: World, c: Crew): Generator<unknown> {
-    const him = at, seen = eyes(w, 2.6, 9), { land } = w, oops = (e: Error): void => { if (!gone && world === w) console.error(`the light that comes back: ${e.message}`) }
-    const lay = (part: readonly [number, number, number, number]): void => void c.ask('land', { y: land.y, tint: land.tint, side: land.side, cell: land.cell, half: land.half, part }, [], 0).catch(oops)
-    c.ask('begin', { room: ROOM, stuffs: stuffs() }, [], 0).catch(oops)
+  /** All that has to be handed over, a piece at a time. The first of them lays it; what is near him he settles first, so that the others can begin. */
+  function* tells(w: World, c: Crew, still: () => boolean): Generator<unknown> {
+    const him = at, { land } = w, everybody = Array.from({ length: c.hands }, (_, i) => i), others = c.hands > 1 ? everybody.slice(1) : everybody
+    const said = (e: Error): void => { if (still()) console.error(`the light that comes back: ${e.message}`) }
+    const lay = (part: readonly [number, number, number, number]): void => void c.ask('land', { y: land.y, tint: land.tint, side: land.side, cell: land.cell, half: land.half, part }, [], [0]).catch(said)
+    const seen = yield* eyes(w), wants = wishes()
+    const settle = (last: boolean, from: Float32Array, who: readonly number[]): void => void c.ask('settle', { last, eyes: from }, [], [0])
+      .then((all) => c.tell('learn', { room: ROOM, all, wishes: wants, eyes: seen }, who)).then(([plan]) => { if (plan && still()) works.push(plans(plan.bricks, plan.whose, who, last)) }).catch(said)
+    c.ask('begin', { room: ROOM, gaps: gaps(), eyes: seen }, [], [0]).catch(said)
     yield
     lay([him[0] - NEAR, him[2] - NEAR, him[0] + NEAR, him[2] + NEAR])
     yield
+    const todo = yield* feed(w, him, roughOf, grown())
     let near = true
-    const settle = (last: boolean, who: readonly number[]): void => void c.ask('settle', { last, eyes: last ? seen : around(seen, him) }, [], 0)
-      .then((all) => c.tell('learn', { room: ROOM, all, wishes: wishes(), eyes: seen }, who)).then(([plan]) => { if (plan && world === w) plans(plan, !last) }).catch(oops)
-    for (const { far, piece } of feed(w, him, roughOf)) {
+    for (const { far, piece } of todo) {
       if (near && far > NEAR) {
         near = false
-        settle(false, c.hands > 1 ? Array.from({ length: c.hands - 1 }, (_, i) => i + 1) : [0])
+        settle(false, seen.filter((_, i) => { const k = i - (i % 3); return Math.hypot(seen[k]! - him[0], seen[k + 2]! - him[2]) < NEAR / 2 }), others)
         yield
         lay([-1e4, -1e4, 1e4, 1e4])
         yield
       }
       const p = piece()
-      if (p) c.ask('lay', p, p.frames ? [p.frames.buffer as ArrayBuffer] : [], 0).catch(oops)
+      // (Whoever measures wants to begin again: then it is copied.)
+      if (p) c.ask('lay', p, BOUNCE.again ? [] : [p.triangles, p.frames].flatMap((d) => (d ? [d.buffer as ArrayBuffer] : [])), [0]).catch(said)
       yield
     }
-    settle(true, Array.from({ length: c.hands }, (_, i) => i))
+    if (!BOUNCE.again) keepsRough(null)
+    settle(true, seen, everybody)
   }
-  const around = (seen: Float32Array, him: V3): Float32Array => Float32Array.from(Array.from({ length: seen.length / 3 }, (_, i) => i).filter((i) => Math.hypot(seen[i * 3]! - him[0], seen[i * 3 + 2]! - him[2]) < NEAR / 2).flatMap((i) => [...seen.subarray(i * 3, i * 3 + 3)]))
 
-  /** Somebody has found out where points are wanted. `near`: only round him so far. */
-  function plans(plan: { bricks: Uint32Array; whose: Uint32Array }, near: boolean): void {
-    ;({ bricks, whose } = plan)
-    const had = new Map(lots.flatMap((l) => l.bricks.map((b) => [b, l] as const))), groups = new Map<number, number[]>()
-    for (const b of bricks) {
-      const size = b >>> 30, k = size === 3 ? 0 : 1, key = ((b >>> 20) & 1023) >> k, key2 = ((b >>> 10) & 1023) >> k, key3 = (b & 1023) >> k
-      const id = ((size * 1024 + key) * 1024 + key2) * 1024 + key3, some = groups.get(id)
+  /** Somebody has found out where points are wanted: they are put together into lots. What has light keeps it. `last`: it is the whole alp, and not only what is round him. */
+  function* plans(bricks: Uint32Array, whose: Uint16Array, who: readonly number[], last: boolean): Generator<unknown> {
+    const groups = new Map<number, Brick[]>(), had = new Map<Brick, Lot>(), all: Lot[] = []
+    for (const l of lots) for (const b of l.bricks) had.set(b, l)
+    for (let i = 0; i < bricks.length; i++) {
+      const b = bricks[i]!, k = sizeOf(b) === 3 ? 0 : 1, id = ((sizeOf(b) * 1024 + (((b >>> 20) & 1023) >> k)) * 1024 + (((b >>> 10) & 1023) >> k)) * 1024 + ((b & 1023) >> k), some = groups.get(id)
       if (some) some.push(b)
       else groups.set(id, [b])
+      if (i % 500 === 499) yield
     }
-    lots = [...groups.values()].map((some) => {
-      const wide = SIZES[(some[0]! >>> 30) as 0] * 4, low = [0, 20, 10].map((s, a) => Math.min(...some.map((b) => (b >>> s) & 1023)) * wide + ROOM.low[a as 0]), high = [0, 20, 10].map((s, a) => (Math.max(...some.map((b) => (b >>> s) & 1023)) + 1) * wide + ROOM.low[a as 0])
-      const mid = low.map((v, a) => (v + high[a]!) / 2) as unknown as V3, old = some.every((b) => had.has(b)) ? had.get(some[0]!) : undefined
-      return { bricks: some, mid, half: (high[0]! - low[0]!) / 2, cellar: inCellar(mid), light: old?.light ?? null, fine: near ? 0 : (old?.fine ?? 0) * 0.99, busy: false }
-    })
-    if (near) lots = lots.filter((l) => far(l) < NEAR - 8)
-    const here = new Set(bricks)
-    for (const b of slots.keys()) if (!here.has(b) && !shown.get(b)) { free.push(slots.get(b)!); slots.delete(b) }
-  }
-  let at: V3 = [0, 0, 0]
-  const far = ({ mid, half }: Lot): number => Math.hypot(...mid.map((v, a) => Math.max(0, Math.abs(v - at[a]!) - half)))
-  const lightOf = (l: Lot): Float32Array => (l.cellar ? cellar! : day!)
-
-  /** What to do next: first what has no light yet, then what has an old one, then what has only few rays; of each the nearest to him. */
-  function asks(many: number): void {
-    while (crew && day && flying < many) {
-      let best: Lot | null = null, least = Infinity
-      for (const l of lots) {
-        if (l.busy) continue
-        const old = l.light && l.light !== lightOf(l) ? same(l.light, lightOf(l)) : 0
-        if (l.light && !old && l.fine >= 0.95) continue
-        const cost = far(l) + (!l.light ? 0 : old ? Math.max(0, 120 - old * 400) : 500)
-        if (cost < least) [best, least] = [l, cost]
+    for (const some of groups.values()) {
+      const low = [Infinity, Infinity, Infinity], high = [0, 0, 0]
+      for (const b of some) {
+        const [x, y, z, wide] = squaresOf(b)
+        for (const [a, v] of [x, y, z].entries()) {
+          low[a] = Math.min(low[a]!, v)
+          high[a] = Math.max(high[a]!, v + wide)
+        }
       }
-      if (!best) return
-      const lot = best, light = lightOf(lot), fine = lot.light && lot.light !== light ? 0.5 : lot.light ? 1 : SOON
+      const mid = [0, 1, 2].map((a) => ((low[a]! + high[a]!) / 2) * 4 + ROOM.low[a]!) as unknown as V3, old = had.get(some[0]!)
+      const lot: Lot = { bricks: some, mid, half: (high[0]! - low[0]!) * 2, inside: inCellar(mid), hand: 0, light: null, fine: 0, busy: false }
+      // What had light before the rest of the world was there has nearly the right one.
+      if (old?.light && some.every((b) => had.get(b)?.light)) Object.assign(lot, { light: old.light, fine: SOON })
+      if (last || far(lot) < NEAR - 8) all.push(lot)
+      if (all.length % 100 === 99) yield
+    }
+    const round = all.map((l) => [Math.atan2(l.mid[2] - at[2], l.mid[0] - at[0]), l] as const).sort(([a], [b]) => a - b)
+    for (const [i, [, l]] of round.entries()) l.hand = who[Math.floor((i * who.length) / round.length)]!
+    yield
+    lots = all
+    counts = (b, i) => bricks[whose[i]!] === b
+    on.only(new Set(bricks))
+    yield
+    for (const [i, l] of all.entries()) {
+      if (l.light) for (const b of l.bricks) on.shows(b, (k) => counts(b, k))
+      if (i % 50 === 49) yield
+    }
+    settled = null
+    whole = last
+  }
+  let counts: (b: Brick, square: number) => boolean = () => false
+  const far = ({ mid, half }: Lot): number => Math.hypot(Math.max(0, Math.abs(mid[0] - at[0]) - half), Math.max(0, Math.abs(mid[1] - at[1]) - half), Math.max(0, Math.abs(mid[2] - at[2]) - half))
+  const lit = (l: Lot): Light => (l.inside ? inside! : day!)
+  const wants = (l: Lot): boolean => !l.light || l.light !== lit(l) || l.fine < 1
+
+  /** Who comes next: first what has no light yet, then what has an old one, the sooner the older it is, and last what has had only few rays; of each the nearest to him. */
+  function* ranks(): Generator<unknown> {
+    const all: [cost: number, lot: Lot][] = []
+    settled = { at, day, inside }
+    for (const [i, l] of lots.entries()) {
+      if (wants(l) && !l.busy) all.push([far(l) + (!l.light ? 0 : l.light === lit(l) ? 500 : Math.max(0, 120 - unlike(l.light, lit(l)) * 400)), l])
+      if (i % 600 === 599) yield
+    }
+    yield
+    const order = all.sort((a, b) => b[0] - a[0])
+    next = flying.map((_, hand) => order.flatMap(([, l]) => (l.hand === hand ? [l] : [])))
+  }
+  function asks(many: number): void {
+    for (const hand of flying.keys()) while (crew && next.length && flying[hand]! < many) {
+      // Whoever has done with his own helps where there is most to do; but not before he has learnt the world (`whole`).
+      let from = next[hand]!
+      if (!from.length && whole) from = next.reduce((a, b) => (b.length > a.length ? b : a))
+      const lot = from.pop()
+      if (!lot) break
+      if (lot.busy || !wants(lot)) continue
+      const light = lit(lot), fine = !lot.light ? SOON : lot.light === light ? 1 : AGAIN, mine = turn
       lot.busy = true
-      flying++
-      crew.ask('shine', { light, which: Uint32Array.from(lot.bricks), fine }).then((bytes) => void arrived.push({ lot, light, fine, bytes }), () => {}).finally(() => { flying-- })
+      flying[hand]!++
+      crew.ask('shine', { light, which: Uint32Array.from(lot.bricks), fine }, [], [hand]).then((bytes) => {
+        if (mine === turn) arrived.push({ lot, light, fine, bytes })
+      }, () => { lot.busy = false }).finally(() => { if (mine === turn) flying[hand]!-- })
     }
   }
-
   /** One lot goes onto the card. */
   function lays({ lot, light, fine, bytes }: (typeof arrived)[number]): void {
     lot.busy = false
     if (!lots.includes(lot)) return
-    openTexture(gl, tex, gl.TEXTURE_3D)
-    lot.bricks.forEach((b, i) => {
-      let slot = slots.get(b)
-      if (slot === undefined) {
-        slot = free.pop()
-        if (slot === undefined) { left++; return }
-        slots.set(b, slot)
-      }
-      gl.texSubImage3D(gl.TEXTURE_3D, 0, (slot % 8) * 6 * ACROSS, (Math.floor(slot / 8) % 50) * ACROSS, INDEX + Math.floor(slot / LAYER) * ACROSS, 6 * ACROSS, ACROSS, ACROSS, gl.RGBA, gl.UNSIGNED_BYTE, bytes, i * BYTES)
-      if (!lot.light) points(b, slot)
-    })
-    lot.light = light
-    lot.fine = fine
-  }
-  /** Its squares ask it from now on, unless they have a better one. */
-  function points(b: number, slot: number): void {
-    const size = b >>> 30, wide = SIZES[size as 0], [nx, ny, nz] = ROOM.n, [x0, y0, z0] = [(b & 1023) * wide, ((b >>> 20) & 1023) * wide, ((b >>> 10) & 1023) * wide]
-    for (let y = y0; y < Math.min(y0 + wide, ny); y++) for (let z = z0; z < Math.min(z0 + wide, nz); z++) for (let x = x0; x < Math.min(x0 + wide, nx); x++) {
-      const i = (y * nz + z) * nx + x, own = bricks[whose[i]!] === b
-      if (!own && index[i * 4 + 3] && index[i * 4 + 2]! <= size) continue
-      index[i * 4] = slot & 255
-      index[i * 4 + 1] = slot >> 8
-      index[i * 4 + 2] = size
-      index[i * 4 + 3] = 255
-      dirty.add(Math.floor(i / (WIDE * HIGH)))
+    for (const [i, b] of lot.bricks.entries()) {
+      if (!on.lays(b, bytes, i)) left++
+      else if (!lot.light) on.shows(b, (k) => counts(b, k))
     }
-  }
-  function told(): void {
-    openTexture(gl, tex, gl.TEXTURE_3D)
-    for (const layer of dirty) {
-      const from = layer * WIDE * HIGH, rows = Math.ceil(Math.min(WIDE * HIGH, SQUARES - from) / WIDE), part = new Uint8Array(rows * WIDE * 4)
-      part.set(index.subarray(from * 4, Math.min(SQUARES, from + rows * WIDE) * 4))
-      gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, layer, WIDE, rows, 1, gl.RGBA, gl.UNSIGNED_BYTE, part)
-      dirty.delete(layer)
-      return
-    }
-  }
-  const ready = (): void => {
-    if (tex) return
-    tex = gl.createTexture()
-    openTexture(gl, tex, gl.TEXTURE_3D)
-    gl.texStorage3D(gl.TEXTURE_3D, 1, gl.RGBA8, WIDE, HIGH, DEEP)
-    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_3D, k, v)
-    free = Array.from({ length: ROOMS }, (_, i) => ROOMS - 1 - i)
+    const old = lot.light
+    Object.assign(lot, { light, fine })
+    // It is among those that still want something.
+    if (wants(lot) && old !== light) next[lot.hand]?.unshift(lot)
   }
 
-  BOUNCE.is = () => {
-    const lit = lots.filter((l) => l.light === lightOf(l)).length
-    return { much, lots: lots.length, lit, fine: lots.filter((l) => l.fine >= 0.95).length, close: lots.filter((l) => far(l) < SEEN && l.fine < 0.95).length, bricks: bricks.length, rooms: ROOMS, left, flying, waits: arrived.length, feeding: !!work, hands: crew?.hands ?? 0, MB: (WIDE * HIGH * DEEP * 4) / 1e6, ...began, mean: began.sum / Math.max(1, began.pictures) }
-  }
+  if (asked === 'again') BOUNCE.again = stop
+  BOUNCE.is = () => ({
+    much, whole, lots: lots.length, lit: lots.filter((l) => l.light === lit(l)).length, fine: lots.filter((l) => !wants(l)).length, bricks: lots.reduce((n, l) => n + l.bricks.length, 0), rooms: ROOMS, left, flying: flying.reduce((a, b) => a + b, 0), hands: crew?.hands ?? 0, MB: on.megabytes, ...took, mean: took.sum / Math.max(1, took.pictures),
+  })
   return {
-    /** How much of it is to be seen in this picture. */
-    much: (): number => (BOUNCE.off ? 0 : much),
-    /** After each picture of the alp, the first whole one on. `waits`: nobody plays, and it may take as long as it likes. */
-    follow(w: World, s: State, look: Look): void {
-      BOUNCE.on = () => this.follow(w, s, { ...look, waits: true })
-      const from = performance.now(), ours = look.waits || look.fine ? 400 : OURS
+    /** How much of it is to be seen in this picture, and how strong it is. */
+    much: (): readonly [much: number, strong: V3] => [BOUNCE.off ? 0 : much, BOUNCE.strong],
+    /** After each picture of the alp, the first whole one on. */
+    follow(w: World, s: State, look: Look, crown: () => Crown | null): void {
       if (w.map.id !== 'alp') { if (world) stop(); return }
+      const from = performance.now(), plays = !look.waits && !look.fine
+      BOUNCE.on = (small) => this.follow(w, s, { ...look, waits: !small, fine: false }, crown)
       if (world && world.land !== w.land) stop()
+      grown = crown
       at = s.fall?.him.at ?? s.ride.at
-      if (!world) {
-        began.at = from
-        ready()
-        start(w)
+      if (!world) start(w)
+      const hour = look.hour?.at ?? 0, sky = weather(w, OUTSIDE, look, s.night), now = lightOf(sky, hour)
+      if (!day || unlike(day, now) > OTHER) day = now
+      // In the cellar it is always morning, and as bright as its door stands open: one sees the room get light as he pushes it.
+      const in_ = lightOf({ ...sky, glow: DARK.glow! }, hour, DARK.sun, letsIn((s.cast['yard.door'] as { a: number } | undefined)?.a ?? Math.PI))
+      if (!inside || unlike(inside, in_) > OTHER) inside = in_
+      if (lots.length && (!settled || settled.day !== day || settled.inside !== inside || Math.hypot(at[0] - settled.at[0], at[2] - settled.at[2]) > 8)) {
+        settled = { at, day, inside }
+        works.unshift(ranks())
       }
-      const hour = look.hour?.at ?? 0, sky = weather(w, OUTSIDE, look, s.night), now = shone(sky, hour)
-      if (!day || same(day, now) > OTHER) {
-        day = now
-        cellar = shone({ ...sky, glow: DARK.glow! }, hour, DARK.sun)
-      }
+      // What has come first, then what is to be said: nobody sees a light that lies in our memory.
+      const end = from + (plays ? (took.near ? OURS : FIRST) : WAITS)
       do {
         if (arrived.length) lays(arrived.shift()!)
-        else if (work) { if (work.next().done) work = null } else break
-      } while (performance.now() - from < ours)
-      if (dirty.size && performance.now() - from < ours) do told(); while (dirty.size && performance.now() - from < ours)
-      asks(ours > OURS ? 400 : (crew?.hands ?? 0) * 2)
-      const close = lots.length && lots.every((l) => l.light || far(l) > SEEN)
-      if (close && !dirty.size) {
-        began.near ||= from - began.at
-        much = look.waits ? 1 : Math.min(1, much + Math.max(0, from - last) / 1000 / OVER)
+        else if (on.told()) continue
+        else if (works.length) { if (works[0]!.next().done) works.shift() } else break
+      } while (performance.now() < end)
+      asks(plays ? QUEUE : 100)
+      if (lots.length && !arrived.length) {
+        const since = from - took.from
+        if (took.near || lots.every((l) => l.light || far(l) > SEEN)) {
+          took.near ||= since
+          much = plays ? Math.min(1, much + Math.max(0, from - last) / 1000 / OVER) : 1
+        }
+        if (whole && !took.good && !works.length) {
+          if (lots.every((l) => l.light)) took.all ||= since
+          if (!flying.some((n) => n) && !next.some((l) => l.length)) took.good = since
+        }
       }
-      if (!work && lots.length && lots.every((l) => l.light)) began.all ||= from - began.at
-      if (!work && lots.length && !flying && !arrived.length) began.good ||= from - began.at
       last = from
-      const took = performance.now() - from
-      began.most = Math.max(began.most, took)
-      began.sum += took
-      began.pictures++
+      const mine = performance.now() - from
+      took.longest = Math.max(took.longest, mine)
+      took.sum += mine
+      took.pictures++
     },
-    bind(p: Pass): void {
-      ready()
-      bindTexture(gl, SLOTS.bounced, tex, gl.TEXTURE_3D)
-      p.int('bounced', SLOTS.bounced)
-    },
+    bind: (p: Pass): void => on.bind(p),
     dispose(): void {
-      gone = true
       stop()
-      gl.deleteTexture(tex)
+      on.dispose()
     },
   }
 }

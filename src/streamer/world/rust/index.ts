@@ -9,9 +9,9 @@ export interface Machine {
   /** Room for so many bytes, and back again with the same number. Whatever takes room may move `memory.buffer`: make the array over it afterwards. */
   take(bytes: number): number
   give(at: number, bytes: number): void
-  /** The world is laid into small blocks (blocks.rs): `room` six numbers, `corners` as a Sink has them, `frames` fifteen numbers each or none, `stuffs` five for each of 256. */
-  begin(room: number): number
-  lay(to: number, corners: number, floats: number, frames: number, many: number, stuffs: number): void
+  /** The world is laid into small blocks (blocks.rs): `room` six numbers, `gaps` seven for each box, `eyes` three for each place he may be at, `triangles` ten numbers each (lib.rs), `frames` fifteen each or none. */
+  begin(room: number, gaps: number, many: number, eyes: number, seen: number): number
+  lay(to: number, triangles: number, floats: number, frames: number, many: number): void
   land(to: number, heights: number, tint: number, side: number, cell: number, half: number, x0: number, z0: number, x1: number, z1: number): void
   /** All that is laid; or room for what somebody else has (`room`, and how many squares, pieces and patches). */
   settle(laying: number, eyes: number, many: number): number

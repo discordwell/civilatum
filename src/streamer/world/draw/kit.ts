@@ -5,6 +5,7 @@ import type { Style, World } from '../types'
 import { above, fromAbove } from './above'
 import { alpine } from './alp'
 import { bounce } from './alp/bounce'
+import { packed } from './alp/bounce/feed'
 import { crowns } from './alp/crown'
 import { ALP_HEAVEN } from './alp/sky'
 import { meadow } from './alp/meadow'
@@ -88,7 +89,7 @@ function programs(gl: GL, style: Style, plain?: Programs): Programs {
 /** The parts that one map needs. `was`: the same island before some of it had come (land/build.ts `grown`). It has the same ground and the same sea, and they are handed on. */
 export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof ground>; bay: ReturnType<typeof bays>; brook: ReturnType<typeof brooks>; grove: ReturnType<typeof groves> }) {
   // For the light that comes back from them (alp/bounce/).
-  keepsRough(w.map.id === 'alp')
+  keepsRough(w.map.id === 'alp' ? packed : null)
   const parts = { ground: was?.ground ?? ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies, true, w.map.lays), loose: loose(gl, w), bay: was?.bay ?? bays(gl, w), crown: crowns(gl, w) }
   const crowds = crowd(gl, w.map.lays), brook = was?.brook ?? brooks(gl, w), grove = was?.grove ?? groves(gl, w)
   return {

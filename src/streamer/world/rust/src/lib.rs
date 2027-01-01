@@ -10,7 +10,7 @@ use std::slice::{from_raw_parts, from_raw_parts_mut};
 
 use blocks::{How, Laying, Room, Settled, V3, World, lin};
 use light::{Light, Lit};
-use points::{Asks, BYTES, Brick, Plan, Wish};
+use points::{Asks, BYTES, Brick, Plan, Seen, Wish};
 
 /// Sixteen, so that four numbers at once (simd128) may begin anywhere in it.
 fn room(bytes: usize) -> Layout {
@@ -33,59 +33,38 @@ pub unsafe extern "C" fn give(at: *mut u8, bytes: usize) {
     unsafe { dealloc(at, room(bytes)) }
 }
 
-/// Numbers to a corner as a Sink writes them (deadwatch/ending/mesh.ts): where it is, which way it looks, its paint, its stuff.
-const CORNER: usize = 10;
-/// Numbers to a stuff in the list of how each is laid: what its paint means, a colour for those whose paint means something else, and how much of it there is.
-const STUFF: usize = 5;
-/// What the paint of a stuff means: its colour; nothing, for it is not laid at all; one colour for all of it; where on a spruce one is; where on a leaf, before the comma.
-const PAINTED: f32 = 0.0;
-const LEFT_OUT: f32 = 1.0;
-const ONE_COLOUR: f32 = 2.0;
-const SPRUCE: f32 = 3.0;
+/// Numbers to a triangle: its three corners, and in one the paint as somebody mixes it (a byte each for red, green and blue) and how much of it there is, 255 all. Its corners go round to the left for whoever sees its front.
+const TRIANGLE: usize = 10;
 
-fn paint(c: &[f32], stuff: &[f32]) -> V3 {
-    let kind = stuff[0];
-    let c = [c[0], c[1], c[2]];
-    (if kind == PAINTED {
-        c
-    } else if kind == ONE_COLOUR {
-        [stuff[1], stuff[2], stuff[3]]
-    } else if kind == SPRUCE {
-        // Moss over bark, by the third of them (alp/places/wood/bark.ts).
-        [0.38 - 0.08 * c[2], 0.31 + 0.09 * c[2], 0.26 - 0.14 * c[2]]
-    } else {
-        c.map(|v| v - v.floor())
-    })
-    .map(lin)
-}
-
-/// The laying begins. `room`: the lowest corner in metres, and how many squares of four metres along x, y and z.
+/// The laying begins. `room`: the lowest corner in metres, and how many squares of four metres along x, y and z. `gaps`: seven numbers for each box of the map in which things have gaps too narrow for a block, and how much of them is there. `eyes`: where he may be, three numbers for each: only near those things are laid by the metre.
 ///
 /// # Safety
-/// `room` is six numbers.
+/// All of that is there.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn begin(room: *const f32) -> *mut Laying {
-    let r = unsafe { from_raw_parts(room, 6) };
-    Box::into_raw(Box::new(Laying::new(Room { low: [r[0], r[1], r[2]], n: [r[3] as usize, r[4] as usize, r[5] as usize] })))
+pub unsafe extern "C" fn begin(room: *const f32, gaps: *const f32, many: usize, eyes: *const f32, seen: usize) -> *mut Laying {
+    let (r, gaps) = unsafe { (from_raw_parts(room, 6), from_raw_parts(gaps, many * 7)) };
+    let room = Room { low: [r[0], r[1], r[2]], n: [r[3] as usize, r[4] as usize, r[5] as usize] };
+    Box::into_raw(Box::new(Laying::new(room).with(gaps.chunks_exact(7).map(|g| ([g[0], g[1], g[2]], [g[3], g[4], g[5]], g[6])).collect(), Some(Seen::new(&unsafe { points(eyes, seen) }, FINELY)))))
 }
 
-/// Triangles as a Sink has them, `floats` numbers; once for each of `many` frames of fifteen numbers (where, its three axes, its tint), or as they are, if there is none. `stuffs`: 256 times how one is laid.
+/// Triangles, `floats` numbers; once for each of `many` frames of fifteen numbers (where, its three axes, its tint), or as they are, if there is none.
 ///
 /// # Safety
 /// All of that is there, and `to` is from `begin`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn lay(to: *mut Laying, corners: *const f32, floats: usize, frames: *const f32, many: usize, stuffs: *const f32) {
-    let (to, d, frames, stuffs) = unsafe { (&mut *to, from_raw_parts(corners, floats), from_raw_parts(frames, many * 15), from_raw_parts(stuffs, 256 * STUFF)) };
-    for t in d.chunks_exact(3 * CORNER) {
-        let stuff = &stuffs[(t[CORNER - 1] as usize).min(255) * STUFF..][..STUFF];
-        if stuff[0] == LEFT_OUT { continue }
-        let p = [0, 1, 2].map(|k| [t[k * CORNER], t[k * CORNER + 1], t[k * CORNER + 2]]);
-        let n = [3, 4, 5].map(|a| t[a] + t[a + CORNER] + t[a + 2 * CORNER]);
-        let (c, how) = (paint(&t[6..9], stuff), How { thing: true, much: stuff[4] });
-        if many == 0 { to.facing(p, n, c, how) }
+pub unsafe extern "C" fn lay(to: *mut Laying, triangles: *const f32, floats: usize, frames: *const f32, many: usize) {
+    let (to, d, frames) = unsafe { (&mut *to, from_raw_parts(triangles, floats), from_raw_parts(frames, many * 15)) };
+    for t in d.chunks_exact(TRIANGLE) {
+        let p = [0, 1, 2].map(|k| [t[k * 3], t[k * 3 + 1], t[k * 3 + 2]]);
+        let paint = t[9].to_bits();
+        let c = [0, 8, 16].map(|s| lin((paint >> s & 255) as f32 / 255.0));
+        let how = How { thing: true, much: (paint >> 24) as f32 / 255.0, through: false };
+        if many == 0 { to.triangle(p, c, how) }
         for f in frames.chunks_exact(15) {
-            let to_ = |v: V3, o: f32| [0, 1, 2].map(|a| o * f[a] + v[0] * f[3 + a] + v[1] * f[6 + a] + v[2] * f[9 + a]);
-            to.facing(p.map(|v| to_(v, 1.0)), to_(n, 0.0), [0, 1, 2].map(|a| c[a] * lin(f[12 + a])), how);
+            let q = p.map(|v| [0, 1, 2].map(|a| f[a] + v[0] * f[3 + a] + v[1] * f[6 + a] + v[2] * f[9 + a]));
+            // A frame may be a mirror.
+            let turns = f[3] * (f[7] * f[11] - f[8] * f[10]) - f[4] * (f[6] * f[11] - f[8] * f[9]) + f[5] * (f[6] * f[10] - f[7] * f[9]);
+            to.triangle(if turns < 0.0 { [q[0], q[2], q[1]] } else { q }, [0, 1, 2].map(|a| c[a] * lin(f[12 + a])), how);
         }
     }
 }
@@ -104,7 +83,7 @@ pub unsafe extern "C" fn land(to: *mut Laying, heights: *const f32, tint: *const
             if k.iter().any(|&k| y[k].is_nan()) { continue }
             let p = |n: usize| [(i + n % 2) as f32 * cell - half, y[k[n]], (j + n / 2) as f32 * cell - half];
             let c = [0, 1, 2].map(|a| k.iter().map(|&k| lin(tint[k * 3 + a])).sum::<f32>() / 4.0);
-            let how = How { thing: false, much: 1.0 };
+            let how = How { thing: false, much: 1.0, through: false };
             to.triangle([p(0), p(3), p(1)], c, how);
             to.triangle([p(0), p(2), p(3)], c, how);
         }
@@ -141,6 +120,8 @@ pub unsafe extern "C" fn settle(it: *const Laying, eyes: *const f32, many: usize
     world.turned(&unsafe { points(eyes, many) });
     Box::into_raw(Box::new(world.is))
 }
+/// Within so many metres of somebody's eyes things are laid by the metre.
+const FINELY: f32 = 16.0;
 unsafe fn points(at: *const f32, many: usize) -> Vec<V3> {
     unsafe { from_raw_parts(at, many * 3) }.chunks_exact(3).map(|p| [p[0], p[1], p[2]]).collect()
 }
@@ -174,7 +155,7 @@ pub struct Hand {
     lit: Lit,
     plan: Plan,
     /// For the page, until it has asked.
-    told: Option<Vec<u32>>,
+    told: (Vec<Brick>, Vec<u16>),
 }
 /// The world learnt. Nothing (0) if it is more than there are numbers for. `wishes`: seven numbers for each box of the map in which points are wanted farther apart or nearer together than elsewhere, `eyes`: where he may be (points.rs).
 ///
@@ -185,8 +166,7 @@ pub unsafe extern "C" fn learn(it: *mut Settled, wishes: *const f32, many: usize
     let Some(world) = World::of(*unsafe { Box::from_raw(it) }) else { return std::ptr::null_mut() };
     let wishes: Vec<Wish> = unsafe { from_raw_parts(wishes, many * 7) }.chunks_exact(7).map(|w| Wish { low: [w[0], w[1], w[2]], high: [w[3], w[4], w[5]], size: w[6] as u32 }).collect();
     let (plan, bricks, whose) = Plan::of(&world, &wishes, &unsafe { points(eyes, seen) });
-    let told = std::iter::once(bricks.len() as u32).chain(bricks.iter().map(|b| b.packed())).chain(whose).collect();
-    Box::into_raw(Box::new(Hand { lit: Lit::new(world), plan, told: Some(told) }))
+    Box::into_raw(Box::new(Hand { lit: Lit::new(world), plan, told: (bricks, whose) }))
 }
 /// # Safety
 /// `it` is from `learn`, and nobody asks it any more.
@@ -194,13 +174,14 @@ pub unsafe extern "C" fn learn(it: *mut Settled, wishes: *const f32, many: usize
 pub unsafe extern "C" fn forget(it: *mut Hand) {
     drop(unsafe { Box::from_raw(it) });
 }
-/// How many bricks there are, each as one number (size, y, z, x: 2, 10, 10 and 10 bits), and then for each square of the room which brick counts there. Once: it is not kept.
+/// How many bricks there are, each as one number (size, y, z, x: 2, 10, 10 and 10 bits), and then for each square of the room which brick counts there, two in a number. Once: it is not kept.
 ///
 /// # Safety
 /// `it` is from `learn`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn plan(it: *mut Hand) -> *mut Given {
-    gives(unsafe { &mut *it }.told.take().unwrap_or_default())
+    let (bricks, whose) = std::mem::take(&mut unsafe { &mut *it }.told);
+    gives(std::iter::once(bricks.len() as u32).chain(bricks.iter().map(|b| b.packed())).chain(whose.chunks(2).map(|w| w[0] as u32 | (*w.get(1).unwrap_or(&0) as u32) << 16)).collect())
 }
 /// Bytes a brick takes.
 #[unsafe(no_mangle)]

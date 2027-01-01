@@ -40,20 +40,20 @@ pub struct Plan {
     sizes: Vec<u8>,
 }
 
-const FAR: f32 = 23.0;
+const FAR: f32 = 19.0;
 const NOBODY: f32 = 90.0;
 /// Whether one of them is nearer than `reach`: only those in the boxes round it are asked.
-struct Seen {
+pub struct Seen {
     reach: f32,
     boxes: HashMap<[i32; 3], Vec<V3>>,
 }
 impl Seen {
-    fn new(eyes: &[V3], reach: f32) -> Self {
+    pub fn new(eyes: &[V3], reach: f32) -> Self {
         let mut boxes: HashMap<[i32; 3], Vec<V3>> = HashMap::new();
         for e in eyes { boxes.entry(e.map(|v| (v / reach).floor() as i32)).or_default().push(*e) }
         Self { reach, boxes }
     }
-    fn near(&self, p: V3) -> bool {
+    pub fn near(&self, p: V3) -> bool {
         let c = p.map(|v| (v / self.reach).floor() as i32);
         (0..27).any(|i| self.boxes.get(&[c[0] + i % 3 - 1, c[1] + i / 3 % 3 - 1, c[2] + i / 9 - 1]).is_some_and(|some| some.iter().any(|e| { let d = add(p, *e, -1.0); dot(d, d) < self.reach * self.reach })))
     }
@@ -66,16 +66,22 @@ pub struct Wish {
     pub size: u32,
 }
 
+const NONE: u8 = u8::MAX;
+
 impl Plan {
     /// Two metres apart beside whatever stands there, four over open land, and as the last wish says that knows the place. With it come all the bricks there are, and for each square of the room which of them counts there.
     /// `eyes`: where he may be, in metres of the map; what is farther than FAR from all of those nobody sees from near, and points twice as far apart will do; beyond NOBODY the coarsest.
-    pub fn of(world: &World, wishes: &[Wish], eyes: &[V3]) -> (Self, Vec<Brick>, Vec<u32>) {
+    pub fn of(world: &World, wishes: &[Wish], eyes: &[V3]) -> (Self, Vec<Brick>, Vec<u16>) {
         let seen = [FAR, NOBODY].map(|reach| Seen::new(eyes, reach));
         let n = world.is.room.n.map(|v| v as i32);
-        // Squares with something in them, or right beside something: whoever asks stands a little before the thing he is about.
-        let mut wants: HashMap<[i32; 3], u32> = HashMap::new();
-        let want = |wants: &mut HashMap<[i32; 3], u32>, c: [i32; 3], size: u32| {
-            if (0..3).all(|a| c[a] >= 0 && c[a] < n[a]) { wants.entry(c).and_modify(|v| *v = size.min(*v)).or_insert(size); }
+        // For each square how far apart points are wanted in it: where something is, or right beside it, for whoever asks stands a little before the thing he is about.
+        let room = world.is.room;
+        let mut wants = vec![NONE; room.squares()];
+        let want = |wants: &mut Vec<u8>, c: [i32; 3], size: u32| {
+            if (0..3).all(|a| c[a] >= 0 && c[a] < n[a]) {
+                let v = &mut wants[room.index(c.map(|v| v as usize))];
+                *v = (*v).min(size as u8);
+            }
         };
         let looks = round(10);
         for (c, thing) in world.squares() {
@@ -110,29 +116,26 @@ impl Plan {
         }
         let mut bricks: Vec<Brick> = vec![];
         for (size, k) in SIZES.iter().enumerate() {
-            let size = size as u32;
-            let mut some: Vec<Brick> = if size == 3 {
-                let many = n.map(|v| (v + (1 << k) - 1) >> k);
-                (0..many[0] * many[1] * many[2]).map(|i| Brick { size, at: [i % many[0], i / many[0] % many[1], i / (many[0] * many[1])] }).collect()
-            } else {
-                // Not where finer ones have all of it.
-                let mut finer: HashMap<[i32; 3], (u32, bool)> = HashMap::new();
-                for (c, wanted) in &wants {
-                    let e = finer.entry(c.map(|v| v >> k)).or_default();
-                    if *wanted < size { e.0 += 1 } else if *wanted == size { e.1 = true }
-                }
-                finer.into_iter().filter(|(_, (_, own))| *own).map(|(at, _)| Brick { size, at }).collect()
-            };
-            bricks.append(&mut some);
+            // A brick where one of its squares wants just that; not where finer ones have all of it. The coarsest are everywhere.
+            let many = n.map(|v| (v + (1 << k) - 1) >> k);
+            let mut own = vec![size == 3; (many[0] * many[1] * many[2]) as usize];
+            for (i, _) in wants.iter().enumerate().filter(|(_, v)| **v == size as u8) {
+                let c = room.place(i).map(|v| v as i32 >> k);
+                own[((c[1] * many[2] + c[2]) * many[0] + c[0]) as usize] = true;
+            }
+            bricks.extend(own.iter().enumerate().filter(|(_, own)| **own).map(|(i, _)| {
+                let i = i as i32;
+                Brick { size: size as u32, at: [i % many[0], i / (many[0] * many[2]), i / many[0] % many[2]] }
+            }));
         }
         bricks.sort_unstable();
-        let (mut whose, mut sizes) = (vec![0u32; world.is.room.squares()], vec![0u8; world.is.room.squares().div_ceil(4)]);
+        let (mut whose, mut sizes) = (vec![0u16; world.is.room.squares()], vec![0u8; world.is.room.squares().div_ceil(4)]);
         // The coarsest first, and the finer ones over them.
         for (i, b) in bricks.iter().enumerate().rev() {
             let k = SIZES[b.size as usize];
             let from = b.at.map(|v| v << k);
             for y in from[1]..(from[1] + (1 << k)).min(n[1]) { for z in from[2]..(from[2] + (1 << k)).min(n[2]) { for x in from[0]..(from[0] + (1 << k)).min(n[0]) {
-                whose[world.is.room.index([x as usize, y as usize, z as usize])] = i as u32;
+                whose[world.is.room.index([x as usize, y as usize, z as usize])] = i as u16;
             } } }
         }
         for (i, &b) in whose.iter().enumerate() { sizes[i / 4] |= (bricks[b as usize].size as u8) << (i % 4 * 2) }
@@ -166,10 +169,12 @@ pub struct Asks<'a> {
     first: Vec<V3>,
     rays: Vec<Vec<V3>>,
     known: HashMap<(u32, [i32; 3]), Knows>,
+    /// What the rays of a point have met, as they come.
+    met: Vec<Met>,
 }
 impl<'a> Asks<'a> {
     pub fn new(lit: &'a mut Lit, plan: &'a Plan, fine: f32) -> Self {
-        Self { lit, plan, fine, first: round(12), rays: vec![vec![]; SIZES.len()], known: HashMap::new() }
+        Self { lit, plan, fine, first: round(12), rays: vec![vec![]; SIZES.len()], known: HashMap::new(), met: vec![] }
     }
 
     /// Point `p` of a lattice, as far apart as those of bricks of that size are.
@@ -183,12 +188,18 @@ impl<'a> Asks<'a> {
     fn looks(&mut self, size: u32, at: V3) -> Knows {
         let world = &self.lit.world;
         if world.full(at) { return NOTHING }
-        if self.first.iter().filter(|d| matches!(world.meets(at, **d), Met::Back(_))).count() * 2 > self.first.len() { return NOTHING }
+        let mut backs = 0;
+        world.all_meet(self.first.len(), |i| (at, self.first[i]), |_, m| backs += usize::from(matches!(m, Met::Back(_))));
+        if backs * 2 > self.first.len() { return NOTHING }
         if self.rays[size as usize].is_empty() { self.rays[size as usize] = round(((RAYS[size as usize] as f32 * self.fine) as usize).max(16)) }
         let rays = std::mem::take(&mut self.rays[size as usize]);
         let (mut sum, mut all, mut back) = ([[0.0f32; 4]; 6], [0.0f32; 6], 0);
-        for d in &rays {
-            let (light, sky) = match self.lit.world.meets(at, *d) {
+        self.met.clear();
+        self.met.resize(rays.len(), Met::Sky);
+        let met = &mut self.met;
+        self.lit.world.all_meet(rays.len(), |i| (at, rays[i]), |i, m| met[i] = m);
+        for (d, met) in rays.iter().zip(&self.met) {
+            let (light, sky) = match *met {
                 Met::Back(_) => { back += 1; ([0.0; 3], 0.0) }
                 Met::Front(patch) => (self.lit.gives(patch, 2), 0.0),
                 // What lies under the horizon is no sky: it is the clouds, and they throw light up.
@@ -313,7 +324,7 @@ mod tests {
         }
         [sum[0].powi(2) * MOST, sum[1].powi(2) * MOST, sum[2].powi(2) * MOST, sum[3]]
     }
-    type All = (Plan, Vec<Brick>, Vec<u32>);
+    type All = (Plan, Vec<Brick>, Vec<u16>);
     fn of(world: World) -> (Lit, All) {
         let plan = Plan::of(&world, &[Wish { low: [-12.0; 3], high: [12.0; 3], size: 0 }], &[]);
         let mut lit = Lit::new(world);
@@ -462,6 +473,13 @@ mod tests {
             for (size, t) in took.iter().enumerate() { println!("shine  size {size}: {} bricks, {:.1} s, {:.1} ms each, {} points a brick, {} of them not buried", t.0, t.1, t.1 * 1000.0 / t.0.max(1) as f32, t.2 / t.0.max(1), t.3 / t.0.max(1)) }
         }
         let world = &lit.world;
+        for n in [16, 256, 4096] {
+            let rays = round(n);
+            let p = [0, 1, 2].map(|a| [14.0, 25.0, 70.0][a] - world.is.room.low[a]);
+            let (t, mut s) = (now(), 0);
+            for _ in 0..(400_000 / n) { world.all_meet(n, |i| (p, rays[i]), |_, m| s += matches!(m, Met::Sky) as usize) }
+            println!("same {n} rays: {:.0} ns a ray ({s})", t.elapsed().as_nanos() as f32 / (400_000 / n * n) as f32);
+        }
         let rays = round(4096);
         for (name, p) in [("cellar", [8.0, 26.0, -20.0]), ("yard", [14.0, 25.0, 70.0]), ("meadow", [-8.0, 80.0, -196.0]), ("wood", [-210.0, 78.0, -200.0])] {
             let p = [0, 1, 2].map(|a| p[a] - world.is.room.low[a]);

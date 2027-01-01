@@ -3,9 +3,12 @@
 //! Two levels: squares of 4 m, most of them empty, and in each that is not 8 x 8 x 8 blocks of half a metre, a bit for each. So a ray goes over what is empty in long steps. What light falls on is
 //! kept coarser, for each metre, but for each of the six ways something in it may face: a wall as thin as a board is lit on one side and dark on the other.
 use crate::light::round;
+use crate::points::Seen;
 
 pub type V3 = [f32; 3];
 
+/// Rays that go side by side.
+const LANES: usize = 4;
 /// Blocks on a side of a square, and how many of them make a metre.
 pub const SIDE: usize = 8;
 pub const FINE: f32 = 2.0;
@@ -71,17 +74,24 @@ const NOBODY: u32 = u32::MAX;
 const LAND: u32 = 1 << 9;
 /// As much as one triangle can count in one metre; and of what lies in a metre and faces another way than most of it there has to be this part at least, or nobody asks for it.
 const MOST: f32 = 255.0;
-const WEAK: u32 = 6;
+const WEAK: u32 = 4;
 
 /// How a triangle is laid: whether it is the land or a thing that stands on it, and how much of it there is, 1 all of it; of leaves only so many blocks are there.
 #[derive(Clone, Copy)]
 pub struct How {
     pub thing: bool,
     pub much: f32,
+    /// What is not there is a gap between boards.
+    pub through: bool,
 }
 
 pub struct Laying {
     room: Room,
+    /// Boxes of the map in which things have gaps too narrow for a block: so much of them is there.
+    gaps: Vec<(V3, V3, f32)>,
+    /// Where somebody comes near; elsewhere pieces of two metres will do for things too.
+    near: Option<Seen>,
+    fine: Vec<bool>,
     /// For each square its number in `full` and one more; 0 where it is empty.
     at: Vec<u32>,
     full: Vec<[u64; SIDE]>,
@@ -93,39 +103,43 @@ pub struct Laying {
 
 impl Laying {
     pub fn new(room: Room) -> Self {
-        Self { room, at: vec![0; room.squares()], full: vec![], whose: vec![], thing: vec![], sums: vec![Sum { key: NOBODY, ..Sum::default() }; 1 << 12], used: 0 }
+        Self { room, gaps: vec![], near: None, fine: vec![], at: vec![0; room.squares()], full: vec![], whose: vec![], thing: vec![], sums: vec![Sum { key: NOBODY, ..Sum::default() }; 1 << 12], used: 0 }
     }
 
+    pub fn with(mut self, gaps: Vec<(V3, V3, f32)>, near: Option<Seen>) -> Self {
+        (self.gaps, self.near) = (gaps, near);
+        self
+    }
+
+    /// Where a key is in the list of sums, or would be.
+    fn find(sums: &[Sum], key: u32) -> usize {
+        let mut i = (dice(key, 1, 2) as u64 * sums.len() as u64 >> 32) as usize;
+        while sums[i].key != key && sums[i].key != NOBODY { i = if i + 1 == sums.len() { 0 } else { i + 1 } }
+        i
+    }
     fn sum(&mut self, key: u32) -> &mut Sum {
-        if self.used * 4 > self.sums.len() * 3 {
-            let old = std::mem::take(&mut self.sums);
-            self.sums = vec![Sum { key: NOBODY, ..Sum::default() }; old.len() * 2];
-            let mask = self.sums.len() - 1;
-            for s in old.into_iter().filter(|s| s.key != NOBODY) {
-                let mut i = dice(s.key, 1, 2) as usize & mask;
-                while self.sums[i].key != NOBODY {
-                    i = (i + 1) & mask;
-                }
+        if self.used * 6 > self.sums.len() * 5 {
+            // By a third and not by twice: for a moment there are both, and it is the largest thing anybody holds.
+            let empty = vec![Sum { key: NOBODY, ..Sum::default() }; self.sums.len() * 4 / 3];
+            for s in std::mem::replace(&mut self.sums, empty).into_iter().filter(|s| s.key != NOBODY) {
+                let i = Self::find(&self.sums, s.key);
                 self.sums[i] = s;
             }
         }
-        let mask = self.sums.len() - 1;
-        let mut i = dice(key, 1, 2) as usize & mask;
-        while self.sums[i].key != key {
-            if self.sums[i].key == NOBODY {
-                self.sums[i].key = key;
-                self.used += 1;
-                break;
-            }
-            i = (i + 1) & mask;
+        let i = Self::find(&self.sums, key);
+        if self.sums[i].key == NOBODY {
+            self.sums[i].key = key;
+            self.used += 1;
         }
         &mut self.sums[i]
     }
 
     /// One block is full, and so much of the triangle lies in it.
     fn fill(&mut self, b: [i32; 3], c: [u32; 3], n: V3, side: u32, much: u32, how: How) {
-        if how.much < 1.0 && (dice(b[0] as u32, b[1] as u32, b[2] as u32) >> 8) as f32 >= how.much * (1 << 24) as f32 {
-            return;
+        if how.much < 1.0 {
+            // A gap goes straight through a wall, however thick.
+            let at = [0, 1, 2].map(|a| if how.through && a == side as usize / 2 { 0 } else { b[a] as u32 });
+            if (dice(at[0], at[1], at[2]) >> 8) as f32 >= how.much * (1 << 24) as f32 { return }
         }
         let b = b.map(|v| v as usize);
         let square = self.room.index(b.map(|v| v / SIDE));
@@ -133,6 +147,8 @@ impl Laying {
             self.full.push([0; SIDE]);
             self.whose.push(square as u32);
             self.thing.push(false);
+            let mid = add(self.room.place(square).map(|v| (v as f32 + 0.5) * SQUARE), self.room.low, 1.0);
+            self.fine.push(self.near.as_ref().is_none_or(|seen| seen.near(mid)));
             self.at[square] = self.full.len() as u32;
         }
         let k = self.at[square] as usize - 1;
@@ -141,7 +157,8 @@ impl Laying {
         self.full[k][y] |= 1 << (z * SIDE + x);
         let metre = ((y / 2) * 16 + (z / 2) * 4 + x / 2) as u32;
         // Of the land pieces of two metres will do.
-        let s = self.sum((square as u32) << 10 | if how.thing { metre << 3 } else { LAND | (metre & 0b101010) << 3 } | side);
+        let metre = if how.thing && self.fine[k] { metre } else { metre & WIDE };
+        let s = self.sum((square as u32) << 10 | if how.thing { 0 } else { LAND } | metre << 3 | side);
         s.much += much;
         for a in 0..3 {
             s.paint[a] += c[a] * much;
@@ -149,13 +166,9 @@ impl Laying {
         }
     }
 
-    /// The same, of corners that may go round either way: `n` says to which side it looks.
-    pub fn facing(&mut self, p: [V3; 3], n: V3, c: V3, how: How) {
-        let goes = cross(add(p[1], p[0], -1.0), add(p[2], p[0], -1.0));
-        self.triangle(if dot(goes, n) < 0.0 { [p[0], p[2], p[1]] } else { p }, c, how);
-    }
     /// A triangle, in metres of the map, seen from the side from which its corners go round to the left; `c` is its paint as light.
-    pub fn triangle(&mut self, p: [V3; 3], c: V3, how: How) {
+    pub fn triangle(&mut self, p: [V3; 3], c: V3, mut how: How) {
+        if let Some((_, _, much)) = self.gaps.iter().find(|(low, high, _)| how.thing && (0..3).all(|a| p[0][a] > low[a] && p[0][a] < high[a])) { (how.much, how.through) = (how.much * much, true) }
         let q = p.map(|v| [0, 1, 2].map(|a| (v[a] - self.room.low[a]) * FINE));
         let n = cross(add(q[1], q[0], -1.0), add(q[2], q[0], -1.0));
         let twice = dot(n, n).sqrt();
@@ -220,56 +233,40 @@ impl Laying {
         let mut order: Vec<u32> = (0..self.whose.len() as u32).collect();
         order.sort_unstable_by_key(|&i| self.whose[i as usize]);
         let mut sums: Vec<u32> = (0..self.sums.len() as u32).filter(|&i| self.sums[i as usize].key != NOBODY).collect();
-        sums.sort_unstable_by_key(|&i| self.sums[i as usize].key);
-        let key = |i: usize| sums.get(i).map_or(NOBODY, |&s| self.sums[s as usize].key);
+        sums.sort_unstable_by_key(|&i| self.sums[i as usize].key >> 10);
+        let mut sums = sums.iter().map(|&i| &self.sums[i as usize]).peekable();
         let mut out = Settled::new(self.room, [order.len(), 0, 0]);
-        let mut next = 0;
         for (i, &k) in order.iter().enumerate() {
-            let (square, thing) = (self.whose[k as usize], self.thing[k as usize]);
-            let full = self.full[k as usize];
-            out.squares[i] = Square { full, some: Square::metres(&full), has: 0, base: out.metres.len() as u32, at: square | u32::from(thing) << 31, spare: 0 };
-            // All of this square: first its things, by their metres, and then its land.
-            let end = (next..).find(|&j| key(j) >> 10 != square).unwrap_or(sums.len());
-            let mut own = [0u64; 2];
-            let mut of = [[0u8; 64]; 2];
-            for j in next..end {
-                let (land, metre, side) = ((key(j) & LAND != 0) as usize, (key(j) >> 3 & 63) as usize, key(j) & 7);
-                own[land] |= 1 << metre;
-                of[land][metre] |= 1 << side;
+            let (square, thing, full) = (self.whose[k as usize], self.thing[k as usize], self.full[k as usize]);
+            let fine = thing && self.fine[k as usize];
+            let piece = |metre: u32| (if fine { metre } else { metre & WIDE }) as usize;
+            // All of this square, by its pieces and the sides they look to: its things, and its land, of which there is only one for two metres.
+            let mut all = [[[Sum::default(); 6]; 64]; 2];
+            while let Some(s) = sums.next_if(|s| s.key >> 10 == square) {
+                let (metre, land) = (s.key >> 3 & 63, usize::from(s.key & LAND != 0));
+                all[land][metre as usize][(s.key & 7) as usize] = *s;
             }
-            // Of each where its first one is in the list.
-            let find = |land: usize, metre: usize| {
-                let from = square << 10 | if land == 1 { LAND } else { 0 } | (metre as u32) << 3;
-                next + sums[next..end].partition_point(|&s| self.sums[s as usize].key < from)
-            };
-            let has = if thing { out.squares[i].some } else { own[1] };
-            for metre in (0..64).filter(|m| has >> m & 1 == 1) {
-                // What stands there, and the land under it to the sides that nothing of it looks to.
-                let (own, land) = (of[0][metre], of[1][if thing { metre & 0b101010 } else { metre }]);
-                let (mut some, mut n) = ([0u32; 12], 0);
-                for (k, sides) in [(0, own), (1, land & !own)] {
-                    if sides == 0 { continue }
-                    let first = find(k, if k == 1 { metre & 0b101010 } else { metre });
-                    for &s in sums[first..end].iter().take(of[k][if k == 1 { metre & 0b101010 } else { metre }].count_ones() as usize) {
-                        if sides >> (self.sums[s as usize].key & 7) & 1 == 1 { (some[n], n) = (s, n + 1) }
-                    }
-                }
-                let all = || some[..n].iter().map(|&s| &self.sums[s as usize]);
-                let most = all().map(|s| s.much).max().unwrap_or(0);
-                let (mut sides, first) = (0u32, out.ways.len() as u32);
-                for s in all().filter(|s| s.much * WEAK >= most) {
-                    sides |= 1 << (s.key & 7);
+            let some = Square::metres(&full);
+            let has = (0..64).filter(|m| some >> m & 1 == 1).fold(0u64, |has, m| has | 1 << piece(m));
+            out.squares[i] = Square { full, some, has, base: out.metres.len() as u32, at: square | if thing { THING } else { 0 } | if fine { 0 } else { COARSE } };
+            for m in (0..64usize).filter(|m| has >> m & 1 == 1) {
+                // What stands there; and the land under it, to the sides that nothing of it looks to.
+                let sides = [0, 1, 2, 3, 4, 5].map(|side| if all[0][m][side].much > 0 { all[0][m][side] } else { all[1][m & WIDE as usize][side] });
+                let most = sides.iter().map(|s| s.much).max().unwrap_or(0);
+                let (mut list, first) = (0u32, out.ways.len() as u32);
+                for (side, s) in sides.iter().enumerate().filter(|(_, s)| s.much > 0 && s.much * WEAK >= most) {
+                    list |= 1 << side;
                     out.ways.push(way_in(s.way.map(|v| v as f32)));
                     out.paints.push(paint_in(s.paint.map(|v| v as f32 / s.much as f32 / 1023.0)));
                 }
-                out.squares[i].has |= 1 << metre;
-                out.metres.push(first << 6 | sides);
+                out.metres.push(first << 6 | list);
             }
-            next = end;
         }
         out
     }
 }
+/// The metre a piece of two begins with: of x, z and y only the upper bit.
+const WIDE: u32 = 0b101010;
 
 /// Which way, in sixteen bits: the side it looks to most, and by how much to each of the two others.
 fn way_in(n: V3) -> u16 {
@@ -296,7 +293,7 @@ fn paint_out(v: u16) -> V3 {
 }
 
 /// A square that is not empty. All of it lies side by side: a ray that waits for one part of it has the others too.
-#[repr(C, align(32))]
+#[repr(C)]
 #[derive(Clone, Copy, Default)]
 struct Square {
     /// Its blocks: eight layers, in each a row along x for each z. And which of its 64 metres have one (a bit for x, z and y, two each).
@@ -305,10 +302,8 @@ struct Square {
     /// Which of its pieces have something in them, and where those begin in `metres`.
     has: u64,
     base: u32,
-    /// By its number in the room where it is, and in the highest bit whether anything but land is in it. What is only land has pieces of two metres, else they are of one.
+    /// By its number in the room where it is; and in the two highest bits whether anything but land is in it (THING), and whether its pieces are of two metres and not of one (COARSE).
     at: u32,
-    /// Or eight bytes of it would be whatever had lain there before, and it goes from memory to memory byte by byte.
-    spare: u64,
 }
 impl Square {
     fn metres(full: &[u64; SIDE]) -> u64 {
@@ -412,84 +407,93 @@ impl World {
         k >= EMPTY && self.is.squares[(k - EMPTY) as usize].full[b[1] % SIDE] >> (b[2] % SIDE * SIDE + b[0] % SIDE) & 1 == 1
     }
 
-    /// The first thing in the way of a ray from `o` (metres from the low corner) along `d`, which is 1 long. If it begins in the middle of something it gets out of that first, as far as a wall is thick.
+    /// The first thing in the way of one ray (`all_meet`).
     pub fn meets(&self, o: V3, d: V3) -> Met {
+        let mut met = Met::Sky;
+        self.all_meet(1, |_| (o, d), |_, m| met = m);
+        met
+    }
+
+    /// The first thing in the way of each of `many` rays: `ray` says from where (metres from the low corner) and which way (1 long), `met` is told in whatever order they are done. Whoever begins in the middle of something gets out of that first,
+    /// as far as a wall is thick.
+    ///
+    /// All the time this crate takes is spent here. A ray is one long chain of sums in which each waits for the last, so four of them go side by side (every `for` over LANES is one instruction), and where one has done the next takes its
+    /// place: that is three times as fast as one after the other. A step goes from the block it is in over all that is empty round it, and counts blocks: a ray that all but runs along a border would creep over it else.
+    pub fn all_meet(&self, many: usize, ray: impl Fn(usize) -> (V3, V3), mut met: impl FnMut(usize, Met)) {
         const GETS_OUT: f32 = 0.9 * FINE;
-        let o = o.map(|v| v * FINE);
-        let d = d.map(|v| if v.abs() < 1e-7 { 1e-7 } else { v });
-        let inv = d.map(|v| 1.0 / v);
-        let ahead = d.map(|v| if v > 0.0 { 1.0f32 } else { 0.0 });
-        let steps = d.map(|v| if v > 0.0 { 1i32 } else { -1 });
-        let (mut t, mut free) = (0.0f32, false);
-        let [nx, ny, nz] = self.is.room.n.map(|v| v as i32);
-        // From square to square by counting: a ray that all but runs along a border would creep over it else.
-        let mut c = o.map(|v| (v * (1.0 / SIDE as f32)).floor() as i32);
+        const WIDE: i32 = SIDE as i32;
+        let whole = self.is.room.n.map(|v| v as i32 * WIDE);
+        let [nx, _, nz] = self.is.room.n;
+        // Of each lane: whose ray it is; from where, which way, one over that, and whether up; in which block it is, how far it has come, whether it has got out.
+        let mut whose = [usize::MAX; LANES];
+        let (mut o, mut d, mut inv, mut up) = ([[0.0f32; LANES]; 3], [[0.0f32; LANES]; 3], [[0.0f32; LANES]; 3], [[0i32; LANES]; 3]);
+        let (mut b, mut t, mut free) = ([[0i32; LANES]; 3], [0.0f32; LANES], [false; LANES]);
+        // And the empty box round it: its lowest block, and how wide it is.
+        let (mut low, mut wide) = ([[0i32; LANES]; 3], [1i32; LANES]);
+        let (mut next, mut works) = (0, 0);
         loop {
-            if c[0] < 0 || c[1] < 0 || c[2] < 0 || c[0] >= nx || c[1] >= ny || c[2] >= nz { return Met::Sky }
-            let k = self.top[((c[1] * nz + c[2]) * nx + c[0]) as usize];
-            if k < EMPTY {
-                free = true;
-                let wide = k as i32 - 1;
-                let (mut over, mut least) = (0, f32::INFINITY);
-                for a in 0..3 {
-                    let end = ((c[a] + steps[a] * wide) as f32 + ahead[a]) * SIDE as f32;
-                    let at = (end - o[a]) * inv[a];
-                    if at < least { (over, least) = (a, at) }
-                }
-                t = least.max(t);
-                for a in 0..3 {
-                    c[a] = if a == over {
-                        c[a] + steps[a] * (wide + 1)
-                    } else {
-                        (((o[a] + d[a] * t) * (1.0 / SIDE as f32)).floor() as i32).clamp(c[a] - wide, c[a] + wide)
-                    };
-                }
-                continue;
-            }
-            let p = add(o, d, t);
-            let square = &self.is.squares[(k - EMPTY) as usize];
-            // From metre to metre.
-            let first = c.map(|v| v * (SIDE / 2) as i32);
-            let mut m = [0i32; 3];
-            let mut next = [0.0f32; 3];
-            for a in 0..3 {
-                m[a] = ((p[a] * 0.5).floor() as i32 - first[a]).clamp(0, 3);
-                next[a] = (((first[a] + m[a]) as f32 + ahead[a]) * 2.0 - o[a]) * inv[a];
-            }
-            loop {
-                if square.some >> (m[1] * 16 + m[2] * 4 + m[0]) & 1 == 0 {
-                    free = true;
-                } else {
-                    // And in this one from block to block: it goes through four of its eight at the most.
-                    let p = add(o, d, t);
-                    let corner = [0, 1, 2].map(|a| (first[a] + m[a]) * 2);
-                    let mut b = [0i32; 3];
-                    let mut then = [0.0f32; 3];
-                    for a in 0..3 {
-                        b[a] = (p[a].floor() as i32 - corner[a]).clamp(0, 1);
-                        then[a] = ((corner[a] + b[a]) as f32 + ahead[a] - o[a]) * inv[a];
-                    }
-                    let mut at = t;
-                    loop {
-                        if square.full[(m[1] * 2 + b[1]) as usize] >> ((m[2] * 2 + b[2]) * SIDE as i32 + m[0] * 2 + b[0]) & 1 == 0 {
-                            free = true;
-                        } else if free || at > GETS_OUT {
-                            return self.met(square, c, [0, 1, 2].map(|a| m[a] * 2 + b[a]), d);
+            for i in 0..LANES {
+                loop {
+                    if whose[i] == usize::MAX {
+                        if next == many { break }
+                        let (from, way) = ray(next);
+                        for a in 0..3 {
+                            let v = if way[a].abs() < 1e-7 { 1e-7 } else { way[a] };
+                            (o[a][i], d[a][i], inv[a][i], up[a][i]) = (from[a] * FINE, v, 1.0 / v, i32::from(v > 0.0));
+                            b[a][i] = o[a][i].floor() as i32;
                         }
-                        let a = if then[0] < then[1] { if then[0] < then[2] { 0 } else { 2 } } else if then[1] < then[2] { 1 } else { 2 };
-                        at = then[a].max(at);
-                        b[a] += steps[a];
-                        then[a] += inv[a].abs();
-                        if b[a] & !1 != 0 { break }
+                        (whose[i], t[i], free[i]) = (next, 0.0, false);
+                        next += 1;
+                        works += 1;
                     }
+                    let [x, y, z] = [b[0][i], b[1][i], b[2][i]];
+                    let done = if (x as u32 >= whole[0] as u32) | (y as u32 >= whole[1] as u32) | (z as u32 >= whole[2] as u32) {
+                        Met::Sky
+                    } else {
+                        let c = [x / WIDE, y / WIDE, z / WIDE];
+                        let k = self.top[(c[1] as usize * nz + c[2] as usize) * nx + c[0] as usize];
+                        if k < EMPTY {
+                            let round = k as i32 - 1;
+                            for a in 0..3 { low[a][i] = (c[a] - round) * WIDE }
+                            (wide[i], free[i]) = ((2 * round + 1) * WIDE, true);
+                            break;
+                        }
+                        let square = &self.is.squares[(k - EMPTY) as usize];
+                        let (sx, sy, sz) = (x % WIDE, y % WIDE, z % WIDE);
+                        if square.some >> (sy / 2 * 16 + sz / 2 * 4 + sx / 2) & 1 == 0 {
+                            for a in 0..3 { low[a][i] = b[a][i] & !1 }
+                            (wide[i], free[i]) = (2, true);
+                            break;
+                        }
+                        let full = square.full[sy as usize] >> (sz * WIDE + sx) & 1 == 1;
+                        if !full || !(free[i] || t[i] > GETS_OUT) {
+                            for a in 0..3 { low[a][i] = b[a][i] }
+                            (wide[i], free[i]) = (1, free[i] || !full);
+                            break;
+                        }
+                        self.met(square, c, [sx, sy, sz], [d[0][i], d[1][i], d[2][i]])
+                    };
+                    met(whose[i], done);
+                    whose[i] = usize::MAX;
+                    works -= 1;
                 }
-                let a = if next[0] < next[1] { if next[0] < next[2] { 0 } else { 2 } } else if next[1] < next[2] { 1 } else { 2 };
-                t = next[a].max(t);
-                m[a] += steps[a];
-                next[a] += 2.0 * inv[a].abs();
-                if m[a] & !3 != 0 {
-                    c[a] += steps[a];
-                    break;
+            }
+            if works == 0 { return }
+            // All of them over their boxes: out of it on the side that comes first, and on the others wherever it is by then.
+            let mut out = [[0.0f32; LANES]; 3];
+            for a in 0..3 { for i in 0..LANES { out[a][i] = ((low[a][i] + up[a][i] * wide[i]) as f32 - o[a][i]) * inv[a][i] } }
+            let mut least = [0.0f32; LANES];
+            for i in 0..LANES { least[i] = if out[0][i] < out[1][i] { out[0][i] } else { out[1][i] } }
+            for i in 0..LANES { least[i] = if out[2][i] < least[i] { out[2][i] } else { least[i] } }
+            for i in 0..LANES { t[i] = if least[i] > t[i] { least[i] } else { t[i] } }
+            for a in 0..3 {
+                for i in 0..LANES {
+                    // SAFETY: it lies in the box, or a hair beside it: no number here is larger than the map.
+                    let at = unsafe { (o[a][i] + d[a][i] * t[i]).to_int_unchecked::<i32>() };
+                    let high = low[a][i] + wide[i] - 1;
+                    let at = if at < low[a][i] { low[a][i] } else { at };
+                    let at = if at > high { high } else { at };
+                    b[a][i] = if out[a][i] == least[i] { low[a][i] - 1 + up[a][i] * (wide[i] + 1) } else { at };
                 }
             }
         }
@@ -498,7 +502,7 @@ impl World {
     /// Which of the things in that piece looks most towards where the ray comes from.
     fn met(&self, square: &Square, c: [i32; 3], b: [i32; 3], d: V3) -> Met {
         // Blocks in a piece of it.
-        let wide = if square.at & THING == 0 { 4 } else { 2 };
+        let wide = if square.at & COARSE != 0 { 4 } else { 2 };
         let m = b.map(|v| v / wide * (wide / 2));
         let bit = m[1] * 16 + m[2] * 4 + m[0];
         if square.has >> bit & 1 == 0 { return Met::Back(u32::MAX) }
@@ -525,21 +529,20 @@ impl World {
             let (s, c) = (i as f32 * 2.4).sin_cos();
             let mut sky = 0;
             for looks in [&few, &many] {
-                for d in looks {
-                    match self.meets(p, [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c]) {
-                        Met::Front(q) => shows[q.id as usize] = shows[q.id as usize].saturating_add(1),
-                        Met::Back(id) if id != u32::MAX => shows[id as usize] = shows[id as usize].saturating_sub(1),
-                        Met::Back(_) => {}
-                        Met::Sky => sky += 1,
-                    }
-                }
+                let way = |d: V3| [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c];
+                self.all_meet(looks.len(), |i| (p, way(looks[i])), |_, m| match m {
+                    Met::Front(q) => shows[q.id as usize] = shows[q.id as usize].saturating_add(1),
+                    Met::Back(id) if id != u32::MAX => shows[id as usize] = shows[id as usize].saturating_sub(1),
+                    Met::Back(_) => {}
+                    Met::Sky => sky += 1,
+                });
                 if sky * 10 > few.len() { break }
             }
         }
         // Whatever nobody has seen goes by its neighbours that look the same way: most of them are of the same shape.
         for _ in 0..2 {
             let mut more = vec![];
-            for (k, square) in self.is.squares.iter().enumerate().filter(|(_, s)| s.at & THING != 0) {
+            for (k, square) in self.is.squares.iter().enumerate().filter(|(_, s)| s.at & COARSE == 0) {
                 let c = self.is.room.place((square.at & PLACE) as usize);
                 for m in (0..64).filter(|m| square.has >> m & 1 == 1) {
                     let at = [c[0] as i32 * 4 + m % 4, c[1] as i32 * 4 + m / 16, c[2] as i32 * 4 + m / 4 % 4];
@@ -553,7 +556,7 @@ impl World {
                             if self.empty(c) { continue }
                             let other = (self.top[self.is.room.index(c.map(|v| v as usize))] - EMPTY) as usize;
                             let m = (beside[1] & 3) * 16 + (beside[2] & 3) * 4 + (beside[0] & 3);
-                            if self.is.squares[other].at & THING == 0 || self.is.squares[other].has >> m & 1 == 0 { continue }
+                            if self.is.squares[other].at & COARSE != 0 || self.is.squares[other].has >> m & 1 == 0 { continue }
                             for id in self.list(other, m as u32) { if dot(self.way(id), way) > 0.75 { sum += shows[id as usize].signum() } }
                         }
                         if sum != 0 { more.push((id, sum)) }
@@ -598,16 +601,16 @@ impl World {
         k >= EMPTY && self.is.squares[(k - EMPTY) as usize].some >> (m[1] * 16 + m[2] * 4 + m[0]) & 1 == 1
     }
 }
-/// The two halves of `Square::at`.
 const THING: u32 = 1 << 31;
-const PLACE: u32 = THING - 1;
+const COARSE: u32 = 1 << 30;
+const PLACE: u32 = COARSE - 1;
 
 #[cfg(test)]
 pub mod tests {
     use super::*;
 
-    pub const GROUND: How = How { thing: false, much: 1.0 };
-    pub const SOME: How = How { thing: true, much: 1.0 };
+    pub const GROUND: How = How { thing: false, much: 1.0, through: false };
+    pub const SOME: How = How { thing: true, much: 1.0, through: false };
     /// Four corners, seen from the side from which they go round to the left.
     pub fn quad(s: &mut Laying, [a, b, c, d]: [V3; 4], paint: V3, how: How) {
         s.triangle([a, b, c], paint, how);
@@ -710,9 +713,31 @@ pub mod tests {
     }
 
     #[test]
+    fn where_nobody_comes_near_the_same_things_are_there_in_larger_pieces() {
+        let (mut s, mut far) = (room(), room().with(vec![], Some(Seen::new(&[[90.0; 3]], 16.0))));
+        for s in [&mut s, &mut far] { cube(s, [2.0, 0.0, -3.0], [2.4, 6.0, 3.0], [0.5, 0.25, 0.1], false) }
+        let (fine, coarse) = (settled(&s), World::of(far.settle()).unwrap());
+        assert!(coarse.patches() * 2 < fine.patches(), "{} {}", coarse.patches(), fine.patches());
+        for w in [&fine, &coarse] { for (from, way) in [(-9.0, -1.0), (11.0, 1.0)] {
+            let Met::Front(p) = meets(w, [from, 2.2, 0.3], [2.2, 2.3, 0.1]) else { panic!("it is in the way") };
+            assert!((w.way(p.id)[0] - way).abs() < 0.02 && (w.paint(p.id)[1] - 0.25).abs() < 0.02);
+        } }
+    }
+
+    #[test]
+    fn a_gap_between_boards_goes_through_the_whole_wall() {
+        let mut s = room().with(vec![([-20.0; 3], [20.0; 3], 0.8)], None);
+        cube(&mut s, [2.0, -4.0, -12.0], [3.2, 10.0, 12.0], [0.5; 3], false);
+        let w = settled(&s);
+        let of = |i: u32, k: u32| (dice(i, k, 3) >> 8) as f32 / (1 << 24) as f32 - 0.5;
+        let through = (0..4000).filter(|&i| meets(&w, [-9.0, of(i, 1) * 9.0 + 3.0, of(i, 2) * 20.0], [9.0, of(i, 1) * 9.0 + 3.0, of(i, 2) * 20.0]) == Met::Sky).count() as f32 / 4000.0;
+        assert!((through - 0.2).abs() < 0.05, "{through}");
+    }
+
+    #[test]
     fn of_leaves_there_are_only_some_blocks() {
         let mut s = room();
-        quad(&mut s, [[-15.0, 6.0, -15.0], [-15.0, 6.0, 15.0], [15.0, 6.0, 15.0], [15.0, 6.0, -15.0]], [0.1, 0.3, 0.05], How { thing: true, much: 0.3 });
+        quad(&mut s, [[-15.0, 6.0, -15.0], [-15.0, 6.0, 15.0], [15.0, 6.0, 15.0], [15.0, 6.0, -15.0]], [0.1, 0.3, 0.05], How { thing: true, much: 0.3, through: false });
         let w = settled(&s);
         let through = (0..4000u32).filter(|&i| {
             let of = |k: u32| (dice(i, k, 3) >> 8) as f32 / (1 << 24) as f32 * 24.0 - 12.0;

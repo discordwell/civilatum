@@ -272,7 +272,13 @@ vec3 byTheLight(vec3 c){
 }
 /** What a smooth thing shows of the world: the sky, or below that the ground. */
 vec3 mirrored(vec3 d, vec4 r, float rough){
-  return mix(r.rgb*1.4+shade*.12,airAt(vec3(d.x,max(d.y,0.),d.z))*r.a,smoothstep(-.12-rough,.12+rough,d.y));
+#if AS_ALP
+  // Where the light is known nothing has to be added for what is not.
+  float more_=.12*(1.-alpBack.x);
+#else
+  const float more_=.12;
+#endif
+  return mix(r.rgb*1.4+shade*more_,airAt(vec3(d.x,max(d.y,0.),d.z))*r.a,smoothstep(-.12-rough,.12+rough,d.y));
 }
 /** And in headlights: a cone with a brighter one in it, on the ground and on whatever stands in it. Where two of them meet the brighter one shows. */
 vec3 beamed(vec3 lit, vec3 c, vec3 p, vec3 n){

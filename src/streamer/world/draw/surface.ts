@@ -649,8 +649,8 @@ void main(){
   r.a*=stud.z;
 #if AS_ALP
   sun*=beamA;
-  // What its neighbours throw at it has some of their colour, and not all.
-  r.rgb=mix(vec3(bright(r.rgb)),r.rgb,.55);
+  // What its neighbours throw at it has some of their colour, and not all; less of it where that is only guessed.
+  r.rgb=mix(vec3(bright(r.rgb)),r.rgb,mix(.55,.85,alpBack.x));
   r*=openA;
 #endif
 #ifdef HERO

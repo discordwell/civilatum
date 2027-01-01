@@ -40,7 +40,7 @@ pub fn round(many: usize) -> Vec<V3> {
 }
 
 /// Rays from a patch into the half of the world before it, for what its neighbours throw at it; and to the sun.
-const GATHER: usize = 16;
+const GATHER: usize = 12;
 const TO_SUN: usize = 4;
 /// Of all that is thrown about near a patch this much at the most is thrown once more.
 const AGAIN: f32 = 0.8;
@@ -76,13 +76,12 @@ const DARK: f32 = 0.001;
 
 impl Lit {
     pub fn new(world: World) -> Self {
-        let n = world.patches();
         let over = std::array::from_fn(|i| {
             let (u, a) = ((i as f32 + 0.5) / GATHER as f32, i as f32 * 2.399_963_2);
             [u.sqrt() * a.cos(), (1.0 - u).sqrt(), u.sqrt() * a.sin()]
         });
         let light = Light { sun: [0.0, 1.0, 0.0], glow: [0.0; 3], shade: [0.0; 3], below: [0.0; 3] };
-        Self { world, light, sunny: vec![u8::MAX; n], once: vec![UNKNOWN; n], twice: vec![UNKNOWN; n], over }
+        Self { world, light, sunny: vec![], once: vec![], twice: vec![], over }
     }
     pub fn light(&self) -> Light {
         self.light
@@ -94,11 +93,16 @@ impl Lit {
     }
     /// Another light: everything is asked anew.
     pub fn shines(&mut self, light: Light) {
-        if light == self.light { return }
-        if light.sun != self.light.sun { self.sunny.fill(u8::MAX) }
+        // Nobody takes room for it before it is asked for.
+        let n = self.world.patches();
+        if light == self.light && self.sunny.len() == n { return }
+        if light.sun != self.light.sun { self.sunny.clear() }
+        self.sunny.resize(n, u8::MAX);
         self.light = light;
-        self.once.fill(UNKNOWN);
-        self.twice.fill(UNKNOWN);
+        for known in [&mut self.once, &mut self.twice] {
+            known.clear();
+            known.resize(n, UNKNOWN);
+        }
     }
 
     /// Where a ray from it begins: before the middle of its piece, a little out on the side it looks to.
@@ -115,9 +119,8 @@ impl Lit {
         let mut sees = 0;
         if dot(n, self.light.sun) > 0.0 {
             let (p, [u, v]) = (Self::from(patch, n), across(n));
-            for (a, b) in [(0.5, 0.2), (-0.2, 0.5), (-0.5, -0.2), (0.2, -0.5)] {
-                sees += u8::from(self.world.meets(add(add(p, u, a * patch.half), v, b * patch.half), self.light.sun) == Met::Sky);
-            }
+            const BESIDE: [(f32, f32); TO_SUN] = [(0.5, 0.2), (-0.2, 0.5), (-0.5, -0.2), (0.2, -0.5)];
+            self.world.all_meet(TO_SUN, |i| (add(add(p, u, BESIDE[i].0 * patch.half), v, BESIDE[i].1 * patch.half), self.light.sun), |_, m| sees += u8::from(m == Met::Sky));
         }
         self.sunny[patch.id as usize] = sees;
         sees as f32 / TO_SUN as f32
@@ -130,10 +133,14 @@ impl Lit {
         let (p, [u, v]) = (Self::from(patch, n), across(n));
         let (s, c) = (dice(patch.id, 5, 11) as f32 * (std::f32::consts::TAU / u32::MAX as f32)).sin_cos();
         let (mut sum, mut less, mut back) = ([0.0; 3], [0.0; 3], [0.0; 3]);
-        for i in 0..GATHER {
+        let ways: [V3; GATHER] = std::array::from_fn(|i| {
             let [x, y, z] = self.over[i];
-            let d = unit(add(add(n.map(|k| k * y), u, x * c - z * s), v, x * s + z * c));
-            match self.world.meets(p, d) {
+            unit(add(add(n.map(|k| k * y), u, x * c - z * s), v, x * s + z * c))
+        });
+        let mut all = [Met::Sky; GATHER];
+        self.world.all_meet(GATHER, |i| (p, ways[i]), |i, m| all[i] = m);
+        for (d, met) in ways.into_iter().zip(all) {
+            match met {
                 Met::Sky => {
                     let sky = self.light.sky(d);
                     sum = add(sum, sky, 1.0);

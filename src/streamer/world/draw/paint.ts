@@ -548,7 +548,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const seen: Seen = { texels: TEXELS, pixel: (2 * view.high) / height, fine, over: k.above.over, reading }
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     const alp = style === 'alp' ? k.alp() : null, hour = look.hour?.at ?? 0
-    alp?.back(k.bounce.much())
+    alp?.back(...k.bounce.much())
     alp?.other(hour, s.tick / 60)
     // In its shadow a thing is no finer than it is itself.
     dark.draw((what, vp, how, moving, piece) => standing(what, k, dark.flat, vp, eye.at, { ...how, grain: [how.grain?.[0] ?? 0, grain] }, moving, k.wind.calm, piece), was)
@@ -625,7 +625,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const css = canvas.clientWidth || canvas.width
     if (drawnWith(gl) > knew) pace.news()
     if (look.inset) mirror(k, set, w, s, look, sky, dark, canvas.width / css)
-    if (alp) k.bounce.follow(w, s, look)
+    if (alp) k.bounce.follow(w, s, look, k.map!.crown.grown)
     cost.ms = performance.now() - begun
     return shotOf(eye, view, css, canvas.clientHeight || canvas.height)
   }
