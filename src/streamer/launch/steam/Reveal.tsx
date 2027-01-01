@@ -71,7 +71,7 @@ function director(w: World, create: Loaded['create']): Director {
 /** Among the bellflowers at the edge; behind them there are only clouds, and the sun. */
 const BELLS = [33, 206.4] as const
 /** He comes by so many metres before the lens, this way and so fast: from farther off and towards it, so that one sees all of him first, his helmet too, and then hardly more than his wheel. */
-const COMES = { far: 3.4, round: -84, v: 6 }
+const COMES = { far: 3.3, round: -97, v: 6 }
 function near(w: World): Scene {
   const ground = (x: number, z: number, up: number): V3 => [x, heightAt(w.land, x, z) + up, z]
   const way = towards(COMES.round, 0), by = add(ground(...BELLS, 0), towards(44, 0), COMES.far)
@@ -83,7 +83,7 @@ function near(w: World): Scene {
       const from = add(ground(...BELLS, 0.8), towards(130, 0), glides(t, launch.over, launch.rides - launch.over, 0.35, -0.25))
       return {
         at, round: COMES.round, v: COMES.v, turn: 1.9 + along,
-        eye: { at: from, aim: add(from, towards(40, 6), 20), up: SIDE, wide: shape < TALL ? 1.1 : 0.75, soft: 1.6, on: add(from, towards(40, 6), 3.8) },
+        eye: { at: from, aim: add(from, towards(shape < TALL ? 50 : 46, 7), 20), up: SIDE, wide: shape < TALL ? 1.1 : 0.75, soft: 1.6, on: add(from, towards(42, 6), 3.8) },
       }
     },
   }

@@ -75,7 +75,7 @@ export function cluttered({ world, dress }: { world: World; dress: (hats: readon
  * until all who are in it have their finest nets (small, for only its middle is drawn): Greg had been seen without his hair at the cut. */
 export function finished(world: World, create: Ready['g']['create']) {
   const shows = REVEALS.director(world, create), sink = new Moving(), [w, h] = SMALL
-  const all = [launch.over, launch.passes, launch.rides, launch.both, launch.title].flatMap((t) => [{ t, large: 1 }, { t, large: ROWS / h }])
+  const all = [launch.over, launch.passes, launch.rides, launch.both].flatMap((t) => [{ t, large: 1 }, { t, large: ROWS / h }])
   let tried = 0
   const on = easel(world, REVEALS.style, 'alp', (on) => {
     const { t, large } = all[0]!, { s, eye, look } = shows(t, t, w / h)
