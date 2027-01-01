@@ -222,7 +222,7 @@ void main(){
 #ifdef HIGH
   // Deep and blue at its foot, warm and light at its tip: that is what gives a meadow its depth, from the hill too (Codex's meadow had it, 2026-12-31).
   // (Its lowest third is not half as light as its tip, or a stand of it glows from top to bottom.)
-  c*=mix(vec3(.46,.6,.7),vec3(1.28,1.18,1.02),smoothstep(.12,.95,up));
+  c*=mix(vec3(.41,.53,.62),vec3(1.28,1.18,1.02),smoothstep(.12,.95,up));
 #else
   c=mix(c,mix(vec3(.5,.41,.25),vec3(.37,.31,.2),own)*(.8+.4*k.w),old_);
   // Pale at its foot, where no light comes; and each tuft has a green of its own, the more of it the farther off, where one sees them and no longer their blades.
@@ -235,6 +235,9 @@ void main(){
   // Cool at its foot, warm at its tip, as the high grass.
   c*=mix(vec3(.88,1.,1.1),vec3(1.05,1.,.93),smoothstep(.1,.95,up));
 #endif
+  // The sun makes the tips and not the whole blade: pale where it gets to them, and as they were where the next one stands before it. The greens of the game beside ours go up to 0.83 of full light and ours had ended at 0.55, from the same dark (an art
+  // director, 2027-01-01). From afar it is less again, or the hill flickers.
+  c=mix(c,vec3(.92,.94,.64),.76*smoothstep(.42,.95,up)*clamp(sun,0.,1.)*mix(1.,.45,smoothstep(60.,140.,d)));
   // The last hand's breadth of the tip is often dry.
   c=mix(c,vec3(.68,.56,.3),smoothstep(.86,1.,up)*step(.6,fract(own*3.3))*.6);
   c*=1.+mix(.3,.46,smoothstep(20.,60.,d))*gusts(at)*up;
@@ -291,6 +294,10 @@ void main(){
   }
   vec3 l=lin(c), t=sieved(l);
   vec3 lit=leafed(l,t,n,way,S_s.w,C_a.a,mix(.95,.6,rib*near_),.16);
+  // Most of them stand edge-on to a low sun and had hardly any of it, each by itself; a meadow throws it to and fro between its tips, so where it gets to at all it is light whatever way a blade looks. (Paler paint alone had brought the
+  // tips from 0.65 to 0.71 of full light; in the game beside ours they are at 0.83. Measured, 2027-01-01.)
+  // Right before the lens much less of it: what is bright in a picture is he.
+  lit+=l*glow*S_s.w*.54*smoothstep(.2,.9,u)*mix(.4,1.,smoothstep(4.,16.,far));
   // Dew: here and there a drop hangs on it, and in one of them stands the sun.
   if(far<16.){
     float at=u*own_.x*3.1+own_.y, id=floor(at);
