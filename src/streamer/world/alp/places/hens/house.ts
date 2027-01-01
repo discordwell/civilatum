@@ -2,7 +2,7 @@ import { add, box, dice, mix3, mul, sub, turned, unit, WORLD, type Frame, type R
 import { blots, hills, rise } from '../../../land/noise'
 import type { Site } from '../../../types'
 import { ALP } from '../../stuff'
-import { between, cap, CUT, DARK, each, GREY, hewn, HONEY, MOSS, moss, once, paler, place, pole, ROCK, SILVER, skin, stone, WARM } from '../hut/timber'
+import { between, cap, CUT, DARK, each, flatOn, GREY, hewn, HONEY, MOSS, moss, once, paler, place, pole, ROCK, SILVER, skin, stone, WARM } from '../hut/timber'
 import { board, nails } from './boards'
 import { BELL, BELL_SIZE, CLIMB, EAST, GROUND, HATCH, HOLE, HOUSE, LADDER, LADDER_HALF, LID, lidAt, NORTH, PERCH, PITCH, PLANK_HALF, PLANKS, POLE, POLES, RIDGE, RIDGE_HALF, ROOF, roofAt, SOUTH, TRUNK, WEST, WINDOW } from './plan'
 
@@ -20,7 +20,7 @@ function* under(site: Site): Generator<void, void, void> {
   site.draw((s) => {
     for (const [i, [x, z]] of posts.entries()) {
       const y = site.land(x, z)
-      stone(s, turned([x, y + 0.2, z], i * 1.3), [1.9 + 0.3 * dice(i), 0.75, 1.8], each(mix3(ROCK, WARM, dice(i)), i), i + 3, { fine: 12, square: 0.25 })
+      stone(s, turned([x, y + 0.2, z], i * 1.3), [1.9 + 0.3 * dice(i), 0.75, 1.8], each(mix3(ROCK, WARM, dice(i)), i), i + 3, { fine: 12, square: 0.25, root: 0.9 })
     }
   }, { solid: true, floor: 'stone', seen: 300 })
   for (const [i, [x, z]] of posts.entries()) {
@@ -28,7 +28,7 @@ function* under(site: Site): Generator<void, void, void> {
     once(site, `coop.post${i}`, w.f.o, w.yaw, w.roll, (s) => {
       hewn(s, w.f, { half: [w.half, 0.92, 0.88], c: each(SILVER, i + 40), seed: i + 60, e: 0.2, rough: 0.1, bow: 0.12 })
       // Damp from below: moss at its foot.
-      for (let k = 0; k < 4; k++) moss(s, turned([a[0] + Math.cos(k * 1.9 + i) * 0.85, y + 0.1 + 0.5 * dice(k + i), a[2] + Math.sin(k * 1.9 + i) * 0.85], k), 0.6 + 0.3 * dice(i * 3 + k), 0.35, i * 9 + k, each(MOSS, k, 0.2))
+      for (let k = 0; k < 4; k++) { const e = (k * Math.PI) / 2, c = Math.cos(e), q = Math.sin(e), m = dice(k + i * 5) - 0.5; moss(s, flatOn([a[0] + c * 0.87 - q * m, y + 0.1 + 0.5 * dice(k + i), a[2] + q * 0.84 + c * m], unit([c, 0.25, q]), k), 0.5 + 0.25 * dice(i * 3 + k), 0.2, i * 9 + k, each(MOSS, k, 0.2)) }
     }, { solid: true, floor: 'wood', seen: 420 })
   }
   yield

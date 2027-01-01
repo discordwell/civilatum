@@ -51,6 +51,8 @@ export const trodden = (x: number, z: number, rx: number, rz?: number): Sown => 
 export const nothing = (x: number, z: number, rx: number, rz?: number): Sown => ({ at: [x, z], size: sized(rx, rz), grass: 0, thick: 0, flowers: 0, soft: 1 })
 /** What is tall does not stand on a lawn: among its stalks the turf is let go; and where the snow has pressed it down it is lower than a gentian. */
 const AMONG: Partial<Record<Flower, Partial<Sown>>> = { bellflower: { grass: 1.15 }, buttercup: { grass: 1.2 }, poppy: { grass: 1.2 }, gentian: { grass: 0.3 } }
+/** Here boards lie, along a line and so wide to each side: no blade comes up through them, nor right beside them. */
+export const boards = (along: readonly (readonly [x: number, z: number])[], half: number): Sown => ({ at: along[0]!, along, size: half + 0.9, soft: 0.9, grass: 0, thick: 0, flowers: 0 })
 /** Here this one flowers as far as one sees, and nothing else. */
 export const field = (flower: Flower, x: number, z: number, size: Size, flowers = 1.3, soft = 6): Sown => ({ field: flower, at: [x, z], size, oval: true, flowers, soft, ...AMONG[flower] })
 /** And here along a line, so wide to each side. */

@@ -142,7 +142,9 @@ export function* store(site: Site): Generator<void, void, void> {
     skin(s, 10, 5, (u, v) => { const a = u * 2 * Math.PI, k = Math.sin(Math.PI * (0.08 + 0.84 * v)) ** 0.5; return [(v - 0.5) * 2.9, 0.22 + Math.sin(a) * 0.17 * k, Math.cos(a) * 0.5 * k] }, { c: [0.5, 0.36, 0.2], stuff: ALP.board, flip: true })
     for (let i = 0; i < 60; i++) { const x = (dice(i) - 0.5) * 2.3, z = (dice(i + 70) - 0.5) * 0.7; cord(s, [[x, 0.1, z], [x * 1.05, -0.28, z * 1.25 + 0.05]], 0.035, [0.6, 0.54, 0.4], ALP.straw, 3) }
   }, seen: 50 }, [0, 0.03])
-  // A lantern on a nail in the arch.
+  // A lantern on a long hook from the vault.
   thing(site, 'cellar.lantern', [19.4, FLOOR + 14.6, 22.7], 0.3, { draw: (s) => lantern(s), seen: 90 })
-  site.draw((s) => cord(s, [[19.4, FLOOR + 14.7, 21.9], [19.4, FLOOR + 14.62, 23.1]], 0.08, IRON, ALP.iron, 5), { seen: 60 })
+  site.draw((s) => cord(s, [[19.4, 41, 22.52], [19.4, FLOOR + 15.3, 22.5], [19.4, FLOOR + 14.72, 22.54], [19.4, FLOOR + 14.58, 22.7], [19.4, FLOOR + 14.72, 22.88]], 0.075, IRON, ALP.iron, 6), { seen: 90 })
+  // Its plate, let into the vault.
+  site.draw((s) => { cord(s, [[19.4, 40.9, 22.52], [19.4, 40.56, 22.52]], 0.34, IRON, ALP.iron, 9) }, { seen: 90 })
 }

@@ -1,6 +1,7 @@
 import { add, cross, dice, sub, tube, turned, unit, type RGB, type Ring, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { heightAt } from '../solid'
 import type { Actor, Cone, Prop, Shot, Site, Spot, State, World } from '../types'
+import { footing } from './foot'
 import { lit, told } from './now'
 import { rock } from './places/alp/forms'
 import { pathOver } from './places/rocks/plan'
@@ -93,7 +94,9 @@ export function lanterns(site: Site): void {
   const wicks = STAND.map(({ size, shape, yaw, leans: [pitch, roll] }, i) => add(at[i]!, turned([0, 0, 0], yaw, pitch, roll).y, (WICK[shape] + 0.02) * size))
   for (const [i, { x, z, size, shape, yaw, leans, tint, stone }] of STAND.entries()) {
     site.put(LANTERNS[shape]!, x, z, { size, yaw, tilt: leans, tint: [tint, tint, tint], y: at[i]![1], abs: true })
-    if (stone) site.draw((s) => rock(s, turned([x + 0.1, at[i]![1] - STONE[1] * 0.93, z], yaw + 1, leans[0], leans[1]), STONE, 77, { net: [18, 9], stuff: ALP.rock }), { solid: true, floor: 'stone', seen: 300 })
+    if (stone) site.draw((s) => rock(s, turned([x + 0.1, at[i]![1] - STONE[1] * 0.93, z], yaw + 1, leans[0], leans[1]), STONE, 77, { net: [18, 9], stuff: ALP.rock, root: 1 }), { solid: true, floor: 'stone', seen: 300 })
+    // The others on a bit of level earth, or in a dent of the snow, into which they have sunk as they lean: on a slope half of a foot had stood in the air.
+    else { const snow = on(x, z) > site.land(x, z) + 0.15; site.draw((s) => footing(s, snow ? on : site.land, [x, at[i]![1] + 0.04, z], 0.92 * size, i, { snow }), { seen: 200, flat: true }) }
   }
   const lights = (s: State): Cone[] => {
     const [x, , z] = s.ride.at

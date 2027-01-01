@@ -163,6 +163,11 @@ export function tallAt(w: World, x: number, z: number): number {
   const { side, cell, half } = w.land, on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell)))
   return (floraOf(w).layers[(on(z) * side + on(x)) * 4]! / 255) * MOST
 }
+/** And how dense it is there, 0 to 1. */
+export function thickAt(w: World, x: number, z: number): number {
+  const { side, cell, half } = w.land, on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell)))
+  return floraOf(w).layers[(on(z) * side + on(x)) * 4 + 1]! / 255
+}
 /** All at once: for the rules, who have to know where something stands, and for tests. */
 export function floraOf(w: World): Flora {
   const work = flora(w)

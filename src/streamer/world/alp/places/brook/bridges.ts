@@ -1,16 +1,14 @@
-import { add, cross, dice, mix3, unit, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, cross, dice, mix3, mul, turned, unit, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import type { Site } from '../../../types'
+import { trodden } from '../../foot'
 import { ALP } from '../../stuff'
+import { rock } from '../alp/forms'
 import { STONES } from './stones'
 import { BLACK, aged, beam, board, GREEN, moss } from './timber'
+import { BRIDGES, TRUNK } from './works'
 
 // How one gets over the brook: two bridges of planks, a trunk that has fallen across the gorge, and the stepping stones (stones.ts).
 
-/** From where to where each goes, over which one stands on it, and half as wide as it is. */
-export const BRIDGES: readonly { id: string; a: V3; b: V3; half: number }[] = [
-  { id: 'brook.bridge', a: [229.4, 38.6, 2.4], b: [248.8, 38.6, -6.4], half: 2.6 },
-  { id: 'brook.lower', a: [253.2, 23.2, 56.4], b: [274.8, 23.2, 47.4], half: 2.3 },
-]
 const up: V3 = [0, 1, 0]
 function bridge(s: Sink, { a, b, half }: (typeof BRIDGES)[number], seed: number, land: (x: number, z: number) => number): void {
   const go = unit([b[0] - a[0], 0, b[2] - a[2]]), side = cross(go, up), long = Math.hypot(b[0] - a[0], b[2] - a[2]), sag = (u: number): number => -0.32 * Math.sin(u * Math.PI)
@@ -27,13 +25,28 @@ function bridge(s: Sink, { a, b, half }: (typeof BRIDGES)[number], seed: number,
   // A rail on one side, and that has been mended.
   const e = 1, posts = [0.06, 0.36, 0.66, 0.95].map((u, i) => { const o = add(add(mix3(a, b, u), up, sag(u) - 0.4), side, e * (half + 0.12)); beam(s, { a: add(o, up, -0.5), b: add(add(o, up, 5.2 + 0.3 * dice(i + seed)), side, 0.2 * (dice(i + seed + 5) - 0.5)), w: 0.27, h: 0.27, c: aged(seed + i + 20), seed: seed + i + 20, up: go, cracks: 2 }); return add(o, up, 4.8) })
   for (let i = 1; i < posts.length; i++) beam(s, { a: add(posts[i - 1]!, go, -0.7), b: add(add(posts[i]!, go, 0.7), up, (dice(i + seed) - 0.5) * 0.3), w: 0.17, h: 0.24, c: aged(seed + i + 30), seed: seed + i + 30, cracks: 2 })
-  // Stones on which its ends lie, and posts in the middle of the brook.
+  // Posts in the middle of the brook.
   for (const u of [0.5]) for (const k of [-1, 1]) { const o = add(add(mix3(a, b, u), up, sag(u) - 1.4), side, k * half * 0.62); beam(s, { a: [o[0] + side[0] * k * 0.5, land(o[0], o[2]) - 0.6, o[2] + side[2] * k * 0.5], b: o, w: 0.45, h: 0.45, c: mix3(aged(seed + k + 40), BLACK, 0.3), seed: seed + k + 40, up: go, cracks: 2, ends: null }) }
-  for (let i = 0; i < 16; i++) { const u = dice(i + seed), k = dice(i * 3 + seed) * 2 - 1; moss(s, add(add(mix3(a, b, u), up, sag(u) + 0.02), side, Math.sign(k) * half * (0.72 + 0.25 * Math.abs(k))), up, 0.25 + 0.4 * dice(i + seed + 7) ** 2, i) }
+}
+
+/** Moss along its edges. One rolls over it as over the flat cushions it has always been (`seen` false), and sees round ones, half as wide. */
+function mossy(s: Sink, { a, b, half }: (typeof BRIDGES)[number], seed: number, seen: boolean): void {
+  const go = unit([b[0] - a[0], 0, b[2] - a[2]]), side = cross(go, up)
+  for (let i = 0; i < 16; i++) { const u = dice(i + seed), k = dice(i * 3 + seed) * 2 - 1, r = 0.25 + 0.4 * dice(i + seed + 7) ** 2; moss(s, add(add(mix3(a, b, u), up, -0.32 * Math.sin(u * Math.PI) + (seen ? 0 : 0.02)), side, Math.sign(k) * half * (0.72 + 0.25 * Math.abs(k))), up, seen ? r * 0.6 : r, i, seen ? 1.5 : 1) }
+}
+/** What its ends lie on: a flat stone on either side, half of it out from under the boards, and the earth that has been trodden up against them. */
+function lies(s: Sink, { a, b, half }: (typeof BRIDGES)[number], seed: number, land: (x: number, z: number) => number): void {
+  const go = unit([b[0] - a[0], 0, b[2] - a[2]]), side = cross(go, up), yaw = Math.atan2(-go[2], go[0])
+  for (const [end, out] of [[a, mul(go, -1)], [b, go]] as const) {
+    for (const k of [-1, 1]) {
+      const n = seed + k + (end === a ? 0 : 9), r: V3 = [1.15 + 0.3 * dice(n), 0.55, 0.85 + 0.2 * dice(n + 1)], o = add(add(end, out, -0.75 - 0.3 * dice(n + 2)), side, k * (half - 0.1))
+      rock(s, turned([o[0], end[1] - 0.44 - r[1] * 0.72, o[2]], yaw + 0.5 * (dice(n + 3) - 0.5)), r, n, { net: [22, 14], faces: 9, root: 1.4 })
+    }
+    trodden(s, land, add(end, go, end === a ? 0.2 : -0.45), out, half, end[1] - 0.12, seed + (end === a ? 1 : 2))
+  }
 }
 
 /** The trunk across the gorge: a young spruce that came down one winter, its bark half gone, moss where it is damp, stubs of its branches; it is thinner over there. */
-export const TRUNK: readonly V3[] = [[170.8, 67.75, -160.6], [180, 68.6, -158], [189, 69, -155.4], [198, 69.2, -152.8], [206.8, 69.35, -150.2]]
 function trunk(s: Sink): void {
   const n = 34, m = 14, at = (u: number): V3 => { const f = u * (TRUNK.length - 1), i = Math.min(TRUNK.length - 2, Math.floor(f)); return mix3(TRUNK[i]!, TRUNK[i + 1]!, f - i) }, go = unit([TRUNK.at(-1)![0] - TRUNK[0]![0], -0.03, TRUNK.at(-1)![2] - TRUNK[0]![2]]), side = unit(cross(go, up)), top = cross(side, go)
   const r = (u: number): number => 1.32 - 0.42 * u + 0.9 * Math.exp(-u * 22), rows = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => {
@@ -52,6 +65,9 @@ function trunk(s: Sink): void {
 export function* bridges(site: Site): Generator<void> {
   for (const [i, b] of BRIDGES.entries()) {
     site.draw((s) => bridge(s, b, 700 + i * 60, site.land), { solid: true, floor: 'wood', seen: 260 })
+    site.draw((s) => lies(s, b, 700 + i * 60, site.land), { seen: 160 })
+    site.draw((s) => mossy(s, b, 700 + i * 60, true), { seen: 120 })
+    site.draw((s) => mossy(s, b, 700 + i * 60, false), { solid: 'only', floor: 'wood' })
     site.way({ id: b.id, points: [b.a, b.b], pull: b.half * 2 })
     yield
   }

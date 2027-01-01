@@ -92,7 +92,7 @@ export function* honey(net: Net, land: Site['land']): Generator<void, void, void
     // The sheet under the lid, with a lower edge that hangs in bows.
     let h = Math.min(0.28, 1.5 * (q - 0.835 - 0.03 * Math.cos(a * 4.3) - 0.02 * Math.sin(a * 9))) - 0.6 * rise(2.75, 3.3, Math.abs(a))
     for (const [side, to, half] of runs) {
-      const drop = rise(to + 0.095, to + 0.03, q) * (to > 0 ? 1 : 0), wide = half * (1 + 1.1 * rise(0.7, 0.91, q) + 0.7 * drop + 0.13 * Math.sin(q * 25 + side * 4)), x = (a - side - 0.12 * Math.sin(q * 10 + side)) / wide, y = Math.max(0, to + 0.03 - q) * high / (wide * 0.9), body = 0.17 + 0.3 * half + 0.17 * drop
+      const drop = rise(to + 0.095, to + 0.03, q) * (to > 0 ? 1 : 0), wide = half * (1 + 1.1 * rise(0.7, 0.91, q) + 0.7 * drop + 0.13 * Math.sin(q * 25 + side * 4)) * (to < 0 ? mix(0.46, 1, rise(-0.02, 0.17, q)) : 1), x = (a - side - 0.12 * Math.sin(q * 10 + side)) / wide, y = Math.max(0, to + 0.03 - q) * high / (wide * 0.9), body = 0.17 + 0.3 * half + 0.17 * drop
       const one = body * (1 - x * x - y * y), k = 0.16, m = Math.max(k - Math.abs(h - one), 0) / k
       h = Math.max(h, one) + m * m * k * 0.25
     }
@@ -119,7 +119,8 @@ export function* honey(net: Net, land: Site['land']): Generator<void, void, void
   const g = land(...at2(on(0.45, 0, 1.6))), strand: readonly (readonly [out: number, y: number, off: number, r: number])[] = [[0.45, level + 1.5, 0.02, 0.3], [0.46, level + 0.7, 0.1, 0.5], [0.45, level - 0.1, 0.16, 0.5], [0.42, mix(level, g, 0.45), 0.24, 0.4], [0.4, g + 0.9, 0.4, 0.42], [0.4, g + 0.38, 0.72, 0.6], [0.4, g + 0.05, 1.3, 0.75]]
   net.tube(strand.map(([out, y, off, r]) => ({ at: on(out, y, off), r, age: 3 })), { sides: 16, wave: (a, i) => 0.05 * Math.sin(a * 2 + i), paint: () => [0.85, 0, 0] })
   const foot = on(0.4, g, 1.5)
-  yield* put(30, 8, (i, j) => { const a = (i / 30) * Math.PI * 2, v = j / 8, r = v * (2 + 0.5 * Math.sin(a * 3 + 1) + 0.3 * Math.sin(a * 5)), x = foot[0] + Math.cos(a) * r, z = foot[2] + Math.sin(a) * r, h = 0.4 * Math.sqrt(Math.max(0, 1 - v * v)) - 0.06; return { p: [x, land(x, z) + h, z], h } }, [0, 1, 0])
+  // It has crept out between the blades in tongues, each with a round fat edge that goes down into the grass: as a thin plate with straight sides it had hung over it.
+  yield* put(64, 12, (i, j) => { const a = (i / 64) * Math.PI * 2, v = Math.sin((j / 12) * Math.PI * 0.5), r = v * (1.85 + 0.42 * Math.sin(a * 3 + 1) + 0.26 * Math.sin(a * 5) + 0.2 * Math.sin(a * 8 + 2) + 0.1 * Math.sin(a * 13)), x = foot[0] + Math.cos(a) * r, z = foot[2] + Math.sin(a) * r, h = 0.42 * Math.sqrt(Math.max(0, 1 - v * v)) ** 0.8 - 0.16 * v ** 6; return { p: [x, land(x, z) + h, z], h } }, [0, 1, 0])
 }
 
 interface StickyMe { /** How far up it he is, in metres, and how fast; -1: he is not in it. */ along: number; v: number; /** How far beside its line he still is. */ from: V3; /** The tick at which he was last in it. */ out: number; /** Where threads hang from it, the newest last. */ holds: V3[] }

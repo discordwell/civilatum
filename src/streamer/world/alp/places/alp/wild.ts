@@ -230,7 +230,8 @@ export function wild(site: Site): { seats: V3[] } {
   put(OLD_PAT, 712, 3.6, { yaw: 0.8 })
   put(OLD_PAT, 1512, -6.4, { yaw: 2.8, size: 0.9 })
   put(NEW_PAT, 862, -3.6, { yaw: 0.3 })
-  put(SHOE, 353, -5, { yaw: 0.9, tilt: [0.16, 0.5], up: 0.3 })
+  // Somebody has found it in the path and leant it on the stone beside it, its open end up, as one hangs it over a door: lying half in the earth it had been an arch with thorns, and nobody knew what it was.
+  put(SHOE, 349.7, -5.85, { yaw: -Math.PI / 2 + 0.3, tilt: [0, -1.05], up: 0.78 })
   // A mole goes about under the turf, and its hills follow it.
   for (const [i, [s, right, k]] of ([[1462, -9.5, 1], [1468.5, -7.2, 0.86], [1474.5, -10.4, 1.1], [1479.5, -6.4, 0.8], [1485, -3.9, 0.72]] as const).entries()) put(HILLS[i % 3]!, s, right, { yaw: i * 2, size: k })
   // Thistles past the end of the fence, between the path and the sun, and nobody has eaten them.
