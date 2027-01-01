@@ -429,7 +429,8 @@ void main(){
   if(a<.003) discard;
   vec3 way=normalize(P-eye);
   float against=max(dot(way,key),0.);
-  vec3 lit=glow*B.w*(.3+.5*pow(against,4.)+.12*max(dot(normalize(right*q.x+up*q.y-way*.6),key),0.))+shade*.8;
+  // Against the sun it would be one white wall: there it is thinner (above) and no brighter than elsewhere.
+  vec3 lit=glow*B.w*(.3+.12*max(dot(normalize(right*q.x+up*q.y-way*.6),key),0.))*(1.-.6*against*against)+shade*(.8-.3*against);
   vec3 c=vec3(.93,.96,.97)*lit;
   // Where the sun is behind whoever looks, there is a bow in it.
   float deg=degrees(acos(clamp(-dot(way,key),-1.,1.)));
