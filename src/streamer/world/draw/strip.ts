@@ -80,10 +80,13 @@ export function strips(e: Eye, { balls, cheese, floor }: Seen, shape: number): S
     return { left: Math.max(-1, (box.x - w - wide) / shape), right: Math.min(1, (box.x + w + wide) / shape), low: Math.max(-1, box.y - h - wide), top: Math.min(1, box.y + h + wide), near, free: { ...box, w, h, round: box.round + more } }
   }
   const lens = Math.max(NEAR, Math.min(NEAR + (LENS.near * far - NEAR) * Math.min(1, open), under)), roofed = Math.max(lens, LENS.roofed * far), [shut, free] = LENS.open
+  // Under the open sky all of the picture is free of what is right before the lens, and that comes up too: the far side of a post the lens went through had stood there for some pictures like a sawn-off stump (a stranger, 2027-01-01).
+  const comes = Math.min(COMES.his * smooth((open - free) / (1 - free)), under - lens), whole = { left: -1, right: 1, low: -1, top: 1 } as const, first = open < free ? roofed : lens + Math.max(0, comes)
   return [
-    { left: -1, right: 1, low: -1, top: 1, near: lens },
+    { ...whole, near: lens },
     ...(open < free ? [part(lens, roofed, LENS, LENS.half / far / high, LENS.over / far / high, smooth((open - shut) / (free - shut)))] : []),
-    part(open < free ? roofed : lens, Math.max(roofed, near), RIM),
+    ...(comes > 0.05 && open >= free ? [{ ...whole, near: first, free: { x: 0, y: 0, w: 99, h: 99, round: 0, wide: 1, shown: 0, comes, floor: -Infinity } }] : []),
+    part(first, Math.max(first, near), RIM),
   ].filter((s, i) => !i || (s.right > s.left && s.top > s.low))
 }
 

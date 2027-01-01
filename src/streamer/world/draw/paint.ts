@@ -430,6 +430,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       const zone = { ahead: view.ahead, upto: Math.max(...view.strips.map((s) => s.near)) }
       standing('what stands', k, set, view.vp, view.at, much, true, dress, undefined, undefined, { ...how, ground: 'without', zone: { ...zone, nearer: false } })
       for (const [i, { left, right, low, top, near }] of view.strips.entries()) {
+        // Nothing is seen of a part that has another one all over it.
+        const over = view.strips[i + 1]
+        if (over && over.left <= left && over.right >= right && over.low <= low && over.top >= top) continue
         const { vp, from } = begins(view, near)
         gl.stencilFunc(gl.EQUAL, i * STRIP, STRIPS)
         gl.depthRange(from, 1)

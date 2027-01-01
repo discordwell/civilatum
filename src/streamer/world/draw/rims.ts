@@ -44,6 +44,7 @@ export function rims(gl: GL) {
         const over = strips.slice(i), comes = s.near - s.free.comes
         return [[over, strips[i - 1]!.near, comes], [over, comes, s.near]] as const
       }).reverse()) {
+        if (upto <= from) continue
         const box = [Math.min(...over.map((s) => s.left)), Math.min(...over.map((s) => s.low)), Math.max(...over.map((s) => s.right)), Math.max(...over.map((s) => s.top))] as const
         const [x0, y0, x1, y1] = box.map((v, k) => Math[k < 2 ? 'floor' : 'ceil'](((v + 1) / 2) * (k % 2 ? h : w))) as [number, number, number, number], layer = begins(view, from, upto), tell = (p: Pass): void => tells(gl, p, over, view, w, h)
         let any = false
