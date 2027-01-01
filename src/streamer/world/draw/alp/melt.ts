@@ -2,7 +2,7 @@
 // them, and drawn out the way he went; gold with the light in it, pale where it is thin. Then it draws a skin, loses its shine, draws together and goes. It has no holes: with those it was a tape measure.
 
 export const MELTED = `
-/** How thick it lies there, in its own measure: 0 and less, there is none. \`q\`: metres along it, and across, from -1 to 1; \`grass\`: it hangs in the blades, in lumps and threads; \`old\`: 0 just now, 1 gone; \`young\`: 0 to 1, where it has only just come off the wheel it begins in a tip. */
+/** How thick it lies there, in its own measure: 0 and less, there is none. \`q\`: metres along it, and across, from -1 to 1; \`grass\`: it hangs in the blades, in lumps and threads; \`old\`: 0 just now, 1 gone; \`young\`: 0 to 1, where it has only just come off the wheel its end is round. */
 float thick(vec2 q, float much, float grass, float old, float young){
   float a=blots(vec2(q.x*.17,q.y*.13+.3)).r, b=blots(vec2(q.x*.41+.5,q.y*.21)).g, strand=blots(vec2(q.x*.055+.2,q.y*.62)).b, x=abs(q.y);
   // Its edge goes in and out in slow tongues, no two of them alike on both sides.
