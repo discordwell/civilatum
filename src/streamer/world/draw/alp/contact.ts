@@ -10,10 +10,12 @@ const f = (n: number): string => (Number.isInteger(n) ? `${n}.` : `${n}`)
  * stone. The power says how dark it gets. (Half a metre instead of the whole one left the wood pile flat, 2027-01-01.)
  */
 const HAND = { near: 0.03, far: 0.21, power: 3 }, ROUND = { near: 0.3, far: 1.2, power: 2.2 }
+/** So many metres off both reach twice as far. He rides low, and sees the ground before a stone foreshortened: eight metres away a hand of it was three points deep, and no stone had a foot. */
+const WIDENS = 9
 /** How much blades count that stand before a blade: grass is nothing but edges, and would turn to soot. A stone among them, or his wheel, counts whole: that is its foot in the turf. */
 const BLADES = 0.5
 /** How much of what the sun gives is spared. All of it, and what stands in the sun has no foot; nothing, and it has a stain. */
-const SUN = 0.45
+const SUN = 0.25
 /** Metres: from here on it goes, and there it has gone. */
 const GOES = [50, 90] as const
 /** His coat is full of bumps: how many metres over it one looks round, and how much of what one finds he gets. */
@@ -54,7 +56,7 @@ float touched_(vec2 uv, float dither){
   // And over him so far off that no bump of his coat shades the next: it was all soot.
   bool him_=here.a<.17;
   if(him_) p+=n*${COAT.over};
-  float metre=s.y/(2.*length(rays[1])*far), reach=min(${ROUND.far}*metre,s.y*.16);
+  float grows=1.+min(far,27.)/${WIDENS}., metre=s.y/(2.*length(rays[1])*far), reach=min(${ROUND.far}*grows*metre,s.y*.16);
   if(reach<2.) return 1.;
   vec3 right=normalize(rays[0]), up_=normalize(rays[1]);
   float open_=0., wide_=0.;
@@ -73,6 +75,7 @@ float touched_(vec2 uv, float dither){
         if(any(lessThan(q,ivec2(0)))||any(greaterThan(q,most_))) continue;
         vec3 v=at_(q,s)-p;
         float dd=length(v), h=dot(v,to)/max(dd,1e-5), much=1.;
+        dd/=grows;
         if(sways){ float who=texelFetch(layer,q,0).a; if(who>.5&&who<.9) much=${BLADES}; }
         high[w]=max(high[w],mix(least[w],h,much-much*smoothstep(${HAND.near},${HAND.far},dd)));
         higher[w]=max(higher[w],mix(least[w],h,much-much*smoothstep(${ROUND.near},${ROUND.far},dd)));
