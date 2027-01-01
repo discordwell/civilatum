@@ -57,6 +57,9 @@ const TONGUE = track(RUN.filter(([x, z]) => x < 141 && z < -272))
 /** The heap of earth before the marmots' doors, over which one flies. */
 export const MOUND = { x: 105.6, z: -266.5 } as const
 
+/** Where the water of it runs off: out from under the tongue and down the path, which is the lowest there is; a point every half metre. */
+export const RILL = rounded([[105.5, -285.6], [102, -283.9], [98.6, -281.9], [95, -280.2], [91.4, -277.8], [88, -275.6], [84.6, -273.2], [81.4, -271.2]], 0.5)
+
 const WEST = 126, EAST = 210
 /** What else is left of it, in the shade of a stone or a hollow: middle, half as long and as wide, which way, how thick. */
 const LEFT: readonly (readonly [x: number, z: number, long: number, wide: number, turn: number, thick: number])[] = [[151, -268, 9, 4.6, 0.3, 1.1], [90, -311, 8, 4, -0.5, 0.9], [238, -291, 7, 3.4, 0.9, 0.8], [217, -296, 5, 3, -0.2, 0.6], [74, -286, 6, 3, 0.7, 0.6], [208, -284, 7, 3.4, 1.2, 0.8], [168, -286, 6, 3.4, -0.4, 0.7]]
@@ -65,6 +68,8 @@ export const SLATS = 2.7, START = { x: 193, y: 121.6, z: -351.5 } as const
 /** The way up to it: along the wall, where the wind has piled the snow up higher and higher. */
 export const DRIFT = track(rounded([[240, -344.4], [232, -347.4], [223, -349.8], [213, -351.2], [202, -351.5]]))
 export type Ground = (x: number, z: number) => number
+/** Before it there lies what is left where it ended last week: thinner and thinner over the width of a wheel. `inside`: metres from its edge in. */
+const hem = (inside: number): number => 0.42 * rise(-2.8, 0.7, inside)
 /** How high the snow lies at a point; where there is none, a little below the ground. */
 export function snowOver(ground: Ground): Ground {
   const road = new Map<number, number>()
@@ -76,18 +81,18 @@ export function snowOver(ground: Ground): Ground {
     const p = PATH.near(x, z), up = -p.aside, roof = rise(ROOF.from - 3, ROOF.from + 0.5, p.s) * (1 - rise(ROOF.to - 0.5, ROOF.to + 3, p.s))
     // The drift behind the wall: how far inside of its edge one is, and how thick it is there.
     const inside = Math.min(x - WEST + 3 * hills(z / 7, 3, 4), EAST - x + 3 * hills(z / 9, 5, 5) - rise(-346, -330, z) * 6, up - mix(6.4 + 1.5 * hills(x / 8, 2, 6), -9, roof))
-    const drift = g + 5.2 * rise(0, 9, inside) + 1.6 * rise(-346, -362, z)
+    const drift = g + 5.2 * rise(0, 9, inside) + hem(inside) + 1.6 * rise(-346, -362, z)
     const over = path(clamp(p.s, 0, PATH.long)) + 10.2 + 0.17 * Math.max(up, -3) + 0.0018 * up * up, wide = rise(ROOF.from - 11, ROOF.from - 1.5, p.s) * (1 - rise(ROOF.to + 1.5, ROOF.to + 11, p.s))
     let y = mix(drift, g + (over - g) * rise(0, 6, inside), wide)
     // The tongue, and the bank which the sledge throws up on the outside of its bend.
     const t = TONGUE.near(x, z), half = mix(8.5, 5.4, clamp(t.s / TONGUE.long)) + 1.3 * hills(t.s / 6, t.aside > 0 ? 8 : 4, 7), end = Math.min(half - Math.abs(t.aside), TONGUE.long - t.s, t.s + 5)
-    const tongue = t.d > 14 ? 0 : 2.3 * rise(0, 4.5, end)
+    const tongue = t.d > 14 ? 0 : 2.3 * rise(0, 4.5, end) + hem(end)
     y = Math.max(y, g) + tongue * (1 - rise(0, 4, Math.max(y, g) - g))
     for (const [px, pz, long, wide_, turn, thick] of LEFT) {
       const [dx, dz] = [x - px, z - pz]
       if (Math.abs(dx) > 14 || Math.abs(dz) > 14) continue
       const [c, n] = [Math.cos(turn), Math.sin(turn)], d = 1 - Math.hypot((dx * c + dz * n) / long, (dz * c - dx * n) / wide_) + 0.22 * hills(x / 2.6, z / 2.6, 12)
-      y = Math.max(y, g + thick * rise(0, 0.55, d) - (d > 0 ? 0 : 1))
+      y = Math.max(y, g + thick * rise(0, 0.55, d) + 0.34 * rise(-0.45, 0.1, d) - (d > -0.45 ? 0 : 1))
     }
     const b = RUNS.near(x, z), bank = rise(46, 62, b.s) * (1 - rise(97, 110, b.s))
     if (b.d < 16 && bank) y += bank * (3.4 * Math.exp(-(((b.aside - 7) / 2.3) ** 2)) + 0.05 * Math.max(0, b.aside) ** 1.5 * (b.aside < 7 ? 1 : Math.max(0, 1 - (b.aside - 7) / 3)))
@@ -101,9 +106,31 @@ export function snowOver(ground: Ground): Ground {
     }
     const thick = y - g
     if (thick < 0.02) return g - 0.6
-    // Dished by the sun, and in long waves from the wind.
+    // It melts from its edge in: over the last wheel's width it gets thin, in bays, and the last of it is a skin one sees the ground through.
+    const lies = mix((thick * thick) / 0.9, thick, rise(0.3, 1.4, thick)) + 0.07 * hills(x / 1.7, z / 1.5, 13) * rise(0.05, 0.3, thick) * (1 - rise(0.5, 1.1, thick)) - 0.05
+    // Long waves from the wind, and hardly anything that is smaller: what the sun has dished is the painter's (draw/alp/high.ts), for as shapes of a metre or two they were the folds of a sheet.
     const free = (1 - hill) * (1 - sill) * (x > 203 && z < -334 ? 0.35 : 1) * rise(0, 1.6, thick) * rise(0, 3.2, Math.abs(b.aside) + (b.s > 150 || (b.s <= 0 && b.d > 3) ? 9 : 0))
-    return y - 0.25 * (1 - rise(0, 0.5, thick)) + (1 - hill) * (1 - sill) * rise(0, 1.6, thick) * 0.5 * hills(x / 15, z / 11, 8) + free * (0.2 * hills(x / 4.6, z / 3.7, 9) + 0.12 * hills(x / 1.9, z / 1.6, 10))
+    return g + lies + (1 - hill) * (1 - sill) * rise(0, 1.6, thick) * 0.5 * hills(x / 15, z / 11, 8) + free * (0.11 * hills(x / 5.2, z / 4.1, 9) + 0.03 * hills(x / 1.9, z / 1.6, 10))
+  }
+}
+/** How far beside the snow a point lies, in metres, to about a metre: 0 on it, and 9 for all that is farther than that. Each point of the land is worked out once. */
+export function besideSnow(ground: Ground): Ground {
+  const top = snowOver(ground), known = new Map<number, boolean>(), EACH = 2, FAR = 3
+  const lies = (i: number, j: number): boolean => {
+    const k = i * 4096 + j, had = known.get(k)
+    if (had !== undefined) return had
+    const [x, z] = [i * EACH, j * EACH], on = top(x, z) > ground(x, z)
+    known.set(k, on)
+    return on
+  }
+  return (x, z) => {
+    const [i, j] = [Math.round(x / EACH), Math.round(z / EACH)]
+    let far = 9
+    for (let b = -FAR; b <= FAR; b++) for (let a = -FAR; a <= FAR; a++) {
+      const d = Math.hypot((i + a) * EACH - x, (j + b) * EACH - z)
+      if (d < far && lies(i + a, j + b)) far = d
+    }
+    return far
   }
 }
 export type { V3 }

@@ -88,7 +88,8 @@ function sow({ side, cell, half }: World['land'], { layers }: Flora, col: number
       if (flower) many = dice < (many = at(4 + n, x, z)) ? many * (0.2 + 0.8 * rise(-0.25, 0.3, blots(x / 4.6, z / 4.6, seed))) : 0
       else {
         const grass = at(0, x, z) * MOST
-        if (low) many = rise(-1.5, 0.1, at(3, x, z) * 16 - 3 + (hash(i, j, seed + 5) - 0.5)) * at(1, x, z) * (1 - rise(1.4, 3, grass)) * rise(-0.1, 0.4, blots(x / 9, z / 9, seed) + 0.5 * (at(2, x, z) - 0.4))
+        // (None where the snow has only just gone: `thawed`, draw/alp/glsl.ts.)
+        if (low) many = (1 - rise(0.84, 0.95, at(2, x, z)) * (1 - rise(0.24, 0.42, grass))) * rise(-1.5, 0.1, at(3, x, z) * 16 - 3 + (hash(i, j, seed + 5) - 0.5)) * at(1, x, z) * (1 - rise(1.4, 3, grass)) * rise(-0.1, 0.4, blots(x / 9, z / 9, seed) + 0.5 * (at(2, x, z) - 0.4))
         else many = rise(1.6, 3.4, grass) * (0.2 + 0.8 * rise(-0.2, 0.35, blots(x / 21, z / 21, seed)))
       }
       if (dice < many) out.push(x, z, hash(i, j, seed + 3), hash(i, j, seed + 4))
