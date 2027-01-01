@@ -217,7 +217,7 @@ export const dark = (r: Rules, s: State): number => (r.first?.is === 'sleeps' ? 
 export function asks(r: Rules, s: State): 'go' | 'lean' | 'jump' | null {
   const f = r.first, t = f ? s.tick - f.since : 0
   // (And nobody who only looks on.)
-  if (!f || s.held || s.fall || r.struck?.held || watched(r, s)) return null
+  if (!f || s.held || s.fall || r.struck?.held || watched(s)) return null
   if (f.is === 'stands') return t > 75 ? 'go' : null
   if (f.is !== 'out') return null
   // And whoever has stopped before the abyss with the stick still pushed forward (ride/onward.ts): he had taken that for the end of the game (a stranger, 2027-01-01).

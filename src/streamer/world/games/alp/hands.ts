@@ -8,6 +8,7 @@ import { steer } from '../../isle/steer'
 import type { Input, State, V3, Wheel, World } from '../../types'
 import type { Rules } from './state'
 import { tired } from './day'
+import { STEP } from './shots'
 import { onUp, upTo } from './ups'
 
 // Somebody who knows what one does here: the autopilot, and the three people of the check. Where he wants to go is one function of the state (`aims`); how well he gets there is his own affair (`SKILLS`).
@@ -148,6 +149,26 @@ function leavesIt(s: State, w: World): Input | null {
   return { ...keys, lean: Math.abs(keys.lean ?? 0) < 0.4 ? (Math.floor(s.tick / 14) % 2 ? 0.45 : -0.45) : keys.lean }
 }
 
+/** Where he will ride on the next metres, a point every two of them: straight at what is near or open before him, and else along the ways, as `towards` goes. `cuts`: from so many metres before one of them he goes for the next. */
+const KNOWS = 46
+function lies(s: State, w: World, to: readonly V3[], cuts: number, goes: Goes): V3[] {
+  const out: V3[] = [[...s.ride.at]]
+  let from = goes.from
+  for (const goal of to) {
+    const open = (cuts > 0 || flat(out.at(-1)!, goal) < 70) && rolls(w, out.at(-1)!, goal), near = goal === to.at(-1) ? STEP : Math.max(STEP, cuts)
+    while (out.length * STEP < KNOWS && flat(out.at(-1)!, goal) > near) {
+      const at = out.at(-1)!, l = flat(at, goal), on = s.tick < (goes.till ?? 0) ? alongRound(w, at, goes.way!, 2) : null, way = on || open || l < 30 ? null : wayTo(w, at, goal, STEP * 1.5, from), next = on ?? way?.to ?? goal, d = flat(at, next)
+      if (d < 0.1) return out
+      from = way?.from
+      const x = at[0] + ((next[0] - at[0]) * STEP) / d, z = at[2] + ((next[2] - at[2]) * STEP) / d
+      out.push([x, w.solid.under(x, at[1] + 2.5, z)?.y ?? at[1], z])
+    }
+  }
+  // A lens that runs on rails runs on bent ones.
+  for (let n = 0; n < 6; n++) for (let i = 1; i < out.length - 1; i++) out[i] = [0, 1, 2].map((k) => out[i]![k]! / 2 + (out[i - 1]![k]! + out[i + 1]![k]!) / 4) as unknown as V3
+  return out
+}
+
 /** How soon he sees something, how far beside it he steers, how often he looks away, and whether he sees it when he is about to go over. */
 export const SKILLS = {
   good: { late: 7, off: 0.05, away: 0, saves: 1 },
@@ -156,7 +177,7 @@ export const SKILLS = {
 } as const
 export type Skill = keyof typeof SKILLS
 
-export interface Hands { (r: Rules, s: State, w: World): Input; /** What he is about now, for whoever looks on; and what he has given up. */ aim: Aim | null; gave: string[]; /** Where it goes from here, one after the other, and how many metres on it gets narrow: for whoever films it (shots.ts). */ goes: { to: V3[]; narrow: number } }
+export interface Hands { (r: Rules, s: State, w: World): Input; /** What he is about now, for whoever looks on; and what he has given up. */ aim: Aim | null; gave: string[]; /** How many metres on it gets narrow, 0 if it is that here, and how many to where somebody gets on or off; and his way from here: for whoever films it (shots.ts). */ goes: { narrow: number; arrives: number }; way(s: State, w: World): V3[] }
 export function hands(skill: Skill = 'good', seed = 1, plan = SHOWS): Hands {
   const k = SKILLS[skill], goes: Goes = { id: '', up: -1 }, queue: Input[] = [], leaves = new Set<string>()
   let n = (seed * 62071 + 11) >>> 0, away = 0, drift = 0, since = 0, beside = 0, about = '', stuck = 0, was: V3 = [0, 0, 0], round: V3 = [0, 0, 0], back = 0, laps = 0, leavesTill = 0
@@ -178,7 +199,7 @@ export function hands(skill: Skill = 'good', seed = 1, plan = SHOWS): Hands {
   const climbs = hand(skill, seed, () => ({ to, most }))
   const dice = (): number => (n = (Math.imul(22695477, n) + 1) >>> 0) / 4294967296
   const me = ((r: Rules, s: State, w: World): Input => {
-    me.goes = { to: [], narrow: 0 }
+    me.goes = { narrow: 0, arrives: 0 }
     if (r.first && r.first.is === 'sleeps') return {}
     if (r.first && r.first.is !== 'out') return { drive: 1 }
     if (r.struck?.held) return {}
@@ -199,7 +220,9 @@ export function hands(skill: Skill = 'good', seed = 1, plan = SHOWS): Hands {
     }
     const up = aim.what === 'bell' ? upTo(w, aim.id) : null, stop = plan[show]
     goes.up = up ? onUp(up, s, goes.up) : -1
-    me.goes = { to: goes.up >= 0 ? up!.points.slice(goes.up + 2, goes.up + 50).filter((_, i) => i % 3 === 0) : [aim.to ?? up?.points[0] ?? aim.at, ...(aim.what === 'sight' && stop && 'by' in stop ? stop.by.slice(leg + 1).map(([x, z]): V3 => [x, aim.at[1], z]) : [])], narrow: aim.what === 'leap' ? 0 : goes.up < 0 || up!.broad.indexOf(false, goes.up) < 0 ? 1e3 : up!.broad.indexOf(false, goes.up) - goes.up }
+    const tight = up ? up.broad.indexOf(false, Math.max(0, goes.up)) - Math.max(0, goes.up) : -1, near = flat(aim.at, s.ride.at)
+    me.goes = { narrow: aim.what === 'leap' ? 0 : tight < 0 ? 1e3 : tight + (up && goes.up < 0 ? flat(up.points[0]!, s.ride.at) : 0), arrives: aim.what === 'sight' || up ? 1e3 : near }
+    me.way = (s, w) => lies(s, w, up ? up.points.slice(Math.max(0, goes.up + 2), Math.max(0, goes.up) + 50).filter((_, i) => i % 3 === 0) : [aim.to ?? aim.at, ...(aim.what === 'sight' && stop && 'by' in stop ? stop.by.slice(leg + 1).map(([x, z]): V3 => [x, aim.at[1], z]) : [])], aim.what === 'sight' ? BY : 0, goes)
     if (up && goes.up >= 0) {
       to = before(up.points, goes.up, s.ride.at, aim.at)
       // On something narrow whoever creeps tips over; only on the arm a crow has to make room first.
@@ -230,6 +253,7 @@ export function hands(skill: Skill = 'good', seed = 1, plan = SHOWS): Hands {
   }) as Hands
   me.aim = null
   me.gave = []
-  me.goes = { to: [], narrow: 0 }
+  me.way = (s) => [s.ride.at]
+  me.goes = { narrow: 0, arrives: 0 }
   return me
 }

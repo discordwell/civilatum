@@ -39,7 +39,7 @@ const none = (): never => { throw new Error('There are no cars on the alp.') }
 export const car: typeof Cars.car = none, newCar: typeof Drives.newCar = none, stepCar: typeof Drives.stepCar = none, stepThrown: typeof Drives.stepThrown = none, carEye: typeof CarEye = none
 
 /** And nobody plays for him here: the one who can knows every way up to every bell, and brought half the garden along. */
-export const hands: typeof Hands = () => Object.assign(() => ({}), { aim: null, gave: [], goes: { to: [], narrow: 0 } })
+export const hands: typeof Hands = () => Object.assign(() => ({}), { aim: null, gave: [], goes: { narrow: 0, arrives: 0 }, way: () => [] })
 
 /** Of cotton wool, glazed clay, jelly, tinplate, plywood and crumpled paper nobody is made here; but what reads their skins reads fur and horn too. */
 export const ODD_STUFFS = ''

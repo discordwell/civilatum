@@ -98,7 +98,7 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   if (r.eve?.is === 'night') nights(r, s)
   else if (r.eve) goesTo(r, ...evening.hour(r.eve, s))
   // While the title stands so does the sun, and then it rises more slowly than it goes on afterwards.
-  else if (!r.first && !r.title && !filmed(r, s, shots.watched(r, s))) goesTo(r, hourOf(r.bells.length / those(w)), r.hour < DAY.day ? 0.62 : 1)
+  else if (!r.first && !r.title && !filmed(r, s, shots.watched(s))) goesTo(r, hourOf(r.bells.length / those(w)), r.hour < DAY.day ? 0.62 : 1)
   s.night = lightAt(r.hour).night
   if (r.title && s.tick - r.title > wake.TITLE) r.title = 0
 }

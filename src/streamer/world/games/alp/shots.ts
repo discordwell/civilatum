@@ -3,7 +3,6 @@ import { lightAt } from '../../alp/hours'
 import { tallAt } from '../../alp/flora/grows'
 import { HALT } from '../../isle/halt'
 import { justThere } from '../../isle/lift'
-import { rolls, wayTo } from '../../isle/route'
 import { bodyOf } from '../../ride/body'
 import { composes, himOf } from '../../ride/compose'
 import { fit } from '../../ride/lent'
@@ -22,28 +21,31 @@ import type { Rules } from './state'
 // Which one it is, and the rails it runs on, `step` decides once; where it is now is worked out for each picture (`eye`). shots.check.ts rides five minutes of it and says what one sees.
 
 export type Kind = 'front' | 'side' | 'face' | 'above' | 'stands'
-/** What the autopilot is about, for whoever films it: when it had the keys last, where it goes from here, and how many metres on it gets narrow, 0 if it is that here (hands.ts). */
-export interface Auto { tick: number; to: readonly V3[]; narrow: number }
-/** `way`: where he will ride, a point every two metres; `u`: how far along it he is, in metres; `hid`: for so many ticks he has not been seen from there. */
-export interface Shot { kind: Kind; tick: number; long: number; side: number; way: V3[]; u: number; hid: number; /** It does not go along. */ o?: V3; wide?: number }
+/** Somebody rides for whoever looks on, and says where he goes (hands.ts): the tick in which he had the keys last; how many metres on it gets narrow, 0 if it is that here, and how many it is to where somebody gets on or off; and his way from here, a point every two metres. Beside the state, for it is nobody else's business. */
+export interface Pilot { tick: number; narrow: number; arrives: number; way(): V3[] }
+export const pilots = new WeakMap<State, Pilot>()
+/** `way`: where he will ride, a point every two metres; `u`: how far along it he is, in metres; `side`: which of them, and on which side of him; `hid`: for so many ticks he has not been seen from there. */
+export interface Shot { kind: Kind; tick: number; long: number; side: number; way: V3[]; u: number; hid: number }
 /** Since when one sees him as always, and what there was before that, the last one first. */
 export interface Row { since: number; was: Kind[] }
 
-/** It had the keys in this tick: nobody plays. */
-export const watched = (r: Rules, s: State): boolean => !!r.auto && s.tick - r.auto.tick <= 1
+/** He had the keys in this tick: nobody plays. */
+export const watched = (s: State): boolean => { const gone = s.tick - (pilots.get(s)?.tick ?? -9); return gone >= 0 && gone <= 1 }
 
 /** Ticks of the usual view between two others, and how soon it looks again if there was no room for any. */
 const USUAL = 60 * 9.5, AGAIN = 12
 /** Where it gets narrow in so many metres he is soon left alone for a long while: there another one comes after so many ticks already. And after so many one takes what is not as good. */
 const SOON = { metres: 42, ticks: 60 * 3.6 } as const, POOR = { much: 0.1, after: 60 * 11.5 } as const
-/** From one point of the way to the next, in metres; and so many of them it has to know. */
-const STEP = 2, KNOWS = 46
+/** From one point of a way to the next, in metres. */
+export const STEP = 2
 /** How each of them stands to him: so far along the way before him, beside it, and over the ground there; how wide the lens is; where he stands in the picture, to the left of the middle, and `low`, his middle from its top, if not where he always is; for how long, in ticks; and by what part of his way it goes along. It comes with a cut, or in so many seconds. */
 interface Stand { ahead: number; aside: number; up: number; wide: number; left: number; low?: number; long: number; along: number; takes: number; soft: number }
 const VIEWS: Readonly<Record<Exclude<Kind, 'stands'>, readonly Stand[]>> = {
   front: [
     { ahead: 7.4, aside: 1.9, up: 0.95, wide: 1.04, left: -0.16, long: 215, along: 1, takes: 0, soft: 1.5 },
     { ahead: 6.6, aside: 2.6, up: 1.5, wide: 1.1, left: -0.16, long: 205, along: 1, takes: 0, soft: 1.5 },
+    // Right before him, for where the grass stands on both sides.
+    { ahead: 5.9, aside: 0.8, up: 1.35, wide: 1.16, left: -0.1, long: 190, along: 1, takes: 0, soft: 1.5 },
   ],
   side: [
     { ahead: 2.5, aside: 12, up: 2.2, wide: 1.02, left: 0.24, low: 0.66, long: 225, along: 0.72, takes: 0, soft: 0.4 },
@@ -52,40 +54,39 @@ const VIEWS: Readonly<Record<Exclude<Kind, 'stands'>, readonly Stand[]>> = {
   ],
   face: [{ ahead: 2.9, aside: 2.1, up: 2.75, wide: 0.72, left: -0.1, long: 165, along: 1, takes: 0, soft: 2.2 }],
   above: [
-    { ahead: -11, aside: 2.5, up: 9.5, wide: 1.08, left: 0.22, low: 0.72, long: 235, along: 1, takes: 1.1, soft: 0.4 },
-    { ahead: -9.5, aside: 4.5, up: 7.5, wide: 1.12, left: 0.22, low: 0.72, long: 230, along: 1, takes: 1.1, soft: 0.4 },
+    { ahead: -8.2, aside: 2.5, up: 8, wide: 1, left: 0.2, low: 0.7, long: 235, along: 1, takes: 1.1, soft: 0.4 },
+    { ahead: -7.4, aside: 4, up: 6.4, wide: 1.04, left: 0.2, low: 0.7, long: 230, along: 1, takes: 1.1, soft: 0.4 },
   ],
 }
+/** And where somebody has put one and it stands still: he comes to `him`, no farther off than `near`, and from there on one sees him from `at`. These know what he rides on there, narrow or not. */
+const STANDS: readonly (Omit<Stand, 'ahead' | 'aside' | 'up' | 'along'> & { him: V3; near: number; at: V3 })[] = [
+  // Up from the boards onto the trunk he turns round: behind him the sun comes up, and before him lies all of the ridge.
+  { him: [1, 89.6, -47], near: 2.6, at: [-7.5, 92.1, -57.5], wide: 0.98, left: 0.2, low: 0.66, long: 200, takes: 0, soft: 0.4 },
+  // He has come down from there, and rolls out along the trough into the morning.
+  { him: [-12, 22, 87], near: 5, at: [-32.7, 26, 89.5], wide: 0.94, left: 0.16, low: 0.64, long: 190, takes: 0, soft: 0.4 },
+  // Among the hens, who are as large as what ate his forefathers.
+  { him: [-122, 22, 107], near: 5, at: [-136.9, 26.2, 97.8], wide: 1, left: 0.1, low: 0.66, long: 215, takes: 0, soft: 0.4 },
+]
 /** No wall is nearer to the lens than that, in metres; and so high over its foot it is over every blade. */
 const ROOM = 1.6, OVER = 0.35
 /** So many metres before somebody gets off or a bell rings one has him as always. */
-const ARRIVES = 14
+const ARRIVES = 12, LONG = 3.8
 
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 const mix3 = (a: V3, b: V3, u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]
 
-// ---- where he will ride
+// ---- along his way
 
-/** As the autopilot goes: straight at what is near or open before him, and else along the ways. */
-function lies(w: World, from: V3, to: readonly V3[]): V3[] {
-  const out: V3[] = [[...from]]
-  for (const goal of to) {
-    const open = rolls(w, out.at(-1)!, goal)
-    while (out.length * STEP < KNOWS && flat(out.at(-1)!, goal) > STEP) {
-      const at = out.at(-1)!, l = flat(at, goal), next = open || l < 30 ? mix3(at, goal, STEP / l) : wayTo(w, at, goal, STEP * 1.5).to, d = flat(at, next)
-      if (d < 0.1) return out
-      const x = at[0] + ((next[0] - at[0]) * STEP) / d, z = at[2] + ((next[2] - at[2]) * STEP) / d
-      out.push([x, w.solid.under(x, at[1] + 2.5, z)?.y ?? at[1], z])
-    }
-  }
-  // A lens that runs on rails runs on bent ones.
-  for (let n = 0; n < 6; n++) for (let i = 1; i < out.length - 1; i++) out[i] = mix3(out[i]!, mix3(out[i - 1]!, out[i + 1]!, 0.5), 0.5)
-  return out
-}
 /** That many metres along it, and beyond its ends straight on. */
 function on(way: readonly V3[], u: number): V3 {
   const i = Math.max(0, Math.min(way.length - 2, Math.floor(u / STEP)))
   return mix3(way[i]!, way[i + 1]!, u / STEP - i)
+}
+/** How far along it he is, looked for from there on to both sides; and how far beside it. */
+function along(way: readonly V3[], at: V3, u: number, reach: number): { u: number; far: number } {
+  let it = { u, far: Infinity }
+  for (let d = -reach; d <= reach; d += 0.5) { const far = flat(on(way, Math.max(0, u + d)), at); if (far < it.far) it = { u: Math.max(0, u + d), far } }
+  return it
 }
 /** Which way it goes there, level; over some metres, or the lens would turn a corner with every point. */
 const goes = (way: readonly V3[], u: number): V3 => { const d = sub(on(way, u + 3), on(way, u - 3)); return unit([d[0], 0, d[2]]) }
@@ -98,11 +99,11 @@ function winds(way: readonly V3[], u: number, metres: number): number {
 
 // ---- where the lens is
 
-const standOf = (k: Shot): Stand => (k.kind === 'stands' ? VIEWS.side[0]! : VIEWS[k.kind][Math.floor(k.side / 2)]!)
+const standOf = (k: Shot): Stand => (k.kind === 'stands' ? { ahead: 0, aside: 0, up: 0, along: 0, ...STANDS[k.side]! } : VIEWS[k.kind][Math.floor(k.side / 2)]!)
 /** It looks from here when he is `u` metres along. */
-function place(k: Pick<Shot, 'kind' | 'side' | 'way' | 'o'>, u: number, from: number): V3 {
-  if (k.o) return k.o
-  const v = standOf(k as Shot), at = from + (u - from) * v.along + v.ahead, half = k.side % 2 ? 1 : -1, f = goes(k.way, at), o = on(k.way, at)
+function place(k: Shot, u: number): V3 {
+  if (k.kind === 'stands') return STANDS[k.side]!.at
+  const v = standOf(k), at = u * v.along + v.ahead, half = k.side % 2 ? 1 : -1, f = goes(k.way, at), o = on(k.way, at)
   return [o[0] - f[2] * v.aside * half, o[1] + v.up, o[2] + f[0] * v.aside * half]
 }
 
@@ -123,9 +124,9 @@ function room(w: World, o: V3): boolean {
 function good(w: World, s: State, see: Sight, k: Shot): number {
   const v = Math.max(5, Math.abs(s.ride.v)), last = (k.way.length - 1) * STEP, all = v * k.long * DT + 2, n = 7
   if (all + Math.max(0, standOf(k).ahead) > last + 1) return 0
-  for (let i = 0; i <= n; i++) { const o = place(k, (all * i) / n, 0); if (!room(w, o) || !sees(w, see, o, on(k.way, (all * i) / n))) return 0 }
+  for (let i = 0; i <= n; i++) { const o = place(k, (all * i) / n); if (!room(w, o) || !sees(w, see, o, on(k.way, (all * i) / n))) return 0 }
   // From above one has to see where the way goes; and from the side what lies under the alp, or it is a picture of a slope.
-  const o = place(k, all / 2, 0), him = on(k.way, all / 2), line = skyline(w, o, Math.atan2(o[2] - him[2], him[0] - o[0])), open = clamp((0.03 - line) / 0.12)
+  const o = place(k, all / 2), him = on(k.way, all / 2), line = skyline(w, o, Math.atan2(o[2] - him[2], him[0] - o[0])), open = clamp((0.03 - line) / 0.12)
   if (k.kind === 'above') return winds(k.way, 2, 34) < 0.5 ? POOR.much : 0.4 + 0.6 * open
   if (k.kind === 'side' && open < 0.35) return POOR.much
   // The sun on him, and best of all from the side.
@@ -145,19 +146,19 @@ const thinks = (s: State): boolean => { const m = bodyOf(s).mind; return !!m && 
 /** What is in turn: what one has not had for the longest time. His face only when something begins to go on in his head. One look a tick, or the picture would stand still for it. */
 interface Search { tick: number; left: Shot[]; gone: number; best: Shot | null; much: number }
 const searches = new WeakMap<State, Search>()
-function finds(r: Rules, s: State, w: World, { was, since }: Row): Shot | null {
+function finds(s: State, w: World, { was, since }: Row): Shot | null {
   let it = searches.get(s)
   if (!it || s.tick - it.tick > 1) {
-    const way = lies(w, s.ride.at, r.auto!.to), f = goes(way, 3)
+    const way = pilots.get(s)!.way(), f = goes(way, 3)
     // Whoever is still turning round is not on that way yet.
-    if (way.length * STEP < 30 || f[0] * Math.cos(s.ride.yaw) - f[2] * Math.sin(s.ride.yaw) < 0.9) return null
-    searches.set(s, (it = { tick: s.tick, gone: 0, best: null, much: 0, left: (['side', 'front', 'above', 'face'] as const).flatMap((kind) => was[0] === kind || (kind === 'face' && !thinks(s)) ? [] : VIEWS[kind].flatMap((v, i) => [0, 1].map((half): Shot => ({ kind, tick: 0, long: v.long, side: i * 2 + half, way, u: 0, hid: 0 })))) }))
+    if (way.length * STEP < 30 || f[0] * Math.cos(s.ride.yaw) - f[2] * Math.sin(s.ride.yaw) < 0.72) return null
+    searches.set(s, (it = { tick: s.tick, gone: 0, best: null, much: 0, left: (['side', 'front', 'above', 'face'] as const).flatMap((kind) => was[0] === kind || (kind === 'face' && !thinks(s) && s.tick - since < POOR.after) ? [] : VIEWS[kind].flatMap((v, i) => [0, 1].map((half): Shot => ({ kind, tick: 0, long: v.long, side: i * 2 + half, way, u: 0, hid: 0 })))) }))
     return null
   }
   it.tick = s.tick
   it.gone += s.ride.v * DT
   const k = it.left.shift()
-  if (!k) return searches.delete(s), it.best && { ...it.best, tick: s.tick, u: it.gone }
+  if (!k) return searches.delete(s), it.best && { ...it.best, tick: s.tick, u: along(it.best.way, s.ride.at, it.gone / 2, it.gone / 2 + 1).u }
   const much = good(w, s, sightOf(w, s), k), turn = was.indexOf(k.kind), poor = much <= POOR.much && s.tick - since < POOR.after, all = much && !poor ? much + (turn < 0 ? 1.5 : turn * 0.45) : 0
   if (all > it.much) Object.assign(it, { best: k, much: all })
   return null
@@ -165,29 +166,29 @@ function finds(r: Rules, s: State, w: World, { was, since }: Row): Shot | null {
 
 export function step(r: Rules, s: State, w: World): void {
   const row = (r.row ??= { since: s.tick, was: [] }), k = r.shot
-  if (!watched(r, s)) return void Object.assign(r, { shot: null, row: { since: s.tick, was: row.was } } satisfies Partial<Rules>)
+  if (!watched(s)) return void Object.assign(r, { shot: null, row: { since: s.tick, was: row.was } } satisfies Partial<Rules>)
   if (k) {
-    const { at, v } = s.ride, last = (k.way.length - 1) * STEP
+    // He does not ride on rails.
+    const { at, v } = s.ride, last = (k.way.length - 1) * STEP, is = along(k.way, at, k.u + v * DT, 5)
     k.u += v * DT
-    // Where he is on it, for he does not ride on rails: the nearest of what lies right before and behind that.
-    let near = k.u, far = Infinity
-    for (let d = -3; d <= 3; d += 0.5) { const l = flat(on(k.way, k.u + d), at); if (l < far) [near, far] = [k.u + d, l] }
-    k.u += (near - k.u) * 0.06
-    if (s.tick % 4 === 0) k.hid = sees(w, sightOf(w, s), place(k, k.u, 0), at) ? 0 : k.hid + 4
-    if (s.tick - k.tick < k.long && !busy(r, s, w) && k.hid < 10 && far < 5 && k.u < last) return
+    k.u += (is.u - k.u) * 0.1
+    if (s.tick % 4 === 0) k.hid = sees(w, sightOf(w, s), place(k, k.u), at) ? 0 : k.hid + 4
+    if (s.tick - k.tick < k.long && !busy(r, s, w) && k.hid < 10 && (k.kind === 'stands' || (is.far < 5 && k.u < last))) return
     return void Object.assign(r, { shot: null, row: { since: s.tick, was: [k.kind, ...row.was].slice(0, 6) } } satisfies Partial<Rules>)
   }
   if (busy(r, s, w)) return void (row.since = s.tick)
   if (!searches.has(s) && s.tick % AGAIN) return
-  const { to, narrow } = r.auto!, soon = narrow < SOON.metres && narrow > Math.max(6, s.ride.v) * 3.4
-  if (s.tick - row.since < (soon ? SOON.ticks : USUAL) || !narrow || !to.length || (s.ride as Wheel).trouble || s.ride.v < 3.5 || (to.length === 1 && flat(to[0]!, s.ride.at) < ARRIVES + 30)) return
-  r.shot = finds(r, s, w, row)
+  const here = s.tick - row.since < SOON.ticks || searches.has(s) ? -1 : STANDS.findIndex(({ him, near }) => flat(him, s.ride.at) < near && Math.abs(him[1] - s.ride.at[1]) < 2)
+  if (here >= 0) return void (r.shot = { kind: 'stands', tick: s.tick, long: STANDS[here]!.long, side: here, way: [s.ride.at, s.ride.at], u: 0, hid: 0 })
+  const { narrow, arrives } = pilots.get(s)!, soon = narrow < SOON.metres && narrow > Math.max(6, s.ride.v) * 3.4
+  if (s.tick - row.since < (soon ? SOON.ticks : USUAL) || !narrow || (s.ride as Wheel).trouble || s.ride.v < 3.5 || arrives < ARRIVES + LONG * s.ride.v) return
+  r.shot = finds(s, w, row)
 }
 
 export function eye(r: Rules, s: State, own: Eye, shape: number): Eye | null {
   const k = r.shot
-  if (!k || !watched(r, s)) return null
-  const v = standOf(k), at = place(k, k.u, 0), wide = fit(k.wide ?? v.wide, shape), him = himOf(s, 0, [0, 1, 0]), base = { ...own, at, up: [0, 1, 0] as V3, wide, both: true, near: undefined, on: add(s.ride.at, [0, 2, 0]), takes: v.takes, soft: v.soft }
+  if (!k || !watched(s)) return null
+  const v = standOf(k), at = place(k, k.u), wide = fit(v.wide, shape), him = himOf(s, 0, [0, 1, 0]), base = { ...own, at, up: [0, 1, 0] as V3, wide, both: true, near: undefined, on: add(s.ride.at, [0, 2, 0]), takes: v.takes, soft: v.soft }
   // His face is all of it: between his eyes and the crown of his helmet, and the rest of him is out of it.
   if (k.kind === 'face') { const d = sub(add(him.eyes, [0, -0.25, 0]), at), l = Math.hypot(d[0], d[2]), a = Math.atan2(d[2], d[0]) + Math.atan(v.left * Math.tan(wide / 2) * shape); return { ...base, aim: [at[0] + Math.cos(a) * l, at[1] + d[1], at[2] + Math.sin(a) * l] } }
   const { yaw, tilt } = composes(at, him, wide, shape, v.left), m = mix3(him.eyes, him.sole, 0.5)
