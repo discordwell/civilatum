@@ -30,11 +30,11 @@ function gills(s: Sink, f: Frame, many: number, from: number, to: number, under:
   }
 }
 /** What a mushroom does: how far its cap is pressed down, and how it leans. */
-export interface Give { press: number; lean: number; way: number }
+interface Give { press: number; lean: number; way: number }
 const REST: Give = { press: 0, lean: 0, way: 0 }
 
 /** The fly agaric: as high as a mouse on a wheel, `size` 1. */
-export function agaric(s: Sink, o: V3, size: number, { press, lean, way }: Give = REST, fine = true): void {
+function agaric(s: Sink, o: V3, size: number, { press, lean, way }: Give = REST, fine = true): void {
   const k = size, f0 = turned(o, 0), HIGH = 4.05 * k * (1 - 0.3 * press), tip: V3 = [Math.cos(way) * lean * HIGH, HIGH, Math.sin(way) * lean * HIGH]
   const stem = (v: number): V3 => add(o, [tip[0] * v * v, tip[1] * v, tip[2] * v * v])
   // The stem, white and a little shaggy, on a bulb with what is left of its shell.
@@ -64,7 +64,7 @@ export function agaric(s: Sink, o: V3, size: number, { press, lean, way }: Give 
 }
 
 /** A boletus: a table. */
-export function boletus(s: Sink, o: V3, size: number, { press, lean, way }: Give = REST): void {
+function boletus(s: Sink, o: V3, size: number, { press, lean, way }: Give = REST): void {
   const k = size, H = 2.05 * k * (1 - 0.28 * press), tip: V3 = [Math.cos(way) * lean * H, H, Math.sin(way) * lean * H]
   skin(s, {
     cols: 18, rows: steps(9), round: true, stuff: ALP.fungus, paint: (u, v) => { const t = 0.86 + 0.2 * dice(Math.floor(u * 18) + 40 * Math.floor(v * 9)); return [0.74 * t, mix(0.56, 0.62, v) * t, mix(0.36, 0.44, v) * t] },
@@ -84,7 +84,7 @@ const KINDS = {
   boletus: { draw: boletus, cap: [2.42, 0.42, 1.85], stem: 0.85 },
 } as const satisfies Record<string, Kind>
 
-export function mushroom(site: Site, id: string, kind: keyof typeof KINDS, x: number, z: number, size = 1): void {
+function mushroom(site: Site, id: string, kind: keyof typeof KINDS, x: number, z: number, size = 1): void {
   const { draw, cap: [y, half, r], stem } = KINDS[kind], o: V3 = [x, site.land(x, z) + 0.05, z]
   site.actor<Me>({
     id: `wood.${id}`, at: o, wakes: 60, seen: 170,

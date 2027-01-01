@@ -11,26 +11,26 @@ import { CLEARING, inLog, LOG, LOGBED } from './plan'
 
 const Y = CLEARING.y
 /** The stack: its middle, how thick a piece is, how long; and where its topmost ones lie. */
-export const STACK = { x: -224, z: -288, thick: 4.3, long: 16.5 } as const
+const STACK = { x: -224, z: -288, thick: 4.3, long: 16.5 } as const
 const ROW = STACK.thick * 0.872
-export const TOP = Y + STACK.thick + 2 * ROW
+const TOP = Y + STACK.thick + 2 * ROW
 /** The planks: where they begin on the ground and end on the stack, how wide the two of them are. */
-export const RAMP = { from: [-171, Y + 0.1, -288] as V3, to: [-220.6, TOP + 0.12, -288] as V3, wide: 5.2 } as const
-export const DUSTHILL = { x: -235, to: -228.6, z: -287.7, r: 16.5, high: 10.3 } as const
+const RAMP = { from: [-171, Y + 0.1, -288] as V3, to: [-220.6, TOP + 0.12, -288] as V3, wide: 5.2 } as const
+const DUSTHILL = { x: -235, to: -228.6, z: -287.7, r: 16.5, high: 10.3 } as const
 
 /** Metres a second down there, at the most. */
 const FAST = 18.5
 
 const PALE: RGB = [0.8, 0.62, 0.4], GREY: RGB = [0.55, 0.5, 0.45]
 /** The end of a trunk that somebody has sawn off: where on it a corner lies stands in its paint, and how large it is, for the painter draws the rings (draw/alp/grove/stuffs.ts). */
-export function sawn(s: Sink, o: V3, n: V3, r: number, seed: number, edge: (a: number) => number = () => 1): void {
+function sawn(s: Sink, o: V3, n: V3, r: number, seed: number, edge: (a: number) => number = () => 1): void {
   const f = facing(o, n), segs = 28
   s.room(segs * 3 * 3)
   const put = (a: number, k: number): void => { const c = Math.cos(a) * k, q = Math.sin(a) * k, e = edge(a); s.corner(...add(add(o, f.x, c * r * e), f.y, q * r * e), ...n, [0.5 + 0.5 * c, 0.5 + 0.5 * q, clamp((r + (seed % 1) * 0.02) / 8)], ALP.sawn) }
   for (let i = 0; i < segs; i++) { const [a, b] = [(i / segs) * 2 * Math.PI, ((i + 1) / segs) * 2 * Math.PI]; put(a, 0); put(a, 1); put(b, 1) }
 }
 /** A piece of a trunk, from one end to the other, with its bark and its two ends. */
-export function piece(s: Sink, a: V3, b: V3, r: number, seed: number, moss = 0.35, cols = 26): void {
+function piece(s: Sink, a: V3, b: V3, r: number, seed: number, moss = 0.35, cols = 26): void {
   const t = unit(sub(b, a)), long = Math.hypot(...sub(b, a)), x = unit(cross(Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], t)), y = cross(t, x), edge = (u: number): number => 1 + 0.04 * Math.sin(u * 2 + seed) + 0.025 * Math.sin(u * 5 + seed * 3)
   skin(s, {
     cols, rows: steps(8), round: true, stuff: ALP.spruce,

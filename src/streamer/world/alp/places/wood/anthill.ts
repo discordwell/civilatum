@@ -8,7 +8,7 @@ import { ANTHILL } from './plan'
 
 // The hill of the wood ants: needles, thousands and thousands, each carried there by somebody; steep, round on top, open towards the morning. It never lies still. The ants on it are the painter's (draw/alp/grove/ants.ts): he asks `alarmed` how much they have to run.
 
-export const HILL = 'wood.ants'
+const HILL = 'wood.ants'
 const { x: X, z: Z, r: R, high: HIGH } = ANTHILL
 /** How high it is so far from its middle, as a part of its height: the painter's ants go by the same line. */
 export const slopes = (d: number): number => (d >= 1 ? 0 : (1 - d ** 1.7) ** 1.15)
