@@ -247,7 +247,14 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
     }
   }
   const finish = function* (places: readonly Place[]): Generator<string, World, void> {
-    const cut = stills.all()
+    // Whoever lives there holds on to his site, and with it to all that was only needed for building: that goes as soon as nothing comes any more.
+    const last = !places.some((p) => p.later)
+    if (last) {
+      solids.clear()
+      drawn.data = new Float32Array(0)
+      shell.closed()
+    }
+    const cut = stills.all(last)
     let blocks = cut.next()
     while (!blocks.done) {
       yield* rest('blocks')
@@ -265,7 +272,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
     const w: World = { map: { ...map, places, start: lying.start! }, land, solid: solid.value, blocks: blocks.value, loose: [...loose], actors: [...actors], rails: [...rails], airs: [...airs], waters: [...waters],
       hats: [...hats], lures: [...lures], lenses: [...lenses], spots: lying, ways: { ...ways }, mark: markOf(loose),
       copies: [...copies].map(([prop, c]): Copies => ({ prop, n: c.place.length, place: Uint8Array.from(c.place), at: Float32Array.from(c.at) })) }
-    if (places.some((p) => p.later)) unfinished.set(w, function* (all) {
+    if (!last) unfinished.set(w, function* (all) {
       began = performance.now()
       yield* theRest(all)
       return yield* finish(all)

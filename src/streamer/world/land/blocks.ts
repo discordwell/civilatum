@@ -69,9 +69,11 @@ export class Blocks {
     }
   }
 
-  *all(): Generator<void, Block[], void> {
+  /** `last`: nothing comes any more, and each pile goes as soon as it is a block. */
+  *all(last: boolean): Generator<void, Block[], void> {
     const out: Block[] = []
-    for (const { place, low, high, data, n, seen, flat, there, lays } of this.piles.values()) {
+    for (const [key, { place, low, high, data, n, seen, flat, there, lays }] of this.piles) {
+      if (last) this.piles.delete(key)
       out.push({ place, low, high, data: data.slice(0, n), seen, flat, there, lays: lays?.slice(0, (n / FLOATS) * LAID) })
       yield
     }

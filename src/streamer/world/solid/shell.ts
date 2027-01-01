@@ -57,6 +57,12 @@ export class Shell {
     }
   }
 
+  /** Nothing comes any more: only as much room as it takes. */
+  closed(): void {
+    this.tri = this.tri.slice(0, this.n * 9)
+    for (const k of ['floor', 'top', 'turned', 'airy', 'stuff'] as const) this[k] = this[k].slice(0, this.n)
+  }
+
   private room(more: number): void {
     const need = this.n + more
     if (need <= this.floor.length) return
