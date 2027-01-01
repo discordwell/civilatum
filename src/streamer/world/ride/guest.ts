@@ -52,6 +52,12 @@ function comes(w: World, s: State): { id: string; jumps: number | null; tall: nu
   return soon
 }
 
+/** What sits on his hats and the eye makes no room for while he rides (Lift.clear): as long as this is about whoever has got on, it does. */
+function untold(w: World, s: State): number {
+  const up = liftsOf(w).filter(({ id }) => (s.cast[id] as LiftMe | undefined)?.does === 'rides')
+  return Math.min(Math.max(0, ...up.map(({ lift }) => lift.clear ?? 0)), up.reduce((n, { lift }) => n + tallUp(lift), 0))
+}
+
 /** The same eye, with its mind on whoever is just getting on. */
 export function greets(w: World, s: State, e: Eye, shape: number, calm: boolean): Eye {
   let me = guests.get(s)
@@ -71,7 +77,8 @@ export function greets(w: World, s: State, e: Eye, shape: number, calm: boolean)
   // The next one jumps before it is back: it stays.
   else if (who?.jumps && (me.left !== null || who.id !== me.id)) Object.assign(me, { id: who.id, jumps: who.jumps, left: null, tall: who.tall })
   // It opens before he jumps, or he would come down from over the edge of the picture.
-  expects(s, me.jumps === null ? (who && me.left === null ? me.tall : 0) : (s.cast[me.id] as LiftMe | undefined)?.does === 'hops' ? me.tall : 0)
+  const does = (s.cast[me.id] as LiftMe | undefined)?.does
+  expects(s, me.jumps === null ? (who && me.left === null ? me.tall : 0) : does === 'hops' ? me.tall : does === 'rides' && me.left === null ? untold(w, s) : 0)
   const t = me.jumps === null ? -1 : (s.tick - me.jumps) * DT
   if (me.left === null && (!free || (me.jumps === null ? !who : t > T.holds))) me.left = s.tick
   const lets = me.left === null ? 0 : smooth(((s.tick - me.left) * DT) / (free ? T.back : T.back / 3))

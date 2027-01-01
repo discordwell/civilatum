@@ -1,4 +1,4 @@
-import { turned, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { smooth, turned, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { lift, type Lift, type LiftActor } from '../isle/lift'
 import type { LiftPose } from '../isle/pose'
 import { Soft } from './folk/kit'
@@ -41,23 +41,26 @@ export function guest(g: Guest): GuestActor {
       // Home it hangs on its twig (homes.ts), and he has nothing round his neck any more.
       if (pose.does === 'there') return
       const rides = pose.does === 'rides', soft = Soft.of(pose.me ?? g, pose.now), stowed = soft.to('stowed', rides && !reads(pose) ? 1 : 0, 9), r = r0 + Math.max(0, READ.large / (g.small ?? 1) - r0) * soft.to('large', rides ? 1 - stowed : 0, 9)
-      if (stowed > 0.5) return slice(sink, onBack(g.back, stowed), g.wants, r0 * (0.55 + 0.45 * stowed))
+      // Half way it is out of sight behind him, for a blink.
+      const there = smooth(Math.abs(2 * stowed - 1) * 1.15)
+      if (there < 0.03) return
+      if (stowed > 0.5) return slice(sink, onBack(g.back), g.wants, r0 * there)
       const swings = 0.1 * Math.sin(pose.now * 2.3 + g.tall * 9) - 0.5 * pose.lean + (rides ? 0.12 * Math.sin(pose.now * 7) * Math.min(1, Math.abs(pose.v) / 8) : 0), back = rides ? Math.min(0.5, Math.abs(pose.v) * 0.03) : 0
-      // Up there it hangs no lower than his feet, or the helmet hid it, and to the side on which the eye is, as far round as it goes before his chest, and on the way to his back it goes on round that way.
-      const to = rides && pose.eye ? Math.atan2(pose.eye[2], pose.eye[0]) : 0, side = Math.sign(to) || 1, round = Math.max(-SIDE, Math.min(SIDE, to)) + side * stowed * 2, c = Math.cos(round), n = Math.sin(round), out = ahead * Math.max(0, c) + Math.max(broad + 0.3, 0.72) * Math.abs(n)
-      const own = g.hangs?.(pose), f = own ?? tilted([(out + 0.12) * c, rides ? Math.max(high - r * 1.05, r * 0.75) : high - r * 1.05, (out + 0.12) * n], swings, back, round), at = (k: number): V3 => [(out - 0.1) * c - k * n, high + 0.1, (out - 0.1) * n + k * c]
-      slice(sink, f, g.wants, r)
-      if (!own) string(sink, at(broad), at(-broad), f, r)
+      // Up there it hangs over his feet, or the helmet and the ear hid it, and to the side on which the eye is, as far round as it goes before his chest.
+      const to = rides && pose.eye ? Math.atan2(pose.eye[2], pose.eye[0]) : 0, round = soft.to('round', Math.max(-SIDE, Math.min(SIDE, to)), 8), c = Math.cos(round), n = Math.sin(round), out = ahead * Math.max(0, c) + Math.max(broad + 0.3, 0.72) * Math.abs(n)
+      const own = g.hangs?.(pose), f = own ?? tilted([(out + 0.12) * c, rides ? Math.max(high - r * 1.05, r * 1.2) : high - r * 1.05, (out + 0.12) * n], swings, back, round), at = (k: number): V3 => [(out - 0.1) * c - k * n, high + 0.1, (out - 0.1) * n + k * c]
+      slice(sink, f, g.wants, r * there)
+      if (!own) string(sink, at(broad), at(-broad), f, r * there)
     },
   })
   return Object.assign(it, { guest: g })
 }
 /** So far round to one side of him, in radians. */
 const SIDE = 1.05
-/** Flat on his back: one sees the side that has nothing on it. It comes down on it over the last half of the way. */
-function onBack([ahead, high, up]: Guest['back'], stowed: number): Frame {
-  const f = turned([0, 0, 0], Math.PI / 2, up, 0), off = (1 - stowed) * 0.5
-  return { ...f, o: [ahead - f.z[0] * (0.06 + off), high - f.z[1] * (0.06 + off), 0] }
+/** Flat on his back: one sees the side that has nothing on it. */
+function onBack([ahead, high, up]: Guest['back']): Frame {
+  const f = turned([0, 0, 0], Math.PI / 2, up, 0)
+  return { ...f, o: [ahead - f.z[0] * 0.06, high - f.z[1] * 0.06, 0] }
 }
 /** It lies on his chest and looks ahead, or `round` to his right. */
 function tilted(o: V3, swings: number, back: number, round: number): Frame {

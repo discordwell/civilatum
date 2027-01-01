@@ -51,6 +51,9 @@ export interface Lift {
   behind?: number
   /** There is room over the mouse in every picture: the eye steps back only for what reaches higher than so many metres over his hats (default 0), and he keeps his place. */
   clear?: number
+  /** Thrown off he has come down when he is slower than this, in metres a second (default 2.2). So slow is whoever flies straight up at the top of it as well, and he was on the ground from one tick to the next, four metres lower:
+   * with 0 he comes down all the way. The island has it as it was. */
+  rests?: number
   /** So many metres of what goes on where he gets off have to be seen (default `tall`): the eye stays as far away. */
   room?: number
   /** So far what is there reaches round the middle of his place, in metres (default as he is tall): the mouse pulls up just beside that (halt.ts). */
@@ -410,7 +413,7 @@ export function lift(l: Lift): LiftActor {
       }
       case 'flies': {
         fly(me, w)
-        if (Math.hypot(...me.v) > 2.2 && t < 5) return
+        if (Math.hypot(...me.v) > (l.rests ?? 2.2) && t < 5) return
         me.at = [me.at[0], floorAt(w, me.at), me.at[2]]
         me.squash = 1
         return go(me, s, 'sits')
@@ -601,10 +604,10 @@ export function lift(l: Lift): LiftActor {
     draw(me, sink, s, shot, w) { if (me.does !== 'rides' && !(me.climbs && !s.fall) && !(me.does === 'there' && outNow(s, l.id))) show(w, l, me, drawnAt(me, s), sink, s, shot) },
   }
 
-  /** In the air between the ground and the seat the picture has (sitsBack). */
+  /** In the air between the ground and the seat the picture has (seatIn). */
   function drawnAt(me: LiftMe, s: State): V3 {
-    const back = l.behind ? faces.get(s)?.back : undefined, u = (s.tick - me.since) * DT
-    return !back ? me.at : me.does === 'hops' ? add(me.at, back, smooth(u / T.hop)) : me.does === 'leaves' || me.does === 'flies' ? add(me.at, back, 1 - smooth(u / T.hop)) : me.at
+    const shift = l.behind ? faces.get(s)?.shift : undefined, u = (s.tick - me.since) * DT
+    return !shift ? me.at : me.does === 'hops' ? add(me.at, shift, smooth(u / T.hop)) : me.does === 'leaves' || me.does === 'flies' ? add(me.at, shift, 1 - smooth(u / T.hop)) : me.at
   }
   function fly(me: LiftMe, w: World): void {
     me.v = [me.v[0], me.v[1] - 22 * DT, me.v[2]]
@@ -672,27 +675,30 @@ export function comeBack(w: World, s: State): void {
   s.stays = null
 }
 
-/** His face turns about under his helmet as the picture has it, and nobody sits before it (Lift.behind): which way it looked in the picture before, and how far behind the seat of the rules they sit therefore. Whoever is in the air
- * comes down there and sets out from there. */
-const faces = new WeakMap<State, { ahead: V3; back: V3 }>()
+/** His face turns about under his helmet as the picture has it, and nobody sits before it (Lift.behind): which way it looked in the picture before, and how far from the seat of the rules they sit in the picture therefore. Whoever
+ * is in the air comes down there and sets out from there: thrown off as he hangs over, somebody had been two metres away from one tick to the next. */
+const faces = new WeakMap<State, { ahead: V3; shift: V3 }>()
 /** On a hat there is less room behind than on his helmet; and as round as this, in metres, the helmet is: when he throws his head back to look at whoever has got on, they stay on the highest point of it and do not go down behind
  * his ears with its crown. */
 const ON_HATS = 0.4, ROUND = 0.5
-function sitsBack(s: State, lid: Frame | undefined, l: Lift | undefined): V3 {
-  if (!lid) return [0, 0, 0]
+/** From the seat of the rules to that of the picture, where the last hat ends at `top`. */
+function seatIn(s: State, top: V3, lid: Frame | undefined, l: Lift | undefined): V3 {
+  const by = add(top, topOf(s).o, -1)
+  if (!lid) return by
   const ahead = unit([lid.x[0], 0, lid.x[2]]), up = unit(lid.y), hats = s.hats.length > 0, behind = l?.behind ?? 0
   const back = add(mul(ahead, -behind * (hats ? ON_HATS : 1)), [-up[0], 1 - up[1], -up[2]], behind && !hats ? ROUND : 0)
-  faces.set(s, { ahead, back })
-  return back
+  const shift = add(by, back)
+  faces.set(s, { ahead, shift })
+  return shift
 }
 
 /** Those who sit on top of his hats, drawn with him: `top` is the point where the last hat ends in the picture, and `lid` the crown of his helmet there. */
 export function riders(sink: Sink, w: World, s: State, shot: Shot, top: V3, lid?: Frame): void {
   if (!s.rider || s.fall) return
-  const all = pileOf(w, s), rules = topOf(s).o, back = sitsBack(s, lid, all.find(({ me }) => me.does === 'rides' || me.does === 'hops')?.a.lift), by: V3 = s.stays ? [0, 0, 0] : add([top[0] - rules[0], top[1] - rules[1], top[2] - rules[2]], back), seats = seatsOf(w, s), drawn = new Map<string, Frame>()
+  const all = pileOf(w, s), shift = seatIn(s, top, lid, all.find(({ me }) => me.does === 'rides' || me.does === 'hops')?.a.lift), by: V3 = s.stays ? [0, 0, 0] : shift, seats = seatsOf(w, s), drawn = new Map<string, Frame>()
   for (const { a, me } of all) {
     // Whoever climbs back up belongs to him already: by himself he had been left out half of the way, for he comes past between the eye and the mouse (draw/way.ts).
-    if (me.climbs) show(w, a.lift, me, add(me.at, back, smooth(((s.tick - me.since) * DT) / T.climb)), sink, s, shot)
+    if (me.climbs) show(w, a.lift, me, a.lift.behind ? add(me.at, shift, smooth(((s.tick - me.since) * DT) / T.climb)) : me.at, sink, s, shot)
     const seat = me.does === 'rides' ? seats.get(a.id) : undefined
     if (!seat) continue
     drawn.set(a.id, { ...seat, o: add(seat.o, by) })
