@@ -122,11 +122,11 @@ function draw(me: DawMe, sink: Sink, s: State): void {
   }
   if (me.does === 'leaves') return jackdaw(sink, { ...base, frame: standing(me.at, me.yaw), flies: t > 0.12 ? 1 : 0, flap: stroke, works: t < 1.6 ? 1 : 0.45 + 0.4 * Math.sin(now * 0.9), look: [0, 0, 0], reach: 0 })
   if (me.does === 'looks') {
-    const u = clamp(t / 0.55), k = smooth(u), at: V3 = add(mix(me.from, me.to, k), [0, 1, 0], 2.2 * Math.sin(Math.PI * u) * (1 - 0.4 * u)), yaw = me.yaw + turn(me.way - 0.5 - me.yaw) * k
+    const u = clamp(t / 0.55), k = smooth(u), at: V3 = add(mix(me.from, me.to, k), [0, 1, 0], 2.2 * Math.sin(Math.PI * u) * (1 - 0.4 * u)), yaw = me.yaw + turn(me.way - 0.9 - me.yaw) * k
     const says = t > WORD && t < WORD + 0.32 ? Math.sin(((t - WORD) / 0.32) * Math.PI) : 0, other = smooth((t - 1.9) / 0.16), on = smooth((t - 0.6) / 0.2)
     return jackdaw(sink, { ...base, frame: standing(at, yaw), flies: u < 0.9 ? 1 : 0, flap: stroke * 1.4, works: 1, gape: says, reach: 0, shut: t > 2.55 && t < 2.8 ? 1 : 0,
       // First one eye from quite near, then the word, then the other eye, and a shake of the head.
-      look: [(-0.35 + 1.5 * other + 0.22 * Math.sin((t - 2.6) * 26) * +(t > 2.6 && t < 3)) * on, -0.3 * on - 0.12 * says, (0.5 - 0.95 * other) * on] })
+      look: [(-0.4 + 2.05 * other + 0.22 * Math.sin((t - 2.6) * 26) * +(t > 2.6 && t < 3)) * on, -0.3 * on - 0.12 * says, (0.5 - 0.95 * other) * on] })
   }
   const p = him(s), d = sub(add(p, [0, 1, 0], 2), add(me.at, [0, 1, 0], 3.6)), near = flat(p, me.at) < 40, slot = Math.floor(now / 1.4), w = turn(Math.atan2(-d[2], d[0]) - me.yaw), idle = [0.7, -0.9, 0.2, -0.3, 1.1][slot % 5]!
   // Near by she looks at him with the one eye that is on his side.

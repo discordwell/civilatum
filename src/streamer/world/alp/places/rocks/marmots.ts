@@ -1,6 +1,7 @@
 import { ball, turned, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
-import { lives } from '../../../cast/craft/alive'
-import { marmot } from '../../../cast/figures/marmot'
+import { headAt } from '../../../cast/craft/alive'
+import { grownMarmot } from '../../folk/marmot'
+import { whistled } from '../../folk/settle'
 import { clamp, mix, rise } from '../../../land/noise'
 import { smoke } from '../../../isle/pocket/smoke'
 import { say } from '../../../ride/moments'
@@ -28,6 +29,8 @@ const heap = (r: number, high: number, hole: number, seed: number) => (s: Parame
 const DOORS: readonly Prop[] = HOMES.map(([, , size], i) => ({ id: `burrow${i}`, seen: 260, draw: heap(3.9 * size, 0.95, 1.75 * size, i + 1) }))
 const KICKER: Prop = { id: 'mound', seen: 400, draw: heap(5.6, 1.9, 0, 21) }
 
+/** For how each of them holds himself, from picture to picture. */
+const KIN = HOMES.map(() => ({}))
 /** How far each is out of its hole, 0 to 1, and where it wants to be; how long until it moves; the tick of the last whistle; how long he has been waiting, and who looks at his back. */
 interface Me { up: number[]; to: number[]; wait: number[]; sang: number; calm: number; behind: number; fled: number }
 export function marmots(site: Site): void {
@@ -53,6 +56,11 @@ export function marmots(site: Site): void {
         if (sledge > leaps - 44 && s.tick - me.sang > 400) { me.sang = s.tick; say(s, 'whistle', 2, [HOMES[0]![0], ground[0]! + 7, HOMES[0]![1]], 0.9, 'marmot') }
         if (sledge > leaps - 24 && me.to.some(Boolean)) { flees(me, s, (i) => -HOMES[i]![1] - (i ? 0 : 99), 5); me.wait = me.wait.map((w) => Math.max(1, w - 6)) }
         me.behind = -1
+      } else if (s.tick - whistled(s) < 420) {
+        // The young one is home, and whistles for the first time as one of them: all of them stand.
+        me.to.forEach((to, i) => { if (!to) { me.to[i] = 1; me.wait[i] = 4 + i * 6 } })
+        me.behind = -1
+        me.calm = 0
       } else if (me.to.some(Boolean) && me.behind < 0) {
         if (far < 40) {
           me.sang = s.tick
@@ -85,8 +93,8 @@ export function marmots(site: Site): void {
         if (u > 0) {
           const out = me.to[i] ? rise(0, 1, u) + 0.03 * Math.sin(clamp(u) * Math.PI) : u * u, high = 8.2 * size, k = size
           const seen = Math.atan2(-(s.ride.at[2] - z), s.ride.at[0] - x), own = [-1.1, -2.2, -0.5, -1.7, -2.6, -0.9, 2.8][i]!, near = Math.hypot(s.ride.at[0] - x, s.ride.at[2] - z), yaw = own + clamp(wrap(seen - own), -1.2, 1.2) * (1 - rise(60, 110, near)) * 0.8
-          const f = turned([x, ground[i]! + 0.35 - high * (1 - out), z], yaw), sings = i ? 0 : clamp(1 - Math.abs(s.tick - me.sang - 12) / 14)
-          marmot(sink, { ...f, x: [f.x[0] * k, f.x[1] * k, f.x[2] * k], y: [f.y[0] * k, f.y[1] * k, f.y[2] * k], z: [f.z[0] * k, f.z[1] * k, f.z[2] * k] }, { tall: 1 - rise(28, 70, near), calls: sings, live: lives(s, me, i) })
+          const f = turned([x, ground[i]! + 0.35 - high * (1 - out), z], yaw)
+          grownMarmot(sink, { ...f, x: [f.x[0] * k, f.x[1] * k, f.x[2] * k], y: [f.y[0] * k, f.y[1] * k, f.y[2] * k], z: [f.z[0] * k, f.z[1] * k, f.z[2] * k] }, { tall: 1 - rise(28, 70, near), sang: i ? undefined : me.sang, now: s.tick / 60, seed: i, me: KIN[i]!, him: near < 40 ? headAt(s) : null })
         }
         // A little earth comes after whoever has gone.
         if (!me.to[i] && u < 0.5 && s.tick - me.fled < 160) {
