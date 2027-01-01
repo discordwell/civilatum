@@ -135,6 +135,7 @@ function placesLater(game: Game | null): Plugin {
     resolveId(source, importer) {
       if (game === 'cheese' && source === './places' && importer?.endsWith('/src/streamer/world/alp/map.ts')) return resolve(root, 'src/streamer/cheese/alp/places.ts')
       if (game === 'island' && source === '../places' && /\/src\/streamer\/world\/land\/(island|nature)\.ts$/.test(importer ?? '')) return resolve(root, 'src/streamer/world/places/first.ts')
+      if (game === 'island' && /^\.\/alp(\/(crown|sky|meadow|brook|tiles|he|stuck|grove))?$/.test(source) && importer?.endsWith('/src/streamer/world/draw/kit.ts')) return resolve(root, 'src/streamer/cheese/noAlp.ts')
       if (game === 'island' && HIM.some(([what, whom]) => what.test(source) && whom.test(importer ?? ''))) return resolve(root, 'src/streamer/cheese/himLater.ts')
       const at = game === 'cheese' && ALP.find(([, what, whom]) => what.test(source) && whom.test(importer ?? ''))
       if (at) return resolve(root, `src/streamer/cheese/alp/${at[0]}.ts`)
@@ -228,11 +229,39 @@ function groundOf(): Plugin {
   }
 }
 
-/** Big Cheese's own page paints nothing but the alp, and the painter asks in one place which style it is: what it has for the others stays at home (shaders of felt, lawn, sky, 65 kB). */
+/**
+ * Of Big Cheese's two pages the one paints nothing but the alp and the other never does, and the painter asks in one place which style it is (world/draw/kit.ts). What it has for the others stays at home: shaders of felt, lawn
+ * and sky there (65 kB), and here all of the alp's (cheese/noAlp.ts), whose lines are taken out of the shaders they share as well.
+ */
 function oneStyle(game: Game | null): Plugin {
+  /** A shader without what stands between `#if AS_ALP ...` and its `#else` or `#endif`, as long as all of that is in one piece. */
+  const without = (glsl: string): string => {
+    const out: string[] = [], open: { is: 'theirs' | 'alps'; on: boolean }[] = []
+    for (const line of glsl.split('\n')) {
+      const [, what, on] = /^\s*#(if|ifdef|ifndef|else|elif|endif)\b(.*)/.exec(line) ?? [], there = open.every((o) => o.on), last = open.at(-1)
+      if (what?.startsWith('if')) {
+        const alps = what === 'if' && /(^|&&)\s*AS_ALP\s*(&&|$)/.test(on!) && !on!.includes('||')
+        if (there && !alps) out.push(line)
+        open.push({ is: alps ? 'alps' : 'theirs', on: !alps })
+      } else if (what && !last) return glsl
+      else if (what && last!.is === 'alps') {
+        if (what === 'elif') return glsl
+        if (what === 'else') last!.on = true
+        else open.pop()
+      } else {
+        if (there) out.push(line)
+        if (what === 'endif') open.pop()
+      }
+    }
+    return open.length ? glsl : out.join('\n')
+  }
   return {
     name: 'cheese-one-style',
-    transform: (code, id) => (game === 'cheese' && id.endsWith('/src/streamer/world/draw/kit.ts') ? { code: code.replace(/style === "alp"/g, 'true').replace(/BARE\.includes\(style\)/g, 'true').replace(/style === "1985"/g, 'false').replace('Object.keys(STYLES)', '["alp"]'), map: null } : null),
+    transform(code, id) {
+      if (!linked(game) || !/\/src\/streamer\/world\/draw\/[^/]+\.ts$/.test(id)) return null
+      if (id.endsWith('/kit.ts')) code = game === 'cheese' ? code.replace(/style === "alp"/g, 'true').replace(/BARE\.includes\(style\)/g, 'true').replace(/style === "1985"/g, 'false').replace('Object.keys(STYLES)', '["alp"]') : code.replace(/style === "alp"/g, 'false').replace('Object.keys(STYLES)', 'Object.keys(STYLES).filter((s) => s !== "alp")')
+      return { code: game === 'island' ? code.replace(/`(?:\\.|[^`\\])*`/g, (text) => (/#if AS_ALP/.test(text) ? `\`${without(text.slice(1, -1))}\`` : text)) : code, map: null }
+    },
   }
 }
 
