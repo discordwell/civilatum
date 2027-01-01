@@ -22,7 +22,7 @@ const inFace = (p: V3): V3 => { const d = sub(p, FACE.o); return [dot(d, FACE.x)
 /** As `turned` has it, for a lump that lies as her head does. */
 const lie = [-1.12, 0.1, -0.1] as const
 
-const EYE = (k: 1 | -1): Eye => ({ at: C(0.56, 0.08, 0.47 * k), r: 0.5, out: dirIn(FACE, [1, 0.06, 0.42 * k]), corner: dirIn(FACE, [0.25, -0.26, -k]), high: 0.62, low: 0.5 })
+const EYE = (k: 1 | -1): Eye => ({ at: C(0.55, 0.08, 0.47 * k), r: 0.48, out: dirIn(FACE, [1, 0.06, 0.42 * k]), corner: dirIn(FACE, [0.25, -0.26, -k]), high: 0.62, low: 0.5 })
 const TAIL: readonly V3[] = [[-3.35, 1.15, 0.2], [-3.95, 0.85, 1.1], [-3.75, 0.42, 1.95], [-3.55, -0.7, 2.42], [-3.5, -2.1, 2.5]], END: V3 = [-3.45, -3.7, 2.45]
 const REST: Record<Bone, V3> = {
   body: [0, 1.4, 0], belly: [-0.7, 1.3, 0], head: C(-0.5, -0.3, 0), earR: C(-0.05, 0.78, 0.62), earL: C(-0.05, 0.78, -0.62), lidR: EYE(1).at, lidL: EYE(-1).at, paw: [1.15, 0.55, 1.75], toes: [1.2, -0.95, 2.35],
@@ -60,11 +60,13 @@ const apart = (p: V3): number => Math.min(...([1, -1] as const).map((k) => Math.
 const foot = (y: number) => (p: V3): number => p[1] - y
 
 const ear = (k: 1 | -1): S => ({
-  stuff: 'coat', paint: ['grey', 'inner'], bone: k > 0 ? 'earR' : 'earL', cell: 0.8, soft: 0.1, patch: (p) => { const [a, b] = inFace(p); return b > 0.86 && a > 0.06 - (b - 0.9) * 0.1 ? -1 : 1 },
+  stuff: 'coat', paint: ['grey', 'inner'], bone: k > 0 ? 'earR' : 'earL', cell: 0.8, soft: 0.1, 
+  // Rose where it is hollow.
+  patch: (p) => { const [a, b, c] = inFace(p), t = clamp((b - 0.86) / 0.64), d = Math.hypot(a - 0.36 + 0.24 * t, (Math.abs(c) - 0.62 - 0.24 * t) * 1.05); return b > 0.8 ? d - 0.4 * (1 - 0.8 * t) : 1 },
   lumps: [{ at: C(-0.08, 0.72, 0.6 * k), to: C(-0.12, 1.55, 0.88 * k), r: 0.46, thin: 0.07 }, { at: C(0.36, 0.86, 0.62 * k), to: C(0.12, 1.5, 0.86 * k), r: 0.38, thin: 0.06, cut: true, soft: 0.07 }],
   grows: [
-    { every: 0.13, way: (p) => dirIn(FACE, [0, 1, 0.3 * k + 0 * p[0]]), long: 0.22, wide: 0.04, lift: 0.2, curl: 0.2, root: 0.85, where: (p) => (inFace(p)[0] > 0.08 ? 0 : 1) },
-    { every: 0.15, way: () => dirIn(FACE, [0.3, 0.9, -0.5 * k]), long: 0.5, wide: 0.035, lift: 0.5, curl: 0.4, root: 0.9, near: 1, where: (p) => { const [a, b] = inFace(p); return a > 0.05 && b < 1.15 ? 0.7 : 0 } },
+    { every: 0.13, way: (p) => dirIn(FACE, [0, 1, 0.3 * k + 0 * p[0]]), long: 0.22, wide: 0.03, lift: 0.2, curl: 0.2, root: 0.85, where: (p) => (inFace(p)[0] > 0.04 ? 0 : 1) },
+    { every: 0.12, way: () => dirIn(FACE, [0.3, 0.9, -0.5 * k]), long: 0.5, wide: 0.022, lift: 0.5, curl: 0.4, root: 0.9, near: 1, where: (p) => { const [a, b] = inFace(p); return a > 0.05 && b < 1.15 ? 0.7 : 0 } },
   ],
 })
 const hair = (long: number, every: number): NonNullable<S['grows']>[number] => ({ every, way: backwards, long, wide: 0.05, lift: 0.22, curl: 0.3, wild: 0.6, round: 0.5, root: 0.86, leaf: [0.7, 1, 0.8, 0], near: 1, where: (_, n) => (n[1] < -0.35 ? 0 : 1) })
@@ -73,7 +75,7 @@ const whisker = (k: number, i: number): Leaf => {
   return { path: (t) => add(add(o, d, 1.75 * t * (0.75 + 0.1 * i)), [0, -0.35, 0], t * t), out: [0, 1, 0], wide: 0.013, leaf: [1, 0.9, 0.6, 0.25], round: 0.9, root: 0.95 }
 }
 export const CAT = figure({
-  id: 'cat', cell: 0.17, reach: 5.4, easy: 1.4, alp: true, deep: 1.6, bones: REST,
+  id: 'cat', cell: 0.17, reach: 5.4, easy: 1.4, stays: true, alp: true, deep: 1.6, bones: REST,
   paints: { grey: 0x8d877c, dark: 0x393430, white: 0xe9e4da, nose: 0xc58a80, inner: 0xc9a093, iris: 0x86a83a, ball: 0x5e7a2c, rim: 0x2e2420 },
   skins: [
     { stuff: 'coat', paint: ['grey', 'dark', 'white'], bone: 'body', soft: 0.42, lumps: trunk, patch: stripes, band: (p) => (p[2] > 1.2 && p[1] < 0.85 ? Math.min(p[1] - 0.86, 0.05 - Math.max(p[0] + 1.5, -9) * (p[0] < 0 ? 1 : 9)) : 0.5), grows: [hair(0.52, 0.138), { ...hair(0.8, 0.5), wide: 0.035, lift: 0.5, curl: 0.55, near: 2 }] },
@@ -82,10 +84,10 @@ export const CAT = figure({
       grows: [{ ...hair(0.3, 0.105), way: faceway, wide: 0.036, long: (p) => 0.24 + 0.28 * smooth((Math.abs(inFace(p)[2]) - 0.6) / 0.4) * smooth((0.35 - inFace(p)[1]) / 0.3), where: (p) => (apart(p) < 0.5 || inFace(p)[0] > 1.26 ? 0 : 1) }],
     },
     ear(1), ear(-1),
-    ...both((k) => eyeOf<Bone, Paint>(EYE(k), FACE.y, { head: 'head', lid: k > 0 ? 'lidR' : 'lidL', iris: 'iris', white: 'ball', skin: 'grey', edge: 'rim', stuff: 'coat', pupil: 2 })),
-    { stuff: 'flesh', paint: 'nose', bone: 'head', cell: 0.3, soft: 0.05, worn: 0.6, band: () => 0.03, lumps: [{ at: C(1.27, -0.2, 0), r: [0.1, 0.085, 0.17], turn: lie }, { at: C(1.27, -0.29, 0), r: [0.08, 0.1, 0.07], turn: lie }, ...both((k): L[] => [{ at: C(1.37, -0.225, 0.1 * k), r: [0.05, 0.03, 0.04], turn: lie, cut: true, soft: 0.02 }])] },
+    ...both((k) => eyeOf<Bone, Paint>(EYE(k), FACE.y, { head: 'head', lid: k > 0 ? 'lidR' : 'lidL', iris: 'iris', white: 'ball', skin: 'grey', edge: 'rim', stuff: 'coat', pupil: 2, hair: { way: faceway, long: 0.24, wide: 0.036, many: 70 } })),
+    { stuff: 'flesh', paint: 'nose', bone: 'head', cell: 0.2, soft: 0.06, worn: 0.6, band: () => 0.014, lumps: [{ at: C(1.27, -0.2, 0), r: [0.1, 0.085, 0.17], turn: lie }, { at: C(1.27, -0.29, 0), r: [0.08, 0.1, 0.07], turn: lie }, ...both((k): L[] => [{ at: C(1.37, -0.225, 0.1 * k), r: [0.05, 0.03, 0.04], turn: lie, cut: true, soft: 0.02 }])] },
     // The line from her nose down and to both sides: she smiles, and does not know it.
-    ...both((k): S[] => [{ stuff: 'flesh', paint: 'rim', bone: 'head', worn: 0.2, band: () => 7, line: { path: (t) => (t < 0.3 ? C(1.31 - 0.1 * t, -0.36 - 0.5 * t, 0.01 * k) : C(1.28 - 0.42 * (t - 0.3), -0.51 - 0.12 * Math.sin((t - 0.3) * 4.4), (0.01 + 0.62 * (t - 0.3)) * k)), r: (t) => 0.013 * (1 - 0.6 * t), steps: 14, sides: 5 } }]),
+    ...both((k): S[] => [{ stuff: 'flesh', paint: 'rim', bone: 'head', worn: 0.2, band: () => 7, line: { path: (t) => (t < 0.3 ? C(1.31 - 0.1 * t, -0.36 - 0.5 * t, 0.01 * k) : C(1.28 - 0.42 * (t - 0.3), -0.51 - 0.12 * Math.sin((t - 0.3) * 4.4), (0.01 + 0.62 * (t - 0.3)) * k)), r: (t) => 0.0095 * (1 - 0.6 * t), steps: 14, sides: 5 } }]),
     { stuff: 'coat', paint: 'white', bone: 'head', near: 1, leaves: both((k) => [0, 1, 2, 3, 4].map((i) => whisker(k, i))) },
     // One paw hangs down, as if somebody had forgotten it there.
     {
@@ -126,7 +128,7 @@ export function drawCat(s: Sink, f: Frame, p: CatPose): Frame {
   b.toes = joint(b.paw, 'paw', 'toes', 0, 0, 0.35 * dreams * Math.sin(now * 17 + 1))
   let t = (b.tail1 = joint(body, 'body', 'tail1'))
   // Where it bends over the edge it bends back up, and its end stands there and waits.
-  for (const [i, n] of (['tail2', 'tail3', 'tail4', 'tail5'] as const).entries()) t = b[n] = joint(t, `tail${i + 1}` as Bone, n, 0, (i > 2 ? -hook * 0.5 : 0) - lift * [0.5, 0.95, 0.75, -0.35][i]!, i > 1 ? tail * 0.35 * (i - 1) * (1 - 0.7 * lift) : 0)
+  for (const [i, n] of (['tail2', 'tail3', 'tail4', 'tail5'] as const).entries()) t = b[n] = joint(t, `tail${i + 1}` as Bone, n, 0, (i > 2 ? -hook * 0.5 : 0) - lift * [0.35, 0.8, 0.6, 1][i]!, i > 1 ? tail * 0.35 * (i - 1) * (1 - 0.7 * lift) : 0)
   show(s, CAT, b, { wide: p.wide ?? 0.2, gaze: [p.gazeX ?? 0, p.gazeY ?? 0], shut: 1 - Math.max(right, left), seed: 2 })
   return head
 }

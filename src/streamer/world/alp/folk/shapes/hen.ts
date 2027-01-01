@@ -67,7 +67,8 @@ const wing = (k: 1 | -1, cock: boolean): S[] => {
     { stuff: 'feather', paint: ['main', 'lace', 'spot'], bone: w, worn: 0.22, leaves: rows },
     {
       stuff: 'feather', paint: ['main', 'lace', 'spot'], bone: w, worn: 0.2, soft: 0.25, cell: 0.9,
-      lumps: [{ at: [0.42, 3.98, z(1.13)], r: [0.92, 0.46, 0.24], turn: [0.06 * k, 0.12 * k, -0.14] }, { at: [-0.55, 3.9, z(1.08)], r: [0.95, 0.4, 0.2], turn: [0.16 * k, 0.1 * k, -0.08] }],
+      // Both its ends lie in her plumage, or there is a hole beside each.
+      lumps: [{ at: [0.42, 3.98, z(1.12)], r: [0.92, 0.46, 0.24], turn: [0.27 * k, 0.12 * k, -0.14] }, { at: [-0.55, 3.9, z(1.07)], r: [0.95, 0.4, 0.2], turn: [-0.26 * k, 0.1 * k, -0.08] }],
       grows: [{ every: 0.22, way: () => [-1, -0.22, 0], long: 0.46, wide: 0.155, lift: 0.17, curl: 0.12, wild: 0.4, shaft: true, root: 0.62, leaf: [0.6, 1, 0.92, 0.42], where: (p, n) => (n[2] * k > -0.1 ? 1 : 0) }],
     },
   ]
@@ -126,7 +127,7 @@ const bird = ({ id, cock, paints }: Kind): Figure<Bone, Paint> => {
         stuff: 'feather', paint: ['main', 'lace', 'spot'], bone: 'body', soft: 0.4, lumps, worn: 0.18, cell: 1.2,
         grows: [
           { every: 0.24, way: lies, long: (p) => 0.6 + 0.16 * smooth(-p[0]) - 0.16 * smooth(p[0] - 0.3), wide: (p) => 0.2 - 0.045 * smooth(p[0] - 0.2), lift: 0.17, curl: 0.16, wild: 0.45, shaft: true, root: 0.62, leaf: [0.6, 1, 0.92, 0.42],
-            where: (p, n) => (p[1] > 4.75 || p[1] < 2.1 || under(p, n) ? 0 : 1) },
+            where: (p, n) => (p[1] > 5.05 || p[1] < 2.1 || under(p, n) ? 0 : 1) },
         ],
       },
       {
@@ -163,7 +164,7 @@ const tail = (cock: boolean): S[] => {
 }
 const RED = 0xb8281c, COMMON = { red: RED, leg: 0xd39a3a, iris: 0xe08a24, rim: 0x3a1712 } as const
 export const HEN = bird({ id: 'hen', cock: false, paints: { ...COMMON, main: 0xdedcd8, lace: 0xcfcdca, spot: 0xe6e4e0, neck: 0xe2dfda, tail: 0xd8d6d2, beak: 0xdcc08a } })
-export const COCK = bird({ id: 'cock', cock: true, paints: { ...COMMON, main: 0x8a3216, lace: 0x3b1a10, spot: 0xa9421c, neck: 0xd98a2a, tail: 0x0c1512, beak: 0xb98a4a, red: 0xc02418 } })
+export const COCK = bird({ id: 'cock', cock: true, paints: { ...COMMON, main: 0x7c3a20, lace: 0x4e2414, spot: 0x8c4526, neck: 0xcf8a34, tail: 0x0c1512, beak: 0xb98a4a, red: 0xc02418 } })
 
 /** What the three of them have on. */
 export type Dress = 'white' | 'brown' | 'speckled'
@@ -219,7 +220,7 @@ export function drawHen(s: Sink, f: Frame, p: HenPose, it: Figure<Bone, Paint> =
   b.wattleL = of('wattleL', 0, shakes * 2, 0.2 * busy * Math.cos(beat) - nod * 0.7)
   const shut = Math.max(p.shut ?? 0, blink(now * 0.8, seed + 11))
   for (const k of [1, -1] as const) { const e = EYE(k); b[k > 0 ? 'lidR' : 'lidL'] = spun(of(k > 0 ? 'lidR' : 'lidL'), hinge(e), -opens(e, UP) * shut * 1.22) }
-  for (const [n, k] of [['wingR', 1], ['wingL', -1]] as const) b[n] = on(n, k * wings * 0.75, -k * wings * 0.95, wings * 0.5)
+  for (const [n, k] of [['wingR', 1], ['wingL', -1]] as const) b[n] = on(n, k * wings * 0.3, -k * wings * 0.9, wings * 0.35)
   b.tail = on('tail', 0.05 * busy * Math.sin(beat / 2), 0, -(p.tail ?? 0) * 0.5 - 0.04 * busy * Math.sin(beat))
   for (const [e, k] of [['R', 1], ['L', -1]] as const) {
     // On the ground it stands still and she goes on over it; then it comes after, its toes together.
