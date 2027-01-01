@@ -1,39 +1,41 @@
 import type { Frame } from '../../types'
 import { each, edge, hat, round } from '../../hats/millinery'
-import { add, at, bump, clamp, cross, dice, fits, hilly, lerp, smooth, spot, tau, through, unit, type V3 } from './make'
+import { add, at, bump, clamp, cross, dice, fits, hilly, lerp, mul, smooth, spot, tau, through, unit, type V3 } from './make'
 
 // What people have lost up here.
 
-/** The cork of a bottle that somebody opened on the bench, and drew himself a beard with: one end of it is burnt. True size: 25 mm across, 43 long. */
-const squeezed = ([x, y, z]: V3): V3 => { const k = 1 - 0.05 * bump(y - 0.42, 0.3) + 0.012 * Math.sin(Math.atan2(z, x) * 3 + y * 4); return [x * k + 0.05 * y * y, y, z * k] }
+/** The cork of a bottle that somebody opened on the bench, and drew himself a beard with: its head is burnt. The bottle sparkled, so it has a head, a neck and a skirt: straight up and down it was a tin can (a stranger before eighteen
+ * black shapes, 2027-01-01). True size: 30 mm across, 44 long. */
+const squeezed = ([x, y, z]: V3): V3 => { const k = 1 + 0.012 * Math.sin(Math.atan2(z, x) * 3 + y * 4); return [x * k + 0.05 * y * y, y, z * k] }
 export const cork = fits(hat('cork', 1.12, 0.3, 0.35, {
   reach: 0.9, paints: { cork: 0xc79a6b, ring: 0x7d2338 },
   skins: [{
     stuff: 'cork', bone: 'pops', paint: ['cork', 'ring'], warp: squeezed, worn: (p) => smooth((p[1] - 0.86) / 0.3),
     // Where the wine stood.
     patch: (p) => 0.35 + 14 * (p[1] - 0.05 - 0.02 * Math.sin(Math.atan2(p[2], p[0]) * 5)),
-    lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 40, rows: [[0, 0], [0, 0.29], [0.02, 0.318], [0.07, 0.324], [0.2, 0.324], [0.42, 0.324], [0.65, 0.324], [0.86, 0.324], [1, 0.322], [1.06, 0.318], [1.1, 0.3], ...edge(1.12, 0.27), [1.12, 0]] },
+    lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 40, rows: [[0, 0], [0, 0.385], [0.02, 0.412], [0.06, 0.418], [0.13, 0.41], [0.22, 0.382], [0.32, 0.342], [0.42, 0.308], [0.52, 0.288], [0.6, 0.282], [0.66, 0.288], [0.69, 0.312], [0.715, 0.356], [0.75, 0.388], [0.8, 0.402], [0.88, 0.405], [0.96, 0.398], [1.03, 0.372], [1.08, 0.32], [1.105, 0.24], [1.12, 0.12], [1.12, 0]] },
   }],
   // He squeaks, and it says what a cork says, and is off for a moment; with something on it it only says so.
   bones: { pops: [0, 0, 0] },
-}, ({ hat, m }) => ({ bones: { pops: at(hat, [0, m.under ? 0 : 0.34 * Math.sin(Math.PI * clamp(m.squeak ?? 0)), 0], 0, 0, m.under ? 0 : 0.2 * (m.squeak ?? 0)) } })), { crown: [[0, 0.27], [0.05, 0.32], [1, 0.33]] })
+}, ({ hat, m }) => ({ bones: { pops: at(hat, [0, m.under ? 0 : 0.34 * Math.sin(Math.PI * clamp(m.squeak ?? 0)), 0], 0, 0, m.under ? 0 : 0.2 * (m.squeak ?? 0)) } })), { crown: [[0, 0.14], [0.04, 0.33], [0.12, 0.4], [1, 0.42]] })
 
-/** A thimble, silver, older than whoever lost it: worn smooth on the side where she pushed, black in its dimples, and dented where a cow has stood. */
+/** A thimble, silver, older than whoever lost it: worn smooth on the side where she pushed, black in its dimples, and dented where a cow has stood. Slim as a finger and round on top: broad and flat it was a bucket (a stranger before
+ * eighteen black shapes, 2027-01-01). */
 const dented = ([x, y, z]: V3): V3 => { const d = bump(Math.atan2(z, x) - 2.1, 0.5) * bump(y - 0.42, 0.16) * 0.045, k = 1 - d / Math.max(0.05, Math.hypot(x, z)); return [x * k, y, z * k * (1 + 0.02)] }
-export const thimble = fits(hat('thimble', 0.86, 1.1, 0, {
+export const thimble = fits(hat('thimble', 1.0, 1.1, 0, {
   reach: 0.85, cell: 0.05, easy: 1, paints: { silver: 0xd9d8d4, dark: 0x55504a },
   skins: [
     // Smooth, a chased band, dimples all the way up and over its top.
     { stuff: 'silver', paint: 'silver', warp: dented, worn: (p) => 0.42 - 0.3 * smooth((p[0] + 0.1) / 0.4) + 0.3 * bump(p[1] - 0.17, 0.05), band: (p) => 1 - smooth((p[1] - 0.265) / 0.02), seam: (p) => Math.min(Math.abs(p[1] - 0.115), Math.abs(p[1] - 0.245), Math.abs(p[1] - 0.18 - 0.035 * Math.sin(Math.atan2(p[2], p[0]) * 14)) + 0.004),
-      lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 60, rows: [[0.012, 0.395], [0, 0.412], [0.004, 0.432], [0.026, 0.444], [0.052, 0.438], [0.068, 0.418], [0.09, 0.408], [0.13, 0.405], [0.2, 0.398], [0.27, 0.392], [0.36, 0.382], [0.48, 0.368], [0.6, 0.352], [0.7, 0.335], [0.77, 0.312], [0.82, 0.268], [0.847, 0.2], [0.858, 0.11], [0.86, 0]] } },
-    { stuff: 'silver', paint: 'dark', warp: dented, worn: 0.85, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 36, rows: [[0.83, 0], [0.82, 0.18], [0.74, 0.3], [0.5, 0.35], [0.2, 0.38], [0.012, 0.396]] } },
+      lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 60, rows: [[0.012, 0.385], [0, 0.405], [0.004, 0.432], [0.026, 0.452], [0.056, 0.45], [0.076, 0.42], [0.095, 0.392], [0.13, 0.384], [0.2, 0.376], [0.27, 0.368], [0.36, 0.357], [0.48, 0.341], [0.58, 0.325], [0.67, 0.306], [0.75, 0.283], [0.82, 0.253], [0.88, 0.215], [0.93, 0.168], [0.968, 0.112], [0.99, 0.056], [1.0, 0]] } },
+    { stuff: 'silver', paint: 'dark', warp: dented, worn: 0.85, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 36, rows: [[0.97, 0], [0.92, 0.13], [0.8, 0.238], [0.6, 0.3], [0.35, 0.335], [0.15, 0.36], [0.012, 0.386]] } },
   ],
-}), { hollow: [[0, 0.39], [0.2, 0.375], [0.5, 0.345], [0.74, 0.295], [0.81, 0.18], [0.83, 0]], crown: [[0, 0.1], [0.02, 0.2], [0.09, 0.31], [0.3, 0.36], [0.8, 0.41]] })
+}), { hollow: [[0, 0.38], [0.2, 0.355], [0.5, 0.315], [0.74, 0.265], [0.9, 0.15], [0.97, 0]], crown: [[0, 0.03], [0.03, 0.11], [0.12, 0.21], [0.25, 0.28], [0.5, 0.34], [0.95, 0.42]] })
 
 /** A bell for a calf, brass, cast a little crooked. What is left of its strap still goes through the eye. Its clapper hangs loose, and it says of every bend how it was taken (alp/hats/live.ts). */
 const cast = ([x, y, z]: V3): V3 => { const k = 1 + 0.02 * hilly(x * 3, y * 3, z * 3, 5); return [x * k + 0.02 * y, y, z * 0.8 * k] }
 export const cowbell = fits(hat('cowbell', 1.0, 1.7, 0, {
-  reach: 1.2, cell: 0.05, easy: 1, paints: { brass: 0xc99a3e, inside: 0x7a5a26, iron: 0x3b3531, strap: 0x5a3420, red: 0x9c2a24, white: 0xe8dfca, steel: 0x8d8a84 }, bones: { clapper: [0, 0.6, 0] },
+  reach: 1.2, cell: 0.05, easy: 1, paints: { brass: 0xa97a2c, inside: 0x7a5a26, iron: 0x3b3531, strap: 0x5a3420, red: 0x9c2a24, white: 0xe8dfca, steel: 0x8d8a84 }, bones: { clapper: [0, 0.6, 0] },
   skins: [
     { stuff: 'brass', paint: 'brass', warp: cast, worn: (p) => 0.2 - 0.3 * bump(p[1] - 0.05, 0.05) + 0.25 * bump(p[1] - 0.7, 0.08), seam: (p) => Math.min(Math.abs(p[1] - 0.2), Math.abs(p[1] - 0.26), Math.abs(p[1] - 0.6)),
       lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 56, rows: [[0.01, 0.515], [0, 0.545], [0.006, 0.575], [0.04, 0.582], [0.085, 0.56], [0.14, 0.532], [0.22, 0.505], [0.32, 0.478], [0.43, 0.452], [0.54, 0.424], [0.62, 0.39], [0.68, 0.335], [0.72, 0.25], [0.738, 0.15], [0.742, 0]] } },
@@ -130,7 +132,7 @@ export const felt = fits(hat('felt', 0.802, 0.47, 0.77, {
 }, ({ hat, t, m }) => ({ bones: { feather: at(hat, root, 0, -0.22 * (m.lean ?? 0) + 0.03 * Math.sin(t * 3.1) + 0.01 * (m.speed ?? 0) * Math.sin(t * 17), 0.014 * (m.speed ?? 0) + 0.02 * Math.sin(t * 2.3) - 0.26 * (m.lands ?? 0)) } })), { hollow: [[0, 0.338], [0.25, 0.33], [0.51, 0.31], [0.58, 0]], crown: [[0, 0.429], [0.12, 0.514], [0.37, 0.571], [0.57, 0.629], [0.75, 1]] })
 
 /** The house of a snail, yellow, with five bands, as they sit in every hedge. It is empty. Or not (alp/hats/live.ts). */
-const TURNS = 4.6, coil = (t: number): { o: V3; r: number; a: number } => { const k = Math.exp(2.45 * (t - 1)), a = t * TURNS * tau + 0.55 - TURNS * tau, R = 0.335 * k, r = 0.262 * k * (1 + 0.1 * smooth((t - 0.965) / 0.035)); return { o: [R * Math.cos(a), 0.84 - 0.58 * k ** 0.95 - 0.02 * smooth((t - 0.9) / 0.1), R * Math.sin(a)], r, a } }
+const TURNS = 4.6, coil = (t: number): { o: V3; r: number; a: number } => { const k = Math.exp(2.45 * (t - 1)), a = t * TURNS * tau + 0.55 - TURNS * tau, R = 0.335 * k, r = 0.262 * k * (1 + 0.1 * smooth((t - 0.965) / 0.035)); return { o: [R * Math.cos(a), 1.03 - 0.77 * k ** 0.95 - 0.02 * smooth((t - 0.9) / 0.1), R * Math.sin(a)], r, a } }
 /** A bone that is not there. */
 const gone: Frame = { o: [0, 0, 0], x: [0, 0, 0], y: [0, 0, 0], z: [0, 0, 0] }
 /** The way out of the coil at `t`, half as wide as the tube: the sweep lays its frame by it, or that would twist by four radians on its way down, and the bands with it. */
@@ -138,23 +140,25 @@ const beside = (t: number): V3 => { const { a, r } = coil(t); return [Math.cos(a
 const MOUTH = coil(1), OUT: V3 = [-Math.sin(MOUTH.a), 0.02, Math.cos(MOUTH.a)]
 /** The tube's end: which way it goes there, and the two ways across it. */
 const WAY: V3 = unit([0, 1, 2].map((k) => coil(1).o[k]! - coil(0.9985).o[k]!) as unknown as V3), ROUNDWAYS: V3 = [Math.cos(MOUTH.a), 0, Math.sin(MOUTH.a)], ACROSS: V3 = unit(add(ROUNDWAYS, WAY, -(ROUNDWAYS[0] * WAY[0] + ROUNDWAYS[2] * WAY[2]))), OVER: V3 = cross(WAY, ACROSS)
-export const snail = fits(hat('snail', 0.88, 0.45, 0.05, {
-  // Its door to the front: whoever lives there wants to see where it goes.
-  yaw: 1.75,
+export const snail = fits(hat('snail', 1.04, 0.45, 0.05, {
+  // Its door to the side and a little ahead: so whoever lives there is seen beside it when he looks out, his two feelers up, and not before it, where he was part of a lump (2027-01-01).
+  yaw: 0.65,
   reach: 1.2, cell: 0.05, easy: 1, paints: { yellow: 0xe0b83e, pale: 0xf0dfa6, band: 0x43210f, lip: 0x4a2716, skin: 0xb29a7c, back: 0x857058, eye: 0x17120f }, bones: { tenant: MOUTH.o, eyeR: [0, 0, 0], eyeL: [0, 0, 0] },
   skins: [
     // Where its bands run is in the shader, by the way round the tube; near the top it is worn pale.
-    { stuff: 'shelled', paint: ['yellow', 'pale', 'band'], worn: 1, patch: (p) => 0.45 + 1.4 * smooth((0.86 - p[1]) / 0.3), band: () => 20, line: { path: (t) => coil(t).o, r: (t) => coil(t).r, steps: 150, sides: 24, flat: beside } },
+    { stuff: 'shelled', paint: ['yellow', 'pale', 'band'], worn: 1, patch: (p) => 0.45 + 1.4 * smooth((1.02 - p[1]) / 0.3), band: () => 20, line: { path: (t) => coil(t).o, r: (t) => coil(t).r, steps: 150, sides: 24, flat: beside } },
     { stuff: 'shelled', paint: ['lip'], worn: 1, band: () => 9, line: { path: (t) => { const a = t * tau, r = MOUTH.r; return add(add(MOUTH.o, ACROSS, Math.cos(a) * r), OVER, Math.sin(a) * r) }, r: 0.026, steps: 36, sides: 8, closed: true } },
-    { stuff: 'shelled', paint: 'pale', worn: 1, band: () => 9, bead: { at: [0, 0.79, 0], r: [0.034, 0.034, 0.034], out: [1, 0, 0] } },
+    { stuff: 'shelled', paint: 'pale', worn: 1, band: () => 9, bead: { at: [0, 0.965, 0], r: [0.034, 0.034, 0.034], out: [1, 0, 0] } },
     { stuff: 'berry', paint: ['skin', 'back'], worn: -1, bone: 'tenant', aside: true, soft: 0.1, cell: 0.8, rough: (p) => 0.008 * Math.sin(p[0] * 60) * Math.sin(p[1] * 55) * Math.sin(p[2] * 60), patch: (p) => 1.2 - (p[1] - MOUTH.o[1]) * 9, lumps: [{ at: [MOUTH.o[0] - OUT[0] * 0.32, MOUTH.o[1] - 0.04, MOUTH.o[2] - OUT[2] * 0.32], to: [MOUTH.o[0] + OUT[0] * 0.02, MOUTH.o[1] - 0.03, MOUTH.o[2] + OUT[2] * 0.02], r: 0.165, thin: 0.125 }] },
-    ...each(['eyeR', 'eyeL'] as const, (bone) => ({ stuff: 'berry', paint: ['skin', 'back'], worn: -1, aside: true, bone, patch: () => 0.8, table: 'hand', line: { path: (t: number): V3 => [0, t * 0.34, 0.02 * Math.sin(t * 3)], r: (t: number) => 0.034 - 0.014 * t, steps: 7, sides: 8 } } as const)),
-    ...each(['eyeR', 'eyeL'] as const, (bone) => ({ stuff: 'berry', paint: 'eye', worn: -1, aside: true, bone, patch: () => 9, table: 'hand', bead: { at: [0, 0.35, 0], r: 0.043, out: [1, 0, 0] } } as const)),
+    ...each(['eyeR', 'eyeL'] as const, (bone) => ({ stuff: 'berry', paint: ['skin', 'back'], worn: -1, aside: true, bone, patch: () => 0.8, table: 'hand', line: { path: (t: number): V3 => [0, t * 0.46, 0.02 * Math.sin(t * 3)], r: (t: number) => 0.042 - 0.016 * t, steps: 7, sides: 8 } } as const)),
+    ...each(['eyeR', 'eyeL'] as const, (bone) => ({ stuff: 'berry', paint: 'eye', worn: -1, aside: true, bone, patch: () => 9, table: 'hand', bead: { at: [0, 0.475, 0], r: 0.056, out: [1, 0, 0] } } as const)),
   ],
 }, ({ hat, t, m }) => {
   // He comes out as far as `own` says, feelers first, and each looks its own way.
-  const out = clamp(m.own ?? 0), body = at(hat, [MOUTH.o[0] + OUT[0] * lerp(-0.12, 0.27, out), MOUTH.o[1] - 0.02 - 0.03 * out, MOUTH.o[2] + OUT[2] * lerp(-0.12, 0.27, out)]), eyes = smooth((out - 0.35) / 0.65)
+  const out = clamp(m.own ?? 0), body = at(hat, [MOUTH.o[0] + OUT[0] * lerp(-0.12, 0.44, out), MOUTH.o[1] - 0.02 + 0.05 * out, MOUTH.o[2] + OUT[2] * lerp(-0.12, 0.44, out)]), long = 1 + 1.1 * out, eyes = smooth((out - 0.35) / 0.65)
   // Ahead is out of the door: up, a little forward and apart, and each goes its own way.
-  const face = at(body, [0, 0, 0], -Math.atan2(OUT[2], OUT[0])), feeler = (k: 1 | -1): Frame => { const f = at(face, [0.04, 0.07, 0.062 * k], 0, k * (0.3 + 0.16 * Math.sin(t * 1.3 + k)), -0.42 + 0.22 * Math.sin(t * 1.7 + k * 2)), s = Math.max(0.02, eyes); return { ...f, y: [f.y[0] * s, f.y[1] * s, f.y[2] * s] } }
-  return { bones: { tenant: out > 0.02 ? body : gone, eyeR: eyes > 0.03 ? feeler(1) : gone, eyeL: eyes > 0.03 ? feeler(-1) : gone } }
+  const face = at(body, [0, 0, 0], -Math.atan2(OUT[2], OUT[0])), feeler = (k: 1 | -1): Frame => { const f = at(face, [0.04, 0.07, 0.062 * k], 0, k * (0.3 + 0.16 * Math.sin(t * 1.3 + k)), -0.3 + 0.22 * Math.sin(t * 1.7 + k * 2)), s = Math.max(0.02, eyes); return { ...f, y: [f.y[0] * s, f.y[1] * s, f.y[2] * s] } }
+  // His neck gets longer as he comes.
+  const along = (v: V3, k: number): V3 => add(v, add(add([0, 0, 0], body.x, OUT[0]), add(mul(body.y, OUT[1]), body.z, OUT[2])), (long - 1) * k)
+  return { bones: { tenant: out > 0.02 ? { o: body.o, x: along(body.x, OUT[0]), y: along(body.y, OUT[1]), z: along(body.z, OUT[2]) } : gone, eyeR: eyes > 0.03 ? feeler(1) : gone, eyeL: eyes > 0.03 ? feeler(-1) : gone } }
 }), { crown: [[0, 0.03], [0.08, 0.17], [0.2, 0.33], [0.36, 0.5], [0.5, 0.6]] })

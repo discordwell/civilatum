@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { PLACES as ALL } from '../../world/alp/places'
 import { alp } from '../../world/alp/map'
 import { shotOf, viewOf } from '../../world/draw/eye'
@@ -8,7 +8,7 @@ import { create } from '../../world/ride'
 import { asks } from '../../world/games/alp/wake'
 import { eyeOf } from '../../world/ride/eye'
 import type { Place, State, World } from '../../world/types'
-import { ticked } from '../clock'
+import { ticked as ticks } from '../clock'
 import { free } from '../hands'
 import { inParts } from '../parts'
 import { saves } from '../save'
@@ -24,7 +24,12 @@ const told = (w: World) => ({
   loose: w.loose.map((l) => [l.kind.id, l.at]), actors: w.actors.map((a) => a.id), hats: w.hats.map((h) => h.hat), spots: w.spots, ways: Object.keys(w.ways), copies: w.copies.map((c) => [c.prop.id.replace(/\d+$/, ''), c.n]),
   corners: w.blocks.reduce((n, b) => n + b.n, 0),
 })
-const run = (s: State, ticks: number, keys: (i: number) => object = () => ({})): void => { for (let i = 0; i < ticks; i++) ticked(game, w, s, keys(i)) }
+/** Time goes with the ticks. Where pictures come late he sleeps on (game.ts, NAP), and a machine that has other things to do had been taken for a slow card: then one of these was red now and then. */
+let time = 0
+const ticked: typeof ticks = (...all) => { time += 1000 / 60; return ticks(...all) }
+beforeEach(() => void vi.spyOn(performance, 'now').mockImplementation(() => time))
+afterEach(() => void vi.restoreAllMocks())
+const run = (s: State, many: number, keys: (i: number) => object = () => ({})): void => { for (let i = 0; i < many; i++) ticked(game, w, s, keys(i)) }
 
 it('an alp that grew is the one that was built at once', () => {
   expect(first.land.y).toEqual(w.land.y)
@@ -134,12 +139,12 @@ it('the rest of the world comes in so many pictures, and not in so many more whe
   vi.stubGlobal('requestIdleCallback', undefined)
   const near = (all: readonly Place[]): Place[] => all.filter((p) => ['yard', 'garden', 'alp'].includes(p.id))
   const { worldOf, restOf } = inParts({ mapOf: (_, places) => ({ ...alp, first: FIRST, places: near(places ? ours(places) : PLACES) }), everything: async () => ALL })
-  const part = await worldOf(0, false), from = performance.now()
+  const part = await worldOf(0, false), from = Date.now()
   const raf = globalThis.requestAnimationFrame
   vi.stubGlobal('requestAnimationFrame', (f: (t: number) => void) => { pictures++; return raf(f) })
   const whole = await restOf(part, () => false, () => false)
   expect(whole!.map.places.some((p) => p.later)).toBe(false)
-  expect(pictures).toBeLessThan((performance.now() - from) / 100 + 8)
+  expect(pictures).toBeLessThan((Date.now() - from) / 100 + 8)
 })
 
 // A stranger on a phone stood in the cellar and was told nothing: the stick lay on him, as seen from the left to the right, and so it lay nowhere; but he was above it (2027-01-01).
