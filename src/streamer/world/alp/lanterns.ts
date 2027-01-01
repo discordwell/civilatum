@@ -34,7 +34,7 @@ const STONE: V3 = [1.7, 0.5, 1.4]
 const FIRST = 300, EACH = 34
 const between = (a: number, b: number, v: number): number => Math.max(0, Math.min(1, (v - a) / (b - a)))
 /** How far the wicks are turned up before the great bell has rung: at dusk somebody has gone round and lit them, and they burn low. Dark at alpenglow, and without a flame at night, they had been forgotten things (an art director, 2027-01-01). */
-const LOW = 0.42
+const LOW = 0.62
 /** How bright number `i` burns now, 0 to 1. */
 function burns(s: State, i: number): number {
   // In the morning somebody has put them out, and at night they burn in any case.
@@ -113,7 +113,7 @@ export function lanterns(site: Site): void {
     draw(me, sink, s, shot, w) {
       if (burns(s, 0) < 0.02 && !lit(s)) return
       const all = me.home ? [...at, me.home] : at, flames = me.home ? [...wicks, add(me.home, [0, WICK[0] + 0.02, 0])] : wicks
-      all.forEach((o, i) => { const k = burns(s, i), far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), size = STAND[i]?.size ?? 1; if (k > 0.02) flame(sink, flames[i]!, size * (1 + Math.max(0, far - 30) * 0.04), k, s.tick / 60, i) })
+      all.forEach((o, i) => { const k = burns(s, i), far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), size = STAND[i]?.size ?? 1; if (k > 0.02) flame(sink, flames[i]!, size * (1 + Math.max(0, far - 30) * (lit(s) ? 0.025 : 0.01)), k, s.tick / 60, i) })
       worms(sink, s, all, w, shot)
     },
   }
@@ -122,7 +122,7 @@ export function lanterns(site: Site): void {
 /** Its pool lies deeper than its foot, for most of them stand on a slope: a metre and a half below the middle of a pool there is no light at all (draw/cones.ts), and that had been a straight line across the snow and his cheese. On the level it
  * is eleven metres wide. */
 const DEEP = 3.5
-const shines = (o: V3, k: number): Cone => ({ at: [o[0], o[1] - DEEP, o[2]], r: 16, high: 5.5 + DEEP, hue: [2.5 * k, 1.42 * k, 0.55 * k], air: 0.06 })
+const shines = (o: V3, k: number): Cone => ({ at: [o[0], o[1] - DEEP, o[2]], r: 16, high: 5.5 + DEEP, hue: [3.5 * k, 2 * k, 0.77 * k], air: 0.06 })
 /** The one at home, where the yard has none of its own. */
 export function homeLantern(site: Site, x: number, z: number): void {
   site.put(LANTERNS[0]!, x, z, { yaw: 0.5 })

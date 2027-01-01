@@ -174,7 +174,8 @@ void kith(vec3 by_){
     if(${is(STUFF.window)}){
       // One after the other they go on, and here and there nobody is at home.
       float who=fract(sin(dot(floor(P*.31),vec3(12.9898,78.233,37.719)))*43758.5453);
-      lit=mix(lit,vec3(2.3,1.25,.42)/film.x*(.8+.3*blots(q/3.).r),smoothstep(who*.05+.02,who*.05+.06,discNight.w)*step(who,.84));
+      // (A lamp stands somewhere behind it: here it is lighter and there less, or it is a yellow board.)
+      lit=mix(lit,vec3(1.9,1.02,.36)/film.x*(.3+1.1*smoothstep(.25,.75,blots(q/5.5).r)),smoothstep(who*.05+.02,who*.05+.06,discNight.w)*step(who,.84));
     }
   }
 #ifdef COPY
