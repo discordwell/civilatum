@@ -1,6 +1,6 @@
-import { steps } from '../draw'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { steps } from '../draw'
 import { borrow, type Loan } from '../view'
 import { whereOf } from './card'
 import { filmOf, type Film as Cut } from './cut'
