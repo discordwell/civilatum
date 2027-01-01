@@ -44,7 +44,7 @@ float shafts_(vec3 p){
 /** And of the sky: a third of it, green, and more from the side where the wood is open. */
 vec4 woodsky(vec4 r, vec3 p, vec3 n, float roof_){
   float side=.5+.5*dot(n,normalize(vec3(key.x,.25,key.z)));
-  vec3 round_=shade*vec3(.055,.085,.06)+glow*vec3(.075,.07,.035)*side*side;
+  vec3 round_=shade*vec3(.045,.072,.05)+glow*vec3(.10,.088,.045)*side*side*side;
   return mix(r,vec4(r.rgb*.5+round_,r.a*(.2+.14*max(n.y,0.))),roof_);
 }
 /** What hangs in the air between the trunks: so much of the way through the wood goes the eye, and what stands farther off is paler, in a green that has come through needles. \`far\` metres along \`way\`. */
@@ -58,7 +58,7 @@ vec3 woodmist(vec3 c, float far, vec3 way, float y){
   // It lies on the ground, and is gone as high as a house.
   float y0=eye.y+way.y*from, y1=eye.y+way.y*to, mid=.5*(y0+y1);
   float thick=exp(-max(mid-74.,0.)*.018);
-  float f=1.-exp(-long_*.0062*thick*mix(.4,1.,smoothstep(10.,110.,long_)));
+  float f=1.-exp(-long_*.0062*thick*mix(.16,1.,smoothstep(18.,125.,long_)));
   float s=max(dot(way,discNight.xyz),0.);
   // Green near the ground, and warmer the more sun there is behind it.
   vec3 air=(shade*vec3(.135,.25,.205)+glow*vec3(.050,.055,.026)+glow*vec3(.34,.27,.13)*pow(s,4.))*(.7+.6*smoothstep(-.1,.35,way.y));

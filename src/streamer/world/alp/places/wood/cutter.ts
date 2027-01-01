@@ -45,7 +45,7 @@ export function piece(s: Sink, a: V3, b: V3, r: number, seed: number, moss = 0.3
   }
 }
 /** Split wood, a plank, a handle: \`f\` lies along it. */
-const plank = (s: Sink, f: Frame, half: V3, c: RGB): void => { const was = s.bevel; s.bevel = 0.08; box(s, f, half, c, ALP.split); s.bevel = was }
+const plank = (s: Sink, f: Frame, half: V3, c: RGB, stuff: number = ALP.split): void => { const was = s.bevel; s.bevel = 0.08; box(s, f, half, c, stuff); s.bevel = was }
 const along3 = (a: V3, b: V3, up: V3 = [0, 1, 0]): Frame => { const x = unit(sub(b, a)), z = unit(cross(x, up)); return { o: mix3(a, b, 0.5), x, y: cross(z, x), z } }
 
 function stack(site: Site): void {
@@ -59,7 +59,7 @@ function stack(site: Site): void {
     piece(s, [-208, Y + 1.7, -271], [-196.6, Y + 1.7, -266], 1.75, 91, 0.9)
     piece(s, [-203, Y + 1.5, -304], [-188, Y + 1.5, -309], 1.6, 97, 0.9)
   }, { solid: true, floor: 'wood', seen: 260 })
-  site.draw((s) => { for (const k of [-1, 1]) for (const q of [-1, 1]) { const o: V3 = [x + k * thick * 2.13, Y - 1, z + q * 5]; plank(s, along3(o, add(o, [k * 0.7, 7.5, 0]), [0, 0, 1]), [4.2, 0.42, 0.42], GREY) } }, { solid: true, floor: 'wood', seen: 260 })
+  site.draw((s) => { for (const k of [-1, 1]) for (const q of [-1, 1]) { const o: V3 = [x + k * thick * 2.13, Y - 1, z + q * 5]; plank(s, along3(o, add(o, [k * 0.7, 7.5, 0]), [0, 0, 1]), [4.2, 0.42, 0.42], GREY, ALP.beam) } }, { solid: true, floor: 'wood', seen: 260 })
 }
 function ramp(site: Site): void {
   const { from, to, wide } = RAMP, f = along3(from, to), half = Math.hypot(...sub(to, from)) / 2
@@ -67,7 +67,7 @@ function ramp(site: Site): void {
     for (const k of [-1, 1]) {
       // Each bends a little under what has been rolled up on it.
       const n = 8, w = wide / 4 - 0.07, on = (u: number): V3 => atIn(f, [(u - 0.5) * 2 * half, -0.28 - 0.5 * Math.sin(Math.PI * u) * (0.8 + 0.2 * k), k * (wide / 4 + 0.02)])
-      for (let i = 0; i < n; i++) plank(s, along3(on(i / n), on((i + 1) / n)), [half / n + 0.02, 0.26, w * (1 - 0.03 * dice(i + k * 9))], mix3(PALE, GREY, 0.45 + 0.35 * dice(i * 3 + k)))
+      for (let i = 0; i < n; i++) plank(s, along3(on(i / n), on((i + 1) / n)), [half / n + 0.02, 0.26, w * (1 - 0.03 * dice(i + k * 9))], mix3(PALE, GREY, 0.45 + 0.35 * dice(i * 3 + k)), ALP.board)
     }
     // What holds them in the middle.
     piece(s, [-196, Y + 2.35, -293], [-196, Y + 2.35, -283], 2.35, 63, 0.7)
@@ -132,10 +132,10 @@ function horse(site: Site): void {
   site.draw((s) => {
     for (const k of [-1, 1]) {
       const x = o[0] + k * 4.6
-      for (const e of [-1, 1]) plank(s, along3([x + 0.45 * e, o[1], o[2] - e * 5], [x + 0.45 * e, o[1] + 11.4, o[2] + e * 3.4], [1, 0, 0]), [6.05, 0.5, 0.55], mix3(GREY, PALE, 0.2))
-      plank(s, along3([x, o[1] + 3.2, o[2] - 3.3], [x, o[1] + 3.2, o[2] + 3.3]), [3.6, 0.3, 0.4], GREY)
+      for (const e of [-1, 1]) plank(s, along3([x + 0.45 * e, o[1], o[2] - e * 5], [x + 0.45 * e, o[1] + 11.4, o[2] + e * 3.4], [1, 0, 0]), [6.05, 0.5, 0.55], mix3(GREY, PALE, 0.2), ALP.beam)
+      plank(s, along3([x, o[1] + 3.2, o[2] - 3.3], [x, o[1] + 3.2, o[2] + 3.3]), [3.6, 0.3, 0.4], GREY, ALP.beam)
     }
-    plank(s, along3([o[0] - 6, o[1] + 6.6, o[2] + 0.2], [o[0] + 6, o[1] + 6.6, o[2] + 0.2]), [6, 0.36, 0.36], GREY)
+    plank(s, along3([o[0] - 6, o[1] + 6.6, o[2] + 0.2], [o[0] + 6, o[1] + 6.6, o[2] + 0.2]), [6, 0.36, 0.36], GREY, ALP.beam)
     piece(s, [o[0] - 9.5, o[1] + 9.6, o[2] - 0.2], [o[0] + 8, o[1] + 9.8, o[2] + 0.1], 1.75, 71, 0.3)
   }, { solid: true, floor: 'wood', seen: 420 })
 }

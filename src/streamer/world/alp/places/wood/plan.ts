@@ -9,12 +9,12 @@ const spruce = (x: number, z: number, r: number, high: number, lx = 0, lz = 0, r
 // (Its roots reach three and a half times as far as it is thick: from the middle of the round, and of any other way, keep twenty-two metres. places/alp/way.check.ts says who falls over one.)
 export const TRUNKS: readonly Trunk[] = [
   // Before the postcard's eye: one beside the round on the left, one near on the right, and then paler and paler into the depth.
-  spruce(-182, -136, 5, 252, -2, 1), spruce(-175, -192, 5.5, 268, 1, -2, 7), spruce(-229, -173, 4.7, 236, 2, 0), spruce(-240, -196, 5.3, 256, -1, 2, 7), spruce(-199, -226, 5.7, 272, 2, 1), spruce(-254, -218, 5.4, 262, 0, -2),
+  spruce(-182, -136, 5, 252, -2, 1), spruce(-175, -192, 5.5, 268, 1, -2, 7), spruce(-221, -166.5, 4.7, 236, 2, 0), spruce(-240, -196, 5.3, 256, -1, 2, 7), spruce(-199, -226, 5.7, 272, 2, 1), spruce(-254, -218, 5.4, 262, 0, -2),
   spruce(-266, -184, 4.8, 240, -2, 0), spruce(-280, -206, 5.4, 258, 1, 1), spruce(-286, -170, 4.6, 226, -3, 0, 5),
   // Up on the bank and behind it.
   spruce(-166, -234, 5.1, 250, 1, 2), spruce(-210, -251, 5.5, 262, -2, 0, 7), spruce(-256, -248, 5.9, 278, 1, -1, 7), spruce(-186, -262, 5.2, 254, 0, 2), spruce(-280, -246, 5.6, 266, -1, 0), spruce(-148, -212, 4.9, 244, 2, -1),
   // Round the wood cutter's place, and on towards the wall.
-  spruce(-256, -309, 5.5, 262), spruce(-162, -303, 5.3, 256, 2, 0), spruce(-272, -284, 5.8, 272, -2, 1), spruce(-200, -322, 5.6, 268), spruce(-136, -272, 4.8, 240, -2, 2), spruce(-128, -304, 5, 246), spruce(-292, -312, 5.7, 270, 1, 0),
+  spruce(-256, -309, 5.5, 262), spruce(-162, -303, 5.3, 256, 2, 0), spruce(-272, -284, 5.8, 272, -2, 1), spruce(-200, -322, 5.6, 268), spruce(-128, -304, 5, 246), spruce(-292, -312, 5.7, 270, 1, 0),
   spruce(-300, -238, 5.4, 258), spruce(-168, -332, 5.7, 276),
 ]
 
@@ -26,9 +26,9 @@ export const SOFT = 26
 /** Where the sun comes down between the crowns: what it falls on, and how wide it is there. Its foot stays where it is at every hour of the day; it only comes from somewhere else. */
 export const SHAFTS: readonly (readonly [x: number, y: number, z: number, r: number])[] = [
   // The fly agaric; beside the log; through the hole in it; the depth.
-  [-182, 73, -173.5, 4.6], [-216, 71.5, -186, 5.2], [-204.2, 73, -191.8, 2.7], [-250, 70, -190, 6],
+  [-182, 73, -173.5, 4.6], [-216, 71.5, -186, 5.2], [-204.2, 73, -191.8, 2.7], [-262, 70, -196, 6],
   // Where the ride goes into the log; the bank; under the roots, where somebody is at home; the ring.
-  [-223, 75, -216, 4.6], [-196, 84, -240, 5], [-258, 71, -206, 3.4], [-268, 70.5, -168, 4.2],
+  [-223, 75, -216, 4.6], [-196, 84, -240, 5], [-247, 72, -189, 3.6], [-241, 72, -162, 5.4],
   // Behind the web; two far ones that only give the wood its depth.
   [-172.8, 77.5, -210.7, 6], [-232, 84, -246, 5.5], [-276, 72, -226, 6.5], [-184, 80, -218, 3.6],
 ]
@@ -44,8 +44,10 @@ export const LOGBED = [74.6, 71.4] as const
 export const AGARIC: readonly [x: number, z: number] = [-182, -173.5]
 /** Where the wood cutter works: level ground, open to the west. */
 export const CLEARING = { x: -212, z: -287, y: 99.6, r: 31 } as const
+/** Under the roots of a spruce, by the bilberries: there the hedgehog's child wants to be. */
+export const HEDGEHOG = { x: -247.5, z: -187, yaw: -0.9 } as const
 /** The hill the ants have made of needles. */
-export const ANTHILL = { x: -266, z: -146, r: 10.5, high: 10 } as const
+export const ANTHILL = { x: -241, z: -163.5, r: 9.6, high: 9.2 } as const
 
 export const flat = (a: readonly [number, number], b: readonly [number, number]): number => Math.hypot(a[0] - b[0], a[1] - b[1])
 const along = (() => { const [a, b] = [LOG.from, LOG.to], l = flat(a, b); return { x: a[0], z: a[1], dx: (b[0] - a[0]) / l, dz: (b[1] - a[1]) / l, l } })()

@@ -43,14 +43,16 @@ export const ALP = {
   /** The scales of a spruce, and the moss on them: only on what alp/places/wood/bark.ts makes, for where a corner lies stands in its paint. */
   spruce: 82,
   /** A leaf, a petal, a fruit or a stalk seen from as near as he is: each point of it knows where on it it lies. Only by `sheet` and `corner` of alp/grown.ts. */
-  grown: 91,
-  /** Nothing but a shadow, of something so high up that one does not see it: it lies a hand above the ground. By places/rocks/eagle.ts. */
-  shade: 92,
+  grown: 83,
   /** The flesh and the skin of a mushroom; the leaves under its cap (blue in their paint is how near the rim they are); and the inside of a log that has been lying there for forty years (alp/places/wood/log.ts). */
-  fungus: 83, gill: 84, rot: 85,
+  fungus: 84, gill: 85, rot: 86,
   /** The wood cutter's (alp/places/wood/cutter.ts): the end of a trunk with its rings (in the paint: where on it, and how large it is), wood that was split or planed along its grain, sawdust, and a drop of resin with the sun in it. */
-  sawn: 86, split: 87, dust: 88, resin: 89,
+  sawn: 87, split: 88, dust: 89, resin: 90,
   /** The soft needles of a larch. */
-  tuft: 90,
+  tuft: 91,
+  /** Needles that somebody has piled up. */
+  duff: 92,
+  /** Nothing but a shadow, of something so high up that one does not see it: it lies a hand above the ground. By places/rocks/eagle.ts. */
+  shade: 93,
 } as const
 export type AlpStuff = keyof typeof ALP

@@ -111,5 +111,5 @@ export function mushroom(site: Site, id: string, kind: keyof typeof KINDS, x: nu
 export function mushrooms(site: Site): void {
   mushroom(site, 'agaric', 'agaric', ...AGARIC, 1.05)
   mushroom(site, 'agaric2', 'agaric', AGARIC[0] - 3.4, AGARIC[1] + 2.6, 0.52)
-  for (const [i, [x, z, k]] of ([[-170.5, -178.6, 0.95], [-174, -180.2, 0.62], [-211, -181.5, 1.08], [-214.6, -178.8, 0.8], [-236, -183.5, 1], [-243.5, -186, 0.85], [-198, -211, 1], [-257, -178, 0.9]] as const).entries()) mushroom(site, `boletus${i}`, 'boletus', x, z, k)
+  for (const [i, [x, z, k]] of ([[-170.5, -178.6, 0.95], [-174, -180.2, 0.62], [-213, -187.5, 1.08], [-216.6, -186, 0.8], [-231, -189.5, 1], [-234.5, -188, 0.72], [-198, -211, 1], [-256, -181.5, 0.9]] as const).entries()) mushroom(site, `boletus${i}`, 'boletus', x, z, k)
 }

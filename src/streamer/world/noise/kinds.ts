@@ -30,6 +30,9 @@ const KINDS: Record<string, readonly Part[]> = {
   imprint: [['sack', 1.5, 0.6], ['crump', 1, 0.8, 0.01]], through: [['box', 1.3, 0.7], ['box', 1, 0.9, 0.05], ['flap', 0.8, 0.8, 0.09], ['uhoh', 0.7, 1, 0.75]],
   // ---- the alp
   canRoll: [['can', 0.8, 0.45], ['thunder', 0.25, 1.9, 0.02]], canOut: [['can', 1.1, 0.6], ['whoosh', 0.8, 1.2, 0.03]], leafThrows: [['flap', 1, 0.7], ['boing', 0.45, 0.8, 0.03], ['whoosh', 0.8, 1.1, 0.06]], caw: [['creak', 1.1, 0.62], ['creak', 0.9, 0.58, 0.3]], drips: [['plop', 0.25, 1.9], ['plop', 0.2, 2.3, 0.09]], rustle: [['flap', 0.3, 1.9], ['hiss', 0.2, 1.7, 0.02]],
+  // (The wood: a mushroom, the larch that lets go, the web that has him, its drops, and how it lets him down; a cone from branch to branch and on the ground; the ants; the squirrel.)
+  mushroom: [['boing', 0.55, 0.8], ['plop', 0.5, 0.7, 0.02]], larch: [['creak', 1, 0.7], ['boing', 0.9, 0.55, 0.14], ['whoosh', 1.3, 0.9, 0.16]], web: [['boing', 0.8, 1.5], ['hiss', 0.3, 2, 0.02]], dew: [['drip', 0.5, 2.2], ['drip', 0.4, 2.6, 0.05], ['drip', 0.4, 2.4, 0.11], ['drip', 0.35, 2.9, 0.16], ['drip', 0.3, 2.7, 0.24], ['water', 0.3, 1.7, 0.1]],
+  lets: [['boing', 0.4, 1.9]], knock: [['tonk', 0.35, 0.9]], cone: [['sack', 0.7, 1.2], ['tonk', 0.5, 0.8, 0.02], ['tonk', 0.25, 0.9, 0.7]], ants: [['hiss', 0.14, 2.6]], squirrel: [['tk', 0.5, 1.4], ['tk', 0.5, 1.5, 0.09], ['tk', 0.45, 1.4, 0.17]],
   puffs: [['hiss', 0.22, 1.5], ['whoosh', 0.4, 1.8, 0.03], ['whoosh', 0.22, 0.8, 0.25]],
   // What those who live there do (alp/folk/); their voices are in alp/cast.ts.
   'frog-lands': [['plop', 0.7, 0.8]], trout: [['whoosh', 0.3, 1.6]],
