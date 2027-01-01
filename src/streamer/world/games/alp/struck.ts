@@ -5,7 +5,7 @@ import { along, holds } from '../../ride/frame'
 import type { Eye, Input, State, V3, Wheel, World } from '../../types'
 import type { Rules } from './state'
 import { lightAt } from '../../alp/hours'
-import { fits, VIEWS } from './views'
+import { fits, VIEWS, type View } from './views'
 
 // A bell rings for the first time, and for a moment one looks at nothing else: he and the bell in one picture, and behind them as much of the world as there is.
 //
@@ -124,19 +124,22 @@ function hides(w: World, o: V3, go: V3, it: V3, size: number, him: V3, [x, z]: r
   return walls * 0.5 + beside([it[0], it[1] - size * 0.05, it[2]], size * 0.56) + beside(him, 1.5) * 0.7 + Math.max(0, off(go) - 0.5) * 3
 }
 
-/** The two of them: as it comes, as it rings, and until he has laughed; and then slowly nearer. */
+const between = (p: V3, q: V3, k: number): V3 => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k]
+/** The two of them: as he comes, as it rings, and until he has laughed; and for that it goes nearer. */
 export function eye(r: Rules, s: State, w: World, own: Eye, shape: number): Eye | null {
-  const it = r.struck, t = it ? s.tick - it.tick : 0, view = it?.view && (it.held || t < STANDS) ? it.view : it?.held ? null : r.comes?.view ?? null, from = view?.at ?? (it?.held ? it.eye : null)
-  const id = it?.held || it?.view ? it.id : r.comes?.id, b = from && bellsOf(w).find((a) => a.bell.id === id)?.bell
+  const t = r.struck ? s.tick - r.struck.tick : 0, rung = r.struck && (r.struck.held || (r.struck.view && t < (r.struck.view.stands ?? STANDS))) ? r.struck : null, it = rung ?? r.comes, view = it?.view, from = view?.at ?? rung?.eye
+  const b = from && bellsOf(w).find((a) => a.bell.id === it!.id)?.bell
   if (!from || !b) return null
-  // And for the laugh it goes nearer.
-  const u = it?.held ? smooth((t - STILL) / NEARS) : 0, him: V3 = [s.ride.at[0], s.ride.at[1] + 2.1, s.ride.at[2]], to = (p: V3, q: V3, k: number): V3 => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k]
+  const { at } = s.ride, u = rung?.held ? smooth((t - STILL) / NEARS) : 0, him: V3 = [at[0], at[1] + 2.1, at[2]]
   // In an upright window there is no room for what was composed for a wide one: there it is the two of them, one over the other.
-  if (view && shape > UPRIGHT) {
-    const on: V3 = view.along ? [s.ride.at[0] - view.along[0], s.ride.at[1] - view.along[1], s.ride.at[2] - view.along[2]] : [0, 0, 0], with_ = (p: V3): V3 => [p[0] + on[0], p[1] + on[1], p[2] + on[2]]
-    return { ...holds({ ...own, at: to(with_(view.at), him, (view.nears ?? NEARER) * u), aim: to(with_(view.aim), him, 0.6 * u), wide: view.wide, up: [0, 1, 0], both: true, soft: 1.2, on: undefined }, along(s, 2), shape, INSIDE), takes: TAKES }
-  }
-  return { ...both(own, from, [[[s.ride.at[0], s.ride.at[1] + 1.9, s.ride.at[2]], 2.7], [middleOf(s, b), (b.size ?? 2.2) * 0.95]], shape, 1 - 0.1 * u), takes: TAKES }
+  if (!view || shape < UPRIGHT) return { ...both(own, from, [[[at[0], at[1] + 1.9, at[2]], 2.7], [middleOf(s, b), (b.size ?? 2.2) * 0.95]], shape, 1 - 0.1 * u), takes: TAKES }
+  const goes = view.round ? roundWith(view.round, at) : (p: V3): V3 => p
+  return { ...holds({ ...own, at: between(goes(view.at), him, (view.nears ?? NEARER) * u), aim: between(goes(view.aim), him, 0.6 * u), wide: view.wide, up: [0, 1, 0], both: true, soft: 1.2, on: undefined }, along(s, 2), shape, INSIDE), takes: TAKES }
+}
+/** Where a point is once he has gone so far round the other one. */
+function roundWith({ x, z, him }: NonNullable<View['round']>, at: V3): (p: V3) => V3 {
+  const a = Math.atan2(at[2] - z, at[0] - x) - Math.atan2(him[2] - z, him[0] - x), c = Math.cos(a), n = Math.sin(a)
+  return (p) => [x + (p[0] - x) * c - (p[2] - z) * n, p[1] + at[1] - him[1], z + (p[0] - x) * n + (p[2] - z) * c]
 }
 const UPRIGHT = 1.3
 /** So far from the middle of it he may come, 1 is its edge: as long as he is on his way to it, it turns with him for that. */
