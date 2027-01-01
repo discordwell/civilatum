@@ -6,7 +6,7 @@ import { newStage } from '../stage'
 import { alpHeard } from '.'
 
 /** What is seen and not heard, and what the ear knows without a list. */
-const SILENT = new Set(['bell', 'great', 'won', 'out', 'lift-lost'])
+const SILENT = new Set(['bell', 'bell-small', 'great', 'won', 'out', 'lift-lost', 'lift-there'])
 const world = fileURLToPath(new URL('../../', import.meta.url)), files = ['alp', 'games/alp'].flatMap((d) => readdirSync(world + d, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f)).map((f) => `${d}/${f}`))
 const s = newStage('wheel'), mem = memory(), said = new Map<string, string[]>()
 // The word is the second thing it is given: one, or one of two (`fast ? 'hen-stamps' : 'hen-steps'`).
