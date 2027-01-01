@@ -157,10 +157,6 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
     if (!was.on) now = null
     else if (eye && shows(eye, add(where(s), [0, 1, 0], s.fall ? 0 : 1.9), shape)) now = { lens: was.on, eye }
   }
-  const heart = add(where(s), [0, 1, 0], s.fall ? 0 : 1.9), see = sightOf(w, s)
-  if (now && now.lens !== 'game' && !s.held && !s.rail && (!shows(now.eye, heart, shape) || (past(see, heart, now.eye.at) < 1 && past(see, heart, own.at) === 1))) {
-    if ((out += Math.min(9, gone)) > LOSES / DT) [lost, now, out] = [now.lens, null, 0]
-  } else out = 0
   // Of several places the one from which one sees him.
   let pick: Lent['pick'] = null
   if (now?.eye.or && w.map.level) {
@@ -168,6 +164,10 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
     pick = { lens: now.lens, ...picks(w, s, all_.map((e) => e.at), was?.pick?.lens === now.lens && gone >= 0 && gone < 9 ? was.pick : null) }
     now = { ...now, eye: { ...first, ...all_[pick.i] } }
   }
+  const heart = add(where(s), [0, 1, 0], s.fall ? 0 : 1.9), see = sightOf(w, s)
+  if (now && now.lens !== 'game' && !s.held && !s.rail && (!shows(now.eye, heart, shape) || (past(see, heart, now.eye.at) < 1 && past(see, heart, own.at) === 1))) {
+    if ((out += Math.min(9, gone)) > LOSES / DT) [lost, now, out] = [now.lens, null, 0]
+  } else out = 0
   const to = framed(w, now?.eye ?? own, s, shape)
   const fresh = !was || gone < 0 || gone > 90
   let { since, blend, off } = fresh ? { since: 0, blend: 0, off: null as unknown as Apart } : was
@@ -181,7 +181,7 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
     if (off.round) blend = Math.max(GAME, blend) + (ROUND * Math.min(Math.PI, Math.abs(off.round.turn))) / Math.PI
   }
   // Where the horizon stays it takes the time it needs for that.
-  if (w.map.level && !fresh && blend && since === tick) blend = Math.max(blend, goesIn(was.last, to, off.round?.turn))
+  if (w.map.level && !fresh && blend && since === tick) blend = Math.max(blend, goesIn(was.last, to, off.round?.turn, (now?.lens ?? was.on) !== 'game' && !s.fall))
   // And none goes softly through the skin of the water.
   if (!fresh && drowned(w, s, was.last.at) !== drowned(w, s, to.at)) blend = 0
   // To where he hangs show.ts goes by itself, from what one saw last.

@@ -25,6 +25,8 @@ const CROWN = 0.2, IN = 0.4, LEAVES = -0.5
 const BACK = { by: 0.16, share: 0.85 }
 /** Ticks in which it goes, and comes back: longer than a tenth of a second nothing is half there, or it looks like glass (the letters of the title, 2026-12-31). After so many without a picture there is nothing to go on from. */
 const GOES = 5, LOST = 20
+/** On the alp, where it goes as glass does and is laid over the picture at the end (draw/still.ts, `panes`), in so many: a quarter of a second (two art directors, 2027-01-01: "goes out whole, in 0.25 s"). */
+export const SOFTLY = 15
 
 /** Whoever is out of his way in this picture and was drawn by hand: his light is not there either (cones.ts). Written by land/stage.ts. */
 export const outOfTheWay = new Set<string>()
@@ -89,16 +91,16 @@ export function inHisWay(f: Frame, mid: V3, half: V3, shot: Shot, whose: Whose =
 
 /** So many copies of a kind of things can be out of his way at once. */
 export const GOING = 14
-/** How far each thing the painter knows by a number or a name of its own has gone: within five ticks, and at once where there was no picture before this one. What has begun to go is gone before it comes back. */
+/** How far each thing the painter knows by a number or a name of its own has gone: within five ticks, or as many as one says, and at once where there was no picture before this one. What has begun to go is gone before it comes back. */
 export function goings() {
   const all = new Map<unknown, { u: number; is: boolean; goes: boolean; tick: number; picture: number }>()
   let shot: Shot | null = null, him: V3 = [0, 0, 0], now = -1e9, step = 0, picture = 0
   return {
     /** A new picture. Without somebody who has to stay in sight nothing goes. */
-    look(tick: number, seen: Shot) {
+    look(tick: number, seen: Shot, goes: number = GOES) {
       const since = tick - now
       picture++
-      step = since < 0 || since > LOST || seen.still ? 1 : since / GOES
+      step = since < 0 || since > LOST || seen.still ? 1 : since / goes
       shot = seen.on ? seen : null
       him = seen.on ?? him
       now = tick

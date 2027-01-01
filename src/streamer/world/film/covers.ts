@@ -7,7 +7,7 @@ import { cornersOf, STRIDE } from '../land/blocks'
 import { boxOf } from '../land/kept'
 import { lens } from '../land/lens'
 import { madeWay, seenOf } from '../draw/strip'
-import { boxOfOne, goings, whole, whoseIs, type Goings } from '../draw/way'
+import { boxOfOne, goings, SOFTLY, whole, whoseIs, type Goings } from '../draw/way'
 import { oneOf } from '../draw/troupe'
 import { room } from '../ride/careye'
 import { towerHigh } from '../ride/hats'
@@ -79,7 +79,7 @@ export function covers(w: World, game: Game<any>) {
   const scaled = (v: V3, k: number): V3 => [v[0] * k, v[1] * k, v[2] * k]
   return (s: State, eye: Eye, shape: number, free = false): Covered => {
     const shot = lens(eye, 1000 * shape, 1000), things: Thing[] = [], slab = slabOf(s), him = add(slab.foot, [0, 1.5, 0]), far = Math.hypot(...sub(him, eye.at))
-    goes.look(s.tick, shot)
+    goes.look(s.tick, shot, w.map.level ? SOFTLY : undefined)
     /** Somewhere between the two, or before the lens. */
     const between = (o: V3, r: number): boolean => Math.hypot(...sub(o, eye.at)) - r < far + PAST
     const copy = (id: string, key: unknown, prop: Prop, f: Frame, thing: () => Thing): void => {

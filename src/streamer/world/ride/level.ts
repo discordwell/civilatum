@@ -96,8 +96,10 @@ export function turned(from: V3, to: V3, most: number): V3 {
   const u = ((Math.sin(off - most) / Math.sin(off)) * b) / a, v = Math.sin(most) / Math.sin(off)
   return [from[0] * u + to[0] * v, from[1] * u + to[1] * v, from[2] * u + to[2] * v]
 }
-/** So many seconds it takes from one eye to another if it goes there softly and never turns faster than that. `round`: so far it goes round him on its way. */
-export const goesIn = (a: Eye, b: Eye, round = 0): number => (1.5 * Math.max(Math.abs(round), apart(sub(a.aim, a.at), sub(b.aim, b.at)))) / TURNS
+/** So many seconds it takes from one eye to another if it goes there softly and never turns faster than that. `round`: so far it goes round him on its way; `calmly`: about half as fast. */
+export const goesIn = (a: Eye, b: Eye, round = 0, calmly = false): number => (1.5 * Math.max(Math.abs(round), apart(sub(a.aim, a.at), sub(b.aim, b.at)))) / (calmly ? CALMLY : TURNS)
+/** As a place gives him back or takes him over nothing is in a hurry: from the snow to the cairn he had jumped from a third of the picture to two within four tenths of a second (an art director, 2027-01-01: "half as fast would do"). */
+const CALMLY = TURNS * 0.55
 /** Farther than this in one look, in metres, and farther for each tick of it, it is a cut, and there it may look anywhere. */
 const CUTS = [5, 2.6] as const
 const lasts = new WeakMap<State, { tick: number; eye: Eye; /** Where he was then. */ him: V3 }>(), where = (s: State): V3 => (s.fall ? s.fall.him.at : s.ride.at)

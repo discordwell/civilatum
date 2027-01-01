@@ -1,0 +1,51 @@
+import { expect, it } from 'vitest'
+import { box, WORLD } from '../../deadwatch/ending/mesh'
+import { buildNow } from '../land/build'
+import type { Eye, Input, Lens, MapDef, Site, State, V3, World } from '../types'
+import { create, step } from './engine'
+import { eyeOf } from './eye'
+import { park } from './park'
+
+// What two art directors would never let out of the house (2027-01-01): "the best moment of the ride ends in its worst picture", each time through one thing that stands between him and the lens.
+
+const field = (build: (site: Site) => void): World =>
+  buildNow({ ...park, id: 'free', half: 90, sea: null, land: () => 0, paint: () => ({ floor: 'grass' }), places: [], roads: [], waters: [], build, level: { grass: () => 0 }, start: { at: [0, 0, 0], yaw: 0 } } as MapDef)
+function ride(w: World, x: number, n: number, keys: (t: number, s: State) => Input, each: (e: Eye, s: State, t: number) => void): State {
+  const s = create(w, { seed: 1, ride: 'wheel', at: { at: [x, 0, 0], yaw: 0 } })
+  s.saves = 99
+  for (let t = 0; t < n; t++) { step(w, s, keys(t, s)); each(eyeOf(w, s), s, t) }
+  return s
+}
+const far = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+const look = (at: V3, s: State): Eye => ({ at, aim: [s.ride.at[0], 2, 0], up: [0, 1, 0], wide: 0.9 })
+const wall = (x: number, z: number, half: V3) => (site: Site): void => site.draw((o) => box(o, { ...WORLD, o: [x, half[1], z] }, half, [1, 1, 1]), { solid: true })
+
+// Off the neck of the ox: the eye behind him had only just been given back, whoever gets one keeps it for a second, and in that second it went through the animal's head.
+it('makes a cut that a place has set in the very moment for which it is set, and goes back with one', () => {
+  const w = field((site) => {
+    const lens = (id: string, from: number, to: number, blend: number, at: V3): Omit<Lens, 'id'> & { id: string } => ({ id, at: [(from + to) / 2, 5, 0], half: [(to - from) / 2, 20, 20], blend, eye: (s) => look(at, s) })
+    site.lens(lens('soft', -30, -10, 1, [-20, 4, -9]))
+    site.lens(lens('cut', -7, 10, 0, [0, 3, 12]))
+  })
+  let [late, soft, was]: [number, number, Eye | null] = [0, 0, null]
+  ride(w, -45, 620, () => ({ drive: 1 }), (e, s) => {
+    const x = s.ride.at[0]
+    if (x > -6.9 && x < 9.9 && far(e.at, [0, 3, 12]) > 0.5) late++
+    // On its way back it is nowhere in between.
+    if (was && x > 10.5 && x < 16 && far(e.at, was.at) > 1 && far(e.at, was.at) < 4) soft++
+    was = e
+  })
+  expect(late).toBeLessThan(3)
+  expect(soft).toBe(0)
+})
+
+it('takes of several places that one offers the one from which one sees him, and stays there', () => {
+  const at = (s: State, z: number): V3 => [s.ride.at[0], 3, z], w = field((site) => {
+    wall(0, 4, [14, 5, 0.3])(site)
+    site.lens({ id: 'two', at: [0, 5, 0], half: [12, 20, 20], blend: 0, eye: (s) => ({ ...look(at(s, 8), s), or: [{ at: at(s, -8), aim: [s.ride.at[0], 2, 0] }], both: true }) })
+  })
+  let [there, all] = [0, 0]
+  ride(w, -40, 620, () => ({ drive: 1 }), (e, s) => { if (Math.abs(s.ride.at[0]) < 11.5) { all++; if (far(e.at, at(s, -8)) < 0.5) there++ } })
+  expect(all).toBeGreaterThan(60)
+  expect(there / all).toBeGreaterThan(0.95)
+})

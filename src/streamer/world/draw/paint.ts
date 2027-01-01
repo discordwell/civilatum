@@ -33,7 +33,7 @@ import { ANYWHERE, begins, seenOf, strips } from './strip'
 import { FAR, OVER, PLAINER, type Counted, type Drawing, type Much } from './still'
 import { grows, middle } from './tufts'
 import type { Turn } from './turns'
-import { goings } from './way'
+import { goings, SOFTLY } from './way'
 
 /** Ticks after which the programs that can cut the world are made, where there is somebody who does that. */
 const READY = 300
@@ -797,7 +797,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.live.fill(live, hero, steadies)
     k.skin.fill(k.live.skins, k.live.otherSkins(), s.ride.kind === 'wheel' && !s.fall && !s.held ? s.ride.v / s.ride.radius : 0, style === 'alp' ? worn(w, s) : undefined)
     if (style === 'alp' && out('dirt')) k.stuck.follow(s)
-    goes.look(s.tick, shotOf(eye, view, width, height))
+    goes.look(s.tick, shotOf(eye, view, width, height), style === 'alp' ? SOFTLY : undefined)
     k.troupe.fill(k.live.ones, k.live.others(), { goes, view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2, blurs, waits: look.fine }, herdsOf(w, s))
     k.over.fill(look.over, shotOf(eye, view, width, height), view)
     // Only the programs with CUT know glass that stands in the world (isle/finale). The others stay as cheap as they are.
