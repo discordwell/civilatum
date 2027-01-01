@@ -80,6 +80,7 @@ void grown(){
   way/=max(far,.001);
   bool under_=dot(n,way)>0.;
   if(under_) n=-n;
+  vec3 n0_=n;
   float near_=1.-smoothstep(.02,.09,px), fine_=1.-smoothstep(.004,.02,px);
   float lift=under_?-1.:1.; // what is a furrow above is a ridge below
   // The way its own axes lie in the world, for whatever is drawn round and lies towards the sun.
@@ -213,9 +214,8 @@ void grown(){
     c*=.9+.12*s*near_+.26*(a.r-.5)+.16*(blotted(vec2(uv.x*1.7,uv.y*.6)+own_).g-.5);
   }else if(kind==EARTH_){
     // Dug earth: crumbs of every size, damp and dark between them, dry and pale on their backs. Here the points are metres of the ground.
-    // On a slope they go on down it, and on the side of a clod too.
-    vec3 up0=N/max(length(N),1e-5); up0*=up0.y<0.?-1.:1.;
-    vec2 g=P.xz-up0.xz*P.y, g2=mat2(.8,.6,-.6,.8)*g;
+    // And on the side of a clod they go on down it.
+    vec2 g=P.xz-(O.x<1e5?n0_.xz*(P.y-O.y):vec2(0.)), g2=mat2(.8,.6,-.6,.8)*g;
     vec3 e0=blotted(g/19.), e1=hilly(g2/3.1,vec3(.6,.4,0.)), e2=hilly(g/1.13+.3,vec3(0.,.5,.5)), e3=hilly(g2/.37,vec3(.5,0.,.5));
     float crumb=smoothstep(.34,.66,e2.z), grit=smoothstep(.36,.64,e3.z)*fine_, mid_=1.-smoothstep(.012,.05,px);
     ground_=vec3(e1.x*.8+e1.y*-.6,0.,e1.x*.6+e1.y*.8)/3.1*.3+vec3(e2.x,0.,e2.y)/1.13*.13*mid_+vec3(e3.x*.8+e3.y*-.6,0.,e3.x*.6+e3.y*.8)/.37*.022*fine_;
@@ -232,7 +232,7 @@ void grown(){
   }
   if(kind==FELT_){
     // An old coat: threads over and under each other, worn thin and pale where it is rubbed, with fluff on it.
-    vec2 w=q*vec2(23.,21.); float s=1.-smoothstep(.2,.5,max(fwidth(w.x),fwidth(w.y)));
+    vec2 w=q*vec2(41.,38.); float s=1.-smoothstep(.2,.5,max(fwidth(w.x),fwidth(w.y)));
     vec2 f=fract(w)-.5; float over=step(.5,fract((floor(w.x)+floor(w.y))*.5));
     float h=mix(1.-3.6*f.y*f.y,1.-3.6*f.x*f.x,over);
     c*=mix(1.,.72+.4*h,s);

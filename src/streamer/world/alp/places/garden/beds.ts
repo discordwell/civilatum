@@ -19,6 +19,8 @@ const heads = (seed: number, more: Omit<Salad, 'seed'> = {}): Prop => plant(`let
 const SALAD = [heads(1), heads(2, { red: 0.95 }), heads(3), heads(4, { red: 0.4 }), heads(5, { open: 0.8 })]
 const CABBAGE = several(3, (i) => plant(`cabbage ${i}`, (s, near) => cabbage(s, near, i + 1), 20, 60))
 const STOREY = several(8, (i) => plant(`beans ${i}`, (s, near) => storey(s, near, i + 1, i === 7 ? { many: 3, r: 0.26 } : { many: 9 + (i % 3), blooms: i % 2 ? 1 : 2, pods: i % 2 ? 2 : i % 3 ? 0 : 1, r: 0.26 }), 15, 42, 380))
+/** Where somebody picks: leaves on one side only. */
+const PICKED = several(3, (i) => plant(`picked ${i}`, (s, near) => storey(s, near, i + 31, { many: 7, open: 2.3, blooms: i ? 0 : 1, r: 0.26 }), 15, 42, 380))
 const BERRIES = several(4, (i) => plant(`strawberry ${i}`, (s, near) => strawberry(s, near, i + 1, 3 + (i % 3)), 13, 38))
 const CARROT = several(4, (i) => plant(`carrot ${i}`, (s, near) => carrot(s, near, i + 1), 13, 36))
 const ONION = several(4, (i) => plant(`onion ${i}`, (s, near) => onion(s, near, i + 1, 12.5 + 1.4 * i), 15, 46))
@@ -68,9 +70,8 @@ function beans(site: Site): void {
     for (let i = 0; i < many; i++) {
       const u = (i * 3 + 0.6 * site.dice()) / long, [x, y, z] = poleAt(s, side, u)
       // Below there are only stems, and from the second storey on it is a wood.
-      const p = STOREY[i < 1 ? 7 : (k++ + n) % 7]!
+      const picked = side > 0 && u * POLES.high > 6.5 && u * POLES.high < 17, p = i < 1 ? STOREY[7]! : picked ? PICKED[(i + n) % 3]! : STOREY[(k++ + n) % 7]!
       // Where the string runs along the outside they have been picked, and what grows there looks into the nave: else he went through a wood of leaves, and nobody saw him.
-      const picked = side > 0 && u * POLES.high > 7.5 && u * POLES.high < 15.2
       site.put(p, x, z, { y, abs: true, yaw: (side > 0 ? RIGHT : LEFT) + (picked ? Math.PI : 0) + (site.dice() - 0.5) * (picked ? 0.4 : 0.9), tilt: [0, picked ? -LEAN : LEAN], size: (picked ? 0.8 : 0.96) + 0.16 * site.dice() })
     }
   }
