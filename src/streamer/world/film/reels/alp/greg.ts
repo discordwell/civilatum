@@ -18,12 +18,12 @@ export const greg: Directed = {
     // So small is the one, and so large the other.
     { run: 'back', from: FROM, to: CUT, eye: (t, _k, shape): Eye => {
       const u = ease(t, 0, CUT - FROM)
-      return upright(shape) ? eye(on(mix(38.6, 37.2, u), 15, -23), on(4, 14.4, -1), 0.72) : eye(on(mix(30.6, 29, u), 15.5, mix(-26.6, -25.4, u)), on(1.6, 15.2, -1), 0.6)
+      return upright(shape) ? eye(on(mix(38.6, 37.2, u), 15, -23), on(4, 14.4, -1), 0.72) : eye(on(mix(30.6, 29, u), 15.5, mix(-26.6, -25.4, u)), on(4.4, 14.6, -1), 0.64)
     } },
     // Behind him, for from there one sees what he sees; and slowly nearer.
     { run: 'back', from: CUT, to: LAST, eye: (t, _k, shape): Eye => {
-      const u = ease(t, 30, LAST - CUT), a = mix3(on(-6.5, 21.6, -4.6), on(-2.9, 21, -3.9), u)
-      return upright(shape) ? eye(a, mix3(on(5, 20.2, 1.6), on(5, 20.2, 2.4), u), 1.04) : eye(a, mix3(on(5, 20.2, 2.2), on(5, 20.1, 3), u), 0.84)
+      const u = ease(t, 30, LAST - CUT), a = mix3(on(-6.5, 21.6, -4.6), on(-1.7, 21, -3.5), u)
+      return upright(shape) ? eye(a, mix3(on(5, 20.2, 1.6), on(5, 20.2, 2.4), u), 1.04) : eye(a, mix3(on(5, 20.2, 2.2), on(5.2, 20.1, 2.7), u), 0.84)
     } },
   ],
 }

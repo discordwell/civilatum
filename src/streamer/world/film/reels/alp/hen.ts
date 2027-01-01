@@ -9,13 +9,14 @@ const BACKS = 128, STOPS = 326, FLEES = 346
 const CLUCKS = 331, PECKS = 428, LIES = 468, UP = 566
 const keys = (s: State, i: number): Input => (i > BACKS && i < STOPS ? { drive: s.ride.v > -1.12 ? -0.5 : 0 } : i < FLEES ? (Math.abs(s.ride.v) > 0.2 ? { drive: -Math.sign(s.ride.v) } : {}) : { drive: 1 })
 
-const FROM = 22
+/** Late in the day the sun stands behind us, and one sees her eye. */
+const LATE = 0.56, FROM = 22
 /** Before him; and then it goes along with him as far as he flies, for from there one sees all three of them over him. */
 const AT: V3 = [-142.6, 23.3, 119], THERE: V3 = [-144, 23.6, 116]
 /** With one eye, and then with the other. */
 export const hen: Directed = {
   name: 'hen',
-  runs: { yard: { at: [-133.8, 118.8, 155, 22], play: 'alp', long: 800, seed: 1, meets: [['cluck', CLUCKS], ['cackle', CLUCKS + 33], ['peck', PECKS]], set: (s) => void Object.assign(s.game as Rules, { hour: 0, told: 0 }), keys: () => keys } },
+  runs: { yard: { at: [-133.8, 118.8, 155, 22], play: 'alp', long: 800, seed: 1, meets: [['cluck', CLUCKS], ['cackle', CLUCKS + 33], ['peck', PECKS]], set: (s) => void Object.assign(s.game as Rules, { hour: LATE, told: LATE }), keys: () => keys } },
   // He has his back to her, and looks at us. All of it is one picture, for everything is in when.
   takes: [{ run: 'yard', from: FROM, to: UP, eye(t, _k, shape) {
     const i = FROM + t, u = ease(i, BACKS, STOPS), v = ease(i, PECKS - 8, LIES + 4), up = upright(shape)
