@@ -11,18 +11,17 @@ import { ALP } from './stuff'
 
 /** One that is there three times, and never two of them in a row: its ring stands up, lies over to one side, or is gone. */
 type Shape = 0 | 1 | 2
-interface Stand { x: number; z: number; size: number; shape: Shape; yaw: number; /** How far it has sunk in on one side since somebody set it down. */ leans: readonly [pitch: number, roll: number]; /** What the weather has made of its tin. */ tint: RGB; /** It stands on a flat stone. */ stone?: true }
-const BARE: RGB = [1, 1, 1], RUSTY: RGB = [1.5, 0.98, 0.72], DULL: RGB = [1.25, 1.28, 1.3], SOOTY: RGB = [0.72, 0.7, 0.7]
-const stand = (x: number, z: number, size: number, shape: Shape, yaw: number, leans: Stand['leans'], tint: RGB, stone?: true): Stand => ({ x, z, size, shape, yaw, leans, tint, stone })
+interface Stand { x: number; z: number; size: number; shape: Shape; yaw: number; /** How far it has sunk in on one side since somebody set it down. */ leans: readonly [pitch: number, roll: number]; /** How dark the years have made it. */ tint: number; /** It stands on a flat stone. */ stone?: true }
+const stand = (x: number, z: number, size: number, shape: Shape, yaw: number, leans: Stand['leans'], tint: number, stone?: true): Stand => ({ x, z, size, shape, yaw, leans, tint, stone })
 /**
  * Beside the way from the cableway home, in the order in which they go on; the last one stands in the yard, and round it they all sit. Only where the way bends, where it goes down beside it, or where another one leaves it: every twenty metres
  * had been a street, and five of them in one picture (an art director, 2027-01-01). From each one sees the next, sixty metres at the most.
  */
 const STAND: readonly Stand[] = [
-  stand(247, -262, 1, 0, 0.4, [0.03, -0.05], BARE), stand(228, -318, 0.95, 1, 2.1, [-0.06, 0.07], RUSTY), stand(168, -322, 1.04, 0, 4.4, [0.08, 0.03], DULL), stand(140, -307, 0.93, 2, 1.2, [-0.03, -0.08], BARE),
-  stand(88, -278, 1.05, 1, 5.3, [0.05, 0.06], SOOTY), stand(64, -238, 0.96, 0, 3.1, [0.02, -0.03], RUSTY, true), stand(63, -196, 1.03, 2, 0.2, [0.07, 0.1], DULL), stand(38, -180, 0.94, 1, 4, [-0.09, 0.02], BARE),
-  stand(13, -142, 1.02, 0, 2.6, [0.04, 0.11], SOOTY), stand(46, -102, 0.97, 2, 5.9, [-0.05, -0.04], RUSTY), stand(78, -58, 1.05, 1, 1.7, [0.1, -0.03], BARE), stand(59, -8, 0.95, 0, 0.9, [-0.04, 0.08], DULL),
-  stand(67, 40, 1.01, 1, 3.5, [0.02, -0.1], RUSTY), stand(33, 70, 0.96, 0, 5, [-0.02, 0.03], BARE),
+  stand(247, -262, 1, 0, 0.4, [0.03, -0.05], 1), stand(228, -318, 0.95, 1, 2.1, [-0.06, 0.07], 1.08), stand(168, -322, 1.04, 0, 4.4, [0.08, 0.03], 1.16), stand(140, -307, 0.93, 2, 1.2, [-0.03, -0.08], 1),
+  stand(98, -285, 1.05, 1, 5.3, [0.05, 0.06], 0.82), stand(64, -238, 0.96, 0, 3.1, [0.02, -0.03], 1.08, true), stand(63, -196, 1.03, 2, 0.2, [0.07, 0.1], 1.16), stand(38, -180, 0.94, 1, 4, [-0.09, 0.02], 1),
+  stand(13, -142, 1.02, 0, 2.6, [0.04, 0.11], 0.82), stand(46, -102, 0.97, 2, 5.9, [-0.05, -0.04], 1.08), stand(78, -58, 1.05, 1, 1.7, [0.1, -0.03], 1), stand(59, -8, 0.95, 0, 0.9, [-0.04, 0.08], 1.16),
+  stand(67, 40, 1.01, 1, 3.5, [0.02, -0.1], 1.08), stand(33, 70, 0.96, 0, 5, [-0.02, 0.03], 1),
 ]
 /** The same without their size: low grass round each. (Not among the rocks: nothing is higher there, and at the foot of the snow it is brown.) */
 export const BESIDE: readonly (readonly [x: number, z: number])[] = STAND.filter(({ z }) => z > -285).map(({ x, z }) => [x, z])
@@ -41,12 +40,13 @@ function burns(s: State, i: number): number {
   return on * (0.93 + 0.05 * Math.sin(s.tick * 0.21 + i * 2.1) + 0.03 * Math.sin(s.tick * 0.53 + i))
 }
 
-const TIN: RGB = [0.16, 0.15, 0.15], WAX: RGB = [0.72, 0.66, 0.5]
+/** Of each shape: bare tin, rust, and tin that has gone dull. (As the tint of a whole lantern it had painted the candle too.) */
+const TINS: readonly RGB[] = [[0.16, 0.15, 0.15], [0.235, 0.155, 0.115], [0.2, 0.2, 0.205]], WAX: RGB = [0.72, 0.66, 0.5]
 /** How far the candle in each of them has burnt down: so high over its foot is the wick. */
 const WICK = [1.22, 1.06, 1.38] as const
 /** A stable lantern: a foot, a font, four wires, a chimney with holes in it, a ring to carry it by. Its glass one does not see: a stuff that only shines at its edges is not there yet. */
 const lantern = (shape: Shape, plain: boolean) => (s: Sink): void => {
-  const n = plain ? 8 : 20, ring = (y: number, r: number): Ring => ({ o: [0, y, 0], x: [1, 0, 0], z: [0, 0, 1], rx: r, rz: r }), skin = (rows: readonly (readonly [number, number])[], c: RGB, stuff: number, caps = true): void => tube(s, rows.map(([y, r]) => ring(y, r)), { c, stuff, segs: n, caps })
+  const TIN = TINS[shape]!, n = plain ? 8 : 20, ring = (y: number, r: number): Ring => ({ o: [0, y, 0], x: [1, 0, 0], z: [0, 0, 1], rx: r, rz: r }), skin = (rows: readonly (readonly [number, number])[], c: RGB, stuff: number, caps = true): void => tube(s, rows.map(([y, r]) => ring(y, r)), { c, stuff, segs: n, caps })
   skin([[0, 0.86], [0.1, 0.88], [0.18, 0.8], [0.5, 0.78], [0.62, 0.66], [0.7, 0.4], [0.86, 0.36]], TIN, ALP.tin)
   skin([[0.86, 0.22], [WICK[shape], 0.2]], WAX, ALP.skin)
   skin([[2.42, 0.5], [2.52, 0.62], [2.62, 0.6], [2.86, 0.38], [3.1, 0.36], [3.14, 0.46], [3.28, 0.4], [3.36, 0.1]], TIN, ALP.tin)
@@ -58,7 +58,7 @@ const lantern = (shape: Shape, plain: boolean) => (s: Sink): void => {
   const over = shape ? 1.78 : 0, [c, d] = [Math.cos(over), Math.sin(over)]
   tube(s, Array.from({ length: round + 1 }, (_, i) => { const a = (i / round) * Math.PI, [p, q] = [Math.cos(a), Math.sin(a)]; return { o: [p * 0.72, 2.6 + q * 1.35 * c, q * 1.35 * d], x: [p, q * c, q * d], z: [0, -d, c], rx: thick * 0.9, rz: thick * 0.9 } }), { c: TIN, stuff: ALP.iron, segs })
 }
-const LANTERNS: readonly Prop[] = ([0, 1, 2] as const).map((shape) => ({ id: `alp.lantern.${shape}`, draw: lantern(shape, false), far: lantern(shape, true), solid: (s) => tube(s, [{ o: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.86, rz: 0.86 }, { o: [0, 3.2, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.7, rz: 0.7 }], { c: TIN, segs: 8 }), floor: 'metal', seen: 420 }))
+const LANTERNS: readonly Prop[] = ([0, 1, 2] as const).map((shape) => ({ id: `alp.lantern.${shape}`, draw: lantern(shape, false), far: lantern(shape, true), solid: (s) => tube(s, [{ o: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.86, rz: 0.86 }, { o: [0, 3.2, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.7, rz: 0.7 }], { c: TINS[0]!, segs: 8 }), floor: 'metal', seen: 420 }))
 
 const flame = (sink: Sink, o: V3, k: number, much: number, t: number, seed: number): void => {
   const lick = 0.06 * Math.sin(t * 7 + seed) + 0.03 * Math.sin(t * 13 + seed * 2), rows: readonly (readonly [number, number, number])[] = [[0, 0.03, 0.5], [0.12, 0.13, 0.75], [0.28, 0.15, 1], [0.5, 0.1, 1], [0.74, 0.04, 0.9], [0.86, 0.005, 0.8]]
@@ -92,7 +92,7 @@ export function lanterns(site: Site): void {
   /** The wick of each: it leans as its lantern does. */
   const wicks = STAND.map(({ size, shape, yaw, leans: [pitch, roll] }, i) => add(at[i]!, turned([0, 0, 0], yaw, pitch, roll).y, (WICK[shape] + 0.02) * size))
   for (const [i, { x, z, size, shape, yaw, leans, tint, stone }] of STAND.entries()) {
-    site.put(LANTERNS[shape]!, x, z, { size, yaw, tilt: leans, tint, y: at[i]![1], abs: true })
+    site.put(LANTERNS[shape]!, x, z, { size, yaw, tilt: leans, tint: [tint, tint, tint], y: at[i]![1], abs: true })
     if (stone) site.draw((s) => rock(s, turned([x + 0.1, at[i]![1] - STONE[1] * 0.93, z], yaw + 1, leans[0], leans[1]), STONE, 77, { net: [18, 9], stuff: ALP.rock }), { solid: true, floor: 'stone', seen: 300 })
   }
   const lights = (s: State): Cone[] => {
