@@ -634,9 +634,7 @@ void main(){
   bool thin_=alp_==A_LEAF||alp_==A_PETAL;
   // Asked where the thing itself is, and not where each of its fibres looks: those lay in shadows of their own, as dark flecks.
   vec3 plain_=alp_>0?N/max(length(N),.00001):n;
-  // The sun stands low here: what it only grazes would throw stripes on itself; and in the picture of the shadows a thing is coarser than it is, so that the humps of snow, moss and earth lay under their own.
-  bool humps_=alp_==A_SNOW||alp_==A_MOSS||alp_==A_SOIL;
-  float sun=storm?1.:sunbeam(at+(thin_||humps_?key*(humps_?.4:.14):plain_*sizes.x*2.6*(1.-max(dot(plain_,key),0.))),thin_&&dot(plain_,key)<0.?-plain_:plain_);
+  float sun=storm?1.:sunbeam(thin_?at+key*.14:at,thin_&&dot(plain_,key)<0.?-plain_:plain_);
 #else
   float sun=storm?1.:sunbeam(at,stud.y<1.||stud.z<1.?vec3(0.,1.,0.):n)*stud.y;
 #endif

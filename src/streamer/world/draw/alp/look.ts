@@ -37,7 +37,8 @@ const ROWS: Readonly<Record<AlpStuff, Row>> = {
   fur: ['hair', 0.8, 'hair', 0.3, 'along', 1, 0.8, [0.06, 8, 1, 0.4]],
   horn: ['fibre', 1.4, 'fibre', 0.5, 'along', 0.4, 0.3, [0.6, 34, 0.2, 0.4]],
   eye: ['patina', 1, 'grit', 1, 'round', 0, 0, [1.6, 160, 0, 0.1]],
-  snow: ['grit', 5, 'grit', 1.6, 'round', 0.3, 0.55, [0.1, 16, 0.35, 0.5]],
+  // (Snow and ice that lie still are painted in high.ts: only what moves of them takes the light from here.)
+  snow: ['grit', 5, 'grit', 1.6, 'round', 0.05, 0.14, [0.1, 16, 0.35, 0.5]],
   ice: ['rock', 0.7, 'patina', 1, 'round', 0.14, 0.2, [1.2, 140, 0.25, 0.95]],
   shell: ['fibre', 1.1, 'grit', 0.5, 'along', 0.12, 0.14, [0.55, 38, 0.16, 0.5]],
   clay: ['patina', 1.6, 'grit', 0.8, 'round', 0.3, 0.45, [0.06, 9, 0.12, 0.03]],
@@ -170,7 +171,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     float out_=max(abs(o.x),abs(o.y));
     if(out_<.95&&N0.y<.8){
       // The picture from above ends somewhere: towards its edge nothing changes any more.
-      // And under a roof it shows the roof: there nobody knows how high one is, and the whole cellar had been green with moss (2026-12-31).
+      // And under a low roof it shows the roof: there nobody knows how high one is.
       float over_=p.y-textureLod(above,o*.5+.5,1.).a;
       foot_=mix(max(over_,0.),9.,max(smoothstep(.6,.94,out_),1.-smoothstep(-1.2,-.4,over_)));
     }
@@ -458,26 +459,12 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     float deep_=k==A_HIDE?.45:1.;
     c*=mix(1.-.42*deep_,1.+.2*deep_,smoothstep(.1,.85,t.b))*(1.+.4*fine*deep_)*(1.+.22*(mid.g-.5));
     open_*=mix(.55,1.,smoothstep(.05,.7,t.a));
-  }else if(k==A_SNOW){
-    // Old snow: it has thawed and frozen again. It is of grains, in hollows and ridges, blue wherever one looks into it, and the dust of the summer lies in its hollows.
-    float low_=smoothstep(.45,.7,big.r*.5+mid.r*.5);
-    c=c*vec3(.86,.91,.98)*(.97+.16*fine+.12*(t.b-.5));
-    c=mix(c,c*vec3(.74,.86,1.06),low_*.6);
-    c=mix(c,vec3(.5,.46,.41),.22*smoothstep(.55,.75,big.g*.5+mid.g*.5)*(.5+f.b));
-    open_*=1.-.3*low_;
-    vec3 h=whoIs(floor(q*21.));
-    // A grain here and there turns its face to us.
-    c=mix(c,vec3(1.5,1.5,1.6),.7*step(.972,h.x)*step(.8,fract(h.y+dot(way.xz,vec2(5.,3.))))*(1.-smoothstep(4.,12.,far)));
   }else if(k==A_DEW){
     // One sees through it, upside down: the sky lies at its foot and the ground at its top.
     float down_=smoothstep(-.7,.75,N0.y+.25*dot(way,vec3(0.,1.,0.)));
     // (Its colour is that of what it lies on.)
     c=mix(mix(vec3(.72,.82,.92),c*1.7,.6),c*c*.6,down_);
     c=mix(c,vec3(.06,.08,.05),.6*pow(1.-clamp(-dot(N0,way),0.,1.),2.)*down_);
-  }else if(k==A_ICE){
-    // Clear, with white threads and clouds in it: more light comes out of it than falls on it.
-    float white_=smoothstep(.5,.78,t.b*.5+mid.g*.55), e_=clamp(-dot(N0,way),0.,1.);
-    c=mix(c*mix(vec3(.66,.86,.92),vec3(.5,.74,.8),e_),vec3(.86,.93,.97),max(white_*.75,.7*(1.-smoothstep(.0,.05,abs(t.a-.42)))));
   }
   if(k!=A_BRASS&&k!=A_IRON&&k!=A_TIN) gleam=vec3(1.);
   if((k<=A_WALL||k==A_CLAY||k==A_TIN||k==A_IRON)&&splash>0.){
