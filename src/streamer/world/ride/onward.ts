@@ -134,7 +134,8 @@ export function onward(w: World, s: State, r: Wheel, key: Required<Input>, here:
   // The edge comes before everything else.
   if (!g || g.is === 'along') g = edgeAhead(w, s, r, near) ?? g
   if (g?.is === 'stops') {
-    if (r.v > 2.6) return goes(-1)
+    // And he leans back for it with all he has.
+    if (r.v > 2.6) { r.hurries = clamp((r.v - 1.6) / 4); return goes(-1) }
     if (r.peered === undefined || s.tick - r.peered > EDGE.again) {
       r.peered = s.tick
       s.act = { kind: 'peers', tick: s.tick }
