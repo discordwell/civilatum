@@ -32,8 +32,8 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   // Right before the lens the gaps between the tufts are the earth of a path, with its crumbs and cracks and what lies on them (floor.ts, land.ts): painted here they were a brown smear.
   // And so is the floor under high grass, where he rides on it: painted it was a blur right under his wheel (two art directors, 2027-01-01). What lies on it has a body (fallen.ts).
   float gap_=film.y>1.5?mix(smoothstep(-.02,.24,tuft+(fine.g-.5)*.3),1.,smoothstep(12.,30.,far)):1.;
-  // Nor is there moss under the last tufts before a path: as a green smear it crept out between them.
-  if(film.y>.5) gap_*=mix(smoothstep(.3,1.5,hem_)*(1.-stand_),1.,smoothstep(9.,24.,far));
+  // Nor is there moss under the last tufts before a path, or where the snow has only just gone: as a green smear it crept out between them.
+  if(film.y>.5) gap_*=mix(smoothstep(.3,1.5,hem_)*(1.-stand_)*(1.-.85*thawed(g)),1.,smoothstep(9.,24.,far));
   mat_*=gap_; lush_*=gap_;
   // Between the blades: moss where it is damp, straw, the dark.
   vec3 deep=mix(vec3(.33,.3,.15),vec3(.26,.35,.12),smoothstep(.3,.62,g.z+(fine.r-.5)*.5));

@@ -130,9 +130,9 @@ void main(){
   vec2 b2=textureLod(bed,((at+lay.x)/lay.y+.5)/lay.z,0.).xy;
   tall*=smoothstep(.62,.74,sqrt(max(1.-dot(b2,b2),0.)));
 #ifdef HIGH
-  // On the line to him a blade is gone or lies there whole, one in fourteen: cut down to a stub it had been a small leaf printed on the ground (an art director, 2027-01-01).
-  float die_=fract(k.z*37.1+k.y*11.7), down_=step(die_,.07)*smoothstep(.15,.7,seen.z);
-  tall*=(die_<.07?mix(1.,min(1.,2.8/tall),down_):1.-smoothstep(die_*.5,die_*.5+.3,seen.z))*smoothstep(.6,1.4+.17*tall,d);
+  // On the line to him a blade is gone or lies there whole, one in fourteen, and one in eight where his wheel has just been: cut down to a stub it had been a small leaf printed on the ground (an art director, 2027-01-01).
+  float die_=fract(k.z*37.1+k.y*11.7), share_=.07+.06*clamp(st.z,0.,1.), lies_=1.-smoothstep(share_-.008,share_,die_), down_=lies_*smoothstep(.15,.7,seen.z);
+  tall*=mix(1.-smoothstep(die_*.5,die_*.5+.3,seen.z),mix(1.,min(1.,2.8/tall),down_),lies_)*smoothstep(.6,1.4+.17*tall,d);
 #else
   tall*=mix(1.,.6,seen.z);
 #endif
