@@ -56,9 +56,12 @@ void main(){
   if(whose.x>.5&&whose.x<1.5) tall*=clamp(g.x/7.2,.55,1.3);
   float full=tall;
   if(room(at,y)<min(least_,1.2)) { none(); return; }
-  size*=mix(1.,whose.x>1.5?.8:.24,seen.z);
+  // (An ear goes altogether, here and before the lens: what was left of it lay on the floor under him as small leaves.)
+  bool ear_=whose.x>.5&&whose.x<1.5;
+  size*=ear_?1.-smoothstep(.1,.7,seen.z):mix(1.,whose.x>1.5?.8:.24,seen.z);
   // None of them stands right before the lens, for from a metre a daisy is as large as he is; and the nearer one is to it the lower it is, so that in the picture none reaches over the middle of his wheel: what is large and soft there stands in a lower corner. An ear is no beauty from so near, and goes.
-  size*=whose.x<.5?mix(.12,1.,smoothstep(2.2,9.,d)):whose.x<1.5?mix(.12,1.,smoothstep(3.,5.5+.5*tall,d)):smoothstep(.9,2.8,d);
+  size*=whose.x<.5?mix(.12,1.,smoothstep(2.2,9.,d)):ear_?smoothstep(3.,5.5+.5*tall,d):smoothstep(.9,2.8,d);
+  if(ear_&&size<.04) { none(); return; }
   if(whose.x<.5&&heart.w>.5) tall=mix(min(tall,max(1.5,eye.y-y+(mix(foot.y,heart.y,.35)-eye.y)*d/max(length(heart.xz-eye.xz),1.))),tall,smoothstep(5.,13.,d));
   tall*=(whose.x>1.5?1.:size)*opened;
   // But it floats on the turf there, and does not go down into it: blades had come through its petals.

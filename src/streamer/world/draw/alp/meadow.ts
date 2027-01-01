@@ -16,6 +16,7 @@ import { NOTHING, styled } from '../surface'
 import { tiles, type Field, type Reach } from '../tufts'
 import { BLADE_FRAGMENT, BLADE_VERTEX, HANDS } from './blades'
 import { BLOOM_FRAGMENT, BLOOM_VERTEX } from './bloom'
+import { FALLEN_SHADOW, FALLEN_VERTEX } from './fallen'
 import { FLIES, FLUFF_FRAGMENT, FLUFF_VERTEX, FLUFFS, parachute } from './fluff'
 import { RUNGS, TUFTS } from './glsl'
 import { SLOTS } from '../slots'
@@ -47,6 +48,9 @@ const TURF: readonly Rings[] = [
   [ring(0.32, 0, 6.5, 6, 1, 1.7, 0.4), ring(0.66, 5.2, 22, 5, 1, 3.4, 0.9), ring(1.6, 18, 60, 4, 1, 8, 1.9)],
   [ring(0.44, 0, 8, 5, 1, 2.2, 0.5), ring(1, 6.6, 30, 4, 1, 4.8, 1.2)],
 ]
+
+/** What has fallen in the high grass (fallen.ts), at the two best qualities: some fifty blades within two wheels of him. */
+const FALLEN: readonly (Ring | null)[] = [ring(2.1, 0, 24, 3, 9, 1, 2.4), ring(2.1, 0, 12, 3, 4, 1.2, 2.4), null, null]
 
 /** For each quality: up to how many metres the finest net of a plant is drawn (three wheels at the best, and the second six), the second and the last; and how many of them there are far off. */
 export const BLOOM: readonly { near: readonly [number, number, number]; far: number }[] = [
@@ -102,11 +106,12 @@ export interface Meadow {
 }
 
 export function meadow(gl: GL): Meadow {
-  let made: { turf: Pass; high: Pass; bloom: Pass; fluff: Pass; darkHigh: Pass; darkBloom: Pass } | null = null
+  let made: { turf: Pass; high: Pass; bloom: Pass; fluff: Pass; fallen: Pass; casts: Pass; darkHigh: Pass; darkBloom: Pass } | null = null
   const programs = () => made ??= {
     turf: pass(gl, BLADE_VERTEX, BLADE_FRAGMENT, [...styled('alp'), 'TURF']), high: pass(gl, BLADE_VERTEX, BLADE_FRAGMENT, [...styled('alp'), 'HIGH']), bloom: pass(gl, BLOOM_VERTEX, BLOOM_FRAGMENT, [...styled('alp'), 'BLOOM']),
     darkHigh: pass(gl, BLADE_VERTEX, NOTHING, [...styled('alp'), 'HIGH', 'DARK']), darkBloom: pass(gl, BLOOM_VERTEX, NOTHING, [...styled('alp'), 'BLOOM', 'DARK']),
     fluff: pass(gl, FLUFF_VERTEX, FLUFF_FRAGMENT, [...styled('alp'), 'FLUFF']),
+    fallen: pass(gl, FALLEN_VERTEX, BLADE_FRAGMENT, [...styled('alp'), 'FALLEN']), casts: pass(gl, FALLEN_VERTEX, FALLEN_SHADOW, [...styled('alp'), 'FALLEN', 'CASTS']),
   }
   const springs = stir(gl)
   // What comes up at no door is open.
@@ -520,7 +525,7 @@ export function meadow(gl: GL): Meadow {
     },
     draw(w, begin, view, level, cover, cost, was, hides = null) {
       if (!tex) return
-      const { turf, high, bloom, fluff } = programs()
+      const { turf, high, bloom, fluff, fallen, casts } = programs()
       const ready = (p: Pass): void => {
         begin(p)
         me.bind(p)
@@ -533,10 +538,36 @@ export function meadow(gl: GL): Meadow {
         gl.uniform4f(p.at('shape'), r.broad, r.tall, r.many, r.round)
         return tuft(r.blades, r.bent)
       }
+      const see = planes(view.vp)
+      // First what lies on the earth, for the rest stands over it: the shadows take from the ground's light, and leave alone what the picture knows of it.
+      const lies = FALLEN[level]
+      if (lies) {
+        const old = (x0: number, z0: number, x1: number, z1: number): boolean => inside(most, 0, x0, z0, x1, z1, Math.max, 0) > (1.2 / MOST) * 255 || inside(most, 2, x0, z0, x1, z1, Math.max, 0) > 0.84 * 255
+        for (const p of [casts, fallen]) {
+          ready(p)
+          if (p === casts) {
+            gl.enable(gl.BLEND)
+            gl.blendFunc(gl.ZERO, gl.SRC_COLOR)
+            gl.colorMask(true, true, true, false)
+            gl.depthMask(false)
+            gl.enable(gl.POLYGON_OFFSET_FILL)
+            gl.polygonOffset(-1, -2)
+          }
+          const one = shaped(p, lies, 0)
+          gl.bindVertexArray(one.vao)
+          rows(p, view, see, hides, lies, one.n, cost, old)
+          if (p === casts) {
+            gl.disable(gl.POLYGON_OFFSET_FILL)
+            gl.depthMask(true)
+            gl.colorMask(true, true, true, true)
+            gl.disable(gl.BLEND)
+          }
+        }
+        was('what has fallen')
+      }
       ready(high)
       for (const [i, r] of HIGH[level]!.entries()) if (sheaves[i]!.n) many(shaped(high, r, i), sheaves[i]!, cost)
       was('high grass')
-      const see = planes(view.vp)
       ready(turf)
       for (const [i, r] of TURF[level]!.entries()) {
         const one = shaped(turf, r, i)

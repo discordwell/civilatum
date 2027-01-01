@@ -41,10 +41,12 @@ float handed(float d, float own){
   if(d<ring.y*k||(ring.w<.5&&d>=ring.z*k)) return 0.;
   return ring.w<.5?1.:1.-smoothstep(ring.z*(.62+.3*own),ring.z*(.74+.3*own),d);
 }
+/** How high the land lies there as it is drawn, on the one or the other triangle of a square (ground.ts): what lies flat on it would else be half buried or hang over it. */
 float ground(vec2 p){
   vec2 g=clamp((p+lay.x)/lay.y,vec2(0.),vec2(lay.z-1.001)), u=fract(g);
   ivec2 i=ivec2(g);
-  return mix(mix(texelFetch(heights,i,0).r,texelFetch(heights,i+ivec2(1,0),0).r,u.x),mix(texelFetch(heights,i+ivec2(0,1),0).r,texelFetch(heights,i+ivec2(1,1),0).r,u.x),u.y);
+  float a=texelFetch(heights,i,0).r, c=texelFetch(heights,i+ivec2(1,1),0).r, b=texelFetch(heights,i+(u.x>u.y?ivec2(1,0):ivec2(0,1)),0).r;
+  return u.x>u.y?a+(b-a)*u.x+(c-b)*u.y:a+(b-a)*u.y+(c-b)*u.x;
 }
 /** How high it may be there: not through what lies on it. */
 float room(vec2 p, float y){
@@ -108,10 +110,10 @@ void main(){
   bends=.25+.75*k.x*k.x+.25*over;
 #else
   // Under a stand there is none of it but at its edge. And towards the path it thins out in bays.
-  float worn=smoothstep(-.9,.9,g.w+2.1*smoothstep(.42,.7,small.r*.6+textureLod(marks,vec3(at/17.,${BLOTS}.),0.).g*.4)+(small.g-.5)*2.4+(small.b-.5)*1.2);
+  float hem_=g.w+2.1*smoothstep(.42,.7,small.r*.6+textureLod(marks,vec3(at/17.,${BLOTS}.),0.).g*.4)+(small.g-.5)*2.4+(small.b-.5)*1.2, worn=smoothstep(-.9,.9,hem_);
   // Where there is little of it whole tufts are missing, and not blades out of each: a blade alone on the bare path looked like litter.
   float tuft=tufty(at);
-  if(g.y*worn*shape.z*(.62+.7*tuft)<k.z*.3+.7*fract(r.z*7.3+r.w*3.1)||g.x>3.6+k.x) { none(); return; }
+  if(hem_<-.1||g.y*worn*shape.z*(.62+.7*tuft)<k.z*.3+.7*fract(r.z*7.3+r.w*3.1)||g.x>3.6+k.x) { none(); return; }
   tall=min(g.x,1.05)*mix(.6,1.15,k.w*k.w*.7+.3*r.w)*mix(.6,1.,worn)*rises(tuft);
   broad=mix(.022,.046,k.x);
   bends=.25+.85*k.y*k.y;
@@ -128,7 +130,9 @@ void main(){
   vec2 b2=textureLod(bed,((at+lay.x)/lay.y+.5)/lay.z,0.).xy;
   tall*=smoothstep(.62,.74,sqrt(max(1.-dot(b2,b2),0.)));
 #ifdef HIGH
-  tall*=mix(1.,.16,seen.z)*smoothstep(.6,1.4+.17*tall,d);
+  // On the line to him a blade is gone or lies there whole, one in fourteen: cut down to a stub it had been a small leaf printed on the ground (an art director, 2027-01-01).
+  float die_=fract(k.z*37.1+k.y*11.7), down_=step(die_,.07)*smoothstep(.15,.7,seen.z);
+  tall*=(die_<.07?mix(1.,min(1.,2.8/tall),down_):1.-smoothstep(die_*.5,die_*.5+.3,seen.z))*smoothstep(.6,1.4+.17*tall,d);
 #else
   tall*=mix(1.,.6,seen.z);
 #endif
@@ -138,19 +142,24 @@ void main(){
   vec2 way=vec2(cos(turn),sin(turn));
   vec2 wind=blown(at,k.w)+rung_(at);
   float flat_=clamp(st.z,0.,1.)*.93;
-#ifndef HIGH
+#ifdef HIGH
+  flat_=max(flat_,.95*down_);
+#else
   flat_=max(flat_,old_*mix(.72,.94,k.y));
 #endif
   // What stands right beside the lens leans away from it, or its tips hang into the picture from above.
   vec2 push=st.xy*1.25+seen.xy*.9+(at-eye.xz)/max(d,.3)*(1.-smoothstep(1.,5.,d))*.75;
 #ifdef HIGH
-  vec2 lean=way*(.07+.2*k.z)+wind*.62+push;
+  // (What lies there lies criss-cross.)
+  vec2 lean=mix(way*(.07+.2*k.z)+wind*.62+push,vec2(cos(k.w*41.),sin(k.w*41.)),down_);
 #else
   // (That lies every way, and more of it down the slope.)
   vec2 lean=way*mix(.32,.8,old_)+wind*.5*(1.-old_)+push*.8+b2*1.1*old_;
   // Where a path begins it hangs over its edge, tuft by tuft: nothing holds it up on that side.
-  float hangs_=(1.-smoothstep(-.4,1.1,g.w))*smoothstep(.35,.8,r.w);
-  if(hangs_>0.) lean+=vec2(g.w-sown(at+vec2(.7,0.)).w,g.w-sown(at+vec2(0.,.7)).w)*1.5*hangs_;
+  // So far it leans out: ten to twenty-five degrees over the ground, and longer than the rest of it, for nobody mows there.
+  float hangs_=(1.-smoothstep(.5,1.7,hem_))*(1.-smoothstep(1.2,2.6,g.w))*smoothstep(.1,.4,r.w)*step(k.x,.8);
+  vec2 off_way=vec2(0.);
+  if(hangs_>0.){ off_way=vec2(g.w-sown(at+vec2(.7,0.)).w,g.w-sown(at+vec2(0.,.7)).w); off_way*=hangs_/max(length(off_way),.15); tall*=1.+hangs_*(.35+1.1*k.y); }
 #endif
   lean/=max(1.,length(lean)*.72);
   // All that moves it and its own weight bend it one way together: it stands in one plane, as a blade does.
@@ -159,10 +168,15 @@ void main(){
   bent/=much;
   // Where it is pressed down it leans from its foot on, and keeps its length.
   from_=mix(from_,1.52,flat_);
+#ifndef HIGH
+  if(hangs_>0.){ bent=normalize(mix(bent,off_way+bent*.35,clamp(hangs_*1.4,0.,1.))+1e-4); from_=mix(from_,max(from_,mix(.95,1.2,k.w)),hangs_); more=mix(more,min(more,.4),hangs_); }
+#endif
   more*=1.-flat_;
 #ifdef HIGH
   // A blade that stands beside the line to him and hangs over it lies down as a whole: from joint to joint it is longer than he is broad.
-  tall*=mix(1.,.14,max(sight(at+bent*arched(from_,more,1.).x*tall).z,max(sight(at+bent*arched(from_,more,.62).x*tall).z,sight(at+bent*arched(from_,more,.3).x*tall).z)));
+  // (Or is not there, as above.)
+  tall*=1.-(1.-flat_)*smoothstep(0.,.8,max(sight(at+bent*arched(from_,more,1.).x*tall).z,max(sight(at+bent*arched(from_,more,.62).x*tall).z,sight(at+bent*arched(from_,more,.3).x*tall).z)));
+  if(tall<.3) { none(); return; }
 #endif
   // And whatever of it is still over that line lowers all of it, and never single corners: pressed down one by one they had been knees.
   float lower=1.;
@@ -194,6 +208,8 @@ void main(){
   // Where a pixel has one sample (../steady.ts) half a blade is never less than what none of them can miss, but at its very tip: far stalks had been rows of dots.
   float w=again.z>.5?max(broad*shape.x*slim,px*.71*min((1.-up)*7.,1.)):max(broad*shape.x,px*.62)*slim;
   vec3 P=vec3(at.x+out_.x,y-.03+high,at.y+out_.y)+S*side*w*.5;
+  // What lies on the ground goes up and down with it, and one over the other.
+  if(flat_>.3) P.y=mix(P.y,ground(P.xz)+.03+.14*fract(k.z*5.3+r.w*7.7)*up*(1.3-up)+.25*high,smoothstep(.3,.85,flat_));
 #ifdef DARK
   P_u=N_v=S_s=C_a=vec4(0.); own_=vec2(0.);
   gl_Position=vp*vec4(P,1.);
@@ -291,6 +307,7 @@ void main(){
   }
   vec3 l=lin(c), t=sieved(l);
   vec3 lit=leafed(l,t,n,way,S_s.w,C_a.a,mix(.95,.6,rib*near_),.16);
+#ifndef FALLEN
   // Dew: here and there a drop hangs on it, and in one of them stands the sun.
   if(far<16.){
     float at=u*own_.x*3.1+own_.y, id=floor(at);
@@ -305,9 +322,12 @@ void main(){
       lit=mix(lit,drop,in_*(1.-smoothstep(9.,16.,far)));
     }
   }
+#endif
 #ifdef TURF
   // Far off a blade goes less than a point with the wind: where it was one knows, as of the ground it stands on, and it need not be new in each picture (steady.ts). Without that the slopes shimmered. One by one, or there would be a line.
   float still_=step(24.+22.*fract(own_.y*.37),far);
+#elif defined(FALLEN)
+  const float still_=1.;
 #else
   const float still_=0.;
 #endif

@@ -129,7 +129,8 @@ void main(){
   vec4 grown_;
   vec3 bare_=other==${EARTH}?beside:mix(vec3(.5,.41,.31),LOAM,.6);
   c=sward(c,id,bare_,P.xz,far,px,big,mid,mat_,grown_);
-  bare_=chilled(bare_,grown_);
+  // (Towards a path it has the colour of that, or there is a line between the two.)
+  bare_=mix(bare_,chilled(bare_,grown_),other==${EARTH}?smoothstep(0.,1.6,edge):1.);
   bool thin_=turf&&mat_<.6, ground_=!turf||thin_;
   vec3 sward_=c;
   // Earth drinks the rain: it gets dark of it and holds little of the sky.
@@ -168,7 +169,7 @@ void main(){
     float inset_=thin_?0.:(way_.x*255.-${INSIDE.edge}.)/${INSIDE.steps}., over_brook=way_.y>.002?P.y+${LEVEL.below}.-way_.y*${(255 / LEVEL.steps).toFixed(1)}:99., water_=0., thaws=thin_||id==${EARTH}?thawed(grown_):0.;
     if(thin_) c=bare_;
     // Beside the path gathers what wheels and rain have pushed out of it: crumbs and gravel, half a wheel wide and nowhere as wide as a step further on.
-    float rim_=max(below_,max(smoothstep(-1.9,-.5,grown_.w+3.2*(mid.b-.5)+1.8*(mid.g-.5)),smoothstep(0.,.2,lush_)));
+    float rim_=max(below_,max(smoothstep(-1.9,-.5,grown_.w+3.2*(mid.b-.5)+1.8*(mid.g-.5)),smoothstep(0.,.2,lush_))*(1.-.9*stand_));
     alpineFloor(thin_?${EARTH}:id,P.xz,P,way,far,edge,inset_,rim_,over_brook,clamp(b.a+.7*thaws,-1.,1.),big,mid,n,c,how,openA,beamA,water_);
     c*=over_;
     if(far<60.&&thaws>0.){
@@ -192,29 +193,14 @@ void main(){
     gloss=max(gloss,.62*water_);
     sheen=water_*water_;
   }
-  // Old grass that lies: where snow has pressed it, in tufts, with earth and the first green between them, for as one sheet it was a mat; and where the turf ends. There it lies down, yellow, stalk over stalk, before the last of them lie singly on the crumbs. (Farther in, between two tufts, hardly any: there it was army cloth.)
-  float old_=turf?thawed(grown_)*mat_*(.3+.7*smoothstep(.36,.56,mid.g*.6+mid.b*.4)):0.;
-  float lie_=id==${ROCK}?0.:max(old_,max(smoothstep(.01,.42,lush_),smoothstep(-1.3,.1,hem_)*smoothstep(0.,.3,grown_.y)*.8)*(1.-turf_)*(1.-.8*smoothstep(.2,1.3,hem_)))*(1.-smoothstep(30.,64.,far))*(1.-smoothstep(.05,.4,sheen));
-  if(lie_>.01){
-    // Each tuft its own way, and nearly that of the one beside it. (All of it one way was a doormat, each any way a herringbone; each point by its own slope, or bent by a stroke, marbled paper.)
-    vec2 tuft_=floor(P.xz*.8+(mid.gb-.5)*4.);
-    float turn_=2.2*sin(tuft_.x*.5+1.7*sin(tuft_.y*.37))+1.5*whoIs(tuft_).x;
-    mat2 R_=mat2(cos(turn_),sin(turn_),-sin(turn_),cos(turn_));
-    vec2 q_=R_*P.xz, qx_=R_*dFdx(P.xz), qy_=R_*dFdy(P.xz);
-    vec4 w_=alps(T_STRAW,q_,qx_,qy_,.6);
-    float at_=mix(.9,.04,lie_), hay_=smoothstep(at_,at_+.1,w_.a);
-    vec3 hue_=mix(mix(vec3(.44,.37,.22),vec3(.7,.61,.39),w_.b),mix(vec3(.28,.33,.13),vec3(.48,.52,.22),w_.b),(1.-thawed(grown_))*.75*smoothstep(.25,.8,lie_+.9*(mid.b-.5)));
-    // What lies under the next one is dark.
-    c=mix(c*(1.-.3*smoothstep(at_-.2,at_,w_.a)*smoothstep(.05,.4,lie_)),hue_,hay_);
-    n=normalize(mix(n,tilted(n,leans(w_,T_STRAW)*.65,qx_,qy_,dFdx(P),dFdy(P)),hay_));
-    how*=1.-hay_;
-  }
   c=lin(c);
   // Grass throws its shadow far over the path, for the sun stands low.
   float sun=sunbeam(P,n)*beam*stemmy(P,flecks(P.xz,through_(P.xz,.05,b.xy)))*beamA;
   vec4 r=about(P,n);
   r.rgb=mix(vec3(bright(r.rgb)),r.rgb,mix(.55,.68,alpBack.x));
   r*=openA;
+  // The sky that gets down to the floor of a stand has been through its blades, and is not blue any more (as in leafed, blades.ts).
+  c*=mix(vec3(1.),vec3(1.22,1.,.66),stand_*(1.-sun)*(1.-turf_));
   vec3 lit=painted(c,n,sun,r,turf?.35:how.w);
   // What of the world lies in it: in the ground itself, and in the water on it, which is smoother. In a loop, or the sky stood here twice.
   vec3 wet_=reflect(way,normalize(vec3((mid.g-.5)*.12,1.,(mid.b-.5)*.12))), shows[2]=vec3[2](vec3(0.),vec3(0.));

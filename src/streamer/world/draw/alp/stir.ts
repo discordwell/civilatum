@@ -7,9 +7,9 @@ import { bindTexture, openTexture, type GL, type Pass } from '../gpu'
 /** Points on a side, and metres from one to the next. The square goes round and round under the whole map. */
 const DOTS = 96, STEP = 0.5
 /** How stiff a spot is, how soon it comes to rest, and in how many seconds what lies flat has got up by two thirds. */
-const STIFF = 26, DAMP = 1.9, RISES = 2.6
-/** Metres round his wheel in which it is pushed, and in which it lies flat. */
-const PUSH = 2.3, FLAT = 0.95
+const STIFF = 26, DAMP = 1.9, RISES = 6
+/** Metres round his wheel in which it is pushed, and in which it lies flat: a track as wide as his cheese. */
+const PUSH = 2.3, FLAT = 1.05
 /** Ticks made up for at once, at the most: whoever looks again after a minute sees what the last second has done. */
 const MOST = 90
 const DT = 1 / 60
