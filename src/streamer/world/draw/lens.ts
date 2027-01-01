@@ -23,7 +23,6 @@ export interface Lens {
   touches?: boolean
 }
 
-
 export const rays = ({ right, up, ahead, wide, high, off = [0, 0] }: View): number[] => [...mul(right, wide), ...mul(up, high), ...sub(ahead, add(mul(right, wide * off[0]), mul(up, high * off[1])))]
 
 export function lens(gl: GL) {
