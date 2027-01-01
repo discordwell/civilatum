@@ -69,7 +69,7 @@ const dew: Actor<DewMe> = {
 /** Which way each looks, and how fast it turns. */
 interface SunMe { yaw: number[]; v: number[]; rang: number }
 /** One stands up to the sun, the other is older and heavy with seeds, and no longer turns all the way. */
-const RESTS = [{ yaw: AHEAD, nods: -0.08, size: 0.94 }, { yaw: AHEAD - 0.62, nods: -0.5, size: 1.04 }] as const
+const RESTS = [{ yaw: AHEAD, nods: -0.08, size: 0.94 }, { yaw: AHEAD - 1.05, nods: -0.85, size: 1.12 }] as const
 const sunflowers: Actor<SunMe> = {
   id: 'garden.suns', at: put(45, 0), wakes: 220, seen: 700,
   begin: () => ({ yaw: SUNFLOWERS.map((_, i) => RESTS[i]!.yaw), v: SUNFLOWERS.map(() => 0), rang: 0 }),
