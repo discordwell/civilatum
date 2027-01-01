@@ -34,18 +34,19 @@ export interface Lies {
 }
 /** All eighteen, and who left them there. */
 export const LIE: readonly Lies[] = [
-  // The yard: she had been mending on the bench. The walnuts are from the winter. Somebody has eaten his bread on the balcony and gone when it began to rain.
+  // The yard: she had been mending on the bench. Out of a full basket a strawberry falls. Somebody has eaten his bread on the balcony and gone when it began to rain.
+  // (What lies on the yard's path he wears on most of the ride: something red, which one knows at the size of a stamp. The walnut had been brown on a brown mouse: the lead, 2027-01-01.)
   { hat: 'thimble', at: [-20.4, 54.3], y: 29.46, yaw: 0.8, tips: [0.06, 1.69], deep: 0.01, leaf: null },
-  { hat: 'walnut', at: [39, 97], yaw: 2.2, tips: [0.16, -0.12], deep: 0.05, leaf: 'dry' },
+  { hat: 'strawberry', at: [39, 97], yaw: 2.2, tips: [0.62, 0.25], deep: 0.05, leaf: 'green' },
   { hat: 'gruyere', at: [12.6, 52], y: 46.05, yaw: 0.9, tips: [0, 1.57], deep: 0, leaf: null },
   // The ridge, out over the clouds: a jackdaw has carried it up, and then it was too large for her nest.
   { hat: 'felt', at: [0, 60.6], y: 89.6, yaw: 2.5, tips: [0.06, 0.1], deep: 0.01, leaf: null },
   // The edge: they had sat here with a bottle, and looked.
   { hat: 'cork', at: [6.5, 192.5], yaw: 0.25, tips: [1.56, 0.1], deep: 0.06, leaf: 'green' },
   { hat: 'daisies', at: [1, 149], yaw: 0, tips: [0.1, -0.16], deep: 0, leaf: null },
-  // The garden.
+  // The garden; the walnuts are from the winter.
   { hat: 'tulip', at: [94.5, 141], yaw: 0.4, tips: [0.7, -0.75], deep: 0.05, leaf: 'green' },
-  { hat: 'strawberry', at: [131, 167], yaw: 0.3, tips: [0.75, 0.25], deep: 0.07, leaf: 'green' },
+  { hat: 'walnut', at: [131, 167], yaw: 0.3, tips: [0.16, -0.12], deep: 0.06, leaf: 'dry' },
   { hat: 'peapod', at: [191, 153], yaw: 0.28, tips: [0.1, 0], deep: 0.05, leaf: 'green' },
   { hat: 'snail', at: [229, 67], yaw: 1.47, tips: [0.1, -0.12], deep: 0.05, leaf: 'green' },
   // Along the brook, and up to the rocks.
