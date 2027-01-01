@@ -1,4 +1,4 @@
-import { dice, Sink, smooth, stamp, turned } from '../../../deadwatch/ending/mesh'
+import { dice, Sink, smooth, stamp, turned, type Frame } from '../../../deadwatch/ending/mesh'
 import { edge } from '../height'
 import { say } from '../../ride/moments'
 import type { LiftMe } from '../../isle/lift'
@@ -23,7 +23,7 @@ import { SNAIL } from './snail'
 // where one gets straight to it from a path: along those whoever takes him there is led (isle/route.ts).
 
 const HOMES = {
-  snail: [106, 138, -0.5], frog: [243, 35, 0], dormouse: [-223, -34, Math.PI], hedgehog: [-168, -184, -0.6], marmot: [122, -296, -Math.PI / 2],
+  snail: [106, 138, -0.5], frog: [243, 35, 0], dormouse: [-223, -34, Math.PI], hedgehog: [-164, -175.5, -1.4], marmot: [122, -296, -Math.PI / 2],
 } as const satisfies Record<string, readonly [x: number, z: number, yaw: number]>
 type Who = keyof typeof HOMES
 
@@ -169,10 +169,14 @@ function aside(most: number, draw: Lift['draw']): Lift['draw'] {
   }
 }
 
-/** What each wants, burnt into a slice of a branch, and where that hangs on him: how far ahead his chest is, how high the string lies, how broad (alp/guest.ts). It hangs a hand before that, or it is in his fur. */
-const HANGS: Readonly<Record<Who, Pick<Guest, 'wants' | 'neck' | 'slice' | 'hangs'>>> = {
-  snail: { wants: 'lettuce', neck: [1.2, 0.58, 0.26], slice: 0.27 }, frog: { wants: 'pond', neck: [0.68, 0.74, 0.36], slice: 0.3 }, dormouse: { wants: 'hollow', neck: [1.32, 0.9, 0.34], slice: 0.33 },
-  hedgehog: { wants: 'hedge', neck: [1.12, 0.6, 0.3], slice: 0.28 }, marmot: { wants: 'rocks', neck: [0.8, 1.72, 0.36], slice: 0.4 },
+/** A slice of a branch that is held or leans: `up` is how far it looks to the sky (0: straight ahead), `round` how far to his left. */
+const held = (o: V3, up: number, round = 0): Frame => turned(o, Math.PI / 2 + round, -up, 0)
+/** What each wants, burnt into a slice of a branch, and where that is on him (alp/guest.ts): before his chest, clear of his fur and below his mouth. The hedgehog holds it out in his own hands. It leans on the
+ * dormouse's tail while he sleeps, and lies on his back while he rides, for that is what one sees of him then. */
+export const HANGS: Readonly<Record<Who, Pick<Guest, 'wants' | 'neck' | 'slice' | 'hangs'>>> = {
+  snail: { wants: 'lettuce', neck: [1.2, 0.6, 0.2], slice: 0.27 }, frog: { wants: 'pond', neck: [0.62, 0.66, 0.36], slice: 0.33 }, marmot: { wants: 'rocks', neck: [0.58, 1.9, 0.36], slice: 0.3 },
+  hedgehog: { wants: 'hedge', neck: [0.8, 0.5, 0.34], slice: 0.29, hangs: () => held([1, 0.27, 0], 0.95) },
+  dormouse: { wants: 'hollow', neck: [0.7, 0.72, 0.34], slice: 0.32, hangs: (p) => (p.does === 'waits' ? held([1.4, 0.3, 0.36], 0.35, -0.15) : held([-0.3, 1.2, 0], 0.94, Math.PI)) },
 }
 /** All who want to be taken somewhere. One line in the builder of the alp. */
 export function passengers(site: Site): void {

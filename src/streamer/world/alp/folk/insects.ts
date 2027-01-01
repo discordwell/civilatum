@@ -21,7 +21,7 @@ const caseR = (side: 1 | -1): Skin<'body' | 'head' | 'eyes' | 'caseR' | 'caseL' 
   patch: (p) => Math.min(...SPOTS.map(([x, y, z]) => Math.hypot(p[0] - x, p[1] - y, Math.abs(p[2]) - z))) - 0.125 - 0.012 * Math.sin(p[0] * 19), seam: (p) => Math.abs(p[2]) - 0.012, worn: 0,
 })
 export const LADYBIRD = figure({
-  id: 'alp.ladybird', cell: 0.05, folds: 0.4, reach: 1.1,
+  id: 'alp.ladybird', cell: 0.05, folds: 0.4, easy: 0.3, reach: 1.1,
   bones: { body: [0, 0, 0], head: [0.42, 0.34, 0], eyes: [0.42, 0.34, 0], caseR: [0.4, 0.66, 0.05], caseL: [0.4, 0.66, -0.05], wingR: [0.3, 0.6, 0.1], wingL: [0.3, 0.6, -0.1] },
   paints: { red: 0xc22a17, black: 0x17120f, white: 0xf0e8d6, iris: 0x2a1a10, glass: 0xcdbf9e, vein: 0x5a4a34 },
   skins: [
@@ -115,11 +115,11 @@ function inside(line: readonly (readonly [number, number])[], x: number, z: numb
   return in_
 }
 const dot = (x: number, z: number, a: number, b: number, r: number): number => Math.hypot(x - a, z - b) - r
-/** The blue of a clear morning with a white hem; the tortoiseshell, with flags of black and cream and a string of blue moons; and the one of the high Alps, white as paper with red eyes. */
+/** The blue of a clear morning with a white hem; the tortoiseshell, with flags of black and cream, and dark where the hind wings begin; and the one of the high Alps, white as paper with red eyes. */
 export const BUTTERFLIES = [
   butterfly({ id: 'alp.blue', size: 0.8, paints: { wing: 0x4f7fd0, edge: 0x23222c, mark: 0xf1efe6, body: 0x6f7d9c, tips: 0xc9d3e6, black: 0x17151a, iris: 0x17151a }, patch: (_x, _z, _h, rim) => rim - 0.07, band: (_x, _z, _h, rim) => rim - 0.026 }),
   butterfly({ id: 'alp.fox', size: 1, paints: { wing: 0xcf5f1c, edge: 0x241a16, mark: 0xeac67a, body: 0x5a3c26, tips: 0xb08a5a, black: 0x17120f, iris: 0x17120f },
-    patch: (x, z, hind, rim) => Math.min(rim - 0.065 - 0.02 * Math.sin((x - z) * 24), hind ? Math.max(z - 0.46, -0.3 - x) + 0.02 : Math.min(dot(x, z, 0.26, 0.42, 0.075), dot(x, z, 0.4, 0.68, 0.07), dot(x, z, 0.12, 0.62, 0.05), dot(x, z, 0.06, 0.4, 0.06))),
+    patch: (x, z, hind, rim) => Math.min(rim - 0.065 - 0.02 * Math.sin((x - z) * 24), hind ? Math.hypot(x, z) - 0.4 - 0.035 * Math.sin(Math.atan2(-x, z) * 9) : Math.min(dot(x, z, 0.26, 0.42, 0.075), dot(x, z, 0.4, 0.68, 0.07), dot(x, z, 0.12, 0.62, 0.05), dot(x, z, 0.06, 0.4, 0.06))),
     band: (x, z, hind) => (hind ? 1 : Math.min(dot(x, z, 0.33, 0.55, 0.045), dot(x, z, 0.45, 0.83, 0.05), dot(x, z, 0.02, 0.5, 0.04))) }),
   butterfly({ id: 'alp.apollo', size: 1.1, paints: { wing: 0xe9e6da, edge: 0x3a3836, mark: 0xc23a24, body: 0x5c564e, tips: 0xb7b0a2, black: 0x1b1917, iris: 0x1b1917 },
     patch: (x, z, hind, rim) => (hind ? Math.min(Math.abs(dot(x, z, -0.32, 0.52, 0.105)) - 0.022, Math.abs(dot(x, z, -0.52, 0.3, 0.085)) - 0.02) : Math.min(dot(x, z, 0.3, 0.44, 0.07), dot(x, z, 0.42, 0.72, 0.055), dot(x, z, 0.2, 0.7, 0.05), dot(x, z, -0.04, 0.62, 0.055), Math.abs(rim - 0.09) - 0.02)),
@@ -132,7 +132,7 @@ type Hop = 'body' | 'head' | 'thighR' | 'thighL' | 'shinR' | 'shinL'
 const LONG: readonly Lump<Hop>[] = [{ at: [0.22, 0.52, 0], r: [0.26, 0.2, 0.15] }, { at: [-0.1, 0.5, 0], to: [-0.95, 0.42, 0], r: 0.15, thin: 0.06 }], MUG: readonly Lump<Hop>[] = [{ at: [0.52, 0.52, 0], r: [0.17, 0.22, 0.145], bone: 'head', turn: [0, 0, 0.35] }, { at: [0.6, 0.38, 0], r: [0.08, 0.11, 0.09], bone: 'head' }]
 const mug = skinOf(MUG, 0.08)
 export const GRASSHOPPER = figure({
-  id: 'alp.grasshopper', cell: 0.045, folds: 0.4, reach: 1.3,
+  id: 'alp.grasshopper', cell: 0.045, folds: 0.4, easy: 0.5, reach: 1.3,
   bones: { body: [0, 0, 0], head: [0.4, 0.5, 0], thighR: [0, 0, 0], thighL: [0, 0, 0], shinR: [0, 0, 0], shinL: [0, 0, 0] },
   paints: { green: 0x6f9a35, pale: 0xc2c878, brown: 0x7c5a30, black: 0x18140e, iris: 0x6a3a18 },
   skins: [
