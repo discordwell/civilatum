@@ -21,10 +21,11 @@ import { below, cropped } from './pools'
 import { reads, type Writing } from './reading'
 import { rushing, type Rush } from './rush'
 import { drowned } from '../ride/water'
-import { shadows, TEXELS } from './shadows'
+import { PARTS, shadows, TEXELS } from './shadows'
 import { SLOTS } from './slots'
 import { FAR, OVER, PLAINER, type Counted, type Drawing, type Much } from './still'
 import { grows, middle } from './tufts'
+import type { Turn } from './turns'
 import { goings } from './way'
 
 /** Ticks after which the programs that can cut the world are made, where there is somebody who does that. */
@@ -46,6 +47,8 @@ const EDGE = Number(new URLSearchParams(location.search).get('edge') ?? DEFAULT_
 
 /** Pixels that two corners are apart at the most if nobody can tell them from one (still.ts). */
 const GRAIN = 1.6
+/** So many times as many on the alp, by how weak the machine is. */
+const COARSE = [1, 1.6, 2.4, 3.5] as const
 /** How large the picture in the puddles is, of the whole one, at each fineness. */
 const PUDDLE = [0.3, 0.4, 0.5] as const
 
@@ -53,6 +56,8 @@ const PUDDLE = [0.3, 0.4, 0.5] as const
 export interface Cost extends Counted {
   ms: number
   level: number
+  /** The calls by what they were for. */
+  called: Record<string, number>
   /** The triangles by what they were drawn for. The wide shadow and the cover of the grass are kept for some metres: a picture without them is cheaper. */
   parts: Record<string, number>
 }
@@ -92,12 +97,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** This browser has no WebGL2: it draws nothing, ever. */
   none?: boolean
 } {
-  const cost: Cost = { triangles: 0, calls: 0, ms: 0, level: 0, parts: {} }
-  let told = 0
+  const cost: Cost = { triangles: 0, calls: 0, ms: 0, level: 0, parts: {}, called: {} }
+  let told = 0, rung = 0
   /** All that has been drawn since the last time was for this. */
   const was = (what: string) => {
     if (cost.triangles > told) cost.parts[what] = (cost.parts[what] ?? 0) + cost.triangles - told
     told = cost.triangles
+    if (cost.calls > rung) cost.called[what] = (cost.called[what] ?? 0) + cost.calls - rung
+    rung = cost.calls
   }
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
   if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, tries: () => [], signs: () => [], rests: () => false, share: 0, firsts: [], cost, none: true }
@@ -122,7 +129,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   let entire = false
   const first = firstPictures(gl)
   const forgets = (k: Kit): void => {
-    k.shadowed = null
+    k.wide.forget()
+    k.near.forget()
     k.cover.forget()
     k.above.forget()
   }
@@ -166,7 +174,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** All that stands still, for one matrix; and crowds, if they are wanted. `what` it is for. */
-  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil'> = {}) {
+  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil' | 'part'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs' } = {}) {
     const map = k.map!
     if (piece) eye = piece.eye
     const begin = (p: Pass) => {
@@ -175,26 +183,34 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.uniformMatrix4fv(p.at('vp'), false, vp)
       dress(p)
     }
-    begin(set.still)
-    const dark = what.includes('shadow')
-    how.veil?.(false)
-    map.blocks.draw(set.still, see, eye, much, cost, { dark, gone })
+    const dark = what.includes('shadow'), { part, only } = how, last = !part || part.i === part.of - 1
+    if (only !== 'stirs') {
+      begin(set.still)
+      how.veil?.(false)
+      map.blocks.draw(set.still, see, eye, much, cost, { dark, gone, part })
+    }
     begin(set.copy)
     const frames = (tex: WebGLTexture | null) => {
       bindTexture(gl, 9, tex)
       set.copy.int('frames', 9)
     }
-    for (const c of [map.copies, map.loose]) {
+    // What can be knocked over comes with the last part of what stands for good, or by itself.
+    for (const c of [...(only === 'stirs' ? [] : [map.copies]), ...(only === 'stays' || !last ? [] : [map.loose])]) {
       frames(c.frames())
-      c.draw(set.copy, see, eye, much, cost, { ...how, dark })
+      const stays = c === map.copies
+      c.draw(set.copy, see, eye, much, cost, { ...how, dark, part: stays ? part : undefined, once: stays && much.leaner ? () => (begin(set.still), how.veil?.(false), set.still) : undefined, begun: () => {
+        begin(set.copy)
+        frames(c.frames())
+      } })
     }
     if (crowds) map.crowds.draw(set.copy, see, eye, much, cost, { ...how, dark }, frames)
     was(what)
+    if (only === 'stirs') return
     // A tree of the alp: its wood and its leaves. It is as large as a house: he is seen through it.
     how.veil?.(false)
-    map.crown.draw(dark ? 'dark' : what === 'from above' ? 'above' : what === 'cover of the grass' ? 'low' : 'look', begin, see, eye, much, what === 'what stands', cost)
+    map.crown.draw(dark ? 'dark' : what === 'from above' ? 'above' : what === 'cover of the grass' ? 'low' : 'look', begin, see, eye, much, what === 'what stands', cost, part)
     was(`${what}: tree`)
-    if (!set.land) return
+    if (!set.land || !last) return
     how.veil?.(false)
     begin(set.land)
     map.ground.bind(set.land, 4)
@@ -211,7 +227,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     if (p.at('woody')) k.map!.grove?.bind(p)
     bindTexture(gl, 0, k.tiles(), gl.TEXTURE_2D_ARRAY)
     bindTexture(gl, 1, k.sharp.depth)
-    bindTexture(gl, 2, k.wide.depth)
+    bindTexture(gl, 2, k.wide.shown.depth)
     bindTexture(gl, 3, k.moving.depth)
     for (const [i, name] of ['marks', 'nearShade', 'wideShade', 'liveShade'].entries()) p.int(name, i)
     if (p.at('relief')) {
@@ -499,11 +515,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     if (gl.isContextLost() || !canvas.width || !canvas.height) return null
     const begun = performance.now(), knew = drawnWith(gl)
     const { samples, scale, fine, much: how } = look.fine ? BEST : pace.now(begun)
-    Object.assign(cost, { triangles: told = 0, calls: 0, level: pace.level(), parts: {} })
+    Object.assign(cost, { triangles: told = 0, calls: rung = 0, level: pace.level(), parts: {}, called: {} })
     const k = ready(w)
     const style = look.style ?? 'trash'
+    /** How weak the machine is, 1 to 3, where things are made easier for it: on the alp, and where nobody wants the best picture there is. */
+    const eased = style === 'alp' && !look.fine ? pace.level() : 0
     const away = w.blocks.filter((b) => b.there && !b.there(s))
-    if (away.length !== gone.length || away.some((b, i) => b !== gone[i])) k.shadowed = null
+    if (away.length !== gone.length || away.some((b, i) => b !== gone[i])) for (const shade of [k.wide, k.near]) eased ? (shade.old = true) : shade.forget()
     gone = away
     const old = style === '1985'
     k.cuts.set(s, canvas.height * scale)
@@ -513,7 +531,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const view = viewOf(eye, width / height)
     const grain = old ? 0 : (GRAIN * 2 * view.high) / height
     const blurs = (eye.soft ?? 0) > 1 ? BLURS : undefined
-    const much: Much = { ...how, grain: [0, grain], blurs }
+    const much: Much = { ...how, grain: [0, grain * COARSE[eased]!], blurs, leaner: eased }
     const here = weather(w, eye.at, look, s.night, s), sky = look.fine ? here : falls(w, s, eye.at, style, here)
     k.map!.bay.wear(style)
     k.tiles()
@@ -537,32 +555,34 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     if (s.tick > READY && w.map.places.some((p) => p.pools)) k.pools.program(style, false)
     const set = k.live.glass() ? { ...all, live: k.style(style, true).live } : all
     const always = '__play' in window
-    const dark = shadows(gl, k, sky, view, s.ride.at, fine, cost, !!look.well)
+    // On the alp a weaker machine has some things made easier for it; but not where somebody wants this one picture, whole.
+    const easy = always ? 0 : eased, turn: Turn = { who: [k.near, k.cover.map, k.wide, k.above.map].find((t) => t?.busy) ?? null }
+    const dark = shadows(gl, k, sky, view, s.ride.at, fine, cost, !!look.well, easy, turn)
     const [x, z] = middle(eye.at, view.ahead)
     const [ax, az] = [eye.at[0] + view.ahead[0] * 22, eye.at[2] + view.ahead[2] * 22]
     // It shows the light: when that has turned or the colour has run on, it looks again.
-    const again = k.above.stale(ax, s.ride.at[1], az, [style, ...sky.sun.map((v) => v.toFixed(look.well ? 1 : 2)), (s.night ?? 0).toFixed(1), ...Object.values(look.finish ?? {}).map((v) => v.toFixed(1)), Math.round((look.tide?.r ?? 999) / 40), k.cuts.gone()].join(), always, dark.wider)
+    const again = k.above.stale(ax, s.ride.at[1], az, [style, ...sky.sun.map((v) => v.toFixed(look.well ? 1 : 2)), (s.night ?? 0).toFixed(1), ...Object.values(look.finish ?? {}).map((v) => v.toFixed(1)), Math.round((look.tide?.r ?? 999) / 40), k.cuts.gone()].join(), always, dark.wider, PARTS[easy]!.above, turn)
     // The old games have a writing on everything, and that is their joke: only here it is one at a time.
     const reading = style === 'trash' ? reads(w, s, view, () => written(k)) : undefined
-    const seen: Seen = { texels: TEXELS, pixel: (2 * view.high) / height, fine, over: k.above.over, reading }
+    const seen: Seen = { texels: dark.texels, pixel: (2 * view.high) / height, fine, over: k.above.over, reading }
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     const alp = style === 'alp' ? k.alp() : null, hour = look.hour?.at ?? 0
     alp?.other(hour, s.tick / 60)
     // In its shadow a thing is no finer than it is itself.
-    dark.draw((what, vp, how, moving, piece) => standing(what, k, dark.flat, vp, eye.at, { ...how, grain: [how.grain?.[0] ?? 0, grain] }, moving, k.wind.calm, piece), was)
-    if (again && set.above) {
+    dark.draw((what, vp, how, moving, { piece, ...only } = {}) => standing(what, k, dark.flat, vp, eye.at, { ...how, grain: [how.grain?.[0] ?? 0, grain] }, moving, k.wind.calm, piece, undefined, only), was)
+    if (set.above) {
       const dress = dressed(k)
-      k.above.draw((vp) => standing('from above', k, set.above!, vp, eye.at, OVER, false, (p) => {
+      k.above.draw((vp, part) => standing('from above', k, set.above!, vp, eye.at, { ...OVER, leaner: easy }, false, (p) => {
         dress(p)
         k.map!.ground.bind(p, 4)
-      }))
+      }, undefined, undefined, { part }))
     }
     const meadow = !!set.grass && !look.wires && grows(w.land, x, z)
     if (meadow || (style === 'alp' && grows(w.land, x, z))) {
-      k.cover.look(x, s.ride.at[1], z, always, dark.wider || again, (vp) => standing('cover of the grass', k, k.cover, vp, eye.at, FAR, false, (p) => {
+      k.cover.look(x, s.ride.at[1], z, always, dark.wider || again, PARTS[easy]!.cover, turn, (vp, part) => standing('cover of the grass', k, k.cover, vp, eye.at, { ...FAR, leaner: easy }, false, (p) => {
         k.wind.calm(p)
         k.map!.ground.bind(p, 4)
-      }))
+      }, undefined, undefined, { part }))
     }
     const pool = old || style === 'grey' || style === 'card' ? null : k.pools.look(w, view)
     if (pool) {
@@ -597,7 +617,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }, cost)
     // Dust, spray, wind, smears: into the light, before the lens looks at it.
     if (!old) k.puffs.draw(k, s, view, k.screen, conesOf(w, s))
-    const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky, look), eye.soft ?? alp?.opens(Math.abs(s.ride.v), s.tick), !!eye.near && !eye.both)
+    const through = k.lens.through(k.screen, k.wide.shown.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky, look), eye.soft ?? alp?.opens(Math.abs(s.ride.v), s.tick), !!eye.near && !eye.both)
     const him = whereIs(add(s.fall?.him.at ?? s.ride.at, [0, 1.7, 0]), view)
     const by = rush(s, view), streaks: Rush = fine && !look.calm ? by : [0, 0, 0]
     if (set.colours && set.tube) {

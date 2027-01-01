@@ -7,7 +7,8 @@ import { fromSun, planes, SHARP, WIDE, type View } from './eye'
 import type { GL } from './gpu'
 import type { Kit } from './kit'
 import { TINY } from './moving'
-import { FAR, NEARBY, type Counted, type Much } from './still'
+import { FAR, NEARBY, type Counted, type Much, type Part } from './still'
+import type { Turn } from './turns'
 
 /** How far before the eye the wide one lies, and how far that may move before it is drawn again; on a weak machine. */
 const AHEAD = 88, AGAIN = 10, SELDOM = 22
@@ -17,20 +18,33 @@ const LAGS = 0.9997
 const WAITS = (fine: number): number => (fine ? 0 : 1)
 export const TEXELS: readonly [number, number] = [(2 * SHARP.half) / SHARP.texels, (2 * WIDE.half) / WIDE.texels]
 
-/** `piece`: only that one, wherever the arrow has it now. */
-export type Standing = (what: string, vp: Float32Array, much: Much, moving: boolean, piece?: Piece) => void
+/** The same of what stands still in the sharp one, on a weaker machine; and in how many parts each is drawn there, by how weak it is (turns.ts). */
+const NEAR_AGAIN = 4
+export const PARTS: readonly { near: number; wide: number; above: number; cover: number }[] = [{ near: 1, wide: 1, above: 1, cover: 1 }, { near: 2, wide: 5, above: 3, cover: 2 }, { near: 3, wide: 6, above: 4, cover: 3 }, { near: 4, wide: 8, above: 4, cover: 3 }]
+/** `piece`: only that one, wherever the arrow has it now. `only`: what stands still for good, or what may not; `part` of it. */
+export type Standing = (what: string, vp: Float32Array, much: Much, moving: boolean, how?: { piece?: Piece; only?: 'stays' | 'stirs'; part?: Part }) => void
 
-export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, fine: number, cost: Counted, turns = false) {
+/** `easy`: how weak the machine is, 1 to 3, where that is made easier for it (the alp); 0: everything is drawn when it is due. */
+export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, fine: number, cost: Counted, turns: boolean, easy: number, turn: Turn) {
   const level = Math.hypot(view.ahead[0], view.ahead[2]) || 1
   const ahead: V3 = [view.ahead[0] / level, 0, view.ahead[2] / level]
-  const sharp = fromSun(sky.sun, add(foot, ahead, 6), SHARP.half, SHARP.deep, SHARP.texels)
+  // (Half as many points on a side are a quarter of what the weakest has to fill.)
+  const dots = easy > 2 ? SHARP.texels / 2 : SHARP.texels, round = add(foot, ahead, 6)
   const middle = add([view.at[0], foot[1], view.at[2]], ahead, AHEAD)
-  const old = k.shadowed
-  // tools/play throws away what is drawn until it takes a picture: there nothing drawn earlier can be kept.
   // What has been cut out of the world, or has been put back, throws its shadow anew.
   const gone = k.cuts.gone(), flat = gone ? k.holed : k.flat
-  const stale = !old || old.gone !== gone || '__play' in window || Math.hypot(...sub(old.middle, middle)) > (fine ? AGAIN : SELDOM) || dot(old.sun, sky.sun) < (turns ? LAGS : 0.99999)
-  const wide = stale ? fromSun(sky.sun, middle, WIDE.half, WIDE.deep, WIDE.texels) : old.vp
+  const turned = (sun: V3): boolean => dot(sun, sky.sun) < (turns ? LAGS : 0.99999)
+  const was = k.wide.of
+  // tools/play throws away what is drawn until it takes a picture: there nothing drawn earlier can be kept.
+  const far = was ? Math.hypot(...sub(was.middle, middle)) : Infinity, stale = !was || was.gone !== gone || '__play' in window || far > (fine ? AGAIN : SELDOM) || k.wide.old || turned(was.sun)
+  // What lies round him has the first turn: that he comes to the edge of soonest.
+  const near = k.near.of, own = easy > 0, off = near ? Math.hypot(...sub(near.middle, round)) : Infinity
+  if (own) k.near.plan(!near || near.gone !== gone || k.near.shown.w !== dots || off > NEAR_AGAIN || k.near.old || turned(near.sun) ? { sun: sky.sun, middle: round, vp: fromSun(sky.sun, round, SHARP.half, SHARP.deep, dots), gone } : null,
+    near?.gone === gone && k.near.shown.w === dots && off < SHARP.half / 2 ? PARTS[easy]!.near : 1, turn, (it) => it.gone === gone && Math.hypot(...sub(it.middle, round)) < SHARP.half / 2)
+  k.wide.plan(stale ? { sun: sky.sun, middle, vp: fromSun(sky.sun, middle, WIDE.half, WIDE.deep, WIDE.texels), gone } : null, was?.gone === gone && far < WIDE.half / 2 ? PARTS[easy]!.wide : 1, turn, (it) => it.gone === gone && Math.hypot(...sub(it.middle, middle)) < WIDE.half / 2)
+  const wide = k.wide.of!.vp, sharp = own ? k.near.of!.vp : fromSun(sky.sun, round, SHARP.half, SHARP.deep, SHARP.texels)
+  /** Another one is shown than in the last picture. */
+  const other = was !== k.wide.of
   /** What moves, as far as it can throw a shadow there. */
   const moving = (vp: Float32Array, far: number) => {
     flat.live.use()
@@ -40,7 +54,7 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, fine
     if (far !== Infinity) k.troupe.shadow(vp, cost, true)
   }
   return {
-    sharp, wide, flat,
+    sharp, wide, flat, texels: [(2 * SHARP.half) / dots, TEXELS[1]] as const,
     /** The wide one is drawn again for this picture: whatever else can wait does. */
     wider: stale,
     /** `standing` draws all that stands still with a matrix; `moving` too what moves in crowds. `was` is told what the triangles were for. */
@@ -48,29 +62,34 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, fine
       gl.enable(gl.DEPTH_TEST)
       gl.enable(gl.POLYGON_OFFSET_FILL)
       gl.polygonOffset(1.2, 2)
-      if (stale) {
-        k.wide.begin(WIDE.texels, WIDE.texels)
-        gl.clear(gl.DEPTH_BUFFER_BIT)
-        standing('wide shadow', wide, FAR, false)
-      }
-      const some = k.live.some()
-      const pieces = k.cuts.pieces(view.at)
-      const now = stale || pieces.length > 0 || ((some || !old.empty) && old.waits <= 0)
-      if (now) {
+      const plain: Much = easy ? { ...FAR, leaner: easy, grain: [FAR_GRAIN[easy]!, 0] } : FAR
+      k.wide.draw((to, fresh) => {
+        to.begin(WIDE.texels, WIDE.texels)
+        if (fresh) gl.clear(gl.DEPTH_BUFFER_BIT)
+      }, ({ vp }, part) => standing('wide shadow', vp, plain, false, { part }))
+      const some = k.live.some(), pieces = k.cuts.pieces(view.at), { empty, waits } = k.stirred
+      if (other || pieces.length > 0 || ((some || !empty) && waits <= 0)) {
         k.moving.begin(1024, 1024)
         gl.clear(gl.DEPTH_BUFFER_BIT)
         moving(wide, TINY.shade * (fine ? 1 : 0.5))
-        for (const p of pieces) standing('wide shadow', wide, FAR, false, p)
+        for (const piece of pieces) standing('wide shadow', wide, FAR, false, { piece })
         was('wide shadow of what moves')
+        k.stirred = { empty: !some, waits: WAITS(fine) }
+      } else k.stirred.waits--
+      const nearby: Much = fine ? NEARBY : FAR
+      if (own) {
+        k.near.draw((to, fresh) => {
+          to.begin(dots, dots)
+          if (fresh) gl.clear(gl.DEPTH_BUFFER_BIT)
+        }, ({ vp }, part) => standing('sharp shadow', vp, { ...nearby, leaner: easy, grain: [NEAR_GRAIN[easy]!, 0] }, false, { only: 'stays', part }))
+        k.sharp.take(k.near.shown)
+        standing('sharp shadow', sharp, nearby, true, { only: 'stirs' })
+      } else {
+        k.sharp.begin(SHARP.texels, SHARP.texels)
+        gl.clear(gl.DEPTH_BUFFER_BIT)
+        standing('sharp shadow', sharp, nearby, true)
       }
-      if (stale) k.shadowed = { sun: sky.sun, middle, vp: wide, empty: !some, gone, waits: WAITS(fine) }
-      else if (now) Object.assign(old, { empty: !some, waits: WAITS(fine) })
-      else old.waits--
-      k.sharp.begin(SHARP.texels, SHARP.texels)
-      gl.clear(gl.DEPTH_BUFFER_BIT)
-      const near = fine ? NEARBY : FAR
-      standing('sharp shadow', sharp, near, true)
-      for (const p of pieces) standing('sharp shadow', sharp, near, true, p)
+      for (const piece of pieces) standing('sharp shadow', sharp, nearby, true, { piece })
       moving(sharp, Infinity)
       k.live.hero(cost)
       k.skin.shadow(sharp, cost)
@@ -80,3 +99,5 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, fine
     },
   }
 }
+/** Corners that lie closer together than so many metres are one in the shadows of a weaker machine: a point of the wide one is 12 centimetres, and one of the sharp one 2, and 4 on the weakest. */
+const FAR_GRAIN = [0.1, 0.2, 0.3, 0.5] as const, NEAR_GRAIN = [0, 0.03, 0.05, 0.08] as const

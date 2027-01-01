@@ -295,6 +295,8 @@ export interface Target {
   /** Draw into it from here on; `settle` when done, before anybody reads it. */
   begin(w: number, h: number, samples?: number): void
   settle(): void
+  /** Becomes what that one of the same kind is, and is drawn into from here on. */
+  take(from: Target): void
   dispose(): void
 }
 
@@ -385,6 +387,12 @@ export function target(gl: GL, what: Kept): Target {
       gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT | (depth ? gl.DEPTH_BUFFER_BIT : 0), gl.NEAREST)
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, many.fb)
       gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, marked ? gl.DEPTH_STENCIL_ATTACHMENT : gl.DEPTH_ATTACHMENT])
+    },
+    take(from) {
+      me.begin(from.w, from.h)
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from.frame)
+      gl.blitFramebuffer(0, 0, from.w, from.h, 0, 0, from.w, from.h, (color ? gl.COLOR_BUFFER_BIT : 0) | (depth ? gl.DEPTH_BUFFER_BIT : 0), gl.NEAREST)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, plain)
     },
     dispose() {
       drop()

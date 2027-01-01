@@ -5,7 +5,9 @@ import { AIR, MOST_PLACES } from './light'
 import { floats, openTexture, pass, target, type GL, type Pass } from './gpu'
 import { COMMON } from './shade'
 import { LAND_VERTEX } from './soil'
+import type { Part } from './still'
 import { VERTEX } from './surface'
+import { byTurns, type Turn } from './turns'
 
 /** Metres to each side of its middle, how far up and down it knows, how far the middle goes before it looks again, and points on a side. */
 const HALF = 60, HIGH = 160, AGAIN = 9, LATE = 14, DOTS = 512
@@ -69,34 +71,37 @@ void main(){
 
 export function above(gl: GL) {
   const can = floats(gl)
-  const map = can ? target(gl, 'high') : null
-  let known = '', at: [number, number, number, number] = [0, 0, 0, 0]
+  const map = can ? byTurns<{ about: string; x: number; z: number; y: number }>(() => target(gl, 'high')) : null
   return {
-    picture: map?.color ?? null,
+    map,
+    get picture(): WebGLTexture | null { return map?.shown.color ?? null },
     /** The middle in x and z, and half a side: 0, there is none. */
-    get over(): [number, number, number] { return [at[0], at[1], can && known ? HALF : 0] },
-    /** Whether it has to look again. `about`: what else it depends on; `busy`: this picture has enough to do. */
-    stale(x: number, y: number, z: number, about: string, always: boolean, busy: boolean): boolean {
-      if (!can) return false
-      if (!always && known === about && Math.hypot(x - at[0], z - at[1]) < (busy ? LATE : AGAIN) && Math.abs(y - at[2]) < HIGH / 3) return false
-      known = about
+    get over(): [number, number, number] { return map?.of ? [map.of.x, map.of.z, HALF] : [0, 0, 0] },
+    /** Looks again if it has to, and says whether it does so in this picture. `about`: what else it depends on; `busy`: this picture has enough to do; `parts`: in how many (turns.ts). */
+    stale(x: number, y: number, z: number, about: string, always: boolean, busy: boolean, parts: number, turn: Turn): boolean {
+      if (!map) return false
+      const was = map.of, far = was ? Math.hypot(x - was.x, z - was.z) : Infinity, due = always || was?.about !== about || far >= (busy ? LATE : AGAIN) || Math.abs(y - was.y) >= HIGH / 3
       // Whole points, so that nothing crawls when it is drawn anew.
       const step = (2 * HALF) / DOTS * 8
-      at = [Math.round(x / step) * step, Math.round(z / step) * step, y, 0]
-      return true
+      map.plan(due ? { about, x: Math.round(x / step) * step, z: Math.round(z / step) * step, y } : null, far < HALF / 2 ? parts : 1, turn, (it) => it.about === about && Math.hypot(x - it.x, z - it.z) < HALF / 2)
+      return due
     },
-    draw(all: (vp: Float32Array) => void) {
-      if (!map) return
-      map.begin(DOTS, DOTS)
-      gl.enable(gl.DEPTH_TEST)
-      gl.clearColor(0.1, 0.3, 0.35, -1000)
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-      const k = 1 / HALF
-      all(new Float32Array([k, 0, 0, 0, 0, 0, -1 / HIGH, 0, 0, k, 0, 0, -at[0] * k, -at[1] * k, at[2] / HIGH, 1]))
-      openTexture(gl, map.color)
-      gl.generateMipmap(gl.TEXTURE_2D)
+    draw(all: (vp: Float32Array, part?: Part) => void) {
+      map?.draw((to, fresh) => {
+        to.begin(DOTS, DOTS)
+        gl.enable(gl.DEPTH_TEST)
+        if (!fresh) return
+        gl.clearColor(0.1, 0.3, 0.35, -1000)
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+      }, ({ x, y, z }, part) => {
+        const k = 1 / HALF
+        all(new Float32Array([k, 0, 0, 0, 0, 0, -1 / HIGH, 0, 0, k, 0, 0, -x * k, -z * k, y / HIGH, 1]), part)
+      }, (to) => {
+        openTexture(gl, to.color)
+        gl.generateMipmap(gl.TEXTURE_2D)
+      })
     },
-    forget() { known = '' },
+    forget() { map?.forget() },
     dispose() { map?.dispose() },
   }
 }

@@ -3,7 +3,8 @@
 //                                     when it is over. --owners: who holds them, by the way one gets there (a heap snapshot). --over=4: from so many megabytes on.
 //   build [alp] [island] [--n=5]      milliseconds of buildWorld in Node, each time in a process of its own: the best and the middle one, and the longest step. --parts: what takes them.
 //   page [alp] [island]               the same in the browser: milliseconds from the address to the world, and how many of them it was at work.
-//   levels [alp] [--level=0,1,2,3] [--at=yard.view,...] [--shots=<folder>]   triangles (with the shadows') and calls at each place at each of the four qualities; with --shots a picture of each.
+//   levels [alp] [--level=0,1,2,3] [--at=yard.view,...] [--shots=<folder>]   triangles (with the shadows') and calls of each picture while he rolls on from each place, at each of the four qualities: the usual one and the
+//                                     heaviest. --parts: what for. With --shots a picture of each instead.
 // It builds the page by itself when something has changed (.shots/lean-dist, with the names still in it); --dist=<folder>: one that is built already. CHROME_BIN: another browser.
 import { execFileSync, execFile } from 'node:child_process'
 import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
@@ -40,7 +41,7 @@ if (what === 'build') {
   }
   process.exit()
 }
-if (!['memory', 'page', 'levels'].includes(what)) { console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).slice(0, 8).map((l) => l.slice(3)).join('\n')); process.exit(2) }
+if (!['memory', 'page', 'levels'].includes(what)) { console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).slice(0, 9).map((l) => l.slice(3)).join('\n')); process.exit(2) }
 
 // ---- in a browser
 const dist = opt('dist', '.shots/lean-dist'), git = (...a) => execFileSync('git', a, { maxBuffer: 1e9 })
@@ -77,7 +78,7 @@ const holds = () => {
 /** Nothing is painted: what the painter counts and what the page keeps is the same without, and a picture that takes a card in software five seconds is there at once. --paints: as it is. */
 const blind = () => {
   const P = WebGL2RenderingContext.prototype, ask = P.getExtension
-  for (const f of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) P[f] = () => {}
+  for (const f of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer', 'generateMipmap']) P[f] = () => {}
   P.getExtension = function (name) { const x = ask.call(this, name); return name === 'WEBGL_multi_draw' && x ? { multiDrawArraysWEBGL() {} } : x }
 }
 const open = async (query, size = [480, 270]) => {
@@ -216,23 +217,40 @@ try {
     console.log(`${name}: ${there} ms from the address to the world, best of ${all.length}; at work ${Math.round(ms)} ms in ${slices} steps, the longest ${Math.round(longest)} ms`)
   }
   if (what === 'levels') {
-    const shots = opt('shots'), levels = opt('level', '0,1,2,3').split(',').map(Number), play = names[0] ?? 'alp', table = new Map()
+    const shots = opt('shots'), levels = opt('level', '0,1,2,3').split(',').map(Number), play = names[0] ?? 'alp', table = new Map(), LONG = Number(opt('ride', 50))
     if (shots) mkdirSync(shots, { recursive: true })
-    await Promise.all(levels.map(async (level) => {
-      const p = await world(play, `&quality=${level}`, opt('size', '960x540').split('x').map(Number))
+    const p = await world(play, `&quality=${levels[0]}`, opt('size', shots ? '960x540' : '1920x1080').split('x').map(Number))
+    for (const level of levels) {
+      // On the same page: the programs are the same for all four.
+      await p.evaluate((level) => history.replaceState(null, '', location.href.replace(/quality=\d/, `quality=${level}`)), level)
       for (const at of PLACES) {
-        // Every shadow is drawn in this picture, as it is now and then in play: the most it asks for.
-        await p.evaluate((at) => { window.__play = 1; window.world.goto(at); window.world.run(60, '') }, at)
-        const cost = await p.evaluate(async () => { for (let i = 0; i < 2; i++) { window.world.run(1, ''); await window.__frame() } return window.world.cost() })
-        table.set(`${at} ${level}`, cost)
-        if (shots) await p.screenshot({ path: `${shots}/${at.replace('.view', '')}-${level}.jpg`, type: 'jpeg', quality: 90 })
+        if (shots) {
+          // Every shadow is drawn in this picture, so that it is the same each time.
+          await p.evaluate(async (at) => { window.__play = 1; window.world.goto(at); window.world.run(60, ''); for (let i = 0; i < 3; i++) { await window.__frame(); window.world.run(1, '') } await window.__frame() }, at)
+          await p.screenshot({ path: `${shots}/${at.replace('.view', '')}-${level}.jpg`, type: 'jpeg', quality: 92 })
+          continue
+        }
+        // He rolls on for so many pictures, twenty a second, as one who plays on such a machine does: what is kept is kept, and what has to be drawn anew is. The first ones, after he has been set down there, say nothing.
+        table.set(`${at} ${level}`, await p.evaluate(async ([at, long]) => {
+          window.world.goto(at)
+          for (let i = 0; i < 6; i++) { window.world.run(2, 'w'); await window.__frame() }
+          const all = []
+          for (let i = 0; i < long; i++) { window.world.run(3, i % 30 < 22 ? 'w' : 'wd'); await window.__frame(); const { triangles, calls, parts, called } = window.world.cost(); all.push({ triangles, calls, parts, called }) }
+          all.sort((a, b) => a.triangles - b.triangles)
+          return { usual: all[all.length >> 1], most: all.at(-1), calls: Math.max(...all.map((c) => c.calls)), called: all.reduce((a, c) => (c.calls > a.calls ? c : a)).called }
+        }, [at, LONG]))
       }
-      await p.close()
-    }))
-    console.log(`thousand triangles / calls${' '.repeat(6)}${levels.map((l) => `level ${l}`.padStart(14)).join('')}`)
-    for (const at of PLACES) console.log(at.padEnd(30) + levels.map((l) => { const c = table.get(`${at} ${l}`); return `${Math.round(c.triangles / 1000)} / ${c.calls}`.padStart(14) }).join(''))
-    console.log('most'.padEnd(30) + levels.map((l) => { const all = PLACES.map((at) => table.get(`${at} ${l}`)); return `${Math.round(Math.max(...all.map((c) => c.triangles)) / 1000)} / ${Math.max(...all.map((c) => c.calls))}`.padStart(14) }).join(''))
-    if (has('parts')) for (const at of PLACES) for (const l of levels) console.log(`${at} ${l}: ${Object.entries(table.get(`${at} ${l}`).parts).sort((a, b) => b[1] - a[1]).filter(([, n]) => n > 5000).map(([k, n]) => `${k} ${Math.round(n / 1000)}`).join(', ')}`)
+      tell('level', level)
+    }
+    await p.close()
+    if (!shots) {
+      const k = (n) => Math.round(n / 1000), col = (t) => String(t).padStart(22)
+      console.log(`thousand triangles in a picture of a ride of ${LONG}: usually, at most; calls at most\n${' '.repeat(14)}${levels.map((l) => col(`level ${l}`)).join('')}`)
+      for (const at of PLACES) console.log(at.padEnd(14) + levels.map((l) => { const c = table.get(`${at} ${l}`); return col(`${k(c.usual.triangles)}, ${k(c.most.triangles)}; ${c.calls}`) }).join(''))
+      console.log('the most'.padEnd(14) + levels.map((l) => { const all = PLACES.map((at) => table.get(`${at} ${l}`)); return col(`${k(Math.max(...all.map((c) => c.usual.triangles)))}, ${k(Math.max(...all.map((c) => c.most.triangles)))}; ${Math.max(...all.map((c) => c.calls))}`) }).join(''))
+      if (has('parts')) for (const at of PLACES) for (const l of levels) console.log(`${at} ${l} calls: ${Object.entries(table.get(`${at} ${l}`).called).sort((a, b) => b[1] - a[1]).filter(([, n]) => n > 5).map(([name, n]) => `${name} ${n}`).join(', ')}`)
+      if (has('parts')) for (const at of PLACES) for (const l of levels) for (const which of ['usual', 'most']) console.log(`${at} ${l} ${which}: ${Object.entries(table.get(`${at} ${l}`)[which].parts).sort((a, b) => b[1] - a[1]).filter(([, n]) => n > 4000).map(([name, n]) => `${name} ${k(n)}`).join(', ')}`)
+    }
   }
 } finally {
   await browser.close()
