@@ -16,7 +16,7 @@ export const LARCH = 'wood.larch'
 /** Where it grows, on the way up; which way it has been bent; how long it is; how thick at its foot and at its tip. */
 const FOOT = { x: -117, z: -226 }, WAY: V3 = unit([-19, 0, 40]), LONG = 45, THICK = [0.72, 0.15] as const, N = 26
 /** How far his weight presses it down, at its tip; and how high its foot stands out of the ground. */
-const GIVES = 3.1, OUT = 0.55
+const GIVES = 2.5, OUT = 0.55
 /** Ticks he may stand still out there; for how long it holds its breath before it throws; seconds he flies; and after so many it begins to sink back. */
 const MOUNTS = 26, PATIENCE = 55, BREATH = 9, FLIES = 1.72, RESTS = 11
 
@@ -132,7 +132,9 @@ export function larch(site: Site): void {
         return
       }
       // Its twigs brush against him: the farther out the slower.
-      s.rail!.v = Math.min(s.rail!.v, mix(5.2, 2.6, rise(0.35, 0.9, u)))
+      s.rail!.v = Math.min(s.rail!.v, mix(6.4, 3.1, rise(0.5, 0.92, u)))
+      // And he knows how to get up it.
+      if (s.input.drive > 0 && u < 0.5) s.rail!.v += (4.9 - s.rail!.v) * 0.03
       me.still = Math.abs(s.rail!.v) < 0.4 && u > 0.45 ? me.still + 1 : 0
       if (s.tick % 34 === 0 && Math.abs(s.rail!.v) > 0.5) say(s, 'creak', 1, ride.at, 0.3 + 0.5 * u)
       const rang = u > 0.7 && s.moments.some((m) => m.kind === 'bell' && m.what === 'wood' && s.tick - m.tick < 12 && s.tick - m.tick > 4)

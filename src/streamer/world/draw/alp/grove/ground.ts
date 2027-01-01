@@ -23,8 +23,10 @@ void main(){
   vec4 st=stirred(pos.xz);
   // Where he rolls it goes down, as far as the land and no farther, and comes up again behind him.
   flat_=clamp(st.z,0.,1.);
+  // And where a cushion would hide him, or has the lens in it.
+  flat_=max(flat_,max(sight(pos.xz).z,heart.w<.5?0.:1.-smoothstep(1.6,3.4,length(pos.xz-eye.xz))));
   P=pos;
-  P.y-=flat_*min(.10+.34*what.x,max(what.z-.035,0.));
+  P.y-=max(clamp(st.z,0.,1.)*min(.10+.34*what.x,max(what.z-.035,0.)),flat_*max(what.z-.12,0.));
   L=slope*(1.-.6*flat_);
   W=what;
   gl_Position=vp*vec4(P,1.);

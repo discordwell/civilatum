@@ -26,6 +26,8 @@ export const wood: Place = {
   // Nothing stands between the postcard's eye and the wood.
   flora: [...ROOFS.map(([x, z, r]) => nothing(x, z, r - 3)), { at: [-160, -176], size: 11, grass: 0.55, thick: 0.8, flowers: 0 },
     // Nor in the sawdust, under what is stacked, and where one comes down. (Clocks had burst before the lens on the way.)
+    // Under the bell it is low: one has to see that from the round.
+    { at: [-136, -188], size: 13, grass: 0.7, flowers: 0.4 },
     nothing(-232, -288, 21, 18), nothing(-206, -275, 9), { ...trodden(-199, -288, 30, 6), flowers: 0 }, { ...nothing(-240, -260, 5), along: DOWN }],
   // In the log it is loud, and everything else far away.
   hear(s) { const [ahead, aside] = inLog(s.ride.at[0], s.ride.at[2]); return aside < LOG.in && ahead > 1 && ahead < LOGWAY.l - 1 && s.ride.at[1] < 79 ? { dull: 0.28 } : null },
@@ -52,6 +54,9 @@ export const wood: Place = {
     yield
     site.spot('hedgehog.home', HEDGEHOG.x, HEDGEHOG.z, HEDGEHOG.yaw)
     site.spot('gate', -156, -170, Math.PI)
-    site.spot('view', -156, -170, Math.PI)
+    // A little to the right of the path: less sky, more wood.
+    site.spot('view', -156, -170, Math.PI - 0.34)
+    // Whoever turns towards the fly agaric gets in.
+    site.lure({ id: 'wood.in', at: [-184, site.land(-184, -167.5), -167.5], way: Math.PI, far: 30, hits: 4 })
   },
 }

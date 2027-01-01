@@ -45,7 +45,7 @@ float shafts_(vec3 p){
 vec4 woodsky(vec4 r, vec3 p, vec3 n, float roof_){
   float side=.5+.5*dot(n,normalize(vec3(key.x,.25,key.z)));
   vec3 round_=shade*vec3(.045,.072,.05)+glow*vec3(.10,.088,.045)*side*side*side;
-  return mix(r,vec4(r.rgb*.5+round_,r.a*(.2+.14*max(n.y,0.))),roof_);
+  return mix(r,vec4(r.rgb*.5+round_,r.a*(.23+.21*max(n.y,0.))),roof_);
 }
 /** What hangs in the air between the trunks: so much of the way through the wood goes the eye, and what stands farther off is paler, in a green that has come through needles. \`far\` metres along \`way\`. */
 vec3 woodmist(vec3 c, float far, vec3 way, float y){
