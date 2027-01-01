@@ -24,7 +24,7 @@ const STOREY = several(8, (i) => plant(`beans ${i}`, (s, near) => storey(s, near
 const PICKED = several(3, (i) => plant(`picked ${i}`, (s, near) => storey(s, near, i + 31, { many: 7, open: 2.3, blooms: i ? 0 : 1, r: 0.26 }), 15, 42, 380))
 const BERRIES = several(4, (i) => plant(`strawberry ${i}`, (s, near) => strawberry(s, near, i + 1, 3 + (i % 3)), 13, 38))
 const CARROT = several(4, (i) => plant(`carrot ${i}`, (s, near) => carrot(s, near, i + 1), 13, 36))
-const ONION = several(4, (i) => plant(`onion ${i}`, (s, near) => onion(s, near, i + 1, 12.5 + 1.4 * i), 15, 46))
+const ONION = several(4, (i) => plant(`onion ${i}`, (s, near) => onion(s, near, i + 1, 12.5 + 1.4 * i, [1, 0.3, 0.92, 0.7][i]), 15, 46))
 const PARASOL = several(6, (i) => plant(`parasol ${i}`, (s, near) => parasol(s, near, i * 3 + 1, 4.6 + 0.62 * i), 17, 50))
 const TRUMPET = several(2, (i) => plant(`trumpet ${i}`, (s, near) => trumpet(s, near, i, i ? 0.55 : 1), 16, 50))
 const TALL = [31, 22.5] as const

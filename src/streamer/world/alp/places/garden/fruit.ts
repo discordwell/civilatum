@@ -80,9 +80,9 @@ export function carrot(s: Sink, near: 0 | 1 | 2, seed: number): void {
     }
   }
 }
-/** An onion in flower: on a hollow stalk with a belly a ball of a hundred and fifty stars, violet. */
-export function onion(s: Sink, near: 0 | 1 | 2, seed: number, high: number): void {
-  const blue: RGB = [0.36, 0.48, 0.3], lean = 1.3 * (dice(seed) - 0.5), way = (u: number): V3 => [lean * u * u, high * u, 0.8 * (dice(seed + 1) - 0.5) * u * u], top = way(1), R = 0.98 + 0.2 * dice(seed + 2)
+/** An onion in flower: on a hollow stalk with a belly a ball of a hundred and fifty stars, violet. `open`: how far it is, from one that has just burst its skin. */
+export function onion(s: Sink, near: 0 | 1 | 2, seed: number, high: number, open = 1): void {
+  const blue: RGB = [0.36, 0.48, 0.3], lean = 1.3 * (dice(seed) - 0.5), way = (u: number): V3 => [lean * u * u, high * u, 0.8 * (dice(seed + 1) - 0.5) * u * u], top = way(1), R = (0.98 + 0.2 * dice(seed + 2)) * (0.45 + 0.55 * open)
   stalk(s, [way(-0.02), way(0.15), way(0.3), way(0.45), way(0.7), way(1)], (u) => 0.13 + 0.15 * Math.exp(-(((u - 0.32) / 0.17) ** 2)) - 0.03 * u, (u) => mix3(blue, [0.45, 0.52, 0.3], u), { round: [9, 6, 3][near]!, bits: near ? 1 : 2, sway: (u) => 0.5 * u * u })
   for (let i = 0; i < (near === 2 ? 2 : 4); i++) { const a = i * GOLDEN + seed, l = 5 + 2.4 * dice(seed + i * 3), p = (u: number): V3 => [Math.cos(a) * (0.15 + l * 0.46 * u * u), l * (u - 0.36 * u ** 4), Math.sin(a) * (0.15 + l * 0.46 * u * u)]; stalk(s, [p(0), p(0.33), p(0.66), p(1)], (u) => 0.17 * (1 - u ** 3) + 0.01, blue, { round: near ? 4 : 7, bits: near ? 1 : 3, sway: (u) => 0.3 * u * u }) }
   const N = [150, 70, 62][near]!, violet: RGB = [0.5, 0.3, 0.62], rose: RGB = [0.68, 0.5, 0.74]
@@ -90,7 +90,7 @@ export function onion(s: Sink, near: 0 | 1 | 2, seed: number, high: number): voi
   // From afar the same stars, fewer and larger, and between them the dark of its middle.
   if (near === 2) sheet(s, (u, v) => { const a = u * Math.PI, q = Math.sin(v * Math.PI) * R * 0.72; return [o[0] + Math.cos(a) * q, o[1] + Math.cos(v * Math.PI) * R * 0.72, o[2] + Math.sin(a) * q] }, { kind: 'blossom', net: [7, 4], round: true, c: [0.29, 0.18, 0.36], sway: 0.5 })
   for (let i = 0; i < N; i++) {
-    const y = 1 - (2 * (i + 0.5)) / N, q = Math.sqrt(1 - y * y), a = i * GOLDEN + seed, d: V3 = [Math.cos(a) * q, y, Math.sin(a) * q], r = R * (0.86 + 0.18 * dice(seed + i)), p: V3 = [o[0] + d[0] * r, o[1] + d[1] * r, o[2] + d[2] * r], c = mix3(violet, rose, dice(seed + i * 3)), k = [0.2, 0.3, 0.3][near]!
+    const y = 1 - (2 * (i + 0.5)) / N, q = Math.sqrt(1 - y * y), a = i * GOLDEN + seed, d: V3 = [Math.cos(a) * q, y, Math.sin(a) * q], r = R * (0.86 + 0.18 * dice(seed + i)), p: V3 = [o[0] + d[0] * r, o[1] + d[1] * r, o[2] + d[2] * r], c = mix3(mix3([0.46, 0.44, 0.42], violet, open), rose, dice(seed + i * 3)), k = [0.2, 0.3, 0.3][near]! * (0.5 + 0.5 * open)
     const x: V3 = Math.abs(y) > 0.9 ? [1, 0, 0] : [-Math.sin(a), 0, Math.cos(a)], z: V3 = [d[1] * x[2] - d[2] * x[1], d[2] * x[0] - d[0] * x[2], d[0] * x[1] - d[1] * x[0]]
     // Six petals: three narrow strips across each other, bent up at their ends.
     for (let j = 0; j < (near ? 2 : 3); j++) { const b = (j / (near ? 2 : 3)) * Math.PI + i, g: V3 = [x[0] * Math.cos(b) + z[0] * Math.sin(b), x[1] * Math.cos(b) + z[1] * Math.sin(b), x[2] * Math.cos(b) + z[2] * Math.sin(b)], h: V3 = [d[1] * g[2] - d[2] * g[1], d[2] * g[0] - d[0] * g[2], d[0] * g[1] - d[1] * g[0]]

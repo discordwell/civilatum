@@ -289,9 +289,9 @@ export const OTHERS = ['panicle', 'timothy', 'quaking', 'straw', 'sorrel', 'oxey
 export type Other = (typeof OTHERS)[number]
 const EARS: Record<Exclude<Other, keyof typeof LITTER>, (p: Plant, near: Near, soon?: boolean) => void> = {
   // Meadow grass: whorls of threads, and at the ends of them one to three grains that bend them down.
-  panicle(p, near) {
+  panicle(p, near, soon) {
     stalk(p, near, 0.02, [0.46, 0.54, 0.24], [0.6, 0.57, 0.36], 1, 0.18)
-    const roll = dice(41), levels = [8, 5, 3][near]!, many = [4, 3, 2][near]!
+    const roll = dice(41), levels = soon && near ? 6 - near * 2 : [8, 5, 3][near]!, many = [4, soon ? 2 : 3, soon ? 1 : 2][near]!
     for (let k = 0; k < levels; k++) {
       const t = 0.72 + 0.27 * (k / levels), out = 0.66 * (1 - k / (levels + 1))
       for (let i = 0; i < many; i++) {
@@ -315,7 +315,7 @@ const EARS: Record<Exclude<Other, keyof typeof LITTER>, (p: Plant, near: Near, s
   // Quaking grass: small hearts on threads, that never hang still.
   quaking(p, near, soon) {
     stalk(p, near, 0.017, [0.46, 0.52, 0.24], [0.5, 0.42, 0.28], 1, 0.2)
-    const roll = dice(77), hearts = [16, 10, 8][near]!
+    const roll = dice(77), hearts = [16, 10, soon ? 4 : 8][near]!
     for (let k = 0; k < hearts; k++) {
       const t = 0.7 + 0.29 * (k / hearts), a = k * 2.39996, out = 0.62 * (1.05 - (t - 0.7) * 2.6), to: P3 = [Math.cos(a) * out, out * 0.55, Math.sin(a) * out]
       if (near < 2) branch(p, 1, t, to, 0.006, [0.5, 0.42, 0.28], -0.06)
@@ -371,14 +371,15 @@ const EARS: Record<Exclude<Other, keyof typeof LITTER>, (p: Plant, near: Near, s
   },
   // As small as his nose: five round petals of a blue one only sees when one looks, and a yellow eye, over a mat of leaves. No two are as large, each looks a way of its own, and one in five is still shut and pink. (Four petals of it had been blue crosses, one shape a hundred times: an art director, 2027-01-01.)
   forgetmenot(p, near, soon) {
-    const roll = dice(19), many = [9, 6, 4][near]!
+    const roll = dice(19), many = [9, 6, soon ? 4 : 3][near]!
     for (let i = 0; i < many; i++) {
       const a = i * 2.39996, r = 0.42 * Math.sqrt((i + 0.4) / many), y = 0.44 + 0.2 * roll(), to: P3 = [Math.cos(a) * r, y, Math.sin(a) * r], turn = roll() * TAU, size = 0.066 * (0.72 + 0.5 * roll())
       // Level, they had been blue tiles over the grass.
       const leans = [Math.cos(turn * 3) * 0.75, Math.sin(turn * 3) * 0.75] as const, on = (out: number, b: number, up: number): P3 => { const [x, z] = [Math.cos(b) * out, Math.sin(b) * out]; return [to[0] + x, to[1] + up + x * leans[0] + z * leans[1], to[2] + z] }
       if (near < 2) branch(p, 1, 0, to, 0.006, [0.36, 0.46, 0.22])
       if (near < 2 && i % 5 === 3) spike(p, to, [leans[0] * 0.4, 0.85, leans[1] * 0.4], 0.06, 0.02, (_, v) => blend([0.4, 0.46, 0.3], [0.66, 0.5, 0.6], v), { at: 0, along: near ? 2 : 3, thin: 0.4 })
-      else if (near === 2) p.sheet((u, v) => on(size * v, turn + u * Math.PI, 0.02 * v), { part: 'petal', net: [soon ? 3 : 5, 1], colour: (_, v) => (v ? [0.42, 0.49, 0.69] : [0.78, 0.7, 0.34]), at: 0, thin: 0.5 })
+      // (From afar too it has five round petals: of five points a blue tile was left.)
+      else if (near === 2) p.sheet((u, v) => on(size * v * (soon ? 1 : 1.16 - 0.42 * Math.abs(Math.sin(u * 2.5 * Math.PI))), turn + u * Math.PI, 0.02 * v), { part: 'petal', net: [soon ? 3 : 10, 1], colour: (_, v) => (v ? [0.42, 0.49, 0.69] : [0.78, 0.7, 0.34]), at: 0, thin: 0.5 })
       else {
         for (let k = 0; k < 5; k++) {
           const own = size * (0.9 + 0.2 * roll())
