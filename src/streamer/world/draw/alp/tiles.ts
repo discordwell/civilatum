@@ -1,6 +1,6 @@
 // What the things of the alp are made of, close to: a tile for each with the slope of its height in red and green, how light it is or which piece it is in blue, and how high it lies in alpha (so that moss knows where the
 // joints are, and the sun what stands before it). The graphics card paints them once, and only where the alp is drawn.
-import { FULL, had, openTexture, pass, whole, type GL } from '../gpu'
+import { compiled, FULL, openTexture, pass, whole, type GL } from '../gpu'
 import { TOOLS } from '../relief'
 
 /** Of each: metres it covers along and across, the steepest slope it can keep, and from which height to which it goes (m). All of `along` go into 72 (axes.ts, AGAIN) but that of `cut`. */
@@ -426,7 +426,7 @@ export function* tiles(gl: GL): Generator<unknown, WebGLTexture, void> {
   const slanted = gl.getExtension('EXT_texture_filter_anisotropic')
   if (slanted) gl.texParameterf(t, slanted.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(slanted.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
   yield
-  yield* had(program)
+  yield* compiled(gl)
   for (let i = 0; i < NAMES.length; i++) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, i)

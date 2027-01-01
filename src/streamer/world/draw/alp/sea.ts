@@ -2,7 +2,7 @@
 // side like tiles; it drifts as a whole, so the light in it stays right. In every picture one goes along each line of sight through it, at half the size (`MARCH`), and the sky lays that before its peaks (sky.ts).
 import type { V3 } from '../../types'
 import { NEAR } from '../eye'
-import { bindTexture, floats, FULL, had, openTexture, pass, target, whole, type GL } from '../gpu'
+import { bindTexture, compiled, floats, FULL, openTexture, pass, target, whole, type GL } from '../gpu'
 import { AIR } from '../light'
 import { LIGHT } from '../shade'
 import { ALP, SEA } from './block'
@@ -310,7 +310,7 @@ export function sea(gl: GL) {
       openTexture(gl, fleece, gl.TEXTURE_3D)
       gl.texStorage3D(gl.TEXTURE_3D, 7, gl.RG8, DEEP, DEEP, DEEP)
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_WRAP_R, gl.REPEAT]] as const) gl.texParameteri(gl.TEXTURE_3D, k, v)
-      yield* had(first, wool, march, light)
+      yield* compiled(gl)
       gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, hills, 0)
       draws(WIDE, WIDE)

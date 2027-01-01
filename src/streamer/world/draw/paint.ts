@@ -8,7 +8,7 @@ import type { Piece } from './cuts'
 import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
-import { bindTexture, compiled, drawnWith, firstPictures, learns, piecemeal, whole, type GL, type Pass } from './gpu'
+import { bindTexture, compiled, drawnWith, firstPictures, learns, piecemeal, together, whole, type GL, type Pass } from './gpu'
 import { kit, mapped, type Kit, type Programs } from './kit'
 import { rays, type Lens } from './lens'
 import { dusk } from './dusk'
@@ -663,16 +663,16 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     *warm(w, style = w.map.id === 'alp' ? 'alp' : 'trash') {
       if (gl.isContextLost()) return
       const k = ready(w)
+      const alp = style === 'alp', own = (work: Generator<unknown, unknown, void>) => piecemeal(gl, work, turn, true)
+      // All programs are asked for at once, and by the time they are there our own work is done (gpu.ts, `pacing`).
       k.style(style)
       k.map!.bay.wear(style)
-      if (style === 'alp') k.map!.brook?.wear(style)
-      yield* k.load(turn)
-      if (style === 'alp') {
-        yield* k.alp().load(turn)
-        yield* k.carve(turn)
-        yield* k.skin.coats()
-      }
-      for (const work of [k.map!.load(), ...(style === 'alp' ? [k.meadow.load(w)] : []), k.pools.load(w)]) yield* piecemeal(gl, work, turn, 'now and then')
+      if (w.map.places.some((p) => p.pools)) k.pools.program(style, false)
+      if (alp) {
+        k.map!.brook?.wear(style)
+        k.meadow.tries()
+      } else void k.holed
+      yield* together(gl, k.load(turn), ...(alp ? [k.alp().load(turn), k.carve(turn), own(k.skin.coats()), own(k.meadow.load(w))] : []), own(k.map!.load()), own(k.pools.load(w)))
       yield* compiled(gl)
     },
     tries: (w) => ready(w).tries(),

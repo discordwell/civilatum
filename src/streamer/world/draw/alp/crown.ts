@@ -366,8 +366,11 @@ export function crowns(gl: GL, w: World) {
     }
     return out
   }
-  function* load(): Generator<void> {
+  function* load(): Generator<unknown, void, void> {
     if (crown || !grows.length) return
+    programs()
+    const paints = scales.load()
+    paints.next()
     // One of a map has a crown so far.
     const work = grows[0]!()
     for (;;) {
@@ -416,10 +419,8 @@ export function crowns(gl: GL, w: World) {
       gl.vertexAttribPointer(i, n, gl.FLOAT, false, WOOD * 4, at * 4)
     }
     buffer(crown.wood.order, gl.ELEMENT_ARRAY_BUFFER)
-    yield
-    scales.load()
     gl.bindVertexArray(null)
-    programs()
+    yield* paints
   }
   /** Numbers `from` on, so many. */
   const run = ({ first, n }: Net, from: number, many: number, cost: Counted): void => {

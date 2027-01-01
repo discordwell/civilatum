@@ -3,7 +3,7 @@
 import type { State, Stream, Style, World } from '../../types'
 import { planes, seesBox, type View } from '../eye'
 import { foams } from '../foam'
-import { bindTexture, FULL, grid, openTexture, pass, target, whole, type GL, type Pass, type Target } from '../gpu'
+import { bindTexture, compiled, FULL, grid, openTexture, pass, target, whole, type GL, type Pass, type Target } from '../gpu'
 import { rays } from '../lens'
 import type { Counted } from '../still'
 import { styled } from '../surface'
@@ -52,8 +52,9 @@ export function brooks(gl: GL, w: World) {
     if (every) gl.vertexAttribDivisor(i, every)
   }
   /** The tile is drawn by the card, once, with all its smaller copies. */
-  function drawn(): WebGLTexture {
+  function* drawn(): Generator<unknown, WebGLTexture, void> {
     const tex = gl.createTexture()!, fb = gl.createFramebuffer(), p = pass(gl, FULL, TILE), t = gl.TEXTURE_2D
+    yield* compiled(gl)
     openTexture(gl, tex)
     gl.texStorage2D(t, Math.log2(SIDE) + 1, gl.RGBA8, SIDE, SIDE)
     gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
@@ -99,13 +100,15 @@ export function brooks(gl: GL, w: World) {
     buffer(gl.ELEMENT_ARRAY_BUFFER, Uint16Array.from(order))
     return { vao, n: order.length }
   }
-  function* load(): Generator<void> {
+  function* load(): Generator<unknown, void, void> {
+    const paints = drawn()
+    paints.next()
     const stream = yield* place!.runs!(w.land), { map } = stream
     yield
     const [runs, lies] = [map.runs, map.lies].map((d) => grid(gl, 'rgba8', map.wide, map.high, d, true)) as [WebGLTexture, WebGLTexture]
     const wets = grid(gl, 'rgba16f', stream.wets.wide, stream.wets.high, stream.wets.data, true)
     yield
-    const tile = drawn()
+    const tile = yield* paints
     yield
     const nets = stream.nets.map(({ points, near, far }) => {
       const vao = array(), both = new Uint16Array(near.length + far.length)
@@ -125,12 +128,12 @@ export function brooks(gl: GL, w: World) {
     gl.bindVertexArray(null)
     made = { stream, runs, lies, wets, tile, nets, races, leaps, drops, mists }
   }
-  let loading: Generator<void> | null = load()
+  let loading: Generator<unknown, void, void> | null = load()
 
   return {
     wear(style: Style): void { of(style) },
-    *load(): Generator<void> {
-      while (loading && !loading.next().done) yield
+    *load(): Generator<unknown, void, void> {
+      for (let x; loading && !(x = loading.next()).done;) yield x.value
       loading = null
     },
     /** `begin` gives a program what they all get. `fine`: 0 to 2, how good the picture is; at 0 nothing is copied, and one looks through it as through a pane. */

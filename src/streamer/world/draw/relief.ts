@@ -1,6 +1,6 @@
 // What things are made of, close to: for each material a tile with the slope of its height in red and green, how light it is in blue and how much it shines in alpha. The graphics
 // card paints them once, while the page loads, so each may be as rich as one likes; its smaller copies level out by themselves, and nothing glitters far away.
-import { FULL, had, openTexture, pass, whole, type GL } from './gpu'
+import { compiled, FULL, openTexture, pass, whole, type GL } from './gpu'
 
 /** Each tile: metres it covers, and the steepest slope it can keep (1 is 45 degrees; the less, the finer the steps). In the order of the stack. */
 export const RELIEFS = {
@@ -291,7 +291,7 @@ export function reliefs(gl: GL, side = 1024) {
     const slanted = gl.getExtension('EXT_texture_filter_anisotropic')
     if (slanted) gl.texParameterf(t, slanted.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(slanted.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
     yield
-    yield* had(program)
+    yield* compiled(gl)
     for (let i = 0; i < NAMES.length; i++) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
       gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, i)

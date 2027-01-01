@@ -48,6 +48,8 @@ export function groves(gl: GL, w: World) {
   const loose = gl.createFramebuffer()!
   function* load(): Generator<unknown, void, void> {
     all()
+    const paints = wooden.load()
+    paints.next()
     const grove = yield* place!.grove!(w)
     yield
     const { cloths, fine, coarse } = grove.floor, both = new Uint16Array(fine.length + coarse.length)
@@ -78,7 +80,7 @@ export function groves(gl: GL, w: World) {
     made = { grove, cloths: list, pillars, grains, web: spun(gl, grove.web), ants: ants(gl, grove.ants, grove.hill) }
     // Asked for now, they are ready before anybody meets them.
     me.tries()
-    yield* wooden.load()
+    yield* paints
   }
   let loading: Generator<unknown, void, void> | null = load()
   const names = Object.keys(KINDS) as SprigKind[], nets = new Map<string, Net>(), beds = new Map<number, Bed>()
@@ -134,7 +136,7 @@ export function groves(gl: GL, w: World) {
   const counted: Record<string, [many: number, triangles: number]> = {}
   const me = {
     *load(): Generator<unknown, void, void> {
-      while (loading && !loading.next().done) yield
+      for (let x; loading && !(x = loading.next()).done;) yield x.value
       loading = null
     },
     /** What a program that asks for the tiles has to be told. */

@@ -25,7 +25,10 @@ export function alpine(gl: GL) {
   return {
     *load(share?: () => number): Generator<unknown, void, void> {
       if (loaded) return
-      for (const p of [around, clouds, high]) yield* piecemeal(gl, p.load(), share)
+      const works = [around, clouds, high].map((p) => p.load())
+      // All of their programs are asked for before one of them waits.
+      for (const work of works) work.next()
+      for (const work of works) yield* piecemeal(gl, work, share)
       loaded = true
     },
     /** Before anything of the picture is drawn. `at`: the hour (alp/hours.ts). */

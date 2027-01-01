@@ -106,8 +106,9 @@ export function kit(gl: GL) {
     still: pass(gl, VERTEX, NOTHING), copy: pass(gl, VERTEX, NOTHING, ['COPY']), live: pass(gl, VERTEX, NOTHING, ['LIVE', 'DARK', 'SHADOW']),
     land: pass(gl, LAND_VERTEX, NOTHING),
   }
-  /** The same of a world out of which something has been cut; made with the others, so that the first hole does not wait for them. */
-  const holed: typeof flat = {
+  /** The same of a world out of which something has been cut; asked for with the others (`hole`), so that the first one does not wait for them. In the alp nothing ever is. */
+  let holed_: typeof flat | null = null
+  const holed = (): typeof flat => holed_ ??= {
     still: pass(gl, VERTEX, AIR + CUT_SHADOW, ['CUT']), copy: pass(gl, VERTEX, AIR + CUT_SHADOW, ['CUT', 'COPY']), live: pass(gl, VERTEX, AIR + CUT_SHADOW, ['CUT', 'LIVE', 'DARK', 'SHADOW']),
     land: pass(gl, LAND_VERTEX, AIR + CUT_GROUND, ['CUT']),
   }
@@ -118,7 +119,8 @@ export function kit(gl: GL) {
   gl.samplerParameteri(plain, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
   gl.samplerParameteri(plain, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
   gl.bindSampler(SLOTS.metres, plain)
-  const drawing = marks(gl), baking = reliefs(gl), spinning = clouds(gl)
+  const drawing = marks(gl), baking = reliefs(gl)
+  let spinning: ReturnType<typeof clouds> | null = null
   let wool: WebGLTexture | null = null
   let alp: ReturnType<typeof alpine> | null = null
   let tiles: WebGLTexture | null = null, relief: WebGLTexture | null = null
@@ -135,7 +137,8 @@ export function kit(gl: GL) {
     done: target(gl, 'colour'), few: target(gl, 'colour'),
   }
   return {
-    ...parts, flat, holed,
+    ...parts, flat,
+    get holed() { return holed() },
     /** The stack of strokes, once it is painted. `share`: whoever has time for it says how much of it the page needs (gpu.ts, `piecemeal`). */
     *load(share?: () => number): Generator<unknown, void, void> {
       parts.puffs.ready()
@@ -152,12 +155,17 @@ export function kit(gl: GL) {
         const all = yield* piecemeal(gl, baking, share)
         relief ??= all
       }
-      if (!wool) {
+      if (spinning && !wool) {
         const all = yield* piecemeal(gl, spinning, share)
         wool ??= all
       }
     },
-    wool: () => wool,
+    /** The clouds that stand in the sky of everything but the alp, which has a sea of them. */
+    wool(): WebGLTexture {
+      spinning ??= clouds(gl)
+      if (!wool) for (const _ of this.load());
+      return wool!
+    },
     /** What only the alp has (draw/alp/), made when somebody first asks for it. */
     alp: () => (alp ??= alpine(gl)),
     relief: () => relief,
@@ -182,6 +190,7 @@ export function kit(gl: GL) {
     style(id: Style, cut = false): Programs {
       const key = cut ? `${id} cut` : id
       if (!styles.has(key)) styles.set(key, programs(gl, id, cut ? this.style(id) : undefined))
+      if (id !== 'alp') spinning ??= clouds(gl)
       return styles.get(key)!
     },
     /** Makes every program there is, also those that one moment of the game needs and no other, and says what the card has against any of them. When the arrow came, the water had two things of
@@ -212,7 +221,7 @@ export function kit(gl: GL) {
       gl.deleteTexture(alps)
       gl.deleteSampler(plain)
       for (const p of Object.values(parts)) p.dispose()
-      for (const p of [...Object.values(flat), ...Object.values(holed), ...[...styles.values()].flatMap(({ above: a, ...s }) => [...Object.values(s), ...Object.values(a ?? {})])]) p?.dispose()
+      for (const p of [...Object.values(flat), ...Object.values(holed_ ?? {}), ...[...styles.values()].flatMap(({ above: a, ...s }) => [...Object.values(s), ...Object.values(a ?? {})])]) p?.dispose()
     },
   }
 }
