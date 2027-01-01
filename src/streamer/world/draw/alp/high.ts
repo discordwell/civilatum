@@ -125,15 +125,15 @@ void firn(vec3 p, vec3 m, vec3 P, vec3 way, float far, float deep, inout vec3 n,
     vec3 who=whose_[0], lump_=whose_[1], turn=whose_[2];
     float ridge=1.-smoothstep(0.,.42,cup.w), runs=1.-smoothstep(.04,.2,abs(fract(p.y*.55+wide.r*1.7+mid.g*.35)-.5));
     n=normalize(n+(cup.xyz-n*dot(cup.xyz,n))*(.25+.75*who.x)*smoothstep(.3,.62,wide.r)*smoothstep(-.06,.2,cup.w)*1.5*near_*open_);
-    float dust=clamp((.5*ridge+.1)*smoothstep(.48,.7,mid.r*.6+wide.g*.4)+.75*runs*smoothstep(.48,.64,wide.b*.5+mid.b*.5),0.,1.)*(.35+.65*open_);
+    float dust=clamp((.6*ridge+.1)*smoothstep(.53,.7,mid.r*.5+wide.g*.5)+runs*smoothstep(.52,.64,wide.b*.6+mid.b*.4),0.,1.)*(.35+.65*open_);
     // White on its crests; in the hollows it has more of the sky, and of itself.
     float low_=(1.-smoothstep(.05,.6,length(cup.xyz)))*near_*open_;
-    c*=mix(vec3(1.08,1.045,.995),vec3(.8,.865,.95),low_*(.35+.65*who.y))*(.95+.1*mid.b);
+    c*=mix(vec3(1.2,1.175,1.125),vec3(.9,.985,1.09),low_*(.35+.65*who.y))*(.96+.08*mid.b);
     // And crumbs, as large as a paw; some of them are earth, or a little stone.
     float round_=dot(crumb.xyz,crumb.xyz);
     n=normalize(n+(-crumb.xyz+n*dot(crumb.xyz,n))*(.1+.44*lump_.x)*near_*near_*(1.-icy_));
     c*=1.+near_*(.055-.2*round_+.1*(lump_.y-.5));
-    c=mix(c,vec3(.27,.22,.175)*(.6+.8*lump_.y),near_*.85*step(lump_.z,.012+.2*dust*dust)*(1.-smoothstep(.11,.2,sqrt(round_)+.05*(who.x-.5))));
+    c=mix(c,vec3(.27,.22,.175)*(.6+.8*lump_.y),near_*.85*step(lump_.z,.007+.24*dust*dust)*(1.-smoothstep(.11,.2,sqrt(round_)+.05*(who.x-.5))));
     // Where it has been cut one sees the winter: each fall of snow a layer, and between two of them the dust of a fine week.
     float side=(1.-smoothstep(.3,.62,abs(n.y)))*(1.-icy_), l=P.y*1.15+.6*(wide.r-.5)+.25*(mid.g-.5);
     vec3 falls=textureLod(marks,vec3(l*.21,.42,${BLOTS}.),1.).rgb;
@@ -147,7 +147,7 @@ void firn(vec3 p, vec3 m, vec3 P, vec3 way, float far, float deep, inout vec3 n,
       // Grain beside grain, round and half clear; here and there one of dust.
       vec3 lean=.7*(turn-.5)-1.1*grain.xyz;
       n=normalize(n+(lean-n*dot(lean,n))*.36*close_);
-      c*=1.+close_*(.34*(turn.y-.55)-.3*dot(grain.xyz,grain.xyz)+.07);
+      c*=1.+close_*(.24*(turn.y-.5)-.2*dot(grain.xyz,grain.xyz)+.05);
       c=mix(c,vec3(.26,.2,.15),close_*.75*step(turn.z,dust*.13)*(1.-smoothstep(.16,.4,length(grain.xyz))));
     }
     c*=mix(vec3(1.),vec3(.8,.755,.71),dust*mix(.65,.4,close_));
@@ -165,7 +165,7 @@ void firn(vec3 p, vec3 m, vec3 P, vec3 way, float far, float deep, inout vec3 n,
 vec3 firnLit(vec3 lit, vec3 c, vec3 n, vec3 P, vec3 way, float far, float sun, vec4 r, float deep, vec3 sky){
   float into=max(dot(way,key),0.);
   // Inside, the light of the sun goes a hand's breadth past the edge of every shadow. And where the sun is not there is only the sky.
-  lit+=c*glow*vec3(.62,.8,1.12)*.05*(1.-icy_);
+  lit+=c*glow*vec3(.75,.85,1.08)*.1*(1.-icy_);
   lit=mix(lit,lit*vec3(.74,.93,1.2),(1.-icy_)*(1.-sun*smoothstep(-.05,.3,dot(n,key))));
   // Grains glitter towards the sun, and nowhere else.
   if(far<34.&&icy_<1.&&into>.1){
