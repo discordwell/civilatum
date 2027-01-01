@@ -126,10 +126,12 @@ function wire(site: Site): void {
         if (!s.fall && !r.air) me.used = false
         return leads(s, r, me)
       }
+      // Uphill on the way back he leans into it.
+      if (s.input.drive > 0 && s.rail!.v > 0 && s.rail!.v < 3.4) s.rail!.v += 2.2 / 60
       // A gust says that it comes, and he who leans into it feels nothing but wind.
       const { gust } = me, t = s.tick - gust.at
       if (t === -WARNS) say(s, 'gust', 1, add(r.at, RIGHT, -9 * gust.side), 0.7)
-      if (t >= 0 && t < BLOWS) r.leanV += gust.side * gust.hard * (gentle(s) ? 0.55 : 0.95) * Math.sin((t / BLOWS) * Math.PI) / 60
+      if (t >= 0 && t < BLOWS) r.leanV += gust.side * gust.hard * (gentle(s) ? 1.5 : 2.5) * Math.sin((t / BLOWS) * Math.PI) / 60
       if (t > BLOWS) me.gust = { at: s.tick + 300 + ((s.tick * 7919) % 240), side: (s.tick * 31) % 2 ? 1 : -1, hard: 0.8 + ((s.tick * 13) % 50) / 100 }
     },
     draw(me, sink, s, shot) {
@@ -149,7 +151,7 @@ function wire(site: Site): void {
     },
     // Up under the beam it is in nobody's way.
     body: (me): Body[] => { if (me.free) return []; const f = crateFrame(me, 0); return [{ shape: 'box', f: { ...f, o: add(f.o, f.y, 2.9) }, half: [3.1, 2.9, 2.7], floor: 'wood' }] },
-    hit(me, _i, hard, s) { if (hard < 1 || Math.abs(me.shakeV) > 0.4) return; me.shakeV += Math.min(1.6, hard * 0.22); say(s, 'knock', 1, on(8, 0, DECK.y + 3), clamp(hard / 8, 0.2, 1), 'wood') },
+    hit(me, _i, hard, s) { if (hard < 1 || Math.abs(me.shakeV) > 0.4) return; me.shakeV += Math.min(2.6, hard * 0.5); say(s, 'knock', 1, on(8, 0, DECK.y + 3), clamp(hard / 8, 0.2, 1), 'wood') },
   })
 }
 /** Seconds: he goes round under it, hangs there and thinks, and swings himself up again on the other side. */
@@ -186,7 +188,16 @@ function leads(s: State, r: Wheel, me: WireMe): void {
   if (d < -11 || d > DECK.long || Math.abs(side) > 9 || Math.abs(r.at[1] - DECK.y) > 3 || going < 0.25 || r.air || r.v < 0.5) return
   const most = d > 2 ? 3.6 : 5.4
   if (r.v > most) r.v += (most - r.v) * 0.07
-  if (Math.abs(s.input.lean) > 0.1 || (!me.free && d > DECK.long - 5)) return
+  // Before the crate he pulls up and stands there with his paws on it, for as long as somebody holds W.
+  if (!me.free && d > 2.6 && Math.abs(side) < 3.4) {
+    r.v *= 0.82
+    r.stuck = 0
+    r.pen = undefined
+    r.help = Math.max(r.help, 4)
+    if (s.input.drive > 0 && s.tick % 80 === 0) { me.shakeV += 0.9; say(s, 'knock', 1, on(6, 0, DECK.y + 2), 0.35, 'wood') }
+    if (s.input.lean) return
+  }
+  if (Math.abs(s.input.lean) > 0.1) return
   const to = on(Math.min(DECK.long - 1, Math.max(d + 4.5, -4)), 0, 0), want = wrap(Math.atan2(r.at[2] - to[2], to[0] - r.at[0]) - r.yaw)
   r.yaw += clamp(want * 0.1, -0.03, 0.03) * clamp(r.v / 2)
 }
@@ -202,11 +213,11 @@ function wires(sink: Sink, u: number, t: number, eye: V3): void {
     high.push(add([mix(ends[0], B[0] + 2 * TO[0], v), mix(ends[1], B[1] + 7.5, v) - 3 * 4 * v * (1 - v) + 0.1 * Math.sin(t * 2.3 + v * 9), mix(ends[2], B[2] + 2 * TO[2], v)], RIGHT, sway))
   }
   const far = (p: V3): number => Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2])
-  tube(sink, along(low, () => 1, RIGHT).map((r) => ({ ...r, rx: Math.max(0.12, far(r.o) * 0.0009), rz: Math.max(0.12, far(r.o) * 0.0009) })), { c: [0.62, 0.6, 0.57], stuff: ALP.tin, segs: 7 })
-  tube(sink, along(high, () => 1, RIGHT).map((r) => ({ ...r, rx: Math.max(0.07, far(r.o) * 0.0006), rz: Math.max(0.07, far(r.o) * 0.0006) })), { c: [0.5, 0.48, 0.45], stuff: ALP.tin, segs: 5 })
+  tube(sink, along(low, () => 1, RIGHT).map((r) => ({ ...r, rx: Math.max(0.12, far(r.o) * 0.0017), rz: Math.max(0.12, far(r.o) * 0.0017) })), { c: [0.86, 0.82, 0.74], stuff: ALP.tin, segs: 7 })
+  tube(sink, along(high, () => 1, RIGHT).map((r) => ({ ...r, rx: Math.max(0.07, far(r.o) * 0.0013), rz: Math.max(0.07, far(r.o) * 0.0013) })), { c: [0.8, 0.76, 0.68], stuff: ALP.tin, segs: 5 })
 }
 function crateFrame(me: WireMe, tick: number): Frame {
-  const up = lifted(me, tick), free = clamp(up), swing = me.shake * 0.35 + 0.035 * free * Math.sin(tick / 37), y = unit(add(add([0, 1, 0], RIGHT, swing), TO, 0.02 * free * Math.sin(tick / 51))), x = unit(cross(y, RIGHT)), top = on(8.3, 0, DECK.y + up + 9)
+  const up = lifted(me, tick), free = clamp(up), swing = me.shake * (0.35 + 0.65 * free) + 0.035 * free * Math.sin(tick / 37), y = unit(add(add([0, 1, 0], RIGHT, swing), TO, 0.02 * free * Math.sin(tick / 51) + me.shake * 0.4)), x = unit(cross(y, RIGHT)), top = on(8.3, 0, DECK.y + up + 9)
   return { o: add(top, y, -9), x, y, z: unit(cross(x, y)) }
 }
 /** An open box of boards that has seen more milk than rain, on four irons, and over them the two rollers on which it goes over; it hangs from the pulley under the beam. */

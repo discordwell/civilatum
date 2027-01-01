@@ -72,7 +72,7 @@ export function snowOver(ground: Ground): Ground {
   const near = (x: number, z: number): boolean => (x > 92 && x < 250 && z < -262 && (x < 214 || z < -324)) || LEFT.some(([a, b]) => Math.abs(x - a) < 13 && Math.abs(z - b) < 13)
   return (x, z) => {
     const g = ground(x, z)
-    if (!near(x, z)) return g - 0.6
+    if (!near(x, z)) return g - 0.14
     const p = PATH.near(x, z), up = -p.aside, roof = rise(ROOF.from - 3, ROOF.from + 0.5, p.s) * (1 - rise(ROOF.to - 0.5, ROOF.to + 3, p.s))
     // The drift behind the wall: how far inside of its edge one is, and how thick it is there.
     const inside = Math.min(x - WEST + 3 * hills(z / 7, 3, 4), EAST - x + 3 * hills(z / 9, 5, 5) - rise(-346, -330, z) * 6, up - mix(6.4 + 1.5 * hills(x / 8, 2, 6), -9, roof))
@@ -97,13 +97,14 @@ export function snowOver(ground: Ground): Ground {
     if (x > 196 && z < -326) {
       const d = DRIFT.near(x, z), from = DRIFT.at(0), lies = mix(ground(from.x, from.z) + 0.12, high, clamp(d.s / DRIFT.long))
       // To the left of whoever comes up it falls away, to his right it leans against the wall.
-      y = Math.max(y, mix(g - 0.3, lies, (d.aside < 0 ? 1 - rise(3.6, 13, -d.aside) : 1 - rise(9, 14, d.aside) * 0.2) * rise(-3, 1.5, d.s) * (1 - rise(DRIFT.long, DRIFT.long + 6, d.s))))
+      y = Math.max(y, mix(g - 0.3, lies, (d.aside < 0 ? 1 - rise(3.6, 21, -d.aside) : 1 - rise(9, 14, d.aside) * 0.2) * rise(-3, 1.5, d.s) * (1 - rise(DRIFT.long, DRIFT.long + 6, d.s))))
     }
     const thick = y - g
-    if (thick < 0.02) return g - 0.6
+    // (Where it ends it is thin, and under the turf it goes on a little: else its hem runs in teeth from point to point.)
+    if (thick < 0.02) return g - 0.14
     // Dished by the sun, and in long waves from the wind.
     const free = (1 - hill) * (1 - sill) * (x > 203 && z < -334 ? 0.35 : 1) * rise(0, 1.6, thick) * rise(0, 3.2, Math.abs(b.aside) + (b.s > 150 || (b.s <= 0 && b.d > 3) ? 9 : 0))
-    return y - 0.25 * (1 - rise(0, 0.5, thick)) + (1 - hill) * (1 - sill) * rise(0, 1.6, thick) * 0.5 * hills(x / 15, z / 11, 8) + free * (0.2 * hills(x / 4.6, z / 3.7, 9) + 0.12 * hills(x / 1.9, z / 1.6, 10))
+    return y - 0.12 * (1 - rise(0, 0.5, thick)) + 0.16 * hills(x / 1.3, z / 1.1, 13) * (1 - rise(0.1, 0.8, thick)) + (1 - hill) * (1 - sill) * rise(0, 1.6, thick) * 0.5 * hills(x / 15, z / 11, 8) + free * (0.2 * hills(x / 4.6, z / 3.7, 9) + 0.12 * hills(x / 1.9, z / 1.6, 10))
   }
 }
 export type { V3 }
