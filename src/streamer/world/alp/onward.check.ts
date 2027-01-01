@@ -1,7 +1,7 @@
 // tsx src/streamer/world/alp/onward.check.ts [w|turns|bells|all] [minutes] [anywhere] [v] [of=<part of a place's name>]
 // Does he always get on? Three who know nothing ride the alp: one holds W and nothing else, one holds W and turns now and then as a beginner does, one rides at the next bell he sees. From twelve places each, or, with `anywhere`, from forty-eight points of the land that nobody has chosen.
 // It counts, while W is held and nobody else has him in hand: the seconds in which he makes no way, the longest of them, turns of more than a right angle that nobody asked for, and how often he rides back along his own track; then falls, and how often he went over the edge. For the one with the bells: how many, and the time from one to the next. `v` says where.
-// `TRACE=hens.view:215:225` says twice a second what goes on there then.
+// `TRACE=hens.view:215:225` says twice a second what goes on there then; `SEED=100` are twelve other rides from the same places (one run counts five bells more or less than the next).
 // The one with the bells goes after the jackdaw where one sees her in the picture, and not where the rules have her; with `told` he knows where that is, whether one sees her or not (so it was counted until 2027-01-01: 56 bells in ten minutes; by what was in the picture it had been 29). It rides in as many processes as the machine has room for, and takes a minute or two.
 import { spawn } from 'node:child_process'
 import { availableParallelism } from 'node:os'
