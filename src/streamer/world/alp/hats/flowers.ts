@@ -59,7 +59,7 @@ export const tulip = fits(hat('tulip', 0.8, 0.3, 0.8, {
     ...petalled,
     // Within: the green tower with its three yellow lips, and six black anthers round it.
     { stuff: 'greens', paint: ['green', 'pale'], worn: 1, patch: (p) => (0.5 - p[1]) * 9, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 12, rows: [[0.1, 0.075], [0.3, 0.085], [0.42, 0.07], [0.45, 0.11], [0.49, 0.115], [0.51, 0.06], [0.5, 0]] } },
-    ...each(round(6, 0.2), (a) => ({ stuff: 'down', paint: 'dust', near: 1, line: { path: through(spot(a, 0.1, 0.1), spot(a, 0.16, 0.24), spot(a, 0.19, 0.3), spot(a, 0.2, 0.42), spot(a, 0.21, 0.52)), r: (t: number) => (t < 0.5 ? 0.012 : 0.03 * Math.sin(Math.PI * (t - 0.45) / 0.6)), steps: 8, sides: 6 } } as const)),
+    ...each(round(6, 0.2), (a) => ({ stuff: 'fluff', paint: 'dust', near: 1, line: { path: through(spot(a, 0.1, 0.1), spot(a, 0.16, 0.24), spot(a, 0.19, 0.3), spot(a, 0.2, 0.42), spot(a, 0.21, 0.52)), r: (t: number) => (t < 0.5 ? 0.012 : 0.03 * Math.sin(Math.PI * (t - 0.45) / 0.6)), steps: 8, sides: 6 } } as const)),
   ],
 }, ({ hat, t, m }) => {
   const open = 0.32 * (1 - (m.dark ?? 0)) + 0.02 * Math.sin(t * 1.3) + 0.12 * (m.lands ?? 0) - 0.05, wind = Math.min(0.16, 0.012 * (m.speed ?? 0))
@@ -128,7 +128,7 @@ export const clock = fits(hat('clock', 1.36, 0.1, 1, {
     ...Array.from({ length: SEEDS }, (_, i) => {
       const w = seedWay(i), o: V3 = [HEAD[0] + w[0] * KNOB, HEAD[1] + w[1] * KNOB, HEAD[2] + w[2] * KNOB], { seed, thread, hairs } = parachute(w, o, HAIRS, i), when = goes(i)
       return [
-        { stuff: 'down', paint: 'seed', near: 1, band: () => when, line: seed } as const, { stuff: 'down', paint: 'silk', near: 1, band: () => when, line: thread } as const, { stuff: 'down', paint: 'silk', band: () => when, folds: { faces: hairs } } as const,
+        { stuff: 'fluff', paint: 'seed', near: 1, band: () => when, line: seed } as const, { stuff: 'fluff', paint: 'silk', near: 1, band: () => when, line: thread } as const, { stuff: 'fluff', paint: 'silk', band: () => when, folds: { faces: hairs } } as const,
       ]
     }).flat(),
   ],
