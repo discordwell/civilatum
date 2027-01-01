@@ -161,8 +161,11 @@ vec3 rotten(vec3 P, vec3 n, vec2 p, float day, vec3 way, float px){
   c*=mix(1.,.25,crack*fine)*(.75+.5*mid.b);
   vec3 m=carved(n,P,p,vec2((t.g*2.-1.)*.4,(t.r*2.-1.)*.8)*fine+(step(f.yx,f.xy))*sign(fract(cell)-.5)*crack*.5*fine);
   float sun=sunHere, green=smoothstep(.5,.75,day*.55+.35*(g.b-.4)+(big.r-.5)*.6);
+  // Where it is torn one is out of it again: its splinters have the light of the whole sky, and are paler for it. With the little there is in the hollow they had been a torn black edge round its mouth (an art director, 2027-01-01).
+  float out_=smoothstep(.84,1.,day);
+  c=mix(c,c*1.15+vec3(.05,.04,.028),out_);
   day*=.62;
-  vec4 r=vec4(shade*vec3(.12,.15,.11)*day+glow*vec3(.035,.026,.012)*day,.42*day);
+  vec4 r=mix(vec4(shade*vec3(.12,.15,.11)*day+glow*vec3(.035,.026,.012)*day,.42*day),roundHere,.8*out_);
   vec3 lit=softlit(lin(c),m,way,sun,r,.12);
   if(green>0.) lit=mix(lit,softlit(lin(mossy(g.a,g.b,big)),m,way,sun,r,1.),green*.85);
   // It is wet: the round light at its end lies along the floor.

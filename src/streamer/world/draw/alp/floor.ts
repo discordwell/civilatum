@@ -131,6 +131,9 @@ ${FLAGS ? `  }else if(id==5.){
     vec3 who=whoIs(vec2(floor(t.b*200.),floor(q.x/4.5)+7.*floor(q.y/4.5)));
     float two_=fract(u.b*91.);
     float stone_=step(.8,t.b)*step(who.z,.05+.2*smoothstep(.5,.7,small_.g*.55+mid.g*.45)+.25*broke_.x+.5*side), gravel2_=grit_?step(.8,u.b)*step(two_,1.5*rim-.65):smoothstep(.62,.8,u.b)*smoothstep(.4,.54,mid.g*.5+mid.b*.3+big.b*.2+.1*broke_.x), rough_=mix(1.,.45,dust_);
+    // Out of a bank as steep as a roof they have fallen, all but a few: seen from the side they stood in it edge to edge, a wall of mosaic (an art director, 2027-01-01).
+    float bank_=1.-smoothstep(.8,.93,N0.y);
+    stone_*=step(who.y,1.-.82*bank_); gravel2_*=1.-.9*bank_;
     n=tilted(n,(leans(t,T_SOIL)*(1.-gravel2_)+leans(u,T_SOIL).yx*vec2(-1.,1.)*mix(.5,1.,gravel2_))*rough_*(1.-.85*water_)+leans(f,T_GRIT)*.9*near_*(1.-water_)+rut/max(length(rut),1e-4)*sign(crossing)*furrow*(1.-furrow)*.7*step(1e-4,length(rut)),qx,qy,px,py);
     // Three sizes: where it is paler and where warmer, a step or two across; crust and crumbs; and the grain.
     vec3 wide_=mix(vec3(.9,.93,.97),vec3(1.04,1.,.94),smoothstep(.4,.6,mid.r+.35*(mid.b-.5)+.2*(big.b-.5)));

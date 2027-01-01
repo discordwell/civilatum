@@ -56,7 +56,7 @@ function face(s: Sink, f: ReturnType<typeof turned>, r: V3, seed: number, fine: 
     const deep = r[2] * (1 - rise(fine ? 0.76 : 0.9, 1, edge) ** 1.6 * (fine ? 0.72 : 0.3)) + (fine ? 0.13 * lumps([x * r[0], y * r[1], seed], 1.3, seed) + 0.05 * lumps([x * r[0], y * r[1], seed], 0.45, seed + 2) : 0) + 0.12 * x * (dice(seed + 9) - 0.5) + 0.2 * y * (dice(seed + 8) - 0.5)
     const p: V3 = [x * r[0] * k * (1 + 0.03 * Math.sin(y * 3 + seed)), y * r[1] * k * (1 + 0.05 * Math.sin(x * 2.4 + seed)), deep]
     return add(add(add(f.o, f.x, p[0]), f.y, p[1]), f.z, p[2])
-  }, { stuff: ALP.rock, turn: true, colour: fine ? paint : (u, v, p) => mul(paint(u, v, p), Math.min(u, v, 1 - u, 1 - v) < 0.01 ? 0.3 : 1.06) as RGB })
+  }, { stuff: ALP.rock, turn: true, colour: fine ? paint : (u, v, p) => mul(paint(u, v, p), Math.min(u, v, 1 - u, 1 - v) < 0.01 ? 0.38 : 1.05) as RGB })
 }
 /** Slabs across the top. One rides on them. */
 const SLABS: readonly Prop[] = [[2.6, 0.5], [3.1, 0.58], [2.2, 0.46], [3.6, 0.54]].map(([half, thick], i) => ({
