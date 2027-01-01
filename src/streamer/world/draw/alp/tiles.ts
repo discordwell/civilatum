@@ -316,8 +316,11 @@ const PAINTED: Record<Tile, string> = {
   float r=(.07+.33*k_*k_)*(1.+.24*sin(way_*2.+st.w*40.)+.07*sin(way_*3.+st.z*30.)+.05*sin(way_*5.+st.z*50.)), has=step(.7,st.w), x_=st.x/r;
   float dome_=has*pow(max(1.-x_*x_,0.),.42)*(.72+.28*dot(to/max(st.x,1e-3),vec2(cos(st.z*20.),sin(st.z*20.)))*min(x_,1.));
   float moat=has*(1.-smoothstep(r,r+.1,st.x))*step(r,st.x);
-  vec4 cr=cells(p+.05*w,ivec2(9),73);
-  float crack=(1.-smoothstep(.008,.035,cr.y))*smoothstep(.5,.66,hills(p,ivec2(3),75));
+  // It has broken twice: into plates a step across, and some of those once more, finer, up to the first cracks and no further. (All of one size it was the coat of a giraffe: an art director, 2027-01-01.)
+  vec4 cr=cells(p+.1*w,ivec2(5),73), c2=cells(p+.13*w+.3,ivec2(11,16),77);
+  // (Where it is less dry they are narrower, and so they run out and do not break off.)
+  float dried=smoothstep(.4,.68,hills(p,ivec2(3),75)+.1*(rough(p,ivec2(7),79)-.5));
+  float crack=max((1.-smoothstep(0.,.004+(.01+.016*cr.w)*dried,cr.y))*smoothstep(0.,.35,dried),.6*(1.-smoothstep(0.,.006+.04*dried*c2.w,c2.y))*step(.56,cr.z)*smoothstep(.25,.8,dried));
   vec4 cb=cells(p,ivec2(37),81);
   float bit_=step(.8,cb.w)*(1.-smoothstep(.12,.4,cb.x));
   float h=.05*lumps+.025*crumbs+.1*dome_*(.45+.55*k_)-.006*moat-.03*crack+.02*bit_*cb.z;
