@@ -110,7 +110,8 @@ void main(){
     // leather, only the hair at the actual crossing should be in its shade.
     float loop=4.47+down*(-.67+down*(1.14+down*down))+2.*smoothstep(.58,1.,down);
     float gap=length(max(vec2(off,abs(radius-loop)-.16),vec2(0.)));
-    marks_.z=4.+gap;
+    // Keep the whole trunk in [4,5] so its shaded side can borrow skylight without bleaching the face.
+    marks_.z=4.+min(gap,1.);
     if(lines.y<8.) P-=normalize(N)*wrap_.y*.078*(1.-smoothstep(.0,.3,gap));
   }
 #else

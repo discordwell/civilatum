@@ -123,11 +123,13 @@ export const COAT_STUFFS = `
     if(worn<-.5){
       // The skin is the dense undercoat. Only the longer hairs break its outline. Their points are
       // actual geometry so coverage never has to stipple a fading ribbon over a white blaze.
-      // Hide goes from -1 (dry) to -2 (wet). On Coat, -3 is forelock, -4 lashes.
+      // Hide goes from -1 (dry) to -2 (wet), with finer hair at -.75 on his lids.
+      // On Coat, -3 is forelock, -4 lashes.
       float wet=furry?0.:sat(-1.-worn), up=leaf?W.y:0.;
+      bool lid_=worn>-.9;
       // In diffuse light the fine hairs borrow colour from one another. Keep the broad
       // changes of direction that describe the whorl even on the side facing away from the sun.
-      float detail_=furry?1.:mix(.55,1.,smoothstep(-.24,.42,dot(n,key)));
+      float detail_=marks_.z<6.?mix(.69,1.,smoothstep(-.24,.42,dot(n,key))):1.;
       float tone, split, grain;
       if(leaf){
         float own=W.z;
@@ -145,6 +147,8 @@ export const COAT_STUFFS = `
         n=normalize(n+cross(n,along_)*(.89*pile.x+.47*pile.y+.24*pile.z)*detail_);
         thin_=.25;
       }
+      // The fine hairs need dark roots to read against the light on the round of the upper lid.
+      if(lid_) tone=leaf?.07+.72*floor(W.z*5.)*.25+.19*up:sat(.29+1.32*grain);
       vec3 red=lin(mix(vec3(94.,42.,24.),vec3(181.,98.,58.),tone)/255.);
       float edge_=.085+.16*smoothstep(.02,.15,px);
       float white=1.-smoothstep(-edge_,edge_,patch_+(.51-.22*wet)*split+.05*grain);
@@ -156,7 +160,7 @@ export const COAT_STUFFS = `
       open*=1.-.55*pressed;
       c*=1.-.42*pressed;
       tight=60.; shine=.24*wet; mirror_=.13*wet;
-      combed_=(worn<-3.5?.04:.46+.3*wet)*(.91+grain*.68)*(1.-.82*pressed);
+      combed_=(worn<-3.5?.04:lid_?.16:.46+.3*wet)*(.91+grain*.68)*(1.-.82*pressed);
     }else if(leaf){
       float h=hash(vec2(floor(W.z*977.),3.)), many=furry?11.:8., s=(W.x+.09*sin(W.x*7.+h*40.)+.05*sin(W.x*17.+h*90.))*many+h*41., one=floor(s), f=fract(s)-.5, g=hash(vec2(one,floor(h*313.)));
       float seen=1.-smoothstep(.3,.9,px*many/max(marks_.y,.001)), up=W.y;
@@ -276,7 +280,7 @@ export const COMBED = `
 #if AS_ALP
   if(K>=Hide){
     float lit_=.2+.8*sun;
-    if(K==Hide&&worn<-.5){
+    if(K==Hide&&worn<-.5&&marks_.z<6.){
       float cool=(1.-sun*smoothstep(-.2,.42,l))*sat(.64+.5*n.y)*r.a;
       lit+=shade*cool*(c*.24+vec3(.018,.015,.014));
     }

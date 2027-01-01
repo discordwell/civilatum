@@ -174,8 +174,8 @@ const blaze = (p: V3): number => {
     + 0.9 * Math.max(0, -b - 2.2) * smooth((jaw - a) / 2.2)
   // Across his cheek the blaze widens faster than the hairs can overlap. Measure back along
   // the nose instead, letting neighbouring tufts share a colour where they trail into the brown.
-  const edge = 6.94 - 0.46 * smooth((-b - 2.45) / 1.55) + 0.22 * Math.sin(4.3 * b + 0.7 * c)
-    + 0.13 * Math.sin(9.2 * b + 1.75 * c) + 0.07 * Math.sin(14 * b - 3 * c)
+  const edge = 6.94 - 0.46 * smooth((-b - 2.45) / 1.55) + 0.17 * Math.sin(4.3 * b + 0.7 * c)
+    + 0.1 * Math.sin(9.2 * b + 1.75 * c) + 0.065 * Math.sin(14 * b - 3 * c)
   return front + muzzle(a, b, c) * (0.62 * (edge - a) - front)
 }
 const horn = through([[0.75, -0.75, 1.1], [0.35, -0.35, 2.6], [0.25, 0.15, 4.1], [0.75, 1.2, 5.5], [1.75, 2.75, 6.1], [2.7, 4.4, 5.9]])
@@ -196,9 +196,9 @@ const eye = (k: 1 | -1): S[] => {
     stuff: 'hide', pupil: 1, lashes: 0.95,
     // The socket would shade both lids as if they were inside his head. Most of the cap is hidden there.
     nap: {
-      table: 'lids', worn: -1, lies: away,
+      table: 'lids', worn: -0.75, lies: away,
       hair: {
-        ...short(away, 640), long: 0.112, wide: 0.018, stands: 0.45,
+        ...short(away, 640), long: 0.112, wide: 0.02, stands: 0.37, wild: 0.32,
         dense: (p) => smooth((dot(sub(p, e.at), out) / e.r - 0.23) / 0.65),
       },
     },
@@ -232,17 +232,23 @@ const forelock: S['leaves'] = Array.from({ length: 475 }, (_, i) => {
   const sweep = 0.21 * Math.sin(lock * 1.4) - 0.27 + 0.09 * Math.cos(i * 0.17)
   // The forehead slopes away steeply. First grow back over the poll, high enough to clear
   // the nape from the rider's side, then drop into the same fringe over the blaze.
-  const high = (1 - 0.58 * side * side) * (0.8 + 0.21 * Math.sin(lock * 2.5) + 0.19 * Math.cos(i * 3.1))
+  const high = (1 - 0.48 * side * side) * (0.64 + 0.21 * Math.sin(lock * 2.5) + 0.16 * Math.cos(i * 3.1))
+  const back = 0.66 + 0.32 * Math.sin(lock * 1.76) + 0.12 * spread
+  const lean = 0.28 + 0.39 * Math.cos(side * 4.5) + 0.1 * spread
   return {
     path: (t) => {
-      const curl = high * 6.75 * t * (1 - t) ** 2
+      const curl = (i % 5 < 2 ? 0.12 : high) * 6.75 * t * (1 - t) ** 2
       const a = (-0.18 + 0.38 * Math.sin(i * 2.8)) * (1 - t) + long * (1 - Math.cos(1.78 * t)) / 1.208
       const c = root + 0.21 * side * t + sweep * Math.sin(t * 3.8) + 0.07 * Math.sin(i + t * 6.2)
       const b = 0.04 + 0.19 * t - 0.24 * c * c + lift * Math.sin(Math.PI * t) + 0.045 * spread
       // Bury even the outside roots. One looks down on them from the strap.
-      return H(a - 0.55 * curl, b + curl - 0.55 * (1 - t) ** 5, c - 0.32 * curl)
+      return H(a - back * curl, b + curl - 0.55 * (1 - t) ** 5, c - lean * curl)
     },
-    out: dirIn(HEAD, [-0.4, 1, side * 0.7 + 0.45 * spread]), wide: 0.02 + 0.007 * Math.sin(1.78 * i),
+    // A constant normal would twist the ribbon where it first grows straight up.
+    out: (t) => dirIn(HEAD, [
+      -1 + 1.55 * smooth((t - 0.1) / 0.44), 1.35 * smooth(t / 0.34) - 0.35, side * 0.7 + 0.45 * spread,
+    ]),
+    wide: 0.02 + 0.007 * Math.sin(1.78 * i),
     round: 0.46, root: 0.6, leaf: [0.71, 1, 1, 0.91, 0.85, 0.8, 0.65, 0.45, 0.23, 0],
   }
 })
