@@ -92,13 +92,16 @@ void main(){
   if(alpHollow.w>0.) c+=stars(d,px)*alpHollow.w*smoothstep(-.01,.12,d.y);
   // The sun is round wherever it stands in the picture, and never a white hole: gold to its rim, and what is round it glows (block.ts).
   vec3 disc=discNight.xyz;
-  float off=acos(clamp(dot(d,disc),-1.,1.)), night=discNight.w;
+  // (Measured in the picture and not as an angle: at its edge both would be eggs.)
+  vec2 half_=vec2(length(rays[0]),length(rays[1]));
+  vec3 stands=disc*rays;
+  vec2 from_=stands.z>.01?(at-stands.xy/(half_*half_*stands.z))*half_:vec2(9.);
+  float off=length(from_), night=discNight.w;
   if(night<.5) c+=alpFlare.rgb*vec3(14.,13.,10.)*(1.-smoothstep(.0066-px,.0098+px,off));
   else{
     float r=.0155, in_=1.-smoothstep(r-px,r+px,off);
     if(in_>0.){
-      vec3 right=normalize(cross(vec3(0.,1.,0.),disc)), up=cross(disc,right);
-      vec2 o=vec2(dot(d,right),dot(d,up))/r;
+      vec2 o=from_/r;
       float z=sqrt(max(1.-dot(o,o),0.));
       vec3 sea_=blots(o*.11+.31,2.);
       float dark=smoothstep(.46,.66,sea_.r*.7+blots(o*.23+.6,2.).g*.3);
