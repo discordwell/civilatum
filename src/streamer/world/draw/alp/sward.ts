@@ -36,6 +36,7 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   vec3 low_=mix(vec3(.3,.45,.13),vec3(.45,.55,.18),clamp(.35+dry*.6+(mid.r-.5)*.5,0.,1.));
   vec3 tall_=mix(vec3(.3,.46,.16),vec3(.5,.54,.22),clamp(.4+dry*.5+(mid.b-.5)*.7,0.,1.));
   vec3 over=mix(low_,tall_,high_)*(.88+.5*(fine.r-.5)+.36*(blots(mat2(.6,.8,-.8,.6)*p/27.).b-.5)+.7*(grit.b-.5)*(1.-smoothstep(.04,.2,px)));
+  over*=.94+.3*gusts(p);
   // Drifts of flowers keep their colour where no flower is drawn any more: as flecks, the smaller the farther off.
   if(far>18.){
     vec2 q=((p+lay.x)/lay.y+.5)/lay.z;
@@ -55,6 +56,6 @@ vec3 swardLit(vec3 c, vec3 n, vec3 way, float sun, vec4 r, float far, vec4 g){
   float into=max(dot(way,key),0.), slip=slanted(-dot(way,n),3.), off=smoothstep(4.,34.,far);
   vec3 gone=pow(max(c,vec3(1e-4)),vec3(.72,.7,.95))*vec3(1.02,1.12,.5);
   vec3 lit=glow*sun*(c*(.3+.55*max(dot(n,key),0.))+gone*off*(.1+.5*into*into*into)*(.4+.6*slip));
-  return lit+c*(shade*mix(.78,.95,off)*r.a+glow*.07*sun)+gone*shade*.12*off;
+  return lit+c*(shade*mix(1.05,1.1,off)*r.a+glow*.07*sun)+gone*shade*.12*off;
 }
 `
