@@ -1,7 +1,8 @@
 import { add, atIn, ball, cross, hex, mix3, Sink, smooth, stamp, sub, tube, turned, unit, type Frame, type RGB, type Ring, type V3 } from '../../deadwatch/ending/mesh'
+import { star } from '../hero/glint'
 import { say } from '../ride/moments'
 import type { Actor, Shot, Site, State, World } from '../types'
-import { rang, told } from './now'
+import { rang, told, wireFree } from './now'
 import { ALP } from './stuff'
 
 // The twelve brass bells of the alp, and the great one on the needle. Each hangs on top of something that takes balance to get up; whoever comes by near enough rings it. Every bell is a note of one chord.
@@ -193,11 +194,24 @@ function ribbon(sink: Sink, knot: V3, size: number, t: number, seed: number, gro
 const TIES = 0.8
 const seedOf = (id: string): number => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7)
 
+/** One that has not rung catches the sun once in a while: a white glint, short, that one sees from a hundred metres and farther (the lead, 2027-01-01). Seconds from one to the next, and how long it is; how large, for each metre one is away from it, and at the most. */
+const CATCHES = { every: 6.5, long: 0.55, far: 0.013, most: 2.6 } as const
+const SUN: RGB = [3, 3, 2.9]
+function catches(b: Bell, sink: Sink, s: State, o: V3, size: number, far: number, eye: V3): void {
+  if (rang(s, b.id) || (b.id === GREAT && !wireFree(s)) || (s.night ?? 0) > 0.5) return
+  const t = (s.tick / 60 + seedOf(b.id) * 0.37) % CATCHES.every, u = t / CATCHES.long
+  if (u >= 1) return
+  const d = unit(sub(eye, o)), k = Math.sin(Math.PI * u ** 0.7)
+  // On its shoulder, outside of the brass.
+  star(sink, [o[0] + d[0] * 0.5 * size, o[1] - 0.3 * size, o[2] + d[2] * 0.5 * size], eye, k * Math.min(CATCHES.most, Math.max(0.3 * size, far * CATCHES.far)), 0.5 * u, SUN)
+}
+
 function hangs(b: Bell, me: BellMe, sink: Sink, s: State, shot: Shot): void {
   const now = b.on?.(s), o = now?.at ?? b.at, yaw = now?.yaw ?? yawOf(b), size = sizeOf(b), far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), near: Near = far < 14 * size ? 0 : far < 45 * size ? 1 : 2
   // The yoke lies along x, and all of it turns about that.
   const still = turned(o, yaw), f = turned(o, yaw, me.swing), low: Frame = { ...f, o: add(o, f.y, -0.03 * size) }
   stamp(sink, body(seedOf(b.id), near), low, size)
+  catches(b, sink, s, low.o, size, far, shot.at)
   if (near < 2) {
     if (!b.on) stamp(sink, yoke(), f, size)
     // The clapper hangs on a strap inside of it and comes after.

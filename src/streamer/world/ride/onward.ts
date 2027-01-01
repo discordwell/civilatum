@@ -54,8 +54,8 @@ const T = {
   slow: 0.7, pushes: 26,
   /** So often he looks for a way before it is a corner; and there he looks again after so many ticks: it may have been somebody who has gone by now. */
   tries: 2, again: 50,
-  /** So long he waits there for a hand. */
-  waits: 104,
+  /** So long he waits there for a hand; and after so many corners and right angles in one place he tries nothing more. */
+  waits: 104, gives: 7,
   /** Where he has been he remembers by steps of so many metres, so many of them: out of a nook he rolls back along those, at once if it is no more than `near`; so often; and for so many ticks at the most. */
   step: 0.8, trail: 26, near: 6, often: 2, lasts: 420,
   /** At so many looks he has come no farther than that. */
@@ -170,13 +170,13 @@ export function onward(w: World, s: State, r: Wheel, key: Required<Input>, here:
     if (!back && !dares) {
       // It may have been somebody who has gone by now.
       const open = !wants && waited % T.again === T.again - 1 ? ways(w, near, r, g.way, 0, g.shut) : null
-      // Nor behind him, nor down from it: he looks a right angle farther round, and waits there once more. That is no ride back: he stands, and whoever plays sees him look for a way.
-      if (!wants && waited >= (stays ? 40 : T.waits + 30) && (!open || open.bay)) {
+      // Nor behind him, nor down from it: he looks a right angle farther round, and waits there once more. That is no ride back: he stands, and whoever plays sees him look for a way. When he has looked all round he stands there and waits for a hand.
+      if (!wants && (r.cornered?.n ?? 0) < T.gives && waited >= (stays ? 40 : T.waits + 30) && (!open || open.bay)) {
         const sides = ([g.side || 1, -(g.side || 1)] as (1 | -1)[]).map((d) => ({ d, to: ways(w, near, r, wrap(g!.way + (d * Math.PI) / 2), 0) })), best = sides.find((o) => o.to && !o.to.bay) ?? sides.find((o) => o.to) ?? sides[0]!
         const way = wrap(g.way + (best.d * Math.PI) / 2)
+        r.cornered = { at: r.cornered?.at ?? r.at, n: (r.cornered?.n ?? 0) + 1 }
         if (!best.to) { g = begins(s, r, 'corner', { way, side: best.d }); return goes(0, 0) }
         stopsShowing(s)
-        r.cornered = undefined
         g = begins(s, r, 'along', { way, to: best.to.to })
         return goes(0, 0)
       }
