@@ -164,6 +164,8 @@ export function ears() {
       }
       const { ctx } = out
       if (r?.dest !== out.dest) {
+        // Where they are open from the beginning, as for whoever comes back, nothing has been worked out yet: the wind and the crickets round him had been made in the first picture that was heard, and it took 1.2 s (2027-01-01).
+        cook(bandOf(look, look.style ?? 'trash', s.ride))
         silence(ctx.currentTime)
         r?.beeper?.end(ctx.currentTime)
         r = rig(out)

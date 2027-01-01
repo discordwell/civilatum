@@ -1,9 +1,15 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import type { Mood } from '../band'
 import type { How, Mixer } from '../mixer'
 import { memory } from '../moments'
+import { lightAt } from '../../alp/hours'
+import { alp } from '../../alp/map'
+import { buildNow } from '../../land/build'
+import { create } from '../../ride'
 import type { Moment } from '../../types'
 import { alpBand, alpEar, alpHeard } from '.'
+import { ears } from '../ear'
+import { weight } from '../shelf'
 import { voice } from './cast'
 
 /** A desk that only writes down who plays what, and when. */
@@ -40,4 +46,20 @@ it('the slow tune waits by the game\'s own time, and goes on when the great bell
 // The cock on the hen house says "crow", and the ear gave him the voice of the bird.
 it('a cock that crows is no crow', () => {
   expect([0, 1].map((n) => voice('cock', n))).toContain(alpHeard(said('crow', 1), memory())![0]!.w)
+})
+
+// Whoever comes back has his loudspeakers open from the first picture on, and everything he was to hear was worked out in that: 1.2 s in which the page stood still (2027-01-01).
+it('the first picture that is heard works nothing out itself', () => {
+  const param = () => ({ value: 1, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {}, exponentialRampToValueAtTime() {} })
+  const node = () => ({ gain: param(), frequency: param(), playbackRate: param(), detune: param(), pan: param(), Q: param(), delayTime: param(), threshold: param(), ratio: param(), knee: param(), attack: param(), release: param(), connect: (to: unknown) => to, disconnect() {}, start() {}, stop() {} })
+  const buffer = (n: number) => ({ length: n, duration: n / 48000, getChannelData: () => new Float32Array(n), copyToChannel() {} }), asked: unknown[] = []
+  vi.stubGlobal('AudioBuffer', class { constructor({ length }: { length: number }) { return buffer(length) } })
+  vi.stubGlobal('window', {})
+  vi.stubGlobal('Worker', class { postMessage(band: unknown) { asked.push(band) } terminate() {} })
+  const ctx = new Proxy({ sampleRate: 48000, currentTime: 1, state: 'running', createBuffer: (_: number, n: number) => buffer(n) } as Record<string, unknown>, { get: (o, k: string) => o[k] ?? node }) as unknown as AudioContext
+  const w = buildNow({ ...alp, places: [] }), s = create(w, { seed: 1, ride: 'wheel' }), before = weight().waves
+  s.tick++
+  ears().listen(s, w, { ctx, dest: ctx.createGain() }, { style: 'alp', hour: lightAt(0.3) })
+  vi.unstubAllGlobals()
+  expect([asked, weight().waves - before]).toEqual([['alp'], 0])
 })
