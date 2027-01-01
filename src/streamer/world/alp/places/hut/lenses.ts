@@ -66,8 +66,8 @@ function rides(site: Site): void {
     eye(s, shape, own): Eye | null {
       const on = s.rail
       if (!on || !on.id.startsWith('hut.hoist') || s.ride.at[2] < HOIST.z - 2.4) return null
-      const [x, y, z] = s.ride.at, far = shape < 1 ? 12 : 9.2
-      return { ...own, at: [x - far, y + 2.7, z + 2.2], aim: [x + 0.6, y + 2.1, z - 0.2], wide: 0.86, both: true }
+      const [x, y, z] = s.ride.at, narrow = shape < 1
+      return { ...own, at: [x - 7.7, y + 3, z + 1.7], aim: [x + 0.6, y + 1.9, z - 0.3], wide: narrow ? 1.2 : 0.94, both: true }
     },
   })
 }

@@ -107,6 +107,8 @@ const TRAY: Prop = { id: 'hut.tray', seen: 420, draw(s) {
   for (let i = 0; i < 5; i++) hewn(s, turned(p(1.75, 0.27 + i * 0.24, -0.2 + 0.2 * (dice(i) - 0.5)), Math.PI / 2 + 0.12 * (dice(i + 3) - 0.5)), { half: [2, 0.1, 0.62], c: each(FRESH, i, 0.2), seed: i + 9, e: 0.03, every: 5, stuff: ALP.shingle, ragged: 0.12 })
   rope(s, p(1.1, 0.75, 0.6), p(2.45, 0.75, 0.6), 0.1)
   rope(s, p(1.75, 1.45, -1.9), p(1.75, 1.45, 1.7), 0.07)
+  // A line hangs from it to guide it by. (With that it is too long for the painter to take it for something that stands before him, and to leave it out: draw/way.ts.)
+  rope(s, p(-2.5, -0.4, 1.9), p(-2.3, -9.6, 2.1), 0.09, 0, ROPE, 4)
 } }
 const DISC: Prop = { id: 'hut.wheel', seen: 420, draw(s) {
   const disc = (q: number, w: number): V3[] => Array.from({ length: 18 }, (_, j): V3 => { const a = -(j / 18) * Math.PI * 2; return [Math.cos(a) * q, Math.sin(a) * q, w] })

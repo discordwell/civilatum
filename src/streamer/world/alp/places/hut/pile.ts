@@ -8,7 +8,7 @@ import { DT } from '../../../ride/tuning'
 import type { Cone, Rail, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
 import { BALCONY, LANES, laneOn, laneUp, PILE } from './plan'
-import { BARK, between, cap, CUT, DARK, each, GREY, hewn, HONEY, MOSS, once, paler, place, pole, SILVER, skin, stone } from './timber'
+import { BARK, between, cap, CUT, DARK, DRY, each, GREY, hewn, HONEY, MOSS, once, paler, place, pole, SILVER, skin, stone } from './timber'
 
 // The winter's wood along the western wall: larch and spruce, split in autumn, stacked up to the eaves with a hand's breadth of air to the wall so that it dries. In that air lives a mouse. A way goes up from the yard along the wall, round his nest and on up to
 // the balcony: dark, with light in the gaps, resin, and somebody who gnaws there.
@@ -27,7 +27,7 @@ const SPLIT: readonly Outline[] = [
 interface Log { o: V3; w: number; h: number; long: number; seed: number; grey: number }
 /** (All of it is `beam` and nothing `bark`: on bark moss grows also where no rain gets to, and in here it is dry.) One of them: x along it, its ends where one sees the rings. In the frame it lies in, whose x runs along the wood. */
 function log(s: Sink, f: Frame, { w, h, long, seed, grey }: Log): void {
-  const shape = SPLIT[Math.floor(dice(seed) * SPLIT.length)]!, mirror = dice(seed + 1) > 0.5 ? 1 : -1, tilt = 0.1 * (dice(seed + 2) - 0.5), inner = each(mix3([0.6, 0.46, 0.31], GREY, grey * 0.8), seed, 0.16), bark = each(BARK, seed + 5, 0.25)
+  const shape = SPLIT[Math.floor(dice(seed) * SPLIT.length)]!, mirror = dice(seed + 1) > 0.5 ? 1 : -1, tilt = 0.1 * (dice(seed + 2) - 0.5), inner = each(mix3([0.58, 0.42, 0.25], GREY, grey * 0.12), seed, 0.16), bark = each(BARK, seed + 5, 0.25)
   const pts = mirror > 0 ? shape : [...shape].reverse(), ring = (x: number, k: number): V3[] => pts.map(([z, y], i) => {
     const q = k * (1 + 0.05 * (dice(seed * 3 + i) - 0.5)), a = z * mirror * w * q, b = y * h * q
     return place(f, [x, b * Math.cos(tilt) + a * Math.sin(tilt), a * Math.cos(tilt) - b * Math.sin(tilt)])
@@ -99,7 +99,7 @@ function* lanes(site: Site): Generator<void, void, void> {
   for (let z: number = turn, i = 0; z > PILE.north + 2; i++) { const w = 1.6 + 0.5 * dice(i + 90); steps.push({ o: [(wall + out) / 2, nest - 0.62, z - w / 2], w: w / 2, h: 0.6, long: 6.7, seed: 5400 + i, grey: 0.3 }); z -= w }
   // Halves, split side up.
   const halfLog = (s: Sink, l: Log): void => {
-    const c = each(mix3([0.56, 0.44, 0.31], GREY, l.grey), l.seed, 0.2), ring = (x: number): V3[] => ([[0.6, -1], [0.62, 1], [0.05, 0.98], [-0.6, 0.6], [-0.86, 0], [-0.6, -0.6], [0.05, -0.98]] as const).map(([y, z], i) => [l.o[0] + x, l.o[1] + y + 0.06 * (dice(l.seed + i) - 0.5), l.o[2] + z * l.w * 0.98])
+    const c = each(mix3([0.6, 0.44, 0.27], GREY, l.grey * 0.3), l.seed, 0.16), ring = (x: number): V3[] => ([[0.6, -1], [0.62, 1], [0.05, 0.98], [-0.6, 0.6], [-0.86, 0], [-0.6, -0.6], [0.05, -0.98]] as const).map(([y, z], i) => [l.o[0] + x, l.o[1] + y + 0.06 * (dice(l.seed + i) - 0.5), l.o[2] + z * l.w * 0.98])
     const [a, b] = [ring(-l.long / 2), ring(l.long / 2)]
     skin(s, [a, b], (_, k) => (k === 0 ? c : each(BARK, l.seed)), ALP.beam)
     cap(s, [...a].reverse(), [-1, 0, 0], CUT, ALP.cut)
@@ -110,10 +110,10 @@ function* lanes(site: Site): Generator<void, void, void> {
   const under = stack(turn - 9, from - 6, () => PILE.foot, (z) => (z < turn ? nest : laneUp(z)) - 1.2, wall + 0.1, 3, 6000, 0.3)
   once(site, 'under', [wall, 30, 16], 0, 0, (s) => under.forEach((l) => log(s, turned(l.o, 0), l)), { seen: 120 })
   yield
-  for (const x of [out - 1.1, out + 1.25]) { const { f, half: h, yaw, roll } = between([x, laneOn(turn) - 1.75, turn - 0.5], [x, laneOn(from) - 1.75, from - 1]); once(site, 'under', f.o, yaw, roll, (s) => pole(s, f, { half: h, r: [0.62, 0.5], c: GREY, seed: x, sides: 8, crook: 0.2, stuff: ALP.beam }), { seen: 120 }) }
-  site.draw((s) => { for (const z of [9, 20, 31, 41]) { const top = laneOn(z) - 2.2, low = PILE.foot - 0.5; pole(s, turned([out + 1.2, (top + low) / 2, z], 0, 0, Math.PI / 2), { half: (top - low) / 2, r: [0.6, 0.5], c: GREY, seed: z, sides: 8, stuff: ALP.beam, crook: 0.2 }) } }, { seen: 120 })
+  for (const x of [out - 1.1, out + 1.25]) { const { f, half: h, yaw, roll } = between([x, laneOn(turn) - 1.75, turn - 0.5], [x, laneOn(from) - 1.75, from - 1]); once(site, 'under', f.o, yaw, roll, (s) => pole(s, f, { half: h, r: [0.62, 0.5], c: DRY, seed: x, sides: 8, crook: 0.2, stuff: ALP.beam }), { seen: 120 }) }
+  site.draw((s) => { for (const z of [9, 20, 31, 41]) { const top = laneOn(z) - 2.2, low = PILE.foot - 0.5; pole(s, turned([out + 1.2, (top + low) / 2, z], 0, 0, Math.PI / 2), { half: (top - low) / 2, r: [0.6, 0.5], c: DRY, seed: z, sides: 8, stuff: ALP.beam, crook: 0.2 }) } }, { seen: 120 })
   // A pole along the open side of each: he has laid them there himself, after the first winter.
-  for (const [x, at, z0, z1] of [[out + half + 0.3, laneOn, turn + 0.4, from - 5], [wall - half - 0.25, laneUp, turn + 0.6, from - 7]] as const) { const { f, half: h, yaw, roll } = between([x, at(z0) + 0.3, z0], [x, at(z1) + 0.3, z1]); once(site, 'kerb', f.o, yaw, roll, (s) => pole(s, f, { half: h, r: [0.42, 0.34], c: BARK, seed: x, sides: 7, crook: 0.12, stuff: ALP.beam, knots: 7 }), { seen: 120 }) }
+  for (const [x, at, z0, z1] of [[out + half + 0.3, laneOn, turn + 0.4, from - 5], [wall - half - 0.25, laneUp, turn + 0.6, from - 7]] as const) { const { f, half: h, yaw, roll } = between([x, at(z0) + 0.3, z0], [x, at(z1) + 0.3, z1]); once(site, 'kerb', f.o, yaw, roll, (s) => pole(s, f, { half: h, r: [0.42, 0.34], c: DRY, seed: x, sides: 7, crook: 0.12, stuff: ALP.beam, knots: 7 }), { seen: 120 }) }
   // Smooth to roll on; walls to both sides, and nobody falls off the upper one without wanting to.
   site.draw((s) => {
     const floor = (x: number, at: (z: number) => number, z0: number, z1: number): void => { for (let i = 0; i < 8; i++) { const [p, q] = [i, i + 1].map((n) => z0 + ((z1 - z0) * n) / 8); s.quad([x - half - 0.1, at(p!), p!], [x + half + 0.1, at(p!), p!], [x + half + 0.1, at(q!), q!], [x - half - 0.1, at(q!), q!], unit([0, 1, (at(p!) - at(q!)) / (q! - p!)]), GREY, ALP.board) } }

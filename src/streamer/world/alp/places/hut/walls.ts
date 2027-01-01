@@ -3,7 +3,7 @@ import { blots, rise } from '../../../land/noise'
 import { STUFF, type Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { BALCONY, PITCH, ROOF, roofAt, WALL } from './plan'
-import { BURNT, cap, CUT, DARK, each, GREY, hewn, HONEY, LIME, MOSS, once, paler, place, ROCK, SILVER, skin, stone, WARM } from './timber'
+import { BURNT, cap, CUT, DARK, DRY, each, GREY, hewn, HONEY, LIME, MOSS, once, paler, place, ROCK, SILVER, skin, stone, WARM } from './timber'
 
 // The walls: below stones without mortar, whitewashed once, a long time ago; above them larch, hewn and locked at the corners, silver where the weather comes from, burnt brown by the sun to the south, honey under the eaves.
 
@@ -56,7 +56,7 @@ export const WINDOWS: readonly (readonly [x0: number, x1: number, y0: number, y1
 const DOOR = [-5, 7, BALCONY.y, 73.5] as const, LOFT = [-3.4, 3.4, 77, 82] as const, EAST = [14, 22, 54, 63] as const
 /** How the wood looks that high up on that side: burnt to the south, silver to the west and north; under the eaves the rain never comes. */
 const colour = (side: 's' | 'n' | 'e' | 'w', y: number, u: number, seed: number): RGB => {
-  const under = rise(side === 's' ? 72 : 60, side === 's' ? 84 : 68, y), old = side === 's' ? mix3(BURNT, [0.45, 0.31, 0.19], 0.5 + 0.5 * blots(u / 15, y / 5, 63)) : side === 'n' ? mix3(GREY, [0.38, 0.4, 0.33], 0.4) : side === 'e' ? mix3(SILVER, [0.46, 0.35, 0.24], 0.45) : SILVER
+  const under = rise(side === 's' ? 72 : 60, side === 's' ? 84 : 68, y), old = side === 's' ? mix3(BURNT, [0.47, 0.32, 0.19], 0.5 + 0.5 * blots(u / 15, y / 5, 63)) : side === 'n' ? mix3(GREY, [0.38, 0.4, 0.33], 0.3) : side === 'e' ? mix3(SILVER, HONEY, 0.5) : DRY
   return each(mix3(old, side === 'n' ? mix3(HONEY, GREY, 0.5) : HONEY, under * 0.75), seed, 0.13)
 }
 function* timber(site: Site): Generator<void, void, void> {
@@ -103,7 +103,7 @@ function* timber(site: Site): Generator<void, void, void> {
 const across = (x0: number, x1: number): { mid: number; half: number } => ({ mid: (x0 + x1) / 2, half: (x1 - x0) / 2 })
 /** The posts, the sill, the cross with its panes, and two shutters that stand open. `open`: one wing of it is, and one looks in. */
 function sash(site: Site, [x0, x1, y0, y1]: readonly [number, number, number, number], { open = false, shutters = true, seed = 0 } = {}): void {
-  const { mid, half } = across(x0, x1), z = WALL.z + 0.25, tall = (y1 - y0) / 2, my = (y0 + y1) / 2, wood: RGB = [0.5, 0.42, 0.32]
+  const { mid, half } = across(x0, x1), z = WALL.z + 0.25, tall = (y1 - y0) / 2, my = (y0 + y1) / 2, wood: RGB = [0.56, 0.42, 0.27]
   once(site, 'posts', [mid, my, z], 0, Math.PI / 2, (s) => {
     const up = (x: number, w: number, h: number, zz: number, d: number, c: RGB, n: number): void => hewn(s, turned([x, my, zz], 0, 0, Math.PI / 2), { half: [h, w, d], c: each(c, n), seed: n, e: 0.07, rough: 0.02, stuff: ALP.board })
     for (const k of [-1, 1]) { up(mid + k * (half + 0.35), 0.55, tall + 0.7, z, 0.34, HONEY, seed + k); if (!open) up(mid + k * (half - 0.4), 0.26, tall - 0.3, z - 0.5, 0.2, wood, seed + k + 5) }
@@ -112,7 +112,7 @@ function sash(site: Site, [x0, x1, y0, y1]: readonly [number, number, number, nu
     // Pushed open, its wings stand in the room to both sides.
     if (open) for (const k of [-1, 1]) for (const d of [0.7, 4.5]) up(mid + k * (half - 0.25), 0.2, tall - 0.3, z - d, 0.24, wood, seed + k + d)
     // Three boards to a shutter.
-    if (shutters) for (const k of [-1, 1]) for (let i = 0; i < 3; i++) up(mid + k * (half + 1.7 + i * 1.62), 0.79, tall + 0.2 + 0.05 * i, z + 0.32, 0.16, mix3([0.34, 0.27, 0.2], GREY, 0.4 * dice(i + seed + k)), seed + i + k * 3 + 20)
+    if (shutters) for (const k of [-1, 1]) for (let i = 0; i < 3; i++) up(mid + k * (half + 1.7 + i * 1.62), 0.79, tall + 0.2 + 0.05 * i, z + 0.32, 0.16, each([0.38, 0.27, 0.165], i + seed + k), seed + i + k * 3 + 20)
   }, { seen: 420 })
   once(site, 'bars', [mid, my, z], 0, 0, (s) => {
     const over = (a: number, b: number, y: number, h: number, zz: number, d: number, c: RGB, n: number): void => hewn(s, turned([(a + b) / 2, y, zz], 0), { half: [(b - a) / 2, h, d], c: each(c, n), seed: n, e: 0.07, rough: 0.02, stuff: ALP.board })

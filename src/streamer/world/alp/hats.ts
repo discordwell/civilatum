@@ -36,8 +36,8 @@ export interface Lies {
 export const LIE: readonly Lies[] = [
   // The yard: she had been mending on the bench. The walnuts are from the winter. Somebody has eaten his bread on the balcony and gone when it began to rain.
   { hat: 'thimble', at: [-20.4, 54.3], y: 29.46, yaw: 0.8, tips: [0.06, 1.69], deep: 0.01, leaf: null },
-  { hat: 'walnut', at: [37, 87], yaw: 2.2, tips: [0.16, -0.12], deep: 0.05, leaf: 'dry' },
-  { hat: 'gruyere', at: [24, 54.4], y: 46, yaw: 0.6, tips: [0, 0], deep: 0, leaf: null },
+  { hat: 'walnut', at: [39, 97], yaw: 2.2, tips: [0.16, -0.12], deep: 0.05, leaf: 'dry' },
+  { hat: 'gruyere', at: [12.6, 52], y: 46.05, yaw: 0.6, tips: [0, 0], deep: 0, leaf: null },
   // The ridge, out over the clouds: a jackdaw has carried it up, and then it was too large for her nest.
   { hat: 'felt', at: [0, 60.6], y: 89.6, yaw: 2.5, tips: [0.06, 0.1], deep: 0.01, leaf: null },
   // The edge: they had sat here with a bottle, and looked.
