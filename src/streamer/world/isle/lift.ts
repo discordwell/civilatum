@@ -677,7 +677,7 @@ export function comeBack(w: World, s: State): void {
 const faces = new WeakMap<State, { ahead: V3; back: V3 }>()
 /** On a hat there is less room behind than on his helmet; and as round as this, in metres, the helmet is: when he throws his head back to look at whoever has got on, they stay on the highest point of it and do not go down behind
  * his ears with its crown. */
-const ON_HATS = 0.4, ROUND = 0.6
+const ON_HATS = 0.4, ROUND = 0.5
 function sitsBack(s: State, lid: Frame | undefined, l: Lift | undefined): V3 {
   if (!lid) return [0, 0, 0]
   const ahead = unit([lid.x[0], 0, lid.x[2]]), up = unit(lid.y), hats = s.hats.length > 0, behind = l?.behind ?? 0

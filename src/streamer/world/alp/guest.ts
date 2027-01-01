@@ -43,9 +43,9 @@ export function guest(g: Guest): GuestActor {
       const rides = pose.does === 'rides', soft = Soft.of(pose.me ?? g, pose.now), stowed = soft.to('stowed', rides && !reads(pose) ? 1 : 0, 9), r = r0 + Math.max(0, READ.large / (g.small ?? 1) - r0) * soft.to('large', rides ? 1 - stowed : 0, 9)
       if (stowed > 0.5) return slice(sink, onBack(g.back, stowed), g.wants, r0 * (0.55 + 0.45 * stowed))
       const swings = 0.1 * Math.sin(pose.now * 2.3 + g.tall * 9) - 0.5 * pose.lean + (rides ? 0.12 * Math.sin(pose.now * 7) * Math.min(1, Math.abs(pose.v) / 8) : 0), back = rides ? Math.min(0.5, Math.abs(pose.v) * 0.03) : 0
-      // Up there it hangs to the side on which the eye is, as far round as it goes before his chest, and on the way to his back it goes on round that way.
+      // Up there it hangs no lower than his feet, or the helmet hid it, and to the side on which the eye is, as far round as it goes before his chest, and on the way to his back it goes on round that way.
       const to = rides && pose.eye ? Math.atan2(pose.eye[2], pose.eye[0]) : 0, side = Math.sign(to) || 1, round = Math.max(-SIDE, Math.min(SIDE, to)) + side * stowed * 2, c = Math.cos(round), n = Math.sin(round), out = ahead * Math.max(0, c) + Math.max(broad + 0.3, 0.72) * Math.abs(n)
-      const own = g.hangs?.(pose), f = own ?? tilted([(out + 0.12) * c, high - r * 1.05, (out + 0.12) * n], swings, back, round), at = (k: number): V3 => [(out - 0.1) * c - k * n, high + 0.1, (out - 0.1) * n + k * c]
+      const own = g.hangs?.(pose), f = own ?? tilted([(out + 0.12) * c, rides ? Math.max(high - r * 1.05, r * 0.75) : high - r * 1.05, (out + 0.12) * n], swings, back, round), at = (k: number): V3 => [(out - 0.1) * c - k * n, high + 0.1, (out - 0.1) * n + k * c]
       slice(sink, f, g.wants, r)
       if (!own) string(sink, at(broad), at(-broad), f, r)
     },

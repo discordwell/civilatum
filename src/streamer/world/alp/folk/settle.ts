@@ -159,7 +159,7 @@ const BEHIND = 0.44
 /** One of them fits into the room there is over his head anyway: for him the eye does not step back, and the mouse is as large as alone. */
 const CLEAR = 0.9
 /** Hello: whoever has got on for the first time leans out past the ear on this side, and looks at him round it. Seconds after he has landed: from, for, and gone; so far he moves over, in metres; and for each step to the side so much forward and down. */
-const HELLO = { from: 0.12, comes: 0.28, till: 1.25, goes: 0.4, over: 0.24, down: 0.8 } as const
+const HELLO = { from: 0.12, comes: 0.28, till: 1.25, goes: 0.4, over: 0.3, down: 0.35 } as const
 const part = new Sink()
 function onHim(id: Who, draw: Lift['draw']): Lift['draw'] {
   const { small, turned: most, bows } = UP[id], sides = new WeakMap<object, number>()
@@ -191,11 +191,11 @@ const inside = (f: Frame, p: V3): V3 => { const d = add(p, f.o, -1); return [dot
 /** A slice of a branch that is held or leans: `up` is how far it looks to the sky (0: straight ahead), `round` how far to his left. */
 const held = (o: V3, up: number, round = 0): Frame => turned(o, Math.PI / 2 + round, -up, 0)
 /** What each wants, burnt into a slice of a branch, and where that is on him (alp/guest.ts): before his chest, clear of his fur and below his mouth. The hedgehog holds it out in his own hands. It leans on the
- * dormouse's tail while he sleeps, and stands on his back while he rides, for that is what one sees of him then. */
+ * dormouse's tail while he sleeps, and stands on his back while he rides, turned to the eye. */
 export const HANGS: Readonly<Record<Who, Pick<Guest, 'wants' | 'neck' | 'back' | 'slice' | 'hangs'>>> = {
   snail: { wants: 'lettuce', neck: [1.2, 0.6, 0.2], back: [-0.92, 0.72, -0.1], slice: 0.27 }, frog: { wants: 'pond', neck: [0.62, 0.66, 0.36], back: [-0.5, 0.92, 0.72], slice: 0.33 }, marmot: { wants: 'rocks', neck: [0.58, 1.9, 0.36], back: [-0.56, 1.5, 0.16], slice: 0.3 },
   hedgehog: { wants: 'hedge', neck: [0.8, 0.5, 0.34], back: [-0.66, 1.22, 0.75], slice: 0.29, hangs: () => held([1, 0.27, 0], 0.95) },
-  dormouse: { wants: 'hollow', neck: [0.7, 0.72, 0.34], back: [-0.3, 1.0, 1.25], slice: 0.32, hangs: (p) => (p.does === 'waits' ? held([1.4, 0.3, 0.36], 0.35, -0.15) : held([-0.3, 1.2, 0], 0.94, Math.PI)) },
+  dormouse: { wants: 'hollow', neck: [0.7, 0.72, 0.34], back: [-0.3, 1.0, 1.25], slice: 0.32, hangs: (p) => (p.does === 'waits' ? held([1.4, 0.3, 0.36], 0.35, -0.15) : held([-0.3, 1.2, 0], 0.4, p.eye ? Math.atan2(-p.eye[2], p.eye[0]) : Math.PI)) },
 }
 /** All who want to be taken somewhere. One line in the builder of the alp. */
 export function passengers(site: Site): void {
