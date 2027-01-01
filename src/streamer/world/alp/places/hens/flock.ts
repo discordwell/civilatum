@@ -5,15 +5,15 @@ import { catchHim, throwOff } from '../../../ride/fling'
 import { say } from '../../../ride/moments'
 import { DT, wrap } from '../../../ride/tuning'
 import type { Actor, Body, Rail, State, Wheel, World } from '../../../types'
-import { hen, HENS, type HenPose } from './hen'
-import { BOWL, CLIMB, EAST, FLIGHT, GROUND, HATCH, HOUSE, LADDER, LID, lidAt, PERCH, ROOF, SOUTH, TROUGH, WAY_IN, WINDOW } from './plan'
+import { DRESSES, hen, type HenPose } from './hen'
+import { BEND, BOWL, CLIMB, EAST, FLIGHT, GROUND, HATCH, HOUSE, LADDER, LID, lidAt, PERCH, ROOF, ROOST, SOUTH, TROUGH, WAY_IN, WINDOW } from './plan'
 import { COATS, feather, stalk, strawAt } from './straw'
 import { grain, spilt, within } from './yard'
 
 // Three hens, what is left of the dinosaurs, and the fright of his life. They walk about, look at him with one eye and then with the other. Whoever has grain on his wheel, or comes too near, has them after him: along the way he takes, one behind the
-// other, up to the window at the other end of the house. There they look after him, and then they have forgotten why. (What they look like is alp/folk's; the way of the chase, and who wins, is this place's own.)
+// other, up to the window at the other end of the house. There they look after him, and then they have forgotten why. What they look like is alp/folk/shapes/hen.ts; the way of the chase, and who wins, is this place's own.
 
-type Does = 'walks' | 'stands' | 'pecks' | 'scratches' | 'looks' | 'stalks' | 'starts' | 'runs' | 'stares' | 'goes'
+type Does = 'walks' | 'stands' | 'pecks' | 'scratches' | 'looks' | 'stalks' | 'starts' | 'runs' | 'stares' | 'goes' | 'sits'
 /** The numbers of a pose that go over softly into the next. */
 interface Now { ahead: number; up: number; turn: number; nod: number; cock: number; low: number; rear: number; wings: number; open: number; tail: number }
 const REST: Now = { ahead: 0, up: 0, turn: 0, nod: 0, cock: 0, low: 0, rear: 0, wings: 0, open: 0, tail: 0 }
@@ -142,7 +142,7 @@ function after(me: Flock, s: State, w: World, r: Wheel): void {
       h.at = at
       const { p } = onTrail(me, at)
       h.off = [h.x - p[0], h.z - p[2]]
-      if (i === 0) say(s, 'cackle', 3, [h.x, h.y + 6, h.z], 1)
+      if (i === 0) say(s, 'bucks', 3, [h.x, h.y + 6, h.z], 1)
       throws(me, s, 'feather', [h.x, h.y + 3.4, h.z], 2, 2, 3)
     }
     if (h.does !== 'runs') continue
@@ -151,7 +151,7 @@ function after(me: Flock, s: State, w: World, r: Wheel): void {
     // In the house nobody of them goes farther than the window.
     const { p, go } = onTrail(me, h.at), level = levelOf(p), stuck = i > 0 && me.jam > 0 && s.tick - me.jam < JAM, door = level > 0 && p[2] < SOUTH + 1.3 && p[2] > SOUTH - 1.5
     if (level === 2 && p[0] > EAST - 5.2 - i * 0.4) h.v = 0
-    if (i === 1 && !me.jam && door) { me.jam = s.tick; say(s, 'jam', 3, [HATCH.x, HOUSE.floor + 4, SOUTH], 1) }
+    if (i === 1 && !me.jam && door) { me.jam = s.tick; say(s, 'bucks', 3, [HATCH.x, HOUSE.floor + 4, SOUTH], 1) }
     if (stuck && i === 1) h.v = 0
     if (stuck && i === 2) h.v = door ? 0 : 9
     if (i === 1 && me.jam && s.tick - me.jam === JAM) { throws(me, s, 'feather', [HATCH.x, HOUSE.floor + 4, SOUTH - 1], 9, 4, 3, 3); throws(me, s, 'straw', [HATCH.x, HOUSE.floor + 1, SOUTH - 2], 6, 3, 3, 3); say(s, 'pop', 3, [HATCH.x, HOUSE.floor + 4, SOUTH], 1) }
@@ -163,6 +163,9 @@ function after(me: Flock, s: State, w: World, r: Wheel): void {
     h.off = [h.off[0] * k, h.off[1] * k]
     // Nor through one who is there already.
     for (const o of me.hens) if (o.rank < i && o.does === 'runs' && !stuck) { const dx = h.x - o.x, dz = h.z - o.z, d = Math.hypot(dx, dz) || 0.01, room = level ? 3 : 4.2; if (d < room && Math.abs(o.y - h.y) < 4) h.off = [h.off[0] + (dx / d) * (room - d) * 0.16, h.off[1] + (dz / d) * (room - d) * 0.16] }
+    // Only the first one is beside him: whoever comes from the other side goes round behind him.
+    if (!level && i > 0) { const dx = h.x - him[0], dz = h.z - him[2], d = Math.hypot(dx, dz) || 0.01; if (d < 8) h.off = [h.off[0] + (dx / d) * (8 - d) * 0.25, h.off[1] + (dz / d) * (8 - d) * 0.25] }
+    if (!level) { const dx = h.x - BEND[0], dz = h.z - BEND[2], d = Math.hypot(dx, dz) || 0.01; if (d < 7.5) h.off = [h.off[0] + (dx / d) * (7.5 - d) * 0.2, h.off[1] + (dz / d) * (7.5 - d) * 0.2] }
     const [x, z] = [p[0] + h.off[0] - go[1] * h.side, p[2] + h.off[1] + go[0] * h.side], moved = Math.hypot(x - h.x, z - h.z)
     if (moved > 0.02 && !stuck) turns(h, Math.atan2(h.z - z, x - h.x), 7)
     ;[h.x, h.z, h.level] = [x, z, level]
@@ -171,7 +174,7 @@ function after(me: Flock, s: State, w: World, r: Wheel): void {
     h.pitch += ((level === 1 ? Math.atan2(LADDER[1][1] - LADDER[0][1], LADDER[0][2] - LADDER[1][2]) * (Math.sin(h.yaw) > 0 ? 1 : -1) : 0) - h.pitch) * 0.12
     const was = h.step
     h.step += (moved / DT / cycle(moved / DT)) * DT
-    if (Math.floor(was * 2) !== Math.floor(h.step * 2)) { if (i === 0) say(s, 'stomp', 1, [h.x, h.y, h.z], 0.6); throws(me, s, level ? 'straw' : 'dust', [h.x, h.y + 0.2, h.z], level ? 1 : 2, 1.6, 1.1) }
+    if (Math.floor(was * 2) !== Math.floor(h.step * 2)) { if (i === 0) say(s, 'stamp', 1, [h.x, h.y, h.z], 0.6); throws(me, s, level ? 'straw' : 'dust', [h.x, h.y + 0.2, h.z], level ? 1 : 2, 1.6, 1.1) }
     // Low and long, her skirts held up; now and then the beak comes down beside him.
     const stab = i === 0 && gap < 5 ? Math.max(0, Math.sin((s.tick - me.alarm) * 0.13)) ** 5 : 0
     Object.assign(h.now, toward(h.now, { ahead: 0.95 + stab * 1.1, up: (level === 1 ? 0.35 - 0.5 * i : -1.5) - stab * 2.2, turn: 0, nod: 0.12 + stab * 0.7, cock: 0, low: 0.35, rear: -0.2 - stab * 0.12, wings: stuck ? 0.75 + 0.5 * Math.sin(s.tick * 0.9 + i * 2) : 0.5 + 0.22 * Math.sin(s.tick * 0.7 + i), open: 0.5 + 0.5 * Math.sin(s.tick * 0.31 + i * 2), tail: 0.25 }, 0.2))
@@ -209,8 +212,11 @@ const LOOKS = [{ x: -3.5, z: -1.7, yaw: -0.18, up: -1.5, ahead: 0.7 }, { x: -3.9
 
 function idle(me: Flock, s: State, w: World, him: V3): void {
   const inn = within(him[0], him[2]) > 0 && him[1] < GROUND + 5 && !s.fall, stalk_ = inn && Math.hypot(him[0] - TROUGH.x, him[2] - TROUGH.z) < 52 && Math.abs(s.ride.v) > 1.5
+  const night = (s.night ?? 0) > 0.6
   for (const [i, h] of me.hens.entries()) {
     const far = Math.hypot(him[0] - h.x, him[2] - h.z)
+    if (night && h.level === 0 && h.does !== 'sits' && h.does !== 'stares') does(h, s, 'sits', 1e6)
+    else if (!night && h.does === 'sits') next(h, i, s, me.hens)
     let now: Partial<Now> = {}, v = 0
     if (h.does === 'stares') {
       const e = me.ended
@@ -223,6 +229,10 @@ function idle(me: Flock, s: State, w: World, him: V3): void {
         now = lost ? { ...eyed(h, [h.x + 9, h.y, h.z + (i - 1) * 9], s, i, 0.8), up: to.up, ahead: to.ahead } : { turn: clamp(wrap(Math.atan2(h.z - him[2], him[0] - h.x) - h.yaw), -0.9, 0.9), nod: 0.45, up: to.up, ahead: to.ahead, cock: s.tick - h.since > 70 ? (i - 1) * 0.5 || 0.4 : 0 }
       } else now = far < 14 ? eyed(h, him, s, i) : { up: 0.4 }
       if (s.tick > h.till) { if (h.level) { h.back = h.level === 2 ? 0 : 3; does(h, s, 'goes', 60) } else next(h, i, s, me.hens) }
+    } else if (h.does === 'sits') {
+      // Each to her place, and down: then there is only a round thing with feathers, that breathes.
+      const [x, z] = ROOST[i]!, d = Math.hypot(x - h.x, z - h.z)
+      if (d > 0.9) { turns(h, Math.atan2(h.z - z, x - h.x), 2); v = clamp(d, 0.6, 2.4) } else now = { low: 1.6, up: -2.1, ahead: -0.75, cock: 0.3 }
     } else if (h.does === 'goes') {
       const to = DOWN[h.back]
       if (!to) { h.back = -1; next(h, i, s, me.hens) } else {
@@ -344,7 +354,7 @@ export const flock: Actor<Flock> = {
     // Too near is as bad.
     const close = me.hens.some((h) => h.level === 0 && Math.hypot(h.x - r.at[0], h.z - r.at[2]) < 4.4) && Math.abs(r.at[1] - GROUND) < 3 && !s.fall
     me.near = close ? me.near + 1 : Math.max(0, me.near - 2)
-    if (!me.alarm && !s.fall && (me.near > 26 || me.grain.length > 1)) {
+    if (!me.alarm && !s.fall && (s.night ?? 0) < 0.6 && (me.near > 26 || me.grain.length > 1)) {
       me.alarm = s.tick
       me.shed = s.tick + 150
       { const h = first(me); say(s, 'cluck', 4, [h.x, h.y + 6, h.z], 1, 'alarm') }
@@ -358,7 +368,7 @@ export const flock: Actor<Flock> = {
   },
   draw(me, sink, s) {
     const now = s.tick * DT
-    for (const [i, h] of me.hens.entries()) hen(sink, HENS[i]!, poseOf(h, i), i, now)
+    for (const [i, h] of me.hens.entries()) hen(sink, DRESSES[i]!, poseOf(h, i), i, now)
     const r = s.ride
     if (r.kind === 'wheel' && !s.fall) for (const [round, beside] of me.grain) {
       const a = round - r.turn - Math.PI / 2, f = turned(add(r.at, r.up, r.radius), r.yaw, 0, 0), up = add(mul(f.y, Math.cos(r.lean)), f.z, Math.sin(r.lean)), side = add(mul(f.z, Math.cos(r.lean)), f.y, -Math.sin(r.lean)), out = add(mul(f.x, Math.cos(a)), up, Math.sin(a)), way = add(mul(f.x, -Math.sin(a)), up, Math.cos(a))
@@ -371,7 +381,7 @@ export const flock: Actor<Flock> = {
 /** Her head stands still in the air while she goes on under it, and then it comes after her: twice for two steps. */
 export function poseOf(h: Hen, i: number): HenPose {
   const n = h.now, d = cycle(h.v), walks = clamp(h.v / 1.2), runs = clamp((h.v - 3.6) / 3), u = (h.step * 2) % 1, bob = (u < 0.74 ? 1 - (2 * u) / 0.74 : -1 + 2 * ((u - 0.74) / 0.26)) * d * 0.17 * walks * (1 - runs)
-  return { at: [h.x, h.y, h.z], yaw: h.yaw, pitch: h.pitch, step: h.step, stride: d * 0.58 * walks, lift: 0.75 + 0.5 * runs, head: [n.ahead + bob, n.up], turn: n.turn, nod: n.nod, cock: n.cock, open: n.open, wings: n.wings, flap: n.wings > 0.3 ? 0.16 * Math.sin(h.step * 12) : 0, low: n.low, rear: n.rear, tail: n.tail, sway: Math.sin(h.step * Math.PI * 2) * (0.25 * walks + 0.5 * runs), size: [1.04, 0.97, 1][i] }
+  return { at: [h.x, h.y, h.z], yaw: h.yaw, pitch: h.pitch, step: h.step, stride: d * 0.58 * walks, head: [n.ahead + bob, n.up], turn: n.turn, nod: n.nod, cock: n.cock, open: n.open, wings: n.wings * 0.8 + (n.wings > 0.3 ? 0.12 * Math.sin(h.step * 12) : 0), wide: runs, shut: h.does === 'sits' && n.low > 1 ? 1 : 0, low: n.low, rear: n.rear, tail: n.tail, thinks: h.does === 'looks' && h.v < 0.3 ? 0.9 : 0, size: [1.04, 0.97, 1][i] }
 }
 const GOLDEN: RGB = [0.95, 0.76, 0.48]
 /** Where something light is, so many seconds after it was thrown up: feathers take their time. */

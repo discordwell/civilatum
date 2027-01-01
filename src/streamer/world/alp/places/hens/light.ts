@@ -17,7 +17,7 @@ export function dim(s: State): Partial<Weather> | null {
   const u = inside(s.ride.at)
   if (u < 0.01) return null
   const { shade, glow } = lightAt(hourOf(s)).light
-  return { shade: mix3(shade!, [shade![0] * 0.56, shade![1] * 0.43, shade![2] * 0.33], u), glow: mix3(glow!, [glow![0] * 1.5, glow![1] * 1.4, glow![2] * 1.25], u) }
+  return { shade: mix3(shade!, [shade![0] * 1.05, shade![1] * 0.84, shade![2] * 0.64], u), glow: mix3(glow!, [glow![0] * 1.5, glow![1] * 1.4, glow![2] * 1.25], u) }
 }
 interface Gap { at: V3; n: V3; r: number; high: number }
 const GAPS: readonly Gap[] = [

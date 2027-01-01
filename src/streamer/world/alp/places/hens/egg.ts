@@ -1,4 +1,4 @@
-import { add, clamp, cross, dot, mul, turned, unit, type Frame, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, clamp, cross, dot, mul, Sink, stamp, turned, unit, WORLD, type Frame, type V3 } from '../../../../deadwatch/ending/mesh'
 import { say } from '../../../ride/moments'
 import { DT, G, wrap } from '../../../ride/tuning'
 import type { Actor, State } from '../../../types'
@@ -60,11 +60,18 @@ export const eggs: Actor<EggsMe> = {
   draw(me, sink, s) {
     for (const [i, e] of me.eggs.entries()) {
       const f: Frame = { o: e.at, x: e.x, y: e.y, z: cross(e.x, e.y) }
-      if (!e.broken) { egg(sink, f, e.brown, i + 3, 18); continue }
+      if (!e.broken) { stamp(sink, whole(e.brown, i + 3), f); continue }
       splat(sink, e, i, (s.tick - e.broken) * DT)
     }
   },
   where: (me) => me.eggs.find((e) => e.out)?.at ?? eggAt(1, 0),
+}
+/** Each is turned once and then only set down. */
+const shells = new Map<number, Sink>()
+function whole(brown: number, seed: number): Sink {
+  let s = shells.get(seed)
+  if (!s) { shells.set(seed, (s = new Sink())); egg(s, WORLD, brown, seed, 18) }
+  return s
 }
 const spun = (p: V3, n: V3, a: number): V3 => { const [c, q] = [Math.cos(a), Math.sin(a)]; return add(add(mul(p, c), cross(n, p), q), n, dot(n, p) * (1 - c)) }
 /** Two halves of a shell that rock, the white of it, and the yellow one, whole, looking up. */

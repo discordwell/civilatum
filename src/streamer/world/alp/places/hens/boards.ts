@@ -24,6 +24,8 @@ export interface Board {
   /** How far its ends are from straight, and how far it has bent up at its edges. */
   ragged?: number
   cup?: number
+  /** Out in the weather and trodden every day it looks as a beam does. */
+  stuff?: number
 }
 /** As `skin` of the hut's timber, but each corner has its own colour, and one runs into the next. */
 export function tinted(s: Sink, rows: readonly (readonly V3[])[], tone: (i: number, k: number) => RGB, stuff: number, closed = true): void {
@@ -39,7 +41,7 @@ export function tinted(s: Sink, rows: readonly (readonly V3[])[], tone: (i: numb
   }
 }
 /** A sawn board that lies along x in its frame, y out of it. */
-export function board(s: Sink, f: Frame, { half: [l, h, w], seed, red = 0, c = SILVER, foot = 0, every = 1.5, across = 4, ragged = 0.12, cup = 0.05 }: Board): void {
+export function board(s: Sink, f: Frame, { half: [l, h, w], seed, red = 0, c = SILVER, foot = 0, every = 1.5, across = 4, ragged = 0.12, cup = 0.05, stuff = ALP.board }: Board): void {
   const n = Math.max(1, Math.round((l * 2) / every)), m = across, rows: V3[][] = []
   for (let i = 0; i <= n; i++) {
     const x = ((i / n) * 2 - 1) * l, end = i === 0 || i === n, wave = 0.05 * hills(x / 7, seed * 1.7, 5), side = 0.05 * hills(x / 3.3, seed * 2.3, 6), row: V3[] = []
@@ -60,7 +62,7 @@ export function board(s: Sink, f: Frame, { half: [l, h, w], seed, red = 0, c = S
     const x = ((i / n) * 2 - 1) * l, z = k > m ? (k === m + 1 ? -w : w) : (1 - (2 * k) / m) * w, bare = paler(k > m && red ? INSIDE : wood, (k > m ? 0.8 : 1) + 0.1 * hills(x * 0.7 + seed, z * 2, 3))
     return k > m ? bare : mix3(bare, paint, left(x, z))
   }
-  tinted(s, rows, tone, ALP.board)
+  tinted(s, rows, tone, stuff)
   const cut = mix3(wood, CUT, 0.4)
   cap(s, [...rows[0]!].reverse(), mul(f.x, -1), cut, ALP.cut)
   cap(s, rows[n]!, f.x, cut, ALP.cut)

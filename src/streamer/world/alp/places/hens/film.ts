@@ -1,14 +1,15 @@
 import { add, clamp, dot, mix3, sub, unit, type V3 } from '../../../../deadwatch/ending/mesh'
 import type { Eye, Site, State } from '../../../types'
+import { COCK_ID, type CockMe } from './cock'
 import { chased, flockOf } from './flock'
-import { EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, RIDGE, ROOF, SOUTH, WINDOW } from './plan'
+import { BEND, COCK_AT, EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, RIDGE, ROOF, SOUTH, WINDOW } from './plan'
 
 // The eyes of the fright. Whoever is run after is seen from before or from the side, or one would not see by whom: his own eye is where they are.
 
 /** Beside the trough, low: out from there it goes to the left. */
 const UNDER: V3 = [-154.6, GROUND + 2.7, 80.4]
 /** In the middle of the bend before the ladder: it turns with him, he runs round it, and they after him. */
-const PIVOT: V3 = [-154.2, GROUND + 3.2, 108.4]
+const PIVOT = BEND
 /** Over the hatch, looking down the ladder. */
 const ABOVE: V3 = [HATCH.x + 2.1, HOUSE.floor + 4.2, SOUTH - 4.8]
 /** Beside the window, over the nests: the hatch is at the other end of the room, with the day behind it. */
@@ -45,13 +46,15 @@ const EYES: Readonly<Record<Shot, (him: V3, them: V3) => readonly [at: V3, aim: 
 }
 export function film(site: Site): void {
   // The postcard, with a long lens, for that makes giants of them: whoever stands still on the path sees what goes about behind the wire.
-  site.lens({ id: 'hens.card', at: [-104, 27, 158], half: [7, 7, 7], blend: 1.6, idle: 0.8, eye: (s, shape, own) => (s.fall ? null : { ...own, at: [-95.7, 24.6, 176.8], aim: [-133, 30.7, 117.6], up: [0, 1, 0], wide: shape < 1 ? 0.72 : 0.46, both: true }) })
+  site.lens({ id: 'hens.card', at: [-103, 27, 155], half: [7, 7, 7], blend: 1.6, idle: 0.8, eye: (s, shape, own) => (s.fall ? null : { ...own, at: [-95.7, 25.4, 176.8], aim: [-130.6, 30.9, 116.2], up: [0, 1, 0], wide: shape < 1 ? 0.72 : 0.47, both: true }) })
   // On the ridge: from a little over his helmet, so that one sees beside each other who stands in his way and what hangs behind that one.
   site.lens({
     id: 'hens.street', at: [-148, ROOF.ridge + 2, HOUSE.z], half: [13, 3.4, 3], blend: 0.9,
     eye(s, shape, own): Eye | null {
-      const { at: [x, y], yaw } = s.ride, deck = ROOF.ridge + RIDGE
-      return s.fall || y < deck - 0.4 || Math.cos(yaw) > -0.6 ? null : { ...own, at: [x + (shape < 1 ? 12 : 9.6), deck + 5.6, HOUSE.z - 3.6], aim: [-168, deck + 2.3, HOUSE.z + 0.9], up: [0, 1, 0], wide: shape < 1 ? 1.05 : 0.9, both: true, near: 0 }
+      const { at: [x, y], yaw } = s.ride, deck = ROOF.ridge + RIDGE, { rise = 0 } = (s.cast[COCK_ID] ?? {}) as Partial<CockMe>
+      // The nearer he is to him the more it looks up, and when that one crows it looks up with him.
+      const near = clamp((x - COCK_AT.x - 3) / -9 + 1)
+      return s.fall || y < deck - 0.4 || Math.cos(yaw) > -0.6 ? null : { ...own, at: [x + (shape < 1 ? 12 : 9.6), deck + 5.2 - 2 * rise, HOUSE.z + 2.7], aim: [-168, deck + 2.5 + 0.9 * near + 2.9 * rise, HOUSE.z - 0.9], up: [0, 1, 0], wide: (shape < 1 ? 1.05 : 0.9) + 0.1 * near + 0.07 * rise, both: true, near: 0 }
     },
   })
   // She has him: one sees from below whom he sees.

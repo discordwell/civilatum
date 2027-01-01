@@ -4,7 +4,7 @@ import type { Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { between, cap, CUT, DARK, each, GREY, hewn, HONEY, MOSS, moss, once, paler, place, pole, ROCK, SILVER, skin, stone, WARM } from '../hut/timber'
 import { board, nails } from './boards'
-import { BELL, CLIMB, EAST, GROUND, HATCH, HOLE, HOUSE, LADDER, LADDER_HALF, LID, lidAt, NORTH, PERCH, PITCH, PLANK_HALF, PLANKS, POLE, POLES, RIDGE, RIDGE_HALF, ROOF, roofAt, SOUTH, TRUNK, WEST, WINDOW } from './plan'
+import { BELL, BELL_SIZE, CLIMB, EAST, GROUND, HATCH, HOLE, HOUSE, LADDER, LADDER_HALF, LID, lidAt, NORTH, PERCH, PITCH, PLANK_HALF, PLANKS, POLE, POLES, RIDGE, RIDGE_HALF, ROOF, roofAt, SOUTH, TRUNK, WEST, WINDOW } from './plan'
 
 // The hen house: four posts, a floor of boards, red walls with the light between them, and a roof of shingles through which a winter has thrown a young spruce.
 
@@ -172,7 +172,7 @@ function* roofs(site: Site): Generator<void, void, void> {
   // Along the ridge two boards, one over the other: the cock's own street. A pole lies on each side of it and holds the uppermost shingles down.
   once(site, 'coop.ridge', [X, ROOF.ridge + 0.4, Z], 0, 0, (s) => {
     const half = (ROOF.east - ROOF.west) / 2 + 0.8, n = 5
-    for (const k of [1, -1]) for (let i = 0; i < n; i++) { const l = half / n, t = 0.16; board(s, { o: [X - half + l * (2 * i + 1) + 0.3 * (dice(i + k) - 0.5), ROOF.ridge + RIDGE - 0.24 - (k > 0 ? 0 : 0.07) + 0.03 * dice(i), Z + k * 0.76], x: [1, 0, 0], y: [0, Math.cos(t), k * Math.sin(t)], z: [0, -k * Math.sin(t), Math.cos(t)] }, { half: [l + 0.25, 0.15, 0.86], seed: 540 + i * 2 + (k > 0 ? 0 : 1), c: mix3(SILVER, GREY, 0.3), every: 1.8, ragged: 0.4 }) }
+    for (const k of [1, -1]) for (let i = 0; i < n; i++) { const l = half / n, t = 0.16; board(s, { o: [X - half + l * (2 * i + 1) + 0.3 * (dice(i + k) - 0.5), ROOF.ridge + RIDGE - 0.24 - (k > 0 ? 0 : 0.07) + 0.03 * dice(i), Z + k * 0.76], x: [1, 0, 0], y: [0, Math.cos(t), k * Math.sin(t)], z: [0, -k * Math.sin(t), Math.cos(t)] }, { half: [l + 0.25, 0.15, 0.86], seed: 540 + i * 2 + (k > 0 ? 0 : 1), c: paler(SILVER, 1.1), stuff: ALP.beam, every: 1.8, ragged: 0.4 }) }
   }, { seen: 700 })
   for (const [i, [x0, x1, k]] of POLES.entries()) {
     const z = Z + k * POLE.off, y = ROOF.ridge + RIDGE + 0.12, w = between([x0, y, z], [x1, y + 0.04, z])
@@ -236,7 +236,7 @@ function solids(site: Site): void {
 function ladder(site: Site): void {
   const [a, b] = LADDER, w = between(a, b), { f, half } = w
   once(site, 'coop.ladder', f.o, w.yaw, w.roll, (s) => {
-    board(s, { ...f, o: add(f.o, f.y, -0.22) }, { half: [half, 0.22, LADDER_HALF], seed: 501, c: mix3(SILVER, HONEY, 0.25), every: 1.1, across: 6, cup: -0.04, ragged: 0.3 })
+    board(s, { ...f, o: add(f.o, f.y, -0.22) }, { half: [half, 0.22, LADDER_HALF], seed: 501, c: mix3(SILVER, HONEY, 0.25), stuff: ALP.beam, every: 1.1, across: 6, cup: -0.04, ragged: 0.3 })
     for (let i = 0; i < 13; i++) {
       const x = -half + 1.1 + (i * (half * 2 - 2.2)) / 12, skew = 0.07 * (dice(i + 3) - 0.5), go: V3 = unit(add(f.z, f.x, skew)), out = LADDER_HALF + 0.25 * dice(i)
       // Worn in its middle, there where they set their feet.
@@ -279,7 +279,7 @@ function planks(site: Site): void {
   for (const [i, [a, b]] of PLANKS.entries()) {
     const w = between(a, b), { f, half } = w, p = (x: number, y: number, z: number): V3 => place(f, [x, y, z]), h = PLANK_HALF, l = half + 0.5
     once(site, `coop.plank${i}`, f.o, w.yaw, w.roll, (s) => {
-      board(s, { ...f, o: add(f.o, f.y, -0.17) }, { half: [half + 0.4, 0.2, h], seed: 520 + i, c: mix3(SILVER, HONEY, 0.3 + 0.2 * i), every: 1.3, across: 5, cup: -0.03, ragged: 0.35 })
+      board(s, { ...f, o: add(f.o, f.y, -0.17) }, { half: [half + 0.4, 0.2, h], seed: 520 + i, c: mix3(SILVER, HONEY, 0.3), stuff: ALP.beam, every: 1.3, across: 5, cup: -0.03, ragged: 0.35 })
       // A lath across it here and there, so that a boot holds.
       for (let k = 1; k < 7; k++) board(s, { o: p(-half + (half * 2 * k) / 7 + 0.4 * dice(k + i), 0.08, 0.1 * (dice(k) - 0.5)), x: f.z, y: f.y, z: mul(f.x, -1) }, { half: [h * 0.92, 0.07, 0.24], seed: 530 + k + i * 9, c: HONEY, across: 2 })
     }, { seen: 500 })
@@ -293,13 +293,13 @@ function planks(site: Site): void {
   }
 }
 
-/** What the bell hangs from: a post at the end of the ridge, grown crooked, and an arm of it over the gable. */
-function gallows(site: Site): void {
-  const x = ROOF.west + 1.6, z = Z + 3.3, foot: V3 = [x, roofAt(z) - 0.6, z], head: V3 = [x - 0.4, BELL[1] + 1.2, z + 0.3], w = between(foot, head, [0, 0, 1])
-  once(site, 'coop.gallows', w.f.o, w.yaw, w.roll, (s) => pole(s, w.f, { half: w.half, r: [0.5, 0.36], c: each(SILVER, 61), seed: 196, crook: 0.3, knots: 5, every: 1.4 }), { solid: true, floor: 'wood', seen: 600 })
-  const from: V3 = [head[0], head[1] - 0.7, head[2]], to: V3 = [BELL[0] - 0.8, BELL[1] + 0.32, BELL[2] - 0.1], arm = between(add(from, unit(sub(to, from)), -0.9), to), low: V3 = [x - 0.2, BELL[1] - 2.2, z + 0.15], stay = between(low, mix3(from, to, 0.62))
-  once(site, 'coop.arm', arm.f.o, arm.yaw, arm.roll, (s) => pole(s, arm.f, { half: arm.half, r: [0.34, 0.26], c: each(GREY, 62), seed: 197, crook: 0.12, knots: 3, every: 1.2 }), { seen: 600 })
-  once(site, 'coop.stay', stay.f.o, stay.yaw, stay.roll, (s) => pole(s, stay.f, { half: stay.half, r: [0.2, 0.18], c: each(HONEY, 63), seed: 198, crook: 0.08, knots: 2, sides: 7 }), { seen: 400 })
+/** What the yoke of the bell lies in: two posts on the shingles, each grown into a fork. */
+function forks(site: Site): void {
+  for (const k of [-1, 1]) {
+    const x = BELL[0] + k * 0.66 * BELL_SIZE, z = BELL[2], lean = 0.25 * k, crotch: V3 = [x, BELL[1] + 0.12, z], foot: V3 = [x + lean, roofAt(z) - 0.5, z + 0.15 * k], w = between(foot, crotch, [0, 0, 1])
+    once(site, `coop.fork${k}`, w.f.o, w.yaw, w.roll, (s) => pole(s, w.f, { half: w.half, r: [0.46, 0.34], c: each(SILVER, 61 + k), seed: 196 + k, crook: 0.2, knots: 5, every: 1.3 }), { solid: true, floor: 'wood', seen: 600 })
+    for (const q of [-1, 1]) { const t = between(add(crotch, [0, -0.45, 0]), add(crotch, [0.06 * k, 0.75 + 0.15 * dice(k + q), q * 0.5])); once(site, `coop.tine${k}${q}`, t.f.o, t.yaw, t.roll, (s) => pole(s, t.f, { half: t.half, r: [0.26, 0.17], c: each(SILVER, 64 + k + q), seed: 199 + k * 2 + q, crook: 0.05, knots: 1, sides: 8, every: 0.6 }), { seen: 400 }) }
+  }
 }
 
 export function* house(site: Site): Generator<void, void, void> {
@@ -308,7 +308,7 @@ export function* house(site: Site): Generator<void, void, void> {
   yield* roofs(site)
   ladder(site)
   planks(site)
-  gallows(site)
+  forks(site)
   yield* perches(site)
   // Two posts carry the little roof, and a beam lies on them.
   for (const [i, z] of [LID.z0 + 1.5, LID.z1 - 1.5, 83.4].entries()) { const x = LID.x1 - 1.1, a: V3 = [x + 0.2, site.land(x, z) - 0.4, z + 0.3 * (i - 0.5)], b: V3 = [x, lidAt(x) - 2, z], w = between(a, b, [0, 0, 1]); once(site, `coop.stand${i}`, w.f.o, w.yaw, w.roll, (s) => pole(s, w.f, { half: w.half, r: [0.72, 0.56], c: each(SILVER, i + 4), seed: i + 130, knots: 6 }), { solid: true, floor: 'wood', seen: 420 }) }
