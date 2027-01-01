@@ -1,13 +1,26 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { box, Sink, WORLD, type RGB } from '../../../../deadwatch/ending/mesh'
 import { ALP } from '../../../alp/stuff'
 import { packedUp } from '../../../land/blocks'
 import { machine, plans } from '../../../rust'
 import { JOBS } from '../../../rust/jobs'
-import type { Block, Copies, World } from '../../../types'
+import type { Crew } from '../../../rust/crew'
+import type { Block, Copies, Look, State, World } from '../../../types'
 import { card, cubes, sizeOf, squaresOf } from './card'
 import { feed } from './feed'
+import { bounce, BOUNCE } from './index'
 import { ACROSS, MOST, ROOM } from './glsl'
+import { keepsRough, shaped } from '../../shapes'
+import { triangles } from './triangles'
+
+// A crew that works in this very thread, one after the other.
+vi.mock('../../../rust/crew', () => ({
+  async crew(): Promise<Crew> {
+    const { machine, plans } = await import('../../../rust'), { JOBS } = await import('../../../rust/jobs'), all = await Promise.all([0, 1].map(async () => machine(await plans())))
+    const does = (i: number, what: 'holds', of: null): Promise<never> => Promise.resolve().then(() => JOBS[what](all[i]!, of)) as Promise<never>
+    return { hands: 2, ask: (what, of, _over, who = [0, 1]) => does(who[0]!, what as 'holds', of as null), tell: (what, of, who = [0, 1]) => Promise.all(who.map((i) => does(i, what as 'holds', of as null))), leave() {} }
+  },
+}))
 
 const done = <T>(g: Generator<unknown, T>): T => { for (;;) { const x = g.next(); if (x.done) return x.value } }
 /** A box that stands there once, and one that is a prop and set down with a frame. */
@@ -19,6 +32,9 @@ function world(): World {
   const green: Copies = { prop: { id: 'green', draw: (t) => box(t, WORLD, [8, 6, 1], GREEN, ALP.board) }, place: new Uint8Array(1), n: 1, at: Float32Array.of(-6, 24, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 1) }
   return { blocks: [block], copies: [green] } as unknown as World
 }
+
+/** A card that only remembers what was laid on it. */
+const gl = (writes: number[][]): WebGL2RenderingContext => new Proxy({}, { get: (_, k) => (k === 'texSubImage3D' ? (...a: number[]) => writes.push(a) : k === 'canvas' ? new EventTarget() : typeof k === 'string' && /^[A-Z0-9_]+$/.test(k) ? 1 : () => ({})) }) as unknown as WebGL2RenderingContext
 
 it('a red wall throws red at whoever faces it, a green one green, whether it is there once or is a prop', async () => {
   const m = await machine(await plans()), eyes = Float32Array.of(0, 24, 0), low = ROOM.low
@@ -47,12 +63,38 @@ it('every brick is asked for once, in a cube of eight at the most, and there is 
     expect(bricks.length).toBeLessThanOrEqual(8)
     expect(new Set(bricks.map(sizeOf)).size).toBe(1)
   }
-  const gl = new Proxy({}, { get: (_, k) => (k === 'texSubImage3D' ? (...a: number[]) => writes.push(a) : typeof k === 'string' && /^[A-Z0-9_]+$/.test(k) ? 1 : () => ({})) }) as unknown as WebGL2RenderingContext
-  const on = card(gl), taken = new Set<string>()
+  const on = card(gl(writes)), taken = new Set<string>()
   for (const { bricks } of all) expect(on.lays(bricks, new Uint8Array(0))).toBe(0)
   for (const [, , x, y, z, w] of writes as unknown as [number, number, number, number, number, number][]) for (let q = x; q < x + w; q += 6 * ACROSS) {
     expect(taken.has(`${q} ${y} ${z}`)).toBe(false)
     taken.add(`${q} ${y} ${z}`)
   }
   expect(taken.size).toBe(bricks.length)
+})
+
+// (And where a page is so slow that the plan of the whole alp is there before the one of what is round him has been looked at, as here, it is the whole one that counts: an older one had been looked at last, 2027-01-01.)
+it('when the rest of the alp has come its light comes too, and what was lit stays lit until then', async () => {
+  const side = 9, land = { half: 32, side, cell: 8, y: new Float32Array(side * side).fill(20), tint: new Float32Array(side * side * 3).fill(0.5) }, { blocks, copies } = world()
+  const map = { id: 'alp', places: [], weather: { top: [0.3, 0.5, 0.8], low: [0.9, 0.9, 0.9], sun: [0.3, 0.8, 0.2], glow: [1.1, 1, 0.9], shade: [0.7, 0.8, 1], clouds: 0, rain: 0, haze: [100, 1000] } }
+  // The red wall with props to come, and then with them, on the same land.
+  const first = { blocks, copies: [], land, ways: {}, rails: [], spots: { start: { at: [0, 21, 0], yaw: 0 } }, map: { ...map, places: [{ later: true }] } } as unknown as World, all = { ...first, map, copies } as unknown as World
+  const s = { ride: { at: [0, 21, 0] }, cast: {} } as unknown as State, look = { style: 'alp', waits: true } as Look, it = bounce(gl([]))
+  const is = (): { much: number; whole: boolean; lots: number; good: number } => BOUNCE.is() as never
+  const until = async (w: World): Promise<void> => {
+    for (let i = 0; i < 1000 && !(is().whole && is().good); i++) {
+      it.follow(w, s, look, () => null)
+      await new Promise((r) => setTimeout(r))
+    }
+    expect(is()).toMatchObject({ much: 1, whole: true })
+  }
+  await until(first)
+  const had = is().lots
+  // (The props as the painter keeps them for it.)
+  keepsRough(triangles)
+  done(shaped(new Sink(), copies[0]!.prop, []))
+  it.follow(all, s, look, () => null)
+  expect(is()).toMatchObject({ much: 1, whole: false })
+  await until(all)
+  expect(is().lots).toBeGreaterThan(had)
+  it.dispose()
 })

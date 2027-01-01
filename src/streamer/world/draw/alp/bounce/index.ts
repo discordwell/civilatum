@@ -117,8 +117,14 @@ export function bounce(gl: GL) {
     const said = (e: Error): void => { if (still()) console.error(`the light that comes back: ${e.message}`) }
     const lay = (part: readonly [number, number, number, number]): void => void c.ask('land', { y: land.y, tint: land.tint, side: land.side, cell: land.cell, half: land.half, part }, [], [0]).catch(said)
     const seen = yield* eyes(w), wants = wishes()
+    let planned: Generator<unknown> | null = null
     const settle = (last: boolean, from: Float32Array, who: readonly number[]): void => void c.ask('settle', { last, eyes: from }, [], [0])
-      .then((all) => c.tell('learn', { room: ROOM, all, wishes: wants, eyes: seen }, who)).then(([plan]) => { if (plan && still()) works.unshift(plans(plan.bricks, plan.whose, who, last)) }).catch(said)
+      .then((all) => c.tell('learn', { room: ROOM, all, wishes: wants, eyes: seen }, who)).then(([plan]) => {
+        if (!plan || !still()) return
+        // An older one that nobody has looked at yet is of no use any more: looked at after this one it had left all of the alp but what is round him without light, for good, where the page was slow.
+        works = [plans(plan.bricks, plan.whose, who, last), ...works.filter((w) => w !== planned)]
+        planned = works[0]!
+      }).catch(said)
     c.ask('begin', { room: ROOM, gaps: gaps(), eyes: seen }, [], [0]).catch(said)
     yield
     lay([him[0] - NEAR, him[2] - NEAR, him[0] + NEAR, him[2] + NEAR])
@@ -291,7 +297,7 @@ export function bounce(gl: GL) {
         }
         if (whole && !took.good && !works.length) {
           if (lots.every((l) => l.light)) took.all ||= since
-          if (!flying.some((n) => n) && !next.some((l) => l.length)) took.good = since
+          if (!flying.some((n) => n) && !next.some((l) => l.length) && !lots.some(wants)) took.good = since
         }
       }
       last = from
