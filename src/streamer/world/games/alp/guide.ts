@@ -1,6 +1,7 @@
 import { bellsOf, crownOf, GREAT, middleOf, type Bell } from '../../alp/bells'
 import type { Guide } from '../../alp/now'
 import { metresFrom, metresTo, netOf } from '../../isle/route'
+import { heightAt } from '../../solid'
 import type { State, V3, World } from '../../types'
 import type { Rules } from './state'
 import { stand } from './hands'
@@ -62,6 +63,15 @@ function stretch(w: World, s: State, b: Bell): { way: V3[]; left: number } | nul
   return { way, left: to.metres + climb }
 }
 
+/** He has ridden back into the cellar: no bell can be seen from there, and she had flown about over its ceiling (an agent, 2027-01-01). The way out, and where she sits beside it. */
+function out(w: World, s: State): Omit<Guide, 'since'> | null {
+  const { at } = s.ride, door = w.spots['yard.door']?.at, aisle = w.spots['yard.aisle']
+  if (!door || !aisle || Number.isFinite(heightAt(w.land, at[0], at[2])) || flat(at, aisle.at) > 90) return null
+  const on = (m: number): V3 => [door[0] + Math.cos(aisle.yaw) * m, door[1], door[2] - Math.sin(aisle.yaw) * m], [x, , z] = on(5), [u, v] = [x + 3.4 * Math.sin(aisle.yaw), z + 3.4 * Math.cos(aisle.yaw)], sits: V3 = [u, w.solid.under(u, door[1] + 3, v)?.y ?? door[1], v]
+  const way = [[...at] as V3, on(-12), door]
+  return { id: 'door', sits, way, left: long(way), stays: true, seen: s.tick }
+}
+
 export function step(r: Rules, s: State, w: World): void {
   // While it is still dark: the first time the net of the roads takes as long as three pictures.
   if (s.tick === 2) netOf(w)
@@ -69,6 +79,8 @@ export function step(r: Rules, s: State, w: World): void {
   // In the evening the lamp over there calls him, and before that everybody has been in the cellar.
   if (r.eve || r.first?.is === 'sleeps' || r.first?.is === 'stands' || r.first?.is === 'rolls' || s.ride.kind !== 'wheel' || s.tick - Math.max(r.rung ?? 0, r.first ? r.first.since : 0) < WAITS) { r.guide = null; r.dears = undefined; return }
   if (s.held || s.fall) return
+  const inside = out(w, s)
+  if (inside) { r.guide = { ...inside, since: r.guide?.id === inside.id ? r.guide.since : s.tick }; return }
   const those = bellsOf(w).filter((a) => a.bell.id !== GREAT && !r.bells.includes(a.bell.id)).map((a) => a.bell)
   if (!those.length) { r.guide = null; return }
   // One of them in a tick: a way across the whole alp takes its time.

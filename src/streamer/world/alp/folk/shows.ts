@@ -66,7 +66,8 @@ export const shows = (me: DawMe): boolean => me.does === 'perches' || me.does ==
 export function guides(me: DawMe, s: State, w: World, g: Guide): void {
   const r = s.ride, p = r.at, t = s.tick - me.since, busy = !!s.fall || !!s.held || !!s.hang || (r.kind === 'wheel' && r.wet > 0.4)
   me.idle = Math.abs(r.v) < 0.7 && !r.air && !busy ? (me.idle ?? 0) + 1 : 0
-  const wants = !busy && s.tick >= (me.peace ?? 0) && ((g.left > (bends(g, p) ? THERE * 1.6 : FAR) && !s.rail) || me.idle > STOOD) && g.left > THERE
+  const wants = !g.stays && !busy && s.tick >= (me.peace ?? 0) && ((g.left > (bends(g, p) ? THERE * 1.6 : FAR) && !s.rail) || me.idle > STOOD) && g.left > THERE
+  if (g.stays && me.does !== 'perches') now(me, s, 'perches')
   const fast = flat(me.at, p) > UNSEEN.far ? UNSEEN.fast : FAST
   const calls = (every: number): void => { if (me.sat && t % Math.round(every * 60) === 30) say(s, DAW, 2, me.at, 1, DAW) }
   switch (me.does) {

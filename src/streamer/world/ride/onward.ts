@@ -107,7 +107,7 @@ function corner(s: State, r: Wheel, way: number): Gets {
   if (s.act?.kind !== 'stumped') s.act = { kind: 'stumped', tick: s.tick, at: [r.at[0] + Math.cos(way) * 1.6, r.at[1] + 1.2, r.at[2] - Math.sin(way) * 1.6] }
   // The same corner again: his own steps do not lead out of it.
   const was = r.cornered
-  r.cornered = { at: r.at, n: was && Math.hypot(was.at[0] - r.at[0], was.at[2] - r.at[2]) < 6 ? was.n + 1 : 1 }
+  r.cornered = was && Math.hypot(was.at[0] - r.at[0], was.at[2] - r.at[2]) < 6 ? { ...was, at: r.at, n: was.n + 1 } : { at: r.at, n: 1 }
   return begins(s, r, 'corner', { way, shut: r.gets?.shut })
 }
 /** What he shows of it is over, for whatever reason. */
@@ -190,14 +190,15 @@ export function onward(w: World, s: State, r: Wheel, key: Required<Input>, here:
       if (!wants && (r.cornered?.n ?? 0) < T.gives && waited >= (stays ? 40 : T.waits + 30) && (!open || open.bay)) {
         const sides = ([g.side || 1, -(g.side || 1)] as (1 | -1)[]).map((d) => ({ d, to: ways(w, near, r, wrap(g!.way + (d * Math.PI) / 2), 0) })), best = sides.find((o) => o.to && !o.to.bay) ?? sides.find((o) => o.to) ?? sides[0]!
         // Up on a roof every way comes back to the same nook: down he goes. Everybody who had rung the bell on the hives had stood there for good (an agent, 2027-01-01).
-        const down = !best.to || best.to.bay || (r.cornered?.n ?? 0) > 1 ? leaps(w, near, r, g.way) : null
+        const down = !best.to || best.to.bay || (r.cornered?.n ?? 0) > 1 ? leaps(w, near, r, g.way, r.cornered?.not) : null
         if (down !== null) {
           stopsShowing(s)
+          r.cornered = { at: r.at, n: r.cornered?.n ?? 1, not: [...(r.cornered?.not ?? []), down] }
           g = begins(s, r, 'along', { way: down, leaps: s.tick + T.leaps })
           return goes(rest, 0)
         }
         const way = wrap(g.way + (best.d * Math.PI) / 2)
-        r.cornered = { at: r.cornered?.at ?? r.at, n: (r.cornered?.n ?? 0) + 1 }
+        r.cornered = { ...r.cornered, at: r.cornered?.at ?? r.at, n: (r.cornered?.n ?? 0) + 1 }
         if (!best.to) { g = begins(s, r, 'corner', { way, side: best.d }); return goes(rest, 0) }
         stopsShowing(s)
         g = begins(s, r, 'along', { way, to: best.to.to })
