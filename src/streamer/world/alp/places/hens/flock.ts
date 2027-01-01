@@ -1,7 +1,7 @@
 import { add, clamp, dice, mix3, mul, sub, turned, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { soft } from '../../../fx/memory'
 import { hills } from '../../../land/noise'
-import { throwOff } from '../../../ride/fling'
+import { catchHim, throwOff } from '../../../ride/fling'
 import { say } from '../../../ride/moments'
 import { DT, wrap } from '../../../ride/tuning'
 import type { Actor, Body, Rail, State, Wheel, World } from '../../../types'
@@ -29,6 +29,8 @@ interface Hen {
   back: number
   /** 0 on the ground, 1 on the ladder, 2 in the house. */
   level: number
+  /** When she looked at him last. */
+  saw: number
   /** How far to the right of his trail she runs now. */
   side: number
   /** Who runs first, 0, and who last: whoever is nearest to him when it begins. */
@@ -79,8 +81,8 @@ const floorAt = (w: World, x: number, z: number, level: number): number => {
   if (level === 1) { const [a, b] = LADDER, u = clamp((a[2] - z) / (a[2] - b[2])); return a[1] + (b[1] - a[1]) * u + 0.1 }
   return w.solid.under(x, GROUND + 2.4, z)?.y ?? GROUND
 }
-const her = (n: number, x: number, z: number, yaw: number): Hen => ({ x, y: GROUND, z, yaw, pitch: 0, v: 0, step: dice(n), does: 'walks', since: 0, till: 60 + 90 * n, to: [x + Math.cos(yaw) * 12, z - Math.sin(yaw) * 12], now: { ...REST }, at: 0, off: [0, 0], back: -1, level: 0, side: 0, rank: n, n: n * 37 })
-export const begins = (): Flock => ({ hens: [her(0, -125.5, 120, 2.9), her(1, -134, 122, 0.3), her(2, -145, 128.5, 3.4)], trail: [], from: 0, long: 0, alarm: 0, ended: null, grain: [], shed: 0, jam: 0, flies: [], near: 0, falls: 0, rang: -99, n: 1 })
+const her = (n: number, x: number, z: number, yaw: number): Hen => ({ x, y: GROUND, z, yaw, pitch: 0, v: 0, step: dice(n), does: 'walks', since: 0, till: 420 + 90 * n, to: [x + Math.cos(yaw) * 20, z - Math.sin(yaw) * 20], now: { ...REST }, at: 0, off: [0, 0], back: -1, level: 0, saw: -999, side: 0, rank: n, n: n * 37 })
+export const begins = (): Flock => ({ hens: [her(0, -122.5, 117.5, 2.95), her(1, -130.5, 123, 3.05), her(2, -139, 126.5, 2.9)], trail: [], from: 0, long: 0, alarm: 0, ended: null, grain: [], shed: 0, jam: 0, flies: [], near: 0, falls: 0, rang: -99, n: 1 })
 
 /** Along the perch, from the straw to the sill of the window and out onto the little roof: whoever has come that far with three beaks behind him is not to fall between them. */
 export const perch: Rail = { id: 'hens.perch', kind: 'slide', points: [add(PERCH[0], [0, 0.05, 0]), add(PERCH[1], [0, 0.05, 0]), [EAST + 4, lidAt(EAST + 4) + 0.5, WINDOW.z]], reach: 2.6, wide: 0.3, floor: 'wood' }
@@ -111,7 +113,7 @@ function onTrail(me: Flock, at: number): { p: V3; go: readonly [x: number, z: nu
   const dx = g(i + 1, 0) - g(i - 1, 0), dz = g(i + 1, 2) - g(i - 1, 2), l = Math.hypot(dx, dz) || 1
   return { p: [0, 1, 2].map((a) => g(i, a) + (g(i + 1, a) - g(i, a)) * u) as unknown as V3, go: [dx / l, dz / l] }
 }
-const levelOf = ([x, y, z]: V3): number => (y < GROUND + 1.4 || y > HOUSE.floor + 9 ? 0 : z > SOUTH - 0.4 ? (Math.abs(x - HATCH.x) < 5 ? 1 : 0) : x < EAST + 1 && y > HOUSE.floor - 1 ? 2 : 0)
+const levelOf = ([x, y, z]: V3): number => (y < GROUND + 1.4 || y > HOUSE.floor + 9 ? 0 : z > SOUTH - 0.4 ? (Math.abs(x - HATCH.x) < 2.7 ? 1 : 0) : x < EAST + 1 && y > HOUSE.floor - 1 ? 2 : 0)
 const turns = (h: Hen, to: number, fast: number): void => { h.yaw = wrap(h.yaw + clamp(wrap(to - h.yaw), -fast * DT, fast * DT)) }
 /** With one eye, and then with the other: her eyes are on the sides of her head. */
 const eyed = (h: Hen, at: V3, s: State, i: number, slow = 1): Partial<Now> => {
@@ -153,11 +155,14 @@ function after(me: Flock, s: State, w: World, r: Wheel): void {
     if (stuck && i === 1) h.v = 0
     if (stuck && i === 2) h.v = door ? 0 : 9
     if (i === 1 && me.jam && s.tick - me.jam === JAM) { throws(me, s, 'feather', [HATCH.x, HOUSE.floor + 4, SOUTH - 1], 9, 4, 3, 3); throws(me, s, 'straw', [HATCH.x, HOUSE.floor + 1, SOUTH - 2], 6, 3, 3, 3); say(s, 'pop', 3, [HATCH.x, HOUSE.floor + 4, SOUTH], 1) }
-    h.at = Math.min(h.at + h.v * DT, me.long - 1.4)
+    // None runs into the one before her, however suddenly he stands.
+    h.at = Math.max(h.at, Math.min(h.at + h.v * DT, me.long - BEAK - 0.2 - BEHIND[i]! * (stuck ? 0.3 : 0.86)))
     // Beside the perch there is room on both sides, and on the ladder there is none.
     const k = Math.max(0, 1 - ((far > 5 ? 8 : 5) * DT) / Math.max(far, 0.01)), beside = stuck ? (i === 1 ? 1.45 : -1.45) : level === 2 && p[0] > PERCH[0][0] - 3 ? [-2.9, 2.9, -2.9][i]! : ASIDE[i]! * (level ? 0.3 : 1)
     h.side += clamp(beside - h.side, -7 * DT, 7 * DT)
     h.off = [h.off[0] * k, h.off[1] * k]
+    // Nor through one who is there already.
+    for (const o of me.hens) if (o.rank < i && o.does === 'runs' && !stuck) { const dx = h.x - o.x, dz = h.z - o.z, d = Math.hypot(dx, dz) || 0.01, room = level ? 3 : 4.2; if (d < room && Math.abs(o.y - h.y) < 4) h.off = [h.off[0] + (dx / d) * (room - d) * 0.16, h.off[1] + (dz / d) * (room - d) * 0.16] }
     const [x, z] = [p[0] + h.off[0] - go[1] * h.side, p[2] + h.off[1] + go[0] * h.side], moved = Math.hypot(x - h.x, z - h.z)
     if (moved > 0.02 && !stuck) turns(h, Math.atan2(h.z - z, x - h.x), 7)
     ;[h.x, h.z, h.level] = [x, z, level]
@@ -174,7 +179,9 @@ function after(me: Flock, s: State, w: World, r: Wheel): void {
   const a = first(me), reach = Math.hypot(a.x + Math.cos(a.yaw) * BEAK - him[0], a.z - Math.sin(a.yaw) * BEAK - him[2])
   // Out at the window: she has lost him.
   if (r.at[0] > EAST + 1.4 && r.at[1] > GROUND + 5 && me.hens.some((h) => h.level > 0)) return ends(me, s, 'away')
-  if (a.does === 'runs' && t > 1.6 && ((me.long - a.at < BEAK + HAS && reach < 1.6) || (s.fall && reach < 3)) && Math.abs(a.y - him[1]) < 4.5) {
+  // Whoever turns round and rides back into them has it at once.
+  const met = me.hens.some((h) => h.does === 'runs' && Math.hypot(...h.off) < 1 && (h.x - him[0]) * Math.cos(r.yaw) - (h.z - him[2]) * Math.sin(r.yaw) > 0.5 && Math.hypot(h.x + Math.cos(h.yaw) * 1.4 - him[0], h.z - Math.sin(h.yaw) * 1.4 - him[2]) < 2.1 && Math.abs(h.y - him[1]) < 3)
+  if (a.does === 'runs' && t > 1.2 && (met || (me.long - a.at < BEAK + HAS && reach < (a.level === 2 ? 4.3 : 2.4)) || (s.fall && reach < 3)) && Math.abs(a.y - him[1]) < 4.5) {
     if (!s.fall) throwOff(w, s, [Math.cos(a.yaw) * 5, 5.5, -Math.sin(a.yaw) * 5])
     say(s, 'peck', 4, him, 1)
     throws(me, s, 'feather', add(him, [0, 1.6, 0]), 7, 4, 4)
@@ -183,7 +190,8 @@ function after(me: Flock, s: State, w: World, r: Wheel): void {
     a.now.nod = 0.9
     return ends(me, s, 'caught')
   }
-  if (t > 8 && (me.long - a.at > 17 || t > 19)) ends(me, s, 'forgot')
+  // At the fence their world ends.
+  if ((t > 8 && (me.long - a.at > 17 || t > 19)) || (a.does === 'runs' && a.level === 0 && within(a.x, a.z) < -1)) ends(me, s, 'forgot')
 }
 function ends(me: Flock, s: State, how: 'away' | 'caught' | 'forgot'): void {
   me.ended = { how, tick: s.tick }
@@ -224,10 +232,10 @@ function idle(me: Flock, s: State, w: World, him: V3): void {
         v = waits ? 0 : 2.6
         if (Math.hypot(to[0] - h.x, to[1] - h.z) < 1.3) { h.back++; const n = DOWN[h.back]; h.level = to[2] && n ? Math.min(to[2], n[2] === 1 ? 1 : to[2]) : 0; if (h.back === 4) h.level = 0 }
       }
-    } else if (inn && far < 32 && h.does !== 'looks' && h.does !== 'stalks' && h.level === 0) does(h, s, 'looks', 0.5 + 0.25 * i)
+    } else if (inn && far < 32 && h.does !== 'looks' && h.does !== 'stalks' && h.level === 0 && (stalk_ || s.tick - h.saw > 560 + 90 * i)) { h.saw = s.tick; does(h, s, 'looks', stalk_ ? 0.5 + 0.25 * i : 1.9 + 0.5 * i) }
     else if (h.does === 'looks') {
       now = eyed(h, him, s, i)
-      if (s.tick > h.till) { if (stalk_ && far > 7) does(h, s, 'stalks', 6); else if (!inn || far > 32) next(h, i, s, me.hens); else does(h, s, 'looks', 2) }
+      if (s.tick > h.till) { if (stalk_ && far > 7) does(h, s, 'stalks', 6); else next(h, i, s, me.hens) }
     } else if (h.does === 'stalks') {
       // He goes to the grain. That is theirs: they fall in behind him, one after the other.
       const back = 7 + i * 3.4, [x, z] = [him[0] - Math.cos(s.ride.yaw) * back - Math.sin(s.ride.yaw) * (i - 1) * 2, him[2] + Math.sin(s.ride.yaw) * back - Math.cos(s.ride.yaw) * (i - 1) * 2], d = Math.hypot(x - h.x, z - h.z)
@@ -272,11 +280,16 @@ function idle(me: Flock, s: State, w: World, him: V3): void {
 function runs(s: State, r: Wheel): void {
   r.hot = Math.max(r.hot ?? 0, 3)
   if (s.fall || s.input.drive <= 0) return
-  if (s.rail?.id === perch.id) s.rail.v += (9.2 - s.rail.v) * 2.6 * DT
-  else if (levelOf(r.at) === 1 && r.air < 3 && r.v > 1 && r.v < 9) r.v += 6 * DT
+  if (s.rail?.id === perch.id) s.rail.v += (10 - s.rail.v) * 3 * DT
+  else if (r.air < 3 && r.v > 1) { if (levelOf(r.at) === 1) { if (r.v < 9.6) r.v += 7 * DT } else if (r.v < 10.4 && r.at[2] < 103) r.v += 2.5 * DT }
 }
 /** Straw flies when he goes through it and swallows whoever falls into it; the bowl rings. */
 function answers(me: Flock, s: State, r: Wheel): void {
+  if (s.fall) {
+    const { at: [x, y, z], v } = s.fall.him, lies = strawAt(x, z)
+    if (lies > 0.3 && !s.fall.caught && v[1] < -6 && y < GROUND + lies + 3.2) { catchHim(s, [x, GROUND + lies * 0.7, z]); throws(me, s, 'straw', [x, GROUND + lies, z], 22, 5, 7, 2.5); say(s, 'straw', 3, [x, GROUND + lies, z], 1) }
+    return
+  }
   const deep = strawAt(r.at[0], r.at[2]), low = r.at[1] < GROUND + 7
   if (deep > 0.25 && low) {
     if (r.air > 8) { r.soft = true; me.falls = s.tick } else if (me.falls && !r.air) {
@@ -378,7 +391,7 @@ function flying(sink: Sink, { at, v, kind, seed }: Flock['flies'][number], t: nu
   const life = 5 + 2 * dice(seed), k = 1 - Math.exp(-t * 2.6), sway = 0.9 * Math.sin(t * 2.1 + seed), y = at[1] + v[1] * k * 0.55 - 0.85 * Math.max(0, t - 0.3)
   if (t > life || y < GROUND - 0.2) return
   const f: Frame = turned([at[0] + v[0] * k * 0.7 + sway * 0.8, y + 0.18 * Math.abs(sway), at[2] + v[2] * k * 0.7 + 0.5 * Math.cos(t * 1.7 + seed)], seed + t * 0.7, 0.75 * Math.cos(t * 2.1 + seed), 0.35 * Math.sin(t * 1.3 + seed)), c = COATS[seed % 3]!
-  feather(sink, f, 1.3 + 0.9 * dice(seed * 3), 0.42, c[0], c[1], 0.35, seed % 7, 4)
+  feather(sink, f, 1.3 + 0.9 * dice(seed * 3), 0.62, c[0], c[1], 0.16, seed % 7, 6)
 }
 void hills
 void sub

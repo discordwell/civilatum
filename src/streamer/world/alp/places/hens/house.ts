@@ -166,7 +166,7 @@ function* roofs(site: Site): Generator<void, void, void> {
     // A stone here and there keeps the shingles down, and moss has found it.
     const stones = Array.from({ length: id === 'lid' ? 3 : 7 }, (_, i) => place(f, [long * (0.5 + 0.42 * dice(i + seed * 9)), 0.95, -half + 1.5 + (half * 2 - 3) * ((i + 0.3 + 0.4 * dice(i + seed)) / (id === 'lid' ? 3 : 7))])).filter((p) => !holed(p[0], p[2], 2.5) && (id !== 'lid' || Math.abs(p[2] - WINDOW.z) > 4) && !CLIMB.some((q) => Math.hypot(q[0] - p[0], q[2] - p[2]) < 3.4))
     site.draw((s) => stones.forEach((p, i) => stone(s, { ...f, o: p }, [1 + 0.4 * dice(i), 0.65, 0.95], each(mix3(ROCK, WARM, dice(i + 5)), i), i + seed * 20, { fine: 11 })), { solid: true, floor: 'stone', seen: 420 })
-    site.draw((s) => { for (let i = 0; i < 26; i++) { const p = place(f, [long * (0.15 + 0.85 * dice(i * 3 + seed)), 0.58, half * (2 * dice(i * 5 + seed) - 1)]); if (blots(p[0] / 8 + seed * 5, p[2] / 8, 71) > (south ? 0.3 : -0.1) && !holed(p[0], p[2], 0.6)) moss(s, { ...f, o: p }, 0.5 + 0.7 * dice(i), 0.3 + 0.2 * dice(i + 7), i, each(MOSS, i, 0.25)) } }, { seen: 260 })
+    site.draw((s) => { for (let i = 0; i < 26; i++) { const p = place(f, [long * (0.15 + 0.85 * dice(i * 3 + seed)), 0.58, half * (2 * dice(i * 5 + seed) - 1)]); if (blots(p[0] / 8 + seed * 5, p[2] / 8, 71) > (south ? 0.3 : -0.1) && !holed(p[0], p[2], 0.6)) for (const q of [0, 1, 2]) moss(s, { ...f, o: add(add(p, f.x, 0.8 * (dice(i * 3 + q) - 0.5)), f.z, 1.1 * (dice(i * 5 + q) - 0.5)) }, 0.35 + 0.45 * dice(i + q * 3), 0.16 + 0.14 * dice(i + 7 + q), i * 3 + q, each(paler(MOSS, 0.55), i + q, 0.3)) } }, { seen: 260 })
     yield
   }
   // Along the ridge two boards, one over the other: the cock's own street. A pole lies on each side of it and holds the uppermost shingles down.
@@ -295,9 +295,9 @@ function planks(site: Site): void {
 
 /** What the bell hangs from: a post at the end of the ridge, grown crooked, and an arm of it over the gable. */
 function gallows(site: Site): void {
-  const x = ROOF.west + 1.4, z = Z - 2.9, foot: V3 = [x, roofAt(z) - 0.6, z], head: V3 = [x - 0.5, BELL[1] + 1.1, z + 0.4], w = between(foot, head, [0, 0, 1])
+  const x = ROOF.west + 1.6, z = Z + 3.3, foot: V3 = [x, roofAt(z) - 0.6, z], head: V3 = [x - 0.4, BELL[1] + 1.2, z + 0.3], w = between(foot, head, [0, 0, 1])
   once(site, 'coop.gallows', w.f.o, w.yaw, w.roll, (s) => pole(s, w.f, { half: w.half, r: [0.5, 0.36], c: each(SILVER, 61), seed: 196, crook: 0.3, knots: 5, every: 1.4 }), { solid: true, floor: 'wood', seen: 600 })
-  const from: V3 = [head[0], head[1] - 0.7, head[2]], to: V3 = [BELL[0] - 0.7, BELL[1] + 0.32, BELL[2] + 0.55], arm = between(add(from, unit(sub(to, from)), -0.9), to), low: V3 = [x - 0.2, BELL[1] - 2.2, z + 0.15], stay = between(low, mix3(from, to, 0.62))
+  const from: V3 = [head[0], head[1] - 0.7, head[2]], to: V3 = [BELL[0] - 0.8, BELL[1] + 0.32, BELL[2] - 0.1], arm = between(add(from, unit(sub(to, from)), -0.9), to), low: V3 = [x - 0.2, BELL[1] - 2.2, z + 0.15], stay = between(low, mix3(from, to, 0.62))
   once(site, 'coop.arm', arm.f.o, arm.yaw, arm.roll, (s) => pole(s, arm.f, { half: arm.half, r: [0.34, 0.26], c: each(GREY, 62), seed: 197, crook: 0.12, knots: 3, every: 1.2 }), { seen: 600 })
   once(site, 'coop.stay', stay.f.o, stay.yaw, stay.roll, (s) => pole(s, stay.f, { half: stay.half, r: [0.2, 0.18], c: each(HONEY, 63), seed: 198, crook: 0.08, knots: 2, sides: 7 }), { seen: 400 })
 }

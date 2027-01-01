@@ -151,7 +151,7 @@ export function feather(s: Sink, f: Frame, long: number, wide: number, c: RGB, t
   skin(s, quill, [0.74, 0.68, 0.56], ALP.horn)
 }
 export const COATS: readonly (readonly [RGB, RGB])[] = [[[0.8, 0.77, 0.7], [0.78, 0.74, 0.66]], [[0.46, 0.24, 0.11], [0.26, 0.12, 0.06]], [[0.7, 0.67, 0.6], [0.13, 0.12, 0.12]], [[0.05, 0.13, 0.1], [0.04, 0.17, 0.14]]]
-const LOST: readonly Prop[] = [0, 1, 2, 0, 1].map((k, i) => ({ id: `hens.feather${i}`, plain: 30, seen: 110, draw: (s) => feather(s, turned([0, 0.05, 0], 0, 0.16 * (i - 2)), 2.1 + 0.5 * i * 0.6, 0.62, COATS[k]![0], COATS[k]![1], 0.3 + 0.12 * i, i * 9), far: (s) => feather(s, turned([0, 0.05, 0], 0), 2.4, 0.6, COATS[k]![0], COATS[k]![1], 0.3, i, 2) }))
+const LOST: readonly Prop[] = [0, 1, 2, 0, 1].map((k, i) => ({ id: `hens.feather${i}`, plain: 30, seen: 110, draw: (s) => feather(s, turned([0, 0.05, 0], 0, 0.16 * (i - 2)), 2.1 + 0.5 * i * 0.6, 0.95, COATS[k]![0], COATS[k]![1], 0.07 + 0.05 * i, i * 9, 10), far: (s) => feather(s, turned([0, 0.05, 0], 0), 2.4, 0.9, COATS[k]![0], COATS[k]![1], 0.12, i, 3) }))
 
 export function* straw(site: Site, strewn: (i: number) => readonly [x: number, z: number] | null): Generator<void, void, void> {
   yield* heap(site, HEAP, 120, 3)
