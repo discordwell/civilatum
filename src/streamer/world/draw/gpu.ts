@@ -455,14 +455,14 @@ export function pack(data: Float32Array, floats: number, tips?: Float32Array, la
   const f = new Float32Array(out), b = new Int8Array(out), u = new Uint8Array(out), h = new Int16Array(out)
   const paint = [0, 0, 0], lies = [0, 0, 0, 0]
   for (let i = 0, p = 0, q = 0; i < corners; i++, p += FLOATS, q += PACKED) {
-    const w = q >> 2
+    const w = q >> 2, leaf = tips !== undefined && tips[i]! >= 0
     f[w] = data[p]!
     f[w + 1] = data[p + 1]!
     f[w + 2] = data[p + 2]!
     b[q + 12] = Math.round(data[p + 3]! * 127)
     b[q + 13] = Math.round(data[p + 4]! * 127)
     b[q + 14] = Math.round(data[p + 5]! * 127)
-    if (tips && tips[i]! >= 0) b[q + 15] = leafy(tips[i]!)
+    if (leaf) b[q + 15] = leafy(tips[i]!)
     const stuff = data[p + 9]!, c0 = data[p + 6]!, c1 = data[p + 7]!, c2 = data[p + 8]!
     if (stuff === 2) {
       u[q + 16] = byte((c0 + 1) / 2)
@@ -478,17 +478,17 @@ export function pack(data: Float32Array, floats: number, tips?: Float32Array, la
       readCorner(data, p, paint, lies)
       for (let k = 0; k < 3; k++) u[q + 16 + k] = byte(paint[k]!)
       h.set(lies, (q + 20) >> 1)
-    }
-  }
-  if (lays) {
-    for (let i = 0, q = 0; i < corners; i++, q += PACKED) {
+    } else if (lays && !leaf) {
       // (What has grown keeps in the same four numbers where on its leaf it lies.)
-      if ((tips && tips[i]! >= 0) || isGrown(data, i * FLOATS)) continue
-      b[q + 15] = lays[i * 5 + 4]!
-      for (let k = 0; k < 4; k++) h[(q + 20) / 2 + k] = lays[i * 5 + k]!
+      const k = i * 5, m = (q + 20) >> 1
+      h[m] = lays[k]!
+      h[m + 1] = lays[k + 1]!
+      h[m + 2] = lays[k + 2]!
+      h[m + 3] = lays[k + 3]!
+      b[q + 15] = lays[k + 4]!
     }
-    return u
   }
+  if (lays) return u
   // Quads come as a b c a c d (Sink.quad), with one normal.
   const same = (p: number, q: number, from: number, to: number): boolean => {
     for (let k = from; k < to; k++) if (data[p + k] !== data[q + k]) return false

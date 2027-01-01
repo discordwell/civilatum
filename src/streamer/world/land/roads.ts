@@ -264,7 +264,10 @@ const TINTS: Record<Paint['floor'], V3> = {
 }
 export function paintAt(land: Land, at: number, p: Paint): void {
   land.floor[at] = floorNo(p.floor)
-  land.tint.set(p.tint ?? TINTS[p.floor], at * 3)
+  const c = p.tint ?? TINTS[p.floor], k = at * 3
+  land.tint[k] = c[0]
+  land.tint[k + 1] = c[1]
+  land.tint[k + 2] = c[2]
 }
 
 /** A line through corners, each rounded with its own radius, as points about 4 m apart; closed. `s` is how far along each lies. */

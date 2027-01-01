@@ -92,12 +92,11 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
   const coat = (j: number): void => {
     const z = j * cell - map.half
     for (let i = 0; i < side; i++) {
-      const [x, at] = [i * cell - map.half, j * side + i]
+      const x = i * cell - map.half, at = j * side + i
       const who = placeAt(map, x, z)
       const of = who < 0 ? null : map.places[who].layer?.(x, z, land.y[at])
       land.place[at] = of ? map.places.findIndex((p) => p.id === of) : who < 0 ? between : who
-      const [w, e] = [i ? at - 1 : at, i < side - 1 ? at + 1 : at]
-      const [n, s] = [j ? at - side : at, j < side - 1 ? at + side : at]
+      const w = i ? at - 1 : at, e = i < side - 1 ? at + 1 : at, n = j ? at - side : at, s = j < side - 1 ? at + side : at
       const steep = Math.hypot(land.y[e] - land.y[w], land.y[s] - land.y[n]) / (2 * cell)
       paintAt(land, at, groundAt(map, x, z, land.y[at], steep, who))
     }
