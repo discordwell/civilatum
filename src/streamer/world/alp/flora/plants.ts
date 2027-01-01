@@ -84,9 +84,9 @@ const bowl = (size: number, wide: number, up: number, rows: readonly number[]) =
 
 const WHITE: RGB = [0.84, 0.84, 0.81], YOLK: RGB = [0.86, 0.6, 0.06], BUTTER: RGB = [0.94, 0.86, 0.24]
 
-/** Clover leaves: three hearts with a pale arrow on them, on a stalk. The arrow is the shader's. */
-function trefoil(p: Plant, near: Near, at: number, from: P3, r: number, turn: number, tilt = 0.12): void {
-  for (let i = 0; i < 3; i++) p.sheet(outward({ turn: turn + (i / 3) * TAU, from, fold: 0.3, along: (v) => [r * v, r * tilt * v], wide: (v) => r * 0.52 * Math.sin(Math.PI * Math.min(0.5, 0.08 + v * 0.62)) * Math.sqrt(Math.max(0, 1 - Math.max(0, (v - 0.72) / 0.281) ** 2)) }), {
+/** Clover leaves: three hearts with a pale arrow on them, on a stalk. The arrow is the shader's. `soon`: the plainest net is drawn from near by already, and needs a broad end to each of them: of a heart without its middle a star was left. */
+function trefoil(p: Plant, near: Near, at: number, from: P3, r: number, turn: number, tilt = 0.12, soon = false): void {
+  for (let i = 0; i < 3; i++) p.sheet(outward({ turn: turn + (i / 3) * TAU, from, fold: 0.3, along: (v) => [r * v, r * tilt * v], wide: soon && near === 2 ? (v) => r * (0.1 + 0.36 * v) : (v) => r * 0.52 * Math.sin(Math.PI * Math.min(0.5, 0.08 + v * 0.62)) * Math.sqrt(Math.max(0, 1 - Math.max(0, (v - 0.72) / 0.281) ** 2)) }), {
     part: 'leaf', net: [2, [4, 2, 1][near]!], colour: (u, v) => blend(blend([0.34, 0.49, 0.16], [0.42, 0.56, 0.2], v), [0.52, 0.64, 0.4], near === 2 ? 0.15 : 0.55 * Math.max(0, 1 - Math.abs(v - 0.62 + Math.abs(u) * 0.22) * 9)), at, thin: 0.55 })
 }
 
@@ -220,7 +220,7 @@ const HEADS: Record<Flower, (p: Plant, near: Near) => void> = {
 /** Grasses in ear, and what grows in the turf. */
 export const OTHERS = ['panicle', 'timothy', 'quaking', 'straw', 'sorrel', 'oxeye', 'trefoil', 'speedwell', 'wisp', 'tuft', 'moss', 'stone', 'litter'] as const
 export type Other = (typeof OTHERS)[number]
-const EARS: Record<Exclude<Other, keyof typeof LITTER>, (p: Plant, near: Near) => void> = {
+const EARS: Record<Exclude<Other, keyof typeof LITTER>, (p: Plant, near: Near, soon?: boolean) => void> = {
   // Meadow grass: whorls of threads, and at their ends small spikelets that hang.
   panicle(p, near) {
     stalk(p, near, 0.02, [0.46, 0.54, 0.24], [0.6, 0.54, 0.32], 1, 0.18)
@@ -286,12 +286,12 @@ const EARS: Record<Exclude<Other, keyof typeof LITTER>, (p: Plant, near: Near) =
     if (near < 2) for (let i = 0; i < 6; i++) leaf(p, near, 0.06 + 0.11 * i, i * 2.4, 0.95 - 0.1 * i, 0.07, { rise: 0.75, hang: 0.4, teeth: near ? 0 : 0.5 })
   },
   // White clover's leaves, a handful here and there in the turf: as a sheet over it they had been a dark stain.
-  trefoil(p, near) {
+  trefoil(p, near, soon) {
     const roll = dice(5)
     for (let i = 0; i < [5, 3, 2][near]!; i++) {
       const a = i * 1.4 + roll(), r = 0.1 + 0.32 * roll(), y = 0.34 + 0.3 * roll(), to: P3 = [Math.cos(a) * r, y, Math.sin(a) * r]
       if (near < 2) branch(p, 1, 0, to, 0.012, [0.42, 0.5, 0.26])
-      trefoil(p, near, 0, to, 0.1 + 0.05 * roll(), roll() * TAU, 0.9 * roll() - 0.25)
+      trefoil(p, near, 0, to, 0.1 + 0.05 * roll(), roll() * TAU, 0.9 * roll() - 0.25, soon)
     }
   },
   // As small as his nose: four petals of a blue one only sees when one looks, over a mat of leaves.
@@ -353,7 +353,7 @@ const LITTER: Record<'stone' | 'litter', (p: Plant, near: Near) => void> = {
 }
 
 /** How a kind stands: metres from one to the next where it is densest, how high it is (from, to), how much of the wind it takes, where its head looks (up, to the sun, any way), and how large its head is where it stands far off. */
-export interface Kind { id: Flower | Other; draw: (p: Plant, near: Near) => void; apart: number; tall: readonly [number, number]; limp: number; looks: readonly [up: number, sun: number, any: number]; /** Its finer nets are drawn from so many times as far: it is large. */ fine?: number; /** In groups of a few, far from each other, and not all over. */ groups?: true; /** From so many times as far as the others it is gone, and only the colour of its field is left: it is small and dark. */ gone?: number }
+export interface Kind { id: Flower | Other; /** `soon`: for a weaker machine, where its plainest net is drawn from near by already. */ draw: (p: Plant, near: Near, soon?: boolean) => void; apart: number; tall: readonly [number, number]; limp: number; looks: readonly [up: number, sun: number, any: number]; /** Its finer nets are drawn from so many times as far: it is large. */ fine?: number; /** In groups of a few, far from each other, and not all over. */ groups?: true; /** From so many times as far as the others it is gone, and only the colour of its field is left: it is small and dark. */ gone?: number }
 const kind = (id: Flower, apart: number, tall: readonly [number, number], limp: number, looks: Kind['looks']): Kind => ({ id, draw: HEADS[id], apart, tall, limp, looks })
 const other = (id: Other, apart: number, tall: readonly [number, number], limp: number): Kind => ({ id, draw: { ...EARS, ...LITTER }[id], apart, tall, limp, looks: [1, 0, 0.2] })
 export const KINDS: readonly Kind[] = [
