@@ -27,6 +27,19 @@ it('the first key wakes him at once, and W alone takes him out of the cellar and
   expect(goes({ drive: 1 }, () => r.bells.length > 0, 60 * 30)).toBeLessThan(60 * 30)
 })
 
+// Three strangers of three had rolled over the edge with W alone (2026-12-31).
+it('whoever holds nothing but W stops before the abyss, and goes on when he means it', () => {
+  const { s, r, goes } = begins()
+  goes({ drive: 1 }, () => !!s.fall || s.ride.at[1] < 5, 60 * 70)
+  expect(s.fall).toBeNull()
+  expect(Math.abs(s.ride.v)).toBeLessThan(0.5)
+  const at = s.ride.at
+  goes({}, () => false, 10)
+  goes({ drive: 1 }, () => false, 60)
+  expect(Math.hypot(s.ride.at[0] - at[0], s.ride.at[2] - at[2])).toBeGreaterThan(1)
+  expect(r.bells).toEqual(['yard'])
+})
+
 // He had stood under one, it rang again and again, and nobody gave him the keys back (2026-12-31).
 it('a bell rings once for whoever stays under it, and lets him go again', () => {
   const { s, r, goes } = begins()
@@ -59,6 +72,25 @@ it('whoever comes back has his bells, his hats, whoever he has brought home, his
   expect(brought(s, 'snail')).toBe(true)
   expect(game.keep!(r, s)).toMatchObject({ bells: kept.bells, home: ['snail'], hour: 0.2 })
   expect(Math.hypot(s.ride.at[0] - 120, s.ride.at[2] - 120)).toBeLessThan(0.1)
+})
+
+// Loaded again on his way home he had had to ring the great one once more (a stranger, 2026-12-31).
+it('whoever leaves on his way home from the great bell goes on from there', () => {
+  const { s, r } = begins({ bells: [...TWELVE], home: ['snail'], hour: 0.76, eve: 'back', at: [120, 20, 120, 1] })
+  expect(r.eve?.is).toBe('back')
+  expect(game.keep!(r, s)).toMatchObject({ eve: 'back' })
+})
+
+// W had taken him from there down into the valley (a stranger, 2026-12-31).
+it('whoever falls off the wire on his way over faces it again when he is back', () => {
+  const p = w.spots['alp.wire'] ?? w.spots['rocks.wire']!, { s, goes } = begins({ bells: [...TWELVE], hour: 0.7, at: [...p.at, p.yaw] })
+  goes('hands', () => (s.rail?.along ?? 0) > 50, 60 * 60)
+  goes({ drive: 1, lean: 1 }, () => !!s.fall, 60 * 20)
+  expect(s.fall).not.toBeNull()
+  goes({}, () => !s.fall && !s.held && !s.ride.air, 60 * 40)
+  goes({}, () => false, 40)
+  goes({ drive: 1 }, () => !!s.rail, 60 * 12)
+  expect(s.rail?.id).toMatch(/wire$/)
 })
 
 it('when all have rung the way to the great one is open, and after it they are all together, and it is night', () => {

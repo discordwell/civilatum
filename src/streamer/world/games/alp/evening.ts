@@ -1,5 +1,6 @@
 import { smooth } from '../../../deadwatch/ending/mesh'
 import { bellsOf, crownOf, GREAT, middleOf, strikes as sounds } from '../../alp/bells'
+import { COME } from '../../alp/gathers'
 import { gathersAt } from '../../alp/lanterns'
 import { markOf, rollsUp, type Mark } from '../../isle/halt'
 import { brought, liftsOf } from '../../isle/lift'
@@ -26,11 +27,11 @@ const LAMP = { soon: 200, late: 900, shows: 250 } as const
 /** Of the great one: so long one looks at the two of them; from when on and how far apart the others answer; and how long all of it takes. */
 const RINGS = { near: 170, answers: 205, each: 43, all: 840 } as const
 /** So far beside its lip he stands meanwhile. */
-const CLEAR = 2
+const CLEAR = 3
 /** At home: they and he; he alone; and up and away, with the title. */
 const FEAST = { him: 260, away: 450, title: 480, all: 830 } as const
-/** So near to the lantern in the yard he pulls up there; and after so many ticks of dusk it is night, whether he has come or not. */
-const HOME = 17, WAITS = 60 * 60 * 7
+/** So near to the lantern in the yard he pulls up there. Until he comes it stays dusk, and every so many ticks the bell at home calls him. */
+const HOME = 17, CALLS = 60 * 14
 
 const great = (w: World) => bellsOf(w).find((a) => a.bell.id === GREAT)?.bell
 const next = (e: Eve, s: State, is: Eve['is']): void => void Object.assign(e, { is, tick: s.tick, shown: 0 } satisfies Partial<Eve>)
@@ -68,6 +69,7 @@ export function step(r: Rules, s: State, w: World): void {
   // The wire hums as long as the wind of the evening goes over it.
   const wire = t % HUMS === 0 && (e.is === 'calls' || e.is === 'back') ? w.rails.find((x) => x.id.endsWith('wire')) : undefined
   if (wire) say(s, 'hums', 1, s.rail?.id === wire.id ? s.ride.at : wire.points[0]!, s.rail ? 1 : 0.4)
+  offTheWire(e, s, w)
   if (e.is === 'calls') {
     const g = great(w)
     if (!g) return next(e, s, 'back')
@@ -106,7 +108,10 @@ export function step(r: Rules, s: State, w: World): void {
     if (e.mark) { if (rollsUp(s, e.mark)) { e.mark = null; next(e, s, 'feast') } return }
     if (far < HOME && calm(s) && Math.abs(home.at[1] - s.ride.at[1]) < 6) {
       e.mark = rollsIn(w, s)
-    } else if (t > WAITS) { s.called = null; r.night = s.tick; next(e, s, 'night') }
+    }
+    // Nobody had known that one goes home now (a stranger, 2026-12-31).
+    const yard = t % CALLS === 90 && bellsOf(w).find((a) => a.bell.id === 'yard')
+    if (yard) sounds(s, yard.bell, 0.9, 'bell-answers')
     return
   }
   if (e.is === 'feast') {
@@ -128,6 +133,18 @@ export function step(r: Rules, s: State, w: World): void {
   if (s.called && t > 60 * 60 && Math.hypot(gathersAt(w).at[0] - s.ride.at[0], gathersAt(w).at[2] - s.ride.at[2]) > 70) s.called = null
 }
 
+/** Whoever has fallen off the wire on his way over is set down where it begins, and looked back the way he had come: W had taken him down into the valley (a stranger, 2026-12-31). So he is turned to it once more. */
+function offTheWire(e: Eve, s: State, w: World): void {
+  const wire = w.rails.find((x) => x.id.endsWith('wire')), m = e.is === 'calls' && wire ? s.moments.at(-1) : undefined
+  if (m?.tick === s.tick && m.kind === 'fall' && s.fall && s.moments.some((o) => o.kind === 'off' && o.what === wire!.id && o.tick === s.tick)) e.off = s.tick
+  if (!e.off || !wire || !calm(s) || s.tick - e.off < 30) return
+  const from = wire.points[0]!, to = wire.points[1]!, l = Math.hypot(to[0] - from[0], to[2] - from[2]) || 1, before: V3 = [from[0] - ((to[0] - from[0]) / l) * 3, from[1], from[2] - ((to[2] - from[2]) / l) * 3], { at } = s.ride
+  e.off = 0
+  if (Math.hypot(from[0] - at[0], from[2] - at[2]) > 40) return
+  s.ride.yaw = Math.atan2(at[2] - before[2], before[0] - at[0])
+  s.safe = { at, yaw: s.ride.yaw }
+}
+
 // ---- in the yard
 
 /** A point of the yard as one sees it in that picture: so far to the right of the lantern, and so far behind it. */
@@ -137,13 +154,18 @@ function stage(w: World, right: number, deep: number): V3 {
 }
 /** He stands on the right, before the lantern; and from beside it round to the front sit those whom he has brought home, so far off and so far round him (0 is right behind him, a quarter to the left). */
 const HIM = [2.7, -1.2] as const
+/** And behind the lantern the hens, as high as houses. */
+const TOWERS = [[-5.4, 4.6], [0.4, 7.4], [7.2, 5.6]] as const
 function seats(w: World, s: State): Record<string, Spot> {
   const all = liftsOf(w).filter((a) => brought(s, a.id)).sort((a, b) => b.lift.tall - a.lift.tall), n = all.length, him = stage(w, ...HIM)
-  return Object.fromEntries(all.map((a, i) => {
+  const great = Object.fromEntries(COME.map((id, i) => { const [right, deep] = TOWERS[i % TOWERS.length]!, at = stage(w, right, deep); return [id, { at, yaw: Math.atan2(at[2] - him[2], him[0] - at[0]) + (i - 1) * 0.5 }] as const }))
+  return { ...great, ...Object.fromEntries(all.map((a, i) => {
     // The large ones at the back.
     const u = n > 1 ? i / (n - 1) : 0.5, round = 1.5 + 0.86 * u, far = 5.4 - 2.1 * u + (n > 5 && i % 2 ? 1.8 : 0), at = stage(w, HIM[0] - Math.sin(round) * far, HIM[1] + Math.cos(round) * far)
-    return [a.id, { at, yaw: Math.atan2(at[2] - him[2], him[0] - at[0]) }]
-  }))
+    // To him, and a little to whoever looks on, or those in front show nothing but their backs.
+    const to = Math.atan2(at[2] - him[2], him[0] - at[0])
+    return [a.id, { at, yaw: to + wrap(gathersAt(w).yaw - to) * (0.2 + 0.35 * u) }]
+  })) }
 }
 /** The way he rolls up to his place there: in from the right, however he comes. */
 function rollsIn(w: World, s: State): Mark {
@@ -186,9 +208,11 @@ export function eye(r: Rules, s: State, w: World, own: Eye, shape: number): Eye 
   if (e.is === 'rings' && g) {
     const [x, y, z] = s.ride.at
     if (t < RINGS.near && e.eye) return { ...both(own, e.eye, [[[x, y + 1.9, z], 2.7], [middleOf(s, g), g.size! * 0.6], [[e.eye[0] + PEAK[0] * 16, e.eye[1] + 1.4, e.eye[2] + PEAK[1] * 16], 1.5]], shape, 1 - 0.12 * smooth(t / RINGS.near)), near: 0 }
-    // From under its lip: he, and over there the alp, where one after the other answers.
-    const l = Math.hypot(x, z + 60), out = [x / l, (z + 60) / l] as const, u = smooth((t - RINGS.near) / (RINGS.all - RINGS.near)), back = 6 - 0.6 * u
-    return { ...base, at: [x + out[0] * back - out[1] * 2.7, y + 1.6 + 0.4 * u, z + out[1] * back + out[0] * 2.7], aim: [x - out[0] * 30 - out[1] * 9, y + 2.4 - 3 * u, z - out[1] * 30 + out[0] * 9], wide: (shape < 1 ? 1.25 : 0.98) - 0.1 * u }
+    // From beside the bell, past its lip: he on the right, and over there the alp, where one after the other answers. Under it the lip had gone through his helmet (a stranger, 2026-12-31).
+    const l = Math.hypot(x, z + 60), out = [x / l, (z + 60) / l] as const, u = smooth((t - RINGS.near) / (RINGS.all - RINGS.near)), back = 5.9 + 0.5 * u, aside = 3.7, wide = (shape < 1 ? 1.2 : 0.94) - 0.06 * u
+    // So far round to the left of him it looks that he stands well inside the picture, whatever its shape.
+    const turn = Math.atan(aside / back) - Math.atan(0.58 * Math.tan(wide / 2) * shape), [c, n] = [Math.cos(turn), Math.sin(turn)], go = [-out[0] * c + out[1] * n, -out[1] * c - out[0] * n] as const, o: V3 = [x + out[0] * back + out[1] * aside, y + 2.1 + 0.3 * u, z + out[1] * back - out[0] * aside]
+    return { ...base, at: o, aim: [o[0] + go[0] * 30, o[1] + 1.2 - 2.4 * u, o[2] + go[1] * 30], wide }
   }
   if (e.is === 'back' && e.mark) return feastEye(w, s, base, shape, 0, markOf(e.mark))
   return e.is === 'feast' ? feastEye(w, s, base, shape, t, s.ride.at) : null
@@ -204,8 +228,16 @@ function feastEye(w: World, s: State, base: Eye, shape: number, t: number, him: 
     const u = smooth((t - FEAST.him) / 190), c: V3 = [him[0], him[1] + 2.75, him[2]], l = 4.6 - 0.7 * u, b = a - 0.25
     return { ...base, at: [c[0] + Math.cos(b) * l, c[1] - 0.25, c[2] - Math.sin(b) * l], aim: [c[0], c[1] + 0.12, c[2]], wide: narrow ? 0.95 : 0.7, soft: 1.8 }
   }
-  const u = smooth((t - FEAST.away) / (FEAST.all - FEAST.away)), back = 13 + 11 * u, m = stage(w, 1.4, 0)
-  return { ...base, at: [m[0] - GLOW[0] * back, m[1] + 3.4 + 5.6 * u, m[2] - GLOW[1] * back], aim: [m[0] + GLOW[0] * 30, m[1] + 2.4 + 5.2 * u, m[2] + GLOW[1] * 30], wide: narrow ? 1.25 : 0.95 }
+  const e = (s.game as Rules).eve!, [gx, gz] = (e.out ??= opens(w)), { at: o, aim } = above(w, gx, gz, smooth((t - FEAST.away) / (FEAST.all - FEAST.away)))
+  return { ...base, at: o, aim, wide: narrow ? 1.25 : 0.95 }
 }
-/** From the yard: where the peaks are that still see the sun when it has gone. */
-const GLOW = [0.75, 0.66] as const
+/** Over them all and back, and out over them that way: `u` from 0 to 1. */
+function above(w: World, gx: number, gz: number, u: number): { at: V3; aim: V3 } {
+  const back = 12 + 8 * u, m = stage(w, 1.2, -0.6)
+  return { at: [m[0] - gx * back, m[1] + 3.2 + 4.6 * u, m[2] - gz * back], aim: [m[0] + gx * 30, m[1] + 2.6 + 4.6 * u, m[2] + gz * 30] }
+}
+/** Which way is open: first to where the last light is, or else more and more to the south and the west. It had gone through the trough, and the title had stood over the dark (a stranger, 2026-12-31). */
+function opens(w: World): readonly [number, number] {
+  const ways = [[0.75, 0.66], [0.5, 0.87], [0.26, 0.97], [0, 1], [-0.26, 0.97], [-0.5, 0.87], [-0.8, 0.6]] as const, head = stage(w, ...HIM)
+  return ways.find(([x, z]) => [0, 0.2, 0.4, 0.6, 0.8, 1].every((u) => { const { at } = above(w, x, z, u); return !w.solid.touch(at, 1.2).length && !w.solid.ray(at, [head[0], head[1] + 3, head[2]]) && (w.solid.under(at[0], at[1] + 30, at[2])?.y ?? -99) < at[1] })) ?? ways[3]
+}

@@ -9,14 +9,15 @@ import { ALP } from './stuff'
 
 /** Beside the way from the cableway home, in the order in which they go on; the last one stands in the yard, and round it they all sit. */
 const STAND: readonly (readonly [x: number, z: number, size: number])[] = [
-  [247, -262, 1], [228, -318, 0.9], [170, -322, 1], [112, -298, 0.95], [66, -264, 1], [79, -214, 0.9], [40, -181, 1], [14, -146, 0.95], [46, -92, 1], [77, -52, 0.9], [59, -8, 1], [70, 36, 0.95], [36, 66, 1],
+  [247, -262, 1], [252, -294, 0.9], [228, -318, 1], [198, -328, 0.9], [168, -322, 1], [140, -307, 0.9], [112, -294, 1], [88, -278, 0.9], [66, -262, 1], [64, -238, 0.9], [80, -216, 1], [63, -196, 0.9], [38, -180, 1],
+  [25, -162, 0.9], [13, -142, 1], [22, -120, 0.9], [46, -102, 1], [53, -80, 0.9], [78, -58, 1], [75, -32, 0.9], [59, -8, 1], [71, 16, 0.9], [67, 40, 1], [50, 60, 0.9], [33, 70, 1],
 ]
 /** The same without their size: low grass round each. */
 export const BESIDE: readonly (readonly [x: number, z: number])[] = STAND.map(([x, z]) => [x, z])
 /** Where they come together at home, and the way that is open: a place says it with `yard.feast`. */
 export const gathersAt = (w: World): Spot => w.spots['yard.feast'] ?? w.spots['alp.feast'] ?? { at: [6, heightAt(w.land, 6, 88), 88], yaw: -Math.PI / 2 }
 /** Ticks after the great bell at which the first one goes on, and from one to the next. */
-const FIRST = 330, EACH = 34
+const FIRST = 300, EACH = 19
 /** How bright number `i` burns now, 0 to 1. */
 function burns(s: State, i: number): number {
   const e = told(s).eve
@@ -45,8 +46,8 @@ const flame = (sink: Sink, o: V3, k: number, much: number, t: number, seed: numb
   tube(sink, rows.map(([y, r, h]): Ring => ({ o: [o[0] + lick * y * y * 1.6 * k, o[1] + y * k * (0.7 + 0.3 * much), o[2] + lick * y * 0.5 * k], x: [1, 0, 0], z: [0, 0, 1], rx: r * k * much, rz: r * k * much, c: [5.2 * h * much, 3.1 * h * h * much, 1.1 * h * h * h * much] })), { c: [5, 3, 1], stuff: ALP.glow, segs: 9 })
 }
 
-/** Between them, low in the grass: each a point that comes and goes. */
-const WORMS = 150
+/** Between them, low in the grass: each a point that comes and goes, no larger than a grain: a stranger had seen green hexagons as large as his head (2026-12-31). */
+const WORMS = 190
 function worms(sink: Sink, s: State, all: readonly V3[], w: World, shot: Shot): void {
   const [x, , z] = s.ride.at
   all.forEach((a, i) => {
@@ -54,12 +55,12 @@ function worms(sink: Sink, s: State, all: readonly V3[], w: World, shot: Shot): 
     if (!b || much < 0.05 || Math.min(Math.hypot(a[0] - x, a[2] - z), Math.hypot(b[0] - x, b[2] - z)) > 110) return
     for (let k = 0; k < WORMS / all.length * 2; k++) {
       const q = (n: number): number => dice(i * 97 + k * 7 + n), u = q(1), side = (q(2) - 0.5) * 9, l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, px = a[0] + (b[0] - a[0]) * u + ((b[2] - a[2]) / l) * side, pz = a[2] + (b[2] - a[2]) * u - ((b[0] - a[0]) / l) * side
-      const glows = much * Math.max(0, Math.sin(s.tick * (0.012 + q(3) * 0.01) + q(4) * 6.3)) ** 0.6, r = 0.055 + q(5) * 0.03
+      const glows = much * Math.max(0, Math.sin(s.tick * (0.012 + q(3) * 0.01) + q(4) * 6.3)) ** 0.6, r = 0.02 + q(5) * 0.012
       if (glows < 0.08) continue
-      const o: V3 = [px, heightAt(w.land, px, pz) + 0.25 + q(6) * 0.5, pz], to = sub(shot.at, o), far = Math.hypot(...to), c: RGB = [1.1 * glows, 2.6 * glows, 0.5 * glows]
-      if (far < 14) { ball(sink, turned(o, 0), [r, r, r], c, ALP.glow, 6); continue }
+      const o: V3 = [px, heightAt(w.land, px, pz) + 0.25 + q(6) * 0.5, pz], to = sub(shot.at, o), far = Math.hypot(...to), c: RGB = [1.3 * glows, 3.2 * glows, 0.6 * glows]
+      if (far < 7) { ball(sink, turned(o, 0), [r, r * 0.8, r * 1.5], c, ALP.glow, 9); continue }
       // From farther off it is a point of light, turned to whoever looks.
-      const z = unit(to), x = unit(cross([0, 1, 0], z)), y = cross(z, x), wide = r * 1.15
+      const z = unit(to), x = unit(cross([0, 1, 0], z)), y = cross(z, x), wide = Math.max(r, far * 0.0016)
       sink.quad(add(o, x, -wide), add(o, y, -wide), add(o, x, wide), add(o, y, wide), z, c, ALP.glow)
     }
   })
@@ -80,7 +81,7 @@ export function lanterns(site: Site): void {
     draw(me, sink, s, shot, w) {
       if (!lit(s)) return
       const all = me.home ? [...at, me.home] : at
-      all.forEach((o, i) => { const k = burns(s, i), far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), size = STAND[i]?.[2] ?? 1; if (k > 0.02) flame(sink, [o[0], o[1] + 1.24 * size, o[2]], size * (1 + Math.max(0, far - 60) * 0.012), k, s.tick / 60, i) })
+      all.forEach((o, i) => { const k = burns(s, i), far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), size = STAND[i]?.[2] ?? 1; if (k > 0.02) flame(sink, [o[0], o[1] + 1.24 * size, o[2]], size * (1 + Math.max(0, far - 34) * 0.021), k, s.tick / 60, i) })
       worms(sink, s, all, w, shot)
     },
   }

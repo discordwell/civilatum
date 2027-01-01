@@ -29,7 +29,7 @@ export function begin(s: State, w: World, kept?: unknown): Rules {
   bringAll(w, s, was.home ?? [])
   const r: Rules = {
     // Whoever has had the great bell already wakes up in the morning.
-    bells, hour: was.over ? DAY.sunrise : was.hour ?? DAY.sunrise, night: 0, dawn: 0, first: null, struck: null, eve: was.over ? { is: 'night', tick: 0, shown: 1 } : bells.length >= those(w) ? { is: 'calls', tick: 0, shown: 0 } : null, tries: null, help: null, stood: 0, wind: 0, strap: 0, title: 0, pause: null,
+    bells, hour: was.eve === 'night' ? DAY.sunrise : was.hour ?? DAY.sunrise, night: 0, dawn: 0, first: null, struck: null, eve: was.eve ? { is: was.eve, tick: 0, shown: 1 } : bells.length >= those(w) ? { is: 'calls', tick: 0, shown: 0 } : null, tries: null, help: null, stood: 0, wind: 0, strap: 0, title: 0, pause: null,
   }
   if (old) {
     if (was.at) {
@@ -45,7 +45,7 @@ export function begin(s: State, w: World, kept?: unknown): Rules {
 const near = (v: number): number => Math.round(v * 10) / 10
 export function keep(r: Rules, s: State): Kept {
   const { at, yaw } = s.safe
-  return { bells: r.bells, hats: s.found, home: Object.keys(s.cast).filter((id) => brought(s, id)), hour: Math.round(r.hour * 1000) / 1000, ...(r.eve?.is === 'night' && { over: true }), ...(!r.first && { at: [near(at[0]), near(at[1]), near(at[2]), Math.round(yaw * 100) / 100] }) }
+  return { bells: r.bells, hats: s.found, home: Object.keys(s.cast).filter((id) => brought(s, id)), hour: Math.round(r.hour * 1000) / 1000, ...(r.eve && r.eve.is !== 'calls' && { eve: r.eve.is === 'night' ? 'night' as const : 'back' as const }), ...(!r.first && { at: [near(at[0]), near(at[1]), near(at[2]), Math.round(yaw * 100) / 100] }) }
 }
 
 /** The bus stops: whoever has just been brought where he wanted to be gets off, and one sees it. Then the keys are his again. */
@@ -53,7 +53,7 @@ function halts(s: State, w: World): Input | null {
   if (s.fall || s.held || !justThere(w, s, haltOf(s))) return null
   return Math.abs(s.ride.v) > 0.5 ? { drive: -Math.sign(s.ride.v) } : {}
 }
-export const keys = (r: Rules, s: State, w: World, i: Input): Input => halts(s, w) ?? (r.first ? wake.keys(r.first, i) : i)
+export const keys = (r: Rules, s: State, w: World, i: Input): Input => halts(s, w) ?? (r.first ? wake.keys(r.first, s, i) : i)
 
 /** Ticks he has stood until the wind strikes the bell that is next to him, and until it does so again. */
 const LISTENS = 60 * 5, AGAIN = 60 * 6.5
@@ -119,7 +119,8 @@ function stands(r: Rules, s: State, w: World): void {
   if (r.stood === COUNTS && !r.first) r.strap = s.tick
   if (r.strap && s.tick - r.strap > STRAP) r.strap = 0
   if (r.stood < LISTENS || s.tick - r.wind < AGAIN) return
-  const { at } = s.ride, wants = r.eve?.is === 'calls' ? bellsOf(w).filter((a) => a.bell.id === GREAT) : r.eve ? [] : bellsOf(w).filter((a) => a.bell.id !== GREAT && !r.bells.includes(a.bell.id))
+  // In the evening it is the one over there; and when that has rung, the one at home.
+  const { at } = s.ride, wants = r.eve?.is === 'calls' ? bellsOf(w).filter((a) => a.bell.id === GREAT) : r.eve?.is === 'back' ? bellsOf(w).filter((a) => a.bell.id === 'yard') : r.eve ? [] : bellsOf(w).filter((a) => a.bell.id !== GREAT && !r.bells.includes(a.bell.id))
   const next = wants.map(({ bell: b }) => { const o = middleOf(s, b); return { b, far: Math.hypot(o[0] - at[0], (o[1] - at[1]) * 1.5, o[2] - at[2]) } }).sort((a, b) => a.far - b.far)[0]
   if (!next) return
   r.wind = s.tick

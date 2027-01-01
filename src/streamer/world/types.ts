@@ -530,6 +530,8 @@ export interface Actor<S = unknown> {
   seen?: number
   /** What it draws comes all at once, and just when it is heard: near him it is drawn anew at least every second tick (land/kept.ts). */
   sudden?: boolean
+  /** It is never left out of the picture, however large it is and whatever it covers: it is what one looks at just then. By alp/bells.ts, read by land/stage.ts */
+  stays?: boolean
   /** From one picture to the next it is somewhere else, and nobody can foresee where: it is drawn anew in every one (land/stage.ts). By isle/cursor. */
   roams?: boolean
   /** How it begins: plain JSON. */
