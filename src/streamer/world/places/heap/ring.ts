@@ -117,7 +117,7 @@ const partOf = (id: string): Sink => {
 
 /** How long a hat is in the air on its way back to him, in ticks. */
 const FLIGHT = 46
-/** A strip of it hangs across the hole, the sticky side to whoever comes, over his helmet and before his hats: so high over what he rolls on is its middle (the ramp climbs there: lower, it lies before his head as he goes on), half of how high it is, and how far it hangs through. */
+/** A strip of it hangs across the hole, on the side from which one comes, the sticky side to whoever comes, over his helmet and before his hats: so high over what he rolls on is its middle (the ramp climbs there: lower, it lies before his head as he goes on), half of how high it is, and how far it hangs through. */
 const STRIP = { over: 4.4, half: 0.42, sags: 0.3 } as const
 const REACH = (() => { const up = RING.at[1] + STRIP.over + STRIP.sags - mid; return Math.sqrt(RING.hole ** 2 - up ** 2) - 0.02 })()
 
@@ -125,15 +125,15 @@ const REACH = (() => { const up = RING.at[1] + STRIP.over + STRIP.sags - mid; re
 function pulled(me: Gate, st: State): number {
   const age = (st.tick - me.stuck) / 60, holds = GIVES / 60
   if (!me.hats.length || me.back || age < 0 || age > 6) return 0
-  const far = Math.max(0, (st.ride.at[0] - RING.at[0]) * ringFrame.x[0] + (st.ride.at[2] - RING.at[2]) * ringFrame.x[2])
+  const far = Math.max(0, (st.ride.at[0] - RING.at[0]) * ringFrame.x[0] + (st.ride.at[2] - RING.at[2]) * ringFrame.x[2] - RING.tape)
   return age < holds ? Math.min(far, 1.9) : 1.5 * Math.exp(-(age - holds) * 3.4) * Math.cos((age - holds) * 17)
 }
 /** The middle of the strip `u` of the way to its right end, -1 to 1: x the way one goes through, y up. */
 export function stripAt(u: number, me: Gate, st: State): Frame {
   const pull = pulled(me, st) * (1 - Math.abs(u)) ** 0.8, t = st.tick / 60, sway = 0.05 * Math.sin(t * 1.7 + u * 2) * (1 - u * u), heavy = Math.min(0.35, me.hats.length * 0.06)
   const y = RING.at[1] + STRIP.over + STRIP.sags * (1 - 2 * (1 - u * u)) - heavy * (1 - u * u) + 0.1 * Math.abs(pull)
-  const f = ringFrame
-  return { ...f, o: [f.o[0] + f.z[0] * u * REACH + f.x[0] * (pull + sway), y, f.o[2] + f.z[2] * u * REACH + f.x[2] * (pull + sway)] }
+  const f = ringFrame, on = RING.tape + pull + sway
+  return { ...f, o: [f.o[0] + f.z[0] * u * REACH + f.x[0] * on, y, f.o[2] + f.z[2] * u * REACH + f.x[2] * on] }
 }
 function strip(s: Sink, me: Gate, st: State): void {
   const n = 26, back = mul(ringFrame.x, -1)
@@ -142,9 +142,10 @@ function strip(s: Sink, me: Gate, st: State): void {
     // It is a little twisted, as tape is that somebody has hung up in a hurry.
     const p = (f: Frame, k: number, v: number): V3 => add(add(f.o, f.y, v * STRIP.half), f.x, v * 0.12 * Math.sin(k * 0.7))
     const [c, d, e, g] = [p(a, i, -1), p(b, i + 1, -1), p(b, i + 1, 1), p(a, i, 1)]
-    s.quad(d, c, g, e, back, i % 7 === 3 ? mix3(amber, shine, 0.3) : amber, STUFF.tape)
+    // The light comes through it, so it has no shade: the shadow of the wires had made little lit windows of it.
+    s.quad(d, c, g, e, back, mix3(amber, i % 2 ? shine : deep, i % 7 === 3 ? 0.35 : 0.12), STUFF.flat)
     const [h, j, k, l] = [c, d, e, g].map((q) => add(q, ringFrame.x, 0.03))
-    s.quad(h!, j!, k!, l!, ringFrame.x, shine, STUFF.tape)
+    s.quad(h!, j!, k!, l!, ringFrame.x, mix3(amber, deep, 0.35), STUFF.flat)
   }
   // While it gives there are threads from it to his helmet, and they get thinner.
   const age = (st.tick - me.stuck) / 60, u = age / (GIVES / 60 + 0.16)
@@ -165,8 +166,7 @@ function stuck(s: Sink, me: Gate, st: State): void {
   const { back } = me
   // The first of those that are left lands next.
   const next = back ? back.tick + Math.max(0, Math.ceil((st.tick - back.tick) / HATS)) * HATS : 0
-  const age = (st.tick - me.stuck) / 60, goes = smooth((age - 0.1) / (GIVES / 60))
-  let high = 3.28
+  const age = (st.tick - me.stuck) / 60, goes = smooth((age - 0.17) / 0.3)
   me.hats.forEach((id, i) => {
     const { u, down } = places(i), at = stripAt(u, me, st), swings = pulled(me, st)
     // Its opening is in the glue, and it hangs over to the side a little, each its own way.
@@ -175,8 +175,7 @@ function stuck(s: Sink, me: Gate, st: State): void {
     const left = back ? next + i * HATS - st.tick : FLIGHT + 1
     if (left > FLIGHT) {
       // At first it is still on top of his head, or half way.
-      const on: V3 = [st.ride.at[0], st.ride.at[1] + high, st.ride.at[2]]
-      high += hatOf(id).tall
+      const on = add(st.ride.at, me.came?.[i] ?? [0, 3.3 + i * 0.8, 0])
       return stamp(s, partOf(id), { ...hung, o: mix3(on, hung.o, goes) }, 1.05)
     }
     // From here to the top of whatever he has on already.

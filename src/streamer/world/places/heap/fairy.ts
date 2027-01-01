@@ -1,4 +1,4 @@
-import { add, ball, dice, hex, len, mul, rod, sub, turned } from '../../../deadwatch/ending/mesh'
+import { add, ball, dice, hex, len, mul, rod, sub, turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { sized } from '../../cast/paint'
 import { kept } from '../../draw/kept'
 import { slab } from '../../signs/cut'
@@ -35,6 +35,16 @@ const lid: Prop = { id: 'heap.lid', seen: 300, draw: (s) => kept(s, () => {
   for (const way of [0, Math.PI]) printed(s, sized(turned([0, -0.05, way ? -0.06 : 0.06], way), [size, size, 1]), 1)
 }) }
 
+const STRIPES = [0xe8392e, 0x2f7de0, 0x2fae5c].map(hex), WHITE = hex(0xf6efdc)
+const straws = new Map<string, Prop>()
+/** A post: a drinking straw of paper, striped, and stuck into the ground. */
+function straw(stripe: number, high: number): Prop {
+  const id = `heap.straw.${stripe}.${high}`, n = Math.round(high / 0.55), one = (high + 0.3) / n
+  const draw = (s: Sink): void => kept(s, () => { for (let k = 0; k < n; k++) rod(s, [0, k * one, 0], [0, (k + 1) * one, 0], 0.17, k % 2 ? STRIPES[stripe]! : WHITE, STUFF.paper, 8) })
+  if (!straws.has(id)) straws.set(id, { id, seen: 420, draw })
+  return straws.get(id)!
+}
+
 export function fairy(site: Site): void {
   const mine = coloured(site)
   const foot = (d: number, aside: number): V3 => { const [x, , z] = beside(d, aside); return [x, site.land(x, z), z] }
@@ -45,13 +55,8 @@ export function fairy(site: Site): void {
   const over = hangs(tops[0]!, tops[1]!, 0.8)
   const chain = [...over, ...tops.slice(2).flatMap((p, i) => hangs(tops[i + 1]!, p, 0.7).slice(1))]
   const ropes = [chain, hangs(tops[2]!, left, 1.6), hangs(tops[6]!, right, 1.2)]
-  mine.draw((s) => {
-    posts.forEach(({ foot: o, high }, i) => {
-      const n = Math.round(high / 0.55), way = hex([0xe8392e, 0x2f7de0, 0x2fae5c][i % 3]!)
-      // Of paper, striped, and stuck into the ground.
-      for (let k = 0; k < n; k++) rod(s, [o[0], o[1] - 0.2 + (k * (high + 0.3)) / n, o[2]], [o[0], o[1] - 0.2 + ((k + 1) * (high + 0.3)) / n, o[2]], 0.17, k % 2 ? way : hex(0xf6efdc), STUFF.paper, 8)
-    })
-  }, { seen: 420 })
+  // Each a prop: so it is out of his way when it stands before him.
+  posts.forEach(({ foot: [x, y, z], high }, i) => site.put(straw(i % STRIPES.length, high), x, z, { y: y - 0.2, abs: true }))
   mine.draw((s) => {
     for (const rope of ropes) for (let i = 1; i < rope.length; i++) rod(s, rope[i - 1]!, rope[i]!, 0.035, hex(0x2d4a3a), STUFF.rubber, 3)
     ropes.forEach((rope) => rope.forEach(([x, y, z], i) => ball(s, turned([x, y - 0.2, z], 0), [0.14, 0.2, 0.14], GLASS[i % GLASS.length]!, STUFF.gloss, 6)))

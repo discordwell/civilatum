@@ -8,7 +8,8 @@ import { len, Sink, sub } from '../../../deadwatch/ending/mesh'
 import { bot } from '../../../roll/bot'
 import { cheeseOf, framesOf } from '../../hero/bones'
 import { lens } from '../../land/lens'
-import { himself } from '../../land/stage'
+import { himself, live } from '../../land/stage'
+import { outOfTheWay } from '../../draw/way'
 import type { Eye, Input, State, V3 } from '../../types'
 import { buildOfTier } from '../../../builds/ladder'
 import { reportBug } from '../../../builds/playtest'
@@ -18,7 +19,7 @@ import { createGame, dispatch } from '../../../sim/core'
 import { buildTo, carried } from '../../../sim/systems/build'
 import { heap } from '.'
 import { someone } from './awake'
-import { climbFrom, climbOf, gateOf, partOf, PARTS } from './gate'
+import { climbFrom, climbOf, GATE, gateOf, partOf, PARTS } from './gate'
 import { stripAt } from './ring'
 import { ACTS } from './way/acts'
 import { beside, locate } from './way/route'
@@ -155,11 +156,12 @@ test('one sees his hats stay behind on the tape, with whoever rode along, and th
     const me = gateOf(s)!, age = me.glide?.age ?? 0
     if (!age || age > 90) continue
     ticks++
-    const own = (): Eye => eyeOf(w, s, 1.78), take = heap.takes!(w, s, own, {}, 1054, 593)!, shot = lens(take.eye, 1054, 593), sink = new Sink()
-    take.others!(sink)
-    // Where they hang by now, all three of them in the picture and none of them drawn by somebody whom the painter would take out of his way.
+    const own = (): Eye => eyeOf(w, s, 1.78), take = heap.takes!(w, s, own, {}, 1054, 593)!, shot = lens(take.eye, 1054, 593)
+    live(new Sink(), w, s, shot, undefined, (m, _, o) => take.him(m, o))
+    expect(outOfTheWay.has(GATE), `${age} ticks after they stuck to it`).toBe(false)
+    // Where they hang by now, all three of them in the picture.
     const them = [-0.32, 0.54, -0.68].map((u) => shot.see(stripAt(u, me, s).o)).filter((p) => p && p.x > 0 && p.x < 1054 && p.y > 0 && p.y < 593)
-    if (age > 20 && them.length === 3 && sink.n > 0) hang++
+    if (age > 20 && them.length === 3) hang++
     // Never through the strip.
     const { o } = stripAt(0, me, s), at = take.eye.at
     if (Math.hypot(at[0] - o[0], at[2] - o[2]) < 1.2) expect(o[1] - 0.42 - at[1]).toBeGreaterThan(0.3)

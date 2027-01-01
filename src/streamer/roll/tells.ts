@@ -11,7 +11,7 @@ import type { Input, State } from './types'
 // Space now. The rules are pure, so the next second is played on a copy of the run. Nothing here changes the ride; hints.tsx and the island's places/heap/climbsigns.ts show it, and
 // signs.check.ts plays a hand that sees nothing else.
 
-/** Where he would come down if he let go of Space now: `over` says that it takes him over what is in his way, `full` that he cannot crouch any deeper, `thunk` that he is on the
+/** Where he would come down if he let go of Space at the end of the bar, or now, if he is there already: `over` says that it takes him over what is in his way, `full` that he cannot crouch any deeper, `thunk` that he is on the
  * beat, and flies. `way` is how he gets there, a point every few ticks. */
 export interface Lands { x: number; z: number; height: number; over: boolean; full: boolean; thunk: boolean; way: readonly (readonly [x: number, height: number, z: number])[] }
 export interface Tells {
@@ -55,9 +55,10 @@ function leans(s: State, input: Input): number {
   return most
 }
 
-/** Lets go of Space on a copy of the run, and looks where he comes down. */
-export function landing(s: State, leap: Leap): Lands {
+/** Lets go of Space on a copy of the run, now or as soon as he is at `from`, and looks where he comes down. */
+export function landing(s: State, leap: Leap, from = s.x): Lands {
   const copy = copied(s), way: [number, number, number][] = []
+  while (copy.x < from && !copy.fall && copy.speed > 0.5) step(copy, { drive: 1, jump: true })
   const full = s.charge >= 1
   let jumped = false
   for (let i = 0; i < LONGEST * 60; i++) {
@@ -124,28 +125,32 @@ export function teller(knows: Knows) {
     if (s.landed > s.stopped) bumps = 0
     else if (s.stopped !== bumped && s.stopped > 0) [bumps, bumped] = [bumps + 1, s.stopped]
     if ((knows.jump >= TWICE && bumps < 2) || !leap || s.air || s.jumping || leap.edge - s.x > SEEN) return none
-    // From standing he gets onto a car, and over nothing else.
+    // From standing he gets onto a car, and over nothing else: there the bar only lies and waits until he rolls again.
     const slow = s.speed < 1.5
-    if (slow && (leap.gap || leap.edge - s.x > 2.5)) return none
+    if (slow && !leap.gap && leap.edge - s.x > 2.5) return none
     // Let go of right before the beat, he waits for that (engine.ts `letGo`), and is as good as in the air.
-    const spot = slow ? null : spotOf(leap), pressed = s.charge > 0 || !!s.wait
+    const spot = slow && !leap.gap ? null : spotOf(leap), pressed = s.charge > 0 || !!s.wait
     if (spot) {
       const [from, to] = [spot.from - HOLDS * (leap.runs ? T.run : PACE), (spot.from + spot.to) / 2]
       bar = { from, to, held: pressed ? (bar?.from === from ? bar.held : null) ?? s.x : null, tick: null }
     }
+    if (slow && leap.gap) return { space: '', spot, lands: null }
     if (!pressed && !spot) return { space: 'hold', spot, lands: null }
     // The key goes down with the bar, as he comes onto that: so early that his hand is down in time for all of the crouch.
     if (!pressed) return { space: s.x + T.front > bar!.from ? 'hold' : leap.edge - s.x < NEAR ? 'soon' : '', spot, lands: null }
     aims = n
-    if (s.tick >= looks || !lands) [lands, looks] = [landing(s, leap), s.tick + 2]
-    return { space: (!spot || s.x >= spot.from) && lands.over ? 'go' : 'hold', spot, lands }
+    // From the end of the bar on, as long as he has not come to it: told of where he would come down from here, somebody saw it shrink while he did everything right, and let go (2026-12-31).
+    const there = !spot || s.x >= spot.from
+    if (s.tick >= looks || !lands) [lands, looks] = [landing(s, leap, there ? s.x : bar!.to), s.tick + 2]
+    return { space: there && lands.over ? 'go' : 'hold', spot, lands }
   }
 
   /** The bar as it lies there now: while he comes, under him, and still a moment after he has let go. */
   function lies(s: State, there: boolean): Tells['bar'] {
     if (!bar) return null
     if (!there && bar.tick === null) {
-      // Gone without a jump: he has turned round, or tipped over before it.
+      // He comes down from the roof of a car: it lies there all the same. Gone without a jump: he has turned round, or tipped over before it.
+      if (bar.held === null && s.air && !s.jumping) return { from: bar.from, to: bar.to, held: null, sprung: null }
       if (bar.held === null || !(s.jumping || s.air)) return (bar = null)
       bar.tick = s.tick
     }

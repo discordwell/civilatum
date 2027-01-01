@@ -3,7 +3,7 @@ import { block, tri } from '../../../roll/props/kit'
 import { kept } from '../../draw/kept'
 import { smoke } from '../../isle/pocket/smoke'
 import { say } from '../../ride'
-import { barcode, write } from '../../signs'
+import { write } from '../../signs'
 import { kraft, packing } from '../../things/packing'
 import { STUFF, type Actor, type Cone, type Frame, type Many, type Prop, type RGB, type Site, type State, type V3 } from '../../types'
 import { glows } from './glows'
@@ -30,11 +30,14 @@ interface Carton {
 const LARGE: V3 = [6.2, 4.4, 4.1]
 const CARTONS: readonly Carton[] = [
   { id: 'rally', b: 50, out: 89, half: LARGE },
+  // Half way on from that one to the next, and beyond the bridge, where one had long seen none: they look at whoever comes along the road.
+  { id: 'east', b: 87, out: 89.4, turn: 52, half: [5, 4, 3.4] },
+  { id: 'west', b: 327, out: 89.6, turn: -52, half: [5, 4, 3.4] },
   { id: 'flips', b: 124, out: 89, half: LARGE },
   // Left of where he stands in the picture, for whoever comes from the beach has the screen straight before him.
   { id: 'coast', b: 157, out: 90, turn: 30, half: LARGE },
   // And from farther off he stands right before that one: so there is one on top of the screen.
-  { id: 'screen', b: 171.5, out: 67.6, turn: 8.5, half: [5.4, 3.5, 2.7], y: CASE.y1 },
+  { id: 'screen', b: 171.5, out: 67.6, turn: 8.5, half: [6.6, 4.2, 2.7], y: CASE.y1 },
   { id: 'exit', b: 234, out: 89, half: LARGE },
   // Beside the bridge, and before the way to the tea.
   { id: 'trail', b: 303, out: 88.4, half: [5.4, 4.2, 4] },
@@ -74,7 +77,7 @@ function wall([w, , d]: V3, u: number, v: number, lift = 0.03): { p: V3; n: V3 }
 }
 type P = readonly [u: number, v: number]
 /** One stroke of the marker along these points: `half` wide, dry at its end, a little askew. It goes over the edge of the carton and on. */
-function stroke(s: Sink, half: V3, points: readonly P[], wide: number, tint: RGB, seed: number, lift = 0.03): void {
+function stroke(s: Sink, half: V3, points: readonly P[], wide: number, tint: RGB, seed: number, lift = 0.03, stuff: number = STUFF.flat): void {
   const path: P[] = [points[0]!]
   for (let i = 1; i < points.length; i++) {
     const [a, b] = [points[i - 1]!, points[i]!], cuts = [0, 0.25, 0.5, 0.75, 1]
@@ -97,7 +100,7 @@ function stroke(s: Sink, half: V3, points: readonly P[], wide: number, tint: RGB
       return wall(half, c, v, lift).p
     }
     const { n: out } = wall(half, mid, 0)
-    s.quad(on(edge(i, -1)), on(edge(i + 1, -1)), on(edge(i + 1, 1)), on(edge(i, 1)), out, tint, STUFF.flat)
+    s.quad(on(edge(i, -1)), on(edge(i + 1, -1)), on(edge(i + 1, 1)), on(edge(i, 1)), out, tint, stuff)
   }
 }
 /** So many strokes beside each other: as one fills an arrow with a pen that is too thin for it. */
@@ -110,8 +113,8 @@ function fat(s: Sink, half: V3, points: readonly P[], strokes: number, seed: num
   }
 }
 
-/** The carton itself: closed with tape, one lid that does not want to, a label, two of its corners pressed in. */
-function carton(s: Sink, half: V3, seed: number, side: 1 | -1 | 0, far: boolean): void {
+/** The carton itself: closed with tape, and one lid that does not want to. */
+function carton(s: Sink, half: V3): void {
   const [w, h, d] = half, o = turned([0, 0, 0], 0)
   block(s, o, half, kraft, 0.16, STUFF.card)
   for (const k of [-1, 1]) block(s, turned([k * w * 0.5, h + (k > 0 ? 0.42 : 0.1), 0], 0, 0, k > 0 ? -0.13 : 0.01), [w * 0.5 - 0.04, 0.09, d + 0.06], mul(kraft, 1.05), 0.03, STUFF.card)
@@ -122,10 +125,6 @@ function carton(s: Sink, half: V3, seed: number, side: 1 | -1 | 0, far: boolean)
     s.quad([a, low, z], [b, low, z], [b, h + 0.2, z], [a, h + 0.2, z], n, packing, STUFF.tape)
     tri(s, [a, low, z], [b, low, z], [(a + b) / 2, low - 0.17, z], n, packing, STUFF.tape)
   }
-  if (far || !side) return
-  const label: Frame = turned([side * (w - 1.75), -h + 1.3, d + 0.03], 0, 0, (dice(seed) - 0.5) * 0.12), at = (x: number, y: number): V3 => atIn(label, [x, y, 0])
-  s.quad(at(-1.25, -0.8), at(1.25, -0.8), at(1.25, 0.8), at(-1.25, 0.8), label.z, pale, STUFF.paper)
-  barcode(s, { ...label, o: at(0, 0.1) }, 2, 0.95, seed)
 }
 
 /** Its bulbs, in its own frame, in the order in which they light up. Glass by day; at night they are what one sees. */
@@ -134,42 +133,61 @@ function bulbs(s: Sink, all: readonly Bulb[]): void {
   for (const [p, n] of all) ball(s, turned([p[0] + n[0] * 0.05, p[1], p[2] + n[2] * 0.05], 0), [0.15, 0.15, 0.15], pale, STUFF.gloss, 6)
 }
 
-/** How high over its middle the arrow lies. */
-const lowOf = (c: Carton): number => -0.44 * c.half[1]
-/** NOT THIS SIDE, and the arrow over it: its tail begins on the side from which one comes the right way already, and goes over the edge. */
-function wrong(s: Sink, c: Carton, far: boolean): void {
-  const { half } = c, k = wayOf(c), low = lowOf(c), [w, h, d] = half, seed = c.b
-  carton(s, half, seed, k === 1 ? -1 : 1, far)
-  const say = (f: Frame, wide: number, plain: boolean): void => void write(s, f, 'NOT\nTHIS SIDE', { high: 2.05, wide, tall: h * 1.22, colour: ink, seed, wobble: 0.12, fat: 0.72, far: plain ? 1 : 0, stuff: STUFF.matt })
-  say(turned([0, h * 0.43, d + 0.01], 0), w * 2 - 1.6, far)
-  for (const side of [-1, 1]) say(turned([side * (w + 0.01), h * 0.43, 0], (side * Math.PI) / 2), d * 2 - 1.4, true)
-  fat(s, half, tailOf(c), 4, seed)
-  const tip: P = [k * (w - 0.9), low + 0.25]
-  for (const v of [-1, 1]) fat(s, half, [[tip[0] - k * 2.7, tip[1] + v * 2.05], tip], 4, seed + 40 + v)
-  // And for whoever comes round the wrong way: turn round.
-  fat(s, half, turnsRound(c), 3, seed + 80)
-  const end = turnsRound(c).at(-1)!
-  for (const v of [-1, 1]) fat(s, half, [[end[0] + v * 1.15, end[1] + 1.25], end], 2, seed + 90 + v)
-  if (!far) bulbs(s, arrowOf(c))
+/** Where an arrow lies on one of its walls: from the middle of its tail to its tip, how high its head is to each side of that, and how long. */
+interface Arrow { from: P; to: P; high: number; head: number }
+/** As large as the wall takes it: of all that stands on it this is what one sees from the ring road (a stranger saw NOT THIS SIDE from there, and a red bar, and no arrow, 2026-12-31). */
+function arrowsOf(c: Carton): readonly Arrow[] {
+  const k = wayOf(c), [w, h, d] = c.half, v = -0.24 * h, high = 0.6 * h
+  return [
+    { from: [-k * (w - 0.9), v], to: [k * (w - 0.55), v], high, head: 0.68 * w },
+    // On the side one sees as one comes along the road the right way: to the corner, and on round it.
+    { from: [-k * (w + 2 * d - 0.7), v], to: [-k * (w + 0.45), v], high: high * 0.86, head: 0.62 * d },
+  ]
 }
-const tailOf = (c: Carton): readonly P[] => {
-  const k = wayOf(c), low = lowOf(c), [w, , d] = c.half
-  return [[-k * (w + d * 1.5), low - 0.35], [-k * w, low + 0.1], [0, low + 0.4], [k * (w - 1.3), low + 0.25]]
+/** Over whatever was printed there goes a roller with white paint, and on that the arrow. */
+function drawn(s: Sink, half: V3, { from, to, high, head }: Arrow, seed: number): void {
+  const k = Math.sign(to[0] - from[0]), rows = Math.round((2 * high) / 0.8)
+  for (let i = 0; i <= rows; i++) {
+    const v = to[1] - high + (2 * high * i) / rows, r = (n: number): number => dice(seed * 5 + i * 3 + n) * 0.7
+    stroke(s, half, [[from[0] - k * (0.3 - r(0)), v], [to[0] + k * (0.45 - r(1)), v]], 0.52, mix3(pale, kraft, 0.12 * dice(seed + i)), seed + i, 0.018, STUFF.paper)
+  }
+  const neck = to[0] - k * head, on = (u: number, v: number, lift: number): V3 => wall(half, u, v, lift).p, { n } = wall(half, neck, 0)
+  fat(s, half, [from, [neck + k * 0.5, to[1]]], Math.max(4, Math.round(high * 1.7)), seed)
+  // The head: filled in all the way, its edges a little unsteady; and over that one sees how the pen went, towards the tip.
+  const edge = (side: number, i: number): V3 => { const t = i / 6, r = i % 6 ? (dice(seed * 3 + i + side * 9) - 0.5) * 0.22 : 0; return on(neck + k * head * t, to[1] + side * (high * (1 - t) + r), 0.05) }
+  for (const side of [-1, 1]) for (let i = 0; i < 6; i++) {
+    const [p, q] = [i / 6, (i + 1) / 6].map((t) => on(neck + k * head * t, to[1], 0.05)) as [V3, V3]
+    s.quad(p, q, edge(side, i + 1), edge(side, i), n, pen, STUFF.flat)
+  }
+  for (const t of [-0.8, -0.5, -0.2, 0.2, 0.5, 0.8]) stroke(s, half, [[neck + k * 0.15, to[1] + t * high], [to[0] - k * head * (0.12 + 0.1 * dice(seed + t * 10)), to[1] + t * high * 0.14]], 0.07, mix3(pen, ink, 0.3), seed + t * 50, 0.055)
+}
+
+/** NOT THIS SIDE, and which one. */
+function wrong(s: Sink, c: Carton, far: boolean): void {
+  const { half } = c, [w, h, d] = half, seed = c.b
+  carton(s, half)
+  const say = (f: Frame, wide: number): void => void write(s, f, 'NOT THIS SIDE', { high: 0.4 * h, wide, lines: 1, colour: ink, seed, wobble: 0.12, fat: 0.76, far: far ? 1 : 0, stuff: STUFF.matt })
+  say(turned([0, h * 0.68, d + 0.02], 0), w * 2 - 1)
+  for (const side of [-1, 1]) say(turned([side * (w + 0.02), h * 0.68, 0], (side * Math.PI) / 2), d * 2 - 0.9)
+  for (const [i, a] of arrowsOf(c).entries()) drawn(s, half, a, seed + i * 31)
+  // And for whoever comes round the wrong way: turn round.
+  const back = turnsRound(c), end = back.at(-1)!
+  fat(s, half, back, 3, seed + 80)
+  for (const v of [-1, 1]) fat(s, half, [[end[0] + v * 1.3, end[1] + 1.4], end], 3, seed + 90 + v)
+  if (!far) bulbs(s, bulbsOf(c))
 }
 const turnsRound = (c: Carton): readonly P[] => {
-  const k = wayOf(c), low = lowOf(c), [w, h, d] = c.half, mid = w + d, r = 1.7
-  return [[k * (mid + r), -h + 0.8], [k * (mid + r), low], ...[0.25, 0.5, 0.75].map((t): P => [k * (mid + r * Math.cos(Math.PI * t)), low + r * Math.sin(Math.PI * t) * 0.8]), [k * (mid - r), low], [k * (mid - r), -h + 1]]
+  const k = wayOf(c), [w, h, d] = c.half, mid = w + d, v = -0.3 * h, r = 1.7
+  return [[k * (mid + r), -h + 0.6], [k * (mid + r), v], ...[0.25, 0.5, 0.75].map((t): P => [k * (mid + r * Math.cos(Math.PI * t)), v + r * Math.sin(Math.PI * t) * 0.8]), [k * (mid - r), v], [k * (mid - r), -h + 0.9]]
 }
-function arrowOf(c: Carton): Bulb[] {
-  const k = wayOf(c), { half } = c, w = half[0], tail = tailOf(c), out: Bulb[] = []
-  const put = (u: number, v: number): void => { const { p, n } = wall(half, u, v, 0.06); out.push([p, n]) }
-  for (let i = 0; i < 9; i++) {
-    const u = tail[0]![0] + ((k * (w - 2.2) - tail[0]![0]) * i) / 8, j = tail.findIndex(([a], n) => n > 0 && (a - u) * k >= 0), [a, b] = [tail[Math.max(1, j) - 1]!, tail[Math.max(1, j)]!]
-    put(u, a[1] + ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0]))
-  }
-  const tip: P = [k * (w - 1), lowOf(c) + 0.25]
-  for (const t of [1, 0.5]) for (const v of [-1, 1]) put(tip[0] - k * 2.7 * t, tip[1] + v * 1.8 * t)
-  put(...tip)
+/** Along both arrows, from the tail of the first to the tip of the second, and round its head. */
+function bulbsOf(c: Carton): Bulb[] {
+  const [front, side] = arrowsOf(c) as [Arrow, Arrow], out: Bulb[] = []
+  const put = (u: number, v: number): void => { const { p, n } = wall(c.half, u, v, 0.08); out.push([p, n]) }
+  for (const { from, to, head } of [side, front]) for (let i = 0; i < 5; i++) put(from[0] + ((to[0] - Math.sign(to[0] - from[0]) * head - from[0]) * i) / 4, from[1])
+  const k = Math.sign(front.to[0] - front.from[0])
+  for (const t of [0.95, 0.62, 0.3]) for (const v of [-1, 1]) put(front.to[0] - k * front.head * t, front.to[1] + v * front.high * t * 0.84)
+  put(front.to[0] - k * 0.4, front.to[1])
   return out
 }
 
@@ -177,7 +195,7 @@ function arrowOf(c: Carton): Bulb[] {
 const TALL = 10.6, FOOT_V = -6.6, ARROWS = [-2.7, 2.7]
 function right(s: Sink, c: Carton, far: boolean): void {
   const { half } = c, [w, , d] = half
-  carton(s, half, 7, 0, far)
+  carton(s, half)
   printed(s, turned([0, 0, d], 0), 1, far)
   for (const side of [-1, 1]) printed(s, turned([side * w, 0, 0], (side * Math.PI) / 2), d / w, true)
   if (!far) bulbs(s, risesOf(c))
@@ -226,9 +244,9 @@ const LANDS = [32, 54]
 
 export function sides(site: Site): void {
   const stands = CARTONS.map((c) => standing(site, c))
-  const drawn = (c: Carton, far: boolean) => (s: Sink): void => kept(s, () => (c.up ? right : wrong)(s, c, far))
-  const props = CARTONS.map((c): Prop => ({ id: `heap.side.${c.id}`, seen: 420, plain: 52, draw: drawn(c, false), far: drawn(c, true) }))
-  const lit = CARTONS.map((c) => (c.up ? risesOf(c) : arrowOf(c)))
+  const shape = (c: Carton, far: boolean) => (s: Sink): void => kept(s, () => (c.up ? right : wrong)(s, c, far))
+  const props = CARTONS.map((c): Prop => ({ id: `heap.side.${c.id}`, seen: 420, plain: 52, draw: shape(c, false), far: shape(c, true) }))
+  const lit = CARTONS.map((c) => (c.up ? risesOf(c) : bulbsOf(c)))
   const at = CARTONS.map(() => new Float32Array(12))
   /** On the lower corner of that side it stands while it leans. */
   const frameOf = (c: Carton, i: number, me: Me): Frame => {

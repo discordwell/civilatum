@@ -9,13 +9,13 @@ import { write } from '../../signs'
 import { STUFF, type Frame, type RGB, type V3 } from '../../types'
 
 // Where he has to jump in the climb a space bar lies on the way, as long as he has to hold it down. It goes down under his cheese, turns yellow behind him while Space is held, and where it ends, its lip bent
-// up, he lets go: then it flies up on its springs. Until 2026-12-31 there was a glow on the road; five jumps before one of five saw it, and nobody knew that he springs when one lets go.
+// up and green, he lets go: then it flies up on its springs. Until 2026-12-31 there was a glow on the road; five jumps before one of five saw it, and nobody knew that he springs when one lets go.
 
 /** Half as wide as it is, how thick, and how high over the road its springs hold it; metres of its end that are bent up, and how far. */
 const HALF = 0.98, THICK = 0.24, RISES = 0.2, LIP = 0.95, BENT = 0.34
 /** Metres before him at which it is down, for his cheese reaches that far. */
 const AHEAD = 0.75
-const cream: RGB = [0.93, 0.88, 0.74], side = hex(0xa99c7d), ink = hex(0x302035), down = hex(0xffbd17), gold: RGB = [1, 0.6, 0.06], steel = hex(0x8fa0b8)
+const cream: RGB = [0.93, 0.88, 0.74], side = hex(0xa99c7d), ink = hex(0x302035), down = hex(0xffbd17), go: RGB = [0.1, 0.72, 0.3], steel = hex(0x8fa0b8)
 
 /** Across it from the road on one side to that on the other: how far out, how high in shares of its thickness, and what it is painted. */
 const RIM: readonly (readonly [z: number, y: number])[] = [[-1.09, -0.1], [-1.07, 0.34], [-1, 0.42], [-0.99, 0.86], [-0.93, 1], [0.93, 1], [0.99, 0.86], [1, 0.42], [1.07, 0.34], [1.09, -0.1]]
@@ -40,7 +40,8 @@ export function spacebar(m: Sink, c: Climb, { bar }: Tells, much: number): void 
     const { f, x } = at(i)
     return atIn(f, [0, 0.02 + (base + lip(x) + THICK * y) * k, z * wide(i)])
   }
-  const till = held === null ? -1e9 : sprung === null ? c.x : Math.min(to, c.x), top = (x: number): RGB => (x > to - LIP ? gold : x < till ? down : cream)
+  // Yellow from where he pressed it to where he is: so one sees whether that was early enough.
+  const top = (x: number): RGB => (x > to - LIP ? go : held !== null && x > held && x < c.x ? down : cream)
   m.room(n * RIM.length * 6 + 40)
   for (let i = 0; i < n; i++) {
     const [a, b] = [at(i), at(i + 1)], mid = (a.x + b.x) / 2
@@ -53,7 +54,7 @@ export function spacebar(m: Sink, c: Climb, { bar }: Tells, much: number): void 
   // Its two ends.
   for (const [i, way] of [[0, -1], [n, 1]] as const) for (let j = 1; j < RIM.length - 2; j++) {
     const { f } = at(i), foot = point(i, [0, -0.1])
-    tri(m, foot, point(i, RIM[j]!), point(i, RIM[j + 1]!), mul(f.x, way), i ? mix3(gold, side, 0.4) : side, STUFF.screen)
+    tri(m, foot, point(i, RIM[j]!), point(i, RIM[j + 1]!), mul(f.x, way), i ? mix3(go, side, 0.4) : side, STUFF.screen)
   }
   // The springs under it, where one sees them.
   if (base > 0.05) for (const u of [0.12, 0.88]) for (const z of [-0.6, 0.6]) {
