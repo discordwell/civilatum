@@ -17,6 +17,20 @@ vec4 sown(vec2 p){
 }
 /** Where the snow has gone only now, and round whatever a marmot has dug (places/rocks): wet, and next to no grass. 0 to 1, of what \`sown\` says. */
 float thawed(vec4 g){ return smoothstep(.84,.95,g.z)*(1.-smoothstep(.3,.46,g.x)); }
+/**
+ * Short turf is no lawn: it stands in tufts a foot or a hand wide, and between them it is low and the earth looks through. 0 between two of them, 1 in the middle of one. The blades (blades.ts) and the ground they stand on (sward.ts) ask the same, so nobody sees where the ones end and the other begins.
+ */
+float tufty(vec2 p){
+  return smoothstep(.27,.73,textureLod(marks,vec3(mat2(.8,.6,-.6,.8)*p/15.,${BLOTS}.),0.).g*.6+textureLod(marks,vec3(mat2(.45,-.89,.89,.45)*p/10.7+.3,${BLOTS}.),0.).b*.4);
+}
+/** How high it stands there in all, of its own height. */
+float rises(float tuft){ return .45+.95*tuft; }
+/** What of the sun comes past the tufts round about to a point \`up\` metres over the ground, in turf so many metres high. */
+float between_(vec2 p, float up, float high){
+  vec2 to=key.xz/max(key.y,.2);
+  float a=rises(tufty(p+to*.3))*high-up-.3, b=rises(tufty(p+to*.75))*high-up-.75;
+  return 1.-.78*smoothstep(-.1,.3,max(a,b));
+}
 float tallAt(vec2 p){ return textureLod(flora,((p+lay.x)/lay.y+.5)/lay.z*vec2(1.,.5),0.).x*${MOST}.; }
 /** What colour the field there has from afar (alp/flora/fields.ts), and how full of it it is. */
 vec4 fielded(vec2 p){ vec4 q=textureLod(flora,((p+lay.x)/lay.y+.5)/lay.z*vec2(1.,.5)+vec2(0.,.5),0.); return vec4(q.rgb/max(q.a,.01),q.a); }

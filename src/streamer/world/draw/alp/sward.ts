@@ -4,6 +4,8 @@ import { BLOTS } from '../marks'
 
 /** Asks for SOWN and COMMON before it. */
 export const SWARD = `
+/** What looks through between the tufts (an art director, 2027-01-01: "earth #6B5A3C may show, never green paint"). */
+const vec3 LOAM=vec3(.42,.355,.235);
 /** What snow has lain on for half a year, and what a marmot has thrown out, is colder than the dust of a path, and dark from the wet. */
 vec3 chilled(vec3 earth, vec4 g){ return mix(earth,vec3(.375,.325,.275),thawed(g)); }
 /**
@@ -21,6 +23,9 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   if(id==1.) own=chilled(earth,g);
   // Between the blades: moss where it is damp, straw, the dark.
   vec3 deep=mix(vec3(.33,.3,.15),vec3(.26,.35,.12),smoothstep(.3,.62,g.z+(fine.r-.5)*.5));
+  // And where it stands low, between its tufts, the earth.
+  float tuft=mix(tufty(p),.7,smoothstep(1.2,2.4,g.x)), wide_=1.-smoothstep(.25,.9,px);
+  deep=mix(deep,LOAM,.7*(1.-smoothstep(.06,.42,tuft)));
   deep*=.5+.5*fine.b+.45*grit.g;
   // Under a stand lies what has fallen in it: pale, or it would be a black hole where he has pressed it down.
   deep=mix(deep,vec3(.5,.44,.25)*(.6+.8*fine.b)*(.7+.5*grit.b),.6*smoothstep(1.2,3.5,g.x));
@@ -29,21 +34,32 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   vec3 low_=mix(vec3(.325,.46,.14),vec3(.415,.525,.17),clamp(.35+dry*.6+(mid.r-.5)*.5,0.,1.));
   vec3 tall_=mix(vec3(.33,.47,.165),vec3(.455,.52,.205),clamp(.4+dry*.5+(mid.b-.5)*.7,0.,1.));
   vec3 over=mix(low_,tall_,high_)*(.88+.5*(fine.r-.5)+.36*(blots(mat2(.6,.8,-.8,.6)*p/27.).b-.5)+.7*(grit.b-.5)*(1.-smoothstep(.04,.2,px)));
+  over*=mix(.8,mix(.42,1.05,smoothstep(.08,.72,tuft)),wide_);
   over*=.94+.3*gusts(p);
   // Where snow has lain it lies flat and brown, as it was in October.
   float old_=thawed(g);
   deep=mix(deep,vec3(.43,.37,.25)*(.5+.55*fine.b+.3*grit.g),old_*.8);
   over=mix(over,vec3(.47,.42,.26)*(.75+.5*fine.r),old_*.7);
-  // A field keeps something of its colour where no flower of it is drawn any more (from a hundred and twenty metres on): in flecks, as far as there is a grain to be seen.
+  // Where the machine is weak there are fewer blades over it, and it is they from nearer on.
+  // At the best picture they stand so close, as far as there are any (meadow.ts, TURF), that the ground is what one sees between them: as bright as they are it was a carpet, and no blade before it was to be seen.
+  float from=film.y>.5?-9.:-26., much=smoothstep(from,from+33.,far);
+  if(film.y>1.5){
+    // (From farther off one sees less of what lies there and more of the feet of them all: a deep green, and earth only where they stand lowest.)
+    deep=mix(deep,mix(LOAM*(.6+.5*grit.g),over*.74,smoothstep(.1,.34,tuft)),smoothstep(9.,34.,far));
+    much=smoothstep(95.,215.,far);
+  }
+  vec3 c=mix(deep,over,much);
+  // A field keeps something of its colour where no flower of it is drawn any more (from a hundred and twenty metres on): in flecks, as far as there is a grain to be seen. The blades over it have it on their tips (blades.ts).
   vec4 field_=fielded(p);
   float full=field_.a*smoothstep(45.,150.,far);
-  over=mix(over,field_.rgb*(.86+.4*fine.g),full*mix(smoothstep(.3,.8,grit.g*.55+fine.r*.45+.1*full),.5,smoothstep(.05,.3,px)));
-  // Where the machine is weak there are fewer blades over it, and it is they from nearer on.
-  float from=film.y>1.5?5.:film.y>.5?-9.:-26.;
-  return mix(own,mix(deep,over,smoothstep(from,from+33.,far)),mat_);
+  c=mix(c,field_.rgb*(.86+.4*fine.g),full*mix(smoothstep(.3,.8,grit.g*.55+fine.r*.45+.1*full),.5,smoothstep(.05,.3,px)));
+  return mix(own,c,mat_);
 }
 /** And in the light: from afar it is no floor but thousands of blades, that shine when the sun is behind them. */
-vec3 swardLit(vec3 c, vec3 n, vec3 way, float sun, vec4 r, float far, vec4 g){
+vec3 swardLit(vec3 c, vec3 n, vec3 way, float sun, vec4 r, float far, vec4 g, vec2 p){
+  // The tufts stand in each other's light: near by one looks down between them, from afar at what of them is uppermost.
+  float high=min(g.x,1.05), low_=1.-smoothstep(1.2,2.4,g.x);
+  if(film.y>1.5&&low_>0.&&far<320.) sun*=mix(1.,between_(p,mix(.04,rises(tufty(p))*high,smoothstep(60.,190.,far)),high),low_*(1.-smoothstep(200.,320.,far)));
   float into=max(dot(way,key),0.), slip=slanted(-dot(way,n),3.), off=smoothstep(4.,34.,far);
   vec3 gone=pow(max(c,vec3(1e-4)),vec3(.72,.7,.95))*vec3(1.02,1.12,.5);
   vec3 lit=glow*sun*(c*(.3+.55*max(dot(n,key),0.))+gone*off*(.1+.5*into*into*into)*(.4+.6*slip));

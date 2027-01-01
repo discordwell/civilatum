@@ -223,7 +223,7 @@ void main(){
       lit+=shows[0]*how.x*(.04+.96*pow(max(1.-e,0.),5.))*.8;
     }
   }
-  if(mat_>0.) lit=mix(lit,swardLit(c,n,way,sun,r,far,grown_),mat_);
+  if(mat_>0.) lit=mix(lit,swardLit(c,n,way,sun,r,far,grown_,P.xz),mat_);
   if(gloss>0.){
     // Wet: it holds the sky, broken up.
     float slip=slanted(-way.y,3.), pool=max(smoothstep(.44,.6,mid.r*.6+big.g*.4),sheen);
