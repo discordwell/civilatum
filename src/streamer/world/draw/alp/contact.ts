@@ -48,10 +48,13 @@ float touched_(vec2 uv, float dither){
   float l=length(p);
   vec3 to=-p/l;
   if(dot(n,to)<0.) n=-n;
-  // What goes thin is a sieve (shade.ts, partly): through the hem of old snow one sees the ground between its points, each of them a wall, and there it was black speckle. Who has something nearer on two sides, one point off, lies in one.
-  float point_=2.*length(rays[1])*far/s.y, sieve=max(min(dot(a,to),-dot(b,to)),min(dot(d,to),-dot(e,to)));
-  for(int i=0;i<2;i++){ ivec2 o=ivec2(1,i*2-1); sieve=max(sieve,min(dot(at_(clamp(c+o,ivec2(0),most_),s)-p,to),dot(at_(clamp(c-o,ivec2(0),most_),s)-p,to))); }
-  if(sieve>.35*point_) return 1.;
+  // What goes thin is a sieve (shade.ts, partly): through the hem of old snow one sees the ground between its points, each of them a wall, and there it was black speckle. Who has something nearer on two opposite sides, one
+  // point off, lies in one. (So does a joint that is one point wide: but that has it along one of the diagonals too, and never all round.)
+  float point_=2.*length(rays[1])*far/s.y, least_=.35*point_;
+  bool across=min(dot(a,to),-dot(b,to))>least_, upright=min(dot(d,to),-dot(e,to))>least_, slants[2];
+  for(int i=0;i<2;i++){ ivec2 o=ivec2(1,i*2-1); slants[i]=min(dot(at_(clamp(c+o,ivec2(0),most_),s)-p,to),dot(at_(clamp(c-o,ivec2(0),most_),s)-p,to))>least_; }
+  bool straight_=across||upright, slant_=slants[0]||slants[1];
+  if((straight_||slant_)&&!(straight_&&slant_&&!(across&&upright&&slants[0]&&slants[1]))) return 1.;
   // A blade is lit as the turf it stands in, whichever way it happens to look.
   bool sways=here.a>.5&&here.a<.9;
   if(sways) n=normalize(n*.35+vec3(0.,1.,0.)+to*.2);
