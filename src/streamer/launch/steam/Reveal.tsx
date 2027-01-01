@@ -67,7 +67,7 @@ function director(w: World, create: Loaded['create']): Director {
 // ---- the first: near
 
 /** Among the bellflowers at the edge; behind them there are only clouds, and the sun. */
-const BELLS = [36, 205] as const
+const BELLS = [33, 206.4] as const
 /** He comes by so many metres before the lens, this way and so fast. */
 const COMES = { far: 3.6, round: -50, v: 5.6 }
 function near(w: World): Scene {
@@ -133,7 +133,7 @@ function both(w: World): Scene {
       const looks: Act = { kind: 'lookUp', tick: -900, at: add(at, PEAK, 300) }, turns: Act = { kind: 'look', what: 'glad', tick: s.tick - Math.round((t - TURNS) * 60) }
       const nears = glides(t, launch.both, 3.4, 1.6, 0)
       const view: View = tall
-        ? { round: 68, up: 4, far: 21 + nears, wide: shape < 0.7 ? 0.8 : 0.62, x: 0.5, y: shape < 0.7 ? 0.42 : 0.36 }
+        ? { round: 68, up: 4, far: 21 + nears, wide: shape < 0.7 ? 0.8 : 0.56, x: shape < 0.7 ? 0.5 : 0.47, y: shape < 0.7 ? 0.42 : 0.35 }
         : { round: 78, up: 4.4, far: 19.5 + nears, wide: 0.44, x: Math.max(0.675, 0.04 + 1.06 / shape), y: 0.6 }
       return {
         at, round: 125, v: 0, turn: 4.6, ...(t < TURNS ? { act: looks, acting: { seen: looks, from: null, tick: -900 } } : { act: turns, acting: { seen: turns, from: looks, tick: turns.tick } }),
