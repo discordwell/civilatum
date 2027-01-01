@@ -32,6 +32,7 @@ export * from './storm'
 export * from './tincar'
 export { TWIN } from './twin'
 export { WARMER } from './warmer'
+export { WEASEL } from './weasel'
 export * from './whirl'
 // And what he wears (hats/): each of them is a figure too.
 import '../../hats'

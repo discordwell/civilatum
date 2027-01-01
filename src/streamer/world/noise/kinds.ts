@@ -99,6 +99,8 @@ const KINDS: Record<string, readonly Part[]> = {
   'finch-twitters': [['peep', 0.3, 2.5], ['peep', 0.26, 2.9, 0.08], ['peep', 0.24, 2.2, 0.17]], 'finch-chats': [['peep', 0.26, 2.2], ['peep', 0.2, 2.6, 0.12], ['peep', 0.22, 2.35, 0.2], ['peep', 0.16, 3, 0.31]],
   'finch-scolds': [['peep', 0.34, 1.7], ['balloon', 0.08, 2.4, 0.06], ['peep', 0.3, 1.6, 0.16], ['peep', 0.3, 1.75, 0.29]], 'finch-hops': [['flap', 0.35, 2.2], ['flap', 0.25, 2.4, 0.09]], 'finch-pulls': [['tk', 0.25, 2.1]],
   'finch-lands': [['flap', 0.6, 1.8], ['tonk', 0.35, 2.6, 0.06], ['peep', 0.3, 2.3, 0.3]], 'finch-knocks': [['tonk', 0.7, 2.3]],
+  // And a weasel in the wall: one hears next to nothing of it, but its answer.
+  'weasel-out': [['flap', 0.14, 2.4], ['tk', 0.12, 2.4, 0.03]], 'weasel-squeaks': [['peep', 0.75, 1.28], ['peep', 0.4, 1.5, 0.06]], 'weasel-snaps': [['whoosh', 0.7, 1.9], ['flap', 0.3, 2.2, 0.12]],
   wave: [['water', 0.4]], dive: [['whoosh', 0.8]], breath: [['gasp', 0.8]],
 }
 
