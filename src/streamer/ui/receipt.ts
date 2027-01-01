@@ -1,5 +1,6 @@
 // A day's till slip: what came in and went out, by kind, the zero lines left off, and the net. The night summary prints
 // it.
+import { AFTER_FOOTERS } from '../content/after'
 import { DAY_RECEIPT } from '../content/screens'
 import type { Receipts } from '../sim/systems/money/types'
 import { fmtInt, fmtMoney } from './format'
@@ -32,10 +33,12 @@ function wholeDollars(amounts: readonly number[], total: number): number[] {
   return out
 }
 
-/** `bought`: what he bought for himself that day, each a line of its own. */
-export function dayReceipt(r: Receipts, day: number, bought: readonly ReceiptLine[] = []): DayReceipt {
+/** `bought`: what he bought for himself that day, each a line of its own. `copies`: how many of his game were sold, once it is out. */
+export function dayReceipt(r: Receipts, day: number, bought: readonly ReceiptLine[] = [], copies?: number): DayReceipt {
   const L = DAY_RECEIPT.lines
+  const sales: ReceiptLine = { label: L.sales, amount: r.income.sales ?? 0, note: copies === undefined ? undefined : DAY_RECEIPT.tipCount.replace('{n}', fmtInt(copies)) }
   const all: ReceiptLine[] = [
+    ...(copies === undefined ? [] : [sales]), // what he lives on now
     { label: L.subs, amount: r.income.subs },
     {
       label: L.tips,
@@ -59,6 +62,7 @@ export function dayReceipt(r: Receipts, day: number, bought: readonly ReceiptLin
     // A price of another version, in a run from before it.
     { label: L.stuff, amount: -(r.spent.stuff ?? 0) - bought.reduce((a, x) => a + x.amount, 0) },
     { label: L.claude, amount: -(r.spent.claude ?? 0) },
+    ...(copies === undefined ? [sales] : []),
   ]
   // The lines add up to the net: what came in and went out is every change to the balance.
   const net = r.closeBalance - r.openBalance
@@ -68,6 +72,7 @@ export function dayReceipt(r: Receipts, day: number, bought: readonly ReceiptLin
   )
   all.forEach((l, i) => (l.amount = whole[i]!))
   const lines = all.filter((l, i) => i === 0 || l.amount !== 0)
-  const footer = DAY_RECEIPT.footers[day % DAY_RECEIPT.footers.length]!
+  const footers = copies === undefined ? DAY_RECEIPT.footers : AFTER_FOOTERS
+  const footer = footers[day % footers.length]!
   return { lines, net, footer }
 }

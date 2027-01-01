@@ -1,0 +1,51 @@
+import type { Told } from '../../alp/now'
+import type { Mark } from '../../isle/halt'
+import type { V3 } from '../../types'
+
+// What the game on the alp keeps of its own in State.game: plain JSON.
+
+/** The first minute (wake.ts): asleep in the cellar until somebody touches a key; then he stands in the aisle; then he rolls; `out` in the sun, since the tick at which he came through the door, and the title stands there. */
+export interface First { is: 'sleeps' | 'stands' | 'rolls' | 'out'; since: number; /** Somebody has touched a key while he slept. */ called?: true; /** The keys he has used. */ went?: true; leaned?: true; jumped?: true; /** Whether there is a cellar at all. */ cellar: boolean }
+
+/** A bell has just rung for the first time, and one looks at it: where the eye stands, or null if it stays behind him; he holds still as long as `held`. */
+export interface Struck { id: string; tick: number; held: boolean; eye: V3 | null; /** The first time ever. */ first: boolean }
+
+/** After all the others (evening.ts). `is`: what it is at; `tick`: since when. */
+export interface Eve {
+  is: 'calls' | 'rings' | 'back' | 'feast' | 'night'
+  tick: number
+  /** One has been shown the lamp over there, since that tick; 0: not yet. */
+  shown: number
+  /** Where one looks from, where that was worked out once; and the way he rolls up to the lantern at home. */
+  eye?: V3 | null
+  mark?: Mark | null
+}
+
+/** The same thing again and again (help.ts): the bell he goes for, how often he has fallen beside it, and the tick of the last fall. */
+export interface Tries { id: string; n: number; tick: number }
+
+export interface Rules extends Told {
+  bells: string[]
+  hour: number
+  /** The hour as day.ts has written it last; since when it has been night, and since when his eyes are shut: 0 not. */
+  told?: number
+  night: number
+  dawn: number
+  first: First | null
+  struck: Struck | null
+  eve: Eve | null
+  tries: Tries | null
+  help: { id: string; more: number } | null
+  /** Ticks he has stood still, and the tick at which the wind struck a bell last. */
+  stood: number
+  wind: number
+  /** Since when the bells on their strap are to be seen; 0: they are not. */
+  strap: number
+  /** The world stands still, he looks at you, and the twelve hang there; `n`: for so many steps already. */
+  pause: { n: number } | null
+  /** The title is over the picture, since that tick; 0: it is not. */
+  title: number
+}
+
+/** What the next playtest gets again. */
+export interface Kept { bells?: string[]; hats?: string[]; home?: string[]; hour?: number; over?: boolean; at?: readonly [x: number, y: number, z: number, yaw: number] }

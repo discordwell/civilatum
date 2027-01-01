@@ -7,6 +7,7 @@ import type { CSSProperties, PointerEvent, ReactNode, RefObject } from 'react'
 import { TIERS } from '../../builds'
 import type { TapeOn } from '../../content/allowed'
 import { TitleCard, still } from '../../builds/titles'
+import { afterwards } from '../../sim/afterwards'
 import { dayOne } from '../../sim/dayOne'
 import { termOf } from '../../sim/systems/agents'
 import { publishable, unopened } from '../../sim/systems/build'
@@ -23,7 +24,9 @@ import { InviteCard } from '../windows/call/InviteCard'
 import { Envelope } from '../windows/inbox/Envelope'
 import { Letter } from '../windows/inbox/Letter'
 import { ahead } from '../windows/roblox/result'
+import { ShopCard } from '../windows/shop/card'
 import { TermCard } from '../windows/terminal/card'
+import { ChairCard } from '../windows/terminal/DeckChair'
 import { Num } from './AltKeys'
 import { Tape } from './Tape'
 import { useGrid } from './grid'
@@ -43,6 +46,7 @@ function Note({ s, pane }: { s: GameState; pane: PaneId }): ReactNode {
   if (pane === 'deadwatch')
     return s.audience.excitement.level >= AUDIENCE.exciteMissed && s.clock.day > 1 && !breaksDeal(s, pane) ? <small>Chat misses it</small> : null
   if (pane !== 'roblox') return null
+  if (afterwards(s)) return s.build.playtest ? <small>Paused</small> : null
   if (unopened(s)) return <em>NEW</em>
   if (s.build.playtest) return <small>Paused</small> // it waits where he left it (ui/save.ts begunDrive)
   return publishable(s) ? <small className="good">Ship it</small> : null
@@ -50,7 +54,7 @@ function Note({ s, pane }: { s: GameState; pane: PaneId }): ReactNode {
 
 /** Under your game's name: how far the next build is, or what is left to test. */
 function Ahead({ s }: { s: GameState }) {
-  const far = ahead(s, 2)
+  const far = afterwards(s) ? null : ahead(s, 2)
   return (
     far && (
       <span className="far">
@@ -108,6 +112,8 @@ function NewTile({ s, loud, onLift }: { s: GameState; loud: boolean; onLift: Lif
 }
 
 function Item({ s, pane, loud, onLift }: { s: GameState; pane: PaneId; loud: PaneId | null; onLift: Lift }) {
+  if (pane.startsWith('term:') && afterwards(s)) return <ChairCard s={s} pane={pane as TermId} onLift={onLift} />
+  if (pane === 'shop') return <ShopCard s={s} onLift={onLift} />
   if (pane.startsWith('term:')) return <TermCard s={s} pane={pane as TermId} loud={loud === pane} onLift={onLift} />
   if (pane === 'inbox' && waitingInvite(s)) return <InviteCard s={s} loud={loud === 'inbox'} />
   if (pane === 'roblox' && unopened(s)) return <NewTile s={s} loud={loud === 'roblox'} onLift={onLift} />
@@ -134,7 +140,9 @@ function Squares({ s, panes, loud, onLift }: { s: GameState; panes: PaneId[]; lo
   return (
     <div className="sm-squares" style={{ '--n': Math.ceil(panes.length / 3) } as CSSProperties}>
       {panes.map((p) =>
-        p.startsWith('term:') ? (
+        p.startsWith('term:') && afterwards(s) ? (
+          <ChairCard key={p} s={s} pane={p as TermId} small onLift={onLift} />
+        ) : p.startsWith('term:') ? (
           <TermCard key={p} s={s} pane={p as TermId} loud={loud === p} size="square" onLift={onLift} />
         ) : (
           <Tile key={p} s={s} pane={p} square onLift={onLift} />
@@ -154,6 +162,18 @@ function Beside({ s, row, loud, onLift }: { s: GameState; row: PaneId[]; loud: P
       <div className="sm-beside">
         <Item s={s} pane={asks} loud={loud} onLift={onLift} />
         <Squares s={s} panes={[...terms, ...games].filter((p) => p !== asks)} loud={loud} onLift={onLift} />
+      </div>
+    )
+  if (afterwards(s))
+    return (
+      <div className="sm-stack two">
+        {terms.map((p) => (
+          <ChairCard key={p} s={s} pane={p as TermId} small onLift={onLift} />
+        ))}
+        {games.map((p) => (
+          <Tile key={p} s={s} pane={p} square onLift={onLift} />
+        ))}
+        {row.includes('shop') && <ShopCard s={s} small onLift={onLift} />}
       </div>
     )
   const all = terms.length + games.length
@@ -217,7 +237,7 @@ export function Row({ s, onLift: lift }: { s: GameState; onLift: Lift }) {
   const others = letter ? row.filter((p) => p !== 'inbox') : row
   const places = PLACES * lines
   // A guest at the door has a place of their own, as a terminal has, and so has a new build.
-  const card = (p: PaneId): boolean => p.startsWith('term:') || (p === 'inbox' && waitingInvite(s) !== null) || (p === 'roblox' && unopened(s))
+  const card = (p: PaneId): boolean => p.startsWith('term:') || p === 'shop' || (p === 'inbox' && waitingInvite(s) !== null) || (p === 'roblox' && unopened(s))
   const cards = others.filter(card)
   const rest = others.filter((p) => !card(p))
   const full = cards.length >= places
@@ -225,6 +245,11 @@ export function Row({ s, onLift: lift }: { s: GameState; onLift: Lift }) {
   const count = cards.length + groups.length
   const cols = Math.max(1, Math.ceil(count / lines))
   const used = Math.ceil(count / cols)
+  // What people write about his game has the most room, and Claude lies beside it.
+  const wide = g.lines === 1 && cards.includes('shop')
+  const fr = (p: PaneId): number => (p === 'shop' ? 2.2 : p.startsWith('term:') ? 1.05 : 0.9)
+  // Four of them in one place stand two by two, and need the width for their names.
+  const widths = wide && !full && { gridTemplateColumns: [...cards.map(fr), ...groups.map((x) => (x.length > 3 ? 1.45 : 0.9))].map((n) => `minmax(0, ${n}fr)`).join(' ') }
   const tall = g.lines > 1 && {
     '--cols': cols,
     '--last': cols * used - count + 1,
@@ -246,7 +271,7 @@ export function Row({ s, onLift: lift }: { s: GameState; onLift: Lift }) {
     </>
   )
   return (
-    <section ref={ref} className={`sm-row-work${tall ? ' tall' : ''}`} style={(tall || undefined) as CSSProperties} data-work-row>
+    <section ref={ref} className={`sm-row-work${tall ? ' tall' : ''}${wide ? ' after' : ''}`} style={(tall || widths || undefined) as CSSProperties} data-work-row>
       {full && letter ? <div className="sm-line">{inPlaces}</div> : inPlaces}
       {letter && <Letter s={s} />}
     </section>

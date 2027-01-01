@@ -1,7 +1,7 @@
 import { add, clamp, cross, mix3, mul, sub, unit, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills } from '../../../land/noise'
 import { say } from '../../../ride/moments'
-import type { Actor, Site } from '../../../types'
+import { STUFF, type Actor, type Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { cord, sags } from './form'
 import { piece } from './lay'
@@ -50,19 +50,21 @@ const cloths: Actor<WashMe> = {
       }
       const look = Math.sign((shot.at[0] - A[0]) * across[0] + (shot.at[2] - A[2]) * across[2]) || 1
       const at = (k: number, j: number): V3 => p[clamp(j, 0, NV) * w + clamp(k, 0, NU)]!
-      const lie = (k: number, j: number): V3 => { const n = unit(cross(sub(at(k + 1, j), at(k - 1, j)), sub(at(k, j + 1), at(k, j - 1)))); return (n[0] * across[0] + n[2] * across[2]) * look < 0 ? mul(n, -1) : n }
+      // Each point's light once, for it is asked for by six corners.
+      const lies = p.map((_, n) => { const k = n % w, j = (n - k) / w, q = unit(cross(sub(at(k + 1, j), at(k - 1, j)), sub(at(k, j + 1), at(k, j - 1)))); return (q[0] * across[0] + q[2] * across[2]) * look < 0 ? mul(q, -1) : q })
+      const tones = p.map((_, n) => { const k = n % w, j = (n - k) / w; return mul(tone, (j === NV || !j || !k || k === NU ? 0.86 : 1) * (1 + 0.05 * hills(k * 0.7 + i * 9, j * 0.6, 3))) })
       sink.room(NU * NV * 6)
-      for (let j = 0; j < NV; j++) for (let k = 0; k < NU; k++) for (const [e, f] of [[0, 0], [1, 1], [1, 0], [0, 0], [0, 1], [1, 1]] as const) {
-        const q = at(k + e, j + f), n = lie(k + e, j + f), hem = j + f === NV || j + f === 0 || k + e === 0 || k + e === NU ? 0.86 : 1
-        sink.corner(q[0], q[1], q[2], n[0], n[1], n[2], mul(tone, hem * (1 + 0.05 * hills(k * 0.7 + i * 9, j * 0.6, 3))), CLOTH)
+      for (let j = 0; j < NV; j++) for (let k = 0; k < NU; k++) for (const m of [0, w + 1, 1, 0, w, w + 1]) {
+        const n = j * w + k + m, q = p[n]!, d = lies[n]!
+        sink.corner(q[0], q[1], q[2], d[0], d[1], d[2], tones[n]!, CLOTH)
       }
       // Pegs of split hazel.
       for (const x of [0.02, 0.5, 0.98]) { const o = line(a + (b - a) * x); for (const k of [-1, 1]) cord(sink, [add(o, across, k * 0.12), add(add(o, across, k * 0.2), [0, -0.95, 0])], 0.1, [0.42, 0.3, 0.17], ALP.beam, 4); cord(sink, [add(o, [-0.02, 0.24, 0]), add(o, [0.02, 0.02, 0])], 0.17, [0.5, 0.38, 0.22], ALP.beam, 5) }
     })
   },
 }
-/** Thin, and the light comes through. */
-const CLOTH = ALP.petal
+/** Thin, and the light comes through. The alp has no linen of its own yet. */
+const CLOTH = STUFF.cloth
 export function wash(site: Site): void {
   for (const [p, n] of [[A, 1], [B, 2]] as const) piece(site, [p[0], site.land(p[0], p[2]) - 1, p[2]], [p[0] + 0.2, p[1] + 1.1, p[2] - 0.1], { c: GREY, end: RINGS, stuff: ALP.beam, cut: ALP.cut, high: 0.62, wide: 0.6, thin: 0.75, n: 60 + n, square: 2.6 })
   site.draw((s) => {

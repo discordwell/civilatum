@@ -1,6 +1,8 @@
 // The land: a grid drawn many times over, fine near by and coarse far off, and its paint. What lies on it (grass, road,
 // sand) is known at the points of the grid only, so where two meet the edge is worked out for each pixel: a drawn line.
 import { STUFF } from '../types'
+import { ALPINE_FLOOR } from './alp/floor'
+import { INSIDE, LEVEL } from './alp/paths'
 import { AIR, MOST_PLACES } from './light'
 import { HATCH, PLIES, SCRAPS, TILES } from './marks'
 import { EARLY, FINER, FLOORS, SOIL } from './paintwork'
@@ -10,7 +12,7 @@ import { MATTER } from './matter'
 import { COMMON } from './shade'
 import { CARDBOARD } from './surface'
 import { TREAD } from './tread'
-import { SOWN } from './alp/glsl'
+import { SHADES, SOWN } from './alp/glsl'
 import { SWARD } from './alp/sward'
 import { BREEZE } from './tufts'
 import { VERGE } from './verge'
@@ -23,6 +25,12 @@ layout(location=4) in vec4 node; // its first point, how many points a step is, 
 uniform mat4 vp;
 uniform highp sampler2D heights;
 out vec3 P;
+#ifdef AS_ALP
+#if AS_ALP
+uniform sampler2D places;
+out vec2 way_; // how far inside of a path, and how high the water stands (alp/paths.ts)
+#endif
+#endif
 float high(vec2 g){
   vec2 i=floor(g), f=g-i;
   ivec2 a=ivec2(i), m=ivec2(int(lay.z)-1), b=min(a+1,m);
@@ -35,6 +43,11 @@ void main(){
   float far=length(g*lay.y-lay.x-eye.xz);
   g-=fract(at*.5)*2.*node.z*smoothstep(.72,1.,far/node.w);
   g=min(g,vec2(lay.z-1.));
+#ifdef AS_ALP
+#if AS_ALP
+  way_=texelFetch(places,ivec2(g+.5),0).ba;
+#endif
+#endif
   P=vec3(g.x*lay.y-lay.x,high(g),g.y*lay.y-lay.x);
   P.y+=swell(P.xz);
   P=whither(P);
@@ -44,6 +57,9 @@ void main(){
 export const LAND_FRAGMENT = `
 ${AIR}
 in vec3 P;
+#if AS_ALP
+in vec2 way_;
+#endif
 uniform sampler2D bed;    // the slope towards x and z, the height, how hollow it is
 uniform sampler2D floors; // colour, and floor with 16 times its neighbour, FINER times as fine as the land
 uniform sampler2D shares; // how much of a point is its own floor, and which has the rest
@@ -65,7 +81,9 @@ ${FRAYS}
 #endif
 #if AS_ALP
 ${SOWN}
+${SHADES}
 ${SWARD}
+${ALPINE_FLOOR}
 #endif
 vec3 tarmac(vec3 c){ return mix(vec3(dot(c,GREY3)),c,.72)*vec3(1.3,1.22,1.12); }
 void main(){
@@ -209,12 +227,26 @@ void main(){
   vec2 q=G.xz;
   float K=STUFFS[int(min(id,${FLOORS.length - 1}.))];
   float gloss=0., polish=1., sheen=0.;
+#if AS_ALP
+  // Everything but the grass is painted in alp/floor.ts.
+  // Where it is too steep for turf the rock comes through it, first here and there and then all over.
+  if(!raw&&id<4.5&&id>.5&&n.y<.86){
+    // In outcrops, and not in crumbs.
+    float bare_=.775-n.y+.22*(mid.r-.5)+.12*(big.b-.5)+.05*(blots(vec2(P.x-P.z,P.y*2.3)/5.).g-.5);
+    if(bare_>0.){ id=6.; c=vec3(.56,.55,.54); }
+  }
+  bool alp_=!raw&&id!=1.;
+  float openA=1., beamA=1.;
+  vec3 paint_=c;
+  if(alp_) K=FLAT;
+#endif
   // Keep the white gully, the receipt and the exit's paper clear.
   bool pile=K==CARD||(K==PAPER&&c.r<.77&&dot(G.xz,G.xz)<9409.);
   float foil=0.;
 #if AS_ALP
   float mat_=0.; // how much of it is turf here, and not earth
   vec4 grown_=vec4(0.);
+  vec3 sward_=c;
 #endif
   // A pen went round it.
   float wide=max(.075+.05*(mid.r-.5),px*.55);
@@ -236,8 +268,12 @@ void main(){
 #elif AS_OLD
     if(id==1.) c*=big.r>.5?1.06:.9;
 #else
+#if AS_ALP
+    vec4 T=alp_?vec4(0.,1.,0.,0.):TILE[max(int(K)-20,0)];
+#else
     int i=int(K)-20;
     vec4 T=TILE[i];
+#endif
     vec3 t=vec3(0.);
 #if !AS_GREY
     if(K==STUDS) stud=plate(G,way,far,sizes.z*far/max(-way.y,.15),false,n,c,polish,q);
@@ -259,7 +295,12 @@ void main(){
     // Where a gust runs over it one sees the pale side of the grass.
     if(id==1.) {
       // Near by it is the dark between the blades; further off one looks at their tips.
+#if AS_ALP
+      // (The alp's turf is laid over all this. A card hands a shader sixteen pictures and no more, and its ground needs fifteen: that of the wind is not among them, nor what things of the island are made of.)
+      float tips=smoothstep(5.,42.,far), gust=min(length(breeze(G.xz)),1.);
+#else
       float tips=smoothstep(5.,42.,far), gust=min(length(breeze(G.xz)+windHere(G.xz)*.14),1.);
+#endif
       vec3 nap=blots(G.xz/2.3), nap2=blots(G.zx/.83);
       leafy=smoothstep(.84,.96,c.g/max(c.r,.001));
       c=lawn(c,tone)*mix(.72,1.03,tips)*(1.+.24*gust*tips)*(1.+(.34*(nap.b-.5)+.3*(nap2.b-.5)*(1.-smoothstep(20.,70.,far)))*(.5+.5*tips));
@@ -273,9 +314,11 @@ void main(){
 #endif
 #if AS_ALP
     if(!raw) c=sward(c,id,other==2.?beside:vec3(.5,.41,.31),G.xz,far,px,big,mid,mat_,grown_);
+    sward_=c;
 #endif
     // Too steep for anything to hold on: the bare rock, in layers.
     if(wild){
+#if !AS_ALP
       // (On a lawn only where it is a cliff: at the very slope at which it begins there lay a few pale flecks of it in the grass, like petals.)
       float bare=(id==1.?.55:.72)-n.y-.12*(mid.b-.5)-.06*(blots(vec2(P.x-P.z,P.y*2.3)/9.).g-.5), soft=max(fwidth(bare),1e-5);
       float steep=smoothstep(-.5,.5,bare/soft);
@@ -286,6 +329,7 @@ void main(){
         rock=mix(rock,c,.18)*(1.-.24*s.r)+vec3(.1,.09,.07)*s.g;
         c=mix(c,rock,steep);
       }
+#endif
     }
     // Asphalt: grit, patches where it was mended, paler where most have rolled; and gravel before the grass begins.
     if(id==5.) c=tarmac(c)*(1.+.2*(blots(G.xz/.41).b-.5)*(1.-smoothstep(5.,22.,far))+.14*(blots(G.xz/2.9).g-.5)+.22*(big.b-.5))*(1.+.1*smoothstep(.6,2.4,edge));
@@ -309,6 +353,9 @@ void main(){
       c*=1.-(id==3.||id==15.?.3:.38)*smoothstep(.25,.75,t_)+.1*smoothstep(.05,.3,t_)*(1.-smoothstep(.3,.6,t_));
     }
 #ifdef SLABS
+#if AS_ALP
+    paint_=c;
+#endif
     if(slab){
       c=mix(c*(1.+.16*lit_),loose,blown);
       // Where it has broken off one sees into it.
@@ -327,9 +374,22 @@ void main(){
   gloss=max(gloss,id==5.?.8:.35);
 #endif
   vec4 how=vec4(polish,74.,0.,0.);
+#if AS_ALP
+  if(alp_){
+    // What its edge is made of, its crack and its crumbs (verge.ts) are laid over it as they are, lighter or darker.
+    vec3 over_=clamp(c/max(paint_,.02),.25,1.5);
+    float inset_=(way_.x*255.-${INSIDE.edge}.)/${INSIDE.steps}., over_brook=way_.y>.002?G.y+${LEVEL.below}.-way_.y*${(255 / LEVEL.steps).toFixed(1)}:99., water_=0.;
+    alpineFloor(id,G.xz,P,way,far,edge,inset_,over_brook,clamp(b.a,-1.,1.),big,mid,n,c,how,openA,beamA,water_);
+    gloss=max(gloss,.62*water_);
+    sheen=max(sheen,water_*water_);
+    c*=over_;
+    // And over it what creeps in from the turf (alp/sward.ts).
+    c=mix(c,sward_,smoothstep(.05,.6,mat_));
+  }
+#endif
 #if AS_CARD
   matter(raw||id==1.?FLAT:CARD,q,vec4(0.),0.,P,far,n,c,how);
-#elif !AS_OLD && !AS_GREY
+#elif !AS_OLD && !AS_GREY && !AS_ALP
   vec3 dx=dFdx(G), dy=dFdy(G), px_=dFdx(P), py_=dFdy(P);
   matter(raw||pile||(K==STUDS&&n.y<.55)?FLAT:K,q,vec4(0.),0.,P,far,n,c,how);
   if(pile&&!raw){
@@ -366,11 +426,27 @@ void main(){
 #endif
 #if AS_ALP
   // Grass throws its shadow far over the path, for the sun stands low.
-  sun*=raw?1.:flecks(P.xz,through_(P.xz,.05,b.xy));
+  sun*=raw?1.:stemmy(P,flecks(P.xz,through_(P.xz,.05,b.xy)));
 #endif
   vec4 r=about(P,n);
   r.a*=stud.z;
+#if AS_ALP
+  sun*=beamA;
+  r.rgb=mix(vec3(bright(r.rgb)),r.rgb,.55);
+  r*=openA;
+  vec3 lit=painted(c,n,sun,r,raw?0.:id==1.?.35:how.w);
+  if(alp_){
+    // How it takes the light, as everything else on the alp does (surface.ts).
+    float e=clamp(dot(n,-way),0.,1.), edge_=pow(max(1.-e,0.),3.), back_=max(dot(way,key)*.6+.4,0.);
+    lit+=(c*.7+.05)*edge_*how.z*(shade*1.5*r.a+glow*back_*back_*1.1*(.25+.75*sun))*.6;
+    if(how.x>0.){
+      lit+=glow*pow(max(dot(n,halfway(way)),0.),how.y)*(how.y*.045+.25)*how.x*sun*.3;
+      lit+=mirrored(reflect(way,n),r,5./how.y)*how.x*(.04+.96*pow(max(1.-e,0.),5.))*.8;
+    }
+  }
+#else
   vec3 lit=painted(c,n,sun,r,raw?0.:id==1.?.35:.05);
+#endif
 #if !AS_OLD
   // A road that lies towards the sun shines.
   if(!raw&&id==5.) lit+=glow*pow(max(dot(normalize(vec3(n.x,n.y*1.0,n.z)+(blots(P.xz/1.3)-.5)*.14),halfway(way)),0.),18.)*.24*sun;

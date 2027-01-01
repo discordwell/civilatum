@@ -1,15 +1,17 @@
 // What only the alp has in its picture: its air (block.ts), its peaks (peaks.ts) and the sea of clouds (sea.ts), for the painter (paint.ts). Nothing of it is there while nobody looks at the alp.
+import { sub } from '../../../deadwatch/ending/mesh'
 import type { V3 } from '../../types'
 import type { View } from '../eye'
 import { bindTexture, type GL, type Pass } from '../gpu'
 import { rays } from '../lens'
 import { alpAir } from './block'
+import { swarmAt } from './gnats'
 import { peaks } from './peaks'
 import { sea } from './sea'
 import { veil } from './veil'
 
 /** How large the picture of the clouds is, of the whole one, and how many steps a line of sight goes in it; by how fine the picture may be (pace.ts). */
-const CLOUDS = [{ size: 0.3, steps: 26 }, { size: 0.4, steps: 40 }, { size: 0.5, steps: 60 }] as const
+const CLOUDS = [{ size: 0.3, steps: 34 }, { size: 0.4, steps: 52 }, { size: 0.5, steps: 76 }] as const
 
 /** Where the picture of the clouds lies for every program: behind all the slots the others have. */
 const LAPS = 17
@@ -18,6 +20,10 @@ export function alpine(gl: GL) {
   const small = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches
   const air = alpAir(gl), around = peaks(gl, small), clouds = sea(gl), high = veil(gl)
   let loaded = false
+  /** How long he has stood, as 0 to 1, and when that was. */
+  const stood: { much: number; tick?: number } = { much: 0 }
+  /** What the picture before this one was taken with. */
+  let was: { view: View; width: number; height: number } | null = null
   return {
     *load(): Generator<void> {
       if (loaded) return
@@ -27,11 +33,15 @@ export function alpine(gl: GL) {
       loaded = true
     },
     /** Before anything of the picture is drawn. `at`: the hour (alp/hours.ts). */
-    look(view: View, disc: V3, at: number, seconds: number, width: number, height: number, fine: number): void {
+    look(view: View, disc: V3, at: number, seconds: number, width: number, height: number, fine: number, last: WebGLTexture | null): void {
       for (const _ of this.load());
       const { size, steps } = CLOUDS[fine as 0]!
       air.set(at, seconds, 0)
-      if (clouds.look(rays(view), disc, Math.ceil(width * size), Math.ceil(height * size), steps)) air.set(at, seconds, 1, [1 / width, 1 / height])
+      // How far the eye has turned and gone since the picture before: after a cut that one says nothing.
+      const goes = was && was.width === width && was.height === height ? Math.hypot(...sub(view.ahead, was.view.ahead)) + Math.hypot(...sub(view.at, was.view.at)) * 0.03 : 1
+      const before = goes < 0.12 ? { depth: last, rays: rays(was!.view), eye: was!.view.at, slack: 0.02 + goes * 0.8 } : undefined
+      was = { view, width, height }
+      if (clouds.look(rays(view), disc, Math.ceil(width * size), Math.ceil(height * size), steps, before)) air.set(at, seconds, 1, [1 / width, 1 / height])
     },
     /** Another eye looks (from above, a puddle, a mirror), for which nobody has drawn the clouds. */
     other(at: number, seconds: number): void { air.set(at, seconds, 0) },
@@ -50,6 +60,14 @@ export function alpine(gl: GL) {
       bindTexture(gl, 8, high.picture())
       p.int('veil', 8)
     },
+    /** How wide the lens is open: a little all the time, as one is that looks at small things, and wider when he has stood still for a while. */
+    opens(speed: number, tick: number): number {
+      const went = Math.min(60, Math.max(0, tick - (stood.tick ?? tick)))
+      stood.much = Math.min(1, Math.max(0, stood.much + (speed < 0.5 ? went / 150 : -went / 40)))
+      stood.tick = tick
+      return 0.34 + 0.36 * stood.much * stood.much * (3 - 2 * stood.much)
+    },
+    swarm: swarmAt,
     dispose(): void { for (const p of [air, around, clouds, high]) p.dispose() },
   }
 }

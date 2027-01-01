@@ -1,0 +1,84 @@
+import { clamp, hills, mix, rise } from '../../../land/noise'
+import type { V3 } from '../../../types'
+
+// Where everything is among the rocks, and how high the snow lies. The path up there (ways.ts, `to-rocks`) goes once across the old snow and once under it.
+
+/** A line one can ask how far along it and how far beside it a point is. */
+export interface Track { long: number; near(x: number, z: number): { s: number; aside: number; d: number }; at(s: number): { x: number; z: number; way: readonly [number, number] } }
+export function track(points: readonly (readonly [number, number])[]): Track {
+  const far = [0]
+  for (let i = 1; i < points.length; i++) far.push(far[i - 1]! + Math.hypot(points[i]![0] - points[i - 1]![0], points[i]![1] - points[i - 1]![1]))
+  const long = far.at(-1)!
+  return {
+    long,
+    /** `aside`: metres to the right of whoever goes along it. */
+    near(x, z) {
+      let out = { s: 0, aside: 0, d: Infinity }
+      for (let i = 1; i < points.length; i++) {
+        const [a, b] = [points[i - 1]!, points[i]!], [dx, dz] = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(dx, dz) || 1
+        const u = ((x - a[0]) * dx + (z - a[1]) * dz) / (l * l), t = i === 1 ? Math.min(u, 1) : i === points.length - 1 ? Math.max(u, 0) : clamp(u), [ox, oz] = [x - a[0] - dx * t, z - a[1] - dz * t], d = Math.hypot(ox, oz)
+        if (d < out.d) out = { s: far[i - 1]! + t * l, aside: ((z - a[1]) * dx - (x - a[0]) * dz) / l, d }
+      }
+      return out
+    },
+    at(s) {
+      let i = 1
+      while (i < points.length - 1 && far[i]! < s) i++
+      const [a, b] = [points[i - 1]!, points[i]!], l = far[i]! - far[i - 1]! || 1, u = (s - far[i - 1]!) / l
+      return { x: mix(a[0], b[0], u), z: mix(a[1], b[1], u), way: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }
+    },
+  }
+}
+/** Rounded: through its points without a corner, a point every so many metres. */
+export function rounded(points: readonly (readonly [number, number])[], each = 2): [number, number][] {
+  const out: [number, number][] = [], get = (i: number): readonly [number, number] => points[clamp(i, 0, points.length - 1)]!
+  for (let i = 0; i < points.length - 1; i++) {
+    const [a, b, c, d] = [get(i - 1), get(i), get(i + 1), get(i + 2)], n = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / each))
+    for (let k = 0; k < n; k++) { const t = k / n, on = (j: 0 | 1): number => b[j] + 0.5 * t * (c[j] - a[j] + t * (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j] + t * (3 * (b[j] - c[j]) + d[j] - a[j]))); out.push([on(0), on(1)]) }
+  }
+  return [...out, [...get(points.length - 1)]]
+}
+
+/** The path where it goes under the snow, from the west to the east; the roof lies over it from so many metres of it on to so many. */
+export const PATH = track([[133.4, -299.6], [139.8, -304.3], [146.4, -308.9], [153.3, -313], [160.6, -316.2], [168.2, -318.7], [175.9, -320.6], [183.8, -322], [191.8, -322.7], [199.8, -322.6], [207.6, -321.2], [215.1, -318.5], [222.2, -314.8]])
+export const ROOF = { from: 24, to: 70 } as const
+/** The sledge: from under the wall down the snow, round, over the path and the marmots, and out over the turf. */
+export const RUN = rounded([[193, -351.5], [185.5, -349.4], [177, -343.5], [167, -338], [150, -332.5], [136, -331.5], [123.5, -326.5], [115.5, -315], [111, -301], [108.5, -287], [106.5, -274], [105.5, -266], [103.5, -247], [101.5, -230], [99, -215], [96, -205]])
+export const RUNS = track(RUN)
+/** The old snow that came down there in March and has not gone. */
+const TONGUE = track(RUN.filter(([x, z]) => x < 141 && z < -272))
+/** The heap of earth before the marmots' doors, over which one flies. */
+export const MOUND = { x: 105.6, z: -266.5 } as const
+
+const WEST = 126, EAST = 210
+/** How high over the snow one stands on the sledge, and where that waits. */
+export const SLATS = 2.7, START = { x: 193, y: 123, z: -351.5 } as const
+export type Ground = (x: number, z: number) => number
+/** How high the snow lies at a point; where there is none, a little below the ground. */
+export function snowOver(ground: Ground): Ground {
+  const road = new Map<number, number>()
+  const path = (s: number): number => { const k = Math.round(s); if (!road.has(k)) { const p = PATH.at(k); road.set(k, ground(p.x, p.z)) } return road.get(k)! }
+  return (x, z) => {
+    const g = ground(x, z), p = PATH.near(x, z), up = -p.aside, roof = rise(ROOF.from - 3, ROOF.from + 0.5, p.s) * (1 - rise(ROOF.to - 0.5, ROOF.to + 3, p.s))
+    // The drift behind the wall: how far inside of its edge one is, and how thick it is there.
+    const inside = Math.min(x - WEST + 3 * hills(z / 7, 3, 4), EAST - x + 3 * hills(z / 9, 5, 5) - rise(-346, -330, z) * 6, up - mix(6.4 + 1.5 * hills(x / 8, 2, 6), -9, roof))
+    const drift = g + 5.2 * rise(0, 9, inside) + 1.6 * rise(-346, -362, z)
+    const over = path(clamp(p.s, 0, PATH.long)) + 10.2 + 0.17 * Math.max(up, -3) + 0.0018 * up * up, wide = rise(ROOF.from - 8, ROOF.from + 6, p.s) * (1 - rise(ROOF.to - 2, ROOF.to + 9, p.s))
+    let y = mix(drift, g + (over - g) * rise(0, 6, inside), wide)
+    // The tongue, and the bank which the sledge throws up on the outside of its bend.
+    const t = TONGUE.near(x, z), half = mix(8.5, 5.4, clamp(t.s / TONGUE.long)) + 1.3 * hills(t.s / 6, t.aside > 0 ? 8 : 4, 7), end = Math.min(half - Math.abs(t.aside), TONGUE.long - t.s)
+    const tongue = t.d > 14 ? 0 : 2.3 * rise(0, 4.5, end)
+    y = Math.max(y, g) + tongue * (1 - rise(0, 4, Math.max(y, g) - g))
+    const b = RUNS.near(x, z), bank = rise(46, 62, b.s) * (1 - rise(97, 110, b.s))
+    if (b.d < 16 && bank) y += bank * (3.4 * Math.exp(-(((b.aside - 7) / 2.3) ** 2)) + 0.05 * Math.max(0, b.aside) ** 1.5 * (b.aside < 7 ? 1 : Math.max(0, 1 - (b.aside - 7) / 3)))
+    // Where the sledge stands the wind has heaped it up: a hill to start from, and behind it a sill as high as its slats, up to which the path comes.
+    const hill = 1 - rise(4, 11, Math.hypot(x - START.x, z - START.z)), sill = rise(START.x + 3.9, START.x + 5.1, x) * (1 - rise(208, 213, x)) * (1 - rise(3.6, 8, Math.abs(z - START.z)))
+    y = mix(mix(y, START.y - 0.1 * (START.x - x), hill), Math.max(START.y + SLATS, g + 0.03), sill)
+    const thick = y - g
+    if (thick < 0.02) return g - 0.6
+    // Dished by the sun, and in long waves from the wind.
+    const free = (1 - hill) * (1 - sill) * rise(0, 1.6, thick) * rise(0, 3.2, Math.abs(b.aside) + (b.s > 150 || (b.s <= 0 && b.d > 3) ? 9 : 0))
+    return y - 0.25 * (1 - rise(0, 0.5, thick)) + (1 - hill) * (1 - sill) * rise(0, 1.6, thick) * 0.5 * hills(x / 15, z / 11, 8) + free * (0.2 * hills(x / 4.6, z / 3.7, 9) + 0.12 * hills(x / 1.9, z / 1.6, 10))
+  }
+}
+export type { V3 }

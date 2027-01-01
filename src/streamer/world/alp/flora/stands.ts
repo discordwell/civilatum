@@ -15,38 +15,50 @@ export const ALL: readonly Kind[] = [...KINDS, ...EARED]
 /** For each kind the plants of one square. */
 export type Yard = readonly Float32Array[]
 
-const sheaves = new WeakMap<World['land'], Map<string, Float32Array>>()
-/** The tufts of high grass in a square, so many metres from one to the next: like plants, and only where it stands high. */
-export function tuftsAt(w: World, i: number, j: number, apart: number): Float32Array {
+const sheaves = new WeakMap<World['land'], Map<number, Map<number, Float32Array>>>()
+const keyOf = (i: number, j: number): number => (i + 512) * 1024 + j + 512
+/** The tufts of high grass in a square of so many metres, `apart` from one to the next: like plants, and only where it stands high. Nothing, if it is not sown yet and there is no time for that (`may`). */
+export function tuftsAt(w: World, i: number, j: number, apart: number, size = YARD, may = true): Float32Array | null {
   let all = sheaves.get(w.land)
   if (!all) sheaves.set(w.land, (all = new Map()))
-  const key = `${i} ${j} ${apart}`, had = all.get(key)
-  if (had) return had
-  const { side, cell, half } = w.land, { layers } = floraOf(w), out: number[] = [], [x0, z0] = [i * YARD, j * YARD], seed = 900 + Math.round(apart * 50)
+  let mine = all.get(apart)
+  if (!mine) all.set(apart, (mine = new Map()))
+  const key = keyOf(i, j), had = mine.get(key)
+  if (had || !may) return had ?? null
+  const { side, cell, half } = w.land, { layers } = floraOf(w), out: number[] = [], [x0, z0] = [i * size, j * size], seed = 900 + Math.round(apart * 50)
   /** The height of the grass, 0 to 255, at the four points round a spot: none of it far and wide, and nobody has to ask further. */
   const near = (x: number, z: number): number => { const k = (Math.min(side - 2, Math.max(0, ((z + half) / cell) | 0)) * side + Math.min(side - 2, Math.max(0, ((x + half) / cell) | 0))) * 4; return Math.max(layers[k]!, layers[k + 4]!, layers[k + side * 4]!, layers[k + side * 4 + 4]!) }
   const least = (1.05 / MOST) * 255
   let any = false
-  for (let z = z0; z <= z0 + YARD; z += cell) for (let x = x0; x <= x0 + YARD; x += cell) any ||= near(x, z) > least
-  if (any) for (let q = Math.floor(z0 / apart); q * apart < z0 + YARD; q++) for (let p = Math.floor(x0 / apart); p * apart < x0 + YARD; p++) {
+  for (let z = z0; z <= z0 + size && !any; z += cell) for (let x = x0; x <= x0 + size; x += cell) any ||= near(x, z) > least
+  if (any) for (let q = Math.floor(z0 / apart); q * apart < z0 + size; q++) for (let p = Math.floor(x0 / apart); p * apart < x0 + size; p++) {
     const x = (p + 0.02 + 0.96 * hash(p, q, seed)) * apart, z = (q + 0.02 + 0.96 * hash(p, q, seed + 1)) * apart
-    if (x >= x0 && z >= z0 && x < x0 + YARD && z < z0 + YARD && near(x, z) > least) out.push(x, z, hash(p, q, seed + 2), hash(p, q, seed + 3))
+    if (x >= x0 && z >= z0 && x < x0 + size && z < z0 + size && near(x, z) > least) out.push(x, z, hash(p, q, seed + 2), hash(p, q, seed + 3))
   }
   const list = Float32Array.from(out)
-  all.set(key, list)
+  mine.set(key, list)
   return list
 }
 
 const yards = new WeakMap<World['land'], Map<number, Yard>>()
 const LOW = OTHERS.indexOf('trefoil') + FLOWERS.length
 
-/** The plants of the square in column i and row j. `near`: with what only grows in the turf and is seen from close by. */
-export function yardAt(w: World, i: number, j: number): Yard {
+/**
+ * The plants of the square in column i and row j, those with the lowest first die before the others: so the first few of a list are always the same ones, and from afar one takes only those. Nothing, if it is not sown yet and there is no time for that (`may`).
+ */
+export function yardAt(w: World, i: number, j: number): Yard
+export function yardAt(w: World, i: number, j: number, may: boolean): Yard | null
+export function yardAt(w: World, i: number, j: number, may = true): Yard | null {
   let all = yards.get(w.land)
   if (!all) yards.set(w.land, (all = new Map()))
-  const key = (i + 512) * 1024 + j + 512, had = all.get(key)
-  if (had) return had
-  const yard = sow(w.land, floraOf(w), i, j)
+  const key = keyOf(i, j), had = all.get(key)
+  if (had || !may) return had ?? null
+  const yard = sow(w.land, floraOf(w), i, j).map((list, n) => {
+    const lone = w.map.places.flatMap((p) => p.flora ?? []).filter((s) => s.one === ALL[n]!.id && Math.floor(s.at[0] / YARD) === i && Math.floor(s.at[1] / YARD) === j)
+    const own = lone.flatMap(({ at: [x, z] }) => [[x, z, hash(Math.round(x * 9), Math.round(z * 9), 5), 0.5]])
+    for (let q = 0; q < list.length; q += PLANT) own.push([list[q]!, list[q + 1]!, list[q + 2]!, list[q + 3]!])
+    return Float32Array.from(own.sort((a, b) => a[2]! - b[2]!).flat())
+  })
   all.set(key, yard)
   return yard
 }

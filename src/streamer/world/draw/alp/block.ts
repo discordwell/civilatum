@@ -23,23 +23,25 @@ layout(std140) uniform Alp {
   vec4 alpDeep;      // what is left of it down in them; how much mist lies in the hollows of the pasture
   vec4 alpSuns;      // how much there is of each of the four baked suns
   vec4 alpTo;        // towards what lights the peaks: a little more from the side than the sun one sees
-  vec4 alpRim[6];    // how far out the edge of the pasture is, every fifteen degrees from the east over the south
+  vec4 alpRim[12];   // how far out the edge of the pasture is, every seven degrees and a half from the east over the south
   vec4 alpSize;      // one over the width and the height of the picture that is drawn
   vec4 alpDrift;     // how far the clouds have gone, x and z; how much comes up over the edge; 1 if there is a picture of the sea for this eye
 };
 const vec4 ALP_SEA=vec4(${SEA.level}.,${SEA.swing}.,1./${SEA.tile}.,0.);
 /** How far inland a point is, and below nothing how far out over the clouds: near enough for a mist. */
 float alpEdge(vec2 p, out float along){
-  float a=atan(p.y,p.x)*${(24 / (2 * Math.PI)).toFixed(5)}+24.;
-  int i=int(a); float f=a-float(i); i=i%24; int j=(i+1)%24;
-  along=a*11.;
+  float a=atan(p.y,p.x)*${(48 / (2 * Math.PI)).toFixed(5)}+48.;
+  int i=int(a); float f=a-float(i); i=i%48; int j=(i+1)%48;
+  along=a*5.5;
   return mix(alpRim[i>>2][i&3],alpRim[j>>2][j&3],f*f*(3.-2.*f))-length(p);
 }
 /** Now and then a tongue of cloud comes up over the edge, here and there, licks at the turf and goes again: 0 to 1. */
-float alpWisp(float e, float along){
+float alpTongue(float along){
   float t=alpDrift.x*.02, a=sin(along*.071+t*1.7+2.1*sin(along*.029-t*.8)), b=sin(along*.19-t*2.6+1.7*sin(along*.043+t));
-  return smoothstep(.45,1.25,a+.45*b)*alpDrift.z*exp(-(e+6.)*(e+6.)/(e<-6.?900.:420.));
+  return smoothstep(.42,1.3,a+.45*b)*alpDrift.z;
 }
+/** And how much of it there is so far from the edge. */
+float alpWisp(float e, float along){ return alpTongue(along)*exp(-(e+6.)*(e+6.)/(e<-6.?380.:420.)); }
 /** The sky of the alp without anything in it. */
 vec3 alpSky(vec3 d){
   float up=clamp(d.y,0.,1.), u=sqrt(up)*${HEIGHTS - 1}., i=min(floor(u),${HEIGHTS - 2}.), f=u-i;
@@ -55,11 +57,18 @@ vec3 alpSky(vec3 d){
   // The dust throws the light forward: a wide glow, a narrow one, and least of both high up.
   float s=max(dot(d,discNight.xyz),-1.), near_=1.-s;
   float wide=.0085/(.034+near_*(1.+6.*near_))+.0016/(.0065+near_)+.0006/(.0009+near_);
-  return sky+alpFlare.rgb*alpFlare.w*wide*(.3+.7*exp(-up*3.2));
+  // Farther round it the gold turns to rose before the blue has it.
+  float rose=exp(-near_*3.4)*(1.-exp(-near_*16.));
+  return sky+alpFlare.rgb*alpFlare.w*(wide+rose*vec3(.085,.052,.1))*(.3+.7*exp(-up*2.6));
+}
+/** What lies at the foot of the peaks and at the end of the clouds, where nobody can tell the one from the other. */
+vec3 alpFoot(vec3 d){
+  float s=max(dot(d,discNight.xyz),0.);
+  return mix(alpHollow.rgb*.95+alpCrest.rgb*.27,alpSky(normalize(vec3(d.x,.02,d.z))),.1+.6*s*s*s);
 }
 `
-const RIMS = 24
-const FLOATS = (HEIGHTS * 3 + 10 + RIMS / 4) * 4
+const RIMS = 48
+export const FLOATS = (HEIGHTS * 3 + 10 + RIMS / 4) * 4
 
 /** So much brighter than one scattering makes it, from the horizon up: between the gold and the blue it has to be pale, or the two of them make a brown. */
 const LIFT = [1, 1.25, 1.75, 2, 2] as const

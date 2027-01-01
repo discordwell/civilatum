@@ -1,8 +1,9 @@
 import { mend } from '../world/saved'
+import { placeAt } from '../world/land/where'
 import type { Game, Input, Moment as Happened, State, World } from '../world/types'
 import { DT, GOAL_LINGER, driveTime, end, glimpse, moment, newTest, reachGoal } from './core'
 import { isObj, shorter } from './json'
-import { PIVOT } from './ladder'
+import { BUILDS, PIVOT } from './ladder'
 import type { BugId, BuildConfig, EndBeat, PlaytestInput, WorldTest } from './types'
 
 // A game on the open world's engine as a playtest: the thin layer between any Game (src/streamer/world/types.ts) and the
@@ -28,6 +29,9 @@ const KEPT = 120
 /** How often a game is asked what it wants to have again, and the most it may say, as JSON. */
 const MEMORY_TICKS = 60
 const MEMORY_MOST = 1024
+/** How often the run is told where he stands, if that is so many metres from where he stood. */
+const STANDS_TICKS = 180
+const STANDS_OFF = 3
 /**
  * Whoever is in it cannot go on, or sees nothing: the menu without a way out, the man who sells barrels until the wagon stands, the camera in the cheese, the picture
  * upside down, the wall of fog.
@@ -87,12 +91,13 @@ export function stepWorldTest(s: WorldTest, { game, w, step }: Loaded, input: In
   else step(w, world, game.input?.(world.game, world, w, input) ?? input)
   game.step(world.game, world, w, input)
   for (let i = last ? world.moments.lastIndexOf(last) + 1 : 0; i < world.moments.length; i++) tell(s, world.moments[i]!, w)
-  watchFall(s)
+  watchFall(s, w)
   for (const b of game.showing(world.game, world, w)) if (s.bugs.includes(b as BugId)) glimpse(s, b as BugId)
   for (const n = game.marks?.(world.game, world) ?? 0; (s.marks ?? 0) < n; s.marks = (s.marks ?? 0) + 1) moment(s, { kind: 'mark', t: s.t, weight: 0 })
   const { done, ...progress } = game.goal(world.game, world)
   s.progress = progress
   if (s.tick % MEMORY_TICKS === 0 || (done && !s.goalReached)) remember(s, game.keep?.(world.game, world))
+  if (s.tick % STANDS_TICKS === 0 && BUILDS[s.build].tier > PIVOT) stands(s)
   if (done && !s.goalReached) {
     reachGoal(s)
     // The goal is the end of it. A few seconds there, to enjoy it and to report what is still on screen.
@@ -114,6 +119,15 @@ function remember(s: WorldTest, memory: unknown): void {
   moment(s, { kind: 'memory', t: s.t, memory, weight: 0 })
 }
 
+/** The finished game goes on where he left it, whatever ended it (sim/systems/shop). */
+function stands(s: WorldTest): void {
+  const { at, yaw } = s.world.safe
+  const was = s.stood
+  if (was && Math.hypot(at[0] - was[0], at[1] - was[1], at[2] - was[2]) < STANDS_OFF) return
+  s.stood = [...at]
+  moment(s, { kind: 'stands', t: s.t, at: { at: [...at], yaw }, got: { ...s.progress }, weight: 0 })
+}
+
 /** Tell the stream what the game says happened. What is only to be heard (weight 1) is the game's own. */
 function tell(s: WorldTest, m: Happened, w: World): void {
   const { t } = s
@@ -126,6 +140,8 @@ function tell(s: WorldTest, m: Happened, w: World): void {
       return moment(s, { kind: 'save', t, weight: 2 })
     case 'ending':
       return moment(s, { kind: 'beat', t, beat: m.what as EndBeat, weight: 0 })
+    case 'bell':
+      return moment(s, { kind: 'bell', t, bell: m.what ?? '', weight: Math.max(3, weight) })
     case 'hat':
       return moment(s, { kind: 'hat', t, hat: m.what ?? '', weight: Math.max(3, weight) })
     case 'place': {
@@ -133,7 +149,7 @@ function tell(s: WorldTest, m: Happened, w: World): void {
       if (s.been.includes(file)) return
       s.been.push(file)
       if (t < 1) return // he begins there
-      return moment(s, { kind: 'place', t, file, at: s.world.safe, weight: Math.max(2, weight) })
+      return moment(s, { kind: 'place', t, file, ...(m.what && { where: m.what }), at: s.world.safe, weight: Math.max(2, weight) })
     }
   }
   if (weight < 2) return
@@ -174,7 +190,7 @@ function tell(s: WorldTest, m: Happened, w: World): void {
 const MIDDLE = 0.6
 
 /** A fall is told when he is down, with the metres from where he stood to where he lies; out of a car it is a crash. */
-function watchFall(s: WorldTest): void {
+function watchFall(s: WorldTest, w: World): void {
   const { fall, ride, tick } = s.world
   if (!fall) {
     s.falling = null
@@ -190,7 +206,8 @@ function watchFall(s: WorldTest): void {
   if (ride.kind === 'car') return moment(s, { kind: 'crash', t: s.t, weight: 4 })
   const metres = Math.max(0, Math.round((fall.from.at[1] - f.low) * 10) / 10)
   s.longestFall = Math.max(s.longestFall, Math.round(metres))
-  moment(s, { kind: 'fall', t: s.t, metres, weight: metres < 1 ? 2 : metres < 5 ? 3 : metres < 12 ? 4 : 5 })
+  const place = w.map.places[placeAt(w.map, fall.from.at[0], fall.from.at[2])]
+  moment(s, { kind: 'fall', t: s.t, metres, weight: metres < 1 ? 2 : metres < 5 ? 3 : metres < 12 ? 4 : 5, ...(place && { where: place.id }) })
 }
 
 /** The autopilot's hands. */

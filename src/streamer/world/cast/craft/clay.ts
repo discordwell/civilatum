@@ -110,6 +110,12 @@ export class Shape {
     if (this.carve) d = Math.max(d, this.carve([x, y, z]))
     return this.rough ? d + this.rough([x, y, z]) : d
   }
+  /** The same without what melts between them: how far it is to the nearest lump as it was. Next to a crease that grows less fast than one goes. */
+  bare(x: number, y: number, z: number): number {
+    let d = Infinity
+    for (const m of this.lumps) { const e = away(m, x, y, z); d = m.cut ? Math.max(d, -e) : Math.min(d, e) }
+    return d
+  }
   /** Which way out of it is there, asked at four corners round that point. */
   slope(x: number, y: number, z: number, e = 0.004): V3 {
     const a = this.at(x + e, y - e, z - e), b = this.at(x - e, y - e, z + e), c = this.at(x - e, y + e, z - e), d = this.at(x + e, y + e, z + e), k = 1 / (4 * e)
@@ -145,16 +151,18 @@ export class Shape {
 /** What a skin wants to know of each of its points. */
 export interface Coat { stuff: number; paints: number; wrap(p: V3): V3; marks(p: V3): readonly number[] }
 
-/** Puts a net over a shape, `cell` metres wide, and pulls it tight. */
-export function* melt(into: Heap, shape: Shape, cell: number, coat: Coat): Generator<void> {
+/** Puts a net over a shape, `cell` metres wide, and pulls it tight. `lies`: its pattern is no place but a way: how the hair runs there (plant.ts). */
+export function* melt(into: Heap, shape: Shape, cell: number, coat: Coat, lies?: (p: V3, out: V3) => V3): Generator<void> {
   const [low, high] = shape.room(), h = cell, o = low.map((v) => v - 1.6 * h) as unknown as V3
   const [nx, ny, nz] = [0, 1, 2].map((a) => Math.ceil((high[a]! - low[a]! + 3.2 * h) / h) + 1) as unknown as V3
-  const f = new Float32Array(nx * ny * nz)
+  const f = new Float32Array(nx * ny * nz), huge = nx * ny * shape.lumps.length > 3e4 // an ox of forty lumps and thirty metres: then even a slab is too much for one go
+  let work = 0
   for (let k = 0, at = 0; k < nz; k++) {
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx;) {
       const d = shape.at(o[0] + i * h, o[1] + j * h, o[2] + k * h)
       f[at++] = d
       i++
+      if (huge && ++work % 900 === 0) yield
       // Far from the skin the next ones are far from it too.
       for (let far = Math.floor((Math.abs(d) * 0.55) / h) - 1; far > 0 && i < nx; far--, i++) f[at++] = d
     }
@@ -189,7 +197,9 @@ export function* melt(into: Heap, shape: Shape, cell: number, coat: Coat): Gener
       q = add(q, g, -Math.max(-h, Math.min(h, shape.at(...q))) / Math.max(0.5, dot(g, g)))
       const { bones, weights } = shape.held(...q)
       of[at] = first + n++
-      into.corner(q, unit(g), bones, weights, coat, coat.wrap(q), coat.marks(q))
+      if (huge && n % 60 === 0) yield
+      const out = unit(g)
+      into.corner(q, out, bones, weights, coat, lies ? unit(lies(q, out)) : coat.wrap(q), coat.marks(q))
     }
     if (k % 3 === 2) yield
   }
@@ -354,19 +364,124 @@ export function bend(d: Float32Array, from: number, till: number, low: number, h
   }
 }
 
-/** How open each corner between `from` and `to` lies: in a fold it is dark. `all` is every shape that lay on the same table when it was made. */
-export function* fold(d: Float32Array, from: number, to: number, all: readonly Shape[]): Generator<void> {
-  const some = Math.min(700, Math.ceil(4000 / Math.max(1, all.length)))
-  for (let i = from, n = 0; i < to; i += NUMBERS, n++) {
-    if (n % some === some - 1) yield
-    if (d[i + AT.open] !== 1) continue
+/** A corner of a lock (plant.ts) whose shade is still to be asked for: the first of each says less than this, the others take what that one got, and each is so much lighter as it lies higher. */
+export const FIRST = -10
+/** How open each corner between `from` and `to` lies: in a fold it is dark. `all` is every shape that lay on the same table when it was made; `deep`: folds so many times as deep as a toy's, of somebody whose lumps
+ * run into one another over metres: there one asks how much nearer they all are than they were on the skin. `wide`: only so many times the usual is what counts as near. */
+export function* fold(d: Float32Array, from: number, to: number, all: readonly Shape[], deep = 0, wide = 1): Generator<void> {
+  const some = deep ? 60 : Math.min(700, Math.ceil(4000 / Math.max(1, all.length)))
+  let n = 0, lock = 1
+  for (let i = from; i < to; i += NUMBERS) {
+    const is = d[i + AT.open]!, own = is < 0 ? (is < FIRST ? FIRST - is : -is) : 1
+    if (is !== 1 && is >= 0) continue
+    if (is < 0 && is >= FIRST) { d[i + AT.open] = lock * own; continue }
+    if (n++ % some === some - 1) yield
     let open = 1
-    for (const h of [0.05, 0.13, 0.28]) {
-      const p: V3 = [d[i]! + d[i + 3]! * h, d[i + 1]! + d[i + 4]! * h, d[i + 2]! + d[i + 5]! * h]
+    let on = 0
+    if (deep) { on = Infinity; for (const s of all) if (s.near(d[i]!, d[i + 1]!, d[i + 2]!, 0.5 * deep)) on = Math.min(on, s.bare(d[i]!, d[i + 1]!, d[i + 2]!)) }
+    for (const one of [0.05, 0.13, 0.28]) {
+      const h = one * (deep || wide), p: V3 = [d[i]! + d[i + 3]! * h, d[i + 1]! + d[i + 4]! * h, d[i + 2]! + d[i + 5]! * h]
       let least = Infinity
-      for (const s of all) if (s.near(...p, h)) least = Math.min(least, s.at(...p))
+      for (const s of all) if (s.near(...p, h)) least = Math.min(least, deep ? s.bare(...p) - on : s.at(...p))
       open *= 0.45 + 0.55 * Math.max(0, Math.min(1, least / h + 0.12))
     }
-    d[i + AT.open] = open
+    if (is < 0) lock = open
+    d[i + AT.open] = open * own
+  }
+}
+
+/**
+ * What grows out of a skin: hair, quills, feathers. Each stands in the skin at a place of its own, on the bones that hold the skin there, and is of its stuff and its colours. Where it is on
+ * one of them its wrap says: 0 at the root to 1 at the tip, a number of its own, and -1 to 1 across it; and its fourth mark is 2 and more, so a stuff knows it from the skin below.
+ */
+export interface Hair {
+  /** So many on the whole skin in the finest net (a third of them in the middle one, none in the coarsest); how long, and how wide at their widest, in metres. */
+  many: number
+  long: number | ((p: V3) => number)
+  wide: number
+  /** Which way it lies there; and how it stands: 0 flat on the skin, 1 straight out of it. */
+  way(p: V3, n: V3): V3
+  stands?: number | ((p: V3) => number)
+  /** How much of its own mind each of them has, 0 to 1 (default 0.25). */
+  wild?: number
+  /** How far its tip bends back to the skin, 0 to 1 (default 0.4). */
+  bends?: number
+  /** Where it stands so many times as thick as elsewhere: short hair has to, or one sees each of them. */
+  dense?: (p: V3) => number
+  /** Only in the finest net, and it throws no shadow: on somebody smaller than a hand it would lie on himself. */
+  sheer?: boolean
+  /** `hair` a blade that ends in a point, `quill` round and stiff, `feather` broad with a round end. */
+  form?: 'hair' | 'quill' | 'feather'
+}
+const ROOT = 0.34
+/** Lets hair grow on the triangles `from` to `till` of a net that is finished and shaded. */
+export function* sprout(into: Heap, from: number, till: number, { many, long, wide, way, stands = 0.35, wild = 0.25, bends = 0.4, dense, form = 'hair' }: Hair, level: number): Generator<void> {
+  const d = into.data, { ix } = into, n = (till - from) / 3, areas = new Float32Array(n), at = (i: number, k: number): V3 => [d[i * NUMBERS + k]!, d[i * NUMBERS + k + 1]!, d[i * NUMBERS + k + 2]!]
+  let sum = 0
+  for (let i = 0; i < n; i++) {
+    const a = at(ix[from + i * 3]!, 0)
+    areas[i] = sum += len(cross(sub(at(ix[from + i * 3 + 1]!, 0), a), sub(at(ix[from + i * 3 + 2]!, 0), a))) * (dense?.(a) ?? 1)
+  }
+  if (!sum) return
+  let seed = 7331 + from
+  const dice = (): number => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
+  const all = level > 1 ? many : Math.round(many / 3), broad = wide * (level > 1 ? 1 : 1.75), plain = level < 2 && form !== 'feather'
+  for (let k = 0; k < all; k++) {
+    if (k % 300 === 299) yield
+    // Spread evenly along the skin, and only then left to chance: a coat has no bald places.
+    const r = ((k + dice()) / all) * sum
+    let [l, h] = [0, n - 1]
+    while (h > l) { const mid = (l + h) >> 1; if (areas[mid]! < r) l = mid + 1; else h = mid }
+    const [ia, ib, ic] = [ix[from + l * 3]!, ix[from + l * 3 + 1]!, ix[from + l * 3 + 2]!], u = Math.sqrt(dice()), v = dice() * u, w = [1 - u, u - v, v] as const
+    const mix = (o: number): V3 => add(add(mul(at(ia, o), w[0]), at(ib, o), w[1]), at(ic, o), w[2])
+    const p = mix(AT.place), out = unit(mix(AT.normal)), own = dice(), tall = (typeof long === 'number' ? long : long(p)) * (0.72 + 0.56 * dice())
+    if (tall < 0.004) continue
+    const near = w[0] > w[1] && w[0] > w[2] ? ia : w[1] > w[2] ? ib : ic, bones = at(near, AT.bones), weights = [d[near * NUMBERS + AT.weights]!, d[near * NUMBERS + AT.weights + 1]!]
+    const open = d[near * NUMBERS + AT.open]!, marks = [...at(near, AT.marks), 2 + own * 0.99], stand = typeof stands === 'number' ? stands : stands(p)
+    let lies = way(p, out)
+    lies = add(lies, out, -dot(lies, out))
+    const across0 = cross(out, len(lies) > 1e-4 ? lies : [0.3, 0.2, 1]), side0 = len(across0) > 1e-5 ? unit(across0) : unit(cross(out, [1, 0.01, 0]))
+    const along = unit(cross(side0, out)), turn = (dice() - 0.5) * 2 * wild, go = unit(add(add(along, side0, turn), out, 0))
+    const up = Math.max(0.02, Math.min(1, stand + (dice() - 0.5) * wild)), flat = Math.sqrt(1 - up * up)
+    const first = unit(add(mul(go, flat), out, up)), then = unit(add(add(first, out, -bends * up), go, bends * 0.5)), side = unit(cross(out, first)[0] || cross(out, first)[1] || cross(out, first)[2] ? cross(out, first) : side0)
+    const start = into.next, coat = { stuff: d[near * NUMBERS + AT.stuff]!, paints: d[near * NUMBERS + AT.paints]!, wrap: (q: V3) => q, marks: () => marks }
+    const put = (t: number, x: number, half: number, lift = 0): void => {
+      const s = Math.min(t, 0.5) * tall, e = Math.max(0, t - 0.5) * tall, face = unit(add(out, first, 0.35 * t))
+      const q = add(add(add(add(p, out, -0.01), first, s), then, e), side, x * half)
+      into.corner(lift ? add(q, unit(cross(first, side)), lift) : q, form === 'quill' ? unit(add(add(mul(side, x), out, lift ? 1 : -0.25), first, 0.2 * t)) : form === 'feather' ? unit(add(face, side, x * 0.35)) : face,
+        bones, weights, coat, [t, own, x], marks, Math.min(0.995, open * (ROOT + (1 - ROOT) * Math.min(1, t * 1.6))))
+    }
+    const half = (form === 'hair' ? Math.min(broad, tall * 0.34) : broad) * 0.5 * (0.75 + 0.5 * dice())
+    if (form === 'feather') {
+      for (const [t, b] of level > 1 ? [[0, 0.3], [0.45, 0.95], [0.8, 0.92], [0.95, 0.5]] as const : [[0, 0.4], [0.7, 1]] as const) { put(t, -1, half * b); put(t, 1, half * b) }
+      put(1.02, 0, half)
+      const rows = (into.next - start - 1) / 2
+      for (let i = 0; i < rows - 1; i++) { const a = start + i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) }
+      ix.push(start + rows * 2 - 2, start + rows * 2 - 1, start + rows * 2)
+    } else if (form === 'quill') {
+      // Three sides, and it is thickest a little above the skin.
+      for (const [t, b] of plain ? [[0, 0.9]] as const : [[0, 0.7], [0.4, 1]] as const) { put(t, -1, half * b); put(t, 1, half * b); put(t, 0, 0, half * b * 1.5) }
+      put(1, 0, 0)
+      const rows = (into.next - start - 1) / 3, tip = start + rows * 3
+      for (let i = 0; i < rows - 1; i++) for (let j = 0; j < 3; j++) { const a = start + i * 3 + j, b = start + i * 3 + ((j + 1) % 3); ix.push(a, b, a + 3, b, b + 3, a + 3) }
+      for (let j = 0; j < 3; j++) ix.push(start + (rows - 1) * 3 + j, start + (rows - 1) * 3 + ((j + 1) % 3), tip)
+    } else if (plain) { put(0, -1, half); put(0, 1, half); put(1, 0, 0); ix.push(start, start + 1, start + 2) }
+    else { put(0, -1, half); put(0, 1, half); put(0.5, -1, half * 0.8); put(0.5, 1, half * 0.8); put(1, 0, 0); ix.push(start, start + 1, start + 2, start + 1, start + 3, start + 2, start + 2, start + 3, start + 4) }
+  }
+}
+
+/** A flight feather, or whatever else is long, flat and has a shaft: from `at` to `to`, its face looks along `up`, half as wide as `wide` at its widest. */
+export interface Vane { at: V3; to: V3; up: V3; wide: number; /** How far its end hangs down, as a part of its length. */ droops?: number }
+/** Its wrap is that of what grows (`sprout`): how far along it one is, a number of its own, -1 to 1 across it; and its fourth mark is 2 and more. */
+export function vanes(into: Heap, all: readonly Vane[], bone: number, coat: Coat, level: number): void {
+  const rows = level > 1 ? [0, 0.14, 0.4, 0.68, 0.86, 0.96, 1] : [0, 0.5, 0.88, 1]
+  for (const [n, { at, to, up, wide, droops = 0 }] of all.entries()) {
+    const go = sub(to, at), long = len(go), x = unit(go), side = unit(cross(up, x)), face = cross(x, side), first = into.next, own = (n * 0.618) % 1
+    for (const t of rows) {
+      const half = wide * 0.5 * Math.min(1, 0.32 + t * 2.4) * Math.sqrt(Math.max(0.02, 1 - Math.max(0, (t - 0.72) / 0.28) ** 2)), o = add(add(at, go, t), face, -droops * long * t * t)
+      // The shaft is its ridge: from there both halves of it go down a little.
+      for (const k of [-1, 0, 1]) { const p = add(add(o, side, k * half), face, k ? -half * 0.22 : 0); into.corner(p, unit(add(face, side, k * 0.4)), [bone], [1], coat, [t, own, k], [...coat.marks(p).slice(0, 3), 2 + own * 0.99], Math.min(0.99, 0.55 + 0.6 * t)) }
+    }
+    for (let i = 0; i < rows.length - 1; i++) for (const k of [0, 1]) { const a = first + i * 3 + k; into.ix.push(a, a + 3, a + 1, a + 1, a + 3, a + 4) }
   }
 }

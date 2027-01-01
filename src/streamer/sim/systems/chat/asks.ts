@@ -12,12 +12,14 @@ import {
   QUOTE_CHAT,
   STILL_CHAT,
 } from '../../../content/asks'
+import { AFTER_DEMANDS, AFTER_QUESTIONS } from '../../../content/after'
 import type { AnswerHow, AskDef, Want } from '../../../content/asks'
 import type { AskAbout } from '../../../content/chat'
+import { afterwards } from '../../afterwards'
 import { chance, pick, randRange } from '../../rng'
 import type { GameState } from '../../types'
 import { emit } from '../../util'
-import { bump, sourceValue, wantedOnAir } from '../audience'
+import { AUDIENCE, bump, sourceValue, wantedOnAir } from '../audience'
 import { hasPane, shownOn } from '../desk'
 import type { PaneId, Source } from '../desk/types'
 import { openLine } from '../guests'
@@ -25,7 +27,7 @@ import { SENSES, handsFull, sayAloud } from '../senses'
 import { LAUGHS, fill, remark, say } from './feed'
 import { answersAsk } from './match'
 import { chatter, hueOf } from './names'
-import { allHold, biggerBet, buildOf } from './needs'
+import { allHold, biggerBet, buildOf, ofMaking } from './needs'
 import { CHAT } from './tuning'
 import type { Ask, AskEnd, Reply } from './types'
 
@@ -70,8 +72,8 @@ function demandWant(s: GameState): Want | null {
   let best: Want | null = null
   let bestValue = sourceValue(s, main) * CHAT.demandEdge
   for (const [want, w] of Object.entries(WANT_SOURCE) as [Want, { src: Source; pane: PaneId }][]) {
-    if (sh[w.src] >= CHAT.demandShare || !hasPane(s.desk, w.pane)) continue
-    const v = wantedOnAir(s, w.src)
+    if (sh[w.src] >= CHAT.demandShare || !hasPane(s.desk, w.pane) || (afterwards(s) && w.src === 'terminal')) continue
+    const v = afterwards(s) && w.src === 'roblox' ? AUDIENCE.finishedPlayed : wantedOnAir(s, w.src)
     if (v > bestValue) {
       best = want
       bestValue = v
@@ -82,7 +84,7 @@ function demandWant(s: GameState): Want | null {
 
 /** What it speaks of is on the screen, and what it says holds. */
 export const fits = (s: GameState, d: AskDef): boolean =>
-  (!d.on || d.on.includes(buildOf(s))) && allHold(s, d.needs ?? [])
+  (!d.on || d.on.includes(buildOf(s))) && allHold(s, d.needs ?? []) && !(afterwards(s) && [d.text, ...d.honest, ...d.bluff, ...d.misheard].some(ofMaking))
 
 /** One that fits and that nobody has asked all run. */
 function unasked(s: GameState, defs: readonly AskDef[]): AskDef | null {
@@ -99,10 +101,11 @@ function oldest(s: GameState, defs: readonly AskDef[]): AskDef | null {
 /** A question about what is on the stream, or about nothing on it, or a demand that names what would do better. */
 export function newAsk(s: GameState): void {
   const wanted = chance(s, CHAT.demandOdds) || s.audience.share.empty >= 0.5 ? demandWant(s) : null
-  const demand = wanted && unasked(s, DEMANDS[wanted])
+  const demand = wanted && unasked(s, wanted === 'roblox' && afterwards(s) ? AFTER_DEMANDS : DEMANDS[wanted])
   if (demand) return void openAsk(s, demand, wanted)
   const spending = s.money.rate.out > s.money.rate.in || s.audience.inputs.gacha.bet >= 2
-  const own = QUESTIONS[subject(s)]
+  const about = subject(s)
+  const own = afterwards(s) && (about === 'game' || about === 'code' || about === 'any') ? AFTER_QUESTIONS : QUESTIONS[about]
   const others = [...QUESTIONS.any, ...(spending ? QUESTIONS.money : [])]
   const [first, then] = chance(s, CHAT.aboutOdds) ? [own, others] : [others, own]
   // What he has only just done is asked about now or never.
