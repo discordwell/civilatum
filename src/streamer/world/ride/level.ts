@@ -101,7 +101,8 @@ export function steady(s: State, e: Eye, free: boolean): Eye {
   const was = lasts.get(s), gone = was ? s.tick - was.tick : 0, way = sub(e.aim, e.at)
   if (!was || free || gone < 0 || gone > 30 || Math.hypot(...sub(e.at, was.eye.at)) > Math.max(CUTS[0], CUTS[1] * gone)) return e
   const last = sub(was.eye.aim, was.eye.at), goes = turned(last, way, (TURNS + CATCHES * Math.max(0, apart(last, way) - LAGS)) * (gone / 60))
-  const wide = clamp(e.wide, was.eye.wide - OPENS.closes * (gone / 60), was.eye.wide + OPENS.opens * (gone / 60))
+  // Whoever falls it opens for at once, or he is out of the picture.
+  const wide = s.fall ? e.wide : clamp(e.wide, was.eye.wide - OPENS.closes * (gone / 60), was.eye.wide + OPENS.opens * (gone / 60))
   return goes === way && wide === e.wide ? e : { ...e, wide, aim: [e.at[0] + goes[0], e.at[1] + goes[1], e.at[2] + goes[2]] }
 }
 /** How little one likes a picture of two (isle/pair.ts) here: it looks down at them by more than that, or the horizon is not in the upper half of it. */

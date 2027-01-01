@@ -34,6 +34,33 @@ it('keeps the horizon where it is, up a hill and down one', () => {
   })
 })
 
+/** From the top of the picture, 0 to 1, where a point is that lies straight before or over him. */
+const high = (e: Eye, p: V3): number => { const d = sub(p, e.at), up = Math.atan2(d[1], Math.hypot(d[0], d[2])) + down(e); return 0.5 - Math.tan(up) / Math.tan(e.wide / 2) / 2 }
+
+// In thirteen of forty-four pictures his wheel reached the lowest tenth or was cut off: uphill the lens had looked for the sky over the hill, and not at him (2027-01-01).
+it('has him in the same place of the picture on the level, up a hill and down one, and uphill still sky over it', () => {
+  for (const steep of [0, 0.15, 0.25, -0.2]) ride(field((x) => x * steep), -50, 360, () => ({ drive: 1 }), (e, s, t) => {
+    if (t < 90) return
+    const at = s.ride.at, n = Math.hypot(1, steep), eyes = high(e, [at[0] - (2.9 * steep) / n, at[1] + 2.9 / n, at[2]]), sole = high(e, at), says = `steep ${steep}, tick ${t}`
+    expect(eyes, says).toBeGreaterThan(0.33)
+    expect(eyes, says).toBeLessThan(0.48)
+    expect(sole, says).toBeGreaterThan(0.68)
+    expect(sole, says).toBeLessThan(0.86)
+    // The edge of the land, far up the hill.
+    expect(high(e, [at[0] + 60, (at[0] + 60) * steep, 0]), says).toBeGreaterThan(0.17)
+  })
+})
+
+// At the cairn he had turned round while it was on its way from there back behind him, and the straight way led two metres past his nose: a mouse with his wheel cut off, as large as the picture (2027-01-01).
+it('goes back to him from the eye of a place round him, and not past his nose, also when he turns meanwhile', () => {
+  for (const side of [1, -1]) for (const until of [1, 1.5, 2, 2.5]) {
+    const w = field(undefined, (site) => site.lens({ id: 'there', at: [0, 5, 0], half: [80, 10, 80], blend: 1.1, eye: (s) => (Math.abs(s.ride.yaw) < until ? { at: [s.ride.at[0] - 7.5, 3, s.ride.at[2] - 2 * side], aim: [s.ride.at[0], 2, s.ride.at[2]], up: [0, 1, 0], wide: 0.9 } : null) }))
+    let near = Infinity
+    ride(w, -40, 420, (t, s) => ({ drive: 1, lean: t > 60 && Math.abs(s.ride.yaw) < 2.9 ? side * 0.8 : 0 }), (e, s) => { if (!s.fall) near = Math.min(near, Math.hypot(e.at[0] - s.ride.at[0], e.at[2] - s.ride.at[2])) })
+    expect(near, `side ${side}, turned by ${until}`).toBeGreaterThan(4.5)
+  }
+})
+
 it('goes where it sees all of him, and not for a moment too late', () => {
   // A fence beside the road on the side it looks from, and after it a beam across.
   const w = field(undefined, (site) => site.draw((o) => {
