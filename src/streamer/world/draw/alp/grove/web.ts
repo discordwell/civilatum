@@ -66,8 +66,9 @@ void main(){
   way/=far;
   float into=max(dot(way,normalize(vec3(key.x,.3,key.z))),0.), i4=into*into*into*into;
   // Silk shines where the light runs along it.
-  vec3 lit=glow*(.10+1.5*i4*i4+.25*i4)+shade*.16;
-  float a=(1.-side_*side_*.6)*how_.x*(.30+.6*i4)*(1.-smoothstep(70.,130.,far));
+  // (And it is wet all along: where one saw the drops and not what they hang on, it was the noise of a screen without a picture: an art director, 2027-01-01.)
+  vec3 lit=glow*(.17+1.5*i4*i4+.25*i4)+shade*.5;
+  float a=(1.-side_*side_*.6)*how_.x*(.62+.38*i4)*(1.-smoothstep(70.,130.,far));
   color=vec4(packed(lit),a);
 }`
 const DROP_VERTEX = `
@@ -131,7 +132,9 @@ void main(){
   vec2 s_=vec2(dot(to,right),dot(to,up));
   s_/=max(length(s_),.05);
   vec2 a_=U-s_*.48, b_=U+s_*.5;
-  lit+=glow*(1.5*exp(-dot(a_,a_)*26.)+.55*exp(-dot(b_,b_)*7.)*(1.-.5*e));
+  // A few steps off they are beads on a thread, and only those towards the sun are sparks.
+  float close_=1.-smoothstep(8.,24.,far);
+  lit=lit*mix(.55,1.,close_)+glow*mix(.16+.5*into*into,1.,close_)*(1.5*exp(-dot(a_,a_)*26.)+.55*exp(-dot(b_,b_)*7.)*(1.-.5*e));
   // Far off it is one spark, now this one, now that one.
   float spark=pow(max(into,0.),3.)*(.5+.5*sin(own_*90.+time*(.5+own_)))*2.6+.35;
   lit=mix(lit,glow*spark+shade*.15,1.-smoothstep(.5,1.,small_));
