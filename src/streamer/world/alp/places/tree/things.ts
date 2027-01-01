@@ -4,7 +4,7 @@ import { say } from '../../../ride'
 import { poise } from '../../../ride/body'
 import { throwHim } from '../../../ride/fling'
 import { loosen } from '../../../ride/loose'
-import type { Actor, RGB, Site, World } from '../../../types'
+import type { Actor, Prop, RGB, Site, State, World } from '../../../types'
 import { ALP } from '../../stuff'
 import { cord, lathe, lid, skin, timber } from '../yard/form'
 import { APPLES } from './apples'
@@ -63,21 +63,21 @@ const wicker = ((): ((s: Sink) => void) => {
     // Its rim is a plait, its handle two withies wound round one another.
     const rim = (r: number, y: number, w: number): V3[] => Array.from({ length: 41 }, (_, i) => { const a = (i / 40) * Math.PI * 2; return [Math.cos(a) * r, y + w * Math.sin(a * 20), Math.sin(a) * r] })
     for (const k of [0, Math.PI]) cord(s, rim(at(HIGH) - 0.1, HIGH + 0.05, 0.1).map((p, i) => add(p, [0, 1, 0], 0.09 * Math.cos(i * 1.6 + k))), 0.17, hex(0x8a6a40), ALP.straw, 6)
-    for (const k of [0, Math.PI]) cord(s, Array.from({ length: 22 }, (_, i) => { const a = (i / 21) * Math.PI, q = i * 0.9 + k; return [Math.cos(a) * (at(HIGH) - 0.12) + 0.12 * Math.cos(q) * Math.cos(a), HIGH - 0.4 + Math.sin(a) * 3.3 + 0.12 * Math.cos(q), 0.13 * Math.sin(q)] as V3 }), 0.15, hex(0x97764a), ALP.straw, 6)
+    for (const k of [0, Math.PI]) cord(s, Array.from({ length: 22 }, (_, i) => { const a = (i / 21) * Math.PI, q = i * 0.9 + k; return [Math.cos(a) * (at(HIGH) - 0.12) + 0.12 * Math.cos(q) * Math.cos(a), HIGH - 0.4 + Math.sin(a) * 4.9 + 0.12 * Math.cos(q), 0.13 * Math.sin(q)] as V3 }), 0.15, hex(0x97764a), ALP.straw, 6)
     lid(s, Array.from({ length: 18 }, (_, i): V3 => { const a = -(i / 18) * Math.PI * 2; return [Math.cos(a) * 2.6, 0.4, Math.sin(a) * 2.6] }), [0, 1, 0], [0.2, 0.15, 0.09], ALP.straw)
   }
 })()
 /** What lies in it: where, and which of them. */
 const INSIDE: readonly (readonly [x: number, y: number, z: number, kind: number])[] = Array.from({ length: 17 }, (_, i) => { const row = i < 9 ? 0 : 1, a = i * 2.4, r = Math.sqrt(((row ? i - 9 : i) + 0.4) / (row ? 8 : 9)) * (row ? 1.75 : 2); return [Math.cos(a) * r, 1.1 + row * 1.05 + 0.12 * hash(i, 2), Math.sin(a) * r, i % 3] as const })
 
-interface BasketMe { /** The tick at which somebody fell into it, 0 for not; and at which it stands up again. */ since: number; upright: number; tilt: number; poured: number }
+interface BasketMe { /** The tick at which somebody fell into it or ran against it, 0 for not; and at which it stands up again. */ since: number; /** It goes over without him. */ alone: boolean; upright: number; tilt: number; poured: number }
 const stands = (m: BasketMe | undefined): boolean => !m || (!m.since && !m.upright)
-const TIPS = 74, OVER = 98 * (Math.PI / 180)
-let made: { basket: Sink; apples: Sink[] } | null = null
-const parts = (): { basket: Sink; apples: Sink[] } => (made ??= { basket: drawn(wicker), apples: APPLES.map((k) => drawn((s) => k.draw(s))) })
 const drawn = (f: (s: Sink) => void): Sink => { const s = new Sink(); f(s); return s }
+const TIPS = 74, OVER = 98 * (Math.PI / 180)
+/** As it goes over it is a thing that moves, and looks no different for that. */
+const MOVES: readonly Prop[] = [{ id: 'basket', solid: true, seen: 260, draw: wicker }, ...APPLES.map((k): Prop => ({ id: `in ${k.id}`, seen: 200, draw: k.draw, far: k.far }))]
 /** The way it falls: down the slope. */
-const DOWN = -1.05
+const DOWN = -1.45
 function basketAt(site: { y: number }, tilt: number): Frame {
   // It turns about the edge of its foot.
   const edge: V3 = [BASKET[0] + Math.cos(DOWN) * WIDE[0], site.y, BASKET[2] - Math.sin(DOWN) * WIDE[0]], f = turned([0, 0, 0], DOWN, 0, -tilt)
@@ -87,7 +87,7 @@ function basket(site: Site): void {
   const ground = { y: site.land(BASKET[0], BASKET[2]) - 0.25 }, mid = basketAt(ground, 0.07)
   const me: Actor<BasketMe> = {
     id: 'tree.basket', at: [BASKET[0], ground.y, BASKET[2]], wakes: 120, seen: 260,
-    begin: () => ({ since: 0, upright: 0, tilt: 0.07, poured: 0 }),
+    begin: () => ({ since: 0, alone: false, upright: 0, tilt: 0.07, poured: 0 }),
     step(m, s, w) {
       const r = s.ride, d = sub(s.fall ? s.fall.him.at : r.at, [BASKET[0], ground.y, BASKET[2]]), flat = Math.hypot(d[0], d[2])
       if (!m.since) {
@@ -95,47 +95,65 @@ function basket(site: Site): void {
         if (m.upright && s.tick > m.upright && flat > 40) { m.upright = 0; m.tilt = 0.07; m.poured = 0; for (const { i } of mineIn(w)) s.loose = s.loose.filter((l) => l.i !== i) }
         if (m.upright || s.held || s.rail || r.kind !== 'wheel') return
         // Whoever comes down near it comes down in it.
-        if (r.air > 6 && r.vy < 0 && d[1] > HIGH && d[1] < 26 && flat < 9 && !s.fall) { r.at = add(r.at, [-d[0] / flat, 0, -d[2] / flat], Math.min(flat, 0.14)); r.v *= 0.97 }
+        if (r.air > 6 && r.vy < 0 && d[1] > HIGH && d[1] < 20 && flat < 5.5 && !s.fall) { r.at = add(r.at, [-d[0] / flat, 0, -d[2] / flat], Math.min(flat, 0.055)); r.v *= 0.975 }
         if (s.fall || !(flat < WIDE[1] - 0.2 && d[1] < HIGH && d[1] > 0.5 && r.vy < -2)) return
         m.since = s.tick
+        m.alone = false
         s.held = me.id
         say(s, 'basket', 4, r.at, 1, me.id)
         return
       }
-      if (s.held !== me.id || r.kind !== 'wheel') { m.since = 0; m.upright = s.tick + 600; return }
-      const t = s.tick - m.since, u = clamp((t - 18) / (TIPS - 18)), p = poise(r)
+      if (!m.alone && (s.held !== me.id || r.kind !== 'wheel')) { m.since = 0; m.upright = s.tick + 600; return }
+      const wait = m.alone ? 2 : 18, last = m.alone ? 46 : TIPS, t = s.tick - m.since, u = clamp((t - wait) / (last - wait))
       // It takes him, thinks it over, and goes over.
       m.tilt = 0.07 + (OVER - 0.07) * u * u * u + 0.09 * Math.sin(t * 0.55) * Math.exp(-t / 14)
-      const f = basketAt(ground, m.tilt), deep = 2.3 + 1.1 * Math.exp(-t / 7)
+      const f = basketAt(ground, m.tilt)
+      if (m.alone || r.kind !== 'wheel') { if (t >= last) pours(m, s, w, f); return }
+      const p = poise(r), deep = 2.3 + 1.1 * Math.exp(-t / 7)
       r.at = atIn(f, [0, deep, 0])
       r.up = unit(add([0, 1, 0], f.y, 0.8))
       Object.assign(r, { v: 0, side: 0, vy: 0, air: 0, lean: 0.12 * Math.sin(t * 0.4), leanV: 0, crouch: 0, wait: null, danger: 0 })
       r.yaw += Math.atan2(Math.sin(DOWN - r.yaw), Math.cos(DOWN - r.yaw)) * 0.07
       p.squash = 0.9 * Math.exp(-t / 9)
-      if (t < TIPS) return
-      m.since = 0
-      m.upright = s.tick + 600
+      if (t < last) return
       s.held = null
-      m.poured = s.tick
       throwHim(s, [Math.cos(DOWN) * 7, 2, -Math.sin(DOWN) * 7], true)
       r.yaw = DOWN
       r.up = [0, 1, 0]
-      mineIn(w).forEach(({ i }, k) => loosen(w, s, i, { at: atIn(f, [INSIDE[k]![0] * 0.7, 3 + INSIDE[k]![1] * 0.5, INSIDE[k]![2] * 0.7]), v: [Math.cos(DOWN) * (4 + 3 * hash(k, 1)), 1 + 2 * hash(k, 2), -Math.sin(DOWN) * (4 + 3 * hash(k, 3))], w: [2, 1, -3] }))
-      say(s, 'pours', 3, r.at, 1, me.id)
+      pours(m, s, w, f)
     },
-    // Its wall, for whoever runs into it.
-    body: (m) => (m.since || m.upright ? [] : [{ shape: 'post', f: { ...mid, o: atIn(mid, [0, HIGH / 2 - 0.4, 0]) }, half: [WIDE[1] - 0.3, HIGH / 2 - 0.5, WIDE[1] - 0.3], floor: 'cloth', bounce: 0.2 }]),
-    // As long as it stands it is one of the things that stand (`still`).
-    draw(m, sink) {
-      if (stands(m)) return
-      const f = basketAt(ground, m.tilt), { basket: b, apples } = parts()
-      stamp(sink, b, f)
-      INSIDE.forEach(([x, y, z, k], i) => { if (!m.poured || i > 8) stamp(sink, apples[k]!, { ...turned([0, 0, 0], i, i * 0.7), o: atIn(f, [x, m.poured ? 0.75 + 0.3 * (i % 2) : y, z]) }) })
+    // Whoever runs against it has it over.
+    hit(m, _i, hard, s) {
+      if (m.since || m.upright || hard < 2) return
+      Object.assign(m, { since: s.tick, alone: true })
+      say(s, 'basket', 3, s.ride.at, 0.6, me.id)
     },
+    body: (m) => (m.since || m.upright ? [] : [{ shape: 'post', f: { ...mid, o: atIn(mid, [0, HIGH / 2 - 0.4, 0]) }, half: [WIDE[1] - 0.3, HIGH / 2 - 0.5, WIDE[1] - 0.3], floor: 'cloth', gives: true }]),
+    // As long as it stands it is one of the things that stand (`there`).
+    copies(m) {
+      if (stands(m)) return []
+      const f = basketAt(ground, m.tilt), lie = INSIDE.flatMap(([x, y, z, k], i) => (!m.poured || i > 8 ? [{ k, f: { ...turned([0, 0, 0], i, i * 0.7), o: atIn(f, [x, m.poured ? 0.75 + 0.3 * (i % 2) : y, z]) } }] : []))
+      return MOVES.map((prop, n) => { const all = n ? lie.filter((l) => l.k === n - 1).map((l) => l.f) : [f]; return { prop, at: Float32Array.from(all.flatMap((q) => [...q.o, ...q.x, ...q.y, ...q.z])), n: all.length } })
+    },
+    draw() {},
   }
   site.actor(me)
-  site.draw((s) => { const { basket: b, apples } = parts(); stamp(s, b, mid); INSIDE.forEach(([x, y, z, k], i) => stamp(s, apples[k]!, { ...turned([0, 0, 0], i, i * 0.7), o: atIn(mid, [x, y, z]) })) }, { seen: 260, there: (s) => stands(s.cast[me.id] as BasketMe | undefined) })
+  site.draw((s) => { stamp(s, drawn(wicker), mid); INSIDE.forEach(([x, y, z, k], i) => stamp(s, drawn(APPLES[k]!.draw), { ...turned([0, 0, 0], i, i * 0.7), o: atIn(mid, [x, y, z]) })) }, { seen: 260, there: (s) => stands(s.cast[me.id] as BasketMe | undefined) })
+  // From the side to which it goes over, and from above: over the rim one sees him sit in it, and then he comes out.
+  site.lens({ id: me.id, at: [BASKET[0], ground.y + 6, BASKET[2]], half: [12, 14, 12], blend: 0.6, eye: (s, shape) => {
+    if (s.held !== me.id) return null
+    const k = shape < 1 ? 1.25 : 1
+    return { at: [BASKET[0] + 5.5 * k, ground.y + 9.8 * k, BASKET[2] + 9.5 * k], aim: [BASKET[0], ground.y + 4.3, BASKET[2] + 0.6], up: [0, 1, 0], wide: 0.88, on: add(s.ride.at, [0, 2, 0]) }
+  } })
   for (let i = 0; i < 9; i++) site.loose(APPLES[INSIDE[i]![3]]!, BASKET[0], BASKET[2], { y: -40 - i * 2 })
+}
+/** All of it rolls down the slope. */
+function pours(m: BasketMe, s: State, w: World, f: Frame): void {
+  m.since = 0
+  m.upright = s.tick + 600
+  m.poured = s.tick
+  mineIn(w).forEach(({ i }, k) => loosen(w, s, i, { at: atIn(f, [INSIDE[k]![0] * 0.7, 3 + INSIDE[k]![1] * 0.5, INSIDE[k]![2] * 0.7]), v: [Math.cos(DOWN) * (4 + 3 * hash(k, 1)), 1 + 2 * hash(k, 2), -Math.sin(DOWN) * (4 + 3 * hash(k, 3))], w: [2, 1, -3] }))
+  say(s, 'pours', 3, f.o, 1, 'tree.basket')
 }
 /** Those that wait under the ground until it goes over. */
 const mine = new WeakMap<World, readonly { i: number }[]>()
