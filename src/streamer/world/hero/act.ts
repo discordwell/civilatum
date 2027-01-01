@@ -15,7 +15,7 @@ export const acts = {
   ],
   'Looks & signs': [
     'look',    // Looks straight at the player. With act.what 'hi' he waves as well, and neither paw is before his face.
-    'lookUp',  // Follows the car that never came down.
+    'lookUp',  // Follows the car that never came down. With act.at he turns to that, and his face stays to be seen: a bell. games/alp/struck.ts
     'hat',     // Up at what he has on his head, out of the corners of his eyes: it stays where it is. Then at you.
     'under',   // At what he stands on: down before his feet, and a little to both sides. isle/finale
     'point',   // Points at act.at in world space.
@@ -156,7 +156,13 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
       const wags = Math.sin(13 * t), left = Math.sin(eye) > 0, up: V3 = [0.2, 0.86 + 0.2 * wags, 1.42 - 0.1 * wags], out: V3 = [0.12, 0.02, 1.16]
       return { ...look, ...chest, ...FACES.glad, ears: 0.6, cock: 0.1 * wags, hands: left ? [[up[0], up[1], -up[2]], out] : [[out[0], out[1], -out[2]], up] }
     }
-    case 'lookUp': return { ...FACES.whistles, roll: 0.13, yaw: eye * 0.15, hips: eye * 0.15, turn: 0, cock: 0, dizzy: 0, nod: 0.96, wide: 0.6, ears: 1, gaze: [2, 9, 0], you: 0 }
+    case 'lookUp': {
+      const whistles = { ...FACES.whistles, roll: 0.13, cock: 0, dizzy: 0, nod: 0.96, wide: 0.6, ears: 1, you: 0 }
+      if (!a.at) return { ...whistles, yaw: eye * 0.15, hips: eye * 0.15, turn: 0, gaze: [2, 9, 0] }
+      // To where it hangs he turns, by the side one sees his face from, and no farther than that one still sees it.
+      const [x, y, z] = relative(foot, a.at), to = Math.atan2(-z, x), side = eye + clamp(wrap(to - eye), -1.25, 1.25)
+      return { ...whistles, yaw: side * 0.66, hips: side * 0.4, turn: side * 0.34, nod: clamp(Math.atan2(y - 0.8, Math.hypot(x, z)), -0.8, 0.96), gaze: [x, y, z] }
+    }
     case 'under': return { roll: -0.2, yaw: eye * 0.3, hips: eye * 0.3, turn: eye * 0.12 + 0.3 * Math.sin(2.6 * t), nod: -0.86, cock: 0, dizzy: 0, ...FACES.alarm, wide: 0.7, ears: 0.6, lift: 0.3, gaze: [1.4, -2, 0], you: 0 }
     case 'hat': {
       const us = hatIsHis(t)

@@ -1,20 +1,24 @@
 import { expect, it } from 'vitest'
-import { dot, Sink, unit } from '../../../deadwatch/ending/mesh'
-import { bellsOf, TWELVE } from '../../alp/bells'
+import { dot, FLOATS, Sink, unit } from '../../../deadwatch/ending/mesh'
+import { bellsOf, middleOf, TWELVE } from '../../alp/bells'
 import { alpHats } from '../../alp/hats/index'
 import { cheeseOf } from '../../hero/bones'
 import { shot } from '../../hero/demo'
+import { goings, whoseIs } from '../../draw/way'
 import { brought, liftsOf } from '../../isle/lift'
 import { metresTo, wayTo } from '../../isle/route'
 import { steer } from '../../isle/steer'
 import { buildNow } from '../../land/build'
+import { lens } from '../../land/lens'
 import { create, step } from '../../ride'
+import { eyeOf } from '../../ride/eye'
 import { SEA } from '../../ride/tuning'
 import { waterAt } from '../../ride/water'
 import { heightAt } from '../../solid/land'
-import type { Eye, Input, State, V3, Wheel, World } from '../../types'
+import type { Eye, Input, Prop, State, V3, Wheel, World } from '../../types'
 import { game, type Rules } from '.'
 import { hands, stand } from './hands'
+import { VIEWS } from './views'
 
 const w: World = buildNow(game.map)
 function begins(kept?: unknown): { s: State; r: Rules; goes(keys: Input | 'hands', until: () => boolean, most: number): number } {
@@ -78,6 +82,55 @@ it('a bell rings once for whoever stays under it, and lets him go again', () => 
   goes({}, () => false, 60 * 6)
   expect(s.moments.filter((m) => m.kind === 'bell' && m.what === b.id)).toHaveLength(1)
   expect(s.held ?? null).toBeNull()
+})
+
+// It had gone round to the two of them only when it rang, a quarter of a turn in the moment in which the bell swung (an art director, 2027-01-01).
+// And it had done so again for whoever braked a moment before it (an agent, 2027-01-01).
+it.each([['rides up to it', 'cairn', 'rocks.cairn'], ['hesitates before it', 'greg', 'meadow.view']] as const)('from before a bell rings until he has laughed the lens does not move: he %s', (how, bell, from) => {
+  const s = create(w, { seed: 1, ride: 'wheel', at: w.spots[from]! }), r = (s.game = game.begin(s, w, 0, { bells: TWELVE.filter((id) => id !== bell && id !== 'yard'), home: ['snail', 'frog', 'dormouse', 'hedgehog', 'marmot'] })) as Rules, seen: { tick: number; eye: Eye }[] = []
+  for (let rang = 0, brakes = how === 'rides up to it' ? 0 : 45; s.tick < 60 * 60 && !(rang && s.tick > rang + 80); ) {
+    const keys = game.input!(r, s, w, r.comes && brakes-- > 0 ? { drive: -1 } : game.bot(r, s, w))
+    step(w, s, keys)
+    game.step(r, s, w, keys)
+    if (s.tick % 4 === 0) seen.push({ tick: s.tick, eye: eyeOf(w, s, 16 / 9, false, (own) => game.eye!(r, s, w, own, 16 / 9)) })
+    // Films copy the state (film/): nothing in it may be more than numbers and words.
+    if (r.comes) expect(structuredClone(r.comes)).toEqual(r.comes)
+    rang ||= r.struck?.tick ?? 0
+  }
+  const held = seen.filter((a) => a.tick > r.struck!.tick - 24 && a.tick < r.struck!.tick + 72)
+  expect(held.length).toBeGreaterThan(20)
+  for (const { eye } of held) for (const k of [0, 1, 2] as const) {
+    expect(eye.at[k]).toBeCloseTo(held[0]!.eye.at[k], 1)
+    expect(eye.aim[k]).toBeCloseTo(held[0]!.eye.aim[k], 1)
+  }
+})
+
+// He had been let down to the ground through the air, for the evening had him as he rolled over the edge of the roof (an agent, 2027-01-01).
+it('whoever rings the last of them on a roof and rides on is not taken off it by the evening', () => {
+  const s = create(w, { seed: 1, ride: 'wheel' }), r = (s.game = game.begin(s, w, 0, { bells: TWELVE.filter((id) => id !== 'hens'), at: [-163, 50.2, 79.3, -2.9] })) as Rules
+  let [was, held]: number[] = [s.ride.at[1], 0]
+  for (let t = 0; t < 60 * 9; t++) {
+    const keys = game.input!(r, s, w, { drive: 1 })
+    step(w, s, keys)
+    game.step(r, s, w, keys)
+    if (s.held === 'evening') { held++; expect(was - s.ride.at[1]).toBeLessThan(0.3) }
+    was = s.ride.at[1]
+  }
+  expect(r.bells).toContain('hens')
+  expect(held).toBeGreaterThan(100)
+})
+
+it('he and the bell are in the picture that was made for it', () => {
+  const { s } = begins()
+  for (const [id, { him, view }] of Object.entries(VIEWS)) {
+    const shot = lens({ ...view, up: [0, 1, 0] }, 1600, 900), b = bellsOf(w).find((a) => a.bell.id === id)!.bell
+    // Greg's hangs under his throat, and it is his face that one sees.
+    for (const p of [shot.see([him[0], him[1] + 2.6, him[2]]), ...(id === 'greg' ? [] : [shot.see(middleOf(s, b))])]) {
+      expect(p, id).not.toBeNull()
+      expect(Math.abs(p!.x / 800 - 1), id).toBeLessThan(0.85)
+      expect(Math.abs(p!.y / 450 - 1), id).toBeLessThan(0.85)
+    }
+  }
 })
 
 // Each place hangs its own, and one had hung just out of his reach (2026-12-31).
@@ -195,6 +248,34 @@ it('whoever is stuck twice in a row comes down on the path next to where he was'
   stuck()
   goes({}, () => !s.fall, 600)
   expect(Math.hypot(s.ride.at[0] + 232, s.ride.at[2] + 102)).toBeLessThan(90)
+})
+
+// Four seconds after the cairn had rung its clapper hung there between two sticks with no bell round it, for each was asked by itself whether it takes too much of the picture (2027-01-01).
+it('a bell stays beside him however large it is, and where it goes from before him its clapper goes too', () => {
+  const a = bellsOf(w).find((b) => b.bell.id === 'cairn')!, o = a.bell.at, goneAt = { brass: 0, alone: 0, beside: 0 }, all = goings()
+  let pictures = 0
+  const boxOf = ({ draw, within }: Prop): { mid: V3; half: V3 } => {
+    if (within) return within
+    const s = new Sink(), low = [9, 9, 9], high = [-9, -9, -9]
+    draw(s)
+    for (let i = 0; i < s.n; i += FLOATS) for (const k of [0, 1, 2]) { low[k] = Math.min(low[k]!, s.data[i + k]!); high[k] = Math.max(high[k]!, s.data[i + k]!) }
+    return { mid: low.map((l, k) => (l + high[k]!) / 2) as unknown as V3, half: low.map((l, k) => (high[k]! - l) / 2) as unknown as V3 }
+  }
+  for (let round = 0; round < 48; round++) for (const off of [0, 1.5, 3, 4.5]) for (const far of [7, 10, 14]) {
+    const yaw = (round / 48) * 2 * Math.PI, him: V3 = [o[0] + off, o[1] - 2, o[2]], shot = { ...lens({ at: [him[0] + Math.cos(yaw) * far, him[1] + 2, him[2] + Math.sin(yaw) * far], aim: him, up: [0, 1, 0], wide: 0.9 }, 1600, 900), on: him }
+    all.look(1000 * ++pictures, shot)
+    const [brass, , iron] = a.copies!({ ...a.begin(() => 0.5), swing: 0.2, clap: -0.2 }).map(({ prop, at, who }) => {
+      const { mid, half } = boxOf(prop), axis = (k: number, by: number): V3 => [at[3 * k + 3]! * by, at[3 * k + 4]! * by, at[3 * k + 5]! * by], [x, y, z] = [0, 1, 2].map((k) => axis(k, mid[k]!)) as [V3, V3, V3]
+      return all.of(prop.one ? `${prop.one} ${who![0]}` : prop.id, [0, 1, 2].map((k) => at[k]! + x[k]! + y[k]! + z[k]!) as unknown as V3, axis(0, half[0]), axis(1, half[1]), axis(2, half[2]), whoseIs(prop), !!prop.one) > 0
+    })
+    if (brass) goneAt.brass++
+    if (brass !== iron) goneAt.alone++
+    // Nothing of it is between the two: the lens looks along it.
+    if (brass && off === 4.5 && Math.abs(Math.sin(yaw)) > 0.9) goneAt.beside++
+  }
+  expect(goneAt.brass).toBeGreaterThan(20)
+  expect(goneAt.beside).toBe(0)
+  expect(goneAt.alone).toBe(0)
 })
 
 // In the best moment of the first minute one saw her back: she had gone on the way she had crawled before (2027-01-01).

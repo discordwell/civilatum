@@ -306,6 +306,8 @@ const YARD = 28, MANY = 24
 const PLAINLY: RGB = [1, 1, 1]
 /** Those with a name are numbered from there on, and no kind has more of them. */
 const NAMED = 1e10, MOST_OF = 1e4
+/** What several props are one thing under (Prop.one). */
+const oneOf = (one: number, name: number): number => -(one * MOST_OF + name)
 /** Nobody's ground is -1 to the shaders. */
 const whose = (place: number) => (place < MOST_PLACES ? place : -1)
 
@@ -417,7 +419,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       const each = yield* packs(own, tips, pieces), after = before
       const shapes = own.map((s): Shape => ({ ...s, first: s.first + after, and: s.and && [s.and[0] + after, s.and[1]] }))
       before += mesh.n / FLOATS
-      const kind: Kind = { prop, leaner: null, once: null, airy: !prop.solid, thins: !!prop.thins, hangs: !!prop.hangs, whose: whoseIs(prop), shapes, each, leafy, clear, from, n, r, middle, box, says, seen: prop.seen ?? 0, stands: [] }
+      const kind: Kind = { prop, leaner: null, once: null, airy: !prop.solid, thins: !!prop.thins, hangs: !!prop.hangs, whose: whoseIs(prop), shapes, each, leafy, clear, from, n, r, middle, box: prop.within ?? box, says, seen: prop.seen ?? 0, stands: [] }
       kinds.push(kind)
       for (let i = from; i < from + n; i++) encircle(kind, i)
       if (stays) for (let i = from, begun = from; i < from + n; i++) {
@@ -676,10 +678,10 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
             let q = 0
             while (far > shapes[q]!.upto * soon) q++
             fades[some] = +(k.clear || (k.leafy && far - r < near * LENS))
-            if (goes && far - r < near && gone < GOING) {
+            if (goes && (k.prop.one || far - r < near) && gone < GOING) {
               const f = i * 16, { mid, half } = k.box, axis = (a: number, by: number): V3 => [frames[f + 3 + a * 3]! * by, frames[f + 4 + a * 3]! * by, frames[f + 5 + a * 3]! * by]
               const [mx, my, mz] = [axis(0, mid[0]!), axis(1, mid[1]!), axis(2, mid[2]!)]
-              const u = goes.of(named ? NAMED + own * MOST_OF + named[i]! : own + i, [frames[f]! + mx[0] + my[0] + mz[0], frames[f + 1]! + mx[1] + my[1] + mz[1], frames[f + 2]! + mx[2] + my[2] + mz[2]], axis(0, half[0]!), axis(1, half[1]!), axis(2, half[2]!), k.whose)
+              const u = goes.of(k.prop.one && named ? oneOf(k.prop.one, named[i]!) : named ? NAMED + own * MOST_OF + named[i]! : own + i, [frames[f]! + mx[0] + my[0] + mz[0], frames[f + 1]! + mx[1] + my[1] + mz[1], frames[f + 2]! + mx[2] + my[2] + mz[2]], axis(0, half[0]!), axis(1, half[1]!), axis(2, half[2]!), k.whose, !!k.prop.one)
               if (u) {
                 away[gone * 2] = i + 1
                 away[gone++ * 2 + 1] = k.thins ? -u : u
