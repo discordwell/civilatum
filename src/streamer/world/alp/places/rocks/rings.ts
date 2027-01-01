@@ -34,6 +34,8 @@ export function rings(site: Site, ice: readonly Icicle[]): void {
           say(s, 'note', 1, tips[i]!, far < TOUCHES ? 0.9 : 0.35, `glass:${note(it.long)}`)
         })
       }
+      // And under it all runs the water of the thaw.
+      if (under && s.tick % 47 === (ice.length % 47)) say(s, 'drip', 1, tips[(s.tick * 7) % ice.length]!, 0.5)
       me.was = under ? p.s : -1
     },
     draw(me, sink, s) {

@@ -3,7 +3,7 @@ import { clamp, hills, mix, rise } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { PATH, ROOF, type Ground } from './plan'
-import { lump, skin } from './skin'
+import { lump, pieces, skin } from './skin'
 
 // The last snow: a drift under the wall, a tongue of it down the slope, and the roof it has made over the path, hollow underneath, with icicles along its edge.
 
@@ -54,29 +54,33 @@ export interface Icicle { s: number; at: V3; long: number }
 
 export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[]> {
   const ground: Ground = site.land
-  // The drift and the tongue, in pieces of twelve metres.
-  const D = 0.7, N = 18
+  // The drift and the tongue, in pieces of twelve metres; each knows one row of its neighbours.
+  const D = 0.7, N = 18, W = N + 3
   for (let z0 = -366; z0 < -258; z0 += D * N) for (let x0 = 60; x0 < 274; x0 += D * N) {
-    const y: number[] = [], points: V3[] = []
+    const points: V3[] = [], lies = new Float32Array(W * W), shut = new Uint8Array(W * W), byPath = x0 > 110 && x0 < 226 && z0 < -284
     let some = false
-    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
-      const [x, z] = [x0 + i * D, z0 + j * D], h = top(x, z)
-      y.push(h - ground(x, z))
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+      const [x, z] = [x0 + (i - 1) * D, z0 + (j - 1) * D], h = top(x, z), k = j * W + i
+      lies[k] = h - ground(x, z)
       points.push([x, h, z])
-      some ||= h > ground(x, z)
+      if (lies[k]! > -0.3) some = true
+      if (!byPath) continue
+      // Over the path the roof goes on where this ends (1), and before and behind it the path is free (2).
+      const p = PATH.near(x, z)
+      if (p.s > ROOF.from && p.s < ROOF.to) shut[k] = p.aside > -0.8 ? 1 : 0
+      else if (p.aside > -6 && p.s > ROOF.from - 7 && p.s < ROOF.to + 7) shut[k] = 2
     }
     if (!some) continue
-    // Over the path the roof goes on where this ends.
-    const open = (x: number, z: number): boolean => { const p = PATH.near(x, z); return p.s > ROOF.from && p.s < ROOF.to ? p.aside > -0.8 : ends(x, z) }
-    // And before and behind it the path is free.
-    const ends = (x: number, z: number): boolean => { const p = PATH.near(x, z); return p.aside > -6 && ((p.s > ROOF.from - 7 && p.s < ROOF.from) || (p.s > ROOF.to && p.s < ROOF.to + 7)) }
-    const at = (i: number, j: number): number => j * (N + 1) + i
-    site.draw((s) => skin(s, points, N + 1, (p, n) => {
-      const thin = 1 - rise(0.1, 1.4, p[1] - ground(p[0], p[2])), steep = 1 - rise(0.35, 0.8, n[1])
+    const four = (i: number, j: number): number[] => [j * W + i, j * W + i + 1, (j + 1) * W + i, (j + 1) * W + i + 1]
+    site.draw((s) => skin(s, points, W, (p, n, i, j) => {
+      const thin = 1 - rise(0.1, 1.4, lies[j * W + i]!), steep = 1 - rise(0.35, 0.8, n[1])
       return tinted(clamp(0.4 * steep), 1 - 0.2 * thin)
-    }, ALP.snow, { turn: true, keep: (i, j) => Math.max(y[at(i, j)]!, y[at(i + 1, j)]!, y[at(i, j + 1)]!, y[at(i + 1, j + 1)]!) > -0.3 && !open(points[at(i, j)]![0], points[at(i, j)]![2]) && ![at(i, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)].some((q) => ends(points[q]![0], points[q]![2])) }), { seen: 900 })
+    }, ALP.snow, { turn: true, cols: [1, N + 1], rows: [1, N + 1], keep: (i, j) => { const q = four(i, j); return shut[q[0]!] !== 1 && q.some((k) => lies[k]! > -0.3) && !q.some((k) => shut[k] === 2) } }), { seen: 900 })
     // What one stands on is as coarse as a wheel is wide.
-    site.draw((s) => skin(s, points.filter((_, q) => !(q % (N + 1) % 2) && !(Math.floor(q / (N + 1)) % 2)), N / 2 + 1, WHITE, ALP.snow, { turn: true, keep: (i, j) => (y[at(i * 2, j * 2)]! > -0.3 || y[at(i * 2 + 2, j * 2 + 2)]! > -0.3) && ![0, 2].some((a) => [0, 2].some((b) => ends(points[at(i * 2 + a, j * 2 + b)]![0], points[at(i * 2 + a, j * 2 + b)]![2]))) }), { solid: 'only', floor: 'snow' })
+    const coarse: number[] = []
+    for (let j = 1; j <= N + 1; j += 2) for (let i = 1; i <= N + 1; i += 2) coarse.push(j * W + i)
+    const C = N / 2 + 1
+    site.draw((s) => skin(s, coarse.map((k) => points[k]!), C, WHITE, ALP.snow, { turn: true, keep: (i, j) => { const q = [j * C + i, j * C + i + 1, (j + 1) * C + i, (j + 1) * C + i + 1].map((k) => coarse[k]!); return q.some((k) => lies[k]! > -0.3) && !q.some((k) => shut[k] === 2) } }), { solid: 'only', floor: 'snow' })
     yield
   }
   // The roof.
@@ -87,11 +91,11 @@ export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[
       const k = (j / K) * last, torn = 1.5 * hills(k / 2.2, i < S / 2 ? 1 : 9, 27), u = i / S, s = ROOF.from + u * long + torn * (i < S / 2 ? 1 - u * 2 : u * 2 - 1)
       return roofAt(ground, top, s, k)
     }))
-    if (j % 6 === 5) yield
+    yield
   }
-  for (let i0 = 0; i0 < S; i0 += 28) {
-    const some = rows.map((r) => r.slice(i0, i0 + 29))
-    site.draw((s) => skin(s, some.flat().map((q) => q.p), 29, (_p, _n, i, j) => { const { deep } = some[j]![i]!; return tinted(deep, 1 - 0.3 * deep * (1 - rise(2, 14, j)) ) }, ALP.snow, { turn: true }), { seen: 900 })
+  const roof = rows.flat()
+  for (const cols of pieces(S, 14)) {
+    site.draw((s) => skin(s, roof.map((q) => q.p), S + 1, (_p, _n, i, j) => { const { deep } = roof[j * (S + 1) + i]!; return tinted(deep, 1 - 0.3 * deep * (1 - rise(2, 14, j))) }, ALP.snow, { turn: true, cols }), { seen: 900 })
     yield
   }
   // Its two broken ends: across from the hollow to the top.

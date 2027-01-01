@@ -4,7 +4,7 @@ import type { Site } from '../../../types'
 import { lamp as lampOf } from '../../now'
 import { bell, GREAT } from '../../bells'
 import { ALP } from '../../stuff'
-import { lump, lumps, skin, stone } from './skin'
+import { lump, lumps, pieces, skin, stone } from './skin'
 import { beam } from './timber'
 
 // The needle: a tower of gneiss that has stayed when everything round it went, and on it a chapel as large as a dog's kennel, with the great bell under its porch.
@@ -38,8 +38,8 @@ export function* needle(site: Site): Generator<void> {
   const N = 84
   for (const [from, to, rows, wide] of [[-62, -8, 14, 42], [-8, 24, 30, 84], [24, 54, 46, N], [54, NEEDLE.y, 50, N]] as const) {
     const points: V3[] = []
-    for (let j = 0; j <= rows; j++) for (let i = 0; i <= wide; i++) points.push(rock((i / wide) * Math.PI * 2, mix(from, to, j / rows)))
-    site.draw((s) => skin(s, points, wide + 1, (p, n) => { const k = 0.86 + 0.16 * lumps(p, 9, 6) + 0.1 * n[1]; return [STONE[0] * k, STONE[1] * k, STONE[2] * k] }, ALP.rock, { round: true, turn: true }), { seen: 1600 })
+    for (let j = 0; j <= rows; j++) { for (let i = 0; i <= wide; i++) points.push(rock((i / wide) * Math.PI * 2, mix(from, to, j / rows))); if (j % 6 === 5) yield }
+    for (const part of pieces(rows, 8)) site.draw((s) => skin(s, points, wide + 1, (p, n) => { const k = 0.86 + 0.16 * lumps(p, 9, 6) + 0.1 * n[1]; return [STONE[0] * k, STONE[1] * k, STONE[2] * k] }, ALP.rock, { round: true, turn: true, rows: part }), { seen: 1600 })
     if (to > 30) site.draw((s) => skin(s, points.filter((_, q) => !(q % (wide + 1) % 4) && !(Math.floor(q / (wide + 1)) % 5)), wide / 4 + 1, STONE, ALP.rock, { round: true, turn: true }), { solid: 'only', floor: 'stone' })
     yield
   }
@@ -64,14 +64,10 @@ const C = { half: 4.9, back: -4.6, front: 1.5, wall: 8.8, ridge: 17, porch: 7.4 
 const CROWN = { x: 4.4, y: 9.3, size: 5 } as const
 const slope = (C.ridge - C.wall) / C.half
 function chapel(site: Site): void {
-  site.draw((s) => {
-    // A foot of flat stones, and a sill on which one comes to land.
-    for (let i = 0; i < 26; i++) {
-      const u = i / 26, x = -7 + 15.5 * u, side = i % 2 ? 1 : -1
-      stone(s, { seed: 700 + i, r: [0.95 + 0.4 * dice(i), 0.4, 0.8 + 0.3 * dice(i + 5)], round: 14, rough: 0.5 }, 5, mul(STONE, 0.9 + 0.2 * dice(i + 9)) as unknown as RGB, ALP.rock, at(x, 0.12, side * (C.half + 0.35)))
-    }
-    for (let i = 0; i < 12; i++) stone(s, { seed: 740 + i, r: [1.35, 0.3, 1.2], round: 16, rough: 0.3 }, 6, mul(STONE, 0.94 + 0.16 * dice(i + 19)) as unknown as RGB, ALP.rock, at(2.7 + 2.2 * Math.floor(i / 3), 0.16, (i % 3 - 1) * 2.3 + 0.3 * (dice(i) - 0.5)))
-  }, { seen: 900 })
+  // A foot of flat stones, and a sill on which one comes to land.
+  const flat = (i: number, r: V3, o: V3, rough: number, k: number): void => site.draw((s) => stone(s, { seed: 700 + i, r, round: 15, rough }, 5, mul(STONE, k) as unknown as RGB, ALP.rock, o), { seen: 900 })
+  for (let i = 0; i < 26; i++) flat(i, [0.95 + 0.4 * dice(i), 0.4, 0.8 + 0.3 * dice(i + 5)], at(-5.6 + (13.5 * i) / 26, 0.12, (i % 2 ? 1 : -1) * (C.half + 0.35)), 0.5, 0.9 + 0.2 * dice(i + 9))
+  for (let i = 0; i < 12; i++) flat(40 + i, [1.35, 0.3, 1.2], at(2.7 + 2.2 * Math.floor(i / 3), 0.16, (i % 3 - 1) * 2.3 + 0.3 * (dice(i) - 0.5)), 0.3, 0.94 + 0.16 * dice(i + 19))
   site.draw((s) => box(s, { ...F, o: at(4.4, 0.05, 0) }, [3, 0.38, 3.6], STONE, ALP.rock), { solid: 'only', floor: 'stone' })
   // Where the wire ends somebody has laid boards out over the edge, with a beam along each side, so that no can rolls off.
   const jetty = (s: Sink): void => {

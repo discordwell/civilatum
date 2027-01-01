@@ -7,13 +7,13 @@ import { BLOTS } from '../marks'
 /** Asks for COMMON before it. */
 export const HIGH = `
 vec3 hash3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
+/** Long soft waves in something smooth, as warm air leaves them in ice: how it leans there. */
+vec3 waves_(vec3 p){ return .55*cos(p.yzx*vec3(1.9,2.3,1.7)+vec3(0.,2.1,4.4)+1.3*sin(p.zxy*.9))+.3*cos(p.zxy*vec3(4.3,3.7,5.1)+vec3(1.,3.3,.4)+sin(p.yzx*2.1)); }
 /** A tile from three sides, for what has no sides of its own. */
 vec3 allRound(vec3 p, vec3 m){
   vec3 a=m*m; a*=a; a/=a.x+a.y+a.z+1e-4;
   return texture(marks,vec3(p.zy,${BLOTS}.)).rgb*a.x+texture(marks,vec3(p.xz+.37,${BLOTS}.)).rgb*a.y+texture(marks,vec3(p.xy+.71,${BLOTS}.)).rgb*a.z;
 }
-/** Long soft waves in something smooth, as warm air leaves them in ice: how it leans there. */
-vec3 waves_(vec3 p){ return .55*cos(p.yzx*vec3(1.9,2.3,1.7)+vec3(0.,2.1,4.4)+1.3*sin(p.zxy*.9))+.3*cos(p.zxy*vec3(4.3,3.7,5.1)+vec3(1.,3.3,.4)+sin(p.yzx*2.1)); }
 /** A surface that is \`h\` metres higher there: its normal, from how that grows from pixel to pixel. */
 vec3 embossed(vec3 n, vec3 p, float h){
   vec3 dx=dFdx(p), dy=dFdy(p), a=cross(dy,n), b=cross(n,dx);
@@ -26,7 +26,7 @@ void firn(vec3 p, vec3 m, vec3 P, float far, float deep, inout vec3 n, inout vec
   float near_=1.-smoothstep(12.,60.,far), close_=1.-smoothstep(2.,12.,far);
   vec3 wide=allRound(p/11.,m), mid=allRound(p/2.7,m);
   // Bent by what is larger, and never the same twice: as a tile that comes again it looks knitted.
-  vec3 q=p+.9*(mid-.5)+1.7*(wide-.5), small=mix(allRound(q/1.31,m),allRound(q.zxy/.83+.4,m.zxy),.5), grain=allRound(q/.29,m);
+  vec3 q=p+.7*waves_(p*.37), small=mix(allRound(q/1.31,m),allRound(q.zxy/.83+.4,m.zxy),.5), grain=allRound(q/.29,m);
   float top_=smoothstep(.25,.8,n.y)*(1.-deep);
   // Dust gathers on the ridges between the hollows, needles and seeds lie where the wind has left them.
   float dust=smoothstep(.42,.72,mid.r*.55+wide.g*.5+.12*(small.b-.5))*top_;
@@ -37,13 +37,15 @@ void firn(vec3 p, vec3 m, vec3 P, float far, float deep, inout vec3 n, inout vec
   vec3 falls=textureLod(marks,vec3(l*.21,.42,${BLOTS}.),1.).rgb;
   c*=1.-side*(1.-.93*deep)*(.34*smoothstep(.56,.62,falls.r)*(1.-smoothstep(.64,.74,falls.r))+.12*(falls.g-.3));
   c*=1.+close_*(grain.g-.5)*.16+near_*(small.r-.5)*.07;
-  n=embossed(n,P,(near_*.055*(small.r-.5)+close_*.018*(grain.g-.5))*(1.-smoothstep(.12,.5,deep)));
+  n=embossed(n,P,(near_*.04*(small.r-.5)+close_*.014*(grain.g-.5))*(1.-smoothstep(.12,.5,deep)));
   n=normalize(n+waves_(p)*(.05+.11*deep)*near_);
   // What has melted and frozen again has bubbles and long cracks in it.
   c=mix(c,c*mix(vec3(.72,.86,.95),vec3(1.25,1.12,1.04),smoothstep(.35,.7,mid.g*.6+wide.b*.45)),deep*.8);
   vec3 bent=p+.5*waves_(p*.45);
   float line_=min(abs(fract(dot(bent,vec3(.21,.34,.13)))-.5),abs(fract(dot(bent,vec3(-.17,.11,.29))+.3)-.5)), crack=(1.-smoothstep(.001,.006+far*.0004,line_))*smoothstep(.4,.62,wide.g);
-  c=mix(c,vec3(.72,.86,.93),crack*deep*.55*near_);
+  c=mix(c,vec3(.72,.86,.93),crack*deep*.3*near_);
+  // The red of the light does not come back out of it.
+  c*=mix(vec3(1.),vec3(.56,.84,1.06),deep*.8);
   how=vec4(.1+.75*deep,mix(20.,70.,deep),.18,.3);
 }
 /** And in the light: it goes in white and comes out blue, and here and there a grain turns its face to the sun. */

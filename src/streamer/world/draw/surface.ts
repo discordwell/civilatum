@@ -236,15 +236,15 @@ ${ALPINE_LIVE}
 ${ALPINE}
 #endif
 #endif
+#if AS_ALP
+${HIGH}
+#endif
 #if AS_ALP && !defined(HERO) && !defined(LIVE)
 ${GROWN}
 #endif
 #if AS_ALP && !defined(HERO)
 ${WOODEN}
 ${WOODSTUFF}
-#endif
-#if AS_ALP
-${HIGH}
 #endif
 /**
  * Light that somebody holds before a sign: whatever the hour and the shade, its board (or chalk on a dark one) is so light that one can read it, and the one to be read now a little lighter. \`paint\` is how light it is painted.
@@ -580,7 +580,8 @@ void main(){
 #endif
   if(!raw&&kind==CRUMPLE&&c.r>c.g*.82) c*=mix(vec3(.51,.735,1.),vec3(1.),clamp(how.x*25.,0.,1.));
 #endif
-#if AS_ALP && !defined(HERO)
+#if AS_ALP
+  // (Also what of it sticks to his cheese.)
   float deep_=clamp((C.b-C.r)*2.4,0.,1.);
   if(alp_==A_SNOW) firn(q3,m3,P,far,deep_,n,c,how);
 #endif
@@ -699,8 +700,10 @@ void main(){
     lit+=mirrored(reflect(way,n),r,.5/how.y*10.)*tone_*how.x*(K==METAL?.45:fresnel*.8);
   }
 #endif
-#if AS_ALP && !defined(HERO)
+#if AS_ALP
   if(alp_==A_SNOW) lit=firnLit(lit,c,n,P,way,far,sun,r,deep_);
+#endif
+#if AS_ALP && !defined(HERO)
   if(alp_==A_SHADE){ lit=c*shade*.4; if(film.y>.5) cover=.5; else if(((int(gl_FragCoord.x)^int(gl_FragCoord.y))&1)==0) discard; }
   if(alp_==A_ICE){
     float body; lit=iceLit(c,n,P,way,sun,r,body);

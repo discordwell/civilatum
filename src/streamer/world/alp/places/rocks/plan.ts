@@ -8,13 +8,20 @@ export interface Track { long: number; near(x: number, z: number): { s: number; 
 export function track(points: readonly (readonly [number, number])[]): Track {
   const far = [0]
   for (let i = 1; i < points.length; i++) far.push(far[i - 1]! + Math.hypot(points[i]![0] - points[i - 1]![0], points[i]![1] - points[i - 1]![1]))
-  const long = far.at(-1)!
+  const long = far.at(-1)!, all = points.slice(1).map((_, i) => i + 1)
+  // Of a long line only the pieces round there: whoever is farther than 20 m from all of them is told that, and nothing else.
+  const cells = new Map<number, number[]>(), cell = (v: number): number => Math.floor(v / 8) + 500
+  if (all.length > 24) for (const i of all) {
+    const [a, b] = [points[i - 1]!, points[i]!]
+    for (let p = cell(Math.min(a[0], b[0]) - 20); p <= cell(Math.max(a[0], b[0]) + 20); p++) for (let q = cell(Math.min(a[1], b[1]) - 20); q <= cell(Math.max(a[1], b[1]) + 20); q++) { const k = p * 1000 + q, had = cells.get(k); if (had) had.push(i); else cells.set(k, [i]) }
+  }
+  const few = cells.size ? (x: number, z: number): readonly number[] => cells.get(cell(x) * 1000 + cell(z)) ?? [] : null
   return {
     long,
     /** `aside`: metres to the right of whoever goes along it. */
     near(x, z) {
       let out = { s: 0, aside: 0, d: Infinity }
-      for (let i = 1; i < points.length; i++) {
+      for (const i of few ? few(x, z) : all) {
         const [a, b] = [points[i - 1]!, points[i]!], [dx, dz] = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(dx, dz) || 1
         const u = ((x - a[0]) * dx + (z - a[1]) * dz) / (l * l), t = i === 1 ? Math.min(u, 1) : i === points.length - 1 ? Math.max(u, 0) : clamp(u), [ox, oz] = [x - a[0] - dx * t, z - a[1] - dz * t], d = Math.hypot(ox, oz)
         if (d < out.d) out = { s: far[i - 1]! + t * l, aside: ((z - a[1]) * dx - (x - a[0]) * dz) / l, d }
@@ -62,8 +69,11 @@ export type Ground = (x: number, z: number) => number
 export function snowOver(ground: Ground): Ground {
   const road = new Map<number, number>()
   const path = (s: number): number => { const k = Math.round(s); if (!road.has(k)) { const p = PATH.at(k); road.set(k, ground(p.x, p.z)) } return road.get(k)! }
+  const near = (x: number, z: number): boolean => (x > 92 && x < 250 && z < -262 && (x < 214 || z < -324)) || LEFT.some(([a, b]) => Math.abs(x - a) < 13 && Math.abs(z - b) < 13)
   return (x, z) => {
-    const g = ground(x, z), p = PATH.near(x, z), up = -p.aside, roof = rise(ROOF.from - 3, ROOF.from + 0.5, p.s) * (1 - rise(ROOF.to - 0.5, ROOF.to + 3, p.s))
+    const g = ground(x, z)
+    if (!near(x, z)) return g - 0.6
+    const p = PATH.near(x, z), up = -p.aside, roof = rise(ROOF.from - 3, ROOF.from + 0.5, p.s) * (1 - rise(ROOF.to - 0.5, ROOF.to + 3, p.s))
     // The drift behind the wall: how far inside of its edge one is, and how thick it is there.
     const inside = Math.min(x - WEST + 3 * hills(z / 7, 3, 4), EAST - x + 3 * hills(z / 9, 5, 5) - rise(-346, -330, z) * 6, up - mix(6.4 + 1.5 * hills(x / 8, 2, 6), -9, roof))
     const drift = g + 5.2 * rise(0, 9, inside) + 1.6 * rise(-346, -362, z)
