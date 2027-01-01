@@ -207,13 +207,13 @@ const inside = (f: Frame, p: V3): V3 => { const d = add(p, f.o, -1); return [dot
 const held = (o: V3, up: number, round = 0): Frame => turned(o, Math.PI / 2 + round, -up, 0)
 /** How far to his left the eye is. */
 const toLens = (p: LiftPose): number => (p.eye ? Math.atan2(-p.eye[2], p.eye[0]) : 0)
-/** On the side `a` of a point ahead of his foot, so far from it, and turned that way. */
-const beside = (a: number, ahead: number, high: number, far: number): Frame => held([ahead + far * Math.cos(a), high, -far * Math.sin(a)], 0.15, a)
+/** Turned `a` to his left, and on that side of a point ahead of his foot, so far from it; but no nearer than `aside` to where he looks, or it lay before his face. */
+const beside = (a: number, ahead: number, high: number, far: number, aside = 0): Frame => { const b = (Math.sign(a) || 1) * Math.max(Math.abs(a), aside); return held([ahead + far * Math.cos(b), high, -far * Math.sin(b)], 0.1, a) }
 /** What each wants, burnt into a slice of a branch, and where that is on him (alp/guest.ts): before his chest, clear of his fur and below his mouth. The hedgehog holds it out in his own hands, and has it on his quills while he rides; up there the snail's leans on his house, for his neck is behind the mouse's ear. It leans on the
  * dormouse's tail while he sleeps, and stands on his back while he rides, turned to the eye. */
 export const HANGS: Readonly<Record<Who, Pick<Guest, 'wants' | 'neck' | 'back' | 'slice' | 'hangs'>>> = {
-  snail: { wants: 'lettuce', neck: [1.2, 0.6, 0.2], back: [-0.92, 0.72, -0.1], slice: 0.27, hangs: (p) => (p.does === 'rides' ? beside(toLens(p), -0.36, 0.95, 0.62) : null) }, frog: { wants: 'pond', neck: [0.62, 0.66, 0.36], back: [-0.5, 0.77, 0.84], slice: 0.33 }, marmot: { wants: 'rocks', neck: [0.58, 1.9, 0.36], back: [-0.56, 1.5, 0.16], slice: 0.3 },
-  hedgehog: { wants: 'hedge', neck: [0.8, 0.5, 0.34], back: [-0.72, 1.6, 0.65], slice: 0.29, hangs: (p) => (p.does === 'rides' ? beside(clamp(toLens(p), -1.3, 1.3), 0, 0.5, 1.05) : held([1, 0.27, 0], 0.95)) },
+  snail: { wants: 'lettuce', neck: [1.2, 0.6, 0.2], back: [-0.92, 0.72, -0.1], slice: 0.27, hangs: (p) => (p.does === 'rides' ? beside(toLens(p), -0.36, 0.95, 0.86, 1.1) : null) }, frog: { wants: 'pond', neck: [0.62, 0.66, 0.36], back: [-0.5, 0.77, 0.84], slice: 0.33 }, marmot: { wants: 'rocks', neck: [0.58, 1.9, 0.36], back: [-0.56, 1.5, 0.16], slice: 0.3 },
+  hedgehog: { wants: 'hedge', neck: [0.8, 0.5, 0.34], back: [-0.72, 1.6, 0.65], slice: 0.29, hangs: (p) => (p.does === 'rides' ? beside(clamp(toLens(p), -1.3, 1.3), 0, 0.5, 1.2) : held([1, 0.27, 0], 0.95)) },
   dormouse: { wants: 'hollow', neck: [0.7, 0.72, 0.34], back: [-0.5, 1.36, 1.4], slice: 0.32, hangs: (p) => (p.does === 'waits' ? held([1.4, 0.3, 0.36], 0.35, -0.15) : held([-0.35, 1.56, 0], -0.1, toLens(p))) },
 }
 /** All who want to be taken somewhere. One line in the builder of the alp. */
