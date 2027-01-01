@@ -89,7 +89,7 @@ export function borrow(world: World): Loan {
  * The world in a box of any size. Whoever holds the run steps it in `frame` and hands the state back; `eye` says where one
  * looks from. What lies over the picture is drawn by `children`, with the state and the shot it was drawn from.
  */
-export function WorldView({ world, next, grown, waits, indoors, opened, frame, eye, look = {}, more, him, sound, talking = false, hear, drawn, still = false, hurry = false, rests, lever, children }: {
+export function WorldView({ world, next, grown, waits, naps, indoors, opened, frame, eye, look = {}, more, him, sound, talking = false, hear, drawn, still = false, hurry = false, rests, lever, children }: {
   /** Another one begins a new picture; the same island with more on it (land/build.ts `grown`) goes on in this one. */
   world: World
   /** That island, to be made ready while this one is shown; and it is, and may be handed in as `world`. */
@@ -97,6 +97,8 @@ export function WorldView({ world, next, grown, waits, indoors, opened, frame, e
   grown?: () => void
   /** Nothing moves until that is done: then it has nearly all of the time. */
   waits?: () => boolean
+  /** Next to nothing moves for a moment: a picture may take longer, for the sake of what has still to come. */
+  naps?: () => boolean
   /** One sees nothing of what is outside yet: the first picture does not wait for it, and `opened` is told when it is there (draw/paint.ts `warm`). */
   indoors?: () => boolean
   opened?: () => void
@@ -125,8 +127,8 @@ export function WorldView({ world, next, grown, waits, indoors, opened, frame, e
   children?: (s: State, shot: Shot, look: Look) => ReactNode
 }) {
   const box = useRef<HTMLDivElement>(null)
-  const now = useRef({ world, next, grown, waits, indoors, opened, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry, rests })
-  now.current = { world, next, grown, waits, indoors, opened, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry, rests }
+  const now = useRef({ world, next, grown, waits, naps, indoors, opened, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry, rests })
+  now.current = { world, next, grown, waits, naps, indoors, opened, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry, rests }
   const [shown, show] = useState<{ s: State; shot: Shot } | null>(null)
   const [cannot, setCannot] = useState(false)
   const throws = useThrows()
@@ -253,8 +255,9 @@ export function WorldView({ world, next, grown, waits, indoors, opened, frame, e
         last = time
         asked = false
       }
-      if (!painter.opened) opens(waits ? WAITS : Math.max(LOOKS, long * PART.looks))
-      else if (!waits) grow(Math.max(SPARE, long * PART.grows))
+      const naps = !!now.current.naps?.()
+      if (!painter.opened) opens(waits || naps ? WAITS : Math.max(LOOKS, long * PART.looks))
+      else if (!waits) grow(naps ? WAITS : Math.max(SPARE, long * PART.grows))
       // Where each picture takes longer than from one to the next there is nothing in between, and whoever paused before the rest of the world was there waited for it for good (smoke-page.mjs `pause`, 2027-01-01).
       else if (long >= STILL) grow(WAITS)
       tells()

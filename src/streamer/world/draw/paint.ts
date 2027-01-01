@@ -197,7 +197,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.alp().other(look.hour?.at ?? 0, s.tick / 60)
     k.air.turns(null)
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, { texels: dark.texels, pixel: (2 * view.high) / height, fine: 2, over: k.above.over })
-    scene(k, 'alp', set, s, view, k.small, width, height, 0, 2, { ...BEST_ALP.much, holes: true }, false, false)
+    scene(k, 'alp', set, s, view, k.small, width, height, 0, 2, { ...BEST_ALP.much, holes: true, tries: true }, false, false)
     const begin = (p: Pass): void => {
       p.use()
       dressed(k)(p)
