@@ -33,7 +33,6 @@ export const BIT = { grain: 0, clot: 1, crumb: 2, snow: 3, blade: 4, straw: 5, p
 export const MARK = { wet: 0, ring: 1 } as const
 
 export interface Thrown {
-  /** The world it began in, and the tick it is at. */
   drops: Row
   /** Water that stands up as a skin: its feet one after the other, to his left, to his right, and round wherever somebody has gone in. */
   skins: readonly [Row, Row, Row]
@@ -48,13 +47,15 @@ export const thrown = (): Thrown => ({ drops: new Row(12, 2048), skins: [new Row
 export const falls = (up: number, vy: number): number => (vy + Math.sqrt(Math.max(vy * vy + 2 * G * Math.max(up, 0), 0))) / G
 
 /** `late`: seconds until one sees it, for the skin it comes out of has to tear first. */
-export function drop(t: Thrown, tick: number, at: V3, v: V3, lives: number, size: number, own: number, kind: number = DROP.bead, late = 0): void {
+export function drop(t: Pick<Thrown, 'drops'>, tick: number, at: V3, v: V3, lives: number, size: number, own: number, kind: number = DROP.bead, late = 0): void {
   if (lives > late) t.drops.put(tick + lives * 60, at[0], at[1], at[2], tick, v[0], v[1], v[2], lives, size, late, kind, own)
 }
+/** Seconds after which nothing is left of a skin. */
+export const STANDS = 0.78
 /** One foot of a skin: how fast its rim goes out of there, and how fast all of it goes along. `goesOn`: it hangs together with the one before. */
 export function foot(t: Thrown, lane: 0 | 1 | 2, tick: number, at: V3, out: V3, along: V3, much: number, goesOn: boolean): void {
   t.links[lane] += goesOn ? 1 : 2
-  t.skins[lane].put(tick + 80, at[0], at[1], at[2], tick, out[0], out[1], out[2], much, along[0], along[1], along[2], t.links[lane])
+  t.skins[lane].put(tick + STANDS * 60, at[0], at[1], at[2], tick, out[0], out[1], out[2], much, along[0], along[1], along[2], t.links[lane])
 }
 /** `grows`: metres a second at first. */
 export function soft(t: Thrown, tick: number, at: V3, v: V3, lives: number, size: number, grows: number, thick: number, tint: RGB, own: number, kind: number = SOFT.dust): void {

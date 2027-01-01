@@ -1,17 +1,18 @@
 import { dice, mul } from '../../../deadwatch/ending/mesh'
 import type { State, World } from '../../types'
-import { thrown, type Thrown } from './thrown'
-export { Row, type Thrown } from './thrown'
 import { heard, rolls, scrapes } from './ground'
+import { thrown, type Thrown } from './thrown'
 import { crown, drips, parts, shaken, splashes } from './water'
 import { between, levelAt, stepAt, type Step } from './way'
+
+export { Row, type Thrown } from './thrown'
 
 // What answers him on the alp: water.ts what water does, ground.ts what the ground gives back (on the island that is fx/gives.ts). It lives beside the state like the eye, and is the same however many pictures somebody draws.
 
 const clamp = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x)
 /** Seconds in the water until it runs off him everywhere, and until two thirds of that have run off; ticks out of it after which he shakes his ears, and for how long. */
 const SOAKS = 0.35, RUNS_OFF = 0.9
-export const SHAKES = { after: 26, long: 26 } as const
+const SHAKES = { after: 26, long: 26 } as const
 /** Whoever has not drawn for longer than this begins anew: it would all be over anyhow. */
 const LONG = 90
 
@@ -50,7 +51,8 @@ export function throwsOn(w: World, s: State): void {
   if (!was || gone < 0 || gone > LONG || Math.hypot(p.at[0] - was.last.at[0], p.at[2] - was.last.at[2]) > 1.2 * gone + 4) return void kept.set(s, { thrown: thrown(), last: p, seen: s.tick, soaked: 0, out: 0, was: 0 })
   for (const q of between(w, was.last, p)) tick(w, s, was, q)
   for (const [i, m] of s.moments.entries()) if (m.tick > was.seen) {
-    let n = m.tick * 977 + i * 41 + s.seed
+    // Which of those of its tick it is: that is the same whenever somebody looks.
+    let n = m.tick * 977 + (i - s.moments.findIndex((o) => o.tick === m.tick)) * 41 + s.seed
     const next = (): number => dice(++n)
     if (!splashes(m)) {
       heard(was.thrown, w, s, p, m, next)

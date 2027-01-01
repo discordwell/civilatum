@@ -1,5 +1,5 @@
 // What water in the air looks like from near by (spray.ts): a skin that tears, and drops one can look through. Both show what is behind them, out of a copy of the picture, bent as water bends it; a drop has it upside down.
-import { G } from '../../fx/alp/thrown'
+import { G, STANDS } from '../../fx/alp/thrown'
 import { NEAR } from '../eye'
 import { AIR } from '../light'
 import { HEAVEN, LIGHT } from '../shade'
@@ -47,7 +47,7 @@ vec3 there(vec3 from, vec3 way){
 `
 
 /** Seconds after which a skin has holes, and after which there is nothing left of it. */
-const TEARS = { from: 0.08, gone: 0.78 }
+const TEARS = { from: 0.08, gone: STANDS }
 
 /** A piece of skin between two of its feet, from the water up to its rim. */
 export const SKIN_VERTEX = `

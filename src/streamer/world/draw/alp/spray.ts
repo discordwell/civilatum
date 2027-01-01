@@ -1,10 +1,10 @@
 // What answers him on the alp, near by and sharp: water, dust, grains, blades (fx/alp/ says what is thrown and when). It comes after everything else is in the picture, the brook too. Of each thing the card gets its beginning, once, and works out from the tick where it is.
-import { Row, thrownOf, type Thrown } from '../../fx/alp'
-import { DROP as KIND, drop, G, thrown } from '../../fx/alp/thrown'
-import { softNow } from '../../fx/memory'
 import { dice } from '../../../deadwatch/ending/mesh'
+import { Row, thrownOf, type Thrown } from '../../fx/alp'
+import { DROP as KIND, drop, G } from '../../fx/alp/thrown'
+import { softNow } from '../../fx/memory'
 import type { State, V3 } from '../../types'
-import { type View } from '../eye'
+import type { View } from '../eye'
 import { bindTexture, pass, target, type GL, type Pass, type Target } from '../gpu'
 import { rays } from '../lens'
 import type { Counted } from '../still'
@@ -90,7 +90,7 @@ export function spray(gl: GL) {
     drops: row('drops', (t) => t.drops, 12, 2048), softs: row('softs', (t) => t.softs, 16, 256), bits: row('bits', (t) => t.bits, 16, 384), marks: row('marks', (t) => t.marks, 16, 384),
   }
   /** Water that a place throws (the channel of the mill, the trough): it says anew in each picture where a handful of it is, and how large and how whole (isle/pocket/smoke.ts `splash`). Here each handful is some drops and a thread. */
-  const others = { ...thrown(), drops: new Row(12, 1024) }, handfuls = shown(gl, () => others.drops, others.drops, [4, 4, 4], corners)
+  const others = { drops: new Row(12, 1024) }, handfuls = shown(gl, () => others.drops, others.drops, [4, 4, 4], corners)
   function handful(tick: number): void {
     others.drops.clear()
     for (const p of softNow()) if (p.kind === 'water') {

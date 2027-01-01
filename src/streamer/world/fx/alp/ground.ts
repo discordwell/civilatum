@@ -105,7 +105,7 @@ export function rolls(t: Thrown, w: World, s: State, p: Step, next: Next): void 
   const strewn = of === 'straw' ? 0 : strawAt(w, p.at)
   if (strewn) for (let i = times(strewn * (0.5 * k.skid + 0.4 * k.push + 0.3 * k.bend + 0.05 * k.fast), next); i > 0; i--) throws(t, w, p, add(back(0.2), p.up, 0.08), add(add(mul(p.ahead, p.v * (0.1 + 0.35 * next())), p.right, k.out + (next() - 0.5) * 2.4), p.up, 1.2 + 2.6 * next()), 0.4 + 0.5 * next(), pick(STRAWS, next), BIT.straw, 5, next)
   // In the cellar the dust is old, and lies deep: it gets up behind him and hangs in the strip of sun.
-  if (of === 'stone' && inCellar(p.at) && next() < 0.09 * clamp(v / 3)) soft(t, p.tick, add(back(0.4 + next()), p.up, 0.1), add(add(mul(p.ahead, p.v * 0.12), p.right, (next() - 0.5) * 1.6), p.up, 0.5 + 0.7 * next()), 2.6 + 1.6 * next(), 0.18 + 0.16 * next(), 0.5, 0.2, [0.8, 0.72, 0.56], next())
+  if (of === 'stone' && inCellar(p.at) && next() < 0.2 * clamp(v / 3)) soft(t, p.tick, add(back(0.4 + next()), p.up, 0.1), add(add(mul(p.ahead, p.v * 0.12), p.right, (next() - 0.5) * 1.6), p.up, 0.5 + 0.7 * next()), 2.6 + 1.6 * next(), 0.18 + 0.2 * next(), 0.55, 0.34, [0.8, 0.72, 0.56], next())
   if (of === 'grass') grass(t, w, s, p, k, foot, next)
   if (of === 'iron' && v > 5) for (let i = times(0.9 * clamp((v - 5) / 5) + k.skid, next); i > 0; i--) spark(t, p, add(back(0.1), p.up, 0.04), 1, next)
   // The low edge scrapes, the more the nearer he is to going over: that is the cheese itself.
