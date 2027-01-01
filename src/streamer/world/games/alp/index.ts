@@ -1,6 +1,5 @@
 import { lightAt } from '../../alp/hours'
 import { stillness } from '../../alp/now'
-import '../../alp/hats'
 import { alp } from '../../alp/map'
 import { himself } from '../../land/stage'
 import type { Game, State } from '../../types'
@@ -34,8 +33,8 @@ export const game: Game<Rules> = {
   draw: (_r, sink, s, w, shot) => air.draw(sink, s, w, shot),
   hero(r, sink, s, w, shot) { if (!r.first || !wake.hero(r.first, sink, s, w, shot)) himself(sink, w, s, shot, 'alp') },
   look: (r) => ({ style: 'alp', hour: lightAt(r.hour) }),
-  // The tune gets richer with each bell; while the great one sounds nobody plays.
-  hear: (r, s) => ({ rich: r.eve && r.eve.is !== 'calls' ? 1 : (r.bells.length / 12) ** 0.8, ...(stillness(s) !== null && { hush: true }) }),
+  // With every bell one more plays (noise/alp/band.ts); while the great one sounds nobody does.
+  hear: (r, s) => ({ band: 'alp', bells: r.eve && r.eve.is !== 'calls' ? 12 : r.bells.length, ...(stillness(s) !== null && { hush: true }) }),
   goal: (r, _s) => ({ have: r.bells.length, need: Math.max(12, r.bells.length), done: false, unit: 'bells' }),
   showing: () => [],
 }

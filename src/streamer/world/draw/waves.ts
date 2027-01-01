@@ -194,7 +194,7 @@ void main(){
   vec2 s=vec2(dot(P.xz,along_)-time*fast,dot(P.xz,vec2(-along_.y,along_.x)));
   float streak=fast>.02?smoothstep(.62,1.,blots(s*vec2(.04,.27)).b*.75+.25*lace)*.5*(1.-smoothstep(20.,90.,far)*.7):0.;
 #if AS_ALP
-  streak*=.3;
+  streak*=.12;
 #endif
   white=max(white,max(crest,streak));
   white=max(white,wet_*smoothstep(.35,.9,ring*1.6+.6*(lace-.5))*.8);

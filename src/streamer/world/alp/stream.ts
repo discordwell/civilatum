@@ -10,7 +10,7 @@ const at = (x: number, z: number, y: number, wide: number, deep: number): Point 
 /** From the spring to the lip of the fall; and from the pool under it to the edge, where it goes out into the air. */
 export const SPRING: readonly Point[] = [
   // The spring.
-  at(189, -308, 100.1, 4.4, 1.1), at(189, -297, 100, 5.4, 1.4), at(187, -284, 99.7, 3.2, 0.8), at(185, -271, 99.3, 3, 0.7), at(183.4, -260, 99, 3.2, 0.55), at(182.8, -253.6, 98.8, 3.4, 0.45),
+  at(189, -308, 100.1, 4.4, 1.1), at(189, -297, 100, 5.4, 1.4), at(187, -284, 99.7, 3.2, 0.8), at(185, -271, 99.3, 3, 0.7), at(183.4, -260, 99, 3.8, 0.55), at(182.8, -253.6, 98.8, 4.4, 0.45),
 ]
 export const RUN: readonly Point[] = [
   // The pool under the fall, and out of it.
@@ -121,15 +121,21 @@ export const WALL = { from: 5.8, hollow: 3.4, to: 11.8 } as const
 /** How much of a wall stands at that angle round the pool: 1 behind the fall, 0 where one comes in. */
 export function walled(x: number, z: number): number {
   const a = ((Math.atan2(z - POOL.z, x - POOL.x) * 180) / Math.PI + 360) % 360, b = a < 90 ? a + 360 : a
-  return rise(POOL.from, POOL.from + 40, b) * (1 - rise(POOL.to - 40, POOL.to, b))
+  return rise(POOL.from, POOL.from + 22, b) * (1 - rise(POOL.to - 22, POOL.to, b))
 }
 
 /** The bed of one of the two lines in the land: gravel in the pools, a bank a hand high, and from there up to where the land was, in the gorge steeper than below. */
 function dug({ d, aside, y, even, wide, deep }: Brook, x: number, z: number, land: number): number {
   if (d > wide + 32) return land
   // To the west the shore is of gravel and shelves: there whoever has fallen in is washed up. To the east it is a bank.
-  const shelves = aside < 0 ? 1 : 0.2, foot = mix(0.3, 0.14, shelves), under = y - deep * (1 - mix(0.72, 1, shelves) * rise(wide * foot, wide * mix(0.96, 1.02, shelves), d)) + hills(x / 3.1, z / 3.1, 12) * 0.14 * Math.min(1, deep)
-  if (d < wide) return mix(under, y + 0.35, rise(wide * mix(0.86, 0.8, shelves), wide * 1.02, d))
+  const rough = hills(x / 3.1, z / 3.1, 12) * 0.14 * Math.min(1, deep)
+  if (aside < 0 && d < wide * 1.02) {
+    // So flat that he stands where he touches it, and does not roll back in.
+    const flat = Math.min(0.85, deep * 0.8), from = wide * 0.5, gone = clamp((d - from) / (wide * 1.02 - from))
+    return y - mix(mix(deep, flat, rise(wide * 0.1, from, d)), -0.3, gone) + rough * (1 - gone)
+  }
+  const under = y - deep * (1 - 0.78 * rise(wide * 0.27, wide * 0.97, d)) + rough
+  if (d < wide) return mix(under, y + 0.35, rise(wide * 0.85, wide * 1.02, d))
   // Beside the water the bank goes down its steps with it; a few metres off it is a slope.
   const over = land - even, far = over > 0 ? mix(30, 18, clamp(over / 9)) : 26, bank = mix(y + 0.35, even + 0.7, rise(wide + 0.5, wide + 7, d))
   return mix(bank, land, rise(wide + 1, wide + far, d))
@@ -154,7 +160,7 @@ export function bed(x: number, z: number, land: number): number {
   if (far > POOL.r + 28 || z > POOL.z + 16) return below
   // Behind the fall the rock goes straight up (places/brook/rocks.ts `wall`): the land stays back behind it, and to both sides runs out in the slope.
   const w = walled(x, z), deep = WALL.from + WALL.hollow * Math.exp(-(((x - POOL.x) / 7.5) ** 2))
-  const low = far < POOL.r ? mix(POOL.y - 4.2, POOL.y - 0.4, rise(POOL.r * 0.35, POOL.r, far)) : mix(POOL.y + 0.4, top, rise(POOL.r + mix(0.5, deep, w), POOL.r + mix(27, deep + 2.6, w), far))
+  const west = rise(-2, 5, POOL.x - x), low = far < POOL.r ? mix(mix(POOL.y - 4.2, POOL.y - mix(0.4, 0.8, west), rise(POOL.r * 0.3, POOL.r * mix(1, 0.72, west), far)), POOL.y - mix(0.4, -0.2, west), clamp((far - POOL.r * 0.72) / (POOL.r * 0.28)) * west) : mix(POOL.y + 0.4, top, rise(POOL.r + mix(0.5, deep, w), POOL.r + mix(27, deep + 2.6, w), far))
   return mix(low, below, rise(POOL.z + 4, POOL.z + 16, z))
 }
 

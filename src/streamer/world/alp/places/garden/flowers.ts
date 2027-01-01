@@ -7,11 +7,11 @@ import { leaf, stalk } from './leaves'
 // Sunflowers: palms, thirty metres high. The stalk with its leaves stands; the head is a thing of its own, for it turns.
 
 const GREEN: RGB = [0.28, 0.44, 0.15], STEM: RGB = [0.42, 0.52, 0.22], GOLD: RGB = [0.82, 0.52, 0.03], DEEP: RGB = [0.76, 0.36, 0.02]
-/** Where its head sits on it: at the top, a little towards +x. */
-export const crownOf = (high: number): V3 => [0.9, high, 0]
+/** Where its head sits on it: at the top. */
+export const crownOf = (high: number): V3 => [0, high, 0]
 export function sunStalk(s: Sink, near: 0 | 1 | 2, seed: number, high: number): void {
   const top = crownOf(high), way = (u: number): V3 => [0.5 * Math.sin(u * 3 + seed) * u * (1 - u) * 2, high * u * 0.985, 0.6 * Math.sin(u * 2.4 + seed * 2) * u * (1 - u) * 2]
-  stalk(s, [way(-0.02), way(0.2), way(0.4), way(0.6), way(0.8), way(0.93), [0.1, high * 0.975, 0], [0.42, high + 0.12, 0], top], (u) => mix(0.46, 0.26, u) + 0.05 * rise(0.92, 1, u), (u) => mix3(STEM, [0.5, 0.58, 0.28], u), { round: [12, 7, 4][near]!, bits: near ? 1 : 3, sway: (u) => 0.5 * u ** 3 })
+  stalk(s, [way(-0.02), way(0.2), way(0.4), way(0.6), way(0.8), way(0.93), [0, high * 0.98, 0], top], (u) => mix(0.46, 0.26, u) + 0.05 * rise(0.92, 1, u), (u) => mix3(STEM, [0.5, 0.58, 0.28], u), { round: [12, 7, 4][near]!, bits: near ? 1 : 3, sway: (u) => 0.5 * u ** 3 })
   const N = near === 2 ? 7 : 10
   for (let i = 0; i < N; i++) {
     const u = 0.16 + 0.76 * (i / N) + 0.02 * dice(seed + i), a = i * 2.2 + seed, o = way(u), big = 1.15 - 0.55 * u, out = 1.7 * big, own = seed * 9 + i, c = mix3(GREEN, [0.42, 0.56, 0.2], 0.6 * dice(own)), sway = 0.5 * u ** 3 + 0.12

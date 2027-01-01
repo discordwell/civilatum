@@ -19,6 +19,7 @@ const HOW: Readonly<Record<Kind, readonly [thin: number, wax: number, wet: numbe
   lettuce: [1, 0.3, 0.5, 0], cabbage: [0.4, 0.22, 0.42, 0], pumpkin: [0.85, 0.06, 0.14, 0.9], bean: [0.95, 0.1, 0.16, 0.2], jagged: [0.75, 0.16, 0.3, 0.5], broad: [0.8, 0.06, 0.12, 0.8], feather: [0.9, 0.1, 0.2, 0.2],
   petal: [0.95, 0.1, 0.1, 0], blossom: [0.9, 0.14, 0.05, 0.1], trumpet: [0.95, 0.12, 0.2, 0.3],
   stalk: [0.3, 0.1, 0.12, 1], berry: [0.35, 1, 0.34, 0], gourd: [0.06, 0.5, 0.2, 0], root: [0.12, 0.3, 0.2, 0], heart: [0, 0.03, 0, 0.3], pod: [0.6, 0.2, 0.12, 0.5], drop: [1, 1, 0, 0], husk: [0.5, 0.5, 0.05, 0.1], earth: [0, 0.03, 0, 0],
+  felt: [0.12, 0.02, 0, 1], sacking: [0.25, 0.03, 0, 0.7], plume: [0.1, 0.42, 0, 0.35], tin: [0, 1, 0.3, 0],
 }
 const table = (of: (k: Kind) => readonly number[], wide: number): string => `vec${wide}[${names.length}](${names.map((k) => `vec${wide}(${of(k).map((v) => v.toFixed(3)).join()})`).join()})`
 
@@ -227,6 +228,39 @@ void grown(){
     float stone_=step(.9,bits.z)*(1.-smoothstep(.07,.085+px*2.,length(bo*vec2(1.,1.3))))*near_;
     c=mix(c,vec3(.5,.47,.43)*(.8+.4*bits.x),stone_);
   }
+  if(kind==FELT_){
+    // An old coat: threads over and under each other, worn thin and pale where it is rubbed, with fluff on it.
+    vec2 w=q*vec2(23.,21.); float s=1.-smoothstep(.2,.5,max(fwidth(w.x),fwidth(w.y)));
+    vec2 f=fract(w)-.5; float over=step(.5,fract((floor(w.x)+floor(w.y))*.5));
+    float h=mix(1.-3.6*f.y*f.y,1.-3.6*f.x*f.x,over);
+    c*=mix(1.,.72+.4*h,s);
+    tilt=(over>.5?vec2(-f.x,0.):vec2(0.,-f.y))*.7*s+hilly(q/1.3,vec3(1.,0.,0.)).xy/1.3*.1;
+    c*=.82+.36*a.r;
+    c=mix(c,vec3(bright(c))*vec3(1.5,1.4,1.2)+.02,smoothstep(.5,.75,a.g*.7+b.b*.4)*.6);
+  }else if(kind==SACKING_){
+    vec2 w=q*4.2; float s=1.-smoothstep(.2,.5,max(fwidth(w.x),fwidth(w.y)));
+    vec2 f=fract(w+vec2((b.r-.5)*.3,(b.g-.5)*.3))-.5; float over=step(.5,fract((floor(w.x)+floor(w.y))*.5)), gap=smoothstep(.36,.48,max(abs(f.x),abs(f.y))*step(.36,min(abs(f.x),abs(f.y))));
+    c*=mix(1.,(.75+.35*(over>.5?1.-3.*f.x*f.x:1.-3.*f.y*f.y))*(1.-.6*gap),s);
+    tilt=(over>.5?vec2(-f.x,0.):vec2(0.,-f.y))*1.3*s;
+    c*=.8+.4*a.g;
+  }else if(kind==PLUME_){
+    // A feather: its shaft, and the barbs that leave it, with a gap here and there; blue and green lie on its black.
+    float a_=abs(uv.x), s=(uv.y*2.4-a_*.55)*26., w=fwidth(s), f=cos(s*6.2832)*(1.-smoothstep(.2,.6,w));
+    float shaft=1.-smoothstep(.02,.07,a_);
+    c*=1.+.22*f;
+    c=mix(c,c*2.2+.015,shaft*.7);
+    c+=vec3(.02,.05,.13)*pow(1.-max(dot(-way,n),0.),2.);
+    tilt.y=.12*sin(s*6.2832)*(1.-smoothstep(.2,.6,w));
+  }else if(kind==TIN_){
+    // Zinc that has stood in the rain for thirty years: flowers of crystal, white bloom, and rust that has begun at the seams.
+    vec4 z0=rolled(floor(q*1.7+vec2(a.r,a.g)*2.4));
+    c*=.86+.26*z0.x*(1.-smoothstep(.1,.4,px*1.7))+.1*(b.r-.5);
+    float bloom_=smoothstep(.52,.72,a.b+.2*(b.g-.5)), rust=smoothstep(.6,.74,.55*a.g+.45*b.b+.42*pow(abs(uv.y*2.-1.),9.)+.1*(d_.r-.5));
+    c=mix(c,vec3(.62,.63,.62),bloom_*.5);
+    c=mix(c,mix(vec3(.36,.17,.07),vec3(.52,.29,.12),d_.g),rust);
+    wax*=(1.-.8*rust)*(1.-.5*bloom_);
+    tilt=hilly(q/2.7+own_*3.,vec3(0.,1.,0.)).xy/2.7*.16+hilly(q/.31,vec3(1.,0.,0.)).xy/.31*.02*rust*near_;
+  }
   bool drop_=kind==DROP_;
   if(near_>0.&&!drop_) n=normalize(n-(Tu*tilt.x+Tv*tilt.y+ground_)*near_);
   vec3 l=lin(c);
@@ -257,9 +291,9 @@ void grown(){
     lit=glow*sun*(front+back+vec3(wax*(.55*pow(hn,26.)+1.6*pow(hn,160.)*fine_)*(.3+.7*fresnel)));
     vec3 sky=shade*(.62+.38*n.y)*open_+r.rgb;
     lit+=l*(sky+(glow*.12*sun+shade*.1)*vec3(.5,.62,.2)*open_*step(.5,thin))+gone*thin*shade*.24*open_;
-    lit+=mirrored(reflect(way,n),r,.25)*wax*.5*fresnel*open_;
+    lit+=mirrored(reflect(way,n),r,.25)*wax*(kind==TIN_?.42+.5*fresnel:.5*fresnel)*(kind==TIN_?l*1.5:vec3(1.))*open_;
     // Hairs along its edge hold the light, most of all against the sun.
-    lit+=(l*.6+.05)*how.w*pow(e,3.)*(shade*.5*open_+glow*sun*(.25+1.9*i2*i2));
+    lit+=(l*.6+(kind==FELT_||kind==SACKING_?.11:.05))*how.w*pow(e,3.)*(shade*.5*open_+glow*sun*(.25+1.9*i2*i2));
     if(kind==BERRY_||kind==ROOT_||kind==GOURD_){
       // Juice: at its edge, where it is thin, the sun behind it comes through.
       float past=sunbeam(P+key*1.6,key);
