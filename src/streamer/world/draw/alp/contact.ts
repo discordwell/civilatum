@@ -1,6 +1,6 @@
 // The soft dark where two things meet, on the alp: the foot of a stone in the turf, the joint between two boards, under a leaf, where his soles are on the rind. It is found in the picture itself, out of how far off each point
 // is: in a few directions one looks how high what lies round about stands over the face of a point, and how much of the sky is left between. What lies within a hand counts most, what lies within a metre a little. It takes
-// from the light of the sky and from what comes back, and hardly from the sun: where that falls, a dark foot is a stain. The passes it goes along with are those of film.ts (CORNERS, EVEN, SOFT, the first half of the film).
+// from the light of the sky and from what comes back, and less where the sun falls: there a foot as dark as in the shade is a stain. The passes it goes along with are those of film.ts (CORNERS, EVEN, SOFT, the first half of the film).
 import { ALP } from './block'
 
 const f = (n: number): string => (Number.isInteger(n) ? `${n}.` : `${n}`)
@@ -14,7 +14,7 @@ const HAND = { near: 0.03, far: 0.21, power: 3 }, ROUND = { near: 0.3, far: 1.2,
 const WIDENS = 9
 /** How much blades count that stand before a blade: grass is nothing but edges, and would turn to soot. A stone among them, or his wheel, counts whole: that is its foot in the turf. */
 const BLADES = 0.5
-/** How much of what the sun gives is spared. All of it, and what stands in the sun has no foot; nothing, and it has a stain. */
+/** How much weaker it is in full sun. By 0.45, and nothing that stood in the sun had a foot (2027-01-01). */
 const SUN = 0.25
 /** Metres: from here on it goes, and there it has gone. */
 const GOES = [50, 90] as const
