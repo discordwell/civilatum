@@ -304,6 +304,17 @@ What stands still on the alp is drawn family by family: timber, stone, earth, th
 - `draw/still.ts` puts the triangles of every block and every prop in that order as they go to the card, and each corner there only once (`welded`, gpu.ts). One program draws the copies of a family and what of it stands there once (`BOTH`, `NO_COPY`).
 - Whether a change is the same picture: `near-places` before and after, point by point. These were: 0.002 of 255 at the most.
 
+### What nobody sees is not drawn (`draw/hidden.ts`)
+
+Triangles are what a picture costs, far more than its points: on the owner's card a million of them are about 5 ms, and a picture with a thirtieth of its points still takes two thirds of the time (2027-01-01). `world.cost().parts` says how many there are of what.
+Each picture of the alp leaves a small map behind, how far one sees at the most in each of 160 by 100 cells. It comes back from the card one or two pictures later, nobody waits for it, and whoever lies behind it with the whole ball or box he is in is left out of the next picture: half of what stands in the hen house, a third on the roof, two fifths on the high meadow. Blocks, copies, trees and the floor of the wood ask for it (`Hides`); what moves does not, and no shadow either.
+- Nothing disappears that could be seen: a cell counts with the farthest of its points, and round about so much more has to be closed as the eye has gone since. After a jump, and for a film or a photograph, everything is drawn.
+- **Water, glass and mist come after the map:** what lies in a brook is seen through it. Whoever draws something one can look through does it after `hidden.looks`, or without writing down its depth.
+
+### The sun in the cellar (`draw/alp/shaft.ts`)
+
+What light hangs in the air of the cellar is worked out from where the leaf of the door stands (`gapOf` in `places/yard/door.ts`, `Look.gap`), and no shadow is asked: a shadow kept for what stands still does not know the leaf, and a cloud of gold had hung before it. The same numbers light the dust (`motes.ts`) and stand as the bright gap in whatever is metal there (`out_`).
+
 ### No program of the alp carries the island
 
 Somebody who opens the finished game for the first time waits in the dark until his card has compiled its programs, and stands still at the first drawing with each. That goes with how long a program is **once everything is written out where it is called**: a function that is asked in eleven places stands there eleven times. So (2027-01-01):
