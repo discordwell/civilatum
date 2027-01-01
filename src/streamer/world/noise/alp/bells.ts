@@ -57,7 +57,7 @@ export const great = (): Wave => kept('alp.bell.great', () => {
   const modes: Mode[] = []
   for (const [i, [times, t, gain, beats]] of tones(GREAT + 4).entries()) {
     const own = f * times * 2 ** ((dice() - 0.5) * (i < 5 ? 8 : 30) / 1200), apart = beats * 0.55
-    const long = t * (i === 0 ? 2.3 : i < 5 ? 2.1 : 1.8)
+    const long = t * (i === 0 ? 4.2 : i < 5 ? 3.4 : 2.1)
     modes.push([own - apart / 2, long, gain * (i === 0 ? 2.6 : i === 1 ? 1.5 : 1)], [own + apart / 2, long * 0.93, gain * (i < 2 ? 0.75 : 0.6)])
   }
   for (let i = 0; i < 30; i++) { const hz = 1500 * 4 ** ((i + dice()) / 30); modes.push([hz, (0.3 + 0.7 * dice()) * (2000 / hz) ** 0.9, 0.34 * (0.4 + dice())]) }
@@ -70,7 +70,7 @@ export const great = (): Wave => kept('alp.bell.great', () => {
   const peakOf = Math.max(...out.subarray(0, 2 * RATE).map(Math.abs))
   add(out, swell, 0, 0.42 * peakOf)
   add(out, shape(pass(hiss(HEAVES + 0.3, dice), 'low', 150), (t) => { const u = t / HEAVES; return u < 1 ? u ** 3 : Math.exp(-(t - HEAVES) * 16) }), 0, 1.1 * peakOf)
-  return ends(level(shape(out, (t) => Math.min(1, (sec - t) / 7)), -18.5, 0.66), 0.01, 0.4)
+  return ends(level(shape(out, (t) => Math.min(1, (sec - t) / 5)), -18.5, 0.66), 0.01, 0.4)
 })
 
 /** Bells of other people's cows, on other alps: small, forged and not cast, so they clank before they ring. `n` from 0 to 4. */

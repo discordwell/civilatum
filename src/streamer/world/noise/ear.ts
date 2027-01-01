@@ -8,7 +8,7 @@ import { alpBand, alpEar, groundUnder, placed } from './alp'
 import type { Band, Mood } from './band'
 import { beeper, beeps, blipOf } from './beeps'
 import { creature } from './cast'
-import { crank } from './crank'
+import { ALP, crank } from './crank'
 import { level, pass, push, type Wave } from './dsp'
 import { engine } from './engines'
 import { thunkOn, type Under } from './floors'
@@ -281,7 +281,7 @@ export function ears() {
           if (m.kind === 'knock' || m.kind === 'bump') crowd = Math.min(12, crowd * 0.86 ** (m.tick - bumped) + 1), (bumped = m.tick)
           const less = m.kind === 'knock' || m.kind === 'bump' ? 1 / (1 + 0.3 * (crowd - 1)) : 1
           if (alp && m.kind in alp.RUNG) {
-            if (alp.ring(m, here(m.at, m.what === 'great' ? 4 : 2), at(m.tick))) it.band.it?.great?.(at(m.tick))
+            if (alp.ring(m, here(m.at, m.what === 'great' ? 4 : 2), at(m.tick))) it.band.it?.great?.(m.tick)
             continue
           }
           for (const h of [...(alp?.heard(m, mem, look.hour?.at ?? 0, at(m.tick)) ?? heardOf(m, s, mem, honk, under)), ...(ride.kind === 'wheel' ? hatsOn(m.kind, s.hats, mem.take) : [])]) {
@@ -303,6 +303,7 @@ export function ears() {
         if (w.map.id.startsWith('island')) it.air.breathe(s, mood, t, dt)
         if (w.solid && s.tick >= looked) (looked = s.tick + 12), it.mx.space((roof = below ? 0 : roofOver(w, ride.at)), t)
         if (w.solid) alp?.air.breathe(s, w, look, roof, t, dt)
+        alp?.again(s.tick, t)
         if (w.map.sea !== null && w.map.id.startsWith('island') && s.place !== 'under') it.always.shore(shoreAt(ride.at, w.map.sea), t)
       }
       // They are told in time what the beat is on which they come back in.
@@ -467,7 +468,7 @@ export function ears() {
       const came = it.band.id
       it.band = { id, it: made[id]() }
       // On the alp the tune stands still when the wheel does.
-      if (id === 'alp') wheels = crank(0)
+      if (id === 'alp') wheels = crank(ALP)
       else if (came === 'alp') wheels = crank()
       else wheels.stop()
       turned = null

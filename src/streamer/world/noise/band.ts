@@ -58,8 +58,8 @@ export interface Band {
   look?(t: number, m: Mood): void
   /** Saved, arrived, found: everybody at once. */
   glad?(t: number): void
-  /** The great bell of the alp has rung. */
-  great?(t: number): void
+  /** The great bell of the alp has rung, in that tick. */
+  great?(tick: number): void
   /** He is down: whatever it does about that. */
   fall?(t: number): void
   /** Not a sound more. */

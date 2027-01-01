@@ -22,9 +22,14 @@ interface Trip { sec: number; /** Where he is at first; left out, where the game
 const stands: Keys = () => ({})
 /** He rolls, and stands, and rolls: up to these seconds, alternately. */
 const stops = (...at: number[]): Keys => { const auto = pilot(); return (w, s) => (at.filter((x) => s.tick / 60 >= x).length % 2 ? {} : auto(w, s)) }
+/** Where one stands when one rings the great bell. */
+function beside(w: World): Spot {
+  const [x, y, z] = bellsOf(w).find((a) => a.bell.id === GREAT)!.at, side = x - 4
+  return { at: [side, w.solid.under(side, y, z)!.y, z], yaw: 0 }
+}
 /** The game as it is played, tick for tick (../takes.ts, `played`), from anywhere. */
 function trip(o: Out, { sec, at, hour = 0, bells = 0, keys = pilot(), each, seed = 5 }: Trip): Told {
-  const w = alp(), from: Spot | undefined = typeof at === 'string' ? w.spots[at]! : at && { at: [at[0], w.solid.under(at[0], 400, at[1])!.y, at[1]], yaw: at[2] }, s = create(w, { ride: 'wheel', seed, ...(from && { at: from }) })
+  const w = alp(), from: Spot | undefined = at === 'great' ? beside(w) : typeof at === 'string' ? w.spots[at]! : at && { at: [at[0], w.solid.under(at[0], 400, at[1])!.y, at[1]], yaw: at[2] }, s = create(w, { ride: 'wheel', seed, ...(from && { at: from }) })
   const r = game.begin(s, w, 0, at && { bells: TWELVE.slice(0, bells), hour })
   s.game = r
   return run(o, w, s, 0.05, (i) => {
@@ -53,7 +58,7 @@ export const ALP_TAKES: readonly AlpTake[] = [
   { name: 'alp.wood', sec: 45, draw: (o) => trip(o, { sec: 44, at: [-120, -177, Math.PI], bells: 4, hour: 0.35, keys: stops(12, 34) }) },
   { name: 'alp.three', sec: 26, draw: (o) => trip(o, { sec: 25, at: 'edge.view', bells: 3, hour: 0.1, keys: stands, each: (s, w, t) => { calm(s); for (const [n, when] of [[0, 2], [3, 9], [5, 16]] as const) if (once(t, when)) ring(s, w, n) } }) },
   { name: 'alp.twelve', sec: 28, draw: (o) => trip(o, { sec: 27, at: 'edge.view', bells: 3, hour: 0.66, keys: stands, each: (s, w, t) => { calm(s); for (let n = 0; n < 12; n++) if (once(t, 1.5 + n * 1.15)) ring(s, w, [0, 2, 3, 1, 5, 6, 4, 9, 7, 8, 10, 11][n]!) } }) },
-  { name: 'alp.great', sec: 104, draw: (o) => trip(o, { sec: 103, at: 'alp.needle', hour: 0.7, bells: 12, keys: stands, each: (s, w, t) => { const g = bellsOf(w).find((a) => a.bell.id === GREAT); if (g && once(t, 3)) say(s, 'bell', 4, middleOf(s, g.bell), g.bell.note, GREAT) } }) },
+  { name: 'alp.great', sec: 104, draw: (o) => trip(o, { sec: 103, at: 'great', hour: 0.7, bells: 12, keys: stands, each: (s, w, t) => { const g = bellsOf(w).find((a) => a.bell.id === GREAT); if (g && once(t, 3)) say(s, 'bell', 4, middleOf(s, g.bell), g.bell.note, GREAT) } }) },
   { name: 'alp.evening', sec: 60, draw: (o) => trip(o, { sec: 59, at: [-104, 156, 0.2], hour: 0.62, bells: 10, keys: stops(15, 47) }) },
   // ---- and for whoever listens closely: each place, standing; each hour; the tune with so many; each floor; each voice
   ...([['edge', 0, 214], ['garden', 158, 100], ['hens', -152, 116], ['fall', 184, -214], ['brook', 176, -168], ['mill', 196, -30], ['tree', -160, -10], ['meadow', -20, -180], ['rocks', 120, -296], ['trunks', -190, -190], ['shade', -70, -30], ['greg', -40, -206], ['cat', 6, 58]] as const).map(([id, x, z]): AlpTake => ({ name: `alp.at.${id}`, sec: 31, draw: (o) => trip(o, { sec: 30, at: [x, z, Math.PI / 2], hour: 0.35, keys: stands }) })),

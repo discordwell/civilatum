@@ -9,7 +9,7 @@ import { COCK_AT, HOUSE, RIDGE, ROOF } from './plan'
 // The cock on the ridge. It is his. He makes no room; but when he crows he does it with his whole body, on the tips of his toes and with his eyes shut, and then there is a way between his legs. (A stand-in for the one of alp/folk/hens.ts.)
 
 /** In seconds: he breathes in, he crows, he comes down again and looks where the other one has got to. */
-const T = { in: 0.55, crow: 2.5, down: 0.5, again: 4.2 } as const
+const T = { in: 0.55, crow: 2.5, down: 0.5, again: 4.2, rests: 26 } as const
 export interface CockMe { crows: number; next: number; rise: number; turn: number; hello: number; under: number }
 export const COCK_ID = 'hens.cock'
 const FOOT: V3 = [COCK_AT.x, ROOF.ridge + RIDGE + 0.02, HOUSE.z]
@@ -23,7 +23,7 @@ export const cock: Actor<CockMe> = {
   begin: () => ({ crows: 0, next: 400, rise: 0, turn: 0, hello: 0, under: 0 }),
   step(me, s) {
     const [x, y, z] = s.ride.at, up = y > ROOF.ridge - 3 && Math.abs(z - HOUSE.z) < 6, far = Math.abs(x - FOOT[0]), t = since(me, s)
-    if (t > T.in + T.crow + T.down) { me.crows = 0; me.next = s.tick + T.again * 60 }
+    if (t > T.in + T.crow + T.down) { me.crows = 0; me.next = s.tick + (up && far < 40 ? T.again : T.rests) * 60 }
     // The sun has come up; a bell has rung; or somebody stands before him, and that is a morning too.
     const rang = lastSaid(s, 'bell')
     if (up && far < 16 && !me.hello) { me.hello = s.tick; me.next = Math.min(me.next, s.tick + 75) }

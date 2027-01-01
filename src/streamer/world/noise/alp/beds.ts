@@ -112,8 +112,8 @@ const BEDS = {
   } },
   /** Twenty-four metres down into a round pool: thunder one feels in the wheel, a roar, and spray that hangs over both. */
   fall: { loud: -29, make: (d) => {
-    const sec = 10, beat = hills(d, sec, 47), slow = hills(d, sec, 9), deep = band(d, sec, 42, 150), roar = band(d, sec, 170, 1500), spray = spatter(d, sec, 700, 6500, 9000), out = bubbles(d, sec, 900, 300, 1900)
-    for (let i = 0; i < out.length; i++) { const t = i / RATE, b = beat(t), s = slow(t); out[i] = out[i]! * 0.3 + deep[i]! * 2 * (0.4 + b * b) + roar[i]! * 0.7 * (0.7 + 0.3 * s + 0.3 * b) + spray[i]! * 0.02 * (0.75 + 0.5 * s) }
+    const sec = 10, beat = hills(d, sec, 47), slow = hills(d, sec, 9), veil = hills(d, sec, 4), deep = band(d, sec, 42, 150), roar = band(d, sec, 170, 1500), spray = spatter(d, sec, 700, 6500, 9000), out = bubbles(d, sec, 900, 300, 1900)
+    for (let i = 0; i < out.length; i++) { const t = i / RATE, b = beat(t), s = slow(t), v = 0.5 + 0.8 * veil(t); out[i] = (out[i]! * 0.3 + roar[i]! * 0.7 * (0.55 + 0.45 * s + 0.35 * b) + spray[i]! * 0.02 * (0.6 + 0.8 * s)) * v + deep[i]! * 2.2 * (0.25 + b * b) * (0.6 + 0.5 * v) }
     return out
   } },
   /** A wooden pipe pours into a trough that is full to the rim: one stream, as thick as an arm, and under it a hollow. */
@@ -135,13 +135,18 @@ const BEDS = {
     }
     return out
   } },
-  /** By night they are others: slower, lower, each on his own note, and behind them some who do not chirp but purr. */
+  /** By night they are others: slower, lower, each on his own note. */
   night: { loud: -37, make: (d) => {
     const sec = 13, out = wave(sec)
     for (let c = 0; c < 9; c++) {
       const hz = 3500 + 900 * d(), each = 0.62 + 0.6 * d(), far = 0.12 + 0.88 * d() ** 2.6, one = [4, 5, 4].map((n) => chirp(d, hz * (0.995 + 0.01 * d()), n, 0.042 + 0.006 * d(), 0.026)), rest = hills(d, sec, 5)
       for (let t = d() * each, i = 0; t < sec - 0.02; t += each * (0.95 + 0.1 * d()), i++) if (rest(t) > 0.22) add(out, one[i % 3]!, t, far * (0.8 + 0.4 * d()), true)
     }
+    return out
+  } },
+  /** And those who do not chirp but purr. They have a loop of their own, of another length: two that go round together never meet the same way twice in a night. */
+  trills: { loud: -42, make: (d) => {
+    const sec = 9.1, out = wave(sec)
     for (let c = 0; c < 4; c++) {
       const hz = 2350 + 700 * d(), far = 0.06 + 0.2 * d() ** 2, long = 0.8 + 1.4 * d(), beat = 41 + 9 * d(), w = pass(hiss(long, d), 'band', hz, 34)
       for (let i = 0; i < w.length; i++) { const t = i / RATE; w[i]! *= 5 * (0.5 - 0.5 * Math.cos(TAU * beat * t)) * hump(t / long) ** 0.35 }
