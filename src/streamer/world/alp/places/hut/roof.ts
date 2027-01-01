@@ -152,7 +152,7 @@ function* ridge(site: Site): Generator<void, void, void> {
   }, { seen: 200 })
   yield
   // At its very end over the yard a block is pinned across it: from there one looks, and does not go on.
-  site.draw((s) => { hewn(s, turned([0, y + 0.42, south - 0.9], 0), { half: [1.15, 0.42, 0.42], c: each(SILVER, 9), seed: 9, e: 0.16 }) }, { solid: true, floor: 'wood', seen: 500 })
+  site.draw((s) => { hewn(s, turned([0, y + 0.42, south - 0.38], 0), { half: [1.15, 0.42, 0.42], c: each(SILVER, 9), seed: 9, e: 0.16 }) }, { solid: true, floor: 'wood', seen: 500 })
   // The boards the roofers stand on: they lie across it, on two trestles, and none is as long as the next.
   const { west, east, north: from, south: to } = DECK, wide = (east - west) / 2, mid = (east + west) / 2
   const boards = Math.round((to - from) / 3)
