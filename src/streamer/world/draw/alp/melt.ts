@@ -33,8 +33,10 @@ vec4 molten(vec3 p, vec3 n, vec3 x, vec3 z, vec2 q, vec2 large, float up_, float
   // (#9A7338 at its edge and #E0AC48 in its middle: an art director, 2027-01-01.)
   vec3 gold=mix(vec3(.25,.125,.03),vec3(.66,.36,.07),smoothstep(.15,.85,h));
   gold=mix(gold,gold*vec3(.72,.66,.6),.8*skin);
-  vec3 c=gold*(glow*sun*(.12+.88*clamp(l*.9+.1,0.,1.))+shade*(.45+.55*m.y));
+  vec3 c=gold*(glow*sun*(.12+.88*clamp(l*.9+.1,0.,1.))+shade*(.6+.7*m.y));
   c+=gold*gold*glow*sun*against*against*.9*(1.-.7*skin);
+  // Cheese does not go green under a blue sky.
+  c.b=min(c.b,.3*c.g); c.r=max(c.r,1.5*c.g);
   // It shines towards the sun and nowhere else, and only as long as it is wet.
   c+=glow*sun*(1.-skin)*pow(max(dot(m,normalize(key-way+1e-5)),0.),160.)*1.3;
   // And a little of the sky lies in it, where it is round.

@@ -17,7 +17,7 @@ const SOON = 0.95, COOLS = 0.975, LEAST = 0.16
 /** So many metres of his way it runs, and so many seconds it takes until there is enough of it again. */
 const GUSH = { long: 4.8, rests: 6 } as const
 /** In metres: from one stroke to the next (half a wheel), how long it is, and half as wide as it is; and the seconds it lies there. */
-const STROKE = { every: [0.6, 1.2], long: [0.28, 0.75], half: [0.06, 0.12], lasts: 4 } as const
+const STROKE = { every: [0.6, 1.2], long: [0.28, 0.75], half: [0.075, 0.12], lasts: 4 } as const
 
 export interface Runs { warm: number; /** Metres this gush has still to go; and the tick from which on there may be another. */ left: number; again: number; /** Metres to the next stroke; and how much of a drop there is. */ next: number; owes: number }
 export const cold = (): Runs => ({ warm: 0, left: 0, again: 0, next: 0, owes: 0 })

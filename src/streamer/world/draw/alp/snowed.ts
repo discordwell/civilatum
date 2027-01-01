@@ -18,13 +18,15 @@ import { NOTHING } from '../surface'
 import { SHADED } from './coat'
 import { CELLS, EMBOSSED, GRAINS } from './high'
 
-/** What is drawn: the coat, the arch over the gap as one sees it from inside, the dark under its lip, the lumps. */
-const WHAT = { coat: 0, arch: 1, under: 2, lump: 3 } as const
+/** What is drawn: the coat, the arch over the gap as one sees it from inside, the dark under its lip, the lumps, and three blades of grass. */
+const WHAT = { coat: 0, arch: 1, under: 2, lump: 3, blade: 4 } as const
+/** Grass he has rolled over and that has stuck in it by its foot: round the wheel, where across it (as `at` says), which way it lies, and how long it is. */
+const BLADES = [[1.95, 0.16, 0.5, 0.42], [4.2, -0.62, 2.3, 0.34], [5.35, 0.6, -0.7, 0.38]] as const
 const f = (v: number): string => (Number.isInteger(v) ? `${v}.` : `${v}`)
 
 export const SNOWED_VERTEX = `
 ${AIR}
-layout(location=0) in vec3 at;    // of the coat: round the wheel 0 to 1, and from the edge on his left (-1) over the middle of the tread (0) to the one on his right; of a lump: a direction
+layout(location=0) in vec3 at;    // of the coat: round the wheel 0 to 1, and from the edge on his left (-1) over the middle of the tread (0) to the one on his right; of a lump: a direction; of a blade: along it, across it, and which one
 layout(location=1) in vec4 from;  // a lump: where it came off, and in which tick
 layout(location=2) in vec4 fast;  // how fast, and how many seconds until it is down
 layout(location=3) in vec4 own;   // how large, its own number, how many seconds there is any of it, how flat it is
@@ -41,14 +43,22 @@ uniform float then;
 out vec3 now_,then_;
 #endif
 float num(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-/** Hills in space, -1 to 1. */
-float hills(vec3 p){
-  vec3 i=floor(p), u=p-i;
-  u=u*u*(3.-2.*u);
-  return 2.*mix(mix(mix(num(i),num(i+vec3(1.,0.,0.)),u.x),mix(num(i+vec3(0.,1.,0.)),num(i+vec3(1.,1.,0.)),u.x),u.y),mix(mix(num(i+vec3(0.,0.,1.)),num(i+vec3(1.,0.,1.)),u.x),mix(num(i+vec3(0.,1.,1.)),num(i+vec3(1.,1.,1.)),u.x),u.y),u.z)-1.;
+/** Hills in space, each from -1 to 1: of such sizes, and so much of each. Two sums: of those up to \`first\`, and of the rest. In a loop whose end no compiler knows, here and below: written out, every corner had them eighty times, in three programs. */
+vec2 hills(vec3 p,mat3 how,int first,int many){
+  vec2 sum=vec2(0.);
+  for(int k=0;k<many;k++){
+    vec3 q=p*how[0][k]+how[1][k], i=floor(q), u=q-i;
+    u=u*u*(3.-2.*u);
+    float h=0.;
+    for(int c=0;c<8;c++){ vec3 o=vec3(c&1,(c>>1)&1,c>>2), w=mix(1.-u,u,o); h+=num(i+o)*w.x*w.y*w.z; }
+    sum[k<first?0:1]+=(2.*h-1.)*how[2][k];
+  }
+  return sum;
 }
 vec4 laid(float a){ return texture(coat,vec2(a/6.2831853+${f(0.5 / ROUND)},.5)); }
 /** None there, and none beside it: a corner that hangs together with one that is there must not be thrown out of the picture, or a pane of snow stands in the air between the two. */
+/** What ends somewhere round the wheel does not end in a straight line across it: in so many radians later or earlier there. */
+float torn(float v){ return .11*sin(v*3.9+1.)+.035*sin(v*9.1+2.5); }
 bool none(float a){ return max(max(laid(a).x,max(laid(a+${f(2 * Math.PI / ROUND)}).x,laid(a-${f(2 * Math.PI / ROUND)}).x)),max(laid(a+${f(4 * Math.PI / ROUND)}).x,laid(a-${f(4 * Math.PI / ROUND)}).x))<.004; }
 /** His cheese, which it lies on: how far out its side stands, and how far its tread; the wax round the edge stands a little over both. */
 float sideAt(float r){ return mix(.487,.516,smoothstep(.85,.9,r)); }
@@ -64,21 +74,20 @@ vec3 coatAt(float a,float v,vec4 s,out vec3 out_,out float d){
   // Its edge is as round as it is thick.
   float side=.05+.15*min(t,.4)+.24*smoothstep(.3,1.2,t), wide=.03+.5*min(t,.3), m=1.-min(d/wide,1.), lip=sqrt(max(1.-m*m,0.));
   vec2 b, o;
+  float round_=.13*smoothstep(.2,1.,t); // the thicker, the more like a ball
   if(at_<.5){ b=vec2(.5+at_,sideAt(.5+at_)); o=vec2(0.,side); }
-  else if(at_<.5+over){ float w=(at_-.5)/over*1.5708; b=vec2(1.,.505); float k_=mix(.62,.9,smoothstep(.25,1.,t)); o=vec2(t*pow(sin(w),k_),side*pow(max(cos(w),0.),k_)); }
-  else{ float z=.5-(at_-.5-over); b=vec2(treadAt(z),z); o=vec2(t,0.); }
+  else if(at_<.5+over){ float w=(at_-.5)/over*1.5708; b=vec2(1.,.505); float k_=mix(.62,.9,smoothstep(.25,1.,t)); o=vec2(t*(1.-round_)*pow(sin(w),k_),side*pow(max(cos(w),0.),k_)); }
+  else{ float z=.5-(at_-.5-over); b=vec2(treadAt(z),z); o=vec2(t*(1.-round_*z*z*z*z*16.),0.); }
   vec2 n=o/max(length(o),1e-4), q=b+o*lip;
   vec3 r_=vec3(sin(a),-cos(a),0.), p=r_*q.x+vec3(0.,0.,k*q.y);
   out_=r_*n.x+vec3(0.,0.,k*n.y);
-  // Packed in lobes, and dented.
-  float much=min(.11,.34*min(length(o),t))*lip;
-  float large=hills(p*1.25+2.)+.5*hills(p*2.6+7.);
-  p+=out_*.16*smoothstep(.25,1.,t)*lip*large;
+  // Packed in lobes, and dented. The thicker it is the larger they are.
+  float much=min(.085,.3*min(length(o),t))*lip, thick_=smoothstep(.25,1.,t);
+  vec2 h=hills(p,mat3(mix(3.1,1.15,thick_),2.,4.7,2.,5.,1.7,1.,.75,.35),1,3);
+  p+=out_*(.13*thick_*lip*h.x+much*(h.y+(1.-thick_)*.4*h.x));
   // (Where it has thinned out to nothing it goes under what it lies on.)
   p-=out_*.03*(1.-smoothstep(.0,.03,t));
-  float small=.7*hills(p*1.9+5.)+.45*hills(p*4.3)+.2*hills(p*9.1);
-  p+=out_*much*small;
-  sunk=clamp(-.75*large*smoothstep(.25,1.,t)-.6*small,0.,1.);
+  sunk=clamp(-.9*h.x*thick_-.6*h.y,0.,1.);
   return p;
 }
 /** From inside the gap: what hangs over it. */
@@ -86,12 +95,12 @@ vec3 archAt(vec2 g,out float t){
   float a=g.x*${f(T.wedge + 0.03)}, z=g.y;
   vec4 s=laid(a);
   t=s.x;
-  float r=1.-mix(s.y,s.z,z*.5+.5)-(1.-z*z)*(.07+.06*hills(vec3(a*3.,z*2.1,1.7)));
+  float r=1.-mix(s.y,s.z,z*.5+.5)-(1.-z*z)*(.07+.03*sin(a*7.+z*3.)+.03*sin(a*4.-z*6.+1.));
   return vec3(sin(a),-cos(a),0.)*max(r,.3)+vec3(0.,0.,z*.5);
 }
 vec3 lumpAt(vec3 d){
   float o=own.y*91.;
-  vec3 q=d*(1.+.34*hills(d*1.4+o)+.2*hills(d*3.1-o)+.09*hills(d*7.3+o));
+  vec3 q=d*(1.+hills(d,mat3(1.4,3.1,7.3,o,o*1.7,o*.3,.34,.2,.09),3,3).x);
   // It has broken out of something: here and there it has a flat side.
   for(int i=0;i<2;i++){ vec3 w=normalize(vec3(num(vec3(o,float(i),1.)),num(vec3(o,float(i),2.)),num(vec3(o,float(i),3.)))-.5+1e-3); q-=w*max(dot(q,w)-.6,0.)*.65; }
   return q*vec3(1.2,own.w,1.);
@@ -110,14 +119,49 @@ vec3 flown(float tick,out mat3 lies,out float size){
   return p;
 }
 void main(){
-  N=M=vec3(0.,1.,0.);
-  if(what_==${WHAT.lump}){
+  bool lump=what_==${WHAT.lump}, arch=what_==${WHAT.arch}, under=what_==${WHAT.under};
+  bool blade=what_==${WHAT.blade};
+  const vec4 BLADES[${BLADES.length}]=vec4[${BLADES.length}](${BLADES.map((b) => `vec4(${b.map(f).join()})`).join()});
+  vec4 own_=BLADES[blade?int(at.z+.5):0];
+  float a=arch?at.x*${f(T.wedge + 0.03)}:blade?own_.x:at.x*6.2831853, over_=blade?own_.y:at.y, d=0., t=1., sunk_=0., size=0.;
+  vec4 s=laid(a+(arch||under?0.:torn(over_)));
+  vec3 q, out_, dir=normalize(lump?at:vec3(1.)), u_=normalize(cross(dir,vec3(.31,.9,.17))), w_=cross(dir,u_), three[3]=vec3[3](vec3(0.),vec3(0.),vec3(0.));
+  if(under){
+    // A strip on the cheese, from under the lip a hand's breadth inwards.
+    t=s.x;
+    float k=at.y<0.?-1.:1., x=abs(at.y), from_=begins(k<0.?s.y:s.z,t)+.02-.17*x, over=shoulder(t);
+    vec2 b=from_<.5?vec2(.5+from_,sideAt(.5+from_)+.004):from_<.5+over?vec2(1.016,.5):vec2(treadAt(1.-(from_-over))+.004,1.-(from_-over));
+    three[0]=vec3(sin(a)*b.x,-cos(a)*b.x,k*b.y);
+    three[1]=three[0]+vec3(1.,0.,0.); three[2]=three[0]+vec3(0.,1.,0.);
+    out_=vec3(0.,0.,k);
+    d=x;
+  }else{
+    // Here, and a little to each of two sides: that is which way it looks.
+    int many=min(what_+3,3);
+    for(int i=0;i<many;i++){
+      vec3 o_;
+      float d_=0., t_=s.x;
+      if(lump){ three[i]=lumpAt(normalize(dir+(i==1?u_:i==2?w_:vec3(0.))*.12)); o_=dir; }
+      else if(arch){ three[i]=archAt(at.xy+(i==1?vec2(at.x<0.?.05:-.05,0.):i==2?vec2(0.,at.y<0.?.05:-.05):vec2(0.)),t_); o_=vec3(-three[0].xy,0.); d_=.1+(1.-abs(at.y))*.3; }
+      else{ float a_=i==1?a+.03:a, v=i==2?over_+(abs(over_)>.06?-.03*sign(over_):.03):over_; three[i]=coatAt(a_,v,i==0?s:laid(a_+torn(v)),o_,d_); }
+      if(i==0){ out_=o_; d=d_; t=t_; sunk_=lump||arch?0.:sunk; }
+    }
+  }
+  q=three[0];
+  M=cross(three[1]-q,three[2]-q);
+  if(dot(M,out_)<0.) M=-M;
+  M/=max(length(M),1e-7);
+  if(blade){
+    // Its foot is in the snow; from there it lies on it and rises towards its tip.
+    vec3 x=normalize(three[1]-q), to=x*cos(own_.z)+cross(M,x)*sin(own_.z);
+    float l=at.x, rise=max(l-.25,0.);
+    q+=(to*(l-.3)+cross(M,to)*(at.y*.05*(1.-pow(l,2.4))+.09*l*l))*own_.w+M*(.012+.05*min(l*8.,1.)*abs(at.y)*own_.w+own_.w*.5*rise*rise);
+    M=normalize(M-to*rise);
+    d=l;
+  }
+  if(lump){
     mat3 lies;
-    float size;
-    vec3 p=flown(now,lies,size), d=normalize(at), u=normalize(cross(d,vec3(.31,.9,.17))), w=cross(d,u), q=lumpAt(d);
-    M=cross(lumpAt(normalize(d+u*.12))-q,lumpAt(normalize(d+w*.12))-q);
-    if(dot(M,d)<0.) M=-M;
-    M=normalize(M+1e-6);
+    vec3 p=flown(now,lies,size);
     N=lies*M;
     Q=q*own.x+own.y*37.;
     P=p+lies*q*size;
@@ -126,49 +170,19 @@ void main(){
 #ifdef GOES
     mat3 lay0;
     float size0;
-    vec3 p0=flown(then,lay0,size0), was_=p0+lay0*q*size0;
-    now_=P-eye; then_=was_-eye;
+    vec3 p0=flown(then,lay0,size0);
+    now_=P-eye; then_=p0+lay0*q*size0-eye;
 #endif
     return;
   }
-  float a=at.x*6.2831853, d=0., t;
-  vec3 q, out_;
-  if(what_==${WHAT.arch}){
-    vec2 g=at.xy, e=vec2(g.x<0.?.05:-.05,g.y<0.?.05:-.05);
-    float no_;
-    q=archAt(g,t);
-    M=cross(archAt(g+vec2(e.x,0.),no_)-q,archAt(g+vec2(0.,e.y),no_)-q);
-    out_=vec3(-q.xy,0.);
-    d=.1+(1.-abs(g.y))*.3;
-    H=vec4(d,t,laid(g.x*.6).w,0.);
-  }else{
-    vec4 s=laid(a);
-    t=s.x;
-    if(what_==${WHAT.under}){
-      // A strip on the cheese, from under the lip a hand's breadth inwards.
-      float k=at.y<0.?-1.:1., x=abs(at.y), from_=begins(k<0.?s.y:s.z,t)+.02-.17*x, over=shoulder(t);
-      vec2 b=from_<.5?vec2(.5+from_,sideAt(.5+from_)+.004):from_<.5+over?vec2(1.016,.5):vec2(treadAt(1.-(from_-over))+.004,1.-(from_-over));
-      q=vec3(sin(a)*b.x,-cos(a)*b.x,k*b.y);
-      H=vec4(x,t,s.w,0.);
-      out_=vec3(0.,0.,k);
-    }else{
-      vec3 no_;
-      float nod_, v=at.y, e=abs(v)>.06?-.03*sign(v):.03;
-      q=coatAt(a,v,s,out_,d);
-      float sunk_=sunk;
-      M=cross(coatAt(a+.03,v,laid(a+.03),no_,nod_)-q,coatAt(a,v+e,s,no_,nod_)-q);
-      H=vec4(d,t,s.w,sunk_);
-    }
-  }
-  if(dot(M,out_)<0.) M=-M;
-  M/=max(length(M),1e-7);
   Q=q;
   P=(wheel*vec4(q,1.)).xyz;
+  H=vec4(d,t,s.w,sunk_);
   // Where it stands on the ground it is pressed flat.
   float high=dot(floor_.xyz,q)+floor_.w, least=.05;
   if(what_==${WHAT.coat}&&high<least) P+=normalize(floor_.xyz*inverse(mat3(wheel)))*(least*exp(max(high,-1.)/least-1.)-high);
   N=mat3(wheel)*M;
-  gl_Position=t<.004&&none(what_==${WHAT.arch}?at.x*${f(T.wedge + 0.03)}:a)?vec4(2.,2.,2.,1.):vp*vec4(P,1.);
+  gl_Position=(blade?t<.12:t<.004&&none(a+(arch||under?0.:torn(over_))))?vec4(2.,2.,2.,1.):vp*vec4(P,1.);
 #ifdef GOES
   now_=P-eye; then_=(wheel0*vec4(q,1.)).xyz-eye;
 #endif
@@ -198,11 +212,19 @@ void main(){
   }
   bool lump=what_==${WHAT.lump};
   if(!lump&&H.y<.008) discard;
+  float sun=sunbeam(P,flat_);
+  vec4 r=about(P,flat_);
+  if(what_==${WHAT.blade}){
+    if(dot(flat_,way)>0.) flat_=-flat_;
+    vec3 c=mix(vec3(.13,.2,.045),vec3(.34,.33,.11),H.x*H.x);
+    color=vec4(packed(painted(c,flat_,sun,r,.5)+c*shaded(flat_,sun)*.5*lent(r)+c*glow*vec3(1.1,1.15,.5)*max(-dot(flat_,key),0.)*sun*.7+lamplight(c,P,flat_)),0.);
+    return;
+  }
   vec3 p=Q+3.7;
   float close_=1.-smoothstep(9.,26.,far), near_=1.-smoothstep(30.,70.,far);
   vec3 wide=allRound(p/2.9,m), mid=allRound(p/.97,m), small=mix(allRound(p/.41,m),allRound(p.zxy/.29+.4,m.zxy),.5);
   // Dents as large as a thumb, crumbs here and there, and grain beside grain.
-  cellsAt(p*2.3+.3*waves_(p*.7),p*6.7+1.1*waves_(p*3.1),p*26.,close_>0.?3:near_>0.?2:1,8);
+  cellsAt(p*2.3+.12*waves_(p*.7),p*6.7+1.1*waves_(p*3.1),p*26.,close_>0.?3:near_>0.?2:1,8);
   vec4 cup=cells_[0], crumb=cells_[1], grain=cells_[2];
   vec3 who=whose_[0], lump_=whose_[1], turn=whose_[2], mm=m;
   float dent=smoothstep(-.05,.3,cup.w)*smoothstep(.3,.8,who.x), low_=(1.-smoothstep(.05,.6,length(cup.xyz)))*dent, some=smoothstep(.55,.95,lump_.x);
@@ -216,21 +238,20 @@ void main(){
   float rough=.055*(wide.g-.5)+.05*(mid.r-.5)+near_*.03*(small.r-.5);
   n=embossed(n,P,rough*(lump?.5:1.));
   // White on its crests; in its hollows it has more of the sky, and of itself.
-  float deep_=clamp(1.15*H.w+.6*low_+1.9*(.5-mid.r)*near_+1.1*(.47-small.r)*near_,0.,1.);
-  vec3 c=vec3(.72,.715,.705)*mix(vec3(1.1,1.085,1.06),vec3(.66,.73,.86),deep_);
-  c*=1.+near_*some*.1*(.3-length(crumb.xyz))+close_*(.17*(turn.y-.5)-.1*dot(grain.xyz,grain.xyz));
-  // It has rolled over a path: earth, and here and there a needle; a blade of grass seldom.
+  float deep_=clamp(.8*H.w+.6*low_+.9*(.5-mid.r)*near_+1.3*(.48-small.r)*near_,0.,1.);
+  vec3 c=vec3(.75,.745,.735)*mix(vec3(1.1,1.085,1.06),vec3(.66,.73,.86),deep_);
+  c*=1.+near_*some*.1*(.3-length(crumb.xyz))+close_*(.3*(turn.y-.5)-.22*dot(grain.xyz,grain.xyz)+.04);
+  // It has rolled over a path: earth, and here and there a needle.
   float round_=length(crumb.xyz), dirty=smoothstep(.5,.7,wide.g*.6+mid.r*.4);
   c=mix(c,vec3(.2,.145,.1)*(.6+.8*lump_.y),near_*.8*step(lump_.z,.006+.07*dirty)*(1.-smoothstep(.1,.22,round_+.12*(small.g-.5))));
   vec3 x=-cup.xyz-(who-.5)*.3, line_=normalize(cross(m,who-.5)+vec3(1e-4));
   x-=m*dot(x,m);
-  float along=dot(x,line_), off=length(x-line_*along), blade=step(.975,who.z), hair=mix(.013,.034*(1.-abs(along)/.6),blade);
-  c=mix(c,mix(vec3(.13,.07,.035),vec3(.2,.24,.07),blade),near_*(1.-smoothstep(hair*.7,hair+.01,off))*step(abs(along),mix(.26,.55,blade))*(step(who.z,.06)+blade));
+  float along=dot(x,line_);
+  c=mix(c,vec3(.13,.07,.035),near_*(1.-smoothstep(.009,.023,length(x-line_*along)))*step(abs(along),.26)*step(who.z,.07));
   // Where it thaws it is grey and wet, first at its edge, and one sees a little through it.
-  float soak=clamp(H.z*(.3+1.1*(1.-smoothstep(.02,.2,H.x))+1.2*(mid.g-.45)),0.,1.);
-  c=mix(c,c*vec3(.6,.66,.7),soak);
-  float sun=sunbeam(P,flat_), l=dot(n,key);
-  vec4 r=about(P,flat_);
+  float soak=clamp(H.z*(.12+1.1*(1.-smoothstep(.02,.24,H.x+.3*(small.g-.5)))+.9*(mid.g-.45)),0.,1.);
+  c=mix(c,c*vec3(.56,.625,.665),soak);
+  float l=dot(n,key);
   // (Under its own lip, and in the gap.)
   float in_=lump?1.:mix(.58,1.,smoothstep(0.,.1,H.x));
   if(what_==${WHAT.arch}) in_*=.72;
@@ -249,7 +270,7 @@ void main(){
     vec3 h=halfway(way), g=normalize(turn-.5+mm*.35);
     lit+=glow*14.*pow(max(dot(lump?g:normalize(mat3(wheel)*g),h),0.),60.)*(1.-smoothstep(.1,.36,length(grain.xyz)))*smoothstep(.1,.7,into)*sun*close_;
   }
-  lit+=glow*sun*soak*pow(max(dot(n,halfway(way)),0.),50.)*.5;
+  lit+=glow*sun*soak*pow(max(dot(n,halfway(way)),0.),50.)*.8;
   lit+=lamped(c,P,n)+lamplight(c,P,n);
   // (Only the last finger's breadth: as far in as a hand it was cling film.)
   float there=lump||what_==${WHAT.arch}?1.:1.-soak*(1.-smoothstep(.0,.03+.05*mid.r,H.x))*.65;
@@ -268,7 +289,7 @@ function quads(first: number, w: number, h: number, step = 1): number[] {
   }
   return out
 }
-function net(): { points: Float32Array; list: Uint16Array; spans: Record<'coat' | 'coarse' | 'arch' | 'under' | 'lump', readonly [from: number, n: number]> } {
+function net(): { points: Float32Array; list: Uint16Array; spans: Record<'coat' | 'coarse' | 'arch' | 'under' | 'blade' | 'lump', readonly [from: number, n: number]> } {
   const points: number[] = [], list: number[] = [], spans = {} as ReturnType<typeof net>['spans'], { across, arch: [aw, ah] } = NET
   const adds = (name: keyof typeof spans, them: readonly number[]): void => { spans[name] = [list.length, them.length]; list.push(...them) }
   for (let j = -across; j <= across; j++) for (let i = 0; i <= ROUND; i++) points.push(i / ROUND, j / across, 0)
@@ -285,6 +306,13 @@ function net(): { points: Float32Array; list: Uint16Array; spans: Record<'coat' 
     sides.push(...quads(from, ROUND + 1, 3))
   }
   adds('under', sides)
+  const blades: number[] = []
+  for (const k of BLADES.keys()) {
+    const from = points.length / 3
+    for (const y of [-1, 0, 1]) for (let i = 0; i <= 8; i++) points.push(i / 8, y, k)
+    blades.push(...quads(from, 9, 3))
+  }
+  adds('blade', blades)
   // A ball out of twenty triangles, each cut into four, and again.
   const g = (1 + Math.sqrt(5)) / 2, ball: number[] = []
   const corners = [[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g], [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]].map((p) => { const l = Math.hypot(...p); return p.map((v) => v / l) })
@@ -385,12 +413,12 @@ export function snowed(gl: GL) {
       dark.use()
       gl.uniformMatrix4fv(dark.at('vp'), false, vp)
       told(dark)
-      if (coat) for (const what of ['coarse', 'arch'] as const) some(dark, what === 'coarse' ? 'coat' : what, made.spans[what], cost)
+      if (coat) for (const what of ['coarse', 'arch', 'blade'] as const) some(dark, what === 'coarse' ? 'coat' : what, made.spans[what], cost)
       if (lumps) some(dark, 'lump', made.spans.lump, cost)
       gl.bindVertexArray(null)
     },
     /** On his cheese, which is there already. */
-    draw(p: Pass, begin: (p: Pass) => void, cost: Counted): void {
+    draw(p: Pass, begin: (p: Pass) => void, cost: Counted & { level: number }): void {
       if (!made || (!coat && !lumps)) return
       begin(p)
       told(p)
@@ -404,8 +432,9 @@ export function snowed(gl: GL) {
         gl.depthMask(true)
         gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA)
         some(p, 'arch', made.spans.arch, cost)
-        some(p, 'coat', made.spans.coat, cost)
+        some(p, 'coat', cost.level > 1 ? made.spans.coarse : made.spans.coat, cost)
         gl.disable(gl.BLEND)
+        some(p, 'blade', made.spans.blade, cost)
       }
       gl.bindVertexArray(null)
     },

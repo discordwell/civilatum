@@ -196,9 +196,9 @@ export function crumbles(t: Thrown, w: World, p: Step, at: V3, v: V3, many: numb
 }
 /** And a cloud of it, where there is much at once. */
 export function powders(t: Thrown, p: Step, at: V3, hard: number, next: Next): void {
-  for (let i = 0; i < 2 + 5 * hard; i++) {
-    const a = next() * 6.283, d: V3 = [Math.cos(a), 0.15 + 0.5 * next(), Math.sin(a)]
-    soft(t, p.tick, add(at, d, 0.5), add(mul(d, 1 + 1.6 * next()), p.ahead, 0.3 * p.v), 1.1 + 0.8 * next(), 0.25 + 0.3 * hard * next(), 0.9 + 0.5 * hard, 0.4 + 0.25 * hard, [0.95, 0.975, 1], next(), SOFT.powder)
+  for (let i = 0; i < 2 + 3 * hard; i++) {
+    const a = next() * 6.283, d: V3 = [Math.cos(a), 0.05 + 0.3 * next(), Math.sin(a)]
+    soft(t, p.tick, add(at, d, 0.5), add(mul(d, 1 + 1.6 * next()), p.ahead, 0.3 * p.v), 0.8 + 0.6 * next(), 0.2 + 0.2 * hard * next(), 0.9 + 0.4 * hard, 0.22 + 0.14 * hard, [0.95, 0.975, 1], next(), SOFT.powder)
   }
 }
 

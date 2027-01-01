@@ -55,7 +55,7 @@ function waves(seed: number, from: number, to: number): Float32Array {
   }
   return out
 }
-const [LEFT, RIGHT, LUMPS] = [waves(11, 1, 6), waves(53, 1, 6), waves(97, 3, 12)]
+const [LEFT, RIGHT, LUMPS] = [waves(11, 1, 6), waves(53, 1, 6), waves(97, 3, 12)], GNAWED = [waves(131, 7, 19), waves(173, 7, 19)] as const
 /** To which piece each place belongs, 0: the arch; and which of them goes when. */
 const PIECE = Array.from({ length: ROUND }, (_, i) => {
   const a = wrap(i * EACH), from = a < 0 ? a + 2 * Math.PI : a
@@ -119,10 +119,10 @@ function lay({ data, on, here, thick, thaws }: Coat): void {
   for (let k = ROUND * 2 - 1, d = 9; k >= 0; k--) bare[k % ROUND] = d = on[k % ROUND] ? Math.min(d + EACH, bare[k % ROUND]!) : 0
   const reach = mix(along(REACH.on, thick), along(REACH.off, thick), ease(thaws)), rough = 0.05 + 0.4 * Math.abs(reach), wide = 0.07 + 0.75 * thick
   for (let i = 0, k = 0; i < ROUND; i++, k += OF) {
-    // Where it ends it is as round as it is thick, from above too.
+    // Where it ends it is as round as it is thick, from above too. (Thin at its beginning it was crumpled paper.)
     const near = 1 - Math.min(1, bare[i]! / wide), lip = Math.sqrt(1 - near * near)
     data[k] = on[i] ? thick * here[i]! * lip * (1 + 0.05 * LUMPS[i]!) : 0
-    for (const [j, own] of [LEFT, RIGHT].entries()) data[k + 1 + j] = Math.max(-HALF, Math.min(HALF - 0.03, reach + rough * own[i]!) - 0.2 * near ** 3)
+    for (const [j, own] of ([LEFT, RIGHT] as const).entries()) data[k + 1 + j] = Math.max(-HALF, Math.min(HALF - 0.03, reach + rough * own[i]! + 0.03 * GNAWED[j]![i]!) - 0.2 * near ** 3)
     data[k + 3] = ease(thaws) * (1 - ease((thick - 0.14) / 0.5))
   }
 }
@@ -132,13 +132,32 @@ const thickAt = ({ data }: Coat, a: number): number => {
   const u = ((a / EACH) % ROUND + ROUND) % ROUND, i = Math.floor(u)
   return mix(data[i * OF]!, data[((i + 1) % ROUND) * OF]!, u - i)
 }
-/** What he and his cheese stand on under a coat of snow: metres from the axle to the ground and to his soles, whether the gap is packed shut, and how far out from the middle its edge is on which it leans. */
-export interface Stands { ground: number; soles: number; shut: boolean; edge: number }
-export function standsIn(it: Coat, r: Wheel, rind: number): Stands {
-  const shut = it.here[0]! > 0.5, seen = shut ? { ...r, whole: true } : r, turn = turnSeen(seen)
+/** What he and his cheese stand on under a coat of snow: metres from the axle to the ground, as it leans, and to his soles; and whether the gap is packed shut. */
+export interface Stands { ground: number; soles: number; shut: boolean }
+/** Its shoulder, from his side up to the tread, in so many places; and how far out to the side it stands, as draw/alp/snowed.ts has it (`coatAt`). */
+const SHOULDER = [0, 0.3, 0.6, 0.9, 1.2, Math.PI / 2] as const
+const smooth = (a: number, b: number, x: number): number => ease((x - a) / (b - a))
+/** `tilt`: how far it leans. */
+export function standsIn(it: Coat, r: Wheel, rind: number, tilt = 0): Stands {
+  const shut = it.here[0]! > 0.5, turn = turnSeen(shut ? { ...r, whole: true } : r), [c, n] = [Math.cos(tilt), Math.abs(Math.sin(tilt))]
   let ground = 0
-  for (let d = -0.6; d <= 0.6; d += 0.06) if (shut || Math.abs(wrap(turn + d)) > T.wedge) ground = Math.max(ground, (rind + thickAt(it, turn + d)) * Math.cos(d))
+  for (let d = -0.6; d <= 0.6; d += 0.06) {
+    if (!shut && Math.abs(wrap(turn + d)) <= T.wedge) continue
+    const a = turn + d, t = thickAt(it, a), lies = (out: number, z: number): void => void (ground = Math.max(ground, out * Math.cos(d) * c + z * n))
+    lies(rind, 0.45 * rind)
+    if (t < 0.01) continue
+    // Where it ends on the tread it has no shoulder.
+    const reach = it.data[place(a) * OF + (tilt > 0 ? 2 : 1)]!, k = mix(0.62, 0.9, smooth(0.25, 1, t)), side = 0.05 + 0.15 * Math.min(t, 0.4) + 0.24 * smooth(0.3, 1.2, t)
+    if (reach < 0) lies(rind + t, 0.5 + reach)
+    else {
+      // Its tread is a little round, and its shoulder begins where that ends.
+      const round = 0.13 * smooth(0.2, 1, t)
+      lies(rind + t, 0)
+      lies(rind + t * (1 - round / 16), 0.25)
+      for (const w of SHOULDER) lies(rind + t * (1 - round) * Math.sin(w) ** k, 0.5 + side * Math.max(Math.cos(w), 0) ** k)
+    }
+  }
   let soles = 0
   for (let d = -0.1; d <= 0.1; d += 0.05) soles = Math.max(soles, thickAt(it, turn + Math.PI + d))
-  return { ground: ground || rind, soles: rind + soles, shut, edge: 0.45 * rind + 0.1 * Math.min(1, it.thick * 2) }
+  return { ground: ground || rind, soles: rind + soles, shut }
 }
