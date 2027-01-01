@@ -14,6 +14,7 @@ import { cat } from './cat'
 import { clocks } from './clocks'
 import { dad } from './dad'
 import { dive } from './dive'
+import { downhill } from './downhill'
 import { edge } from './edge'
 import { flamingos } from './flamingos'
 import { judges } from './judges'
@@ -36,4 +37,4 @@ import { wave } from './wave'
 /** Those of the finished game, the alp: a folder of their own, and nothing is written in them but the address. */
 export const ALP: readonly Directed[] = [door, hen, greg, storm, ridge, frog, wire, bells]
 /** The films somebody posts, by their names: `?game=streamer&only=world-film&reel=flamingos`, `node scripts/reel.mjs <dist> flamingos`. */
-export const REELS: Readonly<Record<string, Directed>> = Object.fromEntries([clocks, tower, achoo, publish, wash, dad, judges, marker, ox, selected, edge, dive, cat, flamingos, cardboard, pointer, road, balance, table, rainbow, pitstop, prompts, wave, minute, morning, ...ALP].map((d) => [d.name, d]))
+export const REELS: Readonly<Record<string, Directed>> = Object.fromEntries([clocks, tower, achoo, publish, wash, dad, judges, marker, ox, selected, edge, dive, downhill, cat, flamingos, cardboard, pointer, road, balance, table, rainbow, pitstop, prompts, wave, minute, morning, ...ALP].map((d) => [d.name, d]))

@@ -4,11 +4,13 @@ import { SPRAY, WOOD, type Crown, type Now } from '../../alp/flora/leaves'
 import type { State, V3, World } from '../../types'
 import { sees, type Planes } from '../eye'
 import { COVER_DEEP } from '../cover'
-import { bindTexture, pass, type GL, type Pass } from '../gpu'
+import { bindTexture, pass, welded, type GL, type Pass } from '../gpu'
 import { AIR } from '../light'
 import { BLOTS } from '../marks'
 import { COMMON } from '../shade'
-import type { Counted, Much } from '../still'
+import type { Counted, Much, Part } from '../still'
+import { lean } from '../lean'
+import { spare } from '../spare'
 import { styled } from '../surface'
 import { bark, BARKED } from './bark'
 import { LEAFLIGHT } from './blades'
@@ -19,8 +21,22 @@ const LEAVES = 6
 const REACH = 3.2
 /** Metres of a square, and up to how many metres its leaves are drawn finely, well, and as leaves; farther off, and in a shadow, one is two triangles. */
 const YARD = 9, UPTO = [11, 27, 92, Infinity] as const
-/** A weak machine gets half of the handfuls, each so much larger. */
-const FEWER = 1.36
+/** A weak machine gets half of the handfuls, each so much larger; and a quarter. */
+const FEWER = [1, 1.36, 1.85] as const
+/** How many times halved they are on the alp's weaker machines (Much.leaner): in the picture, and where they only throw a shadow. */
+const HALVED = { look: [0, 1, 1, 2], dark: [0, 1, 2, 2] } as const
+/** Metres from the middle of the crown within which one looks at its bark. */
+const TRUNK = 10
+/** So far before the eye whoever goes with him may have him: what stands nearer than that, in metres, may be in his way and has to be able to go thin. */
+const THIN = 12
+/** So many times as coarse as all else it may be: most of it is behind leaves. */
+const WOODEN = [1, 1.3, 1.6, 2] as const
+/** And in a shadow, in metres, however near. */
+const DIMLY = [0, 0.1, 0.25, 0.4] as const
+/** Grains of its wood, in metres, for a weaker machine. */
+const GRAINS = [0.1, 0.25, 0.4, 0.6, 1.2] as const
+/** So much nearer its plainer leaves begin there. */
+const SOONER = [1, 0.6, 0.45, 0.25] as const
 /** The rows of a leaf, from the foot of its stalk to its tip, for each of the four; and whether it has a fold down its middle. */
 const ROWS: readonly { at: readonly number[]; fold: boolean }[] = [
   { at: [-0.34, 0, 0.1, 0.24, 0.42, 0.6, 0.76, 0.9, 1], fold: true }, { at: [-0.34, 0, 0.26, 0.64, 1], fold: true }, { at: [0, 0.24, 0.66, 1], fold: false }, { at: [0, 0.4, 1], fold: false },
@@ -287,8 +303,8 @@ void main(){
   lit+=(c*1.4+.012)*glow*sun*e*e*e*into*(.7+2.2*fur);
   lit=hazy(lit*besideHisFeet(P,sun)*underHim(P),far,way,P.y);
 #ifdef HOLES
-  // Where a pixel has one sample only, there is nothing to go thin in: it is there, or it is not.
-  if(gone_>.5) discard;
+  // Where a pixel has one sample only, there is nothing to go thin in: it is there, or it is not; or it is in some of the pictures (steady.ts).
+  if(again.z>.5?gone_>0.&&1.-gone_<=grainy():gone_>.5) discard;
   color=vec4(packed(lit),SOLID);
 #else
   // In four steps, as everything goes that is in his way (surface.ts).
@@ -327,12 +343,12 @@ export function crowns(gl: GL, w: World) {
     const s = styled('alp'), d = [...s, 'DARK']
     return (made = { fine: pass(gl, LEAF_VERTEX, LEAF_FRAGMENT, [...s, 'NEAR_']), plain: pass(gl, LEAF_VERTEX, LEAF_FRAGMENT, s), dark: pass(gl, LEAF_VERTEX, DARK, d), wood: pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, s), darkWood: pass(gl, WOOD_VERTEX, DARK, d), low: pass(gl, WOOD_VERTEX, LOWEST, [...d, 'LOW']) })
   }
-  const nets: Net[] = [], cells: Cell[] = []
-  let leaves: WebGLVertexArrayObject | null = null, wood: WebGLVertexArrayObject | null = null, list: WebGLBuffer | null = null
+  const nets: Net[] = [], cells: Cell[] = [], fourth: Cell[] = []
+  let leaves: WebGLVertexArrayObject | null = null, wood: WebGLVertexArrayObject | null = null, list: WebGLBuffer | null = null, fewest: WebGLBuffer | null = null, skin: WebGLBuffer | null = null
   /** Of all its wood, and of what stands still of it: the middle of a ball round it, and how large that is. */
   const round: { mid: V3; r: number }[] = []
   const buffers: WebGLBuffer[] = []
-  const buffer = (data: Float32Array | Uint32Array, kind: number = gl.ARRAY_BUFFER): WebGLBuffer => {
+  const buffer = (data: Float32Array | Uint32Array | Uint8Array, kind: number = gl.ARRAY_BUFFER): WebGLBuffer => {
     const b = gl.createBuffer()!
     buffers.push(b)
     gl.bindBuffer(kind, b)
@@ -340,12 +356,12 @@ export function crowns(gl: GL, w: World) {
     return b
   }
   /** Square by square, so that a square is one run of the list. */
-  function* sorted({ sprays }: Crown): Generator<void, Float32Array> {
+  function* sorted({ sprays }: Crown, cells: Cell[], halves: readonly number[], step: number): Generator<void, Float32Array> {
     const many = sprays.length / SPRAY, where = new Map<string, number[]>(), out = new Float32Array(sprays.length)
     let to = 0
-    for (const half of [0, 1]) {
+    for (const half of halves) {
       where.clear()
-      for (let i = half; i < many; i += 2) {
+      for (let i = half; i < many; i += step) {
         const o = i * SPRAY, k = [0, 1, 2].map((a) => Math.floor(sprays[o + a]! / YARD)).join()
         const had = where.get(k)
         if (had) had.push(i)
@@ -365,7 +381,7 @@ export function crowns(gl: GL, w: World) {
         cells.push({ from, n: who.length, mid, r: r + REACH, more: half > 0 })
       }
     }
-    return out
+    return out.slice(0, to * SPRAY)
   }
   function* load(): Generator<unknown, void, void> {
     if (crown || !grows.length) return
@@ -379,7 +395,10 @@ export function crowns(gl: GL, w: World) {
       if (step.done) { crown = step.value; break }
       yield
     }
-    const all = yield* sorted(crown)
+    // All of them, every other one in a second half that can be left out; and every fourth by itself, for the weakest machine.
+    const all = yield* sorted(crown, cells, [0, 1], 2)
+    yield
+    const quarter = yield* sorted(crown, fourth, [0], 4)
     yield
     const net: number[] = []
     for (const { at, fold } of ROWS) {
@@ -397,10 +416,14 @@ export function crowns(gl: GL, w: World) {
     }
     leaves = gl.createVertexArray()
     gl.bindVertexArray(leaves)
-    buffer(new Float32Array(net))
+    // Each corner of a leaf once: what it takes to say where it hangs is a good deal (LEAF_VERTEX).
+    const { data, ix } = welded(new Uint8Array(new Float32Array(net).buffer), 12)
+    buffer(ix, gl.ELEMENT_ARRAY_BUFFER)
+    buffer(data)
     gl.enableVertexAttribArray(0)
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0)
     list = buffer(all)
+    fewest = buffer(quarter)
     for (const i of [1, 2, 3]) {
       gl.enableVertexAttribArray(i)
       gl.vertexAttribDivisor(i, 1)
@@ -412,70 +435,98 @@ export function crowns(gl: GL, w: World) {
       round.push({ mid: low.map((v, a) => (v + high[a]!) / 2) as unknown as V3, r: Math.hypot(...low.map((v, a) => (high[a]! - v) / 2)) })
     }
     yield
-    wood = gl.createVertexArray()
-    gl.bindVertexArray(wood)
-    buffer(crown.wood.corners)
+    skin = buffer(crown.wood.corners)
+    wood = limbs(crown.wood.order)
+    yield* paints
+  }
+  /** Its corners in some order of triangles. */
+  const limbs = (order: Uint32Array): WebGLVertexArrayObject => {
+    const vao = gl.createVertexArray()!
+    gl.bindVertexArray(vao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, skin)
     for (const [i, n, at] of [[0, 3, 0], [1, 3, 3], [2, 4, 6], [3, 2, 10]] as const) {
       gl.enableVertexAttribArray(i)
       gl.vertexAttribPointer(i, n, gl.FLOAT, false, WOOD * 4, at * 4)
     }
-    buffer(crown.wood.order, gl.ELEMENT_ARRAY_BUFFER)
+    buffer(order, gl.ELEMENT_ARRAY_BUFFER)
     gl.bindVertexArray(null)
-    yield* paints
+    return vao
+  }
+  const plainer: { vao: WebGLVertexArrayObject; stiff: number; all: number }[] = [], lists = spare(() => (plainer.length < GRAINS.length ? thinned(GRAINS[plainer.length]!) : null))
+  /** What stands still of it first, as in the whole one. */
+  function* thinned(grain: number): Generator<void> {
+    const { corners, order, stiff } = crown!.wood, n = corners.length / WOOD, at = (i: number, a: number): number => corners[i * WOOD + a]!
+    const still = lean(n, at, order.subarray(0, stiff), grain).lies
+    yield
+    const moves = lean(n, at, order.subarray(stiff), grain).lies, all = new Uint32Array(still.length + moves.length)
+    all.set(still)
+    all.set(moves, still.length)
+    plainer.push({ vao: limbs(all), stiff: still.length, all: all.length })
   }
   /** Numbers `from` on, so many. */
-  const run = ({ first, n }: Net, from: number, many: number, cost: Counted): void => {
+  const run = ({ first, n }: Net, from: number, many: number, cost: Counted, list: WebGLBuffer | null): void => {
     gl.bindBuffer(gl.ARRAY_BUFFER, list)
     // Which way and how large; then limp comes after them in the list, and the shader wants it with the place.
     gl.vertexAttribPointer(1, 4, gl.FLOAT, false, SPRAY * 4, from * SPRAY * 4)
     gl.vertexAttribPointer(2, 4, gl.FLOAT, false, SPRAY * 4, (from * SPRAY + 4) * 4)
     gl.vertexAttribPointer(3, 3, gl.FLOAT, false, SPRAY * 4, (from * SPRAY + 8) * 4)
-    gl.drawArraysInstanced(gl.TRIANGLES, first, n, many)
+    gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, first * 4, many)
     cost.triangles += (n / 3) * many
     cost.calls++
   }
   return {
     load,
+    /** The plainer nets of its wood, all of them. */
+    *leaner(): Generator<void> { while (crown && plainer.length < GRAINS.length) yield* thinned(GRAINS[plainer.length]!) },
     follow(s: State): void { now = crown?.now(s) ?? null },
     /** `begin` makes a program ready for this eye. */
-    draw(what: For, begin: (p: Pass) => void, see: Planes, eye: V3, { plain, seen }: Much, looks: boolean, cost: Counted): void {
+    draw(what: For, begin: (p: Pass) => void, see: Planes, eye: V3, { plain, seen, leaner = 0, grain = [0, 0], holes = false }: Much, looks: boolean, cost: Counted, part?: Part): void {
       if (!crown || !leaves) return
-      const p = programs(), few = what === 'look' && seen < 1, told = (q: Pass): void => {
+      const p = programs(), few = leaner ? HALVED[what === 'look' ? 'look' : 'dark'][leaner]! : +(what === 'look' && seen < 1), told = (q: Pass): void => {
         begin(q)
         gl.uniform4f(q.at('give'), ...(now?.give ?? [0, 0, 0]), now?.shaken[3] ?? 0)
         gl.uniform4f(q.at('shaken'), now?.shaken[0] ?? 0, now?.shaken[1] ?? 0, now?.shaken[2] ?? 0, now?.shaken[4] ?? 0)
         gl.uniform1f(q.at('looks'), +looks)
-        gl.uniform1f(q.at('grows'), few ? FEWER : 1)
+        gl.uniform1f(q.at('grows'), FEWER[few]!)
       }
       // From far off all of it is there, only plainer; and in a shadow it is as plain as that from the start.
       if (what !== 'low') {
-        const which = cells.map(({ mid, r, more }): number => {
-          if ((more && few) || !sees(see, ...mid, r)) return -1
+        const own = few > 1 ? fourth : cells, which = own.map(({ mid, r, more }, i): number => {
+          if ((more && few) || (part && Math.floor((i * part.of) / own.length) !== part.i) || !sees(see, ...mid, r)) return -1
           if (what !== 'look') return 3
-          const far = (Math.hypot(mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2]) - r) / plain
+          const far = (Math.hypot(mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2]) - r) / (leaner ? SOONER[leaner]! : plain)
           return UPTO.findIndex((to) => far < to)
         })
         gl.bindVertexArray(leaves)
         for (let step = 0; step < UPTO.length; step++) {
           if (!which.includes(step)) continue
           told(what === 'dark' ? p.dark : step ? p.plain : p.fine)
-          for (let i = 0; i < cells.length; i++) if (which[i] === step) {
-            const { from } = cells[i]!
-            let n = cells[i]!.n
-            while (which[i + 1] === step) n += cells[++i]!.n
-            run(nets[step]!, from, n, cost)
+          for (let i = 0; i < own.length; i++) if (which[i] === step) {
+            const { from } = own[i]!
+            let n = own[i]!.n
+            while (which[i + 1] === step) n += own[++i]!.n
+            run(nets[step]!, from, n, cost, few > 1 ? fewest : list)
           }
         }
       }
-      const q = what === 'dark' ? p.darkWood : what === 'low' ? p.low : seen > 0.5 ? p.wood : (holed ??= pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, [...styled('alp'), 'HOLES'])), n = what === 'look' ? crown.wood.order.length : crown.wood.stiff
+      if (part && part.i) return
+      const q = what === 'dark' ? p.darkWood : what === 'low' ? p.low : (holes ? Math.hypot(...([0, 1, 2] as const).map((a) => round[0]!.mid[a] - eye[a])) > round[0]!.r + THIN : seen > 0.5) ? p.wood : (holed ??= pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, [...styled('alp'), 'HOLES']))
       const { mid, r } = round[what === 'look' ? 0 : 1]!
       if (!sees(see, ...mid, r)) return
+      // On a weaker machine corners closer together than one can tell there are one, as everywhere (../lean.ts).
+      // (Its limbs reach far out over whoever comes near: what counts is how far off the trunk is.)
+      const may = leaner ? Math.max(what === 'look' ? 0 : DIMLY[leaner]!, grain[0], WOODEN[leaner]! * grain[1] * Math.max(0, Math.hypot(mid[0] - eye[0], mid[2] - eye[2]) - TRUNK)) : 0
+      let net = -1
+      while (net + 1 < GRAINS.length && GRAINS[net + 1]! <= may) net++
+      if (net >= 0 && !plainer[net]) lists.later()
+      while (net >= 0 && !plainer[net]) net--
+      const { stiff, all } = plainer[net] ?? { stiff: crown.wood.stiff, all: crown.wood.order.length }, n = what === 'look' ? all : stiff
       told(q)
       if (what === 'look') {
         bindTexture(gl, SCALES, scales.picture())
         q.int('bark', SCALES)
       }
-      gl.bindVertexArray(wood)
+      gl.bindVertexArray(plainer[net]?.vao ?? wood)
       gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, 0)
       cost.triangles += n / 3
       cost.calls++
@@ -489,6 +540,7 @@ export function crowns(gl: GL, w: World) {
       for (const b of buffers) gl.deleteBuffer(b)
       gl.deleteVertexArray(leaves)
       gl.deleteVertexArray(wood)
+      for (const { vao } of plainer) gl.deleteVertexArray(vao)
       scales.dispose()
       for (const p of Object.values(made ?? {})) p.dispose()
       holed?.dispose()

@@ -40,9 +40,11 @@ const lookOf = (look: LookOf, s: State, wide: number): Look => (typeof look === 
 /** A canvas with all of a map on the graphics card. */
 interface Easel { world: World; canvas: HTMLCanvasElement; painter: ReturnType<typeof paint> }
 /** One that was just put down. Who shows the same map in the next moment goes on with it, and nobody waits: from the game in the window to
- * the show that is made of it (launch/island). */
+ * the show that is made of it (launch/steam/Live.tsx). */
 let parked: (Easel & { timer: number }) | null = null
 const PARKS = 1500
+/** Points across that a canvas has at the most. On the alp it is as wide as the screen and fewer points are drawn for it (draw/steady.ts); else each of them is, and a wider screen pulls them. */
+const WIDEST = { alp: 3456, else: 2108 } as const
 /** Milliseconds of each picture for an island that grows. And while everything waits for it, when a picture need come only so often. */
 const SPARE = 4, WAITS = 80, STILL = 250
 /** And for what is outside, as long as one is indoors: there is little to draw there, and whoever plays only looks on. Of a picture that takes long because the card is slow they have a part, however long that is. */
@@ -190,15 +192,15 @@ export function WorldView({ world, next, grown, waits, indoors, opened, frame, e
     const draw = (time: number): Shot | null => {
       const { clientWidth: w, clientHeight: h } = holder
       if (!w || !h) return null
-      // Sized just before it is drawn: a size set later in the frame wipes it.
-      const scale = Math.min(now.current.still ? 2 : Math.max(1, devicePixelRatio), 2, 2108 / w)
-      const [width, height] = [Math.round(w * scale), Math.round(h * scale)]
-      if (canvas.width !== width) canvas.width = width
-      if (canvas.height !== height) canvas.height = height
       const { world, frame, eye, more, him } = now.current
       // Nothing goes on as long as nobody sees anything: he had woken up, stretched and stood there before the first of his pictures was whole (a stranger, 2027-01-01).
       const s = frame(over || now.current.still ? time : (begins ??= time))
       const plain = lookOf(now.current.look, s, w)
+      // Sized just before it is drawn: a size set later in the frame wipes it.
+      const scale = Math.min(now.current.still ? 2 : Math.max(1, devicePixelRatio), 2, (plain.style === 'alp' ? WIDEST.alp : WIDEST.else) / w)
+      const [width, height] = [Math.round(w * scale), Math.round(h * scale)]
+      if (canvas.width !== width) canvas.width = width
+      if (canvas.height !== height) canvas.height = height
       const calms = plain.calm ?? calm.matches
       // A place has laid its own picture over all of it (places/heap: the climb).
       if (over && world.map.places.some((p) => p.covers?.(s))) {

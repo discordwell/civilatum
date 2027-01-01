@@ -5,6 +5,7 @@ import { promisify } from 'node:util'
 import { brotliCompress } from 'node:zlib'
 import { build, defineConfig, runnerImport, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { rust } from './scripts/rust.mjs'
 
 /**
  * (user, 2026-12-20) "I had originally wanted civilatum and Streamer Mode to be under a single brand, because they're
@@ -117,16 +118,16 @@ const HIM: readonly (readonly [what: RegExp, whom: RegExp])[] = [
 /** And on the alp: what comes with its places (cheese/alp/rest.ts), and what only the island has, and the page never (cheese/alp/never.ts). */
 const ALP: readonly (readonly [where: 'rest' | 'never', what: RegExp, whom: RegExp])[] = [
   ['rest', /\/alp\/hats\/index$|^\.\/evening$/, /\/world\/games\/alp\/(rules|eye)\.ts$/], ['rest', /\/isle\/pair$/, /\/world\/games\/alp\/eye\.ts$/],
-  ['rest', /^\.\/alp\/(brook|crown|grove|meadow)$/, /\/world\/draw\/kit\.ts$/], ['rest', /^\.\/(peaks|sea|veil)$/, /\/world\/draw\/alp\/index\.ts$/],
+  ['rest', /^\.\/alp\/(brook|crown|grove|meadow)$|^\.\/pools$/, /\/world\/draw\/kit\.ts$/], ['rest', /^\.\/(peaks|sea|veil)$/, /\/world\/draw\/alp\/index\.ts$/],
   ['rest', /^\.\/bored$/, /\/world\/hero\/wheel\.ts$/], ['rest', HIM[0][0], HIM[0][1]],
-  ['never', /^\.\/(wire|clouds|bay)$/, /\/world\/draw\/kit\.ts$/], ['never', /\/signs\/(cry|hand)$|\/home\/bib$/, /\/world\/land\/stage\.ts$/],
+  ['never', /^\.\/(wire|clouds|bay|tufts)$/, /\/world\/draw\/kit\.ts$/], ['never', /^\.\/hem$/, /\/world\/draw\/ground\.ts$/], ['never', /\/signs\/(cry|hand)$|\/home\/bib$/, /\/world\/land\/stage\.ts$/],
   ['never', /^\.\/hand$|\/signs(\/names)?$/, /\/world\/(signs\/cry|draw\/reading|isle\/pile|isle\/story\/asleep)\.ts$/],
-  ['never', /^\.\/careye$/, /\/world\/ride\/eye\.ts$/], ['never', /\/figures\/float$/, /\/world\/hero\/water\.ts$/], ['never', /^\.\/hands$/, /\/world\/games\/alp\/index\.ts$/], ...HIM.slice(1).map(([what, whom]) => ['never', what, whom] as const),
+  ['never', /^\.\/careye$/, /\/world\/ride\/eye\.ts$/], ['never', /\/figures\/float$/, /\/world\/hero\/water\.ts$/], ['never', /^\.\/hands$/, /\/world\/games\/alp\/index\.ts$/], ['never', /^\.\/bird$/, /\/world\/hero\/(wheel|mouse)\.ts$/], ...HIM.slice(1).map(([what, whom]) => ['never', what, whom] as const),
 ]
 
 /** Of these somebody in the first picture needs a line (how large a tile is, how the sky asks for the peaks), and all else in them is for later. A bundler puts a file where somebody needs a line of it, with all there is in it: so he gets a copy of his own. */
 const LINES: readonly (readonly [what: RegExp, whom: RegExp])[] = [
-  [/^\.\/peaks$/, /\/world\/draw\/alp\/sky\.ts$/], [/^\.\/tiles$|\/places\/wood\/bark$/, /\/world\/draw\/alp\/grove\/stuffs\.ts$/],
+  [/^\.\/peaks$/, /\/world\/draw\/alp\/sky\.ts$/], [/^\.\/pools$/, /\/world\/draw\/paint\.ts$/], [/^\.\/tiles$|\/places\/wood\/bark$/, /\/world\/draw\/alp\/grove\/stuffs\.ts$/],
 ]
 
 /**
@@ -198,8 +199,8 @@ function groundOnly(game: Game | null): Plugin {
     async load(id) {
       if (game !== 'cheese' || !id.endsWith('/cheese/alp/flora.ts')) return
       const { PLACES } = (await runnerImport<{ PLACES: readonly { id: string; flora?: unknown }[] }>(`${places}/index.ts`)).module
-      // To the centimetre: nothing grows more exactly than that.
-      return `export const FLORA = ${JSON.stringify(Object.fromEntries(PLACES.map((p) => [p.id, p.flora])), (_, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v))}`
+      // To the centimetre, and what is ten metres or more to ten of them: nothing grows more exactly than that.
+      return `export const FLORA = ${JSON.stringify(Object.fromEntries(PLACES.map((p) => [p.id, p.flora])), (_, v) => (typeof v === 'number' ? (Math.abs(v) < 10 ? Math.round(v * 100) / 100 : Math.round(v * 10) / 10) : v))}`
     },
     async resolveId(source, importer) {
       if (game !== 'cheese' || !importer) return
@@ -314,6 +315,9 @@ function withIsland(game: Game | null): Plugin {
   }
 }
 
+/** The part of the finished game that is written in Rust (src/streamer/world/rust/) is made before anybody asks for it, if it is not as new as its source. Civilatum has none. */
+const inRust = (game: Game | null): Plugin => ({ name: 'alp-rust', buildStart() { if (game !== 'civilatum') rust() } })
+
 export default defineConfig(({ command }) => {
   const game = command === 'build' ? builtGame() : null // the dev server holds all
   return {
@@ -323,7 +327,7 @@ export default defineConfig(({ command }) => {
     // its camera fetches a file of them while playing (Civilatum's og.png is read by link previews alone).
     publicDir: game !== 'island' && `public/${game ?? 'streamer'}`,
     ...(game && { build: { rollupOptions: { input: { index: resolve(root, PAGES[game]) } } } }),
-    plugins: [react(), onePage(game), faceTrackerWasm(game), earsLater(game), placesLater(game), groundOnly(game), groundOf(), onlyAsked(game), oneStyle(game), bareShaders(game), withIsland(game), packed(game)],
+    plugins: [react(), onePage(game), faceTrackerWasm(game), earsLater(game), placesLater(game), groundOnly(game), groundOf(), onlyAsked(game), oneStyle(game), bareShaders(game), withIsland(game), packed(game), inRust(game)],
     // A git worktree reaches node_modules through a symlink; the dev server must be allowed to serve files from there.
     server: { fs: { strict: false } },
   }

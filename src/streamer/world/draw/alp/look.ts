@@ -77,7 +77,7 @@ ${tiles.map((t) => `const int T_${t.toUpperCase()}=${tileNo(t)};`).join(' ')}
 const vec3 ALPS[${tiles.length}]=vec3[${tiles.length}](${list((t) => `vec3(${TILES[t].slice(0, 3).map(n1).join()})`)});
 const float DEEPS[${tiles.length}]=float[${tiles.length}](${list((t) => n1(+(TILES[t][3] === 0 && TILES[t][4] === 1 ? 0.24 : TILES[t][4] - TILES[t][3]).toFixed(3)))});
 /** A tile of its own at metres \`q\`, drawn \`size\` times as large. */
-vec4 alps(int i, vec2 q, vec2 qx, vec2 qy, float size){ vec2 m=ALPS[i].xy*size; return textureGrad(alpine,vec3(q/m,float(i)),qx/m,qy/m); }
+vec4 alps(int i, vec2 q, vec2 qx, vec2 qy, float size){ vec2 m=ALPS[i].xy*size; m/=exp2(again.w); return textureGrad(alpine,vec3(q/(ALPS[i].xy*size),float(i)),qx/m,qy/m); }
 vec2 leans(vec4 t, int i){ return (t.rg*2.-1.)*ALPS[i].z; }
 /** Three numbers for a thing or a cell. */
 vec3 whoIs(vec2 p){ vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973)); a+=dot(a,a.yzx+33.33); return fract((a.xxy+a.yzz)*a.zyx); }
@@ -118,7 +118,7 @@ ${vec4s('ROWB', (r) => [LIES.indexOf(r[4]), r[5], r[6], 0])}
 ${vec4s('ROWF', (r) => r[7])}
 void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, float far, inout vec3 n, inout vec3 c, inout vec4 how, inout float open_, inout float beam_, inout vec3 gleam){
   // Somebody has set the stones of this wall one by one: then each is one stone, and no piece of a pattern.
-  if(k==A_WALL&&on.w<0.&&max(on.z,-on.w)<11.&&min(on.z,-on.w)<4.5) k=A_ROCK;
+  if(MAY_STONE&&k==A_WALL&&on.w<0.&&max(on.z,-on.w)<11.&&min(on.z,-on.w)<4.5) k=A_ROCK;
   int row=k-${FIRST};
   vec4 A=ROWA[row], B=ROWB[row];
   how=ROWF[row];
@@ -127,11 +127,11 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   bool end_=on.z<0., side_=on.z>0.&&on.w>0., tube_=on.w<0.;
   vec2 size=abs(on.zw);
   // A shingle that somebody has laid down by itself; what is larger is a roof of them.
-  bool one_=k==A_SHINGLE&&(end_||on.z>0.&&size.x<6.8);
+  bool one_=MAY_TIMBER&&k==A_SHINGLE&&(end_||on.z>0.&&size.x<6.8);
   if(one_) lies=0;
   // No tree is as thick as a gable: such a face is timbers one over the other, and so is any side that is too wide for one.
-  if(end_&&k<=A_BOARD&&max(size.x,size.y)>8.) end_=false;
-  bool many_=k<=A_BOARD&&!end_&&(on.z<=0.&&on.w>=0.||side_&&size.y>6.6);
+  if(MAY_TIMBER&&end_&&k<=A_BOARD&&max(size.x,size.y)>8.) end_=false;
+  bool many_=MAY_TIMBER&&k<=A_BOARD&&!end_&&(on.z<=0.&&on.w>=0.||side_&&size.y>6.6);
   // How it lies: metres along the grain and across it.
   vec2 q, q2=vec2(0.), down=vec2(0.,1.);
   float two=0.;
@@ -154,7 +154,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     else { q=ahead_; q2=am.y>am.x?above_:aside; next_=max(am.y,am.x); }
     two=.5*smoothstep(.62,1.,next_/max(most,1e-3));
   }
-  if(end_&&k<=A_SHINGLE){
+  if(MAY_TIMBER&&end_&&k<=A_SHINGLE){
     // Its heart lies somewhere else in each, and it is turned as it was laid; what is thicker than the tile gets narrower years.
     vec2 o=on.xy-(vec2(fract(own*7.31+.5),fract(own*3.17+.5))-.5)*size*.34;
     float l=length(o), extra=max(l-2.7,0.), a=own*31.;
@@ -174,7 +174,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   // How high it stands over what lies beside it.
   float foot_=9.;
   // Timber that nobody has let stand in the rain is given in the colour of honey: that is how whoever builds says it.
-  float most_=max(c.r,max(c.g,c.b)), dry_=k<=A_SHINGLE?smoothstep(.34,.5,(most_-min(c.r,min(c.g,c.b)))/max(most_,.02)):0.;
+  float most_=max(c.r,max(c.g,c.b)), dry_=MAY_TIMBER&&k<=A_SHINGLE?smoothstep(.34,.5,(most_-min(c.r,min(c.g,c.b)))/max(most_,.02)):0.;
   if(overhead.z>0.){
     vec2 o=(p.xz+N0.xz*.7-overhead.xy)/overhead.z;
     float out_=max(abs(o.x),abs(o.y));
@@ -203,7 +203,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     bend=vec2(0.,(f*2.<high_?-1.:1.)*1.1*pow(1.-smoothstep(0.,.22,seam_),2.));
     stretch+=id.xy*vec2(31.,13.);
   }
-  if(k==A_SHINGLE&&!one_){
+  if(MAY_TIMBER&&k==A_SHINGLE&&!one_){
     // Row over row, no two as wide or as long. The one above lies on the one below, and its end throws a shadow there.
     float r=floor(q.y/4.5), x=q.x/2.5;
     float ends_=0., sides=0.;
@@ -248,7 +248,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   vec4 f=vec4(.5);
   if(near_>0.||tb==T_MOSS) f=mix(vec4(.5),alps(tb,q*1.03+stretch.yx,qx,qy,A.w),near_);
   slope+=leans(f,tb)*B.z*.8;
-  bool stone_=k==A_ROCK||k==A_WALL||k==A_FLAG;
+  bool stone_=MAY_STONE&&(k==A_ROCK||k==A_WALL||k==A_FLAG);
   if(two>0.&&!(k==A_WOOL)){
     t2=alps(ta,q2+stretch,rx,ry,A.y);
     vec3 n2=tilted(n,leans(t2,ta)*B.y+leans(f,tb)*B.z*.8,rx,ry,px,py);
@@ -258,11 +258,11 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     n=normalize(mix(n,n2,w)+1e-5);
     t=mix(t,t2,w);
   }else n=tilted(n,slope+bend,qx,qy,px,py);
-  if(film.y>1.5&&far<34.&&deep>.03&&dot(N0,key)>.02&&(k==A_ROCK||k==A_WALL||k==A_FLAG||k==A_SOIL||k==A_MOSS||k==A_STRAW||k==A_FUR)) beam_*=mix(1.,raked(ta,t,q+stretch,sunq,qx,qy,A.y,deep),1.-smoothstep(22.,34.,far));
-  float hollow=k<=A_BARK?0.:1.-smoothstep(.1,.62,t.a), fine=f.b-.5;
+  if(film.y>1.5&&far<34.&&deep>.03&&dot(N0,key)>.02&&(stone_||MAY_EARTH&&(k==A_SOIL||k==A_MOSS||k==A_STRAW)||MAY_OTHER&&k==A_FUR)) beam_*=mix(1.,raked(ta,t,q+stretch,sunq,qx,qy,A.y,deep),1.-smoothstep(22.,34.,far));
+  float hollow=MAY_TIMBER&&k<=A_BARK?0.:1.-smoothstep(.1,.62,t.a), fine=f.b-.5;
 
   // ---- what it looks like
-  if(k<=A_SHINGLE){
+  if(MAY_TIMBER&&k<=A_SHINGLE){
     // Timber. What the rain gets at is silver, in streaks along the grain; what it does not is still brown, and under a roof the colour of honey.
     bool fresh=k==A_CUT;
     vec3 air_=blots(q/39.+own*3.);
@@ -318,7 +318,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     how.z=mix(how.z,.6,tuft); how.w=mix(how.w,.4,tuft);
     how.x*=.4+1.1*t.b*(1.-tuft);
     c=col;
-  }else if(k==A_BARK){
+  }else if(MAY_TIMBER&&k==A_BARK){
     vec3 air_=blots(q/39.+own*3.);
     float cool=smoothstep(.35,.83,t.a+.3*(air_.g-.5)+.2*(mid.g-.5));
     vec3 col=mix(c*vec3(.79,.83,.89),vec3(.95,.97,1.)*(bright_+.05),cool);
@@ -375,7 +375,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     how=mix(how,vec4(.02,8.,.7,.5),moss_);
     if(k==A_FLAG) how.x*=.5+1.1*smoothstep(.4,.7,t.a);
     c=col;
-  }else if(k==A_MOSS){
+  }else if(MAY_EARTH&&k==A_MOSS){
     float tip_=clamp(t.b*1.05+.5*fine,0.,1.);
     vec3 dark=c*vec3(.34,.42,.3), light_=c*vec3(1.6,1.44,.96)+vec3(.06,.055,0.);
     vec3 col=mix(dark,light_,smoothstep(.14,.82,tip_+.35*(big.g-.5)));
@@ -383,13 +383,13 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     col=mix(col,vec3(bright(col))*vec3(1.4,1.14,.56),.4*smoothstep(.55,.75,big.r*.6+mid.b*.4));
     c=mix(col,col*vec3(1.22,.92,.7),.25*smoothstep(.62,.75,mid.g));
     open_*=mix(.3,1.,smoothstep(.0,.55,t.a));
-  }else if(k==A_SOIL){
+  }else if(MAY_EARTH&&k==A_SOIL){
     float stone2=step(.8,t.b);
     vec3 col=c*mix(.6,1.32,clamp(t.b*1.2,0.,1.))*(1.+.8*fine);
     col=mix(col,mix(vec3(.44,.41,.37),vec3(.6,.56,.5),fract(t.b*37.))*(1.+.9*fine)*(.55+.6*smoothstep(.45,.85,t.a)),stone2);
     c=col*mix(1.,.68,smoothstep(.4,.7,big.g*.5+mid.r*.5));
     open_*=mix(.5,1.,smoothstep(.2,.6,t.a));
-  }else if(k==A_BRASS||k==A_IRON||k==A_TIN){
+  }else if(MAY_OTHER&&(k==A_BRASS||k==A_IRON||k==A_TIN)){
     // Dull where nobody touches it, bright where hands and ropes go: on what stands out.
     float round_=clamp(length(fwidth(N0))/max(length(px)+length(py),1e-5)*.25,0.,1.);
     float worn=smoothstep(k==A_BRASS?.2:.36,k==A_BRASS?.95:.72,t.b*.7+.34*round_+.16*up_+.2*(mid.r-.5)+.05);
@@ -415,7 +415,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
       how.xy=mix(vec2(.5,14.),vec2(.95,40.),worn);
       c=mix(c,c*vec3(.8,.72,.62),.6*smoothstep(.6,.9,1.-t.b+.3*damp));
     }
-  }else if(k==A_STRAW){
+  }else if(MAY_EARTH&&k==A_STRAW){
     // Under the stalks one sees more stalks, in the dark.
     vec4 under_=alps(T_STRAW,q*1.31+stretch+7.7,qx*1.31,qy*1.31,A.y);
     float all_=t.b<.12?.1+.5*under_.b:t.b;
@@ -423,7 +423,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     c=mix(col,col*vec3(.82,.92,.62),.5*smoothstep(.5,.7,mid.g));
     open_*=mix(.24,1.,smoothstep(0.,.7,t.a));
     how.x*=.3+t.b;
-  }else if(k==A_ROPE){
+  }else if(MAY_OTHER&&k==A_ROPE){
     // Three strands, one round the other.
     float w_=tube_?size.y:max(size.y,.4), turn_=on.y/w_, s=turn_*3.+on.x/(w_*1.15), f_=fract(s)-.5;
     float round_=sqrt(max(1.-f_*f_*3.6,0.)), yarn=fract(turn_*3.*7.-on.x/(w_*.42)*1.)-.5;
@@ -431,12 +431,12 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     c*=mix(.2,1.16,round_)*(.55+.95*t.b)*(1.+.9*fine+.62*yarn*near_)*(.95+.3*(mid.g-.5));
     open_*=mix(.35,1.,round_);
     beam_=mix(.4,1.,smoothstep(.2,.6,round_));
-  }else if(k==A_PETAL){
+  }else if(MAY_LEAFY&&k==A_PETAL){
     // Fine ribs from its foot to its rim, and between them it is thin.
     c*=1.+.22*(t.b-.5)+.14*(mid.g-.5);
     c=mix(c,c*c*1.15,.3*(1.-t.b));
     how.w=1.05-.25*(1.-t.b);
-  }else if(k==A_LEAF){
+  }else if(MAY_LEAFY&&k==A_LEAF){
     float vein=t.b;
     c*=mix(1.02,.94,t.a)*(1.+.3*(big.g-.5)+.25*(mid.r-.5));
     c=mix(c,c*1.12+vec3(.09,.1,.035),smoothstep(.2,.95,vein)*.62);
@@ -444,39 +444,39 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     c=mix(c,vec3(.52,.42,.16),.55*smoothstep(.7,.8,mid.g*.7+big.r*.3));
     how.w=mix(.95,.6,vein);
     how.x*=.7+.6*mid.b;
-  }else if(k==A_STALK){
+  }else if(MAY_LEAFY&&k==A_STALK){
     c*=1.+.3*(t.b-.5)+.2*fine;
     c=mix(c,c*vec3(1.2,.86,.72),.45*smoothstep(.5,.75,mid.g));
-  }else if(k==A_SKIN){
+  }else if(MAY_LEAFY&&k==A_SKIN){
     c*=1.+.14*(t.b-.5)+.12*(mid.g-.5)+.16*fine;
     c=mix(c,c*vec3(.86,.72,.55),.5*smoothstep(.62,.7,f.b)*near_*.6);
     how.x*=.8+.5*t.b;
-  }else if(k==A_SHELL){
+  }else if(MAY_OTHER&&k==A_SHELL){
     c*=1.+.14*(t.b-.5)+.08*fine;
     how.x*=.8+.4*mid.g;
-  }else if(k==A_CLAY){
+  }else if(MAY_OTHER&&k==A_CLAY){
     // Lime has come through it, and where it stands it is green.
     c*=.92+.24*(t.b-.5)+.4*fine;
     c=mix(c,vec3(.8,.74,.66),.55*smoothstep(.5,.78,mid.g*.6+t.b*.4+.1*damp));
     c=mix(c,vec3(.24,.28,.12),.75*smoothstep(.35,.9,damp+.4*north-.1+.4*(mid.r-.5)));
-  }else if(k==A_HORN){
+  }else if(MAY_OTHER&&k==A_HORN){
     c*=.8+.5*t.b+.2*fine;
-  }else if(k==A_WOOL){
+  }else if(MAY_OTHER&&k==A_WOOL){
     c*=mix(.62,1.14,smoothstep(.05,.8,t.b))*(1.+.3*fine)*(1.+.16*(mid.g-.5));
     open_*=mix(.5,1.,smoothstep(0.,.7,t.a));
-  }else if(k==A_HIDE||k==A_FUR||k==A_FEATHER){
+  }else if(MAY_OTHER&&(k==A_HIDE||k==A_FUR||k==A_FEATHER)){
     float deep_=k==A_HIDE?.45:1.;
     c*=mix(1.-.42*deep_,1.+.2*deep_,smoothstep(.1,.85,t.b))*(1.+.4*fine*deep_)*(1.+.22*(mid.g-.5));
     open_*=mix(.55,1.,smoothstep(.05,.7,t.a));
-  }else if(k==A_DEW){
+  }else if(MAY_OTHER&&k==A_DEW){
     // One sees through it, upside down: the sky lies at its foot and the ground at its top.
     float down_=smoothstep(-.7,.75,N0.y+.25*dot(way,vec3(0.,1.,0.)));
     // (Its colour is that of what it lies on.)
     c=mix(mix(vec3(.72,.82,.92),c*1.7,.6),c*c*.6,down_);
     c=mix(c,vec3(.06,.08,.05),.6*pow(1.-clamp(-dot(N0,way),0.,1.),2.)*down_);
   }
-  if(k!=A_BRASS&&k!=A_IRON&&k!=A_TIN) gleam=vec3(1.);
-  if((k<=A_WALL||k==A_CLAY||k==A_TIN||k==A_IRON)&&splash>0.){
+  if(!MAY_OTHER||k!=A_BRASS&&k!=A_IRON&&k!=A_TIN) gleam=vec3(1.);
+  if(((MAY_TIMBER||MAY_STONE)&&k<=A_WALL||MAY_OTHER&&(k==A_CLAY||k==A_TIN||k==A_IRON))&&splash>0.){
     c=mix(c,vec3(.27,.21,.15)*(.7+.75*f.b)*(.85+.4*t.b),splash*.72);
     how.x*=1.-.7*splash;
     gleam*=1.-.8*splash;

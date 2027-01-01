@@ -7,7 +7,7 @@ import { FLOATS } from '../../deadwatch/ending/mesh'
 import { kinds, MARK, MIEN, STEP, type Model } from '../hero/bones'
 import type { View } from './eye'
 import { FIT } from './fit'
-import { bindTexture, pass, type GL, type Pass } from './gpu'
+import { bindTexture, openTexture, pass, type GL, type Pass } from './gpu'
 import { pattern } from './pattern'
 import { Sculpt } from './sculpt'
 import type { Counted } from './still'
@@ -64,6 +64,23 @@ function* cut(gl: GL, m: Sculpt) {
   }
 }
 
+/** What brings the points of a bone back to where they were: three rows of four numbers, from one frame and the one of the picture before. Who is pressed flat just then goes back as a whole. */
+function backFrom(was: Float32Array, now: Float32Array, j: number, out: Float32Array, o: number): void {
+  const [a, b, c, d, e, f, g, h, i] = [now[j]!, now[j + 1]!, now[j + 2]!, now[j + 4]!, now[j + 5]!, now[j + 6]!, now[j + 8]!, now[j + 9]!, now[j + 10]!]
+  const [x0, x1, x2, y0, y1, y2, z0, z1, z2] = [e * i - f * h, f * g - d * i, d * h - e * g, c * h - b * i, a * i - c * g, b * g - a * h, b * f - c * e, c * d - a * f, a * e - b * d]
+  const det = a * x0 + b * x1 + c * x2, size = Math.hypot(a, b, c) * Math.hypot(d, e, f) * Math.hypot(g, h, i), flat = !(Math.abs(det) > size * 0.02)
+  for (let r = 0; r < 3; r++) {
+    const [p, q, s] = [was[j + r]!, was[j + 4 + r]!, was[j + 8 + r]!]
+    const m0 = flat ? +(r === 0) : (p * x0 + q * y0 + s * z0) / det, m1 = flat ? +(r === 1) : (p * x1 + q * y1 + s * z1) / det, m2 = flat ? +(r === 2) : (p * x2 + q * y2 + s * z2) / det
+    out[o + r * 4] = m0
+    out[o + r * 4 + 1] = m1
+    out[o + r * 4 + 2] = m2
+    out[o + r * 4 + 3] = was[j + 12 + r]! - m0 * now[j + 12]! - m1 * now[j + 13]! - m2 * now[j + 14]!
+  }
+}
+/** In the picture of how far he has gone: swollen by so much of his size, for his hair; what lies so many metres before or behind him there is his too; and smaller than so many pixels nobody asks. */
+const WENT = { swells: 0.05, slack: 0.16, least: 14, bones: 40 }
+
 /** From so many radians a second on the holes of his cheese smear, at so many all the way: along 20 degrees of its turn. */
 const SMEAR = { from: 5, all: 7, half: Math.PI / 18 }
 
@@ -77,6 +94,9 @@ export function skin(gl: GL) {
   let yarn: WebGLTexture | null = null
   /** Only on the alp. */
   let coat: { fur: WebGLTexture; locks: ReturnType<typeof down> extends Generator<void, infer T> ? T : never } | null = null
+  /** How he was in the picture before, by the frames he comes with (they are written anew in place), and in the how manieth that was. */
+  const before = new WeakMap<Float32Array, { kind: Model; frames: Float32Array; n: number }>(), bones = new Float32Array(WENT.bones * 12)
+  let pictures = 0, since: WebGLTexture | null = null
   let on: Worn = { wet: 0, dust: 0, chips: 0, snow: 0 }
 
   /** `soft`: what is laid over him when he is there: his whiskers and tufts (1), and all his down (2). */
@@ -242,6 +262,44 @@ export function skin(gl: GL) {
         draw(p, f, px < (ghost ? 300 : 92) || (cost.level >= 2 && px < 240) ? 0 : px > close && !ghost ? 2 : 1, cost, ghost ? 0 : cost.level < 2 ? 2 : 1, !!ghost && px > 60)
       }
     },
+    /** Everybody as he is, with how he was (goes.ts). */
+    went(p: Pass, begin: (p: Pass, slack: number) => void, view: View, height: number, cost: Counted): void {
+      let begun = false
+      for (let i = 0; i < drawn; i++) {
+        const f = figures[i]!, was = before.get(f.frames), n = counts[f.kind]
+        if (f.pale || !was || was.n !== pictures || was.kind !== f.kind) continue
+        if (!begun) {
+          begin(p, WENT.slack)
+          gl.uniform1f(p.at('swells_'), WENT.swells)
+          if (!since) {
+            openTexture(gl, (since = gl.createTexture()))
+            gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, WENT.bones * 3, 1)
+            for (const what of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, what, gl.NEAREST)
+          }
+          begun = true
+        }
+        const a = f.frames, px = Math.hypot(a[0]!, a[1]!, a[2]!) * height / (view.high * Math.max(0.01, Math.hypot(a[12]! - view.at[0], a[13]! - view.at[1], a[14]! - view.at[2])))
+        if (px < WENT.least) continue
+        for (let b = 0; b < n; b++) backFrom(was.frames, a, b * 16, bones, b * 12)
+        openTexture(gl, since)
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n * 3, 1, gl.RGBA, gl.FLOAT, bones, 0)
+        bindTexture(gl, 3, since)
+        p.int('since', 3)
+        draw(p, f, px < 200 ? 0 : 1, cost)
+      }
+    },
+    /** This picture is drawn: the next one will ask how everybody was in it. */
+    remembers(): void {
+      pictures++
+      for (let i = 0; i < drawn; i++) {
+        const { kind, frames } = figures[i]!, had = before.get(frames)
+        if (had) {
+          had.frames.set(frames)
+          had.kind = kind
+          had.n = pictures
+        } else before.set(frames, { kind, frames: frames.slice(), n: pictures })
+      }
+    },
     /** What is only a picture of him: a breath on the glass, each point of it once. It comes after him, where the stencil knows that he is not: it never covers him. */
     pale(p: Pass, begin: (p: Pass) => void, view: View, height: number, cost: Counted) {
       let begun = false
@@ -273,6 +331,7 @@ export function skin(gl: GL) {
       for (const model of stock) model.dispose()
       dark.dispose()
       gl.deleteTexture(yarn)
+      gl.deleteTexture(since)
       coat?.locks.dispose()
       gl.deleteTexture(coat?.fur ?? null)
     },

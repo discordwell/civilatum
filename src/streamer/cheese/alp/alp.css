@@ -41,6 +41,8 @@
 @media (hover: hover) { .alp-board:hover { translate: 0 -2px } }
 @keyframes alp-laid { from { opacity: 0; transform: translateY(70%) } }
 @container (max-aspect-ratio: 1/1) {
+  /* On a phone the twelve are as large as they can be, for whoever looks at them. */
+  .cheese:has(.alp-boards) .alp-strap { width: min(97cqw, 560px) }
   .alp-boards footer { flex-wrap: wrap; width: min(88cqw, 380px); gap: 0.6em 0.7em; font-size: 20px }
   .alp-board { flex: 1 0 auto; height: 2.5em }
   .alp-board[data-main] { flex-basis: 100% }

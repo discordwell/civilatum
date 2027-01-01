@@ -1,4 +1,5 @@
 import type { Out } from '../../../ui/audio/synth'
+import { rest } from '../land/rest'
 import type { Painter } from '../types'
 import { lettersThere } from './alp'
 import { FPS, type Film } from './cut'
@@ -19,16 +20,6 @@ const RATE = 48000
 
 /** Somebody has closed it. */
 export class Stopped extends Error {}
-
-/** Other things get their turn, but not later than they must: a timer of a page in the background waits a second. */
-export const rest = (): Promise<void> => new Promise((go) => {
-  const c = new MessageChannel()
-  c.port1.onmessage = () => {
-    c.port1.close()
-    go()
-  }
-  c.port2.postMessage(0)
-})
 
 const slug = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 /** What a file is called: the game, and what happened. */

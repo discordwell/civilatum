@@ -19,6 +19,8 @@ export const EYES = 2, PAINTS = 5, BONES = PAINTS + MOST_PAINTS
 export const LIT = PAINTS + 1
 /** In the fourth number of this one how much of him is out of the mouse's way, 0 to 1 (way.ts). */
 export const GONE = PAINTS + 2
+/** In the fourth number of this one in which row he stood in the picture before, one more than that; 0: nowhere (goes.ts). */
+export const STOOD = PAINTS + 3
 /** How many of them there are in a row: room for thirty-seven bones. */
 export const ROW = 128
 
@@ -56,6 +58,15 @@ void bone(int row, float i, float w, inout vec4 a, inout vec4 b, inout vec4 c){
   int at=${BONES}+int(i+.5)*3;
   a+=w*texelFetch(rig,ivec2(at,row),0); b+=w*texelFetch(rig,ivec2(at+1,row),0); c+=w*texelFetch(rig,ivec2(at+2,row),0);
 }
+#ifdef GOES
+uniform highp sampler2D rig0; // the same picture of bones, as it was
+uniform float swells_;
+out vec3 now_, then_;
+void before_(int row, float i, float w, inout vec4 a, inout vec4 b, inout vec4 c){
+  int at=${BONES}+int(i+.5)*3;
+  a+=w*texelFetch(rig0,ivec2(at,row),0); b+=w*texelFetch(rig0,ivec2(at+1,row),0); c+=w*texelFetch(rig0,ivec2(at+2,row),0);
+}
+#endif
 void main(){
   int row=first+gl_InstanceID;
   vec4 a=vec4(0.),b=a,c=a;
@@ -86,6 +97,20 @@ void main(){
   P=whither(P); N=turnedBy(N);
   gl_Position=vp*vec4(P,1.);
   if(behind>0.) gl_Position.z=gl_Position.w*(1.-2.*${NEAR}/max(gl_Position.w-behind,.3));
+#ifdef GOES
+  // And where that was (goes.ts). Who was nowhere has not gone.
+  vec3 was_=P;
+  int stood=int(texelFetch(rig,ivec2(${STOOD},row),0).a+.5)-1;
+  if(stood>=0){
+    a=vec4(0.); b=a; c=a;
+    before_(stood,bones.x,weights.x,a,b,c);
+    if(weights.y>.001) before_(stood,bones.y,weights.y,a,b,c);
+    if(last>.001) before_(stood,bones.z,last,a,b,c);
+    was_=vec3(dot(a,p),dot(b,p),dot(c,p));
+  }
+  now_=P-eye; then_=was_-eye;
+  gl_Position=vp*vec4(P+N/max(length(N),1e-6)*swells_,1.);
+#endif
 }`
 
 /** What stitches look like. `q` in stitches: x round, y up. Each is two legs of a V, and the one above comes out of it. */
@@ -200,7 +225,7 @@ void main(){
   if(gone_>0.){
     // Out of his way as a whole, in four steps and never in dots (surface.ts).
     if(film.y<.5||SOLID<.5){ if(gone_>.5) discard; }
-    else { cover=floor((1.-gone_)*4.+.5)*.25; if(cover<=0.) discard; }
+    else { cover=fourth(1.-gone_); if(cover<=0.) discard; }
   }
   vec3 n=N/max(length(N),1e-6), way=P-eye;
   float far=length(way);
@@ -459,7 +484,7 @@ ${ODD_STUFFS}${FINERY}${GROWN}${PLUMAGE}${COAT_STUFFS}${STUFFING}{ c=vec3(.75,.9
   else{ c=vec3(.012,.008,.012); }
   n=normalize(n-slope(dFdx(relief),dFdy(relief)));
 #if AS_ALP
-  if(K>=Hide){ cover=floor(cover*4.+.5)*.25; if(cover<=0.) discard; }
+  if(K>=Hide){ cover=fourth(cover); if(cover<=0.) discard; }
 #endif
   { vec3 g=(nap.rgb-vec3(.5,.53,.31))*rough_*fine+(tuft.rgb-vec3(.5,.53,.31))*wavy; n=normalize(n+g-n*dot(g,n)); }
   if(K==Plush||K==Felt||K==Sheen||K==Cloth||K==Silk||K==Leather){
@@ -627,7 +652,7 @@ ${COMBED}  if(K==Water){
     }
     // No dots: it is there or it is not, softer by as much as the picture has samples.
     if(his>.5||film.y<.5){ if(cover<.5) discard; cover=1.; }
-    else { cover=floor(cover*4.+.5)*.25; if(cover<=0.) discard; }
+    else { cover=fourth(cover); if(cover<=0.) discard; }
   }
 ${GROWN_COVER}
   if(K==Soap){
@@ -640,14 +665,14 @@ ${GROWN_COVER}
     cover=max(max(rim_*.95,bright_),.3*smoothstep(.55,.8,r))*(1.-smoothstep(1.-1.2*film_.z,1.+1.2*film_.z,r));
     if(his<.5){
       if(film.y<.5){ if(cover<.5) discard; cover=1.; }
-      else { cover=floor(cover*4.+.5)*.25; if(cover<=0.) discard; }
+      else { cover=fourth(cover); if(cover<=0.) discard; }
     }else if(cover<.5) discard;
   }
   // The picture knows by its fourth number where he is, and whoever belongs to him (surface.ts).
 #if AS_OLD
   color=vec4(packed(lit),his>.5?1.:0.);
 #else
-  color=his<.5?vec4(packed(lit),cover):ghost>0.?vec4(packed(lit*1.15+glow*(.12+.25*dived)*(1.-e)*(1.-e)),mix(ghost,.86,dived)+(1.-ghost)*.45*smoothstep(.45,.85,1.-e)*(1.-dived)):vec4(packed(lit),0.);
+  color=his<.5?vec4(packed(lit),partly(cover)):ghost>0.?vec4(packed(lit*1.15+glow*(.12+.25*dived)*(1.-e)*(1.-e)),mix(ghost,.86,dived)+(1.-ghost)*.45*smoothstep(.45,.85,1.-e)*(1.-dived)):vec4(packed(lit),0.);
 #if AS_ALP
   // He has a thin dark line round him (film.ts); round every hair of a dandelion clock it made a black ball of it.
   if(K==Down&&his>.5&&ghost<=0.) color.a=SOLID;

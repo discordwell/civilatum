@@ -70,7 +70,11 @@ ${HEAVEN}
 vec3 halfway(vec3 way){ vec3 h=key-way; return h/max(length(h),1e-4); }
 /** What is seen from the side, 1, and from straight above, 0: a number a hair less than nothing has no fifth power on some machines. */
 float slanted(float straight, float tight){ return pow(clamp(1.-straight,0.,1.),tight); }
+#ifdef FRAGMENT
+vec3 blots(vec2 p){ return texture(marks,vec3(p,${BLOTS}.),again.w).rgb; }
+#else
 vec3 blots(vec2 p){ return texture(marks,vec3(p,${BLOTS}.)).rgb; }
+#endif
 /** Which way a pattern lies on a face: along its two longest sides. */
 vec2 flatten(vec3 q, vec3 m){
   vec3 a=abs(m);
@@ -82,7 +86,15 @@ float tap(highp sampler2DShadow map, vec3 uv, float texel){
 }
 #ifdef FRAGMENT
 /** A number for each pixel, as even as can be over any few of them. */
-float grainy(){ return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); }
+float grainy(){ return fract(52.9829189*fract(dot(gl_FragCoord.xy+again.x,vec2(.06711056,.00583715)))); }
+/** In four steps, for a pixel has four samples, and never between two of them: that would be dots. Where it has one (partly) as it is. */
+float fourth(float much){ return again.z>.5?much:floor(much*4.+.5)*.25; }
+/** What is there only so much: some of a pixel's samples have it; or, where it has one and the pictures are mixed (steady.ts), some of the pictures. */
+float partly(float much){
+  if(again.z<.5) return much;
+  if(much<1.&&much<=grainy()) discard;
+  return 1.;
+}
 const vec2 DISC[16]=vec2[16](vec2(0.177,0.000),vec2(-0.226,0.207),vec2(0.035,-0.394),vec2(0.285,0.371),vec2(-0.522,-0.092),vec2(0.495,-0.315),vec2(-0.165,0.616),vec2(-0.316,-0.608),vec2(0.685,0.250),vec2(-0.712,0.294),vec2(0.343,-0.734),vec2(0.254,0.809),vec2(-0.765,-0.443),vec2(0.897,-0.197),vec2(-0.547,0.779),vec2(-0.127,-0.976));
 /** The near shadow: sharp where a thing stands on the ground, softer the further its shadow falls. */
 float softly(vec3 uv, vec3 n){
@@ -92,7 +104,7 @@ float softly(vec3 uv, vec3 n){
   if(film.y<1.5) return tap(nearShade,uv-vec3(0.,0.,.00012),1./${float(SHARP.texels)});
   // The four pixels that are shaded together look a quarter of a step apart, and in the end each gets what all four have seen (sunbeam).
   ivec2 four=ivec2(gl_FragCoord.xy)&1;
-  float turn=(fract(52.9829189*fract(dot(floor(gl_FragCoord.xy*.5),vec2(.06711056,.00583715))))+float(four.x+2*four.y)*.25)*6.2832;
+  float turn=(fract(52.9829189*fract(dot(floor(gl_FragCoord.xy*.5),vec2(.06711056,.00583715))))+float(four.x+2*four.y)*.25+again.y)*6.2832;
   vec2 cs=vec2(cos(turn),sin(turn));
   mat2 spin=mat2(cs.x,cs.y,-cs.y,cs.x);
   float sum=0., n_=0.;

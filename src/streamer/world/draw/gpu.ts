@@ -165,6 +165,9 @@ export function firstPictures(gl: GL) {
       } catch (e) {
         if (!(e instanceof Enough)) throw e
         gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+        gl.bindVertexArray(null)
+        // What stands there once says with a whole number whose ground it is on (still.ts, `stands`), and was given up before it had taken that back: the next one that wants a broken one there was not drawn (2027-01-01).
+        gl.vertexAttrib4f(4, 0, 0, 0, 1)
         for (const what of [gl.BLEND, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST, gl.DEPTH_TEST, gl.POLYGON_OFFSET_FILL, gl.SAMPLE_ALPHA_TO_COVERAGE]) gl.disable(what)
         gl.depthMask(true)
         gl.depthFunc(gl.LESS)
@@ -338,15 +341,17 @@ export interface Target {
   /** Draw into it from here on; `settle` when done, before anybody reads it. */
   begin(w: number, h: number, samples?: number): void
   settle(): void
+  /** Becomes what that one of the same kind is, and is drawn into from here on. */
+  take(from: Target): void
   dispose(): void
 }
 
 /**
  * What a picture is kept in. `picture`: light, packed (shade.ts `packed`), with its depth, both to be read afterwards; with `samples` its edges are smooth.
- * `colour`: finished colours. `light`: light as it is, without an end above. `soft`: the same with a fourth number, and `high` with a depth and all its smaller copies.
+ * `colour`: finished colours; `packed`: light, packed, without a depth. `ways`: two numbers for each point, of any size. `light`: light as it is, without an end above. `soft`: the same with a fourth number, and `high` with a depth and all its smaller copies.
  * A shadow is a depth one compares with.
  */
-type Kept = 'picture' | 'colour' | 'light' | 'soft' | 'high' | 'shadow' | 'depth'
+type Kept = 'picture' | 'packed' | 'ways' | 'colour' | 'light' | 'soft' | 'high' | 'shadow' | 'depth'
 const DEEP: readonly Kept[] = ['picture', 'high', 'shadow', 'depth']
 /** Whether the card can draw into numbers beyond 1. Without it there is no glow and no soft shade, and all else is the same. */
 export const floats = (gl: GL): boolean => !!gl.getExtension('EXT_color_buffer_float')
@@ -358,6 +363,7 @@ export function target(gl: GL, what: Kept): Target {
   const depth = DEEP.includes(what) ? gl.createTexture() : null
   const [inner, outer, type] = ({
     picture: [gl.RGB10_A2, gl.RGBA, gl.UNSIGNED_INT_2_10_10_10_REV], colour: [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE],
+    packed: [gl.RGB10_A2, gl.RGBA, gl.UNSIGNED_INT_2_10_10_10_REV], ways: [gl.RG16F, gl.RG, gl.HALF_FLOAT],
     light: [gl.R11F_G11F_B10F, gl.RGB, gl.HALF_FLOAT], soft: [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT], high: [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT],
   } as Record<Kept, [number, number, number]>)[what] ?? [0, 0, 0]
   // He is marked in the picture's depth (paint.ts), so there it has room for a mark.
@@ -429,6 +435,12 @@ export function target(gl: GL, what: Kept): Target {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, many.fb)
       gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, marked ? gl.DEPTH_STENCIL_ATTACHMENT : gl.DEPTH_ATTACHMENT])
     },
+    take(from) {
+      me.begin(from.w, from.h)
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from.frame)
+      gl.blitFramebuffer(0, 0, from.w, from.h, 0, 0, from.w, from.h, (color ? gl.COLOR_BUFFER_BIT : 0) | (depth ? gl.DEPTH_BUFFER_BIT : 0), gl.NEAREST)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, plain)
+    },
     dispose() {
       drop()
       gl.deleteFramebuffer(plain)
@@ -485,6 +497,7 @@ const SHORT = 32767
 const leafy = (tip: number): number => -1 - Math.round(tip * 126)
 export const TIP = 'float tipOf(float own){ return own<0.?clamp((-own*127.-1.)/126.,0.,1.):-1.; }'
 
+const byte = (v: number): number => (v <= 0 ? 0 : v >= 1 ? 255 : (v * 255 + 0.5) | 0)
 /**
  * A Sink's corners in less room. The cheese keeps in its paint where on the cheese one is, from -1 to 1. And every flat quad gets coordinates of its own, for grain, flutes and
  * whatever else has a direction: metres along its longer side and across it, and how long and wide it is. What is no flat quad has a length of 0, and an edge that box() or
@@ -495,39 +508,42 @@ export function pack(data: Float32Array, floats: number, tips?: Float32Array, la
   const corners = floats / FLOATS
   const out = new ArrayBuffer(corners * PACKED)
   const f = new Float32Array(out), b = new Int8Array(out), u = new Uint8Array(out), h = new Int16Array(out)
-  const byte = (v: number) => (v <= 0 ? 0 : v >= 1 ? 255 : (v * 255 + 0.5) | 0)
   const paint = [0, 0, 0], lies = [0, 0, 0, 0]
   for (let i = 0, p = 0, q = 0; i < corners; i++, p += FLOATS, q += PACKED) {
-    const w = q >> 2
+    const w = q >> 2, leaf = tips !== undefined && tips[i]! >= 0
     f[w] = data[p]!
     f[w + 1] = data[p + 1]!
     f[w + 2] = data[p + 2]!
     b[q + 12] = Math.round(data[p + 3]! * 127)
     b[q + 13] = Math.round(data[p + 4]! * 127)
     b[q + 14] = Math.round(data[p + 5]! * 127)
-    if (tips && tips[i]! >= 0) b[q + 15] = leafy(tips[i]!)
-    const stuff = data[p + 9]!
-    const turn = stuff % 20 === 2 && stuff < 20
-    for (let k = 0; k < 3; k++) {
-      const c = data[p + 6 + k]!
-      u[q + 16 + k] = byte(turn ? (c + 1) / 2 : c)
+    if (leaf) b[q + 15] = leafy(tips[i]!)
+    const stuff = data[p + 9]!, c0 = data[p + 6]!, c1 = data[p + 7]!, c2 = data[p + 8]!
+    if (stuff === 2) {
+      u[q + 16] = byte((c0 + 1) / 2)
+      u[q + 17] = byte((c1 + 1) / 2)
+      u[q + 18] = byte((c2 + 1) / 2)
+    } else {
+      u[q + 16] = byte(c0)
+      u[q + 17] = byte(c1)
+      u[q + 18] = byte(c2)
     }
     u[q + 19] = stuff
     if (isGrown(data, p)) {
       readCorner(data, p, paint, lies)
       for (let k = 0; k < 3; k++) u[q + 16 + k] = byte(paint[k]!)
       h.set(lies, (q + 20) >> 1)
-    }
-  }
-  if (lays) {
-    for (let i = 0, q = 0; i < corners; i++, q += PACKED) {
+    } else if (lays && !leaf) {
       // (What has grown keeps in the same four numbers where on its leaf it lies.)
-      if ((tips && tips[i]! >= 0) || isGrown(data, i * FLOATS)) continue
-      b[q + 15] = lays[i * 5 + 4]!
-      for (let k = 0; k < 4; k++) h[(q + 20) / 2 + k] = lays[i * 5 + k]!
+      const k = i * 5, m = (q + 20) >> 1
+      h[m] = lays[k]!
+      h[m + 1] = lays[k + 1]!
+      h[m + 2] = lays[k + 2]!
+      h[m + 3] = lays[k + 3]!
+      b[q + 15] = lays[k + 4]!
     }
-    return u
   }
+  if (lays) return u
   // Quads come as a b c a c d (Sink.quad), with one normal.
   const same = (p: number, q: number, from: number, to: number): boolean => {
     for (let k = from; k < to; k++) if (data[p + k] !== data[q + k]) return false
@@ -581,6 +597,37 @@ export function pack(data: Float32Array, floats: number, tips?: Float32Array, la
   return u
 }
 
+/**
+ * Triangles with every corner once: `data` (`each` bytes a corner) without those that are the same in every number, and for each corner of a triangle which one it is. Nothing looks different for it; but a stone had each of its
+ * corners worked out six times, in every picture and in every shadow of it, and lay six times on the card.
+ */
+export function welded(data: Uint8Array, each: number): { data: Uint8Array; ix: Uint32Array } {
+  const per = each >> 2, n = data.length / each, u = new Uint32Array(data.buffer, data.byteOffset, n * per), out = new Uint32Array(n * per), ix = new Uint32Array(n)
+  const size = 1 << Math.ceil(Math.log2(Math.max(16, n * 1.5))), slots = new Int32Array(size).fill(-1)
+  let many = 0
+  for (let i = 0, p = 0; i < n; i++, p += per) {
+    let h = 0
+    for (let k = 0; k < per; k++) {
+      h = Math.imul(h ^ u[p + k]!, 0x9e3779b1)
+      h ^= h >>> 15
+    }
+    for (let slot = h & (size - 1); ; slot = (slot + 1) & (size - 1)) {
+      const had = slots[slot]!
+      if (had < 0) {
+        slots[slot] = many
+        for (let k = 0; k < per; k++) out[many * per + k] = u[p + k]!
+        ix[i] = many++
+        break
+      }
+      let k = 0
+      while (k < per && out[had * per + k] === u[p + k]) k++
+      if (k < per) continue
+      ix[i] = had
+      break
+    }
+  }
+  return { data: new Uint8Array(out.buffer, 0, many * each), ix }
+}
 /** The packed corners of the bound buffer as attributes 0 to 2, and 5. */
 export function corners(gl: GL): void {
   gl.enableVertexAttribArray(0)

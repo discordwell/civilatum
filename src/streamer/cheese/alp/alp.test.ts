@@ -21,7 +21,7 @@ const all = <T>(work: Generator<string, T, void>): T => { for (;;) { const r = w
 const first = buildNow({ ...alp, first: FIRST, places: PLACES }), w = all(grown(first, ours(ALL))), once = buildNow({ ...alp, first: FIRST, places: ours(ALL) })
 const told = (w: World) => ({
   loose: w.loose.map((l) => [l.kind.id, l.at]), actors: w.actors.map((a) => a.id), hats: w.hats.map((h) => h.hat), spots: w.spots, ways: Object.keys(w.ways), copies: w.copies.map((c) => [c.prop.id.replace(/\d+$/, ''), c.n]),
-  corners: w.blocks.reduce((n, b) => n + b.data.length, 0),
+  corners: w.blocks.reduce((n, b) => n + b.n, 0),
 })
 const run = (s: State, ticks: number, keys: (i: number) => object = () => ({})): void => { for (let i = 0; i < ticks; i++) ticked(game, w, s, keys(i)) }
 
