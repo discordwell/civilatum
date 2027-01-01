@@ -25,8 +25,8 @@ const FLORA: readonly Sown[] = [
   // Turf like fur: nobody lets anything grow high up here, neither the wind nor the marmots.
   { at: [158, -298], size: [126, 72], soft: 9, grass: 0.5, thick: 1, damp: 0.42 },
   // Where the snow has just gone they come first, a carpet to both sides of what is left of it.
-  band('gentian', [[62, -268], [78, -284], [92, -298], [103, -318], [120, -337]], 11, 1.5), band('gentian', [[121, -274], [131, -294], [146, -310], [170, -318]], 8, 1.5), field('gentian', 232, -292, [20, 13], 1.4),
-  { ...SNOW, flowers: 1.7, field: 'gentian', by: beside((off) => rise(3.4, 5, off) * (1 - rise(7.4, 9, off))) },
+  band('gentian', [[62, -268], [78, -284], [92, -298], [103, -318], [120, -337]], 11, 1.2), band('gentian', [[121, -274], [131, -294], [146, -310], [170, -318]], 8, 1.5), field('gentian', 232, -292, [20, 13], 1.4),
+  { ...SNOW, flowers: 1.3, field: 'gentian', by: beside((off) => rise(3.4, 5, off) * (1 - rise(7.4, 9, off))) },
   { ...SNOW, grass: 0.24, damp: 1, by: beside((off) => 1 - rise(3.4, 5.4, off)) }, { ...SNOW, thick: 0, by: beside((off) => 1 - rise(0.4, 4, off)) },
   { at: [0, 0], along: RILL, size: 2.4, soft: 1.8, grass: 0.24, damp: 1 },
   // Under the roof over the path it is as dark as in a cellar.

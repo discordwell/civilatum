@@ -54,8 +54,8 @@ void main(){
   if(room(at,y)<min(least_,1.2)) { none(); return; }
   size*=mix(1.,whose.x>1.5?.8:.24,seen.z);
   // None of them stands right before the lens, for from a metre a daisy is as large as he is; and the nearer one is to it the lower it is, so that in the picture none reaches over the middle of his wheel: what is large and soft there stands in a lower corner. An ear is no beauty from so near, and goes.
-  size*=whose.x<.5?smoothstep(1.,2.4,d):whose.x<1.5?mix(.12,1.,smoothstep(2.2,4.2+.3*tall,d)):smoothstep(1.2,3.6,d);
-  if(whose.x<.5&&heart.w>.5) tall=mix(min(tall,max(1.5,eye.y-y+(mix(foot.y,heart.y,.45)-eye.y)*d/max(length(heart.xz-eye.xz),1.))),tall,smoothstep(5.,11.,d));
+  size*=whose.x<.5?mix(.3,1.,smoothstep(1.8,6.8,d))*smoothstep(.9,1.5,d):whose.x<1.5?mix(.12,1.,smoothstep(2.2,4.2+.3*tall,d)):smoothstep(2.,6.,d);
+  if(whose.x<.5&&heart.w>.5) tall=mix(min(tall,max(1.5,eye.y-y+(mix(foot.y,heart.y,.35)-eye.y)*d/max(length(heart.xz-eye.xz),1.))),tall,smoothstep(5.,11.,d));
   tall*=whose.x>1.5?1.:size;
   float t=min(pos.w,1.), limp=whose.y*(whose.x>.5?1.25:1.);
   vec2 way;
@@ -77,7 +77,7 @@ void main(){
   A/=max(length(A),.05);
   vec3 B=cross(A,T), o=pos.xyz;
   // Nothing is thinner than most of a pixel: a stalk as thin as it is would come and go as he rolls.
-  float grows=mix(.82,1.18,k.z)*mix(1.,stands.z,smoothstep(20.,70.,d));
+  float grows=(whose.x<.5?mix(.66,1.22,k.z):mix(.82,1.18,k.z))*mix(1.,stands.z,smoothstep(20.,70.,d));
   bool band=dot(norm.xyz,norm.xyz)<.01;
   if(band){
     // Seen from across the path a stalk is a band that turns to whoever looks.
@@ -104,7 +104,9 @@ void main(){
   float sun=through*sunbeam(P+vec3(0.,.06,0.),vec3(0.,1.,0.));
   P_m=vec4(P,norm.w);
   N_t=vec4(N,tint.a);
-  C_a=vec4(tint.rgb*(1.+(k.x-.5)*.22)*(1.+(vec3(r.x,k.z,r.y)-.5)*.1),under_(over_,1.)*(whose.x>1.5?.75:1.));
+  // No two of a field are alike, and those that stand lower stand in the shade of the others: one even colour had been a cloth.
+  float one_=whose.x<.5?1.:0.;
+  C_a=vec4(tint.rgb*(1.+(k.x-.5)*mix(.22,.3,one_))*(1.+(vec3(r.x,k.z,r.y)-.5)*mix(.1,.17,one_))*mix(1.,mix(.72,1.08,k.w),one_),under_(over_,1.)*(whose.x>1.5?.75:1.));
   Q_s=vec4(pos.xyz,sun);
   lies_=lies;
   own_=k.x;
@@ -175,12 +177,12 @@ void main(){
   vec3 l=lin(c);
   // A green thing lets yellow green through, a petal its own colour, only deeper.
   // White silk against the sun is not white but a lit grey, and dark where one petal lies on the next: near its foot.
-  vec3 gone=m==11.?l*vec3(1.16,.98,1.1)*mix(.55,1.25,smoothstep(.1,.9,v)):petal_?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*mix(.45,.72,smoothstep(.1,.75,v)):sieved(l);
+  vec3 gone=m==11.?l*vec3(1.1,.98,1.05)*mix(.5,1.1,smoothstep(.1,.9,v)):petal_?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*mix(.45,.72,smoothstep(.1,.75,v)):sieved(l);
   if(petal_){
     l*=mix(.66,.94,smoothstep(0.,.55,v))*(m==1.?1.-.12*u*u:1.);
     // However red it is, some of the other light comes through: pure red has no folds and no form.
     float most=max(gone.r,max(gone.g,gone.b));
-    gone=mix(gone,vec3(most),.045)*mix(1.,.62,smoothstep(.75,1.,1.-min(gone.g,gone.b)/max(most,.001))*step(gone.b,gone.r));
+    gone=mix(gone,vec3(most),.045)*mix(1.,.85,smoothstep(.75,1.,1.-min(gone.g,gone.b)/max(most,.001))*step(gone.b,gone.r));
     // Nor is a blue one a lamp.
     if(m==6.) gone=mix(gone,vec3(bright(gone)),.22)*.8;
   }

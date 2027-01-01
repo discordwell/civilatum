@@ -38,6 +38,10 @@ export const BETWEEN: readonly Sown[] = [
   field('daisy', -124, -28, [44, 66], 0.8, 10), field('daisy', -190, 30, [46, 24], 1, 8),
   // And where the tunnel lets him out, down towards the hut; and once more below the wood, before it goes down.
   field('daisy', 90, -154, [40, 22], 1.3, 8), along('daisy', 1078, 1126, 9, 15, 1.3),
+  // White too on the sunny side of the hut, where the short way goes down.
+  field('daisy', 84, 28, [13, 27], 1.2, 5),
+  // And some of the yellow of the brook has come over the path.
+  along('buttercup', 496, 548, 4, 13, 1.3),
   // All along the rim it is blue.
   rim('bellflower', 28, 62, 15), rim('bellflower', 112, 200, 12),
   // Out of the yard: a wall of grass on the outside, the gate in it, and round the corner the garden.
@@ -73,5 +77,5 @@ export const BETWEEN: readonly Sown[] = [
   // Before the spring nothing stands that one could not look over: people and cows come there to drink.
   { ...open(494, 518, LEFT, 10, 0.5), flowers: 0 },
   ...TRODDEN, ...PATHS,
-  ...passes('poppy', RIGHT, 52), ...passes('bellflower', RIGHT, 204, 238, 281), ...passes('buttercup', RIGHT, 441, 478), ...passes('daisy', LEFT, 696, 726), ...passes('bellflower', RIGHT, 772, 806), ...passes('daisy', RIGHT, 1096), ...passes('daisy', LEFT, 1198, 1246, 1290), ...passes('bellflower', RIGHT, 1283),
+  ...passes('bellflower', RIGHT, 236, 806), ...passes('buttercup', RIGHT, 478), ...passes('daisy', LEFT, 726, 1246), ...passes('daisy', RIGHT, 1096),
 ]

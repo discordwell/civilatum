@@ -38,7 +38,7 @@ export const flora: readonly Sown[] = [
   { ...mown(48, -200, 44, 60), damp: 0.3, soft: 5 },
   // And where he lies he has eaten what he could reach. Round that it is blue, as far as somebody has mown: one sees him over it from the round.
   { at: [GREG.at[0], GREG.at[2] + 2], size: 25, soft: 7, grass: 0.75, thick: 1, damp: 0.5 },
-  band('bellflower', [[-35, -226], [-35, -210], [-30, -202]], 7, 1.6, 3), band('bellflower', [[-56, -196.5], [-42, -199], [-28, -201]], 5, 1.6, 2.5), field('bellflower', 24, -211, [38, 19], 1.5), field('bellflower', 92, -224, [17, 27], 1.5), { at: [GREG.at[0], GREG.at[2]], size: [9.5, 20], soft: 3, flowers: 0 },
+  band('bellflower', [[-35, -226], [-35, -210], [-30, -202]], 7, 1.6, 3), band('bellflower', [[-56, -196.5], [-42, -199], [-28, -201]], 5, 1.6, 2.5), field('bellflower', 24, -211, [38, 19], 1.5), field('bellflower', 92, -224, [17, 27], 1.15), { at: [GREG.at[0], GREG.at[2]], size: [9.5, 20], soft: 3, flowers: 0 },
   { at: [6, -174], size: [14, 14], soft: 5, grass: 0.7, thick: 1 },
   // The clearing of the clocks: turf, and nothing in it but them (clocks.ts).
   GLADE_TURF, GLADE_CLOCKS,

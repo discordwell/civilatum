@@ -10,7 +10,7 @@ import { FLOWERS, keyOf, MOST, YARD, type Flora, type Flower, type Sown } from '
 /** How dense the grass has to be for it, 0 to 255: nothing flowers on rock, in the water or on a floor. And how high it is at most, in metres: in high grass is grass. */
 const TURF = 130, LOW = 1.9
 /** Its colour from afar, where one sees no flower any more: what of it one looks at from the side, over the green of its leaves. */
-const AFAR: Record<Flower, readonly [r: number, g: number, b: number]> = { daisy: [0.86, 0.85, 0.74], clock: [0.66, 0.64, 0.58], buttercup: [0.86, 0.74, 0.08], bellflower: [0.47, 0.4, 0.78], poppy: [0.74, 0.17, 0.1], gentian: [0.17, 0.28, 0.6], edelweiss: [0.78, 0.8, 0.7] }
+const AFAR: Record<Flower, readonly [r: number, g: number, b: number]> = { daisy: [0.86, 0.85, 0.74], clock: [0.66, 0.64, 0.58], buttercup: [0.86, 0.78, 0.18], bellflower: [0.47, 0.42, 0.74], poppy: [0.74, 0.17, 0.1], gentian: [0.17, 0.28, 0.6], edelweiss: [0.78, 0.8, 0.7] }
 
 /** What grows.ts has worked out: the four numbers of each point; all that has been said, and how far each of it reaches; metres beside a path in which nothing tall stands. */
 interface Ground { layers: Uint8Array; verge: number; says: readonly Sown[]; covers: readonly (Cover | null)[] }
