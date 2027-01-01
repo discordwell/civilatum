@@ -91,9 +91,11 @@ float touched_(vec2 uv, float dither){
   open_=clamp(open_/float(looks.x),0.,1.);
   wide_=clamp(wide_/float(looks.x),0.,1.);
   float dark=1.-pow(open_,${f(HAND.power)})*pow(wide_,${ROUND.power});
-  if(him_) dark*=${COAT.much};
-  // What the sun gives it stays: how much of its light that is.
   vec3 P=eye+p;
+  if(him_) dark*=${COAT.much};
+  // Right under his cheese the ground is dark already (shade.ts, underHim): both together were a black hole in the straw.
+  else{ vec2 o=(P.xz-touch.xz)/lay.w; dark*=1.-.75*touch.w*exp(-.5*dot(o,o)); }
+  // What the sun gives it stays: how much of its light that is.
   float turned=max(dot(n,key),0.), lit=0.;
   if(turned>0.){
     vec3 q=(sunNear*vec4(P+n*sizes.x*(3.-2.*turned),1.)).xyz;
