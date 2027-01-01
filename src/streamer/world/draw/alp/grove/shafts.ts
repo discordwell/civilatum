@@ -35,7 +35,7 @@ flat out vec4 F;
 flat out float thick_;
 out vec3 at_;
 void main(){
-  thick_=gl_InstanceID==${CROSSES}?3.2:1.;
+  thick_=gl_InstanceID==${CROSSES}?5.5:1.;
   vec3 to,a,b;
   axes(to,a,b);
   float r=corner.x*${(2 * Math.PI / SIDES).toFixed(6)}, k=shaft.w*${WIDER};
@@ -91,7 +91,7 @@ void main(){
   // It comes out of the mist and goes into it again.
   much*=smoothstep(1.,9.,t1)*(1.-.35*smoothstep(60.,150.,t0));
   float cover=(1.-exp(-much))*(thick_>1.?.62:1.);
-  vec3 lit=glow*vec3(.62,.58,.46)+shade*.05;
+  vec3 lit=glow*(thick_>1.?vec3(.7,.56,.36):vec3(.62,.58,.46))+shade*.05;
   color=vec4(packed(lit),cover);
 }`
 
