@@ -30,18 +30,20 @@ export const NEARBY: Much = { plain: 0.4, seen: 1 }, FAR: Much = { plain: 0.12, 
 /** What stands there once lies on shelves of so many corners, many blocks on each and in the order of the list: a place is drawn with a call or two, and not with one for each of its blocks. */
 const SHELF = 1 << 18
 /** Such grains there are, in metres, those after the second only for a weaker machine. A block is made in each of them when somebody first looks at it from so far away, unless that would leave most of its triangles. */
-const GRAINS = [0.1, 0.3, 0.5, 0.8, 1.6] as const, MOST = 0.8
-/** Those that the best picture has too, and how many of a heap of thin things are left in the others: one of so many. */
-const USUAL = 2, EVERY = [1, 1, 2, 4, 7] as const
+const GRAINS = [0.1, 0.3, 0.1, 0.3, 0.5, 0.8, 1.6] as const, MOST = 0.8
+/** So many of them are those of the best picture. In the others each corner stays on its own surface (lean.ts), and of a heap of thin things one of so many is left. */
+const USUAL = 2, EVERY = [1, 1, 1, 1, 2, 4, 7] as const
 /** Those of a copy, in metres of the thing as it was drawn. */
 const FINER = [0.03, 0.08, 0.2, 0.5] as const, EVERY_ = [2, 3, 5, 8] as const
 /** So many steps of leanness a shape of a copy has: none, and FINER. */
 const LEAN = FINER.length + 1
 /** So few of a kind are laid down one by one for a weaker machine, where they stand, and from so many metres on drawn from there, all of one place with one call: most things on the alp are there once, and each was a call of
- * its own. Nearer than that they may be in his way, and go by themselves (way.ts). */
+ * its own. Nearer than that they may be in his way, if they are not farther than he is, and go by themselves (way.ts). */
 const ONCE = 8, APART = 18
-/** And so large one may be, in triangles, that is laid down there as it is, where nothing of it can be left out. */
-const WHOLE = 700
+/** And so large all of a kind may be, in triangles, that are laid down there as they are, where nothing of them can be left out. */
+const WHOLE = 5600
+/** So many triangles of a copy's net a step of leanness has to save in a picture, or those that are at it are drawn with the finer ones: a call of its own costs more. */
+const WORTH = 800
 /** The same corners where a copy stands: its frame in numbers `f` on, sized, and its tint. */
 function set(packed: Uint8Array, d: Float32Array, f: number): Uint8Array {
   const out = packed.slice(), at = new Float32Array(out.buffer), side = new Int8Array(out.buffer)
@@ -70,10 +72,10 @@ function surface(at: Float32Array): number {
   }
   return all
 }
-/** What is left of corners as the card has them (PACKED bytes each, three to a triangle) when those closer together than `grain` are one, and of thin things one of `every`; null if that is most of them, or if it is not the same thing any more (`whole`). */
-function leaned(packed: Uint8Array, grain: number, every: number, whole = 0): Uint8Array | null {
+/** What is left of corners as the card has them (PACKED bytes each, three to a triangle) when those closer together than `grain` are one, and of thin things one of `every`; `weak`: for a weaker machine, each on its own surface; null if that is most of them, or if it is not the same thing any more (`whole`). */
+function leaned(packed: Uint8Array, grain: number, every: number, weak: boolean, whole = 0): Uint8Array | null {
   const at = new Float32Array(packed.buffer, packed.byteOffset, packed.byteLength / 4), n = packed.length / PACKED
-  const where = (k: number, a: number): number => at[k * STRIDE + a]!, less = lean(n, where, Uint32Array.from({ length: n }, (_, k) => k), grain), { lies, whose, thick } = less
+  const where = (k: number, a: number): number => at[k * STRIDE + a]!, side = new Int8Array(packed.buffer, packed.byteOffset), less = lean(n, where, Uint32Array.from({ length: n }, (_, k) => k), grain, undefined, weak ? (k, a) => side[k * PACKED + 12 + a]! / 127 : undefined), { lies, whose, thick } = less
   const broad = every > 1 ? new Float32Array((whose.length - thick) * 9) : null
   const left = broad ? sparse(less, every, where, (t, c, ...p) => broad.set(p, ((t - thick) * 3 + c) * 3)) : whose.length
   if (left * 3 > n * MOST) return null
@@ -136,7 +138,7 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
   const found: Writing[] = []
   let said: { n: number; all: Writing[] } = { n: 0, all: [] }
   /** `first`, `count`: what of it is drawn next, `runs` pieces: from which byte of `ibo`, how many corners. `used` of `room` corners lie in it, and `named` of `names` times one of them is named for a triangle. */
-  interface Shelf { vao: WebGLVertexArrayObject; vbo: WebGLBuffer; ibo: WebGLBuffer; used: number; room: number; named: number; names: number; first: Int32Array; count: Int32Array; runs: number }
+  interface Shelf { /** What lies on it: 0 is what the best picture has, else the nets of one grain for a weaker machine, so that a place has a call or two also there. */ of: number; vao: WebGLVertexArrayObject; vbo: WebGLBuffer; ibo: WebGLBuffer; used: number; room: number; named: number; names: number; first: Int32Array; count: Int32Array; runs: number }
   /** `n` corners of a shelf, from corner `first` on, and where among them each family begins. */
   interface Made { on: Shelf; first: number; n: number; from: Uint32Array | null }
   const shelves: Shelf[] = [], many = gl.getExtension('WEBGL_multi_draw'), whose_ = apart ? grounds(gl) : null
@@ -144,12 +146,12 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
   let due = list.reduce((sum, { n }) => sum + n, 0)
   /** Whole, and in each of the grains. */
   const made: (Made | undefined)[][] = list.map(() => [])
-  const lay = (own: Uint8Array): Made => {
+  const lay = (own: Uint8Array, of = 0): Made => {
     const [all, from] = apart ? byFamily(own) : [own, null], { data, ix } = welded(all, PACKED), n = ix.length, m = data.length / PACKED
-    let on = shelves.at(-1)
+    let on = shelves.filter((s) => s.of === of).at(-1)
     if (!on || on.named + n > on.names || on.used + m > on.room) {
-      const names = Math.max(n, Math.min(SHELF, due || SHELF / 4))
-      shelves.push((on = { vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, ibo: gl.createBuffer()!, used: 0, room: Math.max(m, Math.ceil(names * ONES)), named: 0, names, first: new Int32Array(list.length), count: new Int32Array(list.length), runs: 0 }))
+      const names = Math.max(n, of ? SHELF / 4 : Math.min(SHELF, due || SHELF / 4))
+      shelves.push((on = { of, vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, ibo: gl.createBuffer()!, used: 0, room: Math.max(m, Math.ceil(names * ONES)), named: 0, names, first: new Int32Array(list.length), count: new Int32Array(list.length), runs: 0 }))
       gl.bindVertexArray(on.vao)
       gl.bindBuffer(gl.ARRAY_BUFFER, on.vbo)
       gl.bufferData(gl.ARRAY_BUFFER, on.room * PACKED, gl.STATIC_DRAW)
@@ -199,14 +201,19 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
     wanted.delete(which)
     const i = Math.floor(which / GRAINS.length), grain = which % GRAINS.length
     if (made[i]![grain + 1]) return
-    const out = leaned(list[i]!.packed, GRAINS[grain]!, EVERY[grain]!)
+    const out = leaned(list[i]!.packed, GRAINS[grain]!, EVERY[grain]!, grain >= USUAL)
     yield
-    made[i]![grain + 1] = out ? lay(out) : made[i]![0] ?? make(i)
+    made[i]![grain + 1] = out ? lay(out, grain < USUAL ? 0 : grain) : made[i]![0] ?? make(i)
   }
-  /** The heaviest first: that is worth most. */
+  /** The next one in turn; for a weaker machine the heaviest first, for that is worth most. */
+  let weak = false
   const more = spare(() => {
     let first = -1, most = 0
-    for (const which of wanted) { const { n } = list[Math.floor(which / GRAINS.length)]!; if (n > most) [first, most] = [which, n] }
+    for (const which of wanted) {
+      if (!weak) return coarser(which)
+      const { n } = list[Math.floor(which / GRAINS.length)]!
+      if (n > most) [first, most] = [which, n]
+    }
     return first < 0 ? null : coarser(first)
   })
   return {
@@ -220,11 +227,12 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
     },
     /** All the coarser ones, for a machine that will want them: while it waits for its programs it has time for that. */
     *leaner(): Generator<void> {
-      for (let i = 0; i < list.length; i++) for (let grain = 0; grain < GRAINS.length; grain++) yield* coarser(i * GRAINS.length + grain)
+      for (let i = 0; i < list.length; i++) for (let grain = USUAL; grain < GRAINS.length; grain++) yield* coarser(i * GRAINS.length + grain)
     },
     /** `dark`: for a shadow. `gone`: who is not there. `of`: makes the program of a family ready; without it everything goes with `p`. */
     draw(p: Pass, see: Planes, eye: V3, { seen, grain: [least, each] = [0, 0], leaner = 0 }: Much, cost: Counted, { dark = false, gone, part, of, zone }: { dark?: boolean; gone?: readonly Block[]; part?: Part; of?: (family: number) => Pass; zone?: Zone } = {}) {
       seen_.length = on_.length = 0
+      weak = leaner > 0
       list.forEach((b, i) => {
         if (part && i % part.of !== part.i) return
         if ((b.flat && dark) || gone?.includes(b)) return
@@ -238,10 +246,14 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
         const away = dx * dx + dz * dz
         if (away > (b.seen * seen) ** 2 || !seesBox(see, b.low, b.high)) return
         const grain = Math.max(least, each * Math.sqrt(away)), own = made[i]!
+        // From here on they are those of this kind of picture.
+        const own_ = leaner ? USUAL : 0
         let q = leaner ? GRAINS.length : USUAL
-        while (q && GRAINS[q - 1]! > grain) q--
+        while (q > own_ && GRAINS[q - 1]! > grain) q--
+        if (q === own_) q = 0
         if (q && !own[q]) wanted.add(i * GRAINS.length + q - 1)
-        while (q && !own[q]) q--
+        while (q > own_ && !own[q]) q--
+        if (q === own_) q = 0
         const it = own[q] ?? make(i)
         seen_.push(it)
         on_.push(b.place)
@@ -253,7 +265,8 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
           const { on, first, n, from } = seen_[i]!, at = of && from ? from[f]! : 0, many = of && from ? from[f + 1]! - at : f === REST ? n : 0
           if (!many) continue
           q ??= of ? of(f) : p
-          if (on_[i] !== place) {
+          // A shadow does not ask whose ground it is on.
+          if (!dark && on_[i] !== place) {
             flush(cost, whose(place))
             place = on_[i]!
             if (q.at('place')) gl.uniform1f(q.at('place'), whose(place))
@@ -432,13 +445,13 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
     loading = null
   }
   /** Where the leaner nets lie, and the kinds that somebody would have liked to have them of. */
-  const shelves: { vao: WebGLVertexArrayObject; vbo: WebGLBuffer; ibo: WebGLBuffer; used: number; room: number; named: number; names: number }[] = [], wanted = new Map<Kind, number>()
-  const lay = (own: Uint8Array): Leaner => {
+  const shelves: { /** The place whose things are laid down on it where they stand; null: nets for copies, of anybody. */ of: number | null; vao: WebGLVertexArrayObject; vbo: WebGLBuffer; ibo: WebGLBuffer; used: number; room: number; named: number; names: number }[] = [], wanted = new Map<Kind, number>()
+  const lay = (own: Uint8Array, of: number | null = null): Leaner => {
     const [all, from] = apart ? byFamily(own) : [own, null], { data, ix } = welded(all, PACKED), n = ix.length, m = data.length / PACKED
-    let on = shelves.at(-1)
+    let on = shelves.filter((s) => s.of === of).at(-1)
     if (!on || on.named + n > on.names || on.used + m > on.room) {
       const names = Math.max(n, SHELF / 2)
-      shelves.push((on = { vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, ibo: gl.createBuffer()!, used: 0, room: Math.max(m, Math.ceil(names * ONES)), named: 0, names }))
+      shelves.push((on = { of, vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, ibo: gl.createBuffer()!, used: 0, room: Math.max(m, Math.ceil(names * ONES)), named: 0, names }))
       gl.bindVertexArray(on.vao)
       gl.bindBuffer(gl.ARRAY_BUFFER, on.vbo)
       gl.bufferData(gl.ARRAY_BUFFER, on.room * PACKED, gl.STATIC_DRAW)
@@ -469,11 +482,11 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
         const much = surface(new Float32Array(whole.buffer))
         yield
         for (const [i, grain] of FINER.entries()) {
-          const out = leaned(whole, grain, EVERY_[i]!, much)
+          const out = leaned(whole, grain, EVERY_[i]!, true, much)
           own.push(out && !few ? lay(out) : null)
           if (!few) continue
-          const at = (data: Uint8Array | null): void => few.forEach((c, j) => (c[made.length] ??= []).push(data && lay(set(data, frames, (k.from + j) * 16))))
-          if (!i) at(n <= WHOLE * 3 ? whole : null)
+          const at = (data: Uint8Array | null): void => few.forEach((c, j) => (c[made.length] ??= []).push(data && lay(set(data, frames, (k.from + j) * 16), frames[(k.from + j) * 16 + 15])))
+          if (!i) at(n * k.n <= WHOLE * 3 ? whole : null)
           at(out)
           yield
         }
@@ -499,6 +512,22 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
   /** The same where they stand now, for those that are somewhere else in every picture; the first `n` of them. */
   function* saysNow(n: number): Generator<Writing> {
     if (!loading) for (const k of kinds) for (const o of k.says) for (let i = 0; i < Math.min(n, k.n); i++) yield placed(o, frames, (k.from + i) * 16)
+  }
+  /** How many of a kind are in each of its shapes at each step of leanness, and at which one they are drawn. */
+  const steps = new Uint32Array(256), to = new Uint8Array(256)
+  /** Who is at a step that saves next to nothing in this picture is drawn with the finer ones before it. */
+  const join = ({ shapes, leaner }: Kind, some: number): void => {
+    steps.fill(0)
+    for (let i = 0; i < some; i++) steps[which[i]!]!++
+    for (const [q, { n }] of shapes.entries()) for (let g = 0, last = -1, before = 0, now = n; g < LEAN; g++) {
+      // The coarsest net there is up to that.
+      now = (g && leaner![q]?.[g - 1]?.n) || now
+      const at = q * LEAN + g, many = steps[at]!
+      if (!many) continue
+      if (last < 0 || ((before - now) / 3) * many >= WORTH) [last, before] = [g, now]
+      to[at] = q * LEAN + last
+    }
+    for (let i = 0; i < some; i++) which[i] = to[which[i]!]!
   }
   let whose_: WebGLBuffer | null = null
   /** Those that are drawn where they were laid down. */
@@ -617,7 +646,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
             // Which of its shapes; and how lean it may be there, in the metres in which it was drawn.
             let g = 0
             if (leaner && k.r) for (const grain = (Math.max(least, each * far) * k.r) / r; g < FINER.length && FINER[g]! <= grain;) g++
-            if (once && k.once && far > APART) {
+            if (once && k.once && !fades[some] && (far > APART || far - r >= near)) {
               let less: Leaner | null = null
               for (let h = g; h >= 0 && !less; h--) less = k.once[i - k.from]![q]?.[h] ?? null
               if (less) {
@@ -629,6 +658,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
             which[some++] = q * LEAN + g
           }
         }
+        if (some && leaner && k.leaner) join(k, some)
         for (let q = 0; some && q < shapes.length; q++) for (let g = 0; g < (leaner ? LEAN : 1); g++) {
           const { first, n: whole, solid, and } = shapes[q]!, many = dark ? solid : whole
           // Whoever is thin goes with the rest, for only that knows how to.

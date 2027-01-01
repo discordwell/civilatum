@@ -55,8 +55,8 @@ const DAYLIGHT = [0.8, 0.75, 0.68] as const
 
 /** Pixels that two corners are apart at the most if nobody can tell them from one (still.ts). */
 const GRAIN = 1.6
-/** So many times as many on the alp, by how weak the machine is. */
-const COARSE = [1, 2.4, 3, 5] as const
+/** So many times as many on the alp, by how weak the machine is; but in a small window, or where few rows are drawn for a large one, no more than in so many rows: what is there is as large for him as ever. */
+const COARSE = [1, 2.6, 3.5, 5] as const, ROWS_ = 700
 /** `&collect=1` in the address: on a page that stands still each picture is as it would be while one plays, and not made of sixteen (steady.ts); or of any other number. */
 const COLLECTS = Number(new URLSearchParams(location.search).get('collect') ?? 0)
 /** How large the picture in the puddles is, of the whole one, at each fineness. */
@@ -691,7 +691,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     /** So many points of the canvas are there for each that is drawn: the paint is as fine as the canvas. */
     const finer = steadies ? canvas.height / height : 1
     k.air.turns(steadies ? k.steady.n + 1 : null, finer)
-    const much: Much = { ...how, grain: [0, grain * COARSE[eased]!], blurs, leaner: eased, holes: steadies }
+    const much: Much = { ...how, grain: [0, eased ? Math.min(grain, (GRAIN * 2 * view.high) / ROWS_) * COARSE[eased]! : grain], blurs, leaner: eased, holes: steadies }
     const here = weather(w, eye.at, look, s.night, s), sky = look.fine ? here : falls(w, s, eye.at, style, here)
     k.map!.bay.wear(style)
     // Whatever is painted once is painted before a program is put on: painted in between, by a program of its own, the numbers meant for the first one went to that and were remembered as told. Without `warm`, which has done it all

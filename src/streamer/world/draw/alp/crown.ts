@@ -454,10 +454,10 @@ export function crowns(gl: GL, w: World) {
     return vao
   }
   const plainer: { vao: WebGLVertexArrayObject; stiff: number; all: number }[] = [], lists = spare(() => (plainer.length < GRAINS.length ? thinned(GRAINS[plainer.length]!) : null))
-  /** What stands still of it first, as in the whole one. */
+  /** What stands still of it first, as in the whole one, and each corner of that on its own surface; the thousands of twigs are only thinned. */
   function* thinned(grain: number): Generator<void> {
-    const { corners, order, stiff } = crown!.wood, n = corners.length / WOOD, at = (i: number, a: number): number => corners[i * WOOD + a]!
-    const still = lean(n, at, order.subarray(0, stiff), grain).lies
+    const { corners, order, stiff } = crown!.wood, n = corners.length / WOOD, at = (i: number, a: number): number => corners[i * WOOD + a]!, ways = (i: number, a: number): number => corners[i * WOOD + 3 + a]!
+    const still = lean(n, at, order.subarray(0, stiff), grain, undefined, ways).lies
     yield
     const moves = lean(n, at, order.subarray(stiff), grain).lies, all = new Uint32Array(still.length + moves.length)
     all.set(still)
