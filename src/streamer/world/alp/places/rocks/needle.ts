@@ -1,8 +1,8 @@
 import { add, along, box, cross, dice, mul, sub, tube, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills, mix, rise } from '../../../land/noise'
-import type { Site } from '../../../types'
-import { lamp as lampOf } from '../../now'
+import type { Site, State } from '../../../types'
 import { bell, GREAT } from '../../bells'
+import { lamp as lampLit, told } from '../../now'
 import { ALP } from '../../stuff'
 import { lump, lumps, pieces, skin, stone } from './skin'
 import { beam } from './timber'
@@ -103,6 +103,12 @@ function chapel(site: Site): void {
     box(s, { ...F, o: at(C.back, C.wall / 2, 0) }, [0.3, C.wall / 2, C.half], LIME, ALP.clay)
     // The door stands open a hand's breadth: light comes out, and nobody goes in.
     box(s, { ...F, o: at(C.front + 0.3, C.wall / 2, 0) }, [0.5, C.wall / 2, C.half], LIME, ALP.clay)
+    // The posts of the porch and the roof: whoever looks for a view of the bell (games/alp/struck.ts) has to know that they stand before it.
+    for (const z of [-1, 1]) {
+      box(s, { ...F, o: at(C.porch - 0.5, C.wall / 2, z * 3.3) }, [0.43, C.wall / 2, 0.43], STONE, ALP.beam)
+      const wide = C.half + 1.2, down = unit(add(mul(F.z, z), [0, 1, 0], -slope)), up = unit(add(mul(F.z, z * slope), [0, 1, 0]))
+      box(s, { o: at((C.back + C.porch - 0.2) / 2, C.ridge + 0.1 - (wide * slope) / 2, (z * wide) / 2), x: F.x, y: up, z: down }, [(C.porch - C.back + 2) / 2, 0.16, Math.hypot(wide, wide * slope) / 2], STONE, ALP.shingle)
+    }
   }, { solid: 'only', floor: 'stone' })
   site.draw((s) => {
     // Dark inside, and a door of three boards that has stood open since the last time.
@@ -152,6 +158,13 @@ function chapel(site: Site): void {
 }
 /** Where the upper rope is tied: to the ridge of the porch. */
 export const TIED: V3 = at(C.porch + 0.9, C.ridge - 0.45, 0)
+/** How dark it has to be before somebody lights it: 0 by day to 1. Nobody has ever seen who. */
+export const lampOf = (s: State): number => {
+  const { hour, eve } = told(s), dark = rise(0.05, 0.5, s.night ?? 0)
+  // While the game is played there it goes on before his eyes, when all twelve have rung (games/alp/evening.ts), and not with the sun.
+  if (eve && eve.is !== 'night') return lampLit(s)
+  return Math.max(dark, hour === undefined || told(s).bells ? 0 : rise(0.6, 0.68, hour))
+}
 function lamp(site: Site): void {
   const o = at(-1.2, 3.5, 0)
   site.actor<Record<string, never>>({

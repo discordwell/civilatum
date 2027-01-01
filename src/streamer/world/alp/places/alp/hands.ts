@@ -1,5 +1,5 @@
 import { clamp, wrap } from '../../../ride/tuning'
-import { bringAll, liftsOf } from '../../../isle/lift'
+import { bringAll, liftsOf, meOf } from '../../../isle/lift'
 import { create, step } from '../../../ride'
 import type { Input, State, V3, Wheel, World } from '../../../types'
 
@@ -38,6 +38,8 @@ export function ride(w: World, id: string, hand: Hand, back = false, seed = 1, m
   const seen: { lean: number; dist: number }[] = []
   let [k, lean, till, slow, long, wasIn, fell, stood] = [0, 0, 0, 0, 0, 0, false, 0]
   for (let t = 0; t < most * 60; t++) {
+    // Nobody gets on: with a hedgehog on his head W alone goes to where that lives, and only the rules of the game, which are not here, let him stand there and go on.
+    if (t === 1) for (const { id } of liftsOf(w)) { const guest = meOf(s, id); if (guest) guest.does = 'there' }
     const r = s.ride, [x, , z] = r.at
     let [near, on] = [Infinity, k]
     for (let i = k - 3; i < k + 14; i++) { const p = get(i), d = Math.hypot(p[0] - x, p[2] - z); if (d < near) [near, on] = [d, i] }

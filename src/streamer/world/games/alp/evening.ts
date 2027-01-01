@@ -165,24 +165,25 @@ function stage(w: World, right: number, deep: number): V3 {
   const { at, yaw } = gathersAt(w), [c, n] = [Math.cos(yaw), -Math.sin(yaw)], x = at[0] - c * deep + n * right, z = at[2] - n * deep - c * right
   return [x, w.solid.under(x, at[1] + 3, z)?.y ?? at[1], z]
 }
-/** He stands on the right, before the lantern; and from beside it round to the front sit those whom he has brought home, so far off and so far round him (0 is right behind him, a quarter to the left). */
+/** He stands on the right, before the lantern. */
 const HIM = [2.7, -1.2] as const
+/** And round him those whom he has brought home, as many of these places as there are of them, the first one first: one at his side, one on his other side, and then behind and before those. Nobody hides anybody from whoever looks on: the dormouse, who lies there three metres wide, had hidden two (2027-01-01). */
+const SEATS = [[-1.6, -1.4], [4.9, 0.4], [-3.3, 2.4], [-4.6, -0.6], [0.4, -2.7]] as const
 /** And to both sides behind them the hens, as high as houses; between them it stays open, for from there one looks at the end. */
 const TOWERS = [[-6.4, 2.2], [5.9, 5.8], [8.6, 1.4]] as const
 function seats(w: World, s: State): Record<string, Spot> {
-  const all = liftsOf(w).filter((a) => brought(s, a.id)).sort((a, b) => b.lift.tall - a.lift.tall), n = all.length, him = stage(w, ...HIM)
+  const all = liftsOf(w).filter((a) => brought(s, a.id)).sort((a, b) => b.lift.tall - a.lift.tall), him = stage(w, ...HIM)
   const great = Object.fromEntries(COME.map((id, i) => { const [right, deep] = TOWERS[i % TOWERS.length]!, at = stage(w, right, deep); return [id, { at, yaw: Math.atan2(at[2] - him[2], him[0] - at[0]) + (i - 1) * 0.5 }] as const }))
+  // The tall ones at the back; to him, and a little to whoever looks on, or one sees nothing but backs.
+  const places = SEATS.slice(0, all.length).sort((a, b) => b[1] - a[1])
   return { ...great, ...Object.fromEntries(all.map((a, i) => {
-    // The large ones at the back.
-    const u = n > 1 ? i / (n - 1) : 0.5, round = 1.5 + 0.86 * u, far = 5.4 - 2.1 * u + (n > 5 && i % 2 ? 1.8 : 0), at = stage(w, HIM[0] - Math.sin(round) * far, HIM[1] + Math.cos(round) * far)
-    // To him, and a little to whoever looks on, or those in front show nothing but their backs.
-    const to = Math.atan2(at[2] - him[2], him[0] - at[0])
-    return [a.id, { at, yaw: to + wrap(gathersAt(w).yaw - to) * (0.2 + 0.35 * u) }]
+    const [right, deep] = places[i] ?? [-6 - i, 1], at = stage(w, right, deep), to = Math.atan2(at[2] - him[2], him[0] - at[0])
+    return [a.id, { at, yaw: to + wrap(gathersAt(w).yaw - to) * 0.4 }]
   })) }
 }
 /** The way he rolls up to his place there: in from the right, however he comes. */
 function rollsIn(w: World, s: State): Mark {
-  const r = s.ride as Wheel, end = stage(w, ...HIM), before = stage(w, HIM[0] + 5, HIM[1] + 1.6), here = r.at, straight = Math.hypot(here[0] - end[0], here[2] - end[2]), { yaw } = gathersAt(w)
+  const r = s.ride as Wheel, end = stage(w, ...HIM), before = stage(w, HIM[0] + 5, HIM[1] - 2.2), here = r.at, straight = Math.hypot(here[0] - end[0], here[2] - end[2]), { yaw } = gathersAt(w)
   // From the left or from behind he goes round the lantern and everybody first.
   const right = -(here[0] - end[0]) * Math.sin(yaw) - (here[2] - end[2]) * Math.cos(yaw), over = right < 2 ? [stage(w, HIM[0] + 4.5, HIM[1] + 7)] : [], stops: V3[] = [here, ...over, before, end], way: V3[] = [here]
   const at = (i: number): V3 => stops[Math.max(0, Math.min(stops.length - 1, i))]!

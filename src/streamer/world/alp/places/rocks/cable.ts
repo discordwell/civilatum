@@ -192,11 +192,14 @@ function leads(s: State, r: Wheel, me: WireMe): void {
 }
 /** The two ropes: as thin as they are, but never thinner than one can see; he presses the lower one down where he is. */
 function wires(sink: Sink, u: number, t: number, eye: V3): void {
-  const N = 40, low: V3[] = [], high: V3[] = [], ends = on(FRAME.d, 0, DECK.y + FRAME.high - 1.7)
+  const N = 56, low: V3[] = [], high: V3[] = [], ends = on(FRAME.d, 0, DECK.y + FRAME.high - 1.7)
+  // Under his weight it runs straight down to him from both its ends, and where he is it is where he rolls: it had hung a metre under his wheel (2027-01-01). Near its ends it hangs as it does by itself.
+  const his = u < 0 ? null : hangs(u), taut = his ? 0.9 * rise(0, 0.14, Math.min(u, 1 - u)) : 0
+  const height = (v: number, y: number): number => (his ? mix(y, v < u ? mix(A[1], his[1], v / u) : mix(B[1], his[1], (1 - v) / (1 - u || 1)), taut) : y)
   for (let i = 0; i <= N; i++) {
     const v = i / N, p = hangs(v), sway = 0.16 * Math.sin(Math.PI * v) * Math.sin(t * 1.7 + v * 5)
-    low.push(add([p[0], p[1] - (u >= 0 ? 0.9 * Math.min(v / Math.max(u, 0.02), (1 - v) / Math.max(1 - u, 0.02), 1) : 0), p[2]], RIGHT, sway * 0.5))
-    high.push(add([mix(ends[0], TIED[0], v), mix(ends[1], TIED[1], v) - 3 * 4 * v * (1 - v) + 0.1 * Math.sin(t * 2.3 + v * 9) * Math.sin(Math.PI * v), mix(ends[2], TIED[2], v)], RIGHT, sway))
+    low.push(add([p[0], height(v, p[1]) - 0.1, p[2]], RIGHT, sway * 0.5))
+    high.push(add([mix(ends[0], B[0] + 2 * TO[0], v), mix(ends[1], B[1] + 7.5, v) - 3 * 4 * v * (1 - v) + 0.1 * Math.sin(t * 2.3 + v * 9), mix(ends[2], B[2] + 2 * TO[2], v)], RIGHT, sway))
   }
   const far = (p: V3): number => Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2])
   tube(sink, along(low, () => 1, RIGHT).map((r) => ({ ...r, rx: Math.max(0.12, far(r.o) * 0.0009), rz: Math.max(0.12, far(r.o) * 0.0009) })), { c: [0.62, 0.6, 0.57], stuff: ALP.tin, segs: 7 })
