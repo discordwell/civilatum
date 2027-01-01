@@ -47,7 +47,7 @@ const JACKDAW = figure({
   id: 'alp.jackdaw', cell: 0.13, reach: 5.6,
   bones: { body: [0, 0, 0], neck: [0.95, 3.02, 0], head: HEAD, bill: [2.0, 3.48, 0], eyeR: EYE, eyeL: [EYE[0], EYE[1], -EYE[2]], tail: [-1.55, 2.0, 0], foldR: [0.75, 2.9, 0.6], foldL: [0.75, 2.9, -0.6],
     w1R: WING[0]!, w1L: left(WING[0]!), w2R: WING[1]!, w2L: left(WING[1]!), w3R: WING[2]!, w3L: left(WING[2]!), thighR: [0, 0, 0], thighL: [0, 0, 0], shankR: [0, 0, 0], shankL: [0, 0, 0], footR: [0, 0, 0], footL: [0, 0, 0] },
-  paints: { black: 0x34373f, grey: 0xa0a5b0, gloss: 0x4d628c, horn: 0x26252c, pale: 0xe9edf2, pupil: 0x08080a, lid: 0x454954, gape: 0x8a4a4a },
+  paints: { black: 0x474c5a, grey: 0xb2b7c2, gloss: 0x566a92, horn: 0x26252c, pale: 0xe9edf2, pupil: 0x08080a, lid: 0x454954, gape: 0x8a4a4a },
   skins: [
     { stuff: 'plume', paint: ['black', 'grey', 'gloss'], soft: 0.3, lumps: BODY, hair: { ...lie, dense: (p) => 1 + 1.2 * clamp((p[0] - 0.9) * 1.6) },
       // The grey goes from behind her eye over the nape, and stops where the back begins.

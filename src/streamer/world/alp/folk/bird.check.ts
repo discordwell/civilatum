@@ -1,5 +1,5 @@
-// tsx src/streamer/world/alp/folk/bird.check.ts [w|turns|bells|all] [minutes] [v] [of=<part of a place's name>]     SHAPE=0.46 a phone; FROM=<seconds> TO=<seconds> with `v`: every look there
-// Where is the jackdaw in the picture? The twelve places and the hands of onward.check.ts, looked at with the eye one plays with, twice a second, and from every second tick how long the edge cuts her. It knows nothing of how she flies: it takes her as she is drawn.
+// tsx src/streamer/world/alp/folk/bird.check.ts [w|turns|bells|bot|all] [minutes] [v] [of=<part of a place's name>]     SHAPE=0.46 a phone; FROM=<seconds> TO=<seconds> with `v`: every look there
+// Where is the jackdaw in the picture? The twelve places and the hands of onward.check.ts, and the autopilot (`bot`), looked at with the eye one plays with, twice a second, and from every second tick how long the edge cuts her. It knows nothing of how she flies: it takes her as she is drawn.
 // Of all looks in which something of her is in the picture: how much of it she covers, how wide she is in it, how much of him she covers, whether she touches him (or comes nearer to his outline than a quarter of his wheel, before him or behind him), and whether the edge cuts her.
 // Then how often bells rang, for how much of the time she shows him the way, and for how much of that one sees her, whole, and how fast he comes nearer to the bell meanwhile: she is needed.
 // While she carries him she has an eye of her own (fetch.ts), and that is not counted. With nothing else running it takes a minute.
@@ -18,7 +18,10 @@ import { create, step } from '../../ride'
 import { eyeOf } from '../../ride/eye'
 import type { Eye, Shot, Spot, State, V3, World } from '../../types'
 import { playOf } from './staged'
-import { HANDS, novice, PLACES, type Hand } from '../novices'
+import { HANDS, novice, PLACES, type Hand as Novice } from '../novices'
+
+const ALL = [...HANDS, 'bot'] as const
+type Hand = Novice | 'bot'
 
 const SHAPE = Number(process.env.SHAPE ?? 16 / 9), COLS = 192, ROWS = Math.round(COLS / SHAPE), DAW = 'jackdaw', WHEEL = 2.6
 /** Less of her than this beyond the edge is the tip of a feather; and less than that in the picture is nobody. */
@@ -131,7 +134,7 @@ function ride(w: World, hand: Hand, from: string, at: Spot, minutes: number, see
   const s = create(w, { seed, ride: 'wheel', at }), r = (s.game = game.begin(s, w, 0)) as Rules, out: Ridden = { hand, from, looks: [], bells: 0, cuts: [], ticks: 0, about: 0, leads: 0, seen: 0, gains: 0 }
   let seen: V3 | null = null, rests = { at: s.ride.at, tick: 0 }, cut: Ridden['cuts'][number] | null = null
   let told: { id: string; left: number } | null = null
-  const rides = novice(w, s, r, hand, seed, () => seen)
+  const rides = hand === 'bot' ? { next: () => game.bot(r, s, w), rang() {} } : novice(w, s, r, hand, seed, () => seen)
   for (let t = 0; t < minutes * 3600; t++) {
     const k = game.input!(r, s, w, rides.next(s.tick - rests.tick))
     step(w, s, k)
@@ -160,7 +163,7 @@ const [which = 'bells', minutes = '5', ...more] = process.argv.slice(2), v = mor
 if (shard) {
   const w = buildNow(game.map)
   let n = 0
-  for (const hand of HANDS) if (which === 'all' || which === hand) for (const id of PLACES) if (id.includes(only) && n++ % shard[1]! === shard[0]) process.stdout.write(JSON.stringify(ride(w, hand, id, w.spots[id]!, Number(minutes), n)) + '\n')
+  for (const hand of ALL) if (which === 'all' || which === hand) for (const id of PLACES) if (id.includes(only) && n++ % shard[1]! === shard[0]) process.stdout.write(JSON.stringify(ride(w, hand, id, w.spots[id]!, Number(minutes), n)) + '\n')
 } else {
   const many = Math.max(1, Math.min(8, availableParallelism())), all: Ridden[] = []
   await Promise.all(Array.from({ length: many }, (_, i) => new Promise<void>((done) => {
@@ -174,7 +177,7 @@ if (shard) {
   const row = (id: string, looks: readonly Look[], ticks: number, about: number, cuts: readonly Ridden['cuts'][number][], bells: number, leads = 0, seen = 0, gains = 0): string =>
     `${id.padEnd(16)}${n(looks.length, 0)}${pc(about / Math.max(1, ticks), 0)}${pc(looks.reduce((a, l) => a + l.area, 0) / Math.max(1, looks.length), 2)}${pc(at(looks.map((l) => l.area), 0.95))}${pc(at(looks.map((l) => l.wide), 0.5), 0)}${pc(at(looks.map((l) => l.wide), 0.95), 0)}${pc(share(looks, (l) => l.on > 0.002))}${pc(Math.max(0, ...looks.map((l) => l.on)), 0)}${pc(share(looks, (l) => l.near))}${pc(share(looks, (l) => l.out > TIP && l.out < 1 - TIP))}${pc(cuts.reduce((a, c) => a + c.ticks, 0) / Math.max(1, ticks))}${n(cuts.length, 0)}${n(Math.max(0, ...cuts.map((c) => c.ticks)) / 60, 2)}${pc(share(looks, (l) => l.hid))}${n(bells, 0)}${pc(leads / Math.max(1, ticks), 0)}${pc(seen / Math.max(1, leads), 0)}${n((gains / Math.max(1, leads)) * 60, 2)}`
   const head = ['looks', 'there', 'area', '95th', 'wide', '95th', 'on him', 'most', 'touch', 'cut', 'of all', 'times', 'longest', 'behind', 'bells', 'leads', 'seen', 'm/s'].map((h) => h.padStart(7)).join('')
-  for (const hand of HANDS) {
+  for (const hand of ALL) {
     const mine = all.filter((r) => r.hand === hand).sort((a, b) => (a.from < b.from ? -1 : 1))
     if (!mine.length) continue
     console.log(`\n${`${hand}, ${minutes} min`.padEnd(16)}${head}`)
