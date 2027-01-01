@@ -67,7 +67,8 @@ const wing = (k: 1 | -1, cock: boolean): S[] => {
     { stuff: 'feather', paint: ['main', 'lace', 'spot'], bone: w, worn: 0.22, leaves: rows },
     {
       stuff: 'feather', paint: ['main', 'lace', 'spot'], bone: w, worn: 0.2, soft: 0.25, cell: 0.9,
-      lumps: [{ at: [0.42, 3.98, z(1.13)], r: [0.92, 0.46, 0.24], turn: [0.06 * k, 0.12 * k, -0.14] }, { at: [-0.55, 3.9, z(1.08)], r: [0.95, 0.4, 0.2], turn: [0.16 * k, 0.1 * k, -0.08] }],
+      // Both its ends lie in her plumage, or there is a hole beside each.
+      lumps: [{ at: [0.42, 3.98, z(1.12)], r: [0.92, 0.46, 0.24], turn: [0.27 * k, 0.12 * k, -0.14] }, { at: [-0.55, 3.9, z(1.07)], r: [0.95, 0.4, 0.2], turn: [-0.26 * k, 0.1 * k, -0.08] }],
       grows: [{ every: 0.22, way: () => [-1, -0.22, 0], long: 0.46, wide: 0.155, lift: 0.17, curl: 0.12, wild: 0.4, shaft: true, root: 0.62, leaf: [0.6, 1, 0.92, 0.42], where: (p, n) => (n[2] * k > -0.1 ? 1 : 0) }],
     },
   ]
