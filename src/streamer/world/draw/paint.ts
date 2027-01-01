@@ -590,7 +590,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** What was left out before him comes back round the free place (strip.ts, rims.ts). It is drawn with the program of the rest, which alone may leave points out. Gives the part of the picture in which there was any. */
   function rims(k: Kit, set: Programs, view: View, screen: Kit['screen'], much: Much): Part | null {
     const { copy } = set, dress = dressed(k)
-    return much.holes && out('moves') ? k.rims.draw(view, screen, ({ vp, see, upto, tell, starts }) => {
+    return out('moves') ? k.rims.draw(view, screen, ({ vp, see, upto, tell, starts }) => {
       copy.use()
       dress(copy)
       // What stands there once asks nothing of this one, but the card will not have the picture itself lie there, as the water has left it.
