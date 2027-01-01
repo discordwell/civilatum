@@ -1,4 +1,4 @@
-import { grown } from './alp/coat'
+import { grown, STRANDS } from './alp/coat'
 import { pelt } from './alp/pelt'
 import type { Worn } from './alp/worn'
 import { down, tufted } from './down'
@@ -43,6 +43,9 @@ export function skinned(d: Float32Array, i: number, was?: Skinned): Skinned | nu
 
 /** His ears on the alp, seen from afar and from near: so many points round each, and from its back over the rim into it. */
 const EARS = [[170, 14], [340, 24]] as const
+
+/** From so many pixels on he is drawn in his finest net on the alp, and his cheese: 90,000 triangles more, and with fewer pixels than that they are smaller than one. */
+const FINE = { he: 560, cheese: 440 } as const
 
 /** What has been cut, as the card wants it. */
 function sewn(gl: GL, m: Sculpt) {
@@ -103,8 +106,9 @@ const WENT = { he: 0.05, cheese: 0.015, half: 0.6, close: [0.05, 0.05], least: 1
 /** From so many radians a second on the holes of his cheese smear, at so many all the way: along 20 degrees of its turn. */
 const SMEAR = { from: 5, all: 7, half: Math.PI / 18 }
 
-/** His coat in the finished game (alp/coat.ts): so many locks at the most, from how large he is in the picture on all of them lie on him, how many fewer there are where he is smaller, and what part of that at each quality. */
-const LOCKS = { most: 56000, all: 620, power: 1.25, least: 0.05, level: [1, 0.5, 0.22, 0.1] } as const
+/** His coat in the finished game (alp/coat.ts): so many locks at the most, from how large he is in the picture on all of them lie on him, how many fewer there are where he is smaller, and what part of that at each quality.
+ * `fewer`: up to so many points (he rides at 300) only such a part of those, each as much broader and with as many more hairs, and without the joint in its middle, and from so many on all of them: he had been 145,000 triangles, and most of his hairs were thinner than a point. At half of them dots come up on his forehead (2027-01-01). */
+const LOCKS = { most: 56000, all: 620, power: 1.25, least: 0.05, level: [1, 0.5, 0.22, 0.1], fewer: { from: 390, to: 600, part: 0.62 } } as const
 
 export function skin(gl: GL) {
   const stock: (ReturnType<typeof cut> extends Generator<void, infer T> ? T : never)[] = []
@@ -212,8 +216,8 @@ export function skin(gl: GL) {
     if (locks && coat) {
       p.int('locks', 1)
       gl.bindVertexArray(coat.locks.vao)
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 6, locks)
-      cost.triangles += locks * 4
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, bends ? 6 : 4, locks)
+      cost.triangles += locks * (bends ? 4 : 2)
       cost.calls++
       p.int('locks', 0)
     } else for (const those of [soft > 1 && fibres, f.kind !== 'ears' && tufts]) {
@@ -282,12 +286,19 @@ export function skin(gl: GL) {
     hears = { ...sewn(gl, e), spans }
     coat = { fur, locks: yield* down(gl, m, LOCKS.most, grown) }
   }
-  /** How many locks lie on him, so large and at such a quality; and tells the program. */
+  /** How many locks lie on him, so large and at such a quality, and in how many pieces each; and tells the program. */
   function combed(p: Pass, px: number, level: number): number {
     const part = Math.max(LOCKS.least, Math.min(1, (px / LOCKS.all) ** LOCKS.power)) * LOCKS.level[level as 0]!
+    // (On a weaker machine there are few enough.)
+    const { from, to, part: less } = LOCKS.fewer, u = level ? 1 : Math.min(1, Math.max(0, (px - from) / (to - from))), few = less + (1 - less) * u * u * (3 - 2 * u)
+    bends = u > 0
     gl.uniform1f(p.at('fewer'), part)
-    return Math.round(LOCKS.most * part)
+    gl.uniform1f(p.at('strands'), STRANDS / few)
+    gl.uniform1f(p.at('joint'), bends ? 0.5 : 1)
+    return Math.round(LOCKS.most * part * few)
   }
+  /** Whether a lock has a joint in its middle in this picture. */
+  let bends = true
   return {
     /** The brushed wool, for whoever is made of some too (troupe.ts). */
     yarn: () => yarn,
@@ -316,10 +327,10 @@ export function skin(gl: GL) {
       for (let i = others; i < drawn; i++) if ((figures[i]!.kind === 'wheel' || figures[i]!.kind === 'whole') && !figures[i]!.pale) return figures[i]!.frames
       return null
     },
-    /** The same, if it is large enough in the picture for one to see what sticks to it. */
-    wheel(view: View, height: number): Float32Array | null {
-      const a = this.cheese()
-      return a && Math.hypot(a[0]!, a[1]!, a[2]!) * height / (view.high * Math.max(0.01, Math.hypot(a[12]! - view.at[0], a[13]! - view.at[1], a[14]! - view.at[2]))) > 90 ? a : null
+    /** The same, and how large it is in the picture, if that is enough for one to see what sticks to it. */
+    wheel(view: View, height: number): { frame: Float32Array; px: number } | null {
+      const a = this.cheese(), px = a ? (Math.hypot(a[0]!, a[1]!, a[2]!) * height) / (view.high * Math.max(0.01, Math.hypot(a[12]! - view.at[0], a[13]! - view.at[1], a[14]! - view.at[2]))) : 0
+      return a && px > 90 ? { frame: a, px } : null
     },
     shadow(vp: Float32Array, cost: Counted) {
       if (!drawn) return
@@ -347,7 +358,7 @@ export function skin(gl: GL) {
         const close = counts[f.kind] === 1 ? 550 : 390
         if (lives(p) && !ghost) {
           const hairs = counts[f.kind] === 1 ? 0 : combed(p, px, cost.level)
-          draw(p, f, px < 60 || (cost.level >= 2 && px < 200) ? 0 : px > close * 0.8 ? 2 : 1, cost, 1, false, hairs)
+          draw(p, f, px < 60 || (cost.level >= 2 && px < 200) ? 0 : px > FINE[counts[f.kind] === 1 ? 'cheese' : 'he'] ? 2 : 1, cost, 1, false, hairs)
           continue
         }
         // On a slow machine he goes without his down, but close by his outline stays round.

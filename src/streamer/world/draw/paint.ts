@@ -710,7 +710,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const wheel = set.stuck && !ghost && out('dirt') ? k.skin.wheel(view, height) : null
     if (wheel) {
       begin(set.stuck!)
-      k.stuck.draw(set.stuck!, wheel, cost)
+      k.stuck.draw(set.stuck!, wheel.frame, wheel.px, cost)
     }
     if (set.snowed && !ghost && out('dirt')) k.snowed.draw(set.snowed, begin, cost)
     if (out('toys')) k.troupe.show(set.toy, begin, true, cost, { ghost, behind: ghost && THROUGH })

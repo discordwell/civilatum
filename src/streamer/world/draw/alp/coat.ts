@@ -4,7 +4,7 @@ import { fitted } from '../fit'
 import { cloth as c } from '../sculpt'
 import { COMMON } from '../shade'
 
-/** Hairs side by side on one lock. */
+/** Hairs side by side on one lock where he is as large as in a portrait. Where he is smaller there are fewer locks, each so much broader, and with so many more hairs: each of those is as thin as ever (skin.ts, `combed`). */
 export const STRANDS = 4
 
 /** What goes from the corners of him to the points of the picture. Of a lock \`Q\` is nothing, \`D\` the light of the sky where it stands, \`strand\` its colour and how much sun it has. */
@@ -124,6 +124,8 @@ ${COMMON}
 ${COAT}
 uniform int locks;     // 1: what is drawn now are his locks
 uniform float fewer;   // of all the locks there are this part is drawn, and each is so much broader
+uniform float strands; // so many hairs are on each; where that is more than STRANDS it is broader by as much
+uniform float joint;   // how far up it each of its joints is from the last: a half, or 1 where nobody sees that it bends
 uniform vec4 breeze;   // the wind where he is, over the land: which way, how hard; how much dew there is
 float some(float n){ return fract(sin(n*91.3458)*47453.5453); }
 const vec3 DENT=vec3(.36,.42,-.5);
@@ -167,8 +169,10 @@ const BARE = `
   comb=mat3(f)*way_;
 `
 const GROWS = `if(locks!=0){
+    // What is so far round him that not even its tip looks over his outline is not worth any of this: a sixth of them.
+    if(K==Face||K==Coat||K==Collar){ vec3 to_=transpose(mat3(f))*(eye-f[3].xyz)-q*dot(f[0].xyz,f[0].xyz); if(dot(normalize(n),to_)<-.8*length(to_)){ gl_Position=vec4(2.,2.,2.,1.); return; } }
     int corner=int(nth+.5);
-    float t=float(corner/2)*.5, s=float(corner%2)*2.-1., a=data.z*6.2831853, own=some(data.z+data.w*3.1), wet=upon.x;
+    float t=float(corner/2)*joint, s=float(corner%2)*2.-1., a=data.z*6.2831853, own=some(data.z+data.w*3.1), wet=upon.x;
     vec3 n_=normalize(n), aside=cross(n_,way_), waves=sin(rest_.zxy*31.+rest_.yzx*15.)+.45*sin(rest_.yzx*67.-rest_.xyz*36.);
     // Whoever stands beside each other bends the same way: that is what makes a coat of hairs.
     vec3 way=normalize(way_+aside*(dot(waves,vec3(.15,.13,.1))+(data.z-.5)*mix(.34,.18,wet))+way_*.0001);
@@ -185,17 +189,17 @@ const GROWS = `if(locks!=0){
     vec3 v=transpose(mat3(f))*(eye-f[3].xyz)-q*dot(f[0].xyz,f[0].xyz), along_=way*(.86+.28*t)+n_*lift*(1.12-1.24*t)+hang*2.*t, turned_=cross(v,along_), across=turned_/max(length(turned_),1e-6);
     // Not quite to us: each lies as it lies.
     across=normalize(across+aside*.55*sign(dot(across,aside)+1e-5));
-    float px=pixelOf(f,v), wide=fur_.wide*(.8+.4*data.z)*(1.-.35*wet)*(1.-.55*guard)/sqrt(max(fewer,.02));
+    float px=pixelOf(f,v), wide=fur_.wide*(.8+.4*data.z)*(1.-.35*wet)*(1.-.55*guard)/sqrt(max(fewer,.02))*(K==Ear?1.:strands/${STRANDS}.); // (The down on an ear is on bare skin: a broad lock there is a dot.)
     // Early and late some of them carry a drop of dew at their tip.
     float drop=step(fract(data.w*97.31),.011*alpDeep.w*(1.-discNight.w)*(1.-smoothstep(.0022,.0034,px)))*(K==Face?step(rest_.x,.3):K==Coat||K==Collar?1.:0.);
     q+=(max(long_,.045)-long_)*drop*(way*t+n_*.3*t);
     wide=mix(wide,.0095,drop);
-    q+=across*s*max(wide*(1.-.72*t*t*(1.-drop)),px*.8);
+    q+=across*s*max(wide*(1.-mix(.72,.55,joint*2.-1.)*t*t*(1.-drop)),px*.8);
     comb=mat3(f)*along_;
     // What is thinner than a pixel is drawn as broad as one, and is there by so much less.
     fluff=vec3(1.6+.4*clamp(wide/(px*.8),.12,1.),s,t);
     strand=vec4(tawny(rest_,b,own,fur_.cream>.5?1.:0.,data.x),own);
-    detail=vec4(px*float(${STRANDS})/max(wide,1e-5)*.5,data.w,max(long_,.045),drop);
+    detail=vec4(px*strands/max(wide,1e-5)*.5,data.w,max(long_,.045),drop);
     if(K==Coat||K==Collar){
       // What of his chest is inside his head would grow into his open mouth.
       vec3 in_=relative(pose[0],(f*vec4(point,1.)).xyz);
