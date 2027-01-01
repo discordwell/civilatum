@@ -27,6 +27,9 @@ void main(){
   if(size<.02) { none(); return; }
   float tall=mix(stands.x,stands.y,k.w);
   if(g.x>2.) tall=max(tall,min(g.x*mix(.9,1.12,k.w),tall*2.));
+  // Where its stalk may not stand there is no ball either (bloom.ts): one had hung in the air.
+  vec2 b2=textureLod(bed,((at+lay.x)/lay.y+.5)/lay.z,0.).xy;
+  if(age<0.&&(dot(b2,b2)>.5||room(at,y)<1.2)) { none(); return; }
   vec3 seen=age<0.?sight(at):vec3(0.);
   // None of them right before the lens, as with their stalks (bloom.ts).
   if(age<0.) size*=mix(.12,1.,smoothstep(2.2,4.2+.3*tall,d));

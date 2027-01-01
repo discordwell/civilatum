@@ -71,7 +71,7 @@ const LOW = ALL.findIndex((k) => k.id === 'trefoil')
 const EAR = 0.62
 /** From how many metres to how many a net of a kind is drawn. */
 export const reach = (n: number, step: 0 | 1 | 2, near: readonly number[]): [number, number] => {
-  const { fine = 1, gone = 1 } = ALL[n]!, end = (i: number): number => near[i]! * (i === 2 ? gone : fine) * (n >= LOW ? NEARER : n >= FLOWERS.length && !i ? EAR : 1)
+  const { fine = 1, gone = 1, ends = 1 } = ALL[n]!, end = (i: number): number => near[i]! * (i === 2 ? gone * ends : fine) * (n >= LOW ? NEARER : n >= FLOWERS.length && !i ? EAR : 1)
   return [step ? end(step - 1) : 0, end(step)]
 }
 const AGAIN = { goes: 1.2, turns: 0.12 }
@@ -275,8 +275,8 @@ export function meadow(gl: GL): Meadow {
       // So far off all of it is in the last net, and only the first few of each kind.
       const plain = away - r > near[1] + 16
       for (let n = 0; n < yard.length; n++) {
-        const list = yard[n]!, k = (n >= LOW ? NEARER : 1) * (ALL[n]!.gone ?? 1)
-        if (!list.length || away - r > last * k) continue
+        const list = yard[n]!, { gone = 1, ends = 1 } = ALL[n]!, k = (n >= LOW ? NEARER : 1) * gone, most = last * k * ends
+        if (!list.length || away - r > most) continue
         if (plain) {
           lay(picked[n * 3 + 2]!, list, below(list, far))
           continue
@@ -284,7 +284,7 @@ export function meadow(gl: GL): Meadow {
         const nets = NETS.map((step) => reach(n, step, near))
         for (let q = 0; q < list.length; q += PLANT) {
           const x = list[q]! - ex, z = list[q + 1]! - ez, d = Math.sqrt(x * x + z * z)
-          if (d > last * k || out(x, z, 1 + AGAIN.goes)) continue
+          if (d > most || out(x, z, 1 + AGAIN.goes)) continue
           for (const step of NETS) {
             // Each plant changes its net at a distance of its own, and he rolls on before this is asked again: where it may be either, both are there.
             const net = nets[step]!
