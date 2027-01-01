@@ -332,11 +332,13 @@ void main(){
     float here_=step(own_.x>1.6?.99:.9988,w_.x);
     if(here_>0.){
       float d_=(u-.45-.3*w_.y)*own_.x, much_=alpNight.x*smoothstep(.1,.8,sin(time*(.35+.4*w_.z)+w_.y*40.))*smoothstep(3.,8.,far);
-      lit+=much_*(vec3(1.3,2.7,.25)*exp(-d_*d_*260.)*4.+(own*.8+.03)*vec3(.9,1.9,.2)*exp(-d_*d_*14.)*2.);
+      lit+=much_*(vec3(.8,1.9,.15)*exp(-d_*d_*60.)*.7+(own*.8+.03)*vec3(.9,1.9,.2)*exp(-d_*d_*7.)*1.6);
     }
   }
   // Between the others its foot stands in the dark there too.
-  if(lamps_>0.) lit+=lanterned(own,sieved(own)*.6,n)*mix(.3+.5*C_a.a,1.,smoothstep(.1,.8,u));
+  if(lamps_>0.) lit+=lanterned(own,sieved(own)*.45,n)*mix(.2+.4*C_a.a,.88,smoothstep(.1,.85,u));
+  // Right under his wheel it is dark at night too, or he had hovered over a silver meadow.
+  if(alpNight.x>0.) lit*=mix(1.,underHim(P),alpNight.x);
   // Dew: here and there a drop hangs on it, and in one of them stands the sun.
   if(far<16.){
     float at=u*own_.x*3.1+own_.y, id=floor(at);

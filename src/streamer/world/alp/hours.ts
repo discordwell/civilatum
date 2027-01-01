@@ -53,7 +53,7 @@ const DAY: readonly Key[] = [
     belt: 0.6, airy: -4.5, bright: 34, tint: [0.8, 0.9, 1.3], full: 1.1, flare: [0.5, 0.6, 0.85], peak: [0.2, 0.25, 0.4], peakSky: [0.06, 0.085, 0.19], heap: [0.15, 0.19, 0.32], crest: [0.24, 0.3, 0.48], hollow: [0.075, 0.1, 0.2], deep: [0.03, 0.045, 0.11], glare: 0.3, haze: 0.8, rose: 1, dusk: 0, stars: 0.7, cirrus: 0.4, mist: 0.6, wisps: 0.5 },
   // More stars than one has ever seen, and a moon that is enough to go by.
   { at: 1, round: 47, high: 22, seen: 18, night: 1, light: { top: [0.07, 0.1, 0.26], low: [0.2, 0.26, 0.46], glow: [0.49, 0.58, 0.715], shade: [0.22, 0.335, 0.55], clouds: 0.25 }, far: [160, 2800], mood: { sun: 1.1, film: 1.05, gold: 0, dust: 0.25 },
-    belt: 0, airy: -5.5, bright: 22, tint: [0.62, 0.85, 1.5], full: 1.1, flare: [0.6, 0.72, 1], peak: [0.24, 0.32, 0.5], peakSky: [0.026, 0.044, 0.11], heap: [0.24, 0.31, 0.5], crest: [0.4, 0.52, 0.82], hollow: [0.06, 0.088, 0.19], deep: [0.022, 0.034, 0.09], glare: 0.35, haze: 0.7, rose: 1, dusk: 0, stars: 1, cirrus: 0.25, mist: 0.6, wisps: 0.6 },
+    belt: 0, airy: -5.5, bright: 22, tint: [0.62, 0.85, 1.5], full: 1.1, flare: [0.6, 0.72, 1], peak: [0.165, 0.225, 0.36], peakSky: [0.02, 0.035, 0.09], heap: [0.24, 0.31, 0.5], crest: [0.4, 0.52, 0.82], hollow: [0.06, 0.088, 0.19], deep: [0.022, 0.034, 0.09], glare: 0.35, haze: 0.7, rose: 1, dusk: 0, stars: 1, cirrus: 0.25, mist: 0.6, wisps: 0.6 },
 ]
 const mix3 = (a: RGB, b: RGB, u: number): RGB => [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)]
 export const towards = (round: number, high: number): V3 => {
@@ -94,7 +94,7 @@ export function airAt(at: number): AlpAir {
  * round a flame. */
 export function nightAt(at: number): { much: number; things: number; he: number; damp: number } {
   const u = clamp((at - HOURS.evening) / 0.13), much = u * u * (3 - 2 * u)
-  return { much, things: 0.86 * much, he: 0.62 * much, damp: much }
+  return { much, things: 0.86 * much, he: 0.54 * much, damp: much }
 }
 /** Which of the two a lamp is at an hour: 0 up to the red of the evening, where it lights as it always has (a cone from above, draw/cones.ts; and he has the lamp on his helmet), and right after that 1, a flame (draw/alp/lamps.ts). */
 export const flameAt = (at: number): number => { const u = clamp((at - HOURS.evening) / 0.03); return u * u * (3 - 2 * u) }

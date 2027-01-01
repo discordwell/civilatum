@@ -10,11 +10,11 @@ import { outOfTheWay } from '../way'
 export const MOST_LAMPS = 4, MOST_BLOBS = 10
 const YIELDS = 12
 /** How far its light goes, in metres, and the colour of it: that of a candle as a film shows it. */
-const REACH = 17, CANDLE: RGB = [1, 0.53, 0.165]
+const REACH = 17, CANDLE: RGB = [1, 0.555, 0.18]
 /** How soon it grows weaker: a part for each square metre. In nature that would be five times as much, and on a film the pool would be a white spot with nothing round it. And how far round a thing it reaches, for the lit haze comes from all sides. */
 const FALLS = 0.045, WRAPS = 0.22
 /** How large the flame is, for the edge of a shadow: sharp right behind a thing and soft farther off. */
-const FLAME = 0.2
+const FLAME = 0.28
 
 const float = (n: number): string => (Number.isInteger(n) ? `${n}.` : `${n}`)
 /** The numbers of them in the block. */
@@ -98,7 +98,7 @@ void flamesAt(vec3 p){
   colours_=smoothstep(.1,2.5,all_);
 }
 /** What is green comes back in the light of a candle, but warm: under that alone a lawn had been as sour as a lime. */
-vec3 gilt_(vec3 c){ return mix(c,dot(c,vec3(.25,.65,.1))*vec3(1.5,.97,.5),.74*smoothstep(.02,.35,1.-max(c.r,c.b)/max(c.g,1e-4))); }
+vec3 gilt_(vec3 c){ return mix(c,dot(c,vec3(.25,.65,.1))*vec3(1.3,1.02,.5),.5*smoothstep(.02,.35,1.-max(c.r,c.b)/max(c.g,1e-4))); }
 /** What they throw on paint that looks that way. \`gone\`: what of it comes through from behind, as paint (a leaf, a petal, a blade). */
 vec3 lanterned(vec3 c, vec3 gone, vec3 n){
   c=gilt_(c); gone=gilt_(gone);

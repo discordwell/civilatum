@@ -24,7 +24,7 @@ const home: Actor<Record<string, never>> = {
     const { tip } = leafOf(doorOf(s)), from = Math.max(DOOR.from, Math.min(DOOR.to - 0.2, tip[0]))
     const ajar = from > DOOR.to - 2
     // Through a gap as narrow as that comes next to nothing: then it is what creeps out under the leaf that lights the stones before it.
-    return ajar ? [{ at: [14.6, FLOOR + 0.35, DOOR.out + 2.3], much: 3.6 * k, small: 0.5 }] : [{ at: add(STANDS, [0, 1.6, 0]), much: 8.5 * k, door: [(from + DOOR.to) / 2, (DOOR.to - from) / 2, DOOR.out] }]
+    return ajar ? [{ at: [14.8, FLOOR + 0.75, DOOR.out + 2.4], much: 4.4 * k, small: 0.4 }] : [{ at: add(STANDS, [0, 1.6, 0]), much: 8.5 * k, door: [(from + DOOR.to) / 2, (DOOR.to - from) / 2, DOOR.out] }]
   },
   draw(_me, sink, s) {
     const k = much(s)

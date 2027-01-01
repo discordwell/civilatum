@@ -70,7 +70,7 @@ void main(){
   float worm=discNight.w*step(.93,s.y)*smoothstep(.2,.9,sin(time*(.6+s.x)+r.z*9.));
 #if AS_ALP
   // (Most of them sit on a blade: blades.ts. In the air there are a few, and each is green and no star.)
-  worm*=smoothstep(4.,16.,alpEdge(p.xz,along_))*float(!gnat)*mix(1.,step(.975,s.y),alpNight.x);
+  worm*=smoothstep(4.,16.,alpEdge(p.xz,along_))*float(!gnat)*mix(1.,step(.96,s.y),alpNight.x);
   vec3 WORM=mix(vec3(4.4,7.2,1.4),vec3(1.1,2.5,.2),alpNight.x);
 #else
   const vec3 WORM=vec3(4.4,7.2,1.4);

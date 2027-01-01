@@ -74,6 +74,8 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
     float stands=smoothstep(-.7,.15,h.x);
     red=mix(red*mix(1.,mix(.5,1.,stands),stamp_),vec3(.5,.1,.04),max(worn*.6,.62*stamp_*stands*(1.-smoothstep(.8,1.,length(b)))));
     red=mix(red,vec3(.33,.245,.165),upon.y*(.25+.4*runs)*smoothstep(.3,.65,mid.b+.2*tiny.b));
+    // (By the moon it is wine.)
+    red*=1.-.5*takes_;
     paints(red*(1.+.6*dot(w-n,from_)),w,.55,1.);
     // Light goes a little way into wax.
     also_=glow*vec3(.028,.0012,.0008)*(1.-sat(dot(w,key)))*sat(.3+dot(n,key))*sun;
@@ -110,10 +112,10 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
     paints(base*(1.+.7*leans),w,.8,1.);
     // What has gone in at a bright edge comes out beside it, warm; and against the sun its edges glow.
     float through=sat(.3-l)*(.35+.65*sat(-dot(V,key)))*behind;
-    vec3 seeps=glow*vec3(1.,.74,.27)*through;
+    vec3 seeps=glow*moonseen(vec3(1.,.74,.27),takes_)*through;
     also_=seeps*(melts(max(ends,0.)*2.3)*.95+.5*lip*sat(-dot(V,key)));
     // And so a candle does that stands behind it: where the cheese is thin it is alight.
-    if(alpLamps[0].w>0.) also_+=lanterned(vec3(0.),vec3(1.,.66,.2)*(melts(max(ends,0.)*1.9)*.9+.06),w)+lampshine(w,-V,20.)*.05;
+    if(alpLamps[0].w>0.) also_+=lanterned(vec3(0.),vec3(1.,.66,.2)*(melts(max(ends,0.)*2.1)*.75+.015),w)+lampshine(w,-V,20.)*.05;
     // In the shade it is the light that has gone through it that one sees: it stays a warm thing.
     also_+=base*(glow*.09+shade*.05)*vec3(1.1,.72,.26)*(1.-sun*smoothstep(-.1,.5,l))*lent_*(1.-.85*takes_);
     float rough=(surface==2?mix(.38,.24,smoothstep(.4,.65,mid.b)):mix(.62,.4,trod))*(1.-.45*upon.x);

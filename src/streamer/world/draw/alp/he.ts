@@ -166,7 +166,7 @@ vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r){
   // One light in each, soft, at ten o'clock, an eighth of the eye wide; and opposite a much smaller one, where that comes back from the ground.
   vec2 off=(at-sun_)*vec2(1.,.92);
   float light_=1.-smoothstep(.045-.02*discNight.w,.18-.05*discNight.w,length(off)), back=spot((at-vec2(.4,-.33)-vec2(.5,.4)*(sun_-vec2(${LIGHT})))*29.);
-  vec3 bright_=mix(airAt(vec3(.0,.5,.0))*1.6+glow*1.1,glow*2.6,.3+.5*sun)*mix(1.,.55,discNight.w)+min(lamp_,vec3(1.))*1.2*discNight.w;
+  vec3 bright_=mix(airAt(vec3(.0,.5,.0))*1.6+glow*1.1,glow*2.6,.3+.5*sun)*mix(1.,.55,discNight.w)+min(lamp_,vec3(1.))*1.2*discNight.w+vec3(.5,.56,.65)*alpNight.x;
   c+=bright_*(light_*.95+.12*spot(off*6.))*step(0.,dot(n,V));
   c+=bright_*back*.13;
   // And along the lower lid it is wet.
@@ -310,13 +310,18 @@ void main(){
   takes_=alpNight.z*(1.-.9*colours_);
   // He is who one looks at, and it is the moon that says so: it is brighter on him than on the stone beside him, as somebody would light him for a film, but it comes from where the moon is and throws the moon's shadow. In the
   // pool of a lantern that has him instead, and what it lights throws it back at him.
-  if(alpNight.x>0.) all_+=alpNight.x*(vec3(.36,.42,.5)*(sun*.88+.12)*smoothstep(-.12,.95,dot(n,key))*(1.-.8*lamped_)+.05*thrownBack(n));
+  if(alpNight.x>0.) all_+=alpNight.x*(vec3(.36,.42,.5)*(sun*.88+.12)*smoothstep(-.12,.95,dot(n,key))*(1.-.8*lamped_)+.035*thrownBack(n));
+  // And where the moon stands behind him a tenth of full light from our side, or he was a hole in a silver meadow.
+  if(alpNight.x>0.) all_+=his*alpNight.x*vec3(.125,.14,.155)*sat(.15-dot(V,key)*1.3)*(.35+.65*smoothstep(-.35,.9,dot(n,lantern.xyz)))*(1.-.8*lamped_);
   // His cheese gets no more of it than there is light to be seen by: in the cellar it had been as bright as at noon.
   if(wheel_) lent_=lent(r);
   lamp_=his*shaded(n,sun)*(lock_?mix(.62,1.,strand_face()):looks_?1.:wheel_?.62*lent_:.62)+all_;
   // What lies on him: how much snow and how much sawdust, and a little light of their own.
   float snow_=0., chips_=0., soft_=.4;
   vec3 white_=vec3(.8,.82,.86), snows=vec3(0.), crumbs=D*.2;
+
+  // His face is what one reads him by: as much of the moon comes round to it as somebody with a white sheet would bring there.
+  if(alpNight.x>0.&&(looks_||strand_face()>.5)) lamp_+=his*alpNight.x*vec3(.15,.165,.18)*(.35+.65*smoothstep(-.3,.9,dot(n,normalize(lantern.xyz+key*.7))))*(1.-.75*lamped_);
 
   // ---- hair: a lock, or what is painted under the locks along the way it lies
   bool hairy=lock_&&!dew;
@@ -437,7 +442,9 @@ void main(){
       // From behind: the sun that falls on its other side.
       vec3 blood=mix(vec3(1.05,.2,.075),vec3(1.2,.42,.2),smoothstep(.25,.85,length(q)));
       blood=mix(blood,vec3(.62,.045,.03),v*.8)*(.8+.4*blot.b)*mix(.55,1.,smoothstep(.1,.5,length(q)));
-      plus_=skin_*(glow*.16*sun+shade*.2)*pow(1.-nv,2.)+glow*blood*sat(-dot(n,key))*behind_*.75;
+      plus_=skin_*(glow*.16*sun+shade*.2)*pow(1.-nv,2.)+glow*moonseen(blood,min(takes_*1.6,1.))*sat(-dot(n,key))*behind_*.75;
+      // And from a candle behind it, as warm as through a hand.
+      if(alpLamps[0].w>0.) plus_+=lanterned(vec3(0.),skin_*vec3(.42,.2,.13),n);
       rough=.5; shine_=.7; fills=1.-.45*folds; over_=inner;
     }
     if(K!=Ear){
@@ -519,7 +526,7 @@ void main(){
   // The moon has drawn a line round him, on the side it stands on: over his helmet, round his ears, along the rind.
   if(alpNight.x>0.&&!lock_&&K!=Glass&&K!=Mouth){
     float ahead_=sat(.35-dot(V,key)), e_=1.-nv;
-    lit+=glow*alpNight.x*(.25+.75*sun)*e_*e_*e_*smoothstep(-.25,.5,dot(n,key))*ahead_*3.*(wheel_?.7:1.);
+    lit+=glow*alpNight.x*(.25+.75*sun)*pow(e_,2.3)*smoothstep(-.25,.5,dot(n,key))*ahead_*3.2*(wheel_?.7:K==Tape||K==Hem||K==Badge?.15:1.);
   }
 
   if(!lock_){

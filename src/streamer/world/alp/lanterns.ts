@@ -57,17 +57,20 @@ const lantern = (shape: Shape, plain: boolean) => (s: Sink): void => {
   const thick = plain ? 0.07 : 0.045, segs = plain ? 3 : 6, round = plain ? 4 : 10
   for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2 + 0.4, c = Math.cos(a), z = Math.sin(a), all: V3[] = [[c * 0.76, 0.5, z * 0.76], [c * 0.82, 1.2, z * 0.82], [c * 0.78, 2, z * 0.78], [c * 0.6, 2.54, z * 0.6]], path = plain ? [all[0]!, all[3]!] : all; tube(s, path.map((o) => ({ o, x: [1, 0, 0], z: [0, 0, 1], rx: thick, rz: thick })), { c: TIN, stuff: ALP.iron, segs }) }
   if (shape > 1) return
-  // `over`: lying down it rests on the brim of its cap.
+  // `over`: lying down it rests on the brim of its cap. (Both its ends go into that: they had ended a hand beside it, in the air.)
   const over = shape ? 1.78 : 0, [c, d] = [Math.cos(over), Math.sin(over)]
-  tube(s, Array.from({ length: round + 1 }, (_, i) => { const a = (i / round) * Math.PI, [p, q] = [Math.cos(a), Math.sin(a)]; return { o: [p * 0.72, 2.6 + q * 1.35 * c, q * 1.35 * d], x: [p, q * c, q * d], z: [0, -d, c], rx: thick * 0.9, rz: thick * 0.9 } }), { c: TIN, stuff: ALP.iron, segs })
+  tube(s, Array.from({ length: round + 1 }, (_, i) => { const a = (i / round) * Math.PI, [p, q] = [Math.cos(a), Math.sin(a)]; const w = 0.58 + 0.16 * Math.min(1, q * 2.2); return { o: [p * w, 2.56 + q * 1.38 * c, q * 1.38 * d], x: [p, q * c, q * d], z: [0, -d, c], rx: thick * 0.9, rz: thick * 0.9 } }), { c: TIN, stuff: ALP.iron, segs })
 }
 const LANTERNS: readonly Prop[] = ([0, 1, 2] as const).map((shape) => ({ id: `alp.lantern.${shape}`, draw: lantern(shape, false), far: lantern(shape, true), solid: (s) => tube(s, [{ o: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.86, rz: 0.86 }, { o: [0, 3.2, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.7, rz: 0.7 }], { c: TINS[0]!, segs: 8 }), floor: 'metal', seen: 420, lures: true }))
 /** The box it stands in, from its middle, for whoever asks whether it hides him. */
 const HALF: V3 = [0.9, 1.75, 0.9]
 
-const flame = (sink: Sink, o: V3, k: number, much: number, t: number, seed: number): void => {
-  const lick = 0.06 * Math.sin(t * 7 + seed) + 0.03 * Math.sin(t * 13 + seed * 2), rows: readonly (readonly [number, number, number])[] = [[0, 0.03, 0.5], [0.12, 0.13, 0.75], [0.28, 0.15, 1], [0.5, 0.1, 1], [0.74, 0.04, 0.9], [0.86, 0.005, 0.8]]
-  tube(sink, rows.map(([y, r, h]): Ring => ({ o: [o[0] + lick * y * y * 1.6 * k, o[1] + y * k * (0.7 + 0.3 * much), o[2] + lick * y * 0.5 * k], x: [1, 0, 0], z: [0, 0, 1], rx: r * k * much, rz: r * k * much, c: [5.2 * h * much, 3.1 * h * h * much, 1.1 * h * h * h * much] })), { c: [5, 3, 1], stuff: ALP.glow, segs: 9 })
+/** How thick a flame is at each part of its height: a drop that runs out into a point. And how bright: dark and red at the wick, where it drinks, and white from its middle on. */
+const thick = (y: number): number => 0.155 * Math.sin(Math.PI * Math.min(1, 0.06 + y * 1.25) ** 0.7) * (1 - y) ** 0.35 + 0.012 * (1 - y), white = (y: number): number => 0.42 + 0.58 * Math.min(1, y / 0.42) ** 1.3
+const flame = (sink: Sink, o: V3, k: number, much: number, t: number, seed: number, far = 0): void => {
+  // (A tube has one colour from ring to ring: with five of them there had been a line across it, as on a bulb. Who is far away sees none.)
+  const lick = 0.06 * Math.sin(t * 7 + seed) + 0.03 * Math.sin(t * 13 + seed * 2), N = far > 45 ? 5 : 16
+  tube(sink, Array.from({ length: N + 1 }, (_, i): Ring => { const y = i / N, h = white(y + 0.5 / N), r = thick(y) * k * much; return { o: [o[0] + lick * y * y * 1.3 * k, o[1] + y * 0.88 * k * (0.7 + 0.3 * much), o[2] + lick * y * 0.4 * k], x: [1, 0, 0], z: [0, 0, 1], rx: r, rz: r, c: [5.2 * h * much, 3.1 * h * h * much, 1.1 * h * h * h * much] } }), { c: [5, 3, 1], stuff: ALP.glow, segs: far > 45 ? 6 : 12 })
 }
 
 /** Between them, low in the grass: each a point that comes and goes, no larger than a grain: a stranger had seen green hexagons as large as his head (2026-12-31). */
@@ -119,7 +122,7 @@ export function lanterns(site: Site): void {
       all.forEach((o, i) => {
         const k = burns(s, i), far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), size = STAND[i]?.size ?? 1
         // Where the lantern is not in the picture because he stands behind it, its flame is not either: it had hung in the air by itself (2027-01-01).
-        if (k > 0.02 && !inHisWay(turned(o, 0, 0, 0), [0, HALF[1] * size, 0], [HALF[0] * size, HALF[1] * size, HALF[2] * size], shot, 'lure')) flame(sink, flames[i]!, size * (1 + Math.max(0, far - 30) * 0.04), k, s.tick / 60, i)
+        if (k > 0.02 && !inHisWay(turned(o, 0, 0, 0), [0, HALF[1] * size, 0], [HALF[0] * size, HALF[1] * size, HALF[2] * size], shot, 'lure')) flame(sink, flames[i]!, size * (1 + Math.max(0, far - 30) * 0.04), k, s.tick / 60, i, far)
       })
       worms(sink, s, all, w, shot)
     },
