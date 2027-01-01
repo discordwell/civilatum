@@ -177,25 +177,23 @@ for (let i = 0; i < 5; i++) outlined(q, (i / 5) * TAU + seed, bowl(r * (0.96 + 0
       for (let i = 0; i < 5; i++) for (const side of near ? [0] : [-1, 0, 1]) leaf(p, near, 0.06 + i * 0.09, i * 2.3 + side * 0.5, (1.35 - i * 0.12) * (side ? 0.62 : 1), near ? 0.17 : 0.09, { rise: 0.75, hang: 0.55, colour: [0.32, 0.46, 0.2] })
     }
   },
-  // Its trumpet is longer than its stalk, and of a blue one does not believe.
+  // Its trumpet is longer than its stalk: a tube with five folds in it, and at its mouth five lobes that bend back, each with a point and a keel, and between two of them a small tooth. As long as he is from his chin to his belt, and no larger.
   gentian(p, near) {
-    stalk(p, near, 0.03, [0.3, 0.44, 0.16], [0.34, 0.4, 0.2])
-    for (let i = 0; i < (near === 2 ? 3 : 6); i++) leaf(p, near, 0.02, i * 1.05 + 0.4, 0.5, 0.15, { rise: 0.12, hang: 0.06, fold: 0.3, spoon: 0.4, colour: [0.24, 0.42, 0.13] })
-    // A trumpet as far as its throat, and then five lobes that lie open, each with a point, and between two of them a small tooth.
-    const long = 0.62, f = (u: number, v: number): P3 => {
-      const t = u * Math.PI, five = 0.5 + 0.5 * Math.cos(t * 5), tooth = Math.max(0, Math.cos(t * 5 + Math.PI)) ** 6, open = step(0.5, 1, v), lobe = five ** 0.62
-      const r = 0.06 + 0.13 * step(0, 0.5, v) + open * (0.05 + 0.36 * lobe + 0.09 * tooth), y = long * Math.min(v, 0.5) * 2 + 0.17 * Math.sin(open * 1.9) - open * open * (0.1 + 0.1 * five)
-      return [Math.cos(t) * r, y - 0.1, Math.sin(t) * r]
+    stalk(p, near, 0.024, [0.3, 0.4, 0.17], [0.32, 0.36, 0.2])
+    for (let i = 0; i < (near === 2 ? 2 : 6); i++) leaf(p, near, 0.02, i * 1.05 + 0.4, 0.44 + 0.08 * (i % 2), 0.11, { rise: 0.2, hang: 0.1, fold: 0.3, spoon: 0.4, colour: [0.25, 0.39, 0.14] })
+    const size = 0.6, long = 0.86, mouth = 0.56, lip = 0.2
+    const f = (u: number, v: number): P3 => {
+      // `s`: 0 in the middle of a lobe, 1 between two of them.
+      const t = u * Math.PI, s = Math.abs(((u * 5 + 11) % 2) - 1), tube = Math.min(1, v / mouth), open = Math.max(0, (v - mouth) / (1 - mouth))
+      const belly = 0.055 + (lip - 0.055) * step(0, 0.72, tube) - 0.02 * step(0.75, 1, tube), pleat = 1 - 0.17 * s ** 3 * step(0.25, 0.9, tube) * (1 - open)
+      const lobe = 0.34 * Math.max(0, 1 - s ** 1.25) ** 0.72 + 0.075 * Math.max(0, 1 - ((1 - s) / 0.24) ** 2)
+      const r = belly * pleat + lobe * (open * (1.25 - 0.25 * open)), y = long * tube - 0.1 + lobe * (0.62 * open - 0.78 * open * open) + 0.045 * open * (1 - Math.abs(s - 0.5) * 2) - 0.03 * open * (1 - s)
+      return [Math.cos(t) * r * size, y * size, Math.sin(t) * r * size]
     }
-    p.sheet(f, { part: 'petal', net: [[40, 20, 10][near]!, [9, 4, 2][near]!], colour: (u, v) => {
-      const five = 0.5 + 0.5 * Math.cos(u * Math.PI * 5)
-      // Green specks in its throat, and outside of that a blue that goes on burning in the shade.
-      return v < 0.5 ? blend([0.2, 0.28, 0.26], [0.05, 0.1, 0.58], step(0.1, 0.45, v) * (0.5 + 0.5 * five)) : blend([0.03, 0.06, 0.66], [0.08, 0.2, 0.84], step(0.5, 1, v) * (0.4 + 0.6 * five))
-    }, thin: 0.62 })
-    if (near === 0) {
-      dome(p, near, 0.06, 0.07, () => [0.82, 0.84, 0.72], 0.5)
-      for (let i = 0; i < 5; i++) spike(p, [0, 0, 0], [Math.cos(i * 1.257) * 0.34, 0.94, Math.sin(i * 1.257) * 0.34], 0.32, 0.05, () => [0.2, 0.32, 0.14], { part: 'leaf', thin: 0.3 })
-    }
+    // (The throat, its specks, the stripes outside and the light on its edge are the painter's: draw/alp/bloom.ts.)
+    p.sheet(f, { part: 'trumpet', net: [[50, 20, 10][near]!, [8, 4, 2][near]!], colour: (_, v) => blend([0.1, 0.15, 0.376], [0.172, 0.286, 0.627], step(0.3, 0.72, v)), thin: 0.42 })
+    // The calyx: a green sleeve with five teeth, a third of the way up.
+    if (near < 2) for (let i = 0; i < 5; i++) spike(p, [Math.cos(i * 1.257) * 0.03, -0.06, Math.sin(i * 1.257) * 0.03], [Math.cos(i * 1.257) * 0.3, 0.95, Math.sin(i * 1.257) * 0.3], 0.27, 0.045, (_, v) => blend([0.27, 0.37, 0.16], [0.24, 0.26, 0.2], v), { part: 'leaf', thin: 0.25 })
   },
   // White felt, and in the middle of the star a few small yellow heads.
   edelweiss(p, near) {
@@ -303,6 +301,6 @@ const kind = (id: Flower, apart: number, tall: readonly [number, number], limp: 
 const other = (id: Other, apart: number, tall: readonly [number, number], limp: number): Kind => ({ id, draw: { ...EARS, ...LITTER }[id], apart, tall, limp, looks: [1, 0, 0.2] })
 export const KINDS: readonly Kind[] = [
   kind('daisy', 0.62, [1.2, 1.9], 0.5, [1, 0.75, 0.5]), kind('clock', 1.9, [2.3, 3.5], 0.22, [1, 0, 0.2]), kind('buttercup', 1.05, [3.4, 6], 1, [1, 0.45, 0.5]), kind('bellflower', 1.05, [2.6, 4.6], 0.9, [1, 0, 0.1]),
-  { ...kind('poppy', 1.5, [4.4, 7], 1.1, [1, 0.7, 0.6]), fine: 2 }, kind('gentian', 0.95, [0.3, 0.6], 0.15, [1, 0.45, 0.45]), kind('edelweiss', 0.95, [1.1, 1.8], 0.35, [1, 0.5, 0.4]),
+  { ...kind('poppy', 1.5, [4.4, 7], 1.1, [1, 0.7, 0.6]), fine: 2 }, kind('gentian', 0.95, [0.22, 0.46], 0.15, [1, 0.35, 0.95]), kind('edelweiss', 0.95, [1.1, 1.8], 0.35, [1, 0.5, 0.4]),
 ]
 export const EARED: readonly Kind[] = [other('panicle', 0.72, [5, 9], 1.2), other('timothy', 1.35, [4.6, 7.8], 0.9), other('quaking', 1.5, [3, 5], 1.2), other('straw', 3, [4, 7], 0.8), other('trefoil', 0.36, [1, 1], 0), other('moss', 1.1, [1, 1], 0), other('stone', 2.3, [1, 1], 0), other('litter', 3.4, [1, 1], 0)]

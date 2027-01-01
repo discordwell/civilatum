@@ -2,12 +2,14 @@
 //   &upright=1 for a phone  &strip=24 so many pictures of it on a sheet, in place of the film
 // From a script (scripts/reel.mjs): reels.strip(name, { many, from, to, upright }) in seconds, reels.big(name, second, upright), reels.scout(name, run, tick, eyes), reels.file(name, upright).
 import { useEffect, useRef, useState } from 'react'
+import '@fontsource-variable/archivo/standard.css'
 import { painter as paint } from '../../draw'
 import { GAMES } from '../../games'
 import { buildNow } from '../../land/build'
 import { rest } from '../../land/rest'
 import { ownOut } from '../../noise/own'
-import type { Eye, Game, V3, World } from '../../types'
+import type { Eye, Game, Painter, V3, World } from '../../types'
+import { lettersThere } from '../alp'
 import { FPS, type Film } from '../cut'
 import { make, pictureEncoder, soundEncoder } from '../make'
 import { play } from '../play'
@@ -46,8 +48,25 @@ async function film(name: string): Promise<Film> {
   if (!films.has(name)) {
     for (const r of Object.values(d.runs)) await island(r.play ?? 'bigCheese')
     films.set(name, told(directed(d, (id) => islands.get(id)!)))
+    await lettersThere()
   }
   return films.get(name)!
+}
+
+/** A painter for whoever makes a file or a sheet: where there is no graphics card, or it has lost everything, or its first picture is not whole yet, it draws nothing and says nothing, and a whole sheet was black and passed for made (2027-01-01). */
+function strict(canvas: HTMLCanvasElement, painter: Painter): { painter: Painter; stands(): Promise<void> } {
+  const fails = (): never => {
+    const gl = canvas.getContext('webgl2')
+    throw new Error(!gl ? 'This browser has no WebGL2, and nothing was drawn: start it again.' : gl.isContextLost() ? 'The card has lost the picture: make it again.' : 'The painter had no picture to give: was it asked for a whole one (Look.fine, Look.waits)?')
+  }
+  return {
+    painter: { draw: (...all) => painter.draw(...all) ?? fails(), dispose: () => painter.dispose() },
+    /** The page hears of it only when whoever draws lets go for a moment: so once more after the last picture. */
+    async stands() {
+      await rest()
+      if (canvas.getContext('webgl2')?.isContextLost() ?? true) fails()
+    },
+  }
 }
 
 const short = (f: Film, only?: number): Film => (only ? { ...f, length: Math.min(f.length, Math.round(only * FPS)) } : f)
@@ -58,7 +77,7 @@ export default function Reels() {
   const [says, tell] = useState('')
   const up = query.get('upright') === '1', fast = query.get('fast') === '1'
   useEffect(() => {
-    const canvas = document.createElement('canvas'), painter = paint(canvas)
+    const canvas = document.createElement('canvas'), painter = paint(canvas), sure = strict(canvas, painter)
     const out = (w: number, h: number): CanvasRenderingContext2D => {
       const to = sheet.current!
       Object.assign(to, { width: w, height: h })
@@ -90,17 +109,19 @@ export default function Reels() {
         const f = await film(name), r = reel(f), a = from * FPS, b = to === undefined ? f.length : to * FPS
         sheetOf(many, upright, cols, (i, w, h) => {
           const n = Math.min(f.length - 1, Math.round(a + ((i + (to === undefined ? 0 : 0.5)) / many) * (b - a)))
-          r.draw(painter, n, w, h, { look: { fine: !fast } })
+          r.draw(sure.painter, n, w, h, { look: { fine: !fast, waits: true } })
           return `${(n / FPS).toFixed(2)}${f.cuts.includes(n) ? ' cut' : ''}`
         })
+        await sure.stands()
         return about(f)
       },
       async big(name: string, second: number, upright = up): Promise<string> {
         const f = await film(name), [w, h] = sizeOf(upright)
         if (second * FPS >= f.length) throw new Error(`${name} is ${(f.length / FPS).toFixed(1)} s long: there is no second ${second}.`)
         Object.assign(canvas, { width: w, height: h })
-        reel(f).draw(painter, Math.round(second * FPS), w, h, { look: { fine: true } })
+        reel(f).draw(sure.painter, Math.round(second * FPS), w, h, { look: { fine: true } })
         out(w, h).drawImage(canvas, 0, 0)
+        await sure.stands()
         return about(f)
       },
       /** One tick of a run from several places, for whoever looks for one: an eye, or `by` and `to`, ahead of him, to his right and up. */
@@ -117,9 +138,10 @@ export default function Reels() {
         f.eye(0, 1)
         sheetOf(eyes.length, upright, Math.min(eyes.length, upright ? 4 : 3), (i, w, h) => {
           // Twice: whoever was out of the picture before is in it now.
-          for (let n = 0; n < 2; n++) line.draw(painter, at, w, h, { eye: eyeOf(eyes[i]!, k!), look: { fine: !fast } })
+          for (let n = 0; n < 2; n++) line.draw(sure.painter, at, w, h, { eye: eyeOf(eyes[i]!, k!), look: { fine: !fast, waits: true } })
           return String(i)
         })
+        await sure.stands()
         return 'scouted'
       },
       /** What one hears, as a WAV in base64: for the ear, and for a browser that can write no sound into an MP4. */
@@ -140,7 +162,8 @@ export default function Reels() {
       /** The film as a file, which the page saves; with its sound, unless that is put to it elsewhere. `only`: so many seconds of it, a third as large, to see whether it works. */
       async file(name: string, upright = up, sound = true, only?: number): Promise<object> {
         const f = short(await film(name), only), from = performance.now()
-        const made = await make(f, { canvas, painter }, { size: only ? (sizeOf(upright).map((x) => x / 3) as [number, number]) : sizeOf(upright), done: (u) => tell(`${name}: ${Math.round(u * 100)} %`), gone: () => false, mute: !sound })
+        const made = await make(f, { canvas, painter: sure.painter }, { size: only ? (sizeOf(upright).map((x) => x / 3) as [number, number]) : sizeOf(upright), done: (u) => tell(`${name}: ${Math.round(u * 100)} %`), gone: () => false, mute: !sound })
+        await sure.stands()
         const a = document.createElement('a')
         Object.assign(a, { href: URL.createObjectURL(made.blob), download: `${name}${upright ? '-upright' : ''}.${made.name.split('.').at(-1)}` })
         a.click()

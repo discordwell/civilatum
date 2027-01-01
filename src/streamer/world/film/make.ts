@@ -1,6 +1,7 @@
 import type { Out } from '../../../ui/audio/synth'
 import { rest } from '../land/rest'
 import type { Painter } from '../types'
+import { lettersThere } from './alp'
 import { FPS, type Film } from './cut'
 import { mp4, type PictureTrack, type Sample, type SoundTrack } from './mp4'
 import type { Tape } from './memory'
@@ -43,6 +44,7 @@ export interface MakeHow {
 }
 
 export async function make(film: Film, easel: Easel, how: MakeHow): Promise<Made> {
+  await lettersThere()
   const quick = await pictureEncoder(how.size, film.length / FPS, how.each)
   if (how.mute && quick) return encoded(film, easel, how, quick, null)
   const sound = quick && (await soundEncoder())
@@ -178,7 +180,7 @@ async function recorded(film: Film, { canvas, painter }: Easel, { size: [w, h], 
   from.connect(to)
   Object.assign(canvas, { width: w, height: h })
   const r = reel(film)
-  const first = (): void => void r.draw(painter, 0, w, h)
+  const first = (): void => void r.draw(painter, 0, w, h, { look: { waits: true } })
   first()
   const stream = canvas.captureStream(FPS)
   for (const t of to.stream.getAudioTracks()) stream.addTrack(t)

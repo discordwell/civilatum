@@ -97,12 +97,6 @@ export function seesBox(p: Planes, low: V3, high: V3): boolean {
   return true
 }
 
-/** Whether all of a ball lies between the four sides of it, however near it is. */
-export function holds(p: Planes, x: number, y: number, z: number, r: number): boolean {
-  for (let i = 0; i < 16; i += 4) if (p[i]! * x + p[i + 1]! * y + p[i + 2]! * z + p[i + 3]! < r) return false
-  return true
-}
-
 /** The sun's own view of a square `half` to each side round `middle`, kept to whole texels so that no edge crawls. */
 export function fromSun(sun: V3, middle: V3, half: number, deep: number, texels: number): Float32Array {
   const right = safe(cross([0, 1, 0], sun), [1, 0, 0])

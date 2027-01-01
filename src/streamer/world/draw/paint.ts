@@ -9,8 +9,8 @@ import type { Piece } from './cuts'
 import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { aside, NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
-import { bindTexture, compiled, drawnWith, floats, firstPictures, isFirm, isSoft, learns, piecemeal, together, whole, type GL, type Pass } from './gpu'
-import { kit, mapped, type Kit, type Programs } from './kit'
+import { bindTexture, compiled, drawnWith, floats, firstPictures, holds, isFirm, isSoft, LATER, learns, piecemeal, steps, together, whole, type GL, type Pass } from './gpu'
+import { kit, mapped, type Kit, type Later, type Programs } from './kit'
 import { rays, type Lens } from './lens'
 import { dusk } from './dusk'
 import { exposure, weather, type Seen } from './light'
@@ -46,11 +46,12 @@ const THROUGH = 1.3, GHOST = 0.42
 const COVERS = 2
 /** And which part of the picture it lies in (strip.ts): one more of these for each. */
 const STRIP = 0x20, STRIPS = 0x60
-/** So much of the picture, which is 2 across, is a little more than a point. */
-const HAIR = 0.006
 /** The line round him: 0 thin and in his own colours (cream in a tile), 1 none, 2 cream paper. `&edge=` in the address tries the others. */
 export const DEFAULT_EDGE = 0
 const EDGE = Number(new URLSearchParams(location.search).get('edge') ?? DEFAULT_EDGE)
+
+/** The light outside, packed as light is (shade.ts). */
+const DAYLIGHT = [0.8, 0.75, 0.68] as const
 
 /** Pixels that two corners are apart at the most if nobody can tell them from one (still.ts). */
 const GRAIN = 1.6
@@ -88,8 +89,15 @@ function heldBy({ ride }: State): Float32Array {
 }
 
 export function painter(canvas: HTMLCanvasElement): Painter & {
-  /** Everything that takes a while, bit by bit: painting the strokes, sending the map. Without it the first picture does it all at once. */
-  warm(w: World, style?: Style): Generator<unknown, void>
+  /** Everything that takes a while, bit by bit: painting the strokes, sending the map. Without it the first picture does it all at once. `indoors`: one sees nothing of the sky, the ground and what grows there yet, and it is
+   * not waited for: `opens` has it ready while he is still inside. For the style `alp`. */
+  warm(w: World, style?: Style, indoors?: boolean): Generator<unknown, void>
+  /** What `warm` has left for later, until so late, or as much as is good for one picture. */
+  opens(until: number): void
+  /** All of it is there. */
+  readonly opened: boolean
+  /** What of it is, for whoever measures. */
+  readonly parts: readonly string[] | 'all'
   /** What the card has against any program there is (kit.ts). */
   tries(w: World): string[]
   /** All that is written on the island, as it is now, for whoever checks it (scripts/signs.mjs). */
@@ -116,7 +124,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     rung = cost.calls
   }
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
-  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, tries: () => [], signs: () => [], rests: () => false, share: 0, firsts: [], cost, none: true }
+  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, opens() {}, opened: true, parts: 'all', tries: () => [], signs: () => [], rests: () => false, share: 0, firsts: [], cost, none: true }
   const gl: GL = maybe
   /** So many are laid over each other on a page that stands still: without a card nobody waits for sixteen. */
   const stills = COLLECTS || (isSoft(gl) ? FOUR : SIXTEEN)
@@ -127,10 +135,82 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   let all: Kit | null = null
   /** What `grow` has made ready and nobody has seen yet. */
   let next: ReturnType<typeof mapped> | null = null
+  /** The maps of which everything is on the card. */
+  const there = new WeakSet<NonNullable<Kit['map']>>()
+  /** All of it now, however long it takes, for whoever has not had it made before (`warm`). The apple tree was in no film: its leaves are made by nobody but `warm`, and the page of the films asks for pictures only (2027-01-01). */
+  function makes(w: World, style: Style): void {
+    const k = ready(w), alp = style === 'alp'
+    opening = joined = null
+    for (const work of [k.load(undefined, alp), ...(alp ? [k.alp().load(), k.carve(), k.skin.coats(), k.meadow.load(w)] : []), k.map!.load(), k.pools.load(w)]) for (const _ of work);
+    there.add(k.map!)
+  }
+  let share = 0
+  const turn = (): number => share
+  /** Our own work, in which the card paints something now and then. */
+  const own = (work: Generator<unknown, unknown, void>) => piecemeal(gl, work, turn, true)
+  /** Of what comes later all that has joined the picture already, as long as not everything has; and the work on the rest. */
+  let joined: Set<Later> | null = null, opening: Generator<unknown, void> | null = null
+  const out = (part: Later): boolean => !joined || joined.has(part)
+  /** One after the other, and never two in one picture: a card has a program ready only when it has drawn with it. */
+  function* rest(k: Kit, w: World): Generator<unknown, void> {
+    for (const [part, needs] of k.later(k.style('alp'))) {
+      for (const p of needs) p.ask()
+      if (part === 'sky') yield* k.alp().load(turn)
+      if (part === 'meadow') k.meadow.tries()
+      if (part === 'dust') k.puffs.ready()
+      // The ground reads what grows on it, and how that lies: without that the card had nothing to do with it, and there was none (2027-01-01).
+      if (part === 'land') {
+        yield* own(k.map!.ground.load())
+        yield* own(k.meadow.load(w))
+      }
+      yield* compiled(gl)
+      if (part === 'above') k.above.forget()
+      joined?.add(part)
+      fresh = true
+      // Whoever draws with a new program stands behind all that are still being made: so the next ones are asked for when these have drawn.
+      while (fresh) yield LATER
+    }
+    yield* own(k.pools.load(w))
+    there.add(k.map!)
+    joined = null
+    if (!w.map.places.some((p) => p.later)) yield* ahead(w)
+  }
+  /** The last picture there was: whoever looks ahead sees what lies there in the same light. */
+  let lately: { s: State; look: Look; sky: Parameters<Kit['air']['set']>[3]; dark: ReturnType<typeof shadows> } | null = null
+  /**
+   * What waits outside draws once while he is still asleep, small and for nobody, from each of `MapDef.ahead`: a card has a program ready only when it has drawn with it, and stands still for that, from a tenth of a second to a
+   * whole one. Where nobody had ever seen the alp twenty of them had fallen into the two seconds in which he rolls out of the door (2027-01-01). One new program to a picture.
+   */
+  function* ahead(w: World): Generator<unknown, void> {
+    for (const { at: [x, y, z], yaw } of (w.map.ahead ?? []).flatMap((id) => w.spots[id] ?? [])) {
+      const [ax, az] = [Math.cos(yaw), -Math.sin(yaw)], eye: Eye = { at: [x - ax * 9, y + 5, z - az * 9], aim: [x + ax * 20, y + 3, z + az * 20], up: [0, 1, 0], wide: 1.1 }
+      for (let missed = true; missed; ) {
+        // Not beside something that joins by itself, and not before the card is done with the last one.
+        while (!entire || fresh || !lately || first.rests(share)) yield LATER
+        missed = first.joins(() => peek(w, eye)).missed
+        yield LATER
+      }
+    }
+  }
+  function peek(w: World, eye: Eye): void {
+    const k = ready(w), { s, look, sky, dark } = lately!, set = k.style('alp'), [width, height] = [192, 108], view = viewOf(eye, width / height), had = { ...cost, parts: { ...cost.parts }, called: { ...cost.called } }
+    k.alp().other(look.hour?.at ?? 0, s.tick / 60)
+    k.air.turns(null)
+    k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, { texels: dark.texels, pixel: (2 * view.high) / height, fine: 2, over: k.above.over })
+    scene(k, 'alp', set, s, view, k.small, width, height, 0, 2, { ...BEST_ALP.much, holes: true }, false, false)
+    const begin = (p: Pass): void => {
+      p.use()
+      dressed(k)(p)
+    }
+    k.map!.brook?.draw('alp', s, view, k.small, 2, begin, cost)
+    k.map!.grove?.air(s, view, k.small, pace.level(), begin, cost)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    Object.assign(cost, had)
+  }
   // When the graphics card has forgotten everything, the next picture makes it anew.
   const lost = (e: Event) => e.preventDefault()
   const back = () => {
-    all = next = null
+    all = next = opening = joined = null
     tried.clear()
   }
   canvas.addEventListener('webglcontextlost', lost)
@@ -139,6 +219,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** Everything that a picture of this world needs has drawn once. */
   let entire = false
   const first = firstPictures(gl)
+  /** Something has joined, and not all of it has drawn yet: each picture has one program more. */
+  let fresh = false
   const forgets = (k: Kit): void => {
     k.wide.forget()
     k.near.forget()
@@ -153,8 +235,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       all.map = more ?? mapped(gl, w)
       all.troupe.lives(w.map.id)
       next = null
-      entire = false
-      first.begins()
+      // What the alp has got ready beside it joins the picture that is there; another world begins its own.
+      if (more && w.map.id === 'alp') {
+        fresh = true
+        if (isFirm(gl)) opening = ahead(w)
+      } else {
+        entire = false
+        first.begins()
+      }
       forgets(all)
     }
     return all
@@ -187,7 +275,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** All that stands still, for one matrix; and crowds, if they are wanted. `what` it is for. */
   /** `soft`: what goes thin is there in some of a pixel's samples and not in others, from now on, or nothing is. */
   const soft = (on: boolean): void => { if (on) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); else gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE) }
-  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass; families?: Programs['families'] }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'others' | 'veil' | 'part'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs'; /** What goes thin does so sample by sample. */ thins?: boolean; /** Without the ground and the crown of the tree, or nothing but those. */ ground?: 'without' | 'only' } = {}) {
+  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass; families?: Programs['families'] }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil' | 'part' | 'zone'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs'; /** What goes thin does so sample by sample. */ thins?: boolean; /** Without the ground and the crown of the tree, or nothing but those. */ ground?: 'without' | 'only' } = {}) {
     const map = k.map!
     if (piece) eye = piece.eye
     const begin = (p: Pass) => {
@@ -215,7 +303,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     if (only !== 'stirs' && ground !== 'only') {
       if (!own) begin(set.still)
       how.veil?.(false)
-      map.blocks.draw(set.still, see, eye, much, cost, { dark, gone, part, of: own ? (f) => own(f, map.copies.frames()) : undefined })
+      map.blocks.draw(set.still, see, eye, much, cost, { dark, gone, part, zone: how.zone, of: own ? (f) => own(f, map.copies.frames()) : undefined })
     }
     if (!own && ground !== 'only') begin(set.copy)
     // What can be knocked over comes with the last part of what stands for good, or by itself.
@@ -239,9 +327,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     // A tree of the alp: its wood and its leaves. It is as large as a house: he is seen through it. For the light from above it is not there, for a crown is no roof: what stood under it had been black.
     how.veil?.(false)
     firm(false)
-    if (what !== 'from above') map.crown.draw(dark ? 'dark' : what === 'cover of the grass' ? 'low' : 'look', begin, see, eye, much, what === 'what stands', cost, part)
+    if (what !== 'from above') map.crown.draw(dark ? 'dark' : what === 'cover of the grass' ? 'low' : 'look', begin, see, eye, much, what === 'what stands', cost, part, how.zone)
     was(`${what}: tree`)
-    if (!set.land || !last) return
+    if (!set.land || !last || (!dark && !out('land'))) return
     firm(!!families)
     how.veil?.(false)
     begin(set.land)
@@ -293,7 +381,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const pieces = k.cuts.pieces(view.at)
     screen.begin(width, height, samples)
     gl.enable(gl.DEPTH_TEST)
-    gl.clearColor(0, 0, 0, 0)
+    // As long as there is no sky it is light outside all the same, for whoever looks at the door from the dark: a beam of the sun had come out of a black gap (a stranger, 2027-01-01).
+    const [r, g, b] = out('sky') ? [0, 0, 0] as const : DAYLIGHT
+    gl.clearColor(r, g, b, 0)
     gl.clearStencil(0)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT)
     // What covers him, and he is not seen through it: whatever is there many times, and whoever lives. All of that is either small, or it goes. Only through what is as large as a house, and what stands there once, one sees him.
@@ -302,12 +392,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE)
     gl.stencilMask(COVERS)
     veil(false)
-    if (k.live.some()) {
+    if (k.live.some() && out('moves')) {
       begin(set.live)
       if (samples && !old) soft(true)
       k.live.seen(planes(view.vp), view.at, TINY.seen * much.plain, cost)
       k.skin.show(set.skin, begin, false, view, height, cost)
-      k.troupe.show(set.toy, begin, false, cost, { everybody: screen === k.small, veil })
+      if (out('toys')) k.troupe.show(set.toy, begin, false, cost, { everybody: screen === k.small, veil })
       was('what moves')
     }
     // What goes thin before him is there in some of a pixel's samples and not in others; and so is the glass of a window.
@@ -326,14 +416,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.disable(gl.SCISSOR_TEST)
       gl.clearStencil(0)
       gl.stencilMask(0)
-      // What lies wholly in one of the later ones is not seen in those before it. An edge lies between two points: a hair's breadth narrower; and beyond the picture's own nobody looks.
-      const inner = (low: number, high: number): [number, number] => [low <= -1 ? -9 : low + HAIR, high >= 1 ? 9 : high - HAIR]
-      const own = view.strips.map((s) => { const [[x0, x1], [y0, y1]] = [inner(s.left, s.right), inner(s.low, s.top)]; return planes(cropped(view.vp, [x0, y0, x1, y1])) })
+      // Most of what there is lies behind all of that, and is drawn once for the whole picture.
+      const zone = { ahead: view.ahead, upto: Math.max(...view.strips.map((s) => s.near)) }
+      standing('what stands', k, set, view.vp, view.at, much, true, dress, undefined, undefined, { ...how, ground: 'without', zone: { ...zone, nearer: false } })
       for (const [i, { left, right, low, top, near }] of view.strips.entries()) {
         const { vp, from } = begins(view, near)
         gl.stencilFunc(gl.EQUAL, i * STRIP, STRIPS)
         gl.depthRange(from, 1)
-        standing('what stands', k, set, vp, view.at, much, true, dress, undefined, planes(i ? cropped(vp, [left, low, right, top]) : vp), { ...how, others: own.slice(i + 1), ground: 'without' })
+        standing('what stands', k, set, vp, view.at, much, true, dress, undefined, planes(i ? cropped(vp, [left, low, right, top]) : vp), { ...how, ground: 'without', zone: { ...zone, nearer: true } })
       }
       gl.depthRange(0, 1)
       gl.stencilMask(COVERS)
@@ -353,7 +443,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const { ground } = k.map!, below = drowned(k.map!.w, s, view.at)
     // In the black room there is no sea, and no grass: they are a mile below it.
     const sea = (): void => {
-      if (wires) return
+      if (wires || !ground.wet() || !out('land')) return
       begin(set.water)
       gl.uniform1f(set.water.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
       foams(gl, set.water, s)
@@ -362,7 +452,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     // From below the sea hides whatever stands over it, but not him, whose head is still out: how far off it is it says only when he is there (at the end).
     if (!below) sea()
-    heaven(k, set, begin, view)
+    if (out('sky')) heaven(k, set, begin, view)
     if (below) {
       gl.depthMask(false)
       sea()
@@ -387,7 +477,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       else k.grass.flowers(p, from, ground.lawn, cost)
     }
     was('grass and water')
-    if (style === 'alp' && !wires) {
+    if (style === 'alp' && !wires && out('meadow')) {
       // What of it stands before him hides him, and he is not seen through it: a mouse in the grass is no glass. On the line to him it lies down (alp/glsl.ts, `sight`).
       gl.enable(gl.STENCIL_TEST)
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE)
@@ -397,7 +487,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         begin(p)
         ground.bind(p, 4)
       }, view, pace.level(), k.cover, cost, was)
-      k.map!.grove?.draw(s, view, pace.level(), (p) => {
+      k.map!.grove?.draw(s, view, pace.level(), much, (p) => {
         begin(p)
         ground.bind(p, 4)
         k.meadow.bind(p)
@@ -446,7 +536,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       bay(true)
       gl.colorMask(true, true, true, true)
     }
-    if (set.motes && fine > 1) {
+    if (set.motes && fine > 1 && out('dust')) {
       begin(set.motes)
       gl.colorMask(true, true, true, false)
       drawMotes(gl, set.motes, view, cost, style === 'alp' ? k.alp().swarm(s.ride.at) : undefined)
@@ -474,7 +564,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** The world as the puddles see it (pools.ts): from under the water, plainer and smaller than it is, and with what is only down there. */
-  function mirrored(k: Kit, set: Programs, w: World, s: State, view: View, shot: Shot, width: number, height: number, fine: number) {
+  function mirrored(k: Kit, set: Programs, w: World, s: State, view: View, shot: Shot, width: number, height: number, fine: number, samples: number) {
     // Only so much of the picture is wanted as there is water in it.
     const [x0, y0, x1, y1] = k.pools.part, dress = dressed(k)
     // And only so far: what is farther off is a hand's breadth high in there.
@@ -485,7 +575,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.uniformMatrix4fv(p.at('vp'), false, view.vp)
       dress(p)
     }
-    k.pools.picture.begin(width, height, fine > 1 ? 4 : 0)
+    k.pools.picture.begin(width, height, samples)
     gl.enable(gl.SCISSOR_TEST)
     gl.scissor(Math.floor((x0 * 0.5 + 0.5) * width), Math.floor((y0 * 0.5 + 0.5) * height), Math.ceil(((x1 - x0) / 2) * width) + 1, Math.ceil(((y1 - y0) / 2) * height) + 1)
     gl.enable(gl.DEPTH_TEST)
@@ -525,12 +615,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     k.live.hero(cost)
     k.skin.show(set.skin, begin, true, view, height, cost, ghost, THROUGH)
-    const wheel = set.stuck && !ghost ? k.skin.wheel(view, height) : null
+    const wheel = set.stuck && !ghost && out('dirt') ? k.skin.wheel(view, height) : null
     if (wheel) {
       begin(set.stuck!)
       k.stuck.draw(set.stuck!, wheel, cost)
     }
-    k.troupe.show(set.toy, begin, true, cost, { ghost, behind: ghost && THROUGH })
+    if (out('toys')) k.troupe.show(set.toy, begin, true, cost, { ghost, behind: ghost && THROUGH })
     if (!ghost) return
     gl.colorMask(true, true, true, true)
     gl.disable(gl.CULL_FACE)
@@ -604,34 +694,41 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const much: Much = { ...how, grain: [0, eased ? Math.min(grain, (GRAIN * 2 * view.high) / ROWS_) * COARSE[eased]! : grain], blurs, leaner: eased, holes: steadies }
     const here = weather(w, eye.at, look, s.night, s), sky = look.fine ? here : falls(w, s, eye.at, style, here)
     k.map!.bay.wear(style)
+    // Whatever is painted once is painted before a program is put on: painted in between, by a program of its own, the numbers meant for the first one went to that and were remembered as told. Without `warm`, which has done it all
+    // before, the wood had done so, and no film had a bell, a wire or a door in it (2027-01-01).
     k.tiles()
-    if (style === 'alp') k.alpine()
-    k.map!.ground.finish()
+    if (style === 'alp') {
+      k.alpine()
+      k.map!.grove?.ready()
+    } else if (k.style(style).sky.at('wool')) k.wool()
+    if (out('land')) k.map!.ground.finish()
     k.map!.loose.follow(s, eye.at)
     k.map!.crowds.follow(w, s, look.many)
     k.wind.follow(w, s, eye.at)
     k.tread.follow(w, s)
-    if (style === 'alp') k.meadow.follow(w, s)
+    if (style === 'alp' && out('land')) k.meadow.follow(w, s)
     k.map!.crown.follow(s)
     k.live.fill(live, hero, steadies)
     k.skin.fill(k.live.skins, k.live.otherSkins(), s.ride.kind === 'wheel' && !s.fall && !s.held ? s.ride.v / s.ride.radius : 0, style === 'alp' ? worn(w, s) : undefined)
-    if (style === 'alp') k.stuck.follow(s)
+    if (style === 'alp' && out('dirt')) k.stuck.follow(s)
     goes.look(s.tick, shotOf(eye, view, width, height))
     k.troupe.fill(k.live.ones, k.live.others(), { goes, view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2, blurs, waits: look.fine }, herdsOf(w, s))
     k.over.fill(look.over, shotOf(eye, view, width, height), view)
     // Only the programs with CUT know glass that stands in the world (isle/finale). The others stay as cheap as they are.
     const cuts = k.cuts.busy(), plain = k.style(style), all = cuts || (s.cast.cursor && s.tick > READY) ? tries(k, style, plain, s, cuts, look.waits || look.fine) : plain
     // The water of the puddles too, before somebody sees one.
-    if (s.tick > READY && w.map.places.some((p) => p.pools)) k.pools.program(style, false)
+    if (s.tick > READY && !joined && w.map.places.some((p) => p.pools)) k.pools.program(style, false)
     const set = k.live.glass() ? { ...all, live: k.style(style, true).live } : all
     const always = '__play' in window
     // On the alp a weaker machine has some things made easier for it; but not where somebody wants this one picture, whole.
     const easy = always ? 0 : eased, turn: Turn = { who: [k.near, k.cover.map, k.wide, k.above.map].find((t) => t?.busy) ?? null }
     const dark = shadows(gl, k, sky, view, s.ride.at, fine, cost, !!look.well, easy, turn)
+    if (style === 'alp') lately = { s, look, sky, dark }
     const [x, z] = middle(eye.at, view.ahead)
     const [ax, az] = [eye.at[0] + view.ahead[0] * 22, eye.at[2] + view.ahead[2] * 22]
     // It shows the light: when that has turned or the colour has run on, it looks again.
-    const again = k.above.stale(ax, s.ride.at[1], az, [style, ...sky.sun.map((v) => v.toFixed(look.well ? 1 : 2)), (s.night ?? 0).toFixed(1), ...Object.values(look.finish ?? {}).map((v) => v.toFixed(1)), Math.round((look.tide?.r ?? 999) / 40), k.cuts.gone()].join(), always, dark.wider, PARTS[easy]!.above, turn)
+    if (!out('above')) k.above.lid(ax, s.ride.at[1], az)
+    const again = out('above') && k.above.stale(ax, s.ride.at[1], az, [style, ...sky.sun.map((v) => v.toFixed(look.well ? 1 : 2)), (s.night ?? 0).toFixed(1), ...Object.values(look.finish ?? {}).map((v) => v.toFixed(1)), Math.round((look.tide?.r ?? 999) / 40), k.cuts.gone()].join(), always, dark.wider, PARTS[easy]!.above, turn)
     // The old games have a writing on everything, and that is their joke: only here it is one at a time.
     const reading = style === 'trash' ? reads(w, s, view, () => written(k)) : undefined
     const seen: Seen = { texels: dark.texels, pixel: (2 * view.high) / height / finer, fine, over: k.above.over, reading }
@@ -648,22 +745,23 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       }, undefined, undefined, { part }))
     }
     const meadow = !!set.grass && !look.wires && grows(w.land, x, z)
-    if (meadow || (style === 'alp' && grows(w.land, x, z))) {
+    if (meadow || (style === 'alp' && out('meadow') && grows(w.land, x, z))) {
       k.cover.look(x, s.ride.at[1], z, always, dark.wider || again, PARTS[easy]!.cover, turn, (vp, part) => standing('cover of the grass', k, k.cover, vp, eye.at, { ...FAR, leaner: easy }, false, (p) => {
         k.wind.calm(p)
         k.map!.ground.bind(p, 4)
       }, undefined, undefined, { part }))
     }
-    const pool = old || style === 'grey' || style === 'card' ? null : k.pools.look(w, view)
+    const pool = old || joined || style === 'grey' || style === 'card' ? null : k.pools.look(w, view)
     if (pool) {
       const down = below(view, pool.at[1]), part = PUDDLE[fine]!
       const [pw, ph] = [Math.ceil(width * part), Math.ceil(height * part)]
       const from: Eye = { ...eye, at: down.at, on: undefined }
       k.air.set(w, s, look, sky, from, dark.sharp, dark.wide, { ...seen, pixel: (2 * view.high) / ph, fine: Math.min(fine, 1) })
-      mirrored(k, set, w, s, down, shotOf(eye, view, width, height), pw, ph, fine)
+      // In as many samples as the picture itself: for another number a card makes every program ready once more, and whoever came to the first puddle stood still for that.
+      mirrored(k, set, w, s, down, shotOf(eye, view, width, height), pw, ph, fine, steadies ? 0 : fine > 1 ? 4 : 0)
       k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     } else k.pools.on = null
-    if (style === 'alp' && !look.wires) {
+    if (style === 'alp' && !look.wires && out('meadow')) {
       const dress = dressed(k)
       k.meadow.shade(w, (p, vp) => {
         p.use()
@@ -677,7 +775,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const by = rush(s, view), streaks: Rush = fine && !look.calm ? by : [0, 0, 0]
     /** All that stands between the light and the lens, as this eye sees it. */
     const seenBy = (view: View): Lens => {
-      alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine, k.screen.depth)
+      if (out('sky')) alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine, k.screen.depth)
       if (steadies) [k.screen, k.spare] = [k.spare, k.screen]
       scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, much, meadow, old,
         look.wires && (() => k.wire.draw(look.wires, view, width, height, 1 / exposure(sky, look), cost)))
@@ -691,7 +789,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         dressed(k)(p)
       }, cost)
       // Dust, spray, wind, smears: into the light, before the lens looks at it.
-      if (!old) k.puffs.draw(k, s, view, k.screen, conesOf(w, s), steadies)
+      if (!old && out('dust')) k.puffs.draw(k, s, view, k.screen, conesOf(w, s), steadies)
       return k.lens.through(k.screen, k.wide.shown.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), eye.soft ?? alp?.opens(Math.abs(s.ride.v), s.tick), !!eye.near && !eye.both)
     }
     if (steadies) {
@@ -703,12 +801,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         through = seenBy(leans)
         // Who moves has done so before the first of them.
         if (!collects) steady.goes(k.goes, k.screen, w, i ? NaN : s.tick, leans, cw, ch, (p, begin) => {
-          k.live.went(p.live, begin, cost)
+          if (out('moves')) k.live.went(p.live, begin, cost)
           const see = planes(leans.vp), px = height / (2 * view.high)
           k.map!.loose.went(p.copy, begin, see, view.at, px, cost)
           k.map!.crowds.went(p.copy, begin, see, view.at, px, cost)
           k.skin.went(p.skin, begin, leans, height, cost)
-          k.troupe.went(p.toy, begin, cost)
+          if (out('toys')) k.troupe.went(p.toy, begin, cost)
           was('how far they have gone')
         })
         const last = k.spare.w === width && k.spare.h === height ? k.spare.depth : null
@@ -771,13 +869,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     view.right = mul(view.right, -1)
     k.air.turns(null)
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, { texels: TEXELS, pixel: (2 * view.high) / height, fine: 1, over: k.above.over })
-    scene(k, look.style ?? 'trash', set, s, view, k.small, width, height, 4, 1, FAR, false, look.style === '1985')
+    scene(k, look.style ?? 'trash', set, s, view, k.small, width, height, look.style === 'alp' ? 0 : 4, 1, FAR, false, look.style === '1985')
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     finish(k, set, view, k.small, { at: [9, 0, 0, 0], has: [0, 0, 0] }, [0, 0, 0], [0, 0, 0], width, height, Math.round(at.x * dots), canvas.height - Math.round(at.y * dots) - height)
   }
 
-  let share = 0
-  const turn = (): number => share
   return {
     cost, firsts: learns(gl).all,
     get share() { return share },
@@ -785,41 +881,83 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     rests: () => first.rests(share),
     /** Until its first picture is whole there is none (null), unless somebody asks for this one and no other: a film, a strip of pictures. */
     draw(w, s, eye, live, hero, look) {
-      if (entire || look.fine || look.waits) return draw(w, s, eye, live, hero, look)
+      if (gl.isContextLost()) return null
+      const asks = look.fine || look.waits
+      if (!there.has(ready(w).map!) && (asks || !joined)) makes(w, look.style ?? 'trash')
+      if (entire && fresh && !asks) {
+        const { shot, missed } = first.joins(() => draw(w, s, eye, live, hero, look))
+        // What is drawn for some pictures to come (a shadow, the picture from above) may have been drawn without them.
+        if (missed && all) forgets(all)
+        fresh = missed
+        return shot
+      }
+      if (entire || asks) {
+        const shot = draw(w, s, eye, live, hero, look)
+        // Whoever has waited for this one goes on from it.
+        entire ||= !!shot
+        return shot
+      }
       if (first.rests(share)) return null
       const shot = first.draw(() => draw(w, s, eye, live, hero, look))
-      if (shot) entire = true
+      // What only the second one draws with (steady.ts, how far everybody has gone since the first) comes one at a time too.
+      if (shot) entire = fresh = true
       else {
         if (all) forgets(all)
         pace.news()
       }
       return shot
     },
-    *warm(w, style = w.map.id === 'alp' ? 'alp' : 'trash') {
+    *warm(w, style = w.map.id === 'alp' ? 'alp' : 'trash', indoors = false) {
       if (gl.isContextLost()) return
-      const k = ready(w)
-      const alp = style === 'alp', own = (work: Generator<unknown, unknown, void>) => piecemeal(gl, work, turn, true)
+      const alp = style === 'alp', later = alp && indoors
       // All programs are asked for at once, and by the time they are there our own work is done (gpu.ts, `pacing`).
-      k.style(style)
+      holds(gl, later)
+      const k = ready(w), set = k.style(style)
+      const mixes = later && floats(gl) && !!pace.step(alp).mixes
+      if (later) for (const p of k.indoors(set, mixes)) p.ask()
+      holds(gl, false)
+      if (mixes) k.steady.ready()
       k.map!.bay.wear(style)
+      if (later) {
+        yield* together(gl, k.load(turn, true), k.carve(turn), own(k.skin.coats()), own(k.map!.load(true)))
+        joined = new Set()
+        opening = rest(k, w)
+        return yield* compiled(gl)
+      }
       if (w.map.places.some((p) => p.pools)) k.pools.program(style, false)
       if (alp) {
         k.map!.brook?.wear(style)
         k.meadow.tries()
       } else void k.holed
-      yield* together(gl, k.load(turn), ...(alp ? [k.alp().load(turn), k.carve(turn), own(k.skin.coats()), own(k.meadow.load(w))] : []), own(k.map!.load()), own(k.pools.load(w)))
+      yield* together(gl, k.load(turn, alp), ...(alp ? [k.alp().load(turn), k.carve(turn), own(k.skin.coats()), own(k.meadow.load(w))] : []), own(k.map!.load()), own(k.pools.load(w)))
+      there.add(k.map!)
       // A machine that is known to be a weaker one gets what it will want there now: most of this time it waits for its programs.
       if (alp && pace.level()) for (const part of [k.map!.blocks, k.map!.copies, k.map!.crown]) yield* own(part.leaner())
       yield* compiled(gl)
+      if (alp && isFirm(gl)) opening = ahead(w)
     },
+    opens(until) {
+      // Not before the first picture is whole: the card has its hands full with that.
+      if (entire && opening && steps(opening, until)) opening = null
+    },
+    get opened() { return !joined && !opening },
+    get parts() { return joined ? [...joined] : 'all' },
     tries: (w) => ready(w).tries(),
     signs: (w) => [...written(ready(w))],
     *grow(w) {
       if (gl.isContextLost() || !all?.map || all.map.w.land !== w.land) return
       next = mapped(gl, w, all.map)
       yield* next.load()
+      there.add(next)
       // Whoever came along with it has no net yet, and without one he would not be seen.
       yield* all.troupe.load()
+      // And what only its new places are painted with is made before it is shown.
+      if (w.map.id === 'alp') {
+        next.brook?.wear('alp')
+        next.grove?.tries()
+        next.crown.tries()
+        yield* compiled(gl)
+      }
     },
     dispose() {
       canvas.removeEventListener('webglcontextlost', lost)

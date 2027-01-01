@@ -69,7 +69,7 @@
 .thumb[data-asks=go]:not([data-on=true]) i { animation: thumb-go 1.5s ease-in-out infinite }
 .thumb[data-asks=lean]:not([data-on=true]) i { animation: thumb-lean 2.4s ease-in-out infinite }
 .thumb-jump[data-asks=jump]:not([data-on=true]) i { animation: thumb-hold 1.7s ease-in infinite }
-/* Where he comes rolling just there it shows it beside him, and in its place as soon as he is out of that (Cheese.tsx `free`). */
+/* Where he comes rolling just there it shows it beside him, and in its place as soon as he is out of that (hands.ts `free`). */
 .cheese[data-stick=beside] .thumb[data-asks=go]:not(.thumb-jump, [data-on=true]) { left: max(35cqw, var(--l) + 20px) }
 .cheese[data-stick=beside][data-left=true] .thumb[data-asks=go]:not(.thumb-jump, [data-on=true]) { left: auto; right: max(35cqw, var(--r) + 20px) }
 .cheese[data-stick=nowhere] .thumb[data-asks=go]:not(.thumb-jump, [data-on=true]) { opacity: 0 }
