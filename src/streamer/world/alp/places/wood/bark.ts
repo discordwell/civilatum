@@ -1,4 +1,4 @@
-import { add, cross, dice, mul, sub, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, cross, dice, sub, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { clamp, hills, mix, rise } from '../../../land/noise'
 import { ALP } from '../../stuff'
 import type { Trunk } from './plan'
@@ -17,7 +17,7 @@ export function mossy(p: V3, n: V3, high: number, much = 1): number {
 }
 
 /** Which ways its roots go. */
-export const rootsOf = (t: Trunk): readonly { a: number; long: number; thick: number }[] => Array.from({ length: t.roots }, (_, i) => {
+const rootsOf = (t: Trunk): readonly { a: number; long: number; thick: number }[] => Array.from({ length: t.roots }, (_, i) => {
   const d = (k: number): number => dice(t.x * 3.1 + t.z * 1.7 + i * 7.3 + k)
   return { a: ((i + 0.32 * (d(1) - 0.5)) / t.roots) * 2 * Math.PI + t.x, long: t.r * mix(1.7, 3.4, d(2)), thick: mix(0.75, 1.25, d(3)) }
 })
@@ -78,4 +78,3 @@ export function roots(s: Sink, t: Trunk, land: (x: number, z: number) => number,
     creeps(s, points, (u) => thick * (1 - 0.82 * u) * (1 + 0.1 * Math.sin(u * 14 + seed)), seed)
   }
 }
-export const between = (a: V3, b: V3, u: number): V3 => add(a, mul(sub(b, a), u))

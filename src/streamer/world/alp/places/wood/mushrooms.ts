@@ -30,22 +30,23 @@ function gills(s: Sink, f: Frame, many: number, from: number, to: number, under:
   }
 }
 /** What a mushroom does: how far its cap is pressed down, and how it leans. */
-export interface Give { press: number; lean: number; way: number }
+interface Give { press: number; lean: number; way: number }
 const REST: Give = { press: 0, lean: 0, way: 0 }
 
 /** The fly agaric: as high as a mouse on a wheel, `size` 1. */
-export function agaric(s: Sink, o: V3, size: number, { press, lean, way }: Give = REST, fine = true): void {
+function agaric(s: Sink, o: V3, size: number, { press, lean, way }: Give = REST, fine = true): void {
   const k = size, f0 = turned(o, 0), HIGH = 4.05 * k * (1 - 0.3 * press), tip: V3 = [Math.cos(way) * lean * HIGH, HIGH, Math.sin(way) * lean * HIGH]
   const stem = (v: number): V3 => add(o, [tip[0] * v * v, tip[1] * v, tip[2] * v * v])
   // The stem, white and a little shaggy, on a bulb with what is left of its shell.
   skin(s, {
-    cols: fine ? 18 : 10, rows: steps(fine ? 14 : 6), round: true, stuff: ALP.fungus,
+    // (It goes on into the cap, up to where its leaves begin.)
+    cols: fine ? 18 : 10, rows: steps(fine ? 16 : 7).map((v) => v * 1.27), round: true, stuff: ALP.fungus,
     paint: (u, v) => { const t = 0.94 + 0.1 * dice(Math.floor(u * 18) + Math.floor(v * 14) * 31); return [CREAM[0] * t, CREAM[1] * t, CREAM[2] * t] },
     at: (u, v) => { const a = u * 2 * Math.PI, p = stem(v), r = k * (0.36 + 0.42 * Math.exp(-((v * 4.05 - 0.25) ** 2) / 0.45) + 0.07 * (v < 0.25 ? Math.max(0, Math.sin(v * 95)) : 0) + 0.05 * v) * (1 + 0.3 * press) * (1 + 0.03 * Math.sin(a * 6 + v * 9)); return [p[0] + Math.cos(a) * r, p[1] - 0.25 * k, p[2] + Math.sin(a) * r] },
   })
   // Its skirt.
   const ring: Frame = { ...f0, o: stem(0.74) }
-  turnedOut(s, ring, (v) => [k * (0.4 + 0.72 * v ** 0.8), k * (0.18 - 0.62 * v * v)], fine ? 30 : 12, fine ? 5 : 2, (_, v) => mul(CREAM, 1.04 - 0.12 * v) as RGB, ALP.fungus, (u, v) => 0.1 * v * Math.sin(u * 2 * Math.PI * 7) + 0.05 * v * Math.sin(u * 2 * Math.PI * 13 + 1))
+  turnedOut(s, ring, (v) => [k * (0.4 + 0.72 * v ** 0.8), k * (0.18 - 0.62 * v * v)], fine ? 30 : 12, fine ? 5 : 2, (_, v) => mul(CREAM, 1.04 - 0.12 * v) as RGB, ALP.fungus, (u, v) => 0.1 * v * Math.sin(u * 2 * Math.PI * 7) + 0.07 * v * v * Math.sin(u * 2 * Math.PI * 13 + 1) + 0.16 * v ** 5 * Math.sin(u * 2 * Math.PI * 3 + 2))
   // The cap: a dome, and the harder it is pressed the flatter.
   const R = 2.5 * k * (1 + 0.1 * press), H = 1.28 * k * (1 - 0.35 * press), q = turned(add(o, tip), 0, Math.sin(way) * lean * 0.8, -Math.cos(way) * lean * 0.8)
   const dome: Line = (v) => [R * Math.sin(v * 1.52), H * Math.cos(v * 1.52) - (v > 0.94 ? (v - 0.94) * 2.2 * k : 0)]
@@ -63,7 +64,7 @@ export function agaric(s: Sink, o: V3, size: number, { press, lean, way }: Give 
 }
 
 /** A boletus: a table. */
-export function boletus(s: Sink, o: V3, size: number, { press, lean, way }: Give = REST): void {
+function boletus(s: Sink, o: V3, size: number, { press, lean, way }: Give = REST): void {
   const k = size, H = 2.05 * k * (1 - 0.28 * press), tip: V3 = [Math.cos(way) * lean * H, H, Math.sin(way) * lean * H]
   skin(s, {
     cols: 18, rows: steps(9), round: true, stuff: ALP.fungus, paint: (u, v) => { const t = 0.86 + 0.2 * dice(Math.floor(u * 18) + 40 * Math.floor(v * 9)); return [0.74 * t, mix(0.56, 0.62, v) * t, mix(0.36, 0.44, v) * t] },
@@ -83,7 +84,7 @@ const KINDS = {
   boletus: { draw: boletus, cap: [2.42, 0.42, 1.85], stem: 0.85 },
 } as const satisfies Record<string, Kind>
 
-export function mushroom(site: Site, id: string, kind: keyof typeof KINDS, x: number, z: number, size = 1): void {
+function mushroom(site: Site, id: string, kind: keyof typeof KINDS, x: number, z: number, size = 1): void {
   const { draw, cap: [y, half, r], stem } = KINDS[kind], o: V3 = [x, site.land(x, z) + 0.05, z]
   site.actor<Me>({
     id: `wood.${id}`, at: o, wakes: 60, seen: 170,
@@ -111,5 +112,5 @@ export function mushroom(site: Site, id: string, kind: keyof typeof KINDS, x: nu
 export function mushrooms(site: Site): void {
   mushroom(site, 'agaric', 'agaric', ...AGARIC, 1.05)
   mushroom(site, 'agaric2', 'agaric', AGARIC[0] - 3.4, AGARIC[1] + 2.6, 0.52)
-  for (const [i, [x, z, k]] of ([[-170.5, -178.6, 0.95], [-174, -180.2, 0.62], [-213, -187.5, 1.08], [-216.6, -186, 0.8], [-231, -189.5, 1], [-234.5, -188, 0.72], [-198, -211, 1], [-256, -181.5, 0.9]] as const).entries()) mushroom(site, `boletus${i}`, 'boletus', x, z, k)
+  for (const [i, [x, z, k]] of ([[-170.5, -178.6, 0.95], [-174, -180.2, 0.62], [-209.5, -184.6, 1.08], [-207, -186.4, 0.7], [-231, -189.5, 1], [-234.5, -188, 0.72], [-198, -211, 1], [-256, -181.5, 0.9]] as const).entries()) mushroom(site, `boletus${i}`, 'boletus', x, z, k)
 }

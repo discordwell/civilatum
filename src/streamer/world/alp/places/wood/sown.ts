@@ -1,7 +1,7 @@
 import { diceOf, hash, hills, mix, rise } from '../../../land/noise'
 import { girth, leanAt } from './bark'
 import { ground, type Floor } from './floor'
-import { AGARIC, ANTHILL, flat, HEDGEHOG, inside, LOG, SHAFTS, TRUNKS, type Trunk } from './plan'
+import { AGARIC, ANTHILL, flat, HEDGEHOG, inside, LOG, RING, SHAFTS, TRUNKS, type Trunk } from './plan'
 import type { SprigKind } from './sprigs'
 import type { Land } from '../../../types'
 
@@ -79,14 +79,18 @@ const HAND: readonly (readonly [kind: SprigKind, x: number, z: number, size: num
 export interface Standing { all: Partial<Record<SprigKind, Float32Array>> }
 /** Everything large, once. */
 export function* standing(land: Land, floor: Floor): Generator<void, Standing> {
-  const { y } = ground(land), lists = { fern: new List(), bilberry: new List(), young: new List(), snag: new List(), bough: new List() }
+  const { y } = ground(land), lists = { fern: new List(), bilberry: new List(), young: new List(), snag: new List(), bough: new List(), bonnet: new List() }
   for (const t of TRUNKS) yield* grows(t, y(t.x, t.z), lists.snag, lists.bough)
   for (const [kind, x, z, size, turn = 0] of HAND) lists[kind as 'fern'].add(x, floor.at(x, z).y - 0.05, z, size, [0, 1, 0], turn)
+  // The ring: seventeen of them, all of one age, round nothing. And some on what has fallen.
+  const roll = diceOf('the ring')
+  for (let i = 0; i < 17; i++) { const a = (i / 17) * 6.2832 + 0.14 * (roll() - 0.5), q = RING.r * (1 + 0.1 * (roll() - 0.5)), x = RING.x + Math.cos(a) * q, z = RING.z + Math.sin(a) * q; lists.bonnet.add(x, floor.at(x, z).y - 0.1, z, mix(0.7, 1.25, roll()), [0.25 * (roll() - 0.5), 1, 0.25 * (roll() - 0.5)], roll() * 6.28) }
+  for (const [x, z, n] of [[-189.5, -184.5, 5], [-213.5, -211.5, 4], [-170, -185, 4], [-238, -189.5, 5]] as const) for (let i = 0; i < n; i++) { const a = i * 1.7 + x, b = z + (roll() - 0.5) * 2.4, c = x + (roll() - 0.5) * 2.4; lists.bonnet.add(c, floor.at(c, b).y - 0.1, b, mix(0.5, 1.05, roll()), [0.4 * (roll() - 0.5), 1, 0.4 * (roll() - 0.5)], a) }
   // And what has sown itself: ferns where it is damp, bilberries in company, young ones at the edge.
   const dice = diceOf('the undergrowth')
   for (let i = 0; i < 260; i++) {
     const x = mix(-292, -124, dice()), z = mix(-286, -136, dice()), q = floor.at(x, z), kind = (['fern', 'bilberry', 'bilberry', 'fern', 'young'] as const)[Math.floor(dice() * 5)]!, k = dice()
-    if (q.carpet < 0.75 || q.path < 5 || flat([x, z], AGARIC) < 9 || flat([x, z], [HEDGEHOG.x, HEDGEHOG.z]) < 7 || flat([x, z], [ANTHILL.x, ANTHILL.z]) < 15 || inside(x, z, LOG.out + 3)) continue
+    if (q.carpet < 0.75 || q.path < 5 || flat([x, z], AGARIC) < 9 || flat([x, z], [HEDGEHOG.x, HEDGEHOG.z]) < 7 || flat([x, z], [ANTHILL.x, ANTHILL.z]) < 15 || flat([x, z], [RING.x, RING.z]) < RING.r + 3 || inside(x, z, LOG.out + 3)) continue
     if (TRUNKS.some((t) => Math.hypot(t.x - x, t.z - z) < t.r * 1.9) || HAND.some(([, a, b]) => Math.hypot(a - x, b - z) < 7)) continue
     const own = hills(x / 21, z / 21, kind === 'fern' ? 71 : 72)
     if (own < (kind === 'young' ? 0.25 : -0.05) + 0.5 * k) continue

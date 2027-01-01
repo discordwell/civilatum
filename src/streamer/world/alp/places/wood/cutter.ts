@@ -11,26 +11,26 @@ import { CLEARING, inLog, LOG, LOGBED } from './plan'
 
 const Y = CLEARING.y
 /** The stack: its middle, how thick a piece is, how long; and where its topmost ones lie. */
-export const STACK = { x: -224, z: -288, thick: 4.3, long: 16.5 } as const
+const STACK = { x: -224, z: -288, thick: 4.3, long: 16.5 } as const
 const ROW = STACK.thick * 0.872
-export const TOP = Y + STACK.thick + 2 * ROW
+const TOP = Y + STACK.thick + 2 * ROW
 /** The planks: where they begin on the ground and end on the stack, how wide the two of them are. */
-export const RAMP = { from: [-171, Y + 0.1, -288] as V3, to: [-220.6, TOP + 0.12, -288] as V3, wide: 5.2 } as const
-export const DUSTHILL = { x: -235, to: -228.6, z: -287.7, r: 16.5, high: 10.3 } as const
+const RAMP = { from: [-171, Y + 0.1, -288] as V3, to: [-220.6, TOP + 0.12, -288] as V3, wide: 5.2 } as const
+const DUSTHILL = { x: -235, to: -228.6, z: -287.7, r: 16.5, high: 10.3 } as const
 
 /** Metres a second down there, at the most. */
 const FAST = 18.5
 
 const PALE: RGB = [0.8, 0.62, 0.4], GREY: RGB = [0.55, 0.5, 0.45]
 /** The end of a trunk that somebody has sawn off: where on it a corner lies stands in its paint, and how large it is, for the painter draws the rings (draw/alp/grove/stuffs.ts). */
-export function sawn(s: Sink, o: V3, n: V3, r: number, seed: number, edge: (a: number) => number = () => 1): void {
+function sawn(s: Sink, o: V3, n: V3, r: number, seed: number, edge: (a: number) => number = () => 1): void {
   const f = facing(o, n), segs = 28
   s.room(segs * 3 * 3)
   const put = (a: number, k: number): void => { const c = Math.cos(a) * k, q = Math.sin(a) * k, e = edge(a); s.corner(...add(add(o, f.x, c * r * e), f.y, q * r * e), ...n, [0.5 + 0.5 * c, 0.5 + 0.5 * q, clamp((r + (seed % 1) * 0.02) / 8)], ALP.sawn) }
   for (let i = 0; i < segs; i++) { const [a, b] = [(i / segs) * 2 * Math.PI, ((i + 1) / segs) * 2 * Math.PI]; put(a, 0); put(a, 1); put(b, 1) }
 }
 /** A piece of a trunk, from one end to the other, with its bark and its two ends. */
-export function piece(s: Sink, a: V3, b: V3, r: number, seed: number, moss = 0.35, cols = 26): void {
+function piece(s: Sink, a: V3, b: V3, r: number, seed: number, moss = 0.35, cols = 26): void {
   const t = unit(sub(b, a)), long = Math.hypot(...sub(b, a)), x = unit(cross(Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], t)), y = cross(t, x), edge = (u: number): number => 1 + 0.04 * Math.sin(u * 2 + seed) + 0.025 * Math.sin(u * 5 + seed * 3)
   skin(s, {
     cols, rows: steps(8), round: true, stuff: ALP.spruce,
@@ -72,6 +72,8 @@ function ramp(site: Site): void {
     // What holds them in the middle.
     piece(s, [-196, Y + 2.35, -293], [-196, Y + 2.35, -283], 2.35, 63, 0.7)
   }, { solid: true, floor: 'wood', seen: 420 })
+  // Between the two is a crack: he sees it, and nothing falls into it.
+  site.draw((s) => box(s, { ...f, o: atIn(f, [0, -0.36, 0]) }, [half * 0.98, 0.3, wide / 2 - 0.1], GREY, ALP.board), { solid: 'only', floor: 'wood' })
   site.way({ id: 'wood.ramp', pull: wide, points: [[-164, Y, -288], from, mix3(from, to, 0.5), to, [-228, TOP + 0.05, -288]] })
 }
 /** All that has come out of the saw: it lies as steep as sawdust lies, against the stack, and round on top. */
@@ -151,7 +153,12 @@ export function* cutter(site: Site): Generator<void> {
   const on = (x: number, z: number): number => { const y = site.land(x, z), h = heap(x, z); return Math.max(y, y - 0.14 + h - 0.55 * Math.min(1, h)) }
   site.rail({ id: 'wood.slide', kind: 'slide', reach: 3.2, speed: 1, wide: 1.7, floor: 'dirt', points: DOWN.map(([x, z]) => { const [ahead] = inLog(x, z); return [x, ahead > -4 ? LOGBED[0] + LOG.up - LOG.in + 0.04 - 0.09 * ahead : on(x, z) + 0.03, z] }) })
   // Needles hold him back a little: as fast as one can bear.
-  site.actor({ id: 'wood.needles', at: [-242, Y, -262], wakes: 90, seen: 1, begin: () => ({}), step(_me, s) { if (s.rail?.id === 'wood.slide' && s.rail.v > FAST) s.rail.v += (FAST - s.rail.v) * 0.06 }, draw() { /* Nobody. */ } })
+  site.actor({ id: 'wood.needles', at: [-242, Y, -262], wakes: 90, seen: 1, begin: () => ({}), step(_me, s) {
+    if (s.rail?.id !== 'wood.slide') return
+    if (s.rail.v > FAST) s.rail.v += (FAST - s.rail.v) * 0.06
+    // As far as the sawdust goes it sprays as sand does, and sticks to him (draw/alp/stuck.ts).
+    if (s.rail.along < 27 && s.ride.kind === 'wheel') s.ride.floor = 'sand'
+  }, draw() { /* Nobody. */ } })
   site.way({ id: 'wood.over', pull: 5.4, points: [[-226, TOP + 0.05, -288], [-230.4, TOP - 0.9, -288], [-233.5, on(-233.5, -287.9), -287.9]] })
   yield
 }

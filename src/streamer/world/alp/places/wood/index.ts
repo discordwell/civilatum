@@ -1,15 +1,16 @@
 import type { Grove, Place, Site, World } from '../../../types'
+import { narrow } from '../../../ride/narrow'
 import { nothing } from '../../flora/sown'
 import { anthill, colony, lies } from './anthill'
 import { roots, trunk } from './bark'
 import { land, PATHS } from './land'
 import { larch } from './larch'
-import { hollow, log } from './log'
+import { hollow, log, LOGAXIS } from './log'
 import { mushrooms } from './mushrooms'
 import { cones, drops } from './cones'
 import { cutter } from './cutter'
 import { carpet, floor, ground } from './floor'
-import { HEDGEHOG, ROOFS, TRUNKS, WOOD } from './plan'
+import { HEDGEHOG, inLog, LOG, LOGWAY, ROOFS, TRUNKS, WOOD } from './plan'
 import { standing } from './sown'
 import { squirrels } from './squirrel'
 import { threads, web } from './web'
@@ -24,6 +25,8 @@ export const wood: Place = {
   paint: (x, z) => (carpet(x, z) > 0.45 ? { floor: 'dirt', tint: [0.4, 0.28, 0.2] } : null),
   // Nothing stands between the postcard's eye and the wood.
   flora: [...ROOFS.map(([x, z, r]) => nothing(x, z, r - 3)), { at: [-160, -176], size: 11, grass: 0.55, thick: 0.8, flowers: 0 }],
+  // In the log it is loud, and everything else far away.
+  hear(s) { const [ahead, aside] = inLog(s.ride.at[0], s.ride.at[2]); return aside < LOG.in && ahead > 1 && ahead < LOGWAY.l - 1 && s.ride.at[1] < 79 ? { dull: 0.28 } : null },
   *build(site: Site) {
     for (const t of TRUNKS) {
       const y = Math.min(...[0, 1, 2, 3].map((i) => site.land(t.x + Math.cos(i * 1.57) * t.r, t.z + Math.sin(i * 1.57) * t.r)))
@@ -33,6 +36,8 @@ export const wood: Place = {
     }
     site.draw(log, { floor: 'wood', seen: 260 })
     site.draw(hollow, { solid: 'only', floor: 'wood' })
+    // The eye goes through it behind him.
+    narrow({ x: (LOG.from[0] + LOG.to[0]) / 2, z: (LOG.from[1] + LOG.to[1]) / 2, yaw: LOGAXIS.yaw, wide: 2 * LOG.in, long: LOGWAY.l, low: 4.9 })
     mushrooms(site)
     yield
     yield* cutter(site)

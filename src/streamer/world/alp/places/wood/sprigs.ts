@@ -6,7 +6,7 @@ import { blend, dice, mix, Plant, step } from '../../flora/leafage'
 type P3 = readonly [number, number, number]
 type RGB = readonly [number, number, number]
 /** The parts, for the painter: 0 to 5 are those of the flowers. */
-export const WOODEN_PART = { bark: 6, needle: 7, moss: 8, berry: 9 } as const
+export const WOODEN_PART = { bark: 6, needle: 7, moss: 8, berry: 9, cap: 10 } as const
 /** 0 is seen from close by, 2 from far away. */
 export type Near = 0 | 1 | 2
 export interface Kind {
@@ -257,5 +257,20 @@ const young: Kind = {
   },
 }
 
-export const KINDS = { star, feather, fern, bilberry, sorrel, bough, snag, litter, young } as const satisfies Record<string, Kind>
+/** A small mushroom in a pointed cap, as high as he sits; where there is one there are more. They nod when he goes by. */
+const bonnet: Kind = {
+  near: [18, 44, 90], limp: 0.5,
+  draw(p, near) {
+    const r = dice(607), high = 1.45, R = 0.52, o: P3 = [0.07, high, 0.03]
+    stick(p, [[0, -0.1, 0], [0.05, high * 0.4, 0.02], [0.03, high * 0.75, 0], o], (v) => 0.062 * (1.15 - 0.35 * v), [0.66, 0.56, 0.42], M.cap, (v) => v * v, near ? 4 : 7)
+    const [m, n] = [[18, 7], [10, 4], [6, 2]][near]!, from = p.data.length
+    const bell = (v: number): readonly [number, number] => [R * Math.sin(v * 1.42) ** 0.9 * (1 + 0.06 * step(0.85, 1, v)), 0.62 * Math.cos(v * 1.5) ** 1.1 + 0.05 * step(0.35, 0, v)]
+    p.sheet((u, v) => { const [q, y] = bell(v), a = u * Math.PI, k = 1 + 0.025 * Math.sin(a * 9) * v; return [o[0] + Math.cos(a) * q * k, o[1] - 0.12 + y, o[2] + Math.sin(a) * q * k] }, { part: 'leaf', net: [m!, n!], colour: (u, v) => { const k = 0.9 + 0.18 * (Math.cos(u * Math.PI * 18) > 0 ? 1 : 0) * v; return blend([0.55 * k, 0.33 * k, 0.17 * k], [0.8 * k, 0.62 * k, 0.4 * k], step(0.25, 1, v)) }, at: 1, thin: 0.75 })
+    // Its leaves, seen from below.
+    if (near < 2) for (let i = 0; i < (near ? 10 : 22); i++) { const a = (i / (near ? 10 : 22)) * 6.2832 + 0.1 * r(), c = Math.cos(a), s = Math.sin(a); p.sheet((u, v) => { const [q, y] = bell(0.3 + 0.68 * v); return [o[0] + c * q * 0.94, o[1] - 0.15 + y - (u + 1) * 0.07 * Math.sin(v * 2.8), o[2] + s * q * 0.94] }, { part: 'leaf', net: [1, 2], colour: [0.78, 0.66, 0.5], at: 1, thin: 0.9 }) }
+    named(p, from, M.cap)
+  },
+}
+
+export const KINDS = { star, feather, fern, bilberry, sorrel, bough, snag, litter, young, bonnet } as const satisfies Record<string, Kind>
 export type SprigKind = keyof typeof KINDS

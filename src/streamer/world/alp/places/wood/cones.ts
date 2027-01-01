@@ -11,7 +11,7 @@ import { flat, ROOFS, TRUNKS } from './plan'
 /** A cone lies along x, its tip ahead: so long is half of it, and so thick. */
 const HALF = 1.25, THICK = 0.47
 const SCALE: readonly RGB[] = [[0.5, 0.32, 0.18], [0.42, 0.26, 0.15], [0.57, 0.38, 0.22]]
-export function cone(s: Sink, f: Frame, rows = 13, each = 9): void {
+function cone(s: Sink, f: Frame, rows = 13, each = 9): void {
   const at = (x: number, r: number, a: number): V3 => add(add(add(f.o, f.x, x), f.y, Math.cos(a) * r), f.z, Math.sin(a) * r)
   // What the scales stand on, and its tip.
   tube(s, [[-HALF, 0.12], [-HALF * 0.7, THICK * 0.72], [HALF * 0.2, THICK * 0.7], [HALF * 0.8, THICK * 0.42], [HALF * 1.02, 0.05]].map(([x, r]) => ({ o: at(x!, 0, 0), x: f.y, z: f.z, rx: r!, rz: r! })), { c: [0.24, 0.15, 0.09], stuff: ALP.split, segs: 8 })
@@ -23,12 +23,12 @@ export function cone(s: Sink, f: Frame, rows = 13, each = 9): void {
     for (const [p, k] of [[root0, dark], [root1, dark], [side1, c], [root0, dark], [side1, c], [side0, c], [side0, c], [side1, c], [tip, pale]] as const) s.corner(...p, ...n, k, ALP.split)
   }
 }
-export const CONE: LooseKind = {
+const CONE: LooseKind = {
   id: 'wood.cone', shape: 'post', half: [THICK, HALF, THICK], mass: 0.16, bounce: 0.3, noise: 'cone', back: 90, seen: 110, plain: 34,
   draw: (s) => cone(s, { o: [0, 0, 0], x: [0, 1, 0], y: [1, 0, 0], z: [0, 0, 1] }), far: (s) => cone(s, { o: [0, 0, 0], x: [0, 1, 0], y: [1, 0, 0], z: [0, 0, 1] }, 6, 5),
 }
 
-export const FALLS = 'wood.falls'
+const FALLS = 'wood.falls'
 interface Me { /** The next time by itself; the tick it began to fall; where to, and from how high; how it lies. */ next: number; from: number; to: V3; yaw: number; on: boolean }
 /** Metres it falls; and at which of them it hits a branch. */
 const HIGH = 74, KNOCKS = [70, 55, 47, 31] as const, DRAG = 0.16

@@ -8,7 +8,7 @@ import { creeps } from './bark'
 // A spider's web between two dead twigs, as large as a house, and every thread of it full of dew. It is a net: whoever flies into it sinks in, swings, and all its drops fly off at once; then it lets him down into the moss. The threads and the drops are
 // drawn by the painter of the wood (draw/alp/grove/web.ts), who asks \`webOf\` what is happening to them.
 
-export const WEB = 'wood.web'
+const WEB = 'wood.web'
 /** Its middle; the way somebody comes who is thrown into it by the larch; how large it is. */
 export const AT: V3 = [-163, 84.6, -203], THROUGH: V3 = unit([-24, 0, -17]), WIDE = 5.6
 export const ACROSS: V3 = unit(cross(THROUGH, [0, 1, 0]))

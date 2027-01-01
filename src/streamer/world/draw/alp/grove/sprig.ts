@@ -87,6 +87,7 @@ void main(){
         thin*=1.-.4*rib*near_;
       }else if(m==${P.moss}.) c*=1.+near_*(.35*(1.-smoothstep(.0,.35,abs(u)))-.12);
       else if(m==1.) c*=1.+near_*.05*cos(u*25.);
+      else if(m==${P.cap}.) c*=.9+.2*blots(P.xz*1.3+P.y).g;
     }
     lit=softlit(lin(c),n,way,sun,r,m==${P.needle}.?.42:thin);
     // Leaves have a skin: the sky lies on it.

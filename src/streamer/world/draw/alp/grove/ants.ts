@@ -45,7 +45,7 @@ out vec3 P,N,L_;
 out float dark_;
 vec3 onHill(vec2 q){
   float d=length(q)/${f(ANTHILL.r)};
-  float h=d>=1.?0.:pow(max(1.-pow(d,1.7),0.),1.15);
+  float h=d>=1.?0.:.5+.5*cos(3.14159*pow(d,1.12));
   return vec3(${f(ANTHILL.x)}+q.x,lies.x+lies.y*q.x+lies.z*q.y+${f(ANTHILL.high)}*h+.16,${f(ANTHILL.z)}+q.y);
 }
 /** Where one is at a time: up and down between the foot and the top, and it never goes the straight way. */

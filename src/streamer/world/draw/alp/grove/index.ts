@@ -119,7 +119,7 @@ export function groves(gl: GL, w: World) {
         take(picked[k + (d < near[0] * nearer ? 0 : d < near[1] * nearer ? 1 : 2)]!, list, q)
       }
     }
-    for (const [kind, size] of [['fern', 9], ['bilberry', 5], ['young', 14], ['snag', 12], ['bough', 30]] as const) if (standing.all[kind]) pick(kind, standing.all[kind]!, size)
+    for (const [kind, size] of [['fern', 9], ['bilberry', 5], ['young', 14], ['snag', 12], ['bough', 30], ['bonnet', 2]] as const) if (standing.all[kind]) pick(kind, standing.all[kind]!, size)
     const reach = Math.max(...SMALL.map((k) => KINDS[k].near[2])), on = (v: number): number => Math.floor(v / BED)
     for (let j = on(at[2] - reach); j <= on(at[2] + reach); j++) for (let i = on(at[0] - reach); i <= on(at[0] + reach); i++) {
       const [x, z] = [(i + 0.5) * BED - at[0], (j + 0.5) * BED - at[2]], r = BED * 0.71
