@@ -49,5 +49,8 @@ const share = (list: readonly Face[], is: (f: Face) => boolean): string => `${((
 const many = new Map<string, number>()
 for (const f of all) many.set(f.says, (many.get(f.says) ?? 0) + 1)
 console.log(`${tour.length} pictures of the tour: ${tour.filter((f) => f.plain).length} plain, ${tour.filter((f) => f.laughs).length} laughing, eyes on us in ${tour.filter((f) => f.off < 12).length}`)
+// One set of forty-four is a throw of dice: so the others as well that lie between them, a second apart.
+const sets = Array.from({ length: 6 }, (_, k) => all.filter((_, i) => i % 60 === k * 10 + 9)), of = (is: (f: Face) => boolean): string => sets.map((a) => a.filter(is).length).join(' ')
+console.log(`six such sets, a second apart: plain ${of((f) => f.plain)}; laughing ${of((f) => f.laughs)}`)
 console.log(`all the time: plain ${share(all, (f) => f.plain)}, laughing ${share(all, (f) => f.laughs)}, eyes on us ${share(all, (f) => f.off < 12)}`)
 console.log([...many].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${((n / all.length) * 100).toFixed(0)}%`).join(' · '))
