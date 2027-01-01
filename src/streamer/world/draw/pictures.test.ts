@@ -39,7 +39,7 @@ function kept(src: string): string {
 /** The pictures that `main` comes to, over whatever it calls. */
 function pictures(src: string): string[] {
   const t = kept(src), all = [...t.matchAll(/uniform\s+(?:highp\s+|mediump\s+)?[iu]?sampler\w+\s+([^;]+);/g)].flatMap((m) => m[1]!.split(',').map((n) => n.trim())), bodies = new Map<string, string>()
-  for (const m of t.matchAll(/(\w+)\s*\(([^(){};]*)\)\s*\{/g)) {
+  for (const m of t.matchAll(/\b(?!(?:if|for|while)\b)(\w+)\s*\(([^(){};]*)\)\s*\{/g)) {
     let i = m.index + m[0].length
     const from = i
     for (let deep = 1; i < t.length && deep; i++) deep += t[i] === '{' ? 1 : t[i] === '}' ? -1 : 0
