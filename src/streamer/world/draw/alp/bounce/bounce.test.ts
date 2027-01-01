@@ -5,7 +5,7 @@ import { packedUp } from '../../../land/blocks'
 import { machine, plans } from '../../../rust'
 import { JOBS } from '../../../rust/jobs'
 import type { Crew } from '../../../rust/crew'
-import type { Block, Copies, Look, State, World } from '../../../types'
+import type { Block, Copies, Look, State, V3, World } from '../../../types'
 import { card, cubes, sizeOf, squaresOf } from './card'
 import { feed } from './feed'
 import { bounce, BOUNCE } from './index'
@@ -96,5 +96,41 @@ it('when the rest of the alp has come its light comes too, and what was lit stay
   expect(is()).toMatchObject({ much: 1, whole: false })
   await until(all)
   expect(is().lots).toBeGreaterThan(had)
+  it.dispose()
+})
+
+it('the lens opens slowly where he comes into the dark, half a second in and a second out, and is shut in the open', async () => {
+  const side = 9, land = { half: 96, side, cell: 24, y: new Float32Array(side * side).fill(20), tint: new Float32Array(side * side * 3).fill(0.5) }, s = new Sink()
+  // A hall in which it is night, with walls a metre thick: larger than bricks are, for each says how bright it is in all of it, and over land, where they are not the coarsest.
+  const mid = [36, 40, 4] as const, half = 27
+  for (let k = 0; k < 6; k++) box(s, { ...WORLD, o: [0, 1, 2].map((a) => mid[a as 0] + (a === k >> 1 ? half * (k % 2 ? 1 : -1) : 0)) as unknown as V3 }, [0, 1, 2].map((a) => (a === k >> 1 ? 0.5 : half)) as unknown as V3, RED, ALP.board)
+  const block: Block = { place: 0, low: [8, 12, -24], high: [64, 68, 32], ...packedUp(s.data.slice(0, s.n)), seen: 600 }
+  const map = { id: 'alp', places: [], weather: { top: [0.3, 0.5, 0.8], low: [0.9, 0.9, 0.9], sun: [0.3, 0.8, 0.2], glow: [1.1, 1, 0.9], shade: [0.7, 0.8, 1], clouds: 0, rain: 0, haze: [100, 1000] } }
+  const w = { blocks: [block], copies: [], land, ways: {}, rails: [], spots: { start: { at: [-60, 21, 0], yaw: 0 }, in: { at: [36, 21, 4], yaw: 0 } }, map } as unknown as World
+  const ride: { at: V3 } = { at: [-60, 21, 0] }, state = { ride, cast: {} } as unknown as State, it = bounce(gl([]))
+  const is = (): { good: number; whole: boolean; open: number } => BOUNCE.is() as never
+  for (let i = 0; i < 1000 && !(is().whole && is().good); i++) {
+    it.follow(w, state, { style: 'alp', waits: true } as Look, () => null)
+    await new Promise((r) => setTimeout(r))
+  }
+  const clock = vi.spyOn(performance, 'now'), from = performance.now()
+  let now = from
+  clock.mockImplementation(() => now)
+  /** So many seconds of play, sixty pictures each. */
+  const plays = (seconds: number): number => {
+    for (let i = 0; i < seconds * 60; i++) { now += 1000 / 60; it.follow(w, state, { style: 'alp' } as Look, () => null) }
+    return is().open
+  }
+  expect(plays(1)).toBe(0)
+  ride.at = [36, 21, 4]
+  const soon = plays(0.1), later = plays(0.4)
+  expect(soon).toBeGreaterThan(0.2)
+  expect(soon).toBeLessThan(1)
+  expect(later).toBeGreaterThan(1.35)
+  expect(later).toBeLessThanOrEqual(1.5)
+  ride.at = [-60, 21, 0]
+  expect(plays(0.5)).toBeGreaterThan(0.2)
+  expect(plays(0.5)).toBeLessThan(0.1)
+  clock.mockRestore()
   it.dispose()
 })

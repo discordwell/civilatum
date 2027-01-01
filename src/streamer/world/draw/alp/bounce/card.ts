@@ -2,7 +2,7 @@
 import type { V3 } from '../../../types'
 import { bindTexture, openTexture, type GL, type Pass } from '../../gpu'
 import { SLOTS } from '../../slots'
-import { ACROSS, DEEP, HIGH, INDEX, LAYER, LAYERS, ROOM, WIDE } from './glsl'
+import { ACROSS, DEEP, HIGH, INDEX, LAYER, LAYERS, MOST, ROOM, WIDE } from './glsl'
 
 /** A brick as the crew says it: in one number its size (0 to 3) and where it is, counted in bricks of its size (rust/src/points.rs). */
 export type Brick = number
@@ -42,6 +42,8 @@ export function card(gl: GL) {
   const free = new Uint8Array(ROOMS / ROW)
   /** The index, which of its layers the card does not know yet, where each brick lies, and how many squares ask each place. */
   const index = new Uint8Array(INDEX * EACH * 4), dirty = new Set<number>(), slots = new Map<Brick, number>(), asked = new Uint16Array(ROOMS)
+  /** For each place, how much comes back in its brick, all ways together, and how much of the sky it has: for the page itself, which cannot read what lies on the card. */
+  const means = new Float32Array(ROOMS * 2)
   /** Places for so many bricks side by side, or null: then each of them gets one for itself. */
   const places = (many: number): number | null => {
     const bits = (1 << many) - 1
@@ -57,6 +59,17 @@ export function card(gl: GL) {
     gl.texSubImage3D(gl.TEXTURE_3D, 0, (slot % ROW) * LONG, (Math.floor(slot / ROW) % 50) * ACROSS, INDEX + Math.floor(slot / LAYER) * ACROSS, many * LONG, ACROSS, ACROSS, gl.RGBA, gl.UNSIGNED_BYTE, bytes)
     gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0)
     gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0)
+    for (let i = 0; i < many; i++) {
+      let [back, sky] = [0, 0]
+      // Eight of its points, each all six ways.
+      for (const z of [1, 3]) for (const y of [1, 3]) for (let way = 0; way < 6; way++) for (const x of [1, 3]) {
+        const k = ((z * ACROSS + y) * of * LONG + (nth + i) * LONG + way * ACROSS + x) * 4
+        back += 0.25 * (bytes[k]! / 255) ** 3 + 0.65 * (bytes[k + 1]! / 255) ** 3 + 0.1 * (bytes[k + 2]! / 255) ** 3
+        sky += (bytes[k + 3]! / 255) ** 2
+      }
+      means[(slot + i) * 2] = (back * MOST) / 48
+      means[(slot + i) * 2 + 1] = sky / 48
+    }
   }
   const ready = (): WebGLTexture => {
     if (tex) return tex
@@ -120,6 +133,13 @@ export function card(gl: GL) {
         index[i * 4 + 3] = 255
         dirty.add(Math.floor(i / EACH))
       }
+    },
+    /** What the brick has that counts at a place of the map: how much comes back there, and how much of the sky it has. Null where there is none. */
+    mean(at: V3): readonly [back: number, sky: number] | null {
+      const [x, y, z] = at.map((v, a) => Math.floor((v - ROOM.low[a]!) / 4)) as unknown as V3, [nx, ny, nz] = ROOM.n
+      if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) return null
+      const i = ((y * nz + z) * nx + x) * 4, slot = index[i]! + index[i + 1]! * 256
+      return index[i + 3] ? [means[slot * 2]!, means[slot * 2 + 1]!] : null
     },
     /** One layer of the index goes over, if any of it is new. */
     told(): boolean {

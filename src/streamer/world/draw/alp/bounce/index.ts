@@ -11,7 +11,7 @@ import { keepsRough, roughOf } from '../../shapes'
 import { spare } from '../../spare'
 import { card, cubes, ROOMS, type Brick, type Cube } from './card'
 import { eyes, feed, gaps, wishes } from './feed'
-import { brightness, ROOM } from './glsl'
+import { brightness, partOf, ROOM } from './glsl'
 
 /** Milliseconds of a picture in which we lay on the card what has come; and as many as we like where nobody plays. What is to be said is said while the browser idles. */
 const OURS = 0.22, WAITS = 400
@@ -23,10 +23,12 @@ const QUEUE = 3
 const AT_ONCE = 0.15, SOON = 0.3, OVER = 1.2
 /** By so much two lights have to differ (`unlike`), or the old one will do; and so much older it may be where he is farther away than that: or nobody of the crew would ever sleep as the days go by. */
 const OTHER = 0.05, OLDER = 0.25, AWAY = 70
-/** How strong it is. What is there is lifted the more the less it is, as eyes get used to the dark: by that power of what part it is of the light in the open, so many times at the most; and the least there is anywhere, as such a part.
- * 0, 1, 0 is nature: there the cellar is black but for its strip of sun, and the balcony under the eaves but for what comes through its hearts. Half as much as now, and somebody who had seen none of it took the old even light in seven pairs of
- * twelve, for black is not deep (2027-01-01). */
-const STRONG: V3 = [0.64, 20, 0.06]
+/** How strong it is. What is there is lifted the more the less it is, as eyes get used to the dark: by that power of what part it is of the light in the open; so many stops more at the most where he is in the dark himself (`lens`);
+ * and the least there is anywhere, as such a part. 0, 0, 0 is nature: there the cellar is black but for its strip of sun, and the balcony under the eaves but for what comes through its hearts. Half as much as now, and somebody who had
+ * seen none of it took the old even light in seven pairs of twelve, for black is not deep (2027-01-01). */
+const STRONG: V3 = [0.64, 1.5, 0.06]
+/** The lens opens where there is less than such a part of the light in the open round him, and is as open as it gets at the second; and so many seconds it takes to open, and to close (the lead, 2027-01-01: "let the lens open slowly (half a second in, a second out)"). */
+const DIM = 0.33, DARKEST = 0.06, OPENS = 0.5, CLOSES = 1
 
 /** Twelve numbers that say what shines (rust/src/light.rs), divided by how bright all of it is (glsl.ts). */
 type Light = Float32Array
@@ -78,6 +80,8 @@ export function bounce(gl: GL) {
   let lots: Lot[] = [], learnt = false, whole = false, flying: number[] = [], much = 0, last = 0, left = 0
   /** The light of the hour and that of the cellar, and for what hour and door they were asked last. */
   let day: Light | null = null, inside: Light | null = null, shone = { hour: NaN, door: NaN }
+  /** What shines out of doors and in the cellar; how much there is round him, as a part of the light in the open; and how many stops the lens is open for it. */
+  let shining = [OFF, OFF] as const, round = 1, open = 0
   const took = { from: 0, hired: 0, fed: 0, learnt: 0, near: 0, all: 0, good: 0, longest: 0, slowest: '', idle: 0, sum: 0, pictures: 0 }
 
   /** Nobody works on it any more. */
@@ -237,6 +241,14 @@ export function bounce(gl: GL) {
       }).finally(() => { if (mine === turn) flying[hand]!-- })
     }
   }
+  /** It opens as he comes into the dark. What counts is the light about him, so far as a wheel rolls in a second, and not what he looks at. */
+  function lens(seconds: number): void {
+    const some = AROUND.flatMap(([x, z]) => { const p: V3 = [at[0] + x, at[1] + 2, at[2] + z], m = on.mean(p), { glow, shade } = shining[+inCellar(p) as 0]; return m ? [partOf(m, glow, shade)] : [] })
+    if (some.length) round = some.reduce((a, b) => a + b, 0) / some.length
+    const to = BOUNCE.strong[1] * Math.min(1, Math.max(0, Math.log(DIM / Math.max(round, 1e-4)) / Math.log(DIM / DARKEST)))
+    // (In that time it has gone all but a twentieth of the way.)
+    open += (to - open) * (1 - Math.exp((-3 * seconds) / (to > open ? OPENS : CLOSES)))
+  }
   /** One lot goes onto the card. */
   function lays({ lot, light, fine, bytes }: (typeof arrived)[number]): void {
     lot.busy = false
@@ -253,11 +265,11 @@ export function bounce(gl: GL) {
   gl.canvas.addEventListener('webglcontextlost', stop)
   if (asked === 'again') BOUNCE.again = stop
   BOUNCE.is = () => ({
-    much, whole, lots: lots.length, lit: lots.filter((l) => l.light).length, fine: lots.filter((l) => !wants(l)).length, bricks: lots.reduce((n, l) => n + l.bricks.length, 0), rooms: ROOMS, left, flying: flying.reduce((a, b) => a + b, 0), hands: crew?.hands ?? 0, MB: on.megabytes, ...took, mean: took.sum / Math.max(1, took.pictures),
+    much, whole, round, open, lots: lots.length, lit: lots.filter((l) => l.light).length, fine: lots.filter((l) => !wants(l)).length, bricks: lots.reduce((n, l) => n + l.bricks.length, 0), rooms: ROOMS, left, flying: flying.reduce((a, b) => a + b, 0), hands: crew?.hands ?? 0, MB: on.megabytes, ...took, mean: took.sum / Math.max(1, took.pictures),
   })
   return {
     /** How much of it is to be seen in this picture, and how strong it is. */
-    much: (): readonly [much: number, strong: V3] => [BOUNCE.off ? 0 : much, BOUNCE.strong],
+    much: (): readonly [much: number, strong: V3] => [BOUNCE.off ? 0 : much, [BOUNCE.strong[0], 2 ** open, BOUNCE.strong[2]]],
     /** After each picture of the alp, the first whole one on. */
     follow(w: World, s: State, look: Look, crown: () => Crown | null): void {
       if (w.map.id !== 'alp') { if (world) stop(); return }
@@ -276,6 +288,7 @@ export function bounce(gl: GL) {
         // In the cellar it is always morning, and as bright as its door stands open: one sees the room get light as he pushes it.
         const in_ = lightOf({ ...sky, glow: DARK.glow! }, hour, DARK.sun, door)
         if (!inside || unlike(inside, in_) > OTHER) inside = in_
+        shining = [shines(sky), shines({ ...sky, glow: DARK.glow! })]
       }
       if (learnt && (!settled || settled.day !== day || settled.inside !== inside || Math.hypot(at[0] - settled.at[0], at[2] - settled.at[2]) > 8)) {
         if (settled?.day !== day || settled.inside !== inside) took.good = 0
@@ -300,6 +313,7 @@ export function bounce(gl: GL) {
           if (!flying.some((n) => n) && !next.some((l) => l.length) && !lots.some(wants)) took.good = since
         }
       }
+      lens(plays ? (from - last) / 1000 : Infinity)
       last = from
       const mine = performance.now() - from
       took.sum += mine
@@ -313,6 +327,9 @@ export function bounce(gl: GL) {
     },
   }
 }
+/** Where it is asked how bright it is round him. */
+const AROUND = [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]] as const
+const OFF: ReturnType<typeof shines> = { glow: [0, 0, 0], shade: [0, 0, 0] }
 /** Far from every place with a light of its own. */
 const OUTSIDE: V3 = [330, 90, 180]
 const inCellar = ([x, y, z]: V3): boolean => x > -22 && x < 42 && y > 18 && y < 44 && z > -44 && z < 47

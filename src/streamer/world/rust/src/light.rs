@@ -177,7 +177,17 @@ impl Lit {
             _ => self.comes(patch, true),
         };
         let paint = self.world.paint(patch.id);
-        [0, 1, 2].map(|a| paint[a] * (self.light.glow[a] * sun + more[a]))
+        let through = self.through(n, paint);
+        [0, 1, 2].map(|a| paint[a] * (self.light.glow[a] * sun + more[a]) + through[a])
+    }
+    /// Ice and old snow over somebody's head are no lid: the day comes through, weaker and bluer the deeper one looks into it, and lies on whatever is under it. How deep that is its paint says: the more blue there is over the red (alp/places/rocks/snow.ts, `tinted`).
+    /// A ray that ends there has gone on through it, as it were, into the open: nothing but sky lies over the only roof of it that there is. (The lead, 2027-01-01: "let a ray go through ice, weaker and bluer, and not end there".)
+    fn through(&self, n: V3, paint: V3) -> V3 {
+        if n[1] > -0.1 || paint[2] < 0.4 || paint[0] > 0.8 * paint[2] { return [0.0; 3] }
+        let (deep, high) = ((1.0 - paint[0] / paint[2]).clamp(0.0, 1.0), self.light.sun[1].max(0.0));
+        const THIN: V3 = [0.42, 0.5, 0.56];
+        const THICK: V3 = [0.07, 0.2, 0.34];
+        [0, 1, 2].map(|a| (THIN[a] + (THICK[a] - THIN[a]) * deep) * (self.light.shade[a] + self.light.glow[a] * high * 0.5))
     }
 }
 /// Two directions that lie in a plane that looks along `n`.
@@ -218,6 +228,26 @@ mod tests {
             // (Dark paint is known to four per cent.)
             for a in 0..3 { assert!((c[a] / [0.3, 0.5, 0.1][a] / part - 1.0).abs() < 0.05, "{c:?}") }
         }
+    }
+
+    /// The floor of a hut with a lid and no walls, as far from its edges as one can be: what comes down on it from the lid.
+    #[test]
+    fn under_a_roof_of_ice_it_is_light_and_blue_and_under_a_board_as_pale_it_is_not() {
+        let under = |paint: V3| {
+            let mut s = Laying::new(Room { low: [-32.0, -4.0, -32.0], n: [16, 8, 16] });
+            quad(&mut s, [[-24.0, 0.2, -24.0], [-24.0, 0.2, 24.0], [24.0, 0.2, 24.0], [24.0, 0.2, -24.0]], [0.3; 3], GROUND);
+            quad(&mut s, [[-20.0, 6.0, -20.0], [20.0, 6.0, -20.0], [20.0, 6.0, 20.0], [-20.0, 6.0, 20.0]], paint, SOME);
+            quad(&mut s, [[-20.0, 7.0, -20.0], [-20.0, 7.0, 20.0], [20.0, 7.0, 20.0], [20.0, 7.0, -20.0]], paint, SOME);
+            let mut lit = Lit::new(settled(&s));
+            lit.shines(Light { sun: unit([0.3, 1.0, 0.0]), glow: [1.5; 3], shade: [0.8; 3], below: [0.0; 3] });
+            let Met::Front(patch) = lit.world.meets([32.0, 7.0, 32.0], [0.0, -1.0, 0.0]) else { panic!() };
+            lit.comes(patch, true)
+        };
+        let (ice, board) = (under([0.07, 0.26, 0.51]), under([0.26, 0.26, 0.26]));
+        println!("ice {ice:?}, board {board:?}");
+        assert!(ice[2] > 3.0 * board[2] && ice[2] > 2.0 * ice[0], "ice {ice:?}, board {board:?}");
+        // And it is weaker than in the open.
+        assert!(ice[2] < 0.8);
     }
 
     /// Light followed by hand: from a patch again and again to wherever chance sends it, a dozen times to and fro.
