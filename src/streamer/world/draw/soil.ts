@@ -246,7 +246,8 @@ void main(){
 #if AS_ALP
   float mat_=0.; // how much of it is turf here, and not earth
   vec4 grown_=vec4(0.);
-  vec3 sward_=c;
+  vec3 sward_=c, bare_=c;
+  bool earth_=false;
 #endif
   // A pen went round it.
   float wide=max(.075+.05*(mid.r-.5),px*.55);
@@ -313,7 +314,13 @@ void main(){
     c=mix(c,vec3(1.,.97,.78),ink*T.w*t.g*.42);
 #endif
 #if AS_ALP
-    if(!raw) c=sward(c,id,other==2.?beside:vec3(.5,.41,.31),G.xz,far,px,big,mid,mat_,grown_);
+    if(!raw){
+      bare_=other==2.?beside:vec3(.5,.41,.31);
+      c=sward(c,id,bare_,G.xz,far,px,big,mid,mat_,grown_);
+      bare_=chilled(bare_,grown_);
+      // And it has the cracks, the stones and the crumbs a path has (alp/floor.ts), wherever one sees it between the turf.
+      earth_=id==1.&&mat_<.6;
+    }
     sward_=c;
 #endif
     // Too steep for anything to hold on: the bare rock, in layers.
@@ -379,16 +386,40 @@ void main(){
 #endif
   vec4 how=vec4(polish,74.,0.,0.);
 #if AS_ALP
-  if(alp_){
+  if(alp_||earth_){
     // What its edge is made of, its crack and its crumbs (verge.ts) are laid over it as they are, lighter or darker.
-    vec3 over_=clamp(c/max(paint_,.02),.25,1.5);
-    float inset_=(way_.x*255.-${INSIDE.edge}.)/${INSIDE.steps}., over_brook=way_.y>.002?G.y+${LEVEL.below}.-way_.y*${(255 / LEVEL.steps).toFixed(1)}:99., water_=0.;
-    alpineFloor(id,G.xz,P,way,far,edge,inset_,over_brook,clamp(b.a,-1.,1.),big,mid,n,c,how,openA,beamA,water_);
+    vec3 over_=earth_?vec3(1.):clamp(c/max(paint_,.02),.25,1.5), flat_=n;
+    float inset_=earth_?0.:(way_.x*255.-${INSIDE.edge}.)/${INSIDE.steps}., over_brook=way_.y>.002?G.y+${LEVEL.below}.-way_.y*${(255 / LEVEL.steps).toFixed(1)}:99., water_=0., turf_=smoothstep(.05,.6,mat_);
+    if(earth_) c=bare_;
+    alpineFloor(earth_?2.:id,G.xz,P,way,far,edge,inset_,over_brook,clamp(b.a+(earth_||id==2.?.7*thawed(grown_):0.),-1.,1.),big,mid,n,c,how,openA,beamA,water_);
+    c*=over_;
+    // What creeps in from the turf (alp/sward.ts) is moss and short grass: from near by it has a nap, and ends where the last of its cushions end. Without that it was a smear of green on the path.
+    float nap_=1.-smoothstep(10.,24.,far);
+    if(nap_>0.&&turf_>0.){
+      vec2 mx_=dFdx(G.xz), my_=dFdy(G.xz);
+      vec4 m_=alps(T_MOSS,G.xz,mx_,my_,1.);
+      turf_=mix(turf_,smoothstep(.3,.5,turf_+(m_.a-.5)*.9*(1.-turf_)),nap_);
+      sward_*=mix(1.,.5+1.1*m_.b,nap_*(1.-smoothstep(.35,.6,mat_)));
+      flat_=normalize(mix(flat_,tilted(flat_,leans(m_,T_MOSS)*.7,mx_,my_,dFdx(P),dFdy(P)),nap_*(1.-smoothstep(.3,.6,mat_))));
+    }
+    c=mix(c,sward_,turf_);
+    if(earth_){
+      // Under the turf itself the ground is as it was.
+      n=normalize(mix(n,flat_,turf_));
+      how*=1.-turf_; openA=mix(openA,1.,turf_); beamA=mix(beamA,1.,turf_); water_*=1.-turf_;
+      mat_=min(mat_,turf_);
+    }
     gloss=max(gloss,.62*water_);
     sheen=max(sheen,water_*water_);
-    c*=over_;
-    // And over it what creeps in from the turf (alp/sward.ts).
-    c=mix(c,sward_,smoothstep(.05,.6,mat_));
+  }
+  // Grass that the snow has pressed flat: stalk beside stalk, pale ones over dark ones, most of them down the slope.
+  float old_=!raw&&id==1.?thawed(grown_)*mat_*(1.-smoothstep(26.,48.,far)):0.;
+  if(old_>.01){
+    vec2 down_=normalize(b.xy+vec2(.02,.05)+.5*(mid.rb-.5)), q_=vec2(dot(G.xz,down_),dot(G.xz,vec2(-down_.y,down_.x)));
+    vec2 qx_=dFdx(q_), qy_=dFdy(q_);
+    vec4 w_=alps(T_STRAW,q_,qx_,qy_,1.25);
+    c=mix(c,mix(vec3(.25,.21,.13),vec3(.6,.52,.35),w_.b)*(.72+.5*smoothstep(.1,.7,w_.a))*(.85+.3*mid.g),old_*.9);
+    n=normalize(mix(n,tilted(n,leans(w_,T_STRAW)*.6,qx_,qy_,dFdx(P),dFdy(P)),old_));
   }
 #endif
 #if AS_CARD
@@ -439,7 +470,7 @@ void main(){
   r.rgb=mix(vec3(bright(r.rgb)),r.rgb,.55);
   r*=openA;
   vec3 lit=painted(c,n,sun,r,raw?0.:id==1.?.35:how.w);
-  if(alp_){
+  if(alp_||earth_){
     // How it takes the light, as everything else on the alp does (surface.ts).
     float e=clamp(dot(n,-way),0.,1.), edge_=pow(max(1.-e,0.),3.), back_=max(dot(way,key)*.6+.4,0.);
     lit+=(c*.7+.05)*edge_*how.z*(shade*1.5*r.a+glow*back_*back_*1.1*(.25+.75*sun))*.6;

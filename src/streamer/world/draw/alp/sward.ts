@@ -7,12 +7,14 @@ import { BLOTS } from '../marks'
 const FLECK: Readonly<Record<Flower, readonly [number, number, number]>> = {
   daisy: [0.86, 0.84, 0.76], clover: [0.66, 0.34, 0.46], dandelion: [0.86, 0.6, 0.06], clock: [0.7, 0.68, 0.6], buttercup: [0.86, 0.7, 0.06], bellflower: [0.44, 0.38, 0.74], yarrow: [0.8, 0.78, 0.7], plantain: [0.42, 0.34, 0.2],
   poppy: [0.8, 0.14, 0.05], cornflower: [0.24, 0.28, 0.74], sorrel: [0.6, 0.27, 0.15], aster: [0.52, 0.4, 0.74],
-  gentian: [0.05, 0.12, 0.66], edelweiss: [0.78, 0.8, 0.72], campion: [0.72, 0.32, 0.48], houseleek: [0.4, 0.42, 0.26],
+  gentian: [0.17, 0.286, 0.627], edelweiss: [0.78, 0.8, 0.72], campion: [0.72, 0.32, 0.48], houseleek: [0.4, 0.42, 0.26],
 }
 const flecks = (n: number): string => `mat4x3(${FLOWERS.slice(n * 4, n * 4 + 4).flatMap((f) => FLECK[f]).map((v) => v.toFixed(3)).join()})`
 
 /** Asks for SOWN and COMMON before it. */
 export const SWARD = `
+/** What snow has lain on for half a year, and what a marmot has thrown out, is colder than the dust of a path, and dark from the wet. */
+vec3 chilled(vec3 earth, vec4 g){ return mix(earth,vec3(.375,.325,.275),thawed(g)); }
 /**
  * What lies there, as paint. \`own\`: what soil.ts would have painted; \`earth\`: what the path beside it is made of. Says how much of it is turf (mat_), and what grows there.
  */
@@ -25,7 +27,7 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   fine=.5+(fine-.5)*1.4;
   float worn=smoothstep(-.9,.9,g.w+2.1*smoothstep(.42,.7,small.r*.6+mid.g*.4)+(small.g-.5)*2.4+(small.b-.5)*1.2);
   mat_=smoothstep(.12,.55,g.y*worn+(fine.g-.5)*.35*(1.-smoothstep(.02,.1,px)));
-  if(id==1.) own=earth;
+  if(id==1.) own=chilled(earth,g);
   // Between the blades: moss where it is damp, straw, the dark.
   vec3 deep=mix(vec3(.33,.3,.15),vec3(.26,.35,.12),smoothstep(.3,.62,g.z+(fine.r-.5)*.5));
   deep*=.5+.5*fine.b+.45*grit.g;
@@ -37,6 +39,10 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   vec3 tall_=mix(vec3(.3,.46,.16),vec3(.5,.54,.22),clamp(.4+dry*.5+(mid.b-.5)*.7,0.,1.));
   vec3 over=mix(low_,tall_,high_)*(.88+.5*(fine.r-.5)+.36*(blots(mat2(.6,.8,-.8,.6)*p/27.).b-.5)+.7*(grit.b-.5)*(1.-smoothstep(.04,.2,px)));
   over*=.94+.3*gusts(p);
+  // Where snow has lain it lies flat and brown, as it was in October.
+  float old_=thawed(g);
+  deep=mix(deep,vec3(.43,.37,.25)*(.5+.55*fine.b+.3*grit.g),old_*.8);
+  over=mix(over,vec3(.47,.42,.26)*(.75+.5*fine.r),old_*.7);
   // Drifts of flowers keep their colour where no flower is drawn any more: as flecks, the smaller the farther off.
   if(far>18.){
     vec2 q=((p+lay.x)/lay.y+.5)/lay.z;
