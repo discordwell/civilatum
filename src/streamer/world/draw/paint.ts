@@ -810,7 +810,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const by = rush(s, view), streaks: Rush = fine && !look.calm ? by : [0, 0, 0]
     /** All that stands between the light and the lens, as this eye sees it. */
     const seenBy = (view: View): Lens => {
-      if (out('sky')) alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine, k.screen.depth)
+      if (out('sky')) alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine, k.screen.depth, !!(look.fine || look.waits))
       if (steadies) [k.screen, k.spare] = [k.spare, k.screen]
       scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, much, meadow, old,
         look.wires && (() => k.wire.draw(look.wires, view, width, height, 1 / exposure(sky, look), cost)))

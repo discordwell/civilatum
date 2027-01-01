@@ -2,6 +2,7 @@
 import { AIR } from '../light'
 import { BLOTS } from '../marks'
 import { HEAVEN, LIGHT } from '../shade'
+import { HEAPED } from './heaps'
 import { PEAKED } from './peaks'
 
 export const ALP_HEAVEN = `
@@ -14,6 +15,7 @@ out vec4 color;
 ${LIGHT}
 ${HEAVEN}
 ${PEAKED}
+${HEAPED}
 vec3 blots(vec2 p, float lod){ return textureLod(marks,vec3(p,${BLOTS}.),lod).rgb; }
 float roll_(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
 float smoothed(vec3 p){
@@ -44,22 +46,25 @@ vec3 stars(vec3 d, float px){
   }
   return sum*(1.-.6*dust)+mix(vec3(.022,.028,.05),vec3(.052,.05,.062),exp(-side*side*120.))*way*(1.-.85*dust);
 }
-/** What lies over all of it, eight kilometres up: ice, drawn out by the wind (veil.ts). The low sun gets at it from below. */
+/** What lies over all of it, eight kilometres up: ice, drawn out by the wind (veil.ts). Two winds blow there, one over the other, and each has brushed its own way: here one sees the one and there the other, and over half of the heaven neither. The low sun gets at it from below. */
 vec3 cirrus(vec3 c, vec3 d, float px){
   if(d.y<.012||alpCrest.w<=0.) return c;
-  float k=.62/(d.y+.24);
-  vec2 w=mat2(.93,.37,-.37,.93)*d.xz*k;
-  float lod=clamp(log2(px*k*k*.55*512.*.05),0.,7.);
-  // Torn by itself: a sheet of it had had an edge like a ruler.
-  w+=(textureLod(veil,w*.31+.6,2.5).rg-.5)*vec2(.9,1.3);
-  vec2 a=textureLod(veil,w*.11+vec2(.13+time*.00003,.41),max(lod,0.)).rg, b=textureLod(veil,w.yx*vec2(.13,-.13)+vec2(.57,.2+time*.00007),lod+.4).rg;
-  float where_=textureLod(veil,w*.017+vec2(.62,.1),2.).g;
-  // Here a feather, there a feather, and between them nothing.
-  float there=smoothstep(.4,.74,a.g*.62+where_*.5-.06+.16*(b.g-.5));
-  float much=there*(.25+.75*smoothstep(.3,.85,a.r*.95+b.r*.16))*smoothstep(.012,.1,d.y)*(1.-.5*smoothstep(.5,1.,d.y));
+  float k=.62/(d.y+.24), lod=clamp(log2(px*k*k*.55*512.*.05),0.,7.);
+  vec2 q=d.xz*k;
+  // Bent a little, by itself: bent much it had turned in rings.
+  q+=(textureLod(veil,q*.21+.6,4.).rg-.5)*.2;
+  float where_=textureLod(veil,q*.021+vec2(.62,.1),2.).g, much=0.;
+  for(int i=0;i<2;i++){
+    vec2 w=i==0?mat2(.95,.31,-.31,.95)*q:mat2(.42,-.91,.91,.42)*q*.8;
+    vec2 a=textureLod(veil,w*vec2(.085,.13)+vec2(.13+time*.00003,.41+float(i)*.37),lod).rg, f=textureLod(veil,w*vec2(.21,.37)+vec2(.57,.2+time*.00007),lod+.8).rg;
+    // Here a feather, there a feather, and between them nothing.
+    float there=smoothstep(.43,.78,a.g*.6+(i==0?where_:1.-where_)*.55-.1+.14*(f.g-.5));
+    much=max(much,there*(.12+.88*smoothstep(.34,.84,a.r*.8+f.r*.3)));
+  }
+  much*=smoothstep(.012,.1,d.y)*(1.-.5*smoothstep(.5,1.,d.y));
   float s=max(dot(d,discNight.xyz),0.);
   vec3 lit=alpFlare.rgb*(.15+.24*s*s+.5*pow(s,24.))+alpHollow.rgb*.5;
-  return c+(lit-c*.35)*clamp(much*alpCrest.w,0.,1.)*.36;
+  return c+(lit-c*.35)*clamp(much*alpCrest.w,0.,1.)*.4;
 }
 /** Low over the horizon lie long strands, one behind the other. Before the sun they are dark in the middle and burn at the edge that looks towards it. */
 vec3 strands(vec3 c, vec3 d, float px){
@@ -113,7 +118,8 @@ void main(){
   }
   c=cirrus(c,d,px);
   c=strands(c,d,px);
-  c=peaked(c,d,px);
+  c=heaped(c,d);
+  c=shafts_sun(peaked(c,d,px),d);
   if(alpDrift.w>0.){
     // At half the size, and each point of it a little off the next: looked at in four places it is smooth.
     vec2 e=1.05/vec2(textureSize(clouded_,0));

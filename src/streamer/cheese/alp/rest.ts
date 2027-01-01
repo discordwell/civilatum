@@ -6,6 +6,7 @@ import type * as Grove from '../../world/draw/alp/grove'
 import type * as Meadows from '../../world/draw/alp/meadow'
 import type * as Peaks from '../../world/draw/alp/peaks'
 import type * as Sea from '../../world/draw/alp/sea'
+import type * as Heaps from '../../world/draw/alp/heaps'
 import type * as Veil from '../../world/draw/alp/veil'
 import type * as Pools from '../../world/draw/pools'
 import type * as Evening from '../../world/games/alp/evening'
@@ -18,12 +19,12 @@ import { axle, bottom } from '../../world/isle/pocket/kind'
 // What comes with the places besides them, because nobody needs it in the cellar: how peaks, clouds, meadow, brook, puddles, tree and wood are painted; of him what he carries, and what he does when nobody does anything for a
 // minute; of the game the hats, the evening, and the eye that looks at two. vite.config.ts (`ALP`) puts this in its place where it is asked for. Until it is there nothing of it is, and nobody can tell.
 
-type Painted = typeof Drifts & typeof Brook & typeof Crown & typeof Grove & typeof Meadows & typeof Peaks & typeof Pools & typeof Sea & typeof Veil
+type Painted = typeof Drifts & typeof Brook & typeof Crown & typeof Grove & typeof Meadows & typeof Peaks & typeof Pools & typeof Sea & typeof Veil & typeof Heaps
 let painted: Painted | null = null
 let evening: typeof Evening | null = null, idle: typeof Bored | null = null, pair: typeof Pair | null = null, carried: typeof Carried | null = null
 export let alpHats: typeof Hats.alpHats = []
 export async function fetchRest(): Promise<void> {
-  const draw = Promise.all([import('../../world/alp/flora/drifts'), import('../../world/draw/alp/brook'), import('../../world/draw/alp/crown'), import('../../world/draw/alp/grove'), import('../../world/draw/alp/meadow'), import('../../world/draw/alp/peaks'), import('../../world/draw/pools'), import('../../world/draw/alp/sea'), import('../../world/draw/alp/veil')])
+  const draw = Promise.all([import('../../world/alp/flora/drifts'), import('../../world/draw/alp/brook'), import('../../world/draw/alp/crown'), import('../../world/draw/alp/grove'), import('../../world/draw/alp/meadow'), import('../../world/draw/alp/peaks'), import('../../world/draw/pools'), import('../../world/draw/alp/sea'), import('../../world/draw/alp/veil'), import('../../world/draw/alp/heaps')])
   const [all, hats, ...rest] = await Promise.all([draw, import('../../world/alp/hats/index'), import('../../world/games/alp/evening'), import('../../world/hero/bored'), import('../../world/isle/pair'), import('../../world/isle/pocket')])
   alpHats = hats.alpHats
   ;[evening, idle, pair, carried] = rest
@@ -58,6 +59,10 @@ export function sea(gl: GL): ReturnType<typeof Sea.sea> {
 export function veil(gl: GL): ReturnType<typeof Veil.veil> {
   const it = soon(() => painted?.veil(gl))
   return { ...it, picture: () => it.now()?.picture() ?? null }
+}
+export function heaps(gl: GL): ReturnType<typeof Heaps.heaps> {
+  const it = soon(() => painted?.heaps(gl)), now = it.now
+  return { ...it, look: (...at) => now()?.look(...at), show: (...at) => now()?.show(...at), dress: (...at) => now()?.dress(...at), sheet: () => now()?.sheet() ?? null }
 }
 export function meadow(gl: GL): Meadows.Meadow {
   const it = soon(() => painted?.meadow(gl)), now = it.now

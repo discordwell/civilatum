@@ -118,7 +118,7 @@ const HIM: readonly (readonly [what: RegExp, whom: RegExp])[] = [
 /** And on the alp: what comes with its places (cheese/alp/rest.ts), and what only the island has, and the page never (cheese/alp/never.ts). */
 const ALP: readonly (readonly [where: 'rest' | 'never', what: RegExp, whom: RegExp])[] = [
   ['rest', /\/alp\/hats\/index$|^\.\/evening$/, /\/world\/games\/alp\/(rules|eye)\.ts$/], ['rest', /\/isle\/pair$/, /\/world\/games\/alp\/eye\.ts$/],
-  ['rest', /^\.\/alp\/(brook|crown|grove|meadow)$|^\.\/pools$/, /\/world\/draw\/kit\.ts$/], ['rest', /^\.\/(peaks|sea|veil)$/, /\/world\/draw\/alp\/index\.ts$/],
+  ['rest', /^\.\/alp\/(brook|crown|grove|meadow)$|^\.\/pools$/, /\/world\/draw\/kit\.ts$/], ['rest', /^\.\/(heaps|peaks|sea|veil)$/, /\/world\/draw\/alp\/index\.ts$/],
   ['rest', /^\.\/drifts$/, /\/world\/alp\/flora\/grows\.ts$/], ['rest', /^\.\/bored$/, /\/world\/hero\/wheel\.ts$/], ['rest', HIM[0][0], HIM[0][1]],
   ['never', /^\.\/(wire|clouds|bay|tufts)$/, /\/world\/draw\/kit\.ts$/], ['never', /^\.\/hem$/, /\/world\/draw\/ground\.ts$/], ['never', /^\.\/oddstuff$/, /\/world\/draw\/toys\.ts$/], ['never', /\/signs\/(cry|hand)$|\/home\/bib$/, /\/world\/land\/stage\.ts$/],
   ['never', /^\.\/hand$|\/signs(\/names)?$/, /\/world\/(signs\/cry|draw\/reading|isle\/pile|isle\/story\/asleep)\.ts$/],
@@ -130,7 +130,7 @@ const LOOKS = /^\.\/(games\/(lastExit|coneRally)\/over|isle\/(isle|trash)|places
 
 /** Of these somebody in the first picture needs a line (how large a tile is, how the sky asks for the peaks), and all else in them is for later. A bundler puts a file where somebody needs a line of it, with all there is in it: so he gets a copy of his own. */
 const LINES: readonly (readonly [what: RegExp, whom: RegExp])[] = [
-  [/^\.\/peaks$/, /\/world\/draw\/alp\/sky\.ts$/], [/^\.\/pools$/, /\/world\/draw\/paint\.ts$/], [/^\.\/tiles$|\/places\/wood\/bark$/, /\/world\/draw\/alp\/grove\/stuffs\.ts$/],
+  [/^\.\/(peaks|heaps)$/, /\/world\/draw\/alp\/sky\.ts$/], [/^\.\/pools$/, /\/world\/draw\/paint\.ts$/], [/^\.\/tiles$|\/places\/wood\/bark$/, /\/world\/draw\/alp\/grove\/stuffs\.ts$/],
 ]
 
 /**
