@@ -1,9 +1,9 @@
 import type { Directed } from './told'
 import { achoo } from './achoo'
-import { clocks } from './alp/clocks'
 import { door } from './alp/door'
 import { greg } from './alp/greg'
 import { hen } from './alp/hen'
+import { storm } from './alp/storm'
 import { balance } from './balance'
 import { cardboard } from './cardboard'
 import { cat } from './cat'
@@ -30,6 +30,6 @@ import { wash } from './wash'
 import { wave } from './wave'
 
 /** Those of the finished game, the alp: a folder of their own, and nothing is written in them but the address. */
-export const ALP: readonly Directed[] = [door, hen, greg, clocks]
+export const ALP: readonly Directed[] = [door, hen, greg, storm]
 /** The films somebody posts, by their names: `?game=streamer&only=world-film&reel=flamingos`, `node scripts/reel.mjs <dist> flamingos`. */
 export const REELS: Readonly<Record<string, Directed>> = Object.fromEntries([clocks, tower, achoo, publish, wash, dad, judges, marker, ox, selected, edge, dive, cat, flamingos, cardboard, pointer, road, balance, table, rainbow, pitstop, prompts, wave, minute, morning, ...ALP].map((d) => [d.name, d]))
