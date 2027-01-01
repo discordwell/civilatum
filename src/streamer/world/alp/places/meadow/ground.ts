@@ -42,6 +42,9 @@ export const flora: readonly Sown[] = [
   { at: [6, -174], size: [14, 14], soft: 5, grass: 0.7, thick: 1, flowers: { daisy: 0.8, buttercup: 0.3 } },
   // The clearing of the clocks: turf, and nothing in it but them (clocks.ts).
   GLADE_TURF, GLADE_CLOCKS,
+  // Up the hill it is a wood too; and in one place there is a slit in it, and through that one sees the ox, and knows where one is going.
+  { at: [-96, -196], size: 6.5, along: [[-103, -187], [-101, -190], [-93, -203], [-86, -216], [-78, -223]], soft: 1.5, grass: 9.4, thick: 1, damp: 0.6, flowers: 0.35 },
+  { at: [-60, -214], size: 3.4, along: [[-86, -213], [-60, -214.5], [-34, -213]], soft: 1.4, grass: 1.1, thick: 0.9 },
   // In the tunnel it stands so close and so high that the blades meet over him.
   { at: [-20, -152], size: 7, along: TUNNEL.points.slice(0, 6).map((q): [number, number] => [q[0], q[1]]), soft: 1.5, grass: 9.6, thick: 1, damp: 0.6, flowers: 0.4 },
   // Where flowers stand as tall as lamp posts.
