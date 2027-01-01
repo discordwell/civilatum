@@ -16,6 +16,7 @@ function play(skill: Skill): void {
   const s: State = create(w, { seed: Number(seed), ride: 'wheel' }), r = (s.game = game.begin(s, w, 0)) as Rules, me = hands(skill, Number(seed)), says: string[] = [], began = performance.now()
   let [falls, was, end, lost] = [0, '', 0, 0]
   const helped = new Set<string>()
+  let was3 = s.ride.at
   const tells = (what: string): void => { says.push(`${clock(s.tick)} ${what}`); if (v) console.log(`${skill} ${clock(s.tick)} ${what} at ${s.ride.at.map(Math.round)}`) }
   for (; s.tick < MOST && !end; ) {
     const gave = me.gave.length, keys = game.input!(r, s, w, me(r, s, w))
@@ -25,7 +26,8 @@ function play(skill: Skill): void {
     const id = me.gave.length > gave ? me.gave.at(-1)! : null, b = id && bellsOf(w).find((a) => a.bell.id === id)?.bell
     if (b) { helped.add(id); s.fall = null; s.rail = null; Object.assign(s.ride, { at: stand(w, s, b), v: 0, vy: 0, air: 0, lean: 0, leanV: 0 }) }
     if (s.fall?.tick === s.tick) falls++
-    if (s.lost === s.tick) lost++
+    if (s.lost === s.tick) { lost++; if (v) console.log(`${skill} ${clock(s.tick)} set back, from ${was3.map(Math.round)}`) }
+    was3 = s.ride.at
     for (const m of s.moments) if (m.tick === s.tick) {
       if (m.kind === 'out') tells('is out in the sun')
       if (m.kind === 'bell' && r.struck?.tick === s.tick && r.struck.first) tells(`bell ${m.what} (${r.bells.length})`)
