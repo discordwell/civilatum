@@ -93,7 +93,7 @@ function hops(me: LiftMe, s: State, w: World): void {
 /** Any water will do that is deeper than he is high (the lead, 2027-01-01; a stranger had tried six): so near it has to be, in metres, and so much lower or higher. So near to his own door he goes home. */
 const WATER = { deep: 1.15, near: [2.5, 4.5, 6.5, 8.5], low: 12, high: 2, looks: 6, door: 16 } as const
 function deepNear(w: World, from: V3): V3 | null {
-  const deep = (x: number, z: number): number | null => { const y = waterAt(w, x, z, from[1]); return y !== null && y - (w.solid.under(x, y + 0.2, z)?.y ?? -1e3) > WATER.deep ? y : null }
+  const deep = (x: number, z: number): number | null => { const y = waterAt(w, x, z, from[1]); return y !== null && y - (w.solid.under(x, y + 3, z)?.y ?? y) > WATER.deep ? y : null }
   for (const r of WATER.near) for (let k = 0; k < 12; k++) {
     const x = from[0] + Math.cos(k * 0.5236) * r, z = from[2] + Math.sin(k * 0.5236) * r, y = deep(x, z)
     if (y === null || y > from[1] + WATER.high || y < from[1] - WATER.low || [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]].some(([a, b]) => deep(x + a!, z + b!) === null)) continue
