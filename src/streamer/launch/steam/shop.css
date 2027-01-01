@@ -656,11 +656,13 @@
   font-weight: 800;
   letter-spacing: -.045em;
 }
+/* Each a layer of its own: while forty of them flew in, all of them were painted anew for every picture. */
 .st-lies {
   position: absolute;
   left: 0;
   top: 0;
   transform-origin: 40% 50%;
+  will-change: transform;
 }
 .st-card {
   display: flex;
@@ -817,9 +819,11 @@
   position: absolute;
   left: 800px;
   top: 560px;
-  width: 4000px;
-  height: 4000px;
-  margin: -2000px;
+  /* Small, and made large (Last.tsx): it is turned in every picture. */
+  width: 1000px;
+  height: 1000px;
+  margin: -500px;
+  will-change: transform;
   background: radial-gradient(circle, #ffe98a 0 9%, transparent 34%), repeating-conic-gradient(#ffc12b 0 7.5deg, #ffa91a 7.5deg 15deg);
 }
 .st-sellers {
@@ -875,6 +879,7 @@
   overflow: visible;
 }
 .st-sum {
+  will-change: transform;
   position: absolute;
   z-index: 103;
   left: 868px;

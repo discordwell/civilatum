@@ -82,13 +82,14 @@ const lies = (i: number): readonly [number, number, number] => {
   return [-110 + dice(12.99) * 1290, 268 + dice(78.23) * 590, (dice(37.7) - 0.5) * 8]
 }
 
-/** They lie over everything, and nothing of the window holds them back. */
+/** They lie over everything, and nothing of the window holds them back. All of them are there before the first one is seen: with each that was put in, the browser asked anew how all of the desk looks (desk.css and others say
+ * `:has`), 17 ms a picture. */
 export function Reviews({ t, dark }: { t: number; dark: number }) {
-  if (t < launch.rolls || t >= launch.slam + 0.7) return null
+  if (t < launch.mom + 1 || t >= launch.slam + 0.7) return null
   // When it comes down across everything they are swept off.
   const swept = progress(t, launch.slam, 0.6) ** 2
   return <div style={dark ? { filter: `brightness(${1 - 0.8 * dark})` } : undefined}>{REVIEWS.map((r, i) => {
     const at = COMES[i]!, [x, y, turn] = lies(i), u = pop(progress(t, at, 0.34))
-    return t < at ? null : <div key={i} className="st-lies" style={{ transform: `translate(${x + swept * (x - 500) * 2}px, ${y + (1 - u) * 520 + swept * 1100}px) rotate(${turn + (1 - u) * 5 + swept * turn * 12}deg)` }}><Card r={r} loud={i === LOUD}/></div>
+    return <div key={i} className="st-lies" style={{ visibility: t < at ? 'hidden' : undefined, transform: `translate(${x + swept * (x - 500) * 2}px, ${y + (1 - u) * 520 + swept * 1100}px) rotate(${turn + (1 - u) * 5 + swept * turn * 12}deg)` }}><Card r={r} loud={i === LOUD}/></div>
   })}</div>
 }

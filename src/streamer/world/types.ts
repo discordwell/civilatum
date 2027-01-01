@@ -1267,7 +1267,7 @@ export interface Look {
   beam?: Beam | null
   /** Everybody else's, five at most; where two meet it is no brighter. Written by games/coneRally, read by draw/. */
   beams?: readonly Beam[]
-  /** Very many of one thing, as `Actor.copies` has them, that belong to nobody on the map. Written by launch/island. */
+  /** Very many of one thing, as `Actor.copies` has them, that belong to nobody on the map. Written by launch/steam/slop. */
   many?: readonly Many[]
   /** The greatest moment there is, 0 to 1: more light on the film, its colours full, a glow round all that is bright. Written by launch/island. */
   blaze?: number
