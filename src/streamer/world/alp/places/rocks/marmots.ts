@@ -7,9 +7,9 @@ import { brought } from '../../../isle/lift'
 import { smoke } from '../../../isle/pocket/smoke'
 import { say } from '../../../ride/moments'
 import { wrap } from '../../../ride/tuning'
-import type { Body, Site, State } from '../../../types'
+import type { Body, Prop, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
-import { CLODS } from '../garden/litter'
+import { crumb, crumbly } from '../alp/forms'
 import { MOUND, RUNS } from './plan'
 import { lumps, skin } from './skin'
 
@@ -64,6 +64,17 @@ const standsOn = (it: Heap, x: number, z: number): number => {
   const [dx, dz] = [x - it.x, z - it.z], [c, d] = [Math.cos(it.yaw), Math.sin(it.yaw)], p: V3 = [dx * c - dz * d, 0, dx * d + dz * c], a = Math.atan2(p[2], p[0]), far = Math.hypot(dx, dz), [out, door] = [reach(it.r, it.seed, a), doorAt(it, a)]
   return far > out ? 0 : Math.max(0, thickAt(it, p, a, Math.min(1, (out - far) / (out - door))))
 }
+/** A handful of what has rolled down, of the earth of the heap. (The clods of the garden had lain here: their earth is red, and from two wheels away they were berries.) */
+const CRUMBS = [0, 1, 2, 3].map((n): Prop => {
+  const draw = (many: number) => (s: Sink): void => {
+    for (let i = 0; i < many; i++) {
+      // The largest first: they are all one sees from afar.
+      const own = n * 40 + i, k = i < 2 ? 0.1 + 0.09 * dice(own) : crumbly(own), a = i * 2.4 + n, q = i ? 0.25 + 0.85 * dice(own + 2) : 0
+      crumb(s, turned([Math.cos(a) * q, k * 0.45, Math.sin(a) * q], a * 3, dice(own + 4) * 3), [k * (1 + 0.3 * dice(own + 5)), k * (0.75 + 0.25 * dice(own + 6)), k], own, [EARTH, PALE])
+    }
+  }
+  return { id: `rocks.clods ${n}`, draw: draw(13), far: draw(4), plain: 16, seen: 70 }
+})
 const heap = (site: Site, it: Heap): void => {
   const { x, z, yaw, r, high, hole, seed } = it, [n, m] = [72, 30], points: V3[] = [], [c, d] = [Math.cos(yaw), Math.sin(yaw)]
   /** So high over the ground there: `a` and `far` from its middle. */
@@ -82,7 +93,7 @@ const heap = (site: Site, it: Heap): void => {
   // What has rolled down lies at its hem, half in the grass, and a few of them have got farther.
   for (let i = 0, many = Math.round(r * 15); i < many; i++) {
     const a = ((i + 0.8 * site.dice()) / many) * Math.PI * 2, off = i % 4 ? 0.2 - 0.75 * site.dice() : 0.3 + 1.5 * site.dice() ** 2, [px, y, pz] = on(a, reach(r, seed, a) + off, () => 0)
-    site.put(CLODS[i % 4]!, px, pz, { y: y - 0.06, abs: true, yaw: site.dice() * 6.28, size: (i % 4 ? 0.24 : 0.18) + 0.3 * site.dice() ** 2 })
+    site.put(CRUMBS[i % 4]!, px, pz, { y: y - 0.02, abs: true, yaw: site.dice() * 6.28, size: 0.7 + 0.5 * site.dice() })
   }
 }
 /** A grown one as it stands, and a hand's breadth, in metres: so deep down all of it is gone. */
@@ -210,6 +221,6 @@ function clods(sink: Sink, f: Frame, now: number): void {
   for (let n = Math.floor(now / CLOD.each), i = n; i > n - CLOD.flies / CLOD.each; i--) {
     const t = now - i * CLOD.each, q = (k: number): number => dice(i * 7 + k), v = 3.4 + 2.6 * q(1), side = (q(2) - 0.5) * 2.6, r = 0.1 + 0.16 * q(3) ** 2, back = 1.3 + v * t, y = 0.9 + (3.4 + 2.2 * q(4)) * t - 6.5 * t * t
     if (y < -0.5) continue
-    ball(sink, turned([f.o[0] - f.x[0] * back + f.z[0] * side * (0.2 + t), f.o[1] + y, f.o[2] - f.x[2] * back + f.z[2] * side * (0.2 + t)], i + t * 5, t * 6), [r * 1.2, r * 0.8, r], i % 3 ? EARTH : PALE, ALP.soil, 6)
+    crumb(sink, turned([f.o[0] - f.x[0] * back + f.z[0] * side * (0.2 + t), f.o[1] + y, f.o[2] - f.x[2] * back + f.z[2] * side * (0.2 + t)], i + t * 5, t * 6), [r * 1.2, r * 0.8, r], i % 40, [EARTH, PALE])
   }
 }

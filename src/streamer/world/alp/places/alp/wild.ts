@@ -5,7 +5,7 @@ import type { Prop, Site } from '../../../types'
 import { BEE } from '../../folk/insects'
 import { looking, Pen, sizedBy } from '../../folk/pen'
 import { ALP } from '../../stuff'
-import { GREY, limb, lumps, net, rock } from './forms'
+import { crumb, crumbly, GREY, limb, lumps, net, rock } from './forms'
 import { SHOE } from './made'
 import { on } from './on'
 
@@ -25,23 +25,28 @@ export function strip(s: Sink, points: readonly V3[], wide: (v: number) => numbe
 
 // ---- a mole has been here
 
-const HEAP: RGB = [0.37, 0.265, 0.18], CRUMB: RGB = [0.47, 0.35, 0.245]
+const HEAP: RGB = [0.43, 0.32, 0.225], CRUMB: RGB = [0.62, 0.49, 0.36]
+const CRUMBS = 340
 /** How high a mole hill is, so far from its middle: 1 there. */
 const heaped = (d: number, seed: number, a: number): number => Math.max(0, 1 - (d * (1 + 0.1 * Math.sin(a * 3 + seed))) ** 2) ** 0.75
-function hill(s: Sink, r: number, high: number, seed: number, fine: boolean): void {
-  net(s, fine ? 26 : 9, fine ? 12 : 3, (u, v) => {
+function hill(s: Sink, r: number, high: number, seed: number, how: 'near' | 'between' | 'far'): void {
+  const fine = how === 'near', bare = how === 'far'
+  net(s, fine ? 56 : bare ? 9 : 18, fine ? 24 : bare ? 3 : 7, (u, v) => {
     const a = -u * TAU, d = v * 1.02, k = r * d * (1 + 0.08 * hills(a * 1.6, seed, 51))
-    const p: V3 = [Math.cos(a) * k, high * heaped(d, seed, a), Math.sin(a) * k], rough = fine ? 0.16 * lumps(p, 0.55, seed) + 0.09 * lumps(p, 0.2, seed + 3) : 0
+    const p: V3 = [Math.cos(a) * k, high * heaped(d, seed, a), Math.sin(a) * k], rough = bare ? 0 : 0.15 * lumps(p, 0.55, seed) + (fine ? 0.19 * (0.35 - Math.abs(lumps(p, 0.34, seed + 3))) : 0)
     return [p[0], p[1] + rough * (1 - rise(0.85, 1, d)) - 0.14, p[2]]
   }, { round: true, stuff: ALP.soil, colour: (_u, v, p) => mul(mix3(HEAP, CRUMB, 0.5 + 0.5 * lumps(p, 0.3, seed)), 1.1 - 0.25 * v) as RGB })
   // Freshly dug it is nothing but crumbs, the large ones rolled down to its foot.
-  if (fine) for (let i = 0; i < 190; i++) {
-    const u = Math.sqrt((i + 0.5) / 190), a = i * 2.39996 + 0.5 * dice(seed + i), d = r * 1.12 * u, k = (0.1 + 0.2 * dice(seed + i * 7) ** 2) * (0.8 + 0.6 * u)
-    rock(s, turned([Math.cos(a) * d, high * heaped(Math.min(1, d / r), seed, a) + 0.1 * lumps([Math.cos(a) * d, 0, Math.sin(a) * d], 0.6, seed) - 0.12 + k * 0.45, Math.sin(a) * d], a, dice(i) * 3), [k * 1.25, k * 0.9, k], seed + i, { net: [6, 4], stuff: ALP.soil, faces: 4, base: mix3(HEAP, CRUMB, dice(seed + i * 11)) })
+  // (Worn round and nearly of one size, as they had been, they were potatoes.)
+  if (!bare) for (let i = 0; i < CRUMBS; i++) {
+    // (From some way off one sees the large ones only.)
+    if (!fine && crumbly(seed + i) < 0.09) continue
+    const u = Math.sqrt((i + 0.5) / CRUMBS), a = i * 2.39996 + 0.9 * dice(seed + i), d = r * 1.16 * u, k = crumbly(seed + i) * (0.75 + 0.65 * u), p: V3 = [Math.cos(a) * d, 0, Math.sin(a) * d]
+    crumb(s, turned([p[0], high * heaped(Math.min(1, d / r), seed, a) + 0.1 * lumps(p, 0.6, seed) - 0.12 + k * 0.5, p[2]], a * 3, dice(i) * 3), [k * (1 + 0.3 * dice(i + 5)), k * (0.75 + 0.25 * dice(i + 9)), k], seed * 31 + i, [HEAP, CRUMB], !fine)
   }
 }
 export const HILLS: readonly Prop[] = [[2.3, 1.55], [1.8, 1.15], [2.8, 1.35]].map(([r, h], i) => ({
-  id: `alp.molehill.${i}`, floor: 'dirt', draw: (s) => hill(s, r!, h!, 5 + i * 9, true), far: (s) => hill(s, r!, h!, 5 + i * 9, false), solid: (s) => hill(s, r!, h!, 5 + i * 9, false),
+  id: `alp.molehill.${i}`, floor: 'dirt', plain: 17, draw: (s) => hill(s, r!, h!, 5 + i * 9, 'near'), between: { upto: 60, draw: (s) => hill(s, r!, h!, 5 + i * 9, 'between') }, far: (s) => hill(s, r!, h!, 5 + i * 9, 'far'), solid: (s) => hill(s, r!, h!, 5 + i * 9, 'far'),
 }))
 
 // ---- mushrooms
