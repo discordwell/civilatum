@@ -1,5 +1,5 @@
 // What the meadow takes of our own time, in Node, with a card that does nothing: node node_modules/tsx/dist/cli.mjs src/streamer/world/draw/alp/meadow.check.ts [level]
-// He rides the round for forty seconds at ten metres a second, sixty pictures a second, and looks where he goes. For each quality: milliseconds of a picture in which it is looked at anew what grows in it, how many of those there are in a second, and the triangles.
+// He rides the round for forty seconds at ten metres a second, sixty pictures a second, and looks where he goes. For each quality: milliseconds of a picture in which it is looked at anew what grows in it, how many of those there are in a second, and the triangles; and those once more all the way round, every eight metres, and where they are the most.
 import { alp } from '../../alp/map'
 import { buildNow } from '../../land/build'
 import { heightAt } from '../../solid'
@@ -32,6 +32,16 @@ for (const level of process.argv[2] ? [Number(process.argv[2])] : [0, 1, 2, 3]) 
     took.push(performance.now() - t)
     many.push(cost.triangles)
   }
+  // All of it, with everything sown that is in the picture.
+  const round: { at: number; n: number }[] = []
+  for (let at = 0; at < far.at(-1)! - 7; at += 8) {
+    const [a, b] = [along(at), along(at + 6)], cost = { triangles: 0, calls: 0 }
+    const view = viewOf({ at: [a[0], a[1] + 1.6, a[2]], aim: [b[0], b[1] + 2.4, b[2]], up: [0, 1, 0], wide: 0.95 } as never, 16 / 9)
+    it.shade(w, () => {}, view, [0.7, 0.3, 0.6], level, cover, cost, true)
+    it.draw(w, () => {}, view, level, cover, cost, () => {})
+    round.push({ at, n: cost.triangles })
+  }
+  const worst = round.reduce((a, b) => (b.n > a.n ? b : a))
   const sorted = [...took].sort((a, b) => a - b), at = (u: number): string => sorted[Math.floor((sorted.length - 1) * u)]!.toFixed(2)
-  console.log(`quality ${level}: made in ${loaded.toFixed(0)} ms; a picture half of them ${at(0.5)} ms, 9 of 10 ${at(0.9)}, 99 of 100 ${at(0.99)}, the longest ${at(1)}, over 3 ms ${took.filter((v) => v > 3).length} of ${took.length}; triangles ${Math.round(Math.min(...many) / 1000)}k to ${Math.round(Math.max(...many) / 1000)}k, mean ${Math.round(many.reduce((a, b) => a + b) / many.length / 1000)}k`)
+  console.log(`quality ${level}: made in ${loaded.toFixed(0)} ms; a picture half of them ${at(0.5)} ms, 9 of 10 ${at(0.9)}, 99 of 100 ${at(0.99)}, the longest ${at(1)}, over 3 ms ${took.filter((v) => v > 3).length} of ${took.length}; triangles ${Math.round(Math.min(...many) / 1000)}k to ${Math.round(Math.max(...many) / 1000)}k, mean ${Math.round(many.reduce((a, b) => a + b) / many.length / 1000)}k; round the alp mean ${Math.round(round.reduce((a, b) => a + b.n, 0) / round.length / 1000)}k, most ${Math.round(worst.n / 1000)}k at ${worst.at} m`)
 }
