@@ -1,7 +1,7 @@
 import { add, dice, lerp, mix3, mul, turned, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills, rise } from '../../../land/noise'
 import { say } from '../../../ride/moments'
-import type { Site } from '../../../types'
+import { STUFF, type Site } from '../../../types'
 import { trodden } from '../../foot'
 import { ALP } from '../../stuff'
 import { near, type Track } from '../../path'
@@ -115,13 +115,16 @@ export function plank(site: Site, middle: number, long: number, n: number): void
 /** A gutter hewn out of half a log and let into the path, so that what comes from the spring goes over it and not down it. */
 export function gutter(site: Site, s0: number, slant: number, n: number): void {
   const half = 6.6, points = [0, 1, 2, 3, 4, 5, 6].map((i) => on(site, s0 + slant * (i / 6 - 0.5), (i / 6 - 0.5) * 2 * half))
-  const deep = 0.42, wide = 1.05
-  site.draw((s) => net(s, 14, 18, (u, v) => {
-    const t = Math.min(5.999, v * 6), i = Math.floor(t), k = t - i, a = points[i]!.at, b = points[i + 1]!.at, o = mix3(a, b, k), yaw = points[i]!.yaw
-    // Across it: the log's own round, its two lips, the hollow between them.
-    const q = u * 2 - 1, e = Math.abs(q), h = e > 0.62 ? 0.16 * Math.sqrt(Math.max(0, 1 - ((e - 0.8) / 0.2) ** 2)) + 0.02 : -deep * Math.sqrt(Math.max(0, 1 - (e / 0.62) ** 2)) + 0.05
-    return [o[0] + Math.cos(yaw) * q * wide, o[1] + h + 0.02 * hills(v * 30, u * 5, n), o[2] - Math.sin(yaw) * q * wide]
-  }, { stuff: ALP.beam, colour: (u) => (Math.abs(u * 2 - 1) < 0.6 ? DARK : GREY) }), { solid: true, floor: 'wood', seen: 120 })
+  // All of it lies over the ground, the hollow too: that had been below the path, which one saw between its two lips, and they were two thin bars that somebody had left lying there (an art director, 2027-01-01).
+  const wide = 1.05, LIP = 0.22, WET: RGB = [0.2, 0.165, 0.125], BARK: RGB = [0.35, 0.285, 0.22]
+  const across = (e: number): number => (e < 0.5 ? 0.06 + (LIP - 0.06) * (e / 0.5) ** 2.4 : e < 0.7 ? LIP : LIP - 0.36 * ((e - 0.7) / 0.3) ** 1.4)
+  const at = (q: number, v: number, h: number): V3 => {
+    const t = Math.min(5.999, v * 6), i = Math.floor(t), k = t - i, o = mix3(points[i]!.at, points[i + 1]!.at, k), yaw = points[i]!.yaw
+    return [o[0] + Math.cos(yaw) * q * wide, o[1] + h, o[2] - Math.sin(yaw) * q * wide]
+  }
+  site.draw((s) => net(s, 20, 24, (u, v) => { const q = u * 2 - 1; return at(q * (1 + 0.05 * hills(v * 7, q, n)), v, across(Math.abs(q)) + 0.025 * hills(v * 30, u * 5, n)) }, { stuff: ALP.beam, colour: (u, v) => { const e = Math.abs(u * 2 - 1); return e < 0.46 ? WET : e < 0.74 ? mix3(GREY, BARK, 0.35 + 0.3 * hills(v * 9, e, n + 3)) : BARK } }), { solid: true, floor: 'wood', seen: 120 })
+  // And what runs in it.
+  site.draw((s) => net(s, 4, 24, (u, v) => at((u * 2 - 1) * 0.36, v, 0.115 + 0.008 * Math.sin(v * 46 + u * 3)), { stuff: STUFF.water, colour: [0.24, 0.3, 0.28] }), { seen: 60, flat: true })
 }
 /** Where each of them lies, in metres along the round. */
 const AT = { upper: mark(-224, -151) - 1.2, lower: mark(-238, -46) - 1.8, log: mark(-243, -10) - 1.8, first: mark(-244, 61) - 1.6, second: mark(-214, 134) - 1.4, ditch: mark(...DITCH), gutter: 521 } as const
@@ -175,12 +178,13 @@ function bough(site: Site, s0: number): void {
     // Where it has broken off: long splinters, light inside.
     const [p, q] = [line[4]!, line[5]!], way: V3 = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = Math.hypot(...way)
     for (let i = 0; i < 9; i++) { const a = i * 0.7, o = add(q, [Math.sin(a) * 0.5 * (way[2] / l), Math.cos(a) * 0.55, -Math.sin(a) * 0.5 * (way[0] / l)]); timber(s, o, add(o, way, (0.6 + 1.3 * dice(i + 8)) / l), [0.24, 0.03], { seed: 140 + i, wedge: 0.9, segs: 5, rings: 3, stuff: ALP.cut, ends: false }) }
-    // Side branches, dry, with beards of lichen.
+    // Side branches, dry, with beards of lichen. What had hung over the path has been broken off by whoever goes by there: one had gone into his mouth, and one right before the lens into nothing (an art director, 2027-01-01).
+    const [near_, out_] = [at(0, 0, 0), at(0, 4, 0)]
     for (let i = 0; i < 9; i++) {
-      const v = 0.12 + 0.09 * i, t = v * 5, k = Math.floor(t), o = mix3(line[k]!, line[k + 1]!, t - k), side = i % 2 ? 1 : -1, long = 2.6 + 3 * dice(i + 20), a = Math.atan2(way[2], way[0]) + side * (0.8 + 0.5 * dice(i + 30)) + Math.PI
-      const tip: V3 = [o[0] + Math.cos(a) * long, o[1] + (side > 0 ? 0.5 : 1.6) + 1.4 * dice(i + 40), o[2] + Math.sin(a) * long], bow: V3 = [lerp(o[0], tip[0], 0.5), lerp(o[1], tip[1], 0.5) - 0.3, lerp(o[2], tip[2], 0.5)]
-      limb(s, [o, bow, tip], (u) => 0.17 * (1 - 0.8 * u), { seed: 60 + i, segs: 7, rings: 8, colour: barky(60 + i) })
-      for (let j = 0; j < 16; j++) { const u = 0.25 + 0.75 * dice(i * 9 + j), q0 = u < 0.5 ? mix3(o, bow, u * 2) : mix3(bow, tip, u * 2 - 1), w = dice(j + i * 5) * 6, d = 0.35 + 0.8 * dice(j * 3 + i); strip(s, [q0, add(q0, [Math.cos(w) * 0.12, -d * 0.6, Math.sin(w) * 0.12]), add(q0, [Math.cos(w) * 0.05, -d, Math.sin(w) * 0.05])], (n) => 0.05 * (1.1 - n), () => [0.56, 0.62, 0.47], ALP.moss, [Math.sin(w), 0, -Math.cos(w)]) }
+      const v = 0.12 + 0.09 * i, t = v * 5, k = Math.floor(t), o = mix3(line[k]!, line[k + 1]!, t - k), side = i % 2 ? 1 : -1, a = Math.atan2(way[2], way[0]) + side * (0.8 + 0.5 * dice(i + 30)) + Math.PI, stump = Math.cos(a) * (near_[0] - out_[0]) + Math.sin(a) * (near_[2] - out_[2]) > 0, long = stump ? 0.5 + 0.5 * dice(i + 20) : 2.6 + 3 * dice(i + 20)
+      const tip: V3 = [o[0] + Math.cos(a) * long, o[1] + (stump ? 0.25 : (side > 0 ? 0.5 : 1.6) + 1.4 * dice(i + 40)), o[2] + Math.sin(a) * long], bow: V3 = [lerp(o[0], tip[0], 0.5), lerp(o[1], tip[1], 0.5) - (stump ? 0 : 0.3), lerp(o[2], tip[2], 0.5)]
+      limb(s, [o, bow, tip], (u) => 0.17 * (1 - (stump ? 0.35 : 0.8) * u), { seed: 60 + i, segs: 7, rings: 8, colour: barky(60 + i) })
+      for (let j = 0; j < (stump ? 0 : 16); j++) { const u = 0.25 + 0.75 * dice(i * 9 + j), q0 = u < 0.5 ? mix3(o, bow, u * 2) : mix3(bow, tip, u * 2 - 1), w = dice(j + i * 5) * 6, d = 0.35 + 0.8 * dice(j * 3 + i); strip(s, [q0, add(q0, [Math.cos(w) * 0.12, -d * 0.6, Math.sin(w) * 0.12]), add(q0, [Math.cos(w) * 0.05, -d, Math.sin(w) * 0.05])], (n) => 0.05 * (1.1 - n), () => [0.56, 0.62, 0.47], ALP.moss, [Math.sin(w), 0, -Math.cos(w)]) }
     }
     rock(s, turned(at(13.5, 5.8, 0.5), 0.6), [2.1, 1.5, 1.8], 150, { net: [22, 14] })
   }, { seen: 130 })
