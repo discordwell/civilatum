@@ -14,7 +14,7 @@ import { LaunchShow } from './LaunchShow'
 import { hats } from '../world/hats'
 import { useStill } from './still'
 import { asksAt, comesOf, launch, showAt } from './timing'
-import { hurry, prepareShow } from './ready'
+import { hurry, isReady, prepareShow } from './ready'
 import './part.css'
 
 const scenes = ['show', 'site', 'card'] as const
@@ -49,7 +49,9 @@ function Scenes() {
   const [built, isBuilt] = useState(params.has('drawn'))
   useEffect(() => {
     hurry()
+    // The island is enough to begin with: the alp comes while that is seen.
     if (!built) prepareShow().then(() => isBuilt(true), console.error)
+    const look = window.setInterval(() => isReady()?.slop.on.done && (isBuilt(true), window.clearInterval(look)), 100)
     Object.assign(window, { launchAt: (t: number) => { setPlay(false); seek(t) }, launchCost: async () => (await import('./steam/Live')).cost, launchSound: async () => (await import('./tape')).tape() })
   }, [])
   const [name, rename] = useState(params.get('name') || DEFAULT_CHANNEL)
