@@ -74,6 +74,7 @@ uniform highp sampler2D depth;
 uniform sampler2DArray marks;
 uniform vec3 right, up, ahead;
 uniform vec2 size;
+uniform float flits;   // 1: only the mark that it flits, for what does (steady.ts)
 out vec4 color;
 ${LIGHT}
 /** Water: thick in its middle, rags at its edge, and at the end only drops. */
@@ -130,7 +131,7 @@ void shaft(float world){
   vec3 c=tint.rgb/max(max(tint.r,tint.g),max(tint.b,.01));
   color=vec4(packed(c*c*min(1.9,.5+max(tint.r,tint.b)*.7)),min(a,.9));
 }
-void main(){
+void blown_(){
   float world=${NEAR}/max(1.-texture(depth,gl_FragCoord.xy/size).r,1e-6);
   int kind=int(odd*.5+.001); // what is handed from corner to corner is a hair less now and then
   if(kind==WATER) { water(world); return; }
@@ -163,6 +164,13 @@ void main(){
   float through=max(dot(ahead,key),0.);
   vec3 light=glow*sun*(.34+.6*l*l+through*through*(.45+.6*(1.-body)))+shade*(.8+.28*m.y)+lamps*(.7+.4*l);
   color=vec4(packed(lin(tint.rgb)*light),a);
+}
+void main(){
+  blown_();
+  if(flits<.5) return;
+  int kind=int(odd*.5+.001);
+  if(color.a<.1||!(kind==WATER||kind==FLAKE||kind==RAIN||(kind!=SHAFT&&rushes>0.))) discard;
+  color=vec4(0.,0.,0.,.3334);
 }`
 
 const GROUND_VERTEX = `
@@ -323,7 +331,8 @@ export function puffs(gl: GL) {
   }
 
   return {
-    draw(from: Shades, s: State, view: View, screen: Target, cones: readonly Cone[] = []) {
+    /** `flits`: what flies says so in the picture's fourth number (steady.ts). */
+    draw(from: Shades, s: State, view: View, screen: Target, cones: readonly Cone[] = [], flits = false) {
       const fx = fxOf(s), under = shadowNow()
       if (!under && (!fx || (!fx.puffs.length && !fx.ruts.length && !fx.melt.length && !softNow().length && !cones.length && !fx.now && Math.abs(s.ride.v) < WIND.from))) return
       const k = (made ??= make())
@@ -382,8 +391,15 @@ export function puffs(gl: GL) {
         bindTexture(gl, 3, from.sharp.depth)
         k.air.int('nearShade', 3)
         for (const what of ['right', 'up', 'ahead'] as const) gl.uniform3fv(k.air.at(what), view[what])
+        gl.uniform1f(k.air.at('flits'), 0)
         send(k.soft, d, n * SOFT)
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n)
+        if (flits) {
+          gl.uniform1f(k.air.at('flits'), 1)
+          gl.disable(gl.BLEND)
+          gl.colorMask(false, false, false, true)
+          gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n)
+        }
       }
       gl.bindVertexArray(null)
       gl.disable(gl.BLEND)

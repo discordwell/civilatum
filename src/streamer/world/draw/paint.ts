@@ -9,7 +9,7 @@ import type { Piece } from './cuts'
 import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { aside, NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
-import { bindTexture, compiled, drawnWith, floats, firstPictures, isFirm, learns, piecemeal, together, whole, type GL, type Pass } from './gpu'
+import { bindTexture, compiled, drawnWith, floats, firstPictures, isFirm, isSoft, learns, piecemeal, together, whole, type GL, type Pass } from './gpu'
 import { kit, mapped, type Kit, type Programs } from './kit'
 import { rays, type Lens } from './lens'
 import { dusk } from './dusk'
@@ -51,8 +51,8 @@ const EDGE = Number(new URLSearchParams(location.search).get('edge') ?? DEFAULT_
 const GRAIN = 1.6
 /** So many times as many on the alp, by how weak the machine is. */
 const COARSE = [1, 2.4, 3, 5] as const
-/** `&collect=1` in the address: on a page that stands still each picture is as it would be while one plays, and not made of sixteen (steady.ts). */
-const COLLECTS = Number(new URLSearchParams(location.search).get('collect') ?? SIXTEEN)
+/** `&collect=1` in the address: on a page that stands still each picture is as it would be while one plays, and not made of sixteen (steady.ts); or of any other number. */
+const COLLECTS = Number(new URLSearchParams(location.search).get('collect') ?? 0)
 /** How large the picture in the puddles is, of the whole one, at each fineness. */
 const PUDDLE = [0.3, 0.4, 0.5] as const
 
@@ -113,6 +113,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
   if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, tries: () => [], signs: () => [], rests: () => false, share: 0, firsts: [], cost, none: true }
   const gl: GL = maybe
+  /** So many are laid over each other on a page that stands still: without a card nobody waits for sixteen. */
+  const stills = COLLECTS || (isSoft(gl) ? FOUR : SIXTEEN)
   const pace = easing(isFirm(gl)), rush = rushing(), goes = goings()
   /** What stands still and is not there in this picture (Still.there). */
   let gone: readonly Block[] = []
@@ -562,7 +564,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     /** A picture that goes on from the one before, as in a film: that knows most of it already. */
     const goesOn = steadies && !look.waits && k.steady.follows(w, s.tick, view, canvas.width, canvas.height)
     /** So many are drawn for this one: as they pass by, or all of the same. */
-    const many = !steadies ? 1 : look.waits ? COLLECTS : !look.fine ? 1 : goesOn ? FOUR : SIXTEEN, collects = many > 1 && !goesOn
+    const many = !steadies ? 1 : look.waits ? stills : !look.fine ? 1 : goesOn ? FOUR : SIXTEEN, collects = many > 1 && !goesOn
     /** So many points of the canvas are there for each that is drawn: the paint is as fine as the canvas. */
     const finer = steadies ? canvas.height / height : 1
     k.air.turns(steadies ? k.steady.n + 1 : null, finer)
@@ -656,7 +658,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         dressed(k)(p)
       }, cost)
       // Dust, spray, wind, smears: into the light, before the lens looks at it.
-      if (!old) k.puffs.draw(k, s, view, k.screen, conesOf(w, s))
+      if (!old) k.puffs.draw(k, s, view, k.screen, conesOf(w, s), steadies)
       return k.lens.through(k.screen, k.wide.shown.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), eye.soft ?? alp?.opens(Math.abs(s.ride.v), s.tick), !!eye.near && !eye.both)
     }
     if (steadies) {
@@ -669,11 +671,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         // Who moves has done so before the first of them.
         if (!collects) steady.goes(k.goes, k.screen, w, i ? NaN : s.tick, leans, cw, ch, (p, begin) => {
           k.live.went(p.live, begin, cost)
+          const see = planes(leans.vp), px = height / (2 * view.high)
+          k.map!.loose.went(p.copy, begin, see, view.at, px, cost)
+          k.map!.crowds.went(p.copy, begin, see, view.at, px, cost)
           k.skin.went(p.skin, begin, leans, height, cost)
           k.troupe.went(p.toy, begin, cost)
           was('how far they have gone')
         })
-        const last = k.spare.w === width && k.spare.h === height && !i ? k.spare.depth : null
+        const last = k.spare.w === width && k.spare.h === height ? k.spare.depth : null
         if (k.spare.w !== width || k.spare.h !== height) k.spare.begin(width, height)
         steady.opens(k.spare)
         finish(k, set, leans, k.screen, through, him, streaks, width, height, 0, 0, lights, () => steady.told(lights, leans, 6, last, k.goes.color))
@@ -690,29 +695,29 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         gl.uniform3f(prints.at('drawn_'), leans.off![0] / 2, leans.off![1] / 2, collects ? CRISP / 2 : CRISP)
       })
     } else {
-    const through = seenBy(view)
-    k.lens.glows(k.screen, old || style === 'grey' ? 0 : fine, exposure(sky, look))
-    if (set.colours && set.tube) {
-      k.done.begin(width, height)
-      finish(k, set, view, k.screen, through, him, streaks, width, height)
-      k.few.begin(width, height)
-      set.colours.use()
-      bindTexture(gl, 1, k.done.color)
-      set.colours.int('layer', 1)
-      gl.drawArrays(gl.TRIANGLES, 0, 3)
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-      gl.viewport(0, 0, canvas.width, canvas.height)
-      set.tube.use()
-      bindTexture(gl, 1, k.few.color)
-      set.tube.int('layer', 1)
-      gl.uniform1f(set.tube.at('pixel'), pixel)
-      gl.drawArrays(gl.TRIANGLES, 0, 3)
-    } else {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-      finish(k, set, view, k.screen, through, him, streaks, canvas.width, canvas.height)
+      const through = seenBy(view)
+      k.lens.glows(k.screen, old || style === 'grey' ? 0 : fine, exposure(sky, look))
+      if (set.colours && set.tube) {
+        k.done.begin(width, height)
+        finish(k, set, view, k.screen, through, him, streaks, width, height)
+        k.few.begin(width, height)
+        set.colours.use()
+        bindTexture(gl, 1, k.done.color)
+        set.colours.int('layer', 1)
+        gl.drawArrays(gl.TRIANGLES, 0, 3)
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+        gl.viewport(0, 0, canvas.width, canvas.height)
+        set.tube.use()
+        bindTexture(gl, 1, k.few.color)
+        set.tube.int('layer', 1)
+        gl.uniform1f(set.tube.at('pixel'), pixel)
+        gl.drawArrays(gl.TRIANGLES, 0, 3)
+      } else {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+        finish(k, set, view, k.screen, through, him, streaks, canvas.width, canvas.height)
+      }
     }
-    }
-    if (alpish) k.skin.remembers()
+    if (alpish) for (const those of [k.skin, k.map!.loose, k.map!.crowds]) those.remembers()
     if (!steadies) k.steady.forget()
     k.over.lay(view, old ? 0 : 1, k.screen.color, canvas.width, canvas.height)
     const css = canvas.clientWidth || canvas.width

@@ -7,6 +7,7 @@ import { AFAR, coloursOf, COARSER, FIGURES, MOST_PAINTS, SAID, sculpt, type Figu
 import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Herd } from '../types'
 import { sees, SHARP, type Planes, type View } from './eye'
+import { slackOf, type Begin } from './goes'
 import { bindTexture, openTexture, pass, type GL, type Pass } from './gpu'
 import { lean } from './lean'
 import { spare } from './spare'
@@ -35,8 +36,8 @@ const SHADE = 140
 const MISSED = 7, FIRST = 90, FEW = 3
 /** The slot for the picture of bones, and the wool's. */
 const RIG = 9, YARN = 8
-/** Whoever is farther than so many metres from where he was has not gone there. In the picture of how far everybody has gone (goes.ts) he is swollen by so much, in metres, and what lies so near him in it is his too. */
-const LEAPS = 3, WENT = { swells: 0.02, slack: 0.2 }
+/** Whoever is farther than so many metres from where he was has not gone there. In the picture of how far everybody has gone (goes.ts) he is swollen by so much, in metres. */
+const LEAPS = 3, SWOLLEN = 0.02
 /** So many of one kind side by side are sent to the card by themselves. */
 const CROWD = 24
 
@@ -309,16 +310,19 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       }
     },
     /** Whoever one sees, as he is, with how he was (goes.ts). */
-    went(p: Pass, begin: (p: Pass, slack: number) => void, cost: Counted): void {
+    went(p: Pass, begin: Begin, cost: Counted): void {
       const those = bands.filter((b) => b.seen)
       if (!those.length || !other) return
-      begin(p, WENT.slack)
-      gl.uniform1f(p.at('swells_'), WENT.swells)
+      begin(p, slackOf(SWOLLEN, 1))
+      gl.uniform1f(p.at('swells_'), SWOLLEN)
       bindTexture(gl, RIG, picture)
       bindTexture(gl, RIG + 1, other)
       p.int('rig', RIG)
       p.int('rig0', RIG + 1)
-      for (const b of those) draw(p, b, b.level >= LEAN ? b.level : b.it.afar ? AFAR : 0, cost)
+      for (const b of those) {
+        gl.uniform2f(p.at('slack'), ...slackOf(SWOLLEN, b.it.reach * 0.4))
+        draw(p, b, b.level >= LEAN ? b.level : b.it.afar ? AFAR : 0, cost)
+      }
     },
     dispose(): void {
       for (const own of nets) own?.forEach((n) => n?.drop())

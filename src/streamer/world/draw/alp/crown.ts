@@ -223,7 +223,7 @@ void main(){
 #endif
 #else
   // Never thinner than half a pixel.
-  if(tint.a<.2) P+=norm*max(sizes.z*length(P-eye)*.42-.05,0.);
+  if(tint.a<.2) P+=norm*max(DRAWN*length(P-eye)*.42-.05,0.);
   P_a=vec4(P,tint.a);
   gone_=0.;
   // A thin branch that would lie before him is not there while it does.

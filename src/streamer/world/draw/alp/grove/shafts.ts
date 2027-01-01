@@ -113,7 +113,7 @@ void main(){
   vec3 P=shaft.xyz+to*h+a*q.x+b*q.y+vec3(0.,.25*sin(t*.5+r.w*20.),0.);
   vec3 way=P-eye;
   float far=length(way), into=max(dot(way/far,to),0.);
-  float size=.018+.035*r.w*r.w, px=sizes.z*far*1.2;
+  float size=.018+.035*r.w*r.w, px=DRAWN*far*1.2;
   // One that turns its flat side to the sun flashes.
   float flash=pow(.5+.5*sin(t*(.9+2.*r.z)+r.x*40.),14.);
   float seen=(.16+.9*flash)*(.5+1.4*into*into*into)*(1.-smoothstep(.6,1.,length(q)/shaft.w))*smoothstep(1.2,3.,far)*(1.-smoothstep(50.,80.,far));

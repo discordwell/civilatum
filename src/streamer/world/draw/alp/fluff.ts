@@ -82,7 +82,7 @@ void main(){
   vec3 c=m<.5?lin(vec3(.42,.33,.2)):m<1.2?lin(vec3(.72,.68,.55)):lin(vec3(.86,.86,.84));
   // Silk: the light goes along it and through it, and against the sun it burns.
   vec3 lit=c*(glow*S_g*(m<.5?.4:.34+2.1*i2*i2)+shade*.85);
-  color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
+  color=vec4(packed(hazy(lit,far,way,P.y)),SWAYS);
 }`
 
 /** One parachute: a seed, a thread, a crown of hairs. */
