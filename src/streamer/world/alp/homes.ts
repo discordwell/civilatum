@@ -121,7 +121,7 @@ export function welcomes(site: Site): void {
     // The sun is on the two of them.
     lights: (_me, s): Cone[] => (world ? those(world, s) : []).flatMap(({ a, t }) => {
       const k = Math.min(1, t * 1.6, (FEAST + 0.6 - t) * 1.1), home = k > 0 && goalOf(world!, a.lift, s)
-      return home ? [{ at: home, r: 3.4 + (a.lift.reach ?? 1) * 0.5, high: 15, hue: [2.6 * k, 2 * k, 1.2 * k], air: 0.34 * k }] : []
+      return home ? [{ at: home, r: 3.4 + (a.lift.reach ?? 1) * 0.5, high: 15, hue: [2.6 * k, 2 * k, 1.2 * k], air: 0.34 * k, sunny: true }] : []
     }),
     draw(me, sink, s, shot, w) {
       for (const { a, t } of those(w, s)) {

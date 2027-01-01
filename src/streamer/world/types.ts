@@ -1386,6 +1386,8 @@ export interface Cone {
   air: number
   flash?: number
   rises?: boolean
+  /** It is the sun's: one sees it before what is dark, and nothing of it before the sky. */
+  sunny?: boolean
   wick?: readonly [x: number, y: number, z: number, strength: number]
 }
 export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }

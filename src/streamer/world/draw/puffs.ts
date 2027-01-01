@@ -126,6 +126,8 @@ void shaft(float world){
   // Its edge is that of a lamp and not that of smoke, and nothing drifts in it: with dust it looked like fog.
   float a=body*smoothstep(0.,.8,body)*mix(.45,1.,up)*smoothstep(0.,.1,up)*(1.-smoothstep(.85,1.,up));
   a*=tint.a*clamp((world-deep)/(big*1.6)+.5,0.,1.)*smoothstep(1.5,5.,deep);
+  // The sun's own: over the bridge it had stood before the blue sky as a grey column with an edge (2027-01-01).
+  if(odd>float(SHAFT)*2.+.1) a*=1.-.94*smoothstep(70.,320.,world);
   if(a<.004) discard;
   // Its own colour, deeper than on what it falls on: laid over a bright place a pale one is only a veil.
   vec3 c=tint.rgb/max(max(tint.r,tint.g),max(tint.b,.01));
@@ -268,11 +270,11 @@ export function puffs(gl: GL) {
       d.set([at[0]!, at[1]!, at[2]!, size, c[0]!, c[1]!, c[2]!, thick, way[0]!, way[1]!, way[2]!, odd], n++ * SOFT)
     }
     // Light in the air is behind all that floats in it.
-    for (const { at: [x, y, z], r, high, hue, air, rises } of cones) {
+    for (const { at: [x, y, z], r, high, hue, air, rises, sunny } of cones) {
       const mid = [x, y + high / 2, z], k = far(mid), clear = k < his - 0.5 ? Math.min(1, Math.max(0, beside(mid, k) - r * 0.6)) : 1
       // From near by one sees the thing itself and its stars, and there it would be a smudge on the sky; far off it is all one sees.
       const thin = rises ? Math.min(1, Math.max(0.28, (k - 5) / 24)) : 1
-      if (air * clear > 0.02) put(mid, r * (rises ? 1.5 : 1.12), hue, air * clear * thin, [0, high / 2, 0], KIND.shaft + (rises ? 1 : 0))
+      if (air * clear > 0.02) put(mid, r * (rises ? 1.5 : 1.12), hue, air * clear * thin, [0, high / 2, 0], KIND.shaft + (rises ? 1 : sunny ? 0.25 : 0))
     }
     const list = [...fx.puffs, ...(dry ? softNow().filter((p) => p.kind !== 'water') : softNow())].map((p) => [far(p.at), p] as const).filter(([k]) => k > 0.4).sort((a, b) => b[0] - a[0])
     for (const [k, p] of list) {
