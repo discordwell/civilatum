@@ -37,6 +37,8 @@ const OUT = 0.78, HIGH = 2.05
 const SETS = 40, HALF = 34, HANGS = 104, SNAPS = 22
 /** Metres a tick, across. */
 const RUNS = 0.085
+/** So far into the second hole its head goes: until one sees nothing of it. */
+const IN = 1.9
 
 const away = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 /** A line with its length: `at` so many metres from where it leaves the first hole, less than nothing inside. */
@@ -76,7 +78,7 @@ export function weasel(site: Site, id: string, holes: readonly { at: V3; yaw: nu
   const others = (...not: number[]): number[] => holes.map((_, i) => i).filter((i) => !not.includes(i))
   const pick = (s: State, from: readonly number[]): number => from[Math.floor(roll(s) * from.length)] ?? 0
   /** Ticks it takes across. */
-  const across = (a: number, b: number): number => Math.round((over(a, b).long - 4 + 1 - OUT) / RUNS)
+  const across = (a: number, b: number): number => Math.round((over(a, b).long - 4 + IN - OUT) / RUNS)
 
   function begins(me: Den, does: Does, a: number, s: State, lasts: number): void {
     Object.assign(me, { does, a, since: s.tick, lasts, nose: outOf[a], tips: 0, side: roll(s) < 0.5 ? 1 : -1 })
@@ -96,7 +98,7 @@ export function weasel(site: Site, id: string, holes: readonly { at: V3; yaw: nu
   function goes(me: Den, t: number): { line: Line; head: number; long: number; runs: number; sags: number } {
     const left = me.lasts - t
     if (me.does === 'bridges') {
-      const line = over(me.a, me.b), far = line.long - 4 + 1, half = (far + OUT) / 2, first = Math.round((half - OUT) / RUNS), u = t - SETS
+      const line = over(me.a, me.b), far = line.long - 4 + IN, half = (far + OUT) / 2, first = Math.round((half - OUT) / RUNS), u = t - SETS
       let head = OUT * smooth(t / 7), runs = 0
       if (u > 0) { head = OUT + (half - OUT) * smooth(u / first) ; runs = u < first ? 1 : 0 }
       if (u > first + HALF) { const k = (u - first - HALF) / (across(me.a, me.b) - first); head = half + (far - half) * smooth(k); runs = k < 1 ? 1 : 0 }
@@ -120,7 +122,7 @@ export function weasel(site: Site, id: string, holes: readonly { at: V3; yaw: nu
     const him = add(s.fall?.him.at ?? s.ride.at, [0, 2.6, 0]), h = holes[me.a]!.at, o = outOf[me.a]!, beside: V3 = [-o[2] * me.side, 0.05, o[0] * me.side]
     if (me.told && s.tick > me.told + 7 && s.tick < me.told + 58) return holes[me.voice]!.at
     if (me.does === 'bridges') {
-      const u = t - SETS, first = Math.round(((over(me.a, me.b).long - 3 + OUT) / 2 - OUT) / RUNS)
+      const u = t - SETS, first = Math.round(((over(me.a, me.b).long - 4 + IN + OUT) / 2 - OUT) / RUNS)
       return t < 10 ? null : t < 24 ? him : u < first ? (t < SETS ? holes[me.b]!.at : null) : u < first + HALF ? him : null
     }
     return t < 5 ? null : t < 16 ? add(h, add(o, beside, 1.2), 5) : t < 28 ? add(h, add(o, beside, -1.2), 5) : him
