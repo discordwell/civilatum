@@ -26,13 +26,13 @@ export const LEVEL: Record<'rolls' | Way, Required<Stand>> = {
 /** Down a hill it goes along with the slope by so much of it, and is higher for that. */
 export const SLOPES = { down: 0.2 } as const
 /** Uphill the hill itself is the horizon. It lies at least so far from the top of the picture, and for that the lens goes down, no lower over his heart than `low`: he stays where he is in the picture, and there is the crest and the sky over it. */
-export const SKY = { top: 0.28, low: -1.2 } as const
+export const SKY = { top: 0.31, low: -1.5 } as const
 /** How high over his heart it has to be for that: `line` is how steep up one looks at the edge of the land (skyline), `back` how far from him it is, `t` half of how high the picture is a metre off; his eyes lie at `eyes` in it. */
 export const underSky = (line: number, back: number, t: number, eyes: number): number => HIGHEST.eyes + back * Math.tan(clamp(Math.atan((1 - 2 * SKY.top) * t) - line - Math.atan((1 - 2 * eyes) * t), -0.9, 0.9))
 /** Over his heart it is no higher than his eyes and so much more for each metre it is away: from there it looks down by thirteen degrees. Only the ground may lift it farther. */
 export const HIGHEST = { eyes: 0.95, more: 0.13 } as const
 /** Nearer to him, for a clear view, he is larger for a while: by so much at most, or the lens would have to open as it comes. */
-export const CLOSER = 0.15
+export const CLOSER = 0.22
 /** Less of what moves him to and fro across the picture on the island (SWAYS, VIEW.turns in eye.ts). */
 export const QUIET = 0.3
 /** How steep up one looks at the land's own edge against the sky, in radians, from a point and one way: below nought where it falls away. What is nearer than he is does not count. */
@@ -92,6 +92,8 @@ const lasts = new WeakMap<State, { tick: number; eye: Eye }>()
 /** What one saw last, all done. And what one sees now: eye.ts says so at the very end. */
 export const lastLook = (s: State): Eye | undefined => { const l = lasts.get(s); return l && s.tick - l.tick >= 0 && s.tick - l.tick < 9 ? l.eye : undefined }
 export const looks = (s: State, eye: Eye): Eye => (lasts.set(s, { tick: s.tick, eye }), eye)
+/** Nor does it open or close faster than this, in radians a second. */
+const OPENS = { opens: 0.75, closes: 0.5 } as const
 /** What it may hang back by, in radians, and how soon it makes up for more than that, a second: he goes before that. */
 const LAGS = 0.38, CATCHES = 6
 /** Last of all: whoever lent it, it does not turn faster than that, or somebody who only watches gets seasick. `free`: a picture that a game has set up for itself. */
@@ -99,7 +101,8 @@ export function steady(s: State, e: Eye, free: boolean): Eye {
   const was = lasts.get(s), gone = was ? s.tick - was.tick : 0, way = sub(e.aim, e.at)
   if (!was || free || gone < 0 || gone > 30 || Math.hypot(...sub(e.at, was.eye.at)) > Math.max(CUTS[0], CUTS[1] * gone)) return e
   const last = sub(was.eye.aim, was.eye.at), goes = turned(last, way, (TURNS + CATCHES * Math.max(0, apart(last, way) - LAGS)) * (gone / 60))
-  return goes === way ? e : { ...e, aim: [e.at[0] + goes[0], e.at[1] + goes[1], e.at[2] + goes[2]] }
+  const wide = clamp(e.wide, was.eye.wide - OPENS.closes * (gone / 60), was.eye.wide + OPENS.opens * (gone / 60))
+  return goes === way && wide === e.wide ? e : { ...e, wide, aim: [e.at[0] + goes[0], e.at[1] + goes[1], e.at[2] + goes[2]] }
 }
 /** How little one likes a picture of two (isle/pair.ts) here: it looks down at them by more than that, or the horizon is not in the upper half of it. */
 export function tips(e: Eye): number {

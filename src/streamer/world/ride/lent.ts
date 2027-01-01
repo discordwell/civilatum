@@ -163,11 +163,11 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
   let { since, blend, off } = fresh ? { since: 0, blend: 0, off: null as unknown as Apart } : was
   if (!fresh && now?.lens !== (was.on ?? undefined)) {
     const by = (now?.lens ?? was.on)!
-    // Somebody has set him down somewhere else, in the sky or in a room: a cut.
+    // Somebody has set him down somewhere else, in the sky or in a room: a cut. Where the lens stands level it always goes round him: he rides on meanwhile, and the straight way had gone two metres past his nose (2027-01-01).
     const far = Math.hypot(was.last.at[0] - to.at[0], was.last.at[1] - to.at[1], was.last.at[2] - to.at[2])
     blend = calm || far > CUT || (by !== 'game' && by.clear && !open(w, s, was.last, to)) ? 0 : by === 'game' ? (now?.eye.both || was.last.both ? SLOW : GAME) : by.blend && Math.max(SOFT, by.blend, far / PACE)
     since = tick
-    off = { at: sub(was.last.at, to.at), aim: sub(aimed(was.last, heart), aimed(to, heart)), up: sub(was.last.up, to.up), wide: was.last.wide - to.wide, round: blend ? round(w, s, where(s), was.last.at, to.at) : null }
+    off = { at: sub(was.last.at, to.at), aim: sub(aimed(was.last, heart), aimed(to, heart)), up: sub(was.last.up, to.up), wide: was.last.wide - to.wide, round: !blend ? null : w.map.level ? round(w, s, where(s), was.last.at, to.at, true) : round(w, s, where(s), was.last.at, to.at) }
     if (off.round) blend = Math.max(GAME, blend) + (ROUND * Math.min(Math.PI, Math.abs(off.round.turn))) / Math.PI
   }
   // Where the horizon stays it takes the time it needs for that.

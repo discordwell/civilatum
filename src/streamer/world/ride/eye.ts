@@ -6,7 +6,7 @@ import { carEye } from './careye'
 import { composes, himOf, keepsIn, widthFor as opensFor } from './compose'
 import { outOfLeaves } from './crowns'
 import { heart } from './fall'
-import { FRAME, holds, LENS, leastOf, topOfAll, widthFor } from './frame'
+import { along, FRAME, holds, LENS, leastOf, topOfAll, widthFor } from './frame'
 import { deep, facing, going, plus } from './going'
 import { greets } from './guest'
 import { clears, CLOSER, goesClear, hides, HIGHEST, LEVEL, LEVEL_LEANS, looks, QUIET, SKY, skyline, SLOPES, steady, TURNS, unclouded, underSky, type Clear, type Clearing, type Stops } from './level'
@@ -317,8 +317,18 @@ export type Calm = boolean | 'film'
 /** Whoever falls stays in the picture, whichever eye it is and wherever that is just going. */
 const kept = (s: State, e: Eye, shape: number): Eye => (!s.fall || s.held || e.still ? e : holds(e, s.fall.him.at, shape, 0.82))
 
-/** And where the lens stands level whoever rides keeps his place in the picture, whoever lends it and wherever that is just going; in the air by a little less. */
-const stays = (s: State, e: Eye, shape: number): Eye => (s.fall || s.hang || s.held || e.both || e.still ? kept(s, e, shape) : keepsIn(e, s, shape, s.ride.kind === 'wheel' && s.ride.air > 3 ? 0.06 : 0))
+/** Where the lens stands level whoever rides keeps his place in the picture, whoever lends it and wherever that is just going; in the air by a little less. From a picture that is about somebody else as well he comes back to it in so many seconds. */
+const COMES = 0.8, comes = new WeakMap<State, { tick: number; u: number }>()
+function stays(s: State, e: Eye, shape: number): Eye {
+  const was = comes.get(s), gone = was ? s.tick - was.tick : 0, free = !!(s.fall || s.hang || s.held || e.both || e.still)
+  const u = free ? 0 : !was || gone < 0 || gone > 30 ? 1 : Math.min(1, was.u + (gone * DT) / COMES)
+  comes.set(s, { tick: s.tick, u })
+  if (!u) return e
+  const k = smooth(u), to = keepsIn(e, s, shape, s.ride.kind === 'wheel' && s.ride.air > 3 ? 0.06 : 0)
+  return to === e || k === 1 ? to : { ...e, wide: mix(e.wide, to.wide, k), aim: [mix(e.aim[0], to.aim[0], k), mix(e.aim[1], to.aim[1], k), mix(e.aim[2], to.aim[2], k)] }
+}
+/** And whatever it has just cut to, he is in the picture. */
+const inPicture = (s: State, e: Eye, shape: number): Eye => (s.fall || s.hang || s.rail || s.held || e.both || e.still ? kept(s, e, shape) : holds(e, along(s, 2.4), shape, 0.72))
 
 /**
  * Where one looks from now. `shape` is how much wider than high the picture is. A game that has an eye of its own (Game.eye)
@@ -329,7 +339,7 @@ export function eyeOf(w: World, s: State, shape = 1.78, calm: Calm = false, lend
     const own = shown(w, s, behind(w, s, shape, calm), shape, !!calm)
     const e = kept(s, greets(w, s, lent(w, s, own, shape, !!calm, lend ? lend({ ...own, shape }) : skyEye(w, s)), shape, calm === true), shape)
     // However softly it turns, he is in the picture, falling or not.
-    return w.map.level ? looks(s, stays(s, steady(s, e, !!s.hang || (lentOf(s) === 'game' && !e.both && !!s.held)), shape)) : e
+    return w.map.level ? looks(s, inPicture(s, steady(s, stays(s, e, shape), !!s.hang || (lentOf(s) === 'game' && !e.both && !!s.held)), shape)) : e
   }
   // A car in a loop is seen from the side as well: behind it one would look at its floor.
   const own = carEye(w, s, shape, !!calm)

@@ -80,8 +80,9 @@ export function keepsIn(e: Eye, s: State, shape: number, more = 0): Eye {
   let t = Math.tan(e.wide / 2)
   const is = lies(low, tilt, t) - lies(crown, tilt, t), most = C.react + give
   if (is > most) t = Math.min(Math.tan(LENS.most / 2), (t * is) / most)
-  // The ground under him counts for more than what is over him.
-  const foot = lies(low, tilt, t), eye = lies(eyes, tilt, t), by = foot > C.sole[1] + give ? foot - C.sole[1] - give : Math.min(0, Math.max(eye - C.eyes[0] + give, foot - C.sole[1] - give))
+  // The ground under him counts for more than what is over him; and seen from high up, where he is short, his eyes are not at the foot of it.
+  const foot = lies(low, tilt, t), eye = lies(eyes, tilt, t), [least, deepest] = [C.sole[0] - give, C.sole[1] + give]
+  const by = foot > deepest ? Math.max(foot - deepest, Math.min(eye - C.eyes[1] - give, foot - least)) : eye > C.eyes[1] + give ? Math.max(0, Math.min(eye - C.eyes[1] - give, foot - least)) : Math.min(0, Math.max(eye - C.eyes[0] + give, foot - deepest))
   const m = him.eyes, off = wrap(Math.atan2(m[2] - e.at[2], m[0] - e.at[0]) - yaw), aside = 0.5 - C.mid[0] + give + 0.02, edge = Math.atan(2 * aside * t * shape), turn = off - clamp(off, -edge, edge)
   const tilts = by ? tilt - Math.atan(by * 2 * t) : tilt
   if (!by && !turn && t === Math.tan(e.wide / 2)) return e
