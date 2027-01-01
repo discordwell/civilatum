@@ -79,6 +79,8 @@ export function easing(firm = false) {
   const middleOf = (list: number[]) => list.sort((a, b) => a - b)[list.length >> 1]!
   return {
     level: () => level,
+    /** What it would draw now. */
+    step: (alp = false): Step => (alp ? ALPS : steps)[wishes.picture === 'auto' ? level : wishes.picture === 'better' ? 0 : LAST]!,
     /** In this picture something was drawn for the first time. */
     news() { news = NEW },
     /** Called for each picture, with the time. `alp`: it is one of the alp. */

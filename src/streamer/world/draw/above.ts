@@ -10,7 +10,7 @@ import { VERTEX } from './surface'
 import { byTurns, type Turn } from './turns'
 
 /** Metres to each side of its middle, how far up and down it knows, how far the middle goes before it looks again, and points on a side. */
-const HALF = 60, HIGH = 160, AGAIN = 9, LATE = 14, DOTS = 512
+const HALF = 60, HIGH = 160, AGAIN = 9, LATE = 14, DOTS = 512, LID = 'lid'
 
 const LIT = `
 vec3 seen(vec3 c, vec3 n){
@@ -85,6 +85,17 @@ export function above(gl: GL) {
       const step = (2 * HALF) / DOTS * 8
       map.plan(due ? { about, x: Math.round(x / step) * step, z: Math.round(z / step) * step, y } : null, far < HALF / 2 ? parts : 1, turn, (it) => it.about === about && Math.hypot(x - it.x, z - it.z) < HALF / 2)
       return due
+    },
+    /** As long as nobody can draw it and whoever plays is indoors: a roof over everything, and nothing lies open to the sky. The vault of the cellar had been as yellow as the morning outside (a stranger, 2027-01-01). */
+    lid(x: number, y: number, z: number): void {
+      if (!map || (map.of?.about === LID && Math.hypot(x - map.of.x, z - map.of.z) < LATE)) return
+      map.forget()
+      map.of = { about: LID, x, z, y }
+      map.shown.begin(DOTS, DOTS)
+      gl.clearColor(0.1, 0.1, 0.09, y + 30)
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+      openTexture(gl, map.shown.color)
+      gl.generateMipmap(gl.TEXTURE_2D)
     },
     draw(all: (vp: Float32Array, part?: Part) => void) {
       map?.draw((to, fresh) => {

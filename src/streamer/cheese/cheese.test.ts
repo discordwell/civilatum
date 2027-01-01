@@ -9,14 +9,14 @@ import { find, LONG as DOWN } from '../world/places/runner/line'
 import { eyeOf } from '../world/ride'
 import type { State } from '../world/types'
 import { cheese } from './game'
+import { since, TICK } from './clock'
 import { middle, thumbed } from './hands'
 import { asks } from './Hints'
-import { begun, rulesOf, since, TICK, tick } from './run'
-import { takeUp } from './save'
+import { begun, own, rulesOf, tick } from './run'
 
 // The first minute of the page is made of what others own: the title of the plate, stood across the ring road, and the road that sings behind it.
 
-const w = buildNow(cheese.maps!(0))
+const w = buildNow(cheese.maps!(0)), { takeUp } = own
 const said = (s: State, kind: string, all: Set<number>): void => { for (const m of s.moments) if (m.kind === kind) all.add(m.tick) }
 
 it('by himself he goes through his title and over the whole singing road, and the first key has him', () => {

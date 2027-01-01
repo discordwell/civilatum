@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { bellsOf, TWELVE } from '../../alp/bells'
+import { alpHats } from '../../alp/hats/index'
 import { brought, liftsOf } from '../../isle/lift'
 import { metresTo } from '../../isle/route'
 import { buildNow } from '../../land/build'
@@ -100,6 +101,31 @@ it('when all have rung the way to the great one is open, and after it they are a
   const p = w.spots['alp.wire'] ?? w.spots['rocks.wire']!, { r, goes } = begins({ bells: [...TWELVE], home: ['snail'], hour: 0.7, at: [...p.at, p.yaw] }), seen: string[] = []
   goes('hands', () => { if (r.eve && seen.at(-1) !== r.eve.is) seen.push(r.eve.is); return r.eve?.is === 'night' }, 60 * 60 * 6)
   expect(seen).toEqual(['calls', 'rings', 'back', 'feast', 'night'])
+})
+
+// The stones of the cairn give, so they are somebody's and no part of the map: as its bell rang he was held, and sank ten metres through them (2027-01-01).
+it('whoever is held while a bell rings stays on what he stands on', () => {
+  const b = bellsOf(w).find((a) => a.bell.id === 'cairn')!.bell, { s, goes } = begins({ bells: ['yard'], at: [b.at[0], b.at[1] - 4, b.at[2] + 1, 0] }), me = (): { near: boolean } => s.cast['bell.cairn'] as { near: boolean }
+  goes({}, () => false, 3)
+  Object.assign(s.ride, { at: [b.at[0], b.at[1] - 4, b.at[2] + 1], v: 0, air: 0 })
+  goes({}, () => { me().near = true; return false }, 90)
+  const [, stands] = s.ride.at
+  me().near = false
+  goes({}, () => false, 60)
+  expect([s.held, Math.round(s.ride.at[1] - stands)]).toEqual(['bell', 0])
+})
+
+// The toadstool smokes and the flowers lose petals as he falls, and ask where they sit: for any but the lowest hat there was no answer, and the game stopped (2027-01-01).
+it('he may fall with any hat of the alp over another one', () => {
+  for (const { id } of alpHats) {
+    const { s, goes } = begins({ bells: ['yard'], hats: ['acorn', id], at: [13, 22, 100, 0] })
+    goes({}, () => false, 20)
+    // He is pushed over, however well he balances.
+    Object.assign(s.ride, { lean: 1.3, leanV: 4 })
+    goes({}, () => !!s.fall, 120)
+    expect(s.fall, id).not.toBeNull()
+    goes({}, () => !s.fall, 400)
+  }
 })
 
 // The gutter of the hut took the first tick of every game for the one after its end, and threw him into the air with a "whee", wherever south of the house he had been the day before (heard on 2027-01-01, in the sound of it).

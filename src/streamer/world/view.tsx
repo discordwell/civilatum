@@ -27,6 +27,8 @@ export interface Lever {
   cost(): { triangles: number; ms: number }
   /** What the graphics card has against any program of the painter's: nothing, if all is well. */
   tries(): string[]
+  /** How far the painter is with what comes after the first picture. */
+  has(): readonly string[] | 'all'
   /** All that is written on the island (scripts/signs.mjs). */
   signs(): ReturnType<ReturnType<typeof paint>['signs']>
 }
@@ -45,6 +47,8 @@ const PARKS = 1500
 const WIDEST = { alp: 3456, else: 2108 } as const
 /** Milliseconds of each picture for an island that grows. And while everything waits for it, when a picture need come only so often. */
 const SPARE = 4, WAITS = 80, STILL = 250
+/** And for what is outside, as long as one is indoors: there is little to draw there, and whoever plays only looks on. Of a picture that takes long because the card is slow they have a part, however long that is. */
+const LOOKS = 8, PART = { looks: 0.4, grows: 0.25 } as const
 function park(e: Easel): void {
   drop()
   parked = { ...e, timer: window.setTimeout(drop, PARKS) }
@@ -85,7 +89,7 @@ export function borrow(world: World): Loan {
  * The world in a box of any size. Whoever holds the run steps it in `frame` and hands the state back; `eye` says where one
  * looks from. What lies over the picture is drawn by `children`, with the state and the shot it was drawn from.
  */
-export function WorldView({ world, next, grown, waits, frame, eye, look = {}, more, him, sound, talking = false, hear, drawn, still = false, hurry = false, rests, lever, children }: {
+export function WorldView({ world, next, grown, waits, indoors, opened, frame, eye, look = {}, more, him, sound, talking = false, hear, drawn, still = false, hurry = false, rests, lever, children }: {
   /** Another one begins a new picture; the same island with more on it (land/build.ts `grown`) goes on in this one. */
   world: World
   /** That island, to be made ready while this one is shown; and it is, and may be handed in as `world`. */
@@ -93,6 +97,9 @@ export function WorldView({ world, next, grown, waits, frame, eye, look = {}, mo
   grown?: () => void
   /** Nothing moves until that is done: then it has nearly all of the time. */
   waits?: () => boolean
+  /** One sees nothing of what is outside yet: the first picture does not wait for it, and `opened` is told when it is there (draw/paint.ts `warm`). */
+  indoors?: () => boolean
+  opened?: () => void
   frame: (now: number) => State
   eye: (w: World, s: State, wide: number) => Eye
   look?: LookOf
@@ -118,8 +125,8 @@ export function WorldView({ world, next, grown, waits, frame, eye, look = {}, mo
   children?: (s: State, shot: Shot, look: Look) => ReactNode
 }) {
   const box = useRef<HTMLDivElement>(null)
-  const now = useRef({ world, next, grown, waits, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry, rests })
-  now.current = { world, next, grown, waits, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry, rests }
+  const now = useRef({ world, next, grown, waits, indoors, opened, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry, rests })
+  now.current = { world, next, grown, waits, indoors, opened, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry, rests }
   const [shown, show] = useState<{ s: State; shot: Shot } | null>(null)
   const [cannot, setCannot] = useState(false)
   const throws = useThrows()
@@ -146,13 +153,13 @@ export function WorldView({ world, next, grown, waits, frame, eye, look = {}, mo
     let painter = was?.painter ?? paint(canvas)
     if (painter.none) setCannot(true)
     // Strokes and maps are made bit by bit before the first picture.
-    let warming: Generator<unknown, void> | null = was ? null : painter.warm(now.current.world, typeof now.current.look === 'function' ? undefined : now.current.look.style)
+    let warming: Generator<unknown, void> | null = was ? null : painter.warm(now.current.world, typeof now.current.look === 'function' ? undefined : now.current.look.style, now.current.indoors?.())
     let growing: { w: World; work: Generator<unknown, void, void> } | null = null
     let id = 0
     let [asked, last] = [false, 0]
     /** Everything waited in the last picture too, and so many frames ago that was drawn. */
     let [waited, since] = [false, 0]
-    let over: Shot | null = null
+    let over: Shot | null = null, begins: number | null = null
     /** Somebody else draws on it; and it has gone from the page meanwhile. */
     let [lent, gone] = [false, false]
     const lend = (): Loan => {
@@ -177,7 +184,7 @@ export function WorldView({ world, next, grown, waits, frame, eye, look = {}, mo
       const old = canvas
       canvas = document.createElement('canvas')
       painter = paint(canvas)
-      warming = painter.warm(now.current.world, typeof now.current.look === 'function' ? undefined : now.current.look.style)
+      warming = painter.warm(now.current.world, typeof now.current.look === 'function' ? undefined : now.current.look.style, now.current.indoors?.())
       growing = null
       start()
       old.remove()
@@ -186,7 +193,8 @@ export function WorldView({ world, next, grown, waits, frame, eye, look = {}, mo
       const { clientWidth: w, clientHeight: h } = holder
       if (!w || !h) return null
       const { world, frame, eye, more, him } = now.current
-      const s = frame(time)
+      // Nothing goes on as long as nobody sees anything: he had woken up, stretched and stood there before the first of his pictures was whole (a stranger, 2027-01-01).
+      const s = frame(over || now.current.still ? time : (begins ??= time))
       const plain = lookOf(now.current.look, s, w)
       // Sized just before it is drawn: a size set later in the frame wipes it.
       const scale = Math.min(now.current.still ? 2 : Math.max(1, devicePixelRatio), 2, (plain.style === 'alp' ? WIDEST.alp : WIDEST.else) / w)
@@ -207,7 +215,8 @@ export function WorldView({ world, next, grown, waits, frame, eye, look = {}, mo
       const from = take?.eye ?? own()
       const { sound, talking, hear } = now.current
       const here = world.map.places.find((p) => p.id === s.place)?.hear?.(s)
-      hears(s, world, take?.alone ? null : sound?.() ?? null, { ...look, style: s.style ?? look.style, eye: from, talking, ...hear?.(s), ...here })
+      // Nobody hears a world of which nothing is to be seen yet: its first picture is begun several times (gpu.ts, `firstPictures`), and each of them had sent for the ears before it was there.
+      if (over) hears(s, world, take?.alone ? null : sound?.() ?? null, { ...look, style: s.style ?? look.style, eye: from, talking, ...hear?.(s), ...here })
       const others: typeof more = take ? (m, s, shot) => {
         more?.(m, s, shot)
         take!.others?.(m)
@@ -237,24 +246,31 @@ export function WorldView({ world, next, grown, waits, frame, eye, look = {}, mo
         return
       }
       ;[waited, since] = [waits, 0]
+      const long = Math.min(1500, time - last)
       // Standing still, ten a second are enough: a photographer (tools/play) may have missed the first.
       if (!now.current.still || asked || time - last > 90) {
         draw(time)
         last = time
         asked = false
       }
-      if (!waits) grow(SPARE)
+      if (!painter.opened) opens(waits ? WAITS : Math.max(LOOKS, long * PART.looks))
+      else if (!waits) grow(Math.max(SPARE, long * PART.grows))
+      // Where each picture takes longer than from one to the next there is nothing in between, and whoever paused before the rest of the world was there waited for it for good (smoke-page.mjs `pause`, 2027-01-01).
+      else if (long >= STILL) grow(WAITS)
       id = requestAnimationFrame(loop)
     })
+    const opens = (ms: number): void => {
+      painter.opens(performance.now() + ms)
+      if (painter.opened) now.current.opened?.()
+    }
     const grow = (ms: number): void => {
       const { next, grown } = now.current
       if (!next || next === now.current.world) return
       if (growing?.w !== next) growing = { w: next, work: painter.grow(next) }
-      const until = performance.now() + ms
-      while (performance.now() < until) if (growing.work.next().done) return grown?.()
+      if (steps(growing.work, performance.now() + ms)) grown?.()
     }
     start()
-    if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }), tries: () => painter.tries(world), signs: () => painter.signs(world) }
+    if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }), tries: () => painter.tries(now.current.world), has: () => painter.parts, signs: () => painter.signs(now.current.world) }
     id = requestAnimationFrame(loop)
     return () => {
       cancelAnimationFrame(id)

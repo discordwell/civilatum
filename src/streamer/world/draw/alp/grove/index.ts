@@ -148,9 +148,10 @@ export function groves(gl: GL, w: World) {
       for (let x; loading && !(x = loading.next()).done;) yield x.value
       loading = null
     },
+    /** All of it at once: before anybody puts a program on, for it is painted with one of its own (paint.ts). */
+    ready(): void { if (loading) for (const _ of me.load()); },
     /** What a program that asks for the tiles has to be told. */
     bind(p: Pass): void {
-      if (loading) for (const _ of me.load());
       if (!p.at('woody')) return
       bindTexture(gl, SLOTS.woody, wooden.picture(), gl.TEXTURE_2D_ARRAY)
       p.int('woody', SLOTS.woody)

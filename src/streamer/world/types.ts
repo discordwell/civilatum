@@ -1388,6 +1388,8 @@ export interface Game<R = unknown> {
   /** The world stands still: a title, a pause. `step` still runs, the engine's tick does not. If `eye` is another one then, `step` calls `standsStill`
    * (ride/lent.ts), or it never gets there. */
   holds?(r: R, s: State): boolean
+  /** He begins where one sees nothing of what is outside: the first picture need not wait for that (WorldView `indoors`). */
+  indoors?(r: R): boolean
   /** A key went down, by its name (KeyboardEvent.key): P, Enter, any key on a title. `press` of Over comes here too. */
   key?(r: R, key: string, s: State, w: World): void
   /** Something of its own is open that Esc shuts: then `key` gets it. Else Esc ends the playtest. */
