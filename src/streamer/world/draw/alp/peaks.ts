@@ -225,8 +225,8 @@ void main(){
   }
   vec2 d=vec2(cos(a),sin(a)), p=d*r;
   float px=r*PI_/size.x, e=max(px*1.2,.0025), f0, f1, lane;
-  float h0=ground_(p,px,f0), h=h0;
-  vec2 g=vec2(ground_(p+vec2(e,0.),px,f1)-h0,ground_(p+vec2(0.,e),px,f1)-h0)/e;
+  float h=ground_(p,px,f0);
+  vec2 g=vec2(ground_(p+vec2(e,0.),px,f1)-h,ground_(p+vec2(0.,e),px,f1)-h)/e;
   // On the ranges far behind nobody sees a wood: there it had stood before them like a saw.
   float distant=smoothstep(13.,21.,r), steep_=length(g), wood=woods(p,h,steep_,f0,lane)*(1.-distant);
   vec3 n=normalize(vec3(-g.x,1.,-g.y)), to=-normalize(vec3(d.x,t,d.y));
@@ -378,8 +378,8 @@ vec3 peaked(vec3 c, vec3 d, float px){
   float sun_=dot(s,alpSuns), white=smoothstep(.7,.92,k);
   // The shadow of the earth climbs up them, soft at its edge.
   if(alpPeak.w>0.) sun_*=smoothstep(-.35,.55,(high-alpPeak.w*(18.+r))/.9);
-  // And the shades of the clouds wander over their slopes.
-  if(alpWander.z>0.) sun_*=1.-.72*alpWander.z*smoothstep(.44,.6,textureLod(veil,(d.xz/flat_*r-alpWander.xy)/15.+.4,3.).g)*(1.-smoothstep(24.,40.,r));
+  // And the shades of the clouds wander over their slopes: less deep on those near by, where one of them covers all there is at once.
+  if(alpWander.z>0.) sun_*=1.-mix(.5,.72,smoothstep(4.,8.,r))*alpWander.z*smoothstep(.44,.6,textureLod(veil,(d.xz/flat_*r-alpWander.xy)/15.+.4,3.).g)*(1.-smoothstep(24.,40.,r));
   float l=dot(n,alpTo.xyz);
   // Snow is not a wall: light goes into it and comes out round the corner.
   float falls=mix(max(l,0.),smoothstep(-.25,1.,l)*.92,white*.6);
@@ -398,10 +398,11 @@ vec3 peaked(vec3 c, vec3 d, float px){
     // No stand is as old, as dense or as damp as the one beside it.
     float age_=textureLod(marks,vec3(a/6.283185*31.+.4,t*6.1,${BLOTS}.),max(log2(px*5.*512.)-.5,0.)).r;
     leaf_*=(.7+.6*crown.b)*(.74+.5*age_);
-    vec3 aside_=vec3(-d.z,0.,d.x)/flat_, m=normalize(n+aside_*(crown.r*2.-1.)*.7);
+    // A crown stands upright however the ground lies: what of it looks to the sun is lit, also on a slope the sun only just gets to.
+    vec3 aside_=vec3(-d.z,0.,d.x)/flat_, m=normalize(n*.8+vec3(0.,.2,0.)+aside_*(crown.r*2.-1.)*1.25);
     // (From between where the shadows on it come from and where one sees the sun.)
     float lc=max((dot(m,normalize(alpTo.xyz+discNight.xyz))+.1)/1.1,0.);
-    vec3 wood=leaf_*(alpPeak.rgb*sun_*lc*crown.g*4.1+alpPeakSky.rgb*(.15+1.1*crown.g)*(1.-.6*w.b));
+    vec3 wood=leaf_*(alpPeak.rgb*sun_*lc*crown.g*4.6+alpPeakSky.rgb*(.3+1.5*crown.g)*(1.-.5*w.b));
     lit=mix(lit*(1.-.5*w.r),wood,there_);
   }
   // Between them and us lies the air: blue in the shade, and towards the sun it is light itself.
