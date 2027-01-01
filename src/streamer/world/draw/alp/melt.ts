@@ -6,8 +6,8 @@ export const MELTED = `
 float thick(vec2 q, float much, float grass, float old){
   float a=blots(vec2(q.x*.17,q.y*.13+.3)).r, b=blots(vec2(q.x*.41+.5,q.y*.21)).g, strand=blots(vec2(q.x*.055+.2,q.y*.62)).b, x=abs(q.y);
   // Its edge goes in and out in slow tongues, no two of them alike on both sides.
-  float edge=.62+.55*(a-.35)+.3*(b-.5), in_=edge-x, bead=(in_-.1)/.1;
-  float h=.26+.34*(strand-.4)+.8*exp(-bead*bead)+.3*(b-.5);
+  float c=blots(vec2(q.x*.093+.7,q.y<0.?.2:.63)).r, edge=.56+.5*(a-.4)+.75*(c-.45)+.25*(b-.5), in_=edge-x, bead=(in_-.11)/.1;
+  float h=.3+.16*(strand-.4)+.75*exp(-bead*bead)+.75*(b-.5);
   h=min(h,in_*9.)*(.55+.45*much);
   h-=(1.-much)*.35;
   // Between the blades there is air: it hangs from one to the next, along the way he went.
@@ -26,13 +26,13 @@ vec4 molten(vec3 p, vec3 n, vec3 x, vec3 z, vec2 q, float half_, float much, flo
   const float E=.014;
   float r=sqrt(h), rx=sqrt(max(thick(q+vec2(E,0.),much,grass,old),0.)), rz=sqrt(max(thick(q+vec2(0.,E/half_),much,grass,old),0.));
   float skin=smoothstep(.3,.62,old);
-  vec3 creases=blots(vec2(q.x*.9,q.y*1.7))-.5, m=normalize(n-(x*(rx-r)+z*(rz-r))*(.042/E)+(x*creases.r+z*creases.g)*.5*skin);
+  vec3 creases=blots(vec2(q.x*.9,q.y*1.7))-.5, m=normalize(n-(x*(rx-r)+z*(rz-r))*(.06/E)+(x*creases.r+z*creases.g)*.5*skin);
   float sun=sunny(p+n*.05), l=dot(m,key), against=max(dot(way,key),0.);
   // Light goes into it and comes out beside, warmer the farther it has gone: so the thick of it is orange and never brown, and the thin of it pale.
-  vec3 gold=mix(vec3(1.,.64,.2),vec3(1.,.4,.03),smoothstep(.1,.8,h));
+  vec3 gold=mix(vec3(1.,.57,.11),vec3(1.,.38,.02),smoothstep(.1,.85,h));
   gold=mix(gold,vec3(.74,.36,.07),.6*skin);
   // What he throws up sticks to it: on a path more and more of it, in the grass none.
-  float dust_=(1.-grass)*smoothstep(.62-.34*old,.8-.3*old,blots(p.xz*1.7).g)*(.25+.5*old);
+  float dust_=(1.-grass)*smoothstep(.72-.44*old,.86-.36*old,blots(p.xz*1.7).g)*.75*smoothstep(.06,.5,old);
   gold=mix(gold,vec3(.4,.3,.19),dust_);
   vec3 c=gold*(glow*sun*(.3+.7*clamp(l*.75+.25,0.,1.))+shade*(.75+.35*m.y));
   c+=gold*gold*glow*sun*(.3+1.5*against*against*against)*(1.-.6*smoothstep(.2,.9,h))*(1.-.7*skin);
@@ -43,7 +43,7 @@ vec4 molten(vec3 p, vec3 n, vec3 x, vec3 z, vec2 q, float half_, float much, flo
   c=mix(c,airAt(normalize(vec3(b.x,abs(b.y)+.03,b.z))),f*wet*.6);
   // Cheese does not go blue under a blue sky.
   c.b=min(c.b,.5*c.g); c.r=max(c.r,1.45*c.g);
-  c+=glow*sun*wet*(pow(max(dot(m,half2),0.),240.)*3.2+pow(max(dot(m,half2),0.),36.)*.22);
+  c+=glow*sun*wet*(pow(max(dot(m,half2),0.),150.)*3.6+pow(max(dot(m,half2),0.),24.)*.3);
   return vec4(c,smoothstep(.004,.12,h)*(1.-smoothstep(.86,1.,old)));
 }
 `
