@@ -34,7 +34,7 @@ it('a red wall throws red at whoever faces it, a green one green, whether it is 
   // What the card takes for one brick (card.ts) is what the Rust writes for one.
   expect(texels.length).toBe(6 * ACROSS ** 3 * 4)
   const [i, j, k] = [x, y, z].map((v, a) => Math.round((([0, 24, 0][a]! - low[a]!) / 4 - v) / wide * (ACROSS - 1))) as [number, number, number]
-  const told = (way: number): number[] => Array.from(texels.subarray(((k * ACROSS + j) * 6 * ACROSS + way * ACROSS + i) * 4).subarray(0, 3), (v) => (v / 255) ** 2 * MOST)
+  const told = (way: number): number[] => Array.from(texels.subarray(((k * ACROSS + j) * 6 * ACROSS + way * ACROSS + i) * 4).subarray(0, 3), (v) => (v / 255) ** 3 * MOST)
   const [east, west] = [told(0), told(1)]
   expect(east[0]! / east[1]!).toBeGreaterThan(3)
   expect(west[1]! / west[0]!).toBeGreaterThan(3)

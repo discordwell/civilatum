@@ -268,8 +268,9 @@ impl<'a> Asks<'a> {
             let ways = if coarsest == b.size { self.answers(b.size, p) } else { self.between(coarsest, p.map(|v| (v << k) as f32)) };
             for (i, way) in ways.iter().enumerate() {
                 let at = (((z as usize * ACROSS + y as usize) * many + nth) * 6 * ACROSS + i * ACROSS + x as usize) * 4;
-                for a in 0..3 { out[at + a] = ((way[a] / MOST).clamp(0.0, 1.0).sqrt() * 255.0).round() as u8 }
-                out[at + 3] = (way[3].clamp(0.0, 1.0) * 255.0).round() as u8;
+                // Of light its third root and of the sky its root: most of it is dark, and what is dark is lifted afterwards, with every step in it.
+                for a in 0..3 { out[at + a] = ((way[a] / MOST).clamp(0.0, 1.0).cbrt() * 255.0).round() as u8 }
+                out[at + 3] = (way[3].clamp(0.0, 1.0).sqrt() * 255.0).round() as u8;
             }
         } } }
     }
@@ -326,7 +327,7 @@ mod tests {
                 for a in 0..4 { sum[a] += k * much * out[((c[2] * ACROSS + c[1]) * 6 * ACROSS + i * ACROSS + c[0]) * 4 + a] as f32 / 255.0 }
             }
         }
-        [sum[0].powi(2) * MOST, sum[1].powi(2) * MOST, sum[2].powi(2) * MOST, sum[3]]
+        [sum[0].powi(3) * MOST, sum[1].powi(3) * MOST, sum[2].powi(3) * MOST, sum[3].powi(2)]
     }
     type All = (Plan, Vec<Brick>, Vec<u16>);
     fn of(world: World) -> (Lit, All) {
@@ -406,7 +407,7 @@ mod tests {
                     let much: f32 = (0..3).map(|a| if j >> a & 1 == 1 { f[a].fract() } else { 1.0 - f[a].fract() }).product();
                     sum += much * out[((c[2] * 5 + c[1]) * 30 + 10 + c[0]) * 4 + 3] as f32 / 255.0;
                 }
-                sum
+                sum * sum
             };
             let (a, b) = (of(&mut lit, p[0] - 0.01), of(&mut lit, p[0] + 0.01));
             assert!((a - b).abs() < 0.025, "at {p:?}: {a} and {b}");
@@ -565,7 +566,7 @@ mod tests {
                             }
                         }
                         let sun = if var("SUN") == "1" { dot(n, lit.light().sun).max(0.0) * f32::from(u8::from(lit.world.meets(add(p, n, 0.8), lit.light().sun) == Met::Sky)) } else { 0.0 };
-                        [0, 1, 2].map(|a| (sum[a] / all).powi(2) * MOST + lit.light().shade[a] * sum[3] / all + lit.light().glow[a] * sun)
+                        [0, 1, 2].map(|a| (sum[a] / all).powi(3) * MOST + lit.light().shade[a] * (sum[3] / all).powi(2) + lit.light().glow[a] * sun)
                     }
                 }
             };

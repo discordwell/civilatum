@@ -24,7 +24,7 @@ const AT_ONCE = 0.15, SOON = 0.3, AGAIN = 0.5, OVER = 1.2
 const OTHER = 0.05
 /** How strong it is. What is there is lifted the more the less it is, as eyes get used to the dark: by that power of what part it is of the light in the open, so many times at the most; and the least there is anywhere, as such a part.
  * 0, 1, 0 is nature: there the cellar is black but for its strip of sun, and the balcony under the eaves but for what comes through its hearts. */
-const STRONG: V3 = [0.42, 5, 0.006]
+const STRONG: V3 = [0.5, 8, 0.008]
 
 /** Twelve numbers that say what shines (rust/src/light.rs). */
 type Light = Float32Array
