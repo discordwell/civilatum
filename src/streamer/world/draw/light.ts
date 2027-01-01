@@ -209,7 +209,7 @@ layout(std140) uniform Air {
   vec4 tide;       // how high the water stands where he is; how flat the sun is pressed; the way he faces, and how bright the lamp on his helmet is
   vec4 overhead;   // the picture of the world from above: its middle in x and z, half a side (0: there is none); how wet everything is
   vec4 film;       // how much light the film gets; how fine the picture may be, 0 to 2; dust in the air; how wide the eye is open
-  vec4 well;       // a basket he is in, round (0, 0): how wide, from which height it is dark to which it is light, and how much of all that there is (0: none)
+  vec4 well;       // a basket he is in, round (0, 0): how wide, from which height it is dark to which it is light, and how much of all that there is (0: none); on the alp its first three are the gap of the cellar door (alp/shaft.ts)
   vec4 lampAt;     // one lamp, and how far it reaches (0: none)
   vec4 lampHue;    // the light it gives; how bright the mirror ball on his head is, -1: we are under water
   vec4 moment;     // how great the moment is, 0 to 1 (Look.blaze); how far it has gone over from the writing before to the one that is read now, and 1 while nothing is written on anything (reading.ts, CHECKED); the fourth: leaves right before the eye are not there (Eye.near)
@@ -317,7 +317,7 @@ export function air(gl: GL): Air {
       put(20, lantern(from.at, s.fall?.him.at ?? ride.at, sky.sun), under.large)
       put(READS, reading?.now?.mid ?? [0, 0, 0], reading?.now?.r ?? -1)
       put(READS + 1, reading?.was?.mid ?? [0, 0, 0], reading?.was?.r ?? -1)
-      put(15, well ? [well.wide, well.dark, well.light] : [0, 0, 1], well?.much ?? 0)
+      put(15, well ? [well.wide, well.dark, well.light] : look.style === 'alp' ? look.gap ?? [0, 0, 0] : [0, 0, 1], well?.much ?? 0)
       const lights = conesOf(w, s), caught = lights.findIndex((c) => c.flash), away = Math.hypot(from.aim[0] - from.at[0], from.aim[2] - from.at[2]) || 1
       // Across the picture, whoever looks from wherever.
       put(21, [caught, lights[caught]?.flash ?? 0, (from.at[2] - from.aim[2]) / away], (from.aim[0] - from.at[0]) / away)
