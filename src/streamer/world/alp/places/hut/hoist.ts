@@ -52,7 +52,7 @@ export function* hoist(site: Site): Generator<void, void, void> {
       down(me, s)
       // It swings a little, and more when it goes.
       me.sway = 0.012 * Math.sin(s.tick * 0.045) + 0.0016 * me.v * Math.sin(s.tick * 0.09)
-      if (s.ride.at[1] > 68 && s.ride.at[0] > 3 && !s.fall && Math.hypot(...sub(s.ride.at, near(s.ride.at))) < 2.6) me.roof = s.tick
+      if (s.ride.at[1] > 68 && s.ride.at[0] > DECK.east + 0.6 && !s.fall && Math.hypot(...sub(s.ride.at, near(s.ride.at))) < 2.6) me.roof = s.tick
     },
     draw() {},
     copies: ({ y, sway }) => {
@@ -158,7 +158,8 @@ function boards(site: Site): void {
       }
     }, { seen: 260 })
   }
-  site.way({ id: 'hut.boards', pull: 4.4, points: [[x, high + 0.05, z - 3], ...BOARDS.map((p): V3 => add(p, [0, 0.03, 0])), [2.4, DECK.y + 0.02, -46.4]] })
+  // (Under 6 both its ends would call whoever comes near, and whoever came over the wedge had been called away from the bell.)
+  site.way({ id: 'hut.boards', pull: 6, points: [[x, high + 0.05, z - 3], ...BOARDS.map((p): V3 => add(p, [0, 0.03, 0])), [2.4, DECK.y + 0.02, -46.4]] })
 }
 void mul
 export type { State }

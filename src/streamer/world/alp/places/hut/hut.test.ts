@@ -1,0 +1,46 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+import { buildNow } from '../../../land/build'
+import { MAPS } from '../../../maps'
+import { create, step } from '../../../ride'
+import type { State, World } from '../../../types'
+import { LANES, laneOn, PILE } from './plan'
+
+// What a stranger had broken in the hut (2027-01-01), and what must not come back unseen.
+
+describe('the hut', () => {
+  let w: World
+  beforeAll(() => { w = buildNow(MAPS.alp!) }, 60000)
+  const at = (spot: string, v = 3): State => { const s = create(w, { seed: 2, ride: 'wheel', at: w.spots[spot]! }); s.ride.v = v; s.saves = 99; return s }
+
+  it('shuts nobody in between the logs of the wood pile', () => {
+    for (const fallen of [false, true]) {
+      const s = at('hut.pile')
+      for (let i = 0; i < 30; i++) step(w, s, {})
+      // Tipped over the outer edge of the upper way: he had rolled to and fro in there for ever.
+      Object.assign(s.ride, { at: [PILE.inner - 1.4, fallen ? laneOn(20) - 1 : PILE.foot + 0.2, 20], v: 0, air: fallen ? 9 : 0 })
+      for (let i = 0; i < 20; i++) step(w, s, { drive: 1 })
+      expect(s.ride.at[0]).toBeGreaterThan(PILE.inner - 0.2)
+      expect(s.ride.at[0]).toBeLessThan(LANES.wall + 1.6)
+    }
+  })
+
+  it('leads whoever comes over the wedge and only pushes on to the ridge, and not into the run', () => {
+    const s = at('hut.gate')
+    for (let i = 0; i < 1000; i++) { step(w, s, { drive: 1 }); expect(s.rail?.id ?? '').not.toBe('hut.run') }
+    expect(s.ride.at[2]).toBeGreaterThan(-40)
+  })
+
+  it('throws nobody out of the gutter who has never been in it', () => {
+    const s = at('hut.hoist', 0), z = s.ride.at[2]
+    for (let i = 0; i < 5; i++) step(w, s, {})
+    expect(Math.abs(s.ride.at[2] - z)).toBeLessThan(0.3)
+  })
+
+  it('lets whoever falls off the rail of the balcony roll on within five seconds', () => {
+    const s = at('hut.rail')
+    for (let i = 0; i < 30; i++) step(w, s, { drive: 1 })
+    for (let i = 0; i < 420; i++) step(w, s, { drive: 1, lean: -1 })
+    expect(s.ride.at[1]).toBeLessThan(40)
+    expect(s.fall).toBeNull()
+  })
+})

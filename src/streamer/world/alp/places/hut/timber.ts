@@ -13,7 +13,7 @@ export const each = (c: RGB, n: number, by = 0.14): RGB => paler(c, 1 + by * (di
 
 type Tint = RGB | ((row: number, col: number) => RGB)
 /** The light up here is warm, and a brown that is only a little too strong burns in it like a flame. Whatever is of wood has so much less colour than it is said to have. */
-const QUIET = 0.25, WOODS: ReadonlySet<number> = new Set([ALP.beam, ALP.board, ALP.cut, ALP.shingle, ALP.bark, ALP.straw])
+const QUIET = 0.15, WOODS: ReadonlySet<number> = new Set([ALP.beam, ALP.board, ALP.cut, ALP.shingle, ALP.bark, ALP.straw])
 export const quiet = (c: RGB, stuff: number): RGB => { if (!WOODS.has(stuff)) return c; const l = c[0] * 0.35 + c[1] * 0.5 + c[2] * 0.15; return [c[0] + (l - c[0]) * QUIET, c[1] + (l - c[1]) * QUIET, c[2] + (l - c[2]) * QUIET] }
 /** A skin over rows of points. The rows go along x; round in a row it goes from y to z. Where two large faces meet at a small one, that one is their worn edge: the large ones stay flat and the light runs round between them. */
 export function skin(s: Sink, rows: readonly (readonly V3[])[], c: Tint, stuff: number, closed = true): void {
@@ -43,12 +43,12 @@ export function skin(s: Sink, rows: readonly (readonly V3[])[], c: Tint, stuff: 
     put(i + 1, k, tint)
   }
 }
-/** The end of it: a fan round its middle, looking along `n`. */
+/** The end of it: a fan round its middle, looking along `n`. Laid right behind its skin and beginning in the middle, it is known for an end (draw/alp/axes.ts), and has rings. */
 export function cap(s: Sink, ring: readonly V3[], n: V3, colour: RGB, stuff: number): void {
   const c = quiet(colour, stuff)
   const mid = mul(ring.reduce((sum, p) => add(sum, p), [0, 0, 0] as V3), 1 / ring.length)
   s.room(ring.length * 3)
-  ring.forEach((p, i) => { for (const q of [p, ring[(i + 1) % ring.length]!, mid]) s.corner(q[0], q[1], q[2], n[0], n[1], n[2], c, stuff) })
+  ring.forEach((p, i) => { for (const q of [mid, p, ring[(i + 1) % ring.length]!]) s.corner(q[0], q[1], q[2], n[0], n[1], n[2], c, stuff) })
 }
 export const place = (f: Frame, [x, y, z]: V3): V3 => [f.o[0] + f.x[0] * x + f.y[0] * y + f.z[0] * z, f.o[1] + f.x[1] * x + f.y[1] * y + f.z[1] * z, f.o[2] + f.x[2] * x + f.y[2] * y + f.z[2] * z]
 const all = (f: Frame, rows: readonly (readonly V3[])[]): V3[][] => rows.map((r) => r.map((p) => place(f, p)))
@@ -162,3 +162,5 @@ export const flatOn = (o: V3, n: V3, turn = 0): Frame => {
 }
 /** Twelve numbers of a frame, as the painter takes them for whoever moves in one piece (Actor.copies): its middle, and its three axes, `tall` times as long upwards. */
 export const twelve = (o: V3, x: V3, y: V3, z: V3, tall = 1): number[] => [...o, ...x, y[0] * tall, y[1] * tall, y[2] * tall, ...z]
+/** A drop of dew, a pellet of mud: so small that a few corners are a ball. */
+export const bead = (s: Sink, o: V3, r: V3, c: RGB, stuff: number): void => skin(s, [[0.1, -1], [0.85, -0.5], [0.95, 0.3], [0.1, 1.05]].map(([k, y]) => Array.from({ length: 5 }, (_, j): V3 => { const a = -(j / 5) * Math.PI * 2; return [o[0] + Math.cos(a) * k! * r[0], o[1] + y! * r[1], o[2] + Math.sin(a) * k! * r[2]] })), c, stuff)
