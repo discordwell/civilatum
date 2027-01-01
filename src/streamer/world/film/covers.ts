@@ -90,7 +90,7 @@ export function covers(w: World, game: Game<any>) {
         plain(i)
         const at = i
         from = i += lengthOf(one.it)
-        if (between(one.foot, one.size) && goes.of(`${id} ${k}`, ...boxOfOne(one.foot, one.size), 'lives') <= 0.5) things.push(alone(`${id}: ${one.it.id}`, (s) => outline(s, found(sink.data, at)!)))
+        if (between(one.foot, one.size) && (one.it.stays ? 0 : goes.of(`${id} ${k}`, ...boxOfOne(one.foot, one.size), 'lives')) <= 0.5) things.push(alone(`${id}: ${one.it.id}`, (s) => outline(s, found(sink.data, at)!)))
         k++
       }
       plain(sink.n)

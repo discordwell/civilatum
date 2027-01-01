@@ -7,7 +7,7 @@ import { clamp, follows } from './tuning'
 
 // How the eye stands where the map says `level` (MapDef.level: the alp). On the island it is low and looks up at him. Here it is as high as his eyes, whatever the ground does, and looks down a little: so the horizon stays where it is,
 // two fifths from the top, his head stands on it, and one sees how far one can see ("the lens looks at the floor", an art director, 2027-01-01). And nothing stands between the two: it looks for a clear view of a box round him, and goes
-// nearer, up or round him for it, whichever is least (`clearing`). What is not solid, and what it cannot get round, the painter leaves out (`between` in draw/shade.ts).
+// nearer, up or round him for it, whichever is least (`clears`). What is not solid, and what it cannot get round, the painter leaves out (`between` in draw/shade.ts).
 //
 // ride/eye.ts asks; nothing here is asked by the rules.
 
@@ -49,7 +49,9 @@ const ROUND = [0, 0.15, -0.15, 0.3, -0.3, 0.44, -0.44] as const, UP = [0, 0.8, 1
 /** What a whole one of each costs, and what is better than that. Half as near is worth it only when the others do not do. */
 const COSTS = { turn: 1.5, rise: 0.42, near: 2.2 } as const
 const cost = ({ turn, rise, near }: Clearing): number => Math.abs(turn) * COSTS.turn + rise * COSTS.rise + (1 - near) * COSTS.near
-const WAYS: readonly Clearing[] = UP.flatMap((rise) => NEAR.flatMap((near) => ROUND.map((turn) => ({ turn, rise, near })))).sort((a, b) => cost(a) - cost(b))
+/** And under a roof, where all of that does not do, in a hen house, on a stair, right up to him. */
+const CLOSE: readonly Clearing[] = [0.44, 0.33].flatMap((near) => ROUND.map((turn) => ({ turn, rise: 0, near })))
+const OPEN: readonly Clearing[] = UP.flatMap((rise) => NEAR.flatMap((near) => ROUND.map((turn) => ({ turn, rise, near })))).sort((a, b) => cost(a) - cost(b)), INDOORS = [...OPEN, ...CLOSE]
 /** And what that counts against what one does not see of him, where there is no clear view: the painter takes away what is left between them, so it does not come right up to him for it. */
 const DEAR = 0.2
 /** So many of them it looks at in one look; from where it is it goes on to them in the next. */
@@ -75,15 +77,15 @@ export function turned(from: V3, to: V3, most: number): V3 {
 }
 /** So many seconds it takes from one eye to another if it goes there softly and never turns faster than that. `round`: so far it goes round him on its way. */
 export const goesIn = (a: Eye, b: Eye, round = 0): number => (1.5 * Math.max(Math.abs(round), apart(sub(a.aim, a.at), sub(b.aim, b.at)))) / TURNS
-/** Farther than this in one look, in metres, it is a cut, and there it may look anywhere. */
-const CUTS = 3.5
+/** Farther than this in one look, in metres, and farther for each tick of it, it is a cut, and there it may look anywhere. */
+const CUTS = [5, 2.6] as const
 const lasts = new WeakMap<State, { tick: number; at: V3; way: V3 }>()
 /** What it may hang back by, in radians, and how soon it makes up for more than that, a second: he goes before that. */
 const LAGS = 0.38, CATCHES = 6
 /** Last of all: whoever lent it, it does not turn faster than that, or somebody who only watches gets seasick. `free`: a picture that a game has set up for itself. */
 export function steady(s: State, e: Eye, free: boolean): Eye {
   const was = lasts.get(s), gone = was ? s.tick - was.tick : 0, way = sub(e.aim, e.at)
-  const goes = !was || free || gone < 0 || gone > 30 || Math.hypot(...sub(e.at, was.at)) > CUTS ? way : turned(was.way, way, (TURNS + CATCHES * Math.max(0, apart(was.way, way) - LAGS)) * (gone / 60))
+  const goes = !was || free || gone < 0 || gone > 30 || Math.hypot(...sub(e.at, was.at)) > Math.max(CUTS[0], CUTS[1] * gone) ? way : turned(was.way, way, (TURNS + CATCHES * Math.max(0, apart(was.way, way) - LAGS)) * (gone / 60))
   if (gone || !was) lasts.set(s, { tick: s.tick, at: e.at, way: goes })
   return goes === way ? e : { ...e, aim: [e.at[0] + goes[0], e.at[1] + goes[1], e.at[2] + goes[2]] }
 }
@@ -99,7 +101,8 @@ export function madeWay({ at, on, open = 0 }: Eye, foot: V3): (p: V3) => boolean
   const a = sub(on, at), l = Math.hypot(...a) || 0.01
   return (p) => {
     const q = sub(p, at), t = Math.max((q[0] * a[0] + q[1] * a[1] + q[2] * a[2]) / l, 0.05), o: V3 = [(q[0] * l) / t - a[0], (q[1] * l) / t - a[1], (q[2] * l) / t - a[2]]
-    return (Math.hypot(o[0], o[2]) < 1.36 && t > 0.13 && t < l - 1.35 && p[1] - foot[1] > 0.12 && o[1] < 1.8 * Math.max(on[1] - foot[1], 0.5)) || (open > 0.5 && Math.hypot(...q) < 0.24 * l)
+    const u = clamp((t / l - 0.16) / 0.26), near = 1 - u * u * (3 - 2 * u)
+    return (Math.hypot(o[0], o[2]) < 1.36 + 3.8 * near && t < l - 1.35 && p[1] - foot[1] > 0.12 && o[1] < 1.8 * (1 + 2 * near) * Math.max(on[1] - foot[1], 0.5)) || (open > 0.5 && Math.hypot(...q) < 0.24 * l)
   }
 }
 
@@ -107,7 +110,7 @@ export function madeWay({ at, on, open = 0 }: Eye, foot: V3): (p: V3) => boolean
  * many after he has gone over: his helmet has just left him then, and he is not yet upside down. */
 export const FALLS = { near: 5, over: 1, turns: 1.05 } as const, FACE = { from: 7, stays: 18, drifts: 0.12 } as const
 
-export interface Clear { now: Clearing; to: Clearing; v: Clearing; /** Where in WAYS it goes on looking. */ next: number; best: { way: Clearing; hid: number } | null; /** How much of him is behind something where it is going, 0 to 1, and for how many ticks. */ hid: number; since: number }
+export interface Clear { now: Clearing; to: Clearing; v: Clearing; /** Which of the ways it looks at next. */ next: number; best: { way: Clearing; hid: number } | null; /** How much of him is behind something where it is going, 0 to 1, and for how many ticks. */ hid: number; since: number }
 const FREE: Clearing = { turn: 0, rise: 0, near: 1 }
 export const unclouded = (): Clear => ({ now: { ...FREE }, to: FREE, v: { turn: 0, rise: 0, near: 0 }, next: 0, best: null, hid: 0, since: 0 })
 
@@ -137,7 +140,8 @@ function fills(s: State, see: Sight, eye: V3, by: V3): number {
 /**
  * A look for a clear view. `at` says where the eye would be for a way, so many seconds on, and `by` where he will be then. It stays where it is as long as it sees all of him there, and goes back when it would see him from where it likes to be for a while.
  */
-export function clears(c: Clear, s: State, see: Sight, at: (way: Clearing, t: number) => V3, by: (t: number) => V3, inside: (p: V3) => boolean): void {
+export function clears(c: Clear, s: State, see: Sight, at: (way: Clearing, t: number) => V3, by: (t: number) => V3, inside: (p: V3) => boolean, roof = false): void {
+  const ways = roof ? INDOORS : OPEN
   const hid = (way: Clearing, times: readonly number[], enough = 1): number => {
     let most = inside(at(way, 0)) ? 1 : 0
     for (const t of times) { if (most >= enough) break; most = Math.max(most, hides(s, see, at(way, t), by(t), enough)) }
@@ -151,7 +155,7 @@ export function clears(c: Clear, s: State, see: Sight, at: (way: Clearing, t: nu
     // All of him is there; and is there something less than that, for a while? A few of them in a look.
     const own = cost(c.to)
     for (let n = 0; !home && n < 7; n++) {
-      const way = WAYS[c.next]
+      const way = ways[c.next]
       if (!way || cost(way) > own - 0.12) { c.next = 0; break }
       c.next++
       if (hid(way, STAYS, 0.02) < 0.02) return void Object.assign(c, { to: way, next: 0, best: null })
@@ -160,12 +164,12 @@ export function clears(c: Clear, s: State, see: Sight, at: (way: Clearing, t: nu
   }
   if (!c.best) c.next = 0
   // The least of them that is clear; and where none is, the one from which one sees most of him.
-  for (let n = 0; n < LOOKS && c.next < WAYS.length; n++) {
-    const way = WAYS[c.next++]!, k = hid(way, SOON, c.best ? Math.min(1, c.best.hid) : 1)
+  for (let n = 0; n < LOOKS && c.next < ways.length; n++) {
+    const way = ways[c.next++]!, k = hid(way, SOON, c.best ? Math.min(1, c.best.hid) : 1)
     if (k < 0.02) return void Object.assign(c, { to: way, hid: 0, next: 0, best: null })
     if (!c.best || k + cost(way) * DEAR < c.best.hid) c.best = { way, hid: k + cost(way) * DEAR }
   }
-  if (c.next < WAYS.length) return
+  if (c.next < ways.length) return
   if (c.best && c.best.hid < here + cost(c.to) * DEAR - 0.06) Object.assign(c, { to: c.best.way, hid: c.best.hid })
   Object.assign(c, { next: 0, best: null })
 }

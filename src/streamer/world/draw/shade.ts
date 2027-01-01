@@ -521,8 +521,10 @@ float between(vec3 p, vec3 n){
   float l=max(length(a),.01), t=max(dot(q,a)/l,.05);
   vec3 o=q*(l/t)-a; // where he is, seen past that point
   float floor_=smoothstep(.45,.6,n.y)*(1.-smoothstep(-.3,-.05,heart.y+o.y-foot.y));
-  float k=(1.-smoothstep(1.3,1.42,length(o.xz)))*smoothstep(.06,.2,t)*(1.-smoothstep(l-1.45,l-1.25,t))*smoothstep(.05,.2,p.y-foot.y)*(1.-floor_)
-    *(1.-smoothstep(1.6,2.,o.y/max(heart.y-foot.y,.5)));
+  // Right before the lens the strip is wide: a board there had left a keyhole.
+  float near_=1.-smoothstep(.16,.42,t/l), wide_=1.36+3.8*near_;
+  float k=(1.-smoothstep(wide_*.955,wide_*1.045,length(o.xz)))*smoothstep(.02,.08,t)*(1.-smoothstep(l-1.45,l-1.25,t))*smoothstep(.05,.2,p.y-foot.y)*(1.-floor_)
+    *(1.-smoothstep(1.6,2.,o.y/max(heart.y-foot.y,.5)/(1.+2.*near_)));
   float before=(1.-smoothstep(.2,.28,length(q)/l))*clamp(heart.w-1.,0.,1.)*(1.-smoothstep(.5,.8,n.y)*smoothstep(.7,1.,-q.y));
   return max(k,before);
 }

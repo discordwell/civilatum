@@ -221,7 +221,13 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         const gone = goer(one, who, !his && !it.stays && seen && far <= goes.far() + size)
         now.push({ one, level, his, seen, near, gone, huge: size * 0.72 > HOUSE, cast: far < size * (it.afar ? (easy ? FLOCK.darker : FLOCK.dark) : easy ? DARKER : DARK) })
       }
-      for (const [i, one] of ones.entries()) place(one, i >= others)
+      // Whoever is drawn anew in each picture is somebody else in each, and began to go again and again: the jackdaw had stood before him for a second (2027-01-01). On the alp each goes by his name and the how manieth of it he is. On the island it is still as it was.
+      const nth = new Map<string, number>()
+      for (const [i, one] of ones.entries()) {
+        const n = nth.get(one.it.id) ?? 0
+        nth.set(one.it.id, n + 1)
+        place(one, i >= others, alp ? `${one.it.id} ${n}` : one)
+      }
       for (const [h, { it, at, own, n: many, mien = {} }] of herds.entries()) {
         const bones = it.names.length, rests = it.names.map((name) => it.bones[name]!), paints = coloursOf(it, mien.paints)
         for (let k = 0; k < many; k++) {

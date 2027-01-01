@@ -5,7 +5,7 @@ import type { Eye, State, V3, Wheel, World } from '../types'
 import { carEye } from './careye'
 import { outOfLeaves } from './crowns'
 import { heart } from './fall'
-import { FRAME, holds, LENS, leastOf, needs, topOfAll, widthFor } from './frame'
+import { along, FRAME, holds, LENS, leastOf, needs, topOfAll, widthFor } from './frame'
 import { deep, facing, going, plus } from './going'
 import { greets } from './guest'
 import { clears, DOWN, goesClear, hides, LEVEL, LEVEL_FRAME, keepsSky, LEVEL_LEANS, skyline, steady, TURNS, unclouded, type Clear, type Clearing } from './level'
@@ -14,7 +14,7 @@ import { fit, lent, lentOf } from './lent'
 import { inside, through, tight, type Narrow } from './narrow'
 import { lineOf, middleOf, railOf } from './rails'
 import { shown } from './show'
-import { covered, past, sightOf, type Sight } from './sight'
+import { covered, filled, past, sightOf, type Sight } from './sight'
 import { DT, FEEL, FLOOR, G, clamp, follows, wrap } from './tuning'
 import { upright } from './turns'
 
@@ -310,6 +310,9 @@ export type Calm = boolean | 'film'
 /** Whoever falls stays in the picture, whichever eye it is and wherever that is just going. */
 const kept = (s: State, e: Eye, shape: number): Eye => (!s.fall || s.held || e.still ? e : holds(e, s.fall.him.at, shape, 0.82))
 
+/** And where the horizon stays so does whoever rides, whatever it has just cut to. */
+const stays = (s: State, e: Eye, shape: number): Eye => (s.fall || s.hang || s.rail || s.held || e.both || e.still ? kept(s, e, shape) : holds(e, along(s, 2.4), shape, 0.72))
+
 /**
  * Where one looks from now. `shape` is how much wider than high the picture is. A game that has an eye of its own (Game.eye)
  * is asked for it with `lend`: over to it and back goes softly, as with the eyes that places lend.
@@ -318,7 +321,8 @@ export function eyeOf(w: World, s: State, shape = 1.78, calm: Calm = false, lend
   if (s.ride.kind === 'wheel') {
     const own = shown(w, s, behind(w, s, shape, calm), shape, !!calm)
     const e = kept(s, greets(w, s, lent(w, s, own, shape, !!calm, lend ? lend({ ...own, shape }) : skyEye(w, s)), shape, calm === true), shape)
-    return w.map.level ? steady(s, e, lentOf(s) === 'game' && !e.both && !!s.held) : e
+    // However softly it turns, he is in the picture, falling or not.
+    return w.map.level ? stays(s, steady(s, e, !!s.hang || (lentOf(s) === 'game' && !e.both && !!s.held)), shape) : e
   }
   // A car in a loop is seen from the side as well: behind it one would look at its floor.
   const own = carEye(w, s, shape, !!calm)
@@ -596,7 +600,8 @@ function wayTo(c: Cam, w: World, s: State, see: Sight, view = VIEWS[c.view]!): {
 function clearly(c: Cam, me: Clear, w: World, s: State, see: Sight, dt: number, looks: boolean): void {
   if (looks && !s.fall && !s.rail) {
     const { at, by } = wayTo(c, w, s, see)
-    clears(me, s, see, at, by, (p) => w.solid.touch(p, 0.35).length > 0)
+    const full = filled(w, s)
+    clears(me, s, see, at, by, (p) => w.solid.touch(p, 0.35).length > 0 || full(p, 0.6), c.roof > 0.5)
   }
   goesClear(me, dt)
   const eye = stands(c)

@@ -181,6 +181,8 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
   c.tick = s.tick
   if (s.hang) {
     const eye = beside(s, s.hang, shape), him = faceAt(s.hang)
+    // He had only just fallen, and hangs there now: it sets out from where it is.
+    if (!c.hung) c.k = 0
     if (c.k === 0) {
       c.from = lastSeen(s) ?? c.from
       c.goes = round(w, s, him, c.from.at, eye.at, true)
