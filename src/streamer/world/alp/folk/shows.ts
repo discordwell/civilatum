@@ -1,4 +1,4 @@
-import { add, clamp, len, smooth, sub, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, clamp, len, mul, smooth, sub, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { say } from '../../ride/moments'
 import { heightAt } from '../../solid'
 import type { State, World } from '../../types'
@@ -15,8 +15,8 @@ const FAR = 52, THERE = 8
 const STOOD = 130, LOOKS = 62, WAITS = 60 * 24
 /** Before him she stands for so many ticks, and then on the way, where he has to look round for her. */
 const SHOWS = [190, 260] as const
-/** So far before him she lands, and flies, in metres, at a walk and at speed; so high, and to one side: never between him and where he goes; and so near where he could cut a corner. */
-const LANDS = 8.5, LEADS = [9.5, 15] as const, CLOSE = 6.5, HIGH = 3.1, ASIDE = 2.3
+/** So far before him she lands, and flies, in metres, at a walk and at speed; so high, and to one side: never between him and where he goes; and so near where he could cut a corner. Up on something narrow she is straight before him, so far, towards the point of the way that is so near: whoever steers at her there does not steer across it; and on a rail, where nobody has to steer, exactly where he looks. */
+const LANDS = 8.5, LEADS = [9.5, 15] as const, CLOSE = 6.5, NOSE = 3, BEFORE = 5, HIGH = 3.1, ASIDE = 2.3
 /** So far beside the way he looks, in radians, one still sees her in the picture. Where the way goes on behind him she is there, on that side, and draws him round. */
 const SEEN = 1.05, BEHIND = 1.6
 /** How fast she is, metres a second, by herself; and where he does not see her. */
@@ -44,14 +44,21 @@ function ahead(way: readonly V3[], at: V3, metres: number): { at: V3; yaw: numbe
   }
   return { at: way.at(-1)!, yaw: 0 }
 }
-/** She flies there, no faster than that: up over whatever lies between, and down onto it. True when she is there, and stands. */
-function flies(me: DawMe, w: World, to: V3, fast: number, lands: boolean): boolean {
+/** She flies there, no faster than that: up over whatever lies between, and down onto it; `close`: she keeps exactly to it. True when she is there, and stands. */
+function flies(me: DawMe, w: World, to: V3, fast: number, lands: boolean, close = false): boolean {
   const v = me.v ?? [0, 0, 0], d = sub(to, me.at), far = Math.hypot(d[0], d[2]), l = len(d)
   if (lands && l < 0.5 && len(v) < 5) { me.at = to; me.v = [0, 0, 0]; me.sat = true; return true }
   me.sat = undefined
+  // Hardly behind it, or whoever steers at her steers a little beside where he has to, all the way round the trunk, and tips.
+  if (close && l < 4) {
+    me.at = add(me.at, d, 0.4)
+    me.v = mul(d, 0.4 * 60)
+    me.yaw += turn(Math.atan2(-me.v[2], me.v[0]) - me.yaw) * 0.14
+    return false
+  }
   // Far off she rises first, and keeps over roofs and trees.
   const over = far > 14 ? Math.max(to[1] + Math.min(16, far * 0.22), top(w, me.at[0], 400, me.at[2]) + 4, top(w, me.at[0] + (d[0] / far) * 12, 400, me.at[2] + (d[2] / far) * 12) + 4) - me.at[1] : d[1]
-  const want = Math.min(fast, lands ? 2 + l * 2.1 : l * 2.6), q = Math.hypot(far, over) || 1, go: V3 = [(d[0] / q) * want, (over / q) * want, (d[2] / q) * want], soft = far > 14 ? 0.06 : 0.14
+  const want = Math.min(fast, lands ? 2 + l * 2.1 : l * (close ? 7 : 2.6)), q = Math.hypot(far, over) || 1, go: V3 = [(d[0] / q) * want, (over / q) * want, (d[2] / q) * want], soft = far > 14 ? 0.06 : close ? 0.3 : 0.14
   me.v = [v[0] + (go[0] - v[0]) * soft, v[1] + (go[1] - v[1]) * soft, v[2] + (go[2] - v[2]) * soft]
   me.at = add(me.at, me.v, 1 / 60)
   if (Math.hypot(me.v[0], me.v[2]) > 1) me.yaw += turn(Math.atan2(-me.v[2], me.v[0]) - me.yaw) * 0.14
@@ -100,6 +107,10 @@ export function guides(me: DawMe, s: State, w: World, g: Guide): void {
     case 'leads': {
       if (g.left < THERE) return now(me, s, 'perches')
       if (me.idle > STOOD) { now(me, s, 'comes'); me.on = false; me.came = s.tick; return }
+      const ground = heightAt(w.land, p[0], p[2]), high = Number.isFinite(ground) && p[1] - ground > 2.5
+      // He has slipped off it on his way up: then he wants it, and she begins again with him from the foot.
+      if (me.high && (s.fall || (!high && !r.air))) { me.asked = s.tick; me.left = Infinity; me.not = 0 }
+      if (!r.air && !s.fall) me.high = high
       if (s.tick - (me.asked ?? 0) > ASKS) {
         if (!busy && g.left > (me.left ?? 0) - NEARER) { me.not = (me.not ?? 0) + 1; me.peace = s.tick + PEACE * me.not; return now(me, s, 'perches') }
         me.not = 0
@@ -107,11 +118,11 @@ export function guides(me: DawMe, s: State, w: World, g: Guide): void {
         me.asked = s.tick
       }
       // Up on planks and ridges she is nearer before him, or he would cut the corner.
-      const high = p[1] - (Number.isFinite(heightAt(w.land, p[0], p[2])) ? heightAt(w.land, p[0], p[2]) : p[1]) > 2.5, long = ahead(g.way, p, clamp(LEADS[0] + Math.abs(r.v) * 0.7, LEADS[0], LEADS[1])), short = ahead(g.way, p, CLOSE), way = (a: V3, b: V3): number => Math.atan2(a[2] - b[2], b[0] - a[0])
+      const long = ahead(g.way, p, clamp(LEADS[0] + Math.abs(r.v) * 0.7, LEADS[0], LEADS[1])), short = ahead(g.way, p, CLOSE), way = (a: V3, b: V3): number => Math.atan2(a[2] - b[2], b[0] - a[0])
       // And where it bends, and before a plank or a leaf that he has to meet.
-      const close = high || Math.abs(turn(way(short.at, long.at) - way(p, short.at))) > 0.4 || long.at[1] - short.at[1] > 2, to = close ? short : long
-      // Never faster than he; only to get before him again she may hurry a little.
-      flies(me, w, add(high ? to.at : draws(w, s, close ? to.at : beside(to)), [0, 1, 0], HIGH + (close ? 0.9 : 0) + 0.5 * Math.sin(s.tick * 0.05)), Math.max(5, Math.abs(r.v) * 1.25 + 1.5), false)
+      const bends = Math.abs(turn(way(short.at, long.at) - way(p, short.at))) > 0.4 || long.at[1] - short.at[1] > 2, climbs = high || !!s.rail || !!g.climbs, close = climbs || bends, nose = s.rail ? r.yaw : way(p, ahead(g.way, p, NOSE).at), to = climbs ? { at: [p[0] + Math.cos(nose) * BEFORE, short.at[1], p[2] - Math.sin(nose) * BEFORE] as V3, yaw: nose } : close ? short : long
+      // Never faster than he; only to get before him again she may hurry a little, and where it goes round a trunk.
+      flies(me, w, add(climbs ? to.at : draws(w, s, close ? to.at : beside(to)), [0, 1, 0], HIGH + (close ? 0.9 : 0) + 0.5 * Math.sin(s.tick * 0.05)), climbs ? 20 : Math.max(5, Math.abs(r.v) * 1.25 + 1.5), false, climbs)
       if (t % 330 === 120) say(s, DAW, 2, me.at, 0.8, DAW)
     }
   }

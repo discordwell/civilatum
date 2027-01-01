@@ -756,6 +756,8 @@ export interface Wheel {
   trail?: V3[]
   cornered?: { at: V3; n: number; not?: number[] }
   peered?: number
+  /** The last tick at which a hand has steered him. */
+  steered?: number
   hurries?: number
   /** W or S as it was a tick ago: whoever goes back and forth by himself is not stuck. */
   drove?: number

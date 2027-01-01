@@ -25,7 +25,7 @@ const T = { clouds: -7, gone: 0.75, up: 1.15, fast: 34, least: 1.5, most: 3.4, d
 const POST: V3 = [9, 0, 209]
 type Does = 'stands' | 'gone' | 'brings' | 'looks' | 'leaves' | 'perches' | 'comes' | 'waits' | 'leads'
 export interface DawMe { does: Does; since: number; at: V3; yaw: number; /** Where she takes him, and which way he looks there. */ to: V3; way: number; /** Where this began, and how many seconds it takes. */ from: V3; long: number; /** How often she has had to. */ times: number;
-  /** As a guide: how fast she flies; she sits, or stands there; for how many ticks he has stood; how far it was for him to the bell when she last looked whether he comes along, and when that was; until when she leaves him in peace, and how often he has not come. */ v?: V3; sat?: true; idle?: number; left?: number; asked?: number; peace?: number; not?: number; /** Since when she is about him, and whether she stands ahead on the way just now or before him. */ came?: number; on?: boolean;
+  /** As a guide: how fast she flies; she sits, or stands there; for how many ticks he has stood; how far it was for him to the bell when she last looked whether he comes along, and when that was; until when she leaves him in peace, and how often he has not come. */ v?: V3; sat?: true; idle?: number; left?: number; asked?: number; peace?: number; not?: number; /** Since when she is about him, and whether she stands ahead on the way just now or before him; and whether he was high over the ground. */ came?: number; on?: boolean; high?: boolean;
   /** While she fetches him: where one looks from until she is up out of the clouds, and from which side of him after that. */ see?: V3; out?: number }
 
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])

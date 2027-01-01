@@ -24,6 +24,8 @@ export interface Guide {
   /** The next stretch of a way he can ride, from where he was when it was looked for: a point every two metres or so; and how many metres all of it is, from there to the bell. */
   way: readonly V3[]
   left: number
+  /** He is on his way up to it already. */
+  climbs?: true
   /** It is the door of the cellar: there she sits in the light and calls, and does not come in. */
   stays?: true
   /** The tick at which that was. */

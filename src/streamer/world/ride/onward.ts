@@ -65,8 +65,8 @@ const T = {
   /** At so many looks he has come no farther than that. */
   gets: 0.25, most: 12,
 } as const
-/** Where the land ends. He brakes so hard (m/s²), stands that far from it, needs so long to see it, and where it goes on along it within so much of a turn he does not stop at all. He looks down so long, and not again so soon; from so near on one sees that he comes too fast; so near beside his way it is in it; and steeper than that, metres for a metre, is no meadow. */
-const EDGE = { brake: 7.6, stands: 2.7, sees: 0.12, past: 0.72, beside: 1.5, steep: 1.35, looks: 68, again: 60 * 25, near: 8 } as const
+/** Where the land ends. He brakes so hard (m/s²), stands that far from it, needs so long to see it, and where it goes on along it within so much of a turn he does not stop at all. He looks down so long, and not again so soon; from so near on one sees that he comes too fast; for so many ticks after a hand has steered him out there again he means it; so near beside his way it is in it; and steeper than that, metres for a metre, is no meadow. */
+const EDGE = { brake: 7.6, stands: 2.7, sees: 0.12, past: 0.72, beside: 1.5, steep: 1.35, looks: 68, again: 60 * 25, near: 8, means: 75 } as const
 
 /** A rail begins there, or ends and may be ridden back. */
 const mouths = (w: World, x: number, y: number, z: number): boolean => w.rails.some((a) => a.kind !== 'lift' && [a.points[0], a.both ? a.points.at(-1) : undefined].some((p) => p && Math.hypot(p[0] - x, p[2] - z) < 4 && Math.abs(p[1] - y) < 2.5))
@@ -120,6 +120,7 @@ export function onward(w: World, s: State, r: Wheel, key: Required<Input>, here:
   // Hands off, back, to the side, or away from the ground: it is his again.
   // So he stands: on a slope he holds the brake for it.
   const steep = !!here && Math.hypot(here.slope, here.cross) >= DRIVE.holds, rest = steep ? -1 : 0
+  if (Math.abs(key.lean) >= T.hand) r.steered = s.tick
   const takes = key.drive <= 0 || Math.abs(key.lean) >= T.hand || key.jump
   // Nobody touches a key, and there the land ends: he brakes as he does with W held, and stands. Letting go had been the one sure way down (an agent, 2027-01-01).
   if (!key.drive && Math.abs(key.lean) < T.hand && !key.jump && here && !r.wait && !r.air && r.wet <= 0.4 && !r.cliff && (r.v > 0.3 || (steep && r.v >= 0 && r.gets?.is === 'stops')) && w.map.edge!(r.at[0], r.at[2]) < 40) {
@@ -305,6 +306,8 @@ function turnsAside(w: World, s: State, r: Wheel, near: readonly Near[]): Gets {
 
 /** Is it time to do something about it? Null: no. Where it goes on within a little of his way he only turns there, and does not stop. */
 function edgeAhead(w: World, s: State, r: Wheel, near: readonly Near[]): Gets | null {
+  // He has looked down there already, and somebody steers him there again: then he wants to.
+  if (r.peered !== undefined && r.steered !== undefined && s.tick - r.peered < EDGE.again && r.steered > r.peered + EDGE.looks && s.tick - r.steered < EDGE.means) return null
   if (r.v < 0.5 || w.map.edge!(r.at[0], r.at[2]) > 40) return null
   const needs = stopsIn(r.v) + EDGE.stands
   if (toEdge(w, near, r, needs + 0.8) > needs) return null

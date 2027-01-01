@@ -21,6 +21,8 @@ const NEARER = 0.55, STILL = 45
 const LOW = 5
 /** A metre of a climb counts like so many on the way to it, as for the autopilot (hands.ts). */
 const CLIMBS = 2
+/** Where no land is that the net knows, as in the door of the cellar, she flies straight there, if it is no farther than that. */
+const DOOR = 60
 
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 const long = (p: readonly V3[], from = 0): number => { let l = 0; for (let i = from + 1; i < p.length; i++) l += Math.hypot(p[i]![0] - p[i - 1]![0], p[i]![1] - p[i - 1]![1], p[i]![2] - p[i - 1]![2]); return l }
@@ -31,16 +33,16 @@ function dear(w: World, s: State, b: Bell): number {
   return up ? metresTo(w, at, up.points[0]!) + long(up.points) * CLIMBS : metresTo(w, at, stand(w, s, b))
 }
 /** The next stretch: along the roads to where one goes up, and up. */
-function stretch(w: World, s: State, b: Bell): { way: V3[]; left: number } | null {
+function stretch(w: World, s: State, b: Bell): { way: V3[]; left: number; climbs?: true } | null {
   const at = s.ride.at, up = upTo(w, b.id), k = up ? onUp(up, s, -1) : -1, way: V3[] = [[...at] as V3]
   const climbs = (from: number): void => { for (let i = from, l = 0; up && i < up.points.length && l < AHEAD; i++) { l += flat(up.points[i]!, way.at(-1)!); if (flat(up.points[i]!, way.at(-1)!) > EVERY * 0.8 || i === up.points.length - 1) way.push(up.points[i]!) } }
   // Up there already: on from where he is.
-  if (up && k >= 0 && (up.high[k] || flat(up.points[k]!, at) < 3)) { climbs(k); return { way, left: long(up.points, k) } }
+  if (up && k >= 0 && (up.high[k] || flat(up.points[k]!, at) < 3)) { climbs(k); return { way, left: long(up.points, k), climbs: true } }
   // Or on the part of it that still goes along the ground: on from there, and not back to where it begins.
   if (up) {
     let on = -1, near: number = LOW
     for (let i = 0; i < up.points.length && !up.high[i]; i++) { const p = up.points[i]!, d = Math.hypot(p[0] - at[0], (p[1] - at[1]) * 2, p[2] - at[2]); if (d < near) [on, near] = [i, d] }
-    if (on > 0) { climbs(on + 1); return { way, left: long(up.points, on) } }
+    if (on > 0) { climbs(on + 1); return { way, left: long(up.points, on), climbs: true } }
   }
   const goal = up ? up.points[0]! : stand(w, s, b), net = netOf(w), left = metresFrom(w, goal), to = reach(w, at, goal, (i) => left[i]!)
   // He does not get away from here, as far as she can see: she only sits on it.
@@ -58,7 +60,7 @@ function stretch(w: World, s: State, b: Bell): { way: V3[]; left: number } | nul
   }
   // The road ends before he has to go up: over the open land to there.
   const end = way.at(-1)!
-  if (l < AHEAD && flat(end, goal) > EVERY) { const rest = reach(w, end, goal, () => Infinity); if (rest?.node === -1) rest.path.slice(1).forEach(on) }
+  if (l < AHEAD && flat(end, goal) > EVERY) { const rest = reach(w, end, goal, () => Infinity); if (rest?.node === -1) rest.path.slice(1).forEach(on); else if (flat(end, goal) < DOOR) for (let d = EVERY; d <= flat(end, goal); d += EVERY) { const u = d / flat(end, goal); on([end[0] + (goal[0] - end[0]) * u, end[1] + (goal[1] - end[1]) * u, end[2] + (goal[2] - end[2]) * u]) } }
   if (flat(way.at(-1)!, goal) < 9) { on(goal); climbs(0) }
   return { way, left: to.metres + climb }
 }
@@ -66,7 +68,7 @@ function stretch(w: World, s: State, b: Bell): { way: V3[]; left: number } | nul
 /** He has ridden back into the cellar: no bell can be seen from there, and she had flown about over its ceiling (an agent, 2027-01-01). The way out, and where she sits beside it. */
 function out(w: World, s: State): Omit<Guide, 'since'> | null {
   const { at } = s.ride, door = w.spots['yard.door']?.at, aisle = w.spots['yard.aisle']
-  if (!door || !aisle || Number.isFinite(heightAt(w.land, at[0], at[2])) || flat(at, aisle.at) > 90) return null
+  if (!door || !aisle || Number.isFinite(heightAt(w.land, at[0], at[2])) || Math.abs(at[1] - door[1]) > 9 || flat(at, aisle.at) > 90) return null
   const on = (m: number): V3 => [door[0] + Math.cos(aisle.yaw) * m, door[1], door[2] - Math.sin(aisle.yaw) * m], [x, , z] = on(5), [u, v] = [x + 3.4 * Math.sin(aisle.yaw), z + 3.4 * Math.cos(aisle.yaw)], sits: V3 = [u, w.solid.under(u, door[1] + 3, v)?.y ?? door[1], v]
   const way = [[...at] as V3, on(-12), door]
   return { id: 'door', sits, way, left: long(way), stays: true, seen: s.tick }
