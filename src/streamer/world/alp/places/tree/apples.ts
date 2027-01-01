@@ -41,7 +41,7 @@ function stalk(s: Sink, seed: number): void {
     for (const [at, m] of [p(i - 1, k), p(i, k), p(i, k + 1), p(i - 1, k), p(i, k + 1), p(i - 1, k + 1)]) s.corner(...at, ...m, [0.33, 0.25, 0.13], ALP.bark)
   }
 }
-const kind = (id: string, cheek: number, seed: number): LooseKind => ({ id, shape: 'ball', half: [R, R, R], mass: 0.3, bounce: 0.34, noise: 'sack', back: 90, seen: 260, plain: 24, draw: (s) => apple(s, cheek, seed) })
+const kind = (id: string, cheek: number, seed: number): LooseKind => ({ id, shape: 'ball', half: [R, R, R], mass: 0.3, bounce: 0.34, noise: 'sack', back: 90, hangs: true, seen: 260, plain: 24, draw: (s) => apple(s, cheek, seed) })
 export const APPLES = [kind('apple.red', 1, 1), kind('apple.half', 0.75, 2.4), kind('apple.green', 0.3, 4)] as const
 export const isApple = (k: LooseKind): boolean => k.id.startsWith('apple.')
 

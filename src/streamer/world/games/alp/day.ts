@@ -1,13 +1,14 @@
 import type { State } from '../../types'
 import type { Rules } from './state'
 
-// The day on the alp goes with what he has done and with no clock: it is sunrise when he comes out of the cellar, and a little later with each bell; when all of them have rung the sun goes down. Nobody is ever late. How each hour looks is in alp/hours.ts; here is only which one it is.
+// The day on the alp goes with what he has done and with no clock: it is sunrise when he comes out of the cellar, blue morning a minute and a half later, and then a little later with each bell; when all of them have rung the sun goes down. Nobody is ever late. How each hour looks is in alp/hours.ts; here is only which one it is.
 
 /** Where it rests, as numbers of alp/hours.ts. */
-export const DAY = { sunrise: 0, morning: 0.13, noon: 0.35, late: 0.56, glow: 0.7, dusk: 0.76, night: 1 } as const
+export const DAY = { sunrise: 0, day: 0.3, late: 0.58, glow: 0.7, dusk: 0.76, night: 1 } as const
 
-/** The hour after so many of the bells, 0 to 1: the morning from a quarter of them on, noon at the half, late light at three quarters, and with the last one the sun goes down. */
-export const hourOf = (part: number): number => (part >= 1 ? DAY.glow : part >= 0.75 ? DAY.late : part >= 0.5 ? DAY.noon : part >= 0.25 ? DAY.morning : DAY.sunrise)
+/** The hour after so many of the bells, 0 to 1. Until the first of them it is morning already, as soon as the title is over: the red of the sunrise is for the moment in which he comes out, and for the evening. Waiting for
+ * three bells all of the first ten minutes had been of one violet grey, and the blue day behind it nobody got to see (an art director, 2027-01-01). */
+export const hourOf = (part: number): number => (part >= 1 ? DAY.glow : DAY.day + (DAY.late - DAY.day) * part)
 /** Of the day in a second: half a minute to a minute from one hour to the next. */
 const RUNS = 0.006
 /** On to that hour, never back. Whoever has set `hour` himself (`world.state().game.hour = 0.7`, to look at a place) has it as long as no bell rings. */

@@ -43,11 +43,18 @@ float high(vec2 u, out float own){
   float fibre=soft(u*vec2(150.,44.),vec2(150.,44.))*.6+soft(u*vec2(330.,90.),vec2(330.,90.))*.4;
   return (.35+.65*plate)*(.46+.26*a.y+tilt*.8+.2*step_)+plate*(small-1.)*(.12+.14*b.z)+.12*fibre+.07*soft(u*60.,vec2(60.))-.1;
 }
+uniform int five; // 5: a loop whose end nobody knows beforehand is not written out five times by the compiler
 void main(){
-  float own, q;
+  float own=0., h=0., x=0., y=0.;
   const float E=1.2/${BARK.dots}.;
   vec2 u=fract(uv);
-  float h=high(u,own), x=high(u+vec2(E,0.),q)-high(u-vec2(E,0.),q), y=high(u+vec2(0.,E),q)-high(u-vec2(0.,E),q);
+  // The height here, and to the left, the right, below and above.
+  for(int i=0;i<five;i++){
+    float q, k=high(u+(i==1?vec2(E,0.):i==2?vec2(-E,0.):i==3?vec2(0.,E):i==4?vec2(0.,-E):vec2(0.)),q);
+    if(i==0){ h=k; own=q; }
+    x+=i==1?k:i==2?-k:0.;
+    y+=i==3?k:i==4?-k:0.;
+  }
   // Slopes, metres to a metre: the plates stand a hand's breadth out of the cracks (0.15 m).
   vec2 s=vec2(x,y)*.15/(2.*E*${BARK.wide.toFixed(1)});
   o=vec4(clamp(s*.25+.5,0.,1.),clamp(h,0.,1.),own);
@@ -72,6 +79,7 @@ export function bark(gl: GL) {
       gl.disable(gl.DEPTH_TEST)
       gl.disable(gl.BLEND)
       p.use()
+      p.int('five', 5)
       whole(gl)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
