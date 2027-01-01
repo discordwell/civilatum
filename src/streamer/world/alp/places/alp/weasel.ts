@@ -59,15 +59,15 @@ function measured(points: readonly V3[], hole: number): Line {
   }
 }
 
-/** A weasel in the wall. `holes`: its doors, and the way each looks out. */
+/** A weasel in the wall. `holes`: its doors, as high over the sill as the middle of it is when it lies there (0.3 m), and the way each looks out. */
 export function weasel(site: Site, id: string, holes: readonly { at: V3; yaw: number }[]): void {
   const n = holes.length, mid = [0, 1, 2].map((k) => holes.reduce((sum, h) => sum + h.at[k]! / n, 0)) as unknown as V3
   const outOf = holes.map(({ yaw }): V3 => [Math.cos(yaw), 0, -Math.sin(yaw)])
   const by = (i: number, out: number, up = 0): V3 => add(add(holes[i]!.at, outOf[i]!, out), [0, 1, 0], up)
   const lines = new Map<string, Line>(), made = (key: string, make: () => Line): Line => { let l = lines.get(key); if (!l) lines.set(key, (l = make())); return l }
-  /** Straight out, and upright before the wall. */
+  /** Straight out, and upright on the sill, leaning out a little, for over it there are stones as well. */
   const straight = (i: number): Line => made(`o${i}`, () => measured([by(i, -4), by(i, -2), by(i, 0), by(i, 1, 0.06), by(i, 2, 0.1)], 2))
-  const upright = (i: number): Line => made(`u${i}`, () => measured([by(i, -4), by(i, -2), by(i, 0), by(i, 0.52, 0.1), by(i, 0.72, 0.62), by(i, 0.66, 1.5), by(i, 0.6, 3)], 2))
+  const upright = (i: number): Line => made(`u${i}`, () => measured([by(i, -4), by(i, -2), by(i, -0.3, 0.02), by(i, 0.06, 0.28), by(i, 0.22, 0.95), by(i, 0.46, 1.85), by(i, 0.7, 3)], 2))
   /** From one to the other, a little away from the stones, and hanging through. The second hole is 4 m before its end. */
   const over = (a: number, b: number): Line => made(`${a}-${b}`, () => {
     const h = add(mul(add(holes[a]!.at, holes[b]!.at), 0.5), unit(add(outOf[a]!, outOf[b]!)), 1.45)
@@ -169,7 +169,7 @@ export function weasel(site: Site, id: string, holes: readonly { at: V3; yaw: nu
       }
       const pose: Weasel = { line: lies(line, head, 0.11 * runs, sags), long, looks: me.nose, tips: me.tips, mien: { shut: answered ? 0 : shut } }
       if (me.does === 'bridges') draws(sink, { ...pose, fore: runs ? -0.5 : -1.25, hind: -1.3, step: runs ? s.tick * 0.055 : 0 })
-      else if (me.does === 'posts') draws(sink, { ...pose, fore: -1.02 + 0.08 * Math.sin(s.tick * 0.09), hind: 0.2, up: (d) => { const [a, b] = [line.at(head - d - 0.1), line.at(head - d + 0.1)], y = clamp((b[1] - a[1]) / 0.2); return add([0, 1 - y + 0.02, 0], o, -y) } })
+      else if (me.does === 'posts') draws(sink, { ...pose, fore: -1.02 + 0.08 * Math.sin(s.tick * 0.09), hind: 0.55, up: (d) => { const [a, b] = [line.at(head - d - 0.1), line.at(head - d + 0.1)], y = clamp((b[1] - a[1]) / 0.2); return add([0, 1 - y + 0.02, 0], o, -y) } })
       else draws(sink, { ...pose, fore: 0.35 })
       // And there it is once more, where it cannot be.
       const again = t - (me.lasts - SNAPS - HANGS + 20)
