@@ -50,7 +50,9 @@ vec2 resin(vec2 p){
 /** Bark: \`p\` is where on the trunk, round it and along it in metres, \`moss\` how green it is there. */
 vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float px){
   vec3 big=blots(P.xz/5.3+P.y*.13), mid=blots(vec2(P.x+P.z,P.y)/2.1);
-  vec4 t=tiled(p,${TILE.bark}.,${METRES.bark.toFixed(4)}), g=tiled(p*1.07+.3,${TILE.moss}.,${METRES.moss.toFixed(1)});
+  vec4 t=tiled(p,${TILE.bark}.,${METRES.bark.toFixed(4)}), g=tiled(p*1.07+.3,${TILE.moss}.,${METRES.moss.toFixed(1)}), g2=tiled(P.xz*.97+.6,${TILE.moss}.,${METRES.moss.toFixed(1)});
+  // On a root what is painted is longer than it is, and moss had run down it in streaks: what lies there is measured on the ground. One goes over into the other stem by stem.
+  if(g2.b+(smoothstep(.3,.62,n.y)-.5)*2.4>g.b) g=g2;
   // Twenty times round the trunk, and here and there thirteen times: so nobody sees that it is always the same piece of bark.
   vec4 t2=tiled(p*.65+vec2(0.,.37),${TILE.bark}.,${METRES.bark.toFixed(4)});
   t=mix(t,t2,smoothstep(.4,.6,blots(vec2(P.x+P.z,P.y)/9.+.3).g*.65+blots(vec2(P.x-P.z,P.y*.7)/3.3).r*.35));

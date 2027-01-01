@@ -54,21 +54,13 @@ const stick = (p: Plant, points: readonly P3[], thick: (v: number, u: number) =>
 const OUTLINE = (v: number): number => Math.sqrt(Math.max(0, Math.sin(Math.PI * Math.min(1, v * 0.96 + 0.02)))) * (1 - 0.35 * v)
 
 const M = WOODEN_PART
-/** Haircap moss: a few stems close together, upright, each with its leaves standing off all round it; from across the path only what one sees of it from above, a star. */
+/** Haircap moss: a few stems close together, upright, on each a star of narrow leaves. From farther off the same stems, and fewer of them. */
 const star: Kind = {
   near: [6.5, 17, 34], limp: 0.6, thins: 0.12,
   draw(p, near) {
-    const r = dice(11), high = 0.62
-    if (!near) {
-      // One in the middle and the others round it, lower the farther out they stand: so a cushion is round on top.
-      for (let i = 0; i < 9; i++) { const a = i * 2.39996 + r(), d = 0.21 * Math.sqrt(i / 9), h = high * mix(0.8, 1.12, r()) * (1 - 1.1 * d); turning(p, [Math.cos(a) * d, -0.06, Math.sin(a) * d], mix(0.1, 0.14, r()), [Math.cos(a) * d * 0.5, h, Math.sin(a) * d * 0.5], [0, 1], [0.4, 0.5, 0.14], M.stem, r()) }
-      return
-    }
-    for (let j = 0, rows = [5, 3, 2][near]!, each = [6, 5, 4][near]!; j < rows; j++) for (let i = 0; i < each; i++) {
-      const v = (j + 0.6) / rows, a = ((i + j * 0.5) / each) * 6.2832 + r() * 0.5, up = mix(0.12, 1.15, v ** 1.6), y = high * (0.18 + 0.82 * v), long = mix(0.17, 0.25, r()) * 1.25 * mix(1, 0.75, v)
-      const to = unit([Math.cos(a), up, Math.sin(a)]), side: P3 = [-Math.sin(a), 0, Math.cos(a)]
-      leaf(p, [Math.cos(a) * 0.01, y, Math.sin(a) * 0.01], to, side, (w) => 0.17 * (1 - w), long, (_, w) => blend([0.13, 0.23, 0.05], blend([0.3, 0.44, 0.09], [0.52, 0.6, 0.16], v), step(0, 0.8, w)), M.moss, [1, 1], [v * 0.6, v], { hang: 0.18, thin: 0.75 })
-    }
+    const r = dice(11)
+    // One in the middle and the others round it, lower the farther out they stand: so a cushion is round on top.
+    for (let i = 0; i < [9, 7, 4][near]!; i++) { const a = i * 2.39996 + r(), d = 0.21 * Math.sqrt(i / 9), h = 0.62 * mix(0.8, 1.12, r()) * (1 - 1.1 * d); turning(p, [Math.cos(a) * d, -0.06, Math.sin(a) * d], mix(0.1, 0.14, r()), [Math.cos(a) * d * 0.5, h, Math.sin(a) * d * 0.5], [0, 1], [0.4, 0.5, 0.14], M.stem, r()) }
   },
 }
 /** Feather moss: a frond that lies out over the others, and out of its back grows the next. */

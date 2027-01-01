@@ -70,14 +70,14 @@ vec3 stemmed_(inout vec3 c, inout vec3 n, float u, float v, float own, float px,
     if(t<1.&&(off<wide||d<.1)){
       edge=1.;
       tip=t;
-      much=mix(1.05,.34,min(year*.3,1.))*(.72+.5*e)*(1.-.28*off/max(wide,.02));
+      much=mix(1.05,.42,min(year*.3,1.))*(.72+.5*e)*(1.-.28*off/max(wide,.02));
       break;
     }
   }
   c=mossy(own,mix(.35,1.05,much),blots(P.xz/19.))*much*(.75+.65*tip);
   c=mix(c,vec3(.27,.17,.085)*.6,(1.-smoothstep(.1,.34,v))*.8);
   n=normalize(n+normalize(cross(vec3(0.,1.,0.),n)+1e-4)*u*.8);
-  return vec3(edge,0.,mix(.3,1.,smoothstep(.15,.8,v)));
+  return vec3(edge,0.,mix(.6,1.15,smoothstep(.2,.8,v)));
 }
 /** A berry is a ball: which way it looks at this point (\`n\` comes in as the way to the lens). At its end, where it hangs lowest, it has a little crown, and that stands out of its outline. */
 float berried(float u, float v, vec3 way, inout vec3 n){
@@ -96,7 +96,7 @@ vec3 juicy(vec3 c, vec3 n, vec3 way, float own, float sun, vec4 r, float px){
   vec3 q=blots(n.xz*.33+n.y*.2+own*7.3), w=blots(n.zx*1.7-n.y*1.1+own*3.1);
   // (Here and there something has rubbed along it, no more: a third of it bare had been a soldier's coat.)
   float wax=mix(.25,1.,smoothstep(.24,.46,q.g+.12*(w.r-.5)+.1*n.y))*(.82+.36*(w.g-.5))*(1.-raw);
-  vec3 b=mix(lin(mix(vec3(.06,.055,.13),vec3(.35,.41,.58),wax)),lin(c)*(.75+.5*q.g),raw);
+  vec3 b=mix(lin(mix(vec3(.06,.055,.105),vec3(.40,.44,.57),wax)),lin(c)*(.75+.5*q.g),raw);
   // Its crown: five blunt teeth round a small dish.
   float out_=acos(clamp(-n.y,-1.,1.)), five=.03*cos(atan(n.z,n.x)*5.+own*6.), rim=1.-smoothstep(0.,.07,abs(out_-.43-five)), dish=1.-smoothstep(.34,.42,out_-five);
   b*=1.-.72*dish;

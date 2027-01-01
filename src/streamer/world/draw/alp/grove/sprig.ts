@@ -56,7 +56,8 @@ void main(){
     side/=max(length(side),.05);
     P+=side*lies.x*norm.x*size;
     if(berry_) P+=cross(look,side)*(along_(lies.y)*2.-1.)*norm.x*size;
-    N=stem_?look-up_*(dot(look,up_)-.35):look;
+    // (A cushion is lit from above, as all of it is.)
+    N=stem_?look-up_*(dot(look,up_)-.95):look;
   }
   // There is hardly any wind in here. Only what is tall bows to him, and to whoever wants to see him.
   vec3 seen=how.w>.5?vec3(0.):sight(o.xz);
