@@ -39,7 +39,10 @@ float touched_(vec2 uv, float dither){
   vec3 a=at_(min(c+ivec2(1,0),most_),s)-p, b=p-at_(max(c-ivec2(1,0),ivec2(0)),s), d=at_(min(c+ivec2(0,1),most_),s)-p, e=p-at_(max(c-ivec2(0,1),ivec2(0)),s);
   // (At the edge of the picture there is one on one side only.)
   vec3 n=cross(c.x==0||c.x<most_.x&&dot(a,a)<dot(b,b)?a:b,c.y==0||c.y<most_.y&&dot(d,d)<dot(e,e)?d:e);
-  n/=max(length(n),1e-12);
+  float much_=length(n);
+  // No face, no dark: it would be black.
+  if(!(much_>1e-12)) return 1.;
+  n/=much_;
   float l=length(p);
   vec3 to=-p/l;
   if(dot(n,to)<0.) n=-n;
