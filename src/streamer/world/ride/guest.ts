@@ -1,4 +1,5 @@
 import type { LiftActor, LiftMe } from '../isle/lift'
+import { tallUp } from '../isle/pose'
 import type { Eye, State, V3, World } from '../types'
 import { along, expects, topOfAll } from './frame'
 import { lentOf } from './lent'
@@ -43,10 +44,10 @@ function comes(w: World, s: State): { id: string; jumps: number | null; tall: nu
   for (const { id, lift } of liftsOf(w)) {
     const me = s.cast[id] as LiftMe | undefined
     if (!me || Math.abs(me.at[0] - at[0]) > 12 || Math.abs(me.at[2] - at[2]) > 12) continue
-    if (me.does === 'hops' && !me.falls.length && s.tick - me.since < T.holds / DT) return { id, jumps: me.since, tall: lift.tall }
+    if (me.does === 'hops' && !me.falls.length && s.tick - me.since < T.holds / DT) return { id, jumps: me.since, tall: tallUp(lift) }
     const far = Math.hypot(me.at[0] - next[0], me.at[2] - next[2]), now = Math.hypot(me.at[0] - at[0], me.at[2] - at[2])
     if (Math.abs(me.at[1] - at[1]) > 5 || lift.boards || Math.abs(v) > T.fast) continue
-    if ((me.does === 'waits' && far < T.near && now > T.near - 1.5) || (me.does === 'comes' && s.tick - me.since > 9 && far < T.runs)) soon = { id, jumps: null, tall: lift.tall }
+    if ((me.does === 'waits' && far < T.near && now > T.near - 1.5) || (me.does === 'comes' && s.tick - me.since > 9 && far < T.runs)) soon = { id, jumps: null, tall: tallUp(lift) }
   }
   return soon
 }
