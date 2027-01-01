@@ -4,6 +4,7 @@ import { create, step } from '../../../ride'
 import { putBack } from '../../../ride/safe'
 import type { State, Wheel } from '../../../types'
 import { alp } from '../../map'
+import { KIN, type MarmotsMe } from './marmots'
 import { PATH, snowOver } from './plan'
 
 const w = buildNow(alp), begins = (spot: string | { at: readonly [number, number, number]; yaw: number }): State & { ride: Wheel } => create(w, { ride: 'wheel', seed: 1, at: typeof spot === 'string' ? w.spots[spot]! : spot }) as State & { ride: Wheel }
@@ -31,4 +32,14 @@ it('lets nobody in under the snow at the ends of the roof of ice', () => {
     }
     expect(under, `${at} m along, turned by ${turn}`).toBeLessThan(40)
   }
+})
+
+// Seven of them had stood in a row, all alike, until he was there (an art director, 2027-01-01). Who notices when hangs on how near he is, on the whistle and on the sledge, and no picture shows that it is wrong.
+it('the marmots notice him one after the other, and only the one who digs goes before the whistle', () => {
+  const s = begins({ at: [68, w.solid.under(68, 400, -233)!.y, -233], yaw: 2 }), me = (): MarmotsMe => s.cast['rocks.marmots'] as MarmotsMe, saw = new Set<number>(), digs = KIN.findIndex((k) => k.does === 'digs')
+  for (let i = 0; i < 60 * 12 && !(me()?.sang > 0); i++) { step(w, s, { drive: 1 }); me().saw.forEach((t) => t && saw.add(t)) }
+  const turns = [...saw].sort((a, b) => a - b)
+  expect(turns.length).toBe(5)
+  for (let i = 1; i < 5; i++) expect(turns[i]! - turns[i - 1]!).toBe(18)
+  expect(me().up.map((u, i) => (u > 0.9 ? i : -1)).filter((i) => i >= 0)).toEqual([0, 1, 2, 3, 4].filter((i) => i !== digs))
 })
