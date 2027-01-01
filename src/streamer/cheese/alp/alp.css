@@ -36,6 +36,7 @@
 .alp-board > span::after { content: ''; position: absolute; left: -0.25em; right: -0.25em; top: 0.5em; height: 0.13em; background: currentColor; border-radius: 1em; transform: rotate(-3deg) scaleX(0); transform-origin: 0 50%; transition: transform 0.22s ease-out }
 .alp-board[aria-pressed=false] > span { opacity: 0.62 }
 .alp-board[aria-pressed=false] > span::after { transform: rotate(-3deg) }
+.alp-board:disabled { opacity: 0.55; cursor: default }
 .alp-board:is(:active, [data-down]) { translate: 0 2px }
 @media (hover: hover) { .alp-board:hover { translate: 0 -2px } }
 @keyframes alp-laid { from { opacity: 0; transform: translateY(70%) } }

@@ -253,6 +253,8 @@ export function WorldView({ world, next, grown, waits, indoors, opened, frame, e
       }
       if (!painter.opened) opens(waits ? WAITS : Math.max(LOOKS, long * PART.looks))
       else if (!waits) grow(Math.max(SPARE, long * PART.grows))
+      // Where each picture takes longer than from one to the next there is nothing in between, and whoever paused before the rest of the world was there waited for it for good (smoke-page.mjs `pause`, 2027-01-01).
+      else if (long >= STILL) grow(WAITS)
       id = requestAnimationFrame(loop)
     })
     const opens = (ms: number): void => {

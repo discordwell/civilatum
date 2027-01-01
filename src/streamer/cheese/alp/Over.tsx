@@ -47,8 +47,9 @@ const Hand: FC<{ s: State; does: Does }> = ({ s, does }) => {
   </div>
 }
 
-const Board: FC<{ act(): void; main?: boolean; on?: boolean; left?(): void; children: string }> = ({ act, main, on, left, children }) =>
-  <button type="button" className="alp-board" data-main={main || undefined} aria-pressed={on} autoFocus={main && hands() !== 'fingers'} onClick={act} onBlur={left}><Wood long fits /><span>{children}</span></button>
+/** `soon`: not yet, but it has its place: whoever reaches for another one hits that. */
+const Board: FC<{ act(): void; main?: boolean; on?: boolean; soon?: boolean; left?(): void; children: string }> = ({ act, main, on, soon, left, children }) =>
+  <button type="button" className="alp-board" data-main={main || undefined} aria-pressed={on} disabled={soon} autoFocus={main && hands() !== 'fingers'} onClick={act} onBlur={left}><Wood long fits /><span>{children}</span></button>
 
 /** The picture stays, and he looks at you. */
 const Pause: FC<{ does: Does }> = ({ does }) => {
@@ -58,7 +59,7 @@ const Pause: FC<{ does: Does }> = ({ does }) => {
   return <div className="alp-boards" role="dialog" aria-label="Pause"><footer>
     <Board main act={() => does.press(PRESS.resume)}>Go on</Board>
     <Board on={loud} act={() => { choose({ music: +!loud, noises: +!loud }); again() }}>Sound</Board>
-    {clip() && <Board act={does.film}>Film</Board>}
+    <Board act={does.film} soon={!clip()}>Film</Board>
     <Board left={() => ask(false)} act={() => (sure ? does.again() : ask(true))}>{sure ? 'Really?' : 'From the beginning'}</Board>
   </footer></div>
 }
