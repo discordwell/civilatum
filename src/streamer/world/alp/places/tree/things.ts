@@ -77,7 +77,7 @@ let made: { basket: Sink; apples: Sink[] } | null = null
 const parts = (): { basket: Sink; apples: Sink[] } => (made ??= { basket: drawn(wicker), apples: APPLES.map((k) => drawn((s) => k.draw(s))) })
 const drawn = (f: (s: Sink) => void): Sink => { const s = new Sink(); f(s); return s }
 /** The way it falls: down the slope. */
-const DOWN = -1.05
+const DOWN = -1.45
 function basketAt(site: { y: number }, tilt: number): Frame {
   // It turns about the edge of its foot.
   const edge: V3 = [BASKET[0] + Math.cos(DOWN) * WIDE[0], site.y, BASKET[2] - Math.sin(DOWN) * WIDE[0]], f = turned([0, 0, 0], DOWN, 0, -tilt)

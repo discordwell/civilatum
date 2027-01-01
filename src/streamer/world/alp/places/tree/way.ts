@@ -22,7 +22,7 @@ const FROM = GIVE - 3, ON = 12.4
 
 const steps = (a: number, b: number, by: number): number[] => { const n = Math.max(1, Math.round(Math.abs(b - a) / by)); return Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n)) }
 /** The way up as far as the limb with the bell: round the trunk he goes as on a rail, for nobody can turn a wheel as short as that; but he has to keep upright, and W and S are his (`climber`). */
-export const wayUp = (land: Land): V3[] => [...backOf(land).slice(1), topAt(LOW, 7.6), ...[0.02, 0.35, 0.65, 0.98].map((u) => add(ACROSS_[0], sub(ACROSS_[1], ACROSS_[0]), u)), topAt(BELL, ON + 1.8), topAt(BELL, ON + 4)]
+export const wayUp = (land: Land): V3[] => [...backOf(land).slice(1, -1), add(topAt(LOW, 7.7), [0, -0.05, 0.5]), ...[0.27, 0.6, 0.93].map((u) => add(ACROSS_[0], sub(ACROSS_[1], ACROSS_[0]), u)), topAt(BELL, ON + 1.8), topAt(BELL, ON + 4)]
 /** And down: the limb, and then as he has come. */
 export const wayDown = (land: Land): V3[] => [...steps(FROM, ON + 6, 2).map((d) => topAt(BELL, d)), ...wayUp(land).reverse().slice(0, -2)]
 

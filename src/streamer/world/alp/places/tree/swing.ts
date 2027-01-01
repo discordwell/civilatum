@@ -171,17 +171,18 @@ function hangs(s: Sink, me: SwingMe): void {
   // Two ropes. With no weight on them they hang in a bow.
   const slack = clamp(0.5 - Math.cos(me.a) - (me.v * me.v * ROPE) / PULL, 0, 0.5) * 2.4 + 0.12
   for (const k of [-1, 1]) {
-    const foot = p(0, 0, k * (bz - 0.75)), top = add(PIVOT, ACROSS, k * (bz - 1.1)), line: V3[] = [], m = 18
+    const foot = p(0, 0, k * (bz - 0.75)), top = add(PIVOT, ACROSS, k * (bz - 1.1)), line: V3[] = [], m = 52
     for (let i = 0; i <= m; i++) { const u = i / m; line.push(add(add(foot, sub(top, foot), u), f.x, -slack * 4 * u * (1 - u) * Math.sign(me.a || 1))) }
-    rope(s, line, 0.27)
+    rope(s, line, 0.21)
     // Through the board, and a knot under it.
     tube(s, rings([p(0, -2 * by - 1.15, k * (bz - 0.75)), p(0, -2 * by - 0.75, k * (bz - 0.75)), p(0, -2 * by - 0.35, k * (bz - 0.75)), p(0, 0.1, k * (bz - 0.75))], [0.2, 0.52, 0.55, 0.3]), { c: HEMP, stuff: ALP.rope, segs: 9, wave: (a, i) => 0.1 * Math.sin(a * 3 + i * 1.7) })
     box(s, { ...f, o: p(0, 0.01, k * (bz - 0.75)) }, [0.4, 0.02, 0.4], hex(0x6d5a44), ALP.board)
   }
 }
-/** A rope of three strands that go round one another. */
+/** A rope of three strands that go round one another: in the light one sees them, and dark between. */
+const STRANDS: readonly RGB[] = [hex(0xbda273), hex(0x94794f), hex(0xa88c5e)]
 export function rope(s: Sink, line: readonly V3[], r: number): void {
-  tube(s, rings(line, line.map(() => r)), { c: HEMP, stuff: ALP.rope, segs: 9, caps: false, wave: (a, i) => 0.13 * Math.sin(a * 3 + i * 2.1) })
+  tube(s, rings(line, line.map(() => r)).map((o, i) => ({ ...o, c: STRANDS[i % 3] })), { c: HEMP, stuff: ALP.rope, segs: 6, caps: false, wave: (a, i) => 0.24 * Math.sin(a * 3 + i * 2.1) })
 }
 
 /** The eye goes with him, and stays level: as he goes up the land falls away under him, and one sees what is behind it. */
