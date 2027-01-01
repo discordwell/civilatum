@@ -94,6 +94,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
    * not waited for: `opens` has it ready while he is still inside. For the style `alp`. */
   warm(w: World, style?: Style, indoors?: boolean): Generator<unknown, void>
   /** What `warm` has left for later, until so late, or as much as is good for one picture. */
+  /** So many milliseconds went into something else between two pictures, and the next one comes later for that and not for the card: how good a picture it can keep up with is found out without them. Infinity: nobody knows how many. */
+  busy(ms: number): void
   opens(until: number): void
   /** All of it is there. */
   readonly opened: boolean
@@ -125,7 +127,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     rung = cost.calls
   }
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
-  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, opens() {}, opened: true, parts: 'all', tries: () => [], signs: () => [], rests: () => false, share: 0, firsts: [], cost, none: true }
+  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, busy() {}, opens() {}, opened: true, parts: 'all', tries: () => [], signs: () => [], rests: () => false, share: 0, firsts: [], cost, none: true }
   const gl: GL = maybe
   /** So many are laid over each other on a page that stands still: without a card nobody waits for sixteen. */
   const stills = COLLECTS || (isSoft(gl) ? FOUR : SIXTEEN)
@@ -174,7 +176,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     yield* own(k.pools.load(w))
     there.add(k.map!)
     joined = null
-    if (!w.map.places.some((p) => p.later)) yield* ahead(w)
+    // (The other places may have come meanwhile: `grow`.)
+    const now = k.map!.w
+    if (!now.map.places.some((p) => p.later)) yield* ahead(now)
   }
   /** The last picture there was: whoever looks ahead sees what lies there in the same light. */
   let lately: { s: State; look: Look; sky: Parameters<Kit['air']['set']>[3]; dark: ReturnType<typeof shadows> } | null = null
@@ -198,7 +202,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.alp().other(look.hour?.at ?? 0, s.tick / 60, eye.at)
     k.air.turns(null)
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, { texels: dark.texels, pixel: (2 * view.high) / height, fine: 2, over: k.above.over })
-    scene(k, 'alp', set, s, view, k.small, width, height, 0, 2, { ...BEST_ALP.much, holes: true }, false, false)
+    scene(k, 'alp', set, s, view, k.small, width, height, 0, 2, { ...BEST_ALP.much, holes: true, tries: true }, false, false)
     const begin = (p: Pass): void => {
       p.use()
       dressed(k)(p)
@@ -239,7 +243,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       // What the alp has got ready beside it joins the picture that is there; another world begins its own.
       if (more && w.map.id === 'alp') {
         fresh = true
-        if (isFirm(gl)) opening = ahead(w)
+        // As long as not all parts have joined, that goes on, and looks ahead when it is done (`rest`).
+        if (isFirm(gl) && !joined) opening = ahead(w)
       } else {
         entire = false
         first.begins()
@@ -972,13 +977,16 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       yield* together(gl, k.load(turn, alp), ...(alp ? [k.alp().load(turn), k.carve(turn), own(k.skin.coats()), own(k.meadow.load(w))] : []), own(k.map!.load()), own(k.pools.load(w)))
       there.add(k.map!)
       // A machine that is known to be a weaker one gets what it will want there now: most of this time it waits for its programs.
-      if (alp && pace.level()) for (const part of [k.map!.blocks, k.map!.copies, k.map!.crown]) yield* own(part.leaner())
+      if (alp && pace.level(alp)) for (const part of [k.map!.blocks, k.map!.copies, k.map!.crown]) yield* own(part.leaner())
       yield* compiled(gl)
       if (alp && isFirm(gl)) opening = ahead(w)
     },
+    busy: (ms) => pace.busy(ms),
     opens(until) {
       // Not before the first picture is whole: the card has its hands full with that.
       if (entire && opening && steps(opening, until)) opening = null
+      // `grow` may have its turn right after this, and nobody writes into what another one has left bound.
+      gl.bindVertexArray(null)
     },
     get opened() { return !joined && !opening },
     get parts() { return joined ? [...joined] : 'all' },
@@ -987,10 +995,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     *grow(w) {
       if (gl.isContextLost() || !all?.map || all.map.w.land !== w.land) return
       next = mapped(gl, w, all.map)
-      yield* next.load()
-      there.add(next)
       // Whoever came along with it has no net yet, and without one he would not be seen.
-      yield* all.troupe.load()
+      for (const work of [next.load(), all.troupe.load()]) for (const step of work) {
+        gl.bindVertexArray(null)
+        yield step
+      }
+      there.add(next)
       // And what only its new places are painted with is made before it is shown.
       if (w.map.id === 'alp') {
         next.brook?.wear('alp')
