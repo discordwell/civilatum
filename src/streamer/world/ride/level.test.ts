@@ -27,8 +27,8 @@ function ride(w: World, x: number, n: number, keys: (t: number, s: State) => Inp
 it('keeps the horizon where it is, up a hill and down one', () => {
   for (const steep of [0, 0.25, -0.25]) ride(field((x) => x * steep), -50, 360, () => ({ drive: 1 }), (e, _s, t) => {
     if (t < 90) return
-    // Uphill it looks up a little for the edge of the hill, and no farther.
-    expect(horizon(e), `steep ${steep}, tick ${t}`).toBeGreaterThan(0.33)
+    // Uphill and down it goes along with the hill by a part of it, and no farther.
+    expect(horizon(e), `steep ${steep}, tick ${t}`).toBeGreaterThan(0.28)
     expect(horizon(e), `steep ${steep}, tick ${t}`).toBeLessThan(steep > 0 ? 0.56 : 0.46)
     expect(down(e)).toBeLessThan((14.1 * Math.PI) / 180)
   })

@@ -23,8 +23,12 @@ export const LEVEL: Record<'rolls' | Way, Required<Stand>> = {
   backs: { back: 8.2, up: 1.9, wide: 1.14, round: -0.1, over: 0, left: LEFT, leans: 0.3, tilt: 0.05, high: 0.43 },
   topples: { back: 5.6, up: 0.8, wide: 1.06, round: 0.38, over: 0, left: LEFT, leans: 0.3, tilt: 0.05, high: 0.54 },
 }
-/** It goes along with the slope by so much of it, up a hill and down one: uphill it is lower than he is, and there is the crest and the sky over it. */
-export const SLOPES = { up: 0.5, down: 0.2 } as const
+/** Down a hill it goes along with the slope by so much of it, and is higher for that. */
+export const SLOPES = { down: 0.2 } as const
+/** Uphill the hill itself is the horizon. It lies at least so far from the top of the picture, and for that the lens goes down, no lower over his heart than `low`: he stays where he is in the picture, and there is the crest and the sky over it. */
+export const SKY = { top: 0.28, low: -1.2 } as const
+/** How high over his heart it has to be for that: `line` is how steep up one looks at the edge of the land (skyline), `back` how far from him it is, `t` half of how high the picture is a metre off; his eyes lie at `eyes` in it. */
+export const underSky = (line: number, back: number, t: number, eyes: number): number => HIGHEST.eyes + back * Math.tan(clamp(Math.atan((1 - 2 * SKY.top) * t) - line - Math.atan((1 - 2 * eyes) * t), -0.9, 0.9))
 /** Over his heart it is no higher than his eyes and so much more for each metre it is away: from there it looks down by thirteen degrees. Only the ground may lift it farther. */
 export const HIGHEST = { eyes: 0.95, more: 0.13 } as const
 /** Nearer to him, for a clear view, he is larger for a while: by so much at most, or the lens would have to open as it comes. */
@@ -33,14 +37,15 @@ export const CLOSER = 0.15
 export const QUIET = 0.3
 /** How steep up one looks at the land's own edge against the sky, in radians, from a point and one way: below nought where it falls away. What is nearer than he is does not count. */
 export function skyline(w: World, at: V3, yaw: number): number {
-  let sum = 0
+  const all: number[] = []
   for (const aside of [-0.3, 0, 0.3]) {
     const x = Math.cos(yaw + aside), z = -Math.sin(yaw + aside)
     let most = -0.3
     for (let d = 10; d < 130; d *= 1.17) { const y = heightAt(w.land, at[0] + x * d, at[2] + z * d); if (y === y) most = Math.max(most, (y + 0.5 - at[1]) / d) }
-    sum += Math.atan(most)
+    all.push(Math.atan(most))
   }
-  return sum / 3
+  // Where it is lowest there is sky enough.
+  return (all[0]! + all[1]! + all[2]! - Math.min(...all)) / 2
 }
 /** With him it leans by no more than this: three degrees. */
 export const LEVEL_LEANS = 0.052
@@ -83,14 +88,17 @@ export function turned(from: V3, to: V3, most: number): V3 {
 export const goesIn = (a: Eye, b: Eye, round = 0): number => (1.5 * Math.max(Math.abs(round), apart(sub(a.aim, a.at), sub(b.aim, b.at)))) / TURNS
 /** Farther than this in one look, in metres, and farther for each tick of it, it is a cut, and there it may look anywhere. */
 const CUTS = [5, 2.6] as const
-const lasts = new WeakMap<State, { tick: number; at: V3; way: V3 }>()
+const lasts = new WeakMap<State, { tick: number; eye: Eye }>()
+/** What one saw last, all done. And what one sees now: eye.ts says so at the very end. */
+export const lastLook = (s: State): Eye | undefined => { const l = lasts.get(s); return l && s.tick - l.tick >= 0 && s.tick - l.tick < 9 ? l.eye : undefined }
+export const looks = (s: State, eye: Eye): Eye => (lasts.set(s, { tick: s.tick, eye }), eye)
 /** What it may hang back by, in radians, and how soon it makes up for more than that, a second: he goes before that. */
 const LAGS = 0.38, CATCHES = 6
 /** Last of all: whoever lent it, it does not turn faster than that, or somebody who only watches gets seasick. `free`: a picture that a game has set up for itself. */
 export function steady(s: State, e: Eye, free: boolean): Eye {
   const was = lasts.get(s), gone = was ? s.tick - was.tick : 0, way = sub(e.aim, e.at)
-  const goes = !was || free || gone < 0 || gone > 30 || Math.hypot(...sub(e.at, was.at)) > Math.max(CUTS[0], CUTS[1] * gone) ? way : turned(was.way, way, (TURNS + CATCHES * Math.max(0, apart(was.way, way) - LAGS)) * (gone / 60))
-  if (gone || !was) lasts.set(s, { tick: s.tick, at: e.at, way: goes })
+  if (!was || free || gone < 0 || gone > 30 || Math.hypot(...sub(e.at, was.eye.at)) > Math.max(CUTS[0], CUTS[1] * gone)) return e
+  const last = sub(was.eye.aim, was.eye.at), goes = turned(last, way, (TURNS + CATCHES * Math.max(0, apart(last, way) - LAGS)) * (gone / 60))
   return goes === way ? e : { ...e, aim: [e.at[0] + goes[0], e.at[1] + goes[1], e.at[2] + goes[2]] }
 }
 /** How little one likes a picture of two (isle/pair.ts) here: it looks down at them by more than that, or the horizon is not in the upper half of it. */
@@ -99,9 +107,9 @@ export function tips(e: Eye): number {
   return 5 * Math.max(0, down - 0.17) + 4 * Math.max(0, 0.28 - high) + 3 * Math.max(0, high - 0.52)
 }
 
-/** In a fall it stays where it is: as far from him as this, in metres, two wheels and a half; so high over the grass, half a wheel; and it turns after him no faster than that, in radians a second. His face stands in the air for so many ticks, from so
+/** In a fall it stays where it is: as far from him as this, in metres, two wheels and a half; so high over the grass, half a wheel; and it turns after him no faster than that, in radians a second, but opens so far for him. His face stands in the air for so many ticks, from so
  * many after he has gone over: his helmet has just left him then, and he is not yet upside down. */
-export const FALLS = { near: 5, over: 1, turns: 1.05 } as const, FACE = { from: 7, stays: 18, drifts: 0.12 } as const
+export const FALLS = { near: 5, over: 1, turns: 1.05, opens: 1.15 } as const, FACE = { from: 7, stays: 18, drifts: 0.12 } as const
 
 export interface Clear { now: Clearing; to: Clearing; v: Clearing; /** Which of the ways it looks at next. */ next: number; best: { way: Clearing; hid: number } | null; /** How much of him is behind something where it is going, 0 to 1, and for how many ticks. */ hid: number; since: number }
 const FREE: Clearing = { turn: 0, rise: 0, near: 1 }
