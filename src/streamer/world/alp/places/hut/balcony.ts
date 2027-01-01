@@ -118,42 +118,52 @@ function leaning(site: Site): void {
 
 const RED: RGB = [0.74, 0.075, 0.06], GREEN: RGB = [0.23, 0.4, 0.12]
 /** A leaf: round, with a scalloped edge and a dark ring, on its stalk's end; it looks along the y of its frame. */
-function round(s: Sink, f: Frame, r: number, seed: number): void {
-  const n = 11, c = each(GREEN, seed, 0.2), at = (k: number, i: number, h: number): V3 => { const a = 0.35 + (i / n) * (Math.PI * 2 - 0.5), q = k * r * (k > 0.9 ? (i % 2 ? 1.04 : 0.93) : 1); return place(f, [Math.cos(a) * q, h * r + 0.1 * r * Math.sin(a * 3 + seed) * k, Math.sin(a) * q]) }
+function round(s: Sink, f: Frame, r: number, seed: number, n = 11): void {
+  const c = each(GREEN, seed, 0.2), at = (k: number, i: number, h: number): V3 => { const a = 0.35 + (i / n) * (Math.PI * 2 - 0.5), q = k * r * (k > 0.9 ? (i % 2 ? 1.04 : 0.93) : 1); return place(f, [Math.cos(a) * q, h * r + 0.1 * r * Math.sin(a * 3 + seed) * k, Math.sin(a) * q]) }
   const rows = [[0.05, 0], [0.5, 0.05], [0.72, 0.13], [1, 0.14]].map(([k, h]) => Array.from({ length: n + 1 }, (_, i) => at(k!, i, h!)))
   skin(s, rows, (i) => (i === 1 ? paler(mix3(c, [0.24, 0.16, 0.06], 0.45), 0.7) : i === 2 ? paler(c, 1.16) : c), ALP.leaf, false)
 }
-/** A head of flowers: a ball of little stars with five petals. */
-function umbel(s: Sink, o: V3, r: number, seed: number, plain = false): void {
-  // From far away it is a ball that is not quite one, light above and dark below.
-  if (plain) return stone(s, turned([o[0], o[1] + r * 0.12, o[2]], seed), [r * 1.02, r * 0.86, r * 1.02], (i, j) => each(paler(RED, 0.75 + 0.5 * dice(seed + i * 7 + j * 3)), i * 9 + j + seed, 0.2), seed, { stuff: ALP.petal, fine: 7, flat: 0 })
-  // Between the stars one sees more of them, and not the sky.
-  stone(s, turned(o, seed), [r * 0.78, r * 0.7, r * 0.78], paler(RED, 0.62), seed, { stuff: ALP.petal, fine: 7, flat: 0 })
-  const n = 17
+/** How near one is to it: 0 before one's nose, 1 across the balcony, 2 from the yard. */
+type Near = 0 | 1 | 2
+/** A petal, by how far out from the middle of its star: half of how wide it is there, and how far it stands up. */
+const PETAL = [[0.05, 0.05, 0.02], [0.5, 0.42, 0.2], [0.84, 0.43, 0.2], [1.04, 0.2, 0.06]] as const
+/** A head of flowers: a ball of little stars with five petals, so close that they lie over one another. */
+function umbel(s: Sink, o: V3, r: number, seed: number, near: Near): void {
+  // From the yard it is a ball that is not quite one, light above and dark below.
+  if (near === 2) return stone(s, turned([o[0], o[1] + r * 0.12, o[2]], seed), [r * 1.02, r * 0.86, r * 1.02], (i, j) => each(paler(RED, 0.75 + 0.5 * dice(seed + i * 7 + j * 3)), i * 9 + j + seed, 0.2), seed, { stuff: ALP.petal, fine: 7, flat: 0 })
+  // What one sees between them is more of them, in their own shade.
+  stone(s, turned(o, seed), [r * 0.72, r * 0.66, r * 0.72], paler(RED, 0.5), seed, { stuff: ALP.petal, fine: 7, flat: 0 })
+  const n = near ? 15 : 21
   for (let i = 0; i < n; i++) {
-    const y = 1 - (i + 0.5) * (1.45 / n), a = i * 2.39996 + seed, q = Math.sqrt(Math.max(0, 1 - y * y)), out: V3 = [Math.cos(a) * q, y, Math.sin(a) * q], c = each(RED, seed * 7 + i, 0.2), p = add(o, out, r * (0.82 + 0.2 * dice(seed + i)))
-    const x = unit(Math.abs(out[1]) > 0.9 ? [1, 0, 0] : [-out[2], 0, out[0]]), z: V3 = [out[1] * x[2] - out[2] * x[1], out[2] * x[0] - out[0] * x[2], out[0] * x[1] - out[1] * x[0]], k = r * 0.4
+    const y = 1 - (i + 0.5) * (1.5 / n), a = i * 2.39996 + seed, q = Math.sqrt(Math.max(0, 1 - y * y)), out = unit([Math.cos(a) * q + 0.3 * (dice(seed + i * 3) - 0.5), y, Math.sin(a) * q + 0.3 * (dice(seed + i * 5) - 0.5)]), c = each(RED, seed * 7 + i, 0.2), p = add(o, [Math.cos(a) * q, y, Math.sin(a) * q], r * (0.8 + 0.14 * dice(seed + i)))
+    const x = unit(Math.abs(out[1]) > 0.9 ? [1, 0, 0] : [-out[2], 0, out[0]]), z: V3 = [out[1] * x[2] - out[2] * x[1], out[2] * x[0] - out[0] * x[2], out[0] * x[1] - out[1] * x[0]], k = r * (near ? 0.58 : 0.5)
+    const at = (b: number, l: number, w: number, h: number): V3 => add(add(add(p, x, (Math.cos(b) * l - Math.sin(b) * w) * k), z, (Math.sin(b) * l + Math.cos(b) * w) * k), out, h * k)
     for (let j = 0; j < 5; j++) {
-      const b = (j / 5) * Math.PI * 2 + i, dir = (g: number, l: number, h: number): V3 => add(add(add(p, x, Math.cos(g) * l * k), z, Math.sin(g) * l * k), out, h * k), wide = 0.52
-      s.quad(dir(b, 0.08, 0), dir(b - wide, 0.72, 0.12), dir(b, 1.02, 0.02), dir(b + wide, 0.72, 0.12), unit(add(out, sub(dir(b, 1, 0), p), 0.35)), j % 2 ? c : paler(c, 1.12), ALP.petal)
+      const b = (j / 5) * Math.PI * 2 + i, tint = paler(c, [1, 1.1, 0.94, 1.06, 0.98][j]!), n1 = unit(add(out, sub(at(b, 1, 0, 0), p), 0.35 / k))
+      if (near) { s.quad(at(b, 0.06, 0, 0), at(b, 0.66, -0.46, 0.14), at(b, 1.04, 0, 0.03), at(b, 0.66, 0.46, 0.14), n1, tint, ALP.petal); continue }
+      for (let m = 1; m < PETAL.length; m++) { const [l0, w0, h0] = PETAL[m - 1]!, [l1, w1, h1] = PETAL[m]!; s.quad(at(b, l0, -w0, h0), at(b, l1, -w1, h1), at(b, l1, w1, h1), at(b, l0, w0, h0), unit(add(out, sub(at(b, 1, 0, 0), p), ([-0.3, 0.2, 0.7][m - 1]!) / k)), m === 1 ? paler(tint, 0.86) : tint, ALP.petal) }
     }
-    const eye = add(p, out, 0.05 * k)
-    s.quad(add(eye, x, 0.12 * k), add(eye, z, 0.12 * k), add(eye, x, -0.12 * k), add(eye, z, -0.12 * k), out, [0.8, 0.62, 0.5], ALP.petal)
+    // Its eye, and the stalk on which it stands.
+    const eye = add(p, out, 0.06 * k), e = 0.13 * k
+    s.quad(add(eye, x, e), add(eye, z, e), add(eye, x, -e), add(eye, z, -e), out, [0.8, 0.66, 0.5], ALP.petal)
   }
 }
+/** Three points, and a soft bend through them. */
+const bow = (pts: readonly V3[]): V3[] => (pts.length < 3 ? [...pts] : [0, 0.25, 0.5, 0.75, 1].map((u) => mix3(mix3(pts[0]!, pts[1]!, u), mix3(pts[1]!, pts[2]!, u), u)))
 const bush = (n: number): Prop => {
-  const grown = (s: Sink, plain: boolean): void => {
-    const stem = (pts: readonly V3[], r: number, c: RGB): void => { if (!plain) skin(s, pts.map((p, i) => { const go = unit(sub(pts[Math.min(pts.length - 1, i + 1)]!, pts[Math.max(0, i - 1)]!)), x = unit([go[1], -go[0], 0.001]), z: V3 = [go[1] * x[2] - go[2] * x[1], go[2] * x[0] - go[0] * x[2], go[0] * x[1] - go[1] * x[0]]; return Array.from({ length: 5 }, (_, j): V3 => { const a = (j / 5) * Math.PI * 2, k = r * (1 - 0.4 * (i / pts.length)); return add(add(p, x, Math.cos(a) * k), z, -Math.sin(a) * k) }) }), c, ALP.stalk) }
+  const grown = (s: Sink, near: Near): void => {
+    const plain = near === 2
+    const stem = (way: readonly V3[], r: number, c: RGB): void => { const pts = near ? way : bow(way); if (!plain) skin(s, pts.map((p, i) => { const go = unit(sub(pts[Math.min(pts.length - 1, i + 1)]!, pts[Math.max(0, i - 1)]!)), x = unit([go[1], -go[0], 0.001]), z: V3 = [go[1] * x[2] - go[2] * x[1], go[2] * x[0] - go[0] * x[2], go[0] * x[1] - go[1] * x[0]]; return Array.from({ length: 5 }, (_, j): V3 => { const a = (j / 5) * Math.PI * 2, k = r * (1 - 0.4 * (i / pts.length)); return add(add(p, x, Math.cos(a) * k), z, -Math.sin(a) * k) }) }), c, ALP.stalk) }
     for (let i = 0; i < 3; i++) stem([[0, -0.3, 0], [0.4 * Math.cos(i * 2.1 + n), 1.6, 0.4 * Math.sin(i * 2.1 + n)], [Math.cos(i * 2.1 + n) * 1.1, 3 + 0.5 * i, Math.sin(i * 2.1 + n) * 1]], 0.17, [0.33, 0.36, 0.16])
     for (let i = 0; i < 24; i++) {
       const a = i * 2.39996 + n, h = 0.7 + 4 * ((i + 0.5) / 24), out = (1.1 + 1.1 * dice(i + n * 9)) * (1.12 - 0.12 * h), p: V3 = [Math.cos(a) * out, h + 0.5 * dice(i + n), Math.sin(a) * out * 0.86], r = 0.52 + 0.34 * dice(i * 3 + n)
       stem([[Math.cos(a) * 0.35, h * 0.75, Math.sin(a) * 0.35], p], 0.05, [0.36, 0.45, 0.18])
-      if (!plain || i % 2 === 0) round(s, turned(p, -a, 0.35 * (dice(i + 5) - 0.5), -0.5 - 0.5 * dice(i + 2)), plain ? r * 1.35 : r, i + n * 30)
+      if (!plain || i % 2 === 0) round(s, turned(p, -a, 0.35 * (dice(i + 5) - 0.5), -0.5 - 0.5 * dice(i + 2)), plain ? r * 1.35 : r, i + n * 30, near ? 11 : 17)
     }
-    for (let i = 0; i < 5; i++) { const a = i * 1.35 + n * 2, q = 0.5 + 0.95 * dice(i + n * 4), p: V3 = [Math.cos(a) * q * 1.35, 5.1 + 1.7 * dice(i * 3 + n), Math.sin(a) * q]; stem([[Math.cos(a) * 0.4, 2.8, Math.sin(a) * 0.4], add(p, [0, -1.2, 0]), p], 0.06, [0.4, 0.5, 0.2]); umbel(s, p, 0.62 + 0.24 * dice(i + n), i + n * 6, plain) }
+    for (let i = 0; i < 5; i++) { const a = i * 1.35 + n * 2, q = 0.5 + 0.95 * dice(i + n * 4), p: V3 = [Math.cos(a) * q * 1.35, 5.1 + 1.7 * dice(i * 3 + n), Math.sin(a) * q]; stem([[Math.cos(a) * 0.4, 2.8, Math.sin(a) * 0.4], add(p, [0, -1.2, 0]), p], 0.06, [0.4, 0.5, 0.2]); umbel(s, p, 0.62 + 0.24 * dice(i + n), i + n * 6, near) }
     if (!plain) for (let i = 0; i < 2; i++) { const p: V3 = [1.3 * Math.cos(i * 3 + n), 4.6 + i * 0.6, 1.1 * Math.sin(i * 3 + n)]; stem([[0.2, 2.6, 0], p], 0.05, [0.4, 0.5, 0.2]); for (let j = 0; j < 7; j++) stone(s, turned(add(p, [0.2 * Math.cos(j * 2.4), -0.05 - 0.1 * dice(j), 0.2 * Math.sin(j * 2.4)]), j), [0.07, 0.14, 0.07], mix3(GREEN, RED, 0.25 + 0.4 * dice(j)), j, { stuff: ALP.petal, fine: 5, flat: 0 }) }
   }
-  return { id: `hut.geranium${n}`, draw: (s) => grown(s, false), far: (s) => grown(s, true), plain: 72, seen: 700 }
+  return { id: `hut.geranium${n}`, draw: (s) => grown(s, 0), plain: 26, between: { upto: 78, draw: (s) => grown(s, 1) }, far: (s) => grown(s, 2), seen: 700 }
 }
 /** Where their boxes hang, on the outer side of the rail: from x to x. */
 export const BOXES: readonly (readonly [number, number])[] = [[-40.4, -34.6], [-23, -7.6], [9.2, 23], [34.6, 40.4]]
