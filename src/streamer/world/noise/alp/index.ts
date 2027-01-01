@@ -23,6 +23,8 @@ type Part = readonly [who: AlpVoice, gain?: number, rate?: number, after?: numbe
 const WORDS: Readonly<Record<string, readonly Part[]>> = {
   // A dandelion clock: one breath, and a hundred parachutes.
   puffs: [['parachutes'], ['leaves', 0.35, 1.3, 0.02]],
+  // Who lives there and is of his own size (alp/folk/settle.ts, flyers.ts).
+  'marmot-whistles': [['marmot']], 'frog-hops': [['frog', 0.8]], nestlings: [['swallow', 0.6, 1.35], ['swallow', 0.5, 1.5, 0.13]], ouch: [['snuffles', 0.8, 1.2]],
 }
 const rung = (n: number, gain: number, more: Partial<Heard> = {}, soft = false): Heard => ({ w: bell(n, soft), kind: 'knock', gain, far: 1, send: 0.5, weight: 2, ...more })
 /** What the game itself says (games/alp/): the wind strikes the next bell, eleven answer the great one, somebody is home, the wire hums, a lantern goes on. The mountains give a bell back by themselves (`ring`, below). */

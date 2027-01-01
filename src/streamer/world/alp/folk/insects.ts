@@ -92,7 +92,7 @@ function butterfly({ id, paints, patch, band, size }: Kind) {
       seam: (p) => { const a = Math.atan2(p[0], p[2] + 0.02), n = (hind ? 5.4 : 6.2) * a; return Math.abs(n - Math.round(n)) * Math.hypot(p[0], p[2]) * 0.16 } }
   }
   return figure({
-    id, cell: 0.055, folds: 0.25, reach: 1.35 * size,
+    id, cell: 0.055, folds: 0.25, easy: 0.3, reach: 1.35 * size,
     bones: { body: [0, 0.5, 0], foreR: [0.06, 0.52, 0.03], foreL: [0.06, 0.52, -0.03], hindR: [-0.02, 0.51, 0.03], hindL: [-0.02, 0.51, -0.03] },
     paints,
     skins: [

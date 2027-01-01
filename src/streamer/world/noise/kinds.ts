@@ -31,9 +31,9 @@ const KINDS: Record<string, readonly Part[]> = {
   // ---- the alp
   canRoll: [['can', 0.8, 0.45], ['thunder', 0.25, 1.9, 0.02]], canOut: [['can', 1.1, 0.6], ['whoosh', 0.8, 1.2, 0.03]], leafThrows: [['flap', 1, 0.7], ['boing', 0.45, 0.8, 0.03], ['whoosh', 0.8, 1.1, 0.06]], caw: [['creak', 1.1, 0.62], ['creak', 0.9, 0.58, 0.3]], drips: [['plop', 0.25, 1.9], ['plop', 0.2, 2.3, 0.09]], rustle: [['flap', 0.3, 1.9], ['hiss', 0.2, 1.7, 0.02]],
   puffs: [['hiss', 0.22, 1.5], ['whoosh', 0.4, 1.8, 0.03], ['whoosh', 0.22, 0.8, 0.25]],
-  // Those who live there (alp/folk/), until each has a voice of his own.
-  'frog-hops': [['whoosh', 0.35, 1.5]], 'frog-lands': [['plop', 0.7, 0.8]], ouch: [['peep', 0.5, 1.25]], grasshopper: [['hiss', 0.14, 2.2]], trout: [['whoosh', 0.3, 1.6]], nestlings: [['peep', 0.35, 1.5], ['peep', 0.3, 1.6, 0.07], ['peep', 0.35, 1.45, 0.15], ['peep', 0.3, 1.65, 0.24]],
-  'marmot-whistles': [['peep', 1, 1.9], ['peep', 0.7, 1.85, 0.17]], jackdaw: [['peep', 0.8, 0.62], ['tk', 0.7, 0.8, 0.02]], 'jackdaw-wings': [['flap', 0.9, 0.7], ['flap', 0.8, 0.72, 0.36], ['flap', 0.7, 0.7, 0.72]], 'jackdaw-sets-down': [['sack', 0.5, 1.1], ['flap', 0.7, 0.8, 0.1]],
+  // What those who live there do (alp/folk/); their voices are in alp/cast.ts.
+  'frog-lands': [['plop', 0.7, 0.8]], trout: [['whoosh', 0.3, 1.6]],
+  'jackdaw-wings': [['flap', 0.9, 0.7], ['flap', 0.8, 0.72, 0.36], ['flap', 0.7, 0.7, 0.72]], 'jackdaw-sets-down': [['sack', 0.5, 1.1], ['flap', 0.7, 0.8, 0.1]],
   // The high meadow (alp/places/meadow).
   clocks: [['whoosh', 0.7, 0.55, 0.1], ['gasp', 0.4, 1.2, 0.3]], lofted: [['flap', 0.8, 1.3], ['whoosh', 0.9, 0.8, 0.04], ['whee', 0.5, 1.1, 0.25]], silk: [['flap', 0.4, 1.6]], hayed: [['hiss', 0.14, 0.9], ['flap', 0.2, 1.7]],
   lark: [['peep', 0.1, 1.9], ['peep', 0.1, 2.2, 0.09], ['peep', 0.09, 2, 0.17], ['peep', 0.1, 2.4, 0.26], ['peep', 0.08, 2.1, 0.35], ['peep', 0.09, 2.3, 0.44]],
