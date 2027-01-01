@@ -82,13 +82,16 @@ export interface Daw {
   gaze?: readonly [number, number]
   /** She walks: how far she is in a step. */
   step?: number
+  /** In the air: her wings drawn in, as she comes down steeply, 0 to 1; and how far her feet hang down, 1 as she lands or carries somebody: else they lie under her tail. */
+  tuck?: number
+  feet?: number
   me: object
   now: number
 }
 /** Where the tip of her bill is while she carries, in her own axes, in the middle of a stroke: a little behind his crown, so that his face is before her and not behind her head. */
 export const BEAK: V3 = [2.72, 0.5, 0]
 export function jackdaw(s: Sink, d: Daw): void {
-  const own = Soft.of(d.me, d.now), f = own.to('flies', d.flies, 12), reach = own.to('reach', d.reach, 9), a = d.flap * Math.PI * 2, beat = Math.sin(a), work = f * d.works
+  const own = Soft.of(d.me, d.now), f = own.to('flies', d.flies, 12), tuck = f * (d.tuck ?? 0), hang = own.to('feet', d.feet ?? 1, 9), reach = own.to('reach', d.reach, 9), a = d.flap * Math.PI * 2, beat = Math.sin(a), work = f * d.works
   // In the air she lies level; every stroke lifts her a little, and lets her down again.
   const body = at(d.frame, [0, -0.26 * work * Math.cos(a) * 0.5, 0], 0, 0, -0.34 * f - 0.05 * work * Math.cos(a) + 0.02 * Math.sin(d.now * 1.7) * (1 - f)), off = (q: V3, from: V3): V3 => [q[0] - from[0], q[1] - from[1], q[2] - from[2]]
   const [turn, nod, tilt] = d.look
@@ -98,7 +101,7 @@ export function jackdaw(s: Sink, d: Daw): void {
   const side = (k: 1 | -1): Partial<Record<Bone, Frame>> => {
     const n = k > 0 ? 'R' : 'L'
     if (f < 0.35) return { [`fold${n}`]: at(body, [0.75, 2.9 + 0.02 * Math.sin(d.now * 2), 0.6 * k], 0, k * 0.5 * f, 0.02 * Math.sin(d.now * 0.8)) }
-    const late = Math.sin(a - 0.75), up = Math.max(0, Math.cos(a)), lift = (0.12 + 0.24 * reach + (0.62 - 0.2 * reach) * work * beat) * f, bent = 0.38 * work * up + 0.55 * (1 - f)
+    const late = Math.sin(a - 0.75), up = Math.max(0, Math.cos(a)), lift = (0.12 + 0.24 * reach + (0.62 - 0.2 * reach) * work * beat) * f, bent = 0.38 * work * up * (1 - tuck) + 0.55 * (1 - f) + 0.72 * tuck
     // Turned about the way she flies: up is up on both sides.
     const roll = (at_: Frame, by: number, sweep: number): Frame => { const c = Math.cos(by), z = Math.sin(by), q: Frame = { o: at_.o, x: at_.x, y: add(mul3(at_.y, c), at_.z, -z * k), z: add(mul3(at_.z, c), at_.y, z * k) }; return at(q, [0, 0, 0], sweep * k) }
     const w = WING.map((p): V3 => [p[0], p[1], p[2] * k]), w1 = roll({ ...body, o: atIn(body, w[0]!) }, lift, bent * 0.8), w2 = roll({ ...w1, o: atIn(w1, off(w[1]!, w[0]!)) }, 0.1 * f + 0.34 * work * late, -bent * 1.3), w3 = roll({ ...w2, o: atIn(w2, off(w[2]!, w[1]!)) }, 0.06 + 0.42 * work * Math.sin(a - 1.4), bent * 1.5)
@@ -106,7 +109,7 @@ export function jackdaw(s: Sink, d: Daw): void {
   }
   const leg = (k: 1 | -1): Partial<Record<Bone, Frame>> => {
     const n = k > 0 ? 'R' : 'L', hip = atIn(body, [HIP[0], HIP[1] + 0.3, HIP[2] * k]), c = (d.step ?? 0) * Math.PI * 2 + (k > 0 ? 0 : Math.PI), goes = d.step === undefined ? 0 : 1
-    const stands = atIn(d.frame, [0.28 + 0.5 * goes * Math.cos(c), 0.12 + 0.35 * goes * Math.max(0, Math.sin(c)), 0.46 * k]), hangs = atIn(body, [-0.55, 0.95 - 0.1 * Math.sin(a), 0.36 * k]), l = legged(hip, mix3(stands, hangs, f), THIGH, SHANK, add(mul3(d.frame.x, -0.4 + 1.4 * f), d.frame.y, 0.2))
+    const stands = atIn(d.frame, [0.28 + 0.5 * goes * Math.cos(c), 0.12 + 0.35 * goes * Math.max(0, Math.sin(c)), 0.46 * k]), hangs = atIn(body, mix3([-1.35, 1.62, 0.3 * k], [-0.55, 0.95 - 0.1 * Math.sin(a), 0.36 * k], hang)), l = legged(hip, mix3(stands, hangs, f), THIGH, SHANK, add(mul3(d.frame.x, -0.4 + 1.4 * f), d.frame.y, 0.2))
     return { [`thigh${n}`]: l.upper, [`shank${n}`]: l.lower, [`foot${n}`]: f < 0.5 ? { ...d.frame, o: add(l.end, d.frame.y, -0.1) } : framed(l.end, add(mul3(d.frame.x, -0.5), d.frame.y, -1), d.frame.x) }
   }
   show(s, JACKDAW, { body, neck, head, bill, eyeR: eye(1), eyeL: eye(-1), tail: sized(at(body, [-1.55, 2.0, 0], 0.05 * Math.sin(d.now * 1.1), 0, 0.12 * f - 0.14 * work * Math.cos(a) + 0.1 * reach), [1, 1, 1 + 0.9 * f]), ...side(1), ...side(-1), ...leg(1), ...leg(-1) },

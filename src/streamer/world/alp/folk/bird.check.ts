@@ -16,6 +16,7 @@ import { lens } from '../../land/lens'
 import { create, step } from '../../ride'
 import { eyeOf } from '../../ride/eye'
 import type { Eye, Shot, Spot, State, V3, World } from '../../types'
+import { playOf } from './staged'
 import { HANDS, novice, PLACES, type Hand } from '../novices'
 
 const SHAPE = Number(process.env.SHAPE ?? 16 / 9), COLS = 192, ROWS = Math.round(COLS / SHAPE), DAW = 'jackdaw', WHEEL = 2.6
@@ -25,8 +26,8 @@ const TIP = 0.015
 const DOT = 0.03
 /** So near to his outline she touches him. */
 const CLEAR = WHEEL / 4
-interface Look { tick: number; does: string; area: number; wide: number; on: number; near: boolean; out: number; at: [number, number]; far: number; hid: boolean }
-interface Ridden { hand: Hand; from: string; looks: Look[]; bells: number; /** Ticks in which the edge cut her, each time it did; and all ticks that were looked at. */ cuts: { from: number; ticks: number; does: string; wide: number }[]; ticks: number; about: number }
+interface Look { tick: number; does: string; is: string; area: number; wide: number; on: number; near: boolean; out: number; at: [number, number]; far: number; hid: boolean }
+interface Ridden { hand: Hand; from: string; looks: Look[]; bells: number; /** Ticks in which the edge cut her, each time it did; and all ticks that were looked at. */ cuts: { from: number; ticks: number; does: string; is: string; wide: number }[]; ticks: number; about: number }
 
 /** Some corners of her, each with its bone: enough to say how far she reaches. */
 let corners: { bone: number; at: V3 }[] | null = null
@@ -120,7 +121,7 @@ function look(w: World, s: State, shot: Shot, f: Her): Look {
     if (him[i] && bird[i]! > him[i]!) on++
   }
   const m = middle(f), to = sub(m, e.at), far = Math.hypot(...to), hit = w.solid.ray(e.at, add(e.at, to, Math.max(0, 1 - 2.4 / far)))
-  return { tick: s.tick, does: (s.cast[DAW] as { does: string }).does, area: area / bird.length, wide: area ? (high - low) / COLS : 0, on: his_ ? on / his_ : 0, near, out: all ? 1 - inside / all : 1, at: [(low + high) / 2 / COLS, (top + foot) / 2 / ROWS], far, hid: !!hit }
+  return { tick: s.tick, does: (s.cast[DAW] as { does: string }).does, is: playOf(s)?.is ?? '', area: area / bird.length, wide: area ? (high - low) / COLS : 0, on: his_ ? on / his_ : 0, near, out: all ? 1 - inside / all : 1, at: [(low + high) / 2 / COLS, (top + foot) / 2 / ROWS], far, hid: !!hit }
 }
 
 function ride(w: World, hand: Hand, from: string, at: Spot, minutes: number, seed: number): Ridden {
@@ -141,7 +142,7 @@ function ride(w: World, hand: Hand, from: string, at: Spot, minutes: number, see
     if (inside && wide > DOT) out.about += 2
     if (!cuts) cut = null
     else if (cut) { cut.ticks += 2; cut.wide = Math.max(cut.wide, wide) }
-    else out.cuts.push((cut = { from: s.tick, ticks: 2, does: (s.cast[DAW] as { does: string }).does, wide }))
+    else out.cuts.push((cut = { from: s.tick, ticks: 2, does: (s.cast[DAW] as { does: string }).does, is: playOf(s)?.is ?? '', wide }))
     if (t % 30 === 0 && f && inside) { const l = look(w, s, shot, f); if (l.area && l.wide > DOT) out.looks.push(l) }
   }
   return out
@@ -175,8 +176,8 @@ if (shard) {
     for (const does of new Set(looks.map((l) => l.does))) { const some = looks.filter((l) => l.does === does); console.log(row(`  ${does}`, some, sum((r) => r.ticks), some.length * 30, cuts.filter((c) => c.does === does), 0)) }
     if (v) for (const r of mine) {
       const [from, to] = [Number(process.env.FROM ?? 0) * 60, Number(process.env.TO ?? 1e9) * 60]
-      for (const l of r.looks) if (l.tick >= from && l.tick <= to && (process.env.FROM || l.on > 0.002 || l.near || (l.out > TIP && l.out < 1 - TIP))) console.log(`  ${r.from} ${(l.tick / 60).toFixed(1)}s ${l.does.padEnd(8)} wide ${pc(l.wide, 0)} at ${l.at.map((u) => (u * 100).toFixed(0)).join()} ${l.far.toFixed(0)} m${l.on > 0.002 ? `  ON HIM ${(l.on * 100).toFixed(0)}` : l.near ? '  touches' : ''}${l.out > TIP && l.out < 1 - TIP ? `  cut ${(l.out * 100).toFixed(0)}` : ''}${l.hid ? '  behind something' : ''}`)
-      for (const c of r.cuts) if (c.from >= from && c.from <= to) console.log(`  ${r.from} ${(c.from / 60).toFixed(1)}s ${c.does.padEnd(8)} the edge cuts her for ${(c.ticks / 60).toFixed(2)} s, ${(c.wide * 100).toFixed(0)} % wide`)
+      for (const l of r.looks) if (l.tick >= from && l.tick <= to && (process.env.FROM || l.on > 0.002 || l.near || (l.out > TIP && l.out < 1 - TIP))) console.log(`  ${r.from} ${(l.tick / 60).toFixed(1)}s ${l.does.padEnd(8)}${l.is.padEnd(6)} wide ${pc(l.wide, 0)} at ${l.at.map((u) => (u * 100).toFixed(0)).join()} ${l.far.toFixed(0)} m${l.on > 0.002 ? `  ON HIM ${(l.on * 100).toFixed(0)}` : l.near ? '  touches' : ''}${l.out > TIP && l.out < 1 - TIP ? `  cut ${(l.out * 100).toFixed(0)}` : ''}${l.hid ? '  behind something' : ''}`)
+      for (const c of r.cuts) if (c.from >= from && c.from <= to) console.log(`  ${r.from} ${(c.from / 60).toFixed(1)}s ${c.does.padEnd(8)}${c.is.padEnd(6)} the edge cuts her for ${(c.ticks / 60).toFixed(2)} s, ${(c.wide * 100).toFixed(0)} % wide`)
     }
   }
 }

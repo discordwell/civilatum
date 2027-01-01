@@ -4,14 +4,15 @@ import { netOf } from '../../isle/route'
 import { topOf } from '../../isle/tower'
 import { lastSaid, say } from '../../ride/moments'
 import { newWheel } from '../../ride/state'
-import type { Eye, Site, State, V3, World } from '../../types'
+import type { Eye, Shot, Site, State, V3, World } from '../../types'
 import { waterAt } from '../../ride/water'
 import { heightAt } from '../../solid'
 import { tallAt } from '../flora/grows'
 import { edge } from '../height'
 import { rang, told } from '../now'
 import { BEAK, jackdaw, standing } from './jackdaw'
-import { guides, shows, showsHer } from './shows'
+import { guides, shows, showsHer, wishOf } from './shows'
+import { holds, staged } from './staged'
 
 // The jackdaw stands at the edge and sees to it that nobody is lost. Whoever has gone over it and is gone in the clouds hangs from her bill a moment later: she brings him back to where he was before, sets him down the way he was going, looks at him
 // as one looks at children, says one word, and flies back to where she was.
@@ -37,6 +38,8 @@ const AGAIN = 90
 /** So far from where he comes down, and so far to his right of the way he looks, she stands afterwards. */
 const BESIDE = { far: 7.6, right: 0.3 } as const
 const beside = (w: World, at: V3, way: number): V3 => { const a = way - BESIDE.right, x = at[0] + Math.cos(a) * BESIDE.far, z = at[2] - Math.sin(a) * BESIDE.far; return [x, w.solid.under(x, at[1] + 3, z)?.y ?? at[1], z] }
+/** And all round him, if she hides him there or the edge of the picture cuts her. */
+const around = (w: World, s: State, first: V3): V3[] => [first, ...[-0.3, 0.55, -0.55, 0.85, -0.85].flatMap((a) => [BESIDE.far, 10.5].map((far): V3 => { const { at, yaw } = s.ride, x = at[0] + Math.cos(yaw - a) * far, z = at[2] - Math.sin(yaw - a) * far; return [x, w.solid.under(x, at[1] + 3, z)?.y ?? at[1], z] }))]
 /** Room for both of them, and for whoever looks at them from behind him: nothing built stands round him, and she is on the ground and in sight. */
 function roomy(w: World, at: V3, way: number): boolean {
   const o: V3 = [at[0], at[1] + 1.6, at[2]], her = beside(w, at, way)
@@ -196,25 +199,32 @@ function step(me: DawMe, s: State, w: World): void {
 }
 /** When she says it, in seconds, and how she holds her head: with one eye, with the other, and then she has seen enough. */
 const WORD = 1.35
-function draw(me: DawMe, sink: Sink, s: State): void {
+function draw(me: DawMe, sink: Sink, s: State, shot: Shot, w: World): void {
   const t = (s.tick - me.since) / 60, now = s.tick / 60, stroke = now * 2.3
   if (me.does === 'gone') return
   const base = { me, now, gape: 0, shut: blinks(now), step: undefined }
-  if (shows(me)) return showsHer(me, sink, s, base.shut)
+  if (shows(me) || me.does === 'leaves') {
+    const seen = staged(s, w, shot, wishOf(me, s, w), me.at)
+    if (seen) showsHer(me, sink, s, seen, base.shut)
+    return
+  }
+  // With him in her bill, and where she stands for herself, she is where she is, whoever looks: and from there she goes on.
+  if (me.does !== 'looks') holds(s, shot, me.at, me.yaw)
   if (me.does === 'brings') {
     return jackdaw(sink, { ...base, frame: standing(me.at, me.yaw), flies: 1, flap: stroke * 1.25, works: 1, look: [0, 0, 0], reach: 1, gape: 0.12 })
   }
-  if (me.does === 'leaves') return jackdaw(sink, { ...base, frame: standing(me.at, me.yaw), flies: t > 0.12 ? 1 : 0, flap: stroke, works: t < 1.6 ? 1 : 0.45 + 0.4 * Math.sin(now * 0.9), look: [0, 0, 0], reach: 0 })
   if (me.does === 'looks') {
-    const u = clamp(t / 0.55), k = smooth(u), at: V3 = add(mix(me.from, me.to, k), [0, 1, 0], 2.2 * Math.sin(Math.PI * u) * (1 - 0.4 * u)), yaw = me.yaw + turn(me.way - 0.9 - me.yaw) * k
-    const says = t > WORD && t < WORD + 0.32 ? Math.sin(((t - WORD) / 0.32) * Math.PI) : 0, other = smooth((t - 1.9) / 0.16), on = smooth((t - 0.6) / 0.2)
-    return jackdaw(sink, { ...base, frame: standing(at, yaw), flies: u < 0.9 ? 1 : 0, flap: stroke * 1.4, works: 1, gape: says, reach: 0, shut: t > 2.55 && t < 2.8 ? 1 : 0,
+    // She comes down beside him, where the picture has room for the two of them.
+    const seen = staged(s, w, shot, { is: 'sits', on: around(w, s, me.to) }, me.at)
+    if (!seen) return
+    const says = t > WORD && t < WORD + 0.32 ? Math.sin(((t - WORD) / 0.32) * Math.PI) : 0, other = smooth((t - 1.9) / 0.16), on = smooth((t - 0.6) / 0.2), { frame } = seen, p = him(s), to = turn(Math.atan2(frame.o[2] - p[2], p[0] - frame.o[0]) - Math.atan2(-frame.x[2], frame.x[0]))
+    return jackdaw(sink, { ...base, frame, flies: seen.flies, flap: stroke * 1.2, works: 1, tuck: seen.tuck, feet: 1, gape: says, reach: 0, shut: t > 2.55 && t < 2.8 ? 1 : 0,
       // First one eye from quite near, then the word, then the other eye, and a shake of the head.
-      look: [(-0.4 + 2.05 * other + 0.22 * Math.sin((t - 2.6) * 26) * +(t > 2.6 && t < 3)) * on, -0.3 * on - 0.12 * says, (0.5 - 0.95 * other) * on] })
+      look: [(clamp(to - 0.95 + 1.9 * other, -1.9, 1.9) + 0.22 * Math.sin((t - 2.6) * 26) * +(t > 2.6 && t < 3)) * on, -0.3 * on - 0.12 * says, (0.5 - 0.95 * other) * on] })
   }
-  const p = him(s), d = sub(add(p, [0, 1, 0], 2), add(me.at, [0, 1, 0], 3.6)), near = flat(p, me.at) < 40, slot = Math.floor(now / 1.4), w = turn(Math.atan2(-d[2], d[0]) - me.yaw), idle = [0.7, -0.9, 0.2, -0.3, 1.1][slot % 5]!
+  const p = him(s), d = sub(add(p, [0, 1, 0], 2), add(me.at, [0, 1, 0], 3.6)), near = flat(p, me.at) < 40, slot = Math.floor(now / 1.4), off = turn(Math.atan2(-d[2], d[0]) - me.yaw), idle = [0.7, -0.9, 0.2, -0.3, 1.1][slot % 5]!
   // Near by she looks at him with the one eye that is on his side.
-  jackdaw(sink, { ...base, frame: standing(me.at, me.yaw), flies: 0, flap: 0, works: 0, reach: 0, look: near ? [clamp(w - 1.05, -1.3, 1.3), clamp(Math.atan2(d[1], Math.hypot(d[0], d[2])), -0.6, 0.4), 0.3 * Math.sin(slot * 2.1)] : [idle, 0.05, 0.2 * Math.sin(slot * 1.7)] })
+  jackdaw(sink, { ...base, frame: standing(me.at, me.yaw), flies: 0, flap: 0, works: 0, reach: 0, look: near ? [clamp(off - 1.05, -1.3, 1.3), clamp(Math.atan2(d[1], Math.hypot(d[0], d[2])), -0.6, 0.4), 0.3 * Math.sin(slot * 2.1)] : [idle, 0.05, 0.2 * Math.sin(slot * 1.7)] })
 }
 const blinks = (now: number): number => (now % 2.7 < 0.1 || now % 4.3 < 0.09 ? 1 : 0)
 /** The picture of it: from in front of them and to one side, low. So her wings are behind him and never before his face, and behind the two of them is what he has fallen into. */
@@ -232,7 +242,7 @@ export function fetcher(site: Site): void {
   site.actor<DawMe>({
     id: DAW, at: POST, wakes: 1e5, seen: 900, roams: true,
     begin: () => ({ does: 'stands', since: 0, at: POST, yaw: Math.PI / 2, to: POST, way: 0, from: POST, long: 1, times: 0 }),
-    step, draw: (me, sink, s) => draw(me, sink, s), where: (me) => me.at,
+    step, draw, where: (me) => me.at,
     body: (me) => (me.does === 'stands' ? [{ shape: 'post', f: standing(add(me.at, [0, 1, 0], 2.2), me.yaw), half: [1, 2.2, 1], floor: 'cloth' }] : []),
     // From her bill to the end of her tail: the eye goes round all of her, and not through her feathers.
     hides: (me) => (me.does === 'stands' ? [{ shape: 'box', f: standing(add(me.at, [0, 1, 0], 2.2), me.yaw), half: [2.9, 2.2, 1.1], floor: 'cloth' }] : []),
