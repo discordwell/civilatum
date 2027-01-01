@@ -2,6 +2,7 @@
 import { add, mul, smooth, sub } from '../../deadwatch/ending/mesh'
 import { NEAR, type View } from './eye'
 import { BLUR, CORNERS, DOWN, EVEN, SOFT, UP } from './film'
+import { CONTACT, LOOKS } from './alp/contact'
 import { bindTexture, floats, FULL, pass, target, whole, type GL, type Pass, type Target } from './gpu'
 
 /** How often the glow is halved. */
@@ -18,6 +19,8 @@ export interface Lens {
   at: [number, number, number, number]
   /** 1 each: shade of corners, a soft distance, a glow. */
   has: [number, number, number]
+  /** The first of them is the alp's own. */
+  touches?: boolean
 }
 
 export const rays = ({ right, up, ahead, wide, high, off = [0, 0] }: View): number[] => [...mul(right, wide), ...mul(up, high), ...sub(ahead, add(mul(right, wide * off[0]), mul(up, high * off[1])))]
@@ -27,6 +30,9 @@ export function lens(gl: GL) {
   const p = rich ? {
     corners: pass(gl, FULL, CORNERS), even: pass(gl, FULL, EVEN), soft: pass(gl, FULL, SOFT), blur: pass(gl, FULL, BLUR), down: pass(gl, FULL, DOWN), up: pass(gl, FULL, UP),
   } : null
+  /** Those of the alp, which has a soft dark of its own where two things meet (alp/contact.ts). */
+  let own_: Record<'corners' | 'even' | 'soft', Pass> | null = null
+  const own = () => (own_ ??= { corners: pass(gl, FULL, CORNERS, ['TOUCH']), even: pass(gl, FULL, EVEN, ['TOUCH']), soft: pass(gl, FULL, SOFT, ['TOUCH']) })
   const pics = rich ? { corners: target(gl, 'soft'), even: target(gl, 'soft'), soft: target(gl, 'soft'), blurred: target(gl, 'soft'), again: target(gl, 'soft') } : null
   const halo: Target[] = rich ? Array.from({ length: HALVES }, () => target(gl, 'light')) : []
   const one = () => gl.drawArrays(gl.TRIANGLES, 0, 3)
@@ -35,15 +41,16 @@ export function lens(gl: GL) {
     to.int(name, slot)
   }
   return {
-    /** All it draws with. */
-    passes: (): readonly Pass[] => Object.values(p ?? {}),
+    /** All it draws with, on the alp or elsewhere. */
+    passes: (alp = false): readonly Pass[] => Object.values({ ...p, ...(alp && rich ? own() : {}) }),
     corners: () => pics?.even.color ?? null, soft: () => pics?.again.color ?? null, halo: () => halo[0]?.color ?? null,
-    /** `fine`: 0 nothing of it, 1 what is cheap, 2 all. `sharp`: metres to him. `finds`: he is what one looks at (Eye.both). */
-    through(screen: Target, wideShade: WebGLTexture | null, view: View, fine: number, sharp: number, soft?: number, finds = false): Lens {
+    /** `fine`: 0 nothing of it, 1 what is cheap, 2 all. `sharp`: metres to him. `finds`: he is what one looks at (Eye.both). `alp`: how weak the machine is there, and the near shadow. */
+    through(screen: Target, wideShade: WebGLTexture | null, view: View, fine: number, sharp: number, soft?: number, finds = false, alp: { level: number; nearShade: WebGLTexture | null } | null = null): Lens {
       const { w, h } = screen, small = finds && soft === undefined ? smooth((FINDS.from - FINDS.tall / (2 * sharp * view.high)) / (FINDS.from - FINDS.to)) : 0
       const open = OPEN * Math.min(1.7, Math.max(0.6, 0.52 / view.high)) * (soft ?? 0.3 + 0.7 * smooth((5.6 - sharp) / 2.6))
       const at: Lens['at'] = [sharp, (Math.max(open, FINDS.by * sharp * small) * h) / 1080, (MOST * h) / 1080, soft ? 1 : 0]
       if (!p || !pics || !fine) return { at, has: [0, 0, 0] }
+      const touches = !!alp && !CONTACT.off, { corners, even, soft: softens } = touches ? own() : p
       gl.disable(gl.DEPTH_TEST)
       gl.disable(gl.BLEND)
       whole(gl)
@@ -53,27 +60,33 @@ export function lens(gl: GL) {
         gl.uniform1f(to.at('near'), NEAR)
       }
       const [w2, h2] = [Math.ceil(w / 2), Math.ceil(h / 2)]
-      const part = fine > 1 ? 1 : 2
+      const part = fine > 1 || (touches && alp!.level < 2) ? 1 : 2
       const [cw, ch] = [Math.ceil(w2 / part), Math.ceil(h2 / part)]
       pics.corners.begin(cw, ch)
-      p.corners.use()
-      deep(p.corners)
-      read(p.corners, 'wideShade', 3, wideShade)
-      gl.uniform2f(p.corners.at('size'), cw, ch)
+      corners.use()
+      deep(corners)
+      read(corners, 'wideShade', 3, wideShade)
+      gl.uniform2f(corners.at('size'), cw, ch)
+      if (touches) {
+        read(corners, 'layer', 1, screen.color)
+        read(corners, 'nearShade', 4, alp!.nearShade)
+        gl.uniform2i(corners.at('looks'), ...(LOOKS[Math.min(alp!.level, 2)] ?? [2, 4]))
+      }
       one()
       pics.even.begin(cw, ch)
-      p.even.use()
-      read(p.even, 'layer', 1, pics.corners.color)
-      gl.uniform2f(p.even.at('size'), cw, ch)
-      gl.uniform1f(p.even.at('fine'), fine)
+      even.use()
+      read(even, 'layer', 1, pics.corners.color)
+      gl.uniform2f(even.at('size'), cw, ch)
+      gl.uniform1f(even.at('fine'), fine)
       one()
       if (fine > 1) {
         pics.soft.begin(w2, h2)
-        p.soft.use()
-        deep(p.soft)
-        read(p.soft, 'layer', 1, screen.color)
-        gl.uniform2f(p.soft.at('size'), w, h)
-        gl.uniform4f(p.soft.at('lens'), ...at)
+        softens.use()
+        deep(softens)
+        read(softens, 'layer', 1, screen.color)
+        if (touches) read(softens, 'corners', 3, pics.even.color)
+        gl.uniform2f(softens.at('size'), w, h)
+        gl.uniform4f(softens.at('lens'), ...at)
         one()
         p.blur.use()
         for (const [from, to, most] of [[pics.soft, pics.blurred, at[2]], [pics.blurred, pics.again, at[2] * 0.5]] as const) {
@@ -85,7 +98,7 @@ export function lens(gl: GL) {
           one()
         }
       }
-      return { at, has: [1, +(fine > 1), 1] }
+      return { at, has: [1, +(fine > 1), 1], touches }
     },
     /** The glow, out of the picture it will lie on: `cut`, so many of its points each way are one of the first of these. */
     glows(screen: Target, fine: number, exposure: number, first = fine > 1 ? 2 : 4): void {
@@ -118,7 +131,7 @@ export function lens(gl: GL) {
       gl.disable(gl.BLEND)
     },
     dispose() {
-      if (p) for (const x of Object.values(p)) x.dispose()
+      for (const x of [...Object.values(p ?? {}), ...Object.values(own_ ?? {})]) x.dispose()
       for (const t of [...Object.values(pics ?? {}), ...halo]) t.dispose()
     },
   }
