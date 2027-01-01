@@ -1,10 +1,11 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { PLACES as ALL } from '../../world/alp/places'
 import { alp } from '../../world/alp/map'
 import { buildNow, grown } from '../../world/land/build'
 import { create } from '../../world/ride'
-import type { State, World } from '../../world/types'
+import type { Place, State, World } from '../../world/types'
 import { ticked } from '../clock'
+import { inParts } from '../parts'
 import { saves } from '../save'
 import { binOf, CLATTERS, climbsOut, through } from './bin'
 import { begun, game, rulesOf, sleeps } from './game'
@@ -98,4 +99,19 @@ it('whoever goes on from what was kept of him stands where he stood', () => {
     run(s, 90)
     expect(Math.hypot(s.ride.at[0] - at[0], s.ride.at[2] - at[2])).toBeLessThan(2)
   }
+})
+
+// Whoever waits for his graphics card gets one turn in each picture, however many he asks for. The rest of the alp was built in turns of five milliseconds, and where a picture takes half a second it had not come after nine minutes (2027-01-01).
+it('the rest of the world comes in so many pictures, and not in so many more where each takes long', async () => {
+  let [now, pictures] = [0, 0]
+  vi.stubGlobal('requestAnimationFrame', (f: (t: number) => void) => setTimeout(() => f((now += 500)), 0))
+  vi.stubGlobal('requestIdleCallback', undefined)
+  const near = (all: readonly Place[]): Place[] => all.filter((p) => ['yard', 'garden', 'alp'].includes(p.id))
+  const { worldOf, restOf } = inParts({ mapOf: (_, places) => ({ ...alp, first: FIRST, places: near(places ? ours(places) : PLACES) }), everything: async () => ALL })
+  const part = await worldOf(0, false), from = performance.now()
+  const raf = globalThis.requestAnimationFrame
+  vi.stubGlobal('requestAnimationFrame', (f: (t: number) => void) => { pictures++; return raf(f) })
+  const whole = await restOf(part, () => false, () => false)
+  expect(whole!.map.places.some((p) => p.later)).toBe(false)
+  expect(pictures).toBeLessThan((performance.now() - from) / 100 + 8)
 })
