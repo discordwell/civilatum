@@ -28,7 +28,7 @@ type Kind = 'puff' | 'heap' | 'tower' | 'bank' | 'rag'
 /** How high a kind grows, how many heads it has, how torn it is by nature, how stout its heads are, and how far from one another they stand. */
 const KINDS: Readonly<Record<Kind, { tall: number; heads: number; torn: number; stout: number; apart: number }>> = {
   puff: { tall: 0.42, heads: 1, torn: 0.1, stout: 1, apart: 1 }, heap: { tall: 0.8, heads: 4, torn: 0.03, stout: 1.2, apart: 0.74 }, tower: { tall: 1.24, heads: 4, torn: 0, stout: 1.38, apart: 0.72 },
-  bank: { tall: 0.5, heads: 4, torn: 0.06, stout: 1, apart: 1.2 }, rag: { tall: 0.34, heads: 2, torn: 0.3, stout: 0.95, apart: 1.3 },
+  bank: { tall: 0.5, heads: 4, torn: 0.06, stout: 1, apart: 1.2 }, rag: { tall: 0.5, heads: 4, torn: 0.44, stout: 0.95, apart: 1.35 },
 }
 /** Where clouds are born: over which point of the horizon (degrees from the east over the south), how high their foot, half their breadth (degrees), which, from which hour to which, for how many seconds, how far off as a part of the air, and broader than high by so much. */
 interface Site { round: number; foot: number; size: number; kind: Kind; from: number; to: number; lives: number; air: number; wide?: number }
@@ -43,13 +43,13 @@ const SITES: readonly Site[] = [
   { round: 144, foot: 12.6, size: 17, kind: 'heap', from: 0.2, to: 0.74, lives: 340, air: 0.09 },
   { round: 170, foot: 9.4, size: 7, kind: 'puff', from: 0.15, to: 0.68, lives: 230, air: 0.18 },
   { round: 199, foot: 5.6, size: 6, kind: 'puff', from: 0.2, to: 0.68, lives: 250, air: 0.2 },
-  // Behind the needles, and in the east, where the sky is emptiest.
-  { round: 351, foot: 8.2, size: 13.5, kind: 'heap', from: 0.19, to: 0.77, lives: 290, air: 0.11 },
-  { round: 48, foot: 4.4, size: 4.6, kind: 'puff', from: 0.13, to: 0.67, lives: 200, air: 0.24 },
+  // Beside the needles and not behind them: white on white it had swallowed their summits (two strangers, 2027-01-01).
+  { round: 4, foot: 8, size: 11.5, kind: 'heap', from: 0.19, to: 0.77, lives: 290, air: 0.11 },
+  { round: 53, foot: 5.4, size: 4.6, kind: 'puff', from: 0.13, to: 0.67, lives: 200, air: 0.24 },
   // In another valley, far out in the east, it is going to thunder: there the sun never stands while there are clouds, so it has the evening on it, and then the night.
-  { round: 22, foot: 2.6, size: 14, kind: 'tower', from: 0.28, to: 2, lives: 900, air: 0.3 },
-  // At night.
-  { round: 67, foot: 18.6, size: 6, kind: 'rag', from: 0.76, to: 2, lives: 360, air: 0.1, wide: 2.3 },
+  { round: 33, foot: 2.4, size: 13, kind: 'tower', from: 0.28, to: 2, lives: 900, air: 0.3 },
+  // At night, thin enough that the moon is seen through it: thicker it had looked like a saucer.
+  { round: 70, foot: 17.4, size: 8, kind: 'rag', from: 0.76, to: 2, lives: 360, air: 0.1, wide: 1.9 },
   { round: 152, foot: 12, size: 5, kind: 'rag', from: 0.78, to: 2, lives: 300, air: 0.16, wide: 3.2 },
 ]
 const RAD = Math.PI / 180
@@ -124,5 +124,5 @@ export function bodyOf(c: Cloud, step: number, out: Float32Array): { torn: numbe
       ball(x + side + lean * v, Math.min(high * v * mix(0.72, 1, up) * (1 - 0.85 * old), 1.24 - r), z + side * 0.6, r)
     }
   }
-  return { torn: torn + 0.3 * (1 - rise(0, 0.16, u)) + 0.66 * old, risen: age * 0.0016, thick: c.kind === 'rag' ? 0.16 : 1 }
+  return { torn: torn + 0.3 * (1 - rise(0, 0.16, u)) + 0.66 * old, risen: age * 0.0016, thick: c.kind === 'rag' ? 0.055 : 1 }
 }
