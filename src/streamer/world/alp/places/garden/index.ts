@@ -25,10 +25,11 @@ export const garden: Place = {
   },
   // Inside the fence nobody has left any turf.
   paint(x, z) { const [s, t] = from(x, z); return Math.abs(s) < G.s + 0.6 && Math.abs(t) < G.t + 0.6 ? { floor: 'dirt', tint: [0.36, 0.28, 0.21] } : null },
-  roads: [{ id: 'garden.path', wide: 7, paint: { floor: 'dirt', tint: [0.5, 0.39, 0.28] }, dish: 0.2, points: [[38, 97], [58, 88], [78, 72], [96, 62], ...[-52, -44, -30, -15, 0, 8, 14, 22, 32, 44, 52].map((s) => on(s, path(s))), [204, 149]] }],
+  // Up from the round in one wide bend, until he looks along the line of the sun, and there it lies before him.
+  roads: [{ id: 'garden.path', wide: 7, paint: { floor: 'dirt', tint: [0.5, 0.39, 0.28] }, dish: 0.2, points: [[40, 97.6], [53, 80], [65.6, 62.9], [73.5, 55.7], [83.7, 52.2], [94.4, 52.9], ...[-61, -52, -44, -30, -15, 0, 8, 14, 22, 32, 44, 52].map((s) => on(s, path(s))), [204, 149]] }],
   flora: [
     // Before the gate somebody mows; what the scythe does not get at stands at the fence.
-    mown(...on(-66, 0), 26, 22), trodden(...on(-52, 0), 7),
+    mown(...on(-66, 0), 24, 20), trodden(...on(-52, 0), 7),
     { ...nothing(G.x, G.z, G.s, G.t), yaw: AHEAD }, ],
   *build(site) {
     yield* earth(site)
@@ -39,7 +40,7 @@ export const garden: Place = {
     yield* litter(site)
     play(site)
     small(site)
-    const [vx, vz] = on(-74, 1)
+    const [vx, vz] = on(-64, 0)
     site.spot('gate', ...on(-46, 0), AHEAD)
     site.spot('view', vx, vz, AHEAD)
     // Where the furrow begins, before the leaf that throws, and for whoever looks at the rest of it.
