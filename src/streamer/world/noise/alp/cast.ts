@@ -1,5 +1,5 @@
 import { rng } from '../../../../ui/audio/synth'
-import { add, ends, hiss, hump, level, make, pass, push, RATE, ring, shape, slips, TAU, trimmed, wave } from '../dsp'
+import { add, ends, hiss, hump, level, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from '../dsp'
 import type { Mode, Wave } from '../dsp'
 import { say } from '../mouth'
 import { kept } from '../shelf'
@@ -116,10 +116,10 @@ export const VOICES = {
   } },
   /** Black, with a grey neck, and she has seen everything. */
   jackdaw: { loud: -30, far: 0.5, takes: 4, make: (d, n) => {
-    const one = (k: number) => { const f = bent([[0, 820 * k], [0.18, 1180 * k], [1, 640 * k]]), sec = 0.13; return pass(tone(sec, (t) => f(t / sec) * (1 + 0.03 * (d() - 0.5)), (t) => Math.min(1, t / 0.004) * Math.exp(-t * 13) * Math.min(1, (sec - t) / 0.03), [0.5, 1, 0.85, 0.5, 0.3, 0.16]), 'low', 5200) }
+    const one = (k: number) => { const f = bent([[0, 820 * k], [0.18, 1180 * k], [1, 640 * k]]), sec = 0.13; return pass(tone(sec, (t) => f(t / sec) * (1 + 0.03 * (d() - 0.5)), (t) => Math.min(1, t / 0.004) * Math.exp(-t * 13) * Math.min(1, (sec - t) / 0.03) * (0.75 + 0.5 * d()), [0.35, 1, 0.9, 0.7, 0.45, 0.3, 0.16]), 'low', 6200) }
     return n % 2 ? add(add(wave(0.45), one(1)), one(0.94), 0.21, 0.8) : one(1.02)
   } },
-  crow: { loud: -29, far: 0.6, takes: 3, make: (d) => say('k R:60 a:240 h:40', { pitch: [[0, 330 + 30 * d()], [0.3, 400], [1, 300]], size: 0.95, rough: 0.85, tight: 1, breath: 0.5, seed: 1 + Math.floor(d() * 99) }) },
+  caws: { loud: -29, far: 0.6, takes: 3, make: (d) => say('k R:60 a:240 h:40', { pitch: [[0, 330 + 30 * d()], [0.3, 400], [1, 300]], size: 0.95, rough: 0.85, tight: 1, breath: 0.5, seed: 1 + Math.floor(d() * 99) }) },
   /** From very far down, and there is more air in it than voice. */
   owl: { loud: -34, far: 1.1, takes: 2, make: (d) => {
     const hoo = (sec: number, f: number, quavers = 0): Wave => {
@@ -131,12 +131,14 @@ export const VOICES = {
   /** Fourteen in half a second, on a dead branch that he has chosen for its sound. */
   woodpecker: { loud: -33, far: 1.2, takes: 3, make: (d) => {
     const k = 0.92 + 0.2 * d(), at = (i: number) => 0.0445 * i - 0.00055 * i * i
-    return row(0.85, 14, at, () => ring(push(0.9, d, 0.2), [[415 * k, 0.05, 0.8], [760 * k, 0.045, 0.8], [1280 * k, 0.025, 0.4], [2350 * k, 0.012, 0.2]], 0.09), (i) => Math.min(1, 0.55 + 0.12 * i) * (1 - 0.045 * Math.max(0, i - 6)))
+    // Dry and far apart in pitch, and the wood goes on a little after each.
+    return pass(row(1, 14, at, () => add(ring(push(0.35, d, 0.3), [[620 * k, 0.022, 0.7], [1130 * k, 0.02, 1], [1890 * k, 0.014, 0.7], [3050 * k, 0.008, 0.4]], 0.05), ring(push(1.2, d, 0.2), [[310 * k, 0.05, 0.5]], 0.07), 0, 0.5), (i) => Math.min(1, 0.45 + 0.14 * i) * (1 - 0.05 * Math.max(0, i - 6))), 'high', 240)
   } },
   bee: { loud: -38, far: 0, takes: 4, make: (d) => wings(d, 222 + 26 * d(), 2.3 + 1.2 * d(), 0.012) },
   /** She has no plan. */
   fly: { loud: -40, far: 0, takes: 3, make: (d) => wings(d, 172 + 14 * d(), 1.7 + 0.8 * d(), 0.05) },
-  grasshopper: { loud: -36, far: 0, takes: 3, make: (d) => add(add(wave(0.4), ring(push(0.4, d), [[2600, 0.012, 1], [900, 0.02, 0.5]], 0.03)), shape(pass(hiss(0.3, d), 'high', 3800), (t) => hump(t / 0.3) * (0.5 + 0.5 * Math.sign(Math.sin(TAU * 58 * t)))), 0.02, 0.3) },
+  /** A file over a wing, eleven times, and he is gone. */
+  grasshopper: { loud: -38, far: 0, takes: 3, make: (d) => { const n = 9 + Math.floor(4 * d()), hz = 6200 + 1800 * d(); return row(1.1, n, (i) => i * 0.083, () => shape(pass(pass(hiss(0.055, d), 'band', hz, 1.5), 'high', 3000), (t) => hump(t / 0.055) * (0.6 + 0.4 * Math.sin(TAU * 260 * t))), (i) => Math.min(1, 0.25 + i / 7)) } },
   /** Always on the other side of the trunk, and very cross about it. */
   squirrel: { loud: -34, far: 0.3, takes: 3, make: (d) => { const n = 6 + Math.floor(4 * d()); return row(1.1, n, (i) => i * (0.088 + 0.006 * i) + 0.01 * d(), () => add(tone(0.05, (t) => 1750 - 11000 * t * t * 9, (t) => hump(t / 0.05) ** 0.7, [1, 0.4, 0.25]), puff(d, 0.045, 3300, 1, 1), 0, 0.7), (i) => 1 - 0.07 * i) } },
   // ---- on two legs, and as high as a house
@@ -192,14 +194,14 @@ export const VOICES = {
   /** A nose, and all the rest comes after it. */
   snuffles: { loud: -38, far: 0, takes: 3, make: (d) => { const n = 5 + Math.floor(4 * d()); return row(1, n, (i) => i * (0.1 + 0.02 * (i % 2)), (i) => puff(d, 0.07 + 0.03 * d(), (i % 2 ? 1900 : 1250) + 400 * d(), 1.4, 0.9), () => 0.5 + 0.5 * d()) } },
   /** Seven metres of cat. One feels it in the wheel before one hears it; in, a moment of nothing, and out, and that is a little lower. */
-  purrs: { loud: -29, far: 0.1, takes: 2, make: (d) => {
+  purrs: { loud: -30, far: 0.1, takes: 2, make: (d) => {
     const out = wave(2.5)
-    for (const [from, long, hz, g] of [[0.02, 1.02, 24.5, 0.75], [1.12, 1.3, 22, 1]] as const) for (let t = 0; t < long;) {
-      const u = t / long, k = hump(Math.min(1, u)) ** 0.5 * g * (0.75 + 0.5 * d())
-      add(out, ring(push(3 + 2.4 * d(), d, 0.5), [[48, 0.05, 1], [97, 0.045, 0.95], [171, 0.03, 0.6], [310, 0.02, 0.34], [590, 0.011, 0.16], [1100, 0.006, 0.07]], 0.07), from + t, k)
-      t += (1 + 0.09 * (d() - 0.5)) / hz
+    for (const [from, long, hz, g] of [[0.02, 1.02, 26, 0.75], [1.1, 1.34, 23.5, 1]] as const) for (let t = 0; t < long;) {
+      const k = hump(Math.min(1, t / long)) ** 0.5 * g * (0.75 + 0.5 * d())
+      add(out, ring(push(3.4 + 2.4 * d(), d, 0.6), [[52, 0.05, 1], [104, 0.042, 0.9], [186, 0.03, 0.55], [330, 0.02, 0.3], [610, 0.011, 0.14]], 0.07), from + t, k)
+      t += (1 + 0.1 * (d() - 0.5)) / hz
     }
-    return add(out, shape(pass(hiss(2.5, d), 'band', 420, 0.7), (t) => hump(Math.min(1, t / 1.05)) * 0.6 + (t > 1.1 ? hump(Math.min(1, (t - 1.1) / 1.35)) : 0)), 0, 0.012)
+    return add(out, shape(pass(hiss(2.5, d), 'band', 480, 0.6), (t) => hump(Math.min(1, t / 1.05)) * 0.7 + (t > 1.1 ? hump(Math.min(1, (t - 1.1) / 1.35)) : 0)), 0, 0.03)
   } },
   /** An eye opens, and she says as little as one can. */
   mrr: { loud: -33, far: 0.05, takes: 2, make: (d) => say('m:90 R:260 a:60', { pitch: [[0, 150], [0.6, 196 + 12 * d()], [1, 172]], size: 0.72, tight: 0.6, breath: 0.25, flutter: 23, seed: 3 }) },
@@ -215,10 +217,18 @@ export const VOICES = {
   /** A thread as long as a house, with drops on it, is touched. */
   thread: { loud: -36, far: 0.1, takes: 3, make: (d, n) => { const f = [523, 659, 784][n % 3]!; return add(ring(push(0.7, d, 0.2), [[f, 1.1, 1], [f * 2.003, 0.7, 0.5], [f * 3.01, 0.4, 0.3], [f * 4.03, 0.2, 0.16]], 1.2), row(1.2, 16, () => 0.05 + 1 * d() ** 1.4, () => { const g = 1500 + 2200 * d(); return ring(push(0.2, d), [[g, 0.02, 1], [g * 1.7, 0.01, 0.4]], 0.03) }, () => 0.25 * d()), 0, 0.8) } },
   /** The cellar door: two hinges of iron as long as he, and three hundredweight of larch that lean on them. */
-  hinge: { loud: -29, far: 0.2, takes: 2, make: (d) => {
-    const sec = 1.9, way = bent([[0, 34], [0.18, 118], [0.4, 92], [0.62, 168], [0.85, 120], [1, 46]])
-    const w = slips(sec, (t) => way(t / sec) * (1 + 0.05 * Math.sin(TAU * 7 * t)), d, 0.05)
-    return shape(add(ring(w, [[236, 0.07, 0.6], [418, 0.08, 0.9], [705, 0.06, 0.8], [1130, 0.05, 0.6], [1890, 0.035, 0.45], [2740, 0.02, 0.25]], 0.1), ring(w, [[88, 0.09, 1.2]], 0.1), 0, 0.5), (t) => Math.min(1, t / 0.05) * Math.min(1, Math.max(0, sec + 0.05 - t) / 0.2))
+  hinge: { loud: -31, far: 0.2, takes: 3, make: (d) => {
+    // It sticks and slips, so often a second that it is a tone; and the tone goes down a stair, a step at a time and now and then one back up, until one can count the slips.
+    const sec = 1.45, steps: [from: number, hz: number, to: number][] = [], x = wave(sec + 0.05)
+    for (let t = 0, hz = 1150 + 350 * d(); t < sec;) { const long = 0.07 + 0.15 * d(); steps.push([t, hz, hz * (0.86 + 0.16 * d())]); t += long; hz = (hz * (d() < 0.25 ? 1.3 : 0.62 + 0.25 * d())) * (t > sec * 0.72 ? 0.55 : 1) }
+    for (let t = 0.004, k = 0; t < sec - 0.01;) {
+      while (k < steps.length - 1 && steps[k + 1]![0] <= t) k++
+      const [from, hz, to] = steps[k]!, next = steps[k + 1]?.[0] ?? sec, f = Math.max(13, hz + (to - hz) * ((t - from) / (next - from))), at = Math.round(t * RATE), g = (0.75 + 0.5 * d()) * (f < 90 ? 1.9 : 1)
+      for (let j = 0; j < 26 && at + j < x.length; j++) x[at + j]! += g * Math.exp(-j / 2.6)
+      t += (1 + 0.035 * (d() - 0.5)) / f
+    }
+    const w = ring(x, [[430, 0.012, 0.3], [1060, 0.01, 0.55], [1950, 0.008, 0.6], [3150, 0.005, 0.5]], sec + 0.08)
+    return pass(shape(add(w, x, 0, 0.25), (t) => Math.min(1, t / 0.05) * (0.55 + 0.45 * Math.sin(Math.min(1.57, t * 4))) * Math.min(1, Math.max(0, sec + 0.06 - t) / 0.12)), 'high', 140)
   } },
   /** The hammer in the mill comes down. */
   stamp: { loud: -32, far: 0.15, takes: 3, make: (d) => add(add(wave(0.5), ring(push(5, d, 0.2), [[74, 0.2, 1], [131, 0.13, 0.7], [248, 0.08, 0.5], [510, 0.05, 0.3], [1020, 0.03, 0.12]], 0.3)), ring(push(1.4, d, 0.3), [[340, 0.06, 0.6], [780, 0.04, 0.3]], 0.08), 0.33, 0.22) },

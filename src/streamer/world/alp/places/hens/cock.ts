@@ -9,7 +9,7 @@ import { COCK_AT, HOUSE, RIDGE, ROOF } from './plan'
 // The cock on the ridge. It is his. He makes no room; but when he crows he does it with his whole body, on the tips of his toes and with his eyes shut, and then there is a way between his legs.
 
 /** In seconds: he breathes in, he crows, he comes down again and looks where the other one has got to. */
-const T = { in: 0.55, crow: 2.5, down: 0.5, again: 4.2 } as const
+const T = { in: 0.55, crow: 2.5, down: 0.5, again: 4.2, rests: 26 } as const
 export interface CockMe { crows: number; next: number; rise: number; turn: number; /** Ticks somebody has stood before him. */ waits: number; under: number }
 export const COCK_ID = 'hens.cock'
 const FOOT: V3 = [COCK_AT.x, ROOF.ridge + RIDGE + 0.02, COCK_AT.z]
@@ -23,7 +23,7 @@ export const cock: Actor<CockMe> = {
   begin: () => ({ crows: 0, next: 400, rise: 0, turn: 0, waits: 0, under: 0 }),
   step(me, s) {
     const [x, y, z] = s.ride.at, up = y > ROOF.ridge - 3 && Math.abs(z - HOUSE.z) < 6, far = Math.abs(x - FOOT[0]), t = since(me, s)
-    if (t > T.in + T.crow + T.down) { me.crows = 0; me.next = s.tick + T.again * 60 }
+    if (t > T.in + T.crow + T.down) { me.crows = 0; me.next = s.tick + (up && far < 40 ? T.again : T.rests) * 60 }
     // He stands there, and nobody gets past: whoever comes along stops before him, and is looked at with one eye and then with the other.
     const r = s.ride, comes = up && !s.fall && (FOOT[0] - x) * Math.cos(r.yaw) * Math.sign(r.v || 1) > 0
     if (comes && me.rise < 0.5 && far < 10) { const most = Math.max(0, (far - 3.1) * 1.6); if (Math.abs(r.v) > most) r.v += (Math.sign(r.v) * most - r.v) * 0.22 }

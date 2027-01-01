@@ -27,6 +27,8 @@ export interface How {
   pans?: number
   /** Nothing above this many Hz: what is far away. */
   low?: number
+  /** Not from its beginning, but from so many seconds on: after a pause. */
+  from?: number
   /** Seconds after which it is let go, and how long that takes. */
   hold?: number
   fade?: number
@@ -285,7 +287,7 @@ export function mixer({ ctx, dest }: Out) {
     /** Plays a wave once. Null when nobody would have heard it. What was due before the clock began it plays at once: a browser refuses every time below nought. */
     play(w: Wave, due: number, how: How = {}): Voice | null {
       const t = Math.max(0, due)
-      const { kind = 'knock', gain: k = 1, rate = 1, slide, pan = 0, pans, low, hold, fade = 0.03, send = 0, echo = 0, weight = k } = how
+      const { kind = 'knock', gain: k = 1, rate = 1, slide, pan = 0, pans, low, from = 0, hold, fade = 0.03, send = 0, echo = 0, weight = k } = how
       if (k < 0.004 || w.length < 2 || !admit(kind, weight, t)) return null
       const src = ctx.createBufferSource()
       src.buffer = bufferOf(w)
@@ -312,7 +314,7 @@ export function mixer({ ctx, dest }: Out) {
       node.connect(buses[kind])
       if (send) node.connect(gain(send, room))
       if (echo) node.connect(gain(echo, farOff().in))
-      const long = w.length / RATE / rate
+      const long = w.length / RATE / rate - from
       const v: Sounding = {
         kind,
         weight,
@@ -340,7 +342,8 @@ export function mixer({ ctx, dest }: Out) {
           v.end(at + sec * 0.55, sec * 0.16)
         },
       }
-      src.start(t)
+      if (from) g.gain.setValueAtTime(0, t), g.gain.linearRampToValueAtTime(k, t + 0.4), src.start(t, from * rate)
+      else src.start(t)
       src.stop(t + long + 0.02)
       enter(v)
       if (hold !== undefined) v.end(t + hold)

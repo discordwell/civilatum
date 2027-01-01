@@ -30,6 +30,14 @@ interface Caller {
   echo?: number
   far?: number
 }
+/** Slow hills between a half and a little over one, never the same again: nothing out there goes on evenly, and a loop that is now nearer and now farther is no loop. */
+function wander(key: string, sec: number): number {
+  let n = 7
+  for (let i = 0; i < key.length; i++) n = (n * 31 + key.charCodeAt(i)) | 0
+  let sum = 0
+  for (const [each, much] of [[7.3, 0.62], [2.9, 0.38]] as const) { const u = sec / each, i = Math.floor(u), v = u - i, s = v * v * (3 - 2 * v); sum += much * (chance(i, n & 1023) * (1 - s) + chance(i + 1, n & 1023) * s) }
+  return 0.5 + 0.95 * sum
+}
 const near = (a: V3, x: number, z: number, r: number): number => 1 - rise(r * 0.6, r, Math.hypot(a[0] - x, a[2] - z))
 const row = (n: number, one: (i: number) => Call): Call[] => Array.from({ length: n }, (_, i) => one(i))
 /** What goes on for ever in one place: which actor stands there, and where that is about, as long as nobody has built it. */
@@ -147,18 +155,18 @@ export function alpAir(mx: Mixer) {
       const damp = 1 - 0.55 * c.spruces
       if (water) {
         const loud = 1 + 0.25 * HOURS.night(h)
-        for (const [id, k] of [['step', 0.7], ['pool', 1.25], ['fall', 1]] as const) put(id, id, k * outside * damp * loud * Math.min(1.5, water[id].gain), t, { pan: water[id].pan, low: water[id].low })
+        for (const [id, k] of [['step', 0.7], ['pool', 1.25], ['fall', 1]] as const) put(id, id, wander(id, sec) * k * outside * damp * loud * Math.min(1.5, water[id].gain), t, { pan: water[id].pan, low: water[id].low })
       }
       const trough = here(there.trough, 0)
-      put('trickle', 'trickle', outside * trough.gain * 1.1, t, { pan: trough.pan, low: trough.low ?? 20000 })
+      put('trickle', 'trickle', (0.4 + 0.6 * wander('trickle', sec)) * outside * trough.gain * 1.1, t, { pan: trough.pan, low: trough.low ?? 20000 })
 
       // ---- whoever sings in the grass: they stop where somebody comes, and begin again when he has been quiet for a while
       const bothers = clamp(v / 5) * 0.65
       quiet += (1 - bothers - quiet) * Math.min(1, dt * (1 - bothers < quiet ? 2.2 : 0.35))
-      put('crickets', 'crickets', outside * c.crickets * HOURS.warm(h) * quiet * (1 - 0.5 * cool), t, { wide: true, tau: 0.5 })
-      put('night', 'night', outside * Math.max(0.25, c.crickets) * HOURS.night(h) * quiet, t, { wide: true, tau: 0.5 })
+      put('crickets', 'crickets', wander('crickets', sec) * outside * c.crickets * HOURS.warm(h) * quiet * (1 - 0.5 * cool), t, { wide: true, tau: 0.5 })
+      for (const id of ['night', 'trills'] as const) put(id, id, wander(id, sec) * outside * Math.max(0.25, c.crickets) * HOURS.night(h) * quiet, t, { wide: true, tau: 0.5 })
       const hives = here(there.hives, 0.05)
-      put('hives', 'hives', outside * HOURS.day(h) * hives.gain * (0.55 + 0.45 * HOURS.warm(Math.max(h, 0.2))), t, { pan: hives.pan, low: hives.low ?? 20000 })
+      put('hives', 'hives', wander('hives', sec) * outside * HOURS.day(h) * hives.gain * (0.55 + 0.45 * HOURS.warm(Math.max(h, 0.2))), t, { pan: hives.pan, low: hives.low ?? 20000 })
 
       // ---- and now and then somebody says something
       for (const [n, x] of CALLERS.entries()) {
