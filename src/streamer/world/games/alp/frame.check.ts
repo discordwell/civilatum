@@ -67,7 +67,7 @@ const jobs: [string, (typeof HANDS)[number] | 'tour', number][] = [['start', 'to
 const mine = jobs.filter(([id, hand]) => `${id} ${hand}`.includes(opt('of')) && (!opt('hand') || hand === opt('hand')))
 if (process.env.RIDER) {
   const w = buildNow(game.map)
-  process.on('message', (n: number) => { const [id, hand, long] = mine[n]!; process.send!(rides(w, id, hand, long, hand === 'tour' ? 1 : n + 1)) })
+  process.on('message', (n: number) => { const [id, hand, long] = mine[n]!; process.send!(rides(w, id, hand, long, hand === 'tour' ? 1 : jobs.indexOf(mine[n]!) + 1)) })
   process.send!('ready')
 } else {
   // Whoever is free takes the next one; the long one goes first.
