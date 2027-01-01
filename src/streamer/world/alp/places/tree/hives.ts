@@ -120,10 +120,11 @@ export function* honey(net: Net, land: Site['land']): Generator<void, void, void
   // Thick where it comes over the edge, drawn out to a thread, a bead that is on its way down in it, and thick again where it folds into what lies there: of one thickness it had been a pipe of orange plastic (an art director, 2027-01-01).
   type Bit = readonly [out: number, y: number, off: number, r: number]
   const runny = (bits: readonly Bit[], sides: number): void => net.tube(bits.map(([out, y, off, r]) => ({ at: on(out, y, off), r, age: 3 })), { sides, wave: (a, i) => 0.04 * Math.sin(a * 2 + i * 0.7), paint: (_at, _n, i) => [clamp((bits[i]?.[3] ?? 0) * 1.7), 0, 0] })
-  const SHAPE = [[0, 0.3], [0.07, 0.47], [0.15, 0.44], [0.24, 0.3], [0.34, 0.19], [0.45, 0.14], [0.55, 0.15], [0.62, 0.23], [0.68, 0.28], [0.74, 0.21], [0.81, 0.13], [0.89, 0.14], [0.95, 0.24], [1, 0.4]] as const
-  runny([...SHAPE.map(([u, r]): Bit => [0.45 + 0.05 * Math.sin(u * 7), mix(level + 1.5, g + 0.42, u), 0.02 + 0.34 * u + 0.06 * Math.sin(u * 5), r]), [0.4, g + 0.16, 0.72, 0.5], [0.4, g + 0.02, 1.2, 0.6]], 16)
-  // Two that have torn: each has drawn itself up, and a drop hangs at its end.
-  for (const [out, long, off] of [[-0.66, 1.7, 0.12], [1.22, 1.35, 0.1]] as const) runny(([[0, 0.24], [0.12, 0.2], [0.3, 0.1], [0.55, 0.05], [0.8, 0.045], [0.9, 0.09], [0.96, 0.13], [1, 0.07]] as const).map(([u, r]): Bit => [out + 0.03 * Math.sin(u * 6), level + 0.5 - long * u, off, r]), 10)
+  // It comes out of the run above it as thick as that is, or there was a step where the one went into the other.
+  const SHAPE = [[0, 0.1], [0.09, 0.3], [0.17, 0.4], [0.24, 0.43], [0.31, 0.37], [0.4, 0.25], [0.5, 0.16], [0.58, 0.14], [0.65, 0.2], [0.71, 0.27], [0.77, 0.22], [0.84, 0.14], [0.91, 0.16], [0.96, 0.27], [1, 0.44]] as const
+  runny([...SHAPE.map(([u, r]): Bit => [0.45 + 0.05 * Math.sin(u * 7), mix(level + 1.9, g + 0.34, u), 0.02 + 0.34 * u + 0.06 * Math.sin(u * 5), r]), [0.4, g + 0.1, 0.66, 0.55], [0.4, g - 0.1, 0.95, 0.5], [0.4, g - 0.35, 1.1, 0.1]], 16)
+  // Two of the drops above have let go of a thread, and that has torn: it has drawn itself up, and a small drop hangs at its end.
+  for (const n of [2, 3]) { const [side, to, half] = runs[n]!, long = 0.9 + 0.35 * n; runny(([[0, 0.06], [0.08, 0.15], [0.22, 0.12], [0.42, 0.06], [0.7, 0.04], [0.86, 0.05], [0.94, 0.1], [1, 0.03]] as const).map(([u, r]): Bit => [side + 0.12 * Math.sin(to * 10 + side), level + 0.06 + (to + 0.045) * high - long * u, 0.1 + half * 0.5, r]), 10) }
   const foot = on(0.4, g, 1.5)
   // It has crept out between the blades, farther here and less there, with a round fat edge that goes down into the grass: as a thin plate with straight sides it had hung over it.
   yield* put(64, 12, (i, j) => { const a = (i / 64) * Math.PI * 2, v = Math.sin((j / 12) * Math.PI * 0.5), r = v * (1.7 + 0.75 * hills(Math.cos(a) * 1.5 + 3, Math.sin(a) * 1.5, 5) + 0.4 * hills(Math.cos(a) * 3.6, Math.sin(a) * 3.6, 7)), x = foot[0] + Math.cos(a) * r, z = foot[2] + Math.sin(a) * r, h = 0.27 * Math.sqrt(Math.max(0, 1 - v * v)) ** 0.8 - 0.16 * v ** 6; return { p: [x, land(x, z) + h, z], h } }, [0, 1, 0], 1)
