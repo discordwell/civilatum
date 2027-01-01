@@ -49,6 +49,7 @@ void main(){
   vec2 b2=textureLod(bed,((at+lay.x)/lay.y+.5)/lay.z,0.).xy;
   if(dot(b2,b2)>.5||(whose.x<1.5&&d<.9)) { none(); return; }
   vec3 seen=sight(at);
+  float stands_=size;
   float tall=mix(stands.x,stands.y,k.w), least_=whose.x>1.5?1.:tall;
   // In high grass they stand as high as that, or nobody would see them.
   if(whose.x<.5&&g.x>2.) tall=max(tall,min(g.x*mix(.9,1.12,k.w),tall*2.));
@@ -60,6 +61,8 @@ void main(){
   size*=whose.x<.5?mix(.12,1.,smoothstep(2.2,9.,d)):whose.x<1.5?mix(.12,1.,smoothstep(3.,5.5+.5*tall,d)):smoothstep(.9,2.8,d);
   if(whose.x<.5&&heart.w>.5) tall=mix(min(tall,max(1.5,eye.y-y+(mix(foot.y,heart.y,.35)-eye.y)*d/max(length(heart.xz-eye.xz),1.))),tall,smoothstep(5.,13.,d));
   tall*=(whose.x>1.5?1.:size)*opened;
+  // But it floats on the turf there, and does not go down into it: blades had come through its petals.
+  if(whose.x<.5) tall=max(tall,min(full,min(g.x,1.2)*1.02+.22)*smoothstep(1.2,3.,d)*(1.-seen.z)*stands_*opened);
   // What branches off is as much shorter as its stalk is: a poppy's bud had stood before her heart.
   float part=floor(norm.w), hangs=fract(norm.w)*${2 * HANGS}., lifted=hangs*(whose.x>1.5?0.:1.-tall/max(full,.01));
   float t=min(pos.w,1.), limp=whose.y*(whose.x>.5?1.25:1.);
@@ -95,6 +98,8 @@ void main(){
     // All of it grows by the same: when only the heads did, those on branches sat beside them (an art director: "heads apparently separated from their stalks", 2027-01-01).
     o.y-=lifted;
     o*=grows*mix(.55,1.,bowed)*smoothstep(0.,.9,opened);
+    // What stands in the turf is as high as that: where it is short, at the rim, clover had hung over it on stalks too thin to see.
+    if(whose.x>1.5&&tint.a>.05) o.y*=mix(.42,1.,smoothstep(.3,.75,g.x));
     if(part<.5&&hangs==0.) o.xz*=max(1.,px*(again.z>.5?.7:.55)/max(length(o.xz),.004));
   }
   if(whose.x>1.5) o*=size*mix(.75,1.3,k.w);
@@ -173,7 +178,7 @@ void main(){
     // Two furrows run down a daisy's petal. Its underside is as pale a green as the cup that held it.
     high=.0042*cos(u*9.4)*smoothstep(.04,.3,v)*(1.-smoothstep(.86,1.,v))*(front_?1.:-1.);
     c*=1.-near_*.05*(.5-.5*cos(u*9.4));
-    if(!front_) c*=vec3(.76,.8,.72);
+    if(!front_) c*=vec3(.9,.92,.86);
   }else if(silk_){
     // A poppy has lain crumpled in its bud, and nobody has ironed it: fine pleats from its foot to its rim, and across them creases that catch the light.
     vec2 w=vec2(u*.5,v*.3)+own_*7.3;
@@ -185,7 +190,7 @@ void main(){
     high=.0008*(cos(u*21.+v*1.5)+.6*cos(u*37.))*smoothstep(.1,.4,v)*(front_?1.:-1.);
     // Within it is varnished, outside it is not.
     wax=front_?.62*smoothstep(.2,.45,v):.06;
-    if(!front_) c*=vec3(.94,.95,.9);
+    if(!front_) c*=mix(vec3(.74,.8,.62),vec3(.97,.97,.92),smoothstep(0.,.75,v))*(1.-.1*near_*smoothstep(.5,1.,cos(u*19.)));
   }else if(m==2.&&thin>.3){
     // A leaf is pressed up between its veins. Above they lie in it, below they stand out of it, and there it is paler and has no shine.
     float rib=1.-smoothstep(.02,.1,abs(u)), at=(v*2.2-abs(u)*.8)*26., veins=smoothstep(.66,1.,cos(at))*(1.-smoothstep(.7,2.,fwidth(at)));
@@ -227,6 +232,8 @@ void main(){
     // White silk in front of the sun is a lit cloth, also from below.
     gone*=1.+.55*smoothstep(.5,.75,min(gone.r,min(gone.g,gone.b))/max(most,.001));
     gone=mix(gone,vec3(most),.045)*mix(1.,.85,smoothstep(.75,1.,1.-min(gone.g,gone.b)/max(most,.001))*step(gone.b,gone.r));
+    // (One looks at the backs of half a field, for they look to the sun: it comes through them, or they are dead leaves.)
+    if(ray_) gone*=1.75;
     // Nor is a blue one a lamp.
     if(m==6.) gone=mix(gone,vec3(bright(gone)),.22)*.8;
   }
