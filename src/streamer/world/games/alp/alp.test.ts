@@ -63,10 +63,11 @@ it('a bell rings once for whoever stays under it, and lets him go again', () => 
 })
 
 // It had gone round to the two of them only when it rang, a quarter of a turn in the moment in which the bell swung (an art director, 2027-01-01).
-it('from before a bell rings until he has laughed the lens does not move', () => {
-  const s = create(w, { seed: 1, ride: 'wheel', at: w.spots['rocks.cairn']! }), r = (s.game = game.begin(s, w, 0, { bells: TWELVE.filter((id) => id !== 'cairn' && id !== 'yard'), home: ['snail', 'frog', 'dormouse', 'hedgehog', 'marmot'] })) as Rules, seen: { tick: number; eye: Eye }[] = []
-  for (let rang = 0; s.tick < 60 * 60 && !(rang && s.tick > rang + 80); ) {
-    const keys = game.input!(r, s, w, game.bot(r, s, w))
+// And it had done so again for whoever braked a moment before it (an agent, 2027-01-01).
+it.each([['rides up to it', 'cairn', 'rocks.cairn'], ['hesitates before it', 'greg', 'meadow.view']] as const)('from before a bell rings until he has laughed the lens does not move: he %s', (how, bell, from) => {
+  const s = create(w, { seed: 1, ride: 'wheel', at: w.spots[from]! }), r = (s.game = game.begin(s, w, 0, { bells: TWELVE.filter((id) => id !== bell && id !== 'yard'), home: ['snail', 'frog', 'dormouse', 'hedgehog', 'marmot'] })) as Rules, seen: { tick: number; eye: Eye }[] = []
+  for (let rang = 0, brakes = how === 'rides up to it' ? 0 : 45; s.tick < 60 * 60 && !(rang && s.tick > rang + 80); ) {
+    const keys = game.input!(r, s, w, r.comes && brakes-- > 0 ? { drive: -1 } : game.bot(r, s, w))
     step(w, s, keys)
     game.step(r, s, w, keys)
     if (s.tick % 4 === 0) seen.push({ tick: s.tick, eye: eyeOf(w, s, 16 / 9, false, (own) => game.eye!(r, s, w, own, 16 / 9)) })
@@ -80,6 +81,21 @@ it('from before a bell rings until he has laughed the lens does not move', () =>
     expect(eye.at[k]).toBeCloseTo(held[0]!.eye.at[k], 1)
     expect(eye.aim[k]).toBeCloseTo(held[0]!.eye.aim[k], 1)
   }
+})
+
+// He had been let down to the ground through the air, for the evening had him as he rolled over the edge of the roof (an agent, 2027-01-01).
+it('whoever rings the last of them on a roof and rides on is not taken off it by the evening', () => {
+  const s = create(w, { seed: 1, ride: 'wheel' }), r = (s.game = game.begin(s, w, 0, { bells: TWELVE.filter((id) => id !== 'hens'), at: [-163, 50.2, 79.3, -2.9] })) as Rules
+  let [was, held]: number[] = [s.ride.at[1], 0]
+  for (let t = 0; t < 60 * 9; t++) {
+    const keys = game.input!(r, s, w, { drive: 1 })
+    step(w, s, keys)
+    game.step(r, s, w, keys)
+    if (s.held === 'evening') { held++; expect(was - s.ride.at[1]).toBeLessThan(0.3) }
+    was = s.ride.at[1]
+  }
+  expect(r.bells).toContain('hens')
+  expect(held).toBeGreaterThan(100)
 })
 
 it('he and the bell are in the picture that was made for it', () => {

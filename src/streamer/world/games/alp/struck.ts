@@ -26,14 +26,14 @@ const NEARER = 0.33, ASIDE = 0.4
 const STOPS = 9
 /** The lens takes so many seconds to get there; and sets out when he will ring it in so many, for it has to be there before that, or so many metres before it at the latest: three wheels. */
 const TAKES = 1.15, SETS = TAKES + 0.6, WHEELS = 6.5
-/** He has turned away from it for so many ticks: then it is his own again, and for so many it does not try that one once more. */
-const AWAY = 24, AGAIN = 260
+/** He has turned away from it for so many ticks, or it has not rung after so many: then it is his own again, and for so many it does not try that one once more. */
+const AWAY = 24, LONGEST = 60 * 8, AGAIN = 50
 
 export function comes(r: Rules, s: State): void {
   const ride = s.ride, it = r.comes, free = ride.kind === 'wheel' && !s.fall && !s.hang && !r.struck?.held
   if (it) {
-    if (free && !r.bells.includes(it.id) && coming(s, it.id)) it.seen = s.tick
-    if (!free || s.tick - it.seen > AWAY) Object.assign(r, { comes: null, away: { id: it.id, tick: s.tick } } satisfies Partial<Rules>)
+    if (free && !r.bells.includes(it.id) && (coming(s, it.id) || hesitates(s, it.id))) it.seen = s.tick
+    if (!free || s.tick - it.seen > AWAY || s.tick - it.tick > LONGEST) Object.assign(r, { comes: null, away: { id: it.id, tick: s.tick } } satisfies Partial<Rules>)
     return
   }
   if (!free) return
@@ -45,6 +45,12 @@ function coming(s: State, id: string): boolean {
   if (comes) return comes(s)
   const on = (Math.cos(yaw) * x - Math.sin(yaw) * z) * Math.sign(v || 1), aside = Math.abs(Math.cos(yaw) * z + Math.sin(yaw) * x)
   return d < Math.max(far, Math.abs(v) * SETS) && Math.abs(at[1] - him[1]) < 4 && Math.abs(v) > 0.3 && (on > d * 0.6 || d < 1.5) && aside < 3.4
+}
+
+/** He brakes before it, or rolls back a little: it is still that one he is about, and as he goes on the lens has to be there. */
+function hesitates(s: State, id: string): boolean {
+  const { him, far = WHEELS } = VIEWS[id]!, { at } = s.ride
+  return Math.abs(s.ride.v) < 3 && Math.hypot(at[0] - him[0], at[2] - him[2]) < far + 2 && Math.abs(at[1] - him[1]) < 4
 }
 
 /** Nothing and nobody has him, and he is no faster than one can stop. */
@@ -63,6 +69,16 @@ export function strikes(r: Rules, s: State, w: World, id: string, first: boolean
   if (stands) s.held = HELD
 }
 
+/**
+ * He is held, and his cheese comes to a stand under him: `slower`, as much of its speed is left after each tick. What he stands on may be somebody's, and no part of the map: on the cairn, whose stones give, he had sunk ten metres through them (2027-01-01). And over an edge it does
+ * not roll either: whoever rang the last of them on a roof was let down to the ground when the evening began (an agent, 2027-01-01).
+ */
+export function slows(ride: Wheel, w: World, slower: number): void {
+  const v = ride.v * slower, go = [Math.cos(ride.yaw), -Math.sin(ride.yaw)] as const, [x, y, z] = ride.at, on = (d: number): number => w.solid.under(x + go[0] * d, y + 0.6, z + go[1] * d)?.y ?? -Infinity
+  const goes = Math.abs(v) < 0.05 || on(v / 60 + Math.sign(v) * 0.7) > y - 0.6 ? v / 60 : 0, under = on(goes)
+  Object.assign(ride, { v: goes * 60, at: [x + go[0] * goes, under > y - 0.6 ? y + (under - y) * 0.3 : y, z + go[1] * goes], lean: ride.lean * 0.86, leanV: 0, side: 0, vy: 0, air: 0, danger: 0, trouble: 0, stuck: 0, turn: ride.turn + goes } satisfies Partial<Wheel>)
+}
+
 export function step(r: Rules, s: State, w: World, i: Input): void {
   const it = r.struck
   if (!it) return
@@ -79,10 +95,7 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   if (it.held) {
     const over = t >= SHOWS || (t > LETS && !!(i.drive || i.lean || i.jump)) || s.held !== HELD
     if (!over) {
-      // What he stands on may be somebody's, and no part of the map: on the cairn, whose stones give, he had sunk ten metres through them (2027-01-01). And a cheese does not stand still at once; but over an edge it does not roll either.
-      const v = ride.v * (Math.abs(ride.v) > 2.5 ? 0.9 : 0.86), x = ride.at[0] + (Math.cos(ride.yaw) * v) / 60, z = ride.at[2] - (Math.sin(ride.yaw) * v) / 60, far = Math.sign(v) * 0.7
-      const on = (px: number, pz: number): number => w.solid.under(px, ride.at[1] + 0.6, pz)?.y ?? -Infinity, goes = Math.abs(v) < 0.05 || on(x + Math.cos(ride.yaw) * far, z - Math.sin(ride.yaw) * far) > ride.at[1] - 0.6, at = goes ? [x, z] as const : [ride.at[0], ride.at[2]] as const, under = on(...at), y = under > ride.at[1] - 0.6 ? under : ride.at[1]
-      Object.assign(ride, { v: goes ? v : 0, at: [at[0], ride.at[1] + (y - ride.at[1]) * 0.3, at[1]], lean: ride.lean * 0.86, leanV: 0, side: 0, danger: 0, trouble: 0, stuck: 0, turn: ride.turn + (goes ? v / 60 : 0) } satisfies Partial<Wheel>)
+      slows(ride, w, Math.abs(ride.v) > 2.5 ? 0.9 : 0.86)
       return
     }
     if (s.held === HELD) s.held = null
@@ -134,7 +147,7 @@ export function eye(r: Rules, s: State, w: World, own: Eye, shape: number): Eye 
   // In an upright window there is no room for what was composed for a wide one: there it is the two of them, one over the other.
   if (!view || shape < UPRIGHT) {
     const two = both(own, from, [[[at[0], at[1] + 1.9, at[2]], 2.7], [middleOf(s, b), (b.size ?? 2.2) * 0.95]], shape)
-    return { ...two, aim: between(two.aim, him, ASIDE * u), wide: two.wide * (1 - NEARER * u), takes: TAKES }
+    return { ...holds({ ...two, aim: between(two.aim, him, ASIDE * u), wide: two.wide * (1 - NEARER * u) }, along(s, 2), shape, INSIDE), takes: TAKES }
   }
   // What stands in it belongs there: nearer to the lens than he is nothing goes, or the crow on the other side of the hat is two eyes in the sky.
   const goes = view.round ? roundWith(view.round, at) : (p: V3): V3 => p
