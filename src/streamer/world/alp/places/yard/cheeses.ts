@@ -21,12 +21,21 @@ const BLOOM: RGB = [0.62, 0.61, 0.55]
 function wheel(s: Sink, kind: number, n: number, near: boolean): void {
   const { c, to, bloom, stuff, sags: soft } = RINDS[kind]!, r = 1.16 + 0.07 * dice(n), h = 0.41 + 0.03 * dice(n + 1)
   // Up its side and over the top; what lies below nobody sees.
-  const rows: [number, number][] = near ? [[0, r - 0.1], [0.05, r - 0.01], [h * 0.6, r + soft], [h * 1.3, r + soft * 0.7], [h * 2 - 0.13, r - 0.02], [h * 2 - 0.03, r - 0.1], [h * 2, r - 0.24], [h * 2 - 0.02, r * 0.45], [h * 2 - 0.035, 0.02]] : [[0, r], [h * 1.9, r], [h * 2, r - 0.12], [h * 2, 0.02]]
-  lathe(s, [0, 0, 0], [0, 1, 0], rows, (_u, _v, p, d) => {
-    const patch = hills(p[0] * 1.5 + n * 9, p[2] * 1.5 + p[1] * 2.2, n) * 0.5 + 0.5, cloth = 0.03 * hills(p[0] * 6, p[2] * 6 + p[1] * 7, n + 2)
-    const base = mix3(c, to, clamp(patch * 0.9 + (1 - d[1]) * 0.15))
-    return mul(mix3(base, BLOOM, bloom * rise(0.45, 0.85, hills(p[0] * 2.3 + n, p[2] * 2.3 - p[1] * 3, n + 5) * 0.5 + 0.62)), 1 + cloth)
-  }, stuff, { segs: near ? 26 : 10 })
+  if (!near) return lathe(s, [0, 0, 0], [0, 1, 0], [[0, r], [h * 1.9, r], [h * 2, r - 0.12], [h * 2, 0.02]], (_u, _v, p) => mix3(c, to, clamp(hills(p[0] * 1.5 + n * 9, p[2] * 1.5, n) * 0.45 + 0.5)), stuff, { segs: 10 })
+  // Near by one sees what it has been through: the hoop it was pressed in has left two grooves round it, the cloth its folds, and here and there a piece of the rim is gone, for somebody has tried it.
+  const rows: [number, number][] = [[0, r - 0.1], [0.05, r - 0.01], [0.2, r + soft * 0.6], [0.24, r + soft * 0.6 - 0.02], [0.28, r + soft * 0.7], [h, r + soft], [h * 2 - 0.3, r + soft * 0.7], [h * 2 - 0.26, r + soft * 0.6 - 0.02], [h * 2 - 0.22, r + soft * 0.5], [h * 2 - 0.08, r - 0.015], [h * 2 - 0.02, r - 0.07], [h * 2, r - 0.2], [h * 2 - 0.02, r * 0.62], [h * 2 - 0.035, 0.02]]
+  const at = (u: number, v: number): V3 => {
+    const a = (u === 1 ? 0 : u) * 2 * Math.PI, i = Math.round(v * (rows.length - 1)), [y, w] = rows[i]!, [cs, sn] = [Math.cos(a), Math.sin(a)]
+    const folds = i < 11 ? 0.012 * Math.sin(a * 19 + y * 5 + n) * hills(a * 2, y * 3, n + 3) : 0, lost = i > 7 && i < 12 ? 0.11 * rise(0.5, 0.8, hills(cs * 1.7 + n * 3, sn * 1.7, n + 8)) : 0
+    return [cs * (w + folds - lost), y - lost * 0.7 + 0.014 * hills(cs * w * 2.2 + n, sn * w * 2.2, n + 1), sn * (w + folds - lost)]
+  }
+  skin(s, 40, rows.length - 1, at, { stuff, flip: true, c: (_u, _v, p, d) => {
+    const patch = hills(p[0] * 1.5 + n * 9, p[2] * 1.5 + p[1] * 2.2, n) * 0.5 + 0.5, cloth = 0.05 * hills(p[0] * 7, p[2] * 7 + p[1] * 9, n + 2), dust = d[1] > 0.7 ? 0.16 * rise(0.2, 0.7, hills(p[0] * 1.1 + n * 4, p[2] * 1.1, n + 6) * 0.5 + 0.5) : 0
+    // Turned over every other day, it has the boards it lay on across it.
+    const board = d[1] > 0.7 ? 0.1 * rise(0.05, 0.02, Math.abs(Math.abs(p[0] * Math.cos(n) + p[2] * Math.sin(n)) - 0.16)) : 0
+    const base = mix3(mix3(c, to, clamp(patch * 0.95 + (1 - d[1]) * 0.15)), BLOOM, clamp(dust + bloom * rise(0.45, 0.85, hills(p[0] * 2.3 + n, p[2] * 2.3 - p[1] * 3, n + 5) * 0.5 + 0.62)))
+    return mul(base, 1 + cloth - board)
+  } })
 }
 const CHEESES: readonly (readonly Prop[])[] = RINDS.map((_, kind) => [1, 2, 3].map((n): Prop => ({
   id: `alp.cheese.${kind}.${n}`, draw: (s) => wheel(s, kind, n + kind * 10, true), far: (s) => wheel(s, kind, n + kind * 10, false), plain: 15, seen: 95,

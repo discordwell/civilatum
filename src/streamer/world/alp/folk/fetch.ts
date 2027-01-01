@@ -23,8 +23,12 @@ const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 const mix = (a: V3, b: V3, u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]
 const turn = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 const him = (s: State): V3 => s.fall?.him.at ?? s.ride.at
+/** So near to where he fell a place may say itself where he tries again: with a spot called `again`. */
+const AGAIN = 90
 /** The nearest piece of path that is well away from the edge, and the way it goes there: away from the edge. */
 function path(w: World, from: V3): { at: V3; yaw: number } {
+  const [again] = Object.entries(w.spots).filter(([n, { at }]) => n.endsWith('.again') && flat(at, from) < AGAIN).map(([, o]) => o).sort((a, b) => flat(a.at, from) - flat(b.at, from))
+  if (again) return again
   const net = netOf(w)
   let [best, least] = [-1, Infinity]
   for (let i = 0; i < net.n; i++) {
@@ -52,8 +56,8 @@ function step(me: DawMe, s: State, w: World): void {
   switch (me.does) {
     case 'stands': case 'looks': case 'leaves': {
       const p = him(s)
-      // Over the edge, and not to be seen any more.
-      if (p[1] < T.clouds && edge(p[0], p[2]) < 3 && r.kind === 'wheel' && !s.held && !s.rail) {
+      // Down in the clouds, and not to be seen any more: over the edge, or in a gap that goes into it. Nothing on the alp lies so low.
+      if (p[1] < T.clouds && r.kind === 'wheel' && !s.held && !s.rail) {
         s.held = DAW
         const to = path(w, p)
         Object.assign(me, { to: to.at, way: to.yaw, times: me.times + 1, long: T.up + clamp(flat(to.at, p) / T.fast + (to.at[1] - T.clouds) / 60, T.least, T.most) })
