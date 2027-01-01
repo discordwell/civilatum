@@ -1,15 +1,13 @@
 import { mix, rise } from '../../../land/noise'
 import { say } from '../../../ride/moments'
-import { splash } from '../../../isle/pocket/smoke'
 import { wrap } from '../../../ride/tuning'
 import type { Body, Frame, Many, Site, State, V3 } from '../../../types'
-import { dice } from '../../../../deadwatch/ending/mesh'
 import { wheel } from './mill'
-import { CHANNEL, FULL, MILL, onMill, onWheel, RIDGE, turnedBy, WHEEL } from './works'
+import { CHANNEL, CHANNELS, MILL, onMill, onWheel, RIDGE, turnedBy, WHEEL } from './works'
 
 // The ride of the brook: down the channel with the water, into a scoop of the wheel, up with it, and at the top over the eaves onto the roof, or with a leap wherever he likes, or down the other side.
 
-const CHANNELS = 'brook.channel', MILLS = 'brook.wheel'
+const MILLS = 'brook.wheel'
 /** Slower than this the water does not let him go in there. */
 const LEAST = 10.5
 const { at: MID, axis, down, sole, half, r: FAR, scoops, turns } = WHEEL, PITCH = (Math.PI * 2) / scoops
@@ -44,7 +42,8 @@ export function ride(site: Site): void {
         say(s, 'water', 1, s.ride.at, Math.min(1, s.rail.v / 13))
       }
     },
-    draw(_me, _sink, s) { if (s.rail?.id === CHANNELS) spray(s, s.ride.at, s.ride.yaw, s.rail.v) },
+    // What he throws up in there is fx/alp/water.ts.
+    draw() {},
   })
   site.actor<Turns>({
     id: MILLS, at: MID, wakes: 420, seen: 420,
@@ -98,14 +97,4 @@ function boards(turn: number): Body[] {
     out.push({ shape: 'box', f, half: [half, 0.2, PITCH * sole * 0.5], floor: 'wood', v: [go[0] * v, go[1] * v, go[2] * v] })
   }
   return out
-}
-
-/** What he throws up in the channel: a wall of it to both sides, and a tail. */
-function spray(s: State, at: V3, yaw: number, v: number): void {
-  const [ax, az] = [Math.cos(yaw), -Math.sin(yaw)], much = Math.min(1, v / 12)
-  for (let i = 0; i < 44; i++) {
-    const life = 0.36 + 0.24 * dice(i), born = s.tick / 60 / life + i * 0.618, u = born % 1, k = Math.floor(born) * 44 + i, t = u * life, side = i % 2 ? 1 : -1, [a, b, c] = [dice(k), dice(k + 1), dice(k + 2)]
-    const out = side * (1.3 + 2.6 * a) * (0.5 + 0.6 * much), up = (2.6 + 3.4 * b) * (0.5 + 0.6 * much), back = -1.5 - 3 * c, p: V3 = [at[0] + ax * (0.5 + back * t) - az * (side * 0.55 + out * t), at[1] + FULL + up * t - 8.5 * t * t, at[2] + az * (0.5 + back * t) + ax * (side * 0.55 + out * t)]
-    splash(p, [ax * back - az * out, up - 17 * t, az * back + ax * out], (0.07 + 0.26 * c * u) * (0.6 + 0.5 * much), 0.95 * (1 - u) ** 0.8, k % 97)
-  }
 }

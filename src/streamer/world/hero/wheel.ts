@@ -21,7 +21,8 @@ import { boarded, welcomes } from './boards'
 import { posed } from './worn'
 import { bird } from './bird'
 import { bone, bounds } from './bones'
-import { bored, hums, recovers, type Idles } from './bored'
+import { shaking } from '../fx/alp'
+import { bored, hums, recovers, shakesEars, type Idles } from './bored'
 import { FACES } from './faces'
 import { bearing, ground, part, relative, scale, size } from './frame'
 import { age, lands, leaps } from './leaps'
@@ -220,6 +221,8 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   const [x, y, z] = relative(upright, shot.at), pitch = clamp(Math.atan2(y - 1.1, Math.hypot(x, z)), -0.6, 0.5)
   const { planted, cap, star, steps } = action(p, s, r, w, eye, pitch, foot)
   if (!r.air && !steps) keepsHisFace(p, eye, pitch, s.hats.length)
+  const shakes = shaking(s)
+  if (shakes !== null && !r.air && !s.act) shakesEars(p, shakes, eye)
   if (has('mouseMissing')) return sign(m, s, foot)
   posed(p, s)
   turnsSlowly(m, s, p)

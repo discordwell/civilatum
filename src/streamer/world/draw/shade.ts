@@ -165,7 +165,7 @@ float sunbeam(vec3 p, vec3 n){
     // How far before it whatever is in its way stands: a trunk forty metres off is none.
     float before_=max(a.z*.5+.5-textureLod(nearDeep,a.xy*.5+.5,0.).r,0.)*${float(2 * SHARP.deep)};
     float in_=mix(1.,mix(sharp,1.,smoothstep(9.,16.,before_)),inner)*shafts_(p);
-    if(roof_>=1.) return in_;
+    if(roof_>=1.) return in_*sunny_(p);
     wood_=in_;
   }
 #endif
@@ -190,13 +190,22 @@ float sunbeam(vec3 p, vec3 n){
     lit=clamp(lit,0.,1.);
   }
 #endif
+#if AS_ALP
+  // And what goes before the sun up there (alp/passes.ts).
+  lit*=sunny_(p);
+#endif
   return lit;
 }
 /** What stands round a point: how much of the sky is left over it (a), and the light its neighbours and the ground throw at it (rgb). */
 float deepIn(vec3 p){ return well.w<=0.?0.:well.w*(1.-smoothstep(well.y,well.z,p.y))*(1.-smoothstep(well.x-1.,well.x+2.,length(p.xz))); }
 vec4 about_(vec3 p, vec3 n){
   float down=.5-.5*n.y;
-  vec3 plain=(glow*.5+shade)*vec3(.2,.19,.13)*down;
+#if AS_ALP
+  float sunny=sunny_(p);
+#else
+  const float sunny=1.;
+#endif
+  vec3 plain=(glow*.5*sunny+shade)*vec3(.2,.19,.13)*down;
   if(overhead.z<=0.) return vec4(plain,1.);
   vec3 q=p+n*.4;
   vec2 o=(q.xz-overhead.xy)/overhead.z;
@@ -228,6 +237,8 @@ vec4 about_(vec3 p, vec3 n){
 #if AS_ALP
   // A stone vault under a house is no tent: what the sun does to the roof high above nobody sees down there.
   near_.rgb*=mix(1.,.3,hall); roof.rgb*=.2;
+  // The picture from above is painted in the sun (above.ts): while a cloud goes by only what the sky has done to it comes back.
+  near_.rgb*=mix(.4,1.,sunny); roof.rgb*=mix(.4,1.,sunny);
 #endif
   vec3 back=near_.rgb*(down*.62/(1.+.3*max(p.y-near_.a,0.))+.45*lid*(1.-down))+(roof.rgb*1.9+shade*.07)*hall*(1.-down)*(1.-well.w);
 #if AS_ALP
@@ -254,6 +265,9 @@ vec4 roundHere=vec4(0.,0.,0.,1.);
 /** The light of the sky, where nothing is in its way: most from above, and warm from where the sun is. */
 vec3 dome(vec3 n){
   float side=max(dot(normalize(vec3(n.x,.001,n.z)),normalize(vec3(key.x,.001,key.z))),0.)*(1.-abs(n.y));
+#if AS_ALP
+  side*=1.-alpCool.w;
+#endif
   return shade*(.68+.32*n.y)+glow*vec3(.11,.085,.06)*side;
 }
 /** Whether a paint is a yellow or an orange one, and no brown (wood, cardboard) and no gold that is nearly grey. */
