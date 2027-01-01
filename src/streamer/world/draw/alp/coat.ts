@@ -19,8 +19,10 @@ flat PORT vec4 looks_, lid_, sill_; // of an eye: where it looks, the plane of t
 export const SHADED = `
 /** Somebody holds a sheet of white paper beside whoever lights a film for him: in the shade there is a little of the warm sun on him after all, and one always sees his face. Where the sun is it does nothing. */
 vec3 shaded(vec3 n,float sun){
-  vec3 hue=mix(glow*.3+vec3(bright(shade))*.34,shade*.2+vec3(.02,.018,.016),discNight.w);
-  return hue*(.35+.65*smoothstep(-.4,.95,dot(n,lantern.xyz)))*(1.-.92*sun*smoothstep(-.15,.4,dot(n,key)));
+  // So much of it, whatever the hour and the shade and however much light the film gets, that his white is white: lit by the sky alone it had been brown, and nobody saw him laugh in the shade (an art director, 2027-01-01).
+  // And where everything is red and gold it has to be whiter than white to look it.
+  vec3 hue=vec3(1.,.93,.82)*mix(1.,bright(glow)/max(glow.b,.05),.3)*vec3(.86,.97,1.14)*mix(1.,.68,discNight.w)/film.x;
+  return hue*(.3+.7*smoothstep(-.4,.95,dot(n,lantern.xyz)))*(1.-.88*sun*smoothstep(-.15,.4,dot(n,key)));
 }
 `
 
@@ -89,7 +91,7 @@ vec3 tawny(vec3 r,int b,float own,float cream){
   if(K==Ear) brown=mix(brown,vec3(.52,.3,.17),.5);
   if(K==Brow) brown=mix(vec3(.045,.021,.011),vec3(.12,.06,.028),own);
   if(K==Cord) brown=mix(brown,vec3(.2,.1,.07),.5);
-  return mix(brown,mix(vec3(.72,.62,.47),vec3(.8,.74,.62),own),cream);
+  return mix(brown,mix(vec3(.78,.71,.6),vec3(.86,.82,.74),own),cream);
 }
 `
 
