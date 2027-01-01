@@ -441,7 +441,7 @@ void main(){
     skin_=mix(vec3(.3,.055,.05),vec3(.022,.004,.005),smoothstep(.2,.9,deep));
     skin_=mix(skin_,mix(vec3(.72,.64,.48),vec3(.05,.015,.015),.75*smoothstep(.86,.98,cos(17.*detail.x))+.5*smoothstep(.43,.5,abs(detail.y-.5))),smoothstep(.35,.7,GRIT));
     rough=.4; shine_=.5; fsun=sun*.8;
-    under=vec3(.03,.008,.006)*(shade+glow*.3*sun);
+    lit=under=vec3(.03,.008,.006)*(shade+glow*.3*sun); // shut, one sees nothing but this
     over_=smoothstep(0.,.15,max(face.z,GRIT));
   }
   if(over_>0.){
