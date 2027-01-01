@@ -4,6 +4,7 @@ import { buildNow } from '../land/build'
 import type { Eye, Input, Lens, MapDef, Site, State, V3, World } from '../types'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
+import { beginFall } from './fall'
 import { park } from './park'
 
 // What two art directors would never let out of the house (2027-01-01): "the best moment of the ride ends in its worst picture", each time through one thing that stands between him and the lens.
@@ -48,4 +49,20 @@ it('takes of several places that one offers the one from which one sees him, and
   ride(w, -40, 620, () => ({ drive: 1 }), (e, s) => { if (Math.abs(s.ride.at[0]) < 11.5) { all++; if (far(e.at, at(s, -8)) < 0.5) there++ } })
   expect(all).toBeGreaterThan(60)
   expect(there / all).toBeGreaterThan(0.95)
+})
+
+// At the cairn he lay on a stone four metres over the grass, and the lens went down to a metre over that: for two seconds one saw the underside of his cheese (2027-01-01).
+it('stays over him who lies on something high, and does not go down to the ground beside it', () => {
+  const w = buildNow({ ...park, id: 'ledge', half: 90, sea: null, land: () => 0, paint: () => ({ floor: 'grass' }), places: [], roads: [], waters: [], level: { grass: () => 0 }, start: { at: [0, 6, 0], yaw: 0 }, build: (site: Site) => site.draw((o) => box(o, { ...WORLD, o: [0, 3, 0] }, [60, 3, 2.6], [1, 1, 1]), { solid: true }) } as MapDef), s = create(w, { seed: 1, ride: 'wheel', at: { at: [-20, 6, 0], yaw: 0 } })
+  let [under, lies] = [0, 0]
+  for (let t = 0; t < 420; t++) {
+    step(w, s, { drive: t < 60 ? 1 : 0 })
+    if (t === 90) beginFall(w, s, 'squash')
+    const e = eyeOf(w, s)
+    if (!s.fall || s.fall.still > s.tick || s.fall.him.at[1] < 5) continue
+    lies++
+    if (e.at[1] < s.fall.him.at[1]) under++
+  }
+  expect(lies).toBeGreaterThan(30)
+  expect(under).toBe(0)
 })
