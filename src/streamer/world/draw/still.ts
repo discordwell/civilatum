@@ -966,6 +966,10 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
           if (same || Math.abs(frames[f]! - lay0[f]!) + Math.abs(frames[f + 1]! - lay0[f + 1]!) + Math.abs(frames[f + 2]! - lay0[f + 2]!) > LEAPS) continue
           const x = round[i * 4]!, y = round[i * 4 + 1]!, z = round[i * 4 + 2]!, r = round[i * 4 + 3]!
           if (r * px < LEAST * Math.hypot(x - eye[0], y - eye[1], z - eye[2]) || !sees(see, x, y, z, r)) continue
+          // In the shape it has in the picture.
+          let q = 0
+          while (Math.hypot(x - eye[0], y - eye[1], z - eye[2]) > k.shapes[q]!.upto * r) q++
+          which[n] = q
           went[n++] = i
         }
         if (!n) continue
@@ -982,17 +986,21 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
           p.int('frames0', 4)
           begun = true
         }
-        // As it is drawn from near by: whatever goes is mostly that.
-        const { first, n: many, and } = k.shapes[0]!
         gl.bindVertexArray(vao)
         gl.bindBuffer(gl.ARRAY_BUFFER, list_)
         if (room < n) gl.bufferData(gl.ARRAY_BUFFER, (room = Math.ceil(n * 1.5)) * 4, gl.STREAM_DRAW)
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, went, 0, n)
-        gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, 0)
-        for (const [from, count] of and ? [[first, many], and] as const : [[first, many]] as const) {
-          gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, from * 4, n)
-          cost.triangles += (count / 3) * n
-          cost.calls++
+        let sent = 0
+        for (const [q, { first, n: many, and }] of k.shapes.entries()) {
+          const begun = sent
+          for (let i = 0; i < n; i++) if (which[i] === q) chosen[sent++] = went[i]!
+          if (sent === begun) continue
+          gl.bufferSubData(gl.ARRAY_BUFFER, begun * 4, chosen, begun, sent - begun)
+          gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, begun * 4)
+          for (const [from, count] of and ? [[first, many], and] as const : [[first, many]] as const) {
+            gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, from * 4, sent - begun)
+            cost.triangles += (count / 3) * (sent - begun)
+            cost.calls++
+          }
         }
       }
     },

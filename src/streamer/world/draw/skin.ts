@@ -96,8 +96,9 @@ function backFrom(was: Float32Array, now: Float32Array, j: number, out: Float32A
     out[o + r * 4 + 3] = was[j + 12 + r]! - m0 * now[j + 12]! - m1 * now[j + 13]! - m2 * now[j + 14]!
   }
 }
-/** In the picture of how far he has gone he is swollen by so much, for his hair, and his cheese by so much, for what sticks to it: parts of his size, and so large is half of him; `close`: metres that the picture may be off where he is drawn as he is. Smaller than so many pixels nobody asks. */
-const WENT = { he: 0.05, cheese: 0.015, half: 0.6, close: [0.05, 0.05], least: 14, bones: 40 } as const
+/** In the picture of how far he has gone he is swollen by so much, for his hair, and his cheese by so much, for what sticks to it: parts of his size, and so large is half of him; `close`: metres that the picture may be off where he is drawn as he is. Smaller than so many pixels nobody asks. From `fine` pixels on he
+ * is drawn there in the net he has in the picture; below that in the coarsest, which is off by a tenth of what the picture may be: in the finer one, with the finest ears, and twice, he had been 60,000 triangles that nobody sees (2027-01-01). */
+const WENT = { he: 0.05, cheese: 0.015, half: 0.6, close: [0.05, 0.05], least: 14, bones: 40, fine: 560 } as const
 
 /** From so many radians a second on the holes of his cheese smear, at so many all the way: along 20 degrees of its turn. */
 const SMEAR = { from: 5, all: 7, half: Math.PI / 18 }
@@ -362,7 +363,7 @@ export function skin(gl: GL) {
         if (f.pale) continue
         const size = Math.hypot(a[0]!, a[1]!, a[2]!), px = size * height / (view.high * Math.max(0.01, Math.hypot(a[12]! - view.at[0], a[13]! - view.at[1], a[14]! - view.at[2])))
         if (px < WENT.least) continue
-        const level = px < 200 ? 0 : 1
+        const level = px < WENT.fine ? 0 : 1
         if (close && n > 1) {
           const shape = written(f, level)
           if (!shape) continue
