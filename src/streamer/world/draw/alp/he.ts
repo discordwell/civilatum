@@ -368,9 +368,9 @@ void main(){
   }
   if(hairy) lit=threads(c,hang,run,V,sun,sky_,far_,own)*keep;
 
-  // ---- the sun that comes to it from behind: through an ear, and through the edges of his cheese, whose other side is a whole wheel away
+  // ---- the sun that comes to it from behind: through an ear, and through the edges of his cheese, or into its holes (wheel.ts, \`finds\`)
   float behind_=0.;
-  if(!lock_&&(K==Ear&&inner>0.||wheel_&&K!=Wax)) behind_=sunbeam(P+key*(K==Ear?.16:1.05)*length(pose[0][0].xyz),key);
+  if(!lock_&&(K==Ear&&inner>0.||wheel_&&K!=Wax)) behind_=sunbeam(P+(K==Ear?key*.16*length(pose[0][0].xyz):mat3(pose[0])*finds(d)),key);
 
   // ---- skin, and what is as wet: how it lies over what is there already (\`over_\`), and what light comes to it
   vec3 m=n, skin_=vec3(0.), under=lit, plus_=vec3(0.);

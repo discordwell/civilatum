@@ -43,17 +43,17 @@ void main(){
     q=o-up*.003+(e+up*at.z*.72)*own.x; n=e+up*at.z;
   }else{
     // It sticks by a third of it; from there it rises, and along its middle it is folded.
-    float l=at.x, petal=step(2.5,kind), wide=mix(.06,.6,petal), rise=max(l+.45,0.), high=.005+own.x*((.16+.3*own.z)*rise*rise*.8+mix(.05,.16,petal)*abs(at.y)*(.3+.7*smoothstep(-1.,0.,l))), bend=.22*(own.w-.5)*l*l;
+    float l=at.x, petal=step(2.5,kind), wide=mix(.06,.6,petal), rise=max(l+.45,0.), high=.005+own.x*((.26+.3*own.z)*rise*rise*.8+mix(.05,.16,petal)*abs(at.y)*(.3+.7*smoothstep(-1.,0.,l))), bend=.22*(own.w-.5)*l*l;
     vec2 x=vec2(l,at.y*wide+bend)*own.x;
     vec3 way=u*c+v*s, side=v*c-u*s;
-    n=normalize(up-way*rise*(.16+.3*own.z)*1.6-side*sign(at.y)*mix(.75,.3,petal));
+    n=normalize(up-way*rise*(.26+.3*own.z)*1.6-side*sign(at.y)*mix(.75,.3,petal));
     if(shadow_>.5){
       // The sun throws it where it falls; where there is none it is what little sky it takes away.
       vec3 to=key*mat3(wheel);
       to/=max(length(to),1e-5);
       float in_=smoothstep(.0,.2,dot(to,up));
       to=mix(up,to,in_);
-      vec3 off=(to-up*dot(to,up))*high/max(dot(to,up),.3);
+      vec3 off=(to-up*dot(to,up))*high/max(dot(to,up),.55);
       x-=vec2(dot(off,way),dot(off,side));
       high=.0025; n=up;
     }
@@ -87,7 +87,7 @@ void main(){
     if(shadow_>.5){
       // Sharp where it touches, soft where it stands off.
       float sun=sunbeam(P,n)*smoothstep(0.,.2,dot(n,key)), gap=.25+.9*l, much=1.-smoothstep(wide-gap*.5,wide+gap*.35,abs(L.y));
-      color=vec4(vec3(1.-much*mix(.2,.52,sun)*mix(1.,.7,l)*it.w),1.);
+      color=vec4(vec3(1.-much*mix(.16,.42,sun)*mix(1.,.5,l)*it.w),1.);
       return;
     }
     if(dot(n,V)<0.) n=-n;
