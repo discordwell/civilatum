@@ -8,7 +8,8 @@ export const SWARD = `
 /** What looks through between the tufts (an art director, 2027-01-01: "earth #6B5A3C may show, never green paint"). */
 const vec3 LOAM=vec3(.42,.355,.235);
 /** What snow has lain on for half a year, and what a marmot has thrown out, is colder than the dust of a path, and dark from the wet. */
-vec3 chilled(vec3 earth, vec4 g){ return mix(earth,vec3(.375,.325,.275),thawed(g)); }
+vec3 chilled(vec3 earth, vec4 g){ return mix(earth,vec3(.315,.26,.212),thawed(g)); }
+float lush_=0., hem_=-9.; // how much grows there, 0 on a path, 1 in the turf; and metres from about where that begins
 /**
  * What lies there, as paint. \`own\`: what soil.ts would have painted; \`earth\`: what the path beside it is made of. Says how much of it is turf (mat_), and what grows there.
  */
@@ -16,15 +17,19 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   g=sown(p);
   mat_=0.;
   if(id!=1.&&id!=2.) return own;
+  if(id==1.) own=chilled(earth,g);
+  // In the middle of a path nothing grows, and nobody has to ask what.
+  if(g.y<.004) return own;
   // Of the fine grain two sizes that never meet again, each turned another way: one alone came again every two metres, and from the hill the pasture was woven.
   vec3 small=textureLod(marks,vec3(p/9.,${BLOTS}.),0.).rgb, fine=mix(blots(mat2(.8,.6,-.6,.8)*p/2.3),blots(mat2(.45,-.89,.89,.45)*p/3.7+.3),.5), grit=blots(mat2(.94,.34,-.34,.94)*p/.83);
   fine=.5+(fine-.5)*1.4;
-  float worn=smoothstep(-.9,.9,g.w+2.1*smoothstep(.42,.7,small.r*.6+mid.g*.4)+(small.g-.5)*2.4+(small.b-.5)*1.2);
-  mat_=smoothstep(.12,.55,g.y*worn+(fine.g-.5)*.35*(1.-smoothstep(.02,.1,px)));
+  hem_=g.w+2.1*smoothstep(.42,.7,small.r*.6+mid.g*.4)+(small.g-.5)*2.4+(small.b-.5)*1.2;
+  float worn=smoothstep(-.9,.9,hem_);
+  lush_=g.y*worn;
+  mat_=smoothstep(.12,.55,lush_+(fine.g-.5)*.35*(1.-smoothstep(.02,.1,px)));
   float tuft=mix(tufty(p),.7,smoothstep(1.2,2.4,g.x)), wide_=1.-smoothstep(.25,.9,px);
-  // Right before the lens the gaps between the tufts are the earth of a path, with its crumbs and cracks (floor.ts): painted here they were a brown smear.
-  if(film.y>1.5) mat_*=mix(smoothstep(-.02,.24,tuft+(fine.g-.5)*.3),1.,smoothstep(12.,30.,far));
-  if(id==1.) own=chilled(earth,g);
+  // Right before the lens the gaps between the tufts are the earth of a path, with its crumbs and cracks and what lies on them (floor.ts, land.ts): painted here they were a brown smear.
+  if(film.y>1.5){ float gap_=mix(smoothstep(-.02,.24,tuft+(fine.g-.5)*.3),1.,smoothstep(12.,30.,far)); mat_*=gap_; lush_*=gap_; }
   // Between the blades: moss where it is damp, straw, the dark.
   vec3 deep=mix(vec3(.33,.3,.15),vec3(.26,.35,.12),smoothstep(.3,.62,g.z+(fine.r-.5)*.5));
   // And where it stands low, between its tufts, the earth.
@@ -69,6 +74,8 @@ vec3 swardLit(vec3 c, vec3 n, vec3 way, float sun, vec4 r, float far, vec4 g, ve
   float into=max(dot(way,key),0.), slip=slanted(-dot(way,n),3.), off=smoothstep(4.,34.,far);
   vec3 gone=pow(max(c,vec3(1e-4)),vec3(.72,.7,.95))*vec3(1.02,1.12,.5);
   vec3 lit=glow*sun*(c*(.3+.55*max(dot(n,key),0.))+gone*off*(.1+.5*into*into*into)*(.4+.6*slip));
-  return lit+c*(shade*mix(1.05,1.1,off)*r.a+glow*.07*sun)+gone*shade*.12*off;
+  // Sky that has been through other blades first (as in leafed, blades.ts).
+  vec3 sky=shade*vec3(1.2,1.,.6);
+  return lit+c*(sky*mix(1.05,1.1,off)*r.a+glow*.07*sun)+gone*sky*.12*off;
 }
 `

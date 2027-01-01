@@ -4,7 +4,7 @@ import { fit, lastSeen } from './lent'
 import { covered, past, sightOf } from './sight'
 import { DT, clamp, wrap } from './tuning'
 import { faceAt, HANG, middleOf } from './hang'
-import { FALLS, turned } from './level'
+import { FALLS, lastLook, turned } from './level'
 import { around, round, type Round } from './round'
 import { cheeseOf } from './skid'
 import { headway, untilDown } from './splat'
@@ -44,7 +44,7 @@ interface Show {
 }
 const shows = new WeakMap<State, Show>()
 /** So many metres between two looks he does not fall. */
-const ELSEWHERE = 12
+const ELSEWHERE = 12, /** And where the lens stands level, if he falls there. */ SET = 4
 const T = {
   /** Seconds to him and back. */
   there: 0.3,
@@ -152,11 +152,21 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   const up: V3 = c.off ? mix3([0, 1, 0], along(headway(f)), clamp((at[1] - him[1]) / far) ** 2 * 0.8) : mix3(c.eye.up, [0, 1, 0], 1 - Math.exp(-dt * 7))
   // However fast he goes, all of him stays in it: it closes no more than it has turned after him.
   const [a, h] = [sub(aim, at), sub(him, at)], off = Math.acos(clamp((a[0] * h[0] + a[1] * h[1] + a[2] * h[2]) / (Math.hypot(...a) * Math.hypot(...h) || 1), -1, 1))
-  return { at, aim, up, wide: Math.max(mix(c.eye.wide, wide, 1 - Math.exp(-dt * 5)), Math.min(own.wide, 2 * (off + (T.tall * 0.6) / Math.max(far, 1)))), on: him }
+  return { at, aim, up, wide: Math.max(mix(c.eye.wide, wide, 1 - Math.exp(-dt * 5)), Math.min(level ? Math.max(own.wide, FALLS.opens) : own.wide, 2 * (off + (T.tall * 0.6) / Math.max(far, 1)))), on: him }
 }
 
 /** It has gone down after him, and is not back yet. */
 const dives = (s: State): boolean => !!shows.get(s)?.off && !!falls(s)
+
+/** From where one saw him last. Has somebody set him down somewhere else since then, in the air over there, it is there too, just as it stood to him: it had looked for him for half a second (2027-01-01). */
+function stood(w: World, s: State, him: V3): Eye | null {
+  const last = lastLook(s)
+  if (!last) return null
+  const by = sub(him, last.him), { eye } = last
+  if (Math.hypot(...by) < SET) return eye
+  const at = add(eye.at, by)
+  return sightOf(w, s)(him, at) === 1 ? { ...eye, at, aim: add(eye.aim, by) } : null
+}
 
 /** Nobody else lends an eye now: there is only one place to look from while he hangs, falls far, or has just pulled himself up. */
 export const alone = (s: State): boolean => !!s.hang || dives(s) || !!shows.get(s)?.hung
@@ -174,7 +184,9 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
   const gone = c ? s.tick - c.tick : Infinity
   if (!c || gone < 0 || gone > 90) {
     if (!s.hang && !f) return own
-    shows.set(s, { tick: s.tick, eye: own, k: 0, from: own, fall: -1, held: own.at, off: null, free: 1, hid: 0 })
+    // Where the lens stands level it stays just where it was when he fell: what `own` is from then on looks at him in another way.
+    const from = (w.map.level && stood(w, s, now)) || own
+    shows.set(s, { tick: s.tick, eye: from, k: 0, from, fall: -1, held: from.at, off: null, free: 1, hid: 0 })
     if (!f) return own
     c = shows.get(s)!
   }

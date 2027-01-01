@@ -21,6 +21,10 @@ vec3 developed(vec3 c, float night){
   // The shade a little towards blue, the light a little towards gold.
   c+=vec3(-.004,.0005,.011)*smoothstep(0.,.03,g)*(1.-smoothstep(.02,.3,g))+vec3(.012,.003,-.014)*smoothstep(.35,.95,g);
   c=max(mix(vec3(g),c,1.+.16*(1.-smoothstep(.45,.95,g))),0.);
+  // What is green has hardly any blue in it, and that burns on a film: a hillside of moss was a traffic light, and the median of all our greens was as full as paint (0.72 of 1; in the game beside ours 0.45: an art director, 2027-01-01).
+  // No green is fuller than 0.55, at no hour: blade, moss, bean and crown get their blue from here, and the brighter it is the paler, as the tips are in the sun. What is yellow (he, a buttercup, straw) is none, nor what is blue: the sky had gone violet of it.
+  float leaf_=smoothstep(-.1,.12,1.-c.r/max(c.g,1e-4))*(1.-smoothstep(.5,.9,c.b/max(c.g,1e-4))), blue_=c.g*(.15+.11*smoothstep(.12,.6,c.g));
+  c=mix(c,vec3(mix(c.r,c.g,.22),mix(c.g,c.r,.16),max(c.b,blue_)),leaf_);
   return dis(min(c,1.));
 }
 `

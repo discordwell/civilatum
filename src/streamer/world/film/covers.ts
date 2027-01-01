@@ -47,7 +47,7 @@ export function covers(w: World, game: Game<any>) {
   const goes: Goings = goings(), desk = new Sink(), one_ = new Sink(), carried = new Sink(), made = new Map<string, Thing>(), boxes = new Map<Prop, { mid: V3; half: V3 }>(), rooms = new Map<string, { o: V3; r: number; tick: number }>()
   let out = new Set<string>()
   const box = (p: Prop): { mid: V3; half: V3 } => {
-    let b = boxes.get(p)
+    let b = p.within ?? boxes.get(p)
     if (!b) {
       const { data, n } = partOf(p), { low, high } = boxOf(data, 0, n)
       boxes.set(p, (b = n ? { mid: [0, 1, 2].map((k) => (low[k]! + high[k]!) / 2) as unknown as V3, half: [0, 1, 2].map((k) => (high[k]! - low[k]!) / 2) as unknown as V3 } : { mid: [0, 0, 0], half: [0, 0, 0] }))
@@ -78,7 +78,7 @@ export function covers(w: World, game: Game<any>) {
     const between = (o: V3, r: number): boolean => Math.hypot(...sub(o, eye.at)) - r < far + PAST
     const copy = (id: string, key: unknown, prop: Prop, f: Frame, thing: () => Thing): void => {
       const { mid, half } = box(prop), m = add(add(add(f.o, f.x, mid[0]), f.y, mid[1]), f.z, mid[2]), r = Math.hypot(...scaled(f.x, half[0]), ...scaled(f.y, half[1]), ...scaled(f.z, half[2]))
-      if (r < SMALL || !between(m, r) || goes.of(key, m, scaled(f.x, half[0]), scaled(f.y, half[1]), scaled(f.z, half[2]), whoseIs(prop)) > 0.5) return
+      if (r < SMALL || !between(m, r) || goes.of(key, m, scaled(f.x, half[0]), scaled(f.y, half[1]), scaled(f.z, half[2]), whoseIs(prop), !!prop.one) > 0.5) return
       things.push(Object.assign(thing(), { built: true }))
     }
     const frame = (f: ArrayLike<number>, i: number): Frame => ({ o: [f[i]!, f[i + 1]!, f[i + 2]!], x: [f[i + 3]!, f[i + 4]!, f[i + 5]!], y: [f[i + 6]!, f[i + 7]!, f[i + 8]!], z: [f[i + 9]!, f[i + 10]!, f[i + 11]!] })
@@ -138,7 +138,7 @@ export function covers(w: World, game: Game<any>) {
       }
       for (const [h, { prop, at, n, who }] of (a.copies?.(me) ?? []).entries()) for (let i = 0; i < n * 12; i += 12) {
         const f = frame(at, i)
-        if (between(f.o, 6)) copy(`${a.id}: ${prop.id}`, `${a.id} ${h} ${who ? who[i / 12] : i}`, prop, f, () => stamped(`${a.id}: ${prop.id}`, prop, f))
+        if (between(f.o, 6)) copy(`${a.id}: ${prop.id}`, prop.one ? `one ${prop.one} ${who?.[i / 12]}` : `${a.id} ${h} ${who ? who[i / 12] : i}`, prop, f, () => stamped(`${a.id}: ${prop.id}`, prop, f))
       }
     }
     carried.clear()

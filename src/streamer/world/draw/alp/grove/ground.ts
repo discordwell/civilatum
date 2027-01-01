@@ -46,27 +46,34 @@ void main(){
   px=sizes.z*far/max(abs(way.y)*.7+.3,.2);
   vec3 n=normalize(vec3(-L.x,1.,-L.y)), big=blots(P.xz/19.), mid=blots(P.xz/4.3+.4);
   float fine=1.-smoothstep(.015,.12,px);
-  // Needles twice, turned against each other: so nobody sees where the tile begins anew.
-  vec2 q=P.xz, q2=mat2(.8,.6,-.6,.8)*P.xz*.83+.37;
-  vec4 a=tiled(q,${TILE.needles}.,${METRES.needles.toFixed(1)}), b=tiled(q2,${TILE.needles}.,${METRES.needles.toFixed(1)});
-  float over=step(b.b+.25*(mid.r-.5),a.b);
-  vec4 t=mix(b,a,over);
+  // A hundred years of needles have become brown earth, and that lies as high as most of those that are still whole: so they are in it up to the middle, and only the last ones lie on top. Where one walks those too are trodden in.
+  vec4 t=tiled(P.xz,${TILE.needles}.,${METRES.needles.toFixed(1)});
+  // Where it ends it does not stop: its last needles lie singly on whatever is there.
+  float hem_=clamp(W.z*9.,0.,1.);
+  if(t.b<1.-1.25*hem_) discard;
+  float press=W.y*.9, mould_=.5+.4*(mid.r-.5)+.36*(mid.b-.5)+.3*press-.5*(1.-hem_);
   vec2 ln=(t.rg*2.-1.);
-  if(over<.5) ln=ln*mat2(.8,.6,-.6,.8);
+  // (The same once more a needle's breadth nearer to the sun: whatever stands out there throws its shadow here.)
+  float high_=t.b-mould_, near_=tiled(P.xz+normalize(key.xz+1e-4)*.035,${TILE.needles}.,${METRES.needles.toFixed(1)}).b-mould_;
+  float whole_=smoothstep(-.02,.09,high_), under_=smoothstep(.06,.2,near_-max(high_,0.))*(1.-.6*press);
   vec4 g=tiled(P.xz,${TILE.moss}.,${METRES.moss.toFixed(1)});
+  // What it lies in: brown, with crumbs in it, here damp and there dry.
+  vec3 earth_=mix(vec3(.4,.285,.2),vec3(.56,.42,.3),smoothstep(.3,.7,mid.g*.6+big.r*.4))*(1.+.7*(g.b-.45)*fine+.35*(t.b-.5)*fine);
   // The young ones are red, the old ones grey; and a few came down green in the last storm.
-  vec3 c=mix(vec3(.30,.205,.15),vec3(.545,.315,.17),smoothstep(.15,.85,t.a+.4*(big.r-.5)));
-  c=mix(c,vec3(.66,.47,.27),step(.9,t.a)*.8);
+  vec3 c=mix(vec3(.36,.27,.2),vec3(.6,.37,.2),smoothstep(.15,.85,t.a+.4*(big.r-.5)));
+  c=mix(c,vec3(.72,.53,.32),step(.88,t.a)*.8);
   c=mix(c,vec3(.33,.37,.12),step(.965,fract(t.a*7.3))*.8);
-  c*=mix(.86,mix(.22,1.16,smoothstep(.05,.8,t.b)),fine)*(.86+.28*mid.g);
-  // Where one walks it is dark, and trodden small.
-  c=mix(c,vec3(.27,.19,.14)*(.7+.6*t.b),W.y*.55);
+  // (From afar there are no needles any more, but there are still places where more of them lie.)
+  whole_=mix(clamp(.45-1.5*(mould_-.55),0.,1.),whole_,fine);
+  c=mix(earth_,c,whole_)*(1.-.5*under_*fine);
+  // Where one walks it is trodden small, and pale with it.
+  c=mix(c,vec3(.56,.43,.31)*(.8+.4*t.b),W.y*.6);
   float green=smoothstep(.38,.6,W.x+(g.b-.45)*.5*fine-(t.b-.5)*.2*fine+(mid.b-.5)*.4);
-  vec2 slope=mix(ln*1.25,(g.rg*2.-1.)*1.1,green)*fine;
+  vec2 slope=mix(ln*1.1*whole_*(1.-.5*press),(g.rg*2.-1.)*1.1,green)*fine;
   vec3 m=normalize(n+vec3(slope.x,0.,slope.y)*.9);
   float sun=sunbeam(P,n);
   vec4 r=about(P,n);
-  float hole=mix(1.,.3+.7*smoothstep(.05,.7,t.b),fine);
+  float hole=mix(1.,.72+.28*whole_,fine);
   vec3 lit=softlit(lin(c),m,way,sun,vec4(r.rgb*hole,r.a*hole),.25);
   if(green>0.) lit=mix(lit,softlit(lin(mossy(g.a,g.b,big))*mix(1.,mix(.35,1.05,smoothstep(.1,.55,g.b)),fine),m,way,sun,r,1.),green);
   // Between the cushions it is dark.

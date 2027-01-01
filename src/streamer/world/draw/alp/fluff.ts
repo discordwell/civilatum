@@ -23,7 +23,7 @@ void none(){ gl_Position=vec4(2.,2.,2.,1.); P_m=vec4(0.); S_g=0.; }
 void main(){
   vec2 at=plant.xy;
   vec4 r=roll(plant.zw*811.), k=roll(plant.wz*577.+3.), g=sown(at);
-  float d=length(at-eye.xz), y=ground(at), age=burst.z, size=age<0.?ringed(d,r.z):1.;
+  float d=length(at-eye.xz), y=ground(at), age=burst.z, size=age<0.?handed(d,r.z):1.;
   if(size<.02) { none(); return; }
   float tall=mix(stands.x,stands.y,k.w);
   if(g.x>2.) tall=max(tall,min(g.x*mix(.9,1.12,k.w),tall*2.));

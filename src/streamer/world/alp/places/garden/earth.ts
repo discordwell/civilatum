@@ -24,8 +24,11 @@ export function* earth(site: Site): Generator<void, void, void> {
     const at = (u: number, v: number): readonly [i: number, j: number, over: number] => { const [i, j] = [Math.round(((u + 1) / 2) * ACROSS), Math.round(v * ALONG)]; return [i, j, high[j * (ACROSS + 1) + i]!] }
     site.draw((sink) => sheet(sink, (u, v) => {
       const [i, j, over] = at(u, v), [s, t, inner] = where(i, j), [x, z] = on(s, t)
-      // At the path it runs out flat, and under it.
-      return [x, level(s, t) + mix(-0.45, over, rise(0, 2.6, inner * wide)), z]
+      // At the path it runs out flat, and under it; and at the fence it goes under the turf, here a little sooner and there later. Under the land as it really lies there, for the path is worn up to a metre deeper than the garden: its edge had hung in the air beside it, and at the gate
+      // all of it ended like a tray (2027-01-01). Two hands' breadth under it, for that has a point every two metres only.
+      const beside = on(s, path(s) + side * (PATH + EDGE * 0.4)), foot = Math.min(level(s, t) - 0.45, site.land(beside[0], beside[1]) - 0.15), low = Math.min(level(s, t) - 0.08, site.land(x, z) - 0.15)
+      const fence = Math.min(G.s - Math.abs(s), G.t - Math.abs(t)), brink = Math.min(fence * 2.5, fence + 0.9 * hills(s / 2.1, t / 2.1, 62))
+      return [x, mix(low, mix(foot, level(s, t) + over, rise(0, 2.6, inner * wide)), rise(0.2, 2, brink)), z]
     }, {
       kind: 'earth', net: [ACROSS, ALONG], flip: true,
       c: (u, v) => {

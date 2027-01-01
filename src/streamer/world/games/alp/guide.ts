@@ -79,7 +79,8 @@ export function step(r: Rules, s: State, w: World): void {
   if (s.tick === 2) netOf(w)
   if (r.struck?.tick === s.tick) r.rung = s.tick
   // In the evening the lamp over there calls him, and before that everybody has been in the cellar.
-  if (r.eve || r.first?.is === 'sleeps' || r.first?.is === 'stands' || r.first?.is === 'rolls' || s.ride.kind !== 'wheel' || s.tick - Math.max(r.rung ?? 0, r.first ? r.first.since : 0) < WAITS) { r.guide = null; r.dears = undefined; return }
+  // And where the lens is on its way to a bell (struck.ts) she has done what she came for, and flies off. Any sooner, and whoever follows her does not get up there.
+  if (r.comes || r.eve || r.first?.is === 'sleeps' || r.first?.is === 'stands' || r.first?.is === 'rolls' || s.ride.kind !== 'wheel' || s.tick - Math.max(r.rung ?? 0, r.first ? r.first.since : 0) < WAITS) { r.guide = null; r.dears = undefined; return }
   if (s.held || s.fall) return
   const inside = out(w, s)
   if (inside) { r.guide = { ...inside, since: r.guide?.id === inside.id ? r.guide.since : s.tick }; return }

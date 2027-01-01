@@ -36,27 +36,31 @@ function flash(sink: Sink, at: V3, shot: Shot, much: number, turn: number, light
 /** Petals, seeds, bits of hay. */
 const FLIES: readonly RGB[] = [[0.8, 0.78, 0.74], [0.78, 0.6, 0.66], [0.78, 0.7, 0.36], [0.62, 0.68, 0.3], [0.8, 0.79, 0.76]]
 const MANY = 90, REACHES = 52
+/** Nearer to whoever looks than he is: there nothing flies, for one looks at him and the bell just then. */
+type Before = (p: V3) => boolean
 /** Where the ring is by now something flies up, and the wind takes it a little way. */
-function blown(w: World, at: V3, age: number, seed: number, night: number): void {
+function blown(w: World, at: V3, age: number, seed: number, night: number, before: Before): void {
   for (let i = 0; i < MANY; i++) {
     const q = (n: number): number => dice(seed * 13 + i * 7 + n), a = q(1) * Math.PI * 2, r = 2.5 + (q(2) ** 0.7) * REACHES, t = age - r / RUNS
     if (t < 0 || t > 1.9) continue
     const x = at[0] + Math.cos(a) * r + t * 1.5, z = at[2] + Math.sin(a) * r - t * 0.6, y = heightAt(w.land, x, z), up = (2.3 + q(3) * 2.4) * (1 - r / 90)
     if (!(y > at[1] - 26)) continue
     const h = 0.5 + up * t - 1.25 * t * t, spin = q(4) * 6 + t * (1.5 + q(5) * 2.5), l = 0.09 + q(6) * 0.12, c = FLIES[i % FLIES.length]!, k = 1 - 0.55 * night
-    if (h > 0.1) flake([x, y + h, z], [Math.cos(spin * 2) * l, 0.4 * l * Math.sin(spin * 3), Math.sin(spin * 2) * l], l * 0.62, spin, [c[0] * k, c[1] * k, c[2] * k], ease((1.9 - t) * 1.6))
+    if (h > 0.1 && !before([x, y + h, z])) flake([x, y + h, z], [Math.cos(spin * 2) * l, 0.4 * l * Math.sin(spin * 3), Math.sin(spin * 2) * l], l * 0.62, spin, [c[0] * k, c[1] * k, c[2] * k], ease((1.9 - t) * 1.6))
   }
 }
 
 const BIRDS = 9
 /** They sit somewhere near until it rings, and go up all at once: small and dark, away from whoever has rung it, round in a wide bow, and are gone. */
-function birds(sink: Sink, at: V3, age: number, seed: number, away: number): void {
+function birds(sink: Sink, at: V3, age: number, seed: number, away: number, before: Before): void {
   if (age > 7) return
   for (let i = 0; i < BIRDS; i++) {
     const q = (n: number): number => dice(seed * 5 + i * 11 + n), t = age - 0.12 - q(1) * 0.45
     if (t < 0) continue
     const fast = 7 + q(2) * 3, bow = (q(3) - 0.35) * 0.32, a = away + (q(4) - 0.5) * 1.5 + bow * t, d = 5 + fast * t, up = 1.5 + q(5) * 3 + Math.min(3, t) * 3.4 + Math.max(0, t - 3) * 0.9
-    const o: V3 = [at[0] + Math.cos(a) * d, at[1] + up, at[2] - Math.sin(a) * d], yaw = a + Math.atan2(bow * d, fast), go: V3 = [Math.cos(yaw), 0.18, -Math.sin(yaw)], side: V3 = [Math.sin(yaw), 0, Math.cos(yaw)]
+    const o: V3 = [at[0] + Math.cos(a) * d, at[1] + up, at[2] - Math.sin(a) * d], yaw = a + Math.atan2(bow * d, fast)
+    if (before(o)) continue
+    const go: V3 = [Math.cos(yaw), 0.18, -Math.sin(yaw)], side: V3 = [Math.sin(yaw), 0, Math.cos(yaw)]
     const beat = Math.sin(t * (15 + q(6) * 5) + i), glides = t > 2.5 ? 0.5 + 0.5 * Math.sin(t * 1.3 + i) : 0, lift = beat * 0.62 * (1 - 0.7 * glides) + 0.12, size = (0.5 + q(7) * 0.14) * ease((7 - t) * 0.8), dark: RGB = [0.1, 0.1, 0.13], pale: RGB = [0.3, 0.27, 0.26]
     const nose = add3(o, go, 0.62 * size), tail = add3(o, go, -0.78 * size), n: V3 = [0, 1, 0], low: V3 = [0, -1, 0]
     for (const k of [-1, 1]) {
@@ -70,7 +74,7 @@ function birds(sink: Sink, at: V3, age: number, seed: number, away: number): voi
 }
 
 export function draw(sink: Sink, s: State, w: World, shot: Shot): void {
-  const night = s.night ?? 0
+  const night = s.night ?? 0, far = Math.hypot(...sub(shot.at, s.ride.at)) + 2, before: Before = (p) => Math.hypot(...sub(shot.at, p)) < far
   for (const { bell: b } of bellsOf(w)) {
     const me = bellMe(s, b.id)
     if (!me) continue
@@ -83,8 +87,8 @@ export function draw(sink: Sink, s: State, w: World, shot: Shot): void {
     else if (much > 0.03) flash(sink, [o[0], o[1] - size * 0.22, o[2]], shot, much, 0.12 + seedOf(b.id) * 0.01, 1 - 0.72 * night)
     const age = (s.tick - me.rang) / 60
     if (me.rang && age < 9) {
-      blown(w, [o[0], o[1], o[2]], age, me.rang + seedOf(b.id), night)
-      if (night < 0.8) birds(sink, o, age, me.rang, s.seed + me.rang * 0.7)
+      blown(w, [o[0], o[1], o[2]], age, me.rang + seedOf(b.id), night, before)
+      if (night < 0.8) birds(sink, o, age, me.rang, s.seed + me.rang * 0.7, before)
     }
   }
 }

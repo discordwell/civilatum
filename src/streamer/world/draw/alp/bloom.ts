@@ -2,6 +2,7 @@
 import { AIR } from '../light'
 import { COMMON } from '../shade'
 import { BLOTS } from '../marks'
+import { HANGS } from '../../alp/flora/leafage'
 import { LEAFLIGHT, PLACED } from './blades'
 
 /** A stalk that is held at its foot, `t` of the way up: where it is from there, which way it goes (T), and which way its plant is turned. Asks for PLACED before it. */
@@ -25,10 +26,11 @@ float bows(vec2 at, float y, vec3 head){
 
 export const BLOOM_VERTEX = `
 layout(location=0) in vec4 pos;   // from the axis of its stalk, and how far up that is; 2: on the head
-layout(location=1) in vec4 norm;  // which way it faces, what it is made of
+layout(location=1) in vec4 norm;  // which way it faces, what it is made of, and behind the point how high a branch lifts it (leafage.ts, CORNER)
 layout(location=2) in vec4 tint;  // its colour, how much light goes through
 layout(location=3) in vec2 lies;  // across and along
 layout(location=4) in vec4 plant; // where it stands, and two dice of its own (alp/flora/stands.ts)
+layout(location=5) in float opened; // 1, but while it comes up at somebody's door (alp/homes.ts)
 uniform vec2 whose;   // how it stands: 0 a flower, 1 grass in ear, 2 something in the turf; how limp it is
 uniform vec3 stands;  // how high, from and to; how much larger it is far off
 uniform vec3 looks;   // up, to the sun, any way
@@ -41,22 +43,28 @@ void none(){ gl_Position=vec4(2.,2.,2.,1.); P_m=N_t=C_a=Q_s=vec4(0.); lies_=vec2
 void main(){
   vec2 at=plant.xy;
   vec4 r=roll(plant.zw*811.), k=roll(plant.wz*577.+3.), g=sown(at);
-  float d=length(at-eye.xz), size=ringed(d,r.z), px=DRAWN*d;
-  if(size<.02) { none(); return; }
+  float d=length(at-eye.xz), size=handed(d,r.z), px=DRAWN*d;
+  if(size<.02||opened<.02) { none(); return; }
   float y=ground(at);
   vec2 b2=textureLod(bed,((at+lay.x)/lay.y+.5)/lay.z,0.).xy;
   if(dot(b2,b2)>.5||(whose.x<1.5&&d<.9)) { none(); return; }
   vec3 seen=sight(at);
+  float stands_=size;
   float tall=mix(stands.x,stands.y,k.w), least_=whose.x>1.5?1.:tall;
   // In high grass they stand as high as that, or nobody would see them.
   if(whose.x<.5&&g.x>2.) tall=max(tall,min(g.x*mix(.9,1.12,k.w),tall*2.));
   if(whose.x>.5&&whose.x<1.5) tall*=clamp(g.x/7.2,.55,1.3);
+  float full=tall;
   if(room(at,y)<min(least_,1.2)) { none(); return; }
   size*=mix(1.,whose.x>1.5?.8:.24,seen.z);
   // None of them stands right before the lens, for from a metre a daisy is as large as he is; and the nearer one is to it the lower it is, so that in the picture none reaches over the middle of his wheel: what is large and soft there stands in a lower corner. An ear is no beauty from so near, and goes.
   size*=whose.x<.5?mix(.12,1.,smoothstep(2.2,9.,d)):whose.x<1.5?mix(.12,1.,smoothstep(3.,5.5+.5*tall,d)):smoothstep(.9,2.8,d);
-  if(whose.x<.5&&heart.w>.5) tall=mix(min(tall,max(1.5,eye.y-y+(mix(foot.y,heart.y,.35)-eye.y)*d/max(length(heart.xz-eye.xz),1.))),tall,smoothstep(5.,11.,d));
-  tall*=whose.x>1.5?1.:size;
+  if(whose.x<.5&&heart.w>.5) tall=mix(min(tall,max(1.5,eye.y-y+(mix(foot.y,heart.y,.35)-eye.y)*d/max(length(heart.xz-eye.xz),1.))),tall,smoothstep(5.,13.,d));
+  tall*=(whose.x>1.5?1.:size)*opened;
+  // But it floats on the turf there, and does not go down into it: blades had come through its petals.
+  if(whose.x<.5) tall=max(tall,min(full,min(g.x,1.2)*1.02+.22)*smoothstep(1.2,3.,d)*(1.-seen.z)*stands_*opened);
+  // What branches off is as much shorter as its stalk is: a poppy's bud had stood before her heart.
+  float part=floor(norm.w), hangs=fract(norm.w)*${2 * HANGS}., lifted=hangs*(whose.x>1.5?0.:1.-tall/max(full,.01));
   float t=min(pos.w,1.), limp=whose.y*(whose.x>.5?1.25:1.);
   vec2 way;
   float bowed=1.;
@@ -86,8 +94,14 @@ void main(){
     A/=max(length(A),.01);
     B=vec3(0.);
     o.x=sign(o.x)*max(abs(o.x),px*(again.z>.5?.7:.5));
-  }else if(norm.w<.5) o.xz*=max(1.,px*(again.z>.5?.7:.55)/max(length(o.xz),.004));
-  else o*=grows*mix(.55,1.,bowed);
+  }else{
+    // All of it grows by the same: when only the heads did, those on branches sat beside them (an art director: "heads apparently separated from their stalks", 2027-01-01).
+    o.y-=lifted;
+    o*=grows*mix(.55,1.,bowed)*smoothstep(0.,.9,opened);
+    // What stands in the turf is as high as that: where it is short, at the rim, clover had hung over it on stalks too thin to see.
+    if(whose.x>1.5&&tint.a>.05) o.y*=mix(.42,1.,smoothstep(.3,.75,g.x));
+    if(part<.5&&hangs==0.) o.xz*=max(1.,px*(again.z>.5?.7:.55)/max(length(o.xz),.004));
+  }
   if(whose.x>1.5) o*=size*mix(.75,1.3,k.w);
   vec3 P=vec3(at.x,y-.02,at.y)+stem+A*o.x+T*o.y+B*o.z, N=band?eye-P:A*norm.x+T*norm.y+B*norm.z;
   // What hangs over the line to him goes down with the piece of the stalk it sits on, and keeps its shape: point by point a flower was torn like wet cloth.
@@ -102,7 +116,7 @@ void main(){
   if(whose.x>1.5) through=stemmy(P+key*.2,flecks(at,through));
   else through*=mix(.62,1.,stemmy(P+key*.55,.8));
   float sun=through*sunbeam(P+vec3(0.,.06,0.),vec3(0.,1.,0.));
-  P_m=vec4(P,norm.w);
+  P_m=vec4(P,part);
   N_t=vec4(N,tint.a);
   // No two of a field are alike, and those that stand lower stand in the shade of the others: one even colour had been a cloth.
   // (White has no shades of its own: they had made it mauve and grey.)
@@ -123,20 +137,29 @@ flat in float own_;
 out vec4 color;
 ${COMMON}
 ${LEAFLIGHT}
+/** What is pressed up by \`h\` metres at each point, as the light sees it: from how that goes from one point of the picture to the next. */
+vec3 pressed(vec3 n, vec3 P, float h){
+  vec3 dx=dFdx(P), dy=dFdy(P), a=cross(dy,n), b=cross(n,dx);
+  float det=dot(dx,a);
+  n=abs(det)*n-sign(det)*(dFdx(h)*a+dFdy(h)*b);
+  return n/max(length(n),1e-9);
+}
+/** A crease: sharp along the top, and soft between two of them. */
+float creased(vec2 p){ return 1.-abs(textureLod(marks,vec3(p,${BLOTS}.),0.).b-.5)*2.6; }
 void main(){
   vec3 P=P_m.xyz, way=P-eye, c=C_a.rgb, n=N_t.xyz;
   float far=length(way), px=sizes.z*far, m=floor(P_m.w+.5), thin=N_t.w, wax=.05;
   way/=max(far,.001);
   n/=max(length(n),1e-3);
-  // (Of a trumpet one sees the inside or the outside.)
-  bool inside_=dot(n,way)<0., petal_=m==1.||m==6.;
-  if(!inside_) n=-n;
-  float near_=1.-smoothstep(.003,.014,px), u=lies_.x, v=lies_.y;
+  // Which side one sees: of a trumpet, a petal and a leaf the inside or the upper one, of a bell the outside.
+  bool front_=dot(n,way)<0., ray_=m==7., silk_=m==8., gloss_=m==9., bell_=m==11., petal_=m==1.||m==6.||ray_||silk_||gloss_;
+  if(!front_) n=-n;
+  float near_=1.-smoothstep(.003,.014,px), u=lies_.x, v=lies_.y, high=0.;
   if(m==6.){
     // A gentian: dark down in its throat, with specks as green as moss; outside a stripe of bronze up the keel of each lobe; a fold between two of them, and a little sky on its edge.
     float s=abs(mod(u*5.+11.,2.)-1.), by=1.-smoothstep(.008,.04,px);
     c*=1.-(.34*smoothstep(.7,1.,s)+.14*(1.-smoothstep(0.,.1,s))*by)*smoothstep(.15,.45,v)*(1.-.5*smoothstep(.8,1.,v));
-    if(inside_){
+    if(front_){
       vec2 w=vec2(u*26.,v*19.), i=floor(w);
       vec3 h=fract(sin(vec3(dot(i,vec2(12.99,78.23)),dot(i,vec2(39.35,11.13)),dot(i,vec2(73.16,52.24))))*43758.55);
       float speck=(1.-smoothstep(.16,.3,length(fract(w)-.3-.4*h.xy)))*step(.35,h.z)*smoothstep(.2,.36,v)*(1.-smoothstep(.56,.7,v));
@@ -144,48 +167,73 @@ void main(){
     }else c=mix(c,vec3(.25,.29,.25),.7*(1.-smoothstep(.1,.45,s))*(1.-smoothstep(.42,.72,v)));
     c=mix(c,vec3(.369,.482,.816),.8*smoothstep(.84,1.,v)*(1.-smoothstep(.75,.95,s)));
     c*=1.+by*.1*cos(u*157.+v*3.);
+  }else if(bell_){
+    // A cup: its body blue, its lip and the edge of each lobe lit, and the deeper one looks into it the darker it is.
+    float five=abs(mod(u*5.+11.,2.)-1.), lip=smoothstep(.8,1.,v), veins=smoothstep(.5,1.,cos((five*6.-v*2.2)*3.1416));
+    c*=mix(vec3(1.),vec3(1.36,1.34,1.2),max(lip,.45*smoothstep(.75,1.,five)*smoothstep(.6,.8,v)));
+    if(!front_) c*=mix(vec3(.5,.5,.56),vec3(.92),smoothstep(.3,1.,v));
+    c*=1.-near_*(.12*(1.-smoothstep(.0,.18,five))+.05*veins)*smoothstep(.05,.3,v);
+    high=.006*(1.-smoothstep(0.,.22,five))*(front_?1.:-1.)+.0008*veins;
+  }else if(ray_){
+    // Two furrows run down a daisy's petal. Its underside is as pale a green as the cup that held it.
+    high=.0042*cos(u*9.4)*smoothstep(.04,.3,v)*(1.-smoothstep(.86,1.,v))*(front_?1.:-1.);
+    c*=1.-near_*.05*(.5-.5*cos(u*9.4));
+    if(!front_) c*=vec3(.9,.92,.86);
+  }else if(silk_){
+    // A poppy has lain crumpled in its bud, and nobody has ironed it: fine pleats from its foot to its rim, and across them creases that catch the light.
+    vec2 w=vec2(u*.5,v*.3)+own_*7.3;
+    float folds=.5*sin(u*29.+2.2*sin(v*4.+own_*9.))+.3*sin(u*57.-v*5.), crumple=creased(w*vec2(.34,.3))*.65+creased(w.yx*.71+.31)*.35;
+    high=(.0042*folds+.017*crumple)*smoothstep(.05,.5,v)*(front_?1.:-1.);
+    c*=1.+near_*(.1*folds-.16*(1.-crumple))*smoothstep(.1,.4,v);
+    wax=.11;
+  }else if(gloss_){
+    high=.0008*(cos(u*21.+v*1.5)+.6*cos(u*37.))*smoothstep(.1,.4,v)*(front_?1.:-1.);
+    // Within it is varnished, outside it is not.
+    wax=front_?.62*smoothstep(.2,.45,v):.06;
+    if(!front_) c*=mix(vec3(.74,.8,.62),vec3(.97,.97,.92),smoothstep(0.,.75,v))*(1.-.1*near_*smoothstep(.5,1.,cos(u*19.)));
+  }else if(m==2.&&thin>.3){
+    // A leaf is pressed up between its veins. Above they lie in it, below they stand out of it, and there it is paler and has no shine.
+    float rib=1.-smoothstep(.02,.1,abs(u)), at=(v*2.2-abs(u)*.8)*26., veins=smoothstep(.66,1.,cos(at))*(1.-smoothstep(.7,2.,fwidth(at)));
+    high=-(.007*rib+.0034*veins);
+    c*=1.+near_*(.24*rib+.1*veins-.05);
+    wax=.15;
+    if(!front_){ c=mix(c,vec3(bright(c))*vec3(.96,1.06,.88),.34)*1.1; wax=.03; }
+  }else if(m==1.){
+    // Fine folds run along a petal, and near its foot it is thicker.
+    float f=cos(u*25.+v*1.5)*.5+cos(u*47.+1.-v*2.)*.3;
+    c*=1.+near_*.13*f*(1.-.5*v);
+    thin*=mix(1.,mix(.75,1.,smoothstep(0.,.4,v)),near_);
+  }else if(near_>0.&&m==3.){
+    // Hundreds of small flowers, in the two spirals they stand in.
+    float a=atan(Q_s.z,Q_s.x), q=sqrt(max(1.-v,0.))*9.;
+    vec2 w=vec2(a*13./6.2832+q,a*21./6.2832-q);
+    vec2 o=fract(w)-.5;
+    float dot_=1.-smoothstep(.1,.5,length(o));
+    c*=mix(1.,mix(.5,1.3,dot_),near_);
+    n=normalize(n+near_*(1.-dot_)*.7*vec3(o.x,0.,o.y));
+  }else if(near_>0.&&m==5.){
+    float a=atan(Q_s.z,Q_s.x), dot_=length(fract(vec2(a*16./6.2832+floor(v*34.)*.5,v*34.))-.5);
+    c*=mix(1.,mix(1.1,.86,smoothstep(.15,.6,dot_)),near_);
   }
-  if(near_>0.){
-    if(m==1.){
-      // Fine folds run along a petal, and near its foot it is thicker.
-      float f=cos(u*25.+v*1.5)*.5+cos(u*47.+1.-v*2.)*.3;
-      c*=1.+near_*.13*f*(1.-.5*v);
-      thin*=mix(.75,1.,smoothstep(0.,.4,v));
-    }else if(m==2.){
-      float rib=1.-smoothstep(.02,.09,abs(u)), veins=smoothstep(.72,1.,cos((v*2.2-abs(u)*.8)*26.));
-      c*=1.+near_*(.28*rib+.12*veins-.05);
-      wax=.13;
-    }else if(m==3.){
-      // Hundreds of small flowers, in the two spirals they stand in.
-      float a=atan(Q_s.z,Q_s.x), q=sqrt(max(1.-v,0.))*9.;
-      vec2 w=vec2(a*13./6.2832+q,a*21./6.2832-q);
-      vec2 o=fract(w)-.5;
-      float dot_=1.-smoothstep(.1,.5,length(o));
-      c*=mix(1.,mix(.5,1.3,dot_),near_);
-      n=normalize(n+near_*(1.-dot_)*.7*vec3(o.x,0.,o.y));
-    }else if(m==11.){
-      // Five ribs run down to its five points, and fine veins beside them.
-      float five=abs(fract(u*2.5+.5)-.5)*2., veins=smoothstep(.55,1.,cos((five*7.-v*2.)*3.1416));
-      c*=1.-near_*(.2*(1.-smoothstep(.02,.13,five))+.07*veins)*smoothstep(.05,.3,v);
-    }else if(m==5.){
-      float a=atan(Q_s.z,Q_s.x), dot_=length(fract(vec2(a*16./6.2832+floor(v*34.)*.5,v*34.))-.5);
-      c*=mix(1.,mix(1.1,.86,smoothstep(.15,.6,dot_)),near_);
-    }
-  }
+  n=pressed(n,P,high*near_);
+  if(dot(n,way)>0.) n-=way*dot(n,way)*1.02;
+  n/=max(length(n),1e-3);
   if(m==0.) wax=.1;
   // A leaf is thicker than a petal and than a blade: the sun makes its edge light, and never all of it, as if a lamp stood in it.
   if(m==2.) thin*=.42;
   vec3 l=lin(c);
   // A green thing lets yellow green through, a petal its own colour, only deeper.
   // White silk against the sun is not white but a lit grey, and dark where one petal lies on the next: near its foot.
-  vec3 gone=m==11.?l*vec3(1.1,.98,1.05)*mix(.5,1.1,smoothstep(.1,.9,v)):petal_?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*mix(.45,.72,smoothstep(.1,.75,v)):sieved(l);
+  vec3 gone=silk_?l*vec3(1.6,.95,.9)*mix(.4,1.,smoothstep(.12,.7,v)):bell_?l*vec3(1.1,.98,1.05)*mix(.5,1.1,smoothstep(.1,.9,v)):petal_?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*mix(.45,.72,smoothstep(.1,.75,v)):sieved(l);
   if(petal_){
-    l*=mix(.66,.94,smoothstep(0.,.55,v))*(m==1.?1.-.12*u*u:1.);
+    l*=mix(.66,.94,smoothstep(0.,.55,v))*(m==1.||ray_?1.-.12*u*u:1.);
     // However red it is, some of the other light comes through: pure red has no folds and no form.
     float most=max(gone.r,max(gone.g,gone.b));
     // White silk in front of the sun is a lit cloth, also from below.
     gone*=1.+.55*smoothstep(.5,.75,min(gone.r,min(gone.g,gone.b))/max(most,.001));
     gone=mix(gone,vec3(most),.045)*mix(1.,.85,smoothstep(.75,1.,1.-min(gone.g,gone.b)/max(most,.001))*step(gone.b,gone.r));
+    // (One looks at the backs of half a field, for they look to the sun: it comes through them, or they are dead leaves.)
+    if(ray_) gone*=1.75;
     // Nor is a blue one a lamp.
     if(m==6.) gone=mix(gone,vec3(bright(gone)),.22)*.8;
   }
@@ -195,5 +243,13 @@ void main(){
     float s=max(dot(way,key),0.);
     lit+=l*glow*Q_s.w*(.16+1.5*s*s*s*s*s*s);
   }
+  // White stays white by day: in the low sun a field of daisies had been custard. Of the colour of the light it keeps a third, and nearly all of it while the sun comes up or goes down (the lead, 2027-01-01).
+  if(petal_){
+    float white_=smoothstep(.6,.82,min(l.r,min(l.g,l.b))/max(max(l.r,max(l.g,l.b)),.001));
+    lit=mix(lit,bright(lit)*mix(vec3(1.02,1.,.95),glow/max(bright(glow),.001),mix(.85,.3,smoothstep(.56,.74,glow.b/max(glow.r,.001)))),.85*white_);
+  }
+  // When the sun has gone all the light is blue, and a blue flower threw back every bit of it: a field of them shone as if each had a lamp in it. It is as dark as the grass it stands in, and greyer.
+  float dusk_=(1.-smoothstep(.35,1.1,bright(glow)))*smoothstep(.1,.5,1.-l.g/max(l.b,1e-3));
+  lit=mix(lit,bright(lit)*vec3(.95,.97,1.2),.35*dusk_)*(1.-.5*dusk_);
   color=vec4(packed(hazy(lit,far,way,P.y)),SWAYS);
 }`

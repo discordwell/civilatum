@@ -208,6 +208,8 @@ export const COMBED = `
 #if AS_ALP
   if(K>=Hide){
     float lit_=.2+.8*sun;
+    // Against the light a coat has a seam of fire all round whoever wears it: asked is the sun on his other side, a hand off his skin, or the seam is thinner than a point. Since the sun stands low in the east the ox had been a brown board (the lead, 2027-01-01).
+    float seam_=his<.5&&(K==Hide||K==Coat)?sunbeam(P+n*(K==Hide?.8:.3)+key*(K==Hide?2.2:.9),key):0.;
     if(combed_>0.&&dot(along_,along_)>.5){
       // Hair shines as a thread does: across it, wherever one stands.
       vec3 h=halfway(way);
@@ -219,6 +221,7 @@ export const COMBED = `
     if(K==Down) lit=mix(lit,c*dot(lit/max(c,vec3(.004)),vec3(.45,.45,.1))*vec3(1.72,1.2,.66),smoothstep(.05,.3,(min(c.r,c.g)-c.b)/max(c.r,.01))*(.85-.6*sun));
     float back_=pow(max(dot(way,key),0.),2.);
     lit+=glow*sqrt(max(c,vec3(0.)))*c*thin_*lit_*(1.3*back_*pow(1.-e,1.4)+.32*sat(.35-l)*(.3+.7*back_))*open;
+    lit+=glow*seam_*(c*1.5+vec3(.07,.036,.012))*(.35+.65*smoothstep(0.,.5,thin_))*smoothstep(-.1,.55,dot(way,key))*pow(1.-e,2.6)*1.25;
     if(K==Eyeball){
       // What it mirrors: a line of mountains, the sky over it, the sun; and whoever stands before it.
       vec3 to_=reflect(way,n);

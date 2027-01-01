@@ -119,16 +119,17 @@ export function thistleAt(site: Site, x: number, z: number, nth: number, yaw: nu
 
 const FRESH: RGB = [0.36, 0.52, 0.15], RIPE: RGB = [0.6, 0.57, 0.26]
 /** A tuft that has grown too tall for itself and bows over the path, along +z: blades, and between them stems with an ear that hangs. */
-function bower(s: Sink, seed: number, many: number, fine: boolean): void {
+function bower(s: Sink, seed: number, many: number, steps: number, fine: boolean): void {
   for (let i = 0; i < many; i++) {
     const k = seed + i * 3.7, a = (dice(k) - 0.5) * 1.1, long = 12.5 + 5.5 * dice(k + 1), c = Math.sin(a), n = Math.cos(a), o: V3 = [1.6 * (dice(k + 2) - 0.5), -0.2, 0.9 * (dice(k + 3) - 0.5)], ear = i % 5 === 0, tint = mix3(FRESH, RIPE, ear ? 0.8 : 0.55 * dice(k + 4))
     const at = (v: number): V3 => { const out = long * (0.07 * v + 0.63 * v ** 2.2), up = long * (0.8 * v - 0.36 * v ** 2.7); return [o[0] + c * out, o[1] + up, o[2] + n * out] }
-    const steps = fine ? 11 : 5, wide = ear ? 0.045 : 0.13 + 0.09 * dice(k + 5)
-    strip(s, Array.from({ length: steps + 1 }, (_, j) => at(j / steps)), (v) => wide * (ear ? 1 : Math.min(1, 0.35 + v * 3) * (1 - v ** 3)), (v) => mul(mix3(tint, RIPE, 0.35 * v), 0.72 + 0.4 * v) as RGB, ear ? ALP.stalk : ALP.leaf, [n, 0.25 * (dice(k + 6) - 0.5), -c])
+    const wide = ear ? 0.045 : 0.13 + 0.09 * dice(k + 5)
+    // Its joints lie closer together towards the tip, where it bends most.
+    strip(s, Array.from({ length: steps + 1 }, (_, j) => at((j / steps) ** 0.8)), (v) => wide * (ear ? 1 : Math.min(1, 0.35 + v * 3) * (1 - v ** 3.75)), (v) => mul(mix3(tint, RIPE, 0.35 * v), 0.72 + 0.4 * v) as RGB, ear ? ALP.stalk : ALP.leaf, [n, 0.25 * (dice(k + 6) - 0.5), -c])
     if (ear && fine) for (let j = 0; j < 26; j++) { const v = 0.84 + 0.16 * (j / 26), q = at(v), w = j * 2.4; strip(s, [q, add(q, [Math.cos(w) * 0.2, -0.2, Math.sin(w) * 0.2]), add(q, [Math.cos(w) * 0.26, -0.46, Math.sin(w) * 0.26])], (t) => 0.055 * Math.sin(Math.PI * Math.min(1, 0.25 + t * 0.75)), () => mix3(RIPE, [0.5, 0.34, 0.3], 0.5 * dice(j + k)), ALP.straw, [-Math.sin(w), 0, Math.cos(w)]) }
   }
 }
-const BOWERS: readonly Prop[] = [5, 41, 83].map((n, i) => ({ id: `alp.bower.${i}`, draw: (s) => bower(s, n, 13, true), far: (s) => bower(s, n, 7, false), plain: 38, seen: 130 }))
+const BOWERS: readonly Prop[] = [5, 41, 83].map((n, i) => ({ id: `alp.bower.${i}`, draw: (s) => bower(s, n, 13, 16, true), between: { upto: 110, draw: (s) => bower(s, n, 13, 11, false) }, far: (s) => bower(s, n, 7, 6, false), plain: 38, seen: 130 }))
 /** From both sides, so that they cross over his head. */
 function bowers(site: Site, from: number, to: number): void {
   for (let s = from, i = 0; s < to; s += 1.15, i++) {

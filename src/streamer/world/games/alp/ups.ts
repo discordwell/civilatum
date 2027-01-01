@@ -26,7 +26,7 @@ const UPS: Readonly<Record<string, readonly Part[]>> = {
   wood: [[-112.9, 83.5, -234.5], 'wood.larch'],
   // Along the lower meadow to his tail: up where his way begins it is too steep to turn round.
   greg: [[-31, 87.5, -250.5], [-26, 87.7, -252], { way: 'meadow.greg.back', from: 2 }],
-  cairn: ['rocks.to-cairn', 'rocks.cairn'],
+  cairn: [{ way: 'rocks.to-cairn', from: 2 }, 'rocks.cairn'],
 }
 
 /** Its points, from below to the bell. */

@@ -567,6 +567,22 @@ vec3 ashen(vec3 lit, float sun, vec3 p){
   return mix(was,grey,offTheHeap(p));
 }
 #endif
+#if AS_ALP
+/** How dark it is right where his cheese stands: under the end that carries it, and a little already under the one that comes down (hero/rolls.ts). Without that it stood on nothing, or hovered (an art director, 2027-01-01). */
+float pressed(vec3 p, vec2 to){
+  // All the rest of the land has nothing of it.
+  vec2 far_=p.xz-touch.xz;
+  if(dot(far_,far_)>9.) return 0.;
+  float dark=0., wide=alpSize.z;
+  for(int i=0;i<2;i++){
+    vec4 s=alpStands[i];
+    vec2 q=p.xz-s.xy;
+    float a=dot(q,to)/s.z, c=abs(dot(q,vec2(-to.y,to.x)));
+    dark=max(dark,s.w*(.6*exp(-a*a)+.4*exp(-a*a*.22))*(1.-smoothstep(wide*.55,wide+.6,c)));
+  }
+  return dark*(1.-smoothstep(.1,.6,abs(p.y-touch.y)));
+}
+#endif
 /** Under him it is dark, whatever the light does: an oval that lies across the way he goes, on the ground straight below him however high he flies (light.ts). No lamp gets in there either: ask it when all light is
  * counted (four floodlights had left him without any, 2026-12-31). */
 float underHim(vec3 p){
@@ -574,7 +590,12 @@ float underHim(vec3 p){
   float down=touch.y-p.y, wide=lay.w*lantern.w;
   vec2 o=vec2(dot(q,to)/.98,dot(q,vec2(-to.y,to.x))/1.1)/wide;
   float k=max(1.-dot(o,o),0.), d=dot(q,q)/(lay.w*lay.w);
-  return 1.-(touch.w*mix(k*k,smoothstep(0.,.8,k),.55)+.22*exp(-.8*d)*foot.w)*smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down));
+  float dark=1.-(touch.w*mix(k*k,smoothstep(0.,.8,k),.55)+.22*exp(-.8*d)*foot.w)*smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down));
+#if AS_ALP
+  // Dark as it is there, it is no hole: in trodden grass it had been a black stain.
+  dark=.09+.91*dark*(1.-.72*pressed(p,to));
+#endif
+  return dark;
 }
 /** Where he is in the shade it is lighter round him: his lamp shines on it. */
 float besideHisFeet(vec3 p, float sun){

@@ -111,7 +111,8 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
     // In the shade it is the light that has gone through it that one sees: it stays a warm thing.
     also_+=base*(glow*.09+shade*.05)*vec3(1.1,.72,.26)*(1.-sun*smoothstep(-.1,.5,l))*lent_;
     float rough=(surface==2?mix(.38,.24,smoothstep(.4,.65,mid.b)):mix(.62,.4,trod))*(1.-.45*upon.x);
-    flashes(w,rough,surface==2?.085:.028);
+    // (Against a low sun the cut was a lamp: 2027-01-01.)
+    flashes(w,rough,surface==2?.045:.028);
     shows(reflect(-V,w),rough,mix(surface==2?.045:.012,.16,pow(1.-sat(dot(w,V)),5.))*(1.-.6*rough));
     hollow_=inside;
     if(inside>0.){
