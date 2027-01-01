@@ -565,6 +565,16 @@ What missed the basket, layer on layer: six games, the oldest at the bottom (`LA
 - **Its eye** is `way/eye.ts`: over the canvases always from behind, and at a fall from where one sees all of it, which is settled as it begins (`looksFrom`).
 - **How hard is it:** `way/way.check.ts [seeds] [act]` climbs it in the real Big Cheese, arrow and all, with W alone, with hands that look as seldom as a stranger's, a beginner, an average and a good one: falls by act, how often at one spot, how far back,
   how long he is out of the picture. Ten seeds take a minute; `V=1` says when and where. After you change anything on the mountain nobody may be farther back than 14 m, nor more often than five times at one spot. A floor of another kind already changes it: stone shakes, card does not.
+## What is written in Rust (`rust/`)
+
+Nothing but numbers, and so many of them that in TypeScript they would hold up a picture or could not be had at all. It is for the finished game; the rules, the picture and everything a person writes by hand stay in TypeScript.
+
+- `rust/src/` is the crate, without any dependency. `scripts/rust.mjs` makes `rust/out/alp.wasm` from it whenever it is not as new as its source: before a build, the dev server and the tests, by itself. It wants [cargo](https://rustup.rs); the right version and its wasm target come along (`rust-toolchain.toml`). `out/` is not in git.
+- `rust/index.ts` fetches it once a page and says what it can do (`Machine`): whoever gives away a new function in `lib.rs` writes it down there. `lent` brings an array over for the length of one call.
+- `rust/crew.ts` is up to four workers, each with the Rust and a memory of its own. What they can be asked for stands in `rust/jobs.ts`, by name, each a few lines round one call; an answer's arrays go over and are not copied. `crew()` gives `null` where a browser has no workers or the file does not come: then whoever asks does without, and the game goes on.
+- In Node, for a check or a test: `machine(await plans())` and then `JOBS[name](m, of)`. What is only Rust has its tests beside it and runs with `cargo test` in `rust/`.
+- The same numbers in are the same numbers out on every machine. Anything that has to ask the world something at every point (a recipe with functions in it) does not belong here: going over costs more than it saves.
+
 ## Whose hands
 
 - **A button over the picture** is a `<button>` with an `onClick` and nothing else: `cheese/fingers.ts` clicks it for a second finger, of which a browser makes no click. What answers as the finger comes down says `data-press`. On a phone it is at least 44 points high, and a corner of the picture that has something already is taken: upper left how far it is, and below it the name of a place, then "send it"; upper right the pause, the clapper, "clip that?"; lower right the squeak.
