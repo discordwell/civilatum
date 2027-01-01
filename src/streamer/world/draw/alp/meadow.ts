@@ -78,7 +78,7 @@ interface Net { vao: WebGLVertexArrayObject; vbo: WebGLBuffer; n: number }
 
 export interface Meadow {
   /** Everything it needs of a map, a little at a time. */
-  load(w: World): Generator<void>
+  load(w: World): Generator<unknown, void, void>
   /** Whether anything of this map is known here: only an alp has a meadow. */
   has(w: World): boolean
   /** Before a picture: he has moved. */

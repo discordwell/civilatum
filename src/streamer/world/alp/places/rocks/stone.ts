@@ -24,10 +24,12 @@ const boulder = (id: string, it: Stone, fine: number, seen?: number): Prop => ({
 const SMALL: readonly Prop[] = [[1, 0.62, 0.8], [1.1, 0.5, 0.95], [0.8, 0.85, 0.75], [1.25, 0.45, 0.7]].map((r, i) => ({ ...boulder(`stone${i}`, { seed: 20 + i * 9, r: r as unknown as V3, rough: 0.8 }, 7, 150), ...(i < 4 && {}) }))
 const LARGE: readonly Prop[] = ([[4.6, 3.6, 3.9], [6.2, 3.1, 4.4], [3.4, 5, 3.1], [5.4, 6.4, 4.8]] as const).map((r, i) => boulder(`boulder${i}`, { seed: 71 + i * 13, r }, 20, 900))
 
+/** A stone as round as these comes out smaller than it is asked for, by so much: as large as the ball it rolls as, or it hangs over the ground. */
+const FULL = 1.26
 /** Stones that nothing holds: whoever rolls into one has it click away over the others. They are round, or they would not have come so far. */
 const ROLLING: readonly LooseKind[] = [0.34, 0.5, 0.66].map((r, i) => ({
   id: `cobble${i}`, shape: 'ball', half: [r, r, r], mass: 0.06 + 0.5 * r ** 3, bounce: 0.35, noise: 'stone', back: 90,
-  draw: (s) => stone(s, { seed: 830 + i * 7, r: [r * 1.06, r * 0.97, r], round: 5, rough: 0.5 }, 7, lit(r), ALP.rock), far: (s) => stone(s, { seed: 830 + i * 7, r: [r, r, r], round: 5, rough: 0.3 }, 3, lit(r), ALP.rock),
+  draw: (s) => stone(s, { seed: 830 + i * 7, r: [r * FULL * 1.06, r * FULL * 0.97, r * FULL], round: 5, rough: 0.5 }, 7, lit(r), ALP.rock), far: (s) => stone(s, { seed: 830 + i * 7, r: [r * FULL, r * FULL, r * FULL], round: 5, rough: 0.3 }, 3, lit(r), ALP.rock),
 }))
 /** Where they have come to lie: beside the path, a few together, before the ice, at the foot of the cairn. */
 const ROLLED: readonly (readonly [x: number, z: number, kind: number])[] = [

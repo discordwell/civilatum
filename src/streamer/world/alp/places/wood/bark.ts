@@ -45,7 +45,7 @@ export const leanAt = (t: Trunk, h: number): V3 => [t.lean[0] * (h / 100), 0, t.
 export function trunk(s: Sink, t: Trunk, y: number): void {
   const cols = 60
   skin(s, {
-    cols, rows: HEIGHTS.filter((h) => h < t.high * 0.8), round: true, stuff: ALP.spruce,
+    cols, rows: HEIGHTS.filter((h) => h < t.high * 0.8), round: true, stuff: ALP.spruce, flip: true,
     at: (u, h) => { const a = -u * 2 * Math.PI, r = girth(t, a, h), [lx, , lz] = leanAt(t, h); return [t.x + lx + Math.cos(a) * r, y + h, t.z + lz + Math.sin(a) * r] },
     paint: (u, h, p, n) => barked(u * ROUND, h + 3, mossy(p, n, h)),
   })

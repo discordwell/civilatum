@@ -82,7 +82,7 @@ export function spray(gl: GL) {
   const behind = target(gl, 'packed'), frame = gl.createFramebuffer(), corners = gl.createBuffer()!
   gl.bindBuffer(gl.ARRAY_BUFFER, corners)
   gl.bufferData(gl.ARRAY_BUFFER, Float32Array.from({ length: 2 * (ROWS + 1) }, (_, i) => i), gl.STATIC_DRAW)
-  let now: Thrown | null = null, drawn = false, last: { at: V3; tick: number; goes: V3 } | null = null
+  let now: Thrown | null = null, last: { at: V3; tick: number; goes: V3 } | null = null
   const nothing: Record<string, Row> = {}
   const row = (name: string, get: (t: Thrown) => Row, each: number, most: number, twice = false) => shown(gl, () => (now ? get(now) : (nothing[name] ??= new Row(each, most))), { each, most }, [4, 4, 4, 4].slice(0, each / 4), corners, twice)
   const rows = {
@@ -126,14 +126,14 @@ export function spray(gl: GL) {
   return {
     /** All programs of it, asked for. */
     tries(): void { ask() },
-    draw(from: Lit, s: State, view: View, screen: Target, cost: Counted): void {
+    /** `once`: a picture in which a card gets its programs ready (gpu.ts `firstPictures`, paint.ts `ahead`). Each of them draws one that is nowhere, so that nobody stands still when the first drop flies. */
+    draw(from: Lit, s: State, view: View, screen: Target, cost: Counted, once = false): void {
       now = thrownOf(s) ?? null
       handful(s.tick)
       const goes = goesAt(view, s.tick), { tick } = s
       const many = { skins: rows.skins.map((r) => r.send(tick)), drops: rows.drops.send(tick), handfuls: handfuls.send(tick), softs: rows.softs.send(tick), bits: rows.bits.send(tick), marks: rows.marks.send(tick) }
-      // The first time each of them draws one that is nowhere: a card has a program ready only when it has drawn with it, and that is not to come with the first drop.
-      const first = !drawn, any = many.skins.some(Boolean) || many.drops || many.handfuls || many.softs || many.bits || many.marks
-      if (!any && !first) return
+      const any = many.skins.some(Boolean) || many.drops || many.handfuls || many.softs || many.bits || many.marks
+      if (!any && !once) return
       const p = ask(), [w, h] = [screen.w, screen.h]
       const open = (): void => {
         gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
@@ -157,7 +157,7 @@ export function spray(gl: GL) {
         for (const [i, name] of ['marks', 'nearShade', 'depth', 'behind'].entries()) if (q.at(name)) q.int(name, i)
       }
       const lays = (q: Pass, { vao }: { vao: WebGLVertexArrayObject | null }, n: number, each = 4): void => {
-        if (!n && !first) return
+        if (!n && !once) return
         begin(q)
         gl.bindVertexArray(vao)
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, each, Math.max(n, 1))
@@ -166,7 +166,7 @@ export function spray(gl: GL) {
       }
       gl.disable(gl.DEPTH_TEST)
       gl.enable(gl.BLEND)
-      if (many.marks || first) {
+      if (many.marks || once) {
         open()
         gl.colorMask(true, true, true, false)
         gl.blendFunc(gl.ONE, gl.SRC_ALPHA)
@@ -175,7 +175,7 @@ export function spray(gl: GL) {
         lays(p.mark, rows.marks, many.marks)
         gl.colorMask(true, true, true, true)
       }
-      if (many.skins.some(Boolean) || many.drops || many.handfuls || first) {
+      if (many.skins.some(Boolean) || many.drops || many.handfuls || once) {
         if (behind.w !== w || behind.h !== h) behind.begin(w, h)
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, screen.frame)
         gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, behind.frame)
@@ -186,7 +186,7 @@ export function spray(gl: GL) {
       gl.blendColor(0, 0, 0, FLITS)
       gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.CONSTANT_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
       lays(p.bit, rows.bits, many.bits, 10)
-      if (many.skins.some(Boolean) || first) {
+      if (many.skins.some(Boolean) || once) {
         p.skin.use()
         gl.uniform1f(p.skin.at('rows'), ROWS)
         for (const [i, r] of rows.skins.entries()) lays(p.skin, r, many.skins[i]!, 2 * (ROWS + 1))
@@ -195,7 +195,6 @@ export function spray(gl: GL) {
       if (many.handfuls) lays(p.drop, handfuls, many.handfuls)
       gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)
       lays(p.soft, rows.softs, many.softs)
-      drawn = true
       gl.bindVertexArray(null)
       gl.disable(gl.BLEND)
       gl.enable(gl.DEPTH_TEST)

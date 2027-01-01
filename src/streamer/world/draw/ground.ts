@@ -84,15 +84,37 @@ export function ground(gl: GL, w: World) {
   const vao = gl.createVertexArray()!, points = gl.createBuffer()!, index = gl.createBuffer()!, nodes = gl.createBuffer()!
   const list = new Float32Array(4 * 4096)
   const sea = gl.createVertexArray()!, water = gl.createBuffer()!
-  let wet = 0
+  let wet = 0, { waters } = w
   /** Where paths end; asked once everything stands. */
   let frays: Float32Array | null = null
   const edges = hem(gl, half, cell, (x, z) => heightAt(land, x, z))
 
+  /** Its shape is there, and with that its shadow. */
+  let shaped = false
   function* load(): Generator<void> {
     const due = breath()
     const at = (i: number, j: number) => high[Math.min(side - 1, Math.max(0, j)) * side + Math.min(side - 1, Math.max(0, i))]!
     heights = grid(gl, 'r32f', side, side, high)
+    roots = squares({ ...land, y: high }, open)
+    const xy: number[] = [], order: number[] = []
+    for (let j = 0; j <= SIDE; j++) for (let i = 0; i <= SIDE; i++) xy.push(i, j)
+    const p = (i: number, j: number) => j * (SIDE + 1) + i
+    for (let j = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++) order.push(p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i, j), p(i + 1, j + 1), p(i + 1, j))
+    gl.bindVertexArray(vao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, points)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(xy), gl.STATIC_DRAW)
+    gl.enableVertexAttribArray(0)
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index)
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(order), gl.STATIC_DRAW)
+    gl.bindBuffer(gl.ARRAY_BUFFER, nodes)
+    gl.bufferData(gl.ARRAY_BUFFER, list.byteLength, gl.STREAM_DRAW)
+    gl.enableVertexAttribArray(4)
+    gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 0, 0)
+    gl.vertexAttribDivisor(4, 1)
+    gl.bindVertexArray(null)
+    shaped = true
+    yield
     const slope = new Float32Array(side * side * 4)
     for (let j = 0; j < side; j++) {
       for (let i = 0; i < side; i++) {
@@ -122,25 +144,6 @@ export function ground(gl: GL, w: World) {
     lawns = new Uint8Array(yards * yards)
     for (let k = 0; k < paint.wide * paint.wide; k++) if (paint.floors[k * 4 + 3] === GRASS) lawns[Math.floor(k / paint.wide / YARD) * yards + Math.floor((k % paint.wide) / YARD)] = 1
     yield
-    roots = squares({ ...land, y: high }, open)
-    const xy: number[] = [], order: number[] = []
-    for (let j = 0; j <= SIDE; j++) for (let i = 0; i <= SIDE; i++) xy.push(i, j)
-    const p = (i: number, j: number) => j * (SIDE + 1) + i
-    for (let j = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++) order.push(p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i, j), p(i + 1, j + 1), p(i + 1, j))
-    gl.bindVertexArray(vao)
-    gl.bindBuffer(gl.ARRAY_BUFFER, points)
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(xy), gl.STATIC_DRAW)
-    gl.enableVertexAttribArray(0)
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index)
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(order), gl.STATIC_DRAW)
-    gl.bindBuffer(gl.ARRAY_BUFFER, nodes)
-    gl.bufferData(gl.ARRAY_BUFFER, list.byteLength, gl.STREAM_DRAW)
-    gl.enableVertexAttribArray(4)
-    gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 0, 0)
-    gl.vertexAttribDivisor(4, 1)
-    gl.bindVertexArray(null)
-    yield
     wet = yield* pour()
   }
 
@@ -152,7 +155,7 @@ export function ground(gl: GL, w: World) {
       for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) out.push(x, y, z, ...flow(x, z))
     }
     const on = (v: number) => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell)))
-    for (const { y, inside, flow, own, box: [x0, z0, x1, z1] = [-half, -half, half, half] } of w.waters) if (!own) for (let j = on(z0 - cell); j < on(z1 + cell); j++) {
+    for (const { y, inside, flow, own, box: [x0, z0, x1, z1] = [-half, -half, half, half] } of waters) if (!own) for (let j = on(z0 - cell); j < on(z1 + cell); j++) {
       for (let i = on(x0 - cell); i < on(x1 + cell); i++) {
         const [x, z] = [i * cell - half, j * cell - half]
         if (![0, 1, 2].some((a) => [0, 1, 2].some((b) => inside(x + (a * cell) / 2, z + (b * cell) / 2)))) continue
@@ -194,11 +197,20 @@ export function ground(gl: GL, w: World) {
   }
   const least = w.waters.length ? -Infinity : (w.map.sea ?? -Infinity) - SUNK
   return {
-    *load(): Generator<void> {
-      while (loading && !loading.next().done) yield
-      loading = null
+    /** `shape`: no more of it than its shadow needs, for as long as nobody sees it. */
+    *load(shape = false): Generator<void> {
+      while (loading && !(shape && shaped)) {
+        if (loading.next().done) loading = null
+        else yield
+      }
     },
     finish,
+    /** The same ground goes on under an island with more on it, and a place that has come since may have brought water along: the trough in the yard had been dry (2027-01-01). */
+    *fills(more: World['waters']): Generator<void> {
+      if (more.length === waters.length) return
+      waters = more
+      wet = yield* pour()
+    },
     /** For the shaders that ask how high the land is, or what grows there. */
     bind(p: Pass, slot: number) {
       const all = { heights, bed, floors, shares, places }
@@ -245,6 +257,8 @@ export function ground(gl: GL, w: World) {
       for (let j = on(z0); j <= j1; j++) for (let i = i0; i <= i1; i++) if (lawns[j * yards + i]) return true
       return false
     },
+    /** Whether any of its waters is painted here: on the alp they have a painter of their own. */
+    wet: () => wet > 0,
     flood(cost: Counted) {
       if (!wet) return
       gl.bindVertexArray(sea)

@@ -24,7 +24,7 @@ export const game: Game<Rules> = {
   id: 'alp', title: 'Big Cheese', map: alp, ride: 'wheel', style: 'alp',
   begin: (s, w, _level, kept) => begin(s, w, kept),
   keep, input: keys, step, eye, Over, key,
-  holds: (r) => !!r.pause, esc: (r) => !!r.pause,
+  holds: (r) => !!r.pause, esc: (r) => !!r.pause, indoors: (r) => r.first?.is === 'sleeps',
   bot(r, s, w) {
     let own = bots.get(s)
     if (!own) bots.set(s, (own = hands('average', s.seed)))

@@ -6,6 +6,8 @@ export type GL = WebGL2RenderingContext
 
 export interface Pass {
   use(): void
+  /** Has it made, if nobody has yet (`holds`). */
+  ask(): void
   /** Whether it is compiled: asked without waiting for it. */
   ready(): boolean
   at(name: string): WebGLUniformLocation | null
@@ -152,6 +154,9 @@ export function* together(gl: GL, ...works: Generator<unknown, unknown, void>[])
 const bits = new WeakMap<GL, { left: number; some: boolean }>()
 const weighs = (frag: string): number => 1 + Math.floor(frag.length / 25_000)
 class Enough extends Error {}
+/** A picture that goes on while something new joins it: one program may draw for the first time in it, and whatever the others would draw is not there yet (`hush`), and somebody wants to know (`missed`). */
+const joins = new WeakMap<GL, { some: boolean; hush: boolean; missed: boolean }>()
+const DRAWS = ['drawArrays', 'drawArraysInstanced', 'drawElements', 'drawElementsInstanced'] as const
 /** The first pictures of a world: each is given up where the next program would draw for the first time, and begun anew when the card has done. Nobody sees anything before the last of them, which is whole. */
 export function firstPictures(gl: GL) {
   const pace = paceOf(gl)
@@ -166,6 +171,9 @@ export function firstPictures(gl: GL) {
       } catch (e) {
         if (!(e instanceof Enough)) throw e
         gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+        gl.bindVertexArray(null)
+        // What stands there once says with a whole number whose ground it is on (still.ts, `stands`), and was given up before it had taken that back: the next one that wants a broken one there was not drawn (2027-01-01).
+        gl.vertexAttrib4f(4, 0, 0, 0, 1)
         for (const what of [gl.BLEND, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST, gl.DEPTH_TEST, gl.POLYGON_OFFSET_FILL, gl.SAMPLE_ALPHA_TO_COVERAGE]) gl.disable(what)
         gl.depthMask(true)
         gl.depthFunc(gl.LESS)
@@ -176,11 +184,47 @@ export function firstPictures(gl: GL) {
         pace.gives()
       }
     },
+    /** One of those in which something joins. Six programs of the meadow in one picture were a second in which he stood still. `missed`: not all of it was there. */
+    joins<T>(draws: () => T): { shot: T; missed: boolean } {
+      const join = { some: false, hush: false, missed: false }, on = gl as unknown as Record<(typeof DRAWS)[number], ((...how: number[]) => void) | undefined>
+      joins.set(gl, join)
+      for (const n of DRAWS) {
+        const draw = gl[n] as (...how: number[]) => void
+        on[n] = (...how) => { if (!join.hush) draw.apply(gl, how) }
+      }
+      // And those that draw many at once. (The same object for everybody who asks for it.)
+      const many = gl.getExtension('WEBGL_multi_draw') as unknown as Record<string, ((...how: unknown[]) => void) | undefined> | null, MANY = ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL']
+      if (many) for (const n of MANY) {
+        const draw = many[n]!
+        Object.defineProperty(many, n, { configurable: true, value: (...how: unknown[]) => { if (!join.hush) draw.apply(many, how) } })
+      }
+      try {
+        return { shot: draws(), missed: join.missed }
+      } finally {
+        joins.delete(gl)
+        for (const n of DRAWS) delete on[n]
+        if (many) for (const n of MANY) delete many[n]
+        if (join.some) pace.gives()
+      }
+    },
   }
 }
 
+const held = new WeakSet<GL>()
+/** From here on (`on`) a program is made when somebody asks for it or draws with it, and not at once: of sixty the cellar of the alp needs fifteen, and whoever waits for its first picture had waited for all of them (11.7 s,
+ * 2027-01-01). Which ones come first says kit.ts `indoors`. */
+export const holds = (gl: GL, on: boolean): void => void (on ? held.add(gl) : held.delete(gl))
 /** Nobody asks how the compiling went before the program is first used: asked for together, they compile together. */
 export function pass(gl: GL, vert: string, frag: string, defines: readonly string[] = []): Pass {
+  let it: Pass | null = null
+  const made = (): Pass => (it ??= makes(gl, vert, frag, defines))
+  if (!held.has(gl)) return made()
+  return {
+    use: () => made().use(), ask: () => void made(), ready: () => !!it?.ready(), at: (name) => made().at(name), int: (name, v) => made().int(name, v),
+    dispose: () => it?.dispose(),
+  }
+}
+function makes(gl: GL, vert: string, frag: string, defines: readonly string[]): Pass {
   const id = gl.createProgram()!
   const head = `#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2DShadow;\nprecision highp sampler2DArray;\n${
     defines.map((d) => `#define ${d}\n`).join('')}`
@@ -221,8 +265,17 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
   if (!made.has(gl)) made.set(gl, new Map())
   made.get(gl)!.set(id, { trouble: () => trouble() ?? (known ? shared() : null), ready })
   return {
+    ask() {},
     use() {
-      const bit = bits.get(gl)
+      const bit = bits.get(gl), join = joins.get(gl)
+      if (join) {
+        join.hush = !known && join.some
+        if (join.hush) {
+          join.missed = true
+          return gl.useProgram(id)
+        }
+        join.some ||= !known
+      }
       if (bit?.some && bit.left < (known ? 1 : weighs(frag))) throw new Enough()
       if (!known) {
         known = true

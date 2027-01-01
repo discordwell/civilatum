@@ -102,7 +102,11 @@ export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof groun
   const crowds = crowd(gl, w.map.lays), brook = was?.brook ?? brooks(gl, w), grove = was?.grove ?? groves(gl, w)
   return {
     ...parts, crowds, brook, grove, w,
-    *load(): Generator<unknown, void, void> { for (const p of [...Object.values(parts), ...(brook ? [brook] : []), ...(grove ? [grove] : [])]) yield* p.load() },
+    /** `indoors`: of the ground there is only its shadow (paint.ts `rest`). Without that the sun had shone into the cellar right through the hill (a stranger, 2027-01-01). */
+    *load(indoors = false): Generator<unknown, void, void> {
+      for (const p of [...Object.values(parts), ...(brook ? [brook] : []), ...(grove ? [grove] : [])]) yield* (p === parts.ground ? parts.ground.load(indoors) : p.load())
+      if (was) yield* parts.ground.fills(w.waters)
+    },
     dispose(ground = true) {
       for (const p of Object.values(parts)) if (ground || (p !== parts.ground && p !== parts.bay)) p.dispose()
       crowds.dispose()
@@ -111,6 +115,11 @@ export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof groun
     },
   }
 }
+
+/** So many families of stuffs there are in a cellar (alp/families.ts has them in this order). */
+const INDOORS = 3
+/** What is not there yet when whoever plays begins indoors, in the order in which it comes: first whatever moves, what the small ones are made of, and the dirt on his wheel; then what is outside. */
+export type Later = 'moves' | 'toys' | 'dirt' | 'sky' | 'dust' | 'land' | 'meadow' | 'above'
 
 export function kit(gl: GL) {
   readyWhole(gl)
@@ -156,10 +165,20 @@ export function kit(gl: GL) {
   return {
     ...parts, flat,
     get holed() { return holed() },
-    /** The stack of strokes, once it is painted. `share`: whoever has time for it says how much of it the page needs (gpu.ts, `piecemeal`). */
-    *load(share?: () => number): Generator<unknown, void, void> {
-      parts.puffs.ready()
-      parts.wire.ready()
+    /** What a first picture is drawn with in which there is only a cellar, the largest first (of the stuffs those of timber, stone and earth, and the rest: a cheese is in none); `mixes`: the last pictures are mixed into it; and what joins it later, one after the other (paint.ts `opens`), with what each needs. */
+    indoors(set: Programs, mixes: boolean): readonly Pass[] {
+      const film = mixes && set.halves ? [set.halves.lights, set.halves.prints] : [set.film]
+      return [set.copy, ...(set.families?.slice(0, INDOORS) ?? [set.still]), set.him, set.skin, ...film, ...parts.lens.passes(), flat.still, flat.copy, flat.live, flat.land, parts.skin.dark, parts.troupe.dark]
+    },
+    later(set: Programs): readonly (readonly [part: Later, needs: readonly Pass[]])[] {
+      return [['moves', [set.live]], ['toys', [set.toy]], ['dirt', set.stuck ? [set.stuck] : []], ['sky', [set.sky]], ['dust', set.motes ? [set.motes] : []], ['land', [set.land, set.water]], ['meadow', [parts.cover.still, parts.cover.copy, ...(set.families?.slice(INDOORS) ?? [])]], ['above', Object.values(set.above ?? {})]]
+    },
+    /** The stack of strokes, once it is painted. `share`: whoever has time for it says how much of it the page needs (gpu.ts, `piecemeal`). `alp`: without what only the island has, its cotton wool and the black room under it. */
+    *load(share?: () => number, alp = false): Generator<unknown, void, void> {
+      if (!alp) {
+        parts.puffs.ready()
+        parts.wire.ready()
+      }
       yield* parts.skin.load()
       yield* parts.troupe.load()
       while (!tiles) {
@@ -180,7 +199,7 @@ export function kit(gl: GL) {
     /** The clouds that stand in the sky of everything but the alp, which has a sea of them. */
     wool(): WebGLTexture {
       spinning ??= clouds(gl)
-      if (!wool) for (const _ of this.load());
+      if (!wool) for (const _ of this.load(undefined, true));
       return wool!
     },
     /** What only the alp has (draw/alp/), made when somebody first asks for it. */
@@ -202,7 +221,7 @@ export function kit(gl: GL) {
       return next.value
     },
     tiles() {
-      for (const _ of this.load());
+      for (const _ of this.load(undefined, true));
       return tiles
     },
     style(id: Style, cut = false): Programs {

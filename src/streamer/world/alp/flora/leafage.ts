@@ -4,7 +4,7 @@ type P3 = readonly [x: number, y: number, z: number]
 type RGB = readonly [r: number, g: number, b: number]
 
 /** What a part is made of: the shader takes it from here (draw/alp/bloom.ts). */
-export const PART = { stalk: 0, petal: 1, leaf: 2, heart: 3, hair: 4, seed: 5 } as const
+export const PART = { stalk: 0, petal: 1, leaf: 2, heart: 3, hair: 4, seed: 5, trumpet: 6 } as const
 export type Part = keyof typeof PART
 /**
  * A corner: where it is from the axis of its stalk (y along that), and how far up the stalk that is (0 to 1; 2: it belongs to the head on top, which looks where the plant wants it to look), which way it faces, what it is made of, its colour, how much light goes

@@ -1,3 +1,4 @@
+import { heightAt } from '../../solid'
 import { floorNo } from '../../solid/floors'
 import { clamp, hash, mix, rise } from '../../land/noise'
 import type { World } from '../../types'
@@ -100,19 +101,24 @@ export function* flora(w: World): Generator<void, Flora, void> {
   const says = [...w.map.places].sort((a, b) => +!!a.rx - +!!b.rx).flatMap((p) => p.flora ?? []).sort((a, b) => +!!a.last - +!!b.last)
   for (const said of says) if (!said.one && !said.field && !said.drift) {
     const on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell))), [x0, z0, x1, z1] = reach(said)
-    for (let j = on(z0); j <= on(z1); j++) for (let i = on(x0); i <= on(x1); i++) {
-      const u = holds(said, i * cell - half, j * cell - half), o = (j * side + i) * 4
-      if (!u) continue
-      const to = (at: number, v: number): void => { layers[at] = Math.round(mix(layers[at]!, byte(v), u)) }
-      // A path stays a path.
-      const free = rise(0.2, 1.6, land.road?.[j * side + i] ?? 24)
-      if (said.grass !== undefined) to(o, (said.grass > 1.2 ? mix(0.6, said.grass * (0.86 + 0.28 * at(i * cell, j * cell, 11, 2)), free) : said.grass) / MOST)
-      if (said.thick !== undefined) to(o + 1, said.thick * rise(-3, -0.6, land.road?.[j * side + i] ?? 24))
-      if (said.damp !== undefined) to(o + 2, said.damp)
-      if (said.flowers !== undefined) blooms[j * side + i] = Math.round(mix(blooms[j * side + i]!, byte(said.flowers), u))
-      if (u < 0.5) continue
-      if (said.own) owns[j * side + i] = FLOWERS.indexOf(said.own)
-      if (said.closes) closes[j * side + i] = 1
+    const own = said.by?.((x, z) => heightAt(land, x, z))
+    for (let j = on(z0); j <= on(z1); j++) {
+      // (Whoever works it out for each point takes his time over it.)
+      if (own && j % 4 === 3) yield
+      for (let i = on(x0); i <= on(x1); i++) {
+        const u = own ? own(i * cell - half, j * cell - half) : holds(said, i * cell - half, j * cell - half), o = (j * side + i) * 4
+        if (!u) continue
+        const to = (at: number, v: number): void => { layers[at] = Math.round(mix(layers[at]!, byte(v), u)) }
+        // A path stays a path.
+        const free = rise(0.2, 1.6, land.road?.[j * side + i] ?? 24)
+        if (said.grass !== undefined) to(o, (said.grass > 1.2 ? mix(0.6, said.grass * (0.86 + 0.28 * at(i * cell, j * cell, 11, 2)), free) : said.grass) / MOST)
+        if (said.thick !== undefined) to(o + 1, said.thick * rise(-3, -0.6, land.road?.[j * side + i] ?? 24))
+        if (said.damp !== undefined) to(o + 2, said.damp)
+        if (said.flowers !== undefined) blooms[j * side + i] = Math.round(mix(blooms[j * side + i]!, byte(said.flowers), u))
+        if (u < 0.5) continue
+        if (said.own) owns[j * side + i] = FLOWERS.indexOf(said.own)
+        if (said.closes) closes[j * side + i] = 1
+      }
     }
     yield
   }
