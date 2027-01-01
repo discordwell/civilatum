@@ -765,7 +765,7 @@ It has an air, voices, grounds, bells and a band of its own; of the island's sou
 
 ## What grows on the alp (`alp/flora/`, `draw/alp/`)
 
-The meadow of the finished game, blade by blade: turf, stands of high grass, seven flowers, six that stand in the high grass, clover, forget-me-not, small ears, dark tufts and moss. (Stones and leaves of last year are no plants: below, "What lies about".) Nobody keeps a list of it but what is said here.
+The meadow of the finished game, blade by blade: turf, stands of high grass, seven flowers, six that stand in the high grass, clover, forget-me-not, small ears and dark tufts. (Stones and leaves of last year are no plants: below, "What lies about".) Nobody keeps a list of it but what is said here.
 
 **Abundance with order** (the owner and an art director, 2027-01-01: a dozen kinds of flowers all over the land had been a dozen things to look at, and none of them was he; small drifts everywhere were a golf course). `fields.ts` lays them, `plants.ts` has their shapes:
 - **A field of one colour is one thing to look at**, not two hundred. Each place has one that one remembers it by: bells all along the rim and round Greg, daisies over the slope between tree and hut, buttercups on both banks of the brook, poppies where the yard ends, gentians where the snow has just gone. What is in no field does not flower; garden, hens, hut and wood have their flowers in what they build.
@@ -854,7 +854,7 @@ Those that somebody has directed, each one idea: `tower achoo publish dad judges
 - **How hard it is:** a slope across, cobbles (`stone`), a way of 0.9 m, a `wire` with `keen` 0.5 (hardly), 0.75 (one has to do something), 1 (one in ten beginners). Up to 28 degrees he climbs, up to 62 he rolls, above that it is a wall; a step of 0.38 m is a kerb.
 - **After you have built something solid:** `ride.check.ts jolts 60 island` (somebody presses anything for an hour: where does he stick, shake, sink in?) and `ride.check.ts ways 6 island` (people on every road, falls a minute). In 5 s each, `node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/...`.
 
-- **What is low has its plainest net early** (`NEARER` in `meadow.ts`: from six and a half metres on, and he is eight from the lens). What would be a flat piece of paper in that one says `fine` and `gone` in its line: so many times as far its finer nets reach, and so much sooner it is not there at all (forget-me-not, moss).
+- **What is low has its plainest net early** (`NEARER` in `meadow.ts`: from six and a half metres on, and he is eight from the lens). What would be a flat piece of paper in that one says `fine` and `gone` in its line: so many times as far its finer nets reach, and so much sooner it is not there at all (forget-me-not). A cushion of moss has none that is not a smooth green lens, and is gone: stones and ground have moss of their own.
 
 ## What lies about (`alp/places/alp/lying.ts`)
 

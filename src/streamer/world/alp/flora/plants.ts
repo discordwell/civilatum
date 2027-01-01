@@ -271,7 +271,7 @@ const HEADS: Record<Flower, (p: Plant, near: Near, soon?: boolean) => void> = {
 }
 
 /** Grasses in ear, and what grows in the turf. */
-export const OTHERS = ['panicle', 'timothy', 'quaking', 'straw', 'sorrel', 'oxeye', 'trefoil', 'forgetmenot', 'wisp', 'tuft', 'moss'] as const
+export const OTHERS = ['panicle', 'timothy', 'quaking', 'straw', 'sorrel', 'oxeye', 'trefoil', 'forgetmenot', 'wisp', 'tuft'] as const
 export type Other = (typeof OTHERS)[number]
 const EARS: Record<Other, (p: Plant, near: Near, soon?: boolean) => void> = {
   // Meadow grass: whorls of threads, and at their ends small spikelets that hang.
@@ -393,15 +393,6 @@ const EARS: Record<Other, (p: Plant, near: Near, soon?: boolean) => void> = {
     const roll = dice(53)
     for (let i = 0; i < [20, 13, 6][near]!; i++) leaf(p, near, 0, i * 2.39996 + roll(), 0.72 + 0.3 * roll(), (near === 2 ? 0.06 : 0.026) * (0.8 + 0.5 * roll()), { rise: 0.72 + 0.25 * roll(), hang: 0.3 + 0.35 * roll(), colour: i % 7 === 3 ? [0.58, 0.5, 0.28] : blend([0.24, 0.4, 0.13], [0.31, 0.47, 0.16], roll()) })
   },
-  // A cushion of three humps, close as velvet: short stars that stand so near to one another that one sees no ground between them.
-  moss(p, near) {
-    // The cushion itself lets no light through, only its hairs do: from across the path it had been a green lamp in the turf.
-    const roll = dice(63)
-    for (const [ox, oz, k] of [[0, 0, 1], [0.34, 0.12, 0.68], [-0.2, 0.3, 0.58]].slice(0, near === 2 ? 1 : 3) as [number, number, number][]) {
-      p.sheet((u, v) => { const a = (v * Math.PI) / 2; return [ox + Math.cos(u * Math.PI) * 0.36 * k * Math.cos(a), 0.15 * k * Math.sin(a) - 0.02, oz - Math.sin(u * Math.PI) * 0.32 * k * Math.cos(a)] }, { part: 'stalk', net: [[10, 6, 5][near]!, [3, 2, 1][near]!], colour: (_, v) => blend([0.2, 0.28, 0.085], [0.305, 0.41, 0.125], v), at: 0, thin: 0 })
-      if (near < 2) for (const [x, y, z] of spread(Math.round((near ? 80 : 300) * k), 0, 0.5)) spike(p, [ox + x * 0.35 * k, y * 0.145 * k - 0.02, oz + z * 0.31 * k], [x * 0.6 + (roll() - 0.5) * 0.5, 0.7, z * 0.6 + (roll() - 0.5) * 0.5], (near ? 0.08 : 0.07) * (0.6 + 0.8 * roll()), near ? 0.016 : 0.008, (_, v) => blend([0.3, 0.42, 0.1], [0.5, 0.6, 0.18], v), { part: 'hair', at: 0, along: 1, thin: 0.7 })
-    }
-  },
 }
 
 /** How a kind stands: metres from one to the next where it is densest, how high it is (from, to), how much of the wind it takes, where its head looks (up, to the sun, any way), and how large its head is where it stands far off. */
@@ -412,4 +403,4 @@ export const KINDS: readonly Kind[] = [
   kind('daisy', 0.62, [1.2, 1.9], 0.5, [1, 0.75, 0.5]), kind('clock', 1.9, [2.3, 3.5], 0.22, [1, 0, 0.2]), { ...kind('buttercup', 0.9, [2.5, 4.4], 1, [1, 0.45, 0.5]), fine: 0.8 }, kind('bellflower', 0.92, [2.2, 4.8], 0.9, [1, 0, 0.1]),
   { ...kind('poppy', 1.5, [3.3, 7], 1.1, [1, 0.7, 0.6]), fine: 1.6 }, { ...kind('gentian', 0.54, [0.22, 0.46], 0.15, [1, 0.35, 0.95]), fine: 0.6, gone: 0.3 }, kind('edelweiss', 0.95, [1.1, 1.8], 0.35, [1, 0.5, 0.4]),
 ]
-export const EARED: readonly Kind[] = [other('panicle', 0.72, [5, 9], 1.2), other('timothy', 1.35, [4.6, 7.8], 0.9), other('quaking', 1.5, [3, 5], 1.2), other('straw', 3, [4, 7], 0.8), { ...other('sorrel', 1.3, [5.5, 8.5], 0.9), groups: true }, { ...other('oxeye', 1.15, [5, 7.6], 1), looks: [1, 0.8, 0.5], groups: true }, { ...other('trefoil', 0.5, [1, 1], 0), groups: true }, { ...other('forgetmenot', 1.8, [1, 1], 0), groups: true, fine: 2.2, gone: 0.45 }, other('wisp', 1.5, [1, 1], 0), other('tuft', 1.9, [1, 1], 0), { ...other('moss', 2.1, [1, 1], 0), fine: 2, gone: 0.45 }]
+export const EARED: readonly Kind[] = [other('panicle', 0.72, [5, 9], 1.2), other('timothy', 1.35, [4.6, 7.8], 0.9), other('quaking', 1.5, [3, 5], 1.2), other('straw', 3, [4, 7], 0.8), { ...other('sorrel', 1.3, [5.5, 8.5], 0.9), groups: true }, { ...other('oxeye', 1.15, [5, 7.6], 1), looks: [1, 0.8, 0.5], groups: true }, { ...other('trefoil', 0.5, [1, 1], 0), groups: true }, { ...other('forgetmenot', 1.8, [1, 1], 0), groups: true, fine: 2.2, gone: 0.45 }, other('wisp', 1.5, [1, 1], 0), other('tuft', 1.9, [1, 1], 0)]
