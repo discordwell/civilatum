@@ -56,7 +56,7 @@ void main(){
   if(gnat){ seen=swarm.w*(1.-discNight.w)*(.16+.84*lit)*(.3+.7*to*to)*step(.6,far); size=.045+.02*s.x; }
 #endif
   // And none is smaller than a pixel and a half: it is weaker instead.
-  float least=1.5*sizes.z*far;
+  float least=1.5*DRAWN*far;
   seen*=min(1.,size*size/(least*least)); size=max(size,least);
   // At night some of them are glow-worms.
   float worm=discNight.w*step(.93,s.y)*smoothstep(.2,.9,sin(time*(.6+s.x)+r.z*9.));

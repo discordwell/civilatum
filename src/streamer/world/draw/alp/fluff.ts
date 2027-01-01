@@ -7,11 +7,13 @@ import { STEMMED } from './bloom'
 /** Parachutes on a clock seen from close by and from across the path; and how many seconds they fly. */
 export const FLUFFS = [118, 54] as const
 export const FLIES = 13
+/** So many of one clock are seen for as long as that. */
+const STAY = 5
 
 export const FLUFF_VERTEX = `
 layout(location=0) in vec4 pos;    // of one parachute, its seed at the origin and its crown up: and what it is, 0 the seed, 1 its thread, 2 a hair
 layout(location=4) in vec4 plant;  // the clock (alp/flora/stands.ts)
-layout(location=5) in vec4 burst;  // which way he went, metres a second; seconds since then, less than nothing: it stands there
+layout(location=5) in vec4 burst;  // which way he went, metres a second; seconds since then, less than nothing: it stands there; 1: it is one of many (places/meadow/storm.ts)
 uniform vec4 stands;  // how high, from and to; how limp; how many parachutes there are
 ${PLACED}
 ${STEMMED}
@@ -27,11 +29,12 @@ void main(){
   if(g.x>2.) tall=max(tall,min(g.x*mix(.9,1.12,k.w),tall*2.));
   vec3 seen=age<0.?sight(at):vec3(0.);
   // None of them right before the lens, as with their stalks (bloom.ts).
-  if(age<0.) size*=mix(.12,1.,smoothstep(.8,1.5+.22*tall,d));
+  if(age<0.) size*=mix(.12,1.,smoothstep(2.2,4.2+.3*tall,d));
   tall*=age<0.?size*mix(1.,.24,seen.z):1.;
   vec2 way;
-  vec3 T;
-  vec3 head=vec3(at.x,y-.02,at.y)+stemmed(at,r,k,tall,stands.z,1.,age<0.?stirred(at):vec4(0.),seen,way,T);
+  vec3 T, foot_=vec3(at.x,y-.02,at.y), head=stemmed(at,r,k,tall,stands.z,1.,age<0.?stirred(at):vec4(0.),seen,way,T);
+  if(age<0.) head*=bows(at,y,head);
+  head+=foot_;
   // Where on the ball it sits.
   float i=float(gl_InstanceID%int(stands.w)), n=stands.w, h=1.-2.*(i+.5)/n*.93, a=i*2.39996+r.x*6.28;
   vec3 out_=vec3(cos(a)*sqrt(max(1.-h*h,0.)),h,sin(a)*sqrt(max(1.-h*h,0.)));
@@ -53,6 +56,11 @@ void main(){
     axis=mix(out_,vec3(sin(w1)*.34,1.,cos(w1*.9)*.34),smoothstep(0.,.9,t));
     gone=1.-smoothstep(${FLIES - 3}.,${FLIES}.,age+q.y*2.);
     grows*=mix(1.,1.45,smoothstep(0.,1.2,t));
+    // A hundred at once for the moment in which he rolls through; then ${STAY} of them go up into the light, and the others are gone.
+    if(burst.w<.5&&i>${STAY}.-.5) gone*=1.-smoothstep(.7,1.9,age+q.y*.5);
+    // And none hangs nearer to the lens than he is; in the storm, none right before it.
+    float off_=length(P-eye);
+    gone*=burst.w<.5&&heart.w>.5?smoothstep(.8,1.05,off_/max(length(heart.xyz-eye),.1)):smoothstep(2.5,5.,off_);
     if(gone<=0.) { none(); return; }
   }
   axis/=max(length(axis),.05);
@@ -82,7 +90,7 @@ void main(){
   vec3 c=m<.5?lin(vec3(.42,.33,.2)):m<1.2?lin(vec3(.72,.68,.55)):lin(vec3(.86,.86,.84));
   // Silk: the light goes along it and through it, and against the sun it burns.
   vec3 lit=c*(glow*S_g*(m<.5?.4:.34+2.1*i2*i2)+shade*.85);
-  color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
+  color=vec4(packed(hazy(lit,far,way,P.y)),SWAYS);
 }`
 
 /** One parachute: a seed, a thread, a crown of hairs. */

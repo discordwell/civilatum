@@ -64,6 +64,10 @@ const vec3 GREY3=vec3(.3,.59,.11);
 #else
 #define SOLID 1.
 #endif
+// And what goes with the wind or runs downhill: nobody knows where a point of that was in the picture before (steady.ts).
+#define SWAYS .667
+// And what flits is somewhere else in every picture, a drop, a spark: of that only the newest counts. (Nobody but that and his thinnest hairs writes so little.)
+#define FLITS .3334
 ${LIGHT}
 ${HEAVEN}
 /** Half way between the sun and the eye, for a shine. Whoever looks straight into the sun has the two against each other, and nothing is half way. */
@@ -86,7 +90,7 @@ float tap(highp sampler2DShadow map, vec3 uv, float texel){
 }
 #ifdef FRAGMENT
 /** A number for each pixel, as even as can be over any few of them. */
-float grainy(){ return fract(52.9829189*fract(dot(gl_FragCoord.xy+again.x,vec2(.06711056,.00583715)))); }
+float grainy(){ return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+again.x); }
 /** In four steps, for a pixel has four samples, and never between two of them: that would be dots. Where it has one (partly) as it is. */
 float fourth(float much){ return again.z>.5?much:floor(much*4.+.5)*.25; }
 /** What is there only so much: some of a pixel's samples have it; or, where it has one and the pictures are mixed (steady.ts), some of the pictures. */
@@ -104,13 +108,19 @@ float softly(vec3 uv, vec3 n){
   if(film.y<1.5) return tap(nearShade,uv-vec3(0.,0.,.00012),1./${float(SHARP.texels)});
   // The four pixels that are shaded together look a quarter of a step apart, and in the end each gets what all four have seen (sunbeam).
   ivec2 four=ivec2(gl_FragCoord.xy)&1;
-  float turn=(fract(52.9829189*fract(dot(floor(gl_FragCoord.xy*.5),vec2(.06711056,.00583715))))+float(four.x+2*four.y)*.25+again.y)*6.2832;
+  float turn=(fract(52.9829189*fract(dot(floor(gl_FragCoord.xy*.5),vec2(.06711056,.00583715))))+float(four.x+2*four.y)*.25+again.x)*6.2832;
   vec2 cs=vec2(cos(turn),sin(turn));
   mat2 spin=mat2(cs.x,cs.y,-cs.y,cs.x);
   float sum=0., n_=0.;
   const float WIDE=${float(0.2 / (2 * SHARP.half))};
-  for(int i=0;i<8;i++){
-    vec2 o=spin*DISC[i*2+1]*WIDE;
+  // Where the pictures are mixed (steady.ts) each looks another way, and a third of the looks do.
+#if AS_ALP
+  bool mixes=again.z>.5;
+#else
+  const bool mixes=false;
+#endif
+  for(int i=0;i<(mixes?4:8);i++){
+    vec2 o=spin*DISC[mixes?i*4+1:i*2+1]*WIDE;
     float d=textureLod(nearDeep,uv.xy+o,0.).r;
     if(d<uv.z+dot(tilt,o)-.0004){ sum+=d; n_+=1.; }
   }
@@ -121,12 +131,13 @@ float softly(vec3 uv, vec3 n){
   if(n_==0.) return plain;
   float wide=clamp(gap*.024,.018,.17)/${float(2 * SHARP.half)};
   float lit=0.;
-  for(int i=0;i<16;i++){
-    vec2 o=spin*DISC[i]*wide*1.1;
+  int many=mixes?6:16;
+  for(int i=0;i<many;i++){
+    vec2 o=spin*DISC[mixes?i*3:i]*wide*1.1;
     lit+=texture(nearShade,vec3(uv.xy+o,uv.z+dot(tilt,o)-.00014));
   }
   // What only one or two of them have seen is thin, like his tail: that stays a clear line.
-  return mix(plain,lit/16.,smoothstep(.5,3.5,n_));
+  return mix(plain,lit/float(many),smoothstep(.5,3.5,mixes?n_*2.:n_));
 }
 #else
 float softly(vec3 uv, vec3 n){ return texture(nearShade,uv); }

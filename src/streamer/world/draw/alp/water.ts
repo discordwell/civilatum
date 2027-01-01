@@ -238,7 +238,7 @@ void main(){
   // Where it is no deeper than a leaf it is only wet.
   if(plain<.5) c=mix(min(unpacked(texture(behind,here).rgb),vec3(8.))*.8,c,smoothstep(0.,.05,thick));
   c=hazy(c,far,way,P.y);
-  color=vec4(packed(c),plain>.5?alpha:SOLID);
+  color=vec4(packed(c),plain>.5?alpha:SWAYS);
 }`
 
 /** A sheet of water in the air (Stream.leaps). u: across, 0 to 1; s: seconds since it left, 0 to 1 of all of them. */
@@ -346,14 +346,14 @@ void main(){
   vec3 p=o+v*t-vec3(0.,7.25*t*t*(1.-what.w),0.), go=(v-vec3(0.,14.5*t,0.))*(1.-what.w);
   int i=int(nth+.5);
   q=vec2(i&1,i>>1)*2.-1.;
-  float far=max(dot(p-eye,cross(up,right)),.1), least=sizes.z*far*.75, big=max(what.x*(.7+.6*d.w),least);
+  float far=max(dot(p-eye,cross(up,right)),.1), least=DRAWN*far*.75, big=max(what.x*(.7+.6*d.w),least);
   // As long as the way it goes while the shutter is open.
   vec3 along=go*.017, side=cross(along,p-eye);
   float l=length(along);
   side=l>1e-4?side/max(length(side),1e-5):right;
   vec3 a=l>big?along:(l>1e-4?along/l:up)*big;
   P=p+a*q.y+side*q.x*big;
-  B=vec4(min(1.,what.x*(.7+.6*d.w)/least)*smoothstep(0.,.05,u)*(1.-smoothstep(.94,1.,u)),(.35+.65*d.y*d.y*1.6)*(1.+what.z),big/max(sizes.z*far,1e-5),smoothstep(1.2,3.,l/big));
+  B=vec4(min(1.,what.x*(.7+.6*d.w)/least)*smoothstep(0.,.05,u)*(1.-smoothstep(.94,1.,u)),(.35+.65*d.y*d.y*1.6)*(1.+what.z),big/max(DRAWN*far,1e-5),smoothstep(1.2,3.,l/big));
   gl_Position=vp*vec4(P,1.);
 }`
 export const DROP = `
@@ -361,6 +361,7 @@ ${AIR}
 in vec2 q;
 in vec3 P;
 flat in vec4 B;
+uniform float flits;   // 1: only the mark that it flits (../steady.ts)
 out vec4 color;
 ${COMMON}
 ${TOLD}
@@ -378,7 +379,8 @@ void main(){
   float small_=1.-smoothstep(1.2,5.,B.z), bead=(1.-smoothstep(.55,1.,r))*mix(.38+.35*rim+.5*glint,.85,small_);
   // As fast as it falls it is no bead but a thread of light, thick in its middle and gone at both ends.
   float thread_=(1.-q.x*q.x)*(1.-q.x*q.x)*(1.-q.y*q.y)*mix(.62,.9,small_), a=mix(bead,thread_,B.w)*B.x*smoothstep(.5,1.6,at_);
-  color=vec4(packed(c),a);
+  if(flits>.5&&a<.1) discard;
+  color=vec4(packed(c),flits>.5?FLITS:a);
 }`
 export const MIST_VERTEX = `
 ${AIR}
@@ -480,5 +482,5 @@ void main(){
   // And light that comes up from the water dances on the underside of whatever is over it, and on what stands beside it in the shade.
   float below_=(1.-smoothstep(-.25,.5,n.y))*smoothstep(.15,.7,up_)*(1.-smoothstep(1.2,reach*2.+2.9,up_))*smoothstep(.36,.8,h.z)*fade;
   if(below_>.01) c+=old*glow*netted(p.xz+vec2(p.y,-p.y)*.55)*below_*(1.-.8*sun)*1.5;
-  color=vec4(packed(c),SOLID);
+  color=vec4(packed(c),SWAYS);
 }`

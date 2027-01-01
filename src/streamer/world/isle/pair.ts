@@ -1,6 +1,7 @@
 import { add, clamp, cross, dot, mix3, Sink, smooth, sub, unit } from '../../deadwatch/ending/mesh'
 import { moves, seen, stands, type Chunk } from '../film/coarse'
 import { towerHigh } from '../ride/hats'
+import { tips } from '../ride/level'
 import { lastSeen, lentOf } from '../ride/lent'
 import { past, sightOf } from '../ride/sight'
 import { waterAt } from '../ride/water'
@@ -175,7 +176,8 @@ export function thereEye(w: World, s: State, own: Eye): Eye | null {
       const a = away + k, large = 1 + she.high, l = far * large + she.half, x = its[0] + Math.cos(a) * l, z = its[2] + Math.sin(a) * l
       // The frog sits in his pond up to his chin: so high over the water then, for from its bed one saw the skin of it from below, and a second frog in the sky (2027-01-01).
       const o: V3 = [x, Math.max(its[1], waterAt(w, x, z, its[1] + large) ?? -Infinity) + up * large * (there.lies ? 1.9 : 1), z]
-      return { o, dear: dear(photo(own, o, he, she, shape), he, she, shape, his, there.looks) + shut(a, there.faces) + up * 0.15 + Math.abs(wrap(a - here)) * 0.07 }
+      const it = photo(own, o, he, she, shape)
+      return { o, dear: dear(it, he, she, shape, his, there.looks) + (w.map.level ? tips(it.eye) : 0) + shut(a, there.faces) + up * 0.15 + Math.abs(wrap(a - here)) * (w.map.level ? 0.9 : 0.07) }
     }))).sort((a, b) => a.dear - b.dear).slice(0, LOOKS)
     return me.o && kept()
   }

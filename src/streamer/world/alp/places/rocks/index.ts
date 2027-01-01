@@ -1,5 +1,5 @@
 import type { Place, Site } from '../../../types'
-import { drift, nothing, type Sown } from '../../flora/sown'
+import { nothing, type Sown } from '../../flora/sown'
 import { lies } from '../../../draw/alp/worn'
 import { mix, rise } from '../../../land/noise'
 import { eagle } from './eagle'
@@ -23,11 +23,7 @@ const SNOW = { at: [167, -312], size: [112, 58], flowers: 0 } as const, beside =
 const dug = (x: number, z: number, r: number): readonly Sown[] => [{ at: [x, z], size: r + 3.4, soft: 1.6, grass: 0.24, damp: 1, flowers: 0 }, { at: [x, z], size: r + 1.6, soft: 3, thick: 0 }]
 const FLORA: readonly Sown[] = [
   // Turf like fur: nobody lets anything grow high up here, neither the wind nor the marmots.
-  { at: [158, -298], size: [126, 72], soft: 9, grass: 0.5, thick: 1, damp: 0.42, flowers: { daisy: 0, clover: 0.1, dandelion: 0, clock: 0, buttercup: 0.05, bellflower: 0.12, yarrow: 0, plantain: 0, poppy: 0, cornflower: 0, sorrel: 0, aster: 0.1 } },
-  { at: [158, -298], size: [124, 70], flowers: { gentian: 0.1, edelweiss: 0.05, campion: 0.12, houseleek: 0.02 } },
-  drift('gentian', 92, -266, 11, 0.9), drift('gentian', 131, -284, 9, 0.8), drift('gentian', 216, -309, 9, 0.8), drift('gentian', 246, -285, 8, 0.7), drift('gentian', 160, -302, 8, 0.6),
-  drift('edelweiss', 129, -272, 8, 0.8), drift('edelweiss', 250, -262, 9, 0.8), drift('edelweiss', 101, -292, 5, 0.6), drift('edelweiss', 232, -314, 7, 0.6),
-  drift('campion', 118, -279, 8, 0.6), drift('campion', 222, -302, 9, 0.6), drift('campion', 262, -262, 7, 0.7), drift('houseleek', 152, -280, 7, 0.4), drift('houseleek', 240, -270, 8, 0.4),
+  { at: [158, -298], size: [126, 72], soft: 9, grass: 0.5, thick: 1, damp: 0.42, own: 'gentian', flowers: 0.8 },
   { ...SNOW, grass: 0.24, damp: 1, by: beside((off) => 1 - rise(3.4, 5.4, off)) }, { ...SNOW, thick: 0, by: beside((off) => 1 - rise(0.4, 4, off)) },
   { at: [0, 0], along: RILL, size: 2.4, soft: 1.8, grass: 0.24, damp: 1 },
   // Under the roof over the path it is as dark as in a cellar.

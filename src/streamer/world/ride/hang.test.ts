@@ -4,6 +4,8 @@ import { buildNow } from '../land/build'
 import type { Input, MapDef, State, V3, Wheel } from '../types'
 import { stick } from '../isle/pocket/rules'
 import { create, step } from './engine'
+import { eyeOf } from './eye'
+import { beginFall } from './fall'
 import { park } from './park'
 
 // A run is its seed and its keys, also while he hangs by his paws; and nobody is left hanging there, whatever becomes of him.
@@ -72,4 +74,17 @@ it('hanging over an edge: a car stands there, and one looks at him from its othe
   }
   const [a, b] = [seen(), seen(seen()[0])]
   expect(Math.hypot(a[0] - b[0], a[2] - b[2])).toBeGreaterThan(3)
+})
+
+// Whoever fell and was hanging from an edge a moment later had stopped the picture (somebody who tried to break the eye of the alp, 2027-01-01).
+it('hanging over an edge right after a fall: the eye goes to him, and nothing breaks', () => {
+  const s = tips()
+  beginFall(w, s, 'tip')
+  for (let i = 0; i < 30; i++) { step(w, s, {}); eyeOf(w, s) }
+  s.fall = null
+  Object.assign(s.ride, tips().ride)
+  let far = Infinity
+  for (let i = 0; i < 200 && !(s.hang && far < 5); i++) { step(w, s, { drive: 1 }); const e = eyeOf(w, s); if (s.hang) far = Math.hypot(...e.at.map((v, k) => v - s.hang!.seen[k]!)) }
+  expect(s.hang).toBeTruthy()
+  expect(far).toBeLessThan(5)
 })

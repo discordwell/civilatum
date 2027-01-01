@@ -89,7 +89,10 @@ export function welcomes(site: Site): void {
         const home = me[a.id] || t < T.twig ? null : goalOf(w, a.lift, s), eye = t < FEAST ? lastSeen(s)?.at : undefined
         if (!home) continue
         const from = eye ? angle(home, eye) : a.id.charCodeAt(0) * 2.4
-        me[a.id] = [from, from + (Math.sin(angle(home, s.ride.at) - from) > 0 ? -2.4 : 2.4)]
+        const side = Math.sin(angle(home, s.ride.at) - from) > 0 ? -1 : 1
+        // Where nothing stands and one sees it from there: in the garden it had come up in the basket.
+        const free = (twig: number): boolean => { const { foot, over } = doorOf(w, a, home, twig); return [foot, over].every(([x, , z]) => (w.solid.under(x, home[1] + 14, z)?.y ?? 99) < home[1] + 1.4) && !w.solid.touch(over, 0.8).length && (!eye || !w.solid.ray(eye, over)) }
+        me[a.id] = [from, from + side * ([2.4, 2.8, 2, 3.14, -2.8, -2.4, -2, 1.6].find((k) => free(from + side * k)) ?? 2.4)]
       }
     },
     // The sun is on the two of them.
@@ -103,7 +106,7 @@ export function welcomes(site: Site): void {
         if (!his || !home || Math.hypot(home[0] - shot.at[0], home[2] - shot.at[2]) > 130) continue
         const [from, turn] = his, door = doorOf(w, a, home, turn), end = t > T.rests ? rests(sink, w, s, a, home, from, door) : grows(sink, w, a, home, from, door, t, s.tick / 60)
         if (end && want && t > T.hangs) {
-          const r = 0.52, fell = 1 - Math.exp(-(t - T.hangs) * 6), now = s.tick / 60, seed = a.id.length, spin = 0.45 * Math.sin(now * 0.7 + seed) + 0.2 * Math.sin(now * 1.3 + seed * 2) + 5 * Math.exp(-(t - T.hangs) * 2.2), f: Frame = turned([end[0], end[1] - 0.25 - (r + 0.5) * fell, end[2]], from + Math.PI / 2 + spin, 0, 0.06 * Math.sin(now * 1.9 + seed))
+          const r = 0.52, fell = 1 - Math.exp(-(t - T.hangs) * 6), now = s.tick / 60, seed = a.id.length, spin = 0.45 * Math.sin(now * 0.7 + seed) + 0.2 * Math.sin(now * 1.3 + seed * 2) + 2 * Math.PI * Math.exp(-(t - T.hangs) * 4), f: Frame = turned([end[0], end[1] - 0.25 - (r + 0.5) * fell, end[2]], from + Math.PI / 2 + spin, 0, 0.06 * Math.sin(now * 1.9 + seed))
           slice(sink, f, want, r)
           string(sink, end, end, f, r)
         }

@@ -162,14 +162,16 @@ const SLUG: Prop = { id: 'garden.slug', seen: 80, draw: (s) => {
 } }
 const WORM: Prop = { id: 'garden.worm', seen: 60, draw: (s) => stalk(s, [[-1.7, -0.3, 0.2], [-1.3, 0.12, 0.1], [-0.6, 0.13, -0.35], [0.1, 0.12, 0.2], [0.8, 0.13, 0.3], [1.3, 0.2, -0.15], [1.7, 0.34, -0.4]], (u) => 0.1 + 0.035 * Math.exp(-(((u - 0.68) / 0.07) ** 2)) - 0.06 * rise(0.86, 1, u), (u) => mix3([0.55, 0.3, 0.25], [0.66, 0.42, 0.35], Math.exp(-(((u - 0.68) / 0.08) ** 2))), { round: 9, bits: 6, kind: 'root', blunt: true, sway: (u) => 0.22 * rise(0.5, 1, u) }) }
 
+/** Where the snail wants to be; the turf is low there (alp/game.ts). */
+export const SNAIL_HOME = on(-49.5, -5.6)
 export function small(site: Site): void {
   for (const a of [dew, sunflowers, mole]) site.actor(a as Actor<unknown>)
   // They lie where they have rolled to: on the straw, and three on the path.
   for (const [i, [s, t]] of ([[10, -7.4], [13.2, -7.9], [16.5, -6.9], [19, -8.6], [24.4, -7.2], [29, -8], [34.6, -7.4], [21.6, -0.8], [22.4, -1.9], [23.2, -0.7]] as const).entries()) { const [x, z] = on(s, t), k = LOOSE[i % 3]!, y = Math.max(site.land(x, z), Math.abs(t - path(s)) > 4 ? ground(s, t) : -99); site.loose(k, x, z, { y: y + k.half[0] + 0.02, abs: true, yaw: i * 1.7, tilt: [1.2 + 0.3 * i, 0.4] }) }
   { const [x, y, z] = put(-33.4, -8.2, 2.35); site.put(SLUG, x, z, { y, abs: true, yaw: 2.2, tilt: [0.1, 0.16] }) }
   { const [x, y, z] = put(-30.6, 5.6, 0.02); site.put(WORM, x, z, { y, abs: true, yaw: 0.9 }) }
-  // The snail wants to come here (alp/folk): the best head of all, by the path, in the sun.
-  site.spot('snail.home', ...on(-40, -7.6), AHEAD)
+  // The snail wants to come here (alp/folk): before the best bed of all, by the gate, in the sun. Between the heads one saw nothing but her when she came home, and him behind her or in a salad; here they stand side by side, from wherever he comes (2027-01-01).
+  site.spot('snail.home', ...SNAIL_HOME, AHEAD)
 }
 /** For whoever looks at them one by one. */
 export const SHAPES = { HILL, MOLE, SLUG, WORM } as const
