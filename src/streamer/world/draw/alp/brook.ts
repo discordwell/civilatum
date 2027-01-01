@@ -231,6 +231,17 @@ export function brooks(gl: GL, w: World) {
       }
       flies(p.leap, leaps.n, leaps.vao, false)
       flies(p.drop, plain ? Math.ceil(drops.n / 3) : drops.n, drops.vao, true)
+      if (!plain) {
+        // Where they are is another place in every picture: that is said after them.
+        gl.colorMask(false, false, false, true)
+        gl.disable(gl.BLEND)
+        p.drop.use()
+        gl.uniform1f(p.drop.at('flits'), 1)
+        flies(p.drop, drops.n, drops.vao, true)
+        gl.uniform1f(p.drop.at('flits'), 0)
+        gl.enable(gl.BLEND)
+        gl.colorMask(true, true, true, false)
+      }
       flies(p.mist, plain ? Math.ceil(mists.n / 2) : mists.n, mists.vao, true)
       gl.colorMask(true, true, true, true)
       gl.bindVertexArray(null)

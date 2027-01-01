@@ -330,12 +330,16 @@ void grown(){
   lit+=lamplight(l,P,n)+lamped(l,P,n);
   lit*=underHim(P);
   float cover=1.;
-#ifdef COPY
+#if defined(COPY) && !OF
   float gone_now=max(gone_,atLens(P));
   if(gone_now>0.){
     if(film.y<.5){ if(gone_now>.5) discard; }
-    else { cover=floor((1.-gone_now)*4.+.5)*.25; if(cover<=0.) discard; }
+    else { cover=fourth(1.-gone_now); if(cover<=0.) discard; }
   }
 #endif
-  color=vec4(packed(hazy(lit,far,way,P.y)),cover);
+#if OF
+  color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
+#else
+  color=vec4(packed(hazy(lit,far,way,P.y)),partly(cover));
+#endif
 }`

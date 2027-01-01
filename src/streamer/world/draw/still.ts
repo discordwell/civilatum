@@ -3,10 +3,12 @@
 import { FLOATS, Sink, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import { room, ROOM } from '../ride/careye'
 import { STRIDE } from '../land/blocks'
-import type { Block, Copies, LooseKind, MapDef, Quat, State, World } from '../types'
+import { ALP } from '../alp/stuff'
+import { STUFF, type Block, type Copies, type LooseKind, type MapDef, type Quat, type State, type World } from '../types'
 import { familyOf, NO_COPY, REST } from './alp/families'
 import { sees, seesBox, type Planes } from './eye'
-import { corners, grid, openTexture, pack, PACKED, welded, type GL, type Pass } from './gpu'
+import type { Begin } from './goes'
+import { bindTexture, corners, grid, openTexture, pack, PACKED, welded, type GL, type Pass } from './gpu'
 import { lean, sparse } from './lean'
 import { MOST_PLACES } from './light'
 import { joined, placed, type Writing } from './reading'
@@ -20,7 +22,7 @@ export const SEEN = 95
 /** How much of everything a picture wants: its plain versions so much nearer, and things only up to such a part of the way at which they are still seen. `grain`: corners closer together
  * than so many metres are one for it, and than so many for each metre they are away. `blurs`: from so many metres on it is out of focus, and the plain ones will do from half as far.
  * `leaner`: for a weaker machine on the alp: 1 to 3. Then copies have such grains too, there is a coarser one for what is very far, and all of them are made at once and not when there is time for it. */
-export interface Much { plain: number; seen: number; grain?: readonly [metres: number, each: number]; blurs?: number; leaner?: number }
+export interface Much { plain: number; seen: number; grain?: readonly [metres: number, each: number]; blurs?: number; leaner?: number; /** A pixel has one sample: what goes thin is there in some of the pictures and not in others (steady.ts). */ holes?: boolean }
 /** Only a part of it: one of so many (turns.ts). */
 export interface Part { i: number; of: number }
 /** As it lies in the shadow round him; and for a shadow far away, for the light from above and what the grass asks, and for a puddle. */
@@ -56,6 +58,8 @@ function set(packed: Uint8Array, d: Float32Array, f: number): Uint8Array {
 const AT_ONCE = 4
 /** Such a part of its surface a thing has to keep: of wire netting whose corners become one there is soon only a fifth, and what is left is torn. */
 const LEFT = 0.8
+/** Whoever lies farther than so many metres from where he lay has not gone there; and smaller than so many points nobody asks. */
+const LEAPS = 3, LEAST = 2.5
 /** Square metres of triangles, STRIDE numbers a corner. */
 function surface(at: Float32Array): number {
   let all = 0
@@ -100,6 +104,8 @@ function byFamily(data: Uint8Array): readonly [data: Uint8Array, from: Uint32Arr
   return [out, from]
 }
 
+/** What goes thin right before the lens (shade.ts, atLens): from so much of the way to him on. */
+const LEAFY: ReadonlySet<number> = new Set<number>([STUFF.leaves, STUFF.cloth, ALP.grown]), LENS = 0.85
 /** Of so many corners of triangles one is left, at the most, where each lies on the card once (welded): on the alp it is 0.3. What has more of them gets a shelf of its own. */
 const ONES = 0.45
 /** Corners and the triangles they make, behind those that lie on that shelf already. Its `vao` is the one that is bound. */
@@ -258,7 +264,7 @@ const ROW = 256
 
 /** A net of fewer corners: where it lies, and where in it each family begins. */
 interface Leaner { vao: WebGLVertexArrayObject; first: number; n: number; from: Uint32Array | null }
-interface Kind { prop: Copies['prop']; /** For each of its shapes, and each of FINER; null: that would leave most of it. Nothing yet: nobody has asked. */ leaner: (Leaner | null)[][] | null; /** The same for each of its copies where it stands, if there are only a few of them; before those as it is, if it is small. */ once: (Leaner | null)[][][] | null; airy: boolean; hangs: boolean; whose: Whose; shapes: Shape[]; /** Where in each of its shapes each family begins; null: it is in no such order. */ each: (Uint32Array | null)[]; from: number; n: number; r: number; middle: number; box: Shaped['box']; says: Writing[]; seen: number; stands: Stand[] }
+interface Kind { prop: Copies['prop']; /** For each of its shapes, and each of FINER; null: that would leave most of it. Nothing yet: nobody has asked. */ leaner: (Leaner | null)[][] | null; /** The same for each of its copies where it stands, if there are only a few of them; before those as it is, if it is small. */ once: (Leaner | null)[][][] | null; airy: boolean; hangs: boolean; whose: Whose; shapes: Shape[]; /** Where in each of its shapes each family begins; null: it is in no such order. */ each: (Uint32Array | null)[]; /** Whether something of it goes thin before the lens. */ leafy: boolean; from: number; n: number; r: number; middle: number; box: Shaped['box']; says: Writing[]; seen: number; stands: Stand[] }
 /** Copies side by side, asked together whether anybody sees them: numbers `from` to `to`, the ball round all of them, and the largest one's size. */
 interface Stand { from: number; to: number; x: number; y: number; z: number; r: number; largest: number }
 /** Metres of a square in which they are asked together, and how many at the most. */
@@ -288,6 +294,8 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
   const chosen = new Uint32Array(Math.max(1, all * 2))
   /** Of whoever is in the picture: who, and in which of his shapes. */
   const who = new Uint32Array(Math.max(1, all)), which = new Uint8Array(Math.max(1, all))
+  /** And whether he is thin in this picture: he is just going from before him, or he is a leaf right before the lens. */
+  const fades = new Uint8Array(Math.max(1, all))
   let room = 0
   const encircle = ({ r, middle }: Kind, i: number) => {
     const f = i * 16
@@ -326,7 +334,8 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
         frames.set(at.subarray(old * 15, old * 15 + 15), f)
         frames[f + 15] = whose(place[old]!)
       })
-      const kind: Kind = { prop, leaner: null, once: null, airy: !prop.solid, hangs: !!prop.hangs, whose: whoseIs(prop), shapes, each: shapes.map(() => null), from, n, r, middle, box, says, seen: prop.seen ?? 0, stands: [] }
+      const leafy = shapes.some(({ first, n, and }) => [[first, n], ...(and ? [and] : [])].some(([at, many]) => { for (let i = at!; i < at! + many!; i += 3) if (LEAFY.has(mesh.data[i * FLOATS + 9]!)) return true; return false }))
+      const kind: Kind = { prop, leaner: null, once: null, airy: !prop.solid, hangs: !!prop.hangs, whose: whoseIs(prop), shapes, each: shapes.map(() => null), leafy, from, n, r, middle, box, says, seen: prop.seen ?? 0, stands: [] }
       kinds.push(kind)
       for (let i = from; i < from + n; i++) encircle(kind, i)
       if (stays) for (let i = from, begun = from; i < from + n; i++) {
@@ -498,11 +507,9 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
   }
   /** What is drawn next, a list for each family and the last one for the rest: four numbers each (from which corner of its net, how many; from which copy of the list, how many), whose it is, and in which net. */
   const turns = Array.from({ length: REST + 1 }, (): { at: number[]; kinds: Kind[]; nets: WebGLVertexArrayObject[] } => ({ at: [], kinds: [], nets: [] }))
-  /** Whether that one is going from before him in this picture; `gone`: how many are. */
-  const goesNow = (i: number, gone: number): boolean => {
-    for (let k = 0; k < gone; k++) if (away[k * 2] === i + 1) return true
-    return false
-  }
+  /** Of those that may lie elsewhere in every picture: how they lay in the one before, here and on the card; and which of them have gone from there to where they are (goes.ts). */
+  let lay0: Float32Array | null = null, then: WebGLTexture | null = null
+  const went = new Uint32Array(stays ? 1 : Math.max(1, all))
   /** Which one each of them is (Many.who); without, it is known by its number. */
   let named: Int32Array | null = null
   return {
@@ -561,7 +568,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       for (const [nth, k] of kinds.entries()) {
         if ((above && k.hangs) || (part && nth % part.of !== part.i)) continue
         const { shapes } = k, reach = (k.seen || k.r * SEEN) * seen, end = k.from + Math.min(k.n, most)
-        let some = 0
+        let some = 0, faint = false
         for (const t of k.stands) {
           const tx = t.x - eye[0], ty = t.y - eye[1], tz = t.z - eye[2], to = Math.min(t.to, end)
           if (t.r < Infinity && (Math.sqrt(tx * tx + ty * ty + tz * tz) > (k.seen || !k.r ? reach : (reach * t.largest) / k.r) + t.r || !sees(see, t.x, t.y, t.z, t.r))) continue
@@ -573,6 +580,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
             const soon = (far > blurs ? plain / 2 : plain) * r
             let q = 0
             while (far > shapes[q]!.upto * soon) q++
+            fades[some] = +(k.leafy && far - r < near * LENS)
             if (goes && far - r < near && gone < GOING) {
               const f = i * 16, { mid, half } = k.box, axis = (a: number, by: number): V3 => [frames[f + 3 + a * 3]! * by, frames[f + 4 + a * 3]! * by, frames[f + 5 + a * 3]! * by]
               const [mx, my, mz] = [axis(0, mid[0]!), axis(1, mid[1]!), axis(2, mid[2]!)]
@@ -580,8 +588,10 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
               if (u) {
                 away[gone * 2] = i + 1
                 away[gone++ * 2 + 1] = u
+                fades[some] = 1
               }
             }
+            faint ||= fades[some] === 1
             who[some] = i
             // Which of its shapes; and how lean it may be there, in the metres in which it was drawn.
             let g = 0
@@ -600,10 +610,10 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
         }
         for (let q = 0; some && q < shapes.length; q++) for (let g = 0; g < (leaner ? LEAN : 1); g++) {
           const { first, n: whole, solid, and } = shapes[q]!, many = dark ? solid : whole
-          // Whoever is just going from before him goes with the rest, for only that knows how to.
-          for (const going of of && gone ? [false, true] : [false]) {
+          // Whoever is thin goes with the rest, for only that knows how to.
+          for (const fading of of && faint ? [0, 1] : [0]) {
             const begun = n
-            for (let i = 0; i < some; i++) if (which[i] === q * LEAN + g && (!of || !gone || goesNow(who[i]!, gone) === going)) chosen[n++] = who[i]!
+            for (let i = 0; i < some; i++) if (which[i] === q * LEAN + g && (!of || fades[i] === fading)) chosen[n++] = who[i]!
             if (n === begun) continue
             let less: Leaner | null | undefined = null
             if (g) {
@@ -617,7 +627,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
               t.kinds.push(k)
               t.nets.push(net)
             }
-            const from = less ? less.first : first, net = less ? less.vao : vao, each = of && !going ? (less ? less.from : k.each[q]) : null
+            const from = less ? less.first : first, net = less ? less.vao : vao, each = of && !fading ? (less ? less.from : k.each[q]) : null
             if (each) for (let f = 0; f <= REST; f++) { const count = each[f + 1]! - each[f]!; if (count) put(f, from + each[f]!, count, net) }
             else put(REST, from, less ? less.n : many, net)
             if (and && !less) put(REST, ...and, vao)
@@ -656,8 +666,58 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
         }
       }
     },
+    /** Those of the first `most` that lie elsewhere than in the picture before, as they are, with how they were. `px`: points of the picture that a metre a metre away is wide. */
+    went(p: Pass, begin: Begin, see: Planes, eye: V3, px: number, cost: Counted, most = all): void {
+      if (!lay0 || loading) return
+      let begun = false
+      for (const k of kinds) {
+        let n = 0
+        for (let i = k.from; i < k.from + Math.min(k.n, most); i++) {
+          const f = i * 16
+          let same = true
+          for (let a = 0; a < 12 && same; a++) same = frames[f + a] === lay0[f + a]
+          if (same || Math.abs(frames[f]! - lay0[f]!) + Math.abs(frames[f + 1]! - lay0[f + 1]!) + Math.abs(frames[f + 2]! - lay0[f + 2]!) > LEAPS) continue
+          const x = round[i * 4]!, y = round[i * 4 + 1]!, z = round[i * 4 + 2]!, r = round[i * 4 + 3]!
+          if (r * px < LEAST * Math.hypot(x - eye[0], y - eye[1], z - eye[2]) || !sees(see, x, y, z, r)) continue
+          went[n++] = i
+        }
+        if (!n) continue
+        if (!begun) {
+          begin(p, [0.06, 0.06])
+          if (!then) then = grid(gl, 'rgba32f', ROW * 4, rows, lay0)
+          else {
+            openTexture(gl, then)
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ROW * 4, rows, gl.RGBA, gl.FLOAT, lay0)
+          }
+          bindTexture(gl, 3, texture)
+          bindTexture(gl, 4, then)
+          p.int('frames', 3)
+          p.int('frames0', 4)
+          begun = true
+        }
+        // As it is drawn from near by: whatever goes is mostly that.
+        const { first, n: many, and } = k.shapes[0]!
+        gl.bindVertexArray(vao)
+        gl.bindBuffer(gl.ARRAY_BUFFER, list_)
+        if (room < n) gl.bufferData(gl.ARRAY_BUFFER, (room = Math.ceil(n * 1.5)) * 4, gl.STREAM_DRAW)
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, went, 0, n)
+        gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, 0)
+        for (const [from, count] of and ? [[first, many], and] as const : [[first, many]] as const) {
+          gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, from * 4, n)
+          cost.triangles += (count / 3) * n
+          cost.calls++
+        }
+      }
+    },
+    /** This picture is drawn: the next one will ask how the first `most` of them lay in it. */
+    remembers(most = all): void {
+      if (stays) return
+      if (!lay0) lay0 = frames.slice()
+      else lay0.set(frames.subarray(0, Math.min(all, most) * 16))
+    },
     dispose() {
       wanted.clear()
+      gl.deleteTexture(then)
       for (const s of shelves) {
         gl.deleteVertexArray(s.vao)
         gl.deleteBuffer(s.vbo)

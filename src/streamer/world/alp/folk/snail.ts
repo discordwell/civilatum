@@ -6,7 +6,7 @@ const { sin, cos, abs } = Math
 const O: V3 = [0, 0, 0], HEAD: V3 = [0.96, 0.68, 0], HOUSE: V3 = [-0.36, 0.8, 0]
 type Side = 'R' | 'L'
 type Bone = 'foot' | 'head' | 'house' | 'tail' | `horn${Side}${1 | 2 | 3}` | `eye${Side}` | `lip${Side}`
-type Part = Skin<Bone, 'moss' | 'oat' | 'umber' | 'honey' | 'chestnut' | 'milk' | 'iris'>
+type Part = Skin<Bone, 'moss' | 'oat' | 'umber' | 'honey' | 'chestnut' | 'milk' | 'lime' | 'iris'>
 
 // Grow a tube from the apex down to the opening. Keep the coordinates of the straight tube on it.
 // A band follows the same point of the rim all his life. A growth line is where that rim once was.
@@ -26,12 +26,12 @@ const nick = ([x, y, z]: V3): V3 => {
 }
 const shell: Part[] = [
   {
-    stuff: 'conch', paint: ['honey', 'chestnut', 'milk'], bone: 'house', warp: coil,
+    stuff: 'conch', paint: ['honey', 'chestnut', 'lime'], bone: 'house', warp: coil,
     line: { path: (t) => [0, t, 0], r: (t) => 0.001 + 0.999 * smooth(t * 24), steps: 63, sides: 19 },
   },
   {
     // The thick rolled lip, pale where the colour ends. The mantle shuts the opening.
-    stuff: 'conch', paint: ['milk', 'chestnut'], bone: 'house', warp: nick, worn: 1,
+    stuff: 'conch', paint: ['lime', 'chestnut'], bone: 'house', warp: nick, worn: 1,
     lathe: {
       at: O, axis: [0, 1, 0], sides: 32,
       rows: [[0.996, 0.998], [1, 1.024], [1.004, 1.025], [1.007, 0.987], [1, 0.93], [0.992, 0.001]],
@@ -103,8 +103,9 @@ const GARDEN = figure({
     eyeR: O, eyeL: O, lipR: O, lipL: O,
   },
   paints: {
-    moss: 0x99895c, oat: 0xccb883, umber: 0x665337, honey: 0xc17c36,
-    chestnut: 0x592414, milk: 0xccc4a9, iris: 0x925421,
+    moss: 0x99895c, oat: 0xccb883, umber: 0x665337, milk: 0xccc4a9, iris: 0x925421,
+    // His house is quieter than the mouse under it: a third less between light and dark than a real one has (rider.md, 2027-01-01).
+    honey: 0xb06d30, chestnut: 0x6a331a, lime: 0xb79d7d,
   },
   face: { at: HEAD, size: 0, tall: 0, out: 0, mouth: { at: [1.21, 0.633, 0], wide: 0.196 } },
   skins,
@@ -120,7 +121,8 @@ function crawl(p: LiftPose) {
   const home = does === 'there'
   const shrink = Math.max(asleep, does === 'sits' ? 1 - smooth(t / 0.63) : cross ? 0.62 : squash * 0.8)
   const swing = sin(now * 1.75 + 1.4), inch = sin(now * (goes ? 11 : home ? 2.4 : 1.2))
-  const see = him && (waits || after) ? (1 - smooth((Math.hypot(...him) - 8) / 24)) * (1 - shrink) : 0
+  // (`him` while he rides: he says hello, settle.ts.)
+  const see = him && (waits || after || rides) ? (1 - smooth((Math.hypot(...him) - 8) / 24)) * (1 - shrink) : 0
   const left = him ? see * clamp(Math.atan2(-him[2], him[0] - HEAD[0]), -1.1, 1.1) : 0
   const up = him ? see * clamp(Math.atan2(him[1] - 1.36, Math.hypot(him[2], him[0] - 1)), -0.7, 0.82) : 0
   const look = 0.42 * left + (cross ? 0.3 * sin(t * 15) : 0.09 * swing) + 0.35 * clamp(p.point ?? 0, -1, 1)
@@ -136,7 +138,7 @@ function crawl(p: LiftPose) {
     HEAD[0] + stretch + 0.19 * wind - 0.11 * shrink,
     HEAD[1] + 0.15 * wind + 0.077 * lift + 0.022 * swing + 0.085 * air - 0.288 * shrink,
     -0.116 * left - 0.22 * lean,
-  ], look, -0.6 * lean + 0.056 * swing, 0.22 * up + 0.18 * wind - 0.36 * shrink + 0.08 * swing)
+  ], look, -0.6 * lean + 0.056 * swing, (rides ? 0.7 : 0.22) * up + 0.18 * wind - 0.36 * shrink + 0.08 * swing)
 
   for (const side of ['R', 'L'] as const) {
     // One watches the mouse. The other has already seen lunch.

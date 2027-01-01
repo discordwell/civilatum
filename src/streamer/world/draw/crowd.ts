@@ -1,6 +1,7 @@
 // Very many of one thing that move by themselves (Actor.copies): boats, mice where the flamingos were. New frames in every picture.
 import type { Herd, Many, MapDef, Prop, State, V3, World } from '../types'
 import type { Planes } from './eye'
+import type { Begin } from './goes'
 import type { GL, Pass } from './gpu'
 import type { Writing } from './reading'
 import { copies, type Counted, type Drawing, type Much } from './still'
@@ -57,6 +58,9 @@ export function crowd(gl: GL, lays?: MapDef['lays']) {
         all.draw(p, see, eye, near, cost, { ...how, most: n })
       }
     },
+    /** Whoever of them lies elsewhere than in the picture before (still.ts); and that this one is drawn. */
+    went(p: Pass, begin: Begin, see: Planes, eye: V3, px: number, cost: Counted): void { for (const { all, n } of kinds.values()) if (n) all.went(p, begin, see, eye, px, cost, n) },
+    remembers(): void { for (const { all } of kinds.values()) all.remembers() },
     dispose() { for (const { all } of kinds.values()) all.dispose() },
   }
 }

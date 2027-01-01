@@ -70,7 +70,7 @@ void main(){
   if(size<.02||max(abs(at.x),abs(at.y))>lay.x-2.) { none(); return; }
   vec4 g=sown(at);
   vec3 big=textureLod(marks,vec3(at/61.,${BLOTS}.),0.).rgb, small=textureLod(marks,vec3(at/9.,${BLOTS}.),0.).rgb;
-  float tall, broad, bends, px=sizes.z*d;
+  float tall, broad, bends, px=DRAWN*d;
 #ifdef HIGH
   if(g.x<1.05||k.z>shape.z*g.y) { none(); return; }
   // A few stand over the others; most are lower, and the lowest make it dense at its foot.
@@ -239,5 +239,5 @@ void main(){
       lit=mix(lit,drop,in_*(1.-smoothstep(9.,16.,far)));
     }
   }
-  color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
+  color=vec4(packed(hazy(lit,far,way,P.y)),SWAYS);
 }`

@@ -69,7 +69,7 @@ void matter(float K, vec2 flat_, vec4 on, float own, vec3 p, float far, inout ve
   }
   if(cut) { float s=FLUTE.y/on.w; use=FLUTE; q=on.xy*vec2(1.,s); qx*=vec2(1.,s); qy*=vec2(1.,s); }
   if(end) { use=END; use.z*=1.; }
-  vec4 t=textureGrad(relief,vec3(q/use.y,use.x),qx/use.y,qy/use.y);
+  vec4 t=textureGrad(relief,vec3(q/use.y,use.x),qx*again.y/use.y,qy*again.y/use.y);
   if(K==CRUMPLE){
     // Blue graph paper, the columns of a discarded circular and unruled brown wrapping paper.
     if(c.b>c.g&&c.b>c.r+.09){
@@ -88,7 +88,7 @@ void matter(float K, vec2 flat_, vec4 on, float own, vec3 p, float far, inout ve
   float light=(t.b*2.-1.)*S.x, shine=(t.a*2.-1.)*S.y;
 #ifndef LIVE
   if(film.y>1.5&&S.z>0.&&far<70.&&!cut){
-    vec4 w=textureGrad(relief,vec3(flat_/WEAR.y,WEAR.x),fx/WEAR.y,fy/WEAR.y);
+    vec4 w=textureGrad(relief,vec3(flat_/WEAR.y,WEAR.x),fx*again.y/WEAR.y,fy*again.y/WEAR.y);
     n=tilted(n,(w.rg*2.-1.)*WEAR.z*S.z,fx,fy,px,py);
     light+=(w.b*2.-1.)*S.z;
     shine+=(w.a*2.-1.)*S.z;
