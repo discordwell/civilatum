@@ -15,7 +15,7 @@ export const edge: Place = {
   flora: [
     { ...mown(-14, 206, 66, 27), damp: 0.4, own: 'bellflower', flowers: 0.55 }, drift('bellflower', 30, 208),
     // On the first way anybody takes, straight on out of the door: he rolls into one, and it flies before the sun. Two stand on the path, and one where whoever holds nothing but W comes by.
-    one('clock', -4.8, 112), one('clock', 9.6, 153.5), one('clock', 17.3, 147),
+    one('clock', -4.8, 112), one('clock', 9.6, 153.5), one('clock', 17.3, 147), { at: [17.3, 147], size: 5, grass: 0.9 },
     { ...high(-24, 168, [13, 17], 7), soft: 5 }, { ...high(38, 172, [15, 18], 6.5), soft: 5 },
   ],
   *build(site) {

@@ -33,8 +33,7 @@ void main(){
   tall*=age<0.?size*mix(1.,.24,seen.z):1.;
   vec2 way;
   vec3 T, foot_=vec3(at.x,y-.02,at.y), head=stemmed(at,r,k,tall,stands.z,1.,age<0.?stirred(at):vec4(0.),seen,way,T);
-  // Its stalk lies down where it would stand behind his head (bloom.ts), and it goes with it.
-  if(age<0.) head*=mix(1.,.3,max(behind(foot_+head),behind(foot_+head*.7)));
+  if(age<0.) head*=bows(at,y,head);
   head+=foot_;
   // Where on the ball it sits.
   float i=float(gl_InstanceID%int(stands.w)), n=stands.w, h=1.-2.*(i+.5)/n*.93, a=i*2.39996+r.x*6.28;
