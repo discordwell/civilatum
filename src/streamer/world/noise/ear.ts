@@ -280,7 +280,7 @@ export function ears() {
           // Where forty fall at once each is a little less.
           if (m.kind === 'knock' || m.kind === 'bump') crowd = Math.min(12, crowd * 0.86 ** (m.tick - bumped) + 1), (bumped = m.tick)
           const less = m.kind === 'knock' || m.kind === 'bump' ? 1 / (1 + 0.3 * (crowd - 1)) : 1
-          if (alp && m.kind === 'bell') {
+          if (alp && m.kind in alp.RUNG) {
             if (alp.ring(m, here(m.at, m.what === 'great' ? 4 : 2), at(m.tick))) it.band.it?.great?.(at(m.tick))
             continue
           }
@@ -548,7 +548,7 @@ export function ears() {
     up = ride.air ? Math.max(0, ride.at[1] - leftAt) : 0
     return {
       speed: Math.abs(ride.v), danger: ride.kind === 'wheel' ? ride.danger : 0, lean: ride.kind === 'wheel' ? ride.lean : clamp((ride.steer * Math.abs(ride.v)) / 14, -1, 1), air, high: up,
-      near: nearTo(s, w, ride.at, look), rush: look.rush ?? 0, rich: look.rich, lost: look.lost ?? 0, night: s.night ?? 0, line: look.line, bells: look.bells, hour: look.hour?.at, tick: s.tick, drop: beside(s, w, ride), sung, tune, stood: (stood = Math.abs(ride.v) < (stood > REST ? 1.2 : 0.5) && (!air || stood > REST) ? stood + dt : 0),
+      near: nearTo(s, w, ride.at, look), rush: look.rush ?? 0, lost: look.lost ?? 0, night: s.night ?? 0, line: look.line, bells: look.bells, plays: look.plays, hour: look.hour?.at, tick: s.tick, drop: beside(s, w, ride), sung, tune, stood: (stood = Math.abs(ride.v) < (stood > REST ? 1.2 : 0.5) && (!air || stood > REST) ? stood + dt : 0),
     }
   }
 }

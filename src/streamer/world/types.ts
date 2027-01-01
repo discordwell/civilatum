@@ -231,14 +231,14 @@ export interface Sounds {
   band?: 'organ' | 'march' | 'surf' | 'radio' | 'beeps' | 'mouth' | 'thunk' | 'line' | 'alp' | 'none'
   /** `band: 'alp'`: how many of the twelve bells have rung. With each one more joins in. noise/alp/band.ts */
   bells?: number
+  /** `band: 'alp'`: they play by themselves, slowly, all of them, whatever the wheel does: everybody is together. */
+  plays?: boolean
   /** Silence is better: the music leaves within three seconds, and comes back when this is gone. */
   hush?: boolean
   /** Inside something, or under water. */
   dull?: number
   /** The rules stand still, and it is no pause: a title. The band plays on. */
   standing?: boolean
-  /** So much of the band there is at most, 0 one of them alone, 1 everybody. By games/alp: with each bell there is more of it. noise/combo.ts */
-  rich?: number
   /** The last lap, a hurry: the marching band runs out of breath. */
   rush?: number
   /** The radio's station is lost: the storm is near. */

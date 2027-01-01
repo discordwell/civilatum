@@ -120,6 +120,8 @@ export function greg(g: Lies): Actor<Me> {
           if (him < 60) say(s, 'swallows', 1, atIn(f, [16, 15, 0]))
         } else if (me.chews % T.chew === 20 && him < 34) say(s, 'chews', 1, atIn(f, [19, 16, 0]), 0.6)
       }
+      // In, and out, as his side goes up and down.
+      if (him < 70 && breathes(s.tick) >= breathes(s.tick - 1) && breathes(s.tick - 1) < breathes(s.tick - 2)) say(s, 'breathes', 1, atIn(f, [24, 12, 0]), 0.8)
       // A fly sits down.
       if (s.tick - me.fly > 330 && dice(s.tick * 0.37 + s.seed) < 0.004) {
         Object.assign(me, { fly: s.tick, where: up > 8 && Math.abs(c) < 6 ? 2 : c > 0 ? 0 : 1 })

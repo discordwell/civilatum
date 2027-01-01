@@ -197,8 +197,6 @@ export function combo(desk: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
         if (m.sung && m.tune !== undefined) plan = { ...(plan ?? decide(section, m)), song: 'A', full: 3 }
         const eager = m.speed < 1.6 ? 0.95 : 1 + 3 * clamp((m.speed - 2.5) / 6.5)
         full = bars < glad ? 4 : Math.min(plan!.full, m.tune !== undefined && m.sung ? Math.max(2.2, eager) : eager)
-        // Whoever has not rung them yet has nobody to play with him (games/alp).
-        if (m.rich !== undefined) full = Math.min(full, 0.8 + 3.2 * m.rich)
         const at = Math.floor(full)
         soft = SOFT[at]! + (SOFT[Math.min(4, at + 1)]! - SOFT[at]!) * (full - at)
         // Before all of them come in, all of them stop: one stroke, and whoever has the tune is alone with the wheel.
