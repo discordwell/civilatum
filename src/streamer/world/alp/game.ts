@@ -4,6 +4,7 @@ import { STANDS } from './folk/settle'
 import { BESIDE, homeLantern, lanterns } from './lanterns'
 import { gathers } from './gathers'
 import { welcomes } from './homes'
+import { SNAIL_HOME } from './places/garden/small'
 
 // All that the game of the alp (games/alp/) sets down itself, in no place's name: the lanterns of the way home, what stays where somebody lives, and who comes to the yard in the evening. It comes last of all, so that it sees what is there.
 
@@ -18,4 +19,4 @@ export function gameOf(site: Site): void {
 /** Short turf with hardly a flower in it: somebody is looked at there from near, and from low down a daisy is as large as he is. */
 const low = (x: number, z: number, size: Sown['size']): Sown => ({ at: [x, z], size, last: true, soft: 3, grass: 0.5, thick: 0.9, flowers: 0.12 })
 /** Round all that is no higher than he is: beside each lantern, where somebody waits and where he lives; and in the yard, from the lantern to where one looks from. */
-export const SOWN: readonly Sown[] = [...BESIDE.map(([x, z]) => low(x, z, 7)), ...STANDS.map(([x, z]) => low(x, z, 11)), low(HOME[0], HOME[1] + 5, [11, 11])]
+export const SOWN: readonly Sown[] = [...BESIDE.map(([x, z]) => low(x, z, 7)), ...[...STANDS, SNAIL_HOME].map(([x, z]) => low(x, z, 11)), low(HOME[0], HOME[1] + 5, [11, 11])]

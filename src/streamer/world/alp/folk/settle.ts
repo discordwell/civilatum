@@ -56,6 +56,8 @@ function crawls(me: LiftMe, s: State, w: World): void {
   if ((s.night ?? 0) > 0.6) return
   // The way he goes is his own: where he looks meanwhile is that of everybody who waits (isle/lift.ts).
   const own = (me.own ??= { yaw: me.yaw }) as { yaw: number }
+  // Home he goes on the way he has sat down there, and that is where one looks from: one had seen his back, the way he had crawled before (2027-01-01).
+  if (me.does === 'there' && s.tick - me.since <= 1) own.yaw = me.yaw
   own.yaw += PACE / WIDE
   const at: V3 = [me.at[0] + Math.cos(own.yaw) * PACE, me.at[1], me.at[2] - Math.sin(own.yaw) * PACE], y = w.solid.under(at[0], at[1] + 0.8, at[2])?.y
   // Something stands there: he goes round it.
