@@ -119,6 +119,9 @@ void main(){
 #else
   // (That lies every way, and more of it down the slope.)
   vec2 lean=way*mix(.32,.8,old_)+wind*.5*(1.-old_)+push*.8+b2*1.1*old_;
+  // Where a path begins it hangs over its edge, tuft by tuft: nothing holds it up on that side.
+  float hangs_=(1.-smoothstep(-.4,1.1,g.w))*smoothstep(.35,.8,r.w);
+  if(hangs_>0.) lean+=vec2(g.w-sown(at+vec2(.7,0.)).w,g.w-sown(at+vec2(0.,.7)).w)*1.5*hangs_;
 #endif
   lean/=max(1.,length(lean)*.72);
 #ifdef HIGH
