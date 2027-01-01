@@ -70,7 +70,7 @@ it('when all have rung the way to the great one is open, and after it they are a
 
 // The gutter of the hut took the first tick of every game for the one after its end, and threw him into the air with a "whee", wherever south of the house he had been the day before (heard on 2027-01-01, in the sound of it).
 it('whoever goes on where he was stands there', () => {
-  const at = w.spots['yard.gate']!, { s, goes } = begins({ bells: ['yard'], at: [...at.at, at.yaw] })
+  const at = w.spots['edge.gate']!, { s, goes } = begins({ bells: ['yard'], at: [...at.at, at.yaw] })
   goes({}, () => false, 30)
   expect(s.moments.map((m) => m.kind)).not.toContain('fling')
   expect(Math.hypot(s.ride.at[0] - at.at[0], s.ride.at[1] - at.at[1], s.ride.at[2] - at.at[2])).toBeLessThan(0.5)
