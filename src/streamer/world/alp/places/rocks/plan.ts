@@ -8,23 +8,31 @@ export interface Track { long: number; near(x: number, z: number): { s: number; 
 export function track(points: readonly (readonly [number, number])[]): Track {
   const far = [0]
   for (let i = 1; i < points.length; i++) far.push(far[i - 1]! + Math.hypot(points[i]![0] - points[i - 1]![0], points[i]![1] - points[i - 1]![1]))
-  const long = far.at(-1)!, all = points.slice(1).map((_, i) => i + 1)
+  const long = far.at(-1)!, all = points.slice(1).map((_, i) => i + 1), none: readonly number[] = []
+  /** How long each piece is. */
+  const longs = points.map((b, i) => { const a = points[i - 1]; return a ? Math.hypot(b[0] - a[0], b[1] - a[1]) || 1 : 0 })
   // Of a long line only the pieces round there: whoever is farther than 20 m from all of them is told that, and nothing else.
   const cells = new Map<number, number[]>(), cell = (v: number): number => Math.floor(v / 8) + 500
   if (all.length > 24) for (const i of all) {
     const [a, b] = [points[i - 1]!, points[i]!]
     for (let p = cell(Math.min(a[0], b[0]) - 20); p <= cell(Math.max(a[0], b[0]) + 20); p++) for (let q = cell(Math.min(a[1], b[1]) - 20); q <= cell(Math.max(a[1], b[1]) + 20); q++) { const k = p * 1000 + q, had = cells.get(k); if (had) had.push(i); else cells.set(k, [i]) }
   }
-  const few = cells.size ? (x: number, z: number): readonly number[] => cells.get(cell(x) * 1000 + cell(z)) ?? [] : null
+  const few = cells.size ? (x: number, z: number): readonly number[] => cells.get(cell(x) * 1000 + cell(z)) ?? none : null
   return {
     long,
     /** `aside`: metres to the right of whoever goes along it. */
     near(x, z) {
-      let out = { s: 0, aside: 0, d: Infinity }
+      const out = { s: 0, aside: 0, d: Infinity }
       for (const i of few ? few(x, z) : all) {
-        const [a, b] = [points[i - 1]!, points[i]!], [dx, dz] = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(dx, dz) || 1
-        const u = ((x - a[0]) * dx + (z - a[1]) * dz) / (l * l), t = i === 1 ? Math.min(u, 1) : i === points.length - 1 ? Math.max(u, 0) : clamp(u), [ox, oz] = [x - a[0] - dx * t, z - a[1] - dz * t], d = Math.hypot(ox, oz)
-        if (d < out.d) out = { s: far[i - 1]! + t * l, aside: ((z - a[1]) * dx - (x - a[0]) * dz) / l, d }
+        const a = points[i - 1]!, b = points[i]!, dx = b[0] - a[0], dz = b[1] - a[1], l = longs[i]!
+        const u = ((x - a[0]) * dx + (z - a[1]) * dz) / (l * l), t = i === 1 ? Math.min(u, 1) : i === points.length - 1 ? Math.max(u, 0) : clamp(u), ox = x - a[0] - dx * t, oz = z - a[1] - dz * t
+        // The slow root only for who may be nearer.
+        if (ox * ox + oz * oz > out.d * out.d * 1.000001) continue
+        const d = Math.hypot(ox, oz)
+        if (d >= out.d) continue
+        out.s = far[i - 1]! + t * l
+        out.aside = ((z - a[1]) * dx - (x - a[0]) * dz) / l
+        out.d = d
       }
       return out
     },

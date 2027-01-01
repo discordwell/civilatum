@@ -2,6 +2,7 @@
 //   memory [alp] [island] [show]      megabytes of array buffers a page keeps when he has been everywhere and nothing is left to do, the heap itself, and what the process takes; the show after Publish: the most it ever takes, and what is left
 //                                     when it is over. --owners: who holds them, by the way one gets there (a heap snapshot). --over=4: from so many megabytes on.
 //   build [alp] [island] [--n=5]      milliseconds of buildWorld in Node, each time in a process of its own: the best and the middle one, and the longest step. --parts: what takes them.
+//   page [alp] [island]               the same in the browser: milliseconds from the address to the world, and how many of them it was at work.
 //   levels [alp] [--level=0,1,2,3] [--at=yard.view,...] [--shots=<folder>]   triangles (with the shadows') and calls at each place at each of the four qualities; with --shots a picture of each.
 // It builds the page by itself when something has changed (.shots/lean-dist, with the names still in it); --dist=<folder>: one that is built already. CHROME_BIN: another browser.
 import { execFileSync, execFile } from 'node:child_process'
@@ -22,7 +23,10 @@ const began = Date.now(), tell = (...a) => has('times') && console.log(`  ${((Da
 // ---- in Node
 if (what === 'build') {
   const n = Number(opt('n', 5))
-  const run = (id) => new Promise((done, no) => execFile(process.execPath, ['node_modules/tsx/dist/cli.mjs', 'src/streamer/world/land/steps.check.ts', id], { maxBuffer: 1e8 }, (e, out) => (e ? no(e) : done(JSON.parse(out)))))
+  // Bundled as the page is: tsx gives every small function its name while it runs, and a world built with it took a fifth longer.
+  const { build } = createRequire(createRequire(join(process.cwd(), 'package.json')).resolve('vite'))('esbuild')
+  await build({ entryPoints: ['src/streamer/world/land/steps.check.ts'], bundle: true, platform: 'node', format: 'esm', outfile: '.shots/steps.mjs', logLevel: 'error', loader: { '.css': 'empty' } })
+  const run = (id) => new Promise((done, no) => execFile(process.execPath, ['.shots/steps.mjs', id], { maxBuffer: 1e8 }, (e, out) => (e ? no(e) : done(JSON.parse(out)))))
   for (const id of names.length ? names : ['alp', 'island']) {
     const all = []
     for (let i = 0; i < n; i++) all.push(await run(id))
@@ -36,7 +40,7 @@ if (what === 'build') {
   }
   process.exit()
 }
-if (!['memory', 'levels'].includes(what)) { console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).slice(0, 7).map((l) => l.slice(3)).join('\n')); process.exit(2) }
+if (!['memory', 'page', 'levels'].includes(what)) { console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).slice(0, 8).map((l) => l.slice(3)).join('\n')); process.exit(2) }
 
 // ---- in a browser
 const dist = opt('dist', '.shots/lean-dist'), git = (...a) => execFileSync('git', a, { maxBuffer: 1e9 })
@@ -199,6 +203,17 @@ try {
     await say('show, played', p)
     console.log(`show: ${MB(most)} MB of array buffers at the most, before anything was thrown away`)
     await p.close()
+  }
+  if (what === 'page') for (const name of names.length ? names : ['alp', 'island']) {
+    const all = []
+    for (let i = 0; i < Number(opt('n', 3)); i++) {
+      const p = await open(`only=world&play=${name === 'island' ? 'bigCheese' : name}&still=1&bare=1`)
+      await p.waitForFunction(() => window.world?.state?.(), null, { polling: 20 })
+      all.push(await p.evaluate(() => ({ there: Math.round(performance.now()), ...window.world.cost().built })))
+      await p.close()
+    }
+    const { there, all: ms, longest, slices } = all.sort((a, b) => a.there - b.there)[0]
+    console.log(`${name}: ${there} ms from the address to the world, best of ${all.length}; at work ${Math.round(ms)} ms in ${slices} steps, the longest ${Math.round(longest)} ms`)
   }
   if (what === 'levels') {
     const shots = opt('shots'), levels = opt('level', '0,1,2,3').split(',').map(Number), play = names[0] ?? 'alp', table = new Map()

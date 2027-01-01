@@ -21,48 +21,52 @@ const CELL = 2
 
 interface Grid { side: number; half: number; from: Int32Array; list: Int32Array }
 
-/** Sorts the triangles into squares. It yields every 2,000 of them, a ms or two. */
+/** So many triangles are a ms or two. */
+const SOME = 8000
+/** Sorts the triangles into squares. */
 function* sorted(half: number, shell: Shell): Generator<void, Grid, void> {
   const side = Math.ceil((2 * half) / CELL)
   const from = new Int32Array(side * side + 1)
   const cell = (x: number): number => Math.min(side - 1, Math.max(0, Math.floor((x + half) / CELL)))
   const { tri: t, n } = shell
-  const visit = function* (put: (at: number, k: number) => void): Generator<void, void, void> {
-    for (let k = 0; k < n; k++) {
-      if (k % 2000 === 1999) yield
-      const o = k * 9
-      const [ax, az, bx, bz, cx, cz] = [t[o]!, t[o + 2]!, t[o + 3]!, t[o + 5]!, t[o + 6]!, t[o + 8]!]
-      const [i0, i1] = [cell(Math.min(ax, bx, cx)), cell(Math.max(ax, bx, cx))]
-      const [j0, j1] = [cell(Math.min(az, bz, cz)), cell(Math.max(az, bz, cz))]
-      if (i0 === i1 && j0 === j1) {
-        put(j0 * side + i0, k)
-        continue
+  /** For each triangle one square after the other, and which triangle that was. */
+  let squares = new Int32Array(n * 2), whose = new Int32Array(n * 2), all = 0
+  const visit = (k0: number, k1: number): void => {
+    for (let k = k0; k < k1; k++) {
+      const o = k * 9, ax = t[o]!, az = t[o + 2]!, bx = t[o + 3]!, bz = t[o + 5]!, cx = t[o + 6]!, cz = t[o + 8]!
+      const i0 = cell(Math.min(ax, bx, cx)), i1 = cell(Math.max(ax, bx, cx)), j0 = cell(Math.min(az, bz, cz)), j1 = cell(Math.max(az, bz, cz)), most = (i1 - i0 + 1) * (j1 - j0 + 1), large = (i1 - i0) * (j1 - j0) > 2
+      if (all + most > squares.length) {
+        const wider = (was: typeof squares): typeof squares => { const now = new Int32Array(Math.max(was.length * 2, all + most)); now.set(was); return now }
+        squares = wider(squares)
+        whose = wider(whose)
       }
-      const large = (i1 - i0) * (j1 - j0) > 2
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++)
-        if (!large || meets(ax, az, bx, bz, cx, cz, i * CELL - half, j * CELL - half)) put(j * side + i, k)
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (!large || meets(ax, az, bx, bz, cx, cz, i * CELL - half, j * CELL - half)) {
+        squares[all] = j * side + i
+        whose[all++] = k
+        from[j * side + i + 1]!++
+      }
     }
   }
-  yield* visit((at) => void from[at + 1]!++)
+  for (let k = 0; k < n; k += SOME) {
+    visit(k, Math.min(n, k + SOME))
+    yield
+  }
   for (let i = 0; i < side * side; i++) from[i + 1]! += from[i]!
-  const next = from.slice()
-  const list = new Int32Array(from[side * side]!)
-  yield
-  yield* visit((at, k) => void (list[next[at]!++] = k))
+  const next = from.slice(), list = new Int32Array(all)
+  for (let q = 0; q < all; q++) list[next[squares[q]!]!++] = whose[q]!
   return { side, half, from, list }
 }
 
 /** Whether a big triangle, seen from above, comes into the square at (x, z): no side of it has the whole square outside. */
 function meets(ax: number, az: number, bx: number, bz: number, cx: number, cz: number, x: number, z: number): boolean {
   const turn = Math.sign((bx - ax) * (cz - az) - (bz - az) * (cx - ax))
-  if (!turn) return true
-  const outside = (px: number, pz: number, qx: number, qz: number): boolean => {
-    const [ex, ez] = [(qx - px) * turn, (qz - pz) * turn]
-    // The corner of the square furthest inside.
-    const [sx, sz] = [ez > 0 ? x : x + CELL, ex > 0 ? z + CELL : z]
-    return ex * (sz - pz) - ez * (sx - px) < -1e-6
-  }
-  return !outside(ax, az, bx, bz) && !outside(bx, bz, cx, cz) && !outside(cx, cz, ax, az)
+  return !turn || (!outside(ax, az, bx, bz, x, z, turn) && !outside(bx, bz, cx, cz, x, z, turn) && !outside(cx, cz, ax, az, x, z, turn))
+}
+function outside(px: number, pz: number, qx: number, qz: number, x: number, z: number, turn: number): boolean {
+  const ex = (qx - px) * turn, ez = (qz - pz) * turn
+  // The corner of the square furthest inside.
+  const sx = ez > 0 ? x : x + CELL, sz = ex > 0 ? z + CELL : z
+  return ex * (sz - pz) - ez * (sx - px) < -1e-6
 }
 
 export function* solidIn(land: Land, shell: Shell): Generator<void, Solid, void> {

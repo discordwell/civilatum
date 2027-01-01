@@ -33,8 +33,42 @@ export function unpacked(b: Pick<Block, 'n' | 'packed'>): Float32Array {
   }
   return out
 }
-/** What a block keeps of the corners of a Sink. */
-export const packedUp = (data: Float32Array, lays?: Int16Array): Pick<Block, 'n' | 'packed' | 'says'> => ({ n: data.length / FLOATS, packed: pack(data, data.length, undefined, lays), says: writings(data, 0, data.length) })
+/** What a block keeps of the corners of a Sink. Where it says how they lie it is the alp, and there nobody has written anything: the numbers of some of its stuffs are those of the island's letters. */
+export const packedUp = (data: Float32Array, lays?: Int16Array): Pick<Block, 'n' | 'packed' | 'says'> => ({ n: data.length / FLOATS, packed: pack(data, data.length, undefined, lays), says: lays ? [] : writings(data, 0, data.length) })
+
+/** Which square a triangle lies in, along x (0) or z (2). */
+const squareOf = (d: Float32Array, i: number, a: 0 | 2): number => Math.floor((d[i + a]! + d[i + FLOATS + a]! + d[i + 2 * FLOATS + a]!) / 3 / BLOCK)
+function put(pile: Pile, d: Float32Array, from: number, to: number, lays?: Int16Array): void {
+  const need = pile.n + to - from
+  if (need > pile.data.length) {
+    let size = pile.data.length * 2
+    while (size < need) size *= 2
+    const more = new Float32Array(size)
+    more.set(pile.data.subarray(0, pile.n))
+    pile.data = more
+    if (pile.lays) {
+      const wider = new Int16Array((size / FLOATS) * LAID)
+      wider.set(pile.lays.subarray(0, (pile.n / FLOATS) * LAID))
+      pile.lays = wider
+    }
+  }
+  pile.data.set(d.subarray(from, to), pile.n)
+  if (lays) pile.lays!.set(lays.subarray((from / FLOATS) * LAID, (to / FLOATS) * LAID), (pile.n / FLOATS) * LAID)
+  pile.n = need
+  const { low, high } = pile
+  let [x0, y0, z0] = low, [x1, y1, z1] = high
+  for (let i = from; i < to; i += FLOATS) {
+    const x = d[i]!, y = d[i + 1]!, z = d[i + 2]!
+    if (x < x0) x0 = x
+    if (x > x1) x1 = x
+    if (y < y0) y0 = y
+    if (y > y1) y1 = y
+    if (z < z0) z0 = z
+    if (z > z1) z1 = z
+  }
+  low[0] = x0; low[1] = y0; low[2] = z0
+  high[0] = x1; high[1] = y1; high[2] = z1
+}
 
 /** What stands there once, triangle by triangle sorted into the squares it is in. */
 export class Blocks {
@@ -58,33 +92,19 @@ export class Blocks {
     const comes = this.comes.indexOf(how.there)
     // Before it is cut up: a square knows nothing of the beam that runs through it.
     const lays = this.lays?.(d, n)
-    let [ix, iz] = [NaN, NaN]
-    let pile: Pile | undefined
-    for (let i = 0; i < n; i += THREE) {
-      if (i && i % (THREE * 1500) === 0) yield
-      const x = Math.floor((d[i] + d[i + FLOATS] + d[i + 2 * FLOATS]) / 3 / BLOCK)
-      const z = Math.floor((d[i + 2] + d[i + FLOATS + 2] + d[i + 2 * FLOATS + 2]) / 3 / BLOCK)
-      if (!pile || x !== ix || z !== iz) {
-        ;[ix, iz] = [x, z]
-        pile = this.at(`${place} ${seen} ${x} ${z} ${how.flat ? 1 : 0} ${comes}`, place, seen, how.flat, how.there)
-      }
-      if (pile.n + THREE > pile.data.length) {
-        const more = new Float32Array(pile.data.length * 2)
-        more.set(pile.data)
-        pile.data = more
-        if (pile.lays) {
-          const wider = new Int16Array((more.length / FLOATS) * LAID)
-          wider.set(pile.lays)
-          pile.lays = wider
-        }
-      }
-      if (lays) pile.lays!.set(lays.subarray((i / FLOATS) * LAID, (i / FLOATS + 3) * LAID), (pile.n / FLOATS) * LAID)
-      for (let k = 0; k < THREE; k++) pile.data[pile.n + k] = d[i + k]
-      pile.n += THREE
-      for (let c = 0; c < 3; c++) for (let a = 0; a < 3; a++) {
-        const v = d[i + c * FLOATS + a]
-        if (v < pile.low[a]) pile.low[a] = v
-        if (v > pile.high[a]) pile.high[a] = v
+    const squares = new Map<number, Pile>()
+    // Those that go into the same square one after the other go there together.
+    for (let from = 0, to = 0; from < n; from = to) {
+      if (from) yield
+      const end = Math.min(n, from + THREE * 1500)
+      while (to < end) {
+        const begin = to, x = squareOf(d, to, 0), z = squareOf(d, to, 2)
+        do to += THREE
+        while (to < end && squareOf(d, to, 0) === x && squareOf(d, to, 2) === z)
+        const key = x * 4096 + z
+        let pile = squares.get(key)
+        if (!pile) squares.set(key, (pile = this.at(`${place} ${seen} ${x} ${z} ${how.flat ? 1 : 0} ${comes}`, place, seen, how.flat, how.there)))
+        put(pile, d, begin, to, lays)
       }
     }
   }
@@ -102,11 +122,17 @@ export class Blocks {
 
   /** Half of its longest line through space. */
   private size(d: Float32Array, n: number): number {
-    const [low, high] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]]
-    for (let i = 0; i < n; i += FLOATS) for (let a = 0; a < 3; a++) {
-      low[a] = Math.min(low[a], d[i + a])
-      high[a] = Math.max(high[a], d[i + a])
+    if (!n) return 0
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity
+    for (let i = 0; i < n; i += FLOATS) {
+      const x = d[i]!, y = d[i + 1]!, z = d[i + 2]!
+      if (x < x0) x0 = x
+      if (x > x1) x1 = x
+      if (y < y0) y0 = y
+      if (y > y1) y1 = y
+      if (z < z0) z0 = z
+      if (z > z1) z1 = z
     }
-    return n ? Math.hypot(...([0, 1, 2] as const).map((a) => high[a] - low[a]) as unknown as V3) / 2 : 0
+    return Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2
   }
 }

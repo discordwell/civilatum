@@ -15,17 +15,18 @@ export const GROWN = 9
 const ROOTS: readonly (readonly [round: number, long: number, thick: number, bend: number])[] = [
   [262, 15, 1.5, 26], [306, 12, 1.3, -22], [352, 17, 1.6, 18], [36, 13, 1.35, -26], [82, 18, 1.7, 20], [122, 14, 1.4, -18], [150, 11, 1.05, -30], [214, 13, 1.15, -26],
 ]
-interface Rod { a: V3; b: V3; ra: number; rb: number; /** Half its length and its thickness. */ reach: number; mid: V3 }
-const rod = (a: V3, b: V3, ra: number, rb: number): Rod => ({ a, b, ra, rb, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], reach: Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 2 + Math.max(ra, rb) })
-const offRod = ({ a, b, ra, rb }: Rod, x: number, y: number, z: number): number => {
-  const [dx, dy, dz, px, py, pz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2], x - a[0], y - a[1], z - a[2]], u = clamp((px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz))
-  return Math.hypot(px - dx * u, py - dy * u, pz - dz * u) - (ra + (rb - ra) * u)
+interface Rod { a: V3; /** From `a` to its other end, and that squared. */ dx: number; dy: number; dz: number; dd: number; ra: number; rb: number; /** Half its length and its thickness. */ reach: number; mid: V3 }
+const rod = (a: V3, b: V3, ra: number, rb: number): Rod => ({ a, dx: b[0] - a[0], dy: b[1] - a[1], dz: b[2] - a[2], dd: (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 + (b[2] - a[2]) ** 2, ra, rb, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], reach: Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 2 + Math.max(ra, rb) })
+/** (No Math.hypot in what is asked half a million times: it is ten times as slow.) */
+const offRod = ({ a, dx, dy, dz, dd, ra, rb }: Rod, x: number, y: number, z: number): number => {
+  const px = x - a[0], py = y - a[1], pz = z - a[2], u = clamp((px * dx + py * dy + pz * dz) / dd), ex = px - dx * u, ey = py - dy * u, ez = pz - dz * u
+  return Math.sqrt(ex * ex + ey * ey + ez * ez) - (ra + (rb - ra) * u)
 }
 /** Which of many reach near a point: asked for once for each cube of two metres and a half. */
 function near(all: readonly Rod[], margin: number): (x: number, y: number, z: number) => readonly Rod[] {
   const CUBE = 2.5, had = new Map<number, readonly Rod[]>()
   return (x, y, z) => {
-    const [i, j, k] = [Math.floor(x / CUBE), Math.floor(y / CUBE), Math.floor(z / CUBE)], key = (i + 256) * 262144 + (j + 256) * 512 + k + 256
+    const i = Math.floor(x / CUBE), j = Math.floor(y / CUBE), k = Math.floor(z / CUBE), key = (i + 256) * 262144 + (j + 256) * 512 + k + 256
     let some = had.get(key)
     if (!some) had.set(key, (some = all.filter((l) => Math.hypot((i + 0.5) * CUBE - l.mid[0], (j + 0.5) * CUBE - l.mid[1], (k + 0.5) * CUBE - l.mid[2]) < l.reach + margin + CUBE * 0.87)))
     return some
@@ -54,13 +55,14 @@ export function* trunk(land: (x: number, z: number) => number, clear: readonly V
   for (let i = 2; i < clear.length; i += 2) for (const [up, r] of [[1.42, 1.24], [3.1, 1.25], [4.2, 1.2]] as const) room_.push(rod(add(clear[i - 2]!, [0, up, 0]), add(clear[i]!, [0, up, 0]), r, r))
   const limbs = near(LIMBS.flatMap(rodsOf), 2.6), under = near(roots, 2.6), over = near(room_, 1.2), [door, room, hole] = [beside(HOLLOW.h, HOLLOW.round, 3.6), axis(2.3), beside(HOLE.h, HOLE.round, 2.7)]
   const egg = (x: number, y: number, z: number, o: V3, round: number, out: number, high: number, wide: number): number => {
-    const [c, s] = [Math.cos(round * DEG), Math.sin(round * DEG)], [dx, dy, dz] = [x - o[0], y - o[1], z - o[2]], a = (dx * c + dz * s) / out, b = (dz * c - dx * s) / wide, e = dy / high, k = Math.sqrt(a * a + b * b + e * e)
+    const c = Math.cos(round * DEG), s = Math.sin(round * DEG), dx = x - o[0], dy = y - o[1], dz = z - o[2], a = (dx * c + dz * s) / out, b = (dz * c - dx * s) / wide, e = dy / high, k = Math.sqrt(a * a + b * b + e * e)
     return (k - 1) * Math.min(out, high, wide)
   }
   const far = (x: number, y: number, z: number): number => {
-    const h = y - FOOT[1], o = axis(h), dx = x - o[0], dz = z - o[2], r = Math.hypot(dx, dz), round = Math.atan2(dz, dx) / DEG, a = (round + h * 5) * DEG
+    const h = y - FOOT[1], o = axis(h), dx = x - o[0], dz = z - o[2], r = Math.sqrt(dx * dx + dz * dz)
     let d = 9
     if (h < FORK + 5) {
+      const a = (Math.atan2(dz, dx) / DEG + h * 5) * DEG
       const low = Math.exp(-Math.max(h, 0) / 3.5), ribs = (0.13 + 0.2 * low) * Math.sin(a * 5 + 0.7) + 0.1 * Math.sin(a * 8 + 2.1 + h * 0.2) + 0.12 * hills(a * 2.2, h * 0.5, 3)
       d = (r - girth(h) - ribs) * 0.95
       if (h > FORK - 0.6) d = both(d, h - FORK + 0.6, 1.6)
