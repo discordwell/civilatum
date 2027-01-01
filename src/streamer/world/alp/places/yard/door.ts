@@ -90,6 +90,11 @@ export const door: Actor<DoorMe> = {
     return [{ shape: 'box', f: { ...f, o: add([f.o[0], FLOOR + 8.4, f.o[2]], f.x, WIDE / 2) }, half: [WIDE / 2, 8.2, 0.3], floor: 'wood', turn: -me.v }]
   },
 }
+/** Where its leaf stands now: its hinge, its free edge, and the way out of the house that it looks. */
+export function leafOf(me: DoorMe | undefined): { hinge: V3; tip: V3; out: V3 } {
+  const f = frame(me?.a ?? AJAR)
+  return { hinge: f.o, tip: add(f.o, f.x, WIDE), out: f.z }
+}
 function midway(): number { return (DOOR.from + DOOR.to) / 2 }
 export const doorOf = (s: State): DoorMe | undefined => s.cast[DOOR_ID] as DoorMe | undefined
 
@@ -97,6 +102,6 @@ export const doorOf = (s: State): DoorMe | undefined => s.cast[DOOR_ID] as DoorM
 export function gapOf(s: State): V3 | undefined {
   const [x, y, z] = s.ride.at
   if (x < ROOM.x0 || x > ROOM.x1 || y > ROOM.crown || z < ROOM.z0 || z > DOOR.out + 14) return
-  const f = frame(doorOf(s)?.a ?? AJAR), tip = add(f.o, f.x, WIDE)
+  const { tip } = leafOf(doorOf(s))
   return [tip[0], tip[2], 1]
 }
