@@ -44,7 +44,7 @@ interface Show {
 }
 const shows = new WeakMap<State, Show>()
 /** So many metres between two looks he does not fall. */
-const ELSEWHERE = 12
+const ELSEWHERE = 12, /** And where the lens stands level, if he falls there. */ SET = 4
 const T = {
   /** Seconds to him and back. */
   there: 0.3,
@@ -158,6 +158,16 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
 /** It has gone down after him, and is not back yet. */
 const dives = (s: State): boolean => !!shows.get(s)?.off && !!falls(s)
 
+/** From where one saw him last. Has somebody set him down somewhere else since then, in the air over there, it is there too, just as it stood to him: it had looked for him for half a second (2027-01-01). */
+function stood(w: World, s: State, him: V3): Eye | null {
+  const last = lastLook(s)
+  if (!last) return null
+  const by = sub(him, last.him), { eye } = last
+  if (Math.hypot(...by) < SET) return eye
+  const at = add(eye.at, by)
+  return sightOf(w, s)(him, at) === 1 ? { ...eye, at, aim: add(eye.aim, by) } : null
+}
+
 /** Nobody else lends an eye now: there is only one place to look from while he hangs, falls far, or has just pulled himself up. */
 export const alone = (s: State): boolean => !!s.hang || dives(s) || !!shows.get(s)?.hung
 
@@ -175,7 +185,7 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
   if (!c || gone < 0 || gone > 90) {
     if (!s.hang && !f) return own
     // Where the lens stands level it stays just where it was when he fell: what `own` is from then on looks at him in another way.
-    const from = (w.map.level && lastLook(s)) || own
+    const from = (w.map.level && stood(w, s, now)) || own
     shows.set(s, { tick: s.tick, eye: from, k: 0, from, fall: -1, held: from.at, off: null, free: 1, hid: 0 })
     if (!f) return own
     c = shows.get(s)!

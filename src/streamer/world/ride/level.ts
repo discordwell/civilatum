@@ -4,7 +4,8 @@ import { LEFT } from './compose'
 import type { Stand, Way } from './eye'
 import { topOfAll } from './frame'
 import type { Sight } from './sight'
-import { clamp, follows } from './tuning'
+import { orbit } from './swing'
+import { clamp, follows, wrap } from './tuning'
 
 // How the eye stands where the map says `level` (MapDef.level: the alp). On the island it is low and looks up at him. Here it is a hand over his eyes and looks down a little: so the horizon is two fifths from the top, his head stands on it, and one sees how far
 // one can see ("the lens looks at the floor", an art director, 2027-01-01). Uphill and down it goes along with the land by a part of it, and where he stands in the picture stays the same (compose.ts). And nothing stands between the two: it looks for a clear view of a box round him, and goes
@@ -15,7 +16,7 @@ import { clamp, follows } from './tuning'
 /** Where it stands for each way he can be (STANDS in eye.ts, which is the island's). `up` is over his heart: his eyes are a metre over that, and it looks down at them by a little. `high`: so much of the picture he takes, from his helmet to the ground; how wide the lens is and how far it
  * looks down comes out of that (compose.ts). */
 export const LEVEL: Record<'rolls' | Way, Required<Stand>> = {
-  rolls: { back: 8, up: 1.25, wide: 1.05, round: 0.1, over: 0, left: LEFT, leans: 0.3, tilt: 0.05, high: 0.46 },
+  rolls: { back: 8, up: 1.25, wide: 1.05, round: 0.15, over: 0, left: LEFT, leans: 0.3, tilt: 0.05, high: 0.46 },
   waits: { back: 7.8, up: 1.2, wide: 1, round: 0.22, over: 0, left: LEFT, leans: 0.3, tilt: 0.05, high: 0.48 },
   fast: { back: 8.2, up: 1.25, wide: 1.14, round: 0.12, over: 0, left: LEFT, leans: 0.3, tilt: 0.05, high: 0.435 },
   /** Off the ground there is more over him. */
@@ -34,7 +35,13 @@ export const HIGHEST = { eyes: 0.95, more: 0.13 } as const
 /** Nearer to him, for a clear view, he is larger for a while: by so much at most, or the lens would have to open as it comes. */
 export const CLOSER = 0.22
 /** Less of what moves him to and fro across the picture on the island (SWAYS, VIEW.turns in eye.ts). */
-export const QUIET = 0.3
+export const QUIET = 0.4
+/** But along a road that is long he is now a little larger and now a little smaller, by such a part, and one sees him more from behind and more from the side, by so many radians, both by where he is: else he was like one sticker on many pictures (a stranger, 2027-01-01). */
+export const WANDERS = { high: 0.06, round: 0.14, metres: 38 } as const
+/** Down something steep the ground right behind him is higher than he is: the lens comes round to his side, from so steep on, by so much for each of it, and by no more than that. */
+export const ASIDE = { from: 0.1, by: 1.1, most: 0.45 } as const
+/** The ground lifts it by no more than this; where that is not enough it goes elsewhere. Beside the stairs in the cliff it had gone up by four metres and down again within a second. And from a cheese in a coat of snow it is so much farther, for each metre that it is larger. */
+export const LIFTS = 1.7, COAT = 2.6
 /** How steep up one looks at the land's own edge against the sky, in radians, from a point and one way: below nought where it falls away. What is nearer than he is does not count. */
 export function skyline(w: World, at: V3, yaw: number): number {
   const all: number[] = []
@@ -88,18 +95,26 @@ export function turned(from: V3, to: V3, most: number): V3 {
 export const goesIn = (a: Eye, b: Eye, round = 0): number => (1.5 * Math.max(Math.abs(round), apart(sub(a.aim, a.at), sub(b.aim, b.at)))) / TURNS
 /** Farther than this in one look, in metres, and farther for each tick of it, it is a cut, and there it may look anywhere. */
 const CUTS = [5, 2.6] as const
-const lasts = new WeakMap<State, { tick: number; eye: Eye }>()
+const lasts = new WeakMap<State, { tick: number; eye: Eye; /** Where he was then. */ him: V3 }>(), where = (s: State): V3 => (s.fall ? s.fall.him.at : s.ride.at)
 /** What one saw last, all done. And what one sees now: eye.ts says so at the very end. */
-export const lastLook = (s: State): Eye | undefined => { const l = lasts.get(s); return l && s.tick - l.tick >= 0 && s.tick - l.tick < 9 ? l.eye : undefined }
-export const looks = (s: State, eye: Eye): Eye => (lasts.set(s, { tick: s.tick, eye }), eye)
+export const lastLook = (s: State): { eye: Eye; him: V3 } | undefined => { const l = lasts.get(s); return l && s.tick - l.tick >= 0 && s.tick - l.tick < 9 ? l : undefined }
+export const looks = (s: State, eye: Eye): Eye => (lasts.set(s, { tick: s.tick, eye, him: where(s) }), eye)
+/** How far round him it is, as an angle on the map. */
+const bearing = (at: V3, him: V3): number => Math.atan2(at[2] - him[2], at[0] - him[0])
 /** Nor does it open or close faster than this, in radians a second. */
 const OPENS = { opens: 0.75, closes: 0.5 } as const
 /** What it may hang back by, in radians, and how soon it makes up for more than that, a second: he goes before that. */
 const LAGS = 0.38, CATCHES = 6
-/** Last of all: whoever lent it, it does not turn faster than that, or somebody who only watches gets seasick. `free`: a picture that a game has set up for itself. */
-export function steady(s: State, e: Eye, free: boolean): Eye {
-  const was = lasts.get(s), gone = was ? s.tick - was.tick : 0, way = sub(e.aim, e.at)
+/** Last of all: whoever lent it, it does not turn faster than that, or somebody who only watches gets seasick. `free`: a picture that a game has set up for itself. `own`: it is his own, or on its way back to that: then it goes round him no faster either.
+ * Behind him, round a post and back from the eye of a place, all at once, that had been 250 degrees a second (a stranger, 2027-01-01). */
+export function steady(s: State, e: Eye, free: boolean, own = false): Eye {
+  const was = lasts.get(s), gone = was ? s.tick - was.tick : 0
   if (!was || free || gone < 0 || gone > 30 || Math.hypot(...sub(e.at, was.eye.at)) > Math.max(CUTS[0], CUTS[1] * gone)) return e
+  if (own && !s.fall && !e.both) {
+    const by = wrap(bearing(e.at, where(s)) - bearing(was.eye.at, was.him)), most = TURNS * (gone / 60), over = by - clamp(by, -most, most)
+    if (over) return steady(s, orbit(e, where(s), -over), free)
+  }
+  const way = sub(e.aim, e.at)
   const last = sub(was.eye.aim, was.eye.at), goes = turned(last, way, (TURNS + CATCHES * Math.max(0, apart(last, way) - LAGS)) * (gone / 60))
   // Whoever falls it opens for at once, or he is out of the picture.
   const wide = s.fall ? e.wide : clamp(e.wide, was.eye.wide - OPENS.closes * (gone / 60), was.eye.wide + OPENS.opens * (gone / 60))

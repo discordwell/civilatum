@@ -27,11 +27,11 @@ const half = ([a, b]: readonly [number, number]): number => (a + b) / 2
 
 /** His eyes and the crown of his helmet are so high over the ground he rolls on, in metres along him; and over whoever sits highest on him so much of the picture is free. */
 const EYES = 2.9, CROWN = 3.65, OVER = 0.05
-/** The points of him a picture is made from. `lag`: so far over or under him is what the eye follows: he moves in the picture by that, and not the world. */
+/** The points of him a picture is made from. `lag`: so far over or under him is what the eye follows: he moves in the picture by that, and not the world. `up_`: which way he stands, if not as he does just now. */
 export interface Him { sole: V3; eyes: V3; crown: V3; top: V3 }
 /** As `along` (frame.ts) has him, and as he is drawn: on a slope across his way all of him leans with the ground, and a cheese that has rolled itself a coat of snow is larger (hero/wheel.ts). */
-export function himOf(s: State, lag = 0): Him {
-  const { at, yaw } = s.ride, r = s.ride.kind === 'wheel' ? s.ride : null, [ux, uy, uz]: V3 = r ? r.up : [0, 1, 0], c = Math.cos(yaw), n = -Math.sin(yaw), f = c * ux + n * uz
+export function himOf(s: State, lag = 0, up_?: V3): Him {
+  const { at, yaw } = s.ride, r = s.ride.kind === 'wheel' ? s.ride : null, [vx, vy, vz]: V3 = up_ ?? (r ? r.up : [0, 1, 0]), long = Math.hypot(vx, vy, vz) || 1, [ux, uy, uz] = [vx / long, vy / long, vz / long] as const, c = Math.cos(yaw), n = -Math.sin(yaw), f = c * ux + n * uz
   // To his right along the ground.
   const fx = c - f * ux, fy = -f * uy, fz = n - f * uz, l = Math.hypot(fx, fy, fz) || 1, right: V3 = [(fy * uz - fz * uy) / l, (fz * ux - fx * uz) / l, (fx * uy - fy * ux) / l]
   const a = !r || r.air ? 0 : r.lean, b = r?.trouble ? a * 0.25 : a * 0.6, R = r?.radius ?? 1
@@ -52,10 +52,14 @@ function tiltFor(at: V3, him: Him, t: number, where: number): number {
   for (let i = 0; i < 4; i++) tilt += Math.atan(((where - (lies(a, tilt, t) + lies(b, tilt, t)) / 2) * 2) * t)
   return tilt
 }
+/** So much of what he is less high when he is bent over he is smaller in the picture for. */
+const BENT = 0.6
 /** So wide a lens he takes `high` of a wide picture in, and less of a narrow one; and whoever sits on him finds room over that, or both are smaller. */
 export function widthFor(at: V3, him: Him, high: number, shape: number): number {
   const C = composedFor(shape), where = (half(C.eyes) + half(C.sole)) / 2, [low, crown, top] = [steep(at, him.sole), steep(at, him.crown), steep(at, him.top)]
-  high *= half(C.high) / half(WIDE.high)
+  // Bent over he is not as high, and it does not close for all of that: as he tipped to and fro it had gone from 57 degrees to 37 and back.
+  const bent = (him.crown[1] - him.sole[1]) / (Math.hypot(him.crown[0] - him.sole[0], him.crown[1] - him.sole[1], him.crown[2] - him.sole[2]) || 1)
+  high *= (half(C.high) / half(WIDE.high)) * mix(1, clamp(bent), BENT)
   // First as if one looked right at the middle of him; the tilt changes that by a little, and then once more.
   let t = Math.tan((crown - low) / 2) / high
   for (let i = 0; i < 3; i++) {
@@ -78,12 +82,12 @@ export function composes(at: V3, him: Him, wide: number, shape: number, left: nu
 export function keepsIn(e: Eye, s: State, shape: number, more = 0): Eye {
   const [ax, ay, az] = [e.aim[0] - e.at[0], e.aim[1] - e.at[1], e.aim[2] - e.at[2]], flat = Math.hypot(ax, az), him = himOf(s)
   if (flat < 0.1 || Math.hypot(him.eyes[0] - e.at[0], him.eyes[2] - e.at[2]) < 1) return e
-  const C = composedFor(shape), give = GIVE + more, tilt = Math.atan2(ay, flat), yaw = Math.atan2(az, ax), [low, crown, eyes] = [steep(e.at, him.sole), steep(e.at, him.crown), steep(e.at, him.eyes)]
+  const C = composedFor(shape), give = GIVE + more, tilt = Math.atan2(ay, flat), yaw = Math.atan2(az, ax), [low, crown, eyes, top] = [steep(e.at, him.sole), steep(e.at, him.crown), steep(e.at, him.eyes), steep(e.at, him.top)]
   let t = Math.tan(e.wide / 2)
   const is = lies(low, tilt, t) - lies(crown, tilt, t), most = C.react + give
   if (is > most) t = Math.min(Math.tan(LENS.most / 2), (t * is) / most)
-  // The ground under him counts for more than what is over him; and seen from high up, where he is short, his eyes are not at the foot of it.
-  const foot = lies(low, tilt, t), eye = lies(eyes, tilt, t), [least, deepest] = [C.sole[0] - give, C.sole[1] + give]
+  // Where there is no room to go back from him, in the cellar, as much is missing under him as over him. Else the ground under him counts for more than what is over him; and seen from high up, where he is short, his eyes are not at the foot of it.
+  const foot = lies(low, tilt, t), eye = lies(eyes, tilt, t), [least, deepest] = [C.sole[0] - give, Math.max(C.sole[1] + give, Math.min(0.97, (1 + lies(low, tilt, t) - lies(top, tilt, t)) / 2))]
   const by = foot > deepest ? Math.max(foot - deepest, Math.min(eye - C.eyes[1] - give, foot - least)) : eye > C.eyes[1] + give ? Math.max(0, Math.min(eye - C.eyes[1] - give, foot - least)) : Math.min(0, Math.max(eye - C.eyes[0] + give, foot - deepest))
   const m = him.eyes, off = wrap(Math.atan2(m[2] - e.at[2], m[0] - e.at[0]) - yaw), aside = 0.5 - C.mid[0] + give + 0.02, edge = Math.atan(2 * aside * t * shape), turn = off - clamp(off, -edge, edge)
   const tilts = by ? tilt - Math.atan(by * 2 * t) : tilt
