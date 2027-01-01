@@ -278,9 +278,9 @@ ${own.lean ? '' : `  if(behind>0.&&b<9&&K!=Cheese&&K!=Wax&&K!=Crumb){
   ${own.lean ? `// The cheese is heavy (hero/rolls.ts): nothing of it is below the ground it stands on, and what has no room there goes out to both sides.
   if((K==Wax||K==Cheese||K==Crumb)&&dot(face.xyz,face.xyz)>0.){
     float h=max(dot(face.xyz,q)+face.w,0.);
-    q.z*=1.+1.4*mien[0].x*exp(-h*h*20.);
+    q.z*=1.+.9*mien[0].x*exp(-h*h*80.);
     h=dot(face.xyz,q)+face.w;
-    q+=face.xyz*.5*(sqrt(h*h+.0006)-h)/dot(face.xyz,face.xyz);
+    q+=face.xyz*.5*(sqrt(h*h+.0012)-h)/dot(face.xyz,face.xyz);
   }
   ` : ''}${own.grows}${own.lean ? '' : `if(tufts!=0){
     // Along his outline the wool stands up in tufts. Each has its place on him and is as long as he is round there: it grows as he turns it to the edge and is gone again before one looks straight at it. So none ever comes or goes.

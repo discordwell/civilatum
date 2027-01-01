@@ -572,7 +572,7 @@ float pressed(vec3 p, vec2 to){
     vec4 s=alpStands[i];
     vec2 q=p.xz-s.xy;
     float a=dot(q,to)/s.z, c=abs(dot(q,vec2(-to.y,to.x)));
-    dark=max(dark,s.w*(.75*exp(-a*a)+.25*exp(-a*a*.3))*(1.-smoothstep(wide*.85,wide*1.65,c)));
+    dark=max(dark,s.w*(.6*exp(-a*a)+.4*exp(-a*a*.22))*(1.-smoothstep(wide*.55,wide+.6,c)));
   }
   return dark*(1.-smoothstep(.1,.6,abs(p.y-touch.y)));
 }
@@ -587,7 +587,7 @@ float underHim(vec3 p){
   float dark=1.-(touch.w*mix(k*k,smoothstep(0.,.8,k),.55)+.22*exp(-.8*d)*foot.w)*smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down));
 #if AS_ALP
   // Dark as it is there, it is no hole: in trodden grass it had been a black stain.
-  dark=.04+.96*dark*(1.-.85*pressed(p,to));
+  dark=.09+.91*dark*(1.-.72*pressed(p,to));
 #endif
   return dark;
 }

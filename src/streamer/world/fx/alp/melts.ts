@@ -16,7 +16,7 @@ const WARM = { from: 8.45, over: 0.9, flow: 0.9, stays: 0.75 }
 /** What is left of the way to there after a tick: it gets warm in half a second and is cold again after one. */
 const SOON = 0.95, COOLS = 0.975
 /** Less than this and there is nothing of it. Metres from one piece of the band to the next, half as wide as it is, seconds it lies there. */
-const LEAST = 0.16, STEP = 0.24, HALF = 0.4
+const LEAST = 0.16, STEP = 0.17, HALF = 0.4
 const LASTS = 3.8, BEHIND = 0.24
 
 export interface Runs { warm: number; /** Where the last piece of it ended, and how many metres of it there are. */ at: V3 | null; along: number; owes: number }

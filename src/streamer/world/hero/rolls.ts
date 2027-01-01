@@ -1,4 +1,4 @@
-import { clamp, ease, wrap } from '../../roll/math'
+import { clamp, ease, mix, wrap } from '../../roll/math'
 import { add, type Frame } from '../../deadwatch/ending/mesh'
 import { edgeAt } from '../fx/gives'
 import { axle, GAP } from '../isle/pocket/kind'
@@ -8,17 +8,18 @@ import type { State, V3, Wheel } from '../types'
 // What the cheese weighs as it rolls, for the eye alone and on the alp alone: the ride knows nothing of it. Eight kilos that have a piece missing do not go round like a tyre. It stands on its one end, falls onto both, rests there for
 // a moment, and climbs over the other; where it touches it gives; and a hard landing leaves it flat below for a moment.
 
-/** Near the bottom, with both its ends down, it turns so much slower than it rolls; before and after that so much quicker. */
-const RESTS = 0.55
+/** Near the bottom, with both its ends down, it turns so much slower than it rolls; before and after that so much quicker. And slower than so many m/s it falls onto both of them and stays there, for it is too heavy to stand on one. */
+const RESTS = 0.55, SETTLES = 1.1
 /** How far the gap is from straight down as one sees it: what the ride says, but for the rest it takes there. */
-function seenDown(down: number): number {
+function seenDown(down: number, v: number): number {
   const u = down / GAP, b = 2 * (1 - RESTS), c = RESTS - 1
-  return Math.abs(u) >= 1 ? down : GAP * u * (RESTS + u * u * (b + u * u * c))
+  return Math.abs(u) >= 1 ? down : GAP * u * mix(u ** 6, RESTS + u * u * (b + u * u * c), ease(Math.abs(v) / SETTLES))
 }
 /** How far it has turned, as one sees it. */
 export const turnSeen = (r: Wheel): number => {
-  const turn = r.turn - (r.body?.less ?? 0), down = wrap(turn)
-  return r.whole || r.air ? turn : turn - down + seenDown(down)
+  const less = r.body?.less, turn = r.turn - (less ?? 0), down = wrap(turn)
+  // (As long as somebody sleeps in it and waddles along with it, it goes as he goes.)
+  return r.whole || r.air || less !== undefined ? turn : turn - down + seenDown(down, r.v)
 }
 
 /** So much of its radius goes flat under it where it only rolls, more where all of it stands on one end, and more again when it comes down hard. Seconds until it is round again behind an end. */
