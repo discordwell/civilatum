@@ -118,10 +118,10 @@ export function weights(site: Site): void {
     const y = roofAt(x) + 1.25, half = (to - from) / 2, thick = 0.62 + 0.16 * dice(i), o: V3 = [x, y, (from + to) / 2], turnedBy = (dice(i + 4) - 0.5) * 0.03
     once(site, 'pole', o, -Math.PI / 2 + turnedBy, 0, (s) => pole(s, turned(o, -Math.PI / 2 + turnedBy, 0, 0), { half, r: [thick, thick * 0.72], c: each(GREY, i), seed: i * 3 + 1, sides: 9, crook: 0.35, knots: 6 }),
       { seen: 700, floor: 'wood', solid: (s) => pole(s, turned(o, -Math.PI / 2 + turnedBy, 0, 0), { half, r: [thick, thick * 0.72], c: GREY, seed: i * 3 + 1, sides: 6, crook: 0.35, knots: 0, every: 8 }) })
-    // Stones lie on it, and lean on it from above.
-    for (let n = 0, z = from + 2.5 + 2 * dice(i * 7); z < to - 1.5; n++, z += 6.5 + 6 * dice(i * 11 + n)) {
-      const seed = i * 40 + n, big = 1.3 + 1.1 * dice(seed) ** 1.4, up = Math.sign(x) * (0.9 + big * 0.55), at: V3 = [x - up, roofAt(x - up) + ROOF.lies + big * 0.45, z], n0 = unit([Math.sign(x) * ROOF.fall * 0.8, 1, 0])
-      lies(site, at, n0, [big * (1 + 0.3 * dice(seed + 1)), big * 0.62, big * (0.8 + 0.3 * dice(seed + 2))], dice(seed + 3) * 6, seed)
+    // Stones lie on it, and lean on it from above: what somebody could carry up, a slab here, a lump there, two together and then none for a while. All of one size and one step apart they had been a string of beads (an art director, 2027-01-01).
+    for (let n = 0, z = from + 2.5 + 2 * dice(i * 7); z < to - 1.5; n++, z += dice(i * 11 + n) < 0.3 ? 3.4 : 7 + 8.5 * dice(i * 13 + n)) {
+      const seed = i * 40 + n, big = 0.95 + 1.75 * dice(seed) ** 1.5, flat = 0.4 + 0.42 * dice(seed + 6), up = Math.sign(x) * (0.9 + big * 0.55), at: V3 = [x - up, roofAt(x - up) + ROOF.lies + big * (flat - 0.17), z], n0 = unit([Math.sign(x) * ROOF.fall * 0.8, 1, 0])
+      lies(site, at, n0, [big * (0.9 + 0.55 * dice(seed + 1)), big * flat, big * (0.7 + 0.4 * dice(seed + 2))], dice(seed + 3) * 6, seed)
     }
   }
 }

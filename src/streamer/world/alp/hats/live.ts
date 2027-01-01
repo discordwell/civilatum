@@ -2,12 +2,13 @@ import type { Actor, Frame, HatMove, State, Wheel } from '../../types'
 import { figure, show, type Figure } from '../../cast/craft/figure'
 import { add, atIn, clamp, dice, dirIn, mul, turned, type V3 } from '../../../deadwatch/ending/mesh'
 import { scale } from '../../hats/millinery'
-import { towerOf } from '../../isle/tower'
+import { hatsAt } from '../../isle/tower'
 import { flake, smoke } from '../../isle/pocket/smoke'
 import { soft } from '../../fx/memory'
 import { lastSaid, say } from '../../ride/moments'
 import { meadowOf } from '../flora/clocks'
 import { goesAs, HAIRS, parachute, SEEDS, seedWay } from './flowers'
+import { CAP } from './wild'
 
 // What becomes of the hats while he wears them. It is one actor's memory, plain numbers in the state, so that a film tells it again; the hats ask for it when they are drawn (Hat.knows), and what flies off them is drawn here.
 
@@ -41,11 +42,11 @@ export const knowing = (own?: (me: Living, s: State) => number) => (s: State): H
   return { own: me && own ? own(me, s) : 0, lands: age < 0.6 && !s.fall ? clamp(hit!.power * 1.5) * Math.exp(-age * 6) * Math.cos(age * 24) : 0, wet: me?.damp ?? 0, dark: night * night * (3 - 2 * night) }
 }
 
-/** Where a hat of the tower is, in metres of the hat's own frame, as large as it is drawn; null when he does not wear it. In a fall the tower is only his head (isle/tower.ts) and they fly off it: then each is about where it sat. */
+/** Where a hat of the tower is, in metres of the hat's own frame, as large as it is drawn; null when he does not wear it. In a fall the tower is only his head (isle/tower.ts `hatsAt`) and they fly off it: then each is about where it sat. */
 function placeOf(s: State, id: string): Frame | null {
   const i = s.hats.indexOf(id)
   if (i < 0) return null
-  const all = towerOf(s), last = all.at(-1)!, f = all[i] ?? { ...last, o: add(last.o, last.y, 0.32 * i) }, k = scale / (1 + 0.052 * i)
+  const all = hatsAt(s), last = all.at(-1)!, f = all[i] ?? { ...last, o: add(last.o, last.y, 0.32 * i) }, k = scale / (1 + 0.052 * i)
   return { o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }
 }
 function leaves(me: Living, g: Gone): void {
@@ -98,7 +99,7 @@ export const living: Actor<Living> = {
     }
     if (has('agaric') && ((landed && landed.power > 0.02) || falls)) {
       const f = placeOf(s, 'agaric')!, much = falls ? 1 : 0.35 + 0.65 * landed!.power
-      for (let i = 0; i < 5 + 7 * much; i++) { const a = i * 2.4 + s.tick; leaves(me, { what: 'spore', at: atIn(f, [0.48 * Math.cos(a), 0.86, 0.48 * Math.sin(a)]), v: add(mul(ways(r), 0.3), [Math.cos(a) * 0.7, -0.5 - 0.4 * dice(i + s.tick), Math.sin(a) * 0.7]), tick: s.tick, n: i }) }
+      for (let i = 0; i < 5 + 7 * much; i++) { const a = i * 2.4 + s.tick; leaves(me, { what: 'spore', at: atIn(f, [0.48 * Math.cos(a), CAP - 0.07, 0.48 * Math.sin(a)]), v: add(mul(ways(r), 0.3), [Math.cos(a) * 0.7, -0.5 - 0.4 * dice(i + s.tick), Math.sin(a) * 0.7]), tick: s.tick, n: i }) }
       say(s, 'spores', 1, at, much)
     }
     if (falls) for (const [id, n] of [['daisies', 9], ['tulip', 3]] as const) if (has(id)) {
@@ -140,10 +141,10 @@ export const living: Actor<Living> = {
     }
     if (has('peapod') && squeaked) say(s, 'peas', 1, at, 0.6)
 
-    // Nobody lives there. If one stands still long enough somebody looks out of it; and at the first jolt nobody lives there.
+    // Nobody lives there. When it has been calm for a while, also as he rolls, somebody looks out of it; and at the first jolt nobody lives there. (He had come only when the wheel stood: nobody ever saw him, and his house was a lump.)
     if (has('snail')) {
-      me.calm = v < 0.6 && !s.fall && !squeaked && !landed ? me.calm + 1 : 0
-      me.out += (me.calm > 150 ? 1 : 0) - me.out > 0 ? 0.009 : -0.09
+      me.calm = !s.fall && !squeaked && !landed && Math.abs(r.leanV ?? 0) < 1.6 && (r.air ?? 0) === 0 ? me.calm + 1 : 0
+      me.out += (me.calm > 70 ? 1 : 0) - me.out > 0 ? 0.014 : -0.09
       me.out = clamp(me.out)
     }
     // Nothing sits still on spines.
