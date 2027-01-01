@@ -34,6 +34,8 @@ export const SHAFTS: readonly (readonly [x: number, y: number, z: number, r: num
   [-193, 70.4, -169.4, 4.4],
   [-172.8, 77.5, -210.7, 6], [-232, 84, -246, 5.5], [-276, 72, -226, 6.5], [-184, 80, -218, 3.6],
 ]
+/** The one of them that lies across his way: one sees more of it, for he looks at it from the side and against the dark. */
+export const CROSSES = SHAFTS.findIndex(([x, , z]) => x === -193 && z === -169.4)
 /** The tangent of the height from which it comes down in here, at the least: through the gaps of the crowns the light of a low sun falls steeper than the sun stands. */
 export const STEEP = 0.66
 

@@ -42,7 +42,7 @@ const hows = RIDGES.flatMap(([, ra, ea, , rb, eb, steep, ragged]) => [Math.tan(e
 const LIES = `
 const float PI_=3.14159265;
 /** The tangent of the height its upper edge has in this direction: in the north the mountain is near. */
-float lid_(float round_){ float n=abs(mod(round_-4.68+PI_,2.*PI_)-PI_); return mix(.92,.37,smoothstep(.78,1.24,n)); }
+float lid_(float round_){ float n=abs(mod(round_-4.68+PI_,2.*PI_)-PI_); return mix(.92,.37,smoothstep(1.02,1.5,n)); }
 `
 const HEIGHTS = `
 const int MANY=${RIDGES.length};
@@ -311,11 +311,12 @@ vec3 peaked(vec3 c, vec3 d, float px){
   vec3 air=alpSky(vec3(d.x,max(d.y,.0)*.6+.012,d.z))*mix(vec3(.62,.74,1.02),vec3(1.),ahead_*ahead_*ahead_*ahead_);
   float thick=alpPeakSky.w*(r*.021*exp(-high*.28)+.0016*r*r*.12);
   thick+=alpPeakSky.w*.3*exp(-high*1.3)*smoothstep(1.6,9.,r);
-  // And no slope is darker than what stands nearer in the same air (misty, mist.ts).
-  float near_air=600./shadeTo.w; thick+=near_air*near_air*exp(-high*.4);
   vec3 seen=mix(lit,air,1.-exp(-thick));
   // A wood is the first thing to turn blue: what stands nearer (grove/stuffs.ts, woodfar) is darker and greener than this.
   seen=mix(seen,bright(air)*vec3(.66,1.,1.34),(1.-smoothstep(.13,.24,k))*(.07+.06*min(r,4.)));
+  // And no slope is darker or bluer than what stands nearer in the same air (misty, mist.ts): a pine at the edge of the pasture had been paler than the wood behind it.
+  float near_air=900./shadeTo.w;
+  seen=mix(seen,alpSky(normalize(vec3(d.x,max(d.y,0.)*.35+.02,d.z))),1.-exp(-near_air*near_air*exp(-max(high,0.)*.42)));
   // For all that is fog, how far off the slope is, is asked of a picture sixteen times as coarse: along a slope one tree is twice as far off as the one beside it, and with each tree's own the fog had their tops for an edge and was combed from top to bottom.
   float round_r=(textureLod(around,q-vec3(.006,0.,0.),4.).a+textureLod(around,q,4.).a*2.+textureLod(around,q+vec3(.006,0.,0.),4.).a)*.25;
   round_r=${NEAR}*exp(max(round_r*2.-1.,0.)*${Math.log(FAR / NEAR).toFixed(6)});

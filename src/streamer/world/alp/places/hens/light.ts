@@ -60,7 +60,8 @@ export const haze: Actor<{ on: true }> = {
   begin: () => ({ on: true }),
   step() {},
   draw(_me, _sink, s) {
-    const { sun } = lightAt(hourOf(s)).light, low = 1 - rise(0.3, 0.55, sun![1]), t = s.tick / 60, out = 1 - inside(s.ride.at)
+    // (By the hour and not by how high the sun stands: that is low all day long now, and the dust had hung in the shade under the house at noon.)
+    const h = hourOf(s), low = Math.max(1 - rise(0.06, 0.24, h), rise(0.46, 0.57, h)), t = s.tick / 60, out = 1 - inside(s.ride.at)
     if (low * out < 0.05 || lightAt(hourOf(s)).night > 0.3) return
     for (let i = 0; i < 22; i++) {
       const a = i * 2.4, d = 5 + 22 * Math.sqrt(dice(i * 3)), x = -136 + Math.cos(a) * d + 3 * Math.sin(t * 0.06 + i), z = 114 + Math.sin(a) * d * 0.7 + 2 * Math.cos(t * 0.05 + i * 2)
