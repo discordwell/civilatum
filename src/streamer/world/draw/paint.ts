@@ -1,6 +1,7 @@
 // Puts the world on a canvas: the shadows, the world from above, everything that stands and moves with him in the middle of it, and the passes that make a
 // picture of the light.
 import { add, dot, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { REST, softly } from './alp/families'
 import { worn } from './alp/worn'
 import { conesOf } from './cones'
 import { herdsOf } from './crowd'
@@ -176,7 +177,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** All that stands still, for one matrix; and crowds, if they are wanted. `what` it is for. */
   /** `soft`: what goes thin is there in some of a pixel's samples and not in others, from now on, or nothing is. */
   const soft = (on: boolean): void => { if (on) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); else gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE) }
-  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass; thin?: Programs['thin'] }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil' | 'part'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs'; /** What goes thin does so sample by sample. */ thins?: boolean } = {}) {
+  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass; families?: Programs['families'] }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil' | 'part'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs'; /** What goes thin does so sample by sample. */ thins?: boolean } = {}) {
     const map = k.map!
     if (piece) eye = piece.eye
     const begin = (p: Pass) => {
@@ -185,39 +186,43 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.uniformMatrix4fv(p.at('vp'), false, vp)
       dress(p)
     }
-    const dark = what.includes('shadow'), { part, only, thins } = how, last = !part || part.i === part.of - 1, { thin } = set
-    // On the alp only what can be thin is asked for each of its samples, and the card paints the rest without looking at what lies behind it.
-    const firm = (on = true): void => { if (thins) soft(!on || !thin) }
-    firm()
-    if (only !== 'stirs') {
-      begin(set.still)
-      how.veil?.(false)
-      map.blocks.draw(set.still, see, eye, much, cost, { dark, gone, part, thin: thin ? () => (begin(thin.still), firm(false), thin.still) : undefined })
-      firm()
-    }
-    begin(set.copy)
+    const dark = what.includes('shadow'), { part, only, thins } = how, last = !part || part.i === part.of - 1, { families } = set
+    // What goes thin does so sample by sample (surface.ts). On the alp only one family can, and the rest: of all others the card may ask first who is in front.
+    const firm = (on: boolean): void => { if (thins) soft(!on) }
     const frames = (tex: WebGLTexture | null, p = set.copy) => {
       bindTexture(gl, 9, tex)
       p.int('frames', 9)
     }
+    /** Makes the program of a family ready, or the one for the rest: for copies, or for what stands there once. */
+    const own = families && ((family: number, tex: WebGLTexture | null, once: boolean): Pass => {
+      const p = (family < REST ? families[family]! : set)[once ? 'still' : 'copy']
+      begin(p)
+      if (!once) frames(tex, p)
+      firm(!softly(family))
+      return p
+    })
+    firm(false)
+    if (only !== 'stirs') {
+      if (!own) begin(set.still)
+      how.veil?.(false)
+      map.blocks.draw(set.still, see, eye, much, cost, { dark, gone, part, of: own ? (f) => own(f, null, true) : undefined })
+    }
+    if (!own) begin(set.copy)
     // What can be knocked over comes with the last part of what stands for good, or by itself.
     for (const c of [...(only === 'stirs' ? [] : [map.copies]), ...(only === 'stays' || !last ? [] : [map.loose])]) {
-      frames(c.frames())
+      if (!own) frames(c.frames())
       const stays = c === map.copies
       c.draw(set.copy, see, eye, much, cost, { ...how, dark, above: what === 'from above', part: stays ? part : undefined, once: stays && much.leaner ? () => (begin(set.still), how.veil?.(false), set.still) : undefined, begun: () => {
         begin(set.copy)
         frames(c.frames())
-      }, thin: thin ? () => (begin(thin.copy), frames(c.frames(), thin.copy), firm(false), thin.copy) : undefined })
-      if (thin && thins) {
-        firm()
-        begin(set.copy)
-      }
+      }, of: own ? (f, once) => {
+        if (once) how.veil?.(false)
+        return own(f, c.frames(), once)
+      } : undefined })
     }
     if (crowds) {
-      const p = thin?.copy ?? set.copy
-      if (thin) begin(p)
-      firm(false)
-      map.crowds.draw(p, see, eye, much, cost, { ...how, dark }, (tex) => frames(tex, p))
+      if (own) own(REST, null, false)
+      map.crowds.draw(set.copy, see, eye, much, cost, { ...how, dark }, frames)
     }
     was(what)
     if (only === 'stirs') return
@@ -227,7 +232,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     if (what !== 'from above') map.crown.draw(dark ? 'dark' : what === 'cover of the grass' ? 'low' : 'look', begin, see, eye, much, what === 'what stands', cost, part)
     was(`${what}: tree`)
     if (!set.land || !last) return
-    firm()
+    firm(!!families)
     how.veil?.(false)
     begin(set.land)
     map.ground.bind(set.land, 4)

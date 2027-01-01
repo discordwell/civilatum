@@ -4,6 +4,7 @@
 import { ALP } from '../alp/stuff'
 import { ALPINE, ALPINE_LIVE } from './alp/look'
 import { HIGH } from './alp/high'
+import { MAY, OF } from './alp/families'
 import { kraft } from '../things/packing'
 import { STUFF, type Style } from '../types'
 import { NEAR } from './eye'
@@ -27,6 +28,7 @@ export const styled = (style: Style): string[] =>
   ['TRASH', 'GREY', 'OLD', 'CARD', 'TOY', 'SUNSET', 'STORM', 'ALP'].map((name, i) => `AS_${name} ${+(i === STYLES[style] || (!i && style === 'alp'))}`)
 
 export const VERTEX = `
+${OF}
 ${AIR}
 layout(location=0) in vec3 pos;
 layout(location=1) in vec4 norm; // and a number of its own for each flat quad, or for a leaf how far along it (gpu.ts, pack)
@@ -34,7 +36,7 @@ layout(location=2) in vec4 tint;
 #ifdef COPY
 layout(location=4) in uint which;
 uniform highp sampler2D frames;
-#ifndef ENTIRE
+#if !OF
 uniform vec2 goes[${GOING}]; // those that are out of his way (way.ts): the number of the copy and one more, and how much of it is gone, 0 to 1
 #endif
 #endif
@@ -135,7 +137,7 @@ void main(){
   if(S!=2.) C*=d.rgb;
   W=length(whither(o)-eye);
   O=o;
-#ifndef ENTIRE
+#if !OF
   for(int k=0;k<${GOING};k++) if(int(goes[k].x)==i+1) gone_=goes[k].y;
 #endif
   p.y+=swell(o.xz)*1.5;
@@ -213,6 +215,7 @@ const feel = [...Array(Math.max(...Object.values(STUFF)) + 1).keys()].map((n) =>
   .map((name) => `vec4(${(FEEL[name] ?? FEEL.matt!).map((v) => v.toFixed(2)).join()})`)
 
 export const FRAGMENT = `
+${OF}
 ${AIR}
 in vec3 P,N,C,Q,M;
 flat in vec3 O;
@@ -227,26 +230,27 @@ uniform float panes; // 1: only what is of glass, over all that is there already
 uniform mat4 held;   // turns what he rides back to where its pattern was drawn
 uniform float ghost; // how much of him one sees through things; 0: he himself
 out vec4 color;
+${MAY}
 const vec4 FEEL[${feel.length}]=vec4[${feel.length}](${feel.join()});
 ${COMMON}
 ${MATTER}
 ${CHEESE}
 ${CARDBOARD}
 ${READ}
-#if AS_ALP
+#if AS_ALP && OF<5
 #ifdef LIVE
 ${ALPINE_LIVE}
 #else
 ${ALPINE}
 #endif
 #endif
-#if AS_ALP
+#if AS_ALP && !OF
 ${HIGH}
 #endif
-#if AS_ALP && !defined(HERO) && !defined(LIVE)
+#if AS_ALP && !defined(HERO) && !defined(LIVE) && (!OF || OF==5)
 ${GROWN}
 #endif
-#if AS_ALP && !defined(HERO)
+#if AS_ALP && !defined(HERO) && (!OF || OF==6)
 ${WOODEN}
 ${WOODSTUFF}
 #endif
@@ -264,22 +268,33 @@ void main(){
   // Asked where the thing itself is, and not where each of its fibres looks: those lay in shadows of their own, as dark flecks. What is thin, a leaf or a petal, has its other side not in its own shadow; and a hat lets the
   // sun that falls on it through to what hangs under it.
   vec3 by_=N/max(length(N),.00001);
-  bool thin_=S==${ALP.grown}.||S==${ALP.leaf}.||S==${ALP.petal}.;
-  bool under_=S==${ALP.gill}.;
+  bool thin_=MAY_GROWN&&S==${ALP.grown}.||MAY_LEAFY&&(S==${ALP.leaf}.||S==${ALP.petal}.);
+  bool under_=MAY_WOODS&&S==${ALP.gill}.;
   sunHere=sunbeam(under_?P+vec3(key.x,max(key.y,.3),key.z)*2.6:thin_?P+key*.12:P,under_?vec3(0.,1.,0.):thin_&&dot(by_,key)<0.?-by_:by_);
   roundHere=about(P,by_);
 #endif
-#if AS_ALP && !defined(HERO) && !defined(LIVE)
+#if OF==5
+  grown();
+#elif OF==6
+  wooden(color);
+#else
+#if AS_ALP && !defined(HERO) && !defined(LIVE) && !OF
   if(S==${ALP.grown}.){ grown(); return; }
 #endif
   float K=S, pale=0.;
-#if AS_ALP && !defined(HERO)
+#if AS_ALP && !defined(HERO) && !OF
   if(wooden(color)) return;
 #endif
 #if AS_ALP
   // The alp's own stuffs (alp/stuff.ts, alp/look.ts). What is left of them here is only how the light goes on with them.
+#if OF
+  // Whatever the families have takes the light as wood and stone do: of all that follows only that is left.
+  int alp_=int(S+.5);
+  K=MATT;
+#else
   int alp_=K>49.5&&K<99.5?int(K+.5):0;
   if(alp_>0) K=alp_==A_GLASS?GLASS:alp_==A_GLOW?GLOW:alp_==A_BRASS||alp_==A_IRON||alp_==A_TIN?METAL:MATT;
+#endif
   float openA=1., beamA=1.;
   vec3 gleam=vec3(1.);
 #endif
@@ -287,7 +302,7 @@ void main(){
   bool pane=K==PANE, screen_=pane||K==SCREEN, room=K==WINDOW;
   if(screen_) K=FLAT;
   if(room) K=GLOSS;
-#ifdef ENTIRE
+#if OF
   // Nothing of it is thin and nothing goes before the lens (still.ts keeps what may): not one point of it is ever thrown away, and a card may ask first who is in front.
   const bool wire=false;
 #else
@@ -402,7 +417,7 @@ void main(){
     K=MATT;
   }
 #endif
-#if !defined(HERO) && !defined(ENTIRE)
+#if !defined(HERO) && !OF
 #ifdef COPY
   float gone=leafy?max(gone_,atLens(P)):gone_;
 #else
@@ -424,7 +439,11 @@ void main(){
 #endif
   }
 #endif
+#if OF
+  float ahead=99.; // Up here nothing is ever a plan.
+#else
   float ahead=storm||kept||arrow_||screen_?99.:finished(P,D);
+#endif
 #if AS_GREY
   // The pen, and what is drawn with one of the pale materials (ten more), are there already: that one keeps its colour.
   bool there=pale>.5||K==FLAT;
@@ -460,7 +479,7 @@ void main(){
   bool raw=ahead<0.;
   bool drawn=!raw && K>19.5 && K!=GLOW;
 #if AS_ALP
-  drawn=drawn&&alp_==0;
+  drawn=OF==0&&drawn&&alp_==0;
 #endif
   float close_=1.-smoothstep(12.,46.,far);
   vec3 stud=vec3(1.);
@@ -561,7 +580,7 @@ void main(){
 #else
   float kind=K;
 #if AS_ALP
-  if(alp_>0) kind=FLAT;
+  if(OF>0||alp_>0) kind=FLAT;
 #endif
 #if AS_CARD
   if(!raw&&!itself) { c=cardboard(c,q,0.); how=FEEL[26]; kind=CARD; }
@@ -570,7 +589,7 @@ void main(){
   vec4 face=K==STUDS||liner||kind!=K?vec4(0.):on;
   matter(plain?FLAT:kind,q,face,own,P,far,n,c,how);
 #if AS_ALP
-  if(alp_>0&&alp_!=A_GLOW&&alp_!=A_SNOW&&alp_!=A_ICE&&alp_!=A_SHADE) alpineLook(alp_,q3,m3,on,own,P,way,far,n,c,how,openA,beamA,gleam);
+  if(OF>0||alp_>0&&alp_!=A_GLOW&&alp_!=A_SNOW&&alp_!=A_ICE&&alp_!=A_SHADE) alpineLook(alp_,q3,m3,on,own,P,way,far,n,c,how,openA,beamA,gleam);
 #endif
   // A little of each stud presses through the tape on the plate.
   if(!plain&&kind==TAPE&&n.y>.95&&abs(P.y-4.01)<.003){
@@ -597,8 +616,10 @@ void main(){
 #endif
 #if AS_ALP
   // (Also what of it sticks to his cheese.)
+#if !OF
   float deep_=clamp((C.b-C.r)*2.4,0.,1.);
   if(alp_==A_SNOW) firn(q3,m3,P,far,deep_,n,c,how);
+#endif
 #endif
   // Rain makes everything that lies open shine.
   if(WET>0.) { how.x=max(how.x,1.1*WET*smoothstep(.3,.9,n.y)); how.y=mix(how.y,70.,WET); c*=1.-.22*WET*max(n.y,0.); }
@@ -689,9 +710,9 @@ void main(){
   if(how.w>.4){
     vec3 through=K==LEAVES&&L>-.5?c*mix(c,vec3(1.1,1.,.3)*bright(c)*2.,.45)*2.:c*c;
 #if AS_ALP
-    if(alp_==A_LEAF) through=mix(c,vec3(1.5,1.4,.24)*bright(c),.6)*2.1;
-    else if(alp_==A_PETAL) through=c*1.25;
-    else if(alp_>0) through=c*.6;
+    if(MAY_LEAFY&&alp_==A_LEAF) through=mix(c,vec3(1.5,1.4,.24)*bright(c),.6)*2.1;
+    else if(MAY_LEAFY&&alp_==A_PETAL) through=c*1.25;
+    else if(OF>0||alp_>0) through=c*.6;
 #endif
     lit+=through*glow*(how.w-.3)*1.5*(.35+.65*sun)*max(-l*.7+.3,0.)*(.4+.6*pow(max(dot(way,key),0.),3.));
   }
@@ -709,16 +730,16 @@ void main(){
 #endif
     vec3 tone_=K==METAL?c*1.6:vec3(1.);
 #if AS_ALP
-    if(alp_>0) tone_=gleam;
+    if(OF>0||alp_>0) tone_=gleam;
 #endif
     lit+=glow*tone_*shine*how.x*sun*(K==METAL?.55:.3);
     lit+=mirrored(reflect(way,n),r,.5/how.y*10.)*tone_*how.x*(K==METAL?.45:fresnel*.8);
   }
 #endif
-#if AS_ALP
+#if AS_ALP && !OF
   if(alp_==A_SNOW) lit=firnLit(lit,c,n,P,way,far,sun,r,deep_);
 #endif
-#if AS_ALP && !defined(HERO) && !defined(ENTIRE)
+#if AS_ALP && !defined(HERO) && !OF
   if(alp_==A_SHADE){ lit=c*shade*.4; if(film.y>.5) cover=.5; else if(((int(gl_FragCoord.x)^int(gl_FragCoord.y))&1)==0) discard; }
   if(alp_==A_ICE){
     float body; lit=iceLit(c,n,P,way,sun,r,body);
@@ -813,6 +834,7 @@ void main(){
 #endif
   color=vec4(packed(lit),cover);
 #endif
+#endif // OF: a family with a way of its own
 }`
 
 /** Only its depth: for a shadow. */
