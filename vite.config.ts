@@ -118,8 +118,8 @@ const HIM: readonly (readonly [what: RegExp, whom: RegExp])[] = [
 /** And on the alp: what comes with its places (cheese/alp/rest.ts), and what only the island has, and the page never (cheese/alp/never.ts). */
 const ALP: readonly (readonly [where: 'rest' | 'never', what: RegExp, whom: RegExp])[] = [
   ['rest', /\/alp\/hats\/index$|^\.\/evening$/, /\/world\/games\/alp\/(rules|eye)\.ts$/], ['rest', /\/isle\/pair$/, /\/world\/games\/alp\/eye\.ts$/],
-  ['rest', /^\.\/alp\/(brook|crown|grove|meadow)$|^\.\/pools$/, /\/world\/draw\/kit\.ts$/], ['rest', /^\.\/(peaks|sea|veil)$/, /\/world\/draw\/alp\/index\.ts$/],
-  ['rest', /^\.\/drifts$/, /\/world\/alp\/flora\/grows\.ts$/], ['rest', /^\.\/bored$/, /\/world\/hero\/wheel\.ts$/], ['rest', HIM[0][0], HIM[0][1]],
+  ['rest', /^\.\/alp\/(brook|crown|grove|meadow|spray)$|^\.\/pools$/, /\/world\/draw\/kit\.ts$/], ['rest', /^\.\/(heaps|peaks|sea|veil)$/, /\/world\/draw\/alp\/index\.ts$/],
+  ['rest', /^\.\/drifts$/, /\/world\/alp\/flora\/grows\.ts$/], ['rest', /^\.\/bored$|\/fx\/alp$/, /\/world\/hero\/wheel\.ts$/], ['rest', /^\.\/alp$/, /\/world\/fx\/draw\.ts$/], ['rest', HIM[0][0], HIM[0][1]],
   ['never', /^\.\/(wire|clouds|bay|tufts)$/, /\/world\/draw\/kit\.ts$/], ['never', /^\.\/hem$/, /\/world\/draw\/ground\.ts$/], ['never', /^\.\/oddstuff$/, /\/world\/draw\/toys\.ts$/], ['never', /\/signs\/(cry|hand)$|\/home\/bib$/, /\/world\/land\/stage\.ts$/],
   ['never', /^\.\/hand$|\/signs(\/names)?$/, /\/world\/(signs\/cry|draw\/reading|isle\/pile|isle\/story\/asleep)\.ts$/],
   ['never', /^\.\/careye$/, /\/world\/ride\/eye\.ts$/], ['never', /\/figures\/float$/, /\/world\/hero\/water\.ts$/], ['never', /^\.\/hands$/, /\/world\/games\/alp\/index\.ts$/], ['never', /^\.\/bird$/, /\/world\/hero\/(wheel|mouse)\.ts$/], ...HIM.slice(1).map(([what, whom]) => ['never', what, whom] as const),
@@ -130,7 +130,7 @@ const LOOKS = /^\.\/(games\/(lastExit|coneRally)\/over|isle\/(isle|trash)|places
 
 /** Of these somebody in the first picture needs a line (how large a tile is, how the sky asks for the peaks), and all else in them is for later. A bundler puts a file where somebody needs a line of it, with all there is in it: so he gets a copy of his own. */
 const LINES: readonly (readonly [what: RegExp, whom: RegExp])[] = [
-  [/^\.\/peaks$/, /\/world\/draw\/alp\/sky\.ts$/], [/^\.\/pools$/, /\/world\/draw\/paint\.ts$/], [/^\.\/tiles$|\/places\/wood\/bark$/, /\/world\/draw\/alp\/grove\/stuffs\.ts$/],
+  [/^\.\/(peaks|heaps)$/, /\/world\/draw\/alp\/sky\.ts$/], [/^\.\/pools$/, /\/world\/draw\/paint\.ts$/], [/^\.\/tiles$|\/places\/wood\/bark$/, /\/world\/draw\/alp\/grove\/stuffs\.ts$/],
 ]
 
 /**
@@ -145,7 +145,8 @@ function placesLater(game: Game | null): Plugin {
       if (game === 'cheese' && LOOKS.test(source) && importer?.endsWith('/src/streamer/world/view.tsx')) return NOTHING
       if (game === 'cheese' && source === './places' && importer?.endsWith('/src/streamer/world/alp/map.ts')) return resolve(root, 'src/streamer/cheese/alp/places.ts')
       if (game === 'island' && source === '../places' && /\/src\/streamer\/world\/land\/(island|nature)\.ts$/.test(importer ?? '')) return resolve(root, 'src/streamer/world/places/first.ts')
-      if (game === 'island' && /^\.\/alp(\/(crown|sky|meadow|brook|tiles|he|stuck|grove))?$/.test(source) && importer?.endsWith('/src/streamer/world/draw/kit.ts')) return resolve(root, 'src/streamer/cheese/noAlp.ts')
+      if (game === 'island' && /^\.\/alp(\/(crown|sky|meadow|brook|tiles|he|stuck|grove|spray))?$/.test(source) && importer?.endsWith('/src/streamer/world/draw/kit.ts')) return resolve(root, 'src/streamer/cheese/noAlp.ts')
+      if (game === 'island' && /(^\.|\/fx)\/alp$/.test(source) && /\/src\/streamer\/world\/(fx\/draw|hero\/wheel)\.ts$/.test(importer ?? '')) return resolve(root, 'src/streamer/cheese/noAlp.ts')
       if (game === 'island' && HIM.some(([what, whom]) => what.test(source) && whom.test(importer ?? ''))) return resolve(root, 'src/streamer/cheese/himLater.ts')
       if (game === 'cheese' && LINES.some(([what, whom]) => what.test(source) && whom.test(importer ?? ''))) {
         const it = await this.resolve(source, importer, { skipSelf: true })
