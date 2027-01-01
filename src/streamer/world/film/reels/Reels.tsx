@@ -49,15 +49,15 @@ async function film(name: string): Promise<Film> {
   return films.get(name)!
 }
 
-/** A painter for whoever makes a file or a sheet: a graphics card that has lost everything draws nothing and says nothing, and a whole sheet was black and passed for made (2027-01-01). */
+/** A painter for whoever makes a file or a sheet: where there is no graphics card, or it has lost everything, it draws nothing and says nothing, and a whole sheet was black and passed for made (2027-01-01). */
 function strict(canvas: HTMLCanvasElement, painter: Painter): { painter: Painter; stands(): Promise<void> } {
-  const lost = (): never => { throw new Error('The card has lost the picture: make it again.') }
+  const fails = (): never => { throw new Error(canvas.getContext('webgl2') ? 'The card has lost the picture: make it again.' : 'This browser has no WebGL2, and nothing was drawn: start it again.') }
   return {
-    painter: { draw: (...all) => painter.draw(...all) ?? lost(), dispose: () => painter.dispose() },
+    painter: { draw: (...all) => painter.draw(...all) ?? fails(), dispose: () => painter.dispose() },
     /** The page hears of it only when whoever draws lets go for a moment: so once more after the last picture. */
     async stands() {
       await rest()
-      if (canvas.getContext('webgl2')?.isContextLost() ?? true) lost()
+      if (canvas.getContext('webgl2')?.isContextLost() ?? true) fails()
     },
   }
 }
