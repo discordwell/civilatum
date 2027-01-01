@@ -1,10 +1,17 @@
-import { dice, hex } from '../../deadwatch/ending/mesh'
-import { Distant, lathe } from '../props/kit'
+import { dice, hex, stamp, type Sink } from '../../deadwatch/ending/mesh'
+import { batteryLying } from '../../world/things/small/drawer'
+import { place } from '../model'
+import { Distant, lathe, partOf } from '../props/kit'
 import { brickBar, chalkCar } from '../props/plate'
 import { STUFF } from '../types'
 import { lying, slab, type Part } from './draw'
 import { fit, model, put } from './fit'
 import { courseOf } from '../course'
+
+/** Where on the crooked piece of it (course.ts, the soft one of its tilts) a battery lies on its outer edge. */
+const WEIGHS = 5.3
+const weights: Sink[] = []
+const weight = (far: boolean): Sink => (weights[+far] ??= partOf((s) => (far ? batteryLying.far ?? batteryLying.draw : batteryLying.draw)(s)))
 
 export const plate: Part = {
   id: 'plate',
@@ -16,6 +23,8 @@ export const plate: Part = {
       const edge = i % 4 < 2 ? 0x4f78ad : 0xf2f4ed
       slab(m, c, a, b - 0.014, k * 3.1 - 0.2, k * 3.1 + 0.2, 0.32, 0.36, edge, edge, STUFF.gloss)
     }
+    // Why it hangs down there: that is heavy.
+    if (a <= WEIGHS && b > WEIGHS) stamp(m, weight(m instanceof Distant), place(c, WEIGHS, 0.34, 3.02), 1.75)
     for (let j = -2; j <= 2; j++) {
       if (m instanceof Distant && i % 2) continue
       if (x > 7 && x < 14 && Math.abs(j) < 2 || Math.abs(x - 19) < 0.68) continue

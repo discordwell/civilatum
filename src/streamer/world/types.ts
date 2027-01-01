@@ -1191,6 +1191,8 @@ export interface State {
   tall?: number
   /** So much of another pose he still has, 0 to 1, for one picture and never saved: places/heap/inside.ts, where the climb hands him over. */
   lead?: { pose: Pose; much: number } | null
+  /** Who rides along has stayed behind, and sits there and waves until he is back. By places/heap/gate.ts, read by isle/pile.ts and isle/lift.ts. */
+  stays?: Frame | null
   /** Another style for everything, now: 1985, while he is behind the bank's door. places/trail/bank.ts */
   style?: Style | null
   /** Rules a bug or a game changes for the wheel, for as long as it likes: ride/wheel.ts reads them. `g` 0.3 is the moon; `sure` he cannot fall. */

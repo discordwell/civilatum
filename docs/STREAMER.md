@@ -512,6 +512,7 @@ Nobody has to do anything on the island:
   the table once, and he stays until something is pressed.
 - **The Heap is paper that missed the basket,** and on every sheet is something the streamer once wanted: `make me a car game`, `the ducks drive`, `not that many`, `ok good. now delete it`. It opens as he rides by, one sheet after the other, and crumples up again behind him.
   When he goes down on the till receipt all of the mountain opens at once, from the last game back to the first. Nobody has pulled a plug in there either: the screens run, the keyboard glows, and the old mouse on its back beside the pad answers a squeak.
+- **Where it goes up** the cartons say: on the wrong sides `NOT THIS SIDE`, with an arrow drawn over it, and over the foot of the way one as tall as a house, `THIS SIDE UP`, with a chain of lights hanging from it along the first bend.
 - **The way up the Heap** is seven balancing acts, one a layer of the trash, about a minute in all: a crooked plate with marbles rolling off it, three planks on barrels, tyres that
   a duck throws over his shoulder and that lean on him as they roll by, gusts (watch the flamingos: they lean before it blows), four canvases with nothing in between, hung crooked,
   so that each throws him over to the side on which it hangs low, a small storm that is glad to see you, rains the road to ice and sneezes, and a plank without an edge, with wind from
@@ -527,6 +528,7 @@ Nobody has to do anything on the island:
   kicks the ball over the whole hole and runs after it (`beetle.ts`, `way/over.ts`). Whoever comes up behind him pushes too: then he gets on top of the ball, stays there as long as that one is close behind,
   and after 20 m of it gives him his hat. Tyres bounce off the ball.
   Coming down it rolls the mouse flat and takes him along once round; where the road is gone, or narrow, it leaves him where he was (`way/bed.ts`).
+  At its gate his hats stay on the sticky tape, and whoever rode along sits on it and waves. Inside A and D no longer steer but keep him upright: the first plate hangs down under a battery, and nobody can fall there. Where he has to jump a space bar lies on the way: down with Space as long as he is on it, and up where it ends in green.
   A tag over the way says how far it is to the start of it, and then to the goal, in 1.0 with the climb (`games/bigCheese/Goal.tsx`): to whoever steers for the mountain, for some seconds after the window "Trash", and on the way up. It shows the button on the top, and until he has been there once it says `do not press`. The next playtest goes on where the act you had got to begins,
   after midnight too.
 - **Do not touch the ground**, two so far (`isle/lines/`). A strip of red rind lies on the fallen billboard of `last exit` and on the platform over the wagon train of `trail_west_OLD`, and nothing says more. Roll onto it, and the band of
