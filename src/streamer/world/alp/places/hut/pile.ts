@@ -1,4 +1,4 @@
-import { add, clamp, dice, mix3, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { clamp, dice, mix3, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { soft } from '../../../fx/memory'
 import { blots, hills, rise } from '../../../land/noise'
 import { mouths } from '../../../isle/mouth'
@@ -8,7 +8,7 @@ import { DT } from '../../../ride/tuning'
 import type { Cone, Rail, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
 import { BALCONY, LANES, laneOn, laneUp, PILE } from './plan'
-import { BARK, between, cap, CUT, DARK, each, GREY, hewn, HONEY, MOSS, once, paler, place, pole, SILVER, skin, stone } from './timber'
+import { BARK, between, cap, CUT, DRY, each, GREY, hewn, once, paler, place, pole, skin, stone } from './timber'
 
 // The winter's wood along the western wall: larch and spruce, split in autumn, stacked up to the eaves with a hand's breadth of air to the wall so that it dries. In that air lives a mouse. A way goes up from the yard along the wall, round his nest and on up to
 // the balcony: dark, with light in the gaps, resin, and somebody who gnaws there.
@@ -25,9 +25,9 @@ const SPLIT: readonly Outline[] = [
   [[-0.94, -0.6], [0.2, -0.94], [0.95, -0.5, 1], [0.8, 0.5, 1], [0.1, 0.94, 1], [-0.7, 0.7]],
 ]
 interface Log { o: V3; w: number; h: number; long: number; seed: number; grey: number }
-/** One of them: x along it, its ends where one sees the rings. In the frame it lies in, whose x runs along the wood. */
-function log(s: Sink, f: Frame, { w, h, long, seed, grey }: Log, plain = false): void {
-  const shape = SPLIT[Math.floor(dice(seed) * SPLIT.length)]!, mirror = dice(seed + 1) > 0.5 ? 1 : -1, tilt = 0.1 * (dice(seed + 2) - 0.5), inner = each(mix3([0.6, 0.46, 0.31], GREY, grey * 0.8), seed, 0.16), bark = each(BARK, seed + 5, 0.25)
+/** (All of it is `beam` and nothing `bark`: on bark moss grows also where no rain gets to, and in here it is dry.) One of them: x along it, its ends where one sees the rings. In the frame it lies in, whose x runs along the wood. */
+function log(s: Sink, f: Frame, { w, h, long, seed, grey }: Log): void {
+  const shape = SPLIT[Math.floor(dice(seed) * SPLIT.length)]!, mirror = dice(seed + 1) > 0.5 ? 1 : -1, tilt = 0.1 * (dice(seed + 2) - 0.5), inner = each(mix3([0.58, 0.42, 0.25], GREY, grey * 0.12), seed, 0.16), bark = each(BARK, seed + 5, 0.25)
   const pts = mirror > 0 ? shape : [...shape].reverse(), ring = (x: number, k: number): V3[] => pts.map(([z, y], i) => {
     const q = k * (1 + 0.05 * (dice(seed * 3 + i) - 0.5)), a = z * mirror * w * q, b = y * h * q
     return place(f, [x, b * Math.cos(tilt) + a * Math.sin(tilt), a * Math.cos(tilt) - b * Math.sin(tilt)])
@@ -36,10 +36,10 @@ function log(s: Sink, f: Frame, { w, h, long, seed, grey }: Log, plain = false):
   const order = (r: V3[]): V3[] => r.reverse()
   const [a, b] = [order(ring(-long / 2, 1)), order(ring(long / 2, 0.96))], n = pts.length
   const isBark = (k: number): boolean => { const i = n - 1 - ((k + 1) % n); return !!pts[i]![2] && !!pts[(i + 1) % n]![2] }
-  if (!plain) skin(s, [a, b], (_, k) => (isBark(k) ? bark : inner), ALP.bark)
+  skin(s, [a, b], (_, k) => (isBark(k) ? bark : inner), ALP.beam)
   const end = each(mix3(mix3([0.66, 0.5, 0.33], CUT, 0.35), GREY, grey), seed + 9, 0.17)
   cap(s, [...a].reverse(), [-f.x[0], -f.x[1], -f.x[2]], end, ALP.cut)
-  if (!plain) cap(s, b, f.x, paler(end, 0.92), ALP.cut)
+  cap(s, b, f.x, paler(end, 0.92), ALP.cut)
 }
 /** Holes in the outer row, through which one looks out, and the light in: at which z, how high, how wide. */
 const HOLES: readonly (readonly [z: number, y: number, r: number])[] = [
@@ -69,7 +69,7 @@ function* outside(site: Site): Generator<void, void, void> {
   for (let i = 0; i < A; i++) for (let j = 0; j < B; j++) {
     const some = all.filter(({ o }) => Math.min(A - 1, Math.floor(((o[2] - PILE.north) / (PILE.south - PILE.north)) * A)) === i && Math.min(B - 1, Math.floor(((o[1] - PILE.foot) / (PILE.top - PILE.foot)) * B)) === j)
     const here: V3 = [mid, 43, 16]
-    once(site, 'wood', here, 0, 0, (s) => some.forEach((l) => log(s, turned(l.o, 0.05 * (dice(l.seed + 4) - 0.5)), l)), { plain: 110, seen: 700, far: (s) => some.forEach((l) => log(s, turned(l.o, 0), l, true)) })
+    once(site, 'wood', here, 0, 0, (s) => some.forEach((l) => log(s, turned(l.o, 0.05 * (dice(l.seed + 4) - 0.5)), l)), { seen: 700 })
     yield
   }
   // At its ends they lie crosswise, or it would run off.
@@ -99,37 +99,37 @@ function* lanes(site: Site): Generator<void, void, void> {
   for (let z: number = turn, i = 0; z > PILE.north + 2; i++) { const w = 1.6 + 0.5 * dice(i + 90); steps.push({ o: [(wall + out) / 2, nest - 0.62, z - w / 2], w: w / 2, h: 0.6, long: 6.7, seed: 5400 + i, grey: 0.3 }); z -= w }
   // Halves, split side up.
   const halfLog = (s: Sink, l: Log): void => {
-    const c = each(mix3([0.56, 0.44, 0.31], GREY, l.grey), l.seed, 0.2), ring = (x: number): V3[] => ([[0.6, -1], [0.62, 1], [0.05, 0.98], [-0.6, 0.6], [-0.86, 0], [-0.6, -0.6], [0.05, -0.98]] as const).map(([y, z], i) => [l.o[0] + x, l.o[1] + y + 0.06 * (dice(l.seed + i) - 0.5), l.o[2] + z * l.w * 0.98])
+    const c = each(mix3([0.6, 0.44, 0.27], GREY, l.grey * 0.3), l.seed, 0.16), ring = (x: number): V3[] => ([[0.6, -1], [0.62, 1], [0.05, 0.98], [-0.6, 0.6], [-0.86, 0], [-0.6, -0.6], [0.05, -0.98]] as const).map(([y, z], i) => [l.o[0] + x, l.o[1] + y + 0.06 * (dice(l.seed + i) - 0.5), l.o[2] + z * l.w * 0.98])
     const [a, b] = [ring(-l.long / 2), ring(l.long / 2)]
-    skin(s, [a, b], (_, k) => (k === 0 ? c : each(BARK, l.seed)), ALP.bark)
+    skin(s, [a, b], (_, k) => (k === 0 ? c : each(BARK, l.seed)), ALP.beam)
     cap(s, [...a].reverse(), [-1, 0, 0], CUT, ALP.cut)
     cap(s, b, [1, 0, 0], CUT, ALP.cut)
   }
   for (let i = 0; i < steps.length; i += 34) { const some = steps.slice(i, i + 34); once(site, 'steps', some[0]!.o, 0, 0, (s) => some.forEach((l) => halfLog(s, l)), { seen: 120 }); yield }
   // Under the first way it is stacked as well, and under the second long ones stand out of the wall of wood on posts.
   const under = stack(turn - 9, from - 6, () => PILE.foot, (z) => (z < turn ? nest : laneUp(z)) - 1.2, wall + 0.1, 3, 6000, 0.3)
-  once(site, 'under', [wall, 30, 16], 0, 0, (s) => under.forEach((l) => log(s, turned(l.o, 0), l)), { seen: 120, plain: 60, far: (s) => under.forEach((l) => log(s, turned(l.o, 0), l, true)) })
+  once(site, 'under', [wall, 30, 16], 0, 0, (s) => under.forEach((l) => log(s, turned(l.o, 0), l)), { seen: 120 })
   yield
-  for (const x of [out - 1.1, out + 1.25]) { const { f, half: h, yaw, roll } = between([x, laneOn(turn) - 1.75, turn - 0.5], [x, laneOn(from) - 1.75, from - 1]); once(site, 'under', f.o, yaw, roll, (s) => pole(s, f, { half: h, r: [0.62, 0.5], c: GREY, seed: x, sides: 8, crook: 0.2, stuff: ALP.bark }), { seen: 120 }) }
-  site.draw((s) => { for (const z of [9, 20, 31, 41]) { const top = laneOn(z) - 2.2, low = PILE.foot - 0.5; pole(s, turned([out + 1.2, (top + low) / 2, z], 0, 0, Math.PI / 2), { half: (top - low) / 2, r: [0.6, 0.5], c: GREY, seed: z, sides: 8, stuff: ALP.bark, crook: 0.2 }) } }, { seen: 120 })
+  for (const x of [out - 1.1, out + 1.25]) { const { f, half: h, yaw, roll } = between([x, laneOn(turn) - 1.75, turn - 0.5], [x, laneOn(from) - 1.75, from - 1]); once(site, 'under', f.o, yaw, roll, (s) => pole(s, f, { half: h, r: [0.62, 0.5], c: DRY, seed: x, sides: 8, crook: 0.2, stuff: ALP.beam }), { seen: 120 }) }
+  site.draw((s) => { for (const z of [9, 20, 31, 41]) { const top = laneOn(z) - 2.2, low = PILE.foot - 0.5; pole(s, turned([out + 1.2, (top + low) / 2, z], 0, 0, Math.PI / 2), { half: (top - low) / 2, r: [0.6, 0.5], c: DRY, seed: z, sides: 8, stuff: ALP.beam, crook: 0.2 }) } }, { seen: 120 })
   // A pole along the open side of each: he has laid them there himself, after the first winter.
-  for (const [x, at, z0, z1] of [[out + half + 0.3, laneOn, turn + 0.4, from - 5], [wall - half - 0.25, laneUp, turn + 0.6, from - 7]] as const) { const { f, half: h, yaw, roll } = between([x, at(z0) + 0.3, z0], [x, at(z1) + 0.3, z1]); once(site, 'kerb', f.o, yaw, roll, (s) => pole(s, f, { half: h, r: [0.42, 0.34], c: BARK, seed: x, sides: 7, crook: 0.12, stuff: ALP.bark, knots: 7 }), { seen: 120 }) }
+  for (const [x, at, z0, z1] of [[out + half + 0.3, laneOn, turn + 0.4, from - 5], [wall - half - 0.25, laneUp, turn + 0.6, from - 7]] as const) { const { f, half: h, yaw, roll } = between([x, at(z0) + 0.3, z0], [x, at(z1) + 0.3, z1]); once(site, 'kerb', f.o, yaw, roll, (s) => pole(s, f, { half: h, r: [0.42, 0.34], c: DRY, seed: x, sides: 7, crook: 0.12, stuff: ALP.beam, knots: 7 }), { seen: 120 }) }
   // Smooth to roll on; walls to both sides, and nobody falls off the upper one without wanting to.
   site.draw((s) => {
     const floor = (x: number, at: (z: number) => number, z0: number, z1: number): void => { for (let i = 0; i < 8; i++) { const [p, q] = [i, i + 1].map((n) => z0 + ((z1 - z0) * n) / 8); s.quad([x - half - 0.1, at(p!), p!], [x + half + 0.1, at(p!), p!], [x + half + 0.1, at(q!), q!], [x - half - 0.1, at(q!), q!], unit([0, 1, (at(p!) - at(q!)) / (q! - p!)]), GREY, ALP.board) } }
     floor(wall, laneUp, turn, from + 1.6)
     floor(out, laneOn, turn, from - 1)
-    for (const [x, at, z0, z1] of [[out + half + 0.3, laneOn, turn + 0.4, from - 5], [wall - half - 0.25, laneUp, turn + 0.6, from - 7]] as const) for (const k of [1, -1]) for (let i = 0; i < 6; i++) { const [p, q] = [i, i + 1].map((n) => z0 + ((z1 - z0) * n) / 6); s.quad([x + k * 0.3, at(p!) - 0.5, p!], [x + k * 0.3, at(q!) - 0.5, q!], [x + k * 0.3, at(q!) + 0.95, q!], [x + k * 0.3, at(p!) + 0.95, p!], [k, 0, 0], BARK, ALP.bark) }
+    for (const [x, at, z0, z1] of [[out + half + 0.3, laneOn, turn + 0.4, from - 5], [wall - half - 0.25, laneUp, turn + 0.6, from - 7]] as const) for (const k of [1, -1]) for (let i = 0; i < 6; i++) { const [p, q] = [i, i + 1].map((n) => z0 + ((z1 - z0) * n) / 6); s.quad([x + k * 0.3, at(p!) - 0.5, p!], [x + k * 0.3, at(q!) - 0.5, q!], [x + k * 0.3, at(q!) + 0.95, q!], [x + k * 0.3, at(p!) + 0.95, p!], [k, 0, 0], BARK, ALP.beam) }
     s.quad([PILE.inner, nest, PILE.north + 2], [PILE.wall, nest, PILE.north + 2], [PILE.wall, nest, turn], [PILE.inner, nest, turn], [0, 1, 0], GREY, ALP.board)
     s.quad([out - half - 0.4, BALCONY.y + 0.1, from - 1.2], [out + half + 0.6, BALCONY.y + 0.1, from - 1.2], [out + half + 0.6, BALCONY.y + 0.1, PILE.south + 0.6], [out - half - 0.4, BALCONY.y + 0.1, PILE.south + 0.6], [0, 1, 0], GREY, ALP.board)
   }, { solid: 'only', floor: 'wood' })
   site.draw((s) => {
     const { inner, wall: w, north, south, foot, top, x } = PILE
-    for (const [q, n] of [[inner + 0.1, 1], [x, -1]] as const) s.quad([q, foot - 1, north], [q, foot - 1, south], [q, top, south], [q, top, north], [n, 0, 0], GREY, ALP.bark)
-    for (const [z, k] of [[north + 1.9, 1], [north, -1]] as const) s.quad([x, foot - 1, z], [w, foot - 1, z], [w, top, z], [x, top, z], [0, 0, k], GREY, ALP.bark)
+    for (const [q, n] of [[inner + 0.1, 1], [inner - 0.5, 1], [x, -1]] as const) s.quad([q, foot - 1, north], [q, foot - 1, south], [q, top, south], [q, top, north], [n, 0, 0], GREY, ALP.beam)
+    for (const [z, k] of [[north + 1.9, 1], [north, -1]] as const) s.quad([x, foot - 1, z], [w, foot - 1, z], [w, top, z], [x, top, z], [0, 0, k], GREY, ALP.beam)
     // Its southern end, with both holes left open.
-    for (const [z, k] of [[south - 0.6, 1], [south - 2.4, -1]] as const) for (const [x0, x1, y0, y1] of [[x, inner, foot - 1, top], [inner, w, 31, 45.4], [inner, w, 53, top], [out + half + 0.6, w, 45.4, 53]] as const) s.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [0, 0, k], GREY, ALP.bark)
-    s.quad([x, top, north], [w, top, north], [w, top, south], [x, top, south], [0, 1, 0], GREY, ALP.bark)
+    for (const [z, k] of [[south - 0.6, 1], [south - 2.4, -1]] as const) for (const [x0, x1, y0, y1] of [[x, inner, foot - 1, top], [inner, w, 31, 45.4], [inner, w, 53, top], [out + half + 0.6, w, 45.4, 53]] as const) s.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [0, 0, k], GREY, ALP.beam)
+    s.quad([x, top, north], [w, top, north], [w, top, south], [x, top, south], [0, 1, 0], GREY, ALP.beam)
   }, { solid: 'only', floor: 'wood' })
 }
 const NEST: V3 = [-45.5, LANES.nest, PILE.north + 4.6]
@@ -137,7 +137,7 @@ const NEST: V3 = [-45.5, LANES.nest, PILE.north + 4.6]
 const TURN = 'hut.turn'
 const turnRail: Rail = { id: TURN, kind: 'slide', reach: 1.5, speed: 0.6, push: 3.6, both: true, floor: 'wood', points: [[LANES.wall, laneUp(-1.2) + 0.02, -1.2], [LANES.wall, LANES.nest + 0.02, -3.4], [-44.3, LANES.nest + 0.02, -5.2], [-45.55, LANES.nest + 0.02, -6.1], [-46.8, LANES.nest + 0.02, -5.2], [LANES.out, LANES.nest + 0.02, -3.4], [LANES.out, laneOn(-1.2) + 0.02, -1.2]] }
 const IN: readonly V3[] = [[-53, 22.45, 47.9], [-49.4, 22.55, 48.3], [-46.6, 22.65, 48.3], [-44.6, 22.75, 47], [LANES.wall, laneUp(44.6) + 0.02, 44.6], [LANES.wall, laneUp(42) + 0.02, 42]]
-const corner: Rail = { id: 'hut.in', kind: 'slide', reach: 1.7, speed: 0.6, push: 4.4, floor: 'dirt', points: IN }
+const corner: Rail = { id: 'hut.in', kind: 'slide', reach: 1.7, speed: 0.6, push: 4.4, both: true, floor: 'dirt', points: IN }
 /** So that nobody sees it from outside: he is in there. */
 const inside = ([x, , z]: V3): boolean => x < PILE.wall + 0.3 && x > PILE.x && z > PILE.north && z < PILE.south + 1
 interface Me { since: number; been: boolean }
@@ -154,16 +154,25 @@ function life(site: Site): void {
       const on = inside(s.ride.at) && s.ride.at[1] < 60 && s.ride.at[1] > PILE.foot - 2
       if (!on) me.since = 0
       else me.since ||= s.tick
+      // Whoever tips over the outer edge up there is between the logs, where nobody gets out by himself: he comes back onto the way, as if he had held on.
+      const r = s.ride, [hx, hy, hz] = s.fall?.him.at ?? r.at
+      if (r.kind === 'wheel' && hx < PILE.inner - 0.15 && hx > PILE.x + 0.3 && hz > PILE.north + 1.5 && hz < PILE.south - 2.4 && hy < PILE.top && hy > PILE.foot - 2) {
+        const z = clamp(hz, LANES.turn + 2, LANES.from - 4), up = hy > laneUp(z) + 3.5 || s.fall !== null && s.fall.from.at[1] > laneUp(z) + 3.5
+        s.fall = s.rail = null
+        Object.assign(r, { at: [up ? LANES.out : LANES.wall, (up ? laneOn(z) : laneUp(z)) + 0.4, z], yaw: up ? -Math.PI / 2 : Math.PI / 2, v: 0, side: 0, vy: 0, lean: 0, leanV: 0, air: 0, trouble: 0, help: 70, up: [0, 1, 0] })
+        say(s, 'land', 1, r.at, 0.4)
+      }
       if (s.rail?.id === TURN && s.input.drive < 0) {
         // Whoever wants to stay stays.
         s.rail.v += (0 - s.rail.v) * 0.2
         if (s.rail.v < 0.5) { s.rail = null; s.ride.v = 0 }
       }
-      if (s.rail?.id === TURN && !me.been) { me.been = true; say(s, 'home', 2, s.ride.at) }
+      if (s.rail?.id === TURN && !me.been) { me.been = true; say(s, 'relieved', 2, s.ride.at) }
     },
     // Where it comes in it lies on the logs before him; and on his bed there is always some.
     lights(me, s) {
-      if (!me.since) return []
+      // From outside the hole is not black: on the first steps in there it is light.
+      if (!me.since) return Math.hypot(s.ride.at[0] + 46, s.ride.at[2] - 47) < 46 && s.ride.at[1] < 30 ? [{ at: [LANES.wall, laneUp(41.5), 41.8], r: 2.7, high: 8, hue: [2.1 - 1.4 * (s.night ?? 0), 1.7 - 1.2 * (s.night ?? 0), 1.1 - 0.7 * (s.night ?? 0)], air: 0.3 }] : []
       const k = 1 - 0.88 * (s.night ?? 0), [, y, z] = s.ride.at
       const near = HOLES.map(([hz, hy, r], i) => ({ i, hz, hy, r, far: Math.hypot(hz - z, (hy - 2 - y) * 1.5) })).filter((h) => h.far < 20).sort((a, b) => a.far - b.far).slice(0, 3)
       return [...near.map(({ hz, hy, r, far }): Cone => { const up = Math.abs(hy - laneOn(hz)) < 4 || hy > 47, b = k * 1.5 * (1 - rise(12, 20, far)); return { at: [up ? LANES.out + 0.5 : LANES.wall - 0.4, up ? laneOn(hz) : laneUp(hz), hz - 0.9], r: r * 1.5, high: 9, hue: [b * 1.2, b * 1.02, b * 0.78], air: 0 } }),
@@ -203,9 +212,9 @@ function beetle(s: Sink, st: State): void {
 /** His nest: chewed paper, wool, a scrap of felt to pull over his ears; and under a thimble a crumb, for later. */
 function nest(site: Site): void {
   const o = NEST
-  site.draw((s) => {
+  for (let part = 0; part < 3; part++) site.draw((s) => {
     const R = 2.25
-    for (let i = 0; i < 210; i++) {
+    for (let i = part * 70; i < part * 70 + 70; i++) {
       // Strips, laid round and round, some sticking out.
       const a = i * 2.39996, ring = dice(i), u = 0.55 + 0.55 * ring, y = 0.12 + 1.05 * Math.sin(clamp((u - 0.5) * 1.7) * Math.PI * 0.62) * (0.75 + 0.35 * dice(i + 3)), at: V3 = [o[0] + Math.cos(a) * R * u, o[1] + y, o[2] + Math.sin(a) * R * u * 0.92]
       const paper = dice(i * 7) > 0.42, c: RGB = paper ? each([0.72, 0.69, 0.6], i, 0.12) : dice(i * 5) > 0.5 ? each([0.55, 0.42, 0.24], i, 0.2) : each([0.62, 0.58, 0.52], i, 0.1), long = 0.5 + 0.7 * dice(i + 9), wide = paper ? 0.09 + 0.08 * dice(i + 2) : 0.03
@@ -213,6 +222,8 @@ function nest(site: Site): void {
       skin(s, rows, c, paper ? ALP.wool : ALP.straw, false)
       skin(s, rows.map((r) => [...r].reverse()), paler(c, 0.85), paper ? ALP.wool : ALP.straw, false)
     }
+  }, { seen: 60 })
+  site.draw((s) => {
     // Wool in its middle, and the scrap of felt, half pushed back as he left it this morning.
     const pad = (cx: number, cz: number, rx: number, rz: number, h: number, c: RGB, seed: number): void => skin(s, [0.02, 0.45, 0.8, 1].map((u, i) => Array.from({ length: 14 }, (_, j): V3 => { const a = (j / 14) * Math.PI * 2, k = u * (1 + 0.1 * hills(Math.cos(a) * 2 + seed, Math.sin(a) * 2, 83)); return [cx + Math.cos(a) * rx * k, o[1] + 0.3 + [h, h * 0.92, h * 0.6, 0][i]!, cz + Math.sin(a) * rz * k] })), c, ALP.wool)
     pad(o[0], o[2], 1.45, 1.3, 0.28, [0.7, 0.67, 0.6], 1)
@@ -222,7 +233,7 @@ function nest(site: Site): void {
     skin(s, felt.map((r) => [...r].reverse()), [0.28, 0.3, 0.33], ALP.wool, false)
     // A cork to put things on, and on it the thimble. One sees the crumb through nothing: it stands a little askew.
     const c: V3 = [-43.35, o[1], PILE.north + 3.6], can = (all: readonly (readonly [y: number, r: number])[], at: V3, col: RGB, stuff: number, lean = 0): void => skin(s, all.map(([y, r]) => Array.from({ length: 16 }, (_, j): V3 => { const a = -(j / 16) * Math.PI * 2; return [at[0] + Math.cos(a) * r + y * lean, at[1] + y + (Math.cos(a) * r * lean), at[2] + Math.sin(a) * r] })), col, stuff)
-    can([[0, 0.62], [0.06, 0.66], [0.72, 0.6], [0.78, 0.55], [0.78, 0.01]], c, [0.58, 0.42, 0.28], ALP.bark)
+    can([[0, 0.62], [0.06, 0.66], [0.72, 0.6], [0.78, 0.55], [0.78, 0.01]], c, [0.58, 0.42, 0.28], ALP.beam)
     can([[0, 0.29], [0.04, 0.3], [0.08, 0.27], [0.34, 0.24], [0.44, 0.19], [0.48, 0.01]], [c[0] + 0.06, c[1] + 0.84, c[2]], [0.62, 0.6, 0.56], ALP.tin, 0.24)
     stone(s, turned([c[0] - 0.22, c[1] + 0.86, c[2] + 0.12], 1), [0.13, 0.1, 0.11], [0.8, 0.62, 0.2], 9, { stuff: ALP.skin, fine: 9 })
   }, { seen: 60 })
@@ -287,8 +298,3 @@ export function* pile(site: Site): Generator<void, void, void> {
   yield* resin(site)
   yield* yard(site)
 }
-void add
-void DARK
-void HONEY
-void MOSS
-void SILVER

@@ -1,6 +1,5 @@
 // The light one sees in the air of the wood: a shaft for each place where the sun comes down (alp/places/wood/plan.ts), and the dust that hangs in it. Each is a leaning pillar whose far side is drawn; for every point of it the way of the eye through the
 // pillar is known in one go, and looked at in a few places. So it costs what a fog costs, and only where there is one.
-import { SHAFTS } from '../../../alp/places/wood/plan'
 import { AIR } from '../../light'
 import { NEAR } from '../../eye'
 import { BLOTS } from '../../marks'
@@ -137,4 +136,3 @@ void main(){
   if(a<.004||${NEAR}/max(1.-texelFetch(depth,ivec2(gl_FragCoord.xy),0).r,1e-6)<${NEAR}/max(1.-gl_FragCoord.z,1e-6)) discard;
   color=vec4(packed(C_.rgb),min(a,1.));
 }`
-export const EACH = SHAFTS.length

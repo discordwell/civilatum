@@ -191,7 +191,7 @@ function Play({ w, next, grown, waits, s, level, again }: { w: World; next?: Wor
   useEffect(() => () => loud.close(), [loud])
   // For a script that plays it, and for the tools.
   const lever = useRef<Lever | null>(null)
-  useEffect(() => void Object.assign(window, { cheese: { state: () => s, world: w, programs: () => lever.current?.tries() ?? [], cost: () => lever.current?.cost() } }), [s, w])
+  useEffect(() => void Object.assign(window, { cheese: { state: () => s, world: w, programs: () => lever.current?.tries() ?? [], cost: () => lever.current?.cost(), has: () => lever.current?.has() } }), [s, w])
 
   const mark = (name: 'film' | 'left' | 'stick' | 'thumbs', on: boolean | string): void => {
     const it = box.current!.dataset

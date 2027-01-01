@@ -8,7 +8,7 @@ import type { Course, Input, State } from './types'
 // answers late, leans much too far and jumps short. Both come from the seed and the clock, and no two climbs are the same.
 
 /** A place to jump: at full speed Space comes up best at `to`, never after `edge`, with this much crouch. */
-export interface Leap { from: number; to: number; edge: number; need: number; gap: boolean }
+export interface Leap { from: number; to: number; edge: number; need: number; gap: boolean; /** The way runs down to it, and he comes as fast as he can go (tuning.ts `run`). */ runs?: true }
 /** Slower, one jumps nearer to it. */
 export const jumpAt = (l: Leap, speed: number) => l.gap ? l.to : l.edge - (l.edge - l.to) * clamp(speed / PACE)
 
@@ -26,8 +26,8 @@ export function leapsOf(c: Course): readonly Leap[] {
   list = [
     ...c.gaps.map((g) => {
       const canvas = c.things.find((t) => t.kind === 'canvas' && t.x > g.from && t.x < g.to)
-      const speed = c.tilts.length && g.fall !== 'slip' ? 4.4 : 3.8
-      return { from: g.from - 1.6, to: g.from - 0.25, edge: g.from, need: canvas ? 0.1 : crouchFor(g.to - g.from + 0.25, 0, speed), gap: true }
+      const runs = c.tilts.length > 0 && g.fall !== 'slip', speed = runs ? 4.4 : 3.8
+      return { from: g.from - 1.6, to: g.from - 0.25, edge: g.from, need: canvas ? 0.1 : crouchFor(g.to - g.from + 0.25, 0, speed), gap: true, ...(runs ? { runs } : null) }
     }),
     ...c.things.filter((t) => t.kind === 'bar' || t.kind === 'car').map((t) => {
       const [reach, high] = [t.kind === 'car' ? 1.9 : 1.3, t.tops![0][1]]

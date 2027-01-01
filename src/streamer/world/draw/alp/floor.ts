@@ -46,9 +46,10 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, floa
     n=tilted(n,leans(t,T_PEBBLES)*(1.-.75*sand_)+leans(f,T_GRIT)*.5*near_,qx,qy,px,py);
     float in_=smoothstep(.12,.5,t.a);
     kind_*=(.75+.5*who.y)*(1.+.8*fine);
-    c=mix(vec3(.3,.26,.21)*(1.+1.2*fine),kind_,in_);
+    // What lies between them is sand and grit, and only the deepest of it is dark.
+    c=mix(vec3(.4,.35,.29)*(1.+1.3*fine)*(.75+.5*small_.r),kind_,in_);
     c=mix(c,vec3(.6,.54,.45)*(.85+.3*small_.b)*(1.+1.3*fine),sand_*(1.-.8*smoothstep(.55,.8,t.a)));
-    open_*=mix(.35,1.,max(in_,sand_));
+    open_*=mix(.5,1.,max(in_,sand_));
     how=vec4(.12+.12*who.z,16.,.05,0.);
     // Where the brook has just been they are dark, and each has a light on it.
     float wet_=1.-smoothstep(.03,.6,overWater+.35*(mid.b-.5)+.12*(t.a-.5));
@@ -88,26 +89,30 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, floa
     float side=exp(-max(edge,0.)*.9), trodden_=smoothstep(.1,1.9,inset);
     // Two ruts, as far apart as its wheels: worn deep here, lost there.
     float crossing=inset-1.78+.64*(mid.r-.5)+.18*(mid.b-.5)+.1*(t.b-.4), worn_rut=smoothstep(.2,.6,big.g+.29*(mid.b-.2))*trodden_*(1.-smoothstep(3.,3.6,inset));
-    float furrow=(1.-smoothstep(.14,.56,abs(crossing)))*worn_rut, ridge=worn_rut*(1.-smoothstep(.04,.24,abs(abs(crossing)-.5)));
+    float furrow=(1.-smoothstep(.1,.8,abs(crossing)))*worn_rut*.8, ridge=worn_rut*(1.-smoothstep(.04,.24,abs(abs(crossing)-.5)));
     vec2 across_=vec2(dFdx(inset),dFdy(inset)), rut=runs(px*across_.x+py*across_.y,N0,qx,qy,px,py);
-    float low_=clamp(.5*hollow_+.5*(big.r-.5)+.42*(mid.g-.5)+.3*(mid.b-.5)-.3*(min(t.b,.7)-.4)+.12*furrow-.17+(id==4.?.6:0.),-.6,1.);
+    // Water runs off a slope, and what is steep is dry by the morning.
+    float level_=smoothstep(.95,.992,N0.y);
+    float low_=clamp(.5*hollow_+.5*(big.r-.5)+.42*(mid.g-.5)+.3*(mid.b-.5)-.3*(min(t.b,.7)-.4)+.05*furrow-.17+(id==4.?.6:0.)-.3*(1.-level_),-.6,1.);
     float dust_=(1.-smoothstep(-.2,.12,low_+.2*side))*(.6+.4*trodden_), damp_=smoothstep(.04,.34,low_);
-    water_=smoothstep(.34,.56,low_+.05*(small_.g-.5))*(1.-step(.8,t.b));
-    float stone_=step(.8,t.b), rough_=mix(1.,.45,dust_);
-    n=tilted(n,(leans(t,T_SOIL)+leans(u,T_SOIL).yx*vec2(-1.,1.)*.5)*rough_*(1.-.85*water_)+leans(f,T_GRIT)*.9*near_*(1.-water_)+rut/max(length(rut),1e-4)*sign(crossing)*furrow*(1.-furrow)*1.5*step(1e-4,length(rut)),qx,qy,px,py);
-    vec3 dry=c*vec3(1.14,1.2,1.26)+.03, wet2=c*vec3(.5,.46,.42);
-    vec3 col=mix(c*.86,dry,dust_)*(1.+(.9*(min(t.b,.8)-.42)+.5*(min(u.b,.8)-.42))*mix(1.,.5,dust_))*(1.+1.05*fine);
-    col=mix(col,wet2*(.8+.6*min(t.b,.8)),damp_);
+    water_=smoothstep(.34,.56,low_+.05*(small_.g-.5))*(1.-step(.8,t.b))*level_;
+    // Not every stone the tile has lies there: many along the sides and in patches, few where feet go, or the path is dotted like a dress.
     vec3 who=whoIs(vec2(floor(t.b*200.),floor(q.x/4.5)+7.*floor(q.y/4.5)));
-    col=mix(col,mix(vec3(.4,.39,.37),vec3(.62,.58,.52),who.x)*(1.+.8*fine)*(.72+.45*smoothstep(.6,.95,t.a))*mix(1.,.62,damp_),stone_);
+    float stone_=step(.8,t.b)*step(who.z,.1+.62*smoothstep(.46,.66,small_.g*.55+mid.g*.45)+.4*side), rough_=mix(1.,.45,dust_);
+    n=tilted(n,(leans(t,T_SOIL)+leans(u,T_SOIL).yx*vec2(-1.,1.)*.5)*rough_*(1.-.85*water_)+leans(f,T_GRIT)*.9*near_*(1.-water_)+rut/max(length(rut),1e-4)*sign(crossing)*furrow*(1.-furrow)*.7*step(1e-4,length(rut)),qx,qy,px,py);
+    vec3 dry=c*vec3(1.06,1.13,1.2)+.02, wet2=c*vec3(.68,.63,.57);
+    vec3 col=mix(c*.92,dry,dust_)*(1.+(.9*(min(t.b,.8)-.42)+.5*(min(u.b,.8)-.42))*mix(1.,.5,dust_))*(1.+1.05*fine);
+    col=mix(col,wet2*(.8+.6*min(t.b,.8)),damp_);
+    // As light as the earth round them, or from afar they are holes in it.
+    col=mix(col,mix(mix(vec3(.56,.53,.49),vec3(.78,.72,.63),who.x),dry,.35)*(1.+.8*fine)*(.86+.24*smoothstep(.6,.95,t.a))*mix(1.,.62,damp_),stone_);
     // Needles, bits of straw and dead leaf: what the wind leaves lying there.
     vec4 s_=alps(T_STRAW,q*1.3+3.,qx*1.3,qy*1.3,1.);
     float litter=step(.86,s_.a)*smoothstep(.52,.72,small_.b*.5+mid.b*.5+.2*side)*near_;
     col=mix(col,mix(vec3(.42,.3,.17),vec3(.7,.58,.34),s_.b),litter*.9);
-    c=col*(1.+.07*ridge-.14*furrow);
+    c=col*(1.+.08*ridge-.1*furrow);
     open_*=mix(.55,1.,smoothstep(.25,.6,t.a+.1*dust_));
     how=vec4(.03+.34*damp_*damp_,mix(8.,26.,damp_),.08,0.);
-    if(film.y>1.5&&far<30.) beam_*=mix(1.,raked(T_SOIL,t,q,sunq,qx,qy,1.,.16),rough_);
+    if(film.y>1.5&&far<30.) beam_*=mix(1.,raked(T_SOIL,t,q,sunq,qx,qy,1.,.2),max(rough_,.8));
   }
 }
 `

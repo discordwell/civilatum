@@ -236,15 +236,15 @@ ${ALPINE_LIVE}
 ${ALPINE}
 #endif
 #endif
+#if AS_ALP
+${HIGH}
+#endif
 #if AS_ALP && !defined(HERO) && !defined(LIVE)
 ${GROWN}
 #endif
 #if AS_ALP && !defined(HERO)
 ${WOODEN}
 ${WOODSTUFF}
-#endif
-#if AS_ALP
-${HIGH}
 #endif
 /**
  * Light that somebody holds before a sign: whatever the hour and the shade, its board (or chalk on a dark one) is so light that one can read it, and the one to be read now a little lighter. \`paint\` is how light it is painted.
@@ -256,6 +256,15 @@ vec3 legible(vec3 lit, vec3 c, float paint, bool chalk){
   return lit*pow(1.+k*k*k*k,.25);
 }
 void main(){
+#if AS_ALP
+  // Asked where the thing itself is, and not where each of its fibres looks: those lay in shadows of their own, as dark flecks. What is thin, a leaf or a petal, has its other side not in its own shadow; and a hat lets the
+  // sun that falls on it through to what hangs under it.
+  vec3 by_=N/max(length(N),.00001);
+  bool thin_=S==${ALP.grown}.||S==${ALP.leaf}.||S==${ALP.petal}.;
+  bool under_=S==${ALP.gill}.;
+  sunHere=sunbeam(under_?P+vec3(key.x,max(key.y,.3),key.z)*2.6:thin_?P+key*.12:P,under_?vec3(0.,1.,0.):thin_&&dot(by_,key)<0.?-by_:by_);
+  roundHere=about(P,by_);
+#endif
 #if AS_ALP && !defined(HERO) && !defined(LIVE)
   if(S==${ALP.grown}.){ grown(); return; }
 #endif
@@ -546,7 +555,7 @@ void main(){
   vec4 face=K==STUDS||liner||kind!=K?vec4(0.):on;
   matter(plain?FLAT:kind,q,face,own,P,far,n,c,how);
 #if AS_ALP
-  if(alp_>0&&alp_!=A_GLOW&&alp_!=HIGH_ROCK&&alp_!=HIGH_SNOW&&alp_!=HIGH_ICE) alpineLook(alp_,q3,m3,on,own,P,way,far,n,c,how,openA,beamA,gleam);
+  if(alp_>0&&alp_!=A_GLOW&&alp_!=A_SNOW&&alp_!=A_ICE&&alp_!=A_SHADE) alpineLook(alp_,q3,m3,on,own,P,way,far,n,c,how,openA,beamA,gleam);
 #endif
   // A little of each stud presses through the tape on the plate.
   if(!plain&&kind==TAPE&&n.y>.95&&abs(P.y-4.01)<.003){
@@ -571,10 +580,10 @@ void main(){
 #endif
   if(!raw&&kind==CRUMPLE&&c.r>c.g*.82) c*=mix(vec3(.51,.735,1.),vec3(1.),clamp(how.x*25.,0.,1.));
 #endif
-#if AS_ALP && !defined(HERO)
+#if AS_ALP
+  // (Also what of it sticks to his cheese.)
   float deep_=clamp((C.b-C.r)*2.4,0.,1.);
-  if(alp_==HIGH_ROCK) gneiss(q3,m3,P,far,n,c,how);
-  if(alp_==HIGH_SNOW) firn(q3,m3,P,far,deep_,n,c,how);
+  if(alp_==A_SNOW) firn(q3,m3,P,far,deep_,n,c,how);
 #endif
   // Rain makes everything that lies open shine.
   if(WET>0.) { how.x=max(how.x,1.1*WET*smoothstep(.3,.9,n.y)); how.y=mix(how.y,70.,WET); c*=1.-.22*WET*max(n.y,0.); }
@@ -630,13 +639,12 @@ void main(){
   }
 #endif
 #if AS_ALP
-  // A leaf and a petal are thin: what lies on the other side of them does not stand in their own shadow.
-  bool thin_=alp_==A_LEAF||alp_==A_PETAL;
-  float sun=storm?1.:sunbeam(at,thin_&&dot(n,key)<0.?-n:n);
+  float sun=storm?1.:sunHere;
+  vec4 r=storm?vec4(shade*.2,1.):roundHere;
 #else
   float sun=storm?1.:sunbeam(at,stud.y<1.||stud.z<1.?vec3(0.,1.,0.):n)*stud.y;
-#endif
   vec4 r=storm?vec4(shade*.2,1.):about(P,n);
+#endif
   r.a*=stud.z;
 #if AS_ALP
   sun*=beamA;
@@ -692,9 +700,12 @@ void main(){
     lit+=mirrored(reflect(way,n),r,.5/how.y*10.)*tone_*how.x*(K==METAL?.45:fresnel*.8);
   }
 #endif
+#if AS_ALP
+  if(alp_==A_SNOW) lit=firnLit(lit,c,n,P,way,far,sun,r,deep_);
+#endif
 #if AS_ALP && !defined(HERO)
-  if(alp_==HIGH_SNOW) lit=firnLit(lit,c,n,P,way,far,sun,r,deep_);
-  if(alp_==HIGH_ICE){
+  if(alp_==A_SHADE){ lit=c*shade*.4; if(film.y>.5) cover=.5; else if(((int(gl_FragCoord.x)^int(gl_FragCoord.y))&1)==0) discard; }
+  if(alp_==A_ICE){
     float body; lit=iceLit(c,n,P,way,sun,r,body);
     if(film.y>.5){ cover=max(floor(body*4.+grainy()*.9),1.)*.25; }
   }

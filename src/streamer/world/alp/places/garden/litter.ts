@@ -23,9 +23,9 @@ const CLODS = [0, 1, 2, 3].map(clods)
 /** Straw that somebody has shaken out round the plants, three metres of it. */
 const straw = (n: number): Prop => {
   const draw = (s: Sink, far: boolean): void => {
-    for (let i = 0; i < (far ? 14 : 46); i++) {
-      const own = n * 61 + i, a = dice(own) * 6.28, q = 1.75 * Math.sqrt(dice(own + 1)), b = dice(own + 2) * 6.28, l = 0.8 + 1.1 * dice(own + 3), y = 0.05 + 0.17 * dice(own + 4), o: V3 = [Math.cos(a) * q, y, Math.sin(a) * q], e: V3 = [Math.cos(b) * l, 0.25 * (dice(own + 5) - 0.45), Math.sin(b) * l]
-      stalk(s, [[o[0] - e[0], o[1] - e[1] * 0.4, o[2] - e[2]], [o[0], o[1] + 0.06, o[2]], [o[0] + e[0], o[1] + e[1], o[2] + e[2]]], () => (far ? 0.07 : 0.045), mix3([0.68, 0.54, 0.27], [0.5, 0.38, 0.18], dice(own + 6)), { round: far ? 3 : 4, bits: 1, kind: 'husk' })
+    for (let i = 0; i < (far ? 16 : 58); i++) {
+      const own = n * 61 + i, a = dice(own) * 6.28, q = 1.75 * Math.sqrt(dice(own + 1)), b = dice(own + 2) * 6.28, l = 0.9 + 1.2 * dice(own + 3), y = 0.05 + 0.17 * dice(own + 4), o: V3 = [Math.cos(a) * q, y, Math.sin(a) * q], e: V3 = [Math.cos(b) * l, 0.25 * (dice(own + 5) - 0.45), Math.sin(b) * l]
+      stalk(s, [[o[0] - e[0], o[1] - e[1] * 0.4, o[2] - e[2]], [o[0], o[1] + 0.06, o[2]], [o[0] + e[0], o[1] + e[1], o[2] + e[2]]], () => (far ? 0.055 : 0.03 + 0.008 * dice(own + 7)), mix3([0.68, 0.54, 0.27], [0.5, 0.38, 0.18], dice(own + 6)), { round: far ? 3 : 6, bits: 1, kind: 'husk' })
     }
   }
   return { id: `garden.straw ${n}`, draw: (s) => draw(s, false), far: (s) => draw(s, true), plain: 14, seen: 90 }
@@ -55,6 +55,6 @@ export function* litter(site: Site): Generator<void, void, void> {
   yield
   const { berries } = BEDS
   for (let s = berries.s[0] + 1; s < berries.s[1]; s += 2.5) for (let t = berries.t[0] + 1; t < berries.t[1] + 1; t += 2.6) lie(STRAW[Math.floor(site.dice() * 3)]!, s + site.dice(), t + site.dice(), 0.95 + 0.35 * site.dice(), 0.02)
-  for (let i = 0; i < 34; i++) { const s = -29 + 33 * site.dice(), t = (site.dice() - 0.5) * 21; lie(FALLEN[i % 4]!, s, t, 0.9 + 0.4 * site.dice(), 0.02, Math.abs(t - path(s)) < PATH ? site.land(...on(s, t)) : ground(s, t)) }
+  for (let i = 0; i < 58; i++) { const s = -29 + 33 * site.dice(), t = (site.dice() - 0.5) * 21; lie(FALLEN[i % 4]!, s, t, 0.9 + 0.4 * site.dice(), 0.02, Math.abs(t - path(s)) < PATH ? site.land(...on(s, t)) : ground(s, t)) }
   for (let i = 0; i < 40; i++) { const s = -G.s + G.s * 2 * site.dice(), t = path(s) + (site.dice() < 0.5 ? 1 : -1) * (PATH - 0.4 + 1.6 * site.dice()); lie(PEBBLE[i % 3]!, s, t, 0.5 + 0.9 * site.dice(), -0.05, Math.max(site.land(...on(s, t)), Math.abs(t - path(s)) > PATH + 0.6 ? ground(s, t) : -99)) }
 }

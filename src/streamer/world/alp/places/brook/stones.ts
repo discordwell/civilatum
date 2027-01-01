@@ -1,6 +1,7 @@
 import { diceOf } from '../../../land/noise'
 import { edge } from '../../height'
 import { LONG, middle, POOL, RUN } from '../../stream'
+import { offChannel } from './works'
 
 // Every stone that lies in the brook or at its edge: the water goes round them (water.ts), and they are set down where they are (rocks.ts). Whoever moves one moves the water with it.
 
@@ -10,9 +11,9 @@ export interface Stone { x: number; z: number; top: number; r: number; yaw: numb
 const dice = diceOf('the stones of the brook')
 const between = (a: number, b: number): number => a + (b - a) * dice()
 
-/** Across the bend, from the western bank to the eastern one: wet, flat, a jump apart. */
-const steps: Stone[] = ([[169.4, -172.6, 2.5], [173.9, -170.4, 2.15], [177.9, -172.2, 1.9], [181.9, -169.9, 2.3], [186, -171.5, 1.85], [190.2, -169.4, 2.6]] as const)
-  .map(([x, z, r], i) => ({ x, z, r, top: 66.1 + 0.55 + (i % 2) * 0.18, yaw: i * 1.9, kind: 6, flat: true }))
+/** Across the bend, from the western bank to the eastern one: wet, flat, a hand apart. Whoever is quick rolls from one to the next, whoever is slow hops. */
+const steps: Stone[] = ([[169.6, -172.9, 2.55], [173.8, -172.1, 2.2], [178, -172.6, 2.15], [182.2, -171.4, 2.35], [186.3, -171.6, 2.15], [190.4, -170.2, 2.6]] as const)
+  .map(([x, z, r], i) => ({ x, z, r, top: 66.1 + 0.55 + (i % 2) * 0.1, yaw: i * 1.9, kind: 6, flat: true }))
 
 /** Where it goes over a step stones hold it up: between them it goes through. */
 function* sills(): Generator<Stone> {
@@ -51,7 +52,9 @@ function* banks(): Generator<Stone> {
     // Where one goes over them, and where the banks of gravel are, there are none.
     if (run === 1 && m.z > -178 && m.z < -163) continue
     for (let k = Math.floor(between(1, 3.6)); k > 0; k--) {
-      const big = dice() ** 2, r = 0.55 + big * (run ? 2.4 : 1), out = side * (m.wide + between(-0.7, 1.5) + r * 0.25), go = between(-2, 2)
+      const big = dice() ** 2, r = 0.55 + big * (run ? 2.4 : 1), go = between(-2, 2)
+      // On the shore of gravel they lie up where it is dry: whoever is washed up there finds nothing in his way.
+      const out = side * (m.wide + (run && side < 0 ? between(1, 3) + r * 0.7 : between(-0.7, 1.5) + r * 0.25))
       yield { x: m.x + wz * out + wx * go, z: m.z - wx * out + wz * go, r, top: m.y + r * between(0.3, 0.95), yaw: dice() * 6.28, kind: Math.floor(dice() * 6) }
     }
     if (dice() < 0.24 && run) {
@@ -67,7 +70,7 @@ const fallen: Stone[] = ([[165.6, -225.4, 1.7], [168.2, -222.6, 0.9], [176, -223
 /** Under which it comes out of the ground. */
 const source: Stone[] = ([[189.6, -313.4, 3.1], [185.4, -311.4, 2.1], [193.4, -310.6, 2.3], [187, -309.2, 1.1], [191.4, -307.8, 0.8], [183.6, -307.4, 1.3], [195.2, -306.4, 1.2], [187.6, -316.4, 2.4]] as const).map(([x, z, r], i) => ({ x, z, r, top: 100.1 + r * (0.62 + (i % 3) * 0.14), yaw: i * 2.1, kind: [2, 0, 4, 5, 1, 0, 2, 4][i]! }))
 /** Between which it goes over the edge. */
-const last: Stone[] = ([[287.4, 84.6, 1.9], [285.6, 87.6, 1.2], [277.2, 93, 2.1], [279.4, 91.6, 1.1], [282.2, 89.4, 0.9]] as const).map(([x, z, r], i) => ({ x, z, r, top: 18.8 + r * (0.5 + (i % 2) * 0.2), yaw: i * 1.7, kind: (i * 2) % 6 }))
+const last: Stone[] = ([[284.9, 80.4, 1.7], [283.5, 83.4, 0.8], [277.2, 93, 2.1], [279.4, 91.6, 1.1], [282.2, 89.4, 0.9]] as const).map(([x, z, r], i) => ({ x, z, r, top: 18.8 + r * (0.5 + (i % 2) * 0.2), yaw: i * 1.7, kind: (i * 2) % 6 }))
 
 const apart = (a: Stone, b: Stone): number => Math.hypot(a.x - b.x, a.z - b.z) - (a.r + b.r) * 0.8
-export const STONES: readonly Stone[] = [...sills(), ...banks()].reduce<Stone[]>((all, s) => (edge(s.x, s.z) < s.r + 2 || all.some((o) => apart(s, o) < 0) ? all : [...all, s]), [...steps, ...fallen, ...source, ...last])
+export const STONES: readonly Stone[] = [...sills(), ...banks()].reduce<Stone[]>((all, s) => (edge(s.x, s.z) < s.r + 3.4 || offChannel(s.x, s.z) < s.r + 2.3 || all.some((o) => apart(s, o) < 0) ? all : [...all, s]), [...steps, ...fallen, ...source, ...last])

@@ -46,7 +46,11 @@ function remember(level: number) {
   try { localStorage.setItem(KEPT, JSON.stringify({ level, day: Date.now() / 864e5 })) } catch { /* A window that keeps nothing begins at the top each time. */ }
 }
 
-export function easing() {
+/**
+ * `firm`: on this card every program has to be made ready once more for another number of samples, all together for as long as the first time: whoever was too slow for the best picture stood still for four seconds
+ * right after the first one, and was not faster for it (2027-01-01). There the page keeps the number it begins with, and what is too much is taken from the points instead. The next visit begins with what this one has found.
+ */
+export function easing(firm = false) {
   // &quality=0 to 3 holds it there, for whoever measures.
   const held = /[?&]quality=([0-3])/.exec(location.search)?.[1]
   let level = held ? Number(held) : remembered(), last = 0, rest = 0, before = 0, from = 0, seen = 0, began = 0, pictures = 0, row = 0, news = 0
@@ -54,6 +58,7 @@ export function easing() {
   /** When a better one is tried, how long it waits for that, and whether it is being tried now. */
   let up = Infinity, wait = TRY.first, tries = false
   const best = inHand() ? 1 : 0
+  const begins = STEPS[level]!.samples, steps = firm ? STEPS.map((x) => ({ ...x, samples: begins })) : STEPS
   const middleOf = (list: number[]) => list.sort((a, b) => a - b)[list.length >> 1]!
   return {
     level: () => level,
@@ -61,16 +66,17 @@ export function easing() {
     news() { news = NEW },
     /** Called for each picture, with the time. */
     now(time: number) {
+      // He has asked for it, and waits.
       if (wishes.picture !== 'auto') return STEPS[(level = wishes.picture === 'better' ? 0 : LAST)]!
       const gap = time - last
       last = time
-      if (held) return STEPS[level]!
+      if (held) return steps[level]!
       // A page that is driven by a script is not looked at.
-      if ('__play' in window) return STEPS[level]!
+      if ('__play' in window) return steps[level]!
       if (news > 0) {
         news--
         row = 0
-        return STEPS[level]!
+        return steps[level]!
       }
       if (gap > LONG.ms) {
         gaps = []
@@ -83,7 +89,7 @@ export function easing() {
           tries = false
           up = time + wait
         }
-        return STEPS[level]!
+        return steps[level]!
       }
       row = 0
       pictures++
@@ -120,7 +126,7 @@ export function easing() {
             remember(level)
             up = time + TRY.next
           }
-          return STEPS[level]!
+          return steps[level]!
         }
         // What the first seconds have found has held.
         if (!before && middle <= SLOW) {
@@ -130,7 +136,7 @@ export function easing() {
             if (time > up) {
               level--
               tries = true
-              return STEPS[level]!
+              return steps[level]!
             }
           }
         }
@@ -147,7 +153,7 @@ export function easing() {
           up = time + wait
         }
       }
-      return STEPS[level]!
+      return steps[level]!
     },
   }
 }

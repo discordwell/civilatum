@@ -1,4 +1,4 @@
-import type { Place } from '../../../types'
+import type { Place, State, V3 } from '../../../types'
 import { bell } from '../../bells'
 import { BALCONY, COTE, DECK, HOIST, LANES, TRUNK, WEDGE } from './plan'
 import { balcony } from './balcony'
@@ -47,6 +47,11 @@ export const hut: Place = {
     yield
     lenses(site)
     ways(site)
-    bell(site, { id: 'hut', at: [0, COTE.high - 1.3, COTE.z], note: 11, size: 3 })
+    bell(site, { id: 'hut', at: [0, COTE.high - 1.3, COTE.z], note: 11, size: 3, by: below })
   },
+}
+/** Beside the trunk, on the shingles, he is too far down for it: he had rolled by there, and it had hung over him and said nothing. Whoever rolls past down there rings it all the same; for whoever is on the trunk it is a bell like any other. */
+function below({ ride: { at, v } }: State): V3 | null {
+  const aside = at[1] - TRUNK.y
+  return aside < -0.5 && aside > -3 && Math.abs(v) > 1 && Math.abs(at[2] - COTE.z) < 5 ? [Math.min(1.4, Math.max(-1.4, at[0])), at[1], COTE.z] : null
 }

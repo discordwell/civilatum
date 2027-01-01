@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Sink } from '../deadwatch/ending/mesh'
 import { useThrows } from './breaks'
-import { painter as paint } from './draw'
+import { painter as paint, steps } from './draw'
 import { besides } from './land/beside'
 import { lens } from './land/lens'
 import { Moving } from './land/kept'
@@ -27,6 +27,8 @@ export interface Lever {
   cost(): { triangles: number; ms: number }
   /** What the graphics card has against any program of the painter's: nothing, if all is well. */
   tries(): string[]
+  /** How far the painter is with what comes after the first picture. */
+  has(): readonly string[] | 'all'
   /** All that is written on the island (scripts/signs.mjs). */
   signs(): ReturnType<ReturnType<typeof paint>['signs']>
 }
@@ -67,7 +69,7 @@ function taken(world: World): Easel | null {
 const lenders = new Map<World['land'], () => Loan>()
 export interface Loan extends Easel {
   /** What is still to be done before its first picture, bit by bit; null if nothing. */
-  warming: Generator<void> | null
+  warming: Generator<unknown, void> | null
   /** Once, when one is done with it. */
   back(): void
 }
@@ -149,8 +151,8 @@ export function WorldView({ world, next, grown, waits, indoors, opened, frame, e
     let painter = was?.painter ?? paint(canvas)
     if (painter.none) setCannot(true)
     // Strokes and maps are made bit by bit before the first picture.
-    let warming: Generator<void> | null = was ? null : painter.warm(now.current.world, typeof now.current.look === 'function' ? undefined : now.current.look.style, now.current.indoors?.())
-    let growing: { w: World; work: Generator<void> } | null = null
+    let warming: Generator<unknown, void> | null = was ? null : painter.warm(now.current.world, typeof now.current.look === 'function' ? undefined : now.current.look.style, now.current.indoors?.())
+    let growing: { w: World; work: Generator<unknown, void, void> } | null = null
     let id = 0
     let [asked, last] = [false, 0]
     /** Everything waited in the last picture too, and so many frames ago that was drawn. */
@@ -227,7 +229,7 @@ export function WorldView({ world, next, grown, waits, indoors, opened, frame, e
         return
       }
       const until = performance.now() + (now.current.hurry ? 70 : 10)
-      while (warming && performance.now() < until) if (warming.next().done) warming = null
+      if (warming && steps(warming, until)) warming = null
       if (warming) {
         id = requestAnimationFrame(loop)
         return
@@ -252,18 +254,17 @@ export function WorldView({ world, next, grown, waits, indoors, opened, frame, e
       id = requestAnimationFrame(loop)
     })
     const opens = (ms: number): void => {
-      for (const until = performance.now() + ms; performance.now() < until && painter.opens(););
+      painter.opens(performance.now() + ms)
       if (painter.opened) now.current.opened?.()
     }
     const grow = (ms: number): void => {
       const { next, grown } = now.current
       if (!next || next === now.current.world) return
       if (growing?.w !== next) growing = { w: next, work: painter.grow(next) }
-      const until = performance.now() + ms
-      while (performance.now() < until) if (growing.work.next().done) return grown?.()
+      if (steps(growing.work, performance.now() + ms)) grown?.()
     }
     start()
-    if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }), tries: () => painter.tries(now.current.world), signs: () => painter.signs(now.current.world) }
+    if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }), tries: () => painter.tries(now.current.world), has: () => painter.parts, signs: () => painter.signs(now.current.world) }
     id = requestAnimationFrame(loop)
     return () => {
       cancelAnimationFrame(id)

@@ -14,7 +14,7 @@ const climbs = Number(process.argv[2] ?? 20), first = Number(process.argv[3] ?? 
 const p = PEOPLE.beginner
 
 /** As it was: the key under him once he was in danger, for his first four saves; Space in words, and nothing of how far. */
-const before = () => ({ look: (s: State): Tells => ({ lean: !s.fall && s.peril && s.saves < 4 ? (s.lean > 0 ? -1 : 1) : 0, much: 1, down: false, space: '', spot: null, lands: null }) })
+const before = () => ({ look: (s: State): Tells => ({ lean: !s.fall && s.peril && s.saves < 4 ? (s.lean > 0 ? -1 : 1) : 0, much: 1, down: false, space: '', spot: null, bar: null, lands: null }) })
 
 function stranger(seed: number) {
   let dice = seed * 62071
@@ -51,10 +51,9 @@ function stranger(seed: number) {
       looks = rand() > 0.15
     }
     let jump = false
-    if (sees?.spot && sees.space !== 'soon') {
-      // Told: down when the key goes down, and up where the strip lies. He sees it come, so that he is not late for it, but up to 0.15 s off.
-      const { from, to } = sees.spot
-      down = s.x + s.speed * off < (from + to) / 2
+    if (sees?.bar && (sees.space === 'hold' || sees.space === 'go')) {
+      // Told: down when the key goes down, and up where the bar ends. He sees it come, so that he is not late for it, but up to 0.15 s off.
+      down = s.x + s.speed * off < sees.bar.to
       jump = down
       hold = 0
     } else if (leap) {

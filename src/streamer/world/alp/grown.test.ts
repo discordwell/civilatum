@@ -1,7 +1,10 @@
 import { expect, test } from 'vitest'
 import { Sink } from '../../deadwatch/ending/mesh'
 import { pack, PACKED } from '../draw/gpu'
+import { BOARD, KEPT, KEPT_BOARD, UNCUT } from '../draw/kept'
+import { STUFF } from '../types'
 import { corner, KINDS, sheet, type Kind } from './grown'
+import { ALP } from './stuff'
 
 // What a corner knows beside its colour stands in the same three numbers as that: if either side changes how, every leaf of the alp has the wrong veins and the wrong green, and no type says so.
 test('a corner of what has grown comes out of the packing with its colour, its place on the leaf, its kind and its sway', () => {
@@ -17,6 +20,11 @@ test('a corner of what has grown comes out of the packing with its colour, its p
     expect(lies[2]).toBe(i)
     expect(lies[3]! / 63).toBeCloseTo(sway, 1.5)
   })
+})
+// It was 90 at first, which is a screen that keeps its colour in a plan (40 and 50): such a one would have been read as a leaf, and have swayed in the wind (2026-12-31).
+test('no stuff of the island has the number of what has grown, whatever is added to it', () => {
+  expect(Object.values(STUFF).flatMap((n) => [0, 10, KEPT, UNCUT, KEPT_BOARD, BOARD].map((more) => n + more))).not.toContain(ALP.grown)
+  expect(ALP.grown).toBeLessThan(256)
 })
 test('a sheet is solid from the side its normals look to: up where v goes away and u to the left, and `flip` turns it over', () => {
   for (const flip of [false, true]) {

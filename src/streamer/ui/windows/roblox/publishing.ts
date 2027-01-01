@@ -2,6 +2,7 @@
 // It ends the run, so the first press only asks, at the button; the second, while the question stands, does it. With a feature
 // still to test the sim says so at once.
 import { useSyncExternalStore } from 'react'
+import { showReady } from '../../../launch'
 import { publishable } from '../../../sim/systems/build'
 import { cue } from '../../audio/engine'
 import { act, getState } from '../../store'
@@ -32,7 +33,7 @@ export function askPublish(): void {
 export function pressPublish(): void {
   if (publishable(getState()) && !asked) return askPublish()
   if (asked) ask(false)
-  act({ type: 'build/publish' })
+  act({ type: 'build/publish', ...(!showReady() && { loads: true as const }) })
 }
 
 /** The question stands. */
