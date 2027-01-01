@@ -23,6 +23,11 @@ function heavy(r: Rules, s: State, w: World, i: Input): Input {
 export const game: Game<Rules> = {
   ...alp,
   input: (r, s, w, i) => alp.input!(r, s, w, heavy(r, s, w, i)),
+  // In the pause four boards lie at the foot of the picture (Over.tsx), upright over a third of it: he stands above them.
+  eye(r, s, w, own, shape = 16 / 9) {
+    const e = alp.eye!(r, s, w, own, shape), tall = shape < 1
+    return e && r.pause ? { ...e, aim: [e.aim[0], e.aim[1] - (tall ? 1.35 : 0.4), e.aim[2]], wide: e.wide * (tall ? 1.16 : 1.04) } : e
+  },
   key: (r, k, s, w) => alp.key!(r, k === PRESS.resume ? 'Enter' : k === 'Escape' && !r.pause ? 'p' : k, s, w),
 }
 /** Nobody has touched him yet. */
