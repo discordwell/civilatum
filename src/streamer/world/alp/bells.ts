@@ -180,19 +180,24 @@ function clapper(s: Sink, c: Frame, size: number): void {
 // ---- the ribbon
 
 const WIND: V3 = unit([0.9, 0, -0.35])
-/** Which end of its yoke the ribbon is tied to, the one that is farther from him, and which way it blows: away from him, and with the wind a little. As he stands when it is tied; then it stays so. On a strap it is tied to the front of that. */
+/** Which end of its yoke the ribbon is tied to, the one that is farther from him, and which way it blows: away from him, and with the wind a little. As he stands when it is tied; then it stays so. On a strap it is tied to the front of that. Under each end of a yoke stands
+ * something, and mostly it leans: so the knot sits on the side of it to which the ribbon blows, and it blows a little more that way than it would, or it had gone through the post. */
 interface Tied { end: 1 | -1; blows: readonly [x: number, z: number] }
+/** To which side of its yoke that goes. */
+const sideOf = (yaw: number, [x, , z]: V3): 1 | -1 => (Math.sin(yaw) * x + Math.cos(yaw) * z < 0 ? -1 : 1)
+/** So far beside the yoke the knot sits, in metres. */
+const BESIDE = 0.42
 function ties(s: State, b: Bell): Tied {
   const o = crownOf(s, b), yaw = b.on?.(s)?.yaw ?? yawOf(b), him = s.fall?.him.at ?? s.ride.at, x = o[0] - him[0], z = o[2] - him[2], far = Math.hypot(x, z) || 1, near = far < 14 ? 1.5 : 0
-  const way = unit([WIND[0] * 0.5 + (x / far) * near, 0, WIND[2] * 0.5 + (z / far) * near]), along = Math.cos(yaw) * way[0] - Math.sin(yaw) * way[2]
+  const go = unit([WIND[0] * 0.5 + (x / far) * near, 0, WIND[2] * 0.5 + (z / far) * near]), along = Math.cos(yaw) * go[0] - Math.sin(yaw) * go[2], k = (b.on ? 0 : 1.3) * sideOf(yaw, go), way = unit([go[0] + Math.sin(yaw) * k, 0, go[2] + Math.cos(yaw) * k])
   return { end: along < 0 ? -1 : 1, blows: [way[0], way[2]] }
 }
 /** So long and so wide are its two tails, in metres: 0.8 and 0.65 of a wheel, and a tenth of one. In so many pieces, so that it bends; from afar in fewer. */
 const TAILS = [[1.6, 0.2], [1.3, 0.18]] as const, PIECES = [26, 9] as const
 /** About where its ribbon flies, for whoever looks for a place from which nothing is before his face. */
 export function tailOf(s: State, b: Bell): V3 {
-  const o = crownOf(s, b), yaw = b.on?.(s)?.yaw ?? yawOf(b), { end, blows } = bellMe(s, b.id)?.tie ?? ties(s, b), size = sizeOf(b), k = 0.5 * end * size
-  return add([o[0] + Math.cos(yaw) * k, o[1] - 0.5, o[2] - Math.sin(yaw) * k], [blows[0], 0, blows[1]], 0.55)
+  const o = crownOf(s, b), yaw = b.on?.(s)?.yaw ?? yawOf(b), { end, blows } = bellMe(s, b.id)?.tie ?? ties(s, b), size = sizeOf(b), k = 0.52 * end * size, q = BESIDE * sideOf(yaw, [blows[0], 0, blows[1]])
+  return add([o[0] + Math.cos(yaw) * k + Math.sin(yaw) * q, o[1] - 0.5, o[2] - Math.sin(yaw) * k + Math.cos(yaw) * q], [blows[0], 0, blows[1]], 0.55)
 }
 /** Cloth: two tails from a knot with two loops. Each hangs down and is lifted the more the farther from the knot it is, and the wind runs through it in waves from the knot to its end; it turns about its own length as it flies. Every corner has the light of the bend it lies in: of
  * eleven flat pieces with one light each it had looked like a board (two art directors, 2027-01-01). */
@@ -266,7 +271,7 @@ function hangs(b: Bell, me: BellMe, sink: Sink, s: State, shot: Shot): void {
   if (b.on && near < 2) clapper(sink, turned(atIn(low, [0, -0.14 * size, 0]), yaw, me.swing + me.clap), size)
   if (me.tied) {
     const grown = smooth((s.tick - me.tied) / 60 / 0.5) * smooth(crosses(s, b, shot)), { end, blows } = me.tie ?? ties(s, b)
-    if (grown > 0.02) ribbon(sink, b.on ? atIn(low, [0, 0.02 * size, 0.36 * size]) : atIn(still, [end * 0.5 * size, 0.1 * size, 0]), blows, b.id === GREAT ? 2.6 : size > 3 ? 1.5 : 1, s.tick / 60, seedOf(b.id), grown, me.swing, near === 0)
+    if (grown > 0.02) ribbon(sink, b.on ? atIn(low, [0, 0.02 * size, 0.36 * size]) : add(atIn(still, [end * 0.52 * size, -0.03 * size, 0]), still.z, BESIDE * sideOf(yaw, [blows[0], 0, blows[1]])), blows, b.id === GREAT ? 2.6 : size > 3 ? 1.5 : 1, s.tick / 60, seedOf(b.id), grown, me.swing, near === 0)
   }
 }
 
