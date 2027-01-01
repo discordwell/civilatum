@@ -5,16 +5,14 @@ import { ALP } from '../../stuff'
 
 // What a hut is made of, shaped as an axe and a hundred winters leave it: nothing is a box. Everything of wood lies along the x of its own frame, for that way its grain runs.
 
-export const SILVER: RGB = [0.63, 0.61, 0.575], GREY: RGB = [0.5, 0.48, 0.45], HONEY: RGB = [0.53, 0.42, 0.3], BURNT: RGB = [0.29, 0.215, 0.165], CUT: RGB = [0.46, 0.395, 0.32], DARK: RGB = [0.1, 0.08, 0.065], FRESH: RGB = [0.68, 0.55, 0.39],
+export const SILVER: RGB = [0.63, 0.61, 0.575], GREY: RGB = [0.5, 0.48, 0.45], HONEY: RGB = [0.57, 0.42, 0.26], BURNT: RGB = [0.33, 0.215, 0.14], DRY: RGB = [0.46, 0.335, 0.205], CUT: RGB = [0.46, 0.395, 0.32], DARK: RGB = [0.1, 0.08, 0.065], FRESH: RGB = [0.68, 0.55, 0.39],
   ROCK: RGB = [0.49, 0.485, 0.47], WARM: RGB = [0.56, 0.51, 0.44], LIME: RGB = [0.77, 0.75, 0.7], MOSS: RGB = [0.36, 0.43, 0.15], BARK: RGB = [0.31, 0.22, 0.16]
 export const paler = (c: RGB, k: number): RGB => [clamp(c[0] * k, 0.02, 0.85), clamp(c[1] * k, 0.02, 0.85), clamp(c[2] * k, 0.02, 0.85)]
 /** The same colour, a little lighter or darker for each. */
 export const each = (c: RGB, n: number, by = 0.14): RGB => paler(c, 1 + by * (dice(n) * 2 - 1))
 
 type Tint = RGB | ((row: number, col: number) => RGB)
-/** The light up here is warm, and a brown that is only a little too strong burns in it like a flame. Whatever is of wood has so much less colour than it is said to have. */
-const QUIET = 0.15, WOODS: ReadonlySet<number> = new Set([ALP.beam, ALP.board, ALP.cut, ALP.shingle, ALP.bark, ALP.straw])
-export const quiet = (c: RGB, stuff: number): RGB => { if (!WOODS.has(stuff)) return c; const l = c[0] * 0.35 + c[1] * 0.5 + c[2] * 0.15; return [c[0] + (l - c[0]) * QUIET, c[1] + (l - c[1]) * QUIET, c[2] + (l - c[2]) * QUIET] }
+// Timber that never stands in the rain is given as yellow as honey (DRY, HONEY, BURNT): by that the painter knows it, and everything greyer he makes silver where the sun gets to it and green where it does not (draw/alp/look.ts).
 /** A skin over rows of points. The rows go along x; round in a row it goes from y to z. Where two large faces meet at a small one, that one is their worn edge: the large ones stay flat and the light runs round between them. */
 export function skin(s: Sink, rows: readonly (readonly V3[])[], c: Tint, stuff: number, closed = true): void {
   const n = rows.length, m = rows[0]!.length, cols = closed ? m : m - 1, normal = new Float64Array(n * m * 3)
@@ -34,7 +32,7 @@ export function skin(s: Sink, rows: readonly (readonly V3[])[], c: Tint, stuff: 
   }
   s.room((n - 1) * cols * 6)
   for (let i = 0; i < n - 1; i++) for (let k = 0; k < cols; k++) {
-    const k1 = (k + 1) % m, tint = quiet(typeof c === 'function' ? c(i, k) : c, stuff)
+    const k1 = (k + 1) % m, tint = typeof c === 'function' ? c(i, k) : c
     put(i, k, tint)
     put(i, k1, tint)
     put(i + 1, k1, tint)
@@ -44,8 +42,7 @@ export function skin(s: Sink, rows: readonly (readonly V3[])[], c: Tint, stuff: 
   }
 }
 /** The end of it: a fan round its middle, looking along `n`. Laid right behind its skin and beginning in the middle, it is known for an end (draw/alp/axes.ts), and has rings. */
-export function cap(s: Sink, ring: readonly V3[], n: V3, colour: RGB, stuff: number): void {
-  const c = quiet(colour, stuff)
+export function cap(s: Sink, ring: readonly V3[], n: V3, c: RGB, stuff: number): void {
   const mid = mul(ring.reduce((sum, p) => add(sum, p), [0, 0, 0] as V3), 1 / ring.length)
   s.room(ring.length * 3)
   ring.forEach((p, i) => { for (const q of [mid, p, ring[(i + 1) % ring.length]!]) s.corner(q[0], q[1], q[2], n[0], n[1], n[2], c, stuff) })

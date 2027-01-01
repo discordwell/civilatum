@@ -4,7 +4,7 @@ import { blots, hills, rise } from '../../../land/noise'
 import type { Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { CHIMNEY, COTE, DECK, onRoof, PITCH, PLANK, ROOF, roofAt, ROUND, SLOPE, TRUNK } from './plan'
-import { between, cap, CUT, DARK, each, flatOn, FRESH, GREY, hewn, HONEY, MOSS, moss, once, paler, place, pole, ROCK, SILVER, skin, stone, WARM } from './timber'
+import { between, cap, CUT, DARK, DRY, each, flatOn, FRESH, GREY, hewn, HONEY, MOSS, moss, once, paler, place, pole, ROCK, SILVER, skin, stone, WARM } from './timber'
 
 // The roof: split larch shingles, three layers of them, and what holds them down. Twelve hundred of them, and no two are alike. On its ridge a hewn trunk, the boards of whoever mends it, the chimney, and at the end over the yard a bell.
 
@@ -79,14 +79,14 @@ function* planes(site: Site): Generator<void, void, void> {
       const [z, l] = [ROOF.south - 0.2, SLOPE]
       s.quad([0, 0.03, z], [l, 0.03, z], [l, 0.03, -z], [0, 0.03, -z], [0, 1, 0], DARK, ALP.board)
       for (let n = 0; n < 19; n++) {
-        const [a, b] = [n * 3, Math.min(l, n * 3 + 2.86)], c = each(mix3(HONEY, GREY, 0.25 + 0.5 * rise(38, 56, b)), n + k * 40, 0.16)
+        const [a, b] = [n * 3, Math.min(l, n * 3 + 2.86)], c = each(mix3(HONEY, DRY, rise(30, 56, b)), n + k * 40, 0.16)
         s.quad([a, -0.35, -z], [b, -0.35, -z], [b, -0.35, z], [a, -0.35, z], [0, -1, 0], c, ALP.board)
       }
       s.quad([l, 0.03, z], [l, -0.35, z], [l, -0.35, -z], [l, 0.03, -z], [1, 0, 0], GREY, ALP.board)
       for (const q of [1, -1]) s.quad([0, 0.03, z * q], [0, -0.35, z * q], [l, -0.35, z * q], [l, 0.03, z * q], [0, 0, q], GREY, ALP.board)
       for (let n = 0; n < 14; n++) {
         const at = -54 + (n * 108) / 13, out = 1.2 * dice(n + k)
-        hewn(s, { o: [(l - 1.6 - out) / 2 + 0.6, -1.75, at], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, { half: [(l - 1.6 - out) / 2, 1.35, 1.1], c: each(mix3(HONEY, GREY, 0.3), n + 60), seed: n + 70 * k, every: 14, end: CUT })
+        hewn(s, { o: [(l - 1.6 - out) / 2 + 0.6, -1.75, at], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, { half: [(l - 1.6 - out) / 2, 1.35, 1.1], c: each(DRY, n + 60), seed: n + 70 * k, every: 14, end: CUT })
       }
       // The boards along the gable, that keep the wind from getting under it.
       for (const q of [1, -1]) hewn(s, { o: [l / 2 + 0.6, -0.9, q * 58.15], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, { half: [l / 2 + 0.4, 1.5, 0.28], c: each(q > 0 ? [0.36, 0.25, 0.16] : GREY, q + k * 3), seed: 90 + q + k * 5, e: 0.08, every: 7, stuff: ALP.board })

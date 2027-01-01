@@ -172,7 +172,9 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     float out_=max(abs(o.x),abs(o.y));
     if(out_<.95&&N0.y<.8){
       // The picture from above ends somewhere: towards its edge nothing changes any more.
-      foot_=mix(max(p.y-textureLod(above,o*.5+.5,1.).a,0.),9.,smoothstep(.6,.94,out_));
+      // Under a roof that is the roof, seen from above, and nobody's wet foot: every stone in a house had been green all over (2027-01-01).
+      float beside_=p.y-textureLod(above,o*.5+.5,1.).a;
+      foot_=mix(beside_<-1.5?9.:max(beside_,0.),9.,smoothstep(.6,.94,out_));
     }
   }
   float damp=exp(-foot_*.9)*(1.-.5*sunny), north=(1.-sunny)*(1.-roofed), up_=max(N0.y,0.);

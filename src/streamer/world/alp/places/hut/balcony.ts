@@ -8,7 +8,7 @@ import type { Prop, Rail, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
 import { rope } from './hoist'
 import { BALCONY, LEANS, lineAt, LANES, roofAt, WALL } from './plan'
-import { bead, between, BURNT, cap, CUT, DARK, each, GREY, hewn, HONEY, once, paler, place, pole, quiet, SILVER, skin, stone, twelve } from './timber'
+import { bead, between, cap, CUT, DARK, DRY, each, GREY, hewn, HONEY, once, paler, place, pole, SILVER, skin, stone, twelve } from './timber'
 
 // The balcony along the southern gable: boards with hearts sawn into them, through which the morning throws hearts onto the floor; on its rail the geraniums, red, a wood of them for whoever is as small as he is; and from its western post a line with the wash over to the apple tree.
 
@@ -30,7 +30,7 @@ function hearted(s: Sink, f: Frame, w: number, up: number, down: number, c: RGB,
   const ring = (pts: readonly (readonly [number, number])[], z: number): V3[] => pts.map(([x, y]) => place(f, [x, y, z]))
   const [fi, fo, bi, bo] = [ring(inner, t), ring(outer, t), ring(inner, -t), ring(outer, -t)], back = mul(f.z, -1), edge = paler(mix3(c, HONEY, 0.35), 1.05)
   // Not as four corners: those would be taken for a board of their own, and the grain ran round the heart like rays.
-  const face = (a: V3, b: V3, d: V3, e: V3, n: V3, tint: RGB, stuff: number): void => { s.room(6); const q = quiet(tint, stuff); for (const p of [a, b, d, d, e, a]) s.corner(p[0], p[1], p[2], n[0], n[1], n[2], q, stuff) }
+  const face = (a: V3, b: V3, d: V3, e: V3, n: V3, tint: RGB, stuff: number): void => { s.room(6); for (const p of [a, b, d, d, e, a]) s.corner(p[0], p[1], p[2], n[0], n[1], n[2], tint, stuff) }
   for (let i = 0; i < N; i++) {
     const j = (i + 1) % N, [ax, ay] = inner[i]!, [bx, by] = inner[j]!, n = unit(add(mul(f.x, -(by - ay)), mul(f.y, bx - ax)))
     face(fi[i]!, fo[i]!, fo[j]!, fi[j]!, f.z, c, ALP.board)
@@ -46,12 +46,12 @@ function* boards(site: Site): Generator<void, void, void> {
     // Round the corner to the wood.
     for (let i = 0; i < 3; i++) hewn(s, turned([-45.7, Y - 0.18, 48.3 + i * 2.98], 0), { half: [4.7 + 0.12 * i, 0.2, 1.44], c: each(SILVER, i + 40), seed: i + 41, stuff: ALP.board, e: 0.06 })
     // The rails above and below, and the board on top, worn round by elbows.
-    for (const [y, h, d, z] of [[Y + 1.7, 0.5, 0.42, front], [TOP - 1.35, 0.5, 0.42, front], [TOP - 0.2, 0.2, 1.02, front]] as const) for (const [a, b] of [[-W - 0.6, -21], [-21, 1], [1, 21], [21, W + 0.6]] as const) hewn(s, turned([(a + b) / 2, y, z], 0), { half: [(b - a) / 2, h, d], c: each(h < 0.3 ? SILVER : [0.4, 0.3, 0.22], a + y, 0.1), seed: a + y, e: h < 0.3 ? 0.09 : 0.12, rough: 0.03 })
+    for (const [y, h, d, z] of [[Y + 1.7, 0.5, 0.42, front], [TOP - 1.35, 0.5, 0.42, front], [TOP - 0.2, 0.2, 1.02, front]] as const) for (const [a, b] of [[-W - 0.6, -21], [-21, 1], [1, 21], [21, W + 0.6]] as const) hewn(s, turned([(a + b) / 2, y, z], 0), { half: [(b - a) / 2, h, d], c: each(h < 0.3 ? [0.58, 0.49, 0.36] : [0.43, 0.3, 0.175], a + y, 0.1), seed: a + y, e: h < 0.3 ? 0.09 : 0.12, rough: 0.03 })
   }, { seen: 800 })
   yield
   once(site, 'beams', [0, Y - 1.8, 50], -Math.PI / 2, 0, (s) => {
-    for (let i = 0; i < 7; i++) { const x = -39 + i * 13; for (let k = 0; k < 2; k++) hewn(s, { o: [x, Y - 1.75 - k * 2.4, (46 + [front + 1, 53.4][k]!) / 2], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] }, { half: [([front + 1, 53.4][k]! - 46) / 2, 1.3, 1.15], c: each([0.37, 0.28, 0.21], i + k * 9), seed: i + k * 9, e: 0.26, every: 4 }) }
-    for (const x of [W, -W]) for (const [y, h, d] of [[Y + 1.7, 0.5, 0.42], [TOP - 1.35, 0.5, 0.42], [TOP - 0.2, 0.2, 1.02]] as const) if (x > 0) hewn(s, { o: [x, y, front - 1.4], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] }, { half: [1.2, h, d], c: each([0.4, 0.3, 0.22], x + y), seed: x + y, e: 0.1 })
+    for (let i = 0; i < 7; i++) { const x = -39 + i * 13; for (let k = 0; k < 2; k++) hewn(s, { o: [x, Y - 1.75 - k * 2.4, (46 + [front + 1, 53.4][k]!) / 2], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] }, { half: [([front + 1, 53.4][k]! - 46) / 2, 1.3, 1.15], c: each([0.4, 0.28, 0.165], i + k * 9), seed: i + k * 9, e: 0.26, every: 4 }) }
+    for (const x of [W, -W]) for (const [y, h, d] of [[Y + 1.7, 0.5, 0.42], [TOP - 1.35, 0.5, 0.42], [TOP - 0.2, 0.2, 1.02]] as const) if (x > 0) hewn(s, { o: [x, y, front - 1.4], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] }, { half: [1.2, h, d], c: each([0.43, 0.3, 0.175], x + y), seed: x + y, e: 0.1 })
   }, { seen: 800 })
   yield
   // The hearts.
@@ -61,7 +61,7 @@ function* boards(site: Site): Generator<void, void, void> {
   for (let i = 0; i < 2; i++) all.push({ f: turned([W + 2.2 + i * 3.3, Y + 5.6, BACK - 0.1 - i * 0.7], -0.21), seed: i + 50 })
   // Round the corner to the wood it is lower, and somebody has saved himself the hearts but for one.
 
-  const tint = (n: number): RGB => each(mix3([0.42, 0.31, 0.22], SILVER, 0.25 + 0.4 * dice(n + 3)), n, 0.14)
+  const tint = (n: number): RGB => each(mix3([0.5, 0.355, 0.21], SILVER, 0.14 * dice(n + 3)), n, 0.14)
   for (let from = 0; from < all.length; from += 7) {
     const some = all.slice(from, from + 7)
     once(site, 'hearts', some[0]!.f.o, 0, Math.PI / 2, (s) => some.forEach(({ f, seed }) => hearted(s, f, 1.55, 6.6 + 0.1 * dice(seed), 3.7 + 0.1 * dice(seed + 1), tint(seed), seed)), { seen: 800, plain: 120, far: (s) => some.forEach(({ f, seed }) => hearted(s, f, 1.55, 6.6, 3.7, tint(seed), seed, 12)) })
@@ -78,7 +78,7 @@ function* boards(site: Site): Generator<void, void, void> {
     for (const z of [49, 54]) hewn(s, turned([-45.4, Y - 1.1, z], 0), { half: [5, 0.65, 0.6], c: GREY, seed: z, e: 0.16 })
   }, { seen: 600 })
   once(site, 'stand', [0, 60, front], 0, Math.PI / 2, (s) => {
-    for (const x of [W, 21, -21, -W]) { const top = Math.abs(x) > 30 ? roofAt(x) - 8.7 : TOP - 0.42, low = Y - 2.6; hewn(s, turned([x, (top + low) / 2, Math.abs(x) > 30 ? front - 0.95 : front], 0, 0, Math.PI / 2), { half: [(top - low) / 2, 0.75, Math.abs(x) > 30 ? 0.75 : 0.5], c: each(mix3(BURNT, SILVER, 0.35), x), seed: x, e: 0.22, every: 3 }) }
+    for (const x of [W, 21, -21, -W]) { const top = Math.abs(x) > 30 ? roofAt(x) - 8.7 : TOP - 0.42, low = Y - 2.6; hewn(s, turned([x, (top + low) / 2, Math.abs(x) > 30 ? front - 0.95 : front], 0, 0, Math.PI / 2), { half: [(top - low) / 2, 0.75, Math.abs(x) > 30 ? 0.75 : 0.5], c: each(DRY, x), seed: x, e: 0.22, every: 3 }) }
   }, { seen: 800, floor: 'wood', solid: true })
   yield
   // To roll on, and to bump into.
@@ -160,10 +160,10 @@ export const BOXES: readonly (readonly [number, number])[] = [[-40.4, -34.6], [-
 interface Shy { hit: number; x: number }
 function* flowers(site: Site): Generator<void, void, void> {
   const z = front + 2.75, kinds = [bush(0), bush(1), bush(2)], tall = 1.45
-  once(site, 'boxes', [0, TOP, z], 0, 0, (s) => { for (const [i, [a, b]] of BOXES.entries()) { for (const k of [1, -1]) hewn(s, turned([(a + b) / 2, TOP - tall, z + k * 1.45], 0), { half: [(b - a) / 2, tall, 0.17], c: each([0.4, 0.31, 0.23], i + k), seed: i + k + 3, stuff: ALP.board, e: 0.06 }); hewn(s, turned([(a + b) / 2, TOP - 2 * tall, z], 0), { half: [(b - a) / 2, 0.16, 1.4], c: GREY, seed: i, stuff: ALP.board }) } }, { seen: 600 })
+  once(site, 'boxes', [0, TOP, z], 0, 0, (s) => { for (const [i, [a, b]] of BOXES.entries()) { for (const k of [1, -1]) hewn(s, turned([(a + b) / 2, TOP - tall, z + k * 1.45], 0), { half: [(b - a) / 2, tall, 0.17], c: each([0.44, 0.33, 0.21], i + k), seed: i + k + 3, stuff: ALP.board, e: 0.06 }); hewn(s, turned([(a + b) / 2, TOP - 2 * tall, z], 0), { half: [(b - a) / 2, 0.16, 1.4], c: GREY, seed: i, stuff: ALP.board }) } }, { seen: 600 })
   site.draw((s) => {
     for (const [a, b] of BOXES) {
-      for (const x of [a, b]) hewn(s, turned([x, TOP - tall, z], Math.PI / 2), { half: [1.6, tall, 0.17], c: each([0.4, 0.31, 0.23], x), seed: x, stuff: ALP.board, e: 0.06 })
+      for (const x of [a, b]) hewn(s, turned([x, TOP - tall, z], Math.PI / 2), { half: [1.6, tall, 0.17], c: each([0.44, 0.33, 0.21], x), seed: x, stuff: ALP.board, e: 0.06 })
       const n = Math.round((b - a) / 1.6), rows = Array.from({ length: 5 }, (_, i) => Array.from({ length: n + 1 }, (_, j): V3 => [a + ((b - a) * j) / n, TOP - 0.45 + 0.16 * hills(i * 1.3, j * 1.1 + a, 87), z - 1.3 + i * 0.65]).reverse())
       skin(s, rows, [0.16, 0.115, 0.085], ALP.soil, false)
       // Hooks of iron, over the rail.
