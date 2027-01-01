@@ -5,8 +5,8 @@ import { GOLDEN, leaf, stalk } from './leaves'
 // Runner beans: what one storey of a pole is overgrown with, three metres of it. Leaves in threes, on stalks that hold them out into the light, the stem that winds up the pole, red blossoms, and long rough pods.
 
 const GREEN: RGB = [0.3, 0.48, 0.15], LIGHT: RGB = [0.43, 0.6, 0.2], RED: RGB = [0.74, 0.07, 0.035], STEM: RGB = [0.4, 0.5, 0.22]
-/** Broad below its middle, with a drawn-out tip. */
-export const heartShaped = (v: number): number => 2.5 * v ** 0.5 * (1 - v) ** 0.92
+/** Broad below its middle, its sides round, with a drawn-out tip. */
+export const heartShaped = (v: number): number => 2.1 * v ** 0.5 * (1 - v) ** 0.7 * (1 - 0.3 * v ** 6)
 export const wherever = (at: V3, turn: number, p: V3): V3 => [at[0] + Math.cos(turn) * p[0] - Math.sin(turn) * p[2], at[1] + p[1], at[2] + Math.sin(turn) * p[0] + Math.cos(turn) * p[2]]
 
 /** Three leaves on a stalk that sets out from `at` towards `turn`. */
@@ -16,8 +16,10 @@ export function three(s: Sink, near: 0 | 1 | 2, at: V3, turn: number, seed: numb
   for (const k of [0, 1, -1]) {
     const own = seed * 3 + k * 1.3, big = size * (k ? 0.88 : 1) * (0.88 + 0.24 * dice(own)), out = k ? 0.12 : 0.42 * size
     leaf(s, {
-      kind: 'bean', at: wherever(end, turn, [out, 0.02, k * 0.1]), turn: turn + k * 1.45, long: 2.05 * big, wide: 0.86 * big, up: k ? -4 + 10 * dice(own + 1) : 8, over: hangs, shape: heartShaped, tip: 0, cup: -0.12 + 0.3 * dice(own + 2), frill: 0.09, many: 4,
-      roll: k * 0.3 + 0.3 * (dice(own + 3) - 0.5), net: near === 2 ? [2, 2] : near ? [2, 4] : [6, 8], seed: own, sway: 0.4,
+      kind: 'bean', at: wherever(end, turn, [out, 0.02, k * 0.1]), turn: turn + k * 1.45, long: 2.05 * big, wide: 0.86 * big,
+      // It sets out upwards and hangs at its tip, folded along its rib and swung a little to one side, its rim in waves: level and flat it had been a cut-out (an art director: "the stiff leaves", 2027-01-01).
+      up: (k ? 10 : 18) + 16 * dice(own + 1), over: hangs - 14, bow: 1.5, shape: heartShaped, tip: 0, cup: 0.06 + 0.38 * dice(own + 2), frill: 0.13, many: 4, aside: 0.5 * big * (dice(own + 4) - 0.5),
+      roll: k * 0.3 + 0.3 * (dice(own + 3) - 0.5), net: near === 2 ? [2, 2] : near ? [4, 6] : [8, 9], seed: own, sway: 0.4,
       c: (u, v) => { const e = 0.88 + 0.16 * v + 0.05 * Math.abs(u); return [c[0] * e, c[1] * e, c[2] * e] },
     })
   }

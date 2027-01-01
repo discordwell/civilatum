@@ -21,9 +21,9 @@ vec2 rilled(vec2 p){
   return best;
 }
 /**
- * \`id\` is the floor, \`q\` where on the map; \`edge\` metres to the next floor, \`inset\` metres inside of a path, \`overWater\` metres over the brook beside it (alp/paths.ts), \`hollow_\` how much of a hollow it is. Out come its paint, which way it looks, how it takes the light, how open it is to sky and sun, and how much water stands on it.
+ * \`id\` is the floor, \`q\` where on the map; \`edge\` metres to the next floor, \`inset\` metres inside of a path, \`rim\` how much of a path's side it is, \`overWater\` metres over the brook beside it (alp/paths.ts), \`hollow_\` how much of a hollow it is. Out come its paint, which way it looks, how it takes the light, how open it is to sky and sun, and how much water stands on it.
  */
-void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, float inset, float overWater, float hollow_, vec3 big, vec3 mid, inout vec3 n, inout vec3 c, inout vec4 how, inout float open_, inout float beam_, out float water_){
+void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, float inset, float rim, float overWater, float hollow_, vec3 big, vec3 mid, inout vec3 n, inout vec3 c, inout vec4 how, inout float open_, inout float beam_, out float water_){
   water_=0.;
   vec3 N0=n, px=dFdx(p), py=dFdy(p);
   vec2 qx=dFdx(q), qy=dFdy(q), sunq=key.xz/max(key.y,.1);
@@ -42,13 +42,18 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, floa
     n=normalize(mix(tilted(n,leans(t,T_ROCK)+leans(f,T_GRIT)*.8*near_,qx,qy,px,py),tilted(n,leans(v,T_ROCK),wx,wy,px,py),k_));
     t=mix(t,v,k_);
     // Seven times as large once more: shelves and shades, so that no cliff is a wallpaper.
-    vec4 g=k_<.5?alps(T_ROCK,q.yx,qx.yx,qy.yx,7.3):alps(T_ROCK,w*vec2(.55,1.)+big.rg*3.,wx*vec2(.55,1.),wy*vec2(.55,1.),7.3);
-    n=k_<.5?tilted(n,leans(g,T_ROCK).yx*.7,qx,qy,px,py):tilted(n,leans(g,T_ROCK)*.7,wx,wy,px,py);
-    vec4 l=k_<.5?alps(T_LICHEN,q,qx,qy,2.):alps(T_LICHEN,w,wx,wy,2.);
+    // (Whichever of the two it is, asked once: written out for both it stood in the program twice.)
+    bool from_above=k_<.5;
+    if(from_above){ w=q; wx=qx; wy=qy; }
+    vec2 by=vec2(.55,1.);
+    vec4 g=alps(T_ROCK,from_above?w.yx:w*by+big.rg*3.,from_above?wx.yx:wx*by,from_above?wy.yx:wy*by,7.3);
+    vec2 leans_=leans(g,T_ROCK)*.7;
+    n=tilted(n,from_above?leans_.yx:leans_,wx,wy,px,py);
+    vec4 l=alps(T_LICHEN,w,wx,wy,2.);
     c*=mix(vec3(1.1,1.,.86),vec3(.9,.96,1.04),big.r)*mix(.55,1.4,smoothstep(.14,.86,t.b*.6+g.b*.4+.3*(g.b-.5)))*(1.+.9*fine);
     float r_=0.;
     c=lichened(c,l,.56*smoothstep(.44,.7,big.g*.5+mid.g*.5),.1,r_);
-    float moss_=smoothstep(.45,.75,((1.-t.a)*.4+(1.-g.a)*.35)*(1.-.4*k_)+.7*(mid.g-.5)+.5*exp(-max(edge,0.)*1.4)+.5*(big.b-.5));
+    float moss_=smoothstep(.45,.75,((1.-t.a)*.4+(1.-g.a)*.35)*(1.-.4*k_)+.7*(mid.g-.5)+.5*max(1.-max(edge,0.)*1.5,0.)+.5*(big.b-.5));
     vec4 m=alps(T_MOSS,q,qx,qy,1.);
     c=mix(c,mix(vec3(.1,.15,.04),vec3(.45,.52,.15),smoothstep(.12,.8,m.b)),moss_*.92);
     open_*=mix(.45,1.,smoothstep(.1,.5,t.a));
@@ -99,11 +104,14 @@ ${FLAGS ? `  }else if(id==5.){
     how=mix(vec4(.26*smoothstep(.4,.9,t.a)*stone_+.02,20.,.06,0.),vec4(.02,8.,.7,.5),creep);
     rough_tile=T_FLAGS; rough_at=t; shadowy=stone_*(1.-creep); seen_=34.;
 ` : ''}  }else{
-    // Earth. Where it is trodden most it is smooth and pale with dust, along its sides crumbs and stones have gathered; a barrow has left its ruts, and in the hollows it has never quite dried.
+    // Earth. Where it is trodden most it has a crust, smooth and pale with dust; that has broken, here as wide as a hand and there as wide as a wheel, and what comes out is darker and all crumbs. Along its sides lies gravel; a barrow has left its ruts, and in the
+    // hollows it has never quite dried.
     vec4 t=alps(T_SOIL,q,qx,qy,1.);
-    // Once more, larger and turned, so that nobody sees it come back.
-    vec4 u=alps(T_SOIL,q.yx*vec2(1.,-1.)+11.3,qx.yx*vec2(1.,-1.),qy.yx*vec2(1.,-1.),2.3);
-    float side=exp(-max(edge,0.)*.9), trodden_=smoothstep(.1,1.9,inset);
+    bool grit_=rim>.5;
+    // Once more, turned, so that nobody sees it come back: in the middle larger, and along the sides so small that its stones are gravel.
+    float twice_=grit_?.55:2.3;
+    vec4 u=alps(T_SOIL,q.yx*vec2(1.,-1.)+11.3,qx.yx*vec2(1.,-1.),qy.yx*vec2(1.,-1.),twice_);
+    float side=max(exp(-max(edge,0.)*.9)*.7,rim), trodden_=smoothstep(.1,1.9,inset);
     // Two ruts, as far apart as its wheels: worn deep here, lost there.
     float crossing=inset-1.78+.64*(mid.r-.5)+.18*(mid.b-.5)+.1*(t.b-.4), worn_rut=smoothstep(.2,.6,big.g+.29*(mid.b-.2))*trodden_*(1.-smoothstep(3.,3.6,inset));
     float furrow=(1.-smoothstep(.1,.8,abs(crossing)))*worn_rut*.8, ridge=worn_rut*(1.-smoothstep(.04,.24,abs(abs(crossing)-.5)));
@@ -111,22 +119,29 @@ ${FLAGS ? `  }else if(id==5.){
     // Water runs off a slope, and what is steep is dry by the morning.
     float level_=smoothstep(.95,.992,N0.y);
     float low_=clamp(.5*hollow_+.5*(big.r-.5)+.42*(mid.g-.5)+.3*(mid.b-.5)-.3*(min(t.b,.7)-.4)+.05*furrow-.17+(id==4.?.6:0.)-.3*(1.-level_),-.6,1.);
-    float dust_=(1.-smoothstep(-.2,.12,low_+.2*side))*(.6+.4*trodden_), damp_=smoothstep(.04,.34,low_);
+    float damp_=smoothstep(.04,.34,low_);
     water_=smoothstep(.34,.56,low_+.05*(small_.g-.5))*(1.-step(.8,t.b))*level_;
-    // Not every stone the tile has lies there: many along the sides and in patches, few where feet go, or the path is dotted like a dress.
+    // The crust, and the same again a finger nearer to the sun: what stands between the two is its edge, in the light or in the shade.
+    vec3 sunward_=blots((q+normalize(sunq+1e-4)*max(.05,2.*length(qx)))/2.7);
+    float same_=.3*(mid.b-.5)+.6*(mid.r-.5)+.3*(big.b-.5)-.34*(min(t.b,.8)-.42)+.1*side-.2*ridge+.1*furrow;
+    vec2 broke_=smoothstep(vec2(.49),vec2(.68),vec2(dot(small_,vec3(.45,.4,.15)),dot(sunward_,vec3(.45,.4,.15)))+same_);
+    float dust_=(1.-smoothstep(-.2,.12,low_))*(.6+.4*trodden_)*(1.-.78*broke_.x), lip_=(broke_.x-broke_.y)*near_;
+    // (Those of the larger look are chosen by where they lie and not by their number, for from afar a number is noise: so there are stones in the path as far as one sees it.)
+    // Not every stone the tile has lies there: many along the sides and where it has broken, few where feet go, or the path is dotted like a dress.
     vec3 who=whoIs(vec2(floor(t.b*200.),floor(q.x/4.5)+7.*floor(q.y/4.5)));
-    float stone_=step(.8,t.b)*step(who.z,.04+.46*smoothstep(.5,.7,small_.g*.55+mid.g*.45)+.3*side), rough_=mix(1.,.45,dust_);
-    n=tilted(n,(leans(t,T_SOIL)+leans(u,T_SOIL).yx*vec2(-1.,1.)*.5)*rough_*(1.-.85*water_)+leans(f,T_GRIT)*.9*near_*(1.-water_)+rut/max(length(rut),1e-4)*sign(crossing)*furrow*(1.-furrow)*.7*step(1e-4,length(rut)),qx,qy,px,py);
-    vec3 dry=c*vec3(1.06,1.13,1.2)+.02, wet2=c*vec3(.68,.63,.57);
-    vec3 col=mix(c*.92,dry,dust_)*(1.+(.9*(min(t.b,.8)-.42)+.5*(min(u.b,.8)-.42))*mix(1.,.5,dust_))*(1.+1.05*fine);
+    float two_=fract(u.b*91.);
+    float stone_=step(.8,t.b)*step(who.z,.05+.2*smoothstep(.5,.7,small_.g*.55+mid.g*.45)+.25*broke_.x+.5*side), gravel2_=grit_?step(.8,u.b)*step(two_,1.5*rim-.65):smoothstep(.62,.8,u.b)*smoothstep(.4,.54,mid.g*.5+mid.b*.3+big.b*.2+.1*broke_.x), rough_=mix(1.,.45,dust_);
+    n=tilted(n,(leans(t,T_SOIL)*(1.-gravel2_)+leans(u,T_SOIL).yx*vec2(-1.,1.)*mix(.5,1.,gravel2_))*rough_*(1.-.85*water_)+leans(f,T_GRIT)*.9*near_*(1.-water_)+rut/max(length(rut),1e-4)*sign(crossing)*furrow*(1.-furrow)*.7*step(1e-4,length(rut)),qx,qy,px,py);
+    // Three sizes: where it is paler and where warmer, a step or two across; crust and crumbs; and the grain.
+    vec3 wide_=mix(vec3(.9,.93,.97),vec3(1.04,1.,.94),smoothstep(.4,.6,mid.r+.35*(mid.b-.5)+.2*(big.b-.5)));
+    vec3 dry=c*vec3(1.06,1.13,1.2)+.02, wet2=c*vec3(.68,.63,.57), crumbs_=c*mix(vec3(.86,.88,.9),vec3(.76,.71,.66),side);
+    vec3 col=mix(crumbs_,dry*wide_,dust_)*(1.+(1.15*(min(t.b,.8)-.42)+.6*(min(u.b,.8)-.42))*mix(1.,.5,dust_))*(1.+1.05*fine);
     col=mix(col,wet2*(.8+.6*min(t.b,.8)),damp_);
     // As light as the earth round them, or from afar they are holes in it.
-    col=mix(col,mix(mix(vec3(.5,.47,.43),vec3(.7,.64,.56),who.x),dry,.4)*(1.+.8*fine)*(.86+.24*smoothstep(.6,.95,t.a))*mix(1.,.62,damp_),stone_);
-    // Needles, bits of straw and dead leaf: what the wind leaves lying there.
-    vec4 s_=alps(T_STRAW,q*1.3+3.,qx*1.3,qy*1.3,1.);
-    float litter=step(.86,s_.a)*smoothstep(.52,.72,small_.b*.5+mid.b*.5+.2*side)*near_;
-    col=mix(col,mix(vec3(.42,.3,.17),vec3(.7,.58,.34),s_.b),litter*.9);
-    c=col*(1.+.08*ridge-.1*furrow);
+    vec3 kinds_=mix(vec3(.5,.47,.43),vec3(.7,.64,.56),who.x);
+    col=mix(col,mix(kinds_,dry,.4)*(1.+.8*fine)*(.86+.24*smoothstep(.6,.95,t.a))*mix(1.,.62,damp_),stone_);
+    col=mix(col,mix(vec3(.49,.46,.42),vec3(.74,.69,.6),fract(two_*7.))*(1.+.8*fine)*(.8+.3*smoothstep(.5,.95,u.a))*mix(1.,.8,damp_),gravel2_*(1.-stone_));
+    c=col*(1.+.08*ridge-.1*furrow)*(1.-.24*max(lip_,0.)+.16*max(-lip_,0.));
     open_*=mix(.55,1.,smoothstep(.25,.6,t.a+.1*dust_));
     how=vec4(.03+.34*damp_*damp_,mix(8.,26.,damp_),.08,0.);
     rough_at=t; shadowy=max(rough_,.8);

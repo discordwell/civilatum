@@ -46,8 +46,8 @@ const SITES: readonly Site[] = [
   // Beside the needles and not behind them: white on white it had swallowed their summits (two strangers, 2027-01-01).
   { round: 4, foot: 8, size: 11.5, kind: 'heap', from: 0.19, to: 0.77, lives: 290, air: 0.11 },
   { round: 53, foot: 5.4, size: 4.6, kind: 'puff', from: 0.13, to: 0.67, lives: 200, air: 0.24 },
-  // In another valley, far out in the east, it is going to thunder: there the sun never stands while there are clouds, so it has the evening on it, and then the night.
-  { round: 33, foot: 2.4, size: 13, kind: 'tower', from: 0.28, to: 2, lives: 900, air: 0.3 },
+  // In another valley, far out in the east, it is going to thunder: there the sun has gone from when it comes, so it has the afternoon on it, the evening, and then the night.
+  { round: 33, foot: 2.4, size: 13, kind: 'tower', from: 0.4, to: 2, lives: 900, air: 0.3 },
   // At night, thin enough that the moon is seen through it: thicker it had looked like a saucer.
   { round: 70, foot: 17.4, size: 8, kind: 'rag', from: 0.76, to: 2, lives: 360, air: 0.1, wide: 1.9 },
   { round: 152, foot: 12, size: 5, kind: 'rag', from: 0.78, to: 2, lives: 300, air: 0.16, wide: 3.2 },

@@ -26,7 +26,7 @@ const GAPS: readonly Gap[] = [
   ...Array.from({ length: 9 }, (_, i): Gap => ({ at: [WEST + 7.5 + i * 2.9 + 0.5 * dice(i), HOUSE.floor + 5, SOUTH], n: [0, 0, 1], r: 0.2, high: 7.6 })),
   ...Array.from({ length: 5 }, (_, i): Gap => ({ at: [EAST, HOUSE.floor + 4.6, NORTH + 2 + i * 5.3 - (i > 1 ? 1.6 : 0)], n: [1, 0, 0], r: 0.2, high: 7 })),
 ]
-const DUST: RGB = [1, 0.8, 0.52]
+const DUST: RGB = [1, 0.85, 0.63]
 export const shafts: Actor<{ on: true }> = {
   id: 'hens.shafts', at: [HOUSE.x, HOUSE.floor, HOUSE.z], wakes: 60, seen: 60,
   begin: () => ({ on: true }),
@@ -37,11 +37,12 @@ export const shafts: Actor<{ on: true }> = {
     for (const [i, g] of GAPS.entries()) {
       const into = g.n[0] * sun[0] + g.n[1] * sun[1] + g.n[2] * sun[2]
       if (into < 0.06) continue
-      const wide = g.r > 1, n = wide ? 5 : 3
+      // The one by the window lies across his way, and half as thick nobody had seen it (an art director, 2027-01-01). Behind whoever comes in by the hatch its own would be a fog before the lens.
+      const wide = g.r > 1, n = wide ? 5 : 3, thick = !i ? 0.34 : wide ? 0.13 : 0.28
       for (let k = 0; k < n; k++) {
         const y = g.at[1] + (((k + 0.5) / n) * 2 - 1) * g.high * 0.5, from: V3 = [g.at[0], y, g.at[2]], long = Math.min((y - HOUSE.floor) / Math.max(sun[1], 0.05), 27)
         const breath = 1 + 0.25 * Math.sin(t * 0.7 + i * 2.3 + k) + 0.14 * Math.sin(t * 1.9 + i)
-        soft({ at: add(from, sun, -long / 2), size: Math.max(g.r, 0.34), tint: DUST, thick: (wide ? 0.15 : 0.26) * u * breath * clamp(into * 1.8) * (1 - night), odd: 0, way: mul(sun, -long / 2) })
+        soft({ at: add(from, sun, -long / 2), size: Math.max(g.r, 0.34), tint: DUST, thick: thick * u * breath * clamp(into * 1.8) * (1 - night), odd: 0, way: mul(sun, -long / 2) })
       }
     }
     // And what floats in it.
@@ -59,7 +60,8 @@ export const haze: Actor<{ on: true }> = {
   begin: () => ({ on: true }),
   step() {},
   draw(_me, _sink, s) {
-    const { sun } = lightAt(hourOf(s)).light, low = 1 - rise(0.3, 0.55, sun![1]), t = s.tick / 60, out = 1 - inside(s.ride.at)
+    // (By the hour and not by how high the sun stands: that is low all day long now, and the dust had hung in the shade under the house at noon.)
+    const h = hourOf(s), low = Math.max(1 - rise(0.06, 0.24, h), rise(0.46, 0.57, h)), t = s.tick / 60, out = 1 - inside(s.ride.at)
     if (low * out < 0.05 || lightAt(hourOf(s)).night > 0.3) return
     for (let i = 0; i < 22; i++) {
       const a = i * 2.4, d = 5 + 22 * Math.sqrt(dice(i * 3)), x = -136 + Math.cos(a) * d + 3 * Math.sin(t * 0.06 + i), z = 114 + Math.sin(a) * d * 0.7 + 2 * Math.cos(t * 0.05 + i * 2)

@@ -23,9 +23,11 @@ describe('the tiles of the clouds', () => {
     expect(missing(0.15, 0.35, 34, 20)).toBe(0)
   })
   it('makes all of them anew for whoever wants a picture of another hour, as it has to be', () => {
-    const whose = tiles(25), clouds = cloudsAt(0.35, 100, EYE), noon: V3 = [0, 1, 0], west: V3 = [-1, 0, 0], made = (sun: V3): number => { let n = 0; for (let job = whose.next(clouds, sun, true); job; job = whose.next(clouds, sun, true)) { whose.done(job); n++ } return n }
+    const whose = tiles(25), clouds = cloudsAt(0.35, 100, EYE), noon: V3 = [0, 1, 0], west: V3 = [-1, 0, 0], made = (sun: V3): number => { let n = 0; for (let job = whose.next(clouds, sun, true); job && n < 99; job = whose.next(clouds, sun, true)) { whose.done(job); n++ } return n }
     expect(made(noon)).toBe(clouds.length * 2)
     expect(made(noon)).toBe(0)
     expect(made(west)).toBe(clouds.length * 2)
+    // Half way from the light of the cellar to that of the day.
+    expect(made([0.35, 0.35, 0])).toBe(clouds.length * 2)
   })
 })

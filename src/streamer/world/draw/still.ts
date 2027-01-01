@@ -110,7 +110,7 @@ function byFamily(data: Uint8Array): readonly [data: Uint8Array, from: Uint32Arr
 /** Who is thin goes with the rest, for only that knows how to, but for what is of the wood (alp/families.ts): which program draws what of him, from which family to which. */
 const GONE_WITH = [[REST, 0, WOODS], [WOODS, WOODS, WOODS + 1], [REST, WOODS + 1, REST + 1]] as const
 /** What goes thin right before the lens (shade.ts, atLens): from so much of the way to him on. */
-const LEAFY: ReadonlySet<number> = new Set<number>([STUFF.leaves, STUFF.cloth, ALP.grown]), LENS = 0.85
+const LEAFY: ReadonlySet<number> = new Set<number>([STUFF.leaves, STUFF.cloth, ALP.grown]), CLEAR: ReadonlySet<number> = new Set<number>([ALP.ice]), LENS = 0.85
 /** Of so many corners of triangles one is left, at the most, where each lies on the card once (welded): on the alp it is 0.3. What has more of them gets a shelf of its own. */
 const ONES = 0.45
 /** Corners and the triangles they make, behind those that lie on that shelf already. Its `vao` is the one that is bound. */
@@ -298,7 +298,7 @@ const ROW = 256
 
 /** A net of fewer corners: where it lies, and where in it each family begins. */
 interface Leaner { vao: WebGLVertexArrayObject; first: number; n: number; from: Uint32Array | null }
-interface Kind { prop: Copies['prop']; /** For each of its shapes, and each of FINER; null: that would leave most of it. Nothing yet: nobody has asked. */ leaner: (Leaner | null)[][] | null; /** The same for each of its copies where it stands, if there are only a few of them; before those as it is, if it is small. */ once: (Leaner | null)[][][] | null; airy: boolean; /** Wire: where it would go it only gets thinner. */ thins: boolean; hangs: boolean; whose: Whose; shapes: Shape[]; /** Where in each of its shapes each family begins; null: it is in no such order. */ each: (Uint32Array | null)[]; /** Whether something of it goes thin before the lens. */ leafy: boolean; from: number; n: number; r: number; middle: number; box: Shaped['box']; says: Writing[]; seen: number; stands: Stand[] }
+interface Kind { prop: Copies['prop']; /** For each of its shapes, and each of FINER; null: that would leave most of it. Nothing yet: nobody has asked. */ leaner: (Leaner | null)[][] | null; /** The same for each of its copies where it stands, if there are only a few of them; before those as it is, if it is small. */ once: (Leaner | null)[][][] | null; airy: boolean; /** Wire: where it would go it only gets thinner. */ thins: boolean; hangs: boolean; whose: Whose; shapes: Shape[]; /** Where in each of its shapes each family begins; null: it is in no such order. */ each: (Uint32Array | null)[]; /** Whether something of it goes thin before the lens. */ leafy: boolean; /** Of clear ice: always laid over the picture like glass. */ clear: boolean; from: number; n: number; r: number; middle: number; box: Shaped['box']; says: Writing[]; seen: number; stands: Stand[] }
 /** Copies side by side, asked together whether anybody sees them: numbers `from` to `to`, the ball round all of them, and the largest one's size. */
 interface Stand { from: number; to: number; x: number; y: number; z: number; r: number; largest: number }
 /** Metres of a square in which they are asked together, and how many at the most. */
@@ -306,6 +306,8 @@ const YARD = 28, MANY = 24
 const PLAINLY: RGB = [1, 1, 1]
 /** Those with a name are numbered from there on, and no kind has more of them. */
 const NAMED = 1e10, MOST_OF = 1e4
+/** What several props are one thing under (Prop.one). */
+const oneOf = (one: number, name: number): number => -(one * MOST_OF + name)
 /** Nobody's ground is -1 to the shaders. */
 const whose = (place: number) => (place < MOST_PLACES ? place : -1)
 
@@ -412,11 +414,12 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
         frames.set(at.subarray(old * 15, old * 15 + 15), f)
         frames[f + 15] = whose(place[old]!)
       })
-      const leafy = own.some(({ first, n, and }) => [[first, n], ...(and ? [and] : [])].some(([at, many]) => { for (let i = at!; i < at! + many!; i += 3) if (LEAFY.has(mesh.data[i * FLOATS + 9]!)) return true; return false }))
+      const some = (of: ReadonlySet<number>): boolean => own.some(({ first, n, and }) => [[first, n], ...(and ? [and] : [])].some(([at, many]) => { for (let i = at!; i < at! + many!; i += 3) if (of.has(mesh.data[i * FLOATS + 9]!)) return true; return false }))
+      const leafy = some(LEAFY), clear = some(CLEAR)
       const each = yield* packs(own, tips, pieces), after = before
       const shapes = own.map((s): Shape => ({ ...s, first: s.first + after, and: s.and && [s.and[0] + after, s.and[1]] }))
       before += mesh.n / FLOATS
-      const kind: Kind = { prop, leaner: null, once: null, airy: !prop.solid, thins: !!prop.thins, hangs: !!prop.hangs, whose: whoseIs(prop), shapes, each, leafy, from, n, r, middle, box, says, seen: prop.seen ?? 0, stands: [] }
+      const kind: Kind = { prop, leaner: null, once: null, airy: !prop.solid, thins: !!prop.thins, hangs: !!prop.hangs, whose: whoseIs(prop), shapes, each, leafy, clear, from, n, r, middle, box: prop.within ?? box, says, seen: prop.seen ?? 0, stands: [] }
       kinds.push(kind)
       for (let i = from; i < from + n; i++) encircle(kind, i)
       if (stays) for (let i = from, begun = from; i < from + n; i++) {
@@ -674,11 +677,11 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
             const soon = (far > blurs ? plain / 2 : plain) * r
             let q = 0
             while (far > shapes[q]!.upto * soon) q++
-            fades[some] = +(k.leafy && far - r < near * LENS)
-            if (goes && far - r < near && gone < GOING) {
+            fades[some] = +(k.clear || (k.leafy && far - r < near * LENS))
+            if (goes && (k.prop.one || far - r < near) && gone < GOING) {
               const f = i * 16, { mid, half } = k.box, axis = (a: number, by: number): V3 => [frames[f + 3 + a * 3]! * by, frames[f + 4 + a * 3]! * by, frames[f + 5 + a * 3]! * by]
               const [mx, my, mz] = [axis(0, mid[0]!), axis(1, mid[1]!), axis(2, mid[2]!)]
-              const u = goes.of(named ? NAMED + own * MOST_OF + named[i]! : own + i, [frames[f]! + mx[0] + my[0] + mz[0], frames[f + 1]! + mx[1] + my[1] + mz[1], frames[f + 2]! + mx[2] + my[2] + mz[2]], axis(0, half[0]!), axis(1, half[1]!), axis(2, half[2]!), k.whose)
+              const u = goes.of(k.prop.one && named ? oneOf(k.prop.one, named[i]!) : named ? NAMED + own * MOST_OF + named[i]! : own + i, [frames[f]! + mx[0] + my[0] + mz[0], frames[f + 1]! + mx[1] + my[1] + mz[1], frames[f + 2]! + mx[2] + my[2] + mz[2]], axis(0, half[0]!), axis(1, half[1]!), axis(2, half[2]!), k.whose, !!k.prop.one)
               if (u) {
                 away[gone * 2] = i + 1
                 away[gone++ * 2 + 1] = k.thins ? -u : u

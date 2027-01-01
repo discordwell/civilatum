@@ -171,9 +171,7 @@ export const YARD: { at: Point; round: Point[] }[] = paving([-52, 49.4, 56, 92],
   return x > 8 && x < 20 && z < 52.6 ? 0 : 1.05 - out
 })
 export function* yard(site: Site): Generator<void, void, void> {
-  // Moss at the bottom of every joint; so low over the ground that grass goes on growing through it (draw/cover.ts).
-  site.draw((s) => skin(s, 54, 22, (u, v) => { const x = -53 + 110 * u, z = 49.5 + 43 * v; return [x, site.land(x, z) + 0.03, z] }, { c: (_u, _v, p) => mix3([0.24, 0.33, 0.1], [0.3, 0.27, 0.16], rise(-0.1, 0.5, hills(p[0] * 0.3, p[2] * 0.3, 45))), stuff: ALP.moss, flip: true }), { seen: 120, flat: true })
-  yield
+  // (What grows in the joints is the ground's own, `paint` and `flora` in index.ts: a sheet of moss laid over it ended in the path as if cut with a ruler.)
   const y = (x: number, z: number): number => Math.max(site.land(x, z), 21.4)
   for (let i = 0; i < YARD.length; i += 20) {
     const some = YARD.slice(i, i + 20)

@@ -1,5 +1,6 @@
 import { add, clamp, dice, mix3, mul, sub, turned, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { soft } from '../../../fx/memory'
+import { highSeen, turnSeen } from '../../../hero/rolls'
 import { hills } from '../../../land/noise'
 import { catchHim, throwOff } from '../../../ride/fling'
 import { say } from '../../../ride/moments'
@@ -77,7 +78,7 @@ const ROAM = { x0: -151, x1: -113, z0: 101, z1: 135 } as const
 const DOWN: readonly (readonly [x: number, z: number, level: number])[] = [[-155, 82, 2], [HATCH.x, 88, 2], [HATCH.x, SOUTH, 1], [HATCH.x, LADDER[0][2], 1], [-153, 124, 0]]
 
 const floorAt = (w: World, x: number, z: number, level: number): number => {
-  if (level === 2) return HOUSE.floor + 0.28
+  if (level === 2) return HOUSE.floor + 0.14
   if (level === 1) { const [a, b] = LADDER, u = clamp((a[2] - z) / (a[2] - b[2])); return a[1] + (b[1] - a[1]) * u + 0.1 }
   return w.solid.under(x, GROUND + 2.4, z)?.y ?? GROUND
 }
@@ -371,7 +372,7 @@ export const flock: Actor<Flock> = {
     for (const [i, h] of me.hens.entries()) hen(sink, DRESSES[i]!, poseOf(h, i), i, now)
     const r = s.ride
     if (r.kind === 'wheel' && !s.fall) for (const [round, beside] of me.grain) {
-      const a = round - r.turn - Math.PI / 2, f = turned(add(r.at, r.up, r.radius), r.yaw, 0, 0), up = add(mul(f.y, Math.cos(r.lean)), f.z, Math.sin(r.lean)), side = add(mul(f.z, Math.cos(r.lean)), f.y, -Math.sin(r.lean)), out = add(mul(f.x, Math.cos(a)), up, Math.sin(a)), way = add(mul(f.x, -Math.sin(a)), up, Math.cos(a))
+      const a = round - turnSeen(r) - Math.PI / 2, f = turned(add(r.at, r.up, highSeen(r) * r.radius), r.yaw, 0, 0), up = add(mul(f.y, Math.cos(r.lean)), f.z, Math.sin(r.lean)), side = add(mul(f.z, Math.cos(r.lean)), f.y, -Math.sin(r.lean)), out = add(mul(f.x, Math.cos(a)), up, Math.sin(a)), way = add(mul(f.x, -Math.sin(a)), up, Math.cos(a))
       grain(sink, { o: add(add(f.o, out, r.radius + 0.04), side, beside), x: way, y: out, z: side }, 6, 3)
     }
     for (const f of me.flies) flying(sink, f, now - f.tick * DT)

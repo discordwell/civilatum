@@ -176,7 +176,9 @@ export function tiles(many: number) {
     /** Whether anybody still asks for that one. */
     asked: (clouds: readonly Cloud[], key: string): boolean => clouds.some((c) => [0, 1, 2].some((n) => name(c, c.step + n) === key)),
     /** What comes next, if anything: what is missing now, then what somebody will want soonest, then what the light has left behind. `whole`: whoever asks wants this very picture as it has to be, and nothing for later. */
-    next(clouds: readonly Cloud[], sun: V3, whole: boolean): Job | null {
+    next(clouds: readonly Cloud[], towards: V3, whole: boolean): Job | null {
+      // (While one light goes over into another the way to the sun is shorter than one: then no tile ever fitted, and a page that waited for all of them stood still for good.)
+      const long = Math.hypot(...towards) || 1, sun: V3 = [towards[0] / long, towards[1] / long, towards[2] / long]
       const asked = new Set(clouds.flatMap((c) => [0, 1, 2].map((n) => name(c, c.step + n))))
       for (const [key, { tile }] of lies) if (!asked.has(key)) { lies.delete(key); free.push(tile) }
       const all = clouds.flatMap((c) => [0, 1].map((n) => ({ c, age: c.step + n }))), soon = [...clouds].sort((a, b) => b.over - a.over).map((c) => ({ c, age: c.step + 2 }))

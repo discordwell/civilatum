@@ -9,7 +9,7 @@ import { clamp, wrap } from '../../ride/tuning'
 import type { Eye, Spot, State, V3, Wheel, World } from '../../types'
 import { DAY } from './day'
 import type { Eve, Rules } from './state'
-import { both, place } from './struck'
+import { both, place, slows } from './struck'
 
 // When all of them have rung it is evening. One after the other:
 //
@@ -43,9 +43,8 @@ export const hour = (e: Eve, s: State): readonly [hour: number, quick: number] =
 
 /** He stands, and nothing moves him. */
 function rests(s: State, w: World, held: string): void {
-  const r = s.ride as Wheel, v = r.v * 0.9, y = w.solid.under(r.at[0], r.at[1] + 0.6, r.at[2])?.y ?? r.at[1]
   s.held = held
-  Object.assign(r, { v, at: [r.at[0] + (Math.cos(r.yaw) * v) / 60, r.at[1] + (y - r.at[1]) * 0.3, r.at[2] - (Math.sin(r.yaw) * v) / 60], lean: r.lean * 0.88, leanV: 0, side: 0, vy: 0, air: 0, danger: 0, trouble: 0, stuck: 0, turn: r.turn + v / 60 } satisfies Partial<Wheel>)
+  slows(s.ride as Wheel, w, 0.9)
 }
 const lets = (s: State): void => { if (s.held === HELD) s.held = null; if (s.act && ['lookUp', 'look', 'cheer', 'tada'].includes(s.act.kind)) s.act = null; (s.ride as Wheel).help = 60 }
 const calm = (s: State): boolean => s.ride.kind === 'wheel' && !s.fall && !s.held && !s.hang && !s.rail && !s.ride.air

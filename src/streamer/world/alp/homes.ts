@@ -1,34 +1,22 @@
-import { add, ball, cross, dice, Sink, smooth, sub, tube, turned, unit, type Frame, type RGB, type Ring, type V3 } from '../../deadwatch/ending/mesh'
+import { add, cross, dice, Sink, smooth, sub, tube, turned, unit, type Frame, type RGB, type Ring, type V3 } from '../../deadwatch/ending/mesh'
 import { FEAST, goalOf, liftsOf, meOf, type LiftActor } from '../isle/lift'
 import { boxOf, holds, type Drawn } from '../land/kept'
 import { lastSeen } from '../ride/lent'
 import { waterAt } from '../ride/water'
 import { heightAt } from '../solid'
 import type { Actor, Cone, Site, State, World } from '../types'
+import { FLOWERS, YARD, type Flower } from './flora/sown'
+import { PLANT, yardAt } from './flora/stands'
 import type { GuestActor } from './guest'
 import { slice, string, type Want } from './slice'
 import { ALP } from './stuff'
 
-// Somebody is home. The sun falls on the two of them, a twig comes up beside his door and bends over it, and on that his slice hangs from now on and turns in the wind; round it daisies open one after the other. All of it stays for good: so one sees from afar who lives where, and nobody has written it anywhere.
+// Somebody is home. The sun falls on the two of them, a twig comes up beside his door and bends over it, and on that his slice hangs from now on and turns in the wind; round it flowers open one after the other (`doorsteps`). All of it stays for good: so one sees from afar who lives where, and nobody has written it anywhere.
 
 const wants = (a: LiftActor): Want | null => (a as Partial<GuestActor>).guest?.wants ?? null
-/** Seconds after he is there: the twig comes up, his slice hangs, the first daisy opens, from one to the next, and after which nothing grows any more. */
+/** Seconds after he is there: the twig comes up, his slice hangs, the first flower opens, from one to the next, and after which nothing grows any more. */
 const T = { twig: 0.25, up: 0.9, hangs: 0.95, blooms: 1.2, each: 0.13, rests: 6 } as const
 const MANY = 13
-
-/** A daisy: a stalk, thin white petals that open, a yellow heart. As high as he is. */
-function daisy(sink: Sink, foot: V3, high: number, open: number, seed: number, t: number): void {
-  const lean = 0.18 * Math.sin(seed * 2.1) + 0.03 * Math.sin(t * 1.4 + seed), way = seed * 2.4, top: V3 = [foot[0] + Math.cos(way) * lean * high, foot[1] + high, foot[2] + Math.sin(way) * lean * high], mid: V3 = [foot[0] + Math.cos(way) * lean * high * 0.3, foot[1] + high * 0.55, foot[2] + Math.sin(way) * lean * high * 0.3]
-  tube(sink, [foot, mid, top].map((o, i): Ring => ({ o, x: [1, 0, 0], z: [0, 0, 1], rx: 0.045 - i * 0.007, rz: 0.045 - i * 0.007 })), { c: [0.32, 0.48, 0.17], stuff: ALP.stalk, segs: 6, caps: false })
-  const y = unit([Math.cos(way) * 0.3, 1, Math.sin(way) * 0.3]), x = unit(cross(y, [0, 0, 1])), z = cross(x, y), n = 15, long = 0.42, up = (1 - open) * 1.35 + 0.1
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + seed, d: V3 = [x[0] * Math.cos(a) + z[0] * Math.sin(a), x[1] * Math.cos(a) + z[1] * Math.sin(a), x[2] * Math.cos(a) + z[2] * Math.sin(a)], side = cross(y, d), e = up + 0.12 * Math.sin(i * 2.7 + seed)
-    const p = (u: number, w: number): V3 => add(add(add(top, d, 0.08 + long * u * Math.cos(e) * (0.4 + 0.6 * open)), y, 0.03 + long * u * Math.sin(e) - 0.07 * u * u * open), side, w), nrm = unit(add([y[0] * Math.cos(e), y[1] * Math.cos(e), y[2] * Math.cos(e)], d, -Math.sin(e))), low: V3 = [-nrm[0], -nrm[1], -nrm[2]], c: RGB = [0.78, 0.77, 0.75]
-    const [a1, b1, a2, b2, a3, b3] = [p(0, -0.02), p(0, 0.02), p(0.6, -0.062), p(0.6, 0.062), p(1, -0.03), p(1, 0.03)]
-    sink.quad(a1, b1, b2, a2, nrm, c, ALP.petal); sink.quad(a2, b2, b3, a3, nrm, c, ALP.petal); sink.quad(a2, b2, b1, a1, low, c, ALP.petal); sink.quad(a3, b3, b2, a2, low, c, ALP.petal)
-  }
-  ball(sink, { o: add(top, y, 0.035), x, y, z }, [0.13, 0.075, 0.13], [0.8, 0.58, 0.08], ALP.petal, 10)
-}
 
 /** The twig: out of the ground beside his door, and over it. Its end, for the string. */
 function twig(sink: Sink, foot: V3, over: V3, grown: number): V3 {
@@ -52,36 +40,69 @@ function doorOf(w: World, a: LiftActor, home: V3, twig: number): { foot: V3; ove
   return { foot: [x, (y !== undefined && Math.abs(y - home[1]) < 1.4 ? y : home[1]) - 0.1, z], over: [home[0] + (x - home[0]) * 0.55, home[1] + Math.max(a.lift.room ?? 0, a.lift.tall) + 2.2, home[2] + (z - home[2]) * 0.55] }
 }
 
-/** The twig and the daisies, `t` seconds after he is there. Gives back the end of the twig. */
-function grows(sink: Sink, w: World, a: LiftActor, home: V3, from: number, door: { foot: V3; over: V3 }, t: number, now: number): V3 | null {
-  const u = (t - T.twig) / T.up, grown = u >= 1 ? 1 : smooth(u), end = grown > 0.03 ? twig(sink, door.foot, door.over, grown) : null
-  for (let i = 0; i < MANY; i++) {
-    const q = (n: number): number => dice(a.id.charCodeAt(1) * 31 + i * 5 + n), b = -from + 0.95 + ((i + q(1) * 0.7) / MANY) * (Math.PI * 2 - 1.9), far = (a.lift.reach ?? 1) + 1.4 + q(2) * 1.6, x = home[0] + Math.cos(b) * far, z = home[2] + Math.sin(b) * far, open = smooth((t - T.blooms - i * T.each) / 0.55)
-    // (Round the frog's place is his pond, and none of them grows up out of that.)
-    if (open > 0.02 && (waterAt(w, x, z) ?? -Infinity) < heightAt(w.land, x, z)) daisy(sink, [x, heightAt(w.land, x, z) - 0.05, z], (0.75 + q(3) * 0.7) * (0.5 + 0.5 * open), open, i + a.id.length, now)
-  }
-  return end
+/** The twig, `t` seconds after he is there. Gives back its end. */
+function grows(sink: Sink, door: { foot: V3; over: V3 }, t: number): V3 | null {
+  const u = (t - T.twig) / T.up, grown = u >= 1 ? 1 : smooth(u)
+  return grown > 0.03 ? twig(sink, door.foot, door.over, grown) : null
 }
 /** Once all of it has grown it is one drawing that lies on the graphics card (land/kept.ts), and costs nothing any more. */
 const rested = new WeakMap<State, Map<string, { drawn: Drawn; end: V3 | null }>>(), desk = new Sink()
-function rests(sink: Sink, w: World, s: State, a: LiftActor, home: V3, from: number, door: { foot: V3; over: V3 }): V3 | null {
+function rests(sink: Sink, s: State, a: LiftActor, door: { foot: V3; over: V3 }): V3 | null {
   let all = rested.get(s)
   if (!all) rested.set(s, (all = new Map()))
   let had = all.get(a.id)
   if (!had) {
     desk.clear()
-    const end = grows(desk, w, a, home, from, door, T.rests, 0), data = desk.data.slice(0, desk.n)
+    const end = grows(desk, door, T.rests), data = desk.data.slice(0, desk.n)
     all.set(a.id, (had = { end, drawn: { data, n: data.length, made: 1, tick: s.tick, every: 1, soft: [], ...boxOf(data, 0, data.length) } }))
   }
   holds(sink, had.drawn)
   return had.end
 }
 
+/** Who is home, and for how many seconds. */
+const those = (w: World, s: State): { a: LiftActor; t: number }[] => liftsOf(w).flatMap((a) => { const me = meOf(s, a.id); return me?.does === 'there' ? [{ a, t: me.got === undefined ? 1e3 : (s.tick - me.since) / 60 }] : [] })
+const ID = 'alp.homes'
+
+/** Numbers of a flower at somebody's door: those of a plant (flora/stands.ts), and how far it has opened, 0 to 1. */
+export const STEP = PLANT + 1
+export interface Doorstep { flower: Flower; plants: Float32Array; /** All of them are open, and nothing about it changes any more. */ rests: boolean }
+/** Metres round a home in which one looks what flowers there already. */
+const ROUND_HIM = 14
+const steps = new WeakMap<State, Map<string, Doorstep>>()
+/**
+ * What opens at the door of whoever is home. They are plants of the meadow as all others are, and its painter draws them (draw/alp/meadow.ts): so they stand in the wind, make way for him and lie low before the lens. They had been daisies of their own, large and cut out of paper, and nine pictures had one of them before his cheese (an art director, 2027-01-01). Where gentians grow it is
+ * gentians: white ones among those were "a packet of paper decorations".
+ */
+export function doorsteps(w: World, s: State): readonly Doorstep[] {
+  const from = s.cast[ID] as Homes | undefined
+  if (!from) return []
+  let all = steps.get(s)
+  if (!all) steps.set(s, (all = new Map()))
+  return those(w, s).flatMap(({ a, t }) => {
+    const his = from[a.id], had = all.get(a.id)
+    if (!his || t < T.blooms) return []
+    if (had?.rests) return [had]
+    const home = goalOf(w, a.lift, s)
+    if (!home) return []
+    const on = (v: number): number => Math.floor(v / YARD), nth = FLOWERS.indexOf('gentian')
+    const blue = [-1, 0, 1].some((j) => [-1, 0, 1].some((i) => { const l = yardAt(w, on(home[0]) + i, on(home[2]) + j)[nth]!; for (let q = 0; q < l.length; q += PLANT) if (Math.hypot(l[q]! - home[0], l[q + 1]! - home[2]) < ROUND_HIM) return true; return false }))
+    const list: number[] = []
+    for (let i = 0; i < MANY; i++) {
+      const q = (n: number): number => dice(a.id.charCodeAt(1) * 31 + i * 5 + n), b = -his[0] + 0.95 + ((i + q(1) * 0.7) / MANY) * (Math.PI * 2 - 1.9), far = (a.lift.reach ?? 1) + 1.4 + q(2) * 1.6, x = home[0] + Math.cos(b) * far, z = home[2] + Math.sin(b) * far
+      // (Round the frog's place is his pond, and none of them grows up out of that.)
+      if ((waterAt(w, x, z) ?? -Infinity) < heightAt(w.land, x, z)) list.push(x, z, q(3), q(4), smooth((t - T.blooms - i * T.each) / 0.7))
+    }
+    const now: Doorstep = { flower: blue ? 'gentian' : 'daisy', plants: Float32Array.from(list), rests: t > T.rests }
+    all.set(a.id, now)
+    return [now]
+  })
+}
+
 export function welcomes(site: Site): void {
-  const those = (w: World, s: State): { a: LiftActor; t: number }[] => liftsOf(w).flatMap((a) => { const me = meOf(s, a.id); return me?.does === 'there' ? [{ a, t: me.got === undefined ? 1e3 : (s.tick - me.since) / 60 }] : [] })
   let world: World | null = null
   const actor: Actor<Homes> = {
-    id: 'alp.homes', at: [0, 0, 0], wakes: 1e4, seen: 1e4, roams: true,
+    id: ID, at: [0, 0, 0], wakes: 1e4, seen: 1e4, roams: true,
     begin: () => ({}),
     step(me, s, w) {
       world = w
@@ -104,7 +125,7 @@ export function welcomes(site: Site): void {
       for (const { a, t } of those(w, s)) {
         const his = me[a.id], home = goalOf(w, a.lift, s), want = wants(a)
         if (!his || !home || Math.hypot(home[0] - shot.at[0], home[2] - shot.at[2]) > 130) continue
-        const [from, turn] = his, door = doorOf(w, a, home, turn), end = t > T.rests ? rests(sink, w, s, a, home, from, door) : grows(sink, w, a, home, from, door, t, s.tick / 60)
+        const [from, turn] = his, door = doorOf(w, a, home, turn), end = t > T.rests ? rests(sink, s, a, door) : grows(sink, door, t)
         if (end && want && t > T.hangs) {
           const r = 0.52, fell = 1 - Math.exp(-(t - T.hangs) * 6), now = s.tick / 60, seed = a.id.length, spin = 0.45 * Math.sin(now * 0.7 + seed) + 0.2 * Math.sin(now * 1.3 + seed * 2) + 2 * Math.PI * Math.exp(-(t - T.hangs) * 4), f: Frame = turned([end[0], end[1] - 0.25 - (r + 0.5) * fell, end[2]], from + Math.PI / 2 + spin, 0, 0.06 * Math.sin(now * 1.9 + seed))
           slice(sink, f, want, r, true)

@@ -353,6 +353,12 @@ export interface Prop {
   hangs?: true
   /** Where it would go out of his way it only gets thinner, and one still sees that it is there: wire. Read by draw/still.ts. */
   thins?: true
+  /** He can steer to it, as Actor.lure: it goes from before him only where it hides him or is right before the lens, and beside him it stays. Read by draw/way.ts. */
+  lures?: true
+  /** Copies of different props with the same number here and the same name (Many.who) are one thing: whether it goes from before him is asked once, and all of it goes: a bell and its clapper. Read by draw/still.ts and film/covers.ts. */
+  one?: number
+  /** It hangs inside of something larger and is as good as that: the box of that, in its own frame, for whoever asks whether it goes. */
+  within?: { mid: V3; half: V3 }
 }
 export interface Put {
   /** Above the land (default 0); with `abs`, the height itself. */
@@ -752,6 +758,8 @@ export interface Wheel {
   rub?: readonly [x: number, z: number]
   /** Since when he has got nowhere with W held, and round which point: also if he does something by himself in between (ride/wheel.ts, inVain). */
   vain?: { at: V3; since: number }
+  /** Since when he has been within a few paces, and how often he has run into something meanwhile; when last (ride/wheel.ts, pent). */
+  pent?: { at: V3; since: number; bumps: number; last: number }
   /** When he last gave up standing before something that does not open (ride/onward.ts). */
   gaveUp?: number
   won?: number
@@ -882,6 +890,8 @@ export interface Poise {
   mind?: Mind
   /** Metres the ground has thrown him up, cheese and all, for whoever looks: the ride goes on below him as if nothing had been. By places/flips/quake.ts, drawn by land/stage.ts, and only in the tick it is from. */
   hop?: { up: number; tick: number }
+  /** So many radians less the cheese has turned for whoever looks than the ride says: while he sleeps in its gap that is straight down (games/alp/wake.ts). */
+  less?: number
 }
 
 /** The road before him; that he has just about saved it, and the breath he lets out when that happens all the time; the great laugh, and the small one of whoever is down again; and the small things in between: how it runs, somebody he sees, the peaks, the sun on his nose, a tune, the wind, the hill, whoever sits on him, you. */
@@ -1397,6 +1407,8 @@ export interface Eye {
   /** A film (film/) has a frame, and nobody speaks from outside of it: from so many metres off one reads what somebody says, if he is in the picture. 0: nobody says
    * anything, it is a title. Left out, all that is said within 75 m is moved into the picture. Read by places/exit/speak.ts, isle/bubble.ts and isle/story/view.ts. */
   talk?: number
+  /** A game's own (Game.eye): so many seconds one takes to get there, and from there; left out: as many as always (ride/lent.ts). games/alp/struck.ts */
+  takes?: number
 }
 export interface Shot extends Eye {
   w: number

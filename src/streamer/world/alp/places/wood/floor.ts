@@ -76,7 +76,7 @@ export function* floor(land: Land): Generator<void, Floor> {
   const { y, path } = ground(land), cloths: Cloth[] = [], wide = N + 3, h = new Float32Array(wide * wide)
   const at = (x: number, z: number): { y: number; moss: number; path: number; carpet: number } => {
     const c = carpet(x, z), p = path(x, z), m = moss(x, z, p)
-    return { y: y(x, z) + (c > 0.01 ? mix(-0.4, lies(x, z, p, m), rise(0.1, 0.5, c)) : -0.4), moss: m, path: p, carpet: c }
+    return { y: y(x, z) + (c > 0.01 ? mix(-0.14, lies(x, z, p, m), rise(0.1, 0.5, c)) : -0.14), moss: m, path: p, carpet: c }
   }
   for (let cz = -20; cz <= -8; cz++) for (let cx = -20; cx <= -7; cx++) {
     const [x0, z0] = [cx * CLOTH, cz * CLOTH]

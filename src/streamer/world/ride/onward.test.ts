@@ -100,3 +100,12 @@ it('what does not open he leaves after a while', () => {
   goes(s, { drive: 1 }, 60 * 24)
   expect(flat(s.ride.at, there)).toBeGreaterThan(15)
 })
+// Between three beams of the trestle the ride by itself went to and fro for two hundred seconds: with W and S in turn nobody took him for stuck (an agent, 2027-01-01).
+it('whoever goes to and fro between beams is lifted out, and whoever does so on a meadow is not', () => {
+  const s = begins(235.4, 32.3, -1.56, 26.3), from = s.ride.at
+  for (let i = 0; i < 24 && s.lost === undefined; i++) goes(s, { drive: i % 3 === 2 ? -1 : 1, lean: [1, -1, 0.4, -0.4][i % 4]! }, 45)
+  expect(s.lost !== undefined || flat(s.ride.at, from) > 6).toBe(true)
+  const [x, , z] = w.spots['meadow.view']!.at, free = begins(x, z, 0)
+  for (let i = 0; i < 20; i++) goes(free, { drive: i % 2 ? -1 : 1 }, 60)
+  expect(free.lost).toBeUndefined()
+})

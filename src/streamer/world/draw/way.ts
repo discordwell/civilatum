@@ -32,7 +32,7 @@ export const outOfTheWay = new Set<string>()
 /** What has to go: `all` that hides him or fills the picture; `lure`, he can steer to it: only what hides him, or is right before the lens; `lives`: only what hides him, for the cow at the edge that cannot believe what she
  * sees is why one looks at that picture at all; `soft`: as all, but however large it is, for the eye does not see it; `tree`. */
 export type Whose = 'all' | 'lure' | 'lives' | 'soft' | 'tree'
-export const whoseIs = (p: Pick<Prop, 'id' | 'solid'>): Whose => (isTree(p.id) ? 'tree' : p.solid ? 'all' : 'soft')
+export const whoseIs = (p: Pick<Prop, 'id' | 'solid' | 'lures'>): Whose => (p.lures ? 'lure' : isTree(p.id) ? 'tree' : p.solid ? 'all' : 'soft')
 /** Has it to go? `m` is its middle, the others half of its sides; `him`: the middle of him, two metres over his foot; `was`: it is gone already. */
 export function hides(m: V3, x: V3, y: V3, z: V3, him: V3, shot: Shot, whose: Whose, was = false): boolean {
   if (Math.max(len(x), len(y), len(z)) > (shot.still ? HOUSE * STILL : whose === 'all' || whose === 'lure' ? HOUSE : LARGE)) return false
@@ -91,12 +91,13 @@ export function inHisWay(f: Frame, mid: V3, half: V3, shot: Shot, whose: Whose =
 export const GOING = 14
 /** How far each thing the painter knows by a number or a name of its own has gone: within five ticks, and at once where there was no picture before this one. What has begun to go is gone before it comes back. */
 export function goings() {
-  const all = new Map<unknown, { u: number; is: boolean; goes: boolean; tick: number }>()
-  let shot: Shot | null = null, him: V3 = [0, 0, 0], now = -1e9, step = 0
+  const all = new Map<unknown, { u: number; is: boolean; goes: boolean; tick: number; picture: number }>()
+  let shot: Shot | null = null, him: V3 = [0, 0, 0], now = -1e9, step = 0, picture = 0
   return {
     /** A new picture. Without somebody who has to stay in sight nothing goes. */
     look(tick: number, seen: Shot) {
       const since = tick - now
+      picture++
       step = since < 0 || since > LOST || seen.still ? 1 : since / GOES
       shot = seen.on ? seen : null
       him = seen.on ?? him
@@ -105,13 +106,17 @@ export function goings() {
     },
     /** Nothing farther from the eye than that can hide him. */
     far: (): number => (shot ? len(sub(him, shot.at)) : 0),
-    /** How much of it is gone, 0 to 1. */
-    of(who: unknown, m: V3, x: V3, y: V3, z: V3, whose: Whose): number {
+    /** How much of it is gone, 0 to 1. `one`: it is of several pieces, and the first that asks in a picture has the answer for all of them. */
+    of(who: unknown, m: V3, x: V3, y: V3, z: V3, whose: Whose, one = false): number {
       if (!shot) return 0
-      const o = all.get(who), is = hides(m, x, y, z, him, shot, whose, o?.is)
-      if (!o && !is) return 0
+      const o = all.get(who)
+      if (one && o?.picture === picture) return o.u
+      const is = hides(m, x, y, z, him, shot, whose, o?.is)
+      if (!o && !is && !one) return 0
       const goes = o && o.u > 0 && o.u < 1 ? o.goes : is, u = Math.max(0, Math.min(1, (o?.u ?? 0) + (o?.tick === now ? 0 : goes ? step : -step)))
-      if (u || is) all.set(who, { u, is, goes, tick: now })
+      if (u || is) all.set(who, { u, is, goes, tick: now, picture })
+      // Nothing of it goes: that is known for this picture only.
+      else if (one) all.set(who, { u, is, goes, tick: -Infinity, picture })
       else all.delete(who)
       return u
     },

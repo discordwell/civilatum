@@ -53,19 +53,8 @@ const LYING: readonly Lies[] = [
   // The great ones under the wall.
   [3, 112, -346, 0.5, 1.35, 0.4], [0, 100, -340, 1.8, 1.2], [1, 88, -330, 0.3, 1.3], [3, 222, -345, 2.5, 1.2, 0.4], [2, 78, -300, 1.1, 0.8],
 ]
-/** Half as wide as each of the large kinds is. */
-const WIDE: readonly (readonly [number, number])[] = [[4.6, 3.9], [6.2, 4.4], [3.4, 3.1], [5.4, 4.8]]
-/** A stone gets warm in the sun: round each of them the snow has sunk, 0 to 1. It is drawn so; what one stands on stays as it is. */
-export function sunk(x: number, z: number): number {
-  let most = 0
-  for (const [kind, px, pz, yaw, size] of LYING) {
-    const [dx, dz] = [x - px, z - pz]
-    if (Math.abs(dx) > 11 || Math.abs(dz) > 11) continue
-    const [c, n] = [Math.cos(yaw), Math.sin(yaw)], [rx, rz] = WIDE[kind]!, d = Math.hypot((dx * c - dz * n) / rx, (dx * n + dz * c) / rz), off = (d - size) * Math.min(rx, rz)
-    most = Math.max(most, 1 - rise(-0.2, 1.5, off))
-  }
-  return most
-}
+/** Where the large ones stand, and how wide, from their middle on the average: round each the snow has melted (snow.ts). */
+export const STANDING: readonly (readonly [x: number, z: number, r: number])[] = LYING.map(([kind, x, z, , size]) => [x, z, ([4.25, 5.3, 3.25, 5.1][kind]!) * size])
 export function* stones(site: Site, top: Ground): Generator<void> {
   for (const [kind, x, z, yaw, size, sunk = 0.28] of LYING) {
     const prop = LARGE[kind]!, high = [3.6, 3.1, 5, 6.4][kind]!
