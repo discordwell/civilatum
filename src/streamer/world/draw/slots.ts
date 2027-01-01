@@ -14,4 +14,6 @@ export const SLOTS = {
   bounced: 20,
   /** What wood stands on the slopes far off, and a tile of its crowns (alp/peaks.ts). */
   grown: 21, crowns: 22,
+  /** The mouse's hair also grows on the ox. */
+  bristles: 23,
 } as const

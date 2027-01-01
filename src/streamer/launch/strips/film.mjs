@@ -11,7 +11,7 @@ import { chromium } from 'playwright-core'
 const [base = 'http://localhost:5422/', out = 'show.mp4', size = '1280x720', quality = '1'] = process.argv.slice(2)
 const [width, height] = size.split('x').map(Number)
 /** `launch.end` in ../timing.ts: without the two waits, for nobody presses. */
-const FPS = 60, SECONDS = 52.6
+const FPS = 60, SECONDS = 56.7
 const dir = `${out}.d`, file = (n) => `${dir}/${String(n).padStart(5, '0')}.jpg`
 mkdirSync(dir, { recursive: true })
 
