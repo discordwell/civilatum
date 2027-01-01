@@ -560,7 +560,12 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
   const turns = Array.from({ length: REST + 1 }, (): { at: number[]; kinds: Kind[]; nets: WebGLVertexArrayObject[] } => ({ at: [], kinds: [], nets: [] }))
   /** What fades in this picture and is laid over it at the end like glass, with a list of its own for each part of the picture that is drawn by itself (strip.ts): in points that are left out one had seen a sieve (two strangers,
    * 2027-01-01). */
-  const late: ((typeof turns)[number] & { list: WebGLBuffer })[] = []
+  const late = new Map<number, (typeof turns)[number] & { list: WebGLBuffer }>()
+  const lateIn = (part: number) => {
+    let l = late.get(part)
+    if (!l) late.set(part, (l = { at: [], kinds: [], nets: [], list: gl.createBuffer()! }))
+    return l
+  }
   /** Draws what stands in such a list; `list`: where the numbers of the copies lie. */
   const lays = (q: Pass, { at, kinds, nets }: (typeof turns)[number], list: WebGLBuffer, cost: Counted, veil?: (covers: boolean) => void): void => {
     const airy = q.at('airy'), out = q.at('goes')
@@ -636,8 +641,8 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       if (!all) return
       finish()
       flat.length = 0
-      const pane = panes === undefined ? null : (late[panes] ??= { at: [], kinds: [], nets: [], list: gl.createBuffer()! })
-      for (const t of pane ? [...turns, ...(panes ? [pane] : late)] : turns) t.at.length = t.kinds.length = t.nets.length = 0
+      const pane = panes === undefined ? null : lateIn(panes)
+      for (const t of pane ? [...turns, ...(panes ? [pane] : late.values())] : turns) t.at.length = t.kinds.length = t.nets.length = 0
       away.fill(0)
       let gone = 0
       const near = goes?.far() ?? 0
@@ -738,9 +743,9 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       gl.uniform1f(glass, 0)
     },
     /** What was not whole in that part of the picture, with the same program: over all that is there by then. */
-    glass(p: Pass, part: number, cost: Counted): void { if (late[part]?.at.length) lays(p, late[part]!, late[part]!.list, cost) },
+    glass(p: Pass, part: number, cost: Counted): void { const l = late.get(part); if (l?.at.length) lays(p, l, l.list, cost) },
     /** Whether there is any in that part. */
-    fades: (part: number): boolean => !!late[part]?.at.length,
+    fades: (part: number): boolean => !!late.get(part)?.at.length,
     /** Those of the first `most` that lie elsewhere than in the picture before, as they are, with how they were. `px`: points of the picture that a metre a metre away is wide. */
     went(p: Pass, begin: Begin, see: Planes, eye: V3, px: number, cost: Counted, most = all): void {
       if (!lay0 || loading) return
@@ -792,7 +797,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
     },
     dispose() {
       wanted.clear()
-      for (const { list } of late) gl.deleteBuffer(list)
+      for (const { list } of late.values()) gl.deleteBuffer(list)
       gl.deleteTexture(then)
       for (const s of shelves) {
         gl.deleteVertexArray(s.vao)
