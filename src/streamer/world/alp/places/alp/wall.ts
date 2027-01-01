@@ -1,4 +1,4 @@
-import { add, box, dice, lerp, mix3, turned, WORLD, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, box, dice, lerp, mix3, mul, turned, WORLD, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { clamp, hills, rise } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { WALL } from '../../height'
@@ -47,14 +47,16 @@ const BLOCKS: readonly Prop[] = SIZES.flatMap((long, i) => [0, 1].map((k): Prop 
 }))
 /** Of a stone in a wall one sees its front and its edges: a cushion, split flat, with a corner off here and there. */
 function face(s: Sink, f: ReturnType<typeof turned>, r: V3, seed: number, fine: boolean): void {
-  const [nu, nv] = fine ? [16, 9] : [4, 3], off = [0, 1, 2, 3].map((i) => 0.1 + 0.3 * dice(seed + i * 3) ** 2)
+  // From afar its rim is painted as dark as the joint beside it is: without that the long wall had been one band of brown, and no stone in it (an art director, 2027-01-01).
+  const paint = gneiss(seed), rim = (v: number): number => [-1, -0.8, 0, 0.8, 1][Math.round(v * 4)]!
+  const [nu, nv] = fine ? [16, 9] : [4, 4], off = [0, 1, 2, 3].map((i) => 0.1 + 0.3 * dice(seed + i * 3) ** 2)
   net(s, nu, nv, (u, v) => {
-    const [a, b] = [u * 2 - 1, v * 2 - 1], [x, y] = [Math.sign(a) * Math.abs(a) ** 0.72, Math.sign(b) * Math.abs(b) ** 0.72], corner = off[(x > 0 ? 1 : 0) + (y > 0 ? 2 : 0)]!
+    const [a, b] = [u * 2 - 1, v * 2 - 1], [x, y] = fine ? [Math.sign(a) * Math.abs(a) ** 0.72, Math.sign(b) * Math.abs(b) ** 0.72] : [rim(u), rim(v)], corner = off[(x > 0 ? 1 : 0) + (y > 0 ? 2 : 0)]!
     const cut = Math.max(0, Math.abs(x) + Math.abs(y) - (2 - corner)), k = 1 - 0.5 * cut, edge = Math.max(Math.abs(x), Math.abs(y))
     const deep = r[2] * (1 - rise(fine ? 0.76 : 0.9, 1, edge) ** 1.6 * (fine ? 0.72 : 0.3)) + (fine ? 0.13 * lumps([x * r[0], y * r[1], seed], 1.3, seed) + 0.05 * lumps([x * r[0], y * r[1], seed], 0.45, seed + 2) : 0) + 0.12 * x * (dice(seed + 9) - 0.5) + 0.2 * y * (dice(seed + 8) - 0.5)
     const p: V3 = [x * r[0] * k * (1 + 0.03 * Math.sin(y * 3 + seed)), y * r[1] * k * (1 + 0.05 * Math.sin(x * 2.4 + seed)), deep]
     return add(add(add(f.o, f.x, p[0]), f.y, p[1]), f.z, p[2])
-  }, { stuff: ALP.rock, turn: true, colour: gneiss(seed) })
+  }, { stuff: ALP.rock, turn: true, colour: fine ? paint : (u, v, p) => mul(paint(u, v, p), Math.min(u, v, 1 - u, 1 - v) < 0.01 ? 0.38 : 1.05) as RGB })
 }
 /** Slabs across the top. One rides on them. */
 const SLABS: readonly Prop[] = [[2.6, 0.5], [3.1, 0.58], [2.2, 0.46], [3.6, 0.54]].map(([half, thick], i) => ({

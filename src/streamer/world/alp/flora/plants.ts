@@ -331,7 +331,7 @@ const EARS: Record<Other, (p: Plant, near: Near, soon?: boolean) => void> = {
     for (let i = 0; i < many; i++) {
       const v = i / many, a = i * 2.39996, t = 0.62 + 0.38 * v, out = (0.19 - 0.13 * v) * (0.5 + 0.5 * roll()), r = [0.05, 0.07, 0.12][near]! * (1.1 - 0.4 * v)
       const o: P3 = [Math.cos(a) * out, 0.12 * roll(), Math.sin(a) * out], turn = roll() * TAU
-      p.sheet((u, w) => [o[0] + Math.cos(turn) * u * r * Math.sin(Math.PI * mix(0.15, 0.85, w)), o[1] - r * 2 * (w - 0.5), o[2] + Math.sin(turn) * u * r * Math.sin(Math.PI * mix(0.15, 0.85, w))], { part: 'petal', net: [near ? 1 : 2, near === 0 ? 2 : 1], colour: (_, w) => blend([0.6, 0.4, 0.28], [0.54, 0.46, 0.26], w * roll()), at: t, thin: 0.95 })
+      p.sheet((u, w) => [o[0] + Math.cos(turn) * u * r * Math.sin(Math.PI * mix(0.15, 0.85, w)), o[1] - r * 2 * (w - 0.5), o[2] + Math.sin(turn) * u * r * Math.sin(Math.PI * mix(0.12, 0.88, w))], /* (Round in the middle from afar too: of one piece each was a brown slat, 2027-01-01.) */ { part: 'petal', net: [near ? 1 : 2, 2], colour: (_, w) => blend([0.6, 0.4, 0.28], [0.54, 0.46, 0.26], w * roll()), at: t, thin: 0.95 })
     }
     if (near < 2) for (let i = 0; i < 4; i++) leaf(p, near, 0.05 + 0.12 * i, i * 2.2, 1.7 - 0.3 * i, 0.16 - 0.03 * i, { rise: 0.85, hang: 0.5, colour: [0.33, 0.45, 0.18] })
   },

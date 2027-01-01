@@ -9,7 +9,7 @@ import { rock } from './places/alp/forms'
 import { pathOver } from './places/rocks/plan'
 import { ALP } from './stuff'
 
-// Whoever lives here has set some lanterns down beside the way home, as large as they are: four metres high for a mouse. By day they stand there with a burnt wick. When the great bell has rung they go on one after the other, from the cableway down to the yard, and between them glow-worms: so he knows
+// Whoever lives here has set some lanterns down beside the way home, as large as they are: four metres high for a mouse. By day they stand there with a burnt wick, at dusk they burn low. When the great bell has rung they flare up one after the other, from the cableway down to the yard, and between them glow-worms: so he knows
 // where he belongs.
 
 /** One that is there three times, and never two of them in a row: its ring stands up, lies over to one side, or is gone. */
@@ -34,12 +34,15 @@ export const gathersAt = (w: World): Spot => w.spots['yard.feast'] ?? w.spots['a
 const STONE: V3 = [1.7, 0.5, 1.4]
 /** Ticks after the great bell at which the first one goes on, and from one to the next. */
 const FIRST = 300, EACH = 34
+const between = (a: number, b: number, v: number): number => Math.max(0, Math.min(1, (v - a) / (b - a)))
+/** How far the wicks are turned up before the great bell has rung: at dusk somebody has gone round and lit them, and they burn low. Dark at alpenglow, and without a flame at night, they had been forgotten things (an art director, 2027-01-01). */
+const LOW = 0.62
 /** How bright number `i` burns now, 0 to 1. */
 function burns(s: State, i: number): number {
-  const e = told(s).eve
-  if (!e || !lit(s)) return 0
-  // At night they burn too, and in the morning somebody has put them out.
-  const hour = told(s).hour ?? 0, on = e.is === 'rings' ? Math.max(0, Math.min(1, (s.tick - e.tick - FIRST - i * EACH) / 40)) : e.is === 'night' ? Math.max(0, Math.min(1, (hour - 0.62) * 25)) : 1
+  // In the morning somebody has put them out, and at night they burn in any case.
+  const e = told(s).eve, hour = told(s).hour ?? 0, dusk = LOW * between(0.645 + 0.03 * dice(i), 0.69, hour) + (1 - LOW) * between(0.8, 0.9, hour)
+  // When the great bell has rung they flare up one after the other.
+  const on = Math.max(dusk, !e || !lit(s) || e.is === 'night' ? 0 : e.is === 'rings' ? between(0, 40, s.tick - e.tick - FIRST - i * EACH) : 1)
   return on * (0.93 + 0.05 * Math.sin(s.tick * 0.21 + i * 2.1) + 0.03 * Math.sin(s.tick * 0.53 + i))
 }
 
@@ -117,14 +120,14 @@ export function lanterns(site: Site): void {
       return all
     },
     draw(me, sink, s, shot, w) {
-      if (!lit(s)) return
+      if (burns(s, 0) < 0.02 && !lit(s)) return
       const all = me.home ? [...at, me.home] : at, flames = me.home ? [...wicks, add(me.home, [0, WICK[0] + 0.02, 0])] : wicks
       const night = smooth(((s.night ?? 0) - 0.12) / 0.4)
       all.forEach((o, i) => {
         const k = burns(s, i)
         if (k <= 0.02) return
         const far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2])
-        const size = (STAND[i]?.size ?? 1) * (1 + Math.max(0, far - 30) * (0.04 - 0.025 * night))
+        const size = (STAND[i]?.size ?? 1) * (1 + Math.max(0, far - 30) * (lit(s) ? 0.04 - 0.025 * night : 0.01))
         const strength = k * (1 - 0.33 * night * smooth((far - 25) / 95))
         flame(sink, flames[i]!, size, strength, s.tick / 60, i)
       })
@@ -137,7 +140,7 @@ export function lanterns(site: Site): void {
  * is eleven metres wide. */
 const DEEP = 3.5
 const shines = (o: V3, k: number, wick: V3): Cone => ({
-  at: [o[0], o[1] - DEEP, o[2]], r: 16, high: 5.5 + DEEP, hue: [2.5 * k, 1.42 * k, 0.55 * k], air: 0.06,
+  at: [o[0], o[1] - DEEP, o[2]], r: 16, high: 5.5 + DEEP, hue: [3.5 * k, 2 * k, 0.77 * k], air: 0.06,
   wick: [wick[0], wick[1] + 0.34, wick[2], k],
 })
 /** The one at home, where the yard has none of its own. */

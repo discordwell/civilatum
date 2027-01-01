@@ -86,7 +86,7 @@ void kith(vec3 by_){
   way/=max(far,.001);
   // What has grown in the garden and what is of the wood bring their own light along. (Nothing that has grown is drawn anew in every picture, and what is of the wood only there.)
 #ifdef LIVE
-  bool own_=k>=${ALP.spruce}&&k<=${ALP.duff}&&k!=${ALP.shade};
+  bool own_=k>=${ALP.spruce}&&k<=${ALP.duff};
   float far_=0.;
   if(own_) lit=wooden(c,n,way,far,far_)*underHim(P)+lamplight(c,P,n);
 #else
@@ -119,7 +119,7 @@ void kith(vec3 by_){
       how.x*=.7+.6*b.b;
     }
     matter(glossy?GLOSS:isle?S:FLAT,q,isle?on:vec4(0.),own,P,far,n,c,how);
-    if(!isle&&!snow&&!glows&&!(${is(ALP.ice, ALP.shade)})) alpineLook(k,Q,M,on,own,P,way,far,n,c,how,openA,beamA,gleam);
+    if(!isle&&!snow&&!glows&&!(${is(ALP.ice)})) alpineLook(k,Q,M,on,own,P,way,far,n,c,how,openA,beamA,gleam);
 #endif
     float deep=clamp((C.b-C.r)*2.4,0.,1.);
 #ifndef LIVE
@@ -168,7 +168,6 @@ void kith(vec3 by_){
 #ifndef LIVE
     if(snow) lit=firnLit(lit,c,n,P,way,far,sun,r,deep,sky_);
 #endif
-    if(${is(ALP.shade)}){ lit=c*shade*.4; if(film.y>.5) cover=.5; else if(((int(gl_FragCoord.x)^int(gl_FragCoord.y))&1)==0) discard; }
     if(${is(ALP.ice)}){
       // Of a brown path it shows how bright that is, and not how brown; and it hangs before the open sky, however little of that falls on it.
       r=mix(r,vec4(bright(r.rgb)*vec3(.7,.98,1.24),max(r.a,.75)),.85*alpBack.x);
@@ -187,7 +186,8 @@ void kith(vec3 by_){
     if(${is(STUFF.window)}){
       // One after the other they go on, and here and there nobody is at home.
       float who=fract(sin(dot(floor(P*.31),vec3(12.9898,78.233,37.719)))*43758.5453);
-      lit=mix(lit,vec3(2.3,1.25,.42)/film.x*(.8+.3*blots(q/3.).r),smoothstep(who*.6+.2,who*.6+.3,discNight.w)*step(who,.84));
+      // (A lamp stands somewhere behind it: here it is lighter and there less, or it is a yellow board.)
+      lit=mix(lit,vec3(1.9,1.02,.36)/film.x*(.3+1.1*smoothstep(.25,.75,blots(q/5.5).r)),smoothstep(who*.05+.02,who*.05+.06,discNight.w)*step(who,.84));
     }
     if(${is(STUFF.window)}&&moonlight>0.&&P.z>40.){
       float flicker=1.+.022*sin(2.*time)+.019*sin(3.7*time);

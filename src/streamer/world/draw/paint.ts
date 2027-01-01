@@ -769,7 +769,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const pixel = old ? Math.max(2, Math.round(Math.min(canvas.width, canvas.height) / ROWS)) : 1 / scale
     const width = Math.ceil(canvas.width / pixel), height = Math.ceil(canvas.height / pixel)
     const view = viewOf(eye, width / height)
-    if (style === 'alp') view.strips = strips(eye, seenOf(s, live, hero), width / height)
+    if (style === 'alp') view.strips = strips(eye, seenOf(s, live, hero), width / height, w.solid.under(...eye.at)?.y)
     const grain = old ? 0 : (GRAIN * 2 * view.high) / height
     const blurs = (eye.soft ?? 0) > 1 ? BLURS : undefined
     /** Whether the last pictures are mixed into this one (steady.ts); and how many are drawn for it at once. */

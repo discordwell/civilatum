@@ -232,6 +232,8 @@ void main(){
     vec3 h=heart.xyz-eye, to=P-eye;
     float l=max(length(h),.1), a=dot(to,h)/l, off=length(to-h/l*a);
     gone_=(1.-smoothstep(1.5+.05*a,2.6+.05*a,off))*step(.2,a)*(1.-smoothstep(l*.86,l*.98,a));
+    // What of the honey lies in the grass lies under him and not before him: with a hole in it that had been a banana skin round black earth (2027-01-01).
+    if(tint.a>2.5) gone_*=smoothstep(-1.1,-.4,P.y-heart.y);
   }
   N_v=norm;
   C_v=tint.rgb;
@@ -260,10 +262,14 @@ void main(){
     float l=dot(n,key);
     vec2 seen_=vec2((Q_v.x+Q_v.z)*.05,Q_v.y*.5)+n.xy*thick*.3;
     vec3 grain=blots(seen_), fine_=blots(seen_*vec2(1.3,2.3));
-    vec3 wood=lin(mix(vec3(.52,.42,.28),vec3(.72,.6,.42),clamp(grain.r*.6+fine_.g*.5,0.,1.)))*(glow*sun*max(l*.8+.2,0.)+(dome(n)*r.a+r.rgb)*1.3);
-    vec3 lit=wood*1.35*exp(-vec3(.05,.6,4.2)*(thick*1.35+.1)/mix(face_,1.,.55));
-    float body=1.-exp(-thick*1.7);
-    lit+=vec3(1.,.6,.09)*body*(glow*(.16*sun*max(l,0.)+.75*into*into*into+.5*sun*smoothstep(-.1,.7,-l)+.06)+shade*.16*(.3+.7*r.a));
+    vec3 wood=lin(mix(vec3(.52,.42,.28),vec3(.72,.6,.42),clamp(grain.r*.6+fine_.g*.5,0.,1.)))*mix(vec3(1.),vec3(.82,.6,.33),C_v.g)*(glow*sun*max(l*.8+.2,0.)+(dome(n)*r.a+r.rgb)*1.3);
+    // At its edge one looks through hardly any of it, and there it is clear; in its depth it is as dark as tea. And it is never quite even: of one orange with one white line it was plastic.
+    float deep_=thick*mix(.16,1.,smoothstep(.1,.9,face_))*(.8+.5*fine_.r);
+    vec3 lit=wood*1.35*exp(-vec3(.26,.92,5.)*(deep_*2.3+.04));
+    float body=1.-exp(-deep_*1.9);
+    vec3 amber_=mix(vec3(.95,.58,.14),vec3(.42,.2,.03),smoothstep(.08,.7,deep_));
+    lit+=amber_*body*(glow*(.13*sun*max(l,0.)+.8*into*into*into*(1.-.5*deep_)+.45*sun*smoothstep(-.1,.7,-l)*(1.-.45*deep_)+.035)+shade*.15*(.3+.7*r.a));
+    n=normalize(n+vec3(fine_.g-.5,fine_.b-.5,grain.g-.5)*.22);
     lit+=mirrored(reflect(way,n),r,.03)*(.04+.9*e*e*e*e)+glow*sun*(pow(max(dot(n,halfway(way)),0.),420.)*9.+pow(max(dot(n,halfway(way)),0.),40.)*.14);
     if(gone_>.5) discard;
     color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);

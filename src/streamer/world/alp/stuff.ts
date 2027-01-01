@@ -56,8 +56,6 @@ export const ALP = {
   crust: 94,
   /** A stone no larger than his head, as it lies about: as `rock`, but the sun and the wind get all round it. Only its foot is wet, and no moss covers it: as rock, so near the ground, it was black and green all over. By places/alp/lying.ts. */
   cobble: 95,
-  /** Nothing but a shadow, of something so high up that one does not see it: it lies a hand above the ground. By places/rocks/eagle.ts. */
-  shade: 91,
   /** A leaf, a petal, a fruit or a stalk seen from as near as he is: each point of it knows where on it it lies. Only by `sheet` and `corner` of alp/grown.ts. The packing of corners knows it on the island too, so it has a
    * number that no stuff of the island gets, whatever has been added to it (draw/kept.ts). */
   grown: 250,
