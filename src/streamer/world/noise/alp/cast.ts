@@ -1,5 +1,5 @@
 import { rng } from '../../../../ui/audio/synth'
-import { add, ends, hiss, hump, level, make, pass, push, RATE, ring, shape, slips, TAU, trimmed, wave } from '../dsp'
+import { add, ends, hiss, hump, level, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from '../dsp'
 import type { Mode, Wave } from '../dsp'
 import { say } from '../mouth'
 import { kept } from '../shelf'
@@ -215,10 +215,17 @@ export const VOICES = {
   /** A thread as long as a house, with drops on it, is touched. */
   thread: { loud: -36, far: 0.1, takes: 3, make: (d, n) => { const f = [523, 659, 784][n % 3]!; return add(ring(push(0.7, d, 0.2), [[f, 1.1, 1], [f * 2.003, 0.7, 0.5], [f * 3.01, 0.4, 0.3], [f * 4.03, 0.2, 0.16]], 1.2), row(1.2, 16, () => 0.05 + 1 * d() ** 1.4, () => { const g = 1500 + 2200 * d(); return ring(push(0.2, d), [[g, 0.02, 1], [g * 1.7, 0.01, 0.4]], 0.03) }, () => 0.25 * d()), 0, 0.8) } },
   /** The cellar door: two hinges of iron as long as he, and three hundredweight of larch that lean on them. */
-  hinge: { loud: -29, far: 0.2, takes: 2, make: (d) => {
-    const sec = 1.9, way = bent([[0, 34], [0.18, 118], [0.4, 92], [0.62, 168], [0.85, 120], [1, 46]])
-    const w = slips(sec, (t) => way(t / sec) * (1 + 0.05 * Math.sin(TAU * 7 * t)), d, 0.05)
-    return shape(add(ring(w, [[236, 0.07, 0.6], [418, 0.08, 0.9], [705, 0.06, 0.8], [1130, 0.05, 0.6], [1890, 0.035, 0.45], [2740, 0.02, 0.25]], 0.1), ring(w, [[88, 0.09, 1.2]], 0.1), 0, 0.5), (t) => Math.min(1, t / 0.05) * Math.min(1, Math.max(0, sec + 0.05 - t) / 0.2))
+  hinge: { loud: -31, far: 0.2, takes: 3, make: (d) => {
+    // It sticks and slips, so often a second that it is a tone; and the tone goes down a stair, a step at a time and now and then one back up, until one can count the slips.
+    const sec = 1.45, steps: [from: number, hz: number, to: number][] = [], x = wave(sec + 0.05)
+    for (let t = 0, hz = 1150 + 350 * d(); t < sec;) { const long = 0.07 + 0.15 * d(); steps.push([t, hz, hz * (0.86 + 0.16 * d())]); t += long; hz = (hz * (d() < 0.25 ? 1.3 : 0.62 + 0.25 * d())) * (t > sec * 0.72 ? 0.55 : 1) }
+    for (let t = 0.004; t < sec - 0.01;) {
+      const k = steps.findLastIndex(([from]) => from <= t), [from, hz, to] = steps[k]!, next = steps[k + 1]?.[0] ?? sec, f = Math.max(13, hz + (to - hz) * ((t - from) / (next - from))), at = Math.round(t * RATE), g = (0.75 + 0.5 * d()) * (f < 90 ? 1.9 : 1)
+      for (let j = 0; j < 26 && at + j < x.length; j++) x[at + j]! += g * Math.exp(-j / 2.6)
+      t += (1 + 0.035 * (d() - 0.5)) / f
+    }
+    const w = ring(x, [[430, 0.012, 0.3], [1060, 0.01, 0.55], [1950, 0.008, 0.6], [3150, 0.005, 0.5]], sec + 0.08)
+    return pass(shape(add(w, x, 0, 0.25), (t) => Math.min(1, t / 0.05) * (0.55 + 0.45 * Math.sin(Math.min(1.57, t * 4))) * Math.min(1, Math.max(0, sec + 0.06 - t) / 0.12)), 'high', 140)
   } },
   /** The hammer in the mill comes down. */
   stamp: { loud: -32, far: 0.15, takes: 3, make: (d) => add(add(wave(0.5), ring(push(5, d, 0.2), [[74, 0.2, 1], [131, 0.13, 0.7], [248, 0.08, 0.5], [510, 0.05, 0.3], [1020, 0.03, 0.12]], 0.3)), ring(push(1.4, d, 0.3), [[340, 0.06, 0.6], [780, 0.04, 0.3]], 0.08), 0.33, 0.22) },

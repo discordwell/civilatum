@@ -1,6 +1,7 @@
 import { edge } from '../../alp/height'
 import { rise } from '../../land/noise'
 import type { Moment, State } from '../../types'
+import { RATE } from '../dsp'
 import type { Mixer } from '../mixer'
 import type { Heard, Memory } from '../moments'
 import { FAR, sound, type SoundId } from '../sounds'
@@ -72,14 +73,24 @@ export function alpHeard(m: Moment, mem: Memory): Heard[] | null {
   return [...said, ...(chimes ?? []).map(([n, after, gain]): Heard => ({ w: bell(n, true), kind: 'bell', gain, after, far: 0.6, send: 0.5, echo: 0.4, weight })), ...(m.kind === 'lift-home' ? [{ w: squeak('happy', take), kind: 'mouth' as const, gain: 0.8, after: 0.85, weight: 2 }] : [])]
 }
 
+/** Who sleeps when the sun is down, whatever his actor says: the hour (alp/hours.ts) from which on he is not heard. */
+const ASLEEP: Readonly<Record<string, number>> = { lark: 0.64, nestlings: 0.7 }
 /** How loud a bell is: rung by him; by itself, when the great one has rung and all of them answer; struck by the wind. */
 const RUNG: Readonly<Record<string, number>> = { bell: 0.62, 'bell-answers': 0.42, 'bell-wind': 0.55 }
 /** For so many seconds after the great bell the wind holds its breath, and so long it takes to come back. */
 const HUSHED = { sec: 3.2, back: 2.4 } as const
 
 export function alpEar(mx: Mixer) {
+  /** Until when each is still at the last thing he said, on the audio clock: a gate that is pushed says four times in a second that it opens, and that had been four hinges at once (heard on 2027-01-01). */
+  const busy = new Map<string, number>()
   return {
     air: alpAir(mx),
+    /** A word of the alp, once at a time (alpHeard); null: the island knows it, or nobody. */
+    heard(m: Moment, mem: Memory, hour: number, t: number): Heard[] | null {
+      const who = `${m.kind}:${m.what}`, all = (hour > (ASLEEP[m.kind] ?? 2) || t < (busy.get(who) ?? 0)) && (m.kind in WORDS || m.kind in VOICES) ? [] : alpHeard(m, mem)
+      if (all?.length) busy.set(who, t + 0.7 * Math.max(...all.map((h) => (h.after ?? 0) + h.w.length / RATE / (h.rate ?? 1))))
+      return all
+    },
     RUNG,
     /** `say(s, 'bell', weight, at, note, id)`, as alp/bells.ts does it. True: it was the great one. */
     ring(m: Moment, p: Placed, t: number): boolean {
@@ -98,6 +109,7 @@ export function alpEar(mx: Mixer) {
       return Math.max(1 - rise(6, 26, edge(x, z)), s.place === 'rocks' ? 0.6 : 0.1)
     },
     hush(t: number): void {
+      busy.clear()
       this.air.hush(t)
     },
   }

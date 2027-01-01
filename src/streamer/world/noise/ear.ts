@@ -4,7 +4,7 @@ import type { Mouth } from '../games/carGame/mouth'
 import { spins } from '../ride/fall'
 import type { Car, Eye, Look, Moment, Sounds, State, Style, V3, Wheel, World } from '../types'
 import { roofOver } from './air'
-import { alpBand, alpEar, alpHeard, groundUnder, placed } from './alp'
+import { alpBand, alpEar, groundUnder, placed } from './alp'
 import type { Band, Mood } from './band'
 import { beeper, beeps, blipOf } from './beeps'
 import { creature } from './cast'
@@ -284,7 +284,7 @@ export function ears() {
             if (alp.ring(m, here(m.at, m.what === 'great' ? 4 : 2), at(m.tick))) it.band.it?.great?.(at(m.tick))
             continue
           }
-          for (const h of [...((alp && alpHeard(m, mem)) ?? heardOf(m, s, mem, honk, under)), ...(ride.kind === 'wheel' ? hatsOn(m.kind, s.hats, mem.take) : [])]) {
+          for (const h of [...(alp?.heard(m, mem, look.hour?.at ?? 0, at(m.tick)) ?? heardOf(m, s, mem, honk, under)), ...(ride.kind === 'wheel' ? hatsOn(m.kind, s.hats, mem.take) : [])]) {
             const p = here(m.at, h.far ?? 0)
             it.mx.play(h.w, (h.back ? Math.max(at(m.tick), breath) : at(m.tick)) + (h.after ?? 0) + p.late, {
               kind: h.kind, gain: (h.gain ?? 1) * p.gain * less * (below ? HALL.dry : 1), rate: h.rate, slide: h.slide, pan: p.pan, low: p.low,
