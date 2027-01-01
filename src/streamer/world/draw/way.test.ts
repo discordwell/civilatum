@@ -3,7 +3,7 @@ import { FLOATS, Sink, turned, type V3 } from '../../deadwatch/ending/mesh'
 import { ox } from '../cast'
 import { lens } from '../land/lens'
 import { goers, oneOf, type One } from './troupe'
-import { goings, hides, whole, whoseIs, type Whose } from './way'
+import { goings, SOFTLY, hides, whole, whoseIs, type Whose } from './way'
 
 // The best picture of an hour, his face just before the fall, had a mug before it (2026-12-31). What stands between the eye and him goes, and what stands beside him does not.
 const him: V3 = [0, 1.95, 0], shot = lens({ at: [-9, 4, 0], aim: him, up: [0, 1, 0], wide: 0.9 }, 1600, 900)
@@ -96,4 +96,22 @@ test('whoever goes out of his way takes along what he wears and what he has in h
     went = Math.max(went, gone[0]!)
   }
   expect(went).toBe(1)
+})
+
+// Regression (2027-01-01): the uppermost stone of the cairn leans too much to be a floor; it went from under him, and he rode on air for half a second. All as it was in that moment, from his foot.
+test('on the alp what he stands on never goes, however it is tilted, and what has gone comes back once and not three times', () => {
+  const seen = lens({ at: [10.3, 2.69, -6.11], aim: [-0.51, 2.57, -1.09], up: [0, 1, 0], wide: 0.72 }, 1600, 900), him: V3 = [0, 2, 0]
+  const last = (goes?: number): number => {
+    const all = goings()
+    let u = 0
+    for (let i = 0; i < 40; i++) { all.look(100 + i, { ...seen, on: him }, goes); u = all.of('stone', [0.85, -0.77, -1.12], [-2.02, 0.38, 0.81], [0.1, 0.58, -0.03], [-0.99, 0.05, -2.47], 'all') }
+    return u
+  }
+  expect([last(), last(SOFTLY)]).toEqual([1, 0])
+  // A post that is before him, and beside him, and before him again, every third of a second.
+  const all = goings(), post = (tick: number, off: number): number => { all.look(tick, { ...seen, on: him }, SOFTLY); return all.of('post', [5 + off * 0.5, 1.5, -3 + off], [0.3, 0, 0], [0, 3, 0], [0, 0, 0.3], 'all') }
+  let [back, was] = [0, 0]
+  for (let i = 0; i < 160; i++) { const u = post(1000 + i, Math.floor(i / 20) % 2 ? 3 : 0); if (was === 1 && u < 1) back++; was = u }
+  expect(was).toBe(1)
+  expect(back).toBe(0)
 })

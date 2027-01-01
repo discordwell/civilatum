@@ -4,6 +4,7 @@
 import { spawn } from 'node:child_process'
 import { availableParallelism } from 'node:os'
 import { bellsOf, middleOf, TWELVE } from '../../alp/bells'
+import { FROM, keptFor } from '../../alp/three'
 import { covers } from '../../film/covers'
 import { lens } from '../../land/lens'
 import { buildNow } from '../../land/build'
@@ -13,10 +14,6 @@ import { shareOf } from '../../ride/frame'
 import { lentOf } from '../../ride/lent'
 import type { Eye, State, V3, Wheel } from '../../types'
 import { game, type Rules } from '.'
-
-/** From where he rides to it, and which others have rung already, so that he goes to no other. */
-export const FROM: Readonly<Record<string, string>> = { yard: 'start', garden: 'garden.view', hens: 'hens.view', mill: 'brook.view', edge: 'edge.view', fall: 'brook.view', tree: 'tree.view', hives: 'tree.view', wood: 'wood.view', greg: 'meadow.view', cairn: 'rocks.view', hut: 'yard.view' }
-export const keptFor = (id: string): { bells: string[]; home: string[]; hour: number } | undefined => (id === 'yard' ? undefined : { bells: TWELVE.filter((b) => b !== id && b !== (id === 'yard' ? 'greg' : 'yard')), home: ['snail', 'frog', 'dormouse', 'hedgehog', 'marmot'], hour: 0.35 })
 
 const [which = 'all', v] = process.argv.slice(2), shard = process.env.SHARD
 if (!shard) {

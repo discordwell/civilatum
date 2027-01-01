@@ -1,4 +1,4 @@
-import { add, atIn, clamp, cross, dirIn, dot, mul, sub, turned, unit, type Frame, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, atIn, clamp, cross, dirIn, dot, mix3, mul, sub, turned, unit, type Frame, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { blink } from '../../../cast/craft/alive'
 import { Shape, through, type Lump } from '../../../cast/craft/clay'
 import { figure, show, type Mien, type Skin } from '../../../cast/craft/figure'
@@ -413,5 +413,10 @@ export function topAt(x: number): number {
 }
 /** Trunk and legs as plain triangles, a hand's breadth inside his skin: what moves with his breath lies over it (greg.ts). */
 export const gregSolid = (s: Sink, f: Frame): Generator<void, void, void> => hull(s, f, still, 1.4, 1.5, 0.3)
+/** His legs as one sees them, hair and hoof and all, a box round each bone: for the lens alone (Actor.hides). What one rolls on lies a hand's breadth inside of his skin, and over that the lens had looked as if nothing were there, at the whole length of a foreleg (2027-01-01). */
+export const legsSeen = (f: Frame): { f: Frame; half: V3 }[] => Object.values(LEGS).flatMap((points) => points.slice(1).map(([p, r], i) => {
+  const [q, was] = points[i]!, a = atIn(f, q), b = atIn(f, p), way = sub(b, a), l = Math.hypot(...way) || 1, x: V3 = [way[0] / l, way[1] / l, way[2] / l], z = unit(cross(x, [0, 1, 0])), thick = (r + was) / 2 + 0.55
+  return { f: { o: mix3(a, b, 0.5), x, y: cross(z, x), z }, half: [l / 2 + r + 0.3, thick, thick] as V3 }
+}))
 /** The joints of his tail as he was made, and how thick it is there: it lies on the bank, and one rolls up on it. */
 export const TAIL: readonly (readonly [p: V3, r: number])[] = [...tailPoints.map((p, i) => [p, [1.15, 0.92, 0.78, 0.66, 0.56][i]!] as const), [TIP, 0.45]]

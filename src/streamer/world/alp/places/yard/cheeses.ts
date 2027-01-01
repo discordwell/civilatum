@@ -50,6 +50,9 @@ export const HIS = { x: 0.55, y: FLOOR + SHELVES[0] + 0.2, z: ROOM.z0 + 4 + BAY 
 
 /** One rack: its middle in x, from where to where along z in bays, which side is the front, and how many shelves are full. */
 function rack(site: Site, x: number, from: number, bays: number, front: 1 | -1, seed: number, near = true): void {
+  // To the lens it is one thing with all that lies on it: nobody bumps into a cheese on a shelf, and it had looked out from between two of them.
+  const high = near ? 17.6 : 13.6, long = bays * BAY
+  site.actor({ id: `cellar.rack.${seed}`, at: [x, FLOOR, from + long / 2], wakes: 90, begin: () => 0, step() {}, draw() {}, hides: () => [{ shape: 'box', f: { o: [x, FLOOR + high / 2, from + long / 2], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, half: [DEEP + 0.5, high / 2, long / 2 + 0.35], floor: 'wood' }] })
   const levels = near ? SHELVES : SHELVES.slice(0, 4), roll = (i: number, j: number, k: number): number => dice(seed + i * 31 + j * 7 + k * 3)
   for (let b = 0; b <= bays; b++) {
     const z = from + b * BAY
