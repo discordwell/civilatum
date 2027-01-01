@@ -12,7 +12,7 @@ import { ALP } from './stuff'
 export const KINDS = {
   lettuce: [2.6, 2.6], cabbage: [4.6, 4.6], pumpkin: [5, 5], bean: [1.5, 1.9], jagged: [1.2, 1.4], broad: [2.8, 3.6], feather: [0.3, 0.5],
   petal: [0.8, 2.4], blossom: [0.4, 0.4], trumpet: [2, 2.6],
-  stalk: [1, 6], berry: [1.8, 0.7], gourd: [16, 9], root: [2.2, 1.2], heart: [3, 1.6], pod: [0.5, 3], drop: [1, 1], husk: [1, 1], earth: [8, 8],
+  stalk: [1, 6], berry: [1.8, 0.7], gourd: [16, 9], root: [2.2, 1.2], heart: [3, 1.6], pod: [0.5, 3], drop: [1, 1], husk: [1, 1], earth: [8, 8], felt: [8, 8], sacking: [4, 4], plume: [0.8, 3], tin: [9, 7],
 } as const satisfies Readonly<Record<string, readonly [number, number]>>
 export type Kind = keyof typeof KINDS
 const NUMBER = Object.fromEntries(Object.keys(KINDS).map((k, i) => [k, i])) as Readonly<Record<Kind, number>>
@@ -50,9 +50,11 @@ export interface How {
   round?: boolean
   /** Which u and v the painter is told, where they are not the sheet's own. */
   as?: (u: number, v: number) => readonly [u: number, v: number]
+  /** It looks to the other side. Nobody sees that, for a leaf has two; but whatever is solid is so only from the side it looks to. As it is, that is up where v goes away from one and u to the left. */
+  flip?: boolean
 }
 /** A skin over two numbers. Which way it faces is taken from its net, so that every wave of it takes the light. */
-export function sheet(s: Sink, f: Skin, { kind, net: [m, n], c, sway = 0, round = false, as }: How): void {
+export function sheet(s: Sink, f: Skin, { kind, net: [m, n], c, sway = 0, round = false, as, flip = false }: How): void {
   const w = m + 1, p: V3[] = [], nn: V3[] = [], cc: RGB[] = [], ss: number[] = [], uv: (readonly [number, number])[] = []
   for (let j = 0; j <= n; j++) for (let i = 0; i <= m; i++) {
     const [u, v] = [(i / m) * 2 - 1, j / n]
@@ -68,7 +70,7 @@ export function sheet(s: Sink, f: Skin, { kind, net: [m, n], c, sway = 0, round 
     if (Math.hypot(at(0, j)[0] - at(m >> 1, j)[0], at(0, j)[1] - at(m >> 1, j)[1], at(0, j)[2] - at(m >> 1, j)[2]) < 1e-5) k = j ? j - 1 : j + 1
     const [a, b, d, e] = [at(i + 1, k), at(i - 1, k), at(i, k + 1), at(i, k - 1)]
     const [ux, uy, uz, vx, vy, vz] = [a[0] - b[0], a[1] - b[1], a[2] - b[2], d[0] - e[0], d[1] - e[1], d[2] - e[2]]
-    const [x, y, z] = [vy * uz - vz * uy, vz * ux - vx * uz, vx * uy - vy * ux], l = Math.hypot(x, y, z) || 1
+    const [x, y, z] = [vy * uz - vz * uy, vz * ux - vx * uz, vx * uy - vy * ux], l = (Math.hypot(x, y, z) || 1) * (flip ? -1 : 1)
     nn.push([x / l, y / l, z / l])
   }
   s.room(m * n * 6)

@@ -21,6 +21,16 @@ const offRod = ({ a, b, ra, rb }: Rod, x: number, y: number, z: number): number 
   const [dx, dy, dz, px, py, pz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2], x - a[0], y - a[1], z - a[2]], u = clamp((px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz))
   return Math.hypot(px - dx * u, py - dy * u, pz - dz * u) - (ra + (rb - ra) * u)
 }
+/** Which of many reach near a point: asked for once for each cube of two metres and a half. */
+function near(all: readonly Rod[], margin: number): (x: number, y: number, z: number) => readonly Rod[] {
+  const CUBE = 2.5, had = new Map<number, readonly Rod[]>()
+  return (x, y, z) => {
+    const [i, j, k] = [Math.floor(x / CUBE), Math.floor(y / CUBE), Math.floor(z / CUBE)], key = (i + 256) * 262144 + (j + 256) * 512 + k + 256
+    let some = had.get(key)
+    if (!some) had.set(key, (some = all.filter((l) => Math.hypot((i + 0.5) * CUBE - l.mid[0], (j + 0.5) * CUBE - l.mid[1], (k + 0.5) * CUBE - l.mid[2]) < l.reach + margin + CUBE * 0.87)))
+    return some
+  }
+}
 const rodsOf = (l: Limb): Rod[] => {
   const bits = along(l).filter((b) => b.d < GROWN + 1.4), out: Rod[] = []
   for (let i = 3; i < bits.length; i += 3) out.push(rod(bits[i - 3]!.at, bits[i]!.at, bits[i - 3]!.r, bits[i]!.r))
@@ -42,7 +52,7 @@ export function* trunk(land: (x: number, z: number) => number, clear: readonly V
   }
   const room_: Rod[] = []
   for (let i = 2; i < clear.length; i += 2) for (const [up, r] of [[1.42, 1.22], [3.2, 1.05]] as const) room_.push(rod(add(clear[i - 2]!, [0, up, 0]), add(clear[i]!, [0, up, 0]), r, r))
-  const limbs = LIMBS.flatMap(rodsOf), [door, room, hole] = [beside(HOLLOW.h, HOLLOW.round, 3.6), axis(2.3), beside(HOLE.h, HOLE.round, 2.7)]
+  const limbs = near(LIMBS.flatMap(rodsOf), 2.6), under = near(roots, 2.6), over = near(room_, 1.2), [door, room, hole] = [beside(HOLLOW.h, HOLLOW.round, 3.6), axis(2.3), beside(HOLE.h, HOLE.round, 2.7)]
   const egg = (x: number, y: number, z: number, o: V3, round: number, out: number, high: number, wide: number): number => {
     const [c, s] = [Math.cos(round * DEG), Math.sin(round * DEG)], [dx, dy, dz] = [x - o[0], y - o[1], z - o[2]], a = (dx * c + dz * s) / out, b = (dz * c - dx * s) / wide, e = dy / high, k = Math.sqrt(a * a + b * b + e * e)
     return (k - 1) * Math.min(out, high, wide)
@@ -56,11 +66,11 @@ export function* trunk(land: (x: number, z: number) => number, clear: readonly V
       if (h > FORK - 0.6) d = both(d, h - FORK + 0.6, 1.6)
     }
     let e = 9
-    for (const l of limbs) if (Math.hypot(x - l.mid[0], y - l.mid[1], z - l.mid[2]) < l.reach + 2.6) e = joined(e, offRod(l, x, y, z), 0.45)
-    d = joined(d, e + 0.1 * hills(x * 0.8 + y * 0.3, z * 0.8 - y * 0.5, 8), 1.5)
+    for (const l of limbs(x, y, z)) e = joined(e, offRod(l, x, y, z), 0.45)
+    if (e < 9) d = joined(d, e + 0.1 * hills(x * 0.8 + y * 0.3, z * 0.8 - y * 0.5, 8), 1.5)
     if (h < 7) {
       e = 9
-      for (const l of roots) if (Math.hypot(x - l.mid[0], y - l.mid[1], z - l.mid[2]) < l.reach + 2.6) e = joined(e, offRod(l, x, y, z) + 0.08 * hills(x * 0.9, z * 0.9, 12), 0.5)
+      for (const l of under(x, y, z)) e = joined(e, offRod(l, x, y, z) + 0.08 * hills(x * 0.9, z * 0.9, 12), 0.5)
       d = joined(d, e, 1.3)
     }
     // What has rotted out, and the bark that has grown round its edge.
@@ -75,7 +85,7 @@ export function* trunk(land: (x: number, z: number) => number, clear: readonly V
     }
     if (d < 1.2 && h < FORK + 2) {
       e = 9
-      for (const l of room_) if (Math.hypot(x - l.mid[0], y - l.mid[1], z - l.mid[2]) < l.reach + 1.2) e = Math.min(e, offRod(l, x, y, z))
+      for (const l of over(x, y, z)) e = Math.min(e, offRod(l, x, y, z))
       d = without(d, e, 0.4)
     }
     return d
@@ -91,7 +101,7 @@ export function* trunk(land: (x: number, z: number) => number, clear: readonly V
     const o = axis(y - FOOT[1]), in_ = Math.min(egg(x, y, z, room, 0, 2.3, 5, 2.3), egg(x, y, z, door, HOLLOW.round, 3, HOLLOW.high, HOLLOW.wide), egg(x, y, z, hole, HOLE.round, 2.6, HOLE.high, HOLE.wide))
     const dark = in_ < 0.12 ? 1 - 0.93 * rise(-0.1, 1.7, girth(y - FOOT[1]) + 0.1 - Math.hypot(x - o[0], z - o[2])) : 1
     look.set([...m, ...paint(x, y, z, m, deep * dark, land(x, z))], i * 6)
-    if (i % 120 === 0) yield
+    if (i % 90 === 0) yield
   }
   return { at, n, order, many, look }
 }

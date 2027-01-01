@@ -254,6 +254,7 @@ export const FLOOR: Record<Floor, { grip: number; drag: number; shake: number }>
   glass: { grip: 0.35, drag: 0, shake: 0 },
   wet: { grip: 1, drag: 0, shake: 0 },
   cloud: { grip: 0.7, drag: 0.2, shake: 0 },
+  snow: { grip: 0.7, drag: 0.1, shake: 0.12 },
 }
 
 /** What he weighs in a jump of his own, going up or down at `vy` m/s: it is quicker down than up, and for a moment at the top he hangs. */

@@ -48,7 +48,7 @@ const lies = (p: V3): V3 => {
   return [-1 + 0.35 * neck, -0.12 - 1.5 * neck - 1.1 * breast * (1 - neck) - 0.12 * Math.abs(p[2]), 0]
 }
 /** What the wing covers has no feathers of its own. */
-const under = (p: V3, n: V3): boolean => Math.abs(p[2]) > 1 && p[1] > 3.62 && p[1] < 4.15 && p[0] > -0.9 && p[0] < 0.9 && n[1] < 0.6
+const under = (p: V3, n: V3): boolean => Math.abs(p[2]) > 1 && p[1] > 3.66 && p[1] < 4.05 && p[0] > -0.7 && p[0] < 0.45 && n[1] < 0.5
 const isNeck = (p: V3): number => smooth((p[1] - 4.15) / 0.6) * smooth((p[0] - 0.7) / 0.5)
 
 /** One long feather, from its root to its tip, bent by `sag` along `down`. */
@@ -120,7 +120,7 @@ const legs = (cock: boolean): S[] => [
 const bird = ({ id, cock, paints }: Kind): Figure<Bone, Paint> => {
   const lumps = trunk(cock)
   return figure<Bone, Paint>({
-    id, cell: 0.2, reach: 4.6, alp: true, deep: 1.7, bones: REST, paints,
+    id, cell: 0.2, reach: 4.6, easy: 1.25, alp: true, deep: 1.7, bones: REST, paints,
     skins: [
       {
         stuff: 'feather', paint: ['main', 'lace', 'spot'], bone: 'body', soft: 0.4, lumps, worn: 0.18, cell: 1.2,
@@ -219,7 +219,7 @@ export function drawHen(s: Sink, f: Frame, p: HenPose, it: Figure<Bone, Paint> =
   b.wattleL = of('wattleL', 0, shakes * 2, 0.2 * busy * Math.cos(beat) - nod * 0.7)
   const shut = Math.max(p.shut ?? 0, blink(now * 0.8, seed + 11))
   for (const k of [1, -1] as const) { const e = EYE(k); b[k > 0 ? 'lidR' : 'lidL'] = spun(of(k > 0 ? 'lidR' : 'lidL'), hinge(e), -opens(e, UP) * shut * 1.22) }
-  for (const [n, k] of [['wingR', 1], ['wingL', -1]] as const) b[n] = on(n, k * wings * 0.55, -k * wings * 1.25, wings * 0.3)
+  for (const [n, k] of [['wingR', 1], ['wingL', -1]] as const) b[n] = on(n, k * wings * 0.75, -k * wings * 0.95, wings * 0.5)
   b.tail = on('tail', 0.05 * busy * Math.sin(beat / 2), 0, -(p.tail ?? 0) * 0.5 - 0.04 * busy * Math.sin(beat))
   for (const [e, k] of [['R', 1], ['L', -1]] as const) {
     // On the ground it stands still and she goes on over it; then it comes after, its toes together.

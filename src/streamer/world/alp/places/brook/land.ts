@@ -25,6 +25,11 @@ export function land(x: number, z: number, y: number): number {
     const b = brook(x, z), edge = b.d < b.wide + 12 ? b.even + 0.5 - Math.max(0, b.d - b.wide - 1) * 0.55 : -Infinity
     if (y > most) y = Math.max(most, Math.min(y, edge), y - 9 * rise(0, 14, az + 4 - z))
   }
+  // And past it, over the gorge, to the fall itself.
+  if (z < -16 && z > -128 && x > 172 && x < 212) {
+    const off = Math.abs(x - (192.5 - ((-14 - z) * 9.5) / 240)), most = 40.6 + (-14 - z) * 0.146 + hills(x / 7, z / 7, 18) * 0.3 + Math.max(0, off - 5) ** 1.5 * 0.13, b = brook(x, z)
+    if (y > most && b.d > b.wide) y = Math.max(most, b.even + 0.5 - Math.max(0, b.d - b.wide - 1) * 0.5, y - 6)
+  }
   return y
 }
 

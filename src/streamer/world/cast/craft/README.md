@@ -68,14 +68,17 @@ A stripe narrower than a mesh is lost, for marks are read at the corners: let on
 |---|---|---|
 | `pelt` | short wool, and with `hair` a coat; without it bare skin (a paw, an ear) | its third paint is that of the tips; on a hair of it `worn` is 2 and more |
 | `wetskin` | a snail, a frog, a nose: light goes in, the sky lies on it; its three paints run into each other | `worn` is how wide its grain is, in metres, 0: smooth |
-| `conch` | the house of a snail, as a `line` that winds: rings of growth across it, bands along it (second paint) | `worn` is how old it is there: down to its third paint |
+| `conch` | the house of a snail: a straight tube (`line` from y 0 at its point to y 1 at its mouth) that `warp` winds up; rings of growth, three bands of the second paint | `worn: 1` is the lip of its mouth, with chips in it |
+| `slug` | the snail's skin: islands with furrows between them, wet; his mouth is drawn where the figure's `face.mouth` is, and `Mien.open`, `smile` move it | `worn` 1 is all of that, below 0 only a pad, a nose, the inside of an ear |
+| `cornea` | an eye that stands on a stalk: white (first paint), iris, lids (third) | `worn: 1` is a mouse's: nothing but iris and pupil, no lids |
 | `quill`, `plume` | with `hair` in the form of that name: rings in the third paint; feathers, on which the third paint shimmers | |
 | `chitin` | lacquered armour | `seam` is a groove, `worn` is how matt |
 | `wing` | dust or glass, the sun comes through | `seam` is a vein, `worn` is how much one sees through it |
 | `pearl` | a `bead` that is an animal's eye: lids of its first paint, iris of its second | `worn` 0 a round pupil, 1 a bar, -1 nothing but pupil; `Mien.smile` shuts one eye of the two |
 
 `hair: { many, long, wide, way, stands, form }` on any skin lets hair, quills or feathers grow out of it (`sprout` in `clay.ts`), each a blade of its own on the bones that hold the skin there, spread evenly. `way(p)` says which way it lies: on a head away from the nose. In the finest net it is three triangles a hair, in the middle one a third as many of one each,
-from afar none: 5,000 of 2.7 cm make a coat for somebody of two metres.
+from afar none: 5,000 of 3 cm make a coat for somebody of two metres. Finer and more of it, never broader: broad hairs are scales. `dense` where it is short (a face), `sheer` on whoever is smaller than a hand, or it lies in its own shadow.
+`vanes` are flight feathers, each from its root to its tip with a shaft and a vane on both sides: a wing is three bones with a row of them on each (`alp/folk/jackdaw.ts`). For somebody as small as a bee say `folds: 0.3`, or all of him is one dark fold, and `easy: 0.3`, or he gets his fine net only when he sits on the lens.
 
 A new stuff is a name in `STUFFS` (`figure.ts`), a branch in `toys.ts` and a line in `PLAIN` (`flesh.ts`). No program of its own: Windows compiles for a second each.
 

@@ -150,7 +150,7 @@ export const GRASSHOPPER = figure({
 // ---- the ant
 
 export const ANT = figure({
-  id: 'alp.ant', cell: 0.03, folds: 0.2, reach: 0.62,
+  id: 'alp.ant', cell: 0.03, folds: 0.2, easy: 0.35, reach: 0.62,
   bones: { body: [0, 0.2, 0], legsR: [0, 0.2, 0], legsL: [0, 0.2, 0] },
   paints: { brown: 0x4a2314, black: 0x1a100c, iris: 0x120c0a },
   skins: [
@@ -158,7 +158,7 @@ export const ANT = figure({
     { stuff: 'pearl', paint: ['black', 'iris'], bone: 'body', pair: true, table: 'eye', worn: -1, bead: { at: [0.26, 0.275, 0.07], r: [0.032, 0.036, 0.022], out: [0.7, 0.2, 0.7] } },
     feelers('body', 'black', [0.3, 0.28, 0.03], [0.7, 0.75, 0.5], 0.22, 0.01, 1.5),
     { stuff: 'chitin', paint: 'black', bone: 'body', pair: true, near: 1, line: { path: (t) => [0.3 + 0.09 * t, 0.2, 0.045 - 0.04 * t * t], r: (t) => 0.017 * (1 - 0.6 * t), steps: 5, sides: 5 } },
-    ...([1, -1] as const).flatMap((k) => ([[0.08, 0.7], [0.02, 0.05], [-0.04, -0.75]] as const).map(([x, a]): Skin<'body' | 'legsR' | 'legsL', 'black'> => ({ stuff: 'chitin', paint: 'black', bone: k > 0 ? 'legsR' : 'legsL', worn: 0.4, near: 1, line: { path: (t) => [x + Math.sin(a) * 0.3 * t, 0.2 + 0.3 * t - 0.5 * t * t, k * (0.04 + Math.cos(a) * 0.3 * t)], r: (t) => 0.014 * (1 - 0.5 * t), steps: 6, sides: 4 } }))),
+    ...([1, -1] as const).flatMap((k) => ([[0.08, 0.7], [0.02, 0.05], [-0.04, -0.75]] as const).map(([x, a]): Skin<'body' | 'legsR' | 'legsL', 'black'> => ({ stuff: 'chitin', paint: 'black', bone: k > 0 ? 'legsR' : 'legsL', worn: 0.4, line: { path: (t) => [x + Math.sin(a) * 0.3 * t, 0.2 + 0.3 * t - 0.5 * t * t, k * (0.04 + Math.cos(a) * 0.3 * t)], r: (t) => 0.014 * (1 - 0.5 * t), steps: 6, sides: 4 } }))),
   ],
   afar: [
     { stuff: 'chitin', paint: 'brown', bone: 'body', line: { path: (t) => [0.32 - 0.76 * t, 0.22, 0], r: (t) => 0.05 + 0.06 * Math.abs(Math.cos(t * 5)), steps: 6, sides: 5 } },

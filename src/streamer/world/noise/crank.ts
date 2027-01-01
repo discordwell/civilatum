@@ -16,7 +16,8 @@ const VAMP = (92 * 4) / 60
 /** Where one may jump to: the thunk is on the first beat or the third. */
 const HALF = BAR / 2
 
-export function crank() {
+/** `vamp`: how fast they go on by themselves while he only creeps. 0: when he stops they stop, and not all at once. */
+export function crank(vamp = VAMP) {
   let gear = 0
   /** It counts from this turn on, and there it was at this sixteenth. */
   let from = { turn: 0, pos: 0 }
@@ -45,7 +46,7 @@ export function crank() {
       const before = was
       slow = v < CREEPS * (slow ? 1.25 : 1)
       if (air || slow) {
-        if (slow && !air) rate += (VAMP - rate) * Math.min(1, dt * 3)
+        if (slow && !air) rate += (vamp - rate) * Math.min(1, dt * 3)
         flew = true
         was = last = before + rate * dt
         return [before, was]

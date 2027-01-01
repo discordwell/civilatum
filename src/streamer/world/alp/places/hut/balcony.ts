@@ -8,7 +8,7 @@ import type { Prop, Rail, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
 import { rope } from './hoist'
 import { BALCONY, LEANS, lineAt, LANES, roofAt, WALL } from './plan'
-import { between, BURNT, cap, CUT, DARK, each, GREY, hewn, HONEY, once, paler, place, pole, quiet, SILVER, skin, stone } from './timber'
+import { between, BURNT, cap, CUT, DARK, each, GREY, hewn, HONEY, once, paler, place, pole, quiet, SILVER, skin, stone, twelve } from './timber'
 
 // The balcony along the southern gable: boards with hearts sawn into them, through which the morning throws hearts onto the floor; on its rail the geraniums, red, a wood of them for whoever is as small as he is; and from its western post a line with the wash over to the apple tree.
 
@@ -125,11 +125,12 @@ function round(s: Sink, f: Frame, r: number, seed: number): void {
 }
 /** A head of flowers: a ball of little stars with five petals. */
 function umbel(s: Sink, o: V3, r: number, seed: number, plain = false): void {
-  const n = plain ? 7 : 17
+  // From far away it is a ball that is not quite one, light above and dark below.
+  if (plain) return stone(s, turned([o[0], o[1] + r * 0.12, o[2]], seed), [r * 1.02, r * 0.86, r * 1.02], (i, j) => each(paler(RED, 0.75 + 0.5 * dice(seed + i * 7 + j * 3)), i * 9 + j + seed, 0.2), seed, { stuff: ALP.petal, fine: 7, flat: 0 })
+  const n = 17
   for (let i = 0; i < n; i++) {
     const y = 1 - (i + 0.5) * (1.45 / n), a = i * 2.39996 + seed, q = Math.sqrt(Math.max(0, 1 - y * y)), out: V3 = [Math.cos(a) * q, y, Math.sin(a) * q], c = each(RED, seed * 7 + i, 0.2), p = add(o, out, r * (0.82 + 0.2 * dice(seed + i)))
-    const x = unit(Math.abs(out[1]) > 0.9 ? [1, 0, 0] : [-out[2], 0, out[0]]), z: V3 = [out[1] * x[2] - out[2] * x[1], out[2] * x[0] - out[0] * x[2], out[0] * x[1] - out[1] * x[0]], k = r * (plain ? 0.62 : 0.4)
-    if (plain) { const t = (u: number, v: number): V3 => add(add(p, x, u * k), z, v * k); s.quad(t(-1, -1), t(1, -1), t(1, 1), t(-1, 1), out, c, ALP.petal); continue }
+    const x = unit(Math.abs(out[1]) > 0.9 ? [1, 0, 0] : [-out[2], 0, out[0]]), z: V3 = [out[1] * x[2] - out[2] * x[1], out[2] * x[0] - out[0] * x[2], out[0] * x[1] - out[1] * x[0]], k = r * 0.4
     for (let j = 0; j < 5; j++) {
       const b = (j / 5) * Math.PI * 2 + i, dir = (g: number, l: number, h: number): V3 => add(add(add(p, x, Math.cos(g) * l * k), z, Math.sin(g) * l * k), out, h * k), wide = 0.52
       s.quad(dir(b, 0.08, 0), dir(b - wide, 0.72, 0.12), dir(b, 1.02, 0.02), dir(b + wide, 0.72, 0.12), unit(add(out, sub(dir(b, 1, 0), p), 0.35)), j % 2 ? c : paler(c, 1.12), ALP.petal)
@@ -150,7 +151,7 @@ const bush = (n: number): Prop => {
     for (let i = 0; i < 5; i++) { const a = i * 1.35 + n * 2, q = 0.5 + 0.95 * dice(i + n * 4), p: V3 = [Math.cos(a) * q * 1.35, 5.1 + 1.7 * dice(i * 3 + n), Math.sin(a) * q]; stem([[Math.cos(a) * 0.4, 2.8, Math.sin(a) * 0.4], add(p, [0, -1.2, 0]), p], 0.06, [0.4, 0.5, 0.2]); umbel(s, p, 0.62 + 0.24 * dice(i + n), i + n * 6, plain) }
     if (!plain) for (let i = 0; i < 2; i++) { const p: V3 = [1.3 * Math.cos(i * 3 + n), 4.6 + i * 0.6, 1.1 * Math.sin(i * 3 + n)]; stem([[0.2, 2.6, 0], p], 0.05, [0.4, 0.5, 0.2]); for (let j = 0; j < 7; j++) stone(s, turned(add(p, [0.2 * Math.cos(j * 2.4), -0.05 - 0.1 * dice(j), 0.2 * Math.sin(j * 2.4)]), j), [0.07, 0.14, 0.07], mix3(GREEN, RED, 0.25 + 0.4 * dice(j)), j, { stuff: ALP.petal, fine: 5, flat: 0 }) }
   }
-  return { id: `hut.geranium${n}`, draw: (s) => grown(s, false), far: (s) => grown(s, true), plain: 58, seen: 700 }
+  return { id: `hut.geranium${n}`, draw: (s) => grown(s, false), far: (s) => grown(s, true), plain: 72, seen: 700 }
 }
 /** Where their boxes hang, on the outer side of the rail: from x to x. */
 export const BOXES: readonly (readonly [number, number])[] = [[-37.4, -24], [-18.6, -8.6], [2.5, 17.6], [24, 37.5]]
@@ -199,6 +200,16 @@ const HANGS: readonly (readonly [u: number, what: What, tint: RGB])[] = [
   [0.16, 'sock', [0.5, 0.48, 0.45]], [0.195, 'sock', [0.5, 0.48, 0.45]], [0.28, 'cloth', [0.76, 0.73, 0.66]], [0.375, 'sock', [0.62, 0.55, 0.44]], [0.41, 'sock', [0.62, 0.55, 0.44]], [0.49, 'johns', [0.72, 0.67, 0.58]],
   [0.6, 'cloth', [0.66, 0.68, 0.68]], [0.69, 'sock', [0.38, 0.38, 0.4]], [0.725, 'mitten', [0.55, 0.5, 0.42]], [0.76, 'mitten', [0.55, 0.5, 0.42]], [0.84, 'cloth', [0.76, 0.73, 0.66]],
 ]
+/** Those that look alike, and which of them they are. */
+const KINDS: readonly { prop: Prop; who: number[] }[] = (() => {
+  const all = new Map<string, { prop: Prop; who: number[] }>()
+  HANGS.forEach(([, what, tint], i) => {
+    const key = `${what} ${tint.join()}`, had = all.get(key)
+    if (had) had.who.push(i)
+    else all.set(key, { prop: { id: `hut.${what}${i}`, seen: 320, draw: (s) => hung(s, what, tint, i) }, who: [i] })
+  })
+  return [...all.values()]
+})()
 interface Wash { a: number[]; v: number[]; was: number }
 const L = ((): number => { let d = 0; for (let i = 1; i <= 40; i++) d += Math.hypot(...sub(lineAt(i / 40), lineAt((i - 1) / 40))); return d })()
 function wash(site: Site): void {
@@ -222,13 +233,15 @@ function wash(site: Site): void {
       }
       me.was = on ? 1 : 0
     },
-    draw(me, sink, s) { for (const [i, [at, what, tint]] of HANGS.entries()) hung(sink, lineAt(at), go, out, me.a[i]!, what, tint, i, s.tick * DT) },
+    // Each piece is made once and swings as a whole: built anew for every picture it had cost three milliseconds of our own time.
+    copies: (me) => KINDS.map(({ prop, who }) => ({ prop, n: who.length, at: Float32Array.from(who.flatMap((i) => { const [c, d] = [Math.cos(me.a[i]!), Math.sin(me.a[i]!)]; return twelve(lineAt(HANGS[i]![0]), go, [-out[0] * d, c, -out[2] * d], [out[0] * c, d, out[2] * c]) })) })),
+    draw() {},
   })
 }
-/** Something that hangs from the line by two pegs: swung out by `a`, the lower the more. */
-function hung(s: Sink, o: V3, go: V3, out: V3, a: number, what: What, c: RGB, n: number, t: number): void {
+/** Something that hangs from the line by two pegs, in a frame of its own: x along the line, y up, z out of the plane. */
+function hung(s: Sink, what: What, c: RGB, n: number): void {
   // u along the line, v down, w out of the plane.
-  const at = (u: number, v: number, w: number): V3 => { const b = a * (0.55 + 0.45 * Math.min(1, v / 5)) + 0.03 * Math.sin(t * 2.3 + v * 0.9 + u + n) * (v / 6); return [o[0] + go[0] * u + out[0] * (Math.sin(b) * v + w), o[1] - 0.1 - Math.cos(b) * v, o[2] + go[2] * u + out[2] * (Math.sin(b) * v + w)] }
+  const at = (u: number, v: number, w: number): V3 => [u, -0.1 - v, w + 0.03 * v * Math.sin(v * 0.9 + u + n)]
   const peg = (u: number): void => { for (const k of [1, -1]) { const g = between(at(u, -0.55, k * 0.1), at(u, 0.75, k * 0.17)); hewn(s, g.f, { half: [g.half, 0.1, 0.08], c: each(HONEY, n + u, 0.1), seed: n, e: 0.02, rough: 0, every: 9, stuff: ALP.board }) } }
   /** A tube of cloth, flat: rows of a middle, half a width and half a depth. */
   const flat = (rows: readonly (readonly [u: number, v: number, wide: number, deep: number])[], tint: (i: number) => RGB): void => {
@@ -315,7 +328,7 @@ function web(site: Site): void {
     }
   }, { seen: 90, flat: true })
   site.actor<{ up: number }>({
-    id: 'hut.spider', at: c, wakes: 60, seen: 60, begin: () => ({ up: 0 }),
+    id: 'hut.spider', at: c, wakes: 60, seen: 26, begin: () => ({ up: 0 }),
     step(me, s) { const near = Math.hypot(...sub(add(s.ride.at, [0, 2, 0]), c)) < 9 ? 1 : 0; me.up += clamp(near - me.up, -0.006, 0.05) },
     draw(me, sink, s) {
       const go = me.up * (R + 0.6), a = Math.PI * 0.42, o: V3 = [c[0] + Math.cos(a) * go, c[1] + Math.sin(a) * go, c[2] + 0.12], run = me.up > 0.02 && me.up < 0.98, f: Frame = { o, x: [Math.cos(a), Math.sin(a), 0], y: [0, 0, 1], z: [Math.sin(a), -Math.cos(a), 0] }, brown: RGB = [0.24, 0.17, 0.11]

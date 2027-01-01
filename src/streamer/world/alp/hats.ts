@@ -1,0 +1,164 @@
+import { add, atIn, clamp, dice, mul, Sink, stamp, sub, turned, unit, within, type Frame, type V3 } from '../../deadwatch/ending/mesh'
+import { figure, show } from '../cast/craft/figure'
+import { wisp } from '../isle/pocket/smoke'
+import { hatOf, LANDS } from '../hero/hats'
+import { topOf } from '../isle/tower'
+import { lastSaid, say } from '../ride/moments'
+import type { Actor, Cone, HatSpot, Site, State } from '../types'
+import { nothing, type Sown } from './flora/sown'
+import './hats/index'
+import { living } from './hats/live'
+import { blade, leafy } from './hats/make'
+import { lightAt } from './hours'
+
+// Where the hats of the alp lie: each where it would lie, by itself, half in the moss, in a ray of the sun. Nothing turns there, nothing hangs in the air, no star, no arrow. One finds it because it shines a little from within when one comes near. He rolls over it, and it is on his head as if he had
+// always had it: a leaf turns over, a note sounds (each a step higher than the last: noise/moments.ts).
+//
+//   lost(site, 'thimble', -20, 54, { y: 29.55, yaw: 0.8, tips: [0.2, 1.4] })
+//
+// A place that is built may want its own somewhere else: change its line in LIE.
+
+export interface Lies {
+  hat: string
+  at: readonly [x: number, z: number]
+  /** On something and not on the land: how high that is there. Only who stands up there gets it. */
+  y?: number
+  /** Which way it is turned, and how it has tipped over: nodding, and to the side. */
+  yaw?: number
+  tips?: readonly [pitch: number, roll: number]
+  /** So far in the moss, or over it, in metres. */
+  deep?: number
+  /** The leaf beside it: of an oak, a birch, or none where none could have come. */
+  leaf?: 'dry' | 'green' | null
+}
+/** All eighteen, and who left them there. */
+export const LIE: readonly Lies[] = [
+  // The yard: she had been mending on the bench. The walnuts are from the winter. Somebody has eaten his bread on the balcony and gone when it began to rain.
+  { hat: 'thimble', at: [-20.4, 54.3], y: 29.5, yaw: 0.8, tips: [0.1, 1.35], deep: 0.02, leaf: null },
+  { hat: 'walnut', at: [39, 97], yaw: 2.2, tips: [0.16, -0.12], deep: 0.05, leaf: 'dry' },
+  { hat: 'gruyere', at: [24, 54.4], y: 46.1, yaw: 0.6, tips: [0, 0], deep: 0, leaf: null },
+  // The ridge, out over the clouds: a jackdaw has carried it up, and then it was too large for her nest.
+  { hat: 'felt', at: [0, 60.6], y: 89.6, yaw: 2.5, tips: [0.06, 0.1], deep: 0.01, leaf: null },
+  // The edge: they had sat here with a bottle, and looked.
+  { hat: 'cork', at: [9.5, 197], yaw: 0.4, tips: [0.1, 1.5], deep: 0.06, leaf: 'green' },
+  { hat: 'daisies', at: [-8, 141], yaw: 1, tips: [0.12, 0.1], deep: 0.02, leaf: null },
+  // The garden.
+  { hat: 'tulip', at: [106, 78], yaw: 0.3, tips: [0.9, 0.5], deep: 0.05, leaf: 'green' },
+  { hat: 'strawberry', at: [132, 118], yaw: 0.5, tips: [0.5, 0.6], deep: 0.07, leaf: 'green' },
+  { hat: 'peapod', at: [178, 128], yaw: 1.1, tips: [0.12, 0], deep: 0.05, leaf: 'green' },
+  { hat: 'snail', at: [203, 34], yaw: 2.6, tips: [0.2, 0.35], deep: 0.05, leaf: 'green' },
+  // Along the brook, and up to the rocks.
+  { hat: 'bluebell', at: [183, -76], yaw: 0.2, tips: [0.25, 0.3], deep: 0.02, leaf: 'green' },
+  { hat: 'pinecone', at: [96, -284], yaw: 0.9, tips: [1.3, 0.2], deep: 0.08, leaf: 'dry' },
+  // The high meadow: the calf had it round her neck in the evening, and not in the morning. The clock stands as it has grown.
+  { hat: 'cowbell', at: [-52, -198], yaw: 0.7, tips: [0.3, 1.15], deep: 0.14, leaf: 'green' },
+  { hat: 'clock', at: [-24, -184], yaw: 0, tips: [0.05, 0.06], deep: 0.05, leaf: 'green' },
+  // Where the wood begins.
+  { hat: 'agaric', at: [-159, -182], yaw: 0.4, tips: [0.1, -0.12], deep: 0.12, leaf: 'dry' },
+  { hat: 'acorn', at: [-206, -140], yaw: 1.4, tips: [0.3, 0.4], deep: 0.03, leaf: 'dry' },
+  // Under the tree, and by the hens.
+  { hat: 'husk', at: [-229, -26], yaw: 0.6, tips: [0.15, 0.2], deep: 0.06, leaf: 'dry' },
+  { hat: 'egg', at: [-133, 138], yaw: 2, tips: [0.35, 0.5], deep: 0.04, leaf: 'dry' },
+]
+/** What grows there: short grass that lets one see it, for the high would swallow it. */
+export const CLEAR: readonly Sown[] = LIE.filter((l) => l.y === undefined).map(({ at }): Sown => ({ ...nothing(at[0], at[1], 3.4), grass: 0.42, thick: 0.75, flowers: 0.12, damp: 0.8, soft: 1.8 }))
+
+/** From so near it begins to shine, and is at its brightest where he could touch it. */
+const NEAR = 13, WARM: V3 = [2.1, 1.5, 0.78], SEEN = 120
+interface Me { took: number; from: V3 | null; /** How brightly it shines from within, 0 to 1. */ glows: number }
+/** One leaf, a hand long for him. It lies beside it, and when the hat goes it turns over. */
+const leafOf = (id: string, paints: { a: number; b: number }) => figure({
+  id: `alp leaf ${id}`, cell: 0.05, reach: 0.8, easy: 1, bones: { leaf: [0, 0, 0] }, paints: { ...paints, stalk: 0x7a5c36 },
+  skins: [
+    { stuff: 'greens', paint: ['a', 'b'], worn: 0.05, patch: (p) => 1.3 - 1.2 * Math.abs(p[0]) - 0.5 * Math.abs(Math.sin(p[0] * 9 + 4 * Math.abs(p[2]))), seam: (p) => Math.min(Math.abs(p[2]), 0.012 + Math.abs(Math.sin((p[0] - Math.abs(p[2]) * 0.8) * 17)) * 0.05),
+      warp: ([x, y, z]) => [x, y + 0.22 * z * z + 0.05 * Math.sin(x * 5) + (id === 'dry' ? 0.03 * Math.sin(x * 23 + z * 9) : 0), z * (id === 'dry' ? 1 + 0.24 * Math.sin(x * 25) : 1)], line: { ...blade([[-0.45, 0, 0], [-0.1, 0.05, 0], [0.25, 0.06, 0], [0.6, 0.0, 0]], 0, 0.27, leafy, 0.008, 22, 6) } },
+    { stuff: 'greens', paint: 'stalk', worn: 1, line: { path: (t) => [-0.42 - 0.24 * t, 0.02 + 0.05 * t * t, 0.03 * t], r: 0.014, steps: 4, sides: 5 } },
+  ],
+})
+const LEAVES = { dry: leafOf('dry', { a: 0xa8692f, b: 0x7a4620 }), green: leafOf('green', { a: 0x7ea23c, b: 0xb7b04a }) }
+/** Ticks in which it turns. */
+const TURNS = 46
+
+const parts = new Map<string, Sink>()
+/** One of its kind as it lies there; and brighter by so much, in few steps, so that none has to be drawn anew in every picture. */
+function partOf(hat: string, bright = 0): Sink {
+  const step = Math.round(bright * 6), key = `${hat} ${step}`
+  let p = parts.get(key)
+  if (!p) {
+    parts.set(key, (p = new Sink()))
+    hatOf(hat).draw(p, 0, step ? { blaze: 1 + 0.42 * (step / 6) } : {})
+  }
+  return p
+}
+
+export function lost(site: Site, l: Lies): void {
+  const [x, z] = l.at, y = l.y ?? site.land(x, z), at: V3 = [x, y, z], hat = hatOf(l.hat), [pitch, roll] = l.tips ?? [0, 0], n = dice(x + z * 3)
+  const spot: HatSpot = { hat: l.hat, at, climb: l.y !== undefined }
+  site.hat(spot)
+  // It lies on whatever of it is lowest when it is tipped over: a ring round its foot and one round its top say how far that is below its foot.
+  const lies = turned([0, 0, 0], l.yaw ?? 0, pitch, roll), wide = ((hat.hollow?.[0]?.[1] ?? 0.24) + 0.02), top = (hat.crown?.[1]?.[1] ?? 0.12)
+  const low = Math.min(...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => { const a = (i * Math.PI) / 4; return [atIn(lies, [Math.cos(a) * wide, 0, Math.sin(a) * wide])[1], atIn(lies, [Math.cos(a) * top, hat.tall, Math.sin(a) * top])[1]] }))
+  const f: Frame = { ...lies, o: add(at, [0, -low - (l.deep ?? 0.04), 0]) }
+  const middle = atIn(f, [0, hat.tall * 0.5, 0]), side = 0.75 + 0.25 * n, a = n * 6.28, lx = x + Math.cos(a) * side, lz = z + Math.sin(a) * side, leafAt: V3 = [lx, l.y ?? site.land(lx, lz), lz]
+  const me: Actor<Me> = {
+    id: `alp.hat.${l.hat}`, at, wakes: 140, seen: SEEN,
+    begin: () => ({ took: 0, from: null, glows: 0 }),
+    lure: (m) => (m.took ? null : at),
+    step(m, s) {
+      if (m.took) return
+      if (s.found.includes(l.hat)) {
+        // He may have had it for days: then nobody has seen him take it now.
+        const now = lastSaid(s, 'hat', l.hat)
+        m.took = now && s.tick - now.tick < 3 ? now.tick : -1e6
+        if (m.took > 0) say(s, 'turns', 1, at, 0.7)
+        return
+      }
+      const him = s.fall?.him.at ?? s.ride.at, far = Math.hypot(him[0] - at[0], him[1] - at[1], him[2] - at[2])
+      m.glows += (clamp((NEAR - far) / (NEAR - 3)) - m.glows) * 0.06
+    },
+    // The ray of sun it lies in: by day a little more of it than round about; when he is near all the more, and by night only then.
+    lights(m, s) {
+      if (m.took) return []
+      const day = 1 - (s.night ?? 0), k = 0.16 * day + 0.5 * m.glows
+      return [{ at, r: 1.25, high: 4.2, hue: mul(WARM, k), air: 0, rises: true } satisfies Cone]
+    },
+    draw(m, sink, s, shot) {
+      const since = m.took ? s.tick - m.took : -1
+      if (l.leaf) {
+        // It turns over once, as if somebody had breathed on it, and lies on its other side.
+        const u = clamp((since - 3) / TURNS), over = u * u * (3 - 2 * u), g = turned(add(leafAt, [0.5 * over * Math.cos(a), 0.035 + 0.55 * Math.sin(Math.PI * u), 0.5 * over * Math.sin(a)]), n * 9 + 0.5 * over, 0.1, 0.06 + Math.PI * over)
+        if (Math.hypot(at[0] - shot.at[0], at[2] - shot.at[2]) < 60) show(sink, LEAVES[l.leaf], { leaf: g })
+      }
+      if (m.took) {
+        if (since >= 0 && since < LANDS) flies(sink, s, l.hat, f, since / LANDS)
+        return
+      }
+      const breath = m.glows * (0.8 + 0.2 * Math.sin(s.tick * 0.07))
+      stamp(sink, partOf(l.hat, breath), f)
+      sunray(s, middle, n)
+    },
+  }
+  site.actor(me)
+}
+/** Two strokes of light with dust in them, as they fall through leaves: from the sun, wherever that stands, to the thing. */
+function sunray(s: State, to: V3, n: number): void {
+  const hour = (s.game as { hour?: number } | undefined)?.hour ?? 0, light = lightAt(hour).light, day = 1 - (s.night ?? 0)
+  if (day < 0.1 || !light?.sun) return
+  const sun = unit(light.sun as V3), up: V3 = unit(add(sun, [0, 0.35, 0])), t = s.tick / 60
+  for (let i = 0; i < 3; i++) {
+    const long = 2.3 + 0.8 * dice(n * 9 + i), off = turned([0, 0, 0], n * 6 + i * 2.1), o = add(add(to, up, long * 0.86), off.x, 0.28 * (i - 1) + 0.05 * Math.sin(t * 0.5 + i))
+    wisp(o, mul(up, long), 0.2 + 0.1 * i, [1, 0.88, 0.62], 0.085 * day * (0.75 + 0.25 * Math.sin(t * 0.8 + i * 2 + n * 5)))
+  }
+}
+/** From where it lay up onto the others: it turns once, and slows down before it sits. */
+function flies(sink: Sink, s: State, hat: string, from: Frame, u: number): void {
+  const top = topOf(s), to = add(top.o, top.y, -hatOf(hat).tall), k = u * u * (3 - 2 * u), o: V3 = add(add(from.o, sub(to, from.o), k), [0, 1, 0], 1.5 * 4 * u * (1 - u))
+  const f = within({ ...top, o }, turned([0, 0, 0], (1 - k) * 5.2, (1 - k) * 0.5, (1 - k) * -0.4))
+  stamp(sink, partOf(hat, 1 - k), f)
+}
+
+/** All of it: for the place that is everywhere (places/index.ts). */
+export function hats(site: Site): void {
+  site.actor(living)
+  for (const l of LIE) lost(site, l)
+}

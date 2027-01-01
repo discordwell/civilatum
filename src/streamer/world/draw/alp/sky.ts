@@ -31,33 +31,35 @@ vec3 stars(vec3 d, float px){
   // The Milky Way: brighter in its middle, and dust before it.
   float f1=fleecy(d*3.1), f2=fleecy(d*7.3+4.), side=band+.16*(f1-.5);
   float way=exp(-side*side*34.)*(.3+1.25*smoothstep(.25,.8,f1*.5+f2*.5)), dust=smoothstep(.5,.66,f2*.6+fleecy(d*13.+9.)*.4)*exp(-side*side*150.);
-  for(int i=0;i<3;i++){
-    float many=i==0?26.:i==1?62.:140.;
+  for(int i=0;i<4;i++){
+    float many=i==0?26.:i==1?62.:i==2?140.:290.;
     vec2 g=q.xy*many, c=floor(g);
     vec3 h=vec3(roll_(vec3(c,q.z+float(i)*9.)),roll_(vec3(c.yx,q.z+3.+float(i)*9.)),roll_(vec3(c+7.,q.z+5.+float(i)*9.)));
     vec2 o=(g-c-.2-.6*h.xy)/many;
-    float size=max(px*.75,.0004), much=i==0?step(.62,h.z):i==1?step(.55,h.z):step(.72-.4*way,h.z);
-    float mag=i==0?mix(.5,3.2,pow(fract(h.z*17.),4.)):i==1?mix(.12,.55,fract(h.z*13.)):mix(.03,.13,fract(h.z*11.));
+    float size=max(px*.75,.0004), much=i==0?step(.62,h.z):i==1?step(.55,h.z):i==2?step(.72-.4*way,h.z):step(1.02-.75*way*(1.-dust),h.z);
+    float mag=i==0?mix(.5,3.2,pow(fract(h.z*17.),4.)):i==1?mix(.12,.55,fract(h.z*13.)):i==2?mix(.03,.13,fract(h.z*11.)):mix(.03,.11,fract(h.z*7.));
     float twinkle=1.-.3*(1.-smoothstep(0.,.5,d.y))*(.5+.5*sin(time*(3.+5.*h.x)+h.y*40.));
     vec3 hue=mix(vec3(1.25,.92,.7),vec3(.74,.88,1.3),smoothstep(.15,.7,fract(h.z*29.)));
     sum+=hue*mag*much*twinkle*exp(-dot(o,o)/(size*size))*min(1.,.00000042/(px*px)+.35);
   }
-  return sum*(1.-.6*dust)+mix(vec3(.036,.044,.078),vec3(.085,.07,.075),exp(-side*side*120.))*way*(1.-.85*dust);
+  return sum*(1.-.6*dust)+mix(vec3(.022,.028,.05),vec3(.052,.05,.062),exp(-side*side*120.))*way*(1.-.85*dust);
 }
 /** What lies over all of it, eight kilometres up: ice, drawn out by the wind (veil.ts). The low sun gets at it from below. */
 vec3 cirrus(vec3 c, vec3 d, float px){
   if(d.y<.012||alpCrest.w<=0.) return c;
-  float k=1./(d.y+.085);
+  float k=.62/(d.y+.24);
   vec2 w=mat2(.93,.37,-.37,.93)*d.xz*k;
   float lod=clamp(log2(px*k*k*.55*512.*.05),0.,7.);
-  vec2 a=textureLod(veil,w*.047+vec2(.13+time*.00003,.41),max(lod-1.,0.)).rg, b=textureLod(veil,w.yx*vec2(.13,-.13)+vec2(.57,.2+time*.00007),lod+.4).rg;
+  // Torn by itself: a sheet of it had had an edge like a ruler.
+  w+=(textureLod(veil,w*.31+.6,2.5).rg-.5)*vec2(.9,1.3);
+  vec2 a=textureLod(veil,w*.11+vec2(.13+time*.00003,.41),max(lod,0.)).rg, b=textureLod(veil,w.yx*vec2(.13,-.13)+vec2(.57,.2+time*.00007),lod+.4).rg;
   float where_=textureLod(veil,w*.017+vec2(.62,.1),2.).g;
   // Here a feather, there a feather, and between them nothing.
   float there=smoothstep(.4,.74,a.g*.62+where_*.5-.06+.16*(b.g-.5));
   float much=there*(.25+.75*smoothstep(.3,.85,a.r*.95+b.r*.16))*smoothstep(.012,.1,d.y)*(1.-.5*smoothstep(.5,1.,d.y));
   float s=max(dot(d,discNight.xyz),0.);
   vec3 lit=alpFlare.rgb*(.15+.24*s*s+.5*pow(s,24.))+alpHollow.rgb*.5;
-  return c+(lit-c*.35)*clamp(much*alpCrest.w,0.,1.)*.46;
+  return c+(lit-c*.35)*clamp(much*alpCrest.w,0.,1.)*.36;
 }
 /** Low over the horizon lie long strands, one behind the other. Before the sun they are dark in the middle and burn at the edge that looks towards it. */
 vec3 strands(vec3 c, vec3 d, float px){
@@ -102,7 +104,8 @@ void main(){
       float dark=smoothstep(.46,.66,sea_.r*.7+blots(o*.23+.6,2.).g*.3);
       // It is not quite full.
       float lit=smoothstep(-.12,.35,dot(vec3(o,z),normalize(vec3(-.55,.35,.62))));
-      c=mix(c,vec3(1.5,1.6,1.75)*(1.-.42*dark)*(.75+.25*z)*(.03+.97*lit)+c*.6,in_);
+      // Its dark side is no darker than the sky before it.
+      c+=vec3(1.5,1.6,1.75)*(1.-.42*dark)*(.75+.25*z)*lit*in_;
     }
   }
   c=cirrus(c,d,px);
