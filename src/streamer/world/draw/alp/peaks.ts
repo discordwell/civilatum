@@ -440,13 +440,13 @@ vec3 peaked(vec3 c, vec3 d, float px){
   float billow_=textureLod(marks,vec3(round_*17.+time*.00006,t*3.6+.2,${BLOTS}.),2.5).r*.62+textureLod(marks,vec3(round_*43.-time*.0001,t*9.+.6,${BLOTS}.),2.).g*.38;
   float bank_=smoothstep(-.03,.045,.03+.07*smoothstep(.34,.72,wide_)+.15*(billow_-.5)+.07*(w.b-.45)-t)*smoothstep(1.2,2.6,round_r)*(1.-smoothstep(4.5,9.,round_r));
   puff=mix(puff,alpHollow.rgb*(.86+.3*billow_)+alpCrest.rgb*(.12+.24*billow_+.4*ahead_*ahead_*ahead_*ahead_),bank_/(bank_+climbs+.001));
-  // In the morning it lies in the hollows between two ridges too.
-  float lies_=0.;
+  // In the morning it lies in the hollows between two ridges too, and has the sun there only where the slope has it: in the shade it was brown smoke.
   if(alpDeep.w>.01&&r<7.){
     float sheet_=textureLod(veil,vec2(round_*9.+time*.00003,t*4.+.3),3.).g*.65+textureLod(veil,vec2(round_*23.-time*.00005,t*9.+.7),3.).g*.35;
-    lies_=min(alpDeep.w*1.1,.62)*smoothstep(.34,.9,w.b+.9*(sheet_-.5))*(1.-smoothstep(.2,.62,high+.12*(wide_-.5)))*smoothstep(.55,1.1,r)*(1.-smoothstep(4.5,7.,r));
+    float lies_=min(alpDeep.w*1.1,.62)*smoothstep(.34,.9,w.b+.9*(sheet_-.5))*(1.-smoothstep(.2,.62,high+.12*(wide_-.5)))*smoothstep(.55,1.1,r)*(1.-smoothstep(4.5,7.,r));
+    seen=mix(seen,alpHollow.rgb*(.8+.3*billow_)+alpCrest.rgb*(.05+.3*sun_),lies_);
   }
-  seen=mix(seen,mix(puff,mist,.35),max(max(climbs*.93,bank_*.94),lies_));
+  seen=mix(seen,mix(puff,mist,.35),max(climbs*.93,bank_*.94));
   return mix(c,seen,there);
 }
 `
