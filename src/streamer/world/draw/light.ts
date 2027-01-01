@@ -205,7 +205,7 @@ layout(std140) uniform Air {
   vec4 touch;      // the dark under his cheese: the point of the ground straight below it, and how dark it is there
   vec4 lantern;    // towards the lamp somebody holds for him and his cheese, and for nobody else; and how large that dark is
   vec4 sunray;     // a ray of sun that runs through one of the lights from above: through which one, how far it is, 0 to 1, and which way
-  vec4 again;      // where the last pictures are mixed into this one (steady.ts): how far on its dither and its discs are, 0 to 1; what the steps from point to point are to be taken by, 1 or less; 1 if they are, and a pixel has one sample; and how much finer than its points what is painted may be, as steps of the smaller copies of a picture (0, or less than that)
+  vec4 again;      // where the last pictures are mixed into this one (steady.ts): how far on its dither and its discs are, 0 to 1; what the steps from point to point are to be taken by, 1 or less; 1 and more if they are, and a pixel has one sample, and how many of four pictures it has been since; and how much finer than its points what is painted may be, as steps of the smaller copies of a picture (0, or less than that)
   vec4 cones[${MOST_CONES * 2}]; // light from above, two for each (cones.ts)
   vec4 reads[2];   // the writing that is read now and the one before: the middle, and how far it reaches (reading.ts)
   vec4 beams[${MOST_BEAMS * 2}]; // headlights, two for each car: from where, and how far (0: no more of them); the way they shine, level
@@ -331,7 +331,7 @@ export function air(gl: GL): Air {
       gl.bufferSubData(gl.UNIFORM_BUFFER, 0, d)
     },
     turns(n, finer = 1) {
-      d.set(n === null ? [0, 1, 0, 0] : [(n * 0.61803399) % 1, 1 / Math.max(1, finer), 1, -Math.log2(Math.max(1, finer))], 32 + AGAIN * 4)
+      d.set(n === null ? [0, 1, 0, 0] : [(n * 0.61803399) % 1, 1 / Math.max(1, finer), 1 + (n % 4), -Math.log2(Math.max(1, finer))], 32 + AGAIN * 4)
       gl.bindBuffer(gl.UNIFORM_BUFFER, buffer)
       gl.bufferSubData(gl.UNIFORM_BUFFER, (32 + AGAIN * 4) * 4, d, 32 + AGAIN * 4, 4)
     },

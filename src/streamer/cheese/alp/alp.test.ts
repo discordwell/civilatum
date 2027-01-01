@@ -97,6 +97,27 @@ it('as long as there is nothing outside he waits behind the door, but nobody is 
   expect(rulesOf(s).first?.is).toBe('out')
 })
 
+// A card that has never seen this page stands still a dozen times in its first ten seconds, and those were the ones in which he wakes (2027-01-01).
+it('where pictures come late he sleeps on, but nobody sleeps for ever, and a key wakes him', () => {
+  let now = 0
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => now)
+  const wakes = (late: boolean, key = Infinity): number => {
+    const s = begun(first, 0)
+    let i = 0
+    for (; sleeps(s) && i < 6000; i++) {
+      now += late && i === 20 ? 500 : 1000 / 60
+      ticked(game, first, s, i >= key ? { drive: 1 } : {})
+    }
+    return i / 60
+  }
+  try {
+    const soon = wakes(false), slow = wakes(true)
+    expect([soon > 10, soon < 10.6, slow - soon > 4.5, slow - soon < 6.5, wakes(true, 100) < 1.8]).toEqual([true, true, true, true, true])
+  } finally {
+    clock.mockRestore()
+  }
+})
+
 it('whoever goes on from what was kept of him stands where he stood', () => {
   for (const at of [[13, 22, 78], [-40, 22, 100]] as const) {
     const s = create(w, { seed: 2, ride: 'wheel' })

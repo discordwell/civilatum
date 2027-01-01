@@ -134,7 +134,13 @@ export function* cellar(site: Site): Generator<void, void, void> {
   }
   // The stone behind it, plain, and there from any distance: on a weak machine the far end of the vault is not drawn, and there one had looked out into the meadow; nor is it for the far shadow, and without the house over it the sun
   // had shone through it (a stranger, 2027-01-01).
-  site.draw((s) => skin(s, 30, 6, (u, v) => vault(z0 - 0.5 + (z1 - z0 + 1.4) * v, -0.7)(u), { c: (u, v, p) => mul(inner(u, v, p), 0.8), stuff: LIMEWASH, flip: true }), { seen: 600 })
+  site.draw((s) => {
+    skin(s, 30, 6, (u, v) => vault(z0 - 0.5 + (z1 - z0 + 0.3) * v, -0.7)(u), { c: (u, v, p) => mul(inner(u, v, p), 0.8), stuff: LIMEWASH, flip: true })
+    // Behind the wall with the door the sun lies on it, and one looked out past its end through each crack along the arch: there it is as dark as a crack, and has a ring that closes it.
+    const dark: RGB = [0.012, 0.011, 0.01]
+    skin(s, 30, 1, (u, v) => vault(z1 - 0.2 + 1.1 * v, -0.7)(u), { c: dark, stuff: LIMEWASH, flip: true })
+    skin(s, 30, 1, (u, v) => vault(z1 + 0.9, -0.7 + 1.9 * v)(u), { c: dark, stuff: LIMEWASH, flip: true })
+  }, { seen: 600 })
   // Its arches: they carry the house.
   for (const z of [-31, -13.5, 4, 21.5]) site.draw((s) => {
     for (const [dz, k] of [[-1, 1], [1, -1]] as const) skin(s, 34, 1, (u, v) => { const p = vault(z + dz, v * 1.1)(u); return p }, { c: (_u, _v, p) => mul(GREY, 0.8 + 0.12 * hills(p[1] * 0.8, p[2] + p[0], 87)), stuff: LIMEWASH, flip: k < 0 })

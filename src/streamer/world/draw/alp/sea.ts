@@ -92,7 +92,7 @@ void main(){
   color=vec4(a*.55+b*.3+c*.15,b*.6+c*.4,0.,1.);
 }`
 
-const MARCH = `
+export const MARCH = `
 ${AIR}
 in vec2 uv;
 uniform mat3 rays;
@@ -102,18 +102,28 @@ uniform float steps;
 uniform highp sampler2D last;  // how far off everything was in the picture before this one
 uniform mat3 rays0;            // and how that was seen
 uniform vec4 eye0;             // from where; the nearest there is, or 0: that picture says nothing about this one
-uniform float slack;           // so much of the picture it may have moved since
+uniform float slack;           // so many metres the eye has gone since
 out vec4 color;
 ${LIGHT}
 ${ALP}
 ${MARCHES}
 float ball(float c, float g){ return (1.-g*g)/pow(max(1.+g*g-2.*g*c,1e-3),1.5); }
-/** Whether the pasture covered all of it, here and round about: nobody will see the clouds behind it. */
-bool covered(){
+/**
+ * Whether something covered all of it in the picture before, here and round about: nobody will see the clouds behind it. Looked up where this direction was in that one, and as far round it as whatever stood there can have gone
+ * aside since. Nine points a tenth of the picture apart had all hit a trunk, and between two of them, where one sees through the wood, hung a strip as pale as a cloud (2027-01-01).
+ */
+bool covered(vec3 d){
   if(eye0.w<=0.) return false;
-  for(int i=0;i<9;i++){
-    vec2 q=uv+vec2(i%3-1,i/3-1)*slack;
-    if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) continue;
+  vec3 b=vec3(dot(d,rays0[0])/dot(rays0[0],rays0[0]),dot(d,rays0[1])/dot(rays0[1],rays0[1]),dot(d,rays0[2]));
+  if(b.z<=0.) return false;
+  vec2 was=b.xy/b.z*.5+.5, half_=vec2(length(rays0[0]),length(rays0[1]))*2.;
+  float z0=1.-textureLod(last,clamp(was,0.,1.),0.).r;
+  // (And a little more: a bird, a crown in the wind, he himself go by themselves.)
+  vec2 aside=vec2(.012,.012*half_.x/half_.y)+min(slack*z0/eye0.w/half_,.1);
+  for(int i=0;i<15;i++){
+    vec2 q=was+vec2(float(i%5-2)*.5,i/5-1)*aside;
+    // What was beyond the edge of that picture nobody knows: as he turned a pale strip had come in there with the sky.
+    if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return false;
     float z=1.-textureLod(last,q,0.).r;
     // The sky; or something whose foot stands in the clouds: it takes its colour from them (mist.ts).
     if(z<2e-6||eye0.y+(rays0*vec3(q*2.-1.,1.)).y*eye0.w/z<8.) return false;
@@ -130,7 +140,6 @@ float overAll(vec3 p, float t){
   return y>2.*ALP_SEA.y+5.?y-2.*ALP_SEA.y:y-textureLod(hills,q*ALP_SEA.z,max(log2(t*sizes.z*3./2.34),0.)).r*2.*ALP_SEA.y;
 }
 void main(){
-  if(covered()){ color=vec4(alpHollow.rgb+alpCrest.rgb*.2,0.); return; }
   color=vec4(0.,0.,0.,1.);
   vec3 d=rays*vec3(uv*2.-1.,1.);
   d/=length(d);
@@ -138,6 +147,7 @@ void main(){
   float TOP=ALP_SEA.x+ALP_SEA.y+15.+(alpDrift.z>0.?17.:0.);
   float a=eye.y>TOP?(d.y<-1e-4?(TOP-eye.y)/d.y:d.y<.05?1500.:-1.):0.;
   if(a<0.||d.y>.06&&eye.y>TOP) return;
+  if(covered(d)){ color=vec4(alpHollow.rgb+alpCrest.rgb*.2,0.); return; }
   float b=min(d.y<0.?min((LOW-9.-eye.y)/min(d.y,-1e-5),FAR_):d.y>1e-4?max((TOP-eye.y)/d.y,0.):FAR_,1500.);
   // Not the same start for all of them, or one saw the steps; and not too different, or one saw that.
   float dither=.55+.45*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
@@ -280,7 +290,7 @@ void main(){
   color=vec4(sum,T);
 }`
 
-/** The picture before this one: how far off everything was in it, how it was seen and from where, and how much of a picture it may have moved since. */
+/** The picture before this one: how far off everything was in it, how it was seen and from where, and how many metres the eye has gone since. */
 export interface Before { depth: WebGLTexture | null; rays: readonly number[]; eye: V3; slack: number }
 
 export function sea(gl: GL) {
