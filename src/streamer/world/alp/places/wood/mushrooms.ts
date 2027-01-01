@@ -46,12 +46,13 @@ function wart(s: Sink, on: Frame, r: number, seed: number, bends: number, fine: 
   const rows: readonly (readonly [number, number, RGB])[] = [...(fine ? [[1.34, -0.03 * r, RED], [1.02, 0.05 * r, mul(RED, 0.62) as RGB]] as const : []), [1, 0, [0.62, 0.52, 0.4]], [0.86, 0.36, [0.86, 0.8, 0.68]], [0.5, 0.58, [0.93, 0.89, 0.8]]]
   const at = (i: number, j: number): V3 => { const [out, up] = rows[j]!, a = ((i + 0.3 * dice(seed + (i % cols))) / cols) * 2 * Math.PI, q = edge(i) * out, h = (j >= rows.length - 2 ? up * r * (0.8 + 0.5 * dice(seed + (i % cols) * 5 + j)) : up) - (q * q) / (2 * bends); return add(add(add(on.o, on.x, Math.cos(a) * q), on.z, Math.sin(a) * q), on.y, h) }
   const peak = add(on.o, on.y, r * 0.66), out = (p: V3, j: number): V3 => (fine && j < 2 ? on.y : unit(add(mul(on.y, j > rows.length - 2 ? 1.6 : 0.5), mul(sub(p, on.o), 1 / r))))
-  const put = (p: V3, n: V3, c: RGB): void => s.corner(p[0], p[1], p[2], n[0], n[1], n[2], c, ALP.fungus)
+  const all = rows.map(([, , c], j) => Array.from({ length: cols }, (_, i) => { const p = at(i, j); return { p, n: out(p, j), c } })), top = { p: peak, n: on.y, c: rows.at(-1)![2] }
+  const put = ({ p, n, c }: typeof top): void => s.corner(p[0], p[1], p[2], n[0], n[1], n[2], c, ALP.fungus)
   s.room(cols * rows.length * 6)
   for (let i = 0; i < cols; i++) {
-    for (let j = 0; j + 1 < rows.length; j++) for (const [q, w] of [[i, j], [i + 1, j + 1], [i + 1, j], [i, j], [i, j + 1], [i + 1, j + 1]] as const) { const p = at(q, w); put(p, out(p, w), rows[w]![2]) }
-    const j = rows.length - 1, [a, b] = [at(i, j), at(i + 1, j)]
-    put(a, out(a, j), rows[j]![2]); put(peak, on.y, rows[j]![2]); put(b, out(b, j), rows[j]![2])
+    const k = (i + 1) % cols
+    for (let j = 0; j + 1 < rows.length; j++) for (const q of [all[j]![i]!, all[j + 1]![k]!, all[j]![k]!, all[j]![i]!, all[j + 1]![i]!, all[j + 1]![k]!]) put(q)
+    for (const q of [all.at(-1)![i]!, top, all.at(-1)![k]!]) put(q)
   }
 }
 /** The fly agaric: as high as a mouse on a wheel, `size` 1. */
