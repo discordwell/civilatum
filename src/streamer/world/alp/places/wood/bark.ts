@@ -41,13 +41,15 @@ export function girth(t: Trunk, a: number, h: number): number {
 }
 export const leanAt = (t: Trunk, h: number): V3 => [t.lean[0] * (h / 100), 0, t.lean[1] * (h / 100)]
 
+/** Which side of its bark each shows, and every other one its back of it: of five trunks side by side three had carried the same patch at the same height (an art director, 2027-01-01). `up`: so many metres the scales begin higher, in quarters. */
+export const barkOf = (t: Trunk): { turn: number; back: boolean; up: number } => { const d = (k: number): number => dice(t.x * 1.9 + t.z * 2.3 + k); return { turn: d(1) * 2 * Math.PI, back: d(2) > 0.5, up: Math.round(d(3) * 20) / 4 } }
 /** The trunk itself. `y`: the ground there. */
 export function trunk(s: Sink, t: Trunk, y: number): void {
-  const cols = 60
+  const cols = 60, { turn, back, up } = barkOf(t)
   skin(s, {
     cols, rows: HEIGHTS.filter((h) => h < t.high * 0.8), round: true, stuff: ALP.spruce, flip: true,
-    at: (u, h) => { const a = -u * 2 * Math.PI, r = girth(t, a, h), [lx, , lz] = leanAt(t, h); return [t.x + lx + Math.cos(a) * r, y + h, t.z + lz + Math.sin(a) * r] },
-    paint: (u, h, p, n) => barked(u * ROUND, h + 3, mossy(p, n, h)),
+    at: (u, h) => { const a = -u * 2 * Math.PI - turn, r = girth(t, a, h), [lx, , lz] = leanAt(t, h); return [t.x + lx + Math.cos(a) * r, y + h, t.z + lz + Math.sin(a) * r] },
+    paint: (u, h, p, n) => barked((back ? 1 - u : u) * ROUND, h + 3 + up, mossy(p, n, h)),
   })
 }
 /** So high the ground is where it stands: the lowest of four points round it, for nobody is to see under it. */
@@ -91,7 +93,8 @@ export function roots(s: Sink, t: Trunk, land: (x: number, z: number) => number,
     for (let k = 0; k <= n; k++) {
       const u = k / n
       // Under a path it goes through below: feet have trodden the earth over it.
-      points.push([x, land(x, z) + thick * (0.42 - 1.5 * u ** 3) + 0.28 * thick * Math.sin(u * 9 + seed) * (1 - u) - 1.6 * thick * (1 - rise(0.2, 2.6, road(x, z))), z])
+      // (Lifted where it leaves the trunk: the moss had grown over all of them, and a trunk stood in the ground like a post.)
+      points.push([x, land(x, z) + thick * (0.42 + 0.3 * (1 - u) ** 2 - 1.5 * u ** 3) + 0.28 * thick * Math.sin(u * 9 + seed) * (1 - u) - 1.6 * thick * (1 - rise(0.2, 2.6, road(x, z))), z])
       a += 0.32 * (dice(seed + k) - 0.5) + 0.05 * Math.sin(seed)
       x += Math.cos(a) * step
       z += Math.sin(a) * step

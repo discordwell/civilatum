@@ -190,9 +190,9 @@ export const STANDS: readonly (readonly [x: number, z: number])[] = (Object.keys
 const LOOK: Readonly<Record<Who, Lift>> = { snail: SNAIL, frog: FROG, dormouse: DORMOUSE, hedgehog: HEDGEHOG, marmot: MARMOT }
 
 /** How each of them sits on the hats. `small`: 0.6 of the mouse at the most, from his sole to the top of his helmet, and no wider than from ear to ear; on the ground each is as large as he is. `shows`: so far he looks past the
- * eye, in radians, so that one sees his face, and the snail's house as well. `bows`: how far he leans out when he says hello. (rider.md, 2027-01-01) */
+ * eye, in radians, so that one sees his face, and the snail's house as well; the marmot from the side, or from far off he is a lump on the helmet. `bows`: how far he leans out when he says hello. (rider.md, 2027-01-01) */
 const UP: Readonly<Record<Who, { small: number; shows: number; bows: number }>> = {
-  snail: { small: 0.4, shows: 0.95, bows: 0.45 }, dormouse: { small: 0.44, shows: 0.7, bows: 0 }, frog: { small: 0.55, shows: 0.7, bows: 0.28 }, hedgehog: { small: 0.45, shows: 0.75, bows: 0.35 }, marmot: { small: 0.3, shows: 0.5, bows: 0.45 },
+  snail: { small: 0.4, shows: 0.95, bows: 0.45 }, dormouse: { small: 0.44, shows: 0.7, bows: 0 }, frog: { small: 0.55, shows: 0.7, bows: 0.28 }, hedgehog: { small: 0.45, shows: 0.75, bows: 0.35 }, marmot: { small: 0.345, shows: 1.15, bows: 0.45 },
 }
 /** So far behind the crown of the helmet they sit, in metres: a head's depth behind his face. */
 const BEHIND = 0.44

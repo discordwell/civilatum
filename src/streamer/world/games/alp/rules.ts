@@ -6,6 +6,7 @@ import { facesOn } from '../../ride/pen'
 import { standsStill } from '../../ride/lent'
 import { newWheel } from '../../ride/state'
 import { say } from '../../ride/moments'
+import { wearsLast } from '../../ride/hats'
 import type { Input, State, V3, World } from '../../types'
 import { alpHats } from '../../alp/hats/index'
 import { lightAt } from '../../alp/hours'
@@ -26,7 +27,8 @@ export function begin(s: State, w: World, kept?: unknown): Rules {
   const was = (kept ?? {}) as Kept, bells = (was.bells ?? []).filter((id) => bellsOf(w).some((a) => a.bell.id === id)), old = bells.length > 0 || !!was.at
   // Whoever comes from the island comes with his helmet only: what he wears here he has found here.
   const hats = (was.hats ?? s.found).filter((id) => alpHats.some((h) => h.id === id))
-  Object.assign(s, { hats: [...hats], found: [...hats], sway: hats.map(() => [0, 0]), swayV: hats.map(() => [0, 0]) } satisfies Partial<State>)
+  Object.assign(s, { hats: [...hats], found: [...hats], sway: hats.map(() => [0, 0]), swayV: hats.map(() => [0, 0]), laid: undefined, slung: undefined } satisfies Partial<State>)
+  if (w.map.wears) wearsLast(s, w.map.wears)
   bringAll(w, s, was.home ?? [])
   const r: Rules = {
     // Whoever has had the great bell already wakes up in the morning.
