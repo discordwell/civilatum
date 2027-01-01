@@ -3,6 +3,7 @@ import { hills } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { sheet } from '../../grown'
 import { leans } from '../../foot'
+import { ALP } from '../../stuff'
 import { stone } from '../hut/timber'
 import { BEDS, besideRun, from, G, ground, level, on, path, PATH } from './lay'
 import { leaf, stalk } from './leaves'
@@ -57,7 +58,11 @@ const fallen = (n: number): Prop => {
   return { id: `garden.fallen ${n}`, draw: (s) => draw(s, false), far: (s) => draw(s, true), plain: 26, seen: 60 }
 }
 const FALLEN = [0, 1, 2, 3].map(fallen)
-const PEBBLE = [0, 1, 2].map((n): Prop => ({ id: `garden.pebble ${n}`, seen: 90, draw: (s) => stone(s, turned([0, 0.09, 0], n), [0.42, 0.24, 0.32], mix3([0.5, 0.49, 0.47], [0.56, 0.5, 0.42], n / 2), n + 60, { fine: 9, flat: 6 }) }))
+const PEBBLE = [0, 1, 2].map((n): Prop => {
+  // (Of nine corners and six breaks it had been a slab of paper: ../alp/lying.ts.)
+  const draw = (fine: number) => (s: Sink): void => stone(s, turned([0, 0.09, 0], n), [0.42, 0.24, 0.32], mix3([0.5, 0.49, 0.47], [0.56, 0.5, 0.42], n / 2), n + 60, { stuff: ALP.cobble, fine, flat: 3 })
+  return { id: `garden.pebble ${n}`, seen: 90, plain: 20, draw: draw(24), far: draw(12) }
+})
 
 export function* litter(site: Site): Generator<void, void, void> {
   const lie = (p: Prop, s: number, t: number, size: number, up = 0, y = ground(s, t)): void => { const [x, z] = on(s, t), yaw = site.dice() * 6.28; site.put(p, x, z, { y: y + up, abs: true, yaw, size, tilt: p.id.startsWith('garden.clods') ? leans((a, b) => ground(...from(a, b)), x, z, yaw, 1.3 * size) : undefined }) }

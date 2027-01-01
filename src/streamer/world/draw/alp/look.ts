@@ -18,6 +18,7 @@ const ROWS: Readonly<Record<AlpStuff, Row>> = {
   shingle: ['beam', 0.8, 'fibre', 1, 'down', 1, 0.9, [0.12, 14, 0.12, 0.02]],
   bark: ['bark', 1, 'grit', 1.2, 'along', 0.9, 0.8, [0.032, 11, 0.17, 0.045]],
   rock: ['rock', 1, 'grit', 1, 'round', 1, 0.9, [0.09, 11, 0.06, 0]],
+  cobble: ['rock', 1, 'grit', 1, 'round', 1, 0.9, [0.09, 11, 0.06, 0]],
   wall: ['wall', 2, 'grit', 1, 'down', 1, 0.8, [0.07, 10, 0.06, 0]],
   flag: ['rock', 1.5, 'grit', 1.2, 'round', 0.42, 0.5, [0.24, 18, 0.05, 0]],
   soil: ['soil', 1, 'grit', 1, 'round', 1, 1, [0.03, 8, 0.1, 0]],
@@ -120,6 +121,9 @@ ${vec4s('ROWF', (r) => r[7])}
 void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, float far, inout vec3 n, inout vec3 c, inout vec4 how, inout float open_, inout float beam_, inout vec3 gleam){
   // Somebody has set the stones of this wall one by one: then each is one stone, and no piece of a pattern.
   if(MAY_STONE&&k==A_WALL&&on.w<0.&&max(on.z,-on.w)<11.&&min(on.z,-on.w)<4.5) k=A_ROCK;
+  // (A small one that lies about is that too, and dries: below.)
+  bool loose_=MAY_STONE&&k==A_COBBLE;
+  if(loose_) k=A_ROCK;
   int row=k-${FIRST};
   vec4 A=ROWA[row], B=ROWB[row];
   how=ROWF[row];
@@ -186,6 +190,8 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
       foot_=mix(max(over_,0.),9.,max(smoothstep(.6,.94,out_),1.-smoothstep(-1.2,-.4,over_)));
     }
   }
+  // A stone as large as his head is dry a thumb's breadth over the earth.
+  if(loose_) foot_=foot_*5.+.25;
   // What the rain has thrown up from the ground sits a hand high on everything that stands there.
   float splash=smoothstep(.1,.75,exp(-foot_*1.5)*(.75+.9*(mid.r-.3)+.4*(mid.g-.5)));
   float damp=exp(-foot_*.9)*(1.-.5*sunny), north=(1.-sunny)*(1.-dry_), up_=max(N0.y,0.);

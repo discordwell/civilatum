@@ -126,11 +126,11 @@ ${FLAGS ? `  }else if(id==5.){
     float same_=.3*(mid.b-.5)+.6*(mid.r-.5)+.3*(big.b-.5)-.34*(min(t.b,.8)-.42)+.1*side-.2*ridge+.1*furrow;
     vec2 broke_=smoothstep(vec2(.49),vec2(.68),vec2(dot(small_,vec3(.45,.4,.15)),dot(sunward_,vec3(.45,.4,.15)))+same_);
     float dust_=(1.-smoothstep(-.2,.12,low_))*(.6+.4*trodden_)*(1.-.78*broke_.x), lip_=(broke_.x-broke_.y)*near_;
-    // (Those of the larger look are chosen by where they lie and not by their number, for from afar a number is noise: so there are stones in the path as far as one sees it.)
     // Not every stone the tile has lies there: many along the sides and where it has broken, few where feet go, or the path is dotted like a dress.
+    // What is painted is gravel, and as dusty as the earth: whatever is large enough to be a stone is one (alp/places/alp/lying.ts). As pale ovals half a metre long they had been stickers on the way, and shone in the shade (an art director, 2027-01-01).
     vec3 who=whoIs(vec2(floor(t.b*200.),floor(q.x/4.5)+7.*floor(q.y/4.5)));
     float two_=fract(u.b*91.);
-    float stone_=step(.8,t.b)*step(who.z,.05+.2*smoothstep(.5,.7,small_.g*.55+mid.g*.45)+.25*broke_.x+.5*side), gravel2_=grit_?step(.8,u.b)*step(two_,1.5*rim-.65):smoothstep(.62,.8,u.b)*smoothstep(.4,.54,mid.g*.5+mid.b*.3+big.b*.2+.1*broke_.x), rough_=mix(1.,.45,dust_);
+    float stone_=step(.8,t.b)*step(who.z,.02+.16*smoothstep(.52,.7,small_.g*.55+mid.g*.45)+.2*broke_.x+.45*side), gravel2_=grit_?step(.8,u.b)*step(two_,1.5*rim-.65):0., rough_=mix(1.,.45,dust_), crumbs1_=t.b<.8?t.b:.5, crumbs2_=u.b<.8||grit_?min(u.b,.8):.5;
     // Out of a bank as steep as a roof they have fallen, all but a few: seen from the side they stood in it edge to edge, a wall of mosaic (an art director, 2027-01-01).
     float bank_=1.-smoothstep(.8,.93,N0.y);
     stone_*=step(who.y,1.-.82*bank_); gravel2_*=1.-.9*bank_;
@@ -138,11 +138,11 @@ ${FLAGS ? `  }else if(id==5.){
     // Three sizes: where it is paler and where warmer, a step or two across; crust and crumbs; and the grain.
     vec3 wide_=mix(vec3(.9,.93,.97),vec3(1.04,1.,.94),smoothstep(.4,.6,mid.r+.35*(mid.b-.5)+.2*(big.b-.5)));
     vec3 dry=c*vec3(1.06,1.13,1.2)+.02, wet2=c*vec3(.68,.63,.57), crumbs_=c*mix(vec3(.86,.88,.9),vec3(.76,.71,.66),side);
-    vec3 col=mix(crumbs_,dry*wide_,dust_)*(1.+(1.15*(min(t.b,.8)-.42)+.6*(min(u.b,.8)-.42))*mix(1.,.5,dust_))*(1.+1.05*fine);
+    vec3 col=mix(crumbs_,dry*wide_,dust_)*(1.+(1.15*(crumbs1_-.42)+.6*(crumbs2_-.42))*mix(1.,.5,dust_))*(1.+1.05*fine);
     col=mix(col,wet2*(.8+.6*min(t.b,.8)),damp_);
-    // As light as the earth round them, or from afar they are holes in it.
+    // As light as the earth round them, or from afar they are holes in it, and near by stickers on it: what one sees of them is how they stand out of it.
     vec3 kinds_=mix(vec3(.5,.47,.43),vec3(.7,.64,.56),who.x);
-    col=mix(col,mix(kinds_,dry,.4)*(1.+.8*fine)*(.86+.24*smoothstep(.6,.95,t.a))*mix(1.,.62,damp_),stone_);
+    col=mix(col,mix(kinds_*.7,col,.8)*(1.+.8*fine)*(.78+.3*smoothstep(.6,.95,t.a)),stone_);
     col=mix(col,mix(vec3(.49,.46,.42),vec3(.74,.69,.6),fract(two_*7.))*(1.+.8*fine)*(.8+.3*smoothstep(.5,.95,u.a))*mix(1.,.8,damp_),gravel2_*(1.-stone_));
     c=col*(1.+.08*ridge-.1*furrow)*(1.-.24*max(lip_,0.)+.16*max(-lip_,0.));
     open_*=mix(.55,1.,smoothstep(.25,.6,t.a+.1*dust_));

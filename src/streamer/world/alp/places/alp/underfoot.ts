@@ -120,7 +120,8 @@ export function gutter(site: Site, s0: number, slant: number, n: number): void {
   const across = (e: number): number => (e < 0.5 ? 0.06 + (LIP - 0.06) * (e / 0.5) ** 2.4 : e < 0.7 ? LIP : LIP - 0.36 * ((e - 0.7) / 0.3) ** 1.4)
   const at = (q: number, v: number, h: number): V3 => {
     const t = Math.min(5.999, v * 6), i = Math.floor(t), k = t - i, o = mix3(points[i]!.at, points[i + 1]!.at, k), yaw = points[i]!.yaw
-    return [o[0] + Math.cos(yaw) * q * wide, o[1] + h, o[2] - Math.sin(yaw) * q * wide]
+    // Beside the path both of its ends go into the bank: cut off in the open, its two lips had lain in the grass like slips of paper (2027-01-01).
+    return [o[0] + Math.cos(yaw) * q * wide, o[1] + h - 0.45 * rise(0.72, 0.96, Math.abs(v * 2 - 1)), o[2] - Math.sin(yaw) * q * wide]
   }
   site.draw((s) => net(s, 20, 24, (u, v) => { const q = u * 2 - 1; return at(q * (1 + 0.05 * hills(v * 7, q, n)), v, across(Math.abs(q)) + 0.025 * hills(v * 30, u * 5, n)) }, { stuff: ALP.beam, colour: (u, v) => { const e = Math.abs(u * 2 - 1); return e < 0.46 ? WET : e < 0.74 ? mix3(GREY, BARK, 0.35 + 0.3 * hills(v * 9, e, n + 3)) : BARK } }), { solid: true, floor: 'wood', seen: 120 })
   // And what runs in it.
@@ -128,7 +129,7 @@ export function gutter(site: Site, s0: number, slant: number, n: number): void {
 }
 /** Where each of them lies, in metres along the round. */
 const AT = { upper: mark(-224, -151) - 1.2, lower: mark(-238, -46) - 1.8, log: mark(-243, -10) - 1.8, first: mark(-244, 61) - 1.6, second: mark(-214, 134) - 1.4, ditch: mark(...DITCH), gutter: 521 } as const
-/** From where to where something lies across the whole of it: there no pebble comes up through it (stones.ts, `grit`). */
+/** From where to where something lies across the whole of it: there nothing else lies (lying.ts, `freeIn`). */
 export const LAID: readonly (readonly [from: number, to: number])[] = [[AT.upper - 4.8, AT.upper + 1.7], [AT.lower - 5.2, AT.lower + 1.7], [AT.log - 5.7, AT.log + 1.2], [AT.first - 0.9, AT.first + 0.9], [AT.second - 0.9, AT.second + 0.9], [AT.ditch - 7.9, AT.ditch + 7.9], [AT.gutter - 2.6, AT.gutter + 2.6]]
 export function underfoot(site: Site): void {
   // Down from the wood to the hens: rock, rock, log, root, root, and none in a bend. Their edges stand where the path itself falls away (ways.ts, `lip`), and what is round a step before that: whoever comes up shall have the slope behind him when he meets it.

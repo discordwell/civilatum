@@ -1,13 +1,13 @@
 import type { Place } from '../../../types'
 import { BETWEEN } from '../../flora/between'
-import { ROUND } from '../../ways'
 import { between as fenced, fence } from './fences'
 import { finches } from './finches'
 import { forest } from './forest'
 import { gate, spring, stile } from './made'
 import { mark, on } from './on'
 import { puddle, PUDDLES } from './puddle'
-import { grit, rim, stones } from './stones'
+import { freeIn, lay, lying } from './lying'
+import { greatStones, stones } from './stones'
 import { gully, gutter, LAID, underfoot } from './underfoot'
 import { GAP_AT, holeAt, wall } from './wall'
 import { weasel } from './weasel'
@@ -41,9 +41,7 @@ export const between: Place = {
     stile(site, on(site, 1484), 9.8)
     stones(site)
     yield
-    rim(site)
-    yield
-    grit(site, ROUND.long, LAID)
+    lay(site, yield* lying(freeIn(site, (x, z) => site.road(x, z) < 0.5 && LAID.some(([from, to]) => { const s = mark(x, z); return s > from && s < to })), site.road, greatStones(site)))
     yield
     finches(site, 'alp.finches', wild(site).seats)
     yield
