@@ -91,3 +91,12 @@ it('a tap away from the edge does not take him over it', () => {
   }
   expect(near).toBeGreaterThan(0)
 })
+// He had stood before the closed car of the cableway for as long as somebody held W: it stops him, and what stops him he waits for (an agent, 2027-01-01).
+it('what does not open he leaves after a while', () => {
+  const { at, yaw } = w.spots['rocks.view']!, s = begins(at[0], at[2], yaw)
+  goes(s, { drive: 1 }, 60 * 36)
+  const there = s.ride.at
+  expect(s.ride.v).toBeLessThan(0.3)
+  goes(s, { drive: 1 }, 60 * 24)
+  expect(flat(s.ride.at, there)).toBeGreaterThan(15)
+})
