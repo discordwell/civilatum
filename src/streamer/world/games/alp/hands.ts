@@ -12,7 +12,6 @@ import { onUp, upTo } from './ups'
 
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 
-/** What he is about, and where that is; `to` from where one goes straight at it. */
 /** Where he has to be to ring it: on what is right under it, or where one rings it from. */
 export function stand(w: World, s: State, b: Bell): V3 {
   const by = b.by?.(s), o = middleOf(s, b)
@@ -22,6 +21,7 @@ export function stand(w: World, s: State, b: Bell): V3 {
   for (const r of [0, 1, 2]) for (let k = 0; k < (r ? 8 : 1); k++) { const p = under(r, (k * Math.PI) / 4); if (o[1] - p[1] < 8) return p }
   return [o[0], o[1] - 3, o[2]]
 }
+/** What he is about, and where that is; `to` from where one goes straight at it. */
 export interface Aim { what: 'bell' | 'guest' | 'home' | 'wire' | 'great' | 'back' | 'yard'; id: string; at: V3; to?: V3 }
 /** `leaves`: bells he has given up for now. */
 export function aims(r: Rules, s: State, w: World, leaves: ReadonlySet<string> = new Set()): Aim | null {
