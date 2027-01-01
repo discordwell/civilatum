@@ -174,7 +174,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** All that stands still, for one matrix; and crowds, if they are wanted. `what` it is for. */
-  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil' | 'part'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs' } = {}) {
+  /** `soft`: what goes thin is there in some of a pixel's samples and not in others, from now on, or nothing is. */
+  const soft = (on: boolean): void => { if (on) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); else gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE) }
+  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass; thin?: Programs['thin'] }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil' | 'part'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs'; /** What goes thin does so sample by sample. */ thins?: boolean } = {}) {
     const map = k.map!
     if (piece) eye = piece.eye
     const begin = (p: Pass) => {
@@ -183,16 +185,20 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.uniformMatrix4fv(p.at('vp'), false, vp)
       dress(p)
     }
-    const dark = what.includes('shadow'), { part, only } = how, last = !part || part.i === part.of - 1
+    const dark = what.includes('shadow'), { part, only, thins } = how, last = !part || part.i === part.of - 1, { thin } = set
+    // On the alp only what can be thin is asked for each of its samples, and the card paints the rest without looking at what lies behind it.
+    const firm = (on = true): void => { if (thins) soft(!on || !thin) }
+    firm()
     if (only !== 'stirs') {
       begin(set.still)
       how.veil?.(false)
-      map.blocks.draw(set.still, see, eye, much, cost, { dark, gone, part })
+      map.blocks.draw(set.still, see, eye, much, cost, { dark, gone, part, thin: thin ? () => (begin(thin.still), firm(false), thin.still) : undefined })
+      firm()
     }
     begin(set.copy)
-    const frames = (tex: WebGLTexture | null) => {
+    const frames = (tex: WebGLTexture | null, p = set.copy) => {
       bindTexture(gl, 9, tex)
-      set.copy.int('frames', 9)
+      p.int('frames', 9)
     }
     // What can be knocked over comes with the last part of what stands for good, or by itself.
     for (const c of [...(only === 'stirs' ? [] : [map.copies]), ...(only === 'stays' || !last ? [] : [map.loose])]) {
@@ -201,16 +207,27 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       c.draw(set.copy, see, eye, much, cost, { ...how, dark, above: what === 'from above', part: stays ? part : undefined, once: stays && much.leaner ? () => (begin(set.still), how.veil?.(false), set.still) : undefined, begun: () => {
         begin(set.copy)
         frames(c.frames())
-      } })
+      }, thin: thin ? () => (begin(thin.copy), frames(c.frames(), thin.copy), firm(false), thin.copy) : undefined })
+      if (thin && thins) {
+        firm()
+        begin(set.copy)
+      }
     }
-    if (crowds) map.crowds.draw(set.copy, see, eye, much, cost, { ...how, dark }, frames)
+    if (crowds) {
+      const p = thin?.copy ?? set.copy
+      if (thin) begin(p)
+      firm(false)
+      map.crowds.draw(p, see, eye, much, cost, { ...how, dark }, (tex) => frames(tex, p))
+    }
     was(what)
     if (only === 'stirs') return
     // A tree of the alp: its wood and its leaves. It is as large as a house: he is seen through it. For the light from above it is not there, for a crown is no roof: what stood under it had been black.
     how.veil?.(false)
+    firm(false)
     if (what !== 'from above') map.crown.draw(dark ? 'dark' : what === 'cover of the grass' ? 'low' : 'look', begin, see, eye, much, what === 'what stands', cost, part)
     was(`${what}: tree`)
     if (!set.land || !last) return
+    firm()
     how.veil?.(false)
     begin(set.land)
     map.ground.bind(set.land, 4)
@@ -272,15 +289,15 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     veil(false)
     if (k.live.some()) {
       begin(set.live)
-      if (samples && !old) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
+      if (samples && !old) soft(true)
       k.live.seen(planes(view.vp), view.at, TINY.seen * much.plain, cost)
       k.skin.show(set.skin, begin, false, view, height, cost)
       k.troupe.show(set.toy, begin, false, cost, { everybody: screen === k.small, veil })
       was('what moves')
     }
     // What goes thin before him is there in some of a pixel's samples and not in others; and so is the glass of a window.
-    if (samples && !old) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
-    standing('what stands', k, set, view.vp, view.at, much, true, dress, undefined, undefined, { goes: screen === k.screen ? goes : undefined, veil })
+    if (samples && !old) soft(true)
+    standing('what stands', k, set, view.vp, view.at, much, true, dress, undefined, undefined, { goes: screen === k.screen ? goes : undefined, veil, thins: samples > 0 && !old })
     gl.stencilMask(0xff)
     gl.disable(gl.STENCIL_TEST)
     // And every piece the arrow has in its hand, with whatever lives on it.
@@ -291,7 +308,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       k.live.seen(p.see, p.eye, TINY.seen, cost)
       k.troupe.show(set.toy, (q) => begin(q, p.n), false, cost, { everybody: true })
     }
-    gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
+    soft(false)
     const { ground } = k.map!, below = drowned(k.map!.w, s, view.at)
     // In the black room there is no sea, and no grass: they are a mile below it.
     const sea = (): void => {
