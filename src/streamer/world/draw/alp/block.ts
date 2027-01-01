@@ -3,7 +3,7 @@ import type { RGB, V3 } from '../../types'
 import { edge } from '../../alp/height'
 import { airAt, SUNS, sunsAt, type AlpAir } from '../../alp/hours'
 import { EDGE, fair, gone, nearSun, passing, planeOf } from '../../alp/passes'
-import type { GL } from '../gpu'
+import { floats, type GL } from '../gpu'
 import { skyAt } from './scatter'
 
 /** Where the block is bound: `Air` is 0, `Cuts` 1 (gpu.ts). */
@@ -107,8 +107,10 @@ export function table({ airy, bright, tint, full, belt }: Pick<AlpAir, 'airy' | 
   return out
 }
 
+/** Where the card cannot draw the clouds (heaps.ts) none goes before the sun either. */
+const NONE = { ...passing(0, 0), there: 0, deep: 0 }
 export function alpAir(gl: GL) {
-  const buffer = gl.createBuffer(), d = new Float32Array(FLOATS)
+  const can = floats(gl), buffer = gl.createBuffer(), d = new Float32Array(FLOATS)
   gl.bindBuffer(gl.UNIFORM_BUFFER, buffer)
   gl.bufferData(gl.UNIFORM_BUFFER, d.byteLength, gl.DYNAMIC_DRAW)
   // Seen from the middle: the point where the ground has gone, along each of so many ways.
@@ -141,11 +143,11 @@ export function alpAir(gl: GL) {
       d[(o + 9 + RIMS / 4) * 4] = (seconds * SEA.wind[0]) % (SEA.tile * 8)
       d[(o + 9 + RIMS / 4) * 4 + 1] = (seconds * SEA.wind[1]) % (SEA.tile * 8)
       d[(o + 9 + RIMS / 4) * 4 + 3] = seen
-      const pass = passing(at, seconds), last = o + 10 + RIMS / 4
+      const pass = can ? passing(at, seconds) : NONE, last = o + 10 + RIMS / 4
       d.set(planeOf(pass), last * 4)
       put(last + 1, [pass.deep, pass.long, pass.seed], gone(pass, eye))
       put(last + 2, airAt(at).heap, 0)
-      put(last + 3, [seconds * WANDER[0], seconds * WANDER[1], fair(at)], nearSun(pass, eye))
+      put(last + 3, [seconds * WANDER[0], seconds * WANDER[1], can ? fair(at) : 0], nearSun(pass, eye))
       gl.bindBufferBase(gl.UNIFORM_BUFFER, SLOT, buffer)
       gl.bufferSubData(gl.UNIFORM_BUFFER, 0, d)
     },

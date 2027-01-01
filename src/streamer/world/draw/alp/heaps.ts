@@ -9,6 +9,8 @@ import { bindTexture, floats, FULL, openTexture, pass, whole, type GL, type Pass
 
 /** Points of a tile, tiles in a row and rows; and of the block of space a body stands in. */
 const W = 512, H = 336, COLS = 5, ROWS = 5, BX = 64, BY = 40, BZ = 32
+/** Pieces of a tile made in a second: nine clouds want a new one each every eight seconds, and a tile has 24. */
+const PIECES = 72
 /** What a tile shows, in sizes of its cloud: to each side, below its foot, above it; and how deep the block is, to each side. */
 export const TILE = { side: 1.2, foot: 0.2, top: 1.4, deep: 0.8 } as const
 
@@ -86,11 +88,15 @@ void main(){
     float by=.02+.02*smoothstep(.05,.2,m), none;
     // What is right before it, towards the sun: each lump throws a shadow on the next.
     float near_=max(into_(p+sun*.035,none),0.)*.5+max(into_(p+sun*.09,none),0.)*.7;
-    float way=(thick+near_*2.1)*how.w;
+    // (What is torn lets the light in everywhere: its rags had stayed in the shade of the cloud they were.)
+    float way=(thick*(1.-.85*min(how.x*1.4,1.))+near_*2.1)*how.w;
+    // And each lump hides some of the heaven from what lies under it: so it has a form also where the sun stands straight before it or behind.
+    float over_=max(into_(p+vec3(0.,.075,0.)-d*.03,none),0.);
     float gone=1.-exp(-smoothstep(-.01,.035,m)*how.w*27.*by);
-    one+=T*gone*exp(-way*9.); many+=T*gone*exp(-way*2.9);
+    float crease=smoothstep(.0,.085,over_);
+    one+=T*gone*exp(-way*9.)*(1.-.5*crease); many+=T*gone*exp(-way*2.9)*(1.-.35*crease);
     // Open to the sky above, and the less the deeper in a fold: a lump is lighter than the seam beside it.
-    open_+=T*gone*clamp(.06+.84*smoothstep(-.05,.85,p.y)+1.7*(.06-m),.0,1.);
+    open_+=T*gone*clamp(.1+.95*smoothstep(-.05,.85,p.y)+1.4*(.06-m),.0,1.)*(1.-.72*crease);
     T*=1.-gone;
     t+=by;
   }
@@ -124,10 +130,15 @@ vec3 heaped(vec3 c, vec3 d){
     if(m.a<=.002) continue;
     vec3 sky_=alpSky(normalize(vec3(d.x,max(d.y,.03)*.5+.02,d.z)));
     // Its belly is blue: what the heaven gives it, and from below a little of the white it floats over.
-    vec3 lit=alpHeap.rgb*(once*m.r*.5+often*m.g*.22)+(alpHollow.rgb*.55+sky_*.45)*m.b+(alpHollow.rgb*vec3(.34,.4,.5)+alpCrest.rgb*.018)*(m.a-m.b*.6);
+    // Right before the sun the rim burns most where the sun is nearest, and is nothing but a seam on the other side.
+    vec2 by_=q*vec2(2.4*e.x,1.6)*a.w-vec2(1.2*e.x,.2)*a.w-vec2(dot(discNight.xyz,r),dot(discNight.xyz,u));
+    float burns=mix(1.,.3+1.25*exp(-dot(by_,by_)/(a.w*a.w)*1.5),smoothstep(.9,.985,dot(a.xyz,discNight.xyz)));
+    // In the evening the shadow of the earth climbs up them, as it does on the peaks (peaks.ts).
+    float far_=12.+30.*b.w, sun_=alpPeak.w>0.?smoothstep(-.3,1.1,d.y/max(length(d.xz),.05)*far_-alpPeak.w*(18.+far_)):1.;
+    vec3 lit=alpHeap.rgb*sun_*(once*m.r*.5*burns+often*m.g*.22)+(alpHollow.rgb*.55+sky_*.45)*m.b+(alpHollow.rgb*vec3(.34,.4,.5)+alpCrest.rgb*.018)*(m.a-m.b*.6);
     lit=mix(lit,sky_*m.a,b.w);
     // Lightning in it: the light comes from deep inside, out of one of its heads.
-    if(e.w>0.){ vec2 o=(q-vec2(.56,.5))*vec2(2.1,1.7); lit+=vec3(.42,.46,.72)*e.w*(m.g*.55+m.b*.8+.1*m.a)*exp(-dot(o,o)*2.6); }
+    if(e.w>0.){ vec2 o=(q-vec2(.5+.1*sin(b.x*5.),.42))*vec2(2.1,1.5); lit+=vec3(.5,.55,.85)*e.w*(max(m.a-m.b,0.)*1.1+.12*m.a)*exp(-dot(o,o)*9.); }
     // In the evening they go out from the foot up.
     float there=e.y*(e.z>0.?smoothstep(e.z*1.5-.5,e.z*1.5,q.y+.14*sin(q.x*17.+b.x*3.)*sin(q.y*23.)+.1*m.a):1.);
     c=c*(1.-m.a*there)+lit*there;
@@ -147,21 +158,53 @@ vec3 shafts_sun(vec3 c, vec3 d){
   float l=length(q), a=atan(q.x,-q.y);
   float bands=textureLod(veil,vec2(a*.27+time*.0005,.27),3.6).g*.65+textureLod(veil,vec2(a*.7-time*.0008,.71),3.2).g*.35;
   float k=smoothstep(.4,.72,bands)*(1.-smoothstep(.5,1.25,abs(a)))*smoothstep(.05,.14,l)*exp(-l*2.4);
-  return c+alpFlare.rgb*much*k*.16*alpPeakSky.w*exp(-max(d.y,0.)*3.);
+  return c+alpFlare.rgb*much*k*.34*alpPeakSky.w*exp(-max(d.y,0.)*3.);
 }
 `
+
+/** A tile that is to be made: of which cloud, the how manieth of its shapes, where, and in which light. */
+export interface Job { key: string; c: Cloud; age: number; tile: number; sun: V3 }
+/**
+ * Which tile is whose: bookkeeping alone, that needs no card. Nobody loses the tile he is shown with before there is another for him: when the sun had turned by ten degrees they had all been thrown away at once, and for a second every evening
+ * there was no cloud in the sky (2027-01-01).
+ */
+export function tiles(many: number) {
+  const lies = new Map<string, { tile: number; sun: V3 }>(), free = [...Array(many).keys()], name = (c: Cloud, n: number): string => `${c.id}/${n}`
+  /** How well the light it was made in is still the light there is: 1, the same. */
+  const fits = (key: string, [x, y, z]: V3): number => { const l = lies.get(key); return l ? l.sun[0] * x + l.sun[1] * y + l.sun[2] * z : -2 }
+  return {
+    /** Whether anybody still asks for that one. */
+    asked: (clouds: readonly Cloud[], key: string): boolean => clouds.some((c) => [0, 1, 2].some((n) => name(c, c.step + n) === key)),
+    /** What comes next, if anything: what is missing now, then what somebody will want soonest, then what the light has left behind. `whole`: whoever asks wants this very picture as it has to be, and nothing for later. */
+    next(clouds: readonly Cloud[], sun: V3, whole: boolean): Job | null {
+      const asked = new Set(clouds.flatMap((c) => [0, 1, 2].map((n) => name(c, c.step + n))))
+      for (const [key, { tile }] of lies) if (!asked.has(key)) { lies.delete(key); free.push(tile) }
+      const all = clouds.flatMap((c) => [0, 1].map((n) => ({ c, age: c.step + n }))), soon = [...clouds].sort((a, b) => b.over - a.over).map((c) => ({ c, age: c.step + 2 }))
+      const old = (than: number) => (j: { c: Cloud; age: number }): boolean => fits(name(j.c, j.age), sun) < than
+      const j = whole ? all.find(old(0.985)) : all.find(old(-1)) ?? soon.find(old(-1)) ?? all.find(old(0.94)), tile = j && free.pop()
+      return j && tile !== undefined ? { ...j, key: name(j.c, j.age), tile, sun } : null
+    },
+    done({ key, tile, sun }: Job): void {
+      const was = lies.get(key)
+      if (was) free.push(was.tile)
+      lies.set(key, { tile, sun })
+    },
+    drops(job: Job): void { free.push(job.tile) },
+    /** The two between which a cloud is now; one of them may still be missing. */
+    of: (c: Cloud): readonly [number | undefined, number | undefined] => [lies.get(name(c, c.step))?.tile, lies.get(name(c, c.step + 1))?.tile],
+  }
+}
 
 export function heaps(gl: GL) {
   const can = floats(gl)
   let sheet: WebGLTexture | null = null, blocks: [WebGLTexture, WebGLTexture] | null = null, frame: WebGLFramebuffer | null = null
   let of: { body: Pass; shade: Pass; looks: Pass } | null = null
-  /** What lies in which tile, and which is being made: that work, and for whom it is. */
-  const lies = new Map<string, { tile: number; sun: V3 }>(), free: number[] = []
-  let work: { key: string; tile: number; go: Generator<void, void, void> } | null = null
+  let whose = tiles(COLS * ROWS)
+  /** The one that is being made. */
+  let work: { job: Job; go: Generator<void, void, void> } | null = null
   const told = new Float32Array(MOST_CLOUDS * 12)
-  const empty = (tex: WebGLTexture, t: number): void => {
+  const smooth = (t: number): void => {
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(t, k, v)
-    void tex
   }
   const plain = (w: number, h: number): void => {
     gl.viewport(0, 0, w, h)
@@ -221,8 +264,9 @@ export function heaps(gl: GL) {
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
   }
-  /** How much of each is there yet: one whose tiles have only now been made comes softly. */
-  const there = new Map<string, number>()
+  /** How much of each is there yet, and how far it has gone over from its one shape to the next: one whose tiles have only now been made comes softly, and one whose second tile is late does not jump. */
+  const there = new Map<string, { much: number; step: number; over: number }>()
+  let was = 0
   const me = {
     *load(): Generator<unknown, void, void> {
       if (sheet || !can) return
@@ -230,51 +274,45 @@ export function heaps(gl: GL) {
       sheet = gl.createTexture()!
       openTexture(gl, sheet)
       gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, W * COLS, H * ROWS)
-      empty(sheet, gl.TEXTURE_2D)
+      smooth(gl.TEXTURE_2D)
       blocks = [0, 1].map(() => {
         const tex = gl.createTexture()!
         openTexture(gl, tex, gl.TEXTURE_3D)
         gl.texStorage3D(gl.TEXTURE_3D, 1, gl.RG16F, BX, BY, BZ)
-        empty(tex, gl.TEXTURE_3D)
+        smooth(gl.TEXTURE_3D)
         return tex
       }) as [WebGLTexture, WebGLTexture]
       frame = gl.createFramebuffer()
-      for (let i = 0; i < COLS * ROWS; i++) free.push(i)
     },
     /** What the heaven has at that hour and second. `whole`: whoever asks wants this very picture, with all there is in it; else a piece or two of a tile are made in each. `sun`: towards what lights them. */
     look(at: number, seconds: number, eye: V3, fleece: WebGLTexture | null, sun: V3, whole: boolean): void {
-      const clouds = cloudsAt(at, seconds, eye)
-      me.show(clouds, fleece, sun, whole ? Infinity : clouds.every((c) => lies.has(`${c.id}/${c.step}`) && lies.has(`${c.id}/${c.step + 1}`)) ? 1 : 4)
+      me.show(cloudsAt(at, seconds, eye), fleece, sun, whole, seconds)
     },
-    /** The same for these. `steps`: so many pieces. */
-    show(clouds: readonly Cloud[], fleece: WebGLTexture | null, sun: V3, steps: number): void {
+    /** The same for these. */
+    show(clouds: readonly Cloud[], fleece: WebGLTexture | null, sun: V3, whole: boolean, seconds: number): void {
       told.fill(0)
       if (!sheet || !fleece) return
-      const wants: { key: string; c: Cloud; age: number }[] = []
-      for (const c of clouds) for (const n of [c.step, c.step + 1, c.step + 2]) wants.push({ key: `${c.id}/${n}`, c, age: n })
-      const asked = new Set(wants.map((w) => w.key))
-      for (const [key, { tile, sun: [x, y, z] }] of lies) if (!asked.has(key) || x * sun[0] + y * sun[1] + z * sun[2] < 0.985) { lies.delete(key); free.push(tile) }
-      if (work && !asked.has(work.key)) { free.push(work.tile); work = null }
-      // First what is to be seen now, then what comes next.
-      const now = wants.filter((w) => w.age < w.c.step + 2), next = wants.filter((w) => w.age === w.c.step + 2)
-      for (let left = steps; left > 0; left--) {
+      const since = Math.min(0.1, Math.max(0, seconds - was))
+      was = seconds
+      if (work && !whose.asked(clouds, work.job.key)) { whose.drops(work.job); work = null }
+      // As many pieces in a second on a slow machine as on a quick one, and more as long as one that should be seen is missing.
+      for (let left = whole ? Infinity : clouds.some((c) => whose.of(c).includes(undefined)) ? 6 : Math.ceil(since * PIECES) || 1; left > 0; left--) {
         if (!work) {
-          const w = [...now, ...(steps === Infinity ? [] : next)].find((w) => !lies.has(w.key))
-          const tile = w && free.pop()
-          if (!w || tile === undefined) break
-          const a = Math.atan2(w.c.at[2], w.c.at[0]), x = -Math.sin(a), z = Math.cos(a), s: V3 = [sun[0] * x + sun[2] * z, sun[1], sun[0] * Math.cos(a) + sun[2] * Math.sin(a)]
-          work = { key: w.key, tile, go: makes(w.c, w.age, tile, fleece, s) }
+          const job = whose.next(clouds, sun, whole)
+          if (!job) break
+          const a = Math.atan2(job.c.at[2], job.c.at[0]), x = -Math.sin(a), z = Math.cos(a)
+          work = { job, go: makes(job.c, job.age, job.tile, fleece, [sun[0] * x + sun[2] * z, sun[1], sun[0] * Math.cos(a) + sun[2] * Math.sin(a)]) }
         }
-        if (work.go.next().done) { lies.set(work.key, { tile: work.tile, sun }); work = null }
+        if (work.go.next().done) { whose.done(work.job); work = null }
       }
       for (const id of there.keys()) if (!clouds.some((c) => c.id === id)) there.delete(id)
       let i = 0
       for (const c of clouds) {
-        const a = lies.get(`${c.id}/${c.step}`), b = lies.get(`${c.id}/${c.step + 1}`)
-        if (a === undefined && b === undefined) continue
-        const much = Math.min(1, (there.get(c.id) ?? 0) + (steps === Infinity ? 1 : 1 / 90))
-        there.set(c.id, much)
-        told.set([...c.at, c.size, (a ?? b!).tile, (b ?? a!).tile, c.over, c.air, c.wide, c.much * much, c.gone, c.glows], i++ * 12)
+        const [a, b] = whose.of(c), had = there.get(c.id) ?? { much: 0, step: c.step, over: 0 }
+        if (a === undefined && b === undefined) { there.delete(c.id); continue }
+        const to = a === undefined || b === undefined ? 0 : c.over, over = whole ? to : Math.min(to, (had.step === c.step ? had.over : 0) + since * 0.8), much = whole ? 1 : Math.min(1, had.much + since / 1.5)
+        there.set(c.id, { much, step: c.step, over })
+        told.set([...c.at, c.size, a ?? b!, b ?? a!, over, c.air, c.wide, c.much * much, c.gone, c.glows], i++ * 12)
       }
     },
     /** Where each of them stands, for the sky; the sheet itself lies where index.ts puts it. */
@@ -285,8 +323,8 @@ export function heaps(gl: GL) {
       gl.deleteFramebuffer(frame)
       for (const p of Object.values(of ?? {})) p.dispose()
       sheet = blocks = frame = of = null
-      lies.clear()
-      free.length = 0
+      whose = tiles(COLS * ROWS)
+      there.clear()
       work = null
     },
   }

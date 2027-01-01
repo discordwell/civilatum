@@ -42,14 +42,15 @@ const SITES: readonly Site[] = [
   // Over the white one.
   { round: 144, foot: 12.6, size: 17, kind: 'heap', from: 0.2, to: 0.74, lives: 340, air: 0.09 },
   { round: 170, foot: 9.4, size: 7, kind: 'puff', from: 0.15, to: 0.68, lives: 230, air: 0.18 },
-  // In another valley it is going to thunder.
-  { round: 202, foot: 2.6, size: 14.5, kind: 'tower', from: 0.28, to: 2, lives: 900, air: 0.3 },
+  { round: 199, foot: 5.6, size: 6, kind: 'puff', from: 0.2, to: 0.68, lives: 250, air: 0.2 },
   // Behind the needles, and in the east, where the sky is emptiest.
   { round: 351, foot: 8.2, size: 13.5, kind: 'heap', from: 0.19, to: 0.77, lives: 290, air: 0.11 },
-  { round: 24, foot: 5.2, size: 6, kind: 'puff', from: 0.13, to: 0.67, lives: 200, air: 0.24 },
+  { round: 48, foot: 4.4, size: 4.6, kind: 'puff', from: 0.13, to: 0.67, lives: 200, air: 0.24 },
+  // In another valley, far out in the east, it is going to thunder: there the sun never stands while there are clouds, so it has the evening on it, and then the night.
+  { round: 22, foot: 2.6, size: 14, kind: 'tower', from: 0.28, to: 2, lives: 900, air: 0.3 },
   // At night.
-  { round: 74, foot: 17.5, size: 6, kind: 'rag', from: 0.8, to: 2, lives: 360, air: 0.1, wide: 2.9 },
-  { round: 152, foot: 12, size: 5, kind: 'rag', from: 0.84, to: 2, lives: 300, air: 0.16, wide: 3.2 },
+  { round: 67, foot: 18.6, size: 6, kind: 'rag', from: 0.76, to: 2, lives: 360, air: 0.1, wide: 2.3 },
+  { round: 152, foot: 12, size: 5, kind: 'rag', from: 0.78, to: 2, lives: 300, air: 0.16, wide: 3.2 },
 ]
 const RAD = Math.PI / 180
 
@@ -63,8 +64,9 @@ function flash(seconds: number): number {
 export function cloudsAt(at: number, seconds: number, eye: V3): Cloud[] {
   const out: Cloud[] = [], { sun, disc = sun } = lightAt(at).light as { sun: V3; disc?: V3 }
   SITES.forEach((s, i) => {
-    const here = clamp((at - s.from) / 0.05) * clamp((s.to - at) / 0.07)
-    if (here <= 0) return
+    // Before its hour there is none of it, and it comes as slowly as breath on a pane.
+    const here = rise(0, 0.06, at - s.from)
+    if (here <= 0 || at >= s.to) return
     // One after the other; between two of them it is empty for a while.
     const often = s.lives * 1.16, since = seconds + dice(i * 13 + 5) * often, n = Math.floor(since / often), age = since - n * often
     if (age >= s.lives) return
@@ -73,9 +75,9 @@ export function cloudsAt(at: number, seconds: number, eye: V3): Cloud[] {
     const young = mix(0.62, 1, clamp((at - s.from) / 0.16)), size = s.size * mix(0.78, 1.22, roll(1)) * (s.kind === 'bank' || s.kind === 'rag' ? 1 : young)
     const round = s.round + mix(-4, 4, roll(2)) - age * 0.012, high = s.foot * mix(0.9, 1.12, roll(3))
     // By day the place before the sun belongs to the one that goes by there: two of them, one over the other, had looked like a pagoda.
-    const to = towards(round, high), apart = Math.acos(Math.min(1, to[0] * disc[0] + to[1] * disc[1] + to[2] * disc[2])) / RAD, alone = at > 0.1 && at < 0.68 ? rise(s.size + 5, s.size + 11, apart) : 1
+    const to = towards(round, high), apart = Math.acos(Math.min(1, to[0] * disc[0] + to[1] * disc[1] + to[2] * disc[2])) / RAD, alone = mix(1, rise(s.size + 5, s.size + 11, apart), rise(0.08, 0.16, at) * (1 - rise(0.66, 0.74, at)))
     if (!alone) return
-    out.push({ id: `${i}.${n}`, step, over: age / STEP - step, at: to, high: high * RAD, size: Math.tan(size * RAD), wide: (s.wide ?? 1) * mix(0.9, 1.25, roll(4)), much: rise(0, 0.05, u) * (1 - rise(0.86, 1, u)) * alone, air: s.air, gone: 1 - clamp((s.to - at) / 0.07), glows: s.kind === 'tower' ? flash(seconds) * clamp((at - 0.72) / 0.1) : 0, seed: roll(5), lives: s.lives, kind: s.kind })
+    out.push({ id: `${i}.${n}`, step, over: age / STEP - step, at: to, high: high * RAD, size: Math.tan(size * RAD), wide: (s.wide ?? 1) * mix(0.9, 1.25, roll(4)), much: rise(0, 0.05, u) * (1 - rise(0.8, 0.97, u)) * alone * here, air: s.air, gone: 1 - clamp((s.to - at) / 0.07), glows: s.kind === 'tower' ? flash(seconds) * clamp((at - 0.72) / 0.1) : 0, seed: roll(5), lives: s.lives, kind: s.kind })
   })
   const before = beforeTheSun(at, seconds, eye)
   if (before) out.unshift(before)
@@ -85,6 +87,8 @@ export function cloudsAt(at: number, seconds: number, eye: V3): Cloud[] {
 
 /** Where a cloud covers the sun when its front is there: so much of its half breadth, and so high over its foot. */
 const REACH = 0.8, MIDST = 0.34
+/** So many of its half breadths before the sun it begins, and after it it is gone: near enough that one does not see it run over the sky. */
+const FAR = 3.2
 /** The one that goes before the sun: its ends are at the sun when the front and the end of its shade are where one stands. */
 export function beforeTheSun(at: number, seconds: number, eye: V3): Cloud | null {
   const p = passing(at, seconds)
@@ -92,10 +96,11 @@ export function beforeTheSun(at: number, seconds: number, eye: V3): Cloud | null
   const { sun, disc = sun } = lightAt(at).light as { sun: V3; disc?: V3 }, half = 0.084 + 0.036 * p.seed / 6.28, lasts = p.long / p.speed
   // How far it has come, in its own half breadths: -1 where its front is at the sun.
   const v = past(p, eye) / p.speed, x = (v - lasts / 2) / (lasts / 2) * REACH, round = Math.atan2(disc[2], disc[0]), high = Math.asin(disc[1])
-  const age = clamp((v + 60) / 130) * 130, step = Math.floor(age / STEP)
+  // It is born beside the sun, is whole when it stands before it, and falls apart on the other side.
+  const LIVES = 88, age = clamp((x + FAR) / (2 * FAR)) * LIVES, step = Math.floor(age / STEP)
   // From the right to the left, as the wind goes there, and a little upwards.
   const a = round - (x * half) / Math.max(Math.cos(high), 0.3), h = high - (MIDST + 0.5 * Math.sin(high)) * half + x * half * 0.16
-  return { id: `sun.${p.nth}`, step, over: age / STEP - step, at: [Math.cos(h) * Math.cos(a), Math.sin(h), Math.cos(h) * Math.sin(a)], high: h, size: half, wide: 1, much: p.there * (1 - rise(5, 8, Math.abs(x))), air: 0.05, gone: 0, glows: 0, seed: p.seed / 6.28, lives: 170, kind: 'heap' }
+  return { id: `sun.${p.nth}`, step, over: age / STEP - step, at: [Math.cos(h) * Math.cos(a), Math.sin(h), Math.cos(h) * Math.sin(a)], high: h, size: half, wide: 1, much: p.there * (1 - rise(0.8 * FAR, FAR, Math.abs(x))), air: 0.05, gone: 0, glows: 0, seed: p.seed / 6.28, lives: LIVES, kind: 'heap' }
 }
 
 /** What a cloud is made of when it is so many steps old: balls that run into one another, x to the right, y up, each with its size. It begins as some low ones, heads come up out of them one after the other, and in the end nothing holds it together. */

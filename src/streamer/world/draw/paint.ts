@@ -732,7 +732,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const much: Much = { ...how, grain: [0, eased ? Math.min(grain, (GRAIN * 2 * view.high) / ROWS_) * COARSE[eased]! : grain], blurs, leaner: eased, holes: steadies }
     const here = weather(w, eye.at, look, s.night, s), lit = look.fine ? here : falls(w, s, eye.at, style, here)
     // A cloud before the sun of the alp (alp/passes.ts).
-    const sky = style === 'alp' ? cooled(lit, look.hour?.at ?? 0, s.tick / 60, eye.at) : lit
+    const sky = style === 'alp' && floats(gl) ? cooled(lit, look.hour?.at ?? 0, s.tick / 60, eye.at) : lit
     k.map!.bay.wear(style)
     // Whatever is painted once is painted before a program is put on: painted in between, by a program of its own, the numbers meant for the first one went to that and were remembered as told. Without `warm`, which has done it all
     // before, the wood had done so, and no film had a bell, a wire or a door in it (2027-01-01).
