@@ -91,7 +91,7 @@ vec2 blown(vec2 p, float own){
   float gust=gusts(p), t=time-own*.09;
   vec2 q=p-W*${RIPPLES}.*t;
   float patch_=smoothstep(.3,.82,textureLod(marks,vec3(q/36.,${BLOTS}.),0.).g), swings=sin(dot(p,W)*1.1-t*5.2);
-  return (W*(.05+.5*gust+(patch_-.3)*(.1+.24*gust)*(.85+.3*own))+(W*.6+vec2(-W.y,W.x)*.8)*swings*patch_*(.018+.035*gust))*keyWind.w+windHere(p)*.09;
+  return (W*(.05+.5*gust+(patch_-.3)*(.17+.28*gust)*(.85+.3*own))+(W*.6+vec2(-W.y,W.x)*.8)*swings*patch_*(.018+.035*gust))*keyWind.w+windHere(p)*.09;
 }
 vec2 rung_(vec2 p){
   vec2 sum=vec2(0.);

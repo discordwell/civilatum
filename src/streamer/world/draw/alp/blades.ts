@@ -38,8 +38,8 @@ float ringed(float d, float own){
  */
 float handed(float d, float own){
   float k=mix(${HANDS},1.,own);
-  if(d<ring.y*k) return 0.;
-  return ring.w<.5?step(d,ring.z*k):1.-smoothstep(ring.z*(.62+.3*own),ring.z*(.74+.3*own),d);
+  if(d<ring.y*k||(ring.w<.5&&d>=ring.z*k)) return 0.;
+  return ring.w<.5?1.:1.-smoothstep(ring.z*(.62+.3*own),ring.z*(.74+.3*own),d);
 }
 float ground(vec2 p){
   vec2 g=clamp((p+lay.x)/lay.y,vec2(0.),vec2(lay.z-1.001)), u=fract(g);

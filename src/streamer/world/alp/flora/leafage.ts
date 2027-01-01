@@ -46,8 +46,9 @@ export class Plant {
       return [...p, t, ...(faces ? faces(u, v) : normal(u, Math.min(0.97, Math.max(0.03, v)))), PART[part] + Math.max(0, typeof hangs === 'number' ? hangs : hangs(v)) / (HANGS * 2), ...(typeof colour === 'function' ? colour(u, v) : colour), thin, u, v]
     }
     const same = (a: number[], b: number[]): boolean => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) < 1e-6 && a[3] === b[3]
+    const all = Array.from({ length: (m + 1) * (n + 1) }, (_, k) => corner(k % (m + 1), Math.floor(k / (m + 1))))
     for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) {
-      const [a, b, c, d] = [corner(i, j), corner(i + 1, j), corner(i + 1, j + 1), corner(i, j + 1)]
+      const at = j * (m + 1) + i, [a, b, c, d] = [all[at]!, all[at + 1]!, all[at + m + 2]!, all[at + m + 1]!]
       if (!same(a, b)) this.data.push(...a, ...b, ...c)
       if (!same(c, d)) this.data.push(...a, ...c, ...d)
     }

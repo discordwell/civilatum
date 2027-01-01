@@ -184,7 +184,7 @@ const HEADS: Record<Flower, (p: Plant, near: Near, soon?: boolean) => void> = {
         return [to[0] + x + Math.cos(a) * out, to[1] + y + (Math.cos(a) * x + Math.sin(a) * z) * lean, to[2] + z + Math.sin(a) * out]
       }
       // (The dark within, the light on its lip and its ribs are the painter's: draw/alp/bloom.ts.)
-      p.sheet(f, { part: 'bell', net: [[at === 1 ? 40 : 30, soon ? 10 : 20, 4][near]!, rows.length - 1], colour: (_, v) => blend([0.45, 0.43, 0.6], [0.39, 0.36, 0.575], step(0, 0.45, v)), at, thin: 0.85, hangs: to[1] })
+      p.sheet(f, { part: 'bell', net: [[at === 1 ? 40 : 30, soon ? 10 : 20, 4][near]!, rows.length - 1], colour: (_, v) => blend([0.54, 0.45, 0.62], [0.5, 0.385, 0.61], step(0, 0.45, v)), at, thin: 0.85, hangs: to[1] })
       if (near === 0) {
         // Its tongue, with three curls at the end, and the green star on its shoulder.
         const down: P3 = [Math.cos(a) * lean, -0.94, Math.sin(a) * lean], tip: P3 = [to[0] + down[0] * long * 0.72, to[1] + down[1] * long * 0.72, to[2] + down[2] * long * 0.72]
@@ -361,14 +361,14 @@ const EARS: Record<Exclude<Other, keyof typeof LITTER>, (p: Plant, near: Near, s
     }
   },
   // The smallest of the grasses in ear, a hand above the others and so thin that one sees through it.
-  wisp(p, near) {
+  wisp(p, near, soon) {
     const roll = dice(31)
     for (let i = 0; i < [4, 3, 2][near]!; i++) {
       const a = i * 2.2 + 0.7, h = 0.72 + 0.3 * roll(), to: P3 = [Math.cos(a) * 0.26, h, Math.sin(a) * 0.26]
-      branch(p, 1, 0, to, near === 2 ? 0.012 : 0.006, [0.5, 0.52, 0.28], 0.06)
+      branch(p, 1, 0, to, near === 2 ? 0.012 : 0.009, [0.5, 0.52, 0.28], 0.06)
       for (let k = 0; k < [9, 6, 2][near]!; k++) {
         const v = 0.66 + 0.34 * (k / [9, 6, 2][near]!), b = k * 2.39996, out = 0.12 * (1.15 - v) * 2
-        spike(p, [to[0] * v + Math.cos(b) * out, to[1] * v + 0.05, to[2] * v + Math.sin(b) * out], [Math.cos(b) * 0.5, 0.75, Math.sin(b) * 0.5], [0.06, 0.07, 0.2][near]!, [0.011, 0.015, 0.04][near]!, (_, q) => blend([0.56, 0.54, 0.32], [0.68, 0.6, 0.44], q), { part: 'hair', at: 0, along: near ? 1 : 2, thin: 0.9 })
+        spike(p, [to[0] * v + Math.cos(b) * out, to[1] * v + 0.05, to[2] * v + Math.sin(b) * out], [Math.cos(b) * 0.5, 0.75, Math.sin(b) * 0.5], [0.06, 0.07, 0.2][near]!, [0.011, 0.011, 0.04][near]!, (_, q) => blend([0.56, 0.54, 0.32], [0.64, 0.57, 0.38], q), { part: 'hair', at: 0, along: near === 2 || (near && soon) ? 1 : 2, thin: 0.9 })
       }
     }
   },
