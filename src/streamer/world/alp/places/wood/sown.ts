@@ -1,7 +1,7 @@
 import { diceOf, hash, hills, mix, rise } from '../../../land/noise'
 import { girth, leanAt } from './bark'
 import { ground, type Floor } from './floor'
-import { AGARIC, flat, inside, LOG, SHAFTS, TRUNKS, type Trunk } from './plan'
+import { AGARIC, ANTHILL, flat, HEDGEHOG, inside, LOG, RING, SHAFTS, TRUNKS, type Trunk } from './plan'
 import type { SprigKind } from './sprigs'
 import type { Land } from '../../../types'
 
@@ -71,22 +71,26 @@ function* grows(t: Trunk, y: number, snags: List, boughs: List): Generator<void>
 /** Set down by hand: what, where, how large. */
 const HAND: readonly (readonly [kind: SprigKind, x: number, z: number, size: number, turn?: number])[] = [
   // Before the postcard's eye a fern on the right, and more of them where the light comes down.
-  ['fern', -167.5, -181.5, 0.82, 1], ['fern', -184, -200, 1], ['fern', -207, -179, 0.86, 2], ['fern', -211, -190, 1.05, 4], ['fern', -221, -181, 0.95], ['fern', -232, -206, 1.1, 1], ['fern', -246, -184, 1, 3], ['fern', -193, -208, 1, 5],
+  ['fern', -167.5, -181.5, 0.82, 1], ['fern', -184, -200, 1], ['fern', -207, -179, 0.86, 2], ['fern', -211, -190, 1.05, 4], ['fern', -219, -191, 0.95], ['fern', -232, -206, 1.1, 1], ['fern', -258, -199, 1, 3], ['fern', -193, -208, 1, 5],
   ['fern', -204, -238, 1.08], ['fern', -188, -240, 0.9, 2], ['fern', -176, -214, 1], ['fern', -262, -198, 1.05, 1], ['fern', -245, -230, 1], ['fern', -164, -206, 0.8, 4], ['fern', -178, -246, 0.95], ['fern', -270, -226, 1.1],
-  ['bilberry', -163.5, -177.5, 0.72], ['bilberry', -192, -160.5, 0.92, 2], ['bilberry', -206, -163.5, 0.75, 1], ['bilberry', -236, -178, 1, 1], ['bilberry', -249, -209, 1, 3], ['bilberry', -253, -204.5, 0.85], ['bilberry', -262, -211, 0.95, 2], ['bilberry', -246, -202, 0.7, 4], ['bilberry', -180, -224, 1], ['bilberry', -212, -166, 0.7],
-  ['young', -205, -160, 0.62], ['young', -246, -164, 0.9, 1], ['young', -270, -190, 1.05, 2], ['young', -222, -232, 0.55], ['young', -160, -222, 0.95, 1], ['young', -276, -160, 0.8], ['young', -238, -172, 0.5, 2], ['young', -292, -196, 1.2], ['young', -290, -224, 1], ['young', -184, -254, 0.7],
+  ['bilberry', -163.5, -177.5, 0.72], ['bilberry', -192, -160.5, 0.92, 2], ['bilberry', -206, -163.5, 0.75, 1], ['bilberry', -233, -190, 0.9, 1], ['bilberry', -252, -192.5, 1, 3], ['bilberry', -256, -187, 0.85], ['bilberry', -246, -209, 0.95, 2], ['bilberry', -249, -196, 0.7, 4], ['bilberry', -180, -224, 1], ['bilberry', -212, -166, 0.7],
+  ['young', -207, -161.5, 0.62], ['young', -252, -158, 0.8, 1], ['young', -270, -194, 1.05, 2], ['young', -222, -236, 0.55], ['young', -160, -222, 0.95, 1], ['young', -278, -162, 0.8], ['young', -230, -170, 0.5, 2], ['young', -292, -196, 1.2], ['young', -290, -224, 1], ['young', -184, -254, 0.7],
 ]
 export interface Standing { all: Partial<Record<SprigKind, Float32Array>> }
 /** Everything large, once. */
 export function* standing(land: Land, floor: Floor): Generator<void, Standing> {
-  const { y } = ground(land), lists = { fern: new List(), bilberry: new List(), young: new List(), snag: new List(), bough: new List() }
+  const { y } = ground(land), lists = { fern: new List(), bilberry: new List(), young: new List(), snag: new List(), bough: new List(), bonnet: new List() }
   for (const t of TRUNKS) yield* grows(t, y(t.x, t.z), lists.snag, lists.bough)
   for (const [kind, x, z, size, turn = 0] of HAND) lists[kind as 'fern'].add(x, floor.at(x, z).y - 0.05, z, size, [0, 1, 0], turn)
+  // The ring: seventeen of them, all of one age, round nothing. And some on what has fallen.
+  const roll = diceOf('the ring')
+  for (let i = 0; i < 17; i++) { const a = (i / 17) * 6.2832 + 0.14 * (roll() - 0.5), q = RING.r * (1 + 0.1 * (roll() - 0.5)), x = RING.x + Math.cos(a) * q, z = RING.z + Math.sin(a) * q; lists.bonnet.add(x, floor.at(x, z).y - 0.1, z, mix(0.7, 1.25, roll()), [0.25 * (roll() - 0.5), 1, 0.25 * (roll() - 0.5)], roll() * 6.28) }
+  for (const [x, z, n] of [[-189.5, -184.5, 5], [-213.5, -211.5, 4], [-170, -185, 4], [-238, -189.5, 5]] as const) for (let i = 0; i < n; i++) { const a = i * 1.7 + x, b = z + (roll() - 0.5) * 2.4, c = x + (roll() - 0.5) * 2.4; lists.bonnet.add(c, floor.at(c, b).y - 0.1, b, mix(0.5, 1.05, roll()), [0.4 * (roll() - 0.5), 1, 0.4 * (roll() - 0.5)], a) }
   // And what has sown itself: ferns where it is damp, bilberries in company, young ones at the edge.
   const dice = diceOf('the undergrowth')
   for (let i = 0; i < 260; i++) {
     const x = mix(-292, -124, dice()), z = mix(-286, -136, dice()), q = floor.at(x, z), kind = (['fern', 'bilberry', 'bilberry', 'fern', 'young'] as const)[Math.floor(dice() * 5)]!, k = dice()
-    if (q.carpet < 0.75 || q.path < 5 || flat([x, z], AGARIC) < 9 || inside(x, z, LOG.out + 3)) continue
+    if (q.carpet < 0.75 || q.path < 5 || flat([x, z], AGARIC) < 9 || flat([x, z], [HEDGEHOG.x, HEDGEHOG.z]) < 7 || flat([x, z], [ANTHILL.x, ANTHILL.z]) < 15 || flat([x, z], [RING.x, RING.z]) < RING.r + 3 || inside(x, z, LOG.out + 3)) continue
     if (TRUNKS.some((t) => Math.hypot(t.x - x, t.z - z) < t.r * 1.9) || HAND.some(([, a, b]) => Math.hypot(a - x, b - z) < 7)) continue
     const own = hills(x / 21, z / 21, kind === 'fern' ? 71 : 72)
     if (own < (kind === 'young' ? 0.25 : -0.05) + 0.5 * k) continue

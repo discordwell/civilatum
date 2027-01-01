@@ -114,7 +114,7 @@ function bracket(site: Site, x: number, d: number, n: number): void {
 // ---- the board, the post with the bell, and the ladder at the foot
 
 /** From the stones before the door up to the rim: one gets up there without being asked. */
-export const BOARD: readonly [V3, V3] = [[8.8, 22.15, 60.8], [-10.4, 30.1, 74.4]]
+export const BOARD: readonly [V3, V3] = [[6.6, 22.15, 61.8], [-10.4, 30.1, 74.4]]
 export const LADDER: readonly [V3, V3] = [[-41.2, 29.55, 78], [-60.5, 21.6, 79.4]]
 /** Where the lantern hangs from the arm of the post, over the rim: low enough for his helmet. */
 export const HOOK: V3 = [-11.2, 36.1, 73.6]
@@ -162,6 +162,9 @@ const water: Actor<WaterMe> = {
       say(s, 'splash', 3, at, me.hard)
     }
     me.was = wet
+    // Whoever pushes on at its wall is shot up out of it (ride/water.ts), and comes down nine metres below: he is wet through, and it does him no harm.
+    if (wet) me.in = s.tick
+    else if (s.ride.kind === 'wheel' && s.ride.air && s.tick - me.in < 150 && me.in) s.ride.soft = true
   },
   draw(me, sink, s, shot) {
     const l = lineOf(CHUTE), t = s.tick / 60, near = (p: V3): number => Math.hypot(...sub(p, shot.at))
@@ -242,7 +245,7 @@ export function* comes(site: Site): Generator<void, void, void> {
   yield
   logs(site)
   yield
-  for (const [d, lean, n] of [[19, 0.4, 1], [36, -0.5, 2], [55, 0.6, 3], [76, 1.2, 4], [136, 0.9, 6], [148, 0.9, 7]] as const) fork(site, d, lean, n)
+  for (const [d, lean, n] of [[19, 0.4, 1], [36, -0.5, 2], [55, 0.6, 3], [76, 1.2, 4], [141, 0.9, 6], [157, 0.9, 7]] as const) fork(site, d, lean, n)
   yield
   for (const x of [-40, -27.5, -15, -5]) bracket(site, x, nearest(x), Math.abs(Math.round(x)))
   boards(site)

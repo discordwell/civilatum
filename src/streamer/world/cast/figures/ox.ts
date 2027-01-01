@@ -97,7 +97,7 @@ export const OX = figure({
 
 const PETAL: readonly (readonly [number, number])[] = [[0, -0.17], [0.045, -0.1], [0.082, 0.02], [0.078, 0.11], [0.045, 0.165], [0, 0.15], [-0.045, 0.165], [-0.078, 0.11], [-0.082, 0.02], [-0.045, -0.1]]
 const DAISY = figure({
-  id: 'daisy', cell: 0.06, reach: 1.3, bones: { stem: none }, paints: { petal: 0xfff6e2, eye: 0xffbd17, green: 0x2f9a5b },
+  id: 'daisy', cell: 0.06, reach: 1.3, worn: true, bones: { stem: none }, paints: { petal: 0xfff6e2, eye: 0xffbd17, green: 0x2f9a5b },
   skins: [
     { stuff: 'felt', paint: 'green', bone: 'stem', line: { path: (t) => [t * 0.94, 0.05 * Math.sin(t * 3), 0], r: 0.036, steps: 8 } },
     { stuff: 'felt', paint: 'green', bone: 'stem', near: 1, cell: 0.7, lumps: [{ at: [0.42, 0.1, 0.06], r: [0.17, 0.03, 0.07], turn: [0.3, 0, 0.6] }] },
@@ -110,24 +110,25 @@ const DAISY = figure({
   ],
 })
 const STRAW = figure({
-  id: 'straw', cell: 0.06, reach: 1.3, bones: { stem: none }, paints: { straw: 0xf0c45a },
+  id: 'straw', cell: 0.06, reach: 1.3, worn: true, bones: { stem: none }, paints: { straw: 0xf0c45a },
   skins: [
     { stuff: 'felt', paint: 'straw', bone: 'stem', line: { path: (t) => [t * 1.0, 0.06 * Math.sin(t * 2.6), 0.05 * t * t], r: 0.03, steps: 8 } },
     { stuff: 'felt', paint: 'straw', bone: 'stem', near: 1, soft: 0.02, cell: 0.55, lumps: [0, 1, 2, 3, 4, 5].map((i) => ({ at: [0.92 + i * 0.07, 0.045 - 0.025 * i, 0.045 + (i % 2 ? 0.055 : -0.055)] as const, r: [0.095, 0.05, 0.05] as const, turn: [i % 2 ? -0.5 : 0.5] as const })) },
   ],
 })
-const SCARF = figure({
-  id: 'scarf', cell: 0.1, reach: 1.7, bones: { neck: none, bell: [0.62, -0.92, 0.26] }, paints: { wool: 0x0a9b9a, stripe: 0xfff3dc, brass: 0xe2ab3c, dark: 0x4a2a30 },
+/** A collar of thick white wool with a blue thread in it, and a bell on a loop. No end of it hangs down: with one it was a scarf, and that is somebody else's mouse (2026-12-31). */
+const COLLAR = figure({
+  id: 'collar', cell: 0.1, reach: 1.7, worn: true, bones: { neck: none, bell: [0.64, -0.9, 0.3] }, paints: { wool: 0xf3e8d0, thread: 0x3f86d8, brass: 0xe2ab3c, dark: 0x4a2a30 },
   skins: [
-    { stuff: 'knit', paint: 'wool', bone: 'neck', up: [1, 0, 0], round: none, gauge: 0.12, lathe: { at: none, axis: [1, 0, 0], rows: [[-0.2, 0.9], [-0.19, 1.05], [-0.02, 1.13], [0.2, 1.1], [0.3, 0.98], [0.28, 0.8]], sides: 34 } },
-    { stuff: 'knit', paint: ['wool', 'stripe'], bone: 'neck', soft: 0.05, gauge: 0.1, patch: (p) => Math.min(Math.abs(p[1] + 1.42), Math.abs(p[1] + 1.26)) - 0.035, round: [0.6, 0, -0.34], lumps: [{ at: [0.62, -1.22, -0.34], r: [0.085, 0.42, 0.24], box: 0.08, turn: [0, 0, 0.3] }, { at: [0.42, -0.9, -0.3], r: [0.2, 0.19, 0.25] }] },
-    { stuff: 'wire', paint: 'brass', bone: 'bell', lathe: { at: [0.62, -1.34, 0.26], axis: [0, 1, 0], rows: [[0.02, 0.24], [0, 0.29], [0.03, 0.3], [0.1, 0.265], [0.22, 0.225], [0.33, 0.16], [0.38, 0.06], [0.39, 0.001]], sides: 24 } },
-    { stuff: 'dark', paint: 'dark', bone: 'bell', near: 1, cell: 0.6, lumps: [{ at: [0.62, -1.34, 0.26], r: 0.1 }] },
+    { stuff: 'knit', paint: ['wool', 'thread'], bone: 'neck', up: [1, 0, 0], round: none, gauge: 0.12, patch: (p) => Math.abs(p[0] - 0.05) - 0.055, lathe: { at: none, axis: [1, 0, 0], rows: [[-0.15, 0.88], [-0.2, 1.02], [-0.12, 1.13], [0.05, 1.18], [0.22, 1.12], [0.29, 1], [0.22, 0.84]], sides: 34 } },
+    { stuff: 'knit', paint: 'wool', bone: 'bell', cell: 0.6, soft: 0.04, gauge: 0.06, lumps: [{ at: [0.4, -0.86, 0.28], to: [0.64, -1, 0.3], r: 0.1 }] },
+    { stuff: 'wire', paint: 'brass', bone: 'bell', lathe: { at: [0.64, -1.38, 0.3], axis: [0, 1, 0], rows: [[0.02, 0.24], [0, 0.29], [0.03, 0.3], [0.1, 0.265], [0.22, 0.225], [0.33, 0.16], [0.38, 0.06], [0.39, 0.001]], sides: 24 } },
+    { stuff: 'dark', paint: 'dark', bone: 'bell', near: 1, cell: 0.6, lumps: [{ at: [0.64, -1.38, 0.3], r: 0.1 }] },
   ],
 })
 export const daisy = (s: Sink, stem: Frame): void => show(s, DAISY, { stem }), straw = (s: Sink, stem: Frame): void => show(s, STRAW, { stem })
 /** Round his neck, x the way it goes. `swings`: how far the bell has swung, ahead and to its right. */
-export const scarf = (s: Sink, neck: Frame, swings: readonly [number, number] = [0, 0]): void => show(s, SCARF, { neck, bell: at(neck, [0.62, -0.92, 0.26], 0, swings[1], 0.27 + swings[0]) })
+export const collar = (s: Sink, neck: Frame, swings: readonly [number, number] = [0, 0]): void => show(s, COLLAR, { neck, bell: at(neck, [0.64, -0.9, 0.3], 0, swings[1], 0.27 + swings[0]) })
 
 // ---- all of him
 

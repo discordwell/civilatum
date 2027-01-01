@@ -17,7 +17,7 @@ import { cover } from './cover'
 import { crowd } from './crowd'
 import { CUT_GROUND, CUT_SHADOW, cutter } from './cuts'
 import { FILM } from './film'
-import { FULL, pass, readyWhole, target, troubles, type GL, type Pass } from './gpu'
+import { FULL, pass, piecemeal, readyWhole, target, troubles, type GL, type Pass } from './gpu'
 import { ground } from './ground'
 import { lens } from './lens'
 import { bays } from './bay'
@@ -37,6 +37,7 @@ import { FIT } from './fit'
 import { moving, stream } from './moving'
 import { FELT } from './felt'
 import { SKY, SKY_VERTEX } from './sky'
+import { SLOTS } from './slots'
 import { LAND_FRAGMENT, LAND_VERTEX } from './soil'
 import { blocks, copies, loose } from './still'
 import { FRAGMENT, NOTHING, STYLES, styled, VERTEX } from './surface'
@@ -88,7 +89,7 @@ export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof groun
   const crowds = crowd(gl, w.map.lays), brook = was?.brook ?? brooks(gl, w), grove = was?.grove ?? groves(gl, w)
   return {
     ...parts, crowds, brook, grove, w,
-    *load(): Generator<void> { for (const p of [...Object.values(parts), ...(brook ? [brook] : []), ...(grove ? [grove] : [])]) yield* p.load() },
+    *load(): Generator<unknown, void, void> { for (const p of [...Object.values(parts), ...(brook ? [brook] : []), ...(grove ? [grove] : [])]) yield* p.load() },
     dispose(ground = true) {
       for (const p of Object.values(parts)) if (ground || (p !== parts.ground && p !== parts.bay)) p.dispose()
       crowds.dispose()
@@ -98,9 +99,6 @@ export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof groun
   }
 }
 
-/** The slots at which a shadow is read as metres, what things are made of, and what those of the alp are. */
-export const METRES = 11, RELIEF = 14, ALPINE = 15
-
 export function kit(gl: GL) {
   readyWhole(gl)
   const styles = new Map<string, Programs>()
@@ -108,8 +106,9 @@ export function kit(gl: GL) {
     still: pass(gl, VERTEX, NOTHING), copy: pass(gl, VERTEX, NOTHING, ['COPY']), live: pass(gl, VERTEX, NOTHING, ['LIVE', 'DARK', 'SHADOW']),
     land: pass(gl, LAND_VERTEX, NOTHING),
   }
-  /** The same of a world out of which something has been cut; made with the others, so that the first hole does not wait for them. */
-  const holed: typeof flat = {
+  /** The same of a world out of which something has been cut; asked for with the others (`hole`), so that the first one does not wait for them. In the alp nothing ever is. */
+  let holed_: typeof flat | null = null
+  const holed = (): typeof flat => holed_ ??= {
     still: pass(gl, VERTEX, AIR + CUT_SHADOW, ['CUT']), copy: pass(gl, VERTEX, AIR + CUT_SHADOW, ['CUT', 'COPY']), live: pass(gl, VERTEX, AIR + CUT_SHADOW, ['CUT', 'LIVE', 'DARK', 'SHADOW']),
     land: pass(gl, LAND_VERTEX, AIR + CUT_GROUND, ['CUT']),
   }
@@ -119,8 +118,9 @@ export function kit(gl: GL) {
   gl.samplerParameteri(plain, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
   gl.samplerParameteri(plain, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
   gl.samplerParameteri(plain, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-  gl.bindSampler(METRES, plain)
-  const drawing = marks(gl), baking = reliefs(gl), spinning = clouds(gl)
+  gl.bindSampler(SLOTS.metres, plain)
+  const drawing = marks(gl), baking = reliefs(gl)
+  let spinning: ReturnType<typeof clouds> | null = null
   let wool: WebGLTexture | null = null
   let alp: ReturnType<typeof alpine> | null = null
   let tiles: WebGLTexture | null = null, relief: WebGLTexture | null = null
@@ -137,9 +137,10 @@ export function kit(gl: GL) {
     done: target(gl, 'colour'), few: target(gl, 'colour'),
   }
   return {
-    ...parts, flat, holed,
-    /** The stack of strokes, once it is painted. */
-    *load(): Generator<void> {
+    ...parts, flat,
+    get holed() { return holed() },
+    /** The stack of strokes, once it is painted. `share`: whoever has time for it says how much of it the page needs (gpu.ts, `piecemeal`). */
+    *load(share?: () => number): Generator<unknown, void, void> {
       parts.puffs.ready()
       parts.wire.ready()
       yield* parts.skin.load()
@@ -149,27 +150,30 @@ export function kit(gl: GL) {
         if (next.done) tiles = next.value
         else yield
       }
-      while (!relief) {
-        const next = baking.next()
-        if (next.done) relief = next.value
-        else yield
+      // Somebody else may have asked for all of it meanwhile, and has it.
+      if (!relief) {
+        const all = yield* piecemeal(gl, baking, share)
+        relief ??= all
       }
-      while (!wool) {
-        const next = spinning.next()
-        if (next.done) wool = next.value
-        else yield
+      if (spinning && !wool) {
+        const all = yield* piecemeal(gl, spinning, share)
+        wool ??= all
       }
     },
-    wool: () => wool,
+    /** The clouds that stand in the sky of everything but the alp, which has a sea of them. */
+    wool(): WebGLTexture {
+      spinning ??= clouds(gl)
+      if (!wool) for (const _ of this.load());
+      return wool!
+    },
     /** What only the alp has (draw/alp/), made when somebody first asks for it. */
     alp: () => (alp ??= alpine(gl)),
     relief: () => relief,
     /** What the things of the alp are made of (alp/tiles.ts): asked for the first time it is painted, in slices or at once. */
-    *carve(): Generator<void, WebGLTexture, void> {
-      while (!alps) {
-        const next = (carving ??= carved(gl)).next()
-        if (next.done) alps = next.value
-        else yield
+    *carve(share?: () => number): Generator<unknown, WebGLTexture, void> {
+      if (!alps) {
+        const all = yield* piecemeal(gl, (carving ??= carved(gl)), share)
+        alps ??= all
       }
       return alps
     },
@@ -186,6 +190,7 @@ export function kit(gl: GL) {
     style(id: Style, cut = false): Programs {
       const key = cut ? `${id} cut` : id
       if (!styles.has(key)) styles.set(key, programs(gl, id, cut ? this.style(id) : undefined))
+      if (id !== 'alp') spinning ??= clouds(gl)
       return styles.get(key)!
     },
     /** Makes every program there is, also those that one moment of the game needs and no other, and says what the card has against any of them. When the arrow came, the water had two things of
@@ -216,7 +221,7 @@ export function kit(gl: GL) {
       gl.deleteTexture(alps)
       gl.deleteSampler(plain)
       for (const p of Object.values(parts)) p.dispose()
-      for (const p of [...Object.values(flat), ...Object.values(holed), ...[...styles.values()].flatMap(({ above: a, ...s }) => [...Object.values(s), ...Object.values(a ?? {})])]) p?.dispose()
+      for (const p of [...Object.values(flat), ...Object.values(holed_ ?? {}), ...[...styles.values()].flatMap(({ above: a, ...s }) => [...Object.values(s), ...Object.values(a ?? {})])]) p?.dispose()
     },
   }
 }

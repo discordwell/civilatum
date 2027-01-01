@@ -43,9 +43,14 @@ export function paint(x: number, z: number): Paint | null {
 }
 /** Outside along the fence nobody mows; before the hole they have trodden it down, and from the path one sees in. */
 export const FLORA: readonly Sown[] = [
-  { at: FENCE[0]!, along: FENCE, size: 4.2, soft: 2, grass: 5.4, thick: 1 },
+  // Where hens have been for thirty years nothing grows, not even beside the path.
+  ...([[-148, 110, 33], [-121, 100, 19], [-178, 104, 17], [-150, 84, 24]] as const).map(([x, z, r]): Sown => ({ at: [x, z], size: r, soft: 2, grass: 0, thick: 0, flowers: 0 })),
+  { at: FENCE[0]!, along: FENCE.slice(0, 5), size: 4.2, soft: 2, grass: 5.4, thick: 1 },
+  { at: FENCE[8]!, along: FENCE.slice(8, 17), size: 4.2, soft: 2, grass: 5.4, thick: 1 },
   // From the path one looks in here, over daisies.
-  { at: [-110, 146], size: [17, 9], yaw: 0.86, soft: 4, grass: 0.7, flowers: { daisy: 0.5, dandelion: 0.15, clover: 0.2, clock: 0, poppy: 0, sorrel: 0, yarrow: 0, plantain: 0, bellflower: 0, cornflower: 0, aster: 0 } },
+  { at: [-110, 146], along: [[-101, 156], [-110, 147], [-119, 140], [-133, 147]], size: 10, soft: 3, grass: 0.7, thick: 1, flowers: { daisy: 0.06, dandelion: 0.02, clover: 0.03, clock: 0, poppy: 0, sorrel: 0, yarrow: 0, plantain: 0, bellflower: 0, cornflower: 0, aster: 0, buttercup: 0 } },
+  // And where one stands to look.
+  { at: [-107, 167], along: [[-133, 142], [-121, 153], [-108, 165], [-94, 178]], size: 10, soft: 3, grass: 0.65, flowers: { daisy: 0, buttercup: 0, aster: 0, cornflower: 0, bellflower: 0, clock: 0, plantain: 0, sorrel: 0, yarrow: 0, dandelion: 0, clover: 0, poppy: 0 } },
   { at: WAY_IN[0]!, along: WAY_IN.slice(0, 3), size: 5, soft: 2.5, grass: 0.6 },
   { at: [-206, 100], size: [10, 20], soft: 6, grass: 0.9, flowers: { daisy: 0.6 } },
 ]
@@ -84,9 +89,9 @@ function* fence(site: Site): Generator<void, void, void> {
     foot.push([x, y, z])
   }
   yield
-  for (let i = 0; i < FENCE.length - 1; i++) {
-    const [a, b] = [foot[i]!, foot[i + 1]!], go = unit([b[0] - a[0], 0, b[2] - a[2]]), long = Math.hypot(b[0] - a[0], b[2] - a[2]), n: V3 = [go[2], 0, -go[0]], torn = i === TORN, mid = long / 2 - 0.6
-    const [ta, tb] = [top[i]!, top[i + 1]!], o: V3 = add(a, [n[0] * -0.75, 0, n[2] * -0.75])
+  for (let i = 0; i < FENCE.length; i++) {
+    const next = (i + 1) % FENCE.length, [a, b] = [foot[i]!, foot[next]!], go = unit([b[0] - a[0], 0, b[2] - a[2]]), long = Math.hypot(b[0] - a[0], b[2] - a[2]), n: V3 = [go[2], 0, -go[0]], torn = i === TORN, mid = long / 2 - 0.6
+    const [ta, tb] = [top[i]!, top[next]!], o: V3 = add(a, [n[0] * -0.75, 0, n[2] * -0.75])
     /** It hangs in bays from the upper wire, is trodden out at its foot, and the posts lean. */
     const at = (u: number, v: number): V3 | null => {
       const k = u / long, lie = v / HIGH, bay = 0.5 * hills(u / 4 + i * 7, v / 5, 97) * Math.sin(Math.PI * k), x = add(o, go, u), y = site.land(x[0], x[2]) + 0.1 + v * (1 - 0.05 * Math.sin(Math.PI * k)) - 0.25 * Math.sin(Math.PI * k) * lie
@@ -120,12 +125,12 @@ function* fence(site: Site): Generator<void, void, void> {
 /** The trough: half a trunk, hollowed with an adze, its rim gnawed by beaks. */
 const GRAIN: Prop = {
   id: 'hens.grain', plain: 22, seen: 70,
-  draw: (s) => grain(s, { ...WORLD, o: [0, 0.1, 0] }, 7, 5),
-  far: (s) => grain(s, { ...WORLD, o: [0, 0.1, 0] }, 4, 3),
+  draw: (s) => grain(s, { ...WORLD, o: [0, 0.09, 0] }, 8, 8),
+  far: (s) => grain(s, { ...WORLD, o: [0, 0.09, 0] }, 4, 4),
 }
 export function grain(s: Sink, f: Frame, round = 7, n = 5): void {
-  const rows = Array.from({ length: n + 1 }, (_, i) => { const u = (i / n) * 2 - 1, r = 0.12 * Math.sqrt(Math.max(0.02, 1 - Math.abs(u) ** 2.4)); return Array.from({ length: round }, (_, k): V3 => { const a = (k / round) * Math.PI * 2, dent = Math.exp(-((a - Math.PI) ** 2) / 0.12) * 0.4; return place(f, [u * 0.27, -Math.cos(a) * r * (1 - dent), Math.sin(a) * r * 1.1]) }) })
-  skin(s, rows, (i) => paler([0.7, 0.47, 0.2], 0.85 + 0.12 * i), ALP.skin)
+  const rows = Array.from({ length: n + 1 }, (_, i) => { const u = -Math.cos((i / n) * Math.PI), r = 0.105 * Math.sqrt(Math.max(0.01, 1 - Math.abs(u) ** 2.2)); return Array.from({ length: round }, (_, k): V3 => { const a = (k / round) * Math.PI * 2, dent = Math.exp(-((a - Math.PI) ** 2) / 0.12) * 0.35; return place(f, [u * 0.2, -Math.cos(a) * r * (1 - dent), Math.sin(a) * r * 1.1]) }) })
+  skin(s, rows, (i) => paler([0.76, 0.66, 0.16], i ? 1 : 0.7), 1)
 }
 /** Where a grain lies that has been spilled, so far from the trough. */
 export const spilt = (i: number): readonly [x: number, z: number] => { const a = dice(i * 3 + 7) * 6.28, d = 1.9 + 7 * dice(i * 5 + 1) ** 1.7; return [TROUGH.x + 3.4 + Math.cos(a) * d * 1.15, TROUGH.z + 4.2 + Math.sin(a) * d * 0.8] }

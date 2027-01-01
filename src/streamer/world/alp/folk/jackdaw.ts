@@ -85,8 +85,8 @@ export interface Daw {
   me: object
   now: number
 }
-/** Where the tip of her bill is while she carries, in her own axes: whoever hangs there hangs there. */
-export const BEAK: V3 = [2.35, 1.35, 0]
+/** Where the tip of her bill is while she carries, in her own axes, in the middle of a stroke: a little behind his crown, so that his face is before her and not behind her head. */
+export const BEAK: V3 = [2.72, 0.5, 0]
 export function jackdaw(s: Sink, d: Daw): void {
   const own = Soft.of(d.me, d.now), f = own.to('flies', d.flies, 12), reach = own.to('reach', d.reach, 9), a = d.flap * Math.PI * 2, beat = Math.sin(a), work = f * d.works
   // In the air she lies level; every stroke lifts her a little, and lets her down again.

@@ -42,7 +42,7 @@ function lined(course: readonly Point[]): Line {
     for (let k = 0; k < parts; k++) {
       const t = k / parts, falls = b.y - c.y
       // Down a step it goes in two: over a first stone, across a hollow no longer than a hand, and over a second one.
-      const y = falls < 1 ? mix(b.y, c.y, t) : b.y - falls * (0.55 * rise(0.04, 0.4, t) + 0.45 * rise(0.56, 0.96, t))
+      const y = falls < 1 ? mix(b.y, c.y, t) : b.y - falls * (0.55 * rise(0, 0.44, t) + 0.45 * rise(0.5, 1, t))
       fine.push([soft('x', t), soft('z', t), y, mix(b.wide, c.wide, rise(0, 1, t)), mix(b.deep, c.deep, rise(0, 1, t))])
     }
   }
@@ -130,9 +130,9 @@ function dug({ d, aside, y, even, wide, deep }: Brook, x: number, z: number, lan
   // To the west the shore is of gravel and shelves: there whoever has fallen in is washed up. To the east it is a bank.
   const rough = hills(x / 3.1, z / 3.1, 12) * 0.14 * Math.min(1, deep)
   if (aside < 0 && d < wide * 1.02) {
-    // So flat that he stands where he touches it, and does not roll back in.
-    const flat = Math.min(0.85, deep * 0.8), from = wide * 0.5, gone = clamp((d - from) / (wide * 1.02 - from))
-    return y - mix(mix(deep, flat, rise(wide * 0.1, from, d)), -0.3, gone) + rough * (1 - gone)
+    // Its deep lies on the other side of its middle. On this one it is soon no deeper than he swims, and from there so flat that the water takes him up it: where it went up steeply he had rolled back as fast as it pushed him, for eighteen seconds.
+    const t = d / (wide * 1.02), swims = Math.min(1.3, deep)
+    return y - (t < 0.22 ? mix(deep, swims, rise(0, 0.22, t)) : mix(swims, -0.3, (t - 0.22) / 0.78)) + rough * (1 - t)
   }
   const under = y - deep * (1 - 0.78 * rise(wide * 0.27, wide * 0.97, d)) + rough
   if (d < wide) return mix(under, y + 0.35, rise(wide * 0.85, wide * 1.02, d))
@@ -173,10 +173,10 @@ export function speed(b: Brook): number {
 /** What he swims in: as high at each point as the water stands there. */
 const wet = (id: string, run: 0 | 1, box: Water['box'], y: number, above?: number): Water => ({
   id: `brook.${id}`, y, box, own: true, above,
-  inside: (x, z) => { const b = along(run, x, z); return b.d < b.wide + 1 && b.i > 0.01 && b.i < LONG[run] - 0.01 },
+  inside: (x, z) => { const b = along(run, x, z); return b.d < b.wide + 0.4 && b.i > 0.01 && b.i < LONG[run] - 0.01 },
   at: (x, z) => along(run, x, z).y,
   // Whoever swims is taken along, and over to the gravel.
-  flow: (x, z) => { const b = along(run, x, z), v = speed(b) * 0.6, over = run ? 2.6 : 0.6; return [b.x * v - b.z * over, b.z * v + b.x * over] },
+  flow: (x, z) => { const b = along(run, x, z), v = speed(b) * 0.6, over = run ? 4.2 + clamp(b.aside / b.wide) : 0.6; return [b.x * v - b.z * over, b.z * v + b.x * over] },
 })
 export const WATERS: readonly Water[] = [
   { id: 'brook.pond', y: POND.y, own: true, box: [POND.x - 10, POND.z - 10, POND.x + 10, POND.z + 10], inside: (x, z) => inPond(x, z) < POND.r + 0.6 },

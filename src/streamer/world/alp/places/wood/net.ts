@@ -1,4 +1,4 @@
-import { cross, FLOATS, sub, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { cross, sub, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 
 /** A skin over two numbers: `rows` and `cols` say at which v and u its corners lie. `round`: its last column is its first one. */
 export interface Skin { cols: number; rows: readonly number[]; round?: boolean; at(u: number, v: number, row: number): V3; paint: RGB | ((u: number, v: number, at: V3, n: V3) => RGB); stuff: number; /** Its other side is out. */ flip?: boolean }
@@ -19,6 +19,5 @@ export function skin(s: Sink, { cols, rows, round = false, at, paint, stuff, fli
     for (const k of [a, a + 1, a + wide + 1, a, a + wide + 1, a + wide]) put(k)
   }
 }
-export const corners = (s: Sink): number => s.n / FLOATS
 /** So many steps from 0 to 1. */
 export const steps = (n: number): number[] => Array.from({ length: n + 1 }, (_, i) => i / n)

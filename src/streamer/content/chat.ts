@@ -4456,56 +4456,57 @@ export const SHIP_IT_CHAT: readonly string[] = [
   'he is polishing the button now', 'what if he never presses it', 'then we live here now', 'press it for the wagon',
 ]
 
+/** What chat has to say while he puts it on Steam, beat by beat (sim/systems/chat/stage.ts has the times). */
+export type LaunchBeat = 'press' | 'upload' | 'hangs' | 'check' | 'greg' | 'spared' | 'plop' | 'sinks' | 'quiet' | 'title' | 'one' | 'mom' | 'rolls' | 'halts' | 'bored' | 'edits' | 'stands' | 'dark'
 /**
- * His game comes out: fifteen seconds that are chat's as much as his (sim/systems/chat/stage.ts has the times). `first` is
- * said at once, one viewer each. {n} is how many play it in the end and {now} how many the counter says so far.
+ * His game comes out. `first` is said at once, one viewer each. {n} is how many have it on their wishlist in the end and {now} how many so far. Between them there are
+ * two silences, over the clouds and on the shop's empty page, and in those nobody types.
  */
-export const LAUNCH_CHAT: Readonly<
-  Record<'press' | 'climb' | 'stuck' | 'stands' | 'hat' | 'dark', { readonly first: readonly string[]; readonly lines: readonly string[] }>
-> = {
+export const LAUNCH_CHAT: Readonly<Record<LaunchBeat, { readonly first: readonly string[]; readonly lines: readonly string[] }>> = {
   press: {
-    first: ['HE SHIPPED IT', 'HE PRESSED IT', 'ITS OUT'],
-    lines: [
-      'OOOO', 'NAHH', 'GOTY', 'Cinema', 'BAND', 'he actually did it', 'ITS LIVE', 'he pressed the button', 'from zero lines of code',
-      'no way', 'WAKE UP EVERYBODY', 'my mom owes me ten dollars', 'he didnt even close his eyes',
-    ],
+    first: ['PRESSED', 'IT CLICKED', 'NO WAY BACK NOW'],
+    lines: ['OOOO', 'NAHH', 'BAND', 'from zero lines of code', 'no way', 'WAKE UP EVERYBODY', 'my mom owes me ten dollars', 'eyes open and everything', 'what a click'],
   },
-  climb: {
-    first: ['IM IN', 'im downloading', 'servers??'],
-    lines: [
-      'OOOO', 'W', 'WW', 'BAND', 'PaceMan', '{now} ALREADY', '{now} AND IT WONT STOP', 'who else is in', 'I SEE THE MOUSE',
-      'my mouse fell off', 'im stuck on the wagon', 'day one player btw', 'WE PLAYING TONIGHT', 'my whole class is in',
-      'the school computers are in', 'i landed in the sea', 'my wifi is sweating', 'KEEP GOING', 'my dad fell off and said a word',
-      'the line at the wagon is insane', 'it runs on my fridge', 'nobody at my job is working', 'somebody landed on me', 'WE ARE ALL FALLING',
-      'which mouse am i', 'has anybody seen greg',
-    ],
+  upload: {
+    first: ['final FINAL', '97', 'it always stops at 97'],
+    lines: ['MONKA', 'what happened to v6', 'nobody touch the router', 'v7. so there are six more', 'dont breathe', 'my uncle is still at 97', 'somebody get off the wifi', 'it does this to everyone'],
   },
-  // Everybody is in but the ox of the first game, and all of the island looks at him (launch/island/greg.ts).
-  stuck: {
-    first: ['GREG', 'GREG GET IN', 'ONE MORE'],
-    lines: ['MONKA', 'NAHH', 'GREG PLEASE', 'GREG WE ARE WAITING', 'its GREG', 'who is missing', 'GREG GET ON IT'],
+  hangs: {
+    first: ['still 97', 'one second they said', 'TWO DAYS'],
+    lines: ['97', '97.', '97 gang', 'blow on it', 'i was born during this upload', 'who is downloading something', 'dont touch anything', 'MONKA', 'it went up. no it didnt', 'mine is at 96. i am catching up', 'unplug the fridge', '4 minutes is fine', 'nobody breathe'],
   },
+  check: {
+    first: ['A SLOP CHECK', 'oh no', 'oh no no no'],
+    lines: ['NAHH', 'MONKA', 'NOT THE FLAMINGO', 'thats the whole game', 'cube_final_2', 'what did the cone do', 'two flamingos. TWO', '14 THOUSAND', 'they found the ducks', 'not the ducks', 'is the mouse on there',
+      'it is counting EVERYTHING', 'sign about signs is a classic', 'my sign is on there', 'that number is going up'],
+  },
+  greg: { first: ['GREG', 'NOT GREG', 'GREG IS NOT SLOP'], lines: ['NAHH', 'MONKA', 'NOT HIM', 'TAKE THE TICK AWAY', 'he was here FIRST', 'UNTICK HIM', 'he is looking at me'] },
+  spared: { first: ['GREG STAYS', 'HE STAYS', 'OK. now the rest'], lines: ['WW', '{chemote}L', 'he didnt even notice', 'PRESS IT', 'take it out', 'goodbye cone', 'TAKE IT OUT'] },
+  plop: {
+    first: ['plop', 'PLOP', 'plop plop'],
+    lines: ['plop', 'OOOO', 'bye cone', 'BYE FLAMINGOS', 'PLOP PLOP PLOP', 'its ALL going', 'keep ONE duck', 'there goes my sign', 'so satisfying', 'do my room next', 'THE WHOLE MOUNTAIN', 'i learned to fall on that cone', 'more', 'o7 cube_final'],
+  },
+  sinks: { first: ['THE MOUNTAIN', 'it was a cake', 'pfffff'], lines: ['OOOO', 'NAHH', 'who opened the oven', 'my cakes do that', 'IT SANK', 'like my grades'] },
+  quiet: { first: ['theres grass under there', 'greg didnt even look up', 'its so quiet'], lines: ['just him and greg', 'chew', 'there was a hill the whole time', 'awkward', 'one of you say something'] },
+  title: { first: ['wait', 'WAIT', 'thats the same game??'], lines: ['Cinema', 'GOTY', 'OOOO', 'HUH', 'THAT was under there', 'take my money', 'i can smell the grass', 'it looks real. it looks like a real one', 'RELEASE IT', 'my fridge cant run this'] },
+  one: { first: ['ONE', 'somebody has it', 'who was that'], lines: ['OOOO', 'one is not zero', 'it dinged', 'one of us', 'it wasnt me'] },
+  mom: { first: ['MOM', 'HI MOM', 'its MOM'], lines: ['{chemote}L', 'WW', 'W MOM', 'she presses W', 'and he goes', 'six minutes. thats a lot for my mom', 'hi mom', 'mom has better reviews than the paper'] },
+  rolls: {
+    first: ['HERE THEY COME', 'IM WRITING ONE', 'read mine READ MINE'],
+    lines: ['OOOO', 'W', 'WW', 'BAND', 'PaceMan', '{now} ALREADY', '{now} AND IT WONT STOP', 'THERE IS AN OX', 'thats MY review', 'i wrote the cat one', 'who is gary', 'hi garys boss', 'gary look behind you', 'the fridge guy made it',
+      'my dad just bought two', 'its on my moms computer now', 'he refunded it and came BACK', 'KEEP GOING', 'the reviews are on your FACE', 'move ur head i cant read', 'MOSTLY positive. who are the others', 'why is a vet in there'],
+  },
+  halts: { first: ['why did it stop', '94', 'IT STOPPED'], lines: ['MONKA', 'NAHH', 'who is still typing', 'somebody is typing', 'one guy', 'WHO', 'nobody move'] },
+  bored: { first: ['BORING??', '2114 HOURS', 'WHO IS THIS'], lines: ['NAHH', 'HUH', 'thats 88 days', 'he LIVES in there', 'two thousand hours sir', 'how is he bored', 'when did he have the TIME'] },
+  edits: { first: ['IT DOESNT', 'HE EDITED IT', 'THE THUMB'], lines: ['OOOO', 'WW', 'HE TOOK IT BACK', 'IT DOESNT GET BORING'] },
   stands: {
-    first: ['GREG IS IN', 'THATS {n}', 'IT WAS GREG'],
-    lines: [
-      'OOOO', 'GOTY', 'Cinema', 'SOYSCREAM', 'BAND', 'WW', '{chemote}L', '{n} PEOPLE AND GREG', 'THANK YOU GREG',
-      'everybody is a mouse now', 'I WAS HERE', 'he made this by YELLING', 'greg waited for this since the wagon',
-    ],
-  },
-  hat: {
-    first: ['THE HELMET', 'THERE ARE TWO OF THEM', 'HOW MANY ARE IN THERE'],
-    lines: [
-      'OOOO', 'NAHH', 'HUH', 'GOTY', 'Cinema', 'SOYSCREAM', '{chemote}L', 'THE LITTLE ONE HAS A HELMET TOO', 'who was driving this whole time',
-      'there was a guy IN there', 'he has EARS', 'TWO MICE', '{n} people and nobody knew', 'im crying at a mouse', 'he waved at ME',
-      'greg looks good in that', 'it goes all the way down',
-    ],
+    first: ['OVERWHELMINGLY', 'OVERWHELMINGLY POSITIVE', '{n}'],
+    lines: ['OOOO', 'GOTY', 'Cinema', 'SOYSCREAM', 'BAND', 'WW', 'W MOM', '{chemote}L', '{n} WISHLISTS', 'im overwhelmed', 'I WAS HERE', 'this was made by YELLING', 'NUMBER ONE', 'we beat the lawn game', 'greg is a celebrity now', 'it was a CUBE',
+      'i told my boss. he already has it', 'one of those is mine', 'THE THUMB IS HUGE'],
   },
   dark: {
-    first: ['NOOOO', 'he turned it OFF', 'where did he go'],
-    lines: [
-      'o7', 'GG', '{chemote}L', 'NOOOO', 'see you in there', 'he went to play it', 'bye im at the wagon', 'GAME TWO WHEN',
-      'stream over game on', 'he didnt say goodbye', 'he earned it',
-    ],
+    first: ['NOOOO', 'its OFF', 'come back'],
+    lines: ['o7', 'GG', '{chemote}L', 'NOOOO', 'see you in there', 'gone to read the reviews', 'bye im going to look at the ox', 'no goodbye', 'earned it', 'ok my turn'],
   },
 }
 

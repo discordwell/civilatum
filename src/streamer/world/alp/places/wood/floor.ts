@@ -7,7 +7,7 @@ import { inLog, LOG, LOGWAY, ROOFS, TRUNKS } from './plan'
 /** Squares of the cloth: so many metres on a side, and from one corner to the next. */
 export const CLOTH = 16, STEP = 0.5
 const N = CLOTH / STEP
-/** Numbers of a corner: where it is; how the cloth slopes there in x and z; how much moss there is, how much of a path it is, how deep in the wood. */
+/** Numbers of a corner: where it is; how the cloth slopes there in x and z; how much moss there is, how much of a path it is, and how high it lies over the land: so far it can be pressed down. */
 export const CORNER = 8
 
 /** How much of the wood's floor there is at a point: it ends in bays. */
@@ -85,7 +85,7 @@ export function* floor(land: Land): Generator<void, Floor> {
     for (let j = 0; j < wide; j++) for (let i = 0; i < wide; i++) {
       const q = at(x0 + (i - 1) * STEP, z0 + (j - 1) * STEP)
       h[j * wide + i] = q.y
-      more.push([q.moss, clamp(1 - q.path / 2), q.carpet])
+      more.push([q.moss, clamp(1 - q.path / 2), q.y - y(x0 + (i - 1) * STEP, z0 + (j - 1) * STEP)])
     }
     let [low, high] = [Infinity, -Infinity]
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {

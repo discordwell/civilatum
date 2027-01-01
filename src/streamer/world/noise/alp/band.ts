@@ -8,7 +8,7 @@ import { below, CHORD, fifthOf, SONGS, type Chord, type Song, type SongId } from
 import { BAR, held } from '../tune'
 
 // The tune on the alp. It is his, the one the wheel has always cranked (../crank.ts), and there it is played by whoever lives there on whatever they have: a zither alone at first, and with every bell that has rung one more joins in (PARTS). When he stops it stops. Over nothing there is only the wind.
-// And once, when the great bell has rung, all of them play it by themselves, slowly, for everybody (`great`).
+// And once, when the great bell has rung, all of them play it by themselves, slowly, for everybody (SLOW).
 
 const _ = null
 /** What is yodelled over the first eight bars: from the chest up into the head and back, on nothing but the notes of the chord. */
@@ -18,12 +18,12 @@ const YODEL: readonly Line[] = [
 ]
 /** What of it is played, eight bars at a time; `null` is eight bars of the place itself. It is never far away for long, and never there so long that one would like it to stop. */
 const ROUNDS: readonly (readonly (SongId | null)[])[] = [
-  ['A', 'A2', null, 'B', 'A', null], ['C', 'A2', null, 'A', 'B', 'A2', null], ['A', 'B', null, 'D', 'A2', null], ['B', 'A', null, 'C', 'A', null],
+  ['A', null, 'A2', 'B', null, null], ['C', null, 'A', null, 'B', 'A2', null, null], ['A', 'B', null, null, 'D', null], ['B', null, 'A2', null, 'C', 'A', null, null],
 ]
 /** Where the second half of a beat begins: they lean on it a little, as people do who dance in heavy shoes. */
 const SWING = 0.56
-/** The slow one: seconds after the great bell at which it begins, sixteenths a second, and what is played. */
-const GREAT = { after: 10.5, pace: 4.7, songs: ['A', 'B', 'A2'] as readonly SongId[], still: 24 } as const
+/** When they play by themselves: seconds after the great bell at which it begins (the twelve have answered, and he sets out for home: games/alp/evening.ts), sixteenths a second, what is played then and what at home; and how long nobody plays afterwards. */
+const SLOW = { after: 16.5, pace: 4.7, great: ['A', 'B', 'A2'] as readonly SongId[], home: ['A', 'B'] as readonly SongId[], still: 14 } as const
 
 /** One sixteenth, and all that somebody has to know who plays it. */
 interface At {
@@ -123,7 +123,9 @@ const CALLS: readonly (readonly (readonly [overtone: number, sec: number])[])[] 
 
 export function alpBand(mx: Mixer, seed = 0): Band {
   let on: Chord | null = null
-  let great: { at: number; k: number | null; over: number } | null = null
+  /** They play by themselves: from which tick on, since which sixteenth, which songs, and until which tick nobody plays when that is over. By ticks: in a pause nothing goes on. */
+  let slow: { at: number; k: number | null; songs: readonly SongId[]; over: number } | null = null
+  let came = false
   /** The next time somebody blows the horn, on the audio clock. */
   let horn = -1
   let was: Lead = 'zither'
@@ -153,23 +155,24 @@ export function alpBand(mx: Mixer, seed = 0): Band {
   const swung = (i: number, t: number, sec: number): number => { const b = i % 4; return t + sec * 4 * (b < 2 ? (b / 2) * SWING - b / 4 : SWING + ((b - 2) / 2) * (1 - SWING) - b / 4) }
 
   return {
-    pace: () => (great && great.over < 0 ? GREAT.pace : null),
+    pace: () => (slow && slow.over < 0 ? SLOW.pace : null),
     keys: () => on?.tones ?? null,
-    great(t) { great = { at: t + GREAT.after, k: null, over: -1 } },
+    // Whoever rings it again while they play for it has them go on.
+    great(tick) { if (!slow || slow.over >= 0 || slow.songs === SLOW.home) slow = { at: tick + SLOW.after * 60, k: null, songs: SLOW.great, over: -1 } },
     step({ k, t: straight, sec }, m) {
       bells = m.bells ?? 0
-      if (great) {
+      if (slow) {
         // Nobody cranks it now: they play, and he may listen.
-        if (great.over >= 0) { if (straight < great.over) return; great = null }
+        if (slow.over >= 0) return
         else {
-          if (straight < great.at) return
-          great.k ??= k
-          const j = k - great.k, bar = Math.floor(j / BAR), i = mod(j, BAR), n = bar % 8, id = GREAT.songs[Math.floor(bar / 8)]
-          if (!id) return void (great.over = straight + GREAT.still)
+          if ((m.tick ?? 0) < slow.at) return
+          slow.k ??= k
+          const j = k - slow.k, bar = Math.floor(j / BAR), i = mod(j, BAR), n = bar % 8, id = slow.songs[Math.floor(bar / 8)]
+          if (!id) return void (slow.over = (m.tick ?? 0) + SLOW.still * 60)
           // One after the other they come in, a bar apart; in the last bars it gets slower still, by itself, because nobody wants it to end.
-          const last = bar >= GREAT.songs.length * 8 - 1, many = Math.min(12, Math.floor(1 + bar * 1.4))
+          const last = bar >= slow.songs.length * 8 - 1, many = slow.songs === SLOW.home ? 12 : Math.min(12, Math.floor(1 + bar * 1.4))
           if (last && i > 8) return
-          return play(SONGS[id], bar < 8 ? (bar < 4 ? 'zither' : 'squeeze') : bar < 16 ? 'yodel' : 'fiddle', n, { k: j, i, t: swung(i, straight, sec), sec, soft: 0.95 + 0.02 * bar, cents: 0, floats: false }, many)
+          return play(SONGS[id], slow.songs === SLOW.home ? (bar < 8 ? 'yodel' : 'squeeze') : bar < 8 ? (bar < 4 ? 'zither' : 'squeeze') : bar < 16 ? 'yodel' : 'fiddle', n, { k: j, i, t: swung(i, straight, sec), sec, soft: 0.95 + 0.02 * bar, cents: 0, floats: false }, many)
         }
       }
       const bar = Math.floor(k / BAR), i = mod(k, BAR), now = Math.floor(bar / 8)
@@ -178,16 +181,21 @@ export function alpBand(mx: Mixer, seed = 0): Band {
       // The nearer he is to going over the fewer of them go on, and over nothing nobody does.
       const thin = clamp(Math.max((m.danger - 0.35) / 0.35, (m.drop ?? 0) * 1.25)), night = m.night
       if (thin > 0.94) return
-      const eager = clamp((m.speed - 1.5) / 6), many = Math.round(bells * (1 - thin) * (0.55 + 0.45 * eager) * (1 - 0.6 * night))
+      const eager = clamp((m.speed - 1.2) / 4), many = Math.round(bells * (1 - thin) * (0.55 + 0.45 * eager) * (1 - 0.6 * clamp((night - 0.3) / 0.7)))
       play(song, night > 0.6 ? 'zither' : lead, mod(bar, 8), {
-        k, i, t: swung(i, straight, sec), sec, floats: m.air > 0.12, soft: (0.8 + 0.2 * eager) * (1 - 0.75 * thin) * (1 - 0.3 * night) * (bells < 3 ? 1.12 : 1),
+        k, i, t: swung(i, straight, sec), sec, floats: m.air > 0.12, soft: 0.82 * (0.8 + 0.2 * eager) * (1 - 0.75 * thin) * (1 - 0.3 * night) * (bells < 3 ? 1.12 : 1),
         cents: m.danger ** 2 * 38 * Math.sin(straight * 17) - 18 * m.danger * Math.sign(m.lean),
       }, many)
     },
     look(t, m) {
+      const tick = m.tick ?? 0
+      if (slow && ((slow.over >= 0 && tick >= slow.over) || tick < slow.at - SLOW.after * 60)) slow = null
+      // He is home, and they all are there: whatever they were at, now it is this, once.
+      if (m.plays && !came) mx.wind(t, 'band', 0.9), (slow = { at: tick + 50, k: null, songs: SLOW.home, over: -1 })
+      came = !!m.plays
       // In the evening, when it is quiet, somebody far away blows into his piece of wood, and waits for what the mountains say.
       const evening = clamp((m.hour ?? 0) / 0.08 - 6.3) * (1 - clamp((m.hour ?? 0) / 0.08 - 10)), quiet = rests || !song || (m.stood ?? 0) > 1.5
-      if (!evening || great) return void (horn = -1)
+      if (!evening || slow) return void (horn = -1)
       if (horn < 0) horn = t + 3
       if (t < horn || !quiet) return
       const call = CALLS[Math.floor(chance(Math.floor(t), 51) * CALLS.length)]!
@@ -196,7 +204,7 @@ export function alpBand(mx: Mixer, seed = 0): Band {
       horn = at + 14 + 16 * chance(Math.floor(t), 52)
     },
     fall(t) {
-      if (great) return
+      if (slow) return
       // The bellows falls shut, and it takes everybody with it.
       mx.wind(t, 'band', 0.45)
     },

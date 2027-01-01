@@ -1,10 +1,10 @@
 import type { Frame, Hat, Profile } from '../../types'
 import { at, bump, scale, spot, tau, through, type V3 } from '../../hats/millinery'
-import { clamp, dice, lerp, smooth, unit } from '../../../deadwatch/ending/mesh'
+import { add, clamp, cross, dice, lerp, smooth, unit } from '../../../deadwatch/ending/mesh'
 
 // How a hat of the alp is made: as the island's are (`hat` in hats/millinery.ts, cast/craft/README.md), of stuffs of its own (draw/alp/finery.ts), and it says how it sits on others and lets others sit on it.
 // Its foot stands at y = 0 and the next one on its `height`, both on the axis. One unit is 0.65 m, 3.9 cm of the real world. He looks along +x.
-export { at, bump, clamp, dice, lerp, smooth, spot, tau, through, unit }
+export { add, at, bump, clamp, cross, dice, lerp, smooth, spot, tau, through, unit }
 export type { V3 }
 
 export interface Fits {

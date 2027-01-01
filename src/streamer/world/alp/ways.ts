@@ -24,7 +24,7 @@ export const ROUND = track({
   wide: 9, steep: 11, fast: 10,
   corners: [
     [0, 90, 80], [48, 97, 60], [84, 122, 28], [89, 163, 22], [184, 196, 26], [222, 154, 40], [240, 104, 40], [236, 52, 60], [197, -6, 50], [176, -52, 24], [112, -70, 24], [128, -122, 40], [142, -162, 24],
-    [108, -184, 30], [70, -190, 60], [28, -194, 60], [-20, -192, 60], [-66, -184, 60], [-112, -178, 60], [-156, -170, 60], [-198, -156, 40], [-262, -143, 21], [-264, -105, 19], [-213, -98, 17], [-237, -58, 30], [-239, -36, 40], [-250, 16, 40],
+    [108, -184, 30], [70, -190, 60], [28, -194, 60], [-20, -192, 60], [-66, -184, 60], [-112, -178, 60], [-156, -170, 60], [-198, -156, 40], [-263, -143.5, 21], [-264, -110.5, 22], [-212, -92, 27], [-237, -58, 20], [-239, -36, 40], [-250, 16, 40],
     [-264, 48, 25], [-222, 78, 23], [-242, 117, 24], [-204, 140, 34], [-152, 168, 40], [-104, 158, 40], [-76, 128, 40], [-44, 101, 40],
   ],
   swells: [
@@ -36,8 +36,8 @@ export const ROUND = track({
     { at: [204, 4], high: 1.3, before: 16, after: 16 }, { at: [177, -46], high: 1.2, before: 16, after: 18 }, { at: [120, -92], high: -1, before: 12, after: 12 }, { at: [124, -176], high: 0.9, before: 14, after: 14, lip: true },
     // Along the high meadow it goes up and down as the ground breathes.
     { at: [48, -192], high: 1, before: 18, after: 18 }, { at: [-42, -188], high: 1.2, before: 18, after: 18 }, { at: [-92, -181], high: -0.9, before: 18, after: 18 },
-    // And down: five times it lets him go, and each time a bend catches him.
-    { at: [-224, -151], high: 1.5, before: 13, after: 15, lip: true }, { at: [-247, -104], high: 0.9, before: 11, after: 12, lip: true }, { at: [-238, -46], high: 1.7, before: 13, after: 16, lip: true }, { at: [-243, -10], high: 1.6, before: 12, after: 15, lip: true },
+    // And down: four times it lets him go, and each time a bend catches him.
+    { at: [-224, -151], high: 1.5, before: 13, after: 15, lip: true }, { at: [-238, -46], high: 1.7, before: 13, after: 16, lip: true }, { at: [-243, -10], high: 1.6, before: 12, after: 15, lip: true },
     { at: [-244, 61], high: 1.1, before: 11, after: 13, lip: true }, { at: [-214, 134], high: 0.9, before: 14, after: 14, lip: true },
     { at: [-168, 159], high: 0.9, before: 16, after: 16 }, { at: [-64, 118], high: 0.8, before: 13, after: 13, lip: true },
   ],
@@ -45,11 +45,11 @@ export const ROUND = track({
   necks: [{ at: [132, -134], wide: 5.6, long: 34 }],
 })
 const round: Road = { id: 'round', wide: 9, loop: true, main: true, paint: soil, points: ROUND.points, banks: ROUND.banks, wides: ROUND.wides }
-/** Past the hut, on its sunny side: the shortest way down, and for the brave. First the rain has washed it out, as deep as he is high, and one can swing up its walls; then somebody's stick lies across it, and it throws him over that; and then it goes straight at the trough. */
+/** Past the hut, on its sunny side: the shortest way down, and for the brave. First the rain has washed it out, as deep as he is high, and one can swing up its walls; then somebody's stick lies across it, and it throws him over that; and then it goes through the washing and out onto the round. */
 export const SHORT = track({
   open: true, wide: 6.5, steep: 16, fast: 11,
-  corners: [[28, -194, 0.1], [44, -166, 26], [33, -134, 26], [47, -104, 26], [70, -78, 24], [70, -40, 40], [66, 0, 60], [62, 34, 50], [44, 70, 40], [24, 88, 0.1]],
-  swells: [{ at: [35, -140], high: -2.7, before: 22, after: 52 }, { at: [69.5, -34], high: 1.3, before: 11, after: 13, lip: true }, { at: [65, 10], high: 1.1, before: 11, after: 14, lip: true }],
+  corners: [[28, -194, 0.1], [37, -166, 26], [32, -134, 26], [47, -104, 26], [70, -78, 24], [70, -40, 40], [66, 0, 60], [64.5, 46, 60], [66.5, 80, 24], [50, 100.5, 0.1]],
+  swells: [{ at: [33, -140], high: -2.7, before: 22, after: 52 }, { at: [69.5, -34], high: 1.3, before: 11, after: 13, lip: true }, { at: [65, 10], high: 1.1, before: 11, after: 14, lip: true }],
   necks: [{ at: [40, -118], wide: 4.4, long: 52 }],
 })
 /** From between ox and wood up to the gap in the wall. */

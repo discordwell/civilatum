@@ -4,11 +4,11 @@ import { hills, rise } from '../../../land/noise'
 import { mouths } from '../../../isle/mouth'
 import { say } from '../../../ride/moments'
 import { DT } from '../../../ride/tuning'
-import type { Prop, Rail, Site, State } from '../../../types'
+import type { Prop, Rail, Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { rope } from './hoist'
 import { BALCONY, LEANS, lineAt, LANES, roofAt, WALL } from './plan'
-import { between, BURNT, cap, CUT, DARK, each, GREY, hewn, HONEY, once, paler, place, pole, quiet, SILVER, skin, stone, twelve } from './timber'
+import { bead, between, cap, DRY, each, GREY, hewn, HONEY, once, paler, place, pole, SILVER, skin, stone, twelve } from './timber'
 
 // The balcony along the southern gable: boards with hearts sawn into them, through which the morning throws hearts onto the floor; on its rail the geraniums, red, a wood of them for whoever is as small as he is; and from its western post a line with the wash over to the apple tree.
 
@@ -30,7 +30,7 @@ function hearted(s: Sink, f: Frame, w: number, up: number, down: number, c: RGB,
   const ring = (pts: readonly (readonly [number, number])[], z: number): V3[] => pts.map(([x, y]) => place(f, [x, y, z]))
   const [fi, fo, bi, bo] = [ring(inner, t), ring(outer, t), ring(inner, -t), ring(outer, -t)], back = mul(f.z, -1), edge = paler(mix3(c, HONEY, 0.35), 1.05)
   // Not as four corners: those would be taken for a board of their own, and the grain ran round the heart like rays.
-  const face = (a: V3, b: V3, d: V3, e: V3, n: V3, tint: RGB, stuff: number): void => { s.room(6); const q = quiet(tint, stuff); for (const p of [a, b, d, d, e, a]) s.corner(p[0], p[1], p[2], n[0], n[1], n[2], q, stuff) }
+  const face = (a: V3, b: V3, d: V3, e: V3, n: V3, tint: RGB, stuff: number): void => { s.room(6); for (const p of [a, b, d, d, e, a]) s.corner(p[0], p[1], p[2], n[0], n[1], n[2], tint, stuff) }
   for (let i = 0; i < N; i++) {
     const j = (i + 1) % N, [ax, ay] = inner[i]!, [bx, by] = inner[j]!, n = unit(add(mul(f.x, -(by - ay)), mul(f.y, bx - ax)))
     face(fi[i]!, fo[i]!, fo[j]!, fi[j]!, f.z, c, ALP.board)
@@ -46,12 +46,12 @@ function* boards(site: Site): Generator<void, void, void> {
     // Round the corner to the wood.
     for (let i = 0; i < 3; i++) hewn(s, turned([-45.7, Y - 0.18, 48.3 + i * 2.98], 0), { half: [4.7 + 0.12 * i, 0.2, 1.44], c: each(SILVER, i + 40), seed: i + 41, stuff: ALP.board, e: 0.06 })
     // The rails above and below, and the board on top, worn round by elbows.
-    for (const [y, h, d, z] of [[Y + 1.7, 0.5, 0.42, front], [TOP - 1.35, 0.5, 0.42, front], [TOP - 0.2, 0.2, 1.02, front]] as const) for (const [a, b] of [[-W - 0.6, -21], [-21, 1], [1, 21], [21, W + 0.6]] as const) hewn(s, turned([(a + b) / 2, y, z], 0), { half: [(b - a) / 2, h, d], c: each(h < 0.3 ? SILVER : [0.4, 0.3, 0.22], a + y, 0.1), seed: a + y, e: h < 0.3 ? 0.09 : 0.12, rough: 0.03 })
+    for (const [y, h, d, z] of [[Y + 1.7, 0.5, 0.42, front], [TOP - 1.35, 0.5, 0.42, front], [TOP - 0.2, 0.2, 1.02, front]] as const) for (const [a, b] of [[-W - 0.6, -21], [-21, 1], [1, 21], [21, W + 0.6]] as const) hewn(s, turned([(a + b) / 2, y, z], 0), { half: [(b - a) / 2, h, d], c: each(h < 0.3 ? [0.58, 0.49, 0.36] : [0.43, 0.3, 0.175], a + y, 0.1), seed: a + y, e: h < 0.3 ? 0.09 : 0.12, rough: 0.03 })
   }, { seen: 800 })
   yield
   once(site, 'beams', [0, Y - 1.8, 50], -Math.PI / 2, 0, (s) => {
-    for (let i = 0; i < 7; i++) { const x = -39 + i * 13; for (let k = 0; k < 2; k++) hewn(s, { o: [x, Y - 1.75 - k * 2.4, (46 + [front + 1, 53.4][k]!) / 2], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] }, { half: [([front + 1, 53.4][k]! - 46) / 2, 1.3, 1.15], c: each([0.37, 0.28, 0.21], i + k * 9), seed: i + k * 9, e: 0.26, every: 4 }) }
-    for (const x of [W, -W]) for (const [y, h, d] of [[Y + 1.7, 0.5, 0.42], [TOP - 1.35, 0.5, 0.42], [TOP - 0.2, 0.2, 1.02]] as const) if (x > 0) hewn(s, { o: [x, y, front - 1.4], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] }, { half: [1.2, h, d], c: each([0.4, 0.3, 0.22], x + y), seed: x + y, e: 0.1 })
+    for (let i = 0; i < 7; i++) { const x = -39 + i * 13; for (let k = 0; k < 2; k++) hewn(s, { o: [x, Y - 1.75 - k * 2.4, (46 + [front + 1, 53.4][k]!) / 2], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] }, { half: [([front + 1, 53.4][k]! - 46) / 2, 1.3, 1.15], c: each([0.4, 0.28, 0.165], i + k * 9), seed: i + k * 9, e: 0.26, every: 4 }) }
+    for (const x of [W, -W]) for (const [y, h, d] of [[Y + 1.7, 0.5, 0.42], [TOP - 1.35, 0.5, 0.42], [TOP - 0.2, 0.2, 1.02]] as const) if (x > 0) hewn(s, { o: [x, y, front - 1.4], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] }, { half: [1.2, h, d], c: each([0.43, 0.3, 0.175], x + y), seed: x + y, e: 0.1 })
   }, { seen: 800 })
   yield
   // The hearts.
@@ -61,7 +61,7 @@ function* boards(site: Site): Generator<void, void, void> {
   for (let i = 0; i < 2; i++) all.push({ f: turned([W + 2.2 + i * 3.3, Y + 5.6, BACK - 0.1 - i * 0.7], -0.21), seed: i + 50 })
   // Round the corner to the wood it is lower, and somebody has saved himself the hearts but for one.
 
-  const tint = (n: number): RGB => each(mix3([0.42, 0.31, 0.22], SILVER, 0.25 + 0.4 * dice(n + 3)), n, 0.14)
+  const tint = (n: number): RGB => each(mix3([0.5, 0.355, 0.21], SILVER, 0.14 * dice(n + 3)), n, 0.14)
   for (let from = 0; from < all.length; from += 7) {
     const some = all.slice(from, from + 7)
     once(site, 'hearts', some[0]!.f.o, 0, Math.PI / 2, (s) => some.forEach(({ f, seed }) => hearted(s, f, 1.55, 6.6 + 0.1 * dice(seed), 3.7 + 0.1 * dice(seed + 1), tint(seed), seed)), { seen: 800, plain: 120, far: (s) => some.forEach(({ f, seed }) => hearted(s, f, 1.55, 6.6, 3.7, tint(seed), seed, 12)) })
@@ -78,7 +78,7 @@ function* boards(site: Site): Generator<void, void, void> {
     for (const z of [49, 54]) hewn(s, turned([-45.4, Y - 1.1, z], 0), { half: [5, 0.65, 0.6], c: GREY, seed: z, e: 0.16 })
   }, { seen: 600 })
   once(site, 'stand', [0, 60, front], 0, Math.PI / 2, (s) => {
-    for (const x of [W, 21, -21, -W]) { const top = Math.abs(x) > 30 ? roofAt(x) - 8.7 : TOP - 0.42, low = Y - 2.6; hewn(s, turned([x, (top + low) / 2, Math.abs(x) > 30 ? front - 0.95 : front], 0, 0, Math.PI / 2), { half: [(top - low) / 2, 0.75, Math.abs(x) > 30 ? 0.75 : 0.5], c: each(mix3(BURNT, SILVER, 0.35), x), seed: x, e: 0.22, every: 3 }) }
+    for (const x of [W, 21, -21, -W]) { const top = Math.abs(x) > 30 ? roofAt(x) - 8.7 : TOP - 0.42, low = Y - 2.6; hewn(s, turned([x, (top + low) / 2, Math.abs(x) > 30 ? front - 0.95 : front], 0, 0, Math.PI / 2), { half: [(top - low) / 2, 0.75, Math.abs(x) > 30 ? 0.75 : 0.5], c: each(DRY, x), seed: x, e: 0.22, every: 3 }) }
   }, { seen: 800, floor: 'wood', solid: true })
   yield
   // To roll on, and to bump into.
@@ -92,7 +92,7 @@ function* boards(site: Site): Generator<void, void, void> {
     for (const [z, k] of [[front - thick, -1], [front + thick, 1]] as const) s.quad([-W - 0.4, Y - 1, z], [W + 0.4, Y - 1, z], [W + 0.4, TOP - 0.4, z], [-W - 0.4, TOP - 0.4, z], [0, 0, k], GREY, ALP.board)
     for (const k of [1, -1]) s.quad([W - k * thick, Y - 1, front - 2.4], [W - k * thick, Y - 1, front], [W - k * thick, TOP - 0.4, front], [W - k * thick, TOP - 0.4, front - 2.4], [-k, 0, 0], GREY, ALP.board)
     s.quad([-W - 0.6, TOP, front - 1.02], [W + 0.6, TOP, front - 1.02], [W + 0.6, TOP, front + 1.02], [-W - 0.6, TOP, front + 1.02], [0, 1, 0], GREY, ALP.board)
-  }, { solid: 'only', floor: 'wood', airy: true })
+  }, { solid: 'only', floor: 'wood' })
 }
 /** Somebody has leant a long plank there to dry. */
 function leaning(site: Site): void {
@@ -107,61 +107,73 @@ function leaning(site: Site): void {
   site.way({ id: 'hut.leans', pull: 3.6, points: [add(a, sub(a, b), 0.03), a, b, ...onto, [-15, TOP + 0.02, front]] })
   // Along the top of the rail he goes as on any narrow way.
   site.way({ id: 'hut.rail', pull: 2.1, points: [[W - 1.4, TOP + 0.02, front], [21, TOP + 0.02, front], [-12, TOP + 0.02, front], [-21, TOP + 0.02, front], [-W + 0.4, TOP + 0.02, front]] })
-  site.way({ id: 'hut.balcony', pull: 5.4, points: [[LANES.out, Y + 0.1, 44], [LANES.out + 0.5, Y + 0.05, 48.2], [-44, Y + 0.02, 50.4], [-38, Y + 0.02, 52.2], [-20, Y + 0.02, 53.6], [0, Y + 0.02, 54], [12, Y + 0.02, 52.4], [20, Y + 0.02, 51], [33, Y + 0.02, 50.6]] })
+  site.way({ id: 'hut.balcony', pull: 5.4, points: [[LANES.out, Y + 0.1, 44], [LANES.out + 0.5, Y + 0.05, 48.2], [-44, Y + 0.02, 50.4], [-38, Y + 0.02, 52.2], [-22, Y + 0.02, 53.7], [-4, Y + 0.02, 54], [10, Y + 0.02, 52.4], [20, Y + 0.02, 51], [33, Y + 0.02, 50.6]] })
   // Out of the wood and round the corner.
   mouths(site, 'hut.corner.mouth', [{ at: [-41.6, Y, 51.4], yaw: 0, seen: [-46, Y, 50.6], deep: 9, run: 1.5, most: 4.4 }], (s) => s.ride.at[0] < -42 && s.input.lean >= -0.1)
   // At its eastern end he comes round onto it.
-  mouths(site, 'hut.leans.mouth', [{ at: add(a, [0.6, 0, 0]), yaw: Math.PI, seen: [a[0] - 3, Y, a[2]], deep: 17, run: 2, most: 4 }], (s) => s.input.lean > 0.1 || Math.cos(s.ride.yaw) < 0.3)
+  mouths(site, 'hut.leans.mouth', [{ at: add(a, [0.6, 0, 0]), yaw: Math.PI, seen: [a[0] - 3, Y, a[2]], deep: 19, run: 2.5, most: 3.8 }], (s) => s.input.lean > 0.1 || Math.cos(s.ride.yaw) < 0.8)
 }
 
 // ---- the geraniums
 
 const RED: RGB = [0.74, 0.075, 0.06], GREEN: RGB = [0.23, 0.4, 0.12]
 /** A leaf: round, with a scalloped edge and a dark ring, on its stalk's end; it looks along the y of its frame. */
-function round(s: Sink, f: Frame, r: number, seed: number): void {
-  const n = 11, c = each(GREEN, seed, 0.2), at = (k: number, i: number, h: number): V3 => { const a = 0.35 + (i / n) * (Math.PI * 2 - 0.5), q = k * r * (k > 0.9 ? (i % 2 ? 1.04 : 0.93) : 1); return place(f, [Math.cos(a) * q, h * r + 0.1 * r * Math.sin(a * 3 + seed) * k, Math.sin(a) * q]) }
+function round(s: Sink, f: Frame, r: number, seed: number, n = 11): void {
+  const c = each(GREEN, seed, 0.2), at = (k: number, i: number, h: number): V3 => { const a = 0.35 + (i / n) * (Math.PI * 2 - 0.5), q = k * r * (k > 0.9 ? (i % 2 ? 1.04 : 0.93) : 1); return place(f, [Math.cos(a) * q, h * r + 0.1 * r * Math.sin(a * 3 + seed) * k, Math.sin(a) * q]) }
   const rows = [[0.05, 0], [0.5, 0.05], [0.72, 0.13], [1, 0.14]].map(([k, h]) => Array.from({ length: n + 1 }, (_, i) => at(k!, i, h!)))
   skin(s, rows, (i) => (i === 1 ? paler(mix3(c, [0.24, 0.16, 0.06], 0.45), 0.7) : i === 2 ? paler(c, 1.16) : c), ALP.leaf, false)
 }
-/** A head of flowers: a ball of little stars with five petals. */
-function umbel(s: Sink, o: V3, r: number, seed: number, plain = false): void {
-  // From far away it is a ball that is not quite one, light above and dark below.
-  if (plain) return stone(s, turned([o[0], o[1] + r * 0.12, o[2]], seed), [r * 1.02, r * 0.86, r * 1.02], (i, j) => each(paler(RED, 0.75 + 0.5 * dice(seed + i * 7 + j * 3)), i * 9 + j + seed, 0.2), seed, { stuff: ALP.petal, fine: 7, flat: 0 })
-  const n = 17
+/** How near one is to it: 0 before one's nose, 1 across the balcony, 2 from the yard. */
+type Near = 0 | 1 | 2
+/** A petal, by how far out from the middle of its star: half of how wide it is there, and how far it stands up. */
+const PETAL = [[0.05, 0.05, 0.02], [0.5, 0.42, 0.2], [0.84, 0.43, 0.2], [1.04, 0.2, 0.06]] as const
+/** A head of flowers: a ball of little stars with five petals, so close that they lie over one another. */
+function umbel(s: Sink, o: V3, r: number, seed: number, near: Near): void {
+  // From the yard it is a ball that is not quite one, light above and dark below.
+  if (near === 2) return stone(s, turned([o[0], o[1] + r * 0.12, o[2]], seed), [r * 1.02, r * 0.86, r * 1.02], (i, j) => each(paler(RED, 0.75 + 0.5 * dice(seed + i * 7 + j * 3)), i * 9 + j + seed, 0.2), seed, { stuff: ALP.petal, fine: 7, flat: 0 })
+  // What one sees between them is more of them, in their own shade.
+  stone(s, turned(o, seed), [r * 0.72, r * 0.66, r * 0.72], paler(RED, 0.5), seed, { stuff: ALP.petal, fine: 7, flat: 0 })
+  const n = near ? 15 : 21
   for (let i = 0; i < n; i++) {
-    const y = 1 - (i + 0.5) * (1.45 / n), a = i * 2.39996 + seed, q = Math.sqrt(Math.max(0, 1 - y * y)), out: V3 = [Math.cos(a) * q, y, Math.sin(a) * q], c = each(RED, seed * 7 + i, 0.2), p = add(o, out, r * (0.82 + 0.2 * dice(seed + i)))
-    const x = unit(Math.abs(out[1]) > 0.9 ? [1, 0, 0] : [-out[2], 0, out[0]]), z: V3 = [out[1] * x[2] - out[2] * x[1], out[2] * x[0] - out[0] * x[2], out[0] * x[1] - out[1] * x[0]], k = r * 0.4
+    const y = 1 - (i + 0.5) * (1.5 / n), a = i * 2.39996 + seed, q = Math.sqrt(Math.max(0, 1 - y * y)), out = unit([Math.cos(a) * q + 0.3 * (dice(seed + i * 3) - 0.5), y, Math.sin(a) * q + 0.3 * (dice(seed + i * 5) - 0.5)]), c = each(RED, seed * 7 + i, 0.2), p = add(o, [Math.cos(a) * q, y, Math.sin(a) * q], r * (0.8 + 0.14 * dice(seed + i)))
+    const x = unit(Math.abs(out[1]) > 0.9 ? [1, 0, 0] : [-out[2], 0, out[0]]), z: V3 = [out[1] * x[2] - out[2] * x[1], out[2] * x[0] - out[0] * x[2], out[0] * x[1] - out[1] * x[0]], k = r * (near ? 0.58 : 0.5)
+    const at = (b: number, l: number, w: number, h: number): V3 => add(add(add(p, x, (Math.cos(b) * l - Math.sin(b) * w) * k), z, (Math.sin(b) * l + Math.cos(b) * w) * k), out, h * k)
     for (let j = 0; j < 5; j++) {
-      const b = (j / 5) * Math.PI * 2 + i, dir = (g: number, l: number, h: number): V3 => add(add(add(p, x, Math.cos(g) * l * k), z, Math.sin(g) * l * k), out, h * k), wide = 0.52
-      s.quad(dir(b, 0.08, 0), dir(b - wide, 0.72, 0.12), dir(b, 1.02, 0.02), dir(b + wide, 0.72, 0.12), unit(add(out, sub(dir(b, 1, 0), p), 0.35)), j % 2 ? c : paler(c, 1.12), ALP.petal)
+      const b = (j / 5) * Math.PI * 2 + i, tint = paler(c, [1, 1.1, 0.94, 1.06, 0.98][j]!), n1 = unit(add(out, sub(at(b, 1, 0, 0), p), 0.35 / k))
+      if (near) { s.quad(at(b, 0.06, 0, 0), at(b, 0.66, -0.46, 0.14), at(b, 1.04, 0, 0.03), at(b, 0.66, 0.46, 0.14), n1, tint, ALP.petal); continue }
+      for (let m = 1; m < PETAL.length; m++) { const [l0, w0, h0] = PETAL[m - 1]!, [l1, w1, h1] = PETAL[m]!; s.quad(at(b, l0, -w0, h0), at(b, l1, -w1, h1), at(b, l1, w1, h1), at(b, l0, w0, h0), unit(add(out, sub(at(b, 1, 0, 0), p), ([-0.3, 0.2, 0.7][m - 1]!) / k)), m === 1 ? paler(tint, 0.86) : tint, ALP.petal) }
     }
-    const eye = add(p, out, 0.05 * k)
-    s.quad(add(eye, x, 0.12 * k), add(eye, z, 0.12 * k), add(eye, x, -0.12 * k), add(eye, z, -0.12 * k), out, [0.8, 0.62, 0.5], ALP.petal)
+    // Its eye, and the stalk on which it stands.
+    const eye = add(p, out, 0.06 * k), e = 0.13 * k
+    s.quad(add(eye, x, e), add(eye, z, e), add(eye, x, -e), add(eye, z, -e), out, [0.8, 0.66, 0.5], ALP.petal)
   }
 }
+/** Three points, and a soft bend through them. */
+const bow = (pts: readonly V3[]): V3[] => (pts.length < 3 ? [...pts] : [0, 0.25, 0.5, 0.75, 1].map((u) => mix3(mix3(pts[0]!, pts[1]!, u), mix3(pts[1]!, pts[2]!, u), u)))
 const bush = (n: number): Prop => {
-  const grown = (s: Sink, plain: boolean): void => {
-    const stem = (pts: readonly V3[], r: number, c: RGB): void => { if (!plain) skin(s, pts.map((p, i) => { const go = unit(sub(pts[Math.min(pts.length - 1, i + 1)]!, pts[Math.max(0, i - 1)]!)), x = unit([go[1], -go[0], 0.001]), z: V3 = [go[1] * x[2] - go[2] * x[1], go[2] * x[0] - go[0] * x[2], go[0] * x[1] - go[1] * x[0]]; return Array.from({ length: 5 }, (_, j): V3 => { const a = (j / 5) * Math.PI * 2, k = r * (1 - 0.4 * (i / pts.length)); return add(add(p, x, Math.cos(a) * k), z, -Math.sin(a) * k) }) }), c, ALP.stalk) }
+  const grown = (s: Sink, near: Near): void => {
+    const plain = near === 2
+    const stem = (way: readonly V3[], r: number, c: RGB): void => { const pts = near ? way : bow(way); if (!plain) skin(s, pts.map((p, i) => { const go = unit(sub(pts[Math.min(pts.length - 1, i + 1)]!, pts[Math.max(0, i - 1)]!)), x = unit([go[1], -go[0], 0.001]), z: V3 = [go[1] * x[2] - go[2] * x[1], go[2] * x[0] - go[0] * x[2], go[0] * x[1] - go[1] * x[0]]; return Array.from({ length: 5 }, (_, j): V3 => { const a = (j / 5) * Math.PI * 2, k = r * (1 - 0.4 * (i / pts.length)); return add(add(p, x, Math.cos(a) * k), z, -Math.sin(a) * k) }) }), c, ALP.stalk) }
     for (let i = 0; i < 3; i++) stem([[0, -0.3, 0], [0.4 * Math.cos(i * 2.1 + n), 1.6, 0.4 * Math.sin(i * 2.1 + n)], [Math.cos(i * 2.1 + n) * 1.1, 3 + 0.5 * i, Math.sin(i * 2.1 + n) * 1]], 0.17, [0.33, 0.36, 0.16])
     for (let i = 0; i < 24; i++) {
       const a = i * 2.39996 + n, h = 0.7 + 4 * ((i + 0.5) / 24), out = (1.1 + 1.1 * dice(i + n * 9)) * (1.12 - 0.12 * h), p: V3 = [Math.cos(a) * out, h + 0.5 * dice(i + n), Math.sin(a) * out * 0.86], r = 0.52 + 0.34 * dice(i * 3 + n)
       stem([[Math.cos(a) * 0.35, h * 0.75, Math.sin(a) * 0.35], p], 0.05, [0.36, 0.45, 0.18])
-      if (!plain || i % 2 === 0) round(s, turned(p, -a, 0.35 * (dice(i + 5) - 0.5), -0.5 - 0.5 * dice(i + 2)), plain ? r * 1.35 : r, i + n * 30)
+      if (!plain || i % 2 === 0) round(s, turned(p, -a, 0.35 * (dice(i + 5) - 0.5), -0.5 - 0.5 * dice(i + 2)), plain ? r * 1.35 : r, i + n * 30, near ? 11 : 17)
     }
-    for (let i = 0; i < 5; i++) { const a = i * 1.35 + n * 2, q = 0.5 + 0.95 * dice(i + n * 4), p: V3 = [Math.cos(a) * q * 1.35, 5.1 + 1.7 * dice(i * 3 + n), Math.sin(a) * q]; stem([[Math.cos(a) * 0.4, 2.8, Math.sin(a) * 0.4], add(p, [0, -1.2, 0]), p], 0.06, [0.4, 0.5, 0.2]); umbel(s, p, 0.62 + 0.24 * dice(i + n), i + n * 6, plain) }
+    for (let i = 0; i < 5; i++) { const a = i * 1.35 + n * 2, q = 0.5 + 0.95 * dice(i + n * 4), p: V3 = [Math.cos(a) * q * 1.35, 5.1 + 1.7 * dice(i * 3 + n), Math.sin(a) * q]; stem([[Math.cos(a) * 0.4, 2.8, Math.sin(a) * 0.4], add(p, [0, -1.2, 0]), p], 0.06, [0.4, 0.5, 0.2]); umbel(s, p, 0.62 + 0.24 * dice(i + n), i + n * 6, near) }
     if (!plain) for (let i = 0; i < 2; i++) { const p: V3 = [1.3 * Math.cos(i * 3 + n), 4.6 + i * 0.6, 1.1 * Math.sin(i * 3 + n)]; stem([[0.2, 2.6, 0], p], 0.05, [0.4, 0.5, 0.2]); for (let j = 0; j < 7; j++) stone(s, turned(add(p, [0.2 * Math.cos(j * 2.4), -0.05 - 0.1 * dice(j), 0.2 * Math.sin(j * 2.4)]), j), [0.07, 0.14, 0.07], mix3(GREEN, RED, 0.25 + 0.4 * dice(j)), j, { stuff: ALP.petal, fine: 5, flat: 0 }) }
   }
-  return { id: `hut.geranium${n}`, draw: (s) => grown(s, false), far: (s) => grown(s, true), plain: 72, seen: 700 }
+  return { id: `hut.geranium${n}`, draw: (s) => grown(s, 0), plain: 26, between: { upto: 78, draw: (s) => grown(s, 1) }, far: (s) => grown(s, 2), seen: 700 }
 }
 /** Where their boxes hang, on the outer side of the rail: from x to x. */
-export const BOXES: readonly (readonly [number, number])[] = [[-37.4, -24], [-18.6, -8.6], [2.5, 17.6], [24, 37.5]]
+export const BOXES: readonly (readonly [number, number])[] = [[-40.4, -34.6], [-23, -7.6], [9.2, 23], [34.6, 40.4]]
 interface Shy { hit: number; x: number }
 function* flowers(site: Site): Generator<void, void, void> {
   const z = front + 2.75, kinds = [bush(0), bush(1), bush(2)], tall = 1.45
-  once(site, 'boxes', [0, TOP, z], 0, 0, (s) => { for (const [i, [a, b]] of BOXES.entries()) { for (const k of [1, -1]) hewn(s, turned([(a + b) / 2, TOP - tall, z + k * 1.45], 0), { half: [(b - a) / 2, tall, 0.17], c: each([0.4, 0.31, 0.23], i + k), seed: i + k + 3, stuff: ALP.board, e: 0.06 }); hewn(s, turned([(a + b) / 2, TOP - 2 * tall, z], 0), { half: [(b - a) / 2, 0.16, 1.4], c: GREY, seed: i, stuff: ALP.board }) } }, { seen: 600 })
+  once(site, 'boxes', [0, TOP, z], 0, 0, (s) => { for (const [i, [a, b]] of BOXES.entries()) { for (const k of [1, -1]) hewn(s, turned([(a + b) / 2, TOP - tall, z + k * 1.45], 0), { half: [(b - a) / 2, tall, 0.17], c: each([0.44, 0.33, 0.21], i + k), seed: i + k + 3, stuff: ALP.board, e: 0.06 }); hewn(s, turned([(a + b) / 2, TOP - 2 * tall, z], 0), { half: [(b - a) / 2, 0.16, 1.4], c: GREY, seed: i, stuff: ALP.board }) } }, { seen: 600 })
   site.draw((s) => {
     for (const [a, b] of BOXES) {
-      for (const x of [a, b]) hewn(s, turned([x, TOP - tall, z], Math.PI / 2), { half: [1.6, tall, 0.17], c: each([0.4, 0.31, 0.23], x), seed: x, stuff: ALP.board, e: 0.06 })
+      for (const x of [a, b]) hewn(s, turned([x, TOP - tall, z], Math.PI / 2), { half: [1.6, tall, 0.17], c: each([0.44, 0.33, 0.21], x), seed: x, stuff: ALP.board, e: 0.06 })
       const n = Math.round((b - a) / 1.6), rows = Array.from({ length: 5 }, (_, i) => Array.from({ length: n + 1 }, (_, j): V3 => [a + ((b - a) * j) / n, TOP - 0.45 + 0.16 * hills(i * 1.3, j * 1.1 + a, 87), z - 1.3 + i * 0.65]).reverse())
       skin(s, rows, [0.16, 0.115, 0.085], ALP.soil, false)
       // Hooks of iron, over the rail.
@@ -210,7 +222,8 @@ const KINDS: readonly { prop: Prop; who: number[] }[] = (() => {
   })
   return [...all.values()]
 })()
-interface Wash { a: number[]; v: number[]; was: number }
+/** `along`: how far out on the line he was, and whether he is on his way home. */
+interface Wash { a: number[]; v: number[]; was: number; along: number; home: boolean }
 const L = ((): number => { let d = 0; for (let i = 1; i <= 40; i++) d += Math.hypot(...sub(lineAt(i / 40), lineAt((i - 1) / 40))); return d })()
 function wash(site: Site): void {
   site.rail(washRail)
@@ -219,11 +232,16 @@ function wash(site: Site): void {
   const go = unit([lineAt(1)[0] - lineAt(0)[0], 0, lineAt(1)[2] - lineAt(0)[2]]), out: V3 = [-go[2], 0, go[0]]
   site.actor<Wash>({
     id: 'hut.wash', at: lineAt(0.5), wakes: 170, seen: 300,
-    begin: () => ({ a: HANGS.map(() => 0), v: HANGS.map(() => 0), was: 0 }),
+    begin: () => ({ a: HANGS.map(() => 0), v: HANGS.map(() => 0), was: 0, along: 0, home: false }),
     step(me, s) {
       const on = s.rail?.id === WASH ? s.rail : null, u = on ? on.along / L : -1, t = s.tick * DT
       if (on && !me.was) say(s, 'creak', 1, s.ride.at, 0.5)
+      // On the way home it goes more and more slowly, and he stands on the rail again, where he set out: he had shot past the balcony into the yard.
+      const home = on && on.along !== me.along ? on.along < me.along : me.home
+      if (on && home) on.v = Math.sign(on.v) * Math.min(Math.abs(on.v), Math.sqrt(20 + 14 * on.along))
       if (!on && me.was && s.ride.kind === 'wheel' && s.ride.air) s.ride.soft = true
+      me.home = home
+      if (on) me.along = on.along
       for (const [i, [at, what]] of HANGS.entries()) {
         if (on && Math.abs(u - at) * L < 0.35 + Math.abs(on.v) * DT && Math.abs(me.v[i]!) < 1.4) { me.v[i]! += (on.back ? -1 : 1) * (1 + 0.16 * Math.abs(on.v)) * (i % 2 ? 1 : -1); say(s, 'knock', 1, s.ride.at, 0.5, 'pin'); if (what === 'johns') say(s, 'flap', 2, s.ride.at, 1) }
         // All of it goes with the wind a little.
@@ -281,7 +299,7 @@ function hung(s: Sink, what: What, c: RGB, n: number): void {
 // ---- what has been left standing about
 
 function* left(site: Site): Generator<void, void, void> {
-  // Clogs before the door, as somebody has stepped out of them.
+  // Clogs before the door, as somebody has stepped out of them. (For the wheel the inner one begins at the wall: whoever came along that was wedged in behind it, and pushed through the wall into the house.)
   const clog = (s: Sink, f: Frame, n: number): void => {
     const c = each([0.56, 0.45, 0.32], n, 0.06), rows = [[-2.6, 0.55, 0.35, 0.9], [-2.4, 1, 0.15, 1.5], [-1.4, 1.12, 0.05, 1.45], [-0.3, 1.1, 0.12, 1.55], [0.7, 1.22, 0.05, 1.85], [1.7, 1.12, 0.05, 1.6], [2.4, 0.7, 0.3, 1.3], [2.85, 0.16, 0.75, 1.1]].map(([x, w, y0, y1]) => Array.from({ length: 14 }, (_, j): V3 => { const a = (j / 14) * Math.PI * 2, [cy, sz] = [Math.cos(a), Math.sin(a)]; return place(f, [x!, y0! + (y1! - y0!) * (0.5 + 0.5 * Math.sign(cy) * Math.abs(cy) ** 0.6), sz * w!]) }))
     skin(s, rows, c, ALP.board)
@@ -291,10 +309,10 @@ function* left(site: Site): Generator<void, void, void> {
     skin(s, [hole(1.08, 1.5), hole(0.98, 1.62), hole(0.86, 1.5)], paler(c, 1.12), ALP.board)
     cap(s, hole(0.92, 1.53), f.y, [0.05, 0.04, 0.035], ALP.board)
   }
-  for (const [i, [x, z, a]] of ([[-3.6, 49.7, 0.05], [-4.3, 51.9, -0.16]] as const).entries()) once(site, 'clog', [x, Y, z], a, 0, (s) => clog(s, turned([x, Y + 0.02, z], a), i), { seen: 200, floor: 'wood', solid: (s) => stone(s, turned([x, Y + 0.8, z], a), [2.7, 0.8, 1.1], GREY, 1, { flat: 0, fine: 8 }) })
+  for (const [i, [x, z, a]] of ([[-9.4, 49.7, 0.05], [-10.1, 51.9, -0.16]] as const).entries()) once(site, 'clog', [x, Y, z], a, 0, (s) => clog(s, turned([x, Y + 0.02, z], a), i), { seen: 200, floor: 'wood', solid: (s) => stone(s, turned([x, Y + 0.8, i ? z : WALL.z], a), [2.7, 0.8, i ? 1.1 : z + 1.1 - WALL.z], GREY, 1, { flat: 0, fine: 8 }) })
   yield
   // A broom of birch twigs against the wall, and a strap for a cow bell on its peg.
-  const b = between([-37.6, Y + 5.6, 50.4], [-36.4, Y + 21, BACK + 0.4])
+  const b = between([-40.3, Y + 5.6, 50.4], [-39.9, Y + 21, BACK + 0.4])
   once(site, 'broom', b.f.o, b.yaw, b.roll, (s) => {
     pole(s, b.f, { half: b.half, r: [0.34, 0.27], c: [0.52, 0.44, 0.33], seed: 8, sides: 8, crook: 0.2, knots: 4 })
     const foot = place(b.f, [-b.half, 0, 0])
@@ -317,14 +335,14 @@ function* left(site: Site): Generator<void, void, void> {
 function web(site: Site): void {
   const c: V3 = [-37.1, TOP + 5.6, front - 0.95], N = 15, R = 3.3, far = (i: number): number => R * (0.86 + 0.24 * dice(i * 3)), at = (i: number, r: number): V3 => { const a = (i / N) * Math.PI * 2 + 0.12 * Math.sin(i * 5); return [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, c[2] + 0.1 * Math.sin(r)] }
   const thread = (s: Sink, a: V3, b: V3, w = 0.016): void => { const d = unit(sub(b, a)), n: V3 = [-d[1] * w, d[0] * w, 0]; s.quad(add(a, n, -1), add(b, n, -1), add(b, n), add(a, n), [0, 0, 1], [0.76, 0.79, 0.83], ALP.dew); s.quad(add(a, [0, 0, w], -1), add(b, [0, 0, w], -1), add(b, [0, 0, w]), add(a, [0, 0, w]), [0, 1, 0], [0.76, 0.79, 0.83], ALP.dew) }
-  site.draw((s) => {
-    for (let i = 0; i < N; i++) thread(s, at(i, 0.12), at(i, far(i) + 0.5))
-    for (let r = 0.45, k = 0; r < R; r += 0.235, k++) for (let i = 0; i < N; i++) {
+  for (const half of [0, 1]) site.draw((s) => {
+    if (!half) for (let i = 0; i < N; i++) thread(s, at(i, 0.12), at(i, far(i) + 0.5))
+    for (let r = 0.45, k = 0; r < R; r += 0.235, k++) if (k % 2 === half) for (let i = 0; i < N; i++) {
       if (r > far(i) * 0.96 || r > far((i + 1) % N) * 0.96) continue
       const [p, q] = [at(i, r), at((i + 1) % N, r + 0.02)], mid = add(mul(add(p, q), 0.5), [0, -0.03 - 0.02 * r, 0])
       thread(s, p, mid, 0.011)
       thread(s, mid, q, 0.011)
-      for (const u of [0.2, 0.5, 0.8]) if (dice(i * 7 + k * 3 + u * 10) > 0.35) { const d = u < 0.5 ? mix3(p, mid, u * 2) : mix3(mid, q, u * 2 - 1), z = 0.026 + 0.034 * dice(i + k * 5 + u); stone(s, turned([d[0], d[1] - z * 0.6, d[2]], i), [z, z * 1.1, z], [0.8, 0.84, 0.88], i, { stuff: ALP.dew, fine: 6, flat: 0 }) }
+      for (const u of [0.2, 0.5, 0.8]) if (dice(i * 7 + k * 3 + u * 10) > 0.35) { const d = u < 0.5 ? mix3(p, mid, u * 2) : mix3(mid, q, u * 2 - 1), z = 0.026 + 0.034 * dice(i + k * 5 + u); bead(s, [d[0], d[1] - z * 0.6, d[2]], [z, z, z], [0.8, 0.84, 0.88], ALP.dew) }
     }
   }, { seen: 90, flat: true })
   site.actor<{ up: number }>({
@@ -346,6 +364,3 @@ export function* balcony(site: Site): Generator<void, void, void> {
   yield
   yield* left(site)
 }
-void CUT
-void DARK
-export type { State }

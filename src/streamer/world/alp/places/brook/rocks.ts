@@ -4,6 +4,7 @@ import type { Prop, Site } from '../../../types'
 import { along, LONG, middle, POOL, WALL, walled } from '../../stream'
 import { ALP } from '../../stuff'
 import { STONES } from './stones'
+import { offChannel } from './works'
 
 // The rock of the brook: boulders that ice and water have worn, pebbles, and the wall the fall comes over, with a ledge behind the water. All of it is granite, grey, cut by planes and rounded where they meet, with lichen on it where it is dry and moss where it is not.
 
@@ -122,6 +123,8 @@ export const PEBBLES = [1, 2, 3, 4].map(pebbles)
 /** The ledge behind the water: how high it is there, how wide, and from which angle round the pool to which it goes; at both ends it comes down to where one can get on it. */
 export const LEDGE = { y: 79.4, low: 75.95, from: 176, up: 218, down: 322, to: 364, wide: 2.6 } as const
 export const ledge = (a: number): number => mix(LEDGE.low, LEDGE.y, Math.min(clamp((a - LEDGE.from) / (LEDGE.up - LEDGE.from)), clamp((LEDGE.to - a) / (LEDGE.to - LEDGE.down))))
+/** As the rock has it: not level anywhere. */
+const uneven = (a: number): number => ledge(a) + 0.26 * lumps(a * 0.12, 1, 1, 32) + 0.1 * lumps(a * 0.45, 2, 1, 33)
 /** Its middle there. */
 export const onLedge = (a: number): V3 => { const r = POOL.r + 2.1 + 1.1 * Math.exp(-(((a - 270) / 26) ** 2)), t = (a * Math.PI) / 180; return [POOL.x + Math.cos(t) * r, ledge(a) + 0.08, POOL.z + Math.sin(t) * r] }
 /** Which block of broken rock a point of a face belongs to: a number of its own; how high in it the point is, for each leans its own way; and how far it is to the crack beside it. `soft`: over so much of a block one goes over into the next, for a net tears where it has to jump. */
@@ -144,9 +147,10 @@ export function face(a: number, y: number, top: number): number {
   const cut = 1.7 * wide.own + 2.3 * wide.lean + mix(0.35, 1, much) * (0.6 * small.own + 0.9 * small.lean)
   let r = POOL.r + 1.6 + u * 1.7 - cut + 0.42 * (1 - rise(0, 0.12, wide.edge)) + 0.16 * much * (1 - rise(0, 0.2, small.edge)) + rough([on * 0.5, y * 0.5, 1], 1.1, 25) * 0.24
   // Behind the fall it is hollow, and in the hollow runs the ledge; before that the rock comes forward under it.
-  const c = Math.exp(-(((a - 270) / 26) ** 2)), low = ledge(a), way = rise(LEDGE.from - 7, LEDGE.from + 5, a) * (1 - rise(LEDGE.to - 5, LEDGE.to + 7, a))
+  const c = Math.exp(-(((a - 270) / 26) ** 2)), low = uneven(a), way = rise(LEDGE.from - 7, LEDGE.from + 5, a) * (1 - rise(LEDGE.to - 5, LEDGE.to + 7, a))
   if (y > low) r = Math.max(r + (c * 4.4 + way * LEDGE.wide * (1 - c * 0.6)) * (1 - rise(low + 6.2, low + 10.4, y)), POOL.r + mix(-3, 3.5 + c * 2.6 - 0.35 * cut, way * (1 - rise(low + 4.6, low + 7.6, y))))
-  else r = mix(r, Math.min(r, POOL.r + 0.5 + 0.25 * lumps(on * 0.6, y, 2, 31)), way)
+  // It is no step that somebody has cast: blocks of it stand out into the pool, others have gone.
+  else r = mix(r, Math.min(r, POOL.r + 0.7 - 1.1 * wide.own - 0.45 * small.own * much - 0.6 * wide.lean + 0.35 * (1 - rise(0, 0.1, wide.edge)) + 0.22 * lumps(on * 0.8, y * 0.8, 2, 31)), way)
   return r - c * rise(0.86, 1, u) * 1.4
 }
 export function wall(s: Sink, land: (x: number, z: number) => number): void {
@@ -157,7 +161,7 @@ export function wall(s: Sink, land: (x: number, z: number) => number): void {
     const a = mix(from, to, i / n), w = walled(...at(a, POOL.r + 3)), back = POOL.r + mix(3.4, WALL.to + 0.6, w), high = land(...at(a, back)), top = Math.max(POOL.y + 1, high - 0.15 * w + 0.25 + lumps(a * 0.22, 0, 5, 26) * 0.4), col: V3[] = []
     for (let j = 0; j <= m; j++) {
       // One row on either side of the ledge's edge, so that one stands level on it.
-      const low = Math.min(ledge(a), top - 1), y = j <= under ? mix(POOL.y - 3, low - 0.04, j / under) : mix(low + 0.04, top, (j - under - 1) / (m - under - 1)), r = face(a, y, top), [x, z] = at(a, r)
+      const low = Math.min(uneven(a), top - 1), y = j <= under ? mix(POOL.y - 3, low - 0.04, j / under) : mix(low + 0.04, top, (j - under - 1) / (m - under - 1)), r = face(a, y, top), [x, z] = at(a, r)
       col.push([x, y, z])
     }
     // Over its edge into the turf.
@@ -172,9 +176,11 @@ export function wall(s: Sink, land: (x: number, z: number) => number): void {
   const corner = (i: number, j: number): { p: V3; n: V3; c: RGB; m: number } => {
     const p = rows[i]![j]!, q = normal(i, j), near = Math.exp(-((Math.hypot(p[0] - POOL.x, p[2] - (POOL.z - POOL.r)) / 9) ** 2))
     const inwards = Math.hypot(p[0] - POOL.x, p[2] - POOL.z), out = [rows[i]![Math.max(0, j - 2)]!, rows[i]![Math.min(M, j + 2)]!, rows[Math.max(0, i - 2)]![j]!, rows[Math.min(n, i + 2)]![j]!].reduce((sum, o) => sum + inwards - Math.hypot(o[0] - POOL.x, o[2] - POOL.z), 0) / 4
+    // Under the ledge it is always wet: nearly black, and green along its upper edge.
+    const a = mix(from, to, i / n), foot = rise(LEDGE.from - 4, LEDGE.from + 8, a) * (1 - rise(LEDGE.to - 8, LEDGE.to + 4, a)) * (1 - rise(-0.3, 0.1, p[1] - uneven(a)))
     // What lies back in a crack is dark, an edge that stands out is pale.
-    const k = clamp(1.02 - out * 0.62, 0.34, 1.2), moss = rise(0.3, 0.8, q[1]) * 1.15 + rough(p, 0.3, 27) * 0.75 + near * 0.3 - 0.78 + 0.3 * rise(POOL.lip - 5, POOL.lip + 2, p[1])
-    const c = mul(granite([p[0] * 0.55, p[1] * 0.55, p[2] * 0.55], q, 29, near > 0.4 ? 0 : 1), k * mix(1, 0.8, near))
+    const k = clamp(1.02 - out * 0.62, 0.34, 1.2), moss = rise(0.4, 0.85, q[1]) * 1.2 + rough(p, 0.3, 27) * 0.7 + near * 0.18 - 0.8 + 0.3 * rise(POOL.lip - 5, POOL.lip + 2, p[1]) + foot * (0.42 * rise(-1.6, -0.2, p[1] - uneven(a)) + 0.16)
+    const c = mul(granite([p[0] * 0.55, p[1] * 0.55, p[2] * 0.55], q, 29, near > 0.4 ? 0 : 1), k * mix(1, 0.8, near) * mix(1, 0.5, foot))
     return { p, n: q, m: moss, c: moss > 0 ? mix3(c, mul(MOSS[Math.floor(clamp(1.5 + rough(p, 1.1, 28) * 3, 0, 2.99))]!, 0.8 + 0.35 * dice(p[0] * 9 + p[1] * 7)), clamp(moss * 5)) : c }
   }
   const all = rows.map((col, i) => col.map((_, j) => corner(i, j)))
@@ -200,7 +206,7 @@ export function* rocks(site: Site): Generator<void> {
   // Pebbles: thick where the water is shallow and slow, along both edges, and a few in the deep.
   for (let i = 0; i < 1500; i++) {
     const run = site.dice() < 0.1 ? 0 : 1, m = middle(run, site.dice() * LONG[run]), out = (site.dice() * 2 - 1) * (m.wide + 1.6), [x, z] = [m.x + m.way[1] * out, m.z - m.way[0] * out], b = along(run, x, z), edge = b.d / b.wide
-    if (STONES.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 1.2) || site.dice() > (edge > 0.62 ? 0.6 : 0.2) || (run && Math.hypot(x - POOL.x, z - POOL.z) < POOL.r * 0.7)) continue
+    if (STONES.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 1.2) || offChannel(x, z) < 3.4 || site.dice() > (edge > 0.62 ? 0.6 : 0.2) || (run && Math.hypot(x - POOL.x, z - POOL.z) < POOL.r * 0.7)) continue
     site.put(PEBBLES[Math.floor(site.dice() * 4)]!, x, z, { yaw: site.dice() * 6.28, size: 0.7 + site.dice() * 0.9, y: -0.03 })
     if (i % 200 === 0) yield
   }

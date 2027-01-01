@@ -5,6 +5,7 @@ import { clamp, wrap } from '../../ride/tuning'
 import { wheelFrame } from '../../ride/turns'
 import { say } from '../../ride/moments'
 import type { Eye, Frame, Input, Shot, Sink, Spot, State, V3, Wheel, World } from '../../types'
+import { edge } from '../../alp/height'
 import { ALP } from '../../alp/stuff'
 import type { First, Rules } from './state'
 
@@ -43,9 +44,15 @@ const facesTo = (yaw: number): number => yaw + Math.PI / 2, SLEEPS = 1.72
 
 const plays = (i: Input): boolean => !!(i.drive || i.lean || i.jump || i.squeak)
 /** The keys as the engine gets them. */
-export function keys(f: First, i: Input): Input {
+export function keys(f: First, s: State, i: Input): Input {
   // The engine gets nothing of it, and neither does `step`: so it is noted here.
   if (f.is === 'sleeps' && plays(i)) f.called = true
+  // W alone leads to where one sees everything, and had led over it: three strangers of three lay in the clouds after forty seconds (2026-12-31). Whoever has not found out yet how he steers stops before it by himself, and goes on when he means it.
+  if (f.is === 'out' && !f.leaned && !f.brink && s.ride.v > 2 && edge(s.ride.at[0], s.ride.at[2]) < 7 + s.ride.v * 1.1) f.brink = 'stops'
+  if (f.brink === 'stops') {
+    if (!i.drive || Math.abs(i.lean ?? 0) > 0.35) f.brink = 'over'
+    else return { ...i, drive: s.ride.v > 0.4 ? -1 : 0 }
+  }
   return f.is === 'sleeps' ? {} : i.drive && i.drive < 0 && f.is === 'stands' ? { ...i, drive: 0 } : i
 }
 

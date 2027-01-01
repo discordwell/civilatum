@@ -9,7 +9,7 @@ import { LOG, LOGBED, LOGWAY } from './plan'
 const COLS = 44, ROWS = 46
 const { dx, dz, l } = LOGWAY, X: V3 = [dx, (LOGBED[1] - LOGBED[0]) / l, dz], SIDE: V3 = [dz, 0, -dx]
 /** A point in its axes: metres along, and over the ground of its bed; to its side. */
-export const inAxes = (ahead: number, aside: number, up: number): V3 => add(add([LOG.from[0], LOGBED[0], LOG.from[1]], X, ahead), [SIDE[0] * aside, up, SIDE[2] * aside])
+const inAxes = (ahead: number, aside: number, up: number): V3 => add(add([LOG.from[0], LOGBED[0], LOG.from[1]], X, ahead), [SIDE[0] * aside, up, SIDE[2] * aside])
 /** Where its two ends are torn: here longer, there shorter. */
 const ends = (a: number, k: 0 | 1): number => (k ? l : 0) + (k ? 1 : -1) * (0.9 * Math.sin(a * 2 + k * 2) + 0.7 * Math.sin(a * 5 + 1 + k) + 0.9 * (dice(Math.round(a * 7) + k * 40) - 0.5))
 /** Its hole: in its back, towards the sun; more than 0 is out. */
