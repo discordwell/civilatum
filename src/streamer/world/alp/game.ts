@@ -10,7 +10,8 @@ import { posts, WHERE } from './standins/posts'
 
 export function gameOf(site: Site): void {
   lanterns(site)
-  homeLantern(site, 6, 90)
+  // Beside the way: in the middle of it whoever came out of the yard ran into it.
+  homeLantern(site, 22, 82)
   welcomes(site)
   // Stand-ins: each of them makes room by itself as soon as the real thing hangs, stands or lives there.
   posts(site)
