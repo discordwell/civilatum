@@ -1,10 +1,11 @@
 import { add, clamp, dice, mix3, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { soft } from '../../../fx/memory'
 import { blots, hills, rise } from '../../../land/noise'
+import { mouths } from '../../../isle/mouth'
 import { say } from '../../../ride/moments'
 import { narrow } from '../../../ride/narrow'
 import { DT } from '../../../ride/tuning'
-import type { Rail, Site, State } from '../../../types'
+import type { Cone, Rail, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
 import { BALCONY, LANES, laneOn, laneUp, PILE } from './plan'
 import { BARK, between, cap, CUT, DARK, each, GREY, hewn, HONEY, MOSS, once, paler, place, pole, SILVER, skin, stone } from './timber'
@@ -131,13 +132,19 @@ function* lanes(site: Site): Generator<void, void, void> {
     s.quad([x, top, north], [w, top, north], [w, top, south], [x, top, south], [0, 1, 0], GREY, ALP.bark)
   }, { solid: 'only', floor: 'wood' })
 }
+const NEST: V3 = [-45.5, LANES.nest, PILE.north + 4.6]
 /** Round his nest: on this he goes by himself, at a walk. */
 const TURN = 'hut.turn'
 const turnRail: Rail = { id: TURN, kind: 'slide', reach: 1.5, speed: 0.6, push: 3.6, both: true, floor: 'wood', points: [[LANES.wall, laneUp(-1.2) + 0.02, -1.2], [LANES.wall, LANES.nest + 0.02, -3.4], [-44.3, LANES.nest + 0.02, -5.2], [-45.55, LANES.nest + 0.02, -6.1], [-46.8, LANES.nest + 0.02, -5.2], [LANES.out, LANES.nest + 0.02, -3.4], [LANES.out, laneOn(-1.2) + 0.02, -1.2]] }
+const IN: readonly V3[] = [[-53, 22.45, 47.9], [-49.4, 22.55, 48.3], [-46.6, 22.65, 48.3], [-44.6, 22.75, 47], [LANES.wall, laneUp(44.6) + 0.02, 44.6], [LANES.wall, laneUp(42) + 0.02, 42]]
+const corner: Rail = { id: 'hut.in', kind: 'slide', reach: 1.7, speed: 0.6, push: 4.4, floor: 'dirt', points: IN }
 /** So that nobody sees it from outside: he is in there. */
 const inside = ([x, , z]: V3): boolean => x < PILE.wall + 0.3 && x > PILE.x && z > PILE.north && z < PILE.south + 1
 interface Me { since: number; been: boolean }
 function life(site: Site): void {
+  // Whoever comes along the path is taken round the corner and in: between the wood and the board that leads up to the bench there is no room for more.
+  site.rail(corner)
+  mouths(site, 'hut.pile.mouth', [{ at: IN[0]!, yaw: 0, seen: [IN[0]![0] + 2, IN[0]![1], IN[0]![2]], deep: 22, run: 4, most: 5 }], (s) => s.ride.at[0] < IN[0]![0] + 0.5)
   site.rail(turnRail)
   narrow({ x: (LANES.wall + LANES.out) / 2, z: (PILE.north + PILE.south) / 2, yaw: Math.PI / 2, wide: 6.4, long: PILE.south - PILE.north, low: 4.6 })
   site.actor<Me>({
@@ -154,16 +161,24 @@ function life(site: Site): void {
       }
       if (s.rail?.id === TURN && !me.been) { me.been = true; say(s, 'home', 2, s.ride.at) }
     },
+    // Where it comes in it lies on the logs before him; and on his bed there is always some.
+    lights(me, s) {
+      if (!me.since) return []
+      const k = 1 - 0.88 * (s.night ?? 0), [, y, z] = s.ride.at
+      const near = HOLES.map(([hz, hy, r], i) => ({ i, hz, hy, r, far: Math.hypot(hz - z, (hy - 2 - y) * 1.5) })).filter((h) => h.far < 20).sort((a, b) => a.far - b.far).slice(0, 3)
+      return [...near.map(({ hz, hy, r, far }): Cone => { const up = Math.abs(hy - laneOn(hz)) < 4 || hy > 47, b = k * 1.5 * (1 - rise(12, 20, far)); return { at: [up ? LANES.out + 0.5 : LANES.wall - 0.4, up ? laneOn(hz) : laneUp(hz), hz - 0.9], r: r * 1.5, high: 9, hue: [b * 1.2, b * 1.02, b * 0.78], air: 0 } }),
+        { at: [NEST[0], NEST[1], NEST[2]], r: 2.9, high: 12, hue: [2.5 * k + 0.12, 2.05 * k + 0.14, 1.45 * k + 0.2], air: 0.22 * k }]
+    },
     draw(me, sink, s) {
-      beetle(sink, s)
       if (!me.since) return
+      beetle(sink, s)
       // The day stands in every gap, and dust in the day.
       const k = Math.min(1, (s.tick - me.since) / 40) * (1 - 0.85 * (s.night ?? 0))
       for (const [i, [z, y, r]] of HOLES.entries()) {
         const far = Math.hypot(z - s.ride.at[2], (y - s.ride.at[1]) * 1.4)
         if (far > 26) continue
         const from: V3 = [PILE.inner - 0.6, y, z], to: V3 = [PILE.wall, y - 2.6, z - 1.8 - 0.6 * dice(i)], fade = k * (1 - rise(18, 26, far))
-        soft({ at: mix3(to, from, 0.5), size: r * 1.35, tint: [0.62, 0.74, 0.95], thick: 0.34 * fade, odd: 0, way: [(from[0] - to[0]) / 2, (from[1] - to[1]) / 2, (from[2] - to[2]) / 2], kind: 'shaft' as never })
+        soft({ at: mix3(to, from, 0.5), size: r * 1.35, tint: [0.95, 0.86, 0.68], thick: 0.42 * fade, odd: 0, way: [(from[0] - to[0]) / 2, (from[1] - to[1]) / 2, (from[2] - to[2]) / 2], kind: 'shaft' as never })
         for (let n = 0; n < 5; n++) { const u = (dice(i * 9 + n) + s.tick * DT * 0.015 * (1 + dice(n))) % 1, p = mix3(to, from, u); soft({ at: [p[0], p[1] + r * 0.8 * Math.sin(n * 2 + s.tick * 0.004 * (n + 2)), p[2] + r * 0.7 * Math.cos(n * 3 + s.tick * 0.005)], size: 0.035 + 0.03 * dice(n + i), tint: [1, 0.95, 0.82], thick: 0.9 * fade, odd: dice(n) }) }
       }
     },
@@ -187,7 +202,7 @@ function beetle(s: Sink, st: State): void {
 }
 /** His nest: chewed paper, wool, a scrap of felt to pull over his ears; and under a thimble a crumb, for later. */
 function nest(site: Site): void {
-  const o: V3 = [-45.5, LANES.nest, PILE.north + 4.6]
+  const o = NEST
   site.draw((s) => {
     const R = 2.25
     for (let i = 0; i < 210; i++) {
@@ -215,11 +230,11 @@ function nest(site: Site): void {
 function* resin(site: Site): Generator<void, void, void> {
   site.draw((s) => {
     for (let i = 0; i < 34; i++) {
-      const up = i % 2 === 0, z = 0 + dice(i) * 42, y = (up ? laneOn(z) : laneUp(z)) + 1 + 3.4 * dice(i + 5), x = PILE.inner + 0.14, r = 0.07 + 0.13 * dice(i + 9)
+      const up = i % 2 === 0, z = 0 + dice(i) * 42, y = (up ? laneOn(z) : laneUp(z)) + 1 + 3.4 * dice(i + 5), x = PILE.inner + 0.14, r = 0.05 + 0.08 * dice(i + 9)
       if (free(z, y)) continue
       // A drop that has run, and stopped.
-      stone(s, turned([x + 0.1, y, z], 0), [r * 0.8, r * 1.2, r], [0.72, 0.36, 0.06], i, { stuff: ALP.dew, fine: 8, flat: 0 })
-      stone(s, turned([x + 0.06, y + r * 2.2, z], 0), [r * 0.35, r * 2, r * 0.4], [0.7, 0.38, 0.08], i + 3, { stuff: ALP.dew, fine: 6, flat: 0 })
+      stone(s, turned([x + 0.1, y, z], 0), [r * 0.8, r * 1.2, r], [0.42, 0.23, 0.05], i, { stuff: ALP.dew, fine: 8, flat: 0 })
+      stone(s, turned([x + 0.06, y + r * 2.2, z], 0), [r * 0.35, r * 2, r * 0.4], [0.4, 0.23, 0.06], i + 3, { stuff: ALP.dew, fine: 6, flat: 0 })
     }
     // Cobwebs in two corners, old ones.
     for (const [x, y, z, k] of [[PILE.wall + 0.1, laneUp(33) + 4.6, 33, 1], [PILE.inner + 0.3, laneOn(12) + 4.4, 12, -1]] as const) for (let i = 0; i < 6; i++) { const a = (i / 5) * 1.5, b: V3 = [x - k * Math.cos(a) * 1.9, y + 0.3 - Math.sin(a) * 1.8, z], g = between([x, y + 0.4, z], b); if (g.half > 0.1) pole(s, g.f, { half: g.half, r: [0.012, 0.012], c: [0.7, 0.72, 0.75], seed: i, sides: 3, knots: 0, crook: 0, every: 9 }) }
@@ -244,7 +259,7 @@ function* yard(site: Site): Generator<void, void, void> {
     yield
   }
   // The block, and the axe.
-  const b: V3 = [-60, site.land(-60, 36), 36]
+  const b: V3 = [-66, site.land(-66, 34), 34]
   once(site, 'block', [b[0], b[1] + 3.4, b[2]], 0, Math.PI / 2, (s) => {
     const rows = [[-0.5, 4.7], [0.5, 4], [5, 3.6], [6.7, 3.65]].map(([y, r]) => Array.from({ length: 16 }, (_, j): V3 => { const a = -(j / 16) * Math.PI * 2, k = r! * (1 + 0.07 * Math.sin(a * 5) + 0.05 * hills(j, y!, 86)); return [b[0] + Math.cos(a) * k, b[1] + y!, b[2] + Math.sin(a) * k] }))
     skin(s, rows, BARK, ALP.bark)
@@ -258,7 +273,7 @@ function* yard(site: Site): Generator<void, void, void> {
     cap(s, blade(0.9, 0.72, 0.46), h.y, [0.27, 0.26, 0.25], ALP.iron)
   }, { solid: true, floor: 'metal', seen: 400 })
   // What he has split today and not stacked.
-  const loose: Log[] = Array.from({ length: 26 }, (_, i): Log => { const px = -57.5 - 6 * dice(i), pz = 41 + (dice(i + 3) - 0.5) * 9 - (i > 17 ? 34 : 0); return { o: [px, site.land(px, pz) + 0.75 + (i % 5 === 0 ? 1.3 : 0), pz], w: 0.85, h: 0.8, long: 3.9, seed: 7000 + i, grey: 0.05 } })
+  const loose: Log[] = Array.from({ length: 26 }, (_, i): Log => { const px = -57.5 - 6 * dice(i), pz = 36.5 + (dice(i + 3) - 0.5) * 9 - (i > 17 ? 30 : 0); return { o: [px, site.land(px, pz) + 0.75 + (i % 5 === 0 ? 1.3 : 0), pz], w: 0.85, h: 0.8, long: 3.9, seed: 7000 + i, grey: 0.05 } })
   for (const l of loose) site.put({ id: 'hut.log', seen: 260, floor: 'wood', solid: (s) => hewn(s, turned([0, 0, 0], 0), { half: [1.9, 0.6, 0.65], c: GREY, seed: 1, every: 9, rough: 0 }), draw: (s) => log(s, turned([0, 0, 0], 0), { ...l, o: [0, 0, 0] }) }, l.o[0], l.o[2], { y: l.o[1], abs: true, yaw: dice(l.seed) * 6.28 })
   yield
 }

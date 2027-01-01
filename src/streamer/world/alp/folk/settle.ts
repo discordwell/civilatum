@@ -1,16 +1,18 @@
-import { Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
+import { Sink, smooth, stamp, turned } from '../../../deadwatch/ending/mesh'
 import { edge } from '../height'
 import { say } from '../../ride/moments'
 import type { LiftMe } from '../../isle/lift'
-import { lift, liftsOf, meOf, type Lift } from '../../isle/lift'
+import { liftsOf, meOf, type Lift } from '../../isle/lift'
 import { pileOf } from '../../isle/pile'
 import type { Site, State, V3, World } from '../../types'
 import { colony, crowds } from './crowds'
 import { DORMOUSE } from './dormouse'
 import { fetcher } from './fetch'
+import { guest, type Guest } from '../guest'
 import { flyers } from './flyers'
 import { FROG, JUMP, type Jumps } from './frog'
 import { HEDGEHOG } from './hedgehog'
+import { Soft } from './kit'
 import { lifeOf } from './meadow'
 import { MARMOT, type Watch } from './marmot'
 import { SNAIL } from './snail'
@@ -123,28 +125,45 @@ const DOES: Readonly<Record<Who, Partial<Lift>>> = {
     lives(me, s) { const own = (me.own ??= { at: -1e6 }) as Watch; if (s.tick - me.since === 100 || (flat(s.ride.at, me.at) < 26 && s.tick - own.at > 900)) { own.at = s.tick; own.sees = s.ride.at; say(s, 'marmot-whistles', 3, me.at, 1, 'marmot') } return false },
   },
 }
+/** Where each of them waits, and where he wants to be: there the grass is low (alp/game.ts), or nobody would see him in it, nor what he wants. */
+export const STANDS: readonly (readonly [x: number, z: number])[] = (Object.keys(HOMES) as Who[]).flatMap((id) => [DOES[id].at, HOMES[id]].flatMap((p) => (p ? [[p[0], p[1]] as const] : [])))
 const LOOK: Readonly<Record<Who, Lift>> = { snail: SNAIL, frog: FROG, dormouse: DORMOUSE, hedgehog: HEDGEHOG, marmot: MARMOT }
 
-/** How far each of them has turned to his right up there, where the eye is: so one sees a face and no back. The snail least, for he wants the wind in his. */
+/** How far each of them turns up there to the side on which the eye is: so one sees a face and no back. The snail least, for he wants the wind in his. */
 const TURNED: Readonly<Record<Who, number>> = { snail: 0.8, dormouse: 1.15, frog: 1, hedgehog: 1.15, marmot: 0.75 }
 const part = new Sink()
-function aside(by: number, draw: Lift['draw']): Lift['draw'] {
+function aside(most: number, draw: Lift['draw']): Lift['draw'] {
+  const sides = new WeakMap<object, number>()
   return (sink, p) => {
-    if (p.does !== 'rides' || p.wrong > 0.5) return draw(sink, p)
+    // He turns once he sits, and out of it again as he gets off.
+    const much = p.does === 'rides' ? smooth(p.t / 0.5) : p.does === 'leaves' ? 1 - smooth(p.t / 0.25) : 0
+    if (!much || p.wrong > 0.5 || !p.eye || !p.me) return draw(sink, p)
+    // To his left more than nothing. Right behind him it is on neither side: then he stays as he sits.
+    const left = Math.atan2(-p.eye[2], p.eye[0]), side = Math.abs(left) > 2.75 ? (sides.get(p.me) ?? -1) : Math.sign(left) || -1
+    sides.set(p.me, side)
+    const by = much * Soft.of(p.me, p.now).to('aside', Math.min(most, Math.abs(left)) * side, 3.2)
     part.clear()
     // The tower leans to his own side as far as he has not turned away from it.
     draw(part, { ...p, lean: p.lean * Math.cos(by) })
-    stamp(sink, part, turned([0, 0, 0], -by))
+    stamp(sink, part, turned([0, 0, 0], by))
   }
 }
 
+/** What each wants, burnt into a slice of a branch, and where that hangs on him: how far ahead his neck is, how high, how broad (alp/guest.ts). */
+const HANGS: Readonly<Record<Who, Pick<Guest, 'wants' | 'neck' | 'slice' | 'hangs'>>> = {
+  snail: { wants: 'lettuce', neck: [0.98, 0.78, 0.2], slice: 0.33 }, frog: { wants: 'pond', neck: [0.62, 0.66, 0.36], slice: 0.33 }, dormouse: { wants: 'hollow', neck: [0.7, 0.72, 0.34], slice: 0.36 },
+  hedgehog: { wants: 'hedge', neck: [0.8, 0.86, 0.34], slice: 0.38 }, marmot: { wants: 'rocks', neck: [0.36, 1.9, 0.36], slice: 0.42 },
+}
 /** All who want to be taken somewhere. One line in the builder of the alp. */
 export function passengers(site: Site): void {
   for (const id of Object.keys(HOMES) as Who[]) {
     const [x, z, yaw] = HOMES[id], does = DOES[id]
+    // (`awake`: he sleeps at night as everybody does, but nobody up here has a lamp of his own for it.)
     site.spot(`${id}.home`, x, z, yaw)
     site.spot(id, ...(does.at ?? LOOK[id].at))
-    site.actor(lift({ ...LOOK[id], ...does, draw: aside(TURNED[id], LOOK[id].draw), to: `alp.${id}.home`, step(me, s, w) { finds(w); does.step?.(me, s, w) } }))
+    const it = guest({ ...LOOK[id], ...does, ...HANGS[id], to: `alp.${id}.home`, step(me, s, w) { finds(w); does.step?.(me, s, w) } })
+    it.lift.draw = aside(TURNED[id], it.lift.draw)
+    site.actor(it)
   }
 }
 /** Everybody of the mouse's own size, and whoever is smaller. */

@@ -16,6 +16,7 @@
 // Every choice's `effects` is what the simulation does; `does` says the same in words, each sum of money it moves
 // included. Placeholders in braces are filled when the mail arrives (MAIL_VARS).
 import type { Source } from '../sim/systems/desk/types'
+import { NEUTRAL_LINES } from './after'
 import { SITE_BRAND } from './login'
 
 /** A source a sponsor can ask for in the stream box. */
@@ -122,6 +123,7 @@ export interface MailDef {
   maxTier?: number // for a mail about the car games: none comes once they are deleted
   minFans?: number
   trigger?: MailTrigger
+  out?: true // only once his game is out and he goes on (sim/afterwards.ts)
   guest?: GuestId // an invite: the guest who wrote it, and who comes
   after?: readonly GuestId[] // guestsLeft: only after a call with one of these guests
   sketchy?: boolean // pays double, costs interest when read
@@ -232,6 +234,17 @@ const inviteOf = (guest: GuestId): MailDef => ({
   ],
 })
 
+/** The same once there is nothing to build any more: they come to see it. */
+const visitOf = (guest: GuestId): MailDef => ({
+  id: `visit-${guest}`, kind: 'invite', paper: 'guest', trigger: 'guestTurn', out: true, guest, dueSec: 60,
+  from: { name: guest, address: GUESTS[guest].address },
+  subject: 'can i hop on?',
+  body: 'is the mouse there',
+  choices: [
+    { verb: 'accept', label: 'Accept', does: `${guest} joins the call. Answer them.`, effects: [{ do: 'guests', ...GUEST_EVENT, credit: 0 }] },
+    { verb: 'archive', label: 'Not now', does: 'The next guest writes when the meter fills again.', effects: [{ do: 'meter', set: 50 }] },
+  ],
+})
 
 export const MAILS: readonly MailDef[] = [
   // ---------- sponsors: money with a string attached ----------
@@ -1814,6 +1827,85 @@ export const MAILS: readonly MailDef[] = [
       },
     ],
   },
+  // ---------- his game is out ----------
+  {
+    id: 'out-publisher', kind: 'fan', paper: 'card', out: true,
+    from: { name: 'Grand Interactive', address: 'maximilian@grand-interactive.example' },
+    subject: 'We always believed in you',
+    body: 'We said no in spring. We said it warmly. Privately everybody here was saying yes. It is in the minutes, in a different color. How are you?',
+    choices: [
+      archive(),
+      reply('where was that in spring', ['grand_interactive', 'It was in the minutes.'], ['grand_interactive', 'We believe in you, {ch}. We always have. Since yesterday.']),
+    ],
+  },
+  {
+    id: 'out-mom', kind: 'fan', paper: 'page', out: true,
+    from: { name: 'Mom', address: 'mom@mail.example' },
+    subject: 'my review',
+    body: 'I wrote one and it says I have 0.1 hours. I have been in the shop for much longer than that. It took me an hour to find the button. Are you eating?',
+    choices: [archive(), reply('mom. yes. im eating', ['mom', 'hello everybody'], ['mom', 'he is not eating'])],
+  },
+  {
+    id: 'out-gary', kind: 'fan', paper: 'print', out: true,
+    from: { name: "Gary's boss", address: 'office@garys-boss.example' },
+    subject: 'About Gary',
+    body: 'Gary has done nothing since Tuesday. I stood behind him to find out why. I have been standing there since. What is the ox for?',
+    choices: [archive(), reply('he is just there', ['garys_boss', 'Thank you. Gary is back at work.'], ['gary', 'he has my chair'])],
+  },
+  {
+    // She had called him washed (washed-shoot and the two after it).
+    id: 'out-marketing', kind: 'sale', paper: 'card', out: true, amount: 9000,
+    from: { name: 'Brynlee from SteadyEra', address: 'brynlee@steadyera.example' },
+    subject: 'i said WATCHED',
+    body: 'hiii so i looked and i never said washed?? i said WATCHED. everybody is watching u!! we already made a hoodie with the mouse on it. it sold out. {pay} is urs. dont be mad',
+    choices: [
+      { verb: 'claim', label: 'Claim', does: 'Money +{pay}.', effects: [{ do: 'money', amount: 9000 }], chat: [['brynlee_steadyera', 'he is NOT washed everybody'], ['brynlee_steadyera', 'he never was!! who said that']] },
+      archive(),
+    ],
+  },
+  {
+    id: 'out-dairy', kind: 'fan', paper: 'card', out: true,
+    from: { name: 'The Dairy Association', address: 'measures@dairy-association.example' },
+    subject: 'The cheese',
+    body: 'We have measured it. At that size it weighs 41 tons, and the mouse is as tall as a bus. We have no complaint. We would like to meet him.',
+    choices: [archive(), reply('hes very small in person', ['dairy_association', 'Then how small is the cheese.'], ['dairy_association', 'We have to measure it again.'])],
+  },
+  {
+    id: 'out-bank', kind: 'notice', paper: 'card', out: true,
+    from: { name: 'Your bank', address: 'counter@your-bank.example' },
+    subject: 'Is this all right',
+    body: 'There is a lot of money in your account. We called the police. The police say that it is yours. We wanted to ask whether that is all right.',
+    choices: [archive(), reply('yes thats me', ['your_bank', 'ok'], ['your_bank', 'We had a meeting about it. There was cake.'])],
+  },
+  {
+    id: 'out-leo', kind: 'fan', paper: 'page', out: true,
+    from: { name: 'Leo, age 11', address: 'leo@mail.example' },
+    subject: 'tyler was right',
+    body: 'it is out. tyler said so and now he wants me to say sorry. i dont want to. he has more hats than me too. what do i do',
+    choices: [archive(), reply('say sorry. then ask where he got the hats', ['leo_age_11', 'I SAID IT. HE CRIED'], ['tyler_11', 'i did not'])],
+  },
+  {
+    id: 'out-recess', kind: 'fan', paper: 'page', out: true,
+    from: { name: 'Ms. Alvarez, Grade 6', address: 'alvarez@school.example' },
+    subject: 'Recess',
+    body: 'Nobody goes out at recess any more. On Thursday there was a real mouse in the yard. It sat there for ten minutes. Nobody came.',
+    choices: [archive(), reply('tell the mouse im sorry', ['ms_alvarez', 'He has left.'], ['grade_6', 'WHAT MOUSE'])],
+  },
+  {
+    id: 'out-mouse', kind: 'hate', paper: 'cutout', out: true,
+    from: { name: 'A Mouse', address: 'wall@kitchen.example' },
+    subject: 'I do not own a helmet',
+    body: 'People look at me now. They look at my head. Then they look at my feet, for the cheese. I was only getting a crumb.',
+    choices: [archive(), reply('buy a helmet. its on me', ['a_mouse', 'squeak'], ['a_mouse', 'what size are you'])],
+  },
+  {
+    id: 'out-award', kind: 'notice', paper: 'card', out: true,
+    from: { name: 'The Small Animal Awards', address: 'jury@small-animals.example' },
+    subject: 'You are nominated',
+    body: 'Best Small Animal, and Best Round Food. In the first you are up against a hamster. He is very good. We thought you should know that.',
+    choices: [archive(), reply('good luck to the hamster', ['the_hamster', 'thx'], ['small_animals', 'He is not allowed to write to you. Hamster, please.'])],
+  },
+  ...ROSTER.map((g) => visitOf(g.id)),
 ]
 
 /** Every mail by its id. */
@@ -1828,6 +1920,7 @@ export const INBOX_TEXT = {
   quoteBy: 'You wrote:',
   invite: {
     title: 'Free tokens',
+    after: 'Is the mouse there?', // there is nothing to bring any more
     line: '{name} wants\u00a0to\u00a0join', // the name may stand on a line of its own
   },
   toasts: {
@@ -2418,6 +2511,9 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
 }
 
 /** The event's toasts, and the guest meter's words. */
+/** What any guest says once his game is out (content/after.ts): who has the call says it. */
+export const NEUTRAL: readonly GuestLine[] = NEUTRAL_LINES.map((l) => ask(ROSTER[0].id, l.id, l.text, l.keywords, [...l.replies], l.quote, l.chat)).map((l, i) => ({ ...l, id: `out-${NEUTRAL_LINES[i]!.id}` }))
+
 export const VISIT_TEXT = {
   alertArrive: '{name} joined the call',
   alertLeave: 'Call ended',
@@ -2438,8 +2534,11 @@ export const VISIT_TEXT = {
   // "When this is full" left three newcomers asking what fills it (2026-12-29): mostly the day does, so it says when.
   meterLine: '{name} calls in around {time}',
   meterLate: '{name} calls in tomorrow',
+  // It said tomorrow on two days running (a stranger, 2026-12-31).
+  meterFar: '{name} calls in, in {n} days',
   meterHow: 'Fills while you are live: faster on a slow build and with the code off stream. The email comes '
     + 'only by {by}, so the visit fits before midnight.',
+  meterHowAfter: 'Fills while you are live. The email comes only by {by}, so the visit fits before midnight.',
   // (play-w3d defect 10) A meter full too late for the visit to fit said only that the guest writes next stream.
   // And then it was a let-down at the end of a day of filling (a stranger, 2026-12-29): from 7 PM on it says tomorrow, and full it is a promise.
   meterDue: '{name} calls in first thing tomorrow',

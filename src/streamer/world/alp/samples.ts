@@ -1,7 +1,7 @@
 import { add, atIn, cross, dice, dirIn, facing, hex, mul, sub, tube, turned, unit, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { axes } from '../draw/alp/axes'
 import { hills } from '../land/noise'
-import type { MapDef, Paint, Place, Site } from '../types'
+import type { MapDef, Paint, Place, Prop, Site } from '../types'
 import { alp } from './map'
 import { ALP } from './stuff'
 
@@ -18,6 +18,15 @@ export function skin(s: Sink, across: number, up: number, f: (u: number, v: numb
     const l = round ? (i % across || across) - 1 : Math.max(i - 1, 0), r = round ? (i + 1) % across : Math.min(i + 1, across), b = Math.max(j - 1, 0), t = Math.min(j + 1, up)
     n.push(unit(cross(sub(p[t * w + i]!, p[b * w + i]!), sub(p[j * w + r]!, p[j * w + l]!))))
   }
+  if (round) {
+    // Round and closed: it looks outwards, whichever way round its points are given.
+    let out = 0
+    for (let j = 0; j <= up; j++) {
+      const o = [0, 1, 2].map((a) => { let sum = 0; for (let i = 0; i < across; i++) sum += p[j * w + i]![a]!; return sum / across }) as unknown as V3
+      for (let i = 0; i < across; i++) { const [q, m] = [sub(p[j * w + i]!, o), n[j * w + i]!]; out += q[0] * m[0] + q[1] * m[1] + q[2] * m[2] }
+    }
+    if (out < 0) n.forEach((m, k) => { n[k] = mul(m, -1) })
+  }
   s.room(across * up * 6)
   const of = typeof tint === 'function' ? tint : () => tint
   for (let j = 0; j < up; j++) for (let i = 0; i < across; i++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]] as const) {
@@ -31,7 +40,7 @@ export function timber(s: Sink, f: Frame, [long, high, deep]: V3, tint: RGB, stu
   tube(s, Array.from({ length: n + 1 }, (_, i) => {
     const u = (i / n) * 2 - 1, end = i === 0 || i === n ? 0.94 : 1
     return { o: atIn(f, [u * long, hills(u * 2, seed, 3) * rough * 2, hills(u * 2, seed + 9, 4) * rough * 2]), x: f.z, z: f.y, rx: deep * end * (1 + hills(i * 0.31, seed, 5) * rough), rz: high * end * (1 + hills(i * 0.31, seed, 6) * rough) }
-  }), { c: tint, stuff, segs: 28, square: 7, wave: (a, i) => hills(a * 1.7 + seed, i * 0.4, 7) * rough })
+  }), { c: tint, stuff, segs: 28, square: 7, wave: (a, i) => (Math.sin(a * 2 + seed + i * 0.7) + Math.sin(a * 3 - i * 0.5 + seed * 2)) * rough * 0.4 })
 }
 /** Something round about an axis: how high, how wide. */
 const lathe = (s: Sink, f: Frame, rows: readonly (readonly [y: number, r: number])[], tint: RGB, stuff: number, segs = 36, wave?: (a: number, i: number) => number): void =>
@@ -71,7 +80,7 @@ const ring = (s: Sink, f: Frame, R: number, r: number, tint: RGB, stuff: number,
 
 // ---- colours: those of the thing in white daylight
 
-const LARCH = hex(0xa88a66), OLD = hex(0x8f8171), STONE = hex(0x918e88), WARM = hex(0x9a9084), BARK = hex(0x6d5848), EARTH = hex(0x7c6148), MOSS = hex(0x5c7030), BRASS = hex(0xc79a3c), IRON = hex(0x4a4643), TIN = hex(0x9ea3a6)
+const LARCH = hex(0xb48b58), OLD = hex(0x8f8171), STONE = hex(0x918e88), WARM = hex(0x9a9084), BARK = hex(0x6d5848), EARTH = hex(0x7c6148), MOSS = hex(0x5c7030), BRASS = hex(0xc79a3c), IRON = hex(0x4a4643), TIN = hex(0x9ea3a6)
 const STRAW = hex(0xcda95a), ROPE = hex(0xa58c62), WHITE = hex(0xf0ece2), LEAF = hex(0x4d7a2c), STALK = hex(0x6b8f3a), CLAY = hex(0xb0643f), HORN = hex(0xbfae8c), HIDE = hex(0x8a5230), SNOW = hex(0xe8ecf2)
 
 const at = (x: number, y: number, z: number, yaw = 0, pitch = 0, roll = 0): Frame => turned([x, y, z], yaw, pitch, roll)
@@ -114,9 +123,9 @@ const SAMPLES: Record<string, Sample> = {
       // Once round, a little narrower to the top.
       const a = u * 4, i = Math.min(Math.floor(a), 3), t = a - i, [x, z] = [[1 - 2 * t, 1], [-1, 1 - 2 * t], [-1 + 2 * t, -1], [1, -1 + 2 * t]][i]!, k = 1 - v * 0.05
       const w = hills(u * 23, v * 4, 21) * 0.13
-      return atIn(f, [(x! * (6.4 + w)) * k, v * 5.4 - 0.3, z! * (1.5 + w) * k])
+      return atIn(f, [(x! * (6.4 + w)) * k, v * 7.6 - 0.3, z! * (1.9 + w) * k])
     }, STONE, ALP.wall)
-    for (let i = 0; i < 6; i++) lump(s, within(f, at(-5.4 + i * 2.15, 5.35, 0.2 * (dice(i) - 0.5), dice(i + 2) * 6)), [1.25 + 0.3 * dice(i + 4), 0.55 + 0.2 * dice(i + 8), 1.35], i % 2 ? STONE : WARM, ALP.rock, i * 5 + 3, 0.16, 22)
+    for (let i = 0; i < 6; i++) lump(s, within(f, at(-5.2 + i * 2.1, 7.5, 0.2 * (dice(i) - 0.5), dice(i + 2) * 6)), [1.3 + 0.35 * dice(i + 4), 0.6 + 0.25 * dice(i + 8), 1.75], i % 2 ? STONE : WARM, ALP.rock, i * 5 + 3, 0.16, 22)
   } },
   rock: { x: 38, z: -12, far: 11, high: 6, solid: true, draw(s, f) {
     lump(s, within(f, at(0, 2.2, 0, 0.4)), [5.6, 4.4, 4.4], STONE, ALP.rock, 3, 0.26, 52)
@@ -179,7 +188,7 @@ const SAMPLES: Record<string, Sample> = {
     for (const k of [1, -1]) skin(s, 10, 16, (u, v) => { const a = v * Math.PI, b = u * Math.PI * 2, r = 0.72 + 0.12 * Math.cos(b); return atIn(f, [k * (1.5 + Math.sin(a) * r * 1.15), 5.5 + Math.cos(a) * r, 0.12 * Math.sin(b) * -k]) }, TIN, ALP.tin)
   } },
   straw: { x: -11, z: 27, far: 7, high: 3, draw(s, f) {
-    tube(s, [-2.6, -1.6, -0.5, 0, 0.5, 1.6, 2.8].map((x, i) => ({ o: atIn(f, [x, 0.95 + [0.12, 0.05, 0, 0, 0, 0.08, 0.2][i]!, 0]), x: f.z, z: f.y, rx: [1.5, 1.25, 0.98, 0.9, 0.98, 1.3, 1.7][i]!, rz: [1.15, 1.02, 0.86, 0.8, 0.86, 1.05, 1.25][i]! })), { c: STRAW, stuff: ALP.straw, segs: 30, wave: (a, i) => 0.05 * hills(a * 4, i, 6) })
+    tube(s, [-2.6, -1.6, -0.5, 0, 0.5, 1.6, 2.8].map((x, i) => ({ o: atIn(f, [x, 0.95 + [0.12, 0.05, 0, 0, 0, 0.08, 0.2][i]!, 0]), x: f.z, z: f.y, rx: [1.5, 1.25, 0.98, 0.9, 0.98, 1.3, 1.7][i]!, rz: [1.15, 1.02, 0.86, 0.8, 0.86, 1.05, 1.25][i]! })), { c: STRAW, stuff: ALP.straw, segs: 30, wave: (a, i) => 0.03 * Math.sin(a * 5 + i) })
     for (let i = 0; i < 90; i++) {
       const a = dice(i) * Math.PI * 2, r = 0.95 * Math.sqrt(dice(i + 200)), k = i % 2 ? 1 : -1, o = atIn(f, [k * 2.3, 0.98 + Math.sin(a) * r, Math.cos(a) * r * 1.3]), e = atIn(f, [k * (3 + 0.9 * dice(i + 400)), 1.05 + Math.sin(a) * r * 1.35, Math.cos(a) * r * 1.8])
       tube(s, [o, e].map((o, j) => ({ o, x: f.z, z: f.y, rx: 0.045 - j * 0.012, rz: 0.045 - j * 0.012 })), { c: STRAW, stuff: ALP.stalk, segs: 5 })
@@ -235,7 +244,10 @@ const SAMPLES: Record<string, Sample> = {
     skin(s, 14, 6, (u, v) => { const a = 0.4 + u * 1.5, r = 1.3 + v * 0.35; return atIn(f, [Math.cos(a) * r * 0.8, 0.12 + 0.35 * Math.sin(u * Math.PI) + v * 0.1, 0.5 + Math.sin(a) * r]) }, CLAY, ALP.clay)
   } },
   horn: { x: 38, z: 27, far: 6, high: 3, draw(s, f) {
-    tube(s, Array.from({ length: 18 }, (_, i) => { const u = i / 17, a = u * 1.9; return { o: atIn(f, [-2 + 3.4 * Math.sin(a), 0.62 + 2.4 * (1 - Math.cos(a)) * 0.8, 0.5 * u]), x: unit(add(mul(f.x, Math.sin(a)), f.y, -Math.cos(a))), z: f.z, rx: 0.6 * (1 - u) ** 0.8 + 0.03, rz: 0.56 * (1 - u) ** 0.8 + 0.03 } }), { c: HORN, stuff: ALP.horn, segs: 20 })
+    skin(s, 22, 30, (u, v) => {
+      const a = v * 1.9, b = u * Math.PI * 2, r = 0.6 * (1 - v) ** 0.75 + 0.02, k = 2.6 + r * Math.cos(b)
+      return atIn(f, [-2 + 3.4 * Math.sin(a) - (k - 2.6) * Math.sin(a), 0.62 + 2.1 * (1 - Math.cos(a)) + (k - 2.6) * Math.cos(a), 0.5 * v + r * 0.93 * Math.sin(b)])
+    }, (_, v) => (v > 0.8 ? hex(0x4a3a2c) : HORN), ALP.horn)
     lump(s, within(f, at(-0.4, 0.55, 1.7)), [0.55, 0.55, 0.55], hex(0x2a170d), ALP.eye, 1, 0, 28)
   } },
   wool: { x: -31, z: 35, far: 6, high: 3, draw(s, f) {
@@ -250,8 +262,9 @@ const SAMPLES: Record<string, Sample> = {
     tube(s, Array.from({ length: 22 }, (_, i) => { const u = i / 21, a = u * 2.4; return { o: atIn(f, [-2.2 + 4 * u, 0.55 + 0.1 * Math.sin(a * 2), 1.1 * Math.sin(a)]), x: f.y, z: f.z, rx: 0.52 * Math.sin(Math.PI * Math.min(1, u * 0.86 + 0.1)) ** 0.5, rz: 0.52 * Math.sin(Math.PI * Math.min(1, u * 0.86 + 0.1)) ** 0.5 } }), { c: hex(0xb06a30), stuff: ALP.fur, segs: 22 })
   } },
   feather: { x: -2, z: 35, far: 5.5, high: 1.6, draw(s, f) {
-    const mid = (v: number): V3 => [-2 + 4 * v, 0.2 + 0.7 * Math.sin(v * 2.3), 0.3 * Math.sin(v * 3)], wide = (v: number): number => (v < 0.2 ? 0 : 0.62 * Math.sin(Math.PI * Math.min(1, ((v - 0.2) / 0.8) * 0.94 + 0.03)) ** 0.6)
-    for (const k of [1, -1]) for (const back of [0, 1]) skin(s, 10, 40, (u0, v) => { const u = back ? 1 - u0 : u0, [x, y, z] = mid(v), e = u * wide(v); return atIn(f, [x - e * 0.5, y + 0.18 * u * u - back * 0.01, z + e * k * (k > 0 === !back ? 1 : 1)]) }, (_, v) => (v > 0.82 ? hex(0x3b2c22) : hex(0xb98a58)), ALP.feather)
+    const mid = (v: number): V3 => [-2 + 4 * v, 0.25 + 0.75 * Math.sin(v * 2.3), 0.3 * Math.sin(v * 3)], wide = (v: number): number => (v < 0.18 ? 0.02 : 0.66 * Math.sin(Math.PI * Math.min(1, ((v - 0.18) / 0.82) * 0.93 + 0.05)) ** 0.6)
+    // One vane from side to side, once from above and once from below; its barbs run out to the tip.
+    for (const back of [0, 1]) skin(s, 20, 44, (u0, v) => { const u = (back ? 1 - u0 : u0) * 2 - 1, [x, y, z] = mid(v); return atIn(f, [x - Math.abs(u) * wide(v) * 0.5, y + 0.14 * u * u - back * 0.012, z - u * wide(v)]) }, (_, v) => (v > 0.82 || Math.abs(v - 0.55) < 0.05 ? hex(0x3b2c22) : hex(0xb98a58)), ALP.feather)
     tube(s, Array.from({ length: 20 }, (_, i) => { const u = i / 19; return { o: atIn(f, mid(u)), x: f.y, z: f.z, rx: 0.075 * (1 - u) + 0.012, rz: 0.075 * (1 - u) + 0.012 } }), { c: hex(0xe6d9bf), stuff: ALP.horn, segs: 8 })
   } },
   snow: { x: 8, z: 35, far: 7, high: 2, draw(s, f) {
@@ -269,6 +282,13 @@ const SAMPLES: Record<string, Sample> = {
 }
 function within(f: Frame, g: Frame): Frame { return { o: atIn(f, g.o), x: dirIn(f, g.x), y: dirIn(f, g.y), z: dirIn(f, g.z) } }
 
+/** What is there many times is a Prop: a fence behind it all. */
+const post: Prop = {
+  id: 'alp.post', solid: true, floor: 'wood',
+  draw: (s) => timber(s, { o: [0, 3.6, 0], x: [0, 1, 0], y: [1, 0, 0], z: [0, 0, -1] }, [4.4, 0.62, 0.56], OLD, ALP.beam, 3, 0.05),
+}
+const rail: Prop = { id: 'alp.rail', solid: true, floor: 'wood', draw: (s) => timber(s, WORLD, [4.9, 0.34, 0.2], OLD, ALP.board, 8, 0.05) }
+
 // ---- where they lie
 
 const table: Place = {
@@ -284,6 +304,11 @@ const table: Place = {
       const x = -36 + i * 18.4, y = site.land(x, z)
       timber(s, { ...WORLD, o: [x, y - 0.02, z + 0.15 * dice(i + z)] }, [9.15, 0.24, 3.1], OLD, ALP.board, i * 3 + z, 0.008)
     }, { solid: true, floor: 'wood', seen: 400 })
+    for (let i = 0; i < 11; i++) {
+      const x = -46 + i * 9.4 + dice(i), z = -29 - 2 * Math.sin(i * 0.6), next = -29 - 2 * Math.sin((i + 1) * 0.6)
+      site.put(post, x, z, { yaw: dice(i + 5) * 6 })
+      if (i < 10) for (const y of [3.4, 6.3]) site.put(rail, x + 4.7, (z + next) / 2 + 0.7, { y: y + 0.4 * dice(i + y) - 0.2, yaw: Math.atan2(z - next, 9.4) })
+    }
     site.spot('view', 4, 13, Math.PI)
   },
 }

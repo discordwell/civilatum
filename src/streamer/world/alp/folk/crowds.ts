@@ -1,52 +1,51 @@
-import { add, clamp, dice, hex, Sink, smooth, stamp, turned, unit, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, clamp, dice, Sink, smooth, stamp, turned, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import type { Lump } from '../../cast/craft/clay'
 import { figure, type Figure } from '../../cast/craft/figure'
 import { at } from '../../cast/paint'
 import type { LiftPose } from '../../isle/pose'
 import { say } from '../../ride/moments'
-import type { Prop, Site, State, World } from '../../types'
+import type { Herd, Site, State, World } from '../../types'
 import { along, middle } from '../stream'
-import { ALP } from '../stuff'
+import { ROADS as PATHS } from '../ways'
 import { ANT } from './insects'
 import { skinOf } from './kit'
 import { marmot } from './marmot'
-import { looking, Pen, rolled } from './pen'
+import { looking, Pen, rolled, sizedBy } from './pen'
 
 // Those who are never alone: the ants, each with something that is too large for him; the trout in the pools; and the marmots among the rocks, of whom one always keeps watch.
 
 // ---- the ants
 
-type Load = readonly [id: string, colour: number, stuff: number, draw: (s: Sink, c: RGB) => void]
-/** A net over two numbers, u from -1 to 1 and v from 0 to 1, seen from both sides. */
-function sheet(s: Sink, f: (u: number, v: number) => V3, m: number, n: number, c: RGB, stuff: number): void {
-  for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) {
-    const p = (a: number, b: number): V3 => f(((i + a) / m) * 2 - 1, (j + b) / n), [a, b, d, e] = [p(0, 0), p(1, 0), p(1, 1), p(0, 1)], u = add(b, a, -1), v = add(e, a, -1)
-    let k: V3 = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
-    if (Math.hypot(...k) < 1e-9) k = [0, 1, 0]
-    s.quad(a, b, d, e, unit(k), c, stuff)
-  }
-}
-const egg = (rx: number, ry: number, rz: number, o: V3 = [0, 0, 0]) => (u: number, v: number): V3 => [o[0] + (v * 2 - 1) * rx, o[1] + Math.cos(u * Math.PI) * ry * Math.sqrt(Math.max(0, 1 - (v * 2 - 1) ** 2)), o[2] + Math.sin(u * Math.PI) * rz * Math.sqrt(Math.max(0, 1 - (v * 2 - 1) ** 2))]
-const LOADS: readonly Load[] = [
-  // A crumb of a cheese that everybody knows.
-  ['crumb', 0xe9b23c, ALP.skin, (s, c) => { sheet(s, (u, v) => { const [x, y, z] = egg(0.3, 0.27, 0.27)(u, v), k = 1 + 0.16 * Math.sin(x * 17 + z * 9) * Math.cos(y * 15); return [x * k, y * k + 0.2, z * k] }, 10, 7, c, ALP.skin) }],
-  ['seed', 0x3a3430, ALP.shell, (s, c) => sheet(s, (u, v) => { const [x, y, z] = egg(0.5, 0.13, 0.22)(u, v); return [x, y + 0.16, z * (1 - 0.35 * v)] }, 10, 8, c, ALP.shell)],
-  ['petal', 0xc33c2c, ALP.petal, (s, c) => sheet(s, (u, v) => [v * 0.95 - 0.35, 0.16 + 0.5 * v * v + 0.16 * u * u, u * 0.42 * Math.sin(Math.PI * Math.min(0.96, v * 0.8 + 0.14))], 5, 6, c, ALP.petal)],
-  // A leaf he holds up like a sail, and the wind likes it.
-  ['leaf', 0x6f9a38, ALP.leaf, (s, c) => sheet(s, (u, v) => [0.12 * Math.sin(v * 3) + 0.05 * u * u, 0.1 + 1.15 * v, u * 0.4 * Math.sin(Math.PI * Math.min(0.98, v * 0.92 + 0.05))], 5, 7, c, ALP.leaf)],
-  ['stalk', 0xc9b06a, ALP.straw, (s, c) => sheet(s, (u, v) => [2.2 * v - 0.5, 0.17 + 0.1 * v + Math.cos(u * Math.PI) * 0.035, Math.sin(u * Math.PI) * 0.035], 5, 3, c, ALP.straw)],
-  ['egg', 0xf0eadb, ALP.shell, (s, c) => sheet(s, (u, v) => { const [x, y, z] = egg(0.26, 0.16, 0.16)(u, v); return [x, y + 0.14, z] }, 9, 6, c, ALP.shell)],
+const one = { bones: { it: [0, 0, 0] as V3 }, folds: 0.4 }
+/** A crumb of a cheese that everybody knows; a seed; a petal; a leaf that he holds up like a sail, and the wind likes it; a piece of straw; and one of their own. */
+export const LOADS: readonly Figure[] = [
+  figure({ ...one, id: 'alp.load.crumb', cell: 0.05, reach: 0.5, paints: { it: 0xf0be4a }, skins: [{ stuff: 'wetskin', paint: 'it', soft: 0.02, lumps: [{ at: [0, 0.24, 0], r: [0.3, 0.24, 0.27], box: 0.07, turn: [0.5, 0.2, 0.15] }, { at: [0.2, 0.42, 0.1], r: 0.15, cut: true, soft: 0.02 }, { at: [-0.24, 0.2, -0.2], r: 0.13, cut: true, soft: 0.02 }, { at: [0.05, 0.12, 0.3], r: 0.1, cut: true, soft: 0.02 }], rough: (p) => 0.012 * Math.sin(p[0] * 31) * Math.sin(p[1] * 27) * Math.sin(p[2] * 29) }] }) as unknown as Figure,
+  figure({ ...one, id: 'alp.load.seed', cell: 0.05, reach: 0.7, paints: { dark: 0x2c2622, pale: 0xd8ccb4 }, skins: [{ stuff: 'chitin', paint: ['dark', 'pale'], worn: 0.7, soft: 0.04, patch: (p) => Math.abs(((p[2] * (1.2 + p[0]) * 7 + 9.5) % 1) - 0.5) * 0.12 - 0.012, lumps: [{ at: [0, 0.17, 0], r: [0.5, 0.12, 0.2] }, { at: [-0.2, 0.17, 0], r: [0.32, 0.13, 0.24] }] }] }) as unknown as Figure,
+  figure({ ...one, id: 'alp.load.petal', cell: 0.05, reach: 1, paints: { it: 0xc8371f, dark: 0x5a1410 }, skins: [{ stuff: 'wing', paint: ['it', 'dark'], patch: (p) => p[0] + 0.24, warp: (p) => [p[0], 0.16 + 0.5 * Math.max(0, p[0] + 0.35) ** 2 + 0.28 * p[2] * p[2] + 0.02 * Math.sin(p[2] * 22), p[2]], sheet: { at: [0.1, 0.16, 0], out: [0, 1, 0], up: [0, 0, 1], outline: Array.from({ length: 26 }, (_, i) => { const a = (i / 26) * Math.PI * 2, c = Math.cos(a); return [-0.46 * c, 0.42 * Math.sin(a) * (0.7 - 0.38 * c)] as const }), thick: 0.012 } }] }) as unknown as Figure,
+  figure({ ...one, id: 'alp.load.leaf', cell: 0.05, reach: 1.4, paints: { it: 0x6f9a38, pale: 0xa9c25c }, skins: [{ stuff: 'wing', paint: ['it', 'pale'], seam: (p) => Math.min(Math.abs(p[2]), Math.abs(((((p[1] - Math.abs(p[2]) * 0.7) * 6) % 1) + 1) % 1 - 0.5) * 0.16) * 0.6, warp: (p) => [0.14 * Math.sin(p[1] * 2.6) + 0.25 * p[2] * p[2], p[1], p[2]], sheet: { at: [0, 0.7, 0], out: [1, 0, 0], up: [0, 1, 0], outline: Array.from({ length: 26 }, (_, i) => { const a = (i / 26) * Math.PI * 2, s = Math.sin(a); return [0.36 * Math.cos(a) * (1 - 0.45 * s) * (1 + 0.05 * Math.cos(a * 9)), 0.6 * s] as const }), thick: 0.012 } }, { stuff: 'wing', paint: 'pale', line: { path: (t) => [0.02, 0.18 * t, 0], r: 0.022, steps: 3, sides: 5 } }] }) as unknown as Figure,
+  figure({ ...one, id: 'alp.load.straw', cell: 0.06, reach: 1.9, paints: { it: 0xcdb273, end: 0xeadcae }, skins: [{ stuff: 'beech', worn: -1, paint: ['it', 'end'], up: [1, 0, 0], patch: (p) => 1.66 - p[0], line: { path: (t) => [2.2 * t - 0.5, 0.17 + 0.12 * t + 0.03 * Math.sin(t * 7), 0], r: (t) => 0.04 + 0.008 * Math.exp(-(((t - 0.55) / 0.02) ** 2)), steps: 14, sides: 9 } }] }) as unknown as Figure,
+  figure({ ...one, id: 'alp.load.egg', cell: 0.05, reach: 0.4, paints: { it: 0xeee6d2 }, skins: [{ stuff: 'wetskin', paint: 'it', soft: 0.03, lumps: [{ at: [0, 0.14, 0], r: [0.26, 0.15, 0.15] }, { at: [-0.1, 0.14, 0], r: 0.155 }] }] }) as unknown as Figure,
 ]
-const PROPS: readonly Prop[] = LOADS.map(([id, colour, , draw]) => ({ id: `alp.load.${id}`, seen: 60, draw: (s) => draw(s, hex(colour)) }))
-/** Their roads: over a path, where one has to see them. From, to. */
-const ROADS: readonly (readonly [V3, V3])[] = [[[-16, 0, 139], [22, 0, 133]], [[-170, 0, -190], [-146, 0, -164]], [[108, 0, 152], [120, 0, 184]]]
+/** Their roads: along a path of ours and slowly over it, on bare earth, where one has to see them: which path, from and to so many metres along it, and how far beside its middle at either end. */
+const ROADS: readonly (readonly [path: string, from: number, to: number, aside: number])[] = [['to-edge', 32, 66, 1.3], ['round', 846, 880, -2.2], ['round', 88, 124, 2.2]]
+/** A point of a path, so many metres along it and beside its middle. */
+function onPath(id: string, along_: number, aside: number): V3 {
+  const p = PATHS.find((r) => r.id === id)!.points as readonly (readonly [number, number])[]
+  let left = along_
+  for (let i = 1; i < p.length; i++) {
+    const [a, b] = [p[i - 1]!, p[i]!], l = Math.hypot(b[0] - a[0], b[1] - a[1])
+    if (left <= l || i === p.length - 1) { const u = left / l; return [a[0] + (b[0] - a[0]) * u - ((b[1] - a[1]) / l) * aside, 0, a[1] + (b[1] - a[1]) * u + ((b[0] - a[0]) / l) * aside] }
+    left -= l
+  }
+  return [0, 0, 0]
+}
 const ANTS = 26, STRIDE = 1.15
 interface AntsMe { tick: number; him: V3 }
 function ants(site: Site, n: number): void {
-  const [from, to] = ROADS[n]!, dx = to[0] - from[0], dz = to[2] - from[2], long = Math.hypot(dx, dz), pen = new Pen(ANT as unknown as Figure), loads = PROPS.map((prop) => ({ prop, at: new Float32Array(ANTS * 12) as Float32Array, n: 0 }))
+  const [path, first, last, aside] = ROADS[n]!, from = onPath(path, first, -aside), to = onPath(path, last, aside), dx = to[0] - from[0], dz = to[2] - from[2], long = Math.hypot(dx, dz), pen = new Pen(ANT as unknown as Figure), loads = LOADS.map((l) => new Pen(l))
   let world: World | null = null
   const line: { x: number; y: number; z: number }[] = []
-  const lay = (w: World): void => { for (let i = 0; i <= 60; i++) { const u = i / 60, k = Math.sin(u * 9 + n) * 0.7 + Math.sin(u * 23) * 0.25, x = from[0] + dx * u - (dz / long) * k, z = from[2] + dz * u + (dx / long) * k; line.push({ x, y: w.solid.under(x, 300, z)?.y ?? 0, z }) } }
+  const lay = (w: World): void => { for (let i = 0; i <= 60; i++) { const u = i / 60, k = Math.sin(u * 9 + n) * 0.5 + Math.sin(u * 23) * 0.2, [x, , z] = onPath(path, first + (last - first) * u, aside * (2 * u - 1) + k); line.push({ x, y: w.solid.under(x, 300, z)?.y ?? 0, z }) } }
   const place = (d: number, side: number, him: V3): V3 => {
     const u = clamp(d / long, 0, 0.9999) * 60, i = Math.floor(u), a = line[i]!, b = line[i + 1]!, k = u - i, p: V3 = [a.x + (b.x - a.x) * k - (dz / long) * side, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k + (dx / long) * side]
     // He stands on their road: then it goes round him.
@@ -58,16 +57,12 @@ function ants(site: Site, n: number): void {
     begin: () => ({ tick: 0, him: [0, 0, 0] }),
     step(me, s, w) { if (!world) { world = w; lay(w) } me.tick = s.tick; me.him = s.ride.at },
     draw() {},
-    herds: (me) => [walk(me)],
-    copies: (me) => { walk(me); return loads.filter((l) => l.n) },
+    herds: walk,
   })
-  let walked = -1
-  function walk(me: AntsMe) {
-    if (walked === me.tick) return pen.herd
-    walked = me.tick
+  function walk(me: AntsMe): Herd[] {
     pen.n = 0
     for (const l of loads) l.n = 0
-    if (!line.length) return pen.done()
+    if (!line.length) return [pen.done()]
     const now = me.tick / 60
     for (let i = 0; i < ANTS; i++) {
       // Two out of three carry something home; the others are on their way to get some more.
@@ -78,10 +73,9 @@ function ants(site: Site, n: number): void {
       pen.put(f, (name) => (name === 'legsR' ? legs(0) : name === 'legsL' ? legs(Math.PI) : { ...f, o: add(f.o, f.y, 0.2 + 0.012 * Math.sin(step * 2)) }), i)
       if (!goes) continue
       // Over his head, and it wags.
-      const g = at(f, [0.14, 0.32, 0], 0.18 * Math.sin(now * 2.7 + i), 0.12 * Math.sin(now * 3.7 + i), 0.12 + 0.1 * Math.sin(now * 5.1 + i)), l = loads[kind]!, k = 0.9 + 0.35 * dice(i + 20)
-      l.at.set([...g.o, ...g.x.map((c) => c * k), ...g.y.map((c) => c * k), ...g.z.map((c) => c * k)], l.n++ * 12)
+      loads[kind]!.put(sizedBy(at(f, [0.14, 0.3, 0], 0.18 * Math.sin(now * 2.7 + i), 0.12 * Math.sin(now * 3.7 + i), 0.12 + 0.1 * Math.sin(now * 5.1 + i)), 0.9 + 0.35 * dice(i + 20)), () => 0, i)
     }
-    return pen.done()
+    return [pen, ...loads].map((p) => p.done())
   }
 }
 

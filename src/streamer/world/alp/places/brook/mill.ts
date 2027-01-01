@@ -13,8 +13,15 @@ const IRON: RGB = [0.16, 0.145, 0.135]
 /** Things on the mill, by its own axes: out towards the wheel, up, up the brook. */
 const inMill = (x: number, y: number, z: number, turn: 'x' | 'z' = 'x'): Frame => (turn === 'x' ? { o: onMill(x, y, z), x: axis, y: up, z: back } : { o: onMill(x, y, z), x: back, y: up, z: mul(axis, -1) as V3 })
 
+/** The two slopes of the roof: the middle of the eave, x along it, y out of it, z up to the ridge; half as long as it is, and how far up it goes. */
+const WIDE = MILL.long + 2.3, SLOPE = Math.hypot(MILL.deep + MILL.over, (MILL.deep + MILL.over) * MILL.steep)
+const slopeOf = (k: 1 | -1): Frame => { const z = unit([-axis[0] * k, MILL.steep, -axis[2] * k]), x = k > 0 ? down : back, y = unit(cross(z, x)); return { o: onMill((MILL.deep + MILL.over) * k, MILL.eave, 0), x, y: y[1] > 0 ? y : (mul(y, -1) as V3), z } }
+/** What he rolls on up there: smooth where one sees shingle upon shingle. */
+function roof(s: Sink): void {
+  for (const k of [1, -1] as const) { const { o, x, y, z } = slopeOf(k), p = (u: number, v: number): V3 => add(add(add(o, x, u * WIDE), z, v), y, 0.4); s.quad(p(-1, -0.2), p(1, -0.2), p(1, SLOPE), p(-1, SLOPE), y, BLACK, ALP.board); s.quad(add(p(-1, -0.2), y, -0.8), add(p(1, -0.2), y, -0.8), p(1, -0.2), p(-1, -0.2), mul(z, -1) as V3, BLACK, ALP.board) }
+}
 function house(s: Sink): void {
-  const { deep, long, foot, stone, eave, over, steep } = MILL
+  const { deep, long, foot, stone, eave, steep } = MILL
   // Inside it is dark, and through the joints one sees that.
   box(s, { o: onMill(0, (foot + eave) / 2, 0), x: axis, y: up, z: back }, [deep - 0.75, (eave - foot) / 2 - 0.3, long - 0.75], BLACK, ALP.board)
   const sides: readonly [Frame, number, boolean][] = [
@@ -40,12 +47,11 @@ function house(s: Sink): void {
   door(s)
   hatch(s)
   // The roof: two slopes, a rafter's end under each metre and a half of the eaves, poles across it and stones that keep it where it is.
-  const wide = long + 2.3, far = deep + over, length = Math.hypot(far, far * steep), slope = (k: number): Frame => { const z = unit([-axis[0] * k, steep, -axis[2] * k]), x = k > 0 ? down : back; return { o: onMill(far * k, eave, 0), x, y: unit(cross(z, x)), z } }
-  for (const k of [1, -1]) {
-    const f = slope(k), n = f.y[1] > 0 ? f.y : (mul(f.y, -1) as V3), g = { ...f, y: n }
+  const wide = WIDE, length = SLOPE
+  for (const k of [1, -1] as const) {
+    const g = slopeOf(k), n = g.y
     s.quad(add(add(g.o, g.x, -wide), n, 0.05), add(add(g.o, g.x, wide), n, 0.05), add(add(add(g.o, g.x, wide), g.z, length), n, 0.05), add(add(add(g.o, g.x, -wide), g.z, length), n, 0.05), n, BLACK, ALP.board)
     s.quad(add(add(g.o, g.x, -wide), n, -0.2), add(add(g.o, g.x, wide), n, -0.2), add(add(add(g.o, g.x, wide), g.z, length), n, -0.2), add(add(add(g.o, g.x, -wide), g.z, length), n, -0.2), mul(n, -1) as V3, aged(k, 0.7, 0.6), ALP.board)
-    shingles(s, g, wide, length + 0.1, 300 + k * 50, k > 0 ? 0.75 : 1.15)
     for (let i = -6; i <= 6; i++) { const o = add(add(g.o, g.x, i * 2.4), n, -0.75); beam(s, { a: add(o, g.z, -0.5), b: add(o, g.z, length * 0.55), w: 0.32, h: 0.42, c: aged(i + k, 0.6, 0.8), seed: i * 2 + k, cracks: 0 }) }
     // Towards the wheel they leave a gap: there somebody has always come up to see to the bell.
     for (const [i, v] of [0.22, 0.68].entries()) for (const [from, to] of k > 0 ? [[-wide - 0.4, -4.6], [4.4, wide + 0.4]] as const : [[-wide - 0.4, wide + 0.4]] as const) {
@@ -58,8 +64,8 @@ function house(s: Sink): void {
     for (let i = 0; i < 16; i++) moss(s, add(add(add(g.o, g.x, (dice(i + k * 9) * 2 - 1) * wide), g.z, dice(i * 3 + k) ** 1.6 * length), n, 0.52), n, 0.35 + 0.8 * dice(i * 7 + k) ** 2, i + k * 40)
   }
   // The ridge: two boards that lean on each other as the roof does, and a narrow one on top, on which one can go.
-  for (const k of [1, -1]) for (let i = -3; i <= 3; i++) { const n = unit([axis[0] * k * steep, 1, axis[2] * k * steep]), z = unit([axis[0] * k, -steep, axis[2] * k]); board(s, { o: add(add(onMill(0, RIDGE, i * 4.35), z, 0.95), n, 0.5), x: back, y: n, z }, [2.2, 0.09, 0.95], aged(k + 70 + i, 0, 0.96), k + 70 + i) }
-  for (let i = -3; i <= 3; i++) board(s, { o: onMill(0, RIDGE + 0.6, i * 4.35 + 0.4), x: back, y: up, z: axis }, [2.2, 0.1, 0.5], aged(i * 5 + 60, 0, 1.06), i + 60)
+  for (const k of [1, -1]) for (let i = -3; i <= 3; i++) { const n = unit([axis[0] * k * steep, 1, axis[2] * k * steep]), z = unit([axis[0] * k, -steep, axis[2] * k]); board(s, { o: add(add(onMill(0, RIDGE, i * 4.35), z, 0.95), n, 0.34), x: back, y: n, z }, [2.2, 0.09, 0.95], aged(k + 70 + i, 0, 0.96), k + 70 + i) }
+  for (let i = -3; i <= 3; i++) board(s, { o: onMill(0, RIDGE + 0.47, i * 4.35 + 0.4), x: back, y: up, z: axis }, [2.2, 0.1, 0.5], aged(i * 5 + 60, 0, 1.06), i + 60)
 }
 /** A stone somebody has laid on the roof. */
 function rockOn(s: Sink, o: V3, n: V3, r: number, seed: number): void {
@@ -145,10 +151,12 @@ export const wheel: Prop = {
   plain: 90,
 }
 
+/** Where along a trunk a trestle stands, for those under which somebody goes. */
+const UNDER: Readonly<Record<number, readonly number[]>> = { 1: [0.96], 4: [0.5], 5: [0.28, 0.97] }
 /** The channel: trunks on trestles, the lower end of each in the mouth of the next. */
 function channel(s: Sink, land: (x: number, z: number) => number): void {
   for (let i = 1; i < CHANNEL.length; i++) trough(s, CHANNEL[i - 1]!, CHANNEL[i]!, i * 7 + 3)
-  for (let i = 1; i < CHANNEL.length; i++) for (const u of i === 1 ? [0.96] : [0.45, 0.97]) {
+  for (let i = 1; i < CHANNEL.length; i++) for (const u of UNDER[i] ?? [0.45, 0.97]) {
     const a = CHANNEL[i - 1]!, b = CHANNEL[i]!, o = mix3(a, b, u), go = unit([b[0] - a[0], 0, b[2] - a[2]]), side = cross(go, up), y = o[1] - (HOLLOW.out - HOLLOW.in) - 0.5, foot = land(o[0], o[2]), seed = i * 5 + u * 3
     beam(s, { a: add([o[0], y, o[2]], side, -2.9), b: add([o[0], y, o[2]], side, 2.9), w: 0.45, h: 0.45, c: aged(seed), seed, cracks: 2 })
     for (const k of [-1, 1]) beam(s, { a: add([o[0], y, o[2]], side, k * 2.1), b: add([o[0], y + 2.5, o[2]], side, k * 2.25), w: 0.3, h: 0.3, c: aged(seed + k), seed: seed + k, up: go, cracks: 1 })
@@ -169,7 +177,7 @@ function channel(s: Sink, land: (x: number, z: number) => number): void {
   for (let i = 0; i < 46; i++) { const k = 1 + Math.floor(dice(i) * (CHANNEL.length - 1)), o = mix3(CHANNEL[k - 1]!, CHANNEL[k]!, dice(i + 5)), a = CHANNEL[k - 1]!, b = CHANNEL[k]!, side = cross(unit([b[0] - a[0], 0, b[2] - a[2]]), up), e = dice(i + 9) < 0.5 ? 1 : -1; moss(s, add(add(o, side, e * 1.9), up, 0.7 + 0.8 * dice(i + 2)), unit(add(mul(side, e), up, 0.7)), 0.3 + 0.6 * dice(i + 3) ** 2, i) }
 }
 /** Its bell hangs over the end of the ridge, between two posts under a little roof of its own, as on every farm: that is what calls people in for dinner. */
-export const BELFRY = { z: -MILL.long + 1.6, high: 7.7 } as const
+export const BELFRY = { z: -MILL.long + 1.6, high: 7.3 } as const
 function belfry(s: Sink): void {
   const { z, high } = BELFRY, y = RIDGE
   for (const k of [-1, 1]) {
@@ -183,9 +191,11 @@ function belfry(s: Sink): void {
 
 export function* mill(site: Site): Generator<void> {
   site.draw(house, { solid: true, floor: 'wood', seen: 460 })
+  site.draw((s) => { for (const k of [1, -1] as const) shingles(s, slopeOf(k), WIDE, SLOPE + 0.1, 300 + k * 50, k > 0 ? 0.75 : 1.15) }, { seen: 460 })
+  site.draw(roof, { solid: 'only', floor: 'wood' })
   yield
   site.draw((s) => { bearing(s); belfry(s) }, { solid: true, floor: 'wood', seen: 460 })
   site.draw((s) => channel(s, site.land), { solid: true, floor: 'wood', seen: 460 })
   yield
-  bell(site, { id: 'mill', at: onMill(0, RIDGE + BELFRY.high - 0.45, BELFRY.z), note: 8, size: 2 })
+  bell(site, { id: 'mill', at: onMill(0, RIDGE + BELFRY.high - 0.45, BELFRY.z), note: 8, size: 2, yaw: -Math.PI * 0.75 })
 }

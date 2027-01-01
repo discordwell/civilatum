@@ -25,6 +25,11 @@ export function land(x: number, z: number, y: number): number {
     const b = brook(x, z), edge = b.d < b.wide + 12 ? b.even + 0.5 - Math.max(0, b.d - b.wide - 1) * 0.55 : -Infinity
     if (y > most) y = Math.max(most, Math.min(y, edge), y - 9 * rise(0, 14, az + 4 - z))
   }
+  // And past it, over the gorge, to the fall itself.
+  if (z < -16 && z > -128 && x > 172 && x < 212) {
+    const off = Math.abs(x - (192.5 - ((-14 - z) * 9.5) / 240)), most = 40.6 + (-14 - z) * 0.146 + hills(x / 7, z / 7, 18) * 0.3 + Math.max(0, off - 5) ** 1.5 * 0.13, b = brook(x, z)
+    if (y > most && b.d > b.wide) y = Math.max(most, b.even + 0.5 - Math.max(0, b.d - b.wide - 1) * 0.5, y - 6)
+  }
   return y
 }
 
@@ -33,8 +38,9 @@ const earth: Paint = { floor: 'dirt', tint: [0.62, 0.5, 0.38] }
 export const roads: readonly Road[] = [
   { id: 'brook.stones', wide: 5.5, steep: 14, paint: earth, points: [[140, -164], [148, 70.9, -168.6], [154, 69.7, -171.4], [160, 68.2, -172.8], [165.6, 66.95, -173.2], [167.4, 66.9, -173.2]] },
   { id: 'brook.pool', wide: 5, steep: 14, paint: earth, points: [[149, -169], [152, -182], [154, -196], [153.6, -209], [154.4, -219], [157.4, -226.4], [162.6, 75.9, -230.6]] },
-  { id: 'brook.bank', wide: 5, steep: 14, paint: earth, points: [[205, 3], [216, 4.6], [229.6, 41.7, 2.4]] },
-  { id: 'brook.up', wide: 5, steep: 14, paint: earth, points: [[248.6, 41.7, -6.4], [254, -18], [253, -40], [250, -62], [250, -84], [241, -102], [228, -118], [219, -134], [213, -150], [208, 69.4, -160], [202.5, 68, -165.5], [197, 66.95, -169.2], [195, 66.9, -169.6]] },
-  { id: 'brook.last', wide: 5, steep: 14, paint: earth, points: [[234, 58], [243, 57.5], [253.4, 27.6, 56.4]] },
-  { id: 'brook.edge', wide: 5, steep: 14, paint: earth, points: [[274.6, 27.6, 47.4], [282, 48], [287, 57], [288, 68]] },
+  { id: 'brook.fallen', wide: 4.5, steep: 14, paint: earth, points: [[154, -171.4], [160, -166.4], [165.4, 67.35, -162.4], [169.6, 67.35, -161]] },
+  { id: 'brook.bank', wide: 5, steep: 14, paint: earth, points: [[205, 3], [216, 4.8], [226, 38.35, 3.9], [230, 38.4, 2.2]] },
+  { id: 'brook.up', wide: 5, steep: 14, paint: earth, points: [[248.2, 38.4, -6.1], [251.4, 38.4, -7.8], [255, -18], [254, -40], [251, -62], [250, -84], [241, -102], [228, -118], [219, -134], [213, -149], [208, 69.4, -159], [202.5, 68, -165.5], [197, 66.95, -169.2], [195, 66.9, -169.6]] },
+  { id: 'brook.last', wide: 5, steep: 14, paint: earth, points: [[234, 58], [243, 59], [250, 22.9, 57.8], [253.8, 23, 56.2]] },
+  { id: 'brook.edge', wide: 5, steep: 14, paint: earth, points: [[274.2, 23, 47.7], [278, 23, 46.4], [283.5, 50], [287, 58], [287.6, 68]] },
 ]

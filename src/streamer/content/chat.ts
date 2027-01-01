@@ -28,6 +28,7 @@
 //   words, and only the channel's name in it is the token.
 // - Pure data: no imports but types, so the sim may read it (sim/purity.test.ts).
 import type { BugId, BuildId, FeatureId } from '../builds/types'
+import { AFTER_GAME, ALP_FIRST, ALP_GOAL } from './after'
 import type { ActId } from '../world/places/heap/way/acts'
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -1592,6 +1593,8 @@ const MOUSE_BORED: readonly string[] = [
 ]
 
 export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
+  alp: { ...AFTER_GAME, firstLook: ALP_FIRST, goal: ALP_GOAL },
+
   baseplate: {
     firstLook: [
       'peak', 'GOTY', 'content', // builds.md section 2.2's chat lines

@@ -6,7 +6,7 @@ import { layerOf, RELIEFS } from './relief'
 
 /** Which lies on which: the higher number on the lower one. Turf grows round a path of earth and hangs over it. */
 export const LIES: Readonly<Record<Floor, number>> = {
-  wood: 16, metal: 15, plate: 14, rubber: 13, road: 12, stone: 11, cloth: 10, paper: 9, card: 8, grass: 6, dirt: 5, mud: 4, sand: 3, wet: 2, ice: 1, glass: 1, cloud: 0,
+  wood: 16, metal: 15, plate: 14, rubber: 13, road: 12, stone: 11, cloth: 10, paper: 9, card: 8, grass: 6, dirt: 5, mud: 4, sand: 3, wet: 2, ice: 1, glass: 1, cloud: 0, snow: 17,
 }
 /** How ragged it breaks (m), and how round its edge is (m). */
 const BREAKS: Readonly<Partial<Record<Floor, readonly [ragged: number, round: number]>>> = {
@@ -26,7 +26,13 @@ float vIn, vLoose, vFine, vFray;
 vec2 vTo, vAt, vHow;
 /** At a point of the map. x: how high whatever lies there is, under the plane of the land; y: metres inside the slab; z: 1, it is the slab, 0, what lies beside it or has drifted over it. */
 vec3 ledge(vec2 q){
+#if AS_ALP
+  // Nothing breaks there as asphalt does: earth crumbles, and has no pieces. (And its ground may ask for no picture more: soil.ts.)
+  vec3 k_=blots(q/2.6);
+  vec4 r=vec4(.5,.5,clamp(k_.r*.65+blots(q.yx/.7).g*.35,0.,1.),.08+.12*k_.g);
+#else
   vec4 r=textureLod(relief,vec3(q/${RELIEFS.broken[0].toFixed(1)},${layerOf('broken')}.),vFine);
+#endif
   float s=vIn+dot(vTo,q-vAt)+(r.b-.5)*vHow.x, near_=1.-smoothstep(.1,.55,s);
   // At its end the pieces drift apart, and here and there one is gone.
   if(vFray>.01){ near_=max(near_,vFray); s=min(s,r.a*.25+.04-.2*vFray+(blots(q/.6).g-.5)*.16*vFray-step(fract(r.b*13.7),.8*vFray-.35)); }

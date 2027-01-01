@@ -47,7 +47,11 @@ const marigold = (seed: number): Prop => {
     for (let i = 0; i < 6; i++) {
       const a = i * 2.4 + 1 + r(i + 80), d = 0.3 + 1.1 * r(i + 90), h = 1.6 + 0.8 * r(i + 100), o: V3 = [Math.cos(a) * d, h, Math.sin(a) * d], lean = unit([Math.cos(a) * 0.5 + 0.35, 1, Math.sin(a) * 0.5 + 0.2]), x = unit(cross(lean, [0.3, 0, 1])), z = cross(x, lean)
       tube(s, [0, 0.5, 1].map((u) => ({ o: [o[0] * (0.4 + 0.6 * u), h * u, o[2] * (0.4 + 0.6 * u)] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 0.04, rz: 0.04 })), { c: STALK, stuff: ALP.stalk, segs: 4, caps: false })
-      for (let p = 0; p < 5; p++) { const t = (p / 5) * 6.283 + r(i + p), dir = add(mul(x, Math.cos(t)), z, Math.sin(t)), aside = add(mul(x, -Math.sin(t)), z, Math.cos(t)); sheet(s, (u, v) => add(add(add(o, dir, 0.08 + 0.42 * v), aside, u * 0.27 * Math.sin(Math.PI * Math.min(1, 0.2 + v * 0.72))), lean, 0.3 * v * v + 0.05 * u * u), 2, plain ? 1 : 3, (_, v) => mix3([0.86, 0.62, 0.02], [0.9, 0.74, 0.05], v), ALP.petal) }
+      for (let p = 0; p < 5; p++) {
+        const t = (p / 5) * 6.283 + r(i) + 0.12 * r(i + p), dir = add(mul(x, Math.cos(t)), z, Math.sin(t)), aside = add(mul(x, -Math.sin(t)), z, Math.cos(t))
+        // Round at its end, and hollow as a spoon.
+        sheet(s, (u, v) => add(add(add(o, dir, 0.05 + 0.33 * v), aside, u * 0.19 * Math.sqrt(Math.max(0, Math.sin(Math.PI * Math.min(1, 0.1 + v * 0.86))))), lean, 0.2 * v * v + 0.09 * u * u * v), plain ? 1 : 4, plain ? 2 : 6, (u, v) => mix3([0.8, 0.6, 0.03], [0.86, 0.76, 0.07], v * (1 - 0.3 * Math.abs(u))), ALP.petal)
+      }
       if (!plain) for (let p = 0; p < 9; p++) { const t = p * 2.4, k = 0.05 * Math.sqrt(p); tube(s, [0, 0.13].map((e) => ({ o: add(add(add(o, x, Math.cos(t) * k), z, Math.sin(t) * k), lean, e), x, z, rx: 0.022, rz: 0.03 })), { c: [0.82, 0.58, 0.05], stuff: ALP.petal, segs: 3 }) }
     }
   }
@@ -113,7 +117,7 @@ export function* plants(site: Site): Generator<void> {
   for (let i = 0; i < 150; i++) { const at = r(24, LONG[1] - 8), [x, z] = bank(1, at, site.dice() < 0.5 ? 1 : -1, r(-0.3, 1.8)); if (free(x, z, 1)) site.put(some(sedges), x, z, { yaw: r(0, 6.28), size: r(0.6, 1.2), y: -0.1 }) }
   yield
   // Butterbur in three stands, each a wood of its own.
-  for (const [at, side, many] of [[186, 1, 6], [232, -1, 7], [262, 1, 5], [316, -1, 7], [352, 1, 5]] as const) for (let i = 0; i < many; i++) { const [x, z] = bank(1, at + r(-6, 6), side, r(1, 7)); if (free(x, z, 3)) site.put(some(burs), x, z, { yaw: r(0, 6.28), size: r(0.7, 1.2), y: -0.1 }) }
+  for (const [at, side, many] of [[186, 1, 6], [236, 1, 7], [262, 1, 5], [318, -1, 7], [344, -1, 4]] as const) for (let i = 0; i < many; i++) { const [x, z] = bank(1, at + r(-6, 6), side, r(1, 7)); if (free(x, z, 3)) site.put(some(burs), x, z, { yaw: r(0, 6.28), size: r(0.7, 1.2), y: -0.1 }) }
   // Reed on the far side of the pond, so that one sees into it from the path, and sedge and marigolds round the rest.
   for (let i = 0; i < 60; i++) { const a = r(-2, 1.9), d = POND.r + r(-2.4, 1.4), [x, z] = [POND.x + Math.cos(a) * d, POND.z + Math.sin(a) * d], off = inPond(x, z) - POND.r; if (off > -2.2 && off < 0.9) site.put(some(reeds), x, z, { yaw: r(-0.4, 0.4), size: r(0.7, 1.15), y: 0 }) }
   for (let i = 0; i < 26; i++) { const a = r(0, 6.28), d = POND.r + r(-0.4, 1.6), [x, z] = [POND.x + Math.cos(a) * d, POND.z + Math.sin(a) * d]; if (inPond(x, z) > POND.r - 0.5) site.put(some(site.dice() < 0.5 ? sedges : golds), x, z, { yaw: r(0, 6.28), size: r(0.6, 1), y: -0.08 }) }

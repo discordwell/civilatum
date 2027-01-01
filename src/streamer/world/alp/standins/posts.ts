@@ -3,10 +3,10 @@ import type { Site } from '../../types'
 import { bell, TWELVE } from '../bells'
 import { ALP } from '../stuff'
 
-// STAND-INS (job bells). A bell whose place has not hung it yet hangs here between two posts, low and beside the round, so that the whole of the game can be played. As soon as a place hangs its own there is none here: nobody has to take a line out.
+// STAND-INS (job bells). A bell whose place has not hung it yet hangs here between two posts, low and beside the round, so that the whole of the game can be played. As soon as a place hangs its own there is none here; its line in WHERE only keeps the grass low round it, and may go then.
 
-const WHERE: Readonly<Record<(typeof TWELVE)[number], readonly [x: number, z: number, yaw: number]>> = {
-  yard: [16, 84, 0], garden: [178, 138, 0.6], hens: [-178, 130, 0.9], mill: [186, -72, 0.3], edge: [-2, 199, 0], fall: [158, -224, 1.2], tree: [-216, -34, 1.5], hives: [-208, -62, 1.1], wood: [-204, -186, 0.4], greg: [10, -212, 0], cairn: [138, -299, 0.6], hut: [16, -120, 0.4],
+export const WHERE: Readonly<Partial<Record<(typeof TWELVE)[number], readonly [x: number, z: number, yaw: number]>>> = {
+  garden: [178, 138, 0.6], hens: [-178, 130, 0.9], tree: [-216, -34, 1.5], hives: [-208, -62, 1.1], wood: [-204, -186, 0.4], cairn: [138, -299, 0.6],
 }
 const HIGH = 5.5, APART = 1.72
 
@@ -17,7 +17,9 @@ function post(s: Sink, o: V3, high: number, seed: number): void {
 
 export function posts(site: Site): void {
   TWELVE.forEach((id, i) => {
-    const [x, z, yaw] = WHERE[id], y = site.land(x, z), [c, n] = [Math.cos(yaw), -Math.sin(yaw)]
+    const where = WHERE[id]
+    if (!where) return
+    const [x, z, yaw] = where, y = site.land(x, z), [c, n] = [Math.cos(yaw), -Math.sin(yaw)]
     if (!bell(site, { id, at: [x, y + HIGH, z], note: i, yaw, size: 2.35 - i * 0.045 }, true)) return
     const feet = [-1, 1].map((k): V3 => { const p: [number, number] = [x + c * APART * k, z + n * APART * k]; return [p[0], site.land(...p), p[1]] })
     site.draw((s) => feet.forEach((o, k) => post(s, o, y + HIGH + 0.45 - o[1], i * 3 + k)), { solid: true, floor: 'wood' })

@@ -6,82 +6,25 @@ import { crownOf } from '../../../isle/tower'
 import { clamp, mix, rise } from '../../../land/noise'
 import { say } from '../../../ride/moments'
 import { wrap } from '../../../ride/tuning'
-import type { Site } from '../../../types'
-import { metreAt, middle, POND } from '../../stream'
+import type { Many, Prop, Site } from '../../../types'
+import { POND } from '../../stream'
 import { ALP } from '../../stuff'
 import { sheet } from './plants'
 import { STONES, type Stone } from './stones'
 
-// Who lives at the brook: trout that stand in the current and are gone when he comes, dragonflies over whatever is still, and a grey wagtail that has a stone, and then another one.
+// Who lives at the brook besides the frog and the trout (folk/): dragonflies over whatever is still, and a grey wagtail that has a stone, and then another one.
 
 const up: V3 = [0, 1, 0]
 
-// ---- trout
-
-/** Where each has its place: near which point of the brook, so far to its left; and whether it is one of those that leap. */
-const PLACES: readonly (readonly [x: number, z: number, side: number, leaps: boolean])[] = [[209, -70, -4, true], [211, -66, 3.4, false], [215, -58, 0.5, true], [246, 15, -2, false], [271, 67, 2.4, true], [272, 70, -2.8, false], [183, -236, 6, false], [183, -230, -5, true]]
-interface Fish { x: number; z: number; yaw: number; v: number; /** Until this tick it is afraid, and where to. */ shy: number; to: readonly [number, number]; /** Since when it is in the air, and when it goes again. */ leap: number; next: number }
-const homes = PLACES.map(([x, z, side]) => { const m = middle(1, metreAt(x, z)), [a, b] = m.way; return { x: m.x + b * side, z: m.z - a * side, y: m.y, deep: m.deep, yaw: Math.atan2(b, -a) } })
-const LEAP = { long: 82, far: 5.5, high: 3.6 }
-
-/** A brown trout, as long as a hand and a half: gold below, dark above, and spots, of which some are red. */
-function trout(s: Sink, f: Frame, beats: number, much: number, seed: number): void {
-  const rows = [[2.12, 0.05, 0.05], [1.98, 0.2, 0.17], [1.65, 0.36, 0.27], [1.1, 0.5, 0.36], [0.3, 0.56, 0.4], [-0.5, 0.47, 0.33], [-1.2, 0.31, 0.2], [-1.65, 0.22, 0.11], [-1.9, 0.23, 0.06]] as const, segs = 12
-  const sway = (x: number): number => much * Math.sin(beats + x * 1.5) * (0.06 + 0.34 * clamp((1.6 - x) / 3.6) ** 2), at = (x: number, y: number, z: number): V3 => add(add(add(f.o, f.x, x), f.y, y), f.z, z + sway(x))
-  const skin = (a: number): RGB => { const h = Math.sin(a); return h > 0.1 ? mix3([0.46, 0.38, 0.16], [0.2, 0.19, 0.1], clamp(h * 1.3)) : mix3([0.5, 0.41, 0.17], [0.78, 0.68, 0.42], clamp(-h * 1.5)) }
-  s.room(rows.length * segs * 6)
-  for (let j = 1; j < rows.length; j++) for (let i = 0; i < segs; i++) for (const [r, k] of [[j - 1, i], [j, i], [j, i + 1], [j - 1, i], [j, i + 1], [j - 1, i + 1]] as const) {
-    const [x, h, w] = rows[r]!, a = (k / segs) * 6.2832, p = at(x, Math.sin(a) * h, Math.cos(a) * w), n = unit(add(mul(f.y, Math.sin(a) / h), f.z, Math.cos(a) / w))
-    s.corner(...p, ...n, skin(a), ALP.skin)
-  }
-  // Spots, dark on the back and red along the middle, each with a pale ring round it.
-  for (const k of [1, -1]) for (let i = 0; i < 13; i++) {
-    const x = 1.2 - i * 0.2 - 0.1 * dice(seed + i), a = (i % 3 === 0 ? 0.02 : 0.25 + 0.75 * dice(seed + i * 3)) * 1.1, row = rows.findIndex(([q]) => q < x), [x0, h0, w0] = rows[row - 1]!, [x1, h1, w1] = rows[row]!, u = (x - x0) / (x1 - x0), [h, w] = [mix(h0, h1, u) + 0.012, mix(w0, w1, u) + 0.012]
-    const o = at(x, Math.sin(a) * h, k * Math.cos(a) * w), n = unit(add(mul(f.y, Math.sin(a) / h), f.z, (k * Math.cos(a)) / w)), t = unit(cross(n, f.x)), r = 0.05 + 0.025 * dice(seed + i * 7), c: RGB = i % 3 === 0 ? [0.6, 0.12, 0.06] : [0.1, 0.085, 0.05]
-    s.quad(add(add(o, f.x, r), t, r * 0.4), add(add(o, f.x, -r * 0.4), t, r), add(add(o, f.x, -r), t, -r * 0.4), add(add(o, f.x, r * 0.4), t, -r), n, c, ALP.skin)
-  }
-  const fin = (p: V3, q: V3, r: V3, c: RGB): void => { const n = unit(cross(sub(q, p), sub(r, p))); s.room(6); for (const v of [p, q, r]) s.corner(...v, ...n, c, ALP.petal); for (const v of [p, r, q]) s.corner(...v, ...(mul(n, -1) as V3), c, ALP.petal) }
-  const amber: RGB = [0.6, 0.42, 0.16], brown: RGB = [0.36, 0.3, 0.14], tip = sway(-2.5) * 1.3
-  for (const k of [1, -1]) { fin(at(-1.85, 0.12 * k, 0), add(at(-2.45, 0.5 * k, 0), f.z, tip * 0.3), add(at(-2.2, 0.02 * k, 0), f.z, tip * 0.2), brown); fin(at(1.05, -0.22, 0.3 * k), at(0.4, -0.4, 0.78 * k), at(0.62, -0.32, 0.3 * k), amber); fin(at(-0.35, -0.38, 0.16 * k), at(-0.85, -0.62, 0.34 * k), at(-0.75, -0.36, 0.12 * k), amber) }
-  fin(at(0.45, 0.52, 0), at(-0.05, 0.92, 0), at(-0.45, 0.44, 0), brown)
-  fin(at(-0.95, -0.34, 0), at(-1.35, -0.62, 0), at(-1.4, -0.24, 0), amber)
-  for (const k of [1, -1]) { const o = at(1.72, 0.1, 0.235 * k); tube(s, [0, 0.03].map((d) => ({ o: add(o, f.z, d * k), x: f.x, z: f.y, rx: 0.075 - d, rz: 0.075 - d })), { c: [0.75, 0.55, 0.15], stuff: ALP.eye, segs: 8 }); tube(s, [0.03, 0.045].map((d) => ({ o: add(o, f.z, d * k), x: f.x, z: f.y, rx: 0.036, rz: 0.036 })), { c: [0.02, 0.02, 0.02], stuff: ALP.eye, segs: 6 }) }
+const HERE: Frame = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, POSES = 8
+/** So many of one kind, each at its own frame. */
+const numbers = (f: Frame): number[] => [...f.o, ...f.x, ...f.y, ...f.z]
+function sorted(all: readonly (readonly [Prop, Frame])[]): Many[] {
+  const by = new Map<Prop, number[]>()
+  for (const [prop, f] of all) by.set(prop, [...(by.get(prop) ?? []), ...numbers(f)])
+  return [...by].map(([prop, at]) => ({ prop, at: Float32Array.from(at), n: at.length / 12 }))
 }
-function fishes(site: Site): void {
-  site.actor<{ all: Fish[] }>({
-    id: 'brook.trout', at: [225, 50, -80], wakes: 300, seen: 300,
-    begin: (d) => ({ all: homes.map(({ x, z, yaw }) => ({ x, z, yaw, v: 0, shy: 0, to: [x, z] as const, leap: 0, next: Math.floor(d() * 500) + 60 })) }),
-    step({ all }, s) {
-      const [hx, hy, hz] = s.fall?.him.at ?? s.ride.at
-      for (const [i, f] of all.entries()) {
-        const home = homes[i]!, far = Math.hypot(hx - f.x, hz - f.z)
-        if (far > 90) continue
-        if (f.leap) { if (s.tick - f.leap >= LEAP.long) { const p = air(f, home, s.tick - 1); f.leap = 0; f.next = s.tick + 520 + Math.floor(700 * dice(s.tick + i)); [f.x, f.z] = [p.o[0], p.o[2]]; say(s, 'splash', 0, [f.x, home.y, f.z], 0.42) } continue }
-        // Whoever comes near the water, or into it, is a heron until one knows better.
-        if (far < 7.5 && Math.abs(hy - home.y) < 6 && s.tick > f.shy) { const a = Math.atan2(f.z - hz, f.x - hx) + (dice(s.tick + i) - 0.5) * 1.4; f.shy = s.tick + 130; f.to = [home.x + Math.cos(a) * 4.6, home.z + Math.sin(a) * 4.6] }
-        const shy = s.tick < f.shy, [tx, tz] = shy ? f.to : [home.x + 0.5 * Math.sin(s.tick / 90 + i), home.z + 0.4 * Math.sin(s.tick / 71 + i * 2)], dx = tx - f.x, dz = tz - f.z, off = Math.hypot(dx, dz)
-        f.v += (Math.min(shy ? 13 : 1.3, off * (shy ? 7 : 0.9)) - f.v) * (shy ? 0.35 : 0.06)
-        const aim = off > 0.9 ? Math.atan2(-dz, dx) : home.yaw
-        f.yaw = wrap(f.yaw + wrap(aim - f.yaw) * (shy ? 0.3 : 0.05))
-        if (off > 0.02) { f.x += (dx / off) * f.v / 60; f.z += (dz / off) * f.v / 60 }
-        if (PLACES[i]![3] && s.tick > f.next && !shy && Math.abs(wrap(home.yaw - f.yaw)) < 0.2) { f.leap = s.tick; say(s, 'splash', 0, [f.x, home.y, f.z], 0.3) }
-      }
-    },
-    draw({ all }, sink, s, shot) {
-      for (const [i, f] of all.entries()) {
-        const home = homes[i]!
-        if (Math.hypot(f.x - shot.at[0], f.z - shot.at[2]) > 75) continue
-        if (f.leap) { const g = air(f, home, s.tick); trout(sink, g, s.tick * 0.55, 1.6, i); continue }
-        trout(sink, turned([f.x, home.y - Math.min(1.25, home.deep * 0.5) + 0.08 * Math.sin(s.tick / 50 + i), f.z], f.yaw), s.tick * (0.13 + f.v * 0.05), 0.7 + Math.min(1, f.v * 0.2), i)
-      }
-    },
-  })
-}
-/** Where it is in its leap: up the brook, over, and in again with its nose first. */
-function air(f: Fish, home: (typeof homes)[number], tick: number): Frame {
-  const u = clamp((tick - f.leap) / LEAP.long), [c, n] = [Math.cos(f.yaw), -Math.sin(f.yaw)], d = (u - 0.08) * LEAP.far, h = LEAP.high * 4 * u * (1 - u) - 0.5, nose = Math.atan2(LEAP.high * 4 * (1 - 2 * u), LEAP.far) * 0.9
-  return turned([f.x + c * d, home.y + h, f.z + n * d], f.yaw, 0.5 * Math.sin(u * 7), nose)
-}
+const pose = (list: readonly Prop[], beat: number): Prop => list[((Math.floor((beat / (Math.PI * 2)) * POSES) % POSES) + POSES) % POSES]!
 
 // ---- dragonflies
 
@@ -93,7 +36,7 @@ function dragonfly(s: Sink, f: Frame, t: number, still: number, seed: number): v
   for (let i = 0; i < 4; i++) { const x = -0.18 - i * 0.17; tube(s, [0, 0.05].map((d) => ({ o: add(add(f.o, f.x, x - d), f.y, -0.1 * x * x), x: f.y, z: f.z, rx: 0.052, rz: 0.052 })), { c: BLACK, stuff: ALP.skin, segs: 6, caps: false }) }
   for (const k of [1, -1]) tube(s, [0, 0.07].map((d) => ({ o: add(add(add(f.o, f.x, 0.34), f.z, k * (0.05 + d)), f.y, 0.03), x: f.x, z: f.y, rx: 0.075 - d * 0.4, rz: 0.085 - d * 0.4 })), { c: [0.2, 0.42, 0.3], stuff: ALP.eye, segs: 7 })
   for (const k of [1, -1]) for (const [j, x] of [0.13, -0.02].entries()) {
-    const beat = still > 0.5 ? 0.12 + 0.06 * Math.sin(t * 1.7) - (j ? 0.1 : 0) : 0.55 * Math.sin(t * 47 + j * 2.2), back = j ? -0.22 : 0.1 - still * 0.3, out = unit(add(add(mul(f.z, k * Math.cos(beat)), f.y, Math.sin(beat)), f.x, back))
+    const beat = still > 0.5 ? 0.14 - (j ? 0.1 : 0) : 0.55 * Math.sin(t + j * 2.2), back = j ? -0.22 : 0.1 - still * 0.3, out = unit(add(add(mul(f.z, k * Math.cos(beat)), f.y, Math.sin(beat)), f.x, back))
     sheet(s, (u, v) => add(add(add(f.o, f.x, x), add(mul(out, 0.05 + 0.84 * v), f.y, 0.07)), f.x, u * 0.115 * Math.sin(Math.PI * Math.min(0.62, 0.12 + v * 0.55)) - 0.02), 1, 3, (_, v) => (v > 0.8 ? [0.3, 0.3, 0.32] : [0.66, 0.74, 0.76]), ALP.petal)
   }
 }
@@ -103,27 +46,28 @@ function darts(i: number, t: number): { at: V3; yaw: number } {
   const [a, b] = [at(k), at(k + 1)]
   return { at: add(mix3(a, b, u), [0.06 * Math.sin(t * 5 + i), 0.09 * Math.sin(t * 7.3 + i), 0.05 * Math.cos(t * 6)]), yaw: Math.atan2(a[2] - b[2], b[0] - a[0]) + (u < 0.05 ? 0.5 * Math.sin(t * 1.3 + i) : 0) }
 }
+const flits = [0, 1].map((k) => Array.from({ length: POSES }, (_, i): Prop => ({ id: `dragonfly.${k}.${i}`, seen: 70, draw: (s) => dragonfly(s, HERE, (i / POSES) * Math.PI * 2, 0, k) }))), rests: Prop = { id: 'dragonfly.rests', seen: 70, draw: (s) => dragonfly(s, HERE, 0, 1, 0) }
 function dragonflies(site: Site): void {
   // Whoever stands still by the pond for a while has one on his helmet.
-  site.actor<{ still: number; sits: number }>({
+  site.actor<{ still: number; sits: number; tick: number; /** The crown of his helmet, while one comes down on it. */ on: number[] | null }>({
     id: 'brook.dragonfly', at: [POND.x - 14, POND.y, POND.z], wakes: 130, seen: 130,
-    begin: () => ({ still: 0, sits: 0 }),
+    begin: () => ({ still: 0, sits: 0, tick: 0, on: null }),
     step(me, s) {
       const r = s.ride, near = r.kind === 'wheel' && !s.fall && !s.held && Math.abs(r.v) < 0.35 && !r.air && Math.hypot(r.at[0] - POND.x, r.at[2] - POND.z) < 19
       me.still = near ? me.still + 1 : 0
       const was = me.sits
       me.sits = clamp(me.sits + (me.still > 150 ? 1 / 55 : -1 / 22))
       if (me.sits === 1 && was < 1 && !s.act) s.act = { kind: 'up', tick: s.tick }
+      me.tick = s.tick
+      me.on = me.sits ? numbers(crownOf(s)) : null
     },
-    draw(me, sink, s, shot) {
-      for (let i = 0; i < OVER.length; i++) {
-        const t = s.tick / 60, { at, yaw } = darts(i, t)
-        if (Math.hypot(at[0] - shot.at[0], at[2] - shot.at[2]) > 60) continue
-        if (i || !me.sits) { dragonfly(sink, turned(at, yaw, 0, 0.1), t, 0, i); continue }
-        const top = crownOf(s), u = rise(0, 1, me.sits), o = add(top.o, top.y, 0.16)
-        dragonfly(sink, u > 0.98 ? { o, x: top.x, y: top.y, z: top.z } : turned(add(mix3(at, o, u), up, 1.2 * Math.sin(u * Math.PI)), yaw), t, u > 0.98 ? 1 : 0, i)
-      }
-    },
+    copies: ({ tick, sits, on }) => sorted(OVER.map((_, i): [Prop, Frame] => {
+      const { at, yaw } = darts(i, tick / 60), flies = pose(flits[i % 2]!, tick * 0.78 + i * 2)
+      if (i || !on) return [flies, turned(at, yaw, 0, 0.1)]
+      const v = (k: number): V3 => [on[k]!, on[k + 1]!, on[k + 2]!], top: Frame = { o: v(0), x: v(3), y: v(6), z: v(9) }, u = rise(0, 1, sits), o = add(top.o, top.y, 0.16)
+      return u > 0.98 ? [rests, { ...top, o }] : [flies, turned(add(mix3(at, o, u), up, 1.2 * Math.sin(u * Math.PI)), yaw)]
+    })),
+    draw() {},
   })
 }
 
@@ -199,7 +143,6 @@ function bird(site: Site): void {
 }
 
 export function life(site: Site): void {
-  fishes(site)
   dragonflies(site)
   bird(site)
 }

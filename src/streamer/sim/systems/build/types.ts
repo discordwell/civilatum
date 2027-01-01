@@ -129,7 +129,7 @@ export interface BuildState {
   stood: NonNullable<Carried['at']> | null
   arrival: Arrival | null
   opened: Tier // the newest build he has had on the stream: a newer one's tile asks for him
-  launch: Launch | null // the game is out
+  launch: Launch | null // the game comes out: the show, and the card after it. Once he goes on it is null again (sim/afterwards.ts)
   run: BuildRun
   today: BuildDay
 }

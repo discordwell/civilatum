@@ -11,7 +11,7 @@ import type { First, Rules } from './state'
 // The first minute. It is dark. A hundred cheeses stand there, and one of them opens its eyes: he has slept in the gap of his. He climbs up, stretches, puts his helmet on, rolls off the shelf, and stands in the aisle; at its other end a door is ajar. The first key moves him. Outside it is
 // morning, and there the title stands for as long as one needs to read it. Whoever presses a key before that has him standing in the aisle at once.
 //
-// The cellar is made by the place `yard`. It says where he sleeps, `yard.bed` (on the shelf; the way his cheese shows its face), where he stands then, `yard.aisle` (the way to the door), and where he is out, `yard.door`. Without a cellar he sleeps where the map begins.
+// The cellar is that of the place `yard`, its light and its door too. Where he sleeps (`bed`, on the shelf; the way his cheese shows its face), where he stands then (`aisle`, the way to the door) and where he is out (`door`) is what the place says (`yard.bed` and so on). Without a cellar he sleeps where the map begins.
 
 /** Ticks: the eyes open; the cheese waddles to the edge of its shelf; steps off it; is down; out of it he comes up behind it; stands on it and stretches; bends down for his helmet; has it; rolls round; and stands there. */
 const T = { dark: 22, light: 92, eyes: 84, walks: 196, drops: 268, down: 288, up: 322, stands: 370, bows: 452, helmet: 494, goes: 532, there: 622 } as const
@@ -44,6 +44,8 @@ const facesTo = (yaw: number): number => yaw + Math.PI / 2, SLEEPS = 1.72
 const plays = (i: Input): boolean => !!(i.drive || i.lean || i.jump || i.squeak)
 /** The keys as the engine gets them. */
 export function keys(f: First, i: Input): Input {
+  // The engine gets nothing of it, and neither does `step`: so it is noted here.
+  if (f.is === 'sleeps' && plays(i)) f.called = true
   return f.is === 'sleeps' ? {} : i.drive && i.drive < 0 && f.is === 'stands' ? { ...i, drive: 0 } : i
 }
 
@@ -59,7 +61,7 @@ function stands(f: First, s: State, w: World): void {
 
 export function step(r: Rules, s: State, w: World, i: Input): void {
   const f = r.first!, t = s.tick - f.since
-  if (f.is === 'sleeps') return sleeps(f, s, w, i, t)
+  if (f.is === 'sleeps') return sleeps(f, s, w, t)
   if (i.drive) f.went = true
   if (Math.abs(i.lean ?? 0) > 0.35) f.leaned = true
   if (s.moments.some((m) => m.kind === 'jump' && m.tick > f.since)) f.jumped = true
@@ -95,8 +97,8 @@ function round(w: World, u: number): { at: V3; yaw: number; roll: number } {
   return { at: [p[0], w.solid.under(p[0], p[1] + 1, p[2])?.y ?? p[1], p[2]], yaw: way + wrap(aisle.yaw - way) * smooth((u - 0.86) / 0.14), roll: long }
 }
 
-function sleeps(f: First, s: State, w: World, i: Input, t: number): void {
-  if (plays(i) || t >= T.there) return stands(f, s, w)
+function sleeps(f: First, s: State, w: World, t: number): void {
+  if (f.called || t >= T.there) return stands(f, s, w)
   const { bed } = spots(w), ride = s.ride as Wheel, back: V3 = [-Math.cos(bed.yaw), 0, Math.sin(bed.yaw)]
   s.held = HELD
   const act = (kind: string, tick: number): void => { if (s.act?.kind !== kind) s.act = { kind, tick } }
@@ -193,15 +195,6 @@ export function eye(f: First, s: State, w: World, own: Eye, shape: number): Eye 
   const near = between(upright(ROW, shape), upright(NIGH, shape), ease(t, 0, T.eyes + 40)), a = from(stands, between(between(near, upright(DOWN, shape), ease(t, T.walks + 20, T.down + 10)), upright(HIM, shape), ease(t, T.up - 10, T.stands + 10)))
   return t < T.goes ? a : swings(s.ride.at, { ...own, ...from({ ...stands, at: s.ride.at }, upright(HIM, shape)) }, own, ease(t, T.goes, T.there))
 }
-
-/** In the cellar the sun stands so that it falls through the gap of the door and lies along the whole aisle; as he comes to the door it is where it really is. Null: it is where it is. */
-export function sunOf(f: First | null, s: State, w: World, own: V3): V3 | null {
-  if (!f?.cellar || f.is === 'out') return null
-  const { aisle, door } = spots(w), go = [Math.cos(aisle.yaw), -Math.sin(aisle.yaw)] as const, left = (door[0] - s.ride.at[0]) * go[0] + (door[2] - s.ride.at[2]) * go[1], u = ease(left, 6, 22), low: V3 = unit([go[0] - go[1] * BLADE.aside, BLADE.high, go[1] + go[0] * BLADE.aside])
-  return u <= 0 ? null : unit(mix(own, low, u))
-}
-/** So high it stands there, for one along the aisle, and so far to its right. */
-const BLADE = { high: 0.165, aside: 0.045 } as const
 
 /** How dark the picture is, 0 to 1: at first one sees nothing at all. */
 export const dark = (r: Rules, s: State): number => (r.first?.is === 'sleeps' ? 1 - ease(s.tick - r.first.since, T.dark, T.light) : 0)

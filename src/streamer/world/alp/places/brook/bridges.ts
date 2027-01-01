@@ -8,8 +8,8 @@ import { BLACK, aged, beam, board, GREEN, moss } from './timber'
 
 /** From where to where each goes, over which one stands on it, and half as wide as it is. */
 export const BRIDGES: readonly { id: string; a: V3; b: V3; half: number }[] = [
-  { id: 'brook.bridge', a: [229.4, 41.9, 2.4], b: [248.8, 41.9, -6.4], half: 2.6 },
-  { id: 'brook.lower', a: [253.2, 27.9, 56.4], b: [274.8, 27.9, 47.4], half: 2.3 },
+  { id: 'brook.bridge', a: [229.4, 38.6, 2.4], b: [248.8, 38.6, -6.4], half: 2.6 },
+  { id: 'brook.lower', a: [253.2, 23.2, 56.4], b: [274.8, 23.2, 47.4], half: 2.3 },
 ]
 const up: V3 = [0, 1, 0]
 function bridge(s: Sink, { a, b, half }: (typeof BRIDGES)[number], seed: number, land: (x: number, z: number) => number): void {
@@ -29,11 +29,11 @@ function bridge(s: Sink, { a, b, half }: (typeof BRIDGES)[number], seed: number,
   for (let i = 1; i < posts.length; i++) beam(s, { a: add(posts[i - 1]!, go, -0.7), b: add(add(posts[i]!, go, 0.7), up, (dice(i + seed) - 0.5) * 0.3), w: 0.17, h: 0.24, c: aged(seed + i + 30), seed: seed + i + 30, cracks: 2 })
   // Stones on which its ends lie, and posts in the middle of the brook.
   for (const u of [0.5]) for (const k of [-1, 1]) { const o = add(add(mix3(a, b, u), up, sag(u) - 1.4), side, k * half * 0.62); beam(s, { a: [o[0] + side[0] * k * 0.5, land(o[0], o[2]) - 0.6, o[2] + side[2] * k * 0.5], b: o, w: 0.45, h: 0.45, c: mix3(aged(seed + k + 40), BLACK, 0.3), seed: seed + k + 40, up: go, cracks: 2, ends: null }) }
-  for (let i = 0; i < 12; i++) { const u = dice(i + seed), k = dice(i * 3 + seed) < 0.5 ? 1 : -1; moss(s, add(add(add(mix3(a, b, u), up, sag(u) - 0.45), side, k * (half + 0.1)), go, 0), unit(add(side.map((v) => v * k) as unknown as V3, up, 0.4)), 0.3 + 0.5 * dice(i + seed + 7), i) }
+  for (let i = 0; i < 16; i++) { const u = dice(i + seed), k = dice(i * 3 + seed) * 2 - 1; moss(s, add(add(mix3(a, b, u), up, sag(u) + 0.02), side, Math.sign(k) * half * (0.72 + 0.25 * Math.abs(k))), up, 0.25 + 0.4 * dice(i + seed + 7) ** 2, i) }
 }
 
 /** The trunk across the gorge: a young spruce that came down one winter, its bark half gone, moss where it is damp, stubs of its branches; it is thinner over there. */
-export const TRUNK: readonly V3[] = [[170.6, 70.2, -136.6], [181, 70.4, -138.6], [192, 69.9, -141], [203, 69.2, -143.6], [213.4, 68.8, -146]]
+export const TRUNK: readonly V3[] = [[170.8, 67.75, -160.6], [180, 68.6, -158], [189, 69, -155.4], [198, 69.2, -152.8], [206.8, 69.35, -150.2]]
 function trunk(s: Sink): void {
   const n = 34, m = 14, at = (u: number): V3 => { const f = u * (TRUNK.length - 1), i = Math.min(TRUNK.length - 2, Math.floor(f)); return mix3(TRUNK[i]!, TRUNK[i + 1]!, f - i) }, go = unit([TRUNK.at(-1)![0] - TRUNK[0]![0], -0.03, TRUNK.at(-1)![2] - TRUNK[0]![2]]), side = unit(cross(go, up)), top = cross(side, go)
   const r = (u: number): number => 1.32 - 0.42 * u + 0.9 * Math.exp(-u * 22), rows = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => {

@@ -132,13 +132,15 @@ export function* made(land: Land): Generator<void, Stream> {
       const out = Math.exp(-r / 7) * 3.4, round = (px > 0 ? 1 : -1) * 0.9 * Math.exp(-((r - 11) ** 2) / 18)
       a += (px / (r + 0.5)) * out - (pz / (r + 0.5)) * round
       c += (pz / (r + 0.5)) * out + (px / (r + 0.5)) * round
-      source[k] = Math.max(source[k]!, 1.35 * Math.exp(-((r / 3.4) ** 2)))
+      source[k] = Math.max(source[k]!, 1.6 * Math.exp(-((r / 4.4) ** 2)))
     }
     const v = Math.hypot(a, c), most = 7.2, less = (v > most ? most / v : 1) * (1 - calm * 0.86)
     const whirl = calm * 0.7
     vx[k] = a * less + whirl * hills(x / 1.3, z / 1.3, 41)
     vz[k] = c * less + whirl * hills(x / 1.3 + 40, z / 1.3, 42)
-    source[k] = Math.max(source[k]!, clamp((fall - 0.35) * 1.15) * 1.25)
+    // Over the edge of a step it goes clear as glass, and breaks only on its way down and where it comes to lie.
+    const above = falls({ ...b, i: Math.max(0, b.i - 1.7) }), under = falls({ ...b, i: Math.max(0, b.i - 3.4) })
+    source[k] = Math.max(source[k]!, clamp((Math.max(above, under * 0.9) - 0.35) * 0.95) * 1.12)
     much[k] = clamp(fall * 0.8) + calm * 0.3
   }
   yield
@@ -209,7 +211,8 @@ export function* made(land: Land): Generator<void, Stream> {
     const points: number[] = [], numbers = new Int32Array((side + 1) ** 2).fill(-1), low: [number, number, number] = [Infinity, Infinity, Infinity], top: [number, number, number] = [-Infinity, -Infinity, -Infinity]
     for (let j = 0; j <= side; j++) for (let i = 0; i <= side; i++) {
       const [x, z] = [bx + i * NET, bz + j * NET], b = at(x, z)
-      if (b.d > b.wide + 2.2 || b.i <= 0.02 || b.i >= LONG[b.run] - 0.02) continue
+      // Where the land ends its skin ends, a hand further out: from there it goes through the air (leaps.ts).
+      if (b.d > b.wide + 2.2 || b.i <= 0.02 || (!b.run && b.i >= LONG[0] - 0.02) || (z > 80 && !(heightAt(land, x, z) > b.y - 4.6))) continue
       const y = skin(b, stones(x, z), x, z), e = 0.4, fall = falls(b)
       numbers[j * (side + 1) + i] = points.length / 6
       points.push(x, y, z, clamp((at(x + e, z).y - at(x - e, z).y) / (2 * e), -2, 2), clamp((at(x, z + e).y - at(x, z - e).y) / (2 * e), -2, 2), clamp((fall - 0.3) * 0.8))
@@ -228,7 +231,7 @@ export function* made(land: Land): Generator<void, Stream> {
     if (lists[0]!.length) nets.push({ low, high: top, points: Float32Array.from(points), near: lists[0]!, far: lists[1]! })
     yield
   }
-  return { map: { x: X, z: Z, cell: FINE, wide, high, runs, lies }, wets: { wide: pw, high: ph, data: wets }, nets, races: races(), leaps: leaps(), drops: drops(), mists: mists() }
+  return { map: { x: X, z: Z, cell: FINE, wide, high, runs, lies }, wets: { wide: pw, high: ph, data: wets }, nets, races: races(), leaps: leaps(land), drops: drops(), mists: mists() }
 }
 export type Made = Stream
 export const BOX: readonly [V3, V3] = [[X, 0, Z], [FAR_X, 110, FAR_Z]]

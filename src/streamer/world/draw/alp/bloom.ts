@@ -43,7 +43,7 @@ void main(){
   vec3 seen=sight(at);
   float tall=mix(stands.x,stands.y,k.w), least_=whose.x>1.5?1.:tall;
   // In high grass they stand as high as that, or nobody would see them.
-  if(whose.x<.5&&g.x>2.) tall*=clamp(g.x*.92/stands.y,.75,1.25);
+  if(whose.x<.5&&g.x>2.) tall=max(tall,min(g.x*mix(.9,1.12,k.w),tall*2.));
   if(whose.x>.5&&whose.x<1.5) tall*=clamp(g.x/7.2,.55,1.3);
   if(room(at,y)<min(least_,1.2)) { none(); return; }
   size*=mix(1.,whose.x>1.5?.8:.24,seen.z);
@@ -121,8 +121,8 @@ void main(){
   if(near_>0.){
     if(m==1.){
       // Fine folds run along a petal, and near its foot it is thicker.
-      float f=cos(u*25.)*.5+cos(u*47.+1.)*.25;
-      c*=1.+near_*.07*f;
+      float f=cos(u*25.+v*1.5)*.5+cos(u*47.+1.-v*2.)*.3;
+      c*=1.+near_*.13*f*(1.-.5*v);
       thin*=mix(.75,1.,smoothstep(0.,.4,v));
     }else if(m==2.){
       float rib=1.-smoothstep(.02,.09,abs(u)), veins=smoothstep(.72,1.,cos((v*2.2-abs(u)*.8)*26.));
@@ -137,8 +137,8 @@ void main(){
       c*=mix(1.,mix(.5,1.3,dot_),near_);
       n=normalize(n+near_*(1.-dot_)*.7*vec3(o.x,0.,o.y));
     }else if(m==5.){
-      float a=atan(Q_s.z,Q_s.x), dot_=length(fract(vec2(a*11./6.2832+floor(v*19.)*.5,v*19.))-.5);
-      c*=mix(1.,mix(1.14,.84,smoothstep(.2,.55,dot_)),near_);
+      float a=atan(Q_s.z,Q_s.x), dot_=length(fract(vec2(a*16./6.2832+floor(v*34.)*.5,v*34.))-.5);
+      c*=mix(1.,mix(1.1,.86,smoothstep(.15,.6,dot_)),near_);
     }
   }
   if(m==0.) wax=.1;
@@ -146,7 +146,12 @@ void main(){
   // A green thing lets yellow green through, a petal its own colour, only deeper.
   // White silk against the sun is not white but a lit grey, and dark where one petal lies on the next: near its foot.
   vec3 gone=m==1.?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*mix(.45,.72,smoothstep(.1,.75,v)):sieved(l);
-  if(m==1.) l*=mix(.66,.94,smoothstep(0.,.55,v))*(1.-.12*u*u);
+  if(m==1.){
+    l*=mix(.66,.94,smoothstep(0.,.55,v))*(1.-.12*u*u);
+    // However red it is, some of the other light comes through: pure red has no folds and no form.
+    float most=max(gone.r,max(gone.g,gone.b));
+    gone=mix(gone,vec3(most),.045)*mix(1.,.62,smoothstep(.75,1.,1.-min(gone.g,gone.b)/max(most,.001))*step(gone.b,gone.r));
+  }
   vec3 lit=leafed(l,gone,n,way,Q_s.w,C_a.a,thin,wax);
   if(m==4.){
     // Hairs and spikelets: against the sun they burn, whatever way they lie.

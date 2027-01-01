@@ -6,12 +6,14 @@ import { MAILS, MAIL_BY_ID } from '../../../content/mail'
 import type { GuestId, InChat, MailDef, MailEffect, MailKind, MailTrigger } from '../../../content/mail'
 import { pickWeighted, randInt, randRange } from '../../rng'
 import type { Dice } from '../../rng'
+import { afterwards } from '../../afterwards'
 import { dayOne } from '../../dayOne'
 import { TICK_SEC } from '../../types'
 import type { Action, GameState, System } from '../../types'
 import { emit } from '../../util'
 import { AUDIENCE, bump, channelViewers, feedAudience, openMoment, viewerBurst } from '../audience'
 import { say } from '../chat/feed'
+import { ofMaking } from '../chat/needs'
 import { CLOCK } from '../clock'
 import type { Source } from '../desk/types'
 import { setMeter, startVisit } from '../guests'
@@ -111,7 +113,7 @@ export const inboxSystem: System = {
     const n = randInt(dice(s), INBOX.dawn[0], INBOX.dawn[1])
     for (let i = 0; i < n; i++) deliverRandom(s, -1)
     deliverAdvance(s)
-    deliverAllowed(s)
+    if (!afterwards(s)) deliverAllowed(s)
     deliverWashed(s) // last, so it tops the list and Alt+9 opens it
   },
   onGoLive(s) {
@@ -197,7 +199,7 @@ export const inboxSystem: System = {
   },
   onEvent(s, ev) {
     if (ev.type === 'clock/end') s.inbox.deadRun = ev.by === 'dead' ? s.inbox.deadRun + 1 : 0
-    if (ev.type === 'guests/invite') deliver(s, `invite-${ev.guest}`, s.clock.sec)
+    if (ev.type === 'guests/invite') deliver(s, `${afterwards(s) ? 'visit' : 'invite'}-${ev.guest}`, s.clock.sec)
     else if (ev.type === 'guests/leave') deliverTriggered(s, 'guestsLeft', s.clock.sec, ev.guest)
     else if (ev.type === 'money/out' && ev.kind === 'tokens' && s.clock.phase === 'live') burn(s, ev.amount)
   },
@@ -221,7 +223,37 @@ export const inboxSystem: System = {
 
 // ---------- arriving ----------
 
+/** What pays for Claude, bills him or asks when it comes: over, once his game is out. */
+const OVER: ReadonlySet<MailKind> = new Set(['tokens', 'bill', 'teaser'])
+const AND_THESE: ReadonlySet<string> = new Set(['fan-is-it-out', 'fan-dog', 'fan-class-vote', 'hate-licence', 'spam-stars', 'scam-human-proof'])
+const words = (d: MailDef): string[] => [d.subject, d.body, d.quote ?? '', d.slogan ?? '', d.from.name, ...d.choices.flatMap((c) => [c.reply ?? '', c.does, ...(c.chat ?? []).flat()])]
+const ofItsMaking = new Map<string, boolean>()
+const speaksOfMaking = (d: MailDef): boolean => {
+  const known = ofItsMaking.get(d.id)
+  if (known !== undefined) return known
+  const so = OVER.has(d.kind) || AND_THESE.has(d.id) || words(d).some(ofMaking)
+  ofItsMaking.set(d.id, so)
+  return so
+}
+/** He goes on after Publish: what still lay there about the work is gone. */
+export function goesOnMail(s: GameState): void {
+  const box = s.inbox
+  box.mail = box.mail.filter((m) => !speaksOfMaking(MAIL_BY_ID[m.def]!))
+  if (!box.mail.some((m) => m.id === box.open)) box.open = null
+}
+
+/** For the days before his game is out, or for those after it. */
+const ofTheseDays = (s: GameState, d: MailDef): boolean => {
+  if (!afterwards(s)) return !d.out
+  // Of the letters about his game no more than two come on a day, each once. (A guest's is not among them.)
+  if (d.out) return d.trigger !== undefined || (!s.inbox.sent[d.id] && s.inbox.mail.filter((m) => m.day === s.clock.day && MAIL_BY_ID[m.def]!.out).length < 2)
+  return !speaksOfMaking(d)
+}
+/** There are fewer letters in these days, and they have no end: none comes again before so many others have (INBOX.restDays). */
+const rests = (s: GameState, d: MailDef): boolean => afterwards(s) && s.inbox.mail.some((m) => m.def === d.id && s.clock.day - m.day < INBOX.restDays)
+
 const eligible = (s: GameState, d: MailDef): boolean =>
+  ofTheseDays(s, d) &&
   (d.minDay ?? 0) <= s.clock.day
   && (d.minTier ?? 0) <= s.audience.inputs.tier
   && (d.maxTier ?? Infinity) >= s.audience.inputs.tier
@@ -269,7 +301,7 @@ const came = (s: GameState, d: MailDef): number => (s.inbox.sent[d.id] ?? 0) + (
 function deliverRandom(s: GameState, at: number): void {
   const listed = new Set(s.inbox.mail.filter((m) => m.day === s.clock.day || pending(m)).map((m) => m.def))
   const all = MAILS.filter((d) => d.trigger === undefined && eligible(s, d) && INBOX.weights[d.kind] !== undefined)
-  const unlisted = all.filter((d) => !listed.has(d.id))
+  const unlisted = all.filter((d) => !listed.has(d.id) && !rests(s, d))
   const sent = (d: MailDef): number => came(s, d)
   const some = unlisted.length > 0 ? unlisted : all
   const pool = some.filter((d) => sent(d) === Math.min(...some.filter((x) => x.kind === d.kind).map(sent)) && s.clock.sec + asksFor(d) <= CLOCK.liveSec)

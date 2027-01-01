@@ -2,16 +2,19 @@
 // on the stream, with one big Play and how far the next build is. Play starts a playtest: the current tier's build with
 // exactly the unfixed bugs on, driven by the player while the window has focus. B or a click on the game reports a bug. When
 // it ends its last picture stays for the stamps (Stamps.tsx). With all of it tested the window is one thing, Publish
-// (Publish.tsx), and after that the stream is the show (Launch.tsx).
+// (Publish.tsx), and after that the stream is the show (Launch.tsx). From the day after that on it has the finished game in it (sim/afterwards.ts), and there is
+// only that to do with it: to play it.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, RefObject } from 'react'
 import { BUGS, TIERS, buildOfTier, mayLeave, onWorld, reportable } from '../../../builds'
 import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
 import { hasFeature } from '../../../builds/ladder'
 import { COVER } from '../../../builds/Overlays'
 import type { FeatureId } from '../../../builds'
-import { PLAYTEST_TEXT } from '../../../content/screens'
+import { FINISHED_TEXT, PLAYTEST_TEXT } from '../../../content/screens'
+import { afterwards } from '../../../sim/afterwards'
+import { stoodIn } from '../../../sim/systems/shop'
 import { carried, ceremony, knowsBugs, lineAt, playtestInput, publishable, roundOf, shownTier, stampable } from '../../../sim/systems/build'
 import type { Playtest, TestResult } from '../../../sim/systems/build/types'
 import { computerOff } from '../../../sim/systems/happening/off'
@@ -19,10 +22,12 @@ import { gameWaits, soundKey } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { gameOut, hushMusic } from '../../audio/engine'
 import { filmed, installFootage } from '../../footage'
+import { keyCap } from '../../KeyCap'
 import { usePaneKeys } from '../../keys'
 import type { KeyPress } from '../../keys'
 import { begunDrive, lendDrive } from '../../save'
 import { lastSaid, offerBugLine } from '../../say'
+import { FINISHED_TITLE } from '../../panes'
 import { act, getState, onEvents, useGame } from '../../store'
 import { camCover, clearFoot, faceCorner, faceNow, grownOver } from '../camCover'
 import type { Cover } from '../camCover'
@@ -65,6 +70,8 @@ export const playtestHasKeys = (s: GameState, focused: boolean): boolean => focu
 
 /** So long a playtest shows its first picture whole. */
 const TITLE_SEC = 5
+/** Of the finished game: so long the way out of it stands there, each time he goes in. */
+const LEAVES_SEC = 6
 /** In his first so many games Escape stands there by itself: a stranger who was stuck never saw it (2026-12-29). */
 const NEW = 2
 /** A report with nothing broken to report says so this long, in seconds. */
@@ -157,6 +164,7 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
       <BuildView
         ref={view}
         input={input}
+        finished={afterwards(s)}
         stampable={stamps}
         ships={(these) => publishable(getState(), these)}
         keys={keys}
@@ -178,6 +186,18 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
       />
       {over ? (
         <Stamps s={s} r={over} off={p.ready} />
+      ) : afterwards(s) ? (
+        <div className="rb-controls">
+          {!focused && !p.tight && (
+            <span className="rb-hint">
+              <kbd className="sm-cap">{keyCap('roblox')}</kbd> or a click to play
+            </span>
+          )}
+          <button className={pt.sec < LEAVES_SEC ? '' : 'stop'} onClick={() => view.current?.quit()}>
+            <kbd className="sm-cap">Esc</kbd>
+            {FINISHED_TEXT.leave}
+          </button>
+        </div>
       ) : (
         <>
         <Passing s={s} pt={pt} />
@@ -206,13 +226,9 @@ function Play(p: { s: GameState; pt: Playtest; over: TestResult | null; ready: b
   )
 }
 
-/**
- * The window's foot between playtests: Play, large, with how far the next build is; small and grey, with why, when a
- * playtest would test nothing. Beside Publish it comes with the pointer or Alt, as Stop does.
- */
-function Foot({ s, focused, nudge, tight }: { s: GameState; focused: boolean; nudge: number; tight: boolean }) {
+/** W, A, S or D pressed here: Play jumps. It is the way to drive. */
+function useJumps(nudge: number): RefObject<HTMLButtonElement> {
   const play = useRef<HTMLButtonElement>(null)
-  // W, A, S or D pressed here: Play jumps. It is the way to drive.
   const jumped = useRef(nudge)
   useEffect(() => {
     if (nudge === jumped.current) return
@@ -221,6 +237,15 @@ function Foot({ s, focused, nudge, tight }: { s: GameState; focused: boolean; nu
     const at = (y: number, x = 1, z = 1): Keyframe => ({ transform: `translateY(${y}px) scale(${x}, ${z})` })
     play.current?.animate([at(0), at(4, 1.06, 0.88), at(-26, 0.96, 1.08), at(0, 1.05, 0.9), at(-8), at(0)], { duration: 460, easing: 'ease-in-out' })
   }, [nudge])
+  return play
+}
+
+/**
+ * The window's foot between playtests: Play, large, with how far the next build is; small and grey, with why, when a
+ * playtest would test nothing. Beside Publish it comes with the pointer or Alt, as Stop does.
+ */
+function Foot({ s, focused, nudge, tight }: { s: GameState; focused: boolean; nudge: number; tight: boolean }) {
+  const play = useJumps(nudge)
   const ready = publishable(s)
   const spent = nothingToTest(s)
   const far = ready ? null : ahead(s)
@@ -240,6 +265,40 @@ function Foot({ s, focused, nudge, tight }: { s: GameState; focused: boolean; nu
           {spent && <b>{spent}</b>}
           {far && <span>{far.text}</span>}
           {far?.share != null && <i style={{ '--f': far.share.toFixed(3) } as CSSProperties} />}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** What he has got to in the finished game: "4 of 12 bells · 5 hats". Nothing, as long as there is nothing. */
+export function gotTo(s: GameState): string {
+  const got = stoodIn(s, shownTier(s))?.got
+  const { hats } = s.build
+  const T = FINISHED_TEXT
+  return [
+    got?.unit && got.have > 0 && T.got.replace('{have}', String(got.have)).replace('{need}', String(got.need)).replace('{unit}', got.unit),
+    hats.length > 0 && (hats.length === 1 ? T.hat : T.hats.replace('{n}', String(hats.length))),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+/** The finished game's: its name, Play, and what he has got to in it. */
+function FinishedFoot({ s, focused, nudge, tight }: { s: GameState; focused: boolean; nudge: number; tight: boolean }) {
+  const play = useJumps(nudge)
+  const got = gotTo(s)
+  return (
+    <div className="rb-foot finished">
+      <button ref={play} className="rb-play" onClick={() => act({ type: 'build/playtest' })}>
+        <i className="tri" />
+        Play
+        <kbd className="sm-cap">{focused ? '↵' : keyCap('roblox')}</kbd>
+      </button>
+      {!tight && (
+        <div className="rb-ahead">
+          <b>{FINISHED_TITLE}</b>
+          {got && <span>{got}</span>}
         </div>
       )}
     </div>
@@ -307,7 +366,7 @@ export default function RobloxBody({ pane, form, focused }: BodyProps) {
       ) : (
         <>
           <Idle s={s} cover={cover} spot={ready ? onPublish(s, pane) : null} />
-          <Foot s={s} focused={focused} nudge={nudge} tight={grown} />
+          {afterwards(s) ? <FinishedFoot s={s} focused={focused} nudge={nudge} tight={grown} /> : <Foot s={s} focused={focused} nudge={nudge} tight={grown} />}
         </>
       )}
       {ready && <Publish s={s} pane={pane} asked={asked} />}

@@ -20,6 +20,17 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: the score is taken at the second P and does not move. The channel earns for 37 seconds more, a few thousand dollars, with which the days after it begin.
 - **What happened**:
 
+## 2026-12-31: the stream goes on after Publish
+
+- **What** (new; `src/streamer/sim/systems/shop/tuning.ts` `SHOP`, `audience/tuning.ts`, `inbox/tuning.ts`): the finished game is worth 6 to chat with his hands on it
+  (`finishedPlayed`), 1.6 on autopilot (`finishedWatched`), and wears off never; the shop's page on the stream 0.6 (`shopValue`). Fans up to 1,000,000 (`fanCapAfter`; 250,000 before). It sells
+  0.0065 copies a second for each viewer while he plays, 0.55 of that on autopilot, 0.3 off the stream, $3 each. The guest meter fills at its plain rate. A letter does not come again within 5
+  days (`restDays`).
+- **Why**: (user, 2026-12-31) "a version of the mouse game that is super polished and people like watching [...] you can continue playing".
+- **Expect**: whoever plays it and talks a little holds chat over 95 all day, every day bigger than the last, millions a day; nobody has to do anything, and a channel left alone shrinks and
+  does not die. Money has nothing left to limit.
+- **What happened**:
+
 ## 2026-12-31: Big Cheese, somebody wants something of him in the first twenty seconds
 
 - **What** (`streamer/world/isle/first/`, `isle/{pile,stops,route}.ts`, `isle/story/`, `film/worth.ts`): the first passenger is the dummy, by 18 s at the latest (`BY`), 113 m along the ring; his carton stands at 173 m, or 40 to 96 m before

@@ -47,7 +47,7 @@ export function cat(c: CatLies): Actor<Me> {
       me.lift = clamp(me.lift + me.rises, 0, 1.1)
       if (far < 16 && s.tick % 140 === 0) say(s, 'cat-purrs', 1, face, 0.5)
     },
-    heard: wakes, hears: 15,
+    heard: wakes, hears: 23,
     draw(me, sink, s) { drawCat(sink, f, poseOf(me, s.tick)) },
     where: () => face,
   }

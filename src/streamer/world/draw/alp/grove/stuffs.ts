@@ -1,0 +1,199 @@
+// What things in the wood of the alp are made of, for draw/surface.ts and for the wood's own painter: the bark of a spruce with what grows on it, moss, needles. All of it is lit here, in the wood's own light (light.ts).
+import { ALP } from '../../../alp/stuff'
+import { LONG, ROUND } from '../../../alp/places/wood/bark'
+import { METRES, TILE } from './tiles'
+
+/** The slot of the tiles, behind all others. */
+export const WOODY = 18
+
+/** It asks for COMMON before it, and for \`woody\`, the tiles. Only in a fragment. */
+export const WOODEN = `
+uniform sampler2DArray woody; // tiles.ts
+vec4 tiled(vec2 p, float which, float metres){ return texture(woody,vec3(p/metres,which)); }
+/** A side that is as flat as its triangle, with what its tile says: \`uv\` is how the tile lies on it. */
+vec3 carved(vec3 n, vec3 p, vec2 uv, vec2 slope){
+  vec3 px=dFdx(p), py=dFdy(p);
+  vec2 ux=dFdx(uv), uy=dFdy(uv);
+  vec3 a=cross(py,n), b=cross(n,px), T=a*ux.x+b*uy.x, B=a*ux.y+b*uy.y;
+  float m=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-14));
+  vec3 q=n+(T*slope.x+B*slope.y)*m;
+  return q/max(length(q),1e-4);
+}
+/** The greens of moss: \`own\` is a number of the star it belongs to, \`high\` how far up in it, \`big\` where on the map one is. */
+vec3 mossy(float own, float high, vec3 big){
+  vec3 deep=vec3(.07,.12,.025), fresh=mix(vec3(.23,.36,.055),vec3(.43,.52,.10),smoothstep(.3,.75,big.g+.35*(own-.5)));
+  // One kind is blue in its green, and one goes to gold.
+  fresh=mix(fresh,vec3(.24,.37,.17),smoothstep(.56,.72,big.r));
+  fresh=mix(fresh,vec3(.52,.49,.12),smoothstep(.66,.8,big.b)*.7);
+  return mix(deep,fresh*(.78+.44*own),smoothstep(.1,.85,high));
+}
+/** Soft things in the light: it goes into them, and against it their tips burn. */
+vec3 softlit(vec3 c, vec3 n, vec3 way, float sun, vec4 r, float soft){
+  float l=dot(n,key), into=max(dot(way,key),0.), e=1.-max(dot(n,-way),0.);
+  vec3 gone=pow(max(c,vec3(1e-4)),vec3(.75,.72,.95))*vec3(1.,1.1,.5);
+  vec3 lit=glow*sun*(c*mix(max(l,0.),.5+.5*l,.45*soft)+gone*soft*(.10+.9*into*into*into)*(.35+.65*e));
+  return lit+c*(dome(n)*r.a+r.rgb)+gone*soft*e*e*(shade*.22*r.a+r.rgb*.5);
+}
+/** Bark: \`p\` is where on the trunk, round it and along it in metres, \`moss\` how green it is there. */
+vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float px){
+  vec3 big=blots(P.xz/5.3+P.y*.13), mid=blots(vec2(P.x+P.z,P.y)/2.1);
+  vec4 t=tiled(p,${TILE.bark}.,${METRES.bark.toFixed(4)}), g=tiled(p*1.07+.3,${TILE.moss}.,${METRES.moss.toFixed(1)});
+  float fine=1.-smoothstep(.02,.16,px);
+  // Grey scales, brown where one has come off, dark between them.
+  vec3 c=mix(vec3(.34,.225,.16),vec3(.475,.405,.345),smoothstep(.25,.72,t.b+.35*(t.a-.5)));
+  c=mix(c,vec3(.47,.31,.215),smoothstep(.5,.95,t.a)*.7);
+  c*=mix(.9,mix(.3,1.12,smoothstep(.02,.45,t.b)),fine)*(.84+.3*big.r);
+  // Lichen, in pale rounds.
+  float spots=smoothstep(.62,.7,mid.g*.7+t.a*.2+.12*big.b);
+  c=mix(c,vec3(.53,.58,.48)*(.8+.4*t.b),spots*.55);
+  float green=smoothstep(.36,.62,moss+(g.b-.45)*.55-(t.b-.4)*.3+(mid.r-.5)*.35);
+  vec2 slope=mix((t.rg*2.-1.)*1.5,(g.rg*2.-1.)*1.2,green)*fine;
+  vec3 m=carved(n,P,p,slope);
+  float sun=sunbeam(P,n);
+  vec4 r=about(P,n);
+  float hole=mix(1.,smoothstep(0.,.4,t.b)*.75+.25,fine);
+  vec3 lit=painted(lin(c),m,sun,vec4(r.rgb*hole,r.a*hole),.05);
+  // What is smooth of it takes a little of the sky, seen from the side.
+  float e=1.-max(dot(m,-way),0.);
+  lit+=(shade*r.a+r.rgb)*.10*e*e*e*(1.-green);
+  if(green>0.) lit=mix(lit,softlit(lin(mossy(g.a,g.b,big))*mix(.45,1.,smoothstep(.1,.5,g.b)),m,way,sun,r,1.),green);
+  return lit;
+}
+/** The skin of a mushroom: moist, a little wax on it, and the light goes a finger deep. */
+vec3 flesh(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
+  if(dot(n,way)>.05) n=-n;
+  vec3 q=blots(P.xz*.9+P.y*.6), q2=blots(vec2(P.x-P.z,P.y)*2.7);
+  float fine=1.-smoothstep(.01,.06,px), red=smoothstep(1.8,3.,paint.r/max(paint.g,.02));
+  n=normalize(n+fine*vec3(q2.r-.5,q2.b-.5,q2.g-.5)*.22);
+  vec3 c=lin(paint)*(.86+.28*q.g);
+  // The red is thinner here and there, and orange shows.
+  c=mix(c,c*vec3(1.05,2.6,1.4),red*smoothstep(.45,.75,q.r)*.6);
+  float sun=sunbeam(P,n), l=dot(n,key), e=1.-max(dot(n,-way),0.);
+  vec4 r=about(P,n);
+  vec3 lit=glow*sun*(c*mix(max(l,0.),.5+.5*l,.35)+c*vec3(1.,.55,.35)*.16*max(.4-l,0.));
+  lit+=c*(dome(n)*r.a+r.rgb*1.2);
+  float wet=mix(.35,1.,red);
+  lit+=glow*sun*wet*(pow(max(dot(n,halfway(way)),0.),90.)*1.6+pow(max(dot(n,halfway(way)),0.),14.)*.10);
+  lit+=mirrored(reflect(way,n),r,.2)*wet*(.03+.30*pow(e,4.));
+  return lit;
+}
+/** The leaves under its cap: the sun that falls on the cap from above comes through it, red and gold, most of all near the rim. */
+vec3 gilled(vec3 P, vec3 n, vec3 paint, vec3 way){
+  if(dot(n,way)>0.) n=-n;
+  float rim=paint.b, sun=sunbeam(P+vec3(key.x,max(key.y,.3),key.z)*2.6,vec3(0.,1.,0.)), into=max(dot(way,key),0.);
+  vec3 c=lin(vec3(paint.rg,paint.g*.82));
+  vec4 r=about(P,vec3(n.x,-.5,n.z));
+  vec3 through=mix(vec3(.55,.17,.05),vec3(1.,.52,.22),rim*rim)*(.10+.42*rim*rim*rim)*(.8+1.6*into*into);
+  return c*(glow*sun*through+dome(vec3(n.x,-.4,n.z))*r.a*1.2+r.rgb*2.2+(glow*sun*.05+shade*.03)*vec3(.9,1.,.6));
+}
+/** Wood that has gone soft and red and falls apart into cubes; how much light gets there stands in its paint. */
+vec3 rotten(vec3 P, vec3 n, vec2 p, float day, vec3 way, float px){
+  vec3 big=blots(p/7.), mid=blots(p/2.3+.3);
+  float fine=1.-smoothstep(.02,.12,px);
+  vec4 t=tiled(p.yx*vec2(.7,1.),${TILE.grain}.,${METRES.grain.toFixed(1)}), g=tiled(p*1.1,${TILE.moss}.,${METRES.moss.toFixed(1)});
+  // The cracks go along it and across.
+  vec2 cell=p/vec2(.62,.95)+(mid.rg-.5)*1.3, f=abs(fract(cell)-.5);
+  float crack=smoothstep(.36,.5,max(f.x,f.y));
+  vec3 c=mix(vec3(.235,.135,.085),vec3(.50,.31,.18),smoothstep(.25,.8,t.b+.4*(big.g-.5)));
+  c*=mix(1.,.25,crack*fine)*(.75+.5*mid.b);
+  vec3 m=carved(n,P,p,vec2((t.g*2.-1.)*.4,(t.r*2.-1.)*.8)*fine+(step(f.yx,f.xy))*sign(fract(cell)-.5)*crack*.5*fine);
+  float sun=sunbeam(P,n), green=smoothstep(.5,.75,day*.55+.35*(g.b-.4)+(big.r-.5)*.6);
+  day*=.62;
+  vec4 r=vec4(shade*vec3(.12,.15,.11)*day+glow*vec3(.035,.026,.012)*day,.42*day);
+  vec3 lit=softlit(lin(c),m,way,sun,r,.12);
+  if(green>0.) lit=mix(lit,softlit(lin(mossy(g.a,g.b,big)),m,way,sun,r,1.),green*.85);
+  // It is wet: the round light at its end lies along the floor.
+  lit+=(shade*.5+glow*.5)*day*.10*pow(1.-max(dot(m,-way),0.),4.)*(1.-green);
+  return lit;
+}
+/** The end of a trunk: a ring for every summer, dark where it grew slowly; paler outside, red at the heart, cracks that run to it, and the marks of the saw. */
+vec3 ringed(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
+  float R=paint.b*8.;
+  vec2 p=(paint.rg*2.-1.)*R;
+  float seed=fract(R*37.7)*9., a=atan(p.y,p.x), r=length(p), grain=blots(p*1.7+seed).g;
+  // No trunk is round, and none grew the same every year.
+  float q=r*(1.+.05*sin(a*2.+seed)+.03*sin(a*3.-seed*2.))+.05*(blots(p*.6+seed).r-.5)*r, k=q/max(R,.2);
+  float many=R*8.5, at_=k*many+.8*sin(k*9.+seed), f=fract(at_), w=fwidth(at_);
+  float late=smoothstep(.45,.93,f)*(1.-smoothstep(.95,1.,f)), show=1.-smoothstep(.25,.7,w);
+  vec3 c=mix(vec3(.80,.60,.38),vec3(.66,.43,.25),1.-smoothstep(.42,.62,k));
+  c=mix(c,vec3(.58,.36,.20),1.-smoothstep(.0,.12,k));
+  c*=1.-.42*mix(.35,late,show);
+  // It has stood in the rain: grey comes in from the edge.
+  c=mix(c,vec3(.62,.57,.50)*(.8+.4*grain),smoothstep(.45,1.,k*.75+.5*(blots(p*.35+seed+4.).b-.3))*.5);
+  // The saw went across it, a little askew each time.
+  float cut=blots(vec2(dot(p,vec2(.9,.43))*1.9,dot(p,vec2(-.43,.9))*.05)+seed).r;
+  c*=.9+.2*cut;
+  float crack=1.;
+  for(int i=0;i<3;i++){
+    float b=seed*(1.3+float(i))+float(i)*2.1, d=abs(sin(a-b+.12*sin(q*3.+seed)))*r, along_=step(0.,cos(a-b));
+    crack=min(crack,mix(1.,smoothstep(.0,.035+.05*k,d-.03*k),along_*smoothstep(.05,.2,k)*step(k,.55+.2*float(i))));
+  }
+  c*=mix(.18,1.,crack);
+  c*=(1.-smoothstep(.985,1.03,k))*.35+.65;
+  n=normalize(n+vec3(cut-.5,late*.4-.1,grain-.5)*.12*show);
+  float sun=sunbeam(P,n);
+  vec4 r_=about(P,n);
+  return softlit(lin(c),n,way,sun,r_,.22)+glow*sun*.10*pow(max(dot(n,halfway(way)),0.),18.);
+}
+/** Wood along its grain: honey where it is new, silver where it has been out for years. \`p\`: metres along it and across. */
+vec3 splits(vec3 P, vec3 n, vec2 p, vec3 paint, float own_, vec3 way, float px){
+  vec2 q=vec2(p.y+own_*3.7,p.x*.5+own_*1.9);
+  vec4 t=tiled(q*1.4,${TILE.grain}.,${METRES.grain.toFixed(1)});
+  float fine=1.-smoothstep(.015,.1,px);
+  // Now and then a knot, and the grain goes round it.
+  vec3 c=paint*(.80+.42*t.b)*(.92+.16*t.a);
+  c=mix(c,c*vec3(.62,.5,.42),smoothstep(.62,.9,1.-t.b)*.7*fine);
+  c*=.88+.24*blots(P.xz/3.7+P.y*.2).g;
+  n=carved(n,P,q,(t.rg*2.-1.)*vec2(.8,0.)*fine);
+  float sun=sunbeam(P,n);
+  vec4 r=about(P,n);
+  return softlit(lin(c),n,way,sun,r,.12)+glow*sun*.16*pow(max(dot(n,halfway(way)),0.),20.);
+}
+/** Sawdust: crumbs, each with a bright side, and light goes a finger deep into the heap. */
+vec3 sawdust(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
+  vec3 a=blots(P.xz*3.1+P.y), b=blots(P.zx*1.1-P.y*.7), big=blots(P.xz/4.7);
+  float fine=1.-smoothstep(.01,.08,px);
+  vec2 g=P.xz*7.+P.y*3., cell=floor(g), f=fract(g)-.5;
+  float h=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453), crumb=1.-smoothstep(.2,.5,length(f+vec2(h-.5,fract(h*7.)-.5)*.4));
+  vec3 c=paint*(.82+.26*big.g+.16*(b.g-.5));
+  c=mix(c,mix(c*.62,c*1.22,h),crumb*fine*.75);
+  n=normalize(n+fine*vec3(a.r-.5+(h-.5)*crumb,0.,a.b-.5+(fract(h*13.)-.5)*crumb)*1.1);
+  float sun=sunbeam(P,n);
+  vec4 r=about(P,n);
+  return softlit(lin(c),n,way,sun,r,.55);
+}
+/** A drop of resin: the sun is in it. */
+vec3 amber(vec3 P, vec3 n, vec3 paint, vec3 way){
+  float e=1.-max(dot(n,-way),0.), sun=sunbeam(P+n*.1,vec3(0.,1.,0.));
+  vec4 r=about(P,n);
+  vec3 c=lin(paint), in_=refract(way,n,.66);
+  float through=pow(max(dot(in_,key),0.),2.), low_=max(dot(n,-key),0.);
+  vec3 deep=c*mix(vec3(1.),c,.35);
+  vec3 lit=deep*(glow*sun*(.3+1.5*through+1.3*low_)+shade*r.a+r.rgb*1.5);
+  return lit+mirrored(reflect(way,n),r,.03)*(.05+.7*e*e*e*e*e)+glow*sun*3.5*pow(max(dot(n,halfway(way)),0.),180.);
+}
+`
+/** In draw/surface.ts, before anything of the island's is asked. */
+export const WOODSTUFF = `
+bool wooden(out vec4 color){
+  if(S<${ALP.spruce}.||S>${ALP.tuft}.) return false;
+  vec3 way=P-eye, n=N/max(length(N),1e-5), lit;
+  float far=length(way), px=sizes.z*far;
+  way/=max(far,.001);
+  vec2 on_=vec2(C.r*${ROUND.toFixed(1)},C.g*${LONG.toFixed(2)});
+  if(S==${ALP.spruce}.) lit=sprucebark(P,n,on_,C.b,way,far,px);
+  else if(S==${ALP.fungus}.) lit=flesh(P,n,C,way,px);
+  else if(S==${ALP.gill}.) lit=gilled(P,n,C,way);
+  else if(S==${ALP.rot}.) lit=rotten(P,n,on_,C.b,way,px);
+  else if(S==${ALP.sawn}.) lit=ringed(P,n,C,way,px);
+  else if(S==${ALP.split}.) lit=splits(P,n,on.z>.01?on.xy:flatten(Q,M),C,own,way,px);
+  else if(S==${ALP.dust}.) lit=sawdust(P,n,C,way,px);
+  else if(S==${ALP.resin}.) lit=amber(P,n,C,way);
+  else {
+    if(dot(n,way)>0.) n=-n;
+    lit=softlit(lin(C),n,way,sunbeam(P,vec3(0.,1.,0.)),about(P,vec3(0.,1.,0.)),.9);
+  }
+  color=vec4(packed(hazy(lit*besideHisFeet(P,1.)*underHim(P)+lamplight(vec3(.12,.1,.07),P,N),far,way,P.y)),SOLID);
+  return true;
+}
+`
