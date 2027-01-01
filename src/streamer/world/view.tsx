@@ -256,8 +256,13 @@ export function WorldView({ world, next, grown, waits, naps, indoors, opened, fr
         asked = false
       }
       const naps = !!now.current.naps?.(), drew = performance.now()
-      if (!painter.opened) opens(waits || naps ? WAITS : Math.max(LOOKS, long * PART.looks))
-      else if (!waits) grow(naps ? WAITS : Math.max(SPARE, long * PART.grows))
+      if (!painter.opened) {
+        const until = drew + (waits || naps ? WAITS : Math.max(LOOKS, long * PART.looks))
+        painter.opens(until)
+        // While the card is at the next programs the other places go onto it: two seconds had gone by with nothing to do (2027-01-01).
+        const left = until - performance.now()
+        if (!waits && left > 2) grow(left)
+      } else if (!waits) grow(naps ? WAITS : Math.max(SPARE, long * PART.grows))
       // Where each picture takes longer than from one to the next there is nothing in between, and whoever paused before the rest of the world was there waited for it for good (smoke-page.mjs `pause`, 2027-01-01).
       else if (long >= STILL) grow(WAITS)
       tells()
@@ -265,9 +270,6 @@ export function WorldView({ world, next, grown, waits, naps, indoors, opened, fr
       painter.busy(naps ? Infinity : performance.now() - drew)
       id = requestAnimationFrame(loop)
     })
-    const opens = (ms: number): void => {
-      painter.opens(performance.now() + ms)
-    }
     let said = false
     /** All of it is there, and has drawn once: that is said once. */
     const tells = (): void => {
