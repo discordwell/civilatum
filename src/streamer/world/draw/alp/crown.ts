@@ -36,6 +36,8 @@ const WOODEN = [1, 1.3, 1.6, 2] as const
 const DIMLY = [0, 0.1, 0.25, 0.4] as const
 /** Grains of its wood, in metres, for a weaker machine. */
 const GRAINS = [0.1, 0.25, 0.4, 0.6, 1.2] as const
+/** On a good machine such a part of what one could not tell there: at all of it the twigs before the sky were others. */
+const WHOLE = 0.5
 /** So much nearer its plainer leaves begin there. */
 const SOONER = [1, 0.6, 0.45, 0.25] as const
 /** The rows of a leaf, from the foot of its stalk to its tip, for each of the four; and whether it has a fold down its middle. */
@@ -524,9 +526,9 @@ export function crowns(gl: GL, w: World) {
       const q = what === 'dark' ? p.darkWood : what === 'low' ? p.low : (holes ? Math.hypot(...([0, 1, 2] as const).map((a) => round[0]!.mid[a] - eye[a])) > round[0]!.r + THIN : seen > 0.5) ? p.wood : (holed ??= pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, [...styled('alp'), 'HOLES']))
       const { mid, r } = round[what === 'look' ? 0 : 1]!
       if (!zoned(zone, eye, mid, r) || !sees(see, ...mid, r) || hides?.ball(...mid, r)) return
-      // On a weaker machine corners closer together than one can tell there are one, as everywhere (../lean.ts).
-      // (Its limbs reach far out over whoever comes near: what counts is how far off the trunk is.)
-      const may = leaner ? Math.max(what === 'look' ? 0 : DIMLY[leaner]!, grain[0], WOODEN[leaner]! * grain[1] * Math.max(0, Math.hypot(mid[0] - eye[0], mid[2] - eye[2]) - TRUNK)) : 0
+      // Corners closer together than one can tell there are one, as everywhere (../lean.ts): from the other end of the alp it had been 104,000 triangles, as from below (2027-01-01).
+      // (Its limbs reach far out over whoever comes near: on a weaker machine what counts is how far off the trunk is, on a good one how far off the nearest of them.)
+      const may = leaner ? Math.max(what === 'look' ? 0 : DIMLY[leaner]!, grain[0], WOODEN[leaner]! * grain[1] * Math.max(0, Math.hypot(mid[0] - eye[0], mid[2] - eye[2]) - TRUNK)) : what === 'look' ? WHOLE * grain[1] * (Math.hypot(mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2]) - r) : 0
       let net = -1
       while (net + 1 < GRAINS.length && GRAINS[net + 1]! <= may) net++
       if (net >= 0 && !plainer[net]) lists.later()
