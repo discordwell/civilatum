@@ -43,6 +43,8 @@ let parked: (Easel & { timer: number }) | null = null
 const PARKS = 1500
 /** Milliseconds of each picture for an island that grows. And while everything waits for it, when a picture need come only so often. */
 const SPARE = 4, WAITS = 80, STILL = 250
+/** And for what is outside, as long as one is indoors: there is little to draw there, and whoever plays only looks on. */
+const LOOKS = 8
 function park(e: Easel): void {
   drop()
   parked = { ...e, timer: window.setTimeout(drop, PARKS) }
@@ -83,7 +85,7 @@ export function borrow(world: World): Loan {
  * The world in a box of any size. Whoever holds the run steps it in `frame` and hands the state back; `eye` says where one
  * looks from. What lies over the picture is drawn by `children`, with the state and the shot it was drawn from.
  */
-export function WorldView({ world, next, grown, waits, frame, eye, look = {}, more, him, sound, talking = false, hear, drawn, still = false, hurry = false, rests, lever, children }: {
+export function WorldView({ world, next, grown, waits, indoors, opened, frame, eye, look = {}, more, him, sound, talking = false, hear, drawn, still = false, hurry = false, rests, lever, children }: {
   /** Another one begins a new picture; the same island with more on it (land/build.ts `grown`) goes on in this one. */
   world: World
   /** That island, to be made ready while this one is shown; and it is, and may be handed in as `world`. */
@@ -91,6 +93,9 @@ export function WorldView({ world, next, grown, waits, frame, eye, look = {}, mo
   grown?: () => void
   /** Nothing moves until that is done: then it has nearly all of the time. */
   waits?: () => boolean
+  /** One sees nothing of what is outside yet: the first picture does not wait for it, and `opened` is told when it is there (draw/paint.ts `warm`). */
+  indoors?: () => boolean
+  opened?: () => void
   frame: (now: number) => State
   eye: (w: World, s: State, wide: number) => Eye
   look?: LookOf
@@ -116,8 +121,8 @@ export function WorldView({ world, next, grown, waits, frame, eye, look = {}, mo
   children?: (s: State, shot: Shot, look: Look) => ReactNode
 }) {
   const box = useRef<HTMLDivElement>(null)
-  const now = useRef({ world, next, grown, waits, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry, rests })
-  now.current = { world, next, grown, waits, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry, rests }
+  const now = useRef({ world, next, grown, waits, indoors, opened, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry, rests })
+  now.current = { world, next, grown, waits, indoors, opened, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry, rests }
   const [shown, show] = useState<{ s: State; shot: Shot } | null>(null)
   const [cannot, setCannot] = useState(false)
   const throws = useThrows()
@@ -144,7 +149,7 @@ export function WorldView({ world, next, grown, waits, frame, eye, look = {}, mo
     let painter = was?.painter ?? paint(canvas)
     if (painter.none) setCannot(true)
     // Strokes and maps are made bit by bit before the first picture.
-    let warming: Generator<void> | null = was ? null : painter.warm(now.current.world, typeof now.current.look === 'function' ? undefined : now.current.look.style)
+    let warming: Generator<void> | null = was ? null : painter.warm(now.current.world, typeof now.current.look === 'function' ? undefined : now.current.look.style, now.current.indoors?.())
     let growing: { w: World; work: Generator<void> } | null = null
     let id = 0
     let [asked, last] = [false, 0]
@@ -175,7 +180,7 @@ export function WorldView({ world, next, grown, waits, frame, eye, look = {}, mo
       const old = canvas
       canvas = document.createElement('canvas')
       painter = paint(canvas)
-      warming = painter.warm(now.current.world, typeof now.current.look === 'function' ? undefined : now.current.look.style)
+      warming = painter.warm(now.current.world, typeof now.current.look === 'function' ? undefined : now.current.look.style, now.current.indoors?.())
       growing = null
       start()
       old.remove()
@@ -241,9 +246,14 @@ export function WorldView({ world, next, grown, waits, frame, eye, look = {}, mo
         last = time
         asked = false
       }
-      if (!waits) grow(SPARE)
+      if (!painter.opened) opens(waits ? WAITS : LOOKS)
+      else if (!waits) grow(SPARE)
       id = requestAnimationFrame(loop)
     })
+    const opens = (ms: number): void => {
+      for (const until = performance.now() + ms; performance.now() < until && painter.opens(););
+      if (painter.opened) now.current.opened?.()
+    }
     const grow = (ms: number): void => {
       const { next, grown } = now.current
       if (!next || next === now.current.world) return

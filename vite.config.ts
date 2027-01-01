@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { brotliCompress } from 'node:zlib'
-import { build, defineConfig, type Plugin } from 'vite'
+import { build, defineConfig, runnerImport, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
 /**
@@ -106,10 +106,19 @@ function earsLater(game: Game | null): Plugin {
 
 /** What of him comes later (cheese/himLater.ts): what is asked for, and by whom. */
 const HIM: readonly (readonly [what: RegExp, whom: RegExp])[] = [
-  [/\/isle\/pocket(\/draw)?$/, /\/streamer\/world\/(ride\/engine|land\/stage|hero\/wheel)\.ts$/],
+  [/\/isle\/pocket(\/draw)?$/, /\/streamer\/world\/(ride\/engine|land\/stage|hero\/wheel|film\/(coarse|covers))\.ts$/],
   [/\/hats(\/(sunday|lost))?$/, /\/streamer\/world\/hero\/(hats|gear)\.ts$/],
   [/\/roll\/glitches$/, /\/streamer\/world\/hero\/(wheel|odd)\.ts$/],
   [/^\.\/car$/, /\/streamer\/world\/(hero\/index|ride\/(engine|fall|state))\.ts$/],
+]
+
+/** And on the alp: what comes with its places (cheese/alp/rest.ts), and what only the island has, and the page never (cheese/alp/never.ts). */
+const ALP: readonly (readonly [where: 'rest' | 'never', what: RegExp, whom: RegExp])[] = [
+  ['rest', /\/alp\/hats\/index$|^\.\/evening$/, /\/world\/games\/alp\/(rules|eye)\.ts$/], ['rest', /\/isle\/pair$/, /\/world\/games\/alp\/eye\.ts$/],
+  ['rest', /^\.\/alp\/(brook|crown|grove|meadow)$/, /\/world\/draw\/kit\.ts$/], ['rest', /^\.\/(peaks|sea|veil)$/, /\/world\/draw\/alp\/index\.ts$/],
+  ['rest', /^\.\/bored$/, /\/world\/hero\/wheel\.ts$/], ['rest', HIM[0][0], HIM[0][1]],
+  ['never', /^\.\/(wire|waves|clouds|bay)$/, /\/world\/draw\/kit\.ts$/], ['never', /\/signs\/(cry|hand)$|\/home\/bib$/, /\/world\/land\/stage\.ts$/],
+  ['never', /^\.\/careye$/, /\/world\/ride\/eye\.ts$/], ['never', /\/figures\/float$/, /\/world\/hero\/water\.ts$/], ...HIM.slice(1).map(([what, whom]) => ['never', what, whom] as const),
 ]
 
 /**
@@ -123,31 +132,69 @@ function placesLater(game: Game | null): Plugin {
     resolveId(source, importer) {
       if (game === 'cheese' && source === './places' && importer?.endsWith('/src/streamer/world/alp/map.ts')) return resolve(root, 'src/streamer/cheese/alp/places.ts')
       if (game === 'island' && source === '../places' && /\/src\/streamer\/world\/land\/(island|nature)\.ts$/.test(importer ?? '')) return resolve(root, 'src/streamer/world/places/first.ts')
-      if (linked(game) && HIM.some(([what, whom]) => what.test(source) && whom.test(importer ?? ''))) return resolve(root, 'src/streamer/cheese/himLater.ts')
+      if (game === 'island' && HIM.some(([what, whom]) => what.test(source) && whom.test(importer ?? ''))) return resolve(root, 'src/streamer/cheese/himLater.ts')
+      const at = game === 'cheese' && ALP.find(([, what, whom]) => what.test(source) && whom.test(importer ?? ''))
+      if (at) return resolve(root, `src/streamer/cheese/alp/${at[0]}.ts`)
       // For everybody on the page but the one that fetches it: whoever took it at once brought half of the game into the first picture.
       if (game === 'island' && source === './big' && /\/src\/streamer\/cheese\/(?!bigLater)\w+\.tsx?$/.test(importer ?? '')) return resolve(root, 'src/streamer/cheese/bigLater.ts')
     },
-    transform: (_, id) => (linked(game) && /\/src\/streamer\/.*\.tsx?(\?ground)?$/.test(id) && !/\/cheese\/(isle\.)?main\.tsx$/.test(id) ? { moduleSideEffects: false } : null),
+    transform: (_, id) => (linked(game) && /\/src\/streamer\/.*\.tsx?(\?(ground|first))?$/.test(id) && !/\/cheese\/(isle\.)?main\.tsx$/.test(id) ? { moduleSideEffects: false } : null),
+  }
+}
+
+/**
+ * What a module works out as it is read, a figure, a table, a colour, is for whoever asks for it: a bundler does not know that, and takes an ox along for the slope he lies on. So it is told, in front of every call in a
+ * module's own constants.
+ */
+function onlyAsked(game: Game | null): Plugin {
+  interface Node { type: string; start: number; [more: string]: unknown }
+  return {
+    name: 'cheese-only-asked',
+    transform(code, id) {
+      if (!linked(game) || !/\/src\/streamer\/.*\.tsx?(\?(ground|first))?$/.test(id)) return null
+      const calls = new Set<number>()
+      const look = (n: unknown): void => {
+        if (Array.isArray(n)) return n.forEach(look)
+        if (!n || typeof n !== 'object') return
+        const node = n as Node
+        if (/Function|Class/.test(node.type)) return
+        if (node.type === 'CallExpression' || node.type === 'NewExpression') calls.add(node.start)
+        for (const v of Object.values(node)) look(v)
+      }
+      for (const n of this.parse(code).body as unknown as (Node & { declaration?: Node })[]) {
+        const it = n.declaration ?? n
+        if (it.type === 'VariableDeclaration') look((it.declarations as { init: unknown }[]).map((d) => d.init))
+      }
+      return calls.size ? { code: [...calls].sort((a, b) => b - a).reduce((c, at) => `${c.slice(0, at)}/*@__PURE__*/ ${c.slice(at)}`, code), map: null } : null
+    },
   }
 }
 
 /** What a place of the alp sets down on its ground, or has somebody else draw there, by the names of types.ts `Place`. */
-const SETS = new Set(['build', 'more', 'crown', 'grove', 'runs', 'now', 'Over', 'covers', 'takes', 'hear', 'leads'])
+const SETS = new Set(['build', 'more', 'crown', 'grove', 'runs', 'now', 'Over', 'covers', 'takes', 'hear', 'leads', 'flora'])
 /**
  * The alp's places for its first picture: of each there is its ground, what the ground is made of, its ways and what grows there, for nobody sees more of them from the cellar; and the cellar and the yard are whole
- * (cheese/alp/places.ts). Nobody who builds a place has to know of this: `build` and its like are taken out of a second copy of its index.ts, `?ground`, and with them goes whatever only they need.
+ * (cheese/alp/places.ts). Nobody who builds a place has to know of this: `build` and its like are taken out of a second copy of its index.ts, `?ground`, and with them goes whatever only they need. What grows there are
+ * numbers, but whoever says them has his animals and hats in the same file: so every place is asked here, and only the numbers go along (cheese/alp/flora.ts).
  */
 function groundOnly(game: Game | null): Plugin {
   const places = resolve(root, 'src/streamer/world/alp/places')
   return {
     name: 'cheese-ground-only',
     enforce: 'pre',
+    async load(id) {
+      if (game !== 'cheese' || !id.endsWith('/cheese/alp/flora.ts')) return
+      const { PLACES } = (await runnerImport<{ PLACES: readonly { id: string; flora?: unknown }[] }>(`${places}/index.ts`)).module
+      // To the centimetre: nothing grows more exactly than that.
+      return `export const FLORA = ${JSON.stringify(Object.fromEntries(PLACES.map((p) => [p.id, p.flora])), (_, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v))}`
+    },
     async resolveId(source, importer) {
       if (game !== 'cheese' || !importer) return
       if (source === '../../world/alp/places' && importer.endsWith('/cheese/alp/places.ts')) return `${places}/index.ts?ground`
       if (!importer.endsWith('?ground')) return
       const it = await this.resolve(source, importer.slice(0, -'?ground'.length), { skipSelf: true })
-      return it && importer.startsWith(`${places}/index.ts`) && it.id.startsWith(places) && it.id.endsWith('/index.ts') && !it.id.endsWith('/yard/index.ts') ? `${it.id}?ground` : it
+      // What they have from each other, and from whoever lives there, is a copy too: a bundler puts a file where somebody needs a line of it, with all there is in it.
+      return it && (it.id === `${places}/yard/index.ts` ? `${it.id}?first` : /\/alp\/(places\/(?!yard\/)|folk\/)/.test(it.id) ? `${it.id}?ground` : it)
     },
   }
 }
@@ -157,16 +204,17 @@ function groundOf(): Plugin {
     name: 'cheese-ground-of',
     // After esbuild, for this reads JavaScript.
     transform(code, id) {
-      if (!id.endsWith('?ground')) return null
+      const goes = id.endsWith('/index.ts?first') ? new Set(['more']) : /\/alp\/places\/(\w+\/)?index\.ts\?ground$/.test(id) ? SETS : null
+      if (!goes) return null
       const cuts: [number, number][] = []
       const look = (n: unknown): void => {
         if (Array.isArray(n)) return n.forEach(look)
         if (!n || typeof n !== 'object') return
         const node = n as Node
         if (node.type === 'ObjectExpression') {
-          const all = node.properties as (Node & { key?: { name?: string } })[], out = all.filter((p) => p.type === 'Property' && SETS.has(p.key?.name ?? ''))
+          const all = node.properties as (Node & { key?: { name?: string } })[], out = all.filter((p) => p.type === 'Property' && goes.has(p.key?.name ?? ''))
           // Only a place has `build`.
-          if (out.some((p) => p.key!.name === 'build')) return void cuts.push(...all.flatMap((p, i): [number, number][] => (out.includes(p) ? [[p.start, all[i + 1]?.start ?? p.end]] : [])))
+          if (out.length && all.some((p) => p.key?.name === 'build')) return void cuts.push(...all.flatMap((p, i): [number, number][] => (out.includes(p) ? [[p.start, all[i + 1]?.start ?? p.end]] : [])))
         }
         for (const v of Object.values(node)) look(v)
       }
@@ -174,6 +222,14 @@ function groundOf(): Plugin {
       if (!cuts.length) this.error(`${id}: there is no place in it.`)
       return { code: cuts.sort((a, b) => b[0] - a[0]).reduce((c, [from, to]) => c.slice(0, from) + c.slice(to), code), map: null }
     },
+  }
+}
+
+/** Big Cheese's own page paints nothing but the alp, and the painter asks in one place which style it is: what it has for the others stays at home (shaders of felt, lawn, sky, 65 kB). */
+function oneStyle(game: Game | null): Plugin {
+  return {
+    name: 'cheese-one-style',
+    transform: (code, id) => (game === 'cheese' && id.endsWith('/src/streamer/world/draw/kit.ts') ? { code: code.replace(/style === "alp"/g, 'true').replace(/BARE\.includes\(style\)/g, 'true').replace(/style === "1985"/g, 'false'), map: null } : null),
   }
 }
 
@@ -226,7 +282,7 @@ export default defineConfig(({ command }) => {
     // its camera fetches a file of them while playing (Civilatum's og.png is read by link previews alone).
     publicDir: game !== 'island' && `public/${game ?? 'streamer'}`,
     ...(game && { build: { rollupOptions: { input: { index: resolve(root, PAGES[game]) } } } }),
-    plugins: [react(), onePage(game), faceTrackerWasm(game), earsLater(game), placesLater(game), groundOnly(game), groundOf(), bareShaders(game), withIsland(game), packed(game)],
+    plugins: [react(), onePage(game), faceTrackerWasm(game), earsLater(game), placesLater(game), groundOnly(game), groundOf(), onlyAsked(game), oneStyle(game), bareShaders(game), withIsland(game), packed(game)],
     // A git worktree reaches node_modules through a symlink; the dev server must be allowed to serve files from there.
     server: { fs: { strict: false } },
   }

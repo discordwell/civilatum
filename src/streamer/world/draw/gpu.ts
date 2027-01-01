@@ -6,6 +6,8 @@ export type GL = WebGL2RenderingContext
 
 export interface Pass {
   use(): void
+  /** Has it made, if nobody has yet (`holds`). */
+  ask(): void
   /** Whether it is compiled: asked without waiting for it. */
   ready(): boolean
   at(name: string): WebGLUniformLocation | null
@@ -22,8 +24,27 @@ export const drawnWith = (gl: GL): number => firsts.get(gl) ?? 0
 /** What the card has against any of them: nothing, if all is well. Waits until they are compiled. */
 export const troubles = (gl: GL): string[] => [...made.get(gl)?.values() ?? []].flatMap((trouble) => trouble() ?? [])
 
+const held = new WeakSet<GL>()
+/** From here on (`on`) a program is made when somebody asks for it or draws with it, and not at once: of sixty the cellar of the alp needs fifteen, and whoever waits for its first picture had waited for all of them (11.7 s,
+ * 2027-01-01). Which ones come first says kit.ts `indoors`. */
+export const holds = (gl: GL, on: boolean): void => void (on ? held.add(gl) : held.delete(gl))
+/** Whether the card has made all that it has been asked for: asked without waiting for it. */
+export function settled(gl: GL): boolean {
+  const asks = gl.getExtension('KHR_parallel_shader_compile')
+  return !asks || [...made.get(gl)?.keys() ?? []].every((id) => gl.getProgramParameter(id, asks.COMPLETION_STATUS_KHR))
+}
+
 /** Nobody asks how the compiling went before the program is first used: asked for together, they compile together. */
 export function pass(gl: GL, vert: string, frag: string, defines: readonly string[] = []): Pass {
+  let it: Pass | null = null
+  const made = (): Pass => (it ??= compiled(gl, vert, frag, defines))
+  if (!held.has(gl)) return made()
+  return {
+    use: () => made().use(), ask: () => void made(), ready: () => !!it?.ready(), at: (name) => made().at(name), int: (name, v) => made().int(name, v),
+    dispose: () => it?.dispose(),
+  }
+}
+function compiled(gl: GL, vert: string, frag: string, defines: readonly string[]): Pass {
   const id = gl.createProgram()!
   const head = `#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2DShadow;\nprecision highp sampler2DArray;\n${
     defines.map((d) => `#define ${d}\n`).join('')}`
@@ -47,6 +68,7 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
   if (!made.has(gl)) made.set(gl, new Map())
   made.get(gl)!.set(id, trouble)
   return {
+    ask() {},
     use() {
       if (!known) {
         known = true

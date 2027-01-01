@@ -173,6 +173,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
     gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0)
   }
   return {
+    dark,
     /** Which world this is, before `load`. */
     lives(where: string): void { alp = where.startsWith('alp') },
     /** Makes everybody as one sees him from afar. The finer nets are made while pictures are being drawn, a little in each, and first of all those that are missed. */

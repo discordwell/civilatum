@@ -221,7 +221,7 @@ function Play({ w, next, grown, waits, s, level, again }: { w: World; next?: Wor
   const does = useMemo((): Does => ({ press, taps, inside, squeak: () => me.current.hands?.squeak(), film, again, seen }), [press, taps, inside, film, again, seen])
   const Film = clip()?.Film
   return <div className="cheese" data-on={ed.id} ref={box}>
-    <WorldView world={w} next={next} grown={grown} waits={waits} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => game.eye?.(now.game, now, w, own, shape) ?? null)}
+    <WorldView world={w} next={next} grown={grown} waits={waits} indoors={() => !!ed.indoors?.(s)} opened={ed.opened} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => game.eye?.(now.game, now, w, own, shape) ?? null)}
       look={(now) => ({ style: game.style, ...game.look?.(now.game, now, w) })} hear={(now) => game.hear?.(now.game, now, w)} sound={() => (shows.current ? null : loud.out())} drawn={first} hurry rests={() => (hands() === 'fingers' ? COOL : 0)}
       more={(sink, now, shot) => { me.current.shot = shot; game.draw?.(now.game, sink, now, w, shot) }} him={game.hero && ((sink, now, shot) => game.hero!(now.game, sink, now, w, shot))}>
       {(now, shot, look) => <Over s={now} w={w} next={next} shot={shot} look={look} level={level} shows={!!tape} does={does} />}

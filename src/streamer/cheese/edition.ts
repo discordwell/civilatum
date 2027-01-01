@@ -54,6 +54,9 @@ export interface Edition {
   again(s: State, level: number): Anew
   /** Nobody has touched him yet. */
   sleeps(s: State): boolean
+  /** He begins where one sees nothing of what is outside: that comes after the first picture, and `opened` says so (world/view.tsx). */
+  indoors?(s: State): boolean
+  opened?(): void
   /** He has the picture to himself: what else could be read on it goes. */
   alone(s: State): boolean
   asks(s: State): Asks | null

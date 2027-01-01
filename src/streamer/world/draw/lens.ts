@@ -35,6 +35,8 @@ export function lens(gl: GL) {
     to.int(name, slot)
   }
   return {
+    /** All it draws with. */
+    passes: (): readonly Pass[] => Object.values(p ?? {}),
     corners: () => pics?.even.color ?? null, soft: () => pics?.again.color ?? null, halo: () => halo[0]?.color ?? null,
     /** `fine`: 0 nothing of it, 1 what is cheap, 2 all. `sharp`: metres to him. `finds`: he is what one looks at (Eye.both). */
     through(screen: Target, wideShade: WebGLTexture | null, view: View, fine: number, sharp: number, exposure: number, soft?: number, finds = false): Lens {

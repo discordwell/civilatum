@@ -8,8 +8,8 @@ import type { Piece } from './cuts'
 import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
-import { bindTexture, drawnWith, whole, type GL, type Pass } from './gpu'
-import { ALPINE, kit, mapped, METRES, RELIEF, type Kit, type Programs } from './kit'
+import { bindTexture, drawnWith, holds, settled, whole, type GL, type Pass } from './gpu'
+import { ALPINE, kit, mapped, METRES, RELIEF, type Kit, type Outdoors, type Programs } from './kit'
 import { rays, type Lens } from './lens'
 import { dusk } from './dusk'
 import { exposure, weather, type Seen } from './light'
@@ -73,8 +73,13 @@ function heldBy({ ride }: State): Float32Array {
 }
 
 export function painter(canvas: HTMLCanvasElement): Painter & {
-  /** Everything that takes a while, bit by bit: painting the strokes, sending the map. Without it the first picture does it all at once. */
-  warm(w: World, style?: Style): Generator<void>
+  /** Everything that takes a while, bit by bit: painting the strokes, sending the map. Without it the first picture does it all at once. `indoors`: one sees nothing of the sky, the ground and what grows there yet, and it is
+   * not waited for: `opens` has it ready while he is still inside. For the style `alp`. */
+  warm(w: World, style?: Style, indoors?: boolean): Generator<void>
+  /** What `warm` has left for later, a little of it each time. False: that is enough for this picture. */
+  opens(): boolean
+  /** All of it is there. */
+  readonly opened: boolean
   /** What the card has against any program there is (kit.ts). */
   tries(w: World): string[]
   /** All that is written on the island, as it is now, for whoever checks it (scripts/signs.mjs). */
@@ -93,7 +98,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     told = cost.triangles
   }
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
-  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, tries: () => [], signs: () => [], cost, none: true }
+  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, opens: () => false, opened: true, tries: () => [], signs: () => [], cost, none: true }
   const gl: GL = maybe
   const pace = easing(), rush = rushing(), goes = goings()
   /** What stands still and is not there in this picture (Still.there). */
@@ -102,10 +107,32 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   let all: Kit | null = null
   /** What `grow` has made ready and nobody has seen yet. */
   let next: ReturnType<typeof mapped> | null = null
+  /** Of what is outside all that has joined the picture already, as long as not everything has; and the work on the rest. */
+  let outside: Set<Outdoors> | null = null, opening: Generator<true | void> | null = null
+  const out = (part: Outdoors): boolean => !outside || outside.has(part)
+  /** One after the other, and never two in one picture: a card has a program ready only when it has drawn with it. */
+  function* outdoors(k: Kit, w: World): Generator<true | void> {
+    for (const [part, needs] of k.outdoors(k.style('alp'))) {
+      for (const p of needs) p.ask()
+      if (part === 'sky') yield* k.alp().load()
+      if (part === 'meadow') {
+        yield* k.meadow.load(w)
+        k.meadow.tries()
+      }
+      if (part === 'dust') k.puffs.ready()
+      if (part === 'land') yield* k.map!.ground.load()
+      while (!needs.every((p) => p.ready()) || !settled(gl)) yield
+      if (part === 'above') k.above.forget()
+      outside?.add(part)
+      yield true
+    }
+    yield* k.pools.load(w)
+    outside = null
+  }
   // When the graphics card has forgotten everything, the next picture makes it anew.
   const lost = (e: Event) => e.preventDefault()
   const back = () => {
-    all = next = null
+    all = next = opening = outside = null
     tried.clear()
   }
   canvas.addEventListener('webglcontextlost', lost)
@@ -179,7 +206,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     how.veil?.(false)
     map.crown.draw(dark ? 'dark' : what === 'from above' ? 'above' : what === 'cover of the grass' ? 'low' : 'look', begin, see, eye, much, what === 'what stands', cost)
     was(`${what}: tree`)
-    if (!set.land) return
+    if (!set.land || !out('land')) return
     how.veil?.(false)
     begin(set.land)
     map.ground.bind(set.land, 4)
@@ -264,7 +291,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const { ground } = k.map!, below = drowned(k.map!.w, s, view.at)
     // In the black room there is no sea, and no grass: they are a mile below it.
     const sea = (): void => {
-      if (wires) return
+      if (wires || !ground.wet()) return
       begin(set.water)
       gl.uniform1f(set.water.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
       foams(gl, set.water, s)
@@ -273,7 +300,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     // From below the sea hides whatever stands over it, but not him, whose head is still out: how far off it is it says only when he is there (at the end).
     if (!below) sea()
-    heaven(k, set, begin, view)
+    if (out('sky')) heaven(k, set, begin, view)
     if (below) {
       gl.depthMask(false)
       sea()
@@ -298,7 +325,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       else k.grass.flowers(p, from, ground.lawn, cost)
     }
     was('grass and water')
-    if (style === 'alp' && !wires) {
+    if (style === 'alp' && !wires && out('meadow')) {
       // What of it stands before him hides him, and he is not seen through it: a mouse in the grass is no glass. On the line to him it lies down (alp/glsl.ts, `sight`).
       gl.enable(gl.STENCIL_TEST)
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE)
@@ -356,7 +383,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       bay(true)
       gl.colorMask(true, true, true, true)
     }
-    if (set.motes && fine > 1) {
+    if (set.motes && fine > 1 && out('dust')) {
       begin(set.motes)
       gl.colorMask(true, true, true, false)
       drawMotes(gl, set.motes, view, cost, style === 'alp' ? k.alp().swarm(s.ride.at) : undefined)
@@ -503,12 +530,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.map!.bay.wear(style)
     k.tiles()
     if (style === 'alp') k.alpine()
-    k.map!.ground.finish()
+    if (out('land')) k.map!.ground.finish()
     k.map!.loose.follow(s, eye.at)
     k.map!.crowds.follow(w, s, look.many)
     k.wind.follow(w, s, eye.at)
     k.tread.follow(w, s)
-    if (style === 'alp') k.meadow.follow(w, s)
+    if (style === 'alp' && out('meadow')) k.meadow.follow(w, s)
     k.map!.crown.follow(s)
     k.live.fill(live, hero)
     k.skin.fill(k.live.skins, k.live.otherSkins(), s.ride.kind === 'wheel' && !s.fall && !s.held ? s.ride.v / s.ride.radius : 0, style === 'alp' ? worn(w, s) : undefined)
@@ -519,14 +546,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     // Only the programs with CUT know glass that stands in the world (isle/finale). The others stay as cheap as they are.
     const cuts = k.cuts.busy(), plain = k.style(style), all = cuts || (s.cast.cursor && s.tick > READY) ? tries(k, style, plain, s, cuts, look.waits || look.fine) : plain
     // The water of the puddles too, before somebody sees one.
-    if (s.tick > READY && w.map.places.some((p) => p.pools)) k.pools.program(style, false)
+    if (s.tick > READY && !outside && w.map.places.some((p) => p.pools)) k.pools.program(style, false)
     const set = k.live.glass() ? { ...all, live: k.style(style, true).live } : all
     const always = '__play' in window
     const dark = shadows(gl, k, sky, view, s.ride.at, fine, cost, !!look.well)
     const [x, z] = middle(eye.at, view.ahead)
     const [ax, az] = [eye.at[0] + view.ahead[0] * 22, eye.at[2] + view.ahead[2] * 22]
     // It shows the light: when that has turned or the colour has run on, it looks again.
-    const again = k.above.stale(ax, s.ride.at[1], az, [style, ...sky.sun.map((v) => v.toFixed(look.well ? 1 : 2)), (s.night ?? 0).toFixed(1), ...Object.values(look.finish ?? {}).map((v) => v.toFixed(1)), Math.round((look.tide?.r ?? 999) / 40), k.cuts.gone()].join(), always, dark.wider)
+    const again = out('above') && k.above.stale(ax, s.ride.at[1], az, [style, ...sky.sun.map((v) => v.toFixed(look.well ? 1 : 2)), (s.night ?? 0).toFixed(1), ...Object.values(look.finish ?? {}).map((v) => v.toFixed(1)), Math.round((look.tide?.r ?? 999) / 40), k.cuts.gone()].join(), always, dark.wider)
     // The old games have a writing on everything, and that is their joke: only here it is one at a time.
     const reading = style === 'trash' ? reads(w, s, view, () => written(k)) : undefined
     const seen: Seen = { texels: TEXELS, pixel: (2 * view.high) / height, fine, over: k.above.over, reading }
@@ -543,13 +570,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       }))
     }
     const meadow = !!set.grass && !look.wires && grows(w.land, x, z)
-    if (meadow || (style === 'alp' && grows(w.land, x, z))) {
+    if (meadow || (style === 'alp' && out('meadow') && grows(w.land, x, z))) {
       k.cover.look(x, s.ride.at[1], z, always, dark.wider || again, (vp) => standing('cover of the grass', k, k.cover, vp, eye.at, FAR, false, (p) => {
         k.wind.calm(p)
         k.map!.ground.bind(p, 4)
       }))
     }
-    const pool = old || style === 'grey' || style === 'card' ? null : k.pools.look(w, view)
+    const pool = old || outside || style === 'grey' || style === 'card' ? null : k.pools.look(w, view)
     if (pool) {
       const down = below(view, pool.at[1]), part = PUDDLE[fine]!
       const [pw, ph] = [Math.ceil(width * part), Math.ceil(height * part)]
@@ -558,7 +585,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       mirrored(k, set, w, s, down, shotOf(eye, view, width, height), pw, ph, fine)
       k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     } else k.pools.on = null
-    if (style === 'alp' && !look.wires) {
+    if (style === 'alp' && !look.wires && out('meadow')) {
       const dress = dressed(k)
       k.meadow.shade(w, (p, vp) => {
         p.use()
@@ -568,7 +595,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       }, view, sky.sun, pace.level(), k.cover, cost, !!(look.fine || look.waits))
       was('shadow of what grows')
     }
-    alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine, k.screen.depth)
+    if (out('sky')) alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine, k.screen.depth)
     scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, much, meadow, old,
       look.wires && (() => k.wire.draw(look.wires, view, width, height, 1 / exposure(sky, look), cost)))
     // Water that runs downhill lies over all of that, and shows it.
@@ -581,7 +608,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       dressed(k)(p)
     }, cost)
     // Dust, spray, wind, smears: into the light, before the lens looks at it.
-    if (!old) k.puffs.draw(k, s, view, k.screen, conesOf(w, s))
+    if (!old && out('dust')) k.puffs.draw(k, s, view, k.screen, conesOf(w, s))
     const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky, look), eye.soft ?? alp?.opens(Math.abs(s.ride.v), s.tick), !!eye.near && !eye.both)
     const him = whereIs(add(s.fall?.him.at ?? s.ride.at, [0, 1.7, 0]), view)
     const by = rush(s, view), streaks: Rush = fine && !look.calm ? by : [0, 0, 0]
@@ -629,22 +656,37 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
 
   return {
     draw, cost,
-    *warm(w, style = w.map.id === 'alp' ? 'alp' : 'trash') {
+    *warm(w, style = w.map.id === 'alp' ? 'alp' : 'trash', indoors = false) {
       if (gl.isContextLost()) return
-      const k = ready(w)
-      k.style(style)
+      const alp = style === 'alp', later = alp && indoors
+      holds(gl, later)
+      const k = ready(w), set = k.style(style)
+      if (later) for (const p of k.indoors(set)) p.ask()
+      holds(gl, false)
       k.map!.bay.wear(style)
-      if (style === 'alp') k.map!.brook?.wear(style)
-      yield* k.load()
-      if (style === 'alp') {
-        yield* k.alp().load()
+      if (alp && !later) k.map!.brook?.wear(style)
+      yield* k.load(alp)
+      if (alp) {
+        if (!later) yield* k.alp().load()
         yield* k.carve()
         yield* k.skin.coats()
       }
-      yield* k.map!.load()
-      if (style === 'alp') yield* k.meadow.load(w)
+      yield* k.map!.load(later)
+      if (later) {
+        outside = new Set()
+        opening = outdoors(k, w)
+        while (!settled(gl)) yield
+        return
+      }
+      if (alp) yield* k.meadow.load(w)
       yield* k.pools.load(w)
     },
+    opens() {
+      const now = opening?.next()
+      if (now?.done) opening = null
+      return !!now && !now.done && !now.value
+    },
+    get opened() { return !outside },
     tries: (w) => ready(w).tries(),
     signs: (w) => [...written(ready(w))],
     *grow(w) {
@@ -653,6 +695,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       yield* next.load()
       // Whoever came along with it has no net yet, and without one he would not be seen.
       yield* all.troupe.load()
+      // And what only its new places are painted with is made before it is shown.
+      if (w.map.id === 'alp') {
+        next.brook?.wear('alp')
+        next.grove?.tries()
+        next.crown.tries()
+        while (!settled(gl)) yield
+      }
     },
     dispose() {
       canvas.removeEventListener('webglcontextlost', lost)

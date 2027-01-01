@@ -245,6 +245,8 @@ export function ground(gl: GL, w: World) {
       for (let j = on(z0); j <= j1; j++) for (let i = i0; i <= i1; i++) if (lawns[j * yards + i]) return true
       return false
     },
+    /** Whether any of its waters is painted here: on the alp they have a painter of their own. */
+    wet: () => wet > 0,
     flood(cost: Counted) {
       if (!wet) return
       gl.bindVertexArray(sea)
