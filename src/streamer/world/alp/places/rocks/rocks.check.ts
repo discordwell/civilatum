@@ -33,7 +33,7 @@ interface Task { from: string; route: () => (readonly [number, number])[]; rung:
 const rang = (id: string) => (s: State): boolean => !!(s.cast['bell.' + id] as { rang?: number } | undefined)?.rang
 let slid = false
 const TASKS: Record<string, Task> = {
-  cairn: { from: 'rocks.cairn', route: () => [...line('rocks.to-cairn'), ...line('rocks.cairn').slice(1)], rung: false, most: 150, done: rang('cairn') },
+  cairn: { from: 'rocks.cairn', route: () => [...line('rocks.to-cairn').filter(([x]) => x > 123), ...line('rocks.cairn').slice(1)], rung: false, most: 150, done: rang('cairn') },
   wire: { from: 'rocks.deck', route: () => [...line('rocks.station').filter(([, z]) => z > -252), ...line('rocks.deck').slice(1), ...WIRE.points.map((p) => [p[0], p[2]] as const), [NEEDLE.x - 3, NEEDLE.z - 1.5], [NEEDLE.x + 9, NEEDLE.z + 4.5], [NEEDLE.x + 27, NEEDLE.z + 13.5]], rung: true, most: 180, done: rang('great') },
   sledge: { from: 'rocks.up', route: () => { const p = w.rails.find((r) => r.id === 'rocks.sledge')!.points; return [...line('rocks.up').slice(2), ...line('rocks.drift'), ...p.map((q) => [q[0], q[2]] as const)] }, rung: false, most: 120, done: (s) => { slid ||= !!s.rail; return slid && !s.rail && !s.fall } },
   path: { from: 'rocks.gate', route: () => line('to-rocks').filter(([x, z]) => x > 84 || z < -272), rung: false, most: 150, done: (s) => s.ride.at[0] > 252 && s.ride.at[2] > -252 },
