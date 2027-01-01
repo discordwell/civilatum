@@ -752,6 +752,8 @@ export interface Wheel {
   rub?: readonly [x: number, z: number]
   /** Since when he has got nowhere with W held, and round which point: also if he does something by himself in between (ride/wheel.ts, inVain). */
   vain?: { at: V3; since: number }
+  /** Since when he has been within a few paces, and how often he has run into something meanwhile; when last (ride/wheel.ts, pent). */
+  pent?: { at: V3; since: number; bumps: number; last: number }
   /** When he last gave up standing before something that does not open (ride/onward.ts). */
   gaveUp?: number
   won?: number

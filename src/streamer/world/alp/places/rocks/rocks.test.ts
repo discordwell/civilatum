@@ -8,7 +8,7 @@ import type { State, Wheel } from '../../../types'
 import { alp } from '../../map'
 import { ALP } from '../../stuff'
 import { KIN, type MarmotsMe } from './marmots'
-import { PATH, ROOF, snowOver } from './plan'
+import { PATH, ROOF } from './plan'
 
 const w = buildNow(alp), begins = (spot: string | { at: readonly [number, number, number]; yaw: number }): State & { ride: Wheel } => create(w, { ride: 'wheel', seed: 1, at: typeof spot === 'string' ? w.spots[spot]! : spot }) as State & { ride: Wheel }
 
@@ -24,14 +24,15 @@ it('takes the snow off again with the cheese as large as it was, also for whoeve
 })
 
 it('lets nobody in under the snow at the ends of the roof of ice', () => {
-  const top = snowOver((x, z) => w.solid.under(x, 400, z)?.y ?? 0)
+  // (What one stands on there has the snow on it already: asked for the snow over that, he was under it where he rode on top.)
+  const over = (x: number, y: number, z: number): number => (w.solid.under(x, 400, z)?.y ?? y) - y
   for (const at of [20, 24, 68, 72]) for (const turn of [0.6, 1, 1.5]) for (const back of [0, Math.PI]) {
     const { x, z, way } = PATH.at(at), s = begins({ at: [x, w.solid.under(x, 107, z)!.y, z], yaw: Math.atan2(-way[1], way[0]) + back + (back ? -turn : turn) })
     let under = 0
     for (let i = 0; i < 60 * 8; i++) {
       step(w, s, { drive: 1 })
       const [px, py, pz] = s.ride.at, p = PATH.near(px, pz)
-      if (p.aside < -9.5 && top(px, pz) - py > 2) under++
+      if (p.aside < -9.5 && over(px, py, pz) > 2) under++
     }
     expect(under, `${at} m along, turned by ${turn}`).toBeLessThan(40)
   }
