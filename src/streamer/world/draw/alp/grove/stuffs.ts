@@ -50,8 +50,8 @@ vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float p
   float green=smoothstep(.36,.62,moss+(g.b-.45)*.55-(t.b-.4)*.3+(mid.r-.5)*.35);
   vec2 slope=mix((t.rg*2.-1.)*1.5,(g.rg*2.-1.)*1.2,green)*fine;
   vec3 m=carved(n,P,p,slope);
-  float sun=sunbeam(P,n);
-  vec4 r=about(P,n);
+  float sun=sunHere;
+  vec4 r=roundHere;
   float hole=mix(1.,smoothstep(0.,.4,t.b)*.75+.25,fine);
   vec3 lit=painted(lin(c),m,sun,vec4(r.rgb*hole,r.a*hole),.05);
   // What is smooth of it takes a little of the sky, seen from the side.
@@ -69,8 +69,8 @@ vec3 flesh(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
   vec3 c=lin(paint)*(.86+.28*q.g);
   // The red is thinner here and there, and orange shows.
   c=mix(c,c*vec3(1.05,2.6,1.4),red*smoothstep(.45,.75,q.r)*.6);
-  float sun=sunbeam(P,n), l=dot(n,key), e=1.-max(dot(n,-way),0.);
-  vec4 r=about(P,n);
+  float sun=sunHere, l=dot(n,key), e=1.-max(dot(n,-way),0.);
+  vec4 r=roundHere;
   vec3 lit=glow*sun*(c*mix(max(l,0.),.5+.5*l,.35)+c*vec3(1.,.55,.35)*.16*max(.4-l,0.));
   lit+=c*(dome(n)*r.a+r.rgb*1.2);
   float wet=mix(.35,1.,red);
@@ -81,9 +81,9 @@ vec3 flesh(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
 /** The leaves under its cap: the sun that falls on the cap from above comes through it, red and gold, most of all near the rim. */
 vec3 gilled(vec3 P, vec3 n, vec3 paint, vec3 way){
   if(dot(n,way)>0.) n=-n;
-  float rim=paint.b, sun=sunbeam(P+vec3(key.x,max(key.y,.3),key.z)*2.6,vec3(0.,1.,0.)), into=max(dot(way,key),0.);
+  float rim=paint.b, sun=sunHere, into=max(dot(way,key),0.);
   vec3 c=lin(vec3(paint.rg,paint.g*.82));
-  vec4 r=about(P,vec3(n.x,-.5,n.z));
+  vec4 r=roundHere;
   vec3 through=mix(vec3(.55,.17,.05),vec3(1.,.52,.22),rim*rim)*(.10+.42*rim*rim*rim)*(.8+1.6*into*into);
   return c*(glow*sun*through+dome(vec3(n.x,-.4,n.z))*r.a*1.2+r.rgb*2.2+(glow*sun*.05+shade*.03)*vec3(.9,1.,.6));
 }
@@ -98,7 +98,7 @@ vec3 rotten(vec3 P, vec3 n, vec2 p, float day, vec3 way, float px){
   vec3 c=mix(vec3(.235,.135,.085),vec3(.50,.31,.18),smoothstep(.25,.8,t.b+.4*(big.g-.5)));
   c*=mix(1.,.25,crack*fine)*(.75+.5*mid.b);
   vec3 m=carved(n,P,p,vec2((t.g*2.-1.)*.4,(t.r*2.-1.)*.8)*fine+(step(f.yx,f.xy))*sign(fract(cell)-.5)*crack*.5*fine);
-  float sun=sunbeam(P,n), green=smoothstep(.5,.75,day*.55+.35*(g.b-.4)+(big.r-.5)*.6);
+  float sun=sunHere, green=smoothstep(.5,.75,day*.55+.35*(g.b-.4)+(big.r-.5)*.6);
   day*=.62;
   vec4 r=vec4(shade*vec3(.12,.15,.11)*day+glow*vec3(.035,.026,.012)*day,.42*day);
   vec3 lit=softlit(lin(c),m,way,sun,r,.12);
@@ -132,8 +132,8 @@ vec3 ringed(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
   c*=mix(.18,1.,crack);
   c*=(1.-smoothstep(.985,1.03,k))*.35+.65;
   n=normalize(n+vec3(cut-.5,late*.4-.1,grain-.5)*.12*show);
-  float sun=sunbeam(P,n);
-  vec4 r_=about(P,n);
+  float sun=sunHere;
+  vec4 r_=roundHere;
   return softlit(lin(c),n,way,sun,r_,.22)+glow*sun*.10*pow(max(dot(n,halfway(way)),0.),18.);
 }
 /** Wood along its grain: honey where it is new, silver where it has been out for years. \`p\`: metres along it and across. */
@@ -146,8 +146,8 @@ vec3 splits(vec3 P, vec3 n, vec2 p, vec3 paint, float own_, vec3 way, float px){
   c=mix(c,c*vec3(.62,.5,.42),smoothstep(.62,.9,1.-t.b)*.7*fine);
   c*=.88+.24*blots(P.xz/3.7+P.y*.2).g;
   n=carved(n,P,q,(t.rg*2.-1.)*vec2(.8,0.)*fine);
-  float sun=sunbeam(P,n);
-  vec4 r=about(P,n);
+  float sun=sunHere;
+  vec4 r=roundHere;
   return softlit(lin(c),n,way,sun,r,.12)+glow*sun*.16*pow(max(dot(n,halfway(way)),0.),20.);
 }
 /** Sawdust: crumbs, each with a bright side, and light goes a finger deep into the heap. */
@@ -160,8 +160,8 @@ vec3 sawdust(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
   vec3 c=paint*(.82+.26*big.g+.16*(b.g-.5));
   c=mix(c,mix(c*.62,c*1.22,h),crumb*fine*.75);
   n=normalize(n+fine*vec3(a.r-.5+(h-.5)*crumb,0.,a.b-.5+(fract(h*13.)-.5)*crumb)*1.1);
-  float sun=sunbeam(P,n);
-  vec4 r=about(P,n);
+  float sun=sunHere;
+  vec4 r=roundHere;
   return softlit(lin(c),n,way,sun,r,.55);
 }
 /** Needles on a heap, seen from three sides at once: where it is steep they hang down it. */
@@ -173,14 +173,14 @@ vec3 piled(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
   c=mix(c,vec3(.68,.55,.37),step(.8,t.a)*.8);
   c*=paint*2.7*mix(.9,mix(.2,1.2,smoothstep(.05,.8,t.b)),fine);
   n=normalize(n+fine*1.1*vec3(t.r*2.-1.,.25*(t.b-.5),t.g*2.-1.));
-  float sun=sunbeam(P,n);
-  vec4 r=about(P,n);
+  float sun=sunHere;
+  vec4 r=roundHere;
   return softlit(lin(c),n,way,sun,r,.3);
 }
 /** A drop of resin: the sun is in it. */
 vec3 amber(vec3 P, vec3 n, vec3 paint, vec3 way){
-  float e=1.-max(dot(n,-way),0.), sun=sunbeam(P+n*.1,vec3(0.,1.,0.));
-  vec4 r=about(P,n);
+  float e=1.-max(dot(n,-way),0.), sun=sunHere;
+  vec4 r=roundHere;
   vec3 c=lin(paint), in_=refract(way,n,.66);
   float through=pow(max(dot(in_,key),0.),2.), low_=max(dot(n,-key),0.);
   vec3 deep=c*mix(vec3(1.),c,.35);
@@ -207,7 +207,7 @@ bool wooden(out vec4 color){
   else if(S==${ALP.duff}.) lit=piled(P,n,C,way,px);
   else {
     if(dot(n,way)>0.) n=-n;
-    lit=softlit(lin(C),n,way,sunbeam(P,vec3(0.,1.,0.)),about(P,vec3(0.,1.,0.)),.9);
+    lit=softlit(lin(C),n,way,sunHere,roundHere,.9);
   }
   color=vec4(packed(hazy(lit*besideHisFeet(P,1.)*underHim(P)+lamplight(vec3(.12,.1,.07),P,N),far,way,P.y)),SOLID);
   return true;

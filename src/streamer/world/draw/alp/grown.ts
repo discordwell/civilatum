@@ -271,9 +271,8 @@ void grown(){
   vec3 l=lin(c);
   // It is lit from the side the sun is on, and that is where one has to ask for shade.
   float face=dot(n,key);
-  // And so does the shade: asked for by the wrinkles, a leaf had thrown a shadow on itself wherever it was not flat.
-  float sun=sunbeam(P+key*.09,lies0<0.?-n0:n0);
-  vec4 r=about(P,n);
+  float sun=sunHere;
+  vec4 r=roundHere;
   float open_=r.a*dark, into=max(dot(way,key),0.), i2=into*into, e=1.-max(dot(-way,n),0.);
   vec3 lit;
   if(drop_){

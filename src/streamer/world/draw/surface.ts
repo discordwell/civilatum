@@ -256,6 +256,15 @@ vec3 legible(vec3 lit, vec3 c, float paint, bool chalk){
   return lit*pow(1.+k*k*k*k,.25);
 }
 void main(){
+#if AS_ALP
+  // Asked where the thing itself is, and not where each of its fibres looks: those lay in shadows of their own, as dark flecks. What is thin, a leaf or a petal, has its other side not in its own shadow; and a hat lets the
+  // sun that falls on it through to what hangs under it.
+  vec3 by_=N/max(length(N),.00001);
+  bool thin_=S==${ALP.grown}.||S==${ALP.leaf}.||S==${ALP.petal}.;
+  bool under_=S==${ALP.gill}.;
+  sunHere=sunbeam(under_?P+vec3(key.x,max(key.y,.3),key.z)*2.6:thin_?P+key*.12:P,under_?vec3(0.,1.,0.):thin_&&dot(by_,key)<0.?-by_:by_);
+  roundHere=about(P,by_);
+#endif
 #if AS_ALP && !defined(HERO) && !defined(LIVE)
   if(S==${ALP.grown}.){ grown(); return; }
 #endif
@@ -629,15 +638,12 @@ void main(){
   }
 #endif
 #if AS_ALP
-  // A leaf and a petal are thin: what lies on the other side of them does not stand in their own shadow.
-  bool thin_=alp_==A_LEAF||alp_==A_PETAL;
-  // Asked where the thing itself is, and not where each of its fibres looks: those lay in shadows of their own, as dark flecks.
-  vec3 plain_=alp_>0?N/max(length(N),.00001):n;
-  float sun=storm?1.:sunbeam(thin_?at+key*.14:at,thin_&&dot(plain_,key)<0.?-plain_:plain_);
+  float sun=storm?1.:sunHere;
+  vec4 r=storm?vec4(shade*.2,1.):roundHere;
 #else
   float sun=storm?1.:sunbeam(at,stud.y<1.||stud.z<1.?vec3(0.,1.,0.):n)*stud.y;
-#endif
   vec4 r=storm?vec4(shade*.2,1.):about(P,n);
+#endif
   r.a*=stud.z;
 #if AS_ALP
   sun*=beamA;
