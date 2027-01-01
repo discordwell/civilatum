@@ -2,7 +2,7 @@ import { clamp } from '../../../../deadwatch/ending/mesh'
 import { rise } from '../../../land/noise'
 import { DT } from '../../../ride/tuning'
 import type { Eye, Site, State, V3, Wheel } from '../../../types'
-import { BARREL, DECK, ROOF, roofAt, WEDGE } from './plan'
+import { BALCONY, BARREL, DECK, HOIST, ROOF, roofAt, WEDGE } from './plan'
 import { RAIL } from './run'
 
 // From where one looks at it, where his own eye would see less: over the head of the wedge the roof lies there like a hill, down the run one flies behind him, and in the wood the eye keeps close.
@@ -47,7 +47,33 @@ function chase(site: Site): void {
     },
   })
 }
+/** On the balcony the eye stays on the balcony, behind him and never in the wall or under the boards: left to itself it had stood outside and looked at him through them. */
+function along(site: Site): void {
+  site.lens({
+    id: 'hut.along', at: [0, BALCONY.y + 4, 52.6], half: [BALCONY.x + 0.2, 4.6, 5], blend: 0.7,
+    eye(s, _shape, own): Eye | null {
+      const r = s.ride, [x, y, z] = r.at
+      if (r.kind !== 'wheel' || s.rail || s.held || y > BALCONY.y + 3) return null
+      const c = Math.cos(r.yaw), n = Math.sin(r.yaw), ex = clamp(x - c * 6.3, -40, 39.6), ez = clamp(z + n * 4.6, 49.9, 55.9), near = Math.hypot(ex - x, ez - z)
+      return { ...own, at: [ex, y + 2.5 + Math.max(0, 4.8 - near) * 1.25, ez], aim: [x + c * 3.2, y + 1.9, z - n * 2], wide: 1.06 }
+    },
+  })
+}
+/** Up with the tray, from the west: behind him the sun and the clouds, and beside him the house goes by. From the south the washing of the yard had hung before him. */
+function rides(site: Site): void {
+  site.lens({
+    id: 'hut.rides', at: [HOIST.x, 47, HOIST.z], half: [7, 28, 6], blend: 0.9,
+    eye(s, shape, own): Eye | null {
+      const on = s.rail
+      if (!on || !on.id.startsWith('hut.hoist') || s.ride.at[2] < HOIST.z - 2.4) return null
+      const [x, y, z] = s.ride.at, far = shape < 1 ? 12 : 9.2
+      return { ...own, at: [x - far, y + 2.7, z + 2.2], aim: [x + 0.6, y + 2.1, z - 0.2], wide: 0.86, both: true }
+    },
+  })
+}
 export function lenses(site: Site): void {
   postcard(site)
   chase(site)
+  along(site)
+  rides(site)
 }

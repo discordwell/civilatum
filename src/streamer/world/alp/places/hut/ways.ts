@@ -25,15 +25,25 @@ export function ways(site: Site): void {
   site.actor<Me>({
     id: 'hut.house', at: [0, 80, 0], wakes: 200, seen: 120,
     begin: () => ({ up: -999, course: 0, been: false }),
-    step(me, s) {
+    step(me, s, w) {
       const r = s.ride, [x, y, z] = r.at
       if (r.kind !== 'wheel') return
-      if (onHouse(r.at) && !r.air) me.up = s.tick
+      if (onHouse(r.at) && !r.air && !s.fall) me.up = s.tick
       // Off the roof, off the ridge, off the balcony: wherever he comes down now, it is soft.
       if (r.air > 3 && s.tick - me.up < 240 && !s.rail && !s.fall) r.soft = true
-      const onShingles = !r.air && Math.abs(x) < 52 && Math.abs(x) > 1.4 && Math.abs(y - roofAt(x) - ROOF.lies) < 0.5 && z > ROOF.north && z < ROOF.south
+      // Who has slipped off, or hung by his paws and let go, catches up with his cheese in the air.
+      const f = s.fall
+      if (f && s.tick - me.up < 900 && s.tick - f.tick > 30 && s.tick < f.still && !f.hit && f.him.v[1] < -5) {
+        const [hx, hy, hz] = f.him.at, ground = w.solid.under(hx, hy, hz)
+        if (ground && hy - ground.y > 6) {
+          s.fall = null
+          Object.assign(r, { at: [hx, hy - 1, hz], yaw: f.from.yaw, v: Math.min(4, Math.hypot(f.him.v[0], f.him.v[2])), side: 0, vy: f.him.v[1], lean: 0, leanV: 0, air: 20, soft: true, carried: null, wait: null, crouch: 0, help: 60, trouble: 0, up: [0, 1, 0] })
+          say(s, 'up', 2, r.at, 1)
+        }
+      }
+      const onShingles = !r.air && Math.abs(x) < 52 && Math.abs(x) > 0.75 && Math.abs(y - roofAt(x) - ROOF.lies) < 0.5 && z > ROOF.north && z < ROOF.south
       // Whoever pushes against something up there and gets nowhere is turned to where it goes down: into the gutter on one side, into the chips on the other.
-      if (onShingles && r.stuck > 40 && s.input.drive > 0) r.yaw += clamp(wrap((x > 0 ? 0 : Math.PI) - r.yaw), -0.045, 0.045)
+      if (onShingles && r.stuck > 40 && s.input.drive) r.yaw += clamp(wrap((x > 0 ? 0 : Math.PI) + (s.input.drive < 0 ? Math.PI : 0) - r.yaw), -0.045, 0.045)
       const row = Math.floor(Math.abs(x) / 1.6) * 31 + Math.floor(z / 2.4)
       if (onShingles && row !== me.course && Math.abs(r.v) > 1.5) { me.course = row; say(s, 'knock', 1, r.at, 0.25 + 0.03 * Math.abs(r.v), dice(row) > 0.6 ? 'plank' : 'can') }
     },

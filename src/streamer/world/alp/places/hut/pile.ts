@@ -125,7 +125,7 @@ function* lanes(site: Site): Generator<void, void, void> {
   }, { solid: 'only', floor: 'wood' })
   site.draw((s) => {
     const { inner, wall: w, north, south, foot, top, x } = PILE
-    for (const [q, n] of [[inner + 0.1, 1], [x, -1]] as const) s.quad([q, foot - 1, north], [q, foot - 1, south], [q, top, south], [q, top, north], [n, 0, 0], GREY, ALP.beam)
+    for (const [q, n] of [[inner + 0.1, 1], [inner - 0.5, 1], [x, -1]] as const) s.quad([q, foot - 1, north], [q, foot - 1, south], [q, top, south], [q, top, north], [n, 0, 0], GREY, ALP.beam)
     for (const [z, k] of [[north + 1.9, 1], [north, -1]] as const) s.quad([x, foot - 1, z], [w, foot - 1, z], [w, top, z], [x, top, z], [0, 0, k], GREY, ALP.beam)
     // Its southern end, with both holes left open.
     for (const [z, k] of [[south - 0.6, 1], [south - 2.4, -1]] as const) for (const [x0, x1, y0, y1] of [[x, inner, foot - 1, top], [inner, w, 31, 45.4], [inner, w, 53, top], [out + half + 0.6, w, 45.4, 53]] as const) s.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [0, 0, k], GREY, ALP.beam)
@@ -137,7 +137,7 @@ const NEST: V3 = [-45.5, LANES.nest, PILE.north + 4.6]
 const TURN = 'hut.turn'
 const turnRail: Rail = { id: TURN, kind: 'slide', reach: 1.5, speed: 0.6, push: 3.6, both: true, floor: 'wood', points: [[LANES.wall, laneUp(-1.2) + 0.02, -1.2], [LANES.wall, LANES.nest + 0.02, -3.4], [-44.3, LANES.nest + 0.02, -5.2], [-45.55, LANES.nest + 0.02, -6.1], [-46.8, LANES.nest + 0.02, -5.2], [LANES.out, LANES.nest + 0.02, -3.4], [LANES.out, laneOn(-1.2) + 0.02, -1.2]] }
 const IN: readonly V3[] = [[-53, 22.45, 47.9], [-49.4, 22.55, 48.3], [-46.6, 22.65, 48.3], [-44.6, 22.75, 47], [LANES.wall, laneUp(44.6) + 0.02, 44.6], [LANES.wall, laneUp(42) + 0.02, 42]]
-const corner: Rail = { id: 'hut.in', kind: 'slide', reach: 1.7, speed: 0.6, push: 4.4, floor: 'dirt', points: IN }
+const corner: Rail = { id: 'hut.in', kind: 'slide', reach: 1.7, speed: 0.6, push: 4.4, both: true, floor: 'dirt', points: IN }
 /** So that nobody sees it from outside: he is in there. */
 const inside = ([x, , z]: V3): boolean => x < PILE.wall + 0.3 && x > PILE.x && z > PILE.north && z < PILE.south + 1
 interface Me { since: number; been: boolean }
@@ -154,6 +154,14 @@ function life(site: Site): void {
       const on = inside(s.ride.at) && s.ride.at[1] < 60 && s.ride.at[1] > PILE.foot - 2
       if (!on) me.since = 0
       else me.since ||= s.tick
+      // Whoever tips over the outer edge up there is between the logs, where nobody gets out by himself: he comes back onto the way, as if he had held on.
+      const r = s.ride, [hx, hy, hz] = s.fall?.him.at ?? r.at
+      if (r.kind === 'wheel' && hx < PILE.inner - 0.15 && hx > PILE.x + 0.3 && hz > PILE.north + 1.5 && hz < PILE.south - 2.4 && hy < PILE.top && hy > PILE.foot - 2) {
+        const z = clamp(hz, LANES.turn + 2, LANES.from - 4), up = hy > laneUp(z) + 3.5 || s.fall !== null && s.fall.from.at[1] > laneUp(z) + 3.5
+        s.fall = s.rail = null
+        Object.assign(r, { at: [up ? LANES.out : LANES.wall, (up ? laneOn(z) : laneUp(z)) + 0.4, z], yaw: up ? -Math.PI / 2 : Math.PI / 2, v: 0, side: 0, vy: 0, lean: 0, leanV: 0, air: 0, trouble: 0, help: 70, up: [0, 1, 0] })
+        say(s, 'land', 1, r.at, 0.4)
+      }
       if (s.rail?.id === TURN && s.input.drive < 0) {
         // Whoever wants to stay stays.
         s.rail.v += (0 - s.rail.v) * 0.2
@@ -163,7 +171,8 @@ function life(site: Site): void {
     },
     // Where it comes in it lies on the logs before him; and on his bed there is always some.
     lights(me, s) {
-      if (!me.since) return []
+      // From outside the hole is not black: on the first steps in there it is light.
+      if (!me.since) return Math.hypot(s.ride.at[0] + 46, s.ride.at[2] - 47) < 46 && s.ride.at[1] < 30 ? [{ at: [LANES.wall, laneUp(41.5), 41.8], r: 2.7, high: 8, hue: [2.1 - 1.4 * (s.night ?? 0), 1.7 - 1.2 * (s.night ?? 0), 1.1 - 0.7 * (s.night ?? 0)], air: 0.3 }] : []
       const k = 1 - 0.88 * (s.night ?? 0), [, y, z] = s.ride.at
       const near = HOLES.map(([hz, hy, r], i) => ({ i, hz, hy, r, far: Math.hypot(hz - z, (hy - 2 - y) * 1.5) })).filter((h) => h.far < 20).sort((a, b) => a.far - b.far).slice(0, 3)
       return [...near.map(({ hz, hy, r, far }): Cone => { const up = Math.abs(hy - laneOn(hz)) < 4 || hy > 47, b = k * 1.5 * (1 - rise(12, 20, far)); return { at: [up ? LANES.out + 0.5 : LANES.wall - 0.4, up ? laneOn(hz) : laneUp(hz), hz - 0.9], r: r * 1.5, high: 9, hue: [b * 1.2, b * 1.02, b * 0.78], air: 0 } }),

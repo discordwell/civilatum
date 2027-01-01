@@ -92,7 +92,7 @@ function* boards(site: Site): Generator<void, void, void> {
     for (const [z, k] of [[front - thick, -1], [front + thick, 1]] as const) s.quad([-W - 0.4, Y - 1, z], [W + 0.4, Y - 1, z], [W + 0.4, TOP - 0.4, z], [-W - 0.4, TOP - 0.4, z], [0, 0, k], GREY, ALP.board)
     for (const k of [1, -1]) s.quad([W - k * thick, Y - 1, front - 2.4], [W - k * thick, Y - 1, front], [W - k * thick, TOP - 0.4, front], [W - k * thick, TOP - 0.4, front - 2.4], [-k, 0, 0], GREY, ALP.board)
     s.quad([-W - 0.6, TOP, front - 1.02], [W + 0.6, TOP, front - 1.02], [W + 0.6, TOP, front + 1.02], [-W - 0.6, TOP, front + 1.02], [0, 1, 0], GREY, ALP.board)
-  }, { solid: 'only', floor: 'wood', airy: true })
+  }, { solid: 'only', floor: 'wood' })
 }
 /** Somebody has leant a long plank there to dry. */
 function leaning(site: Site): void {
@@ -127,6 +127,8 @@ function round(s: Sink, f: Frame, r: number, seed: number): void {
 function umbel(s: Sink, o: V3, r: number, seed: number, plain = false): void {
   // From far away it is a ball that is not quite one, light above and dark below.
   if (plain) return stone(s, turned([o[0], o[1] + r * 0.12, o[2]], seed), [r * 1.02, r * 0.86, r * 1.02], (i, j) => each(paler(RED, 0.75 + 0.5 * dice(seed + i * 7 + j * 3)), i * 9 + j + seed, 0.2), seed, { stuff: ALP.petal, fine: 7, flat: 0 })
+  // Between the stars one sees more of them, and not the sky.
+  stone(s, turned(o, seed), [r * 0.78, r * 0.7, r * 0.78], paler(RED, 0.62), seed, { stuff: ALP.petal, fine: 7, flat: 0 })
   const n = 17
   for (let i = 0; i < n; i++) {
     const y = 1 - (i + 0.5) * (1.45 / n), a = i * 2.39996 + seed, q = Math.sqrt(Math.max(0, 1 - y * y)), out: V3 = [Math.cos(a) * q, y, Math.sin(a) * q], c = each(RED, seed * 7 + i, 0.2), p = add(o, out, r * (0.82 + 0.2 * dice(seed + i)))

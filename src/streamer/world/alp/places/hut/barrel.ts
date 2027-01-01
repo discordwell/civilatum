@@ -4,7 +4,7 @@ import { mix, rise } from '../../../land/noise'
 import { throwHim } from '../../../ride/fling'
 import { say } from '../../../ride/moments'
 import { DT } from '../../../ride/tuning'
-import { STUFF, type Site, type State } from '../../../types'
+import type { Site, State } from '../../../types'
 import { ALP } from '../../stuff'
 import { BARREL, HOIST } from './plan'
 import { cap, each, GREY, HONEY, MOSS, moss, once, paler, place, ROCK, SILVER, skin, stone, WARM } from './timber'
@@ -87,10 +87,10 @@ const goes = clamp(1 - me.leaf / 90), up = r.up, fore = s.held === ID ? -0.12 : 
     },
   })
 }
-const WATER: RGB = [0.16, 0.2, 0.14]
+const WATER: RGB = [0.2, 0.27, 0.22]
 function water(sink: Sink, me: Me, s: State): void {
   const y = level(me, s), rows: V3[][] = [0, 0.22, 0.45, 0.68, 0.86, 1].map((u) => Array.from({ length: 22 }, (_, j): V3 => { const a = (j / 22) * Math.PI * 2, r = u * (BARREL.r - 0.35); return [BARREL.x + Math.cos(a) * r, Math.max(y + wave(me, s, r, a), BARREL.foot + 3), BARREL.z + Math.sin(a) * r] }))
-  skin(sink, rows, WATER, STUFF.gloss)
+  skin(sink, rows, WATER, ALP.dew)
   for (let i = 0; i < 4; i++) {
     const a = i * 2.2 + s.tick * 0.0016 * (i % 2 ? 1 : -0.7), r = 1.6 + 0.8 * i
     if (i === 0 && me.leaf) continue
