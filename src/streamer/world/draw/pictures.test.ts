@@ -69,10 +69,10 @@ it.each(['trash', '1985', 'card', 'toy', 'sunset', 'storm', 'grey', 'alp'])('no 
     expect(read.length, read.join(' ')).toBeLessThanOrEqual(16)
   }
 })
-// Most families of stuffs are drawn without asking whether a point of them is there, and the card paints only what is in front (alp/families.ts). One `discard` in reach of such a program and it paints the whole hut behind its
+// The families of stuffs are drawn without asking whether a point of them is there, and the card paints only what is in front (alp/families.ts). One `discard` in reach of such a program and it paints the whole hut behind its
 // front wall too. What leaves points out in time, for the mixing of pictures, had come into it by way of the garden's leaves, and nobody would have seen it (2027-01-01).
-it('no family of stuffs ever leaves out a point', () => {
-  const firm = written('alp').map((p) => p.find((s) => s.type === LOWER)!.src).filter((src) => /#define OF [1-9]/.test(src))
+it('no family of stuffs leaves out a point', () => {
+  const firm = written('alp').map((p) => p.find((s) => s.type === LOWER)!.src).flatMap((src) => { const of = Number(/#define OF (\d+)/.exec(src)?.[1] ?? 0); return of ? [src] : [] })
   expect(firm.length).toBe(FAMILIES.length)
   for (const src of firm) expect([...reached(kept(src))].filter(([, body]) => /\bdiscard\b/.test(body)).map(([name]) => name)).toEqual([])
 })

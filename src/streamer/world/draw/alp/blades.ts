@@ -152,14 +152,14 @@ void main(){
 #else
   float through=stemmy(P+key*.12,flecks(at,through_(P.xz,high,b2))), sun=through*sunbeam(P+vec3(0.,.1,0.),vec3(0.,1.,0.)), open_=mix(.38,1.,smoothstep(0.,.75,up))*mix(.5,1.,(1.-smoothstep(.8,2.5,g.x)));
 #endif
-  // Fresh or parched, blue or yellow in its green, straw of last year.
+  // Fresh or parched, blue or yellow in its green, straw of last year. All of it close together: what is bright in a picture is he, and a flower (the art director, 2027-01-01).
   float dry=(1.-smoothstep(.2,.62,g.z))*.5+(big.r-.5)*.7, own=fract(k.z*7.3+r.x*3.1);
 #ifdef HIGH
-  vec3 c=mix(vec3(.27,.42,.13),vec3(.45,.56,.17),clamp(own*.8+dry*.5,0.,1.));
-  c=mix(c,vec3(.24,.41,.21),step(.8,fract(own*5.7))*.75);
+  vec3 c=mix(vec3(.3,.44,.14),vec3(.41,.525,.17),clamp(own*.8+dry*.5,0.,1.));
+  c=mix(c,vec3(.27,.425,.18),step(.8,fract(own*5.7))*.6);
   float straw=step(.95-.1*clamp(dry,0.,1.),fract(own*11.3+k.x));
 #else
-  vec3 c=mix(vec3(.25,.42,.12),vec3(.43,.55,.17),clamp(own*.7+dry*.6,0.,1.));
+  vec3 c=mix(vec3(.285,.435,.135),vec3(.395,.515,.165),clamp(own*.7+dry*.6,0.,1.));
   float straw=step(.93-.12*clamp(dry,0.,1.),fract(own*11.3+k.x));
 #endif
   c=mix(c,vec3(.72,.6,.36),straw*.85);
