@@ -59,6 +59,8 @@ const ROWS: Readonly<Record<AlpStuff, Row>> = {
   resin: ['patina', 1, 'grit', 1, 'round', 0, 0, [1.6, 160, 0, 0.7]],
   tuft: ['fibre', 1, 'fibre', 0.4, 'along', 0.5, 0.3, [0.05, 9, 0.6, 1]],
   duff: ['straw', 0.8, 'fibre', 0.6, 'round', 1, 0.8, [0.03, 8, 0.3, 0.2]],
+  lime: ['rock', 1.3, 'grit', 1, 'round', 0.3, 0.6, [0.03, 8, 0.12, 0]],
+  crust: ['patina', 0.8, 'grit', 0.7, 'round', 1, 0.9, [0.06, 10, 0.3, 0.14]],
 }
 // (`grown` has a number far off the others and is in no table: it is painted before anybody asks for one.)
 const HERE = Object.values(ALP).filter((n) => n !== ALP.grown), FIRST = Math.min(...HERE), NAMES = Object.keys(ALP) as AlpStuff[], COUNT = Math.max(...HERE) - FIRST + 1
@@ -333,6 +335,23 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     col=mix(col,mix(vec3(.19,.22,.076),vec3(.46,.5,.22),clamp(f.b*.9+.4*(t.b-.4),0.,1.)),moss_*.83);
     how.z=mix(how.z,.7,moss_); how.w=.5*moss_;
     c=col;
+  }else if(MAY_STONE&&k==A_LIME){
+    // One sees the brush; and where a coat has come off an older one, which is yellower, and in the end the stone.
+    vec4 b=alps(T_FIBRE,q.yx,qx.yx,qy.yx,2.6);
+    float lift=.62*t.b+.5*(mid.r-.5)+.42*(big.g-.5)+.16*fine, old_=smoothstep(.485,.505,lift), off_=smoothstep(.545,.565,lift), rim=(old_*(1.-old_)+off_*(1.-off_))*4.;
+    vec3 col=c*(.96+.3*(b.b-.5)+.24*fine+.2*(mid.g-.5));
+    col=mix(col,c*vec3(.93,.86,.72)*(.9+.3*fine+.2*(b.b-.5)),old_);
+    col=mix(col,c*vec3(.74,.7,.64)*mix(.66,1.36,t.b)*(1.+.9*fine),off_);
+    n=tilted(n,leans(b,T_FIBRE).yx*.4*(1.-off_)+leans(t,ta)*.7*off_,qx,qy,px,py);
+    open_*=mix(.6,1.,smoothstep(.1,.5,t.a))*(1.-.35*rim*near_);
+    c=col;
+  }else if(MAY_STONE&&k==A_CRUST){
+    vec4 l=alps(T_LICHEN,q*1.9+stretch,qx*1.9,qy*1.9,1.);
+    vec3 col=c*(.7+.56*t.b)*(1.+1.1*fine);
+    col=mix(col,col*vec3(.7,.58,.47),smoothstep(.52,.9,(1.-t.b)*.75+.5*(mid.r-.5)+.12));
+    col=mix(col,vec3(bright(col))*.55+vec3(.3,.29,.255),.62*smoothstep(.42,.74,l.b*.62+.45*(mid.g-.5)+.16));
+    open_*=mix(.5,1.,smoothstep(.2,.62,t.a));
+    c=col;
   }else if(stone_){
     vec3 col=c, who=id;
     float d=t.b;
@@ -392,19 +411,21 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   }else if(MAY_OTHER&&(k==A_BRASS||k==A_IRON||k==A_TIN)){
     // Dull where nobody touches it, bright where hands and ropes go: on what stands out.
     float round_=clamp(length(fwidth(N0))/max(length(px)+length(py),1e-5)*.25,0.,1.);
-    float worn=smoothstep(k==A_BRASS?.2:.36,k==A_BRASS?.95:.72,t.b*.7+.34*round_+.16*up_+.2*(mid.r-.5)+.05);
+    // (Of brass and copper most is rubbed a little, and all of it more or less evenly: in patches it is camouflage.)
+    float worn=k==A_BRASS?smoothstep(.2,.95,.44+.34*(t.b-.5)+.4*round_+.16*up_+.2*(mid.r-.5)):smoothstep(.36,.72,t.b*.7+.34*round_+.16*up_+.2*(mid.r-.5)+.05);
     if(k==A_BRASS){
-      vec3 dull=c*vec3(.5,.41,.31)*(.8+.5*t.b), hot=c*vec3(1.12,1.,.72);
+      vec3 dull=c*vec3(.58,.48,.35)*(.82+.44*t.b), hot=c*vec3(1.12,1.,.72);
       vec3 col=mix(dull,hot,worn);
       float green2=smoothstep(.55,.85,(1.-t.b)*.8+.3*(1.-t.a)+.35*damp+.25*(mid.g-.5))*(1.-worn);
-      green2*=smoothstep(.4,1.,damp+.6*(1.-up_)*(1.-t.a));
+      // (Copper is a dairy's kettle: somebody scours it every day.)
+      green2*=smoothstep(.4,1.,damp+.6*(1.-up_)*(1.-t.a))*step(c.r,1.7*c.g);
       col=mix(col,vec3(.3,.44,.36),green2*.4);
       gleam=mix(c*vec3(.8,.66,.42),vec3(1.5,1.12,.52)*(.6+.55*bright_),worn)*(1.-.75*green2);
       how.xy=mix(vec2(.6,20.),vec2(1.35,74.),worn)*(1.-.5*green2);
       c=col*mix(.8,.5,worn);
     }else if(k==A_IRON){
       float rust=smoothstep(.42,.72,(1.-t.b)*.72+.4*(mid.g-.5)+.2*(1.-t.a)+.12*north+.12);
-      c=mix(c*(.8+.5*fine),mix(vec3(.3,.13,.055),vec3(.5,.25,.1),clamp(f.b+.3*(mid.r-.5),0.,1.)),rust*.86);
+      c=mix(c*(.8+.5*fine),mix(vec3(.25,.15,.085),vec3(.44,.27,.14),clamp(f.b+.3*(mid.r-.5),0.,1.)),rust*.86);
       gleam=vec3(.72,.7,.68)*(1.-.9*rust);
       how.xy=mix(vec2(.62,26.),vec2(.06,8.),rust)*(.7+.6*worn);
     }else{
