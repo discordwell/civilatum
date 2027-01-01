@@ -6,13 +6,15 @@ import { WIND } from '../wind'
 import { BLOTS } from '../marks'
 import { MOVED, SHADES, SOWN } from './glsl'
 
+/** The nearest distance at which a plant changes its net, as a part of the farthest (`handed`). */
+export const HANDS = 0.84
 /** What a vertex of the meadow needs before it knows what it is: where in the picture's rings it stands, and on what. */
 export const PLACED = `
 ${AIR}
 uniform mat4 vp;
 uniform vec2 corner;
 uniform int across;
-uniform vec4 ring;    // metres apart, from, to; a number of its own for each ring
+uniform vec4 ring;    // metres apart, from, to; of blades a number of its own for each ring, of plants whether it is their last net
 uniform highp sampler2D heights;
 uniform sampler2D bed;
 uniform highp sampler2D cover;
@@ -30,6 +32,15 @@ float ringed(float d, float own){
   float in_=ring.y<=0.?1.:smoothstep(ring.y*(.84+.3*own)-.02,ring.y*(.94+.3*own),d);
   return in_*(1.-smoothstep(ring.z*(.62+.3*own),ring.z*(.74+.3*own),d));
 }
+/**
+ * A plant has three nets, and one takes over from the other at a distance of the plant's own, whole and at once: they stand in the same place petal by petal. (As a ring of blades does it, which lies over the next one, a flower had sunk into the ground for a metre and come up again: 2027-01-01.) The last one shrinks away. \`ring.w\`: 1 for
+ * that. Which plants have to be there for it, meadow.ts \`plants\` says with the same number.
+ */
+float handed(float d, float own){
+  float k=mix(${HANDS},1.,own);
+  if(d<ring.y*k) return 0.;
+  return ring.w<.5?step(d,ring.z*k):1.-smoothstep(ring.z*(.62+.3*own),ring.z*(.74+.3*own),d);
+}
 float ground(vec2 p){
   vec2 g=clamp((p+lay.x)/lay.y,vec2(0.),vec2(lay.z-1.001)), u=fract(g);
   ivec2 i=ivec2(g);
@@ -41,6 +52,15 @@ float room(vec2 p, float y){
   if(max(abs(v.x-.5),abs(v.y-.5))>.49) return 99.;
   vec2 w=vec2(.16,-.1)/covered.z;
   return min(textureLod(cover,v,0.).r,min(textureLod(cover,v+w,0.).r,textureLod(cover,v-w,0.).r))*${COVER_DEEP}.+covered.w-y;
+}
+/** At how much of its way up, from foot to tip, a blade has bent so far: nearly straight at its foot, and the more the thinner it gets. */
+float curls(float u){ return u*sqrt(sqrt(u)); }
+/**
+ * Where a blade is \`u\` of its way up, along and up, for one a metre long: it leans \`a\` at its foot and has turned \`b\` more at its tip (radians). It is as long however much it bends, and it bends along all of itself: it had gone up like a stick and broken over in its last two pieces (an art director: "bends at elbows", 2027-01-01).
+ */
+vec2 arched(float a, float b, float u){
+  float k=curls(u), c=a+b*k*.444, l=u*(1.-.044*b*b*k*k);
+  return vec2(sin(c),cos(c))*l;
 }
 /** How much light of the sky is left between so many metres of grass over a point. */
 float under_(float over, float thick){ return .4+.6*exp(-max(over,0.)*.23*thick); }
@@ -69,15 +89,17 @@ void main(){
   float d=length(at-eye.xz), size=ringed(d,r.z);
   if(size<.02||max(abs(at.x),abs(at.y))>lay.x-2.) { none(); return; }
   vec4 g=sown(at);
-  vec3 big=textureLod(marks,vec3(at/61.,${BLOTS}.),0.).rgb, small=textureLod(marks,vec3(at/9.,${BLOTS}.),0.).rgb;
+  vec3 big=textureLod(marks,vec3(at/61.,${BLOTS}.),0.).rgb, small=textureLod(marks,vec3(mid/9.,${BLOTS}.),0.).rgb;
   float tall, broad, bends, px=DRAWN*d;
 #ifdef HIGH
   if(g.x<1.05||k.z>shape.z*g.y) { none(); return; }
   // A few stand over the others; most are lower, and the lowest make it dense at its foot.
   float over=k.w*k.w;
   tall=g.x*mix(.42,1.,1.-over)*mix(.86,1.12,r.w)*smoothstep(1.05,2.,g.x);
-  broad=mix(.036,.082,k.z*k.z)*(.8+.35*small.r);
-  bends=.18+.62*k.x*k.x+.2*over;
+  broad=mix(.046,.088,k.z*k.z)*(.8+.35*small.r);
+  // What is thin stays low: against the sky stand the broad ones, and a third fewer of them.
+  tall*=mix(.7,1.,smoothstep(.1,.5,k.z));
+  bends=.25+.75*k.x*k.x+.25*over;
 #else
   // Under a stand there is none of it but at its edge. And towards the path it thins out in bays.
   float worn=smoothstep(-.9,.9,g.w+2.1*smoothstep(.42,.7,small.r*.6+textureLod(marks,vec3(at/17.,${BLOTS}.),0.).g*.4)+(small.g-.5)*2.4+(small.b-.5)*1.2);
@@ -85,7 +107,7 @@ void main(){
   if(g.y*worn*shape.z<k.z*.3+.7*fract(r.z*7.3+r.w*3.1)||g.x>3.6+k.x) { none(); return; }
   tall=min(g.x,1.05)*mix(.5,1.15,k.w*k.w*.7+.3*r.w)*mix(.6,1.,worn)*(.75+.5*small.r);
   broad=mix(.022,.046,k.x);
-  bends=.2+.7*k.y*k.y;
+  bends=.25+.85*k.y*k.y;
   // Where the snow has gone only now most of it still lies as that had pressed it, brown, and here and there a fresh one comes up through it.
   float old_=thawed(g)*step(fract(k.x*9.1+r.z*5.3),.78);
   tall=mix(tall,mix(.22,.6,k.w),old_);
@@ -104,7 +126,8 @@ void main(){
   tall*=mix(1.,.6,seen.z);
 #endif
   if(tall<.05||room(at,y)<min(tall,.8)*1.1) { none(); return; }
-  float turn=k.y*6.2832+r.w*3., up=blade.y, side=blade.x;
+  // A tuft bends one way, and the tuft beside it nearly so; one in eight goes its own.
+  float own_way=step(.87,fract(k.y*7.7+r.w*3.3)), turn=small.b*12.57+big.g*6.28+(k.y-.5)*mix(1.5,6.28,own_way), up=blade.y, side=blade.x;
   vec2 way=vec2(cos(turn),sin(turn));
   vec2 wind=blown(at,k.w)+rung_(at);
   float flat_=clamp(st.z,0.,1.)*.93;
@@ -120,22 +143,36 @@ void main(){
   vec2 lean=way*mix(.32,.8,old_)+wind*.5*(1.-old_)+push*.8+b2*1.1*old_;
 #endif
   lean/=max(1.,length(lean)*.72);
+  // All that moves it and its own weight bend it one way together: it stands in one plane, as a blade does.
+  vec2 bent=lean*.95+way*bends*1.15;
+  float much=max(length(bent),1e-3), from_=min(.38*length(lean),.6), more=min(much,1.72-from_);
+  bent/=much;
+  // Where it is pressed down it leans from its foot on, and keeps its length.
+  from_=mix(from_,1.52,flat_);
+  more*=1.-flat_;
 #ifdef HIGH
   // A blade that stands beside the line to him and hangs over it lies down as a whole: from joint to joint it is longer than he is broad.
-  vec2 hangs=(lean*1.15+way*bends*.62)*tall;
-  tall*=mix(1.,.14,max(sight(at+hangs).z,max(sight(at+hangs*.62).z,sight(at+hangs*.3).z)));
+  tall*=mix(1.,.14,max(sight(at+bent*arched(from_,more,1.).x*tall).z,max(sight(at+bent*arched(from_,more,.62).x*tall).z,sight(at+bent*arched(from_,more,.3).x*tall).z)));
 #endif
-  // It goes up, over, and its tip hangs.
-  float u2=up*up, hang=bends*(.34+.66*u2);
-  vec2 out_=(lean*(.35+.65*up)*up*1.15+way*bends*u2*.62)*tall;
-  float high=tall*(up-(.2*dot(lean,lean)+.36*bends*bends)*u2*up-.12*bends*u2)*(1.-flat_);
-  out_*=1.+.45*flat_;
-  // The way it goes there: by its own rule once more, a little further.
-  vec3 T=normalize(vec3((lean*(.35+1.3*up)*1.15+way*bends*up*1.24),1.)*vec3(1.,1.,(1.-flat_)*max(1.-3.*(.2*dot(lean,lean)+.36*bends*bends)*u2-.24*bends*up,.06))).xzy;
-  // Its face turns a little as it goes up.
-  float t2=turn+1.57+(k.w-.5)*2.2*up+(r.x-.5)*1.4;
+  // And whatever of it is still over that line lowers all of it, and never single corners: pressed down one by one they had been knees.
+  float lower=1.;
+  for(int i=1;i<4;i++){
+    vec2 q=arched(from_,more,float(i)/3.)*tall;
+    vec3 Q=vec3(at.x+bent.x*q.x,y+q.y,at.y+bent.y*q.x);
+    lower=min(lower,(cleared(Q,y).y-y)/max(q.y,.06));
+  }
+  lower=clamp(lower,.05,1.);
+  vec2 arc=arched(from_,more,up)*tall;
+  vec2 out_=bent*arc.x;
+  float high=arc.y*lower, leans=from_+more*curls(up);
+  // The way it goes there.
+  vec3 T=vec3(bent.x*sin(leans),cos(leans)*lower,bent.y*sin(leans));
+  T/=max(length(T),.05);
+  // Its face turns a little as it goes up; it bends over its flat side.
+  float t2=atan(bent.y,bent.x)+1.57+(k.w-.5)*1.5*up+(r.x-.5)*.9;
   vec3 S=vec3(cos(t2),0.,sin(t2));
-  S=normalize(S-T*dot(S,T));
+  S-=T*dot(S,T);
+  S/=max(length(S),.05);
   // Seen from its edge a blade would be nothing, and its tip a needle that hangs in the air: it turns a little to whoever looks.
   vec3 V=eye-vec3(at.x+out_.x,y+high,at.y+out_.y), F=cross(T,V);
   F/=max(length(F),1e-3);
@@ -143,17 +180,15 @@ void main(){
   S=mix(S,F*(dot(F,S)<0.?-1.:1.),thin_*.75);
   S/=max(length(S),1e-3);
   vec3 N=cross(S,T);
-  float slim=min((1.-up)*2.6,1.)*mix(.62,1.,min(up*3.5,1.));
+  float slim=(1.-up*up)*(1.+.35*up)*mix(.7,1.,min(up*3.5,1.));
   // Where a pixel has one sample (../steady.ts) half a blade is never less than what none of them can miss, but at its very tip: far stalks had been rows of dots.
   float w=again.z>.5?max(broad*shape.x*slim,px*.71*min((1.-up)*7.,1.)):max(broad*shape.x,px*.62)*slim;
   vec3 P=vec3(at.x+out_.x,y-.03+high,at.y+out_.y)+S*side*w*.5;
 #ifdef DARK
-  P=cleared(P,y);
   P_u=N_v=S_s=C_a=vec4(0.); own_=vec2(0.);
   gl_Position=vp*vec4(P,1.);
   return;
 #else
-  P=cleared(P,y);
   // What light there is: the sun past houses and trees, then through the grass; the sky between the blades.
   // Where it is pressed down, and where it makes way, the sky looks in.
   float free=max(flat_,seen.z), over_=max(g.x*.9-high,0.)*(1.-.7*free);

@@ -3,14 +3,16 @@
 type P3 = readonly [x: number, y: number, z: number]
 type RGB = readonly [r: number, g: number, b: number]
 
-/** What a part is made of: the shader takes it from here (draw/alp/bloom.ts). The wood has others, in a shader of its own (places/wood/sprigs.ts). */
-export const PART = { stalk: 0, petal: 1, leaf: 2, heart: 3, hair: 4, seed: 5, trumpet: 6, bell: 11 } as const
+/** What a part is made of: the shader takes it from here (draw/alp/bloom.ts). A ray is the petal of a daisy, silk that of a poppy, gloss that of a buttercup. The wood has others, in a shader of its own (places/wood/sprigs.ts). */
+export const PART = { stalk: 0, petal: 1, leaf: 2, heart: 3, hair: 4, seed: 5, trumpet: 6, ray: 7, silk: 8, gloss: 9, bell: 11 } as const
 export type Part = keyof typeof PART
 /**
- * A corner: where it is from the axis of its stalk (y along that), and how far up the stalk that is (0 to 1; 2: it belongs to the head on top, which looks where the plant wants it to look), which way it faces, what it is made of, its colour, how much light goes
- * through it, and u from -1 to 1 and v from 0 to 1.
+ * A corner: where it is from the axis of its stalk (y along that), and how far up the stalk that is (0 to 1; 2: it belongs to the head on top, which looks where the plant wants it to look), which way it faces, what it is made of and, behind the point of that, over how much of a branch it hangs (`HANGS`),
+ * its colour, how much light goes through it, and u from -1 to 1 and v from 0 to 1.
  */
 export const CORNER = 14
+/** The highest branch there may be, in metres: twice as high, and its number would be taken for the next part. */
+export const HANGS = 4
 
 export interface How {
   part: Part
@@ -20,6 +22,8 @@ export interface How {
   /** How far up the stalk, or a function of v. */
   at?: number | ((v: number) => number)
   thin?: number
+  /** What sits at the end of a branch: how high over the stalk that branch lifts it. Near the lens a stalk is shorter, and so is what branches off it. */
+  hangs?: number | ((v: number) => number)
   /** Which way it faces, where that is not to be seen from its shape: a stalk is drawn out along itself only later. */
   faces?: (u: number, v: number) => P3
 }
@@ -28,7 +32,7 @@ export class Plant {
   readonly data: number[] = []
   get triangles(): number { return this.data.length / CORNER / 3 }
   /** `f(u, v)`: where it is; u from -1 to 1. */
-  sheet(f: (u: number, v: number) => P3, { part, net: [m, n], colour, at = 2, thin = 0.5, faces }: How): void {
+  sheet(f: (u: number, v: number) => P3, { part, net: [m, n], colour, at = 2, thin = 0.5, faces, hangs = 0 }: How): void {
     const e = 0.02
     const normal = (u: number, v: number): P3 => {
       const [a, b] = [f(u + e, v), f(u - e, v)], [c, d] = [f(u, Math.min(1, v + e)), f(u, Math.max(0, v - e))]
@@ -39,7 +43,7 @@ export class Plant {
     // At a tip, where all of u is one point, it looks the way it does a little before.
     const corner = (i: number, j: number): number[] => {
       const [u, v] = [(i / m) * 2 - 1, j / n], p = f(u, v), t = typeof at === 'number' ? at : at(v)
-      return [...p, t, ...(faces ? faces(u, v) : normal(u, Math.min(0.97, Math.max(0.03, v)))), PART[part], ...(typeof colour === 'function' ? colour(u, v) : colour), thin, u, v]
+      return [...p, t, ...(faces ? faces(u, v) : normal(u, Math.min(0.97, Math.max(0.03, v)))), PART[part] + Math.max(0, typeof hangs === 'number' ? hangs : hangs(v)) / (HANGS * 2), ...(typeof colour === 'function' ? colour(u, v) : colour), thin, u, v]
     }
     const same = (a: number[], b: number[]): boolean => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) < 1e-6 && a[3] === b[3]
     for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) {

@@ -2,6 +2,7 @@
 import { AIR } from '../light'
 import { COMMON } from '../shade'
 import { BLOTS } from '../marks'
+import { HANGS } from '../../alp/flora/leafage'
 import { LEAFLIGHT, PLACED } from './blades'
 
 /** A stalk that is held at its foot, `t` of the way up: where it is from there, which way it goes (T), and which way its plant is turned. Asks for PLACED before it. */
@@ -25,7 +26,7 @@ float bows(vec2 at, float y, vec3 head){
 
 export const BLOOM_VERTEX = `
 layout(location=0) in vec4 pos;   // from the axis of its stalk, and how far up that is; 2: on the head
-layout(location=1) in vec4 norm;  // which way it faces, what it is made of
+layout(location=1) in vec4 norm;  // which way it faces, what it is made of, and behind the point how high a branch lifts it (leafage.ts, CORNER)
 layout(location=2) in vec4 tint;  // its colour, how much light goes through
 layout(location=3) in vec2 lies;  // across and along
 layout(location=4) in vec4 plant; // where it stands, and two dice of its own (alp/flora/stands.ts)
@@ -41,7 +42,7 @@ void none(){ gl_Position=vec4(2.,2.,2.,1.); P_m=N_t=C_a=Q_s=vec4(0.); lies_=vec2
 void main(){
   vec2 at=plant.xy;
   vec4 r=roll(plant.zw*811.), k=roll(plant.wz*577.+3.), g=sown(at);
-  float d=length(at-eye.xz), size=ringed(d,r.z), px=DRAWN*d;
+  float d=length(at-eye.xz), size=handed(d,r.z), px=DRAWN*d;
   if(size<.02) { none(); return; }
   float y=ground(at);
   vec2 b2=textureLod(bed,((at+lay.x)/lay.y+.5)/lay.z,0.).xy;
@@ -51,12 +52,15 @@ void main(){
   // In high grass they stand as high as that, or nobody would see them.
   if(whose.x<.5&&g.x>2.) tall=max(tall,min(g.x*mix(.9,1.12,k.w),tall*2.));
   if(whose.x>.5&&whose.x<1.5) tall*=clamp(g.x/7.2,.55,1.3);
+  float full=tall;
   if(room(at,y)<min(least_,1.2)) { none(); return; }
   size*=mix(1.,whose.x>1.5?.8:.24,seen.z);
   // None of them stands right before the lens, for from a metre a daisy is as large as he is; and the nearer one is to it the lower it is, so that in the picture none reaches over the middle of his wheel: what is large and soft there stands in a lower corner. An ear is no beauty from so near, and goes.
   size*=whose.x<.5?mix(.12,1.,smoothstep(2.2,9.,d)):whose.x<1.5?mix(.12,1.,smoothstep(3.,5.5+.5*tall,d)):smoothstep(.9,2.8,d);
-  if(whose.x<.5&&heart.w>.5) tall=mix(min(tall,max(1.5,eye.y-y+(mix(foot.y,heart.y,.35)-eye.y)*d/max(length(heart.xz-eye.xz),1.))),tall,smoothstep(5.,11.,d));
+  if(whose.x<.5&&heart.w>.5) tall=mix(min(tall,max(1.5,eye.y-y+(mix(foot.y,heart.y,.35)-eye.y)*d/max(length(heart.xz-eye.xz),1.))),tall,smoothstep(5.,13.,d));
   tall*=whose.x>1.5?1.:size;
+  // What branches off is as much shorter as its stalk is: a poppy's bud had stood before her heart.
+  float part=floor(norm.w), hangs=fract(norm.w)*${2 * HANGS}., lifted=hangs*(whose.x>1.5?0.:1.-tall/max(full,.01));
   float t=min(pos.w,1.), limp=whose.y*(whose.x>.5?1.25:1.);
   vec2 way;
   float bowed=1.;
@@ -86,8 +90,12 @@ void main(){
     A/=max(length(A),.01);
     B=vec3(0.);
     o.x=sign(o.x)*max(abs(o.x),px*(again.z>.5?.7:.5));
-  }else if(norm.w<.5) o.xz*=max(1.,px*(again.z>.5?.7:.55)/max(length(o.xz),.004));
-  else o*=grows*mix(.55,1.,bowed);
+  }else{
+    // All of it grows by the same: when only the heads did, those on branches sat beside them (an art director: "heads apparently separated from their stalks", 2027-01-01).
+    o.y-=lifted;
+    o*=grows*mix(.55,1.,bowed);
+    if(part<.5&&hangs==0.) o.xz*=max(1.,px*(again.z>.5?.7:.55)/max(length(o.xz),.004));
+  }
   if(whose.x>1.5) o*=size*mix(.75,1.3,k.w);
   vec3 P=vec3(at.x,y-.02,at.y)+stem+A*o.x+T*o.y+B*o.z, N=band?eye-P:A*norm.x+T*norm.y+B*norm.z;
   // What hangs over the line to him goes down with the piece of the stalk it sits on, and keeps its shape: point by point a flower was torn like wet cloth.
@@ -102,7 +110,7 @@ void main(){
   if(whose.x>1.5) through=stemmy(P+key*.2,flecks(at,through));
   else through*=mix(.62,1.,stemmy(P+key*.55,.8));
   float sun=through*sunbeam(P+vec3(0.,.06,0.),vec3(0.,1.,0.));
-  P_m=vec4(P,norm.w);
+  P_m=vec4(P,part);
   N_t=vec4(N,tint.a);
   // No two of a field are alike, and those that stand lower stand in the shade of the others: one even colour had been a cloth.
   // (White has no shades of its own: they had made it mauve and grey.)

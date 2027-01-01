@@ -6,6 +6,8 @@ import { BLOTS } from '../marks'
 export const RUNGS = 4
 /** Metres a second at which a bell runs through it. */
 export const RUNS = 34
+/** And at which a small gust does: over two wheels in eight tenths of a second. */
+const RIPPLES = 7
 
 /** Asks for AIR and COMMON before it. */
 export const SOWN = `
@@ -80,11 +82,16 @@ vec4 stirred(vec2 p){
   if(stirAt.z<.5||max(abs(u.x),abs(u.y))>.48) return vec4(0.);
   return textureLod(stir,p*stirAt.x+stirAt.y,0.)*(1.-smoothstep(.4,.48,max(abs(u.x),abs(u.y))));
 }
-/** How far the wind lays it over there, and which way. Slow and long, and small and quick over that. */
+/**
+ * How far the wind lays it over there, and which way. Long and slow, and over that small gusts, each a patch a wheel or two across that runs over the meadow at ${RIPPLES} metres a second: whatever stands together goes down together and comes up again, as water does. \`own\` makes one a little later and a little less limp
+ * than its neighbour, and never more: when each flower shook for itself a field was a crowd (an art director, 2027-01-01).
+ */
 vec2 blown(vec2 p, float own){
-  float gust=gusts(p);
-  vec2 w=vec2(.84,.54)*(.05+.5*gust)*keyWind.w;
-  return w+vec2(sin(time*(1.7+own)+own*40.+p.x*.21),cos(time*(1.4+own*.7)+own*23.+p.y*.19))*(.035+.06*gust)*keyWind.w+windHere(p)*.09;
+  const vec2 W=vec2(.84,.54);
+  float gust=gusts(p), t=time-own*.09;
+  vec2 q=p-W*${RIPPLES}.*t;
+  float patch_=smoothstep(.3,.82,textureLod(marks,vec3(q/24.,${BLOTS}.),0.).g), swings=sin(dot(p,W)*1.1-t*5.2);
+  return (W*(.05+.5*gust+(patch_-.3)*(.1+.24*gust)*(.85+.3*own))+(W*.6+vec2(-W.y,W.x)*.8)*swings*patch_*(.018+.035*gust))*keyWind.w+windHere(p)*.09;
 }
 vec2 rung_(vec2 p){
   vec2 sum=vec2(0.);

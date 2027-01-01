@@ -8,11 +8,11 @@ import type { State, World } from '../../types'
 import type { Cover } from '../cover'
 import type { V3 } from '../../../deadwatch/ending/mesh'
 import { fromSun, type View } from '../eye'
-import { bindTexture, openTexture, pass, target, type GL, type Pass } from '../gpu'
+import { bindTexture, openTexture, pass, target, welded, type GL, type Pass } from '../gpu'
 import type { Counted } from '../still'
 import { NOTHING, styled } from '../surface'
 import { tiles, type Field, type Reach } from '../tufts'
-import { BLADE_FRAGMENT, BLADE_VERTEX } from './blades'
+import { BLADE_FRAGMENT, BLADE_VERTEX, HANDS } from './blades'
 import { BLOOM_FRAGMENT, BLOOM_VERTEX } from './bloom'
 import { FLIES, FLUFF_FRAGMENT, FLUFF_VERTEX, FLUFFS, parachute } from './fluff'
 import { RUNGS } from './glsl'
@@ -34,13 +34,13 @@ type Rings = readonly Ring[]
 const ring = (apart: number, from: number, to: number, blades: number, bent: number, broad: number, round: number, many = 1, tall = 1): Ring => ({ apart, from, to, blades, bent, broad, round, many, tall })
 /** For each quality, the best first. */
 const HIGH: readonly Rings[] = [
-  [ring(0.38, 0, 11, 7, 5, 1, 0.7), ring(0.58, 9, 26, 7, 3, 1.6, 0.9), ring(1.1, 22, 66, 6, 2, 3.5, 1.6), ring(2.4, 56, 170, 7, 1, 7.5, 3.2), ring(5.6, 145, 460, 5, 1, 17, 7)],
+  [ring(0.38, 0, 11, 6, 6, 1.08, 0.7), ring(0.58, 9, 26, 6, 4, 1.75, 0.9), ring(1.1, 22, 66, 6, 2, 3.5, 1.6), ring(2.4, 56, 170, 7, 1, 7.5, 3.2), ring(5.6, 145, 460, 5, 1, 17, 7)],
   [ring(0.55, 0, 11, 6, 3, 1.35, 0.8), ring(0.92, 9, 30, 6, 2, 2.3, 1.2), ring(1.9, 25, 84, 6, 1, 5, 2.4), ring(4.6, 72, 420, 5, 1, 13, 5)],
   [ring(0.66, 0, 11, 6, 2, 1.6, 0.8), ring(1.2, 9, 34, 5, 1, 3.2, 1.4), ring(2.6, 28, 110, 5, 1, 7, 3), ring(6, 90, 420, 4, 1, 17, 7)],
   [ring(0.85, 0, 13, 5, 1, 2.2, 1), ring(1.8, 11, 42, 4, 1, 4.6, 2), ring(4.2, 34, 260, 4, 1, 12, 5)],
 ]
 const TURF: readonly Rings[] = [
-  [ring(0.17, 0, 6, 8, 3, 1, 0.3), ring(0.25, 4.8, 11, 7, 2, 1.5, 0.42), ring(0.42, 9, 22, 7, 1, 2.6, 0.65), ring(0.85, 18, 54, 6, 1, 5.4, 1.1), ring(2.1, 45, 130, 5, 1, 12, 2.4)],
+  [ring(0.17, 0, 6, 7, 4, 1.08, 0.3), ring(0.25, 4.8, 11, 7, 2, 1.5, 0.42), ring(0.42, 9, 22, 7, 1, 2.6, 0.65), ring(0.85, 18, 54, 6, 1, 5.4, 1.1), ring(2.1, 45, 130, 5, 1, 12, 2.4)],
   [ring(0.27, 0, 6.5, 6, 2, 1.4, 0.36), ring(0.5, 5.2, 17, 6, 1, 2.6, 0.7), ring(1.1, 14, 56, 5, 1, 6, 1.5)],
   [ring(0.32, 0, 6.5, 6, 1, 1.7, 0.4), ring(0.66, 5.2, 22, 5, 1, 3.4, 0.9), ring(1.6, 18, 60, 4, 1, 8, 1.9)],
   [ring(0.44, 0, 8, 5, 1, 2.2, 0.5), ring(1, 6.6, 30, 4, 1, 4.8, 1.2)],
@@ -74,7 +74,7 @@ const NETS = [0, 1, 2] as const
 const YARD = 8
 
 /** Triangles on the card. */
-interface Net { vao: WebGLVertexArrayObject; vbo: WebGLBuffer; n: number }
+interface Net { vao: WebGLVertexArrayObject; vbo: WebGLBuffer; ebo: WebGLBuffer; n: number }
 
 export interface Meadow {
   /** Everything it needs of a map, a little at a time. */
@@ -103,24 +103,34 @@ export function meadow(gl: GL): Meadow {
   const springs = stir(gl)
   let land: World['land'] | null = null, tex: WebGLTexture | null = null, most = new Uint8Array(0), least = most, yards = 0
   const shapes = new Map<string, Net>()
+  /** Triangles for the card, each corner there only once: what stands in a meadow has three to four triangles to a corner, and each corner asks for wind, light and ground. */
+  const card = (data: AllowSharedBufferSource, order: Uint32Array, reads: readonly (readonly [at: number, many: number, from: number])[], each: number): Net => {
+    const one = { vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, ebo: gl.createBuffer()!, n: order.length }
+    gl.bindVertexArray(one.vao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, one.vbo)
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, one.ebo)
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, order, gl.STATIC_DRAW)
+    for (const [i, many, from] of reads) {
+      gl.enableVertexAttribArray(i)
+      gl.vertexAttribPointer(i, many, gl.FLOAT, false, each * 4, from * 4)
+    }
+    gl.bindVertexArray(null)
+    return one
+  }
   /** So many blades of so many pieces, as triangles. */
   const tuft = (blades: number, bent: number) => {
     const name = `${blades} ${bent}`, had = shapes.get(name)
     if (had) return had
-    const out: number[] = []
-    for (let b = 0; b < blades; b++) for (let i = 0; i < bent; i++) {
-      const [u, v] = [i / bent, (i + 1) / bent], put = (side: number, up: number) => out.push(side, up, b, 0)
-      put(-1, u); put(1, u)
-      if (i === bent - 1) put(0, 1)
-      else { put(1, v); put(-1, u); put(1, v); put(-1, v) }
+    const out: number[] = [], order: number[] = []
+    for (let b = 0; b < blades; b++) {
+      const first = out.length / 4
+      // The joints lie closer together towards the tip, where it bends most: so it turns by the same from each to the next (blades.ts, `curls`).
+      for (let i = 0; i < bent; i++) { const up = (i / bent) ** 0.8; out.push(-1, up, b, 0, 1, up, b, 0) }
+      out.push(0, 1, b, 0)
+      for (let i = 0; i < bent; i++) { const o = first + i * 2; if (i < bent - 1) order.push(o, o + 1, o + 3, o, o + 3, o + 2); else order.push(o, o + 1, o + 2) }
     }
-    const one = { vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, n: out.length / 4 }
-    gl.bindVertexArray(one.vao)
-    gl.bindBuffer(gl.ARRAY_BUFFER, one.vbo)
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STATIC_DRAW)
-    gl.enableVertexAttribArray(0)
-    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0)
-    gl.bindVertexArray(null)
+    const one = card(new Float32Array(out), Uint32Array.from(order), [[0, 4, 0]], 4)
     shapes.set(name, one)
     return one
   }
@@ -131,15 +141,7 @@ export function meadow(gl: GL): Meadow {
     if (had) return had
     const p = new Plant()
     draw(p, near, soon)
-    const one = { vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, n: p.data.length / CORNER }
-    gl.bindVertexArray(one.vao)
-    gl.bindBuffer(gl.ARRAY_BUFFER, one.vbo)
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(p.data), gl.STATIC_DRAW)
-    for (const [i, many, at] of [[0, 4, 0], [1, 4, 4], [2, 4, 8], [3, 2, 12]] as const) {
-      gl.enableVertexAttribArray(i)
-      gl.vertexAttribPointer(i, many, gl.FLOAT, false, CORNER * 4, at * 4)
-    }
-    gl.bindVertexArray(null)
+    const { data, ix } = welded(new Uint8Array(Float32Array.from(p.data).buffer), CORNER * 4), one = card(data, ix, [[0, 4, 0], [1, 4, 4], [2, 4, 8], [3, 2, 12]], CORNER)
     nets.set(name, one)
     return one
   }
@@ -171,7 +173,7 @@ export function meadow(gl: GL): Meadow {
     gl.enableVertexAttribArray(4)
     gl.vertexAttribPointer(4, PLANT, gl.FLOAT, false, 0, 0)
     gl.vertexAttribDivisor(4, 1)
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, what.n, n)
+    gl.drawElementsInstanced(gl.TRIANGLES, what.n, gl.UNSIGNED_INT, 0, n)
     cost.triangles += (what.n / 3) * n
     cost.calls++
   }
@@ -268,9 +270,9 @@ export function meadow(gl: GL): Meadow {
           const x = list[q]! - ex, z = list[q + 1]! - ez, d = Math.sqrt(x * x + z * z)
           if (d > last * k || out(x, z, 1 + AGAIN.goes)) continue
           for (const step of NETS) {
-            // The painter lets one net go over into the next over some metres: there both are there.
+            // Each plant changes its net at a distance of its own, and he rolls on before this is asked again: where it may be either, both are there.
             const net = nets[step]!
-            if (d > net[1] * 1.04 + AGAIN.goes || (step && d < net[0] * 0.84 - AGAIN.goes) || !net[1]) continue
+            if (d > net[1] * 1.04 + AGAIN.goes || (step && d < net[0] * HANDS - AGAIN.goes) || !net[1]) continue
             // Far off there are fewer, and each is larger, so that a drift keeps its colour.
             if (step === 2 && list[q + 2]! > far + (1 - far) * Math.max(0, 1 - (d / k - near[1]) / 16)) continue
             take(picked[n * 3 + step]!, list, q)
@@ -358,7 +360,7 @@ export function meadow(gl: GL): Meadow {
       const { x0, z0, wide, deep } = row
       gl.uniform2f(p.at('corner'), x0, z0)
       p.int('across', wide)
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, n, wide * deep)
+      gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, 0, wide * deep)
       cost.triangles += (n / 3) * wide * deep
       cost.calls++
       row = null
@@ -497,7 +499,7 @@ export function meadow(gl: GL): Meadow {
         if (!those.n) continue
         const one = net(k, step, level > 0)
         stood(bloom, k, i, step === 2 ? 1.7 : 1)
-        gl.uniform4f(bloom.at('ring'), 1, ...reach(i, step, near), i)
+        gl.uniform4f(bloom.at('ring'), 1, ...reach(i, step, near), +(step === 2))
         many(one, those, cost)
       }
       was('flowers and ears')
@@ -518,7 +520,7 @@ export function meadow(gl: GL): Meadow {
         if (!begun) ready(fluff)
         begun = true
         const { vao, n } = chutes[what]!, each = FLUFFS[what]!
-        gl.uniform4f(fluff.at('ring'), 1, from, to, c)
+        gl.uniform4f(fluff.at('ring'), 1, from, to, 0)
         gl.uniform4f(fluff.at('stands'), tall[0], tall[1], limp, each)
         gl.bindVertexArray(vao)
         gl.bindBuffer(gl.ARRAY_BUFFER, clocks)
@@ -541,9 +543,10 @@ export function meadow(gl: GL): Meadow {
       tex = land = null
       for (const p of Object.values(made ?? {})) p.dispose()
       made = null
-      for (const { vao, vbo } of [...shapes.values(), ...nets.values()]) {
+      for (const { vao, vbo, ebo } of [...shapes.values(), ...nets.values()]) {
         gl.deleteVertexArray(vao)
         gl.deleteBuffer(vbo)
+        gl.deleteBuffer(ebo)
       }
       for (const { vao, vbo } of chutes) {
         gl.deleteVertexArray(vao)
