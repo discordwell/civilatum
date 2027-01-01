@@ -44,6 +44,9 @@ const COVERS = 2
 export const DEFAULT_EDGE = 0
 const EDGE = Number(new URLSearchParams(location.search).get('edge') ?? DEFAULT_EDGE)
 
+/** The light outside, packed as light is (shade.ts). */
+const DAYLIGHT = [0.8, 0.75, 0.68] as const
+
 /** Pixels that two corners are apart at the most if nobody can tell them from one (still.ts). */
 const GRAIN = 1.6
 /** How large the picture in the puddles is, of the whole one, at each fineness. */
@@ -246,7 +249,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     how.veil?.(false)
     if (what !== 'from above') map.crown.draw(dark ? 'dark' : what === 'cover of the grass' ? 'low' : 'look', begin, see, eye, much, what === 'what stands', cost)
     was(`${what}: tree`)
-    if (!set.land || !out('land')) return
+    if (!set.land || (!dark && !out('land'))) return
     how.veil?.(false)
     begin(set.land)
     map.ground.bind(set.land, 4)
@@ -297,7 +300,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const pieces = k.cuts.pieces(view.at)
     screen.begin(width, height, samples)
     gl.enable(gl.DEPTH_TEST)
-    gl.clearColor(0, 0, 0, 0)
+    // As long as there is no sky it is light outside all the same, for whoever looks at the door from the dark: a beam of the sun had come out of a black gap (a stranger, 2027-01-01).
+    const [r, g, b] = out('sky') ? [0, 0, 0] as const : DAYLIGHT
+    gl.clearColor(r, g, b, 0)
     gl.clearStencil(0)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT)
     // What covers him, and he is not seen through it: whatever is there many times, and whoever lives. All of that is either small, or it goes. Only through what is as large as a house, and what stands there once, one sees him.
@@ -598,6 +603,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const [x, z] = middle(eye.at, view.ahead)
     const [ax, az] = [eye.at[0] + view.ahead[0] * 22, eye.at[2] + view.ahead[2] * 22]
     // It shows the light: when that has turned or the colour has run on, it looks again.
+    if (!out('above')) k.above.lid(ax, s.ride.at[1], az)
     const again = out('above') && k.above.stale(ax, s.ride.at[1], az, [style, ...sky.sun.map((v) => v.toFixed(look.well ? 1 : 2)), (s.night ?? 0).toFixed(1), ...Object.values(look.finish ?? {}).map((v) => v.toFixed(1)), Math.round((look.tide?.r ?? 999) / 40), k.cuts.gone()].join(), always, dark.wider)
     // The old games have a writing on everything, and that is their joke: only here it is one at a time.
     const reading = style === 'trash' ? reads(w, s, view, () => written(k)) : undefined

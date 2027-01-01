@@ -179,7 +179,6 @@ function Play_({ g, begun, now, broke, cfg, ...props }: PlayProps, ref: Forwarde
               g={g}
               indoors={() => !!g.game.indoors?.(state().world.game)}
               frame={(now) => {
-                if (!seen) setSeen(true)
                 const s = advance(now).world
                 const t = typed.current
                 const clock = performance.now()
@@ -188,7 +187,11 @@ function Play_({ g, begun, now, broke, cfg, ...props }: PlayProps, ref: Forwarde
               look={look}
               press={demo || state().phase === 'over' ? undefined : press}
               talking={talking}
-              drawn={demo ? undefined : props.onDrawn}
+              drawn={(canvas) => {
+                // The card stays until there is a picture: it had gone with the first try at one, and behind it it was black for as long as that took (2027-01-01).
+                if (!seen) setSeen(true)
+                if (!demo) props.onDrawn?.(canvas)
+              }}
               sound={() => (sound && !props.bot && !paused && state().phase !== 'over' ? sound() : null)}
             />
           </Suspense>

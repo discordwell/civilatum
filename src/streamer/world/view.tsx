@@ -157,7 +157,7 @@ export function WorldView({ world, next, grown, waits, indoors, opened, frame, e
     let [asked, last] = [false, 0]
     /** Everything waited in the last picture too, and so many frames ago that was drawn. */
     let [waited, since] = [false, 0]
-    let over: Shot | null = null
+    let over: Shot | null = null, begins: number | null = null
     /** Somebody else draws on it; and it has gone from the page meanwhile. */
     let [lent, gone] = [false, false]
     const lend = (): Loan => {
@@ -196,7 +196,8 @@ export function WorldView({ world, next, grown, waits, indoors, opened, frame, e
       if (canvas.width !== width) canvas.width = width
       if (canvas.height !== height) canvas.height = height
       const { world, frame, eye, more, him } = now.current
-      const s = frame(time)
+      // Nothing goes on as long as nobody sees anything: he had woken up, stretched and stood there before the first of his pictures was whole (a stranger, 2027-01-01).
+      const s = frame(over || now.current.still ? time : (begins ??= time))
       const plain = lookOf(now.current.look, s, w)
       const calms = plain.calm ?? calm.matches
       // A place has laid its own picture over all of it (places/heap: the climb).

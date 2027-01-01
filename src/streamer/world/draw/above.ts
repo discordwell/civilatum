@@ -8,7 +8,7 @@ import { LAND_VERTEX } from './soil'
 import { VERTEX } from './surface'
 
 /** Metres to each side of its middle, how far up and down it knows, how far the middle goes before it looks again, and points on a side. */
-const HALF = 60, HIGH = 160, AGAIN = 9, LATE = 14, DOTS = 512
+const HALF = 60, HIGH = 160, AGAIN = 9, LATE = 14, DOTS = 512, LID = 'lid'
 
 const LIT = `
 vec3 seen(vec3 c, vec3 n){
@@ -84,6 +84,17 @@ export function above(gl: GL) {
       const step = (2 * HALF) / DOTS * 8
       at = [Math.round(x / step) * step, Math.round(z / step) * step, y, 0]
       return true
+    },
+    /** As long as nobody can draw it and whoever plays is indoors: a roof over everything, and nothing lies open to the sky. The vault of the cellar had been as yellow as the morning outside (a stranger, 2027-01-01). */
+    lid(x: number, y: number, z: number): void {
+      if (!map || (known === LID && Math.hypot(x - at[0], z - at[1]) < LATE)) return
+      known = LID
+      at = [x, z, y, 0]
+      map.begin(DOTS, DOTS)
+      gl.clearColor(0.1, 0.1, 0.09, y + 30)
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+      openTexture(gl, map.color)
+      gl.generateMipmap(gl.TEXTURE_2D)
     },
     draw(all: (vp: Float32Array) => void) {
       if (!map) return
