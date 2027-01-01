@@ -1,6 +1,5 @@
-// Big Cheese's own page (cheese.html) starts here.
-import { createRoot } from 'react-dom/client'
-import { Cheese } from './Cheese'
+// Big Cheese's own page (cheese.html) starts here: the finished game.
+import { alp } from './alp'
+import { opens } from './Page'
 
-window.removeEventListener('error', lost, true)
-createRoot(document.getElementById('root')!).render(<Cheese />)
+opens(alp)

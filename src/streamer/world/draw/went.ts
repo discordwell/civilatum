@@ -30,17 +30,20 @@ vec2 went(){
   if(then.w<near) return vec2(${NOWHERE}.);
   vec2 from=then.xy/then.w*.5+.5, by=here-offs.xy-from, there=uv-offs.xy-by;
   if(any(lessThan(there,vec2(0.)))||any(greaterThan(there,vec2(1.)))) return vec2(${NOWHERE}.);
-  if(knows>.5&&lies<.99999){
-    // Has something else stood before it there? Only if all of what lies round that place was clearly nearer: between blades of grass there is always one.
+  if(knows>.5){
+    // Has something else stood before it there? Only if all of what lies round that place was clearly nearer: between blades of grass there is always one. (The sky is asked too: what came out from behind the handle of the
+    // lantern had its edge on it, again and again, like water.)
     vec2 e=1.5/vec2(textureSize(last,0));
     there+=offs.zw;
-    float d=max(max(texture(last,there+e*vec2(1.,.4)).r,texture(last,there+e*vec2(-.4,1.)).r),max(texture(last,there-e*vec2(1.,.4)).r,texture(last,there-e*vec2(-.4,1.)).r));
-    if(near/max(1.-d,2e-6)<then.w*.9-.25) return vec2(${NOWHERE}.);
-    vec4 lay=near/max(1.-vec4(texture(last,there).r,texture(last,there+e*vec2(.5,.2)).r,texture(last,there+e*vec2(-.2,.5)).r,texture(last,there-e*vec2(.4,.4)).r),vec4(2e-6));
-    lay=abs(lay-then.w);
-    // Along an edge what is behind goes with what is before it, and of that nobody is sure.
-    float own_=near/max(1.-texelFetch(depth,at,0).r,2e-6), far_=then.w*.012+.02;
-    sure_=step(min(min(lay.x,lay.y),min(lay.z,lay.w)),far_)*step(own_-near/max(1.-lies,2e-6),.06*own_);
-  }else sure_=step(.99999,lies);
+    vec4 lay=near/max(1.-vec4(texture(last,there+e*vec2(1.,.4)).r,texture(last,there+e*vec2(-.4,1.)).r,texture(last,there-e*vec2(1.,.4)).r,texture(last,there-e*vec2(-.4,1.)).r),vec4(2e-6));
+    float mid=near/max(1.-texture(last,there).r,2e-6), far_=max(mid,max(max(lay.x,lay.y),max(lay.z,lay.w)));
+    if(far_<then.w*.94-.1) return vec2(${NOWHERE}.);
+    // It was there if it is there in the middle and at most of the places round it: where one of them is enough his ear leaves a line behind in every picture. And along an edge what is behind goes with what is before it, and of
+    // that nobody is sure.
+    float own_=near/max(1.-texelFetch(depth,at,0).r,2e-6), may=then.w*.015+.02;
+    bool sky_=lies>.99999;
+    vec4 off_=step(vec4(may*2.),abs(lay-then.w));
+    sure_=sky_?step(then.w*.8,min(mid,min(min(lay.x,lay.y),min(lay.z,lay.w)))):step(abs(mid-then.w),may)*step(dot(off_,vec4(1.)),1.5)*step(own_-near/max(1.-lies,2e-6),.06*own_);
+  }
   return by;
 }`

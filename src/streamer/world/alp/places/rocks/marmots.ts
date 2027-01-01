@@ -7,7 +7,7 @@ import { brought } from '../../../isle/lift'
 import { smoke } from '../../../isle/pocket/smoke'
 import { say } from '../../../ride/moments'
 import { wrap } from '../../../ride/tuning'
-import type { Body, Prop, Site, State } from '../../../types'
+import type { Body, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
 import { MOUND, RUNS } from './plan'
 import { lumps, skin } from './skin'
@@ -18,33 +18,41 @@ import { lumps, skin } from './skin'
 /** Where each has its door, and how large it is; the first is the one who watches. */
 export const HOMES: readonly (readonly [x: number, z: number, size: number])[] = [[117.5, -268.5, 1], [98.6, -262.5, 0.94], [111.8, -260.5, 1.04], [104.4, -256.5, 0.9], [97.4, -253, 0.98], [110.4, -251.8, 0.95], [91.4, -266.5, 0.86]]
 const EARTH: RGB = [0.45, 0.35, 0.25], PALE: RGB = [0.6, 0.5, 0.38]
-/** What they have dug out and thrown down the slope, trodden flat before the door, and the door: black. */
-const heap = (r: number, high: number, hole: number, seed: number) => (s: Parameters<Prop['draw']>[0]): void => {
-  const [n, m] = [34, 16], points: V3[] = []
+/** What they have dug out and thrown down the slope, trodden flat before the door, and the door: black. It lies on the slope as that lies, and its foot in the earth: made level it had stood out of the hill like a boat, and through the door one saw the grass. */
+interface Heap { x: number; z: number; yaw: number; r: number; high: number; /** How wide the door is; 0: none. */ hole: number; seed: number }
+const heap = (site: Site, { x, z, yaw, r, high, hole, seed }: Heap): void => {
+  const [n, m] = [72, 30], points: V3[] = [], [c, d] = [Math.cos(yaw), Math.sin(yaw)]
+  /** So high over the ground there: `a` and `far` from its middle. */
+  const on = (a: number, far: number, up: (p: V3) => number): V3 => {
+    const p: V3 = [Math.cos(a) * far, 0, Math.sin(a) * far], px = x + p[0] * c + p[2] * d, pz = z - p[0] * d + p[2] * c
+    return [px, site.land(px, pz) + up(p), pz]
+  }
   const at = (a: number, u: number): V3 => {
     // More of it lies to one side; and nobody has made it round.
-    const far = r * (1 + 0.42 * Math.max(0, Math.cos(a)) + 0.18 * Math.sin(a * 2 + seed) + 0.1 * Math.sin(a * 5 - seed)), d = mix(far, hole * (1 + 0.14 * Math.sin(a * 3 + seed)), u), p: V3 = [Math.cos(a) * d, 0, Math.sin(a) * d]
-    const back = 1 + 0.55 * Math.max(0, -Math.cos(a)), rough = 0.34 * lumps([p[0] + seed * 9, 0, p[2]], 2.1, seed) + 0.17 * lumps([p[0], 0, p[2] + seed * 5], 0.7, seed + 3)
-    return [p[0], high * back * rise(0, 0.95, u) * (hole ? 1 - 0.3 * rise(0.88, 1, u) : 1) - 0.3 * (1 - rise(0, 0.12, u)) + high * rough * rise(0, 0.25, u), p[2]]
+    const far = r * (1.12 + 0.42 * Math.max(0, Math.cos(a)) + 0.18 * Math.sin(a * 2 + seed) + 0.1 * Math.sin(a * 5 - seed) + 0.07 * Math.sin(a * 9 + seed * 3)), back = 1 + 0.55 * Math.max(0, -Math.cos(a))
+    // It runs out over a wheel's width, thinner and thinner, until the grass has it.
+    return on(a, mix(far, hole * (1 + 0.14 * Math.sin(a * 3 + seed)), u), (p) => {
+      const rough = 0.34 * lumps([p[0] + seed * 9, 0, p[2]], 2.1, seed) + 0.27 * lumps([p[0], 0, p[2] + seed * 5], 0.8, seed + 3) + 0.2 * Math.max(0, lumps([p[0], 2, p[2]], 0.42, seed + 5))
+      return high * back * (0.16 * rise(0, 0.3, u) + 0.84 * rise(0.12, 0.95, u)) * (hole ? 1 - 0.3 * rise(0.88, 1, u) : 1) - 0.2 * (1 - rise(0, 0.14, u)) + high * rough * rise(0, 0.25, u)
+    })
   }
   for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) points.push(at((i / n) * Math.PI * 2, j / m))
-  if (hole) for (const [k, y] of [[0.94, 0.5], [0.8, 0.22], [0.4, 0.16], [0.01, 0.15]] as const) for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2; points.push([Math.cos(a) * hole * k, high * y, Math.sin(a) * hole * k]) }
-  skin(s, points, n + 1, (p, _n, i, j) => {
+  if (hole) for (const [k, y] of [[0.94, 0.55], [0.8, 0.3], [0.4, 0.22], [0.01, 0.21]] as const) for (let i = 0; i <= n; i++) points.push(on((i / n) * Math.PI * 2, hole * k, () => high * y))
+  site.draw((s) => skin(s, points, n + 1, (p, _n, i, j) => {
     if (j > m) { const k = [0.3, 0.12, 0.05, 0.03][j - m - 1]!; return [EARTH[0] * k, EARTH[1] * k, EARTH[2] * k] }
-    const k = 0.84 + 0.3 * lumps(p, 1.3, seed + 7), pale = rise(0.25, 0.9, j / m) * (0.5 + 0.5 * Math.cos((i / n) * Math.PI * 2))
+    // Dark and damp at its foot, where it lies in the grass.
+    const k = (0.84 + 0.3 * lumps(p, 1.3, seed + 7)) * mix(0.72, 1, rise(0.06, 0.4, j / m)), pale = rise(0.25, 0.9, j / m) * (0.5 + 0.5 * Math.cos((i / n) * Math.PI * 2))
     return [mix(EARTH[0], PALE[0], pale) * k, mix(EARTH[1], PALE[1], pale) * k, mix(EARTH[2], PALE[2], pale) * k]
-  }, ALP.soil, { round: true, turn: true })
+  }, ALP.soil, { round: true, turn: true }), { seen: 260 })
 }
-const DOORS: readonly Prop[] = HOMES.map(([, , size], i) => ({ id: `burrow${i}`, seen: 260, draw: heap(3.7 * size, 0.85, 1.7 * size, i + 1) }))
-const KICKER: Prop = { id: 'mound', seen: 400, draw: heap(5.6, 1.9, 0, 21) }
 
 /** For how each of them holds himself, from picture to picture. */
 const KIN = HOMES.map(() => ({}))
 /** How far each is out of its hole, 0 to 1, and where it wants to be; how long until it moves; the tick of the last whistle; how long he has been waiting, and who looks at his back. */
 export interface MarmotsMe { up: number[]; to: number[]; wait: number[]; sang: number; calm: number; behind: number; fled: number }
 export function marmots(site: Site): void {
-  HOMES.forEach(([x, z], i) => site.put(DOORS[i]!, x, z, { y: 0.05, yaw: -1.5 + 0.5 * Math.sin(i * 2.3) }))
-  site.put(KICKER, MOUND.x, MOUND.z, { y: 0 })
+  HOMES.forEach(([x, z, size], i) => heap(site, { x, z, yaw: -1.5 + 0.5 * Math.sin(i * 2.3), r: 3.7 * size, high: 0.85, hole: 1.7 * size, seed: i + 1 }))
+  heap(site, { x: MOUND.x, z: MOUND.z, yaw: 0, r: 5.6, high: 1.9, hole: 0, seed: 21 })
   const ground = HOMES.map(([x, z]) => site.land(x, z)), mid: V3 = [105, ground[3]!, -260], leaps = RUNS.near(MOUND.x, MOUND.z).s, passes = HOMES.map(([x, z]) => RUNS.near(x, z).s)
   /** How long a row of them takes to go: ticks from one to the next. */
   const PLOP = 6

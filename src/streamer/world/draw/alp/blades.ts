@@ -86,6 +86,10 @@ void main(){
   tall=min(g.x,1.05)*mix(.5,1.15,k.w*k.w*.7+.3*r.w)*mix(.6,1.,worn)*(.75+.5*small.r);
   broad=mix(.022,.046,k.x);
   bends=.2+.7*k.y*k.y;
+  // Where the snow has gone only now most of it still lies as that had pressed it, brown, and here and there a fresh one comes up through it.
+  float old_=thawed(g)*step(fract(k.x*9.1+r.z*5.3),.78);
+  tall=mix(tall,mix(.22,.6,k.w),old_);
+  broad*=1.+.7*old_;
 #endif
   tall*=size*shape.y;
   float y=ground(at);
@@ -104,12 +108,16 @@ void main(){
   vec2 way=vec2(cos(turn),sin(turn));
   vec2 wind=blown(at,k.w)+rung_(at);
   float flat_=clamp(st.z,0.,1.)*.93;
+#ifndef HIGH
+  flat_=max(flat_,old_*mix(.72,.94,k.y));
+#endif
   // What stands right beside the lens leans away from it, or its tips hang into the picture from above.
   vec2 push=st.xy*1.25+seen.xy*.9+(at-eye.xz)/max(d,.3)*(1.-smoothstep(1.,5.,d))*.75;
 #ifdef HIGH
   vec2 lean=way*(.07+.2*k.z)+wind*.62+push;
 #else
-  vec2 lean=way*.32+wind*.5+push*.8;
+  // (That lies every way, and more of it down the slope.)
+  vec2 lean=way*mix(.32,.8,old_)+wind*.5*(1.-old_)+push*.8+b2*1.1*old_;
 #endif
   lean/=max(1.,length(lean)*.72);
 #ifdef HIGH
@@ -135,7 +143,9 @@ void main(){
   S=mix(S,F*(dot(F,S)<0.?-1.:1.),thin_*.75);
   S/=max(length(S),1e-3);
   vec3 N=cross(S,T);
-  float w=max(broad*shape.x,px*.62)*min((1.-up)*2.6,1.)*mix(.62,1.,min(up*3.5,1.));
+  float slim=min((1.-up)*2.6,1.)*mix(.62,1.,min(up*3.5,1.));
+  // Where a pixel has one sample (../steady.ts) half a blade is never less than what none of them can miss, but at its very tip: far stalks had been rows of dots.
+  float w=again.z>.5?max(broad*shape.x*slim,px*.71*min((1.-up)*7.,1.)):max(broad*shape.x,px*.62)*slim;
   vec3 P=vec3(at.x+out_.x,y-.03+high,at.y+out_.y)+S*side*w*.5;
 #ifdef DARK
   P=cleared(P,y);
@@ -152,14 +162,14 @@ void main(){
 #else
   float through=stemmy(P+key*.12,flecks(at,through_(P.xz,high,b2))), sun=through*sunbeam(P+vec3(0.,.1,0.),vec3(0.,1.,0.)), open_=mix(.38,1.,smoothstep(0.,.75,up))*mix(.5,1.,(1.-smoothstep(.8,2.5,g.x)));
 #endif
-  // Fresh or parched, blue or yellow in its green, straw of last year.
+  // Fresh or parched, blue or yellow in its green, straw of last year. All of it close together: what is bright in a picture is he, and a flower (the art director, 2027-01-01).
   float dry=(1.-smoothstep(.2,.62,g.z))*.5+(big.r-.5)*.7, own=fract(k.z*7.3+r.x*3.1);
 #ifdef HIGH
-  vec3 c=mix(vec3(.27,.42,.13),vec3(.45,.56,.17),clamp(own*.8+dry*.5,0.,1.));
-  c=mix(c,vec3(.24,.41,.21),step(.8,fract(own*5.7))*.75);
+  vec3 c=mix(vec3(.3,.44,.14),vec3(.41,.525,.17),clamp(own*.8+dry*.5,0.,1.));
+  c=mix(c,vec3(.27,.425,.18),step(.8,fract(own*5.7))*.6);
   float straw=step(.95-.1*clamp(dry,0.,1.),fract(own*11.3+k.x));
 #else
-  vec3 c=mix(vec3(.25,.42,.12),vec3(.43,.55,.17),clamp(own*.7+dry*.6,0.,1.));
+  vec3 c=mix(vec3(.285,.435,.135),vec3(.395,.515,.165),clamp(own*.7+dry*.6,0.,1.));
   float straw=step(.93-.12*clamp(dry,0.,1.),fract(own*11.3+k.x));
 #endif
   c=mix(c,vec3(.72,.6,.36),straw*.85);
@@ -167,6 +177,7 @@ void main(){
   // Deep and blue at its foot, warm and light at its tip: that is what gives a meadow its depth, from the hill too (Codex's meadow had it, 2026-12-31).
   c*=mix(vec3(.66,.8,.9),vec3(1.2,1.12,.86),smoothstep(.05,.95,up));
 #else
+  c=mix(c,mix(vec3(.5,.41,.25),vec3(.37,.31,.2),own)*(.8+.4*k.w),old_);
   // Pale at its foot, where no light comes.
   c=mix(mix(c,vec3(.5,.5,.27),.35),c,smoothstep(0.,.3,up));
 #endif

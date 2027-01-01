@@ -2,10 +2,10 @@ import { add, atIn, clamp, cross, dice, mul, smooth, unit, type Frame, type V3 }
 import { figure, type Figure } from '../../cast/craft/figure'
 import { say } from '../../ride/moments'
 import type { Actor, RGB, Site, State, World } from '../../types'
-import { FLOWERS, MOST, type Flower } from '../flora/sown'
+import { FLOWERS, MOST, YARD, type Flower } from '../flora/sown'
 import { floraOf } from '../flora/grows'
 import { KINDS } from '../flora/plants'
-import { YARD, yardAt } from '../flora/stands'
+import { yardAt } from '../flora/stands'
 import { BEE, BUTTERFLIES, GRASSHOPPER, LADYBIRD } from './insects'
 import { HIDDEN, looking as framed, Pen, sizedBy } from './pen'
 
@@ -17,9 +17,9 @@ const ROUND = 2
 type P = readonly [x: number, y: number, z: number]
 /** What one sits on: the middle of a flower's head, and how high it stands. */
 interface Perch { at: P; tall: number }
-interface Square { perches: Perch[]; /** How many live here: most have none, in high grass it is a few more. */ bees: number; flies: number; /** Two blades for a ladybird, if she lives here: their feet. */ blades: readonly [P, P] | null; hopper: P | null; seed: number }
+interface Square { perches: Perch[]; /** How many live here: most have none. */ bees: number; flies: number; /** Two blades for a ladybird, if she lives here: their feet. */ blades: readonly [P, P] | null; hopper: P | null; seed: number }
 /** Flowers that stand still enough for somebody to sit on them. */
-const SEATS: readonly Flower[] = ['daisy', 'clover', 'dandelion', 'aster', 'yarrow', 'buttercup']
+const SEATS: readonly Flower[] = ['daisy', 'buttercup']
 const fract = (v: number): number => v - Math.floor(v)
 /** The painter's own dice for a plant (draw/alp/blades.ts `roll`): so high he draws it. */
 function roll(x: number, y: number): readonly [number, number, number, number] {
@@ -35,6 +35,14 @@ const onGrass = (w: World, x: number, z: number): boolean => w.solid.under(x, 40
 function grassAt(w: World, x: number, z: number): number {
   const { side, cell, half } = w.land, i = Math.round((x + half) / cell), j = Math.round((z + half) / cell)
   return i < 0 || j < 0 || i >= side || j >= side ? 0 : (floraOf(w).layers[(j * side + i) * 4]! / 255) * MOST
+}
+/** One in the air is somebody whom one follows with one's eyes, and eight are flies over a meal: of so many squares by so many one has a visitor, and no more than one, so that one hardly ever sees two of them within thirty metres (the art director, 2027-01-01). */
+const ALONE = 3
+function visitor(i: number, j: number): 'bee' | 'butterfly' | 'ladybird' | null {
+  const [a, b] = [Math.floor(i / ALONE), Math.floor(j / ALONE)], n = Math.abs(a * 57 + b * 131) + 7
+  if (Math.floor(dice(n) * ALONE * ALONE) !== (i - a * ALONE) * ALONE + j - b * ALONE) return null
+  const who = dice(n + 1)
+  return who < 0.42 ? 'butterfly' : who < 0.76 ? 'bee' : 'ladybird'
 }
 /** A square is worked out when he comes near it, one in a tick: until then nobody is there, and it is forty metres away. */
 function squareAt(w: World, i: number, j: number, makes: boolean): Square | null {
@@ -58,10 +66,10 @@ function squareAt(w: World, i: number, j: number, makes: boolean): Square | null
   const spot = (n: number): P => { const x = (i + 0.15 + 0.7 * dice(seed + n)) * YARD, z = (j + 0.15 + 0.7 * dice(seed + n + 50)) * YARD; return [x, ground(w, x, z), z] }
   const good = (p: P): boolean => Number.isFinite(p[1]) && p[1] > 5 && w.solid.under(p[0], 400, p[2])?.floor === 'grass' && grassAt(w, p[0], p[2]) > 0.45
   // Over stones, planks and before a door there is nobody: all of it has to be meadow.
-  const green = [[0.5, 0.5], [0.06, 0.06], [0.94, 0.06], [0.06, 0.94], [0.94, 0.94], [0.5, 0.06], [0.5, 0.94], [0.06, 0.5], [0.94, 0.5]].every(([u, v]) => onGrass(w, (i + u!) * YARD, (j + v!) * YARD)), high = grassAt(w, (i + 0.5) * YARD, (j + 0.5) * YARD) > 2 ? 1.8 : 1, many = green && perches.length > 5
-  const bees = many && dice(seed + 3) < 0.13 * high ? 1 : 0, flies = many && dice(seed + 4) < 0.1 * high ? 1 : 0
+  const green = [[0.5, 0.5], [0.06, 0.06], [0.94, 0.06], [0.06, 0.94], [0.94, 0.94], [0.5, 0.06], [0.5, 0.94], [0.06, 0.5], [0.94, 0.5]].every(([u, v]) => onGrass(w, (i + u!) * YARD, (j + v!) * YARD))
+  const who = green && perches.length > 5 ? visitor(i, j) : null, bees = +(who === 'bee'), flies = +(who === 'butterfly')
   let blades: Square['blades'] = null, hopper: P | null = null
-  if (many && dice(seed + 7) < 0.13 * high) { const a = spot(11), b: P = [a[0] + 2.6 + 2 * dice(seed + 12), 0, a[2] + (dice(seed + 13) - 0.5) * 4], c: P = [b[0], ground(w, b[0], b[2]), b[2]]; if (good(a) && good(c)) blades = [a, c] }
+  if (who === 'ladybird') { const a = spot(11), b: P = [a[0] + 2.6 + 2 * dice(seed + 12), 0, a[2] + (dice(seed + 13) - 0.5) * 4], c: P = [b[0], ground(w, b[0], b[2]), b[2]]; if (good(a) && good(c)) blades = [a, c] }
   if (green && dice(seed + 8) < 0.16) { const a = spot(21); if (good(a)) hopper = a }
   const it = { perches, bees, flies, blades, hopper, seed }
   all.set(key, it)

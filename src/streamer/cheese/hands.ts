@@ -1,5 +1,5 @@
 import { setHands, setLabels } from '../world/hands'
-import type { Input, State } from '../world/types'
+import type { Input, Shot, State } from '../world/types'
 
 // Every pair of hands: keys, a gamepad, fingers. Whichever moved last are the ones he is in, and every hint on the page turns to them (world/hands.tsx).
 
@@ -52,10 +52,12 @@ export interface Wants {
   left(): boolean
   /** Nobody has him yet: then a finger is the stick wherever it comes down. */
   free(): boolean
+  /** The first finger of all steers, and on that side: whoever holds the thing in his right hand has the stick there, and needs no switch for it. */
+  hand?(right: boolean): void
 }
 /** What whoever plays has still to find out, one thing at a time. */
 export type Asks = 'go' | 'lean' | 'jump'
-interface Finger { does: 'steer' | 'jump'; x: number; y: number; dx: number; dy: number }
+interface Finger { does: 'steer' | 'jump'; x: number; y: number; dx: number; dy: number; /** It came down while nobody had him, and has only tapped so far. */ first?: boolean }
 /** Those that were down as somebody else's hands were taken off: he has begun anew under them, and nobody lifts a thumb for that (a stranger steered nothing for two seconds, 2026-12-31). */
 let still = new Map<number, Finger>()
 /** While they are in nobody's hands one may lift all the same. */
@@ -149,7 +151,7 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     const free = wants.free()
     const does = free || x < box.width / 2 !== wants.left() ? 'steer' : 'jump'
     if ([...fingers.values()].some((f) => f.does === does)) return
-    const f: Finger = { does, ...(shown(does, x, y, box) ?? { x, y }), dx: 0, dy: 0 }
+    const f: Finger = { does, ...(shown(does, x, y, box) ?? { x, y }), dx: 0, dy: 0, first: free }
     fingers.set(e.pointerId, f)
     if (does === 'steer') push(f, x, y)
     show(does === 'steer' ? ring : hold, f)
@@ -159,6 +161,11 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     const f = fingers.get(e.pointerId)
     if (f?.does !== 'steer') return
     const box = el.getBoundingClientRect()
+    // A tap wakes him and says nothing; a thumb that pushes does.
+    if (f.first && Math.hypot(e.clientX - box.left - f.x, e.clientY - box.top - f.y) > ARROW / 2) {
+      f.first = false
+      wants.hand?.(f.x > box.width / 2)
+    }
     push(f, e.clientX - box.left, e.clientY - box.top)
   }
   /** The thumb is at (x, y) now. */
@@ -330,4 +337,18 @@ async function labels(): Promise<void> {
   } catch {
     // Not in a frame of somebody else's.
   }
+}
+
+/** How wide the stick is that shows a thumb its way, in CSS pixels, where it may lie, as a part of the picture, and how high over its lower edge (page.css). */
+const STICK = 116, LIES = { home: 0.08, beside: 0.35 } as const, FOOT = { part: 0.1, least: 22 } as const
+/** Metres: half as wide as his cheese is, seen from behind and a little aside. */
+const HALF = 0.85
+/** Where it lies on nothing of him: at home, or beside him; and nowhere, for the moment in which he goes from the one to the other. On a phone held upright he is above it, however wide he is: there it had been nowhere for as long as he
+ * stood in the cellar, and nothing said what to do (a stranger, 2027-01-01). */
+export function free(shot: Shot | null, { ride: { at } }: State, left: boolean): keyof typeof LIES | 'nowhere' {
+  const him = shot?.see(at)
+  if (!shot || !him || him.y < shot.h - Math.max(FOOT.part * shot.h, FOOT.least) - STICK) return 'home'
+  const x = left ? shot.w - him.x : him.x, half = (HALF * shot.h) / (2 * Math.tan(shot.wide / 2) * him.far)
+  const is = (from: number): boolean => x + half < from * shot.w || x - half > from * shot.w + STICK
+  return is(LIES.home) ? 'home' : is(LIES.beside) ? 'beside' : 'nowhere'
 }

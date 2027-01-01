@@ -41,16 +41,18 @@ const DRAWN: Readonly<Record<Want, readonly Stroke[]>> = {
 }
 
 const WOOD: RGB = [0.8, 0.67, 0.47], RIM: RGB = [0.7, 0.54, 0.34], BARK: RGB = [0.26, 0.19, 0.14], BURNT: RGB = [0.115, 0.06, 0.035]
-export function slice(sink: Sink, f: Frame, want: Want, r: number, thick = 0.16): void {
-  const n = 22, edge = (a: number): number => 1 + 0.035 * Math.sin(a * 3 + 1) + 0.02 * Math.sin(a * 7), ring = (z: number, k: number, c?: RGB): Ring => ({ o: atIn(f, [0, 0, z * r]), x: f.x, z: f.y, rx: k * r, rz: k * r, c })
+/** `both`: it turns in the wind, and has the same on its back. */
+export function slice(sink: Sink, f: Frame, want: Want, r: number, both = false): void {
+  const thick = 0.16, n = 22, edge = (a: number): number => 1 + 0.035 * Math.sin(a * 3 + 1) + 0.02 * Math.sin(a * 7), ring = (z: number, k: number, c?: RGB): Ring => ({ o: atIn(f, [0, 0, z * r]), x: f.x, z: f.y, rx: k * r, rz: k * r, c })
   tube(sink, [ring(-thick, 0.94), ring(-thick * 0.6, 1), ring(thick * 0.6, 1), ring(thick, 0.94)], { c: BARK, stuff: ALP.bark, segs: n, wave: edge0(edge), caps: false })
   // The cut: a little darker towards the bark.
   for (const k of [1, -1]) for (let i = 0; i < n; i++) {
     const p = (u: number, q: number): V3 => { const a = (u / n) * P * 2; return atIn(f, [Math.cos(a) * q * r * edge(a), Math.sin(a) * q * r * edge(a), k * thick * r]) }, z: V3 = [f.z[0] * k, f.z[1] * k, f.z[2] * k], o = atIn(f, [0, 0, k * thick * r])
-    if (k > 0) { sink.quad(o, p(i, 0.7), p(i + 1, 0.7), o, z, WOOD, ALP.cut); sink.quad(p(i, 0.7), p(i, 0.95), p(i + 1, 0.95), p(i + 1, 0.7), z, RIM, ALP.cut) }
+    if (k > 0 || both) { sink.quad(o, p(i, 0.7), p(i + 1, 0.7), o, z, WOOD, ALP.cut); sink.quad(p(i, 0.7), p(i, 0.95), p(i + 1, 0.95), p(i + 1, 0.7), z, RIM, ALP.cut) }
     else sink.quad(p(i, 0.95), o, o, p(i + 1, 0.95), z, RIM, ALP.cut)
   }
-  for (const [wide, ...points] of DRAWN[want]) stroke(sink, f, points, wide, r, thick * r + 0.006 * r)
+  const back: Frame = { o: f.o, x: [-f.x[0], -f.x[1], -f.x[2]], y: f.y, z: [-f.z[0], -f.z[1], -f.z[2]] }
+  for (const side of both ? [f, back] : [f]) for (const [wide, ...points] of DRAWN[want]) stroke(sink, side, points, wide, r, thick * r + 0.006 * r)
 }
 const edge0 = (edge: (a: number) => number) => (a: number): number => edge(a) - 1
 /** A line on it, burnt in: flat, round at its ends. */

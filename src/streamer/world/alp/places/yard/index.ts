@@ -2,14 +2,13 @@ import { hills, rise } from '../../../land/noise'
 import type { Place, Weather } from '../../../types'
 import { drift, high, mown, trodden } from '../../flora/sown'
 import { bench } from './bench'
-import { swallows } from './birds'
+import { swallow } from './birds'
 import { cans } from './cans'
 import { HIS, store } from './cheeses'
 import { blade, door, LOW } from './door'
 import { wash } from './wash'
 import { hangs } from './lamp'
 import { leads } from './leads'
-import { only } from './only'
 import { doorbell } from './doorbell'
 import { comes } from './water'
 import { cellar as vault, DOOR, FLOOR, ROOM, walls, yard as stones } from './stone'
@@ -51,23 +50,16 @@ export const yard: Place = {
   },
   // Short in the joints and where they walk; high on both sides of the way to the edge, but for the gap through which one sees from the door that there is nothing behind it.
   flora: [
-    { ...mown(4, 80, 78, 34), damp: 0.55, flowers: only({ daisy: 0.35, clover: 0.2, dandelion: 0.2, clock: 0.08, plantain: 0.1 }) },
-    { ...trodden(4, 70, 52, 23), grass: 0.42, thick: 0.95, damp: 0.75, flowers: only({ daisy: 0.3, clover: 0.3, dandelion: 0.05 }) },
-    drift('buttercup', -44, 86, 14, 0.8), drift('daisy', 34, 88, 15, 0.9), drift('dandelion', 60, 60, 13, 0.7),
+    { ...mown(4, 80, 78, 34), damp: 0.55, own: 'poppy', flowers: 0.6 },
+    { ...trodden(4, 70, 52, 23), grass: 0.42, thick: 0.95, damp: 0.75, flowers: 0.3 }, drift('poppy', 25, 117), drift('daisy', 16, 106),
+    // Behind the sheets on the line stands no red: one head of it looks out between them.
+    { at: [40, 73], size: 12, flowers: 0 },
     { ...high(-32, 130, [14, 24], 7), soft: 6 }, { ...high(42, 134, [13, 26], 6.4), soft: 6 }, { ...high(-52, 126, [12, 16], 5.6), soft: 6 }, { ...mown(3, 128, 15, 26), grass: 0.9, damp: 0.5, soft: 6 },
-    drift('clock', -12, 116, 9, 0.8), drift('poppy', 24, 118, 10, 0.8), drift('cornflower', -14, 140, 9, 0.7), drift('daisy', 6, 108, 9, 0.7),
   ],
   *build(site) {
     yield* walls(site)
     yield* stones(site)
     site.actor(door)
-    yield* bench(site)
-    site.actor(swallows)
-    yield* comes(site)
-    cans(site)
-    leads(site)
-    hangs(site)
-    wash(site)
     site.spot('gate', 14, 56, S)
     site.spot('view', 14, 56, S)
     // What the first minute asks for (games/alp/wake.ts): where he sleeps and to which side his cheese shows its face, where he stands then, and where he is out; and whoever only holds W finds the door.
@@ -76,5 +68,15 @@ export const yard: Place = {
     site.spot('door', 14, DOOR.out + 4, S, FLOOR)
     site.way({ id: 'yard.out', pull: 7, points: [[9, FLOOR, -34], [9, FLOOR, -6], [10.5, FLOOR, 16], [13.4, FLOOR, 32], [14.2, FLOOR, 42], [14, 22.2, 51]] })
     doorbell(site)
+  },
+  // Nobody sees any of it before he is out: on the page of its own it comes while he wakes (cheese/alp/places.ts).
+  *more(site) {
+    yield* bench(site)
+    site.actor(swallow)
+    yield* comes(site)
+    cans(site)
+    leads(site)
+    hangs(site)
+    wash(site)
   },
 }

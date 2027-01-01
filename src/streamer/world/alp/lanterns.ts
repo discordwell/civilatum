@@ -2,6 +2,7 @@ import { add, cross, dice, sub, tube, unit, type RGB, type Ring, type Sink, type
 import { heightAt } from '../solid'
 import type { Actor, Cone, Prop, Shot, Site, Spot, State, World } from '../types'
 import { lit, told } from './now'
+import { pathOver } from './places/rocks/plan'
 import { ALP } from './stuff'
 
 // Whoever lives here has set some lanterns down beside the way home, as large as they are: four metres high for a mouse. By day they stand there with a burnt wick. When the great bell has rung they go on one after the other, from the cableway down to the yard, and between them glow-worms: so he knows
@@ -9,11 +10,11 @@ import { ALP } from './stuff'
 
 /** Beside the way from the cableway home, in the order in which they go on; the last one stands in the yard, and round it they all sit. */
 const STAND: readonly (readonly [x: number, z: number, size: number])[] = [
-  [247, -262, 1], [252, -294, 0.9], [228, -318, 1], [198, -328, 0.9], [168, -322, 1], [140, -307, 0.9], [112, -294, 1], [88, -278, 0.9], [66, -262, 1], [64, -238, 0.9], [80, -216, 1], [63, -196, 0.9], [38, -180, 1],
+  [247, -262, 1], [252, -294, 0.9], [228, -318, 1], [204.5, -326.6, 0.9], [168, -322, 1], [140, -307, 0.9], [112, -294, 1], [88, -278, 0.9], [66, -262, 1], [64, -238, 0.9], [80, -216, 1], [63, -196, 0.9], [38, -180, 1],
   [25, -162, 0.9], [13, -142, 1], [22, -120, 0.9], [46, -102, 1], [53, -80, 0.9], [78, -58, 1], [75, -32, 0.9], [59, -8, 1], [71, 16, 0.9], [67, 40, 1], [50, 60, 0.9], [33, 70, 1],
 ]
-/** The same without their size: low grass round each. */
-export const BESIDE: readonly (readonly [x: number, z: number])[] = STAND.map(([x, z]) => [x, z])
+/** The same without their size: low grass round each. (Not among the rocks: nothing is higher there, and at the foot of the snow it is brown.) */
+export const BESIDE: readonly (readonly [x: number, z: number])[] = STAND.filter(([, z]) => z > -285).map(([x, z]) => [x, z])
 /** Where they come together at home, and the way that is open: a place says it with `yard.feast`. */
 export const gathersAt = (w: World): Spot => w.spots['yard.feast'] ?? w.spots['alp.feast'] ?? { at: [22, heightAt(w.land, 22, 82), 82], yaw: -Math.PI / 2 }
 /** Ticks after the great bell at which the first one goes on, and from one to the next. */
@@ -34,10 +35,11 @@ const lantern = (plain: boolean) => (s: Sink): void => {
   skin([[0, 0.86], [0.1, 0.88], [0.18, 0.8], [0.5, 0.78], [0.62, 0.66], [0.7, 0.4], [0.86, 0.36]], TIN, ALP.tin)
   skin([[0.86, 0.22], [1.22, 0.2]], WAX, ALP.skin)
   skin([[2.42, 0.5], [2.52, 0.62], [2.62, 0.6], [2.86, 0.38], [3.1, 0.36], [3.14, 0.46], [3.28, 0.4], [3.36, 0.1]], TIN, ALP.tin)
-  if (plain) return
-  for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2 + 0.4, c = Math.cos(a), z = Math.sin(a), path: V3[] = [[c * 0.76, 0.5, z * 0.76], [c * 0.82, 1.2, z * 0.82], [c * 0.78, 2, z * 0.78], [c * 0.6, 2.54, z * 0.6]]; tube(s, path.map((o) => ({ o, x: [1, 0, 0], z: [0, 0, 1], rx: 0.045, rz: 0.045 })), { c: TIN, stuff: ALP.iron, segs: 6 }) }
-  const loop: V3[] = Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * Math.PI; return [Math.cos(a) * 0.72, 2.6 + Math.sin(a) * 1.35, 0] })
-  tube(s, loop.map((o, i) => { const a = (i / 10) * Math.PI; return { o, x: [Math.cos(a), Math.sin(a), 0], z: [0, 0, 1], rx: 0.04, rz: 0.04 } }), { c: TIN, stuff: ALP.iron, segs: 6 })
+  // (From afar too, and thicker there: without them its cap hung in the air like a small pot.)
+  const thick = plain ? 0.07 : 0.045, segs = plain ? 3 : 6, round = plain ? 4 : 10
+  for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2 + 0.4, c = Math.cos(a), z = Math.sin(a), all: V3[] = [[c * 0.76, 0.5, z * 0.76], [c * 0.82, 1.2, z * 0.82], [c * 0.78, 2, z * 0.78], [c * 0.6, 2.54, z * 0.6]], path = plain ? [all[0]!, all[3]!] : all; tube(s, path.map((o) => ({ o, x: [1, 0, 0], z: [0, 0, 1], rx: thick, rz: thick })), { c: TIN, stuff: ALP.iron, segs }) }
+  const loop: V3[] = Array.from({ length: round + 1 }, (_, i) => { const a = (i / round) * Math.PI; return [Math.cos(a) * 0.72, 2.6 + Math.sin(a) * 1.35, 0] })
+  tube(s, loop.map((o, i) => { const a = (i / round) * Math.PI; return { o, x: [Math.cos(a), Math.sin(a), 0], z: [0, 0, 1], rx: thick * 0.9, rz: thick * 0.9 } }), { c: TIN, stuff: ALP.iron, segs })
 }
 export const LANTERN: Prop = { id: 'alp.lantern', draw: lantern(false), far: lantern(true), solid: (s) => tube(s, [{ o: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.86, rz: 0.86 }, { o: [0, 3.2, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.7, rz: 0.7 }], { c: TIN, segs: 8 }), floor: 'metal', seen: 420 }
 
@@ -68,8 +70,9 @@ function worms(sink: Sink, s: State, all: readonly V3[], w: World, shot: Shot): 
 }
 
 export function lanterns(site: Site): void {
-  const home = STAND.length, at: V3[] = STAND.map(([x, z]) => [x, site.land(x, z), z])
-  for (const [x, z, size] of STAND) site.put(LANTERN, x, z, { size, yaw: x * 0.7 })
+  // Where old snow lies they stand on that, sunk in a little: on the ground below it one of them had only its cap over it, which hung in the air.
+  const on = pathOver(site.land), home = STAND.length, at: V3[] = STAND.map(([x, z]) => [x, Math.max(site.land(x, z), on(x, z) - 0.12), z])
+  STAND.forEach(([x, z, size], i) => site.put(LANTERN, x, z, { size, yaw: x * 0.7, y: at[i]![1], abs: true }))
   const lights = (s: State): Cone[] => {
     const [x, , z] = s.ride.at
     return at.flatMap((o, i) => { const k = burns(s, i); return k > 0.02 && Math.hypot(o[0] - x, o[2] - z) < 95 ? [shines(o, k)] : [] })
