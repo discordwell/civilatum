@@ -21,7 +21,7 @@ export const SHADED = `
 vec3 shaded(vec3 n,float sun){
   // So much of it, whatever the hour and the shade and however much light the film gets, that his white is white: lit by the sky alone it had been brown, and nobody saw him laugh in the shade (an art director, 2027-01-01).
   // And where everything is red and gold it has to be whiter than white to look it.
-  vec3 hue=vec3(1.,.93,.82)*mix(1.,bright(glow)/max(glow.b,.05),.3)*vec3(.86,.97,1.14)*mix(1.,.52,discNight.w)/film.x;
+  vec3 hue=vec3(1.,.93,.82)*mix(1.,bright(glow)/max(glow.b,.05),.3)*vec3(.86,.97,1.14)*mix(1.,.68,discNight.w)/film.x;
   return hue*(.3+.7*smoothstep(-.4,.95,dot(n,lantern.xyz)))*(1.-.88*sun*smoothstep(-.15,.4,dot(n,key)));
 }
 `
