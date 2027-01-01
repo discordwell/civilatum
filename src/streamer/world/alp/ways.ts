@@ -36,7 +36,7 @@ export const ROUND = track({
     { at: [204, 4], high: 1.3, before: 16, after: 16 }, { at: [177, -46], high: 1.2, before: 16, after: 18 }, { at: [120, -92], high: -1, before: 12, after: 12 }, { at: [124, -176], high: 0.9, before: 14, after: 14, lip: true },
     // Along the high meadow it goes up and down as the ground breathes.
     { at: [48, -192], high: 1, before: 18, after: 18 }, { at: [-42, -188], high: 1.2, before: 18, after: 18 }, { at: [-92, -181], high: -0.9, before: 18, after: 18 },
-    // And down: four times it lets him go, and each time a bend catches him.
+    // And down: five times the ground falls away under him, and each time a bend catches him.
     { at: [-224, -151], high: 1.5, before: 13, after: 15, lip: true }, { at: [-238, -46], high: 1.7, before: 13, after: 16, lip: true }, { at: [-243, -10], high: 1.6, before: 12, after: 15, lip: true },
     { at: [-244, 61], high: 1.1, before: 11, after: 13, lip: true }, { at: [-214, 134], high: 0.9, before: 14, after: 14, lip: true },
     { at: [-168, 159], high: 0.9, before: 16, after: 16 }, { at: [-64, 118], high: 0.8, before: 13, after: 13, lip: true },
