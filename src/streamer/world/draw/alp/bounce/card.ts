@@ -1,4 +1,5 @@
 // What lies on the card of the light that comes back: the bricks, and the index that says for each square of the map which of them counts there (glsl.ts reads it).
+import type { V3 } from '../../../types'
 import { bindTexture, openTexture, type GL, type Pass } from '../../gpu'
 import { SLOTS } from '../../slots'
 import { ROOM } from './feed'
@@ -13,6 +14,22 @@ export const sizeOf = (b: Brick): 0 | 1 | 2 | 3 => (b >>> 30) as 0
 export function squaresOf(b: Brick): readonly [x: number, y: number, z: number, wide: number] {
   const wide = SIZES[sizeOf(b)]
   return [(b & 1023) * wide, ((b >>> 20) & 1023) * wide, ((b >>> 10) & 1023) * wide, wide]
+}
+/** Bricks of one size that are asked for together, for neighbours have points in common: up to eight, in a cube; its middle on the map, and half a side of it. */
+export interface Cube { bricks: Brick[]; mid: V3; half: number }
+export function* cubes(bricks: Uint32Array): Generator<void, Cube[]> {
+  const groups = new Map<number, Brick[]>()
+  for (let i = 0; i < bricks.length; i++) {
+    const b = bricks[i]!, k = sizeOf(b) === 3 ? 0 : 1, id = ((sizeOf(b) * 1024 + (((b >>> 20) & 1023) >> k)) * 1024 + (((b >>> 10) & 1023) >> k)) * 1024 + ((b & 1023) >> k), some = groups.get(id)
+    if (some) some.push(b)
+    else groups.set(id, [b])
+    if (i % 500 === 499) yield
+  }
+  yield
+  return [...groups.values()].map((some) => {
+    const at = some.map(squaresOf), low = [0, 1, 2].map((a) => Math.min(...at.map((s) => s[a]!))), high = [0, 1, 2].map((a) => Math.max(...at.map((s) => s[a]! + s[3])))
+    return { bricks: some, mid: low.map((v, a) => ((v + high[a]!) / 2) * 4 + ROOM.low[a]!) as unknown as V3, half: (high[0]! - low[0]!) * 2 }
+  })
 }
 /** Texels of a brick along x, bricks there is room for, and how many of them lie in a row. */
 const LONG = 6 * ACROSS, ROW = WIDE / LONG

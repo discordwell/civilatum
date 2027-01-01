@@ -21,7 +21,7 @@ const WISHES: readonly (readonly [low: V3, high: V3, size: 0 | 1 | 2])[] = [
 export const wishes = (): Float32Array => Float32Array.from(WISHES.flatMap(([low, high, size]) => [...low, ...high, size]))
 
 /** Boards with a finger's breadth between them: a block is wider than that, and in the house of the hens it had been night. So much of them is there. */
-const GAPS: readonly (readonly [low: V3, high: V3, much: number])[] = [[[-170, 32, 64], [-130, 51, 96], 0.86]]
+const GAPS: readonly (readonly [low: V3, high: V3, much: number])[] = [[[-170, 32, 64], [-130, 51, 96], 0.68]]
 export const gaps = (): Float32Array => Float32Array.from(GAPS.flatMap(([low, high, much]) => [...low, ...high, much]))
 
 /** Where he may be: along every way and rail, and at every spot, as high as his eyes are; three numbers each. */

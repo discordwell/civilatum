@@ -8,15 +8,16 @@ import type { Look, State, V3, World } from '../../../types'
 import type { GL, Pass } from '../../gpu'
 import { shines, weather, type Sky } from '../../light'
 import { keepsRough, roughOf } from '../../shapes'
-import { card, ROOMS, sizeOf, squaresOf, type Brick } from './card'
+import { spare } from '../../spare'
+import { card, cubes, ROOMS, type Brick, type Cube } from './card'
 import { eyes, feed, gaps, ROOM, wishes } from './feed'
 
-/** Milliseconds of a picture that are ours: until there is light round him, and then; and as many as we like where nobody plays. */
-const FIRST = 0.7, OURS = 0.22, WAITS = 400
+/** Milliseconds of a picture in which we lay on the card what has come; and as many as we like where nobody plays. What is to be said is said while the browser idles. */
+const OURS = 0.22, WAITS = 400
 /** Metres round him in which all of it is laid first and has light first; and in which all has to be there before one sees any. */
 const NEAR = 44, SEEN = 20
 /** Lots that wait at each hand, so that none of them ever waits for the page. */
-const QUEUE = 2
+const QUEUE = 3
 /** How many rays right round him before one sees any, how many at first elsewhere, and how many when another light comes, as a part of all; and seconds in which it goes over from what was guessed. */
 const AT_ONCE = 0.15, SOON = 0.3, AGAIN = 0.5, OVER = 1.2
 /** By so much two lights have to differ (`unlike`), or the old one will do. */
@@ -44,8 +45,8 @@ function unlike(a: Light, b: Light): number {
   return Math.sqrt(sun) + light / all
 }
 
-/** Bricks that are asked for together, for neighbours have points in common: up to eight in a cube. `inside`: it lies in the cellar, which has a light of its own. `hand`: who works on it: each has a sector round him, for what one has found out about a wall the others do not know. `light` and `fine` are what it has on the card. */
-interface Lot { bricks: Brick[]; mid: V3; half: number; inside: boolean; hand: number; light: Light | null; fine: number; busy: boolean }
+/** `inside`: it lies in the cellar, which has a light of its own. `hand`: who works on it: each has a sector round him, for what one has found out about a wall the others do not know. `light` and `fine` are what it has on the card. */
+interface Lot extends Cube { inside: boolean; hand: number; light: Light | null; fine: number; busy: boolean }
 
 /** For whoever compares or measures (`world.bounce` on the page). */
 export const BOUNCE: {
@@ -67,12 +68,12 @@ export function bounce(gl: GL) {
   let world: World | null = null, crew: Crew | null = null, grown: () => Crown | null = () => null, at: V3 = [0, 0, 0]
   /** Counts the beginnings: an answer to an earlier one is of no use to anybody. */
   let turn = 0
-  /** What is to be done here, in pieces; what has come back; for each hand the lots that wait for it, the next one last, and where he was when that was settled. */
+  /** What is to be said, in pieces; what has come back; for each hand the lots that wait for it, the next one last, and where he was when that was settled. */
   let works: Generator<unknown>[] = [], arrived: { lot: Lot; light: Light; fine: number; bytes: Uint8Array }[] = [], next: Lot[][] = [], settled: { at: V3; day: Light | null; inside: Light | null } | null = null
   let lots: Lot[] = [], whole = false, flying: number[] = [], much = 0, last = 0, left = 0
   /** The light of the hour and that of the cellar, and for what hour and door they were asked last. */
   let day: Light | null = null, inside: Light | null = null, shone = { hour: NaN, door: NaN }
-  const took = { from: 0, hired: 0, fed: 0, learnt: 0, near: 0, all: 0, good: 0, longest: 0, sum: 0, pictures: 0 }
+  const took = { from: 0, hired: 0, fed: 0, learnt: 0, near: 0, all: 0, good: 0, longest: 0, slowest: '', idle: 0, sum: 0, pictures: 0 }
 
   const stop = (): void => {
     turn++
@@ -89,7 +90,7 @@ export function bounce(gl: GL) {
   }
   const start = (w: World): void => {
     world = w
-    Object.assign(took, { from: performance.now(), hired: 0, fed: 0, learnt: 0, near: 0, all: 0, good: 0, longest: 0, sum: 0, pictures: 0 })
+    Object.assign(took, { from: performance.now(), hired: 0, fed: 0, learnt: 0, near: 0, all: 0, good: 0, longest: 0, slowest: '', idle: 0, sum: 0, pictures: 0 })
     const mine = turn, still = (): boolean => mine === turn
     void hire().then((c) => {
       if (!still()) return c?.leave()
@@ -133,27 +134,13 @@ export function bounce(gl: GL) {
 
   /** Somebody has found out where points are wanted: they are put together into lots. What has light keeps it. `last`: it is the whole alp, and not only what is round him. */
   function* plans(bricks: Uint32Array, whose: Uint16Array, who: readonly number[], last: boolean): Generator<unknown> {
-    const groups = new Map<number, Brick[]>(), had = new Map<Brick, Lot>(), all: Lot[] = []
+    const had = new Map<Brick, Lot>(), all: Lot[] = []
     for (const l of lots) for (const b of l.bricks) had.set(b, l)
-    for (let i = 0; i < bricks.length; i++) {
-      const b = bricks[i]!, k = sizeOf(b) === 3 ? 0 : 1, id = ((sizeOf(b) * 1024 + (((b >>> 20) & 1023) >> k)) * 1024 + (((b >>> 10) & 1023) >> k)) * 1024 + ((b & 1023) >> k), some = groups.get(id)
-      if (some) some.push(b)
-      else groups.set(id, [b])
-      if (i % 500 === 499) yield
-    }
-    for (const some of groups.values()) {
-      const low = [Infinity, Infinity, Infinity], high = [0, 0, 0]
-      for (const b of some) {
-        const [x, y, z, wide] = squaresOf(b)
-        for (const [a, v] of [x, y, z].entries()) {
-          low[a] = Math.min(low[a]!, v)
-          high[a] = Math.max(high[a]!, v + wide)
-        }
-      }
-      const mid = [0, 1, 2].map((a) => ((low[a]! + high[a]!) / 2) * 4 + ROOM.low[a]!) as unknown as V3, old = had.get(some[0]!)
-      const lot: Lot = { bricks: some, mid, half: (high[0]! - low[0]!) * 2, inside: inCellar(mid), hand: 0, light: null, fine: 0, busy: false }
+    yield
+    for (const cube of yield* cubes(bricks)) {
+      const lot: Lot = { ...cube, inside: inCellar(cube.mid), hand: 0, light: null, fine: 0, busy: false }, old = had.get(cube.bricks[0]!)
       // What had light before the rest of the world was there has nearly the right one.
-      if (old?.light && some.every((b) => had.get(b)?.light)) Object.assign(lot, { light: old.light, fine: SOON })
+      if (old?.light && cube.bricks.every((b) => had.get(b)?.light)) Object.assign(lot, { light: old.light, fine: SOON })
       if (last || far(lot) < NEAR - 8) all.push(lot)
       if (all.length % 100 === 99) yield
     }
@@ -179,15 +166,32 @@ export function bounce(gl: GL) {
 
   /** Who comes next: first what has no light yet, then what has an old one, the sooner the older it is, and last what has had only few rays; of each the nearest to him. */
   function* ranks(): Generator<unknown> {
-    const all: [cost: number, lot: Lot][] = []
+    // All that has the light he is in before all that has the other one: with another light a hand forgets what it knows of every wall.
+    const all: [cost: number, lot: Lot][] = [], here = inCellar(at)
     settled = { at, day, inside }
     for (const [i, l] of lots.entries()) {
-      if (wants(l) && !l.busy) all.push([far(l) + (!l.light ? 0 : l.light === lit(l) ? 500 : Math.max(0, 120 - unlike(l.light, lit(l)) * 400)), l])
+      if (wants(l) && !l.busy) all.push([far(l) + (l.inside === here ? 0 : 3000) + (!l.light ? 0 : l.light === lit(l) ? 500 : Math.max(0, 120 - unlike(l.light, lit(l)) * 400)), l])
       if (i % 600 === 599) yield
     }
     yield
     const order = all.sort((a, b) => b[0] - a[0])
     next = flying.map((_, hand) => order.flatMap(([, l]) => (l.hand === hand ? [l] : [])))
+  }
+  /** One step of what comes first, as long as there is anything. */
+  function* goes(): Generator<void> {
+    for (let now = performance.now(); works.length; now = performance.now()) {
+      const work = works[0]!
+      if (work.next().done) works.splice(works.indexOf(work), 1)
+      took.idle += lasted('said', now) - now
+      yield
+    }
+  }
+  const idle = spare(() => (works.length ? goes() : null))
+  /** What took longest of all. */
+  const lasted = (what: string, from: number): number => {
+    const now = performance.now()
+    if (now - from > took.longest) Object.assign(took, { longest: now - from, slowest: what })
+    return now
   }
   function asks(many: number): void {
     for (const hand of flying.keys()) while (crew && next.length && flying[hand]! < many) {
@@ -243,16 +247,16 @@ export function bounce(gl: GL) {
         if (!inside || unlike(inside, in_) > OTHER) inside = in_
       }
       if (lots.length && (!settled || settled.day !== day || settled.inside !== inside || Math.hypot(at[0] - settled.at[0], at[2] - settled.at[2]) > 8)) {
+        if (settled?.day !== day || settled.inside !== inside) took.good = 0
         settled = { at, day, inside }
         works.unshift(ranks())
       }
-      // What has come first, then what is to be said: nobody sees a light that lies in our memory.
-      const end = from + (plays ? (took.near ? OURS : FIRST) : WAITS)
-      do {
+      if (plays) { if (works.length) idle.later() } else idle.now(WAITS)
+      for (let now = from; now < from + (plays ? OURS : WAITS);) {
         if (arrived.length) lays(arrived.shift()!)
-        else if (on.told()) continue
-        else if (works.length) { if (works[0]!.next().done) works.shift() } else break
-      } while (performance.now() < end)
+        else if (!on.told()) break
+        now = lasted('on the card', now)
+      }
       asks(plays ? QUEUE : 100)
       if (lots.length && !arrived.length) {
         const since = from - took.from
@@ -267,7 +271,6 @@ export function bounce(gl: GL) {
       }
       last = from
       const mine = performance.now() - from
-      took.longest = Math.max(took.longest, mine)
       took.sum += mine
       took.pictures++
     },

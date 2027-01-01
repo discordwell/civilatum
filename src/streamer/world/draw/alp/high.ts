@@ -57,7 +57,7 @@ vec3 firnLit(vec3 lit, vec3 c, vec3 n, vec3 P, vec3 way, float far, float sun, v
   lit+=c*shade*mix(vec3(.02,.05,.12),vec3(.05,.17,.27),deep)*(.35+.65*r.a);
   // Whoever stands under it sees the day through it, and whatever brown the path throws at it is lost in that. It is no light that comes back from anything: as long as all of it was guessed nobody had missed it.
   float under_=alpBack.x*(1.-smoothstep(.08,.45,r.a));
-  lit=mix(lit,bright(lit)*vec3(.84,.98,1.16),.75*under_)+c*(shade*vec3(.34,.5,.68)+glow*vec3(.085,.14,.21))*under_;
+  lit=mix(lit,bright(lit)*vec3(.84,.98,1.16),.75*under_)+c*(shade*vec3(.4,.58,.76)+glow*vec3(.1,.16,.23))*under_;
   lit=mix(lit,lit*vec3(.8,.97,1.12),.55*(1.-sun*smoothstep(-.1,.35,l)));
   if(far<34.){
     vec3 q=P*9.;
