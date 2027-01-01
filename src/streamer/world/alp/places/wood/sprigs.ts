@@ -6,7 +6,7 @@ import { blend, dice, mix, Plant, step } from '../../flora/leafage'
 type P3 = readonly [number, number, number]
 type RGB = readonly [number, number, number]
 /** The parts, for the painter: 0 to 5 are those of the flowers. */
-export const WOODEN_PART = { bark: 6, needle: 7, moss: 8, berry: 9, cap: 10 } as const
+export const WOODEN_PART = { bark: 6, needle: 7, moss: 8, berry: 9, cap: 10, spray: 11, deep: 12 } as const
 /** 0 is seen from close by, 2 from far away. */
 export type Near = 0 | 1 | 2
 export interface Kind {
@@ -176,7 +176,7 @@ const sorrel: Kind = {
   },
 }
 /** A bough of a spruce: it goes out, sinks, lifts its tip, and its twigs hang from it like a curtain. Its foot is at the trunk, it goes along x; a metre of it is a metre of a bough of thirty. */
-const LONG = 30
+export const LONG = 30
 const twig = (p: Plant, o: P3, to: P3, across: P3, long: number, wide: number, teeth: number, tone: number, flex: number): void => {
   const up = unit(cross(across, to)), at = (v: number): P3 => [o[0] + to[0] * v * long, o[1] + to[1] * v * long - 0.16 * v * v * long, o[2] + to[2] * v * long]
   const green = (out: number, v: number): RGB => { const c = blend(blend([0.075, 0.12, 0.05], [0.14, 0.23, 0.075], out), [0.3, 0.42, 0.12], step(0.66, 1, v) * (0.4 + 0.6 * out)); return [c[0] * tone, c[1] * tone, c[2] * tone] }
@@ -193,22 +193,48 @@ const twig = (p: Plant, o: P3, to: P3, across: P3, long: number, wide: number, t
     put(tip, n, green(1, v), 1, 1)
   }
 }
+/** The line of its stem, from the trunk out: it sinks, and lifts its tip again. */
+const stem = (v: number): P3 => [LONG * v * (1 - 0.06 * v), -LONG * (0.30 * v - 0.235 * v ** 3), 1.2 * Math.sin(v * 5)]
+/**
+ * The same bough from across the pasture: whole, and closed, for through needles that are thinner than a pixel the sky had sparkled. It hangs to both sides of its stem like a roof. `u` is how far out from the stem a corner lies, 1 at its rim, `v` how far along: by these the painter frays the rim
+ * into tufts, each as large as his wheel (draw/alp/grove/stuffs.ts, `frayed`).
+ */
+const spray = (p: Plant, parts: number): void => {
+  const from = 0.24, wide = (v: number): number => LONG * 0.31 * step(-0.05, 0.42, v) * (1 - 0.86 * step(0.42, 1.08, v))
+  const put = (q: P3, n: P3, u: number, v: number): void => { p.data.push(...q, 0.6 * v, ...unit(n), M.spray, ...blend([0.11, 0.15, 0.1], [0.2, 0.275, 0.16], v), 0.35, u, v) }
+  const at = (v: number, u: number, e: number): readonly [P3, P3] => { const o = stem(v), w = wide(v) * u; return [[o[0] + 0.28 * w, o[1] - w * (0.2 + 0.42 * u), o[2] + e * w], [0.1 + 0.3 * u, 0.95 - 0.5 * u, e * (0.25 + 0.6 * u)]] }
+  for (const e of [-1, 1]) for (let i = 0; i < parts; i++) {
+    const [a, b] = [i, i + 1].map((k) => mix(from, 1.05, k / parts)) as [number, number], four = [[a, 0], [b, 0], [b, 1], [a, 1]] as const
+    for (const k of [0, 1, 2, 0, 2, 3]) { const [v, u] = four[k]!, [q, n] = at(v, u, e); put(q, n, u, v) }
+  }
+}
 const bough: Kind = {
   near: [62, 170, 900], limp: 0.5,
   draw(p, near) {
-    const r = dice(211), line = (v: number): P3 => [LONG * v * (1 - 0.06 * v), -LONG * (0.30 * v - 0.235 * v ** 3), 1.2 * Math.sin(v * 5)]
-    const pairs = [9, 5, 3][near]!
-    if (near < 2) stick(p, Array.from({ length: 6 }, (_, i) => line(i / 5)), (v) => 0.42 * (1 - 0.88 * v), [0.27, 0.2, 0.15], M.bark, (v) => v * 0.6, near ? 3 : 5)
+    if (near) return spray(p, near === 1 ? 7 : 4)
+    const r = dice(211), pairs = 9
+    stick(p, Array.from({ length: 6 }, (_, i) => stem(i / 5)), (v) => 0.42 * (1 - 0.88 * v), [0.27, 0.2, 0.15], M.bark, (v) => v * 0.6, 5)
     for (let i = 0; i < pairs; i++) for (const e of [-1, 1]) {
-      const v = 0.14 + 0.84 * ((i + 0.3 * (e + 1) + 0.3 * r()) / pairs), o = line(v), long = LONG * mix(0.34, 0.13, v) * mix(0.8, 1.15, r()), to = unit([0.62, -0.28 - 0.2 * r(), e]), across = unit(cross(to, [0, 1, 0])), tone = mix(0.8, 1.2, r())
-      twig(p, o, to, across, long, long * (near === 2 ? 0.4 : 0.22), [9, 5, 2][near]!, tone, v)
+      const v = 0.14 + 0.84 * ((i + 0.3 * (e + 1) + 0.3 * r()) / pairs), o = stem(v), long = LONG * mix(0.34, 0.13, v) * mix(0.8, 1.15, r()), to = unit([0.62, -0.28 - 0.2 * r(), e]), across = unit(cross(to, [0, 1, 0])), tone = mix(0.8, 1.2, r())
+      twig(p, o, to, across, long, long * 0.22, 9, tone, v)
       // And what hangs down from it.
-      if (near < 2) for (let k = 0; k < (near ? 1 : 3); k++) {
-        const t = 0.3 + 0.55 * (k + r()) / (near ? 1 : 3), q: P3 = [o[0] + to[0] * long * t, o[1] + to[1] * long * t - 0.16 * t * t * long, o[2] + to[2] * long * t], down = unit([0.2 * (r() - 0.3), -1, 0.3 * (r() - 0.5)])
-        twig(p, q, down, unit([0.5, 0, r() - 0.5]), long * mix(0.4, 0.66, r()), long * 0.1, near ? 3 : 6, tone * 0.9, v)
+      for (let k = 0; k < 3; k++) {
+        const t = 0.3 + 0.55 * (k + r()) / 3, q: P3 = [o[0] + to[0] * long * t, o[1] + to[1] * long * t - 0.16 * t * t * long, o[2] + to[2] * long * t], down = unit([0.2 * (r() - 0.3), -1, 0.3 * (r() - 0.5)])
+        twig(p, q, down, unit([0.5, 0, r() - 0.5]), long * mix(0.4, 0.66, r()), long * 0.1, 6, tone * 0.9, v)
       }
     }
-    twig(p, line(0.9), unit([1, 0.1, 0]), [0, 0, 1], LONG * 0.16, LONG * 0.03, [7, 4, 2][near]!, 1.15, 1)
+    twig(p, stem(0.9), unit([1, 0.1, 0]), [0, 0, 1], LONG * 0.16, LONG * 0.03, 7, 1.15, 1)
+  },
+}
+/** How high the spruce is for which a crown is made: it comes as large as its tree. */
+export const CROWN = 250
+/** The dark in the middle of a crown, for a spruce of 250 m: what one sees between two boughs is this and no sky. Its foot is at the foot of the trunk. */
+const crown: Kind = {
+  near: [0, 0, 900], limp: 0,
+  draw(p) {
+    const sides = 9, foot = 0.275, rows = 7, reach = (u: number): number => 20 * step(-0.06, 0.13, u) * (1 - u) ** 0.92 + 0.3
+    p.sheet((u, v) => { const a = u * Math.PI, w = reach(v) * (1 + 0.1 * Math.sin(a * 3 + v * 9)); return [Math.cos(a) * w, CROWN * mix(foot, 0.985, v), Math.sin(a) * w] }, { part: 'leaf', net: [sides, rows], colour: [0.07, 0.1, 0.075], at: 0, thin: 0 })
+    named(p, 0, M.deep)
   },
 }
 /** A dead branch lower down, where no light comes any more: bare, broken, grey, with beards of lichen. */
@@ -274,5 +300,5 @@ const bonnet: Kind = {
   },
 }
 
-export const KINDS = { star, feather, fern, bilberry, sorrel, bough, snag, litter, young, bonnet } as const satisfies Record<string, Kind>
+export const KINDS = { star, feather, fern, bilberry, sorrel, bough, crown, snag, litter, young, bonnet } as const satisfies Record<string, Kind>
 export type SprigKind = keyof typeof KINDS

@@ -2,7 +2,7 @@
 import { CORNER, Plant } from '../../../alp/flora/leafage'
 import { CORNER as FLOOR } from '../../../alp/places/wood/floor'
 import { BED, bed, SPRIG, type Bed } from '../../../alp/places/wood/sown'
-import { KINDS, type Kind, type Near, type SprigKind } from '../../../alp/places/wood/sprigs'
+import { CROWN, KINDS, type Kind, type Near, type SprigKind } from '../../../alp/places/wood/sprigs'
 import type { Grove, State, World } from '../../../types'
 import { seesBox, planes, type View } from '../../eye'
 import { SHAFTS } from '../../../alp/places/wood/plan'
@@ -28,10 +28,12 @@ const DEEP = 9
 /** What covers the ground by the thousand, and lies in squares; everything else is there once and for all. */
 const SMALL = ['star', 'feather', 'sorrel', 'litter'] as const satisfies readonly SprigKind[]
 /** And those: how far each of them reaches from its foot, in metres, at the most; and how far to its sides where it is as high as the lens (below 0: it is never that low). */
-const LARGE = { fern: 9, bilberry: 5, young: 14, snag: 12, bough: 30, bonnet: 2 } as const
-const BROAD: Partial<Record<SprigKind, number>> = { fern: 6.5, bilberry: 3, young: 3.6, snag: -1, bough: -1, bonnet: 0.6, sorrel: 0.9 }
+const LARGE = { fern: 9, bilberry: 5, young: 14, snag: 12, bough: 30, crown: CROWN, bonnet: 2 } as const
+const BROAD: Partial<Record<SprigKind, number>> = { fern: 6.5, bilberry: 3, young: 3.6, snag: -1, bough: -1, crown: -1, bonnet: 0.6, sorrel: 0.9 }
 /** Metres he goes, and how far he turns, until it is looked at anew which of them are in the picture. */
 const AGAIN = { goes: 1.5, turns: 0.12 }
+/** How far a bough may point away from the eye, as a cosine, before it is behind its crown. */
+const AWAY = 0.55
 interface Net { vao: WebGLVertexArrayObject; n: number }
 interface Picked { n: number; list: Float32Array; buffer: WebGLBuffer }
 
@@ -119,6 +121,8 @@ export function groves(gl: GL, w: World) {
       for (let i = 0; i < n; i++) {
         const q = i * SPRIG, x = list[q]! - at[0], y = list[q + 1]! - at[1], z = list[q + 2]! - at[2], d = Math.hypot(x, y, z)
         if (d > last || out(x, y, z, size * list[q + 3]! + AGAIN.goes)) continue
+        // A bough on the other side of its crown nobody sees from afar: that is closed.
+        if (kind === 'bough' && d >= near[0] * nearer && x * Math.cos(list[q + 7]!) - z * Math.sin(list[q + 7]!) > AWAY * d) continue
         // They lie in no order, so the first of them are as good as all.
         if (thins < 1 && i / n > (1 - (1 - thins) * Math.min(1, Math.max(0, d / near[2] - 0.16) / 0.5)) * small) continue
         take(picked[k + (d < near[0] * nearer ? 0 : d < near[1] * nearer ? 1 : 2)]!, list, q)
@@ -172,15 +176,21 @@ export function groves(gl: GL, w: World) {
         const { limp, near: metres, thins = 1 } = KINDS[kind] as Kind, one = net(kind, near)
         gl.uniform4f(sprig.at('how'), limp, metres[2] * (level ? 0.5 + 0.5 * LESS[level as 0]!.near : 1), thins < 1 ? 1.6 : 1, Number(kind === 'star' || kind === 'feather'))
         gl.uniform1f(sprig.at('broad'), BROAD[kind] ?? 0.4)
+        // The rim of a bough from afar fills a part of a pixel (sprig.ts). Whose the pixel is stays as it was: that is what its last number says to the film.
+        const soft = kind === 'bough' && near > 0
+        if (soft) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
+        gl.colorMask(true, true, true, !soft)
         gl.bindVertexArray(one.vao)
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
         attribute(4, 4, SPRIG, 0, 1)
         attribute(5, 4, SPRIG, 4, 1)
         gl.drawArraysInstanced(gl.TRIANGLES, 0, one.n, n)
+        gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
         cost.triangles += (one.n / 3) * n
         cost.calls++
         counted[`${kind} ${near}`] = [n, (one.n / 3) * n]
       }
+      gl.colorMask(true, true, true, true)
       gl.bindVertexArray(null)
       made!.ants.draw(alarmed(s), view, begin, level, cost)
     },

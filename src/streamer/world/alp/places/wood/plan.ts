@@ -3,8 +3,8 @@
 
 export const WOOD = { x: -204, z: -216, rx: 84, rz: 84 } as const
 
-/** A spruce: where it stands, how thick it is as high as he is (half of it), how high; which way it leans, in metres at a height of a hundred; and how many roots go out from it. */
-export interface Trunk { x: number; z: number; r: number; high: number; lean: readonly [x: number, z: number]; roots: number }
+/** A spruce: where it stands, how thick it is as high as he is (half of it), how high; which way it leans, in metres at a height of a hundred; how many roots go out from it; and how far its boughs reach, for one of the wood. */
+export interface Trunk { x: number; z: number; r: number; high: number; lean: readonly [x: number, z: number]; roots: number; broad?: number }
 const spruce = (x: number, z: number, r: number, high: number, lx = 0, lz = 0, roots = 6): Trunk => ({ x, z, r, high, lean: [lx, lz], roots })
 // (Its roots reach three and a half times as far as it is thick: from the middle of the round, and of any other way, keep twenty-two metres. places/alp/way.check.ts says who falls over one.)
 export const TRUNKS: readonly Trunk[] = [

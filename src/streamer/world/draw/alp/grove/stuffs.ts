@@ -3,7 +3,6 @@ import { ALP } from '../../../alp/stuff'
 import { LONG, ROUND } from '../../../alp/places/wood/bark'
 import { METRES, TILE } from './tiles'
 
-
 /** It asks for COMMON before it, and for \`woody\`, the tiles. Only in a fragment. */
 export const WOODEN = `
 uniform sampler2DArray woody; // tiles.ts
@@ -89,6 +88,28 @@ vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float p
   lit+=(shade*r.a+r.rgb)*.10*e*e*e*(1.-green);
   if(green>0.) lit=mix(lit,softlit(lin(mossy(g.a,g.b,big))*mix(.45,1.,smoothstep(.1,.5,g.b)),m,way,sun,r,1.),green);
   return lit;
+}
+/** How much of it stands behind everything, and not round whoever is in the wood: 0 near by, and everywhere for an eye under its crowns. */
+float behind(float far){ return smoothstep(55.,95.,far)*(1.-roofed_(eye.xz)); }
+/**
+ * The same bark from across the pasture: plates, each as long as he is tall, and cracks between them. They go into one brown before they are finer than the picture. What stands in the paint of a trunk ends at ${LONG} m: above that it had been stripes, so how far up one is the height itself says.
+ */
+vec3 barkfar(vec3 P, vec3 n, vec2 p, float up, float px){
+  vec2 q=vec2(p.x*${(3 / ROUND).toFixed(5)},P.y/21.); // three tiles round it, so that they meet
+  vec4 t=tiled(q,${TILE.bark}.,1.);
+  vec3 big=blots(vec2(p.x/${ROUND}.,P.y/71.)), broad=blots(P.xz/37.+P.y/190.);
+  float fine=1.-smoothstep(.10,.34,px), in_=roofed_(P.xz);
+  vec3 c=mix(vec3(.33,.27,.225),mix(vec3(.15,.115,.095),vec3(.43,.35,.29),smoothstep(.2,.72,t.b)),fine)*(.84+.32*big.r);
+  // Lichen, on the side the weather comes from, in patches as large as a door.
+  float side=smoothstep(.1,.85,dot(n,vec3(-.78,0.,-.62)));
+  c=mix(c,vec3(.45,.47,.37)*(.85+.3*t.b),side*smoothstep(.36,.62,big.g+.2*(broad.r-.5))*.6);
+  vec3 m=carved(n,P,q,(t.rg*2.-1.)*.9*fine);
+  // Under the crowns the sun comes to it from one side only, and the deeper it stands the less.
+  float l=dot(m,key), sun=mix(.95,.3,in_)*mix(sunHere,1.,.6);
+  vec3 dim=dome(m);
+  dim=mix(dim,bright(dim)*vec3(1.12,1.,.86),.45);
+  // Towards its crown it stands in the shade of that.
+  return lin(c)*(glow*vec3(1.05,.98,.86)*smoothstep(-.1,.95,l)*sun+dim*mix(.85,.55,in_))*(1.-.5*smoothstep(20.,${LONG},up));
 }
 /** The skin of a mushroom: moist, a little wax on it, and the light goes a finger deep. */
 vec3 flesh(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
@@ -216,6 +237,35 @@ vec3 piled(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
   vec4 r=roundHere;
   return softlit(lin(c),n,way,sun,r,.3);
 }
+/** The air before what stands behind everything: as much of it as before anything else, but blue. What the sunrise puts into it had made every wood purple. */
+vec3 woodfar(vec3 c, float far, vec3 way, float y){
+  float lost=1.-exp(-max(far-glowFrom.w*.25,0.)/shadeTo.w*(1.6-.6*smoothstep(20.,120.,y)));
+  vec3 air=alpSky(normalize(vec3(way.x,max(way.y,0.)*.35+.02,way.z)));
+  return mix(woodmist(c,far,way,y),mix(air,bright(air)*vec3(.72,1.,1.3),.8),clamp(lost,0.,.95));
+}
+/**
+ * The rim of a bough from afar, where it frays into tufts that lean towards its tip: \`u\` is how far out from its stem one is, \`along\` how many metres along. How much of a pixel it fills, soft as the picture is fine; how far one is out on a tuft (0 on the stem); and how
+ * much in the middle of it. A tuft is two and a half metres, and whatever is finer goes before it is as fine as a pixel.
+ */
+vec3 frayed(float u, float along, float px, float own){
+  float s=along/2.5-u*1.5+own*7., f=fract(s), h=fract(sin(floor(s)*12.9898+own*78.2)*43758.5453), calm=smoothstep(.45,1.2,px), fine=1.-smoothstep(.09,.24,px);
+  float tuft=mix(1.-pow(abs(2.*f-1.),1.7),.6,calm), twig=abs(2.*fract(s*3.4+u*1.3+.35*sin(s*5.1+own*40.))-1.)*(.45+.55*h);
+  float ends=.56+.44*tuft*mix(.45,1.,h)-.13*twig*fine;
+  return vec3(clamp((ends-u)/max(fwidth(u),.004)+.5,0.,1.),u/ends,tuft*(1.-.25*twig*fine));
+}
+/** A crown from afar, without one look at a picture: a dark body with a side in the light and one in the shade. \`tuft\`: how far out on one, and how much in its middle (-1: the dark in the middle of the crown); \`v\`: how far out from the trunk. */
+vec3 crowned(vec3 c, vec3 n, vec3 P, vec3 way, float far, float px, vec2 tuft, float v){
+  bool deep=tuft.x<0.;
+  // Whoever looks up at it sees more of what hangs than of what lies.
+  n.y-=max(way.y,0.)*.7;
+  n=normalize(n);
+  float flank=smoothstep(-.25,.9,dot(n,key)), calm=smoothstep(.12,.6,px);
+  // Between two tufts it is dark, and under the bough above; the farther off it stands the less one sees of that.
+  float open_=deep?0.:clamp(.25+.5*v+.35*tuft.x,0.,1.)*mix(.45,1.,tuft.y);
+  open_=mix(open_,deep?.12:.55,calm*.6);
+  vec3 sky=dome(n)*vec3(1.02,1.,.8);
+  return woodfar(lin(c)*(glow*flank*open_*2.1+sky*mix(.3,.95,open_)),far,way,P.y);
+}
 /** A drop of resin: the sun is in it. */
 vec3 amber(vec3 P, vec3 n, vec3 paint, vec3 way){
   float e=1.-max(dot(n,-way),0.), sun=sunHere;
@@ -235,7 +285,8 @@ bool wooden(out vec4 color){
   float far=length(way), px=sizes.z*far;
   way/=max(far,.001);
   vec2 on_=vec2(C.r*${ROUND.toFixed(1)},C.g*${LONG.toFixed(2)});
-  if(S==${ALP.spruce}.) lit=sprucebark(P,n,on_,C.b,way,far,px);
+  float back=S==${ALP.spruce}.?behind(far):0.;
+  if(S==${ALP.spruce}.){ lit=back<1.?sprucebark(P,n,on_,C.b,way,far,px):vec3(0.); if(back>0.) lit=mix(lit,barkfar(P,n,on_,on_.y,px),back); }
   else if(S==${ALP.fungus}.) lit=flesh(P,n,C,way,px);
   else if(S==${ALP.gill}.) lit=gilled(P,n,C,way);
   else if(S==${ALP.rot}.) lit=rotten(P,n,on_,C.b,way,px);
@@ -248,7 +299,9 @@ bool wooden(out vec4 color){
     if(dot(n,way)>0.) n=-n;
     lit=softlit(lin(C),n,way,sunHere,roundHere,.9);
   }
-  color=vec4(packed(hazy(lit*besideHisFeet(P,1.)*underHim(P)+lamplight(vec3(.12,.1,.07),P,N),far,way,P.y)),SOLID);
+  lit=lit*besideHisFeet(P,1.)*underHim(P)+lamplight(vec3(.12,.1,.07),P,N);
+  lit=back<1.?mix(hazy(lit,far,way,P.y),woodfar(lit,far,way,P.y),back):woodfar(lit,far,way,P.y);
+  color=vec4(packed(lit),SOLID);
   return true;
 }
 `

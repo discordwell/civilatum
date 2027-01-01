@@ -1,5 +1,5 @@
 // What grows in the wood (alp/places/wood/sprigs.ts), each kind as often as there are any in the picture.
-import { WOODEN_PART } from '../../../alp/places/wood/sprigs'
+import { LONG, WOODEN_PART } from '../../../alp/places/wood/sprigs'
 import { AIR } from '../../light'
 import { COMMON } from '../../shade'
 import { WIND } from '../../wind'
@@ -23,7 +23,7 @@ ${SOWN}
 ${MOVED}
 out vec4 P_m, N_t, C_s, R_o;
 out vec2 lies_;
-flat out float own_;
+flat out float own_, large_;
 /** Nothing hides him: whatever would stand between the lens and him, or has the lens in its leaves, ducks as a whole, and comes up again behind it. */
 float ducks(vec2 p, float r){
   if(heart.w<.5||r<0.) return 0.;
@@ -49,15 +49,19 @@ void main(){
   P.xz+=sway*how.x+push;
   P.y-=dot(push,push)*.22+(how.w>.5?0.:seen.z*flex*tall*.45*how.x);
   vec3 N=x*norm.x+up_*norm.y+z*norm.z;
+  bool crown_=norm.w>${WOODEN_PART.spray - 0.5};
+  // A crown from afar is one body, lit as a whole: each of its boughs looks out from the trunk as much as up.
+  if(crown_&&norm.w<${WOODEN_PART.spray + 0.5}) N=normalize(N)*.62+normalize(vec3(x.x,.12,x.z))*.75;
   P_m=vec4(P,norm.w);
   N_t=vec4(N,tint.a);
-  float sun=sunbeam(P,vec3(0.,1.,0.));
-  C_s=vec4(tint.rgb*(1.+(own-.5)*.24)*(1.+(vec3(fract(own*7.),fract(own*13.),fract(own*29.))-.5)*.12),sun);
-  R_o=about(P,vec3(0.,1.,0.));
+  // Nothing throws a shadow on it that one could tell from its own dark side.
+  C_s=vec4(tint.rgb*(1.+(own-.5)*.24)*(1.+(vec3(fract(own*7.),fract(own*13.),fract(own*29.))-.5)*.12),crown_?1.:sunbeam(P,vec3(0.,1.,0.)));
+  R_o=crown_?vec4(0.,0.,0.,1.):about(P,vec3(0.,1.,0.));
   // Down among them it is dark.
   R_o*=how.w>.5?mix(.42,1.,clamp(pos.y*1.7,0.,1.)):mix(.55,1.,smoothstep(0.,2.4,tall));
   lies_=lies;
   own_=own;
+  large_=stand.w;
   gl_Position=size<.01?vec4(2.,2.,2.,1.):vp*vec4(P,1.);
 }`
 const P = WOODEN_PART
@@ -65,7 +69,7 @@ export const SPRIG_FRAGMENT = `
 ${AIR}
 in vec4 P_m, N_t, C_s, R_o;
 in vec2 lies_;
-flat in float own_;
+flat in float own_, large_;
 out vec4 color;
 ${COMMON}
 ${WOODEN}
@@ -75,9 +79,16 @@ void main(){
   way/=max(far,.001);
   float px=sizes.z*far, near_=1.-smoothstep(.004,.03,px);
   n/=max(length(n),1e-3);
-  if(m!=${P.berry}.&&m!=${P.bark}.&&dot(n,way)>0.) n=-n;
+  if(m<${P.spray - 0.5}&&m!=${P.berry}.&&m!=${P.bark}.&&dot(n,way)>0.) n=-n;
   vec4 r=R_o;
   vec3 lit;
+  if(m>${P.spray - 0.5}){
+    vec3 tuft=m==${P.deep}.?vec3(1.,-1.,0.):frayed(u,v*${LONG}.*large_,px,own_);
+    // In so many of the four samples of a pixel it is there (the painter has asked for that), and where a pixel has only one it is there or it is not.
+    if(tuft.x<(film.y<.5?.5:.1)) discard;
+    color=vec4(packed(crowned(c,n,P,way,far,px,tuft.yz,v)),tuft.x);
+    return;
+  }
   if(m==${P.bark}.){
     c*=.8+.45*blots(P.xz*.7+P.y*.31).g;
     lit=painted(lin(c),n,sun,r,.05);
