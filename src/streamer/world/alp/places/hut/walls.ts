@@ -8,23 +8,23 @@ import { BURNT, cap, CUT, DARK, each, GREY, hewn, HONEY, LIME, MOSS, once, paler
 // The walls: below stones without mortar, whitewashed once, a long time ago; above them larch, hewn and locked at the corners, silver where the weather comes from, burnt brown by the sun to the south, honey under the eaves.
 
 /** A stone in a wall: only its face is made, bulging a little, with worn edges. In a frame whose z looks out of the wall. */
-function face(s: Sink, f: Frame, w: number, h: number, c: RGB, seed: number): void {
+function face(s: Sink, f: Frame, w: number, h: number, c: RGB, seed: number, stuff: number = ALP.rock): void {
   const N = 10, round = Array.from({ length: N }, (_, i) => {
     const a = (i / N) * Math.PI * 2 + 0.3 * dice(seed + i), [x, y] = [Math.cos(a), Math.sin(a)], k = 1 / Math.max(Math.abs(x), Math.abs(y))
     return [x * (0.22 + 0.78 * Math.min(k, 1.36)) * (0.94 + 0.1 * dice(seed * 3 + i)), y * (0.22 + 0.78 * Math.min(k, 1.36)) * (0.94 + 0.1 * dice(seed * 5 + i))] as const
   })
   const ring = (k: number, z: number): V3[] => round.map(([x, y]) => place(f, [Math.max(-1, Math.min(1, x)) * w * k, Math.max(-1, Math.min(1, y)) * h * k, z]))
   const out = 0.1 + 0.32 * dice(seed + 11), rows = [ring(1, -0.7), ring(0.99, out * 0.2), ring(0.84, out)]
-  skin(s, rows, (i) => (i ? c : paler(c, 0.6)), ALP.rock)
+  skin(s, rows, (i) => (i ? c : paler(c, 0.6)), stuff)
   // Its middle, not quite level.
   const mid = place(f, [0.2 * w * (dice(seed + 2) - 0.5), 0.2 * h * (dice(seed + 3) - 0.5), out + 0.1])
   const last = rows[2]!
   s.room(N * 3)
-  last.forEach((p, i) => { const q = last[(i + 1) % N]!, n = unit(add(f.z, add(mul(add(p, q), 0.5), mid, -1), 0.09)); for (const v of [mid, p, q]) s.corner(v[0], v[1], v[2], n[0], n[1], n[2], c, ALP.rock) })
+  last.forEach((p, i) => { const q = last[(i + 1) % N]!, n = unit(add(f.z, add(mul(add(p, q), 0.5), mid, -1), 0.09)); for (const v of [mid, p, q]) s.corner(v[0], v[1], v[2], n[0], n[1], n[2], c, stuff) })
 }
-interface Wall { id: string; o: V3; /** The way it runs, as one stands before it: to the right. */ yaw: number; long: number; low(u: number): number; high: number; holes?: readonly (readonly [u0: number, u1: number, y0: number, y1: number])[]; lime: number }
+interface Wall { id: string; o: V3; /** The way it runs, as one stands before it: to the right. */ yaw: number; long: number; low(u: number): number; high: number; holes?: readonly (readonly [u0: number, u1: number, y0: number, y1: number])[]; lime: number; /** Behind the wood it never gets wet: no moss, only old lime. */ dry?: true }
 /** Course upon course, the large ones below and at the corners. */
-function* stones(site: Site, { id, o, yaw, long, low, high, holes = [], lime }: Wall): Generator<void, void, void> {
+function* stones(site: Site, { id, o, yaw, long, low, high, holes = [], lime, dry }: Wall): Generator<void, void, void> {
   const all: { f: Frame; w: number; h: number; c: RGB; seed: number }[] = [], g = turned(o, yaw)
   for (let y = 21, row = 0; y < high - 0.3; row++) {
     const tall = Math.min(high - y, 1.7 + 1.3 * dice(row * 7 + o[0]) * (1 - (y - 21) / 90))
@@ -42,7 +42,7 @@ function* stones(site: Site, { id, o, yaw, long, low, high, holes = [], lime }: 
   yield
   for (let from = 0; from < all.length; from += 60) {
     const some = all.slice(from, from + 60)
-    site.draw((s) => some.forEach(({ f, w, h, c, seed }) => face(s, f, w, h, c, seed)), { seen: 420 })
+    site.draw((s) => some.forEach(({ f, w, h, c, seed }) => face(s, f, w, h, c, seed, dry ? ALP.clay : ALP.rock)), { seen: 420 })
     yield
   }
   void id
@@ -189,7 +189,7 @@ export function* walls(site: Site): Generator<void, void, void> {
   // Where the ground meets it: a little under the grass.
   const ground = (px: (u: number) => number, pz: (u: number) => number) => (u: number): number => site.land(px(u), pz(u)) - 0.4
   yield* stones(site, { id: 'east', o: [x, 30, 0], yaw: Math.PI / 2, long: z, low: ground(() => x + 2.5, (u) => -u), high: top, lime: 0.05 })
-  yield* stones(site, { id: 'west', o: [-x, 30, 0], yaw: -Math.PI / 2, long: z, low: ground(() => -x - 2.5, (u) => u), high: top, lime: 0.35 })
+  yield* stones(site, { id: 'west', o: [-x, 30, 0], yaw: -Math.PI / 2, long: z, low: ground(() => -x - 2.5, (u) => u), high: top, lime: 0.3, dry: true })
   yield* stones(site, { id: 'north', o: [0, 30, -z], yaw: Math.PI, long: x, low: ground((u) => -u, () => -z - 2.5), high: back, holes: [[-29, -17, 40, 73]], lime: -0.05 })
   site.draw((s) => {
     const dark: RGB = [0.13, 0.115, 0.1]
