@@ -145,12 +145,16 @@ export function bounce(gl: GL) {
       if (last || far(lot) < NEAR - 8) all.push(lot)
       if (all.length % 100 === 99) yield
     }
+    yield
     const round = all.map((l) => [Math.atan2(l.mid[2] - at[2], l.mid[0] - at[0]), l] as const).sort(([a], [b]) => a - b)
+    yield
     for (const [i, [, l]] of round.entries()) l.hand = who[Math.floor((i * who.length) / round.length)]!
+    yield
+    const wanted = new Set(bricks)
     yield
     lots = all
     counts = (b, i) => bricks[whose[i]!] === b
-    on.only(new Set(bricks))
+    on.only(wanted)
     yield
     for (const [i, l] of all.entries()) {
       if (l.light) for (const b of l.bricks) on.shows(b, (k) => counts(b, k))
@@ -175,8 +179,11 @@ export function bounce(gl: GL) {
       if (i % 600 === 599) yield
     }
     yield
-    const order = all.sort((a, b) => b[0] - a[0])
-    next = flying.map((_, hand) => order.flatMap(([, l]) => (l.hand === hand ? [l] : [])))
+    all.sort((a, b) => b[0] - a[0])
+    yield
+    const each = flying.map((): Lot[] => [])
+    for (const [, l] of all) each[l.hand]!.push(l)
+    next = each
   }
   /** One step of what comes first, as long as there is anything. */
   function* goes(): Generator<void> {
