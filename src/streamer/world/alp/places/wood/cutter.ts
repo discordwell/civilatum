@@ -72,6 +72,8 @@ function ramp(site: Site): void {
     // What holds them in the middle.
     piece(s, [-196, Y + 2.35, -293], [-196, Y + 2.35, -283], 2.35, 63, 0.7)
   }, { solid: true, floor: 'wood', seen: 420 })
+  // Between the two is a crack: he sees it, and nothing falls into it.
+  site.draw((s) => box(s, { ...f, o: atIn(f, [0, -0.36, 0]) }, [half * 0.98, 0.3, wide / 2 - 0.1], GREY, ALP.board), { solid: 'only', floor: 'wood' })
   site.way({ id: 'wood.ramp', pull: wide, points: [[-164, Y, -288], from, mix3(from, to, 0.5), to, [-228, TOP + 0.05, -288]] })
 }
 /** All that has come out of the saw: it lies as steep as sawdust lies, against the stack, and round on top. */
