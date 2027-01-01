@@ -20,8 +20,8 @@ const HELD = 'bell', DOOR = 'yard'
 export const LETS = 116
 /** So long he looks up at it, and then he laughs; so long the lens stands still, and in so many it goes nearer, or is his own again where nothing holds him; and when it is over by itself. */
 const UP = 40, STILL = 73, NEARS = 48, STANDS = 84, SHOWS = 165
-/** By such a part of the way to him. */
-const NEARER = 0.33
+/** By such a part of the way to him, and it turns to him by that much: the bell stays in the picture. */
+const NEARER = 0.33, ASIDE = 0.4
 /** Up to this, in metres a second, he comes to stand. */
 const STOPS = 9
 /** The lens takes so many seconds to get there; and sets out when he will ring it in so many, for it has to be there before that, or so many metres before it at the latest: three wheels. */
@@ -134,10 +134,11 @@ export function eye(r: Rules, s: State, w: World, own: Eye, shape: number): Eye 
   // In an upright window there is no room for what was composed for a wide one: there it is the two of them, one over the other.
   if (!view || shape < UPRIGHT) {
     const two = both(own, from, [[[at[0], at[1] + 1.9, at[2]], 2.7], [middleOf(s, b), (b.size ?? 2.2) * 0.95]], shape)
-    return { ...two, aim: between(two.aim, him, 0.6 * u), wide: two.wide * (1 - NEARER * u), takes: TAKES }
+    return { ...two, aim: between(two.aim, him, ASIDE * u), wide: two.wide * (1 - NEARER * u), takes: TAKES }
   }
+  // What stands in it belongs there: nearer to the lens than he is nothing goes, or the crow on the other side of the hat is two eyes in the sky.
   const goes = view.round ? roundWith(view.round, at) : (p: V3): V3 => p
-  return { ...holds({ ...own, at: between(goes(view.at), him, (view.nears ?? NEARER) * u), aim: between(goes(view.aim), him, 0.6 * u), wide: view.wide, up: [0, 1, 0], both: true, soft: 1.2, on: undefined }, along(s, 2), shape, INSIDE), takes: TAKES }
+  return { ...holds({ ...own, at: between(goes(view.at), him, (view.nears ?? NEARER) * u), aim: between(goes(view.aim), him, ASIDE * u), wide: view.wide, up: [0, 1, 0], both: true, soft: 1.2, on: undefined, near: undefined }, along(s, 2), shape, INSIDE), takes: TAKES }
 }
 /** Where a point is once he has gone so far round the other one. */
 function roundWith({ x, z, him }: NonNullable<View['round']>, at: V3): (p: V3) => V3 {

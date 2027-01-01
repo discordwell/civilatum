@@ -29,8 +29,8 @@ export const VIEWS: Readonly<Record<string, Made>> = {
   // Behind the water there is no room on the wall for the two of them, and from outside that hangs before him: so it comes along behind him, round the pool.
   fall: { him: [179.6, 79.3, -256.2], yaw: 0.2, view: { at: [173.8, 81.5, -252.0], aim: [183.2, 82.2, -255.4], wide: 1.08, round: { x: POOL.x, z: POOL.z, him: [180.6, 79.5, -255.9] } }, comes: ({ ride: { at, yaw, v } }) => v > 1.5 && at[0] > 170.5 && at[0] < 181 && at[2] < -248 && at[1] > 77 && Math.cos(yaw) > 0 },
   tree: { him: [-156, 74.3, -1.8], yaw: -0.7, view: { at: [-161.1, 77, -13], aim: [-158.2, 77.1, -3.4], wide: 0.81, stands: 112 } },
-  // From the beginning of the last yard of honey on.
-  hives: { him: [-176.5, 52.3, 19.1], yaw: 0.3, view: { at: [-183.7, 53.4, 9.8], aim: [-177.3, 54.4, 17.5], wide: 0.81 }, comes: (s) => s.held === 'tree.honey' && s.ride.at[1] > 46.5 },
+  // From the last of the honey on: before that one would see nothing but his wheel over the edge of the hive.
+  hives: { him: [-176.5, 52.3, 19.1], yaw: 0.3, view: { at: [-183.7, 53.4, 9.8], aim: [-177.3, 54.4, 17.5], wide: 0.81 }, comes: (s) => s.held === 'tree.honey' && s.ride.at[1] > 48.4 },
   // It hangs under him, on the tip that he bends down.
   wood: { him: [-134.2, 81.5, -189.7], yaw: -2, view: { at: [-143.4, 80.5, -197.4], aim: [-136.8, 82.2, -189.9], wide: 0.8 } },
   // That one hangs under his throat, and from nowhere are the three of them in one picture and the mouse no dot in it: here it is his face that comes round when it has rung (alp/folk/greg.ts), and it has to stay in it.
