@@ -212,7 +212,8 @@ export function WorldView({ world, next, grown, waits, indoors, opened, frame, e
       const from = take?.eye ?? own()
       const { sound, talking, hear } = now.current
       const here = world.map.places.find((p) => p.id === s.place)?.hear?.(s)
-      hears(s, world, take?.alone ? null : sound?.() ?? null, { ...look, style: s.style ?? look.style, eye: from, talking, ...hear?.(s), ...here })
+      // Nobody hears a world of which nothing is to be seen yet: its first picture is begun several times (gpu.ts, `firstPictures`), and each of them had sent for the ears before it was there.
+      if (over) hears(s, world, take?.alone ? null : sound?.() ?? null, { ...look, style: s.style ?? look.style, eye: from, talking, ...hear?.(s), ...here })
       const others: typeof more = take ? (m, s, shot) => {
         more?.(m, s, shot)
         take!.others?.(m)
