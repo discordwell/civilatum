@@ -34,10 +34,10 @@ export function girth(t: Trunk, a: number, h: number): number {
 }
 export const leanAt = (t: Trunk, h: number): V3 => [t.lean[0] * (h / 100), 0, t.lean[1] * (h / 100)]
 
-/** The trunk itself. `y`: the ground there; `cols`: how many corners it has round; `green`: how far up moss grows on it. Without `flip` its outer side is inside, and the light comes to it from the other side: the trunks of the wood are so, and the wood was composed with that. */
-export function trunk(s: Sink, t: Trunk, y: number, { cols = 60, green = 1000, flip = false } = {}): void {
+/** The trunk itself. `y`: the ground there; `cols`: how many corners it has round; `green`: how far up moss grows on it. */
+export function trunk(s: Sink, t: Trunk, y: number, { cols = 60, green = 1000 } = {}): void {
   skin(s, {
-    cols, rows: HEIGHTS.filter((h) => h < t.high * 0.8), round: true, stuff: ALP.spruce, flip,
+    cols, rows: HEIGHTS.filter((h) => h < t.high * 0.8), round: true, stuff: ALP.spruce, flip: true,
     at: (u, h) => { const a = -u * 2 * Math.PI, r = girth(t, a, h), [lx, , lz] = leanAt(t, h); return [t.x + lx + Math.cos(a) * r, y + h, t.z + lz + Math.sin(a) * r] },
     paint: (u, h, p, n) => barked(u * ROUND, h + 3, mossy(p, n, h, h < green ? 1 : 0)),
   })

@@ -76,7 +76,7 @@ vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float p
   vec3 open_=normalize(vec3(key.x,.35,key.z)), dim=dome(m)*r.a;
   float edge=max(dot(m,open_)-dot(n,open_),0.), side=max(dot(m,open_),0.), in_=roofed_(P.xz);
   dim=mix(dim,bright(dim)*vec3(1.2,1.,.78),.72*in_);
-  vec3 lit=lin(c)*(glow*max(dot(m,key),0.)*sun+(dim+r.rgb*vec3(1.1,.97,.85))*1.15*hole+glow*vec3(1.,.82,.58)*in_*(.035*side+.34*edge*fine));
+  vec3 lit=lin(c)*(glow*max(dot(m,key),0.)*sun+(dim+r.rgb*vec3(1.1,.97,.85))*hole+glow*vec3(1.,.86,.66)*in_*(.03*side+.2*edge*fine));
   vec2 ran=fine>0.?resin(p)*vec2((1.-green)*fine,1.):vec2(0.);
   if(ran.x>0.){
     vec3 wax=carved(n,P,p,vec2(ran.y*.9,0.));
@@ -94,9 +94,7 @@ float behind(float far){ return smoothstep(90.,140.,far)*(1.-roofed_(eye.xz)); }
 /**
  * The same bark from across the pasture: plates, each as long as he is tall, and cracks between them. They go into one brown before they are finer than the picture. What stands in the paint of a trunk ends at ${LONG} m: above that it had been stripes, so how far up one is the height itself says.
  */
-vec3 barkfar(vec3 P, vec3 n, vec2 p, vec3 way, float px){
-  // The net of a trunk has its outer side inside (places/wood/bark.ts): here it is turned to whoever looks, or the sun would light the side away from it.
-  if(dot(n,way)>0.) n=-n;
+vec3 barkfar(vec3 P, vec3 n, vec2 p, float px){
   vec2 q=vec2(p.x*${(2 / ROUND).toFixed(5)},P.y/21.); // two tiles round it, so that they meet
   vec4 t=tiled(q,${TILE.bark}.,1.);
   vec3 big=blots(vec2(p.x/${ROUND}.,P.y/71.)), broad=blots(P.xz/37.+P.y/190.);
@@ -245,7 +243,7 @@ vec3 woodfar(vec3 c, float far, vec3 way, float y){
   float lost=1.-exp(-max(far-glowFrom.w*.25,0.)/shadeTo.w*(1.6-.6*smoothstep(20.,120.,y)));
   vec3 air=alpSky(normalize(vec3(way.x,max(way.y,0.)*.35+.02,way.z)));
   // And what hangs between the trunks is thin for whoever looks in from outside, or the wood would be paler than the mountain behind it.
-  return mix(mix(c,woodmist(c,far,way,y),.45),mix(air,bright(air)*vec3(.72,1.,1.3),.8),clamp(lost,0.,.95));
+  return mix(mix(c,woodmist(c,far,way,y),mix(.2,1.,roofed_(eye.xz))),mix(air,bright(air)*vec3(.72,1.,1.3),.65),clamp(lost,0.,.95));
 }
 /**
  * The rim of a bough from afar, where it frays into tufts that lean towards its tip: \`u\` is how far out from its stem one is, \`along\` how many metres along. How much of a pixel it fills, soft as the picture is fine; how far one is out on a tuft (0 on the stem); and how
@@ -291,7 +289,7 @@ bool wooden(out vec4 color){
   way/=max(far,.001);
   vec2 on_=vec2(C.r*${ROUND.toFixed(1)},C.g*${LONG.toFixed(2)});
   float back=S==${ALP.spruce}.?behind(far):0.;
-  if(S==${ALP.spruce}.){ lit=back<1.?sprucebark(P,n,on_,C.b,way,far,px):vec3(0.); if(back>0.) lit=mix(lit,barkfar(P,n,on_,way,px),back); }
+  if(S==${ALP.spruce}.){ lit=back<1.?sprucebark(P,n,on_,C.b,way,far,px):vec3(0.); if(back>0.) lit=mix(lit,barkfar(P,n,on_,px),back); }
   else if(S==${ALP.fungus}.) lit=flesh(P,n,C,way,px);
   else if(S==${ALP.gill}.) lit=gilled(P,n,C,way);
   else if(S==${ALP.rot}.) lit=rotten(P,n,on_,C.b,way,px);

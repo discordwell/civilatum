@@ -38,7 +38,7 @@ const KINDS = [[3.6, 138], [4.4, 164], [2.9, 112]] as const
 const SPRUCES: readonly Prop[] = KINDS.map(([r, high], i) => ({
   id: `alp.spruce.${i}`, floor: 'wood', seen: 900, plain: 95, draw: (s) => spruce(s, 7 + i * 13, r, high),
   far: (s) => {
-    trunk(s, { x: 0, z: 0, r, high, lean: [0, 0], roots: 5 }, 0, { cols: 16, green: 0, flip: true })
+    trunk(s, { x: 0, z: 0, r, high, lean: [0, 0], roots: 5 }, 0, { cols: 16, green: 0 })
     net(s, ...LAYERED, (u, v) => { const [x, y, z] = within(2 * u - 1, v); return [(x * r) / 5, (y * high) / CROWN, (z * r) / 5] }, { colour: [0.022, 0.036, 0.018], stuff: ALP.moss, round: true })
   },
   solid: (s) => limb(s, [[0, -3, 0], [0, 20, 0], [0, 44, 0]], (v) => r * (1.2 - 0.4 * v), { seed: i, segs: 10, rings: 4, colour: [1, 1, 1] }),
