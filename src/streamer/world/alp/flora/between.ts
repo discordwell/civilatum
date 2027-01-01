@@ -55,7 +55,7 @@ export const BETWEEN: readonly Sown[] = [
   open(1338, 1378, LEFT, 16, 0.7), by('clock', 1352, 8, 7, 1), by('buttercup', 1364, -8, 8, 0.7),
   // Nothing but grass and wind.
   { ...stand(1384, 1452, LEFT, 3.2, 22, 4.6), flowers: 0.12 }, { ...open(1380, 1456, RIGHT, 22, 0.9), flowers: 0.12 },
-  open(1456, 1522, LEFT, 15, 0.6), open(1462, 1520, RIGHT, 24, 0.7), by('clover', 1476, -8, 8), by('yarrow', 1494, 9, 7, 0.7), by('plantain', 1508, 8, 6, 0.8),
+  open(1456, 1522, LEFT, 15, 0.6), open(1462, 1530, RIGHT, 24, 0.7), by('clover', 1476, -8, 8), by('yarrow', 1494, 9, 7, 0.7), by('plantain', 1508, 8, 6, 0.8),
   // And between two walls again, back to where people live.
   stand(1532, 1562, RIGHT, 6, 9), stand(1540, 1570, LEFT, 5, 8), by('poppy', 1548, 8, 7, 0.8), by('daisy', 1574, -8, 8, 0.9),
   ...TRODDEN, ...PATHS,

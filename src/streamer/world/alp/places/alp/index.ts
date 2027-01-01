@@ -9,7 +9,8 @@ import { mark, on } from './on'
 import { puddle, PUDDLES } from './puddle'
 import { grit, stones } from './stones'
 import { gully, gutter, underfoot } from './underfoot'
-import { GAP_AT, wall } from './wall'
+import { GAP_AT, holeAt, wall } from './wall'
+import { weasel } from './weasel'
 import { wild } from './wild'
 
 // The way: the round and all that lies between the places. What one goes to stands in the others; three quarters of the time one is here.
@@ -45,6 +46,7 @@ export const between: Place = {
     finches(site, 'alp.finches', wild(site).seats)
     yield
     yield* wall(site, DOORS)
+    weasel(site, 'alp.weasel', DOORS.map(([along, up]) => holeAt(site, along, up)))
     yield* forest(site)
   },
 }
