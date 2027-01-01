@@ -4,7 +4,8 @@ import { MAPS } from '../../../maps'
 import { create, step } from '../../../ride'
 import { heightAt } from '../../../solid'
 import type { V3 } from '../../../types'
-import { footOf, girth, leanAt } from './bark'
+import { FLOATS, Sink } from '../../../../deadwatch/ending/mesh'
+import { footOf, girth, leanAt, trunk } from './bark'
 import { TRUNKS } from './plan'
 
 /** From where, which way, and the key to the side, another one every 50 ticks. The first ten of four thousand who had got right into a trunk, the others of 262 who had stood in the foot of one. */
@@ -33,3 +34,18 @@ it('lets nobody into the bark of a trunk as it is drawn', () => {
   }
   expect(inside).toEqual([])
 }, 120_000)
+
+// Every trunk had its outer side inside: the sun lit the side away from it, and the moss of the north grew in the south (2027-01-01).
+it('has the outer side of a trunk outside', () => {
+  for (const t of TRUNKS) {
+    const s = new Sink()
+    trunk(s, t, 0)
+    let inward = 0
+    for (let i = 0; i < s.n; i += FLOATS) {
+      const [x, y, z, nx, , nz] = s.data.subarray(i, i + 6), [lx, , lz] = leanAt(t, y!)
+      // At its foot it runs out into its roots, and there a corner looks along the trunk.
+      if (y! > 10 && (x! - t.x - lx) * nx! + (z! - t.z - lz) * nz! <= 0) inward++
+    }
+    expect(inward).toBe(0)
+  }
+})
