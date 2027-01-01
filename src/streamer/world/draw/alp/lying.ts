@@ -57,7 +57,8 @@ void main(){
   if(W.y>1.5) d-=ray*(hangs*up_/min(dot(ray,N.xyz),-.3*length(ray)));
   float l=dot(along,along), u=l>1e-5?dot(d,along)/l:0.;
   // A band is laid piece by piece, and each has only its own stretch: where one lay over the next they had added up, and it glowed.
-  if(u<0.||u>=1.) discard;
+  // (Cheese covers what is under it: its pieces may overlap, and must where they meet at an angle, or there is a nick.)
+  if(u<(W.y>1.5?-.15:0.)||u>=(W.y>1.5?1.15:1.)) discard;
   vec3 from=d-along*u;
   from-=N.xyz*dot(from,N.xyz);
   float r=length(from);
