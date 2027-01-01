@@ -5,13 +5,16 @@ import { blend, dice, mix, Plant, step } from '../../flora/leafage'
 
 type P3 = readonly [number, number, number]
 type RGB = readonly [number, number, number]
-/** The parts, for the painter: 0 to 5 are those of the flowers. */
-export const WOODEN_PART = { bark: 6, needle: 7, moss: 8, berry: 9, cap: 10, spray: 11, deep: 12 } as const
+/**
+ * The parts, for the painter: 0 to 5 are those of the flowers. Of `blade` to `veined` only a strip is here, and the painter cuts out of it, point by point, where the leaf ends (draw/alp/grove/cut.ts): so it is round and has its teeth from a hand's breadth away and from across the path, and costs four triangles or twenty and not
+ * a hundred. `stem` and `berry` are strips too, and turn to whoever looks.
+ */
+export const WOODEN_PART = { bark: 6, needle: 7, moss: 8, cap: 9, blade: 10, leaflets: 11, heart: 12, veined: 13, plume: 14, stem: 15, berry: 16, spray: 17, deep: 18 } as const
 /** 0 is seen from close by, 2 from far away. */
 export type Near = 0 | 1 | 2
 export interface Kind {
   draw(p: Plant, near: Near): void
-  /** So many metres it is seen in its finest net, in its second one, and at all. */
+  /** So many metres it is seen in its finest net, in its second one, and at all. (At the best quality nothing within six wheels has less than its finest: draw/alp/grove/index.ts, `SIX`.) */
   near: readonly [number, number, number]
   /** It lies down on the line from the eye to him, and moves in the wind: how much. */
   limp: number
@@ -20,42 +23,44 @@ export interface Kind {
 }
 
 /** A leaf out of nothing but its outline: from `o` along `to`, `side` across, `n` its upper side. */
-const leaf = (p: Plant, o: P3, to: P3, side: P3, wide: (v: number) => number, long: number, colour: RGB | ((u: number, v: number) => RGB), part: number, net: readonly [number, number], flex: readonly [number, number], { hang = 0, fold = 0, thin = 0.7 } = {}): void => {
+const leaf = (p: Plant, o: P3, to: P3, side: P3, wide: (v: number) => number, long: number, colour: RGB | ((u: number, v: number) => RGB), part: number, net: readonly [number, number], flex: readonly [number, number], { hang = 0, fold = 0, thin = 0.7, own = -1 } = {}): void => {
   const from = p.data.length, n: P3 = [side[1] * to[2] - side[2] * to[1], side[2] * to[0] - side[0] * to[2], side[0] * to[1] - side[1] * to[0]]
   p.sheet((u, v) => {
     const w = u * wide(v) * long, d = v * long, h = Math.abs(w) * fold
     return [o[0] + to[0] * d + side[0] * w + n[0] * h, o[1] + to[1] * d + side[1] * w + n[1] * h - hang * v * v * long, o[2] + to[2] * d + side[2] * w + n[2] * h]
   }, { part: 'leaf', net, colour, at: (v) => mix(flex[0], flex[1], v), thin })
-  named(p, from, part)
+  named(p, from, part, own)
 }
-/** What a sheet has been called: from corner `from` on it is one of the wood's own parts. */
-const named = (p: Plant, from: number, part: number): void => { for (let i = from; i < p.data.length; i += 14) p.data[i + 7] = part }
+/** What a sheet has been called: from corner `from` on it is one of the wood's own parts. `own`: a number from 0 to 1 for this leaf alone, for no two are cut alike; it is told beside how far along the leaf a corner is (cut.ts). */
+const named = (p: Plant, from: number, part: number, own = -1): void => { for (let i = from; i < p.data.length; i += 14) { p.data[i + 7] = part; if (own >= 0) p.data[i + 13]! += 0.5 + 2 * Math.floor(own * 15.99) } }
+/** Leans a leaf over to its side by so much (radians): level, all leaves are lines for an eye as low as his. */
+const rolled = (to: P3, side: P3, a: number): P3 => { const n = cross(side, to), [c, s] = [Math.cos(a), Math.sin(a)]; return [side[0] * c + n[0] * s, side[1] * c + n[1] * s, side[2] * c + n[2] * s] }
+/** Two triangles that turn to whoever looks, upright along `up`, or all round if there is none: the painter says what one sees on them. */
+const turning = (p: Plant, o: P3, r: number, up: P3 | null, flex: readonly [number, number], colour: RGB, part: number, own: number): void => {
+  for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]] as const) p.data.push(o[0] + (up ? up[0] * v : 0), o[1] + (up ? up[1] * v : 0), o[2] + (up ? up[2] * v : 0), flex[v], r, 0, 0, part, ...colour, 0.8, u, v + 0.5 + 2 * Math.floor(own * 15.99))
+}
 const unit = (v: P3): P3 => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l] }
 const cross = (a: P3, b: P3): P3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 /** A thin round thing through points: a stalk, a twig. */
-const stick = (p: Plant, points: readonly P3[], thick: (v: number) => number, colour: RGB, part: number, flex: (v: number) => number, round = 4): void => {
+const stick = (p: Plant, points: readonly P3[], thick: (v: number, u: number) => number, colour: RGB | ((u: number, v: number) => RGB), part: number, flex: (v: number) => number, round = 4): void => {
   const n = points.length - 1, at = (v: number): P3 => { const f = Math.min(n - 1e-6, v * n), i = Math.floor(f), k = f - i; return [0, 1, 2].map((a) => mix(points[i]![a]!, points[i + 1]![a]!, k)) as unknown as P3 }
   const from = p.data.length
   p.sheet((u, v) => {
-    const o = at(v), t = unit([0, 1, 2].map((a) => at(Math.min(1, v + 0.02))[a]! - at(Math.max(0, v - 0.02))[a]!) as unknown as P3), x = unit(cross(t, Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), y = cross(x, t), a = u * Math.PI, r = thick(v)
+    const o = at(v), t = unit([0, 1, 2].map((a) => at(Math.min(1, v + 0.02))[a]! - at(Math.max(0, v - 0.02))[a]!) as unknown as P3), x = unit(cross(t, Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), y = cross(x, t), a = -u * Math.PI, r = thick(v, u) // (that way round its outer side is outside)
     return [o[0] + (x[0] * Math.cos(a) + y[0] * Math.sin(a)) * r, o[1] + (x[1] * Math.cos(a) + y[1] * Math.sin(a)) * r, o[2] + (x[2] * Math.cos(a) + y[2] * Math.sin(a)) * r]
-  }, { part: 'stalk', net: [round, n], colour, at: flex, thin: 0 })
+  }, { part: 'stalk', net: [round, n], colour, at: flex, thin: part === M.bark ? 0 : 0.35 })
   named(p, from, part)
 }
 const OUTLINE = (v: number): number => Math.sqrt(Math.max(0, Math.sin(Math.PI * Math.min(1, v * 0.96 + 0.02)))) * (1 - 0.35 * v)
 
 const M = WOODEN_PART
-/** Haircap moss: a stem, and all round it narrow leaves that stand off: from above a star, from the side a little fir. */
+/** Haircap moss: a few stems close together, upright, on each a star of narrow leaves. From farther off the same stems, and fewer of them. */
 const star: Kind = {
   near: [6.5, 17, 34], limp: 0.6, thins: 0.12,
   draw(p, near) {
-    const r = dice(11), rows = [5, 3, 2][near]!, each = [6, 5, 4][near]!, high = 0.62
-    for (let j = 0; j < rows; j++) for (let i = 0; i < each; i++) {
-      const v = (j + 0.6) / rows, a = ((i + j * 0.5) / each) * 6.2832 + r() * 0.5, up = mix(0.12, 1.15, v ** 1.6), y = high * (0.18 + 0.82 * v), long = mix(0.17, 0.25, r()) * (near ? 1.25 : 1) * mix(1, 0.75, v)
-      const to = unit([Math.cos(a), up, Math.sin(a)]), side: P3 = [-Math.sin(a), 0, Math.cos(a)]
-      leaf(p, [Math.cos(a) * 0.01, y, Math.sin(a) * 0.01], to, side, (w) => (near ? 0.17 : 0.12) * (near ? 1 - w : OUTLINE(w)), long, (_, w) => blend([0.13, 0.23, 0.05], blend([0.3, 0.44, 0.09], [0.52, 0.6, 0.16], v), step(0, 0.8, w)), M.moss, near ? [1, 1] : [1, 2], [v * 0.6, v], { hang: 0.18, thin: 0.75 })
-    }
-    if (!near) stick(p, [[0, -0.05, 0], [0.01, high * 0.5, 0], [0, high, 0.01]], () => 0.009, [0.4, 0.26, 0.13], M.moss, (v) => v, 3)
+    const r = dice(11)
+    // One in the middle and the others round it, lower the farther out they stand: so a cushion is round on top.
+    for (let i = 0; i < [9, 7, 4][near]!; i++) { const a = i * 2.39996 + r(), d = 0.21 * Math.sqrt(i / 9), h = 0.62 * mix(0.8, 1.12, r()) * (1 - 1.1 * d); turning(p, [Math.cos(a) * d, -0.06, Math.sin(a) * d], mix(0.1, 0.14, r()), [Math.cos(a) * d * 0.5, h, Math.sin(a) * d * 0.5], [0, 1], [0.4, 0.5, 0.14], M.stem, r()) }
   },
 }
 /** Feather moss: a frond that lies out over the others, and out of its back grows the next. */
@@ -65,114 +70,124 @@ const feather: Kind = {
     const r = dice(29), fronds = near === 2 ? 2 : 3
     for (let k = 0; k < fronds; k++) {
       const a = (k / fronds) * 6.2832 + r(), c = Math.cos(a), s = Math.sin(a), long = mix(0.42, 0.62, r()), rise_ = mix(0.2, 0.36, r()), side: P3 = [-s, 0, c]
-      const line = (v: number): P3 => [c * long * v, 0.1 + rise_ * Math.sin(v * 2.2), s * long * v]
-      const pairs = [8, 4, 0][near]!
-      if (!pairs) { leaf(p, [0, 0.12, 0], unit([c, 0.35, s]), side, (v) => 0.3 * OUTLINE(v), long, [0.33, 0.42, 0.1], M.moss, [1, 2], [0, 1], { hang: 0.4, thin: 0.7 }); continue }
-      for (let i = 0; i < pairs; i++) for (const k of [-1, 1]) {
-        const v = (i + 0.7 + 0.2 * k) / (pairs + 0.5), o = line(v), w = long * 0.42 * Math.sin(Math.PI * Math.min(1, v * 0.85 + 0.15)) ** 0.8
-        const to = unit([side[0] * k + c * 0.55, 0.05 - 0.3 * v, side[2] * k + s * 0.55])
-        leaf(p, o, to, unit(cross([0, 1, 0], to)), (t) => (near ? 0.2 : 0.13) * (1 - t * 0.9), w, (_, t) => blend([0.2, 0.3, 0.07], [0.5, 0.56, 0.15], step(0, 1, t * 0.6 + v * 0.4)), M.moss, [1, near ? 1 : 2], [v, v], { hang: 0.25, thin: 0.8 })
-      }
+      if (near === 2) { leaf(p, [0, 0.12, 0], unit([c, 0.35, s]), side, (v) => 0.3 * OUTLINE(v), long, [0.33, 0.42, 0.1], M.moss, [1, 2], [0, 1], { hang: 0.4, thin: 0.7 }); continue }
+      // (From across the path it is the same strip with one joint less.)
+      const from = p.data.length, lean = mix(-0.5, 0.5, r())
+      p.sheet((u, v) => { const w = u * 0.44 * long * mix(0.55, 1, step(0, 0.3, v)) * (1 - 0.45 * step(0.5, 1, v)), o = v * 1.12; return [c * long * o - s * w, 0.06 + rise_ * Math.sin(o * 2.2) - Math.abs(w) * 0.5 + w * lean, s * long * o + c * w] }, { part: 'leaf', net: [2, near ? 2 : 4], colour: (_, v) => blend([0.27, 0.36, 0.08], [0.5, 0.56, 0.15], v), at: (v) => v, thin: 0.8 })
+      named(p, from, M.plume, r())
     }
   },
 }
-/** A fern, ten metres high: a funnel of fronds, each a feather of feathers. */
+/** A fern, ten metres high: a funnel of fronds, each a feather of feathers, the longest in its lower third, and its tip hangs. */
 const fern: Kind = {
   near: [15, 40, 190], limp: 1,
   draw(p, near) {
-    const r = dice(47), fronds = [9, 8, 7][near]!
+    const r = dice(47), more = dice(48), fronds = near === 2 ? 7 : 9
     for (let k = 0; k < fronds; k++) {
       const a = ((k + 0.5 * r()) / fronds) * 6.2832, c = Math.cos(a), s = Math.sin(a), long = mix(8.4, 11.2, r()), lie = mix(0.75, 1.15, r()), side: P3 = [-s, 0, c], tone = 0.85 + 0.3 * r()
       // Up out of the middle, over, and its tip hangs.
-      const line = (v: number): P3 => { const t = v * lie; return [c * long * 0.72 * (t * 0.42 + t * t * 0.5), long * (0.98 * v - 0.52 * lie * v ** 2.6), s * long * 0.72 * (t * 0.42 + t * t * 0.5)] }
+      const line = (v: number): P3 => { const t = v * lie; return [c * long * 0.72 * (t * 0.42 + t * t * 0.5), long * (0.98 * v - 0.52 * lie * v ** 2.6 - 0.07 * v ** 7), s * long * 0.72 * (t * 0.42 + t * t * 0.5)] }
       const way = (v: number): P3 => unit([0, 1, 2].map((i) => line(Math.min(1, v + 0.02))[i]! - line(Math.max(0, v - 0.02))[i]!) as unknown as P3)
-      const broad = (v: number): number => long * 0.2 * step(0.1, 0.42, v) * Math.sqrt(Math.max(0, 1 - ((v - 0.36) / 0.66) ** 2)) + 0.05
+      const broad = (v: number): number => long * 0.2 * step(0.1, 0.38, v) * (1 - Math.max(0, (v - 0.32) / 0.69) ** 1.7) + 0.03
       const green = (v: number, t: number): RGB => { const g = blend([0.2, 0.34, 0.08], [0.42, 0.56, 0.14], 0.35 * v + 0.65 * t); return [g[0] * tone, g[1] * tone, g[2] * tone] }
       if (near === 2) {
         p.sheet((u, v) => { const w = 0.12 + 0.88 * v, o = line(w), b = broad(w) * (Math.round(v * 12) % 2 ? 1.05 : 0.5); return [o[0] + side[0] * u * b, o[1] - Math.abs(u) * b * 0.22, o[2] + side[2] * u * b] }, { part: 'leaf', net: [2, 12], colour: (_, v) => green(v, 0.5), at: (v) => v, thin: 0.75 })
         continue
       }
-      stick(p, Array.from({ length: near ? 4 : 9 }, (_, i) => line(i / (near ? 3 : 8))), (v) => 0.1 * (1 - 0.85 * v) + 0.012, [0.36, 0.4, 0.14], 0, (v) => v, near ? 3 : 5)
-      const pairs = near ? 12 : 19
+      // (At its foot it is brown, for there it has scales.)
+      stick(p, Array.from({ length: near ? 4 : 11 }, (_, i) => line(i / (near ? 3 : 10))), (v) => 0.1 * (1 - 0.96 * v), (_, v) => blend([0.34, 0.22, 0.11], [0.52, 0.56, 0.22], step(0, 0.3, v)), 0, (v) => v, near ? 3 : 5)
+      const pairs = 23
       for (let i = 0; i < pairs; i++) for (const e of [-1, 1]) {
         const v = 0.13 + 0.86 * ((i + 0.25 * (e + 1)) / pairs), o = line(v), t = way(v), w = broad(v), to = unit([side[0] * e + t[0] * 0.42, t[1] * 0.42 - 0.18, side[2] * e + t[2] * 0.42]), n = unit(cross(side, t)), across = unit(cross(n, to))
-        const teeth = near ? 0 : 6
-        if (!teeth) { leaf(p, o, to, across, (x) => 0.155 * (1 - x) ** 0.7 * (x < 0.05 ? 0.4 : 1), w, (_, x) => green(v, x), 2, [1, 2], [v, v], { hang: 0.16, thin: 0.8 }); continue }
-        // Its little leaves grow together at their feet: a blade in one piece, and round it teeth.
-        const wide = w * 0.17, hang = (d: number): number => -0.16 * d * d * w
-        for (const f of [-1, 1]) {
-          const pt = (d: number, q: number): P3 => [o[0] + to[0] * d * w + across[0] * q * f, o[1] + to[1] * d * w + across[1] * q * f + hang(d) - Math.abs(q) * 0.18, o[2] + to[2] * d * w + across[2] * q * f], N = unit(cross(to, across))
-          for (const [a, b, c] of [[[0, 0], [0.5, 0], [0.12, wide * 0.6]], [[0.5, 0], [0.62, wide * 0.32], [0.12, wide * 0.6]], [[0.5, 0], [1, 0], [0.62, wide * 0.32]]] as const) for (const [d, q] of [a, b, c]) p.data.push(...pt(d, q), v, ...N, 2, ...green(v, d * 0.8), 0.85, q ? f * 0.6 : 0, d)
-        }
-        for (let m = 0; m < teeth; m++) for (const f of [-1, 1]) {
-          const [d0, d1] = [m / teeth, (m + 1.3) / teeth], size = wide * 1.12 * (1 - 0.86 * d0), pt = (d: number, q: number): P3 => [o[0] + to[0] * d * w + across[0] * q * f, o[1] + to[1] * d * w + across[1] * q * f + hang(d) - Math.abs(q) * 0.18, o[2] + to[2] * d * w + across[2] * q * f]
-          const [A, B, C] = [pt(d0, 0), pt(Math.min(1, d1), 0), pt(Math.min(1.03, d0 + 1.05 / teeth), size)], N = unit(cross([B[0] - A[0], B[1] - A[1], B[2] - A[2]], [C[0] - A[0], C[1] - A[1], C[2] - A[2]]))
-          for (const [q, u, x] of [[A, 0, d0], [B, 0, d1], [C, f, d0 + 0.1]] as const) p.data.push(...q, v, ...N, 2, ...green(v, x), 0.85, u, x)
-        }
+        // A strip, and its leaflets are cut out of it (cut.ts). Each bends down over its own length, and no two by the same.
+        const droop = mix(0.1, 0.3, more()), lean = 0.8 * (more() - 0.5)
+        leaf(p, o, to, rolled(to, across, lean), (x) => 0.125 * (1 - 0.94 * x ** 1.5), w, (_, x) => green(v, x), M.leaflets, near ? [1, 1] : [2, 4], [v, v], { hang: droop, fold: -0.22, thin: 0.85, own: more() })
       }
     }
-    // Last year's, brown, on the ground; and one that is still rolled up.
+    // Last year's, brown, on the ground.
     if (near < 2) for (let k = 0; k < 3; k++) {
       const a = r() * 6.2832, c = Math.cos(a), s = Math.sin(a), long = mix(4, 6.5, r())
       const from = p.data.length
       p.sheet((u, v) => { const b = 0.9 * Math.sin(Math.PI * Math.min(1, v + 0.12)) * (Math.round(v * 14) % 2 ? 1 : 0.35); return [c * long * v - s * u * b, 0.35 * Math.sin(v * 3) + 0.12, s * long * v + c * u * b] }, { part: 'leaf', net: [2, near ? 7 : 14], colour: [0.36, 0.23, 0.12], at: 0, thin: 0.3 })
       named(p, from, 5)
     }
+    // And two that are still rolled up: a stalk in brown scales, and on top of it a snail of green.
+    if (near < 2) for (const [turn, high, size] of [[0.9, 3.9, 0.5], [3.7, 2.7, 0.4]] as const) {
+      const c = Math.cos(turn), s = Math.sin(turn), turns = near ? 9 : 26, up = near ? 2 : 6
+      const at = (i: number): P3 => {
+        const q = Math.max(0, i - up) / (turns - up), a = q * 10.5, w = size * (1 - q) ** 0.8, x = 0.5 + 0.7 * Math.min(1, i / up) ** 1.5 + size - Math.cos(a) * w, y = high * Math.min(1, i / up) + Math.sin(a) * w
+        return [c * x, y - 0.1, s * x]
+      }
+      stick(p, Array.from({ length: turns + 1 }, (_, i) => at(i)), (v) => mix(0.1, 0.045, v) * (1 + 0.5 * step(0.2, 0.45, v) * (1 - v)), (u, v) => blend(blend([0.34, 0.22, 0.11], [0.42, 0.5, 0.18], step(0.1, 0.4, v)), [0.5, 0.36, 0.18], near ? 0 : 0.55 * step(0.2, 0.9, Math.sin(v * 190 + u * 9))), 0, () => 0.15, near ? 3 : 5)
+    }
   },
 }
-/** Bilberries: green twigs with corners, small bright leaves, and here and there a blue one. */
+/** Bilberries: green twigs with corners, small bright leaves in two rows along them, and here and there a berry. */
 const bilberry: Kind = {
   near: [13, 34, 110], limp: 0.8,
   draw(p, near) {
-    const r = dice(83), stems = [5, 5, 4][near]!
-    for (let k = 0; k < stems; k++) {
-      let a = (k / stems) * 6.2832 + r(), o: P3 = [Math.cos(a) * 0.25, -0.1, Math.sin(a) * 0.25]
+    for (let k = 0; k < (near === 2 ? 4 : 5); k++) {
+      const r = dice(83 + k)
+      let a = (k / 5) * 6.2832 + r(), o: P3 = [Math.cos(a) * 0.25, -0.1, Math.sin(a) * 0.25]
       const points: P3[] = [o], n = 6
       for (let i = 0; i < n; i++) { a += (i % 2 ? 1 : -1) * mix(0.3, 0.9, r()); o = [o[0] + Math.cos(a) * mix(0.28, 0.6, r()), o[1] + mix(0.55, 0.9, r()) * (1 - i * 0.05), o[2] + Math.sin(a) * mix(0.28, 0.6, r())]; points.push(o) }
-      if (near < 2) stick(p, points, (v) => 0.075 * (1 - 0.6 * v), [0.36, 0.44, 0.15], 0, (v) => v, near ? 3 : 4)
-      const twigs = [3, 2, 1][near]!, leaves = [7, 5, 4][near]!
-      for (let i = 1; i <= n; i++) for (let t = 0; t < twigs - (i < 3 ? 2 : 0); t++) {
-        const b = a + t * 2.2 + i * 1.3 + r(), q = points[i]!, long = mix(0.7, 1.3, r()), up = mix(0.15, 0.6, r()), end = (v: number): P3 => [q[0] + Math.cos(b) * long * v, q[1] + long * (up * v - 0.12 * v * v), q[2] + Math.sin(b) * long * v]
-        if (!near) stick(p, [q, end(0.5), end(1)], (v) => 0.03 * (1 - 0.6 * v), [0.4, 0.48, 0.16], 0, () => i / n, 3)
+      // It has edges, and where a twig goes off it is a little thicker.
+      stick(p, points, (v, u) => 0.058 * (1 - 0.55 * v) * (near ? 1 : 1 + 0.25 * Math.cos(u * Math.PI * 4)), (_, v) => blend([0.3, 0.27, 0.13], [0.38, 0.47, 0.15], step(0, 0.35, v)), 0, (v) => v, [8, 3, 2][near]!)
+      const leaves = [7, 5, 4][near]!
+      for (let i = 1; i <= n; i++) for (let t = 0; t < (i < 3 ? 1 : 3); t++) {
+        // (Each twig has dice of its own: so it is the same bush from wherever one sees it.)
+        const own = dice(1000 + k * 64 + i * 8 + t), b = a + t * 2.2 + i * 1.3 + own(), q = points[i]!, long = mix(0.7, 1.3, own()), up = mix(0.15, 0.6, own()), lean = mix(0.25, 0.9, own()) * (own() > 0.5 ? 1 : -1), bears = own() > 0.52, ripe = ((k * 14 + i * 3 + t) * 0.618) % 1, more = dice(5000 + k * 64 + i * 8 + t)
+        if (near === 2 && t) continue
+        // At each leaf it goes off a little to the other side.
+        const node = (l: number): number => (l + 0.6) / leaves, end = (v: number, l = -1): P3 => { const d = l < 0 ? 0 : (l % 2 ? -0.03 : 0.03) * long; return [q[0] + Math.cos(b) * long * v - Math.sin(b) * d, q[1] + long * (up * v - 0.12 * v * v), q[2] + Math.sin(b) * long * v + Math.cos(b) * d] }
+        if (!near) stick(p, [q, ...Array.from({ length: leaves }, (_, l) => end(node(l), l))], (v) => 0.03 * (1 - 0.55 * v), [0.42, 0.5, 0.17], 0, () => i / n, 3)
         for (let l = 0; l < leaves; l++) {
-          const v = (l + 0.6) / leaves, c = end(v), e = b + (l % 2 ? 1 : -1) * mix(0.6, 1.1, r()), to = unit([Math.cos(e), mix(-0.15, 0.5, r()), Math.sin(e)]), size = mix(0.34, 0.52, r()) * (near === 2 ? 1.7 : near ? 1.3 : 1), g = r()
-          leaf(p, c, to, unit(cross([0, 1, 0], to)), (x) => (near === 2 ? 0.4 * (1 - x) : 0.34 * OUTLINE(x)), size, (_, x) => blend(blend([0.2, 0.36, 0.09], [0.45, 0.58, 0.17], g), g > 0.93 ? [0.62, 0.3, 0.12] : [0.36, 0.52, 0.16], x), 2, near === 2 ? [1, 1] : near ? [1, 2] : [2, 2], [i / n, i / n], { fold: 0.3, hang: 0.12, thin: 0.75 })
+          const v = node(l), c = near ? end(v) : end(v, l), e = b + (l % 2 ? 1 : -1) * mix(0.6, 1.1, more()), to = unit([Math.cos(e), mix(-0.15, 0.5, more()), Math.sin(e)]), size = mix(0.34, 0.52, more()) * (near === 2 ? 1.7 : near ? 1.2 : 1), g = more()
+          leaf(p, c, to, rolled(to, unit(cross([0, 1, 0], to)), lean + 0.5 * (more() - 0.5)), () => 0.32, size, (_, x) => blend(blend([0.2, 0.36, 0.09], [0.45, 0.58, 0.17], g), g > 0.93 ? [0.62, 0.3, 0.12] : [0.36, 0.52, 0.16], x), M.blade, ([[2, 4], [1, 2], [1, 1]] as const)[near]!, [i / n, i / n], { fold: near ? 0.3 : 0.38, hang: near ? 0.12 : 0.24, thin: 0.75, own: g })
         }
-        // A berry hangs under the twig, with its little crown.
-        if (near < 2 && r() > 0.52) {
-          const c = end(0.35), R = 0.2, from = p.data.length
-          p.sheet((u, v) => { const h = v * Math.PI, w = Math.sin(h) * R; return [c[0] + Math.cos(u * Math.PI) * w, c[1] - 0.26 + Math.cos(h) * R * 0.92, c[2] + Math.sin(u * Math.PI) * w] }, { part: 'heart', net: near ? [4, 3] : [8, 5], colour: (_, v) => blend([0.2, 0.24, 0.42], [0.1, 0.09, 0.2], step(0.7, 0.98, v)), at: i / n, thin: 0 })
-          named(p, from, M.berry)
+        // A berry hangs under the twig, on a thread; one in six is still red, and one in ten green.
+        if (bears) {
+          const c = end(0.35), colour: RGB = ripe < 0.1 ? [0.42, 0.5, 0.2] : ripe < 0.27 ? [0.55, 0.1, 0.1] : [0.2, 0.24, 0.42]
+          if (!near) stick(p, [c, [c[0] + 0.02, c[1] - 0.05, c[2]], [c[0], c[1] - 0.1, c[2]]], () => 0.014, [0.42, 0.44, 0.18], 0, () => i / n, 3)
+          turning(p, [c[0], c[1] - 0.26, c[2]], 0.2 * mix(0.86, 1.1, ripe), null, [i / n, i / n], colour, M.berry, more())
         }
       }
     }
   },
 }
-/** Wood sorrel: three hearts on a red thread, folded a little; and a white flower with veins. */
+/** Wood sorrel: three hearts on a red thread, each folded along its middle; and a white flower with violet veins that hangs its head a little. */
 const sorrel: Kind = {
   near: [11, 28, 48], limp: 1, thins: 0.3,
   draw(p, near) {
     const r = dice(131), many = [4, 3, 2][near]!
     for (let k = 0; k < many; k++) {
       const a = r() * 6.2832, d = mix(0.1, 0.55, r()), high = mix(0.75, 1.35, r()), top: P3 = [Math.cos(a) * d * 1.6, high, Math.sin(a) * d * 1.6], turn = r() * 6
-      if (near < 2) stick(p, [[Math.cos(a) * d * 0.4, 0, Math.sin(a) * d * 0.4], [Math.cos(a) * d * 1.1, high * 0.6, Math.sin(a) * d * 1.1], top], () => 0.012 + near * 0.01, [0.5, 0.34, 0.2], 0, (v) => v, 3)
+      if (near < 2) stick(p, [[Math.cos(a) * d * 0.4, 0, Math.sin(a) * d * 0.4], [Math.cos(a) * d * 1.1, high * 0.6, Math.sin(a) * d * 1.1], top], () => 0.012 + near * 0.01, (_, v) => blend([0.52, 0.27, 0.2], [0.5, 0.5, 0.22], v), 0, (v) => v, 3)
       for (let i = 0; i < 3; i++) {
-        const b = turn + (i / 3) * 6.2832, c = Math.cos(b), s = Math.sin(b), size = mix(0.3, 0.4, r()) * (near === 2 ? 1.3 : 1), fold = mix(0.35, 0.8, r())
+        const b = turn + (i / 3) * 6.2832, c = Math.cos(b), s = Math.sin(b), size = mix(0.3, 0.4, r()) * (near === 2 ? 1.3 : 1), fold = mix(0.35, 0.8, r()), from = p.data.length
         p.sheet((u, v) => {
-          // A heart: broad at its end, with a notch.
-          const q = near ? v : 1 - (1 - v) ** 1.5, w = near ? Math.sin(Math.min(1, v * 1.06) * 2.5) * 0.86 : 0.98 * q ** 0.75 * Math.sqrt(Math.max(0, 1 - Math.max(0, (q - 0.6) / 0.44) ** 2)), l = q * (1 - 0.24 * (1 - Math.abs(u)) ** 1.5 * step(0.6, 1, q)), x = u * w * size * 0.95, y = l * size
+          const x = u * size * 0.84, y = v * size
           // Each half is a little vaulted, and towards its end it hangs: three flat kites had been nobody's leaf.
-          return [top[0] + c * y - s * x, top[1] - Math.abs(x) * fold * (1 - 0.35 * Math.abs(u)) + (near ? -0.1 * y : 0.12 * y - 0.5 * y * l), top[2] + s * y + c * x]
-        }, { part: 'leaf', net: near === 2 ? [2, 1] : near ? [2, 2] : [6, 6], colour: (u, v) => blend([0.33, 0.5, 0.14], [0.5, 0.64, 0.2], v * 0.6 + 0.3 * Math.abs(u)), at: 1, thin: 0.95 })
+          return [top[0] + c * y - s * x, top[1] - Math.abs(x) * fold * (1 - 0.35 * Math.abs(u)) + 0.12 * y - 0.5 * y * v, top[2] + s * y + c * x]
+        }, { part: 'leaf', net: near === 2 ? [2, 1] : near ? [2, 2] : [4, 3], colour: (u, v) => blend([0.33, 0.5, 0.14], [0.5, 0.64, 0.2], v * 0.6 + 0.3 * Math.abs(u)), at: 1, thin: 0.95 })
+        named(p, from, M.heart, (k * 3 + i + 0.5) / 13)
       }
     }
     if (near < 2) {
-      const high = 1.3, o: P3 = [0.12, high, -0.1]
-      stick(p, [[0, 0, 0], [0.06, high * 0.6, -0.04], o], () => 0.012, [0.55, 0.42, 0.26], 0, (v) => v, 3)
+      const high = 1.3, o: P3 = [0.12, high, -0.1], lean: P3 = [0.34, 0.9, -0.28]
+      stick(p, [[0, 0, 0], [0.06, high * 0.6, -0.04], [0.1, high * 0.93, -0.08], o], () => 0.012, [0.6, 0.42, 0.32], 0, (v) => v, 3)
+      // Five petals, each over the next: a bowl, and its rim turns out.
+      const x = unit(cross(lean, [0, 0, 1])), z = cross(x, lean)
       for (let i = 0; i < 5; i++) {
-        const b = (i / 5) * 6.2832, c = Math.cos(b), s = Math.sin(b)
-        p.sheet((u, k) => { const v = near ? k : 1 - (1 - k) ** 1.6, w = near ? 0.135 * Math.sqrt(Math.max(0, Math.sin(Math.min(1, 0.06 + v * 0.93) * Math.PI))) * (0.5 + 0.55 * v) : 0.15 * (0.3 + 0.7 * v ** 0.8) * Math.sqrt(Math.max(0, 1 - Math.max(0, (v - 0.68) / 0.33) ** 2)), r = 0.27 * v * (1 - 0.1 * u * u * v); return [o[0] + c * r - s * u * w, o[1] + 0.17 * Math.sin(v * 1.9) + (near ? 0 : 0.05 * u * u * v - 0.06 * v ** 6), o[2] + s * r + c * u * w] }, { part: 'petal', net: near ? [2, 2] : [4, 6], colour: (u, v) => blend([0.86, 0.84, 0.84], [0.62, 0.42, 0.68], step(0.75, 1, Math.cos(u * 14)) * 0.6 * (1 - v)), at: 1, thin: 0.8 })
+        const b = (i / 5) * 6.2832, c = Math.cos(b), s = Math.sin(b), from = p.data.length, size = 0.3 * (1 + 0.07 * Math.sin(i * 2.7)), open = 1 + 0.16 * Math.sin(i * 4.1)
+        p.sheet((u, v) => {
+          const w = u * 0.19 * (0.35 + 0.65 * step(0, 0.6, v)), out = size * open * (0.28 * v + 0.72 * v * v), up = size * (0.86 * v - 0.42 * v ** 3) + 1.4 * w * w * v + (i % 2 ? 0.006 : 0), q = [c * out - s * w, up, s * out + c * w]
+          return [o[0] + x[0] * q[0]! + lean[0] * q[1]! + z[0] * q[2]!, o[1] + x[1] * q[0]! + lean[1] * q[1]! + z[1] * q[2]!, o[2] + x[2] * q[0]! + lean[2] * q[1]! + z[2] * q[2]!]
+        }, { part: 'petal', net: near ? [2, 2] : [4, 5], colour: [0.87, 0.85, 0.85], at: 1, thin: 0.9 })
+        named(p, from, M.veined, (i + 0.5) / 5)
       }
+      // What stands in it, yellow at its tips.
+      if (!near) for (let i = 0; i < 6; i++) { const b = i * 1.0472, d = i ? 0.035 : 0; stick(p, [o, [o[0] + lean[0] * 0.16 + Math.cos(b) * d, o[1] + lean[1] * 0.16, o[2] + lean[2] * 0.16 + Math.sin(b) * d]], (v) => 0.006 + 0.008 * step(0.7, 0.9, v), (_, v) => blend([0.8, 0.84, 0.66], [0.9, 0.76, 0.3], step(0.6, 0.8, v)), 0, () => 1, 3) }
     }
   },
 }
@@ -261,13 +276,22 @@ const snag: Kind = {
     }
   },
 }
-/** What lies about: a twig that has come down, with its bark coming off. */
+/** What lies about: a twig that has come down. It has bark, a knot where each of its side twigs went off, and an end where one sees how it broke: pale, in splinters. */
 const litter: Kind = {
   near: [16, 36, 60], limp: 0, thins: 0.4,
   draw(p, near) {
-    const r = dice(401), long = 1.9, a: P3 = [-long / 2, 0.05, 0]
-    stick(p, [a, [-0.3, 0.1, 0.12], [0.3, 0.07, -0.06], [long / 2, 0.14, 0.1]], (v) => 0.06 * (1 - 0.6 * v), [0.33, 0.26, 0.21], M.bark, () => 0, near ? 3 : 5)
-    if (near < 2) for (let i = 0; i < 4; i++) { const x = mix(-0.5, 0.8, r()), e = i % 2 ? 1 : -1, l = mix(0.25, 0.6, r()); stick(p, [[x, 0.09, 0], [x + 0.6 * l, 0.12, e * l]], (v) => 0.028 * (1 - 0.7 * v), [0.33, 0.26, 0.21], M.bark, () => 0, 3) }
+    const r = dice(401), long = 1.9, a: P3 = [-long / 2, 0.05, 0], points: readonly P3[] = [a, [-0.3, 0.1, 0.12], [0.3, 0.07, -0.06], [long / 2, 0.14, 0.1]], bark: RGB = [0.41, 0.32, 0.25]
+    // It bends and has no corners: through its four points goes one line.
+    const line = (v: number): P3 => { const f = Math.min(2.999, v * 3), i = Math.floor(f), t = f - i, at = (k: number): P3 => points[Math.min(3, Math.max(0, k))]!; return [0, 1, 2].map((q) => { const [A, B, C, D] = [at(i - 1)[q]!, at(i)[q]!, at(i + 1)[q]!, at(i + 2)[q]!]; return 0.5 * (2 * B + (C - A) * t + (2 * A - 5 * B + 4 * C - D) * t * t + (3 * B - A - 3 * C + D) * t ** 3) }) as unknown as P3 }
+    const side = Array.from({ length: 4 }, (_, i) => { const x = mix(-0.5, 0.8, r()), e = i % 2 ? 1 : -1, l = mix(0.25, 0.6, r()); return { v: (x + long / 2) / long, e, l } })
+    const knots = (v: number): number => side.reduce((k, q) => k + 0.3 * Math.exp(-(((v - q.v) / 0.03) ** 2)), 0)
+    stick(p, near ? points : Array.from({ length: 15 }, (_, i) => line(i / 14)), (v, u) => 0.06 * (1 - 0.6 * v) * (near ? 1 : 1 + knots(v) + 0.12 * Math.sin(u * 7 + v * 31) * Math.sin(v * 47)), bark, M.bark, () => 0, near ? 3 : 9)
+    if (near < 2) for (const { v, e, l } of side) { const q = near ? ([v * long - long / 2, 0.09, 0] as P3) : line(v); stick(p, [q, ...(near ? [] : [[q[0] + 0.34 * l, q[1] + 0.05, q[2] + e * l * 0.45] as P3]), [q[0] + 0.6 * l, near ? 0.12 : q[1] + 0.02, q[2] + e * l]], (w) => 0.028 * (1 - 0.7 * w), bark, M.bark, () => 0, near ? 3 : 5) }
+    if (near) return
+    // Where it broke: a ring of splinters, each as long as it likes, and the pale wood in the middle of them.
+    const from = p.data.length, end = line(0), pale: RGB = [0.72, 0.55, 0.35]
+    p.sheet((u, v) => { const b = u * Math.PI, w = 0.06 * (1 - v), out = 0.11 * v * (1 - v) * 4 * (0.45 + 0.55 * Math.sin(b * 4 + 1) * Math.sin(b * 7)) - 0.03 * v; return [end[0] - out, end[1] + Math.cos(b) * w, end[2] + Math.sin(b) * w] }, { part: 'stalk', net: [14, 3], colour: (_, v) => blend([0.52, 0.38, 0.25], pale, step(0, 0.4, v)), at: 0, thin: 0.25 })
+    named(p, from, 0)
   },
 }
 /** A young spruce that waits for one of the great ones to fall: as high as a house, thin, every bough of it a small one. */
@@ -296,12 +320,13 @@ const bonnet: Kind = {
   near: [18, 44, 90], limp: 0.5,
   draw(p, near) {
     const r = dice(607), high = 1.45, R = 0.52, o: P3 = [0.07, high, 0.03]
-    stick(p, [[0, -0.1, 0], [0.05, high * 0.4, 0.02], [0.03, high * 0.75, 0], o], (v) => 0.062 * (1.15 - 0.35 * v), [0.66, 0.56, 0.42], M.cap, (v) => v * v, near ? 4 : 7)
-    const [m, n] = [[18, 7], [10, 4], [6, 2]][near]!, from = p.data.length
+    stick(p, near ? [[0, -0.1, 0], [0.05, high * 0.4, 0.02], [0.03, high * 0.75, 0], o] : Array.from({ length: 9 }, (_, i) => { const v = i / 8; return [0.07 * v + 0.05 * Math.sin(v * 5), -0.1 + (high + 0.1) * v, 0.03 * v] as P3 }), (v) => 0.062 * (1.15 - 0.35 * v) * (1 + 0.5 * (1 - step(0, 0.14, v))), (_, v) => blend([0.42, 0.27, 0.16], [0.7, 0.6, 0.46], step(0, 0.6, v)), M.cap, (v) => v * v, near ? 4 : 10)
+    const [m, n] = [[48, 10], [16, 4], [8, 2]][near]!, from = p.data.length
     const bell = (v: number): readonly [number, number] => [R * Math.sin(v * 1.42) ** 0.9 * (1 + 0.06 * step(0.85, 1, v)), 0.62 * Math.cos(v * 1.5) ** 1.1 + 0.05 * step(0.35, 0, v)]
-    p.sheet((u, v) => { const [q, y] = bell(v), a = u * Math.PI, k = 1 + 0.025 * Math.sin(a * 9) * v; return [o[0] + Math.cos(a) * q * k, o[1] - 0.12 + y, o[2] + Math.sin(a) * q * k] }, { part: 'leaf', net: [m!, n!], colour: (u, v) => { const k = 0.9 + 0.18 * (Math.cos(u * Math.PI * 18) > 0 ? 1 : 0) * v; return blend([0.55 * k, 0.33 * k, 0.17 * k], [0.8 * k, 0.62 * k, 0.4 * k], step(0.25, 1, v)) }, at: 1, thin: 0.75 })
-    // Its leaves, seen from below.
-    if (near < 2) for (let i = 0; i < (near ? 10 : 22); i++) { const a = (i / (near ? 10 : 22)) * 6.2832 + 0.1 * r(), c = Math.cos(a), s = Math.sin(a); p.sheet((u, v) => { const [q, y] = bell(0.3 + 0.68 * v); return [o[0] + c * q * 0.94, o[1] - 0.15 + y - (u + 1) * 0.07 * Math.sin(v * 2.8), o[2] + s * q * 0.94] }, { part: 'leaf', net: [1, 2], colour: [0.78, 0.66, 0.5], at: 1, thin: 0.9 }) }
+    // (Its stripes are where its leaves shine through from below: 24 of them, each a shallow fold.)
+    p.sheet((u, v) => { const [q, y] = bell(v), a = u * Math.PI, k = 1 + (near ? 0 : 0.014 * Math.cos(a * 24) * v) + 0.022 * Math.sin(a * 3 + 1) * v * v; return [o[0] + Math.cos(a) * q * k, o[1] - 0.12 + y + (near ? 0 : 0.02 * Math.sin(a * 5) * v ** 6), o[2] + Math.sin(a) * q * k] }, { part: 'leaf', net: [m!, n!], colour: (u, v) => { const k = 0.95 - (near ? 0 : 0.1) * Math.cos(u * Math.PI * 24) * step(0.3, 0.9, v); return blend([0.5 * k, 0.29 * k, 0.15 * k], [0.8 * k, 0.62 * k, 0.4 * k], step(0.2, 1, v)) }, at: 1, thin: 0.75 })
+    // Its leaves, seen from below: every other one only half as long.
+    if (near < 2) for (let i = 0, many = near ? 10 : 40; i < many; i++) { const a = (i / many) * 6.2832 + 0.05 * r(), c = Math.cos(a), s = Math.sin(a), in_ = near || i % 2 ? 0.1 : 0.45; p.sheet((u, v) => { const [q, y] = bell(mix(in_, 0.98, v)); return [o[0] + c * q * 0.94, o[1] - 0.14 + y - (u + 1) * 0.06 * Math.sin(mix(0.35, 3.1, v)), o[2] + s * q * 0.94] }, { part: 'leaf', net: [1, near ? 2 : 4], colour: (u) => blend([0.6, 0.45, 0.32], [0.84, 0.72, 0.56], u * 0.5 + 0.5), at: 1, thin: 0.9 }) }
     named(p, from, M.cap)
   },
 }
