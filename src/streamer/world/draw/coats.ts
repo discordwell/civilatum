@@ -125,21 +125,24 @@ export const COAT_STUFFS = `
       // actual geometry so coverage never has to stipple a fading ribbon over a white blaze.
       // Hide goes from -1 (dry) to -2 (wet). On Coat, -3 is forelock, -4 lashes.
       float wet=furry?0.:sat(-1.-worn), up=leaf?W.y:0.;
+      // In diffuse light the fine hairs borrow colour from one another. Keep the broad
+      // changes of direction that describe the whorl even on the side facing away from the sun.
+      float detail_=furry?1.:mix(.55,1.,smoothstep(-.24,.42,dot(n,key)));
       float tone, split, grain;
       if(leaf){
         float own=W.z;
-        tone=mix(.55,floor(own*5.)*.25,furry?.86:.58)+.15*up;
+        tone=mix(.55,floor(own*5.)*.25,furry?.86:.58*detail_)+.15*up;
         split=own-.5;
         grain=(own-.5)*.36;
         n=normalize(n+cross(n,along_)*(.24*split+.08*W.x));
         thin_=mix(.28,.82,up);
       }else{
         vec3 pile=brushedHide(Q,normalize(M),W,px);
-        grain=1.85*pile.x+.85*pile.y+.62*pile.z;
+        grain=(1.85*pile.x+.85*pile.y)*detail_+.62*pile.z;
         vec3 comb_=W/max(length(W),.001);
         tone=sat(.43+grain+(.23+.15*smoothstep(.015,.08,px))*comb_.y-.14*comb_.x);
         split=pile.x+.45*pile.y;
-        n=normalize(n+cross(n,along_)*(.89*pile.x+.47*pile.y+.24*pile.z));
+        n=normalize(n+cross(n,along_)*(.89*pile.x+.47*pile.y+.24*pile.z)*detail_);
         thin_=.25;
       }
       vec3 red=lin(mix(vec3(94.,42.,24.),vec3(181.,98.,58.),tone)/255.);
@@ -273,6 +276,10 @@ export const COMBED = `
 #if AS_ALP
   if(K>=Hide){
     float lit_=.2+.8*sun;
+    if(K==Hide&&worn<-.5){
+      float cool=(1.-sun*smoothstep(-.2,.42,l))*sat(.64+.5*n.y)*r.a;
+      lit+=shade*cool*(c*.24+vec3(.018,.015,.014));
+    }
     // Against the light a coat has a seam of fire all round whoever wears it: asked is the sun on his other side, a hand off his skin, or the seam is thinner than a point. Since the sun stands low in the east the ox had been a brown board (the lead, 2027-01-01).
     float seam_=his<.5&&(K==Hide||K==Coat)?sunbeam(P+n*(K==Hide?.8:.3)+key*(K==Hide?2.2:.9),key):0.;
     if(combed_>0.&&dot(along_,along_)>.5){
