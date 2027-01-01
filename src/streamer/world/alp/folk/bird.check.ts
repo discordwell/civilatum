@@ -28,7 +28,7 @@ const DOT = 0.03
 /** So near to his outline she touches him. */
 const CLEAR = WHEEL / 4
 interface Look { tick: number; does: string; is: string; area: number; wide: number; on: number; near: boolean; out: number; at: [number, number]; far: number; hid: boolean }
-interface Ridden { hand: Hand; from: string; looks: Look[]; bells: number; /** Ticks in which the edge cut her, each time it did; and all ticks that were looked at. */ cuts: { from: number; ticks: number; does: string; is: string; wide: number }[]; ticks: number; about: number; /** Ticks in which she shows him the way, and those of them in which one sees her, whole. */ leads: number; seen: number; /** Metres he has come nearer to the bell meanwhile. */ gains: number }
+interface Ridden { hand: Hand; from: string; looks: Look[]; bells: number; /** Ticks in which the edge cut her, each time it did; and all ticks that were looked at. */ cuts: { from: number; ticks: number; does: string; is: string; wide: number; note: string }[]; ticks: number; about: number; /** Ticks in which she shows him the way, and those of them in which one sees her, whole. */ leads: number; seen: number; /** Metres he has come nearer to the bell meanwhile. */ gains: number }
 
 /** Some corners of her, each with its bone: enough to say how far she reaches. */
 let corners: { bone: number; at: V3 }[] | null = null
@@ -58,6 +58,8 @@ function her(w: World, s: State, shot: Shot): Her | null {
   return null
 }
 const inBones = ({ bones }: Her, b: number, [x, y, z]: V3): V3 => [0, 1, 2].map((a) => bones[b * 12 + a * 4]! * x + bones[b * 12 + a * 4 + 1]! * y + bones[b * 12 + a * 4 + 2]! * z + bones[b * 12 + a * 4 + 3]!) as unknown as V3
+/** What she is at, for `v`. */
+const note = (s: State): string => { const p = playOf(s); return p ? `at ${p.at.map((v) => v.toFixed(2)).join()} for ${((s.tick - p.since) / 60).toFixed(2)} s${p.comes ? ' coming' : ''}` : '' }
 /** The middle of her, where whoever plays sees her. */
 const middle = (f: Her): V3 => inBones(f, f.it.names.indexOf('body'), [0.3, 2.6, 0])
 const gone = ({ bones }: Her, b: number): boolean => bones.subarray(b * 12, b * 12 + 12).every((v) => v === 0)
@@ -148,7 +150,7 @@ function ride(w: World, hand: Hand, from: string, at: Spot, minutes: number, see
     if (/leads|waits/.test((s.cast[DAW] as { does: string }).does) && !s.fall && !s.held && !s.hang) { out.leads += 2; if (inside && !cuts) out.seen += 2 }
     if (!cuts) cut = null
     else if (cut) { cut.ticks += 2; cut.wide = Math.max(cut.wide, wide) }
-    else out.cuts.push((cut = { from: s.tick, ticks: 2, does: (s.cast[DAW] as { does: string }).does, is: playOf(s)?.is ?? '', wide }))
+    else out.cuts.push((cut = { from: s.tick, ticks: 2, does: (s.cast[DAW] as { does: string }).does, is: playOf(s)?.is ?? '', wide, note: note(s) }))
     if (t % 30 === 0 && f && inside) { const l = look(w, s, shot, f); if (l.area && l.wide > DOT) out.looks.push(l) }
   }
   return out
@@ -180,12 +182,12 @@ if (shard) {
     const sum = (f: (r: Ridden) => number): number => mine.reduce((a, r) => a + f(r), 0), looks = mine.flatMap((r) => r.looks), cuts = mine.flatMap((r) => r.cuts)
     console.log(row('all', looks, sum((r) => r.ticks), sum((r) => r.about), cuts, sum((r) => r.bells), sum((r) => r.leads), sum((r) => r.seen), sum((r) => r.gains)))
     const every = sum((r) => r.ticks) / 30, all_ = (is: (l: Look) => boolean): string => ((looks.filter(is).length / every) * 100).toFixed(2)
-    console.log(`of all ${every.toFixed(0)} looks of these rides she covers him in ${all_((l) => l.on > 0.002)} %, touches him in ${all_((l) => l.near)} %, and the edge cuts her in ${all_((l) => l.out > TIP && l.out < 1 - TIP)} %; ${sum((r) => r.bells)} bells`)
+    console.log(`of all ${every.toFixed(0)} looks of these rides she covers him in ${all_((l) => l.on > 0.002)} %, touches him in ${all_((l) => l.near)} %, and the edge cuts her in ${all_((l) => l.out > TIP && l.out < 1 - TIP)} %; ${sum((r) => r.bells)} bells. While she leads she sits in ${(share(looks.filter((l) => l.does === 'leads'), (l) => l.is === 'sits') * 100).toFixed(0)} % of them, is on her way to a perch in ${(share(looks.filter((l) => l.does === 'leads'), (l) => l.is === 'lands') * 100).toFixed(0)} %`)
     for (const does of new Set(looks.map((l) => l.does))) { const some = looks.filter((l) => l.does === does); console.log(row(`  ${does}`, some, sum((r) => r.ticks), some.length * 30, cuts.filter((c) => c.does === does), 0)) }
     if (v) for (const r of mine) {
       const [from, to] = [Number(process.env.FROM ?? 0) * 60, Number(process.env.TO ?? 1e9) * 60]
       for (const l of r.looks) if (l.tick >= from && l.tick <= to && (process.env.FROM || l.on > 0.002 || l.near || (l.out > TIP && l.out < 1 - TIP))) console.log(`  ${r.from} ${(l.tick / 60).toFixed(1)}s ${l.does.padEnd(8)}${l.is.padEnd(6)} wide ${pc(l.wide, 0)} at ${l.at.map((u) => (u * 100).toFixed(0)).join()} ${l.far.toFixed(0)} m${l.on > 0.002 ? `  ON HIM ${(l.on * 100).toFixed(0)}` : l.near ? '  touches' : ''}${l.out > TIP && l.out < 1 - TIP ? `  cut ${(l.out * 100).toFixed(0)}` : ''}${l.hid ? '  behind something' : ''}`)
-      for (const c of r.cuts) if (c.from >= from && c.from <= to) console.log(`  ${r.from} ${(c.from / 60).toFixed(1)}s ${c.does.padEnd(8)}${c.is.padEnd(6)} the edge cuts her for ${(c.ticks / 60).toFixed(2)} s, ${(c.wide * 100).toFixed(0)} % wide`)
+      for (const c of r.cuts) if (c.from >= from && c.from <= to) console.log(`  ${r.from} ${(c.from / 60).toFixed(1)}s ${c.does.padEnd(8)}${c.is.padEnd(6)} the edge cuts her for ${(c.ticks / 60).toFixed(2)} s, ${(c.wide * 100).toFixed(0)} % wide  ${c.note}`)
     }
   }
 }

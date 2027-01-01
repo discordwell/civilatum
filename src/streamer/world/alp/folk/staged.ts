@@ -45,16 +45,16 @@ const CLEAR = { sits: 0.7, flies: 1.3 } as const
 const NEAR = { at: 10.4, last: 5.5, more: 2, soon: 0.7 } as const
 /** Farther round from the way than that she shows him a wrong one where she sits. Where it goes on behind him she is so far round, on that side, and draws him round; and stays on that side until it is well before him. */
 const WRONG = 0.5, SEEN = 1.05, BEHIND = { from: 1.3, keeps: 2.1 } as const
-/** Ticks between two looks for a place; so long she looks in vain for a lane before she is gone; so long she is gone; and so long she flies at least before she sits down again. */
-const LOOKS = 7, VAIN = 75, RESTS = 30, FLIES = 32
+/** Ticks for which the lens has to belong to somebody else before she goes; between two looks for a place; so long she looks in vain for a lane before she is gone; so long she is gone; so long she flies at least before she sits down again; and sits, although the way has gone elsewhere. */
+const LENT = 6, LOOKS = 7, VAIN = 75, RESTS = 30, FLIES = 20, SITS = 40
 /** To a perch she is so long in the air, in seconds: by how far it is, at a metres a second; from far off a little longer. */
-const AIRBORNE = { least: 0.6, most: 1.2, fast: 24, far: 2.2 } as const
+const AIRBORNE = { least: 0.5, most: 1, fast: 36, far: 2 } as const
 /** In her lane: how stiffly she keeps to it, across the picture, up it and away from it, and how fast she is at most. (A jackdaw flies two hundred of these metres in a second.) */
 const STIFF = [10, 7.6, 4.8] as const, MOST = [4, 3.2, 68] as const
 /** So far round from straight away she flies, in radians; and so far across the picture, in halves of it within half a second, she has to go before she turns to the other side. */
 const ACROSS = [1.15, 1.6] as const, TURNS = 0.3
 /** So fast she goes out of the picture, in halves of it a second, and how soon she is as fast as that; and so fast she comes in. */
-const GOES = 3.4, SOON = 10, COMES = 3
+const GOES = 4.6, SOON = 16, COMES = 4.2
 /** Her great entrance: once in so many ticks at the most, and when one has not seen her for so many; from behind the lens, so many metres before it when one sees her first; it lasts so many seconds. */
 const SWEEP = { again: 60 * 50, missed: 60 * 8, near: 5.2, long: 1.1 } as const
 /** Farther than that, in metres, she is so small that it does not matter where she sits. */
@@ -97,6 +97,8 @@ interface Play {
   sweeps: number
   comes: boolean
   shown: number
+  /** For so many ticks the lens has belonged to somebody else. */
+  lent: number
 }
 const plays = new WeakMap<State, Play>()
 /** The middle of her where whoever plays saw her last; null: she is not in the picture. For the checks: their hands go where a hand would. */
@@ -112,7 +114,7 @@ const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 const go = (p: Play, is: Play['is']): void => { p.is = is; p.since = p.tick; p.vain = 0; p.goal = NaN }
 const anew = (s: State, shot: Shot, mid: V3, yaw: number, was?: Play): Play => ({
   tick: s.tick, is: 'out', since: s.tick, asked: -99, seat: null, lane: null, way: NaN, side: 0, vain: 0, mid, v: [0, 0, 0], at: [0, 2, 30], slides: [0, 0, 0], goal: NaN, drifts: 0, from: mid, off: [0, 0, 0], long: 1, yaw, turns: 0, bank: 0, nod: 0,
-  eye: shot.at, aim: shot.aim, swept: was && was.tick <= s.tick ? was.swept : -1e9, sweeps: 0, comes: false, shown: -1e9,
+  eye: shot.at, aim: shot.aim, swept: was && was.tick <= s.tick ? was.swept : -1e9, sweeps: 0, comes: false, shown: -1e9, lent: 0,
 })
 
 /** Where one sees her in this picture, and how; null: not at all. */
@@ -123,7 +125,9 @@ export function staged(s: State, w: World, shot: Shot, wish: Wish): Staged | nul
   const cuts = begun && gone > 0 && (len(sub(shot.at, p.eye)) > 1.2 + gone * 0.9 || dot(unit(sub(shot.aim, shot.at)), unit(sub(p.aim, p.eye))) < Math.cos(0.12 + gone * 0.07))
   p.eye = shot.at
   p.aim = shot.aim
-  const now: Wish = shot.both || shot.also || shot.still ? { is: 'away' } : wish, sits = his(l, s, CLEAR.sits), flies = his(l, s, CLEAR.flies)
+  // (Somebody may have the lens for a picture or two and give it back.)
+  p.lent = shot.both || shot.also || shot.still ? p.lent + Math.max(1, gone) : 0
+  const now: Wish = p.lent && (cuts || p.lent > LENT) ? { is: 'away' } : wish, sits = his(l, s, CLEAR.sits), flies = his(l, s, CLEAR.flies)
   if (!begun || cuts) begins(p, l, s, w, now, sits, flies)
   for (let left = Math.min(gone, 40); left > 0; left -= 2) {
     const ticks = Math.min(2, left)
@@ -193,7 +197,7 @@ function decides(p: Play, l: Lens, s: State, w: World, wish: Wish, h: readonly B
   }
   const far = seated ? flat(p.seat!, s.ride.at) : 0, off = seated ? Math.abs(turn(bearing(s, p.seat!) - p.way)) : 9
   // He is not there yet, and it is still that way: there she sits. And on her way there she thinks better of it only when she would not be seen.
-  if (whole && (far > NEAR.at || p.is === 'lands') && (off < WRONG || (p.is === 'lands' && p.tick - p.since < LOOKS * 2))) return
+  if (whole && (p.is === 'lands' || (far > NEAR.at && (off < WRONG || p.tick - p.since < SITS)))) return
   const perch = p.is === 'flies' && p.tick - p.since < FLIES ? null : perchOf(l, s, w, wish.way, wish.exactly, p.way, h, NEAR.at + NEAR.more + Math.abs(s.ride.v) * NEAR.soon)
   if (perch) return lands(p, l, s, perch)
   const lane = laneOf(l, s, w, p.way, wish.exactly, air, p.is === 'flies' ? p.lane : null)
@@ -316,7 +320,7 @@ function down(p: Play, l: Lens, h: readonly Box[]): void {
   const to = over(p.seat!), u = clamp((p.tick - p.since) / 60 / p.long), d = sub(to, p.from), end: V3 = [d[0] * 0.5, -3, d[2] * 0.5], [a, b, c, e] = [1 - 3 * u * u + 2 * u ** 3, u - 2 * u * u + u ** 3, 3 * u * u - 2 * u ** 3, u ** 3 - u * u], bow = (1 + Math.min(4, len(d) * 0.12)) * 4 * u * (1 - u)
   const mid = [0, 1, 2].map((k) => a * p.from[k]! + b * p.long * p.off[k]! + c * to[k]! + e * end[k]! + (k === 1 ? bow : 0)) as unknown as V3, [x, y, far] = l.see(mid), box = wider(l.round(mid, reach(works(p), tucks(p)), held(p)))
   if (p.comes && (inside(x, y, box) || u > 0.5)) p.comes = false
-  const [nx, ny] = far > 2 && u < 0.8 ? keeps(x, y, box, h, !p.comes) : [x, y]
+  const [nx, ny] = far > 2 ? keeps(x, y, box, u < 0.8 ? h : [], !p.comes) : [x, y]
   p.mid = u >= 1 ? to : nx !== x || ny !== y ? l.put([nx, ny], far) : mid
   p.at = [nx, ny, far]
   if (u >= 1) { p.turns = 0; go(p, 'sits') }

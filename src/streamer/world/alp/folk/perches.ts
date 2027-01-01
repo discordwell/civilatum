@@ -1,19 +1,25 @@
-import { unit, type V3 } from '../../../deadwatch/ending/mesh'
+import type { V3 } from '../../../deadwatch/ending/mesh'
 import type { State, World } from '../../types'
 import { tallAt } from '../flora/grows'
 import { standing } from './jackdaw'
-import { inside, meets, MID, STANDS, type Box, type Lens } from './picture'
+import { EDGE, inside, meets, MID, STANDS, type Box, type Lens } from './picture'
 
 // Where the jackdaw can sit down so that one sees all of her (staged.ts): on a post, a stone, or on the bare ground beside the way, ahead of him. In a meadow as high as houses there is no such place for long stretches.
 
-/** So far ahead she sits down, in metres, six to twelve wheels; a place every so many; and so far off the straight line to there the way may go, or whoever rides at her leaves it: on open ground, and up on something narrow. */
-const AHEAD = { most: 31, each: 2 } as const, BENDS = { open: 3.6, narrow: 0.7 } as const
-/** Beside the way, in metres, she looks for something to sit on; so high it is over the ground at least; else she stands on the ground, so far beside it. */
-const BESIDE = [1.5, 3, 4.5, 6, 7.5] as const, PERCH = 0.7, STAND = 2
-/** What it costs: to sit so far round from the way, in radians; so far from the place in the picture that is best, in the right third; on the ground and not on something; and for each metre nearer than she should be. */
-const DEAR = { round: 0.28, best: 0.5, x: 0.7, ground: 0.5, near: 0.12 } as const
+/** So far ahead she sits down at the most, in metres, twelve wheels; and best, or she has hardly sat down when he is there. */
+const AHEAD = { most: 33, best: 31 } as const
+/** She looks for something to sit on in squares of so many metres, at points so far apart; so high it is over the ground round it at least, and so far from there that is asked. */
+const SQUARE = 8, EACH = 2, PERCH = { high: 0.7, round: 1.7 } as const
+/** Else she stands on bare ground: so far round from the way, in radians, and so far ahead she looks. */
+const GROUND = [0, 0.1, -0.1, 0.22, -0.22, 0.34, -0.34] as const, OFF = [18, 22, 26, 30, 33] as const
+/** Up on something narrow she sits on the very way, and it may go no farther than that off the straight line to there, or whoever rides at her leaves it. */
+const NARROW = 0.7
+/** What it costs: to sit so far round from the way, in radians; so far from the place in the picture that is best, in the right third; on the ground and not on something; and for each metre nearer than is best. */
+const DEAR = { round: 0.25, best: 0.5, x: 0.7, ground: 0.8, near: 0.07 } as const
+/** So far they reach to the side and up as she flies off across the picture, or comes, in metres. */
+const WINGS = { out: 4.2, up: 3 } as const
 /** Farther round than that from the way she shows him a wrong one. */
-const WRONG = 0.45
+const WRONG = 0.36
 
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 const turn = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
@@ -24,12 +30,12 @@ export const bearing = (s: State, q: V3): number => Math.atan2(s.ride.at[2] - q[
 
 /** How she stands there: her side to whoever looks, her breast a little to the lens, and to him. */
 export const stood = (l: Lens, x: number): number => l.yaw + (x < 0 ? -1 : 1) * 1.95
-/** Standing there she is whole and does not touch him. */
+/** Standing there she is whole and does not touch him; and has room to open her wings, for the lens turns, and from the very edge she would fly off in pieces. */
 export function fits(l: Lens, seat: V3, h: readonly Box[], yaw?: number): boolean {
   const mid = over(seat), [x, y, far] = l.see(mid)
   if (far < 2) return false
   const b = l.round(mid, STANDS, standing([0, 0, 0], yaw ?? stood(l, x)))
-  return inside(x, y, b) && !meets(x, y, b, h)
+  return inside(x, y, b) && !meets(x, y, b, h) && Math.abs(x) + WINGS.out / (far * l.wide) < 1 - EDGE && y + WINGS.up / (far * l.tall) < 1 - EDGE
 }
 /** One sees her there from bill to foot: nothing stands before her, and no grass; and there is room for her. */
 function open(w: World, l: Lens, seat: V3): boolean {
@@ -45,35 +51,60 @@ export function grassy(w: World, a: V3, b: V3): boolean {
   }
   return false
 }
+/** What one can sit on, square by square: tops of posts, stones, stumps, rails. Worked out once, when he comes near. */
+const tops = new WeakMap<World, Map<number, readonly V3[]>>()
+function topsIn(w: World, i: number, j: number, y: number, makes: boolean): readonly V3[] {
+  let all = tops.get(w)
+  if (!all) tops.set(w, (all = new Map()))
+  const key = (i + 512) * 1024 + j + 512, had = all.get(key)
+  if (had || !makes) return had ?? []
+  const found: V3[] = []
+  for (let a = EACH / 2; a < SQUARE; a += EACH) for (let b = EACH / 2; b < SQUARE; b += EACH) {
+    const x = i * SQUARE + a, z = j * SQUARE + b, top = w.solid.under(x, y + 22, z)
+    if (!top || top.n[1] < 0.85 || top.floor === 'grass') continue
+    const round = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([p, q]) => w.solid.under(x + p! * PERCH.round, top.y + 0.6, z + q! * PERCH.round)?.y ?? -1e3)
+    // It stands out on two sides at least: a roof and a floor are no perch.
+    if (round.filter((g) => top.y - g > PERCH.high).length >= 2) found.push([x, top.y, z])
+  }
+  all.set(key, found)
+  return found
+}
 /** Points at which she might sit down, and whether on something. */
-function* places(s: State, w: World, way: readonly V3[], exactly: boolean, least: number): Generator<{ at: V3; on: boolean }> {
-  const him = s.ride.at, ground = (x: number, y: number, z: number): V3 | null => { const g = w.solid.under(x, y + 2.5, z); return g && g.n[1] > 0.8 && Math.abs(g.y - y) < 3 ? [x, g.y, z] : null }
-  const passed: V3[] = []
-  let k = 0, next = least
-  for (let i = 1; i < way.length; i++) if (flat(way[i]!, him) < flat(way[k]!, him)) k = i
-  for (let i = k + 1; i < way.length && next <= AHEAD.most; i++) {
-    const a = way[i - 1]!, b = way[i]!, far = flat(b, him) || 1, dx = (b[0] - him[0]) / far, dz = (b[2] - him[2]) / far
-    passed.push(a)
-    if (far < next) continue
-    // Whoever rides straight at her has to come along on the way: round a bend she does not sit.
-    if (passed.some((q) => Math.abs((q[0] - him[0]) * dz - (q[2] - him[2]) * dx) > (exactly ? BENDS.narrow : BENDS.open))) return
-    next = far + AHEAD.each
-    const d = unit([b[0] - a[0], 0, b[2] - a[2]])
-    if (!exactly) for (const u of BESIDE) for (const side of [1, -1]) {
-      const x = b[0] - d[2] * u * side, z = b[2] + d[0] * u * side, top = w.solid.under(x, b[1] + 14, z), land = top && top.n[1] > 0.85 ? w.solid.under(x + 1.6, b[1] + 3, z + 1.6) : null
-      if (top && land && top.y - land.y > PERCH) yield { at: [x, top.y, z], on: true }
+function* places(s: State, w: World, way: readonly V3[], exactly: boolean, towards: number, least: number): Generator<{ at: V3; on: boolean }> {
+  const him = s.ride.at, ground = (x: number, y: number, z: number): V3 | null => { const g = w.solid.under(x, y + 3, z); return g && g.n[1] > 0.8 && Math.abs(g.y - y) < 5 ? [x, g.y, z] : null }
+  if (exactly) {
+    const passed: V3[] = []
+    let k = 0
+    for (let i = 1; i < way.length; i++) if (flat(way[i]!, him) < flat(way[k]!, him)) k = i
+    for (let i = k + 1; i < way.length; i++) {
+      const b = way[i]!, far = flat(b, him) || 1, dx = (b[0] - him[0]) / far, dz = (b[2] - him[2]) / far
+      passed.push(way[i - 1]!)
+      if (far > AHEAD.most || (far > 6 && passed.some((q) => Math.abs((q[0] - him[0]) * dz - (q[2] - him[2]) * dx) > NARROW))) return
+      const q = far >= least ? ground(...b) : null
+      if (q) yield { at: q, on: false }
     }
-    for (const side of exactly ? [0] : [1, -1]) { const q = ground(b[0] - d[2] * STAND * side, b[1], b[2] + d[0] * STAND * side); if (q) yield { at: q, on: false } }
+    return
+  }
+  const c = Math.cos(towards), n = -Math.sin(towards), mid = [him[0] + c * 23, him[2] + n * 23] as const, [i0, j0] = [Math.floor(mid[0] / SQUARE), Math.floor(mid[1] / SQUARE)]
+  // Two new squares in a look: each asks the ground some eighty times.
+  let makes = 2
+  for (let j = j0 - 2; j <= j0 + 2; j++) for (let i = i0 - 2; i <= i0 + 2; i++) {
+    const had = tops.get(w)?.has((i + 512) * 1024 + j + 512)
+    for (const at of topsIn(w, i, j, him[1], !had && makes-- > 0)) { const far = flat(at, him); if (far >= least && far <= AHEAD.most) yield { at, on: true } }
+  }
+  for (const a of GROUND) for (const far of OFF) {
+    const q = far >= least ? ground(him[0] + Math.cos(towards + a) * far, him[1], him[2] - Math.sin(towards + a) * far) : null
+    if (q) yield { at: q, on: false }
   }
 }
 /** The best place on the way from which one sees all of her, no nearer to him than so many metres; null: there is none. `towards`: in which direction from him the way goes on. */
 export function perchOf(l: Lens, s: State, w: World, way: readonly V3[], exactly: boolean, towards: number, h: readonly Box[], least: number): V3 | null {
   const all: { at: V3; dear: number }[] = []
-  for (const { at, on } of places(s, w, way, exactly, least)) {
+  for (const { at, on } of places(s, w, way, exactly, towards, least)) {
     const off = Math.abs(turn(bearing(s, at) - towards))
     if (off > WRONG || !fits(l, at, h)) continue
     const [x] = l.see(over(at))
-    all.push({ at, dear: (off / DEAR.round) ** 2 + ((x - DEAR.best) / DEAR.x) ** 2 + (on ? 0 : DEAR.ground) + Math.max(0, 17 - flat(at, s.ride.at)) * DEAR.near })
+    all.push({ at, dear: (off / DEAR.round) ** 2 + ((x - DEAR.best) / DEAR.x) ** 2 + (on || exactly ? 0 : DEAR.ground) + Math.max(0, AHEAD.best - flat(at, s.ride.at)) * DEAR.near })
   }
   return all.sort((a, b) => a.dear - b.dear).slice(0, 12).find(({ at }) => open(w, l, at))?.at ?? null
 }
