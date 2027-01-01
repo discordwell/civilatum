@@ -3,7 +3,7 @@ import { rise } from '../../../land/noise'
 import { lineOf, onLine } from '../../../ride/rails'
 import type { Eye, Rail, Site, State } from '../../../types'
 import { byTheDeck, WIRE } from './cable'
-import { CAIRN } from './cairn'
+import { CAIRN, roundOf } from './cairn'
 import { HOMES, type MarmotsMe } from './marmots'
 import { NEEDLE } from './needle'
 import { LEAPS, LANDS } from './sledge'
@@ -16,16 +16,32 @@ function going(r: Rail, s: State): { p: V3; go: V3; right: V3 } {
   const l = lineOf(r), at = onLine(l, s.rail!.along), go = s.rail!.back ? mul(at.go, -1) : at.go, k = Math.hypot(go[0], go[2]) || 1
   return { p: s.ride.at, go: [go[0] / k, go[1] / k, go[2] / k], right: [-go[2] / k, 0, go[0] / k] }
 }
+/** So near to its middle, in metres, and on his way there. */
+const COMES = 14.5
+/**
+ * Up the cairn. It looks over him to the south-west, where the house lies, small, and the clouds, and keeps to that while he rides round the front of it: so the stones slide past behind him from the left to the right, and then he has the valley beside him. Where he goes round
+ * behind them it goes round with him, outside and a little behind. And as he comes round to the front once more it stays where it is, and that is where one sees him ring the bell from (games/alp/views.ts). `round`: in degrees, cairn.ts.
+ */
+function climbs(round: number, [x, y, z]: V3, shape: number): Eye {
+  const last = rise(636, 706, round), looks = (105 + 37 * rise(285, 335, round) + soft(round - 361) - soft(round - 709)) * (Math.PI / 180), c = Math.cos(looks), n = Math.sin(looks)
+  const off = (shape < 1 ? 1.2 : 1) * (9.6 + 3.9 * last), t = 0.47 - 0.1 * last, up = 2.7 - 0.5 * last
+  // He is a little right of the middle, for he goes to the left; up there he is left of it, for there the bell is.
+  const aside = Math.atan((0.12 - 0.28 * last) * t * Math.min(1.78, shape)), cx = Math.cos(looks - aside), cz = Math.sin(looks - aside), down = Math.atan(-up / off) + Math.atan(0.56 * t)
+  return near([x - c * off, y + up, z - n * off], [x - c * off + cx * 10, y + up + Math.tan(down) * 10, z - n * off + cz * 10], 2 * Math.atan(t))
+}
+/** Nought, and from nought on as much as it is, without a corner. */
+const soft = (v: number): number => (v < -14 ? 0 : v > 14 ? v : (v + 14) ** 2 / 56)
+
 export function eyes(site: Site, sledge: Rail): void {
   site.lens({
-    id: 'rocks.cairn', at: [CAIRN.x, CAIRN.y + 7, CAIRN.z], half: [8.6, 8, 8.6], blend: 1.1, clear: true,
-    eye(s) {
+    id: 'rocks.cairn', at: [CAIRN.x - 3, CAIRN.y + 7, CAIRN.z - 2], half: [12.5, 8, 11], blend: 1.2, clear: true,
+    eye(s, shape) {
       if (s.fall || s.ride.kind !== 'wheel') return null
-      const [x, y, z] = s.ride.at, up = y - CAIRN.y
-      if (up < 1.1) return null
-      // Outside of him and a little behind: the stones on one side, and on the other nothing.
-      const d = unit([x - CAIRN.x, 0, z - CAIRN.z]), go: V3 = [-d[2], 0, d[0]]
-      return near(add(add([x, y + 3.1, z], d, 6.4), go, -5.2), [x + go[0] * 1.6 - d[0] * 0.4, y + 2.5 + 0.05 * up, z + go[2] * 1.6 - d[2] * 0.4], 0.86)
+      const { at: [x, y, z], yaw } = s.ride, dx = CAIRN.x - x, dz = CAIRN.z - z, far = Math.hypot(dx, dz)
+      // Three wheels before the first stone it sets out, for whoever goes there, and past its side onto it.
+      const c = Math.cos(yaw) / far, n = -Math.sin(yaw) / far
+      if (y - CAIRN.y < 0.5 && (s.ride.v < 0.5 || (c * dx + n * dz < 0.35 || far > COMES) && (c * dz - n * dx < 0.35 || far > 9))) return null
+      return climbs(roundOf([x, y, z]), [x, y, z], shape)
     },
   })
   site.lens({
