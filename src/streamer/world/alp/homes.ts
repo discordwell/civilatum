@@ -112,7 +112,9 @@ export function welcomes(site: Site): void {
         const from = eye ? angle(home, eye) : a.id.charCodeAt(0) * 2.4
         const side = Math.sin(angle(home, s.ride.at) - from) > 0 ? -1 : 1
         // Where nothing stands and one sees it from there: in the garden it had come up in the basket.
-        const free = (twig: number): boolean => { const { foot, over } = doorOf(w, a, home, twig); return [foot, over].every(([x, , z]) => (w.solid.under(x, home[1] + 14, z)?.y ?? 99) < home[1] + 1.4) && !w.solid.touch(over, 0.8).length && (!eye || !w.solid.ray(eye, over)) }
+        // And not before the two of them: at the bridge it had stood across his laugh. Whoever has gone on from there, into the water, is looked at from that side (2027-01-01).
+        const gone = sub(meOf(s, a.id)!.at, home), past = (p: V3): boolean => Math.hypot(gone[0], gone[2]) < 3 || (p[0] - home[0]) * gone[0] + (p[2] - home[2]) * gone[2] < 0
+        const free = (twig: number): boolean => { const { foot, over } = doorOf(w, a, home, twig); return past(foot) && [foot, over].every(([x, , z]) => (w.solid.under(x, home[1] + 14, z)?.y ?? 99) < home[1] + 1.4) && !w.solid.touch(over, 0.8).length && (!eye || !w.solid.ray(eye, over)) }
         me[a.id] = [from, from + side * ([2.4, 2.8, 2, 3.14, -2.8, -2.4, -2, 1.6].find((k) => free(from + side * k)) ?? 2.4)]
       }
     },
