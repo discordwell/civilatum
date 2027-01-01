@@ -114,7 +114,7 @@ export function snowOver(ground: Ground): Ground {
       y = Math.max(y, g + Math.hypot(thick * rise(0, 0.55, d), 0.34 * rise(-0.45, 0.1, d)) - (d > -0.45 ? 0 : 1))
     }
     const b = RUNS.near(x, z), bank = rise(46, 62, b.s) * (1 - rise(97, 110, b.s))
-    if (b.d < 16 && bank) y += bank * (3.4 * Math.exp(-(((b.aside - 7) / 2.3) ** 2)) + 0.05 * Math.max(0, b.aside) ** 1.5 * (b.aside < 7 ? 1 : Math.max(0, 1 - (b.aside - 7) / 3)))
+    if (b.d < 16 && bank) y += bank * (2.8 * Math.exp(-(((b.aside - 7) / 3) ** 2)) + 0.05 * Math.max(0, b.aside) ** 1.5 * (b.aside < 7 ? 1 : Math.max(0, 1 - (b.aside - 7) / 3)))
     // Where the sledge stands the wind has heaped it up: a hill to start from, and behind it a sill as high as its slats, up to which the path comes.
     const hill = 1 - rise(4, 11, Math.hypot(x - START.x, z - START.z)), high = START.y + SLATS, sill = rise(START.x + 3.9, START.x + 5.1, x) * (1 - rise(203, 210, x)) * (1 - rise(3.6, 8, Math.abs(z - START.z)))
     y = mix(mix(y, START.y - 0.1 * (START.x - x), hill), Math.max(high, g + 0.03), sill)

@@ -1,4 +1,4 @@
-import { along, tube, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { along, ball, tube, unit, WORLD, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { clamp, hash, hills, mix, rise } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { ALP } from '../../stuff'
@@ -47,8 +47,10 @@ const icicles: readonly Prop[] = [0, 1, 2, 3, 4].map((i) => ({
   draw: (s) => icicle(s, i, 9, 16), far: (s) => icicle(s, i, 5, 4),
 }))
 function icicle(s: Parameters<Prop['draw']>[0], i: number, segs: number, n: number): void {
-  const long = [1.1, 1.8, 2.6, 3.5, 4.6][i]!, points: V3[] = Array.from({ length: n + 1 }, (_, k) => [0.022 * Math.sin(k * 0.7 + i), 0.3 - (long * k) / n, 0.022 * Math.cos(k * 0.6 + i * 2)])
-  tube(s, along(points, (u) => (0.045 + 0.05 * long) * (1 - u) ** 0.9 * (1 + 0.07 * Math.sin(u * long * 15 + i)) + 0.012), { c: [0.74, 0.86, 0.92], stuff: ALP.ice, segs, wave: (a) => 0.1 * Math.sin(a * 3 + i) })
+  const long = [1.1, 1.8, 2.6, 3.5, 4.6][i]!, points: V3[] = Array.from({ length: n + 1 }, (_, k) => [0.022 * Math.sin(k * 0.7 + i), 0.42 - ((long + 0.12) * k) / n, 0.022 * Math.cos(k * 0.6 + i * 2)])
+  tube(s, along(points, (u) => (0.045 + 0.05 * long) * (1 - u) ** 0.9 * (1 + 0.07 * Math.sin(u * long * 15 + i) + 0.9 * (1 - rise(0, 0.5 / long + 0.06, u))) + 0.012), { c: [0.74, 0.86, 0.92], stuff: ALP.ice, segs, wave: (a) => 0.1 * Math.sin(a * 3 + i) })
+  // And at its point a drop, before it lets go.
+  if (n > 4) ball(s, { ...WORLD, o: points[n]! }, [0.03, 0.042, 0.03], [0.74, 0.86, 0.92], ALP.ice, 6)
 }
 /** Every icicle: metres along the path, where it hangs from, how long it is. */
 export interface Icicle { s: number; at: V3; long: number }
@@ -62,7 +64,7 @@ const passes = (x: number, z: number): boolean => { const p = PATH.near(x, z); r
 /** What stands in the snow is warmer than that: round each stone it has melted, so many metres deep. */
 function melted(x: number, z: number): number {
   let deep = 0
-  for (const [a, b, r] of STANDING) { const d = Math.hypot(x - a, z - b); if (d < r + 2.6) deep = Math.max(deep, (0.5 + 0.11 * r) * (1 - rise(r + 0.2, r + 2.6, d))) }
+  for (const [a, b, r] of STANDING) { const d = Math.hypot(x - a, z - b); if (d < r + 2.6) deep = Math.max(deep, (0.3 + 0.26 * r) * (1 - rise(r + 0.1, r + 2.6, d))) }
   return deep
 }
 /** The same way in so many steps of one length. */
@@ -134,14 +136,14 @@ function drift(s: Sink, part: 'top' | 'lip', points: readonly V3[], lies: Float3
       const u = (n % (FINE + 1)) / FINE, v = Math.floor(n / (FINE + 1)) / FINE, q = between(between(a, d, u), between(b, c, u), v), [x, , z] = q.p
       return { ...q, there: q.there + FRAYS * clamp(0.7 * hills(x / 1.9, z / 1.9, 45) + 0.34 * hills(x / 0.7, z / 0.7, 46) * (0.4 + hills(x / 3.1, z / 3.1, 47)), -1, 1) }
     })
-    if (fine.every((q) => q.there > 0)) { cell([a, b, c, d]); continue }
+    if (fine.every((q) => q.there > 0)) { cell([a, b, c, d].map((q) => ({ ...q, there: 1 }))); continue }
     for (let v = 0; v < FINE; v++) for (let u = 0; u < FINE; u++) { const n = v * (FINE + 1) + u; s.room(6); cell([fine[n]!, fine[n + FINE + 1]!, fine[n + FINE + 2]!, fine[n + 1]!]) }
   }
 }
 
 /** What has come off its edge and lies before it for a day: lumps of it, as large as a paw. */
 function crumbs(s: Sink, seed: number, size: number, [x, y, z]: V3): void {
-  const ring = (k: number, u: number): V3 => { const a = (k / 6) * 6.283, r = size * Math.sin(u * 2.1 + 0.25) * (0.75 + 0.5 * lump(k * 1.7, u * 3, seed, 51)); return [x + Math.cos(a) * r, y + size * 0.62 * Math.cos(u * 2.1 + 0.25) * (0.8 + 0.4 * lump(seed, k, u * 2, 52)), z + Math.sin(a) * r] }
+  const ring = (k: number, u: number): V3 => { const a = (k / 6) * 6.283, r = size * Math.sin(u * 2.35) * (0.75 + 0.5 * lump(k * 1.7, u * 3, seed, 51)); return [x + Math.cos(a) * r, y + size * 0.62 * Math.cos(u * 2.35) * (0.8 + 0.4 * lump(seed, u ? k : 0, u * 2, 52)), z + Math.sin(a) * r] }
   skin(s, [0, 0.45, 1].flatMap((u) => Array.from({ length: 7 }, (_, k) => ring(k % 6, u))), 7, (_p, _n, _i, j) => tinted(0.03 + 0.07 * j, 1 - 0.09 * j), ALP.snow, { round: true })
 }
 export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[]> {
@@ -176,7 +178,7 @@ export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[
   const rows: { p: V3; deep: number }[][] = []
   for (let j = 0; j <= K; j++) {
     rows.push(Array.from({ length: S + 1 }, (_, i) => {
-      const k = (j / K) * last, torn = 1.5 * hills(k / 2.2, i < S / 2 ? 1 : 9, 27) * (1 - rise(TOP - 2.5, TOP - 0.5, k)) * rise(0, 2, k), u = i / S, s = ROOF.from + u * long + torn * (i < S / 2 ? 1 - u * 2 : u * 2 - 1)
+      const k = (j / K) * last, torn = 0.9 * hills(k / 3.4, i < S / 2 ? 1 : 9, 27) * (1 - rise(TOP - 2.5, TOP - 0.5, k)) * rise(0, 2, k), u = i / S, s = ROOF.from + u * long + torn * (i < S / 2 ? 1 - u * 2 : u * 2 - 1)
       return roofAt(ground, lay, s, k)
     }))
     yield
