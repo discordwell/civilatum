@@ -188,6 +188,8 @@ function leads(s: State, r: Wheel, me: WireMe): void {
     return
   }
   const d = (r.at[0] - DECK.x) * TO[0] + (r.at[2] - DECK.z) * TO[2], side = (r.at[0] - DECK.x) * RIGHT[0] + (r.at[2] - DECK.z) * RIGHT[2], going = Math.cos(r.yaw) * TO[0] - Math.sin(r.yaw) * TO[2]
+  // Before the door he stands for as long as somebody holds W, and looks at it (ride/onward.ts).
+  if (!me.free && d > 2.2 && d < 6.4 && Math.abs(side) < 3.4 && Math.abs(r.at[1] - DECK.y) < 2 && going > 0.25 && !r.air && r.v < 2.5 && s.input.drive > 0) r.stop = s.tick
   if (d < -11 || d > DECK.long || Math.abs(side) > 9 || Math.abs(r.at[1] - DECK.y) > 3 || going < 0.25 || r.air || r.v < 0.5) return
   const most = d > 2 ? 3.6 : 5.4
   if (r.v > most) r.v += (most - r.v) * 0.07

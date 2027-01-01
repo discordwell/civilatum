@@ -745,8 +745,9 @@ export interface Wheel {
   /** And that was something he wants to get at, and does not go round (Actor.stops). */
   stop?: number
   pushed?: number
-  /** Where he has been, step by step. */
+  /** Where he has been, step by step; and the last corner he was in, and how often in a row it was that one. */
   trail?: V3[]
+  cornered?: { at: V3; n: number }
   peered?: number
   hurries?: number
   /** W or S as it was a tick ago: whoever goes back and forth by himself is not stuck. */
