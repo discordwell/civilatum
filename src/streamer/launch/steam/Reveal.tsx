@@ -26,7 +26,7 @@ export const REVEALS: { map: () => Promise<MapDef>; style: Style; /** `life`: th
     /** So far beside him, away from us, and off the ground that is there. */
     const by = (x: number, z: number, up: number): V3 => [H[0] + x, heightAt(w.land, H[0] + x, H[2] + z) + up, H[2] + z]
     // Greg, as he is here (alp/folk/): on the island he was of felt. His head lies lower than his rump, for so does the ground.
-    const ox = turned(by(36, 11, -1.6), Math.PI, 0, -0.12)
+    const ox = turned(by(46, 13.5, -2.4), Math.PI, 0, -0.12)
     // Out of the cloud in the south-west, over the sea of them; over the edge, low over the grass, and up behind him. Which way it looks, in degrees from the east over the south, and how far up.
     const way: readonly [V3, V3, V3, V3] = [[-336, -13, 262], [-236, 52, 306], [-66, 42, 132], by(-3.6, -9.8, 3.7)]
     const arrives = launch.title - 0.15
