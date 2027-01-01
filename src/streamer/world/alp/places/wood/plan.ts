@@ -46,6 +46,8 @@ export const AGARIC: readonly [x: number, z: number] = [-182, -173.5]
 export const CLEARING = { x: -212, z: -287, y: 99.6, r: 31 } as const
 /** Under the roots of a spruce, by the bilberries: there the hedgehog's child wants to be. */
 export const HEDGEHOG = { x: -247.5, z: -187, yaw: -0.9 } as const
+/** A ring of small mushrooms, beside the path and in the light. */
+export const RING = { x: -216, z: -187.5, r: 3.9 } as const
 /** The hill the ants have made of needles. */
 export const ANTHILL = { x: -241, z: -163.5, r: 9.6, high: 9.2 } as const
 

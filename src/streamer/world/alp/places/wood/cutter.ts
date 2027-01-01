@@ -151,7 +151,12 @@ export function* cutter(site: Site): Generator<void> {
   const on = (x: number, z: number): number => { const y = site.land(x, z), h = heap(x, z); return Math.max(y, y - 0.14 + h - 0.55 * Math.min(1, h)) }
   site.rail({ id: 'wood.slide', kind: 'slide', reach: 3.2, speed: 1, wide: 1.7, floor: 'dirt', points: DOWN.map(([x, z]) => { const [ahead] = inLog(x, z); return [x, ahead > -4 ? LOGBED[0] + LOG.up - LOG.in + 0.04 - 0.09 * ahead : on(x, z) + 0.03, z] }) })
   // Needles hold him back a little: as fast as one can bear.
-  site.actor({ id: 'wood.needles', at: [-242, Y, -262], wakes: 90, seen: 1, begin: () => ({}), step(_me, s) { if (s.rail?.id === 'wood.slide' && s.rail.v > FAST) s.rail.v += (FAST - s.rail.v) * 0.06 }, draw() { /* Nobody. */ } })
+  site.actor({ id: 'wood.needles', at: [-242, Y, -262], wakes: 90, seen: 1, begin: () => ({}), step(_me, s) {
+    if (s.rail?.id !== 'wood.slide') return
+    if (s.rail.v > FAST) s.rail.v += (FAST - s.rail.v) * 0.06
+    // As far as the sawdust goes it sprays as sand does, and sticks to him (draw/alp/stuck.ts).
+    if (s.rail.along < 27 && s.ride.kind === 'wheel') s.ride.floor = 'sand'
+  }, draw() { /* Nobody. */ } })
   site.way({ id: 'wood.over', pull: 5.4, points: [[-226, TOP + 0.05, -288], [-230.4, TOP - 0.9, -288], [-233.5, on(-233.5, -287.9), -287.9]] })
   yield
 }
