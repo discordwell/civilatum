@@ -132,7 +132,10 @@ export function eye(r: Rules, s: State, w: World, own: Eye, shape: number): Eye 
   if (!from || !b) return null
   const { at } = s.ride, u = rung?.held ? smooth((t - STILL) / NEARS) : 0, him: V3 = [at[0], at[1] + 2.1, at[2]]
   // In an upright window there is no room for what was composed for a wide one: there it is the two of them, one over the other.
-  if (!view || shape < UPRIGHT) return { ...both(own, from, [[[at[0], at[1] + 1.9, at[2]], 2.7], [middleOf(s, b), (b.size ?? 2.2) * 0.95]], shape, 1 - 0.1 * u), takes: TAKES }
+  if (!view || shape < UPRIGHT) {
+    const two = both(own, from, [[[at[0], at[1] + 1.9, at[2]], 2.7], [middleOf(s, b), (b.size ?? 2.2) * 0.95]], shape)
+    return { ...two, aim: between(two.aim, him, 0.6 * u), wide: two.wide * (1 - NEARER * u), takes: TAKES }
+  }
   const goes = view.round ? roundWith(view.round, at) : (p: V3): V3 => p
   return { ...holds({ ...own, at: between(goes(view.at), him, (view.nears ?? NEARER) * u), aim: between(goes(view.aim), him, 0.6 * u), wide: view.wide, up: [0, 1, 0], both: true, soft: 1.2, on: undefined }, along(s, 2), shape, INSIDE), takes: TAKES }
 }
