@@ -19,10 +19,13 @@ export interface Strip { left: number; right: number; low: number; top: number; 
 /** Who has to be seen: balls round the parts of him, his cheese, and how high the floor is on which they are. */
 export interface Seen { balls: readonly (readonly [middle: V3, r: number])[]; cheese: Frame; floor: number }
 
-/** What is nearer to him than that stands beside him. So wide the rim is, in halves of the picture's height: seven hundredths of all of it; at his foot at least so much of that. And how round the free place is. */
-const ROOM = 1.35, RIM = { wide: 0.14, round: 0.8 } as const, FOOT = 0.25
-/** What is not cut off where things begin comes up over so many metres, at the most over that part of what there is before it. */
-const COMES = { over: 0.6, part: 0.4 } as const
+/** What is nearer to him than that stands beside him. */
+const ROOM = 1.35
+/** What is not cut off where things begin comes up over so many metres, at the most over that part of what there is before it; and right before the lens, where all is soft, over fewer: of two walls of ice behind one another in there one
+ * would see the nearer one alone (rims.ts). */
+const COMES = { his: 0.5, lens: 0.2, part: 0.4 } as const
+/** So wide the rim is, in halves of the picture's height: seven hundredths of all of it; at his foot at least so much of that. And how round the free place is. */
+const RIM = { wide: 0.14, round: 0.8, comes: COMES.his } as const, FOOT = 0.25
 /** So large the parts of him are, in metres: his head, his helmet, his ears, his chest and his soles; the tip of whatever sits on him; and how far he is all round where nobody has drawn him. And half of how broad his cheese is. */
 const HIS = { head: 0.62, helmet: 0.64, ear: 0.44, chest: 0.5, sole: 0.2, tip: 0.1, all: 1.2 } as const, BROAD = 0.45
 /** His helmet may leave him: farther than that from his head it is somebody else. And his face may come so much nearer to the lens than the middle of him, before what stands there makes way for it as well. */
@@ -30,7 +33,7 @@ const LOST = 0.9, FACE = 0.85
 /** His cheese rolls off without him: nearer than the first it is seen whole as he is, and from the second on nobody looks at it any more. */
 const ALONE = { from: 2.6, to: 5.5 } as const
 /** Right before the lens, as a part of the way to him; and under a roof, where the walls round the lens have to stay, nearer than so much only so far round him, with a broader rim. As the roof goes the whole picture takes over. */
-const LENS = { near: 0.24, roofed: 0.28, half: 5, over: 8, wide: 0.24, round: 0.3, open: [0.2, 0.5] } as const
+const LENS = { near: 0.24, roofed: 0.28, half: 5, over: 8, wide: 0.24, round: 0.3, comes: COMES.lens, open: [0.2, 0.5] } as const
 
 /** For a picture that is there only so that the card has drawn like that as well (paint.ts, `ahead`): as if all there is up to so many metres stood before him. */
 export const ANYWHERE: readonly Strip[] = [{ left: -1, right: 1, low: -1, top: 1, near: NEAR }, { left: -1, right: 1, low: -1, top: 1, near: 30, free: { x: 0, y: 0, w: 0.2, h: 0.2, round: 0.2, wide: 0.2, foot: 0.2, shown: 0, comes: 1 } }]
@@ -66,9 +69,9 @@ export function strips(e: Eye, { balls, cheese, floor }: Seen, shape: number): S
     return [dot(d, right) / w, dot(d, up) / w, r / w] as const
   })
   const near = Math.min(far, dot(sub(cheese.o, e.at), ahead), dot(sub(balls[0]![0], e.at), ahead) + ROOM - FACE)
-  const part = (from: number, near: number, { wide, round }: { wide: number; round: number }, side = 0, over = 0, shown = 0): Strip => {
+  const part = (from: number, near: number, { wide, round, comes }: { wide: number; round: number; comes: number }, side = 0, over = 0, shown = 0): Strip => {
     const x0 = Math.min(...seen.map(([x, , r]) => x - r), seen[0]![0] - side), x1 = Math.max(...seen.map(([x, , r]) => x + r), seen[0]![0] + side), y0 = Math.min(...seen.map(([, y, r]) => y - r)), y1 = Math.max(...seen.map(([, y, r]) => y + r)) + over
-    const box: Free = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: (x1 - x0) / 2, h: (y1 - y0) / 2, round: 0, wide, foot: wide, shown, comes: Math.min(COMES.over, COMES.part * (near - from)) }
+    const box: Free = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: (x1 - x0) / 2, h: (y1 - y0) / 2, round: 0, wide, foot: wide, shown, comes: Math.min(comes, COMES.part * (near - from)) }
     box.round = round * Math.min(box.w, box.h)
     // So round that the tips of his ears would stick out at its corners: it is larger by that.
     const more = Math.max(0, ...seen.map(([x, y, r]) => beside(box, x, y) + r)), w = box.w + more, h = box.h + more

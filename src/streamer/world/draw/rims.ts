@@ -1,6 +1,7 @@
 // What was left out before him (strip.ts) is laid over the finished picture round the free place like glass: nobody sees an edge then. It is drawn into a picture of its own first, as whatever stands there is always drawn, so that at each
 // point there is the nearest of it and that once; and then that picture goes over the other, and how far off things are goes over with it in the same measure. For the lens asks for that: where what is near had been there all at once it was
-// soft all at once too, and one saw a line (2027-01-01). Most of the time nothing stands before him, and then nothing of this is done.
+// soft all at once too, and one saw a line (2027-01-01). What just comes up before things begin lies behind all the rest of it and goes over the picture first: a boulder of which one saw next to nothing yet had taken away the ice behind it.
+// Most of the time nothing stands before him, and then nothing of this is done.
 import { NEAR, planes, type Planes, type View } from './eye'
 import { bindTexture, FULL, pass, target, whole, type GL, type Pass, type Target } from './gpu'
 import { cropped } from './pools'
@@ -38,9 +39,11 @@ export function rims(gl: GL) {
     draw({ strips, ...view }: View, screen: Target, stands: (layer: Layer) => void): Part | null {
       const { w, h } = screen, p = this.program()
       let all: Part | null = null
-      if (strips) for (let i = strips.length - 1; i > 0; i--) {
-        const over = strips.slice(i), upto = over[0]!.near, from = strips[i - 1]!.near
-        if (upto <= from) continue
+      if (strips) for (const [over, from, upto] of strips.flatMap((s, i) => {
+        if (!s.free || s.near <= strips[i - 1]!.near) return []
+        const over = strips.slice(i), comes = s.near - s.free.comes
+        return [[over, strips[i - 1]!.near, comes], [over, comes, s.near]] as const
+      }).reverse()) {
         const box = [Math.min(...over.map((s) => s.left)), Math.min(...over.map((s) => s.low)), Math.max(...over.map((s) => s.right)), Math.max(...over.map((s) => s.top))] as const
         const [x0, y0, x1, y1] = box.map((v, k) => Math[k < 2 ? 'floor' : 'ceil'](((v + 1) / 2) * (k % 2 ? h : w))) as [number, number, number, number], layer = begins(view, from, upto), says = told(over)
         const tell = (p: Pass): void => {
