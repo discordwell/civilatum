@@ -39,6 +39,8 @@ type Lies = readonly [kind: number, x: number, z: number, yaw: number, size: num
 const LYING: readonly Lies[] = [
   // Beside the path up, and at the brow.
   [0, 96.5, -292, 0.4, 1.1], [2, 91, -297.5, 2.1, 0.7], [1, 74, -277, 0.9, 0.9], [3, 121, -309.5, 2.6, 0.8, 0.35], [2, 127.5, -314.5, 0.3, 0.62],
+  // On these two the roof of ice rests, at its one end and at its other.
+  [3, 146.4, -321.4, 0.5, 1.3, 0.3], [3, 202, -333.6, 2.2, 1.25, 0.3],
   // Before the mouth of the ice, and over the spring.
   [1, 141.5, -297.5, 2.9, 1], [0, 149, -303, 1.2, 0.72], [2, 204, -311, 0.8, 0.8], [0, 211, -307.5, 2.4, 0.9], [1, 172, -309.5, 0.5, 0.55, 0.4],
   // Where it goes down to the wire.

@@ -132,9 +132,9 @@ function powder(me: Me, s: State, l: ReturnType<typeof lineOf>): void {
     for (const k of [-1, 1]) {
       // In the bend it goes out over its right side, as high as a house; else a little to both, and always away from whoever looks on from behind.
       const wall = k > 0 ? bend : 0, throws = (2.6 + 4.6 * wall + 1.4 * dice(n + k)) * fast, lifts = (1.1 + 6.2 * wall + 0.9 * dice(n + k + 5)) * fast
-      const q = add(add(add(p.at, z, k * (2.3 + throws * age)), p.up, -SLATS + 0.15 + lifts * age - (snowy ? 3.3 : 4.6) * age * age), p.go, v * 0.3 * age)
-      const size = (0.3 + 0.42 * wall + age * (0.8 + 1.5 * wall)) * fast, thin = (1 - age / 1.7) ** 1.5
-      smoke(q, size, snowy ? POWDER : EARTH, thin * (snowy ? 0.24 + 0.5 * wall : 0.12), n + k)
+      const q = add(add(add(p.at, z, k * (2.3 + throws * age)), p.up, -SLATS + 0.15 + lifts * age - (snowy ? 3.3 : 4.6) * age * age), p.go, v * (0.3 + 0.5 * wall) * age)
+      const size = (0.3 + 0.5 * wall + age * (0.8 + 1.9 * wall)) * fast, thin = (1 - age / 1.7) ** 1.5
+      smoke(q, size, snowy ? POWDER : EARTH, thin * (snowy ? 0.24 + 0.66 * wall : 0.12), n + k)
       if (wall > 0.3) smoke(add(add(q, p.up, -0.3 * age * lifts), z, -0.5 * age), size * 0.7, POWDER, thin * 0.7, n + k + 0.5)
       // And single grains, which the sun finds.
       if (snowy && age < 0.9) flake(add(add(q, p.up, 0.5 * lifts * age), z, k * 1.2 * age), [0.05, 0.05, 0.02], 0.03 + 0.03 * dice(n), n + age * 4, [1, 1, 1], 0.9 * (1 - age))
