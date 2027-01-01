@@ -17,6 +17,32 @@ const AFAR = 95, SIDE = 512, ACROSS = 20, DOWN = 34
 const SLOT = { runs: 4, lies: 5, tile: 6, behind: 7, deep: 8, wets: 9 } as const
 const [CORNER, RACE, SHEET, FLIES] = [6, 9, 14, 12]
 
+/** The tile is drawn by the card, once, with all its smaller copies. Its first step only asks for the program: whoever takes that one and comes back later for the tile (`load`) had lost it where the card had compiled everything already, and the water had neither waves nor foam (2027-01-01). */
+export function* drawn(gl: GL): Generator<unknown, WebGLTexture, void> {
+  const tex = gl.createTexture()!, fb = gl.createFramebuffer(), p = pass(gl, FULL, TILE), t = gl.TEXTURE_2D
+  yield
+  yield* compiled(gl)
+  openTexture(gl, tex)
+  gl.texStorage2D(t, Math.log2(SIDE) + 1, gl.RGBA8, SIDE, SIDE)
+  gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+  const finer = gl.getExtension('EXT_texture_filter_anisotropic')
+  if (finer) gl.texParameteri(t, finer.TEXTURE_MAX_ANISOTROPY_EXT, 4)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb)
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, tex, 0)
+  gl.viewport(0, 0, SIDE, SIDE)
+  for (const what of [gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE, gl.SCISSOR_TEST]) gl.disable(what)
+  gl.colorMask(true, true, true, true)
+  p.use()
+  whole(gl)
+  gl.drawArrays(gl.TRIANGLES, 0, 3)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+  openTexture(gl, tex)
+  gl.generateMipmap(t)
+  gl.deleteFramebuffer(fb)
+  p.dispose()
+  return tex
+}
+
 export function brooks(gl: GL, w: World) {
   const place = w.map.places.find((p) => p.runs)
   if (!place) return null
@@ -51,29 +77,6 @@ export function brooks(gl: GL, w: World) {
     gl.vertexAttribPointer(i, size, gl.FLOAT, false, each * 4, from * 4)
     if (every) gl.vertexAttribDivisor(i, every)
   }
-  /** The tile is drawn by the card, once, with all its smaller copies. */
-  function* drawn(): Generator<unknown, WebGLTexture, void> {
-    const tex = gl.createTexture()!, fb = gl.createFramebuffer(), p = pass(gl, FULL, TILE), t = gl.TEXTURE_2D
-    yield* compiled(gl)
-    openTexture(gl, tex)
-    gl.texStorage2D(t, Math.log2(SIDE) + 1, gl.RGBA8, SIDE, SIDE)
-    gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
-    const finer = gl.getExtension('EXT_texture_filter_anisotropic')
-    if (finer) gl.texParameteri(t, finer.TEXTURE_MAX_ANISOTROPY_EXT, 4)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fb)
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, tex, 0)
-    gl.viewport(0, 0, SIDE, SIDE)
-    gl.disable(gl.DEPTH_TEST)
-    p.use()
-    whole(gl)
-    gl.drawArrays(gl.TRIANGLES, 0, 3)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-    openTexture(gl, tex)
-    gl.generateMipmap(t)
-    gl.deleteFramebuffer(fb)
-    p.dispose()
-    return tex
-  }
   /** Things that fly, four corners each. */
   function many(data: Float32Array): Many {
     const vao = array(), vbo = buffer(gl.ARRAY_BUFFER, data)
@@ -101,7 +104,7 @@ export function brooks(gl: GL, w: World) {
     return { vao, n: order.length }
   }
   function* load(): Generator<unknown, void, void> {
-    const paints = drawn()
+    const paints = drawn(gl)
     paints.next()
     const stream = yield* place!.runs!(w.land), { map } = stream
     yield

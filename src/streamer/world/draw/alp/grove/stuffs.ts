@@ -32,6 +32,21 @@ vec3 softlit(vec3 c, vec3 n, vec3 way, float sun, vec4 r, float soft){
   vec3 lit=glow*sun*(c*mix(max(l,0.),.5+.5*l,.45*soft)+gone*soft*(.10+.9*into*into*into)*(.35+.65*e));
   return lit+c*(dome(n)*r.a+r.rgb)+gone*soft*e*e*(shade*.22*r.a+r.rgb*.5);
 }
+/** Resin: here and there a trunk has been hurt, and from there it has run down in two or three lines, each as far as it came, with a bead at its end, and dried. How much of it is there, and how it is round across. */
+vec2 resin(vec2 p){
+  vec2 q=p/vec2(${(ROUND / 5).toFixed(2)},${(LONG / 5).toFixed(2)}), cell=floor(q), o=vec2(0.);
+  float h=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453);
+  if(h>.3) return o;
+  p=(q-cell)*vec2(${(ROUND / 5).toFixed(2)},${(LONG / 5).toFixed(2)});
+  for(int i=0;i<3;i++){
+    float k=fract(h*(37.+float(i)*19.)+float(i)*.37), hurt=9.6+h*6.-.35*k, far=1.1+3.6*k*k, s=(hurt-p.y)/far;
+    if(s<0.||s>1.) continue;
+    float wide=(.07+.06*k)*(.7+.3*smoothstep(0.,.1,s)+.75*smoothstep(1.-.5/far,1.-.2/far,s))*sqrt(1.-pow(max((s-1.)*far/.16+1.,0.),2.));
+    float x=(p.x-2.2-h*5.-(float(i)-1.)*(.26+.2*k)-.05*sin(p.y*2.3+k*9.))/max(wide,.004);
+    if(abs(x)<1.) o=vec2(1.-smoothstep(.7,1.,abs(x)),x);
+  }
+  return o;
+}
 /** Bark: \`p\` is where on the trunk, round it and along it in metres, \`moss\` how green it is there. */
 vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float px){
   vec3 big=blots(P.xz/5.3+P.y*.13), mid=blots(vec2(P.x+P.z,P.y)/2.1);
@@ -63,11 +78,11 @@ vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float p
   float edge=max(dot(m,open_)-dot(n,open_),0.), side=max(dot(m,open_),0.), in_=roofed_(P.xz);
   dim=mix(dim,bright(dim)*vec3(1.2,1.,.78),.72*in_);
   vec3 lit=lin(c)*(glow*max(dot(m,key),0.)*sun+(dim+r.rgb*vec3(1.1,.97,.85))*1.15*hole+glow*vec3(1.,.82,.58)*in_*(.035*side+.34*edge*fine));
-  // Resin has run down it here and there, and dried, and shines.
-  float ran=smoothstep(.74,.80,blots(vec2(p.x/3.1,p.y/37.)+.6).b+.10*(mid.g-.5))*smoothstep(.35,.6,blots(vec2(p.x/9.,p.y/14.)).r)*(1.-green)*fine;
-  if(ran>0.){
-    vec3 wax=normalize(mix(m,n,.7));
-    lit=mix(lit,lin(vec3(.82,.50,.15))*(glow*sun*max(dot(wax,key),0.)+dim+glow*.05),ran*.7)+ran*(glow*(.25+.75*sun)*.9*pow(max(dot(wax,normalize(open_-way)),0.),40.)+(shade*r.a+r.rgb)*.35*pow(1.-max(dot(wax,-way),0.),3.));
+  vec2 ran=fine>0.?resin(p)*vec2((1.-green)*fine,1.):vec2(0.);
+  if(ran.x>0.){
+    vec3 wax=carved(n,P,p,vec2(ran.y*.9,0.));
+    float shine=pow(max(dot(wax,normalize(open_-way)),0.),60.);
+    lit=mix(lit,lin(vec3(.80,.40,.09))*(glow*sun*(.25+.9*max(dot(wax,key),0.))+dim*1.25+r.rgb+glow*vec3(1.,.8,.5)*in_*.05)+glow*vec3(1.,.86,.62)*shine*(.06*in_+1.1*sun),ran.x*.9);
   }
   // What is smooth of it takes a little of the sky, seen from the side.
   float e=1.-max(dot(m,-way),0.);
