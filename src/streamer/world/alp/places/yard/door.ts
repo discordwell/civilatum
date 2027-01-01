@@ -2,7 +2,7 @@ import { add, clamp, dice, mul, Sink, stamp, turned, type RGB, type V3 } from '.
 import { hills, rise } from '../../../land/noise'
 import { soft } from '../../../fx/memory'
 import { say } from '../../../ride/moments'
-import type { Actor, State } from '../../../types'
+import type { Actor, Prop, State } from '../../../types'
 import { ALP } from '../../stuff'
 import { cord, skin, stone } from './form'
 import { arch, DOOR, FLOOR } from './stone'
@@ -57,6 +57,7 @@ function made(): Sink {
 }
 
 const frame = (a: number) => turned(HINGE, -a)
+const LEAF: Prop = { id: 'yard.door.leaf', draw: (s) => stamp(s, made(), { o: [0, 0, 0], x: [0, -1, 0], y: [1, 0, 0], z: [0, 0, 1] }), seen: 420, plain: 200 }, LIES = new Float32Array(12)
 export const door: Actor<DoorMe> = {
   id: DOOR_ID, at: [midway(), FLOOR + 8, DOOR.out], wakes: 170, seen: 420,
   begin: () => ({ a: AJAR, v: 0, creaked: -999, gust: 0 }),
@@ -78,7 +79,13 @@ export const door: Actor<DoorMe> = {
       say(s, 'opens', 3, [DOOR.from, FLOOR + 9, DOOR.out], clamp(me.v / 3))
     }
   },
-  draw: (me, sink) => stamp(sink, made(), frame(me.a)),
+  // As a copy and not as what moves: only so the painter gives its boards their grain. They stand upright, so the copy's x is up.
+  draw() {},
+  copies(me) {
+    const { o, x, z } = frame(me.a)
+    LIES.set([...o, 0, 1, 0, -x[0], -x[1], -x[2], ...z])
+    return [{ prop: LEAF, at: LIES, n: 1 }]
+  },
   body(me) {
     const f = frame(me.a)
     return [{ shape: 'box', f: { ...f, o: add([f.o[0], FLOOR + 8.4, f.o[2]], f.x, WIDE / 2) }, half: [WIDE / 2, 8.2, 0.3], floor: 'wood', turn: -me.v }]
