@@ -36,13 +36,13 @@ export const bluebell = fits(hat('bluebell', 0.84, 0.16, 0.9, {
 /** A tulip out of the bed before the hut, its head alone, of an old kind that is flamed: three petals without, three within, black at their foot. It stands open by day; when it gets dark it shuts, and whoever sits in it is a guest for the night. */
 const PETALS = Array.from({ length: 6 }, (_, i) => ({ a: (i * tau) / 6 + 0.35, inner: i % 2 === 1 }))
 const HALF = 0.8
-/** `p` stands on an arc round the axis: made narrower to its foot and its tip, bellied, and its edge a little wavy. */
+/** `p` stands on an arc round the axis: made narrower to its foot, bellied, its edge a little wavy, and its tip a point that turns out: with round ones it had been half an egg shell (a stranger before eighteen black shapes, 2027-01-01). */
 const cup = (mid: number, inner: boolean, own: number) => ([x, y, z]: V3): V3 => {
   let a = Math.atan2(z, x) - mid
   a = Math.atan2(Math.sin(a), Math.cos(a))
-  const t = clamp(y / 1.08), side = a / HALF, wide = (0.36 + 0.78 * Math.sin(Math.PI * clamp(t * 0.7 + 0.1)) ** 0.7) * (0.06 + 0.94 * Math.sqrt(Math.max(0, 1 - clamp((t - 0.62) / 0.38) ** 2.4)))
-  const r = (0.1 + 0.46 * Math.sin(Math.PI * clamp(0.1 + 0.68 * t)) ** 0.75 - (inner ? 0.055 : 0)) * (1 - 0.09 * side * side) + 0.05 * smooth((t - 0.8) / 0.2) + 0.012 * Math.sin(y * 13 + own * 3) * side * side
-  const b = mid + side * HALF * wide * (inner ? 0.94 : 1), high = y * (1 - 0.06 * side * side) + 0.03 * bump(side, 0.16) * smooth((t - 0.8) / 0.2) + 0.018 * Math.sin(side * 9 + own) * smooth((t - 0.6) / 0.3) - 0.03 * (inner ? 1 : 0)
+  const t = clamp(y / 1.08), side = a / HALF, wide = (0.36 + 0.78 * Math.sin(Math.PI * clamp(t * 0.7 + 0.1)) ** 0.7) * (0.03 + 0.97 * (1 - clamp((t - 0.45) / 0.55) ** 2.1))
+  const r = (0.1 + 0.44 * Math.sin(Math.PI * clamp(0.1 + 0.9 * t)) ** 0.75 - (inner ? 0.055 : 0)) * (1 - 0.09 * side * side) + (inner ? 0.06 : 0.3) * clamp((t - 0.7) / 0.3) ** 1.6 + 0.012 * Math.sin(y * 13 + own * 3) * side * side
+  const b = mid + side * HALF * wide * (inner ? 0.94 : 1), high = y * (inner ? 0.94 : 1.2) * (1 - 0.06 * side * side) + 0.03 * bump(side, 0.16) * smooth((t - 0.8) / 0.2) + 0.018 * Math.sin(side * 9 + own) * smooth((t - 0.6) / 0.3) - 0.03 * (inner ? 1 : 0)
   return [r * Math.cos(b), high, r * Math.sin(b)]
 }
 const petalled = PETALS.map(({ a, inner }, i) => ({
@@ -67,35 +67,36 @@ export const tulip = fits(hat('tulip', 0.66, 0.3, 0.8, {
   return { bones: Object.fromEntries(PETALS.map(({ a, inner }, i) => [`p${i}`, hinged(hat, spot(a, 0.08, 0.08), a, open * (inner ? 0.8 : 1) - wind * Math.cos(a) * (1 + 0.25 * Math.sin(t * 9 + i * 2)))])) as Partial<Record<'p0', Frame>> }
 }), { crown: [[0, 0.42], [0.2, 0.5], [0.6, 0.45]] })
 
-/** Nine daisies, each with its stalk through a slit in the next one's: a child has made it for a doll, and the doll has lost it. Two have lost petals (he loves me). */
-const DAISIES = 9, ROUND = 0.68
-/** It sits lower over his forehead than behind: from below one sees the front ones. */
-const tips = (a: number): number => 0.03 - 0.17 * Math.cos(a)
+/** Seven daisies, each with its stalk through a slit in the next one's: a child has made it for a doll, and the doll has lost it. Two have lost petals (he loves me). Each stands by itself, broad and open, with air between it and the next:
+ * nine small ones side by side had been a bird's nest (a stranger before eighteen black shapes, 2027-01-01). */
+const DAISIES = 7, ROUND = 0.66
+/** It sits low over his forehead, and those behind stand up over those in front like the points of a crown. */
+const tips = (a: number): number => 0.16 - 0.24 * Math.cos(a)
 const daisy = (i: number) => {
-  const a = (i / DAISIES) * tau + 0.05 * dice(i), up = 0.4 + 0.6 * dice(i + 7), k = 1.2 + 0.3 * dice(i + 3), o = spot(a, ROUND, 0.165 + 0.05 * dice(i + 5) + tips(a)), out = outward(a + 0.5 * (dice(i + 11) - 0.5), up)
+  const a = (i / DAISIES) * tau + 0.12 * (dice(i) - 0.5), back = 0.5 - 0.5 * Math.cos(a), up = 0.1 + 0.25 * dice(i + 7) + 0.35 * back, k = 1.5 + 0.22 * dice(i + 3), o = spot(a, ROUND + 0.04, 0.2 + 0.05 * dice(i + 5) + tips(a)), out = outward(a + 0.4 * (dice(i + 11) - 0.5), up)
   // Two ways across it.
-  const side: V3 = [-Math.sin(a), 0, Math.cos(a)], over: V3 = [side[1] * out[2] - side[2] * out[1], side[2] * out[0] - side[0] * out[2], side[0] * out[1] - side[1] * out[0]], n = 17
+  const side: V3 = [-Math.sin(a), 0, Math.cos(a)], over: V3 = [side[1] * out[2] - side[2] * out[1], side[2] * out[0] - side[0] * out[2], side[0] * out[1] - side[1] * out[0]], n = 13
   const on = (r: number, b: number, h: number): V3 => [0, 1, 2].map((q) => o[q]! + (side[q]! * Math.cos(b) + over[q]! * Math.sin(b)) * r + out[q]! * h) as unknown as V3
   return [
-    { stuff: 'mushroom', paint: ['yolk', 'rust'], worn: 1, patch: (p: V3) => 0.4 + 9 * Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]) ** 1.5 * 3, lathe: { at: o, axis: out, sides: 14, rows: [[-0.01, 0.082], [0.022, 0.092], [0.052, 0.07], [0.068, 0.035], [0.071, 0]] } },
-    { stuff: 'greens', paint: 'green', worn: 0.7, near: 1, lathe: { at: o, axis: out, sides: 10, rows: [[-0.05, 0.02], [-0.03, 0.06], [-0.005, 0.085]] } },
+    { stuff: 'mushroom', paint: ['yolk', 'rust'], worn: 1, patch: (p: V3) => 0.4 + 9 * Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]) ** 1.5 * 3, lathe: { at: o, axis: out, sides: 16, rows: [[-0.01, 0.096], [0.024, 0.108], [0.06, 0.082], [0.078, 0.042], [0.082, 0]] } },
+    { stuff: 'greens', paint: 'green', worn: 0.7, near: 1, lathe: { at: o, axis: out, sides: 10, rows: [[-0.06, 0.024], [-0.035, 0.07], [-0.006, 0.1]] } },
     ...each(round(n), (b, j) => {
-      const l = k * (0.17 + 0.025 * dice(i * 31 + j)), droop = 0.05 * dice(i * 17 + j) - 0.02, c = b + 0.12 * (dice(j + i * 7) - 0.5), lost = (i === 2 && j > 4 && j < 11) || (i === 6 && j === 3)
-      const path = through(on(0.055, c, 0.008), on(0.055 + l * 0.5, c, 0.018), on(0.055 + l, c, 0.018 - droop)), across = [0, 1, 2].map((q) => -side[q]! * Math.sin(c) + over[q]! * Math.cos(c)) as unknown as V3
-      return { stuff: 'petal', paint: ['white', 'pink'], worn: 0.1, near: 0 as unknown as undefined, patch: (p: V3) => 3.4 - 13 * Math.max(0, Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]) - 0.05) * (0.7 + 0.5 * dice(i)), line: { path: lost ? through(on(0.05, c, 0), on(0.055, c, 0.004), on(0.06, c, 0)) : path, r: 0.004, steps: 4, sides: 4, flat: (t: number): V3 => across.map((v) => v * (lost ? 0.004 : 0.03 * k) * Math.max(0.05, spoon(t))) as unknown as V3 } } as const
+      // Each a little longer or shorter than the last, a fold along its middle, and it rises from the heart of the flower before it bends down.
+      const l = k * (0.165 + 0.025 * dice(i * 31 + j)), droop = 0.07 * dice(i * 17 + j) - 0.03, c = b + 0.1 * (dice(j + i * 7) - 0.5), lost = (i === 2 && j > 3 && j < 8) || (i === 5 && j === 3)
+      const path = through(on(0.07, c, 0.01), on(0.07 + l * 0.5, c, 0.05), on(0.07 + l, c, 0.045 - droop)), across = [0, 1, 2].map((q) => -side[q]! * Math.sin(c) + over[q]! * Math.cos(c)) as unknown as V3
+      return { stuff: 'petal', paint: ['white', 'pink'], worn: 0.1, near: 0 as unknown as undefined, patch: (p: V3) => 3.4 - 11 * Math.max(0, Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]) - 0.05) * (0.7 + 0.5 * dice(i)), line: { path: lost ? through(on(0.05, c, 0), on(0.055, c, 0.004), on(0.06, c, 0)) : path, r: 0.0045, steps: 6, sides: 4, flat: (t: number): V3 => across.map((v) => v * (lost ? 0.004 : 0.039 * k) * Math.max(0.05, spoon(t))) as unknown as V3 } } as const
     }),
   ] as const
 }
 export const daisies = fits(hat('daisies', 0.16, 0.14, 1, {
-  reach: 1.15, cell: 0.05, paints: { white: 0xf4f1ea, pink: 0xe58aa2, yolk: 0xf0b01c, rust: 0xb8741a, green: 0x6d9440, dark: 0x4c6d30 },
+  reach: 1.25, cell: 0.05, paints: { white: 0xefe9da, pink: 0xe58aa2, yolk: 0xf0b01c, rust: 0xb8741a, green: 0x6d9440, dark: 0x4c6d30 },
   skins: [
     ...Array.from({ length: DAISIES }, (_, i) => daisy(i)).flat(),
     // Their stalks: each through the next one, and its end stands off.
     ...each(Array.from({ length: DAISIES }, (_, i) => i), (i) => {
-      const a = (i / DAISIES) * tau, b = a - tau / DAISIES, y = 0.06 + 0.03 * dice(i + 20), end = 0.1 + 0.25 * dice(i + 40)
-      return { stuff: 'greens', paint: ['green', 'dark'], worn: 1, patch: (p: V3) => 0.5 + 0.8 * hilly(p[0] * 5, p[1] * 5, p[2] * 5, i), line: { path: through(spot(a, ROUND - 0.02, 0.1 + tips(a)), spot(a - 0.18, ROUND - 0.02, y + tips(a - 0.18)), spot((a + b) / 2, ROUND + 0.015, y - 0.02 + tips((a + b) / 2)), spot(b + 0.12, ROUND - 0.01, y + 0.01 + tips(b + 0.12)), spot(b - 0.1, ROUND + 0.03, y + 0.02 + tips(b - 0.1)), spot(b - 0.1 - end, ROUND + 0.06 + end * 0.3, y - 0.05 + 0.3 * end * dice(i + 60) + tips(b - 0.1 - end))), r: (t: number) => 0.024 - 0.006 * t, steps: 12, sides: 6 } } as const
+      const a = (i / DAISIES) * tau, b = a - tau / DAISIES, y = 0.06 + 0.03 * dice(i + 20), end = 0.1 + 0.2 * dice(i + 40)
+      return { stuff: 'greens', paint: ['green', 'dark'], worn: 1, patch: (p: V3) => 0.5 + 0.8 * hilly(p[0] * 5, p[1] * 5, p[2] * 5, i), line: { path: through(spot(a, ROUND - 0.02, 0.14 + tips(a)), spot(a - 0.18, ROUND - 0.02, y + tips(a - 0.18)), spot((a + b) / 2, ROUND + 0.015, y - 0.02 + tips((a + b) / 2)), spot(b + 0.12, ROUND - 0.01, y + 0.01 + tips(b + 0.12)), spot(b - 0.1, ROUND + 0.03, y + 0.02 + tips(b - 0.1)), spot(b - 0.1 - end, ROUND + 0.05 + end * 0.2, y - 0.04 + 0.2 * end * dice(i + 60) + tips(b - 0.1 - end))), r: (t: number) => 0.028 - 0.007 * t, steps: 12, sides: 6 } } as const
     }),
-    ...each([2, 3.4], (a) => ({ stuff: 'greens', paint: ['green', 'dark'], worn: 0.1, near: 1, patch: (p: V3) => 1.2 - 3 * Math.abs(p[1] - 0.1), line: blade([spot(a, ROUND, 0.07), spot(a + 0.12, ROUND + 0.1, 0.06), spot(a + 0.2, ROUND + 0.24, -0.0), spot(a + 0.24, ROUND + 0.32, 0.02)], a, 0.055, spoon, 0.008, 7) } as const)),
   ],
 }), { hollow: [[0, 0.68], [0.05, 0.64], [0.09, 0.5]], crown: [[0, 0.6], [0.1, 0.75]] })
 

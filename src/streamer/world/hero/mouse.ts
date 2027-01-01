@@ -101,7 +101,7 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
     if (frames.carry) frames.carry = here(frames.carry)
     if (frames.mouth) frames.mouth = here(frames.mouth)
     if (frames.sign) frames.sign = here(frames.sign)
-    Object.assign(frames, { head: here(head), lid: here(lid) })
+    Object.assign(frames, { head: here(head), lid: here(lid), body: here(body) })
   }
   reins?.(bodyOf(scale(base, heroSize), p))
   return top
