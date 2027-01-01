@@ -13,6 +13,7 @@ import { create, eyeOf, step } from '../ride'
 import { diceOf } from '../ride/dice'
 import { DEEP } from '../places/under/plan'
 import type { GiftKind, Input, Spot, State, Wheel, World } from '../types'
+import { ALP_TAKES } from './alp/takes'
 import { RATE } from './dsp'
 import { bufferOf } from './mixer'
 import { FLOOR_IDS } from './floors'
@@ -164,4 +165,5 @@ export const TAKES: readonly Take[] = [
       at += Math.max(0.55, w.length / RATE + 0.25)
     }
   } })),
+  ...ALP_TAKES,
 ]

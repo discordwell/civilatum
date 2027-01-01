@@ -2,6 +2,8 @@ import type { Site, V3 } from '../../../types'
 import { bell } from '../../bells'
 import { POOL } from '../../stream'
 import { ledge, LEDGE, onLedge } from './rocks'
+import { dice } from '../../../../deadwatch/ending/mesh'
+import { aged, beam, moss } from './timber'
 import { WHEEL } from './works'
 
 // The ledge behind the falling water, with its bell; and how one looks at him there, and in the wheel.
@@ -9,7 +11,10 @@ import { WHEEL } from './works'
 /** The bell hangs where the hollow is deepest, and one sees it glint through the water. */
 export function behind(site: Site): void {
   const [x, y, z] = onLedge(269)
-  bell(site, { id: 'fall', at: [x + 0.4, y + 6.1, z - 1.1], note: 6 })
+  // Two posts that somebody has set up at the back of it, and wedged with stones.
+  const back = z - 1.5, size = 2.1
+  site.draw((s) => { for (const k of [-1, 1]) { beam(s, { a: [x + k * 1.95, y - 0.6, back + 0.1 * k], b: [x + k * 1.72, y + 6.7, back], w: 0.26, h: 0.26, c: aged(k + 90, 0, 0.8), seed: k + 90, up: [0, 0, 1], cracks: 2 }); for (let i = 0; i < 4; i++) moss(s, [x + k * 1.95 + (dice(i + k) - 0.5) * 0.9, y + 0.02, back + (dice(i * 3 + k) - 0.5) * 0.9], [0, 1, 0], 0.35 + 0.3 * dice(i + 4), i + k) } }, { solid: true, floor: 'wood' })
+  bell(site, { id: 'fall', at: [x, y + 5.9, back], note: 6, size, yaw: 0 })
   site.way({ id: 'brook.ledge', points: Array.from({ length: 20 }, (_, i) => onLedge(LEDGE.from + ((LEDGE.to - LEDGE.from) * i) / 19)), pull: 2.6 })
   // Behind the water the eye goes in with him, to the rock, and looks out: the water stands before the sun.
   site.lens({
@@ -22,13 +27,13 @@ export function behind(site: Site): void {
       return { at: from, aim: [hx + go * 2.4, hy + 2.3, hz + 4.4], up: [0, 1, 0], wide: 1.15 }
     },
   })
-  // The wheel, from up the brook, against the light.
+  // In the wheel it goes up with him, outside of the boards and down the brook from him: he in the sun, the drops, the dark wall, and the peaks that come up behind the roof.
   site.lens({
-    id: 'brook.wheel', at: WHEEL.at, half: [16, 18, 16], blend: 0.8,
+    id: 'brook.wheel', at: WHEEL.at, half: [18, 20, 18], blend: 0.8,
     eye(s) {
       if (s.held !== 'brook.wheel') return null
-      const [x0, y0, z0] = WHEEL.at, { axis, down } = WHEEL, him = s.ride.at, high = Math.max(0, (him[1] - y0 + 11) / 22), from: V3 = [x0 + axis[0] * 17 - down[0] * (9 - 5 * high), y0 - 6.5 + 12 * high, z0 + axis[2] * 17 - down[2] * (9 - 5 * high)]
-      return { at: from, aim: [him[0] * 0.65 + x0 * 0.35, him[1] * 0.65 + (y0 + 1) * 0.35 + 1.4, him[2] * 0.65 + z0 * 0.35], up: [0, 1, 0], wide: 1.0 }
+      const { axis, down, at: [, y0] } = WHEEL, [x, y, z] = s.ride.at, high = Math.max(0, Math.min(1, (y - y0 + 11) / 20)), out = 8.2 - 1.4 * high, on = 6.6 - 2.2 * high
+      return { at: [x + axis[0] * out + down[0] * on, Math.max(50.6, y + 2.2 - 1.6 * high), z + axis[2] * out + down[2] * on], aim: [x - down[0] * 1.6, y + 2.5 + 0.5 * high, z - down[2] * 1.6], up: [0, 1, 0], wide: 1.0 }
     },
   })
 }

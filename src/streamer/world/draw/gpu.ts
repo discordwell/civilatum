@@ -306,7 +306,8 @@ export function pack(data: Float32Array, floats: number, tips?: Float32Array, la
   }
   if (lays) {
     for (let i = 0, q = 0; i < corners; i++, q += PACKED) {
-      if (tips && tips[i]! >= 0) continue
+      // (What has grown keeps in the same four numbers where on its leaf it lies.)
+      if ((tips && tips[i]! >= 0) || isGrown(data, i * FLOATS)) continue
       b[q + 15] = lays[i * 5 + 4]!
       for (let k = 0; k < 4; k++) h[(q + 20) / 2 + k] = lays[i * 5 + k]!
     }

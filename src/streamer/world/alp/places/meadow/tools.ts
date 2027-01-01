@@ -6,7 +6,7 @@ import { POST, SPRING } from './plan'
 
 // What somebody has left here at noon and will come back for: a scythe hung up on a post, and its whetstone in a cow's horn; and the spring he drinks from.
 
-const STEEL: RGB = [0.5, 0.52, 0.55], BRIGHT: RGB = [0.8, 0.81, 0.82], RUST: RGB = [0.33, 0.24, 0.19], ASH: RGB = [0.6, 0.49, 0.34], WORN: RGB = [0.68, 0.57, 0.4], HORN: RGB = [0.56, 0.47, 0.35], LEATHER: RGB = [0.26, 0.17, 0.11]
+const STEEL: RGB = [0.62, 0.64, 0.67], BRIGHT: RGB = [0.8, 0.81, 0.82], RUST: RGB = [0.33, 0.24, 0.19], ASH: RGB = [0.6, 0.49, 0.34], WORN: RGB = [0.68, 0.57, 0.4], HORN: RGB = [0.56, 0.47, 0.35], LEATHER: RGB = [0.26, 0.17, 0.11]
 
 /** A line through points as soft as a bent stick. */
 function bent(p: readonly V3[], n: number): V3[] {
@@ -40,7 +40,8 @@ function scythe(s: Sink, f: Frame): void {
     const p = (d: number, z: number): V3 => at(o[0] + down[0] * d, o[1] + down[1] * d, o[2] + z)
     return [p(-0.1, 0), p(-0.02, 0.17), p(0.2, 0.15), p(0.28, 0.05), p(w * 0.6, 0.03 + dent), p(w * 0.86, 0.02), p(w, 0), p(w * 0.86, -0.02), p(w * 0.3, -0.05 + dent), p(0, -0.1)]
   })
-  skin(s, rows, (i, k) => (k >= 5 && k <= 7 ? BRIGHT : k < 3 ? mix3(STEEL, RUST, 0.5 * dice(i)) : mix3(STEEL, RUST, 0.28 * dice(i * 3 + k))) as RGB, ALP.iron)
+  // Whetted every hour it has no rust on it but along its rib.
+  skin(s, rows, (_, k) => (k >= 5 && k <= 7 ? BRIGHT : k < 2 ? mix3(STEEL, RUST, 0.35) : STEEL) as RGB, ALP.tin)
   // Its handle hangs from the heel down along the post, with two grips.
   const stick = bent([[-0.7, 0.25, 0], [-0.75, -3.6, 0.35], [-0.35, -9, 0.75], [0.2, -14, 0.7], [0.1, -19.4, 0.2]].map((q) => at(q[0]!, q[1]!, q[2]!)), 22)
   limb(s, stick, (u) => 0.33 + 0.05 * Math.sin(u * 17), (u) => mix3(ASH, WORN, Math.max(0, 1 - Math.abs(u - 0.62) * 6, 1 - Math.abs(u - 0.9) * 8)) as RGB, ALP.beam)

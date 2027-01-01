@@ -3,7 +3,7 @@ import { hills, rise } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { each, HONEY, hewn, once, paler, place, skin } from '../hut/timber'
-import { BALE, HEAP, HOUSE, NESTS, NEST_Z, STREWN } from './plan'
+import { BALE, HEAP, HOUSE, NESTS, NEST_Z, STREWN, SWEPT } from './plan'
 import { board } from './boards'
 
 // Straw: it is what this place is made of. A stalk is as long as he is high; a tuft is a few dozen of them, and there are nine kinds of tuft.
@@ -44,10 +44,10 @@ const mound = (h: { x: number; z: number; rx: number; rz: number; high: number }
   const d = Math.hypot((x - h.x) / h.rx, (z - h.z) / h.rz) * (1 + 0.12 * hills(x / 4, z / 4, 81))
   return d >= 1 ? 0 : h.high * (1 - rise(0, 1, d)) ** 0.8 * (1 + 0.1 * hills(x / 2.2, z / 2.2, 82))
 }
-export const strawAt = (x: number, z: number): number => Math.max(mound(HEAP, x, z), mound(STREWN, x, z))
-function* heap(site: Site, h: typeof HEAP | typeof STREWN, many: number, seed: number): Generator<void, void, void> {
+export const strawAt = (x: number, z: number): number => Math.max(mound(HEAP, x, z), mound(STREWN, x, z), mound(SWEPT, x, z))
+function* heap(site: Site, h: typeof HEAP | typeof STREWN | typeof SWEPT, many: number, seed: number): Generator<void, void, void> {
   const at = (x: number, z: number): V3 => [x, site.land(x, z) + mound(h, x, z) - 0.06, z], net = (s: Sink, n: number): void => {
-    const rows = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: n + 1 }, (_, k): V3 => at(h.x + h.rx * ((i / n) * 2 - 1), h.z - h.rz * ((k / n) * 2 - 1))))
+    const rows = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: n + 1 }, (_, k): V3 => at(h.x + h.rx * ((i / n) * 2 - 1), h.z + h.rz * ((k / n) * 2 - 1))))
     skin(s, rows, (i, k) => paler(mix3(OLD, GOLD, 0.35 + 0.4 * dice(i * 31 + k)), 0.8), ALP.straw, false)
   }
   site.draw((s) => net(s, 22), { seen: 500 })
@@ -119,7 +119,7 @@ function* inside(site: Site): Generator<void, void, void> {
   const { x, z, hx, hz, floor } = HOUSE, y = (a: number, b: number): number => floor + 0.12 + 0.13 * (1 + hills(a / 3.3, b / 3.3, 85)) + 0.5 * rise(hz - 2.5, hz - 0.2, Math.abs(b - z)) * (b < z ? 1 : 0.4)
   site.draw((s) => {
     const n = 26, m = 20
-    skin(s, Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, k): V3 => { const [a, b] = [x - hx + 0.1 + ((hx * 2 - 0.2) * i) / n, z + hz - 0.1 - ((hz * 2 - 0.2) * k) / m]; return [a, y(a, b), b] })), (i, k) => paler(mix3(OLD, GOLD, 0.2 + 0.5 * dice(i * 17 + k)), 0.72 + 0.2 * hills(i * 0.6, k * 0.6, 86)), ALP.straw, false)
+    skin(s, Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, k): V3 => { const [a, b] = [x - hx + 0.1 + ((hx * 2 - 0.2) * i) / n, z - hz + 0.1 + ((hz * 2 - 0.2) * k) / m]; return [a, y(a, b), b] })), (i, k) => paler(mix3(OLD, GOLD, 0.2 + 0.5 * dice(i * 17 + k)), 0.72 + 0.2 * hills(i * 0.6, k * 0.6, 86)), ALP.straw, false)
   }, { seen: 160 })
   yield
   for (let i = 0; i < 74; i++) { const a = x + (dice(i * 3 + 1) * 2 - 1) * (hx - 4.6), b = z + (dice(i * 5 + 2) * 2 - 1) * (hz - 4.6); site.put(FLAT[i % 3]!, a, b, { y: y(a, b) - 0.02, abs: true, yaw: i * 2.1, size: 0.85 }) }
@@ -155,6 +155,7 @@ const LOST: readonly Prop[] = [0, 1, 2, 0, 1].map((k, i) => ({ id: `hens.feather
 export function* straw(site: Site, strewn: (i: number) => readonly [x: number, z: number] | null): Generator<void, void, void> {
   yield* heap(site, HEAP, 120, 3)
   yield* heap(site, STREWN, 64, 8)
+  yield* heap(site, SWEPT, 60, 5)
   bale(site)
   yield
   yield* inside(site)

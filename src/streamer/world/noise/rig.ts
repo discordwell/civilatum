@@ -1,6 +1,7 @@
 import type { Out } from '../../../ui/audio/synth'
 import type { Sounds } from '../types'
 import { air as breaths } from './air'
+import { alpEar } from './alp'
 import { always } from './always'
 import type { Band } from './band'
 import type { Beeper } from './beeps'
@@ -48,6 +49,8 @@ export interface Rig {
   beeper: Beeper | null
   engine: { model: string; it: Engine } | null
   others: Map<string, Engine>
+  /** What belongs to the alp, once he is there. */
+  alp: ReturnType<typeof alpEar> | null
   band: { id: BandId; it: Band | null }
 }
 export function rig({ ctx, dest }: Out): Rig {
@@ -94,6 +97,6 @@ export function rig({ ctx, dest }: Out): Rig {
       loud.gain.setTargetAtTime(car ? 1.35 * LOUD : LOUD, t, 0.1)
     },
     roll: rolling(mx), tyre: rolling(mx, 1500), skids: tyres(mx), walk: hooves(mx), always: always(mx), air: breaths(mx), mouth: null, beeper: null, engine: null,
-    others: new Map(), band: { id: 'none', it: null },
+    others: new Map(), alp: null, band: { id: 'none', it: null },
   }
 }

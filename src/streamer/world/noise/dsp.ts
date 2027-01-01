@@ -131,6 +131,18 @@ export function slips(sec: number, f: (t: number) => number, dice: Dice, uneven 
   return w
 }
 
+/** Something between 0 and 1 that goes up and down every so many metres, never twice the same, and fits at the ends. */
+export function lumps(k: { long: number; dice: () => number }, each: number): (metre: number) => number {
+  const n = Math.max(2, Math.round(k.long / each))
+  const at = Array.from({ length: n }, () => k.dice())
+  return (m) => {
+    const u = ((((m / k.long) % 1) + 1) % 1) * n
+    const i = Math.floor(u)
+    const s = (u - i) ** 2 * (3 - 2 * (u - i))
+    return at[i % n]! * (1 - s) + at[(i + 1) % n]! * s
+  }
+}
+
 // ---- shape and loudness
 
 /** In over so many seconds, out over so many: nothing begins or ends with a click. */
