@@ -106,7 +106,7 @@ function links(at: Float32Array, n: number, a: V3, b: V3, sag: number): number {
 /** Water that runs: a thread of it from `a` that falls to the height `low`, thrown out so far. */
 function thread(s: Sink, a: V3, way: V3, low: number, t: number): void {
   const drop = a[1] - low
-  limb(s, [0, 0.2, 0.4, 0.6, 0.8, 1].map((v): V3 => [a[0] + way[0] * v, a[1] - drop * v * v, a[2] + way[2] * v]), (v) => 0.2 - 0.07 * v + 0.028 * Math.sin(v * 21 - t * 17), { seed: 1, segs: 8, rings: 18, stuff: ALP.dew, lump: 0.06, colour: [0.62, 0.72, 0.76] })
+  limb(s, [0, 0.2, 0.4, 0.6, 0.8, 1].map((v): V3 => [a[0] + way[0] * v, a[1] - drop * v * v, a[2] + way[2] * v]), (v) => 0.17 - 0.06 * v + 0.026 * Math.sin(v * 21 - t * 17), { seed: 1, segs: 8, rings: 18, stuff: STUFF.water, lump: 0.06, colour: [0.34, 0.45, 0.47] })
 }
 /** To the left of the path a stone that is wet the whole year; out of it a hollowed branch, under that a basin, and what it does not hold goes over the path in a gutter. On a post hangs a tin mug, for whoever is large enough. */
 export function spring(site: Site, s0: number): void {
