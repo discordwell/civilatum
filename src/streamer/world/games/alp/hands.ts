@@ -1,7 +1,7 @@
-import { bellsOf, GREAT, middleOf } from '../../alp/bells'
+import { bellsOf, GREAT, middleOf, type Bell } from '../../alp/bells'
 import { gathersAt } from '../../alp/lanterns'
 import { goalOf, liftsOf, meOf } from '../../isle/lift'
-import { metresTo, onTheWay, rolls } from '../../isle/route'
+import { metresTo, rolls, wayTo } from '../../isle/route'
 import { steer } from '../../isle/steer'
 import type { Input, State, V3, Wheel, World } from '../../types'
 import type { Rules } from './state'
@@ -11,6 +11,15 @@ import type { Rules } from './state'
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 
 /** What he is about, and where that is; `to` from where one goes straight at it. */
+/** Where he has to be to ring it: on what is right under it, or where one rings it from. */
+export function stand(w: World, s: State, b: Bell): V3 {
+  const by = b.by?.(s), o = middleOf(s, b)
+  if (by) return by
+  // Right under it, or on the end of whatever it hangs out over.
+  const from = o[1] - (b.size ?? 2.2) * 0.45, under = (r: number, a: number): V3 => { const x = o[0] + r * Math.cos(a), z = o[2] + r * Math.sin(a); return [x, w.solid.under(x, from, z)?.y ?? -Infinity, z] }
+  for (const r of [0, 1, 2]) for (let k = 0; k < (r ? 8 : 1); k++) { const p = under(r, (k * Math.PI) / 4); if (o[1] - p[1] < 8) return p }
+  return [o[0], o[1] - 3, o[2]]
+}
 export interface Aim { what: 'bell' | 'guest' | 'home' | 'wire' | 'great' | 'back' | 'yard'; id: string; at: V3; to?: V3 }
 /** `leaves`: bells he has given up for now. */
 export function aims(r: Rules, s: State, w: World, leaves: ReadonlySet<string> = new Set()): Aim | null {
@@ -28,13 +37,16 @@ export function aims(r: Rules, s: State, w: World, leaves: ReadonlySet<string> =
   }
   if (on.length) { const l = on[0]!.lift, to = goalOf(w, l, s); if (to) return { what: 'home', id: on[0]!.id, at: to } }
   const far = (p: V3): number => metresTo(w, at, p)
-  const bells = r.eve ? [] : bellsOf(w).filter((a) => a.bell.id !== GREAT && !r.bells.includes(a.bell.id) && !leaves.has(a.bell.id)).map((a): Aim & { far: number } => { const o = middleOf(s, a.bell); return { what: 'bell', id: a.bell.id, at: o, far: far(o) + Math.max(0, o[1] - at[1] - 14) * 5 } })
+  const bells = r.eve ? [] : bellsOf(w).filter((a) => a.bell.id !== GREAT && !r.bells.includes(a.bell.id) && !leaves.has(a.bell.id)).map((a): Aim & { far: number } => { const o = stand(w, s, a.bell); return { what: 'bell', id: a.bell.id, at: o, far: far(o) + Math.max(0, o[1] - at[1] - 14) * 5 } })
   const all = [...bells, ...liftsOf(w).flatMap((a) => { const me = meOf(s, a.id); return me?.does === 'waits' && me.at[1] > -900 && !leaves.has(a.id) ? [{ what: 'guest' as const, id: a.id, at: me.at, far: far(me.at) * 1.1 }] : [] })]
   return all.sort((a, b) => a.far - b.far)[0] ?? null
 }
 
+/** Which way he has taken: of two that are as long he had turned back to the other one at every fork, for good (whole.check, 2026-12-31). */
+interface Goes { id: string; from?: number }
 /** The keys that take him there. */
-function towards(aim: Aim, s: State, w: World): Input {
+function towards(aim: Aim, s: State, w: World, goes: Goes): Input {
+  const onTheWay = (goal: V3, ahead: number): V3 => { const way = wayTo(w, r.at, goal, ahead, goes.id === aim.id ? goes.from : undefined); Object.assign(goes, { id: aim.id, from: way.from }); return way.to }
   const r = s.ride as Wheel, near = flat(aim.at, r.at), over = Math.abs(aim.at[1] - r.at[1])
   if (s.rail) {
     // On the wire he looks at his feet: against the lean, and slowly where it swings.
@@ -45,10 +57,22 @@ function towards(aim: Aim, s: State, w: World): Input {
     const line = [aim.at[0] - aim.to[0], aim.at[2] - aim.to[2]] as const, l = Math.hypot(...line) || 1, along = ((r.at[0] - aim.to[0]) * line[0] + (r.at[2] - aim.to[2]) * line[1]) / l, aside = Math.abs((r.at[0] - aim.to[0]) * line[1] - (r.at[2] - aim.to[2]) * line[0]) / l
     if (along > -3 && aside < 2.2) return steer(s, [aim.at[0] + (line[0] / l) * 5, aim.at[1], aim.at[2] + (line[1] / l) * 5], 4)
     if (flat(aim.to, r.at) < 40 && rolls(w, r.at, aim.to)) return steer(s, aim.to, flat(aim.to, r.at) < 9 ? 3.4 : 6)
-    return steer(s, onTheWay(w, r.at, aim.to, 11), 8)
+    return steer(s, onTheWay(aim.to, 11), 8)
   }
-  if (near < 30 || (near < 70 && over < 9 && rolls(w, r.at, aim.at))) return steer(s, aim.at, near < 10 ? 4 : 7)
-  return steer(s, onTheWay(w, r.at, aim.at, 12), 8.5)
+  const high = aim.what === 'bell' && over > 5
+  if (!high && (near < 30 || (near < 70 && over < 9 && rolls(w, r.at, aim.at)))) return steer(s, aim.at, near < 10 ? 4 : 7)
+  // What hangs high up has a way of its own that somebody has laid there, and those are narrow: there he looks no farther ahead than he has to.
+  return high && near < 60 ? steer(s, onTheWay(aim.at, 5), 5) : steer(s, onTheWay(aim.at, 12), 8.5)
+}
+
+/** Round by the garden and the brook until the hut lies behind him (the winch to its roof stands beside the short way), and never quite straight: whoever steers is drawn in by nothing. Null: he is past it. */
+function leavesIt(s: State, w: World): Input | null {
+  const { at } = s.ride, round = w.ways.round?.points
+  if (!round || at[2] < -110) return null
+  let k = round.reduce((b, p, i) => (flat(p, at) < flat(round[b]!, at) ? i : b), 0)
+  for (let i = 0; i < 40 && flat(round[k]!, at) < 9; i++) k = (k + 1) % round.length
+  const keys = steer(s, round[k]!, 7)
+  return { ...keys, lean: Math.abs(keys.lean ?? 0) < 0.4 ? (Math.floor(s.tick / 14) % 2 ? 0.45 : -0.45) : keys.lean }
 }
 
 /** How soon he sees something, how far beside it he steers, how often he looks away, and whether he sees it when he is about to go over. */
@@ -61,8 +85,9 @@ export type Skill = keyof typeof SKILLS
 
 export interface Hands { (r: Rules, s: State, w: World): Input; /** What he is about now, for whoever looks on; and what he has given up. */ aim: Aim | null; gave: string[] }
 export function hands(skill: Skill = 'good', seed = 1): Hands {
-  const k = SKILLS[skill], queue: Input[] = [], leaves = new Set<string>()
-  let n = (seed * 62071 + 11) >>> 0, away = 0, drift = 0, since = 0, beside = 0, about = '', stuck = 0, was: V3 = [0, 0, 0], back = 0
+  const k = SKILLS[skill], goes: Goes = { id: '' }, queue: Input[] = [], leaves = new Set<string>()
+  let n = (seed * 62071 + 11) >>> 0, away = 0, drift = 0, since = 0, beside = 0, about = '', stuck = 0, was: V3 = [0, 0, 0], back = 0, laps = 0, leavesTill = 0
+  const ridden: string[] = []
   const dice = (): number => (n = (Math.imul(22695477, n) + 1) >>> 0) / 4294967296
   const me = ((r: Rules, s: State, w: World): Input => {
     if (r.first && r.first.is === 'sleeps') return {}
@@ -84,8 +109,10 @@ export function hands(skill: Skill = 'good', seed = 1): Hands {
     if (s.tick % 40 === 0) drift = (dice() - 0.5) * 2 * k.off
     if (away <= 0 && dice() < k.away) away = 40 + dice() * 60
     away--
+    // Twice down the same ride and up again is enough.
+    for (const m of s.moments) if (m.tick === s.tick && m.kind === 'off') { laps = m.what === ridden.at(-2) ? laps + 1 : 0; ridden.push(m.what ?? ''); if (laps > 1) [laps, leavesTill] = [0, s.tick + 60 * 120] }
     const ride = s.ride as Wheel, falls = !s.rail && !!ride.trouble && dice() < k.saves + 0.4
-    const keys = s.tick < back ? { drive: -1, lean: 0.4 } : falls ? { drive: 1, lean: -Math.sign(ride.lean) } : towards(aim, s, w)
+    const keys = s.tick < back ? { drive: -1, lean: 0.4 } : falls ? { drive: 1, lean: -Math.sign(ride.lean) } : (s.tick < leavesTill && !s.rail && leavesIt(s, w)) || towards(aim, s, w, goes)
     queue.push({ ...keys, lean: Math.max(-1, Math.min(1, (keys.lean ?? 0) + (s.rail ? drift * 0.5 : drift))) })
     while (queue.length > k.late + 1) queue.shift()
     return away > 0 ? { ...queue[0], lean: 0 } : queue[0]!

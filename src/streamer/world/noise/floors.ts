@@ -256,6 +256,20 @@ export const FLOORS: Record<Floor, FloorSound> = {
     struck: [[120, 0.07, 0.45], [1500, 0.02, 0.15]],
   },
   // Next to nothing: air that gives way.
+  // Coarse old snow: every turn presses it together, and it creaks.
+  snow: {
+    long: 24,
+    strip(k) {
+      const swell = lumps(k, 1.1)
+      k.noise(1400, 7000, 0.07, (m) => 0.35 + 0.65 * swell(m))
+      k.noise(180, 620, 0.02)
+      k.strew(k.long * 120, () => ({ w: push(0.5, k.dice, 0.7), gain: 0.55 * loose(k.dice, 3) }))
+      k.row(0.23, () => ({ w: push(1.6, k.dice, 0.6), gain: 0.5 + 0.5 * k.dice() }))
+    },
+    body: [[840, 1.6, 0.7], [2300, 1.1, 0.7]],
+    bare: 0.5, open: [3200, 8200], loud: -44, hard: 0.1, dust: 'high',
+    struck: [[88, 0.09, 0.45]],
+  },
   cloud: {
     long: 24,
     strip: (k) => k.noise(120, 520, 0.03, lumps(k, 4)),

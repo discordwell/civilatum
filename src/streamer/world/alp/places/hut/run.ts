@@ -32,7 +32,8 @@ export function run(site: Site): void {
   site.rail(rail)
   site.actor<Me>({
     id: 'hut.way-down', at: [40, 70, 0], wakes: 190, seen: 260,
-    begin: () => ({ was: 0, course: 0, out: 0, wave: 0 }),
+    // Never yet: with 0 he had just left the gutter in the first tick of every game, and was thrown, wherever south of the house he stood.
+    begin: () => ({ was: -9, course: 0, out: 0, wave: 0 }),
     step(me, s) {
       const r = s.ride, l = line()
       if (r.kind !== 'wheel') return
@@ -53,7 +54,7 @@ export function run(site: Site): void {
         return
       }
       if (me.was === s.tick - 1 && !s.fall && z > GUTTER.south - 2) {
-        me.was = 0
+        me.was = -9
         me.out = s.tick
         throwHim(s, [0, -0.4, LEAVES], true)
         say(s, 'whee', 3, r.at)

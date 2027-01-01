@@ -25,6 +25,9 @@ const WORDS: Readonly<Record<string, readonly Part[]>> = {
   // ---- the hens (folk/hens.ts, folk/chicks.ts): they ask with one eye and with the other, and they are heavy
   'hen-wonders': [['cluck', 0.9], ['cluck', 0.7, 1.05, 0.31]], 'hen-shrieks': [['bucks', 1.1, 1.14], ['flight', 0.8, 1.2, 0.25]], 'hen-chases': [['bucks', 1.2], ['flight', 0.7, 1.3, 0.4], ['cluck', 0.9, 1.15, 1.7]], 'hen-has-him': [['cluck', 1.2, 0.8], ['croons', 1.3, 0.9, 0.35]],
   'hen-runs': [['cluck', 0.8, 1.2], ['cluck', 0.7, 1.26, 0.2]], 'hen-steps': [['apple', 0.3, 0.7]], 'hen-stamps': [['apple', 1, 0.6], ['sack', 0.4, 0.6]], 'hen-pecks': [['plank', 0.5, 0.75], ['apple', 0.7, 0.8, 0.01]], 'hen-scratches': [['leaves', 0.7, 1.7], ['leaves', 0.6, 1.9, 0.2]],
+  // The chase through their yard (places/hens/flock.ts): what begins it, every step of it, and who sticks in the hole.
+  cackle: [['bucks', 1.3], ['bucks', 1, 1.12, 0.9]], stomp: [['apple', 1, 0.55], ['stamp', 0.5, 0.8]], peck: [['plank', 0.6, 0.75], ['apple', 0.8, 0.75, 0.01]], jam: [['bucks', 1.2, 1.2], ['plank', 0.9, 0.5], ['flight', 1, 1.4, 0.1]], away: [['croons', 1.1, 0.95], ['cluck', 0.8, 1, 1.1]],
+  straw: [['leaves', 0.8, 1]], bowl: [['churn', 0.8, 1.7]], grain: [['tock', 0.4, 1.4], ['leaves', 0.3, 1.9]], egg: [['tock', 0.7, 0.7], ['plop', 0.3, 0.9]], eggbreak: [['glass', 0.2, 0.9], ['paper', 0.6, 1], ['gulp', 0.5, 0.9, 0.06]],
   'cock-crows': [['cock']], 'chick-peeps': [['chick']], 'chick-falls': [['chick', 1.1, 1.25], ['leaves', 0.3, 2, 0.03], ['chick', 0.8, 0.9, 0.2]],
   // ---- the cat, who does nothing, and Greg, who does it slowly
   'cat-purrs': [['purrs']], 'cat-eye': [['mrr']], 'cat-ear': [['flap', 0.1, 2.4]], swallows: [['gulp', 0.5, 0.55]], swish: [['whoosh', 0.7, 0.6], ['apple', 0.5, 0.75, 0.32]], 'warm-back': [['groans', 0.7]], moo: [['groans', 1.2, 1.1]],
@@ -44,7 +47,11 @@ const WORDS: Readonly<Record<string, readonly Part[]>> = {
   'alp-gate-opens': [['hinge', 0.7, 1.35]], 'alp-gate-shuts': [['hinge', 0.4, 1.7], ['plank', 1.1, 0.6, 0.5], ['churn', 0.2, 2.2, 0.52], ['plank', 0.5, 0.66, 0.72], ['plank', 0.25, 0.7, 0.88]], 'alp-mug': [['churn', 0.4, 3.1], ['can', 0.4, 1.5]], 'alp-heaves': [['crump', 0.35, 0.7], ['snuffles', 0.8, 1, 0.3]], 'alp-pat': [['sack', 0.8, 0.6], ['gulp', 0.5, 0.8, 0.02]],
   // ---- wood and rocks
   web: [['thread', 1.6], ['thread', 1.2, 0.75, 0.06]], dew: [['icicle', 0.6, 1.5], ['icicle', 0.5, 1.7, 0.07], ['icicle', 0.5, 1.3, 0.16], ['icicle', 0.4, 1.9, 0.24]], mushroom: [['sack', 0.9, 1.3], ['plop', 0.7, 0.55, 0.01]], larch: [['creak', 0.9, 0.5], ['leaves', 0.7, 0.9]], lets: [['whoosh', 1.2, 0.9], ['leaves', 1, 1]],
-  hum: [['wire']], hums: [['wire', 1.1]], leap: [['whoosh', 1.3, 0.8]],
+  'hum:wire': [['wire']], hum: [['bee', 0.7]], hums: [['wire', 1.1]], leap: [['whoosh', 1.3, 0.8]],
+  // ---- garden, and what lies about there; the hives when somebody squeaks beside them; hats that have something to say (alp/hats/live.ts)
+  canOut: [['churn', 0.7, 0.9], ['whoosh', 0.8, 1.2, 0.03]], leafThrows: [['flap', 1, 0.7], ['leaves', 1, 0.8, 0.02], ['whoosh', 0.8, 1.1, 0.06]], caw: [['crow', 1.1]], drips: [['drip', 0.5], ['drip', 0.35, 1.3, 0.1]], rustle: [['leaves', 0.5, 1.2]],
+  honey: [['plop', 0.5, 0.6], ['creak', 0.15, 0.4, 0.05]], bees: [['bee', 2, 1.15], ['bee', 1.8, 1.22, 0.12], ['bee', 1.7, 1.1, 0.3]], dingle: [['icicle', 0.5, 0.6], ['churn', 0.12, 2.6]], tinkles: [['icicle', 0.3, 1.3], ['icicle', 0.24, 1.6, 0.07]], spores: [['parachutes', 0.3, 0.8]],
+  peas: [['tk', 0.35, 0.8], ['plop', 0.2, 2.1, 0.05], ['plop', 0.16, 2.4, 0.11]], turns: [['leaves', 0.35, 1.8]],
   // ---- the evening: a lamp far off is one small bell; somebody is home, and there is no fanfare and nobody claps
   lamp: [], great: [], won: [], out: [], 'lift-lost': [],
 }
@@ -54,7 +61,7 @@ const CHIMES: Readonly<Record<string, readonly (readonly [note: number, after: n
 }
 /** What a moment sounds like that only the alp knows; null: the island knows it too, or nobody. */
 export function alpHeard(m: Moment, mem: Memory): Heard[] | null {
-  const parts: readonly Part[] | undefined = WORDS[m.kind] ?? (m.kind in VOICES ? [[m.kind as AlpVoice]] : undefined), chimes = CHIMES[m.kind]
+  const parts: readonly Part[] | undefined = WORDS[`${m.kind}:${m.what}`] ?? WORDS[m.kind] ?? (m.kind in VOICES ? [[m.kind as AlpVoice]] : undefined), chimes = CHIMES[m.kind]
   if (!parts && !chimes) return null
   const k = 0.5 + 0.5 * Math.min(1, m.power || 1), take = mem.take++, weight = 0.8 + 0.4 * m.weight
   const said = (parts ?? []).flatMap(([who, gain = 1, rate, after], i): Heard[] => {

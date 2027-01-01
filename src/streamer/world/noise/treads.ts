@@ -108,6 +108,7 @@ const TREADS: Record<Floor, Tread | null> = {
   // Each a glass with a little more water in it than the one before.
   glass: { loud: -39, note: 72, beat: LEVEL, make: (dice) => ring(push(0.9, dice, 0.05), off(dice, [[523.25, 0.6, 1], [1213, 0.2, 0.2], [2222, 0.08, 0.08]]), 0.6) },
   wet: { loud: -44, beat: SWISH, make: (dice) => { const w = swish(dice, 1300, 0.45); for (let i = 0; i < 4; i++) { const f = 600 + 900 * dice(); let p = 0; add(w, make(0.03, (t) => ((p += (TAU * f * (1 + 18 * t)) / RATE), Math.sin(p) * Math.exp(-t * 120))), 0.12 * dice(), 0.4) } return w } },
+  snow: { loud: -44, beat: SWISH, make: (dice) => swish(dice, 1500, 0.8, 0.2) },
   cloud: { loud: -48, beat: SWISH, make: (dice) => swish(dice, 480, 0.6, 0.26) },
 }
 const ALL: Record<Under, Tread | null> = { ...TREADS, ...ALP_TREADS }

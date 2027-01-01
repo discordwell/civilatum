@@ -206,7 +206,7 @@ export function bell(site: Site, b: Bell, rest = false): boolean {
     step(me, s) {
       const o = middleOf(s, b), r = s.ride, him = s.fall?.him.at ?? add(r.at, [0, 2, 0]), from = b.by?.(s), up = o[1] - him[1]
       const far = from ? Math.hypot(...sub(r.at, from)) : Math.hypot(him[0] - o[0], Math.max(0, Math.abs(up) - (up > 0 ? STRETCH : 0)), him[2] - o[2])
-      const reach = REACH + (from ? 0 : size * 0.4) + (told(s).help?.id === b.id ? told(s).help!.more : 0), comes = far < reach && !me.near
+      const reach = REACH + (from ? 0 : size * 0.4) + (told(s).help?.id === b.id ? told(s).help!.more : 0), comes = far < reach && !me.near && (!from || Math.abs(r.v) > 1)
       me.near = far < reach + (me.near ? 0.8 : 0)
       if (comes && (!me.rang || s.tick - me.rang > 45)) {
         me.rang = s.tick

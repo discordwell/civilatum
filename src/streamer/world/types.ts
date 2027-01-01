@@ -2,6 +2,7 @@ import type { Crown } from './alp/flora/leaves'
 import type { Flora, Sown } from './alp/flora/sown'
 import type { Floor as WoodFloor } from './alp/places/wood/floor'
 import type { Standing } from './alp/places/wood/sown'
+import type { Threads } from './alp/places/wood/web'
 import type { ComponentType, FC } from 'react'
 import type { Out } from '../../ui/audio/synth'
 import type { Frame, RGB, Sink, V3 } from '../deadwatch/ending/mesh'
@@ -30,6 +31,8 @@ export type Floor =
   | 'rubber' | 'ice' | 'glass'
   /** Sand the sea has just left, firm and fast; and what clouds are made of, soft and without a sound. */
   | 'wet' | 'cloud'
+  /** Old snow, coarse and wet. By alp/places/rocks. */
+  | 'snow'
 export interface Paint { floor: Floor; tint?: RGB }
 
 /** The tenth number of a Sink's corner: how the painter lights a surface. 6 to 8 are free, 10 to 19 are pale ones; from 50 on it keeps its colour where
@@ -480,7 +483,7 @@ export interface Stream {
   mists: Float32Array
 }
 /** What the painter of the wood wants of it (alp/places/wood, draw/alp/grove/). */
-export interface Grove { floor: WoodFloor; standing: Standing }
+export interface Grove { floor: WoodFloor; standing: Standing; web: Threads }
 /** A sheet of water in the air: the edge it leaves from left to right, how fast it goes there, how far it falls; how torn it is, how far the wind takes it, 0 to 1. */
 export interface Leap { edge: readonly V3[]; v: V3; falls: number; torn: number; sways: number; thick: number }
 /** `pull`: so many metres wide, and whoever does not steer is led along it, as on a road (ride/pull.ts). */
@@ -490,7 +493,9 @@ export interface Way { id: string; points: readonly V3[]; speed?: number; loop?:
 export interface HatMove { speed?: number; lean?: number; turn?: number; thunk?: number; squeak?: number; /** The uppermost at work, 0 to 1 (State.top). */ works?: number; /** How far whoever lives in it looks to his left, in radians (places/flips/balcony.ts). */ look?: number;
   /** How the next one leans against it, ahead and to the right, in radians: whatever is soft bends with it. Written by hero/hats.ts, read by hats/millinery.ts. */ bend?: readonly [ahead: number, right: number];
   /** Which way is up, as the hat sees it: for water. Written by hero/hats.ts. */ up?: V3
-  /** Its paints so many times as bright: what is more than white is a light of its own (draw/toys.ts). Written by isle/finds.ts. */ blaze?: number }
+  /** Its paints so many times as bright: what is more than white is a light of its own (draw/toys.ts). Written by isle/finds.ts. */ blaze?: number
+  /** What has become of it, whatever that is: how bald the clock is, how far the cone is open. And how hard he has just come down, how wet he is, and how dark it is, each 0 to 1. By alp/hats/live.ts */
+  own?: number; lands?: number; wet?: number; dark?: number }
 export interface Hat {
   id: string
   /** In its own frame: the origin sits on the head, y up, facing +x. `t` in seconds; a number for `move` is his speed. */
@@ -695,6 +700,8 @@ export interface Wheel {
   /** 0 upright, 1 flat down and ready to jump. */
   crouch: number
   radius: number
+  /** So many metres of that are snow that sticks to it. By alp/places/rocks/roll.ts, drawn by hero/snowed.ts. */
+  snow?: number
   /** From 0 to 1: how near he is to going over. */
   danger: number
   // From here on written by ride/wheel.ts, and there to be read.

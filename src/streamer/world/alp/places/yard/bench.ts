@@ -1,4 +1,4 @@
-import { add, clamp, dice, mix3, mul, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, dice, mix3, mul, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills, rise } from '../../../land/noise'
 import { STUFF, type Actor, type Site } from '../../../types'
 import { ALP } from '../../stuff'
@@ -17,13 +17,12 @@ export const CAT = { x: -27, z: 53.9 } as const
 function seat(s: Sink): void {
   const long = BENCH.x1 - BENCH.x0, half = (BENCH.z1 - BENCH.z0) / 2
   const at = (u: number, v: number): V3 => {
-    const x = u * long - long / 2, a = u * 2 * Math.PI, top = v <= 0.42, w = half * (1 + 0.05 * hills(x * 0.2, 1, 51)), wave = 0.05 * hills(x * 0.3, v * 5, 52)
-    void a
+    const x = u * long - long / 2, top = v <= 0.42, w = half * (1 + 0.05 * hills(x * 0.2, 1, 51)), wave = 0.05 * hills(x * 0.3, v * 5, 52)
     if (top) { const k = v / 0.42 * 2 - 1; return [x, wave * 0.6 - 0.05 * (1 - k * k) - 0.06 * Math.abs(k) ** 6, -k * w * 0.985] }
     const k = ((v - 0.42) / 0.58) * Math.PI
     return [x, -0.16 - Math.sin(k) * 1.15 * (1 + 0.1 * hills(x * 0.4, v * 6, 53)), -Math.cos(k) * w]
   }
-  const paint = (u: number, v: number, p: V3): RGB => mul(mix3(GREY, [0.5, 0.36, 0.2], v < 0.42 ? 0.55 * rise(0.6, 0.1, Math.abs(p[2] - 0.6) / half) * (0.7 + 0.3 * hills(p[0] * 0.18, 0, 54)) : 0), 1 + 0.08 * hills(p[0] * 0.5, v * 15, 55) + 0 * u)
+  const paint = (_u: number, v: number, p: V3): RGB => mul(mix3(GREY, [0.5, 0.36, 0.2], v < 0.42 ? 0.55 * rise(0.6, 0.1, Math.abs(p[2] - 0.6) / half) * (0.7 + 0.3 * hills(p[0] * 0.18, 0, 54)) : 0), 1 + 0.08 * hills(p[0] * 0.5, v * 15, 55))
   skin(s, 26, 20, at, { c: paint, stuff: ALP.beam })
   for (const u of [0, 1]) lid(s, Array.from({ length: 20 }, (_, i) => at(u, i / 20)), [u ? 1 : -1, 0, 0], RINGS, ALP.cut)
 }
@@ -33,14 +32,14 @@ function boot(s: Sink, n: number): void {
   const rings = ([[2.9, 0.72, 0, 0.42, 0.34, 0], [2.6, 0.86, 0, 0.82, 0.62, 0], [1.9, 0.98, 0, 1.02, 0.78, 0.05], [1, 1.12, 0, 1, 0.9, 0.12], [0.2, 1.42, 0, 0.9, 1.1, 0.35], [-0.4, 1.9, 0, 0.88, 1.2, 0.75], [-0.66, 2.6, 0, 0.92, 1.16, 1.2], [-0.72, 3.4, 0, 1.02, 1.2, 1.5], [-0.66, 4.3, 0, 1.12, 1.28, 1.57], [-0.6, 5, 0, 1.16, 1.34, 1.6]] as const)
   const ring = (i: number, u: number, k: number): V3 => {
     const [x, y, z, w, h, a] = rings[i]!, t = u * 2 * Math.PI, up = Math.sin(t) * h * k, side = Math.cos(t) * w * k, fold = 0.05 * hills(u < 1 ? u * 7 : 0, i * 1.7, n) * (i > 3 ? 1.6 : 0.5)
-    return [x - Math.sin(a) * up * -1 * -1 + Math.cos(a) * 0 + fold, Math.max(0.3, y + Math.cos(a) * up + fold), z + side]
+    return [x - Math.sin(a) * up + fold, Math.max(0.3, y + Math.cos(a) * up + fold), z + side]
   }
   const tone = (_u: number, v: number, p: V3): RGB => mul(LEATHER, 1 + 0.35 * hills(p[0] * 1.3, p[1] * 1.3 + p[2], n) + 0.5 * rise(0.25, 0, v) - 0.2 * rise(1.2, 0.3, p[1]))
   skin(s, 20, rings.length - 1, (u, v) => ring(Math.round(v * (rings.length - 1)), u, 1), { c: tone, stuff: ALP.hide })
   skin(s, 20, 3, (u, v) => ring(rings.length - 1 - Math.round(v * 3), u, v ? 0.86 : 1), { c: [0.09, 0.06, 0.045], stuff: ALP.hide, flip: true })
   lid(s, Array.from({ length: 12 }, (_, i) => ring(0, i / 12, 1)), [1, 0, 0], LEATHER, ALP.hide)
   // The sole.
-  const edge = (u: number, k: number): V3 => { const t = u * 2 * Math.PI, c = Math.cos(t), z = Math.sin(t), x = c > 0 ? c * 2.45 : c * 1.55; return [(x + 0.72) * 1 + (k - 1) * c * 0.1, 0, z * (0.98 - 0.16 * Math.exp(-((x + 0.1) ** 2)) - (c < -0.6 ? 0.08 : 0)) * k] }
+  const edge = (u: number, k: number): V3 => { const t = u * 2 * Math.PI, c = Math.cos(t), z = Math.sin(t), x = c > 0 ? c * 2.45 : c * 1.55; return [x + 0.72 + (k - 1) * c * 0.1, 0, z * (0.98 - 0.16 * Math.exp(-((x + 0.1) ** 2)) - (c < -0.6 ? 0.08 : 0)) * k] }
   skin(s, 26, 3, (u, v) => { const p = edge(u, v === 1 ? 0.94 : 1.06); return [p[0], v < 0.3 ? 0 : v < 0.9 ? 0.4 : 0.46, p[2]] }, { c: [0.13, 0.095, 0.07], stuff: ALP.hide, flip: true })
   // Laces: over and across, and an end that hangs down.
   for (let i = 0; i < 4; i++) { const y = 1.95 + i * 0.62, x = [0.86, 0.6, 0.46, 0.42][i]!; cord(s, flowing([[x - 0.35, y, -0.85], [x + 0.02, y + 0.12, 0], [x - 0.35, y + 0.28, 0.85]], 4), 0.07, [0.45, 0.36, 0.22], ALP.rope, 5) }
@@ -50,12 +49,12 @@ function boot(s: Sink, n: number): void {
 /** Where the washing was carried out in: wicker, and what did not fit on the line is still in it. Whoever goes off the end of the board above the bench comes down there. */
 export const BASKET = { x: -7.2, z: 52.7, r: 4.1, high: 4.6 } as const
 function basket(s: Sink): void {
-  const { r, high } = BASKET, N = 28, out = (y: number): number => r * (0.8 + 0.2 * (y / high) ** 0.7), withy: RGB = [0.46, 0.33, 0.17]
-  for (let i = 0; i < N; i++) { const a = (i / N) * 2 * Math.PI; cord(s, [0, 0.35, 0.7, 1].map((v): V3 => [Math.cos(a) * out(v * high), v * high, Math.sin(a) * out(v * high)]), 0.11, mul(withy, 0.75), ALP.bark, 5) }
+  const { r, high } = BASKET, N = 28, out = (y: number): number => r * (0.8 + 0.2 * (y / high) ** 0.7), withy: RGB = [0.56, 0.41, 0.22]
+  for (let i = 0; i < N; i++) { const a = (i / N) * 2 * Math.PI; cord(s, [0, 0.35, 0.7, 1].map((v): V3 => [Math.cos(a) * out(v * high), v * high, Math.sin(a) * out(v * high)]), 0.11, mul(withy, 0.75), ALP.straw, 5) }
   // In and out between those that stand.
-  for (let k = 0; k < 17; k++) { const y = 0.2 + (k * (high - 0.3)) / 16; cord(s, Array.from({ length: 57 }, (_, i): V3 => { const a = (i / 56) * 2 * Math.PI, w = out(y) + 0.13 * Math.cos((a * N) / 2 + k * Math.PI); return [Math.cos(a) * w, y + 0.03 * Math.sin(a * 3 + k), Math.sin(a) * w] }), 0.145, mul(withy, 0.85 + 0.3 * dice(k)), ALP.bark, 5) }
-  for (const k of [0, 1]) cord(s, Array.from({ length: 41 }, (_, i): V3 => { const a = (i / 40) * 2 * Math.PI, t = a * 9 + k * Math.PI; return [Math.cos(a) * (r + 0.12 * Math.cos(t)), high + 0.1 + 0.12 * Math.sin(t), Math.sin(a) * (r + 0.12 * Math.cos(t))] }), 0.2, mul(withy, 1.05), ALP.bark, 6)
-  for (const k of [-1, 1]) cord(s, Array.from({ length: 13 }, (_, i): V3 => { const a = (i / 12) * Math.PI; return [k * (r + 0.1), high - 0.4 + Math.sin(a) * 1.5, Math.cos(a) * 1.3] }), 0.24, withy, ALP.bark, 7)
+  for (let k = 0; k < 17; k++) { const y = 0.2 + (k * (high - 0.3)) / 16; cord(s, Array.from({ length: 57 }, (_, i): V3 => { const a = (i / 56) * 2 * Math.PI, w = out(y) + 0.13 * Math.cos((a * N) / 2 + k * Math.PI); return [Math.cos(a) * w, y + 0.03 * Math.sin(a * 3 + k), Math.sin(a) * w] }), 0.145, mul(withy, 0.85 + 0.3 * dice(k)), ALP.straw, 5) }
+  for (const k of [0, 1]) cord(s, Array.from({ length: 41 }, (_, i): V3 => { const a = (i / 40) * 2 * Math.PI, t = a * 9 + k * Math.PI; return [Math.cos(a) * (r + 0.12 * Math.cos(t)), high + 0.1 + 0.12 * Math.sin(t), Math.sin(a) * (r + 0.12 * Math.cos(t))] }), 0.2, mul(withy, 1.05), ALP.straw, 6)
+  for (const k of [-1, 1]) cord(s, Array.from({ length: 13 }, (_, i): V3 => { const a = (i / 12) * Math.PI; return [k * (r + 0.1), high - 0.4 + Math.sin(a) * 1.5, Math.cos(a) * 1.3] }), 0.24, withy, ALP.straw, 7)
 }
 /** What is in it: heaped higher than its rim, and soft. */
 const heap = (u: number, v: number): V3 => { const a = u * 2 * Math.PI, { r, high } = BASKET, k = v * (r - 0.25); return [Math.cos(a) * k, high - 0.5 + 1.5 * (1 - v * v) + (1 - v) * 0.35 * Math.sin(u * 13 + v * 5) + 0.32 * hills(Math.cos(a) * v * 3 + 5, Math.sin(a) * v * 3, 57) + 0.12 * Math.sin(Math.cos(a) * v * 11 + Math.sin(a) * v * 7), Math.sin(a) * k] }

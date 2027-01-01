@@ -29,7 +29,7 @@ function bridge(s: Sink, { a, b, half }: (typeof BRIDGES)[number], seed: number,
   for (let i = 1; i < posts.length; i++) beam(s, { a: add(posts[i - 1]!, go, -0.7), b: add(add(posts[i]!, go, 0.7), up, (dice(i + seed) - 0.5) * 0.3), w: 0.17, h: 0.24, c: aged(seed + i + 30), seed: seed + i + 30, cracks: 2 })
   // Stones on which its ends lie, and posts in the middle of the brook.
   for (const u of [0.5]) for (const k of [-1, 1]) { const o = add(add(mix3(a, b, u), up, sag(u) - 1.4), side, k * half * 0.62); beam(s, { a: [o[0] + side[0] * k * 0.5, land(o[0], o[2]) - 0.6, o[2] + side[2] * k * 0.5], b: o, w: 0.45, h: 0.45, c: mix3(aged(seed + k + 40), BLACK, 0.3), seed: seed + k + 40, up: go, cracks: 2, ends: null }) }
-  for (let i = 0; i < 12; i++) { const u = dice(i + seed), k = dice(i * 3 + seed) < 0.5 ? 1 : -1; moss(s, add(add(add(mix3(a, b, u), up, sag(u) - 0.45), side, k * (half + 0.1)), go, 0), unit(add(side.map((v) => v * k) as unknown as V3, up, 0.4)), 0.3 + 0.5 * dice(i + seed + 7), i) }
+  for (let i = 0; i < 16; i++) { const u = dice(i + seed), k = dice(i * 3 + seed) * 2 - 1; moss(s, add(add(mix3(a, b, u), up, sag(u) + 0.02), side, Math.sign(k) * half * (0.72 + 0.25 * Math.abs(k))), up, 0.25 + 0.4 * dice(i + seed + 7) ** 2, i) }
 }
 
 /** The trunk across the gorge: a young spruce that came down one winter, its bark half gone, moss where it is damp, stubs of its branches; it is thinner over there. */

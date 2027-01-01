@@ -11,21 +11,21 @@ import { roof } from './roof'
 import { gutter, run } from './run'
 import { walls } from './walls'
 import { ways } from './ways'
-import { flora, ground, up, wedge } from './wedge'
+import { flora, ground, into, up, wedge } from './wedge'
 
 // The hut: a mountain one lives in. plan.ts says how large everything is, timber.ts what it is made of; each of the others is a part of it.
 
 const N = Math.PI / 2, S = -Math.PI / 2, W = Math.PI
 export const hut: Place = {
   id: 'hut', file: 'hut', x: 0, z: -45, rx: 84, rz: 105,
-  land: ground.land, paint: ground.paint, roads: [up], flora,
+  land: ground.land, paint: ground.paint, roads: [up, into], flora,
   *build(site) {
     site.spot('gate', -1, -146, S)
-    site.spot('view', 0, -112, S)
+    site.spot('view', 0, WEDGE.head - 8, S)
     site.spot('head', 0, WEDGE.head - 16, S)
     site.spot('ridge', 0, -50, S, 90)
     site.spot('bell', 0, 16, S, TRUNK.y)
-    site.spot('pile', -43.9, 54, N)
+    site.spot('pile', -68, 47.7, 0)
     site.spot('east', 66, 6, W)
     site.spot('nest', -43.9, 1, N, LANES.nest)
     site.spot('balcony', -34, 52.6, 0, BALCONY.y)

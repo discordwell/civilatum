@@ -1,7 +1,7 @@
 import { hills, rise } from '../../../land/noise'
 import type { Place, Weather } from '../../../types'
 import { drift, high, mown, trodden } from '../../flora/sown'
-import { bench, BENCH } from './bench'
+import { bench } from './bench'
 import { swallows } from './birds'
 import { cans } from './cans'
 import { HIS, store } from './cheeses'
