@@ -1,30 +1,36 @@
 import { heightAt } from '../solid'
 import type { Eye, State, V3, World } from '../types'
+import { LEFT } from './compose'
 import type { Stand, Way } from './eye'
 import { topOfAll } from './frame'
 import type { Sight } from './sight'
 import { clamp, follows } from './tuning'
 
-// How the eye stands where the map says `level` (MapDef.level: the alp). On the island it is low and looks up at him. Here it is as high as his eyes, whatever the ground does, and looks down a little: so the horizon stays where it is,
-// two fifths from the top, his head stands on it, and one sees how far one can see ("the lens looks at the floor", an art director, 2027-01-01). And nothing stands between the two: it looks for a clear view of a box round him, and goes
+// How the eye stands where the map says `level` (MapDef.level: the alp). On the island it is low and looks up at him. Here it is a hand over his eyes and looks down a little: so the horizon is two fifths from the top, his head stands on it, and one sees how far
+// one can see ("the lens looks at the floor", an art director, 2027-01-01). Uphill and down it goes along with the land by a part of it, and where he stands in the picture stays the same (compose.ts). And nothing stands between the two: it looks for a clear view of a box round him, and goes
 // nearer, up or round him for it, whichever is least (`clears`). What is not solid, and what it cannot get round, the painter leaves out (draw/strip.ts).
 //
 // ride/eye.ts asks; nothing here is asked by the rules.
 
-/** Where it stands for each way he can be (STANDS in eye.ts, which is the island's). `up` is over his heart: his eyes are a metre over that. */
+/** Where it stands for each way he can be (STANDS in eye.ts, which is the island's). `up` is over his heart: his eyes are a metre over that, and it looks down at them by a little. `high`: so much of the picture he takes, from his helmet to the ground; how wide the lens is and how far it
+ * looks down comes out of that (compose.ts). */
 export const LEVEL: Record<'rolls' | Way, Required<Stand>> = {
-  rolls: { back: 8, up: 0.95, wide: 1.05, round: 0.1, over: 0, left: 0.24, leans: 0.33, tilt: 0.07, looks: 0.115 },
-  waits: { back: 7.8, up: 0.9, wide: 1, round: 0.22, over: 0, left: 0.24, leans: 0.33, tilt: 0.07, looks: 0.105 },
-  fast: { back: 8.3, up: 0.95, wide: 1.14, round: 0.12, over: 0, left: 0.22, leans: 0.33, tilt: 0.07, looks: 0.115 },
+  rolls: { back: 8, up: 1.25, wide: 1.05, round: 0.1, over: 0, left: LEFT, leans: 0.3, tilt: 0.05, high: 0.46 },
+  waits: { back: 7.8, up: 1.2, wide: 1, round: 0.22, over: 0, left: LEFT, leans: 0.3, tilt: 0.05, high: 0.48 },
+  fast: { back: 8.2, up: 1.25, wide: 1.14, round: 0.12, over: 0, left: LEFT, leans: 0.3, tilt: 0.05, high: 0.435 },
   /** Off the ground there is more over him. */
-  flies: { back: 8.2, up: 0.8, wide: 1.12, round: 0, over: 0, left: 0.16, leans: 0, tilt: 0, looks: 0.065 },
-  backs: { back: 8.2, up: 2.4, wide: 1.14, round: -0.1, over: 0, left: 0.1, leans: 0.33, tilt: 0.06, looks: 0.19 },
-  topples: { back: 5.3, up: 0.45, wide: 1.06, round: 0.38, over: 0, left: 0.24, leans: 0.33, tilt: 0.07, looks: 0.075 },
+  flies: { back: 8.2, up: 0.9, wide: 1.12, round: 0, over: 0, left: LEFT, leans: 0, tilt: 0, high: 0.43 },
+  backs: { back: 8.2, up: 1.9, wide: 1.14, round: -0.1, over: 0, left: LEFT, leans: 0.3, tilt: 0.05, high: 0.43 },
+  topples: { back: 5.6, up: 0.8, wide: 1.06, round: 0.38, over: 0, left: LEFT, leans: 0.3, tilt: 0.05, high: 0.54 },
 }
-/** Parts of the picture's height: he with his wheel, and nought over his head but what sits there. */
-export const LEVEL_FRAME = { least: 0.44, most: 0.51 } as const
-/** It looks down by so much, in radians: as a rule (Stand.looks), and at the most. */
-export const DOWN = { most: 0.244, /** Uphill the hill itself is the horizon, and it lies at least so far from the top of the picture: it looks down less for that, and a little up. */ sky: 0.36, up: -0.13 } as const
+/** It goes along with the slope by so much of it, up a hill and down one: uphill it is lower than he is, and there is the crest and the sky over it. */
+export const SLOPES = { up: 0.5, down: 0.2 } as const
+/** Over his heart it is no higher than his eyes and so much more for each metre it is away: from there it looks down by thirteen degrees. Only the ground may lift it farther. */
+export const HIGHEST = { eyes: 0.95, more: 0.13 } as const
+/** Nearer to him, for a clear view, he is larger for a while: by so much at most, or the lens would have to open as it comes. */
+export const CLOSER = 0.15
+/** Less of what moves him to and fro across the picture on the island (SWAYS, VIEW.turns in eye.ts). */
+export const QUIET = 0.3
 /** How steep up one looks at the land's own edge against the sky, in radians, from a point and one way: below nought where it falls away. What is nearer than he is does not count. */
 export function skyline(w: World, at: V3, yaw: number): number {
   let sum = 0
@@ -36,18 +42,16 @@ export function skyline(w: World, at: V3, yaw: number): number {
   }
   return sum / 3
 }
-/** So far down it may look for that, with a lens so wide. */
-export const keepsSky = (line: number, wide: number): number => Math.max(DOWN.up, Math.atan((1 - 2 * DOWN.sky) * Math.tan(wide / 2)) - line)
-/** With him it leans by no more than this: four degrees. */
-export const LEVEL_LEANS = 0.07
+/** With him it leans by no more than this: three degrees. */
+export const LEVEL_LEANS = 0.052
 /** And never turns faster than this, in radians a second: 110 degrees. */
 export const TURNS = 1.92
 
 /** Where it goes for a clear view: round him, in radians; up, in metres; and nearer, as a part of the way. */
 export interface Clearing { turn: number; rise: number; near: number }
-const ROUND = [0, 0.15, -0.15, 0.3, -0.3, 0.44, -0.44] as const, UP = [0, 0.8, 1.7] as const, NEAR = [1, 0.84, 0.7, 0.58] as const
+const ROUND = [0, 0.15, -0.15, 0.3, -0.3, 0.44, -0.44] as const, UP = [0, 0.8] as const, NEAR = [1, 0.84, 0.7, 0.58] as const
 /** What a whole one of each costs, and what is better than that. Half as near is worth it only when the others do not do. */
-const COSTS = { turn: 1.5, rise: 0.42, near: 2.2 } as const
+const COSTS = { turn: 1.5, rise: 0.5, near: 3.4 } as const
 const cost = ({ turn, rise, near }: Clearing): number => Math.abs(turn) * COSTS.turn + rise * COSTS.rise + (1 - near) * COSTS.near
 /** And under a roof, where all of that does not do, in a hen house, on a stair, right up to him. */
 const CLOSE: readonly Clearing[] = [0.44, 0.33].flatMap((near) => ROUND.map((turn) => ({ turn, rise: 0, near })))
@@ -116,25 +120,31 @@ export function hides(s: State, see: Sight, eye: V3, by: V3, enough = 1): number
   return hid / all
 }
 
-/** Across the picture beside him, in parts of the way to him, and over its middle: looks that should get farther than two thirds of the way. What stops more than one of eight of them fills the picture, and nobody looks at him any more. */
-const BESIDE = [-0.62, 0.3, 0.62, 0.92] as const, OVER = [0.36, 0.14, -0.1, -0.25] as const, FULL = { far: 0.78, lets: 0.13, counts: 0.6 } as const
+/** Across the picture beside him, in parts of the way to him, and over its middle: looks that should get farther than three quarters of the way. Of eighteen one may be stopped; what stops more of them is a post over a sixth of the picture, and nobody looks at him any more. */
+const BESIDE = [-0.62, -0.36, 0.3, 0.5, 0.7, 0.9] as const, OVER = [0.34, 0.06, -0.2] as const, FULL = { far: 0.78, lets: 0.06, counts: 0.6 } as const
+/** A post that goes by is there for a moment only, and after it comes the next one: it looks so many seconds on from where it is at home, and from anywhere else. */
+const PASSING = [0, 0.4, 0.8] as const, THEN = [0, 0.4] as const
+/** Something that stands there, and not the ground it stands on. */
+export type Stops = (a: V3, b: V3) => boolean
 /** How much of the picture from `eye` something before the lens fills, over what one lets pass: 0 is nothing. */
-function fills(s: State, see: Sight, eye: V3, by: V3): number {
-  const x = s.ride.at[0] + by[0] - eye[0], y = s.ride.at[1] + by[1] + 1.9 - eye[1], z = s.ride.at[2] + by[2] - eye[2]
+function fills(s: State, stops: Stops, eye: V3, by: V3): number {
+  const x = s.ride.at[0] + by[0] - eye[0], y = s.ride.at[1] + by[1] + 1.9 - eye[1], z = s.ride.at[2] + by[2] - eye[2], far = Math.hypot(x, z)
   let n = 0
-  for (const a of BESIDE) for (const b of OVER) if (see(eye, [eye[0] + (x - z * a) * FULL.far, eye[1] + (y + Math.hypot(x, z) * b) * FULL.far, eye[2] + (z + x * a) * FULL.far]) < 1) n++
+  for (const a of BESIDE) for (const b of OVER) if (stops(eye, [eye[0] + (x - z * a) * FULL.far, eye[1] + (y + far * b) * FULL.far, eye[2] + (z + x * a) * FULL.far])) n++
   return Math.max(0, n / (BESIDE.length * OVER.length) - FULL.lets) * FULL.counts
 }
 
 /**
  * A look for a clear view. `at` says where the eye would be for a way, so many seconds on, and `by` where he will be then. It stays where it is as long as it sees all of him there, and goes back when it would see him from where it likes to be for a while.
  */
-export function clears(c: Clear, s: State, see: Sight, at: (way: Clearing, t: number) => V3, by: (t: number) => V3, inside: (p: V3) => boolean, roof = false): void {
+export function clears(c: Clear, s: State, see: Sight, stops: Stops, at: (way: Clearing, t: number) => V3, by: (t: number) => V3, inside: (p: V3) => boolean, roof = false): void {
   const ways = roof ? INDOORS : OPEN
   const hid = (way: Clearing, times: readonly number[], enough = 1): number => {
     let most = inside(at(way, 0)) ? 1 : 0
     for (const t of times) { if (most >= enough) break; most = Math.max(most, hides(s, see, at(way, t), by(t), enough)) }
-    return most < enough ? Math.min(1, most + fills(s, see, at(way, 0), by(0))) : most
+    let full = 0
+    for (const t of way === FREE ? PASSING : THEN) { if (most + full >= enough) break; full = Math.max(full, fills(s, stops, at(way, t), by(t))) }
+    return Math.min(1, most + full)
   }
   const home = c.to === FREE
   if (!home && hid(FREE, HOME, 0.01) === 0) return void Object.assign(c, { to: FREE, hid: 0, next: 0, best: null })
