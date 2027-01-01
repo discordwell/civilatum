@@ -61,7 +61,20 @@ export const chased = (s: State): boolean => { const f = flockOf(s); return !!f?
 /** Metres between two points of the trail, and how many of them are kept. */
 const GAP = 0.7, KEPT = 150
 /** How far the beak of the first one is behind him when it begins, and later; so near she has him. The others come after her, to one side and to the other. Her beak is so far before her. */
-const FAR = 5, NEAR = 1.9, HAS = 0.6, BEAK = 3.4, BEHIND = [0, 4.6, 8.4] as const, ASIDE = [0, 1.5, -1.6] as const
+const FAR = 5, NEAR = 1.9, HAS = 0.6, BEAK = 3.4, BEHIND = [0, 6.8, 13.2] as const, ASIDE = [0, 1.9, -1.9] as const
+/** A hen is more than six metres from beak to tail and not three wide: so much room she leaves to whoever runs before her. */
+const LONG = 6.4, WIDE = 2.7
+/** Whoever of those with a better right is right before her; or right beside her, where she makes way for her. */
+function crowded(me: Flock, h: Hen): { before: boolean; push: readonly [x: number, z: number] } {
+  let before = false, x = 0, z = 0
+  for (const o of me.hens) {
+    if (o.rank >= h.rank) continue
+    const dx = o.x - h.x, dz = o.z - h.z, d = Math.hypot(dx, dz) || 0.01, ahead = dx * Math.cos(h.yaw) - dz * Math.sin(h.yaw), aside = Math.abs(dx * Math.sin(h.yaw) + dz * Math.cos(h.yaw))
+    if (ahead > 0 && ahead < LONG && aside < WIDE) before = true
+    if (d < 4.6) { x -= dx / d; z -= dz / d }
+  }
+  return { before, push: [x, z] }
+}
 /** They stand there for so long before they come: one sees that it was a mistake. */
 const STARTS = 0.55
 /** There is room for one in the hatch: so many ticks two of them are stuck in it. */
@@ -145,7 +158,8 @@ function after(me: Flock, s: State, w: World, r: Wheel): void {
     }
     if (h.does !== 'runs') continue
     const gap = me.long - h.at - BEHIND[i]! - BEAK, want = FAR + (NEAR - FAR) * clamp(t / 5), [least, most] = SPEED[h.level as 0 | 1 | 2], far = Math.hypot(...h.off)
-    h.v += (clamp(Math.abs(r.v) + (gap - want) * 1.1, least, most) - h.v) * 0.09
+    const { before, push } = crowded(me, h)
+    h.v += ((before ? 0 : clamp(Math.abs(r.v) + (gap - want) * 1.1, i ? 0 : least, most)) - h.v) * (before ? 0.2 : 0.09)
     // In the house nobody of them goes farther than the window.
     const { p, go } = onTrail(me, h.at), level = levelOf(p), stuck = i > 0 && me.jam > 0 && s.tick - me.jam < JAM, door = level > 0 && p[2] < SOUTH + 1.3 && p[2] > SOUTH - 1.5
     if (level === 2 && p[0] > EAST - 5.2 - i * 0.4) h.v = 0
@@ -157,7 +171,7 @@ function after(me: Flock, s: State, w: World, r: Wheel): void {
     // Beside the perch there is room on both sides, and on the ladder there is none.
     const k = Math.max(0, 1 - ((far > 5 ? 8 : 5) * DT) / Math.max(far, 0.01)), beside = stuck ? (i === 1 ? 1.45 : -1.45) : level === 2 && p[0] > PERCH[0][0] - 3 ? [-2.9, 2.9, -2.9][i]! : ASIDE[i]! * (level ? 0.3 : 1)
     h.side += clamp(beside - h.side, -7 * DT, 7 * DT)
-    h.off = [h.off[0] * k, h.off[1] * k]
+    h.off = !level && (push[0] || push[1]) ? [h.off[0] + push[0] * 6 * DT, h.off[1] + push[1] * 6 * DT] : [h.off[0] * k, h.off[1] * k]
     const [x, z] = [p[0] + h.off[0] - go[1] * h.side, p[2] + h.off[1] + go[0] * h.side], moved = Math.hypot(x - h.x, z - h.z)
     if (moved > 0.02 && !stuck) turns(h, Math.atan2(h.z - z, x - h.x), 7)
     ;[h.x, h.z, h.level] = [x, z, level]
