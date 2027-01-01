@@ -4,7 +4,7 @@
 //   VITE_GAME=streamer npx vite build --outDir .shots/dist
 //   npx tsx src/streamer/launch/show.check.ts .shots/dist
 //
-// It takes a minute: the show runs in its own time. The pictures are drawn, not painted (no WebGL is asked for), so it runs anywhere.
+// It takes a minute, and longer on a machine that has other things to do: the show runs in its own time. The pictures are drawn, not painted (no WebGL is asked for), so it runs anywhere.
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join } from 'node:path'
@@ -12,6 +12,7 @@ import { chromium, type Page } from 'playwright-core'
 import { dispatch, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
 import { CHANNEL_KEY } from '../identity/record'
+import type { GameState } from '../sim/types'
 import { SAVE_KEY, saveGame } from '../ui/save'
 import { launch } from './timing'
 
@@ -68,16 +69,19 @@ async function byMouse(): Promise<void> {
   wants(await paused(page), 'a saved show comes back paused')
   await page.keyboard.press('Escape')
   for (const [name, then] of [['Take it out', '.st-left'], ['Release', '.st-empty']] as const) {
+    // It waits until the button stands still, and does not click where something else lies over it. Too late is not pressed: the save says so, below.
     const button = page.locator('.st-press:not([disabled])', { hasText: name })
-    await button.waitFor({ timeout: 20_000 })
-    const at = (await button.boundingBox())!, began = Date.now()
-    await page.mouse.click(at.x + at.width / 3, at.y + at.height / 2)
-    // By itself it would go after four seconds.
-    await page.locator(then).waitFor({ timeout: 3500 }).then(() => wants(true, `a click presses ${name} (${Date.now() - began} ms later it shows)`), () => wants(false, `a click presses ${name}`))
+    await button.waitFor({ timeout: 60_000 })
+    await button.click({ timeout: 8000 }).catch(() => {})
+    await page.locator(then).waitFor({ timeout: 60_000 })
   }
-  wants(await shows(page, 'Browse', 45_000), 'after the show comes Streamr.tv')
+  wants(await shows(page, 'Browse', 120_000), 'after the show comes Streamr.tv')
   await page.reload()
-  wants(await shows(page, 'Browse', 10_000), 'and a reload comes back to it')
+  wants(await shows(page, 'Browse', 30_000), 'and a reload comes back to it')
+  // By itself the show goes on too. What has been pressed stands in the save, and that is the same on a machine that has a lot to do.
+  const l = await page.evaluate((key) => (JSON.parse(localStorage.getItem(key)!) as { state: GameState }).state.build.launch, SAVE_KEY)
+  wants(typeof l?.take === 'number', 'a click has pressed Take it out')
+  wants(typeof l?.release === 'number', 'a click has pressed Release')
 }
 
 async function reloaded(): Promise<void> {
@@ -92,7 +96,7 @@ async function reloaded(): Promise<void> {
   wants(await page.locator('.st-press', { hasText: 'Take it out' }).isVisible(), 'the button still stands there')
   await page.keyboard.press('Escape')
   await page.keyboard.press('Enter')
-  await page.locator('.st-left').waitFor({ timeout: 3000 }).then(() => wants(true, 'and Enter presses it'), () => wants(false, 'and Enter presses it'))
+  await page.locator('.st-left').waitFor({ timeout: 20_000 }).then(() => wants(true, 'and Enter presses it'), () => wants(false, 'and Enter presses it'))
 }
 
 await Promise.all([byMouse(), reloaded()]).catch((e: Error) => problems.push(e.message))

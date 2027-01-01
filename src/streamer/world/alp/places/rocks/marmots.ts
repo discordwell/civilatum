@@ -49,19 +49,19 @@ const heap = (site: Site, { x, z, yaw, r, high, hole, seed }: Heap): void => {
 /** For how each of them holds himself, from picture to picture. */
 const KIN = HOMES.map(() => ({}))
 /** How far each is out of its hole, 0 to 1, and where it wants to be; how long until it moves; the tick of the last whistle; how long he has been waiting, and who looks at his back. */
-interface Me { up: number[]; to: number[]; wait: number[]; sang: number; calm: number; behind: number; fled: number }
+export interface MarmotsMe { up: number[]; to: number[]; wait: number[]; sang: number; calm: number; behind: number; fled: number }
 export function marmots(site: Site): void {
   HOMES.forEach(([x, z, size], i) => heap(site, { x, z, yaw: -1.5 + 0.5 * Math.sin(i * 2.3), r: 3.7 * size, high: 0.85, hole: 1.7 * size, seed: i + 1 }))
   heap(site, { x: MOUND.x, z: MOUND.z, yaw: 0, r: 5.6, high: 1.9, hole: 0, seed: 21 })
   const ground = HOMES.map(([x, z]) => site.land(x, z)), mid: V3 = [105, ground[3]!, -260], leaps = RUNS.near(MOUND.x, MOUND.z).s, passes = HOMES.map(([x, z]) => RUNS.near(x, z).s)
   /** How long a row of them takes to go: ticks from one to the next. */
   const PLOP = 6
-  const flees = (me: Me, s: State, order: (i: number) => number, each = PLOP): void => {
+  const flees = (me: MarmotsMe, s: State, order: (i: number) => number, each = PLOP): void => {
     const turns = HOMES.map((_, i) => i).sort((a, b) => order(a) - order(b))
     turns.forEach((i, k) => { if (me.to[i]) { me.to[i] = 0; me.wait[i] = 8 + k * each } })
     me.fled = s.tick
   }
-  site.actor<Me>({
+  site.actor<MarmotsMe>({
     id: 'rocks.marmots', at: mid, wakes: 260, seen: 320,
     begin: () => ({ up: HOMES.map((_, i) => (i < 5 ? 1 : 0)), to: HOMES.map((_, i) => (i < 5 ? 1 : 0)), wait: HOMES.map(() => 0), sang: -9999, calm: 0, behind: -1, fled: -9999 }),
     step(me, s) {
@@ -79,7 +79,8 @@ export function marmots(site: Site): void {
         me.behind = -1
         me.calm = 0
       } else if (me.to.some(Boolean) && me.behind < 0) {
-        if (far < (brought(s, 'marmot') ? 17 : 40)) {
+        // Near enough that he sees the row of them, and one can count how they go.
+        if (Math.min(...HOMES.map((_, i) => (me.up[i]! > 0.5 ? from(i) : 99))) < (brought(s, 'marmot') ? 9 : 17)) {
           me.sang = s.tick
           say(s, 'marmot-whistles', 3, [HOMES[0]![0], ground[0]! + 7, HOMES[0]![1]], 0.9, 'marmot')
           flees(me, s, from)

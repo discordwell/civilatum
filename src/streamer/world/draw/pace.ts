@@ -51,9 +51,9 @@ function remember(level: number) {
  * right after the first one, and was not faster for it (2027-01-01). There the page keeps the number it begins with, and what is too much is taken from the points instead. The next visit begins with what this one has found.
  */
 export function easing(firm = false) {
-  // &quality=0 to 3 holds it there, for whoever measures.
-  const held = /[?&]quality=([0-3])/.exec(location.search)?.[1]
-  let level = held ? Number(held) : remembered(), last = 0, rest = 0, before = 0, from = 0, seen = 0, began = 0, pictures = 0, row = 0, news = 0
+  // &quality=0 to 3 holds it there, for whoever measures; and who wants another one on the same page writes it into the address (scripts/lean.mjs).
+  const held = (): string | undefined => /[?&]quality=([0-3])/.exec(location.search)?.[1]
+  let level = Number(held() ?? remembered()), last = 0, rest = 0, before = 0, from = 0, seen = 0, began = 0, pictures = 0, row = 0, news = 0
   let gaps: number[] = []
   /** When a better one is tried, how long it waits for that, and whether it is being tried now. */
   let up = Infinity, wait = TRY.first, tries = false
@@ -68,9 +68,9 @@ export function easing(firm = false) {
     now(time: number) {
       // He has asked for it, and waits.
       if (wishes.picture !== 'auto') return STEPS[(level = wishes.picture === 'better' ? 0 : LAST)]!
-      const gap = time - last
+      const gap = time - last, asked = held()
       last = time
-      if (held) return steps[level]!
+      if (asked) return steps[(level = Number(asked))]!
       // A page that is driven by a script is not looked at.
       if ('__play' in window) return steps[level]!
       if (news > 0) {

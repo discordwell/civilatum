@@ -7,6 +7,7 @@
 // From a script, much faster than real time: world.run(ticks, 'wd' or 'bot'), world.look('plate'), world.look(3) the eye one plays with but three times as near to him, world.goto('coast'), world.state(), world.cost(), world.map().
 import { Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { buildWorld } from './land/build'
+import { rest } from './land/rest'
 import { cursorOf, hunt, tries } from './isle/cursor'
 import { HANDS, rides, type Skill } from './isle/cursor/riders'
 import { send } from './isle/first'
@@ -69,7 +70,7 @@ function useWorld(map: MapDef): { world: World | null; built: { all: number; lon
       const b = built.current
       Object.assign(b, { all: b.all + took, longest: Math.max(b.longest, took), slices: b.slices + 1 })
       if (slice.done) setWorld(slice.value)
-      else setTimeout(go)
+      else void rest().then(go)
     }
     go()
     return () => { gone = true }
@@ -203,6 +204,8 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       /** Every program of the painter's, made at once: what the card has against any of them. */
       programs: () => lever.current!.tries(),
       signs: () => lever.current!.signs(),
+      /** The hands beside the page, with the Rust in them (rust/crew.ts): `(await world.crew()).tell('holds', null)`. */
+      crew: async () => (await import('./rust/crew')).crew(),
       /** With nothing written on it, or with everything again. */
       blank: (on = true) => { CHECKED.blank = on },
       /** Another light than the one that is here: `world.light({ fine: true, weather: { sun: [0, 1, 0] } })`. */

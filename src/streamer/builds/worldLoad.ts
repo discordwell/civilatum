@@ -33,7 +33,10 @@ export async function load(build: BuildId, level = 0, rest?: () => Promise<void>
   }
   const mine = built
   try {
-    const g: Loaded = { game, w: await mine.world, create, step }
+    const w = await mine.world
+    // Whoever asks for it once more gets the same one: by that it is known (launch/ready.ts).
+    if (ready?.build === build && ready.g.w === w) return ready.g
+    const g: Loaded = { game, w, create, step }
     if (built === mine) ready = { build, g }
     return g
   } catch (e) {

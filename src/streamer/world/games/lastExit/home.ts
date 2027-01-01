@@ -230,7 +230,7 @@ export const back: Place = {
       }
     }, { solid: true, floor: 'metal', seen: 400 })
     const f = turned(BACK.beside(EDGE - long * 0.42, 0, high * 0.45), BACK.at(EDGE).yaw, 0, 0.42)
-    site.draw((s) => write(s, at(f, [0, 0.12, 0], -tau / 4, -tau / 4, 0), 'EXIT', { high: 2.6, wide: 8, colour: hex(0xfff5d7), seed: 8 }), { seen: 300 })
+    site.draw((s) => { write(s, at(f, [0, 0.12, 0], -tau / 4, -tau / 4, 0), 'EXIT', { high: 2.6, wide: 8, colour: hex(0xfff5d7), seed: 8 }) }, { seen: 300 })
     // On the lawn, for whoever comes to stay.
     const k = lawn(9.5, 5.6, 0.5)
     site.draw((s) => {

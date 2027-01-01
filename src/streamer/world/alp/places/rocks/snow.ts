@@ -15,7 +15,7 @@ const melting = ([r, g, b]: RGB, gone: number): RGB => [r, g, b - 0.36 * gone]
 
 /** The roof cut across: metres to the right of the path's middle (to the south, where it is open), and over it; and how deep the ice is one looks into there. From the foot of its back wall up, out to its edge, round that and back over the top. */
 const CUT: readonly (readonly [aside: number, high: number, deep: number])[] = [
-  [-5.6, -1, 0.5], [-6.3, 0.6, 0.75], [-6.7, 2.6, 0.95], [-6.2, 4.9, 1], [-4.6, 6.9, 1], [-2, 8, 0.92], [1, 8.1, 0.8], [3.6, 7.5, 0.6], [5.3, 6.9, 0.42], [6.1, 6.7, 0.28], [6.7, 7.2, 0.16], [6.75, 8.2, 0.08], [6.1, 9.2, 0.03], [4.8, 9.85, 0], [3, 10.1, 0], [0.8, 10.2, 0], [-1.7, 10.2, 0],
+  [-7.2, -1, 0.5], [-7.9, 0.6, 0.75], [-8.3, 2.6, 0.95], [-7.7, 4.9, 1], [-5.8, 6.9, 1], [-2.6, 8, 0.92], [1, 8.1, 0.8], [3.6, 7.5, 0.6], [5.3, 6.9, 0.42], [6.1, 6.7, 0.28], [6.7, 7.2, 0.16], [6.75, 8.2, 0.08], [6.1, 9.2, 0.03], [4.8, 9.85, 0], [3, 10.1, 0], [0.8, 10.2, 0], [-1.7, 10.2, 0],
 ]
 /** From this point of it on it is the top, and lies on the drift. */
 const TOP = CUT.length - 3.4
@@ -66,7 +66,7 @@ export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[
       const [x, z] = [x0 + (i - 1) * D, z0 + (j - 1) * D], h = top(x, z), k = j * W + i
       lies[k] = h - ground(x, z)
       points.push([x, h, z])
-      if (lies[k]! > -0.3) some = true
+      if (lies[k]! > 0) some = true
       if (!byPath) continue
       // Over the path the roof goes on where this ends (1), and before and behind it the path is free (2).
       const p = PATH.near(x, z)
@@ -79,12 +79,12 @@ export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[
     for (const thin of [false, true]) site.draw((s) => skin(s, points, W, (_p, n, i, j) => {
       const high = lies[j * W + i]!, steep = 1 - rise(0.35, 0.8, n[1])
       return melting(tinted(clamp(0.4 * steep), 1 - 0.12 * (1 - rise(0.1, 1.4, high))), 1 - rise(0, 0.5, high))
-    }, ALP.snow, { turn: true, cols: [1, N + 1], rows: [1, N + 1], keep: (i, j) => { const q = four(i, j); return thin === q.every((k) => lies[k]! < 0.42) && shut[q[0]!] !== 1 && q.some((k) => lies[k]! > -0.3) && !q.some((k) => shut[k] === 2) } }), { seen: 900, flat: thin })
+    }, ALP.snow, { turn: true, cols: [1, N + 1], rows: [1, N + 1], keep: (i, j) => { const q = four(i, j); return thin === q.every((k) => lies[k]! < 0.42) && shut[q[0]!] !== 1 && q.some((k) => lies[k]! > -0.1) && !q.some((k) => shut[k] === 2) } }), { seen: 900, flat: thin })
     // What one stands on is as coarse as a wheel is wide.
     const coarse: number[] = []
     for (let j = 1; j <= N + 1; j += 2) for (let i = 1; i <= N + 1; i += 2) coarse.push(j * W + i)
     const C = N / 2 + 1
-    site.draw((s) => skin(s, coarse.map((k) => points[k]!), C, WHITE, ALP.snow, { turn: true, keep: (i, j) => { const q = [j * C + i, j * C + i + 1, (j + 1) * C + i, (j + 1) * C + i + 1].map((k) => coarse[k]!); return q.some((k) => lies[k]! > -0.3) && !q.some((k) => shut[k] === 2) } }), { solid: 'only', floor: 'snow' })
+    site.draw((s) => skin(s, coarse.map((k) => points[k]!), C, WHITE, ALP.snow, { turn: true, keep: (i, j) => { const q = [j * C + i, j * C + i + 1, (j + 1) * C + i, (j + 1) * C + i + 1].map((k) => coarse[k]!); return q.some((k) => lies[k]! > 0) && !q.some((k) => shut[k] === 2) } }), { solid: 'only', floor: 'snow' })
     yield
   }
   // The roof.
@@ -114,15 +114,18 @@ export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[
     skin(s, points, half + 1, (_p, _n, a, b) => tinted(deep[b * (half + 1) + a]!), ALP.snow, { turn })
   }, { seen: 900 })
   // And from its back wall on into the drift, hollowed by the warm air as all of it is: flat it was a pane with an edge.
-  for (const [at_, turn] of [[ROOF.from - 0.15, false], [ROOF.to + 0.15, true]] as const) site.draw((s) => {
-    const o = PATH.at(at_), base = ground(o.x, o.z), points: V3[] = [], [U, V] = [30, 26], out = turn ? 1 : -1
-    for (let j = 0; j <= U; j++) for (let i = 0; i <= V; i++) {
-      const [u, v] = [j / U, i / V], aside = mix(mix(-4.7, 0.4, u), -15, v), x = o.x - o.way[1] * aside, z = o.z + o.way[0] * aside, loose = rise(0, 0.12, v) * rise(0, 0.1, u) * rise(0, 0.1, 1 - u)
+  for (const [at_, turn] of [[ROOF.from - 0.15, false], [ROOF.to + 0.15, true]] as const) {
+    const o = PATH.at(at_), base = ground(o.x, o.z), out = turn ? 1 : -1
+    /** In so many pieces up and along. */
+    const wall = (up: number, along_: number): V3[] => Array.from({ length: (up + 1) * (along_ + 1) }, (_, k) => {
+      const [u, v] = [Math.floor(k / (along_ + 1)) / up, (k % (along_ + 1)) / along_], aside = mix(mix(-6.3, 0.4, u), -15, v), x = o.x - o.way[1] * aside, z = o.z + o.way[0] * aside, loose = rise(0, 0.12, v) * rise(0, 0.1, u) * rise(0, 0.1, 1 - u)
       const b = 0.5 * hills(v * 5 + u, u * 4, 29) * (1 - v) + out * loose * (1.1 * hills(v * 2.6 + 3, u * 2.1, 37) + 1.3 * (licked(v * 7.5, u * 6.5) - 0.45))
-      points.push([x + o.way[0] * b, mix(Math.min(base, ground(x, z)) - 1, Math.max(top(x, z), v < 0.3 ? base + 9.8 : -99) + 0.02, u), z + o.way[1] * b])
-    }
-    skin(s, points, V + 1, (_p, _n, i, j) => tinted(clamp(0.55 * (1 - (i * 12) / V / 9) * (1 - 0.7 * (j / U)))), ALP.snow, { turn })
-  }, { seen: 900 })
+      return [x + o.way[0] * b, mix(Math.min(base, ground(x, z)) - 1, Math.max(top(x, z), v < 0.3 ? base + 9.8 : -99) + 0.02, u), z + o.way[1] * b]
+    })
+    const fine = wall(30, 26), plain = wall(14, 12)
+    site.draw((s) => skin(s, fine, 27, (_p, _n, i, j) => tinted(clamp(0.55 * (1 - (i * 12) / 26 / 9) * (1 - (0.7 * j) / 30))), ALP.snow, { turn }), { seen: 900 })
+    for (const side of [turn, !turn]) site.draw((s) => skin(s, plain, 13, WHITE, ALP.snow, { turn: side }), { solid: 'only', floor: 'snow' })
+  }
   site.draw((s) => skin(s, rows.filter((_, j) => j % 3 === 0 || j === K).flatMap((r) => r.filter((_, i) => i % 7 === 0).map((q) => q.p)), S / 7 + 1, WHITE, ALP.snow, { turn: true }), { solid: 'only', floor: 'snow', airy: true })
   yield
   // Icicles hang in families: where the water runs to there is one, and round it smaller ones.

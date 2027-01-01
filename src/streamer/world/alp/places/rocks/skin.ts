@@ -4,14 +4,16 @@ import { add, cross, dot, mul, sub, unit, type RGB, type Sink, type V3 } from '.
 
 /** A number from 0 to 1 that changes softly from place to place, in all three directions. */
 export function lump(x: number, y: number, z: number, seed = 0): number {
-  const [i, j, k] = [Math.floor(x), Math.floor(y), Math.floor(z)], soft = (t: number): number => t * t * (3 - 2 * t), [u, v, w] = [soft(x - i), soft(y - j), soft(z - k)]
-  const at = (a: number, b: number, c: number): number => {
-    let h = Math.imul(i + a, 374761393) ^ Math.imul(j + b, 668265263) ^ Math.imul(k + c, 1274126177) ^ Math.imul(seed + 11, 974711)
-    h = Math.imul(h ^ (h >>> 13), 1103515245)
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296
-  }
-  const line = (b: number, c: number): number => at(0, b, c) * (1 - u) + at(1, b, c) * u
-  return (line(0, 0) * (1 - v) + line(1, 0) * v) * (1 - w) + (line(0, 1) * (1 - v) + line(1, 1) * v) * w
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), u = soft(x - i), v = soft(y - j), w = soft(z - k)
+  const a = Math.imul(i, 374761393), b = Math.imul(i + 1, 374761393), c = Math.imul(j, 668265263), d = Math.imul(j + 1, 668265263), e = Math.imul(k, 1274126177) ^ Math.imul(seed + 11, 974711), f = Math.imul(k + 1, 1274126177) ^ Math.imul(seed + 11, 974711)
+  const p = stirred(a ^ c ^ e) * (1 - u) + stirred(b ^ c ^ e) * u, q = stirred(a ^ d ^ e) * (1 - u) + stirred(b ^ d ^ e) * u
+  const r = stirred(a ^ c ^ f) * (1 - u) + stirred(b ^ c ^ f) * u, t = stirred(a ^ d ^ f) * (1 - u) + stirred(b ^ d ^ f) * u
+  return (p * (1 - v) + q * v) * (1 - w) + (r * (1 - v) + t * v) * w
+}
+const soft = (t: number): number => t * t * (3 - 2 * t)
+function stirred(n: number): number {
+  const h = Math.imul(n ^ (n >>> 13), 1103515245)
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
 }
 /** The same in three sizes, from -1 to 1. */
 export const lumps = (p: V3, size: number, seed = 0): number => {

@@ -13,7 +13,7 @@ export function skin(s: Sink, { cols, rows, round = false, at, paint, stuff, fli
     c.push(typeof paint === 'function' ? paint(i / cols, v, p[j * wide + i]!, m) : paint)
   }
   s.room(cols * (rows.length - 1) * 6)
-  const put = (k: number): void => s.corner(...p[k]!, ...n[k]!, c[k]!, stuff)
+  const put = (k: number): void => { const at = p[k]!, out = n[k]!; s.corner(at[0], at[1], at[2], out[0], out[1], out[2], c[k]!, stuff) }
   for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < cols; i++) {
     const a = j * wide + i
     for (const k of [a, a + 1, a + wide + 1, a, a + wide + 1, a + wide]) put(k)

@@ -8,23 +8,31 @@ export interface Track { long: number; near(x: number, z: number): { s: number; 
 export function track(points: readonly (readonly [number, number])[]): Track {
   const far = [0]
   for (let i = 1; i < points.length; i++) far.push(far[i - 1]! + Math.hypot(points[i]![0] - points[i - 1]![0], points[i]![1] - points[i - 1]![1]))
-  const long = far.at(-1)!, all = points.slice(1).map((_, i) => i + 1)
+  const long = far.at(-1)!, all = points.slice(1).map((_, i) => i + 1), none: readonly number[] = []
+  /** How long each piece is. */
+  const longs = points.map((b, i) => { const a = points[i - 1]; return a ? Math.hypot(b[0] - a[0], b[1] - a[1]) || 1 : 0 })
   // Of a long line only the pieces round there: whoever is farther than 20 m from all of them is told that, and nothing else.
   const cells = new Map<number, number[]>(), cell = (v: number): number => Math.floor(v / 8) + 500
   if (all.length > 24) for (const i of all) {
     const [a, b] = [points[i - 1]!, points[i]!]
     for (let p = cell(Math.min(a[0], b[0]) - 20); p <= cell(Math.max(a[0], b[0]) + 20); p++) for (let q = cell(Math.min(a[1], b[1]) - 20); q <= cell(Math.max(a[1], b[1]) + 20); q++) { const k = p * 1000 + q, had = cells.get(k); if (had) had.push(i); else cells.set(k, [i]) }
   }
-  const few = cells.size ? (x: number, z: number): readonly number[] => cells.get(cell(x) * 1000 + cell(z)) ?? [] : null
+  const few = cells.size ? (x: number, z: number): readonly number[] => cells.get(cell(x) * 1000 + cell(z)) ?? none : null
   return {
     long,
     /** `aside`: metres to the right of whoever goes along it. */
     near(x, z) {
-      let out = { s: 0, aside: 0, d: Infinity }
+      const out = { s: 0, aside: 0, d: Infinity }
       for (const i of few ? few(x, z) : all) {
-        const [a, b] = [points[i - 1]!, points[i]!], [dx, dz] = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(dx, dz) || 1
-        const u = ((x - a[0]) * dx + (z - a[1]) * dz) / (l * l), t = i === 1 ? Math.min(u, 1) : i === points.length - 1 ? Math.max(u, 0) : clamp(u), [ox, oz] = [x - a[0] - dx * t, z - a[1] - dz * t], d = Math.hypot(ox, oz)
-        if (d < out.d) out = { s: far[i - 1]! + t * l, aside: ((z - a[1]) * dx - (x - a[0]) * dz) / l, d }
+        const a = points[i - 1]!, b = points[i]!, dx = b[0] - a[0], dz = b[1] - a[1], l = longs[i]!
+        const u = ((x - a[0]) * dx + (z - a[1]) * dz) / (l * l), t = i === 1 ? Math.min(u, 1) : i === points.length - 1 ? Math.max(u, 0) : clamp(u), ox = x - a[0] - dx * t, oz = z - a[1] - dz * t
+        // The slow root only for who may be nearer.
+        if (ox * ox + oz * oz > out.d * out.d * 1.000001) continue
+        const d = Math.hypot(ox, oz)
+        if (d >= out.d) continue
+        out.s = far[i - 1]! + t * l
+        out.aside = ((z - a[1]) * dx - (x - a[0]) * dz) / l
+        out.d = d
       }
       return out
     },
@@ -77,7 +85,7 @@ export function snowOver(ground: Ground): Ground {
   const near = (x: number, z: number): boolean => (x > 92 && x < 250 && z < -262 && (x < 214 || z < -324)) || LEFT.some(([a, b]) => Math.abs(x - a) < 13 && Math.abs(z - b) < 13)
   return (x, z) => {
     const g = ground(x, z)
-    if (!near(x, z)) return g - 0.6
+    if (!near(x, z)) return g - 0.14
     const p = PATH.near(x, z), up = -p.aside, roof = rise(ROOF.from - 3, ROOF.from + 0.5, p.s) * (1 - rise(ROOF.to - 0.5, ROOF.to + 3, p.s))
     // The drift behind the wall: how far inside of its edge one is, and how thick it is there.
     const inside = Math.min(x - WEST + 3 * hills(z / 7, 3, 4), EAST - x + 3 * hills(z / 9, 5, 5) - rise(-346, -330, z) * 6, up - mix(6.4 + 1.5 * hills(x / 8, 2, 6), -9, roof))
@@ -102,10 +110,11 @@ export function snowOver(ground: Ground): Ground {
     if (x > 196 && z < -326) {
       const d = DRIFT.near(x, z), from = DRIFT.at(0), lies = mix(ground(from.x, from.z) + 0.12, high, clamp(d.s / DRIFT.long))
       // To the left of whoever comes up it falls away, to his right it leans against the wall.
-      y = Math.max(y, mix(g - 0.3, lies, (d.aside < 0 ? 1 - rise(3.6, 13, -d.aside) : 1 - rise(9, 14, d.aside) * 0.2) * rise(-3, 1.5, d.s) * (1 - rise(DRIFT.long, DRIFT.long + 6, d.s))))
+      y = Math.max(y, mix(g - 0.3, lies, (d.aside < 0 ? 1 - rise(3.6, 21, -d.aside) : 1 - rise(9, 14, d.aside) * 0.2) * rise(-3, 1.5, d.s) * (1 - rise(DRIFT.long, DRIFT.long + 6, d.s))))
     }
     const thick = y - g
-    if (thick < 0.02) return g - 0.6
+    // (Under the turf it goes on a little: else its hem runs in teeth from point to point.)
+    if (thick < 0.02) return g - 0.14
     // It melts from its edge in: over the last wheel's width it gets thin, in bays, and the last of it is a skin one sees the ground through.
     const lies = mix((thick * thick) / 0.9, thick, rise(0.3, 1.4, thick)) + 0.07 * hills(x / 1.7, z / 1.5, 13) * rise(0.05, 0.3, thick) * (1 - rise(0.5, 1.1, thick)) - 0.05
     // Long waves from the wind, and hardly anything that is smaller: what the sun has dished is the painter's (draw/alp/high.ts), for as shapes of a metre or two they were the folds of a sheet.
