@@ -111,10 +111,10 @@ export function groves(gl: GL, w: World) {
     if (o + SPRIG > p.list.length) { const more = new Float32Array(p.list.length * 2); more.set(p.list); p.list = more }
     for (let m = 0; m < SPRIG; m++) p.list[o + m] = from[q + m]!
   }
-  let seen: { at: readonly number[]; ahead: readonly number[]; wide: number; level: number } | null = null
+  let seen: { at: readonly number[]; ahead: readonly number[]; wide: number; level: number; blurs?: number } | null = null
   const gather = ({ floor, standing }: Grove, { at, ahead, wide, high }: View, level: number, much: Much): void => {
-    if (seen && seen.level === level && seen.wide === wide && Math.hypot(at[0] - seen.at[0]!, at[1] - seen.at[1]!, at[2] - seen.at[2]!) < AGAIN.goes && Math.hypot(...ahead.map((v, i) => v - seen!.ahead[i]!)) < AGAIN.turns) return
-    seen = { at: [...at], ahead: [...ahead], wide, level }
+    if (seen && seen.level === level && seen.wide === wide && seen.blurs === much.blurs && Math.hypot(at[0] - seen.at[0]!, at[1] - seen.at[1]!, at[2] - seen.at[2]!) < AGAIN.goes && Math.hypot(...ahead.map((v, i) => v - seen!.ahead[i]!)) < AGAIN.turns) return
+    seen = { at: [...at], ahead: [...ahead], wide, level, blurs: much.blurs }
     for (const p of picked) p.n = 0
     const { near: nearer, small } = LESS[level as 0]!, open = Math.min(1.5, Math.atan(Math.hypot(wide, high)) + AGAIN.turns), [c, s] = [Math.cos(open), Math.sin(open)]
     /** Outside of the cone of what one sees, by more than so many metres. */
