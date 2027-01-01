@@ -232,11 +232,11 @@ export function play(site: Site): void {
   // The furrow leads whoever does not steer, from the gate to the mouth of the can and out at the other end.
   site.way({ id: 'garden.furrow', pull: 6.5, points: [...RUN.map(([s, t]) => put(s, t, 0.05)), inCan(0.5, 0.3 - CAN.r), inCan(CAN.long, 0.3 - CAN.r), inCan(CAN.long + 5, -CAN.r)] })
   const top = him(0, CROW.brim + 4.3)
-  // On a nail that somebody has driven in and bent, with a strap.
+  // On a nail that somebody has driven in and bent, with a strap; on the sunny side of the stake, for on the other one it hung between him and the eye.
   site.draw((sink) => {
-    const q = (back: number, up: number): V3 => { const d = dir(-back, 0, 0); return [top[0] + d[0], top[1] + up, top[2] + d[2]] }
+    const q = (back: number, up: number): V3 => { const d = dir(back, 0, 0); return [top[0] + d[0], top[1] + up, top[2] + d[2]] }
     stalk(sink, [q(-0.25, 0.06), q(0.5, 0.1), q(0.98, 0.16), q(1.1, 0.42)], () => 0.085, [0.3, 0.2, 0.15], { round: 8, bits: 3, kind: 'tin', blunt: true })
     for (const k of [1, -1]) stalk(sink, [0, 1, 2, 3, 4].map((i) => { const p = q(0.9, -0.34 + 0.62 * Math.sin((i / 4) * Math.PI)), d = dir(0, 0, k * 0.2 * Math.cos((i / 4) * Math.PI)); return [p[0] + d[0], p[1], p[2] + d[2]] as V3 }), () => 0.07, [0.34, 0.2, 0.12], { round: 6, bits: 2, kind: 'husk' })
   }, { seen: 260 })
-  bell(site, { id: 'garden', at: [top[0] - dir(0.9, 0, 0)[0], top[1], top[2] - dir(0.9, 0, 0)[2]], note: 2 })
+  bell(site, { id: 'garden', at: [top[0] + dir(0.9, 0, 0)[0], top[1], top[2] + dir(0.9, 0, 0)[2]], note: 2 })
 }
