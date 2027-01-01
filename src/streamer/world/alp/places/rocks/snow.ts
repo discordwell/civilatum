@@ -77,8 +77,8 @@ function evenly(line: readonly { p: V3; deep: number }[], n: number): { p: V3; d
     return { p: [mix(a.p[0], b.p[0], t), mix(a.p[1], b.p[1], t), mix(a.p[2], b.p[2], t)], deep: mix(a.deep, b.deep, t) }
   })
 }
-/** A piece of the drift, as far as it is `there`, cut off along that line; and along the line its lip: round, hollow underneath, wet. */
-function drift(s: Sink, points: readonly V3[], lies: Float32Array, there: Float32Array, W: number, ground: Ground): void {
+/** A piece of the drift, as far as it is `there`, cut off along that line; or what is along the line, for who is near: its lip, round, hollow underneath, wet, and the lumps before it. */
+function drift(s: Sink, part: 'top' | 'lip', points: readonly V3[], lies: Float32Array, there: Float32Array, W: number, ground: Ground): void {
   interface At { p: V3; n: V3; out: readonly [number, number]; high: number; there: number }
   const known = new Map<number, At>()
   const node = (k: number): At => {
@@ -94,30 +94,34 @@ function drift(s: Sink, points: readonly V3[], lies: Float32Array, there: Float3
   // (Towards its edge it is greyer: wet, and thin enough for the earth to be seen in it.)
   const paint = (q: At): RGB => tinted(0, 1 - 0.14 * (1 - rise(0.3, 1.5, q.high)))
   /** From its upper edge out, round and in under it: how far out, how deep down (in parts of how thick it is), which way it looks, and how far one looks into it. */
-  const ROUND: readonly (readonly [out: number, down: number, along: number, up: number, deep: number])[] = [[0, 0, 0.35, 0.94, 0.02], [0.1, 0.1, 0.75, 0.66, 0.08], [0.17, 0.34, 1, 0, 0.17], [0.1, 0.6, 0.6, -0.8, 0.24], [-0.16, 0.7, 0, -1, 0.3], [-0.6, 0.78, 0.3, -0.95, 0.3], [-0.85, 1.25, 1, 0, 0.3]]
+  const ROUND: readonly (readonly [out: number, down: number, along: number, up: number, deep: number])[] = [[0, 0, 0.35, 0.94, 0.02], [0.1, 0.1, 0.75, 0.66, 0.08], [0.17, 0.34, 1, 0, 0.17], [0.1, 0.6, 0.6, -0.8, 0.24], [-0.16, 0.7, 0, -1, 0.3], [-0.8, 1.15, 0.8, -0.6, 0.3]]
   const lip = (a: At, b: At): void => {
     const rings = [a, b].map((q) => {
       const [x, y, z] = q.p, thick = Math.max(y - ground(x, z), 0.05), swells = Math.min(1, thick / 0.3) * Math.max(0.2, 1 + 1.1 * hills(x / 1.3, z / 1.3, 42) + 0.6 * hills(x / 0.34, z / 0.34, 43)), sags = 1.12 + 0.55 * hills(x / 1.1, z / 1.1, 44)
-      return ROUND.map(([o, d, along, up, deep], i): { p: V3; n: V3; c: RGB } => ({ p: [x + q.out[0] * o * (o > 0 ? swells : 1), y - d * thick * (i > 1 && i < 5 ? sags : 1), z + q.out[1] * o * (o > 0 ? swells : 1)], n: i ? unit([q.out[0] * along, up, q.out[1] * along]) : q.n, c: i ? tinted(deep, [1, 0.93, 0.82, 0.55, 0.36, 0.24, 0.2][i]!) : paint(q) }))
+      return ROUND.map(([o, d, along, up, deep], i): { p: V3; n: V3; c: RGB } => ({ p: [x + q.out[0] * o * (o > 0 ? swells : 1), y - d * thick * (i > 1 && i < 5 ? sags : 1), z + q.out[1] * o * (o > 0 ? swells : 1)], n: i ? unit([q.out[0] * along, up, q.out[1] * along]) : q.n, c: i ? tinted(deep, [1, 0.93, 0.82, 0.55, 0.36, 0.2][i]!) : paint(q) }))
     })
     const [q, t] = [rings[0]!, rings[1]!]
     for (let i = 1; i < ROUND.length; i++) for (const c of [q[i - 1]!, t[i]!, t[i - 1]!, q[i - 1]!, q[i]!, t[i]!]) put(c.p, c.n, c.c)
   }
   /** One cell, whole or as much of it as there is. */
   const cell = (four: readonly At[]): void => {
-    if (four.every((q) => q.there > 0)) { for (const n of [0, 1, 2, 0, 2, 3]) put(four[n]!.p, four[n]!.n, paint(four[n]!)); return }
+    if (four.every((q) => q.there > 0)) { if (part === 'top') for (const n of [0, 1, 2, 0, 2, 3]) put(four[n]!.p, four[n]!.n, paint(four[n]!)); return }
     const ring: (At & { edge?: boolean })[] = []
     four.forEach((a, n) => {
       const b = four[(n + 1) % 4]!
       if (a.there > 0) ring.push(a)
       if (a.there > 0 !== b.there > 0) ring.push({ ...between(a, b, a.there / (a.there - b.there)), edge: true })
     })
-    s.room(ring.length * 3 + 90)
-    for (let n = 2; n < ring.length; n++) for (const q of [ring[0]!, ring[n - 1]!, ring[n]!]) put(q.p, q.n, paint(q))
+    if (part === 'top') {
+      s.room(ring.length * 3)
+      for (let n = 2; n < ring.length; n++) for (const q of [ring[0]!, ring[n - 1]!, ring[n]!]) put(q.p, q.n, paint(q))
+      return
+    }
+    s.room(90)
     ring.forEach((q, n) => { const next = ring[(n + 1) % ring.length]!; if (!q.edge || !next.edge || q.high > 1.2 || next.high > 1.2) return
       lip(q, next)
       const [x, , z] = q.p, d = hash(Math.round(x * 7), Math.round(z * 7), 61), out = 0.35 + 1.1 * hash(Math.round(x * 7), Math.round(z * 7), 62), [u, v] = [x + q.out[0] * out, z + q.out[1] * out]
-      if (d < 0.16) { s.room(108); crumbs(s, d * 90, 0.07 + 60 * d ** 3, [u, ground(u, v) + 0.02, v]) }
+      if (d < 0.13) { s.room(72); crumbs(s, d * 90, 0.07 + 110 * d ** 3, [u, ground(u, v) + 0.02, v]) }
     })
   }
   for (let j = 1; j < W - 2; j++) for (let i = 1; i < W - 2; i++) {
@@ -130,6 +134,7 @@ function drift(s: Sink, points: readonly V3[], lies: Float32Array, there: Float3
       const u = (n % (FINE + 1)) / FINE, v = Math.floor(n / (FINE + 1)) / FINE, q = between(between(a, d, u), between(b, c, u), v), [x, , z] = q.p
       return { ...q, there: q.there + FRAYS * clamp(0.7 * hills(x / 1.9, z / 1.9, 45) + 0.34 * hills(x / 0.7, z / 0.7, 46) * (0.4 + hills(x / 3.1, z / 3.1, 47)), -1, 1) }
     })
+    if (fine.every((q) => q.there > 0)) { cell([a, b, c, d]); continue }
     for (let v = 0; v < FINE; v++) for (let u = 0; u < FINE; u++) { const n = v * (FINE + 1) + u; s.room(6); cell([fine[n]!, fine[n + FINE + 1]!, fine[n + FINE + 2]!, fine[n + 1]!]) }
   }
 }
@@ -137,7 +142,7 @@ function drift(s: Sink, points: readonly V3[], lies: Float32Array, there: Float3
 /** What has come off its edge and lies before it for a day: lumps of it, as large as a paw. */
 function crumbs(s: Sink, seed: number, size: number, [x, y, z]: V3): void {
   const ring = (k: number, u: number): V3 => { const a = (k / 6) * 6.283, r = size * Math.sin(u * 2.1 + 0.25) * (0.75 + 0.5 * lump(k * 1.7, u * 3, seed, 51)); return [x + Math.cos(a) * r, y + size * 0.62 * Math.cos(u * 2.1 + 0.25) * (0.8 + 0.4 * lump(seed, k, u * 2, 52)), z + Math.sin(a) * r] }
-  skin(s, [0, 0.4, 0.75, 1].flatMap((u) => Array.from({ length: 7 }, (_, k) => ring(k % 6, u))), 7, (_p, _n, _i, j) => tinted(0.03 + 0.05 * j, 1 - 0.06 * j), ALP.snow, { round: true })
+  skin(s, [0, 0.45, 1].flatMap((u) => Array.from({ length: 7 }, (_, k) => ring(k % 6, u))), 7, (_p, _n, _i, j) => tinted(0.03 + 0.07 * j, 1 - 0.09 * j), ALP.snow, { round: true })
 }
 export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[]> {
   const ground: Ground = site.land, lay: Ground = (x, z) => Math.max(top(x, z) - melted(x, z), ground(x, z) - 0.14)
@@ -156,7 +161,8 @@ export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[
       if (byPath) there[k] = passes(x, z) ? -1 : Math.min(there[k]!, free(x, z))
     }
     if (!some) continue
-    site.draw((s) => drift(s, points, lies, there, W, ground), { seen: 900 })
+    site.draw((s) => drift(s, 'top', points, lies, there, W, ground), { seen: 900 })
+    site.draw((s) => drift(s, 'lip', points, lies, there, W, ground), { seen: 90, flat: true })
     // What one stands on is as coarse as a wheel is wide, and has no lip: it goes down to the ground before that, as a ramp, or he would hang in the air where no snow is drawn.
     const coarse: number[] = []
     for (let j = 1; j <= N + 1; j += 2) for (let i = 1; i <= N + 1; i += 2) coarse.push(j * W + i)
