@@ -1,4 +1,4 @@
-import { smooth, turned, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { atIn, mul, smooth, turned, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { lift, type Lift, type LiftActor } from '../isle/lift'
 import type { LiftPose } from '../isle/pose'
 import { Soft } from './folk/kit'
@@ -14,8 +14,8 @@ export interface Guest extends Omit<Lift, 'want' | 'bubble' | 'thinks' | 'waits'
   wants: Want
   neck: readonly [ahead: number, high: number, broad: number]
   hangs?(pose: LiftPose): Frame | null
-  /** His back, for the slice while he rides: where it lies, and how far it looks to the sky, in radians. */
-  back: readonly [ahead: number, high: number, up: number]
+  /** His back, for the slice while he rides: where it lies, and how far it looks to the sky, in radians. Or, if that bends, the frame of it: y straight out of his fur there. */
+  back: readonly [ahead: number, high: number, up: number] | ((pose: LiftPose) => Frame)
   /** From the middle to the bark, in metres (default a third of how high he is). */
   slice?: number
 }
@@ -44,7 +44,7 @@ export function guest(g: Guest): GuestActor {
       // Half way it is out of sight behind him, for a blink.
       const there = smooth(Math.abs(2 * stowed - 1) * 1.15)
       if (there < 0.03) return
-      if (stowed > 0.5) return slice(sink, onBack(g.back), g.wants, r0 * there)
+      if (stowed > 0.5) return slice(sink, onBack(g.back, pose), g.wants, r0 * there)
       const swings = 0.1 * Math.sin(pose.now * 2.3 + g.tall * 9) - 0.5 * pose.lean + (rides ? 0.12 * Math.sin(pose.now * 7) * Math.min(1, Math.abs(pose.v) / 8) : 0), back = rides ? Math.min(0.5, Math.abs(pose.v) * 0.03) : 0
       // Up there it hangs over his feet, or the helmet and the ear hid it, and to the side on which the eye is, as far round as it goes before his chest.
       const to = rides && pose.eye ? Math.atan2(pose.eye[2], pose.eye[0]) : 0, round = soft.to('round', Math.max(-SIDE, Math.min(SIDE, to)), 8), c = Math.cos(round), n = Math.sin(round), out = ahead * Math.max(0, c) + Math.max(broad + 0.3, 0.72) * Math.abs(n)
@@ -58,8 +58,9 @@ export function guest(g: Guest): GuestActor {
 /** So far round to one side of him, in radians. */
 const SIDE = 1.05
 /** Flat on his back: one sees the side that has nothing on it. */
-function onBack([ahead, high, up]: Guest['back']): Frame {
-  const f = turned([0, 0, 0], Math.PI / 2, up, 0)
+function onBack(back: Guest['back'], pose: LiftPose): Frame {
+  if (typeof back === 'function') { const { o, x, y, z } = back(pose); return { o: atIn({ o, x, y, z }, [0, 0.05, 0]), x, y: z, z: mul(y, -1) } }
+  const [ahead, high, up] = back, f = turned([0, 0, 0], Math.PI / 2, up, 0)
   return { ...f, o: [ahead - f.z[0] * 0.06, high - f.z[1] * 0.06, 0] }
 }
 /** It lies on his chest and looks ahead, or `round` to his right. */

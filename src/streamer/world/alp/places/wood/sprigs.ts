@@ -268,10 +268,13 @@ const snag: Kind = {
     for (let i = 0; i < 11; i++) {
       const v = 0.12 + 0.8 * (i / 11), o = line(v), e = i % 2 ? 1 : -1, l = mix(1.2, 4.2, r()) * (1 - 0.5 * v), a = e * mix(0.5, 1, r()), end: P3 = [o[0] + Math.cos(a) * l, o[1] - l * mix(0.1, 0.5, r()), o[2] + Math.sin(a) * l]
       stick(p, [o, [mix(o[0], end[0], 0.5), mix(o[1], end[1], 0.4), mix(o[2], end[2], 0.55)], end], (w) => 0.07 * (1 - 0.8 * w), [0.31, 0.27, 0.24], M.bark, () => 0.1, 3)
-      // Beards.
-      for (let k = 0; k < (near ? 1 : 4); k++) {
-        const w = r(), q: P3 = [mix(o[0], end[0], w), mix(o[1], end[1], w), mix(o[2], end[2], w)], h = mix(0.6, 2.2, r()), s = r() * 3
-        p.sheet((u, t) => [q[0] + u * 0.1 * (1 - t) * Math.cos(s) + 0.12 * Math.sin(t * 5 + s), q[1] - h * t, q[2] + u * 0.1 * (1 - t) * Math.sin(s)], { part: 'hair', net: [1, near ? 2 : 4], colour: (_, t) => blend([0.42, 0.47, 0.36], [0.6, 0.65, 0.48], t), at: (t) => t, thin: 0.6 })
+      // Beards: each a bundle of threads that grow thinner towards their ends. As one strip each they had been rags (an art director, 2027-01-01).
+      for (let k = 0; k < (near ? 1 : 3); k++) {
+        const w = mix(0.2, 1, r()), q: P3 = [mix(o[0], end[0], w), mix(o[1], end[1], w), mix(o[2], end[2], w)], h = mix(0.8, 2.3, r())
+        for (let j = 0; j < (near ? 2 : 5); j++) {
+          const s = r() * 6.28, far = h * mix(0.45, 1, r()), out = mix(0.04, 0.16, r()), wide = near ? 0.035 : 0.016
+          p.sheet((u, t) => [q[0] + Math.cos(s) * out * Math.sin(t * 2) + u * wide * (1 - 0.8 * t) * Math.sin(s * 3) + 0.05 * far * Math.sin(t * 5 + s), q[1] - far * t, q[2] + Math.sin(s) * out * Math.sin(t * 2) + u * wide * (1 - 0.8 * t) * Math.cos(s * 3)], { part: 'hair', net: [1, near ? 2 : 3], colour: (_, t) => blend([0.4, 0.45, 0.33], [0.62, 0.66, 0.54], t), at: (t) => t, thin: 0.6 })
+        }
       }
     }
   },

@@ -14,6 +14,8 @@ import { chance } from './faces'
 import { gripOf, relative, scale, size } from './frame'
 
 const sin = Math.sin, cos = Math.cos
+/** How far his toes hang down over an edge, for each measure they stick out over it; and how much longer a leg is than it has to be to get there. */
+const CURLS = 0.75, KNEE = 1.07
 const sides = [-1, 1] as const
 type Follow = typeof still
 
@@ -154,13 +156,16 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   // On the rind a sole is as round as that; in the air its toes hang down.
   const rind = !s.foot && !s.fall && s.ride.kind === 'wheel' && !s.ride.wet && !s.hang ? size * 1.25 / s.ride.radius : 0
   for (const [i, f] of feet.entries()) {
-    const high = clamp((p.feet[i]![1] + (rind ? p.feet[i]![0] ** 2 * rind * 0.5 : 0) - 0.12) * 3)
-    bone(m, f, undefined, rind * (1 - high), rind || s.fall ? 0.5 * high : 0)
+    const high = clamp((p.feet[i]![1] + (rind ? p.feet[i]![0] ** 2 * rind * 0.5 : 0) - 0.12) * 3), curl = (rind && p.curls?.[i]) || 0, bears = (rind && p.bears?.[i]) || 0
+    // What carries him is pressed flat, a tenth, and as much broader.
+    bone(m, bears ? { ...f, x: mul(f.x, 1 + 0.05 * bears), y: mul(f.y, 1 - 0.1 * bears), z: mul(f.z, 1 + 0.07 * bears) } : f, undefined, rind * (1 - high), (rind || s.fall ? 0.5 * high : 0) + CURLS * curl)
   }
   for (const d of sides) joint(m, body, shoulder(d), hands[d < 0 ? 0 : 1], p.arms, steers === null ? ELBOW(d) : [-0.3, -1, d * 1.15])
   for (const d of sides) {
     const ankle = atIn(feet[d < 0 ? 0 : 1]!, [-0.061, 0.012, 0])
-    joint(m, body, [-0.07, -0.16, 0.22 * d], relative(body, ankle), 0.47, [1, 0.25, d * 0.54])
+    const hip: V3 = [-0.07, -0.16, 0.22 * d], to = relative(body, ankle)
+    // However far he reaches over the gap, his knee stays bent a little: a leg that is straight is a stick.
+    joint(m, body, hip, to, p.bears ? Math.max(0.47, KNEE * len(sub(to, hip))) : 0.47, [1, p.bears ? 0.9 : 0.25, d * 0.54])
   }
   // The cord. A ring each fingertip's width, and a last one for the knot.
   let q = relative(foot, atIn(body, [-0.11, -0.2, 0]))

@@ -234,7 +234,8 @@ export const COAT_STUFFS = `
     c*=mix(1.,mix(.66,1.06,smoothstep(0.,.6,W.y)),leaf);
     open=mix(open,1.,.35);
     n=normalize(n+cross(n,along_)*(h-.5)*.5*leaf);
-    thin_=mix(.5,1.2,leaf*W.y); combed_=.05*leaf;
+    // (Half of the sun goes round in it and not all: lit from inside the chicks had been lamps, without a side in the shade: an art director, 2027-01-01.)
+    thin_=mix(.22,.72,leaf*W.y); combed_=.05*leaf;
   }else if(K==Flesh){
     // Bare skin, and what keeps it wet. Small bumps close together, a net of furrows between them, blood under it.
     soft=1.; shine=mix(.22,1.5,worn); tight=mix(14.,90.,worn); mirror_=mix(.15,1.1,worn);
@@ -294,7 +295,7 @@ export const COMBED = `
       lit+=shade*combed_*.16*r.a*pow(sqrt(max(1.-sq(dot(along_,normalize(vec3(0.,1.,0.)-way+1e-4))),0.)),16.)*sat(.4+.6*n.y);
     }
     // Yellow does not turn green under a blue sky: a chick in the shade is gold, and brown.
-    if(K==Down) lit=mix(lit,c*dot(lit/max(c,vec3(.004)),vec3(.45,.45,.1))*vec3(1.72,1.2,.66),smoothstep(.05,.3,(min(c.r,c.g)-c.b)/max(c.r,.01))*(.85-.6*sun));
+    if(K==Down) lit=mix(lit,c*dot(lit/max(c,vec3(.004)),vec3(.45,.45,.1))*vec3(1.5,1.07,.62),smoothstep(.05,.3,(min(c.r,c.g)-c.b)/max(c.r,.01))*(.85-.6*sun));
     float back_=pow(max(dot(way,key),0.),2.);
     lit+=glow*sqrt(max(c,vec3(0.)))*c*thin_*lit_*(1.3*back_*pow(1.-e,1.4)+.32*sat(.35-l)*(.3+.7*back_))*open;
     lit+=glow*seam_*(c*1.5+vec3(.07,.036,.012))*(.35+.65*smoothstep(0.,.5,thin_))*smoothstep(-.1,.55,dot(way,key))*pow(1.-e,2.6)*1.25;

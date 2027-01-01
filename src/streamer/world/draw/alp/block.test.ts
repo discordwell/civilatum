@@ -1,0 +1,35 @@
+import { expect, it, vi } from 'vitest'
+import { newWheel } from '../../ride/state'
+import { standsOn } from '../../hero/rolls'
+import type { State } from '../../types'
+import type { GL } from '../gpu'
+import { alpAir, ALP, FLOATS } from './block'
+
+const EAGLE = [41, 42, 43, 44] as const
+vi.mock('../../alp/places/rocks/eagle', () => ({ eagleAt: () => EAGLE }))
+
+/** Where each name of the block begins, in floats, as the card reads it: all of it is made of vec4. */
+function places(): Record<string, number> {
+  const out: Record<string, number> = {}
+  let at = 0
+  for (const [, name, many] of ALP.slice(0, ALP.indexOf('};')).matchAll(/vec4 (\w+)(?:\[(\d+)\])?;/g)) { out[name!] = at; at += 4 * Number(many ?? 1) }
+  return { ...out, all: at }
+}
+
+// The third lantern had been written over by the shadow of the eagle when both had been put into the block on one evening, each at the place that was free before the other came (2027-01-01).
+it('what the block holds lies where its name says', () => {
+  let sent = new Float32Array()
+  const gl = { UNIFORM_BUFFER: 1, DYNAMIC_DRAW: 2, getExtension: () => ({}), createBuffer: () => ({}), bindBuffer() {}, bufferData() {}, bindBufferBase() {}, bufferSubData: (_: number, __: number, d: Float32Array) => { sent = d.slice() } } as unknown as GL
+  const s = { ride: newWheel({ at: [5, 6, 7], yaw: 0.3 }), fall: null, cast: {} } as unknown as State, air = alpAir(gl), at = places()
+  air.stands(s, [[1, 2, 3, 0.9], [4, 5, 6, 0.8], [7, 8, 9, 0.7]])
+  air.back(0.5, [11, 12, 13])
+  air.set(0.95, 10, [0, 30, 0], 1, [0.25, 0.125])
+  const has = (name: string, many = 4): number[] => [...sent.slice(at[name]!, at[name]! + many)].map((v) => Math.round(v * 1e3) / 1e3)
+  const spots = s.ride.kind === 'wheel' ? standsOn(s, s.ride).flatMap(({ at: [x, , z], long, much }) => [x, z, long, much]) : []
+  expect(at.all).toBe(FLOATS)
+  expect(has('alpCandles', 12)).toEqual([1, 2, 3, 0.9, 4, 5, 6, 0.8, 7, 8, 9, 0.7])
+  expect(has('alpStands', 8)).toEqual(spots.map((v) => Math.round(v * 1e3) / 1e3))
+  expect(has('alpEagle')).toEqual([...EAGLE])
+  expect(has('alpBack')).toEqual([0.5, 11, 12, 13])
+  expect(has('alpSize', 2)).toEqual([0.25, 0.125])
+})

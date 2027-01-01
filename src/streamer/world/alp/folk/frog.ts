@@ -3,6 +3,7 @@ import { regard } from '../../cast/craft/alive'
 import type { Lump } from '../../cast/craft/clay'
 import { figure, show, type Skin } from '../../cast/craft/figure'
 import { at, atIn, sized, smooth } from '../../cast/paint'
+import { standsOn } from '../../hero/dome'
 import type { Lift } from '../../isle/lift'
 import type { LiftPose } from '../../isle/pose'
 import { framed, legged, skinOf, Soft } from './kit'
@@ -92,9 +93,11 @@ export function frog(s: Sink, p: LiftPose): void {
     const hip = atIn(body, [HIP[0], HIP[1], HIP[2] * k]), shoulder = atIn(body, [SHOULDER[0], SHOULDER[1], SHOULDER[2] * k]), w = Math.sin(now * 13 + k) * 0.05 * (flat || +(p.does === 'hops'))
     // Sitting: his knees beside his ribs, his feet under him. In the air: as long as two of him.
     const foot = mix3([-0.42, 0.05, 0.56 * k], atIn(body, [-1.35, 0.05 + 0.3 * flat + w, (0.3 + 0.35 * flat) * k]), long), hand = mix3([0.42, 0.04, 0.5 * k], atIn(body, [0.62 + 0.1 * flat, 0.5 - 0.1 * flat - w, (0.52 + 0.12 * flat) * k]), Math.min(1, long * 1.2))
-    const leg = legged(hip, foot, THIGH, SHIN, mix3([0.85, 0.75, 0.5 * k], [-0.1, 0.2, 1 * k], long)), arm = legged(shoulder, hand, UPPER, FORE, [-0.5, 0.05, 1 * k])
     const toe = mix3([0.9, 0, 0.42 * k], [-1, -0.45, 0.22 * k], long), finger = mix3([0.85, -0.02, 0.3 * k], [0.8, -0.35, 0.5 * k], long)
-    return [[`thigh${n}`, leg.upper], [`shin${n}`, leg.lower], [`foot${n}`, framed(leg.end, toe)], [`arm${n}`, arm.upper], [`fore${n}`, arm.lower], [`hand${n}`, framed(arm.end, finger)]] as const
+    // On a helmet each of them stands where that is round.
+    const on = rides ? 1 - long : 0, sole = standsOn(p.dome, foot, toe, 0.05, on), palm = standsOn(p.dome, hand, finger, 0.05, on)
+    const leg = legged(hip, sole?.o ?? foot, THIGH, SHIN, mix3([0.85, 0.75, 0.5 * k], [-0.1, 0.2, 1 * k], long)), arm = legged(shoulder, palm?.o ?? hand, UPPER, FORE, [-0.5, 0.05, 1 * k])
+    return [[`thigh${n}`, leg.upper], [`shin${n}`, leg.lower], [`foot${n}`, sole ? { ...sole, o: leg.end } : framed(leg.end, toe)], [`arm${n}`, arm.upper], [`fore${n}`, arm.lower], [`hand${n}`, palm ? { ...palm, o: arm.end } : framed(arm.end, finger)]] as const
   })) as Record<`${'thigh' | 'shin' | 'foot' | 'arm' | 'fore' | 'hand'}${'R' | 'L'}`, Frame>
   show(s, FROG_FIGURE, { body, head, throat: sized(at(body, [0.42, 0.72, 0]), [throat, throat, 1 + (throat - 1) * 0.6]), eyeR: eye(1), eyeL: eye(-1), ...legs },
     { shut: lids, wide: long, gaze: [sees.gaze[0] * 0.7 + 0.2, sees.gaze[1] * 0.5] })
