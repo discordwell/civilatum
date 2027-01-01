@@ -236,8 +236,8 @@ export function justThere(w: World, s: State, ticks: number): { id: string; sinc
 export const FEAST = 4
 /** Seconds for which he looks round for whoever is lost (hero/act.ts). */
 const LOOKS = 1.2
-/** And so long he throws up his arms. */
-const CHEERS = 1.4
+/** And so long he throws up his arms; and on the alp, where it is the most human thing in the whole game and no picture of a ride had caught it (an art director, 2027-01-01). */
+const CHEERS = 1.4, LONGER = 2
 /** Seconds since he got off, or null when that is over, or was in an earlier playtest. */
 export function feastOf(me: LiftMe, s: State): number | null {
   const t = (s.tick - me.since) / 60
@@ -470,7 +470,7 @@ export function lift(l: Lift): LiftActor {
       }
       case 'there': {
         // He has cheered.
-        if (s.act?.kind === 'cheer' && s.act.tick === me.since && t > CHEERS) s.act = null
+        if (s.act?.kind === 'cheer' && s.act.tick === me.since && t > (w.map.level ? LONGER : CHEERS)) s.act = null
         // Whom the autopilot has brought wants to go again one day: it rolls for hours.
         if (me.auto && s.auto && t > 200 && flat(me.at, r.at) > 160 && flat(home(w), r.at) > 90) {
           Object.assign(me, { at: home(w), falls: [], auto: false })

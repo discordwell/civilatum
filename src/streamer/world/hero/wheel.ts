@@ -16,7 +16,7 @@ import { ringSeen } from '../ride/water'
 import type { Frame, Shot, Sink, State, V3, Wheel, World } from '../types'
 import { over } from './act'
 import { clears, holds, seen, trails } from './arms'
-import { balances, LOW, saved, slipped } from './balance'
+import { balances, LOW, saved, slipped, topples } from './balance'
 import { boarded, welcomes } from './boards'
 import { posed } from './worn'
 import { bird } from './bird'
@@ -27,6 +27,7 @@ import { FACES } from './faces'
 import { bearing, ground, part, relative, scale, size } from './frame'
 import { age, lands, leaps } from './leaps'
 import { levels } from './level'
+import { eases, thinks, tips } from './mind'
 import { mouse } from './mouse'
 import { grown } from './splat'
 import { afoot, cubeHigh, giant, GIANT, sign, tumbled } from './odd'
@@ -104,7 +105,7 @@ function asks(p: Pose, s: State) {
 /** How he holds himself on top of the cheese, one thing over the other. What comes back: paws that have to be where they are, and what else his idea wants. */
 function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: number, foot: Frame): Idles {
   const t = s.tick / 60, v = Math.abs(r.v)
-  const { drive } = s.input
+  const { drive } = s.input, level = !!w.map.level
   const near = eye < 0 ? 1 : -1
   // Three quarters of his face, so that one sees what he feels while he watches the road; from there it is another 20 degrees to you, and his eyes (`glances`).
   Object.assign(p, { ...FACES.calm, yaw: eye * 0.27, turn: eye * (0.53 + 0.035 * Math.sin(t * 1.1) + 0.025 * Math.sin(t * 2.7)), gaze: [6, 0.8, 0] })
@@ -112,7 +113,8 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
   const soles = p.feet, toes = p.toes
   p.cock += 0.05 * Math.sin(t * 1.7)
   p.nod += 0.05 * Math.sin(t * 1.3 + 1)
-  hums(p, t, eye, r.turn, restOf(r), clamp((v - 2) / 2) * (1 - ease((Math.abs(r.lean) - 0.05) / 0.12)) * (1 - clamp((v - 10) / 2)))
+  if (level) eases(p, s, eye)
+  else hums(p, t, eye, r.turn, restOf(r), clamp((v - 2) / 2) * (1 - ease((Math.abs(r.lean) - 0.05) / 0.12)) * (1 - clamp((v - 10) / 2)))
   const idles = v < 0.25 && !drive && !r.air ? bored(p, s, r, Math.min(poise(s).still ?? 0, Math.max(0, age(s, 'up') - 190)), poise(s).idea ?? 0, eye) : {}
   if (drive > 0) toward(p, ease((2.6 - r.v) / 2.2), { ...FACES.strain, yaw: eye * 0.24, turn: eye * 0.44, roll: -0.42, fore: 0.2, nod: 0.06, ears: -0.8, lift: 0.32 })
   if (drive < 0) toward(p, -drive * clamp(v), { ...FACES.strain,
@@ -123,7 +125,11 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
   if (!r.air) toward(p, 0.85 * ease((v - 8.6) / 6), { ...FACES.wind, roll: -0.58, up: 0.62, fore: 0.1, nod: 0.05, ears: -1, curl: 0.12, lift: -0.05, wag: 1, slip: 0.06, hands: pair(-0.52, -0.1, 0.84) })
   // There is the edge, and he comes too fast: everything on him goes back from it (ride/onward.ts).
   if (r.hurries) toward(p, ease(0.35 + r.hurries), { ...FACES.alarm, wide: 1, roll: 0.56, fore: -0.2, up: 0.5, nod: -0.06, ears: -1, hands: pair(0.74, 0.34, 0.86), splay: 1, curl: 0.05, lift: 0.9, gaze: [5, -1.5, 0], you: 0 })
-  else if (!r.air && !s.fall && v > 0.8) balances(p, s, r, eye)
+  else if (!r.air && !s.fall && v > 0.8) {
+    balances(p, s, r, eye, !level)
+    if (level) tips(p, s, eye)
+    topples(p, s, r, eye)
+  }
   const wire = s.rail && w.rails.find(a => a.id === s.rail?.id)?.kind === 'wire'
   if (wire) {
     toward(p, 1, { ...FACES.works, curl: 0.38, lift: 0.32, gaze: [3, 0, 0] })
@@ -153,7 +159,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
         p.toes[i] = toes[i]
       }
     }
-    if (!s.fall) saved(p, s, r, eye, !!w.map.level)
+    if (!s.fall && !level) saved(p, s, r, eye)
     if (!r.danger) {
       if (Math.min(age(s, 'pancake'), age(s, 'imprint'), age(s, 'through')) < 320) asks(p, s)
       else recovers(p, age(s, 'up'), eye, 1 - clamp(v * 2))
@@ -162,6 +168,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
   }
   if (!r.air) hears(p, s, foot)
   glances(p, s, r, eye)
+  if (level && !r.air && !idles.steps && !wet) thinks(p, s, r, eye, pitch, foot)
   welcomes(p, s, r, eye)
   return idles
 }

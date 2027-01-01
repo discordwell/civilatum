@@ -39,18 +39,29 @@ function face(m: Sculpt, w: number) {
   m.patch(0, c.Face, w, low, (u, v) => head(round(u), CUT.v * (1 - (1 - v) ** 1.4) + 0.006 * beside(round(u)) * v ** 6), () => [1], true)
 }
 
+/** A shallow hollow. Fold back the last few millimetres before cutting it. */
+const edgeOf = (b: number) => (a: number, r: number, x: number): V3 => {
+  const wave = 0.007 * sin(a * 7 + b) + 0.005 * cos(a * 11)
+  const t = r * (1 + wave)
+  return [x + wave * t + 0.106 * r * r + 0.036 * r * sin(2 * a), 0.446 * t * sin(a), 0.42 * t * cos(a)]
+}
+/** One ear, `w` points round and `h` from its back over the rim into it. */
+function ear(m: Sculpt, b: number, w: number, h: number) {
+  const edge = edgeOf(b)
+  m.patch(b, c.Ear, w, h, (u, v) => {
+    const r = sin(v * Math.PI)
+    return edge(tau * u, r, -0.067 * cos(v * Math.PI) + 0.02 * exp(-sq((r - 0.93) * 20)))
+  }, (u, v) => [sin(v * Math.PI), v], true)
+}
+/** Both, for whoever looks at them from near on the alp: no straight piece of the rim is longer than three points of the picture (an art director, 2027-01-01). */
+export function fineEars(m: Sculpt, w: number, h: number) {
+  for (const b of [2, 3]) ear(m, b, w, h)
+}
+
 function* ears(m: Sculpt, n: number) {
   for (const b of [2, 3]) {
-    // A shallow hollow. Fold back the last few millimetres before cutting it.
-    const edge = (a: number, r: number, x: number): V3 => {
-      const wave = 0.007 * sin(a * 7 + b) + 0.005 * cos(a * 11)
-      const t = r * (1 + wave)
-      return [x + wave * t + 0.106 * r * r + 0.036 * r * sin(2 * a), 0.446 * t * sin(a), 0.42 * t * cos(a)]
-    }
-    m.patch(b, c.Ear, n * 3, n, (u, v) => {
-      const r = sin(v * Math.PI)
-      return edge(tau * u, r, -0.067 * cos(v * Math.PI) + 0.02 * exp(-sq((r - 0.93) * 20)))
-    }, (u, v) => [sin(v * Math.PI), v], true)
+    const edge = edgeOf(b)
+    ear(m, b, n * 3, n)
     yield
     if (!m.level) continue
     for (let i = 0; i < 29; i++) {

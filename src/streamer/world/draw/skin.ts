@@ -10,6 +10,7 @@ import { WHERE } from './fit'
 import { slackOf, type Begin } from './goes'
 import { bindTexture, openTexture, pass, type GL, type Pass } from './gpu'
 import { pattern } from './pattern'
+import { fineEars } from './portrait'
 import { Sculpt } from './sculpt'
 import type { Counted } from './still'
 import { NOTHING } from './surface'
@@ -40,9 +41,12 @@ export function skinned(d: Float32Array, i: number, was?: Skinned): Skinned | nu
   return { kind, frames: a, mien, pale, long: counts[kind] * 6 * FLOATS }
 }
 
-function* cut(gl: GL, m: Sculpt) {
-  const fibres = m.level ? yield* down(gl, m, m.level === 2 ? 20500 : 1700) : null, tufts = m.level ? yield* down(gl, m, m.level === 2 ? 5600 : 1900, tufted) : null
-  const vao = gl.createVertexArray(), vertices = gl.createBuffer(), indices = gl.createBuffer()
+/** His ears on the alp, seen from afar and from near: so many points round each, and from its back over the rim into it. */
+const EARS = [[170, 14], [340, 24]] as const
+
+/** What has been cut, as the card wants it. */
+function sewn(gl: GL, m: Sculpt) {
+  const vao = gl.createVertexArray()!, vertices = gl.createBuffer(), indices = gl.createBuffer()
   gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER, vertices)
   gl.bufferData(gl.ARRAY_BUFFER, m.p.subarray(0, m.used), gl.STATIC_DRAW)
@@ -53,6 +57,11 @@ function* cut(gl: GL, m: Sculpt) {
     gl.vertexAttribPointer(i, n, gl.FLOAT, false, 48, first * 4)
   }
   gl.bindVertexArray(null)
+  return { vao, indices, dispose() { gl.deleteVertexArray(vao); gl.deleteBuffer(vertices); gl.deleteBuffer(indices) } }
+}
+function* cut(gl: GL, m: Sculpt) {
+  const fibres = m.level ? yield* down(gl, m, m.level === 2 ? 20500 : 1700) : null, tufts = m.level ? yield* down(gl, m, m.level === 2 ? 5600 : 1900, tufted) : null
+  const { vao, indices, dispose } = sewn(gl, m)
   /** From which corner to which a kind has its own, his whiskers too. */
   const spans = {} as Record<Model, readonly [from: number, to: number]>
   for (const [kind, own] of Object.entries(m.parts) as [Model, { start: number; n: number }][]) {
@@ -68,9 +77,7 @@ function* cut(gl: GL, m: Sculpt) {
     dispose() {
       fibres?.dispose()
       tufts?.dispose()
-      gl.deleteVertexArray(vao)
-      gl.deleteBuffer(vertices)
-      gl.deleteBuffer(indices)
+      dispose()
     },
   }
 }
@@ -104,6 +111,8 @@ export function skin(gl: GL) {
   const dark = pass(gl, WHERE, NOTHING, [], ['P'])
   let figures: readonly Skinned[] = [], drawn = 0, others = 0, turns = 0
   let yarn: WebGLTexture | null = null
+  /** His ears in finer nets, for each level: they stand against the sky, and one counted their corners. Only on the alp. */
+  let hears: { vao: WebGLVertexArrayObject; spans: { start: number; n: number }[]; dispose(): void } | null = null
   /** Only on the alp. */
   let coat: { fur: WebGLTexture; locks: ReturnType<typeof down> extends Generator<void, infer T> ? T : never } | null = null
   /** How he was in the picture before, by the frames he comes with (they are written anew in place), and in the how manieth that was. */
@@ -174,6 +183,7 @@ export function skin(gl: GL) {
     posed(p, f)
     gl.bindVertexArray(model.vao)
     const some = (r: { start: number; n: number }) => {
+      if (r.n <= 0) return
       gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, 4 * r.start)
       cost.triangles += r.n / 3
       cost.calls++
@@ -184,7 +194,14 @@ export function skin(gl: GL) {
       model.fronts.forEach(some)
       p.int('nearest', 0)
     }
-    some({ start, n })
+    const own = hears && lives(p) && counts[f.kind]! > 1 && level ? model.parts.ears : null
+    if (own && hears) {
+      some({ start, n: own.start - start })
+      some({ start: own.start + own.n, n: start + n - own.start - own.n })
+      gl.bindVertexArray(hears.vao)
+      some(hears.spans[level]!)
+      gl.bindVertexArray(model.vao)
+    } else some({ start, n })
     if (counts[f.kind] === 1 || (!soft && !locks)) return
     gl.enable(gl.BLEND)
     // The picture's fourth number is 0 where he is: a fibre takes away from it what it covers.
@@ -254,6 +271,14 @@ export function skin(gl: GL) {
     const fur = yield* pelt(gl)
     const m = new Sculpt(2)
     yield* pattern(m)
+    const e = new Sculpt(1), spans = [{ start: 0, n: 0 }]
+    for (const [w, h] of EARS) {
+      const start = e.count
+      fineEars(e, w, h)
+      spans.push({ start, n: e.count - start })
+      yield
+    }
+    hears = { ...sewn(gl, e), spans }
     coat = { fur, locks: yield* down(gl, m, LOCKS.most, grown) }
   }
   /** How many locks lie on him, so large and at such a quality; and tells the program. */
@@ -413,6 +438,7 @@ export function skin(gl: GL) {
       for (const it of shapes.values()) undone(it)
       shapes.clear()
       coat?.locks.dispose()
+      hears?.dispose()
       gl.deleteTexture(coat?.fur ?? null)
     },
   }

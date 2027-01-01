@@ -72,7 +72,7 @@ Fur furAt(vec3 r,vec3 n,float along,vec2 at,int b,float j){
     float rim=smoothstep(.8,.95,at.x);
     h.long_=.03+.014*rim; h.lift=.24; h.wide=.0036;
   }else if(K==Cord){
-    h.way=vec3(1.,0.,0.); h.long_=mix(.14,.028,smoothstep(.8,4.2,along)); h.lift=.3; h.wide=mix(.009,.004,smoothstep(1.,4.5,along));
+    h.way=vec3(1.,0.,0.); h.long_=mix(.14,.04,smoothstep(.8,4.2,along))*(1.-.4*smoothstep(8.,18.,along)); h.lift=.3+.35*smoothstep(3.,6.,along); h.wide=mix(.009,.0034,smoothstep(1.,4.5,along));
   }else if(K==Brow){
     h.way=vec3(-.25,.2,side); h.long_=.036; h.lift=.3; h.wide=.0042;
   }else{
@@ -108,7 +108,8 @@ export function grown(kind: number, _bone: number, x: number, y: number, z: numb
   }
   // Inside an ear is skin. At its root and on its rim there is some.
   if (kind === c.Ear) return over > 0.5 && along < 0.88 ? 0 : much
-  if (kind === c.Cord) return along < 3.6 ? much * 2.6 : 0
+  // Along the back of his tail it is short and fine, down to the tip.
+  if (kind === c.Cord) return along < 3.6 ? much * 2.6 : Math.cos(over * 2 * Math.PI) > 0.35 ? much * 1.5 : 0
   if (kind === c.Coat) return y > 0.46 ? 0 : much
   return much
 }
@@ -134,6 +135,12 @@ const BARE = `
     vec3 grad=-deep*to/.017-more*(q-vec3(-.3,.45,.42))/.006, m=normalize(n);
     q-=m*(deep+more);
     n=normalize(m+(grad-m*dot(m,grad)));
+  }
+  if(K==Cord){
+    // A tail of skin and no cord of three strands: round, and much thinner towards its tip.
+    float v=data.x/18., strands=1.+.056*cos(3.*(data.y+v*5.5)*6.2831853);
+    q.yz*=mix(1.,.6,smoothstep(.22,1.,v))*(1.+.05*sin(data.x*1.9+2.*sin(data.x*.7)))/strands;
+    n=vec3(0.,cos(data.y*6.2831853),sin(data.y*6.2831853));
   }
   // The strap lies in a furrow of his coat, and what grows before it falls over it.
   if(K==Tape){ float up=(1.-smoothstep(.02,.2,q.y)); q.yz=vec2(-.045,0.)+(q.yz-vec2(-.045,0.))*(1.-.006*up); }
@@ -197,7 +204,7 @@ const GROWS = `if(locks!=0){
 const ENDS = `
   mood=vec4(colour.y,extra.y,extra.z,hour.z);
   looks_=vec4(gaze,hour.x);
-  if(K==Glass){ Bead e=bead_(sign(point.z)); float a=lids().y; sill=-(e.up*cos(a)-e.out_*sin(a)); }
+  if(K==Glass){ Bead e=bead_(sign(point.z)); float a=lids(sign(point.z)).y; sill=-(e.up*cos(a)-e.out_*sin(a)); }
   lid_=vec4(brim,hour.y);
   sill_=vec4(sill,0.);
   if(locks!=0){

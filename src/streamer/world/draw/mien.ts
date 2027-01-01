@@ -136,9 +136,11 @@ Bead bead_(float d){
   return e;
 }
 /** How high the edge of the upper lid stands in front, and of the lower one, in radians over the middle of the eye. Closed they meet; pushed up from below, in a bow. */
-vec2 lids(){
+vec2 lids(float d){
   float shut=clamp(face.x,0.,1.), lower=clamp(LOWS,0.,1.), meet=mix(-.3,.42,lower);
-  return vec2(mix(1.28+.25*face.y+.1*ARCH,meet-.07,smoothstep(0.,1.,shut)),mix(-1.22-.2*face.y,meet+.07,max(lower*.5,shut)));
+${once ? `  // On the alp they go with his eyes, down when he looks down; and under the brow that is up one eye is a little wider than the other.
+  float looks_=normalize(LOOKS).y, goes_=.95*clamp(-looks_-.06,0.,.62)-.12*clamp(looks_,0.,.5)-.17*WRY*d;
+  return vec2(mix(1.28+.25*face.y+.1*ARCH-goes_,meet-.07,smoothstep(0.,1.,shut)),mix(-1.22-.2*face.y+.1*WRY*d,meet+.07,max(lower*.5,shut)));` : '  return vec2(mix(1.28+.25*face.y+.1*ARCH,meet-.07,smoothstep(0.,1.,shut)),mix(-1.22-.2*face.y,meet+.07,max(lower*.5,shut)));'}
 }
 /** The two eyes look at one point, and nobody squints: no further out of its socket than an eye goes, and never so far from whoever looks at him that he does not see all of the iris. The farther
  * one is turned 17 degrees more to us than the other, or there would be no white on its outer side. */
@@ -146,7 +148,8 @@ vec3 gazes(Bead e,mat4 f,float d){
   vec3 to=normalize(LOOKS-e.o);
   float a=acos(clamp(dot(to,e.out_),-1.,1.));
   const float SOCKET=.8;
-  float SEEN=mix(.5,d*FAR>0.?.1:.4,abs(FAR));
+${once ? `  // On the alp one sees what he looks at: held so near to us they had looked at us all the time, whatever he thought of (34 pictures of 44, 2027-01-01).
+  float SEEN=mix(.66,d*FAR>0.?.46:.58,abs(FAR));` : '  float SEEN=mix(.5,d*FAR>0.?.1:.4,abs(FAR));'}
   if(a>SOCKET) to=normalize(e.out_*sin(a-SOCKET)+to*sin(SOCKET));
   vec3 v=normalize(relative(f,eye)-e.o);
   float b=acos(clamp(dot(to,v),-1.,1.));

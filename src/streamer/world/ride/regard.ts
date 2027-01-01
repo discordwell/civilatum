@@ -67,7 +67,8 @@ export function regards(w: World, s: State, r: Wheel, key: Required<Input>): voi
   }
   // Who winds up for a jump, or stands about, has other things to do (hero/bored.ts).
   const steers = Math.abs(key.lean) > LOOK.steers
-  if (free && !b.looks && !r.air && !key.jump && !steers && Math.abs(r.v) > 0.6) b.next -= DT
+  // On the alp he has more on his mind than that (mind.ts).
+  if (!w.map.level && free && !b.looks && !r.air && !key.jump && !steers && Math.abs(r.v) > 0.6) b.next -= DT
   if (b.next <= 0 && !b.looks) {
     regard(r, some(LOOK.lasts, b.nth ?? 0), LOOK.ahead + LOOK.eyes)
     b.idle = true

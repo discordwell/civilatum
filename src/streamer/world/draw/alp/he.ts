@@ -7,6 +7,7 @@
 // On the alp nobody is of these stuffs but he himself, and nobody sees him through a thing: of ghosts and of others nothing is known here.
 import { AIR } from '../light'
 import { MIEN } from '../mien'
+import { LIGHT } from '../fit'
 import { LIP } from '../portrait'
 import { names } from '../sculpt'
 import { COMMON } from '../shade'
@@ -119,8 +120,8 @@ const EYES = `
 vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r){
   vec3 gaze=looks_.xyz, v=safe(V*mat3(pose[0])), key_=safe(key*mat3(pose[0]));
   vec3 x=safe(cross(vec3(0.,1.,0.),gaze)), y=cross(gaze,x);
-  // Frightened it is small, with white all round.
-  float small=1.+.4*face.y, wide=mix(.55,.33,sat(face.y))*mix(1.,1.18,discNight.w);
+  // Frightened it is small, with white all round; and looking aside a little smaller too, or one does not see where to.
+  float small=1.02+.4*face.y+.13*smoothstep(.04,.24,1.-dot(gaze,v)), wide=mix(.55,.33,sat(face.y))*mix(1.,1.18,discNight.w);
   vec3 in_=refract(-v,d,.74);
   float to=(.66-dot(d,gaze))/min(dot(in_,gaze),-.12);
   vec3 p=d+in_*max(to,0.);
@@ -131,12 +132,14 @@ vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r){
   // Amber near the pupil, then deep brown, and a dark ring at its edge.
   vec3 brown=mix(vec3(.175,.068,.021),vec3(.06,.022,.009),smoothstep(.5,.84,q+.12*(fibre.r-.5)));
   brown*=.55+1.05*fibre.r+.5*(blots_.b-.5);
+  // No ring of one brightness all round: its warm brown lies in the lower third (an art director, 2027-01-01).
+  brown*=mix(1.12,.5,smoothstep(-.5,.12,p.y+.1*(blots_.r-.5)));
   brown=mix(brown,vec3(.012,.005,.003),smoothstep(.62,.9,q));
   // The sun goes in on one side and lights the other one from within.
   vec2 lit_=vec2(dot(key_,x),dot(key_,y));
   float glows=sat(.45-.85*dot(iris,lit_)/max(q,.1))*smoothstep(.2,.55,q);
   vec3 sky_=dome(n), c=brown*((glow*sun*(.35+1.5*glows)*sat(.25+dot(gaze,key_))+sky_*.8+r.rgb+lamp_*1.4)*1.5);
-  c=mix(c,vec3(.0016,.001,.001),1.-smoothstep(wide-.035,wide+.02,q+.03*(fibre.g-.5)));
+  c=mix(c,vec3(.0105,.0068,.0074),1.-smoothstep(wide-.05,wide+.03,q+.03*(fibre.g-.5)));
   // Stars before them: round and round it goes.
   if(mood.y>0.) c=mix(c,mix(vec3(.75,.7,.6),vec3(.02,.01,.01),smoothstep(-.15,.15,sin(ang*sign(P.x)+edge_*13.-mood.z*.21))),sat(mood.y*1.6)*(1.-smoothstep(.9,1.05,edge_))*.8);
   // The white of it, seldom seen: ivory, with a little blood towards the corners.
@@ -148,20 +151,21 @@ vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r){
   c*=.3+.7*lid;
   // What stands in it: sky, clouds, and the sun; sharp, for it is wet.
   float nv=sat(dot(n,V)), fres=.035+.965*pow(1.-nv,5.);
-  float in_it=min(fres+.045,.55)*mix(.3,1.,smoothstep(.0,.2,under)), wet=(1.-smoothstep(.012,.05,abs(over-.035)))*smoothstep(.1,.5,under);
+  // Blurred so far that no line of the horizon lies across both his eyes.
+  float in_it=min(fres*.8+.02,.4)*mix(.3,1.,smoothstep(.0,.2,under)), wet=(1.-smoothstep(.012,.05,abs(over-.035)))*smoothstep(.1,.5,under);
   c*=1.-in_it;
-  shows(reflect(-V,n),.13,in_it+.3*wet);
-  vec3 right=safe(cross(vec3(0.,1.,0.),V)), up_=cross(V,right), H=safe(V+key);
-  vec2 at=vec2(dot(n,right),dot(n,up_)), sun_=vec2(clamp(dot(H,right),-.36,.36),clamp(dot(H,up_),.26,.42))+vec2(looks_.w,lid_.w);
-  // Two lights in each, always: the brighter one towards the sun, round, soft at its edge, the other one opposite, where that comes back from the ground.
+  shows(reflect(-V,n),.95,in_it+.2*wet);
+  vec3 right=safe(cross(vec3(0.,1.,0.),V)), up_=cross(V,right);
+  vec2 at=vec2(dot(n,right),dot(n,up_)), sun_=vec2(${LIGHT})+vec2(looks_.w,lid_.w);
+  // One light in each, soft, at ten o'clock, an eighth of the eye wide; and opposite a much smaller one, where that comes back from the ground.
   vec2 off=(at-sun_)*vec2(1.,.92);
-  float light_=1.-smoothstep(.09-.035*discNight.w,.155-.05*discNight.w,length(off)), back=spot((at+sun_*vec2(1.05,1.))*vec2(5.5,8.));
+  float light_=1.-smoothstep(.06-.02*discNight.w,.165-.05*discNight.w,length(off)), back=spot((at+sun_*.86)*19.);
   vec3 bright_=mix(airAt(vec3(.0,.5,.0))*1.6+glow*1.1,glow*2.6,.3+.5*sun)*mix(1.,.55,discNight.w)+min(lamp_,vec3(1.))*1.2*discNight.w;
   c+=bright_*(light_*.95+.12*spot(off*6.))*step(0.,dot(n,V));
-  c+=(r.rgb*.9+alpHollow.rgb*.24+glow*.05)*back*.55;
-  flashes(n,.1,.02);
+  c+=bright_*back*.3;
+  flashes(n,.3,.01);
   // And along the lower lid it is wet.
-  c+=bright_*.3*wet;
+  c+=bright_*.16*wet;
   return c;
 }
 /** A damp nose: black, with fine cells, two nostrils, and the sky on it. */
@@ -398,11 +402,12 @@ void main(){
       rough=mix(rough,.24,claw);
       if(K==Finger) skin_*=.8+.2*smoothstep(.04,.4,detail.y);
     }else if(K==Cord){
-      // Rings of small scales, darker above, and hardly any hair.
-      float ringed=fract(Q.x*17.+.16*sin(detail.y*12.566)), scale_=1.-smoothstep(.0,.2,ringed)*(1.-smoothstep(.85,1.,ringed)), many_=1.-smoothstep(.18,.5,px*17.);
+      // Small folds, shallow, none as far from the next as that from the one after it, and here and there one runs out before it is round; darker above.
+      vec4 far_=texture(pelt,vec2(detail.y,Q.x*.83+.21),again.w);
+      float ringed=fract(Q.x*15.+2.3*texture(pelt,vec2(.37,Q.x*.29),again.w).b+.9*(far_.b-.5)+.2*sin(detail.y*6.2832+Q.x*2.)), scale_=(1.-smoothstep(.0,.26,ringed)*(1.-smoothstep(.72,1.,ringed)))*smoothstep(.3,.62,far_.b+.3*(blot.b-.5)), many_=1.-smoothstep(.18,.5,px*17.);
       skin_=mix(vec3(.6,.29,.215),vec3(.42,.2,.15),.6*smoothstep(-.4,.7,dot(n,vec3(0.,1.,0.))));
-      skin_*=1.-.34*scale_*many_;
-      bump.x+=(ringed-.5)*.5*many_;
+      skin_*=1.-.17*scale_*many_;
+      bump.x+=(ringed-.5)*.2*scale_*many_;
       skin_*=.9+.25*cells.a*fine;
       rough=.4;
     }else{
