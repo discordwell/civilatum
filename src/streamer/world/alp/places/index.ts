@@ -2,7 +2,7 @@ import { brook } from './brook'
 import { wood } from './wood'
 import type { Place, Site, V3 } from '../../types'
 import { meadow } from '../flora/clocks'
-import { chicks, cock, hen } from '../folk'
+import { chicks } from '../folk'
 import { folk } from '../folk/settle'
 import { gameOf, SOWN } from '../game'
 import { CLEAR, hats } from '../hats'
@@ -11,7 +11,7 @@ import { garden } from './garden'
 import { edge } from './edge'
 import { meadow as highMeadow } from './meadow'
 import { hens } from './hens'
-import { HOUSE, ROOF } from './hens/plan'
+import { flockOf } from './hens/flock'
 import { cellar, yard } from './yard'
 import { tree } from './tree'
 import { between } from './alp'
@@ -29,14 +29,8 @@ const plot = (id: string, x: number, z: number, rx: number, rz: number, view: re
   },
 })
 const at = (site: Site, x: number, z: number, up = 0): V3 => [x, site.land(x, z) + up, z]
-function flock(site: Site): void {
-  site.actor(hen({ id: 'white', at: at(site, -146, 112), yaw: 0.6, temper: 'greedy', dress: 'white', range: 26 }))
-  site.actor(hen({ id: 'speckled', at: at(site, -166, 98), yaw: 2.4, temper: 'coward', dress: 'speckled', range: 24 }))
-  site.actor(hen({ id: 'brown', at: at(site, -140, 90), yaw: 4, temper: 'mad', dress: 'brown', range: 26 }))
-  site.actor(chicks({ at: at(site, -158, 118), home: at(site, -170, 108) }))
-  // On the ridge, in the middle of the way to the bell, and he looks into the sun.
-  site.actor(cock({ at: [(ROOF.east + ROOF.west) / 2, ROOF.ridge, HOUSE.z], yaw: -0.5 }))
-}
+/** Five chicks under the hens, who are the yard's own (hens/flock.ts): their place for the night is under the white one. */
+function brood(site: Site): void { site.actor(chicks({ at: at(site, -158, 118), home: at(site, -170, 108), among: (s) => flockOf(s)?.hens ?? [] })) }
 const E = 0, N = Math.PI / 2, W = Math.PI, S = -Math.PI / 2
 export const PLACES: readonly Place[] = [
   // Under the hut, and before it: its ground is not there.
@@ -47,7 +41,7 @@ export const PLACES: readonly Place[] = [
   garden,
   brook,
   // Its house and yard, and those who live there.
-  { ...hens, *build(site) { yield* hens.build(site) ?? []; flock(site) } },
+  { ...hens, *build(site) { yield* hens.build(site) ?? []; brood(site) } },
   edge,
   tree,
   wood,

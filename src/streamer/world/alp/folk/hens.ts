@@ -176,13 +176,11 @@ function poseOf(me: Me, t: number, dress: Dress, seed: number): HenPose {
 }
 const DUST = hex(0xb79a72)
 /** Nobody walks through a hen: how far whoever stands at (x, z) has to make way for those there are, so that he is no nearer than that to any. */
-export function besideHens(s: State, x: number, z: number, near: number, but = ''): [x: number, z: number] {
+export function besideHens(s: State, x: number, z: number, near: number, but = '', more: readonly { x: number; z: number }[] = []): [x: number, z: number] {
   let [ox, oz] = [0, 0]
-  for (const id in s.cast) {
-    if (!id.startsWith('hen.') || id === but) continue
-    const [hx, , hz] = (s.cast[id] as Me).at, dx = x - hx, dz = z - hz, d = Math.hypot(dx, dz)
-    if (d < near && d > 1e-3) { ox += (dx / d) * (near - d); oz += (dz / d) * (near - d) }
-  }
+  const from = (hx: number, hz: number): void => { const dx = x - hx, dz = z - hz, d = Math.hypot(dx, dz); if (d < near && d > 1e-3) { ox += (dx / d) * (near - d); oz += (dz / d) * (near - d) } }
+  for (const id in s.cast) if (id.startsWith('hen.') && id !== but) { const [hx, , hz] = (s.cast[id] as Me).at; from(hx, hz) }
+  for (const h of more) from(h.x, h.z)
   return [ox, oz]
 }
 /** What her feet throw up behind her. */

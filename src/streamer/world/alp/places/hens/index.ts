@@ -6,7 +6,6 @@ import { cock } from './cock'
 import { eggs } from './egg'
 import { film } from './film'
 import { flock, perch } from './flock'
-import { COCK, HENS } from './hen'
 import { house } from './house'
 import { dim, haze, shafts } from './light'
 import { EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, OVER, PLANKS, RIDGE, ROOF, SOUTH, STREWN, TRUNK, WAY_IN, WINDOW } from './plan'
@@ -33,9 +32,6 @@ export const hens: Place = {
     yield* house(site)
     yield* yard(site)
     yield* straw(site, strewn)
-    // They are sculpted while the place is built, not when the first one comes round the corner.
-    HENS()
-    COCK()
     site.actor(flock)
     site.actor(cock)
     site.actor(eggs)
