@@ -1,7 +1,7 @@
 import { add, clamp, dot, mix3, sub, unit, type V3 } from '../../../../deadwatch/ending/mesh'
 import type { Eye, Site, State } from '../../../types'
 import { chased, flockOf } from './flock'
-import { EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, SOUTH, WINDOW } from './plan'
+import { EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, RIDGE, ROOF, SOUTH, WINDOW } from './plan'
 
 // The eyes of the fright. Whoever is run after is seen from before or from the side, or one would not see by whom: his own eye is where they are.
 
@@ -46,6 +46,14 @@ const EYES: Readonly<Record<Shot, (him: V3, them: V3) => readonly [at: V3, aim: 
 export function film(site: Site): void {
   // The postcard: whoever stands still on the path sees what goes about behind the wire.
   site.lens({ id: 'hens.card', at: [-104, 27, 158], half: [7, 7, 7], blend: 1.6, idle: 0.8, eye: (s, shape, own) => (s.fall ? null : { ...own, at: [-100, 25.6, 170], aim: [-134, 29.4, 116], up: [0, 1, 0], wide: shape < 1 ? 0.95 : 0.6, both: true }) })
+  // On the ridge: from a little over his helmet, so that one sees beside each other who stands in his way and what hangs behind that one.
+  site.lens({
+    id: 'hens.street', at: [-148, ROOF.ridge + 2, HOUSE.z], half: [13, 3.4, 3], blend: 0.9,
+    eye(s, shape, own): Eye | null {
+      const { at: [x, y], yaw } = s.ride, deck = ROOF.ridge + RIDGE
+      return s.fall || y < deck - 0.4 || Math.cos(yaw) > -0.6 ? null : { ...own, at: [x + (shape < 1 ? 12 : 9.6), deck + 5.6, HOUSE.z - 3.6], aim: [-168, deck + 2.3, HOUSE.z + 0.9], up: [0, 1, 0], wide: shape < 1 ? 1.05 : 0.9, both: true, near: 0 }
+    },
+  })
   // Each has a lens of its own, and from one to the next it is a cut: one that has lost him for a third of a second is not lent again (ride/lent.ts), and the others shall not go with it.
   for (const shot of Object.keys(EYES) as Shot[]) site.lens({
     id: `hens.${shot}`, at: [-136, 36, 98], half: [46, 24, 40], blend: 0,
