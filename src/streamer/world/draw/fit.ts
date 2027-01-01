@@ -275,7 +275,14 @@ ${own.lean ? '' : `  if(behind>0.&&b<9&&K!=Cheese&&K!=Wax&&K!=Crumb){
     // Half on edge it was in it here and there, and that was a row of dots (2026-12-31).
     q.yz=vec2(-.04,0.)+(q.yz-vec2(-.04,0.))*mix(.84-.22*smoothstep(-.12,.08,q.y),1.,smoothstep(.29,.37,abs(dot(n,v))/max(.00001,length(v)*length(n))));
   }
-  ${own.grows}${own.lean ? '' : `if(tufts!=0){
+  ${own.lean ? `// The cheese is heavy (hero/rolls.ts): nothing of it is below the ground it stands on, and what has no room there goes out to both sides.
+  if((K==Wax||K==Cheese||K==Crumb)&&dot(face.xyz,face.xyz)>0.){
+    float h=max(dot(face.xyz,q)+face.w,0.);
+    q.z*=1.+1.4*mien[0].x*exp(-h*h*20.);
+    h=dot(face.xyz,q)+face.w;
+    q+=face.xyz*.5*(sqrt(h*h+.0006)-h)/dot(face.xyz,face.xyz);
+  }
+  ` : ''}${own.grows}${own.lean ? '' : `if(tufts!=0){
     // Along his outline the wool stands up in tufts. Each has its place on him and is as long as he is round there: it grows as he turns it to the edge and is gone again before one looks straight at it. So none ever comes or goes.
     float t=float(int(nth+.5)/2)*.5, s=float(int(nth+.5)%2)*2.-1., a=data.z*6.2831853;
     vec3 way=normalize(relative(f,eye)-q);

@@ -20,7 +20,7 @@ import { balances, LOW, saved, slipped } from './balance'
 import { boarded, welcomes } from './boards'
 import { posed } from './worn'
 import { bird } from './bird'
-import { bone, bounds } from './bones'
+import { bone, bounds, MIEN } from './bones'
 import { shaking } from '../fx/alp'
 import { bored, hums, recovers, shakesEars, type Idles } from './bored'
 import { FACES } from './faces'
@@ -31,7 +31,9 @@ import { mouse } from './mouse'
 import { grown } from './splat'
 import { afoot, cubeHigh, giant, GIANT, sign, tumbled } from './odd'
 import { eachFrame, type HeroFrames } from './props'
+import { gives, groundIn, highSeen, turnSeen } from './rolls'
 import { snowed } from './snowed'
+import { skipOf, springs } from './skip'
 import { slowly, turnsSlowly } from './springs'
 import { spread, squash, stride } from './stride'
 import { buoy } from './water'
@@ -40,7 +42,8 @@ import { buoy } from './water'
 const blank = part(m => lathe(m, { o: [0, 0, 0], x: [1, 0, 0], y: [0, 0, 1], z: [0, -1, 0] },
   [[-0.49, 0.98], [-0.47, 1], [0.47, 1], [0.49, 0.98]], hex(0xffcf33), 44))
 
-export function drawWheel(m: Sink, s: State, hub: Frame, radius: number) {
+/** `on`: the ground it stands on, and how much it gives there (rolls.ts). */
+export function drawWheel(m: Sink, s: State, hub: Frame, radius: number, on?: { at: V3; up: V3; give: number }) {
   const snow = s.ride.kind === 'wheel' && s.ride.snow
   if (snow) {
     radius -= snow
@@ -52,7 +55,8 @@ export function drawWheel(m: Sink, s: State, hub: Frame, radius: number) {
   const whole = s.ride.kind === 'wheel' && s.ride.whole
   const f = scale(hub, radius)
   if (grey) return whole ? stamp(m, blank, hub, radius) : cheese(m, f, true)
-  bone(m, f, whole ? 'whole' : 'wheel')
+  if (on) bone(m, f, whole ? 'whole' : 'wheel', ...groundIn(f, on.at, on.up), Array.from({ length: MIEN }, (_, i) => (i ? 0 : on.give)))
+  else bone(m, f, whole ? 'whole' : 'wheel')
   bounds(m, f, 1, 1, 0.51)
 }
 
@@ -108,7 +112,8 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
   const near = eye < 0 ? 1 : -1
   // Three quarters of his face, so that one sees what he feels while he watches the road; from there it is another 20 degrees to you, and his eyes (`glances`).
   Object.assign(p, { ...FACES.calm, yaw: eye * 0.27, turn: eye * (0.53 + 0.035 * Math.sin(t * 1.1) + 0.025 * Math.sin(t * 2.7)), gaze: [6, 0.8, 0] })
-  stride(p, s, r, t, drive < 0)
+  const skip = w.map.level ? skipOf(s, r) : undefined
+  stride(p, s, w.map.level ? { ...r, turn: turnSeen(r) } : r, t, drive < 0, skip)
   const soles = p.feet, toes = p.toes
   p.cock += 0.05 * Math.sin(t * 1.7)
   p.nod += 0.05 * Math.sin(t * 1.3 + 1)
@@ -159,6 +164,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
       else recovers(p, age(s, 'up'), eye, 1 - clamp(v * 2))
     }
     lands(p, s)
+    if (skip) springs(p, skip, size * grown(s), (r.radius / (size * grown(s))) * (1 - Math.cos(dipsAt(r.turn) * 0.68)))
   }
   if (!r.air) hears(p, s, foot)
   glances(p, s, r, eye)
@@ -175,6 +181,9 @@ function keepsHisFace(p: Pose, eye: number, pitch: number, hats: number) {
   p.nod += (MEETS * pitch) / (1 + 0.3 * hats)
 }
 
+/** How far into the gap he is that has come round to his feet, in radians: 0, it is somewhere else. */
+const dipsAt = (turn: number): number => clamp(T.wedge - Math.abs(wrap(turn - Math.PI)), 0, T.wedge)
+
 /** In the air he is over his cheese and upright, however it leans: carried along with its lean he swung metres out of the picture. Before he is down again he is back in its lean, and
  * where nobody can know that he is about to land, a moment after. */
 function above(m: Sink, s: State, w: World, r: Wheel, road: Frame, hub: Frame, seat: Frame): Frame {
@@ -190,19 +199,21 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   // Out of trouble it snaps upright (ride/body.ts).
   const tilt = leanOf(r)
   // Into the gap it sinks a little, and over what sticks in there it climbs.
-  const rim = r.radius * (Math.cos(tilt) * roundAt(s, r) + Math.abs(Math.sin(tilt)) * 0.45)
+  // On the alp it is heavy: it rests on its two ends, and gives where it stands (rolls.ts). On a wire, in the water and under a coat of snow it does not.
+  const level = !!w.map.level, heavy = level && !s.gifts?.in, give = heavy && !s.rail && !r.wet && !r.snow && !r.air ? gives(s, r) : 0
+  const rim = r.radius * (Math.cos(tilt) * (heavy ? highSeen(r) : roundAt(s, r)) + Math.abs(Math.sin(tilt)) * 0.45 - give)
   const has = (bug: string) => s.bugs.includes(bug)
-  const turn = has('cubeWheel') ? tumbled(r) : r.turn
+  const turn = has('cubeWheel') ? tumbled(r) : heavy ? turnSeen(r) : r.turn
   const hub = local(road, [0, has('cubeWheel') ? cubeHigh(r, turn) : rim, 0], 0, tilt)
   // Hard on the ground it gives, a quarter of its height, and swings back past round; and a little under whoever jumps on. On the alp it is a cheese of eight kilos: six parts of a hundred, and never more than nine.
-  const level = !!w.map.level, dent = poise(s).dent + boarded(s, level), flat = 1 - (level ? 0.08 : 0.25) * dent, fat = 1 + 0.12 * dent
+  const dent = poise(s).dent + boarded(s, level), flat = 1 - (level ? 0.08 : 0.25) * dent, fat = 1 + 0.12 * dent
   if (dent) Object.assign(hub, { o: local(road, [0, (has('cubeWheel') ? cubeHigh(r, turn) : rim) * flat, 0], 0, tilt).o, x: mul(hub.x, fat), y: mul(hub.y, flat), z: mul(hub.z, fat) })
   const from = m.n
   // Kicked round under him it whirls about its own height, quickest in the middle.
-  drawWheel(m, s, within(r.twirl != null || r.itch ? within(hub, turned([0, 0, 0], r.twirl != null ? 2 * Math.PI * ease(r.twirl) : r.itch ?? 0)) : hub, spin(turn)), r.radius)
+  drawWheel(m, s, within(r.twirl != null || r.itch ? within(hub, turned([0, 0, 0], r.twirl != null ? 2 * Math.PI * ease(r.twirl) : r.itch ?? 0)) : hub, spin(turn)), r.radius, give ? { at: r.at, up: road.y, give } : undefined)
   // Under a giant it has no air left in it.
   if (has('mouseGiant')) giant(m, from, r.at, spread, squash)
-  const top = r.whole || s.gifts?.in ? 0 : clamp(T.wedge - Math.abs(wrap(r.turn - Math.PI)), 0, T.wedge)
+  const top = r.whole || s.gifts?.in ? 0 : dipsAt(turn)
   const up = has('cubeWheel') ? cubeHigh(r, turn) * (r.air ? 0.8 : 1) : r.radius * Math.cos(top * 0.68)
   const seat = local(dent ? { ...hub, x: mul(hub.x, 1 / fat), y: mul(hub.y, 1 / flat), z: mul(hub.z, 1 / fat) } : hub, [0, up * flat, 0])
   if (has('mouseGiant')) {
