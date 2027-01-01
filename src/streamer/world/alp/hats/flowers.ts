@@ -33,7 +33,7 @@ export const bluebell = fits(hat('bluebell', 0.84, 0.16, 0.9, {
   hollow: [[0, 0.355], [0.28, 0.34], [0.48, 0.32], [0.6, 0.27], [0.7, 0.14], [0.75, 0]], crown: [[0, 0.12], [0.09, 0.22], [0.22, 0.36], [0.57, 0.49], [0.82, 0.65]],
 })
 
-/** A tulip out of the bed before the hut, its head alone: three petals without, three within, black at their foot. It stands open by day; when it gets dark it shuts, and whoever sits in it is a guest for the night. */
+/** A tulip out of the bed before the hut, its head alone, of an old kind that is flamed: three petals without, three within, black at their foot. It stands open by day; when it gets dark it shuts, and whoever sits in it is a guest for the night. */
 const PETALS = Array.from({ length: 6 }, (_, i) => ({ a: (i * tau) / 6 + 0.35, inner: i % 2 === 1 }))
 const HALF = 0.8
 /** `p` stands on an arc round the axis: made narrower to its foot and its tip, bellied, and its edge a little wavy. */
@@ -46,15 +46,14 @@ const cup = (mid: number, inner: boolean, own: number) => ([x, y, z]: V3): V3 =>
   return [r * Math.cos(b), high, r * Math.sin(b)]
 }
 const petalled = PETALS.map(({ a, inner }, i) => ({
-  stuff: 'petal', paint: ['red', 'gold', 'black'], bone: `p${i}` as 'p0', warp: cup(a, inner, i),
-  // Its edge is gold and runs into the red; a dark flame at its foot.
-  patch: (p: V3) => { let b = Math.atan2(p[2], p[0]) - a; b = Math.atan2(Math.sin(b), Math.cos(b)); const e = Math.max(Math.abs(b / HALF), smooth((p[1] - 0.62) / 0.5) * 0.98); return 2.1 - 1.8 * e ** 6 + 0.35 * hilly(p[0] * 9, p[1] * 3, p[2] * 9, i) },
-  band: (p: V3) => 0.1 + p[1] * 5.2, worn: (p: V3) => 0.45 * (1 - smooth(p[1] / 0.5)),
+  stuff: 'petal', paint: ['red', 'ivory', 'black'], bone: `p${i}` as 'p0', warp: cup(a, inner, i),
+  // An old kind, flamed: the shader paints that (`worn` under 0), and black is its foot.
+  patch: () => 1, band: (p: V3) => 0.1 + p[1] * 5.2, worn: -1,
   seam: (p: V3) => { let b = Math.atan2(p[2], p[0]) - a; b = Math.atan2(Math.sin(b), Math.cos(b)); return Math.abs(b) * 0.5 },
   lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 14, arc: [a - HALF + Math.PI, a + HALF + Math.PI], rows: [0.03, 0.1, 0.19, 0.3, 0.42, 0.55, 0.68, 0.8, 0.9, 0.98, 1.04, 1.08].map((y) => [y, 0.5] as const) },
 } as const))
 export const tulip = fits(hat('tulip', 0.66, 0.3, 0.8, {
-  reach: 1.2, cell: 0.05, paints: { red: 0x9e1f2c, gold: 0xe0a24a, black: 0x23142a, green: 0x86a65a, pale: 0xe9e0a0, dust: 0x2b1a30 },
+  reach: 1.2, cell: 0.05, paints: { red: 0x8e1230, ivory: 0xeadfc0, black: 0x23142a, green: 0x86a65a, pale: 0xe9e0a0, dust: 0x2b1a30 },
   bones: Object.fromEntries(PETALS.map(({ a }, i) => [`p${i}`, spot(a, 0.08, 0.08)])) as Record<'p0' | 'p1' | 'p2' | 'p3' | 'p4' | 'p5', V3>,
   skins: [
     { stuff: 'greens', paint: ['green', 'pale'], worn: 1, patch: (p) => (0.13 - p[1]) * 9 + 0.6, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 18, rows: [[0, 0], [0, 0.085], [0.02, 0.1], [0.05, 0.12], [0.09, 0.13], [0.13, 0.09], [0.14, 0]] } },
@@ -68,10 +67,12 @@ export const tulip = fits(hat('tulip', 0.66, 0.3, 0.8, {
   return { bones: Object.fromEntries(PETALS.map(({ a, inner }, i) => [`p${i}`, hinged(hat, spot(a, 0.08, 0.08), a, open * (inner ? 0.8 : 1) - wind * Math.cos(a) * (1 + 0.25 * Math.sin(t * 9 + i * 2)))])) as Partial<Record<'p0', Frame>> }
 }), { crown: [[0, 0.42], [0.2, 0.5], [0.6, 0.45]] })
 
-/** Eight daisies, each with its stalk through a slit in the next one's: a child has made it for a doll, and the doll has lost it. Two have lost petals (he loves me). */
-const DAISIES = 8, ROUND = 0.58
+/** Nine daisies, each with its stalk through a slit in the next one's: a child has made it for a doll, and the doll has lost it. Two have lost petals (he loves me). */
+const DAISIES = 9, ROUND = 0.68
+/** It sits lower over his forehead than behind: from below one sees the front ones. */
+const tips = (a: number): number => 0.03 - 0.17 * Math.cos(a)
 const daisy = (i: number) => {
-  const a = (i / DAISIES) * tau + 0.05 * dice(i), up = 0.55 + 0.7 * dice(i + 7), k = 1.2 + 0.3 * dice(i + 3), o = spot(a, ROUND, 0.165 + 0.05 * dice(i + 5)), out = outward(a + 0.5 * (dice(i + 11) - 0.5), up)
+  const a = (i / DAISIES) * tau + 0.05 * dice(i), up = 0.4 + 0.6 * dice(i + 7), k = 1.2 + 0.3 * dice(i + 3), o = spot(a, ROUND, 0.165 + 0.05 * dice(i + 5) + tips(a)), out = outward(a + 0.5 * (dice(i + 11) - 0.5), up)
   // Two ways across it.
   const side: V3 = [-Math.sin(a), 0, Math.cos(a)], over: V3 = [side[1] * out[2] - side[2] * out[1], side[2] * out[0] - side[0] * out[2], side[0] * out[1] - side[1] * out[0]], n = 17
   const on = (r: number, b: number, h: number): V3 => [0, 1, 2].map((q) => o[q]! + (side[q]! * Math.cos(b) + over[q]! * Math.sin(b)) * r + out[q]! * h) as unknown as V3
@@ -86,17 +87,17 @@ const daisy = (i: number) => {
   ] as const
 }
 export const daisies = fits(hat('daisies', 0.16, 0.14, 1, {
-  reach: 0.95, cell: 0.05, paints: { white: 0xf4f1ea, pink: 0xe58aa2, yolk: 0xf0b01c, rust: 0xb8741a, green: 0x6d9440, dark: 0x4c6d30 },
+  reach: 1.15, cell: 0.05, paints: { white: 0xf4f1ea, pink: 0xe58aa2, yolk: 0xf0b01c, rust: 0xb8741a, green: 0x6d9440, dark: 0x4c6d30 },
   skins: [
     ...Array.from({ length: DAISIES }, (_, i) => daisy(i)).flat(),
     // Their stalks: each through the next one, and its end stands off.
     ...each(Array.from({ length: DAISIES }, (_, i) => i), (i) => {
       const a = (i / DAISIES) * tau, b = a - tau / DAISIES, y = 0.06 + 0.03 * dice(i + 20), end = 0.1 + 0.25 * dice(i + 40)
-      return { stuff: 'greens', paint: ['green', 'dark'], worn: 1, patch: (p: V3) => 0.5 + 0.8 * hilly(p[0] * 5, p[1] * 5, p[2] * 5, i), line: { path: through(spot(a, ROUND - 0.02, 0.1), spot(a - 0.18, ROUND - 0.02, y), spot((a + b) / 2, ROUND + 0.015, y - 0.02), spot(b + 0.12, ROUND - 0.01, y + 0.01), spot(b - 0.1, ROUND + 0.03, y + 0.02), spot(b - 0.1 - end, ROUND + 0.06 + end * 0.3, y - 0.05 + 0.3 * end * dice(i + 60))), r: (t: number) => 0.024 - 0.006 * t, steps: 12, sides: 6 } } as const
+      return { stuff: 'greens', paint: ['green', 'dark'], worn: 1, patch: (p: V3) => 0.5 + 0.8 * hilly(p[0] * 5, p[1] * 5, p[2] * 5, i), line: { path: through(spot(a, ROUND - 0.02, 0.1 + tips(a)), spot(a - 0.18, ROUND - 0.02, y + tips(a - 0.18)), spot((a + b) / 2, ROUND + 0.015, y - 0.02 + tips((a + b) / 2)), spot(b + 0.12, ROUND - 0.01, y + 0.01 + tips(b + 0.12)), spot(b - 0.1, ROUND + 0.03, y + 0.02 + tips(b - 0.1)), spot(b - 0.1 - end, ROUND + 0.06 + end * 0.3, y - 0.05 + 0.3 * end * dice(i + 60) + tips(b - 0.1 - end))), r: (t: number) => 0.024 - 0.006 * t, steps: 12, sides: 6 } } as const
     }),
-    ...each([0.7, 3.4], (a) => ({ stuff: 'greens', paint: ['green', 'dark'], worn: 0.1, near: 1, patch: (p: V3) => 1.2 - 3 * Math.abs(p[1] - 0.1), line: blade([spot(a, ROUND, 0.07), spot(a + 0.12, ROUND + 0.1, 0.06), spot(a + 0.2, ROUND + 0.24, -0.0), spot(a + 0.24, ROUND + 0.32, 0.02)], a, 0.055, spoon, 0.008, 7) } as const)),
+    ...each([2, 3.4], (a) => ({ stuff: 'greens', paint: ['green', 'dark'], worn: 0.1, near: 1, patch: (p: V3) => 1.2 - 3 * Math.abs(p[1] - 0.1), line: blade([spot(a, ROUND, 0.07), spot(a + 0.12, ROUND + 0.1, 0.06), spot(a + 0.2, ROUND + 0.24, -0.0), spot(a + 0.24, ROUND + 0.32, 0.02)], a, 0.055, spoon, 0.008, 7) } as const)),
   ],
-}), { hollow: [[0, 0.52], [0.06, 0.5], [0.14, 0.5]], crown: [[0, 0.6], [0.1, 0.75]] })
+}), { hollow: [[0, 0.68], [0.05, 0.64], [0.09, 0.5]], crown: [[0, 0.6], [0.1, 0.75]] })
 
 /** The clock of a dandelion, on what is left of its stalk. In the wind one parachute after the other lets go (alp/hats/live.ts says how many have, the vertex leaves them out: draw/toys.ts); when he stands still none does. Bald it is a pincushion with freckles. */
 export const SEEDS = 104
@@ -126,7 +127,7 @@ export const clock = fits(hat('clock', 1.36, 0.1, 1, {
     { stuff: 'greens', paint: ['green', 'red'], worn: 1, patch: (p) => 0.2 + p[1] * 2.2, line: { path: through([0, 0, 0], [0.02, 0.2, 0.01], [0.03, 0.42, 0], [0, 0.6, 0], [0, 0.78, 0]), r: (t) => 0.062 - 0.014 * t + 0.03 * bump(t, 0.06), steps: 12, sides: 12 } },
     // The leaves that held it shut hang down.
     ...each(round(9, 0.2), (a, i) => ({ stuff: 'greens', paint: ['green', 'red'], worn: 0.3, near: 1, patch: (p: V3) => (p[1] - 0.5) * 5, line: blade([spot(a, 0.05, 0.77), spot(a, 0.13, 0.75), spot(a, 0.16, 0.66), spot(a, 0.14 + 0.03 * (i % 2), 0.54)], a, 0.03, strap, 0.006, 6, 4) } as const)),
-    { stuff: 'mushroom', paint: ['knob', 'dots'], worn: 1, patch: (p) => 0.55 + 0.6 * hilly(p[0] * 26, p[1] * 26, p[2] * 26), bead: { at: HEAD, r: [KNOB, KNOB * 0.86, KNOB], out: [0, 1, 0] } },
+    { stuff: 'mushroom', paint: ['knob', 'dots'], worn: 1, patch: (p) => 0.55 + 0.6 * hilly(p[0] * 26, p[1] * 26, p[2] * 26), bead: { at: HEAD, r: [KNOB, KNOB * 0.86, KNOB], out: [1, 0, 0] } },
     ...Array.from({ length: SEEDS }, (_, i) => {
       const w = seedWay(i), o: V3 = [HEAD[0] + w[0] * KNOB, HEAD[1] + w[1] * KNOB, HEAD[2] + w[2] * KNOB], { seed, thread, hairs } = parachute(w, o, HAIRS, i), when = goes(i)
       return [

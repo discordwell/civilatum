@@ -23,7 +23,7 @@ export const egg = fits(hat('egg', 0.705, 0.18, 0.1, {
   skins: [
     { stuff: 'shelled', paint: ['shell', 'pale'], worn: 0, warp: jagged, patch: (p) => 0.2 + p[1] * 40, seam: crackAt, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 104, every: 26, rows: [[0, 0.572], [0.012, 0.58], [0.09, 0.582], [0.18, 0.577], ...EGG] } },
     // Within: white, with the skin still on it, that stands over the edge here and there.
-    { stuff: 'shelled', paint: ['skin', 'pale'], worn: 0.1, warp: (p) => { const q = jagged(p), a = Math.atan2(p[2], p[0]); return [q[0], q[1] - 0.05 * smooth((0.1 - p[1]) / 0.1) * smooth(Math.sin(a * 2 + 0.6) * 2 - 0.7), q[2]] }, seam: () => 9, patch: () => 1, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 104, every: 26, rows: [...[...EGG].reverse().map(([y, r]) => [y - 0.022, Math.max(0, r - 0.022)] as const), [0.16, 0.556], [0.08, 0.558], [0, 0.565]] } },
+    { stuff: 'shelled', paint: ['skin', 'pale'], worn: 0.1, warp: (p) => { const q = jagged(p), a = Math.atan2(p[2], p[0]); return [q[0], q[1] - 0.05 * smooth((0.1 - p[1]) / 0.1) * smooth(Math.sin(a * 2 + 0.6) * 2 - 0.7), q[2]] }, seam: () => 9, patch: () => 0, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 104, every: 26, rows: [...[...EGG].reverse().map(([y, r]) => [y - 0.022, Math.max(0, r - 0.022)] as const), [0.16, 0.556], [0.08, 0.558], [0, 0.565]] } },
     // One piece hangs by the skin.
     { stuff: 'shelled', paint: 'shell', worn: 0, near: 1, sheet: { at: spot(1.35, 0.585, 0.05), out: [Math.cos(1.35), -0.35, Math.sin(1.35)], outline: [[-0.075, 0.05], [-0.03, -0.075], [0.05, -0.05], [0.085, 0.035], [0.02, 0.07]], thick: 0.016, bulge: 0.01 } },
   ],
