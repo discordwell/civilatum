@@ -44,6 +44,12 @@ export function* compiled(gl: GL): Generator<typeof LATER> {
   while ([...made.get(gl)?.values() ?? []].some((p) => !p.ready()) && performance.now() - from < PATIENCE * 1000) yield LATER
 }
 
+/** What a card has compiled and for how many milliseconds it heard nobody meanwhile, for whoever measures it; and the programs that have drawn for the first time since it was last asked. */
+const learned = new WeakMap<GL, { names: string[]; all: [programs: string, ms: number][] }>()
+export function learns(gl: GL): { names: string[]; all: [programs: string, ms: number][] } {
+  if (!learned.has(gl)) learned.set(gl, { names: [], all: [] })
+  return learned.get(gl)!
+}
 /** A card that has done with it so soon, in milliseconds, had nothing to compile. */
 const QUICK = 45
 /**
@@ -55,8 +61,6 @@ function pacing(gl: GL) {
   let many = 1, given: WebGLSync | null = null, at = 0, took = 0, least = Infinity
   return {
     get many() { return many },
-    /** How long it was at the last one, once it has done with it. */
-    get took() { return took },
     /** That was all for now. */
     gives(): void {
       given = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
@@ -72,6 +76,8 @@ function pacing(gl: GL) {
         given = null
         ;[took, at] = [now - at, now]
         least = Math.min(least, took)
+        const { names, all } = learns(gl)
+        if (names.length) all.push([names.splice(0).join(' '), Math.round(took)])
         // On a slow machine even one that compiled nothing takes its time.
         many = took < Math.max(QUICK, least * 1.6) ? many * 2 : 1
       }
@@ -81,16 +87,16 @@ function pacing(gl: GL) {
 }
 
 /** What the card paints for itself before the first picture (the relief of all stuffs, the mountains, the clouds), piece by piece. `share`: what of the time it took the page has to itself. Without one somebody needs it
- * in this very picture, and whoever does not let go of the page never hears that the card has done. */
-export function* piecemeal<T>(gl: GL, work: Generator<unknown, T, void>, share?: () => number): Generator<unknown, T, void> {
+ * in this very picture, and whoever does not let go of the page never hears that the card has done. `now and then`: most of it is our own work, and it is waited for only where a program has drawn for the first time. */
+export function* piecemeal<T>(gl: GL, work: Generator<unknown, T, void>, share?: () => number, when: 'always' | 'now and then' = 'always'): Generator<unknown, T, void> {
   if (!share) return yield* work
-  const pace = pacing(gl)
-  for (;;) {
-    for (let i = pace.many; i > 0; i--) {
-      const x = work.next()
-      if (x.done) return x.value
-      yield x.value
-    }
+  const pace = pacing(gl), { names } = learns(gl)
+  for (let n = 0; ;) {
+    const x = work.next()
+    if (x.done) return x.value
+    yield x.value
+    if (!names.length && (when !== 'always' || ++n < pace.many)) continue
+    n = 0
     pace.gives()
     while (pace.rests(share())) yield LATER
   }
@@ -98,24 +104,17 @@ export function* piecemeal<T>(gl: GL, work: Generator<unknown, T, void>, share?:
 /** Until the card has these programs. Asked once in each picture of the page: the question waits for whatever it is at. */
 export function* had(...all: readonly Pass[]): Generator<typeof LATER> { while (!all.every((p) => p.ready())) yield LATER }
 
-/** The picture that is being made bit by bit: how many programs may still draw for the first time in it, and which have. */
-const bits = new WeakMap<GL, { left: number; had: string[] }>()
+/** The picture that is being made bit by bit: how many programs may still draw for the first time in it. */
+const bits = new WeakMap<GL, { left: number }>()
 class Enough extends Error {}
 /** The first pictures of a world: each is given up where the next program would draw for the first time, and begun anew when the card has done. Nobody sees anything before the last of them, which is whole. */
 export function firstPictures(gl: GL) {
   const pace = pacing(gl)
-  let names: string[] = []
-  const me = {
-    /** What the card has compiled, and for how many milliseconds it heard nobody meanwhile, for whoever measures it. */
-    all: [] as [programs: string, ms: number][],
-    rests(share: number): boolean {
-      const rests = pace.rests(share)
-      if (names.length && !rests) me.all.push([names.splice(0).join(' '), Math.round(pace.took)])
-      return rests
-    },
+  return {
+    rests: pace.rests,
     /** One more; null: it was given up. */
     draw<T>(draws: () => T): T | null {
-      bits.set(gl, { left: pace.many, had: names })
+      bits.set(gl, { left: pace.many })
       try {
         return draws()
       } catch (e) {
@@ -132,7 +131,6 @@ export function firstPictures(gl: GL) {
       }
     },
   }
-  return me
 }
 
 /** Nobody asks how the compiling went before the program is first used: asked for together, they compile together. */
@@ -154,6 +152,8 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
     return seen.get(name)!
   }
   let known = false
+  // Of a style only the name, and what else it is made for; of one without any the line in which it says what it paints.
+  const name = defines.filter((d) => !/^AS_.* 0$/.test(d)).join('+') || `plain ${frag.length}`
   const asks = gl.getExtension('KHR_parallel_shader_compile')
   const trouble = (): string | null => (gl.getProgramParameter(id, gl.LINK_STATUS) || gl.isContextLost() ? null
     : `the painter (${defines.at(-1)}): ${[...parts.map((p) => gl.getShaderInfoLog(p)), gl.getProgramInfoLog(id)].join(' ').replace(/\s+/g, ' ')}`)
@@ -166,10 +166,8 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
       if (bit && bit.left <= 0) throw new Enough()
       if (!known) {
         known = true
-        if (bit) {
-          bit.left--
-          bit.had.push(defines.join('+') || 'plain')
-        }
+        if (bit) bit.left--
+        learns(gl).names.push(name)
         firsts.set(gl, drawnWith(gl) + 1)
         const wrong = trouble()
         if (wrong) throw new Error(wrong)

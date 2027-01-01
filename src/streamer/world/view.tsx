@@ -145,7 +145,7 @@ export function WorldView({ world, next, grown, waits, frame, eye, look = {}, mo
     if (painter.none) setCannot(true)
     // Strokes and maps are made bit by bit before the first picture.
     let warming: Generator<unknown, void> | null = was ? null : painter.warm(now.current.world, typeof now.current.look === 'function' ? undefined : now.current.look.style)
-    let growing: { w: World; work: Generator<void> } | null = null
+    let growing: { w: World; work: Generator<unknown, void, void> } | null = null
     let id = 0
     let [asked, last] = [false, 0]
     /** Everything waited in the last picture too, and so many frames ago that was drawn. */

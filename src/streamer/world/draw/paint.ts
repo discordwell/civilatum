@@ -8,7 +8,7 @@ import type { Piece } from './cuts'
 import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
-import { bindTexture, compiled, drawnWith, firstPictures, whole, type GL, type Pass } from './gpu'
+import { bindTexture, compiled, drawnWith, firstPictures, learns, piecemeal, whole, type GL, type Pass } from './gpu'
 import { kit, mapped, type Kit, type Programs } from './kit'
 import { rays, type Lens } from './lens'
 import { dusk } from './dusk'
@@ -81,7 +81,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** All that is written on the island, as it is now, for whoever checks it (scripts/signs.mjs). */
   signs(w: World): Writing[]
   /** The same for the island with more on it, while the one before is still shown: afterwards the first picture of `w` costs no more than any other. */
-  grow(w: World): Generator<void>
+  grow(w: World): Generator<unknown, void, void>
   cost: Cost
   /** For who gets a world ready while something else is to be seen: of the time for which the card heard nobody, this share the page has to itself before it goes on. */
   share: number
@@ -644,7 +644,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   let share = 0
   const turn = (): number => share
   return {
-    cost, firsts: first.all,
+    cost, firsts: learns(gl).all,
     get share() { return share },
     set share(to) { share = to },
     rests: () => first.rests(share),
@@ -672,9 +672,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         yield* k.carve(turn)
         yield* k.skin.coats()
       }
-      yield* k.map!.load()
-      if (style === 'alp') yield* k.meadow.load(w)
-      yield* k.pools.load(w)
+      for (const work of [k.map!.load(), ...(style === 'alp' ? [k.meadow.load(w)] : []), k.pools.load(w)]) yield* piecemeal(gl, work, turn, 'now and then')
       yield* compiled(gl)
     },
     tries: (w) => ready(w).tries(),
