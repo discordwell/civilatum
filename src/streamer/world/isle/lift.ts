@@ -790,7 +790,8 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
   }
   const stays = !!s.stays && me.does === 'rides', points = !!top && me.wrong < 0.5 && !!me.word && !stays
   // Where it is not straight on he leans over that way, before the crossing and in it.
-  if (points && !round && f.y[1] > 0.5) {
+  // (Who lies round a helmet cannot, without getting up from it.)
+  if (points && !(round && l.clings === 1) && f.y[1] > 0.5) {
     const k = LEANS * clamp(Math.abs(turn(me.yaw - r.yaw)) / 0.9), y = unit(add(f.y, f.x, k)), x = unit(add(f.x, f.y, -k))
     f = { ...f, x, y }
   }

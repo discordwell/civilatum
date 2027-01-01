@@ -22,6 +22,13 @@ export function tipped([x, y, z]: V3, slope: number, much: number): { at: V3; sl
 /** Radians before and after the middle of the gap in which he is at it (the two long steps of `stride`). */
 const REACH = Math.PI / 3
 
+/** He hardly rolls, and the gap is just before him or behind him: he waits for it on the corner, both feet side by side (`beside`), and not with one leg over nothing for as long as it takes (a stranger, 2027-01-01). Right over the middle he
+ * does the splits, a foot on either edge. `a`: radians the middle of the gap is past the top. */
+export function waits(a: number, v: number): { beside: number; splits: number } {
+  const off = Math.abs(a), rests = 1 - ease((Math.abs(v) - 0.25) / 0.9), over = 1 - ease((off - 0.17) / 0.12)
+  return { beside: rests * (1 - over) * ease((REACH - off) / 0.3), splits: rests * over }
+}
+
 /** How far he is with it: -1 it comes, 0 he stands over the middle of it, 1 it has gone by; null, it is somewhere else. */
 export function overGap(r: Wheel): number | null {
   const along = wrap(turnSeen(r) - Math.PI) * (Math.sign(r.v) || 1) / REACH
@@ -31,12 +38,16 @@ export function overGap(r: Wheel): number | null {
 /** How much he needs both feet for it, whatever else he would do with them: while there is no cheese under his middle, all. */
 export const needs = (at: number): number => ease((T.wedge + 0.3 - Math.abs(at) * REACH) / 0.25)
 
-/** What the rest of him does about it, when everything else has been settled. `mine`: metres in one of his own measure; `dips`: how far the place he stands on has sunk into the gap, in that measure; `v`: how fast it goes by. */
+/** What the rest of him does about it, when everything else has been settled. `mine`: metres in one of his own measure; `dips`: how far the place he stands on has sunk into the gap, in that measure. */
 export function reaches(p: Pose, at: number, r: Wheel, mine: number, dips: number): void {
-  const wide = ease((at + 0.95) / 0.7) * (1 - ease((at - 0.2) / 0.7))
-  // He has come down on the other foot, and gives: a hand's breadth for a mouse, for a tenth of a second however fast it goes.
+  const a = at * REACH * (Math.sign(r.v) || 1), { beside } = waits(a, r.v), corner = a < 0 ? a + STEPS.heel : a - STEPS.toes
+  const wide = ease((at + 0.95) / 0.7) * (1 - ease((at - 0.2) / 0.7)) * (1 - beside)
+  // He has come down on the other foot, and gives: five hundredths of a metre, for a sixth of a second however fast it goes.
   const since = ((at - STEPS.both) * REACH * r.radius) / Math.max(1.5, Math.abs(r.v)), gives = since > 0 ? Math.sin(Math.PI * clamp(since / 0.16)) * ease(Math.abs(r.v) / 2) : 0
   p.up += dips
+  // Over his feet he is, where those wait.
+  p.fore += (beside * 0.9 * r.radius * Math.sin(corner)) / mine
+  p.up -= (beside * r.radius * (1 - Math.cos(corner))) / mine
   // The hips go down and he gets longer by as much: so the head stays level.
   p.up -= 0.17 * wide + (0.05 / mine) * gives
   p.coil = mix(p.coil, Math.min(p.coil, 0) - 0.3, wide) + 0.08 * gives

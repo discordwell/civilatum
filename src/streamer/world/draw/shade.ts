@@ -594,8 +594,9 @@ float underHim(vec3 p){
   float dark=1.-(touch.w*mix(k*k,smoothstep(0.,.8,k),.55)+.22*exp(-.8*d)*foot.w)*smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down));
 #if AS_ALP
   // Where it stands that oval is only a breath of shade, for the wheel takes the sun from there as it is: together they were ink, and flowers shone in a black hole (an art director, 2027-01-01). Dark are the two spots on which it stands.
-  // In the air the oval says where he will come down, and stays.
-  dark=1.-(1.-dark)*mix(.9,.34,max(alpStands[0].w,alpStands[1].w));
+  // In the air and in a fall the oval says where he comes down: half as strong, for
+  // there it had been a black patch under him (a stranger, 2027-01-01).
+  dark=1.-(1.-dark)*mix(.5,.34,max(alpStands[0].w,alpStands[1].w));
   dark*=1.-.64*pressed(p,to);
 #endif
   return dark;

@@ -15,7 +15,7 @@ import { leads, restOf } from '../ride/regard'
 import { ringSeen } from '../ride/water'
 import type { Frame, Shot, Sink, State, V3, Wheel, World } from '../types'
 import { over } from './act'
-import { clears, holds, seen, trails } from './arms'
+import { clears, holds, onRind, seen, trails } from './arms'
 import { balances, LOW, saved, slipped, topples } from './balance'
 import { boarded, welcomes } from './boards'
 import { posed } from './worn'
@@ -271,7 +271,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
     toward(p, s.lead.much, s.lead.pose)
   }
   const begins = m.n
-  const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames, undefined, acts ? undefined : cap ?? slipped(s, r, eye))
+  const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames, undefined, acts ? undefined : cap ?? slipped(s, r, eye), level && !planted ? (foot) => onRind(p, foot, r.air || r.ring ? null : { at: hub, radius: r.radius }) : undefined)
   glint(m, lid, cocked(s), shot.at)
   if (star && !acts) glint(m, { ...his, o: add(atIn(his, star.at), his.y, -0.1) }, star.since, shot.at, 0)
   if (!has('mouseGiant')) return lid

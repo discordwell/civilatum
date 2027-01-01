@@ -3,7 +3,7 @@ import { age } from './leaps'
 import { size } from './frame'
 import { grown } from './splat'
 import { lies } from './rind'
-import { onBall, STEPS, tipped } from './over'
+import { onBall, STEPS, tipped, waits } from './over'
 import { clamp, ease, mix, wrap } from '../../roll/math'
 import type { Pose } from '../../roll/pose'
 import { T } from '../../roll/tuning'
@@ -39,6 +39,7 @@ export function stride(p: Pose, s: State, r: Wheel, t: number, backwards: boolea
   // Over the gap the one foot is down a little before the other goes up.
   const swings = !edges || (j !== 0 && j !== -1) ? u : clamp(j ? u / (1 - STEPS.both) : (u - STEPS.both) / (1 - STEPS.both))
   const weight = Math.abs(j) % 2
+  const { beside, splits } = edges && (j === 0 || j === -1) ? waits(a, r.v) : { beside: 0, splits: 0 }
   // The cheese in his own measure: only so a sole stays where it stands.
   const radius = r.radius / (size * grown(s))
   const across = whole ? 0 : ease((1.17 - dist) / 0.48)
@@ -54,10 +55,10 @@ export function stride(p: Pose, s: State, r: Wheel, t: number, backwards: boolea
   for (const i of [0, 1] as const) {
     const side = i * 2 - 1
     const plant = i === weight
-    const at = plant ? mark(j) : mix(mark(j - 1), mark(j + 1), ease(swings))
+    const at = plant ? mark(j) : mix(mix(mix(mark(j - 1), mark(j + 1), ease(swings)), mark(j), beside), mark(-1 - j), splits)
     const amount = mix(pace, 1, across)
     // All but over, the one foot that is not thrown out stays down; but over the gap it takes both.
-    const high = plant ? 0 : Math.sin(Math.PI * swings) * amount * (1 - 0.85 * sticks) * (steps ? mix(1 - ease(r.danger * 7), 1, across) : 1)
+    const high = plant ? 0 : Math.sin(Math.PI * swings) * amount * (1 - 0.85 * sticks) * (steps ? mix(1 - ease(r.danger * 7), 1, across) * (1 - beside) * (1 - splits) : 1)
     const reach = 1 - 0.59 * hop - high * across * 0.24
     const angle = (a - at) * amount * reach * (backwards ? -1 : 1)
     // Out at the rim where the gap is: how near this foot is to a footprint beside it.
