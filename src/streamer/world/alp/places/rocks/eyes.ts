@@ -46,8 +46,9 @@ export function eyes(site: Site, sledge: Rail): void {
     id: 'rocks.postcard', at: end, half: [8.5, 6, 9], blend: 1.3, clear: true,
     eye(s, shape) {
       if (s.fall || s.rail || s.ride.kind !== 'wheel' || Math.cos(s.ride.yaw) * 0.894 - Math.sin(s.ride.yaw) * 0.447 < 0.1) return null
-      const [x, y, z] = s.ride.at, go: V3 = [0.894, 0, 0.447], right: V3 = [-0.447, 0, 0.894], wide = Math.min(1, shape / 1.5)
-      return near(add(add([x, y + 3.5, z], go, -8.4), right, -3.9 * wide), add(add([x, y + 2.6, z], go, 9), right, -2.2 * wide), 0.9)
+      // Always on the line on which the chapel stands between the left post and the crate; he comes into it from the right.
+      const [x, y, z] = s.ride.at, go: V3 = [0.894, 0, 0.447], right: V3 = [-0.447, 0, 0.894], o = byTheDeck(0, 0, 0), side = (x - o[0]) * right[0] + (z - o[2]) * right[2], wide = Math.min(1, shape / 1.5), left = Math.max(-7.5, -4.5 * wide - side)
+      return near(add(add([x, y + 3.6, z], go, -8.8), right, left), add(add([x, y + 2.9, z], go, 12), right, left + 2.1 * wide), 0.88)
     },
   })
   site.lens({

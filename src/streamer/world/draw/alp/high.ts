@@ -43,7 +43,9 @@ void firn(vec3 p, vec3 m, vec3 P, float far, float deep, inout vec3 n, inout vec
   c=mix(c,c*mix(vec3(.72,.86,.95),vec3(1.25,1.12,1.04),smoothstep(.35,.7,mid.g*.6+wide.b*.45)),deep*.8);
   vec3 bent=p+.5*waves_(p*.45);
   float line_=min(abs(fract(dot(bent,vec3(.21,.34,.13)))-.5),abs(fract(dot(bent,vec3(-.17,.11,.29))+.3)-.5)), crack=(1.-smoothstep(.001,.006+far*.0004,line_))*smoothstep(.4,.62,wide.g);
-  c=mix(c,vec3(.72,.86,.93),crack*deep*.55*near_);
+  c=mix(c,vec3(.72,.86,.93),crack*deep*.3*near_);
+  // The red of the light does not come back out of it.
+  c*=mix(vec3(1.),vec3(.56,.84,1.06),deep*.8);
   how=vec4(.1+.75*deep,mix(20.,70.,deep),.18,.3);
 }
 /** And in the light: it goes in white and comes out blue, and here and there a grain turns its face to the sun. */

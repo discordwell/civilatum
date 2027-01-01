@@ -73,7 +73,7 @@ export const rocks: Place = {
     spot('ice', 27)
     spot('mouth', 12)
     site.spot('up', 236.5, -312.6, 0.35)
-    site.spot('sledge', 206, -351, Math.PI)
+    site.spot('sledge', 206, -351.4, Math.PI, top(206, -351.4))
     // There the young one wants to be (alp/folk/settle.ts).
     site.spot('marmot.home', 119, -274.5, 0.6)
     site.spot('deck', 252.4, -250.6, -0.75)
