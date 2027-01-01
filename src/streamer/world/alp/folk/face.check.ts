@@ -33,7 +33,7 @@ function covers(d: Float32Array, n: number, from: V3, to: V3): boolean {
   }
   return false
 }
-interface Told { pictures: number; hidden: number; faces: number; worst: number; high: number; wide: number }
+interface Told { pictures: number; hidden: number; faces: number; worst: number; sat: number; high: number; wide: number }
 /** From his soles to the crown of his helmet, and from the edge of one ear to that of the other. */
 const him = { high: 0, ears: 0 }
 const told = new Map<string, Told>(), one = new Sink(), his = new Sink()
@@ -54,13 +54,13 @@ function look(s: State): void {
   riders(one, w, s, shot, top, frames.lid)
   const all = fleshed(one, 'outline'), right = unit(cross(e.up, unit(sub(e.at, e.aim)))), on = (d: Float32Array, n: number, way: V3): number => { let [low, high] = [Infinity, -Infinity]; for (let i = 0; i < n; i += FLOATS) { const v = d[i]! * way[0] + d[i + 1]! * way[1] + d[i + 2]! * way[2]; low = Math.min(low, v); high = Math.max(high, v) } return high - low }
   const facing = dot(unit(head[0]!.x), unit(sub(shot.at, head[0]!.o))) > 0.1, hid = facing ? Math.max(...eyesOf(head[0]!, shot.at).map((dots) => dots.filter((p) => covers(all.data, all.n, shot.at, p)).length / DOTS.length)) : 0
-  const id = up.map((a) => a.id).join('+'), t = told.get(id) ?? { pictures: 0, hidden: 0, faces: 0, worst: 0, high: 0, wide: 0 }
+  const id = up.map((a) => a.id).join('+'), t = told.get(id) ?? { pictures: 0, hidden: 0, faces: 0, worst: 0, sat: 0, high: 0, wide: 0 }
   told.set(id, t)
   t.pictures++
   t.faces += +facing
   if (hid) t.hidden++
   t.worst = Math.max(t.worst, hid)
-  if (up.every(({ id: n }) => meOf(s, n)?.does === 'rides')) { t.high = Math.max(t.high, on(all.data, all.n, [0, 1, 0])); t.wide = Math.max(t.wide, on(all.data, all.n, right)) }
+  if (up.every(({ id: n }) => meOf(s, n)?.does === 'rides')) { t.sat++; t.high += on(all.data, all.n, [0, 1, 0]); t.wide += on(all.data, all.n, right) }
   if (loud && hid) console.log(`  ${s.tick} ${id}: ${(hid * 100).toFixed(0)} % of an eye, ${up.map((a) => { const me = meOf(s, a.id)!; return `${me.does} ${s.tick - me.since}` }).join(', ')}`)
 }
 const s: State = create(w, { ride: 'wheel', seed: 1, bugs: [], at: w.spots[only ? `alp.${only}` : 'start'] ?? w.map.start, found: [] })
@@ -78,5 +78,5 @@ for (let t = 0; t < seconds * 60; t++) {
 }
 console.log(`he: ${him.high.toFixed(2)} m from sole to crown, ${him.ears.toFixed(2)} m from ear to ear`)
 let bad = 0
-for (const [id, t] of told) { bad += t.hidden; console.log(`${id.padEnd(16)} ${t.pictures} pictures, his face in ${t.faces}; AN EYE HIDDEN IN ${t.hidden}, ${(t.worst * 100).toFixed(0)} % of it at the most; ${t.high.toFixed(2)} m high (${(t.high / him.high).toFixed(2)} of him), ${t.wide.toFixed(2)} m across the picture (${(t.wide / him.ears).toFixed(2)} of his ears)`) }
+for (const [id, t] of told) { bad += t.hidden; console.log(`${id.padEnd(16)} ${t.pictures} pictures, his face in ${t.faces}; AN EYE HIDDEN IN ${t.hidden}, ${(t.worst * 100).toFixed(0)} % of it at the most; on average ${(t.high / t.sat).toFixed(2)} m high (${(t.high / t.sat / him.high).toFixed(2)} of him), ${(t.wide / t.sat).toFixed(2)} m across the picture (${(t.wide / t.sat / him.ears).toFixed(2)} of his ears)`) }
 process.exit(bad ? 1 : 0)

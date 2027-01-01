@@ -675,11 +675,13 @@ export function comeBack(w: World, s: State): void {
 /** His face turns about under his helmet as the picture has it, and nobody sits before it (Lift.behind): which way it looked in the picture before, and how far behind the seat of the rules they sit therefore. Whoever is in the air
  * comes down there and sets out from there. */
 const faces = new WeakMap<State, { ahead: V3; back: V3 }>()
-/** On a hat there is less room behind than on his helmet. */
-const ON_HATS = 0.4
+/** On a hat there is less room behind than on his helmet; and as round as this, in metres, the helmet is: when he throws his head back to look at whoever has got on, they stay on the highest point of it and do not go down behind
+ * his ears with its crown. */
+const ON_HATS = 0.4, ROUND = 0.6
 function sitsBack(s: State, lid: Frame | undefined, l: Lift | undefined): V3 {
   if (!lid) return [0, 0, 0]
-  const ahead = unit([lid.x[0], 0, lid.x[2]]), back = mul(ahead, -(l?.behind ?? 0) * (s.hats.length ? ON_HATS : 1))
+  const ahead = unit([lid.x[0], 0, lid.x[2]]), up = unit(lid.y), hats = s.hats.length > 0, behind = l?.behind ?? 0
+  const back = add(mul(ahead, -behind * (hats ? ON_HATS : 1)), [-up[0], 1 - up[1], -up[2]], behind && !hats ? ROUND : 0)
   faces.set(s, { ahead, back })
   return back
 }
@@ -687,7 +689,7 @@ function sitsBack(s: State, lid: Frame | undefined, l: Lift | undefined): V3 {
 /** Those who sit on top of his hats, drawn with him: `top` is the point where the last hat ends in the picture, and `lid` the crown of his helmet there. */
 export function riders(sink: Sink, w: World, s: State, shot: Shot, top: V3, lid?: Frame): void {
   if (!s.rider || s.fall) return
-  const all = pileOf(w, s), rules = topOf(s).o, back = sitsBack(s, lid, all.find(({ me }) => me.does === 'rides' || me.does === 'hops')?.a.lift), by: V3 = s.stays ? [0, 0, 0] : [top[0] - rules[0] + back[0], top[1] - rules[1], top[2] - rules[2] + back[2]], seats = seatsOf(w, s), drawn = new Map<string, Frame>()
+  const all = pileOf(w, s), rules = topOf(s).o, back = sitsBack(s, lid, all.find(({ me }) => me.does === 'rides' || me.does === 'hops')?.a.lift), by: V3 = s.stays ? [0, 0, 0] : add([top[0] - rules[0], top[1] - rules[1], top[2] - rules[2]], back), seats = seatsOf(w, s), drawn = new Map<string, Frame>()
   for (const { a, me } of all) {
     // Whoever climbs back up belongs to him already: by himself he had been left out half of the way, for he comes past between the eye and the mouse (draw/way.ts).
     if (me.climbs) show(w, a.lift, me, add(me.at, back, smooth(((s.tick - me.since) * DT) / T.climb)), sink, s, shot)

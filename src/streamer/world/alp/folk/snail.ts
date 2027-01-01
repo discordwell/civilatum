@@ -138,7 +138,7 @@ function crawl(p: LiftPose) {
     HEAD[0] + stretch + 0.19 * wind - 0.11 * shrink,
     HEAD[1] + 0.15 * wind + 0.077 * lift + 0.022 * swing + 0.085 * air - 0.288 * shrink,
     -0.116 * left - 0.22 * lean,
-  ], look, -0.6 * lean + 0.056 * swing, 0.22 * up + 0.18 * wind - 0.36 * shrink + 0.08 * swing)
+  ], look, -0.6 * lean + 0.056 * swing, (rides ? 0.7 : 0.22) * up + 0.18 * wind - 0.36 * shrink + 0.08 * swing)
 
   for (const side of ['R', 'L'] as const) {
     // One watches the mouse. The other has already seen lunch.

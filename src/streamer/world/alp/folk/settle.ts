@@ -1,4 +1,4 @@
-import { add, dice, dot, mul, Sink, smooth, stamp, turned, type Frame } from '../../../deadwatch/ending/mesh'
+import { add, dice, dot, mul, Sink, smooth, stamp, turned, unit, type Frame } from '../../../deadwatch/ending/mesh'
 import { edge } from '../height'
 import { say } from '../../ride/moments'
 import type { LiftMe } from '../../isle/lift'
@@ -155,11 +155,11 @@ const UP: Readonly<Record<Who, { small: number; turned: number; bows: number }>>
   snail: { small: 0.4, turned: 1.1, bows: 0.5 }, dormouse: { small: 0.44, turned: 1.15, bows: 0 }, frog: { small: 0.58, turned: 1, bows: 0.55 }, hedgehog: { small: 0.45, turned: 1.15, bows: 0.55 }, marmot: { small: 0.3, turned: 0.75, bows: 0.7 },
 }
 /** So far behind the crown of the helmet they sit, in metres: a head's depth behind his face. */
-const BEHIND = 0.34
+const BEHIND = 0.44
 /** One of them fits into the room there is over his head anyway: for him the eye does not step back, and the mouse is as large as alone. */
 const CLEAR = 0.9
-/** Hello: whoever has got on for the first time leans out past the ear on this side, and looks at him round it. Seconds after he has landed: from, for, and gone; and so far he moves over, in metres. */
-const HELLO = { from: 0.12, comes: 0.28, till: 1.25, goes: 0.4, over: 0.24 } as const
+/** Hello: whoever has got on for the first time leans out past the ear on this side, and looks at him round it. Seconds after he has landed: from, for, and gone; so far he moves over, in metres; and for each step to the side so much forward and down. */
+const HELLO = { from: 0.12, comes: 0.28, till: 1.25, goes: 0.4, over: 0.24, down: 0.8 } as const
 const part = new Sink()
 function onHim(id: Who, draw: Lift['draw']): Lift['draw'] {
   const { small, turned: most, bows } = UP[id], sides = new WeakMap<object, number>()
@@ -173,10 +173,10 @@ function onHim(id: Who, draw: Lift['draw']): Lift['draw'] {
     const to = much * soft.to('aside', Math.min(most, Math.abs(left)) * side, 3.2)
     // The ear on the side of the lens: from there his nose points away from it, and both his eyes stay free.
     const face = p.face ?? 0, ear = Math.sin(left - face) < 0 ? -1 : 1, hello = p.does === 'rides' && !p.falls && bows ? smooth((p.t - HELLO.from) / HELLO.comes) * (1 - smooth((p.t - HELLO.till) / HELLO.goes)) : 0
-    const by = to + hello * turn(face - ear * 0.5 - to), out: V3 = [-Math.sin(face) * ear, 0, -Math.cos(face) * ear], f = leaning(mul(out, (hello * HELLO.over) / small), by, out, hello * bows)
+    const by = to + hello * turn(face - ear * 0.5 - to), out: V3 = [-Math.sin(face) * ear, 0, -Math.cos(face) * ear], ahead: V3 = [Math.cos(face), 0, -Math.sin(face)], f = leaning(mul(out, (hello * HELLO.over) / small), by, unit(add(out, ahead, HELLO.down)), hello * bows)
     part.clear()
     // The tower leans to his own side as far as he has not turned away from it.
-    draw(part, { ...p, lean: p.lean * Math.cos(by), eye: inside(f, p.eye), him: hello > 0.05 ? inside(f, [Math.cos(face) / small, -0.45 / small, -Math.sin(face) / small]) : p.him })
+    draw(part, { ...p, lean: p.lean * Math.cos(by), eye: inside(f, p.eye), him: hello > 0.05 ? inside(f, add(mul(ahead, 1 / small), [0, -0.45 / small, 0])) : p.him })
     stamp(sink, part, f)
   }
 }
