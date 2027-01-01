@@ -52,8 +52,13 @@ function* sorted(half: number, shell: Shell): Generator<void, Grid, void> {
     yield
   }
   for (let i = 0; i < side * side; i++) from[i + 1]! += from[i]!
+  yield
   const next = from.slice(), list = new Int32Array(all)
-  for (let q = 0; q < all; q++) list[next[squares[q]!]!++] = whose[q]!
+  const gather = (q0: number, q1: number): void => { for (let q = q0; q < q1; q++) list[next[squares[q]!]!++] = whose[q]! }
+  for (let q = 0; q < all; q += SOME * 20) {
+    gather(q, Math.min(all, q + SOME * 20))
+    yield
+  }
   return { side, half, from, list }
 }
 

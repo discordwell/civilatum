@@ -1,7 +1,8 @@
 import { FLOATS, hex, Sink, tube, type Ring } from '../../../deadwatch/ending/mesh'
 import { COURSES } from '../../../roll/course'
 import { raised } from '../../../roll/heap'
-import { fleshed } from '../../cast/craft/flesh'
+import { sculpt } from '../../cast/craft/figure'
+import { figuresIn, fleshed } from '../../cast/craft/flesh'
 import { cage, SIDES } from '../../../roll/heap/cage'
 import { create } from '../../../roll/state'
 import { STUFF, type Site, type State, type V3 } from '../../types'
@@ -84,6 +85,7 @@ export function* basket(site: Site): Generator<void, void, void> {
     yield
   }
   // The large ones are there twice in the very same place, so that near by only the small ones come in addition; and those throw no shadow.
+  for (const it of figuresIn(rest)) yield* sculpt(it, 0)
   const plain = fleshed(rest, 0), them = { data: plain.data, from: 0, to: plain.n }
   site.draw((s) => take(s, them, 0, [0, -CLIMB, 0]), { seen: DOZES.all, there, flat: true })
   site.draw((s) => take(s, them, DOZES.least, [0, -CLIMB, 0]), { seen: 900, there })

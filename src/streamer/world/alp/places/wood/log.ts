@@ -39,7 +39,7 @@ export function* log(s: Sink): Generator<void, void, void> {
   }
   s.room(COLS * ROWS * 24)
   for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
-    if (!i && j % 8 === 7) yield
+    if (!i && j % 4 === 3) yield
     if (!kept(i, j)) continue
     for (const inside of [false, true]) {
       const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]] as const

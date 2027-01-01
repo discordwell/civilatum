@@ -105,7 +105,7 @@ const TWIGS: RGB = [0.4, 0.345, 0.29]
 /** The branches that stand still: how thick each is, says how many corners. */
 export function* limbs(net: Net, { nodes, chains }: Grown, land: Land): Generator<void> {
   for (const [nth, c] of chains.entries()) {
-    if (nth % 100 === 99) yield
+    if (nth % 30 === 29) yield
     const n = c.findIndex((i, k) => k > 0 && nodes[i]!.r <= STIFF), stiff = n < 0 ? c : c.slice(0, n + 1)
     if (stiff.length < 2 || (n === 1 && nodes[stiff[0]!]!.r < STIFF)) continue
     const line = stiff.map((i, k): Round => ({ at: nodes[i]!.at, r: k ? nodes[i]!.r : Math.min(nodes[i]!.r, nodes[stiff[1]!]!.r * 1.3), age: clamp((nodes[i]!.r - 0.15) / 0.75) * 0.75 + 0.2, gives: nodes[i]!.gives })), seed = nodes[stiff[0]!]!.at[0]

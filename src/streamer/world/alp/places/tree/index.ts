@@ -31,7 +31,7 @@ function* allWood(land: Land): Generator<void, { net: Net; stiff: number }> {
   yield* limbs(net, g, land)
   bare(net, land)
   yield
-  honey(net, land)
+  yield* honey(net, land)
   const stiff = net.order.n
   yield
   yield* twigs(net, g)
