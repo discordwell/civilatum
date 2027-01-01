@@ -245,6 +245,8 @@ try {
         const touch = (type, ...touchPoints) => screen.send('Input.dispatchTouchEvent', { type, touchPoints })
         const stick = { id: 1, x: 90, y: 585 }
         const second = async (what) => {
+          // What is still flying in is pressed where it comes to rest: a finger that aimed at it on its way missed it, one time in four (2027-01-01).
+          await page.locator(what).first().evaluate((it) => Promise.all(it.getAnimations().map((a) => a.finished.catch(() => {}))), null, { timeout: 30000 * PATIENCE })
           const box = await page.locator(what).first().boundingBox({ timeout: 30000 * PATIENCE })
           const at = { id: 2, x: box.x + box.width / 2, y: box.y + box.height / 2 }
           await touch('touchStart', stick, at)
