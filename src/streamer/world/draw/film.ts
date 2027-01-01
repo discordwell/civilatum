@@ -3,6 +3,7 @@
 import { AIR, RAYS } from './light'
 import { ALP_FILM } from './alp/film'
 import { HEAVEN, LIGHT } from './shade'
+import { WENT } from './went'
 
 const DEEP = `
 uniform highp sampler2D depth;
@@ -33,7 +34,7 @@ void main(){
   vec2 e=1./size;
   float far=metres(middle(uv));
   vec3 p=there(uv);
-  float dither=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+  float dither=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy)+again.x,vec2(.06711056,.00583715))));
   float shut=0.;
   if(far<130.){
     // The face it lies on: from the neighbours that are nearer to it in depth.
@@ -211,7 +212,10 @@ void main(){
   color=vec4(c*much,1.);
 }`
 
-/** The whole picture, once. */
+/**
+ * The whole picture, once. Where the last pictures are mixed into this one (steady.ts) it is done in two halves: with LIGHTS all that lies between the light and the lens, in the points that were drawn, which is light again and
+ * goes into the mixing, and how far each point has gone with it; with PRINTS what makes a picture of the steady light, in the points of the canvas.
+ */
 export const FILM = `
 ${AIR}
 in vec2 uv;
@@ -221,11 +225,23 @@ uniform vec4 has;       // 1 each: the shade of corners, a soft distance, a glow
 uniform vec4 lens;
 uniform vec3 him;        // where he is in the picture, and how large
 uniform vec3 rush;       // how far the eye goes while the shutter is open (rush.ts)
+#ifdef LIGHTS
+layout(location=0) out vec4 color;
+layout(location=1) out vec2 way_;
+#else
 out vec4 color;
+#endif
+#ifdef PRINTS
+uniform sampler2D marks_;  // the light as it was drawn: its fourth number says where he is
+uniform vec3 drawn_;       // and how far beside its place that was; how much is made crisp
+#endif
 ${LIGHT}
 ${HEAVEN}
 ${DEEP}
 ${SOFTLY}
+#ifdef LIGHTS
+${WENT}
+#endif
 float hash(float n){ return fract(sin(mod(n,1013.)*12.9898)*43758.5453); }
 /** The curve of the film: a foot, a straight middle, and a long shoulder. */
 vec3 curve(vec3 x){
@@ -254,6 +270,15 @@ vec3 evened(vec3 here){
   return l<low_||l>high?p:q;
 }
 
+#ifdef PRINTS
+/** The steady picture, a little crisper than it is, and never beyond what lies round a point: one shall not see that anybody did that. */
+vec3 crisp(){
+  ivec2 at=ivec2(gl_FragCoord.xy), most_=textureSize(layer,0)-1;
+  vec3 c=texelFetch(layer,min(at,most_),0).rgb, a=texelFetch(layer,min(at+ivec2(1,0),most_),0).rgb, b=texelFetch(layer,max(at-ivec2(1,0),0),0).rgb, d=texelFetch(layer,min(at+ivec2(0,1),most_),0).rgb, e=texelFetch(layer,max(at-ivec2(0,1),0),0).rgb;
+  return clamp(c+(c-(a+b+d+e)*.25)*drawn_.z,min(c,min(min(a,b),min(d,e))),max(c,max(max(a,b),max(d,e))));
+}
+#endif
+
 /** Streaks: he is sharp, and nothing of him is drawn out into the ground beside him. (Leaves one sees through have a low fourth number too: only round him is a little of it his edge.) */
 vec3 streaked(vec3 c,float his){
   float own=length((uv-him.xy)*vec2(size.x/size.y,1.))<him.z*.9?.35:.03;
@@ -267,7 +292,7 @@ vec3 streaked(vec3 c,float his){
   if(l<1.||his<own) return c;
   by*=min(1.,size.y*.05/l);
   vec4 sum=vec4(c,1.);
-  float dither=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+  float dither=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy)+again.x,vec2(.06711056,.00583715))));
   for(int i=0;i<8;i++){
     vec4 q=texture(layer,uv+by*((float(i)+fract(dither+float(i)*.618))/8.-.5));
     sum+=vec4(unpacked(q.rgb),1.)*step(own,q.a);
@@ -275,8 +300,12 @@ vec3 streaked(vec3 c,float his){
   return sum.rgb/sum.a;
 }
 void main(){
+#ifdef PRINTS
+  vec4 base=vec4(crisp(),texture(marks_,uv+drawn_.xy).a);
+#else
   vec4 base=texture(layer,uv);
-#if !AS_OLD
+#endif
+#if !AS_OLD && !defined(LIGHTS) && !defined(PRINTS)
   if(film.y<.5) base.rgb=evened(base.rgb);
 #endif
   vec3 c=unpacked(base.rgb);
@@ -305,6 +334,7 @@ void main(){
   // How much of him is here goes along, for the sixteen colours (old.ts).
   color=vec4(c,base.a);
 #else
+#ifndef PRINTS
   if(rush.z!=0.) c=streaked(c,base.a);
   float far=metres(uv);
   vec3 way=rays*vec3(uv*2.-1.,1.);
@@ -359,6 +389,11 @@ void main(){
   }
   // Blue glass, but not over him: he keeps his colours in it.
   if(cutMany.x>.5) c=mix(c,glassy(c,eye,way,far),clamp(base.a*3.,0.,1.));
+#endif
+#ifdef LIGHTS
+  color=vec4(packed(c),base.a);
+  way_=went();
+#else
   c*=film.x;
   // A thin line round him in a dark shade of his own colours, and inside it a thread of light: one sees him on anything, however small the picture.
   if(has.w!=1.&&him.z>0.&&length((uv-him.xy)*vec2(size.x/size.y,1.))<him.z*2.6+.06){
@@ -442,5 +477,6 @@ void main(){
 #endif
   float grain=fract(52.9829*fract(dot(gl_FragCoord.xy+floor(time*24.)*5.588,vec2(.06711056,.00583715))))-.5;
   color=vec4(c+grain*.012,1.);
+#endif
 #endif
 }`

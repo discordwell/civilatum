@@ -3,6 +3,7 @@
 import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Style, World } from '../types'
 import { above, fromAbove } from './above'
+import { FAMILIES } from './alp/families'
 import { alpine } from './alp'
 import { crowns } from './alp/crown'
 import { ALP_HEAVEN } from './alp/sky'
@@ -10,6 +11,7 @@ import { meadow } from './alp/meadow'
 import { brooks } from './alp/brook'
 import { tiles as carved } from './alp/tiles'
 import { COAT_FRAGMENT, COAT_VERTEX } from './alp/he'
+import { steady } from './steady'
 import { stuck, STUCK_FRAGMENT, STUCK_VERTEX } from './alp/stuck'
 import { groves } from './alp/grove'
 import { clouds } from './clouds'
@@ -56,6 +58,10 @@ const BARE: readonly Style[] = ['grey', 'card', '1985', 'alp']
 
 export interface Programs {
   still: Pass; copy: Pass; live: Pass; skin: Pass; toy: Pass; him: Pass; land: Pass; water: Pass; sky: Pass; film: Pass
+  /** On the alp: for each family of stuffs its own, and `still` and `copy` are for the rest (alp/families.ts). */
+  families: readonly Pass[] | null
+  /** The film in two halves, where the last pictures are mixed in between them (steady.ts): on the alp. */
+  halves: { lights: Pass; prints: Pass } | null
   /** What sticks to his cheese, on the alp (alp/stuck.ts). */
   stuck: Pass | null
   /** Not in every style, nor on every card. */
@@ -64,10 +70,11 @@ export interface Programs {
 /** All programs of one style; with the `plain` ones those that know what the arrow does to the world (cuts.ts). He, the sky and the dust in the air know nothing of that: theirs are the same, and
  * his are the longest there are. */
 function programs(gl: GL, style: Style, plain?: Programs): Programs {
-  const s = plain ? [...styled(style), 'CUT'] : styled(style)
+  const s = plain ? [...styled(style), 'CUT'] : styled(style), both = style === 'alp' && !plain ? pass(gl, VERTEX, FRAGMENT, [...s, 'COPY', 'BOTH']) : null
   return {
-    still: pass(gl, VERTEX, FRAGMENT, s),
-    copy: pass(gl, VERTEX, FRAGMENT, [...s, 'COPY']),
+    still: both ?? pass(gl, VERTEX, FRAGMENT, s),
+    copy: both ?? pass(gl, VERTEX, FRAGMENT, [...s, 'COPY']),
+    families: both && FAMILIES.map((_, i) => pass(gl, VERTEX, FRAGMENT, [...s, `OF ${i + 1}`, 'COPY', 'BOTH'])),
     live: pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE']),
     skin: plain?.skin ?? (style === 'alp' ? pass(gl, COAT_VERTEX, COAT_FRAGMENT, s) : pass(gl, FIT, FELT, s)),
     toy: pass(gl, TOY_VERTEX, TOY_FRAGMENT, s),
@@ -81,6 +88,7 @@ function programs(gl: GL, style: Style, plain?: Programs): Programs {
     sky: plain?.sky ?? pass(gl, SKY_VERTEX, style === 'alp' ? ALP_HEAVEN : SKY, s),
     motes: plain ? plain.motes : ['grey', '1985'].includes(style) ? null : pass(gl, MOTE_VERTEX, MOTE_FRAGMENT, s),
     film: pass(gl, FULL, FILM, s),
+    halves: plain ? plain.halves : style === 'alp' ? { lights: pass(gl, FULL, FILM, [...s, 'LIGHTS']), prints: pass(gl, FULL, FILM, [...s, 'PRINTS']) } : null,
     above: fromAbove(gl, s, FINER),
     colours: plain ? plain.colours : style === '1985' ? pass(gl, FULL, OLD_COLOURS) : null,
     tube: plain ? plain.tube : style === '1985' ? pass(gl, FULL, OLD_SCREEN) : null,
@@ -89,7 +97,7 @@ function programs(gl: GL, style: Style, plain?: Programs): Programs {
 
 /** The parts that one map needs. `was`: the same island before some of it had come (land/build.ts `grown`). It has the same ground and the same sea, and they are handed on. */
 export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof ground>; bay: ReturnType<typeof bays>; brook: ReturnType<typeof brooks>; grove: ReturnType<typeof groves> }) {
-  const parts = { ground: was?.ground ?? ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies, true, w.map.lays), loose: loose(gl, w), bay: was?.bay ?? bays(gl, w), crown: crowns(gl, w) }
+  const parts = { ground: was?.ground ?? ground(gl, w), blocks: blocks(gl, w.blocks, w.map.id === 'alp'), copies: copies(gl, w.copies, true, w.map.lays, w.map.id === 'alp'), loose: loose(gl, w), bay: was?.bay ?? bays(gl, w), crown: crowns(gl, w) }
   const crowds = crowd(gl, w.map.lays), brook = was?.brook ?? brooks(gl, w), grove = was?.grove ?? groves(gl, w)
   return {
     ...parts, crowds, brook, grove, w,
@@ -137,6 +145,8 @@ export function kit(gl: GL) {
     /** Kept for some metres; `near` is what stands still in the sharp one, and only on a weaker machine (shadows.ts). */
     wide: byTurns<Shaded>(() => target(gl, 'shadow')), near: byTurns<Shaded>(() => target(gl, 'shadow')),
     screen: target(gl, 'picture'),
+    /** Where the last pictures are mixed in, the two change places in each: its depth is that of the picture before, and its colours take what the first half of the film makes. */
+    spare: target(gl, 'picture'), steady: steady(gl), goes: target(gl, 'ways'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
     small: target(gl, 'picture'),
     // For 1985, which makes something of the finished picture.
@@ -227,7 +237,7 @@ export function kit(gl: GL) {
       gl.deleteTexture(alps)
       gl.deleteSampler(plain)
       for (const p of Object.values(parts)) p.dispose()
-      for (const p of [...Object.values(flat), ...Object.values(holed_ ?? {}), ...[...styles.values()].flatMap(({ above: a, ...s }) => [...Object.values(s), ...Object.values(a ?? {})])]) p?.dispose()
+      for (const p of [...Object.values(flat), ...Object.values(holed_ ?? {}), ...[...styles.values()].flatMap(({ above: a, families: o, halves: h, ...s }) => [...Object.values(s), ...Object.values(a ?? {}), ...(o ?? []), ...Object.values(h ?? {})])]) p?.dispose()
     },
   }
 }

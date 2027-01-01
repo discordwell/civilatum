@@ -204,6 +204,8 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       /** Every program of the painter's, made at once: what the card has against any of them. */
       programs: () => lever.current!.tries(),
       signs: () => lever.current!.signs(),
+      /** The hands beside the page, with the Rust in them (rust/crew.ts): `(await world.crew()).tell('holds', null)`. */
+      crew: async () => (await import('./rust/crew')).crew(),
       /** With nothing written on it, or with everything again. */
       blank: (on = true) => { CHECKED.blank = on },
       /** Another light than the one that is here: `world.light({ fine: true, weather: { sun: [0, 1, 0] } })`. */

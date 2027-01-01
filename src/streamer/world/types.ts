@@ -1167,8 +1167,8 @@ export interface State {
   called?: Readonly<Record<string, Spot>> | null
   /** Where whoever has the word up there wants to go from here: for the tag, for who points, and for whatever would turn him. isle/pile.ts, ten times a second */
   aim?: Aim | null
-  /** How much higher the tower is for him, and what he weighs (1 is a cone; an ox 6). isle/lift.ts */
-  load?: { tall: number; weight: number } | null
+  /** How much higher the tower is for him, and what he weighs (1 is a cone; an ox 6). isle/lift.ts. `tall` is what the eye makes room for; `bulk` what the wheel feels, where that is more: as high as they are on the ground (Lift.small, Lift.clear). */
+  load?: { tall: number; weight: number; bulk?: number } | null
   /** Under something low all of it ducks: how much of its height is left, and over 1 as it springs up again; none: all of it. It is only how he is drawn. Written by places/ring/wash.ts, read by isle/stoop.ts */
   stoop?: number
   /** A place or game sets the kind from hero/act.ts and the tick when it began.
@@ -1267,7 +1267,7 @@ export interface Look {
   beam?: Beam | null
   /** Everybody else's, five at most; where two meet it is no brighter. Written by games/coneRally, read by draw/. */
   beams?: readonly Beam[]
-  /** Very many of one thing, as `Actor.copies` has them, that belong to nobody on the map. Written by launch/island. */
+  /** Very many of one thing, as `Actor.copies` has them, that belong to nobody on the map. Written by launch/steam/slop. */
   many?: readonly Many[]
   /** The greatest moment there is, 0 to 1: more light on the film, its colours full, a glow round all that is bright. Written by launch/island. */
   blaze?: number

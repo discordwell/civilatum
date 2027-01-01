@@ -4,7 +4,7 @@ import { SPRAY, WOOD, type Crown, type Now } from '../../alp/flora/leaves'
 import type { State, V3, World } from '../../types'
 import { sees, type Planes } from '../eye'
 import { COVER_DEEP } from '../cover'
-import { bindTexture, pass, type GL, type Pass } from '../gpu'
+import { bindTexture, pass, welded, type GL, type Pass } from '../gpu'
 import { AIR } from '../light'
 import { BLOTS } from '../marks'
 import { COMMON } from '../shade'
@@ -27,6 +27,8 @@ const FEWER = [1, 1.36, 1.85] as const
 const HALVED = { look: [0, 1, 1, 2], dark: [0, 1, 2, 2] } as const
 /** Metres from the middle of the crown within which one looks at its bark. */
 const TRUNK = 10
+/** So far before the eye whoever goes with him may have him: what stands nearer than that, in metres, may be in his way and has to be able to go thin. */
+const THIN = 12
 /** So many times as coarse as all else it may be: most of it is behind leaves. */
 const WOODEN = [1, 1.3, 1.6, 2] as const
 /** And in a shadow, in metres, however near. */
@@ -301,8 +303,8 @@ void main(){
   lit+=(c*1.4+.012)*glow*sun*e*e*e*into*(.7+2.2*fur);
   lit=hazy(lit*besideHisFeet(P,sun)*underHim(P),far,way,P.y);
 #ifdef HOLES
-  // Where a pixel has one sample only, there is nothing to go thin in: it is there, or it is not.
-  if(gone_>.5) discard;
+  // Where a pixel has one sample only, there is nothing to go thin in: it is there, or it is not; or it is in some of the pictures (steady.ts).
+  if(again.z>.5?gone_>0.&&1.-gone_<=grainy():gone_>.5) discard;
   color=vec4(packed(lit),SOLID);
 #else
   // In four steps, as everything goes that is in his way (surface.ts).
@@ -346,7 +348,7 @@ export function crowns(gl: GL, w: World) {
   /** Of all its wood, and of what stands still of it: the middle of a ball round it, and how large that is. */
   const round: { mid: V3; r: number }[] = []
   const buffers: WebGLBuffer[] = []
-  const buffer = (data: Float32Array | Uint32Array, kind: number = gl.ARRAY_BUFFER): WebGLBuffer => {
+  const buffer = (data: Float32Array | Uint32Array | Uint8Array, kind: number = gl.ARRAY_BUFFER): WebGLBuffer => {
     const b = gl.createBuffer()!
     buffers.push(b)
     gl.bindBuffer(kind, b)
@@ -414,7 +416,10 @@ export function crowns(gl: GL, w: World) {
     }
     leaves = gl.createVertexArray()
     gl.bindVertexArray(leaves)
-    buffer(new Float32Array(net))
+    // Each corner of a leaf once: what it takes to say where it hangs is a good deal (LEAF_VERTEX).
+    const { data, ix } = welded(new Uint8Array(new Float32Array(net).buffer), 12)
+    buffer(ix, gl.ELEMENT_ARRAY_BUFFER)
+    buffer(data)
     gl.enableVertexAttribArray(0)
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0)
     list = buffer(all)
@@ -465,7 +470,7 @@ export function crowns(gl: GL, w: World) {
     gl.vertexAttribPointer(1, 4, gl.FLOAT, false, SPRAY * 4, from * SPRAY * 4)
     gl.vertexAttribPointer(2, 4, gl.FLOAT, false, SPRAY * 4, (from * SPRAY + 4) * 4)
     gl.vertexAttribPointer(3, 3, gl.FLOAT, false, SPRAY * 4, (from * SPRAY + 8) * 4)
-    gl.drawArraysInstanced(gl.TRIANGLES, first, n, many)
+    gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, first * 4, many)
     cost.triangles += (n / 3) * many
     cost.calls++
   }
@@ -475,7 +480,7 @@ export function crowns(gl: GL, w: World) {
     *leaner(): Generator<void> { while (crown && plainer.length < GRAINS.length) yield* thinned(GRAINS[plainer.length]!) },
     follow(s: State): void { now = crown?.now(s) ?? null },
     /** `begin` makes a program ready for this eye. */
-    draw(what: For, begin: (p: Pass) => void, see: Planes, eye: V3, { plain, seen, leaner = 0, grain = [0, 0] }: Much, looks: boolean, cost: Counted, part?: Part): void {
+    draw(what: For, begin: (p: Pass) => void, see: Planes, eye: V3, { plain, seen, leaner = 0, grain = [0, 0], holes = false }: Much, looks: boolean, cost: Counted, part?: Part): void {
       if (!crown || !leaves) return
       const p = programs(), few = leaner ? HALVED[what === 'look' ? 'look' : 'dark'][leaner]! : +(what === 'look' && seen < 1), told = (q: Pass): void => {
         begin(q)
@@ -505,7 +510,7 @@ export function crowns(gl: GL, w: World) {
         }
       }
       if (part && part.i) return
-      const q = what === 'dark' ? p.darkWood : what === 'low' ? p.low : seen > 0.5 ? p.wood : (holed ??= pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, [...styled('alp'), 'HOLES']))
+      const q = what === 'dark' ? p.darkWood : what === 'low' ? p.low : (holes ? Math.hypot(...([0, 1, 2] as const).map((a) => round[0]!.mid[a] - eye[a])) > round[0]!.r + THIN : seen > 0.5) ? p.wood : (holed ??= pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, [...styled('alp'), 'HOLES']))
       const { mid, r } = round[what === 'look' ? 0 : 1]!
       if (!sees(see, ...mid, r)) return
       // On a weaker machine corners closer together than one can tell there are one, as everywhere (../lean.ts).
