@@ -79,13 +79,13 @@ export function hen({ id, at, yaw, temper, dress, range = 30 }: HenLives): Actor
       if (me.does === 'chases') {
         // She aims at where he will be; the mad one overshoots.
         // And she does not run behind him, where nobody sees her: she comes up beside him, on whichever side she is, a neck's length off, and every two seconds she tries.
-        const lead = clamp(far / 12, 0, 0.7), [hc, hn] = [Math.cos(s.ride.yaw), Math.sin(s.ride.yaw)], tries = (s.tick + seed * 11) % 140 < 20, by = far < 13 && s.ride.v > 4.5 && !tries ? (-dx * hn - dz * hc > 0 ? 4.2 : -4.2) : 0
+        const lead = clamp(far / 12, 0, 0.7), [hc, hn] = [Math.cos(s.ride.yaw), Math.sin(s.ride.yaw)], tries = (s.tick + seed * 11) % 140 < 20, by = far < 13 && s.ride.v > 2 && !tries ? (-dx * hn - dz * hc > 0 ? 4.2 : -4.2) : 0
         const px = him[0] + hc * s.ride.v * lead + hn * by + (by ? hc * 2.4 : 0), pz = him[2] - hn * s.ride.v * lead + hc * by - (by ? hn * 2.4 : 0), behind = Math.hypot(px - me.at[0], pz - me.at[2])
         const aim = hunts ? wrap(Math.atan2(-(pz - me.at[2]), px - me.at[0]) - me.yaw) : toGoal
         // Behind him she is soon, and there she stays, a neck's length off: whoever rides straight on gets away, and does not know it.
         v = age < 24 ? 0 : (t.runs + (hunts ? (by ? clamp((behind - 1) * 0.8, 0, 3.4) : clamp((far - 6.5) * 0.7, 0, 5.5)) : 0)) * (Math.abs(aim) > 1.4 ? 0.45 : 1)
         heads(aim + (temper === 'mad' ? 0.35 * Math.sin(s.tick * 0.13) : 0), 3.4)
-        if (hunts && far < 2.75 && age > 60 && Math.abs(bears) < 0.9 && s.ride.kind === 'wheel' && !s.held) {
+        if (hunts && far < 2.75 && age > 100 && (tries || s.ride.v < 2) && Math.abs(bears) < 0.9 && s.ride.kind === 'wheel' && !s.held) {
           // She has him: one peck at the cheese, and he flies on.
           const d = unit([dx, 0, dz])
           throwHim(s, [d[0] * 6.5, 4.4, d[2] * 6.5], true)
