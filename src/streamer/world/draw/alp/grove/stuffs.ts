@@ -42,13 +42,13 @@ vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float p
   // Grey scales, brown where one has come off, dark between them.
   vec3 c=mix(vec3(.34,.225,.16),vec3(.475,.405,.345),smoothstep(.25,.72,t.b+.35*(t.a-.5)));
   c=mix(c,vec3(.47,.31,.215),smoothstep(.5,.95,t.a)*.7);
-  c*=mix(.9,mix(.3,1.12,smoothstep(.02,.45,t.b)),fine)*(.84+.3*big.r);
+  c*=mix(.9,mix(.3,1.12,smoothstep(.02,.45,t.b)),fine)*(.93+.14*big.r);
   // Farther off one sees no scales but how the rain has run down it for a hundred years.
-  vec3 runs_=blots(vec2(p.x/2.9,p.y/31.)), broad=blots(vec2(p.x/7.3+.4,p.y/13.));
-  c*=mix(vec3(.66,.64,.64),vec3(1.2,1.12,1.02),smoothstep(.25,.75,runs_.r*.6+broad.g*.4));
+  vec3 runs_=blots(vec2(p.x/16.,p.y/190.)), broad=blots(vec2(p.x/32.+.4,p.y/260.));
+  c*=mix(vec3(.58,.56,.56),vec3(1.22,1.13,1.02),smoothstep(.28,.72,runs_.r*.6+broad.g*.4));
   // Lichen, in pale rounds.
   float spots=smoothstep(.62,.7,mid.g*.7+t.a*.2+.12*big.b);
-  c=mix(c,vec3(.53,.58,.48)*(.8+.4*t.b),spots*.55);
+  c=mix(c,vec3(.53,.58,.48)*(.8+.4*t.b),spots*.22*fine);
   float green=smoothstep(.36,.62,moss+(g.b-.45)*.55-(t.b-.4)*.3+(mid.r-.5)*.35);
   vec2 slope=mix((t.rg*2.-1.)*1.5,(g.rg*2.-1.)*1.2,green)*fine;
   vec3 m=carved(n,P,p,slope);
@@ -154,7 +154,8 @@ vec3 splits(vec3 P, vec3 n, vec2 p, vec3 paint, float own_, vec3 way, float px){
 }
 /** Sawdust: crumbs, each with a bright side, and light goes a finger deep into the heap. */
 vec3 sawdust(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
-  vec3 a=blots(P.xz*3.1+P.y), b=blots(P.zx*1.1-P.y*.7), big=blots(P.xz/4.7);
+  vec2 w=mat2(.79,.61,-.61,.79)*P.xz;
+  vec3 a=blots(w*.53+P.y*.37), b=blots(P.zx*.19-P.y*.23), big=blots(w/6.3);
   float fine=1.-smoothstep(.01,.08,px);
   vec2 g=P.xz*7.+P.y*3., cell=floor(g), f=fract(g)-.5;
   float h=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453), crumb=1.-smoothstep(.2,.5,length(f+vec2(h-.5,fract(h*7.)-.5)*.4));
