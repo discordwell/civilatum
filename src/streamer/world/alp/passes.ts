@@ -13,8 +13,8 @@ const EVERY = 90, LASTS = [8, 15] as const, SPEED = 110, BOUND = -0.95
 export const EDGE = { soft: 27, veil: 240, thin: 0.2 } as const
 /** At this height the front is where \`front\` says: that of the yard. */
 const LEVEL = 22
-/** What of the sun such a cloud takes at the most: some of it comes through. */
-const DEEP = 0.87
+/** What of the sun such a cloud takes at the most: a third of it comes through, and with it its warmth. With next to nothing left of it the whole foreground had gone cold and heavy from one second to the next (an art director, 2027-01-01). */
+export const DEEP = 0.66
 
 export interface Pass {
   /** The how manieth it is, and how much of it there is: it comes out of nothing and goes into nothing, 0 to 1. */
@@ -59,10 +59,10 @@ export const nearSun = (p: Pass, eye: V3): number => { const half = p.long / 2; 
 /** The front as a plane, for the card: how far it is past a point is `dot(point, xyz) + w`. */
 export const planeOf = (p: Pass): [number, number, number, number] => [-p.way[0], p.rise, -p.way[1], p.front - p.rise * LEVEL]
 
-/** What of the light changes everywhere at once while the sun is gone where the eye is: the bright cloud and all of the blue are left, so the shade is clear and blue and never murky, the lens opens a little, and no dust shines. */
+/** What of the light changes everywhere at once while the sun is gone where the eye is: the bright cloud throws its light down too, so the shade is soft and clear and no colder than before, the lens opens a little, and no dust shines. */
 export function cooled<T extends Weather & { mood: { film: number; dust: number } }>(sky: T, at: number, seconds: number, eye: V3): T {
   const much = gone(passing(at, seconds), eye)
   if (!much) return sky
   const [r, g, b] = sky.shade, { mood } = sky
-  return { ...sky, shade: [r * (1 + 0.07 * much), g * (1 + 0.1 * much), b * (1 + 0.13 * much)], mood: { ...mood, film: mood.film * (1 + 0.14 * much), dust: mood.dust * (1 - 0.85 * much) } }
+  return { ...sky, shade: [r * (1 + 0.16 * much), g * (1 + 0.11 * much), b * (1 + 0.03 * much)], mood: { ...mood, film: mood.film * (1 + 0.16 * much), dust: mood.dust * (1 - 0.85 * much) } }
 }

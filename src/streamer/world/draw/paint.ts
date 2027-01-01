@@ -166,6 +166,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (part === 'dust') {
         k.puffs.ready()
         k.spray().tries()
+        k.gap().ready()
       }
       // The ground reads what grows on it, and how that lies: without that the card had nothing to do with it, and there was none (2027-01-01).
       if (part === 'land') {
@@ -867,6 +868,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         p.use()
         dressed(k)(p)
       }, cost)
+      if (style === 'alp' && out('dust')) k.gap().draw(s, view, k.screen, pace.level(), (p) => {
+        p.use()
+        dressed(k)(p)
+      }, cost)
       // What he throws up there is its own (alp/spray.ts).
       if (style === 'alp' && out('dust')) k.spray().draw(k, s, view, k.screen, cost, !entire)
       // Dust, spray, wind, smears: into the light, before the lens looks at it.
@@ -1012,6 +1017,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         k.map!.brook?.wear(style)
         k.meadow.tries()
         k.spray().tries()
+        k.gap().ready()
         k.steady.ready()
         k.rims.program()
       } else void k.holed

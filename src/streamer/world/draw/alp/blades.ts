@@ -175,11 +175,13 @@ void main(){
   c=mix(c,vec3(.72,.6,.36),straw*.85);
 #ifdef HIGH
   // Deep and blue at its foot, warm and light at its tip: that is what gives a meadow its depth, from the hill too (Codex's meadow had it, 2026-12-31).
-  c*=mix(vec3(.66,.8,.9),vec3(1.2,1.12,.86),smoothstep(.05,.95,up));
+  // By day its body is darker and cooler still, and only the tips are yellow: under a white sun a stand of it glowed from top to bottom.
+  c*=mix(mix(vec3(.66,.8,.9),vec3(.46,.62,.72),alpHeap.w),vec3(1.2,1.12,.86),smoothstep(.05+.12*alpHeap.w,.95,up));
 #else
   c=mix(c,mix(vec3(.5,.41,.25),vec3(.37,.31,.2),own)*(.8+.4*k.w),old_);
   // Pale at its foot, where no light comes.
   c=mix(mix(c,vec3(.5,.5,.27),.35),c,smoothstep(0.,.3,up));
+  c*=mix(vec3(1.),mix(vec3(.58,.72,.8),vec3(1.14,1.08,.94),smoothstep(.1,.95,up)),alpHeap.w);
 #endif
   // The last hand's breadth of the tip is often dry.
   c=mix(c,vec3(.68,.56,.3),smoothstep(.86,1.,up)*step(.6,fract(own*3.3))*.6);

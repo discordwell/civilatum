@@ -293,7 +293,8 @@ void main(){
   if(!lock_){ sun=sunbeam(P,n); r=about(P,n); }
   // Somebody holds a sheet of white paper beside him: hardly any light, and one always sees his face.
   vec3 all_=lamps(n);
-  lamp_=his*shaded(n,sun)*(lock_?mix(.62,1.,strand_face()):looks_?1.:.62)+all_;
+  // (His cheese gets less of it where it is dark: in the cellar it had been lit like noon, among others that had their light from the door.)
+  lamp_=his*shaded(n,sun)*(lock_?mix(.62,1.,strand_face()):looks_?1.:wheel_?.62*mix(.3,1.,smoothstep(.06,.2,bright(shade))):.62)+all_;
   // What lies on him: how much snow and how much sawdust, and a little light of their own.
   float snow_=0., chips_=0., soft_=.4;
   vec3 white_=vec3(.8,.82,.86), snows=vec3(0.), crumbs=D*.2;

@@ -16,6 +16,7 @@ import { COAT_FRAGMENT, COAT_VERTEX } from './alp/he'
 import { steady } from './steady'
 import { spray } from './alp/spray'
 import { stuck, STUCK_FRAGMENT, STUCK_VERTEX } from './alp/stuck'
+import { gap } from './alp/gap'
 import { groves } from './alp/grove'
 import { clouds } from './clouds'
 import { cover } from './cover'
@@ -150,7 +151,7 @@ export function kit(gl: GL) {
   const drawing = marks(gl), baking = reliefs(gl)
   let spinning: ReturnType<typeof clouds> | null = null
   let wool: WebGLTexture | null = null
-  let alp: ReturnType<typeof alpine> | null = null, sprays: ReturnType<typeof spray> | null = null
+  let alp: ReturnType<typeof alpine> | null = null, sprays: ReturnType<typeof spray> | null = null, gaps: ReturnType<typeof gap> | null = null
   let tiles: WebGLTexture | null = null, relief: WebGLTexture | null = null
   /** Only where the alp is drawn: nobody else pays for them. */
   let alps: WebGLTexture | null = null, carving: ReturnType<typeof carved> | null = null
@@ -211,6 +212,7 @@ export function kit(gl: GL) {
     /** What only the alp has (draw/alp/), made when somebody first asks for it. */
     alp: () => (alp ??= alpine(gl)),
     spray: () => (sprays ??= spray(gl)),
+    gap: () => (gaps ??= gap(gl)),
     relief: () => relief,
     /** What the things of the alp are made of (alp/tiles.ts): asked for the first time it is painted, in slices or at once. */
     *carve(share?: () => number): Generator<unknown, WebGLTexture, void> {
@@ -249,6 +251,7 @@ export function kit(gl: GL) {
         if (style === 'alp') this.map?.brook?.wear(style)
         if (style === 'alp') this.map?.grove?.tries()
         if (style === 'alp') this.spray().tries()
+        if (style === 'alp') this.gap().ready()
       }
       this.map?.crown.tries()
       parts.meadow.tries()
@@ -261,6 +264,7 @@ export function kit(gl: GL) {
       this.map?.dispose()
       alp?.dispose()
       sprays?.dispose()
+      gaps?.dispose()
       gl.deleteTexture(tiles)
       gl.deleteTexture(wool)
       gl.deleteTexture(relief)
