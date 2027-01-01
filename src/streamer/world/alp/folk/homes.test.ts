@@ -35,7 +35,7 @@ it.each([0, 0.8, 1.6, 2.4, 3.2, 4, 4.8, 5.6])('the eye that shows him with the f
   go()
   const { lift } = liftsOf(w).find((l) => l.id === 'frog')!, home = w.spots[lift.to as string]!.at, me = meOf(s, 'frog')!, x = home[0] + Math.cos(side) * 5, z = home[2] + Math.sin(side) * 5
   Object.assign(s.ride, { at: [x, heightAt(w.land, x, z), z], yaw: Math.atan2(z - home[2], home[0] - x), v: 0 })
-  Object.assign(me, { does: 'there', since: s.tick, got: s.tick, at: home })
+  Object.assign(me, { does: 'there', since: s.tick, got: s.tick, at: home, from: home })
   let shown = 0
   for (let t = 0; t < 200; t++) {
     const { at, both } = go(), water = waterAt(w, at[0], at[2], at[1])
