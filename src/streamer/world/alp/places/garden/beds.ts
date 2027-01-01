@@ -4,7 +4,7 @@ import { ALP } from '../../stuff'
 import { storey } from './beans'
 import { crownOf, sunHead, sunStalk } from './flowers'
 import { carrot, onion, strawberry } from './fruit'
-import { BEDS, besideRun, ground, level, on, put, RIGHT, LEFT } from './lay'
+import { AHEAD, BEDS, besideRun, ground, level, on, put, RIGHT, LEFT } from './lay'
 import { cabbage, gourd, lettuce, parasol, stalk, trumpet, type Salad } from './leaves'
 
 // What stands in the beds, and where: sown by somebody with a string and a good eye, and since then it has grown as it liked.
@@ -109,7 +109,9 @@ function strawberries(site: Site): void {
     const s = berries.s[0] + 3.4 + i * 6.1 + (row % 2) * 2.4 + (site.dice() - 0.5), t = berries.t[1] - 4.8 - row * berries.apart + (site.dice() - 0.5)
     if (s > berries.s[1] - 1) continue
     const [x, y, z] = put(s, t)
-    site.put(BERRIES[(i + row * 2) % 4]!, x, z, { y: y - 0.05, abs: true, yaw: site.dice() * 6.28, size: 0.95 + 0.25 * site.dice() })
+    // One way round or the other along its ridge: what it bears lies on the flanks of that.
+    const turn = site.dice()
+    site.put(BERRIES[(i + row * 2) % 4]!, x, z, { y: y - 0.05, abs: true, yaw: AHEAD + (turn < 0.5 ? 0 : Math.PI) + 0.5 * ((turn * 2) % 1 - 0.5), size: 0.95 + 0.25 * site.dice() })
     SOFT.push({ at: [x, y + 2.3, z], low: y + 0.4 })
   }
 }

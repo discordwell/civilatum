@@ -43,6 +43,14 @@ function coat(s: Sink, shape: Coat, { nu, nv, many, long, seed, hangs = [0, -1, 
   }
 }
 
+/** What has come off it: single stalks on the ground before its edge, thick at its foot and then fewer and fewer, and short bits between them. `at`: a point of that edge, and the way out from it. */
+function strewn(s: Sink, land: Site['land'], at: (m: number) => readonly [V3, V3], many: number, seed: number, fine: number, far = 2.4): void {
+  for (let q = 0; q < many * fine; q++) {
+    const m = q * 5.3 + seed * 13, [b, off] = at(m), d = far * dice(m + 2) ** 2.6 - 0.4, x = b[0] + off[0] * d, z = b[2] + off[2] * d, turn = dice(m + 3) * Math.PI * 2, bit = dice(m + 5) < 0.4, way: V3 = [Math.cos(turn), bit ? 0.25 * dice(m + 6) : 0.02, Math.sin(turn)]
+    dry(s, [x, land(x, z) + 0.035, z], way, [0.3 * Math.sin(m), -0.08, 0.3 * Math.cos(m)], [0, 1, 0], bit ? 0.16 + 0.2 * dice(m + 4) : 0.4 + 0.9 * dice(m + 4), (fine > 0.5 ? 0.02 : 0.06) * (bit ? 1.5 : 1), mul(mix3(blade(m), DUN, 0.4), 0.84) as RGB)
+  }
+}
+
 /** How a rack stands: its frame on the ground, and its ridge from one end to the other in the axes of the map. */
 interface Stands { f: Frame; y: number; ridge: [V3, V3] }
 export function stands(site: Pick<Site, 'land'>, { at: [x, z], yaw, long, high }: Rack): Stands {
@@ -117,7 +125,8 @@ export function row(site: Site, id: string, line: readonly (readonly [x: number,
       const p: V3 = [o[0] - way[2] * k * w, 0, o[2] + way[0] * k * w], up = h * (1 - k * k) ** 0.8 + 0.1 * hills(d * 1.7, k * 3 + seed, 6) * (1 - k * k)
       return [p[0], site.land(p[0], p[2]) + up - 0.05, p[2]]
     }
-    const [mid] = at((from + to) / 2), size = (to - from) * wide * 2, hay = (fine: number) => (s: Sink): void => coat(s, lies, { nu: Math.round((to - from) / (fine > 0.5 ? 0.8 : 2)), nv: fine > 0.5 ? 7 : 4, many: Math.round(size * 30 * fine), long: 1.4, seed: seed * 13 + q, hangs: [0, -0.25, 0], wild: 1.1, wide: fine > 0.5 ? 0.03 : 0.1 })
+    const [mid] = at((from + to) / 2), size = (to - from) * wide * 2, hem = (_u: number, v: number): number => smooth((Math.abs(v * 2 - 1) - 0.74) * 4.5), foot = (m: number): readonly [V3, V3] => { const u = dice(m), k = dice(m + 1) < 0.5 ? 0 : 1, [a, b] = [lies(u, k ? 0.9 : 0.1), lies(u, k)]; return [b, unit([b[0] - a[0], 0, b[2] - a[2]])] }
+    const hay = (fine: number) => (s: Sink): void => { strewn(s, site.land, foot, (to - from) * 22, seed * 17 + q, fine, 1.9); coat(s, lies, { nu: Math.round((to - from) / (fine > 0.5 ? 0.8 : 2)), nv: fine > 0.5 ? 7 : 4, many: Math.round(size * 30 * fine), long: 1.4, seed: seed * 13 + q, hangs: [0, -0.25, 0], wild: 1.1, wide: fine > 0.5 ? 0.03 : 0.1, hem }) }
     once(site, `row.${id}.${q}`, [mid[0], site.land(mid[0], mid[2]), mid[2]], 0, 0, hay(1), { far: hay(0.24), plain: 36, seen: 320 })
   }
 }
@@ -128,7 +137,8 @@ export function cock(site: Site, id: string, x: number, z: number, r: number, hi
     const a = -v * Math.PI * 2, k = Math.sin((1 - u) * Math.PI / 2) ** 0.8, w = r * k * (1 + 0.1 * hills(Math.cos(a) * 1.6 + seed, Math.sin(a) * 1.6 + u, 4)), px = x + Math.cos(a) * w, pz = z + Math.sin(a) * w
     return [px, lerp(site.land(px, pz) - 0.1, y + high, Math.sin(u * Math.PI / 2) ** 1.15) + 0.16 * hills(px * 1.3, pz * 1.3, 8) * u, pz]
   }
-  const hay = (fine: number) => (s: Sink): void => coat(s, dome, { nu: fine > 0.5 ? 14 : 7, nv: fine > 0.5 ? 30 : 14, many: Math.round(r * r * 60 * fine), long: 2.2, seed, wild: 0.6, wide: fine > 0.5 ? 0.034 : 0.11 })
+  const foot = (m: number): readonly [V3, V3] => { const b = dome(0, dice(m)); return [b, unit([b[0] - x, 0, b[2] - z])] }
+  const hay = (fine: number) => (s: Sink): void => { strewn(s, site.land, foot, r * 130, seed, fine, 2.6); coat(s, dome, { nu: fine > 0.5 ? 14 : 7, nv: fine > 0.5 ? 30 : 14, many: Math.round(r * r * 60 * fine), long: 2.2, seed, wild: 0.6, wide: fine > 0.5 ? 0.034 : 0.11, hem: (u) => 1 - smooth(u * 7) }) }
   once(site, `cock.${id}`, [x, y, z], 0, 0, hay(1), { far: hay(0.28), plain: 50, seen: 420, floor: 'cloth', solid: (s) => skin(s, Array.from({ length: 6 }, (_, i) => Array.from({ length: 13 }, (_, j) => dome(i / 5, j / 12))), PALE, ALP.straw, false) })
 }
 
@@ -150,11 +160,7 @@ export function chute(site: Site, line: readonly V3[], seed: number): void {
     return [px, lerp(y, lies + 0.02, flat), pz]
   }
   const mid = line[Math.floor(line.length / 2)]!, hay = (fine: number) => (s: Sink): void => { coat(s, on, { nu: fine > 0.5 ? 40 : 18, nv: fine > 0.5 ? 34 : 14, many: Math.round(17000 * fine), long: 2.3, seed, wild: 0.8, wide: fine > 0.5 ? 0.036 : 0.11, deep: (_u, v) => 0.3 * (1 - smooth(Math.abs(v * 2 - 1) * 3)), flat: (u, v) => Math.max(1 - smooth((Math.abs(v * 2 - 1) - 0.3) * 4), smooth((u - 0.6) * 5)), hem: (u, v) => smooth((Math.max(Math.abs(v * 2 - 1), (u - 0.94) * 16) - 0.82) * 5.5) })
-    // And single stalks lie on the path before it, fewer and fewer.
-    for (let q = 0; q < 1500 * fine; q++) {
-      const m = q * 5.3 + seed * 13, end = dice(m + 7) < 0.3, u = 0.12 + 0.88 * dice(m), k = dice(m + 1) < 0.5 ? 0 : 1, [a, b] = end ? [on(0.95, u), on(0.985, u)] : [on(u, k ? 0.96 : 0.04), on(u, k)], off = unit([b[0] - a[0], 0, b[2] - a[2]]), d = 2.4 * dice(m + 2) ** 2.6 - 0.4, x = b[0] + off[0] * d, z = b[2] + off[2] * d, turn = dice(m + 3) * Math.PI * 2, way: V3 = [Math.cos(turn), 0.02, Math.sin(turn)]
-      dry(s, [x, site.land(x, z) + 0.035, z], way, [0.3 * Math.sin(m), -0.08, 0.3 * Math.cos(m)], [0, 1, 0], 0.4 + 0.9 * dice(m + 4), fine > 0.5 ? 0.02 : 0.06, mul(mix3(blade(m), DUN, 0.4), 0.84) as RGB)
-    }
+    strewn(s, site.land, (m) => { const end = dice(m + 7) < 0.3, u = 0.12 + 0.88 * dice(m), k = dice(m + 1) < 0.5 ? 0 : 1, [a, b] = end ? [on(0.95, u), on(0.985, u)] : [on(u, k ? 0.96 : 0.04), on(u, k)]; return [b, unit([b[0] - a[0], 0, b[2] - a[2]])] }, 2600, seed, fine)
   }
   once(site, 'chute', mid, 0, 0, hay(1), { far: hay(0.22), plain: 66, seen: 520, floor: 'cloth', solid: (s) => skin(s, Array.from({ length: 25 }, (_, i) => Array.from({ length: 13 }, (_, j) => on(i / 24, j / 12))), PALE, ALP.straw, false) })
 }
