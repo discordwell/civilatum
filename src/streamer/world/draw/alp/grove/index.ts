@@ -24,6 +24,8 @@ import { webOf } from '../../../alp/places/wood/web'
 const FINE = [44, 30, 20, 12] as const
 /** So much nearer the finer nets begin and everything ends, and so many of the small ones are left, on a weaker machine. */
 const LESS = [{ near: 1, small: 1 }, { near: 0.7, small: 0.75 }, { near: 0.45, small: 0.55 }, { near: 0.25, small: 0.35 }] as const
+/** Six wheels: as near as that one sees at the best quality all that a plant has. */
+export const SIX = 15.6
 /** From far off the wood is its boughs, five thousand of them: on a weaker machine every second is left from so many metres on, and then every third, each so much larger (the dark in the middle of their crown closes what is left between them); and from so many on nobody sees its floor for trunks. */
 const FAR_OFF = [{ half: Infinity, third: Infinity, floor: Infinity }, { half: 400, third: Infinity, floor: 130 }, { half: 300, third: 450, floor: 100 }, { half: 200, third: 320, floor: 60 }] as const, LARGER = [1, 1, 1.15, 1.25] as const
 /** Where the picture's depth is read. */
@@ -123,13 +125,13 @@ export function groves(gl: GL, w: World) {
     /** Outside of the cone of what one sees, by more than so many metres. */
     const out = (x: number, y: number, z: number, r: number): boolean => { const d = x * ahead[0] + y * ahead[1] + z * ahead[2], off = Math.sqrt(Math.max(0, x * x + y * y + z * z - d * d)); return d * s - off * c < -r }
     const pick = (kind: SprigKind, list: Float32Array, size: number): void => {
-      const { near, thins = 1 } = KINDS[kind] as Kind, k = names.indexOf(kind) * 3, n = list.length / SPRIG, last = near[2] * (level ? 0.5 + 0.5 * nearer : 1)
+      const { near, thins = 1 } = KINDS[kind] as Kind, k = names.indexOf(kind) * 3, n = list.length / SPRIG, first = level ? near[0] * nearer : Math.max(near[0], SIX), last = near[2] * (level ? 0.5 + 0.5 * nearer : 1)
       for (let i = 0; i < n; i++) {
         const q = i * SPRIG, x = list[q]! - at[0], y = list[q + 1]! - at[1], z = list[q + 2]! - at[2], d = Math.sqrt(x * x + y * y + z * z)
         if (d > last || out(x, y, z, size * list[q + 3]! + AGAIN.goes)) continue
         // They lie in no order, so the first of them are as good as all.
         if (thins < 1 && i / n > (1 - (1 - thins) * Math.min(1, Math.max(0, d / near[2] - 0.16) / 0.5)) * small) continue
-        take(picked[k + (d < near[0] * nearer ? 0 : d < near[1] * nearer ? 1 : 2)]!, list, q)
+        take(picked[k + (d < first ? 0 : d < near[1] * nearer ? 1 : 2)]!, list, q)
       }
     }
     /** What hangs on a spruce: each bough with its needles, or as one sees it from afar. `own`: it has needles of its own, and only gets those from afar. */
