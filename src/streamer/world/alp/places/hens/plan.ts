@@ -52,7 +52,7 @@ export const NEST_Z = NORTH + 2.9
 export const HEAP = { x: -112.5, z: 80, rx: 10.5, rz: 9.5, high: 5.2 } as const
 export const BALE = { x: -108.5, z: 93.8, hx: 4, hz: 7.4, high: 5.6 } as const
 /** What has been swept out at the western end: whoever goes on over the end of the ridge comes down in it. */
-export const SWEPT = { x: -177, z: 81.5, rx: 7.4, rz: 8, high: 3.4 } as const
+export const SWEPT = { x: -174.2, z: 81.5, rx: 7.6, rz: 8, high: 3.6 } as const
 /** The straw before the house, through which one rides. */
 export const STREWN = { x: -143, z: 103, rx: 8, rz: 5.5, high: 1.5 } as const
 
@@ -62,9 +62,9 @@ export const BOWL: V3 = [-133.5, GROUND, 108.5]
 /** Hollows where they bathe in the dust. */
 export const BATHS: readonly (readonly [x: number, z: number, r: number])[] = [[-128, 118, 6], [-170, 124, 5.2], [-156, 84, 4.6]]
 
-/** The fence, from the back of the house in the east once round to the back in the west. */
+/** The fence, once round everything: from the back of the house in the east by the south to the west, and through the nettles behind the house. */
 export const FENCE: readonly (readonly [x: number, z: number])[] = [
-  [-103, 63], [-98.5, 76], [-96.5, 90], [-97.5, 104], [-101, 117], [-109.4, 129.6], [-124, 140.4], [-135, 144.6], [-150, 146.4], [-165, 144], [-179, 137], [-190.5, 126.5], [-197.5, 113], [-199.5, 98], [-196, 83.5], [-187, 71], [-176, 63.6],
+  [-103, 63], [-98.5, 76], [-96.5, 90], [-97.5, 104], [-101, 117], [-109.4, 129.6], [-124, 140.4], [-135, 144.6], [-150, 146.4], [-165, 144], [-179, 137], [-190.5, 126.5], [-197.5, 113], [-199.5, 98], [-196, 83.5], [-187, 71], [-176, 63.6], [-163, 58.4], [-147, 56.6], [-130, 56.4], [-115, 58.2],
 ]
 /** Which of its fields has the hole: between this post and the next one. */
 export const TORN = 4

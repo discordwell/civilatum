@@ -44,14 +44,25 @@ const EYES: Readonly<Record<Shot, (him: V3, them: V3) => readonly [at: V3, aim: 
   window: (him) => both(STRAW, him, [EAST, WINDOW.sill + 3, WINDOW.z]),
 }
 export function film(site: Site): void {
-  // The postcard: whoever stands still on the path sees what goes about behind the wire.
-  site.lens({ id: 'hens.card', at: [-104, 27, 158], half: [7, 7, 7], blend: 1.6, idle: 0.8, eye: (s, shape, own) => (s.fall ? null : { ...own, at: [-100, 25.6, 170], aim: [-134, 29.4, 116], up: [0, 1, 0], wide: shape < 1 ? 0.95 : 0.6, both: true }) })
+  // The postcard, with a long lens, for that makes giants of them: whoever stands still on the path sees what goes about behind the wire.
+  site.lens({ id: 'hens.card', at: [-104, 27, 158], half: [7, 7, 7], blend: 1.6, idle: 0.8, eye: (s, shape, own) => (s.fall ? null : { ...own, at: [-95.7, 24.6, 176.8], aim: [-133, 30.7, 117.6], up: [0, 1, 0], wide: shape < 1 ? 0.72 : 0.46, both: true }) })
   // On the ridge: from a little over his helmet, so that one sees beside each other who stands in his way and what hangs behind that one.
   site.lens({
     id: 'hens.street', at: [-148, ROOF.ridge + 2, HOUSE.z], half: [13, 3.4, 3], blend: 0.9,
     eye(s, shape, own): Eye | null {
       const { at: [x, y], yaw } = s.ride, deck = ROOF.ridge + RIDGE
       return s.fall || y < deck - 0.4 || Math.cos(yaw) > -0.6 ? null : { ...own, at: [x + (shape < 1 ? 12 : 9.6), deck + 5.6, HOUSE.z - 3.6], aim: [-168, deck + 2.3, HOUSE.z + 0.9], up: [0, 1, 0], wide: shape < 1 ? 1.05 : 0.9, both: true, near: 0 }
+    },
+  })
+  // She has him: one sees from below whom he sees.
+  site.lens({
+    id: 'hens.caught', at: [-136, 36, 98], half: [46, 24, 40], blend: 0,
+    eye(s, shape, own): Eye | null {
+      const me = flockOf(s)
+      if (me?.ended?.how !== 'caught' || s.tick - me.ended.tick > 150 || !s.fall) return null
+      const h = me.hens.find((q) => q.rank === 0)!, him = s.fall.him.at, head: V3 = [h.x + Math.cos(h.yaw) * 2.6, h.y + 5.2, h.z - Math.sin(h.yaw) * 2.6], [dx, dz] = [him[0] - h.x, him[2] - h.z], l = Math.hypot(dx, dz) || 1
+      const at: V3 = [him[0] + (dx / l) * 4.6 - (dz / l) * 2.2, him[1] + 1.3, him[2] + (dz / l) * 4.6 + (dx / l) * 2.2]
+      return { ...own, at, aim: mix3([him[0], him[1] + 0.8, him[2]], head, 0.5), up: [0, 1, 0], wide: shape < 1 ? 1.35 : 1.12, both: true, also: head, near: 0 }
     },
   })
   // Each has a lens of its own, and from one to the next it is a cut: one that has lost him for a third of a second is not lent again (ride/lent.ts), and the others shall not go with it.
