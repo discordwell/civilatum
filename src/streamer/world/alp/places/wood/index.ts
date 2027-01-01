@@ -1,9 +1,9 @@
 import type { Grove, Place, Site, World } from '../../../types'
 import { narrow } from '../../../ride/narrow'
-import { nothing } from '../../flora/sown'
+import { nothing, trodden } from '../../flora/sown'
 import { anthill, colony, lies } from './anthill'
 import { roots, trunk } from './bark'
-import { land, PATHS } from './land'
+import { DOWN, land, PATHS } from './land'
 import { larch } from './larch'
 import { hollow, log, LOGAXIS } from './log'
 import { mushrooms } from './mushrooms'
@@ -24,7 +24,9 @@ export const wood: Place = {
   id: 'wood', file: 'wood', ...WOOD, grove, land, roads: PATHS,
   paint: (x, z) => (carpet(x, z) > 0.45 ? { floor: 'dirt', tint: [0.4, 0.28, 0.2] } : null),
   // Nothing stands between the postcard's eye and the wood.
-  flora: [...ROOFS.map(([x, z, r]) => nothing(x, z, r - 3)), { at: [-160, -176], size: 11, grass: 0.55, thick: 0.8, flowers: 0 }],
+  flora: [...ROOFS.map(([x, z, r]) => nothing(x, z, r - 3)), { at: [-160, -176], size: 11, grass: 0.55, thick: 0.8, flowers: 0 },
+    // Nor in the sawdust, under what is stacked, and where one comes down. (Clocks had burst before the lens on the way.)
+    nothing(-232, -288, 21, 18), nothing(-206, -275, 9), { ...trodden(-199, -288, 30, 6), flowers: 0 }, { ...nothing(-240, -260, 5), along: DOWN }],
   // In the log it is loud, and everything else far away.
   hear(s) { const [ahead, aside] = inLog(s.ride.at[0], s.ride.at[2]); return aside < LOG.in && ahead > 1 && ahead < LOGWAY.l - 1 && s.ride.at[1] < 79 ? { dull: 0.28 } : null },
   *build(site: Site) {
