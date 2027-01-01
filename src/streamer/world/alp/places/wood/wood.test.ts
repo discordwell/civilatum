@@ -5,8 +5,10 @@ import { create, step } from '../../../ride'
 import { heightAt } from '../../../solid'
 import type { V3 } from '../../../types'
 import { FLOATS, Sink } from '../../../../deadwatch/ending/mesh'
+import { CORNER, Plant } from '../../flora/leafage'
 import { footOf, girth, leanAt, trunk } from './bark'
 import { TRUNKS } from './plan'
+import { KINDS, WOODEN_PART } from './sprigs'
 
 /** From where, which way, and the key to the side, another one every 50 ticks. The first ten of four thousand who had got right into a trunk, the others of 262 who had stood in the foot of one. */
 const CAME: readonly (readonly [x: number, z: number, yaw: number, ...lean: number[]])[] = [
@@ -48,4 +50,18 @@ it('has the outer side of a trunk outside', () => {
     }
     expect(inward).toBe(0)
   }
+})
+
+// Every twig in the wood had its outer side inside, and was lit from below: what lay there was a black zigzag in the middle of the sun (2027-01-01).
+it('has the outer side of a twig outside', () => {
+  const p = new Plant()
+  KINDS.young.draw(p, 0)
+  let [out, inside] = [0, 0]
+  for (let i = 0; i < p.data.length; i += CORNER) {
+    const [x, y, z, , nx, , nz, part] = p.data.slice(i, i + 8) as [number, number, number, number, number, number, number, number]
+    // The foot of its stem: that stands upright over where the plant does.
+    if (part === WOODEN_PART.bark && y < 3) x * nx + z * nz > 0 ? out++ : inside++
+  }
+  expect(out).toBeGreaterThan(10)
+  expect(inside).toBe(0)
 })

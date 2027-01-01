@@ -724,6 +724,10 @@ ${GROWN_COVER}
     }else if(cover<.5) discard;
   }
 #endif
+#if AS_ALP
+  // Whoever is as large as an ox has the lens in him when he falls off his neck: what is nearer to it than two and a half metres is not there (the lead, 2027-01-01). kin.ts does the same for what is drawn by hand.
+  if(his<.5) cover*=smoothstep(.9,2.6,far);
+#endif
   // The picture knows by its fourth number where he is, and whoever belongs to him (surface.ts).
 #if AS_OLD
   color=vec4(packed(lit),his>.5?1.:0.);
