@@ -75,10 +75,11 @@ export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[
     }
     if (!some) continue
     const four = (i: number, j: number): number[] => [j * W + i, j * W + i + 1, (j + 1) * W + i, (j + 1) * W + i + 1]
-    site.draw((s) => skin(s, points, W, (p, n, i, j) => {
+    // What is thinner than a hand is broad throws no shadow: one looks through it, and the ground under it had been black.
+    for (const thin of [false, true]) site.draw((s) => skin(s, points, W, (_p, n, i, j) => {
       const high = lies[j * W + i]!, steep = 1 - rise(0.35, 0.8, n[1])
       return melting(tinted(clamp(0.4 * steep), 1 - 0.12 * (1 - rise(0.1, 1.4, high))), 1 - rise(0, 0.5, high))
-    }, ALP.snow, { turn: true, cols: [1, N + 1], rows: [1, N + 1], keep: (i, j) => { const q = four(i, j); return shut[q[0]!] !== 1 && q.some((k) => lies[k]! > -0.3) && !q.some((k) => shut[k] === 2) } }), { seen: 900 })
+    }, ALP.snow, { turn: true, cols: [1, N + 1], rows: [1, N + 1], keep: (i, j) => { const q = four(i, j); return thin === q.every((k) => lies[k]! < 0.42) && shut[q[0]!] !== 1 && q.some((k) => lies[k]! > -0.3) && !q.some((k) => shut[k] === 2) } }), { seen: 900, flat: thin })
     // What one stands on is as coarse as a wheel is wide.
     const coarse: number[] = []
     for (let j = 1; j <= N + 1; j += 2) for (let i = 1; i <= N + 1; i += 2) coarse.push(j * W + i)

@@ -30,7 +30,7 @@ const FLORA: readonly Sown[] = [
   drift('edelweiss', 129, -272, 8, 0.8), drift('edelweiss', 250, -262, 9, 0.8), drift('edelweiss', 101, -292, 5, 0.6), drift('edelweiss', 232, -314, 7, 0.6),
   drift('campion', 118, -279, 8, 0.6), drift('campion', 222, -302, 9, 0.6), drift('campion', 262, -262, 7, 0.7), drift('houseleek', 152, -280, 7, 0.4), drift('houseleek', 240, -270, 8, 0.4),
   { ...SNOW, grass: 0.24, damp: 1, by: beside((off) => 1 - rise(3.4, 5.4, off)) }, { ...SNOW, thick: 0, by: beside((off) => 1 - rise(0.4, 4, off)) },
-  { at: [0, 0], along: RILL.filter((_, i) => i % 6 === 0), size: 2.4, soft: 1.8, grass: 0.24, damp: 1 },
+  { at: [0, 0], along: RILL.filter((_, i) => i % 15 === 0), size: 2.4, soft: 1.8, grass: 0.24, damp: 1 },
   // Under the roof over the path it is as dark as in a cellar.
   { at: [0, 0], along: Array.from({ length: 9 }, (_, i) => { const { x, z } = PATH.at(ROOF.from + ((ROOF.to - ROOF.from) * i) / 8); return [x, z] as const }), size: 8.4, soft: 2, grass: 0, thick: 0, flowers: 0 },
   nothing(CAIRN.x, CAIRN.z, 7.5), ...HOMES.flatMap(([x, z, size]) => dug(x, z + 0.8, 3.7 * size)), ...dug(MOUND.x, MOUND.z, 5),

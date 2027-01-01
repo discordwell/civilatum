@@ -21,13 +21,14 @@ vec3 embossed(vec3 n, vec3 p, float h){
   vec3 g=sign(det)*(dFdx(h)*a+dFdy(h)*b);
   return normalize(max(abs(det),1e-9)*n-g*min(1.,abs(det)*.7/max(length(g),1e-9)));
 }
-/** Snow of last winter: coarse as salt, grey from the dust of the whole spring, and dished by the sun. \`deep\`: how far one looks into it; \`gone\`: how little of it is left. */
-void firn(vec3 p, vec3 m, vec3 P, float far, float deep, float gone, inout vec3 n, inout vec3 c, inout vec4 how){
+/** Snow of last winter: coarse as salt, grey from the dust of the whole spring, and dished by the sun. \`deep\`: how far one looks into it; \`gone\`: how little of it is left. Out comes how much of it hides what lies under it. */
+float firn(vec3 p, vec3 m, vec3 P, float far, float deep, float gone, inout vec3 n, inout vec3 c, inout vec4 how){
   if(gone>0.) c=vec3(.8,.82,.84)*(c.g/.82);
   float near_=1.-smoothstep(12.,60.,far), close_=1.-smoothstep(2.,12.,far);
   vec3 wide=allRound(p/11.,m), mid=allRound(p/2.7,m);
-  // Bent by what is larger, and never the same twice: as a tile that comes again it looks knitted. (A little: bent by three times as much each grain of it was drawn out to a hair.)
-  vec3 q=p+.22*waves_(p*.37), small=mix(allRound(q/1.31,m),allRound(q.zxy/.83+.4,m.zxy),.5), grain=allRound(q/.29,m);
+  // Two tiles over each other, turned and never as large as each other: one alone that comes again looks knitted. (Bent instead, as it was, each grain was drawn out to a hair.)
+  vec3 q=p+.22*waves_(p*.37), q2=vec3(q.x*.8+q.z*.6,q.y+.37,q.z*.8-q.x*.6), m2=vec3(m.x*.8+m.z*.6,m.y,m.z*.8-m.x*.6);
+  vec3 small=mix(allRound(q/1.31,m),allRound(q.zxy/.83+.4,m.zxy),.5), grain=.5+.72*(allRound(q/.29,m)+allRound(q2/.43,m2)-1.);
   float top_=smoothstep(.25,.8,n.y)*(1.-deep);
   // Dust gathers on the ridges between the hollows, needles and seeds lie where the wind has left them.
   float dust=smoothstep(.42,.72,mid.r*.55+wide.g*.5+.12*(small.b-.5))*top_;
@@ -59,13 +60,13 @@ void firn(vec3 p, vec3 m, vec3 P, float far, float deep, float gone, inout vec3 
   // The red of the light does not come back out of it.
   c*=mix(vec3(1.),vec3(.56,.84,1.06),deep*.8);
   how=vec4(.1+.75*deep,mix(20.,70.,deep),.18,.3);
-  if(gone<=0.) return;
+  if(gone<=0.) return 1.;
   // Where it melts it is no longer white: coarse and grey first, then wet, like glass with sand in it, and its hem is eaten into by what lies under it.
   float eaten=gone+.34*(mid.r-.5)+.3*(small.g-.5)+.24*(grain.b-.5), grey_=smoothstep(.2,.85,eaten), wet_=smoothstep(.45,.95,eaten);
   c*=mix(vec3(1.),vec3(.8,.81,.8),grey_)*(1.-.24*grey_*smoothstep(.46,.66,small.r*.6+grain.r*.4));
-  // The earth under it shows through, wet. (Painted, and no hole in it: what is really there lies in the shadow of this very skin, and was black.)
-  c=mix(c,vec3(.43,.385,.33)*(.75+.6*grain.g),.72*smoothstep(.55,.9,eaten)+.24*smoothstep(.85,1.05,eaten));
+  c=mix(c,vec3(.5,.47,.42)*(.75+.6*grain.g),.5*smoothstep(.6,.95,eaten));
   how=mix(how,vec4(.8,60.,.1,.3),wet_);
+  return 1.-.5*smoothstep(.74,.95,eaten)-.56*smoothstep(.92,1.1,eaten);
 }
 /** And in the light: it goes in white and comes out blue, and here and there a grain turns its face to the sun. */
 vec3 firnLit(vec3 lit, vec3 c, vec3 n, vec3 P, vec3 way, float far, float sun, vec4 r, float deep){
