@@ -53,16 +53,19 @@ void main(){
   if(whose.x>.5&&whose.x<1.5) tall*=clamp(g.x/7.2,.55,1.3);
   if(room(at,y)<min(least_,1.2)) { none(); return; }
   size*=mix(1.,whose.x>1.5?.8:.24,seen.z);
-  // None of them stands right before the lens: from two metres a daisy is as large as he is.
-  if(whose.x<1.5) size*=mix(.12,1.,smoothstep(2.2,4.2+.3*tall,d));
+  // None of them stands right before the lens, for from a metre a daisy is as large as he is; and the nearer one is to it the lower it is, so that in the picture none reaches over the middle of his wheel: what is large and soft there stands in a lower corner. An ear is no beauty from so near, and goes.
+  size*=whose.x<.5?mix(.12,1.,smoothstep(2.2,9.,d)):whose.x<1.5?mix(.12,1.,smoothstep(3.,5.5+.5*tall,d)):smoothstep(.9,2.8,d);
+  if(whose.x<.5&&heart.w>.5) tall=mix(min(tall,max(1.5,eye.y-y+(mix(foot.y,heart.y,.35)-eye.y)*d/max(length(heart.xz-eye.xz),1.))),tall,smoothstep(5.,11.,d));
   tall*=whose.x>1.5?1.:size;
   float t=min(pos.w,1.), limp=whose.y*(whose.x>.5?1.25:1.);
   vec2 way;
+  float bowed=1.;
   vec3 T, stem=stemmed(at,r,k,tall,limp,t,stirred(at),seen,way,T);
   if(whose.x<1.5){
     vec2 w_;
     vec3 T_, head=stemmed(at,r,k,tall,limp,1.,stirred(at),seen,w_,T_);
-    stem*=bows(at,y,head);
+    bowed=bows(at,y,head);
+    stem*=bowed;
   }
   if(pos.w>1.5){
     // And its head looks where it likes.
@@ -74,7 +77,7 @@ void main(){
   A/=max(length(A),.05);
   vec3 B=cross(A,T), o=pos.xyz;
   // Nothing is thinner than most of a pixel: a stalk as thin as it is would come and go as he rolls.
-  float grows=mix(.82,1.18,k.z)*mix(1.,stands.z,smoothstep(20.,70.,d));
+  float grows=(whose.x<.5?mix(.66,1.22,k.z):mix(.82,1.18,k.z))*mix(1.,stands.z,smoothstep(20.,70.,d));
   bool band=dot(norm.xyz,norm.xyz)<.01;
   if(band){
     // Seen from across the path a stalk is a band that turns to whoever looks.
@@ -84,7 +87,7 @@ void main(){
     B=vec3(0.);
     o.x=sign(o.x)*max(abs(o.x),px*(again.z>.5?.7:.5));
   }else if(norm.w<.5) o.xz*=max(1.,px*(again.z>.5?.7:.55)/max(length(o.xz),.004));
-  else o*=grows;
+  else o*=grows*mix(.55,1.,bowed);
   if(whose.x>1.5) o*=size*mix(.75,1.3,k.w);
   vec3 P=vec3(at.x,y-.02,at.y)+stem+A*o.x+T*o.y+B*o.z, N=band?eye-P:A*norm.x+T*norm.y+B*norm.z;
   // What hangs over the line to him goes down with the piece of the stalk it sits on, and keeps its shape: point by point a flower was torn like wet cloth.
@@ -101,7 +104,10 @@ void main(){
   float sun=through*sunbeam(P+vec3(0.,.06,0.),vec3(0.,1.,0.));
   P_m=vec4(P,norm.w);
   N_t=vec4(N,tint.a);
-  C_a=vec4(tint.rgb*(1.+(k.x-.5)*.22)*(1.+(vec3(r.x,k.z,r.y)-.5)*.1),under_(over_,1.)*(whose.x>1.5?.75:1.));
+  // No two of a field are alike, and those that stand lower stand in the shade of the others: one even colour had been a cloth.
+  // (White has no shades of its own: they had made it mauve and grey.)
+  float one_=whose.x<.5?1.:0., much_=one_*smoothstep(.1,.35,max(tint.r,max(tint.g,tint.b))-min(tint.r,min(tint.g,tint.b)));
+  C_a=vec4(tint.rgb*(1.+(k.x-.5)*mix(mix(.22,.1,one_),.3,much_))*(1.+(vec3(r.x,k.z,r.y)-.5)*mix(mix(.1,.02,one_),.17,much_))*mix(1.,mix(mix(.92,.72,much_),1.08,k.w),one_),under_(over_,1.)*(whose.x>1.5?.9:1.));
   Q_s=vec4(pos.xyz,sun);
   lies_=lies;
   own_=k.x;
@@ -157,6 +163,10 @@ void main(){
       float dot_=1.-smoothstep(.1,.5,length(o));
       c*=mix(1.,mix(.5,1.3,dot_),near_);
       n=normalize(n+near_*(1.-dot_)*.7*vec3(o.x,0.,o.y));
+    }else if(m==11.){
+      // Five ribs run down to its five points, and fine veins beside them.
+      float five=abs(fract(u*2.5+.5)-.5)*2., veins=smoothstep(.55,1.,cos((five*7.-v*2.)*3.1416));
+      c*=1.-near_*(.2*(1.-smoothstep(.02,.13,five))+.07*veins)*smoothstep(.05,.3,v);
     }else if(m==5.){
       float a=atan(Q_s.z,Q_s.x), dot_=length(fract(vec2(a*16./6.2832+floor(v*34.)*.5,v*34.))-.5);
       c*=mix(1.,mix(1.1,.86,smoothstep(.15,.6,dot_)),near_);
@@ -168,12 +178,14 @@ void main(){
   vec3 l=lin(c);
   // A green thing lets yellow green through, a petal its own colour, only deeper.
   // White silk against the sun is not white but a lit grey, and dark where one petal lies on the next: near its foot.
-  vec3 gone=petal_?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*mix(.45,.72,smoothstep(.1,.75,v)):sieved(l);
+  vec3 gone=m==11.?l*vec3(1.1,.98,1.05)*mix(.5,1.1,smoothstep(.1,.9,v)):petal_?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*mix(.45,.72,smoothstep(.1,.75,v)):sieved(l);
   if(petal_){
     l*=mix(.66,.94,smoothstep(0.,.55,v))*(m==1.?1.-.12*u*u:1.);
     // However red it is, some of the other light comes through: pure red has no folds and no form.
     float most=max(gone.r,max(gone.g,gone.b));
-    gone=mix(gone,vec3(most),.045)*mix(1.,.62,smoothstep(.75,1.,1.-min(gone.g,gone.b)/max(most,.001))*step(gone.b,gone.r));
+    // White silk in front of the sun is a lit cloth, also from below.
+    gone*=1.+.55*smoothstep(.5,.75,min(gone.r,min(gone.g,gone.b))/max(most,.001));
+    gone=mix(gone,vec3(most),.045)*mix(1.,.85,smoothstep(.75,1.,1.-min(gone.g,gone.b)/max(most,.001))*step(gone.b,gone.r));
     // Nor is a blue one a lamp.
     if(m==6.) gone=mix(gone,vec3(bright(gone)),.22)*.8;
   }

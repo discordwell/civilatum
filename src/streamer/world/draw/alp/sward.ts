@@ -34,6 +34,10 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   float old_=thawed(g);
   deep=mix(deep,vec3(.43,.37,.25)*(.5+.55*fine.b+.3*grit.g),old_*.8);
   over=mix(over,vec3(.47,.42,.26)*(.75+.5*fine.r),old_*.7);
+  // A field keeps something of its colour where no flower of it is drawn any more (from a hundred and twenty metres on): in flecks, as far as there is a grain to be seen.
+  vec4 field_=fielded(p);
+  float full=field_.a*smoothstep(45.,150.,far);
+  over=mix(over,field_.rgb*(.86+.4*fine.g),full*mix(smoothstep(.3,.8,grit.g*.55+fine.r*.45+.1*full),.5,smoothstep(.05,.3,px)));
   // Where the machine is weak there are fewer blades over it, and it is they from nearer on.
   float from=film.y>1.5?5.:film.y>.5?-9.:-26.;
   return mix(own,mix(deep,over,smoothstep(from,from+33.,far)),mat_);
