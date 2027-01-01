@@ -63,7 +63,7 @@ export const haze: Actor<{ on: true }> = {
     if (low * out < 0.05 || lightAt(hourOf(s)).night > 0.3) return
     for (let i = 0; i < 22; i++) {
       const a = i * 2.4, d = 5 + 22 * Math.sqrt(dice(i * 3)), x = -136 + Math.cos(a) * d + 3 * Math.sin(t * 0.06 + i), z = 114 + Math.sin(a) * d * 0.7 + 2 * Math.cos(t * 0.05 + i * 2)
-      soft({ at: [x, GROUND + 1.2 + 2.6 * dice(i * 7), z], size: 4.5 + 4 * dice(i * 5), tint: [1, 0.78, 0.5], thick: 0.25 * low * out * (0.75 + 0.25 * Math.sin(t * 0.3 + i)), odd: dice(i) })
+      soft({ at: [x, GROUND + 1.2 + 2.6 * dice(i * 7), z], size: 4.5 + 4 * dice(i * 5), tint: [1, 0.74, 0.42], thick: 0.34 * low * out * (0.75 + 0.25 * Math.sin(t * 0.3 + i)), odd: dice(i) })
     }
   },
 }

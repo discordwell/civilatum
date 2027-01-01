@@ -49,6 +49,8 @@ export const FLORA: readonly Sown[] = [
   { at: FENCE[8]!, along: FENCE.slice(8), size: 4.2, soft: 2, grass: 5.4, thick: 1 },
   // From the path one looks in here, over daisies.
   { at: [-110, 146], along: [[-101, 156], [-110, 147], [-119, 140], [-133, 147]], size: 10, soft: 3, grass: 0.7, thick: 1, flowers: { daisy: 0.45, dandelion: 0.12, clover: 0.12, clock: 0, poppy: 0, sorrel: 0, yarrow: 0, plantain: 0, bellflower: 0, cornflower: 0, aster: 0, buttercup: 0 } },
+  // And where one stands to look.
+  { at: [-107, 170], size: 12, soft: 4, grass: 0.8, flowers: { clock: 0, plantain: 0, sorrel: 0, yarrow: 0 } },
   { at: WAY_IN[0]!, along: WAY_IN.slice(0, 3), size: 5, soft: 2.5, grass: 0.6 },
   { at: [-206, 100], size: [10, 20], soft: 6, grass: 0.9, flowers: { daisy: 0.6 } },
 ]
