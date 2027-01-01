@@ -1,10 +1,10 @@
 // Four tiles that the wood is covered with, drawn once by the graphics card while the page loads: the scales of a spruce, needles that have been falling for a hundred years, moss, and wood that somebody has cut along its grain. Of each point: which way
 // it looks (xy), how high it lies, and a number that is the same for all of one scale, one needle, one star of moss.
-import { FULL, openTexture, pass, whole, type GL } from '../../gpu'
+import { compiled, FULL, openTexture, pass, whole, type GL } from '../../gpu'
 
 export const TILE = { bark: 0, needles: 1, moss: 2, grain: 3 } as const
 /** Metres on a side of each. */
-export const METRES = { bark: 32 / 12, needles: 3.2, moss: 2, grain: 4 } as const
+export const METRES = { bark: 32 / 20, needles: 3.2, moss: 2, grain: 4 } as const
 const SIDE = 512
 
 const DRAWS = `
@@ -98,7 +98,7 @@ void main(){
   }
 }`
 
-export function tiles(gl: GL): { picture(): WebGLTexture | null; load(): Generator<void>; dispose(): void } {
+export function tiles(gl: GL): { picture(): WebGLTexture | null; load(): Generator<unknown, void, void>; dispose(): void } {
   let made: WebGLTexture | null = null
   const many = Object.keys(TILE).length, t = gl.TEXTURE_2D_ARRAY
   return {
@@ -112,7 +112,7 @@ export function tiles(gl: GL): { picture(): WebGLTexture | null; load(): Generat
       // Bark is looked at along itself.
       const odd = gl.getExtension('EXT_texture_filter_anisotropic')
       if (odd) gl.texParameterf(t, odd.TEXTURE_MAX_ANISOTROPY_EXT, 4)
-      while (!p.ready()) yield
+      yield* compiled(gl)
       for (let i = 0; i < many; i++) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
         gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, i)

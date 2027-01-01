@@ -8,15 +8,14 @@ import { CHUTE, COCK, PLANK, RACKS } from './plan'
 
 /** How the rows lie: along the hill, as somebody has gone to and fro with a scythe; they bend round what stands there. */
 const ROWS: readonly (readonly (readonly [x: number, z: number])[])[] = [
-  [[42, -178], [54, -176.5], [66, -178], [78, -176], [89, -177]],
+  [[79, -173.5], [84, -175.5], [90, -174.5]],
   [[74, -147], [80, -143.5], [89, -145]],
-  [[34, -158], [40, -155.5], [46, -156.5]],
-  [[36, -149], [39, -144], [37, -140]],
+  [[20, -170.5], [24, -166.5], [30, -165], [35, -166]],
   [[64, -150], [70, -147], [72, -141]],
-  [[8, -196.8], [6, -205], [9, -213], [15, -219], [16, -228]],
+  [[4.5, -203], [5, -210], [8, -217], [14, -221], [16, -228]],
   [[50, -228], [57, -222], [62, -212], [63, -203]],
   [[56, -236], [48, -241], [38, -243.5], [26, -243]],
-  [[-1, -204], [1, -212], [3, -222], [8, -232]],
+  [[0, -212], [2, -222], [8, -232]],
   [[78, -200], [82, -208], [84, -219], [82, -231], [78, -240]],
 ]
 /** How high the hay of the rows lies at a point, for whoever rolls through it (answers.ts). */
@@ -40,7 +39,7 @@ export function* mownSide(site: Site): Generator<void> {
     yield
   }
   cock(site, 'greg', COCK[0], COCK[1], 5.2, 4.6, 5)
-  cock(site, 'low', 44, -168, 4.2, 3.7, 9)
+  cock(site, 'low', 30, -173.5, 4, 3.5, 9)
   yield
   over(site)
 }

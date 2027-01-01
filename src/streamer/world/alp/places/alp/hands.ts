@@ -1,4 +1,5 @@
 import { clamp, wrap } from '../../../ride/tuning'
+import { bringAll, liftsOf, meOf } from '../../../isle/lift'
 import { create, step } from '../../../ride'
 import type { Input, State, V3, Wheel, World } from '../../../types'
 
@@ -31,10 +32,14 @@ export function ride(w: World, id: string, hand: Hand, back = false, seed = 1, m
   const get = (i: number): V3 => points[way.loop ? ((i % n) + n) % n : clamp(i, 0, n - 1)]!
   const [a, b] = [get(0), get(2)], s = create(w, { seed, ride: 'wheel', at: { at: a, yaw: Math.atan2(a[2] - b[2], b[0] - a[0]) } }) as State & { ride: Wheel }
   s.saves = hand === 'good' ? 99 : 0
+  // He rides for the way: whoever would jump on and have himself brought home is there already. (The game takes the keys while one looks at that, and nobody does here.)
+  bringAll(w, s, liftsOf(w).map((l) => l.id))
   const out: Ridden = { took: 0, there: false, falls: 0, off: 0, slowest: Infinity, at: a, fastest: 0, flights: [], fell: [], lost: 0 }
   const seen: { lean: number; dist: number }[] = []
   let [k, lean, till, slow, long, wasIn, fell, stood] = [0, 0, 0, 0, 0, 0, false, 0]
   for (let t = 0; t < most * 60; t++) {
+    // Nobody gets on: with a hedgehog on his head W alone goes to where that lives, and only the rules of the game, which are not here, let him stand there and go on.
+    if (t === 1) for (const { id } of liftsOf(w)) { const guest = meOf(s, id); if (guest) guest.does = 'there' }
     const r = s.ride, [x, , z] = r.at
     let [near, on] = [Infinity, k]
     for (let i = k - 3; i < k + 14; i++) { const p = get(i), d = Math.hypot(p[0] - x, p[2] - z); if (d < near) [near, on] = [d, i] }

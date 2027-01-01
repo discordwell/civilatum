@@ -16,35 +16,180 @@ export interface Pass {
   dispose(): void
 }
 
-/** Every program of a canvas that is not thrown away yet, and what the card has against it. */
-const made = new WeakMap<GL, Map<WebGLProgram, () => string | null>>()
+/** Every program of a canvas that is not thrown away yet: what the card has against it, and whether it is compiled. */
+const made = new WeakMap<GL, Map<WebGLProgram, { trouble(): string | null; ready(): boolean }>>()
 const firsts = new WeakMap<GL, number>()
 /** How many of them have drawn. */
 export const drawnWith = (gl: GL): number => firsts.get(gl) ?? 0
-/** What the card has against any of them: nothing, if all is well. Waits until they are compiled. */
-export const troubles = (gl: GL): string[] => [...made.get(gl)?.values() ?? []].flatMap((trouble) => trouble() ?? [])
+/** What the card has against any of them, and whose pictures lie in one slot: nothing, if all is well. Waits until they are compiled. */
+export const troubles = (gl: GL): string[] => [...made.get(gl)?.values() ?? []].flatMap(({ trouble }) => trouble() ?? [])
+
+/** Said by work that is done bit by bit, when there is nothing for it to do now but to wait: whoever steps through it comes back with the next picture. */
+export const LATER = 'later'
+/** Takes steps of it until so late, or until it has to wait. True: it is done. */
+export function steps(work: Iterator<unknown>, until: number): boolean {
+  while (performance.now() < until) {
+    const step = work.next()
+    if (step.done) return true
+    if (step.value === LATER) return false
+  }
+  return false
+}
+/** So many seconds at the most one waits for a card that does not say when it is done. */
+const PATIENCE = 40
+/**
+ * Until the card has compiled everything it has been asked for. Whoever draws with a program before that stands still, and the whole page with it: where every shader is new to the machine, as it is for everybody who
+ * comes for the first time, the alp had held its breath for six seconds, and the stream for twelve, while the show after Publish was got ready (2027-01-01).
+ */
+export function* compiled(gl: GL): Generator<typeof LATER> {
+  const from = performance.now()
+  while ([...made.get(gl)?.values() ?? []].some((p) => !p.ready()) && performance.now() - from < PATIENCE * 1000) yield LATER
+}
+
+/** Whether a program of this card is made for a certain picture: for another number of samples, or other colours, it compiles once more, with the next drawing. */
+export function isFirm(gl: GL): boolean {
+  const asks = gl.getExtension('WEBGL_debug_renderer_info')
+  return /metal|vulkan|apple/i.test(String(gl.getParameter(asks ? asks.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))
+}
+
+/** What a card has compiled and for how many milliseconds it heard nobody meanwhile, for whoever measures it; the programs it was asked for, and those that have drawn for the first time since it was last asked. */
+const learned = new WeakMap<GL, { asked: string[]; names: string[]; all: [programs: string, ms: number][] }>()
+export function learns(gl: GL): { asked: string[]; names: string[]; all: [programs: string, ms: number][] } {
+  if (!learned.has(gl)) learned.set(gl, { asked: [], names: [], all: [] })
+  return learned.get(gl)!
+}
+/** A card that has done with it so soon, in milliseconds, had nothing to compile. */
+const QUICK = 45
+/**
+ * How much a card is given at a time. It compiles one program after the other, and whatever it says about being done (`ready`) the last of it only when something is drawn with it: up to a second for each, and for so long
+ * it hears nobody, and the whole page stands still. Whoever draws with a new one while others are still on their way stands behind all of those, too. So the alp's mountains, clouds and first picture had been seven seconds
+ * in one piece, and with the show after Publish they came right as he pressed (2027-01-01). Therefore all programs are asked for first, and our own work is done meanwhile (`together`); when it has them it gets one
+ * thing to draw, and the next when it has done with that; and more each time as long as it is quick with them, as where it had them all from another day.
+ */
+function pacing(gl: GL) {
+  let many = 1, fresh = 1, given: WebGLSync | null = null, at = 0, took = 0, least = Infinity
+  return {
+    /** So many things it knows how to draw; and so many programs it has never drawn with. */
+    get many() { return many },
+    get fresh() { return fresh },
+    /** Something else comes now: that it was quick with the last one says nothing about it. The small pictures it had painted for itself had been, and then it got all the programs of the world at once. */
+    begins(): void { many = fresh = 1 },
+    /** That was all for now. */
+    gives(): void {
+      if (given) gl.deleteSync(given)
+      else at = performance.now()
+      given = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+      gl.flush()
+    },
+    /** It is still at it. Or it was for so long that the rest of the page has its turn first: `share` of that time. */
+    rests(share: number): boolean {
+      const now = performance.now()
+      if (given) {
+        if (!gl.isContextLost() && now - at < 10_000 && gl.getSyncParameter(given, gl.SYNC_STATUS) !== gl.SIGNALED) return true
+        gl.deleteSync(given)
+        given = null
+        ;[took, at] = [now - at, now]
+        least = Math.min(least, took)
+        // On a slow machine even one that compiled nothing takes its time.
+        const { names, all } = learns(gl), quick = took < Math.max(QUICK, least * 1.6)
+        if (names.length) {
+          all.push([names.splice(0).join(' '), Math.round(took)])
+          fresh = quick ? fresh + 2 : 1
+        } else many = quick ? many * 2 : 1
+      }
+      return took >= QUICK && now - at < took * share
+    },
+  }
+}
+const paces = new WeakMap<GL, ReturnType<typeof pacing>>()
+/** One for everybody who gives the same card something. */
+function paceOf(gl: GL): ReturnType<typeof pacing> {
+  if (!paces.has(gl)) paces.set(gl, pacing(gl))
+  return paces.get(gl)!
+}
+
+/**
+ * What the card paints for itself before the first picture (the relief of all stuffs, the mountains, the clouds), piece by piece. `share`: what of the time it took the page has to itself. Without one somebody needs it
+ * in this very picture, and whoever does not let go of the page never hears that the card has done. `aside`: it is our own work, in which the card paints something now and then, and it goes on meanwhile.
+ */
+export function* piecemeal<T>(gl: GL, work: Generator<unknown, T, void>, share?: () => number, aside = false): Generator<unknown, T, void> {
+  if (!share) return yield* work
+  const pace = paceOf(gl), { names } = learns(gl)
+  for (let n = 1; ; n++) {
+    // Asked also by whoever does not wait, so that nobody thinks it took until somebody asked.
+    while (pace.rests(aside ? 0 : share()) && !aside) yield LATER
+    const x = work.next()
+    if (names.length || (!aside && n >= pace.many)) {
+      pace.gives()
+      n = 0
+    }
+    if (x.done) return x.value
+    yield x.value
+  }
+}
+/** Several works side by side: while one of them waits for the card the others go on. */
+export function* together(gl: GL, ...works: Generator<unknown, unknown, void>[]): Generator<unknown, void, void> {
+  while (works.length) {
+    let waits = true
+    for (const work of [...works]) {
+      const x = work.next()
+      // Nobody writes into what another one has left bound.
+      gl.bindVertexArray(null)
+      if (x.done) works.splice(works.indexOf(work), 1)
+      else if (x.value !== LATER) yield x.value
+      waits &&= !x.done && x.value === LATER
+    }
+    if (waits) yield LATER
+  }
+}
+
+/** The picture that is being made bit by bit: how much may still draw for the first time in it, and whether something has. A long program counts for several: the first ten are nothing but shadows, and after them it had got
+ * five long ones at once. */
+const bits = new WeakMap<GL, { left: number; some: boolean }>()
+const weighs = (frag: string): number => 1 + Math.floor(frag.length / 25_000)
+class Enough extends Error {}
+/** The first pictures of a world: each is given up where the next program would draw for the first time, and begun anew when the card has done. Nobody sees anything before the last of them, which is whole. */
+export function firstPictures(gl: GL) {
+  const pace = paceOf(gl)
+  return {
+    rests: pace.rests,
+    begins: pace.begins,
+    /** One more; null: it was given up. */
+    draw<T>(draws: () => T): T | null {
+      bits.set(gl, { left: pace.fresh, some: false })
+      try {
+        return draws()
+      } catch (e) {
+        if (!(e instanceof Enough)) throw e
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+        for (const what of [gl.BLEND, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST, gl.DEPTH_TEST, gl.POLYGON_OFFSET_FILL, gl.SAMPLE_ALPHA_TO_COVERAGE]) gl.disable(what)
+        gl.depthMask(true)
+        gl.depthFunc(gl.LESS)
+        gl.colorMask(true, true, true, true)
+        return null
+      } finally {
+        bits.delete(gl)
+        pace.gives()
+      }
+    },
+  }
+}
 
 const held = new WeakSet<GL>()
 /** From here on (`on`) a program is made when somebody asks for it or draws with it, and not at once: of sixty the cellar of the alp needs fifteen, and whoever waits for its first picture had waited for all of them (11.7 s,
  * 2027-01-01). Which ones come first says kit.ts `indoors`. */
 export const holds = (gl: GL, on: boolean): void => void (on ? held.add(gl) : held.delete(gl))
-/** Whether the card has made all that it has been asked for: asked without waiting for it. */
-export function settled(gl: GL): boolean {
-  const asks = gl.getExtension('KHR_parallel_shader_compile')
-  return !asks || [...made.get(gl)?.keys() ?? []].every((id) => gl.getProgramParameter(id, asks.COMPLETION_STATUS_KHR))
-}
-
 /** Nobody asks how the compiling went before the program is first used: asked for together, they compile together. */
 export function pass(gl: GL, vert: string, frag: string, defines: readonly string[] = []): Pass {
   let it: Pass | null = null
-  const made = (): Pass => (it ??= compiled(gl, vert, frag, defines))
+  const made = (): Pass => (it ??= makes(gl, vert, frag, defines))
   if (!held.has(gl)) return made()
   return {
     use: () => made().use(), ask: () => void made(), ready: () => !!it?.ready(), at: (name) => made().at(name), int: (name, v) => made().int(name, v),
     dispose: () => it?.dispose(),
   }
 }
-function compiled(gl: GL, vert: string, frag: string, defines: readonly string[]): Pass {
+function makes(gl: GL, vert: string, frag: string, defines: readonly string[]): Pass {
   const id = gl.createProgram()!
   const head = `#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2DShadow;\nprecision highp sampler2DArray;\n${
     defines.map((d) => `#define ${d}\n`).join('')}`
@@ -62,16 +207,37 @@ function compiled(gl: GL, vert: string, frag: string, defines: readonly string[]
     return seen.get(name)!
   }
   let known = false
+  // For whom it is, and how long its two halves are: nothing else tells them apart.
+  const name = [...defines.filter((d) => !/^AS_.* 0$/.test(d)), `${vert.length}/${frag.length}`].join('+').replaceAll(' ', '=')
+  learns(gl).asked.push(name)
   const asks = gl.getExtension('KHR_parallel_shader_compile')
   const trouble = (): string | null => (gl.getProgramParameter(id, gl.LINK_STATUS) || gl.isContextLost() ? null
     : `the painter (${defines.at(-1)}): ${[...parts.map((p) => gl.getShaderInfoLog(p)), gl.getProgramInfoLog(id)].join(' ').replace(/\s+/g, ' ')}`)
+  /** Two of its pictures in one slot: nothing complains of that, and one of them is read as the other. On the alp the turf had taken the tiles of stone and timber for the map of what grows where (2027-01-01). Asked of whoever has drawn. */
+  const shared = (): string | null => {
+    const kinds: number[] = [gl.SAMPLER_2D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_2D_SHADOW], lies = new Map<number, string>()
+    for (let i = 0; i < gl.getProgramParameter(id, gl.ACTIVE_UNIFORMS); i++) {
+      const { name, type } = gl.getActiveUniform(id, i)!
+      // What nobody has laid anywhere (a forest, where there is none) only seems to be in the first slot.
+      if (!kinds.includes(type) || !told.has(name)) continue
+      const slot = gl.getUniform(id, at(name)!) as number, other = lies.get(slot)
+      if (other) return `the painter (${defines.at(-1)}): ${other} and ${name} are both in slot ${slot}`
+      lies.set(slot, name)
+    }
+    return null
+  }
+  const ready = (): boolean => known || !asks || gl.isContextLost() || !!gl.getProgramParameter(id, asks.COMPLETION_STATUS_KHR)
   if (!made.has(gl)) made.set(gl, new Map())
-  made.get(gl)!.set(id, trouble)
+  made.get(gl)!.set(id, { trouble: () => trouble() ?? (known ? shared() : null), ready })
   return {
     ask() {},
     use() {
+      const bit = bits.get(gl)
+      if (bit?.some && bit.left < (known ? 1 : weighs(frag))) throw new Enough()
       if (!known) {
         known = true
+        if (bit) [bit.left, bit.some] = [bit.left - weighs(frag), true]
+        learns(gl).names.push(name)
         firsts.set(gl, drawnWith(gl) + 1)
         const wrong = trouble()
         if (wrong) throw new Error(wrong)
@@ -85,7 +251,7 @@ function compiled(gl: GL, vert: string, frag: string, defines: readonly string[]
       }
       gl.useProgram(id)
     },
-    ready: () => known || !asks || !!gl.getProgramParameter(id, asks.COMPLETION_STATUS_KHR),
+    ready,
     at,
     int(name, v) {
       if (told.get(name) === v) return

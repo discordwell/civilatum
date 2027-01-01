@@ -5,6 +5,7 @@ import type { bays as Bays } from '../../world/draw/bay'
 import type { clouds as Clouds } from '../../world/draw/clouds'
 import type { wire as Wire } from '../../world/draw/wire'
 import type * as Cars from '../../world/hero/car'
+import type { hands as Hands } from '../../world/games/alp/hands'
 import type { bib as Bib } from '../../world/isle/home/bib'
 import type * as Drives from '../../world/ride/car'
 import type { carEye as CarEye } from '../../world/ride/careye'
@@ -29,3 +30,6 @@ export const cube: typeof Glitches.cube = nothing, missing: typeof Glitches.miss
 export const floatOf: typeof Figures.floatOf = () => {}
 const none = (): never => { throw new Error('There are no cars on the alp.') }
 export const car: typeof Cars.car = none, newCar: typeof Drives.newCar = none, stepCar: typeof Drives.stepCar = none, stepThrown: typeof Drives.stepThrown = none, carEye: typeof CarEye = none
+
+/** And nobody plays for him here: the one who can knows every way up to every bell, and brought half the garden along. */
+export const hands: typeof Hands = () => Object.assign(() => ({}), { aim: null, gave: [] })

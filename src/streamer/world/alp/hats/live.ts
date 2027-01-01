@@ -12,7 +12,7 @@ import { goesAs, HAIRS, parachute, SEEDS, seedWay } from './flowers'
 // What becomes of the hats while he wears them. It is one actor's memory, plain numbers in the state, so that a film tells it again; the hats ask for it when they are drawn (Hat.knows), and what flies off them is drawn here.
 
 /** Something that has left a hat: where it was then, how fast, when. `n` is a number of its own. */
-interface Gone { what: 'seed' | 'spore' | 'petal' | 'drop'; at: V3; v: V3; tick: number; n: number }
+interface Gone { what: 'seed' | 'spore' | 'petal' | 'drop' | 'crumb'; at: V3; v: V3; tick: number; n: number }
 export interface Living {
   /** How many parachutes the clock has lost, and part of the next one. */
   bald: number
@@ -32,7 +32,7 @@ export interface Living {
 }
 const ID = 'alp.hats', MOST = 60
 /** Seconds each of them is to be seen. */
-const LASTS = { seed: 8, spore: 3.2, petal: 3.4, drop: 1.1 } as const
+const LASTS = { seed: 8, spore: 3.2, petal: 3.4, drop: 1.1, crumb: 1.2 } as const
 export const livingOf = (s: State): Living | undefined => s.cast[ID] as Living | undefined
 
 /** What every hat of the alp knows besides what those of the island do, and `own`, its own affair. */
@@ -41,14 +41,11 @@ export const knowing = (own?: (me: Living, s: State) => number) => (s: State): H
   return { own: me && own ? own(me, s) : 0, lands: age < 0.6 && !s.fall ? clamp(hit!.power * 1.5) * Math.exp(-age * 6) * Math.cos(age * 24) : 0, wet: me?.damp ?? 0, dark: night * night * (3 - 2 * night) }
 }
 
-/** Where a hat of the tower is, if he wears it: in metres of the hat's own frame, as large as it is drawn. */
+/** Where a hat of the tower is, in metres of the hat's own frame, as large as it is drawn; null when he does not wear it. In a fall the tower is only his head (isle/tower.ts) and they fly off it: then each is about where it sat. */
 function placeOf(s: State, id: string): Frame | null {
   const i = s.hats.indexOf(id)
   if (i < 0) return null
-  // In a fall they lie one in the other on his head, and there is one place for all of them (isle/tower.ts): whoever fell with the toadstool over another hat had stopped the game (2027-01-01).
-  const tower = towerOf(s), f = tower[i] ?? tower.at(-1)
-  if (!f) return null
-  const k = scale / (1 + 0.052 * i)
+  const all = towerOf(s), last = all.at(-1)!, f = all[i] ?? { ...last, o: add(last.o, last.y, 0.32 * i) }, k = scale / (1 + 0.052 * i)
   return { o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }
 }
 function leaves(me: Living, g: Gone): void {
@@ -60,7 +57,7 @@ const ways = (r: Wheel): V3 => [Math.cos(r.yaw) * r.v, 0, -Math.sin(r.yaw) * r.v
 /** One parachute lets go. */
 function letsGo(me: Living, s: State, f: Frame, r: Wheel, hard = 1): void {
   const n = goesAs(Math.floor(me.bald)), w = seedWay(n)
-  me.bald = Math.min(SEEDS, me.bald + 1)
+  me.bald = Math.min(SEEDS, Math.floor(me.bald) + 1)
   leaves(me, { what: 'seed', at: atIn(f, [w[0] * 0.2, 0.86 + w[1] * 0.2, w[2] * 0.2]), v: add(mul(ways(r), 0.55), dirIn(f, mul(w, 1.6 * hard))), tick: s.tick, n })
 }
 
@@ -83,10 +80,10 @@ export const living: Actor<Living> = {
 
     if (has('clock')) {
       const f = placeOf(s, 'clock')!
-      // From a trot on the wind has them, one after the other: at a good roll one a second and a half, down a hill three a second. Standing still he keeps all of them.
+      // From a trot on the wind has them, one after the other: at a good roll two or three a second, down a hill eight, so it lasts some forty seconds. Standing still he keeps all of them.
       const wind = Math.max(0, v + Math.abs(r.vy) * 0.6 - 2.2), before = Math.floor(me.bald)
       if (!s.fall && me.bald < SEEDS) {
-        const more = me.bald + (wind * wind * 0.02) / 60
+        const more = me.bald + (wind * wind * 0.055) / 60
         if (Math.floor(more) > before) letsGo(me, s, f, r)
         else me.bald = more
       }
@@ -99,15 +96,21 @@ export const living: Actor<Living> = {
         me.bald = 0
       }
     }
-    if (has('agaric') && ((landed && landed.power > 0.14) || falls)) {
-      const f = placeOf(s, 'agaric')!, much = falls ? 1 : landed!.power
-      for (let i = 0; i < 5 + 7 * much; i++) { const a = i * 2.4 + s.tick; leaves(me, { what: 'spore', at: atIn(f, [0.5 * Math.cos(a), 0.94, 0.5 * Math.sin(a)]), v: add(mul(ways(r), 0.3), [Math.cos(a) * 0.7, -0.5 - 0.4 * dice(i + s.tick), Math.sin(a) * 0.7]), tick: s.tick, n: i }) }
+    if (has('agaric') && ((landed && landed.power > 0.02) || falls)) {
+      const f = placeOf(s, 'agaric')!, much = falls ? 1 : 0.35 + 0.65 * landed!.power
+      for (let i = 0; i < 5 + 7 * much; i++) { const a = i * 2.4 + s.tick; leaves(me, { what: 'spore', at: atIn(f, [0.48 * Math.cos(a), 0.86, 0.48 * Math.sin(a)]), v: add(mul(ways(r), 0.3), [Math.cos(a) * 0.7, -0.5 - 0.4 * dice(i + s.tick), Math.sin(a) * 0.7]), tick: s.tick, n: i }) }
       say(s, 'spores', 1, at, much)
     }
     if (falls) for (const [id, n] of [['daisies', 9], ['tulip', 3]] as const) if (has(id)) {
       const f = placeOf(s, id)!
       for (let i = 0; i < n; i++) { const a = i * 2.4; leaves(me, { what: 'petal', at: atIn(f, [0.5 * Math.cos(a), 0.3, 0.5 * Math.sin(a)]), v: add(mul(ways(r), 0.5), [Math.cos(a) * 1.6, 2 + dice(i), Math.sin(a) * 1.6]), tick: s.tick, n: i + (id === 'tulip' ? 100 : 0) }) }
     }
+    // Dry cheese: a few crumbs at every landing. And a cork says what a cork says.
+    if (has('gruyere') && ((landed && landed.power > 0.05) || falls)) {
+      const f = placeOf(s, 'gruyere')!
+      for (let i = 0; i < 5; i++) { const a = i * 2.4 + s.tick; leaves(me, { what: 'crumb', at: atIn(f, [0.5 * Math.cos(a), 0.2, 0.4 * Math.sin(a)]), v: add(mul(ways(r), 0.8), [Math.cos(a) * 0.9, 1.1 + dice(a), Math.sin(a) * 0.9]), tick: s.tick, n: i }) }
+    }
+    if (has('cork') && squeaked) say(s, 'uncorks', 1, at, 0.6)
     // It drips once: when he has come down hard with it, or been still for a moment.
     if (has('strawberry') && !me.dripped && (landed && landed.power > 0.25)) {
       const f = placeOf(s, 'strawberry')!
@@ -140,7 +143,7 @@ export const living: Actor<Living> = {
     // Nobody lives there. If one stands still long enough somebody looks out of it; and at the first jolt nobody lives there.
     if (has('snail')) {
       me.calm = v < 0.6 && !s.fall && !squeaked && !landed ? me.calm + 1 : 0
-      me.out += (me.calm > 210 ? 1 : 0) - me.out > 0 ? 0.006 : -0.09
+      me.out += (me.calm > 150 ? 1 : 0) - me.out > 0 ? 0.009 : -0.09
       me.out = clamp(me.out)
     }
     // Nothing sits still on spines.
@@ -159,14 +162,17 @@ export const living: Actor<Living> = {
         // Off, held by the air at once, then up and away with the wind, each at its own pace (as those of the meadow: draw/alp/fluff.ts).
         const [a, b, c, d] = [dice(g.n + 0.1), dice(g.n + 7.3), dice(g.n + 13.9), dice(g.n + 21.7)], soon = 1 - Math.exp(-t * 1.7), up = (0.45 + 1.1 * c) * (t - 1.1 * (1 - Math.exp(-t / 1.1))), wind = (0.8 + 1.1 * d) * (t - 1.5 * (1 - Math.exp(-t / 1.5))), sways = Math.min(1, t / 1.6)
         const o: V3 = [g.at[0] + g.v[0] * soon * 0.6 + 0.84 * wind + sways * 0.34 * Math.sin(t * (0.8 + a) + b * 6), g.at[1] + g.v[1] * soon * 0.5 + up + sways * 0.14 * Math.sin(t * 1.9 + a * 6), g.at[2] + g.v[2] * soon * 0.6 + 0.54 * wind + sways * 0.34 * Math.cos(t * (0.7 + b) + a * 6)]
-        const w = seedWay(g.n), down = Math.min(1, t * 1.4), k = scale * 1.05 * Math.min(1, (1 - u) * 5), f = turned(o, a * 6 + t * (b - 0.5), (1 - down) * Math.acos(clamp(w[1], -1, 1)) + 0.3 * Math.sin(t * 1.3 + c * 6), 0.3 * Math.sin(t * 1.1 + d * 6))
+        const w = seedWay(g.n), down = Math.min(1, t * 1.4), k = scale * 1.2 * Math.min(1, (1 - u) * 5), f = turned(o, a * 6 + t * (b - 0.5), (1 - down) * Math.acos(clamp(w[1], -1, 1)) + 0.3 * Math.sin(t * 1.3 + c * 6), 0.3 * Math.sin(t * 1.1 + d * 6))
         show(sink, SEED, { seed: { o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) } })
       } else if (g.what === 'spore') {
         const soon = 1 - Math.exp(-t * 2.2), a = dice(g.n + g.tick)
-        smoke([g.at[0] + g.v[0] * soon * 0.7 + 0.5 * t * 0.5, g.at[1] + g.v[1] * soon * 0.5 + 0.09 * t, g.at[2] + g.v[2] * soon * 0.7 + 0.3 * t * 0.5], 0.1 + 0.34 * soon + 0.1 * t, SPORES, 0.32 * (1 - u) ** 1.6 * Math.min(1, t * 12), a * 9)
+        smoke([g.at[0] + g.v[0] * soon * 0.7 + 0.5 * t * 0.5, g.at[1] + g.v[1] * soon * 0.5 + 0.09 * t, g.at[2] + g.v[2] * soon * 0.7 + 0.3 * t * 0.5], 0.06 + 0.2 * soon + 0.08 * t, SPORES, 0.3 * (1 - u) ** 1.6 * Math.min(1, t * 12), a * 9)
       } else if (g.what === 'petal') {
         const soon = 1 - Math.exp(-t * 1.6), red = g.n >= 100, spin = t * (5 + 3 * dice(g.n)), o: V3 = [g.at[0] + g.v[0] * soon * 0.8 + 0.25 * Math.sin(t * 3 + g.n), g.at[1] + g.v[1] * soon * 0.6 - 1.5 * t * t * 0.35 - 0.5 * t, g.at[2] + g.v[2] * soon * 0.8 + 0.25 * Math.cos(t * 2.6 + g.n)], f = turned([0, 0, 0], spin, spin * 0.7, spin * 0.4)
         flake(o, mul(f.x, red ? 0.3 : 0.12), red ? 0.17 : 0.035, spin, red ? RED : WHITE, Math.min(1, (1 - u) * 4))
+      } else if (g.what === 'crumb') {
+        const o: V3 = [g.at[0] + g.v[0] * t, g.at[1] + g.v[1] * t - 5.2 * t * t, g.at[2] + g.v[2] * t], k = 0.03 + 0.025 * dice(g.n + g.tick)
+        flake(o, [k, k * 0.5, 0], k, t * 3 + g.n, CRUMB)
       } else {
         const o: V3 = [g.at[0] + g.v[0] * t, g.at[1] - 0.15 * Math.min(1, t * 5) - 4.6 * Math.max(0, t - 0.2) ** 2, g.at[2] + g.v[2] * t]
         soft({ at: o, size: 0.045, tint: JUICE, thick: 1, odd: 0, way: [0, 0.05 + 0.05 * Math.min(1, t * 2), 0] })
@@ -174,7 +180,7 @@ export const living: Actor<Living> = {
     }
   },
 }
-const SPORES: V3 = [0.93, 0.9, 0.78], WHITE: V3 = [0.95, 0.94, 0.91], RED: V3 = [0.68, 0.17, 0.12], JUICE: V3 = [0.6, 0.03, 0.05]
+const SPORES: V3 = [0.93, 0.9, 0.78], WHITE: V3 = [0.95, 0.94, 0.91], RED: V3 = [0.68, 0.17, 0.12], JUICE: V3 = [0.6, 0.03, 0.05], CRUMB: V3 = [0.93, 0.87, 0.7]
 /** One parachute by itself, its seed below. */
 const one = parachute([0, 1, 0], [0, -0.2, 0], HAIRS + 3, 5)
 const SEED: Figure<'seed', 'silk' | 'brown'> = figure({

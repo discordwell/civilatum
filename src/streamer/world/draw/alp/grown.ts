@@ -80,6 +80,7 @@ void grown(){
   way/=max(far,.001);
   bool under_=dot(n,way)>0.;
   if(under_) n=-n;
+  vec3 n0_=n;
   float near_=1.-smoothstep(.02,.09,px), fine_=1.-smoothstep(.004,.02,px);
   float lift=under_?-1.:1.; // what is a furrow above is a ridge below
   // The way its own axes lie in the world, for whatever is drawn round and lies towards the sun.
@@ -122,11 +123,11 @@ void grown(){
     vein=k.x;
     float net=thread(b.b,.07)*.6+thread(d_.r,.08)*.4*fine_;
     vec3 h1=hilly(q/1.9+own_*5.1,vec3(0.,0.,1.));
-    tilt=(.05*k.zw/large+h1.xy/1.9*.15)*lift;
-    c=mix(c,vec3(.56,.68,.34),vein*.66);
+    tilt=(.045*k.zw/large+h1.xy/1.9*.09)*lift;
+    c=mix(c,vec3(.6,.7,.38),vein*.8);
     c=mix(c,c*1.2,net*.4*near_);
     // White flecks where the veins fork, as they all have.
-    c=mix(c,vec3(.62,.68,.52),smoothstep(.6,.72,a.b)*smoothstep(.45,.6,b.r)*.5*(1.-vein));
+    c=mix(c,vec3(.62,.68,.52),smoothstep(.6,.72,a.b)*smoothstep(.45,.6,b.r)*.22*(1.-vein));
     c*=.88+.26*a.r;
     // Its edge has gone dry a little.
     c=mix(c,vec3(.55,.42,.2),smoothstep(.93,1.,r)*smoothstep(.5,.7,a.g)*.8);
@@ -141,7 +142,7 @@ void grown(){
     c=mix(c,vec3(.6,.7,.36),vein*.5);
     c=mix(c,c*1.18,net*.35*near_);
     c*=.86+.3*a.r;
-    c=mix(c,vec3(.5,.36,.14),smoothstep(.74,.86,a.g+.25*b.b)*.75);
+    c=mix(c,vec3(.52,.42,.16),smoothstep(.86,.96,a.g+.25*b.b)*.55);
   }else if(kind==PETAL_){
     float f=cos(uv.x*17.)*.5+cos(uv.x*31.+1.)*.3;
     tilt.x=-(.3*sin(uv.x*17.)+.3*sin(uv.x*31.+1.))*near_;
@@ -208,18 +209,19 @@ void grown(){
     tilt.y=(2.*fract(uv.y*6.)-1.)*-.5*(1.-abs(uv.x));
     c*=.9+.16*s;
   }else if(kind==HUSK_){
-    float s=cos(uv.x*44.)*.5+.5;
-    tilt.x=-.3*sin(uv.x*44.)*near_;
-    c*=.86+.22*s*near_+.2*(a.r-.5);
+    float s=cos(uv.x*37.+2.*b.r)*.5+.5;
+    tilt.x=-.08*sin(uv.x*37.+2.*b.r)*near_;
+    c*=.9+.12*s*near_+.26*(a.r-.5)+.16*(blotted(vec2(uv.x*1.7,uv.y*.6)+own_).g-.5);
   }else if(kind==EARTH_){
     // Dug earth: crumbs of every size, damp and dark between them, dry and pale on their backs. Here the points are metres of the ground.
-    vec2 g=P.xz+vec2(P.y*.6,-P.y*.4), g2=mat2(.8,.6,-.6,.8)*g;
+    // And on the side of a clod they go on down it.
+    vec2 g=P.xz-(O.x<1e5?n0_.xz*(P.y-O.y):vec2(0.)), g2=mat2(.8,.6,-.6,.8)*g;
     vec3 e0=blotted(g/19.), e1=hilly(g2/3.1,vec3(.6,.4,0.)), e2=hilly(g/1.13+.3,vec3(0.,.5,.5)), e3=hilly(g2/.37,vec3(.5,0.,.5));
-    float crumb=smoothstep(.34,.66,e2.z), grit=smoothstep(.36,.64,e3.z)*near_;
-    ground_=vec3(e1.x*.8+e1.y*-.6,0.,e1.x*.6+e1.y*.8)/3.1*.34+vec3(e2.x,0.,e2.y)/1.13*.2*near_+vec3(e3.x*.8+e3.y*-.6,0.,e3.x*.6+e3.y*.8)/.37*.05*fine_;
-    float back_=crumb*.55+grit*.3+(e1.z-.4)*.6;
-    c*=mix(vec3(.6,.57,.55),vec3(1.26,1.22,1.16),clamp(back_*.9+.35*uv.y+.22*(e0.g-.5),0.,1.));
-    dark=mix(.5,1.,smoothstep(0.,.55,back_+.15));
+    float crumb=smoothstep(.34,.66,e2.z), grit=smoothstep(.36,.64,e3.z)*fine_, mid_=1.-smoothstep(.012,.05,px);
+    ground_=vec3(e1.x*.8+e1.y*-.6,0.,e1.x*.6+e1.y*.8)/3.1*.3+vec3(e2.x,0.,e2.y)/1.13*.13*mid_+vec3(e3.x*.8+e3.y*-.6,0.,e3.x*.6+e3.y*.8)/.37*.022*fine_;
+    float back_=mix(.28,crumb*.55,mid_)+mix(.15,grit*.3,fine_)+(e1.z-.4)*.6;
+    c*=mix(vec3(.7,.67,.65),vec3(1.2,1.17,1.12),clamp(back_*.9+.35*uv.y+.22*(e0.g-.5),0.,1.));
+    dark=mix(.66,1.,smoothstep(0.,.55,back_+.15));
     // Straw, roots and small stones in it.
     vec4 bits=rolled(floor(g*2.3)); vec2 bo=fract(g*2.3)-.5-(bits.xy-.5)*.6;
     float ang=bits.z*6.3, along_=dot(bo,vec2(cos(ang),sin(ang))), off_=dot(bo,vec2(-sin(ang),cos(ang)));
@@ -230,7 +232,7 @@ void grown(){
   }
   if(kind==FELT_){
     // An old coat: threads over and under each other, worn thin and pale where it is rubbed, with fluff on it.
-    vec2 w=q*vec2(23.,21.); float s=1.-smoothstep(.2,.5,max(fwidth(w.x),fwidth(w.y)));
+    vec2 w=q*vec2(41.,38.); float s=1.-smoothstep(.2,.5,max(fwidth(w.x),fwidth(w.y)));
     vec2 f=fract(w)-.5; float over=step(.5,fract((floor(w.x)+floor(w.y))*.5));
     float h=mix(1.-3.6*f.y*f.y,1.-3.6*f.x*f.x,over);
     c*=mix(1.,.72+.4*h,s);
@@ -262,12 +264,15 @@ void grown(){
     tilt=hilly(q/2.7+own_*3.,vec3(0.,1.,0.)).xy/2.7*.16+hilly(q/.31,vec3(1.,0.,0.)).xy/.31*.02*rust*near_;
   }
   bool drop_=kind==DROP_;
+  // What comes through goes by how the leaf lies and not by its wrinkles: with the sun so low each of them had been a black hole in it.
+  vec3 n0=n;
+  float lies0=dot(n0,key);
   if(near_>0.&&!drop_) n=normalize(n-(Tu*tilt.x+Tv*tilt.y+ground_)*near_);
   vec3 l=lin(c);
   // It is lit from the side the sun is on, and that is where one has to ask for shade.
   float face=dot(n,key);
-  float sun=sunbeam(P,face<0.?-n:n);
-  vec4 r=about(P,n);
+  float sun=sunHere;
+  vec4 r=roundHere;
   float open_=r.a*dark, into=max(dot(way,key),0.), i2=into*into, e=1.-max(dot(-way,n),0.);
   vec3 lit;
   if(drop_){
@@ -279,18 +284,20 @@ void grown(){
     lit=mix(lit,mirrored(reflect(way,n),r,.05),.04+.9*pow(e,5.));
     lit+=glow*sun*24.*pow(max(dot(n,halfway(way)),0.),900.);
   }else if(kind==EARTH_){
-    lit=painted(l,n,sun,vec4(r.rgb,open_),0.);
-    lit+=glow*sun*.05*pow(max(dot(n,halfway(way)),0.),16.);
+    // The sun stands so low that each crumb would be half black: in truth the others throw light into its shade.
+    vec3 m=normalize(n0+n*1.1);
+    lit=painted(l,m,sun,vec4(r.rgb,open_),.7)+l*glow*sun*.1;
   }else{
     // What is green lets yellow green through, whatever else its own colour, only deeper.
     vec3 gone=C.g>C.r*.98?pow(max(l,vec3(1e-4)),vec3(.72,.7,.95))*vec3(1.06,1.14,.5):l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.5)*1.25;
     vec3 front=l*max(face,0.)*(1.-.35*thin);
-    vec3 back=gone*max(-face*.82+.18,0.)*thin*(.75+2.2*i2*i2);
+    vec3 back=gone*max(-mix(lies0,face,.25)*.82+.18,0.)*thin*(.75+2.2*i2*i2);
     vec3 half_=halfway(way);
     float hn=max(dot(n,half_),0.), fresnel=.04+.96*pow(e,5.);
     lit=glow*sun*(front+back+vec3(wax*(.55*pow(hn,26.)+1.6*pow(hn,160.)*fine_)*(.3+.7*fresnel)));
     vec3 sky=shade*(.62+.38*n.y)*open_+r.rgb;
-    lit+=l*(sky+(glow*.12*sun+shade*.1)*vec3(.5,.62,.2)*open_*step(.5,thin))+gone*thin*shade*.24*open_;
+    float leafy_=step(.5,thin);
+    lit+=l*(sky*mix(vec3(1.),vec3(1.5,1.22,.95),leafy_)+(glow*.16*sun+shade*.32)*vec3(.66,.62,.24)*open_*leafy_)+gone*thin*shade*vec3(.5,.42,.3)*open_;
     lit+=mirrored(reflect(way,n),r,.25)*wax*(kind==TIN_?.42+.5*fresnel:.5*fresnel)*(kind==TIN_?l*1.5:vec3(1.))*open_;
     // Hairs along its edge hold the light, most of all against the sun.
     lit+=(l*.6+(kind==FELT_||kind==SACKING_?.11:.05))*how.w*pow(e,3.)*(shade*.5*open_+glow*sun*(.25+1.9*i2*i2));
@@ -317,6 +324,8 @@ void grown(){
       lit=mix(lit,in_,z.z*(1.-smoothstep(20.,34.,far)));
     }
   }
+  // By the moon nobody sees green.
+  lit=mix(lit,vec3(bright(lit))*vec3(.8,.95,1.22),.62*discNight.w)*(1.-.34*discNight.w);
   lit*=besideHisFeet(P,sun);
   lit+=lamplight(l,P,n)+lamped(l,P,n);
   lit*=underHim(P);

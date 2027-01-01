@@ -23,22 +23,37 @@ const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 const mix = (a: V3, b: V3, u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]
 const turn = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 const him = (s: State): V3 => s.fall?.him.at ?? s.ride.at
-/** The nearest piece of path that is well away from the edge, and the way it goes there: away from the edge. */
+/** So near to where he fell a place may say itself where he tries again: with a spot called `again`. */
+const AGAIN = 90
+/** So far from where he comes down, and so far to his right of the way he looks, she stands afterwards. */
+const BESIDE = { far: 7.6, right: 0.3 } as const
+const beside = (w: World, at: V3, way: number): V3 => { const a = way - BESIDE.right, x = at[0] + Math.cos(a) * BESIDE.far, z = at[2] - Math.sin(a) * BESIDE.far; return [x, w.solid.under(x, at[1] + 3, z)?.y ?? at[1], z] }
+/** Room for both of them, and for whoever looks at them from behind him: nothing built stands round him, and she is on the ground and in sight. */
+function roomy(w: World, at: V3, way: number): boolean {
+  const o: V3 = [at[0], at[1] + 1.6, at[2]], her = beside(w, at, way)
+  if (Math.abs(her[1] - at[1]) > 1.6 || edge(her[0], her[2]) < 6 || w.solid.ray(o, [her[0], her[1] + 2.4, her[2]])) return false
+  for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, r = Math.cos(a) < -0.2 ? 11 : 5, x = Math.cos(way + a) * r, z = -Math.sin(way + a) * r; if (w.solid.ray(o, [o[0] + x, o[1] + 1.2, o[2] + z])) return false }
+  return true
+}
+/** The nearest piece of path with room on it that is well away from the edge, and the way it goes there: away from the edge. */
 function path(w: World, from: V3): { at: V3; yaw: number } {
-  const net = netOf(w)
-  let [best, least] = [-1, Infinity]
-  for (let i = 0; i < net.n; i++) {
-    const x = net.x[i]!, z = net.z[i]!, d = Math.hypot(x - from[0], z - from[2])
-    if (d < least && edge(x, z) > 16 && net.from[i + 1]! > net.from[i]!) [best, least] = [i, d]
+  const [again] = Object.entries(w.spots).filter(([n, { at }]) => n.endsWith('.again') && flat(at, from) < AGAIN).map(([, o]) => o).sort((a, b) => flat(a.at, from) - flat(b.at, from))
+  if (again) return again
+  const net = netOf(w), all: { i: number; d: number }[] = []
+  for (let i = 0; i < net.n; i++) if (edge(net.x[i]!, net.z[i]!) > 16 && net.from[i + 1]! > net.from[i]!) all.push({ i, d: Math.hypot(net.x[i]! - from[0], net.z[i]! - from[2]) })
+  let first: { at: V3; yaw: number } | null = null
+  for (const { i } of all.sort((a, b) => a.d - b.d).slice(0, 90)) {
+    const at: V3 = [net.x[i]!, net.y[i]!, net.z[i]!]
+    let [yaw, most] = [0, -Infinity]
+    for (let k = net.from[i]!; k < net.from[i + 1]!; k++) {
+      const j = net.to[k]!, far = edge(net.x[j]!, net.z[j]!)
+      if (far > most) [yaw, most] = [Math.atan2(at[2] - net.z[j]!, net.x[j]! - at[0]), far]
+    }
+    const one = { at: [at[0], w.solid.under(at[0], at[1] + 2, at[2])?.y ?? at[1], at[2]] as V3, yaw }
+    if (roomy(w, one.at, yaw)) return one
+    first ??= one
   }
-  if (best < 0) return { at: w.spots.start!.at, yaw: w.spots.start!.yaw }
-  const at: V3 = [net.x[best]!, net.y[best]!, net.z[best]!]
-  let [yaw, most] = [0, -Infinity]
-  for (let k = net.from[best]!; k < net.from[best + 1]!; k++) {
-    const j = net.to[k]!, far = edge(net.x[j]!, net.z[j]!)
-    if (far > most) [yaw, most] = [Math.atan2(at[2] - net.z[j]!, net.x[j]! - at[0]), far]
-  }
-  return { at: [at[0], w.solid.under(at[0], at[1] + 2, at[2])?.y ?? at[1], at[2]], yaw }
+  return first ?? { at: w.spots.start!.at, yaw: w.spots.start!.yaw }
 }
 /** Where she is when he hangs from her: her bill holds whatever is on top. */
 const over = (s: State, yaw: number): V3 => {
@@ -52,8 +67,8 @@ function step(me: DawMe, s: State, w: World): void {
   switch (me.does) {
     case 'stands': case 'looks': case 'leaves': {
       const p = him(s)
-      // Over the edge, and not to be seen any more.
-      if (p[1] < T.clouds && edge(p[0], p[2]) < 3 && r.kind === 'wheel' && !s.held && !s.rail) {
+      // Down in the clouds, and not to be seen any more: over the edge, or in a gap that goes into it. Nothing on the alp lies so low.
+      if (p[1] < T.clouds && r.kind === 'wheel' && !s.held && !s.rail) {
         s.held = DAW
         const to = path(w, p)
         Object.assign(me, { to: to.at, way: to.yaw, times: me.times + 1, long: T.up + clamp(flat(to.at, p) / T.fast + (to.at[1] - T.clouds) / 60, T.least, T.most) })
@@ -103,9 +118,9 @@ function step(me: DawMe, s: State, w: World): void {
       liftsOf(w).forEach(({ id }, i) => { const o = meOf(s, id); if (o && o.at[1] > -900 && (o.at[1] < 2 || edge(o.at[0], o.at[2]) < 0) && o.does !== 'rides') Object.assign(o, { at: add(me.to, [Math.cos(i * 2.4 + me.way) * 2.6, 0.1, Math.sin(i * 2.4) * 2.6]), v: [0, 0, 0], does: 'sits', since: s.tick }) })
       say(s, 'jackdaw-sets-down', 2, me.to, 1, DAW)
       // She comes down before him on the path, a little to his right: whoever plays sees both of them there, and nothing grows on it that would hide her.
-      const side = me.way - 0.3, o: V3 = [me.to[0] + Math.cos(side) * 7.6, me.to[1], me.to[2] - Math.sin(side) * 7.6]
+      const o = beside(w, me.to, me.way)
       go(me, s, 'looks')
-      me.to = [o[0], w.solid.under(o[0], o[1] + 4, o[2])?.y ?? o[1], o[2]]
+      me.to = o
       me.way = Math.atan2(o[2] - r.at[2], r.at[0] - o[0])
       return
     }
@@ -122,11 +137,11 @@ function draw(me: DawMe, sink: Sink, s: State): void {
   }
   if (me.does === 'leaves') return jackdaw(sink, { ...base, frame: standing(me.at, me.yaw), flies: t > 0.12 ? 1 : 0, flap: stroke, works: t < 1.6 ? 1 : 0.45 + 0.4 * Math.sin(now * 0.9), look: [0, 0, 0], reach: 0 })
   if (me.does === 'looks') {
-    const u = clamp(t / 0.55), k = smooth(u), at: V3 = add(mix(me.from, me.to, k), [0, 1, 0], 2.2 * Math.sin(Math.PI * u) * (1 - 0.4 * u)), yaw = me.yaw + turn(me.way - 0.5 - me.yaw) * k
+    const u = clamp(t / 0.55), k = smooth(u), at: V3 = add(mix(me.from, me.to, k), [0, 1, 0], 2.2 * Math.sin(Math.PI * u) * (1 - 0.4 * u)), yaw = me.yaw + turn(me.way - 0.9 - me.yaw) * k
     const says = t > WORD && t < WORD + 0.32 ? Math.sin(((t - WORD) / 0.32) * Math.PI) : 0, other = smooth((t - 1.9) / 0.16), on = smooth((t - 0.6) / 0.2)
     return jackdaw(sink, { ...base, frame: standing(at, yaw), flies: u < 0.9 ? 1 : 0, flap: stroke * 1.4, works: 1, gape: says, reach: 0, shut: t > 2.55 && t < 2.8 ? 1 : 0,
       // First one eye from quite near, then the word, then the other eye, and a shake of the head.
-      look: [(-0.35 + 1.5 * other + 0.22 * Math.sin((t - 2.6) * 26) * +(t > 2.6 && t < 3)) * on, -0.3 * on - 0.12 * says, (0.5 - 0.95 * other) * on] })
+      look: [(-0.4 + 2.05 * other + 0.22 * Math.sin((t - 2.6) * 26) * +(t > 2.6 && t < 3)) * on, -0.3 * on - 0.12 * says, (0.5 - 0.95 * other) * on] })
   }
   const p = him(s), d = sub(add(p, [0, 1, 0], 2), add(me.at, [0, 1, 0], 3.6)), near = flat(p, me.at) < 40, slot = Math.floor(now / 1.4), w = turn(Math.atan2(-d[2], d[0]) - me.yaw), idle = [0.7, -0.9, 0.2, -0.3, 1.1][slot % 5]!
   // Near by she looks at him with the one eye that is on his side.

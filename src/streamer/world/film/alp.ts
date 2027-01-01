@@ -34,16 +34,18 @@ export function greatHere({ kind, what, weight }: Told): { worth: number; before
 // ---- the end
 
 /** Over the abyss in the south: from there one sees nothing but clouds, peaks and the sky. */
-const STANDS: V3 = [34, 62, 252], LOOKS: V3 = [0.62, 0.075, 0.78], WIDE = 0.62
+const STANDS: V3 = [34, 62, 252], WIDE = 0.62
+/** Right to where the sun rises, and so high that it stands under the letters and not in them: it had been the first letter of the address. On a phone held upright there is more sky. */
+const looks = (shape: number): V3 => [0.78, shape < 1 ? 0.22 : 0.1, 0.6]
 /** Very slowly it goes on. */
 export const alpEye = (n: number, shape: number): Eye => {
-  const at = add(STANDS, LOOKS, n * 0.018)
-  return { at, aim: add(at, LOOKS, 100), up: [0, 1, 0], wide: shape < 1 ? WIDE * 1.5 : WIDE, on: add(at, LOOKS, 400), soft: 0, talk: 0 }
+  const to = looks(shape), at = add(STANDS, to, n * 0.018)
+  return { at, aim: add(at, to, 100), up: [0, 1, 0], wide: shape < 1 ? WIDE * 1.5 : WIDE, on: add(at, to, 400), soft: 0, talk: 0 }
 }
 /** One bell, far off. */
 export function alpState(s: State, n: number): State {
   const on: State = { ...s, tick: s.tick + n + 1, moments: [] }
-  if (n < 400) say(on, 'bell-echo', 1, add(STANDS, LOOKS, 60), 4, 'edge')
+  if (n < 400) say(on, 'bell-echo', 1, add(STANDS, looks(2), 60), 4, 'edge')
   on.moments = on.moments.map((m) => ({ ...m, tick: s.tick + 1 }))
   return on
 }
@@ -85,11 +87,11 @@ const NEAR = 5, IVORY: V3 = [1, 0.975, 0.93]
 /** Where a line stands: its middle and its foot, and how high a capital is, in parts of the picture's height, from its middle. */
 interface Line { text: string; weight: number; apart: number; high: number; y: number }
 const lines = (shape: number, where: string): readonly Line[] => (shape < 1
-  ? [{ text: 'BIG', weight: 680, apart: 0.16, high: 0.098 * shape * 1.7, y: 0.2 }, { text: 'CHEESE', weight: 680, apart: 0.16, high: 0.098 * shape * 1.7, y: 0.2 - 0.15 * shape * 1.7 }, { text: where, weight: 560, apart: 0.02, high: 0.0235 * shape * 1.7, y: -0.09 }]
-  : [{ text: 'BIG CHEESE', weight: 680, apart: 0.16, high: 0.105, y: 0.12 }, { text: where, weight: 560, apart: 0.03, high: 0.027, y: 0.015 }])
+  ? [{ text: 'BIG', weight: 680, apart: 0.16, high: 0.098 * shape * 1.7, y: 0.2 }, { text: 'CHEESE', weight: 680, apart: 0.16, high: 0.098 * shape * 1.7, y: 0.2 - 0.15 * shape * 1.7 }, { text: where, weight: 560, apart: 0.02, high: 0.0235 * shape * 1.7, y: -0.06 }]
+  : [{ text: 'BIG CHEESE', weight: 680, apart: 0.16, high: 0.105, y: 0.19 }, { text: where, weight: 560, apart: 0.03, high: 0.027, y: 0.085 }])
 /** The title and the address, over the picture (Look.over). */
 export function alpTitle(sink: Sink, shot: Shot, n: number, where: string): void {
-  const shape = shot.w / shot.h, tall = 2 * NEAR * Math.tan(shot.wide / 2), z = LOOKS, l = Math.hypot(z[0], z[2]), x: V3 = [-z[2] / l, 0, z[0] / l], k = Math.hypot(...z), y: V3 = [-(z[0] * z[1]) / l / k, l / k, -(z[2] * z[1]) / l / k]
+  const shape = shot.w / shot.h, tall = 2 * NEAR * Math.tan(shot.wide / 2), z = looks(shape), l = Math.hypot(z[0], z[2]), x: V3 = [-z[2] / l, 0, z[0] / l], k = Math.hypot(...z), y: V3 = [-(z[0] * z[1]) / l / k, l / k, -(z[2] * z[1]) / l / k]
   const mid = add(shot.at, z, NEAR / k), out: V3 = mul(z, -1 / k)
   for (const [i, { text, weight, apart, high, y: foot }] of lines(shape, where).entries()) {
     const it = printed(text, weight, apart)

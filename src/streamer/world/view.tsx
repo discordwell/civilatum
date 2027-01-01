@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Sink } from '../deadwatch/ending/mesh'
 import { useThrows } from './breaks'
-import { painter as paint } from './draw'
+import { painter as paint, steps } from './draw'
 import { besides } from './land/beside'
 import { lens } from './land/lens'
 import { Moving } from './land/kept'
@@ -45,8 +45,6 @@ let parked: (Easel & { timer: number }) | null = null
 const PARKS = 1500
 /** Milliseconds of each picture for an island that grows. And while everything waits for it, when a picture need come only so often. */
 const SPARE = 4, WAITS = 80, STILL = 250
-/** So many bits of work that take no time at all are none. */
-const IDLE = 40
 /** And for what is outside, as long as one is indoors: there is little to draw there, and whoever plays only looks on. Of a picture that takes long because the card is slow they have a part, however long that is. */
 const LOOKS = 8, PART = { looks: 0.4, grows: 0.25 } as const
 function park(e: Easel): void {
@@ -71,7 +69,7 @@ function taken(world: World): Easel | null {
 const lenders = new Map<World['land'], () => Loan>()
 export interface Loan extends Easel {
   /** What is still to be done before its first picture, bit by bit; null if nothing. */
-  warming: Generator<void> | null
+  warming: Generator<unknown, void> | null
   /** Once, when one is done with it. */
   back(): void
 }
@@ -153,8 +151,8 @@ export function WorldView({ world, next, grown, waits, indoors, opened, frame, e
     let painter = was?.painter ?? paint(canvas)
     if (painter.none) setCannot(true)
     // Strokes and maps are made bit by bit before the first picture.
-    let warming: Generator<void> | null = was ? null : painter.warm(now.current.world, typeof now.current.look === 'function' ? undefined : now.current.look.style, now.current.indoors?.())
-    let growing: { w: World; work: Generator<void> } | null = null
+    let warming: Generator<unknown, void> | null = was ? null : painter.warm(now.current.world, typeof now.current.look === 'function' ? undefined : now.current.look.style, now.current.indoors?.())
+    let growing: { w: World; work: Generator<unknown, void, void> } | null = null
     let id = 0
     let [asked, last] = [false, 0]
     /** Everything waited in the last picture too, and so many frames ago that was drawn. */
@@ -231,7 +229,7 @@ export function WorldView({ world, next, grown, waits, indoors, opened, frame, e
         return
       }
       const until = performance.now() + (now.current.hurry ? 70 : 10)
-      while (warming && performance.now() < until) if (warming.next().done) warming = null
+      if (warming && steps(warming, until)) warming = null
       if (warming) {
         id = requestAnimationFrame(loop)
         return
@@ -255,27 +253,15 @@ export function WorldView({ world, next, grown, waits, indoors, opened, frame, e
       else if (!waits) grow(Math.max(SPARE, long * PART.grows))
       id = requestAnimationFrame(loop)
     })
-    /** Works for so long, or until there is nothing to do but to wait for the card: asked again and again it is no quicker, and the picture has to wait for whoever asks. `work`: one bit of it; false when that is all for now. */
-    const works = (ms: number, work: () => boolean): void => {
-      let [now, idle] = [performance.now(), 0]
-      for (const until = now + ms; now < until && idle < IDLE && work();) {
-        const then = performance.now()
-        idle = then > now ? 0 : idle + 1
-        now = then
-      }
-    }
     const opens = (ms: number): void => {
-      works(ms, painter.opens)
+      painter.opens(performance.now() + ms)
       if (painter.opened) now.current.opened?.()
     }
     const grow = (ms: number): void => {
       const { next, grown } = now.current
       if (!next || next === now.current.world) return
       if (growing?.w !== next) growing = { w: next, work: painter.grow(next) }
-      let done = false
-      const { work } = growing
-      works(ms, () => !(done = !!work.next().done))
-      if (done) grown?.()
+      if (steps(growing.work, performance.now() + ms)) grown?.()
     }
     start()
     if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }), tries: () => painter.tries(now.current.world), has: () => painter.parts, signs: () => painter.signs(now.current.world) }

@@ -4,7 +4,8 @@ import { POOL } from '../../stream'
 import { ledge, LEDGE, onLedge } from './rocks'
 import { dice } from '../../../../deadwatch/ending/mesh'
 import { aged, beam, moss } from './timber'
-import { WHEEL } from './works'
+import { rise } from '../../../land/noise'
+import { CHANNEL, WHEEL } from './works'
 
 // The ledge behind the falling water, with its bell; and how one looks at him there, and in the wheel.
 
@@ -25,6 +26,17 @@ export function behind(site: Site): void {
       if (hy < LEDGE.y - 1.4 || a < 236 || a > 304 || Math.hypot(hx - POOL.x, hz - POOL.z) < POOL.r) return null
       const from: V3 = [hx - go * 5.6, Math.max(ledge(a) + 1.1, hy + 1.3), Math.min(hz - 2.2, POOL.z - POOL.r - 4.6)]
       return { at: from, aim: [hx + go * 2.4, hy + 2.3, hz + 4.4], up: [0, 1, 0], wide: 1.15 }
+    },
+  })
+  // In the first trunks it looks over his shoulder into the hollow, along the water that takes him with it, and comes round to his side as the ground falls away under the trestles.
+  site.lens({
+    id: 'brook.channel', at: [171, 77, -192], half: [14, 10, 44], blend: 0.9,
+    eye(s) {
+      const [x, y, z] = s.ride.at
+      if (s.rail?.id !== 'brook.channel' || z > -158 || z < -226) return null
+      const i = Math.max(1, CHANNEL.findIndex((p) => p[2] > z + 5)), [a, b] = [CHANNEL[i - 1]!, CHANNEL[i]!], l = Math.hypot(b[0] - a[0], b[2] - a[2]), go = [(b[0] - a[0]) / l, (b[2] - a[2]) / l] as const
+      const u = rise(-214, -176, z), back = 6.4 - 0.6 * u, side = 1.6 + 3.4 * u
+      return { at: [x - go[0] * back + go[1] * side, y + 4.9 - 1.9 * u, z - go[1] * back - go[0] * side], aim: [x + go[0] * 5.5, y + 1.1 + 0.5 * u, z + go[1] * 5.5], up: [0, 1, 0], wide: 1.12 }
     },
   })
   // In the wheel it goes up with him, outside of the boards and down the brook from him: he in the sun, the drops, the dark wall, and the peaks that come up behind the roof.

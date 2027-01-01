@@ -46,10 +46,12 @@ export const canYaw = Math.atan2(-dir(CAN.ds, 0, CAN.dt)[2], dir(CAN.ds, 0, CAN.
 /** A point of its axis, x metres from its mouth. */
 export const inCan = (x: number, up = 0): V3 => { const [px, pz] = on(CAN.s + CAN.ds * x, CAN.t + CAN.dt * x), y0 = ground(CAN.s, CAN.t); return [px, y0 + CAN.r - 0.25 + up - 0.045 * x, pz] }
 
-/** Through it: in at the mouth, round a little on its wall, and out over the rim of its foot, which somebody has trodden on: it is bent up. */
+/** Through it: in at the mouth, up one wall and up the other, and out over the rim of its foot, which somebody has trodden on: it is bent up. */
+const SWING: readonly (readonly [x: number, turned: number, up: number])[] = [[-1.2, 0, 0.02], [0.3, 0, 0.1], [1.4, 0.75, 0.1], [2.5, 1.35, 0.1], [3.6, 0.55, 0.1], [4.5, -0.6, 0.1], [5.5, -1.3, 0.1], [6.5, -0.45, 0.12], [7.3, 0, 0.3], [8.2, 0, 0.7]]
+const inside = (x: number, a: number, r: number): V3 => { const p = inCan(x, -Math.cos(a) * r), d = dir(-CAN.dt, 0, CAN.ds), k = Math.sin(a) * r; return [p[0] + d[0] * k, p[1], p[2] + d[2] * k] }
 export const THROUGH: Rail = {
-  id: 'garden.can', kind: 'tube', reach: 2.7, speed: 1.5, push: 12.5, floor: 'metal',
-  points: [[-1.2, 0, 0], [0.4, 0.1, 0], [2, 0.12, 0.32], [4, 0.12, 0.3], [5.6, 0.06, -0.1], [7, 0.24, 0], [8.1, 0.66, 0]].map(([x, up, side]) => { const p = inCan(x!, up! - CAN.r), d = dir(-CAN.dt, 0, CAN.ds); return [p[0] + d[0] * side!, p[1], p[2] + d[2] * side!] as V3 }),
+  id: 'garden.can', kind: 'tube', reach: 2.7, speed: 1.5, push: 11.5, floor: 'metal',
+  points: SWING.map(([x, a, up]) => inside(x, a, CAN.r - up)), ups: SWING.map(([x, a]) => { const [p, q] = [inside(x, a, 1), inside(x, a, 0)]; return [q[0] - p[0], q[1] - p[1], q[2] - p[2]] as V3 }),
 }
 
 /** A spade: its blade is in the ground to the tread. It is as high as a tower. */

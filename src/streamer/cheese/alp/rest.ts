@@ -10,6 +10,7 @@ import type * as Evening from '../../world/games/alp/evening'
 import type * as Bored from '../../world/hero/bored'
 import type * as Pair from '../../world/isle/pair'
 import type * as Carried from '../../world/isle/pocket'
+import { LATER } from '../../world/draw/gpu'
 import { axle, bottom } from '../../world/isle/pocket/kind'
 
 // What comes with the places besides them, because nobody needs it in the cellar: how peaks, clouds, meadow, brook, tree and wood are painted; of him what he carries, and what he does when nobody does anything for a
@@ -31,13 +32,13 @@ export async function fetchRest(): Promise<void> {
 
 type GL = WebGL2RenderingContext
 /** One that is made as soon as it can be, and until then only says that it is not ready. */
-function soon<T extends { load(...of: never[]): Generator<void>; dispose(): void }>(make: () => T | undefined): { now(): T | null; load(...of: Parameters<T['load']>): Generator<void>; dispose(): void } {
+function soon<T extends { load(...of: never[]): Generator<unknown, void, void>; dispose(): void }>(make: () => T | undefined): { now(): T | null; load(...of: Parameters<T['load']>): Generator<unknown, void, void>; dispose(): void } {
   let it: T | null = null
   const now = (): T | null => (it ??= make() ?? null)
   return {
     now: () => it,
     *load(...of) {
-      while (!now()) yield
+      while (!now()) yield LATER
       yield* it!.load(...of)
     },
     dispose: () => it?.dispose(),

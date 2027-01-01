@@ -16,10 +16,11 @@ import { BLADE_FRAGMENT, BLADE_VERTEX } from './blades'
 import { BLOOM_FRAGMENT, BLOOM_VERTEX } from './bloom'
 import { FLIES, FLUFF_FRAGMENT, FLUFF_VERTEX, FLUFFS, parachute } from './fluff'
 import { RUNGS } from './glsl'
+import { SLOTS } from '../slots'
 import { stir } from './stir'
 
-/** The slots of the picture of what grows, of the springs, and of the shadow that what grows throws: the soil has its own things where the plants have a free one. */
-const FLORA = 15, STIR = 7, STEMS = { plants: 6, soil: 9 }
+/** The slots of the springs, and of the shadow that what grows throws: the soil has its own things where the plants have a free one. */
+const STIR = 7, STEMS = { plants: 6, soil: 9 }
 /**
  * What grows near by throws a shadow with its own outline over the path and over itself (made first by Codex, 2026-12-31): metres to each side of a point so far before the eye, how deep, points across at each quality (0: none), and how far apart the tufts of it stand.
  */
@@ -77,7 +78,7 @@ interface Net { vao: WebGLVertexArrayObject; vbo: WebGLBuffer; n: number }
 
 export interface Meadow {
   /** Everything it needs of a map, a little at a time. */
-  load(w: World): Generator<void>
+  load(w: World): Generator<unknown, void, void>
   /** Whether anything of this map is known here: only an alp has a meadow. */
   has(w: World): boolean
   /** Before a picture: he has moved. */
@@ -413,8 +414,8 @@ export function meadow(gl: GL): Meadow {
     bind(p) {
       if (!tex) return
       if (p.at('flora')) {
-        bindTexture(gl, FLORA, tex, gl.TEXTURE_2D_ARRAY)
-        p.int('flora', FLORA)
+        bindTexture(gl, SLOTS.flora, tex, gl.TEXTURE_2D_ARRAY)
+        p.int('flora', SLOTS.flora)
       }
       springs.bind(p, STIR)
       if (p.at('stems')) {

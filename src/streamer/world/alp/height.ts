@@ -10,7 +10,7 @@ const RIM: readonly (readonly [at: number, out: number])[] = [
 ]
 /** Where the pasture ends in the north: a wall of stones without mortar, as high as a man's chest, 17 m for a mouse. From the edge in the west to the edge in the north-east, where it turns the corner. */
 export const WALL: readonly (readonly [x: number, z: number])[] = [
-  [-336, -156], [-348, -204], [-352, -262], [-342, -312], [-298, -336], [-212, -346], [-110, -340], [-12, -350], [92, -360], [184, -368], [246, -352], [268, -340], [278, -322], [276, -304], [268, -288],
+  [-336, -156], [-348, -204], [-352, -262], [-342, -312], [-298, -336], [-212, -346], [-110, -340], [-12, -350], [92, -360], [184, -368], [246, -352], [258, -347], [268, -338.5], [275, -327], [278, -314], [276, -301], [270, -289],
 ]
 const out = around(RIM)
 /** How far from the edge a point is, inland, and below 0 out in the air. */

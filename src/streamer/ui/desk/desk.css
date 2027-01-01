@@ -80,19 +80,28 @@
     opacity: 0;
   }
 }
-/* His game comes out. The room warms with the counter, holds its breath while that sticks, and is gold at the hit. */
+/* His game goes to the shop. The room has the light of the picture, warms while the reviews roll in, holds its breath when they stop, and is gold at the hit. */
 .sm-flood.launch {
   opacity: 1;
   transition: none;
   animation: sm-title-light 120ms ease-out;
 }
 .sm-flood.launch.climb {
-  background: radial-gradient(80% 95% at 26% 30%, #ffc62a, transparent 75%), radial-gradient(90% 100% at 96% 96%, #e2305e, transparent 78%),
+  background: linear-gradient(rgba(70, 16, 8, 0.62), transparent calc(var(--bar) * 1.9)), radial-gradient(80% 95% at 26% 30%, #ffc62a, transparent 75%), radial-gradient(90% 100% at 96% 96%, #e2305e, transparent 78%),
     linear-gradient(#ff8a16, #ff8a16);
   filter: brightness(calc(0.55 + 0.55 * var(--up)));
 }
-.sm-flood.launch.stuck {
-  background: #150625;
+.sm-flood.launch:is(.stuck, .none) {
+  background: #0b0c0a;
+}
+.sm-flood.launch.page {
+  background: radial-gradient(90% 90% at 40% 40%, #2c2a24, #11110f);
+}
+.sm-flood.launch.green {
+  background: radial-gradient(90% 90% at 40% 40%, #5f8f3f, #1c3316);
+}
+.sm-flood.launch.sky {
+  background: linear-gradient(rgba(30, 34, 58, 0.78), transparent calc(var(--bar) * 2.2)), radial-gradient(90% 90% at 40% 40%, #e9c39c, #6f82b4 80%);
 }
 .sm-flood.launch:is(.gold, .out) {
   background: linear-gradient(rgba(92, 22, 0, 0.5), transparent calc(var(--bar) * 1.8)),
@@ -126,6 +135,13 @@
   top: var(--bar);
   width: var(--sw);
   height: var(--sh);
+}
+/* What they write about his game lies over the edge of the window, and over whatever is beside it. */
+.sm-stream[data-launch] {
+  z-index: 5;
+}
+.sm-stream[data-launch] > .sm-air {
+  overflow: visible;
 }
 .sm-air {
   position: absolute;

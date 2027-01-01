@@ -121,7 +121,12 @@ const ALP: readonly (readonly [where: 'rest' | 'never', what: RegExp, whom: RegE
   ['rest', /^\.\/bored$/, /\/world\/hero\/wheel\.ts$/], ['rest', HIM[0][0], HIM[0][1]],
   ['never', /^\.\/(wire|clouds|bay)$/, /\/world\/draw\/kit\.ts$/], ['never', /\/signs\/(cry|hand)$|\/home\/bib$/, /\/world\/land\/stage\.ts$/],
   ['never', /^\.\/hand$|\/signs(\/names)?$/, /\/world\/(signs\/cry|draw\/reading|isle\/pile|isle\/story\/asleep)\.ts$/],
-  ['never', /^\.\/careye$/, /\/world\/ride\/eye\.ts$/], ['never', /\/figures\/float$/, /\/world\/hero\/water\.ts$/], ...HIM.slice(1).map(([what, whom]) => ['never', what, whom] as const),
+  ['never', /^\.\/careye$/, /\/world\/ride\/eye\.ts$/], ['never', /\/figures\/float$/, /\/world\/hero\/water\.ts$/], ['never', /^\.\/hands$/, /\/world\/games\/alp\/index\.ts$/], ...HIM.slice(1).map(([what, whom]) => ['never', what, whom] as const),
+]
+
+/** Of these somebody in the first picture needs a line (how large a tile is, how the sky asks for the peaks), and all else in them is for later. A bundler puts a file where somebody needs a line of it, with all there is in it: so he gets a copy of his own. */
+const LINES: readonly (readonly [what: RegExp, whom: RegExp])[] = [
+  [/^\.\/peaks$/, /\/world\/draw\/alp\/sky\.ts$/], [/^\.\/tiles$|\/places\/wood\/bark$/, /\/world\/draw\/alp\/grove\/stuffs\.ts$/],
 ]
 
 /**
@@ -132,17 +137,21 @@ function placesLater(game: Game | null): Plugin {
   return {
     name: 'cheese-places-later',
     enforce: 'pre',
-    resolveId(source, importer) {
+    async resolveId(source, importer) {
       if (game === 'cheese' && source === './places' && importer?.endsWith('/src/streamer/world/alp/map.ts')) return resolve(root, 'src/streamer/cheese/alp/places.ts')
       if (game === 'island' && source === '../places' && /\/src\/streamer\/world\/land\/(island|nature)\.ts$/.test(importer ?? '')) return resolve(root, 'src/streamer/world/places/first.ts')
       if (game === 'island' && /^\.\/alp(\/(crown|sky|meadow|brook|tiles|he|stuck|grove))?$/.test(source) && importer?.endsWith('/src/streamer/world/draw/kit.ts')) return resolve(root, 'src/streamer/cheese/noAlp.ts')
       if (game === 'island' && HIM.some(([what, whom]) => what.test(source) && whom.test(importer ?? ''))) return resolve(root, 'src/streamer/cheese/himLater.ts')
+      if (game === 'cheese' && LINES.some(([what, whom]) => what.test(source) && whom.test(importer ?? ''))) {
+        const it = await this.resolve(source, importer, { skipSelf: true })
+        return it && `${it.id}?line`
+      }
       const at = game === 'cheese' && ALP.find(([, what, whom]) => what.test(source) && whom.test(importer ?? ''))
       if (at) return resolve(root, `src/streamer/cheese/alp/${at[0]}.ts`)
       // For everybody on the page but the one that fetches it: whoever took it at once brought half of the game into the first picture.
       if (game === 'island' && source === './big' && /\/src\/streamer\/cheese\/(?!bigLater)\w+\.tsx?$/.test(importer ?? '')) return resolve(root, 'src/streamer/cheese/bigLater.ts')
     },
-    transform: (_, id) => (linked(game) && /\/src\/streamer\/.*\.tsx?(\?(ground|first))?$/.test(id) && !/\/cheese\/(isle\.)?main\.tsx$/.test(id) ? { moduleSideEffects: false } : null),
+    transform: (_, id) => (linked(game) && /\/src\/streamer\/.*\.tsx?(\?(ground|first|line))?$/.test(id) && !/\/cheese\/(isle\.)?main\.tsx$/.test(id) ? { moduleSideEffects: false } : null),
   }
 }
 
@@ -155,7 +164,7 @@ function onlyAsked(game: Game | null): Plugin {
   return {
     name: 'cheese-only-asked',
     transform(code, id) {
-      if (!linked(game) || !/\/src\/streamer\/.*\.tsx?(\?(ground|first))?$/.test(id)) return null
+      if (!linked(game) || !/\/src\/streamer\/.*\.tsx?(\?(ground|first|line))?$/.test(id)) return null
       const calls = new Set<number>()
       const look = (n: unknown): void => {
         if (Array.isArray(n)) return n.forEach(look)
@@ -270,7 +279,7 @@ function bareShaders(game: Game | null): Plugin {
   const bare = (glsl: string): string => glsl.replace(/\/\/(?:\\.|[^\n`\\])*/g, '').replace(/[ \t]*\n\s*/g, '\n')
   return {
     name: 'cheese-bare-shaders',
-    transform: (code, id) => (linked(game) && /\/src\/streamer\/world\/draw\/.+\.ts$/.test(id) ? { code: code.replace(/`(?:\\.|[^`\\])*`/g, (text) => (/\b(vec[234]|float|uniform)\b/.test(text) ? bare(text) : text)), map: null } : null),
+    transform: (code, id) => (linked(game) && /\/src\/streamer\/world\/draw\/.+\.ts(\?line)?$/.test(id) ? { code: code.replace(/`(?:\\.|[^`\\])*`/g, (text) => (/\b(vec[234]|float|uniform)\b/.test(text) ? bare(text) : text)), map: null } : null),
   }
 }
 

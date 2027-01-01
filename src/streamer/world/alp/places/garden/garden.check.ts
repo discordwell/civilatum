@@ -47,7 +47,7 @@ if (what === 'ride' || what === 'all') table('ride', (who, seed) => {
   return { t: play(s, 40, hand(who, seed, line(furrow(), 4.5)), (q) => !q.fall && !q.rail && Math.hypot(q.ride.at[0] - end[0], q.ride.at[2] - end[2]) < 4 && from(q.ride.at[0], q.ride.at[2])[0] > CAN.s + 5, falls), falls }
 })
 if (what === 'bell' || what === 'all') table('bell', (who, seed) => {
-  const s = begin('garden.leap', seed), falls: string[] = [], leaf = put(-36.2, 8.4), high = him(0, 0)[1] + 9
+  const s = begin('garden.leap', seed), falls: string[] = [], leaf = put(-31.6, 6.9), high = him(0, 0)[1] + 9
   const up = [him(9, 16), him(5, 17), him(2.4, 17.5), him(0.5, 18)]
   let [i, again] = [0, false]
   // Up there from one point of his arm to the next; and below back to the leaf, round by the gate.
@@ -56,7 +56,7 @@ if (what === 'bell' || what === 'all') table('bell', (who, seed) => {
     if (at[1] > high) { while (i < up.length - 1 && Math.hypot(up[i]![0] - at[0], up[i]![2] - at[2]) < 2) i++; return { to: up[i]!, most: 4 } }
     i = 0
     const [a, b] = from(at[0], at[2])
-    if (a > -33) again = true
+    if (a > -28.5) again = true
     if (a < -44) again = false
     return { to: !again ? leaf : Math.abs(b) > 5 && a > -40 ? put(a - 4, 0) : put(-47, 0) }
   }

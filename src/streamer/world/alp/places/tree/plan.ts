@@ -1,4 +1,4 @@
-import { hills } from '../../../land/noise'
+import { hills, rise } from '../../../land/noise'
 import { add, clamp, cross, dot, mix3, mul, sub, unit, type V3 } from '../../../../deadwatch/ending/mesh'
 
 // The old apple tree: where everything of it is. Metres of the map; the numbers that several files need are only here.
@@ -101,14 +101,19 @@ export const LIMBS: readonly Limb[] = [GREAT, BELL, LOW, OVER, ...OTHERS]
 /** The way it flies, on the level, and to its right, which is the way its board lies. */
 export const FLIES: V3 = unit([0.7, 0, 0.714])
 export const ACROSS: V3 = cross(FLIES, [0, 1, 0])
-export const ROPE = 40
+export const ROPE = 39
 /** Half of its board: along, up, across. */
-export const BOARD: V3 = [1.75, 0.24, 4.3]
+export const BOARD: V3 = [1.75, 0.24, 4.6]
 /** The point it turns about: the middle between its two ropes, under the great limb. */
 export const PIVOT: V3 = [-206.4, 84.9, -19.5]
 export const BOARD_Y = PIVOT[1] - ROPE
 /** Where it hangs at an angle, forward above 0: the middle of its board, on top. */
 export const swingAt = (a: number): V3 => add(add(PIVOT, FLIES, Math.sin(a) * ROPE), [0, 1, 0], -Math.cos(a) * ROPE)
+/** The bank from which one gets onto it, trodden up to its edge by all who have; under the board their feet have dug a hollow. Metres that puts on the land. */
+export function bank(x: number, z: number): number {
+  const d = [x - PIVOT[0], z - PIVOT[2]] as const, u = d[0] * FLIES[0] + d[1] * FLIES[2], v = Math.abs(d[0] * ACROSS[0] + d[1] * ACROSS[2])
+  return 1.95 * rise(-19, -4, u) * (1 - rise(-3.4, -1.4, u)) * (1 - rise(4.5, 10, v)) - 1.25 * Math.exp(-(((u - 1.5) / 5.5) ** 2) - (v / 5.5) ** 2)
+}
 /** Nothing grows where it flies: metres from a point to that, below 0 in it. */
 export function offSwing(p: V3): number {
   const d = sub(p, PIVOT), u = dot(d, FLIES), v = Math.abs(dot(d, ACROSS)), far = Math.hypot(u, d[1])
@@ -139,10 +144,10 @@ export const HOLE = { round: 192, h: 11.2, wide: 1.5, high: 2.1 } as const
 export const POLE = { foot: [-219.6, 0, -6.6], top: [-216.6, 85.2, -10.9] } as const satisfies Record<string, V3>
 /** A branch that a storm has broken off lies across the fork, long bare by now: from the low limb to the one with the bell one gets over on that. */
 export const ACROSS_: readonly [from: V3, to: V3] = [topAt(LOW, 9), topAt(BELL, 12.4)]
-/** The ladder leans on the limb with the bell, from the side of the swing: where on that, how far out its foot stands, half as wide as it is above and below, and how far it goes on over the limb. */
-export const LADDER = { on: 19, out: 15, half: [2.5, 3.2], over: 5 } as const
+/** The ladder leans on the great limb from behind, so that whoever comes along the path sees its rungs against the light: where on that limb, how far out its foot stands, half as wide as it is above and below, and how far it goes on over the limb, into the leaves. */
+export const LADDER = { on: 16.5, out: -17, half: [2.4, 3.1], over: 5 } as const
 /** Where whoever lets go of the swing at its highest comes down. */
-export const BASKET: V3 = [-188.5, 0, 4]
+export const BASKET: V3 = [-186.2, 0, 1.4]
 /** The bee hives, on two beams, their boards to the sun. */
 export const HIVES = { x: -161, z: 13, yaw: -70 * DEG } as const
 export { add, clamp, cross, dot, mul, sub, unit, type V3 }
