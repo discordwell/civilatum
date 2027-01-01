@@ -205,6 +205,7 @@ layout(std140) uniform Air {
   vec4 touch;      // the dark under his cheese: the point of the ground straight below it, and how dark it is there
   vec4 lantern;    // towards the lamp somebody holds for him and his cheese, and for nobody else; and how large that dark is
   vec4 sunray;     // a ray of sun that runs through one of the lights from above: through which one, how far it is, 0 to 1, and which way
+  vec4 again;      // where the last pictures are mixed into this one (steady.ts): how far its dither is moved, in points; how far its discs are turned, 0 to 1; 1 if they are, and a pixel has one sample; and how much finer than its points what is painted may be, as steps of the smaller copies of a picture (0, or less than that)
   vec4 cones[${MOST_CONES * 2}]; // light from above, two for each (cones.ts)
   vec4 reads[2];   // the writing that is read now and the one before: the middle, and how far it reaches (reading.ts)
   vec4 beams[${MOST_BEAMS * 2}]; // headlights, two for each car: from where, and how far (0: no more of them); the way they shine, level
@@ -221,7 +222,7 @@ layout(std140) uniform Air {
 #define WET overhead.w
 ${CUTS}`
 /** Before the places come so many vec4s. */
-const CONES = 22, READS = CONES + MOST_CONES * 2, BEAMS = READS + 2
+const AGAIN = 22, CONES = AGAIN + 1, READS = CONES + MOST_CONES * 2, BEAMS = READS + 2
 const HEAD = BEAMS + MOST_BEAMS * 2
 const SKIES = HEAD + MOST_PLACES
 const FLOATS = 32 + (SKIES + MOST_SKIES) * 4
@@ -244,6 +245,8 @@ export interface Seen {
 export interface Air {
   /** `seen`: what the picture is taken with. */
   set(w: World, s: State, look: Look, sky: Sky, from: Eye, near: Float32Array, wide: Float32Array, seen: Seen): void
+  /** Another picture of the same: only its dither is another one. `n`: the how manieth, or nothing where a picture stands for itself. `finer`: points of the canvas for each that is drawn. */
+  turns(n: number | null, finer?: number): void
   dispose(): void
 }
 
@@ -324,6 +327,11 @@ export function air(gl: GL): Air {
       d.set(skies(w, from.at, s.tick / 60, sky.clouds, nearOf), 32 + SKIES * 4)
       gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, buffer)
       gl.bufferSubData(gl.UNIFORM_BUFFER, 0, d)
+    },
+    turns(n, finer = 1) {
+      d.set(n === null ? [0, 0, 0, 0] : [(n % 64) * 5.588238, (n * 0.61803399) % 1, 1, -Math.log2(Math.max(1, finer))], 32 + AGAIN * 4)
+      gl.bindBuffer(gl.UNIFORM_BUFFER, buffer)
+      gl.bufferSubData(gl.UNIFORM_BUFFER, (32 + AGAIN * 4) * 4, d, 32 + AGAIN * 4, 4)
     },
     dispose: () => gl.deleteBuffer(buffer),
   }

@@ -448,7 +448,7 @@ void main(){
     if(gone>.5) discard;
 #else
     if(film.y<.5){ if(gone>.5) discard; }
-    else { cover=floor((1.-gone)*4.+.5)*.25; if(cover<=0.) discard; }
+    else { cover=fourth(1.-gone); if(cover<=0.) discard; }
 #endif
   }
 #endif
@@ -754,7 +754,7 @@ void main(){
   if(alp_==A_SHADE){ lit=c*shade*.4; if(film.y>.5) cover=.5; else if(((int(gl_FragCoord.x)^int(gl_FragCoord.y))&1)==0) discard; }
   if(alp_==A_ICE){
     float body; lit=iceLit(c,n,P,way,sun,r,body);
-    if(film.y>.5){ cover=max(floor(body*4.+grainy()*.9),1.)*.25; }
+    if(film.y>.5){ cover=again.z>.5?max(body,.1):max(floor(body*4.+grainy()*.9),1.)*.25; }
   }
 #endif
 #ifndef HERO
@@ -842,6 +842,9 @@ void main(){
   lit=K==GLOW?mix(lit,air,.25):screen_?mix(lit,air,.16):air;
 #if AS_OLD
   cover=0.;
+#endif
+#if AS_ALP
+  cover=partly(cover);
 #endif
   color=vec4(packed(lit),cover);
 #endif

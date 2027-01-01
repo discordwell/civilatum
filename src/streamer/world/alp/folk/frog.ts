@@ -43,7 +43,7 @@ const FROG_FIGURE = figure({
   id: 'alp.frog', cell: 0.064, reach: 1.7,
   bones: { body: [0, 0, 0], head: HEAD, throat: [0.42, 0.72, 0], eyeR: EYE, eyeL: [EYE[0], EYE[1], -EYE[2]], thighR: [0, 0, 0], thighL: [0, 0, 0], shinR: [0, 0, 0], shinL: [0, 0, 0], footR: [0, 0, 0], footL: [0, 0, 0],
     armR: [0, 0, 0], armL: [0, 0, 0], foreR: [0, 0, 0], foreL: [0, 0, 0], handR: [0, 0, 0], handL: [0, 0, 0] },
-  paints: { green: 0x5c9130, belly: 0xe9e4b4, dark: 0x2f4a1c, gold: 0xe0a22a, black: 0x120e0a, lid: 0x74a53c, pad: 0xa8b860 },
+  paints: { green: 0x5f6d33, belly: 0xc9c2a0, dark: 0x36401f, gold: 0xc4933a, black: 0x120e0a, lid: 0x6f7c42, pad: 0x96975c },
   skins: [
     {
       stuff: 'wetskin', paint: ['green', 'belly', 'dark'], soft: 0.18, lumps: BODY,
