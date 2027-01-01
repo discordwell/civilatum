@@ -6,6 +6,7 @@ import { worn } from './alp/worn'
 import { conesOf } from './cones'
 import { herdsOf } from './crowd'
 import type { Piece } from './cuts'
+import { cooled } from '../alp/passes'
 import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { aside, NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
@@ -194,7 +195,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
   function peek(w: World, eye: Eye): void {
     const k = ready(w), { s, look, sky, dark } = lately!, set = k.style('alp'), [width, height] = [192, 108], view = viewOf(eye, width / height), had = { ...cost, parts: { ...cost.parts }, called: { ...cost.called } }
-    k.alp().other(look.hour?.at ?? 0, s.tick / 60)
+    k.alp().other(look.hour?.at ?? 0, s.tick / 60, eye.at)
     k.air.turns(null)
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, { texels: dark.texels, pixel: (2 * view.high) / height, fine: 2, over: k.above.over })
     scene(k, 'alp', set, s, view, k.small, width, height, 0, 2, { ...BEST_ALP.much, holes: true }, false, false)
@@ -724,7 +725,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const finer = steadies ? canvas.height / height : 1
     k.air.turns(steadies ? k.steady.n + 1 : null, finer)
     const much: Much = { ...how, grain: [0, eased ? Math.min(grain, (GRAIN * 2 * view.high) / ROWS_) * COARSE[eased]! : grain], blurs, leaner: eased, holes: steadies }
-    const here = weather(w, eye.at, look, s.night, s), sky = look.fine ? here : falls(w, s, eye.at, style, here)
+    const here = weather(w, eye.at, look, s.night, s), lit = look.fine ? here : falls(w, s, eye.at, style, here)
+    // A cloud before the sun of the alp (alp/passes.ts).
+    const sky = style === 'alp' ? cooled(lit, look.hour?.at ?? 0, s.tick / 60, eye.at) : lit
     k.map!.bay.wear(style)
     // Whatever is painted once is painted before a program is put on: painted in between, by a program of its own, the numbers meant for the first one went to that and were remembered as told. Without `warm`, which has done it all
     // before, the wood had done so, and no film had a bell, a wire or a door in it (2027-01-01).
@@ -766,7 +769,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const seen: Seen = { texels: dark.texels, pixel: (2 * view.high) / height / finer, fine, over: k.above.over, reading }
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     const alp = style === 'alp' ? k.alp() : null, hour = look.hour?.at ?? 0
-    alp?.other(hour, s.tick / 60)
+    alp?.other(hour, s.tick / 60, eye.at)
     // In its shadow a thing is no finer than it is itself.
     dark.draw((what, vp, how, moving, { piece, ...only } = {}) => standing(what, k, dark.flat, vp, eye.at, { ...how, grain: [how.grain?.[0] ?? 0, grain] }, moving, k.wind.calm, piece, undefined, only), was)
     if (set.above) {
@@ -893,7 +896,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** A second, small picture over the first, the wrong way round as mirrors have it. It borrows the shadows. */
   function mirror(k: Kit, set: Programs, w: World, s: State, look: Look, sky: ReturnType<typeof weather>,
     dark: ReturnType<typeof shadows>, dots: number) {
-    if (look.style === 'alp') k.alp().other(look.hour?.at ?? 0, s.tick / 60)
+    if (look.style === 'alp') k.alp().other(look.hour?.at ?? 0, s.tick / 60, look.inset!.eye.at)
     const { eye, ...at } = look.inset!
     const [width, height] = [Math.max(8, Math.round(at.w * dots)), Math.max(8, Math.round(at.h * dots))]
     const view = viewOf(eye, width / height)

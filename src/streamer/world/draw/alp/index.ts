@@ -35,15 +35,15 @@ export function alpine(gl: GL) {
     look(view: View, disc: V3, at: number, seconds: number, width: number, height: number, fine: number, last: WebGLTexture | null): void {
       for (const _ of this.load());
       const { size, steps } = CLOUDS[fine as 0]!
-      air.set(at, seconds, 0)
+      air.set(at, seconds, view.at, 0)
       // How far the eye has turned and gone since the picture before: after a cut that one says nothing.
       const goes = was && was.width === width && was.height === height ? Math.hypot(...sub(view.ahead, was.view.ahead)) + Math.hypot(...sub(view.at, was.view.at)) * 0.03 : 1
       const before = goes < 0.12 ? { depth: last, rays: rays(was!.view), eye: was!.view.at, slack: 0.02 + goes * 0.8 } : undefined
       was = { view, width, height }
-      if (clouds.look(rays(view), disc, Math.ceil(width * size), Math.ceil(height * size), steps, before)) air.set(at, seconds, 1, [1 / width, 1 / height])
+      if (clouds.look(rays(view), disc, Math.ceil(width * size), Math.ceil(height * size), steps, before)) air.set(at, seconds, view.at, 1, [1 / width, 1 / height])
     },
     /** Another eye looks (from above, a puddle, a mirror), for which nobody has drawn the clouds. */
-    other(at: number, seconds: number): void { air.set(at, seconds, 0) },
+    other(at: number, seconds: number, eye: V3): void { air.set(at, seconds, eye, 0) },
     /** For whatever stands in the clouds with its foot (mist.ts). */
     laps(p: Pass): void {
       bindTexture(gl, SLOTS.laps, clouds.picture())

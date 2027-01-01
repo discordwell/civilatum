@@ -107,6 +107,11 @@ out vec4 color;
 ${LIGHT}
 ${ALP}
 ${MARCHES}
+/** The shades of all the other clouds wander over it out there, large ones; near the pasture there is only the one that goes over that too (block.ts, sunny_). */
+float wander_(vec2 at){
+  float much=alpWander.z*smoothstep(500.,1900.,length(at));
+  return much<=0.?1.:1.-.7*much*smoothstep(.36,.5,textureLod(hills,(at*.001-alpWander.xy)/8.5+.21,3.5).r);
+}
 float ball(float c, float g){ return (1.-g*g)/pow(max(1.+g*g-2.*g*c,1e-3),1.5); }
 /** Whether the pasture covered all of it, here and round about: nobody will see the clouds behind it. */
 bool covered(){
@@ -155,7 +160,7 @@ void main(){
   float high_=smoothstep(.2,.55,sun.y)*(1.-discNight.w);
   float billow=.9;
   bool fresh=true; // it has just come into a cloud: how high that lies among the others is asked once
-  float wide_=0., fold_=0., turned=1.;
+  float wide_=0., fold_=0., turned=1., cool_=1.;
   for(float i=0.;i<steps&&t<b;i++){
     vec3 p=vec3(off.x+d.x*t,eye.y+d.y*t,off.y+d.z*t);
     float least=1.1+t*.0085, lod=log2(max(t*sizes.z*1.5/2.34,least*.32));
@@ -201,6 +206,7 @@ void main(){
     // And from the sky: all of it on the backs, little in the troughs.
     if(fresh){
       fresh=false;
+      cool_=sunny_(vec3(here.x,p.y,here.y))*wander_(here);
       wide_=textureLod(hills,q,5.5+max(lod-4.,0.)).r*2.*ALP_SEA.y+LOW+heave(p.xz); fold_=textureLod(hills,q,3.+max(lod-2.,0.)).r*2.*ALP_SEA.y+LOW+heave(p.xz);
       // A high sun gets through everywhere on top. What gives them a form then is which way a slope looks.
       if(high_>0.){
@@ -210,7 +216,7 @@ void main(){
       }
     }
     float open_=clamp(.55+(p.y-wide_)*.042,0.,1.)*clamp(.8+(p.y-fold_)*.075,.3,1.15);
-    vec3 lit=alpCrest.rgb*(once*exp(-thick)+.55*often*exp(-thick*.32)+.3*always*exp(-thick*.1))*(.22+.14*min(open_*1.4,1.))*turned;
+    vec3 lit=alpCrest.rgb*(once*exp(-thick)+.55*often*exp(-thick*.32)+.3*always*exp(-thick*.1))*(.22+.14*min(open_*1.4,1.))*turned*cool_;
     vec3 dim=mix(alpDeep.rgb,alpHollow.rgb,open_*exp(-into*.05));
     float wool=1.;
     if(in0>0.){
@@ -254,7 +260,7 @@ void main(){
       vec3 n=normalize(vec3(h0-TOP_(vec2(e,0.)),e*.55,h0-TOP_(vec2(0.,e))));
       vec4 s=textureLod(through,(at_+alpDrift.xy)*ALP_SEA.z,l1);
       float wrap=smoothstep(-.45,.75,dot(n,sun)), rim=pow(clamp(1.+dot(n,d),0.,1.),3.);
-      vec3 lit=alpCrest.rgb*.36*(wrap*(1.15*once*.5+.8*often+.3)*mix(1.,exp(-s.y*.035),.7)+rim*once*.55);
+      vec3 lit=alpCrest.rgb*.36*(wrap*(1.15*once*.5+.8*often+.3)*mix(1.,exp(-s.y*.035),.7)+rim*once*.55)*sunny_(vec3(at_.x,0.,at_.y))*wander_(at_);
       vec3 far_=lit+mix(alpDeep.rgb,alpHollow.rgb,.45+.55*n.y);
       sum+=T*far_; mean+=T*t; got+=T; T=0.;
     }else if(d.y>=0.){ /* Over all of it: the sky. */ }
@@ -303,6 +309,8 @@ export function sea(gl: GL) {
   }
   return {
     picture: () => picture?.color ?? null,
+    /** A block of wool, for whoever else has clouds to make. */
+    fleece: () => made?.fleece ?? null,
     *load(): Generator<unknown, void, void> {
       if (made || !rich) return
       const frame = gl.createFramebuffer(), many = Math.log2(WIDE) + 1, hills = sheet(gl.RG16F, many), through = sheet(gl.RGBA16F, many), fleece = gl.createTexture()!

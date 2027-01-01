@@ -53,7 +53,7 @@ export function peaks(gl: GL, small?: boolean): Peaks.Peaks {
 }
 export function sea(gl: GL): ReturnType<typeof Sea.sea> {
   const it = soon(() => painted?.sea(gl))
-  return { ...it, picture: () => it.now()?.picture() ?? null, look: (...at) => it.now()?.look(...at) ?? false }
+  return { ...it, picture: () => it.now()?.picture() ?? null, fleece: () => it.now()?.fleece() ?? null, look: (...at) => it.now()?.look(...at) ?? false }
 }
 export function veil(gl: GL): ReturnType<typeof Veil.veil> {
   const it = soon(() => painted?.veil(gl))

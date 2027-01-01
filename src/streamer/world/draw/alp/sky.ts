@@ -97,7 +97,7 @@ void main(){
   vec3 stands=disc*rays;
   vec2 from_=stands.z>.01?(at-stands.xy/(half_*half_*stands.z))*half_:vec2(9.);
   float off=length(from_), night=discNight.w;
-  if(night<.5) c+=alpFlare.rgb*vec3(14.,13.,10.)*(1.-smoothstep(.0066-px,.0098+px,off));
+  if(night<.5) c+=alpFlare.rgb*vec3(14.,13.,10.)*(1.-min(alpCool.w*1.15,1.))*(1.-smoothstep(.0066-px,.0098+px,off));
   else{
     float r=.0155, in_=1.-smoothstep(r-px,r+px,off);
     if(in_>0.){

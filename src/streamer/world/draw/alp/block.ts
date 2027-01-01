@@ -2,6 +2,7 @@
 import type { RGB, V3 } from '../../types'
 import { edge } from '../../alp/height'
 import { airAt, SUNS, sunsAt, type AlpAir } from '../../alp/hours'
+import { EDGE, fair, gone, nearSun, passing, planeOf } from '../../alp/passes'
 import type { GL } from '../gpu'
 import { skyAt } from './scatter'
 
@@ -9,6 +10,8 @@ import { skyAt } from './scatter'
 export const SLOT = 2
 /** The clouds: their middle, how far they go up and down from it, metres after which they begin again, and how fast they drift. */
 export const SEA = { level: -17, swing: 21, tile: 2400, wind: [1.5, 0.55] } as const
+/** Kilometres a second that the shades of the clouds go over the far slopes, x and z. */
+const WANDER = [0.064, -0.09] as const
 /** Points of the table: in each of three directions (away from the sun, across, towards it) five heights, the sine of which grows with the square. */
 const HEIGHTS = 5
 
@@ -26,6 +29,10 @@ layout(std140) uniform Alp {
   vec4 alpRim[12];   // how far out the edge of the pasture is, every seven degrees and a half from the east over the south
   vec4 alpSize;      // one over the width and the height of the picture that is drawn
   vec4 alpDrift;     // how far the clouds have gone, x and z; how much comes up over the edge; 1 if there is a picture of the sea for this eye
+  vec4 alpFront;     // the edge of the shade that runs over the land, as a plane: so many metres it is past a point (alp/passes.ts)
+  vec4 alpCool;      // what goes before the sun: how much of it that takes, 0: nothing does; metres from its front to its end; where its edge bulges; how much of the sun is gone where the eye is
+  vec4 alpHeap;      // the sun on the clouds that stand over the peaks
+  vec4 alpWander;    // the shades of all the other clouds, far off: how far they have gone, in kilometres, x and z; how much of them there is; how near the cloud is to the sun, 1: before it
 };
 const vec4 ALP_SEA=vec4(${SEA.level}.,${SEA.swing}.,1./${SEA.tile}.,0.);
 /** How far inland a point is, and below nothing how far out over the clouds: near enough for a mist. */
@@ -42,6 +49,14 @@ float alpTongue(float along){
 }
 /** And how much of it there is so far from the edge. */
 float alpWisp(float e, float along){ return alpTongue(along)*exp(-(e+6.)*(e+6.)/(e<-6.?380.:420.)); }
+/** How much of the sun is left at a point while a cloud goes by: 1, all of it. Before its edge runs a thin veil, and the edge bulges as the cloud does (alp/passes.ts). */
+float sunny_(vec3 p){
+  if(alpCool.x<=0.) return 1.;
+  float c=p.x*alpFront.z-p.z*alpFront.x, q=dot(p,alpFront.xyz)+alpFront.w+15.*sin(c*.019+alpCool.z)+8.*sin(c*.047+alpCool.z*2.3);
+  float r=alpCool.y-q;
+  if(min(q,r)<-${EDGE.veil + 24}.) return 1.;
+  return 1.-alpCool.x*mix(smoothstep(-${EDGE.soft}.,${EDGE.soft}.,q)*smoothstep(-${EDGE.soft}.,${EDGE.soft}.,r),smoothstep(-${EDGE.veil}.,${EDGE.soft}.,q)*smoothstep(-${EDGE.veil}.,${EDGE.soft}.,r),${EDGE.thin});
+}
 /** The sky of the alp without anything in it. */
 vec3 alpSky(vec3 d){
   float up=clamp(d.y,0.,1.), u=sqrt(up)*${HEIGHTS - 1}., i=min(floor(u),${HEIGHTS - 2}.), f=u-i;
@@ -59,7 +74,8 @@ vec3 alpSky(vec3 d){
   float wide=.0085/(.034+near_*(1.+6.*near_))+.0016/(.0065+near_)+.0006/(.0009+near_);
   // Farther round it the gold turns to rose before the blue has it.
   float rose=exp(-near_*3.4)*(1.-exp(-near_*16.));
-  return sky+alpFlare.rgb*alpFlare.w*(wide+rose*vec3(.15,.082,.15))*(.3+.7*exp(-up*2.6));
+  // Behind a cloud only the widest of it is left.
+  return sky+alpFlare.rgb*alpFlare.w*(1.-.66*alpCool.w)*(wide+rose*vec3(.15,.082,.15))*(.3+.7*exp(-up*2.6));
 }
 /** What lies at the foot of the peaks and at the end of the clouds, where nobody can tell the one from the other. */
 vec3 alpFoot(vec3 d){
@@ -68,7 +84,7 @@ vec3 alpFoot(vec3 d){
 }
 `
 const RIMS = 48
-export const FLOATS = (HEIGHTS * 3 + 10 + RIMS / 4) * 4
+export const FLOATS = (HEIGHTS * 3 + 14 + RIMS / 4) * 4
 
 /** So much brighter than one scattering makes it, from the horizon up: between the gold and the blue it has to be pale, or the two of them make a brown. */
 const LIFT = [1, 1.25, 1.8, 2.4, 2.6] as const
@@ -99,8 +115,8 @@ export function alpAir(gl: GL) {
   }
   let was = NaN
   return {
-    /** `at`: the hour. `seconds`: how long the clouds have drifted. `seen`: 1 if the sea has been drawn for the eye that looks now; `size`: one over the width and the height of its picture. */
-    set(at: number, seconds: number, seen: number, size: readonly [number, number] = [0, 0]): void {
+    /** `at`: the hour. `seconds`: how long the clouds have drifted. `eye`: where from. `seen`: 1 if the sea has been drawn for the eye that looks now; `size`: one over the width and the height of its picture. */
+    set(at: number, seconds: number, eye: V3, seen: number, size: readonly [number, number] = [0, 0]): void {
       const put = (i: number, v: RGB | readonly number[], last: number): void => { d.set(v, i * 4); d[i * 4 + 3] = last }
       const o = HEIGHTS * 3
       if (at !== was) {
@@ -122,6 +138,11 @@ export function alpAir(gl: GL) {
       d[(o + 9 + RIMS / 4) * 4] = (seconds * SEA.wind[0]) % (SEA.tile * 8)
       d[(o + 9 + RIMS / 4) * 4 + 1] = (seconds * SEA.wind[1]) % (SEA.tile * 8)
       d[(o + 9 + RIMS / 4) * 4 + 3] = seen
+      const pass = passing(at, seconds), last = o + 10 + RIMS / 4
+      d.set(planeOf(pass), last * 4)
+      put(last + 1, [pass.deep, pass.long, pass.seed], gone(pass, eye))
+      put(last + 2, airAt(at).heap, 0)
+      put(last + 3, [seconds * WANDER[0], seconds * WANDER[1], fair(at)], nearSun(pass))
       gl.bindBufferBase(gl.UNIFORM_BUFFER, SLOT, buffer)
       gl.bufferSubData(gl.UNIFORM_BUFFER, 0, d)
     },
