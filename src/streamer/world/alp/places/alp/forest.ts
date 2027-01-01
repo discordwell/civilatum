@@ -1,8 +1,7 @@
-import { dice, lerp, mix3, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { dice, lerp, mix3, mul, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { ALP } from '../../stuff'
-import { trunk } from '../wood/bark'
 import type { Trunk } from '../wood/plan'
 import { CROWN, LAYERED, within } from '../wood/sprigs'
 import { barky, limb, net } from './forms'
@@ -22,10 +21,12 @@ function bough(s: Sink, at: V3, turn: number, long: number, seed: number): void 
     strip(s, [0, 0.4, 0.75, 1].map((u): V3 => [o[0] + d[0] * l * u, o[1] - l * hangs * u ** 1.5, o[2] + d[2] * l * u]), (u) => 0.058 * long * (1 - 0.75 * u), (u) => mix3(NEEDLES, TIPS, 0.1 + 0.5 * v + 0.35 * u), ALP.moss, [c, 0.35 * side, n])
   }
 }
+/** The line of a trunk, and how thick it is on its way up. */
+const line = (seed: number, high: number): V3[] => Array.from({ length: 7 }, (_, i): V3 => [0.8 * hills(i * 0.7, seed, 131), i ? high * (i / 6) : -3, 0.8 * hills(i * 0.7, seed + 5, 131)])
+const girth = (r: number, high: number) => (v: number): number => r * (1 - 0.93 * v) * (1 + 0.55 * Math.exp(-((v * high) / 5)))
 /** One of them from near by. From afar it is a tree of the wood: a trunk here, and its crown by the painter of the wood (FOREST). */
 function spruce(s: Sink, seed: number, r: number, high: number): void {
-  const trunk = Array.from({ length: 7 }, (_, i): V3 => [0.8 * hills(i * 0.7, seed, 131), i ? high * (i / 6) : -3, 0.8 * hills(i * 0.7, seed + 5, 131)])
-  limb(s, trunk, (v) => r * (1 - 0.93 * v) * (1 + 0.55 * Math.exp(-((v * high) / 5))), { seed, segs: 22, rings: 40, lump: 0.06, colour: barky(seed) })
+  limb(s, line(seed, high), girth(r, high), { seed, segs: 22, rings: 40, lump: 0.06, colour: barky(seed) })
   for (let i = 0; i < 26; i++) { const y = high * (0.07 + 0.27 * (i / 26)), a = i * 2.4 + seed, l = r * (1.4 + 2.2 * dice(seed + i)), k = r * (1 - y / high); limb(s, [[Math.cos(a) * k * 0.9, y, Math.sin(a) * k * 0.9], [Math.cos(a) * (k + l * 0.6), y - 0.12 * l, Math.sin(a) * (k + l * 0.6)], [Math.cos(a + 0.2) * (k + l), y - 0.05 * l, Math.sin(a + 0.2) * (k + l)]], (v) => 0.24 * (1 - 0.8 * v), { seed: seed + i, segs: 5, rings: 5, colour: [0.32, 0.29, 0.25] }) }
   const rows = 24
   for (let i = 0; i < rows; i++) {
@@ -35,11 +36,15 @@ function spruce(s: Sink, seed: number, r: number, high: number): void {
 }
 /** How thick the three of them are, and how high. */
 const KINDS = [[3.6, 138], [4.4, 164], [2.9, 112]] as const
+/** Up to so many metres from its middle one sees its needles. */
+const NEEDLED = 95
 const SPRUCES: readonly Prop[] = KINDS.map(([r, high], i) => ({
-  id: `alp.spruce.${i}`, floor: 'wood', seen: 900, plain: 95, draw: (s) => spruce(s, 7 + i * 13, r, high),
+  id: `alp.spruce.${i}`, floor: 'wood', seen: 900, plain: NEEDLED, draw: (s) => spruce(s, 7 + i * 13, r, high),
+  // Its trunk, a shade darker than near by, for its cracks are gone; and what throws its shadow: inside of the crown the painter of the wood gives it.
   far: (s) => {
-    trunk(s, { x: 0, z: 0, r, high, lean: [0, 0], roots: 5 }, 0, { cols: 16, green: 0 })
-    net(s, ...LAYERED, (u, v) => { const [x, y, z] = within(2 * u - 1, v); return [(x * r) / 5, (y * high) / CROWN, (z * r) / 5] }, { colour: [0.022, 0.036, 0.018], stuff: ALP.moss, round: true })
+    const own = barky(7 + i * 13)
+    limb(s, line(7 + i * 13, high), girth(r, high), { seed: 7 + i * 13, segs: 10, rings: 8, lump: 0.06, colour: (u, v, p) => mul(own(u, v, p), 0.72) as RGB })
+    net(s, ...LAYERED, (u, v) => { const [x, y, z] = within(2 * u - 1, v); return [(x * r) / 6, (y * high) / CROWN, (z * r) / 6] }, { colour: [0.022, 0.036, 0.018], stuff: ALP.moss, round: true })
   },
   solid: (s) => limb(s, [[0, -3, 0], [0, 20, 0], [0, 44, 0]], (v) => r * (1.2 - 0.4 * v), { seed: i, segs: 10, rings: 4, colour: [1, 1, 1] }),
 }))
@@ -49,7 +54,7 @@ const STAND = ([[-21, 15, 1], [-9, 26, 0], [7.5, 19, 2], [16, 31, 1], [27, 14, 0
   return { nth, x: x - Math.sin(yaw) * behind, z: z - Math.cos(yaw) * behind, yaw: i * 1.9, size: 0.92 + 0.16 * dice(i) }
 }).filter((t) => Math.abs(t.z) <= 380)
 /** The same for the painter of the wood (alp/places/wood/sown.ts), which hangs their boughs on them for whoever is far away. */
-export const FOREST: readonly Trunk[] = STAND.map(({ nth, x, z, size }) => { const [r, high] = KINDS[nth]; return { x, z, r: r * size, high: high * size, lean: [0, 0], roots: 5, broad: (r * size) / 4.6 } })
+export const FOREST: readonly (Trunk & { /** From so many metres on it gets them. */ near: number })[] = STAND.map(({ nth, x, z, size }) => { const [r, high] = KINDS[nth]; return { x, z, r: r * size, high: high * size, lean: [0, 0], roots: 5, broad: (r * size) / 4.6, near: NEEDLED * size } })
 export function* forest(site: Site): Generator<void, void, void> {
   for (const { nth, x, z, yaw, size } of STAND) site.put(SPRUCES[nth]!, x, z, { yaw, size })
   yield

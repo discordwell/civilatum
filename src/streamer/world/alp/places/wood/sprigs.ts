@@ -196,7 +196,7 @@ const twig = (p: Plant, o: P3, to: P3, across: P3, long: number, wide: number, t
 /** The line of its stem, from the trunk out: it sinks, and lifts its tip again. */
 const stem = (v: number): P3 => [LONG * v * (1 - 0.06 * v), -LONG * (0.30 * v - 0.235 * v ** 3), 1.2 * Math.sin(v * 5)]
 const bough: Kind = {
-  near: [62, 130, 900], limp: 0.5,
+  near: [62, 170, 1600], limp: 0.5,
   draw(p, near) {
     const r = dice(211), pairs = near ? 5 : 9
     stick(p, Array.from({ length: 6 }, (_, i) => stem(i / 5)), (v) => 0.42 * (1 - 0.88 * v), [0.27, 0.2, 0.15], M.bark, (v) => v * 0.6, near ? 3 : 5)
@@ -217,7 +217,7 @@ const bough: Kind = {
  * into tufts, each as large as his wheel (draw/alp/grove/stuffs.ts, `frayed`). Which of the two it is, the painter says for each (grove/index.ts, `AFAR`).
  */
 const spray: Kind = {
-  near: [0, 170, 900], limp: 0.5,
+  near: [0, 220, 1600], limp: 0.5,
   draw(p, near) {
     const parts = near < 2 ? 6 : 3, from = 0.24, wide = (v: number): number => LONG * 0.31 * step(-0.05, 0.42, v) * (1 - 0.86 * step(0.42, 1.08, v))
     const put = (q: P3, n: P3, u: number, v: number): void => { p.data.push(...q, 0.6 * v, ...unit(n), M.spray, ...blend([0.11, 0.15, 0.1], [0.2, 0.275, 0.16], v), 0.35, u, v) }
@@ -233,14 +233,14 @@ export const CROWN = 250
 /**
  * The dark in the middle of a crown, for a spruce of 250 m: what one sees between two boughs is this and no sky. It hangs in layers as they do, or it is an egg. `u` from -1 to 1 goes round it, `v` from its foot to its top, both in the steps of `LAYERED`; y is counted from the foot of the trunk.
  */
-export const LAYERED = [8, 12] as const
+export const LAYERED = [8, 8] as const
 export const within = (u: number, v: number): P3 => {
   const a = u * Math.PI, out = Math.abs(2 * ((v * LAYERED[1]) / 2 % 1) - 1), w = 21 * step(-0.05, 0.17, v) * (1 - v) ** 0.92 * (1 + 0.12 * Math.sin(a * 3 + v * 23)) * (0.66 + 0.4 * out) + 0.3
   return [Math.cos(a) * w, CROWN * mix(0.275, 0.985, v) - 3.5 * out * (1 - v), Math.sin(a) * w]
 }
 const crown: Kind = {
-  near: [0, 0, 900], limp: 0,
-  draw(p) { p.sheet(within, { part: 'leaf', net: LAYERED, colour: [0.07, 0.1, 0.075], at: 0, thin: 0, faces: (u) => [Math.cos(u * Math.PI), 0.1, Math.sin(u * Math.PI)] }); named(p, 0, M.deep) },
+  near: [0, 0, 1600], limp: 0,
+  draw(p) { p.sheet(within, { part: 'leaf', net: LAYERED, colour: [0.13, 0.18, 0.11], at: 0, thin: 0, faces: (u) => [Math.cos(u * Math.PI), 0.1, Math.sin(u * Math.PI)] }); named(p, 0, M.deep) },
 }
 /** A dead branch lower down, where no light comes any more: bare, broken, grey, with beards of lichen. */
 const snag: Kind = {

@@ -120,13 +120,13 @@ float ground_(vec2 p, float px, out float furrow){
 /** Whether wood grows here, 0 to 1. */
 float woods(vec2 p, float h, float steep_){ return (1.-smoothstep(-.06,.12,h-(.8+.28*soft_(p*1.7)+.13*soft_(p*6.))))*(1.-smoothstep(1.3,1.9,steep_))*smoothstep(.0,.05,h+.03*soft_(p*4.)); }
 /**
- * Spruces: each a cone. Right behind the pasture they are as large as those somebody has just ridden past, and up the mountain they get smaller, in three sizes that run into one another: so it is one wood, from the first trunk to the last ridge.
+ * Spruces: each a cone. Right behind the pasture they are larger, and up the mountain they get smaller, in two sizes that run into one another: so it is one wood with the one somebody has just ridden past. (Twice as large as now they had stood in the mist like ghosts.)
  * How high, whose (own), and which way that falls.
  */
 float spruces(vec2 p, float r, out float own, out vec2 falls){
   float h=0.; own=.5; falls=vec2(0.);
-  for(int k=0;k<3;k++){
-    float many=k==0?42.:k==1?72.:118., here_=k==0?1.-smoothstep(.55,1.1,r):k==1?smoothstep(.5,.85,r)*(1.-smoothstep(1.2,2.,r)):smoothstep(1.1,1.8,r);
+  for(int k=0;k<2;k++){
+    float many=k==0?78.:118., here_=k==0?1.-smoothstep(.7,1.5,r):smoothstep(.6,1.2,r);
     if(here_<=0.) continue;
     vec2 q=p*many+float(k)*7.7, i=floor(q), f=q-i;
     for(int j=0;j<9;j++){
@@ -221,7 +221,7 @@ void main(){
     vec2 falls;
     float w=wood*(1.-smoothstep(5.,7.,r)), c=spruces(p,r,own,falls);
     // A tree that is only a few points wide has no lit side and no dark one of its own any more: they had glittered like frost.
-    float calm=1.-smoothstep(2.5,9.,1./(mix(42.,118.,smoothstep(.6,1.6,r))*px));
+    float calm=1.-smoothstep(2.5,9.,1./(mix(78.,118.,smoothstep(.6,1.4,r))*px));
     vec3 m=normalize(vec3(falls.x*mix(.55,.12,calm)-g.x,1.1,falls.y*mix(.55,.12,calm)-g.y));
     n=normalize(mix(n,m,w));
     stuff=mix(stuff,.03+.07*mix(own,.5,calm*.8)+.05*mix(clamp(c/.02,0.,1.),.6,calm),smoothstep(.15,.5,w));

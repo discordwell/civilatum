@@ -4,7 +4,7 @@ import { girth, leanAt } from './bark'
 import { ground, type Floor } from './floor'
 import { AGARIC, ANTHILL, flat, HEDGEHOG, inside, LOG, RING, SHAFTS, TRUNKS, type Trunk } from './plan'
 import { CROWN, type SprigKind } from './sprigs'
-import type { Land } from '../../../types'
+import type { Land, V3 } from '../../../types'
 
 // Where each thing of sprigs.ts stands. What is small and there by the thousand is worked out a square at a time, when somebody comes near it; what is large somebody has set down (HAND), or it grows out of a trunk.
 
@@ -77,16 +77,24 @@ const HAND: readonly (readonly [kind: SprigKind, x: number, z: number, size: num
   ['bilberry', -163.5, -177.5, 0.72], ['bilberry', -192, -160.5, 0.92, 2], ['bilberry', -206, -163.5, 0.75, 1], ['bilberry', -233, -190, 0.9, 1], ['bilberry', -252, -192.5, 1, 3], ['bilberry', -256, -187, 0.85], ['bilberry', -246, -209, 0.95, 2], ['bilberry', -249, -196, 0.7, 4], ['bilberry', -180, -224, 1], ['bilberry', -212, -166, 0.7],
   ['young', -207, -161.5, 0.62], ['young', -252, -158, 0.8, 1], ['young', -270, -194, 1.05, 2], ['young', -222, -236, 0.55], ['young', -160, -222, 0.95, 1], ['young', -278, -162, 0.8], ['young', -230, -170, 0.5, 2], ['young', -292, -196, 1.2], ['young', -290, -224, 1], ['young', -184, -254, 0.7],
 ]
-export interface Standing { all: Partial<Record<SprigKind, Float32Array>> }
+/** A spruce behind the wall: up to `from` metres from its middle it has branches of its own (alp/places/alp/forest.ts), and from there on these. */
+export interface Outer { middle: V3; from: number; boughs: Float32Array; crown: Float32Array }
+export interface Standing { all: Partial<Record<SprigKind, Float32Array>>; outer: readonly Outer[] }
 /** Everything large, once. */
 export function* standing(land: Land, floor: Floor): Generator<void, Standing> {
-  const { y } = ground(land), lists = { fern: new List(), bilberry: new List(), young: new List(), snag: new List(), bough: new List(), spray: new List(), crown: new List(), bonnet: new List() }
+  const { y } = ground(land), lists = { fern: new List(), bilberry: new List(), young: new List(), snag: new List(), bough: new List(), crown: new List(), bonnet: new List() }
   for (const t of TRUNKS) {
     yield* grows(t, y(t.x, t.z), lists.snag, lists.bough)
     lists.crown.add(t.x, y(t.x, t.z), t.z, t.high / CROWN, [t.lean[0] / 100, 1, t.lean[1] / 100], t.x)
   }
-  // Those behind the wall have branches of their own for whoever is near, and the dark in the middle of their crowns (alp/places/alp/forest.ts).
-  for (const t of FOREST) yield* grows(t, y(t.x, t.z), new List(), lists.spray)
+  const outer: Outer[] = []
+  for (const t of FOREST) {
+    const foot = y(t.x, t.z), boughs = new List(), crown = new List()
+    yield* grows(t, foot, new List(), boughs)
+    // As high as its tree, and as wide as its boughs want it: that is how long its upright is.
+    crown.add(t.x, foot, t.z, t.high / CROWN, [0, (238 * (t.broad ?? 1)) / t.high, 0], t.x)
+    outer.push({ middle: [t.x, foot + t.high / 2 - 1.5, t.z], from: t.near, boughs: boughs.done(), crown: crown.done() })
+  }
   for (const [kind, x, z, size, turn = 0] of HAND) lists[kind as 'fern'].add(x, floor.at(x, z).y - 0.05, z, size, [0, 1, 0], turn)
   // The ring: seventeen of them, all of one age, round nothing. And some on what has fallen.
   const roll = diceOf('the ring')
@@ -104,5 +112,5 @@ export function* standing(land: Land, floor: Floor): Generator<void, Standing> {
     if (x > -196 && x < -150 && z > -184 && z < -160) continue
     lists[kind].add(x, q.y - 0.05, z, kind === 'young' ? mix(0.5, 1.2, dice()) : kind === 'fern' ? mix(0.65, 1.1, dice()) : mix(0.55, 1, dice()), [0, 1, 0], dice() * 6.2832)
   }
-  return { all: Object.fromEntries(Object.entries(lists).map(([k, l]) => [k, l.done()])) }
+  return { all: Object.fromEntries(Object.entries(lists).map(([k, l]) => [k, l.done()])), outer }
 }
