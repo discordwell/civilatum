@@ -15,7 +15,7 @@ import { fits, VIEWS, type View } from './views'
 //
 // From before it rings until he has laughed the lens does not move. It had gone round to them only when it rang, a quarter of a turn and fifteen metres in the very moment in which the bell swung (an art director, 2027-01-01).
 
-const HELD = 'bell'
+const HELD = 'bell', DOOR = 'yard'
 /** Ticks from the ring on. Any key gives him back. */
 export const LETS = 116
 /** So long he looks up at it, and then he laughs; so long the lens stands still, and in so many it goes nearer, or is his own again where nothing holds him; and when it is over by itself. */
@@ -55,7 +55,7 @@ export function strikes(r: Rules, s: State, w: World, id: string, first: boolean
   if (ride.kind !== 'wheel' || r.struck?.held) return
   if (first) delight(ride, 1)
   if (first && !s.fall) blink(ride, 24, 0.36)
-  // Out of the door of the cellar he rolls on, into the sun.
+  // Out of the door of the cellar he rolls on, into the sun, and laughs as he goes.
   const stands = first && !s.held && free(s) && id !== GREAT && r.first?.is !== 'rolls'
   const view = !first || s.fall ? null : r.comes?.id === id ? r.comes.view : fits(id, ride.at, ride.yaw)
   r.struck = { id, tick: s.tick, held: stands, taken: first && !!s.held, view, eye: stands && !view ? place(s, w, id) : null, first }
@@ -68,7 +68,7 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   if (!it) return
   const t = s.tick - it.tick, ride = s.ride as Wheel
   // He keeps his balance by looking at it; and then at whoever has seen it.
-  if (it.first && (it.held || it.view) && !s.fall) {
+  if (it.first && (it.held || it.view || it.id === DOOR) && !s.fall) {
     const b = t === 4 && bellsOf(w).find((a) => a.bell.id === it.id)?.bell
     if (b && (!s.act || it.held)) s.act = { kind: 'lookUp', tick: s.tick, at: middleOf(s, b) }
     if (t === UP && s.act?.kind === 'lookUp') s.act = { kind: 'cheer', tick: s.tick }

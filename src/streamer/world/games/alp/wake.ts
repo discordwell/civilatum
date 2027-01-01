@@ -71,6 +71,8 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
     if (cellar ? past > 0 : t > 50) {
       Object.assign(f, { is: 'out', since: s.tick } satisfies Partial<First>)
       r.title = s.tick + 24
+      // The one in the door has just rung, and how many there are one sees when that has gone.
+      if (r.strap) r.strap = r.title + TITLE - 20
       say(s, 'out', 3, s.ride.at)
     }
   }

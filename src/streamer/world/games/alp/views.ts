@@ -4,6 +4,8 @@ import type { State, V3 } from '../../types'
 // From where one looks at each of the bells when it rings (struck.ts): found by hand, one for each, for each hangs in another place. He stands at about two fifths, the bell in the other third over him, and behind them lies what one has climbed up there for. The lens is on
 // its way there before it rings and stands still when it does, so no view may be from before him: as long as he steers, his left is the picture's left.
 //
+// The one in the door of the cellar has none: there he rolls on into the sun, and the lens with him. One that waited for him in the dark saw him through all of the light that comes in, as pale as a ghost (2027-01-01).
+//
 // Whoever moves a bell or the way up to it finds a new one here: `struck.check.ts <bell> v` says what is in the picture, and when.
 
 /** A lens that stands: where, what it looks at, and how wide; and by what part of the way it goes nearer to him when he laughs, if not by a third. */
@@ -18,8 +20,6 @@ interface Made {
   comes?(s: State): boolean
 }
 export const VIEWS: Readonly<Record<string, Made>> = {
-  // It stays behind in the dark, and he goes out into the light under it.
-  yard: { him: [13.7, 22, 42.3], yaw: -1.57, view: { at: [10.2, 23.5, 27.4], aim: [13.5, 24.7, 36.8], wide: 0.8 } },
   // The crow on one side of his hat, and he on the other.
   garden: { him: [162.7, 38.7, 106.3], yaw: 0.8, far: 9, view: { at: [149.6, 40.8, 103.8], aim: [159.6, 41.3, 104.3], wide: 0.71 } },
   // Between the legs of the cock he has come, who still crows.

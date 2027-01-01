@@ -149,7 +149,7 @@ function step(me: DawMe, s: State, w: World): void {
       if (me.does === 'leaves') {
         const far = len(sub(POST, me.from)), u = clamp(t / clamp(far / T.home, 1.2, 9)), k = smooth(u), to: V3 = [POST[0], w.solid.under(POST[0], 60, POST[2])?.y ?? 20, POST[2]], q = mix(me.from, to, k)
         // Up and away first of all: where she leaves somebody one looks at him, and she had been in that picture for two seconds.
-        me.at = [q[0], q[1] + Math.max(Math.min(14, 3 + far * 0.12) * Math.sin(Math.PI * u), UPS * smooth(t / 0.55) * (1 - k)), q[2]]
+        me.at = [q[0], q[1] + Math.max(Math.min(14, 3 + far * 0.12) * Math.sin(Math.PI * u), UPS * smooth(t / 0.55) * (1 - smooth((u - 0.6) / 0.4))), q[2]]
         if (u < 0.96) me.yaw += turn(Math.atan2(me.from[2] - to[2], to[0] - me.from[0]) - me.yaw) * 0.1
         if (u >= 1) go(me, s, 'stands')
         return
@@ -195,8 +195,8 @@ function step(me: DawMe, s: State, w: World): void {
     }
   }
 }
-/** So many metres she is up within half a second when she leaves. */
-const UPS = 15
+/** So many metres she is up within half a second when she leaves, and stays so high until she is far off. */
+const UPS = 40
 /** When she says it, in seconds, and how she holds her head: with one eye, with the other, and then she has seen enough. */
 const WORD = 1.35
 function draw(me: DawMe, sink: Sink, s: State): void {
