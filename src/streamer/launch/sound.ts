@@ -170,30 +170,26 @@ export function launchScore(): Beat[] {
   add(launch.sunk, (o, t) => (tone(o, { t, f: 95, to: 45, glide: 0.1, a: 0.002, d: 0.24, peak: 0.36 }), noise(o, { t, d: 0.09, peak: 0.12, lp: 700 })))
   for (const late of [0.42, 0.72, 1.02]) add(launch.sunk + late, chew)
 
-  // Up through the cloud.
+  // Up through the cloud, and out over it: there is nothing to be heard but the wind (the lead, 2026-12-31).
   add(launch.opens, (o, t) => {
     const to = launch.over - launch.opens, over = launch.back - launch.over
     noise(o, { t, a: to, hold: 0.2, d: 1.6, peak: 0.2, bp: 340, bpTo: 1500, q: 0.6, send: 0.3 })
     noise(o, { t: t + to * 0.6, a: 1.2, hold: over - 1.6, d: 1.4, peak: 0.21, bp: 620, bpTo: 420, q: 0.7, pan: -0.4, send: 0.2 })
     noise(o, { t: t + to + 0.4, a: 1.6, hold: over - 2.6, d: 1.2, peak: 0.13, bp: 1100, bpTo: 760, q: 1.1, pan: 0.5, send: 0.3 })
   })
-  // The two lips of the gap touch down in succession just before the axle goes by.
-  add(launch.pass - 0.57, (o, t) => {
-    noise(o, { t, a: 0.41, d: 0.38, peak: 0.18, bp: 180, bpTo: 390, q: 0.9, pan: -0.48 })
-    noise(o, { t: t + 0.31, a: 0.32, d: 0.48, peak: 0.21, bp: 420, bpTo: 150, q: 0.9, pan: 0.44 })
-    for (const dt of [0.25, 0.33]) {
-      noise(o, { t: t + dt, d: 0.07, peak: 0.14, lp: 850, pan: -0.32 })
-      tone(o, { t: t + dt, f: 117, to: 67, d: 0.09, peak: 0.095, pan: -0.32 })
-    }
-  })
   add(launch.title, (o, t) => {
     chordOf(o, t, [43, 55, 62, 67, 71, 74, 79], 0.9, 0.075)
     bass(o, t, 31, 1.2, 0.34)
     ding(o, t + 0.04, 91, 0.09, 1.6)
     noise(o, { t, a: 0.003, d: 1.3, peak: 0.1, hp: 5200, send: 0.4 })
-    // Somewhere an ox has a bell.
-    for (const [late, m] of [[0.7, 79], [1.05, 76]] as const) bell(o, { t: t + late, f: mtof(m), ratio: 1.52, index: 1.6, d: 0.6, peak: 0.03, pan: -0.5, send: 0.6 })
   })
+  // His wheel, as near as one's nose: from the right, by, and away to the left; and the wet grass under it.
+  for (const [late, pan, peak] of [[-0.44, 0.6, 0.09], [-0.1, 0.1, 0.22], [0.28, -0.6, 0.1]] as const) add(launch.passes + late, (o, t) => {
+    noise(o, { t, a: 0.24, hold: 0.04, d: 0.32, peak, bp: 200, q: 0.8, pan, send: 0.1 })
+    noise(o, { t: t + 0.05, a: 0.18, d: 0.34, peak: peak * 0.45, bp: 2700, q: 0.7, pan })
+  })
+  // An ox has a bell, and has moved his head.
+  add(launch.both + 0.3, (o, t) => { for (const [late, m, peak] of [[0, 67, 0.05], [0.38, 67, 0.03]] as const) bell(o, { t: t + late, f: mtof(m), ratio: 1.52, index: 1.6, d: 0.9, peak, pan: -0.35, send: 0.5 }) })
 
   room(launch.back, launch.turned)
   add(launch.back, (o, t) => noise(o, { t, a: 0.24, d: 0.2, peak: 0.1, bp: 1700, bpTo: 500, q: 0.7 }))
