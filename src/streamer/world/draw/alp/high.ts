@@ -131,7 +131,7 @@ void firn(vec3 p, vec3 m, vec3 P, vec3 way, float far, float deep, inout vec3 n,
     c*=mix(vec3(1.08,1.045,.995),vec3(.8,.865,.95),low_*(.35+.65*who.y))*(.95+.1*mid.b);
     // And crumbs, as large as a paw; some of them are earth, or a little stone.
     float round_=dot(crumb.xyz,crumb.xyz);
-    n=normalize(n+(-crumb.xyz+n*dot(crumb.xyz,n))*(.15+.65*lump_.x)*near_*near_*(1.-icy_));
+    n=normalize(n+(-crumb.xyz+n*dot(crumb.xyz,n))*(.12+.52*lump_.x)*near_*near_*(1.-icy_));
     c*=1.+near_*(.055-.2*round_+.1*(lump_.y-.5));
     c=mix(c,vec3(.27,.22,.175)*(.6+.8*lump_.y),near_*.85*step(lump_.z,.012+.2*dust*dust)*(1.-smoothstep(.11,.2,sqrt(round_)+.05*(who.x-.5))));
     // Where it has been cut one sees the winter: each fall of snow a layer, and between two of them the dust of a fine week.

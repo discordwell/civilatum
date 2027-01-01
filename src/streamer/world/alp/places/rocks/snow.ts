@@ -129,7 +129,7 @@ function drift(s: Sink, points: readonly V3[], lies: Float32Array, there: Float3
     if (least > FRAYS) { cell([a, b, c, d]); continue }
     const fine = Array.from({ length: (FINE + 1) ** 2 }, (_, n) => {
       const u = (n % (FINE + 1)) / FINE, v = Math.floor(n / (FINE + 1)) / FINE, q = between(between(a, d, u), between(b, c, u), v), [x, , z] = q.p
-      return { ...q, there: q.there + FRAYS * clamp(0.55 * hills(x / 1.3, z / 1.3, 45) + 0.5 * hills(x / 0.55, z / 0.55, 46), -1, 1) }
+      return { ...q, there: q.there + FRAYS * clamp(0.7 * hills(x / 1.9, z / 1.9, 45) + 0.34 * hills(x / 0.7, z / 0.7, 46) * (0.4 + hills(x / 3.1, z / 3.1, 47)), -1, 1) }
     })
     for (let v = 0; v < FINE; v++) for (let u = 0; u < FINE; u++) { const n = v * (FINE + 1) + u; s.room(6); cell([fine[n]!, fine[n + FINE + 1]!, fine[n + FINE + 2]!, fine[n + 1]!]) }
   }
