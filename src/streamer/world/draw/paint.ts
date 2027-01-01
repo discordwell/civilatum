@@ -50,7 +50,7 @@ const EDGE = Number(new URLSearchParams(location.search).get('edge') ?? DEFAULT_
 /** Pixels that two corners are apart at the most if nobody can tell them from one (still.ts). */
 const GRAIN = 1.6
 /** So many times as many on the alp, by how weak the machine is; but in a small window, or where few rows are drawn for a large one, no more than in so many rows: what is there is as large for him as ever. */
-const COARSE = [1, 2.4, 3, 5] as const, ROWS_ = 700
+const COARSE = [1, 2.6, 3.5, 5] as const, ROWS_ = 700
 /** `&collect=1` in the address: on a page that stands still each picture is as it would be while one plays, and not made of sixteen (steady.ts). */
 const COLLECTS = Number(new URLSearchParams(location.search).get('collect') ?? SIXTEEN)
 /** How large the picture in the puddles is, of the whole one, at each fineness. */
