@@ -4457,7 +4457,7 @@ export const SHIP_IT_CHAT: readonly string[] = [
 ]
 
 /** What chat has to say while he puts it on Steam, beat by beat (sim/systems/chat/stage.ts has the times). */
-export type LaunchBeat = 'press' | 'upload' | 'check' | 'greg' | 'spared' | 'plop' | 'sinks' | 'quiet' | 'title' | 'one' | 'mom' | 'rolls' | 'halts' | 'bored' | 'edits' | 'stands' | 'dark'
+export type LaunchBeat = 'press' | 'upload' | 'hangs' | 'check' | 'greg' | 'spared' | 'plop' | 'sinks' | 'quiet' | 'title' | 'one' | 'mom' | 'rolls' | 'halts' | 'bored' | 'edits' | 'stands' | 'dark'
 /**
  * His game comes out. `first` is said at once, one viewer each. {n} is how many have it on their wishlist in the end and {now} how many so far. Between them there are
  * two silences, over the clouds and on the shop's empty page, and in those nobody types.
@@ -4470,6 +4470,10 @@ export const LAUNCH_CHAT: Readonly<Record<LaunchBeat, { readonly first: readonly
   upload: {
     first: ['final FINAL', '97', 'it always stops at 97'],
     lines: ['MONKA', 'what happened to v6', 'nobody touch the router', 'v7. so there are six more', 'dont breathe', 'my uncle is still at 97', 'somebody get off the wifi', 'it does this to everyone'],
+  },
+  hangs: {
+    first: ['still 97', 'one second they said', 'TWO DAYS'],
+    lines: ['97', '97.', '97 gang', 'blow on it', 'i was born during this upload', 'who is downloading something', 'dont touch anything', 'MONKA', 'it went up. no it didnt', 'mine is at 96. i am catching up', 'unplug the fridge', '4 minutes is fine', 'nobody breathe'],
   },
   check: {
     first: ['A SLOP CHECK', 'oh no', 'oh no no no'],

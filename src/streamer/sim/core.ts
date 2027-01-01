@@ -159,7 +159,7 @@ function handleCore(s: GameState, a: Action): boolean {
 }
 
 /** What still counts while his game comes out: its two buttons, his face and his voice, and a pause. Nothing on the desk moves under the show. */
-const countsInShow = (a: Action): boolean => a.type === 'build/press' || a.type.startsWith('stream/') || a.type.startsWith('clock/')
+const countsInShow = (a: Action): boolean => a.type === 'build/press' || a.type === 'build/loaded' || a.type.startsWith('stream/') || a.type.startsWith('clock/')
 
 /** Apply one player action. Unknown or currently illegal actions do nothing. */
 export function dispatch(s: GameState, a: Action): void {

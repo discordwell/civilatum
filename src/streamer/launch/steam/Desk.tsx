@@ -1,4 +1,4 @@
-import { NEW_BUILD, OLD_BUILDS, SLOP } from '../../content/steam'
+import { LEFT, NEW_BUILD, OLD_BUILDS, SLOP } from '../../content/steam'
 import { smooth } from '../../deadwatch/ending/mesh'
 import { out, progress } from '../../builds/titles/frame'
 import { fmtInt } from '../../ui/format'
@@ -23,14 +23,15 @@ function loaded(t: number): number {
   const u = progress(t, launch.upload + 0.15, launch.stuck - launch.upload - 0.15)
   return Math.floor(97 * (u < 0.45 ? u * 1.6 : u < 0.6 ? 0.72 : 0.72 + 0.28 * out((u - 0.6) / 0.4)))
 }
-export function Upload({ t }: { t: number }) {
+/** `hung`: for how many seconds it has hung there. */
+export function Upload({ t, hung = 0 }: { t: number; hung?: number }) {
   const at = loaded(t)
   return <main className="st-upload">
     <h1>New build</h1>
     <strong>{at}<small>%</small></strong>
     <b className="st-file">{NEW_BUILD}</b>
     <div className="st-bar"><i style={{ transform: `scaleX(${at / 100})` }}/></div>
-    <p>{at < 97 ? 'Uploading' : '1 second left'}</p>
+    <p>{at < 97 ? 'Uploading' : LEFT[Math.floor(hung / 1.7) % LEFT.length]}</p>
     <table>
       <thead><tr><th>Earlier builds</th><th>Uploaded</th></tr></thead>
       <tbody>{OLD_BUILDS.map(([file, ago]) => <tr key={file}><td>{file}</td><td>{ago}</td></tr>)}</tbody>

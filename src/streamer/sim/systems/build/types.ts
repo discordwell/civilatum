@@ -99,6 +99,7 @@ export interface Launch {
   reviews: number
   take: number | null // for how many seconds the show waited until he pressed Take it out; null: he has not
   release: number | null // and Release
+  loads?: number | null // for how many seconds its upload hung at 97 until the last pictures of the show were there; null: it does; not there: they were (launch/timing.ts)
 }
 
 /** What the receipt of the run says about the game, counted as it happens. */
@@ -138,7 +139,8 @@ export type BuildAction =
   | { type: 'build/playtest' } // Play in the Roblox window: the current tier's build with the unfixed bugs on
   | { type: 'build/moment'; moment: DriveMoment } // something happened in the running playtest (the view, live)
   | { type: 'build/report'; report: PlaytestReport } // the playtest ended (goal, time, Esc): what it found and stamped
-  | { type: 'build/publish' } // ship it: needs 10,000 points and every feature stamped
+  | { type: 'build/publish'; loads?: true } // ship it: needs 10,000 points and every feature stamped. `loads`: the pictures of the show are not all there yet
+  | { type: 'build/loaded' } // now they are
   | { type: 'build/press' } // the button in the show that follows (launch/timing.ts)
 
 export type BuildEvent =

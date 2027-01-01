@@ -68,6 +68,8 @@ export const SLOP = {
   found: 14212,
 } as const
 
+/** What its bar says while it stands at 97, every other second something else: one knows that. */
+export const LEFT = ['1 second left', '4 minutes left', '1 second left', '2 days left', '1 second left', '1 second left'] as const
 /** The builds before this one, and how long ago he was sure of each. */
 export const OLD_BUILDS = [
   ['big_cheese_final_FINAL_v6.zip', '2 min ago'], ['big_cheese_final_FINAL_v5.zip', '4 min ago'], ['big_cheese_final_final_v4.zip', '7 min ago'], ['big_cheese_final_v3.zip', '11 min ago'], ['big_cheese_final.zip', '16 min ago'], ['big_cheese.zip', '23 min ago'],

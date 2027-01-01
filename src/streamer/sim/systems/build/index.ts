@@ -29,7 +29,7 @@ import { endStreamSoon, takeScore } from '../clock'
 import { addPane, hasPane, onAir } from '../desk'
 import { light } from '../lights'
 import { seenInGame, standsAt, startsOver, stoodIn } from '../shop'
-import { comesOf, launch, showAt } from '../../../launch/timing'
+import { comesOf, hungUntil, launch, showAt } from '../../../launch/timing'
 import { ceremony, reveal, shownTier, tickArrival, titleUp } from './arrival'
 import { BUILD } from './tuning'
 import type { BugStatus, BuildAction, BuildDay, BuildState, FeatureState, Playtest, TestEnd } from './types'
@@ -134,8 +134,13 @@ export const buildSystem: System = {
         fileReport(s, a.report)
         break
       case 'build/publish':
-        tryPublish(s)
+        tryPublish(s, !!a.loads)
         break
+      case 'build/loaded': {
+        const l = s.build.launch
+        if (l?.loads === null) l.loads = hungUntil(l, s.clock.sec)
+        break
+      }
       case 'build/press': {
         const l = s.build.launch, { asks, waited } = l ? showAt(l, s.clock.sec) : { asks: null, waited: 0 }
         if (l && asks) l[asks] = waited
@@ -697,14 +702,14 @@ export const readyShown = (s: GameState): boolean =>
   publishable(s) && s.build.playtest === null && s.build.arrival === null && ceremony(s) === null && robloxOnAir(s)
 
 /** The second P. The score is this moment, whatever the clock does during the show. */
-function tryPublish(s: GameState): void {
+function tryPublish(s: GameState, loads: boolean): void {
   const b = s.build
   if (b.launch || afterwards(s)) return
   if (b.points < TOTAL_POINTS) return refuse(s, `VIBESLOP is ${Math.floor((100 * b.points) / TOTAL_POINTS)}% built.`)
   const left = unstamped(s).length
   if (left > 0) return refuse(s, `${stillNeed(left)}.`)
   const viewers = Math.round(s.audience.viewers)
-  b.launch = { at: s.clock.sec, viewers, ...comesOf(viewers), take: null, release: null }
+  b.launch = { at: s.clock.sec, viewers, ...comesOf(viewers), take: null, release: null, ...(loads && { loads: null }) }
   b.playtest = null
   b.arrival = null
   takeScore(s)

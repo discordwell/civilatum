@@ -64,10 +64,18 @@ export function prepareShow(level = 0): Promise<void> {
   wanted = true
   return (getting ??= whole(level).finally(() => (getting = null)))
 }
-let wanted = false
+let wanted = false, broken = false
+/** Nothing of it has to be waited for any more: all of it is there, or never will be. */
+export const showReady = (): boolean => !drawsGl() || broken || !!isReady()?.alp?.on.done
 /** He may have left the window and come back while it was at it: then it begins once more. */
 async function whole(level: number): Promise<void> {
-  while (wanted && drawsGl() && !isReady()?.alp?.on.done) await get(level)
+  broken = false
+  try {
+    while (wanted && drawsGl() && !isReady()?.alp?.on.done) await get(level)
+  } catch (e) {
+    broken = true
+    throw e
+  }
 }
 /** He does something else after all, or it is over: a world on the graphics card is nothing to keep for later. */
 export function dropShow(): void {
