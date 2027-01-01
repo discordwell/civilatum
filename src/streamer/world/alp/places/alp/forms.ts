@@ -48,6 +48,19 @@ export function rock(s: Sink, f: Frame, r: V3, seed: number, { net: [nu, nv] = [
   }, { round: true, stuff, colour: gneiss(seed, base) })
 }
 
+/** A crumb of dug earth, half so large along each axis as `r` says: torn and not worn, each of another shape, dry on its back and damp below. The large ones have a finer net, a pea has five sides, and so has each that is `plain`. */
+export function crumb(s: Sink, f: Frame, r: V3, seed: number, [damp, dry]: readonly [RGB, RGB], plain = false): void {
+  const large = plain ? 0 : Math.max(...r), [nu, nv] = large > 0.17 ? [10, 7] : large > 0.11 ? [7, 4] : [5, 3], own = 0.9 + 0.22 * dice(seed * 1.9)
+  net(s, nu, nv, (u, v) => {
+    const a = -u * 6.28318, t = v * Math.PI, d: V3 = [Math.sin(t) * Math.cos(a), Math.cos(t), Math.sin(t) * Math.sin(a)]
+    // (Where its noise changes sign there is a break: only swollen it had been a potato.)
+    const far = 1.12 + 0.3 * lumps(d, 1.1, seed) - 0.62 * Math.abs(lumps(d, 0.75, seed + 3)) + (large > 0.17 ? 0.16 * lumps(d, 0.3, seed + 7) : 0)
+    return atIn(f, [d[0] * far * r[0], d[1] * far * r[1], d[2] * far * r[2]])
+  }, { round: true, stuff: ALP.soil, colour: (_u, _v, _p, n) => mul(mix3(damp, dry, 0.5 + 0.5 * n[1]), own) as RGB })
+}
+/** How large the i-th of many is: most are peas, a few three times that, and no two alike. */
+export const crumbly = (i: number): number => 0.035 + 0.12 * dice(i * 7 + 1) ** 2.6
+
 /** Timber: silver where it has stood in the rain, honey where nobody has touched it or it was cut yesterday; and what lies in a crack or in the wet. */
 const GREY: RGB = [0.56, 0.506, 0.443], HONEY: RGB = [0.7, 0.545, 0.345], DARK: RGB = [0.27, 0.23, 0.2]
 const silvered = (seed: number): RGB => mul(mix3(GREY, HONEY, 0.12 * dice(seed + 5)), 0.88 + 0.2 * dice(seed)) as RGB

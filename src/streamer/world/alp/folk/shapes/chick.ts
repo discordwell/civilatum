@@ -18,7 +18,7 @@ const fluff = (long: number, every: number): NonNullable<S['grows']> => [
 ]
 export const CHICK = figure({
   id: 'chick', cell: 0.1, reach: 1.5, alp: true, deep: 0.7, bones: REST,
-  paints: { down: 0xf6d25c, back: 0xd2a040, beak: 0xd98a4a, leg: 0xd98c3c, eye: 0x120c08, white: 0x2a1c12 },
+  paints: { down: 0xc9a047, back: 0x9c7530, beak: 0xd98a4a, leg: 0xd98c3c, eye: 0x120c08, white: 0x2a1c12 },
   skins: [
     {
       stuff: 'down', paint: 'down', bone: 'body', soft: 0.2, cell: 1.1,

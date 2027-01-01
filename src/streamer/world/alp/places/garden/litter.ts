@@ -47,9 +47,9 @@ const fallen = (n: number): Prop => {
     for (let i = 0; i < 6; i++) {
       const own = n * 9 + i, a = i * 2.4 + n, q = 0.4 + 1.1 * dice(own), red = mix3([0.74, 0.1, 0.045], [0.5, 0.035, 0.05], dice(own + 3))
       leaf(s, {
-        kind: 'blossom', at: [Math.cos(a) * q, 0.03, Math.sin(a) * q], turn: a * 1.7, long: 0.34 + 0.12 * dice(own + 4), wide: 0.17 + 0.05 * dice(own + 5), up: 24 * dice(own + 1) - 4, over: 46 * (dice(own + 2) - 0.25),
-        // Its end is an arc: drawn together into one point it was a red triangle from three steps away.
-        shape: (v) => (0.2 + 1.05 * v ** 0.6) * (1 - 0.42 * v ** 5), tip: 0.34, cup: 0.35 + 0.5 * dice(own + 6), frill: 0.05, many: 4, net: far ? [4, 2] : [6, 5], seed: own,
+        kind: 'blossom', at: [Math.cos(a) * q, 0.03, Math.sin(a) * q], turn: a * 1.7, long: 0.34 + 0.12 * dice(own + 4), wide: 0.2 + 0.05 * dice(own + 5), up: 24 * dice(own + 1) - 4, over: 46 * (dice(own + 2) - 0.25),
+        // All of its outline is an arc, widest past its middle: a fan with its corners cut off had still been a red triangle as he rode by (an art director, 2027-01-01).
+        shape: (v) => 1.06 * Math.sqrt(Math.max(0, Math.sin(Math.PI * (0.11 + 0.89 * v)))), tip: 0.1, cup: 0.15 + 0.35 * dice(own + 6), frill: 0.04, many: 4, net: far ? [2, 5] : [6, 10], seed: own,
         c: (u, v) => mix3(mix3(red, [0.86, 0.5, 0.36], 0.55 * (1 - v) ** 3), [0.3, 0.03, 0.03], 0.35 * u ** 4 * v),
       })
     }

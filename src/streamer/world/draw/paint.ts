@@ -3,7 +3,7 @@
 import { add, dot, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { FAMILIES, REST, WOODS } from './alp/families'
 import { worn } from './alp/worn'
-import { conesOf } from './cones'
+import { candlesOf, conesOf } from './cones'
 import { herdsOf } from './crowd'
 import type { Piece } from './cuts'
 import { cooled } from '../alp/passes'
@@ -33,7 +33,7 @@ import { ANYWHERE, begins, seenOf, strips } from './strip'
 import { FAR, OVER, PLAINER, type Counted, type Drawing, type Much } from './still'
 import { grows, middle } from './tufts'
 import type { Turn } from './turns'
-import { goings } from './way'
+import { goings, SOFTLY } from './way'
 
 /** Ticks after which the programs that can cut the world are made, where there is somebody who does that. */
 const READY = 300
@@ -769,7 +769,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const pixel = old ? Math.max(2, Math.round(Math.min(canvas.width, canvas.height) / ROWS)) : 1 / scale
     const width = Math.ceil(canvas.width / pixel), height = Math.ceil(canvas.height / pixel)
     const view = viewOf(eye, width / height)
-    if (style === 'alp') view.strips = strips(eye, seenOf(s, live, hero), width / height)
+    if (style === 'alp') view.strips = strips(eye, seenOf(s, live, hero), width / height, w.solid.under(...eye.at)?.y)
     const grain = old ? 0 : (GRAIN * 2 * view.high) / height
     const blurs = (eye.soft ?? 0) > 1 ? BLURS : undefined
     /** Whether the last pictures are mixed into this one (steady.ts); and how many are drawn for it at once. */
@@ -806,7 +806,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       k.stuck.follow(s)
       k.snowed.follow(s, k.skin.cheese())
     }
-    goes.look(s.tick, shotOf(eye, view, width, height))
+    goes.look(s.tick, shotOf(eye, view, width, height), style === 'alp' ? SOFTLY : undefined)
     k.troupe.fill(k.live.ones, k.live.others(), { goes, view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2, blurs, waits: look.fine }, herdsOf(w, s))
     k.over.fill(look.over, shotOf(eye, view, width, height), view)
     // Only the programs with CUT know glass that stands in the world (isle/finale). The others stay as cheap as they are.
@@ -830,7 +830,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     const alp = style === 'alp' ? k.alp() : null, hour = look.hour?.at ?? 0
     alp?.back(...k.bounce.much())
-    alp?.stands(s)
+    alp?.stands(s, candlesOf(w, s))
     alp?.other(hour, s.tick / 60, eye.at)
     // In its shadow a thing is no finer than it is itself.
     dark.draw((what, vp, how, moving, { piece, ...only } = {}) => standing(what, k, dark.flat, vp, eye.at, { ...how, grain: [how.grain?.[0] ?? 0, grain] }, moving, k.wind.calm, piece, undefined, only), was)

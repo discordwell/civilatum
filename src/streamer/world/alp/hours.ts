@@ -49,11 +49,20 @@ const DAY: readonly Key[] = [
   // It has gone, the pasture is blue, and only the peaks still see it.
   { at: 0.7, round: 206, high: 15, seen: -1.6, night: 0.12, light: { top: [0.26, 0.31, 0.56], low: [0.82, 0.55, 0.52], glow: [0.62, 0.5, 0.56], shade: [0.5, 0.53, 0.82], clouds: 0.35 }, far: [160, 2600], mood: { sun: 1.2, film: 0.92, gold: 0, dust: 0.5 },
     belt: 1, airy: -0.8, bright: 27, tint: [1.08, 0.88, 1], full: 1.35, flare: [1.6, 0.62, 0.3], peak: [4.6, 0.92, 0.3], peakSky: [0.17, 0.2, 0.42], heap: [4.4, 1.05, 0.42], crest: [0.44, 0.34, 0.45], hollow: [0.185, 0.25, 0.49], deep: [0.075, 0.115, 0.28], glare: 0.5, haze: 1, rose: 1, dusk: 0.035, stars: 0.08, cirrus: 1, mist: 0.5, wisps: 0.6 },
-  { at: 0.83, round: 62, high: 28, seen: 13, night: 0.75, light: { top: [0.12, 0.16, 0.36], low: [0.36, 0.34, 0.5], glow: [0.48, 0.55, 0.78], shade: [0.4, 0.45, 0.72], clouds: 0.3 }, far: [160, 2600], mood: { sun: 1, film: 1.05, gold: 0, dust: 0.25 },
+  { at: 0.83, round: 144, high: 16, seen: 13, night: 0.75,
+    light: { top: [0.12, 0.16, 0.36], low: [0.36, 0.34, 0.5], glow: [0.86, 0.99, 1.22],
+      shade: [0.23, 0.3, 0.5], clouds: 0.3 },
+    far: [160, 2600], mood: { sun: 1, film: 1.05, gold: 0, dust: 0.25 },
     belt: 0.6, airy: -4.5, bright: 34, tint: [0.8, 0.9, 1.3], full: 1.1, flare: [0.5, 0.6, 0.85], peak: [0.2, 0.25, 0.4], peakSky: [0.06, 0.085, 0.19], heap: [0.15, 0.19, 0.32], crest: [0.24, 0.3, 0.48], hollow: [0.075, 0.1, 0.2], deep: [0.03, 0.045, 0.11], glare: 0.3, haze: 0.8, rose: 1, dusk: 0, stars: 0.7, cirrus: 0.4, mist: 0.6, wisps: 0.5 },
   // More stars than one has ever seen, and a moon that is enough to go by.
-  { at: 1, round: 73, high: 33, seen: 20, night: 1, light: { top: [0.07, 0.1, 0.26], low: [0.2, 0.26, 0.46], glow: [0.58, 0.68, 0.96], shade: [0.36, 0.44, 0.7], clouds: 0.25 }, far: [160, 2800], mood: { sun: 1.1, film: 1.05, gold: 0, dust: 0.25 },
-    belt: 0, airy: -5.5, bright: 22, tint: [0.62, 0.85, 1.5], full: 1.1, flare: [0.6, 0.72, 1], peak: [0.34, 0.44, 0.7], peakSky: [0.04, 0.062, 0.15], heap: [0.24, 0.31, 0.5], crest: [0.4, 0.52, 0.82], hollow: [0.06, 0.088, 0.19], deep: [0.022, 0.034, 0.09], glare: 0.35, haze: 0.7, rose: 1, dusk: 0, stars: 1, cirrus: 0.25, mist: 0.6, wisps: 0.6 },
+  { at: 1, round: 154, high: 19, seen: 20, night: 1,
+    light: { top: [0.07, 0.1, 0.26], low: [0.2, 0.26, 0.46], glow: [1.02, 1.17, 1.42],
+      shade: [0.17, 0.235, 0.41], clouds: 0.25 },
+    far: [160, 2800], mood: { sun: 1.1, film: 1.05, gold: 0, dust: 0.25 },
+    belt: 0, airy: -5.5, bright: 22, tint: [0.62, 0.85, 1.5], full: 1.1, flare: [0.6, 0.72, 1],
+    peak: [0.51, 0.595, 0.745], peakSky: [0.04, 0.062, 0.15], heap: [0.24, 0.31, 0.5],
+    crest: [0.47, 0.56, 0.72], hollow: [0.048, 0.075, 0.161], deep: [0.016, 0.028, 0.074],
+    glare: 0.35, haze: 0.7, rose: 1, dusk: 0, stars: 1, cirrus: 0.25, mist: 0.6, wisps: 0.6 },
 ]
 const mix3 = (a: RGB, b: RGB, u: number): RGB => [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)]
 export const towards = (round: number, high: number): V3 => {
@@ -91,7 +100,7 @@ export function airAt(at: number): AlpAir {
   return out as unknown as AlpAir
 }
 /** The four suns whose shadows lie on the peaks for good (draw/alp/peaks.ts), and how much of each there is at an hour. */
-export const SUNS: readonly V3[] = [towards(10, 15), towards(132, 38), towards(206, 5), towards(24, 30)]
+export const SUNS: readonly V3[] = [towards(10, 15), towards(132, 38), towards(206, 5), towards(150, 19)]
 export function sunsAt(at: number): [number, number, number, number] {
   // (As long as the sun is in the east it is the first one's.)
   const now = clamp(at), knots = [0.35, 0.45, 0.62, 1], i = Math.max(1, knots.findIndex((k) => k >= now)), u = clamp((now - knots[i - 1]!) / (knots[i]! - knots[i - 1]!)), out: [number, number, number, number] = [0, 0, 0, 0]

@@ -61,23 +61,30 @@ export const TURNS = 1.92
 
 /** Where it goes for a clear view: round him, in radians; up, in metres; and nearer, as a part of the way. */
 export interface Clearing { turn: number; rise: number; near: number }
-const ROUND = [0, 0.15, -0.15, 0.3, -0.3, 0.44, -0.44, 0.58, -0.58] as const, UP = [0, 0.8] as const, NEAR = [1, 0.84, 0.7, 0.58] as const
+const ROUND = [0, 0.15, -0.15, 0.3, -0.3, 0.44, -0.44, 0.58, -0.58] as const, FARTHER = 0.8, UP = [0, 0.8] as const, NEAR = [1, 0.84, 0.7, 0.58] as const
 /** What a whole one of each costs, and what is better than that. Half as near is worth it only when the others do not do. */
 const COSTS = { turn: 1.5, rise: 0.5, near: 3.4 } as const
 const cost = ({ turn, rise, near }: Clearing): number => Math.abs(turn) * COSTS.turn + rise * COSTS.rise + (1 - near) * COSTS.near
 /** And under a roof, where all of that does not do, in a hen house, on a stair, right up to him. */
 const CLOSE: readonly Clearing[] = [0.44, 0.33].flatMap((near) => ROUND.map((turn) => ({ turn, rise: 0, near })))
-const OPEN: readonly Clearing[] = UP.flatMap((rise) => NEAR.flatMap((near) => ROUND.map((turn) => ({ turn, rise, near })))).sort((a, b) => cost(a) - cost(b)), INDOORS = [...OPEN, ...CLOSE]
-/** And what that counts against what one does not see of him, where there is no clear view: the painter takes away what is left between them, so it does not come right up to him for it. */
-const DEAR = 0.2
+const OPEN: readonly Clearing[] = UP.flatMap((rise) => [...NEAR.flatMap((near) => ROUND.map((turn) => ({ turn, rise, near }))), { turn: FARTHER, rise, near: 1 }]).sort((a, b) => cost(a) - cost(b)), INDOORS = [...OPEN, ...CLOSE]
+/** And where he has been hidden for so many ticks and none of these helps, all the way round him: under the throat of an ox, between two walls. That is a cut, for the way there goes through what hides him; and it stays there for so many ticks at least. */
+const AROUND: readonly Clearing[] = [0.68, 0.5].flatMap((near) => [0.9, -0.9, 1.25, -1.25, 1.6, -1.6, 2, -2, 2.45, -2.45, 2.9, -2.9].map((turn) => ({ turn, rise: 0, near }))), LOST = { from: 18, looks: 4, stays: 75, again: 20, far: 1, dear: 0.2, home: 0.12, tires: 0.0025 } as const
+/** And what that counts against what one does not see of him. So little in the picture it lets pass; for less than that it does not go elsewhere; and for so many ticks it goes elsewhere only for much more than that, unless he would be hidden there. */
+const DEAR = 0.2, LETS = 0.03, BETTER = 0.05, MUCH_BETTER = 0.16, STICKS = 40
 /** So many of them it looks at in one look; from where it is it goes on to them in the next. With him behind something it is in a hurry, and asks only whether it sees him from there; what stands beside him it looks at once it has him. */
-const LOOKS = { rule: 14, hidden: 38 } as const
+const LOOKS = { rule: 9, hidden: 30 } as const, /** Ticks from one look to the next (ride/eye.ts). */ LOOKED = 3
 /** The box round him: 1.3 times as wide and as high as he is. What is nearer to him than that does not stand before him but beside him. */
 const BOX = { wide: 0.86, over: 0.3, low: 0.55, room: 1.15 } as const
-/** Seconds ahead for which a view has to be clear; and for which its first one has to be before it goes back there. */
-const SOON = [0, 0.3] as const, HOME = [0, 0.25, 0.5, 0.85] as const, STAYS = [0, 0.3, 0.6] as const
-/** It is there in a quarter of a second, and back in four fifths: how hard it is drawn (follows, tuning.ts); and it goes round him no faster than this. */
-const THERE = 15, BACK = 4.6, FAST = { turn: 1.5, rise: 7, near: 3.4 } as const, BESIDES = { hard: 5, slow: 0.4 } as const
+/** Seconds ahead for which a view has to be clear: it has to be there before the thing is, and takes half a second for that; and for which its first one has to be before it goes back there. */
+const NOW = [0] as const, SOON = [0, 0.3, 0.6, 0.9] as const, THERE_THEN = [0, 0.45, 0.9] as const, FADES = 0.4, HOME = [0, 0.3, 0.6, 0.95] as const
+/** How hard it is drawn (follows, tuning.ts): in a hurry, when he is hidden already, it is there in a quarter of a second; before something that is only coming, in half a second; and back in four fifths. It goes round him no faster than this. What only stands beside him or near the lens has time. */
+const THERE = 15, BEFORE = 9, BACK = 4.6, FAST = { turn: 1.5, rise: 7, near: 3.4 } as const, BESIDES = { hard: 6, slow: 0.55 } as const
+/** Something has happened, or is about to: a bell, somebody who gets on or off, a near-fall. Then it stays on the side on which he is free for so many ticks, and does not go home meanwhile. */
+const HOLDS = 150, HOLDS_AT = 0.15, HAPPENS: ReadonlySet<string> = new Set(['bell', 'save', 'lift', 'lift-on', 'lift-off', 'lift-home', 'hat'])
+/** The lens stands no nearer to anything than this, in metres, a wheel and a half; and right at it that counts as much as so much of him hidden. */
+export const KEEPS = 3
+const NEARS = 0.6
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 /** How far one has to turn from one way to look to the other, in radians. */
@@ -91,8 +98,10 @@ export function turned(from: V3, to: V3, most: number): V3 {
   const u = ((Math.sin(off - most) / Math.sin(off)) * b) / a, v = Math.sin(most) / Math.sin(off)
   return [from[0] * u + to[0] * v, from[1] * u + to[1] * v, from[2] * u + to[2] * v]
 }
-/** So many seconds it takes from one eye to another if it goes there softly and never turns faster than that. `round`: so far it goes round him on its way. */
-export const goesIn = (a: Eye, b: Eye, round = 0): number => (1.5 * Math.max(Math.abs(round), apart(sub(a.aim, a.at), sub(b.aim, b.at)))) / TURNS
+/** So many seconds it takes from one eye to another if it goes there softly and never turns faster than that. `round`: so far it goes round him on its way; `calmly`: about half as fast. */
+export const goesIn = (a: Eye, b: Eye, round = 0, calmly = false): number => (1.5 * Math.max(Math.abs(round), apart(sub(a.aim, a.at), sub(b.aim, b.at)))) / (calmly ? CALMLY : TURNS)
+/** As a place gives him back or takes him over nothing is in a hurry: from the snow to the cairn he had jumped from a third of the picture to two within four tenths of a second (an art director, 2027-01-01: "half as fast would do"). */
+const CALMLY = TURNS * 0.55
 /** Farther than this in one look, in metres, and farther for each tick of it, it is a cut, and there it may look anywhere. */
 const CUTS = [5, 2.6] as const
 const lasts = new WeakMap<State, { tick: number; eye: Eye; /** Where he was then. */ him: V3 }>(), where = (s: State): V3 => (s.fall ? s.fall.him.at : s.ride.at)
@@ -135,9 +144,9 @@ export function tips(e: Eye): number {
  * many after he has gone over: his helmet has just left him then, and he is not yet upside down. */
 export const FALLS = { near: 5, over: 1, turns: 1.05, opens: 1.15 } as const, FACE = { from: 7, stays: 18, drifts: 0.12 } as const
 
-export interface Clear { now: Clearing; to: Clearing; v: Clearing; /** Which of the ways it looks at next. */ next: number; best: { way: Clearing; hid: number } | null; /** How much of him is behind something where it is going, 0 to 1, and for how many ticks. */ hid: number; since: number; /** What fills the picture there at each of the times it looks at, one of them in a look. */ full: number[]; turn: number; /** So much of him is hidden where it is, whatever else there is: then it has to hurry. */ gone: number }
+export interface Clear { now: Clearing; to: Clearing; v: Clearing; /** Which of the ways it looks at next. */ next: number; best: { way: Clearing; hid: number } | null; /** How much of him is behind something where it is going, 0 to 1, and for how many ticks. */ hid: number; since: number; /** Until this tick it stays on its side; and until this one with what it has chosen. */ holds: number; until: number; /** What fills the picture there at each of the times it looks at, one of them in a look. */ full: number[]; turn: number; /** So much of him is hidden where it is, whatever else there is: then it has to hurry. And so much will be in a moment: then it has half a second. */ gone: number; comes: number; /** For how many ticks he has been hidden from where it stands; and which of the places all round him it looks at next. */ lost: number; round: number }
 const FREE: Clearing = { turn: 0, rise: 0, near: 1 }
-export const unclouded = (): Clear => ({ now: { ...FREE }, to: FREE, v: { turn: 0, rise: 0, near: 0 }, next: 0, best: null, hid: 0, since: 0, full: [], turn: 0, gone: 0 })
+export const unclouded = (): Clear => ({ now: { ...FREE }, to: FREE, v: { turn: 0, rise: 0, near: 0 }, next: 0, best: null, hid: 0, since: 0, holds: -1, until: -1, full: [], turn: 0, gone: 0, comes: 0, lost: 0, round: 0 })
 
 /** How much of the box round him is behind something, seen from `eye`, 0 to 1. His feet count for less: a kerb may stand before them. `by`: so far on he will be. */
 export function hides(s: State, see: Sight, eye: V3, by: V3, enough = 1): number {
@@ -152,10 +161,20 @@ export function hides(s: State, see: Sight, eye: V3, by: V3, enough = 1): number
   return hid / all
 }
 
+/** Round his head, in metres: 0.8 wheels. Nothing is in front of that circle either, or it is at his ear in the next moment; and so much of a whole one counts for it. His feet and the ground beside them are looked after in `hides`. */
+const CIRCLE = { r: 1.5, at: 2.95, counts: 0.3 } as const, RING = [[1, 0.1], [-1, 0.1], [0.74, 0.7], [-0.74, 0.7], [0, 1]] as const
+/** How much of the circle round his head is behind something, 0 to 1, seen from `eye`; `by`: so far on he will be. */
+export function rounds(s: State, see: Sight, eye: V3, by: V3): number {
+  const x = s.ride.at[0] + by[0], y = s.ride.at[1] + by[1] + CIRCLE.at, z = s.ride.at[2] + by[2], far = Math.hypot(eye[0] - x, eye[2] - z) || 1, rx = (eye[2] - z) / far, rz = -(eye[0] - x) / far
+  let hid = 0
+  for (const [a, b] of RING) { const p: V3 = [x + rx * a * CIRCLE.r, y + b * CIRCLE.r, z + rz * a * CIRCLE.r], l = Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]); if (see(eye, p) * l < l - BOX.room) hid++ }
+  return hid / RING.length
+}
+
 /** Across the picture beside him, in parts of the way to him, and over its middle: looks that should get farther than three quarters of the way. Of eighteen one may be stopped; what stops more of them is a post over a sixth of the picture, and nobody looks at him any more. */
-const BESIDE = [-0.62, -0.36, 0.3, 0.5, 0.7, 0.9] as const, OVER = [0.34, 0.06, -0.2] as const, FULL = { far: 0.78, lets: 0.06, counts: 0.6 } as const
+const BESIDE = [-0.62, -0.36, 0.3, 0.5, 0.7, 0.9] as const, OVER = [0.34, 0.06, -0.2] as const, FULL = { far: 0.78, lets: 0.06, counts: 1 } as const
 /** A post that goes by is there for a moment only, and after it comes the next one: it looks so many seconds on from where it is at home, and from anywhere else. */
-const PASSING = [0, 0.4, 0.8] as const, THEN = [0, 0.4] as const, NONE: readonly number[] = []
+const PASSING = [0, 0.4, 0.8] as const, THEN = [0.25, 0.5, 0.75] as const, NONE: readonly number[] = []
 /** From so much of him hidden on it does not count what stands beside him as well. */
 const MUCH = 0.3
 /** Something that stands there, and not the ground it stands on. */
@@ -168,58 +187,77 @@ function fills(s: State, stops: Stops, eye: V3, by: V3): number {
   return Math.max(0, n / (BESIDE.length * OVER.length) - FULL.lets) * FULL.counts
 }
 
+/** What a picture from `eye` is the worse for, though one sees him in it: what fills it beside him, what comes into the circle round his head, and what the lens would stand too near to. */
+export const spoils = (s: State, see: Sight, stops: Stops, close: (p: V3, him: V3) => number, eye: V3, by: V3): number =>
+  fills(s, stops, eye, by) + rounds(s, see, eye, by) * CIRCLE.counts + close(eye, [s.ride.at[0] + by[0], s.ride.at[1] + by[1] + 1.9, s.ride.at[2] + by[2]]) * NEARS
+
 /**
- * A look for a clear view. `at` says where the eye would be for a way, so many seconds on, and `by` where he will be then. It stays where it is as long as it sees all of him there, and goes back when it would see him from where it likes to be for a while.
+ * A look for a clear view. `at` says where the eye would be for a way, so many seconds on, and `by` where he will be then; `close`: how near it would stand to something, 0 to 1. What is hidden, what fills the picture, what it stands too near to, and what the way itself costs are
+ * one sum, and the least of them is where it goes. It stays where it is as long as nothing is much better, and once it has set out it does not think of something else at once: among the boulders it had wanted to go elsewhere five times a second.
  */
-export function clears(c: Clear, s: State, see: Sight, stops: Stops, at: (way: Clearing, t: number) => V3, by: (t: number) => V3, inside: (p: V3) => boolean, roof = false): void {
+export function clears(c: Clear, s: State, see: Sight, stops: Stops, at: (way: Clearing, t: number) => V3, by: (t: number) => V3, inside: (p: V3) => boolean, close: (p: V3, him: V3) => number, roof = false, firm = see): void {
   const ways = roof ? INDOORS : OPEN
   const hid = (way: Clearing, times: readonly number[], enough = 1): number => {
     let most = inside(at(way, 0)) ? 1 : 0
-    for (const t of times) { if (most >= enough) break; most = Math.max(most, hides(s, see, at(way, t), by(t), enough)) }
+    // What is farther off in time is less certain.
+    for (const t of times) { if (most >= enough) break; most = Math.max(most, hides(s, see, at(way, t), by(t), enough) * (1 - FADES * t)) }
     return most
   }
-  const full = (way: Clearing, t: number): number => fills(s, stops, at(way, t), by(t))
-  /** What is hidden and what is full. Where much of him is hidden nobody asks for the rest. */
-  const poor = (way: Clearing, times: readonly number[], fulls: readonly number[], enough = 1): number => {
-    let most = hid(way, times, enough), f = 0
+  const full = (way: Clearing, t: number): number => spoils(s, see, stops, close, at(way, t), by(t))
+  /** All of that but what the way costs. Where much of him is hidden nobody asks for the rest. */
+  const poor = (way: Clearing, times: readonly number[], fulls: readonly number[], enough: number): number => {
+    let most = hid(way, times, Math.min(1, enough)), f = 0
     if (most < Math.min(enough, MUCH)) for (const t of fulls) { if (most + f >= enough) break; f = Math.max(f, full(way, t)) }
     return Math.min(1, most + f)
   }
-  const home = c.to === FREE
-  const goes = (to: Clearing, hid: number): void => void Object.assign(c, { to, hid, next: 0, best: null, full: [] })
-  if (!home && poor(FREE, HOME, PASSING, 0.01) === 0) return goes(FREE, 0)
+  const home = c.to === FREE, again = (): void => void Object.assign(c, { next: 0, best: null })
+  if (s.ride.kind === 'wheel' && s.ride.trouble) c.holds = s.tick + HOLDS
+  for (let i = s.moments.length - 1, m; (m = s.moments[i]) && s.tick - m.tick < 6; i--) if (HAPPENS.has(m.kind)) c.holds = m.tick + HOLDS
   const fulls = home ? PASSING : THEN
   c.turn = (c.turn + 1) % fulls.length
   c.full[c.turn] = full(c.to, fulls[c.turn]!)
-  const gone = hid(c.to, SOON), here = Math.min(1, gone + Math.max(...c.full.filter((f) => f !== undefined)))
-  Object.assign(c, { hid: here, gone })
-  if (here < 0.02) {
-    // All of him is there; and is there something less than that, for a while? A few of them in a look.
-    const own = cost(c.to)
-    for (let n = 0; !home && n < 7; n++) {
-      const way = ways[c.next]
-      if (!way || cost(way) > own - 0.12) { c.next = 0; break }
-      c.next++
-      if (poor(way, STAYS, THEN, 0.02) < 0.02) return goes(way, c.hid)
+  // Hidden where it stands, and not only where it wants to go.
+  c.lost = s.ride.kind === 'wheel' && hides(s, firm, at(c.now, 0), by(0), 0.5) >= 0.5 ? c.lost + LOOKED : 0
+  if (c.lost >= LOST.from) return around(c, s, hid)
+  c.round = 0
+  const now = hid(c.to, NOW), comes = Math.max(now, hid(c.to, SOON)), here = Math.min(1, comes + Math.max(...c.full.filter((f) => f !== undefined))), own = here + Math.min(cost(c.to) * DEAR, LOST.dear), hurries = comes > 0.1
+  Object.assign(c, { hid: here, gone: now, comes })
+  // It has only just cut to there: not two cuts one after the other.
+  if (Math.abs(c.now.turn) > LOST.far && s.tick < c.until && now < 0.6) return again()
+  if ((home && here < LETS) || (!hurries && s.tick < c.holds && here < HOLDS_AT)) return again()
+  // And from such a place it goes only to one from which one sees him; the longer it has been there the less it asks for.
+  const lets = Math.abs(c.now.turn) > LOST.far && now < 0.6 ? Math.min(0.4, LOST.home + Math.max(0, s.tick - c.until) * LOST.tires) : own - (!hurries && s.tick < c.until ? MUCH_BETTER : BETTER)
+  // The cheapest first: what costs more than the best of them is worth nobody has to ask for.
+  for (let n = 0; n < (hurries ? LOOKS.hidden : LOOKS.rule); n++) {
+    const way = ways[c.next], dear = way ? cost(way) * DEAR : Infinity, bound = Math.min(c.best?.hid ?? Infinity, lets)
+    if (dear >= bound) {
+      const { best } = c
+      if (!best || best.hid >= lets) return again()
+      const to = cost(best.way) ? best.way : FREE
+      return void Object.assign(c, { to, hid: Math.max(0, best.hid - cost(best.way) * DEAR), next: 0, best: null, full: [], until: s.tick + STICKS, ...(Math.abs(c.now.turn) > LOST.far && Math.abs(to.turn - c.now.turn) > LOST.far && { now: { ...to }, v: { turn: 0, rise: 0, near: 0 } }) })
     }
-    return void (c.best = null)
+    c.next++
+    const first = !cost(way!), k = poor(way!, first ? HOME : THERE_THEN, hurries ? NONE : first ? PASSING : THEN, bound - dear)
+    if (k + dear < bound) c.best = { way: way!, hid: k + dear }
   }
-  if (!c.best) c.next = 0
-  // The least of them that is clear; and where none is, the one from which one sees most of him.
-  const hurries = gone > 0.1
-  for (let n = 0; n < (hurries ? LOOKS.hidden : LOOKS.rule) && c.next < ways.length; n++) {
-    const way = ways[c.next++]!, k = poor(way, SOON, hurries ? NONE : THEN, c.best ? Math.min(1, c.best.hid) : 1)
-    if (k < 0.02) return goes(way, 0)
-    if (!c.best || k + cost(way) * DEAR < c.best.hid) c.best = { way, hid: k + cost(way) * DEAR }
+}
+
+/** A few of AROUND in each look; the first from which one sees all of him, or else the best of them if it is much better than here. */
+function around(c: Clear, s: State, hid: (way: Clearing, times: readonly number[], enough?: number) => number): void {
+  for (let n = 0; n < LOST.looks && c.round < AROUND.length; n++, c.round++) {
+    const way = AROUND[c.round]!, k = hid(way, [0, 0.35], c.best ? c.best.hid : 1)
+    if (!c.best || k < c.best.hid) c.best = { way, hid: k }
+    if (k < 0.04) c.round = AROUND.length
   }
-  if (c.next < ways.length) return
-  if (c.best && c.best.hid < here + cost(c.to) * DEAR - 0.06) return goes(c.best.way, c.best.hid)
-  Object.assign(c, { next: 0, best: null })
+  if (c.round < AROUND.length) return
+  const { best } = c
+  Object.assign(c, { round: 0, best: null, next: 0, lost: -LOST.again })
+  if (best && best.hid < 0.45) Object.assign(c, { to: best.way, now: { ...best.way }, v: { turn: 0, rise: 0, near: 0 }, hid: best.hid, gone: best.hid, comes: best.hid, full: [], until: s.tick + LOST.stays, holds: s.tick + LOST.stays })
 }
 
 /** And it goes there: in a hurry if he is hidden, and at leisure if only something stands beside him, or it turned to and fro with each post of a fence. */
 export function goesClear(c: Clear, dt: number): void {
-  const hurries = c.gone > 0.05, hard = cost(c.to) < cost(c.now) - 0.02 ? BACK : hurries ? THERE : BESIDES.hard, slow = hurries ? 1 : BESIDES.slow
+  const hurries = c.gone > 0.05, comes = c.comes > 0.05, hard = hurries ? THERE : comes ? BEFORE : cost(c.to) < cost(c.now) - 0.02 ? BACK : BESIDES.hard, slow = hurries || comes ? 1 : BESIDES.slow
   for (const k of ['turn', 'rise', 'near'] as const) {
     const [to, v] = follows(c.now[k], c.v[k], c.to[k], hard, dt), most = FAST[k] * slow * dt, step = clamp(to - c.now[k], -most, most)
     c.now[k] += step

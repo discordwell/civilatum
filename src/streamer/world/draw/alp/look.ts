@@ -49,7 +49,6 @@ const ROWS: Readonly<Record<AlpStuff, Row>> = {
   // (These have looks of their own, grove/, high.ts and grown.ts: what stands here is only how they take the light where those do not paint.)
   spruce: ['bark', 1, 'grit', 1.2, 'along', 1, 0.8, [0.05, 9, 0.12, 0]],
   grown: ['veins', 1.6, 'fibre', 0.8, 'round', 1, 0.3, [0.4, 24, 0.22, 0.95]],
-  shade: ['soil', 1.3, 'grit', 1.4, 'round', 0, 0, [0, 8, 0, 0]],
   // (And these are the wood's, all of them painted in grove/stuffs.ts.)
   fungus: ['patina', 1.4, 'grit', 0.7, 'round', 0.3, 0.16, [0.5, 42, 0.14, 0.42]],
   gill: ['fibre', 1, 'fibre', 0.4, 'along', 0.6, 0.4, [0.05, 9, 0.5, 0.8]],
@@ -61,7 +60,7 @@ const ROWS: Readonly<Record<AlpStuff, Row>> = {
   tuft: ['fibre', 1, 'fibre', 0.4, 'along', 0.5, 0.3, [0.05, 9, 0.6, 1]],
   duff: ['straw', 0.8, 'fibre', 0.6, 'round', 1, 0.8, [0.03, 8, 0.3, 0.2]],
   lime: ['rock', 1.3, 'grit', 1, 'round', 0.3, 0.6, [0.03, 8, 0.12, 0]],
-  crust: ['patina', 0.8, 'grit', 0.7, 'round', 1, 0.9, [0.06, 10, 0.3, 0.14]],
+  crust: ['patina', 0.8, 'grit', 0.7, 'round', 0.8, 0.8, [0.05, 9, 0.34, 0.04]],
 }
 // (`grown` has a number far off the others and is in no table: it is painted before anybody asks for one.)
 const HERE = Object.values(ALP).filter((n) => n !== ALP.grown), FIRST = Math.min(...HERE), NAMES = Object.keys(ALP) as AlpStuff[], COUNT = Math.max(...HERE) - FIRST + 1
@@ -275,7 +274,8 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     bool fresh=k==A_CUT;
     vec3 air_=blots(q/39.+own*3.);
     float weight=(1.-dry_)*(fresh?.35:1.), rain=weight*smoothstep(.17,.95,t.a+.66*(air_.r-.5)+.2*sunny+.21*up_+.23*(id.y-.5)+.25*(f.a-.5)+(k==A_BEAM?.06:-.04));
-    vec3 dry=mix(vec3(.88,.945,1.02)*(.06+bright_),vec3(.52,.53,.545),.35), warm_=c*mix(vec3(.79,.82,.91),vec3(.94,.96,1.),max(dry_,fresh?.7:0.));
+    // (Silver, and a shade warm: the sky makes it blue by itself. Blue of its own it was navy in every shadow, and the boards of the mill were streaks of ink: an art director, 2027-01-01.)
+    vec3 dry=mix(vec3(.965,.95,.915)*(.06+bright_),vec3(.535,.525,.505),.35), warm_=c*mix(vec3(.79,.82,.91),vec3(.94,.96,1.),max(dry_,fresh?.7:0.));
     vec3 col=mix(warm_,dry,rain*.96)*(.8+.27*id.x+.24*(air_.g-.5));
     if(end_){
       // Cut across: rings round a heart that does not lie in the middle, rays, and checks from it outwards.
@@ -293,8 +293,8 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
         // Its lower end is as thick as a finger: one looks at cut wood there, dark and wet.
         col=mix(col,col*vec3(.6,.52,.46),butt_);
       }else{
-        col*=max(.115,1.+1.52*(t.b-.5)+1.45*fine);
-        open_*=mix(.4,1.,smoothstep(.12,.42,t.b));
+        col*=max(.3,1.+1.3*(t.b-.5)+1.25*fine);
+        open_*=mix(.52,1.,smoothstep(.12,.42,t.b));
       }
       if(many_){ float gap_=(1.-smoothstep(.015,.06+dot_*.7,seam_))*min(1.,.09/(.02+dot_*.7)); col=mix(col,vec3(.05,.036,.028),gap_*.9); open_*=1.-.7*gap_; }
       if(k==A_BOARD&&side_&&size.y>1.3&&size.y<6.&&size.x>4.){
@@ -344,19 +344,22 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   }else if(MAY_STONE&&k==A_LIME){
     // One sees the brush; and where a coat has come off an older one, which is yellower, and in the end the stone.
     vec4 b=alps(T_FIBRE,q.yx,qx.yx,qy.yx,2.6);
-    float lift=.62*t.b+.5*(mid.r-.5)+.42*(big.g-.5)+.16*fine, old_=smoothstep(.485,.505,lift), off_=smoothstep(.545,.565,lift), rim=(old_*(1.-old_)+off_*(1.-off_))*4.;
-    vec3 col=c*(.96+.3*(b.b-.5)+.24*fine+.2*(mid.g-.5));
-    col=mix(col,c*vec3(.93,.86,.72)*(.9+.3*fine+.2*(b.b-.5)),old_);
-    col=mix(col,c*vec3(.74,.7,.64)*mix(.66,1.36,t.b)*(1.+.9*fine),off_);
-    n=tilted(n,leans(b,T_FIBRE).yx*.4*(1.-off_)+leans(t,ta)*.7*off_,qx,qy,px,py);
-    open_*=mix(.6,1.,smoothstep(.1,.5,t.a))*(1.-.35*rim*near_);
+    float lift=.62*t.b+.5*(mid.r-.5)+.42*(big.g-.5)+.16*fine, old_=smoothstep(.48,.515,lift), off_=smoothstep(.545,.585,lift), rim=(old_*(1.-old_)+off_*(1.-off_))*4.;
+    // (The stone under it is a shade darker and no more: with the relief of a boulder in it each patch was a black blot in the half light, and the brush had combed the whole wall: an art director, 2027-01-01.)
+    vec3 col=c*(.97+.1*(b.b-.5)+.34*fine+.2*(mid.g-.5)+.22*(t.b-.5));
+    col=mix(col,c*vec3(.95,.9,.79)*(.96+.24*fine+.08*(b.b-.5)),old_);
+    col=mix(col,c*vec3(.87,.82,.74)*mix(.88,1.12,t.b)*(1.+.45*fine),off_);
+    n=tilted(n,leans(b,T_FIBRE).yx*.12*(1.-off_)+leans(t,ta)*mix(.26,.4,off_),qx,qy,px,py);
+    open_*=mix(.78,1.,smoothstep(.1,.5,t.a))*(1.-.22*rim*near_);
     c=col;
   }else if(MAY_STONE&&k==A_CRUST){
     vec4 l=alps(T_LICHEN,q*1.9+stretch,qx*1.9,qy*1.9,1.);
-    vec3 col=c*(.7+.56*t.b)*(1.+1.1*fine);
-    col=mix(col,col*vec3(.7,.58,.47),smoothstep(.52,.9,(1.-t.b)*.75+.5*(mid.r-.5)+.12));
-    col=mix(col,vec3(bright(col))*.55+vec3(.3,.29,.255),.62*smoothstep(.42,.74,l.b*.62+.45*(mid.g-.5)+.16));
-    open_*=mix(.5,1.,smoothstep(.2,.62,t.a));
+    // Dry, and pale; a little browner where hands have rubbed it with brine; and on it lies mould as grey as dust, in soft rounds that have grown into each other.
+    vec3 col=c*(.84+.3*t.b)*(1.+.6*fine);
+    col=mix(col,col*vec3(.84,.76,.66),smoothstep(.5,.95,(1.-t.b)*.75+.5*(mid.r-.5)+.1));
+    float mould_=smoothstep(.34,.72,l.b*.62+.5*(mid.g-.5)+.14+.06*up_);
+    col=mix(col,vec3(bright(col))*.5+vec3(.285,.29,.27),.66*mould_);
+    open_*=mix(.62,1.,smoothstep(.2,.62,t.a));
     c=col;
   }else if(stone_){
     vec3 col=c, who=id;
@@ -401,13 +404,16 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     if(k==A_FLAG) how.x*=.5+1.1*smoothstep(.4,.7,t.a);
     c=col;
   }else if(MAY_EARTH&&k==A_MOSS){
-    float tip_=clamp(t.b*1.05+.5*fine,0.,1.);
+    // From across the pasture it is one soft green: the dark between its cushions had been the net on the back of a snake (an art director, 2027-01-01).
+    float calm_=.8*smoothstep(14.,46.,far), tip_=mix(clamp(t.b*1.05+.5*fine,0.,1.),.5+.5*(mid.b-.5),calm_);
+    n=normalize(mix(n,N0,calm_*.8)+vec3(0.,.6*calm_,0.));
     vec3 dark=c*vec3(.34,.42,.3), light_=c*vec3(1.6,1.44,.96)+vec3(.06,.055,0.);
     vec3 col=mix(dark,light_,smoothstep(.14,.82,tip_+.35*(big.g-.5)));
     // Here it is thirsty, and there it has fruit: a red breath over the green.
     col=mix(col,vec3(bright(col))*vec3(1.4,1.14,.56),.4*smoothstep(.55,.75,big.r*.6+mid.b*.4));
     c=mix(col,col*vec3(1.22,.92,.7),.25*smoothstep(.62,.75,mid.g));
-    open_*=mix(.3,1.,smoothstep(.0,.55,t.a));
+    c=mix(c,(dark+light_)*.5,.55*calm_);
+    open_*=mix(mix(.3,1.,smoothstep(.0,.55,t.a)),.9,calm_);
   }else if(MAY_EARTH&&k==A_SOIL){
     float stone2=step(.8,t.b);
     vec3 col=c*mix(.6,1.32,clamp(t.b*1.2,0.,1.))*(1.+.8*fine);
