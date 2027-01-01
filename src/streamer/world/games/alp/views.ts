@@ -18,7 +18,7 @@ interface Made {
 }
 export const VIEWS: Readonly<Record<string, Made>> = {
   // It stays behind in the dark, and he goes out into the light under it.
-  yard: { him: [13.7, 22, 42.3], yaw: -1.57, view: { at: [11.6, 24.6, 27.4], aim: [14, 25, 37.1], wide: 0.8 } },
+  yard: { him: [13.7, 22, 42.3], yaw: -1.57, view: { at: [10.2, 23.5, 27.4], aim: [13.5, 24.7, 36.8], wide: 0.8 } },
   // The crow on one side of his hat, and he on the other.
   garden: { him: [162.7, 38.7, 106.3], yaw: 0.8, far: 9, view: { at: [149.6, 40.8, 103.8], aim: [159.6, 41.3, 104.3], wide: 0.71 } },
   // Between the legs of the cock he has come, who still crows.

@@ -1,17 +1,20 @@
 import { expect, it } from 'vitest'
-import { bellsOf, TWELVE } from '../../alp/bells'
+import { bellsOf, middleOf, TWELVE } from '../../alp/bells'
 import { alpHats } from '../../alp/hats/index'
 import { brought, liftsOf } from '../../isle/lift'
 import { metresTo, wayTo } from '../../isle/route'
 import { steer } from '../../isle/steer'
 import { buildNow } from '../../land/build'
+import { lens } from '../../land/lens'
 import { create, step } from '../../ride'
+import { eyeOf } from '../../ride/eye'
 import { SEA } from '../../ride/tuning'
 import { waterAt } from '../../ride/water'
 import { heightAt } from '../../solid/land'
 import type { Eye, Input, State, V3, Wheel, World } from '../../types'
 import { game, type Rules } from '.'
 import { hands, stand } from './hands'
+import { VIEWS } from './views'
 
 const w: World = buildNow(game.map)
 function begins(kept?: unknown): { s: State; r: Rules; goes(keys: Input | 'hands', until: () => boolean, most: number): number } {
@@ -57,6 +60,38 @@ it('a bell rings once for whoever stays under it, and lets him go again', () => 
   goes({}, () => false, 60 * 6)
   expect(s.moments.filter((m) => m.kind === 'bell' && m.what === b.id)).toHaveLength(1)
   expect(s.held ?? null).toBeNull()
+})
+
+// It had gone round to the two of them only when it rang, a quarter of a turn in the moment in which the bell swung (an art director, 2027-01-01).
+it('from before a bell rings until he has laughed the lens does not move', () => {
+  const s = create(w, { seed: 1, ride: 'wheel', at: w.spots['rocks.cairn']! }), r = (s.game = game.begin(s, w, 0, { bells: TWELVE.filter((id) => id !== 'cairn' && id !== 'yard'), home: ['snail', 'frog', 'dormouse', 'hedgehog', 'marmot'] })) as Rules, seen: { tick: number; eye: Eye }[] = []
+  for (let rang = 0; s.tick < 60 * 60 && !(rang && s.tick > rang + 80); ) {
+    const keys = game.input!(r, s, w, game.bot(r, s, w))
+    step(w, s, keys)
+    game.step(r, s, w, keys)
+    if (s.tick % 4 === 0) seen.push({ tick: s.tick, eye: eyeOf(w, s, 16 / 9, false, (own) => game.eye!(r, s, w, own, 16 / 9)) })
+    // Films copy the state (film/): nothing in it may be more than numbers and words.
+    if (r.comes) expect(structuredClone(r.comes)).toEqual(r.comes)
+    rang ||= r.struck?.tick ?? 0
+  }
+  const held = seen.filter((a) => a.tick > r.struck!.tick - 24 && a.tick < r.struck!.tick + 72)
+  expect(held.length).toBeGreaterThan(20)
+  for (const { eye } of held) for (const k of [0, 1, 2] as const) {
+    expect(eye.at[k]).toBeCloseTo(held[0]!.eye.at[k], 1)
+    expect(eye.aim[k]).toBeCloseTo(held[0]!.eye.aim[k], 1)
+  }
+})
+
+it('he and the bell are in the picture that was made for it', () => {
+  const { s } = begins()
+  for (const [id, { him, view }] of Object.entries(VIEWS)) {
+    const shot = lens({ ...view, up: [0, 1, 0] }, 1600, 900), b = bellsOf(w).find((a) => a.bell.id === id)!.bell
+    for (const p of [shot.see([him[0], him[1] + 2.6, him[2]]), shot.see(middleOf(s, b))]) {
+      expect(p, id).not.toBeNull()
+      expect(Math.abs(p!.x / 800 - 1), id).toBeLessThan(0.85)
+      expect(Math.abs(p!.y / 450 - 1), id).toBeLessThan(0.85)
+    }
+  }
 })
 
 // Each place hangs its own, and one had hung just out of his reach (2026-12-31).
