@@ -254,7 +254,7 @@ out vec4 color;
 const vec4 FEEL[${feel.length}]=vec4[${feel.length}](${feel.join()});
 ${MAY}
 ${COMMON}
-#if !OF
+#if !OF || defined(WAY)
 uniform float glass; // where a pixel has one sample (steady.ts), of what fades before him or before the lens: 1 only what is whole, 2 only what is not, which is laid over the picture at the end; 0: points of it are left out;
 // 3: what stands round the free place before him, for a picture of its own (rims.ts); 4: his floor alone, in the free place too
 float there_=1.; // how much of it is there

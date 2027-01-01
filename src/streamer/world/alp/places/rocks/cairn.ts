@@ -1,10 +1,11 @@
-import { add, along, box, sub, tube, turned, type Frame, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, along, box, sub, tube, turned, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { clamp } from '../../../land/noise'
 import { say } from '../../../ride/moments'
 import { wrap } from '../../../ride/tuning'
 import type { Body, Many, Prop, Site, State } from '../../../types'
 import { bell } from '../../bells'
 import { ALP } from '../../stuff'
+import { thing } from '../yard/lay'
 import { lumps, stone, type Stone } from './skin'
 
 // Nine stones, one on the other, each put there by somebody who had come up. They lie round in a spiral, each a sixth of a turn further than the one below, and as each leans a little one can ride up on them: from stone to stone, and each gives under him.
@@ -81,15 +82,17 @@ export function cairn(site: Site): void {
   // Two forked sticks of larch, wedged between the last stones, and in the forks the yoke of the bell.
   // From the north-east, from where one sees it ring (games/alp/views.ts), the bell hangs between them and neither stands before it.
   const last = SLABS[8]!, out: V3 = [Math.cos(last.a), 0, Math.sin(last.a)], side: V3 = [-out[2], 0, out[0]], size = 2.2, o: V3 = [CAIRN.x - out[0] * 0.35, last.high + 5.1, CAIRN.z - out[2] * 0.35], bark: RGB = [0.42, 0.36, 0.3]
-  site.draw((s) => {
-    for (const k of [-1, 1]) {
-      const head = add(add(o, out, k * 0.7 * size), [0, 1, 0], 0.03 * size), foot = footOf(add(o, out, k * (k > 0 ? 1.75 : 2)), out)
+  // Each is a thing of its own, or of one that stands before him only the lower half had gone, and the upper one hung in the air (the lead, 2027-01-01).
+  for (const k of [-1, 1]) {
+    const stick = (s: Sink): void => {
+      const head: V3 = [out[0] * k * 0.7 * size, 0.03 * size, out[2] * k * 0.7 * size], foot = add(footOf(add(o, out, k * (k > 0 ? 1.75 : 2)), out), o, -1)
       const line = Array.from({ length: 11 }, (_, i): V3 => { const u = i / 10; return add(add(add(foot, sub(head, foot), u), out, 0.13 * Math.sin(i * 1.3 + k)), side, 0.12 * Math.cos(i * 1.7 + k * 2) * Math.sin(u * 3.1)) })
       tube(s, along(line, (u) => 0.27 * (1 - 0.35 * u) * (1 + 0.14 * Math.sin(u * 21 + k))), { c: bark, stuff: ALP.bark, segs: 10, wave: (a, i) => 0.1 * Math.sin(a * 2 + i) + 0.06 * Math.sin(a * 5 - i) })
       for (const q of [-1, 1]) tube(s, along([add(head, [0, 1, 0], -0.35), add(add(head, side, q * 0.3), [0, 1, 0], 0.08), add(add(head, side, q * 0.36), [0, 1, 0], 0.65)], (u) => 0.16 - 0.08 * u), { c: bark, stuff: ALP.bark, segs: 7 })
       for (const i of [3, 6]) tube(s, along([line[i]!, add(line[i]!, [Math.sin(i + k), 0.5, Math.cos(i * 2 + k)], 0.5)], (u) => 0.08 - 0.05 * u), { c: bark, stuff: ALP.bark, segs: 6 })
     }
-  }, { seen: 500 })
+    thing(site, `cairn.stick.${k}`, o, 0, { draw: stick, solid: stick, floor: 'wood', seen: 500 })
+  }
   bell(site, { id: 'cairn', at: o, note: 10, yaw: Math.atan2(-out[2], out[0]) })
 }
 /** Where a stick stands that comes down about there: on whatever stone lies under it, or under the next point farther out, and wedged into that. The uppermost ends before the axis of them all: one of the two had stood on air (2027-01-01). */

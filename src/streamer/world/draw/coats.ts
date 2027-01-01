@@ -13,6 +13,35 @@ vec3 along_;      // the way a hair runs here, in the world; nothing where there
 float combed_=0.; // how much light runs over it
 vec2 fwidth_=vec2(0.);
 float thin_=0.;   // how much of the sun comes through from behind
+// Fine and coarse fibres are sampled in the same direction. Blending two fixed angles keeps the roots
+// still as the comb turns around a cowlick. Rotating the UVs continuously makes rings there.
+uniform sampler2D bristles;
+vec3 fibresAt(vec2 p,vec2 along,float px){
+  float angle=atan(along.y,along.x+1e-6)*3.8197186, i=floor(angle);
+  float t=smoothstep(.05,.95,angle-i);
+  float lod=clamp(log2(max(105.*px,1.)),0.,8.);
+  vec3 pile=vec3(0.);
+  for(int k=0;k<2;k++){
+    float a=(i+float(k))*.2617994;
+    vec2 d=vec2(cos(a),sin(a));
+    vec2 uv=vec2(dot(p,vec2(-d.y,d.x)),dot(p,d));
+    vec2 offset=vec2(.29,.51)*mod(i+float(k),24.);
+    vec2 fine_=textureLod(bristles,uv*vec2(.32,.59)+offset,lod).rg;
+    vec2 coarse=textureLod(bristles,uv*vec2(.077,.132)+offset,max(lod-2.06,0.)).rg;
+    pile+=vec3(fine_.x,coarse.x,mix(fine_.y,coarse.y,.58))*(k==0?1.-t:t);
+  }
+  return pile-vec3(.38,.38,.44);
+}
+// In the folds two projections meet. Give each only the part of the light its side sees.
+vec3 brushedHide(vec3 p,vec3 normal_,vec3 comb_,float px){
+  vec3 a=abs(normal_), w=comb_-normal_*dot(normal_,comb_);
+  a*=a; a*=a; a*=a;
+  vec3 sum=vec3(0.);
+  if(a.x>.004) sum+=a.x*fibresAt(p.zy,w.zy,px);
+  if(a.y>.004) sum+=a.y*fibresAt(p.xz,w.xz,px);
+  if(a.z>.004) sum+=a.z*fibresAt(p.xy,w.xy,px);
+  return sum/max(a.x+a.y+a.z,.001);
+}
 /** Hairs on a skin that lie along w: the wool, drawn out that way. So that nothing is torn where the way turns there are twenty-four ways, and each hair lies between two of them. k: how fine. About 0, from -1 to 1. */
 float strand(vec3 q, vec3 m, vec3 w, float k, float px){
   vec3 a=abs(m);
@@ -69,7 +98,9 @@ export const COMBS = `
 #if AS_ALP
   if(K>=Hide){
     along_=slope(dFdx(W.y),dFdy(W.y));
-    if(marks_.y>8.){
+    if(marks_.y>8.&&K==Hide&&marks_.w<-.5){
+      along_=napWay_-n*dot(napWay_,n);
+    }else if(marks_.y>8.){
       vec3 w_=W-M*dot(W,M);
       float a_=dot(dQx,dQx), b_=dot(dQx,dQy), d_=dot(dQy,dQy), k_=a_*d_-b_*b_, u_=dot(w_,dQx), v_=dot(w_,dQy);
       along_=abs(k_)<1e-20?vec3(0.):(dFdx(P)*(u_*d_-v_*b_)+dFdy(P)*(v_*a_-u_*b_))/k_;
@@ -89,7 +120,48 @@ export const COAT_STUFFS = `
     bool furry=K==Coat, leaf=marks_.y<8.;
     float lies=tuft.r-.5+.6*(tuft.b-.5);
     soft=furry?.7:.45; napped=furry?1.:.5; tight=9.;
-    if(leaf){
+    if(worn<-.5){
+      // The skin is the dense undercoat. Only the longer hairs break its outline. Their points are
+      // actual geometry so coverage never has to stipple a fading ribbon over a white blaze.
+      // Hide goes from -1 (dry) to -2 (wet), with finer hair at -.75 on his lids.
+      // On Coat, -3 is forelock, -4 lashes.
+      float wet=furry?0.:sat(-1.-worn), up=leaf?W.y:0.;
+      bool lid_=worn>-.9;
+      // In diffuse light the fine hairs borrow colour from one another. Keep the broad
+      // changes of direction that describe the whorl even on the side facing away from the sun.
+      float detail_=marks_.z<6.?mix(.69,1.,smoothstep(-.24,.42,dot(n,key))):1.;
+      float tone, split, grain;
+      if(leaf){
+        float own=W.z;
+        tone=mix(.55,floor(own*5.)*.25,furry?.86:.58*detail_)+.15*up;
+        split=own-.5;
+        grain=(own-.5)*.36;
+        n=normalize(n+cross(n,along_)*(.24*split+.08*W.x));
+        thin_=mix(.28,.82,up);
+      }else{
+        vec3 pile=brushedHide(Q,normalize(M),W,px);
+        grain=(1.85*pile.x+.85*pile.y)*detail_+.62*pile.z;
+        vec3 comb_=W/max(length(W),.001);
+        tone=sat(.43+grain+(.23+.15*smoothstep(.015,.08,px))*comb_.y-.14*comb_.x);
+        split=pile.x+.45*pile.y;
+        n=normalize(n+cross(n,along_)*(.89*pile.x+.47*pile.y+.24*pile.z)*detail_);
+        thin_=.25;
+      }
+      // The fine hairs need dark roots to read against the light on the round of the upper lid.
+      if(lid_) tone=leaf?.07+.72*floor(W.z*5.)*.25+.19*up:sat(.29+1.32*grain);
+      vec3 red=lin(mix(vec3(94.,42.,24.),vec3(181.,98.,58.),tone)/255.);
+      float edge_=.085+.16*smoothstep(.02,.15,px);
+      float white=1.-smoothstep(-edge_,edge_,patch_+(.51-.22*wet)*split+.05*grain);
+      c=mix(red,lb_*(.84+clamp(grain*.95,-.45,.58)),white);
+      if(furry) c=worn<-3.5?la_*.52:red*(.49+.49*up);
+      c*=(1.+.2*lies)*(1.-wet*.22);
+      // The edge of the leather keeps the sun off the roots.
+      float pressed=1.-smoothstep(.025,.52,marks_.z-4.);
+      open*=1.-.55*pressed;
+      c*=1.-.42*pressed;
+      tight=60.; shine=.24*wet; mirror_=.13*wet;
+      combed_=(worn<-3.5?.04:lid_?.16:.46+.3*wet)*(.91+grain*.68)*(1.-.82*pressed);
+    }else if(leaf){
       float h=hash(vec2(floor(W.z*977.),3.)), many=furry?11.:8., s=(W.x+.09*sin(W.x*7.+h*40.)+.05*sin(W.x*17.+h*90.))*many+h*41., one=floor(s), f=fract(s)-.5, g=hash(vec2(one,floor(h*313.)));
       float seen=1.-smoothstep(.3,.9,px*many/max(marks_.y,.001)), up=W.y;
       // It is a wisp of so many hairs, each as thin at its end as a hair is, none as long as the next, and between them one sees what lies below.
@@ -208,6 +280,10 @@ export const COMBED = `
 #if AS_ALP
   if(K>=Hide){
     float lit_=.2+.8*sun;
+    if(K==Hide&&worn<-.5&&marks_.z<6.){
+      float cool=(1.-sun*smoothstep(-.2,.42,l))*sat(.64+.5*n.y)*r.a;
+      lit+=shade*cool*(c*.24+vec3(.018,.015,.014));
+    }
     // Against the light a coat has a seam of fire all round whoever wears it: asked is the sun on his other side, a hand off his skin, or the seam is thinner than a point. Since the sun stands low in the east the ox had been a brown board (the lead, 2027-01-01).
     float seam_=his<.5&&(K==Hide||K==Coat)?sunbeam(P+n*(K==Hide?.8:.3)+key*(K==Hide?2.2:.9),key):0.;
     if(combed_>0.&&dot(along_,along_)>.5){

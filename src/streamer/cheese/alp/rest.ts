@@ -52,7 +52,7 @@ function soon<T extends { load(...of: never[]): Generator<unknown, void, void>; 
 }
 export function peaks(gl: GL, small?: boolean): Peaks.Peaks {
   const it = soon(() => painted?.peaks(gl, small))
-  return { load: it.load, dispose: it.dispose, get around() { return it.now()?.around ?? null }, get sunlit() { return it.now()?.sunlit ?? null } }
+  return { load: it.load, dispose: it.dispose, get around() { return it.now()?.around ?? null }, get sunlit() { return it.now()?.sunlit ?? null }, get grown() { return it.now()?.grown ?? null }, get crowns() { return it.now()?.crowns ?? null } }
 }
 export function sea(gl: GL): ReturnType<typeof Sea.sea> {
   const it = soon(() => painted?.sea(gl))
@@ -84,6 +84,7 @@ export function spray(gl: GL): ReturnType<typeof Spray.spray> {
 }
 export const throwsOn: typeof Thrown.throwsOn = (...how) => thrown?.throwsOn(...how)
 export const shaking: typeof Thrown.shaking = (s) => thrown?.shaking(s) ?? null
+export const warmOf: typeof Thrown.warmOf = (s) => thrown?.warmOf(s) ?? 0
 /** Where the flowers stand: worked out as the meadow is laid, and that is one of those who wait. */
 export const fields: typeof Fields.fields = function* (...of) {
   while (!painted) yield

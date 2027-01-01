@@ -24,6 +24,16 @@ float bows(vec2 at, float y, vec3 head){
   return mix(1.,.3,max(max(sight(at+head.xz).z,sight(at+head.xz*.4).z),max(behind(foot_+head),behind(foot_+head*.7))));
 }`
 
+/** For whoever has a surface in its surface: veins, furrows, creases. Only in a fragment. */
+export const PRESSED = `
+/** What is pressed up by \`h\` metres at each point, as the light sees it: from how that goes from one point of the picture to the next. */
+vec3 pressed(vec3 n, vec3 P, float h){
+  vec3 dx=dFdx(P), dy=dFdy(P), a=cross(dy,n), b=cross(n,dx);
+  float det=dot(dx,a);
+  n=abs(det)*n-sign(det)*(dFdx(h)*a+dFdy(h)*b);
+  return n/max(length(n),1e-9);
+}`
+
 export const BLOOM_VERTEX = `
 layout(location=0) in vec4 pos;   // from the axis of its stalk, and how far up that is; 2: on the head
 layout(location=1) in vec4 norm;  // which way it faces, what it is made of, and behind the point how high a branch lifts it (leafage.ts, CORNER)
@@ -56,9 +66,12 @@ void main(){
   if(whose.x>.5&&whose.x<1.5) tall*=clamp(g.x/7.2,.55,1.3);
   float full=tall;
   if(room(at,y)<min(least_,1.2)) { none(); return; }
-  size*=mix(1.,whose.x>1.5?.8:.24,seen.z);
+  // (An ear goes altogether, here and before the lens: what was left of it lay on the floor under him as small leaves.)
+  bool ear_=whose.x>.5&&whose.x<1.5;
+  size*=ear_?1.-smoothstep(.1,.7,seen.z):mix(1.,whose.x>1.5?.8:.24,seen.z);
   // None of them stands right before the lens, for from a metre a daisy is as large as he is; and the nearer one is to it the lower it is, so that in the picture none reaches over the middle of his wheel: what is large and soft there stands in a lower corner. An ear is no beauty from so near, and goes.
-  size*=whose.x<.5?mix(.12,1.,smoothstep(2.2,9.,d)):whose.x<1.5?mix(.12,1.,smoothstep(3.,5.5+.5*tall,d)):smoothstep(.9,2.8,d);
+  size*=whose.x<.5?mix(.12,1.,smoothstep(2.2,9.,d)):ear_?smoothstep(3.,5.5+.5*tall,d):smoothstep(.9,2.8,d);
+  if(ear_&&size<.04) { none(); return; }
   if(whose.x<.5&&heart.w>.5) tall=mix(min(tall,max(1.5,eye.y-y+(mix(foot.y,heart.y,.35)-eye.y)*d/max(length(heart.xz-eye.xz),1.))),tall,smoothstep(5.,13.,d));
   tall*=(whose.x>1.5?1.:size)*opened;
   // But it floats on the turf there, and does not go down into it: blades had come through its petals.
@@ -137,13 +150,7 @@ flat in float own_;
 out vec4 color;
 ${COMMON}
 ${LEAFLIGHT}
-/** What is pressed up by \`h\` metres at each point, as the light sees it: from how that goes from one point of the picture to the next. */
-vec3 pressed(vec3 n, vec3 P, float h){
-  vec3 dx=dFdx(P), dy=dFdy(P), a=cross(dy,n), b=cross(n,dx);
-  float det=dot(dx,a);
-  n=abs(det)*n-sign(det)*(dFdx(h)*a+dFdy(h)*b);
-  return n/max(length(n),1e-9);
-}
+${PRESSED}
 /** A crease: sharp along the top, and soft between two of them. */
 float creased(vec2 p){ return 1.-abs(textureLod(marks,vec3(p,${BLOTS}.),0.).b-.5)*2.6; }
 void main(){
@@ -242,6 +249,11 @@ void main(){
     // Hairs and spikelets: against the sun they burn, whatever way they lie.
     float s=max(dot(way,key),0.);
     lit+=l*glow*Q_s.w*(.16+1.5*s*s*s*s*s*s);
+  }
+  // White stays white by day: in the low sun a field of daisies had been custard. Of the colour of the light it keeps a third, and nearly all of it while the sun comes up or goes down (the lead, 2027-01-01).
+  if(petal_){
+    float white_=smoothstep(.6,.82,min(l.r,min(l.g,l.b))/max(max(l.r,max(l.g,l.b)),.001));
+    lit=mix(lit,bright(lit)*mix(vec3(1.02,1.,.95),glow/max(bright(glow),.001),mix(.85,.3,smoothstep(.56,.74,glow.b/max(glow.r,.001)))),.85*white_);
   }
   // When the sun has gone all the light is blue, and a blue flower threw back every bit of it: a field of them shone as if each had a lamp in it. It is as dark as the grass it stands in, and greyer.
   float dusk_=(1.-smoothstep(.35,1.1,bright(glow)))*smoothstep(.1,.5,1.-l.g/max(l.b,1e-3));

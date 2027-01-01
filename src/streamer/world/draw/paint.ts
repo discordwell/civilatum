@@ -1,7 +1,7 @@
 // Puts the world on a canvas: the shadows, the world from above, everything that stands and moves with him in the middle of it, and the passes that make a
 // picture of the light.
 import { add, dot, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
-import { REST } from './alp/families'
+import { FAMILIES, REST, WOODS } from './alp/families'
 import { worn } from './alp/worn'
 import { conesOf } from './cones'
 import { herdsOf } from './crowd'
@@ -381,6 +381,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     if (p.at('clouded_')) k.alp().laps(p)
     if (p.at('bounced')) k.bounce.bind(p)
+    if (p.at('bristles')) {
+      bindTexture(gl, SLOTS.bristles, k.skin.bristles())
+      p.int('bristles', SLOTS.bristles)
+    }
     if (p.at('above')) {
       bindTexture(gl, 12, k.above.picture)
       p.int('above', 12)
@@ -609,17 +613,21 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
 
   /** What stands nearer than things begin in a part of the picture (strip.ts), with the program of the rest, which alone may leave points out. `glass`: what of it (surface.ts). */
   function before(k: Kit, set: Programs, view: View, much: Much, { vp, see, upto, tell, starts }: Layer, glass: number): void {
-    const { copy } = set, dress = dressed(k)
-    copy.use()
-    dress(copy)
-    // What stands there once asks nothing of this one, but the card will not have the picture itself lie there, as the water has left it.
-    bindTexture(gl, 9, k.map!.copies.frames())
-    copy.int('frames', 9)
-    tell(copy)
-    gl.uniform1f(copy.at('glass'), glass)
-    standing('what stands before him', k, { ...set, still: copy, families: null }, vp, view.at, much, true, dress, undefined, see, { goes, ground: 'without', zone: { ahead: view.ahead, upto, nearer: true }, starts })
-    copy.use()
-    gl.uniform1f(copy.at('glass'), 0)
+    const { copy, wooden } = set, dress = dressed(k), both = wooden ? [copy, wooden] : [copy]
+    for (const p of both) {
+      p.use()
+      dress(p)
+      // What stands there once asks nothing of this one, but the card will not have the picture itself lie there, as the water has left it.
+      bindTexture(gl, 9, k.map!.copies.frames())
+      p.int('frames', 9)
+      tell(p)
+      gl.uniform1f(p.at('glass'), glass)
+    }
+    standing('what stands before him', k, { ...set, still: copy, families: wooden && FAMILIES.map((_, i) => (i === WOODS ? wooden : copy)) }, vp, view.at, much, true, dress, undefined, see, { goes, ground: 'without', zone: { ahead: view.ahead, upto, nearer: true }, starts })
+    for (const p of both) {
+      p.use()
+      gl.uniform1f(p.at('glass'), 0)
+    }
   }
   /** What was left out before him comes back round the free place (rims.ts). Gives the part of the picture in which there was any. */
   const rims = (k: Kit, set: Programs, view: View, screen: Kit['screen'], much: Much): Part | null => (out('moves') ? k.rims.draw(view, screen, (layer) => before(k, set, view, much, layer, 3)) : null)

@@ -22,6 +22,8 @@ export interface Lids<B extends string, P extends string> {
   pupil: 0 | 1 | 2
   /** How long its lashes are, in parts of its radius. */
   lashes?: number
+  /** The same close coat as on its cheeks, right up to the wet rim. */
+  nap?: Pick<Skin<B, P>, 'hair' | 'lies' | 'table' | 'worn'>
   /** The hair on its lids: which way it lies, how long, half as wide, and how many tufts to a lid. */
   hair?: { way(p: V3): V3; long: number; wide: number; many: number }
 }
@@ -41,10 +43,21 @@ export function eyeOf<B extends string, P extends string>(e: Eye, up: V3, l: Lid
   }
   const { r, high, low } = e, under = l.under ?? l.head
   const lashes = l.lashes ? [{
-    stuff: 'coat' as const, paint: l.edge, bone: l.lid, near: 1 as const,
-    leaves: Array.from({ length: 24 }, (_, i) => {
-      const t = 0.1 + 0.8 * (i / 23), p = rim(high, r * 1.1)(t), n = unit(sub(p, e.at)), a = add(n, axis, (t - 0.5) * 1.2 + 0.12 * Math.sin(i * 5)), long = r * l.lashes! * (0.75 + 0.25 * Math.sin(i * 7.3)) * (0.7 + 0.3 * Math.sin(t * Math.PI))
-      return { path: (u: number) => add(add(p, a, long * u), up, long * (-0.35 * u + 0.6 * u * u)), out: up, wide: r * 0.045, leaf: [1, 0.9, 0.6, 0], round: 0.9 }
+    stuff: 'coat' as const, paint: l.edge, bone: l.lid, near: 1 as const, worn: -4,
+    leaves: Array.from({ length: 22 }, (_, i) => {
+      const jitter = Math.sin(i * 6.9) * 0.009 + Math.sin(i * 1.87) * 0.006
+      const t = 0.1 + 0.8 * (i / 21) + jitter, p = rim(high, r * 1.09)(t), n = unit(sub(p, e.at))
+      const fan = (t - 0.5) * 0.91 + 0.11 * Math.sin(i * 4.2)
+      const long = r * l.lashes! * (0.86 + 0.14 * Math.cos(i * 2.1)) * (0.52 + 0.48 * Math.sin(t * Math.PI))
+      // Seen from the side, a curl straight up is hidden in the lid. Sweep the ends towards the ear too.
+      const bend = 0.55 + 0.16 * Math.cos(i * 2.31)
+      return {
+        path: (u: number) => {
+          const q = add(p, n, long * u * (1 - 0.37 * u))
+          return add(add(q, up, long * u * (bend * u - 0.24)), axis, long * u * (fan - 0.24 * u))
+        },
+        out: up, wide: r * 0.027, leaf: [1, 0.86, 0.62, 0.34, 0], round: 0.48,
+      }
     }),
   }] : []
   // Its lids are of the same hair as the rest of its face, or there are two smooth balls in it as soon as they are shut.
@@ -58,8 +71,14 @@ export function eyeOf<B extends string, P extends string>(e: Eye, up: V3, l: Lid
   return [
     ...tufts(l.lid, high + 0.14, 1.9, 1.08, 1), ...tufts(under, low + 0.12, 1.5, 1.03, -1),
     { stuff: 'eyeball', paint: [l.iris, l.white], bone: l.head, worn: l.pupil, bead: { at: e.at, r, out } },
-    { stuff: l.stuff, paint: l.skin, bone: l.lid, up: axis, lies: hair?.way, lathe: { at: e.at, axis, rows: ball(r * 1.08), sides: 20, arc: arc(high, 2.9) } },
-    { stuff: l.stuff, paint: l.skin, bone: under, up: axis, lies: hair?.way, lathe: { at: e.at, axis, rows: ball(r * 1.03), sides: 16, arc: arc(-2.8, -low) } },
+    {
+      stuff: l.stuff, paint: l.skin, bone: l.lid, up: axis, lies: hair?.way, ...l.nap,
+      lathe: { at: e.at, axis, rows: ball(r * 1.08), sides: 20, arc: arc(high, 2.9) },
+    },
+    {
+      stuff: l.stuff, paint: l.skin, bone: under, up: axis, lies: hair?.way, ...l.nap,
+      lathe: { at: e.at, axis, rows: ball(r * 1.03), sides: 16, arc: arc(-2.8, -low) },
+    },
     { stuff: 'flesh', paint: l.edge, bone: l.lid, worn: 0.6, band: () => 7, line: { path: rim(high, r * 1.055), r: r * 0.036, steps: 24, sides: 6 } },
     { stuff: 'flesh', paint: l.edge, bone: under, worn: 1, band: () => 7, line: { path: rim(-low, r * 1.02), r: r * 0.034, steps: 24, sides: 6 } },
     ...lashes,

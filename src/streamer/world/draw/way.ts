@@ -37,7 +37,7 @@ export const whoseIs = (p: Pick<Prop, 'id' | 'solid' | 'lures'>): Whose => (p.lu
 export function hides(m: V3, x: V3, y: V3, z: V3, him: V3, shot: Shot, whose: Whose, was = false): boolean {
   if (Math.max(len(x), len(y), len(z)) > (shot.still ? HOUSE * STILL : whose === 'all' || whose === 'lure' ? HOUSE : LARGE)) return false
   // The eye stands in it: there is nothing else to see then, wherever its middle is.
-  if (whose !== 'lure' && within(sub(shot.at, m), [x, y, z], was ? 2 * IN : IN) && (whose !== 'tree' || dot(sub(shot.at, m), y) > LEAVES * dot(y, y) * (was ? 1.2 : 1))) return true
+  if (within(sub(shot.at, m), [x, y, z], whose === 'lure' ? 0 : was ? 2 * IN : IN) && (whose !== 'tree' || dot(sub(shot.at, m), y) > LEAVES * dot(y, y) * (was ? 1.2 : 1))) return true
   const a = sub(him, shot.at), l = len(a) || 0.01, way = mul(a, 1 / l), q = sub(m, shot.at), t = dot(q, way), axes = [x, y, z]
   // Its middle is beside the lens already, and its side before him: whoever overtakes both (a filing cabinet on wheels, 2026-12-31).
   if (t < 0.3) return whose !== 'lure' && HIS.some((up) => crosses(shot.at, add(him, [0, 1, 0], up), m, [x, y, z]))
