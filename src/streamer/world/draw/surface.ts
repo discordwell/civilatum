@@ -251,8 +251,6 @@ out vec4 color;
 const vec4 FEEL[${feel.length}]=vec4[${feel.length}](${feel.join()});
 ${MAY}
 ${COMMON}
-#if AS_ALP
-// The alp's own way through, for each of its programs with what that one needs and no more (alp/kin.ts).
 #if !OF
 uniform float glass; // where a pixel has one sample (steady.ts), of what fades before him or before the lens: 1 only what is whole, 2 only what is not, which is laid over the picture at the end; 0: points of it are left out
 float paned(float cover){
@@ -261,6 +259,8 @@ float paned(float cover){
   return cover;
 }
 #endif
+#if AS_ALP
+// The alp's own way through, for each of its programs with what that one needs and no more (alp/kin.ts).
 #if OF<5 && !defined(HERO)
 ${MATTER}
 #ifdef LIVE
