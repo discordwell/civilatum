@@ -24,7 +24,8 @@ it('each hat of the alp stands on something and ends about where the next one is
     s.clear()
     hat.draw(s, 0, {})
     const all = fleshed(s, 1), { low } = reach(all, 9), { high } = reach(all, 0.35)
-    expect(low, `${hat.id}: its foot`).toBeGreaterThan(-0.06)
+    // Petals may hang down over whatever it sits on.
+    expect(low, `${hat.id}: its foot`).toBeGreaterThan(-0.14)
     expect(low, `${hat.id}: its foot`).toBeLessThan(0.06)
     // A stalk or a leaf may look out over it, and goes into the next one.
     expect(high, `${hat.id}: its top`).toBeGreaterThan(hat.tall - 0.07)

@@ -1,7 +1,7 @@
 // What the hats of the alp are of (alp/hats/), as branches of the program for everybody from the workshop (toys.ts), as the island's are (stuffs.ts): what has grown, been laid, been forged or been lost. Only the alp's own program has them, the island's does not get longer by a word.
 // Here colours run into one another: the second paint lies where `patch` goes from 1 down to 0, the third where `band` does. `seam` is metres to a vein, a groove, a crack. And `worn` is:
 //
-//   petal    how thick, 0 a breath to 1; 2 the bellflower's         greens   the same: 0 a leaf, 1 a stalk or a pea
+//   petal    how thick, 0 a breath to 1; 2 the bellflower's, -1 a flamed tulip's   greens   the same: 0 a leaf, 1 a stalk or a pea
 //   nut      how polished, 0 to 1; -1 a cup, -2 a walnut    mushroom 0 its skin, 1 crumbs of what it grew in, -1 gills
 //   berry    how ripe: under 0 it has no pips      silver   how black it has gone, 0 to 1; its dimples where `band` is under 1
 //   brass    how black, 0 to 1                     cork     how burnt, 0 to 1
@@ -52,13 +52,21 @@ export const FINERY = `
       passes=.79+.18*mouth-.2*neck;
       passed=c*vec3(1.15,.99,1.37)*(.88+.25*mouth-.2*rib);
     }else if(K==Petal){
+      if(worn<0.){
+        // A flamed tulip: ivory, and up the middle of each petal a crimson flame that runs out in feathers to its edge. seam is how far from that middle.
+        float u=seam/(.1+.3*smoothstep(0.,.55,W.y)), v=W.y;
+        float feather=lumps_(vec2(seam*34.+5.*lumps_(vec2(v*3.,seam*9.)),v*2.6-seam*5.)+float(third>.5)*3.), fine_=lumps_(vec2(seam*90.,v*3.4-seam*9.)+7.);
+        float flame=smoothstep(.34,.62,(1.05-u)*.62+.55*(feather-.42)+.22*(fine_-.5)+.18*smoothstep(.75,.2,v));
+        c=mix(lin(B)*(.9+.14*tuft.r),lin(A)*(.8+.45*feather),flame*(1.-.0*third));
+        c=mix(c,lin(C),third); vein*=.35;
+      }
       // So thin that one sees the sun through it, with fine veins from its foot to its edge, and a bloom on it like velvet.
       soft=.55; shine=.12; tight=12.; napped=.4;
       vec4 along=brushed(vec2(atan(W.z,W.x+1e-5)*2.6+W.x*.3,W.y*.16),px*2.);
       c*=.86+.2*along.r*fine+.1*(1.-fine)+.1*tuft.r;
       c*=1.-.3*vein*fine;
       relief=.004*(along.g-.5)*fine-.003*vein; wavy=.06;
-      passes=mix(.8,.12,sat(worn))*(1.-.45*vein); passed=mix(deeper(c)*.62,vec3(bright(c)),.1);
+      passes=mix(.8,.12,worn<0.?.35:sat(worn))*(1.-.45*vein); passed=mix(deeper(c)*.62,vec3(bright(c)),.1);
     }else if(K==Greens){
       // Leaf, pod, stalk: a skin with wax on it, pale where the wax is thick, and juice behind it.
       soft=.5; shine=.34; tight=22.; mirror_=.1; napped=.12;
@@ -200,11 +208,13 @@ export const FINERY = `
         // Chalk, a hair thick, with pores in it and freckles on it, and the sun comes through.
         soft=.7; shine=.09; tight=9.; napped=.06;
         c*=.93+.1*tuft.r;
-        float pore=smoothstep(.62,.8,nap.g)*fine, spot_=smoothstep(.63,.7,tuft.g+.22*(nap.r-.5))+smoothstep(.7,.76,nap.b+.2*(tuft.b-.5));
-        c*=1.-.16*pore; c=mix(c,c*vec3(.62,.42,.28),.55*sat(spot_)*(1.-second));
+        float pore=smoothstep(.62,.8,nap.g)*fine, spot_=0.;
+        // Freckles, large and small, more of them towards the blunt end.
+        for(int i=0;i<2;i++){ vec2 q=flatten(lies_,M)*(i==0?11.:24.)+float(i)*5.3, id=floor(q), h2=vec2(hash(id),hash(id+9.)); float r_=.1+.24*hash(id+4.); spot_=max(spot_,(1.-smoothstep(r_*.7,r_,length(fract(q)-.5-.5*(h2-.5))))*step(.52,hash(id+2.))*clear(i==0?.09:.04,px)); }
+        c*=1.-.16*pore; c=mix(c,c*vec3(.55,.34,.22),.62*spot_*(1.-second));
         relief=-.002*pore; rough_=.06; wavy=.05;
-        float crack=exp(-sq(seam/.006))*(1.-second);
-        c*=1.-.6*crack; relief-=.004*crack;
+        float crack=exp(-sq(seam/.009))*(1.-second);
+        c*=1.-.78*crack; relief-=.006*crack;
         passes=.42; passed=c*vec3(1.2,.78,.45);
       }else{
         // Thin horn over chalk: it has grown, a line a week, and it shines where it has not been rubbed.
