@@ -31,7 +31,7 @@ const KINDS: Record<string, readonly Part[]> = {
   // ---- the alp
   puffs: [['hiss', 0.22, 1.5], ['whoosh', 0.4, 1.8, 0.03], ['whoosh', 0.22, 0.8, 0.25]],
   // Its hats (alp/hats/live.ts): the calf's bell, the flower's tongue, spores, a drop, five peas; and a leaf that turns over as he takes one.
-  dingle: [['bell', 0.26, 2.3], ['tonk', 0.16, 3.1]], tinkles: [['bell', 0.07, 4.4], ['bell', 0.05, 5.3, 0.07]], spores: [['hiss', 0.12, 0.7]], drips: [['plop', 0.3, 1.8]], peas: [['tk', 0.35, 0.8], ['plop', 0.2, 2.1, 0.05], ['plop', 0.16, 2.4, 0.11]], turns: [['flap', 0.22, 1.9], ['flap', 0.14, 1.5, 0.12]],
+  dingle: [['bell', 0.26, 2.3], ['tonk', 0.16, 3.1]], tinkles: [['bell', 0.07, 4.4], ['bell', 0.05, 5.3, 0.07]], spores: [['hiss', 0.12, 0.7]], drips: [['plop', 0.3, 1.8]], peas: [['tk', 0.35, 0.8], ['plop', 0.2, 2.1, 0.05], ['plop', 0.16, 2.4, 0.11]], uncorks: [['cork', 0.35, 1.25]], turns: [['flap', 0.22, 1.9], ['flap', 0.14, 1.5, 0.12]],
   // ---- prairie and river
   free: [['wedding'], ['moo', 0.6, 1.2, 0.3]], slam: [['plank', 1.6, 0.55], ['sign', 0.9, 0.7, 0.02], ['sack', 1, 0.7, 0.03]], canvas: [['flap', 1], ['sack', 0.8]], queue: [['paddle', 0.4, 1.3]], peg: [['plank', 0.7, 1.7], ['oof', 0.35, 1.5, 0.05]],
   bell: [['bell', 0.7]], sold: [['bell', 0.7, 1.2], ['coin', 0.7, 1, 0.2]], halt: [['creak', 0.8], ['moo', 0.8, 1, 0.3]], west: [['wedding'], ['cheer', 0.5, 1, 0.3]], jerk: [['creak', 0.6, 1.2]], howdy: [['cheer', 0.5, 1.1, 0.1]], sees: [['moo', 0.5, 1.2]], types: [], disk: [['disk']],
