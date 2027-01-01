@@ -40,3 +40,7 @@ export const car: typeof Cars.car = none, newCar: typeof Drives.newCar = none, s
 
 /** And nobody plays for him here: the one who can knows every way up to every bell, and brought half the garden along. */
 export const hands: typeof Hands = () => Object.assign(() => ({}), { aim: null, gave: [] })
+
+/** Of cotton wool, glazed clay, jelly, tinplate, plywood and crumpled paper nobody is made here; but what reads their skins reads fur and horn too. */
+export const ODD_STUFFS = ''
+export { ODD_WAYS } from '../../world/draw/oddstuff'

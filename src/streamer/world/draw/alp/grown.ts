@@ -340,6 +340,6 @@ void grown(){
 #if OF
   color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
 #else
-  color=vec4(packed(hazy(lit,far,way,P.y)),partly(cover));
+  color=vec4(packed(hazy(lit,far,way,P.y)),paned(cover));
 #endif
 }`

@@ -55,9 +55,9 @@ export function inParts({ mapOf, everything, looked = SPARE }: Parts) {
       if (kept?.id !== map.id) kept = { id: map.id, w: done(buildWorld(map), () => SLICE, rest) }
       return kept.w
     }),
-    /** The same one with all that was missing on it; null if nothing was. `waits`: nothing moves until it is there. `looks`: nobody has touched anything yet. On a train the line breaks now and then: it is asked for
+    /** The same one with all that was missing on it; null if nothing was. `waits`: nothing moves until it is there. `looks`: nobody has touched anything yet. `naps`: and for a moment next to nothing moves. On a train the line breaks now and then: it is asked for
      * again. And where the line is there and this is not, a newer version has taken it away. */
-    async restOf(w: World, waits: () => boolean, looks: () => boolean): Promise<World | null> {
+    async restOf(w: World, waits: () => boolean, looks: () => boolean, naps: () => boolean = () => false): Promise<World | null> {
       if (!w.map.places.some((p) => p.later)) return null
       let places: readonly Place[] | null = null
       for (let n = 1; !places; n++) places = await everything().catch(() => new Promise<null>((go) => setTimeout(() => {
@@ -65,7 +65,7 @@ export function inParts({ mapOf, everything, looked = SPARE }: Parts) {
         go(null)
       }, 3000)))
       const turn = turns(), how = (): typeof looked => (looks() ? looked : SPARE)
-      const whole = await done(grown(w, places), () => (waits() ? SLICE : turn.ms(how())), () => (waits() ? rest() : turn.next()))
+      const whole = await done(grown(w, places), () => (waits() || naps() ? SLICE : turn.ms(how())), () => (waits() ? rest() : turn.next()))
       if (kept?.id === w.map.id) kept.w = Promise.resolve(whole)
       return whole
     },

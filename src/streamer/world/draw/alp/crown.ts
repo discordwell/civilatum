@@ -305,7 +305,7 @@ void main(){
   lit=hazy(lit*besideHisFeet(P,sun)*underHim(P),far,way,P.y);
 #ifdef HOLES
   // Where a pixel has one sample only, there is nothing to go thin in: it is there, or it is not; or it is in some of the pictures (steady.ts).
-  if(again.z>.5?gone_>0.&&1.-gone_<=grainy():gone_>.5) discard;
+  if(again.z>.5){ if(gone_>0.) partly(1.-gone_); }else if(gone_>.5) discard;
   color=vec4(packed(lit),SOLID);
 #else
   // In four steps, as everything goes that is in his way (surface.ts).
@@ -454,10 +454,10 @@ export function crowns(gl: GL, w: World) {
     return vao
   }
   const plainer: { vao: WebGLVertexArrayObject; stiff: number; all: number }[] = [], lists = spare(() => (plainer.length < GRAINS.length ? thinned(GRAINS[plainer.length]!) : null))
-  /** What stands still of it first, as in the whole one. */
+  /** What stands still of it first, as in the whole one, and each corner of that on its own surface; the thousands of twigs are only thinned. */
   function* thinned(grain: number): Generator<void> {
-    const { corners, order, stiff } = crown!.wood, n = corners.length / WOOD, at = (i: number, a: number): number => corners[i * WOOD + a]!
-    const still = lean(n, at, order.subarray(0, stiff), grain).lies
+    const { corners, order, stiff } = crown!.wood, n = corners.length / WOOD, at = (i: number, a: number): number => corners[i * WOOD + a]!, ways = (i: number, a: number): number => corners[i * WOOD + 3 + a]!
+    const still = lean(n, at, order.subarray(0, stiff), grain, undefined, ways).lies
     yield
     const moves = lean(n, at, order.subarray(stiff), grain).lies, all = new Uint32Array(still.length + moves.length)
     all.set(still)
