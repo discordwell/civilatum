@@ -10,7 +10,7 @@ import { cooled } from '../alp/passes'
 import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { aside, NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
-import { bindTexture, compiled, drawnWith, floats, firstPictures, holds, isFirm, isSoft, LATER, learns, piecemeal, steps, together, whole, type GL, type Pass } from './gpu'
+import { bindTexture, compiled, drawnWith, floats, firstPictures, holds, isAble, isFirm, isSoft, LATER, learns, piecemeal, steps, together, whole, type GL, type Pass } from './gpu'
 import { kit, mapped, type Kit, type Later, type Programs } from './kit'
 import { CONTACT } from './alp/contact'
 import type { Hides } from './hidden'
@@ -136,7 +136,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   const gl: GL = maybe
   /** So many are laid over each other on a page that stands still: without a card nobody waits for sixteen. */
   const stills = COLLECTS || (isSoft(gl) ? FOUR : SIXTEEN)
-  const pace = easing(isFirm(gl)), rush = rushing(), goes = goings()
+  const pace = easing(isFirm(gl), isAble(gl)), rush = rushing(), goes = goings()
   /** What stands still and is not there in this picture (Still.there). */
   let gone: readonly Block[] = []
   /** Where in the last picture something lay like glass over what is behind it. */
