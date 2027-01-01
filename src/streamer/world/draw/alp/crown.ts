@@ -262,7 +262,7 @@ void main(){
     float l=dot(n,key);
     vec2 seen_=vec2((Q_v.x+Q_v.z)*.05,Q_v.y*.5)+n.xy*thick*.3;
     vec3 grain=blots(seen_), fine_=blots(seen_*vec2(1.3,2.3));
-    vec3 wood=lin(mix(vec3(.52,.42,.28),vec3(.72,.6,.42),clamp(grain.r*.6+fine_.g*.5,0.,1.)))*(glow*sun*max(l*.8+.2,0.)+(dome(n)*r.a+r.rgb)*1.3);
+    vec3 wood=lin(mix(vec3(.52,.42,.28),vec3(.72,.6,.42),clamp(grain.r*.6+fine_.g*.5,0.,1.)))*mix(vec3(1.),vec3(.34,.27,.2),C_v.g)*(glow*sun*max(l*.8+.2,0.)+(dome(n)*r.a+r.rgb)*1.3);
     // At its edge one looks through hardly any of it, and there it is clear; in its depth it is as dark as tea. And it is never quite even: of one orange with one white line it was plastic.
     float deep_=thick*mix(.16,1.,smoothstep(.1,.9,face_))*(.8+.5*fine_.r);
     vec3 lit=wood*1.35*exp(-vec3(.26,.92,5.)*(deep_*2.3+.04));

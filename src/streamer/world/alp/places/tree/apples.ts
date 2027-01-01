@@ -22,8 +22,8 @@ function apple(s: Sink, cheek: number, seed: number): void {
     const [up, out] = rows[i]!, a = (k / segs) * Math.PI * 2, five = 1 + 0.035 * Math.cos(a * 5 + seed) * (1 - Math.abs(up)) + 0.03 * Math.cos(a * 2 + seed * 3), [u0, o0] = rows[Math.max(i - 1, 0)]!, [u1, o1] = rows[Math.min(i + 1, rows.length - 1)]!
     const l = Math.hypot(u1 - u0, o1 - o0) || 1, n: V3 = [(Math.cos(a) * (u1 - u0)) / l, -(o1 - o0) / l, (Math.sin(a) * (u1 - u0)) / l]
     // The cheek is on one side and runs out in stripes from the stalk down, farther here and less there; in the hollow of the stalk it is brown. (With an even edge, and green round the eye at its bottom, it had been a target: an art director, 2027-01-01.)
-    const [x, z] = [Math.cos(a), Math.sin(a)], sun = 0.5 + 0.5 * Math.cos(a - 0.6), stripe = 0.5 + 0.5 * hills(x * 6 + seed * 5, z * 6 + up * 0.5, 5), spot = hills(x * 1.5 + seed * 3, z * 1.5 + up * 1.3, 7)
-    const red = clamp(rise(0.4, 1, sun * 0.62 + (1 - Math.abs(up - 0.2)) * 0.14 + 0.34 * spot + 0.34 * stripe) * cheek * 1.15)
+    const [x, z] = [Math.cos(a), Math.sin(a)], sun = 0.5 + 0.5 * Math.cos(a - 0.6), stripe = 0.5 + 0.5 * hills(x * 11 + seed * 5, z * 11 + up * 0.6, 5), spot = hills(x * 1.5 + seed * 3, z * 1.5 + up * 1.3, 7)
+    const red = clamp(rise(0.4, 1, sun * 0.62 + (1 - Math.abs(up - 0.2)) * 0.14 + 0.24 * spot + 0.2 * stripe + 0.06) * cheek * 1.15)
     const green: RGB = [mix(0.46, 0.66, sun), mix(0.56, 0.62, sun), 0.13], ripe: RGB = [mix(0.66, 0.5, stripe), 0.1 + 0.06 * stripe, 0.08], brown = up > 0 ? rise(0.32, 0.1, out) : 0.9 * rise(0.16, 0.06, out)
     return { p: [Math.cos(a) * out * R * five, up * R, Math.sin(a) * out * R * five], n, c: [0, 1, 2].map((q) => mix(mix(green[q]!, ripe[q]!, red), [0.4, 0.31, 0.14][q]!, brown)) as unknown as RGB }
   }

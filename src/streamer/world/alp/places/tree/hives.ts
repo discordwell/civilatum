@@ -80,7 +80,7 @@ const at2 = (p: V3): [number, number] => [p[0], p[2]]
 const AMBER: RGB = [0.8, 0.49, 0.13]
 /**
  * It has come out along the whole edge of the lid; it draws together as it runs, and has stopped where it got cold: each run at another height, and at its end each is a drop. Only one has got down into the grass. In the net of the tree's own painter, which knows honey
- * (draw/alp/crown.ts): there the paint says how thick it is.
+ * (draw/alp/crown.ts): there the paint says how thick it is, and whether wood or earth lies under it.
  */
 export function* honey(net: Net, land: Site['land']): Generator<void, void, void> {
   levelOf({ land })
@@ -98,7 +98,7 @@ export function* honey(net: Net, land: Site['land']): Generator<void, void, void
     }
     return Math.max(h, -0.2)
   }
-  const put = function* (cols: number, rows: number, f: (i: number, j: number) => { p: V3; h: number }, out: V3): Generator<void, void, void> {
+  const put = function* (cols: number, rows: number, f: (i: number, j: number) => { p: V3; h: number }, out: V3, earth = 0): Generator<void, void, void> {
     const all: { p: V3; h: number }[] = []
     for (let j = 0; j <= rows; j++) {
       if (j % 24 === 23) yield
@@ -106,7 +106,7 @@ export function* honey(net: Net, land: Site['land']): Generator<void, void, void
     }
     yield
     const g = (i: number, j: number): V3 => all[clamp(j, 0, rows) * (cols + 1) + clamp(i, 0, cols)]!.p, base = net.many
-    all.forEach(({ p, h }, k) => { const i = k % (cols + 1), j = Math.floor(k / (cols + 1)), m = unit(cross(sub(g(i + 1, j), g(i - 1, j)), sub(g(i, j + 1), g(i, j - 1)))); net.corner(p, m[0] * out[0] + m[1] * out[1] + m[2] * out[2] < 0 ? mul(m, -1) : m, [clamp(h * 1.7), 0, 0], 3) })
+    all.forEach(({ p, h }, k) => { const i = k % (cols + 1), j = Math.floor(k / (cols + 1)), m = unit(cross(sub(g(i + 1, j), g(i - 1, j)), sub(g(i, j + 1), g(i, j - 1)))); net.corner(p, m[0] * out[0] + m[1] * out[1] + m[2] * out[2] < 0 ? mul(m, -1) : m, [clamp(h * 1.7), earth, 0], 3) })
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
       const a = j * (cols + 1) + i, four = [a, a + 1, a + cols + 2, a + cols + 1] as const
       // What lies in the wood nobody sees.
@@ -126,7 +126,7 @@ export function* honey(net: Net, land: Site['land']): Generator<void, void, void
   for (const [out, long, off] of [[-0.66, 1.7, 0.12], [1.22, 1.35, 0.1]] as const) runny(([[0, 0.24], [0.12, 0.2], [0.3, 0.1], [0.55, 0.05], [0.8, 0.045], [0.9, 0.09], [0.96, 0.13], [1, 0.07]] as const).map(([u, r]): Bit => [out + 0.03 * Math.sin(u * 6), level + 0.5 - long * u, off, r]), 10)
   const foot = on(0.4, g, 1.5)
   // It has crept out between the blades, farther here and less there, with a round fat edge that goes down into the grass: as a thin plate with straight sides it had hung over it.
-  yield* put(64, 12, (i, j) => { const a = (i / 64) * Math.PI * 2, v = Math.sin((j / 12) * Math.PI * 0.5), r = v * (1.7 + 0.75 * hills(Math.cos(a) * 1.5 + 3, Math.sin(a) * 1.5, 5) + 0.4 * hills(Math.cos(a) * 3.6, Math.sin(a) * 3.6, 7)), x = foot[0] + Math.cos(a) * r, z = foot[2] + Math.sin(a) * r, h = 0.27 * Math.sqrt(Math.max(0, 1 - v * v)) ** 0.8 - 0.16 * v ** 6; return { p: [x, land(x, z) + h, z], h } }, [0, 1, 0])
+  yield* put(64, 12, (i, j) => { const a = (i / 64) * Math.PI * 2, v = Math.sin((j / 12) * Math.PI * 0.5), r = v * (1.7 + 0.75 * hills(Math.cos(a) * 1.5 + 3, Math.sin(a) * 1.5, 5) + 0.4 * hills(Math.cos(a) * 3.6, Math.sin(a) * 3.6, 7)), x = foot[0] + Math.cos(a) * r, z = foot[2] + Math.sin(a) * r, h = 0.27 * Math.sqrt(Math.max(0, 1 - v * v)) ** 0.8 - 0.16 * v ** 6; return { p: [x, land(x, z) + h, z], h } }, [0, 1, 0], 1)
 }
 
 interface StickyMe { /** How far up it he is, in metres, and how fast; -1: he is not in it. */ along: number; v: number; /** How far beside its line he still is. */ from: V3; /** The tick at which he was last in it. */ out: number; /** Where threads hang from it, the newest last. */ holds: V3[] }
