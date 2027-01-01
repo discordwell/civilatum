@@ -1,5 +1,5 @@
 import type { Place, Site } from '../../../types'
-import { band, field, nothing, type Sown } from '../../flora/sown'
+import { band, few, field, nothing, type Sown } from '../../flora/sown'
 import { lies } from '../../../draw/alp/worn'
 import { mix, rise } from '../../../land/noise'
 import { eagle } from './eagle'
@@ -31,7 +31,8 @@ const FLORA: readonly Sown[] = [
   { at: [0, 0], along: RILL, size: 2.4, soft: 1.8, grass: 0.24, damp: 1 },
   // Under the roof over the path it is as dark as in a cellar.
   { at: [0, 0], along: Array.from({ length: 9 }, (_, i) => { const { x, z } = PATH.at(ROOF.from + ((ROOF.to - ROOF.from) * i) / 8); return [x, z] as const }), size: 8.4, soft: 2, grass: 0, thick: 0, flowers: 0 },
-  nothing(CAIRN.x, CAIRN.z, 7.5), ...HOMES.flatMap(([x, z, size]) => dug(x, z + 0.8, 3.7 * size)), ...dug(MOUND.x, MOUND.z, 5),
+  // And edelweiss only where one has to look for it: two handfuls at the foot of the cairn.
+  nothing(CAIRN.x, CAIRN.z, 7.5), ...few('edelweiss', CAIRN.x - 9.5, CAIRN.z + 4, 5), ...few('edelweiss', CAIRN.x + 4, CAIRN.z + 10, 4), ...HOMES.flatMap(([x, z, size]) => dug(x, z + 0.8, 3.7 * size)), ...dug(MOUND.x, MOUND.z, 5),
 ]
 
 export const rocks: Place = {
