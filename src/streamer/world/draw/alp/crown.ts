@@ -234,11 +234,13 @@ void main(){
   vec3 P=P_a.xyz, way=P-eye, n=N_v/max(length(N_v),1e-3), m=n, c=C_v;
   float far=length(way), age=min(P_a.w,1.), bare=smoothstep(1.02,1.3,P_a.w), px=sizes.z*far;
   way/=max(far,.001);
+  // Once for both, bark and honey: written out in each of them it is twice as long to compile.
+  float sun=sunbeam(P,m);
+  vec4 r=about(P,m);
   if(P_a.w>2.5){
     // Honey: one sees the wood behind it through so much of amber, bent by its skin; light that has got into it comes out again on the other side; and the sky lies on it. Its paint says how thick it lies.
     float thick=C_v.r, face_=max(-dot(way,n),.1), into=max(dot(way,key),0.), e=1.-face_;
-    vec4 r=about(P,n);
-    float sun=sunbeam(P+n*.05,n), l=dot(n,key);
+    float l=dot(n,key);
     vec2 seen_=vec2((Q_v.x+Q_v.z)*.05,Q_v.y*.5)+n.xy*thick*.3;
     vec3 grain=blots(seen_), fine_=blots(seen_*vec2(1.3,2.3));
     vec3 wood=lin(mix(vec3(.52,.42,.28),vec3(.72,.6,.42),clamp(grain.r*.6+fine_.g*.5,0.,1.)))*(glow*sun*max(l*.8+.2,0.)+(dome(n)*r.a+r.rgb)*1.3);
@@ -275,8 +277,6 @@ void main(){
   n=normalize(mix(n,m+vec3(b.r-.5,.25,b.b-.5)*.9+vec3(f.g-.5,0.,f.r-.5)*.8,fur*.8));
   float dark=mix(.5+.5*deep,1.,max(fur,1.-rough));
   c=lin(c);
-  float sun=sunbeam(P,m);
-  vec4 r=about(P,m);
   r.a*=dark*mix(.12,1.,shut);
   sun*=mix(.4,1.,shut);
   vec3 lit=painted(c,n,sun*mix(dark,1.,.35),r,fur*.5);
