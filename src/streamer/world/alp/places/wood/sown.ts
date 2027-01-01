@@ -43,7 +43,8 @@ export function bed(floor: Floor, col: number, row: number): Bed {
         : kind === 'sorrel' ? rise(0.8, 2, path) * (0.8 * lit + 0.5 * rise(0.25, 0.6, hills(x / 9, z / 9, 63))) * rise(0.1, 0.5, green) : 0.3 * rise(0.2, 1.4, path) * (1 - 0.6 * green)
       if (d > many) continue
       const [sx, sz] = [(read(h, x + 0.3, z) - read(h, x - 0.3, z)) / 0.6, (read(h, x, z + 0.3) - read(h, x, z - 0.3)) / 0.6], l = Math.hypot(sx, 1, sz), stands = kind === 'litter' ? 1 : 0.75
-      const size = kind === 'star' ? mix(0.7, 1.35, hash(i, j, seed + 3) ** 1.5) * (0.75 + 0.5 * green) : kind === 'feather' ? mix(0.8, 1.35, hash(i, j, seed + 3)) : kind === 'sorrel' ? mix(0.75, 1.15, hash(i, j, seed + 3)) : mix(0.5, 1.5, hash(i, j, seed + 3) ** 2)
+      // (Towards its edge a cushion gets lower, and runs out: all of one height it had ended like a hedge.)
+      const runs = kind === 'star' || kind === 'feather' ? 0.4 + 0.6 * Math.sqrt(many) : 1, size = runs * (kind === 'star' ? mix(0.7, 1.35, hash(i, j, seed + 3) ** 1.5) * (0.75 + 0.5 * green) : kind === 'feather' ? mix(0.8, 1.35, hash(i, j, seed + 3)) : kind === 'sorrel' ? mix(0.75, 1.15, hash(i, j, seed + 3)) : mix(0.5, 1.5, hash(i, j, seed + 3) ** 2))
       list.push({ at: [x, read(h, x, z) - (kind === 'litter' ? 0 : 0.06), z, size, (-sx / l) * stands, 1 / l, (-sz / l) * stands, hash(i, j, seed + 4) * 6.2832], k: hash(i, j, seed + 5) })
     }
     if (list.length) out[kind] = Float32Array.from(list.sort((a, b) => a.k - b.k).flatMap((q) => q.at))

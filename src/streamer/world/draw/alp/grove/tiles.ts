@@ -70,19 +70,23 @@ void main(){
     }
     color=best;
   }else if(which==2){
-    // Stars of moss from above, some over the others.
+    // Stems of moss from above, as close as a pelt: each a handful of narrow leaves round a tip that stands highest, no two as long, and between them one looks down into the dark. (Seven broad points each had been a wallpaper of stars: 2027-01-01.)
     vec4 best=vec4(.5,.5,0.,.5);
-    for(int l=0;l<4;l++){
-      vec2 many=vec2(11.+float(l)*2.), q=p*many+vec2(float(l)*.43,float(l)*.29), i=floor(q);
+    for(int l=0;l<5;l++){
+      vec2 many=vec2(15.+float(l)*3.), q=p*many+vec2(float(l)*.43,float(l)*.29), i=floor(q);
       for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
         vec2 g=vec2(x,y);
         vec4 r=toss(i+g+float(l)*23.,many);
-        vec2 o=q-i-g-.5-(r.xy-.5)*.9;
-        float d=length(o), a=atan(o.y,o.x)*7.+r.z*40., ray=.5+.5*cos(a);
-        float leaf=1.-smoothstep(.7,.98,d/(.42+.34*ray*ray)), h=(float(l)+(1.-d)*.75*mix(.55,1.,ray)+.35*r.w)/5.*leaf;
-        if(leaf>.3&&h>best.z){
-          vec2 slope=o*.75/max(d,.05)*smoothstep(.02,.3,d)+vec2(-o.y,o.x)/max(d,.05)*sin(a)*.45;
-          best=vec4(.5+.5*slope*.8,h,r.z);
+        vec2 o=q-i-g-.5-(r.xy-.5)*.95;
+        float rays=8.+floor(r.w*4.), d=length(o), a=atan(o.y,o.x)/6.2832*rays+r.z*9., k=mod(floor(a),rays), long_=(.58+.3*r.w)*(.66+.34*fract(sin(k*12.9898+r.z*78.2)*437.5)), t=d/long_;
+        if(t>1.) continue;
+        float across=(fract(a)-.5)/rays*6.2832*d, wide=.07*sqrt(1.-t)+.012, u=across/wide;
+        if(abs(u)>1.&&d>.1) continue;
+        u=clamp(u,-1.,1.);
+        float h=(float(l)*.72+1.75*(.3+.7*(1.-t))*(1.-.6*u*u)+.45*r.w)/5.;
+        if(h>best.z){
+          vec2 out_=o/max(d,.04);
+          best=vec4(.5+.5*(out_*.5*smoothstep(.03,.2,d)+vec2(-out_.y,out_.x)*u*.6),min(h,1.),r.z);
         }
       }
     }
