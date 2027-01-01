@@ -3,7 +3,9 @@ import { say } from '../../ride/moments'
 import { create, step } from '../../ride'
 import { buildNow } from '../../land/build'
 import { alp } from '../map'
+import { floraOf } from './grows'
 import { meadowOf } from './clocks'
+import { FLOWERS } from './sown'
 
 const w = buildNow(alp)
 const outOfTheYard = () => create(w, { seed: 1, ride: 'wheel', at: w.spots['yard.door'] })
@@ -22,5 +24,11 @@ describe('the meadow answers', () => {
     say(s, 'bell', 3, [10, 40, 20], 4, 'yard')
     for (let i = 0; i < 5; i++) step(w, s, {})
     expect(meadowOf(s)!.rung.map((r) => r.at)).toEqual([[10, 40, 20]])
+  })
+  // A film is played among them (film/reels/clocks.ts). Twice they went while the fields round them were laid, and nobody would have seen it before the film (2027-01-01).
+  it('the forty of the clearing stand where they have always stood', () => {
+    const all = [...floraOf(w).flowers.values()].flatMap((yard) => { const l = yard[FLOWERS.indexOf('clock')]!; return Array.from({ length: l.length / 4 }, (_, i) => `${l[i * 4]!.toFixed(2)} ${l[i * 4 + 1]!.toFixed(2)}`) })
+    expect(all).toHaveLength(40)
+    expect(all).toEqual(expect.arrayContaining(['-37.39 -146.60', '-44.36 -157.16', '-73.10 -172.50', '-81.36 -166.88']))
   })
 })

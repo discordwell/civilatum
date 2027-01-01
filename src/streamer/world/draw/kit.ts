@@ -220,8 +220,9 @@ export function kit(gl: GL) {
       while (!next.done) next = all.next()
       return next.value
     },
+    /** Who is drawn has been made by then, in pieces (paint.ts, `warm`, `makes`, `grow`): to ask for it here as well was a tenth of a second in one of the first pictures, for somebody who was not to be seen for long. */
     tiles() {
-      for (const _ of this.load(undefined, true));
+      if (!tiles || !relief) for (const _ of this.load(undefined, true));
       return tiles
     },
     style(id: Style, cut = false): Programs {

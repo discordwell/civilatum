@@ -119,7 +119,7 @@ const HIM: readonly (readonly [what: RegExp, whom: RegExp])[] = [
 const ALP: readonly (readonly [where: 'rest' | 'never', what: RegExp, whom: RegExp])[] = [
   ['rest', /\/alp\/hats\/index$|^\.\/evening$/, /\/world\/games\/alp\/(rules|eye)\.ts$/], ['rest', /\/isle\/pair$/, /\/world\/games\/alp\/eye\.ts$/],
   ['rest', /^\.\/alp\/(brook|crown|grove|meadow|spray)$|^\.\/pools$/, /\/world\/draw\/kit\.ts$/], ['rest', /^\.\/(heaps|peaks|sea|veil)$/, /\/world\/draw\/alp\/index\.ts$/],
-  ['rest', /^\.\/drifts$/, /\/world\/alp\/flora\/grows\.ts$/], ['rest', /^\.\/bored$|\/fx\/alp$/, /\/world\/hero\/wheel\.ts$/], ['rest', /^\.\/alp$/, /\/world\/fx\/draw\.ts$/], ['rest', HIM[0][0], HIM[0][1]],
+  ['rest', /^\.\/fields$/, /\/world\/alp\/flora\/grows\.ts$/], ['rest', /^\.\/bored$|\/fx\/alp$/, /\/world\/hero\/wheel\.ts$/], ['rest', /^\.\/alp$/, /\/world\/fx\/draw\.ts$/], ['rest', HIM[0][0], HIM[0][1]],
   ['never', /^\.\/(wire|clouds|bay|tufts)$/, /\/world\/draw\/kit\.ts$/], ['never', /^\.\/hem$/, /\/world\/draw\/ground\.ts$/], ['never', /^\.\/oddstuff$/, /\/world\/draw\/toys\.ts$/], ['never', /\/signs\/(cry|hand)$|\/home\/bib$/, /\/world\/land\/stage\.ts$/],
   ['never', /^\.\/hand$|\/signs(\/names)?$/, /\/world\/(signs\/cry|draw\/reading|isle\/pile|isle\/story\/asleep)\.ts$/],
   ['never', /^\.\/careye$/, /\/world\/ride\/eye\.ts$/], ['never', /\/figures\/float$/, /\/world\/hero\/water\.ts$/], ['never', /^\.\/hands$/, /\/world\/games\/alp\/index\.ts$/], ['never', /^\.\/bird$/, /\/world\/hero\/(wheel|mouse)\.ts$/], ...HIM.slice(1).map(([what, whom]) => ['never', what, whom] as const),
