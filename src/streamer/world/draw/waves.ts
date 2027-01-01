@@ -146,7 +146,7 @@ void main(){
   body=mix(vec3(.32,.07,.16),vec3(.05,.03,.16),smoothstep(1.,7.,d));
 #elif AS_ALP
   // Melted snow: clear, a breath of green in it, and dark where it is deep.
-  body=mix(vec3(.05,.17,.15),vec3(.014,.06,.066),smoothstep(.6,5.,d));
+  body=mix(vec3(.034,.1,.082),vec3(.011,.042,.042),smoothstep(.6,5.,d));
 #endif
   body*=light_*1.25;
 #ifdef BAY
@@ -194,7 +194,8 @@ void main(){
   vec2 s=vec2(dot(P.xz,along_)-time*fast,dot(P.xz,vec2(-along_.y,along_.x)));
   float streak=fast>.02?smoothstep(.62,1.,blots(s*vec2(.04,.27)).b*.75+.25*lace)*.5*(1.-smoothstep(20.,90.,far)*.7):0.;
 #if AS_ALP
-  streak*=.12;
+  // It stands in a trough: no white horses, and hardly a streak.
+  streak*=.12; crest=0.;
 #endif
   white=max(white,max(crest,streak));
   white=max(white,wet_*smoothstep(.35,.9,ring*1.6+.6*(lace-.5))*.8);

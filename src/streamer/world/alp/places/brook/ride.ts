@@ -54,7 +54,7 @@ export function ride(site: Site): void {
       const r = s.ride, now = turnedBy(s.tick)
       me.near = Math.hypot(r.at[0] - MID[0], r.at[2] - MID[2]) < 34
       // The mill's hammer, inside: it falls twice while the wheel goes round by one arm.
-      if (me.near && s.tick % 94 === 0) say(s, 'plank', 0, onMill(0, 58, 0), 0.5)
+      if (s.tick % 94 === 0 && Math.hypot(r.at[0] - MID[0], r.at[2] - MID[2]) < 110) say(s, 'stamp', 0, onMill(0, 58, 0), 0.9)
       if (!me.him) {
         const off = s.moments.some((m) => m.kind === 'off' && m.what === CHANNELS && m.tick === s.tick)
         if (r.kind !== 'wheel' || s.held || s.fall || !off || Math.hypot(r.at[0] - CHANNEL.at(-1)![0], r.at[2] - CHANNEL.at(-1)![2]) > 3) return

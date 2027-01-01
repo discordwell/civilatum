@@ -2,8 +2,9 @@
 import { sub } from '../../../deadwatch/ending/mesh'
 import type { V3 } from '../../types'
 import type { View } from '../eye'
-import { bindTexture, type GL, type Pass } from '../gpu'
+import { bindTexture, piecemeal, type GL, type Pass } from '../gpu'
 import { rays } from '../lens'
+import { SLOTS } from '../slots'
 import { alpAir } from './block'
 import { swarmAt } from './gnats'
 import { peaks } from './peaks'
@@ -12,9 +13,6 @@ import { veil } from './veil'
 
 /** How large the picture of the clouds is, of the whole one, and how many steps a line of sight goes in it; by how fine the picture may be (pace.ts). */
 const CLOUDS = [{ size: 0.3, steps: 34 }, { size: 0.4, steps: 52 }, { size: 0.5, steps: 76 }] as const
-
-/** Where the picture of the clouds lies for every program: behind all the slots the others have. */
-const LAPS = 17
 
 export function alpine(gl: GL) {
   const small = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches
@@ -25,11 +23,12 @@ export function alpine(gl: GL) {
   /** What the picture before this one was taken with. */
   let was: { view: View; width: number; height: number } | null = null
   return {
-    *load(): Generator<void> {
+    *load(share?: () => number): Generator<unknown, void, void> {
       if (loaded) return
-      yield* around.load()
-      yield* clouds.load()
-      yield* high.load()
+      const works = [around, clouds, high].map((p) => p.load())
+      // All of their programs are asked for before one of them waits.
+      for (const work of works) work.next()
+      for (const work of works) yield* piecemeal(gl, work, share)
       loaded = true
     },
     /** Before anything of the picture is drawn. `at`: the hour (alp/hours.ts). */
@@ -47,8 +46,8 @@ export function alpine(gl: GL) {
     other(at: number, seconds: number): void { air.set(at, seconds, 0) },
     /** For whatever stands in the clouds with its foot (mist.ts). */
     laps(p: Pass): void {
-      bindTexture(gl, LAPS, clouds.picture())
-      p.int('clouded_', LAPS)
+      bindTexture(gl, SLOTS.laps, clouds.picture())
+      p.int('clouded_', SLOTS.laps)
     },
     dress(p: Pass): void {
       bindTexture(gl, 5, around.around, gl.TEXTURE_2D_ARRAY)

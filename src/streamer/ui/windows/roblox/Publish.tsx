@@ -3,12 +3,13 @@ import { useEffect } from 'react'
 import type { CSSProperties } from 'react'
 import { TIERS } from '../../../builds'
 import { PUBLISH_TEXT } from '../../../content/screens'
-import { prepareIsland } from '../../../launch'
-import { carried } from '../../../sim/systems/build'
+import { dropShow, prepareShow } from '../../../launch'
+import { carried, publishable } from '../../../sim/systems/build'
 import type { PaneId } from '../../../sim/systems/desk/types'
 import type { GameState } from '../../../sim/types'
 import type { Look } from '../../../world/types'
 import { faceOver, slots } from '../../desk/stream'
+import { getState } from '../../store'
 import { pressPublish } from './publishing'
 
 /** The least room beside your face that a button this important takes. */
@@ -39,9 +40,17 @@ export function onPublish(s: GameState, pane: PaneId): Look['spot'] {
   return p && { x: p.x + p.w / 3, foot: p.high - p.bottom - 2.27 * p.big, top: 0 }
 }
 
+/** The show that follows has the island in it, and another world: they are begun with as soon as everything is tested, while the last stamps fall (src/streamer/launch/ready.ts). */
+export function useShowReady(s: GameState): void {
+  const soon = publishable(s)
+  useEffect(() => {
+    if (!soon) return
+    prepareShow(carried(s, TIERS.at(-1)!.tier).level).catch(console.error)
+    return () => void (getState().build.launch || dropShow())
+  }, [soon])
+}
+
 export function Publish({ s, pane, asked }: { s: GameState; pane: PaneId; asked: boolean }) {
-  // The show that follows is on the island (src/streamer/launch/useIsland.ts).
-  useEffect(() => void prepareIsland(carried(s, TIERS.at(-1)!.tier).level).catch(console.error), [])
   const p = placeFor(s, pane)
   return (
     <div className="rb-ready" data-asked={asked || undefined}>

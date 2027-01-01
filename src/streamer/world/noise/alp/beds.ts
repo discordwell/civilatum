@@ -2,6 +2,7 @@ import { rng } from '../../../../ui/audio/synth'
 import { add, hiss, hump, joined, level, make, pass, push, RATE, ring, shape, TAU, wave } from '../dsp'
 import type { Wave } from '../dsp'
 import { kept } from '../shelf'
+import { wings } from './cast'
 
 // What goes on for ever somewhere on the alp: wind, water, whatever sings in the grass. Each is a loop of some seconds whose end runs into its beginning; how loud, from where and how bright it is heard is said anew in every picture (air.ts).
 
@@ -22,49 +23,57 @@ const through = (w: Wave, kind: 'low' | 'high', hz: number): Wave => pass(joined
 /** Noise between two pitches that fits at its ends. */
 const band = (dice: Dice, sec: number, low: number, high: number): Wave => round(pass(pass(hiss(sec + 0.5, dice), 'high', low), 'low', high), 0.5)
 
-/** A bubble in the water: it rings for a few hundredths of a second, the smaller the higher, and rises as it comes up. That is all that one hears of a brook. */
+/** A bubble in the water: it rings for a hundredth of a second or two, the smaller the higher, and rises as it comes up. */
 function bubble(out: Wave, at: number, hz: number, gain: number, rises: number): void {
-  const d = 0.043 * hz + 0.0014 * hz ** 1.5, n = Math.min(out.length, Math.round((6 / d) * RATE)), from = Math.round(at * RATE)
+  const d = 0.11 * hz + 0.0022 * hz ** 1.5, n = Math.min(out.length, Math.round((6 / d) * RATE)), from = Math.round(at * RATE)
   let p = 0
   for (let i = 0; i < n; i++) {
     const t = i / RATE
     p += (TAU * hz * (1 + rises * d * t)) / RATE
-    out[(from + i) % out.length]! += gain * Math.sin(p) * Math.exp(-d * t) * Math.min(1, i / 12)
+    out[(from + i) % out.length]! += gain * Math.sin(p) * Math.exp(-d * t) * Math.min(1, i / 9)
   }
 }
-/** `many` a second, from `low` to `high` Hz: many small ones and a few large ones, and the large ones are the loud ones. */
+/** `many` a second, from `low` to `high` Hz: many small ones and a few large ones, and the large ones are the loud ones, but not by much. */
 function bubbles(dice: Dice, sec: number, many: number, low: number, high: number, comes: (t: number) => number = () => 1): Wave {
   const out = wave(sec)
   for (let i = 0; i < sec * many; i++) {
     const t = dice() * sec
     if (dice() > comes(t)) continue
-    const hz = low * (high / low) ** dice() ** 0.8
-    bubble(out, t, hz, (low / hz) ** 0.7 * dice() ** 2.2, dice() < 0.4 ? 0.05 + 0.16 * dice() : 0)
+    const hz = low * (high / low) ** dice() ** 0.7
+    bubble(out, t, hz, (low / hz) ** 0.35 * dice() ** 2.6, dice() < 0.35 ? 0.04 + 0.12 * dice() : 0)
   }
   return out
 }
+/** White water: no even hiss but drops, each of them a grain, thicker and thinner from one moment to the next. */
+function spatter(dice: Dice, sec: number, low: number, high: number, many: number): Wave {
+  const w = band(dice, sec, low, high), grains = new Float32Array(w.length)
+  for (let i = 0; i < sec * many; i++) { const from = Math.floor(dice() * w.length), n = Math.round((0.001 + 0.005 * dice()) * RATE), g = dice() ** 2.5; for (let k = 0; k < n; k++) grains[(from + k) % w.length]! += g * (1 - k / n) }
+  for (let i = 0; i < w.length; i++) w[i]! *= 0.1 + grains[i]!
+  return w
+}
 
-const chirp = (hz: number, pulses: number, each: number, on: number): Wave => {
+const chirp = (dice: Dice, hz: number, pulses: number, each: number, on: number): Wave => {
   let p = 0
   return make(pulses * each, (t) => {
     const n = Math.floor(t / each), u = (t - n * each) / on
     p += (TAU * hz * (1.015 - 0.03 * Math.min(1, u))) / RATE
+    // Two rough edges, and never the same tooth twice.
+    p += 0.09 * (dice() - 0.5)
     // Each stroke of the wing begins softly and is cut off, and the first of them is the weakest.
     return u < 1 ? (Math.sin(p) + 0.1 * Math.sin(2 * p)) * hump(u ** 0.7) * Math.min(1, 0.5 + 0.25 * n) : 0
   })
 }
 
 const BEDS = {
-  /** Forty thousand blades that lean on one another: a rustle of single touches, and what lies under them all. */
+  /** Forty thousand blades that lean on one another: they do not click, they brush, each patch in its own time, now this one and now that, and only here and there something dry touches. */
   grass: { loud: -34, make: (d) => {
-    const sec = 7, out = band(d, sec, 1500, 5600), flutter = hills(d, sec, 31)
-    for (let i = 0; i < out.length; i++) out[i]! *= 0.1 * (0.55 + 0.75 * flutter(i / RATE))
-    for (let i = 0; i < 3800; i++) {
-      const t = d() * sec, hz = 1500 + 4600 * d() ** 1.4
-      if (d() > 0.25 + 0.95 * flutter(t)) continue
-      add(out, ring(push(0.12 + 0.35 * d(), d, 0.9), [[hz, 0.004 + 0.01 * d(), 1]], 0.012), t, 1.5 * d() ** 3, true)
+    const sec = 9, out = wave(sec)
+    for (const [low, high, much, n] of [[500, 1500, 0.5, 34], [1100, 2900, 1, 52], [2200, 5200, 0.7, 71], [4200, 7600, 0.28, 97]] as const) {
+      const w = band(d, sec, low, high), brush = hills(d, sec, n), wide = hills(d, sec, Math.round(n / 7))
+      for (let i = 0; i < out.length; i++) { const t = i / RATE; out[i]! += w[i]! * much * (0.12 + 0.88 * brush(t) ** 2.2) * (0.35 + 0.65 * wide(t)) }
     }
-    return through(out, 'low', 8200)
+    for (let i = 0; i < 260; i++) add(out, ring(push(0.5 + 0.6 * d(), d, 0.9), [[1300 + 2200 * d(), 0.006, 1], [700 + 500 * d(), 0.008, 0.4]], 0.02), d() * sec, 2.2 * d() ** 3, true)
+    return out
   } },
   /** Air that goes over the land and round his helmet. */
   wind: { loud: -36, make: (d) => {
@@ -72,46 +81,52 @@ const BEDS = {
     for (let i = 0; i < w.length; i++) { const t = i / RATE, k = 0.4 + 0.45 * slow(t) + 0.25 * quick(t); w[i] = w[i]! * k + high[i]! * 0.3 * k * k }
     return round(w, 1)
   } },
-  /** Where the land ends: the same air with nothing under it for a kilometre. It is lower, it comes from farther off, and now and then it finds an edge to sing on. */
+  /** Where the land ends: the same air with nothing under it for a kilometre. It comes from far down, in long breaths, finds an edge to sing on, and between two of them one hears how much room there is. */
   room: { loud: -33, make: (d) => {
-    const sec = 15, slow = hills(d, sec, 4), quick = hills(d, sec, 13), deep = pass(pass(hiss(sec + 1.5, d), 'low', (t) => 130 + 190 * slow(t)), 'high', 55), body = pass(hiss(sec + 1.5, d), 'band', (t) => 300 + 240 * slow(t + 0.4) + 60 * quick(t), 1.6), sings = pass(hiss(sec + 1.5, d), 'band', (t) => 690 + 260 * slow(t + 1.1), 14)
-    for (let i = 0; i < deep.length; i++) { const t = i / RATE, k = 0.45 + 0.55 * slow(t); deep[i] = deep[i]! * 0.9 * k + body[i]! * 0.6 * k * (0.7 + 0.3 * quick(t)) + sings[i]! * 0.55 * Math.max(0, slow(t) - 0.5) ** 1.5 }
-    return round(deep, 1.5)
+    const sec = 17, out = wave(sec), under = band(d, sec, 48, 170)
+    for (let g = 0; g < 8; g++) {
+      const long = 3.4 + 3.4 * d(), hz = 250 + 190 * d(), far = 0.3 + 0.7 * d(), quick = hills(d, long, 19), up = (t: number) => hump(Math.min(1, t / long) ** 0.85), a = pass(hiss(long, d), 'band', (t) => hz * (0.7 + 0.75 * up(t)), 1.5), sings = pass(hiss(long, d), 'band', (t) => hz * 2.2 * (0.8 + 0.42 * up(t)) * (1 + 0.03 * (quick(t) - 0.5)), 16)
+      add(out, make(long, (t, k) => up(t) ** 1.7 * (0.65 + 0.7 * quick(t) ** 1.5) * (a[k]! + 0.85 * sings[k]! * up(t))), (g + 0.5 * d()) * (sec / 8), far, true)
+    }
+    return add(out, under, 0, 0.35)
   } },
-  /** Needles, a hundred metres up: the sound of the sea, and one cannot say where it is. */
-  spruces: { loud: -39, make: (d) => {
-    const sec = 14, swell = hills(d, sec, 3), w = pass(hiss(sec + 1.5, d), 'band', (t) => 620 + 420 * swell(t), 0.8), fine = pass(hiss(sec + 1.5, d), 'band', 2100, 0.8)
-    for (let i = 0; i < w.length; i++) { const k = 0.22 + 0.78 * swell(i / RATE) ** 1.3; w[i] = w[i]! * k + fine[i]! * 0.14 * k * k }
-    return round(w, 1.5)
+  /** Needles, a hundred metres up: a breath that goes from one tree to the next, and between two of them there is nothing. One cannot say where it is. */
+  spruces: { loud: -46, make: (d) => {
+    const sec = 16, out = wave(sec)
+    for (let g = 0; g < 7; g++) {
+      const long = 3.2 + 3 * d(), hz = 520 + 420 * d(), far = 0.35 + 0.65 * d(), a = pass(pass(hiss(long, d), 'band', (t) => hz * (0.8 + 0.5 * hump(t / long)), 1.1), 'low', 2600), quick = hills(d, long, 26)
+      add(out, shape(a, (t) => hump(t / long) ** 1.8 * (0.6 + 0.6 * quick(t))), (g + 0.6 * d()) * (sec / 7), far, true)
+    }
+    return out
   } },
   /** A pool: it hardly moves, and it talks. */
-  pool: { loud: -36, make: (d) => {
-    const sec = 9, talks = hills(d, sec, 22), out = bubbles(d, sec, 260, 340, 2900, (t) => 0.12 + 0.88 * talks(t) ** 1.6)
-    return add(out, band(d, sec, 300, 1300), 0, 0.022)
+  pool: { loud: -37, make: (d) => {
+    const sec = 9, talks = hills(d, sec, 22), out = bubbles(d, sec, 420, 380, 2500, (t) => 0.12 + 0.88 * talks(t) ** 1.6)
+    return add(add(out, spatter(d, sec, 600, 3000, 500), 0, 0.22), band(d, sec, 250, 1100), 0, 0.03)
   } },
   /** Down over stones: ten times as many, and white water between them. */
   step: { loud: -33, make: (d) => {
-    const sec = 8, lap = hills(d, sec, 37), out = bubbles(d, sec, 1100, 300, 5600, (t) => 0.45 + 0.55 * lap(t)), white = band(d, sec, 900, 6500), low = band(d, sec, 140, 520)
-    for (let i = 0; i < out.length; i++) { const k = 0.7 + 0.5 * lap(i / RATE); out[i] = out[i]! * 0.8 + white[i]! * 0.085 * k + low[i]! * 0.16 * k }
-    return through(out, 'low', 7800)
+    const sec = 8, lap = hills(d, sec, 37), out = bubbles(d, sec, 1500, 420, 7000, (t) => 0.45 + 0.55 * lap(t)), white = spatter(d, sec, 700, 8200, 1100), low = band(d, sec, 160, 700)
+    for (let i = 0; i < out.length; i++) { const k = 0.7 + 0.5 * lap(i / RATE); out[i] = out[i]! * 0.85 + white[i]! * 0.26 * k + low[i]! * 0.07 * k }
+    return through(out, 'low', 6500)
   } },
   /** Twenty-four metres down into a round pool: thunder one feels in the wheel, a roar, and spray that hangs over both. */
   fall: { loud: -29, make: (d) => {
-    const sec = 10, beat = hills(d, sec, 47), slow = hills(d, sec, 9), deep = band(d, sec, 42, 150), roar = band(d, sec, 170, 1200), spray = band(d, sec, 1800, 7500), out = bubbles(d, sec, 700, 160, 2400)
-    for (let i = 0; i < out.length; i++) { const t = i / RATE, b = beat(t), s = slow(t); out[i] = out[i]! * 0.5 + deep[i]! * 2.6 * (0.45 + 0.9 * b * b) + roar[i]! * 0.42 * (0.8 + 0.35 * s) + spray[i]! * 0.12 * (0.75 + 0.5 * s) }
+    const sec = 10, beat = hills(d, sec, 47), slow = hills(d, sec, 9), veil = hills(d, sec, 4), deep = band(d, sec, 42, 150), roar = band(d, sec, 170, 1500), spray = spatter(d, sec, 700, 6500, 9000), out = bubbles(d, sec, 900, 300, 1900)
+    for (let i = 0; i < out.length; i++) { const t = i / RATE, b = beat(t), s = slow(t), v = 0.5 + 0.8 * veil(t); out[i] = (out[i]! * 0.3 + roar[i]! * 0.7 * (0.55 + 0.45 * s + 0.35 * b) + spray[i]! * 0.02 * (0.6 + 0.8 * s)) * v + deep[i]! * 2.2 * (0.25 + b * b) * (0.6 + 0.5 * v) }
     return out
   } },
   /** A wooden pipe pours into a trough that is full to the rim: one stream, as thick as an arm, and under it a hollow. */
   trickle: { loud: -36, make: (d) => {
-    const sec = 7, lap = hills(d, sec, 40), out = bubbles(d, sec, 380, 420, 2300, (t) => 0.35 + 0.65 * lap(t))
-    for (let t = 0; t < sec - 0.05; t += 0.16 + 0.2 * d()) bubble(out, t, 330 + 260 * d(), 1.1 * (0.5 + 0.5 * d()), 0.12 + 0.1 * d())
-    return add(out, band(d, sec, 1200, 5000), 0, 0.022)
+    const sec = 7, lap = hills(d, sec, 40), out = bubbles(d, sec, 700, 480, 4600, (t) => 0.35 + 0.65 * lap(t))
+    for (let t = 0; t < sec - 0.05; t += 0.1 + 0.16 * d()) bubble(out, t, 400 + 420 * d(), 0.8 * (0.4 + 0.6 * d()), 0.1 + 0.1 * d())
+    return add(out, spatter(d, sec, 1300, 8000, 900), 0, 0.42)
   } },
   /** A summer's day: seven who sit before their holes and call, each at his own pace, and somebody in the high grass who rasps. */
   crickets: { loud: -41, make: (d) => {
     const sec = 11, out = wave(sec)
     for (let c = 0; c < 8; c++) {
-      const hz = 4350 + 650 * d(), each = 0.31 + 0.22 * d(), far = 0.16 + 0.84 * d() ** 2.4, one = [3, 4, 4].map((n) => chirp(hz * (0.995 + 0.01 * d()), n, 0.034 + 0.006 * d(), 0.021)), rest = hills(d, sec, 4)
+      const hz = 4350 + 650 * d(), each = 0.31 + 0.22 * d(), far = 0.16 + 0.84 * d() ** 2.4, one = [3, 4, 4].map((n) => chirp(d, hz * (0.995 + 0.01 * d()), n, 0.034 + 0.006 * d(), 0.021)), rest = hills(d, sec, 4)
       for (let t = d() * each, i = 0; t < sec - 0.02; t += each * (0.94 + 0.12 * d()), i++) if (rest(t) > 0.3) add(out, one[i % 3]!, t, far * (0.8 + 0.4 * d()), true)
     }
     for (let g = 0; g < 5; g++) {
@@ -120,39 +135,30 @@ const BEDS = {
     }
     return out
   } },
-  /** By night they are others: they do not chirp but purr, long and round, each on his own note, and they have more time. */
-  night: { loud: -39, make: (d) => {
+  /** By night they are others: slower, lower, each on his own note. */
+  night: { loud: -37, make: (d) => {
     const sec = 13, out = wave(sec)
-    for (let c = 0; c < 6; c++) {
-      const hz = 2250 + 800 * d(), far = 0.15 + 0.85 * d() ** 2.4, long = 0.6 + 0.9 * d(), beat = 44 + 9 * d()
-      let p = 0
-      const one = make(long, (t) => { p += (TAU * hz) / RATE; return Math.sin(p) * (0.5 - 0.5 * Math.cos(TAU * beat * t)) ** 0.7 * hump(Math.min(1, t / long)) ** 0.35 })
-      for (let t = d() * 2; t < sec - 0.05; t += long + 0.6 + 1.9 * d()) add(out, one, t, far * (0.85 + 0.3 * d()), true)
+    for (let c = 0; c < 9; c++) {
+      const hz = 3500 + 900 * d(), each = 0.62 + 0.6 * d(), far = 0.12 + 0.88 * d() ** 2.6, one = [4, 5, 4].map((n) => chirp(d, hz * (0.995 + 0.01 * d()), n, 0.042 + 0.006 * d(), 0.026)), rest = hills(d, sec, 5)
+      for (let t = d() * each, i = 0; t < sec - 0.02; t += each * (0.95 + 0.1 * d()), i++) if (rest(t) > 0.22) add(out, one[i % 3]!, t, far * (0.8 + 0.4 * d()), true)
     }
-    for (let c = 0; c < 4; c++) { const one = chirp(4200 + 500 * d(), 4, 0.036, 0.022), each = 0.55 + 0.5 * d(), far = 0.1 + 0.35 * d(); for (let t = d() * each; t < sec - 0.02; t += each) if (d() < 0.86) add(out, one, t, far, true) }
     return out
   } },
-  /** Four hives in the sun: twenty thousand of them, and each says the same. */
+  /** And those who do not chirp but purr. They have a loop of their own, of another length: two that go round together never meet the same way twice in a night. */
+  trills: { loud: -42, make: (d) => {
+    const sec = 9.1, out = wave(sec)
+    for (let c = 0; c < 4; c++) {
+      const hz = 2350 + 700 * d(), far = 0.06 + 0.2 * d() ** 2, long = 0.8 + 1.4 * d(), beat = 41 + 9 * d(), w = pass(hiss(long, d), 'band', hz, 34)
+      for (let i = 0; i < w.length; i++) { const t = i / RATE; w[i]! *= 5 * (0.5 - 0.5 * Math.cos(TAU * beat * t)) * hump(t / long) ** 0.35 }
+      for (let t = d() * 2; t < sec - 0.05; t += long + 0.5 + 1.8 * d()) add(out, w, t, far * (0.85 + 0.3 * d()), true)
+    }
+    return out
+  } },
+  /** Four hives in the sun: whoever listens hears one after the other come and go, and behind them twenty thousand who stay. */
   hives: { loud: -35, make: (d) => {
     const sec = 9, out = wave(sec)
-    for (let b = 0; b < 46; b++) {
-      const hz = 205 + 60 * d() + (b % 5 ? 0 : 170), wild = hills(d, sec, 6 + Math.floor(12 * d())), near = d() ** 3, comes = hills(d, sec, 9)
-      let p = d() * 9
-      // Whole turns at the end, or one hears the seam: how far it goes wrong is made good over all of it.
-      const f = (t: number) => hz * (0.97 + 0.06 * wild(t))
-      let turns = 0
-      for (let i = 0; i < out.length; i += 64) turns += (f(i / RATE) * Math.min(64, out.length - i)) / RATE
-      const mend = Math.round(turns) / turns
-      let [v, a] = [0, 0]
-      for (let i = 0; i < out.length; i++) {
-        if (i % 64 === 0) v = f(i / RATE) * mend, a = (0.12 + near) * (0.25 + 0.75 * comes(i / RATE) ** 2)
-        p += v / RATE
-        const x = p % 1
-        // A wing beats: up is not as down.
-        out[i]! += a * (x < 0.32 ? Math.sin((Math.PI * x) / 0.32) : -0.47 * Math.sin((Math.PI * (x - 0.32)) / 0.68))
-      }
-    }
-    return add(through(out, 'low', 2600), band(d, sec, 250, 900), 0, 0.25)
+    for (let b = 0; b < 46; b++) add(out, wings(d, 190 + 66 * d(), 1.4 + 2.4 * d(), 0.012 + 0.02 * d()), d() * sec, 0.12 + 0.88 * d() ** 2.4, true)
+    return out
   } },
 } satisfies Record<string, { loud: number; make(dice: Dice): Wave }>
 export type AlpBed = keyof typeof BEDS

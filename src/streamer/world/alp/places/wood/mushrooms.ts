@@ -1,7 +1,7 @@
-import { add, ball, clamp, dice, mul, turned, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, ball, clamp, cross, dice, mul, sub, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { mix, rise } from '../../../land/noise'
 import { say } from '../../../ride/moments'
-import type { Site, State } from '../../../types'
+import type { Shot, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
 import { skin, steps } from './net'
 import { AGARIC } from './plan'
@@ -30,22 +30,23 @@ function gills(s: Sink, f: Frame, many: number, from: number, to: number, under:
   }
 }
 /** What a mushroom does: how far its cap is pressed down, and how it leans. */
-export interface Give { press: number; lean: number; way: number }
+interface Give { press: number; lean: number; way: number }
 const REST: Give = { press: 0, lean: 0, way: 0 }
 
 /** The fly agaric: as high as a mouse on a wheel, `size` 1. */
-export function agaric(s: Sink, o: V3, size: number, { press, lean, way }: Give = REST, fine = true): void {
+function agaric(s: Sink, o: V3, size: number, { press, lean, way }: Give = REST, fine = true): void {
   const k = size, f0 = turned(o, 0), HIGH = 4.05 * k * (1 - 0.3 * press), tip: V3 = [Math.cos(way) * lean * HIGH, HIGH, Math.sin(way) * lean * HIGH]
   const stem = (v: number): V3 => add(o, [tip[0] * v * v, tip[1] * v, tip[2] * v * v])
   // The stem, white and a little shaggy, on a bulb with what is left of its shell.
   skin(s, {
-    cols: fine ? 18 : 10, rows: steps(fine ? 14 : 6), round: true, stuff: ALP.fungus,
+    // (It goes on into the cap, up to where its leaves begin.)
+    cols: fine ? 18 : 10, rows: steps(fine ? 16 : 7).map((v) => v * 1.33), round: true, stuff: ALP.fungus,
     paint: (u, v) => { const t = 0.94 + 0.1 * dice(Math.floor(u * 18) + Math.floor(v * 14) * 31); return [CREAM[0] * t, CREAM[1] * t, CREAM[2] * t] },
     at: (u, v) => { const a = u * 2 * Math.PI, p = stem(v), r = k * (0.36 + 0.42 * Math.exp(-((v * 4.05 - 0.25) ** 2) / 0.45) + 0.07 * (v < 0.25 ? Math.max(0, Math.sin(v * 95)) : 0) + 0.05 * v) * (1 + 0.3 * press) * (1 + 0.03 * Math.sin(a * 6 + v * 9)); return [p[0] + Math.cos(a) * r, p[1] - 0.25 * k, p[2] + Math.sin(a) * r] },
   })
   // Its skirt.
   const ring: Frame = { ...f0, o: stem(0.74) }
-  turnedOut(s, ring, (v) => [k * (0.4 + 0.72 * v ** 0.8), k * (0.18 - 0.62 * v * v)], fine ? 30 : 12, fine ? 5 : 2, (_, v) => mul(CREAM, 1.04 - 0.12 * v) as RGB, ALP.fungus, (u, v) => 0.1 * v * Math.sin(u * 2 * Math.PI * 7) + 0.05 * v * Math.sin(u * 2 * Math.PI * 13 + 1))
+  turnedOut(s, ring, (v) => [k * (0.4 + 0.72 * v ** 0.8), k * (0.18 - 0.62 * v * v)], fine ? 30 : 12, fine ? 5 : 2, (_, v) => mul(CREAM, 1.04 - 0.12 * v) as RGB, ALP.fungus, (u, v) => 0.1 * v * Math.sin(u * 2 * Math.PI * 7) + 0.07 * v * v * Math.sin(u * 2 * Math.PI * 13 + 1) + 0.16 * v ** 5 * Math.sin(u * 2 * Math.PI * 3 + 2))
   // The cap: a dome, and the harder it is pressed the flatter.
   const R = 2.5 * k * (1 + 0.1 * press), H = 1.28 * k * (1 - 0.35 * press), q = turned(add(o, tip), 0, Math.sin(way) * lean * 0.8, -Math.cos(way) * lean * 0.8)
   const dome: Line = (v) => [R * Math.sin(v * 1.52), H * Math.cos(v * 1.52) - (v > 0.94 ? (v - 0.94) * 2.2 * k : 0)]
@@ -63,7 +64,7 @@ export function agaric(s: Sink, o: V3, size: number, { press, lean, way }: Give 
 }
 
 /** A boletus: a table. */
-export function boletus(s: Sink, o: V3, size: number, { press, lean, way }: Give = REST): void {
+function boletus(s: Sink, o: V3, size: number, { press, lean, way }: Give = REST): void {
   const k = size, H = 2.05 * k * (1 - 0.28 * press), tip: V3 = [Math.cos(way) * lean * H, H, Math.sin(way) * lean * H]
   skin(s, {
     cols: 18, rows: steps(9), round: true, stuff: ALP.fungus, paint: (u, v) => { const t = 0.86 + 0.2 * dice(Math.floor(u * 18) + 40 * Math.floor(v * 9)); return [0.74 * t, mix(0.56, 0.62, v) * t, mix(0.36, 0.44, v) * t] },
@@ -76,18 +77,29 @@ export function boletus(s: Sink, o: V3, size: number, { press, lean, way }: Give
   turnedOut(s, q, (v) => [mix(R * 0.985, 0.6 * k, v), -0.04 * k - 0.34 * k * Math.sin(Math.PI * clamp(v * 0.86 + 0.06)) ** 0.6], 34, 7, [0.72, 0.64, 0.36], ALP.fungus, (u) => 0.05 * Math.sin(u * 2 * Math.PI * 2 + 2) + 0.02 * Math.sin(u * 2 * Math.PI * 5), true)
 }
 
-interface Me { y: number; v: number; lean: number; leanV: number; way: number }
+/** Seconds its spores hang in the light after somebody has come down on it. */
+const SMOKES = 4.5
+/** Brown dust out from under the cap: it sinks, spreads, and is taken along by what wind there is. */
+function spores(s: Sink, o: V3, r: number, t: number, shot: Shot): void {
+  const ahead = unit(sub(shot.aim, shot.at)), right = unit(cross(ahead, [0, 1, 0])), up = cross(right, ahead), grows = 1 - Math.exp(-t * 3), goes = 1 - rise(SMOKES * 0.45, SMOKES, t)
+  s.room(70 * 6)
+  for (let i = 0; i < 70; i++) {
+    const a = i * 2.4, k = 0.35 + 0.75 * dice(i), q = r * (0.5 + k * grows * 1.1), size = (0.02 + 0.035 * dice(i + 9)) * goes, p: V3 = [o[0] + Math.cos(a) * q + 0.25 * t, o[1] - 0.5 * r * grows * dice(i + 3) + 0.16 * t * (dice(i + 5) - 0.2) + 0.1 * Math.sin(t * 2 + i), o[2] + Math.sin(a) * q + 0.12 * t], x = mul(right, size), y = mul(up, size)
+    s.quad(sub(sub(p, x), y), sub(add(p, x), y), add(add(p, x), y), add(sub(p, x), y), mul(ahead, -1), [0.62, 0.45, 0.28], ALP.tuft)
+  }
+}
+interface Me { y: number; v: number; lean: number; leanV: number; way: number; /** The tick at which somebody last came down on it, 0 for nobody yet. */ hit: number }
 interface Kind { draw(s: Sink, o: V3, size: number, give: Give, fine: boolean): void; /** Its cap: how high its middle is, half of how thick, how wide; and its stem. */ cap: readonly [y: number, half: number, r: number]; stem: number }
 const KINDS = {
   agaric: { draw: agaric, cap: [4.5, 0.42, 2.2], stem: 0.5 },
   boletus: { draw: boletus, cap: [2.42, 0.42, 1.85], stem: 0.85 },
 } as const satisfies Record<string, Kind>
 
-export function mushroom(site: Site, id: string, kind: keyof typeof KINDS, x: number, z: number, size = 1): void {
+function mushroom(site: Site, id: string, kind: keyof typeof KINDS, x: number, z: number, size = 1): void {
   const { draw, cap: [y, half, r], stem } = KINDS[kind], o: V3 = [x, site.land(x, z) + 0.05, z]
   site.actor<Me>({
     id: `wood.${id}`, at: o, wakes: 60, seen: 170,
-    begin: () => ({ y: 0, v: 0, lean: 0, leanV: 0, way: 0 }),
+    begin: () => ({ y: 0, v: 0, lean: 0, leanV: 0, way: 0, hit: 0 }),
     step(me) {
       me.v += (-150 * me.y - 9 * me.v) / 60
       me.y = clamp(me.y + me.v / 60, -0.4, 1)
@@ -103,13 +115,18 @@ export function mushroom(site: Site, id: string, kind: keyof typeof KINDS, x: nu
       me.way = Math.atan2(o[2] - at[2], o[0] - at[0])
       if (i) me.leanV += Math.min(2.4, hard * 0.32)
       else { me.v += Math.min(11, 3 + hard * 0.9); me.leanV += 0.5 }
+      me.hit = s.tick
       say(s, 'mushroom', 2, [o[0], o[1] + y * size, o[2]], Math.min(1, hard / 8), id)
     },
-    draw: (me, sink, _s, shot) => draw(sink, o, size, { press: me.y, lean: me.lean, way: me.way }, Math.hypot(shot.at[0] - o[0], shot.at[2] - o[2]) < 60),
+    draw(me, sink, s, shot) {
+      draw(sink, o, size, { press: me.y, lean: me.lean, way: me.way }, Math.hypot(shot.at[0] - o[0], shot.at[2] - o[2]) < 60)
+      const t = (s.tick - me.hit) / 60
+      if (me.hit && t < SMOKES) spores(sink, [o[0], o[1] + (y - half) * size, o[2]], r * size, t, shot)
+    },
   })
 }
 export function mushrooms(site: Site): void {
   mushroom(site, 'agaric', 'agaric', ...AGARIC, 1.05)
   mushroom(site, 'agaric2', 'agaric', AGARIC[0] - 3.4, AGARIC[1] + 2.6, 0.52)
-  for (const [i, [x, z, k]] of ([[-170.5, -178.6, 0.95], [-174, -180.2, 0.62], [-211, -181.5, 1.08], [-214.6, -178.8, 0.8], [-236, -183.5, 1], [-243.5, -186, 0.85], [-198, -211, 1], [-257, -178, 0.9]] as const).entries()) mushroom(site, `boletus${i}`, 'boletus', x, z, k)
+  for (const [i, [x, z, k]] of ([[-170.5, -178.6, 0.7], [-174, -180.2, 0.5], [-209.5, -184.6, 0.74], [-207, -186.4, 0.5], [-231, -189.5, 1], [-234.5, -188, 0.72], [-198, -211, 1], [-256, -181.5, 0.9]] as const).entries()) mushroom(site, `boletus${i}`, 'boletus', x, z, k)
 }

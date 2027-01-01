@@ -45,6 +45,8 @@ export function netOf(w: World): Net {
       if (i > first) links.push([i, i - 1, cost(at[i - 1], p) * (tour ? 1.5 : blocked(at[i - 1], p) ? 9 : 1)])
       at.push(p)
     }
+    // One that goes round is closed: from one side of its joint to the other it had been all the way round, a mile (the alp, 2027-01-01).
+    if (road.loop && at.length - first > 2 && far(at[first], at[at.length - 1]) < CELL) links.push([at.length - 1, first, cost(at[at.length - 1], at[first])])
     for (let i = first; i < at.length; i++) {
       const k = key(at[i][0], at[i][2])
       const cell = cells.get(k)

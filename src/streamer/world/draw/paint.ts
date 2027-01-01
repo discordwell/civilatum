@@ -8,8 +8,8 @@ import type { Piece } from './cuts'
 import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
-import { bindTexture, drawnWith, whole, type GL, type Pass } from './gpu'
-import { ALPINE, kit, mapped, METRES, RELIEF, type Kit, type Programs } from './kit'
+import { bindTexture, compiled, drawnWith, firstPictures, isFirm, learns, piecemeal, together, whole, type GL, type Pass } from './gpu'
+import { kit, mapped, type Kit, type Programs } from './kit'
 import { rays, type Lens } from './lens'
 import { dusk } from './dusk'
 import { exposure, weather, type Seen } from './light'
@@ -22,6 +22,7 @@ import { reads, type Writing } from './reading'
 import { rushing, type Rush } from './rush'
 import { drowned } from '../ride/water'
 import { shadows, TEXELS } from './shadows'
+import { SLOTS } from './slots'
 import { FAR, OVER, PLAINER, type Counted, type Drawing, type Much } from './still'
 import { grows, middle } from './tufts'
 import { goings } from './way'
@@ -74,14 +75,20 @@ function heldBy({ ride }: State): Float32Array {
 
 export function painter(canvas: HTMLCanvasElement): Painter & {
   /** Everything that takes a while, bit by bit: painting the strokes, sending the map. Without it the first picture does it all at once. */
-  warm(w: World, style?: Style): Generator<void>
+  warm(w: World, style?: Style): Generator<unknown, void>
   /** What the card has against any program there is (kit.ts). */
   tries(w: World): string[]
   /** All that is written on the island, as it is now, for whoever checks it (scripts/signs.mjs). */
   signs(w: World): Writing[]
   /** The same for the island with more on it, while the one before is still shown: afterwards the first picture of `w` costs no more than any other. */
-  grow(w: World): Generator<void>
+  grow(w: World): Generator<unknown, void, void>
   cost: Cost
+  /** For who gets a world ready while something else is to be seen: of the time for which the card heard nobody, this share the page has to itself before it goes on. */
+  share: number
+  /** The card is at its first pictures, or the page has its turn. */
+  rests(): boolean
+  /** What was compiled for them, and for how many milliseconds the card heard nobody. */
+  firsts: readonly [programs: string, ms: number][]
   /** This browser has no WebGL2: it draws nothing, ever. */
   none?: boolean
 } {
@@ -93,9 +100,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     told = cost.triangles
   }
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
-  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, tries: () => [], signs: () => [], cost, none: true }
+  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, tries: () => [], signs: () => [], rests: () => false, share: 0, firsts: [], cost, none: true }
   const gl: GL = maybe
-  const pace = easing(), rush = rushing(), goes = goings()
+  const pace = easing(isFirm(gl)), rush = rushing(), goes = goings()
   /** What stands still and is not there in this picture (Still.there). */
   let gone: readonly Block[] = []
   const falls = dusk()
@@ -111,6 +118,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   canvas.addEventListener('webglcontextlost', lost)
   canvas.addEventListener('webglcontextrestored', back)
 
+  /** Everything that a picture of this world needs has drawn once. */
+  let entire = false
+  const first = firstPictures(gl)
+  const forgets = (k: Kit): void => {
+    k.shadowed = null
+    k.cover.forget()
+    k.above.forget()
+  }
   const ready = (w: World): Kit => {
     all ??= kit(gl)
     if (all.map?.w !== w) {
@@ -119,9 +134,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       all.map = more ?? mapped(gl, w)
       all.troupe.lives(w.map.id)
       next = null
-      all.shadowed = null
-      all.cover.forget()
-      all.above.forget()
+      entire = false
+      first.begins()
+      forgets(all)
     }
     return all
   }
@@ -200,16 +215,16 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     bindTexture(gl, 3, k.moving.depth)
     for (const [i, name] of ['marks', 'nearShade', 'wideShade', 'liveShade'].entries()) p.int(name, i)
     if (p.at('relief')) {
-      bindTexture(gl, RELIEF, k.relief(), gl.TEXTURE_2D_ARRAY)
-      p.int('relief', RELIEF)
+      bindTexture(gl, SLOTS.relief, k.relief(), gl.TEXTURE_2D_ARRAY)
+      p.int('relief', SLOTS.relief)
     }
     if (p.at('alpine')) {
-      bindTexture(gl, ALPINE, k.alpine(), gl.TEXTURE_2D_ARRAY)
-      p.int('alpine', ALPINE)
+      bindTexture(gl, SLOTS.alpine, k.alpine(), gl.TEXTURE_2D_ARRAY)
+      p.int('alpine', SLOTS.alpine)
     }
     if (p.at('nearDeep')) {
-      bindTexture(gl, METRES, k.sharp.depth)
-      p.int('nearDeep', METRES)
+      bindTexture(gl, SLOTS.metres, k.sharp.depth)
+      p.int('nearDeep', SLOTS.metres)
     }
     if (p.at('clouded_')) k.alp().laps(p)
     if (p.at('above')) {
@@ -627,23 +642,39 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     finish(k, set, view, k.small, { at: [9, 0, 0, 0], has: [0, 0, 0] }, [0, 0, 0], [0, 0, 0], width, height, Math.round(at.x * dots), canvas.height - Math.round(at.y * dots) - height)
   }
 
+  let share = 0
+  const turn = (): number => share
   return {
-    draw, cost,
+    cost, firsts: learns(gl).all,
+    get share() { return share },
+    set share(to) { share = to },
+    rests: () => first.rests(share),
+    /** Until its first picture is whole there is none (null), unless somebody asks for this one and no other: a film, a strip of pictures. */
+    draw(w, s, eye, live, hero, look) {
+      if (entire || look.fine || look.waits) return draw(w, s, eye, live, hero, look)
+      if (first.rests(share)) return null
+      const shot = first.draw(() => draw(w, s, eye, live, hero, look))
+      if (shot) entire = true
+      else {
+        if (all) forgets(all)
+        pace.news()
+      }
+      return shot
+    },
     *warm(w, style = w.map.id === 'alp' ? 'alp' : 'trash') {
       if (gl.isContextLost()) return
       const k = ready(w)
+      const alp = style === 'alp', own = (work: Generator<unknown, unknown, void>) => piecemeal(gl, work, turn, true)
+      // All programs are asked for at once, and by the time they are there our own work is done (gpu.ts, `pacing`).
       k.style(style)
       k.map!.bay.wear(style)
-      if (style === 'alp') k.map!.brook?.wear(style)
-      yield* k.load()
-      if (style === 'alp') {
-        yield* k.alp().load()
-        yield* k.carve()
-        yield* k.skin.coats()
-      }
-      yield* k.map!.load()
-      if (style === 'alp') yield* k.meadow.load(w)
-      yield* k.pools.load(w)
+      if (w.map.places.some((p) => p.pools)) k.pools.program(style, false)
+      if (alp) {
+        k.map!.brook?.wear(style)
+        k.meadow.tries()
+      } else void k.holed
+      yield* together(gl, k.load(turn), ...(alp ? [k.alp().load(turn), k.carve(turn), own(k.skin.coats()), own(k.meadow.load(w))] : []), own(k.map!.load()), own(k.pools.load(w)))
+      yield* compiled(gl)
     },
     tries: (w) => ready(w).tries(),
     signs: (w) => [...written(ready(w))],

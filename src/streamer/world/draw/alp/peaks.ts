@@ -4,7 +4,7 @@
 // How: first a map of their heights as somebody sees it who turns round in the middle (`POLAR`: each column one direction, each row one distance), then for each point of that the steepest angle up to there (`STEEPEST`), in which
 // one finds with ten looks what a line of sight meets (`ROUND`), and from there once more towards each sun (`LIT`). Lengths are kilometres here and heights are over the clouds.
 import { SUNS } from '../../alp/hours'
-import { floats, FULL, openTexture, bindTexture, pass, whole, type GL, type Pass } from '../gpu'
+import { bindTexture, compiled, floats, FULL, openTexture, pass, whole, type GL, type Pass } from '../gpu'
 
 /** Points of the picture to half a turn, and from its foot to its top; and of the map of heights, from near to far. */
 const FINE = { wide: 4096, high: 640, deep: 1024 }, COARSE = { wide: 2048, high: 320, deep: 512 }
@@ -312,7 +312,7 @@ vec3 peaked(vec3 c, vec3 d, float px){
 }
 `
 
-export interface Peaks { around: WebGLTexture | null; sunlit: WebGLTexture | null; load(): Generator<void>; dispose(): void }
+export interface Peaks { around: WebGLTexture | null; sunlit: WebGLTexture | null; load(): Generator<unknown, void, void>; dispose(): void }
 /** \`small\`: for a phone, a quarter of it. */
 export function peaks(gl: GL, small = false): Peaks {
   const { wide, high, deep } = small ? COARSE : FINE
@@ -342,7 +342,7 @@ export function peaks(gl: GL, small = false): Peaks {
       gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, wide, high)
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v)
       const all = { polar: pass(gl, FULL, POLAR), steepest: pass(gl, FULL, STEEPEST), round: pass(gl, FULL, ROUND), lit: pass(gl, FULL, LIT) }
-      while (!Object.values(all).every((p) => p.ready())) yield
+      yield* compiled(gl)
       /** A piece of a picture at a time, so that nobody waits for it. */
       const slices = function* (p: Pass, to: () => void, w: number, h: number, many: number, dress: () => void): Generator<void> {
         for (let i = 0; i < many; i++) {

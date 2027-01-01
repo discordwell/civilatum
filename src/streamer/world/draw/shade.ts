@@ -217,6 +217,12 @@ vec4 about(vec3 p, vec3 n){
 #endif
   return r;
 }
+#if AS_ALP
+// The sun on this point and what stands round it, asked for once for whatever it is made of (surface.ts, main). Written out in each of the alp's stuffs it had stood in one program eleven times, and every visitor's machine
+// was two seconds at that program before it drew anything (2027-01-01).
+float sunHere=1.;
+vec4 roundHere=vec4(0.,0.,0.,1.);
+#endif
 /** The light of the sky, where nothing is in its way: most from above, and warm from where the sun is. */
 vec3 dome(vec3 n){
   float side=max(dot(normalize(vec3(n.x,.001,n.z)),normalize(vec3(key.x,.001,key.z))),0.)*(1.-abs(n.y));

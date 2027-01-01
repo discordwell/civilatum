@@ -91,7 +91,8 @@ export interface Thing {
 /** One stretch of the way: `wide` is half of it. With a kerb nobody rolls off its edge. */
 export interface Section { id: SectionId; from: number; to: number; wide: number; kerb: boolean }
 /** Tilted boards. `by` 1 is steep; + tips him outwards. */
-export interface Tilt { from: number; to: number; by: number }
+/** `soft`: here nobody goes over, however he leans, nor for a few metres after it. */
+export interface Tilt { from: number; to: number; by: number; soft?: true }
 export interface Gap {
   from: number
   to: number

@@ -229,7 +229,7 @@ export async function runAudioCheck(): Promise<AudioReport> {
   rows.push({ name: "Cheese: the climb's tune", group: 'bed', ...tune, problems: [] })
   const climb = await render(110, (g) => cheese.climb(gameOut(g), 0.05, { seed: CLIMB }))
   rows.push({ name: 'Stack: a climb of Big Cheese', group: 'stack', ...climb, problems: climb.clipped ? ['clips'] : [] })
-  // Fifteen seconds of a whole band. Publishing is the loudest of them, all through and at its loudest.
+  // A whole band. Publishing is the loudest of them, all through and at its loudest.
   const match = await render(17, (g) => {
     for (const n of winScore()) n.play(leveled(gameOut(g), DEADWATCH_LEVEL), 0.05 + n.at)
   })
@@ -240,8 +240,9 @@ export async function runAudioCheck(): Promise<AudioReport> {
     })
     rows.push({ name: `Stack: Gacha's big win, ${slot}`, group: 'stack', ...st, problems: st.clipped ? ['clips'] : [] })
   }
-  const show = await render(launch.end + 1, (g) => {
-    for (const b of launchScore()) b.play(gameOut(g), 0.05 + b.t)
+  // Of the show only its end, from where it comes down: that is the loudest of it, and all 52 seconds in one took minutes.
+  const show = await render(launch.end - launch.slam + 1, (g) => {
+    for (const b of launchScore()) if (b.t >= launch.slam) b.play(gameOut(g), 0.05 + b.t - launch.slam)
   })
   const others = rows.filter((r) => r.group === 'stack')
   const problems = [

@@ -41,7 +41,7 @@ export type Voices = keyof Country
 const OPEN: Country = { grass: 0.8, wind: 0.5, room: 0, spruces: 0, crickets: 0.9, bees: 0.35, larks: 0.9 }
 const COUNTRY: Readonly<Record<string, Partial<Country>>> = {
   yard: { grass: 0.12, wind: 0.22, crickets: 0.4, bees: 0.2, larks: 0.6 }, hut: { grass: 0, wind: 0.6, crickets: 0.3, bees: 0.1, larks: 0.6 }, garden: { grass: 0.35, wind: 0.3, crickets: 0.7, bees: 1, larks: 0.7 },
-  hens: { grass: 0.2, wind: 0.3, crickets: 0.45, bees: 0.15, larks: 0.6 }, edge: { grass: 0.6, wind: 0.5, room: 0.35, crickets: 0.4, bees: 0.2, larks: 0.45 }, brook: { grass: 0.4, wind: 0.35, crickets: 0.5, larks: 0.5 },
+  hens: { grass: 0.12, wind: 0.2, crickets: 0.14, bees: 0.1, larks: 0.4 }, edge: { grass: 0.6, wind: 0.5, room: 0.35, crickets: 0.4, bees: 0.2, larks: 0.45 }, brook: { grass: 0.4, wind: 0.35, crickets: 0.5, larks: 0.5 },
   tree: { grass: 0.7, wind: 0.4, crickets: 0.8, bees: 0.8, larks: 0.6 }, meadow: { grass: 1, wind: 0.6, crickets: 1, bees: 0.6, larks: 1 }, rocks: { grass: 0.25, wind: 1, room: 0.45, crickets: 0.12, bees: 0.1, larks: 0.4 },
   // One comes in, and everything stops.
   wood: { grass: 0.03, wind: 0.07, spruces: 1, crickets: 0, bees: 0, larks: 0.06 },
@@ -94,8 +94,8 @@ const summed = (list: readonly Water[], here: ReturnType<typeof placed>, me: V3,
 }
 /** `spray` is the fall. Where a bank or a hill is in between one hears less of it; that is why it comes round the corner so suddenly. */
 export function waterAt(here: ReturnType<typeof placed>, me: V3): { step: Sum; pool: Sum; fall: Sum } {
-  const { steps, pools } = brookByEar(), p = here([POOL.x, POOL.y + 3, POOL.z - POOL.r * 0.7], 0.32)
-  return { step: summed(steps, here, me, 0.05), pool: summed(pools, here, me, 0), fall: { gain: 1.25 * p.gain, pan: p.pan, low: p.low ?? 20000 } }
+  const { steps, pools } = brookByEar(), p = here([POOL.x, POOL.y + 3, POOL.z - POOL.r * 0.7], 0.42)
+  return { step: summed(steps, here, me, 0.05), pool: summed(pools, here, me, 0), fall: { gain: 1.5 * p.gain, pan: p.pan, low: p.low ?? 20000 } }
 }
 /** He is on the brook's gravel, and in its water. */
 export function gravelAt(x: number, z: number): 'gravel' | 'washed' | null {

@@ -2,6 +2,7 @@ import { box, hex, turned, type Frame, type Sink, type V3 } from '../../../deadw
 import { hills } from '../../land/noise'
 import type { Actor, MapDef, State } from '../../types'
 import { alp } from '../map'
+import { mown } from '../flora/sown'
 import { ALP } from '../stuff'
 import { drawCat } from './shapes/cat'
 import { drawChick } from './shapes/chick'
@@ -28,7 +29,7 @@ const land = (x: number, z: number): number => bank.land(x, z, flat(x, z))
 export const stage: MapDef = {
   id: 'alp.folk', half: 256, sea: null, land, paint: () => ({ floor: 'grass', tint: [0.42, 0.6, 0.22] }), weather: alp.weather, start: { at: [40, 21, 30], yaw: 2 },
   places: [{
-    id: 'stage', file: 'stage', x: 0, z: 0, rx: 0, rz: 0,
+    id: 'stage', file: 'stage', x: 0, z: 0, rx: 0, rz: 0, flora: [mown(0, 0, 250)],
     build(site) {
       layGreg(site, GREG)
       // And a yard with all the others, who do as they like.

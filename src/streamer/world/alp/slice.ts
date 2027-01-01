@@ -40,7 +40,7 @@ const DRAWN: Readonly<Record<Want, readonly Stroke[]>> = {
   ],
 }
 
-const WOOD: RGB = [0.72, 0.56, 0.36], RIM: RGB = [0.6, 0.44, 0.26], BARK: RGB = [0.26, 0.19, 0.14], BURNT: RGB = [0.115, 0.06, 0.035]
+const WOOD: RGB = [0.8, 0.67, 0.47], RIM: RGB = [0.7, 0.54, 0.34], BARK: RGB = [0.26, 0.19, 0.14], BURNT: RGB = [0.115, 0.06, 0.035]
 export function slice(sink: Sink, f: Frame, want: Want, r: number, thick = 0.16): void {
   const n = 22, edge = (a: number): number => 1 + 0.035 * Math.sin(a * 3 + 1) + 0.02 * Math.sin(a * 7), ring = (z: number, k: number, c?: RGB): Ring => ({ o: atIn(f, [0, 0, z * r]), x: f.x, z: f.y, rx: k * r, rz: k * r, c })
   tube(sink, [ring(-thick, 0.94), ring(-thick * 0.6, 1), ring(thick * 0.6, 1), ring(thick, 0.94)], { c: BARK, stuff: ALP.bark, segs: n, wave: edge0(edge), caps: false })
