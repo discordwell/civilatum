@@ -120,10 +120,12 @@ export function spring(site: Site, s0: number): void {
   const pipe = p(-0.9, -14.7, 6.75), mouth = p(0.2, -7.9, 5), basin = p(0.4, -7.7), rim = basin[1] + 2
   /** The foot of the post with the mug, and how far before its middle that hangs: a little more than the post and the mug are thick. */
   const nail = p(6.6, -7.2), side = outward(yaw), HANGS = 1.6, at = (out: number, up: number): V3 => [nail[0] + 0.16 + side[0] * out, nail[1] + 6.4 + up, nail[2] + 0.11 + side[2] * out]
+  // Slate, and dark, for it never dries: of the same warm grey as the others it was the colour of the snail, who sits right before it on his helmet when one comes up here (an art director, 2027-01-01).
+  const SLATE: RGB = [0.25, 0.285, 0.3]
   site.draw((s) => {
-    rock(s, turned(p(-1.6, -14.6, 1.6), yaw + 0.5), [5.2, 5.4, 3.6], 81, { net: [34, 24], faces: 8 })
-    rock(s, turned(p(3.8, -13.2, 0.7), yaw + 1.9), [3, 2.6, 2.4], 82, { net: [24, 16] })
-    rock(s, turned(p(-6.4, -11.6, 0.3), yaw), [2, 1.5, 1.7], 83, { net: [20, 13] })
+    rock(s, turned(p(-1.6, -14.6, 1.6), yaw + 0.5), [5.2, 5.4, 3.6], 81, { net: [34, 24], faces: 8, base: SLATE })
+    rock(s, turned(p(3.8, -13.2, 0.7), yaw + 1.9), [3, 2.6, 2.4], 82, { net: [24, 16], base: SLATE })
+    rock(s, turned(p(-6.4, -11.6, 0.3), yaw), [2, 1.5, 1.7], 83, { net: [20, 13], base: SLATE })
     // What the branch lies on, and what holds it down.
     rock(s, turned(p(-0.6, -13.1, 5.25), yaw + 0.3, 0, 0.12), [2.1, 0.72, 1.3], 84, { net: [18, 12] })
     rock(s, turned(p(-1.2, -14.9, 7), yaw + 1.1, 0.1, -0.08), [1.8, 0.62, 1.35], 85, { net: [18, 12] })
