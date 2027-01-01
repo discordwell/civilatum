@@ -22,8 +22,8 @@ interface Alive { thrown: Thrown; last: Step; seen: number; /** How wet he is, a
 const kept = new WeakMap<State, Alive>()
 /** What flies now, for whoever paints it. */
 export const thrownOf = (s: State): Thrown | undefined => kept.get(s)?.thrown
-/** How warm his cheese has run, 0 to 1. */
-export const warmOf = (s: State): number => kept.get(s)?.runs.warm ?? 0
+/** How warm his cheese is as long as it runs, 0 to 1. */
+export const warmOf = (s: State): number => { const runs = kept.get(s)?.runs; return runs?.left ? runs.warm : 0 }
 /** How far he has got with shaking his ears, 0 to 1; or null. */
 export function shaking(s: State): number | null {
   const me = kept.get(s), age = me?.out ? s.tick - me.out - SHAKES.after : -1
@@ -45,7 +45,7 @@ function tick(w: World, s: State, me: Alive, p: Step): void {
     if (p.rides && shakes >= 0 && shakes < 1) shaken(t, w, p, Math.sin(Math.PI * clamp(shakes)), next)
   }
   rolls(t, w, s, p, next)
-  melts(t, s, p, me.runs, next)
+  melts(t, w, s, p, me.runs, next)
   if (s.fall) scrapes(t, w, s, p, next)
   me.last = p
 }
