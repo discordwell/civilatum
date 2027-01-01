@@ -67,3 +67,15 @@ it('when all have rung the way to the great one is open, and after it they are a
   goes('hands', () => { if (r.eve && seen.at(-1) !== r.eve.is) seen.push(r.eve.is); return r.eve?.is === 'night' }, 60 * 60 * 6)
   expect(seen).toEqual(['calls', 'rings', 'back', 'feast', 'night'])
 })
+
+// The stones of the cairn give, so they are somebody's and no part of the map: as its bell rang he was held, and sank ten metres through them (2027-01-01).
+it('whoever is held while a bell rings stays on what he stands on', () => {
+  const b = bellsOf(w).find((a) => a.bell.id === 'cairn')!.bell, { s, goes } = begins({ bells: ['yard'], at: [b.at[0], b.at[1] - 4, b.at[2] + 1, 0] }), me = (): { near: boolean } => s.cast['bell.cairn'] as { near: boolean }
+  goes({}, () => false, 3)
+  Object.assign(s.ride, { at: [b.at[0], b.at[1] - 4, b.at[2] + 1], v: 0, air: 0 })
+  goes({}, () => { me().near = true; return false }, 90)
+  const [, stands] = s.ride.at
+  me().near = false
+  goes({}, () => false, 60)
+  expect([s.held, Math.round(s.ride.at[1] - stands)]).toEqual(['bell', 0])
+})
