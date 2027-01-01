@@ -2,7 +2,7 @@ import { add, clamp, cross, dot, mul, turned, unit, type Frame, type Sink, type 
 import { say } from '../../../ride/moments'
 import { DT, G, wrap } from '../../../ride/tuning'
 import type { Actor, State } from '../../../types'
-import { NESTS } from './plan'
+import { HOUSE, NESTS } from './plan'
 import { EGG, egg, eggAt } from './straw'
 import { throws, flockOf } from './flock'
 
@@ -12,7 +12,9 @@ interface Egg { at: V3; v: V3; /** How it lies: the way its long side goes, and 
 export interface EggsMe { eggs: Egg[] }
 /** Harder than this, m/s, and it was an egg. */
 const BREAKS = 9.4, NEAR = 1.75, LOST = 60 * 40
-const laid = (): Egg[] => NESTS.flatMap(([, many], n) => Array.from({ length: many }, (_, k): Egg => { const f = turned(eggAt(n, k), 0.8 + k * 2 + n); return { at: f.o, v: [0, 0, 0], x: f.x, y: f.y, out: 0, broken: 0, brown: (n + k) % 2 ? 1 : 0.12 } }))
+/** Those in the nests lie behind a board. But one of them never gets there in time, and hers lies in the straw, where he comes by. */
+const BESIDE: V3 = [-146.6, HOUSE.floor + 0.3 + EGG.r, 76.2]
+const laid = (): Egg[] => [...NESTS.flatMap(([, many], n) => Array.from({ length: many }, (_, k) => [eggAt(n, k), n + k] as const)), [BESIDE, 1] as const].map(([at, n]): Egg => { const f = turned(at, 0.8 + n * 2.3); return { at: f.o, v: [0, 0, 0], x: f.x, y: f.y, out: 0, broken: 0, brown: n % 2 ? 1 : 0.12 } })
 
 export const eggs: Actor<EggsMe> = {
   id: 'hens.eggs', at: eggAt(1, 0), wakes: 200, seen: 220, roams: true,
@@ -41,6 +43,8 @@ export const eggs: Actor<EggsMe> = {
         if (into < 0) { hard = Math.max(hard, -into); v = add(v, c.n, -into * (into < -2 ? 1.28 : 1)) }
       }
       if (hard > 2.4 && hard < BREAKS) say(s, 'tok', 1, at, clamp(hard / 8))
+      // Between the perch and the floor there is less room than an egg needs: it had been pressed down through the boards.
+      if (at[1] < HOUSE.floor + EGG.r && e.at[1] >= HOUSE.floor && Math.abs(at[0] - HOUSE.x) < HOUSE.hx && Math.abs(at[2] - HOUSE.z) < HOUSE.hz) { at = [at[0], HOUSE.floor + EGG.r, at[2]]; v = [v[0], Math.max(0, v[1]), v[2]] }
       // It turns as it rolls: about the level axis across its way.
       const way = Math.hypot(v[0], v[2])
       if (way > 0.05) { const axis: V3 = [v[2] / way, 0, -v[0] / way], a = (way / EGG.r) * DT; e.x = spun(e.x, axis, a); e.y = spun(e.y, axis, a); if (way > 3) { const lie = dot(e.x, axis), side = mul(axis, Math.sign(lie) || 1); e.x = unit(add(e.x, side, 0.03)); e.y = unit(add(e.y, e.x, -dot(e.y, e.x))) } }

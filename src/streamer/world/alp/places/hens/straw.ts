@@ -4,7 +4,7 @@ import type { Prop, Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { each, HONEY, hewn, once, paler, place, skin } from '../hut/timber'
 import { BALE, HEAP, HOUSE, NESTS, NEST_Z, STREWN, SWEPT } from './plan'
-import { board } from './boards'
+import { board, tinted } from './boards'
 
 // Straw: it is what this place is made of. A stalk is as long as he is high; a tuft is a few dozen of them, and there are nine kinds of tuft.
 
@@ -116,13 +116,14 @@ export const CHICKS: V3 = [-134.9, HOUSE.floor + 0.2, NEST_Z + 0.2]
 
 /** What lies on the floor in there, and the nests along the back. */
 function* inside(site: Site): Generator<void, void, void> {
-  const { x, z, hx, hz, floor } = HOUSE, y = (a: number, b: number): number => floor + 0.12 + 0.13 * (1 + hills(a / 3.3, b / 3.3, 85)) + 0.5 * rise(hz - 2.5, hz - 0.2, Math.abs(b - z)) * (b < z ? 1 : 0.4)
+  const { x, z, hx, hz, floor } = HOUSE, y = (a: number, b: number): number => floor + 0.19 + 0.1 * (1 + hills(a / 3.3, b / 3.3, 85)) + 0.5 * rise(hz - 2.5, hz - 0.2, Math.abs(b - z)) * (b < z ? 1 : 0.4)
   site.draw((s) => {
     const n = 26, m = 20
-    skin(s, Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, k): V3 => { const [a, b] = [x - hx + 0.1 + ((hx * 2 - 0.2) * i) / n, z - hz + 0.1 + ((hz * 2 - 0.2) * k) / m]; return [a, y(a, b), b] })), (i, k) => paler(mix3(OLD, GOLD, 0.2 + 0.5 * dice(i * 17 + k)), 0.72 + 0.2 * hills(i * 0.6, k * 0.6, 86)), ALP.straw, false)
+    tinted(s, Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, k): V3 => { const [a, b] = [x - hx + 0.1 + ((hx * 2 - 0.2) * i) / n, z - hz + 0.1 + ((hz * 2 - 0.2) * k) / m]; return [a, y(a, b), b] })), (i, k) => paler(mix3([0.36, 0.26, 0.14], GOLD, 0.3 + 0.3 * hills(i * 0.45, k * 0.45, 87)), 0.9 + 0.2 * hills(i * 0.9, k * 0.9, 86)), ALP.soil, false)
   }, { seen: 160 })
   yield
-  for (let i = 0; i < 74; i++) { const a = x + (dice(i * 3 + 1) * 2 - 1) * (hx - 4.6), b = z + (dice(i * 5 + 2) * 2 - 1) * (hz - 4.6); site.put(FLAT[i % 3]!, a, b, { y: y(a, b) - 0.02, abs: true, yaw: i * 2.1, size: 0.85 }) }
+  // Evenly strewn, so that the boards show nowhere but at the hatch.
+  for (let i = 0, j = 0; j < 9; j++) for (let k = 0; k < 15; k++, i++) { const a = x - hx + 3.4 + ((hx * 2 - 6.8) * (k + 0.5 + 0.8 * (dice(i * 3 + 1) - 0.5))) / 15, b = z - hz + 4.6 + ((hz * 2 - 7.8) * (j + 0.5 + 0.8 * (dice(i * 5 + 2) - 0.5))) / 9; site.put(FLAT[i % 3]!, a, b, { y: y(a, b) - 0.02, abs: true, yaw: i * 2.1, size: 0.85 }) }
   for (let i = 0; i < 16; i++) { const wall = i % 3, a = wall ? x + (dice(i + 60) * 2 - 1) * (hx - 4) : x + (dice(i) > 0.5 ? 1 : -1) * (hx - 3.9), b = wall ? z + hz - 3.9 : z + (dice(i + 70) * 2 - 1) * (hz - 5); if (Math.abs(a + 160) < 4 && b > z) continue; site.put(SHOCK[i % 4]!, a, b, { y: y(a, b), abs: true, yaw: i * 1.7, size: 0.75 }) }
   yield
   // Boards between them, one along the front, one along the back.

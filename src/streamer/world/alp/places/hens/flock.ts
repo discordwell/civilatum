@@ -80,7 +80,7 @@ const floorAt = (w: World, x: number, z: number, level: number): number => {
   return w.solid.under(x, GROUND + 2.4, z)?.y ?? GROUND
 }
 const her = (n: number, x: number, z: number, yaw: number): Hen => ({ x, y: GROUND, z, yaw, pitch: 0, v: 0, step: dice(n), does: 'walks', since: 0, till: 60 + 90 * n, to: [x + Math.cos(yaw) * 12, z - Math.sin(yaw) * 12], now: { ...REST }, at: 0, off: [0, 0], back: -1, level: 0, side: 0, rank: n, n: n * 37 })
-export const begins = (): Flock => ({ hens: [her(0, -127, 122, 2.7), her(1, -136, 112, 2.9), her(2, -144, 127, 2.5)], trail: [], from: 0, long: 0, alarm: 0, ended: null, grain: [], shed: 0, jam: 0, flies: [], near: 0, falls: 0, rang: -99, n: 1 })
+export const begins = (): Flock => ({ hens: [her(0, -125.5, 120, 2.9), her(1, -134, 122, 0.3), her(2, -145, 128.5, 3.4)], trail: [], from: 0, long: 0, alarm: 0, ended: null, grain: [], shed: 0, jam: 0, flies: [], near: 0, falls: 0, rang: -99, n: 1 })
 
 /** Along the perch, from the straw to the sill of the window and out onto the little roof: whoever has come that far with three beaks behind him is not to fall between them. */
 export const perch: Rail = { id: 'hens.perch', kind: 'slide', points: [add(PERCH[0], [0, 0.05, 0]), add(PERCH[1], [0, 0.05, 0]), [EAST + 4, lidAt(EAST + 4) + 0.5, WINDOW.z]], reach: 2.6, wide: 0.3, floor: 'wood' }
@@ -169,7 +169,7 @@ function after(me: Flock, s: State, w: World, r: Wheel): void {
     if (Math.floor(was * 2) !== Math.floor(h.step * 2)) { if (i === 0) say(s, 'stomp', 1, [h.x, h.y, h.z], 0.6); throws(me, s, level ? 'straw' : 'dust', [h.x, h.y + 0.2, h.z], level ? 1 : 2, 1.6, 1.1) }
     // Low and long, her skirts held up; now and then the beak comes down beside him.
     const stab = i === 0 && gap < 5 ? Math.max(0, Math.sin((s.tick - me.alarm) * 0.13)) ** 5 : 0
-    Object.assign(h.now, toward(h.now, { ahead: 0.95 + stab * 1.1, up: -1.5 - stab * 2.2, turn: 0, nod: 0.12 + stab * 0.7, cock: 0, low: 0.35, rear: -0.2 - stab * 0.12, wings: stuck ? 0.75 + 0.5 * Math.sin(s.tick * 0.9 + i * 2) : 0.5 + 0.22 * Math.sin(s.tick * 0.7 + i), open: 0.5 + 0.5 * Math.sin(s.tick * 0.31 + i * 2), tail: 0.25 }, 0.2))
+    Object.assign(h.now, toward(h.now, { ahead: 0.95 + stab * 1.1, up: (level === 1 ? 0.35 - 0.5 * i : -1.5) - stab * 2.2, turn: 0, nod: 0.12 + stab * 0.7, cock: 0, low: 0.35, rear: -0.2 - stab * 0.12, wings: stuck ? 0.75 + 0.5 * Math.sin(s.tick * 0.9 + i * 2) : 0.5 + 0.22 * Math.sin(s.tick * 0.7 + i), open: 0.5 + 0.5 * Math.sin(s.tick * 0.31 + i * 2), tail: 0.25 }, 0.2))
   }
   const a = first(me), reach = Math.hypot(a.x + Math.cos(a.yaw) * BEAK - him[0], a.z - Math.sin(a.yaw) * BEAK - him[2])
   // Out at the window: she has lost him.

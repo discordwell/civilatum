@@ -1,4 +1,4 @@
-import { add, clamp, mix3, sub, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, clamp, dot, mix3, sub, unit, type V3 } from '../../../../deadwatch/ending/mesh'
 import type { Eye, Site, State } from '../../../types'
 import { chased, flockOf } from './flock'
 import { EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, SOUTH, WINDOW } from './plan'
@@ -10,11 +10,11 @@ const UNDER: V3 = [-154.6, GROUND + 2.7, 80.4]
 /** In the middle of the bend before the ladder: it turns with him, he runs round it, and they after him. */
 const PIVOT: V3 = [-154.2, GROUND + 3.2, 108.4]
 /** Over the hatch, looking down the ladder. */
-const ABOVE: V3 = [HATCH.x + 1.7, HOUSE.floor + 4.6, SOUTH - 4.4]
-/** In the corner beside the window: the hatch is at the other end of the room, with the day behind it. */
-const CORNER: V3 = [EAST - 2.6, HOUSE.floor + 3.4, 70.6]
-/** Behind the straw: the window, and whoever looks out of it. */
-const STRAW: V3 = [HEAP.x + 6.4, GROUND + 6.6, HEAP.z + 15.5]
+const ABOVE: V3 = [HATCH.x + 2.1, HOUSE.floor + 4.2, SOUTH - 4.8]
+/** Beside the window, over the nests: the hatch is at the other end of the room, with the day behind it. */
+const CORNER: V3 = [EAST - 2.1, HOUSE.floor + 5.3, 75.4]
+/** Over the straw, as high as the window: that, and whoever looks out of it. */
+const STRAW: V3 = [HEAP.x + 7.5, WINDOW.sill + 0.9, HEAP.z + 13.5]
 /** Seconds one still sees the three of them in the window. */
 const AFTER = 3.4
 
@@ -31,19 +31,21 @@ function shotOf(s: State): Shot | null {
   if (y < GROUND + 4 && z < SOUTH + 1.4 && x > UNDER[0] + 6) return 'under'
   return z > SOUTH && x < -138 ? 'bend' : null
 }
+/** Between two of them, and so wide that both are in it, however far one is under the other. */
+const both = (at: V3, a: V3, b: V3): readonly [V3, V3, number] => { const [p, q] = [unit(sub(a, at)), unit(sub(b, at))], apart = Math.acos(clamp(dot(p, q), -1, 1)); return [at, add(at, add(p, q), 12), clamp(0.34 + apart * 1.15, 0.6, 1.08)] }
 /** So long a lens that he takes that much of the picture's height. */
 const long = (at: V3, him: V3, much: number): number => clamp(2 * Math.atan(4.6 / (2 * much * Math.hypot(...sub(him, at)))), 0.42, 0.95)
 const EYES: Readonly<Record<Shot, (him: V3, them: V3) => readonly [at: V3, aim: V3, wide: number]>> = {
   // He comes towards us under the house, and behind him, against the sun, three have just lifted their heads.
   under: (him, them) => [UNDER, mix3(him, them, 0.36), 0.86],
   bend: (him, them) => [PIVOT, mix3(him, [them[0], them[1] - 1.4, them[2]], 0.5), 1.04],
-  ladder: (him, them) => [ABOVE, mix3(him, them, 0.3), 0.86],
+  ladder: (him, them) => [ABOVE, add(mix3(him, them, 0.3), [0, 0.7, 0]), 0.86],
   room: (him) => [CORNER, add(him, [-1, 0.5, 0.8]), long(CORNER, him, 0.27)],
-  window: (him) => [STRAW, mix3(him, [EAST, WINDOW.sill + 3, WINDOW.z], 0.5), 0.66],
+  window: (him) => both(STRAW, him, [EAST, WINDOW.sill + 3, WINDOW.z]),
 }
 export function film(site: Site): void {
   // The postcard: whoever stands still on the path sees what goes about behind the wire.
-  site.lens({ id: 'hens.card', at: [-104, 27, 158], half: [7, 7, 7], blend: 1.6, idle: 0.8, eye: (s, shape, own) => (s.fall ? null : { ...own, at: [-95.2, 25.4, 166.2], aim: [-131.5, 29.6, 112], up: [0, 1, 0], wide: shape < 1 ? 0.95 : 0.6, both: true }) })
+  site.lens({ id: 'hens.card', at: [-104, 27, 158], half: [7, 7, 7], blend: 1.6, idle: 0.8, eye: (s, shape, own) => (s.fall ? null : { ...own, at: [-100, 25.6, 170], aim: [-134, 29.4, 116], up: [0, 1, 0], wide: shape < 1 ? 0.95 : 0.6, both: true }) })
   // Each has a lens of its own, and from one to the next it is a cut: one that has lost him for a third of a second is not lent again (ride/lent.ts), and the others shall not go with it.
   for (const shot of Object.keys(EYES) as Shot[]) site.lens({
     id: `hens.${shot}`, at: [-136, 36, 98], half: [46, 24, 40], blend: 0,

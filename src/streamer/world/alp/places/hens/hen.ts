@@ -55,11 +55,11 @@ function bird({ id, paints, cock = false, fat, tone }: Look): Figure<Bone, Paint
     // Small ones over its shoulder, in three rows.
     ...[0, 1, 2].flatMap((row) => [0, 1, 2].map((i) => plume('wingR', [1.15 - row * 0.5, 4.35 - i * 0.36 + (row % 2) * 0.12, (1.5 + 0.1 * Math.sin(i + 0.6)) * fat], [0.2 - row * 0.55, 4.28 - i * 0.4 + (row % 2) * 0.12, (1.66 - 0.05 * i) * fat], 0.27, [0.1, 0.35 - 0.3 * i, 1], tone(row + 3, i + 9), true, 0, 5, 1))),
   ]
-  /** Pointed ones that hang down round the neck, in three rings. */
-  const hackle: Skin<Bone, Paint>[] = [0, 1, 2].flatMap((ring) => Array.from({ length: 5 }, (_, i) => {
-    const a = -1.15 + (i * 2.3) / 4 + ring * 0.25, u = ring / 2, c = mix3([2.42, 5.75, 0], [1.75, 4.75, 0], u), r = 0.5 + 0.42 * u, z = Math.cos(a * 0.9), x = Math.sin(a)
+  /** Pointed ones that hang down round the neck, in four rings. */
+  const hackle: Skin<Bone, Paint>[] = [0, 1, 2, 3].flatMap((ring) => Array.from({ length: 6 }, (_, i) => {
+    const a = -1.3 + (i * 2.6) / 5 + (ring % 2) * 0.26, u = ring / 3, c = mix3([2.42, 5.75, 0], [1.75, 4.75, 0], u), r = 0.5 + 0.42 * u, z = Math.cos(a * 0.9), x = Math.sin(a)
     const root: V3 = [c[0] + x * r * 0.75, c[1] + 0.12 * x, z * r * 0.92], tip: V3 = [root[0] - 0.34 + x * 0.3, root[1] - (x > 0.4 ? 0.95 : 1.3) - 0.2 * u, root[2] + 0.34 * z + 0.1]
-    return plume(ring === 0 ? 'head' : 'neck', root, tip, 0.21 + 0.05 * u, [x * 0.8, 0.35, z], (ring + i) % 3 === 2 ? 'edge' : 'hackle', true, 0, 7, ring === 2 ? undefined : 1)
+    return plume(ring === 0 ? 'head' : 'neck', root, tip, 0.21 + 0.05 * u, [x * 0.8, 0.35, z], (ring + i) % 3 === 2 ? 'edge' : 'hackle', true, 0, 7, ring === 3 ? undefined : 1)
   }))
   return figure({
     id, cell: 0.2, reach: 6.4,
@@ -86,7 +86,7 @@ function bird({ id, paints, cock = false, fat, tone }: Look): Figure<Bone, Paint
       // Her face is bare and red, and so is what stands on it and hangs from it.
       { stuff: 'rubber', paint: 'red', bone: 'head', soft: 0.12, cell: 0.5, lumps: [{ at: h(0.2, 0.05, 0.2), r: [0.36, 0.3, 0.26] }, { at: h(0.2, 0.05, -0.2), r: [0.36, 0.3, 0.26] }, { at: h(0.36, 0.02), r: [0.22, 0.24, 0.24] }] },
       ...[-1, 1].map((k): Skin<Bone, Paint> => ({ stuff: 'rubber', paint: 'red', bone: 'comb', soft: 0.06, cell: 0.42, lumps: [{ at: h(0.42, -0.42 * comb, 0.13 * k), r: [0.17, 0.36 * comb, 0.1], turn: [0.25 * k, 0, 0.1] }] })),
-      { stuff: 'rubber', paint: 'red', bone: 'comb', soft: 0.1, cell: 0.42, lumps: [{ at: h(0.08, 0.5), r: [0.5 * comb, 0.17, 0.085] }, ...[0, 1, 2, 3, 4].map((i) => ({ at: h(0.45 - i * 0.24 * comb, 0.5, 0.02 * (i % 2 ? 1 : -1)), to: h(0.5 - i * 0.29 * comb, 0.62 + (i === 1 || i === 2 ? 0.52 : 0.36) * comb, 0.03 * (i % 2 ? 1 : -1)), r: 0.12, thin: 0.05, soft: 0.1 }))] },
+      { stuff: 'rubber', paint: 'red', bone: 'comb', soft: 0.1, cell: 0.42, lumps: [{ at: h(0.12 - 0.06 * comb, 0.48), r: [0.5 * comb, 0.19, 0.085] }, ...[0, 1, 2, 3, 4].map((i) => ({ at: h(0.45 - i * 0.2 * comb, 0.5, 0.02 * (i % 2 ? 1 : -1)), to: h(0.5 - i * 0.245 * comb, 0.62 + (i === 1 || i === 2 ? 0.52 : 0.36) * comb, 0.03 * (i % 2 ? 1 : -1)), r: 0.12, thin: 0.05, soft: 0.1 }))] },
       { stuff: 'rubber', paint: 'white', bone: 'head', pair: true, cell: 0.5, lumps: [{ at: h(-0.08, -0.12, 0.42), r: [0.13, 0.17, 0.05] }] },
       { stuff: 'hard', paint: 'horn', bone: 'head', line: { path: through([h(0.4, 0.05), h(0.7, 0.03), h(0.92, -0.05), h(1, -0.18)]), r: (t) => 0.18 - 0.08 * t - 0.09 * t ** 4, steps: 12, sides: 14 } },
       { stuff: 'dark', paint: 'iris', bone: 'head', pair: true, near: 1, bead: { at: h(0.64, 0.12, 0.1), r: [0.07, 0.024, 0.02], out: [0.1, 0.6, 0.8] } },

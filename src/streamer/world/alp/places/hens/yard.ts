@@ -43,9 +43,14 @@ export function paint(x: number, z: number): Paint | null {
 }
 /** Outside along the fence nobody mows; before the hole they have trodden it down, and from the path one sees in. */
 export const FLORA: readonly Sown[] = [
-  { at: FENCE[0]!, along: FENCE, size: 4.2, soft: 2, grass: 5.4, thick: 1 },
+  // Where hens have been for thirty years nothing grows, not even beside the path.
+  ...([[-148, 110, 33], [-121, 100, 19], [-178, 104, 17], [-150, 84, 24]] as const).map(([x, z, r]): Sown => ({ at: [x, z], size: r, soft: 2, grass: 0, thick: 0, flowers: 0 })),
+  { at: FENCE[0]!, along: FENCE.slice(0, 5), size: 4.2, soft: 2, grass: 5.4, thick: 1 },
+  { at: FENCE[8]!, along: FENCE.slice(8), size: 4.2, soft: 2, grass: 5.4, thick: 1 },
   // From the path one looks in here, over daisies.
-  { at: [-110, 146], size: [17, 9], yaw: 0.86, soft: 4, grass: 0.7, flowers: { daisy: 0.5, dandelion: 0.15, clover: 0.2, clock: 0, poppy: 0, sorrel: 0, yarrow: 0, plantain: 0, bellflower: 0, cornflower: 0, aster: 0 } },
+  { at: [-110, 146], along: [[-101, 156], [-110, 147], [-119, 140], [-133, 147]], size: 10, soft: 3, grass: 0.7, thick: 1, flowers: { daisy: 0.45, dandelion: 0.12, clover: 0.12, clock: 0, poppy: 0, sorrel: 0, yarrow: 0, plantain: 0, bellflower: 0, cornflower: 0, aster: 0, buttercup: 0 } },
+  // And where one stands to look.
+  { at: [-107, 170], size: 12, soft: 4, grass: 0.8, flowers: { clock: 0, plantain: 0, sorrel: 0, yarrow: 0 } },
   { at: WAY_IN[0]!, along: WAY_IN.slice(0, 3), size: 5, soft: 2.5, grass: 0.6 },
   { at: [-206, 100], size: [10, 20], soft: 6, grass: 0.9, flowers: { daisy: 0.6 } },
 ]

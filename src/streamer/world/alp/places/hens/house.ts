@@ -4,7 +4,7 @@ import type { Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { between, cap, CUT, DARK, each, GREY, hewn, HONEY, MOSS, moss, once, paler, place, pole, ROCK, SILVER, skin, stone, WARM } from '../hut/timber'
 import { board, nails } from './boards'
-import { CLIMB, EAST, GROUND, HATCH, HOLE, HOUSE, LADDER, LADDER_HALF, LID, lidAt, NORTH, PERCH, PITCH, PLANK_HALF, PLANKS, POLE, POLES, RIDGE, RIDGE_HALF, ROOF, roofAt, SOUTH, TRUNK, WEST, WINDOW } from './plan'
+import { BELL, CLIMB, EAST, GROUND, HATCH, HOLE, HOUSE, LADDER, LADDER_HALF, LID, lidAt, NORTH, PERCH, PITCH, PLANK_HALF, PLANKS, POLE, POLES, RIDGE, RIDGE_HALF, ROOF, roofAt, SOUTH, TRUNK, WEST, WINDOW } from './plan'
 
 // The hen house: four posts, a floor of boards, red walls with the light between them, and a roof of shingles through which a winter has thrown a young spruce.
 
@@ -143,7 +143,8 @@ function* roofs(site: Site): Generator<void, void, void> {
       const old = mix3(SILVER, south ? [0.5, 0.44, 0.36] : [0.37, 0.36, 0.3], 0.5 + 0.5 * blots(p[0] / 11, p[2] / 11, 72))
       list.push({ u: u + 0.5 * (dice(k + 2) - 0.5), w: mid, wide: wide - 0.08 - 0.14 * dice(k + 3), seed: k, tint: paler(mix3(old, [0.26, 0.31, 0.14], Math.min(0.7, wet)), 0.84 + 0.3 * dice(k + 4)), curl: 0.09 * dice(k + 5) ** 2 + (dice(k + 6) > 0.93 ? 0.25 : 0), skew: (near ? 0.35 : 0.06) * (dice(k + 7) - 0.5) })
     }
-    const patch = id === 'lid' ? 3 : 4, wide = (half * 2 + 1) / patch
+    // Not smaller than that: what is smaller than a house goes when it is before him (draw/way.ts), and the laths had lain bare.
+    const patch = 2, wide = (half * 2 + 1) / patch
     for (let i = 0; i < patch; i++) {
       const some = list.filter((t) => Math.min(patch - 1, Math.max(0, Math.floor((t.w + half + 0.5) / wide))) === i)
       const o_: V3 = place(f, [long / 2, 0.5, (i + 0.5) * wide - half]), yaw = Math.atan2(-down[2], down[0])
@@ -292,12 +293,22 @@ function planks(site: Site): void {
   }
 }
 
+/** What the bell hangs from: a post at the end of the ridge, grown crooked, and an arm of it over the gable. */
+function gallows(site: Site): void {
+  const x = ROOF.west + 1.4, z = Z - 2.9, foot: V3 = [x, roofAt(z) - 0.6, z], head: V3 = [x - 0.5, BELL[1] + 1.1, z + 0.4], w = between(foot, head, [0, 0, 1])
+  once(site, 'coop.gallows', w.f.o, w.yaw, w.roll, (s) => pole(s, w.f, { half: w.half, r: [0.5, 0.36], c: each(SILVER, 61), seed: 196, crook: 0.3, knots: 5, every: 1.4 }), { solid: true, floor: 'wood', seen: 600 })
+  const from: V3 = [head[0], head[1] - 0.7, head[2]], to: V3 = [BELL[0] - 0.7, BELL[1] + 0.32, BELL[2] + 0.55], arm = between(add(from, unit(sub(to, from)), -0.9), to), low: V3 = [x - 0.2, BELL[1] - 2.2, z + 0.15], stay = between(low, mix3(from, to, 0.62))
+  once(site, 'coop.arm', arm.f.o, arm.yaw, arm.roll, (s) => pole(s, arm.f, { half: arm.half, r: [0.34, 0.26], c: each(GREY, 62), seed: 197, crook: 0.12, knots: 3, every: 1.2 }), { seen: 600 })
+  once(site, 'coop.stay', stay.f.o, stay.yaw, stay.roll, (s) => pole(s, stay.f, { half: stay.half, r: [0.2, 0.18], c: each(HONEY, 63), seed: 198, crook: 0.08, knots: 2, sides: 7 }), { seen: 400 })
+}
+
 export function* house(site: Site): Generator<void, void, void> {
   yield* under(site)
   yield* walls(site)
   yield* roofs(site)
   ladder(site)
   planks(site)
+  gallows(site)
   yield* perches(site)
   // Two posts carry the little roof, and a beam lies on them.
   for (const [i, z] of [LID.z0 + 1.5, LID.z1 - 1.5, 83.4].entries()) { const x = LID.x1 - 1.1, a: V3 = [x + 0.2, site.land(x, z) - 0.4, z + 0.3 * (i - 0.5)], b: V3 = [x, lidAt(x) - 2, z], w = between(a, b, [0, 0, 1]); once(site, `coop.stand${i}`, w.f.o, w.yaw, w.roll, (s) => pole(s, w.f, { half: w.half, r: [0.72, 0.56], c: each(SILVER, i + 4), seed: i + 130, knots: 6 }), { solid: true, floor: 'wood', seen: 420 }) }
