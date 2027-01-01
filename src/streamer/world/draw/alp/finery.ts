@@ -90,10 +90,12 @@ export const FINERY = `
         w+=.8*(vec2(lumps_(w*1.3+3.),lumps_(w*1.3+17.))-.5);
         float g1=abs(lumps_(w*vec2(1.1,1.35))*2.-1.), g2=abs(lumps_(w*vec2(1.9,2.2)+11.)*2.-1.), high=min(g1,g2*1.1+.05), s=clear(.05,px), ditch=max(.5*(1.-smoothstep(.02,.15,high)),third);
         float ridge=1.-smoothstep(.032,.05,seam), along_=smoothstep(.042,.058,seam)*(1.-smoothstep(.1,.16,seam));
-        ditch=max(ditch*(1.-ridge),along_);
+        // From so far that he is small in the picture (its height where he is, in metres) furrows and seam step back: one brown nut with a point. All of them as small as a stamp it had been his hair, and with the seam alone the house of a snail (twenty strangers, 2027-01-01).
+        float afar=smoothstep(4.2,7.,2.*far*tan(film.w*.5));
+        ditch=max(ditch*(1.-ridge)*(1.-.85*afar),along_*(1.-.8*afar));
         relief=.02*smoothstep(0.,.5,high)*s+.03*ridge-.03*along_+.004*(tuft.r-.5)+.002*nap.g*fine;
-        c=mix(la_*mix(.9,1.2,smoothstep(.2,.8,high)),lb_,.6*ridge)*(.82+.26*tuft.r)*(.9+.2*nap.r);
-        c=mix(c,lc_*(.7+.5*nap.r),ditch*.9*max(s,max(third,along_))); open*=1.-.5*ditch;
+        c=mix(la_*mix(.9,1.2,smoothstep(.2,.8,high)),lb_,.6*ridge*(1.-.75*afar))*(.82+.26*tuft.r)*(.9+.2*nap.r);
+        c=mix(c,lc_*(.7+.5*nap.r),ditch*.9*max(s,max(third*(1.-.85*afar),along_))); open*=1.-.5*ditch;
         // Where it has been gnawed open: bare wood, pale, with the marks of the teeth.
         c=mix(c,lb_*(.8+.25*nap.r+.15*tuft.r),second);
         seam=9.; shine=.1*(1.-ditch)*(1.-second); tight=12.; mirror_=0.; rough_=.3; wavy=.12; napped=.03; soft=.4;
@@ -330,7 +332,7 @@ export const FINERY_LIGHT = `
     lit+=(glow*beyond_*(max(-l*.82+.18,0.)*(.7+2.1*i2*i2)+.1)+shade*.22*r.a)*passed*passes;
   }
   // Against the sun every bump of a walnut counted as an edge of it, and it stood there with icing on.
-  if(K==Nut&&worn<-1.5) lies.x*=3.5;
+  if(K==Nut&&worn<-1.5) lies.x*=8.;
   if(K==Silver||K==Brass){
     // Metal is what it mirrors: the sky above, the dark line of the wood at its foot, the meadow below, and the sun as a broad stroke. In the shade of the sky alone it had looked like plaster.
     vec3 to_=reflect(way,n);

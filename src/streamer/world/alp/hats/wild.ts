@@ -9,7 +9,7 @@ import { at, blade, bump, clamp, dice, domed, fits, hilly, hinged, leafy, lerp, 
 const OAK = (t: number): number => Math.sin(Math.PI * clamp(t) ** 1.2) ** 0.7 * (0.75 + 0.25 * Math.cos(tau * (t * 3.4 + 0.3)))
 const tilted = ([x, y, z]: V3): V3 => { const a = Math.atan2(z, x), k = 1 + 0.03 * Math.sin(a * 2 + 1) + 0.012 * Math.sin(a * 24 + (Math.floor(y * 16) % 2) * Math.PI) * smooth(y / 0.1) * smooth((0.5 - y) / 0.1); return [x * k + 0.05 * y, y + 0.02 * Math.sin(a + 0.6) * smooth(y / 0.2), z * k] }
 export const acorn = fits(hat('acorn', 0.5, 0.2, 0.15, {
-  reach: 1.7, cell: 0.05, paints: { cup: 0x9c8562, tip: 0xc3ad84, dark: 0x5f4931, inside: 0xc79c63, pale: 0xe2c896, stalk: 0x7d6a45, leaf: 0x6b8a34, dry: 0x9a7434 }, bones: { stalk: [0, 0.48, 0] },
+  reach: 1.7, cell: 0.05, paints: { cup: 0x9c8562, tip: 0xc3ad84, dark: 0x5f4931, inside: 0xc79c63, pale: 0xe2c896, stalk: 0x7d6a45, leaf: 0x6b8a34, dry: 0x9a7434, nut: 0x9a6a2e }, bones: { stalk: [0, 0.48, 0], tassel: [0, 0.8, 0.78] },
   skins: [
     // Its scales are in the shader: `worn` under 0 says so, and `seam` how far from the stalk, in rows of them.
     { stuff: 'nut', paint: ['cup', 'tip', 'dark'], worn: -1, warp: tilted, seam: (p) => (Math.acos(clamp((p[1] - 0.02) / 0.48, 0, 1)) / (Math.PI / 2)) * 9.5, band: (p) => 1.3 - 0.9 * smooth((0.12 - p[1]) / 0.12),
@@ -22,9 +22,13 @@ export const acorn = fits(hat('acorn', 0.5, 0.2, 0.15, {
     // It stands out to his left and up, its broad side ahead.
     { stuff: 'greens', paint: ['leaf', 'dry'], worn: 0.1, bone: 'stalk', patch: (p) => 1.5 - 1.3 * smooth((-p[2] - 0.5) / 0.5) + 0.5 * hilly(p[0] * 5, p[1] * 5, p[2] * 5), seam: (p) => { const u = -p[2] * 0.82 + (p[1] - 0.58) * 0.57, v = (p[1] - 0.58) * 0.82 + p[2] * 0.57; return Math.min(Math.abs(v), 0.012 + 0.06 * Math.abs(Math.sin((u - Math.abs(v)) * 11))) },
       line: { path: through([0.02, 0.56, 0], [0.03, 0.72, -0.24], [0, 0.92, -0.5], [-0.05, 1.08, -0.78], [-0.13, 1.16, -1.04]), r: (t) => 0.011 * Math.min(1, OAK(t) * 3 + 0.05), steps: 56, sides: 6, flat: (t): V3 => { const w = 0.27 * Math.max(0.03, OAK(t)); return [w * 0.3, w * (0.8 + 0.15 * t), w * (0.5 - 0.2 * t)] } } },
+    // And on a twig of its own a small one that is still whole: it hangs out over his ear as a tassel does, and swings.
+    { stuff: 'nut', paint: ['stalk', 'dark'], worn: 0, bone: 'stalk', line: { path: through([0, 0.56, 0.01], [0.01, 0.78, 0.2], [0.01, 0.9, 0.5], [0, 0.8, 0.78]), r: (t) => 0.036 - 0.012 * t, steps: 12, sides: 8 } },
+    { stuff: 'nut', paint: ['cup', 'tip', 'dark'], worn: -1, bone: 'tassel', seam: (p) => (Math.acos(clamp((p[1] - 0.56) / 0.22, 0, 1)) / (Math.PI / 2)) * 5.5, lathe: { at: [0, 0, 0.78], axis: [0, 1, 0], sides: 36, rows: [[0.55, 0.15], [0.555, 0.2], [0.59, 0.222], [0.64, 0.215], [0.7, 0.175], [0.745, 0.11], [0.765, 0.05], [0.77, 0]] } },
+    { stuff: 'nut', paint: ['nut', 'pale', 'dark'], worn: 0.8, bone: 'tassel', patch: (p) => 1 - (p[1] - 0.44) * 6, band: (p) => 1 - 1.4 * smooth((0.2 - p[1]) / 0.05), lathe: { at: [0, 0, 0.78], axis: [0, 1, 0], sides: 30, rows: [[0.14, 0], [0.145, 0.022], [0.175, 0.034], [0.2, 0.07], [0.25, 0.125], [0.32, 0.165], [0.4, 0.185], [0.5, 0.19], [0.58, 0.18]] } },
   ],
   // With another one on it its stalk lies down.
-}, ({ hat, m }) => ({ bones: { stalk: hinged(hat, [0, 0.48, 0], 2.4, m.under ? 1.05 : 0) } })), { hollow: [[0, 0.48], [0.1, 0.47], [0.2, 0.44], [0.3, 0.37], [0.38, 0.26], [0.42, 0.13], [0.43, 0]], crown: domed(0.56, 0.4) })
+}, ({ hat, m, t }) => { const stalk = hinged(hat, [0, 0.48, 0], 2.4, m.under ? 1.05 : 0); return { bones: { stalk, tassel: at(stalk, [0, 0.32, 0.78], 0, clamp(-1.3 * (m.lean ?? 0), -0.7, 0.7) + 0.05 * Math.sin(t * 4.3), 0.03 * (m.speed ?? 0) + 0.06 * Math.sin(t * 6.1) * Math.min(1, (m.speed ?? 0) / 6)) } } }), { hollow: [[0, 0.48], [0.1, 0.47], [0.2, 0.44], [0.3, 0.37], [0.38, 0.26], [0.42, 0.13], [0.43, 0]], crown: domed(0.56, 0.4) })
 
 /** A walnut: somebody small has gnawed it open from below and eaten it. It stands on its opening, its point up, and the seam of its two halves goes over it as the crest over a helmet.
  * Asked for like this (the lead's sheet, 2027-01-01): on the screen `#7A5230`, its furrows `#3E2716`, two thirds as wide as the helmet, 12 degrees over his left ear. Half a nut with its belly up, as wide as the helmet, had been a second

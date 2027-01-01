@@ -37,7 +37,7 @@ export const strawberry = fits(hat('strawberry', 0.93, 1.5, 0.75, {
     { stuff: 'berry', paint: ['red', 'pale', 'deep'], worn: 1, warp: berried, patch: (p) => 1.05 - 1.1 * smooth((p[1] - 0.72) / 0.13) * (0.75 + 0.5 * hilly(p[0] * 6, 0, p[2] * 6)), band: (p) => 1.05 - 0.9 * smooth((0.4 - p[1]) / 0.4) * (0.6 + 0.6 * hilly(p[0] * 2, p[1] * 2, p[2] * 2, 7)),
       lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 54, rows: [[0, 0], [0.004, 0.13], [0.022, 0.21], [0.07, 0.3], [0.14, 0.385], [0.23, 0.465], [0.33, 0.53], [0.44, 0.575], [0.55, 0.595], [0.65, 0.58], [0.735, 0.525], [0.79, 0.43], [0.815, 0.32], [0.815, 0.2], [0.79, 0.08], [0.785, 0]] } },
     ...each(round(11, 0.2), (a, i) => {
-      const l = 0.46 + 0.16 * dice(i + 2), up = 0.1 + 0.2 * dice(i + 8) + 0.14 * (i % 2), b = a + 0.25 * (dice(i + 4) - 0.5), dry = dice(i + 13) > 0.6
+      const l = 0.44 + 0.16 * dice(i + 2), up = 0.07 + 0.16 * dice(i + 8) + 0.05 * (i % 2), b = a + 0.25 * (dice(i + 4) - 0.5), dry = dice(i + 13) > 0.6
       return { stuff: 'greens', paint: ['green', dry ? 'dry' : 'light'], worn: 0.12, patch: (p: V3) => 1.25 - (dry ? 1.5 : 0.7) * smooth((Math.hypot(p[0], p[2]) - 0.3) / 0.25), line: blade([spot(a, 0.05, 0.82), spot(a, l * 0.42, 0.875 + up * 0.5), spot(b, l * 0.78, 0.865 + up), spot(b, l, 0.8 + up * 1.25 + 0.05 * dice(i + 5)), spot(b + 0.08, l * 1.12, 0.79 + up * 1.6)], a, 0.105, leafy, 0.01, 9) } as const
     }),
     { stuff: 'greens', paint: ['light', 'green'], worn: 1, bone: 'stalk', patch: (p) => (p[1] - 0.9) * 7, line: { path: through([0, 0.8, 0], [0.01, 0.92, 0.01], [0.05, 1.03, 0.05], [0.14, 1.1, 0.12]), r: (t) => 0.034 - 0.006 * t + 0.03 * bump(t, 0.15) + 0.016 * smooth((t - 0.9) / 0.1), steps: 8, sides: 8 } },
