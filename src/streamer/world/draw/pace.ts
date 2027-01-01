@@ -52,6 +52,31 @@ const TRY = { first: 15000, more: 3, most: 900000, next: 2000 }
 const NEW = 3
 const KEPT = 'streamer/picture', DAYS = 5
 
+/** More often than that, in milliseconds, no picture of the alp has to come. */
+const ENOUGH = 1000 / 60
+/** `&beat=0` in the address: as many pictures as the machine can do, for whoever measures. */
+const FREE = new URLSearchParams(globalThis.location?.search).get('beat') === '0'
+/**
+ * On a screen that shows more than sixty pictures a second every second or third of its beats gets one, and always the same. The alp is at one for two thirds of a sixtieth of a second and more on a very good card; on a screen of 120
+ * it came now after one beat and now after two, and one sees that in every turn. Every browser that tests it has sixty, so nobody had noticed (2027-01-01). And the machine stays cooler. It is told of each beat, and says how many
+ * milliseconds have to have gone by since the last picture.
+ */
+export function beats(free = FREE): (time: number) => number {
+  let was = 0, short = 0, gaps: number[] = []
+  return (time) => {
+    const gap = time - was
+    was = time
+    if (gap > 1 && gap < 34) gaps.push(gap)
+    if (gaps.length >= 24) {
+      // What a fifth of them stay below: the shortest of all is a slip of the clock, and many are longer because a picture was not done in time.
+      short = gaps.sort((a, b) => a - b)[Math.floor(gaps.length / 5)]!
+      gaps = []
+    }
+    const every = short && !free ? Math.floor(ENOUGH / short + 0.2) : 1
+    return every > 1 ? (every - 0.5) * short : 0
+  }
+}
+
 /** What is held in a hand begins in the middle: found out from above it would stand still for its first two seconds. And it never tries the very best: it would only get warm. */
 const inHand = (): boolean => matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches
 const first = (): number => (inHand() ? 2 : 0)
