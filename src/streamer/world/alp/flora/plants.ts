@@ -134,7 +134,8 @@ const HEADS: Record<Flower, (p: Plant, near: Near, soon?: boolean) => void> = {
     else if (near && soon) ring(p, near, [18, 11, 8][near]!, 0.07, 0.3, [0.04, 0.062, 0.115][near]!, { lift: 0.28, droop: 0.26, colour: (_, v) => blend(IVORY, [0.86, 0.7, 0.75], step(0.8, 1, v) * 0.35), seed: 3, blunt: 0.72 })
     else rays(p, near, 34, 0.07, 0.235, 0.033, 3)
     dome(p, near, 0.105, 0.075, (v) => blend(YOLK, [0.8, 0.66, 0.1], v))
-    if (near < 2) for (let i = 0; i < 5; i++) leaf(p, near, 0, i * 1.26 + 0.4, 0.62, 0.13, { spoon: 1, rise: 0.4, hang: 0.34 })
+    // (From across the path the turf hides most of them.)
+    if (near < 2) for (let i = 0; i < (near ? 2 : 5); i++) leaf(p, near, 0, i * (near ? 2.6 : 1.26) + 0.4, 0.62, 0.13, { spoon: 1, rise: 0.4, hang: 0.34 })
   },
   // Its stalk, its bald middle and its leaves. Its parachutes are things of their own (draw/alp/fluff.ts), but for far off, where it is a pale ball.
   clock(p, near) {
