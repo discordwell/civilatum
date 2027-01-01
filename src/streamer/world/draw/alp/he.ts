@@ -145,7 +145,9 @@ vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r){
   // The white of it, seldom seen: ivory, with a little blood towards the corners.
   float white=smoothstep(.86,.97,edge_);
   vec3 pale=mix(vec3(.66,.6,.52),vec3(.55,.27,.2),smoothstep(1.05,1.7,edge_)*.7);
-  c=mix(c,pale*(glow*sun*smoothstep(-.3,.9,dot(n,key))+sky_*r.a+r.rgb+lamp_),white);
+  // It lies in his head: towards the corners it is darker, or it is a ball that somebody has put there.
+  float in_head=smoothstep(.12,.86,dot(d,vec3(.807,0.,d.z<0.?-.59:.59)));
+  c=mix(c,pale*mix(vec3(.3,.22,.19),vec3(1.),in_head)*(glow*sun*smoothstep(-.3,.9,dot(n,key))+sky_*r.a+r.rgb+lamp_),white);
   // The lids stand before the sky, and throw a shadow on the ball.
   float under=-dot(d,lid_.xyz), over=-dot(d,sill_.xyz), lid=smoothstep(.0,.42,under)*mix(.55,1.,smoothstep(.0,.22,over));
   c*=.3+.7*lid;
@@ -159,11 +161,10 @@ vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r){
   vec2 at=vec2(dot(n,right),dot(n,up_)), sun_=vec2(${LIGHT})+vec2(looks_.w,lid_.w);
   // One light in each, soft, at ten o'clock, an eighth of the eye wide; and opposite a much smaller one, where that comes back from the ground.
   vec2 off=(at-sun_)*vec2(1.,.92);
-  float light_=1.-smoothstep(.06-.02*discNight.w,.165-.05*discNight.w,length(off)), back=spot((at+sun_*.86)*19.);
+  float light_=1.-smoothstep(.045-.02*discNight.w,.18-.05*discNight.w,length(off)), back=spot((at+sun_*1.15)*29.);
   vec3 bright_=mix(airAt(vec3(.0,.5,.0))*1.6+glow*1.1,glow*2.6,.3+.5*sun)*mix(1.,.55,discNight.w)+min(lamp_,vec3(1.))*1.2*discNight.w;
   c+=bright_*(light_*.95+.12*spot(off*6.))*step(0.,dot(n,V));
-  c+=bright_*back*.3;
-  flashes(n,.3,.01);
+  c+=bright_*back*.13;
   // And along the lower lid it is wet.
   c+=bright_*.16*wet;
   return c;
@@ -327,7 +328,7 @@ void main(){
     alpha=mix(one,many,smoothstep(.45,1.1,soft))*(1.-.35*t)*clamp((fluff.x-1.6)*2.5,.12,1.);
     // From farther off the down on the edge of an ear is no row of dots: it is not seen at all.
     if(K==Ear) alpha*=1.-smoothstep(1.3,2.8,detail.x);
-    if(alpha<(K==Ear?.1:.24)) discard;
+    if(alpha<(K==Ear||K==Cord?.07:.24)) discard;
     run=safe(comb+cross(n,comb)*(own-.5)*.3);
     c=strand.rgb*(.72+.56*own);
     float root=mix(.6,1.,smoothstep(.0,.6,t));
@@ -355,7 +356,7 @@ void main(){
       vec4 hair=round_about(turn_,along_,many), locks_=round_about(turn_,along_*.4,vec2(floor(many.x*.36+.5),many.y));
       float j=(hair.g-.4)*.8, h=hair.r*.8+locks_.g*(K==Face?.12:.3)+.08, under_=smoothstep(.05,.55,fewer);
       Fur f=furAt(rest_,n,detail.x,detail.xy,K==Ear?2:K==Coat||K==Collar?4:0,j);
-      c=tawny(rest_,K==Face?0:1,sat(h*.9),smoothstep(.3,.7,f.cream));
+      c=tawny(rest_,K==Face?0:1,sat(h*.9),smoothstep(.3,.7,f.cream),detail.x);
       // Deep in the coat it is grey and dark; where no lock lies over it, it is the coat itself.
       c*=mix(mix(.68,1.14,h),mix(.55,.92,h),under_)*mix(1.,.55,upon.x);
       run=safe(comb+cross(n,comb)*(hair.g-.45)*.7+n*(h-.4)*.5);

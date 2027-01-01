@@ -46,10 +46,10 @@ interface Now { s: State; eye: number; pitch: number; foot: Frame; t: number; lo
 const toUs = ({ eye, pitch }: Now): Partial<Pose> => ({ yaw: eye * 0.42, turn: eye * 0.5, nod: 0.06 + 0.6 * Math.max(0, pitch), lift: LOW })
 
 const PLAYS: Record<Exclude<Muse, 'road'>, (p: Pose, n: Now) => void> = {
-  // He finds us, and all of his teeth are there.
+  // He finds us, and grins; or he laughs out loud.
   grins(p, n) {
     toward(p, n.eyes, { you: 1 })
-    toward(p, between(n.t, n.long, 0.08, 0.05), { ...turnsInto(FACES.holds, FACES.grins, ease((n.t - 0.08) / 0.09)), wry: 0.55 * n.other, ears: 0.35, lop: 0.12 * n.other, turn: n.eye * 0.5, nod: 0.05, cock: 0.14 * n.near })
+    toward(p, between(n.t, n.long, 0.08, 0.05), { ...turnsInto(FACES.holds, n.other > 0 ? FACES.grins : FACES.laughs, ease((n.t - 0.08) / 0.09)), ...toUs(n), wry: 0.55 * n.other, ears: 0.35, lop: 0.12 * n.other, cock: 0.14 * n.near })
   },
   // First nothing moves; and then all of him laughs, arms wide, head back.
   laughs(p, n) {
@@ -63,6 +63,13 @@ const PLAYS: Record<Exclude<Muse, 'road'>, (p: Pose, n: Now) => void> = {
   glad(p, n) {
     toward(p, n.eyes, { you: 1 })
     toward(p, between(n.t, n.long, 0.13), { ...FACES.laughs, ...toUs(n), wry: 0.3 * n.other, ears: 0.5, cock: 0.12 * n.near, shell: 0.05 * Math.abs(Math.sin(n.t * 14)) })
+  },
+  // How it runs! He laughs at the road.
+  whee(p, n) {
+    const beat = Math.sin(n.t * 15)
+    toward(p, n.eyes, { gaze: [7, 0.4, 0], you: 0, mine: 1 })
+    toward(p, n.head, { ...FACES.laughs, mouth: 0.74 + 0.12 * beat, wry: 0.35 * n.other, ears: -0.45 + 0.25 * beat, turn: n.eye * 0.52, nod: 0.16 + 0.03 * beat, cock: 0.12 * n.other, lift: 0.4, wag: 0.9 })
+    p.up += 0.04 * Math.abs(beat) * n.head
   },
   // Somebody is there: his eyes go along with him, and his head after them.
   sees(p, n) {
@@ -102,7 +109,7 @@ const PLAYS: Record<Exclude<Muse, 'road'>, (p: Pose, n: Now) => void> = {
   // Is he still up there?
   rider(p, n) {
     toward(p, n.eyes, { gaze: [1, 9, 0], you: 0, mine: 1 })
-    toward(p, n.head, { ...FACES.glad, mouth: 0.34, smile: 0.5, arch: 0.8, wry: 0.35 * n.other, ears: 0.4, nod: 0.34, cock: 0.2 * n.other, slip: 0.08 })
+    toward(p, n.head, { ...FACES.laughs, mouth: 0.56, arch: 0.8, wry: 0.35 * n.other, ears: 0.4, nod: 0.34, cock: 0.2 * n.other, slip: 0.08 })
   },
   // And you: one brow up.
   you(p, n) {

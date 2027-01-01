@@ -9,13 +9,13 @@ import { edgeOf } from './wheel'
 // Which of them it is, is settled here, once a tick; how one sees it, in hero/mind.ts. The ride never reads it.
 
 /** Ticks, from and to. Between two things he watches the road. */
-const LASTS: Record<Muse, readonly [number, number]> = { road: [70, 125], grins: [28, 42], laughs: [120, 120], glad: [46, 62], sees: [56, 74], far: [56, 72], basks: [58, 74], hums: [66, 84], wind: [44, 60], huffs: [54, 70], rider: [54, 70], you: [50, 66] }
+const LASTS: Record<Muse, readonly [number, number]> = { road: [58, 104], grins: [28, 42], laughs: [120, 120], glad: [46, 62], whee: [56, 78], sees: [56, 74], far: [56, 72], basks: [58, 74], hums: [66, 84], wind: [44, 60], huffs: [54, 70], rider: [54, 70], you: [50, 66] }
 /** So far over (of 1) it begins to be on his mind, and has been near enough for a grin when he is upright again; and that is upright. */
-const TIPS = { from: 0.16, near: 0.32, right: 0.12, /** From there on he has nothing to laugh at either. */ stops: 0.6 } as const
+const TIPS = { from: 0.16, near: 0.32, right: 0.12, /** From there on he has nothing to laugh at either; and saved with the other key he swings so far past the middle, and may grin all the same. */ stops: 0.6, swings: 0.4 } as const
 /** Off the ground for so many ticks it was a long jump; and for so many it was one at all. */
 const JUMP = { long: 48, some: 14 } as const
-/** Metres a second from which on he feels the wind, and how steep a hill is one, as a part of the way. */
-const WIND = 7.4, HILL = 0.07
+/** Metres a second from which on he feels the wind, and from which on it is fun by itself; and how steep a hill is one, as a part of the way. */
+const WIND = 7.4, RUNS = 3.2, HILL = 0.07
 /** What somebody has to be for him to look after him: so far off, in metres, and no farther round than that. */
 const SIGHT = { from: 3.5, to: 26, ahead: -0.25 } as const
 /** His head is so much later than his eyes: twice a twentieth of a second. */
@@ -59,7 +59,7 @@ function near(s: State, r: Wheel): string | undefined {
 /** What comes to his mind now: what is there comes before what he makes up, and never the same thing twice. */
 function next(s: State, r: Wheel, { was, nth }: Mind): readonly [Muse, string?] {
   const climbs = -(r.up[0] * Math.cos(r.yaw) - r.up[2] * Math.sin(r.yaw)), who = near(s, r), carries = Object.keys(s.cast).some((id) => rides(s, id))
-  const all: (readonly [Muse, boolean, number])[] = [['huffs', climbs > HILL, 3], ['wind', Math.abs(r.v) > WIND, 2], ['rider', carries, 2], ['sees', !!who, 2.5], ['far', true, 1], ['basks', climbs < HILL, 1], ['hums', climbs < HILL, 0.8], ['you', true, 1.2]]
+  const all: (readonly [Muse, boolean, number])[] = [['huffs', climbs > HILL, 3], ['whee', Math.abs(r.v) > RUNS && climbs < HILL / 2, 4], ['wind', Math.abs(r.v) > WIND, 2], ['rider', carries, 2], ['sees', !!who, 2.5], ['far', true, 1], ['basks', climbs < HILL, 1], ['hums', climbs < HILL, 0.8], ['you', true, 1.7]]
   const can = all.filter(([is, may]) => may && is !== was)
   let left = chance(nth * 3.1 + 0.9) * can.reduce((sum, a) => sum + a[2], 0)
   for (const [is, , much] of can) if ((left -= much) <= 0) return is === 'sees' ? [is, who] : [is]
@@ -87,7 +87,7 @@ export function minds(s: State, r: Wheel, key: Required<Input>): void {
   if (far < TIPS.right && !r.danger) {
     if (m.most > TIPS.near && !laughs && !r.air) comes(m, 'grins')
     m.most = 0
-  } else if (m.is !== 'road' && far > (laughs ? TIPS.stops : TIPS.from + 0.1)) comes(m, 'road')
+  } else if (m.is !== 'road' && far > (laughs ? TIPS.stops : m.is === 'grins' ? TIPS.swings : TIPS.from + 0.1)) comes(m, 'road')
   if (m.at < m.lasts) return
   if (m.is !== 'road') return comes(m, 'road')
   // Who winds up for a jump or has to steer has no time for it, and comes back to it as soon as he has.

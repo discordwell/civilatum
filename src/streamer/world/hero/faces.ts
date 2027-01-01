@@ -44,8 +44,8 @@ export const FACES = {
   minds: face({ wide: 0.1, low: 0.1, brow: 0.2, arch: 0.25, smile: -0.75, pucker: 0.3 }),
   /** Not a breath. */
   holds: face({ wide: 0.5, brow: 0.5, arch: 0.7, smile: -0.7, cheeks: 1.3 }),
-  /** All of his teeth. */
-  grins: face({ shut: 0.1, low: 0.62, arch: 0.5, grit: 0.95, smile: 0.95 }),
+  /** From ear to ear, eyes half shut. Open: his teeth are as pale as his muzzle, and shut over them nobody saw it. */
+  grins: face({ shut: 0.3, low: 0.88, arch: 0.55, mouth: 0.48, smile: 0.58 }),
   /** Out loud, with his eyes open. */
   laughs: face({ shut: 0.16, low: 0.72, arch: 0.6, mouth: 0.72, smile: 0.5 }),
   /** What is that? */

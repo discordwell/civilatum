@@ -129,6 +129,8 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
     balances(p, s, r, eye, !level)
     if (level) tips(p, s, eye)
     topples(p, s, r, eye)
+    // Half way over his mouth is no longer straight either.
+    if (level) toward(p, ease((r.danger - 0.42) * 5), { wry: -0.85 * Math.sign(r.lean) })
   }
   const wire = s.rail && w.rails.find(a => a.id === s.rail?.id)?.kind === 'wire'
   if (wire) {

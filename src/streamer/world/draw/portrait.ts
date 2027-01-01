@@ -40,14 +40,14 @@ function face(m: Sculpt, w: number) {
 }
 
 /** A shallow hollow. Fold back the last few millimetres before cutting it. */
-const edgeOf = (b: number) => (a: number, r: number, x: number): V3 => {
-  const wave = 0.007 * sin(a * 7 + b) + 0.005 * cos(a * 11)
+const edgeOf = (b: number, waves = 1) => (a: number, r: number, x: number): V3 => {
+  const wave = waves * (0.007 * sin(a * 7 + b) + 0.005 * cos(a * 11))
   const t = r * (1 + wave)
   return [x + wave * t + 0.106 * r * r + 0.036 * r * sin(2 * a), 0.446 * t * sin(a), 0.42 * t * cos(a)]
 }
-/** One ear, `w` points round and `h` from its back over the rim into it. */
-function ear(m: Sculpt, b: number, w: number, h: number) {
-  const edge = edgeOf(b)
+/** One ear, `w` points round and `h` from its back over the rim into it; `waves`: how uneven its rim is. */
+function ear(m: Sculpt, b: number, w: number, h: number, waves = 1) {
+  const edge = edgeOf(b, waves)
   m.patch(b, c.Ear, w, h, (u, v) => {
     const r = sin(v * Math.PI)
     return edge(tau * u, r, -0.067 * cos(v * Math.PI) + 0.02 * exp(-sq((r - 0.93) * 20)))
@@ -55,7 +55,7 @@ function ear(m: Sculpt, b: number, w: number, h: number) {
 }
 /** Both, for whoever looks at them from near on the alp: no straight piece of the rim is longer than three points of the picture (an art director, 2027-01-01). */
 export function fineEars(m: Sculpt, w: number, h: number) {
-  for (const b of [2, 3]) ear(m, b, w, h)
+  for (const b of [2, 3]) ear(m, b, w, h, 0.3)
 }
 
 function* ears(m: Sculpt, n: number) {
