@@ -243,6 +243,11 @@ void main(){
     float s=max(dot(way,key),0.);
     lit+=l*glow*Q_s.w*(.16+1.5*s*s*s*s*s*s);
   }
+  // White stays white by day: in the low sun a field of daisies had been custard. Of the colour of the light it keeps a third, and nearly all of it while the sun comes up or goes down (the lead, 2027-01-01).
+  if(petal_){
+    float white_=smoothstep(.6,.82,min(l.r,min(l.g,l.b))/max(max(l.r,max(l.g,l.b)),.001));
+    lit=mix(lit,bright(lit)*mix(vec3(1.02,1.,.95),glow/max(bright(glow),.001),mix(.85,.3,smoothstep(.56,.74,glow.b/max(glow.r,.001)))),.85*white_);
+  }
   // When the sun has gone all the light is blue, and a blue flower threw back every bit of it: a field of them shone as if each had a lamp in it. It is as dark as the grass it stands in, and greyer.
   float dusk_=(1.-smoothstep(.35,1.1,bright(glow)))*smoothstep(.1,.5,1.-l.g/max(l.b,1e-3));
   lit=mix(lit,bright(lit)*vec3(.95,.97,1.2),.35*dusk_)*(1.-.5*dusk_);
