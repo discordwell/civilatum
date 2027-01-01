@@ -21,14 +21,20 @@ type Painter = ReturnType<typeof paint>
 interface Scene { w: World; s: State; eye: Eye; look: Look; more?: (sink: Sink, shot: Shot) => void; him?: (sink: Sink, shot: Shot) => void }
 /** What it takes, for whoever measures it (part.tsx, window.launchCost()): our own milliseconds to get the island without its things and the finished game ready, all in all, and what the last picture was. */
 export const cost = { slop: 0, alp: 0, picture: { what: '', triangles: 0, calls: 0, ms: 0, stepMs: 0 } }
-/** A world on a canvas of its own (ready.ts begins with it): `work` does what is still to be done until so late, and then it is `done`. */
-function easel(world: World, style: Style, what: 'slop' | 'alp') {
+/** Milliseconds between two of the first pictures: each of them has one more program compiled, and for so long the card hears nobody else (draw/gpu.ts, `bitByBit`). */
+const BETWEEN = 350
+/** A world on a canvas of its own (ready.ts begins with it): `work` does what is still to be done until so late. `prime` paints it small, before anybody looks, and says whether that was a whole picture: then it is `done`. */
+function easel(world: World, style: Style, what: 'slop' | 'alp', prime: (on: { canvas: HTMLCanvasElement; painter: Painter }) => boolean) {
   const canvas = document.createElement('canvas'), painter = paint(canvas), left = painter.warm(world, style)
+  let warm = false, last = 0
   const it = {
     world, canvas, painter, done: !!painter.none,
     work(until: number): void {
       const from = performance.now()
-      it.done ||= steps(left, until)
+      warm ||= steps(left, until)
+      if (!warm || it.done || from - last < BETWEEN) return
+      it.done = prime(it)
+      last = performance.now()
       cost[what] += performance.now() - from
     },
     dispose(): void {
@@ -38,31 +44,33 @@ function easel(world: World, style: Style, what: 'slop' | 'alp') {
   }
   return it
 }
-/** One picture on a canvas, for a window of `w` by `h`. */
-function picture(sink: Moving, { canvas, painter }: { canvas: HTMLCanvasElement; painter: Painter }, { w: world, s, eye, look, more, him }: Scene, w: number, h: number, scale: number, still: boolean): void {
+/** One picture on a canvas, for a window of `w` by `h`; whether there is one. */
+function picture(sink: Moving, { canvas, painter }: { canvas: HTMLCanvasElement; painter: Painter }, { w: world, s, eye, look, more, him }: Scene, w: number, h: number, scale: number, still: boolean): boolean {
   const [width, height] = [Math.round(w * scale), Math.round(h * scale)]
   if (canvas.width !== width) canvas.width = width
   if (canvas.height !== height) canvas.height = height
   const from = performance.now(), hero = live(sink, world, s, lens(eye, w, h), more && ((to, _s, shot) => more(to, shot)), him && ((to, _s, shot) => him(to, shot)), look.style, false, painter.cost.level)
-  painter.draw(world, s, eye, sink, hero, { ...look, calm: still })
+  const shot = painter.draw(world, s, eye, sink, hero, { ...look, calm: still })
   cost.picture = { what: world.map.id, triangles: painter.cost.triangles, calls: painter.cost.calls, ms: painter.cost.ms, stepMs: performance.now() - from - painter.cost.ms }
+  return !!shot
 }
-/** With the first picture of a world the last of it goes to the card: it is made small, and before anybody looks (`prime`). */
+/** So small are they made before anybody looks. */
 const SMALL = [480, 270] as const
 export function cluttered({ world, dress }: { world: World; dress: (hats: readonly string[]) => SlopSet }) {
-  const on = easel(world, 'trash', 'slop')
-  return { on, dress, prime(): void {
-    const set = dress([]), sink = new Moving()
-    // Before the mountain, and from where one sees all of it.
-    for (const t of [launch.check, launch.gone]) picture(sink, on, { w: world, s: set.to(t, t), eye: set.eye(t, 1.78), look: set.look, more: (to, from) => set.more(to, t, t, from) }, ...SMALL, 1, false)
-  } }
+  const sink = new Moving(), all = [launch.check, launch.gone]
+  let set: SlopSet | null = null
+  // Before the mountain, and from where one sees all of it.
+  const on = easel(world, 'trash', 'slop', (on) => {
+    const t = all[0]!, it = (set ??= dress([]))
+    if (picture(sink, on, { w: world, s: it.to(t, t), eye: it.eye(t, 1.78), look: it.look, more: (to, from) => it.more(to, t, t, from) }, ...SMALL, 1, false)) all.shift()
+    return !all.length
+  })
+  return { on, dress }
 }
 export function finished(world: World, create: Ready['g']['create']) {
-  const on = easel(world, REVEALS.style, 'alp'), shows = REVEALS.director(world, create)
-  return { on, shows, prime(): void {
-    const t = launch.title, { s, eye, look, more } = shows(t, t, 1.78)
-    picture(new Moving(), on, { w: world, s, eye, look: { style: REVEALS.style, ...look }, more }, ...SMALL, 1, false)
-  } }
+  const shows = REVEALS.director(world, create), sink = new Moving(), t = launch.title
+  const on = easel(world, REVEALS.style, 'alp', (on) => { const { s, eye, look, more } = shows(t, t, 1.78); return picture(sink, on, { w: world, s, eye, look: { style: REVEALS.style, ...look }, more }, ...SMALL, 1, false) })
+  return { on, shows }
 }
 /** So much of each picture's time is for what will be seen later: while nothing is seen, and while something is; and the least and the most of it, in milliseconds. */
 const FREE = 0.66, BESIDE = 0.18, LEAST = 3, MOST = 90

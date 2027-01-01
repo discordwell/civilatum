@@ -23,7 +23,7 @@ export const acorn = fits(hat('acorn', 0.5, 0.2, 0.15, {
 /** Half a walnut. It has the seam, the point in front, and the wrinkles of somebody who has thought too much; within, the paper wall that stood between the two halves. */
 const shellOf = ([x, y, z]: V3): V3 => { const point = bump(Math.atan2(z, x), 0.24) * 0.1 * clamp(1 - y / 0.35), k = 1 + 0.03 * hilly(x * 3.4, y * 4, z * 5.5, 3); return [x * 1.12 * k + point, y * (0.6 + 0.4 * k), z * 0.94 * k] }
 export const walnut = fits(hat('walnut', 0.56, 0.5, 0.05, {
-  reach: 0.95, cell: 0.05, paints: { shell: 0xb58a58, light: 0xdcbd8c, dark: 0x5e3a1f, inside: 0xb98b58, wall: 0x8e6238 },
+  reach: 0.95, cell: 0.05, paints: { shell: 0xc2986a, light: 0xdcbf92, dark: 0x6a4527, inside: 0xb98b58, wall: 0x8e6238 },
   skins: [
     { stuff: 'nut', paint: ['shell', 'light', 'dark'], worn: -2, warp: shellOf,
       lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 64, rows: [[0.012, 0.5], [0, 0.53], [0.004, 0.592], [0.03, 0.6], [0.055, 0.585], [0.075, 0.562], [0.12, 0.557], [0.18, 0.545], [0.24, 0.523], [0.3, 0.49], [0.36, 0.445], [0.41, 0.392], [0.455, 0.325], [0.495, 0.25], [0.525, 0.17], [0.545, 0.09], [0.555, 0.04], [0.56, 0]] } },
@@ -48,13 +48,13 @@ export const agaric = fits(hat('agaric', 1.4, 0.4, 0.55, {
       lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 64, rows: [[CAP - 0.085, BROAD * 0.93], [CAP - 0.082, BROAD * 0.97], [CAP - 0.05, BROAD], ...[1, 0.985, 0.95, 0.89, 0.8, 0.68, 0.54, 0.39, 0.23, 0.1, 0].map((r) => [capHigh(r * BROAD), r * BROAD] as const)] } },
     // Below: gills, white, and round the edge what is left of the skin hangs down in teeth.
     { stuff: 'mushroom', paint: 'white', worn: -1, warp: capped, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 48, rows: [[CAP + 0.07, 0.09], [CAP + 0.03, 0.2], [CAP - 0.015, 0.36], [CAP - 0.04, 0.5], [CAP - 0.05, 0.6], [CAP - 0.08, BROAD * 0.935]] } },
-    { stuff: 'mushroom', paint: 'white', worn: 1, near: 1, warp: ([x, y, z]) => capped([x, y - 0.03 * smooth((CAP - 0.08 - y) / 0.01) * (1 + Math.sin(Math.atan2(z, x) * 19 + 2 * Math.sin(Math.atan2(z, x) * 5))), z]), lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 96, rows: [[CAP - 0.092, BROAD * 0.955], [CAP - 0.076, BROAD * 0.98], [CAP - 0.055, BROAD * 1.006]] } },
+    { stuff: 'mushroom', paint: 'white', worn: 1, near: 1, warp: ([x, y, z]) => capped([x, y - 0.03 * smooth((CAP - 0.08 - y) / 0.01) * (1.1 + 1.5 * hilly(Math.cos(Math.atan2(z, x)) * 5.5, 0, Math.sin(Math.atan2(z, x)) * 5.5, 9) + 0.5 * hilly(Math.cos(Math.atan2(z, x)) * 14, 0, Math.sin(Math.atan2(z, x)) * 14, 3)), z]), lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 96, rows: [[CAP - 0.092, BROAD * 0.965], [CAP - 0.076, BROAD * 0.995], [CAP - 0.05, BROAD * 1.022], [CAP - 0.035, BROAD * 1.012]] } },
     ...each(warts, ({ a, r, k }, i) => {
       const y = capHigh(r), e = 0.01, slope = (capHigh(r + e) - capHigh(Math.max(0, r - e))) / (2 * e)
-      return { stuff: 'mushroom', paint: i % 3 ? 'white' : 'cream', worn: 1, warp: ([x, yy, z]: V3): V3 => { const n = 1 + 0.3 * hilly(x * 22, yy * 22, z * 22, i), c = spot(a, r, y); return capped([c[0] + (x - c[0]) * n, yy, c[2] + (z - c[2]) * n]) }, lathe: { at: spot(a, r, y), axis: outward(a, 1 / Math.max(0.12, -slope)), sides: 9, rows: [[-0.012, k * 1.05], [k * 0.4, k * 0.98], [k * 0.75, k * 0.66], [k * 0.86, k * 0.25], [k * 0.86, 0]] } } as const
+      return { stuff: 'mushroom', paint: i % 3 ? 'white' : 'cream', worn: 1, warp: ([x, yy, z]: V3): V3 => { const n = 1 + 0.26 * hilly(x * 15, yy * 15, z * 15, i), c = spot(a, r, y); return capped([c[0] + (x - c[0]) * n, yy, c[2] + (z - c[2]) * n]) }, lathe: { at: spot(a, r, y), axis: outward(a, 1 / Math.max(0.12, -slope)), sides: 12, rows: [[-0.012, k * 1.05], [k * 0.28, k * 1.02], [k * 0.5, k * 0.9], [k * 0.66, k * 0.68], [k * 0.75, k * 0.4], [k * 0.78, 0]] } } as const
     }),
     // The stem: white, scaly below, with a ring like a skirt, and thick where it came out of the ground.
-    { stuff: 'mushroom', paint: ['white', 'cream'], worn: 1, warp: leant, patch: (p) => 0.4 + p[1], seam: () => 9, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 30, rows: [[0, 0], [0, 0.12], [0.02, 0.185], [0.07, 0.215], [0.13, 0.21], [0.16, 0.19], [0.165, 0.205], [0.18, 0.2], [0.21, 0.165], [0.215, 0.18], [0.235, 0.17], [0.27, 0.135], [0.4, 0.115], [0.6, 0.103], [0.85, 0.095], [CAP + 0.1, 0.1]] } },
+    { stuff: 'mushroom', paint: ['white', 'cream'], worn: 1, warp: leant, patch: (p) => 0.4 + p[1], seam: () => 9, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 30, rows: [[0, 0], [0, 0.11], [0.015, 0.16], [0.05, 0.195], [0.09, 0.205], [0.13, 0.198], [0.155, 0.184], [0.17, 0.182], [0.185, 0.176], [0.2, 0.162], [0.215, 0.158], [0.23, 0.15], [0.27, 0.13], [0.4, 0.115], [0.6, 0.103], [0.85, 0.095], [CAP + 0.1, 0.1]] } },
     { stuff: 'mushroom', paint: 'white', worn: 0.6, warp: ([x, y, z]) => { const a = Math.atan2(z, x), f = smooth((Math.hypot(x, z) - 0.12) / 0.12); return leant([x * (1 + 0.1 * f * Math.sin(a * 9)), y + 0.02 * f * Math.sin(a * 9 + 1.5) - 0.02 * f * Math.sin(a * 2), z * (1 + 0.1 * f * Math.sin(a * 9))]) }, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 54, rows: [[0.83, 0.098], [0.815, 0.13], [0.77, 0.19], [0.7, 0.245], [0.69, 0.25], [0.7, 0.235], [0.76, 0.17], [0.79, 0.1]] } },
     ...each(Array.from({ length: 16 }, (_, i) => i), (i) => ({ stuff: 'mushroom', paint: 'earth', worn: 1, near: 1, lathe: { at: spot(i * 2.4, 0.13 + 0.09 * dice(i), 0.03 + 0.05 * dice(i + 5)), axis: outward(i * 2.4, 0.6), sides: 6, rows: [[-0.02, 0.03], [0.012, 0.032 * (0.7 + dice(i + 2))], [0.03, 0]] } } as const)),
     ...each(Array.from({ length: 11 }, (_, i) => i), (i) => { const a = i * 1.9 + 0.5; return { stuff: 'greens', paint: ['moss'], worn: 0.1, near: 1, line: blade([spot(a, 0.15, 0.03), spot(a, 0.21, 0.08), spot(a + 0.2, 0.26 + 0.05 * dice(i), 0.13 + 0.06 * dice(i + 4))], a, 0.016, leafy, 0.004, 4, 4) } as const }),
@@ -62,7 +62,7 @@ export const agaric = fits(hat('agaric', 1.4, 0.4, 0.55, {
 }), { crown: domed(0.72, 0.4) })
 
 /** A chestnut in its husk: it has opened, and one sees it lie there. Nothing sits still on it. */
-const BALL: V3 = [0, 0.66, 0], GREAT = 0.46
+const BALL: V3 = [0, 0.585, 0], GREAT = 0.46
 /** How far open it is at that angle: 1 in the middle of the gap, 0 where the husk is. */
 const GAP = 0.62
 const split = ([x, y, z]: V3): V3 => {
@@ -70,26 +70,26 @@ const split = ([x, y, z]: V3): V3 => {
   return [x * k, y, z * k]
 }
 const quills = Array.from({ length: 300 }, (_, i): readonly [V3, number] => { const y = 1 - (2 * (i + 0.5)) / 300, a = i * 2.39996, r = Math.sqrt(1 - y * y); return [[r * Math.cos(a), y, r * Math.sin(a)], i] }).filter(([w]) => { const a = Math.atan2(w[2], w[0]) - GAP, off = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(off) > 0.68 || Math.abs(w[1]) > 0.93 })
-export const husk = fits(hat('husk', 1.27, 0.7, 0.35, {
+export const husk = fits(hat('husk', 1.19, 0.7, 0.35, {
   reach: 1.5, cell: 0.05, paints: { green: 0x8ea33a, lime: 0xbcc659, brown: 0x93682f, felt: 0xefe3c2, nut: 0x6e2c10, dark: 0x35130a, pale: 0xd9b98a },
   skins: [
     { stuff: 'greens', paint: ['green', 'brown'], worn: 0.9, warp: split, patch: (p) => 0.75 + 0.7 * hilly(p[0] * 4, p[1] * 4, p[2] * 4, 4), lathe: { at: BALL, axis: [0, 1, 0], sides: 40, arc: [GAP + 0.6 + Math.PI, GAP + tau - 0.6 + Math.PI], rows: Array.from({ length: 15 }, (_, i) => { const a = (i / 14) * Math.PI; return [-Math.cos(a) * GREAT, Math.sin(a) * GREAT] as const }) } },
     // Its lining is white and soft, and shows at the edges.
     { stuff: 'felted', paint: 'felt', worn: 0, warp: split, lathe: { at: BALL, axis: [0, 1, 0], sides: 40, arc: [GAP + 0.585 + Math.PI, GAP + tau - 0.585 + Math.PI], rows: Array.from({ length: 13 }, (_, i) => { const a = (1 - i / 12) * Math.PI; return [-Math.cos(a) * (GREAT - 0.055), Math.sin(a) * (GREAT - 0.055)] as const }) } },
     ...each([-1, 1] as const, (k) => ({ stuff: 'felted', paint: 'felt', worn: 0, line: { path: (t: number): V3 => { const h = (t - 0.5) * 2.75, a = GAP + k * 0.6; return split([Math.cos(h) * (GREAT - 0.028) * Math.cos(a), BALL[1] + Math.sin(h) * (GREAT - 0.028), Math.cos(h) * (GREAT - 0.028) * Math.sin(a)]) }, r: (t: number) => 0.012 + 0.03 * Math.sin(Math.PI * t), steps: 18, sides: 7 } } as const)),
-    { stuff: 'nut', paint: ['nut', 'pale', 'dark'], worn: 1, soft: 0.1, patch: (p) => (p[1] - 0.3) * 9, band: (p) => 1.15 - 1.6 * smooth((p[1] - 0.86) / 0.2), lumps: [{ at: [0.05, 0.66, 0.035], r: [0.4, 0.375, 0.37], turn: [-0.6] }, { at: [0.1, 0.97, 0.08], r: 0.07, soft: 0.16 }] },
+    { stuff: 'nut', paint: ['nut', 'pale', 'dark'], worn: 1, soft: 0.1, patch: (p) => (p[1] - 0.225) * 9, band: (p) => 1.15 - 1.6 * smooth((p[1] - 0.785) / 0.2), lumps: [{ at: [0.05, 0.585, 0.035], r: [0.4, 0.375, 0.37], turn: [-0.6] }, { at: [0.1, 0.895, 0.08], r: 0.07, soft: 0.16 }] },
     // Spines, in tufts, each its own way.
     ...each(quills, ([w, i]) => {
-      const p = split([BALL[0] + w[0] * GREAT, BALL[1] + w[1] * GREAT, BALL[2] + w[2] * GREAT]), l = (0.15 + 0.12 * dice(i)) * (w[1] < -0.72 ? 0.72 : 1), q: V3 = [w[0] + 0.7 * (dice(i + 3) - 0.5), w[1] + 0.7 * (dice(i + 5) - 0.5), w[2] + 0.7 * (dice(i + 7) - 0.5)]
+      const p = split([BALL[0] + w[0] * GREAT, BALL[1] + w[1] * GREAT, BALL[2] + w[2] * GREAT]), l = (0.15 + 0.12 * dice(i)) * (w[1] < -0.6 ? 0.5 : 1), q: V3 = [w[0] + 0.7 * (dice(i + 3) - 0.5), w[1] + 0.7 * (dice(i + 5) - 0.5), w[2] + 0.7 * (dice(i + 7) - 0.5)]
       return { stuff: 'greens', paint: ['lime', 'brown'], worn: 0.6, patch: (c: V3) => 1.6 - 5 * Math.max(0, Math.hypot(c[0] - p[0], c[1] - p[1], c[2] - p[2]) - 0.05) * dice(i + 21), line: { path: (t: number): V3 => [p[0] + q[0] * l * t, p[1] + q[1] * l * t - 0.02 * t * t, p[2] + q[2] * l * t], r: (t: number) => 0.016 * (1 - t) + 0.0015, steps: 2, sides: 4 } } as const
     }),
   ],
-}), { crown: [[0, 0.02], [0.1, 0.22], [0.2, 0.4], [0.5, 0.6]] })
+}), { hollow: [[0, 0.5], [0.05, 0.4], [0.09, 0.2]], crown: [[0, 0.02], [0.1, 0.22], [0.2, 0.4], [0.5, 0.6]] })
 
 /** The cone of a mountain pine. In the sun it opens, scale by scale, and in the wet it shuts (alp/hats/live.ts): what is far out on a scale is held by a second bone that is wider than the first. */
 const SCALES = 66
 export const pinecone = fits(hat('pinecone', 0.98, 0.35, 0.1, {
-  reach: 1.1, cell: 0.05, paints: { wood: 0x6d4527, honey: 0xb07b45, dark: 0x3a2416, resin: 0xe6b25a }, bones: { wide: [0, 0, 0] },
+  reach: 1.1, cell: 0.05, paints: { wood: 0x6d4527, honey: 0xb07b45, dark: 0x3a2416 }, bones: { wide: [0, 0, 0] },
   skins: [
     { stuff: 'scale', paint: 'dark', worn: -1, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 16, rows: [[0, 0], [0, 0.17], [0.05, 0.2], [0.3, 0.2], [0.6, 0.14], [0.85, 0.07], [0.95, 0]] } },
     { stuff: 'cork', paint: 'honey', worn: 0, near: 1, lathe: { at: [0.02, 0, 0], axis: [0, 1, 0], sides: 9, rows: [[-0.004, 0], [-0.004, 0.07], [0.04, 0.09]] } },
@@ -104,8 +104,7 @@ export const pinecone = fits(hat('pinecone', 0.98, 0.35, 0.1, {
         lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 10, rows: [[0, 1], [0.35, 1], [0.62, 1], [0.78, 1], [0.9, 1], [0.985, 1], [1, 0.05]] },
       } as const
     }),
-    // A drop of resin, and one needle that would not let go.
-    { stuff: 'gel', paint: 'resin', worn: 0.2, near: 1, bead: { at: [0.27, 0.36, 0.2], r: [0.028, 0.04, 0.026], out: [1, 0, 0.6] } },
+    // One needle would not let go.
     { stuff: 'greens', paint: 'dark', worn: 1, near: 1, line: { path: through([-0.2, 0.42, 0.2], [-0.34, 0.6, 0.3], [-0.46, 0.68, 0.46], [-0.6, 0.7, 0.62]), r: (t) => 0.011 - 0.006 * t, steps: 6, sides: 5 } },
   ],
 }, ({ hat, m }) => { const open = 1 - (m.own ?? 0), k = lerp(0.62, 1.42, open); return { bones: { wide: { o: at(hat, [0, lerp(0.05, -0.1, open), 0]).o, x: [hat.x[0] * k, hat.x[1] * k, hat.x[2] * k], y: hat.y, z: [hat.z[0] * k, hat.z[1] * k, hat.z[2] * k] } } } }), { crown: [[0, 0.04], [0.1, 0.14], [0.3, 0.27], [0.6, 0.4]] })

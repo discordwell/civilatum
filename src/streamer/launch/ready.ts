@@ -35,17 +35,14 @@ async function get(level: number): Promise<void> {
 }
 /** Whatever a picture leaves over, and a quarter of it at the least, whether those take 16 milliseconds or 200: a machine that is slow had never got it done. What is not done when he presses is done during the show
  * (steam/Live.tsx). */
-async function onCard(mine: Ready, name: string, { on, prime }: { on: { done: boolean; work(until: number): void }; prime(): void }): Promise<void> {
+async function onCard(mine: Ready, name: string, { on }: { on: { done: boolean; work(until: number): void } }): Promise<void> {
   for (let last = performance.now(); !on.done && ready === mine; ) {
     const left = await idle(), now = performance.now()
     // The show itself gives it a share of each picture (steam/Live.tsx).
     on.work(now + (alone ? MOST : Math.min(MOST, Math.max(shows ? 0 : LEAST, left - 1, shows ? 0 : (now - last) / 4))))
     last = now
   }
-  if (!on.done || ready !== mine) return
-  // Not while the show runs: it paints its own.
-  if (!shows) prime()
-  performance.mark(`launch.${name}`)
+  if (on.done && ready === mine) performance.mark(`launch.${name}`)
 }
 /** Milliseconds at a time. */
 const LEAST = 3, MOST = 50

@@ -44,6 +44,32 @@ export function* compiled(gl: GL): Generator<typeof LATER> {
   while ([...made.get(gl)?.values() ?? []].some((p) => !p.ready()) && performance.now() - from < PATIENCE * 1000) yield LATER
 }
 
+/** The pictures that are being made bit by bit, and whether one of their programs has drawn for the first time. */
+const bits = new WeakMap<GL, { had: boolean }>()
+class Enough extends Error {}
+/**
+ * A picture, or as much of it as has one program draw for the first time; null: it was given up there, and nobody sees it. For whatever a card says about being done (`ready`), on many it compiles a program only when
+ * something is drawn with it, up to a second for each, and stands still for so long, and the whole page with it: the first picture of the alp had been seven seconds in one piece, and with the show after Publish it
+ * came right as he pressed (2027-01-01). Given up and begun anew it is twenty short ones, and somebody may say when.
+ */
+export function bitByBit<T>(gl: GL, draws: () => T): T | null {
+  const it = { had: false }
+  bits.set(gl, it)
+  try {
+    return draws()
+  } catch (e) {
+    if (!(e instanceof Enough)) throw e
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    for (const what of [gl.BLEND, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST, gl.DEPTH_TEST, gl.POLYGON_OFFSET_FILL, gl.SAMPLE_ALPHA_TO_COVERAGE]) gl.disable(what)
+    gl.depthMask(true)
+    gl.depthFunc(gl.LESS)
+    gl.colorMask(true, true, true, true)
+    return null
+  } finally {
+    bits.delete(gl)
+  }
+}
+
 /** Nobody asks how the compiling went before the program is first used: asked for together, they compile together. */
 export function pass(gl: GL, vert: string, frag: string, defines: readonly string[] = []): Pass {
   const id = gl.createProgram()!
@@ -71,8 +97,11 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
   made.get(gl)!.set(id, { trouble, ready })
   return {
     use() {
+      const bit = bits.get(gl)
+      if (bit?.had) throw new Enough()
       if (!known) {
         known = true
+        if (bit) bit.had = true
         firsts.set(gl, drawnWith(gl) + 1)
         const wrong = trouble()
         if (wrong) throw new Error(wrong)

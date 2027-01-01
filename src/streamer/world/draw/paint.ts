@@ -8,7 +8,7 @@ import type { Piece } from './cuts'
 import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
-import { bindTexture, compiled, drawnWith, whole, type GL, type Pass } from './gpu'
+import { bindTexture, bitByBit, compiled, drawnWith, whole, type GL, type Pass } from './gpu'
 import { kit, mapped, type Kit, type Programs } from './kit'
 import { rays, type Lens } from './lens'
 import { dusk } from './dusk'
@@ -112,6 +112,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   canvas.addEventListener('webglcontextlost', lost)
   canvas.addEventListener('webglcontextrestored', back)
 
+  /** Everything that a picture of this world needs has drawn once. */
+  let entire = false
+  const forgets = (k: Kit): void => {
+    k.shadowed = null
+    k.cover.forget()
+    k.above.forget()
+  }
   const ready = (w: World): Kit => {
     all ??= kit(gl)
     if (all.map?.w !== w) {
@@ -120,9 +127,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       all.map = more ?? mapped(gl, w)
       all.troupe.lives(w.map.id)
       next = null
-      all.shadowed = null
-      all.cover.forget()
-      all.above.forget()
+      entire = false
+      forgets(all)
     }
     return all
   }
@@ -629,7 +635,18 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   return {
-    draw, cost,
+    cost,
+    /** Until its first picture is whole there is none (null), unless somebody asks for this one and no other: a film, a strip of pictures. */
+    draw(w, s, eye, live, hero, look) {
+      if (entire || look.fine || look.waits) return draw(w, s, eye, live, hero, look)
+      const shot = bitByBit(gl, () => draw(w, s, eye, live, hero, look))
+      if (shot) entire = true
+      else {
+        if (all) forgets(all)
+        pace.news()
+      }
+      return shot
+    },
     *warm(w, style = w.map.id === 'alp' ? 'alp' : 'trash') {
       if (gl.isContextLost()) return
       const k = ready(w)

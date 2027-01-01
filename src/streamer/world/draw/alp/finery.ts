@@ -5,7 +5,7 @@
 //   nut      how polished, 0 to 1; -1 a cup, -2 a walnut    mushroom 0 its skin, 1 crumbs of what it grew in, -1 gills
 //   berry    how ripe: under 0 it has no pips      silver   how black it has gone, 0 to 1; its dimples where `band` is under 1
 //   brass    how black, 0 to 1                     cork     how burnt, 0 to 1
-//   scale    how weathered, 0 to 1; -1 the core            shelled  0 an egg, 1 a snail's house; there `band` over 15 is 20 and the way round its tube
+//   scale    how weathered, 0 to 1; -1 the core            shelled  0 an egg, 1 a snail's house; `band` over 15: with five bands, W.xz goes round its tube
 //   felted   how rubbed, 0 to 1; -1 a ribbon                    plume    1 its barbs, -1 its shaft, -0.3 its down
 //   rind     0 the cheese, 1 its rind              down     nothing; its `band` is when it flies away, 0 to 1 (toys.ts, the vertex; Mien.lit says how many have)
 //
@@ -91,7 +91,7 @@ export const FINERY = `
         float g1=abs(lumps_(w)*2.-1.), g2=abs(lumps_(w.yx*vec2(1.7,1.5)+11.)*2.-1.), high=min(g1,g2*1.1+.05), s=clear(.05,px), ditch=1.-smoothstep(.02,.17,high);
         relief=.03*smoothstep(0.,.5,high)*s+.004*(tuft.r-.5)+.002*nap.g*fine;
         c=mix(lin(A),lin(B),smoothstep(.15,.7,high))*(.82+.26*tuft.r)*(.9+.2*nap.r);
-        c=mix(c,lin(C)*(.7+.5*nap.r),ditch*.85*s); open*=1.-.45*ditch*s; seam=9.; shine=.035; tight=9.; mirror_=0.; rough_=.3; wavy=.12;
+        c=mix(c,lin(C)*(.7+.5*nap.r),ditch*.62*s); open*=1.-.45*ditch*s; seam=9.; shine=.035; tight=9.; mirror_=0.; rough_=.3; wavy=.12;
       }else if(worn<-.5){
         // The cup of an acorn: rows of small scales from the stalk to the rim, each lying over the next one down and pressed flat, grey hairs on them; seam counts the rows.
         float U=atan(W.z,W.x+1e-5)*26./6.2832, V=seam, s=1.-smoothstep(.25,.7,max(fwidth(U),fwidth(V)));
@@ -128,14 +128,14 @@ export const FINERY = `
       }
     }else if(K==Berry){
       // Flesh under a wet skin; each pip sits in a hollow of its own.
-      soft=1.; shine=1.15; tight=58.; mirror_=.55;
+      soft=1.; shine=worn<0.?.9:.62; tight=worn<0.?58.:30.; mirror_=worn<0.?.45:.2; wavy=.09;
       c*=.86+.2*tuft.r;
       if(worn>=0.){
         float r=max(length(W.xz),.03), a=atan(W.z,W.x+1e-5), v=W.y*8.2, row=floor(v), u=a*15./6.2832+.5*mod(row,2.);
         vec2 f=vec2(fract(u)-.5,fract(v)-.5), m=vec2(f.x*6.2832*r/15.,f.y/8.2); // metres from the middle of it
         float d=length(m*vec2(1.25,.95)), hollow=exp(-sq(d/.034)), s=clear(.09,px);
-        relief=-.02*hollow*s;
-        c*=1.-.42*hollow*s; c+=lin(A)*.12*smoothstep(.03,.06,d)*s;
+        relief=-.034*hollow*s;
+        c*=(1.-.5*hollow*s)*(.82+.3*tuft.g); open*=1.-.35*hollow*s; c+=lin(A)*.12*smoothstep(.03,.06,d)*s;
         float pip=1.-smoothstep(.75,1.05,length(m/vec2(.0125,.021))), side_=m.x/.0125;
         vec3 seed=mix(lin(vec3(.95,.78,.3)),lin(vec3(.62,.3,.1)),smoothstep(-.6,.9,side_+.6*(hash(vec2(floor(u),row))-.5)));
         c=mix(c,seed,pip*s); relief+=.012*pip*s; glint=mix(1.,.55,pip); soft=mix(soft,.3,pip);
@@ -224,7 +224,7 @@ export const FINERY = `
         relief=.0012*line_*s; wavy=.05;
         if(marks_.z>15.){
           // Five bands along it, dark brown, the middle ones broader; they do not quite go into the seam.
-          float a=marks_.z-20., r=length(W.xz), b=0.;
+          float a=atan(W.z,W.x+1e-5), r=length(W.xz), b=0.;
           for(int i=0;i<5;i++){ float at_=-.95+.47*float(i)+(i==4?.1:0.), wide=i==2||i==3?.15:i==1?.11:.06, d=abs(a-at_), e=max(fwidth(a),.02); b=max(b,1.-smoothstep(wide-e,wide+e,d+.03*(tuft.r-.5))); }
           c=mix(c,lin(C)*(.8+.4*tuft.r)*(.9+.2*line_*s),b*smoothstep(.012,.05,r)); third=b;
         }

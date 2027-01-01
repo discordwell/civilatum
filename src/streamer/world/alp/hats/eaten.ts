@@ -5,9 +5,9 @@ import { at, blade, bump, clamp, dice, domed, fits, hilly, hinged, leafy, lerp, 
 // What was meant for somebody's breakfast.
 
 /** Half the shell of a brown egg, as the hen left it: cracked all round by somebody from inside, with a thin skin in it that holds a loose piece at the edge. */
-const TEETH = 13
+const TEETH = 19
 /** How high its broken edge is at that angle: straight from corner to corner, no two alike. */
-const broken = (a: number): number => { const u = ((a / tau + 1) % 1) * TEETH, i = Math.floor(u), f = u - i, c = (k: number): number => (((k % TEETH) + TEETH) % TEETH) % 2 ? 0.02 * dice(k % TEETH) : 0.1 + 0.13 * dice((k % TEETH) + 30), e = 0.32 + 0.36 * dice((i % TEETH) + 60); return f < e ? lerp(c(i), lerp(c(i), c(i + 1), 0.62), f / e) : lerp(lerp(c(i), c(i + 1), 0.62), c(i + 1), (f - e) / (1 - e)) }
+const broken = (a: number): number => { const u = ((a / tau + 1) % 1) * TEETH, i = Math.floor(u), f = u - i, c = (k: number): number => (((k % TEETH) + TEETH) % TEETH) % 2 ? 0.03 * dice(k % TEETH) : 0.1 + 0.2 * dice((k % TEETH) + 30) ** 1.4, e = 0.32 + 0.36 * dice((i % TEETH) + 60); return f < e ? lerp(c(i), lerp(c(i), c(i + 1), 0.62), f / e) : lerp(lerp(c(i), c(i + 1), 0.62), c(i + 1), (f - e) / (1 - e)) }
 /** Cracks that run up from the edge: angle where each begins, how high it gets, which way it goes. */
 const cracks = [[0.55, 0.5, 0.5], [2.3, 0.42, -0.35], [3.9, 0.56, 0.3], [5.3, 0.36, 0.55]] as const
 const crackAt = (p: V3): number => {
@@ -16,14 +16,14 @@ const crackAt = (p: V3): number => {
   for (const [from, high, way] of cracks) if (p[1] < high) { const c = from + way * (p[1] - 0.1) + 0.12 * Math.sin(p[1] * 31 + from * 5) * (0.4 + 0.6 * Math.sign(Math.sin(p[1] * 17 + from))), b = Math.atan2(Math.sin(a - c), Math.cos(a - c)); d = Math.min(d, Math.abs(b) * r + 0.012 * smooth((p[1] - high + 0.12) / 0.12)) }
   return d
 }
-const EGG = [[0.27, 0.565], [0.35, 0.545], [0.43, 0.512], [0.5, 0.468], [0.565, 0.41], [0.62, 0.34], [0.66, 0.26], [0.688, 0.17], [0.7, 0.09], [0.704, 0]] as const
+const EGG = [0.44, 0.58, 0.71, 0.83, 0.94, 1.05, 1.16, 1.27, 1.37, 1.47, 1.571].map((a) => [0.02 + 0.684 * Math.sin(a) ** 0.97, 0.625 * Math.max(0, Math.cos(a)) ** 0.93] as const)
 const jagged = ([x, y, z]: V3): V3 => { const a = Math.atan2(z, x), e = broken(a); return [x, y < 0.27 ? lerp(e, 0.27, clamp(y / 0.27)) : y, z] }
 export const egg = fits(hat('egg', 0.705, 0.18, 0.1, {
   reach: 0.95, cell: 0.05, paints: { shell: 0xd9a57c, pale: 0xf3e7d8, skin: 0xf6efe4 },
   skins: [
-    { stuff: 'shelled', paint: ['shell', 'pale'], worn: 0, warp: jagged, patch: (p) => 0.2 + p[1] * 40, seam: crackAt, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 104, every: 26, rows: [[0, 0.572], [0.012, 0.58], [0.09, 0.582], [0.18, 0.577], ...EGG] } },
+    { stuff: 'shelled', paint: ['shell', 'pale'], worn: 0, warp: jagged, patch: (p) => 0.2 + p[1] * 40, seam: crackAt, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 114, every: 19, rows: [[0, 0.572], [0.012, 0.58], [0.09, 0.582], [0.18, 0.577], ...EGG] } },
     // Within: white, with the skin still on it, that stands over the edge here and there.
-    { stuff: 'shelled', paint: ['skin', 'pale'], worn: 0.1, warp: (p) => { const q = jagged(p), a = Math.atan2(p[2], p[0]); return [q[0], q[1] - 0.05 * smooth((0.1 - p[1]) / 0.1) * smooth(Math.sin(a * 2 + 0.6) * 2 - 0.7), q[2]] }, seam: () => 9, patch: () => 0, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 104, every: 26, rows: [...[...EGG].reverse().map(([y, r]) => [y - 0.022, Math.max(0, r - 0.022)] as const), [0.16, 0.556], [0.08, 0.558], [0, 0.565]] } },
+    { stuff: 'shelled', paint: ['skin', 'pale'], worn: 0.1, warp: (p) => { const q = jagged(p), a = Math.atan2(p[2], p[0]); return [q[0], q[1] - 0.05 * smooth((0.1 - p[1]) / 0.1) * smooth(Math.sin(a * 2 + 0.6) * 2 - 0.7), q[2]] }, seam: () => 9, patch: () => 0, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 114, every: 19, rows: [...[...EGG].reverse().map(([y, r]) => [y - 0.022, Math.max(0, r - 0.022)] as const), [0.16, 0.556], [0.08, 0.558], [0, 0.565]] } },
     // One piece hangs by the skin.
     { stuff: 'shelled', paint: 'shell', worn: 0, near: 1, sheet: { at: spot(1.35, 0.585, 0.05), out: [Math.cos(1.35), -0.35, Math.sin(1.35)], outline: [[-0.075, 0.05], [-0.03, -0.075], [0.05, -0.05], [0.085, 0.035], [0.02, 0.07]], thick: 0.016, bulge: 0.01 } },
   ],
@@ -32,7 +32,7 @@ export const egg = fits(hat('egg', 0.705, 0.18, 0.1, {
 /** A strawberry from the bed, a fat one, that still has all its leaves. It is the heaviest thing of all that grew this week, and it drips once (alp/hats/live.ts). */
 const berried = ([x, y, z]: V3): V3 => { const a = Math.atan2(z, x), k = 1 + 0.05 * Math.sin(a * 2 + 0.7) * smooth((y - 0.1) / 0.4) + 0.028 * Math.sin(a * 5 + 2) * smooth((y - 0.45) / 0.3) + 0.02 * hilly(x * 3, y * 3, z * 3); return [x * k + 0.06 * (0.8 - y) * y, y + 0.02 * Math.sin(a * 3), z * k] }
 export const strawberry = fits(hat('strawberry', 0.93, 1.5, 0.75, {
-  bends: [0.1, 0.93], reach: 1.15, cell: 0.05, paints: { red: 0xc4141a, pale: 0xf0c9a0, deep: 0x8d0a14, green: 0x4f8a2c, light: 0x9cbf56, dry: 0x8a7a3c }, bones: { stalk: [0, 0.82, 0] },
+  bends: [0.1, 0.93], reach: 1.15, cell: 0.05, paints: { red: 0xa91117, pale: 0xf0c9a0, deep: 0x6d0812, green: 0x4f8a2c, light: 0x9cbf56, dry: 0x8a7a3c }, bones: { stalk: [0, 0.82, 0] },
   skins: [
     { stuff: 'berry', paint: ['red', 'pale', 'deep'], worn: 1, warp: berried, patch: (p) => 1.05 - 1.1 * smooth((p[1] - 0.72) / 0.13) * (0.75 + 0.5 * hilly(p[0] * 6, 0, p[2] * 6)), band: (p) => 1.05 - 0.9 * smooth((0.4 - p[1]) / 0.4) * (0.6 + 0.6 * hilly(p[0] * 2, p[1] * 2, p[2] * 2, 7)),
       lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 54, rows: [[0, 0], [0.004, 0.13], [0.022, 0.21], [0.07, 0.3], [0.14, 0.385], [0.23, 0.465], [0.33, 0.53], [0.44, 0.575], [0.55, 0.595], [0.65, 0.58], [0.735, 0.525], [0.79, 0.43], [0.815, 0.32], [0.815, 0.2], [0.79, 0.08], [0.785, 0]] } },
@@ -86,7 +86,7 @@ const BACK = 0.62, TIP = -0.72, HALF = 0.43, bites = [[-0.6, 0.42, 0.04, 0.17], 
 const far = (p: V3): number => Math.hypot(p[0] - TIP, p[2])
 /** Of two cuts the deeper one, and where they meet the edge is as round as a knife leaves it. */
 const meets = (a: number, b: number, soft: number): number => { const h = Math.max(0, soft - Math.abs(a - b)); return Math.max(a, b) + (h * h) / (4 * soft) }
-const EYES = [[0.25, 0.27, 0.42, 0.085], [-0.05, 0.13, 0.27, 0.05], [0.1, 0.44, -0.12, 0.09], [0.36, 0.42, 0.16, 0.06], [0.3, 0.14, -0.44, 0.06], [-0.12, 0.3, -0.27, 0.075], [-0.2, 0.44, 0.12, 0.045]] as const
+const EYES = [[0.25, 0.27, 0.44, 0.115], [-0.07, 0.13, 0.285, 0.075], [0.1, 0.44, -0.12, 0.11], [0.36, 0.42, 0.16, 0.07], [0.32, 0.17, -0.475, 0.09], [-0.12, 0.3, -0.275, 0.1], [-0.2, 0.44, 0.12, 0.055], [0.08, 0.1, -0.37, 0.05], [0.43, 0.11, 0.52, 0.055]] as const
 const cut = (p: V3): number => {
   const x = p[0] - TIP, c = Math.cos(HALF), s = Math.sin(HALF)
   let d = meets(meets(Math.abs(p[2]) * c - x * s - 0.012 * Math.sin(p[1] * 7), far(p) - (BACK - TIP) - 0.02 * bump(p[1] - 0.22, 0.14), 0.07), Math.abs(p[1] - 0.22) - 0.22 + 0.006 * hilly(p[0] * 5, 0, p[2] * 5), 0.055)
@@ -98,7 +98,7 @@ const cut = (p: V3): number => {
 }
 export const wedge = fits(hat('gruyere', 0.44, 0.9, 0.3, {
   yaw: Math.PI + 0.35,
-  reach: 1.2, cell: 0.042, easy: 1, paints: { paste: 0xe9cf8a, dry: 0xcfa95a, rind: 0x8a5a30 },
+  reach: 1.2, cell: 0.042, easy: 1, paints: { paste: 0xf1e6c6, dry: 0xd9bd80, rind: 0x6e4424 },
   skins: [{
     stuff: 'rind', paint: ['paste', 'dry', 'rind'], soft: 0.012, carve: cut, 
     // Towards its rind it is darker and drier.
