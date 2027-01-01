@@ -3,7 +3,7 @@ import { hills, rise } from '../../../land/noise'
 import { STUFF, type Paint, type Prop, type Site } from '../../../types'
 import { ALP } from '../../stuff'
 import type { Sown } from '../../flora/sown'
-import { between, cap, CUT, each, GREY, hewn, MOSS, moss, once, paler, place, pole, SILVER, skin } from '../hut/timber'
+import { between, cap, CUT, each, flatOn, GREY, hewn, MOSS, moss, once, paler, place, pole, SILVER, skin } from '../hut/timber'
 import { cord, flowing, lathe } from '../yard/form'
 import { swings, WIDE } from '../alp/made'
 import { BATHS, BOWL, FENCE, GATE, GROUND, HOUSE, NORTH, TORN, TROUGH, WAY_IN, WEST } from './plan'
@@ -86,7 +86,7 @@ function* fence(site: Site): Generator<void, void, void> {
     const y = site.land(x, z), lean = 0.9 * (dice(i + 3) - 0.5), a: V3 = [x, y - 1, z], b: V3 = [x + lean, y + 13.6 + 1.6 * dice(i + 9), z + 0.9 * (dice(i + 6) - 0.5)], w = between(a, b, [0, 0, 1])
     once(site, `yard.post${i}`, w.f.o, w.yaw, w.roll, (s) => {
       pole(s, w.f, { half: w.half, r: [0.86, 0.66], c: each(mix3(SILVER, GREY, dice(i)), i + 200), seed: i + 210, sides: 9, crook: 0.42, knots: 6, every: 2.2 })
-      for (let k = 0; k < 3; k++) moss(s, turned([x + Math.cos(k * 2 + i) * 0.7, y + 0.2 + dice(k + i), z + Math.sin(k * 2 + i) * 0.7], k), 0.6, 0.35, i * 5 + k, each(MOSS, k, 0.2))
+      for (let k = 0; k < 3; k++) { const c = Math.cos(k * 2 + i), q = Math.sin(k * 2 + i); moss(s, flatOn([x + c * 0.78, y + 0.2 + dice(k + i), z + q * 0.78], unit([c, 0.25, q]), k), 0.45, 0.2, i * 5 + k, each(MOSS, k, 0.2)) }
     }, { solid: true, floor: 'wood', seen: 420 })
     top.push(b)
     foot.push([x, y, z])

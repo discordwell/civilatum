@@ -32,7 +32,7 @@ function bridge(s: Sink, { a, b, half }: (typeof BRIDGES)[number], seed: number,
 /** Moss along its edges. One rolls over it as over the flat cushions it has always been (`seen` false), and sees round ones, half as wide. */
 function mossy(s: Sink, { a, b, half }: (typeof BRIDGES)[number], seed: number, seen: boolean): void {
   const go = unit([b[0] - a[0], 0, b[2] - a[2]]), side = cross(go, up)
-  for (let i = 0; i < 16; i++) { const u = dice(i + seed), k = dice(i * 3 + seed) * 2 - 1, r = 0.25 + 0.4 * dice(i + seed + 7) ** 2; moss(s, add(add(mix3(a, b, u), up, -0.32 * Math.sin(u * Math.PI) + (seen ? 0 : 0.02)), side, Math.sign(k) * half * (0.72 + 0.25 * Math.abs(k))), up, seen ? r * 0.55 : r, i, seen ? 2.2 : 1) }
+  for (let i = 0; i < 16; i++) { const u = dice(i + seed), k = dice(i * 3 + seed) * 2 - 1, r = 0.25 + 0.4 * dice(i + seed + 7) ** 2; moss(s, add(add(mix3(a, b, u), up, -0.32 * Math.sin(u * Math.PI) + (seen ? 0 : 0.02)), side, Math.sign(k) * half * (0.72 + 0.25 * Math.abs(k))), up, seen ? r * 0.6 : r, i, seen ? 1.5 : 1) }
 }
 /** What its ends lie on: a flat stone on either side, half of it out from under the boards, and the earth that has been trodden up against them. */
 function lies(s: Sink, { a, b, half }: (typeof BRIDGES)[number], seed: number, land: (x: number, z: number) => number): void {

@@ -160,7 +160,8 @@ export function spring(site: Site, s0: number): void {
     copies: (me) => { cup.set(turned(hook, yaw, 0, me.swing)); return [cup] },
     draw(_me, s, st) {
       const way: V3 = [mouth[0] - pipe[0], 0, mouth[2] - pipe[2]], l = Math.hypot(way[0], way[2]) || 1
-      thread(s, add(mouth, [0, -0.1, 0]), [(way[0] / l) * 1.3, 0, (way[2] / l) * 1.3], rim - 0.34, st.tick / 60)
+      // It begins in the hollow of the branch, not at its edge.
+      thread(s, [mouth[0] - (way[0] / l) * 0.7, mouth[1] - 0.02, mouth[2] - (way[2] / l) * 0.7], [(way[0] / l) * 2.1, 0, (way[2] / l) * 2.1], rim - 0.34, st.tick / 60)
     },
   })
 }

@@ -92,7 +92,7 @@ export function* honey(net: Net, land: Site['land']): Generator<void, void, void
     // The sheet under the lid, with a lower edge that hangs in bows.
     let h = Math.min(0.28, 1.5 * (q - 0.835 - 0.03 * Math.cos(a * 4.3) - 0.02 * Math.sin(a * 9))) - 0.6 * rise(2.75, 3.3, Math.abs(a))
     for (const [side, to, half] of runs) {
-      const drop = rise(to + 0.095, to + 0.03, q) * (to > 0 ? 1 : 0), wide = half * (1 + 1.1 * rise(0.7, 0.91, q) + 0.7 * drop + 0.13 * Math.sin(q * 25 + side * 4)), x = (a - side - 0.12 * Math.sin(q * 10 + side)) / wide, y = Math.max(0, to + 0.03 - q) * high / (wide * 0.9), body = 0.17 + 0.3 * half + 0.17 * drop
+      const drop = rise(to + 0.095, to + 0.03, q) * (to > 0 ? 1 : 0), wide = half * (1 + 1.1 * rise(0.7, 0.91, q) + 0.7 * drop + 0.13 * Math.sin(q * 25 + side * 4)) * (to < 0 ? mix(0.46, 1, rise(-0.02, 0.17, q)) : 1), x = (a - side - 0.12 * Math.sin(q * 10 + side)) / wide, y = Math.max(0, to + 0.03 - q) * high / (wide * 0.9), body = 0.17 + 0.3 * half + 0.17 * drop
       const one = body * (1 - x * x - y * y), k = 0.16, m = Math.max(k - Math.abs(h - one), 0) / k
       h = Math.max(h, one) + m * m * k * 0.25
     }

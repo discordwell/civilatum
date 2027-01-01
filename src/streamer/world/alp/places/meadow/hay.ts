@@ -147,7 +147,8 @@ export function cock(site: Site, id: string, x: number, z: number, r: number, hi
 /** The hay that has slid down from the end of a rack, with a hollow along its middle that a hundred mice have worn, and rolled flat where it lies on the path: `line` is that hollow, from the top down. */
 export function chute(site: Site, line: readonly V3[], seed: number): void {
   const ways = line.map((_, i) => unit([...sub(line[Math.min(i + 1, line.length - 1)]!, line[Math.max(i - 1, 0)]!)] as unknown as V3))
-  const n = line.length - 1, on: Coat = (u, v) => {
+  // `tucked`: its outermost seam goes down into the ground, where by its own lumps it had stood off it. One rolls on it as it always was.
+  const n = line.length - 1, lie = (tucked: boolean): Coat => (u, v) => {
     const i = Math.min(n - 1, Math.floor(u * n)), k = u * n - i, [p0, p1, p2, p3] = [line[Math.max(0, i - 1)]!, line[i]!, line[i + 1]!, line[Math.min(n, i + 2)]!]
     const o = [0, 1, 2].map((a) => p1[a]! + 0.5 * k * (p2[a]! - p0[a]! + k * (2 * p0[a]! - 5 * p1[a]! + 4 * p2[a]! - p3[a]! + k * (3 * (p1[a]! - p2[a]!) + p3[a]! - p0[a]!)))) as unknown as V3
     const way = unit(mix3(ways[i]!, ways[i + 1]!, k)), side = unit([-way[2], 0, way[0]]), x = v * 2 - 1, up = o[1] - site.land(o[0], o[2]), rim = 0.62 * smooth(up / 1.6)
@@ -158,11 +159,12 @@ export function chute(site: Site, line: readonly V3[], seed: number): void {
     const runs = smooth((u - 0.8) * 5) * (1.9 * hills(v * 4 + seed, 2, 11) + 0.8 * hills(v * 13 + seed, 3, 12) - 0.3), flat = smooth((u - 0.86) * 8)
     const t = Math.abs(x), a = t < 0.5 ? t / 0.5 : 1, b = t < 0.5 ? 0 : (t - 0.5) / 0.5, far = a * 1.75 + b * half, px = o[0] + side[0] * Math.sign(x) * far + way[0] * runs, pz = o[2] + side[2] * Math.sign(x) * far + way[2] * runs, lies = site.land(px, pz) - 0.1
     const crest = o[1] + rim * smooth(a * a), high = b ? lerp(crest, lies, b ** 1.15) : crest
-    const y = Math.max(lies, high + (b || a > 0.7 ? (0.55 * hills(px / 3.4, pz / 3.4 + seed, 6) + 0.34 * hills(px / 1.5, pz / 1.5 + seed, 7)) * Math.min(1, up) * Math.min(1, b * 4 + 0.2) : 0))
+    const y = Math.max(lies, high + (b || a > 0.7 ? (0.55 * hills(px / 3.4, pz / 3.4 + seed, 6) + 0.34 * hills(px / 1.5, pz / 1.5 + seed, 7)) * Math.min(1, up) * Math.min(1, b * 4 + 0.2) * (tucked ? 1 - b ** 10 : 1) : 0))
     return [px, lerp(y, lies + 0.02, flat), pz]
   }
+  const on = lie(true), floor = lie(false)
   const mid = line[Math.floor(line.length / 2)]!, hay = (fine: number) => (s: Sink): void => { coat(s, on, { nu: fine > 0.5 ? 40 : 18, nv: fine > 0.5 ? 34 : 14, many: Math.round(15000 * fine), long: 2.3, seed, wild: 0.8, wide: fine > 0.5 ? 0.036 : 0.11, deep: (_u, v) => 0.3 * (1 - smooth(Math.abs(v * 2 - 1) * 3)), flat: (u, v) => Math.max(1 - smooth((Math.abs(v * 2 - 1) - 0.3) * 4), smooth((u - 0.6) * 5)), hem: (u, v) => smooth((Math.max(Math.abs(v * 2 - 1), (u - 0.94) * 16) - 0.82) * 5.5) })
-    strewn(s, site.land, (m) => { const end = dice(m + 7) < 0.3, u = 0.12 + 0.88 * dice(m), k = dice(m + 1) < 0.5 ? 0 : 1, [a, b] = end ? [on(0.95, u), on(0.985, u)] : [on(u, k ? 0.96 : 0.04), on(u, k)]; return [b, unit([b[0] - a[0], 0, b[2] - a[2]])] }, 4200, seed, fine, 2.9)
+    strewn(s, site.land, (m) => { const end = dice(m + 7) < 0.4, u = 0.12 + 0.88 * dice(m), k = dice(m + 1) < 0.5 ? 0 : 1, e = 0.89 + 0.095 * dice(m + 8), [a, b] = end ? [on(e - 0.03, u), on(e, u)] : [on(u, k ? 0.96 : 0.04), on(u, k)]; return [b, unit([b[0] - a[0], 0, b[2] - a[2]])] }, 4200, seed, fine, 2.9)
   }
-  once(site, 'chute', mid, 0, 0, hay(1), { far: hay(0.22), plain: 66, seen: 520, floor: 'cloth', solid: (s) => skin(s, Array.from({ length: 25 }, (_, i) => Array.from({ length: 13 }, (_, j) => on(i / 24, j / 12))), PALE, ALP.straw, false) })
+  once(site, 'chute', mid, 0, 0, hay(1), { far: hay(0.22), plain: 66, seen: 520, floor: 'cloth', solid: (s) => skin(s, Array.from({ length: 25 }, (_, i) => Array.from({ length: 13 }, (_, j) => floor(i / 24, j / 12))), PALE, ALP.straw, false) })
 }
