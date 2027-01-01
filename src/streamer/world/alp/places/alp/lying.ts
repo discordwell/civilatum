@@ -28,9 +28,9 @@ const LARGEST = WHEEL / 6
 
 /** As they come out of the earth of a meadow: worn round, each a little flatter to one side. */
 const WORN: readonly Stone[] = ([[1, 0.66, 0.82], [0.9, 0.56, 1], [0.84, 0.82, 0.9], [1, 0.48, 0.74], [0.98, 0.62, 0.62]] as const).map((r, i) => ({ seed: 40 + i * 11, r, round: 5, rough: 0.62, root: 0.9 }))
+const TURNS = Array.from({ length: 24 }, (_, i) => (i / 24) * Math.PI * 2)
 /** How far each goes up from its middle, and how far to the side, for one that is asked for a metre large: a round one comes out smaller. */
-const ROUND_ = Array.from({ length: 24 }, (_, i) => (i / 24) * Math.PI * 2)
-const TALL = WORN.map((it) => shapeOf(it)([0, 1, 0])[1]), BROAD = WORN.map((it) => { const at = shapeOf(it); return Math.max(...ROUND_.map((a) => { const p = at([Math.cos(a), 0, Math.sin(a)]); return Math.hypot(p[0], p[2]) })) })
+const TALL = WORN.map((it) => shapeOf(it)([0, 1, 0])[1]), BROAD = WORN.map((it) => { const at = shapeOf(it); return Math.max(...TURNS.map((a) => { const p = at([Math.cos(a), 0, Math.sin(a)]); return Math.hypot(p[0], p[2]) })) })
 /** Gneiss: a little darker where it goes into the ground. */
 const grey = (i: number) => (p: V3, n: V3): RGB => { const k = (0.9 + 0.1 * rise(-0.1, 0.5, p[1]) + 0.05 * n[1]) * (0.94 + 0.03 * i), warm = i % 2 ? 0.02 : 0; return [(0.56 + warm) * k, 0.54 * k, (0.5 - warm) * k] }
 /** Pieces along each side of the six its ball is blown up from: its outline has four times as many points, so 24 is what one sees as round up to where it is as small as a pea. */
@@ -40,12 +40,12 @@ export const LIES: readonly Prop[] = WORN.map((it, i) => ({
   draw: (s) => stone(s, it, PIECES.near, grey(i), ALP.cobble), far: (s) => stone(s, it, PIECES.far, grey(i), ALP.cobble),
 }))
 
-/** A leaf of last year: folded along its rib by so much to each side, one edge lifted more than the other, its tip curled, and the stalk it hung on. 0.8 m is as long as a thumb is wide at the knuckle, five centimetres. */
+/** A leaf of last year: folded along its rib by so much to each side, one edge lifted more than the other, its tip curled, and the stalk it hung on. Five centimetres long: 0.8 m. */
 const FOLD = (20 * Math.PI) / 180
-// (Paler and greyer than they shall look: the sun comes through, and of a brown as it is that had made a flame.)
-const BROWN: RGB = [0.4, 0.285, 0.18], STRAW: RGB = [0.56, 0.5, 0.35], DARK: RGB = [0.24, 0.165, 0.11]
+// (Darker and greyer than they shall look: the sun comes through, and of a brown as it is that had made a flame.)
+const BROWN: RGB = [0.5, 0.35, 0.205], STRAW: RGB = [0.62, 0.55, 0.37], DARK: RGB = [0.27, 0.18, 0.115]
 function fallen(n: number): Prop {
-  const own = n * 17 + 3, long = 0.72 + 0.08 * dice(own), wide = 0.2 + 0.03 * dice(own + 1), side = n % 2 ? 1 : -1, arch = 0.1 + 0.07 * dice(own + 2), curl = 0.16 + 0.12 * dice(own + 3), c0 = n === 1 ? STRAW : mix3(BROWN, STRAW, 0.24 * dice(own + 5))
+  const own = n * 17 + 3, long = 0.72 + 0.08 * dice(own), wide = 0.2 + 0.03 * dice(own + 1), side = n % 2 ? 1 : -1, arch = 0.07 + 0.06 * dice(own + 2), curl = 0.04 + 0.07 * dice(own + 3), c0 = n === 1 ? STRAW : mix3(BROWN, STRAW, 0.24 * dice(own + 5))
   /** Its rib: metres along, and how high; its tip has rolled up. */
   const rib = (v: number): readonly [number, number] => [long * (v - 0.5) * (1 - 0.08 * v * v), 0.03 + arch * Math.sin(Math.PI * Math.min(1, v * 1.05)) * 0.55 + curl * rise(0.62, 1, v) ** 1.6]
   const draw = (net: readonly [number, number]) => (s: Sink): void => {

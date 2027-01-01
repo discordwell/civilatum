@@ -139,7 +139,7 @@ ${FLAGS ? `  }else if(id==5.){
     col=mix(col,wet2*(.8+.6*min(t.b,.8)),damp_);
     // As light as the earth round them, or from afar they are holes in it, and near by stickers on it: what one sees of them is how they stand out of it.
     vec3 kinds_=mix(vec3(.5,.47,.43),vec3(.7,.64,.56),who.x);
-    col=mix(col,mix(kinds_*.8,col,.72)*(1.+.8*fine)*(.78+.3*smoothstep(.6,.95,t.a)),stone_);
+    col=mix(col,mix(kinds_*.7,col,.8)*(1.+.8*fine)*(.78+.3*smoothstep(.6,.95,t.a)),stone_);
     col=mix(col,mix(vec3(.49,.46,.42),vec3(.74,.69,.6),fract(two_*7.))*(1.+.8*fine)*(.8+.3*smoothstep(.5,.95,u.a))*mix(1.,.8,damp_),gravel2_*(1.-stone_));
     c=col*(1.+.08*ridge-.1*furrow)*(1.-.24*max(lip_,0.)+.16*max(-lip_,0.));
     open_*=mix(.55,1.,smoothstep(.25,.6,t.a+.1*dust_));
