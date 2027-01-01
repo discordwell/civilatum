@@ -96,7 +96,10 @@ const floorOf = (w: World, [x, y, z]: V3): number => Math.max(w.solid.under(x, y
 
 /** Where the horizon stays (level.ts) it waits for him over the grass, and not in it: up in no time, and when he lies there down to that again, for his face is best from as low as he sits. */
 function overGrass(w: World, f: Fall, s: State, [x, y, z]: V3, dt: number): V3 {
-  const to = Math.max(w.solid.under(x, y + 1, z)?.y ?? -1e3, heightAt(w.land, x, z)) + w.map.level!.grass(w, x, z) + FALLS.over
+  // Under a house the land has a hole, and its height there is no number: whoever had fallen off the roof lay in a black picture (2027-01-01).
+  const land = heightAt(w.land, x, z), floor = Math.max(w.solid.under(x, y + 1, z)?.y ?? -Infinity, land === land ? land : -Infinity)
+  if (floor === -Infinity) return [x, y, z]
+  const to = floor + w.map.level!.grass(w, x, z) + FALLS.over
   return to > y ? [x, mix(y, to, 1 - Math.exp(-dt * 12)), z] : f.still <= s.tick ? [x, mix(y, to, 1 - Math.exp(-dt * 2.2)), z] : [x, y, z]
 }
 /** From where it was; or, when it is a long way down, after him. */

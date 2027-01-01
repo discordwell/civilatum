@@ -1,6 +1,6 @@
 import { hills, mix, rise } from '../../../land/noise'
 import type { Place } from '../../../types'
-import { mown, nothing, trodden } from '../../flora/sown'
+import { band, mown, nothing, trodden } from '../../flora/sown'
 import { beds } from './beds'
 import { earth } from './earth'
 import { fence } from './fence'
@@ -29,7 +29,7 @@ export const garden: Place = {
   roads: [{ id: 'garden.path', wide: 7, paint: { floor: 'dirt', tint: [0.5, 0.39, 0.28] }, dish: 0.2, points: [[40, 97.6], [53, 80], [65.6, 62.9], [73.5, 55.7], [83.7, 52.2], [94.4, 52.9], ...[-61, -52, -44, -30, -15, 0, 8, 14, 22, 32, 44, 52].map((s) => on(s, path(s))), [204, 149]] }],
   flora: [
     // Before the gate somebody mows; what the scythe does not get at stands at the fence.
-    mown(...on(-66, 0), 24, 20), trodden(...on(-52, 0), 7),
+    mown(...on(-66, 0), 24, 20), band('daisy', [[86, 82], [94, 70], [105, 63.5], [118, 71]], 6.5, 1.5, 3), trodden(...on(-52, 0), 7),
     { ...nothing(G.x, G.z, G.s, G.t), yaw: AHEAD }, ],
   *build(site) {
     yield* earth(site)

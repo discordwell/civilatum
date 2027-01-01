@@ -1,5 +1,5 @@
 import type { Place, Site } from '../../../types'
-import { nothing, type Sown } from '../../flora/sown'
+import { band, few, field, nothing, type Sown } from '../../flora/sown'
 import { lies } from '../../../draw/alp/worn'
 import { mix, rise } from '../../../land/noise'
 import { eagle } from './eagle'
@@ -23,12 +23,16 @@ const SNOW = { at: [167, -312], size: [112, 58], flowers: 0 } as const, beside =
 const dug = (x: number, z: number, r: number): readonly Sown[] => [{ at: [x, z], size: r + 3.4, soft: 1.6, grass: 0.24, damp: 1, flowers: 0 }, { at: [x, z], size: r + 1.6, soft: 3, thick: 0 }]
 const FLORA: readonly Sown[] = [
   // Turf like fur: nobody lets anything grow high up here, neither the wind nor the marmots.
-  { at: [158, -298], size: [126, 72], soft: 9, grass: 0.5, thick: 1, damp: 0.42, own: 'gentian', flowers: 0.8 },
+  { at: [158, -298], size: [126, 72], soft: 9, grass: 0.5, thick: 1, damp: 0.42 },
+  // Where the snow has just gone they come first, a carpet to both sides of what is left of it.
+  band('gentian', [[62, -268], [78, -284], [92, -298], [103, -318], [120, -337]], 11, 1.9), band('gentian', [[121, -274], [131, -294], [146, -310], [170, -318]], 8, 1.9), field('gentian', 232, -292, [20, 13], 1.9),
+  { ...SNOW, flowers: 1.6, field: 'gentian', by: beside((off) => rise(3.4, 5, off) * (1 - rise(7.4, 9, off))) },
   { ...SNOW, grass: 0.24, damp: 1, by: beside((off) => 1 - rise(3.4, 5.4, off)) }, { ...SNOW, thick: 0, by: beside((off) => 1 - rise(0.4, 4, off)) },
   { at: [0, 0], along: RILL, size: 2.4, soft: 1.8, grass: 0.24, damp: 1 },
   // Under the roof over the path it is as dark as in a cellar.
   { at: [0, 0], along: Array.from({ length: 9 }, (_, i) => { const { x, z } = PATH.at(ROOF.from + ((ROOF.to - ROOF.from) * i) / 8); return [x, z] as const }), size: 8.4, soft: 2, grass: 0, thick: 0, flowers: 0 },
-  nothing(CAIRN.x, CAIRN.z, 7.5), ...HOMES.flatMap(([x, z, size]) => dug(x, z + 0.8, 3.7 * size)), ...dug(MOUND.x, MOUND.z, 5),
+  // And edelweiss only where one has to look for it: two handfuls at the foot of the cairn.
+  nothing(CAIRN.x, CAIRN.z, 7.5), ...few('edelweiss', CAIRN.x - 9.5, CAIRN.z + 4, 5), ...few('edelweiss', CAIRN.x + 4, CAIRN.z + 10, 4), ...HOMES.flatMap(([x, z, size]) => dug(x, z + 0.8, 3.7 * size)), ...dug(MOUND.x, MOUND.z, 5),
 ]
 
 export const rocks: Place = {

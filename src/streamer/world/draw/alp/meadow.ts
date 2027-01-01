@@ -64,7 +64,7 @@ const LOW = ALL.findIndex((k) => k.id === 'trefoil')
 const EAR = 0.62
 /** From how many metres to how many a net of a kind is drawn. */
 const reach = (n: number, step: 0 | 1 | 2, near: readonly number[]): [number, number] => {
-  const end = (i: number): number => near[i]! * (n >= LOW ? NEARER : n >= FLOWERS.length && !i ? EAR : i ? 1 : ALL[n]!.fine ?? 1)
+  const end = (i: number): number => near[i]! * (n >= LOW ? NEARER : n >= FLOWERS.length && !i ? EAR : i === 2 ? ALL[n]!.gone ?? 1 : ALL[n]!.fine ?? 1)
   return [step ? end(step - 1) : 0, end(step)]
 }
 const AGAIN = { goes: 1.2, turns: 0.12 }
@@ -257,7 +257,7 @@ export function meadow(gl: GL): Meadow {
       // So far off all of it is in the last net, and only the first few of each kind.
       const plain = away - r > near[1] + 16
       for (let n = 0; n < yard.length; n++) {
-        const list = yard[n]!, k = n >= LOW ? NEARER : 1
+        const list = yard[n]!, k = n >= LOW ? NEARER : ALL[n]!.gone ?? 1
         if (!list.length || away - r > last * k) continue
         if (plain) {
           lay(picked[n * 3 + 2]!, list, below(list, far))
@@ -309,13 +309,16 @@ export function meadow(gl: GL): Meadow {
       for (let n = 0; n < (level ? FLOWERS.length : LOW); n++) those(yard[n]!, n, inner)
     }, fx, fz, true)
   }
-  const keep = (w: World, { layers }: Flora): void => {
+  const keep = (w: World, { layers, afar }: Flora): void => {
     const { side } = w.land
     if (tex) gl.deleteTexture(tex)
     land = w.land
     tex = gl.createTexture()
     openTexture(gl, tex)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, side, side, 0, gl.RGBA, gl.UNSIGNED_BYTE, layers)
+    const both = new Uint8Array(layers.length * 2)
+    both.set(layers)
+    both.set(afar, layers.length)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, side, side * 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, both)
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k!, v!)
     yards = Math.ceil(side / YARD)
     most = new Uint8Array(yards * yards * 4)

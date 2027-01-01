@@ -23,7 +23,7 @@ const HALF = 0.36
 const STEP = 0.3
 
 /** The ground's own colour there, if it is the land he is on. */
-function earth(w: World, [x, y, z]: V3): RGB | null {
+export function earth(w: World, [x, y, z]: V3): RGB | null {
   const { half, cell, side, tint } = w.land as { half: number; cell: number; side: number; tint?: Float32Array }
   if (!tint?.length || Math.abs((heightAt(w.land, x, z) || -99) - y) > 0.4) return null
   const i = (Math.round((z + half) / cell) * side + Math.round((x + half) / cell)) * 3
@@ -212,6 +212,19 @@ function heard(fx: Fx, w: World, f: Foot, s: State, m: Moment): void {
     for (let i = 0; i < n; i++) dust(fx, add(add(f.at, f.ahead, -0.5), f.up, 0.15), add(add(mul(f.ahead, -1.5 - 3.5 * next(fx)), f.right, pm(fx) * 1.6), f.up, 0.4 + next(fx)), f.dust, 0.42, 0.55 + 0.35 * Math.min(1, f.floor.dust + 0.25), 36)
     if (m.kind === 'save') burst(fx, f, f.at, mul(f.ahead, 3), Math.round(6 + 14 * p), 2.4)
   }
+}
+
+/** What he leaves lying behind him and nothing that flies: on the alp that is its own (alp/). */
+export function stays(fx: Fx, w: World, s: State, ticks: number): void {
+  const r = s.ride
+  if (r.kind !== 'wheel') return
+  const f = footOf(w, r), v = Math.abs(r.v), skid = r.skid ?? 0
+  fx.seen = s.tick
+  mark(fx, w, s, r, ticks)
+  swims(fx, s, r)
+  melts(fx, s, r, f, -Math.sign(r.lean) * clamp(skid * 1.6 + clamp(Math.abs(r.lean) / 0.6) * clamp((v - 4.5) / 8.5, 0, 1.2)), ticks)
+  // In its light a rut is no darker than the earth beside it that lies in the shade of a blade.
+  if (!s.fall && !s.held && !s.rail && !r.air && r.wet <= 0.6) tread(fx, s, r, { ...f, floor: { ...f.floor, track: f.floor.track * 0.35 } }, skid * 0.5)
 }
 
 export function gives(fx: Fx, w: World, s: State, ticks: number): void {
