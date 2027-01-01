@@ -120,7 +120,7 @@ void main(){
     vec3 x=vec3(cos(a),0.,sin(a)), y=vec3(-x.z,0.,x.x);
     float pitch=lies>.5?0.:b;
     vec3 along=x*cos(pitch)+vec3(0.,sin(pitch),0.), n=normalize(cross(y,along));
-    float long_=what.y>5.5?size_:what.y>4.5?size_*1.3:size_, wide_=max(what.y>5.5?size_*.62:size_*(what.y>4.5?.07:.085)*(1.-.8*max(v,0.)*step(what.y,4.5)),least);
+    float long_=what.y>5.5?size_:what.y>4.5?size_*1.3:size_, wide_=max(what.y>5.5?size_*.62:size_*(what.y>4.5?.045:.085)*(1.-.8*max(v,0.)*step(what.y,4.5)),least);
     float bends=(what.y>4.5&&what.y<5.5?.12:.5)*(v*v)*long_*(lies>.5?.25:1.);
     P=p+along*v*long_+y*u*wide_+n*bends+vec3(0.,.02,0.);
     N=normalize(n-along*v*.7); X=y; Y=along;
@@ -155,25 +155,27 @@ void main(){
   if(there_<at_-.03) discard;
   vec3 way=normalize(P-eye), c=lin(C), n=normalize(N);
   float a=1., against=max(dot(way,key),0.);
-  vec3 light;
+  vec3 light, round_=mix(shade,vec3(bright(shade))*vec3(1.05,1.,.9),.65); // so small, it has as much light from the ground as from the sky
   if(A.x>3.5){
     if(dot(n,way)>0.) n=-n;
+    // A stalk is round.
+    if(A.x>4.5&&A.x<5.5) n=normalize(n*sqrt(max(1.-q.x*q.x,.04))+X*q.x*.95);
     float l=dot(n,key);
     if(A.x>5.5){ float d=length(vec2(q.x,q.y+.18*q.x*q.x)); a=1.-smoothstep(.82,1.,d); c*=mix(.8,1.1,smoothstep(.0,.3,abs(q.x))); }
     // The sun comes through a leaf from behind, greener than it went in.
-    light=c*(glow*A.z*(max(l,0.)*.85+.1)+shade*(.7+.3*n.y))+c*vec3(1.05,1.15,.5)*glow*A.z*max(-l,0.)*(A.x>4.5&&A.x<5.5?.25:.8);
+    light=c*(glow*A.z*(max(l,0.)*.85+.1)+round_*(.7+.3*n.y))+c*vec3(1.05,1.15,.5)*glow*A.z*max(-l,0.)*(A.x>4.5&&A.x<5.5?.25:.8);
   }else{
     // A lump: a ball pressed in here and out there.
     vec2 o=vec2(fract(A.y*5.7),fract(A.y*3.3));
-    vec3 k=blots(q*.13+o);
-    float d=length(q)*(1.+(k.r-.5)*.9), soft_=1.1/max(A.w,.8);
+    vec3 k=blots(q*.2+o);
+    float d=length(q*vec2(1.,1.+.35*fract(A.y*9.1)))*(1.3+(k.r-.5)*1.1+(k.b-.5)*.5), soft_=1.1/max(A.w,.8);
     a=1.-smoothstep(.9-soft_*.5,.9+soft_*.5,d);
     if(a<.02) discard;
     vec3 m=normalize(X*q.x+Y*q.y-way*sqrt(max(1.-min(dot(q,q),.98),.02))+(k-.5)*1.3);
     float l=dot(m,key);
     c*=.72+.6*k.g;
-    light=c*(glow*A.z*smoothstep(-.1,1.,l)+shade*(.55+.4*m.y));
-    if(A.x>.5&&A.x<1.5) light+=(airAt(normalize(vec3(way.x,.5,way.z)))*.06+glow*A.z*pow(max(dot(m,normalize(key-way+1e-5)),0.),40.)*.7);
+    light=c*(glow*A.z*smoothstep(-.1,1.,l)+round_*(.55+.4*m.y));
+    if(A.x>.5&&A.x<1.5) light+=vec3(bright(shade))*.012*max(m.y,0.)+glow*A.z*pow(max(dot(m,normalize(key-way+1e-5)),0.),24.)*.16;
     if(A.x>2.5) light+=c*glow*A.z*.25*(1.-abs(l));
   }
   if(a<.02) discard;

@@ -47,12 +47,12 @@ export function groundOf(w: World, p: Step): Of {
   return 'else'
 }
 /** Dust is the ground in the light, paler than it: what is fine throws more of it back. */
-const pale = (c: RGB): RGB => mix3([Math.min(0.9, c[0] * 1.1 + 0.05), Math.min(0.9, c[1] * 1.1 + 0.05), Math.min(0.9, c[2] * 1.12 + 0.06)], [0.8, 0.75, 0.63], 0.34)
+const pale = (c: RGB): RGB => mix3([Math.min(0.9, c[0] * 1.08 + 0.04), Math.min(0.9, c[1] * 1.14 + 0.045), Math.min(0.9, c[2] * 1.24 + 0.05)], [0.8, 0.77, 0.69], 0.34)
 function made(w: World, p: Step, of: Of): Ground {
   const own = earth(w, p.at) ?? [0.6, 0.49, 0.37]
   switch (of) {
     case 'dry': return { dust: pale(own), much: 1, grains: [own, mul(own, 0.82), mul(own, 1.3), STONES[0]!], many: 1, kind: BIT.grain, loose: 0 }
-    case 'damp': return { dust: own, much: 0, grains: [mul(own, 0.34), mul(own, 0.44), mul(own, 0.27)], many: 2.2, kind: BIT.clot, loose: 1 }
+    case 'damp': return { dust: own, much: 0, grains: [mul(own, 0.8), mul(own, 1), mul(own, 0.65)], many: 3, kind: BIT.clot, loose: 1 }
     case 'snow': return { dust: [0.95, 0.975, 1], much: 1.2, grains: SNOWY, many: 2.6, kind: BIT.snow, loose: 1 }
     case 'wood': return { dust: [0.78, 0.7, 0.58], much: 0.16, grains: WOODY, many: 0.25, kind: BIT.grain, loose: 0 }
     case 'straw': return { dust: [0.84, 0.74, 0.54], much: 0.35, grains: STRAWS, many: 2.6, kind: BIT.straw, loose: 1 }
@@ -97,8 +97,9 @@ export function rolls(t: Thrown, w: World, s: State, p: Step, next: Next): void 
     }
   }
   for (let i = times(g.many * (0.34 * k.skid + 0.3 * k.push + 0.2 * k.bend + 0.025 * k.fast + 0.09 * stirs), next); i > 0; i--) {
-    const up = 0.9 + 2.3 * next() * (0.4 + k.all), side = k.out * (0.5 + 2 * next()) + (next() - 0.5) * 1.1, straw = g.kind === BIT.straw, clot = g.kind === BIT.clot
-    throws(t, w, p, add(back(0.2), p.up, 0.06), add(add(mul(p.ahead, p.v * (0.08 + 0.34 * next()) - way * 1.5 * k.push), p.right, side), p.up, straw ? up * 1.5 : up), straw ? 0.45 + 0.55 * next() : clot ? 0.04 + 0.07 * next() ** 2 : g.kind === BIT.snow ? 0.03 + 0.09 * next() ** 2 : 0.018 + 0.045 * next() ** 2, pick(g.grains, next), g.kind, straw ? 5 : clot ? 7 : 3 + 2 * next(), next)
+    const up = 0.9 + 2.3 * next() * (0.4 + k.all + 0.5 * stirs), side = k.out * (0.5 + 2 * next()) + (next() - 0.5) * (g.loose ? 3.4 : 1.1), straw = g.kind === BIT.straw, clot = g.kind === BIT.clot
+    // Wet earth clings to the tread, and lets go of it late: it goes up, and a good way along with him.
+    throws(t, w, p, add(back(0.2), p.up, 0.06), add(add(mul(p.ahead, p.v * (0.08 + 0.34 * next() + (clot ? 0.28 : 0)) - way * 1.5 * k.push), p.right, side), p.up, straw ? up * 1.5 : clot ? up * 1.7 : up), straw ? 0.45 + 0.55 * next() : clot ? 0.05 + 0.11 * next() ** 2 : g.kind === BIT.snow ? 0.03 + 0.09 * next() ** 2 : 0.018 + 0.045 * next() ** 2, pick(g.grains, next), g.kind, straw ? 5 : clot ? 7 : 3 + 2 * next(), next)
   }
   // Here and there a stalk, where it has been carried about.
   const strewn = of === 'straw' ? 0 : strawAt(w, p.at)
@@ -124,7 +125,7 @@ function spark(t: Thrown, p: Step, at: V3, hard: number, next: Next): void {
 /** In the grass: two or three blades out of a bend, and as long as the morning is wet, dew off every blade he goes through. Where flowers stand a petal now and then. */
 function grass(t: Thrown, w: World, s: State, p: Step, k: Works, foot: V3, next: Next): void {
   const own = earth(w, p.at) ?? [0.3, 0.42, 0.14], green: RGB = [own[0] * 1.05 + 0.04, own[1] * 1.15 + 0.06, own[2] * 0.9]
-  for (let i = times(0.1 * k.skid + 0.085 * k.bend + 0.08 * k.push + 0.008 * k.fast, next); i > 0; i--)
+  for (let i = times(0.14 * k.skid + 0.15 * k.bend + 0.1 * k.push + 0.014 * k.fast, next); i > 0; i--)
     throws(t, w, p, add(add(foot, p.up, 0.12), p.right, (next() - 0.5) * 0.8), add(add(mul(p.ahead, p.v * (0.2 + 0.4 * next())), p.right, k.out * (1 + 2 * next()) + (next() - 0.5) * 1.6), p.up, 2 + 2.6 * next()), 0.28 + 0.34 * next(), mix3(green, [0.66, 0.66, 0.24], next() * 0.5), BIT.blade, 3, next)
   const high = tall(w, p.at), dewy = clamp(1 - hourOf(s) / 0.62)
   if (dewy > 0) for (let i = times(dewy * clamp(Math.abs(p.v) / 7) * (0.8 + 1 * Math.min(high, 4)) * (1 + k.bend), next); i > 0; i--) {

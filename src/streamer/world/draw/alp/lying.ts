@@ -2,7 +2,7 @@
 import { AIR } from '../light'
 import { BLOTS } from '../marks'
 import { HEAVEN, LIGHT } from '../shade'
-import { FLIES } from './splash'
+import { FLIES, SUNNY } from './splash'
 import { NEAR } from '../eye'
 
 export const MARK_VERTEX = `
@@ -38,6 +38,7 @@ flat in vec4 W;
 out vec4 color;      // what is added to what is there, and how much of that is left
 ${LIGHT}
 ${HEAVEN}
+${SUNNY}
 uniform sampler2DArray marks;
 uniform highp sampler2D depth;
 uniform mat3 rays;
@@ -48,7 +49,9 @@ void main(){
   vec3 ray=rays*vec3(here*2.-1.,1.), p=eye+ray*(${NEAR}/max(1.-textureLod(depth,here,0.).r,1e-6)), d=p-A.xyz, along=Z.xyz-A.xyz;
   float up_=dot(d,N.xyz);
   if(abs(up_)>.3) discard;
-  float l=dot(along,along), u=l>1e-5?clamp(dot(d,along)/l,0.,1.):0.;
+  float l=dot(along,along), u=l>1e-5?dot(d,along)/l:0.;
+  // A band is laid piece by piece, and each has only its own stretch: where one lay over the next they had added up, and it glowed.
+  if(u<0.||u>=1.) discard;
   vec3 from=d-along*u;
   from-=N.xyz*dot(from,N.xyz);
   float r=length(from);
@@ -71,7 +74,7 @@ void main(){
   // A wet ground is a dark one, and where it is fresh the sky lies on it.
   float film_=wet*exp(-W.x*.9), slip=pow(clamp(1.+dot(way,N.xyz),0.,1.),4.);
   vec3 m=normalize(N.xyz+vec3(b.r-.5,0.,b.b-.5)*.35), bk=reflect(way,m);
-  vec3 shine=airAt(normalize(vec3(bk.x,abs(bk.y)+.03,bk.z)))*(.03+.3*slip)*film_+glow*pow(max(dot(m,normalize(key-way+1e-5)),0.),70.)*film_*.6;
+  vec3 shine=airAt(normalize(vec3(bk.x,abs(bk.y)+.03,bk.z)))*(.03+.3*slip)*film_+glow*sunny(p+N.xyz*.06)*pow(max(dot(m,normalize(key-way+1e-5)),0.),160.)*film_*.5;
   // (What is added to packed light is light over twice its root: near enough as it is.)
   color=vec4(shine,1.-.34*wet);
 }`

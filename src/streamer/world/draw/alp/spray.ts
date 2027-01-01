@@ -87,7 +87,7 @@ export function spray(gl: GL) {
   const row = (name: string, get: (t: Thrown) => Row, each: number, most: number, twice = false) => shown(gl, () => (now ? get(now) : (nothing[name] ??= new Row(each, most))), { each, most }, [4, 4, 4, 4].slice(0, each / 4), corners, twice)
   const rows = {
     skins: ([128, 128, 256] as const).map((most, i) => row(`skin${i}`, (t) => t.skins[i as 0], 12, most, true)),
-    drops: row('drops', (t) => t.drops, 12, 2048), softs: row('softs', (t) => t.softs, 16, 256), bits: row('bits', (t) => t.bits, 16, 384), marks: row('marks', (t) => t.marks, 16, 192),
+    drops: row('drops', (t) => t.drops, 12, 2048), softs: row('softs', (t) => t.softs, 16, 256), bits: row('bits', (t) => t.bits, 16, 384), marks: row('marks', (t) => t.marks, 16, 384),
   }
   /** Water that a place throws (the channel of the mill, the trough): it says anew in each picture where a handful of it is, and how large and how whole (isle/pocket/smoke.ts `splash`). Here each handful is some drops and a thread. */
   const others = { ...thrown(), drops: new Row(12, 1024) }, handfuls = shown(gl, () => others.drops, others.drops, [4, 4, 4], corners)

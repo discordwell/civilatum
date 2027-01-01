@@ -42,7 +42,7 @@ export interface Thrown {
   bits: Row
   marks: Row
 }
-export const thrown = (): Thrown => ({ drops: new Row(12, 2048), skins: [new Row(12, 128), new Row(12, 128), new Row(12, 256)], links: [0, 0, 0], softs: new Row(16, 256), bits: new Row(16, 384), marks: new Row(16, 192) })
+export const thrown = (): Thrown => ({ drops: new Row(12, 2048), skins: [new Row(12, 128), new Row(12, 128), new Row(12, 256)], links: [0, 0, 0], softs: new Row(16, 256), bits: new Row(16, 384), marks: new Row(16, 384) })
 
 /** Seconds something flies that leaves from `up` metres over where it comes down, `vy` metres a second upwards. */
 export const falls = (up: number, vy: number): number => (vy + Math.sqrt(Math.max(vy * vy + 2 * G * Math.max(up, 0), 0))) / G

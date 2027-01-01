@@ -86,7 +86,7 @@ export function drips(t: Thrown, w: World, p: Step, last: Step | undefined, soak
     const go: V3 = add(add(mul(p.ahead, v * c * 0.8 + v * 0.15), [0, 1, 0], -v * n * 0.55 + (next() - 0.5) * 0.5), p.right, side * (0.2 + 0.6 * next()))
     const lives = falls(at[1] - p.at[1], go[1]), q = add(at, [go[0], 0, go[2]], lives), y = under(w, p, q[0], q[2])
     drop(t, p.tick, at, go, falls(at[1] - y, go[1]), 0.018 + 0.034 * next() ** 2, next(), next() < 0.18 ? DROP.thread : DROP.bead)
-    if (p.deep < 0.02) mark(t, p.tick + Math.round(lives * 60), [q[0], y, q[2]], [q[0], y, q[2]], p.up, 0.07 + 0.09 * next(), 0.9, 5 + 3 * next(), next())
+    if (p.deep < 0.02 && p.floor !== 'grass') mark(t, p.tick + Math.round(lives * 60), [q[0], y, q[2]], [q[0], y, q[2]], p.up, 0.07 + 0.09 * next(), 0.9, 5 + 3 * next(), next())
   }
   // And where he rolls it is wet: a band as wide as his tread, that dries from its edges inwards.
   if (last && !p.air && !last.air && p.rides && p.deep < 0.02 && p.floor !== 'grass' && Math.hypot(p.at[0] - last.at[0], p.at[2] - last.at[2]) > 0.02) mark(t, p.tick, last.at, p.at, p.up, 0.4, Math.min(1, soaked * 1.25), 3 + 5 * soaked, next())
