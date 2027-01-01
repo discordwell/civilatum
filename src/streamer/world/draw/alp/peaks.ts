@@ -297,7 +297,8 @@ void main(){
       half_=(.4+.2*t.x)*sqrt(max(1.-(1.-top_)*(1.-top_),0.))*(.72+.55*knob);
       open_=exp(-down_*1.05)*smoothstep(.12,.75,knob)*1.5;
     }
-    edge_=abs(x)/max(half_,.01);
+    half_=max(half_,.01);
+    edge_=abs(x)/half_;
     float before=y-(t.w<.14?.4:0.);
     if(edge_<1.&&before<first){ first=before; color=vec4(clamp(x/half_,-1.,1.)*.5+.5,clamp(open_*(1.-.5*edge_*edge_),0.,1.),t.w,1.); }
   }
