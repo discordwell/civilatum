@@ -36,8 +36,8 @@ for (const [name, { from, by, end, most = 90, gate }] of Object.entries(WAYS)) {
       let i = 0, best = 0
       const goal = (st: State): Goal | null => {
         const at = st.ride.at
-        // The nearest of those that are still to come, but none that he has not been near.
-        while (i < by.length - 1 && Math.hypot(by[i]![0] - at[0], by[i]![2] - at[2]) < (i > by.length - 4 ? 1.6 : 2.6) && Math.abs(by[i]![1] - at[1]) < 5) i++
+        // The nearest of those that are still to come, but none that he has not been near. (Beside the trunk on the ridge is near enough: who had come off it went round such a point for two minutes.)
+        while (i < by.length - 1 && Math.hypot(by[i]![0] - at[0], by[i]![2] - at[2]) < (by[i]![1] === TRUNK.y ? 3.4 : i > by.length - 4 ? 1.6 : 2.6) && Math.abs(by[i]![1] - at[1]) < 5) i++
         return { to: by[i]!, most: Math.abs(by[i]![1] - DECK.y) < 0.5 ? 5.5 : 7 }
       }
       const me = who === 'W alone' ? () => ({ drive: 1 }) : hand(who, seed, goal)

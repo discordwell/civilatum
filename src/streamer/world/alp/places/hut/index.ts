@@ -1,4 +1,4 @@
-import type { Place } from '../../../types'
+import type { Place, State, V3 } from '../../../types'
 import { bell } from '../../bells'
 import { BALCONY, COTE, DECK, HOIST, LANES, TRUNK, WEDGE } from './plan'
 import { balcony } from './balcony'
@@ -47,6 +47,12 @@ export const hut: Place = {
     yield
     lenses(site)
     ways(site)
-    bell(site, { id: 'hut', at: [0, COTE.high - 1.3, COTE.z], note: 11, size: 3 })
+    bell(site, { id: 'hut', at: [0, COTE.high - 1.3, COTE.z], note: 11, size: 3, by: below })
   },
+}
+/** Where one rings it from: the trunk under it, and the shingles on both sides of that (he had rolled by down there, and it had hung over him and said nothing). Who only stands there does not ring it, but does as soon as he rolls on. */
+function below({ ride: { at, v } }: State): V3 {
+  if (Math.abs(at[2] - COTE.z) > 5) return [0, TRUNK.y, COTE.z]
+  const within = (n: number, low: number, high: number): number => Math.min(high, Math.max(low, n))
+  return [within(at[0], -1.4, 1.4), Math.abs(v) > 1 ? within(at[1], TRUNK.y - 3, TRUNK.y) : TRUNK.y + 4, COTE.z]
 }

@@ -3,7 +3,7 @@ import { buildNow } from '../../../land/build'
 import { MAPS } from '../../../maps'
 import { create, step } from '../../../ride'
 import type { State, World } from '../../../types'
-import { LANES, laneOn, PILE } from './plan'
+import { COTE, LANES, laneOn, PILE, roofAt, TRUNK } from './plan'
 
 // What a stranger had broken in the hut (2027-01-01), and what must not come back unseen.
 
@@ -28,6 +28,16 @@ describe('the hut', () => {
     const s = at('hut.gate')
     for (let i = 0; i < 1000; i++) { step(w, s, { drive: 1 }); expect(s.rail?.id ?? '').not.toBe('hut.run') }
     expect(s.ride.at[2]).toBeGreaterThan(-40)
+  })
+
+  it('rings the bell for whoever passes it beside the trunk, on the shingles', () => {
+    for (const x of [-1.8, 0, 1.8]) {
+      const s = at('hut.bell', 5)
+      for (let i = 0; i < 5; i++) step(w, s, {})
+      Object.assign(s.ride, { at: [x, x ? roofAt(x) + 0.6 : TRUNK.y, COTE.z - 12], v: 5 })
+      for (let i = 0; i < 150; i++) step(w, s, { drive: 1 })
+      expect((s.cast['bell.hut'] as { rang: number }).rang).toBeGreaterThan(0)
+    }
   })
 
   it('throws nobody out of the gutter who has never been in it', () => {
