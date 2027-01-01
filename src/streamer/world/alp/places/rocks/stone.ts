@@ -77,9 +77,9 @@ export function* stones(site: Site, top: Ground): Generator<void> {
   const on = pathOver(site.land)
   for (const [i, [x, z, k]] of ROLLED.entries()) {
     const y = on(x, z), snow = y > site.land(x, z) + 0.15, r = ROLLING[k]!.half[0]
-    // A third of it is in there.
-    site.loose(ROLLING[k]!, x, z, { yaw: x * 3, ...(snow && { y: y + 0.38 * r, abs: true }) })
-    site.draw((s) => footing(s, snow ? on : site.land, [x, y + 0.03 * r, z], r * (snow ? 0.9 : 0.62), 40 + i, { snow, level: false, lip: 0.3 }), { seen: 70, flat: true })
+    // Nearly half of it is in there.
+    site.loose(ROLLING[k]!, x, z, { yaw: x * 3, ...(snow && { y: y + 0.16 * r, abs: true }) })
+    site.draw((s) => footing(s, snow ? on : site.land, [x, y + 0.03 * r, z], r * (snow ? 0.97 : 0.62), 40 + i, { snow, level: false, lip: 0.3 }), { seen: 70, flat: true })
   }
   yield
   // What has broken off lies below: at the foot of the large ones, along the snow, beside the path.
