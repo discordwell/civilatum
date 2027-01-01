@@ -7,7 +7,7 @@ import { load, loadedAny } from '../builds/worldLoad'
 // (steam/Drawn.tsx).
 
 type Live = typeof import('./steam/Live')
-export interface Ready { g: Loaded; Live: Live['Live']; slop: ReturnType<Live['cluttered']>; alp: ReturnType<Live['finished']> | null }
+export interface Ready { g: Loaded; Live: Live['Live']; button: ReturnType<Live['bare']> | null; slop: ReturnType<Live['cluttered']>; alp: ReturnType<Live['finished']> | null }
 let ready: Ready | null = null
 let getting: Promise<void> | null = null
 
@@ -24,8 +24,10 @@ async function bits<T>(work: Generator<unknown, T, void>, ms: number): Promise<T
 }
 
 async function get(level: number): Promise<void> {
-  const [{ Live, cluttered, finished }, { slopSet }, g] = await Promise.all([import('./steam/Live'), import('./steam/slop/set'), load('bigCheese', level, rest)])
-  const mine: Ready = ready = { g, Live, slop: cluttered(await bits(slopSet(g), 6)), alp: null }
+  const [{ Live, bare, cluttered, finished }, { slopSet }, g] = await Promise.all([import('./steam/Live'), import('./steam/slop/set'), load('bigCheese', level, rest)])
+  const mine: Ready = ready = { g, Live, button: alone ? bare(g) : null, slop: cluttered(await bits(slopSet(g), 6)), alp: null }
+  // No game is in a window there whose canvas it could have. It is the first of them, for at the press everybody looks at it.
+  if (mine.button) await onCard(mine, 'button', mine.button)
   await onCard(mine, 'slop', mine.slop)
   const [{ REVEALS }, { buildWorld }] = await Promise.all([import('./steam/Reveal'), import('../builds/worldEngine')])
   const world = await bits(buildWorld(await REVEALS.map()), 6)
@@ -80,6 +82,7 @@ async function whole(level: number): Promise<void> {
 /** He does something else after all, or it is over: a world on the graphics card is nothing to keep for later. */
 export function dropShow(): void {
   wanted = false
+  ready?.button?.on.dispose()
   ready?.slop.on.dispose()
   ready?.alp?.on.dispose()
   ready = null

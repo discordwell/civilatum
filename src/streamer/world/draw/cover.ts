@@ -2,7 +2,9 @@
 // comes up through a floor, a plate or a box, and yet grows on under a bridge.
 import { AIR } from './light'
 import { pass, target, type GL, type Pass } from './gpu'
+import type { Part } from './still'
 import { VERTEX } from './surface'
+import { byTurns, type ByTurns, type Turn } from './turns'
 
 /** Metres to each side of its middle, how far down and up from there it looks, and how far the middle goes before it looks again. */
 const HALF = 35, HIGH = 50, AGAIN = 6, LATE = 8
@@ -34,8 +36,10 @@ export interface Cover {
   depth: WebGLTexture | null
   /** The middle, half a side, and the lowest height it knows: what a shader needs to read it. */
   at: readonly [x: number, z: number, half: number, low: number]
-  /** Looks again if the middle has moved far enough, a few metres later if this picture is `busy`; `draw` puts everything down with the matrix it is given. */
-  look(x: number, y: number, z: number, always: boolean, busy: boolean, draw: (vp: Float32Array) => void): void
+  /** Looks again if the middle has moved far enough, a few metres later if this picture is `busy`, and in so many `parts`; `draw` puts everything down with the matrix it is given. */
+  look(x: number, y: number, z: number, always: boolean, busy: boolean, parts: number, turn: Turn, draw: (vp: Float32Array, part?: Part) => void): void
+  /** In which it is kept (turns.ts). */
+  map: ByTurns<Cover['at']>
   forget(): void
   dispose(): void
 }
@@ -44,25 +48,27 @@ export const COVER_DEEP = 2 * HIGH
 
 export function cover(gl: GL): Cover {
   const still = pass(gl, VERTEX, LOWEST), copy = pass(gl, VERTEX, LOWEST, ['COPY'])
-  const map = target(gl, 'depth')
-  let known = false
-  const me: Cover = {
-    still, copy, depth: map.depth, at: [0, 0, HALF, 0],
-    look(x, y, z, always, busy, draw) {
-      if (known && !always && Math.hypot(x - me.at[0], z - me.at[1]) < (busy ? LATE : AGAIN) && Math.abs(y - HIGH - me.at[3]) < HIGH / 2) return
-      known = true
-      me.at = [x, z, HALF, y - HIGH]
-      const k = 1 / HALF
-      map.begin(DOTS, DOTS)
-      gl.clear(gl.DEPTH_BUFFER_BIT)
-      draw(new Float32Array([k, 0, 0, 0, 0, 0, 1 / HIGH, 0, 0, k, 0, 0, -x * k, -z * k, -y / HIGH, 1]))
+  const map = byTurns<Cover['at']>(() => target(gl, 'depth'))
+  return {
+    still, copy, map,
+    get depth() { return map.shown.depth },
+    get at() { return map.of ?? [0, 0, HALF, 0] },
+    look(x, y, z, always, busy, parts, turn, draw) {
+      const was = map.of, far = was ? Math.hypot(x - was[0], z - was[1]) : Infinity, due = always || !was || far >= (busy ? LATE : AGAIN) || Math.abs(y - HIGH - was[3]) >= HIGH / 2
+      map.plan(due ? [x, z, HALF, y - HIGH] : null, far < HALF / 2 ? parts : 1, turn, (it) => Math.hypot(x - it[0], z - it[1]) < HALF / 2)
+      map.draw((to, fresh) => {
+        to.begin(DOTS, DOTS)
+        if (fresh) gl.clear(gl.DEPTH_BUFFER_BIT)
+      }, ([x, z, , low], part) => {
+        const k = 1 / HALF
+        draw(new Float32Array([k, 0, 0, 0, 0, 0, 1 / HIGH, 0, 0, k, 0, 0, -x * k, -z * k, -(low + HIGH) / HIGH, 1]), part)
+      })
     },
-    forget() { known = false },
+    forget() { map.forget() },
     dispose() {
       still.dispose()
       copy.dispose()
       map.dispose()
     },
   }
-  return me
 }

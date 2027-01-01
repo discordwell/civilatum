@@ -12,7 +12,7 @@ import { lean } from './lean'
 import { spare } from './spare'
 import type { Counted } from './still'
 import { NOTHING } from './surface'
-import { BONES, EYES, GONE, LIT, PAINTS, ROW, SLOTS, STRIDE, TOY_VERTEX } from './toys'
+import { BONES, EYES, GONE, LIT, PAINTS, ROW, SLOTS, STOOD, STRIDE, TOY_VERTEX } from './toys'
 import { boxOfOne, HOUSE, type Goings } from './way'
 
 /** A net is fine enough while its meshes are so many pixels wide: then one sees that he is round. For the middle one, and for the coarsest. */
@@ -35,6 +35,8 @@ const SHADE = 140
 const MISSED = 7, FIRST = 90, FEW = 3
 /** The slot for the picture of bones, and the wool's. */
 const RIG = 9, YARN = 8
+/** Whoever is farther than so many metres from where he was has not gone there. In the picture of how far everybody has gone (goes.ts) he is swollen by so much, in metres, and what lies so near him in it is his too. */
+const LEAPS = 3, WENT = { swells: 0.02, slack: 0.2 }
 /** So many of one kind side by side are sent to the card by themselves. */
 const CROWD = 24
 
@@ -92,6 +94,9 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
   const dark = pass(gl, TOY_VERTEX, NOTHING)
   let numbers = new Float32Array(ROW * 4 * 32)
   let picture: WebGLTexture | null = null, high = 0
+  /** The one of the picture before, as it was sent: the two change places each time. In which row of it everybody stood, by the numbers he comes with, which are written anew in place; and where, in the how manieth. */
+  let other: WebGLTexture | null = null, room = 0, sent = 0
+  const stood = new WeakMap<Float32Array, { it: Figure; row: number; foot: V3; n: number }>()
   let bands: Band[] = []
   /** Those who do not come through the sink. */
   const flock: One[] = []
@@ -155,6 +160,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
   }
   /** The picture of numbers, as many rows as there are figures. */
   function send(rows: number): void {
+    if (alp) [picture, other, high, room] = [other, picture, room, high]
     if (!picture || rows > high) {
       gl.deleteTexture(picture)
       picture = gl.createTexture()
@@ -212,7 +218,9 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         if (px < SPECK) return
         // How many pixels one mesh of a net is wide there.
         const mesh = ((it.cell * COARSER[1] * px) / it.reach / 2 / (it.easy ?? 1)) * (it.afar || soft ? MODEST : 1)
-        const level = LEANER.find(({ upto }) => px < upto)?.level ?? (it.afar && px < (easy ? TINIER : TINY) ? AFAR : mesh > FAIR && !easy ? 2 : (mesh * COARSER[0]) / COARSER[1] > FAR ? 1 : 0)
+        const coarse = LEANER.find(({ upto }) => px < upto)?.level ?? (it.afar && px < (easy ? TINIER : TINY) ? AFAR : mesh > FAIR && !easy ? 2 : (mesh * COARSER[0]) / COARSER[1] > FAR ? 1 : 0)
+        // Whoever sits on his head up there is small, and one looks at him: in the coarsest nets the hedgehog had no quills.
+        const level = his && alp && (coarse === 0 || coarse >= LEAN) ? 1 : coarse
         const seen = sees(see, x, y, z, size)
         if (seen && !nets[it.n]?.[level]) missed.set(`${it.id} ${level}`, [it, level])
         const dx = x - him[0], dy = y - him[1], dz = z - him[2], along = dx * sun[0] + dy * sun[1] + dz * sun[2]
@@ -252,18 +260,24 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       const n = now.length
       if (numbers.length < n * ROW * 4) numbers = new Float32Array(n * ROW * 8)
       bands = []
-      for (const [k, { one: { it, row }, level, his, seen, near, cast, huge, gone }] of now.entries()) {
+      for (const [k, { one: { it, row, foot }, level, his, seen, near, cast, huge, gone }] of now.entries()) {
         numbers.set(row.subarray(0, (BONES + it.names.length * 3) * 4), k * ROW * 4)
         numbers[(k * ROW + GONE) * 4 + 3] = gone
         const same = bands.at(-1)
         if (same && same.it === it && same.level === level && same.his === his && same.seen === seen && same.near === near && same.cast === cast && same.huge === huge) same.n++
         else bands.push({ it, level, his, seen, near, cast, huge, first: k, n: 1 })
+        if (!alp) continue
+        const was = stood.get(row), goes_ = !!was && was.it === it && was.n === sent && long(was.foot[0] - foot[0], was.foot[1] - foot[1], was.foot[2] - foot[2]) < LEAPS
+        numbers[(k * ROW + STOOD) * 4 + 3] = goes_ ? was.row + 1 : 0
+        if (was) [was.it, was.row, was.foot, was.n] = [it, k, foot, sent + 1]
+        else stood.set(row, { it, row: k, foot, n: sent + 1 })
       }
       if (waits) for (const [it, level] of missed.values()) for (const making = net(it, level); !making.next().done;);
       if (n) send(n)
+      sent++
     },
-    /** What throws a shadow there. `wide`: the one that reaches far, with the coarsest nets. */
-    shadow(vp: Float32Array, cost: Counted, wide = false): void {
+    /** What throws a shadow there. `wide`: the one that reaches far, with the coarsest nets; `plain`: with those also near him and of whoever is a giant, but for who is his. */
+    shadow(vp: Float32Array, cost: Counted, wide = false, plain = false): void {
       if (!bands.length) return
       dark.use()
       gl.uniformMatrix4fv(dark.at('vp'), false, vp)
@@ -272,7 +286,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       bindTexture(gl, RIG, picture)
       for (const b of bands) if (!b.it.clear && (wide ? b.cast : b.near)) {
         const { it, level } = b
-        draw(dark, b, wide && it.reach < GIANT ? LEAN : level >= LEAN ? level : it.afar ? (wide || level !== 2 ? AFAR : 0) : wide ? 0 : Math.max(0, level - 1), cost)
+        draw(dark, b, (wide || (plain && !b.his)) && (plain || it.reach < GIANT) ? Math.max(LEAN, plain && wide ? LEANEST : 0) : level >= LEAN ? level : it.afar ? (wide || level !== 2 ? AFAR : 0) : wide ? 0 : Math.max(0, level - 1), cost)
       }
     },
     /** `begin` dresses the pass as everything of that picture is dressed. `all`: also who is out of sight, for a mirror or for a piece the arrow carries.
@@ -294,9 +308,22 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         draw(p, b, !plain || b.level === LEANEST || b.it.reach >= GIANT ? b.level : LEAN, cost)
       }
     },
+    /** Whoever one sees, as he is, with how he was (goes.ts). */
+    went(p: Pass, begin: (p: Pass, slack: number) => void, cost: Counted): void {
+      const those = bands.filter((b) => b.seen)
+      if (!those.length || !other) return
+      begin(p, WENT.slack)
+      gl.uniform1f(p.at('swells_'), WENT.swells)
+      bindTexture(gl, RIG, picture)
+      bindTexture(gl, RIG + 1, other)
+      p.int('rig', RIG)
+      p.int('rig0', RIG + 1)
+      for (const b of those) draw(p, b, b.level >= LEAN ? b.level : b.it.afar ? AFAR : 0, cost)
+    },
     dispose(): void {
       for (const own of nets) own?.forEach((n) => n?.drop())
       gl.deleteTexture(picture)
+      gl.deleteTexture(other)
       dark.dispose()
     },
   }

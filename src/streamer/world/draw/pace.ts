@@ -15,9 +15,26 @@ const STEPS = [
   { samples: 2, scale: 0.8, fine: 1, much: { plain: 0.7, seen: 0.8 } },
   { samples: 0, scale: 0.66, fine: 0, much: { plain: 0.6, seen: 0.5 } },
 ] as const
+/**
+ * The same on the alp, where the last pictures are mixed into each (steady.ts): one sample for each point, and so many points for each of the canvas's, which there is as wide as the screen. On a small canvas more of them: never
+ * fewer than `least` million in all, or as many as it has. The last one does without any of that, in as few points as on the island: no more than `most` across.
+ */
+const ALPS: readonly Step[] = [
+  { samples: 0, scale: 0.66, least: 1.5, mixes: true, fine: 2, much: { plain: 1, seen: 1 } },
+  { samples: 0, scale: 0.58, least: 1.1, mixes: true, fine: 1, much: { plain: 0.8, seen: 1 } },
+  { samples: 0, scale: 0.5, least: 0.7, mixes: true, fine: 1, much: { plain: 0.7, seen: 0.8 } },
+  { samples: 0, scale: 0.66, most: 1392, fine: 0, much: { plain: 0.6, seen: 0.5 } },
+]
+export interface Step { samples: number; scale: number; least?: number; most?: number; mixes?: boolean; fine: number; much: { plain: number; seen: number } }
+/** `&share=0.66` in the address holds how much of the canvas each way is drawn on the alp, for whoever looks on a small one at what a large one shows. */
+const SHARE = Number(new URLSearchParams(globalThis.location?.search).get('share') ?? 0)
+/** How much of a canvas of w by h is drawn each way. */
+export function shareOf({ scale, least = 0, most = Infinity, mixes }: Step, w: number, h: number): number {
+  return mixes && SHARE ? SHARE : Math.min(1, Math.max(scale, Math.sqrt((least * 1e6) / (w * h))), most / w)
+}
 const LAST = STEPS.length - 1
 /** For whoever has the time (Look.fine). */
-export const BEST = STEPS[0]
+export const BEST: Step = STEPS[0], BEST_ALP: Step = { ...ALPS[0]!, scale: 1 }
 /** Milliseconds a picture may take, how many are looked at together, and how long it leaves things alone after a try. */
 const SLOW = 19.5, MANY = 45, REST = 20000
 /** The beginning: so many pictures are never looked at, so many together after that, and until so many milliseconds. */
@@ -51,32 +68,33 @@ function remember(level: number) {
  * right after the first one, and was not faster for it (2027-01-01). There the page keeps the number it begins with, and what is too much is taken from the points instead. The next visit begins with what this one has found.
  */
 export function easing(firm = false) {
-  // &quality=0 to 3 holds it there, for whoever measures.
-  const held = /[?&]quality=([0-3])/.exec(location.search)?.[1]
-  let level = held ? Number(held) : remembered(), last = 0, rest = 0, before = 0, from = 0, seen = 0, began = 0, pictures = 0, row = 0, news = 0
+  // &quality=0 to 3 holds it there, for whoever measures; and who wants another one on the same page writes it into the address (scripts/lean.mjs).
+  const held = (): string | undefined => /[?&]quality=([0-3])/.exec(location.search)?.[1]
+  let level = Number(held() ?? remembered()), last = 0, rest = 0, before = 0, from = 0, seen = 0, began = 0, pictures = 0, row = 0, news = 0
   let gaps: number[] = []
   /** When a better one is tried, how long it waits for that, and whether it is being tried now. */
   let up = Infinity, wait = TRY.first, tries = false
   const best = inHand() ? 1 : 0
-  const begins = STEPS[level]!.samples, steps = firm ? STEPS.map((x) => ({ ...x, samples: begins })) : STEPS
+  const begins = STEPS[level]!.samples, steps: readonly Step[] = firm ? STEPS.map((x) => ({ ...x, samples: begins })) : STEPS
   const middleOf = (list: number[]) => list.sort((a, b) => a - b)[list.length >> 1]!
   return {
     level: () => level,
     /** In this picture something was drawn for the first time. */
     news() { news = NEW },
-    /** Called for each picture, with the time. */
-    now(time: number) {
+    /** Called for each picture, with the time. `alp`: it is one of the alp. */
+    now(time: number, alp = false): Step {
+      const of: readonly Step[] = alp ? ALPS : steps
       // He has asked for it, and waits.
-      if (wishes.picture !== 'auto') return STEPS[(level = wishes.picture === 'better' ? 0 : LAST)]!
-      const gap = time - last
+      if (wishes.picture !== 'auto') return of[(level = wishes.picture === 'better' ? 0 : LAST)]!
+      const gap = time - last, asked = held()
       last = time
-      if (held) return steps[level]!
+      if (asked) return of[(level = Number(asked))]!
       // A page that is driven by a script is not looked at.
-      if ('__play' in window) return steps[level]!
+      if ('__play' in window) return of[level]!
       if (news > 0) {
         news--
         row = 0
-        return steps[level]!
+        return of[level]!
       }
       if (gap > LONG.ms) {
         gaps = []
@@ -89,7 +107,7 @@ export function easing(firm = false) {
           tries = false
           up = time + wait
         }
-        return steps[level]!
+        return of[level]!
       }
       row = 0
       pictures++
@@ -126,7 +144,7 @@ export function easing(firm = false) {
             remember(level)
             up = time + TRY.next
           }
-          return steps[level]!
+          return of[level]!
         }
         // What the first seconds have found has held.
         if (!before && middle <= SLOW) {
@@ -136,7 +154,7 @@ export function easing(firm = false) {
             if (time > up) {
               level--
               tries = true
-              return steps[level]!
+              return of[level]!
             }
           }
         }
@@ -153,7 +171,7 @@ export function easing(firm = false) {
           up = time + wait
         }
       }
-      return steps[level]!
+      return of[level]!
     },
   }
 }
