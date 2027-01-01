@@ -1,6 +1,5 @@
 import type { Sounds } from '../types'
-import { cooking, put } from './shelf'
-import type { Wave } from './dsp'
+import { cooking, put, type Resting } from './shelf'
 
 const cooked = new Set<string>()
 /** Everything one game may want is made beforehand, beside the page: a worker works it out while the first picture is being built. */
@@ -14,9 +13,9 @@ export function cook(band: NonNullable<Sounds['band']>): void {
       w.terminate()
       cooking(-1)
     }
-    w.onmessage = ({ data }: MessageEvent<{ name: string; w: Wave }[] | 'done'>) => {
+    w.onmessage = ({ data }: MessageEvent<{ name: string; small: Resting }[] | 'done'>) => {
       if (data === 'done') return done()
-      for (const one of data) put(one.name, one.w)
+      for (const one of data) put(one.name, one.small)
     }
     // Without it every sound is made when it is first wanted.
     w.onerror = done
