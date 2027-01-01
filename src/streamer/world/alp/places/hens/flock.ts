@@ -11,7 +11,7 @@ import { COATS, feather, stalk, strawAt } from './straw'
 import { grain, spilt, within } from './yard'
 
 // Three hens, what is left of the dinosaurs, and the fright of his life. They walk about, look at him with one eye and then with the other. Whoever has grain on his wheel, or comes too near, has them after him: along the way he takes, one behind the
-// other, up to the window at the other end of the house. There they look after him, and then they have forgotten why. (Stand-ins for alp/folk/hens.ts; the way of the chase, and who wins, is this place's own.)
+// other, up to the window at the other end of the house. There they look after him, and then they have forgotten why. (What they look like is alp/folk's; the way of the chase, and who wins, is this place's own.)
 
 type Does = 'walks' | 'stands' | 'pecks' | 'scratches' | 'looks' | 'stalks' | 'starts' | 'runs' | 'stares' | 'goes'
 /** The numbers of a pose that go over softly into the next. */
@@ -358,7 +358,7 @@ export const flock: Actor<Flock> = {
   },
   draw(me, sink, s) {
     const now = s.tick * DT
-    for (const [i, h] of me.hens.entries()) hen(sink, HENS()[i]!, poseOf(h, i), i, now)
+    for (const [i, h] of me.hens.entries()) hen(sink, HENS[i]!, poseOf(h, i), i, now)
     const r = s.ride
     if (r.kind === 'wheel' && !s.fall) for (const [round, beside] of me.grain) {
       const a = round - r.turn - Math.PI / 2, f = turned(add(r.at, r.up, r.radius), r.yaw, 0, 0), up = add(mul(f.y, Math.cos(r.lean)), f.z, Math.sin(r.lean)), side = add(mul(f.z, Math.cos(r.lean)), f.y, -Math.sin(r.lean)), out = add(mul(f.x, Math.cos(a)), up, Math.sin(a)), way = add(mul(f.x, -Math.sin(a)), up, Math.cos(a))

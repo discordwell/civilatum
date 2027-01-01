@@ -197,16 +197,18 @@ export interface HenPose {
 }
 /** Where her head is as she stands. */
 export const HEAD_AT: V3 = HEAD
+/** And the middle of her body. */
+export const HIGH = REST.body[1]
 /** Hen or cock. Returns the head as it is drawn. */
 export function drawHen(s: Sink, f: Frame, p: HenPose, it: Figure<Bone, Paint> = HEN): Frame {
   const { now = 0, seed = 0, step = 0, stride = 0, crouch = 0, pitch = 0, turn = 0, nod = 0, tilt = 0, wings = 0, thinks = 0 } = p
-  const beat = step * Math.PI * 4, busy = Math.min(1, stride / 2), breath = 0.02 * Math.sin(now * 2.4 + seed)
+  const size = len(f.x), beat = step * Math.PI * 4, busy = Math.min(1, stride / 2), breath = 0.02 * Math.sin(now * 2.4 + seed)
   // Her body goes up and down twice a step, and rolls over the foot she stands on.
   const body = at(f, [REST.body[0], REST.body[1] - crouch * 1.75 + 0.07 * busy * Math.cos(beat), 0], 0.05 * busy * Math.sin(beat / 2), 0.06 * busy * Math.sin(beat / 2), pitch)
   const b: Partial<Record<Bone, Frame>> = { body: { ...body, z: mul(body.z, 1 + breath), y: mul(body.y, 1 + breath * 0.6) } }
   const on = (n: Bone, yaw = 0, tip = 0, roll = 0): Frame => at(body, sub(REST[n], REST.body), yaw, tip, roll)
   // The head is where it is, and the neck goes to it.
-  const local = (q: V3): V3 => { const d = sub(q, body.o); return [dot(d, body.x), dot(d, body.y), dot(d, body.z)] }
+  const local = (q: V3): V3 => { const d = sub(q, body.o); return [dot(d, body.x) / size ** 2, dot(d, body.y) / size ** 2, dot(d, body.z) / size ** 2] }
   const to = p.head ? local(atIn(f, p.head)) : sub(HEAD, REST.body), base = sub(BASE, REST.body), way = sub(to, base), far = len(way), most = len(sub(MID, BASE)) + len(sub(HEAD, MID))
   // Drawn in it bends forward, as an S does.
   const bent = Math.sqrt(Math.max(0, (most * 1.03) ** 2 - far * far)) * 0.36, side = unit([way[1], -way[0], 0.001]), mid = add(add(base, way, 0.5), side, bent)
@@ -226,10 +228,10 @@ export function drawHen(s: Sink, f: Frame, p: HenPose, it: Figure<Bone, Paint> =
     // On the ground it stands still and she goes on over it; then it comes after, its toes together.
     const u = (((step + (k > 0 ? 0 : 0.5)) % 1) + 1) % 1, lifts = u > 0.6 ? (u - 0.6) / 0.4 : 0, held = thinks * k > 0 ? Math.abs(thinks) : 0
     const x = stride * (lifts ? -0.3 + 0.6 * smooth(lifts) : 0.3 - u), y = SOLE * 0.9 + (stride ? Math.sin(lifts * Math.PI) * (0.35 + 0.16 * stride) : 0) + held * 1.05
-    const ankle = atIn(f, [0.08 + (stride ? x : 0) + held * 0.12, y, 0.55 * k]), hip = atIn(body, sub([HIP[0], HIP[1], HIP[2] * k], REST.body)), d = sub(ankle, hip), l = Math.min(len(d), THIGH + SHANK - 0.02)
+    const ankle = atIn(f, [0.08 + (stride ? x : 0) + held * 0.12, y, 0.55 * k]), hip = atIn(body, sub([HIP[0], HIP[1], HIP[2] * k], REST.body)), d = sub(ankle, hip), l = Math.min(len(d) / size, THIGH + SHANK - 0.02)
     // The hock bends backwards.
-    const a = (THIGH * THIGH - SHANK * SHANK + l * l) / (2 * l), h = Math.sqrt(Math.max(0, THIGH * THIGH - a * a)), back = sub(mul(f.x, -1), mul(unit(d), dot(mul(f.x, -1), unit(d)))), hock = elbowOf(add(hip, unit(d), a), add(hip, unit(d), a), back, h)
-    const hang = (o: V3, end: V3): Frame => { const up = unit(sub(o, end)), x0 = add(f.x, up, -dot(f.x, up)), x1 = unit(len(x0) > 1e-3 ? x0 : f.y); return { o, x: x1, y: up, z: [x1[1] * up[2] - x1[2] * up[1], x1[2] * up[0] - x1[0] * up[2], x1[0] * up[1] - x1[1] * up[0]] } }
+    const a = (THIGH * THIGH - SHANK * SHANK + l * l) / (2 * l), h = Math.sqrt(Math.max(0, THIGH * THIGH - a * a)), back = sub(mul(f.x, -1), mul(unit(d), dot(mul(f.x, -1), unit(d)))), hock = elbowOf(add(hip, unit(d), a * size), add(hip, unit(d), a * size), back, h * size)
+    const hang = (o: V3, end: V3): Frame => { const up = unit(sub(o, end)), x0 = add(f.x, up, -dot(f.x, up)), x1 = unit(len(x0) > 1e-3 ? x0 : f.y); return { o, x: mul(x1, size), y: mul(up, size), z: mul([x1[1] * up[2] - x1[2] * up[1], x1[2] * up[0] - x1[0] * up[2], x1[0] * up[1] - x1[1] * up[0]], size) } }
     b[`leg${e}`] = hang(hip, hock)
     b[`shank${e}`] = hang(hock, ankle)
     const curl = Math.max(Math.sin(lifts * Math.PI), held), foot = at({ ...f, o: ankle }, none, 0, 0, -0.75 * curl * (stride || held ? 1 : 0))

@@ -6,7 +6,7 @@ import type { Actor, Body, State } from '../../../types'
 import { COCK, COCK_SIZE, hen, type HenPose } from './hen'
 import { COCK_AT, HOUSE, RIDGE, ROOF } from './plan'
 
-// The cock on the ridge. It is his. He makes no room; but when he crows he does it with his whole body, on the tips of his toes and with his eyes shut, and then there is a way between his legs. (A stand-in for the one of alp/folk/hens.ts.)
+// The cock on the ridge. It is his. He makes no room; but when he crows he does it with his whole body, on the tips of his toes and with his eyes shut, and then there is a way between his legs.
 
 /** In seconds: he breathes in, he crows, he comes down again and looks where the other one has got to. */
 const T = { in: 0.55, crow: 2.5, down: 0.5, again: 4.2 } as const
@@ -49,7 +49,7 @@ export const cock: Actor<CockMe> = {
       turn: crowing || r > 0.4 ? 0 : lost ? Math.PI * 0.92 : clamp(me.turn - eye * 1.05, -1.7, 1.7), nod: lost ? 0.6 : -0.62 * r + (r < 0.2 && s.ride.at[1] > ROOF.ridge - 3 && !passed ? 0.3 : 0), cock: r > 0.3 ? 0 : eye * 0.3,
       open: crowing ? 0.75 + 0.25 * Math.sin(now * 31) : 0, shut: r > 0.5 ? 1 : 0, wings: 0.75 * r + (t >= 0 && t < T.in ? 0.5 * Math.sin((t / T.in) * Math.PI) : 0), flap: t >= 0 && t < T.in ? 0.5 * Math.sin(t * 34) : 0.05 * Math.sin(now * 20) * r, tail: 0.12 * Math.sin(now * 0.9) - 0.3 * r,
     }
-    const head = hen(sink, COCK(), p, 7, now)
+    const head = hen(sink, COCK, p, 7, now)
     // It is cold up there: one sees what he says.
     if (crowing) for (let i = 0; i < 6; i++) { const u = ((now * 1.6 + i / 6) % 1), o = head.o; soft({ at: [o[0] + 1.6 + u * 4.5, o[1] + 0.7 + u * 2.6, o[2] + 0.5 * Math.sin(i * 2 + now)], size: 0.35 + 1.5 * u, tint: [1, 0.95, 0.88], thick: 0.26 * (1 - u) * clamp((t - T.in) * 4), odd: i / 6 }) }
   },

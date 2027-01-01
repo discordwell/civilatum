@@ -16,7 +16,8 @@ const COUNT = 5, DT = 1 / 60, DOWN = 74, ROW = 2.5
 const night = (s: State): boolean => (s.night ?? 0) > 0.6
 const under = (w: World, x: number, y: number, z: number): number => w.solid.under(x, y + 1.6, z)?.y ?? y
 
-export function chicks({ at, home = at, range = 60 }: { at: V3; home?: V3; range?: number }): Actor<Me> {
+/** `among`: who stands in their way, where a place has hens with a mind of their own. */
+export function chicks({ at, home = at, range = 60, among }: { at: V3; home?: V3; range?: number; among?(s: State): readonly { x: number; z: number }[] }): Actor<Me> {
   /** Each has its place round her, a head between her feathers. */
   const nest = (i: number): V3 => { const a = 0.5 + i * 1.18; return [home[0] + Math.cos(a) * 1.75, home[1], home[2] + Math.sin(a) * 1.75] }
   return {
@@ -37,7 +38,7 @@ export function chicks({ at, home = at, range = 60 }: { at: V3; home?: V3; range
         // They do not stand in one another.
         let px = 0, pz = 0
         for (const o of me.all) if (o !== c) { const ox = c.at[0] - o.at[0], oz = c.at[2] - o.at[2], d = Math.hypot(ox, oz); if (d < 1.5 && d > 1e-3) { px += (ox / d) * (1.5 - d) * 0.12; pz += (oz / d) * (1.5 - d) * 0.12 } }
-        if (!sleeps) { const [hx, hz] = besideHens(s, c.at[0], c.at[2], 2.5); px += hx * 0.2; pz += hz * 0.2 }
+        if (!sleeps) { const [hx, hz] = besideHens(s, c.at[0], c.at[2], 2.5, '', among?.(s)); px += hx * 0.2; pz += hz * 0.2 }
         const x = c.at[0] + Math.cos(c.yaw) * c.v * DT + px, z = c.at[2] - Math.sin(c.yaw) * c.v * DT + pz, y = under(w, x, c.at[1], z)
         if (Math.abs(y - c.at[1]) < 0.9) c.at = [x, c.at[1] + clamp(y - c.at[1], -0.2, 0.12), z]
         else c.yaw += 0.1
