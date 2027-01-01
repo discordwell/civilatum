@@ -10,4 +10,6 @@ export const SLOTS = {
   woody: 18,
   /** What grows on it, and where (alp/flora/). It had the 15 of its stones until 2026-12-31, and moss grew on every path. */
   flora: 19,
+  /** What light comes back in it, and from where (alp/bounce/). */
+  bounced: 20,
 } as const

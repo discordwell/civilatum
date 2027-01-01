@@ -232,7 +232,7 @@ export function wild(site: Site): { seats: V3[] } {
   put(NEW_PAT, 862, -3.6, { yaw: 0.3 })
   put(SHOE, 353, -5, { yaw: 0.9, tilt: [0.16, 0.5], up: 0.3 })
   // A mole goes about under the turf, and its hills follow it.
-  for (const [i, [s, right, k]] of ([[1486, -9.5, 1], [1493, -7.2, 0.86], [1499, -10.4, 1.1], [1503.5, -6.4, 0.8], [1509, -3.9, 0.72]] as const).entries()) put(HILLS[i % 3]!, s, right, { yaw: i * 2, size: k })
+  for (const [i, [s, right, k]] of ([[1462, -9.5, 1], [1468.5, -7.2, 0.86], [1474.5, -10.4, 1.1], [1479.5, -6.4, 0.8], [1485, -3.9, 0.72]] as const).entries()) put(HILLS[i % 3]!, s, right, { yaw: i * 2, size: k })
   // Thistles past the end of the fence, between the path and the sun, and nobody has eaten them.
   const seats = ([[1499, 9.6, 0, 0.4], [1505, 13, 2, 1.7], [1509.5, 8.8, 1, 2.9], [1516, 12, 0, 4.4], [1522, 9.4, 2, 5.2]] as const).flatMap(([s, right, nth, yaw]) => { const h = on(site, s, right).at; return thistleAt(site, h[0], h[2], nth, yaw, 0.92) })
   return { seats }

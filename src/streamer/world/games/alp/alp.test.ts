@@ -5,8 +5,10 @@ import { brought, liftsOf } from '../../isle/lift'
 import { metresTo } from '../../isle/route'
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
+import { SEA } from '../../ride/tuning'
+import { waterAt } from '../../ride/water'
 import { heightAt } from '../../solid/land'
-import type { Eye, Input, State, V3, World } from '../../types'
+import type { Eye, Input, State, V3, Wheel, World } from '../../types'
 import { game, type Rules } from '.'
 import { hands, stand } from './hands'
 
@@ -30,17 +32,18 @@ it('the first key wakes him at once, and W alone takes him out of the cellar and
   expect(goes({ drive: 1 }, () => r.bells.length > 0, 60 * 30)).toBeLessThan(60 * 30)
 })
 
-// Three strangers of three had rolled over the edge with W alone (2026-12-31).
-it('whoever holds nothing but W stops before the abyss, and goes on when he means it', () => {
+// Three strangers of three had rolled over the edge with W alone (2026-12-31); held back there, the next one stood still before it for forty seconds (2027-01-01).
+it('whoever holds nothing but W from the first moment on is never over the edge, and never stands still', () => {
   const { s, r, goes } = begins()
-  goes({ drive: 1 }, () => !!s.fall || s.ride.at[1] < 5, 60 * 70)
-  expect(s.fall).toBeNull()
-  expect(Math.abs(s.ride.v)).toBeLessThan(0.5)
-  const at = s.ride.at
-  goes({}, () => false, 10)
-  goes({ drive: 1 }, () => false, 60)
-  expect(Math.hypot(s.ride.at[0] - at[0], s.ride.at[2] - at[2])).toBeGreaterThan(1)
-  expect(r.bells).toEqual(['yard'])
+  goes({ drive: 1 }, () => r.first?.is === 'out', 60 * 30)
+  let was = s.ride.at
+  for (let sec = 0; sec < 90; sec += 3) {
+    goes({ drive: 1 }, () => false, 180)
+    expect(s.ride.at[1], `${sec} s`).toBeGreaterThan(5)
+    if (!s.fall && !s.held) expect(Math.hypot(s.ride.at[0] - was[0], s.ride.at[1] - was[1], s.ride.at[2] - was[2]), `${sec} s`).toBeGreaterThan(1)
+    was = s.ride.at
+  }
+  expect(r.bells).toContain('yard')
 })
 
 // He had stood under one, it rang again and again, and nobody gave him the keys back (2026-12-31).
@@ -186,4 +189,14 @@ it('one sees the face of the snail when she is home', () => {
   expect(eye).toBeTruthy()
   const to = Math.atan2(me.at[2] - eye![2], eye![0] - me.at[0])
   expect(Math.abs(Math.atan2(Math.sin(to - me.yaw), Math.cos(to - me.yaw)))).toBeLessThan(1.4)
+})
+
+// What helps whoever pushes at a steep bank out of the water is a swimming ring on the island. Up here nobody sees one, and his cheese had floated on nothing, as high as on that (somebody who played it, 2027-01-01).
+it('in the pool under the fall he lies as deep in the water as his cheese does, also while he is helped out of it', () => {
+  const p = w.spots['brook.fall']!, { s, goes } = begins({ at: [...p.at, p.yaw + Math.PI / 4] }), wheel = (): Wheel => s.ride as Wheel, deep = (): number => (waterAt(w, s.ride.at[0], s.ride.at[2], s.ride.at[1]) ?? -Infinity) - s.ride.at[1]
+  goes({ drive: 1 }, () => wheel().ring === 1, 60 * 40)
+  expect(wheel().ring).toBe(1)
+  goes({}, () => false, 90)
+  expect(wheel().ring).toBe(1)
+  expect(deep() / wheel().radius).toBeCloseTo(SEA.draft, 1)
 })

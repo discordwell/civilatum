@@ -26,7 +26,7 @@ import { FeelPanel, readFeel } from './ride/feel'
 import { Film, open as openFilm, remember, Ribbon, touched, type Tape } from './film'
 import { GAMES } from './games'
 import { MAPS } from './maps'
-import type { Eye, Game, Input, Look, MapDef, Shot, Spot, State, Style, World } from './types'
+import type { Eye, Game, Input, Look, MapDef, Shot, Spot, State, Style, World, V3 } from './types'
 import { WorldView, type Lever } from './view'
 import { CHECKED } from './draw/reading'
 import { listens } from './signs/names'
@@ -206,6 +206,15 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       signs: () => lever.current!.signs(),
       /** The hands beside the page, with the Rust in them (rust/crew.ts): `(await world.crew()).tell('holds', null)`. */
       crew: async () => (await import('./rust/crew')).crew(),
+      /** How far the light is that comes back from everything (draw/alp/bounce/); `world.bounce(false)`: without it, as before; `world.bounce(true, 30)`: on with it for so many seconds, without drawing, or until all of it is there; `strong`: another strength; `plays`: in such small steps as in play, sixty a second, and with `&bounce=again` from the beginning. */
+      async bounce(on?: boolean, seconds = 0, strong?: V3, plays = false) {
+        const { BOUNCE } = await import('./draw/alp/bounce')
+        if (strong) BOUNCE.strong = strong
+        if (plays) BOUNCE.again?.()
+        if (on !== undefined) BOUNCE.off = !on
+        for (const end = performance.now() + seconds * 1000; performance.now() < end && !(BOUNCE.is() as { good?: number }).good; await new Promise((r) => setTimeout(r, plays ? 16 : 10))) BOUNCE.on(plays)
+        return BOUNCE.is()
+      },
       /** With nothing written on it, or with everything again. */
       blank: (on = true) => { CHECKED.blank = on },
       /** Another light than the one that is here: `world.light({ fine: true, weather: { sun: [0, 1, 0] } })`. */

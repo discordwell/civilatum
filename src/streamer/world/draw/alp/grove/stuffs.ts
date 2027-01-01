@@ -282,31 +282,33 @@ vec3 amber(vec3 P, vec3 n, vec3 paint, vec3 way){
   return lit+mirrored(reflect(way,n),r,.03)*(.05+.7*e*e*e*e*e)+glow*sun*3.5*pow(max(dot(n,halfway(way)),0.),180.);
 }
 `
-/** In draw/surface.ts, before anything of the island's is asked. */
+/** In draw/surface.ts: one of the wood's own stuffs, lit, but for the lamps, his shadow and the air (kin.ts). Out come what paint the lamps fall on, which way it looks, and how much of it stands behind everything (`behind`). */
 export const WOODSTUFF = `
-bool wooden(out vec4 color){
-  if(S<${ALP.spruce}.||S>${ALP.duff}.||S==${ALP.shade}.) return false;
-  vec3 way=P-eye, n=N/max(length(N),1e-5), lit;
-  float far=length(way), px=sizes.z*far;
-  way/=max(far,.001);
+vec3 wooden(inout vec3 c, inout vec3 n_, vec3 way, float far, out float back){
+  vec3 n=N/max(length(N),1e-5), lit;
+  float px=sizes.z*far;
   vec2 on_=vec2(C.r*${ROUND.toFixed(1)},C.g*${LONG.toFixed(2)});
-  float back=S==${ALP.spruce}.?behind(P):0.;
+  back=S==${ALP.spruce}.?behind(P):0.;
   if(S==${ALP.spruce}.){ lit=back<1.?sprucebark(P,n,on_,C.b,way,far,px):vec3(0.); if(back>0.) lit=mix(lit,barkfar(P,n,on_,px),back); }
   else if(S==${ALP.fungus}.) lit=flesh(P,n,C,way,px);
   else if(S==${ALP.gill}.) lit=gilled(P,n,C,way);
+#ifndef LIVE
+  // (None of these is drawn anew in every picture: that are a larch that falls, its chips and its needles, and mushrooms.)
   else if(S==${ALP.rot}.) lit=rotten(P,n,on_,C.b,way,px);
   else if(S==${ALP.sawn}.) lit=ringed(P,n,C,way,px);
+#endif
   else if(S==${ALP.split}.) lit=splits(P,n,on.z>.01?on.xy:flatten(Q,M),C,own,way,px);
+#ifndef LIVE
   else if(S==${ALP.dust}.) lit=sawdust(P,n,C,way,px);
   else if(S==${ALP.resin}.) lit=amber(P,n,C,way);
   else if(S==${ALP.duff}.) lit=piled(P,n,C,way,px);
+#endif
   else {
     if(dot(n,way)>0.) n=-n;
     lit=softlit(lin(C),n,way,sunHere,roundHere,.9);
   }
-  lit=lit*besideHisFeet(P,1.)*underHim(P)+lamplight(vec3(.12,.1,.07),P,N);
-  lit=back<1.?mix(hazy(lit,far,way,P.y),woodfar(lit,far,way,P.y),back):woodfar(lit,far,way,P.y);
-  color=vec4(packed(lit),SOLID);
-  return true;
+  c=vec3(.12,.1,.07);
+  n_=N;
+  return lit;
 }
 `

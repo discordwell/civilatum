@@ -12,6 +12,7 @@ import { bodyOf as poise, leanOf } from '../ride/body'
 import { cocked, glint } from './glint'
 import { SAID } from '../ride/moments'
 import { leads, restOf } from '../ride/regard'
+import { ringSeen } from '../ride/water'
 import type { Frame, Shot, Sink, State, V3, Wheel, World } from '../types'
 import { over } from './act'
 import { clears, holds, seen, trails } from './arms'
@@ -120,7 +121,9 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
   })
   // Fast, the wind has him: low, forward, everything on him blown back.
   if (!r.air) toward(p, 0.85 * ease((v - 8.6) / 6), { ...FACES.wind, roll: -0.58, up: 0.62, fore: 0.1, nod: 0.05, ears: -1, curl: 0.12, lift: -0.05, wag: 1, slip: 0.06, hands: pair(-0.52, -0.1, 0.84) })
-  if (!r.air && !s.fall && v > 0.8) balances(p, s, r, eye)
+  // There is the edge, and he comes too fast: everything on him goes back from it (ride/onward.ts).
+  if (r.hurries) toward(p, ease(0.35 + r.hurries), { ...FACES.alarm, wide: 1, roll: 0.56, fore: -0.2, up: 0.5, nod: -0.06, ears: -1, hands: pair(0.74, 0.34, 0.86), splay: 1, curl: 0.05, lift: 0.9, gaze: [5, -1.5, 0], you: 0 })
+  else if (!r.air && !s.fall && v > 0.8) balances(p, s, r, eye)
   const wire = s.rail && w.rails.find(a => a.id === s.rail?.id)?.kind === 'wire'
   if (wire) {
     toward(p, 1, { ...FACES.works, curl: 0.38, lift: 0.32, gaze: [3, 0, 0] })
@@ -128,7 +131,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
   }
   const wet = !s.carry?.deep && !(s.carry?.swims) && ((w.map.sea !== null && r.at[1] < w.map.sea) ||
     w.waters.some(a => a.y > r.at[1] && a.inside(r.at[0], r.at[2])))
-  if (wet && !r.ring) {
+  if (wet && !ringSeen(s, r)) {
     const paddle = t * 7 + 1.28
     toward(p, 1, { coil: 0.45, roll: -0.43, nod: 0.12, side: 0.12 * Math.sin(paddle),
       feet: pair(0.04, -0.26, 0.91), ears: -0.5, curl: 0.2, lift: -0.43 })
@@ -207,7 +210,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
     seat.o = add(r.at, [x * spread, y * squash, z * spread])
   }
   const foot = has('mouseWalks') ? afoot(s, r, w) : above(m, s, w, r, road, hub, seat)
-  if (r.ring) buoy(m, road, r, s.tick)
+  if (ringSeen(s, r)) buoy(m, road, r, s.tick)
   // His own upright: whoever looks at him looks from the same side, however far he leans.
   const upright = { ...road, o: foot.o }
   const eye = bearing(upright, shot)

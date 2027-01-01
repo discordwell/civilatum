@@ -70,12 +70,13 @@ vec4 dropped_(vec2 q, float cell, float many, float px){
 }
 /** The light a drop gathers behind it is that of the leaf it lies on. */
 vec3 gathered(vec3 l){ return pow(max(l,vec3(1e-4)),vec3(.8))*vec3(1.05,1.1,.6); }
-void grown(){
+/** Lit, but for the lamps, his shadow and the air, which are the same for everybody (kin.ts). Out come its paint as light, which way it looks, and how much sun it has. */
+vec3 grown(inout vec3 c, inout vec3 n, inout float sun){
   int kind=int(on.z+.5);
   vec2 uv=vec2(on.x/16380.-1.,on.y/32760.);
   vec4 how=GROWS[kind];
   vec2 large=LARGE[kind], q=uv*large;
-  vec3 way=P-eye, c=C, n=N/max(length(N),1e-5);
+  vec3 way=P-eye;
   float far=length(way), px=sizes.z*far, thin=how.x, wax=how.y, wet=how.z, dark=1., own_=fract(dot(O.x<1e5?O.xz:vec2(0.),vec2(.137,.291)));
   way/=max(far,.001);
   bool under_=dot(n,way)>0.;
@@ -271,17 +272,27 @@ void grown(){
   vec3 l=lin(c);
   // It is lit from the side the sun is on, and that is where one has to ask for shade.
   float face=dot(n,key);
-  float sun=sunHere;
   vec4 r=roundHere;
   float open_=r.a*dark, into=max(dot(way,key),0.), i2=into*into, e=1.-max(dot(-way,n),0.);
+  // Dew on it: in the largest of the drops that lie here, if one does.
+  vec4 z=vec4(0.);
+  if(wet>0.&&far<34.){
+    float much=wet*smoothstep(.2,.55,a.g+.3*(b.r-.5));
+    z=dropped_(q,.52,much*.85,px);
+    if(z.z<=0.) z=dropped_(q+3.1,.21,much*.9,px);
+    if(z.z<=0.&&fine_>0.) z=dropped_(q+7.7,.085,much*.9,px);
+  }
+  float d2=min(dot(z.xy,z.xy),1.);
+  // What of the sky lies in it, and what in the drop.
+  vec3 up_=reflect(way,n), sky_=airAt(vec3(up_.x,max(up_.y,0.),up_.z)), in_=drop_?refract(way,n,.75)*vec3(1.,-1.,1.):reflect(way,normalize(n*sqrt(max(1.-d2*.8,.05))+(Tu*z.x+Tv*z.y)*.9)), within=vec3(0.);
+  if(drop_||z.z>0.) within=airAt(vec3(in_.x,max(in_.y,0.),in_.z));
   vec3 lit;
   if(drop_){
     // A drop as large as his head: the world stands in it on its head, and the sun comes to a point on its far side.
-    vec3 bent=refract(way,n,.75);
-    vec3 thru=mix(vec3(.1,.16,.06)*(glow*sun+shade),airAt(vec3(bent.x,max(-bent.y,0.),bent.z))*.8,smoothstep(-.2,.5,-bent.y));
+    vec3 thru=mix(vec3(.1,.16,.06)*(glow*sun+shade),within*.8,smoothstep(-.2,.5,in_.y));
     float hot=pow(max(dot(-n,key),0.),6.);
     lit=thru*mix(1.,.62,pow(max(face,0.),2.))+glow*sun*hot*vec3(1.2,1.1,.8);
-    lit=mix(lit,mirrored(reflect(way,n),r,.05),.04+.9*pow(e,5.));
+    lit=mix(lit,mirrors(up_.y,sky_,r,.05),.04+.9*pow(e,5.));
     lit+=glow*sun*24.*pow(max(dot(n,halfway(way)),0.),900.);
   }else if(kind==EARTH_){
     // The sun stands so low that each crumb would be half black: in truth the others throw light into its shade.
@@ -298,7 +309,7 @@ void grown(){
     vec3 sky=shade*(.62+.38*n.y)*open_+r.rgb;
     float leafy_=step(.5,thin);
     lit+=l*(sky*mix(vec3(1.),vec3(1.5,1.22,.95),leafy_)+(glow*.16*sun+shade*.32)*vec3(.66,.62,.24)*open_*leafy_)+gone*thin*shade*vec3(.5,.42,.3)*open_;
-    lit+=mirrored(reflect(way,n),r,.25)*wax*(kind==TIN_?.42+.5*fresnel:.5*fresnel)*(kind==TIN_?l*1.5:vec3(1.))*open_;
+    lit+=mirrors(up_.y,sky_,r,.25)*wax*(kind==TIN_?.42+.5*fresnel:.5*fresnel)*(kind==TIN_?l*1.5:vec3(1.))*open_;
     // Hairs along its edge hold the light, most of all against the sun.
     lit+=(l*.6+(kind==FELT_||kind==SACKING_?.11:.05))*how.w*pow(e,3.)*(shade*.5*open_+glow*sun*(.25+1.9*i2*i2));
     if(kind==BERRY_||kind==ROOT_||kind==GOURD_){
@@ -308,38 +319,14 @@ void grown(){
     }
   }
   // What the night or the rain has left on it.
-  if(wet>0.&&far<34.){
-    vec2 to=normalize(vec2(dot(key,Tu),dot(key,Tv))+1e-4);
-    float much=wet*smoothstep(.2,.55,a.g+.3*(b.r-.5));
-    vec4 z=dropped_(q,.52,much*.85,px);
-    if(z.z<=0.) z=dropped_(q+3.1,.21,much*.9,px);
-    if(z.z<=0.&&fine_>0.) z=dropped_(q+7.7,.085,much*.9,px);
-    if(z.z>0.){
-      float d2=min(dot(z.xy,z.xy),1.), s=dot(z.xy,to);
-      vec3 m=normalize(n*sqrt(max(1.-d2*.8,.05))+(Tu*z.x+Tv*z.y)*.9);
-      vec3 in_=mix(lit*.62,lit*1.3+gathered(l)*glow*sun*.5,1.-smoothstep(-.8,.5,s));
-      in_=mix(in_,mirrored(reflect(way,m),r,.1),.05+.6*pow(d2,3.));
-      vec2 g=z.xy-to*.52;
-      in_+=glow*sun*9.*exp(-dot(g,g)*42.);
-      lit=mix(lit,in_,z.z*(1.-smoothstep(20.,34.,far)));
-    }
+  if(z.z>0.){
+    vec2 to=normalize(vec2(dot(key,Tu),dot(key,Tv))+1e-4), g=z.xy-to*.52;
+    vec3 wet_=mix(lit*.62,lit*1.3+gathered(l)*glow*sun*.5,1.-smoothstep(-.8,.5,dot(z.xy,to)));
+    wet_=mix(wet_,mirrors(in_.y,within,r,.1),.05+.6*pow(d2,3.))+glow*sun*9.*exp(-dot(g,g)*42.);
+    lit=mix(lit,wet_,z.z*(1.-smoothstep(20.,34.,far)));
   }
   // By the moon nobody sees green.
   lit=mix(lit,vec3(bright(lit))*vec3(.8,.95,1.22),.62*discNight.w)*(1.-.34*discNight.w);
-  lit*=besideHisFeet(P,sun);
-  lit+=lamplight(l,P,n)+lamped(l,P,n);
-  lit*=underHim(P);
-  float cover=1.;
-#if defined(COPY) && !OF
-  float gone_now=max(gone_,atLens(P));
-  if(gone_now>0.){
-    if(film.y<.5){ if(gone_now>.5) discard; }
-    else { cover=fourth(1.-gone_now); if(cover<=0.) discard; }
-  }
-#endif
-#if OF
-  color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
-#else
-  color=vec4(packed(hazy(lit,far,way,P.y)),paned(cover));
-#endif
+  c=l;
+  return lit;
 }`

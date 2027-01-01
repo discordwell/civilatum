@@ -1,11 +1,12 @@
-import { add, along, box, ball, cross, dice, mul, sub, tube, turned, unit, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, along, box, ball, cross, stamp, dice, mul, sub, tube, turned, unit, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { clamp, mix, rise } from '../../../land/noise'
 import { gentle } from '../../../ride/flow'
 import { say } from '../../../ride/moments'
 import { lineOf, onLine } from '../../../ride/rails'
 import { wrap } from '../../../ride/tuning'
-import type { Body, Many, Prop, Rail, Site, State, Wheel } from '../../../types'
-import { wireFree } from '../../now'
+import type { Body, Many, Prop, Rail, Site, State, Wheel, World } from '../../../types'
+import { littleBell, bellsOf, TWELVE } from '../../bells'
+import { rang, wireFree } from '../../now'
 import { ALP } from '../../stuff'
 import { NEEDLE, TIED } from './needle'
 import { beam, TIMBER } from './timber'
@@ -94,17 +95,18 @@ export function* station(site: Site): Generator<void> {
 }
 
 /** `free`: the tick at which the crate has begun to go up, 0: it stands before the wire. `shakes`: he has run against it. `gust`: when the next one comes, and from which side. */
-export interface WireMe { free: number; shake: number; shakeV: number; gust: { at: number; side: number; hard: number }; /** He has gone over and hangs by his tail: since when, where on the wire, to which side, which way he went. */ tail: { tick: number; along: number; side: number; back: boolean } | null; /** Once on each way over. */ used: boolean; tick: number }
+export interface WireMe { free: number; shake: number; shakeV: number; gust: { at: number; side: number; hard: number }; /** He has gone over and hangs by his tail: since when, where on the wire, to which side, which way he went. */ tail: { tick: number; along: number; side: number; back: boolean } | null; /** Once on each way over. */ used: boolean; tick: number; /** Since when he has been near the door, 0: he is not; and when the dull ones have rattled last. */ near?: number; rattled?: number }
 /** Seconds it takes to hoist the crate out of the way, and how high; a gust says so with a sound so many ticks before, and lasts so many. */
 const HOISTS = 6, HIGH = 6.8, WARNS = 85, BLOWS = 110
 const lifted = (me: WireMe, tick: number): number => (me.free ? HIGH * rise(0, 1, (tick - me.free) / 60 / HOISTS) : 0)
 
 function wire(site: Site): void {
   site.actor<WireMe>({
-    id: 'rocks.cable', at: [A[0], A[1], A[2]], wakes: 420, seen: 1200,
+    id: 'rocks.cable', at: [A[0], A[1], A[2]], wakes: 420, seen: 1200, stops: true,
     begin: (roll) => ({ free: 0, shake: 0, shakeV: 0, gust: { at: 600 + Math.floor(roll() * 300), side: 1, hard: 1 }, tail: null, used: false, tick: 0 }),
-    step(me, s) {
+    step(me, s, w) {
       me.tick = s.tick
+      doorbells(me, s, w)
       if (!me.free && wireFree(s)) { me.free = s.tick; say(s, 'knock', 2, A, 0.8, 'wood') }
       me.shakeV += (-60 * me.shake - 2.2 * me.shakeV) / 60
       me.shake += me.shakeV / 60
@@ -138,6 +140,7 @@ function wire(site: Site): void {
       const u = s.rail?.id === WIRE.id ? s.rail.along / lineOf(WIRE).long : -1, t = s.tick / 60
       wires(sink, u, t, shot.at)
       ropes(sink, crateFrame(me, s.tick))
+      hooks(me, sink, s, shot.at)
       if (me.tail) {
         // His tail, twice round the wire and down to him.
         const o = onLine(lineOf(WIRE), me.tail.along + (me.tail.back ? 0.5 : -0.5)).at, { up } = s.ride as Wheel, side = unit(cross(up, TO)), hold = Array.from({ length: 22 }, (_, i): V3 => { const a = i * 0.62; return i < 18 ? add(add(add(o, TO, (i - 9) * 0.035), up, 0.24 * Math.cos(a)), side, 0.24 * Math.sin(a)) : add(add(o, up, (i - 17) * 0.55), side, 0.55 + 0.1 * (i - 17)) })
@@ -151,7 +154,7 @@ function wire(site: Site): void {
     },
     // Up under the beam it is in nobody's way.
     body: (me): Body[] => { if (me.free) return []; const f = crateFrame(me, 0); return [{ shape: 'box', f: { ...f, o: add(f.o, f.y, 2.9) }, half: [3.1, 2.9, 2.7], floor: 'wood' }] },
-    hit(me, _i, hard, s) { if (hard < 1 || Math.abs(me.shakeV) > 0.4) return; me.shakeV += Math.min(2.6, hard * 0.5); say(s, 'knock', 1, on(8, 0, DECK.y + 3), clamp(hard / 8, 0.2, 1), 'wood') },
+    hit(me, _i, hard, s) { if (hard < 1 || Math.abs(me.shakeV) > 0.4) return; me.shakeV += Math.min(2.6, hard * 0.5); rattles(me, s); say(s, 'knock', 1, on(8, 0, DECK.y + 3), clamp(hard / 8, 0.2, 1), 'wood') },
   })
 }
 /** Seconds: he goes round under it, hangs there and thinks, and swings himself up again on the other side. */
@@ -185,6 +188,8 @@ function leads(s: State, r: Wheel, me: WireMe): void {
     return
   }
   const d = (r.at[0] - DECK.x) * TO[0] + (r.at[2] - DECK.z) * TO[2], side = (r.at[0] - DECK.x) * RIGHT[0] + (r.at[2] - DECK.z) * RIGHT[2], going = Math.cos(r.yaw) * TO[0] - Math.sin(r.yaw) * TO[2]
+  // Before the door he stands for as long as somebody holds W, and looks at it (ride/onward.ts).
+  if (!me.free && d > 2.2 && d < 6.4 && Math.abs(side) < 3.4 && Math.abs(r.at[1] - DECK.y) < 2 && going > 0.25 && !r.air && r.v < 2.5 && s.input.drive > 0) r.stop = s.tick
   if (d < -11 || d > DECK.long || Math.abs(side) > 9 || Math.abs(r.at[1] - DECK.y) > 3 || going < 0.25 || r.air || r.v < 0.5) return
   const most = d > 2 ? 3.6 : 5.4
   if (r.v > most) r.v += (most - r.v) * 0.07
@@ -192,9 +197,9 @@ function leads(s: State, r: Wheel, me: WireMe): void {
   if (!me.free && d > 2.6 && Math.abs(side) < 3.4) {
     r.v *= 0.82
     r.stuck = 0
-    r.pen = undefined
+    r.stop = s.tick
     r.help = Math.max(r.help, 4)
-    if (s.input.drive > 0 && s.tick % 80 === 0) { me.shakeV += 0.9; say(s, 'knock', 1, on(6, 0, DECK.y + 2), 0.35, 'wood') }
+    if (s.input.drive > 0 && s.tick % 80 === 0) { me.shakeV += 0.9; rattles(me, s); say(s, 'knock', 1, on(6, 0, DECK.y + 2), 0.35, 'wood') }
     if (s.input.lean) return
   }
   if (Math.abs(s.input.lean) > 0.1) return
@@ -234,6 +239,39 @@ const CRATE: Prop = { id: 'crate', seen: 900, plain: 300, draw(sink) {
   // A can is always in it.
   tube(sink, ([[0.4, 1.5], [4.6, 1.5], [5.4, 0.85], [6.2, 0.85], [6.3, 1.05], [6.6, 1.05], [6.7, 0.4]] as const).map(([y, r]) => ({ o: p(-0.8, y, 0.3), x: f.x, z: f.z, rx: r, rz: r })), { c: [0.6, 0.62, 0.64], stuff: ALP.tin, segs: 20 })
 } }
+/** On its door hang twelve small bells on twelve hooks, two rows of six: as he comes near, as many of them swing and shine as he has rung, and the others hang there dull and do not move; and when he bumps against it, it is the dull ones that rattle (the lead, 2027-01-01: the crate was shut and did not say so). So high
+ * they are, in metres; so far before the boards they hang; and so near he has to be. */
+const SMALL = 0.66, OUT = 0.24, NEAR = 21
+const hook = (i: number): V3 => [-3.1 - OUT, i < 6 ? 5.12 : 3.38, ((i % 6) - 2.5) * 0.83 + (i < 6 ? 0 : 0.1)]
+function doorbells(me: WireMe, s: State, w: World): void {
+  const r = s.ride, near = Math.hypot(r.at[0] - A[0], r.at[2] - A[2]) < NEAR && Math.abs(r.at[1] - DECK.y) < 6
+  if (!near) return void (me.near = 0)
+  me.near ||= s.tick
+  // Those he has rung say so, one after the other, very softly.
+  const t = s.tick - me.near - 20, i = t / 9
+  if (t < 0 || t % 9 || i >= 12) return
+  const b = bellsOf(w).find((a) => a.bell.id === TWELVE[i])?.bell
+  if (b && rang(s, b.id)) say(s, 'bell-small', 1, on(5, 0, DECK.y + 4), b.note, b.id)
+}
+const rattles = (me: WireMe, s: State): void => { if (TWELVE.some((id) => !rang(s, id))) { me.rattled = s.tick; say(s, 'bells-rattle', 1, on(5, 0, DECK.y + 4), 0.8) } }
+function hooks(me: WireMe, sink: Sink, s: State, eye: V3): void {
+  const f = crateFrame(me, s.tick)
+  if (Math.hypot(f.o[0] - eye[0], f.o[2] - eye[2]) > 90) return
+  const near = me.near ? clamp((s.tick - me.near) / 40) : 0, shaken = me.rattled ? Math.exp(-(s.tick - me.rattled) / 26) : 0, t = s.tick / 60
+  TWELVE.forEach((id, i) => {
+    const q = hook(i), had = rang(s, id), o = add(add(add(f.o, f.x, q[0]), f.y, q[1]), f.z, q[2]), wall = add(o, f.x, OUT + 0.05)
+    tube(sink, along([add(wall, f.y, 0.1), add(o, f.y, 0.12), add(o, f.y, 0.02), add(add(o, f.x, -0.1), f.y, 0.08)], () => 0.035), { c: IRON, stuff: ALP.iron, segs: 5 })
+    // They swing along the door, each a little late after the one before.
+    const a = had ? near * 0.42 * Math.sin(t * 5.2 - i * 0.55) : shaken * 0.5 * Math.sin(s.tick * 1.9 + i * 2.3), c = Math.cos(a), n = Math.sin(a), y = add(mul(f.y, c), f.z, n), z = add(mul(f.z, c), f.y, -n)
+    stamp(sink, littleBell(!had), { o, x: f.x, y, z }, SMALL)
+    if (!had || !near) return
+    // And the sun runs over them.
+    const k = Math.max(0, Math.sin(t * 2.6 - i * 0.9)) ** 14 * near * (1 - 0.7 * (s.night ?? 0))
+    if (k < 0.04) return
+    const m = add(add(o, y, -0.45 * SMALL), f.x, -0.42 * SMALL - 0.06), to = unit(sub(eye, m)), right = unit(cross([0, 1, 0], to)), up = cross(to, right), point = (j: number): V3 => { const b = (j * Math.PI) / 4, l = (j % 2 ? 0.05 : j % 4 ? 0.3 : 0.46) * k; return add(add(m, right, Math.sin(b) * l), up, Math.cos(b) * l) }
+    for (let j = 0; j < 8; j++) sink.quad(m, point(j + 1), point(j), m, to, [3.2, 2.9, 2.2], ALP.glow)
+  })
+}
 /** The rope from the crate over the pulley and down to the wheel with which one winds. */
 function ropes(sink: Sink, f: Frame): void {
   const hook = add(f.o, f.y, 8.7), over = on(FRAME.d, 0.8, DECK.y + FRAME.high - 1.9)

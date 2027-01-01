@@ -46,6 +46,7 @@ export function alpine(gl: GL) {
     },
     /** Another eye looks (from above, a puddle, a mirror), for which nobody has drawn the clouds. */
     other(at: number, seconds: number, eye: V3): void { air.set(at, seconds, eye, 0) },
+    back: air.back,
     /** For whatever stands in the clouds with its foot (mist.ts). */
     laps(p: Pass): void {
       bindTexture(gl, SLOTS.laps, clouds.picture())

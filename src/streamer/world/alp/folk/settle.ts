@@ -4,6 +4,7 @@ import { say } from '../../ride/moments'
 import type { LiftMe } from '../../isle/lift'
 import { liftsOf, meOf, type Lift, type LiftPose } from '../../isle/lift'
 import { pileOf } from '../../isle/pile'
+import { waterAt } from '../../ride/water'
 import type { Site, State, V3, World } from '../../types'
 import { crowds } from './crowds'
 import { DORMOUSE } from './dormouse'
@@ -70,6 +71,7 @@ function crawls(me: LiftMe, s: State, w: World): void {
 const STILL = [230, 640] as const, LEAPS = 9, OTHERS = 10.5
 function hops(me: LiftMe, s: State, w: World): void {
   if (me.does !== 'rides') return void (me.own = undefined)
+  if (dives(me, s, w)) return
   const own = (me.own ??= { at: -1e6, next: s.tick + 200 } satisfies Jumps) as Jumps
   if (s.tick === own.at + JUMP) say(s, 'frog-lands', 2, me.at, 1, 'frog')
   if (s.tick < own.next) return
@@ -86,6 +88,42 @@ function hops(me: LiftMe, s: State, w: World): void {
   // It is felt all the way down: the hats, and him.
   s.swayV.forEach((v, i) => { v[1] += (i % 2 ? -1 : 1) * 1.3; v[0] -= 0.9 })
   if (s.ride.kind === 'wheel') s.ride.leanV += ((s.tick % 2) * 2 - 1) * 0.22
+}
+
+/** Any water will do that is deeper than he is high (the lead, 2027-01-01; a stranger had tried six): so near it has to be, in metres, and so much lower or higher. So near to his own door he goes home. */
+const WATER = { deep: 1.15, near: [2.5, 4.5, 6.5, 8.5], low: 12, high: 2, looks: 6, door: 16 } as const
+function deepNear(w: World, from: V3): V3 | null {
+  const deep = (x: number, z: number): number | null => { const y = waterAt(w, x, z, from[1]); return y !== null && y - (w.solid.under(x, y + 3, z)?.y ?? y) > WATER.deep ? y : null }
+  for (const r of WATER.near) for (let k = 0; k < 12; k++) {
+    const x = from[0] + Math.cos(k * 0.5236) * r, z = from[2] + Math.sin(k * 0.5236) * r, y = deep(x, z)
+    if (y === null || y > from[1] + WATER.high || y < from[1] - WATER.low || [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]].some(([a, b]) => deep(x + a!, z + b!) === null)) continue
+    if (!w.solid.ray([from[0], from[1] + 3.4, from[2]], [x, y + 0.4, z])) return [x, y, z]
+  }
+  return null
+}
+/** One long leap, a splash, and a look back. On the bank his slice hangs on its twig, as with everybody. */
+function dives(me: LiftMe, s: State, w: World): boolean {
+  if (me.does !== 'rides' || s.tick % WATER.looks || s.fall || s.held || s.rail || s.tick - me.since < 60) return false
+  const at = s.ride.at, { to: home } = liftsOf(w).find((l) => l.id === 'frog')!.lift, door = typeof home === 'string' ? w.spots[home]?.at : home, to = door && flat(door, at) < WATER.door ? null : deepNear(w, at)
+  if (!to) return false
+  let bank: V3 = at
+  for (let i = 1; i < 24; i++) { const u = i / 24, x = to[0] + (at[0] - to[0]) * u, z = to[2] + (at[2] - to[2]) * u, y = w.solid.under(x, Math.max(at[1], to[1]) + 1.5, z)?.y; if (y !== undefined && y > to[1] + 0.15 && waterAt(w, x, z, y) === null) { bank = [x, y, z]; break } }
+  const sits: V3 = [to[0], to[1] - 0.42, to[2]]
+  Object.assign(me, { found: bank, mark: null, close: null, got: s.tick, stood: undefined, from: me.at, lands: sits, looks: Math.atan2(sits[2] - at[2], at[0] - sits[0]), does: 'leaves', since: s.tick, own: undefined } satisfies Partial<LiftMe>)
+  say(s, 'lift-there', 4, me.at, 1, 'frog')
+  say(s, 'frog-hops', 3, me.at, 1, 'frog')
+  return true
+}
+/** In the water for good: he looks back at who has brought him, and then he swims a little, never far. */
+function bathes(me: LiftMe, s: State, w: World): boolean {
+  if (!me.found || !me.lands) return false
+  const t = s.tick - me.since, o = me.lands
+  if (t === 1) say(s, 'splash', 3, [o[0], o[1] + 0.4, o[2]], 0.7, 'frog')
+  const him = Math.atan2(me.at[2] - s.ride.at[2], s.ride.at[0] - me.at[0]), a = Math.max(0, t - 300) * 0.006, r = 0.9 * Math.min(1, Math.max(0, t - 300) / 300), x = o[0] + Math.sin(a) * r, z = o[2] + (1 - Math.cos(a)) * r, swims = t > 300 && flat(s.ride.at, o) > 14
+  me.at = [x, (waterAt(w, x, z) ?? o[1] + 0.42) - 0.42 + 0.05 * Math.sin(s.tick * 0.05), z]
+  const to = swims ? Math.atan2(-Math.sin(a), Math.cos(a)) : him
+  me.yaw += Math.atan2(Math.sin(to - me.yaw), Math.cos(to - me.yaw)) * 0.1
+  return true
 }
 
 /** Who sits on a hedgehog sits there for so long. */
@@ -139,7 +177,7 @@ const DOES: Readonly<Record<Who, Partial<Lift>>> = {
     lives(me, s, w) { crawls(me, s, w); return true },
   },
   dormouse: { at: [-58, -176, -0.6], boards: passes, step(me, s) { stays(me, s); murmurs(me, s, 'dozes', 330) }, stays: [HOMES.dormouse[0], HOMES.dormouse[1], HOMES.dormouse[2]] },
-  frog: { at: [70, 128, 0.4], step: hops },
+  frog: { at: [70, 128, 0.4], step: hops, lives: bathes },
   hedgehog: { at: [-147, 158.5, -1.2], step(me, s, w) { pricks(me, s, w); murmurs(me, s, 'snuffles', 470) } },
   marmot: {
     at: [66, -178, 0.6], step: watches,

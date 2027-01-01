@@ -1,4 +1,5 @@
 import { blots, hash, mix, rise } from '../../land/noise'
+import { edge } from '../height'
 import type { World } from '../../types'
 import type { Cover } from './grows'
 import { KINDS } from './plants'
@@ -13,9 +14,9 @@ const TURF = 130, LOW = 1.9
 const AFAR: Record<Flower, readonly [r: number, g: number, b: number, much: number]> = { daisy: [0.82, 0.83, 0.68, 0.5], clock: [0.66, 0.64, 0.58, 1], buttercup: [0.84, 0.78, 0.2, 0.55], bellflower: [0.47, 0.44, 0.7, 0.55], poppy: [0.74, 0.17, 0.1, 0.6], gentian: [0.24, 0.36, 0.5, 0.25], edelweiss: [0.78, 0.8, 0.7, 0.5] }
 
 /** What grows.ts has worked out: the four numbers of each point; all that has been said, and how far each of it reaches; metres beside a path in which nothing tall stands. */
-interface Ground { layers: Uint8Array; verge: number; says: readonly Sown[]; covers: readonly (Cover | null)[] }
+interface Ground { layers: Uint8Array; verge: number; /** So near to the edge nothing tall stands (grows.ts). */ brim: number; says: readonly Sown[]; covers: readonly (Cover | null)[] }
 
-export function* fields({ road, side, cell, half }: World['land'], { layers, verge, says, covers }: Ground): Generator<void, Pick<Flora, 'flowers' | 'afar'>, void> {
+export function* fields({ road, side, cell, half }: World['land'], { layers, verge, brim, says, covers }: Ground): Generator<void, Pick<Flora, 'flowers' | 'afar'>, void> {
   const flowers = new Map<number, number[][]>(), afar = new Uint8Array(side * side * 4), on = (v: number): number => Math.min(side - 2, Math.max(1, Math.round((v + half) / cell)))
   const put = (n: number, x: number, z: number, a: number, b: number): void => {
     const key = keyOf(Math.floor(x / YARD), Math.floor(z / YARD))
@@ -41,7 +42,7 @@ export function* fields({ road, side, cell, half }: World['land'], { layers, ver
       const path = road?.[k] ?? 24
       much[o]! *= (said.flowers ?? 1) * rise(0.2, 1.6, path) * (said.field === 'clock' || tall[1] < 1.3 ? 1 : mix(0.2, 1, rise(verge, verge + 6, path)))
       const full = Math.min(1, much[o]! * patchy(x, z)) * tinges
-      if (turfy(k) && full * 255 > afar[k * 4 + 3]!) [red, green, blue, 1].forEach((v, m) => { afar[k * 4 + m] = v * full * 255 })
+      if (turfy(k) && full * 255 > afar[k * 4 + 3]! && (tall[0] < 2 || edge(x, z) > brim)) [red, green, blue, 1].forEach((v, m) => { afar[k * 4 + m] = v * full * 255 })
     }
     yield
     /** Beside a path stands only what is lower than half a wheel. The forty clocks stand where a film has them (film/reels/clocks.ts). */
@@ -51,7 +52,7 @@ export function* fields({ road, side, cell, half }: World['land'], { layers, ver
         const x = (i + 0.02 + 0.96 * hash(i, j, 321)) * apart, z = (j + 0.02 + 0.96 * hash(i, j, 322)) * apart, [u, v] = [(x + half) / cell, (z + half) / cell], [a, b] = [Math.floor(u), Math.floor(v)], o = (b - j0) * wide + a - i0
         if (a < i0 || b < j0 || a >= i1 || b >= j1) continue
         const many = mix(mix(much[o]!, much[o + 1]!, u - a), mix(much[o + wide]!, much[o + wide + 1]!, u - a), v - b)
-        if (hash(i, j, 323) < many && hash(i, j, 323) < many * patchy(x, z) && free(on(z) * side + on(x))) put(n, x, z, hash(i, j, 324), hash(i, j, 325))
+        if (hash(i, j, 323) < many && hash(i, j, 323) < many * patchy(x, z) && free(on(z) * side + on(x)) && (tall[0] < 2 || edge(x, z) > brim)) put(n, x, z, hash(i, j, 324), hash(i, j, 325))
       }
       if (j % 32 === 0) yield
     }

@@ -25,6 +25,7 @@ float weave(vec2 q){
 
 /** Its names there: c the colour as light, n, open, soft, shine, tight, mirror_, napped, glint, metal_, dull, own_, relief; W, Q, M, px, fine, nap, tuft, worn, seam. */
 export const STUFFING = `
+#if !AS_ALP
   }else if(K==Cloth||K==Silk){
     soft=.55; napped=K==Silk?.15:.45;
     float wide=worn>0.?worn:.014, s=clear(wide,px);
@@ -36,6 +37,7 @@ export const STUFFING = `
       float lie=.5+.5*sin(dot(n,vec3(6.,3.4,5.))+tuft.r*1.6);
       c*=.62+.75*lie*lie; shine=.75; tight=15.; mirror_=.35; glint=.35+.65*lie;
     }
+#endif
   }else if(K==Leather){
     // Grained like a football, dark in its pores, and pale and red where it has been rubbed.
     soft=.15; shine=.42; tight=17.; mirror_=.4;
@@ -44,6 +46,7 @@ export const STUFFING = `
     float rub=sat(worn*1.4-.35+.9*(tuft.b-.3)+.4*(nap.r-.5));
     c=mix(c,vec3(bright(c))*vec3(1.55,1.15,.82)+c*.5+.025,rub*.75);
     glint=1.-.6*rub;
+#if !AS_ALP
   }else if(K==Card){
     // Brown paper over waves of brown paper: one sees them through it, and long fibres of whatever it was before.
     soft=.18; napped=.16; shine=.025; tight=7.;
@@ -96,6 +99,7 @@ export const STUFFING = `
     c=mix(c,vec3(bright(c))+.12,.22*scratch*(1.-chip));
     metal_=metal; glint=1.-.75*chip+.55*metal;
     relief=.0045*exp(-sq(seam/.014));
+#endif
   }else if(K==Iron){
     // Poured into sand and never painted: pitted and nearly black, brown where water stood on it, and bright where a hammer has been for a hundred years.
     float p=sat(worn+.5*(tuft.r-.5)*step(.02,worn));
@@ -107,6 +111,7 @@ export const STUFFING = `
     metal_*=1.-.8*rust; shine*=1.-.7*rust;
     float stroke_=brushed(vec2(W.x*.35+W.z*.1,W.z*2.6),px*2.6).r;
     c=mix(c,vec3(.34,.35,.38)*(.5+.9*stroke_),p);
+#if !AS_ALP
   }else if(K==Straw){
     // One long plait, sewn round and round: rows of it, and in each the straws go over one another.
     soft=.4; napped=.35; shine=.22; tight=11.;
@@ -175,6 +180,7 @@ export const STUFFING = `
     vec3 news=vec3(.66,.62,.52)*(.92+.12*nap.r)*(1.-.8*print_*clear(.05,px));
     c=mix(c,news,thin*(.9-.5*smoothstep(.62,.8,tuft.r)));
     c=mix(c,c*1.35+.05,torn*.4*clear(.05,px));
+#endif
   }else if(K==Clay){
     // Rolled between two hands and dried on a radiator: thumbs, their lines, and dust.
     soft=.1; napped=.1; shine=.08; tight=9.;
@@ -183,6 +189,7 @@ export const STUFFING = `
     relief=-.014*thumb*(1.-d*2.)+.0009*sin(d*110.+2.*hash(one))*thumb*clear(.02,px); rough_=.16; wavy=.2;
     c*=(.86+.24*tuft.r)*(.95+.1*nap.r);
     c=mix(c,c*vec3(.62,.5,.42),sat(worn*(.35+1.3*(1.-open)+.7*(tuft.b-.3))));
+#if !AS_ALP
   }else if(K==Stone){
     // Poured into a box of boards: grey, with sand in it, holes where air was, and the edges of the boards.
     soft=0.; napped=.06; shine=.03; tight=7.;
@@ -212,4 +219,7 @@ export const STUFFING = `
     // Of a bowl one sees its edge, a window that stands in it, and what is behind it.
     shine=2.4; tight=220.; mirror_=1.6; soft=0.;
   }else if(K==Water){ soft=1.; shine=.9; tight=160.; mirror_=1.; }
-  else if(K==Soap)`
+  else if(K==Soap){ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
+#else
+  }
+#endif`

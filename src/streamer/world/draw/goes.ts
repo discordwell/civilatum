@@ -19,7 +19,7 @@ const ENDS = 'now_=P-eye; then_=was_-eye;'
 export const ROWS = 3
 
 const SKIN = fitted({
-  ports: vary, grows: '', bare: '  q+=normalize(n)*swells_;\n',
+  lean: true, ports: vary, grows: '', bare: '  q+=normalize(n)*swells_;\n',
   knows: 'uniform highp sampler2D since; // for each of his bones what brings a point back to where it was (skin.ts)\nuniform float swells_;\nout vec3 now_, then_;\n',
   ends: `  { vec4 p_=vec4(P,1.); int o_=b*${ROWS}; vec3 was_=vec3(dot(texelFetch(since,ivec2(o_,0),0),p_),dot(texelFetch(since,ivec2(o_+1,0),0),p_),dot(texelFetch(since,ivec2(o_+2,0),0),p_)); ${ENDS} }\n`,
 })

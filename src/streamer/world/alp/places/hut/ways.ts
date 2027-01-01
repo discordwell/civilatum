@@ -48,11 +48,11 @@ export function ways(site: Site): void {
         }
       }
       const onShingles = !r.air && Math.abs(x) < 52 && Math.abs(x) > 0.75 && Math.abs(y - roofAt(x) - ROOF.lies) < 0.5 && z > ROOF.north && z < ROOF.south
-      // Whoever pushes against something up here and gets nowhere for a second hops over it. On the roof he looks where it goes down, into the gutter on one side, into the chips on the other; on the balcony
+      // Whoever pushes against something up here and gets nowhere for a second hops over it; whoever holds S wants to stand. On the roof he looks where it goes down, into the gutter on one side, into the chips on the other; on the balcony
       // along it, and out of its corners. (A pole had held him, and the clogs before the door, until he was fetched.) If that was no good he tries the sides, and each hop is higher.
       const outside = !r.air && Math.abs(x) < 42.5 && Math.abs(y - BALCONY.y) < 2 && z > WALL.z && z < BALCONY.front
       if (s.fall || s.rail || (!onShingles && !outside && !r.air)) { me.hops = 0; me.at = [x, z]; me.since = s.tick }
-      else if (Math.hypot(x - me.at[0], z - me.at[1]) > 1.5 || !s.input.drive) { if (!r.air) { if (Math.hypot(x - me.at[0], z - me.at[1]) > 4) me.hops = 0; me.at = [x, z]; me.since = s.tick } }
+      else if (Math.hypot(x - me.at[0], z - me.at[1]) > 1.5 || s.input.drive <= 0) { if (!r.air) { if (Math.hypot(x - me.at[0], z - me.at[1]) > 4) me.hops = 0; me.at = [x, z]; me.since = s.tick } }
       else if (s.tick - me.since > 65 && !r.air) {
         const k = Math.min(3, me.hops), first = outside ? (Math.abs(x) > 36 ? (z < 53 ? -Math.PI / 2 : x > 0 ? Math.PI : 0) : Math.cos(r.yaw) * s.input.drive > 0 ? 0 : Math.PI) : x > 0 ? 0 : Math.PI
         me.to = first + [0, outside ? Math.PI : -Math.PI / 2, outside ? 0 : Math.PI / 2][me.hops++ % 3]! * (x > 0 || outside ? 1 : -1)

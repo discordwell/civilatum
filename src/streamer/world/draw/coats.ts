@@ -133,10 +133,10 @@ export const COAT_STUFFS = `
         shine=.75; tight=20.; mirror_=.35;
       }else{
         float lace=smoothstep(worn*.9+.02,worn*.9-.06,rim_)*step(.01,worn);
-        c=mix(c,lin(B),lace);
+        c=mix(c,lb_,lace);
         // A drop of the third at its tip.
         vec2 q=vec2(x*.95,(y-.9)*3.2);
-        c=mix(c,lin(C),1.-smoothstep(.3,.42,length(q)+.12*(g-.5)));
+        c=mix(c,lc_,1.-smoothstep(.3,.42,length(q)+.12*(g-.5)));
         c*=.86+.28*h;
       }
       float shaft_=(1.-smoothstep(.028,.07,ax/(1.25-.9*y)))*(1.-smoothstep(.72,.9,y));
@@ -178,7 +178,7 @@ export const COAT_STUFFS = `
     // Rings as it grew them; or plates of so many metres, one over the next, on the leg of a hen (its seam says how wide).
     float plate=marks_.y<8.?fract(W.y/marks_.y+.12*sin(atan(W.z,W.x+1e-5)*2.)):0.;
     float ring_=marks_.y<8.?plate:.5+.5*sin(W.y*23.+3.*tuft.r+1.5*sin(W.y*7.));
-    c=mix(c,lin(B),sat(worn+.25*(fibre.r-.5)));
+    c=mix(c,lb_,sat(worn+.25*(fibre.r-.5)));
     c*=(.8+.34*fibre.r)*(.93+.12*ring_*fine);
     glint=.45+.55*fibre.b; rough_=.1; wavy=.05;
     if(marks_.y<8.){ float seen=1.-smoothstep(.15,.5,px/marks_.y); c*=mix(1.,.62+.5*smoothstep(0.,.3,plate)-.12*plate,seen); n=normalize(n+along_*(plate-.4)*.5*seen); }
@@ -191,13 +191,13 @@ export const COAT_STUFFS = `
     q+=.12*vec2(dot(way,normalize(cross(vec3(0.,1.,0.),N)+1e-4)),-way.y)*step(0.,W.z);
     float r=length(q), turn=atan(q.y,abs(q.x)+1e-4), big=pin==1.?.84:.8, wide=f0.y;
     float fleck=textureLod(yarn,vec2(turn*.22,r*.042),clamp(log2(edge_*63.),0.,6.)).a, fold_=textureLod(yarn,vec2(turn*.6+.3,r*.09),clamp(log2(edge_*150.),0.,6.)).r;
-    vec3 iris=lin(A)*(.6+.75*fleck+.35*(fold_-.5))*(.72-.62*q.y);
-    iris+=lin(A)*vec3(1.1,1.,.6)*.35*exp(-sq((r-.42)/.12))*sat(.4-q.y);
+    vec3 iris=la_*(.6+.75*fleck+.35*(fold_-.5))*(.72-.62*q.y);
+    iris+=la_*vec3(1.1,1.,.6)*.35*exp(-sq((r-.42)/.12))*sat(.4-q.y);
     // Round, level as a slot, or upright and as narrow as the light is strong.
     float pupil=pin==0.?r-(.36+.16*wide):pin==1.?length(vec2(max(abs(q.x)-(.25+.03*wide),0.),q.y*1.17))-(.17+.08*wide):(abs(q.x)-(.045+.5*wide)*sqrt(max(1.-q.y*q.y/.4,0.)))*.8;
     vec3 ink=vec3(.003,.002,.003);
     c=mix(ink,iris*(1.-smoothstep(big-.16,big+.01,r)),smoothstep(-edge_-.01,edge_+.01,pupil));
-    c=mix(c,lin(B)*(.55+.5*tuft.r)*mix(vec3(1.),vec3(.9,.5,.44),.4*smoothstep(.6,.8,nap.r)),smoothstep(big-.02,big+.07,r));
+    c=mix(c,lb_*(.55+.5*tuft.r)*mix(vec3(1.),vec3(.9,.5,.44),.4*smoothstep(.6,.8,nap.r)),smoothstep(big-.02,big+.07,r));
     // Its lid shades it.
     c*=mix(1.,.45,smoothstep(.1,.8,W.y+f0.x*.55));
     open=1.;
@@ -223,7 +223,7 @@ export const COMBED = `
       // What it mirrors: a line of mountains, the sky over it, the sun; and whoever stands before it.
       vec3 to_=reflect(way,n);
       float crest=.13+.045*sin(9.*to_.x+7.*to_.z)+.022*sin(31.*to_.x+5.*to_.z), over_=smoothstep(crest-.03,crest+.03,to_.y), fr=.06+.7*pow(1.-e,3.);
-      vec3 sky_=mix(r.rgb*.8+shade*.05,airAt(vec3(to_.x,max(to_.y,0.),to_.z))*(.8+.5*to_.y),over_);
+      vec3 sky_=mix(r.rgb*.8+shade*.05,over_sky*(.8+.5*to_.y),over_);
       vec4 he_=himIn(P,to_);
       lit=lit*(1.-fr)+sky_*(fr+.09*over_);
       lit=mix(lit,he_.rgb*.95+lit*.12,he_.a*.8);

@@ -173,6 +173,8 @@ export function wayTo(w: World, at: V3, goal: V3, ahead: number, last = -1): Way
   }
   return { to: along(w, net, cost, best.i, at, goal, ahead), metres: Math.max(straight_, best.far), from: best.i }
 }
+/** How far it is from each point of the net to a goal. */
+export const metresFrom = (w: World, goal: V3): Float32Array => fieldTo(w, goal).metres
 export const metresTo = (w: World, at: V3, goal: V3): number => wayTo(w, at, goal, 0).metres
 /** Can one roll straight there: ground all the way, nothing in between, no water? */
 export function rolls(w: World, from: V3, to: V3): boolean {

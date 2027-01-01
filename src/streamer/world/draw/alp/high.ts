@@ -85,6 +85,11 @@ vec3 firnLit(vec3 lit, vec3 c, vec3 n, vec3 P, vec3 way, float far, float sun, v
   vec3 blue=mix(vec3(.62,.8,1.12),vec3(.16,.5,.86),deep);
   lit+=c*glow*blue*(.05+.16*deep*(.35+.65*into*into));
   lit+=c*shade*mix(vec3(.02,.05,.12),vec3(.05,.17,.27),deep)*(.35+.65*r.a);
+  // Whoever stands under it sees the day through it, and whatever brown the path throws at it is lost in that. It is no light that comes back from anything: as long as all of it was guessed nobody had missed it.
+  float under_=alpBack.x*(1.-smoothstep(.08,.45,r.a)), thin_=0.;
+  // Towards its mouth it is thinner and has more of the day behind it: as one even blue it was a painted wall (2027-01-01). Where that is the picture from above says: whether anything still stands over him a few metres on, the way it looks.
+  if(under_>0.) thin_=1.-smoothstep(-.6,5.4,textureLod(above,((P.xz+n.xz*4.5)-overhead.xy)/overhead.z*.5+.5,3.9).a-P.y);
+  lit=mix(lit,bright(lit)*vec3(.84,.98,1.16),.75*under_)+c*(shade*mix(vec3(.36,.54,.74),vec3(.9,1.02,1.14),thin_)+glow*mix(vec3(.08,.14,.22),vec3(.42,.46,.5),thin_))*under_;
   lit=mix(lit,lit*vec3(.8,.97,1.12),.55*(1.-sun*smoothstep(-.1,.35,l)));
   if(far<34.){
     vec3 q=P*21.;
@@ -94,8 +99,8 @@ vec3 firnLit(vec3 lit, vec3 c, vec3 n, vec3 P, vec3 way, float far, float sun, v
   }
   return lit;
 }
-/** Clear ice: a skin of light, the world upside down, and the sun in its middle. How much of what lies behind it one does not see is in \`body\`. */
-vec3 iceLit(vec3 c, vec3 n, vec3 P, vec3 way, float sun, vec4 r, out float body){
+/** Clear ice: a skin of light, the world upside down, and the sun in its middle. \`shows\`: what lies in it as in a mirror. How much of what lies behind it one does not see is in \`body\`. */
+vec3 iceLit(vec3 c, vec3 n, vec3 P, vec3 way, float sun, vec4 r, vec3 shows, out float body){
   float e=clamp(-dot(n,way),0.,1.), rim=pow(1.-e,2.2);
   vec3 in_=refract(way,n,.74);
   vec3 seen=mirrored(normalize(in_+vec3(0.,.12,0.)),r,.1)*vec3(.66,.86,.97);
@@ -103,7 +108,7 @@ vec3 iceLit(vec3 c, vec3 n, vec3 P, vec3 way, float sun, vec4 r, out float body)
   float hot=pow(max(dot(normalize(in_),key),0.),7.);
   vec3 lit=seen*.62+c*(shade*.16+glow*.05*sun);
   lit+=glow*vec3(.82,.95,1.)*(hot*1.5+.5*rim*(.3+.7*max(dot(way,key),0.)))*(.35+.65*sun);
-  lit+=mirrored(reflect(way,n),r,.05)*(.04+.7*pow(1.-e,4.))+glow*3.*sun*pow(max(dot(n,halfway(way)),0.),190.);
+  lit+=shows*(.04+.7*pow(1.-e,4.))+glow*3.*sun*pow(max(dot(n,halfway(way)),0.),190.);
   body=clamp(.34+.7*rim+.5*hot,0.,1.);
   return lit;
 }

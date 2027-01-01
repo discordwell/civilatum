@@ -153,8 +153,8 @@ function brow(w: World, bell: V3, size: number, now: V3): V3 {
 
 /** Whoever has fallen off the wire on his way over is set down where it begins, and looked back the way he had come: W had taken him down into the valley (a stranger, 2026-12-31). So he is turned to it once more. */
 function offTheWire(e: Eve, s: State, w: World): void {
-  const wire = w.rails.find((x) => x.id.endsWith('wire')), m = e.is === 'calls' && wire ? s.moments.at(-1) : undefined
-  if (m?.tick === s.tick && m.kind === 'fall' && s.fall && s.moments.some((o) => o.kind === 'off' && o.what === wire!.id && o.tick === s.tick)) e.off = s.tick
+  const wire = w.rails.find((x) => x.id.endsWith('wire')), now = (kind: string): boolean => s.moments.some((o) => o.tick === s.tick && o.kind === kind && (kind !== 'off' || o.what === wire?.id))
+  if (e.is === 'calls' && wire && s.fall && now('fall') && now('off')) e.off = s.tick
   if (!e.off || !wire || !calm(s) || s.tick - e.off < 30) return
   const from = wire.points[0]!, to = wire.points[1]!, l = Math.hypot(to[0] - from[0], to[2] - from[2]) || 1, before: V3 = [from[0] - ((to[0] - from[0]) / l) * 3, from[1], from[2] - ((to[2] - from[2]) / l) * 3], { at } = s.ride
   e.off = 0

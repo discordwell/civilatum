@@ -4,6 +4,7 @@ import { soft } from '../../../fx/memory'
 import { say } from '../../../ride/moments'
 import type { Actor, Prop, State } from '../../../types'
 import { ALP } from '../../stuff'
+import { LOW } from './dark'
 import { cord, skin, stone } from './form'
 import { arch, DOOR, FLOOR } from './stone'
 
@@ -94,8 +95,6 @@ export const door: Actor<DoorMe> = {
 function midway(): number { return (DOOR.from + DOOR.to) / 2 }
 export const doorOf = (s: State): DoorMe | undefined => s.cast[DOOR_ID] as DoorMe | undefined
 
-/** Towards the sun as it stands for whoever is in the cellar: low, and nearly straight before the door. */
-export const LOW: V3 = [0.19, 0.212, 1]
 /**
  * The blade of light through the gap, and the dust in it. The painter has the light on what it falls on by itself, and some of it in the air (film.ts); this is the rest: long soft streaks that lie side by side from the gap to the floor.
  */

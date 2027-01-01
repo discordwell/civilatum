@@ -14,6 +14,7 @@
 .alp-keys kbd { position: relative; font: inherit; color: #2c1709; text-shadow: 0 0 0.09em rgb(110 58 18 / 0.85), 0 0.03em 0 rgb(255 236 200 / 0.55) }
 .alp-keys kbd[data-hands] svg { width: 1.5em; height: 1.5em; fill: none; stroke: #2c1709; stroke-width: 3 }
 .alp-strap { position: absolute; left: var(--mid, 50%); top: 0; width: clamp(300px, 46cqw, 760px); height: auto; overflow: visible; pointer-events: none; filter: drop-shadow(0 4px 7px rgb(30 18 8 / 0.42)) }
+.alp-strap[data-rings] { top: auto; bottom: max(1.6%, calc(var(--floor, 0px) + 8px)); width: clamp(280px, 40cqw, 660px) }
 @keyframes alp-comes { from { opacity: 0 } }
 @keyframes alp-key { 0%, 55%, 100% { transform: none } 72% { transform: translateY(0.12em) scale(0.965) } }
 @media (prefers-reduced-motion: reduce) { .alp-keys > span { animation: none } }
