@@ -155,7 +155,8 @@ void firn(vec3 p, vec3 m, vec3 P, vec3 way, float far, float deep, inout vec3 n,
   if(icy_>0.){
     iceIn(p,wide,way,far,deep,n);
     under_=clamp(c.b/(.84-.1*deep),0.,1.); under_*=under_;
-    thick_=clamp(deep*1.15+.5*(wide.r-.5)+.3*(mid.g-.5),0.,1.3);
+    thick_=clamp(1.3*smoothstep(.22,1.02,deep+.34*(wide.r-.5))+.34*(wide.g-.5)+.3*(mid.g-.5)*(1.-.6*deep),0.,1.45);
+    stands_*=1.-.55*smoothstep(10.,38.,far);
     c=mix(c,vec3(.34,.5,.56),icy_);
     how=mix(how,vec4(0.,60.,.05,.3),icy_);
   }
@@ -175,14 +176,14 @@ vec3 firnLit(vec3 lit, vec3 c, vec3 n, vec3 P, vec3 way, float far, float sun, v
   if(icy_<=0.) return lit;
   // Ice has no light but the day that comes through it: pale green where that is a hand's breadth, blue and dark where it is metres. Where it is open round it the picture from above says: whether anything still stands over him a few metres on, the way it looks.
   float thin_=1.-smoothstep(-.6,5.4,textureLod(above,((P.xz+n.xz*4.5)-overhead.xy)/overhead.z*.5+.5,3.9).a-P.y);
-  vec3 dies=vec3(2.9,1.85,1.05), day=(shade*.62+glow*.2)*vec3(.9,1.16,1.06);
+  vec3 dies=vec3(2.9,1.85,1.05), day=(shade*.66+glow*.21)*vec3(.93,1.17,1.03);
   float t=max(thick_-.5*thin_*(1.-.6*thick_),0.);
   day*=under_;
   vec3 body=day*exp(-dies*t)+day*stands_*exp(-dies*t*.55)*vec3(.8,1.,1.05);
   // Wet: what shines in it is the open side, if that is where it mirrors.
   vec3 up=reflect(way,n);
   float e=clamp(1.+dot(way,n),0.,1.), open_=1.-smoothstep(-1.,3.,textureLod(above,((P.xz+up.xz*7.)-overhead.xy)/overhead.z*.5+.5,3.).a-P.y-up.y*7.);
-  body+=(sky*open_+shade*.1)*(.03+.85*e*e*e*sqrt(max(e,0.)));
+  body+=(sky*open_+shade*.08)*(.05+1.05*e*e*e);
   return mix(lit,lit*.35+body,icy_);
 }
 #endif
