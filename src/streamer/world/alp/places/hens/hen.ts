@@ -5,7 +5,7 @@ import { COCK, drawHen, HEAD_AT, type Dress } from '../../folk/shapes/hen'
 
 export const DRESSES: readonly Dress[] = ['white', 'brown', 'speckled']
 /** So much larger than a hen he is. */
-export const COCK_SIZE = 1.28
+export const COCK_SIZE = 1.15
 
 /** All one has to know to draw one: plain numbers. Lengths in her own metres, angles in radians. */
 export interface HenPose {

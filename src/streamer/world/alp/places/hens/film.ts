@@ -2,14 +2,14 @@ import { add, clamp, dot, mix3, sub, unit, type V3 } from '../../../../deadwatch
 import type { Eye, Site, State } from '../../../types'
 import { COCK_ID, type CockMe } from './cock'
 import { chased, flockOf } from './flock'
-import { COCK_AT, EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, RIDGE, ROOF, SOUTH, WINDOW } from './plan'
+import { BEND, COCK_AT, EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, RIDGE, ROOF, SOUTH, WINDOW } from './plan'
 
 // The eyes of the fright. Whoever is run after is seen from before or from the side, or one would not see by whom: his own eye is where they are.
 
 /** Beside the trough, low: out from there it goes to the left. */
 const UNDER: V3 = [-154.6, GROUND + 2.7, 80.4]
 /** In the middle of the bend before the ladder: it turns with him, he runs round it, and they after him. */
-const PIVOT: V3 = [-154.2, GROUND + 3.2, 108.4]
+const PIVOT = BEND
 /** Over the hatch, looking down the ladder. */
 const ABOVE: V3 = [HATCH.x + 2.1, HOUSE.floor + 4.2, SOUTH - 4.8]
 /** Beside the window, over the nests: the hatch is at the other end of the room, with the day behind it. */
@@ -46,7 +46,7 @@ const EYES: Readonly<Record<Shot, (him: V3, them: V3) => readonly [at: V3, aim: 
 }
 export function film(site: Site): void {
   // The postcard, with a long lens, for that makes giants of them: whoever stands still on the path sees what goes about behind the wire.
-  site.lens({ id: 'hens.card', at: [-104, 27, 158], half: [7, 7, 7], blend: 1.6, idle: 0.8, eye: (s, shape, own) => (s.fall ? null : { ...own, at: [-95.7, 24.6, 176.8], aim: [-133, 30.7, 117.6], up: [0, 1, 0], wide: shape < 1 ? 0.72 : 0.46, both: true }) })
+  site.lens({ id: 'hens.card', at: [-103, 27, 155], half: [7, 7, 7], blend: 1.6, idle: 0.8, eye: (s, shape, own) => (s.fall ? null : { ...own, at: [-95.7, 25.4, 176.8], aim: [-130.6, 30.9, 116.2], up: [0, 1, 0], wide: shape < 1 ? 0.72 : 0.47, both: true }) })
   // On the ridge: from a little over his helmet, so that one sees beside each other who stands in his way and what hangs behind that one.
   site.lens({
     id: 'hens.street', at: [-148, ROOF.ridge + 2, HOUSE.z], half: [13, 3.4, 3], blend: 0.9,

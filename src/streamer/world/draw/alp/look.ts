@@ -172,7 +172,10 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     float out_=max(abs(o.x),abs(o.y));
     if(out_<.95&&N0.y<.8){
       // The picture from above ends somewhere: towards its edge nothing changes any more.
-      foot_=mix(max(p.y-textureLod(above,o*.5+.5,1.).a,0.),9.,smoothstep(.6,.94,out_));
+      float top_=textureLod(above,o*.5+.5,1.).a;
+      foot_=mix(max(p.y-top_,0.),9.,smoothstep(.6,.94,out_));
+      // From above one sees the roof and not the ground below it: timber with something high over it is dry, and so are shingles. Every wall under its eaves had been as green as the foot of a post.
+      if(k<=A_SHINGLE) foot_=mix(foot_,9.,k==A_SHINGLE?1.:smoothstep(1.5,4.,top_-p.y));
     }
   }
   float damp=exp(-foot_*.9)*(1.-.5*sunny), north=(1.-sunny)*(1.-roofed), up_=max(N0.y,0.);

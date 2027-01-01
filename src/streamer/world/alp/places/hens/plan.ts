@@ -60,6 +60,8 @@ export const STREWN = { x: -143, z: 103, rx: 8, rz: 5.5, high: 1.5 } as const
 /** Under the house, where it is always dry: a trough hewn out of a trunk, and the grain that lies round it. */
 export const TROUGH = { x: -143.4, z: 74.2, long: 5.2, half: 1.25, high: 1.9 } as const
 export const BOWL: V3 = [-133.5, GROUND, 108.5]
+/** In the middle of the bend before the ladder there is an eye (film.ts), and nobody runs through it. */
+export const BEND: V3 = [-154.2, GROUND + 3.2, 108.4]
 /** Hollows where they bathe in the dust. */
 export const BATHS: readonly (readonly [x: number, z: number, r: number])[] = [[-128, 118, 6], [-170, 124, 5.2], [-156, 84, 4.6]]
 

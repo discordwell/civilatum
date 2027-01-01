@@ -172,7 +172,7 @@ function* roofs(site: Site): Generator<void, void, void> {
   // Along the ridge two boards, one over the other: the cock's own street. A pole lies on each side of it and holds the uppermost shingles down.
   once(site, 'coop.ridge', [X, ROOF.ridge + 0.4, Z], 0, 0, (s) => {
     const half = (ROOF.east - ROOF.west) / 2 + 0.8, n = 5
-    for (const k of [1, -1]) for (let i = 0; i < n; i++) { const l = half / n, t = 0.16; board(s, { o: [X - half + l * (2 * i + 1) + 0.3 * (dice(i + k) - 0.5), ROOF.ridge + RIDGE - 0.24 - (k > 0 ? 0 : 0.07) + 0.03 * dice(i), Z + k * 0.76], x: [1, 0, 0], y: [0, Math.cos(t), k * Math.sin(t)], z: [0, -k * Math.sin(t), Math.cos(t)] }, { half: [l + 0.25, 0.15, 0.86], seed: 540 + i * 2 + (k > 0 ? 0 : 1), c: paler(SILVER, 1.28), every: 1.8, ragged: 0.4 }) }
+    for (const k of [1, -1]) for (let i = 0; i < n; i++) { const l = half / n, t = 0.16; board(s, { o: [X - half + l * (2 * i + 1) + 0.3 * (dice(i + k) - 0.5), ROOF.ridge + RIDGE - 0.24 - (k > 0 ? 0 : 0.07) + 0.03 * dice(i), Z + k * 0.76], x: [1, 0, 0], y: [0, Math.cos(t), k * Math.sin(t)], z: [0, -k * Math.sin(t), Math.cos(t)] }, { half: [l + 0.25, 0.15, 0.86], seed: 540 + i * 2 + (k > 0 ? 0 : 1), c: paler(HONEY, 1.16), every: 1.8, ragged: 0.4 }) }
   }, { seen: 700 })
   for (const [i, [x0, x1, k]] of POLES.entries()) {
     const z = Z + k * POLE.off, y = ROOF.ridge + RIDGE + 0.12, w = between([x0, y, z], [x1, y + 0.04, z])
@@ -236,7 +236,7 @@ function solids(site: Site): void {
 function ladder(site: Site): void {
   const [a, b] = LADDER, w = between(a, b), { f, half } = w
   once(site, 'coop.ladder', f.o, w.yaw, w.roll, (s) => {
-    board(s, { ...f, o: add(f.o, f.y, -0.22) }, { half: [half, 0.22, LADDER_HALF], seed: 501, c: mix3(SILVER, HONEY, 0.25), every: 1.1, across: 6, cup: -0.04, ragged: 0.3 })
+    board(s, { ...f, o: add(f.o, f.y, -0.22) }, { half: [half, 0.22, LADDER_HALF], seed: 501, c: paler(HONEY, 1.05), every: 1.1, across: 6, cup: -0.04, ragged: 0.3 })
     for (let i = 0; i < 13; i++) {
       const x = -half + 1.1 + (i * (half * 2 - 2.2)) / 12, skew = 0.07 * (dice(i + 3) - 0.5), go: V3 = unit(add(f.z, f.x, skew)), out = LADDER_HALF + 0.25 * dice(i)
       // Worn in its middle, there where they set their feet.
@@ -279,7 +279,7 @@ function planks(site: Site): void {
   for (const [i, [a, b]] of PLANKS.entries()) {
     const w = between(a, b), { f, half } = w, p = (x: number, y: number, z: number): V3 => place(f, [x, y, z]), h = PLANK_HALF, l = half + 0.5
     once(site, `coop.plank${i}`, f.o, w.yaw, w.roll, (s) => {
-      board(s, { ...f, o: add(f.o, f.y, -0.17) }, { half: [half + 0.4, 0.2, h], seed: 520 + i, c: mix3(SILVER, HONEY, 0.3 + 0.2 * i), every: 1.3, across: 5, cup: -0.03, ragged: 0.35 })
+      board(s, { ...f, o: add(f.o, f.y, -0.17) }, { half: [half + 0.4, 0.2, h], seed: 520 + i, c: paler(HONEY, 1.08 - 0.08 * i), every: 1.3, across: 5, cup: -0.03, ragged: 0.35 })
       // A lath across it here and there, so that a boot holds.
       for (let k = 1; k < 7; k++) board(s, { o: p(-half + (half * 2 * k) / 7 + 0.4 * dice(k + i), 0.08, 0.1 * (dice(k) - 0.5)), x: f.z, y: f.y, z: mul(f.x, -1) }, { half: [h * 0.92, 0.07, 0.24], seed: 530 + k + i * 9, c: HONEY, across: 2 })
     }, { seen: 500 })
