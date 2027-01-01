@@ -367,7 +367,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     c=col;
   }else if(k==A_MOSS){
     float tip_=clamp(t.b*1.05+.5*fine,0.,1.);
-    vec3 dark=c*vec3(.34,.42,.3), light_=c*vec3(1.42,1.26,.86)+vec3(.05,.045,0.);
+    vec3 dark=c*vec3(.34,.42,.3), light_=c*vec3(1.6,1.44,.96)+vec3(.06,.055,0.);
     vec3 col=mix(dark,light_,smoothstep(.14,.82,tip_+.35*(big.g-.5)));
     // Here it is thirsty, and there it has fruit: a red breath over the green.
     col=mix(col,vec3(bright(col))*vec3(1.4,1.14,.56),.4*smoothstep(.55,.75,big.r*.6+mid.b*.4));
@@ -466,7 +466,8 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     c=mix(c,vec3(.5,.46,.41),.22*smoothstep(.55,.75,big.g*.5+mid.g*.5)*(.5+f.b));
     open_*=1.-.3*low_;
     vec3 h=whoIs(floor(q*21.));
-    how.x+=7.*step(.955,h.x)*step(.86,fract(h.y+dot(way.xz,vec2(5.,3.))))*(1.-smoothstep(5.,18.,far));
+    // A grain here and there turns its face to us.
+    c=mix(c,vec3(1.5,1.5,1.6),.7*step(.972,h.x)*step(.8,fract(h.y+dot(way.xz,vec2(5.,3.))))*(1.-smoothstep(4.,12.,far)));
   }else if(k==A_DEW){
     // One sees through it, upside down: the sky lies at its foot and the ground at its top.
     float down_=smoothstep(-.7,.75,N0.y+.25*dot(way,vec3(0.,1.,0.)));

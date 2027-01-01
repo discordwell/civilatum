@@ -298,7 +298,7 @@ const PAINTED: Record<Tile, string> = {
   // Cushions, deep between them; and out of each stand stars, none as large as the next, some still closed, and over them the brown stalks of its fruit.
   vec2 w=vec2(rough(p,ivec2(5),3),rough(p,ivec2(5),8))-.5, to, t2, t3;
   vec4 a=cells(p+.09*w,ivec2(4,5),12,to), b=cells(p+.03*w,ivec2(27),13,t2), c=cells(p+.02*w+.31,ivec2(41),19,t3);
-  float dome_=sqrt(max(1.-a.x*a.x*1.15,0.))*smoothstep(0.,.22,a.y+.04);
+  float dome_=sqrt(max(1.-a.x*a.x*1.15,0.))*smoothstep(0.,.3,a.y+.13);
   float an=atan(t2.y,t2.x), am_=atan(t3.y,t3.x), wide_=.34+.36*b.z, open_=.25+.75*b.w;
   float star=(1.-smoothstep(wide_*.1,wide_,b.x))*mix(1.,.5+.5*cos(an*(5.+floor(b.z*3.))+b.w*6.28),open_*.8);
   float small=(1.-smoothstep(.04,.2+.36*c.z,c.x))*mix(1.,.5+.5*cos(am_*5.+c.w*6.28),.7)*step(.25,c.w);

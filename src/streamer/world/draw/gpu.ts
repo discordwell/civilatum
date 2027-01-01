@@ -19,7 +19,7 @@ const made = new WeakMap<GL, Map<WebGLProgram, () => string | null>>()
 const firsts = new WeakMap<GL, number>()
 /** How many of them have drawn. */
 export const drawnWith = (gl: GL): number => firsts.get(gl) ?? 0
-/** What the card has against any of them: nothing, if all is well. Waits until they are compiled. */
+/** What the card has against any of them, and whose pictures lie in one slot: nothing, if all is well. Waits until they are compiled. */
 export const troubles = (gl: GL): string[] => [...made.get(gl)?.values() ?? []].flatMap((trouble) => trouble() ?? [])
 
 /** Nobody asks how the compiling went before the program is first used: asked for together, they compile together. */
@@ -44,8 +44,21 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
   const asks = gl.getExtension('KHR_parallel_shader_compile')
   const trouble = (): string | null => (gl.getProgramParameter(id, gl.LINK_STATUS) || gl.isContextLost() ? null
     : `the painter (${defines.at(-1)}): ${[...parts.map((p) => gl.getShaderInfoLog(p)), gl.getProgramInfoLog(id)].join(' ').replace(/\s+/g, ' ')}`)
+  /** Two of its pictures in one slot: nothing complains of that, and one of them is read as the other. On the alp the turf had taken the tiles of stone and timber for the map of what grows where (2027-01-01). Asked of whoever has drawn. */
+  const shared = (): string | null => {
+    const kinds: number[] = [gl.SAMPLER_2D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_2D_SHADOW], lies = new Map<number, string>()
+    for (let i = 0; i < gl.getProgramParameter(id, gl.ACTIVE_UNIFORMS); i++) {
+      const { name, type } = gl.getActiveUniform(id, i)!
+      // What nobody has laid anywhere (a forest, where there is none) only seems to be in the first slot.
+      if (!kinds.includes(type) || !told.has(name)) continue
+      const slot = gl.getUniform(id, at(name)!) as number, other = lies.get(slot)
+      if (other) return `the painter (${defines.at(-1)}): ${other} and ${name} are both in slot ${slot}`
+      lies.set(slot, name)
+    }
+    return null
+  }
   if (!made.has(gl)) made.set(gl, new Map())
-  made.get(gl)!.set(id, trouble)
+  made.get(gl)!.set(id, () => trouble() ?? (known ? shared() : null))
   return {
     use() {
       if (!known) {

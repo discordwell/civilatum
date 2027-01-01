@@ -204,8 +204,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       p.int('relief', RELIEF)
     }
     if (p.at('alpine')) {
-      bindTexture(gl, ALPINE, k.alpine(), gl.TEXTURE_2D_ARRAY)
-      p.int('alpine', ALPINE)
+      // The ground asks for what grows there too, and that lies in the same slot; what the island is made of it does not ask for.
+      const slot = p.at('flora') ? RELIEF : ALPINE
+      bindTexture(gl, slot, k.alpine(), gl.TEXTURE_2D_ARRAY)
+      p.int('alpine', slot)
     }
     if (p.at('nearDeep')) {
       bindTexture(gl, METRES, k.sharp.depth)
