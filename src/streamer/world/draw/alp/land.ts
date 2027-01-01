@@ -190,6 +190,8 @@ void main(){
       how*=1.-turf_; openA=mix(openA,1.,turf_); beamA=mix(beamA,1.,turf_); water_*=1.-turf_;
       mat_=min(mat_,turf_);
     }
+    // (Between the blades of a stand there is no sky for a damp spot to hold: it was a blue patch on the earth.)
+    water_*=1.-.85*stand_; how.x*=1.-.85*stand_;
     gloss=max(gloss,.62*water_);
     sheen=water_*water_;
   }
