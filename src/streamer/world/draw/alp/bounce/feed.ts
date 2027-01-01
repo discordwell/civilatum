@@ -48,8 +48,8 @@ function ofBlock({ packed }: Block, from: number, upto: number): Float32Array {
 
 /** Smaller than this, in metres round its middle, it throws back nothing that anybody would see. */
 const SMALL = 1.2
-/** So many triangles at a time are two milliseconds on a slow machine. */
-const MOST = 6000
+/** So many triangles at a time are a millisecond on a slow machine, and two before the browser has warmed to it. */
+const MOST = 2500
 /** The crowns of the spruces, which nobody sees: so high they begin, and so much of the sky they take where they are thickest. */
 const CROWNS = { y: 116, thick: 0.5, cell: 8 }
 
