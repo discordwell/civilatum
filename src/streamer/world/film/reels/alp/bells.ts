@@ -62,7 +62,7 @@ const take = ({ id, rings, round, over, mid, wider = 1, low = 0.2 }: Ring, from 
   const a = ((round + 0.07 * (t + from - rings)) * Math.PI) / 180, b = ((over + 5 * gone) * Math.PI) / 180, left = (tall ? 0.13 : 0.06) * high
   // He comes from the left: there is a little more room.
   const aim: V3 = [o[0] + Math.sin(a) * left, o[1] - low * high, o[2] + Math.cos(a) * left]
-  return eye([aim[0] + Math.cos(a) * Math.cos(b) * far, aim[1] + Math.sin(b) * far, aim[2] - Math.sin(a) * Math.cos(b) * far], aim, wide, { on: o })
+  return eye([aim[0] + Math.cos(a) * Math.cos(b) * far, aim[1] + Math.sin(b) * far, aim[2] - Math.sin(a) * Math.cos(b) * far], aim, wide)
 } })
 type Bell = { at: V3; size?: number }
 
