@@ -1,6 +1,6 @@
 import { type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hash } from '../../../land/noise'
-import type { Prop, Site } from '../../../types'
+import type { LooseKind, Prop, Site } from '../../../types'
 import { ALP } from '../../stuff'
 import type { Ground } from './plan'
 import { lumps, stone, type Stone } from './skin'
@@ -24,6 +24,16 @@ const boulder = (id: string, it: Stone, fine: number, seen?: number): Prop => ({
 const SMALL: readonly Prop[] = [[1, 0.62, 0.8], [1.1, 0.5, 0.95], [0.8, 0.85, 0.75], [1.25, 0.45, 0.7]].map((r, i) => ({ ...boulder(`stone${i}`, { seed: 20 + i * 9, r: r as unknown as V3, rough: 0.8 }, 7, 150), ...(i < 4 && {}) }))
 const LARGE: readonly Prop[] = ([[4.6, 3.6, 3.9], [6.2, 3.1, 4.4], [3.4, 5, 3.1], [5.4, 6.4, 4.8]] as const).map((r, i) => boulder(`boulder${i}`, { seed: 71 + i * 13, r }, 20, 900))
 
+/** Stones that nothing holds: whoever rolls into one has it click away over the others. They are round, or they would not have come so far. */
+const ROLLING: readonly LooseKind[] = [0.34, 0.5, 0.66].map((r, i) => ({
+  id: `cobble${i}`, shape: 'ball', half: [r, r, r], mass: 0.06 + 0.5 * r ** 3, bounce: 0.35, noise: 'stone', back: 90,
+  draw: (s) => stone(s, { seed: 830 + i * 7, r: [r * 1.06, r * 0.97, r], round: 5, rough: 0.5 }, 7, lit(r), ALP.rock), far: (s) => stone(s, { seed: 830 + i * 7, r: [r, r, r], round: 5, rough: 0.3 }, 3, lit(r), ALP.rock),
+}))
+/** Where they have come to lie: beside the path, a few together, before the ice, at the foot of the cairn. */
+const ROLLED: readonly (readonly [x: number, z: number, kind: number])[] = [
+  [131.5, -302.6, 1], [132.6, -303.4, 0], [130.6, -303.5, 2], [143.6, -309.8, 0], [144.5, -310.6, 1], [207.5, -317.9, 1], [208.6, -317.3, 0], [209.4, -318.4, 2], [231.5, -311.7, 1], [232.4, -312.8, 0], [243.8, -292.5, 2], [243.2, -291.3, 0],
+  [133.6, -277.5, 1], [132.8, -276.6, 0], [149.6, -271.3, 2], [150.2, -270.2, 0], [112.2, -283.9, 1],
+]
 /** Which, where, which way, how large, and how deep it sits in the ground (a part of its height). */
 type Lies = readonly [kind: number, x: number, z: number, yaw: number, size: number, sunk?: number]
 const LYING: readonly Lies[] = [
@@ -43,6 +53,7 @@ export function* stones(site: Site, top: Ground): Generator<void> {
   }
   // One lies in the path, just where one comes out of the snow: whoever has got too large is brought down to his size.
   site.draw((s) => stone(s, { seed: 911, r: [2.7, 0.62, 3.9], round: 18, rough: 0.4 }, 12, lit(0.6), ALP.rock, [125.4, site.land(125.4, -294.2) - 0.36, -294.2]), { solid: true, floor: 'stone', seen: 400 })
+  for (const [x, z, k] of ROLLED) site.loose(ROLLING[k]!, x, z, { yaw: x * 3 })
   yield
   // What has broken off lies below: at the foot of the large ones, along the snow, beside the path.
   const small = (x: number, z: number, size: number): void => {

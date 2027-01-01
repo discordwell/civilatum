@@ -57,7 +57,8 @@ function body(s: Sink): void {
     for (const x of [-3.4, 0, 3]) box(s, { ...f, o: p(x, 0, z) }, [0.08, 0.025, 0.08], IRON, ALP.iron)
   }
 }
-const SLEDGE: Prop = { id: 'sledge', draw: body, seen: 700, plain: 400 }
+/** (`solid`: as large as it is it then stays in the picture, though it is between him and the eye: draw/way.ts.) */
+const SLEDGE: Prop = { id: 'sledge', draw: body, solid: true, seen: 700, plain: 400 }
 /** The rope: it lies there, and when it goes it flies. */
 function rope(s: Sink, f: Frame, t: number, fast: number): void {
   const p = (x: number, y: number, z: number): V3 => add(add(add(f.o, f.x, x), f.y, y), f.z, z)

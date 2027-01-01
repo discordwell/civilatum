@@ -37,6 +37,7 @@ function wheel(s: Sink, f: Frame, r: number, turn: number, spokes = 6): void {
   }
   tube(s, [ring(-0.55, 0.2), ring(-0.5, 0.36), ring(0.5, 0.36), ring(0.55, 0.2)], { c: [0.25, 0.22, 0.2], stuff: ALP.iron, segs: 12 })
 }
+const PULLEY: Prop = { id: 'pulley', seen: 260, draw: (s) => wheel(s, WORLD, 0.8, 0, 4) }, WINCH: Prop = { id: 'winch', seen: 400, draw: (s) => wheel(s, WORLD, 2.7, 0) }
 /** How high the posts are, and how far to either side. */
 const FRAME = { d: 9.8, side: 5.6, high: 15.6 } as const
 
@@ -134,10 +135,6 @@ function wire(site: Site): void {
     draw(me, sink, s, shot) {
       const u = s.rail?.id === WIRE.id ? s.rail.along / lineOf(WIRE).long : -1, t = s.tick / 60
       wires(sink, u, t, shot.at)
-      // A pulley under the beam, and at the right post the iron wheel with which one winds.
-      const turn = lifted(me, s.tick) * 1.1
-      wheel(sink, { o: on(FRAME.d, 0, DECK.y + FRAME.high - 1.9), x: TO, y: [0, 1, 0], z: RIGHT }, 0.8, turn, 4)
-      wheel(sink, { o: on(FRAME.d - 0.2, FRAME.side + 1.9, DECK.y + 4.4), x: TO, y: [0, 1, 0], z: RIGHT }, 2.7, 0.3 + turn * 0.6)
       ropes(sink, crateFrame(me, s.tick))
       if (me.tail) {
         // His tail, twice round the wire and down to him.
@@ -145,7 +142,11 @@ function wire(site: Site): void {
         tube(sink, along(hold, (u) => 0.085 + 0.03 * u, TO), { c: [0.86, 0.5, 0.42], stuff: ALP.skin, segs: 7 })
       }
     },
-    copies: (me): Many[] => { const f = crateFrame(me, me.tick); return [{ prop: CRATE, n: 1, at: Float32Array.from([...f.o, ...f.x, ...f.y, ...f.z]) }] },
+    // The crate; a pulley under the beam, and at the right post the iron wheel with which one winds.
+    copies(me): Many[] {
+      const turn = lifted(me, me.tick) * 1.1, at = (prop: Prop, f: Frame): Many => ({ prop, n: 1, at: Float32Array.from([...f.o, ...f.x, ...f.y, ...f.z]) }), turning = (o: V3, a: number): Frame => ({ o, x: add(mul(TO, Math.cos(a)), [0, 1, 0], Math.sin(a)), y: add(mul(TO, -Math.sin(a)), [0, 1, 0], Math.cos(a)), z: RIGHT })
+      return [at(CRATE, crateFrame(me, me.tick)), at(PULLEY, turning(on(FRAME.d, 0, DECK.y + FRAME.high - 1.9), turn)), at(WINCH, turning(on(FRAME.d - 0.2, FRAME.side + 1.9, DECK.y + 4.4), 0.3 + turn * 0.6))]
+    },
     // Up under the beam it is in nobody's way.
     body: (me): Body[] => { if (me.free) return []; const f = crateFrame(me, 0); return [{ shape: 'box', f: { ...f, o: add(f.o, f.y, 2.9) }, half: [3.1, 2.9, 2.7], floor: 'wood' }] },
     hit(me, _i, hard, s) { if (hard < 1 || Math.abs(me.shakeV) > 0.4) return; me.shakeV += Math.min(1.6, hard * 0.22); say(s, 'knock', 1, on(8, 0, DECK.y + 3), clamp(hard / 8, 0.2, 1), 'wood') },
@@ -191,7 +192,7 @@ function leads(s: State, r: Wheel, me: WireMe): void {
 }
 /** The two ropes: as thin as they are, but never thinner than one can see; he presses the lower one down where he is. */
 function wires(sink: Sink, u: number, t: number, eye: V3): void {
-  const N = 56, low: V3[] = [], high: V3[] = [], ends = on(FRAME.d, 0, DECK.y + FRAME.high - 1.7)
+  const N = 40, low: V3[] = [], high: V3[] = [], ends = on(FRAME.d, 0, DECK.y + FRAME.high - 1.7)
   for (let i = 0; i <= N; i++) {
     const v = i / N, p = hangs(v), sway = 0.16 * Math.sin(Math.PI * v) * Math.sin(t * 1.7 + v * 5)
     low.push(add([p[0], p[1] - (u >= 0 ? 0.9 * Math.min(v / Math.max(u, 0.02), (1 - v) / Math.max(1 - u, 0.02), 1) : 0), p[2]], RIGHT, sway * 0.5))
