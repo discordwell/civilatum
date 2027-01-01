@@ -59,7 +59,8 @@ const ROWS: Readonly<Record<AlpStuff, Row>> = {
   tuft: ['fibre', 1, 'fibre', 0.4, 'along', 0.5, 0.3, [0.05, 9, 0.6, 1]],
   duff: ['straw', 0.8, 'fibre', 0.6, 'round', 1, 0.8, [0.03, 8, 0.3, 0.2]],
 }
-const FIRST = Math.min(...Object.values(ALP)), NAMES = Object.keys(ALP) as AlpStuff[], COUNT = Math.max(...Object.values(ALP)) - FIRST + 1
+// (`grown` has a number far off the others and is in no table: it is painted before anybody asks for one.)
+const HERE = Object.values(ALP).filter((n) => n !== ALP.grown), FIRST = Math.min(...HERE), NAMES = Object.keys(ALP) as AlpStuff[], COUNT = Math.max(...HERE) - FIRST + 1
 const rows = [...Array(COUNT).keys()].map((i) => ROWS[NAMES.find((n) => ALP[n] === i + FIRST)!])
 const vec4s = (name: string, of: (row: Row) => readonly number[]): string =>
   `const vec4 ${name}[${COUNT}]=vec4[${COUNT}](${rows.map((r) => `vec4(${of(r).map((v) => v.toFixed(3)).join()})`).join()});`

@@ -27,9 +27,9 @@ export const copy = (prop: Prop, numbers: readonly number[][]): Many => ({ prop,
 
 // ---- the string
 
-const Y = 10.2, SAG = 0.42
-/** From pole to pole on the right side of the nave, and from the last one up to the end of his arm. */
-const KNOTS: readonly V3[] = [...POLES.s.map((s, i): V3 => { const u = (Y - 0.4 + i * 0.6) / POLES.high, p = poleAt(s, 1, u), d = dir(0, 0, -0.45); return [p[0] + d[0], p[1] + 0.2, p[2] + d[2]] }), him(CROW.reach + 0.7, armAt(CROW.reach) - 0.05, -0.5)]
+const Y = 10.2, SAG = 0.42, BESIDE = 0.8
+/** From pole to pole on the right side of the nave, and from the last one up to the end of his arm. It runs along their outer side: there they lean away from whoever goes on it, and inside they would go through him. */
+const KNOTS: readonly V3[] = [...POLES.s.map((s, i): V3 => { const u = (Y - 0.4 + i * 0.6) / POLES.high, p = poleAt(s, 1, u), d = dir(0, 0, BESIDE); return [p[0] + d[0], p[1] + 0.2, p[2] + d[2]] }), him(CROW.reach + 0.7, armAt(CROW.reach) - 0.05, -0.5)]
 /** Where he goes along it: between two poles it gives under him. */
 /** And how it goes on along his arm: whoever comes off the string looks the way the arm goes. */
 const ONTO: readonly V3[] = [[10.9, 0.05], [9.6, 0], [8.2, 0]].map(([t, b]) => him(t!, armAt(t!) + 0.04, b))
@@ -210,13 +210,14 @@ const drum: Actor<{ last: number; in: boolean }> = {
 export function play(site: Site): void {
   site.rail(STRING)
   site.actor(string)
-  for (const [i, k] of KNOTS.entries()) if (i < KNOTS.length - 1) site.put(KNOT, k[0] + dir(0, 0, 0.45)[0], k[2] + dir(0, 0, 0.45)[2], { y: k[1] - 0.5, abs: true, yaw: i * 1.3 })
+  for (const [i, k] of KNOTS.entries()) if (i < KNOTS.length - 1) site.put(KNOT, k[0] - dir(0, 0, BESIDE)[0], k[2] - dir(0, 0, BESIDE)[2], { y: k[1] - 0.5, abs: true, yaw: i * 1.3 })
   site.actor(leaper)
   site.actor(crow)
   site.actor(drum)
   site.actor(groove)
   // Along his arm, up over the shoulder onto the brim, and there he is under the bell.
   const arm = [CROW.reach, 9, 6, 4.4].map((t) => him(t, armAt(t) + 0.05)), brim = [BRIM * 0.92, 2.5].map((t) => him(t, hatAt(t, 0) + 0.05))
+  site.spot('hat', him(0.95, 0, -0.3)[0], him(0.95, 0, -0.3)[2], AHEAD + 0.4, him(0, hatAt(0.95, -0.3) + 0.02)[1])
   site.way({ id: 'garden.arm', pull: 2.1, points: [...arm, ...brim] })
   // The furrow leads whoever does not steer, from the gate to the mouth of the can and out at the other end.
   site.way({ id: 'garden.furrow', pull: 6.5, points: [...RUN.map(([s, t]) => put(s, t, 0.05)), inCan(0.5, 0.3 - CAN.r), inCan(CAN.long, 0.3 - CAN.r), inCan(CAN.long + 5, -CAN.r)] })

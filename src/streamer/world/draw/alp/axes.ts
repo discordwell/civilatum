@@ -17,7 +17,7 @@ export const LAID = 5
  */
 export type Lays = Int16Array
 
-const FROM = Math.min(...Object.values(ALP)), TO = Math.max(...Object.values(ALP))
+const HERE = Object.values(ALP).filter((n) => n !== ALP.grown), FROM = Math.min(...HERE), TO = Math.max(...HERE)
 /** These lie in courses, one below the other, and not along the thing. */
 const LAID_DOWN: readonly number[] = [ALP.wall, ALP.shingle]
 /** Metres after which the way along starts again: every tile fits into it (tiles.ts). */

@@ -15,7 +15,7 @@ export const FOOT: V3 = (() => { const [x, z] = on(CROW.s, CROW.t); return [x, g
 export const him = (t: number, y: number, s = 0): V3 => { const d = dir(s, 0, t); return [FOOT[0] + d[0], FOOT[1] + y, FOOT[2] + d[2]] }
 
 /** How high the upper side of an arm is, so far from the middle: it sags a little to its end, and at the shoulder the coat goes up to the collar. */
-export const armAt = (t: number): number => { const a = Math.abs(t); return CROW.arm - 0.35 * rise(4, CROW.reach, a) + 0.75 * (1 - rise(2.2, 5.2, a)) }
+export const armAt = (t: number): number => { const a = Math.abs(t); return CROW.arm - 0.35 * rise(4, CROW.reach, a) + 0.5 * (1 - rise(1.8, 5.6, a)) }
 /** The hat: how high its felt lies at a point beside its middle, metres to the right and back. Its brim hangs down to the right, onto the shoulder; in front it is bent up. */
 export const BRIM = 3.9, CROWN = { r: 1.78, high: 2.05 } as const
 export function hatAt(t: number, s: number): number {

@@ -23,9 +23,9 @@ const CLODS = [0, 1, 2, 3].map(clods)
 /** Straw that somebody has shaken out round the plants, three metres of it. */
 const straw = (n: number): Prop => {
   const draw = (s: Sink, far: boolean): void => {
-    for (let i = 0; i < (far ? 14 : 46); i++) {
+    for (let i = 0; i < (far ? 14 : 40); i++) {
       const own = n * 61 + i, a = dice(own) * 6.28, q = 1.75 * Math.sqrt(dice(own + 1)), b = dice(own + 2) * 6.28, l = 0.8 + 1.1 * dice(own + 3), y = 0.05 + 0.17 * dice(own + 4), o: V3 = [Math.cos(a) * q, y, Math.sin(a) * q], e: V3 = [Math.cos(b) * l, 0.25 * (dice(own + 5) - 0.45), Math.sin(b) * l]
-      stalk(s, [[o[0] - e[0], o[1] - e[1] * 0.4, o[2] - e[2]], [o[0], o[1] + 0.06, o[2]], [o[0] + e[0], o[1] + e[1], o[2] + e[2]]], () => (far ? 0.07 : 0.045), mix3([0.68, 0.54, 0.27], [0.5, 0.38, 0.18], dice(own + 6)), { round: far ? 3 : 4, bits: 1, kind: 'husk' })
+      stalk(s, [[o[0] - e[0], o[1] - e[1] * 0.4, o[2] - e[2]], [o[0], o[1] + 0.06, o[2]], [o[0] + e[0], o[1] + e[1], o[2] + e[2]]], () => (far ? 0.07 : 0.05), mix3([0.68, 0.54, 0.27], [0.5, 0.38, 0.18], dice(own + 6)), { round: far ? 3 : 6, bits: 1, kind: 'husk' })
     }
   }
   return { id: `garden.straw ${n}`, draw: (s) => draw(s, false), far: (s) => draw(s, true), plain: 14, seen: 90 }
