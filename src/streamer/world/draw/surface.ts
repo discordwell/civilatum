@@ -6,6 +6,7 @@ import { ALPINE, ALPINE_LIVE } from './alp/look'
 import { MAY, NO_COPY, OF } from './alp/families'
 import { HIGH } from './alp/high'
 import { ALPS_OWN, HIS, KIN, KITH } from './alp/kin'
+import { SHAFT } from './alp/shaft'
 import { kraft } from '../things/packing'
 import { STUFF, type Style } from '../types'
 import { NEAR } from './eye'
@@ -287,6 +288,7 @@ ${WOODSTUFF}
 #ifdef HERO
 ${HIS}
 #elif !OF
+${SHAFT}
 ${KITH}
 #elif OF<5
 ${KIN}

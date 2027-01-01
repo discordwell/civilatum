@@ -1,12 +1,10 @@
 import { add, clamp, dice, mul, Sink, stamp, turned, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills, rise } from '../../../land/noise'
-import { soft } from '../../../fx/memory'
 import { say } from '../../../ride/moments'
 import type { Actor, Prop, State } from '../../../types'
 import { ALP } from '../../stuff'
-import { LOW } from './dark'
 import { cord, skin, stone } from './form'
-import { arch, DOOR, FLOOR } from './stone'
+import { arch, DOOR, FLOOR, ROOM } from './stone'
 
 // The cellar door: four old boards that hang on the west side and stand ajar. Whoever comes pushes it open, and it says so.
 
@@ -95,27 +93,10 @@ export const door: Actor<DoorMe> = {
 function midway(): number { return (DOOR.from + DOOR.to) / 2 }
 export const doorOf = (s: State): DoorMe | undefined => s.cast[DOOR_ID] as DoorMe | undefined
 
-/**
- * The blade of light through the gap, and the dust in it. The painter has the light on what it falls on by itself, and some of it in the air (film.ts); this is the rest: long soft streaks that lie side by side from the gap to the floor.
- */
-export const blade: Actor<{ on: true }> = {
-  id: 'yard.blade', at: [midway(), FLOOR, 10], wakes: 90, seen: 90,
-  begin: () => ({ on: true }),
-  step() {},
-  draw(_me, _sink, s) {
-    const z = s.ride.at[2], a = doorOf(s)?.a ?? AJAR
-    // Only for whoever is inside: from the yard it is a hole in the dark.
-    const much = 0.12 + 0.88 * rise(DOOR.in - 2, 0, z)
-    if (z > DOOR.in + 2) return
-    // Where the gap is: from the edge of the leaf to the jamb.
-    const f = frame(a), tip: V3 = add(f.o, f.x, WIDE), k = LOW[0] / LOW[2], at = (p: V3): number => p[0] - (p[2] - DOOR.in) * k, [x0, x1] = [Math.max(DOOR.from, Math.min(at(tip), DOOR.to)), DOOR.to - 0.2 - (DOOR.out - DOOR.in) * k]
-    const wide = Math.max(0, x1 - x0), fall = 0.208, high = DOOR.side - FLOOR
-    if (wide < 0.1) return
-    const n = 13
-    for (let i = 0; i < n; i++) {
-      const u = (i + 0.5) / n, top = FLOOR + 0.5 + (high - 0.6) * u, long = Math.min((top - FLOOR) / fall, DOOR.in + 38), breath = 1 + 0.22 * Math.sin(s.tick / 97 + i * 2.1) + 0.12 * Math.sin(s.tick / 41 + i)
-      const mid: V3 = [(x0 + x1) / 2 - (k * long) / 2, top - (fall * long) / 2, DOOR.in - long / 2]
-      soft({ at: mid, size: Math.max(1.1, wide * 0.5), tint: [1, 0.9, 0.72], thick: 0.035 * much * breath * clamp(1.4 / wide, 0.35, 1), odd: 0, way: [(-k * long) / 2, (-fall * long) / 2, -long / 2] })
-    }
-  },
+/** Where the free edge of its leaf is (x, z), while he is in there or has just come out: the light that hangs in the air has the shape of the gap (draw/alp/shaft.ts). */
+export function gapOf(s: State): V3 | undefined {
+  const [x, y, z] = s.ride.at
+  if (x < ROOM.x0 || x > ROOM.x1 || y > ROOM.crown || z < ROOM.z0 || z > DOOR.out + 14) return
+  const f = frame(doorOf(s)?.a ?? AJAR), tip = add(f.o, f.x, WIDE)
+  return [tip[0], tip[2], 1]
 }
