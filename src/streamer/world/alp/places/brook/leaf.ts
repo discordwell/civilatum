@@ -19,7 +19,7 @@ const moored = (): Boat => ({ tick: 0, i: FROM, v: 0, side: -(middle(1, FROM).wi
 /** Where it lies: just over the water, and how far that goes down there. */
 function lies({ i, side }: Boat): { at: V3; way: number; nose: number } {
   const m = middle(1, i), [wx, wz] = m.way, a = middle(1, i - 1.6), b = middle(1, i + 1.6)
-  return { at: [m.x + wz * side, m.y + 0.14, m.z - wx * side], way: Math.atan2(-wz, wx), nose: Math.atan2(b.y - a.y, 3.2) }
+  return { at: [m.x + wz * side, m.y + 0.42, m.z - wx * side], way: Math.atan2(-wz, wx), nose: Math.atan2(b.y - a.y, 3.2) }
 }
 /** Where it lies and waits. */
 export const leafAt = (): V3 => lies(moored()).at
@@ -65,7 +65,7 @@ export function leaf(site: Site): void {
       if (falls > 0.35 && s.tick % 9 === 0) say(s, 'water', 0, at, 0.8)
       const done = me.i >= TO
       if (on && r.kind === 'wheel') {
-        const k = Math.min(1, u * 2), to: V3 = [at[0], at[1] + 0.1 + me.bump, at[2]]
+        const k = Math.min(1, u * 2), to: V3 = [at[0], at[1] + 0.02 + me.bump, at[2]]
         r.at = mix3(r.at, to, k < 1 ? 0.18 : 1) as V3
         // He balances on it: against the bend, and back when it dips.
         Object.assign(r, { yaw: wrap(r.yaw + wrap(me.yaw - r.yaw) * 0.12), v: 0, side: 0, vy: 0, air: 0, lean: mix(r.lean, clamp(me.slip * 0.07 + Math.sin(s.tick / 19) * 0.07, -0.5, 0.5), 0.1), leanV: 0, danger: 0, trouble: 0, wet: 0, help: 40, up: [Math.sin(me.tilt) * -Math.cos(me.yaw), 1, Math.sin(me.tilt) * Math.sin(me.yaw)] })

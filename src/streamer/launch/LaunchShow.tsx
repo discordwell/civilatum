@@ -100,7 +100,7 @@ export function LaunchShow({ at: now, life = now, asks, waited, onPress, l, name
           {fit && <div className="st-turn" style={{ transform: at > launch.release && at < launch.turned ? `rotateY(${turned(at)}deg)` : undefined }}>
             {at >= launch.upload && at < launch.slam + 0.5 && <div className="st-sheet" style={sheet}>
               {!shop && <Head name={name} step={at < launch.check ? 0 : at < launch.opens ? 1 : 2}/>}
-              {at < launch.check ? <Upload t={at}/> : at < launch.opens + 1 ? <Check t={at} asks={asks} waited={waited} onPress={onPress}/> : shop ? <Shop t={at} l={l} name={name}/> : <Ready t={at} asks={asks} waited={waited} onPress={onPress}/>}
+              {at < launch.check ? <Upload t={at} hung={waited}/> : at < launch.opens + 1 ? <Check t={at} asks={asks} waited={waited} onPress={onPress}/> : shop ? <Shop t={at} l={l} name={name}/> : <Ready t={at} asks={asks} waited={waited} onPress={onPress}/>}
             </div>}
             <div className="st-picture" hidden={!where} style={on}>
               <Pictures t={at} life={life} w={fit.w} h={fit.h} bw={on.width} bh={on.height} still={still} run={run} late={late}/>

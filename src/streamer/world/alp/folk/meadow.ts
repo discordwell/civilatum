@@ -17,7 +17,7 @@ const ROUND = 2
 type P = readonly [x: number, y: number, z: number]
 /** What one sits on: the middle of a flower's head, and how high it stands. */
 interface Perch { at: P; tall: number }
-interface Square { perches: Perch[]; /** Two blades for a ladybird, if she lives here: their feet. */ blades: readonly [P, P] | null; hopper: P | null; seed: number }
+interface Square { perches: Perch[]; /** How many live here: most have none, in high grass it is a few more. */ bees: number; flies: number; /** Two blades for a ladybird, if she lives here: their feet. */ blades: readonly [P, P] | null; hopper: P | null; seed: number }
 /** Flowers that stand still enough for somebody to sit on them. */
 const SEATS: readonly Flower[] = ['daisy', 'clover', 'dandelion', 'aster', 'yarrow', 'buttercup']
 const fract = (v: number): number => v - Math.floor(v)
@@ -30,6 +30,8 @@ function roll(x: number, y: number): readonly [number, number, number, number] {
 }
 const lands = new WeakMap<World, Map<number, Square>>()
 const ground = (w: World, x: number, z: number): number => w.solid.under(x, 400, z)?.y ?? NaN
+/** Nothing built, nothing laid, and no path: turf under the open sky. */
+const onGrass = (w: World, x: number, z: number): boolean => w.solid.under(x, 400, z)?.floor === 'grass'
 function grassAt(w: World, x: number, z: number): number {
   const { side, cell, half } = w.land, i = Math.round((x + half) / cell), j = Math.round((z + half) / cell)
   return i < 0 || j < 0 || i >= side || j >= side ? 0 : (floraOf(w).layers[(j * side + i) * 4]! / 255) * MOST
@@ -46,7 +48,7 @@ function squareAt(w: World, i: number, j: number, makes: boolean): Square | null
     // The first few of each will do: nobody counts them.
     for (let p = 0; p < Math.min(list.length, 40) && perches.length < 28; p += 4) {
       const [x, z, a, b] = [list[p]!, list[p + 1]!, list[p + 2]!, list[p + 3]!], y = ground(w, x, z), r = roll(b * 577 + 3, a * 577 + 3), r1 = roll(a * 811, b * 811), grass = grassAt(w, x, z)
-      if (!Number.isFinite(y) || y < 5) continue
+      if (!Number.isFinite(y) || y < 5 || !onGrass(w, x, z)) continue
       let tall = k.tall[0] + (k.tall[1] - k.tall[0]) * r[3]
       if (grass > 2) tall *= clamp((grass * 0.92) / k.tall[1], 0.75, 1.25)
       const lean = (0.05 + 0.16 * r[2] * r[2]) * k.limp + 0.05 * k.limp, turn = r1[3] * Math.PI * 2
@@ -55,10 +57,13 @@ function squareAt(w: World, i: number, j: number, makes: boolean): Square | null
   }
   const spot = (n: number): P => { const x = (i + 0.15 + 0.7 * dice(seed + n)) * YARD, z = (j + 0.15 + 0.7 * dice(seed + n + 50)) * YARD; return [x, ground(w, x, z), z] }
   const good = (p: P): boolean => Number.isFinite(p[1]) && p[1] > 5 && w.solid.under(p[0], 400, p[2])?.floor === 'grass' && grassAt(w, p[0], p[2]) > 0.45
+  // Over stones, planks and before a door there is nobody: all of it has to be meadow.
+  const green = [[0.5, 0.5], [0.06, 0.06], [0.94, 0.06], [0.06, 0.94], [0.94, 0.94], [0.5, 0.06], [0.5, 0.94], [0.06, 0.5], [0.94, 0.5]].every(([u, v]) => onGrass(w, (i + u!) * YARD, (j + v!) * YARD)), high = grassAt(w, (i + 0.5) * YARD, (j + 0.5) * YARD) > 2 ? 1.8 : 1, many = green && perches.length > 5
+  const bees = many && dice(seed + 3) < 0.13 * high ? 1 : 0, flies = many && dice(seed + 4) < 0.1 * high ? 1 : 0
   let blades: Square['blades'] = null, hopper: P | null = null
-  if (perches.length > 3 && dice(seed + 7) < 0.55) { const a = spot(11), b: P = [a[0] + 2.6 + 2 * dice(seed + 12), 0, a[2] + (dice(seed + 13) - 0.5) * 4], c: P = [b[0], ground(w, b[0], b[2]), b[2]]; if (good(a) && good(c)) blades = [a, c] }
-  if (dice(seed + 8) < 0.4) { const a = spot(21); if (good(a)) hopper = a }
-  const it = { perches, blades, hopper, seed }
+  if (many && dice(seed + 7) < 0.13 * high) { const a = spot(11), b: P = [a[0] + 2.6 + 2 * dice(seed + 12), 0, a[2] + (dice(seed + 13) - 0.5) * 4], c: P = [b[0], ground(w, b[0], b[2]), b[2]]; if (good(a) && good(c)) blades = [a, c] }
+  if (green && dice(seed + 8) < 0.16) { const a = spot(21); if (good(a)) hopper = a }
+  const it = { perches, bees, flies, blades, hopper, seed }
   all.set(key, it)
   return it
 }
@@ -83,7 +88,15 @@ interface LifeMe { tick: number; at: V3; /** It is dark, and whoever flies by da
 const GONE = 60 * 24, FLIES = 74
 
 export function life(): Actor<LifeMe> {
-  let world: World | null = null
+  let world: World | null = null, lens: V3 | null = null
+  /** Nobody comes nearer to the lens than that: whoever is about to gives way before it. How far he has had to go is in `gave`. */
+  const FREE = 5
+  let gave = 0
+  const clear = (o: V3): V3 => {
+    const d = lens ? Math.hypot(o[0] - lens[0], o[1] - lens[1], o[2] - lens[2]) : 99
+    gave = Math.max(0, FREE - d)
+    return gave && lens ? [lens[0] + ((o[0] - lens[0]) / (d || 1)) * FREE, lens[1] + ((o[1] - lens[1]) / (d || 1)) * FREE, lens[2] + ((o[2] - lens[2]) / (d || 1)) * FREE] : o
+  }
   const dusty: Partial<Record<string, RGB>> = { tips: [0.93, 0.92, 0.88], gold: [0.74, 0.7, 0.62], load: [0.95, 0.94, 0.9] }
   const bees = [new Pen(BEE as unknown as Figure), new Pen(BEE as unknown as Figure, dusty)], flies = BUTTERFLIES.map((b) => new Pen(b as unknown as Figure)), birds = new Pen(LADYBIRD as unknown as Figure), blades = new Pen(BLADE as unknown as Figure), hoppers = new Pen(GRASSHOPPER as unknown as Figure)
   const all = [...bees, ...flies, birds, blades, hoppers], herds = all.map((p) => p.herd)
@@ -96,21 +109,27 @@ export function life(): Actor<LifeMe> {
     const w = s - slot * long
     return { from: pick(slot), to: pick(slot + 1), u: clamp(w / wings), sits: w - wings, slot }
   }
+  /** Every sixth time she goes home with what she has, over the meadow and straight as a string, and is back a while later. */
+  const HIVES: V3 = [-168, 66, -14], LOADS = 6
   function bee(me: LifeMe, sq: Square, who: number, now: number): void {
-    const { from, to, u, sits, slot } = trip(sq, who, now, 3.4 + 1.6 * dice(who + sq.seed), 1.25), up = shy(me, to.at, 4.2), pen = bees[(who + sq.seed) % 3 === 0 ? 1 : 0]!
-    const flies = u < 1 || up > 0.03, k = smooth(u), a = now * (flies ? 3 : 1.5) + who * 2 + slot, high = 0.7 + 0.6 * dice(slot + who)
+    const long = 4.6 + 1.6 * dice(who + sq.seed), { from: a, to: b, u: u0, sits, slot } = trip(sq, who, now, long, 1.5), home = (k: number): boolean => (((k + sq.seed) % LOADS) + LOADS) % LOADS === LOADS - 1
+    const off = ((): V3 => { const d: V3 = [HIVES[0] - a.at[0], 0, HIVES[2] - a.at[2]], l = Math.hypot(d[0], d[2]) || 1; return [a.at[0] + (d[0] / l) * 52, a.at[1] + 13, a.at[2] + (d[2] / l) * 52] })()
+    const leaves = home(slot + 1), comes = home(slot), u = leaves || comes ? clamp((u0 * 1.5) / 3.6 + Math.max(0, sits) / 3.6) : u0, from: V3 = comes ? off : a.at, to: V3 = leaves ? off : b.at
+    // At home nobody sees her.
+    if (leaves && u >= 1) return
+    const up = leaves ? 0 : shy(me, to, 4.2), pen = bees[sq.seed % 3 === 0 ? 1 : 0]!, k = smooth(u), flying = u < 1 || up > 0.03, a_ = now * (flying ? 3 : 1.5) + who * 2 + slot, high = 0.7 + 0.6 * dice(slot + who)
     // It is a straight line, for they know the way; and then it goes round on the head with its nose in it.
-    const o = add(between(from.at, to.at, k), [0.16 * Math.cos(a) * (1 - up) + 0.9 * up * Math.cos(now * 5 + who), 4 * k * (1 - k) * high + 1.5 * up + (flies ? 0.12 * Math.sin(now * 17 + who) : 0) - 0.12 * +!flies, 0.16 * Math.sin(a) * (1 - up) + 0.9 * up * Math.sin(now * 5 + who)])
-    const way: V3 = u < 1 ? [to.at[0] - from.at[0] + 0.01, 0.12, to.at[2] - from.at[2]] : [-Math.sin(a), flies ? 0.1 : -0.35 + 0.1 * Math.sin(sits * 21), Math.cos(a)]
+    const o = clear(add(between(from, to, k), [0.16 * Math.cos(a_) * (1 - up) + 0.9 * up * Math.cos(now * 5 + who), 4 * k * (1 - k) * high + 1.5 * up + (flying ? 0.12 * Math.sin(now * 17 + who) : 0) - 0.12 * +!flying, 0.16 * Math.sin(a_) * (1 - up) + 0.9 * up * Math.sin(now * 5 + who)])), flies = flying || gave > 0.05
+    const way: V3 = u < 1 ? [to[0] - from[0] + 0.01, 0.12, to[2] - from[2]] : [-Math.sin(a_), flies ? 0.1 : -0.35 + 0.1 * Math.sin(sits * 21), Math.cos(a_)]
     const f = framed(o, way, [0, 1, 0]), beat = flies ? 0.35 + 0.95 * Math.sin(now * 163 + who) : 0.12 + 0.06 * Math.max(0, Math.sin(sits * 9)) * Math.sin(now * 90)
     pen.put(f, (n) => (n === 'wingR' ? -beat : n === 'wingL' ? beat : n === 'belly' ? { ...f, o: atIn(f, [-0.16, 0.42, 0]), x: unit(add(f.x, f.y, 0.22 * Math.sin(now * (flies ? 4 : 13) + who))) } : 0), who)
   }
   function butterfly(me: LifeMe, sq: Square, who: number, now: number): void {
     const { from, to, u, sits, slot } = trip(sq, who + 40, me.sleeps ? 5 : now, 7 + 4 * dice(who + sq.seed + 3), 3.1), up = shy(me, to.at, 5.5), n = (who + sq.seed) % flies.length, pen = flies[n]!, size = [0.95, 1.15, 1.35][n]!
-    const goes = !me.sleeps && (u < 1 || up > 0.03), k = me.sleeps ? 1 : smooth(u), t = now + who * 3
+    const flown = !me.sleeps && (u < 1 || up > 0.03), k = me.sleeps ? 1 : smooth(u), t = now + who * 3
     // They fly as if somebody changed his mind for them, four times a second.
-    const strays: V3 = [Math.sin(t * 3.1) + 0.6 * Math.sin(t * 7.3), 0.7 * Math.sin(t * 5.3) + 0.5 * Math.abs(Math.sin(t * 11)), Math.cos(t * 2.7) + 0.6 * Math.sin(t * 6.1)], loose = goes ? 4 * k * (1 - k) * (u < 1 ? 1 : 0) + up : 0
-    const o = add(add(between(from.at, to.at, k), strays, 0.62 * loose), [0, 1, 0], 2.3 * 4 * k * (1 - k) * +(u < 1) + 2.4 * up - 0.42 * size), turn = goes ? 0.7 * Math.sin(t * 2.3) : 0
+    const strays: V3 = [Math.sin(t * 3.1) + 0.6 * Math.sin(t * 7.3), 0.7 * Math.sin(t * 5.3) + 0.5 * Math.abs(Math.sin(t * 11)), Math.cos(t * 2.7) + 0.6 * Math.sin(t * 6.1)], loose = flown ? 4 * k * (1 - k) * (u < 1 ? 1 : 0) + up : 0
+    const o = clear(add(add(between(from.at, to.at, k), strays, 0.62 * loose), [0, 1, 0], 2.3 * 4 * k * (1 - k) * +(u < 1) + 2.4 * up - 0.42 * size)), goes = flown || (gave > 0.05 && !me.sleeps), turn = goes ? 0.7 * Math.sin(t * 2.3) : 0
     const line: V3 = u < 1 ? [to.at[0] - from.at[0] + 0.01, 0.25, to.at[2] - from.at[2]] : [Math.cos(slot * 2.4), 0.18, Math.sin(slot * 2.4)], c = Math.cos(turn), z = Math.sin(turn)
     const f = sizedBy(framed(o, [line[0] * c - line[2] * z, line[1], line[0] * z + line[2] * c], [0, 1, 0]), size)
     // In the sun it opens and shuts, slowly, and now and then it stays open for a while.
@@ -124,14 +143,16 @@ export function life(): Actor<LifeMe> {
     const now = me.sleeps ? 3 - sq.seed * 3.7 : day, s = now + sq.seed * 3.7, slot = Math.floor(s / TURN), t = s - slot * TURN, on = (k: number): 0 | 1 => (dice(k * 7 + sq.seed) < 0.5 ? 0 : 1), a = on(slot), b = on(slot + 1), feet = sq.blades!, does = a !== b
     const up = t < 5.6 ? smooth(t / 5.6) * 0.985 : t < 7.6 ? 0.985 : 0, sway = 0.07 * Math.sin(now * 1.3 + sq.seed), off = t - 7.6, whips = off > 0 && off < 2.5 ? 0.6 * Math.exp(-off * 1.9) * Math.cos(off * 13) : 0
     const curves = [0, 1].map((k) => (k === a && up ? 0.22 + 1.25 * up * up + sway * (1 + up) + (t > 5.6 ? 0.05 * Math.sin(now * 9) : 0) : 0.22 + sway + (k === a ? 0.35 * whips : 0)))
+    // Right before the lens there is neither her blade nor she.
+    const near_ = lens ? Math.max(0.001, smooth((Math.hypot(feet[a]![0] - lens[0], feet[a]![2] - lens[2]) - 2.6) / 1.6)) : 1
     const lines = feet.map((foot, k) => {
       const yaw = dice(sq.seed + k + 90) * TAU, side: V3 = [Math.cos(yaw), 0, Math.sin(yaw)], out: Frame[] = []
       let o: V3 = [foot[0], foot[1] - 0.05, foot[2]]
       for (let i = 0; i < PIECES; i++) { const w = curves[k]! * (0.12 + 0.88 * (i / (PIECES - 1)) ** 1.3), y = unit(add(mul([0, 1, 0], Math.cos(w)), side, Math.sin(w))), x = unit(add(mul(side, Math.cos(w)), [0, -1, 0], Math.sin(w))); out.push({ o, x, y, z: cross(x, y) }); o = add(o, y, BLADE_LONG / PIECES) }
-      blades.put(out[0]!, (n) => out[+n.slice(1)]!, k)
+      blades.put(out[0]!, (n) => sizedBy(out[+n.slice(1)]!, [near_, 1, near_]), k)
       return { out, tip: o }
     })
-    const line = lines[a]!, flat = (k: number): V3 => [feet[k]![0], feet[k]![1], feet[k]![2]], size = 0.8
+    const line = lines[a]!, flat = (k: number): V3 => [feet[k]![0], feet[k]![1], feet[k]![2]], size = 0.8 * near_
     let f: Frame, open = 0, wings = 0, shut = 0
     if (t < 7.6) {
       // On its upper side, her head to the tip; and there, round once, for there is no more of it.
@@ -173,9 +194,9 @@ export function life(): Actor<LifeMe> {
     const [r, l] = [leg(1), leg(-1)]
     hoppers.put(f, (n) => (n === 'thighR' ? r[0] : n === 'shinR' ? r[1] : n === 'thighL' ? l[0] : n === 'shinL' ? l[1] : n === 'head' ? { ...f, o: atIn(f, [0.4, 0.5, 0]), x: unit(add(f.x, f.y, chews)) } : 0), sq.seed)
   }
-  const round = (me: LifeMe, w: World, each: (sq: Square, key: number, near: boolean) => void): void => {
+  const round = (me: LifeMe, w: World, each: (sq: Square, key: number) => void): void => {
     const [i, j] = [Math.floor(me.at[0] / YARD), Math.floor(me.at[2] / YARD)]
-    for (let b = j - ROUND; b <= j + ROUND; b++) for (let a = i - ROUND; a <= i + ROUND; a++) { const sq = squareAt(w, a, b, false); if (sq) each(sq, (a + 512) * 1024 + b + 512, Math.max(Math.abs(a - i), Math.abs(b - j)) < 2) }
+    for (let b = j - ROUND; b <= j + ROUND; b++) for (let a = i - ROUND; a <= i + ROUND; a++) { const sq = squareAt(w, a, b, false); if (sq) each(sq, (a + 512) * 1024 + b + 512) }
   }
   /** The next square that is not there yet, the nearest first. All of them at once where he has only just come. */
   const makes = (me: LifeMe, w: World, all_: boolean): void => {
@@ -200,18 +221,18 @@ export function life(): Actor<LifeMe> {
         say(s, 'grasshopper', 1, h as V3, 1, 'grasshopper')
       })
     },
-    draw() {},
+    draw(_me, _sink, _s, shot) { lens = shot.at },
     herds(me) {
       const w = world
       for (const p of all) p.n = 0
       if (w) {
         const now = me.tick / 60
-        round(me, w, (sq, key, near) => {
+        round(me, w, (sq, key) => {
           const n = sq.perches.length
-          if (n > 2) {
+          if (n) {
             // The bees are at home then; the butterflies hang shut on the flower where the evening has found them.
-            if (!me.sleeps) for (let k = 0; k < (near ? Math.min(4, Math.ceil(n / 7)) : 1); k++) bee(me, sq, k, now)
-            for (let k = 0; k < Math.min(near ? 2 : 1, Math.floor((n + 4 * dice(sq.seed + 31)) / 11)); k++) butterfly(me, sq, k, now)
+            if (!me.sleeps) for (let k = 0; k < sq.bees; k++) bee(me, sq, k, now)
+            for (let k = 0; k < sq.flies; k++) butterfly(me, sq, k, now)
           }
           if (sq.blades) ladybird(me, sq, now)
           if (sq.hopper) hopper(me, sq, key, now)

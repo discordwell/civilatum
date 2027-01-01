@@ -127,6 +127,11 @@ void main(){
   // And in each of them the sun, twice: where it goes in, small and hard, and where it comes out.
   float hit=pow(max(dot(reflect(way,n),to),0.),220.), out_=pow(max(dot(in_,to),0.),7.);
   lit+=glow*(9.*hit+(1.1+3.2*into*into)*out_);
+  // Whichever way one looks: towards the sun a small hard light on it, and opposite, inside, a warm one.
+  vec2 s_=vec2(dot(to,right),dot(to,up));
+  s_/=max(length(s_),.05);
+  vec2 a_=U-s_*.48, b_=U+s_*.5;
+  lit+=glow*(1.5*exp(-dot(a_,a_)*26.)+.55*exp(-dot(b_,b_)*7.)*(1.-.5*e));
   // Far off it is one spark, now this one, now that one.
   float spark=pow(max(into,0.),3.)*(.5+.5*sin(own_*90.+time*(.5+own_)))*2.6+.35;
   lit=mix(lit,glow*spark+shade*.15,1.-smoothstep(.5,1.,small_));

@@ -142,7 +142,7 @@ const BEATS: readonly (readonly [from: number, beat: LaunchBeat | null, wall?: n
   [launch.slam, 'stands', launch.slam + 0.55], [launch.cut, 'dark'],
 ]
 function out(l: Launch, now: number): Stage {
-  const { t } = showAt(l, now), [from, beat, wall] = since(BEATS, t) ?? BEATS[0]!
+  const { t, hangs } = showAt(l, now), [from, beat, wall] = hangs ? [launch.stuck, 'hangs' as const] : since(BEATS, t) ?? BEATS[0]!
   if (!beat) return { key: `launch:${from}`, lines: [], first: [], vars: {}, loud: null, written: true }
   return { key: `launch:${beat}`, ...LAUNCH_CHAT[beat], vars: { n: l.wishlists, now: rounded(wishlistsAt(l, t)) }, loud: wall === undefined ? null : now + wall - t }
 }

@@ -24,8 +24,8 @@ export interface Bell {
   yaw?: number
   /** It hangs on somebody who moves: where it is now, and which way he looks. Then it hangs from his strap and has no yoke. */
   on?(s: State): { at: V3; yaw: number } | null
-  /** One rings it from somewhere else: the strap on an ox's neck, when the bell is under his throat. By folk/greg.ts */
-  by?(s: State): V3
+  /** One rings it from somewhere else: the strap on an ox's neck, when the bell is under his throat. By folk/greg.ts. Null: from right under it, just now. */
+  by?(s: State): V3 | null
 }
 /** `rang`: the tick at which it rang last, 0 never; whether he is beside it still: it rings once for each time he comes; how it swings, in radians, and how fast; the same of its clapper; and since when it has its ribbon. */
 export interface BellMe { rang: number; near: boolean; swing: number; v: number; clap: number; clapV: number; tied: number }
@@ -198,10 +198,9 @@ function hangs(b: Bell, me: BellMe, sink: Sink, s: State, shot: Shot): void {
   }
 }
 
-/** `rest`: only if nobody has hung it yet (standins/posts.ts); says whether it hangs now. */
-export function bell(site: Site, b: Bell, rest = false): boolean {
+export function bell(site: Site, b: Bell): void {
   const size = sizeOf(b), stiff = (70 * 2.2) / size, actor: BellActor = {
-    id: BELLS + b.id, at: b.at, bell: b, wakes: 1e4, seen: 480,
+    id: BELLS + b.id, at: b.at, bell: b, wakes: 1e4, seen: 480, stays: true,
     begin: () => ({ rang: 0, near: false, swing: 0, v: 0, clap: 0, clapV: 0, tied: 0 }),
     step(me, s) {
       const o = middleOf(s, b), r = s.ride, him = s.fall?.him.at ?? add(r.at, [0, 2, 0]), from = b.by?.(s), up = o[1] - him[1]
@@ -232,11 +231,5 @@ export function bell(site: Site, b: Bell, rest = false): boolean {
       return rang(s, b.id) || o[1] - y > 5.5 || o[1] < y - 1 ? null : [o[0], y, o[2]]
     },
   }
-  try {
-    site.actor(actor)
-    return true
-  } catch (e) {
-    if (rest) return false
-    throw e
-  }
+  site.actor(actor)
 }

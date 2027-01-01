@@ -99,7 +99,7 @@ export function fan(s: Sink, l: Fan): void {
 export interface Salad { seed: number; red?: number; size?: number; open?: number }
 /** A head of lettuce like a ruffled skirt, four and a half metres across. `near`: 0 all of it, 1 from across the path, 2 far away. */
 export function lettuce(s: Sink, near: 0 | 1 | 2, { seed, red = 0, open = 1 }: Salad): void {
-  const N = [21, 14, 8][near]!, rows = ([[0, 0.32, 0.58, 0.78, 0.91, 1], [0, 0.45, 0.8, 1], [0, 0.6, 1]] as const)[near]!, fine = [46, 18, 6][near]!
+  const N = [21, 16, 8][near]!, rows = ([[0, 0.32, 0.58, 0.78, 0.91, 1], [0, 0.45, 0.8, 1], [0, 0.6, 1]] as const)[near]!, fine = [78, 28, 6][near]!
   const heart: RGB = [0.66, 0.75, 0.33], leafy: RGB = [0.35, 0.54, 0.13], pale: RGB = [0.78, 0.83, 0.56], wine: RGB = [0.34, 0.1, 0.09]
   for (let k = 0; k < N; k++) {
     // The outermost first: they lie, and the innermost close over the heart.
@@ -107,7 +107,7 @@ export function lettuce(s: Sink, near: 0 | 1 | 2, { seed, red = 0, open = 1 }: S
     fan(s, {
       kind: 'lettuce', at: [Math.cos(turn) * 0.2 * (1 - a), 0.1 + 0.3 * a, Math.sin(turn) * 0.2 * (1 - a)], turn,
       long: mix(2.7, 1.75, a) * (0.92 + 0.18 * own), broad: mix(0.98, 0.86, a) * (near ? 1.12 : 1), up: mix(14, 78, a ** 0.75) * open + 4, over: mix(4, 118, a ** 1.1) + 22 * (dice(i + 0.2) - 0.5), bow: 1.2,
-      cup: mix(0.22, 0.75, a), hollow: 0.12, frill: mix(0.33, 0.2, a), many: near === 2 ? 2 : near ? 3.6 : mix(6.2, 4.6, a), roll: 0.24 * (dice(i + 0.9) - 0.5), aside: 0.3 * (dice(i + 0.4) - 0.5),
+      cup: mix(0.22, 0.75, a), hollow: 0.12, frill: mix(0.33, 0.2, a), many: near === 2 ? 2 : near ? 4.2 : mix(6.2, 4.6, a), roll: 0.24 * (dice(i + 0.9) - 0.5), aside: 0.3 * (dice(i + 0.4) - 0.5),
       across: Math.round(fine * mix(1, 0.7, a)), rows, seed: i, sway: 0.05,
       c: (u, v) => {
         const stem = 1 - rise(0.05, 0.5, v)

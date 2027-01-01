@@ -1,6 +1,6 @@
 import { add, clamp, dice, mix3, mul, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
-import { hills, rise } from '../../../land/noise'
-import type { Site } from '../../../types'
+import { hash, hills, rise } from '../../../land/noise'
+import { STUFF, type Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { skin, slab } from './form'
 import { paving, type Point } from './lay'
@@ -11,6 +11,8 @@ export const FLOOR = 22.4
 /** The way out: from where to where, how high at its sides and in its middle, and how deep the wall is. */
 export const DOOR = { from: 9, to: 19, side: 36.6, top: 39.6, in: 41, out: 48.3 } as const
 export const ROOM = { x0: -18, x1: 38, z0: -40, z1: 41, spring: 30.4, crown: 41.4 } as const
+/** Dull and white, and nothing else: whatever the alp has for walls and clay goes green in the shade. */
+const LIMEWASH = STUFF.matt
 const LIME: RGB = [0.7, 0.68, 0.63], BARE: RGB = [0.42, 0.4, 0.37], DAMP: RGB = [0.27, 0.29, 0.2], GREY: RGB = [0.52, 0.485, 0.42]
 
 const midX = (DOOR.from + DOOR.to) / 2, halfX = (DOOR.to - DOOR.from) / 2
@@ -22,6 +24,13 @@ const washed = (x: number, y: number, z: number, damp: number): RGB => {
   const bare = clamp(rise(0.28, 0.62, patch + foot * 0.55))
   const c = mix3(LIME, mix3(BARE, GREY, dice(Math.floor(x * 0.4) + Math.floor(y * 0.6) * 7)), bare)
   return mul(mix3(c, DAMP, clamp(damp * rise(3.4, 0, y - 22) * (0.8 + 0.6 * patch))), 1 + 0.07 * hills(x * 1.3, y * 1.3 + z, 63))
+}
+/** Field stones under many coats of lime: how far one stands out, in metres, at so many metres along the wall and up it, and how light it is there. Between two of them the lime lies deeper, and is darker. */
+const COURSE = 2.4
+function limed(along: number, up: number, n: number): { out: number; light: number } {
+  const t = up / COURSE + 0.3 * hills(along / 9, n, 3), row = Math.floor(t), long = 2.9 + 1.9 * hash(row, n, 5), s = along / long + hash(row, n, 7) + 0.12 * hills(up / 2, along / 5, n), i = Math.floor(s), u = s - i, v = t - row
+  const k = rise(0, 0.62, Math.min(Math.min(u, 1 - u) * long, Math.min(v, 1 - v) * COURSE)), own = hash(i, row, n)
+  return { out: 0.3 * k + 0.2 * (own - 0.5) * k + 0.05 * hills(along * 1.3, up * 1.3, n), light: 0.66 + 0.34 * k + 0.09 * (own - 0.5) }
 }
 /** How far a stone of the wall stands out. */
 const bulge = (x: number, y: number): number => 0.26 * hills(x * 0.32, y * 0.46, 71) + 0.13 * hills(x * 0.9, y * 1.1, 72)
@@ -74,10 +83,11 @@ export function* walls(site: Site): Generator<void, void, void> {
   yield
   // The way through it: its sides and what is over one's head, white, rubbed grey at the height of a hip and a milk can.
   site.draw((s) => {
-    const deep = (u: number): number => DOOR.out + 0.3 + (DOOR.in - DOOR.out - 0.6) * u, pale = (_u: number, _v: number, p: V3): RGB => mul(washed(p[0] + 40, p[1] + 4, p[2], 0), 1 - 0.22 * Math.exp(-(((p[1] - 27) / 2.6) ** 2)))
-    skin(s, 5, 9, (u, v) => { const y = 21.5 + (DOOR.side - 21.5) * v; return [DOOR.from + 0.12 * hills(u * 3, y * 0.6, 81) - 0.05, y, deep(u)] }, { c: pale, stuff: ALP.wall })
-    skin(s, 5, 9, (u, v) => { const y = 21.5 + (DOOR.side - 21.5) * v; return [DOOR.to - 0.12 * hills(u * 3, y * 0.6, 82) + 0.05, y, deep(u)] }, { c: pale, stuff: ALP.wall, flip: true })
-    skin(s, 5, 12, (u, v) => { const a = Math.PI * v; return [midX - Math.cos(a) * halfX, DOOR.side + Math.sin(a) * (DOOR.top - DOOR.side), deep(u)] }, { c: pale, stuff: ALP.wall })
+    const deep = (u: number): number => DOOR.out + 0.3 + (DOOR.in - DOOR.out - 0.6) * u, rubbed = (y: number): number => 1 - 0.2 * Math.exp(-(((y - 27) / 2.6) ** 2))
+    const side = (x: number, k: 1 | -1): void => skin(s, 14, 30, (u, v) => { const y = 21.5 + (DOOR.side - 21.5) * v, z = deep(u); return [x + k * (limed(z, y, 11 + k).out - 0.3), y, z] }, { c: (_u, _v, p) => mul(LIME, limed(p[2], p[1], 11 + k).light * rubbed(p[1]) * 0.94), stuff: LIMEWASH, flip: k < 0 })
+    side(DOOR.from, 1)
+    side(DOOR.to, -1)
+    skin(s, 10, 22, (u, v) => { const a = Math.PI * v; return [midX - Math.cos(a) * halfX, DOOR.side + Math.sin(a) * (DOOR.top - DOOR.side), deep(u)] }, { c: (_u, _v, p) => mul(LIME, limed(p[2], p[0] * 1.4, 15).light * 0.94), stuff: LIMEWASH })
   }, { floor: 'stone', seen: 300 })
   // Its sill, hollow from two hundred years of boots.
   site.draw((s) => {
@@ -87,9 +97,10 @@ export function* walls(site: Site): Generator<void, void, void> {
 }
 
 /** The cellar's own stone: what is under one's wheel, the vault and its four arches. */
+// It is limed over and over again: one still sees the stones under it, but no moss gets hold there.
 export function* cellar(site: Site): Generator<void, void, void> {
   const { x0, x1, z0, z1, spring, crown } = ROOM, mid = (x0 + x1) / 2, half = (x1 - x0) / 2
-  const inner = (_u: number, _v: number, p: V3): RGB => mul(mix3(washed(p[0] + 90, p[1] * 0.8 + 6, p[2], 0), [0.36, 0.34, 0.31], 0.6 * rise(31, 41, p[1])), 0.72)
+  const inner = (_u: number, _v: number, p: V3): RGB => mul(mix3(washed(p[0] + 90, p[1] * 0.8 + 6, p[2], 0), [0.36, 0.34, 0.31], 0.5 * rise(31, 41, p[1])), 0.84)
   const stones = paving([x0 - 1, z0 - 1, x1 + 1, z1 + 1.2], 6.4, 0.16, 11)
   for (let i = 0; i < stones.length; i += 24) {
     site.draw((s) => stones.slice(i, i + 24).forEach(({ at, round }, k) => slab(s, round, [at[0], FLOOR - 0.12, at[1]], 0.1, [0.004 * (dice(i + k) - 0.5), 0.004 * (dice(i + k + 9) - 0.5)], mul(GREY, 0.86 + 0.26 * dice(i + k + 3)), ALP.flag, i + k)), { floor: 'stone', seen: 120, flat: true })
@@ -105,22 +116,26 @@ export function* cellar(site: Site): Generator<void, void, void> {
     const a = Math.PI * (1 - (u - wall) / (1 - 2 * wall))
     return [mid + Math.cos(a) * (half - r), spring + Math.sin(a) * (crown - spring - r), z]
   }
-  const rough = (p: V3): V3 => { const k = 0.34 * hills(p[2] * 0.24, (p[0] + p[1]) * 0.3, 85) + 0.12 * hills(p[2] * 0.8, (p[0] - p[1]) * 0.8, 86); return [p[0] - Math.sign(p[0] - mid) * k * 0.6, p[1] - (p[1] > spring ? k : 0), p[2]] }
-  for (let i = 0; i < 4; i++) {
-    const [a, b] = [z0 + ((z1 - z0) * i) / 4, z0 + ((z1 - z0) * (i + 1)) / 4]
-    site.draw((s) => skin(s, 34, 7, (u, v) => rough(vault(a + (b - a) * v, 0)(u)), { c: inner, stuff: ALP.wall, flip: true }), { floor: 'stone', seen: 130 })
+  const ROUND = 82, under = (u: number, z: number): { out: number; light: number } => limed(z, u * ROUND, 3)
+  const lies = (u: number, z: number): V3 => {
+    const p = vault(z, 0)(u), k = under(u, z).out, [nx, ny] = p[1] <= spring ? [Math.sign(mid - p[0]), 0] : [(mid - p[0]) / half, (spring - p[1]) / (crown - spring)], l = Math.hypot(nx, ny) || 1
+    return [p[0] + (nx / l) * k, p[1] + (ny / l) * k, z]
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = z0 + ((z1 - z0) * i) / 8, deep = (z1 - z0) / 8
+    site.draw((s) => skin(s, 126, 15, (u, v) => lies(u, a + deep * v), { c: (u, v, p) => mul(inner(u, v, p), under(u, a + deep * v).light), stuff: LIMEWASH, flip: true }), { floor: 'stone', seen: 95 })
     yield
   }
   // Its arches: they carry the house.
   for (const z of [-31, -13.5, 4, 21.5]) site.draw((s) => {
-    for (const [dz, k] of [[-1, 1], [1, -1]] as const) skin(s, 34, 1, (u, v) => { const p = vault(z + dz, v * 1.1)(u); return p }, { c: (_u, _v, p) => mul(inner(0, 0, p), 0.9), stuff: ALP.wall, flip: k < 0 })
-    skin(s, 34, 2, (u, v) => vault(z - 1 + v * 2, 1.1)(u), { c: (_u, _v, p) => mul(inner(0, 0, p), 1.05), stuff: ALP.wall, flip: true })
+    for (const [dz, k] of [[-1, 1], [1, -1]] as const) skin(s, 34, 1, (u, v) => { const p = vault(z + dz, v * 1.1)(u); return p }, { c: (_u, _v, p) => mul(GREY, 0.8 + 0.12 * hills(p[1] * 0.8, p[2] + p[0], 87)), stuff: LIMEWASH, flip: k < 0 })
+    skin(s, 34, 2, (u, v) => vault(z - 1 + v * 2, 1.1)(u), { c: (_u, _v, p) => mul(GREY, 0.86 + 0.2 * hills(p[1] * 0.45, p[0] * 0.45, 88)), stuff: LIMEWASH, flip: true })
   }, { floor: 'stone', seen: 130 })
   // Its two ends: the wall with the door from inside, and the one at the back.
   site.draw((s) => {
     const top = (x: number): number => spring + (crown - spring) * Math.sqrt(Math.max(0, 1 - ((x - mid) / half) ** 2)) + 0.6
     const end = (a: number, b: number, low: (x: number) => number, z: number, flip: boolean, nu: number): void =>
-      skin(s, nu, 9, (u, v) => { const x = a + (b - a) * u, y = low(x) + Math.max(0.05, top(x) - low(x)) * v; return [x, y, z + (flip ? -1 : 1) * 0.6 * bulge(x + 60, y)] }, { c: inner, stuff: ALP.wall, flip })
+      skin(s, nu * 3, 28, (u, v) => { const x = a + (b - a) * u, y = low(x) + Math.max(0.05, top(x) - low(x)) * v; return [x, y, z + (flip ? -1 : 1) * limed(x, y, 9).out] }, { c: (u, v, p) => mul(inner(u, v, p), limed(p[0], p[1], 9).light), stuff: LIMEWASH, flip })
     end(x0 - 0.5, DOOR.from, () => FLOOR - 0.6, z1, true, 14)
     end(DOOR.to, x1 + 0.5, () => FLOOR - 0.6, z1, true, 10)
     end(DOOR.from, DOOR.to, arch, z1, true, 12)

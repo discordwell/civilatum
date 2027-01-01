@@ -2,7 +2,7 @@
 // music, and the room in its light. It runs on the stream's clock, so a pause holds all of it still, and a stream a reload brought back goes on from its second.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { LaunchShow, launch, showAt } from '../../../launch'
+import { LaunchShow, launch, showAt, showReady } from '../../../launch'
 import { mayLeave, sawIt } from '../../../launch/seen'
 import { launchScore } from '../../../launch/sound'
 import { WAITS, rolled, since } from '../../../launch/timing'
@@ -36,8 +36,13 @@ function useScore(at: number): void {
 
 export function Launch({ s, out }: { s: GameState; out: Out }) {
   const life = useSince(s, out.at), { t, asks, waited } = showAt(out, out.at + life), at = Math.min(launch.end, t)
-  const { name } = useChannel()
+  const { name } = useChannel(), loads = out.loads === null
   useScore(at)
+  useEffect(() => {
+    if (!loads) return
+    const id = setInterval(() => void (showReady() && act({ type: 'build/loaded' })), 120)
+    return () => clearInterval(id)
+  }, [loads])
   const over = at >= launch.slam
   useEffect(() => {
     if (over) sawIt()

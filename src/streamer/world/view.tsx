@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Sink } from '../deadwatch/ending/mesh'
 import { useThrows } from './breaks'
-import { painter as paint } from './draw'
+import { painter as paint, steps } from './draw'
 import { besides } from './land/beside'
 import { lens } from './land/lens'
 import { Moving } from './land/kept'
@@ -65,12 +65,10 @@ function taken(world: World): Easel | null {
 const lenders = new Map<World['land'], () => Loan>()
 export interface Loan extends Easel {
   /** What is still to be done before its first picture, bit by bit; null if nothing. */
-  warming: Generator<void> | null
+  warming: Generator<unknown, void> | null
   /** Once, when one is done with it. */
   back(): void
 }
-/** Is there one on the page that would lend it? */
-export const lends = (world: World): boolean => lenders.has(world.land)
 /** A canvas with this map on it, for whoever draws something else of it for a while (film/): the view that has it stands still until it is back. */
 export function borrow(world: World): Loan {
   const lent = lenders.get(world.land)?.()
@@ -146,8 +144,8 @@ export function WorldView({ world, next, grown, waits, frame, eye, look = {}, mo
     let painter = was?.painter ?? paint(canvas)
     if (painter.none) setCannot(true)
     // Strokes and maps are made bit by bit before the first picture.
-    let warming: Generator<void> | null = was ? null : painter.warm(now.current.world, typeof now.current.look === 'function' ? undefined : now.current.look.style)
-    let growing: { w: World; work: Generator<void> } | null = null
+    let warming: Generator<unknown, void> | null = was ? null : painter.warm(now.current.world, typeof now.current.look === 'function' ? undefined : now.current.look.style)
+    let growing: { w: World; work: Generator<unknown, void, void> } | null = null
     let id = 0
     let [asked, last] = [false, 0]
     /** Everything waited in the last picture too, and so many frames ago that was drawn. */
@@ -224,7 +222,7 @@ export function WorldView({ world, next, grown, waits, frame, eye, look = {}, mo
         return
       }
       const until = performance.now() + (now.current.hurry ? 70 : 10)
-      while (warming && performance.now() < until) if (warming.next().done) warming = null
+      if (warming && steps(warming, until)) warming = null
       if (warming) {
         id = requestAnimationFrame(loop)
         return

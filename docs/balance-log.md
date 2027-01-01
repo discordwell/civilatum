@@ -11,15 +11,6 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
-## 2026-12-31: he puts it on Steam, and the stream goes on for 52 seconds instead of 15
-
-- **What** (`launch/timing.ts`, `sim/systems/build/index.ts`): the show after Publish 15 -> 52 s, and up to 8 more for whoever presses neither of its buttons. The 90 % more viewers (`launchViewers`) come while the
-  reviews roll in (12.5 s from second 31) and not in the first 9.45 s; the light that wants THRILLED comes at the end of it (second 43.5) and not at once. New: in the end 20 wishlists for each viewer, a million at the least, rounded up
-  to 1, 2 or 5 and noughts, and one review for 20 of them (`comesOf`).
-- **Why**: the owner: "there's a cutscene where it shows you uploading it to steam and the reviews and wishlists start rolling in for 'overwhelmingly positive'". The lead: numbers that grow with the channel, over a million at the least.
-- **Expect**: the score is taken at the second P and does not move. The channel earns for 37 seconds more, a few thousand dollars, with which the days after it begin.
-- **What happened**:
-
 ## 2026-12-31: the stream goes on after Publish
 
 - **What** (new; `src/streamer/sim/systems/shop/tuning.ts` `SHOP`, `audience/tuning.ts`, `inbox/tuning.ts`): the finished game is worth 6 to chat with his hands on it
@@ -29,6 +20,13 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Why**: (user, 2026-12-31) "a version of the mouse game that is super polished and people like watching [...] you can continue playing".
 - **Expect**: whoever plays it and talks a little holds chat over 95 all day, every day bigger than the last, millions a day; nobody has to do anything, and a channel left alone shrinks and
   does not die. Money has nothing left to limit.
+## 2026-12-31: he puts it on Steam, and the stream goes on for 52 seconds instead of 15
+
+- **What** (`launch/timing.ts`, `sim/systems/build/index.ts`): the show after Publish 15 -> 52 s, and up to 8 more for whoever presses neither of its buttons. The 90 % more viewers (`launchViewers`) come while the
+  reviews roll in (12.5 s from second 31) and not in the first 9.45 s; the light that wants THRILLED comes at the end of it (second 43.5) and not at once. New: in the end 20 wishlists for each viewer, a million at the least, rounded up
+  to 1, 2 or 5 and noughts, and one review for 20 of them (`comesOf`).
+- **Why**: the owner: "there's a cutscene where it shows you uploading it to steam and the reviews and wishlists start rolling in for 'overwhelmingly positive'". The lead: numbers that grow with the channel, over a million at the least.
+- **Expect**: the score is taken at the second P and does not move. The channel earns for 37 seconds more, a few thousand dollars, with which the days after it begin.
 - **What happened**:
 
 ## 2026-12-31: Big Cheese, somebody wants something of him in the first twenty seconds

@@ -82,7 +82,8 @@ void main(){
   else o*=grows;
   if(whose.x>1.5) o*=size*mix(.75,1.3,k.w);
   vec3 P=vec3(at.x,y-.02,at.y)+stem+A*o.x+T*o.y+B*o.z, N=band?eye-P:A*norm.x+T*norm.y+B*norm.z;
-  if(whose.x<1.5) P=cleared(P,y);
+  // What hangs over the line to him goes down with the piece of the stalk it sits on, and keeps its shape: point by point a flower was torn like wet cloth.
+  if(whose.x<1.5){ vec3 on_=vec3(at.x,y-.02,at.y)+stem; P+=cleared(on_,y)-on_; }
 #ifdef DARK
   P_m=N_t=C_a=Q_s=vec4(0.); lies_=vec2(0.); own_=0.;
   gl_Position=vp*vec4(P,1.);

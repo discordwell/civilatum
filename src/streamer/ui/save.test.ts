@@ -5,7 +5,7 @@ import type { WorldTest } from '../builds/types'
 import { createWorldTest, stepWorldTest, type Loaded } from '../builds/worldGame'
 import { cones } from '../builds/worldGame.testkit'
 import { PROFILES, botActions, makeBot } from '../sim/bot'
-import { WAITS, launch, showAt } from '../launch/timing'
+import { HANGS, WAITS, launch, showAt } from '../launch/timing'
 import { dispatch, drainOutbox, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
 import { playtestInput } from '../sim/systems/build'
@@ -193,6 +193,19 @@ it('a run saved while the show waits for its button waits on, and has lost nothi
   while (back.clock.phase === 'live' && back.clock.sec - from < 90) step(back)
   expect(back.clock.phase).toBe('won')
   expect(back.clock.sec - from).toBeCloseTo(launch.end + waited + WAITS, 0)
+}, 60_000)
+
+// Whoever pressed before the last pictures of the show were there looks at a bar that hangs until they are, and misses nothing of it (2027-01-01).
+it('the upload hangs until the show is there, goes on by itself after a while, and ends that much later', () => {
+  for (const [after, hung] of [[9, 9 - launch.stuck - 0.55], [2, 0], [null, HANGS]] as const) {
+    const s = fixtureState('ready'), from = s.clock.sec
+    dispatch(s, { type: 'build/publish', loads: true })
+    while (after !== null && s.clock.sec - from < after) step(s)
+    if (after !== null) dispatch(s, { type: 'build/loaded' })
+    while (s.clock.phase === 'live' && s.clock.sec - from < 120) step(s)
+    expect(s.clock.phase).toBe('won')
+    expect(s.clock.sec - from).toBeCloseTo(launch.end + 2 * WAITS + hung, 0)
+  }
 }, 60_000)
 
 // Published before the game went to the shop (to 2026-12-31): the card, and the days that follow, want to know what the shop says.

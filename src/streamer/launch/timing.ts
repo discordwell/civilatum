@@ -30,26 +30,37 @@ export function since<T extends readonly [from: number, ...unknown[]]>(all: read
 
 /** So long each of the two buttons waits for him. Then it goes by itself. */
 export const WAITS = 4
-type Shown = Pick<Launch, 'at' | 'take' | 'release'>
+/** And so long the bar hangs at 97 at the most, for whoever pressed before the last pictures of the show were there. A card that has never seen them compiles for ten seconds, and everything stands still for it: here it
+ * stands still anyway, and everybody knows why (2027-01-01). */
+export const HANGS = 16
+type Shown = Pick<Launch, 'at' | 'take' | 'release' | 'loads'>
 export type Button = 'take' | 'release'
-const BUTTONS: readonly (readonly [Button, from: number, waits: number])[] = [['take', launch.asks, launch.take], ['release', launch.asksAgain, launch.release]]
+const HOLDS: readonly (readonly ['loads' | Button, from: number, waits: number, most: number])[] = [
+  ['loads', launch.stuck, launch.stuck + 0.55, HANGS], ['take', launch.asks, launch.take, WAITS], ['release', launch.asksAgain, launch.release, WAITS],
+]
 
-/** Which second of the show it is at second `sec` of the stream's clock; which button can be pressed in it, and for how long the show has stood still for that one. What only lives in the pictures
+/** Which second of the show it is at second `sec` of the stream's clock; which button can be pressed in it, whether its bar hangs, and for how long the show has stood still for either. What only lives in the pictures
  * goes by the stream's own seconds and does not wait. */
-export function showAt(l: Shown, sec: number): { t: number; asks: Button | null; waited: number } {
+export function showAt(l: Shown, sec: number): { t: number; asks: Button | null; waited: number; hangs: boolean } {
   let t = sec - l.at
-  for (const [b, from, waits] of BUTTONS) {
-    const asks = l[b] === null && t >= from ? b : null
-    if (t <= waits) return { t, asks, waited: 0 }
-    const held = l[b] ?? WAITS
-    if (t <= waits + held) return { t: waits, asks, waited: t - waits }
+  for (const [what, from, waits, most] of HOLDS) {
+    if (what === 'loads' && l.loads === undefined) continue
+    const asks = what !== 'loads' && l[what] === null && t >= from ? what : null
+    if (t <= waits) return { t, asks, waited: 0, hangs: false }
+    const held = l[what] ?? most
+    if (t <= waits + held) return { t: waits, asks, waited: t - waits, hangs: what === 'loads' }
     t -= held
   }
-  return { t, asks: null, waited: 0 }
+  return { t, asks: null, waited: 0, hangs: false }
+}
+/** They are there: for how many seconds the bar will have hung then. */
+export function hungUntil(l: Shown, sec: number): number {
+  const { t, hangs, waited } = showAt(l, sec)
+  return hangs ? waited : t <= launch.stuck + 0.55 ? 0 : HANGS
 }
 
 /** The same of a second of the show itself, for whoever goes to one by hand (part.tsx). */
-export const asksAt = (t: number): Button | null => BUTTONS.find(([, from, waits]) => t >= from && t <= waits)?.[0] ?? null
+export const asksAt = (t: number): Button | null => HOLDS.flatMap(([what, from, waits]) => (what !== 'loads' && t >= from && t <= waits ? what : []))[0] ?? null
 
 /** What is taken out, one after the other: the second at which number `i` of `n` is gone. A cone; two flamingos; and then faster and faster. */
 const FIRST_GONE = [launch.take + 0.75, launch.take + 1.2, launch.take + 1.34] as const

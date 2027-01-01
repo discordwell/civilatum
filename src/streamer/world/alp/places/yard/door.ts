@@ -2,7 +2,7 @@ import { add, clamp, dice, mul, Sink, stamp, turned, type RGB, type V3 } from '.
 import { hills, rise } from '../../../land/noise'
 import { soft } from '../../../fx/memory'
 import { say } from '../../../ride/moments'
-import type { Actor, State } from '../../../types'
+import type { Actor, Prop, State } from '../../../types'
 import { ALP } from '../../stuff'
 import { cord, skin, stone } from './form'
 import { arch, DOOR, FLOOR } from './stone'
@@ -10,8 +10,10 @@ import { arch, DOOR, FLOOR } from './stone'
 // The cellar door: four old boards that hang on the west side and stand ajar. Whoever comes pushes it open, and it says so.
 
 export const DOOR_ID = 'yard.door'
-export interface DoorMe { /** How far it is open, in radians, and how fast that changes. */ a: number; v: number; creaked: number }
+export interface DoorMe { /** How far it is open, in radians, and how fast that changes. */ a: number; v: number; creaked: number; /** The tick in which the morning wind took it, while he was on his way to it; 0: not yet. */ gust: number }
 const AJAR = 0.36, OPEN = 2.55
+/** Ticks the breath of wind lasts. */
+const GUST = 190
 /** Its hinge, and how wide the leaf is. */
 const HINGE: V3 = [DOOR.from + 0.12, 0, DOOR.out + 0.05], WIDE = DOOR.to - DOOR.from - 0.2
 const LARCH: RGB = [0.33, 0.26, 0.19], IRON: RGB = [0.13, 0.12, 0.115]
@@ -55,14 +57,19 @@ function made(): Sink {
 }
 
 const frame = (a: number) => turned(HINGE, -a)
+const LEAF: Prop = { id: 'yard.door.leaf', draw: (s) => stamp(s, made(), { o: [0, 0, 0], x: [0, -1, 0], y: [1, 0, 0], z: [0, 0, 1] }), seen: 420, plain: 200 }, LIES = new Float32Array(12)
 export const door: Actor<DoorMe> = {
   id: DOOR_ID, at: [midway(), FLOOR + 8, DOOR.out], wakes: 170, seen: 420,
-  begin: () => ({ a: AJAR, v: 0, creaked: -999 }),
+  begin: () => ({ a: AJAR, v: 0, creaked: -999, gust: 0 }),
   step(me, s) {
     const [x, y, z] = s.fall?.him.at ?? s.ride.at, near = Math.abs(x - midway()) < 6.5 && y < FLOOR + 9
     // Coming from inside he leans it open; it goes on by itself for a while and stays where it is. From outside it is open already.
     const pushed = near && z > DOOR.in - 3 && z < DOOR.out + 7 ? AJAR + (OPEN - AJAR) * rise(DOOR.in - 2.6, DOOR.out - 1.2, z) : 0
+    // Half way down the aisle a breath of wind takes it: the blade of light grows broad, runs over the shelves, and narrows again.
+    if (!me.gust && x > 2 && x < 22 && z > -14 && z < 6 && y < FLOOR + 9 && Math.abs(s.ride.v) > 2 && me.a < AJAR + 0.1) me.gust = s.tick
+    const t = s.tick - me.gust, blown = me.gust && t < GUST ? AJAR + 0.62 * Math.sin((Math.PI * t) / GUST) ** 2 + 0.03 * Math.sin(t / 6) : AJAR
     if (pushed > me.a) me.v += ((pushed - me.a) * 60 - me.v * 9) / 60
+    else if (me.gust && t < GUST + 60 && me.a < 1.2) me.v += ((blown - me.a) * 22 - me.v * 7) / 60
     else me.v *= 0.975
     me.a += me.v / 60
     if (me.a > OPEN + 0.16) [me.a, me.v] = [OPEN + 0.16, me.v * -0.25]
@@ -72,7 +79,13 @@ export const door: Actor<DoorMe> = {
       say(s, 'opens', 3, [DOOR.from, FLOOR + 9, DOOR.out], clamp(me.v / 3))
     }
   },
-  draw: (me, sink) => stamp(sink, made(), frame(me.a)),
+  // As a copy and not as what moves: only so the painter gives its boards their grain. They stand upright, so the copy's x is up.
+  draw() {},
+  copies(me) {
+    const { o, x, z } = frame(me.a)
+    LIES.set([...o, 0, 1, 0, -x[0], -x[1], -x[2], ...z])
+    return [{ prop: LEAF, at: LIES, n: 1 }]
+  },
   body(me) {
     const f = frame(me.a)
     return [{ shape: 'box', f: { ...f, o: add([f.o[0], FLOOR + 8.4, f.o[2]], f.x, WIDE / 2) }, half: [WIDE / 2, 8.2, 0.3], floor: 'wood', turn: -me.v }]
@@ -84,7 +97,7 @@ export const doorOf = (s: State): DoorMe | undefined => s.cast[DOOR_ID] as DoorM
 /** Towards the sun as it stands for whoever is in the cellar: low, and nearly straight before the door. */
 export const LOW: V3 = [0.19, 0.212, 1]
 /**
- * The blade of light through the gap, and the dust in it. The painter has the light on what it falls on by itself; this is what one sees of it in the air: long soft streaks that lie side by side from the gap to the floor.
+ * The blade of light through the gap, and the dust in it. The painter has the light on what it falls on by itself, and some of it in the air (film.ts); this is the rest: long soft streaks that lie side by side from the gap to the floor.
  */
 export const blade: Actor<{ on: true }> = {
   id: 'yard.blade', at: [midway(), FLOOR, 10], wakes: 90, seen: 90,
@@ -103,7 +116,7 @@ export const blade: Actor<{ on: true }> = {
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n, top = FLOOR + 0.5 + (high - 0.6) * u, long = Math.min((top - FLOOR) / fall, DOOR.in + 38), breath = 1 + 0.22 * Math.sin(s.tick / 97 + i * 2.1) + 0.12 * Math.sin(s.tick / 41 + i)
       const mid: V3 = [(x0 + x1) / 2 - (k * long) / 2, top - (fall * long) / 2, DOOR.in - long / 2]
-      soft({ at: mid, size: Math.max(1.1, wide * 0.5), tint: [1, 0.9, 0.72], thick: 0.11 * much * breath * clamp(1.4 / wide, 0.35, 1), odd: 0, way: [(-k * long) / 2, (-fall * long) / 2, -long / 2] })
+      soft({ at: mid, size: Math.max(1.1, wide * 0.5), tint: [1, 0.9, 0.72], thick: 0.035 * much * breath * clamp(1.4 / wide, 0.35, 1), odd: 0, way: [(-k * long) / 2, (-fall * long) / 2, -long / 2] })
     }
   },
 }
