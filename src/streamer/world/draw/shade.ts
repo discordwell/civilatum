@@ -478,13 +478,21 @@ vec3 hazy(vec3 c, float far, vec3 way, float y){
 #endif
 /** Metres that the colour has run past here, over a place that is being finished; less than nothing: still a plan. */
 float finished(vec3 p, vec4 spot){
+#if AS_ALP
+  return 99.; // No place up here is ever a plan, and no storm comes (before).
+#else
   if(spot.w>=1.) return 99.;
   if(spot.w<=0.) return -99.;
   float ragged=(blots(p.xz/31.).r-.5)*13.+(blots(p.xz/9.).g-.5)*4.;
   return spot.w*(spot.z+18.)-9.-length(p.xz-spot.xy)+ragged;
+#endif
 }
 /** Metres before the front of the storm; less than nothing: it has eaten this. */
+#if AS_ALP
+float before(vec3 p){ return 999.; }
+#else
 float before(vec3 p){ return eaten.y==0.?999.:(p.x-eaten.x)*eaten.y+(blots(p.xz/23.).r-.5)*6.; }
+#endif
 /** Above nothing: this metre of the plan has dropped out. edge is what goes just now. */
 float dropped(vec3 p, float left){
   vec3 q=floor(p+.001);
@@ -492,6 +500,7 @@ float dropped(vec3 p, float left){
   return -left-eaten.z-h*eaten.w;
 }
 const vec3 SHEET=vec3(.93,.88,.77);
+#if !AS_ALP
 /** What colour a lawn is where it is asked for this one: lush here, sunburnt there. */
 vec3 lawn(vec3 c, float tone){ return mix(vec3(dot(c,GREY3)),c,.86)*mix(vec3(.8,.83,.66),vec3(1.1,.95,.62),tone); }
 vec3 green(vec3 lit, float sun){ return lit*mix(vec3(1.),vec3(.78,.98,1.12),sun*leafy); }
@@ -518,6 +527,7 @@ vec3 ashen(vec3 lit, float sun, vec3 p){
   vec3 grey=mix(lit,vec3(b),k)*mix(vec3(1.95,1.84,1.95),vec3(1.),sun);
   return mix(was,grey,offTheHeap(p));
 }
+#endif
 /** Under him it is dark, whatever the light does: an oval that lies across the way he goes, on the ground straight below him however high he flies (light.ts). No lamp gets in there either: ask it when all light is
  * counted (four floodlights had left him without any, 2026-12-31). */
 float underHim(vec3 p){
@@ -556,6 +566,7 @@ float gridline(vec2 p, float wide){
   vec2 l=(1.-smoothstep(vec2(0.),w*1.2,d-wide))*(1.-smoothstep(.12,.45,w));
   return max(l.x,l.y);
 }
+#if !AS_ALP
 // Of the studs: metres from one to the next, and how large they are in that.
 const float APART=${float(STUDS.apart)}, STUD=${float(STUDS.r / STUDS.apart)};
 /**
@@ -602,12 +613,14 @@ vec3 studs(vec3 p, vec3 way, float px, float deep, out vec3 n, out vec2 hit, out
   n=normalize(mix(n,normalize(vec3((p.xz-own)/max(r,.01)*rim*.8,1.).xzy),top_));
   return mix(out_,vec3(1.,1.,1.),top_);
 }
+#endif
 /** Every four metres choose a direction. Each metre-wide row is one long brick or two short ones. */
 vec3 mould(vec2 p){
   vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));
   a+=dot(a,a.yzx+33.33);
   return fract((a.xxy+a.yxx)*a.zyx);
 }
+#if !AS_ALP
 // The seam lies on the plate below the studs. Look for it where the ray hit, never at the top of the ray. laid: the bricks are things of their own already, with joints and colours
 // (places/plate/floor.ts), and only their studs are missing.
 vec3 plate(vec3 p, vec3 way, float far, float px, bool laid, inout vec3 n, inout vec3 c, inout float polish, out vec2 q){
@@ -682,5 +695,6 @@ vec3 running(vec3 lit, float ahead){
   if(ahead>-1.3&&ahead<0.) lit*=.65;
   return lit;
 }
+#endif
 #endif
 `

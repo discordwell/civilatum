@@ -90,9 +90,11 @@ void main(){
   B=texelFetch(rig,ivec2(${PAINTS}+((code>>4)&15),row),0).rgb;
   C=texelFetch(rig,ivec2(${PAINTS}+(code>>8),row),0).rgb;
   also=texelFetch(rig,ivec2(${PAINTS},row),0).a;
+#ifndef ON_ALP
   vec2 foot_=vec2(texelFetch(rig,ivec2(${EYES},row),0).w,texelFetch(rig,ivec2(${EYES}+1,row),0).w);
   D=vec4(0.,0.,0.,1.);
   for(int i=0;i<${MOST_PLACES};i++) if(spots[i].z>0. && (D.z==0.||spots[i].z<D.z) && length(foot_-spots[i].xy)<spots[i].z*.8) D=spots[i];
+#endif
   gone_=texelFetch(rig,ivec2(${GONE},row),0).a;
   P=whither(P); N=turnedBy(N);
   gl_Position=vp*vec4(P,1.);

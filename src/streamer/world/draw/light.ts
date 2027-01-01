@@ -181,6 +181,12 @@ vec3 inAir(vec3 p){
 
 /** How every shader calls these numbers. In vec4s, as std140 lays them. */
 export const AIR = `
+// For an upper half too, also where it is one for every style (a shadow) and nobody has said which.
+#ifdef AS_ALP
+#if AS_ALP
+#define ON_ALP
+#endif
+#endif
 layout(std140) uniform Air {
   mat4 sunNear, sunFar;
   vec4 eyeTime;    // the eye, seconds

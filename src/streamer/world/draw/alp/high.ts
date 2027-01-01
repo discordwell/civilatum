@@ -94,8 +94,8 @@ vec3 firnLit(vec3 lit, vec3 c, vec3 n, vec3 P, vec3 way, float far, float sun, v
   }
   return lit;
 }
-/** Clear ice: a skin of light, the world upside down, and the sun in its middle. How much of what lies behind it one does not see is in \`body\`. */
-vec3 iceLit(vec3 c, vec3 n, vec3 P, vec3 way, float sun, vec4 r, out float body){
+/** Clear ice: a skin of light, the world upside down, and the sun in its middle. \`shows\`: what lies in it as in a mirror. How much of what lies behind it one does not see is in \`body\`. */
+vec3 iceLit(vec3 c, vec3 n, vec3 P, vec3 way, float sun, vec4 r, vec3 shows, out float body){
   float e=clamp(-dot(n,way),0.,1.), rim=pow(1.-e,2.2);
   vec3 in_=refract(way,n,.74);
   vec3 seen=mirrored(normalize(in_+vec3(0.,.12,0.)),r,.1)*vec3(.66,.86,.97);
@@ -103,7 +103,7 @@ vec3 iceLit(vec3 c, vec3 n, vec3 P, vec3 way, float sun, vec4 r, out float body)
   float hot=pow(max(dot(normalize(in_),key),0.),7.);
   vec3 lit=seen*.62+c*(shade*.16+glow*.05*sun);
   lit+=glow*vec3(.82,.95,1.)*(hot*1.5+.5*rim*(.3+.7*max(dot(way,key),0.)))*(.35+.65*sun);
-  lit+=mirrored(reflect(way,n),r,.05)*(.04+.7*pow(1.-e,4.))+glow*3.*sun*pow(max(dot(n,halfway(way)),0.),190.);
+  lit+=shows*(.04+.7*pow(1.-e,4.))+glow*3.*sun*pow(max(dot(n,halfway(way)),0.),190.);
   body=clamp(.34+.7*rim+.5*hot,0.,1.);
   return lit;
 }
