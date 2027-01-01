@@ -64,7 +64,8 @@ try {
   page.setDefaultTimeout(0)
   const bad = []
   page.on('pageerror', (e) => bad.push(e.message))
-  page.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && bad.push(m.text()))
+  // What the card refuses to draw it only warns of, and the film is without it: bells and a wire had been missing (2027-01-01).
+  page.on('console', (m) => (m.type() === 'error' ? !/404/.test(m.text()) : /INVALID_(?:OPERATION|VALUE|ENUM)/.test(m.text())) && bad.push(m.text()))
   await page.goto(`http://127.0.0.1:${server.address().port}/?game=streamer&only=world-film&reel=${name === 'all' ? 'any' : name}&ask=1&${'rough' in options ? 'fast=1&quality=2' : 'quality=0'}`)
   await page.waitForFunction(() => window.reels, null, { timeout: 60000 }).catch(() => { throw new Error(`the page did not open. ${bad.join(' | ').slice(0, 600)}`) })
   const names = name === 'all' ? await page.evaluate(() => reels.names) : [name]
