@@ -18,14 +18,17 @@ const LAGS = 0.9997
 const WAITS = (fine: number, easy: number): number => (easy ? easy : fine ? 0 : 1)
 export const TEXELS: readonly [number, number] = [(2 * SHARP.half) / SHARP.texels, (2 * WIDE.half) / WIDE.texels]
 
-/** The same of what stands still in the sharp one, on a weaker machine; and in how many parts each is drawn there, by how weak it is (turns.ts). */
+/** The same of what stands still in the sharp one, on a weaker machine; and in how many parts each is drawn there, by how weak it is (turns.ts). On a good one the sharp one is drawn whole in every picture, and the other three came in one now and then: 870,000 triangles on top of 1,400,000 at the rocks, and that one was late (2027-01-01). */
 const NEAR_AGAIN = 4
-export const PARTS: readonly { near: number; wide: number; above: number; cover: number }[] = [{ near: 1, wide: 1, above: 1, cover: 1 }, { near: 2, wide: 5, above: 3, cover: 2 }, { near: 3, wide: 6, above: 4, cover: 3 }, { near: 4, wide: 8, above: 4, cover: 3 }]
+export interface InParts { near: number; wide: number; above: number; cover: number }
+export const PARTS: readonly InParts[] = [{ near: 1, wide: 3, above: 2, cover: 2 }, { near: 2, wide: 5, above: 3, cover: 2 }, { near: 3, wide: 6, above: 4, cover: 3 }, { near: 4, wide: 8, above: 4, cover: 3 }]
+/** And where somebody wants this one picture, or sees the first one of another place. */
+export const AT_ONCE: InParts = { near: 1, wide: 1, above: 1, cover: 1 }
 /** `piece`: only that one, wherever the arrow has it now. `only`: what stands still for good, or what may not; `part` of it. */
 export type Standing = (what: string, vp: Float32Array, much: Much, moving: boolean, how?: { piece?: Piece; only?: 'stays' | 'stirs'; part?: Part; falls?: Falls | null }) => void
 
 /** `easy`: how weak the machine is, 1 to 3, where that is made easier for it (the alp); 0: everything is drawn when it is due. */
-export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, fine: number, cost: Counted, turns: boolean, easy: number, turn: Turn, /** What of the sharp one is worth having: null, all of it. */ falls: Falls | null = null) {
+export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, fine: number, cost: Counted, turns: boolean, easy: number, parts: InParts, turn: Turn, /** What of the sharp one is worth having: null, all of it. */ falls: Falls | null = null) {
   const level = Math.hypot(view.ahead[0], view.ahead[2]) || 1
   const ahead: V3 = [view.ahead[0] / level, 0, view.ahead[2] / level]
   // (Half as many points on a side are a quarter of what the weakest has to fill.)
@@ -40,8 +43,8 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, fine
   // What lies round him has the first turn: that he comes to the edge of soonest.
   const near = k.near.of, own = easy > 0, off = near ? Math.hypot(...sub(near.middle, round)) : Infinity
   if (own) k.near.plan(!near || near.gone !== gone || k.near.shown.w !== dots || off > NEAR_AGAIN || k.near.old || turned(near.sun) ? { sun: sky.sun, middle: round, vp: fromSun(sky.sun, round, SHARP.half, SHARP.deep, dots), gone } : null,
-    near?.gone === gone && k.near.shown.w === dots && off < SHARP.half / 2 ? PARTS[easy]!.near : 1, turn, (it) => it.gone === gone && Math.hypot(...sub(it.middle, round)) < SHARP.half / 2)
-  k.wide.plan(stale ? { sun: sky.sun, middle, vp: fromSun(sky.sun, middle, WIDE.half, WIDE.deep, WIDE.texels), gone } : null, was?.gone === gone && far < WIDE.half / 2 ? PARTS[easy]!.wide : 1, turn, (it) => it.gone === gone && Math.hypot(...sub(it.middle, middle)) < WIDE.half / 2)
+    near?.gone === gone && k.near.shown.w === dots && off < SHARP.half / 2 ? parts.near : 1, turn, (it) => it.gone === gone && Math.hypot(...sub(it.middle, round)) < SHARP.half / 2)
+  k.wide.plan(stale ? { sun: sky.sun, middle, vp: fromSun(sky.sun, middle, WIDE.half, WIDE.deep, WIDE.texels), gone } : null, was?.gone === gone && far < WIDE.half / 2 ? parts.wide : 1, turn, (it) => it.gone === gone && Math.hypot(...sub(it.middle, middle)) < WIDE.half / 2)
   const wide = k.wide.of!.vp, sharp = own ? k.near.of!.vp : fromSun(sky.sun, round, SHARP.half, SHARP.deep, SHARP.texels)
   /** Another one is shown than in the last picture. */
   const other = was !== k.wide.of

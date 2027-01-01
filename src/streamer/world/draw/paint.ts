@@ -27,7 +27,7 @@ import { floorOf, type Layer, type Part } from './rims'
 import { rushing, type Rush } from './rush'
 import { drowned } from '../ride/water'
 import { CRISP, FOUR, SIXTEEN } from './steady'
-import { PARTS, shadows, TEXELS } from './shadows'
+import { AT_ONCE, PARTS, shadows, TEXELS } from './shadows'
 import { SLOTS } from './slots'
 import { ANYWHERE, begins, seenOf, strips } from './strip'
 import { FAR, OVER, PLAINER, type Counted, type Drawing, type Much } from './still'
@@ -828,13 +828,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const set = k.live.glass() ? { ...all, live: k.style(style, true).live } : all
     // On the alp a weaker machine has some things made easier for it; but not where somebody wants this one picture, whole.
     const easy = always ? 0 : eased, turn: Turn = { who: [k.near, k.cover.map, k.wide, k.above.map].find((t) => t?.busy) ?? null }
-    const dark = shadows(gl, k, sky, view, s.ride.at, fine, cost, !!look.well, easy, turn, worth)
+    const parts = style !== 'alp' || always || look.fine || look.waits || look.cut ? AT_ONCE : PARTS[easy]!
+    const dark = shadows(gl, k, sky, view, s.ride.at, fine, cost, !!look.well, easy, parts, turn, worth)
     if (style === 'alp') lately = { s, look, sky, dark }
     const [x, z] = middle(eye.at, view.ahead)
     const [ax, az] = [eye.at[0] + view.ahead[0] * 22, eye.at[2] + view.ahead[2] * 22]
     // It shows the light: when that has turned or the colour has run on, it looks again.
     if (!out('above')) k.above.lid(ax, s.ride.at[1], az)
-    const again = out('above') && k.above.stale(ax, s.ride.at[1], az, [style, ...sky.sun.map((v) => v.toFixed(look.well ? 1 : 2)), (s.night ?? 0).toFixed(1), ...Object.values(look.finish ?? {}).map((v) => v.toFixed(1)), Math.round((look.tide?.r ?? 999) / 40), k.cuts.gone()].join(), always, dark.wider, PARTS[easy]!.above, turn)
+    const again = out('above') && k.above.stale(ax, s.ride.at[1], az, [style, ...sky.sun.map((v) => v.toFixed(look.well ? 1 : 2)), (s.night ?? 0).toFixed(1), ...Object.values(look.finish ?? {}).map((v) => v.toFixed(1)), Math.round((look.tide?.r ?? 999) / 40), k.cuts.gone()].join(), always, dark.wider, parts.above, turn)
     // The old games have a writing on everything, and that is their joke: only here it is one at a time.
     const reading = style === 'trash' ? reads(w, s, view, () => written(k)) : undefined
     const seen: Seen = { texels: dark.texels, pixel: (2 * view.high) / height / finer, fine, over: k.above.over, reading }
@@ -854,7 +855,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     const meadow = !!set.grass && !look.wires && grows(w.land, x, z)
     if (meadow || (style === 'alp' && out('meadow') && grows(w.land, x, z))) {
-      k.cover.look(x, s.ride.at[1], z, always, dark.wider || again, PARTS[easy]!.cover, turn, (vp, part) => standing('cover of the grass', k, k.cover, vp, eye.at, { ...FAR, leaner: easy }, false, (p) => {
+      k.cover.look(x, s.ride.at[1], z, always, dark.wider || again, parts.cover, turn, (vp, part) => standing('cover of the grass', k, k.cover, vp, eye.at, { ...FAR, leaner: easy }, false, (p) => {
         k.wind.calm(p)
         k.map!.ground.bind(p, 4)
       }, undefined, undefined, { part }))
