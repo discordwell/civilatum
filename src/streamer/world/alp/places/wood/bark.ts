@@ -43,13 +43,18 @@ export function trunk(s: Sink, t: Trunk, y: number): void {
     paint: (u, h, p, n) => barked(u * ROUND, h + 3, mossy(p, n, h)),
   })
 }
+/** So high the ground is where it stands: the lowest of four points round it, for nobody is to see under it. */
+export const footOf = (t: Trunk, land: (x: number, z: number) => number): number => Math.min(...[0, 1, 2, 3].map((i) => land(t.x + Math.cos(i * 1.57) * t.r, t.z + Math.sin(i * 1.57) * t.r)))
+/** How thick it is there for whoever rides into it, for a trunk of radius 1, from its foot up: wide enough that he stays outside of its roots as they are drawn. */
+const STOPS = [[-3, 1.43], [0, 1.43], [2, 1.42], [4, 1.3], [7, 1.12], [14, 1.03], [30, 1], [60, 1], [120, 1]] as const
 /**
  * What one bumps into of it: round, with no walls and no corners between them. (Solid as it is drawn it had taken whoever came into the corner between two roots right into itself, one in four hundred.) Inside of it stands a second one, for whoever is very fast.
+ * Everywhere it is steeper than 53 degrees: less is ground to roll on (ride/walls.ts), and up its foot one had rolled right into the roots.
  */
 export function core(s: Sink, t: Trunk, y: number): void {
   for (const k of [1, 0.72]) skin(s, {
-    cols: 18, rows: [-3, 0, 1.5, 3.5, 7, 14, 30, 60, 120].filter((h) => h < t.high * 0.8), round: true, stuff: ALP.bark, paint: [0.4, 0.3, 0.2],
-    at: (u, h) => { const a = -u * 2 * Math.PI, r = k * t.r * (Math.max(0.05, 1 - h / t.high) ** 0.85 + 0.52 * Math.exp(-Math.max(h, 0) / (0.52 * t.r))), [lx, , lz] = leanAt(t, h); return [t.x + lx + Math.cos(a) * r, y + h, t.z + lz + Math.sin(a) * r] },
+    cols: 18, rows: STOPS.filter(([h]) => h < t.high * 0.8).map((_, i) => i), round: true, stuff: ALP.bark, paint: [0.4, 0.3, 0.2],
+    at: (u, i) => { const [h, wide] = STOPS[i]!, a = -u * 2 * Math.PI, r = k * t.r * wide * Math.max(0.05, 1 - h / t.high) ** 0.85, [lx, , lz] = leanAt(t, h); return [t.x + lx + Math.cos(a) * r, y + h, t.z + lz + Math.sin(a) * r] },
   })
 }
 /** A line that lies on the ground, thick at its beginning: a root, a branch that has come down. */
