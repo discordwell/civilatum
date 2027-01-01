@@ -15,8 +15,8 @@ const FAR = 52, THERE = 8
 const STOOD = 130, LOOKS = 62, WAITS = 60 * 24
 /** Before him she stands for so many ticks, and then on the way, where he has to look round for her. */
 const SHOWS = [190, 260] as const
-/** So far before him she lands, and flies, in metres, at a walk and at speed; so high, and to one side: never between him and where he goes. */
-const LANDS = 8.5, LEADS = [9.5, 15] as const, HIGH = 3.1, ASIDE = 2.3
+/** So far before him she lands, and flies, in metres, at a walk and at speed; so high, and to one side: never between him and where he goes; and so near where he could cut a corner. */
+const LANDS = 8.5, LEADS = [9.5, 15] as const, CLOSE = 6.5, HIGH = 3.1, ASIDE = 2.3
 /** How fast she is, metres a second, by herself; and where he does not see her. */
 const FAST = 27, UNSEEN = { fast: 62, far: 130 }
 /** So often she looks whether he comes along; so many metres he has to have come nearer meanwhile; and so long she leaves him in peace if not, each time longer. */
@@ -104,9 +104,11 @@ export function guides(me: DawMe, s: State, w: World, g: Guide): void {
         me.asked = s.tick
       }
       // Up on planks and ridges she is nearer before him, or he would cut the corner.
-      const high = p[1] - (Number.isFinite(heightAt(w.land, p[0], p[2])) ? heightAt(w.land, p[0], p[2]) : p[1]) > 2.5, to = ahead(g.way, p, high ? 6.5 : clamp(LEADS[0] + Math.abs(r.v) * 0.7, LEADS[0], LEADS[1]))
+      const high = p[1] - (Number.isFinite(heightAt(w.land, p[0], p[2])) ? heightAt(w.land, p[0], p[2]) : p[1]) > 2.5, long = ahead(g.way, p, clamp(LEADS[0] + Math.abs(r.v) * 0.7, LEADS[0], LEADS[1])), short = ahead(g.way, p, CLOSE), way = (a: V3, b: V3): number => Math.atan2(a[2] - b[2], b[0] - a[0])
+      // And where it bends, and before a plank or a leaf that he has to meet.
+      const close = high || Math.abs(turn(way(short.at, long.at) - way(p, short.at))) > 0.4 || long.at[1] - short.at[1] > 2, to = close ? short : long
       // Never faster than he; only to get before him again she may hurry a little.
-      flies(me, w, add(high ? to.at : beside(to), [0, 1, 0], HIGH + (high ? 0.9 : 0) + 0.5 * Math.sin(s.tick * 0.05)), Math.max(5, Math.abs(r.v) * 1.25 + 1.5), false)
+      flies(me, w, add(close ? to.at : beside(to), [0, 1, 0], HIGH + (close ? 0.9 : 0) + 0.5 * Math.sin(s.tick * 0.05)), Math.max(5, Math.abs(r.v) * 1.25 + 1.5), false)
       if (t % 330 === 120) say(s, DAW, 2, me.at, 0.8, DAW)
     }
   }
