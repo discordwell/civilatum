@@ -1378,7 +1378,16 @@ export interface Wires {
 /** Light that falls from straight above: the middle of its pool on the ground and how wide that is, how high over it the lamp hangs, how bright it is (light, not paint: 1 is white paper, and
  * the sun is 2 to 3), and how much of it one sees in the air, 0 to 1. `flash`: a ray of sun runs through it, so far, 0 to 1 (isle/finds.ts).
  * `rises`: no lamp hangs over it; in the air it rises from what lies there and is gone further up. */
-export interface Cone { at: V3; r: number; high: number; hue: RGB; air: number; flash?: number; rises?: boolean }
+export interface Cone {
+  at: V3
+  r: number
+  high: number
+  hue: RGB
+  air: number
+  flash?: number
+  rises?: boolean
+  wick?: readonly [x: number, y: number, z: number, strength: number]
+}
 export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }
 /** Copies of one thing, for each 12 numbers of a frame, sized. `same`: they stand as they stood when he was last asked, and nobody has to look at them again. */
 export interface Many { prop: Prop; at: Float32Array; n: number; same?: boolean; /** Which one each of them is, where not always the same ones come in the same order: what is out of his way is known by it (draw/way.ts). By places/ring/meadow.ts, read by draw/crowd.ts */ who?: Int32Array }

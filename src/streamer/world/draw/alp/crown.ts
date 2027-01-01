@@ -303,6 +303,7 @@ void main(){
   // At its edge against the light, where it is rough, and in the moss.
   float e=1.-max(dot(-way,n),0.), into=max(dot(way,key),0.);
   lit+=(c*1.4+.012)*glow*sun*e*e*e*into*(.7+2.2*fur);
+  if(alpCandles[0].w>0.) lit+=candleOn(c,P,n,.45);
   lit=hazy(lit*besideHisFeet(P,sun)*underHim(P),far,way,P.y);
 #ifdef HOLES
   // Where a pixel has one sample only, there is nothing to go thin in: it is there, or it is not; or it is in some of the pictures (steady.ts).

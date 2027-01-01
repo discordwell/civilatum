@@ -34,6 +34,22 @@ void kin(vec3 by_){
   r*=openA;
   float e=clamp(dot(n,-way),0.,1.), l=dot(n,key);
   vec3 lit=painted(c,n,sun,r,how.w)+lamplight(c,P,n)+lamped(c,P,n);
+  if((MAY_TIMBER||MAY_LEAFY)&&moonlight>0.&&P.z>23.&&P.z<59.&&abs(P.y-64.)<15.&&abs(abs(P.x)-29.)<11.){
+    // The lit wall and ceiling behind the open sash, then both sills.
+    vec3 room=P-vec3(-31.8,64.2,41.8);
+    float inner=smoothstep(23.,27.,P.z)*(1.-smoothstep(46.,48.,P.z))*(1.-smoothstep(8.,11.,abs(P.x+29.)));
+    float wood=inner*(1.-smoothstep(10.,15.,abs(room.y)))*1170./(70.+dot(room,room));
+    vec3 pane=vec3(abs(P.x)-29.,P.y-64.,P.z-48.);
+    float spill=1.-smoothstep(4.,10.,length(pane));
+    lit+=c*flameHue*(wood+spill*(.69+2.1*max(-n.z,0.)))*moonlight;
+  }
+  if(MAY_STONE&&moonlight>0.&&k==A_FLAG&&abs(P.x-14.)<14.&&abs(P.z-50.)<12.){
+    // The bottom of the door stands out from the sill as it leans open.
+    float x=P.x-14., z=P.z-50.-.36*x;
+    float slit=(1.-smoothstep(4.,5.3+.45*abs(z),abs(x)))*exp(-abs(z)*.75);
+    float spill=(1.-smoothstep(3.,7.,abs(x-.4*z-2.)))*exp(-abs(z)*.26);
+    lit+=c*flameHue*(5.*slit+1.2*spill)*moonlight*max(n.y,0.);
+  }
   // Light that comes through.
   if(how.w>.4){
     vec3 through=MAY_LEAFY&&k==${ALP.leaf}?mix(c,vec3(1.5,1.4,.24)*bright(c),.6)*2.1:MAY_LEAFY&&k==${ALP.petal}?c*1.25:c*.6;
@@ -176,6 +192,13 @@ void kith(vec3 by_){
       // One after the other they go on, and here and there nobody is at home.
       float who=fract(sin(dot(floor(P*.31),vec3(12.9898,78.233,37.719)))*43758.5453);
       lit=mix(lit,vec3(2.3,1.25,.42)/film.x*(.8+.3*blots(q/3.).r),smoothstep(who*.6+.2,who*.6+.3,discNight.w)*step(who,.84));
+    }
+    if(${is(STUFF.window)}&&moonlight>0.&&P.z>40.){
+      float flicker=1.+.022*sin(2.*time)+.019*sin(3.7*time);
+      vec2 d=(P.xy-vec2(29.,63.))/vec2(5.,6.5);
+      float pane=.57+.77*exp(-dot(d,d)*1.5);
+      float fire=pane*flicker*(.78+.4*blots(q/3.).r);
+      lit=mix(lit,flameHue*fire/film.x,moonlight);
     }
   }
 #ifdef COPY

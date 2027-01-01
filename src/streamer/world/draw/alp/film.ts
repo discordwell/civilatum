@@ -11,7 +11,15 @@ vec3 printed(vec3 x){
 vec3 developed(vec3 c, float night){
   // In the light of the moon an eye sees hardly any colour, and what it sees is blue.
   float dim_=bright(c);
-  c=mix(c,dim_*vec3(.74,.93,1.32),.5*night*(1.-smoothstep(.04,.5,dim_)));
+  float blue=.5*night*(1.-smoothstep(.04,.5,dim_));
+  c=mix(c,dim_*vec3(.74,.93,1.32),blue*(1.-moonlight));
+  if(moonlight>0.){
+    float dark=1.-smoothstep(.015,.24,dim_);
+    float leaves=smoothstep(.01,.21,(c.g-max(c.r,c.b))/max(c.g,.01));
+    vec3 dim=dim_*vec3(.57,.83,1.17);
+    c=mix(c,dim,moonlight*leaves*(1.-smoothstep(.5,1.,dim_)));
+    c+=vec3(.009,.015,.028)*dark*moonlight;
+  }
   // Very bright light runs out into white on every film, but by way of gold.
   float b=bright(c);
   c=mix(c,b*vec3(1.1,1.,.76),smoothstep(1.4,14.,b)*.7);
