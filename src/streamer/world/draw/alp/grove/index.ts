@@ -120,23 +120,30 @@ export function groves(gl: GL, w: World) {
     /** Outside of the cone of what one sees, by more than so many metres. */
     const out = (x: number, y: number, z: number, r: number): boolean => { const d = x * ahead[0] + y * ahead[1] + z * ahead[2], off = Math.sqrt(Math.max(0, x * x + y * y + z * z - d * d)); return d * s - off * c < -r }
     const pick = (kind: SprigKind, list: Float32Array, size: number): void => {
-      const { near, thins = 1 } = KINDS[kind] as Kind, [near0, near1] = KINDS.bough.near.map((v) => v * nearer) as [number, number], k = names.indexOf(kind) * 3, n = list.length / SPRIG, last = near[2] * (level ? 0.5 + 0.5 * nearer : 1)
+      const { near, thins = 1 } = KINDS[kind] as Kind, k = names.indexOf(kind) * 3, n = list.length / SPRIG, last = near[2] * (level ? 0.5 + 0.5 * nearer : 1)
       for (let i = 0; i < n; i++) {
-        const q = i * SPRIG, x = list[q]! - at[0], y = list[q + 1]! - at[1], z = list[q + 2]! - at[2], d = Math.hypot(x, y, z)
+        const q = i * SPRIG, x = list[q]! - at[0], y = list[q + 1]! - at[1], z = list[q + 2]! - at[2], d = Math.sqrt(x * x + y * y + z * z)
         if (d > last || out(x, y, z, size * list[q + 3]! + AGAIN.goes)) continue
-        if (kind === 'bough' || kind === 'spray') {
-          const afar = list === standing.all.spray ? x * x + z * z >= AFAR.behind[level as 0]! ** 2 : d >= near0 && (d >= near1 || x * x + z * z >= (AFAR.stands * nearer) ** 2)
-          // A bough on the other side of its crown nobody sees: that is closed.
-          if (afar !== (kind === 'spray') || (d >= near0 && x * Math.cos(list[q + 7]!) - z * Math.sin(list[q + 7]!) > AWAY * d)) continue
-        }
         // They lie in no order, so the first of them are as good as all.
         if (thins < 1 && i / n > (1 - (1 - thins) * Math.min(1, Math.max(0, d / near[2] - 0.16) / 0.5)) * small) continue
         take(picked[k + (d < near[0] * nearer ? 0 : d < near[1] * nearer ? 1 : 2)]!, list, q)
       }
     }
-    for (const [kind, size] of Object.entries(LARGE) as [keyof typeof LARGE, number][]) if (standing.all[kind]) pick(kind, standing.all[kind]!, size)
-    // The same boughs once more, as one sees them from afar.
-    if (standing.all.bough) pick('spray', standing.all.bough, LARGE.bough)
+    /** What hangs on a spruce: each bough with its needles, or as one sees it from afar. `own`: the tree has needles of its own, and only wants those from afar. */
+    const hang = (list: Float32Array, own: boolean): void => {
+      const n = list.length / SPRIG, fine = names.indexOf('bough') * 3, whole = names.indexOf('spray') * 3, near0 = KINDS.bough.near[0] * nearer, near1 = KINDS.bough.near[1] * nearer, half = KINDS.spray.near[1] * nearer, from = (own ? AFAR.behind[level as 0]! : AFAR.stands * nearer) ** 2
+      for (let i = 0; i < n; i++) {
+        const q = i * SPRIG, x = list[q]! - at[0], y = list[q + 1]! - at[1], z = list[q + 2]! - at[2], flat = x * x + z * z, d = Math.sqrt(flat + y * y)
+        const afar = own ? flat >= from : d >= near0 && (d >= near1 || flat >= from)
+        if ((own && !afar) || out(x, y, z, LARGE.bough * list[q + 3]! + AGAIN.goes)) continue
+        // One on the other side of its crown nobody sees: that is closed.
+        if (d >= near0 && x * Math.cos(list[q + 7]!) - z * Math.sin(list[q + 7]!) > AWAY * d) continue
+        take(picked[afar ? whole + (d < half ? 1 : 2) : fine + (d < near0 ? 0 : 1)]!, list, q)
+      }
+    }
+    for (const [kind, size] of Object.entries(LARGE) as [keyof typeof LARGE, number][]) if (kind !== 'bough' && kind !== 'spray' && standing.all[kind]) pick(kind, standing.all[kind]!, size)
+    if (standing.all.bough) hang(standing.all.bough, false)
+    if (standing.all.spray) hang(standing.all.spray, true)
     const reach = Math.max(...SMALL.map((k) => KINDS[k].near[2])), on = (v: number): number => Math.floor(v / BED)
     for (let j = on(at[2] - reach); j <= on(at[2] + reach); j++) for (let i = on(at[0] - reach); i <= on(at[0] + reach); i++) {
       const [x, z] = [(i + 0.5) * BED - at[0], (j + 0.5) * BED - at[2]], r = BED * 0.71
