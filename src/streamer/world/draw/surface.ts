@@ -265,12 +265,19 @@ void main(){
   sunHere=sunbeam(under_?P+vec3(key.x,max(key.y,.3),key.z)*2.6:thin_?P+key*.12:P,under_?vec3(0.,1.,0.):thin_&&dot(by_,key)<0.?-by_:by_);
   roundHere=about(P,by_);
 #endif
+  float stays=1.;
 #if AS_ALP && !defined(HERO) && !defined(LIVE)
-  if(S==${ALP.grown}.){ grown(); return; }
+  // In four steps, as everything goes that is in his way.
+  float way_=between(P,by_);
+  if(way_>0.){
+    if(film.y<.5){ if(way_>.5) discard; }
+    else { stays=floor((1.-way_)*4.+.5)*.25; if(stays<=0.) discard; }
+  }
+  if(S==${ALP.grown}.){ grown(); color.a*=stays; return; }
 #endif
   float K=S, pale=0.;
 #if AS_ALP && !defined(HERO)
-  if(wooden(color)) return;
+  if(wooden(color)){ color.a*=stays; return; }
 #endif
 #if AS_ALP
   // The alp's own stuffs (alp/stuff.ts, alp/look.ts). What is left of them here is only how the light goes on with them.
@@ -796,7 +803,7 @@ void main(){
 #if AS_OLD
   cover=0.;
 #endif
-  color=vec4(packed(lit),cover);
+  color=vec4(packed(lit),cover*stays);
 #endif
 }`
 

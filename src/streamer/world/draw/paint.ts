@@ -359,7 +359,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.stencilFunc(gl.ALWAYS, 1, 1)
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE)
       he(k, set, begin, s, view, height, 0)
-      if (!old) he(k, set, begin, s, view, height, GHOST)
+      // On the alp he is never seen through a thing: that makes way for him (shade.ts, `between`).
+      if (!old && style !== 'alp') he(k, set, begin, s, view, height, GHOST)
       gl.stencilFunc(gl.EQUAL, 0, 1)
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP)
       k.skin.pale(set.skin, begin, view, height, cost)

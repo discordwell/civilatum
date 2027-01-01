@@ -1,8 +1,10 @@
+import { heightAt } from '../solid'
 import type { Eye, Fall, Hang, State, V3, World } from '../types'
 import { fit, lastSeen } from './lent'
 import { covered, past, sightOf } from './sight'
 import { DT, clamp, wrap } from './tuning'
 import { faceAt, HANG, middleOf } from './hang'
+import { FALLS } from './level'
 import { around, round, type Round } from './round'
 import { cheeseOf } from './skid'
 import { headway, untilDown } from './splat'
@@ -92,6 +94,19 @@ function beside(s: State, h: Hang, shape: number): Eye {
 
 const floorOf = (w: World, [x, y, z]: V3): number => Math.max(w.solid.under(x, y + 0.3, z)?.y ?? -1e3, waterAt(w, x, z) ?? -1e3)
 
+/** Where the horizon stays (level.ts) it waits for him over the grass, and not in it: up in no time, and when he lies there down to that again, for his face is best from as low as he sits. */
+function overGrass(w: World, f: Fall, s: State, [x, y, z]: V3, dt: number): V3 {
+  const to = Math.max(w.solid.under(x, y + 1, z)?.y ?? -1e3, heightAt(w.land, x, z)) + w.map.level!.grass(w, x, z) + FALLS.over
+  return to > y ? [x, mix(y, to, 1 - Math.exp(-dt * 12)), z] : f.still <= s.tick ? [x, mix(y, to, 1 - Math.exp(-dt * 2.2)), z] : [x, y, z]
+}
+/** From one way to look to another, no farther than so many radians. */
+function turned(from: V3, to: V3, most: number): V3 {
+  const a = Math.hypot(...from) || 1, b = Math.hypot(...to) || 1, off = Math.acos(clamp((from[0] * to[0] + from[1] * to[1] + from[2] * to[2]) / a / b, -1, 1))
+  if (off <= most || off < 1e-4) return to
+  const u = Math.sin(off - most) / Math.sin(off) / a * b, v = Math.sin(most) / Math.sin(off)
+  return [from[0] * u + to[0] * v, from[1] * u + to[1] * v, from[2] * u + to[2] * v]
+}
+
 /** From where it was; or, when it is a long way down, after him. */
 function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt: number): Eye {
   const him = f.him.at
@@ -100,9 +115,10 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   const down = c.held[1] - him[1]
   if (!c.off && f.still > s.tick && !f.wet && f.from.at[1] - him[1] > T.dives * 0.5 && down > T.dives && him[1] - floor > 2) c.off = sub(c.eye.at, him)
   // He tumbles towards it, and it had come close to see his face: it gives way, or it would have to whirl round after him.
+  const level = !!w.map.level, room = level ? FALLS.near : T.room
   const [x, z] = [c.held[0] - him[0], c.held[2] - him[2]], away = Math.hypot(x, z)
-  if (!c.off && (away < T.room || away > T.leash) && away > 0.1) {
-    const k = 1 + (clamp(away, T.room, T.leash) / away - 1) * (1 - Math.exp(-dt * 7)), to: V3 = [him[0] + x * k, c.held[1], him[2] + z * k]
+  if (!c.off && (away < room || away > T.leash) && away > 0.1) {
+    const k = 1 + (clamp(away, room, T.leash) / away - 1) * (1 - Math.exp(-dt * (level ? 14 : 7))), to: V3 = [him[0] + x * k, c.held[1], him[2] + z * k]
     if (sightOf(w, s)(him, to) === 1 && floorOf(w, [to[0], to[1] + 1, to[2]]) < to[1] - 0.5) c.held = to
   }
   // Out from behind his wheel.
@@ -110,10 +126,11 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   if (!c.off && Math.hypot(ix, iz) < T.beside && Math.hypot(ix, iz) > 0.2) {
     const off = wrap(Math.atan2(hz, hx) - Math.atan2(iz, ix)), miss = T.clear - Math.abs(off)
     if (miss > 0) {
-      const by = (Math.sign(off) || 1) * Math.min(miss, T.rounds * dt), [n, m] = [Math.sin(by), Math.cos(by)], to: V3 = [him[0] + hx * m - hz * n, c.held[1], him[2] + hx * n + hz * m]
+      const by = (Math.sign(off) || 1) * Math.min(miss, (level ? FALLS.turns * 0.7 : T.rounds) * dt), [n, m] = [Math.sin(by), Math.cos(by)], to: V3 = [him[0] + hx * m - hz * n, c.held[1], him[2] + hx * n + hz * m]
       if (sightOf(w, s)(him, to) === 1 && floorOf(w, [to[0], to[1] + 1, to[2]]) < to[1] - 0.5) c.held = to
     }
   }
+  if (level && !c.off) c.held = overGrass(w, f, s, c.held, dt)
   let at = c.held
   let near = 0
   if (c.off) {
@@ -133,7 +150,8 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   }
   // It turns after him a little late, and sooner the nearer it is.
   const begins = clamp((s.tick - f.tick) / T.turns)
-  const aim = mix3(c.eye.aim, [him[0], him[1] + (c.off ? 0.1 : 0.2), him[2]], 1 - Math.exp(-dt * (c.off ? 22 : 15) * begins))
+  const goes = mix3(c.eye.aim, [him[0], him[1] + (c.off ? 0.1 : 0.2), him[2]], 1 - Math.exp(-dt * (c.off ? 22 : 15) * begins))
+  const aim = level && !c.off ? add(at, turned(sub(c.eye.aim, c.eye.at), sub(goes, at), FALLS.turns * dt)) : goes
   const far = Math.hypot(...sub(him, at))
   const wide = fit(c.off ? mix(0.95, 0.8, near) : clamp(2 * Math.atan(T.tall / T.fills / 2 / Math.max(far, 1)), T.narrow, own.wide), shape)
   const up: V3 = c.off ? mix3([0, 1, 0], along(headway(f)), clamp((at[1] - him[1]) / far) ** 2 * 0.8) : mix3(c.eye.up, [0, 1, 0], 1 - Math.exp(-dt * 7))
