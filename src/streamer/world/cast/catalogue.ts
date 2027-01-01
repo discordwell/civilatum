@@ -5,6 +5,7 @@ import * as O from './oddities'
 import { roadTrip, team, river, mirror } from './trip'
 import { hatOf } from '../hero/hats'
 import { hats } from '../hats'
+import { finch } from './figures/finch'
 import { hamster } from './figures/hamster'
 import { peg, PEG_HATS } from './figures/peg'
 import { NECK, twin } from './figures/twin'
@@ -43,7 +44,7 @@ const seen = <P extends object>(draw: (s: Sink, f: Frame, p: P) => unknown, seed
 /** The old car, awake: it looks after somebody at (x, y, z). */
 const oldCar = (s: Sink, f: Frame, p: Record<string, number>): void => C.oldCar(s, f, { ...p, live: p.now ? { now: p.now, seed: 0, him: [p.x ?? 9, p.y ?? 2.4, p.z ?? 0], me: SAME } : undefined })
 const models = { ...C, ...O, mole: seen(mole, 0), mom: seen(C.mom, 0), kid: seen(C.kid, 0), dog: seen(C.dog, 0), cone: seen(C.cone, 0), dummy: seen(C.dummy, 0), viewer, runner, beachMouse, junior: C.duckling, pet: C.stormWall,
-  chair: C.grandma, hammer: C.grandma, knit: C.grandma, ring: C.grandma, atSea: C.bathDuck, roadTrip, team, river, mirror, passenger, greg, alive, gap, hat, lid, oldCar }
+  chair: C.grandma, hammer: C.grandma, knit: C.grandma, ring: C.grandma, atSea: C.bathDuck, roadTrip, team, river, mirror, passenger, greg, alive, gap, hat, lid, oldCar, finch }
 type Model = Exclude<keyof typeof models, 'carPose' | 'headOf'>
 
 export type Pose = Record<string, number>
@@ -164,6 +165,8 @@ export const cast = [
   item('Last Exit', 'mole', 'Dad', [['now', 'Time', 0, 0, 20], ['wave', 'Waves'], ['scratch', 'Scratches his head'], ['x', 'Him, x', 6, -9, 9], ['y', 'Him, y', 2.4, 0, 9], ['z', 'Him, z', 0, -9, 9]], t => ({ now: t, wave: 0.5 + 0.5 * Math.cos(t), scratch: Math.max(0, -Math.cos(t)) }), 0.7),
   item('Flip Lot', 'dummy', 'Crash dummy', [['slide', 'Slide', 0, -1], ['spin', 'Spin'], ['bonk', 'Bonk'], ['now', 'Time', 0, 0, 20]],
     t => ({ slide: 0.46 * Math.sin(t * 2), bonk: Math.max(0, Math.cos(4 * t)) }), 1.194, 0.177),
+  item('Alp', 'finch', 'Goldfinch', [['flies', 'Flies'], ['open', 'Wings'], ['lift', 'Lifts them', 0, -1.2, 1.2], ['bends', 'Bends them', 0, -1.2, 1.2], ['turn', 'Turn', 0, -3, 3], ['nod', 'Nod', 0, -1, 1], ['tips', 'Tips', 0, -1, 1], ['crouch', 'Crouch'],
+    ['puff', 'Puff'], ['gape', 'Beak'], ['fans', 'Tail'], ['tail', 'Tail up', 0, -1, 1]], t => ({ turn: 1.1 * Math.sin(t), puff: 0.5 + 0.5 * Math.sin(t * 0.7) }), 0.7),
   item('Last Exit', 'pigeon', 'Pigeon', [['step', 'Walk', 0, 0, 6.28], ['flap', 'Flap'], ['scared', 'Fear'], ['shut', 'Lids'], look, ['left', 'Eyes left', 0, -1, 1], ['up', 'Eyes up', 0, -1, 1]], t => ({ step: t * 9 }), 0.7),
   item('Coast', 'seagull', 'Seagull', [['flap', 'Flap', 0.53], look, ['steal', 'Snatch'],
     ['prize', 'Chip', 1, 0, 1, 1], ['shut', 'Lids', 0.42], ['left', 'Eyes left', 0, -1, 1], ['up', 'Eyes up', 0, -1, 1]], t => ({ flap: 0.6 + 0.38 * Math.sin(11 * t),

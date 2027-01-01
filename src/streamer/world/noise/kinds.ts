@@ -107,6 +107,11 @@ const KINDS: Record<string, readonly Part[]> = {
   // ---- the way round the alp (alp/places/alp): roots under the wheel, each a little higher than the last; the gate, and its stone on a chain; a tin mug on a nail
   'alp-root0': [['tonk', 0.75, 0.62], ['sack', 0.35, 0.8]], 'alp-root1': [['tonk', 0.75, 0.74], ['sack', 0.35, 0.9]], 'alp-root2': [['tonk', 0.75, 0.93], ['sack', 0.3, 1]],
   'alp-gate-opens': [['creak', 0.7, 0.7], ['creak', 0.4, 0.95, 0.4]], 'alp-gate-shuts': [['plank', 1.1, 0.6], ['coin', 0.25, 0.6, 0.02], ['plank', 0.5, 0.66, 0.22], ['plank', 0.25, 0.7, 0.38]], 'alp-mug': [['can', 0.6, 1.5], ['bell', 0.3, 2.4, 0.01]],
+  // ---- the small ones beside the path of the alp (alp/places/alp): goldfinches tinkle like a bunch of tiny keys
+  'finches-up': [['flap', 0.9, 1.7], ['flap', 0.8, 2, 0.05], ['flap', 0.7, 1.8, 0.11], ['peep', 0.5, 2.3, 0.02], ['peep', 0.45, 2.7, 0.09], ['peep', 0.5, 2.1, 0.16], ['peep', 0.4, 2.9, 0.22], ['peep', 0.4, 2.4, 0.31], ['bar', 0.12, 3.6, 0.05], ['bar', 0.1, 4.2, 0.17]],
+  'finch-twitters': [['peep', 0.3, 2.5], ['peep', 0.26, 2.9, 0.08], ['peep', 0.24, 2.2, 0.17]], 'finch-chats': [['peep', 0.26, 2.2], ['peep', 0.2, 2.6, 0.12], ['peep', 0.22, 2.35, 0.2], ['peep', 0.16, 3, 0.31]],
+  'finch-scolds': [['peep', 0.34, 1.7], ['balloon', 0.08, 2.4, 0.06], ['peep', 0.3, 1.6, 0.16], ['peep', 0.3, 1.75, 0.29]], 'finch-hops': [['flap', 0.35, 2.2], ['flap', 0.25, 2.4, 0.09]], 'finch-pulls': [['tk', 0.25, 2.1]],
+  'finch-lands': [['flap', 0.6, 1.8], ['tonk', 0.35, 2.6, 0.06], ['peep', 0.3, 2.3, 0.3]], 'finch-knocks': [['tonk', 0.7, 2.3]],
   wave: [['water', 0.4]], dive: [['whoosh', 0.8]], breath: [['gasp', 0.8]],
 }
 

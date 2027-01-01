@@ -20,6 +20,7 @@ import { COATED, leaves, plant, type Leaf, type Planted } from './plant'
  * is of horn: hoof, beak, claw; `eyeball` an eye one can see oneself in.
  * From `pelt` on they are the skins of those who live on the alp (draw/grown.ts), and are there only in its style: a coat of hair, skin that is wet, the house of a snail, quills, feathers,
  * the wing cases of a beetle, a wing one sees the sun through, an eye that is all pupil.
+ * `plumage` is that of a small bird, whose feathers one sees and does not count (draw/alp/plumage.ts).
  */
 export const STUFFS = ['rubber', 'hard', 'knit', 'plush', 'felt', 'yarn', 'wire', 'eye', 'dark', 'soap', 'beech', 'blown', 'sheen',
   'cotton', 'glaze', 'jelly', 'tinplate', 'ply', 'paper',
@@ -27,7 +28,7 @@ export const STUFFS = ['rubber', 'hard', 'knit', 'plush', 'felt', 'yarn', 'wire'
   // The hats of the alp (draw/alp/finery.ts): only the alp's own program knows them.
   'petal', 'greens', 'nut', 'mushroom', 'berry', 'silver', 'brass', 'cork', 'scale', 'shelled', 'felted', 'hatfeather', 'rind', 'fluff',
   // The small ones who live there (draw/grown.ts).
-  'pelt', 'wetskin', 'conch', 'quill', 'plume', 'chitin', 'wing', 'pearl', 'slug', 'cornea',
+  'pelt', 'wetskin', 'conch', 'quill', 'plume', 'chitin', 'wing', 'pearl', 'slug', 'cornea', 'plumage',
   // The great ones who live there (draw/coats.ts): from `hide` on to the end, so nothing comes after them.
   'hide', 'coat', 'feather', 'down', 'flesh', 'hoof', 'eyeball'] as const
 export type Stuff = typeof STUFFS[number]

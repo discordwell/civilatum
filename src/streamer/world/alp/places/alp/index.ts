@@ -2,6 +2,7 @@ import type { Place } from '../../../types'
 import { BETWEEN } from '../../flora/between'
 import { ROUND } from '../../ways'
 import { between as fenced, fence } from './fences'
+import { finches } from './finches'
 import { forest } from './forest'
 import { gate, spring, stile } from './made'
 import { mark, on } from './on'
@@ -41,7 +42,7 @@ export const between: Place = {
     yield
     grit(site, ROUND.long)
     yield
-    wild(site)
+    finches(site, 'alp.finches', wild(site).seats)
     yield
     yield* wall(site, DOORS)
     yield* forest(site)
