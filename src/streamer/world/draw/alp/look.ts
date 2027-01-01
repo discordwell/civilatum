@@ -376,7 +376,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   }else if(k==A_SOIL){
     float stone2=step(.8,t.b);
     vec3 col=c*mix(.6,1.32,clamp(t.b*1.2,0.,1.))*(1.+.8*fine);
-    col=mix(col,mix(vec3(.44,.41,.37),vec3(.6,.56,.5),fract(t.b*37.))*(1.+.9*fine)*(.8+.35*smoothstep(.55,.95,t.a)),stone2);
+    col=mix(col,mix(vec3(.44,.41,.37),vec3(.6,.56,.5),fract(t.b*37.))*(1.+.9*fine)*(.55+.6*smoothstep(.45,.85,t.a)),stone2);
     c=col*mix(1.,.68,smoothstep(.4,.7,big.g*.5+mid.r*.5));
     open_*=mix(.5,1.,smoothstep(.2,.6,t.a));
   }else if(k==A_BRASS||k==A_IRON||k==A_TIN){

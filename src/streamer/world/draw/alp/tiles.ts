@@ -24,7 +24,7 @@ export const TILES = {
   wall: [9, 6, 1.6, 0, 1],
   flags: [24, 24, 0.4, 0, 1],
   moss: [2.4, 2.4, 1.5, 0, 0.16],
-  soil: [4.5, 4.5, 0.8, -0.08, 0.08],
+  soil: [4.5, 4.5, 1.1, -0.08, 0.12],
   /** Pebbles, close together: blue is the number of each. */
   pebbles: [3, 3, 1.3, 0, 0.16],
   /** Metal that hands have held: dents, scratches, and where it is still bright. */
@@ -311,15 +311,18 @@ const PAINTED: Record<Tile, string> = {
   vec2 w=vec2(rough(p,ivec2(6),3),rough(p,ivec2(6),8))-.5, to;
   float lumps=rough(p,ivec2(5),11)-.5, crumbs=rough(p,ivec2(29),17)-.5;
   vec4 st=cells(p+.03*w,ivec2(11),39,to);
-  float r=.1+.26*fract(st.w*9.1), has=step(.66,st.w), dome_=has*sqrt(max(1.-st.x*st.x/(r*r),0.));
-  float moat=has*(1.-smoothstep(r,r+.16,st.x))*step(r,st.x);
+  // None is round, none as large as the next, and each leans: what sticks out of the ground is a corner of it.
+  float way_=atan(to.y,to.x), k_=fract(st.w*9.1);
+  float r=(.07+.33*k_*k_)*(1.+.24*sin(way_*2.+st.w*40.)+.07*sin(way_*3.+st.z*30.)+.05*sin(way_*5.+st.z*50.)), has=step(.7,st.w), x_=st.x/r;
+  float dome_=has*pow(max(1.-x_*x_,0.),.42)*(.72+.28*dot(to/max(st.x,1e-3),vec2(cos(st.z*20.),sin(st.z*20.)))*min(x_,1.));
+  float moat=has*(1.-smoothstep(r,r+.1,st.x))*step(r,st.x);
   vec4 cr=cells(p+.05*w,ivec2(9),73);
   float crack=(1.-smoothstep(.008,.035,cr.y))*smoothstep(.5,.66,hills(p,ivec2(3),75));
   vec4 cb=cells(p,ivec2(37),81);
   float bit_=step(.8,cb.w)*(1.-smoothstep(.12,.4,cb.x));
-  float h=.05*lumps+.025*crumbs+.055*dome_*(.6+.4*st.z)-.012*moat-.03*crack+.02*bit_*cb.z;
+  float h=.05*lumps+.025*crumbs+.1*dome_*(.45+.55*k_)-.006*moat-.03*crack+.02*bit_*cb.z;
   // Above .8 it is a stone.
-  float tone=.42+.26*lumps+.42*crumbs-.12*moat-.26*crack+.14*bit_*(cb.z-.4);
+  float tone=.42+.26*lumps+.42*crumbs-.05*moat-.26*crack+.14*bit_*(cb.z-.4);
   return vec3(h,dome_>.05?.82+.17*st.z:clamp(tone,.04,.78),-1.);`,
 
   pebbles: `
