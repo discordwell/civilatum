@@ -4,8 +4,8 @@ import { COMMON } from '../shade'
 import { PLACED } from './blades'
 import { STEMMED } from './bloom'
 
-/** Parachutes on a clock seen from close by and from across the path; and how many seconds they fly. */
-export const FLUFFS = [118, 54] as const
+/** Parachutes on a clock seen from close by, from across the path, and from afar, where they are a haze round its dark heart (as a ball with spikes it had been a propeller: an art director, 2027-01-01); and how many seconds they fly. */
+export const FLUFFS = [118, 54, 58] as const
 export const FLIES = 13
 /** So many of one clock are seen for as long as that. */
 const STAY = 5
@@ -40,7 +40,8 @@ void main(){
   vec3 out_=vec3(cos(a)*sqrt(max(1.-h*h,0.)),h,sin(a)*sqrt(max(1.-h*h,0.)));
   vec4 q=roll(vec2(i*3.7+plant.z*97.,plant.w*131.+i));
   float grows=mix(.82,1.18,k.z), gone=1.;
-  if(age<0.) grows*=smoothstep(.1,.8,size);
+  // (From afar it is as much larger as its stalk: meadow.ts, stood.)
+  if(age<0.) grows*=smoothstep(.1,.8,size)*mix(1.,1.7,smoothstep(20.,70.,d));
   vec3 P0=head+vec3(0.,.03,0.)+out_*.07*grows, axis=out_, P=P0;
   if(age>=0.){
     // A few hold on for a second or two; those on the side from which he came go first.
@@ -93,16 +94,17 @@ void main(){
   color=vec4(packed(hazy(lit,far,way,P.y)),SWAYS);
 }`
 
-/** One parachute: a seed, a thread, a crown of hairs. */
-export function parachute(hairs: number, wide: number): Float32Array {
+/** One parachute: a seed, a thread, a crown of hairs. `plain`: from afar, a crown and its thread, a triangle to each hair. */
+export function parachute(hairs: number, wide: number, plain = false): Float32Array {
   const out: number[] = [], long = 0.2, r = 0.115
   const seed = (a: number): number[] => [Math.cos(a) * 0.012, 0.03, Math.sin(a) * 0.012, 0]
-  for (let i = 0; i < 3; i++) out.push(0, -0.03, 0, 0, ...seed(i * 2.094), ...seed((i + 1) * 2.094), 0, 0.075, 0, 0, ...seed((i + 1) * 2.094), ...seed(i * 2.094))
-  for (const [x, z] of [[1, 0], [0, 1]] as const) out.push(-x * 0.004, 0.06, -z * 0.004, 1, x * 0.004, 0.06, z * 0.004, 1, 0, long, 0, 1)
+  if (!plain) for (let i = 0; i < 3; i++) out.push(0, -0.03, 0, 0, ...seed(i * 2.094), ...seed((i + 1) * 2.094), 0, 0.075, 0, 0, ...seed((i + 1) * 2.094), ...seed(i * 2.094))
+  const thick = plain ? 0.012 : 0.004
+  for (const [x, z] of plain ? [[1, 0]] as const : [[1, 0], [0, 1]] as const) out.push(-x * thick, 0.06, -z * thick, 1, x * thick, 0.06, z * thick, 1, 0, long, 0, 1)
   for (let i = 0; i < hairs; i++) {
     const a = (i / hairs) * Math.PI * 2, [c, s] = [Math.cos(a), Math.sin(a)], up = long + 0.045 + 0.02 * ((i * 0.618) % 1), w = wide * 0.5
     out.push(-s * w * 0.6, long, c * w * 0.6, 2, s * w * 0.6, long, -c * w * 0.6, 2, c * r - s * w, up, s * r + c * w, 2)
-    out.push(s * w * 0.6, long, -c * w * 0.6, 2, c * r + s * w, up, s * r - c * w, 2, c * r - s * w, up, s * r + c * w, 2)
+    if (!plain) out.push(s * w * 0.6, long, -c * w * 0.6, 2, c * r + s * w, up, s * r - c * w, 2, c * r - s * w, up, s * r + c * w, 2)
   }
   return new Float32Array(out)
 }

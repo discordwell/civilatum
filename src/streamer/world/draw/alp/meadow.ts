@@ -367,7 +367,7 @@ export function meadow(gl: GL): Meadow {
   const door = gl.createBuffer()!
   /** The clocks that have burst, by where they stand: which way he went, and how many seconds ago. */
   let bald = new Map<string, { x: number; z: number; v: readonly [number, number]; age: number }>()
-  const chutes = [parachute(13, 0.007), parachute(7, 0.016)].map((data) => {
+  const chutes = [parachute(13, 0.007), parachute(7, 0.016), parachute(5, 0.02, true)].map((data) => {
     const one = { vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, n: data.length / 4 }
     gl.bindVertexArray(one.vao)
     gl.bindBuffer(gl.ARRAY_BUFFER, one.vbo)
@@ -421,8 +421,8 @@ export function meadow(gl: GL): Meadow {
     flush()
   }
   /** How a kind stands, for either of its programs. */
-  const stood = (p: Pass, { tall, limp, looks }: Kind, i: number, larger: number): void => {
-    gl.uniform2f(p.at('whose'), i < FLOWERS.length ? 0 : i >= LOW ? 2 : 1, limp)
+  const stood = (p: Pass, { tall, limp, looks, folds = [0, 0] }: Kind, i: number, larger: number): void => {
+    gl.uniform4f(p.at('whose'), i < FLOWERS.length ? 0 : i >= LOW ? 2 : 1, limp, ...folds)
     gl.uniform3f(p.at('looks'), ...looks)
     gl.uniform3f(p.at('stands'), tall[0], tall[1], larger)
   }
@@ -579,8 +579,8 @@ export function meadow(gl: GL): Meadow {
         }
       }
       was('flowers and ears')
-      // The clocks: those in the two nearer nets have their parachutes one by one, unless they have burst; and those fly wherever that was.
-      const c = ALL.findIndex((k) => k.id === 'clock'), { tall, limp } = ALL[c]!, stand = (n: 0 | 1): number[] => {
+      // The clocks have their parachutes one by one, unless they have burst (on a weaker machine only those in the two nearer nets); and those fly wherever that was.
+      const c = ALL.findIndex((k) => k.id === 'clock'), { tall, limp } = ALL[c]!, stand = (n: Near): number[] => {
         const { n: many, list: all } = picked[c * 3 + n]!, out: number[] = []
         for (let q = 0; q < many * PLANT; q += PLANT) if (!bald.has(`${all[q]} ${all[q + 1]}`)) out.push(all[q]!, all[q + 1]!, all[q + 2]!, all[q + 3]!, 0, 0, -1, 0)
         return out
@@ -592,11 +592,11 @@ export function meadow(gl: GL): Meadow {
         for (let q = 0; q < all.length; q += PLANT) if (all[q] === x && all[q + 1] === z) flying.push(x, z, all[q + 2]!, all[q + 3]!, v[0], v[1], age, storm)
       }
       let begun = false
-      for (const [what, all, from, to] of [[0, stand(0), 0, near[0]], [1, stand(1), near[0], near[1]], [level ? 1 : 0, flying, 0, 1e4]] as const) if (all.length) {
+      for (const [what, all, from, to] of [[0, stand(0), 0, near[0]], [1, stand(1), near[0], near[1]], [2, level ? [] : stand(2), near[1], near[2]], [level ? 1 : 0, flying, 0, 1e4]] as const) if (all.length) {
         if (!begun) ready(fluff)
         begun = true
         const { vao, n } = chutes[what]!, each = FLUFFS[what]!
-        gl.uniform4f(fluff.at('ring'), 1, from, to, 0)
+        gl.uniform4f(fluff.at('ring'), 1, from, to, +(what === 2))
         gl.uniform4f(fluff.at('stands'), tall[0], tall[1], limp, each)
         gl.bindVertexArray(vao)
         gl.bindBuffer(gl.ARRAY_BUFFER, clocks)

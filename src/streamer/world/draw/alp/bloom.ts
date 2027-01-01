@@ -31,7 +31,7 @@ layout(location=2) in vec4 tint;  // its colour, how much light goes through
 layout(location=3) in vec2 lies;  // across and along
 layout(location=4) in vec4 plant; // where it stands, and two dice of its own (alp/flora/stands.ts)
 layout(location=5) in float opened; // 1, but while it comes up at somebody's door (alp/homes.ts)
-uniform vec2 whose;   // how it stands: 0 a flower, 1 grass in ear, 2 something in the turf; how limp it is
+uniform vec4 whose;   // how it stands: 0 a flower, 1 grass in ear, 2 something in the turf; how limp it is; from how far out its head folds up, and how far one does that is all but shut, in radians
 uniform vec3 stands;  // how high, from and to; how much larger it is far off
 uniform vec3 looks;   // up, to the sun, any way
 ${PLACED}
@@ -83,7 +83,25 @@ void main(){
   vec3 A=vec3(way.x,0.,way.y);
   A=A-T*dot(A,T);
   A/=max(length(A),.05);
-  vec3 B=cross(A,T), o=pos.xyz;
+  vec3 B=cross(A,T), o=pos.xyz, faces_=norm.xyz;
+  // No three neighbours are the same (two art directors, 2027-01-01: "the same folded cup a hundred times"), near by or from afar, for all three nets ask the same dice. Whatever branches off at one height stands where it likes round the stalk, and is as large as it likes.
+  if(whose.x<1.5&&pos.w<=1.&&(hangs>0.||part==2.)){
+    vec2 dice_=fract(sin(vec2(pos.w*91.7+k.x*57.3,pos.w*47.1+k.x*131.9))*4375.85);
+    float a=(dice_.x-.5)*2.6, c_=cos(a), s_=sin(a), large_=mix(.72,1.12,dice_.y);
+    mat2 about_=mat2(c_,s_,-s_,c_);
+    o.xz=about_*o.xz;
+    faces_.xz=about_*faces_.xz;
+    o*=large_;
+    lifted*=large_;
+  }
+  // And of the heads some are half open, and a few all but shut.
+  float l_=length(o.xz), past_=l_-whose.z, fold_=whose.w*smoothstep(.58,.97,fract(k.x*7.71+k.w*3.13));
+  if(pos.w>1.5&&past_>0.&&fold_>0.){
+    vec2 e=o.xz/l_, cs=vec2(cos(fold_),sin(fold_));
+    float n_=dot(faces_.xz,e);
+    o+=vec3(e.x*(cs.x-1.),cs.y,e.y*(cs.x-1.))*past_;
+    faces_=vec3(faces_.x+e.x*(n_*(cs.x-1.)-faces_.y*cs.y),n_*cs.y+faces_.y*cs.x,faces_.z+e.y*(n_*(cs.x-1.)-faces_.y*cs.y));
+  }
   // Nothing is thinner than most of a pixel: a stalk as thin as it is would come and go as he rolls.
   float grows=(whose.x<.5?mix(.66,1.22,k.z):mix(.82,1.18,k.z))*mix(1.,stands.z,smoothstep(20.,70.,d));
   bool band=dot(norm.xyz,norm.xyz)<.01;
@@ -103,7 +121,7 @@ void main(){
     if(part<.5&&hangs==0.) o.xz*=max(1.,px*(again.z>.5?.7:.55)/max(length(o.xz),.004));
   }
   if(whose.x>1.5) o*=size*mix(.75,1.3,k.w);
-  vec3 P=vec3(at.x,y-.02,at.y)+stem+A*o.x+T*o.y+B*o.z, N=band?eye-P:A*norm.x+T*norm.y+B*norm.z;
+  vec3 P=vec3(at.x,y-.02,at.y)+stem+A*o.x+T*o.y+B*o.z, N=band?eye-P:A*faces_.x+T*faces_.y+B*faces_.z;
   // What hangs over the line to him goes down with the piece of the stalk it sits on, and keeps its shape: point by point a flower was torn like wet cloth.
   if(whose.x<1.5){ vec3 on_=vec3(at.x,y-.02,at.y)+stem; P+=cleared(on_,y)-on_; }
 #ifdef DARK
