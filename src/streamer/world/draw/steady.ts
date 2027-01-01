@@ -22,10 +22,11 @@ function halton(n: number, by: number): number {
 const CUT = { metres: 1.6, turns: 0.06, ticks: 30 }
 
 /**
- * How much of a new picture goes in, at a point that it has hit; and how far what was may be from what is round about now, in spreads of that. What stands still and was there is known: it may keep nearly all it was, and only so
- * is it crisp while one rides (1.05 for everything had taken every grain out of the ground, 2027-01-01). He is known but for his hair, and grass but for the wind in it, which is less than a point in a picture. Of what something else stood before nobody knows anything.
+ * How much of a new picture goes in, and how far what was may be from what is round about now, in spreads of that. What stands still and was there is known: it may keep nearly all it was, and only so is it crisp while one rides; a
+ * new picture counts there by how well it has hit the point. He goes as his corners go, but his eyes shine and his hair stirs: a few pictures of him are enough. Of grass in the wind nobody knows the way, and eighteen pictures of a
+ * blade are a smear; nor of what something else stood before. Two strangers had seen all of that at once (2027-01-01).
  */
-const NEW = { known: 0.1, he: 0.12, sways: 0.16, else: 0.18, passes: 0.55 }, SPREAD = { known: 2.8, he: 1.7, sways: 1.9, else: 1.1 }
+const NEW = { known: 0.11, he: 0.28, sways: 0.34, else: 0.34, passes: 0.6 }, SPREAD = { known: 2, he: 1.3, sways: 1.25, else: 1 }
 /** So much of the picture's height a point goes in one picture, for that to begin and to be all there is. */
 const PASSES = { from: 0.0015, all: 0.011 }
 /** And how much of it is made crisp. */
@@ -50,21 +51,28 @@ vec4 finely(vec2 q){
   vec4 sum=texture(was,q1)*m.x*m.y+texture(was,vec2(q1.x,q0.y))*m.x*a.y+texture(was,vec2(q0.x,q1.y))*a.x*m.y+texture(was,vec2(q3.x,q1.y))*d.x*m.y+texture(was,vec2(q1.x,q3.y))*m.x*d.y;
   return sum/(m.x*m.y+m.x*a.y+a.x*m.y+d.x*m.y+m.x*d.y);
 }
+/** What is there now where nothing of before helps: its steps blurred along the edge they are on, as at the lowest quality (film.ts, evened). p: where, in points that were drawn; a to d: how bright its four corners are. */
+vec3 evenly(vec2 p, float a, float b, float c, float d, float low_, float high){
+  vec2 e=1./size, q=p*e, way=vec2(c+d-a-b,a+c-b-d);
+  way=clamp(way/(min(abs(way.x),abs(way.y))+max((a+b+c+d)*.03,.008)),-6.,6.)*e;
+  vec3 m=.5*(texture(light,q-way/6.).rgb+texture(light,q+way/6.).rgb), l=m*.5+.25*(texture(light,q-way*.5).rgb+texture(light,q+way*.5).rgb);
+  float g=apart(l).x;
+  return apart(g<low_||g>high?m:l);
+}
 void main(){
   vec2 p=uv*size+off;
   ivec2 at=ivec2(floor(p)), most_=ivec2(size)-1;
   vec2 f=p-vec2(at)-.5;
   // What is there now: of the nine points round about, each by how near it is to this one. A point of the screen is smaller than one of them.
   float sharp=3.*full.x*full.x/(size.x*size.x), sum=0., hit=0.;
-  // And the same softly, for what has no picture before this one: else it would have steps until it has.
-  vec4 mild=vec4(0.);
   vec3 now=vec3(0.), mean=vec3(0.), two=vec3(0.);
+  float lum[9], low_=9., high=0.;
   for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
     vec3 c=apart(texelFetch(light,clamp(at+ivec2(x,y),ivec2(0),most_),0).rgb);
     vec2 d=vec2(x,y)-f;
     float w=exp(-sharp*dot(d,d));
     now+=c*w; sum+=w; hit=max(hit,w);
-    mild+=vec4(c,1.)*exp(-1.9*dot(d,d));
+    lum[(y+1)*3+x+1]=c.x; low_=min(low_,c.x); high=max(high,c.x);
     mean+=c; two+=c*c;
   }
   now/=sum;
@@ -77,7 +85,7 @@ void main(){
     return;
   }
   vec2 by=texelFetch(ways,clamp(at,ivec2(0),most_),0).rg;
-  if(how.x<.5||by.x>${NOWHERE - 1}.){ color=vec4(whole_(by.x>${FLITTED - 1}.&&how.x>.5?now:mild.rgb/mild.a)+(grain-.5)/1023.,0.); return; }
+  if(how.x<.5||by.x>${NOWHERE - 1}.){ color=vec4(whole_(by.x>${FLITTED - 1}.&&how.x>.5?now:evenly(p,lum[0],lum[2],lum[6],lum[8],low_,high))+(grain-.5)/1023.,0.); return; }
   mean/=9.;
   // Whose point it is, and how sure the way (film.ts).
   float whose=texelFetch(light,clamp(at,ivec2(0),most_),0).a;
@@ -92,10 +100,11 @@ void main(){
   if(most>1.) then=mean+out_/most;
   // Its fourth number says how many pictures it is made of: nothing, one, two, or enough.
   float many=floor(had.a*3.+.5);
-  // Where what was says nothing, or something quite wrong, what is now has to do alone: softly.
-  now=mix(now,mild.rgb/mild.a,max(1.-.5*many,smoothstep(1.,3.,most)));
+  // Where what was says nothing, or something quite wrong, what is now has to do alone. So it is at his outline, behind which all is another thing in every picture: his ears and his helmet had steps there.
+  float alone=max(1.-.5*many,smoothstep(.9,2.,most));
+  if(alone>0.) now=mix(now,evenly(p,lum[0],lum[2],lum[6],lum[8],low_,high),alone);
   // And the farther what was lies from it, the more of what is now goes in: his paw before his belly had been a smear of both.
-  float much=max(max(trust.y*mix(hit,1.,passes),many<2.5?1./(many+2.):0.),.6*smoothstep(1.2,3.2,most));
+  float much=max(max(whose>.9?trust.y*hit:trust.y,many<2.5?1./(many+2.):0.),.6*smoothstep(1.2,3.2,most));
   color=vec4(whole_(mix(then,now,much))+(grain-.5)/1023.,min(many+step(grain,.5),3.)/3.);
 }`
 

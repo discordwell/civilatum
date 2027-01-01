@@ -180,7 +180,7 @@ export function firstPictures(gl: GL) {
 }
 
 /** Nobody asks how the compiling went before the program is first used: asked for together, they compile together. */
-export function pass(gl: GL, vert: string, frag: string, defines: readonly string[] = []): Pass {
+export function pass(gl: GL, vert: string, frag: string, defines: readonly string[] = [], /** What its first half says of each corner, to be written down (transform feedback). */ writes: readonly string[] = []): Pass {
   const id = gl.createProgram()!
   const head = `#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2DShadow;\nprecision highp sampler2DArray;\n${
     defines.map((d) => `#define ${d}\n`).join('')}`
@@ -191,6 +191,7 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
     gl.attachShader(id, sh)
     return sh
   })
+  if (writes.length) gl.transformFeedbackVaryings(id, writes, gl.INTERLEAVED_ATTRIBS)
   gl.linkProgram(id)
   const seen = new Map<string, WebGLUniformLocation | null>(), told = new Map<string, number>()
   const at = (name: string): WebGLUniformLocation | null => {

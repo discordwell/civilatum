@@ -246,6 +246,14 @@ out vec4 color;
 const vec4 FEEL[${feel.length}]=vec4[${feel.length}](${feel.join()});
 ${MAY}
 ${COMMON}
+#if !OF
+uniform float glass; // where a pixel has one sample (steady.ts), of what fades before him or before the lens: 1 only what is whole, 2 only what is not, which is laid over the picture at the end; 0: points of it are left out
+float paned(float cover){
+  if(glass<.5) return partly(cover);
+  if(glass<1.5?cover<.999:cover>=.999||cover<.02) discard;
+  return cover;
+}
+#endif
 #if OF<5
 ${MATTER}
 #endif
@@ -840,7 +848,7 @@ void main(){
   cover=0.;
 #endif
 #if AS_ALP
-  cover=partly(cover);
+  cover=paned(cover);
 #endif
   color=vec4(packed(lit),cover);
 #endif

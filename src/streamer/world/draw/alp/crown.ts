@@ -304,7 +304,7 @@ void main(){
   lit=hazy(lit*besideHisFeet(P,sun)*underHim(P),far,way,P.y);
 #ifdef HOLES
   // Where a pixel has one sample only, there is nothing to go thin in: it is there, or it is not; or it is in some of the pictures (steady.ts).
-  if(again.z>.5?gone_>0.&&1.-gone_<=grainy():gone_>.5) discard;
+  if(again.z>.5){ if(gone_>0.) partly(1.-gone_); }else if(gone_>.5) discard;
   color=vec4(packed(lit),SOLID);
 #else
   // In four steps, as everything goes that is in his way (surface.ts).

@@ -223,7 +223,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       }, of: own ? (f, once) => {
         if (once) how.veil?.(false)
         return own(f, c.frames())
-      } : undefined })
+      } : undefined, panes: what === 'what stands' && much.holes })
     }
     if (crowds) {
       if (own) own(REST, null)
@@ -375,6 +375,23 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.stencilMask(0xff)
       gl.disable(gl.STENCIL_TEST)
     }
+    // What is fading before him or before the lens, as glass is laid over whatever one sees through it. How far off things are it does not change: what one sees through it stays where it was.
+    if (much.holes) for (const c of [k.map!.copies, k.map!.loose]) if (c.fades()) {
+      begin(set.copy)
+      bindTexture(gl, 9, c.frames())
+      set.copy.int('frames', 9)
+      gl.uniform1f(set.copy.at('glass'), 2)
+      gl.enable(gl.BLEND)
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+      gl.colorMask(true, true, true, false)
+      gl.depthMask(false)
+      c.glass(set.copy, cost)
+      gl.depthMask(true)
+      gl.colorMask(true, true, true, true)
+      gl.disable(gl.BLEND)
+      gl.uniform1f(set.copy.at('glass'), 0)
+    }
+    was('what fades')
     // On the weakest machines the edge that is painted has to do.
     if (set.hem && fine && !wires) for (const part of [null, ...pieces]) {
       const from = part ? k.cuts.carried(view, part) : view
@@ -674,7 +691,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
           const see = planes(leans.vp), px = height / (2 * view.high)
           k.map!.loose.went(p.copy, begin, see, view.at, px, cost)
           k.map!.crowds.went(p.copy, begin, see, view.at, px, cost)
-          k.skin.went(p.skin, begin, leans, height, cost)
+          k.skin.went(p, begin, leans, height, cost)
           k.troupe.went(p.toy, begin, cost)
           was('how far they have gone')
         })
@@ -773,6 +790,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (alp) {
         k.map!.brook?.wear(style)
         k.meadow.tries()
+        k.steady.ready()
+        k.skin.writes()
       } else void k.holed
       yield* together(gl, k.load(turn), ...(alp ? [k.alp().load(turn), k.carve(turn), own(k.skin.coats()), own(k.meadow.load(w))] : []), own(k.map!.load()), own(k.pools.load(w)))
       // A machine that is known to be a weaker one gets what it will want there now: most of this time it waits for its programs.
