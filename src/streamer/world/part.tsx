@@ -5,6 +5,7 @@
 //   &w=1054&h=593 the window on the desk, with the streamer's face over its corner  &bare=1 the picture alone  &still=1 only when asked
 // F lets the eye go: W A S D, Q and E down and up, the pointer turns it. M is the map. R begins again. C is the film of the last forty seconds (film/).
 // From a script, much faster than real time: world.run(ticks, 'wd' or 'bot'), world.look('plate'), world.look(3) the eye one plays with but three times as near to him, world.goto('coast'), world.state(), world.cost(), world.map().
+// goto, look and run stop the page's own time, and a page that stands still paints each picture many times over: whoever measures pictures a second calls world.play() after them, or he measures that.
 import { Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { buildWorld } from './land/build'
 import { rest } from './land/rest'
