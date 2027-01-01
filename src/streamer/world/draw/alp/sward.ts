@@ -65,6 +65,8 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
     much=smoothstep(${Math.round(TUFTS * 0.33)}.,${TUFTS}.,far);
   }
   vec3 c=mix(deep,over,much);
+  // On the weakest machines the floor of a stand is earth at least by its colour: nothing lies on it there, and as bare turf it was a carpet.
+  if(film.y<=.5) c=mix(c,LOAM*(.45+.55*fine.b+.45*grit.g),stand_*(1.-smoothstep(9.,20.,far)));
   // A field keeps something of its colour where no flower of it is drawn any more (from a hundred and twenty metres on): in flecks, as far as there is a grain to be seen. The blades over it have it on their tips (blades.ts).
   vec4 field_=fielded(p);
   float full=field_.a*smoothstep(45.,150.,far);
