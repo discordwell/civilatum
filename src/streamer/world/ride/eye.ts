@@ -452,6 +452,8 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number, calm: boolea
   c.lift = ease(c.lift, need, need > c.lift ? 14 : 4)
   if (every(6)) c.blind = !calm && !falls && !rail && !r.air && blind(c, w, s, see)
   c.peek = ease(c.peek, c.blind ? VIEW.peeks : 0, c.blind ? 4 : 1.6)
+  // While he hangs or falls somebody else has the picture (show.ts), and where this one had gone for a clear view says nothing any more when he is up again: it had been a metre and a half before his nose.
+  if (c.level && (s.hang || s.fall)) c.level = unclouded()
   if (c.level) clearly(c, c.level, w, s, see, dt, every(3))
   else {
     // Nearer in good time, and back again at leisure.
@@ -648,7 +650,7 @@ function clearly(c: Cam, me: Clear, w: World, s: State, see: Sight, dt: number, 
   if (looks && !s.fall && !s.rail) {
     const { at, by } = wayTo(c, w, s, see)
     const full = filled(w, s), gap = gapOf(w, s), over = s.ride.at[1] > heightAt(w.land, s.ride.at[0], s.ride.at[2]) - 1
-    clears(me, s, see, stopsFor(w, s, see), at, by, (p) => w.solid.touch(p, 0.35).length > 0 || full(p, 0.6) || (over && p[1] < heightAt(w.land, p[0], p[2]) + 0.3), (p, him) => near(w, p, him, gap), c.roof > 0.5)
+    clears(me, s, see, stopsFor(w, s, see), at, by, (p) => w.solid.touch(p, 0.35).length > 0 || full(p, 0.6) || (over && p[1] < heightAt(w.land, p[0], p[2]) + 0.3), (p, him) => near(w, p, him, gap), c.roof > 0.5, sightOf(w, s, true, true))
   }
   goesClear(me, dt)
   const eye = stands(c)

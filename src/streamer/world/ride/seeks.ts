@@ -12,7 +12,7 @@ const TURNS = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, Math.PI
 /** So many places in one look; from so much on he does not count as seen; for so many ticks it has to be like that; by so much a place has to be better; and so long it stays there then. */
 const LOOKS = 9, BAD = 0.34, WAITS = 5, BETTER = 0.22, STAYS = 42
 /** Half of how broad his cheese is, all round; and metres from the lens in which something is right before it. */
-const CHEESE = 0.95, CLOSE = 2.6
+const CHEESE = 0.95, CLOSE = 2.6, /** And nearer than this it is not to be to him, nor to his cheese, for there he goes next: he had walked up to the lens and got on his wheel two metres from it. */ HIM = 3.9, IT = 3.3
 /** So many seconds on he still has to be seen, for he is flying. */
 const SOON = 0.35
 
@@ -39,7 +39,7 @@ function badly(w: World, see: Sight, at: V3, him: V3, it: V3): number {
   if (along > 0 && along < far - 0.35) n += 0.8 * clamp((CHEESE + 0.25 - Math.hypot(c[0] - (d[0] / far) * along, c[1] - (d[1] / far) * along, c[2] - (d[2] / far) * along)) / 0.5)
   let close = CLOSE
   for (const t of w.solid.touch(at, CLOSE)) { const q: V3 = [t.at[0] - at[0], t.at[1] - at[1], t.at[2] - at[2]], r = Math.hypot(...q); if (r < close && -q[1] < 0.8 * r && (q[0] * d[0] + q[1] * d[1] + q[2] * d[2]) > 0.3 * r * far) close = r }
-  return n + 0.55 * (1 - close / CLOSE) + 0.3 * clamp((him[1] - 0.2 - at[1]) / 1.2)
+  return n + 0.6 * clamp((HIM - far) / 1.5) + 0.45 * clamp((IT - Math.hypot(...c)) / 1.2) + 0.55 * (1 - close / CLOSE) + 0.3 * clamp((him[1] - 0.2 - at[1]) / 1.2)
 }
 
 /** Another place for the lens, if one does not see him from where it is; `held`. Asked once in each look. */

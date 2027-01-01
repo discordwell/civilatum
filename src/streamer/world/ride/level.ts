@@ -69,7 +69,7 @@ const cost = ({ turn, rise, near }: Clearing): number => Math.abs(turn) * COSTS.
 const CLOSE: readonly Clearing[] = [0.44, 0.33].flatMap((near) => ROUND.map((turn) => ({ turn, rise: 0, near })))
 const OPEN: readonly Clearing[] = UP.flatMap((rise) => [...NEAR.flatMap((near) => ROUND.map((turn) => ({ turn, rise, near }))), { turn: FARTHER, rise, near: 1 }]).sort((a, b) => cost(a) - cost(b)), INDOORS = [...OPEN, ...CLOSE]
 /** And where he has been hidden for so many ticks and none of these helps, all the way round him: under the throat of an ox, between two walls. That is a cut, for the way there goes through what hides him; and it stays there for so many ticks at least. */
-const AROUND: readonly Clearing[] = [0.68, 0.5, 0.36].flatMap((near) => [0.9, -0.9, 1.25, -1.25, 1.6, -1.6, 2, -2, 2.45, -2.45, 2.9, -2.9].map((turn) => ({ turn, rise: 0, near }))), LOST = { from: 18, looks: 4, stays: 75, again: 20, far: 1, dear: 0.2, home: 0.12, tires: 0.0025 } as const
+const AROUND: readonly Clearing[] = [0.68, 0.5].flatMap((near) => [0.9, -0.9, 1.25, -1.25, 1.6, -1.6, 2, -2, 2.45, -2.45, 2.9, -2.9].map((turn) => ({ turn, rise: 0, near }))), LOST = { from: 18, looks: 4, stays: 75, again: 20, far: 1, dear: 0.2, home: 0.12, tires: 0.0025 } as const
 /** And what that counts against what one does not see of him. So little in the picture it lets pass; for less than that it does not go elsewhere; and for so many ticks it goes elsewhere only for much more than that, unless he would be hidden there. */
 const DEAR = 0.2, LETS = 0.03, BETTER = 0.05, MUCH_BETTER = 0.16, STICKS = 40
 /** So many of them it looks at in one look; from where it is it goes on to them in the next. With him behind something it is in a hurry, and asks only whether it sees him from there; what stands beside him it looks at once it has him. */
@@ -195,7 +195,7 @@ export const spoils = (s: State, see: Sight, stops: Stops, close: (p: V3, him: V
  * A look for a clear view. `at` says where the eye would be for a way, so many seconds on, and `by` where he will be then; `close`: how near it would stand to something, 0 to 1. What is hidden, what fills the picture, what it stands too near to, and what the way itself costs are
  * one sum, and the least of them is where it goes. It stays where it is as long as nothing is much better, and once it has set out it does not think of something else at once: among the boulders it had wanted to go elsewhere five times a second.
  */
-export function clears(c: Clear, s: State, see: Sight, stops: Stops, at: (way: Clearing, t: number) => V3, by: (t: number) => V3, inside: (p: V3) => boolean, close: (p: V3, him: V3) => number, roof = false): void {
+export function clears(c: Clear, s: State, see: Sight, stops: Stops, at: (way: Clearing, t: number) => V3, by: (t: number) => V3, inside: (p: V3) => boolean, close: (p: V3, him: V3) => number, roof = false, firm = see): void {
   const ways = roof ? INDOORS : OPEN
   const hid = (way: Clearing, times: readonly number[], enough = 1): number => {
     let most = inside(at(way, 0)) ? 1 : 0
@@ -217,7 +217,7 @@ export function clears(c: Clear, s: State, see: Sight, stops: Stops, at: (way: C
   c.turn = (c.turn + 1) % fulls.length
   c.full[c.turn] = full(c.to, fulls[c.turn]!)
   // Hidden where it stands, and not only where it wants to go.
-  c.lost = s.ride.kind === 'wheel' && hides(s, see, at(c.now, 0), by(0), 0.5) >= 0.5 ? c.lost + LOOKED : 0
+  c.lost = s.ride.kind === 'wheel' && hides(s, firm, at(c.now, 0), by(0), 0.5) >= 0.5 ? c.lost + LOOKED : 0
   if (c.lost >= LOST.from) return around(c, s, hid)
   c.round = 0
   const now = hid(c.to, NOW), comes = Math.max(now, hid(c.to, SOON)), here = Math.min(1, comes + Math.max(...c.full.filter((f) => f !== undefined))), own = here + Math.min(cost(c.to) * DEAR, LOST.dear), hurries = comes > 0.1
@@ -234,7 +234,7 @@ export function clears(c: Clear, s: State, see: Sight, stops: Stops, at: (way: C
       const { best } = c
       if (!best || best.hid >= lets) return again()
       const to = cost(best.way) ? best.way : FREE
-      return void Object.assign(c, { to, hid: Math.max(0, best.hid - cost(best.way) * DEAR), next: 0, best: null, full: [], until: s.tick + STICKS, ...(Math.abs(to.turn - c.now.turn) > LOST.far && { now: { ...to }, v: { turn: 0, rise: 0, near: 0 } }) })
+      return void Object.assign(c, { to, hid: Math.max(0, best.hid - cost(best.way) * DEAR), next: 0, best: null, full: [], until: s.tick + STICKS, ...(Math.abs(c.now.turn) > LOST.far && Math.abs(to.turn - c.now.turn) > LOST.far && { now: { ...to }, v: { turn: 0, rise: 0, near: 0 } }) })
     }
     c.next++
     const first = !cost(way!), k = poor(way!, first ? HOME : THERE_THEN, hurries ? NONE : first ? PASSING : THEN, bound - dear)

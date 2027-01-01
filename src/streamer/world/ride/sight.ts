@@ -23,18 +23,19 @@ export type Sight = (a: V3, b: V3) => number
 const big = ([a, b, c]: V3): boolean => a + b + c - Math.max(a, b, c) - Math.min(a, b, c) >= BIG
 const bigLoose = new WeakMap<World, readonly number[]>()
 
-function standing(w: World, s: State, loose: boolean): Box[] {
+function standing(w: World, s: State, loose: boolean, firm = false): Box[] {
   const [x, , z] = s.ride.at
   const near = (o: V3): boolean => Math.hypot(o[0] - x, o[2] - z) < NEAR
   const out: Box[] = []
-  for (const { body: { f, half, shape, v } } of bodiesNear(w, s)) {
+  for (const { actor, body: { f, half, shape, v } } of bodiesNear(w, s)) {
+    if (firm && actor.roams) continue
     const h: V3 = shape === 'box' ? half : shape === 'post' ? [half[0], half[1], half[0]] : [half[0] * 0.8, half[0] * 0.8, half[0] * 0.8]
     if (big(h) && near(f.o) && !(v && Math.hypot(...v) > 0.5)) out.push({ f, half: h })
   }
   const him = s.fall ? s.fall.him.at : add(s.ride.at, [0, 1.9, 0])
   for (const a of w.actors) {
     const me = s.cast[a.id]
-    if (me === undefined || !a.hides) continue
+    if (me === undefined || !a.hides || (firm && a.roams)) continue
     for (const { f, half, v } of a.hides(me)) {
       if (!near(f.o)) continue
       out.push({ f, half })
@@ -101,9 +102,9 @@ function into({ f, half }: Box, a: V3, d: V3): number {
 }
 
 /** For one picture: it looks once at what stands about, and answers as often as one asks. `loose`: things that lie about count as well. Through what is airy it looks, but not at somebody who has fallen: under the
- * planks of a footbridge he had been a ghost for as long as he had something to say. */
-export function sightOf(w: World, s: State, loose = true): Sight {
-  const boxes = standing(w, s, loose)
+ * planks of a footbridge he had been a ghost for as long as he had something to say. `firm`: only what stays where it is; whoever goes about, a bird, a hen, the painter leaves out by himself when he stands before him. */
+export function sightOf(w: World, s: State, loose = true, firm = false): Sight {
+  const boxes = standing(w, s, loose, firm)
   return (a, b) => {
     const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
     const hit = w.solid.ray(a, b, false, !s.fall)
