@@ -78,7 +78,21 @@ export function stepWheel(w: World, s: State, r: Wheel, hand: Key, near: readonl
     r.stuck = r.won = 0
   } else r.stuck++
   r.drove = key.drive
+  if (own || r.vain) inVain(s, r, hand)
   if (!w.map.edge) turnsOut(w, s, r, near, key.drive > 0 && Math.abs(key.lean) < 0.1 && !key.jump, blocked, handOf(key.lean))
+}
+
+/** Ticks, and metres in which he has been all that time. */
+const VAIN = { ticks: 60 * 7, far: 6 } as const
+/**
+ * Somebody steers only a little, as a thumb does on glass: for a moment he goes along what stands in his way by himself, then the hand has him again and he pushes against it once more. Each of that had begun the count anew, and before the
+ * bridge over the brook twelve of sixty stood for good (the lead, 2027-01-01). Where he stops, looks down or waits for a hand he does so on purpose.
+ */
+function inVain(s: State, r: Wheel, hand: Key): void {
+  const { at, since } = r.vain ?? { at: r.at, since: s.tick }
+  if (hand.drive <= 0 || (r.gets && r.gets.is !== 'along') || Math.hypot(r.at[0] - at[0], r.at[2] - at[2]) > VAIN.far) r.vain = undefined
+  else if (s.tick - since > VAIN.ticks) [r.vain, r.stuck] = [undefined, 1000]
+  else r.vain = { at, since }
 }
 
 /** Over water too deep to stand in there is nothing to rest on. */

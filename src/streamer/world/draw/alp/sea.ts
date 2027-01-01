@@ -1,6 +1,7 @@
 // The sea of clouds round the alp. It is no picture on a floor: a landscape of cloud with a height at each point (`HILLS`), and how much cloud the sun has to come through to get to a point of it (`THROUGH`), both made once and laid side by
 // side like tiles; it drifts as a whole, so the light in it stays right. In every picture one goes along each line of sight through it, at half the size (`MARCH`), and the sky lays that before its peaks (sky.ts).
 import type { V3 } from '../../types'
+import type { Part } from '../rims'
 import { NEAR } from '../eye'
 import { bindTexture, compiled, floats, FULL, openTexture, pass, target, whole, type GL } from '../gpu'
 import { AIR } from '../light'
@@ -103,6 +104,7 @@ uniform highp sampler2D last;  // how far off everything was in the picture befo
 uniform mat3 rays0;            // and how that was seen
 uniform vec4 eye0;             // from where; the nearest there is, or 0: that picture says nothing about this one
 uniform float slack;           // so many metres the eye has gone since
+uniform vec4 glass;            // and in this part of it something lay like glass over what is behind it (rims.ts): one saw the clouds through that
 out vec4 color;
 ${LIGHT}
 ${ALP}
@@ -129,6 +131,7 @@ bool covered(vec3 d){
     vec2 q=was+vec2(float(i%5-2)*.5,i/5-1)*aside;
     // What was beyond the edge of that picture nobody knows: as he turned a pale strip had come in there with the sky.
     if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return false;
+    if(all(greaterThan(q,glass.xy))&&all(lessThan(q,glass.zw))) return false;
     float z=1.-textureLod(last,q,0.).r;
     // The sky; or something whose foot stands in the clouds: it takes its colour from them (mist.ts).
     if(z<2e-6||eye0.y+(rays0*vec3(q*2.-1.,1.)).y*eye0.w/z<8.) return false;
@@ -297,7 +300,7 @@ void main(){
 }`
 
 /** The picture before this one: how far off everything was in it, how it was seen and from where, and how many metres the eye has gone since. */
-export interface Before { depth: WebGLTexture | null; rays: readonly number[]; eye: V3; slack: number }
+export interface Before { depth: WebGLTexture | null; rays: readonly number[]; eye: V3; slack: number; glass: Part | null }
 
 export function sea(gl: GL) {
   const rich = floats(gl)
@@ -389,6 +392,7 @@ export function sea(gl: GL) {
         gl.uniformMatrix3fv(march.at('rays0'), false, before.rays)
         gl.uniform4f(march.at('eye0'), ...before.eye, NEAR)
         gl.uniform1f(march.at('slack'), before.slack)
+        gl.uniform4f(march.at('glass'), ...(before.glass ?? [0, 0, 0, 0] as const))
       } else {
         march.int('last', 1)
         gl.uniform4f(march.at('eye0'), 0, 0, 0, 0)
