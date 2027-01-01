@@ -1,4 +1,5 @@
 import { LEFT, NEW_BUILD, OLD_BUILDS, SLOP } from '../../content/steam'
+import { memo } from 'react'
 import { smooth } from '../../deadwatch/ending/mesh'
 import { out, progress } from '../../builds/titles/frame'
 import { fmtInt } from '../../ui/format'
@@ -54,6 +55,10 @@ const foundBy = (t: number): number => {
   return u <= 0 ? one : u >= 1 ? SLOP.found : Math.floor(FOUND.length * (SLOP.found / FOUND.length) ** (u ** 0.7))
 }
 const SEEN_ROWS = 9
+/** All of its rows are there from the beginning, and only so many are seen: none is ever put in or taken out (Shop.tsx `Reviews` says why). */
+const List = memo(function List({ greg, spared }: { greg: boolean; spared: boolean }) {
+  return <>{rows.map((file, n) => <li key={n} style={{ top: n * ROW }} data-greg={(n === GREG && greg) || undefined} data-spared={(n === GREG && spared) || undefined}><i/>{file}</li>)}</>
+})
 /** How many are left of them: it goes as they go (timing.ts `goesAt`), and with the mountain the last. */
 function leftAt(t: number): number {
   const from = launch.take + 0.75, u = progress(t, launch.take + 1.7, launch.gone - launch.take - 1.7), all = SLOP.found - 1
@@ -68,19 +73,13 @@ export function Left({ t }: { t: number }) {
 }
 
 export function Check({ t, asks, waited, onPress }: { t: number; asks: Button | null; waited: number; onPress?: () => void }) {
-  const low = lowest(t), first = Math.max(0, Math.floor(low) - SEEN_ROWS - 1)
-  const pressed = progress(t, launch.take, 0.001) > 0
+  const low = lowest(t), pressed = t > launch.take, spared = t >= launch.unticks
   // The check's own list is slop too: it goes first, from the bottom up.
-  const left = pressed ? Math.floor(SEEN_ROWS * (1 - progress(t, launch.take + 0.2, 0.55))) : SEEN_ROWS
-  const spared = t >= launch.unticks
+  const seen = low - (pressed ? Math.ceil(SEEN_ROWS * progress(t, launch.take + 0.2, 0.55)) : 0)
   return <main className="st-check">
     <div className="st-found" style={{ opacity: 1 - progress(t, launch.take + 0.55, 0.2) }}><strong>{fmtInt(spared ? SLOP.found - 1 : foundBy(t))}</strong><span>pieces of slop found</span></div>
-    <div className="st-list"><ul style={{ transform: `translateY(${Math.min(0, SEEN_ROWS - low) * ROW}px)`, height: rows.length * ROW }}>
-      {rows.slice(first, Math.ceil(low)).map((file, i) => {
-        const n = first + i, greg = n === GREG && t >= launch.greg - 0.05
-        if (rows.length - n > left && pressed) return null
-        return <li key={n} style={{ top: n * ROW }} data-greg={greg || undefined} data-spared={(greg && spared) || undefined}><i/>{file}</li>
-      })}
+    <div className="st-list"><ul style={{ transform: `translateY(${Math.min(0, SEEN_ROWS - low) * ROW}px)`, height: rows.length * ROW, clipPath: `inset(0 -44px ${(rows.length - seen) * ROW}px -24px)` }}>
+      <List greg={t >= launch.greg - 0.05} spared={spared}/>
     </ul></div>
     {t >= launch.asks && !(pressed && t > launch.take + 0.5) && <Press on={asks === 'take'} waited={waited} down={pressed} onPress={onPress}>Take it out</Press>}
   </main>

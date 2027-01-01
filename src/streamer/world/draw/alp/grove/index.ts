@@ -23,6 +23,8 @@ import { webOf } from '../../../alp/places/wood/web'
 const FINE = [44, 30, 20, 12] as const
 /** So much nearer the finer nets begin and everything ends, and so many of the small ones are left, on a weaker machine. */
 const LESS = [{ near: 1, small: 1 }, { near: 0.7, small: 0.75 }, { near: 0.45, small: 0.55 }, { near: 0.25, small: 0.35 }] as const
+/** From far off the wood is its boughs, five thousand of them: from so many metres on every second is left, then every third and every fourth, each so much larger; and from so many on nobody sees its floor for trunks. */
+const FAR_OFF = [{ half: Infinity, third: Infinity, fourth: Infinity, floor: Infinity }, { half: 130, third: 260, fourth: 400, floor: 130 }, { half: 95, third: 190, fourth: 300, floor: 100 }, { half: 60, third: 110, fourth: 160, floor: 60 }] as const, LARGER = [1, 1, 1.3, 1.5, 1.7] as const
 /** Where the picture's depth is read. */
 const DEEP = 9
 /** What covers the ground by the thousand, and lies in squares; everything else is there once and for all. */
@@ -111,7 +113,7 @@ export function groves(gl: GL, w: World) {
     if (seen && seen.level === level && seen.wide === wide && Math.hypot(at[0] - seen.at[0]!, at[1] - seen.at[1]!, at[2] - seen.at[2]!) < AGAIN.goes && Math.hypot(...ahead.map((v, i) => v - seen!.ahead[i]!)) < AGAIN.turns) return
     seen = { at: [...at], ahead: [...ahead], wide, level }
     for (const p of picked) p.n = 0
-    const { near: nearer, small } = LESS[level as 0]!, open = Math.min(1.5, Math.atan(Math.hypot(wide, high)) + AGAIN.turns), [c, s] = [Math.cos(open), Math.sin(open)]
+    const { half, third, fourth } = FAR_OFF[level as 0]!, { near: nearer, small } = LESS[level as 0]!, open = Math.min(1.5, Math.atan(Math.hypot(wide, high)) + AGAIN.turns), [c, s] = [Math.cos(open), Math.sin(open)]
     /** Outside of the cone of what one sees, by more than so many metres. */
     const out = (x: number, y: number, z: number, r: number): boolean => { const d = x * ahead[0] + y * ahead[1] + z * ahead[2], off = Math.sqrt(Math.max(0, x * x + y * y + z * z - d * d)); return d * s - off * c < -r }
     const pick = (kind: SprigKind, list: Float32Array, size: number): void => {
@@ -121,7 +123,11 @@ export function groves(gl: GL, w: World) {
         if (d > last || out(x, y, z, size * list[q + 3]! + AGAIN.goes)) continue
         // They lie in no order, so the first of them are as good as all.
         if (thins < 1 && i / n > (1 - (1 - thins) * Math.min(1, Math.max(0, d / near[2] - 0.16) / 0.5)) * small) continue
-        take(picked[k + (d < near[0] * nearer ? 0 : d < near[1] * nearer ? 1 : 2)]!, list, q)
+        const net = d < near[0] * nearer ? 0 : d < near[1] * nearer ? 1 : 2, every = kind !== 'bough' || d < half ? 1 : d < third ? 2 : d < fourth ? 3 : 4
+        if (i % every) continue
+        const to = picked[k + net]!
+        take(to, list, q)
+        if (every > 1) to.list[(to.n - 1) * SPRIG + 3]! *= LARGER[every]!
       }
     }
     for (const [kind, size] of Object.entries(LARGE) as [keyof typeof LARGE, number][]) if (standing.all[kind]) pick(kind, standing.all[kind]!, size)
@@ -157,7 +163,8 @@ export function groves(gl: GL, w: World) {
       begin(ground)
       for (const [i, c] of floor.cloths.entries()) {
         if (!seesBox(see, [c.x, c.low, c.z], [c.x + 16, c.high, c.z + 16])) continue
-        const far = Math.hypot(Math.max(c.x - x, 0, x - c.x - 16), Math.max(c.z - z, 0, z - c.z - 16)) > FINE[level as 0]!
+        const away = Math.hypot(Math.max(c.x - x, 0, x - c.x - 16), Math.max(c.z - z, 0, z - c.z - 16)), far = away > FINE[level as 0]!
+        if (away > FAR_OFF[level as 0]!.floor) continue
         gl.bindVertexArray(cloths[i]!)
         gl.drawElements(gl.TRIANGLES, far ? floor.coarse.length : floor.fine.length, gl.UNSIGNED_SHORT, far ? floor.fine.length * 2 : 0)
         cost.triangles += (far ? floor.coarse.length : floor.fine.length) / 3

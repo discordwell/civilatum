@@ -103,7 +103,12 @@ export function* cellar(site: Site): Generator<void, void, void> {
   const inner = (_u: number, _v: number, p: V3): RGB => mul(mix3(washed(p[0] + 90, p[1] * 0.8 + 6, p[2], 0), [0.36, 0.34, 0.31], 0.5 * rise(31, 41, p[1])), 0.84)
   const stones = paving([x0 - 1, z0 - 1, x1 + 1, z1 + 1.2], 6.4, 0.16, 11)
   for (let i = 0; i < stones.length; i += 24) {
-    site.draw((s) => stones.slice(i, i + 24).forEach(({ at, round }, k) => slab(s, round, [at[0], FLOOR - 0.12, at[1]], 0.1, [0.004 * (dice(i + k) - 0.5), 0.004 * (dice(i + k + 9) - 0.5)], mul(GREY, 0.86 + 0.26 * dice(i + k + 3)), ALP.flag, i + k)), { floor: 'stone', seen: 120, flat: true })
+    site.draw(function* (s) {
+      for (const [k, { at, round }] of stones.slice(i, i + 24).entries()) {
+        slab(s, round, [at[0], FLOOR - 0.12, at[1]], 0.1, [0.004 * (dice(i + k) - 0.5), 0.004 * (dice(i + k + 9) - 0.5)], mul(GREY, 0.86 + 0.26 * dice(i + k + 3)), ALP.flag, i + k)
+        if (k % 8 === 7) yield
+      }
+    }, { floor: 'stone', seen: 120, flat: true })
     yield
   }
   site.draw((s) => s.quad([x0 - 1.4, FLOOR - 0.02, z0 - 1.4], [x0 - 1.4, FLOOR - 0.02, z1 + 1.4], [x1 + 1.4, FLOOR - 0.02, z1 + 1.4], [x1 + 1.4, FLOOR - 0.02, z0 - 1.4], [0, 1, 0], GREY, 0), { solid: 'only', floor: 'stone' })

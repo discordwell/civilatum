@@ -15,6 +15,14 @@ it.each([['clockwise', false], ['the other way', true]] as const)('carries whoev
   expect(r.off).toBeLessThan(2)
   expect(r.slowest).toBeGreaterThan(2.5)
 })
+it('throws nobody who begins on it, or comes back to where he was', () => {
+  const q = w.ways.round!.points
+  for (let i = 0; i < q.length - 2; i += 25) {
+    const s = create(w, { seed: 1, ride: 'wheel', at: { at: q[i]!, yaw: Math.atan2(q[i]![2] - q[i + 2]![2], q[i + 2]![0] - q[i]![0]) } })
+    step(w, s, {})
+    expect(s.moments.map((m) => m.kind), `${i * 2} m`).not.toContain('fling')
+  }
+})
 it('has a gate that creaks once for whoever leans on it, however long he stands there', () => {
   const at = w.actors.find((a) => a.id === 'alp.gate')!.at, from = w.ways.round!.points[49]!, s = create(w, { seed: 1, ride: 'wheel', at: { at: from, yaw: Math.atan2(from[2] - at[2], at[0] - from[0]) } }), heard = new Set<number>()
   for (let t = 0; t < 600; t++) {

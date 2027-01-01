@@ -3,6 +3,7 @@
 import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useRef, useState, type ForwardedRef, type MutableRefObject } from 'react'
 import { Breaks } from '../world/breaks'
 import { Film, open as openFilm, remember, Ribbon, touched, type Tape } from '../world/film'
+import { rest } from '../world/land/rest'
 import type { Act, Look, State } from '../world/types'
 import { moment, wouldStamp } from './core'
 import { GameWindow } from './GameWindow'
@@ -32,9 +33,6 @@ const LOADING: Record<TitleBuild, string> = {
   alp: 'The sun is coming up',
 }
 const FAILED = 'It did not load. Reload the page: you go on from here.'
-
-/** Lets everything else that waits have its turn. */
-const rest = () => new Promise<void>((go) => setTimeout(go))
 
 /** The autopilot plays so many seconds of it before the first picture, a slice at a time. */
 async function playedFor(sec: number, s: WorldTest, g: Loaded): Promise<WorldTest> {
