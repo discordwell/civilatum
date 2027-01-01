@@ -37,7 +37,7 @@ const work = new Sink()
 export const ON_CHEESE = size * 1.25
 /** The climb's poses use his own units. Scale about his soles, including the reach of his legs. */
 export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: number, shot?: Shot,
-  frames: HeroFrames = {}, reins?: (body: Frame) => void, cap?: (lid: Frame) => Frame) {
+  frames: HeroFrames = {}, reins?: (body: Frame) => void, cap?: (lid: Frame) => Frame, rests?: (foot: Frame) => void) {
   // In a fall and on foot he is one too, and lies as he would lie.
   if (s.gear?.flamingo) return bird(out, local(sole, [0, 0, 0], 0, 0, p.roll), {
     turn: p.yaw * 0.6 + p.turn, nod: -0.3 * p.nod, wobble: 0,
@@ -68,6 +68,8 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
     outside(p, foot, head, lid, ears)
     if (rides) clears(p, foot, shot.at)
   }
+  // And last of all out of what he rides on.
+  if (m === out) rests?.(foot)
   if (fx.ears) {
     portrait(out, within(base, head), within(base, lid), p, s.tick, 'ears', motion, s, 0, false, 0, 0, within(base, foot), shot?.at)
     bounds(out, within(base, head), 0.62, 0.94, 1.24)

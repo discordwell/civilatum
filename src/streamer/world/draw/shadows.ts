@@ -93,6 +93,7 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, fine
       moving(sharp, Infinity)
       k.live.hero(cost)
       k.skin.shadow(sharp, cost)
+      k.snowed.shadow(sharp, cost)
       k.troupe.shadow(sharp, cost, false, easy > 1)
       was('sharp shadow of what moves')
       gl.disable(gl.POLYGON_OFFSET_FILL)

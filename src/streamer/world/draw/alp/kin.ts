@@ -3,7 +3,7 @@
 //
 //   KIN    wood, stone, earth or a leaf: one knows beforehand that it is one of the alp's own stuffs, whole, and standing still (families.ts).
 //   KITH   the rest: every stuff there is but what is of the wood, for what goes from before him, for crowds, for what has holes or is glass; and, as LIVE, whatever is drawn anew in every picture, where also the wood has some.
-//   HIS    what he has with him and no bones in it: a tear, whiskers, crumbs, the snow on his cheese.
+//   HIS    what he has with him and no bones in it: a tear, whiskers, crumbs.
 //
 // The same numbers come out of KIN and KITH; whoever changes how the light falls on such a thing in one of them does it in the other too.
 import { ALP } from '../../alp/stuff'
@@ -122,9 +122,7 @@ void kith(vec3 by_){
     if(!isle&&!snow&&!glows&&!(${is(ALP.ice, ALP.shade)})) alpineLook(k,Q,M,on,own,P,way,far,n,c,how,openA,beamA,gleam);
 #endif
     float deep=clamp((C.b-C.r)*2.4,0.,1.);
-#ifdef LIVE
-    if(snow) firn(Q,M,P,far,deep,n,c,how);
-#else
+#ifndef LIVE
     if(snow) firn(Q,M,P,way,far,deep,n,c,how);
 #endif
     // Rain makes everything that lies open shine.
@@ -167,9 +165,7 @@ void kith(vec3 by_){
       lit+=glow*gleam*shine*how.x*sun*(metal?.55:.3);
       lit+=mirrors(up_.y,sky_,r,.5/how.y*10.)*gleam*how.x*(metal?.45:fresnel*.8);
     }
-#ifdef LIVE
-    if(snow) lit=firnLit(lit,c,n,P,way,far,sun,r,deep);
-#else
+#ifndef LIVE
     if(snow) lit=firnLit(lit,c,n,P,way,far,sun,r,deep,sky_);
 #endif
     if(${is(ALP.shade)}){ lit=c*shade*.4; if(film.y>.5) cover=.5; else if(((int(gl_FragCoord.x)^int(gl_FragCoord.y))&1)==0) discard; }
@@ -230,12 +226,9 @@ void his(vec3 by_){
   float far=length(way), sun=sunHere;
   way/=max(far,.001);
   if(dot(n,way)>0.&&(${is(STUFF.cloth, ALP.petal, ALP.leaf)})) n=-n;
-  bool plain=${is(STUFF.flat)}, said=plain&&${IS.paper}, glows=${is(STUFF.glow, ALP.glow)}, snow=${is(ALP.snow)};
+  bool plain=${is(STUFF.flat)}, said=plain&&${IS.paper}, glows=${is(STUFF.glow, ALP.glow)};
   if(said) c.b=-C.b;
   vec4 how=FEEL[k<50?k:${is(ALP.brass, ALP.iron, ALP.tin)}?${STUFF.metal}:${is(ALP.glass)}?${STUFF.glass}:${STUFF.matt}];
-  float deep=clamp((C.b-C.r)*2.4,0.,1.);
-  // (The pattern of the snow lies on the cheese it sticks to, and turns with that.)
-  if(snow) firn((held*vec4(P,1.)).xyz,mat3(held)*n,P,far,deep,n,c,how);
   if(WET>0.) { how.x=max(how.x,1.1*WET*smoothstep(.3,.9,n.y)); how.y=mix(how.y,70.,WET); c*=1.-.22*WET*max(n.y,0.); }
   c=lin(c);
   c=mix(c,vec3(bright(c)),.05)+.008;
@@ -255,7 +248,6 @@ void his(vec3 by_){
     float shine=pow(max(dot(n,halfway(way)),0.),how.y)*(how.y*.045+.25), fresnel=.04+.96*pow(1.-e,5.);
     lit+=glow*shine*how.x*sun*.3+mirrored(reflect(way,n),r,.5/how.y*10.)*how.x*fresnel*.8;
   }
-  if(snow) lit=firnLit(lit,c,n,P,way,far,sun,r,deep);
   // The sky at his edges; and the side he turns from the sun, and the edge of light he has from it (shade.ts).
   lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*(.18+.75*max(dot(way,key),0.)*(1.-worn_()))+shade*.6)*(.55+.45*n.y)*.7;
   if(!plain&&!glows) lit=turnedAway(lit,n,to,r,.8)+edgeOfLight(lies,to,sun,7.);

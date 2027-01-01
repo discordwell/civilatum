@@ -33,7 +33,7 @@ import { ANYWHERE, begins, seenOf, strips } from './strip'
 import { FAR, OVER, PLAINER, type Counted, type Drawing, type Much } from './still'
 import { grows, middle } from './tufts'
 import type { Turn } from './turns'
-import { goings } from './way'
+import { goings, SOFTLY } from './way'
 
 /** Ticks after which the programs that can cut the world are made, where there is somebody who does that. */
 const READY = 300
@@ -704,6 +704,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       begin(set.stuck!)
       k.stuck.draw(set.stuck!, wheel, cost)
     }
+    if (set.snowed && !ghost && out('dirt')) k.snowed.draw(set.snowed, begin, cost)
     if (out('toys')) k.troupe.show(set.toy, begin, true, cost, { ghost, behind: ghost && THROUGH })
     if (!ghost) return
     gl.colorMask(true, true, true, true)
@@ -801,8 +802,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.map!.crown.follow(s)
     k.live.fill(live, hero, steadies)
     k.skin.fill(k.live.skins, k.live.otherSkins(), s.ride.kind === 'wheel' && !s.fall && !s.held ? s.ride.v / s.ride.radius : 0, style === 'alp' ? worn(w, s) : undefined)
-    if (style === 'alp' && out('dirt')) k.stuck.follow(s)
-    goes.look(s.tick, shotOf(eye, view, width, height))
+    if (style === 'alp' && out('dirt')) {
+      k.stuck.follow(s)
+      k.snowed.follow(s, k.skin.cheese())
+    }
+    goes.look(s.tick, shotOf(eye, view, width, height), style === 'alp' ? SOFTLY : undefined)
     k.troupe.fill(k.live.ones, k.live.others(), { goes, view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2, blurs, waits: look.fine }, herdsOf(w, s))
     k.over.fill(look.over, shotOf(eye, view, width, height), view)
     // Only the programs with CUT know glass that stands in the world (isle/finale). The others stay as cheap as they are.
@@ -905,6 +909,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
           k.map!.loose.went(p.copy, begin, see, view.at, px, cost)
           k.map!.crowds.went(p.copy, begin, see, view.at, px, cost)
           k.skin.went(p, begin, leans, height, cost)
+          k.snowed.went(begin, cost)
           if (out('toys')) k.troupe.went(p.toy, begin, cost)
           was('how far they have gone')
         })
@@ -947,7 +952,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         finish(k, set, view, k.screen, through, him, streaks, canvas.width, canvas.height)
       }
     }
-    if (alpish) for (const those of [k.skin, k.map!.loose, k.map!.crowds]) those.remembers()
+    if (alpish) for (const those of [k.skin, k.snowed, k.map!.loose, k.map!.crowds]) those.remembers()
     if (!steadies) k.steady.forget()
     k.over.lay(view, old ? 0 : 1, k.screen.color, canvas.width, canvas.height)
     const css = canvas.clientWidth || canvas.width
