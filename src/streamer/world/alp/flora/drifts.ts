@@ -13,9 +13,9 @@ const WHITE: Partial<Record<Flower, Flower>> = { gentian: 'edelweiss' }
 const TRIES = 3.5, BOX = 16
 
 /** What grows.ts has worked out for each point of the land: what flowers there (of FLOWERS), how much of the room for it is taken (0 to 255); soft hills of a width, by number; and how much of a say holds at a point. */
-interface Ground { layers: Uint8Array; owns: Uint8Array; blooms: Uint8Array; verge: number; hills: (x: number, z: number, wide: number, nth: number) => number; holds: (said: Sown, x: number, z: number) => number; fields: readonly { said: Sown; from: readonly [x: number, z: number]; to: readonly [x: number, z: number] }[] }
+interface Ground { layers: Uint8Array; owns: Uint8Array; blooms: Uint8Array; verge: number; hills: (x: number, z: number, wide: number, nth: number) => number; holds: (said: Sown, x: number, z: number) => number; /** Drifts somebody has set down himself. */ set: readonly Sown[]; fields: readonly { said: Sown; from: readonly [x: number, z: number]; to: readonly [x: number, z: number] }[] }
 
-export function* drifts({ road, side, cell, half }: World['land'], { layers, owns, blooms, verge, hills, holds, fields }: Ground): Generator<void, Flora['flowers'], void> {
+export function* drifts({ road, side, cell, half }: World['land'], { layers, owns, blooms, verge, hills, holds, set, fields }: Ground): Generator<void, Flora['flowers'], void> {
   const flowers = new Map<number, number[][]>(), on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell))), at = (x: number, z: number): number => on(z) * side + on(x)
   const put = (n: number, x: number, z: number, a: number, b: number): void => {
     const key = keyOf(Math.floor(x / YARD), Math.floor(z / YARD))
@@ -23,30 +23,32 @@ export function* drifts({ road, side, cell, half }: World['land'], { layers, own
     if (!yard) flowers.set(key, (yard = FLOWERS.map(() => [])))
     yard[n]!.push(x, z, a, b)
   }
-  const free = (k: number): boolean => (road?.[k] ?? 24) > verge
+  /** Whether a kind may stand there: beside a path only what is lower than half a wheel. */
+  const free = (k: number, n: number): boolean => (road?.[k] ?? 24) > (KINDS[n]!.tall[1] < 1.3 ? 0.5 : verge)
   // Where the middle of one may lie: on short turf, all of it, for in high grass is grass and nothing else. In what order they are asked is chance, so they stand in no rows.
-  const may: { x: number; z: number; id: number; first: number }[] = [], across = Math.ceil((2 * half) / TRIES)
+  const may: { x: number; z: number; id: number; first: number; n?: number }[] = [], across = Math.ceil((2 * half) / TRIES)
   for (let id = 0; id < across * across; id++) {
     const [i, j] = [id % across, Math.floor(id / across)], x = (i + hash(i, j, 41)) * TRIES - half, z = (j + hash(i, j, 42)) * TRIES - half
-    if ([[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([a, b]) => { const k = at(x + a!, z + b!); return free(k) && layers[k * 4 + 1]! > 130 && layers[k * 4]! < (1.7 / MOST) * 255 })) may.push({ x, z, id, first: hash(i, j, 40) })
+    if ([[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([a, b]) => { const k = at(x + a!, z + b!); return free(k, owns[k]!) && layers[k * 4 + 1]! > 130 && layers[k * 4]! < (1.7 / MOST) * 255 })) may.push({ x, z, id, first: hash(i, j, 40) })
     if (id % 4000 === 0) yield
   }
   may.sort((a, b) => a.first - b.first)
+  may.unshift(...set.map(({ drift, at: [x, z] }, i) => ({ x, z, id: across * across + i, first: 0, n: FLOWERS.indexOf(drift!) })))
   const boxes = new Map<number, { x: number; z: number; r: number }[]>(), box = (v: number): number => Math.floor(v / BOX), [few, most] = DRIFT.many
-  for (const { x, z, id } of may) {
+  for (const { x, z, id, n: said } of may) {
     // What is tall keeps away from a path by more than it is high: a poppy beside the lens is as large as he is, and red. There it is white.
-    const k = at(x, z), own = FLOWERS[owns[k]!]!, near_ = (road?.[k] ?? 24) < verge + KINDS[FLOWERS.indexOf(own)]!.tall[1] * 0.9, n = FLOWERS.indexOf(hills(x, z, 23, 13) < DRIFT.own && !near_ ? own : WHITE[own] ?? 'daisy'), many = few + Math.floor(hash(id, 1, 44) * (most - few + 1))
+    const k = at(x, z), own = FLOWERS[owns[k]!]!, near_ = (road?.[k] ?? 24) < verge + KINDS[FLOWERS.indexOf(own)]!.tall[1] * 0.9, n = said ?? FLOWERS.indexOf(hills(x, z, 23, 13) < DRIFT.own && !near_ ? own : WHITE[own] ?? 'daisy'), many = few + Math.floor(hash(id, 1, 44) * (most - few + 1))
     const wide = (0.55 + 0.7 * KINDS[n]!.apart) * Math.sqrt(many / Math.PI), r = wide * 1.25, near = [-1, 0, 1].flatMap((b) => [-1, 0, 1].flatMap((a) => boxes.get(keyOf(box(x) + a, box(z) + b)) ?? []))
     if (near.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + r + DRIFT.grass)) continue
     const here = keyOf(box(x), box(z))
     boxes.set(here, [...(boxes.get(here) ?? []), { x, z, r }])
     // Here is room for one, and it stays room.
-    if (hash(id, 0, 43) * 255 >= blooms[k]! || hills(x, z, 74, 11) < DRIFT.calm) continue
+    if (said === undefined && (hash(id, 0, 43) * 255 >= blooms[k]! || hills(x, z, 74, 11) < DRIFT.calm)) continue
     // Closer in the middle, longer than it is broad, and a few have got a little farther.
     const long = 1.08 + 0.2 * hash(id, 2, 44), turn = hash(id, 3, 44) * Math.PI, [c, s] = [Math.cos(turn), Math.sin(turn)]
     for (let q = 0; q < many; q++) {
       const a = q * 2.39996 + 0.9 * (hash(id, q, 47) - 0.5), d = wide * ((q + 0.4) / many) ** 0.62 * (0.86 + 0.28 * hash(id, q, 48)) * (q > many - 3 ? 1.2 : 1), [u, v] = [Math.cos(a) * d * long, (Math.sin(a) * d) / long], [px, pz] = [x + u * c - v * s, z + u * s + v * c]
-      if (free(at(px, pz))) put(n, px, pz, hash(id, q, 49), hash(id, q, 50))
+      if (free(at(px, pz), n)) put(n, px, pz, hash(id, q, 49), hash(id, q, 50))
     }
   }
   yield

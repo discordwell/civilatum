@@ -1,6 +1,6 @@
 import { besides } from '../path'
 import { ROUND, SHORT, TO_WALL } from '../ways'
-import type { Sown } from './sown'
+import { drift, type Flower, type Sown } from './sown'
 
 // What somebody has composed along the round, between the places. Grass is what opens a view here and closes it again: for a while it stands like a wood on one side, then on the other, once it closes over one's head, and then there is nothing but short turf and the sky. Whatever is not in here grows as
 // the land has it (grows.ts), and a place has the last word over both. All of it goes by metres along the round, as one goes out of the yard past the garden: right is outside, where the abyss is, left where the hut stands.
@@ -15,6 +15,8 @@ const RIGHT = 1, LEFT = -1
 const stand = (from: number, to: number, side: -1 | 1, grass: number, deep = 9, off = 5.4): Sown => { const along = line(from, to, side * (off + deep / 2)); return { at: along[0]!, size: deep / 2, along, soft: 1.6, grass, thick: 1 } }
 /** Short turf, and nothing that one could not look over. */
 const open = (from: number, to: number, side: -1 | 1, deep = 26, grass = 0.55, flowers?: Sown['flowers'], off = 3): Sown => { const along = line(from, to, side * (off + deep / 2)); return { at: along[0]!, size: deep / 2, along, soft: 3, grass, thick: 1, flowers } }
+/** A drift so far beside it. */
+const by = (flower: Flower, s: number, right: number): Sown => { const { x, z } = besides(ROUND, s, right); return drift(flower, x, z) }
 
 /** Where feet and hooves go nothing stands: a strip down its middle, here wider and there narrower. The other paths are narrower, and so is that. */
 const bare = (points: Line, size: number): Sown[] => Array.from({ length: Math.ceil((points.length - 1) / 6) }, (_, i): Sown => { const along = points.slice(i * 6, i * 6 + 7); return { at: along[0]!, size, along, soft: 1.2, thick: 0, flowers: 0 } })
@@ -28,12 +30,12 @@ export const BETWEEN: readonly Sown[] = [
   stand(152, 172, LEFT, 6.4, 10), stand(150, 170, RIGHT, 5.8, 9),
   // Into the sun: on one side it shines through a meadow as high as he is, on the other there is nothing any more.
   open(176, 296, RIGHT, 24, 0.5), stand(178, 244, LEFT, 2.6, 13, 4.8),
-  open(246, 312, LEFT, 22, 0.6, 0.5),
+  open(246, 312, LEFT, 22, 0.6, 0.5), by('bellflower', 250, 15),
   // Where the rain stays.
   { ...stand(312, 344, LEFT, 4.6, 12), damp: 1 }, { ...open(306, 352, RIGHT, 14, 0.8), damp: 1 },
   stand(358, 398, RIGHT, 6.6, 10), open(352, 412, LEFT, 12, 0.7),
   // Up beside the brook one looks out over the water and leans against a green slope.
-  stand(404, 470, LEFT, 7.6, 14),
+  stand(404, 470, LEFT, 7.6, 14), by('buttercup', 438, 13),
   { ...open(492, 540, LEFT, 16, 0.6), damp: 1 },
   open(540, 586, RIGHT, 14, 0.6), stand(546, 584, LEFT, 5.2, 9), open(588, 606, LEFT, 20, 0.6),
   // Here it closes over him; from the right, where the sun comes up, the light falls in through it.

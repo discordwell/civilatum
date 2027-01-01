@@ -33,6 +33,8 @@ export interface Sown {
   own?: Flower
   /** How much of it stands in flower: 0 nowhere, 1 a drift wherever there is room for one. Between two of them is always grass, as wide as two wheels. */
   flowers?: number
+  /** One drift of this, here, where a picture wants it: it comes before those that chance lays, and they keep away from it. */
+  drift?: Flower
   /** All of it full of this one, so densely (0 to 1), and no drifts: the clearing of the clocks. */
   field?: Flower
 }
@@ -49,6 +51,9 @@ export const trodden = (x: number, z: number, rx: number, rz?: number): Sown => 
 export const nothing = (x: number, z: number, rx: number, rz?: number): Sown => ({ at: [x, z], size: sized(rx, rz), grass: 0, thick: 0, flowers: 0, soft: 1 })
 /** Here this one flowers, and white. */
 export const own = (flower: Flower, x: number, z: number, rx: number, rz?: number, flowers = 1): Sown => ({ at: [x, z], size: sized(rx, rz), own: flower, flowers })
+
+/** Here a drift of them, its middle at this point. */
+export const drift = (flower: Flower, x: number, z: number): Sown => ({ drift: flower, at: [x, z], size: 0 })
 
 /** Here stands one, and whoever comes this way comes past it: a clock in the middle of a path. */
 export const one = (flower: Flower, x: number, z: number): Sown => ({ one: flower, at: [x, z], size: 0 })

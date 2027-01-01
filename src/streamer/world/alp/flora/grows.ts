@@ -98,7 +98,7 @@ export function* flora(w: World): Generator<void, Flora, void> {
   }
   // And what somebody has said about it: first for all that lies between the places, then each place for itself.
   const says = [...w.map.places].sort((a, b) => +!!a.rx - +!!b.rx).flatMap((p) => p.flora ?? []).sort((a, b) => +!!a.last - +!!b.last)
-  for (const said of says) if (!said.one && !said.field) {
+  for (const said of says) if (!said.one && !said.field && !said.drift) {
     const on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell))), [x0, z0, x1, z1] = reach(said)
     for (let j = on(z0); j <= on(z1); j++) for (let i = on(x0); i <= on(x1); i++) {
       const u = holds(said, i * cell - half, j * cell - half), o = (j * side + i) * 4
@@ -121,7 +121,7 @@ export function* flora(w: World): Generator<void, Flora, void> {
     if (path < VERGE.wide + VERGE.soft && !closes[k]) layers[k * 4] = Math.min(layers[k * 4]!, byte(mix(VERGE.high, MOST, rise(VERGE.wide, VERGE.wide + VERGE.soft, path)) / MOST))
   }
   yield
-  const flowers = yield* drifts(land, { layers, owns, blooms, verge: VERGE.wide, hills: at, holds, fields: says.filter((said) => said.field).map((said) => { const [x0, z0, x1, z1] = reach(said); return { said, from: [x0, z0], to: [x1, z1] } }) })
+  const flowers = yield* drifts(land, { layers, owns, blooms, verge: VERGE.wide, hills: at, holds, set: says.filter((said) => said.drift), fields: says.filter((said) => said.field).map((said) => { const [x0, z0, x1, z1] = reach(said); return { said, from: [x0, z0], to: [x1, z1] } }) })
   const all: Flora = { layers, flowers }
   made.set(land, all)
   return all
