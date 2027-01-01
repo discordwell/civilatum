@@ -10,8 +10,8 @@ const f = (n: number): string => (Number.isInteger(n) ? `${n}.` : `${n}`)
  * stone. The power says how dark it gets. (Half a metre instead of the whole one left the wood pile flat, 2027-01-01.)
  */
 const HAND = { near: 0.03, far: 0.21, power: 3 }, ROUND = { near: 0.3, far: 1.2, power: 2.2 }
-/** How much of it grass has: it is nothing but edges, and would turn to soot. */
-const BLADES = 0.6
+/** How much blades count that stand before a blade: grass is nothing but edges, and would turn to soot. A stone among them, or his wheel, counts whole: that is its foot in the turf. */
+const BLADES = 0.5
 /** How much of what the sun gives is spared. All of it, and what stands in the sun has no foot; nothing, and it has a stain. */
 const SUN = 0.45
 /** Metres: from here on it goes, and there it has gone. */
@@ -69,9 +69,10 @@ float touched_(vec2 uv, float dither){
         ivec2 q=c+(w==0?by:-by);
         if(any(lessThan(q,ivec2(0)))||any(greaterThan(q,most_))) continue;
         vec3 v=at_(q,s)-p;
-        float dd=length(v), h=dot(v,to)/max(dd,1e-5);
-        high[w]=max(high[w],mix(least[w],h,1.-smoothstep(${HAND.near},${HAND.far},dd)));
-        higher[w]=max(higher[w],mix(least[w],h,1.-smoothstep(${ROUND.near},${ROUND.far},dd)));
+        float dd=length(v), h=dot(v,to)/max(dd,1e-5), much=1.;
+        if(sways){ float who=texelFetch(layer,q,0).a; if(who>.5&&who<.9) much=${BLADES}; }
+        high[w]=max(high[w],mix(least[w],h,much-much*smoothstep(${HAND.near},${HAND.far},dd)));
+        higher[w]=max(higher[w],mix(least[w],h,much-much*smoothstep(${ROUND.near},${ROUND.far},dd)));
       }
     }
     for(int w=0;w<2;w++){
@@ -84,7 +85,6 @@ float touched_(vec2 uv, float dither){
   open_=clamp(open_/float(looks.x),0.,1.);
   wide_=clamp(wide_/float(looks.x),0.,1.);
   float dark=1.-pow(open_,${f(HAND.power)})*pow(wide_,${ROUND.power});
-  if(sways) dark*=${BLADES};
   if(him_) dark*=${COAT.much};
   // What the sun gives it stays: how much of its light that is.
   vec3 P=eye+p;
