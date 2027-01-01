@@ -28,7 +28,7 @@ export function girth(t: Trunk, a: number, h: number): number {
   let walls = 0.22 * t.r * Math.exp(-Math.max(h, 0) / (0.55 * t.r))
   for (const r of rootsOf(t)) {
     const d = Math.atan2(Math.sin(a - r.a), Math.cos(a - r.a))
-    walls += t.r * 0.72 * r.thick * Math.exp(-((d / 0.3) ** 2)) * Math.exp(-Math.max(h, -1) / (0.5 * t.r))
+    walls += t.r * 0.4 * r.thick * Math.exp(-((d / 0.3) ** 2)) * Math.exp(-Math.max(h, -1) / (0.5 * t.r))
   }
   return body + walls
 }
@@ -41,6 +41,15 @@ export function trunk(s: Sink, t: Trunk, y: number): void {
     cols, rows: HEIGHTS.filter((h) => h < t.high * 0.8), round: true, stuff: ALP.spruce,
     at: (u, h) => { const a = -u * 2 * Math.PI, r = girth(t, a, h), [lx, , lz] = leanAt(t, h); return [t.x + lx + Math.cos(a) * r, y + h, t.z + lz + Math.sin(a) * r] },
     paint: (u, h, p, n) => barked(u * ROUND, h + 3, mossy(p, n, h)),
+  })
+}
+/**
+ * What one bumps into of it: round, with no walls and no corners between them. (Solid as it is drawn it had taken whoever came into the corner between two roots right into itself, one in four hundred.) Inside of it stands a second one, for whoever is very fast.
+ */
+export function core(s: Sink, t: Trunk, y: number): void {
+  for (const k of [1, 0.72]) skin(s, {
+    cols: 18, rows: [-3, 0, 1.5, 3.5, 7, 14, 30, 60, 120].filter((h) => h < t.high * 0.8), round: true, stuff: ALP.bark, paint: [0.4, 0.3, 0.2],
+    at: (u, h) => { const a = -u * 2 * Math.PI, r = k * t.r * (Math.max(0.05, 1 - h / t.high) ** 0.85 + 0.52 * Math.exp(-Math.max(h, 0) / (0.52 * t.r))), [lx, , lz] = leanAt(t, h); return [t.x + lx + Math.cos(a) * r, y + h, t.z + lz + Math.sin(a) * r] },
   })
 }
 /** A line that lies on the ground, thick at its beginning: a root, a branch that has come down. */
@@ -61,7 +70,7 @@ export function creeps(s: Sink, points: readonly V3[], thick: (u: number) => num
     paint: (u, i, p, m) => barked(u * Math.min(ROUND, 2 * Math.PI * thick(0) * 1.1), along[i]! % LONG, mossy(p, m, 0.6 + 2 * (1 - m[1]), moss)),
   })
 }
-/** Its roots, each on a way of its own along the ground until it goes under. */
+/** (They begin inside of what one bumps into.) Its roots, each on a way of its own along the ground until it goes under. */
 export function roots(s: Sink, t: Trunk, land: (x: number, z: number) => number, road: (x: number, z: number) => number): void {
   for (const [i, r] of rootsOf(t).entries()) {
     const seed = t.x + i * 11, from = t.r * 1.35, n = 12, thick = t.r * 0.3 * r.thick

@@ -114,7 +114,9 @@ const fern: Kind = {
     // Last year's, brown, on the ground; and one that is still rolled up.
     if (near < 2) for (let k = 0; k < 3; k++) {
       const a = r() * 6.2832, c = Math.cos(a), s = Math.sin(a), long = mix(4, 6.5, r())
+      const from = p.data.length
       p.sheet((u, v) => { const b = 0.9 * Math.sin(Math.PI * Math.min(1, v + 0.12)) * (Math.round(v * 14) % 2 ? 1 : 0.35); return [c * long * v - s * u * b, 0.35 * Math.sin(v * 3) + 0.12, s * long * v + c * u * b] }, { part: 'leaf', net: [2, near ? 7 : 14], colour: [0.36, 0.23, 0.12], at: 0, thin: 0.3 })
+      named(p, from, 5)
     }
   },
 }

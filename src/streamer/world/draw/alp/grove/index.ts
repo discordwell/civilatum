@@ -27,6 +27,9 @@ const LESS = [{ near: 1, small: 1 }, { near: 0.7, small: 0.75 }, { near: 0.45, s
 const DEEP = 9
 /** What covers the ground by the thousand, and lies in squares; everything else is there once and for all. */
 const SMALL = ['star', 'feather', 'sorrel', 'litter'] as const satisfies readonly SprigKind[]
+/** And those: how far each of them reaches from its foot, in metres, at the most; and how far to its sides where it is as high as the lens (below 0: it is never that low). */
+const LARGE = { fern: 9, bilberry: 5, young: 14, snag: 12, bough: 30, bonnet: 2 } as const
+const BROAD: Partial<Record<SprigKind, number>> = { fern: 6.5, bilberry: 3, young: 3.6, snag: -1, bough: -1, bonnet: 0.6, sorrel: 0.9 }
 /** Metres he goes, and how far he turns, until it is looked at anew which of them are in the picture. */
 const AGAIN = { goes: 1.5, turns: 0.12 }
 interface Net { vao: WebGLVertexArrayObject; n: number }
@@ -121,7 +124,7 @@ export function groves(gl: GL, w: World) {
         take(picked[k + (d < near[0] * nearer ? 0 : d < near[1] * nearer ? 1 : 2)]!, list, q)
       }
     }
-    for (const [kind, size] of [['fern', 9], ['bilberry', 5], ['young', 14], ['snag', 12], ['bough', 30], ['bonnet', 2]] as const) if (standing.all[kind]) pick(kind, standing.all[kind]!, size)
+    for (const [kind, size] of Object.entries(LARGE) as [keyof typeof LARGE, number][]) if (standing.all[kind]) pick(kind, standing.all[kind]!, size)
     const reach = Math.max(...SMALL.map((k) => KINDS[k].near[2])), on = (v: number): number => Math.floor(v / BED)
     for (let j = on(at[2] - reach); j <= on(at[2] + reach); j++) for (let i = on(at[0] - reach); i <= on(at[0] + reach); i++) {
       const [x, z] = [(i + 0.5) * BED - at[0], (j + 0.5) * BED - at[2]], r = BED * 0.71
@@ -168,6 +171,7 @@ export function groves(gl: GL, w: World) {
         if (!n) continue
         const { limp, near: metres, thins = 1 } = KINDS[kind] as Kind, one = net(kind, near)
         gl.uniform4f(sprig.at('how'), limp, metres[2] * (level ? 0.5 + 0.5 * LESS[level as 0]!.near : 1), thins < 1 ? 1.6 : 1, Number(kind === 'star' || kind === 'feather'))
+        gl.uniform1f(sprig.at('broad'), BROAD[kind] ?? 0.4)
         gl.bindVertexArray(one.vao)
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
         attribute(4, 4, SPRIG, 0, 1)
