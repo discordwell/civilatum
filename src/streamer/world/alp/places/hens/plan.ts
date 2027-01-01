@@ -34,9 +34,10 @@ export const PLANKS: readonly (readonly [V3, V3])[] = [[[-106.2, GROUND - 0.45, 
 export const PLANK_HALF = 1.6
 export const OVER: readonly V3[] = [[-148.6, 43.35, 96.7], [-150, 43.9, 93.6], [-150.4, 45.9, 88.2], [-150.6, 48, 84], [-151.2, 49.6, 81.6], [-152.8, 50.2, 80.4], [-155.4, 50.2, 80]]
 /** All of it, from the yard to the bell. */
-export const CLIMB: readonly V3[] = [...PLANKS[0]!, ...PLANKS[1]!, ...OVER.slice(1), [-157.6, ROOF.ridge + RIDGE, HOUSE.z - 0.8], [-163.4, ROOF.ridge + RIDGE, HOUSE.z - 0.8], [-166.5, ROOF.ridge + RIDGE, HOUSE.z + 0.3], [ROOF.west - 0.4, ROOF.ridge + RIDGE, HOUSE.z + 0.6]]
-/** Where the bell hangs from: a little to the south, so that one sees it behind the cock. */
-export const BELL: V3 = [ROOF.west - 1.6, ROOF.ridge + 5.8, HOUSE.z + 3.5]
+export const CLIMB: readonly V3[] = [...PLANKS[0]!, ...PLANKS[1]!, ...OVER.slice(1), [-157.6, ROOF.ridge + RIDGE, HOUSE.z - 0.8], [-163.4, ROOF.ridge + RIDGE, HOUSE.z - 0.8], [-166, ROOF.ridge + RIDGE, HOUSE.z + 0.5], [ROOF.west + 1, ROOF.ridge + RIDGE, HOUSE.z + 0.6]]
+/** Where the bell hangs from: a little to the south, so that one sees it behind the cock; and how high it is. Its yoke lies along the ridge, on two forked posts. */
+export const BELL: V3 = [ROOF.west + 1.7, ROOF.ridge + 5.9, HOUSE.z + 3.3]
+export const BELL_SIZE = 2.8
 /** Where the cock stands. */
 export const COCK_AT = { x: -160.4, z: HOUSE.z - 0.9 } as const
 /** The young spruce that a winter has thrown through the roof; it was the best perch they ever had, and there it stayed. Its lower end lies in the straw, the upper one looks out. */
@@ -62,6 +63,8 @@ export const BOWL: V3 = [-133.5, GROUND, 108.5]
 /** Hollows where they bathe in the dust. */
 export const BATHS: readonly (readonly [x: number, z: number, r: number])[] = [[-128, 118, 6], [-170, 124, 5.2], [-156, 84, 4.6]]
 
+/** Where each of the three sits down for the night; the chicks creep under the first one. */
+export const ROOST: readonly (readonly [x: number, z: number])[] = [[-149.5, 112], [-143.5, 116.5], [-151.5, 119.5]]
 /** The fence, once round everything: from the back of the house in the east by the south to the west, and through the nettles behind the house. */
 export const FENCE: readonly (readonly [x: number, z: number])[] = [
   [-103, 63], [-98.5, 76], [-96.5, 90], [-97.5, 104], [-101, 117], [-109.4, 129.6], [-124, 140.4], [-135, 144.6], [-150, 146.4], [-165, 144], [-179, 137], [-190.5, 126.5], [-197.5, 113], [-199.5, 98], [-196, 83.5], [-187, 71], [-176, 63.6], [-163, 58.4], [-147, 56.6], [-130, 56.4], [-115, 58.2],

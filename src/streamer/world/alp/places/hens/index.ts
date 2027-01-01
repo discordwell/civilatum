@@ -2,14 +2,14 @@ import { add, dice, sub } from '../../../../deadwatch/ending/mesh'
 import { narrow } from '../../../ride/narrow'
 import type { Place, V3 } from '../../../types'
 import { bell } from '../../bells'
+import { chicks } from '../../folk'
 import { cock } from './cock'
 import { eggs } from './egg'
 import { film } from './film'
 import { flock, perch } from './flock'
-import { COCK, HENS } from './hen'
 import { house } from './house'
 import { dim, haze, shafts } from './light'
-import { BELL, CLIMB, EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, PLANKS, RIDGE, ROOF, SOUTH, STREWN, TRUNK, WAY_IN, WINDOW } from './plan'
+import { BELL, BELL_SIZE, CLIMB, EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, PLANKS, RIDGE, ROOF, ROOST, SOUTH, STREWN, TRUNK, WAY_IN, WINDOW } from './plan'
 import { CHICKS, straw } from './straw'
 import { FLORA, land, paint, within, yard } from './yard'
 
@@ -33,11 +33,10 @@ export const hens: Place = {
     yield* house(site)
     yield* yard(site)
     yield* straw(site, strewn)
-    // They are sculpted while the place is built, not when the first one comes round the corner.
-    HENS()
-    COCK()
     site.actor(flock)
     site.actor(cock)
+    // At night they are under the white one.
+    site.actor(chicks({ at: [-124, site.land(-124, 128), 128], home: [ROOST[0]![0], site.land(...ROOST[0]!), ROOST[0]![1]], range: 44 }))
     site.actor(eggs)
     site.actor(shafts)
     site.actor(haze)
@@ -66,6 +65,6 @@ export const hens: Place = {
     site.way({ id: 'ridge', points: [[ROOF.east + 0.5, y, HOUSE.z], [-152, y, HOUSE.z]], pull: 2.6 })
     narrow({ x: HATCH.x, z: SOUTH, yaw: N, wide: 6.2, long: 2, low: 5 })
     narrow({ x: EAST, z: WINDOW.z, yaw: 0, wide: 5.8, long: 2, low: 5 })
-    bell(site, { id: 'hens', at: BELL, note: 3, size: 2.8 })
+    bell(site, { id: 'hens', at: BELL, note: 3, size: BELL_SIZE, yaw: 0 })
   },
 }
