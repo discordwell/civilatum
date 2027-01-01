@@ -23,8 +23,8 @@ export function stand(w: World, s: State, b: Bell): V3 {
 }
 /** What he is about, and where that is; `to` from where one goes straight at it. */
 export interface Aim { what: 'bell' | 'guest' | 'home' | 'wire' | 'great' | 'back' | 'yard'; id: string; at: V3; to?: V3 }
-/** `leaves`: bells he has given up for now. */
-export function aims(r: Rules, s: State, w: World, leaves: ReadonlySet<string> = new Set()): Aim | null {
+/** `leaves`: bells he has given up for now. `keeps`: what he has set out for; for that he goes unless something else is a good deal nearer. */
+export function aims(r: Rules, s: State, w: World, leaves: ReadonlySet<string> = new Set(), keeps = ''): Aim | null {
   const at = s.ride.at, on = liftsOf(w).filter((a) => meOf(s, a.id)?.does === 'rides')
   if (r.eve?.is === 'calls') {
     const g = bellsOf(w).find((a) => a.bell.id === GREAT)!.bell, rail = w.rails.find((x) => x.id.endsWith('wire')), far = flat(middleOf(s, g), at)
@@ -41,7 +41,8 @@ export function aims(r: Rules, s: State, w: World, leaves: ReadonlySet<string> =
   const far = (p: V3): number => metresTo(w, at, p)
   const bells = r.eve ? [] : bellsOf(w).filter((a) => a.bell.id !== GREAT && !r.bells.includes(a.bell.id) && !leaves.has(a.bell.id)).map((a): Aim & { far: number } => { const o = stand(w, s, a.bell), up = upTo(w, a.bell.id); return { what: 'bell', id: a.bell.id, at: o, far: up ? far(up.points[0]!) + onwards(up.points) * 2 : far(o) + Math.max(0, o[1] - at[1] - 14) * 5 } })
   const all = [...bells, ...liftsOf(w).flatMap((a) => { const me = meOf(s, a.id); return me?.does === 'waits' && me.at[1] > -900 && !leaves.has(a.id) ? [{ what: 'guest' as const, id: a.id, at: me.at, far: far(me.at) * 1.1 }] : [] })]
-  return all.sort((a, b) => a.far - b.far)[0] ?? null
+  const near = (a: { id: string; far: number }): number => a.far - (a.id === keeps ? 260 : 0)
+  return all.sort((a, b) => near(a) - near(b))[0] ?? null
 }
 
 /** How long it is. */
@@ -121,7 +122,7 @@ export function hands(skill: Skill = 'good', seed = 1): Hands {
     if (r.first && r.first.is !== 'out') return { drive: 1 }
     if (r.struck?.held) return {}
     if (s.held) return { drive: 1 }
-    const aim = (me.aim = aims(r, s, w, leaves))
+    const aim = (me.aim = aims(r, s, w, leaves, about))
     if (!aim && leaves.size) leaves.clear()
     if (!aim) return { drive: s.ride.v < 6 ? 1 : 0 }
     if (aim.id !== about) [about, since, beside, goes.up] = [aim.id, s.tick, 0, -1]
