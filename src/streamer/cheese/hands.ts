@@ -52,10 +52,12 @@ export interface Wants {
   left(): boolean
   /** Nobody has him yet: then a finger is the stick wherever it comes down. */
   free(): boolean
+  /** The first finger of all steers, and on that side: whoever holds the thing in his right hand has the stick there, and needs no switch for it. */
+  hand?(right: boolean): void
 }
 /** What whoever plays has still to find out, one thing at a time. */
 export type Asks = 'go' | 'lean' | 'jump'
-interface Finger { does: 'steer' | 'jump'; x: number; y: number; dx: number; dy: number }
+interface Finger { does: 'steer' | 'jump'; x: number; y: number; dx: number; dy: number; /** It came down while nobody had him, and has only tapped so far. */ first?: boolean }
 /** Those that were down as somebody else's hands were taken off: he has begun anew under them, and nobody lifts a thumb for that (a stranger steered nothing for two seconds, 2026-12-31). */
 let still = new Map<number, Finger>()
 /** While they are in nobody's hands one may lift all the same. */
@@ -149,7 +151,7 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     const free = wants.free()
     const does = free || x < box.width / 2 !== wants.left() ? 'steer' : 'jump'
     if ([...fingers.values()].some((f) => f.does === does)) return
-    const f: Finger = { does, ...(shown(does, x, y, box) ?? { x, y }), dx: 0, dy: 0 }
+    const f: Finger = { does, ...(shown(does, x, y, box) ?? { x, y }), dx: 0, dy: 0, first: free }
     fingers.set(e.pointerId, f)
     if (does === 'steer') push(f, x, y)
     show(does === 'steer' ? ring : hold, f)
@@ -159,6 +161,11 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     const f = fingers.get(e.pointerId)
     if (f?.does !== 'steer') return
     const box = el.getBoundingClientRect()
+    // A tap wakes him and says nothing; a thumb that pushes does.
+    if (f.first && Math.hypot(e.clientX - box.left - f.x, e.clientY - box.top - f.y) > ARROW / 2) {
+      f.first = false
+      wants.hand?.(f.x > box.width / 2)
+    }
     push(f, e.clientX - box.left, e.clientY - box.top)
   }
   /** The thumb is at (x, y) now. */

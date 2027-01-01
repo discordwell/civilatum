@@ -60,6 +60,8 @@ export interface Edition {
   /** He has the picture to himself: what else could be read on it goes. */
   alone(s: State): boolean
   asks(s: State): Asks | null
+  /** On which side the first finger steers (hands.ts). */
+  hand?(right: boolean): void
   /** All that lies over the picture. */
   Over: FC<Lies>
   /** Fetched a while after the first picture. */

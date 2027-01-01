@@ -350,8 +350,8 @@ try {
         await drawn(page)
         if (!/\/island\/$/.test(new URL(page.url()).pathname) || (await page.evaluate(() => cheese.world.map.id)) !== 'island') fail(`?island leads to ${page.url()}`)
       }),
-      // This page alone has the comments taken out of the alp's shaders (vite.config.ts `bareShaders`), and a program is made when it is first needed: one that is broken would tear the picture in the third minute.
-      programs: () => alp && visit('', async (page, fail) => {
+      // These pages alone have things taken out of their shaders (vite.config.ts `bareShaders`, `oneStyle`), and a program is made when it is first needed: one that is broken would tear the picture in the third minute.
+      programs: () => visit('', async (page, fail) => {
         await drawn(page)
         await whole(page)
         for (const wrong of await page.evaluate(() => cheese.programs())) fail(wrong.slice(0, 300))

@@ -291,7 +291,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const { ground } = k.map!, below = drowned(k.map!.w, s, view.at)
     // In the black room there is no sea, and no grass: they are a mile below it.
     const sea = (): void => {
-      if (wires || !ground.wet()) return
+      if (wires || !ground.wet() || !out('land')) return
       begin(set.water)
       gl.uniform1f(set.water.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
       foams(gl, set.water, s)
@@ -528,8 +528,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const much: Much = { ...how, grain: [0, grain], blurs }
     const here = weather(w, eye.at, look, s.night, s), sky = look.fine ? here : falls(w, s, eye.at, style, here)
     k.map!.bay.wear(style)
+    // Whatever is painted once is painted before a program is put on: painted in between, by a program of its own, the numbers meant for the first one went to that and were remembered as told. Without `warm`, which has done it all
+    // before, the wood had done so, and no film had a bell, a wire or a door in it (2027-01-01).
     k.tiles()
-    if (style === 'alp') k.alpine()
+    if (style === 'alp') {
+      k.alpine()
+      k.map!.grove?.ready()
+    } else if (k.style(style).sky.at('wool')) k.wool()
     if (out('land')) k.map!.ground.finish()
     k.map!.loose.follow(s, eye.at)
     k.map!.crowds.follow(w, s, look.many)

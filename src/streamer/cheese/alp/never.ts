@@ -3,26 +3,25 @@ import type * as Glitches from '../../roll/glitches'
 import type * as Figures from '../../world/cast/figures/float'
 import type { bays as Bays } from '../../world/draw/bay'
 import type { clouds as Clouds } from '../../world/draw/clouds'
-import type { WATER_FRAGMENT as Fragment, WATER_VERTEX as Vertex } from '../../world/draw/waves'
 import type { wire as Wire } from '../../world/draw/wire'
 import type * as Cars from '../../world/hero/car'
 import type { bib as Bib } from '../../world/isle/home/bib'
 import type * as Drives from '../../world/ride/car'
 import type { carEye as CarEye } from '../../world/ride/careye'
 import type { cry as Cry } from '../../world/signs/cry'
-import type { write as Write } from '../../world/signs/hand'
+import type { measure as Measure, write as Write } from '../../world/signs/hand'
+import type { saysAt as SaysAt } from '../../world/signs/names'
 import type { Hat } from '../../world/types'
 
-// What only the island has, on a page on which there is none (vite.config.ts `ALP`): for the painter its sea, the bay with the waves, clouds of cotton wool and the black room under the plate; of him what is written on him, over
+// What only the island has, on a page on which there is none (vite.config.ts `ALP`): for the painter the bay with the waves, clouds of cotton wool and the black room under the plate; of him what is written on him, over
 // him and before him, his hats and bugs of the old games, his cars and the ring he swims with. Nothing of it can come about on the alp; whoever asks for it all the same gets nothing.
 
-export const WATER_VERTEX: typeof Vertex = '', WATER_FRAGMENT: typeof Fragment = ''
 export const bays: typeof Bays = () => ({ *load() {}, draw() {}, wear() {}, tries() {}, dispose() {} }) as unknown as ReturnType<typeof Bays>
 export const clouds: typeof Clouds = function* () { return null as unknown as WebGLTexture }
 export const wire: typeof Wire = () => ({ ready() {}, draw() {}, dispose() {} }) as unknown as ReturnType<typeof Wire>
 
 export const cry: typeof Cry = () => {}
-export const write = (() => {}) as unknown as typeof Write
+export const write = (() => {}) as unknown as typeof Write, measure = (() => ({ w: 0, h: 0 })) as unknown as typeof Measure, saysAt = (() => null) as unknown as typeof SaysAt
 export const bib: typeof Bib = () => {}
 const bare: Hat = { id: '', tall: 0, weight: 0, draw() {} }, nothing = new Sink()
 export const hats: readonly Hat[] = [bare], top = bare, golden = bare

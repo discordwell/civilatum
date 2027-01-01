@@ -2,28 +2,30 @@
 [data-on=alp] { --burnt: #2c1709; --chalk: rgb(255 250 240 / 0.86);
   --slice: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 1.5C31 1 39 4.5 43 11C47 17 47.4 27 44 34C40.5 42 32 46.6 24 46.4C15 46.6 7.6 42.4 4 35C0.6 28 1 18 5 11.5C9 5 17 1.6 24 1.5Z' fill='%234a3524'/%3E%3Cpath d='M24 5C30 4.7 37 7.6 40.2 13.2C43.6 19 43.9 26.6 41 32.6C38 39.4 31 43 24 42.9C16.4 43 10.2 39.4 7.2 33.2C4.4 27.2 4.7 19 8 13.4C11.4 7.9 18 5.1 24 5Z' fill='%23dcbd8f'/%3E%3Cpath d='M24 9.5C32 9 38.6 16 38.4 24.4C38.2 32.4 31.6 38.8 23.8 38.6C16 38.4 9.8 32 10 24C10.2 16.4 16.4 9.8 24 9.5ZM24.4 14C30 14 34 18.6 33.9 24.2C33.8 29.8 29.4 34 23.9 33.9C18.4 33.8 14.4 29.4 14.6 23.9C14.8 18.6 19 14 24.4 14Z' fill='none' stroke='%23b98f5c' stroke-width='1.2' opacity='.7'/%3E%3C/svg%3E") }
 .cheese[data-on=alp] .world-view { background: #0b0806 }
-.cheese[data-on=alp] :focus-visible { outline: 2px dashed var(--chalk); outline-offset: 4px }
+.cheese[data-on=alp] :focus-visible { outline: 2px solid var(--chalk); outline-offset: 3px }
 
 /* ---- beside the picture, when one needs it */
-.cheese-buttons .alp-slice.alp-slice { position: relative; width: 46px; height: 46px; padding: 0; background: none; border: 0; border-radius: 50%; box-shadow: none; opacity: 0; transition: opacity 0.7s; filter: drop-shadow(0 2px 3px rgb(30 18 8 / 0.5)); cursor: pointer }
-.cheese-buttons .alp-slice.alp-slice:is([data-on], [data-lit], :hover, :focus-visible) { opacity: 1; transition-duration: 0.25s }
-.cheese-buttons .alp-slice.alp-slice > svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: none }
-.alp-slice > svg + svg path { fill: none; stroke: var(--burnt); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 0.9px rgb(110 58 18 / 0.9)) }
+.alp-hand { position: absolute; right: calc(max(12px, var(--r)) + 2px); top: calc(max(12px, var(--t)) + 2px); z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 10px }
+.cheese[data-left=true] .alp-hand { align-items: flex-start; right: auto; left: calc(max(12px, var(--l)) + 2px) }
+.alp-slice { position: relative; width: 48px; height: 48px; padding: 0; background: none; border: 0; border-radius: 50%; opacity: 0; transition: opacity 0.7s; filter: drop-shadow(0 2px 3px rgb(30 18 8 / 0.5)); cursor: pointer }
+.alp-slice:is([data-on], [data-lit], :hover, :focus-visible) { opacity: 1; transition-duration: 0.25s }
+.alp-slice > svg { position: absolute; inset: 0; width: 100%; height: 100% }
+.alp-slice > svg + svg path { fill: none; stroke: var(--burnt); stroke-width: 3.1; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 0.9px rgb(110 58 18 / 0.9)) }
 .alp-slice[data-is=clip] > svg + svg path, .alp-slice[data-is=squeak] > svg + svg path { stroke-width: 2.3 }
-.cheese-buttons .alp-slice.alp-slice:is(:active, [data-down]) { translate: 0 2px; scale: 0.95 }
+.alp-slice:is(:active, [data-down]) { translate: 0 2px; scale: 0.95 }
 /* There is a film of something rare, and nobody has looked at it: somebody has tied a ribbon to it, as to a bell. */
-.cheese-buttons .alp-slice[data-lit]::after { content: ''; position: absolute; right: -3px; top: -4px; left: auto; width: 17px; height: 17px; background: #b3202a; border: 0; border-radius: 58% 42% 55% 45%; box-shadow: inset -2px -2px 3px rgb(60 0 8 / 0.5), 0 1px 2px rgb(30 18 8 / 0.5); animation: alp-knot 1.6s ease-in-out infinite }
+.alp-slice[data-lit]::after { content: ''; position: absolute; right: -3px; top: -4px; width: 17px; height: 17px; background: #b3202a; border-radius: 58% 42% 55% 45%; box-shadow: inset -2px -2px 3px rgb(60 0 8 / 0.5), 0 1px 2px rgb(30 18 8 / 0.5); animation: alp-knot 1.6s ease-in-out infinite }
 @keyframes alp-knot { 50% { transform: rotate(14deg) scale(1.12) } }
 /* Under the thumb that jumps, and not in its way while it does. */
-.cheese-buttons .alp-slice[data-is=squeak] { position: fixed; right: calc(max(16px, var(--r)) + 2px); bottom: calc(max(16px, var(--b)) + 2px); width: 58px; height: 58px; visibility: hidden; transition: opacity 0.4s, visibility 0s 0.4s }
-.cheese-buttons .alp-slice[data-is=squeak][data-on] { visibility: visible; transition: opacity 0.25s }
-.cheese-buttons .alp-slice[data-is=squeak][data-down] { scale: 1.2; transition: none }
+.alp-slice[data-is=squeak] { position: fixed; right: calc(max(16px, var(--r)) + 2px); bottom: calc(max(16px, var(--b)) + 2px); width: 60px; height: 60px; visibility: hidden; transition: opacity 0.4s, visibility 0s 0.4s }
+.alp-slice[data-is=squeak][data-on] { visibility: visible; transition: opacity 0.25s }
+.alp-slice[data-is=squeak][data-down] { scale: 1.2; transition: none }
 .cheese[data-left=true] .alp-slice[data-is=squeak] { right: auto; left: calc(max(16px, var(--l)) + 2px) }
 
 /* ---- the pause */
 .alp-boards { position: absolute; left: 50%; bottom: calc(max(5.5cqh, 16px) + var(--b)); z-index: 5; width: max-content; max-width: calc(100% - 28px); transform: translateX(-50%) }
 .alp-boards footer { display: flex; justify-content: center; align-items: center; gap: 0.7em; font: 740 clamp(16px, 3.3cqh, 27px)/1 'Archivo Variable', system-ui, sans-serif }
-.alp-board { position: relative; height: 2.35em; padding: 0 1.35em; border: 0; background: none; font: inherit; color: var(--burnt); white-space: nowrap; cursor: pointer; filter: drop-shadow(0 0.1em 0.18em rgb(30 18 8 / 0.55)); animation: alp-laid 0.42s cubic-bezier(0.2, 1.2, 0.5, 1) both }
+.alp-board { position: relative; border-radius: 0.55em; height: 2.35em; padding: 0 1.35em; border: 0; background: none; font: inherit; color: var(--burnt); white-space: nowrap; cursor: pointer; filter: drop-shadow(0 0.1em 0.18em rgb(30 18 8 / 0.55)); animation: alp-laid 0.42s cubic-bezier(0.2, 1.2, 0.5, 1) both }
 .alp-board[data-main] { font-size: 1.16em }
 .alp-board:nth-child(2) { animation-delay: 0.05s; rotate: 0.7deg }
 .alp-board:nth-child(3) { animation-delay: 0.1s; rotate: -0.9deg }
@@ -48,14 +50,15 @@
 [data-on=alp] .thumb::before { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--chalk); opacity: 0.8;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.5' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 2.6 2.6 0 0 -1.5'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.5' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 2.6 2.6 0 0 -1.5'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E") }
 [data-on=alp] .thumb i { border: 0; background: var(--slice) center / contain no-repeat }
-[data-on=alp] .thumb path { fill: none; stroke: var(--chalk); stroke-width: 3.4; stroke-linecap: round }
-[data-on=alp] .thumb .thumb-much path { stroke: none }
+/* Of each arrow the two sides that point. */
+[data-on=alp] .thumb path { fill: none; stroke: var(--chalk); stroke-width: 3.4; stroke-linecap: round; stroke-dasharray: 37.2 60 }
+[data-on=alp] .thumb .thumb-much path { stroke: none; stroke-dasharray: calc(var(--much, 0) * 0.7) 2 }
 [data-on=alp] .thumb .thumb-much path + path { stroke: var(--chalk); stroke-width: 4.5 }
 [data-on=alp] .thumb[data-all=true] .thumb-much path + path { stroke: #c9303a }
 [data-on=alp] .thumb:is([data-asks=go], [data-asks=lean]):not(.thumb-jump, [data-on=true]), [data-on=alp] .thumb-jump[data-asks=jump]:not([data-on=true]) { background: none; border-color: transparent }
 
 /* ---- "clip that?", and the film over everything: the same wood */
-.cheese[data-on=alp] .film-ribbon.film-ribbon { color: var(--burnt); background: linear-gradient(#e3c79b, #d3b080); border: 3px solid #4a3524; border-radius: 13px; box-shadow: 0 2px 5px rgb(30 18 8 / 0.5); font: 740 clamp(15px, 2vmin + 5px, 20px)/1.05 'Archivo Variable', system-ui, sans-serif }
+.cheese[data-on=alp] .film-ribbon.film-ribbon { min-height: 46px; color: var(--burnt); background: linear-gradient(#e3c79b, #d3b080); border: 3px solid #4a3524; border-radius: 13px; box-shadow: 0 2px 5px rgb(30 18 8 / 0.5); font: 740 clamp(15px, 2vmin + 5px, 20px)/1.05 'Archivo Variable', system-ui, sans-serif }
 .cheese[data-on=alp] .film-ribbon kbd { color: var(--burnt); background: none; border-color: rgb(74 53 36 / 0.5) }
 [data-on=alp] .film { background: #140e0b; color: var(--burnt); font-family: 'Archivo Variable', system-ui, sans-serif; font-weight: 740 }
 [data-on=alp] .film-stage { border-radius: 4px; box-shadow: none; background: #0b0806; animation-timing-function: ease-out }

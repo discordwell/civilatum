@@ -89,7 +89,10 @@ export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof groun
   return {
     ...parts, crowds, brook, grove, w,
     /** `indoors`: the ground can wait (paint.ts `rest`). */
-    *load(indoors = false): Generator<void> { for (const p of [...Object.values(parts), ...(brook ? [brook] : []), ...(grove ? [grove] : [])]) if (p !== parts.ground || !indoors) yield* p.load() },
+    *load(indoors = false): Generator<void> {
+      for (const p of [...Object.values(parts), ...(brook ? [brook] : []), ...(grove ? [grove] : [])]) if (p !== parts.ground || !indoors) yield* p.load()
+      if (was) yield* parts.ground.fills(w.waters)
+    },
     dispose(ground = true) {
       for (const p of Object.values(parts)) if (ground || (p !== parts.ground && p !== parts.bay)) p.dispose()
       crowds.dispose()
@@ -141,13 +144,12 @@ export function kit(gl: GL) {
   }
   return {
     ...parts, flat, holed,
-    /** What a first picture is drawn with in which there is only a cellar, the largest first; and what joins it later, one after the other (paint.ts `opens`), with what each needs. The water is in neither: the alp has a
-     * painter of its own for that, and whoever draws with it all the same has it made then. */
+    /** What a first picture is drawn with in which there is only a cellar, the largest first; and what joins it later, one after the other (paint.ts `opens`), with what each needs. */
     indoors(set: Programs): readonly Pass[] {
       return [set.still, set.copy, set.him, set.skin, set.film, ...parts.lens.passes(), flat.still, flat.copy, flat.live, parts.skin.dark, parts.troupe.dark]
     },
     later(set: Programs): readonly (readonly [part: Later, needs: readonly Pass[]])[] {
-      return [['moves', [set.live]], ['toys', [set.toy]], ['dirt', set.stuck ? [set.stuck] : []], ['sky', [set.sky]], ['dust', set.motes ? [set.motes] : []], ['land', [set.land, flat.land]], ['meadow', [parts.cover.still, parts.cover.copy]], ['above', Object.values(set.above ?? {})]]
+      return [['moves', [set.live]], ['toys', [set.toy]], ['dirt', set.stuck ? [set.stuck] : []], ['sky', [set.sky]], ['dust', set.motes ? [set.motes] : []], ['land', [set.land, flat.land, set.water]], ['meadow', [parts.cover.still, parts.cover.copy]], ['above', Object.values(set.above ?? {})]]
     },
     /** The stack of strokes, once it is painted. `alp`: without what only the island has, its cotton wool and the black room under it. */
     *load(alp = false): Generator<void> {

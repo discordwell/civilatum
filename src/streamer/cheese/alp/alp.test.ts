@@ -2,6 +2,7 @@ import { expect, it } from 'vitest'
 import { PLACES as ALL } from '../../world/alp/places'
 import { alp } from '../../world/alp/map'
 import { buildNow, grown } from '../../world/land/build'
+import { create } from '../../world/ride'
 import type { State, World } from '../../world/types'
 import { ticked } from '../clock'
 import { saves } from '../save'
@@ -71,4 +72,22 @@ it('whoever runs into the bin once makes a noise, and who goes on at it is in it
   climbsOut(s)
   run(s, 60)
   expect([through(s), s.held, Math.hypot(s.ride.at[0] - at[0], s.ride.at[2] - at[2]) > 2]).toEqual([false, null, true])
+})
+
+// On a slow telephone he had got to the door before there was anything behind it: no sky, no hut, no grass (2027-01-01).
+it('as long as there is nothing outside he waits behind the door, but nobody is kept in for that', () => {
+  const s = begun(first, 0), slow = begun(first, 0)
+  for (const [state, ticks] of [[s, 60 * 14], [slow, 60 * 26]] as const) for (let i = 0; i < ticks; i++) ticked(game, first, state, { drive: 1 })
+  expect([rulesOf(s).first?.is, rulesOf(slow).first?.is]).toEqual(['rolls', 'out'])
+  run(s, 60 * 5, () => ({ drive: 1 }))
+  expect(rulesOf(s).first?.is).toBe('out')
+})
+
+it('whoever goes on from what was kept of him stands where he stood', () => {
+  for (const at of [[13, 22, 78], [-40, 22, 100]] as const) {
+    const s = create(w, { seed: 2, ride: 'wheel' })
+    s.game = game.begin(s, w, 0, { bells: ['yard'], at: [...at, 0] })
+    run(s, 90)
+    expect(Math.hypot(s.ride.at[0] - at[0], s.ride.at[2] - at[2])).toBeLessThan(2)
+  }
 })
