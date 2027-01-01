@@ -60,8 +60,8 @@ export const BETWEEN: readonly Sown[] = [
   stand(404, 470, LEFT, 7.6, 14),
   { ...open(492, 540, LEFT, 16, 0.6), damp: 1 },
   open(540, 586, RIGHT, 14, 0.6), stand(546, 584, LEFT, 5.2, 9), open(588, 606, LEFT, 20, 0.6),
-  // Here it closes over him; from the right, where the sun comes up, the light falls in through it.
-  { ...stand(604, 668, LEFT, 11.8, 14, 2.6), closes: true }, { ...stand(604, 668, RIGHT, 9.6, 5, 2.6), closes: true }, open(600, 672, RIGHT, 16, 0.7, 8.4),
+  // Here it closes over him; from the right, where the sun comes up, the light falls in through it. Beside the path it is lower than the stalks that bow over it (places/alp/bower.ts), or one sees no arch for grass.
+  { ...stand(604, 668, LEFT, 9, 14, 2.6), closes: true }, { ...stand(604, 668, LEFT, 4.6, 4.6, 2.6), closes: true }, { ...stand(604, 668, RIGHT, 4.2, 5, 2.6), closes: true }, open(600, 672, RIGHT, 16, 0.7, 8.4),
   // And lets him out: the hut below, the clouds behind it, and before him the high meadow.
   open(674, 742, LEFT, 30, 0.6), open(676, 730, RIGHT, 14, 0.7),
   // Between ox and wood one sees how far down it goes.
