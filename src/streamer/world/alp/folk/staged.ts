@@ -18,8 +18,8 @@ import { EDGE, hides, his, inside, Lens, meets, MID, reach, RIM, type Box, type 
 export type Wish =
   /** Ahead of him on the way, which goes on so far round to his left from where he looks, in radians; `exactly`: he is up on something narrow. */
   | { is: 'leads'; round: number; exactly: boolean; way: readonly V3[] }
-  /** Beside him, where he stands: at one of these points, the first that will do. */
-  | { is: 'waits'; on: readonly V3[] }
+  /** Beside him, where he stands: at one of these points, the first that will do. `down`: she has just let go of him and comes down there, though he rolls already, and though the lens is on its way from her to him. */
+  | { is: 'waits'; on: readonly V3[]; down?: boolean }
   /** There, and nowhere else; `stays`: whoever comes by. */
   | { is: 'there'; at: V3; stays?: boolean }
   /** He lies there, or hangs: she sits where she is and looks, if she is not in the way. */
@@ -140,7 +140,7 @@ export function staged(s: State, w: World, shot: Shot, wish: Wish): Staged | nul
   p.aim = shot.aim
   // (Somebody may have the lens for a picture or two and give it back.)
   p.lent = shot.both || shot.also || shot.still ? p.lent + Math.max(1, gone) : 0
-  const now: Wish = p.lent && (cuts || p.lent > LENT) ? { is: 'away' } : wish, sits = his(l, s, CLEAR.sits), flies = his(l, s, CLEAR.flies)
+  const now: Wish = p.lent && (cuts || p.lent > LENT) && !(wish.is === 'waits' && wish.down) ? { is: 'away' } : wish, sits = his(l, s, CLEAR.sits), flies = his(l, s, CLEAR.flies)
   if (!begun || cuts) begins(p, l, s, w, now, sits, flies)
   for (let left = Math.min(gone, 40); left > 0; left -= 2) {
     const ticks = Math.min(2, left)
@@ -212,7 +212,7 @@ function decides(p: Play, l: Lens, s: State, w: World, wish: Wish, h: readonly B
     // (Once she is on her way there she sits down first, and then sits a while: he turns on the spot, and she had gone round him with every look.)
     if (seated && (p.is === 'lands' ? !edge(l, over(p.seat!)) && !crosses(p, l, p.seat!, h) : whole && (p.tick - p.since < STAYS || wish.on.some((q) => flat(q, p.seat!) < 4)))) return
     // And after somebody who rides away from her she does not go.
-    const seat = Math.abs(s.ride.v) < ROLLS ? firstOf(l, w, wish.on, h) : null
+    const seat = wish.down || Math.abs(s.ride.v) < ROLLS ? firstOf(l, w, wish.on, h) : null
     if (seat) lands(p, l, s, seat, h)
     else if (p.is !== 'out' && (!whole || p.is === 'flies')) leaves(p, l)
     return

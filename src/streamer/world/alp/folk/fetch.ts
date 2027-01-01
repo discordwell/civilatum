@@ -220,7 +220,7 @@ function draw(me: DawMe, sink: Sink, s: State, shot: Shot, w: World): void {
   }
   if (me.does === 'looks') {
     // She comes down beside him, where the picture has room for the two of them.
-    const seen = staged(s, w, shot, { is: 'waits', on: around(w, s, me.to) })
+    const seen = staged(s, w, shot, { is: 'waits', on: around(w, s, me.to), down: t < 0.6 })
     if (!seen) return
     const says = t > WORD && t < WORD + 0.32 ? Math.sin(((t - WORD) / 0.32) * Math.PI) : 0, other = smooth((t - 1.9) / 0.16), on = smooth((t - 0.6) / 0.2), { frame } = seen, p = him(s), to = turn(Math.atan2(frame.o[2] - p[2], p[0] - frame.o[0]) - Math.atan2(-frame.x[2], frame.x[0]))
     return jackdaw(sink, { ...base, frame, flies: seen.flies, flap: stroke * 1.2, works: 1, tuck: seen.tuck, feet: 1, gape: says, reach: 0, shut: t > 2.55 && t < 2.8 ? 1 : 0,
