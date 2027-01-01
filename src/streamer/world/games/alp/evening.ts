@@ -57,7 +57,9 @@ export function rung(r: Rules, s: State, w: World): void {
   if (r.eve?.is !== 'calls') return
   next(r.eve, s, 'rings')
   // Behind the two of them stands what still sees the sun.
-  r.eve.eye = place(s, w, GREAT, PEAK)
+  const g = great(w)
+  r.eve.to = g && brow(w, middleOf(s, g), g.size!, s.ride.at)
+  r.eve.eye = place(s, w, GREAT, PEAK, r.eve.to)
   r.strap = 0
   s.fall = null
   s.rail = null
@@ -138,13 +140,13 @@ export function step(r: Rules, s: State, w: World): void {
   if (s.called && t > 60 * 60 && Math.hypot(gathersAt(w).at[0] - s.ride.at[0], gathersAt(w).at[2] - s.ride.at[2]) > 70) s.called = null
 }
 
-/** Before the chapel, on the side of the alp: level ground with nothing on it, some metres from the bell. */
+/** Before the chapel, some metres from the bell: level ground with nothing on it, straight on from where he is, or else a little more towards the alp; and on his way there no post goes by at his side. */
 function brow(w: World, bell: V3, size: number, now: V3): V3 {
-  const alp = Math.atan2(-60 - bell[2], -bell[0])
-  for (const far of [size * 0.56 + 5.2, size * 0.56 + 4.4, size * 0.56 + 3.4]) for (const turn of [0, 0.2, -0.2, 0.4, -0.4, 0.65, -0.65]) {
-    const x = bell[0] + Math.cos(alp + turn) * far, z = bell[2] + Math.sin(alp + turn) * far, y = w.solid.under(x, now[1] + 1, z)?.y
-    const round = [0, 1, 2, 3].every((k) => Math.abs((w.solid.under(x + Math.cos(k * 1.57) * 1.3, now[1] + 1, z + Math.sin(k * 1.57) * 1.3)?.y ?? -99) - now[1]) < 0.5)
-    if (y !== undefined && round && !w.solid.ray([x, now[1] + 2, z], [now[0], now[1] + 2, now[2]]) && !w.solid.touch([x, y + 1.9, z], 1.5).length) return [x, y, z]
+  const out = Math.atan2(now[2] - bell[2], now[0] - bell[0]), alp = wrap(Math.atan2(-60 - bell[2], -bell[0]) - out)
+  for (const turn of [0, 0.25, 0.5, 0.75, 1, -0.3]) for (const far of [size * 0.56 + 5.4, size * 0.56 + 4.4, size * 0.56 + 3.4]) {
+    const a = out + alp * turn, x = bell[0] + Math.cos(a) * far, z = bell[2] + Math.sin(a) * far, y = w.solid.under(x, now[1] + 1, z)?.y, l = Math.hypot(x - now[0], z - now[2]) || 1, side = [(-(z - now[2]) / l) * 1.3, ((x - now[0]) / l) * 1.3] as const
+    const round = [0, 1, 2, 3].every((k) => Math.abs((w.solid.under(x + Math.cos(k * 1.57) * 1.3, now[1] + 1, z + Math.sin(k * 1.57) * 1.3)?.y ?? -99) - now[1]) < 0.7)
+    if (y !== undefined && round && [-1, 0, 1].every((k) => !w.solid.ray([x + side[0] * k, now[1] + 2, z + side[1] * k], [now[0] + side[0] * k, now[1] + 2, now[2] + side[1] * k])) && !w.solid.touch([x, y + 1.9, z], 1.5).length) return [x, y, z]
   }
   return now
 }
