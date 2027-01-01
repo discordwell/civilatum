@@ -136,16 +136,17 @@ export function stripAt(u: number, me: Gate, st: State): Frame {
   return { ...f, o: [f.o[0] + f.z[0] * u * REACH + f.x[0] * on, y, f.o[2] + f.z[2] * u * REACH + f.x[2] * on] }
 }
 function strip(s: Sink, me: Gate, st: State): void {
-  const n = 26, back = mul(ringFrame.x, -1)
+  // As the roll itself looks in the light.
+  const n = 26, back = mul(ringFrame.x, -1), held = mix3(amber, deep, 0.4)
   for (let i = 0; i < n; i++) {
     const [a, b] = [stripAt((2 * i) / n - 1, me, st), stripAt((2 * (i + 1)) / n - 1, me, st)]
     // It is a little twisted, as tape is that somebody has hung up in a hurry.
     const p = (f: Frame, k: number, v: number): V3 => add(add(f.o, f.y, v * STRIP.half), f.x, v * 0.12 * Math.sin(k * 0.7))
     const [c, d, e, g] = [p(a, i, -1), p(b, i + 1, -1), p(b, i + 1, 1), p(a, i, 1)]
     // The light comes through it, so it has no shade: the shadow of the wires had made little lit windows of it.
-    s.quad(d, c, g, e, back, mix3(amber, i % 2 ? shine : deep, i % 7 === 3 ? 0.35 : 0.12), STUFF.flat)
+    s.quad(d, c, g, e, back, mix3(held, i % 2 ? shine : deep, i % 7 === 3 ? 0.35 : 0.12), STUFF.flat)
     const [h, j, k, l] = [c, d, e, g].map((q) => add(q, ringFrame.x, 0.03))
-    s.quad(h!, j!, k!, l!, ringFrame.x, mix3(amber, deep, 0.35), STUFF.flat)
+    s.quad(h!, j!, k!, l!, ringFrame.x, mix3(held, deep, 0.35), STUFF.flat)
   }
   // While it gives there are threads from it to his helmet, and they get thinner.
   const age = (st.tick - me.stuck) / 60, u = age / (GIVES / 60 + 0.16)

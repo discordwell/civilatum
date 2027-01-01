@@ -188,7 +188,7 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
 
 /** Beside the gate, on the side where nothing hides them, they paddle on the spot and look after him. `f`: its middle, z to the right of whoever goes in. */
 function looksAfter(d: Me, i: number, f: Frame, him: V3): void {
-  const to = add(add(add(f.o, f.z, 8.8 + 1.6 * (i % 3)), f.x, 1 - 5 * i), f.y, -1.6 - 1.2 * (i % 2))
+  const to = add(add(add(f.o, f.z, 8.8 + 2.4 * i), f.x, 1 + 2.5 * i), f.y, -1.6 - 1.2 * (i % 2))
   d.at = [0, 1, 2].map((k) => d.at[k]! + (to[k]! - d.at[k]!) * 0.2) as unknown as V3
   Object.assign(d, { v: 0, vy: 0, up: Math.max(25, (d.up ?? 0) + 1), leaves: 0, wet: undefined, yaw: wrap(d.yaw + wrap(Math.atan2(d.at[2] - him[2], him[0] - d.at[0]) - d.yaw) * 0.12) })
 }
