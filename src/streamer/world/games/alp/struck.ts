@@ -46,8 +46,8 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
 }
 
 const HEAD = 2.7
-/** Where it stands for that: near enough for both, neither in front of the other, nothing before them, and behind them the open; or what lies `towards` there. */
-export function place(s: State, w: World, id: string, towards?: readonly [x: number, z: number]): V3 | null {
+/** Where it stands for that: near enough for both, neither in front of the other, nothing before them, and behind them the open; or what lies `towards` there. `rolls`: to there he goes while one looks, and no post may be before him on his way or at its end. */
+export function place(s: State, w: World, id: string, towards?: readonly [x: number, z: number], rolls?: V3): V3 | null {
   const b = bellsOf(w).find((a) => a.bell.id === id)?.bell
   if (!b) return null
   const at = s.ride.at, him: V3 = [at[0], at[1] + HEAD, at[2]], it = middleOf(s, b), size = b.size ?? 2.2, mid: V3 = [(him[0] + it[0]) / 2, (him[1] + it[1]) / 2, (him[2] + it[2]) / 2], apart = Math.hypot(...sub(him, it)), sun = lightAt((s.game as Rules).hour).light.sun ?? [0.6, 0.5, 0.6]
@@ -61,7 +61,7 @@ export function place(s: State, w: World, id: string, towards?: readonly [x: num
     const behind = w.solid.ray(o, [o[0] + go[0] * 160, o[1] + go[1] * 160 + 6, o[2] + go[2] * 160]), open = behind ? Math.hypot(...sub(behind.at, o)) / 160 : 1
     const tail = sub(tailOf(s, b), o), over = Math.hypot(...tail) < Math.hypot(...sub(him, o)) + 0.5 ? Math.max(0, 0.98 - dot(unit(tail), p)) : 1
     const front = Math.cos(a - s.ride.yaw), light = dot(go, unit(sun as V3))
-    const dear = half * 0.6 + Math.max(0, 0.3 - across) * 3 + Math.max(0, 0.06 - over) * 12 + (1 - open) * 1.1 + Math.max(0, 0.35 - front) * 0.85 + Math.abs(light - 0.25) * 0.35 + Math.abs(up + 0.4) * 0.12 + Math.abs(1 - far) * 0.5 + (towards ? 2 * hides(w, o, go, it, size, him, towards) : 0)
+    const dear = half * 0.6 + Math.max(0, 0.3 - across) * 3 + Math.max(0, 0.06 - over) * 12 + (1 - open) * 1.1 + Math.max(0, 0.35 - front) * 0.85 + Math.abs(light - 0.25) * 0.35 + Math.abs(up + 0.4) * 0.12 + Math.abs(1 - far) * 0.5 + (towards ? 2 * hides(w, o, go, it, size, him, towards) : 0) + (rolls ? [0.35, 0.7, 1, 1].filter((u, i) => w.solid.ray(o, [at[0] + (rolls[0] - at[0]) * u + (i > 2 ? side[0] : 0), at[1] + (rolls[1] - at[1]) * u + 1.9, at[2] + (rolls[2] - at[2]) * u + (i > 2 ? side[2] : 0)])).length * 0.5 : 0)
     if (!best || dear < best.dear) best = { at: o, dear }
   }
   return best?.at ?? null

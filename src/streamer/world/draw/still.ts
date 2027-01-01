@@ -7,7 +7,8 @@ import { ALP } from '../alp/stuff'
 import { STUFF, type Block, type Copies, type LooseKind, type MapDef, type Quat, type State, type World } from '../types'
 import { familyOf, NO_COPY, REST } from './alp/families'
 import { sees, seesBox, type Planes } from './eye'
-import { corners, grid, openTexture, pack, PACKED, welded, type GL, type Pass } from './gpu'
+import type { Begin } from './goes'
+import { bindTexture, corners, grid, openTexture, pack, PACKED, welded, type GL, type Pass } from './gpu'
 import { lean, sparse } from './lean'
 import { MOST_PLACES } from './light'
 import { joined, placed, type Writing } from './reading'
@@ -57,6 +58,8 @@ function set(packed: Uint8Array, d: Float32Array, f: number): Uint8Array {
 const AT_ONCE = 4
 /** Such a part of its surface a thing has to keep: of wire netting whose corners become one there is soon only a fifth, and what is left is torn. */
 const LEFT = 0.8
+/** Whoever lies farther than so many metres from where he lay has not gone there; and smaller than so many points nobody asks. */
+const LEAPS = 3, LEAST = 2.5
 /** Square metres of triangles, STRIDE numbers a corner. */
 function surface(at: Float32Array): number {
   let all = 0
@@ -504,6 +507,9 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
   }
   /** What is drawn next, a list for each family and the last one for the rest: four numbers each (from which corner of its net, how many; from which copy of the list, how many), whose it is, and in which net. */
   const turns = Array.from({ length: REST + 1 }, (): { at: number[]; kinds: Kind[]; nets: WebGLVertexArrayObject[] } => ({ at: [], kinds: [], nets: [] }))
+  /** Of those that may lie elsewhere in every picture: how they lay in the one before, here and on the card; and which of them have gone from there to where they are (goes.ts). */
+  let lay0: Float32Array | null = null, then: WebGLTexture | null = null
+  const went = new Uint32Array(stays ? 1 : Math.max(1, all))
   /** Which one each of them is (Many.who); without, it is known by its number. */
   let named: Int32Array | null = null
   return {
@@ -660,8 +666,58 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
         }
       }
     },
+    /** Those of the first `most` that lie elsewhere than in the picture before, as they are, with how they were. `px`: points of the picture that a metre a metre away is wide. */
+    went(p: Pass, begin: Begin, see: Planes, eye: V3, px: number, cost: Counted, most = all): void {
+      if (!lay0 || loading) return
+      let begun = false
+      for (const k of kinds) {
+        let n = 0
+        for (let i = k.from; i < k.from + Math.min(k.n, most); i++) {
+          const f = i * 16
+          let same = true
+          for (let a = 0; a < 12 && same; a++) same = frames[f + a] === lay0[f + a]
+          if (same || Math.abs(frames[f]! - lay0[f]!) + Math.abs(frames[f + 1]! - lay0[f + 1]!) + Math.abs(frames[f + 2]! - lay0[f + 2]!) > LEAPS) continue
+          const x = round[i * 4]!, y = round[i * 4 + 1]!, z = round[i * 4 + 2]!, r = round[i * 4 + 3]!
+          if (r * px < LEAST * Math.hypot(x - eye[0], y - eye[1], z - eye[2]) || !sees(see, x, y, z, r)) continue
+          went[n++] = i
+        }
+        if (!n) continue
+        if (!begun) {
+          begin(p, [0.06, 0.06])
+          if (!then) then = grid(gl, 'rgba32f', ROW * 4, rows, lay0)
+          else {
+            openTexture(gl, then)
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ROW * 4, rows, gl.RGBA, gl.FLOAT, lay0)
+          }
+          bindTexture(gl, 3, texture)
+          bindTexture(gl, 4, then)
+          p.int('frames', 3)
+          p.int('frames0', 4)
+          begun = true
+        }
+        // As it is drawn from near by: whatever goes is mostly that.
+        const { first, n: many, and } = k.shapes[0]!
+        gl.bindVertexArray(vao)
+        gl.bindBuffer(gl.ARRAY_BUFFER, list_)
+        if (room < n) gl.bufferData(gl.ARRAY_BUFFER, (room = Math.ceil(n * 1.5)) * 4, gl.STREAM_DRAW)
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, went, 0, n)
+        gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, 0)
+        for (const [from, count] of and ? [[first, many], and] as const : [[first, many]] as const) {
+          gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, from * 4, n)
+          cost.triangles += (count / 3) * n
+          cost.calls++
+        }
+      }
+    },
+    /** This picture is drawn: the next one will ask how the first `most` of them lay in it. */
+    remembers(most = all): void {
+      if (stays) return
+      if (!lay0) lay0 = frames.slice()
+      else lay0.set(frames.subarray(0, Math.min(all, most) * 16))
+    },
     dispose() {
       wanted.clear()
+      gl.deleteTexture(then)
       for (const s of shelves) {
         gl.deleteVertexArray(s.vao)
         gl.deleteBuffer(s.vbo)

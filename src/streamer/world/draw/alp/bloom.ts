@@ -15,6 +15,12 @@ vec3 stemmed(vec2 at, vec4 r, vec4 k, float tall, float limp, float t, vec4 st, 
   T=vec3(lean.x*2.*t,max((1.-1.14*l2*t2)*(1.-flat_),.05),lean.y*2.*t);
   T/=length(T);
   return vec3(lean.x*t2,(t-.38*l2*t2*t)*(1.-flat_),lean.y*t2)*tall;
+}
+/** How much of itself a plant stands up, whose head would be there: less where that would hang over the line to him, or look out from behind his own. The stalk asks it and whatever sits on it (fluff.ts): when each had its own rule, the ball of a clock hung in the sky and its stalk lay in the grass. */
+float bows(vec2 at, float y, vec3 head){
+  if(heart.w<.5||length(at-eye.xz)>=30.) return 1.;
+  vec3 foot_=vec3(at.x,y,at.y);
+  return mix(1.,.3,max(max(sight(at+head.xz).z,sight(at+head.xz*.4).z),max(behind(foot_+head),behind(foot_+head*.7))));
 }`
 
 export const BLOOM_VERTEX = `
@@ -35,7 +41,7 @@ void none(){ gl_Position=vec4(2.,2.,2.,1.); P_m=N_t=C_a=Q_s=vec4(0.); lies_=vec2
 void main(){
   vec2 at=plant.xy;
   vec4 r=roll(plant.zw*811.), k=roll(plant.wz*577.+3.), g=sown(at);
-  float d=length(at-eye.xz), size=ringed(d,r.z), px=sizes.z*d;
+  float d=length(at-eye.xz), size=ringed(d,r.z), px=DRAWN*d;
   if(size<.02) { none(); return; }
   float y=ground(at);
   vec2 b2=textureLod(bed,((at+lay.x)/lay.y+.5)/lay.z,0.).xy;
@@ -47,17 +53,16 @@ void main(){
   if(whose.x>.5&&whose.x<1.5) tall*=clamp(g.x/7.2,.55,1.3);
   if(room(at,y)<min(least_,1.2)) { none(); return; }
   size*=mix(1.,whose.x>1.5?.8:.24,seen.z);
-  // None of them stands right before the lens.
-  if(whose.x<1.5) size*=mix(.12,1.,smoothstep(.8,1.5+.22*tall,d));
+  // None of them stands right before the lens: from two metres a daisy is as large as he is.
+  if(whose.x<1.5) size*=mix(.12,1.,smoothstep(2.2,4.2+.3*tall,d));
   tall*=whose.x>1.5?1.:size;
   float t=min(pos.w,1.), limp=whose.y*(whose.x>.5?1.25:1.);
   vec2 way;
   vec3 T, stem=stemmed(at,r,k,tall,limp,t,stirred(at),seen,way,T);
-  // Its head does not hang over the line to him either.
-  if(whose.x<1.5&&heart.w>.5&&d<30.){
+  if(whose.x<1.5){
     vec2 w_;
     vec3 T_, head=stemmed(at,r,k,tall,limp,1.,stirred(at),seen,w_,T_);
-    stem*=mix(1.,.3,max(sight(at+head.xz).z,sight(at+head.xz*.4).z));
+    stem*=bows(at,y,head);
   }
   if(pos.w>1.5){
     // And its head looks where it likes.
@@ -143,6 +148,8 @@ void main(){
     }
   }
   if(m==0.) wax=.1;
+  // A leaf is thicker than a petal and than a blade: the sun makes its edge light, and never all of it, as if a lamp stood in it.
+  if(m==2.) thin*=.42;
   vec3 l=lin(c);
   // A green thing lets yellow green through, a petal its own colour, only deeper.
   // White silk against the sun is not white but a lit grey, and dark where one petal lies on the next: near its foot.
@@ -159,5 +166,5 @@ void main(){
     float s=max(dot(way,key),0.);
     lit+=l*glow*Q_s.w*(.16+1.5*s*s*s*s*s*s);
   }
-  color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
+  color=vec4(packed(hazy(lit,far,way,P.y)),SWAYS);
 }`
