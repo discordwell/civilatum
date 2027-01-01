@@ -41,15 +41,15 @@ const HIGH: readonly Rings[] = [
   [ring(0.85, 0, 13, 5, 1, 2.2, 1), ring(1.8, 11, 42, 4, 1, 4.6, 2), ring(4.2, 34, 260, 4, 1, 12, 5)],
 ]
 const TURF: readonly Rings[] = [
-  [ring(0.17, 0, 6, 7, 4, 1.08, 0.3), ring(0.25, 4.8, 11, 7, 2, 1.5, 0.42), ring(0.42, 9, 22, 7, 1, 2.6, 0.65), ring(0.85, 18, 54, 6, 1, 5.4, 1.1), ring(2.1, 45, 130, 5, 1, 12, 2.4)],
+  [ring(0.17, 0, 6, 6, 4, 1.18, 0.3), ring(0.25, 4.8, 11, 7, 2, 1.5, 0.42), ring(0.42, 9, 22, 7, 1, 2.6, 0.65), ring(0.85, 18, 54, 6, 1, 5.4, 1.1), ring(2.1, 45, 130, 5, 1, 12, 2.4)],
   [ring(0.27, 0, 6.5, 6, 2, 1.4, 0.36), ring(0.5, 5.2, 17, 6, 1, 2.6, 0.7), ring(1.1, 14, 56, 5, 1, 6, 1.5)],
   [ring(0.32, 0, 6.5, 6, 1, 1.7, 0.4), ring(0.66, 5.2, 22, 5, 1, 3.4, 0.9), ring(1.6, 18, 60, 4, 1, 8, 1.9)],
   [ring(0.44, 0, 8, 5, 1, 2.2, 0.5), ring(1, 6.6, 30, 4, 1, 4.8, 1.2)],
 ]
 
-/** For each quality: up to how many metres the finest net of a plant is drawn (three wheels at the best), the second and the last; and how many of them there are far off. */
+/** For each quality: up to how many metres the finest net of a plant is drawn (three wheels at the best, and the second six), the second and the last; and how many of them there are far off. */
 export const BLOOM: readonly { near: readonly [number, number, number]; far: number }[] = [
-  { near: [7.8, 15, 120], far: 0.3 }, { near: [3.5, 10.5, 80], far: 0.27 }, { near: [0, 9, 60], far: 0.25 }, { near: [0, 4, 40], far: 0.25 },
+  { near: [7.8, 16.5, 120], far: 0.3 }, { near: [3.5, 10.5, 80], far: 0.27 }, { near: [0, 9, 60], far: 0.25 }, { near: [0, 4, 40], far: 0.25 },
 ]
 /** The far rings of high grass are kept in squares so many times as large. */
 const BROAD = 4
@@ -413,8 +413,8 @@ export function meadow(gl: GL): Meadow {
         if (i % 2) yield
       }
       // And what it is made of: asked for by the first picture, all of it at once, it had taken that forty milliseconds.
-      for (const kind of ALL) for (const step of NETS) {
-        net(kind, step)
+      for (const kind of ALL) for (const step of NETS) for (const soon of [false, true]) {
+        net(kind, step, soon)
         yield
       }
     },
@@ -476,8 +476,8 @@ export function meadow(gl: GL): Meadow {
       gl.uniform4f(darkBloom.at('ring'), 1, 0, 1e4, 0)
       for (const [i, kind] of ALL.entries()) if (darks[i]!.n) {
         stood(darkBloom, kind, i, 1)
-        // An ear throws a line and a few specks, whatever it is made of; a clock has its ball only in the last of its nets.
-        many(net(kind, kind.id === 'clock' || level || i >= FLOWERS.length ? 2 : 1), darks[i]!, cost)
+        // The plain one of two is enough for that, as on a weaker machine. An ear throws a line and a few specks, whatever it is made of; a clock has its ball only in the last of its nets.
+        many(net(kind, kind.id === 'clock' || level || i >= FLOWERS.length ? 2 : 1, true), darks[i]!, cost)
       }
       gl.disable(gl.POLYGON_OFFSET_FILL)
       from = vp

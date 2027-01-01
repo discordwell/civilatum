@@ -39,11 +39,12 @@ const fern = (seed: number): Prop => {
 /** Marsh marigold: round leaves that shine, and flowers as yellow as anything can be. */
 const marigold = (seed: number): Prop => {
   const r = (i: number): number => dice(seed * 9.1 + i)
-  const draw = (plain: boolean) => (s: Sink): void => {
+  const draw = (near: 0 | 1 | 2) => (s: Sink): void => {
+    const plain = near > 0
     for (let i = 0; i < 11; i++) {
       const a = i * 2.4 + r(i), d = 0.4 + 1.3 * Math.sqrt(r(i + 20)), h = 0.5 + 0.9 * r(i + 40), big = 0.5 + 0.35 * r(i + 60), o: V3 = [Math.cos(a) * d, h, Math.sin(a) * d], out: V3 = [Math.cos(a), 0, Math.sin(a)], side: V3 = [-out[2], 0, out[0]]
       tube(s, [0, 0.6, 1].map((u) => ({ o: [o[0] * (0.3 + 0.7 * u), h * u, o[2] * (0.3 + 0.7 * u)] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 0.045, rz: 0.045 })), { c: STALK, stuff: ALP.stalk, segs: 4, caps: false })
-      sheet(s, (u, v) => { const t = (v * 2 - 1) * 2.75, k = big * (0.25 + 0.75 * Math.abs(u)) * (1 + 0.03 * Math.sin(t * 14)); return add(add(add(o, out, Math.cos(t) * k * Math.sign(u || 1)), side, Math.sin(t) * k), up, 0.16 * Math.abs(u) * big + 0.06 * Math.sin(t * 3)) }, plain ? 1 : 2, plain ? 7 : 16, (u) => mix3([0.16, 0.36, 0.1], [0.3, 0.5, 0.14], Math.abs(u)), ALP.leaf)
+      sheet(s, (u, v) => { const t = (v * 2 - 1) * 2.75, k = big * (0.25 + 0.75 * Math.abs(u)) * (1 + 0.03 * Math.sin(t * 14)); return add(add(add(o, out, Math.cos(t) * k * Math.sign(u || 1)), side, Math.sin(t) * k), up, 0.16 * Math.abs(u) * big + 0.06 * Math.sin(t * 3)) }, plain ? 1 : 2, [16, 12, 7][near]!, (u) => mix3([0.16, 0.36, 0.1], [0.3, 0.5, 0.14], Math.abs(u)), ALP.leaf)
     }
     for (let i = 0; i < 6; i++) {
       const a = i * 2.4 + 1 + r(i + 80), d = 0.3 + 1.1 * r(i + 90), h = 1.6 + 0.8 * r(i + 100), o: V3 = [Math.cos(a) * d, h, Math.sin(a) * d], lean = unit([Math.cos(a) * 0.5 + 0.35, 1, Math.sin(a) * 0.5 + 0.2]), x = unit(cross(lean, [0.3, 0, 1])), z = cross(x, lean)
@@ -51,29 +52,30 @@ const marigold = (seed: number): Prop => {
       for (let p = 0; p < 5; p++) {
         const t = (p / 5) * 6.283 + r(i) + 0.12 * r(i + p), dir = add(mul(x, Math.cos(t)), z, Math.sin(t)), aside = add(mul(x, -Math.sin(t)), z, Math.cos(t))
         // Round at its end, and hollow as a spoon.
-        sheet(s, (u, v) => add(add(add(o, dir, 0.05 + 0.33 * v), aside, u * 0.19 * Math.sqrt(Math.max(0, Math.sin(Math.PI * Math.min(1, 0.1 + v * 0.86))))), lean, 0.2 * v * v + 0.09 * u * u * v), plain ? 1 : 4, plain ? 2 : 6, (u, v) => mix3([0.8, 0.6, 0.03], [0.86, 0.76, 0.07], v * (1 - 0.3 * Math.abs(u))), ALP.petal)
+        sheet(s, (u, v) => add(add(add(o, dir, 0.05 + 0.34 * v * (1 - 0.2 * u * u * v)), aside, u * 0.2 * Math.sqrt(Math.sin(Math.PI * (0.1 + v * 0.77)))), lean, 0.2 * v * v + 0.09 * u * u * v), [4, 2, 1][near]!, [6, 3, 2][near]!, (u, v) => mix3([0.8, 0.6, 0.03], [0.86, 0.76, 0.07], v * (1 - 0.3 * Math.abs(u))), ALP.petal)
       }
       if (!plain) for (let p = 0; p < 9; p++) { const t = p * 2.4, k = 0.05 * Math.sqrt(p); tube(s, [0, 0.13].map((e) => ({ o: add(add(add(o, x, Math.cos(t) * k), z, Math.sin(t) * k), lean, e), x, z, rx: 0.022, rz: 0.03 })), { c: [0.82, 0.58, 0.05], stuff: ALP.petal, segs: 3 }) }
     }
   }
-  return { id: `marigold.${seed}`, draw: draw(false), far: draw(true), plain: 20, seen: 130 }
+  return { id: `marigold.${seed}`, draw: draw(0), between: { upto: 50, draw: draw(1) }, far: draw(2), plain: 20, seen: 130 }
 }
 /** Its shape: a heart, with teeth, its rim turned up, folded along the ribs. `size` is half its length. */
 export const butter = (size: number, seed: number, cup = 0.34) => (u: number, v: number): V3 => {
   const t = (v * 2 - 1) * 2.86, k = Math.abs(u), far = size * (0.86 + 0.24 * Math.cos(t)) * (1 + 0.025 * Math.sin(t * 19 + seed)), rib = Math.cos(t * 7.5) * 0.035 * size * k, q = k * far
   return [Math.cos(t) * q, cup * size * k ** 2.2 + rib + 0.05 * size * Math.sin(t * 2 + seed) * k * k, Math.sin(t) * q * 0.95]
 }
-/** Butterbur, as it stands at every brook up there: a leaf on a stalk as thick as his arm is long. */
+/** Butterbur, as it stands at every brook up there: a leaf on a stalk as thick as his arm is long. Each is hollow where its stalk comes up, and goes down from there to a rim that hangs, more to one side than to the other. `near`: 0 all of it, 1 from across the brook, 2 far away: from the second on it had been a slab with ten corners, in every picture at the jetty. */
 const butterbur = (seed: number): Prop => {
   const r = (i: number): number => dice(seed * 4.7 + i)
-  const draw = (plain: boolean) => (s: Sink): void => {
+  const draw = (near: 0 | 1 | 2) => (s: Sink): void => {
     for (let i = 0; i < 5; i++) {
-      const a = i * 1.9 + r(i), d = 0.8 + 2.6 * r(i + 10), h = 3.2 + 4.6 * r(i + 20), size = 2.1 + 1.8 * r(i + 30), o: V3 = [Math.cos(a) * d, h, Math.sin(a) * d], n = unit([Math.cos(a) * 0.38, 1, Math.sin(a) * 0.38]), x = unit(cross(n, cross([Math.cos(a), 0, Math.sin(a)], n))), z = cross(x, n), f = butter(size, seed + i)
-      tube(s, [0, 0.4, 0.8, 1].map((u) => ({ o: [o[0] * u ** 1.6, h * u, o[2] * u ** 1.6] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 0.2 - 0.07 * u, rz: 0.2 - 0.07 * u })), { c: mix3(STALK, [0.42, 0.24, 0.2], 0.4), stuff: ALP.stalk, segs: plain ? 4 : 7, caps: false })
-      sheet(s, (u, v) => { const [p, q, w] = f((u + 1) / 2, v); return add(add(add(o, x, p), n, q), z, w) }, plain ? 1 : 4, plain ? 10 : 34, (u, v) => mix3(mix3([0.2, 0.36, 0.13], [0.36, 0.5, 0.19], (u + 1) / 2), [0.5, 0.58, 0.3], 0.5 * Math.max(0, Math.cos((v * 2 - 1) * 2.86 * 7.5)) ** 6), ALP.leaf)
+      const a = i * 1.9 + r(i), d = 0.8 + 2.6 * r(i + 10), h = 3.2 + 4.6 * r(i + 20), size = 2.1 + 1.8 * r(i + 30), o: V3 = [Math.cos(a) * d, h, Math.sin(a) * d], n = unit([Math.cos(a) * 0.38, 1, Math.sin(a) * 0.38]), x = unit(cross(n, cross([Math.cos(a), 0, Math.sin(a)], n))), z = cross(x, n), leaf = butter(size, seed + i, 0.26 * r(i + 40)), heavy = 0.24 + 0.3 * r(i + 50), side = r(i + 60) * 6.283
+      const f = (k: number, v: number): V3 => { const t = (v * 2 - 1) * 2.86, [p, q, w] = leaf(k, v); return [p * (1 - 0.1 * k * k), q + size * (0.16 * k * (1 - k) - heavy * k ** 2.6 * (0.6 + 0.4 * Math.cos(t - side)) + 0.07 * k ** 3 * Math.sin(t * 5 + seed + i)), w * (1 - 0.1 * k * k)] }
+      tube(s, [0, 0.4, 0.8, 1].map((u) => ({ o: [o[0] * u ** 1.6, h * u, o[2] * u ** 1.6] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 0.2 - 0.07 * u, rz: 0.2 - 0.07 * u })), { c: mix3(STALK, [0.42, 0.24, 0.2], 0.4), stuff: ALP.stalk, segs: [7, 5, 4][near]!, caps: false })
+      sheet(s, (u, v) => { const [p, q, w] = f((u + 1) / 2, v); return add(add(add(o, x, p), n, q), z, w) }, [5, 3, 1][near]!, [36, 22, 12][near]!, (u, v) => mix3(mix3([0.14, 0.27, 0.1], [0.36, 0.5, 0.19], Math.min(1, 0.15 + 0.6 * (u + 1))), [0.5, 0.58, 0.3], 0.5 * Math.max(0, Math.cos((v * 2 - 1) * 2.86 * 7.5)) ** 6), ALP.leaf)
     }
   }
-  return { id: `butterbur.${seed}`, draw: draw(false), far: draw(true), plain: 34, seen: 220 }
+  return { id: `butterbur.${seed}`, draw: draw(0), between: { upto: 90, draw: draw(1) }, far: draw(2), plain: 34, seen: 220 }
 }
 /** Sedge: a tussock whose blades hang over the water on all sides. */
 const sedge = (seed: number): Prop => {
