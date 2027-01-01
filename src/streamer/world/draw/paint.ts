@@ -9,7 +9,7 @@ import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../ty
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
 import { bindTexture, drawnWith, holds, settled, whole, type GL, type Pass } from './gpu'
-import { ALPINE, kit, mapped, METRES, RELIEF, type Kit, type Outdoors, type Programs } from './kit'
+import { ALPINE, kit, mapped, METRES, RELIEF, type Kit, type Later, type Programs } from './kit'
 import { rays, type Lens } from './lens'
 import { dusk } from './dusk'
 import { exposure, weather, type Seen } from './light'
@@ -107,12 +107,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   let all: Kit | null = null
   /** What `grow` has made ready and nobody has seen yet. */
   let next: ReturnType<typeof mapped> | null = null
-  /** Of what is outside all that has joined the picture already, as long as not everything has; and the work on the rest. */
-  let outside: Set<Outdoors> | null = null, opening: Generator<true | void> | null = null
-  const out = (part: Outdoors): boolean => !outside || outside.has(part)
+  /** Of what comes later all that has joined the picture already, as long as not everything has; and the work on the rest. */
+  let joined: Set<Later> | null = null, opening: Generator<true | void> | null = null
+  const out = (part: Later): boolean => !joined || joined.has(part)
   /** One after the other, and never two in one picture: a card has a program ready only when it has drawn with it. */
-  function* outdoors(k: Kit, w: World): Generator<true | void> {
-    for (const [part, needs] of k.outdoors(k.style('alp'))) {
+  function* rest(k: Kit, w: World): Generator<true | void> {
+    for (const [part, needs] of k.later(k.style('alp'))) {
       for (const p of needs) p.ask()
       if (part === 'sky') yield* k.alp().load()
       if (part === 'meadow') {
@@ -123,16 +123,16 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (part === 'land') yield* k.map!.ground.load()
       while (!needs.every((p) => p.ready()) || !settled(gl)) yield
       if (part === 'above') k.above.forget()
-      outside?.add(part)
+      joined?.add(part)
       yield true
     }
     yield* k.pools.load(w)
-    outside = null
+    joined = null
   }
   // When the graphics card has forgotten everything, the next picture makes it anew.
   const lost = (e: Event) => e.preventDefault()
   const back = () => {
-    all = next = opening = outside = null
+    all = next = opening = joined = null
     tried.clear()
   }
   canvas.addEventListener('webglcontextlost', lost)
@@ -266,12 +266,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE)
     gl.stencilMask(COVERS)
     veil(false)
-    if (k.live.some()) {
+    if (k.live.some() && out('moves')) {
       begin(set.live)
       if (samples && !old) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
       k.live.seen(planes(view.vp), view.at, TINY.seen * much.plain, cost)
       k.skin.show(set.skin, begin, false, view, height, cost)
-      k.troupe.show(set.toy, begin, false, cost, { everybody: screen === k.small, veil })
+      if (out('toys')) k.troupe.show(set.toy, begin, false, cost, { everybody: screen === k.small, veil })
       was('what moves')
     }
     // What goes thin before him is there in some of a pixel's samples and not in others; and so is the glass of a window.
@@ -462,12 +462,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     k.live.hero(cost)
     k.skin.show(set.skin, begin, true, view, height, cost, ghost, THROUGH)
-    const wheel = set.stuck && !ghost ? k.skin.wheel(view, height) : null
+    const wheel = set.stuck && !ghost && out('dirt') ? k.skin.wheel(view, height) : null
     if (wheel) {
       begin(set.stuck!)
       k.stuck.draw(set.stuck!, wheel, cost)
     }
-    k.troupe.show(set.toy, begin, true, cost, { ghost, behind: ghost && THROUGH })
+    if (out('toys')) k.troupe.show(set.toy, begin, true, cost, { ghost, behind: ghost && THROUGH })
     if (!ghost) return
     gl.colorMask(true, true, true, true)
     gl.disable(gl.CULL_FACE)
@@ -539,14 +539,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.map!.crown.follow(s)
     k.live.fill(live, hero)
     k.skin.fill(k.live.skins, k.live.otherSkins(), s.ride.kind === 'wheel' && !s.fall && !s.held ? s.ride.v / s.ride.radius : 0, style === 'alp' ? worn(w, s) : undefined)
-    if (style === 'alp') k.stuck.follow(s)
+    if (style === 'alp' && out('dirt')) k.stuck.follow(s)
     goes.look(s.tick, shotOf(eye, view, width, height))
     k.troupe.fill(k.live.ones, k.live.others(), { goes, view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2, blurs, waits: look.fine }, herdsOf(w, s))
     k.over.fill(look.over, shotOf(eye, view, width, height), view)
     // Only the programs with CUT know glass that stands in the world (isle/finale). The others stay as cheap as they are.
     const cuts = k.cuts.busy(), plain = k.style(style), all = cuts || (s.cast.cursor && s.tick > READY) ? tries(k, style, plain, s, cuts, look.waits || look.fine) : plain
     // The water of the puddles too, before somebody sees one.
-    if (s.tick > READY && !outside && w.map.places.some((p) => p.pools)) k.pools.program(style, false)
+    if (s.tick > READY && !joined && w.map.places.some((p) => p.pools)) k.pools.program(style, false)
     const set = k.live.glass() ? { ...all, live: k.style(style, true).live } : all
     const always = '__play' in window
     const dark = shadows(gl, k, sky, view, s.ride.at, fine, cost, !!look.well)
@@ -576,7 +576,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         k.map!.ground.bind(p, 4)
       }))
     }
-    const pool = old || outside || style === 'grey' || style === 'card' ? null : k.pools.look(w, view)
+    const pool = old || joined || style === 'grey' || style === 'card' ? null : k.pools.look(w, view)
     if (pool) {
       const down = below(view, pool.at[1]), part = PUDDLE[fine]!
       const [pw, ph] = [Math.ceil(width * part), Math.ceil(height * part)]
@@ -673,8 +673,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       }
       yield* k.map!.load(later)
       if (later) {
-        outside = new Set()
-        opening = outdoors(k, w)
+        joined = new Set()
+        opening = rest(k, w)
         while (!settled(gl)) yield
         return
       }
@@ -686,7 +686,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (now?.done) opening = null
       return !!now && !now.done && !now.value
     },
-    get opened() { return !outside },
+    get opened() { return !joined },
     tries: (w) => ready(w).tries(),
     signs: (w) => [...written(ready(w))],
     *grow(w) {

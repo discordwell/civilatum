@@ -88,7 +88,7 @@ export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof groun
   const crowds = crowd(gl, w.map.lays), brook = was?.brook ?? brooks(gl, w), grove = was?.grove ?? groves(gl, w)
   return {
     ...parts, crowds, brook, grove, w,
-    /** `indoors`: the ground can wait (paint.ts `outdoors`). */
+    /** `indoors`: the ground can wait (paint.ts `rest`). */
     *load(indoors = false): Generator<void> { for (const p of [...Object.values(parts), ...(brook ? [brook] : []), ...(grove ? [grove] : [])]) if (p !== parts.ground || !indoors) yield* p.load() },
     dispose(ground = true) {
       for (const p of Object.values(parts)) if (ground || (p !== parts.ground && p !== parts.bay)) p.dispose()
@@ -99,8 +99,8 @@ export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof groun
   }
 }
 
-/** What is not there yet while whoever plays is still indoors, in the order in which it comes. */
-export type Outdoors = 'sky' | 'dust' | 'land' | 'meadow' | 'above'
+/** What is not there yet when whoever plays begins indoors, in the order in which it comes: first whatever moves, what the small ones are made of, and the dirt on his wheel; then what is outside. */
+export type Later = 'moves' | 'toys' | 'dirt' | 'sky' | 'dust' | 'land' | 'meadow' | 'above'
 /** The slots at which a shadow is read as metres, what things are made of, and what those of the alp are. */
 export const METRES = 11, RELIEF = 14, ALPINE = 15
 
@@ -141,13 +141,13 @@ export function kit(gl: GL) {
   }
   return {
     ...parts, flat, holed,
-    /** What a first picture is drawn with in which there is only a cellar, the largest first; and what joins it later, one after the other (paint.ts `outdoors`): what each needs, and which of it is not drawn before. The water is
-     * in neither: the alp has a painter of its own for that, and whoever draws with it all the same has it made then. */
+    /** What a first picture is drawn with in which there is only a cellar, the largest first; and what joins it later, one after the other (paint.ts `opens`), with what each needs. The water is in neither: the alp has a
+     * painter of its own for that, and whoever draws with it all the same has it made then. */
     indoors(set: Programs): readonly Pass[] {
-      return [set.still, set.copy, set.him, set.skin, set.live, set.film, ...parts.lens.passes(), flat.still, flat.copy, flat.live, parts.skin.dark, set.toy, parts.troupe.dark, ...(set.stuck ? [set.stuck] : [])]
+      return [set.still, set.copy, set.him, set.skin, set.film, ...parts.lens.passes(), flat.still, flat.copy, flat.live, parts.skin.dark, parts.troupe.dark]
     },
-    outdoors(set: Programs): readonly (readonly [part: Outdoors, needs: readonly Pass[]])[] {
-      return [['sky', [set.sky]], ['dust', set.motes ? [set.motes] : []], ['land', [set.land, flat.land]], ['meadow', [parts.cover.still, parts.cover.copy]], ['above', Object.values(set.above ?? {})]]
+    later(set: Programs): readonly (readonly [part: Later, needs: readonly Pass[]])[] {
+      return [['moves', [set.live]], ['toys', [set.toy]], ['dirt', set.stuck ? [set.stuck] : []], ['sky', [set.sky]], ['dust', set.motes ? [set.motes] : []], ['land', [set.land, flat.land]], ['meadow', [parts.cover.still, parts.cover.copy]], ['above', Object.values(set.above ?? {})]]
     },
     /** The stack of strokes, once it is painted. `alp`: without what only the island has, its cotton wool and the black room under it. */
     *load(alp = false): Generator<void> {

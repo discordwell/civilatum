@@ -7,5 +7,5 @@ import { FIRST, ours, PLACES } from './places'
 export const { worldOf, restOf } = inParts({
   mapOf: (_level, places) => ({ ...alp, first: FIRST, places: places ? ours(places) : PLACES }),
   everything: async () => (await Promise.all([import('../../world/alp/places'), fetchRest()]))[0].PLACES,
-  looked: 10,
+  looked: { ms: 8, share: 0.6 },
 })

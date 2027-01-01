@@ -1,0 +1,74 @@
+import { expect, it } from 'vitest'
+import { PLACES as ALL } from '../../world/alp/places'
+import { alp } from '../../world/alp/map'
+import { buildNow, grown } from '../../world/land/build'
+import type { State, World } from '../../world/types'
+import { ticked } from '../clock'
+import { saves } from '../save'
+import { binOf, CLATTERS, climbsOut, through } from './bin'
+import { begun, game, rulesOf, sleeps } from './game'
+import { FIRST, ours, PLACES } from './places'
+
+// The page shows the alp before most of it is there (places.ts): what is fetched later has to be the same alp, for a saved run knows what lies about by its number in the world.
+
+const all = <T>(work: Generator<string, T, void>): T => { for (;;) { const r = work.next(); if (r.done) return r.value } }
+const first = buildNow({ ...alp, first: FIRST, places: PLACES }), w = all(grown(first, ours(ALL))), once = buildNow({ ...alp, first: FIRST, places: ours(ALL) })
+const told = (w: World) => ({
+  loose: w.loose.map((l) => [l.kind.id, l.at]), actors: w.actors.map((a) => a.id), hats: w.hats.map((h) => h.hat), spots: w.spots, ways: Object.keys(w.ways), copies: w.copies.map((c) => [c.prop.id.replace(/\d+$/, ''), c.n]),
+  corners: w.blocks.reduce((n, b) => n + b.data.length, 0),
+})
+const run = (s: State, ticks: number, keys: (i: number) => object = () => ({})): void => { for (let i = 0; i < ticks; i++) ticked(game, w, s, keys(i)) }
+
+it('an alp that grew is the one that was built at once', () => {
+  expect(first.land.y).toEqual(w.land.y)
+  expect(told(w)).toEqual(told(once))
+})
+
+it('he wakes before the rest is there, and goes on out of the door when it has come', () => {
+  const s = begun(first, 0)
+  for (let i = 0; i < 660; i++) ticked(game, first, s, {})
+  expect(rulesOf(s).first?.is).toBe('stands')
+  run(s, 60 * 16, () => ({ drive: 1 }))
+  expect(rulesOf(s).first?.is).toBe('out')
+  expect(rulesOf(s).bells).toEqual(['yard'])
+})
+
+it('a run goes on from what the browser kept of it, and whoever had not been touched wakes once more', () => {
+  const s = begun(w, 0), { takeUp } = saves('test'), takes = (s: State): State => takeUp(w, { level: 0, s: JSON.parse(JSON.stringify(s)) as State }, (from) => begun(w, 0, from), (t) => ticked(game, w, t, {}))
+  expect(sleeps(takes(s))).toBe(true)
+  run(s, 60 * 20, () => ({ drive: 1 }))
+  const on = takes(s)
+  expect([on.tick, rulesOf(on).bells, on.ride.at.map(Math.round)]).toEqual([s.tick, rulesOf(s).bells, s.ride.at.map(Math.round)])
+  // Of a run that is damaged the bells are left.
+  const broken = takes({ ...s, ride: { ...s.ride, v: 1e308 } } as State)
+  expect([sleeps(broken), rulesOf(broken).bells]).toEqual([false, rulesOf(s).bells])
+})
+
+it('Esc stops him and lets him go on', () => {
+  const s = begun(w, 0)
+  run(s, 60 * 14, () => ({ drive: 1 }))
+  game.key!(rulesOf(s), 'Escape', s, w)
+  const at = s.ride.at
+  run(s, 30, () => ({ drive: 1 }))
+  expect([!!rulesOf(s).pause, s.ride.at]).toEqual([true, at])
+  game.key!(rulesOf(s), 'Escape', s, w)
+  expect(rulesOf(s).pause).toBeNull()
+})
+
+it('whoever runs into the bin once makes a noise, and who goes on at it is in it; back out of it he stands beside it', () => {
+  const s = begun(w, 0), { at } = w.actors.find((a) => a.id === 'yard.bin')!
+  run(s, 60 * 12, () => ({ drive: 1 }))
+  Object.assign(s.ride, { at: [at[0] - 12, at[1] + 0.5, at[2]], yaw: 0, v: 5 })
+  // It wakes as he comes near.
+  run(s, 2)
+  const knocked = (): boolean => binOf(s)!.knock > 0
+  run(s, 60 * 3, () => (knocked() ? { drive: -1 } : { drive: 1 }))
+  expect([knocked(), binOf(s)!.into]).toEqual([true, 0])
+  run(s, 60 * 5, () => ({ drive: 1 }))
+  expect(binOf(s)!.into).toBeGreaterThan(0)
+  run(s, CLATTERS + 1)
+  expect(through(s)).toBe(true)
+  climbsOut(s)
+  run(s, 60)
+  expect([through(s), s.held, Math.hypot(s.ride.at[0] - at[0], s.ride.at[2] - at[2]) > 2]).toEqual([false, null, true])
+})

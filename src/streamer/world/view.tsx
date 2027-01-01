@@ -43,8 +43,8 @@ let parked: (Easel & { timer: number }) | null = null
 const PARKS = 1500
 /** Milliseconds of each picture for an island that grows. And while everything waits for it, when a picture need come only so often. */
 const SPARE = 4, WAITS = 80, STILL = 250
-/** And for what is outside, as long as one is indoors: there is little to draw there, and whoever plays only looks on. */
-const LOOKS = 8
+/** And for what is outside, as long as one is indoors: there is little to draw there, and whoever plays only looks on. Of a picture that takes long because the card is slow they have a part, however long that is. */
+const LOOKS = 8, PART = { looks: 0.4, grows: 0.25 } as const
 function park(e: Easel): void {
   drop()
   parked = { ...e, timer: window.setTimeout(drop, PARKS) }
@@ -240,14 +240,15 @@ export function WorldView({ world, next, grown, waits, indoors, opened, frame, e
         return
       }
       ;[waited, since] = [waits, 0]
+      const long = Math.min(300, time - last)
       // Standing still, ten a second are enough: a photographer (tools/play) may have missed the first.
       if (!now.current.still || asked || time - last > 90) {
         draw(time)
         last = time
         asked = false
       }
-      if (!painter.opened) opens(waits ? WAITS : LOOKS)
-      else if (!waits) grow(SPARE)
+      if (!painter.opened) opens(waits ? WAITS : Math.max(LOOKS, long * PART.looks))
+      else if (!waits) grow(Math.max(SPARE, long * PART.grows))
       id = requestAnimationFrame(loop)
     })
     const opens = (ms: number): void => {

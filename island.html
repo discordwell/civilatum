@@ -11,13 +11,13 @@
     <meta name="format-detection" content="telephone=no" />
     <title>Big Cheese</title>
     <meta name="description" content="A mouse, a wheel of cheese, and an island made of deleted games. Plays right here, on a laptop or a phone." />
-    <!-- What one sees where the link is posted. The page is released at discordwell.com/streamer/cheese/; a picture needs an absolute address. og.jpg is a picture of the game. -->
+    <!-- The version before the finished one (cheese.html), and where a ride goes that somebody sends. What one sees where the link is posted: a picture needs an absolute address. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Big Cheese" />
     <meta property="og:title" content="Big Cheese" />
     <meta property="og:description" content="A mouse, a wheel of cheese, and an island made of deleted games. Plays right here, on a laptop or a phone." />
-    <meta property="og:url" content="https://discordwell.com/streamer/cheese/" />
-    <meta property="og:image" content="https://discordwell.com/streamer/cheese/og.jpg" />
+    <meta property="og:url" content="https://discordwell.com/streamer/cheese/island/" />
+    <meta property="og:image" content="https://discordwell.com/streamer/cheese/island/og.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -25,11 +25,9 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Big Cheese" />
     <meta name="twitter:description" content="A mouse, a wheel of cheese, and an island made of deleted games. Plays right here, on a laptop or a phone." />
-    <meta name="twitter:image" content="https://discordwell.com/streamer/cheese/og.jpg" />
+    <meta name="twitter:image" content="https://discordwell.com/streamer/cheese/island/og.jpg" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M29.6 12.6A14 14 0 1 0 24.6 27L16 16Z' fill='%23ffb92a' stroke='%23ff2436' stroke-width='3' stroke-linejoin='round'/%3E%3Cg fill='%23d8640f'%3E%3Ccircle cx='10' cy='11' r='2.8'/%3E%3Ccircle cx='11' cy='21' r='2.4'/%3E%3Ccircle cx='19' cy='8' r='1.7'/%3E%3C/g%3E%3C/svg%3E" />
     <link rel="apple-touch-icon" href="./icon.png" />
-    <!-- `?alp`: the finished game as far as it is, on the workbench's page, until it has this one. -->
-    <script>if (/[?&]alp\b/.test(location.search)) location.replace('../?only=world&play=alp&bare=1')</script>
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #a9dcf6; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
       /* He is rolling before the island is there: as large as he will be, where he will be, in the light that will be there, and once round in as long as it will take him. The browser moves
@@ -48,10 +46,8 @@
       /* Below it lies in its own shade, but for what comes back from the road; at its sides one would see it where the wedge is missing. As round as all of its slices together. */
       #boot .wheel::after { content: ''; position: absolute; left: calc(var(--r) * -1.026); top: calc(var(--r) * -1); width: calc(var(--r) * 2.006); height: calc(var(--r) * 2); border-radius: calc(var(--r) * 0.52) / var(--r); background: linear-gradient(#0000 40%, #47123c73 84%, #47123c00 98%); mask: linear-gradient(90deg, #0000 6%, #000 48%, #000 70%, #0000 98%); -webkit-mask: linear-gradient(90deg, #0000 6%, #000 48%, #000 70%, #0000 98%) }
       #boot .mouse { width: calc(var(--r) * 1.96); left: calc(var(--r) * -1.06); top: calc(var(--r) * -2.8); transform-origin: 55% 94%; animation: hop 0.785s linear infinite }
-      .sorry { position: fixed; z-index: 9; left: 50%; top: 12vh; translate: -50%; box-sizing: border-box; width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 14px 22px 18px; text-align: center; text-wrap: balance; font: 700 18px/1.35 system-ui, sans-serif; color: #302035; background: #fffaf0; border: 3px solid #302035; border-radius: 12px }
       /* While he rolls there it stands beside him, and not over his head. */
       @media (min-aspect-ratio: 1/1) { #boot ~ .sorry { left: calc(50vw - 30vh); right: 16px; translate: none; max-width: calc(50vw + 30vh - 32px); margin: 0 auto } }
-      .sorry button { font: inherit; padding: 0.45em 1.4em; margin-top: 0.6em; color: inherit; background: #ffc93a; border: 3px solid #302035; border-radius: 10px }
       @media (max-aspect-ratio: 1/1) { #boot { --r: 9.9vh; --x: calc(50vw + 12.8vh); --foot: 89vh } #boot .place { top: -8vh } #boot .lane { top: 50.6vh } #boot .him { scale: -1 1 } #boot .wheel { scale: 0.68 1 } }
       @keyframes round { to { transform: rotate(360deg) } }
       /* The wedge comes round: under it all of it comes down onto the road, and over it he hops. */
@@ -60,43 +56,7 @@
       @keyframes by { from { transform: translate3d(0, 24vh, 58vh) rotateX(-90deg) translateY(0) } to { transform: translate3d(0, 24vh, 58vh) rotateX(-90deg) translateY(-170vh) } }
       @media (prefers-reduced-motion: reduce) { #boot * { animation: none !important } }
     </style>
-    <!-- What the page says when it cannot be stands here and not in its script, for that may be what does not come. -->
-    <script>
-      /** Said over everything, with the one thing to do about it. */
-      function sorry(words, first) {
-        const p = document.createElement('p'), again = document.createElement('button')
-        p.className = 'sorry'
-        again.textContent = 'Again'
-        // Where there is still no line he stays, and so does the button: the browser has only an empty page then.
-        again.onclick = () => {
-          again.disabled = true
-          answers().then(() => {
-            first?.()
-            location.reload()
-          }, () => { again.disabled = false })
-        }
-        p.append(words, document.createElement('br'), again)
-        document.body.append(p)
-      }
-      /** Whether the page is there, fetched anew and out of no cache. */
-      const answers = () => fetch(location.pathname + location.search, { cache: 'reload', signal: AbortSignal.timeout?.(9000) }).then((it) => { if (!it.ok) throw it.status })
-      /** Something it is made of does not come. Mostly this page is an old one, and a newer one has taken that away: then it is fetched anew, once. */
-      function anew(otherwise) {
-        if (Date.now() - (history.state?.anew ?? 0) < 6e5) return otherwise()
-        answers().then(() => {
-          history.replaceState({ anew: Date.now() }, '')
-          location.reload()
-        }).catch(otherwise)
-      }
-      /** The page's own script or its looks, and nobody else's, or a script that came only half and says nothing one can read: until they are there, and main.tsx takes this away. */
-      function lost({ filename = '', target: { type, rel, src, href } }) {
-        const from = type === 'module' || rel === 'stylesheet' ? src || href : /\.js$/.test(filename) ? filename : ''
-        if (!from.startsWith(location.origin)) return
-        removeEventListener('error', lost, true)
-        anew(() => sorry('It did not load.'))
-      }
-      addEventListener('error', lost, true)
-    </script>
+    <!-- sorry -->
   </head>
   <body>
     <div id="root"></div>

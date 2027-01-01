@@ -20,7 +20,7 @@ const Title: FC<{ t: number }> = ({ t }) => {
 }
 
 /** A slice of a branch, as whoever wants a lift has one round his neck (alp/slice.ts), and what the key is called is burnt into it; the long key is a split of it. */
-const Wood: FC<{ long: boolean }> = ({ long }) => long
+export const Wood: FC<{ long: boolean }> = ({ long }) => long
   ? <svg viewBox="0 0 132 48" aria-hidden><rect x="1.5" y="3" width="129" height="42" rx="13" fill="#4a3524" /><rect x="5" y="6.5" width="122" height="35" rx="10" fill="#d9b98a" /><path d="M8 15Q40 11 66 16T124 14M7 24Q36 28 70 23T125 26M9 34Q44 31 76 35T122 33" fill="none" stroke="#b98f5c" strokeWidth="1.4" opacity="0.75" /></svg>
   : <svg viewBox="0 0 48 48" aria-hidden><path d="M24 1.5C31 1 39 4.5 43 11C47 17 47.4 27 44 34C40.5 42 32 46.6 24 46.4C15 46.6 7.6 42.4 4 35C0.6 28 1 18 5 11.5C9 5 17 1.6 24 1.5Z" fill="#4a3524" /><path d="M24 5C30 4.7 37 7.6 40.2 13.2C43.6 19 43.9 26.6 41 32.6C38 39.4 31 43 24 42.9C16.4 43 10.2 39.4 7.2 33.2C4.4 27.2 4.7 19 8 13.4C11.4 7.9 18 5.1 24 5Z" fill="#dcbd8f" />
     <path d="M24 9.5C32 9 38.6 16 38.4 24.4C38.2 32.4 31.6 38.8 23.8 38.6C16 38.4 9.8 32 10 24C10.2 16.4 16.4 9.8 24 9.5ZM24.4 14C30 14 34 18.6 33.9 24.2C33.8 29.8 29.4 34 23.9 33.9C18.4 33.8 14.4 29.4 14.6 23.9C14.8 18.6 19 14 24.4 14Z" fill="none" stroke="#b98f5c" strokeWidth="1.2" opacity="0.7" /></svg>

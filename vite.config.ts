@@ -57,6 +57,8 @@ function onePage(game: Game | null): Plugin {
         next()
       })
     },
+    // What the two pages of Big Cheese both say when something does not come.
+    transformIndexHtml: { order: 'pre', handler: (html) => html.replace('<!-- sorry -->', () => readFileSync(resolve(root, 'src/streamer/cheese/sorry.html'), 'utf8').trim()) },
     writeBundle() {
       const page = game && PAGES[game]
       if (page && page !== 'index.html') renameSync(resolve(outDir, page), resolve(outDir, 'index.html'))
@@ -268,7 +270,7 @@ function withIsland(game: Game | null): Plugin {
     async closeBundle() {
       if (game !== 'cheese' || process.env.VITE_ALONE) return
       process.env.VITE_GAME = 'island'
-      try { await build({ configFile: fileURLToPath(import.meta.url), build: { outDir: resolve(outDir, 'island'), emptyOutDir: true } }) } finally { process.env.VITE_GAME = 'cheese' }
+      try { await build({ configFile: fileURLToPath(import.meta.url), build: { outDir: resolve(outDir, 'island'), emptyOutDir: false } }) } finally { process.env.VITE_GAME = 'cheese' }
     },
   }
 }

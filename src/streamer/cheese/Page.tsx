@@ -45,6 +45,8 @@ const asked = (): string => ed.sent?.asked() ?? ''
 
 export function opens(edition: Edition): void {
   ed = edition
+  // For what is laid over all of the page, the film (world/film).
+  document.documentElement.dataset.on = ed.id
   there = ed.saves.kept()
   last = there && 's' in there ? there : null
   // It begins before React does.

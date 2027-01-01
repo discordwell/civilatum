@@ -27,7 +27,7 @@ export async function fetchRest(): Promise<void> {
   painted = Object.assign({}, ...all) as Painted
 }
 
-// ---- the painter: whoever asks before it is there waits for it (draw/paint.ts `outdoors`)
+// ---- the painter: whoever asks before it is there waits for it (draw/paint.ts `opens`)
 
 type GL = WebGL2RenderingContext
 /** One that is made as soon as it can be, and until then only says that it is not ready. */
