@@ -3,6 +3,7 @@ import { GREG } from '../../../alp/places/meadow/plan'
 import type { Eye, V3 } from '../../../types'
 import { ease, eye, mix, mix3, upright } from '../eyes'
 import type { Directed } from '../told'
+import { stays } from './hour'
 
 /** The ticks at which his bell rings; at which he has come round; and at which he shuts his eye, slowly, and opens it again (alp/folk/greg.ts). */
 const RINGS = 485, ROUND = RINGS + 255, BLINKS = ROUND + 170
@@ -13,7 +14,7 @@ const on = (ahead: number, up: number, right: number): V3 => atIn(turned(GREG.at
 /** It was no hill. */
 export const greg: Directed = {
   name: 'greg',
-  runs: { back: { at: 'meadow.greg', play: 'alp', long: LAST + 60, seed: 1, meets: [['bell', RINGS]], keys: () => () => ({ drive: 1 }) } },
+  runs: { back: { at: 'meadow.greg', play: 'alp', set: stays(0), long: LAST + 60, seed: 1, meets: [['bell', RINGS]], keys: () => () => ({ drive: 1 }) } },
   takes: [
     // So small is the one, and so large the other.
     { run: 'back', from: FROM, to: CUT, eye: (t, _k, shape): Eye => {

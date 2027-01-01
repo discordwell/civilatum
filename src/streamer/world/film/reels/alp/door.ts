@@ -1,6 +1,7 @@
 import type { Eye } from '../../../types'
 import { ease, eye, goes, mix, through, upright, type Key } from '../eyes'
 import type { Directed } from '../told'
+import { stays } from './hour'
 
 /** He stands in the aisle. The door gives at 1197, the bell in it rings at 1214, and at 1306 he is out. */
 const AISLE = 624, GIVES = 1197, RINGS = 1214, OUT = 1306
@@ -15,7 +16,7 @@ const BEHIND: readonly Key[] = [
 /** It is dark, and a door stands ajar. */
 export const door: Directed = {
   name: 'door',
-  runs: { first: { at: 'start', play: 'alp', long: OUT + 300, seed: 1, meets: [['opens', GIVES], ['bell', RINGS], ['out', OUT]], keys: () => (_s, i) => (i < AISLE ? {} : { drive: 1 }) } },
+  runs: { first: { at: 'start', play: 'alp', set: stays(0), long: OUT + 300, seed: 1, meets: [['opens', GIVES], ['bell', RINGS], ['out', OUT]], keys: () => (_s, i) => (i < AISLE ? {} : { drive: 1 }) } },
   takes: [
     { run: 'first', from: DARK, to: TURNS, eye: (t, _k, shape): Eye => {
       const u = ease(t, 0, TURNS - DARK)

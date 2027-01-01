@@ -33,11 +33,12 @@ export async function fetchRest(): Promise<void> {
 
 type GL = WebGL2RenderingContext
 /** One that is made as soon as it can be, and until then only says that it is not ready. */
-function soon<T extends { load(...of: never[]): Generator<unknown, void, void>; dispose(): void }>(make: () => T | undefined): { now(): T | null; load(...of: Parameters<T['load']>): Generator<unknown, void, void>; dispose(): void } {
+function soon<T extends { load(...of: never[]): Generator<unknown, void, void>; dispose(): void }>(make: () => T | undefined): { now(): T | null; /** The same, made now if it can be: for whoever comes back, and has all of it from the beginning. */ made(): T | null; load(...of: Parameters<T['load']>): Generator<unknown, void, void>; dispose(): void } {
   let it: T | null = null
   const now = (): T | null => (it ??= make() ?? null)
   return {
     now: () => it,
+    made: now,
     *load(...of) {
       while (!now()) yield LATER
       yield* it!.load(...of)
@@ -65,7 +66,7 @@ export function meadow(gl: GL): Meadows.Meadow {
 export function pools(...of: Parameters<typeof Pools.pools>): ReturnType<typeof Pools.pools> {
   const it = soon(() => painted?.pools(...of)), now = (): ReturnType<typeof Pools.pools> => it.now()!
   return { load: it.load, dispose: it.dispose, get picture() { return now().picture }, get part() { return now().part }, set part(to) { now().part = to }, get on() { return it.now()?.on ?? null }, set on(to) { if (it.now()) now().on = to },
-    look: (...how) => it.now()?.look(...how) ?? null, more: (...how) => it.now()?.more(...how), draw: (...how) => it.now()?.draw(...how), program: (...how) => now().program(...how) }
+    look: (...how) => it.now()?.look(...how) ?? null, more: (...how) => it.now()?.more(...how), draw: (...how) => it.now()?.draw(...how), program: (...how) => it.made()!.program(...how) }
 }
 // These belong to a map, and the cellar's has none of them.
 export const brooks: typeof Brook.brooks = (gl, w) => painted?.brooks(gl, w) ?? null

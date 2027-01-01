@@ -42,9 +42,13 @@ export const alpEye = (n: number, shape: number): Eye => {
   const to = looks(shape), at = add(STANDS, to, n * 0.018)
   return { at, aim: add(at, to, 100), up: [0, 1, 0], wide: shape < 1 ? WIDE * 1.5 : WIDE, on: add(at, to, 400), soft: 0, talk: 0 }
 }
+/** Between these hours the sky over the clouds is pale. */
+const DAWN = 0.05, DUSK = 0.62
 /** One bell, far off. */
 export function alpState(s: State, n: number): State {
-  const on: State = { ...s, tick: s.tick + n + 1, moments: [] }
+  const on: State = { ...s, tick: s.tick + n + 1, moments: [] }, game = s.game as { hour?: number } | undefined
+  // By day the letters stood before a pale haze, and nobody could read where one can play it: then it ends in the light in which he had begun. In the evening it is evening.
+  if (game?.hour !== undefined && game.hour > DAWN && game.hour < DUSK) on.game = { ...game, hour: 0 }
   if (n < 400) say(on, 'bell-echo', 1, add(STANDS, looks(2), 60), 4, 'edge')
   on.moments = on.moments.map((m) => ({ ...m, tick: s.tick + 1 }))
   return on

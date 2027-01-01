@@ -1,6 +1,7 @@
 import type { Eye, V3 } from '../../../types'
 import { along } from '../hands'
 import type { Directed } from '../told'
+import { stays } from './hour'
 import { add, clamp, ease, eye, him, mix, mix3, smooth, upright } from '../eyes'
 
 /** So near it is at first. He sets out; the eye leaves him; it has gone as far as it goes; the bell at the end of the ridge rings. */
@@ -16,7 +17,7 @@ export const ridge: Directed = {
   name: 'ridge',
   runs: {
     over: {
-      at: [0, 11, -90, 89.63], play: 'alp', long: 1100, seed: 1, meets: [['bell', RINGS]],
+      at: [0, 11, -90, 89.63], play: 'alp', set: stays(0), long: 1100, seed: 1, meets: [['bell', RINGS]],
       // The last metres he goes at a walk, or he would be past it before he has heard it.
       keys: () => { const on = along(RIDGE, (i) => (i < 750 ? 5 : 3.8)); return (s, i) => (i < GOES || i >= RINGS ? {} : on(s, i)) },
     },

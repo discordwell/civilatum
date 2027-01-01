@@ -2,6 +2,7 @@ import type { Eye, State } from '../../../types'
 import { along, brake } from '../hands'
 import { ease, eye, mix, upright } from '../eyes'
 import type { Directed } from '../told'
+import { stays } from './hour'
 
 /** He waits until the frog has come; then he goes, over the root and onto the bench at the abyss. */
 const GOES = 290, BENCH = [-30, 217.4] as const
@@ -19,7 +20,7 @@ export const frog: Directed = {
   name: 'frog',
   runs: {
     six: {
-      at: [70.5, 115, -118], hats: ['acorn', 'walnut', 'egg', 'thimble', 'strawberry', 'agaric'], play: 'alp', long: 2360, seed: 1, meets: [['lift-on', 146], ['frog-hops', 2205], ['frog-lands', 2241]],
+      at: [70.5, 115, -118], hats: ['acorn', 'walnut', 'egg', 'thimble', 'strawberry', 'agaric'], play: 'alp', set: stays(0), long: 2360, seed: 1, meets: [['lift-on', 146], ['frog-hops', 2205], ['frog-lands', 2241]],
       keys: hand,
     },
   },
