@@ -64,7 +64,8 @@ const capHigh = (r: number): number => CAP - 0.02 + DOME * Math.max(0, 1 - (r / 
 const capped = ([x, y, z]: V3): V3 => { const a = Math.atan2(z, x), r = Math.hypot(x, z), e = smooth((r - 0.35) / 0.4); return [x * (1 + 0.025 * e * Math.sin(a * 3 + 1)), y + 0.028 * e * Math.sin(a * 2 + 0.4) + 0.012 * e * Math.sin(a * 5), z * (1 + 0.025 * e * Math.sin(a * 3 + 1))] }
 const leant = ([x, y, z]: V3): V3 => [x + 0.05 * Math.sin(y * 2.6), y, z - 0.03 * Math.sin(y * 3)]
 export const agaric = fits(hat('agaric', CAP + 0.47, 0.4, 0.55, {
-  bends: [0.12, 0.85], reach: 1.3, cell: 0.05, paints: { red: 0xb81a10, orange: 0xdc5a1a, white: 0xf3eddb, cream: 0xe8dcbd, flesh: 0xf1e8d2, earth: 0x4b3a28, moss: 0x6d8c33 },
+  // (It lies right beside the way into the wood: in its coarsest net its cap had ten corners there and its warts four.)
+  bends: [0.12, 0.85], reach: 1.3, cell: 0.05, easy: 0.15, paints: { red: 0xb81a10, orange: 0xdc5a1a, white: 0xf3eddb, cream: 0xe8dcbd, flesh: 0xf1e8d2, earth: 0x4b3a28, moss: 0x6d8c33 },
   skins: [
     { stuff: 'mushroom', paint: ['red', 'orange'], worn: 0, warp: capped, patch: (p) => 1.25 - 1.1 * smooth((CAP + 0.12 - p[1]) / 0.2) * (0.8 + 0.5 * hilly(p[0] * 4, 0, p[2] * 4)),
       lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 64, rows: [[CAP - 0.085, BROAD * 0.93], [CAP - 0.082, BROAD * 0.97], [CAP - 0.05, BROAD], ...[1, 0.985, 0.95, 0.89, 0.8, 0.68, 0.54, 0.39, 0.23, 0.1, 0].map((r) => [capHigh(r * BROAD), r * BROAD] as const)] } },
