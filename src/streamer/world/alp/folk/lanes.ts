@@ -13,7 +13,7 @@ import { EDGE, inside, reach, RIM, type Box, type Lens } from './picture'
 export interface Lane { k: number; y: number; far: number }
 
 /** So wide she is in the picture, as a part of it, a sixth; upright the picture is so narrow that it has to be more. So many metres beyond him at least, and as a rule at most, upright too; and never farther before the lens than that, or one does not read her. */
-const WIDE = { lies: 0.165, stands: 0.34 } as const, BEYOND = { least: 8, lies: 14, stands: 30 } as const, FAR = { beside: 32, over: 40 } as const
+const WIDE = { lies: 0.165, stands: 0.34 } as const, BEYOND = { least: 8, lies: 14, stands: 30 } as const, FAR = { beside: 32, over: 48 } as const
 /** How high she is beside him, and where she is best: as high as his helmet, or a little higher; and how many lanes she tries. */
 const BESIDE = [0.24, 0.5] as const, BEST = 0.5, TRIES = 14
 /** What it costs to be so far round from the way, in radians; so far from her best height; over his head; farther off, and nearer; in another lane than now; and to go up or down. */

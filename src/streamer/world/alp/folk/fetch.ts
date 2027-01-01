@@ -205,7 +205,7 @@ const UPS = 40
 const WORD = 1.35
 function draw(me: DawMe, sink: Sink, s: State, shot: Shot, w: World): void {
   const t = (s.tick - me.since) / 60, now = s.tick / 60, stroke = now * 2.3
-  learns(w)
+  learns(w, s.tick)
   if (me.does === 'gone') return
   const base = { me, now, gape: 0, shut: blinks(now), step: undefined }
   if (shows(me) || me.does === 'leaves') {

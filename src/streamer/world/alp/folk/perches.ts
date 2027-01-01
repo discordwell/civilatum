@@ -57,23 +57,25 @@ export const hidden = (w: World, l: Lens, mid: V3): boolean => [-BODY, BODY].som
 interface Bush { x: number; z: number; low: number; high: number; r: number }
 const bushes = new WeakMap<World, { squares: Map<number, Bush[]>; next: number }>()
 const squareOf = (x: number, z: number): number => (Math.floor(x / LEAVES.square) + 512) * 1024 + Math.floor(z / LEAVES.square) + 512
-/** She learns where such leaves are, one kind of them with each picture: all four hundred at once had been a fifth of a second. */
-export function learns(w: World): void {
+/** She learns where such leaves are, one kind of them with each picture: all four hundred at once had been a fifth of a second. Where there are few pictures she catches up, some kinds at a time (`tick`: of the run). */
+export function learns(w: World, tick: number): void {
   let all = bushes.get(w)
   if (!all) bushes.set(w, (all = { squares: new Map(), next: 0 }))
-  while (w.copies[all.next]?.prop.solid) all.next++
-  const one = w.copies[all.next]
-  if (!one) return
-  all.next++
-  const { r, low, high } = shapeOf(one.prop), { at, n } = one
-  // (A frame, already sized, and three numbers of its tint: types.ts Copies.)
-  for (let k = 0; k < n * 15; k += 15) {
-    const size = Math.hypot(at[k + 6]!, at[k + 7]!, at[k + 8]!), y = at[k + 1]!, bush: Bush = { x: at[k]!, z: at[k + 2]!, low: y + Math.min(0, low) * size, high: y + high * size, r: r * size * LEAVES.thick }
-    if (high * size < LEAVES.high || bush.r < LEAVES.wide || bush.r > LEAVES.most) continue
-    const key = squareOf(bush.x, bush.z), had = all.squares.get(key)
-    if (had) had.push(bush); else all.squares.set(key, [bush])
+  for (let more = all.next < tick ? CATCHES : 1; more > 0 && all.next < w.copies.length; all.next++) {
+    const { prop, at, n } = w.copies[all.next]!
+    if (prop.solid) continue
+    more--
+    const { r, low, high } = shapeOf(prop)
+    // (A frame, already sized, and three numbers of its tint: types.ts Copies.)
+    for (let k = 0; k < n * 15; k += 15) {
+      const size = Math.hypot(at[k + 6]!, at[k + 7]!, at[k + 8]!), y = at[k + 1]!, bush: Bush = { x: at[k]!, z: at[k + 2]!, low: y + Math.min(0, low) * size, high: y + high * size, r: r * size * LEAVES.thick }
+      if (high * size < LEAVES.high || bush.r < LEAVES.wide || bush.r > LEAVES.most) continue
+      const key = squareOf(bush.x, bush.z), had = all.squares.get(key)
+      if (had) had.push(bush); else all.squares.set(key, [bush])
+    }
   }
 }
+const CATCHES = 6
 /** Leaves between the two: of what one rides through. */
 function leafy(w: World, a: V3, b: V3): boolean {
   const all = bushes.get(w)?.squares

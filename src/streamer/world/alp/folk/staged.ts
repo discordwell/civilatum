@@ -51,6 +51,8 @@ const ASIDE = 0.58, THERE = 34
 const LENT = 6, LOOKS = 7, VAIN = 75, RESTS = 30, FLIES = 20, SITS = 40, STAYS = 90
 /** So fast he rides away, in metres a second. */
 const ROLLS = 3
+/** So near she sits at the least where he stands and beside him is no place, in metres. */
+const LEAST = 7
 /** To a perch she is so long in the air, in seconds: by how far it is, at a metres a second; from far off a little longer. */
 const AIRBORNE = { least: 0.5, most: 1, fast: 36, far: 2 } as const
 /** So fast she gives way to him and to the edge; and so much of a flight to a perch is over when she comes back to it, for where she sits down she is nearer to him than where she flies. */
@@ -64,7 +66,7 @@ const OVER = 48, WRONGLY = 40
 /** So fast she goes out of the picture, in halves of it a second, and how soon she is as fast as that; and so fast she comes in. */
 const GOES = 4.6, SOON = 16, COMES = 4.2
 /** Her great entrance: once in so many ticks at the most, and when one has not seen her for so many; from over the lens, so many metres before it, and so high, in halves of the picture, that her shadow is there a quarter of a second before her; so fast away from the lens, in metres a second, for so many seconds, and then to her place. */
-const SWEEP = { again: 60 * 50, missed: 60 * 8, near: 5.2, high: 2.5, slow: 6, over: 0.42 } as const
+const SWEEP = { again: 60 * 50, missed: 60 * 8, near: 7, high: 2.3, slow: 6, over: 0.42 } as const
 /** Farther than that, in metres, she is so small that it does not matter where she sits. */
 const SMALL = 34
 
@@ -212,9 +214,15 @@ function decides(p: Play, l: Lens, s: State, w: World, wish: Wish, h: readonly B
   if (wish.is === 'waits') {
     // (Once she is on her way there she sits down first, and then sits a while: he turns on the spot, and she had gone round him with every look.)
     if (seated && (p.is === 'lands' ? !edge(l, over(p.seat!)) && !crosses(p, l, p.seat!, h) : whole && (p.tick - p.since < STAYS || wish.on.some((q) => flat(q, p.seat!) < 4)))) return
+    const first = down || Math.abs(s.ride.v) < ROLLS ? firstOf(l, w, wish.on, h) : null
+    // Between leeks there is no room beside him: then on a post of the fence, or ahead on the way, and there she stays.
+    if (!first && seated && whole) return
     // And after somebody who rides away from her she does not go.
-    const seat = down || Math.abs(s.ride.v) < ROLLS ? firstOf(l, w, wish.on, h) : null
-    if (seat) lands(p, l, s, seat, h, down)
+    const seat = first ?? (Math.abs(s.ride.v) < ROLLS && !down ? perchOf(l, s, w, [], false, p.way, h, LEAST) : null)
+    if (seat) return lands(p, l, s, seat, h, down)
+    // And if there is none at all she is in the air, where the way goes on: whoever stands there does not know where to go.
+    const lane = Math.abs(s.ride.v) < ROLLS && !down ? laneOf(l, s, w, p.way, false, air, h, p.is === 'flies' ? p.lane : null) : null
+    if (lane) into(p, l, s, lane)
     else if (p.is !== 'out' && (!whole || p.is === 'flies')) leaves(p, l)
     return
   }
@@ -266,7 +274,8 @@ function enters(p: Play, l: Lens, s: State, [x, , far]: readonly [number, number
   p.slides = [0, -COMES, sweeps ? SWEEP.slow : 0]
   p.mid = l.put(p.at as unknown as In, near)
   p.v = add(mul(l.up, -COMES * l.tall * near), l.ahead, sweeps ? SWEEP.slow : 0)
-  p.yaw = l.yaw - 0.5 * (Math.sign(x) || 1)
+  // (From behind she was a lump without a head: across the picture one sees her bill.)
+  p.yaw = l.yaw - (sweeps ? 1.1 : 0.5) * (Math.sign(x) || 1)
   p.sweeps = 0
   if (sweeps) p.swept = p.sweeps = p.tick
   p.comes = true

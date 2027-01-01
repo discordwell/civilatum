@@ -93,6 +93,8 @@ export interface Daw {
 export const SIZE = 0.88
 /** Where the tip of her bill is while she carries, along her axes, in the middle of a stroke: a little behind his crown, so that his face is before her and not behind her head. */
 export const BEAK: V3 = [2.72 * SIZE, 0.5 * SIZE, 0]
+/** So far her wings are bent as they come out of their folds, in radians: they open out of them, and are not wide open from one picture to the next. */
+const OPENS = 1.35
 export function jackdaw(s: Sink, { frame: given, ...d }: Daw): void {
   const frame = sized(given, SIZE)
   const own = Soft.of(d.me, d.now), f = own.to('flies', d.flies, 12), tuck = f * (d.tuck ?? 0), hang = own.to('feet', d.feet ?? 1, 9), reach = own.to('reach', d.reach, 9), a = d.flap * Math.PI * 2, beat = Math.sin(a), work = f * d.works
@@ -105,7 +107,7 @@ export function jackdaw(s: Sink, { frame: given, ...d }: Daw): void {
   const side = (k: 1 | -1): Partial<Record<Bone, Frame>> => {
     const n = k > 0 ? 'R' : 'L'
     if (f < 0.35) return { [`fold${n}`]: at(body, [0.75, 2.9 + 0.02 * Math.sin(d.now * 2), 0.6 * k], 0, k * 0.5 * f, 0.02 * Math.sin(d.now * 0.8)) }
-    const late = Math.sin(a - 0.75), up = Math.max(0, Math.cos(a)), lift = (0.12 + 0.24 * reach + (0.62 - 0.2 * reach) * work * beat) * f, bent = 0.38 * work * up * (1 - tuck) + 0.55 * (1 - f) + 0.72 * tuck
+    const late = Math.sin(a - 0.75), up = Math.max(0, Math.cos(a)), lift = (0.12 + 0.24 * reach + (0.62 - 0.2 * reach) * work * beat) * f, bent = 0.38 * work * up * (1 - tuck) + OPENS * (1 - f) + 0.72 * tuck
     // Turned about the way she flies: up is up on both sides.
     const roll = (at_: Frame, by: number, sweep: number): Frame => { const c = Math.cos(by), z = Math.sin(by), q: Frame = { o: at_.o, x: at_.x, y: add(mul3(at_.y, c), at_.z, -z * k), z: add(mul3(at_.z, c), at_.y, z * k) }; return at(q, [0, 0, 0], sweep * k) }
     const w = WING.map((p): V3 => [p[0], p[1], p[2] * k]), w1 = roll({ ...body, o: atIn(body, w[0]!) }, lift, bent * 0.8), w2 = roll({ ...w1, o: atIn(w1, off(w[1]!, w[0]!)) }, 0.1 * f + 0.34 * work * late, -bent * 1.3), w3 = roll({ ...w2, o: atIn(w2, off(w[2]!, w[1]!)) }, 0.06 + 0.42 * work * Math.sin(a - 1.4), bent * 1.5)
