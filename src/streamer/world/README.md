@@ -304,6 +304,7 @@ Somebody who opens the finished game for the first time waits in the dark until 
 | `him`, what he has with him | the same, and a crumb of cheese | `HIS` in `alp/kin.ts` |
 | `land`, the ground | turf, earth, rock, gravel | `alp/land.ts`, `alp/floor.ts` (flagstones are switched off there: `FLAGS`) |
 
+- **How long each of them is** says `draw/length.check.ts`, in a second and without a card.
 - **Who brings something new asks `alp/stuffs.check.ts`**: it says who is made of what, and whose program does not know it. A figure of rubber would be black on the alp (`draw/branches.test.ts` says so too), a thing of the island's wood is painted like something matt.
 - **Ask for a light once.** `sunbeam`, `about`, `airAt` (so `mirrored`, `hazy`) and `painted` are the long ones. What a point is made of is always one stuff, so let each stuff only say what it wants (which way it mirrors, how blurred, how much) and count the light after the last of them, as the end of `main` in `alp/he.ts` does: there the sky had stood twenty times. Two of them at once are a loop.
 - **A loop whose end is no constant** is never unrolled: five points of his face, four of a slope (`feels` in `mien.ts`, `ledge` in `verge.ts`).
