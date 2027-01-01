@@ -627,8 +627,8 @@ void main(){
 #endif
 #if AS_ALP
   // (Also what of it sticks to his cheese.)
-  float deep_=clamp((C.b-C.r)*2.4,0.,1.);
-  if(alp_==A_SNOW) firn(q3,m3,P,far,deep_,n,c,how);
+  float deep_=clamp((C.b-C.r)*2.4,0.,1.), stays_=1.;
+  if(alp_==A_SNOW) stays_=firn(q3,m3,P,far,deep_,clamp((C.r-C.b)*3.1,0.,1.),n,c,how);
 #endif
   // Rain makes everything that lies open shine.
   if(WET>0.) { how.x=max(how.x,1.1*WET*smoothstep(.3,.9,n.y)); how.y=mix(how.y,70.,WET); c*=1.-.22*WET*max(n.y,0.); }
@@ -747,6 +747,10 @@ void main(){
 #endif
 #if AS_ALP
   if(alp_==A_SNOW) lit=firnLit(lit,c,n,P,way,far,sun,r,deep_);
+#ifndef HERO
+  // The last of it, at its edge: grass and earth look through (what is so thin throws no shadow on them: places/rocks/snow.ts).
+  if(alp_==A_SNOW&&stays_<1.){ cover=film.y>.5?floor(stays_*4.+grainy()*.9)*.25:step(.5,stays_); if(cover<=0.) discard; }
+#endif
 #endif
 #if AS_ALP && !defined(HERO)
   if(alp_==A_SHADE){ lit=c*shade*.4; if(film.y>.5) cover=.5; else if(((int(gl_FragCoord.x)^int(gl_FragCoord.y))&1)==0) discard; }

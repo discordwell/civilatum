@@ -317,6 +317,8 @@ export interface MapDef {
   /** These are built before the others, so that what can be knocked over there has the same number whether the others come with them or later. */
   first?: readonly string[]
   /** The eye behind him is as high as his own, keeps the horizon where it is, and looks for a clear view of him (ride/level.ts). Left out, it is low and looks up at him. */
+  /** From these spots one sees everything that has a program of its own: the painter looks there, small and for nobody, while whoever plays is still inside (draw/paint.ts, `ahead`). */
+  ahead?: readonly string[]
   level?: {
     /** How high the grass stands at a point, in metres: an eye that waits for somebody who has fallen waits over it. */
     grass(w: World, x: number, z: number): number
@@ -1406,6 +1408,8 @@ export interface Game<R = unknown> {
   /** The world stands still: a title, a pause. `step` still runs, the engine's tick does not. If `eye` is another one then, `step` calls `standsStill`
    * (ride/lent.ts), or it never gets there. */
   holds?(r: R, s: State): boolean
+  /** He begins where one sees nothing of what is outside: the first picture need not wait for that (WorldView `indoors`). */
+  indoors?(r: R): boolean
   /** A key went down, by its name (KeyboardEvent.key): P, Enter, any key on a title. `press` of Over comes here too. */
   key?(r: R, key: string, s: State, w: World): void
   /** Something of its own is open that Esc shuts: then `key` gets it. Else Esc ends the playtest. */

@@ -24,7 +24,7 @@ export function wakes({ small, most }: Resting): Wave {
 interface Take { small: Resting; w: Wave | null; at: number }
 const shelf = new Map<string, Take>()
 /** Those that are awake, and for how many milliseconds after somebody has asked. */
-const awake = new Set<Take>(), LATELY = 20_000
+const awake = new Set<Take>(), LATELY = 8000
 /** What has been made here since somebody last asked: the kitchen carries it over. */
 let fresh: string[] = []
 

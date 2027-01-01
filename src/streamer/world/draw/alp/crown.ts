@@ -8,7 +8,7 @@ import { bindTexture, pass, welded, type GL, type Pass } from '../gpu'
 import { AIR } from '../light'
 import { BLOTS } from '../marks'
 import { COMMON } from '../shade'
-import type { Counted, Much, Part } from '../still'
+import { zoned, type Counted, type Much, type Part, type Zone } from '../still'
 import { lean } from '../lean'
 import { spare } from '../spare'
 import { styled } from '../surface'
@@ -454,10 +454,10 @@ export function crowns(gl: GL, w: World) {
     return vao
   }
   const plainer: { vao: WebGLVertexArrayObject; stiff: number; all: number }[] = [], lists = spare(() => (plainer.length < GRAINS.length ? thinned(GRAINS[plainer.length]!) : null))
-  /** What stands still of it first, as in the whole one. */
+  /** What stands still of it first, as in the whole one, and each corner of that on its own surface; the thousands of twigs are only thinned. */
   function* thinned(grain: number): Generator<void> {
-    const { corners, order, stiff } = crown!.wood, n = corners.length / WOOD, at = (i: number, a: number): number => corners[i * WOOD + a]!
-    const still = lean(n, at, order.subarray(0, stiff), grain).lies
+    const { corners, order, stiff } = crown!.wood, n = corners.length / WOOD, at = (i: number, a: number): number => corners[i * WOOD + a]!, ways = (i: number, a: number): number => corners[i * WOOD + 3 + a]!
+    const still = lean(n, at, order.subarray(0, stiff), grain, undefined, ways).lies
     yield
     const moves = lean(n, at, order.subarray(stiff), grain).lies, all = new Uint32Array(still.length + moves.length)
     all.set(still)
@@ -481,7 +481,7 @@ export function crowns(gl: GL, w: World) {
     *leaner(): Generator<void> { while (crown && plainer.length < GRAINS.length) yield* thinned(GRAINS[plainer.length]!) },
     follow(s: State): void { now = crown?.now(s) ?? null },
     /** `begin` makes a program ready for this eye. */
-    draw(what: For, begin: (p: Pass) => void, see: Planes, eye: V3, { plain, seen, leaner = 0, grain = [0, 0], holes = false }: Much, looks: boolean, cost: Counted, part?: Part): void {
+    draw(what: For, begin: (p: Pass) => void, see: Planes, eye: V3, { plain, seen, leaner = 0, grain = [0, 0], holes = false }: Much, looks: boolean, cost: Counted, part?: Part, zone?: Zone): void {
       if (!crown || !leaves) return
       const p = programs(), few = leaner ? HALVED[what === 'look' ? 'look' : 'dark'][leaner]! : +(what === 'look' && seen < 1), told = (q: Pass): void => {
         begin(q)
@@ -493,7 +493,7 @@ export function crowns(gl: GL, w: World) {
       // From far off all of it is there, only plainer; and in a shadow it is as plain as that from the start.
       if (what !== 'low') {
         const own = few > 1 ? fourth : cells, which = own.map(({ mid, r, more }, i): number => {
-          if ((more && few) || (part && Math.floor((i * part.of) / own.length) !== part.i) || !sees(see, ...mid, r)) return -1
+          if ((more && few) || (part && Math.floor((i * part.of) / own.length) !== part.i) || !zoned(zone, eye, mid, r) || !sees(see, ...mid, r)) return -1
           if (what !== 'look') return 3
           const far = (Math.hypot(mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2]) - r) / (leaner ? SOONER[leaner]! : plain)
           return UPTO.findIndex((to) => far < to)
@@ -513,7 +513,7 @@ export function crowns(gl: GL, w: World) {
       if (part && part.i) return
       const q = what === 'dark' ? p.darkWood : what === 'low' ? p.low : (holes ? Math.hypot(...([0, 1, 2] as const).map((a) => round[0]!.mid[a] - eye[a])) > round[0]!.r + THIN : seen > 0.5) ? p.wood : (holed ??= pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, [...styled('alp'), 'HOLES']))
       const { mid, r } = round[what === 'look' ? 0 : 1]!
-      if (!sees(see, ...mid, r)) return
+      if (!zoned(zone, eye, mid, r) || !sees(see, ...mid, r)) return
       // On a weaker machine corners closer together than one can tell there are one, as everywhere (../lean.ts).
       // (Its limbs reach far out over whoever comes near: what counts is how far off the trunk is.)
       const may = leaner ? Math.max(what === 'look' ? 0 : DIMLY[leaner]!, grain[0], WOODEN[leaner]! * grain[1] * Math.max(0, Math.hypot(mid[0] - eye[0], mid[2] - eye[2]) - TRUNK)) : 0

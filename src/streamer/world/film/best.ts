@@ -1,3 +1,5 @@
+import type { World } from '../types'
+import { greatHere, onAlp } from './alp'
 import { AIR, DANGER, FALL, FALLS, HATS, V, X, Y, Z, type Tape, type Told } from './memory'
 
 // What was great in the last forty seconds. The game says some of it itself (State.moments), the rest one sees in the numbers: the longest flight, the deepest
@@ -30,7 +32,7 @@ export const apart = (a: Great, b: Great): boolean => a.at < b.from - SEC || a.a
 export const told = (t: Tape): Great[] => greats(t, Math.min(t.from + 1.5 * SEC, t.to), t.to)
 /** Less than this is nothing much. */
 export const MUCH = 1.9
-interface Lately { at(tick: number): Float64Array; moments: readonly Told[] }
+interface Lately { w?: World | null; at(tick: number): Float64Array; moments: readonly Told[] }
 
 const SEC = 60
 /** Ticks until a hat has landed on his head. */
@@ -96,7 +98,9 @@ export function greats(m: Lately, from: number, to: number): Great[] {
   }
   for (const k of m.moments) {
     if (k.tick < from || k.tick > to) continue
-    if (k.kind === 'save') {
+    const here = onAlp(m.w) ? greatHere(k) : null
+    if (here) out.push({ what: 'thing', at: k.tick, from: k.tick - here.before, to: Math.min(to, k.tick + here.after), worth: here.worth, name: k.kind, which: k.what, ...(k.tick + here.after > to ? { goes: true } : null) })
+    else if (k.kind === 'save') {
       let at = k.tick
       for (let t = Math.max(from, k.tick - 110); t < k.tick; t++) if (m.at(t)[DANGER]! > m.at(at)[DANGER]!) at = t
       const v = Math.abs(m.at(at)[V]!)

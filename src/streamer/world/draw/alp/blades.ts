@@ -86,6 +86,10 @@ void main(){
   tall=min(g.x,1.05)*mix(.5,1.15,k.w*k.w*.7+.3*r.w)*mix(.6,1.,worn)*(.75+.5*small.r);
   broad=mix(.022,.046,k.x);
   bends=.2+.7*k.y*k.y;
+  // Where the snow has gone only now most of it still lies as that had pressed it, brown, and here and there a fresh one comes up through it.
+  float old_=thawed(g)*step(fract(k.x*9.1+r.z*5.3),.78);
+  tall=mix(tall,mix(.22,.6,k.w),old_);
+  broad*=1.+.7*old_;
 #endif
   tall*=size*shape.y;
   float y=ground(at);
@@ -104,12 +108,16 @@ void main(){
   vec2 way=vec2(cos(turn),sin(turn));
   vec2 wind=blown(at,k.w)+rung_(at);
   float flat_=clamp(st.z,0.,1.)*.93;
+#ifndef HIGH
+  flat_=max(flat_,old_*mix(.72,.94,k.y));
+#endif
   // What stands right beside the lens leans away from it, or its tips hang into the picture from above.
   vec2 push=st.xy*1.25+seen.xy*.9+(at-eye.xz)/max(d,.3)*(1.-smoothstep(1.,5.,d))*.75;
 #ifdef HIGH
   vec2 lean=way*(.07+.2*k.z)+wind*.62+push;
 #else
-  vec2 lean=way*.32+wind*.5+push*.8;
+  // (That lies every way, and more of it down the slope.)
+  vec2 lean=way*mix(.32,.8,old_)+wind*.5*(1.-old_)+push*.8+b2*1.1*old_;
 #endif
   lean/=max(1.,length(lean)*.72);
 #ifdef HIGH
@@ -167,6 +175,7 @@ void main(){
   // Deep and blue at its foot, warm and light at its tip: that is what gives a meadow its depth, from the hill too (Codex's meadow had it, 2026-12-31).
   c*=mix(vec3(.66,.8,.9),vec3(1.2,1.12,.86),smoothstep(.05,.95,up));
 #else
+  c=mix(c,mix(vec3(.5,.41,.25),vec3(.37,.31,.2),own)*(.8+.4*k.w),old_);
   // Pale at its foot, where no light comes.
   c=mix(mix(c,vec3(.5,.5,.27),.35),c,smoothstep(0.,.3,up));
 #endif

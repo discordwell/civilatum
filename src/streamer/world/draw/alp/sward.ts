@@ -4,6 +4,8 @@ import { BLOTS } from '../marks'
 
 /** Asks for SOWN and COMMON before it. */
 export const SWARD = `
+/** What snow has lain on for half a year, and what a marmot has thrown out, is colder than the dust of a path, and dark from the wet. */
+vec3 chilled(vec3 earth, vec4 g){ return mix(earth,vec3(.375,.325,.275),thawed(g)); }
 /**
  * What lies there, as paint. \`own\`: what soil.ts would have painted; \`earth\`: what the path beside it is made of. Says how much of it is turf (mat_), and what grows there.
  */
@@ -16,7 +18,7 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   fine=.5+(fine-.5)*1.4;
   float worn=smoothstep(-.9,.9,g.w+2.1*smoothstep(.42,.7,small.r*.6+mid.g*.4)+(small.g-.5)*2.4+(small.b-.5)*1.2);
   mat_=smoothstep(.12,.55,g.y*worn+(fine.g-.5)*.35*(1.-smoothstep(.02,.1,px)));
-  if(id==1.) own=earth;
+  if(id==1.) own=chilled(earth,g);
   // Between the blades: moss where it is damp, straw, the dark.
   vec3 deep=mix(vec3(.33,.3,.15),vec3(.26,.35,.12),smoothstep(.3,.62,g.z+(fine.r-.5)*.5));
   deep*=.5+.5*fine.b+.45*grit.g;
@@ -28,6 +30,10 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   vec3 tall_=mix(vec3(.33,.47,.165),vec3(.455,.52,.205),clamp(.4+dry*.5+(mid.b-.5)*.7,0.,1.));
   vec3 over=mix(low_,tall_,high_)*(.88+.5*(fine.r-.5)+.36*(blots(mat2(.6,.8,-.8,.6)*p/27.).b-.5)+.7*(grit.b-.5)*(1.-smoothstep(.04,.2,px)));
   over*=.94+.3*gusts(p);
+  // Where snow has lain it lies flat and brown, as it was in October.
+  float old_=thawed(g);
+  deep=mix(deep,vec3(.43,.37,.25)*(.5+.55*fine.b+.3*grit.g),old_*.8);
+  over=mix(over,vec3(.47,.42,.26)*(.75+.5*fine.r),old_*.7);
   // Where the machine is weak there are fewer blades over it, and it is they from nearer on.
   float from=film.y>1.5?5.:film.y>.5?-9.:-26.;
   return mix(own,mix(deep,over,smoothstep(from,from+33.,far)),mat_);

@@ -26,4 +26,5 @@ export const alp: MapDef = {
   // The sun has just come up. The game says which hour it is (hours.ts).
   weather: { ...lightAt(0).light as Weather, rain: 0 },
   start: { at: [8, 22.4, -31], yaw: -Math.PI / 2 },
+  ahead: ['yard.view', 'garden.view', 'hens.view', 'tree.view', 'brook.fall', 'meadow.view', 'wood.view', 'rocks.view', 'hut.view'],
 }
