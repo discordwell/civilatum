@@ -1,4 +1,4 @@
-import { add, cross, dice, Sink, smooth, sub, tube, turned, unit, type Frame, type RGB, type Ring, type V3 } from '../../deadwatch/ending/mesh'
+import { add, clamp, cross, dice, mix3, mul, Sink, smooth, sub, tube, turned, unit, type Frame, type RGB, type Ring, type V3 } from '../../deadwatch/ending/mesh'
 import { FEAST, goalOf, liftsOf, meOf, type LiftActor } from '../isle/lift'
 import { boxOf, holds, type Drawn } from '../land/kept'
 import { lastSeen } from '../ride/lent'
@@ -8,6 +8,7 @@ import type { Actor, Cone, Site, State, World } from '../types'
 import { FLOWERS, YARD, type Flower } from './flora/sown'
 import { PLANT, yardAt } from './flora/stands'
 import type { GuestActor } from './guest'
+import { leaf } from './places/garden/leaves'
 import { slice, string, type Want } from './slice'
 import { ALP } from './stuff'
 
@@ -22,11 +23,11 @@ const MANY = 13
 function twig(sink: Sink, foot: V3, over: V3, grown: number): V3 {
   const n = 12, way = sub(over, foot), at = (u: number): V3 => [foot[0] + way[0] * u ** 1.7, foot[1] + way[1] * Math.sin((u * Math.PI) / 2) * (1 + 0.1 * Math.sin(u * Math.PI)), foot[2] + way[2] * u ** 1.7], all = Array.from({ length: n + 1 }, (_, i) => at((i / n) * grown))
   tube(sink, all.map((o, i): Ring => { const t = unit(sub(all[Math.min(n, i + 1)]!, all[Math.max(0, i - 1)]!)), x = unit(cross(t, [0.3, 0.1, 1])); return { o, x, z: cross(x, t), rx: 0.085 - 0.055 * (i / n), rz: 0.085 - 0.055 * (i / n) } }), { c: [0.36, 0.26, 0.17], stuff: ALP.bark, segs: 7 })
-  // Leaves in pairs, small towards its end.
+  // Leaves in pairs, small towards its end, as a birch has them: of one flat square each they had been cut out of card (the lead, 2027-01-01).
   for (let i = 3; i < n; i += 2) for (const k of [-1, 1]) {
-    const u = (i / n) * grown, o = at(u), t = unit(sub(at(Math.min(1, u + 0.02)), o)), side = unit(cross(t, [0, 1, 0.2])), d = unit(add(add([0, 0, 0], side, k), t, 0.9)), l = 0.46 * (1 - 0.45 * u) * grown, w = cross(d, unit(cross(side, t))), nrm = unit(cross(d, w)), up: V3 = nrm[1] < 0 ? [-nrm[0], -nrm[1], -nrm[2]] : nrm, low: V3 = [-up[0], -up[1], -up[2]], c: RGB = [0.34, 0.52, 0.16]
-    const [a, b, e, f] = [o, add(add(o, d, l * 0.5), w, l * 0.24), add(o, d, l), add(add(o, d, l * 0.5), w, -l * 0.24)]
-    sink.quad(a, b, e, f, up, c, ALP.leaf); sink.quad(f, e, b, a, low, c, ALP.leaf)
+    const u = (i / n) * grown, t = unit(sub(at(Math.min(1, u + 0.02)), at(u))), d = unit(add(mul(unit(cross(t, [0, 1, 0.2])), k), t, 0.9)), own = i * 2 + k, long = (0.92 - 0.38 * u) * (0.88 + 0.24 * dice(own)) * grown, c: RGB = mix3([0.27, 0.46, 0.1], [0.42, 0.58, 0.16], u)
+    leaf(sink, { kind: 'jagged', at: at(u), turn: Math.atan2(d[2], d[0]), long, wide: long * 0.33, up: 24 + 50 * d[1] + 14 * dice(own + 1), over: -38 - 34 * dice(own + 2), shape: (v) => 1.5 * Math.sin(Math.PI * clamp(v) ** 0.72) * (1 - 0.34 * v) * (1 + 0.05 * Math.sin(v * 46)), tip: 0.05, cup: 0.5, frill: 0.03, many: 5,
+      roll: 0.7 * (dice(own + 3) - 0.5), aside: 0.16 * (dice(own + 4) - 0.5), net: [4, 9], seed: own, sway: 0.16, c: (_, v) => mul(c, 0.84 + 0.24 * v) as RGB })
   }
   return all[n]!
 }
