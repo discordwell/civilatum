@@ -94,7 +94,9 @@ float behind(float far){ return smoothstep(90.,140.,far)*(1.-roofed_(eye.xz)); }
 /**
  * The same bark from across the pasture: plates, each as long as he is tall, and cracks between them. They go into one brown before they are finer than the picture. What stands in the paint of a trunk ends at ${LONG} m: above that it had been stripes, so how far up one is the height itself says.
  */
-vec3 barkfar(vec3 P, vec3 n, vec2 p, float up, float px){
+vec3 barkfar(vec3 P, vec3 n, vec2 p, vec3 way, float px){
+  // The net of a trunk has its outer side inside (places/wood/bark.ts): here it is turned to whoever looks, or the sun would light the side away from it.
+  if(dot(n,way)>0.) n=-n;
   vec2 q=vec2(p.x*${(3 / ROUND).toFixed(5)},P.y/21.); // three tiles round it, so that they meet
   vec4 t=tiled(q,${TILE.bark}.,1.);
   vec3 big=blots(vec2(p.x/${ROUND}.,P.y/71.)), broad=blots(P.xz/37.+P.y/190.);
@@ -109,7 +111,7 @@ vec3 barkfar(vec3 P, vec3 n, vec2 p, float up, float px){
   vec3 dim=dome(m);
   dim=mix(dim,bright(dim)*vec3(1.12,1.,.86),.45);
   // Towards its crown it stands in the shade of that.
-  return lin(c)*(glow*vec3(1.05,.98,.86)*smoothstep(-.1,.95,l)*sun+dim*mix(.85,.55,in_))*(1.-.5*smoothstep(20.,${LONG},up));
+  return lin(c)*(glow*vec3(1.05,.98,.86)*smoothstep(-.1,.95,l)*sun+dim*mix(.85,.55,in_))*(1.-.5*smoothstep(20.,${LONG},p.y));
 }
 /** The skin of a mushroom: moist, a little wax on it, and the light goes a finger deep. */
 vec3 flesh(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
@@ -251,7 +253,8 @@ vec3 woodfar(vec3 c, float far, vec3 way, float y){
 vec3 frayed(float u, float along, float px, float own){
   float s=along/2.5-u*1.5+own*7., f=fract(s), h=fract(sin(floor(s)*12.9898+own*78.2)*43758.5453), calm=smoothstep(.45,1.2,px), fine=1.-smoothstep(.09,.24,px);
   float tuft=mix(1.-pow(abs(2.*f-1.),1.7),.6,calm), twig=abs(2.*fract(s*3.4+u*1.3+.35*sin(s*5.1+own*40.))-1.)*(.45+.55*h);
-  float ends=.56+.44*tuft*mix(.45,1.,h)-.13*twig*fine;
+  // No two boughs have the same outline, and none an even one: here it is broad, and there something has broken off.
+  float ends=(.56+.44*tuft*mix(.45,1.,h))*(.8+.2*sin(along*.83+own*51.)*sin(along*.31+own*29.))-.13*twig*fine;
   return vec3(clamp((ends-u)/max(fwidth(u),.004)+.5,0.,1.),u/ends,tuft*(1.-.25*twig*fine));
 }
 /** A crown from afar, without one look at a picture: a dark body with a side in the light and one in the shade. \`tuft\`: how far out on one, and how much in its middle (-1: the dark in the middle of the crown); \`v\`: how far out from the trunk. */
@@ -287,7 +290,7 @@ bool wooden(out vec4 color){
   way/=max(far,.001);
   vec2 on_=vec2(C.r*${ROUND.toFixed(1)},C.g*${LONG.toFixed(2)});
   float back=S==${ALP.spruce}.?behind(far):0.;
-  if(S==${ALP.spruce}.){ lit=back<1.?sprucebark(P,n,on_,C.b,way,far,px):vec3(0.); if(back>0.) lit=mix(lit,barkfar(P,n,on_,on_.y,px),back); }
+  if(S==${ALP.spruce}.){ lit=back<1.?sprucebark(P,n,on_,C.b,way,far,px):vec3(0.); if(back>0.) lit=mix(lit,barkfar(P,n,on_,way,px),back); }
   else if(S==${ALP.fungus}.) lit=flesh(P,n,C,way,px);
   else if(S==${ALP.gill}.) lit=gilled(P,n,C,way);
   else if(S==${ALP.rot}.) lit=rotten(P,n,on_,C.b,way,px);

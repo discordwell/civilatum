@@ -231,10 +231,10 @@ const spray: Kind = {
 /** How high the spruce is for which a crown is made: it comes as large as its tree. */
 export const CROWN = 250
 /** The dark in the middle of a crown, for a spruce of 250 m: what one sees between two boughs is this and no sky. `u` from -1 to 1 goes round it, `v` from its foot to its top; y is counted from the foot of the trunk. */
-export const core = (u: number, v: number): P3 => { const a = u * Math.PI, w = 20 * step(-0.06, 0.13, v) * (1 - v) ** 0.92 * (1 + 0.1 * Math.sin(a * 3 + v * 9)) + 0.3; return [Math.cos(a) * w, CROWN * mix(0.275, 0.985, v), Math.sin(a) * w] }
+export const within = (u: number, v: number): P3 => { const a = u * Math.PI, w = 20 * step(-0.06, 0.13, v) * (1 - v) ** 0.92 * (1 + 0.1 * Math.sin(a * 3 + v * 9)) + 0.3; return [Math.cos(a) * w, CROWN * mix(0.275, 0.985, v), Math.sin(a) * w] }
 const crown: Kind = {
   near: [0, 0, 900], limp: 0,
-  draw(p) { p.sheet(core, { part: 'leaf', net: [9, 6], colour: [0.07, 0.1, 0.075], at: 0, thin: 0 }); named(p, 0, M.deep) },
+  draw(p) { p.sheet(within, { part: 'leaf', net: [9, 6], colour: [0.07, 0.1, 0.075], at: 0, thin: 0 }); named(p, 0, M.deep) },
 }
 /** A dead branch lower down, where no light comes any more: bare, broken, grey, with beards of lichen. */
 const snag: Kind = {

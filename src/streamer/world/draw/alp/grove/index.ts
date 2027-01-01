@@ -33,10 +33,10 @@ const BROAD: Partial<Record<SprigKind, number>> = { fern: 6.5, bilberry: 3, youn
 /** Metres he goes, and how far he turns, until it is looked at anew which of them are in the picture. */
 const AGAIN = { goes: 1.5, turns: 0.12 }
 /**
- * From a tree that stands so many metres off one sees no needles any more (sprigs.ts: a `spray`, and no `bough`), nor from so many metres to the bough itself. How far that may point away from the eye, as a cosine, before it is behind its crown.
+ * From a tree that stands so many metres off one sees no needles any more (sprigs.ts: a `spray`, and no `bough`), nor where the finer nets of a bough end. How far that may point away from the eye, as a cosine, before it is behind its crown.
  * The trees behind the wall have needles of their own for whoever is near (alp/places/alp/forest.ts); these they get from so many metres on, by how good the picture is.
  */
-const AFAR = { stands: 110, is: 130, behind: [48, 18, 0, 0] } as const, AWAY = 0.55
+const AFAR = { stands: 110, behind: [48, 18, 0, 0] } as const, AWAY = 0.55
 interface Net { vao: WebGLVertexArrayObject; n: number }
 interface Picked { n: number; list: Float32Array; buffer: WebGLBuffer }
 
@@ -120,12 +120,12 @@ export function groves(gl: GL, w: World) {
     /** Outside of the cone of what one sees, by more than so many metres. */
     const out = (x: number, y: number, z: number, r: number): boolean => { const d = x * ahead[0] + y * ahead[1] + z * ahead[2], off = Math.sqrt(Math.max(0, x * x + y * y + z * z - d * d)); return d * s - off * c < -r }
     const pick = (kind: SprigKind, list: Float32Array, size: number): void => {
-      const { near, thins = 1 } = KINDS[kind] as Kind, near0 = KINDS.bough.near[0] * nearer, k = names.indexOf(kind) * 3, n = list.length / SPRIG, last = near[2] * (level ? 0.5 + 0.5 * nearer : 1)
+      const { near, thins = 1 } = KINDS[kind] as Kind, [near0, near1] = KINDS.bough.near.map((v) => v * nearer) as [number, number], k = names.indexOf(kind) * 3, n = list.length / SPRIG, last = near[2] * (level ? 0.5 + 0.5 * nearer : 1)
       for (let i = 0; i < n; i++) {
         const q = i * SPRIG, x = list[q]! - at[0], y = list[q + 1]! - at[1], z = list[q + 2]! - at[2], d = Math.hypot(x, y, z)
         if (d > last || out(x, y, z, size * list[q + 3]! + AGAIN.goes)) continue
         if (kind === 'bough' || kind === 'spray') {
-          const afar = list === standing.all.spray ? x * x + z * z >= AFAR.behind[level as 0]! ** 2 : d >= near0 && (d >= AFAR.is * nearer || x * x + z * z >= (AFAR.stands * nearer) ** 2)
+          const afar = list === standing.all.spray ? x * x + z * z >= AFAR.behind[level as 0]! ** 2 : d >= near0 && (d >= near1 || x * x + z * z >= (AFAR.stands * nearer) ** 2)
           // A bough on the other side of its crown nobody sees: that is closed.
           if (afar !== (kind === 'spray') || (d >= near0 && x * Math.cos(list[q + 7]!) - z * Math.sin(list[q + 7]!) > AWAY * d)) continue
         }
