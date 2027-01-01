@@ -425,7 +425,7 @@ void main(){
   // Whatever its lumps do, at its rim there is nothing of it.
   body*=1.-smoothstep(.45,1.,r);
   // Whoever stands right behind it looks through it.
-  float a=body*B.x*clamp(room/(R*.8)+.1,0.,1.)*smoothstep(1.,4.,at_)*(1.-.55*pow(max(dot(normalize(P-eye),key),0.),2.));
+  float a=body*B.x*clamp(room/(R*.8)+.1,0.,1.)*smoothstep(1.,4.,at_)*(1.-.88*smoothstep(.25,.8,dot(normalize(P-eye),key)));
   if(a<.003) discard;
   vec3 way=normalize(P-eye);
   float against=max(dot(way,key),0.);
