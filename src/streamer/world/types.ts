@@ -1307,6 +1307,8 @@ export interface Look {
   /** He is in a basket round the middle of the map: so wide; below `dark` hardly any sky gets to him, above `light` all of it; the sun falls through it in shafts, and dust hangs in them.
    * `much` 0 to 1. Written by places/heap, read by draw/. */
   well?: { wide: number; dark: number; light: number; much: number }
+  /** He is in the cellar of the alp: where the free edge of its door is (x, z), and how much of the sun that comes in past it is to be seen, 0 to 1. Written by games/alp, read by draw/alp/shaft.ts. */
+  gap?: V3
   /** Lines of light in a black room. Written by places/under, read by draw/wire.ts. */
   wires?: Wires | null
   /** What hangs over the picture, before all of the world and only behind him: drawn into a Sink as it stands in the world, for whoever looks. It is laid over the finished picture as sharp

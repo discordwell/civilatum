@@ -6,7 +6,7 @@ import { ALP } from '../../alp/stuff'
  * only dearer then. Whoever puts one in looks for its name in alp/look.ts and ../surface.ts: there stands which family may ask for it. */
 export const FAMILIES: readonly (readonly number[])[] = [
   [ALP.beam, ALP.board, ALP.cut, ALP.shingle, ALP.bark],
-  [ALP.rock, ALP.wall, ALP.flag],
+  [ALP.rock, ALP.wall, ALP.flag, ALP.lime, ALP.crust],
   [ALP.soil, ALP.moss, ALP.straw],
   [ALP.petal, ALP.leaf, ALP.stalk, ALP.skin],
   [ALP.grown],
