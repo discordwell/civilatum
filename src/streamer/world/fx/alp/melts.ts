@@ -17,7 +17,7 @@ const WARM = { from: 8.45, over: 0.9, flow: 0.9, stays: 0.75 }
 const SOON = 0.95, COOLS = 0.975
 /** Less than this and there is nothing of it. Metres from one piece of the band to the next, half as wide as it is, seconds it lies there. */
 const LEAST = 0.16, STEP = 0.17, HALF = 0.4
-const LASTS = 3.8, BEHIND = [0.08, 0.24] as const
+const LASTS = 3.8, BEHIND = 0.08
 
 export interface Runs { warm: number; /** Where the last piece of it ended, and how many metres of it there are. */ at: V3 | null; along: number; owes: number }
 export const cold = (): Runs => ({ warm: 0, at: null, along: 0, owes: 0 })
@@ -28,14 +28,18 @@ export function melts(t: Thrown, s: State, p: Step, me: Runs, next: () => number
   const hot = p.rides && p.air ? me.warm : on ? clamp((Math.abs(p.v) - WARM.from + WARM.flow * flowing(r) + (me.at ? WARM.stays : 0)) / WARM.over) : 0
   me.warm = hot + (me.warm - hot) * (hot > me.warm ? SOON : COOLS)
   if (!on || me.warm < LEAST) return void (me.at = null)
-  // It comes out from under him; in the grass, where it lies higher, from behind him, or it had run over the wheel itself.
-  const grass = p.floor === 'grass' ? 1 : 0, at = add(add(add(p.at, p.ahead, -BEHIND[grass] * Math.sign(p.v)), p.right, edgeAt(r)), p.up, 0.01), much = clamp((me.warm - LEAST) / 0.3)
-  if (!me.at) me.at = at
-  const far = Math.hypot(at[0] - me.at[0], at[1] - me.at[1], at[2] - me.at[2])
-  if (far >= STEP) {
-    if (far < 1.6) mark(t, p.tick, me.at, at, p.up, HALF * (1 - 0.4 * clamp(Math.abs(p.lean) * 2)), much, LASTS, me.along, MARK.melt, grass)
-    me.along += far
-    me.at = at
+  // In the grass there is no band of it, it only drips: over the tufts it had lain like a yellow board (the lead, 2027-01-01).
+  if (p.floor === 'grass') me.at = null
+  else {
+    // It comes out from under him.
+    const at = add(add(add(p.at, p.ahead, -BEHIND * Math.sign(p.v)), p.right, edgeAt(r)), p.up, 0.01), much = clamp((me.warm - LEAST) / 0.3)
+    if (!me.at) me.at = at
+    const far = Math.hypot(at[0] - me.at[0], at[1] - me.at[1], at[2] - me.at[2])
+    if (far >= STEP) {
+      if (far < 1.6) mark(t, p.tick, me.at, at, p.up, HALF * (1 - 0.4 * clamp(Math.abs(p.lean) * 2)), much, LASTS, me.along, MARK.melt)
+      me.along += far
+      me.at = at
+    }
   }
   // Out of a bend it flies to the outside, and always a little to both sides.
   const outside = -Math.sign(p.lean) * clamp(p.skid * 1.6 + clamp(Math.abs(p.lean) / 0.6))
