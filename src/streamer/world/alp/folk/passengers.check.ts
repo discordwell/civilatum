@@ -1,4 +1,4 @@
-// tsx src/streamer/world/alp/folk/ride.check.ts [who]: somebody picks each of the five up and takes him home, steering along the paths as a beginner does. Does he get on, how long does it take, how often do they fall,
+// tsx src/streamer/world/alp/folk/passengers.check.ts [who]: somebody picks each of the five up and takes him home, steering along the paths as a beginner does. Does he get on, how long does it take, how often do they fall,
 // is he there, and does he still live there half a minute later? And three times each: over the edge of his balance half way, does he have him again?
 import { game } from '../../games/alp'
 import { liftsOf, meOf } from '../../isle/lift'
