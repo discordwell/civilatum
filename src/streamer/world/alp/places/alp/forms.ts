@@ -51,9 +51,9 @@ export function rock(s: Sink, f: Frame, r: V3, seed: number, { net: [nu, nv] = [
 const GREY: RGB = [0.56, 0.506, 0.443], HONEY: RGB = [0.7, 0.545, 0.345], DARK: RGB = [0.27, 0.23, 0.2]
 const silvered = (seed: number): RGB => mul(mix3(GREY, HONEY, 0.12 * dice(seed + 5)), 0.88 + 0.2 * dice(seed)) as RGB
 
-export interface Split { seed: number; /** How far it is from round to a wedge, 0 to 1. */ wedge?: number; segs?: number; rings?: number; stuff?: number; ends?: boolean; /** How crooked it has grown, for how thick it is. */ crooked?: number }
+export interface Split { seed: number; /** How far it is from round to a wedge, 0 to 1. */ wedge?: number; segs?: number; rings?: number; stuff?: number; ends?: boolean; /** How crooked it has grown, for how thick it is. */ crooked?: number; /** How far from straight its two ends were cut, for how thick it is. */ slant?: number }
 /** Timber along a line of points, `r` thick at each end: split with wedges and an axe, so it is flat on some sides, has long splinters and a twist, and its ends are where it broke or was cut. */
-export function timber(s: Sink, from: V3, to: V3, r: readonly [number, number], { seed, wedge = 0.6, segs = 9, rings = 7, stuff = ALP.beam, ends = true, crooked = 0.35 }: Split, sag = 0): void {
+export function timber(s: Sink, from: V3, to: V3, r: readonly [number, number], { seed, wedge = 0.6, segs = 9, rings = 7, stuff = ALP.beam, ends = true, crooked = 0.35, slant = 0 }: Split, sag = 0): void {
   const way = sub(to, from), long = Math.hypot(...way), y = unit(way), x0 = unit(Math.abs(y[1]) > 0.85 ? cross(y, [0, 0, 1]) : cross(y, [0, 1, 0])), z0 = cross(x0, y)
   const flat = Array.from({ length: 5 }, (_, i) => ({ a: (i + 0.7 * dice(seed + i * 3)) * 1.2566, d: 1 - wedge * (0.18 + 0.4 * dice(seed * 1.7 + i)) }))
   const rim = (a: number, v: number): number => {
@@ -65,14 +65,14 @@ export function timber(s: Sink, from: V3, to: V3, r: readonly [number, number], 
     const q = add(add(mix3(from, to, v), x0, crooked * r[0] * hills(v * 2.3 + seed, 0.5, 5)), z0, crooked * r[0] * hills(v * 2.1 - seed, 1.5, 6))
     return [q[0], q[1] - sag * 4 * v * (1 - v), q[2]]
   }
-  const twist = 0.5 * (dice(seed + 9) - 0.5)
+  const twist = 0.5 * (dice(seed + 9) - 0.5), aslant = (v: number, a: number): number => (v > 0 && v < 1 ? 0 : slant * Math.cos(a - 6.28 * dice(seed + 11 + v)))
   net(s, segs, rings, (u, v) => {
     const a = u * 6.28318, k = lerp(r[0], r[1], v) * rim(a + twist * v, v)
-    return add(add(mid(v), x0, Math.cos(a) * k), z0, Math.sin(a) * k)
+    return add(add(add(mid(v), y, aslant(v, a) * k), x0, Math.cos(a) * k), z0, Math.sin(a) * k)
   }, { round: true, stuff, colour: silvered(seed) })
   if (!ends) return
   for (const end of [0, 1]) {
-    const o = add(mid(end), y, (end ? 1 : -1) * 0.12 * r[0]), n = mul(y, end ? 1 : -1), k = lerp(r[0], r[1], end), ring = Array.from({ length: segs + 1 }, (_, i) => { const a = (i / segs) * 6.28318, q = k * rim(a + twist * end, end); return add(add(mid(end), x0, Math.cos(a) * q), z0, Math.sin(a) * q) })
+    const o = add(mid(end), y, (end ? 1 : -1) * 0.12 * r[0]), n = mul(y, end ? 1 : -1), k = lerp(r[0], r[1], end), ring = Array.from({ length: segs + 1 }, (_, i) => { const a = (i / segs) * 6.28318, q = k * rim(a + twist * end, end); return add(add(add(mid(end), y, aslant(end, a) * q), x0, Math.cos(a) * q), z0, Math.sin(a) * q) })
     s.room(segs * 3)
     const c: RGB = mix3(HONEY, GREY, 0.55)
     for (let i = 0; i < segs; i++) for (const p of end ? [o, ring[i + 1]!, ring[i]!] : [o, ring[i]!, ring[i + 1]!]) s.corner(p[0], p[1], p[2], n[0], n[1], n[2], p === o ? mul(c, 0.8) as RGB : c, ALP.cut)

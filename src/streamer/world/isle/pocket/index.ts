@@ -14,7 +14,8 @@ export function stepCarried(w: World, s: State, squeaked: boolean): void {
   stepPocket(w, s, c)
   const works = stepTop(w, s, c, squeaked)
   // They all lie about: now is the moment to change places.
-  if (s.fall && s.tick === s.fall.still) shuffled(s)
+  // Where no hat works (MapDef.wears) he has them on again as he had them.
+  if (s.fall && s.tick === s.fall.still && !w.map.wears) shuffled(s)
   s.carry = works || s.gifts?.in ? c : undefined
 }
 
