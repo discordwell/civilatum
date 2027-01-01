@@ -34,5 +34,6 @@ export function offChannel(x: number, z: number): number {
 }
 /** The joint through which it runs out: the end of that trunk. */
 export const LEAK = 7
-/** How high the water stands in it, over its lowest line. */
+/** The rail that takes him down it, and how high the water stands in it, over its lowest line. */
+export const CHANNELS = 'brook.channel'
 export const FULL = 0.82

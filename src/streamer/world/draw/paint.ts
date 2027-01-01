@@ -685,8 +685,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         p.use()
         dressed(k)(p)
       }, cost)
+      // What he throws up there is its own (alp/spray.ts).
+      if (style === 'alp') k.spray().draw(k, s, view, k.screen, cost)
       // Dust, spray, wind, smears: into the light, before the lens looks at it.
-      if (!old) k.puffs.draw(k, s, view, k.screen, conesOf(w, s), steadies)
+      if (!old) k.puffs.draw(k, s, view, k.screen, conesOf(w, s), steadies, style === 'alp')
       return k.lens.through(k.screen, k.wide.shown.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), eye.soft ?? alp?.opens(Math.abs(s.ride.v), s.tick), !!eye.near && !eye.both)
     }
     if (steadies) {
@@ -801,6 +803,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (alp) {
         k.map!.brook?.wear(style)
         k.meadow.tries()
+        k.spray().tries()
       } else void k.holed
       yield* together(gl, k.load(turn), ...(alp ? [k.alp().load(turn), k.carve(turn), own(k.skin.coats()), own(k.meadow.load(w))] : []), own(k.map!.load()), own(k.pools.load(w)))
       // A machine that is known to be a weaker one gets what it will want there now: most of this time it waits for its programs.

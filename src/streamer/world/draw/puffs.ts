@@ -257,7 +257,7 @@ export function puffs(gl: GL) {
   const d = new Float32Array(SOFT * MOST), g = new Float32Array(MELTS * 6 * 170)
 
   /** All that is in the air, the farthest first. */
-  function gather(fx: Fx, s: State, view: View, cones: readonly Cone[]): number {
+  function gather(fx: Fx, s: State, view: View, cones: readonly Cone[], dry: boolean): number {
     const far = (p: readonly number[]): number => (p[0]! - view.at[0]) * view.ahead[0] + (p[1]! - view.at[1]) * view.ahead[1] + (p[2]! - view.at[2]) * view.ahead[2]
     const his = far(s.ride.at), face = [s.ride.at[0], s.ride.at[1] + 2.7, s.ride.at[2]]
     /** Metres from the line on which one sees his face, at its own distance. */
@@ -274,7 +274,7 @@ export function puffs(gl: GL) {
       const thin = rises ? Math.min(1, Math.max(0.28, (k - 5) / 24)) : 1
       if (air * clear > 0.02) put(mid, r * (rises ? 1.5 : 1.12), hue, air * clear * thin, [0, high / 2, 0], KIND.shaft + (rises ? 1 : 0))
     }
-    const list = [...fx.puffs, ...softNow()].map((p) => [far(p.at), p] as const).filter(([k]) => k > 0.4).sort((a, b) => b[0] - a[0])
+    const list = [...fx.puffs, ...(dry ? softNow().filter((p) => p.kind !== 'water') : softNow())].map((p) => [far(p.at), p] as const).filter(([k]) => k > 0.4).sort((a, b) => b[0] - a[0])
     for (const [k, p] of list) {
       if (!('born' in p)) {
         // Large and thick, and so it gives way only where it would lie on his face.
@@ -331,8 +331,8 @@ export function puffs(gl: GL) {
   }
 
   return {
-    /** `flits`: what flies says so in the picture's fourth number (steady.ts). */
-    draw(from: Shades, s: State, view: View, screen: Target, cones: readonly Cone[] = [], flits = false) {
+    /** `flits`: what flies says so in the picture's fourth number (steady.ts). `dry`: somebody else draws the water (alp/spray.ts). */
+    draw(from: Shades, s: State, view: View, screen: Target, cones: readonly Cone[] = [], flits = false, dry = false) {
       const fx = fxOf(s), under = shadowNow()
       if (!under && (!fx || (!fx.puffs.length && !fx.ruts.length && !fx.melt.length && !softNow().length && !cones.length && !fx.now && Math.abs(s.ride.v) < WIND.from))) return
       const k = (made ??= make())
@@ -385,7 +385,7 @@ export function puffs(gl: GL) {
         const { lands, much } = fx.now
         if (lands?.over) k.below.draw(lies(lands, much), view, screen, 0, LEARNS)
       }
-      const n = fx ? gather(fx, s, view, cones) : 0
+      const n = fx ? gather(fx, s, view, cones, dry) : 0
       if (n) {
         begin(k.air)
         bindTexture(gl, 3, from.sharp.depth)
