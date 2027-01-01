@@ -46,7 +46,7 @@ const FIRST = { skip: 6, many: 12, until: 2400 }
  * pictures, while things still load, do not count. */
 const LONG = { ms: 160, row: 6, skip: 4 }
 /** Milliseconds until a better one is tried, how many times as long after each time it was too much, and at the most; and how soon the next one after it, when it was not. */
-const TRY = { first: 15000, more: 3, most: 900000, next: 4000 }
+const TRY = { first: 15000, more: 3, most: 900000, next: 2000 }
 /** Pictures that are not looked at after one in which a program has drawn for the first time (gpu.ts): the card stops for that, once, and it says nothing about how fast it is. Two of those in a
  * row, and the quality had gone down to the last, for which every program had to be made ready once more (2026-12-30). */
 const NEW = 3
@@ -75,7 +75,7 @@ function ladder(steps: readonly Step[], key: string, begins: () => number) {
   let on = held() ? at(Number(held())) : Math.min(last_, remembered(key) ?? at(begins())), last = 0, rest = 0, before = 0, from = 0, seen = 0, began = 0, pictures = 0, row = 0, news = 0
   let gaps: number[] = []
   /** When a better one is tried, how long it waits for that, and whether it is being tried now. */
-  let up = Infinity, wait = TRY.first, tries = false
+  let up = Infinity, wait = TRY.first, tries = false, spent = 0
   const best = at(inHand() ? 1 : 0)
   const middleOf = (list: number[]) => list.sort((a, b) => a - b)[list.length >> 1]!
   /** One down; far too slow goes two whole levels at once. */
@@ -85,11 +85,16 @@ function ladder(steps: readonly Step[], key: string, begins: () => number) {
   return {
     step: (): Step => steps[wishes.picture === 'auto' ? on : wishes.picture === 'better' ? 0 : last_]!,
     news() { news = NEW },
+    busy(ms: number) {
+      if (ms === Infinity) news = NEW
+      else spent += ms
+    },
     now(time: number): Step {
       // He has asked for it, and waits.
       if (wishes.picture !== 'auto') return steps[(on = wishes.picture === 'better' ? 0 : last_)]!
-      const gap = time - last, asked = held()
+      const gap = time - last - spent, asked = held()
       last = time
+      spent = 0
       if (asked) return steps[(on = at(Number(asked)))]!
       // A page that is driven by a script is not looked at.
       if ('__play' in window) return steps[on]!
@@ -197,6 +202,8 @@ export function easing(firm = false) {
     step: (alp = false): Step => of(alp).step(),
     /** In this picture something was drawn for the first time. */
     news() { of(there).news() },
+    /** So many milliseconds since then went into something else. */
+    busy(ms: number) { of(there).busy(ms) },
     /** Called for each picture, with the time. `alp`: it is one of the alp. */
     now: (time: number, alp = false): Step => of((there = alp)).now(time),
   }

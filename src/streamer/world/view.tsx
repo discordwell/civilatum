@@ -255,12 +255,14 @@ export function WorldView({ world, next, grown, waits, naps, indoors, opened, fr
         last = time
         asked = false
       }
-      const naps = !!now.current.naps?.()
+      const naps = !!now.current.naps?.(), drew = performance.now()
       if (!painter.opened) opens(waits || naps ? WAITS : Math.max(LOOKS, long * PART.looks))
       else if (!waits) grow(naps ? WAITS : Math.max(SPARE, long * PART.grows))
       // Where each picture takes longer than from one to the next there is nothing in between, and whoever paused before the rest of the world was there waited for it for good (smoke-page.mjs `pause`, 2027-01-01).
       else if (long >= STILL) grow(WAITS)
       tells()
+      // While he naps the world is built between two pictures, too (cheese/parts.ts).
+      painter.busy(naps ? Infinity : performance.now() - drew)
       id = requestAnimationFrame(loop)
     })
     const opens = (ms: number): void => {
