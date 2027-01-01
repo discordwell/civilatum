@@ -11,7 +11,7 @@ import { keepsRough, roughOf } from '../../shapes'
 import { spare } from '../../spare'
 import { card, cubes, ROOMS, type Brick, type Cube } from './card'
 import { eyes, feed, gaps, wishes } from './feed'
-import { ROOM, brightness } from './glsl'
+import { brightness, ROOM } from './glsl'
 
 /** Milliseconds of a picture in which we lay on the card what has come; and as many as we like where nobody plays. What is to be said is said while the browser idles. */
 const OURS = 0.22, WAITS = 400
@@ -207,7 +207,10 @@ export function bounce(gl: GL) {
       flying[hand]!++
       crew.ask('shine', { light, which: Uint32Array.from(lot.bricks), fine }, [], [hand]).then((bytes) => {
         if (mine === turn) arrived.push({ lot, light, fine, bytes })
-      }, () => { lot.busy = false }).finally(() => { if (mine === turn) flying[hand]!-- })
+      }, () => {
+        // It is asked again when he has gone a little farther.
+        lot.busy = false
+      }).finally(() => { if (mine === turn) flying[hand]!-- })
     }
   }
   /** One lot goes onto the card. */
@@ -222,6 +225,8 @@ export function bounce(gl: GL) {
     if (wants(lot) && old !== light) next[lot.hand]?.unshift(lot)
   }
 
+  // When the card has forgotten everything there will be another one of these: the crew goes home, and its memory with it.
+  gl.canvas.addEventListener('webglcontextlost', stop)
   if (asked === 'again') BOUNCE.again = stop
   BOUNCE.is = () => ({
     much, whole, lots: lots.length, lit: lots.filter((l) => l.light).length, fine: lots.filter((l) => !wants(l)).length, bricks: lots.reduce((n, l) => n + l.bricks.length, 0), rooms: ROOMS, left, flying: flying.reduce((a, b) => a + b, 0), hands: crew?.hands ?? 0, MB: on.megabytes, ...took, mean: took.sum / Math.max(1, took.pictures),
@@ -277,6 +282,7 @@ export function bounce(gl: GL) {
     },
     bind: (p: Pass): void => on.bind(p),
     dispose(): void {
+      gl.canvas.removeEventListener('webglcontextlost', stop)
       stop()
       on.dispose()
     },
