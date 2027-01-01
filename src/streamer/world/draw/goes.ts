@@ -44,7 +44,8 @@ vec3 laid(highp sampler2D t){
   return a.xyz+vec3(a.w,b.xy)*pos.x+vec3(b.zw,c.x)*pos.y+c.yzw*pos.z;
 }
 void main(){ vec3 P=laid(frames), was_=laid(frames0); ${ENDS} gl_Position=vp*vec4(P,1.); }`
-const FRAGMENT = `
+/** For whoever brings a first half of his own (alp/snowed.ts): that says `now_` and `then_`. */
+export const GOES = `
 in vec3 now_, then_;
 uniform highp sampler2D depth;
 uniform mat4 is, was;    // from a point, as seen from this eye, to where it is in this picture and where that was in the one before
@@ -63,7 +64,7 @@ interface Programs { skin: Pass; toy: Pass; live: Pass; copy: Pass }
 export type Movers = ReturnType<typeof movers>
 export function movers(gl: GL) {
   let made: Programs | null = null
-  const all = () => (made ??= { skin: pass(gl, SKIN, FRAGMENT, ['GOES']), toy: pass(gl, TOY_VERTEX, FRAGMENT, ['GOES']), live: pass(gl, LIVE, FRAGMENT), copy: pass(gl, COPY, FRAGMENT) })
+  const all = () => (made ??= { skin: pass(gl, SKIN, GOES, ['GOES']), toy: pass(gl, TOY_VERTEX, GOES, ['GOES']), live: pass(gl, LIVE, GOES), copy: pass(gl, COPY, GOES) })
   return {
     /** Asks for the programs, so that they are there when the first picture wants them. */
     ready(): void { all() },
