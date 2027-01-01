@@ -8,7 +8,7 @@ import type { V3 } from '../../types'
 import { bindTexture, floats, FULL, openTexture, pass, whole, type GL, type Pass } from '../gpu'
 
 /** Points of a tile, tiles in a row and rows; and of the block of space a body stands in. */
-const W = 384, H = 256, COLS = 5, ROWS = 5, BX = 64, BY = 40, BZ = 32
+const W = 512, H = 336, COLS = 5, ROWS = 5, BX = 64, BY = 40, BZ = 32
 /** What a tile shows, in sizes of its cloud: to each side, below its foot, above it; and how deep the block is, to each side. */
 export const TILE = { side: 1.2, foot: 0.2, top: 1.4, deep: 0.8 } as const
 

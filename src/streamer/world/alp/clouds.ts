@@ -36,17 +36,17 @@ const SITES: readonly Site[] = [
   // At sunrise one bank, far off, beside the sun.
   { round: 52, foot: 1.7, size: 6, kind: 'bank', from: -1, to: 0.16, lives: 420, air: 0.2, wide: 1.7 },
   // Round the peak everybody would draw: a great one behind its shoulder, small ones to both sides.
-  { round: 95, foot: 7.6, size: 11, kind: 'heap', from: 0.17, to: 0.76, lives: 320, air: 0.1 },
-  { round: 66, foot: 9, size: 5.4, kind: 'puff', from: 0.12, to: 0.62, lives: 210, air: 0.13 },
-  { round: 113, foot: 5.6, size: 3.8, kind: 'puff', from: 0.14, to: 0.6, lives: 170, air: 0.22 },
+  { round: 97, foot: 7.4, size: 15, kind: 'heap', from: 0.17, to: 0.76, lives: 320, air: 0.1 },
+  { round: 64, foot: 9.5, size: 6.4, kind: 'puff', from: 0.12, to: 0.62, lives: 210, air: 0.13 },
+  { round: 119, foot: 5.4, size: 4.4, kind: 'puff', from: 0.14, to: 0.66, lives: 170, air: 0.22 },
   // Over the white one.
-  { round: 142, foot: 12.2, size: 13, kind: 'heap', from: 0.2, to: 0.74, lives: 340, air: 0.09 },
-  { round: 172, foot: 8.2, size: 6, kind: 'puff', from: 0.15, to: 0.64, lives: 230, air: 0.18 },
+  { round: 144, foot: 12.6, size: 17, kind: 'heap', from: 0.2, to: 0.74, lives: 340, air: 0.09 },
+  { round: 170, foot: 9.4, size: 7, kind: 'puff', from: 0.15, to: 0.68, lives: 230, air: 0.18 },
   // In another valley it is going to thunder.
-  { round: 200, foot: 3, size: 10.5, kind: 'tower', from: 0.28, to: 2, lives: 900, air: 0.36 },
+  { round: 202, foot: 2.6, size: 14.5, kind: 'tower', from: 0.28, to: 2, lives: 900, air: 0.3 },
   // Behind the needles, and in the east, where the sky is emptiest.
-  { round: 349, foot: 8.5, size: 10, kind: 'heap', from: 0.19, to: 0.77, lives: 290, air: 0.11 },
-  { round: 22, foot: 5, size: 5, kind: 'puff', from: 0.13, to: 0.61, lives: 200, air: 0.24 },
+  { round: 351, foot: 8.2, size: 13.5, kind: 'heap', from: 0.19, to: 0.77, lives: 290, air: 0.11 },
+  { round: 24, foot: 5.2, size: 6, kind: 'puff', from: 0.13, to: 0.67, lives: 200, air: 0.24 },
   // At night.
   { round: 74, foot: 17.5, size: 6, kind: 'rag', from: 0.8, to: 2, lives: 360, air: 0.1, wide: 2.9 },
   { round: 152, foot: 12, size: 5, kind: 'rag', from: 0.84, to: 2, lives: 300, air: 0.16, wide: 3.2 },
