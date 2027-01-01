@@ -3,6 +3,7 @@
 // nothing that can be zero is normalized.
 import { ALP } from '../alp/stuff'
 import { ALPINE, ALPINE_LIVE } from './alp/look'
+import { HIGH } from './alp/high'
 import { kraft } from '../things/packing'
 import { STUFF, type Style } from '../types'
 import { NEAR } from './eye'
@@ -241,6 +242,9 @@ ${GROWN}
 #if AS_ALP && !defined(HERO)
 ${WOODEN}
 ${WOODSTUFF}
+#endif
+#if AS_ALP
+${HIGH}
 #endif
 /**
  * Light that somebody holds before a sign: whatever the hour and the shade, its board (or chalk on a dark one) is so light that one can read it, and the one to be read now a little lighter. \`paint\` is how light it is painted.
@@ -542,7 +546,7 @@ void main(){
   vec4 face=K==STUDS||liner||kind!=K?vec4(0.):on;
   matter(plain?FLAT:kind,q,face,own,P,far,n,c,how);
 #if AS_ALP
-  if(alp_>0&&alp_!=A_GLOW) alpineLook(alp_,q3,m3,on,own,P,way,far,n,c,how,openA,beamA,gleam);
+  if(alp_>0&&alp_!=A_GLOW&&alp_!=HIGH_ROCK&&alp_!=HIGH_SNOW&&alp_!=HIGH_ICE) alpineLook(alp_,q3,m3,on,own,P,way,far,n,c,how,openA,beamA,gleam);
 #endif
   // A little of each stud presses through the tape on the plate.
   if(!plain&&kind==TAPE&&n.y>.95&&abs(P.y-4.01)<.003){
@@ -566,6 +570,11 @@ void main(){
   }
 #endif
   if(!raw&&kind==CRUMPLE&&c.r>c.g*.82) c*=mix(vec3(.51,.735,1.),vec3(1.),clamp(how.x*25.,0.,1.));
+#endif
+#if AS_ALP && !defined(HERO)
+  float deep_=clamp((C.b-C.r)*2.4,0.,1.);
+  if(alp_==HIGH_ROCK) gneiss(q3,m3,P,far,n,c,how);
+  if(alp_==HIGH_SNOW) firn(q3,m3,P,far,deep_,n,c,how);
 #endif
   // Rain makes everything that lies open shine.
   if(WET>0.) { how.x=max(how.x,1.1*WET*smoothstep(.3,.9,n.y)); how.y=mix(how.y,70.,WET); c*=1.-.22*WET*max(n.y,0.); }
@@ -683,6 +692,13 @@ void main(){
 #endif
     lit+=glow*tone_*shine*how.x*sun*(K==METAL?.55:.3);
     lit+=mirrored(reflect(way,n),r,.5/how.y*10.)*tone_*how.x*(K==METAL?.45:fresnel*.8);
+  }
+#endif
+#if AS_ALP && !defined(HERO)
+  if(alp_==HIGH_SNOW) lit=firnLit(lit,c,n,P,way,far,sun,r,deep_);
+  if(alp_==HIGH_ICE){
+    float body; lit=iceLit(c,n,P,way,sun,r,body);
+    if(film.y>.5){ cover=max(floor(body*4.+grainy()*.9),1.)*.25; }
   }
 #endif
 #ifndef HERO

@@ -71,9 +71,9 @@ function* grows(t: Trunk, y: number, snags: List, boughs: List): Generator<void>
 /** Set down by hand: what, where, how large. */
 const HAND: readonly (readonly [kind: SprigKind, x: number, z: number, size: number, turn?: number])[] = [
   // Before the postcard's eye a fern on the right, and more of them where the light comes down.
-  ['fern', -167.5, -181.5, 0.82, 1], ['fern', -184, -200, 1], ['fern', -204, -178.5, 0.86, 2], ['fern', -211, -190, 1.05, 4], ['fern', -221, -181, 0.95], ['fern', -232, -206, 1.1, 1], ['fern', -246, -184, 1, 3], ['fern', -193, -208, 1, 5],
+  ['fern', -167.5, -181.5, 0.82, 1], ['fern', -184, -200, 1], ['fern', -207, -179, 0.86, 2], ['fern', -211, -190, 1.05, 4], ['fern', -221, -181, 0.95], ['fern', -232, -206, 1.1, 1], ['fern', -246, -184, 1, 3], ['fern', -193, -208, 1, 5],
   ['fern', -204, -238, 1.08], ['fern', -188, -240, 0.9, 2], ['fern', -176, -214, 1], ['fern', -262, -198, 1.05, 1], ['fern', -245, -230, 1], ['fern', -164, -206, 0.8, 4], ['fern', -178, -246, 0.95], ['fern', -270, -226, 1.1],
-  ['bilberry', -166, -164.5, 0.8], ['bilberry', -193, -163, 0.92, 2], ['bilberry', -200, -166.5, 0.75, 1], ['bilberry', -236, -178, 1, 1], ['bilberry', -249, -209, 1, 3], ['bilberry', -253, -204.5, 0.85], ['bilberry', -262, -211, 0.95, 2], ['bilberry', -246, -202, 0.7, 4], ['bilberry', -180, -224, 1], ['bilberry', -212, -166, 0.7],
+  ['bilberry', -163.5, -177.5, 0.72], ['bilberry', -192, -160.5, 0.92, 2], ['bilberry', -206, -163.5, 0.75, 1], ['bilberry', -236, -178, 1, 1], ['bilberry', -249, -209, 1, 3], ['bilberry', -253, -204.5, 0.85], ['bilberry', -262, -211, 0.95, 2], ['bilberry', -246, -202, 0.7, 4], ['bilberry', -180, -224, 1], ['bilberry', -212, -166, 0.7],
   ['young', -205, -160, 0.62], ['young', -246, -164, 0.9, 1], ['young', -270, -190, 1.05, 2], ['young', -222, -232, 0.55], ['young', -160, -222, 0.95, 1], ['young', -276, -160, 0.8], ['young', -238, -172, 0.5, 2], ['young', -292, -196, 1.2], ['young', -290, -224, 1], ['young', -184, -254, 0.7],
 ]
 export interface Standing { all: Partial<Record<SprigKind, Float32Array>> }

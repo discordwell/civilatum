@@ -17,7 +17,7 @@ const N = Math.PI / 2
 
 /** What grows of itself round it is worked out from the land (flora/grows.ts); here only where somebody goes, or has built. */
 const flora: readonly Sown[] = [
-  { ...nothing(MILL.at[0], MILL.at[2], MILL.deep + 0.6, MILL.long + 0.6), yaw: Math.PI / 4 }, mown(203, -30, 13, 26), { ...trodden(200, -44, 3), at: [231, -72], size: [6, 9] }, trodden(165, -231, 5), trodden(162, -173, 5),
+  { ...nothing(MILL.at[0], MILL.at[2], MILL.deep + 0.6, MILL.long + 0.6), yaw: Math.PI / 4 }, mown(208, -32, 9, 24), { at: [0, 0], size: 5.5, along: [[199, -20], [193.5, -50], [190.5, -90]], grass: 0.6, thick: 1, flowers: { daisy: 0.35, clover: 0.4 } }, { ...trodden(200, -44, 3), at: [231, -72], size: [6, 9] }, trodden(165, -231, 5), trodden(162, -173, 5),
   nothing(POND.x, POND.z, POND.r + 0.6), { ...mown(POND.x - 9, POND.z + 3, 8, 7), damp: 1 },
   { at: [0, 0], size: 2.2, along: CHANNEL.slice(0, 6).map(([x, , z]) => [x, z] as const), grass: 0.5, thick: 0.6, damp: 1, flowers: 0.2 },
 ]
@@ -39,7 +39,8 @@ export const brook: Place = {
     leaf(site)
     life(site)
     site.spot('gate', 196, -6, N)
-    site.spot('view', 196, -6, N)
+    // Where wheel and fall stand beside each other.
+    site.spot('view', 192.5, -14, N - 0.18)
     site.spot('pool', 154.4, -214, N)
     site.spot('fall', 158, -236, -0.5)
     site.spot('stones', 158, -172.4, 0)

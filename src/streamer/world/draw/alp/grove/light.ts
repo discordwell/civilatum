@@ -58,9 +58,10 @@ vec3 woodmist(vec3 c, float far, vec3 way, float y){
   // It lies on the ground, and is gone as high as a house.
   float y0=eye.y+way.y*from, y1=eye.y+way.y*to, mid=.5*(y0+y1);
   float thick=exp(-max(mid-74.,0.)*.018);
-  float f=1.-exp(-long_*.0068*thick*mix(.55,1.,smoothstep(0.,90.,long_)));
+  float f=1.-exp(-long_*.0062*thick*mix(.4,1.,smoothstep(10.,110.,long_)));
   float s=max(dot(way,discNight.xyz),0.);
-  vec3 air=(shade*vec3(.30,.44,.40)+glow*vec3(.075,.085,.05)+glow*vec3(.30,.25,.13)*pow(s,5.))*(.75+.5*smoothstep(-.1,.35,way.y));
+  // Green near the ground, and warmer the more sun there is behind it.
+  vec3 air=(shade*vec3(.135,.25,.205)+glow*vec3(.050,.055,.026)+glow*vec3(.34,.27,.13)*pow(s,4.))*(.7+.6*smoothstep(-.1,.35,way.y));
   return mix(c,air,f);
 }
 `

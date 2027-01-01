@@ -1,0 +1,70 @@
+import type { Place, Site } from '../../../types'
+import { drift, nothing, type Sown } from '../../flora/sown'
+import { mix, rise } from '../../../land/noise'
+import { station } from './cable'
+import { CAIRN, cairn } from './cairn'
+import { marmots } from './marmots'
+import { needle } from './needle'
+import { MOUND, PATH, ROOF, RUN, snowOver } from './plan'
+import { sledge } from './sledge'
+import { snow } from './snow'
+import { snowball } from './roll'
+import { stones } from './stone'
+
+// The highest and the barest of the alp: stone, light, air, the last snow, and the wire that goes out over the clouds.
+
+/** Beside the path, so many metres to its left: where the snow lies nothing grows. */
+const beside = (left: number, from: number, to: number): [number, number][] => Array.from({ length: 9 }, (_, i) => { const { x, z, way } = PATH.at(from + ((to - from) * i) / 8); return [x + way[1] * left, z - way[0] * left] })
+const bare = (along: readonly (readonly [number, number])[], size: number): Sown => ({ at: along[0]!, along, size, grass: 0, thick: 0, flowers: 0, soft: 2 })
+const FLORA: readonly Sown[] = [
+  // Turf like fur: nobody lets anything grow high up here, neither the wind nor the marmots.
+  { at: [156, -304], size: [124, 60], soft: 16, grass: 0.5, thick: 1, damp: 0.42, flowers: { daisy: 0, clover: 0.1, dandelion: 0, clock: 0, buttercup: 0.05, bellflower: 0.12, yarrow: 0, plantain: 0, poppy: 0, cornflower: 0, sorrel: 0, aster: 0.1 } },
+  { at: [156, -304], size: [122, 58], flowers: { gentian: 0.1, edelweiss: 0.05, campion: 0.12, houseleek: 0.02 } },
+  drift('gentian', 92, -266, 11, 0.9), drift('gentian', 131, -284, 9, 0.8), drift('gentian', 216, -309, 9, 0.8), drift('gentian', 246, -285, 8, 0.7), drift('gentian', 160, -302, 8, 0.6),
+  drift('edelweiss', 129, -272, 8, 0.8), drift('edelweiss', 250, -262, 9, 0.8), drift('edelweiss', 101, -292, 5, 0.6), drift('edelweiss', 232, -314, 7, 0.6),
+  drift('campion', 118, -279, 8, 0.6), drift('campion', 222, -302, 9, 0.6), drift('campion', 262, -262, 7, 0.7), drift('houseleek', 152, -280, 7, 0.4), drift('houseleek', 240, -270, 8, 0.4),
+  bare(beside(13, 14, 82), 8), bare(beside(26, 10, 84), 8.5), bare(beside(39, 6, 86), 9), bare(beside(0, ROOF.from, ROOF.to), 8.4), bare(RUN.filter(([, z]) => z < -273), 8.5),
+  nothing(CAIRN.x, CAIRN.z, 7.5), { ...nothing(MOUND.x, MOUND.z, 5), soft: 3 },
+]
+
+export const rocks: Place = {
+  id: 'rocks', file: 'rocks', x: 156, z: -304, rx: 128, rz: 76,
+  flora: FLORA,
+  land(x, z, y) {
+    // Where the cairn stands the rock comes through.
+    const c = Math.hypot(x - CAIRN.x, z - CAIRN.z)
+    // And where the milk is loaded somebody has made the ground level, a long time ago.
+    const level = 1 - rise(10, 19, Math.hypot((x - 251) * 0.9, (z + 254) * 0.62))
+    return mix(y + (CAIRN.y - y) * (1 - rise(8, 17, c)), 91.6, level)
+  },
+  // Under the roof lies what the water has washed there: gravel, wet and grey.
+  paint(x, z) {
+    const p = PATH.near(x, z), up = -p.aside
+    if (p.s > ROOF.from - 2 && p.s < ROOF.to + 2 && up > -7.4 && up < 9 && Math.abs(up) > 3.2) return { floor: 'stone', tint: [0.5, 0.5, 0.49] }
+    return Math.hypot(x - CAIRN.x, z - CAIRN.z) < 8.5 ? { floor: 'stone', tint: [0.52, 0.5, 0.46] } : null
+  },
+  roads: [{ id: 'rocks.station', wide: 7, steep: 14, main: true, paint: { floor: 'dirt', tint: [0.6, 0.5, 0.4] }, points: [[247.4, -284.9], [248.4, -275], [248.2, -265], [249, -257.5], [252, -251], [257.2, -246]] },
+    { id: 'rocks.up', wide: 4.6, steep: 17, paint: { floor: 'dirt', tint: [0.56, 0.48, 0.4] }, points: [[228.8, -310.3], [240, -316], [249.5, -326], [249, -337], [240, -345], [228, -349.3], [217, -351], [209, 125.2, -351.4], [203, 125.66, -351.5]] },
+    { id: 'rocks.to-cairn', wide: 3.6, steep: 14, paint: { floor: 'dirt', tint: [0.56, 0.48, 0.4] }, points: [[116, -289], [125, -286], [133, -282.2]] }],
+  *build(site: Site) {
+    const top = snowOver(site.land)
+    yield* snow(site, top)
+    yield* stones(site, top)
+    cairn(site)
+    sledge(site, top)
+    snowball(site)
+    marmots(site)
+    yield
+    yield* station(site)
+    yield* needle(site)
+    const spot = (name: string, s: number, back = false): void => { const { x, z, way } = PATH.at(s); site.spot(name, x, z, Math.atan2(-way[1], way[0]) + (back ? Math.PI : 0)) }
+    site.spot('gate', 84, -272, 0)
+    site.spot('view', 84, -272, 0)
+    spot('ice', 27)
+    spot('mouth', 12)
+    site.spot('sledge', 206, -351, Math.PI)
+    site.spot('home', 114, -272.5, 0.6)
+    site.spot('wire', 248.5, -268, -1.55)
+    site.spot('cairn', 121, -287.6, -0.3)
+  },
+}

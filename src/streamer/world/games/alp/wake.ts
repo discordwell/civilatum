@@ -44,6 +44,8 @@ const facesTo = (yaw: number): number => yaw + Math.PI / 2, SLEEPS = 1.72
 const plays = (i: Input): boolean => !!(i.drive || i.lean || i.jump || i.squeak)
 /** The keys as the engine gets them. */
 export function keys(f: First, i: Input): Input {
+  // The engine gets nothing of it, and neither does `step`: so it is noted here.
+  if (f.is === 'sleeps' && plays(i)) f.called = true
   return f.is === 'sleeps' ? {} : i.drive && i.drive < 0 && f.is === 'stands' ? { ...i, drive: 0 } : i
 }
 
@@ -59,7 +61,7 @@ function stands(f: First, s: State, w: World): void {
 
 export function step(r: Rules, s: State, w: World, i: Input): void {
   const f = r.first!, t = s.tick - f.since
-  if (f.is === 'sleeps') return sleeps(f, s, w, i, t)
+  if (f.is === 'sleeps') return sleeps(f, s, w, t)
   if (i.drive) f.went = true
   if (Math.abs(i.lean ?? 0) > 0.35) f.leaned = true
   if (s.moments.some((m) => m.kind === 'jump' && m.tick > f.since)) f.jumped = true
@@ -95,8 +97,8 @@ function round(w: World, u: number): { at: V3; yaw: number; roll: number } {
   return { at: [p[0], w.solid.under(p[0], p[1] + 1, p[2])?.y ?? p[1], p[2]], yaw: way + wrap(aisle.yaw - way) * smooth((u - 0.86) / 0.14), roll: long }
 }
 
-function sleeps(f: First, s: State, w: World, i: Input, t: number): void {
-  if (plays(i) || t >= T.there) return stands(f, s, w)
+function sleeps(f: First, s: State, w: World, t: number): void {
+  if (f.called || t >= T.there) return stands(f, s, w)
   const { bed } = spots(w), ride = s.ride as Wheel, back: V3 = [-Math.cos(bed.yaw), 0, Math.sin(bed.yaw)]
   s.held = HELD
   const act = (kind: string, tick: number): void => { if (s.act?.kind !== kind) s.act = { kind, tick } }

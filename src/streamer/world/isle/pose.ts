@@ -41,6 +41,8 @@ export interface LiftPose {
   asleep?: number
   /** His head whom he is waiting for or runs after, as a point in this one's own frame; and something that is his alone from picture to picture (cast/craft/alive.ts). */
   him?: V3 | null
+  /** And where the lens is, as a point in his own frame: up there somebody may turn his face to it. By alp/folk/settle.ts. */
+  eye?: V3
   me?: object
   /** Which of all of his kind he is. */
   seed?: number

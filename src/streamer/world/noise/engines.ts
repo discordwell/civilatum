@@ -1,8 +1,8 @@
 import { rng } from '../../../ui/audio/synth'
 import { clamp } from '../../deadwatch/ending/mesh'
-import type { Car, Floor } from '../types'
+import type { Car } from '../types'
 import { add, hiss, level, make, pass, push, RATE, TAU, wave, type Wave } from './dsp'
-import { FLOORS } from './floors'
+import { FLOORS, groundOf, type Under } from './floors'
 import { gears, type Gears } from './gears'
 import { knock } from './knocks'
 import type { Held, Mixer } from './mixer'
@@ -148,9 +148,9 @@ export function tyres(mx: Mixer) {
   let song: Held | null = null
   let spray: Held | null = null
   return {
-    slide(floor: Floor, slip: number, v: number, t: number, pan = 0) {
+    slide(floor: Under, slip: number, v: number, t: number, pan = 0) {
       const k = clamp((Math.abs(slip) - 1.6) / 6) ** 0.7
-      const hard = FLOORS[floor].hard > 0.5 && floor !== 'ice'
+      const hard = groundOf(floor).hard > 0.5 && floor !== 'ice'
       if (k > 0 && hard) song ??= mx.hold(skid(), t, 'ground')
       if (k > 0 && !hard) spray ??= mx.hold(kept('tyre.spray', () => level(pass(pass(hiss(1.7, rng(9)), 'high', 500), 'low', 5200), -28)), t, 'ground')
       if (song) {

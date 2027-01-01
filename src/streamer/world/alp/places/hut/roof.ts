@@ -1,4 +1,4 @@
-import { add, dice, mix3, mul, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, box, dice, mix3, mul, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { soft } from '../../../fx/memory'
 import { blots, hills, rise } from '../../../land/noise'
 import type { Site } from '../../../types'
@@ -130,7 +130,8 @@ function lies(site: Site, at: V3, n: V3, r: V3, turn: number, seed: number): voi
   site.draw((s) => {
     stone(s, f, r, c, seed)
     if (dice(seed * 3) > 0.45) for (let i = 0; i < 2; i++) moss(s, flatOn(add(place(f, [0, -r[1] * 0.75, 0]), [Math.cos(turn + i * 2) * r[0] * 0.95, 0, Math.sin(turn + i * 2) * r[2] * 0.95]), n), 0.7 + 0.5 * dice(seed + i), 0.35, seed + i, each(MOSS, seed + i))
-  }, { solid: true, floor: 'stone', seen: 480 })
+  }, { seen: 480 })
+  site.draw((s) => stone(s, f, r, c, seed, { fine: 6, flat: 4 }), { solid: 'only', floor: 'stone' })
 }
 
 function* ridge(site: Site): Generator<void, void, void> {
@@ -145,7 +146,7 @@ function* ridge(site: Site): Generator<void, void, void> {
     for (let i = 0; i < 26; i++) {
       const z = north + 2 + i * 3.9 + dice(i) * 2, side = dice(i * 3) > 0.35 ? -1 : 1
       if (z > gap - 1 && z < on + 1) continue
-      moss(s, turned([side * (1.05 + 0.5 * dice(i + 7)), roofAt(1.4) + 0.55, z], i), 0.6 + 0.7 * dice(i + 2), 0.42, i, each(MOSS, i, 0.2))
+      moss(s, turned([side * (1.05 + 0.5 * dice(i + 7)), roofAt(1.4) + 0.55, z], i), 0.8 + 1 * dice(i + 2), 0.34, i, each(MOSS, i, 0.2))
     }
   }, { seen: 200 })
   yield
@@ -195,7 +196,8 @@ function chimney(site: Site): void {
     for (let i = 0; i < 5; i++) moss(s, turned([x + (dice(i) - 0.5) * 6, top - 0.62, z + (dice(i + 5) - 0.5) * 6], i), 0.8, 0.3, i + 50)
     // Where it comes through the roof the rain has washed, and moss has come.
     for (let i = 0; i < 12; i++) { const a = i * 2.4, q: V3 = [x + Math.cos(a) * (half + 0.9), 0, z + Math.sin(a) * (half + 0.9)]; moss(s, flatOn([q[0], roofAt(q[0]) + 0.62, q[2]], unit([Math.sign(q[0]) * ROOF.fall, 1, 0])), 0.7 + 0.5 * dice(i), 0.4, i + 80, each(MOSS, i + 9, 0.2)) }
-  }, { solid: true, floor: 'stone', seen: 900 })
+  }, { seen: 900 })
+  site.draw((s) => { box(s, turned([x, (top + roofAt(x + half)) / 2, z], 0), [half, (top - roofAt(x + half)) / 2 + 1, half], ROCK, ALP.wall); box(s, turned([x, top - 1, z], 0), [half + 0.8, 0.5, half + 0.6], ROCK, ALP.wall) }, { solid: 'only', floor: 'stone' })
 }
 /** A thread of smoke: somebody has made fire in there this morning. It goes up straight at first, and then the wind has it. */
 function smoke(site: Site): void {
@@ -203,7 +205,7 @@ function smoke(site: Site): void {
   site.actor<{ off: number }>({
     id: 'hut.smoke', at: [x, top + 14, z], wakes: 420, seen: 700, begin: () => ({ off: 0 }),
     // Whoever goes through it parts it.
-    step(me, s) { const near = Math.hypot(s.ride.at[0] - x, s.ride.at[1] + 2 - top, s.ride.at[2] - z) < 7 ? 1 : 0; me.off += (near - me.off) * 0.03 },
+    step(me, s) { const near = Math.hypot(s.ride.at[0] - x, s.ride.at[1] + 2 - top, s.ride.at[2] - z) < 9.5 ? 1 : 0; me.off += (near - me.off) * 0.03 },
     draw(me, _sink, s) {
       for (let i = 0; i < N; i++) {
         const u = (s.tick / 60 / LIVES + i / N) % 1, own = dice(i * 3), high = 30 * u ** 0.86, bends = u * u

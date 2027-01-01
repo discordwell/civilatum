@@ -132,7 +132,7 @@ export function* made(land: Land): Generator<void, Stream> {
       const out = Math.exp(-r / 7) * 3.4, round = (px > 0 ? 1 : -1) * 0.9 * Math.exp(-((r - 11) ** 2) / 18)
       a += (px / (r + 0.5)) * out - (pz / (r + 0.5)) * round
       c += (pz / (r + 0.5)) * out + (px / (r + 0.5)) * round
-      source[k] = Math.max(source[k]!, 1.35 * Math.exp(-((r / 3.4) ** 2)))
+      source[k] = Math.max(source[k]!, 1.6 * Math.exp(-((r / 4.4) ** 2)))
     }
     const v = Math.hypot(a, c), most = 7.2, less = (v > most ? most / v : 1) * (1 - calm * 0.86)
     const whirl = calm * 0.7

@@ -92,7 +92,7 @@ export function timber(s: Sink, a: V3, b: V3, t: Timber): void {
   }
   // One is greyer, one browner, and each is darker below than above.
   const own = 0.88 + 0.24 * dice(n + 11)
-  skin(s, nu, nv, (u, v) => at(u, nv > 3 ? (v === 0 || v === 1 ? v : v) : v), { c: (_u, v, _p, d) => mul(t.c, own * (0.86 + 0.14 * d[1]) * (1 + 0.06 * hills(v * long * 0.5, n, 3))), stuff: t.stuff, flip: true })
+  skin(s, nu, nv, at, { c: (_u, v, _p, d) => mul(t.c, own * (0.86 + 0.14 * d[1]) * (1 + 0.06 * hills(v * long * 0.5, n, 3))), stuff: t.stuff, flip: true })
   const rim = (v: number): V3[] => Array.from({ length: nu }, (_, i) => at(i / nu, v))
   lid(s, rim(0), mul(f.x, -1), t.end ?? t.c, t.cut)
   lid(s, rim(1), f.x, t.end ?? t.c, t.cut)

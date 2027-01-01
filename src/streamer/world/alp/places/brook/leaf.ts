@@ -1,9 +1,9 @@
-import { add, mix3, tube, turned, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, mix3, tube, turned, type Frame, type V3 } from '../../../../deadwatch/ending/mesh'
 import { splash } from '../../../isle/pocket/smoke'
 import { clamp, mix } from '../../../land/noise'
 import { say } from '../../../ride/moments'
 import { wrap } from '../../../ride/tuning'
-import type { Site, State } from '../../../types'
+import type { Prop, Site, State } from '../../../types'
 import { metreAt, middle } from '../../stream'
 import { ALP } from '../../stuff'
 import { butter, sheet } from './plants'
@@ -14,8 +14,8 @@ import { STONES } from './stones'
 const ID = 'brook.leaf', SIZE = 3.5
 /** From the shore of the mill's pool to the gravel of the last one, in metres of the run. */
 const FROM = metreAt(215, -59), TO = metreAt(271.4, 69)
-interface Boat { i: number; v: number; /** How far it is from the middle to the left, and how fast that changes. */ side: number; slip: number; yaw: number; spin: number; tilt: number; rides: boolean; since: number; bump: number; ends: number }
-const moored = (): Boat => ({ i: FROM, v: 0, side: -(middle(1, FROM).wide - 3.1), slip: 0, yaw: -0.9, spin: 0, tilt: 0, rides: false, since: 0, bump: 0, ends: 0 })
+interface Boat { tick: number; i: number; v: number; /** How far it is from the middle to the left, and how fast that changes. */ side: number; slip: number; yaw: number; spin: number; tilt: number; rides: boolean; since: number; bump: number; ends: number }
+const moored = (): Boat => ({ tick: 0, i: FROM, v: 0, side: -(middle(1, FROM).wide - 3.1), slip: 0, yaw: -0.9, spin: 0, tilt: 0, rides: false, since: 0, bump: 0, ends: 0 })
 /** Where it lies: just over the water, and how far that goes down there. */
 function lies({ i, side }: Boat): { at: V3; way: number; nose: number } {
   const m = middle(1, i), [wx, wz] = m.way, a = middle(1, i - 1.6), b = middle(1, i + 1.6)
@@ -28,6 +28,7 @@ export function leaf(site: Site): void {
     id: ID, at: [218, 42, -40], wakes: 260, seen: 260,
     begin: moored,
     step(me, s) {
+      me.tick = s.tick
       const r = s.ride, { at, way, nose } = lies(me), m = middle(1, me.i), on = me.rides && s.held === ID
       if (!me.rides) {
         me.bump = Math.sin(s.tick / 47) * 0.04
@@ -78,15 +79,24 @@ export function leaf(site: Site): void {
       }
       if (done || s.tick - me.since > 60 * 60) Object.assign(me, { rides: false, since: s.tick, ends: s.tick, v: 0, spin: 0 })
     },
-    draw(me, sink, s) { draw(sink, me, s) },
+    copies: (me) => { const f = frame(me); return [{ prop: boats[me.rides ? 1 : 0]!, at: Float32Array.of(...f.o, ...f.x, ...f.y, ...f.z), n: 1 }] },
+    draw(me, _sink, s) { spray(me, s) },
     lure: (me) => (me.rides || me.ends ? null : lies(me).at),
   })
 }
-function draw(sink: Sink, me: Boat, s: State): void {
-  const { at } = lies(me), roll = me.slip * 0.03 + 0.03 * Math.sin(s.tick / 31), f = turned(add(at, [0, 1, 0], me.bump), me.yaw, roll, me.tilt), shape = butter(SIZE, 4, 0.2)
-  const p = (u: number, v: number): V3 => { const [x, y, z] = shape((u + 1) / 2, v); return add(add(add(f.o, f.x, x), f.y, y - 0.1 + (me.rides ? -0.12 * Math.exp(-(x * x + z * z) / 1.6) : 0)), f.z, z) }
-  sheet(sink, p, 5, 36, (u, v) => mix3(mix3([0.24, 0.42, 0.14], [0.42, 0.55, 0.2], (u + 1) / 2), [0.56, 0.62, 0.32], 0.5 * Math.max(0, Math.cos((v * 2 - 1) * 2.86 * 7.5)) ** 6), ALP.leaf)
-  // Its stalk trails behind it.
-  tube(sink, [0, 0.35, 0.7, 1].map((u) => ({ o: add(add(add(f.o, f.x, -0.4 - 5.2 * u), f.y, -0.05 - 0.25 * u * u), f.z, 0.7 * Math.sin(u * 2.4 + s.tick / 26) * u), x: f.y, z: f.z, rx: 0.2 - 0.08 * u, rz: 0.2 - 0.08 * u })), { c: [0.45, 0.33, 0.22], stuff: ALP.stalk, segs: 6 })
-  if (me.rides && -me.tilt > 0.25) for (let i = 0; i < 14; i++) { const t = s.tick / 60 + i * 0.071, u = (t * 2.3) % 1, a = ((i * 2.4 + Math.floor(t * 2.3)) % 6.283), v: V3 = [Math.cos(a) * 3, 4 - 12 * u, Math.sin(a) * 3]; splash(add(add(f.o, f.x, 1.5), [Math.cos(a) * (1.6 + 1.6 * u), 2.2 * u - 2.6 * u * u, Math.sin(a) * (1.6 + 1.6 * u)]), v, 0.3 + 0.4 * u, 0.9 * (1 - u), i) }
+/** It as it lies there, and with him in the middle of it: its stalk trails behind it. */
+const boats = [0, 1].map((k): Prop => ({
+  id: `leaf.boat.${k}`, seen: 260,
+  draw(s) {
+    const shape = butter(SIZE, 4, 0.2)
+    sheet(s, (u, v) => { const [x, y, z] = shape((u + 1) / 2, v); return [x, y - 0.1 - k * 0.12 * Math.exp(-(x * x + z * z) / 1.6), z] }, 7, 44, (u, v) => mix3(mix3([0.24, 0.42, 0.14], [0.42, 0.55, 0.2], (u + 1) / 2), [0.56, 0.62, 0.32], 0.5 * Math.max(0, Math.cos((v * 2 - 1) * 2.86 * 7.5)) ** 6), ALP.leaf)
+    tube(s, [0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => ({ o: [-0.4 - 5.2 * u, -0.05 - 0.25 * u * u, 0.8 * Math.sin(u * 2.7) * u] as V3, x: [0, 1, 0] as V3, z: [0, 0, 1] as V3, rx: 0.2 - 0.08 * u, rz: 0.2 - 0.08 * u })), { c: [0.45, 0.33, 0.22], stuff: ALP.stalk, segs: 7 })
+  },
+}))
+const frame = (me: Boat): Frame => turned(add(lies(me).at, [0, 1, 0], me.bump), me.yaw, me.slip * 0.03 + 0.03 * Math.sin(me.tick / 31), me.tilt)
+/** What it throws up where it comes down a step. */
+function spray(me: Boat, s: State): void {
+  if (!me.rides || me.tilt > -0.25) return
+  const f = frame(me)
+  for (let i = 0; i < 14; i++) { const t = s.tick / 60 + i * 0.071, u = (t * 2.3) % 1, a = ((i * 2.4 + Math.floor(t * 2.3)) % 6.283), v: V3 = [Math.cos(a) * 3, 4 - 12 * u, Math.sin(a) * 3]; splash(add(add(f.o, f.x, 1.5), [Math.cos(a) * (1.6 + 1.6 * u), 2.2 * u - 2.6 * u * u, Math.sin(a) * (1.6 + 1.6 * u)]), v, 0.3 + 0.4 * u, 0.9 * (1 - u), i) }
 }

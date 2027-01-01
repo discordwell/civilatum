@@ -44,8 +44,12 @@ const ROWS: Readonly<Record<AlpStuff, Row>> = {
   glass: ['patina', 1, 'grit', 1, 'round', 0.12, 0, [1.5, 110, 0.1, 0.2]],
   dew: ['patina', 1, 'grit', 1, 'round', 0, 0, [1.9, 180, 0, 0.7]],
   glow: ['patina', 1, 'grit', 1, 'round', 0, 0, [0, 8, 0, 0]],
-  // (These two have looks of their own, grove/ and grown.ts: only from afar they take the light like bark and like any leaf.)
+  // (These have looks of their own, grove/, high.ts and grown.ts: what stands here is only how they take the light where those do not paint.)
   spruce: ['bark', 1, 'grit', 1.2, 'along', 1, 0.8, [0.05, 9, 0.12, 0]],
+  fungus: ['patina', 1.4, 'grit', 0.7, 'round', 0.3, 0.16, [0.5, 42, 0.14, 0.42]], gill: ['fibre', 1.6, 'veins', 0.6, 'along', 0.5, 0.12, [0.12, 14, 0.5, 1.05]], rot: ['bark', 1, 'grit', 1.2, 'along', 1, 0.8, [0.05, 9, 0.12, 0]],
+  sawn: ['board', 0.8, 'fibre', 1, 'along', 0.5, 0.7, [0.08, 12, 0.12, 0.05]], split: ['beam', 1, 'fibre', 1, 'along', 1, 1, [0.12, 14, 0.12, 0.02]], dust: ['soil', 1, 'grit', 1, 'round', 1, 1, [0.03, 8, 0.1, 0]],
+  resin: ['patina', 1.4, 'grit', 0.7, 'round', 0.3, 0.16, [0.5, 42, 0.14, 0.42]], tuft: ['moss', 1, 'moss', 0.31, 'round', 0.9, 0.5, [0.03, 8, 0.7, 0.62]],
+  gneiss: ['rock', 1, 'grit', 1, 'round', 1, 0.9, [0.09, 11, 0.06, 0]],
   grown: ['veins', 1.6, 'fibre', 0.8, 'round', 1, 0.3, [0.4, 24, 0.22, 0.95]],
 }
 const FIRST = Math.min(...Object.values(ALP)), NAMES = Object.keys(ALP) as AlpStuff[], COUNT = Math.max(...Object.values(ALP)) - FIRST + 1
