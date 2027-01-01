@@ -43,6 +43,9 @@ function take(s: Sink, { data, from, to }: Run, least: number, o: V3): void {
   }
 }
 
+/** They stand there as long as nobody is among them. (Out here: in there it would hold on to all that they were made of.) */
+const there = (s: State): boolean => !someone(s)
+
 export function* basket(site: Site): Generator<void, void, void> {
   const made = yield* raised(COURSES.full)
   // Pieces that lie together go together: ten parts of the way round, on four floors.
@@ -81,7 +84,7 @@ export function* basket(site: Site): Generator<void, void, void> {
     yield
   }
   // The large ones are there twice in the very same place, so that near by only the small ones come in addition; and those throw no shadow.
-  const plain = fleshed(rest, 0), them = { data: plain.data, from: 0, to: plain.n }, there = (s: State): boolean => !someone(s)
+  const plain = fleshed(rest, 0), them = { data: plain.data, from: 0, to: plain.n }
   site.draw((s) => take(s, them, 0, [0, -CLIMB, 0]), { seen: DOZES.all, there, flat: true })
   site.draw((s) => take(s, them, DOZES.least, [0, -CLIMB, 0]), { seen: 900, there })
   yield
