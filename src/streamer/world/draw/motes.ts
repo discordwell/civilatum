@@ -69,9 +69,13 @@ void main(){
   // At night some of them are glow-worms.
   float worm=discNight.w*step(.93,s.y)*smoothstep(.2,.9,sin(time*(.6+s.x)+r.z*9.));
 #if AS_ALP
-  worm*=smoothstep(4.,16.,alpEdge(p.xz,along_))*float(!gnat);
+  // (Most of them sit on a blade: blades.ts. In the air there are a few, and each is green and no star.)
+  worm*=smoothstep(4.,16.,alpEdge(p.xz,along_))*float(!gnat)*step(.975,s.y);
+  const vec3 WORM=vec3(1.1,2.5,.2);
+#else
+  const vec3 WORM=vec3(4.4,7.2,1.4);
 #endif
-  C=vec4(mix(glow*vec3(1.,.93,.7)*2.2,vec3(2.2,3.6,.7)*2.,step(.01,worm)),clamp(seen+worm,0.,1.));
+  C=vec4(mix(glow*vec3(1.,.93,.7)*2.2,WORM,step(.01,worm)),clamp(seen+worm,0.,1.));
   size*=1.+worm*1.6;
   int i=int(nth+.5);
   U=vec2(float((i<<1)&2),float(i&2))*2.-1.;

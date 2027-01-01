@@ -80,8 +80,9 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
     float rough=mix(.25,.58,sat(worn+upon.y*.5))*(1.-.4*upon.x);
     // And in the shade it is the paper beside him that one sees in it.
     also_+=lamp_*vec3(1.,.9,.82)*(pow(sat(dot(w,safe(V+lantern.xyz))),70.)*.34+.02)*(1.-.7*worn);
+    if(alpLamps[0].w>0.) also_+=lampshine(w,-V,46.)*.1*(1.-.6*worn);
     shows(reflect(-V,w),rough,mix(.045,.5,pow(1.-sat(dot(w,V)),5.))*(1.-.75*rough));
-    flashes(w,rough,.05);
+    flashes(w,rough,mix(.05,.14,alpNight.x));
   }else{
     bool gnawed=K==Crumb&&detail.z>.5;
     float aa=clamp(px*.6,.0006,.03), inside=1.-smoothstep(-aa,aa,rim);
@@ -111,8 +112,10 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
     float through=sat(.3-l)*(.35+.65*sat(-dot(V,key)))*behind;
     vec3 seeps=glow*vec3(1.,.74,.27)*through;
     also_=seeps*(melts(max(ends,0.)*2.3)*.95+.5*lip*sat(-dot(V,key)));
+    // And so a candle does that stands behind it: where the cheese is thin it is alight.
+    if(alpLamps[0].w>0.) also_+=lanterned(vec3(0.),vec3(1.,.66,.2)*(melts(max(ends,0.)*1.9)*.9+.06),w)+lampshine(w,-V,20.)*.05;
     // In the shade it is the light that has gone through it that one sees: it stays a warm thing.
-    also_+=base*(glow*.09+shade*.05)*vec3(1.1,.72,.26)*(1.-sun*smoothstep(-.1,.5,l))*lent_;
+    also_+=base*(glow*.09+shade*.05)*vec3(1.1,.72,.26)*(1.-sun*smoothstep(-.1,.5,l))*lent_*(1.-.85*takes_);
     float rough=(surface==2?mix(.38,.24,smoothstep(.4,.65,mid.b)):mix(.62,.4,trod))*(1.-.45*upon.x);
     // (Against a low sun the cut was a lamp: 2027-01-01.)
     flashes(w,rough,surface==2?.045:.028);
@@ -140,6 +143,7 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
       float sky=mix(.1,.84,smoothstep(-.7,.8,dot(ww,from_-face_*dot(from_,face_)*.85)))*mix(.84,.4,deep);
       vec3 pit=mix(vec3(.8,.55,.22),vec3(.62,.35,.1),deep);
       if(surface==2) pit=mix(pit,vec3(.8,.6,.28),.25);
+      pit=moonseen(pit,takes_);
       pocket=pit*(glow*lights*mix(.3,1.,sat(dot(ww,key)))*mix(1.,.58,deep)+((dome(ww)+shade*.1)*around.a+around.rgb+lamp_)*mix(vec3(1.2,.9,.58),vec3(.9),discNight.w)*sky);
       // Light goes from wall to wall in there, and each time it is more orange; and some has come through the cheese.
       pocket+=pit*pit*vec3(1.,.62,.3)*(glow*behind*sat(falls)*mix(.3,.12,discNight.w)+shade*.16*around.a*lent_)*(.35+.65*sky);
@@ -158,7 +162,8 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
 }
 /** In a blue shade it stays red wax and does not turn to plum. */
 vec3 waxen(vec3 lit){
-  if(waxed){ lit.g=max(lit.g,.055*lit.r); lit.b=min(lit.b,.34*lit.g+.012*lit.r); }
+  // (By the moon it does a little: dark as wine.)
+  if(waxed){ lit.g=max(lit.g,.055*lit.r); lit.b=min(lit.b,.34*lit.g+mix(.012,.3,takes_)*lit.r); }
   return lit;
 }
 /** What lies in the wax has next to no colour; and what lies in a hole is no light of the cheese round it. */
@@ -169,8 +174,9 @@ vec3 dulled(vec3 world_){
 }
 /** When all the light is on it: none of it goes blue, and then comes the hole. */
 vec3 finished_(vec3 lit){
-  lit.b=min(lit.b,waxed?.55*lit.g+.014*lit.r:.64*lit.g);
-  pocket.g=max(pocket.g,.4*pocket.r); pocket.b=min(pocket.b,mix(.3,.6,discNight.w)*pocket.g);
+  // (But for the moon: that is silver, and its shade is blue.)
+  lit.b=min(lit.b,waxed?.55*lit.g+mix(.014,.3,takes_)*lit.r:mix(.64,2.4,sat(takes_*1.6))*lit.g);
+  pocket.g=max(pocket.g,.4*pocket.r); pocket.b=min(pocket.b,mix(mix(.3,.6,discNight.w),2.2,sat(takes_*1.6))*pocket.g);
   return hollow_>0.?mix(lit,pocket,hollow_):lit;
 }
 /** Under his feet it is dark. */

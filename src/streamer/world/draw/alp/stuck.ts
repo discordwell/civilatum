@@ -111,6 +111,7 @@ void main(){
   if(kind>1.5) lit+=c*glow*vec3(1.1,1.15,.55)*back*sunbeam(P+key*.12,key)*.8;
   vec3 h=halfway(-V);
   lit+=glow*sun*pow(max(dot(n,h),0.),kind<1.5?18.:40.)*(kind>1.5&&kind<2.5?.12:.04);
+  flamesAt(P);
   color=vec4(packed(lit+lamped(c,P,n)+lamplight(c,P,n)),0.);
 }`
 

@@ -10,8 +10,9 @@ vec3 printed(vec3 x){
 }
 vec3 developed(vec3 c, float night){
   // In the light of the moon an eye sees hardly any colour, and what it sees is blue.
-  float dim_=bright(c);
-  c=mix(c,dim_*vec3(.74,.93,1.32),.5*night*(1.-smoothstep(.04,.5,dim_)));
+  // (But not of what a lamp shines on, out to the last of its pool.)
+  float dim_=bright(c), warm_=alpNight.x*smoothstep(1.1,2.2,c.r/max(c.b,1e-4));
+  c=mix(c,dim_*vec3(.74,.93,1.32),.5*night*(1.-.9*warm_)*(1.-smoothstep(.04,.5,dim_)));
   // Very bright light runs out into white on every film, but by way of gold.
   float b=bright(c);
   c=mix(c,b*vec3(1.1,1.,.76),smoothstep(1.4,14.,b)*.7);
@@ -21,6 +22,8 @@ vec3 developed(vec3 c, float night){
   // The shade a little towards blue, the light a little towards gold.
   c+=vec3(-.004,.0005,.011)*smoothstep(0.,.03,g)*(1.-smoothstep(.02,.3,g))+vec3(.012,.003,-.014)*smoothstep(.35,.95,g);
   c=max(mix(vec3(g),c,1.+.16*(1.-smoothstep(.45,.95,g))),0.);
+  // At night what nothing gets to is deep blue and never black, as on a print. (Not in his eyes, nor in the holes of his cheese.)
+  c+=vec3(.003,.0072,.0175)*alpNight.x*min(night*1.5,1.)*(1.-smoothstep(0.,.07,g));
   // What is green has hardly any blue in it, and that burns on a film: a hillside of moss was a traffic light, and the median of all our greens was as full as paint (0.72 of 1; in the game beside ours 0.45: an art director, 2027-01-01).
   // No green is fuller than 0.55, at no hour: blade, moss, bean and crown get their blue from here, and the brighter it is the paler, as the tips are in the sun. What is yellow (he, a buttercup, straw) is none, nor what is blue: the sky had gone violet of it.
   float leaf_=smoothstep(-.1,.12,1.-c.r/max(c.g,1e-4))*(1.-smoothstep(.5,.9,c.b/max(c.g,1e-4))), blue_=c.g*(.15+.11*smoothstep(.12,.6,c.g));

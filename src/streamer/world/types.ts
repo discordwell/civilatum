@@ -593,6 +593,8 @@ export interface Actor<S = unknown> {
   hit?(me: S, i: number, hard: number, s: State, w: World): void
   /** The light that falls on it from above now, in a cone (draw/cones.ts): over what can be picked up, and under the masts of the stunt lot. By isle/finds.ts, read by draw/light.ts and draw/puffs.ts. */
   lights?(me: S, s: State): readonly Cone[]
+  /** Flames that light whatever is round them, now: only on the alp (draw/alp/lamps.ts). By alp/lanterns.ts. */
+  lamps?(me: S, s: State): readonly Lamp[]
   /** The light it throws over the ground now, as headlights do. By places/exit, read by draw/light.ts. */
   shines?(me: S, s: State): readonly Beam[]
   /** Very many of one thing that move, for each 12 numbers of a frame, sized: the painter draws them as copies. */
@@ -1379,6 +1381,9 @@ export interface Wires {
  * the sun is 2 to 3), and how much of it one sees in the air, 0 to 1. `flash`: a ray of sun runs through it, so far, 0 to 1 (isle/finds.ts).
  * `rises`: no lamp hangs over it; in the air it rises from what lies there and is gone further up. */
 export interface Cone { at: V3; r: number; high: number; hue: RGB; air: number; flash?: number; rises?: boolean }
+/** A flame on the alp: where it is, and how bright: 9 for a lantern that is set down beside a way. `tin`: it burns in a lantern, whose four wires stand so far round it (radians), and whose cap and foot let the light go so far up
+ * and down, as slopes. `door`: it burns in a house, and one sees it from the south through a gap: the middle of that in x, half of its width, and its z. `small`: no flame but a crack, whose light is gone so much sooner (a lantern: 0.05). */
+export interface Lamp { at: V3; much: number; small?: number; tin?: { turn: number; over: number; under: number }; door?: readonly [mid: number, half: number, z: number] }
 export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }
 /** Copies of one thing, for each 12 numbers of a frame, sized. `same`: they stand as they stood when he was last asked, and nobody has to look at them again. */
 export interface Many { prop: Prop; at: Float32Array; n: number; same?: boolean; /** Which one each of them is, where not always the same ones come in the same order: what is out of his way is known by it (draw/way.ts). By places/ring/meadow.ts, read by draw/crowd.ts */ who?: Int32Array }

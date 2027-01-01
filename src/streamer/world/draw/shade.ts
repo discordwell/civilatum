@@ -261,7 +261,9 @@ ${BOUNCED}
 vec4 about(vec3 p, vec3 n){
 #if AS_ALP
   // What is known need not be guessed. While it comes one goes over into the other.
+  // At night an eye has got used to it: where nothing gets to it is deep blue, and never black (under the crowns of the wood one had seen him, and nothing else).
   vec4 back_=alpBack.x>0.?bounced_(p,n):vec4(0.,0.,0.,-1.);
+  if(alpNight.x>0.&&back_.a>=0.) back_.a=mix(back_.a,max(back_.a,(.75+.25*n.y)*(1.+4.*roofed_(p.xz))),alpNight.x);
   if(back_.a>=0.&&alpBack.x>=1.) return back_;
 #endif
   vec4 r=about_(p,n);
@@ -294,14 +296,24 @@ float golden(vec3 c){
   float most=max(c.r,max(c.g,c.b)), pure=(most-c.b)/max(most,1e-4);
   return smoothstep(.86,.95,pure)*smoothstep(.13,.3,c.g/max(c.r,1e-4))*(1.-smoothstep(.8,1.05,c.g/max(c.r,1e-4)))*smoothstep(.05,.22,most);
 }
+#if AS_ALP && !defined(MOON_TAKES)
+#define MOON_TAKES alpNight.y
+#endif
 /** Paint in the light. \`soft\`: how far the light goes into it, 0 stone to 1 wax. \`r\` is what stands round it. */
 vec3 painted(vec3 c, vec3 n, float sun, vec4 r, float soft){
   float l=dot(n,key);
+#if AS_ALP
+  c=moonseen(c,MOON_TAKES);
+#endif
   // It turns into the shade slowly, and the red last.
   vec3 turn=smoothstep(vec3(-.12,-.07,-.04)-soft*vec3(.42,.26,.2),vec3(.74),vec3(l)), sky=dome(n)*r.a+r.rgb;
 #if !AS_GREY && !AS_OLD && !AS_CARD
   // A blue sky makes yellow green. In the shade of something it goes to orange and down to brown, as every painter has it: a duck, a helmet, straw.
+#if AS_ALP
+  sky=mix(sky,bright(sky)*vec3(2.1,1.12,.5)+glow*.035,golden(c)*(1.-leafy)*(1.-alpNight.x));
+#else
   sky=mix(sky,bright(sky)*vec3(2.1,1.12,.5)+glow*.035,golden(c)*(1.-leafy));
+#endif
 #endif
   return c*(glow*turn*sun+sky);
 }
@@ -402,6 +414,9 @@ vec3 yields(vec3 c, vec3 p){
 /** What the lamp on his helmet throws on it, at night: a pool on the road 25 m long, brighter in its middle, and a little round his feet. */
 vec3 lamplight(vec3 c, vec3 p, vec3 n){
   vec3 party=mirrorball(c,p,n)+coned(c,p,n);
+#if AS_ALP
+  if(alpLamps[0].w>0.) party+=lanterned(c,vec3(0.),n);
+#endif
   if(tide.w<=0.) return party;
   vec2 to=vec2(cos(tide.z),-sin(tide.z));
   vec3 d=p-foot.xyz-vec3(to.x*.5,3.,to.y*.5);
@@ -601,6 +616,9 @@ float underHim(vec3 p){
 float besideHisFeet(vec3 p, float sun){
   vec3 to_=p-foot.xyz;
   float lamp=.65*(1.-sun)*exp(-dot(to_,to_)*.04);
+#if AS_ALP
+  lamp*=1.-alpNight.x;
+#endif
   // Only where he is in the shade himself, and not in the shadow he throws.
   if(lamp>.01) lamp*=1.-texture(nearShade,(sunNear*vec4(foot.xyz+vec3(0.,2.,0.)+key*4.,1.)).xyz*.5+.5);
   return 1.+lamp;

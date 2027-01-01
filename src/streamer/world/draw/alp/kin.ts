@@ -34,6 +34,8 @@ void kin(vec3 by_){
   r*=openA;
   float e=clamp(dot(n,-way),0.,1.), l=dot(n,key);
   vec3 lit=painted(c,n,sun,r,how.w)+lamplight(c,P,n)+lamped(c,P,n);
+  if(alpLamps[0].w>0.) lit+=lampshine(n,way,max(how.y*.5,8.))*gleam*how.x*.3;
+  c=moonseen(c,alpNight.y);
   // Light that comes through.
   if(how.w>.4){
     vec3 through=MAY_LEAFY&&k==${ALP.leaf}?mix(c,vec3(1.5,1.4,.24)*bright(c),.6)*2.1:MAY_LEAFY&&k==${ALP.petal}?c*1.25:c*.6;
@@ -132,6 +134,8 @@ void kith(vec3 by_){
     r*=openA;
     float e=clamp(dot(n,-way),0.,1.), l=dot(n,key);
     lit=painted(c,n,sun,r,how.w)+lamplight(c,P,n);
+    if(alpLamps[0].w>0.) lit+=lampshine(n,way,max(how.y*.5,8.))*gleam*how.x*(metal?.55:.3);
+    if(!glows&&!plain) c=moonseen(c,alpNight.y);
     // Light that comes through.
     if(how.w>.4){
       vec3 through=${is(ALP.leaf)}?mix(c,vec3(1.5,1.4,.24)*bright(c),.6)*2.1:${is(ALP.petal)}?c*1.25:isle?c*c:c*.6;
@@ -173,9 +177,8 @@ void kith(vec3 by_){
     // No lamp outshines him while he is under it.
     if(glows) lit=yields(c,P)/film.x*1.9*mix(.62,1.,smoothstep(6.,10.,length(P-foot.xyz)));
     if(${is(STUFF.window)}){
-      // One after the other they go on, and here and there nobody is at home.
-      float who=fract(sin(dot(floor(P*.31),vec3(12.9898,78.233,37.719)))*43758.5453);
-      lit=mix(lit,vec3(2.3,1.25,.42)/film.x*(.8+.3*blots(q/3.).r),smoothstep(who*.6+.2,who*.6+.3,discNight.w)*step(who,.84));
+      // At night somebody is at home: a lamp stands on the table behind it, so it is brightest below, and its glass is old.
+      lit=mix(lit,vec3(2.1,1.12,.38)/film.x*mix(1.15,.42,smoothstep(0.,1.,fract((P.y-59.4)/11.2)))*(.8+.4*blots(q/3.).r),smoothstep(.2,.5,discNight.w));
     }
   }
 #ifdef COPY
@@ -224,7 +227,7 @@ void his(vec3 by_){
   float e=clamp(dot(n,toEye),0.,1.), l=dot(n,key);
   vec2 lies=inwards(e);
   // Wherever he goes somebody holds a soft lamp for him, a little above the eye: in the shade one still sees his face.
-  vec3 lit=painted(c,n,sun,r,how.w)*1.1+c*(glow*.42+shade*.65)*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.))+lamplight(c,P,n);
+  vec3 lit=painted(c,n,sun,r,how.w)*1.1+c*(glow*.42+shade*.65)*(1.-.85*alpNight.x)*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.))+lamplight(c,P,n);
   if(how.w>.4) lit+=c*c*glow*(how.w-.3)*1.5*(.35+.65*sun)*max(-l*.7+.3,0.)*(.4+.6*pow(max(dot(way,key),0.),3.));
   float edge=pow(1.-e,3.), back=max(dot(way,key)*.6+.4,0.);
   lit+=(c*.7+.05)*edge*how.z*(shade*1.5*r.a+glow*back*back*1.1*(.25+.75*sun));
@@ -268,6 +271,7 @@ void main(){
   // Asked where the thing itself is, and not where each of its fibres looks: those lay in shadows of their own, as dark flecks. What is thin, a leaf or a petal, has its other side not in its own shadow; and a hat lets the
   // sun that falls on it through to what hangs under it.
   vec3 by_=N/max(length(N),.00001);
+  flamesAt(P);
   bool thin_=MAY_GROWN&&S==${ALP.grown}.||MAY_LEAFY&&(S==${ALP.leaf}.||S==${ALP.petal}.);
   bool under_=MAY_WOODS&&S==${ALP.gill}.;
   sunHere=sunbeam(under_?P+vec3(key.x,max(key.y,.3),key.z)*2.6:thin_?P+key*.12:P,under_?vec3(0.,1.,0.):thin_&&dot(by_,key)<0.?-by_:by_);

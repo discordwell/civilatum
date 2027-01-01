@@ -225,6 +225,7 @@ void main(){
     float slip=slanted(-way.y,3.), pool=max(smoothstep(.44,.6,mid.r*.6+big.g*.4),sheen);
     lit=mix(lit*(1.-.45*gloss*pool),shows[1]+glow*pow(max(dot(wet_,key),0.),60.)*2.*sun,gloss*(.06+.94*slip)*(.3+.6*pool));
   }
+  flamesAt(P);
   lit=beamed(lit*besideHisFeet(P,sun)+lamplight(c,P,n),c,P,n)*underHim(P);
   // No streak on the floor is brighter than he is, however low the sun stands.
   float much=bright(lit)*film.x;

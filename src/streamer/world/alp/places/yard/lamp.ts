@@ -9,8 +9,8 @@ import { HOOK } from './water'
 // Two lanterns: one beside the cellar door, on a hook in the wall, and one on the arm of the post over the trough, where whoever rides along the rim knocks it with his helmet. Somebody lights them when it gets dark; nobody has ever seen who.
 
 export const LAMP: V3 = [22.3, 38.6, 50.9]
-/** Each: where it hangs from, and where its light falls. */
-const HANG: readonly { at: V3; pool: V3; r: number }[] = [{ at: LAMP, pool: [LAMP[0] - 1.5, 22.2, 56], r: 13 }, { at: HOOK, pool: [HOOK[0] + 1.5, 22.2, 71], r: 14 }]
+/** Where each hangs from, and how far under that its flame is. */
+const HANG: readonly { at: V3 }[] = [{ at: LAMP }, { at: HOOK }], FLAME = 2.5
 const parts: Sink[] = []
 /** 0: out, 1: lit. */
 const made = (lit: 0 | 1): Sink => { let s = parts[lit]; if (!s) { s = parts[lit] = new Sink(); lantern(s, !!lit) } return s }
@@ -41,10 +41,10 @@ const lamp: Actor<LampMe> = {
     // Its foot goes the way it was knocked: along x and along z.
     HANG.forEach(({ at }, i) => { const y = unit([-me.over[i * 2]!, 1, -me.over[i * 2 + 1]!]), x = unit(cross(y, [0.4, 0, 0.92])); stamp(sink, made(me.much > 0.05 ? 1 : 0), { o: at, x, y, z: cross(x, y) }) })
   },
-  lights(me) {
+  lamps(me) {
     if (me.much < 0.05) return []
-    // It is a flame, and never quite still.
-    return HANG.map(({ pool, r }, i) => { const k = me.much * (0.92 + 0.08 * Math.sin(me.tick / 7 + i * 2) * Math.sin(me.tick / 3.1 + i)); return { at: pool, r, high: 14.5, hue: [1.1 * k, 0.58 * k, 0.2 * k], air: 0.05 * k } })
+    // It is a flame, and never quite still; and it swings with what it burns in.
+    return HANG.map(({ at: [x, y, z] }, i) => ({ at: [x + FLAME * me.over[i * 2]!, y - FLAME, z + FLAME * me.over[i * 2 + 1]!], much: 5.8 * me.much * (0.95 + 0.05 * Math.sin(me.tick / 7 + i * 2) * Math.sin(me.tick / 3.1 + i)), tin: { turn: Math.PI / 4, over: 0.55, under: 0.95 } }))
   },
 }
 export function hangs(site: Site): void {

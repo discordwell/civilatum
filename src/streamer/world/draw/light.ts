@@ -298,8 +298,8 @@ export function air(gl: GL): Air {
       put(10, from.on ?? [0, 0, 0], from.on ? (from.still ? 3 : 1 + (from.open ?? 0)) : 0)
       const { front } = look
       put(11, front ? [front.x, front.way, front.grey ?? 45] : [0, 0, 1], front?.drops ?? 20)
-      // At night, on the cheese, his lamp is lit.
-      const lit = ride.kind === 'wheel' && !s.fall && !s.held ? sky.night : 0
+      // At night, on the cheese, his lamp is lit. (On the alp he has none: there it is the moon, and what burns beside the way.)
+      const lit = look.style !== 'alp' && ride.kind === 'wheel' && !s.fall && !s.held ? sky.night : 0
       // Looked at from under water he is not seen through it; and through a hole in the world he falls past the sea and does not get wet (isle/cursor).
       const level = (s.held === 'cursor' ? null : waterAt(w, wet[0], wet[2], wet[1])) ?? NO_SEA
       put(12, [from.at[1] < level - 0.2 ? NO_SEA : level, sky.flat ?? 0, ride.yaw], lit)

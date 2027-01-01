@@ -3,6 +3,7 @@
 import { add, dot, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { FAMILIES, REST, WOODS } from './alp/families'
 import { worn } from './alp/worn'
+import { besideThem, lampsOf } from './alp/lamps'
 import { conesOf } from './cones'
 import { herdsOf } from './crowd'
 import type { Piece } from './cuts'
@@ -827,6 +828,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const alp = style === 'alp' ? k.alp() : null, hour = look.hour?.at ?? 0
     alp?.back(...k.bounce.much())
     alp?.stands(s)
+    const lamps = alp ? lampsOf(w, s) : []
+    alp?.lamps(hour, lamps, k.live.skins, besideThem(w, s, lamps))
     alp?.other(hour, s.tick / 60, eye.at)
     // In its shadow a thing is no finer than it is itself.
     dark.draw((what, vp, how, moving, { piece, ...only } = {}) => standing(what, k, dark.flat, vp, eye.at, { ...how, grain: [how.grain?.[0] ?? 0, grain] }, moving, k.wind.calm, piece, undefined, only), was)

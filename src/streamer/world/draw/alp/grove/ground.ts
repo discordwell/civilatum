@@ -81,5 +81,6 @@ void main(){
   if(green>0.) lit=mix(lit,softlit(lin(mossy(g.a,g.b,big))*mix(.72,1.,green)*mix(1.,mix(.35,1.05,smoothstep(.1,.55,g.b)),fine),m,way,sun,r,1.),green);
   // Between the cushions it is dark.
   lit*=besideHisFeet(P,sun)*underHim(P);
+  flamesAt(P);
   color=vec4(packed(hazy(lit+lamplight(lin(c),P,n),far,way,P.y)),SOLID);
 }`

@@ -161,6 +161,7 @@ void main(){
       lit+=(shade*r.a+r.rgb*.6)*(.03+.16*e*e*e)+glow*sun*(m==${P.heart}.?.12:.35)*pow(max(dot(n,halfway(way)),0.),22.);
     }
   }
+  flamesAt(P);
   lit+=lamplight(lin(c),P,n);
   color=vec4(packed(hazy(lit*underHim(P),far,way,P.y)),SOLID);
 }`
