@@ -862,7 +862,7 @@ Stones in the turf, the pebbles of the way, a leaf of last year (two art directo
 - **One plan for the whole alp** (`lying`): groups of two or three, or one leaf, and from one group to the next more than eight wheels (`APART`). So there are never more than three within four wheels of him, wherever he is, and nobody has to count. First come those beside the ways, then the edge of the land, then the meadow. So set none down by hand beside it; `lying.test.ts` counts those of the plan.
 - **Where none may lie** says `freeIn`: brook, garden, hut, hen yard, snow, needles, great stones. Whoever lays a floor in the meadow adds it there.
 - **A stone** is the shape of the great ones (`places/rocks/skin.ts`) in `ALP.cobble`, a third of it in the earth, none larger than a third of his wheel, in three sizes. Its outline has 24 points and more for as long as it is larger than a pea in the picture. **A leaf** is `ALP.grown`, folded along its rib, one edge lifted; in the turf it lies on the blades, on the way on the ground.
-- **What is painted on the way is gravel** (`floor.ts`), no larger than a fingernail and as dusty as the earth. Painted stones had been stickers.
+- **What is painted on the way is gravel** (the tile `soil` in `tiles.ts`, `stone_` in `floor.ts`): no wider than a thumb, and of the colour of its earth. As broad as a hand and paler than that it had been stickers, above all in the shade.
 - The garden has clods, pebbles and petals of its own (`places/garden/litter.ts`), the brook its stones.
 
 ## Everything stands on something (`alp/foot.ts`)
