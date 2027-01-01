@@ -219,8 +219,9 @@ export const VOICES = {
     // It sticks and slips, so often a second that it is a tone; and the tone goes down a stair, a step at a time and now and then one back up, until one can count the slips.
     const sec = 1.45, steps: [from: number, hz: number, to: number][] = [], x = wave(sec + 0.05)
     for (let t = 0, hz = 1150 + 350 * d(); t < sec;) { const long = 0.07 + 0.15 * d(); steps.push([t, hz, hz * (0.86 + 0.16 * d())]); t += long; hz = (hz * (d() < 0.25 ? 1.3 : 0.62 + 0.25 * d())) * (t > sec * 0.72 ? 0.55 : 1) }
-    for (let t = 0.004; t < sec - 0.01;) {
-      const k = steps.findLastIndex(([from]) => from <= t), [from, hz, to] = steps[k]!, next = steps[k + 1]?.[0] ?? sec, f = Math.max(13, hz + (to - hz) * ((t - from) / (next - from))), at = Math.round(t * RATE), g = (0.75 + 0.5 * d()) * (f < 90 ? 1.9 : 1)
+    for (let t = 0.004, k = 0; t < sec - 0.01;) {
+      while (k < steps.length - 1 && steps[k + 1]![0] <= t) k++
+      const [from, hz, to] = steps[k]!, next = steps[k + 1]?.[0] ?? sec, f = Math.max(13, hz + (to - hz) * ((t - from) / (next - from))), at = Math.round(t * RATE), g = (0.75 + 0.5 * d()) * (f < 90 ? 1.9 : 1)
       for (let j = 0; j < 26 && at + j < x.length; j++) x[at + j]! += g * Math.exp(-j / 2.6)
       t += (1 + 0.035 * (d() - 0.5)) / f
     }
