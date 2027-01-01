@@ -17,7 +17,7 @@ import { cover } from './cover'
 import { crowd } from './crowd'
 import { CUT_GROUND, CUT_SHADOW, cutter } from './cuts'
 import { FILM } from './film'
-import { FULL, pass, readyWhole, target, troubles, type GL, type Pass } from './gpu'
+import { FULL, pass, piecemeal, readyWhole, target, troubles, type GL, type Pass } from './gpu'
 import { ground } from './ground'
 import { lens } from './lens'
 import { bays } from './bay'
@@ -89,7 +89,7 @@ export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof groun
   const crowds = crowd(gl, w.map.lays), brook = was?.brook ?? brooks(gl, w), grove = was?.grove ?? groves(gl, w)
   return {
     ...parts, crowds, brook, grove, w,
-    *load(): Generator<void> { for (const p of [...Object.values(parts), ...(brook ? [brook] : []), ...(grove ? [grove] : [])]) yield* p.load() },
+    *load(): Generator<unknown, void, void> { for (const p of [...Object.values(parts), ...(brook ? [brook] : []), ...(grove ? [grove] : [])]) yield* p.load() },
     dispose(ground = true) {
       for (const p of Object.values(parts)) if (ground || (p !== parts.ground && p !== parts.bay)) p.dispose()
       crowds.dispose()
@@ -136,8 +136,8 @@ export function kit(gl: GL) {
   }
   return {
     ...parts, flat, holed,
-    /** The stack of strokes, once it is painted. */
-    *load(): Generator<void> {
+    /** The stack of strokes, once it is painted. `share`: whoever has time for it says how much of it the page needs (gpu.ts, `piecemeal`). */
+    *load(share?: () => number): Generator<unknown, void, void> {
       parts.puffs.ready()
       parts.wire.ready()
       yield* parts.skin.load()
@@ -147,15 +147,14 @@ export function kit(gl: GL) {
         if (next.done) tiles = next.value
         else yield
       }
-      while (!relief) {
-        const next = baking.next()
-        if (next.done) relief = next.value
-        else yield
+      // Somebody else may have asked for all of it meanwhile, and has it.
+      if (!relief) {
+        const all = yield* piecemeal(gl, baking, share)
+        relief ??= all
       }
-      while (!wool) {
-        const next = spinning.next()
-        if (next.done) wool = next.value
-        else yield
+      if (!wool) {
+        const all = yield* piecemeal(gl, spinning, share)
+        wool ??= all
       }
     },
     wool: () => wool,
@@ -163,11 +162,10 @@ export function kit(gl: GL) {
     alp: () => (alp ??= alpine(gl)),
     relief: () => relief,
     /** What the things of the alp are made of (alp/tiles.ts): asked for the first time it is painted, in slices or at once. */
-    *carve(): Generator<void, WebGLTexture, void> {
-      while (!alps) {
-        const next = (carving ??= carved(gl)).next()
-        if (next.done) alps = next.value
-        else yield
+    *carve(share?: () => number): Generator<unknown, WebGLTexture, void> {
+      if (!alps) {
+        const all = yield* piecemeal(gl, (carving ??= carved(gl)), share)
+        alps ??= all
       }
       return alps
     },

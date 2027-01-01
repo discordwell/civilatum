@@ -1,5 +1,5 @@
 // The thin cloud high over the alp: threads of ice, each drawn out along the way the wind goes there. Made once: g is where there is any, r the threads in it.
-import { FULL, openTexture, pass, whole, type GL } from '../gpu'
+import { FULL, had, openTexture, pass, whole, type GL } from '../gpu'
 
 const WIDE = 512
 const THREADS = `
@@ -31,7 +31,7 @@ void main(){
   color=vec4(threads,clamp(where_,0.,1.),0.,1.);
 }`
 
-export function veil(gl: GL): { picture(): WebGLTexture | null; load(): Generator<void>; dispose(): void } {
+export function veil(gl: GL): { picture(): WebGLTexture | null; load(): Generator<unknown, void, void>; dispose(): void } {
   let made: WebGLTexture | null = null
   return {
     picture: () => made,
@@ -41,7 +41,7 @@ export function veil(gl: GL): { picture(): WebGLTexture | null; load(): Generato
       openTexture(gl, tex)
       gl.texStorage2D(gl.TEXTURE_2D, Math.log2(WIDE) + 1, gl.RG8, WIDE, WIDE)
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v)
-      while (!p.ready()) yield
+      yield* had(p)
       gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0)
       gl.viewport(0, 0, WIDE, WIDE)

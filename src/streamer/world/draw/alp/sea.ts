@@ -2,7 +2,7 @@
 // side like tiles; it drifts as a whole, so the light in it stays right. In every picture one goes along each line of sight through it, at half the size (`MARCH`), and the sky lays that before its peaks (sky.ts).
 import type { V3 } from '../../types'
 import { NEAR } from '../eye'
-import { bindTexture, floats, FULL, openTexture, pass, target, whole, type GL } from '../gpu'
+import { bindTexture, floats, FULL, had, openTexture, pass, target, whole, type GL } from '../gpu'
 import { AIR } from '../light'
 import { LIGHT } from '../shade'
 import { ALP, SEA } from './block'
@@ -303,14 +303,14 @@ export function sea(gl: GL) {
   }
   return {
     picture: () => picture?.color ?? null,
-    *load(): Generator<void> {
+    *load(): Generator<unknown, void, void> {
       if (made || !rich) return
       const frame = gl.createFramebuffer(), many = Math.log2(WIDE) + 1, hills = sheet(gl.RG16F, many), through = sheet(gl.RGBA16F, many), fleece = gl.createTexture()!
       const first = pass(gl, FULL, HILLS), wool = pass(gl, FULL, WOOL), march = pass(gl, FULL, MARCH, ['AS_ALP 1']), light = pass(gl, FULL, THROUGH)
       openTexture(gl, fleece, gl.TEXTURE_3D)
       gl.texStorage3D(gl.TEXTURE_3D, 7, gl.RG8, DEEP, DEEP, DEEP)
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_WRAP_R, gl.REPEAT]] as const) gl.texParameteri(gl.TEXTURE_3D, k, v)
-      while (![first, wool, march, light].every((p) => p.ready())) yield
+      yield* had(first, wool, march, light)
       gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, hills, 0)
       draws(WIDE, WIDE)

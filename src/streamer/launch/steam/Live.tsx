@@ -31,8 +31,9 @@ function easel(world: World, style: Style, what: 'slop' | 'alp', prime: (on: { c
     work(until: number, share: number): void {
       if (it.done) return
       const from = performance.now()
+      painter.share = share
       if (!warm && (warm = steps(left, until))) performance.mark(`launch.${what}.warm`)
-      if (warm && !painter.rests(share)) it.done = prime(it)
+      if (warm && !painter.rests()) it.done = prime(it)
       cost[what] += performance.now() - from
     },
     dispose(): void {

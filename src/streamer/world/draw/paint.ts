@@ -83,8 +83,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** The same for the island with more on it, while the one before is still shown: afterwards the first picture of `w` costs no more than any other. */
   grow(w: World): Generator<void>
   cost: Cost
-  /** For who paints a world before anybody looks: the card is at its first pictures, or was for so long that the page has its turn first, `share` of that time (gpu.ts, `firstPictures`). */
-  rests(share?: number): boolean
+  /** For who gets a world ready while something else is to be seen: of the time for which the card heard nobody, this share the page has to itself before it goes on. */
+  share: number
+  /** The card is at its first pictures, or the page has its turn. */
+  rests(): boolean
   /** What was compiled for them, and for how many milliseconds the card heard nobody. */
   firsts: readonly [programs: string, ms: number][]
   /** This browser has no WebGL2: it draws nothing, ever. */
@@ -98,7 +100,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     told = cost.triangles
   }
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
-  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, tries: () => [], signs: () => [], rests: () => false, firsts: [], cost, none: true }
+  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, tries: () => [], signs: () => [], rests: () => false, share: 0, firsts: [], cost, none: true }
   const gl: GL = maybe
   const pace = easing(), rush = rushing(), goes = goings()
   /** What stands still and is not there in this picture (Still.there). */
@@ -639,12 +641,17 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     finish(k, set, view, k.small, { at: [9, 0, 0, 0], has: [0, 0, 0] }, [0, 0, 0], [0, 0, 0], width, height, Math.round(at.x * dots), canvas.height - Math.round(at.y * dots) - height)
   }
 
+  let share = 0
+  const turn = (): number => share
   return {
-    cost, rests: first.rests, firsts: first.all,
+    cost, firsts: first.all,
+    get share() { return share },
+    set share(to) { share = to },
+    rests: () => first.rests(share),
     /** Until its first picture is whole there is none (null), unless somebody asks for this one and no other: a film, a strip of pictures. */
     draw(w, s, eye, live, hero, look) {
       if (entire || look.fine || look.waits) return draw(w, s, eye, live, hero, look)
-      if (first.rests()) return null
+      if (first.rests(share)) return null
       const shot = first.draw(() => draw(w, s, eye, live, hero, look))
       if (shot) entire = true
       else {
@@ -659,10 +666,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       k.style(style)
       k.map!.bay.wear(style)
       if (style === 'alp') k.map!.brook?.wear(style)
-      yield* k.load()
+      yield* k.load(turn)
       if (style === 'alp') {
-        yield* k.alp().load()
-        yield* k.carve()
+        yield* k.alp().load(turn)
+        yield* k.carve(turn)
         yield* k.skin.coats()
       }
       yield* k.map!.load()

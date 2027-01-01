@@ -44,43 +44,78 @@ export function* compiled(gl: GL): Generator<typeof LATER> {
   while ([...made.get(gl)?.values() ?? []].some((p) => !p.ready()) && performance.now() - from < PATIENCE * 1000) yield LATER
 }
 
-/** The picture that is being made bit by bit: how many programs may still draw for the first time in it, and which have. */
-const bits = new WeakMap<GL, { left: number; had: string[] }>()
-class Enough extends Error {}
 /** A card that has done with it so soon, in milliseconds, had nothing to compile. */
 const QUICK = 45
 /**
- * The first pictures of a world. Whatever a card says about being done (`ready`), on many it compiles a program only when something is drawn with it, up to a second for each, and stands still for so long, and the whole
- * page with it: the first picture of the alp had been seven seconds in one piece, and with the show after Publish it came right as he pressed (2027-01-01). So a picture is given up where the next program would draw for
- * the first time, and begun anew when the card has done: twenty short ones, of which nobody sees anything before the last. Where the card had them all from another day, each may have twice as many as the one before.
+ * How much a card is given at a time. Whatever it says about being done (`ready`), on many it compiles a program only when something is drawn with it, up to a second for each, and for so long it hears nobody, and the whole
+ * page stands still: the alp's mountains, clouds and first picture had been seven seconds in one piece, and with the show after Publish they came right as he pressed (2027-01-01). So it gets one thing, and the next when it
+ * has done with that; and twice as many each time as long as it is quick with them, as where it had them all from another day.
  */
-export function firstPictures(gl: GL) {
-  let many = 1, had: string[] = [], given: WebGLSync | null = null, at = 0, took = 0, least = Infinity
-  const me = {
-    /** What the card has compiled, and how long it heard nobody meanwhile, for whoever measures it. */
-    all: [] as [programs: string, ms: number][],
-    /** The card is still at the last one. Or it was at it for so long that others have their turn first: `share` of that time. */
-    rests(share = 0): boolean {
+function pacing(gl: GL) {
+  let many = 1, given: WebGLSync | null = null, at = 0, took = 0, least = Infinity
+  return {
+    get many() { return many },
+    /** How long it was at the last one, once it has done with it. */
+    get took() { return took },
+    /** That was all for now. */
+    gives(): void {
+      given = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+      gl.flush()
+      at = performance.now()
+    },
+    /** It is still at it. Or it was for so long that the rest of the page has its turn first: `share` of that time. */
+    rests(share: number): boolean {
       const now = performance.now()
       if (given) {
-        if (!gl.isContextLost() && gl.getSyncParameter(given, gl.SYNC_STATUS) !== gl.SIGNALED) return true
+        if (!gl.isContextLost() && now - at < 10_000 && gl.getSyncParameter(given, gl.SYNC_STATUS) !== gl.SIGNALED) return true
         gl.deleteSync(given)
         given = null
-        took = now - at
-        at = now
-        if (had.length) me.all.push([had.join(' '), Math.round(took)])
+        ;[took, at] = [now - at, now]
         least = Math.min(least, took)
         // On a slow machine even one that compiled nothing takes its time.
-        const quick = took < Math.max(QUICK, least * 1.6)
-        many = quick ? many * 2 : 1
-        if (quick) took = 0
+        many = took < Math.max(QUICK, least * 1.6) ? many * 2 : 1
       }
-      return now - at < took * share
+      return took >= QUICK && now - at < took * share
+    },
+  }
+}
+
+/** What the card paints for itself before the first picture (the relief of all stuffs, the mountains, the clouds), piece by piece. `share`: what of the time it took the page has to itself. Without one somebody needs it
+ * in this very picture, and whoever does not let go of the page never hears that the card has done. */
+export function* piecemeal<T>(gl: GL, work: Generator<unknown, T, void>, share?: () => number): Generator<unknown, T, void> {
+  if (!share) return yield* work
+  const pace = pacing(gl)
+  for (;;) {
+    for (let i = pace.many; i > 0; i--) {
+      const x = work.next()
+      if (x.done) return x.value
+      yield x.value
+    }
+    pace.gives()
+    while (pace.rests(share())) yield LATER
+  }
+}
+/** Until the card has these programs. Asked once in each picture of the page: the question waits for whatever it is at. */
+export function* had(...all: readonly Pass[]): Generator<typeof LATER> { while (!all.every((p) => p.ready())) yield LATER }
+
+/** The picture that is being made bit by bit: how many programs may still draw for the first time in it, and which have. */
+const bits = new WeakMap<GL, { left: number; had: string[] }>()
+class Enough extends Error {}
+/** The first pictures of a world: each is given up where the next program would draw for the first time, and begun anew when the card has done. Nobody sees anything before the last of them, which is whole. */
+export function firstPictures(gl: GL) {
+  const pace = pacing(gl)
+  let names: string[] = []
+  const me = {
+    /** What the card has compiled, and for how many milliseconds it heard nobody meanwhile, for whoever measures it. */
+    all: [] as [programs: string, ms: number][],
+    rests(share: number): boolean {
+      const rests = pace.rests(share)
+      if (names.length && !rests) me.all.push([names.splice(0).join(' '), Math.round(pace.took)])
+      return rests
     },
     /** One more; null: it was given up. */
     draw<T>(draws: () => T): T | null {
-      const bit = { left: many, had: (had = []) }
-      bits.set(gl, bit)
+      bits.set(gl, { left: pace.many, had: names })
       try {
         return draws()
       } catch (e) {
@@ -93,9 +128,7 @@ export function firstPictures(gl: GL) {
         return null
       } finally {
         bits.delete(gl)
-        given = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
-        gl.flush()
-        at = performance.now()
+        pace.gives()
       }
     },
   }

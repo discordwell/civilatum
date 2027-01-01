@@ -46,7 +46,7 @@ export function groves(gl: GL, w: World) {
   let made: { grove: Grove; cloths: WebGLVertexArrayObject[]; pillars: WebGLVertexArrayObject; grains: WebGLVertexArrayObject; web: ReturnType<typeof spun>; ants: ReturnType<typeof ants> } | null = null
   /** The picture without its depth: that is read here. */
   const loose = gl.createFramebuffer()!
-  function* load(): Generator<void> {
+  function* load(): Generator<unknown, void, void> {
     all()
     const grove = yield* place!.grove!(w)
     yield
@@ -80,7 +80,7 @@ export function groves(gl: GL, w: World) {
     me.tries()
     yield* wooden.load()
   }
-  let loading: Generator<void> | null = load()
+  let loading: Generator<unknown, void, void> | null = load()
   const names = Object.keys(KINDS) as SprigKind[], nets = new Map<string, Net>(), beds = new Map<number, Bed>()
   /** A kind as the card has it, made when it is first asked for. */
   const net = (kind: SprigKind, near: Near): Net => {
@@ -133,7 +133,7 @@ export function groves(gl: GL, w: World) {
   }
   const counted: Record<string, [many: number, triangles: number]> = {}
   const me = {
-    *load(): Generator<void> {
+    *load(): Generator<unknown, void, void> {
       while (loading && !loading.next().done) yield
       loading = null
     },

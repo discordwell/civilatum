@@ -1,5 +1,5 @@
 // A tray of little handfuls of cotton. Made once, like the relief of the cardboard, then lit in sky.ts.
-import { FULL, openTexture, pass, whole, type GL } from './gpu'
+import { FULL, had, openTexture, pass, whole, type GL } from './gpu'
 
 const WIDTH = 512, HEIGHT = 256
 
@@ -130,7 +130,7 @@ void main(){
 
 const filled = (rows: readonly (readonly number[])[], n: number): number[] => { const all = rows.flat(); return [...all, ...Array<number>(n - all.length).fill(0)] }
 
-export function* clouds(gl: GL): Generator<void, WebGLTexture, void> {
+export function* clouds(gl: GL): Generator<unknown, WebGLTexture, void> {
   const t = gl.TEXTURE_2D_ARRAY, tex = gl.createTexture()!, frame = gl.createFramebuffer()!
   const draw = pass(gl, FULL, FRAGMENT, ['CLOUDS'])
   openTexture(gl, tex, t)
@@ -140,6 +140,7 @@ export function* clouds(gl: GL): Generator<void, WebGLTexture, void> {
   gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
   gl.texParameteri(t, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
   yield
+  yield* had(draw)
   for (const [i, { balls, bites = [], from = 0 }] of TILES.entries()) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, i)
