@@ -68,7 +68,7 @@ float spurs(vec2 p, float r){
   vec2 w=p+.3*vec2(soft_(p*.9+2.3),soft_(p*.9+8.1));
   float round_=w.x/max(length(w),.2);
   float a=1.-2.3*abs(soft_(vec2(round_*3.1+r*.55,r*.42+3.7))), b=1.-2.3*abs(soft_(vec2(round_*8.3-r*1.1,r*1.1+1.9)));
-  return (.36*(a-mix(.5,.84,smoothstep(1.3,2.3,r)))*smoothstep(.6,2.,r)+.085*(b-.55)*smoothstep(.55,1.3,r))*(1.-smoothstep(2.1,3.1,r));
+  return (.36*(a-mix(.5,.84,smoothstep(1.3,2.3,r)))*smoothstep(.6,2.,r)+.085*(b-.55)*smoothstep(.55,1.3,r))*(1.-smoothstep(1.9,3.7,r));
 }
 /** The great shapes: the highest of all ridges here. */
 float massif(vec2 p, out float crest_, out float rag_){
@@ -291,10 +291,10 @@ void main(){
       float storey=fract(down_*2.1+t.z*7.);
       half_=(.07+.235*down_)*(.78+.3*storey)*(.85+.3*t.y);
       half_=min(half_,.62);
-      open_=exp(-down_*down_*.55)*(.66+.5*storey);
+      open_=exp(-down_*down_*1.15)*(.7+.5*storey);
     }else{
       float top_=min(down_/.6,1.), knob=knobs(vec2(x*4.3+t.x*50.,down_*4.3+t.z*50.));
-      half_=(.4+.2*t.x)*sqrt(max(1.-(1.-top_)*(1.-top_),0.))*(.72+.55*knob);
+      half_=(.28+.4*t.x*t.x)*sqrt(max(1.-(1.-top_)*(1.-top_),0.))*(.72+.55*knob);
       open_=exp(-down_*1.05)*smoothstep(.12,.75,knob)*1.5;
     }
     half_=max(half_,.01);
@@ -385,22 +385,26 @@ vec3 peaked(vec3 c, vec3 d, float px){
   // Snow is not a wall: light goes into it and comes out round the corner.
   float falls=mix(max(l,0.),smoothstep(-.25,1.,l)*.92,white*.6);
   vec3 lit=paint*(alpPeak.rgb*sun_*falls+alpPeakSky.rgb*(.62+.38*n.y)+(alpPeak.rgb*.05+alpPeakSky.rgb*.12)*(1.-n.y));
+  // Scree and the foot of the walls near by are stones, large and small: one grey there was paper.
+  if(r<4.){ vec2 at_=vec2(a/6.283185*173.,t*33.); lit*=mix(1.,(.76+.48*textureLod(marks,vec3(at_,${BLOTS}.),max(log2(px*28.*512.),0.)).g)*(.84+.32*textureLod(marks,vec3(at_.yx*vec2(.31,.27)+.3,${BLOTS}.),max(log2(px*9.*512.),0.)).b),1.-smoothstep(2.9,4.,r)); }
   // The wood: a crown is as broad as it is at that distance, and from one size of them to the next it goes over crown by crown.
   vec4 w=textureLod(grown,q,0.);
   if(w.r>.01){
-    float size_=log2(clamp(r,.75,60.)*11.), goes_=fract(size_), often=exp2(floor(size_)), kind=w.g<.25?1.:0.;
+    float size_=log2(clamp(r,1.05,60.)*12.), goes_=fract(size_), often=exp2(floor(size_)), kind=w.g<.25?1.:0.;
     // (Half of the way there is only one of them, and that costs one look.)
     vec4 crown=crowned(a/6.283185,t,goes_<.72?often:often*2.,kind,px);
     if(goes_>.28&&goes_<.72){ vec4 b_=crowned(a/6.283185,t,often*2.,kind,px); crown=mix(crown,b_,smoothstep(-.12,.12,b_.g-crown.g+(goes_-.5)*5.1)); }
     float fine_=px*often*${(CROWNS.across / (2 * Math.PI)).toFixed(3)};
     // Towards its edge only some of them stand.
     float there_=clamp((w.r*1.12-.03-crown.b)/mix(.07,1.,smoothstep(.15,.9,fine_))+.5*smoothstep(.0,.2,w.r),0.,1.);
-    vec3 leaf_=w.g<.5?mix(vec3(.078,.128,.05),vec3(.05,.083,.043),smoothstep(.1,.42,w.g)):mix(vec3(.05,.083,.043),vec3(.108,.134,.06),smoothstep(.58,.9,w.g));
+    vec3 leaf_=w.g<.5?mix(vec3(.06,.108,.05),vec3(.05,.083,.043),smoothstep(.1,.42,w.g)):mix(vec3(.05,.083,.043),vec3(.108,.134,.06),smoothstep(.58,.9,w.g));
     // They stand in groups, lighter and darker together: the lens is soft out there by two points and more, and of single crowns nothing came through it.
     vec4 group_=crowned(a/6.283185,t,max(often*.25,1.),1.,px*7.);
     // And no stand is as old, as dense or as damp as the one beside it.
     float age_=textureLod(marks,vec3(a/6.283185*31.+.4,t*6.1,${BLOTS}.),max(log2(px*5.*512.)-.5,0.)).r;
     leaf_*=(.75+.5*crown.b)*(.74+.5*age_)*(.45+1.1*group_.b);
+    // At night nobody sees what is green, and a wood is the darkest thing there is.
+    leaf_=mix(leaf_,bright(leaf_)*vec3(.26,.3,.35),discNight.w*.9);
     crown.g*=.35+1.5*group_.g;
     // A crown stands upright however the ground lies: what of it looks to the sun is lit, also on a slope the sun only just gets to. (From between where the shadows on it come from and where one sees the sun.)
     vec3 to_=normalize(alpTo.xyz+discNight.xyz);
@@ -408,7 +412,7 @@ vec3 peaked(vec3 c, vec3 d, float px){
     #define LIT_(s) max((up_+(s)*aside_)/sqrt(1.+1.5*(s)*(s))+.1,0.)
     // Where it is smaller than a point its two sides are not one that looks nowhere, but half of each: else the whole slope went dark as soon as nobody could tell its trees apart.
     float lc=mix(LIT_(crown.r*2.-1.),.5*(LIT_(.6)+LIT_(-.6)),smoothstep(.1,.45,fine_));
-    vec3 wood=leaf_*(alpPeak.rgb*sun_*lc*crown.g*4.4+alpPeakSky.rgb*(.3+1.5*crown.g)*(1.-.5*w.b));
+    vec3 wood=leaf_*(alpPeak.rgb*sun_*lc*crown.g*5.4+alpPeakSky.rgb*(.3+1.7*crown.g)*(1.-.5*w.b));
     lit=mix(lit*(1.-.5*w.r),wood,there_);
   }
   // Between them and us lies the air: blue in the shade, and towards the sun it is light itself.
@@ -442,8 +446,9 @@ vec3 peaked(vec3 c, vec3 d, float px){
   puff=mix(puff,alpHollow.rgb*(.86+.3*billow_)+alpCrest.rgb*(.12+.24*billow_+.4*ahead_*ahead_*ahead_*ahead_),bank_/(bank_+climbs+.001));
   // In the morning it lies in the hollows between two ridges too, and has the sun there only where the slope has it: in the shade it was brown smoke.
   if(alpDeep.w>.01&&r<7.){
-    float sheet_=textureLod(veil,vec2(round_*9.+time*.00003,t*4.+.3),3.).g*.65+textureLod(veil,vec2(round_*23.-time*.00005,t*9.+.7),3.).g*.35;
-    float lies_=min(alpDeep.w*1.1,.62)*smoothstep(.34,.9,w.b+.9*(sheet_-.5))*(1.-smoothstep(.2,.62,high+.12*(wide_-.5)))*smoothstep(.55,1.1,r)*(1.-smoothstep(4.5,7.,r));
+    // No two hollows have as much of it, nor as high up, and its edge is torn: filled to one line they were balls of cotton wool in a row.
+    float sheet_=textureLod(veil,vec2(round_*13.+time*.00003,t*3.1+.3),2.).g*.6+textureLod(veil,vec2(round_*31.-time*.00005,t*9.+.7),1.5).g*.4, has_=textureLod(veil,vec2(round_*7.+.27,t*1.3+.55),3.).g;
+    float lies_=min(alpDeep.w*1.1,.55)*smoothstep(.1,1.05,w.b*.8+1.5*(sheet_-.5))*smoothstep(.36,.62,has_)*(1.-smoothstep(.12,.55,high+.5*(has_-.5)+.2*(sheet_-.5)))*smoothstep(.55,1.1,r)*(1.-smoothstep(4.5,7.,r));
     seen=mix(seen,alpHollow.rgb*(.8+.3*billow_)+alpCrest.rgb*(.05+.3*sun_),lies_);
   }
   seen=mix(seen,mix(puff,mist,.35),max(climbs*.93,bank_*.94));
