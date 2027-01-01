@@ -18,7 +18,7 @@ const bare = buildNow({ ...map, places: BARE })
 const whole = buildNow({ ...map, places: PLACES })
 const told = (w: World) => ({
   loose: w.loose.map((l) => [l.kind.id, l.at]), actors: w.actors.map((a) => a.id), hats: w.hats.map((h) => h.hat), spots: w.spots, ways: Object.keys(w.ways), waters: w.waters.map((q) => q.id),
-  copies: w.copies.map((c) => [c.prop.id, c.n]), corners: w.blocks.reduce((n, b) => n + b.data.length, 0),
+  copies: w.copies.map((c) => [c.prop.id, c.n]), corners: w.blocks.reduce((n, b) => n + b.n, 0),
 })
 
 it('an island that grew is the one that was built at once', () => {

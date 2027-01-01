@@ -148,14 +148,14 @@ const owners = async (c, over) => {
   }
   for (const [way, [size, many]] of [...sums].sort((a, b) => b[1][0] - a[1][0])) if (size > over * 1048576) console.log(`  ${String(MB(size)).padStart(5)} MB in ${String(many).padStart(5)}  ${way}`)
 }
-/** Until nothing is made in the spare moments any more: what it holds has been the same three times. */
+/** Until nothing is made in the spare moments any more, nor by the worker that makes the sounds: what it holds has been the same for five seconds. */
 const quiet = async (p) => {
   let was = -1
-  for (let same = 0, i = 0; same < 2 && i < 20; i++) {
-    await p.evaluate(async () => { window.world?.run(2, ''); await window.__frame(); await new Promise((go) => setTimeout(go, 400)) })
+  for (let same = 0, i = 0; same < 5 && i < 60; i++) {
+    await p.evaluate(async () => { window.world?.run(2, ''); await window.__frame(); await new Promise((go) => setTimeout(go, 1000)) })
     const { buffers, c } = await held(p)
     await c.detach()
-    same = Math.abs(buffers - was) < 2e6 ? same + 1 : 0
+    same = Math.abs(buffers - was) < 3e5 ? same + 1 : 0
     was = buffers
     tell('holds', MB(buffers))
   }

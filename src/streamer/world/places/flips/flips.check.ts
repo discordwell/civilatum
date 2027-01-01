@@ -11,7 +11,7 @@ import { SPOT } from './sky-car'
 const began = performance.now()
 const later = buildNow(MAPS.flips)
 const then = buildNow({ ...MAPS.flips, places: [flipsThen] })
-console.log(`built in ${(performance.now() - began).toFixed(0)} ms, ${later.blocks.reduce((k, b) => k + b.data.length / FLOATS / 3, 0) + later.copies.reduce((k, c) => {
+console.log(`built in ${(performance.now() - began).toFixed(0)} ms, ${later.blocks.reduce((k, b) => k + b.n / 3, 0) + later.copies.reduce((k, c) => {
   const s = new Sink()
   c.prop.draw(s)
   return k + (s.n / FLOATS / 3) * c.n

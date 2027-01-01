@@ -1,4 +1,6 @@
 import { FLOATS, type Sink } from '../../deadwatch/ending/mesh'
+import { pack, PACKED } from '../draw/gpu'
+import { writings } from '../draw/reading'
 import type { Block, MapDef, Still, V3 } from '../types'
 
 /** Metres that boxes have taken off their edges where one sees them near by. */
@@ -15,6 +17,24 @@ const THREE = FLOATS * 3
 const LAID = 5
 
 interface Pile { place: number; data: Float32Array; n: number; low: [number, number, number]; high: [number, number, number]; seen: number; flat: boolean; there?: Still['there']; lays?: Int16Array }
+
+/** So many numbers from one corner of a block to the next, where one asks only where they lie. */
+export const STRIDE = PACKED / 4
+/** Where the corners of a block lie: the first three numbers of every STRIDE. The others are none. */
+export const cornersOf = ({ packed }: Pick<Block, 'packed'>): Float32Array => new Float32Array(packed.buffer, packed.byteOffset, packed.byteLength / 4)
+/** Its corners as a Sink has them, near enough: for the checks that draw a picture without a card. */
+export function unpacked(b: Pick<Block, 'n' | 'packed'>): Float32Array {
+  const out = new Float32Array(b.n * FLOATS), at = cornersOf(b), side = new Int8Array(b.packed.buffer), paint = new Uint8Array(b.packed.buffer)
+  for (let i = 0; i < b.n; i++) for (let k = 0; k < 3; k++) {
+    out[i * FLOATS + k] = at[i * STRIDE + k]!
+    out[i * FLOATS + 3 + k] = side[i * PACKED + 12 + k]! / 127
+    out[i * FLOATS + 6 + k] = paint[i * PACKED + 16 + k]! / 255
+    out[i * FLOATS + 9] = paint[i * PACKED + 19]!
+  }
+  return out
+}
+/** What a block keeps of the corners of a Sink. */
+export const packedUp = (data: Float32Array, lays?: Int16Array): Pick<Block, 'n' | 'packed' | 'says'> => ({ n: data.length / FLOATS, packed: pack(data, data.length, undefined, lays), says: writings(data, 0, data.length) })
 
 /** What stands there once, triangle by triangle sorted into the squares it is in. */
 export class Blocks {
@@ -74,7 +94,7 @@ export class Blocks {
     const out: Block[] = []
     for (const [key, { place, low, high, data, n, seen, flat, there, lays }] of this.piles) {
       if (last) this.piles.delete(key)
-      out.push({ place, low, high, data: data.slice(0, n), seen, flat, there, lays: lays?.slice(0, (n / FLOATS) * LAID) })
+      out.push({ place, low, high, ...packedUp(data.subarray(0, n), lays), seen, flat, there })
       yield
     }
     return out

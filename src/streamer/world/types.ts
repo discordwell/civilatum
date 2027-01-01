@@ -1,3 +1,4 @@
+import type { Writing } from './draw/reading'
 import type { Crown } from './alp/flora/leaves'
 import type { Flora, Sown } from './alp/flora/sown'
 import type { Floor as WoodFloor } from './alp/places/wood/floor'
@@ -603,9 +604,9 @@ export interface Body {
 
 // ---- the map, built
 
-/** Still triangles that lie in one square of the map: corners as a Sink writes them. */
-/** `lays`: what MapDef.lays says of its corners. */
-export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number; there?: Still['there']; flat?: boolean; lays?: Int16Array }
+/** Still triangles that lie in one square of the map. Of its `n` corners there is only what the card is given (draw/gpu.ts `pack`): as a Sink writes them they had been in memory twice over. Where they lie says `cornersOf`
+ * (land/blocks.ts). `says`: what is written on them. */
+export interface Block { place: number; low: V3; high: V3; n: number; packed: Uint8Array; says: readonly Writing[]; seen: number; there?: Still['there']; flat?: boolean }
 /** One prop and every copy of it: for each 12 numbers of a frame (o, x, y, z, already sized) and 3 of its tint. */
 export interface Copies { prop: Prop; place: Uint8Array; at: Float32Array; n: number }
 /**

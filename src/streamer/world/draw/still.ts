@@ -2,12 +2,13 @@
 // is in the picture goes to the graphics card each frame.
 import { FLOATS, Sink, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import { room, ROOM } from '../ride/careye'
+import { cornersOf, STRIDE } from '../land/blocks'
 import type { Block, Copies, LooseKind, MapDef, Quat, State, World } from '../types'
 import { sees, seesBox, type Planes } from './eye'
 import { corners, grid, openTexture, pack, PACKED, type GL, type Pass } from './gpu'
 import { lean } from './lean'
 import { MOST_PLACES } from './light'
-import { joined, placed, writings, type Writing } from './reading'
+import { joined, placed, type Writing } from './reading'
 import { shaped, type Shape, type Shaped, type Tips } from './shapes'
 import { spare } from './spare'
 import { GOING, HOUSE, whoseIs, type Goings, type Whose } from './way'
@@ -37,7 +38,7 @@ export function blocks(gl: GL, list: readonly Block[]) {
   interface Made { on: Shelf; first: number; n: number }
   const shelves: Shelf[] = [], many = gl.getExtension('WEBGL_multi_draw')
   /** Corners that are still to come for the first time. */
-  let due = list.reduce((sum, { data }) => sum + data.length / FLOATS, 0)
+  let due = list.reduce((sum, { n }) => sum + n, 0)
   /** Whole, and in each of the grains. */
   const made: (Made | undefined)[][] = list.map(() => [])
   const lay = (data: Uint8Array): Made => {
@@ -57,10 +58,10 @@ export function blocks(gl: GL, list: readonly Block[]) {
     return { on, first: on.used - n, n }
   }
   const make = (i: number): Made => {
-    const { data, lays } = list[i]!
-    due -= data.length / FLOATS
-    found.push(...writings(data, 0, data.length))
-    return (made[i]![0] = lay(pack(data, data.length, undefined, lays)))
+    const { n, packed, says } = list[i]!
+    due -= n
+    found.push(...says)
+    return (made[i]![0] = lay(packed))
   }
   /** Draws all that has been noted. */
   const flush = (cost: Counted): void => {
@@ -76,20 +77,20 @@ export function blocks(gl: GL, list: readonly Block[]) {
   const wanted = new Set<number>()
   function* coarser(which: number): Generator<void> {
     wanted.delete(which)
-    const i = Math.floor(which / GRAINS.length), grain = which % GRAINS.length, { data, lays } = list[i]!, n = data.length / FLOATS
+    const i = Math.floor(which / GRAINS.length), grain = which % GRAINS.length, { n, packed } = list[i]!, at = cornersOf(list[i]!)
     if (made[i]![grain + 1]) return
-    const { lies, whose } = lean(n, (k, a) => data[k * FLOATS + a]!, Uint32Array.from({ length: n }, (_, k) => k), GRAINS[grain]!)
+    const { lies, whose } = lean(n, (k, a) => at[k * STRIDE + a]!, Uint32Array.from({ length: n }, (_, k) => k), GRAINS[grain]!)
     yield
     if (whose.length * 3 > n * MOST) {
       made[i]![grain + 1] = made[i]![0] ?? make(i)
       return
     }
     // What else a corner knows it keeps: which way it looks, its colour, and where on its board it is.
-    const all = pack(data, data.length, undefined, lays), out = new Uint8Array(lies.length * PACKED), places = new Float32Array(out.buffer)
+    const out = new Uint8Array(lies.length * PACKED), places = new Float32Array(out.buffer)
     for (let c = 0; c < lies.length; c++) {
       const own = (whose[Math.floor(c / 3)]! * 3 + (c % 3)) * PACKED
-      out.set(all.subarray(own, own + PACKED), c * PACKED)
-      for (let a = 0; a < 3; a++) places[(c * PACKED) / 4 + a] = data[lies[c]! * FLOATS + a]!
+      out.set(packed.subarray(own, own + PACKED), c * PACKED)
+      for (let a = 0; a < 3; a++) places[c * STRIDE + a] = at[lies[c]! * STRIDE + a]!
     }
     made[i]![grain + 1] = lay(out)
   }
