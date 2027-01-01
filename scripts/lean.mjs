@@ -97,7 +97,8 @@ const world = async (play, more = '', size = [480, 270]) => {
   await p.waitForFunction(() => window.world?.state?.())
   tell(play, 'is built')
   await p.waitForFunction(() => { window.world.run(1, ''); return window.world.cost().triangles > 0 }, null, { polling: 250 })
-  await p.evaluate(() => { window.__hold = true })
+  // However long that took: the sun and whoever lives there are as far as on any other page.
+  await p.evaluate(() => { window.__hold = true; window.world.run(Math.max(1, 1200 - window.world.state().tick), '') })
   tell(play, 'has its first picture')
   return p
 }
@@ -220,7 +221,8 @@ try {
   if (what === 'levels') {
     const shots = opt('shots'), levels = opt('level', '0,1,2,3').split(',').map(Number), play = names[0] ?? 'alp', table = new Map(), LONG = Number(opt('ride', 40))
     if (shots) mkdirSync(shots, { recursive: true })
-    const p = await world(play, `&quality=${Math.max(...levels)}`, opt('size', shots ? '960x540' : '1920x1080').split('x').map(Number))
+    // A picture is made of all sixteen that lie a little beside each other (draw/steady.ts), or it would depend on how many came before it.
+    const p = await world(play, `&quality=${Math.max(...levels)}${shots ? '&collect=16' : ''}`, opt('size', shots ? '960x540' : '1920x1080').split('x').map(Number))
     for (const level of levels) {
       // On the same page: the programs are the same for all four.
       await p.evaluate((level) => history.replaceState(null, '', location.href.replace(/quality=\d/, `quality=${level}`)), level)
