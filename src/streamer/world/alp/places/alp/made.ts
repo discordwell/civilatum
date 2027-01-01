@@ -117,13 +117,16 @@ function thread(s: Sink, a: V3, way: V3, low: number, t: number): void {
 /** To the left of the path a stone that is wet the whole year; out of it a hollowed branch, under that a basin, and what it does not hold goes over the path in a gutter. On a post hangs a tin mug, for whoever is large enough. */
 export function spring(site: Site, s0: number): void {
   const p = (along: number, right: number, up = 0): V3 => on(site, s0 + along, right, up).at, yaw = on(site, s0).yaw
-  const pipe = p(-0.4, -12.6, 6.3), mouth = p(0.2, -7.9, 5), basin = p(0.4, -7.7), rim = basin[1] + 2
+  const pipe = p(-0.9, -14.7, 6.75), mouth = p(0.2, -7.9, 5), basin = p(0.4, -7.7), rim = basin[1] + 2
   /** The foot of the post with the mug, and how far before its middle that hangs: a little more than the post and the mug are thick. */
   const nail = p(6.6, -7.2), side = outward(yaw), HANGS = 1.6, at = (out: number, up: number): V3 => [nail[0] + 0.16 + side[0] * out, nail[1] + 6.4 + up, nail[2] + 0.11 + side[2] * out]
   site.draw((s) => {
     rock(s, turned(p(-1.6, -14.6, 1.6), yaw + 0.5), [5.2, 5.4, 3.6], 81, { net: [34, 24], faces: 8 })
     rock(s, turned(p(3.8, -13.2, 0.7), yaw + 1.9), [3, 2.6, 2.4], 82, { net: [24, 16] })
     rock(s, turned(p(-6.4, -11.6, 0.3), yaw), [2, 1.5, 1.7], 83, { net: [20, 13] })
+    // What the branch lies on, and what holds it down.
+    rock(s, turned(p(-0.5, -12.9, 4.7), yaw + 0.3), [1.7, 1.25, 1.2], 84, { net: [18, 12] })
+    rock(s, turned(p(-1, -14.5, 7.1), yaw + 1.1), [1.5, 0.85, 1.3], 85, { net: [18, 12] })
     // Half a branch, hollowed out.
     net(s, 10, 7, (u, v) => { const o = mix3(pipe, mouth, v), inner = u > 0.5, r = inner ? 0.34 : 0.5, b = Math.PI + Math.PI * (inner ? 2 - 2 * u : 2 * u); return [o[0] + Math.cos(yaw) * Math.cos(b) * r, o[1] + Math.sin(b) * r, o[2] - Math.sin(yaw) * Math.cos(b) * r] },
       { stuff: ALP.bark, turn: true, colour: (u) => (u > 0.5 ? DARK : [0.44, 0.35, 0.28]) })

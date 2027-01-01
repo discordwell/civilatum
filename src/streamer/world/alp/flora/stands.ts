@@ -38,7 +38,8 @@ export function tuftsAt(w: World, i: number, j: number, apart: number, size = YA
   return list
 }
 
-const yards = new WeakMap<World['land'], Map<number, Yard>>()
+/** And for which world that was asked: one that has grown since has more that is solid. */
+const yards = new WeakMap<World['land'], Map<number, { of: World['solid']; yard: Yard }>>()
 const LOW = OTHERS.indexOf('trefoil') + FLOWERS.length
 
 /**
@@ -50,17 +51,27 @@ export function yardAt(w: World, i: number, j: number, may = true): Yard | null 
   let all = yards.get(w.land)
   if (!all) yards.set(w.land, (all = new Map()))
   const key = keyOf(i, j), had = all.get(key)
-  if (had || !may) return had ?? null
+  if (had && had.of !== w.solid && may) {
+    had.of = w.solid
+    had.yard = had.yard.map((list) => free(w, list))
+  }
+  if (had || !may) return had?.yard ?? null
   const yard = sow(w.land, floraOf(w), i, j).map((list, n) => {
     const lone = w.map.places.flatMap((p) => p.flora ?? []).filter((s) => s.one === ALL[n]!.id && Math.floor(s.at[0] / YARD) === i && Math.floor(s.at[1] / YARD) === j)
     const own = lone.flatMap(({ at: [x, z] }) => [[x, z, hash(Math.round(x * 9), Math.round(z * 9), 5), 0.5]])
-    for (let q = 0; q < list.length; q += PLANT) if (!built(w, list[q]!, list[q + 1]!)) own.push([list[q]!, list[q + 1]!, list[q + 2]!, list[q + 3]!])
-    return Float32Array.from(own.sort((a, b) => a[2]! - b[2]!).flat())
+    for (let q = 0; q < list.length; q += PLANT) own.push([list[q]!, list[q + 1]!, list[q + 2]!, list[q + 3]!])
+    return free(w, Float32Array.from(own.sort((a, b) => a[2]! - b[2]!).flat()))
   })
-  all.set(key, yard)
+  all.set(key, { of: w.solid, yard })
   return yard
 }
 
+/** Those of a list that do not stand under something. */
+function free(w: World, list: Float32Array): Float32Array {
+  const out: number[] = []
+  for (let q = 0; q < list.length; q += PLANT) if (!built(w, list[q]!, list[q + 1]!)) out.push(list[q]!, list[q + 1]!, list[q + 2]!, list[q + 3]!)
+  return out.length === list.length ? list : Float32Array.from(out)
+}
 function sow({ side, cell, half }: World['land'], { layers, flowers }: Flora, col: number, row: number): Yard {
   /** A number of the land between its points. */
   const at = (n: number, x: number, z: number): number => {

@@ -193,7 +193,7 @@ function chimney(site: Site): void {
   site.draw((s) => {
     // What is behind the joints: soot and mortar, and not the day on its other side (an art director, 2027-01-01). And in some of them moss.
     const deep = half - 1.02, low = roofAt(x + half) - 1
-    box(s, turned([x, (low + top - 3.62) / 2, z], 0), [deep, (top - 3.62 - low) / 2, deep], [0.055, 0.05, 0.045], ALP.rock)
+    box(s, turned([x, (low + top - 3.62) / 2, z], 0), [deep, (top - 3.62 - low) / 2, deep], [0.05, 0.045, 0.04], ALP.soil)
     for (let i = 0; i < 16; i++) { const a = (Math.floor(dice(i + 21) * 4) * Math.PI) / 2, m = (dice(i + 31) - 0.5) * (half * 2 - 1.4), y = low + 1.6 + (top - 5 - low) * dice(i + 41); moss(s, flatOn([x + Math.cos(a) * (half - 0.5) - Math.sin(a) * m, y, z + Math.sin(a) * (half - 0.5) + Math.cos(a) * m], unit([Math.cos(a), 0.5, Math.sin(a)])), 0.3 + 0.28 * dice(i + 51), 0.22, i + 90, each(MOSS, i + 3, 0.25)) }
     s.quad([x - half + 0.8, top - 3.6, z - half + 0.8], [x + half - 0.8, top - 3.6, z - half + 0.8], [x + half - 0.8, top - 3.6, z + half - 0.8], [x - half + 0.8, top - 3.6, z + half - 0.8], [0, 1, 0], [0.03, 0.03, 0.03], ALP.rock)
     // Four stones at its corners, and a slab over them that somebody has weighted with another.

@@ -13,6 +13,8 @@ import { ALP } from './stuff'
 
 /** So near to one another two pieces hold each other: a shingle on its lath, a drop on its thread. */
 const HOLDS = 0.1
+/** What goes down through the clouds stands on something down there: the needle. */
+const CLOUDS = -25
 /** What hangs over the ground by less than this nobody sees; and a piece smaller than that, neither. */
 const SEEN = 0.02, SMALL = 0.12
 /** What has been sown, washed up or dropped, and not set there by hand. */
@@ -143,14 +145,15 @@ function touch(a: Piece, b: Piece): boolean {
   }
   return false
 }
-for (const p of pieces) for (let i = 0; i < p.t.length && !p.held; i += 3) p.held = p.t[i + 1]! < ground(p.t[i]!, p.t[i + 2]!) + SEEN
+for (const p of pieces) for (let i = 0; i < p.t.length && !p.held; i += 3) p.held = p.t[i + 1]! < ground(p.t[i]!, p.t[i + 2]!) + SEEN || p.t[i + 1]! < CLOUDS
 const hangs = new Set(pieces.flatMap((p, n) => (p.held ? [] : [n]))), next = new Map<number, number[]>()
 const link = (a: number, b: number): void => { const l = next.get(a); if (l) l.push(b); else next.set(a, [b]) }
 const held: number[] = []
 for (const n of hangs) {
   const p = pieces[n]!, asked = new Set<number>([n])
   each(p.low, p.high, (k) => { for (const m of squares.get(k)!) {
-    if (asked.has(m) || (hangs.has(m) && m < n) || p.held) continue
+    // (Held or not, whoever hangs on it has to be noted.)
+    if (asked.has(m) || (hangs.has(m) ? m < n : p.held)) continue
     asked.add(m)
     const q = pieces[m]!
     if (!meets(p.low, p.high, q.low, q.high) || !touch(p, q)) continue
@@ -161,6 +164,20 @@ for (const n of hangs) {
 for (let n = held.pop(); n !== undefined; n = held.pop()) for (const m of next.get(n) ?? []) if (!pieces[m]!.held) { pieces[m]!.held = true; held.push(m) }
 
 // ---- what it says
+/** How far it is to the nearest thing that stands: what hangs on a wall hangs on a nail. */
+function beside(p: Piece): string {
+  let best = 3
+  const [lo, hi] = [p.low.map((v) => v - best), p.high.map((v) => v + best)], asked = new Set<number>()
+  each(lo, hi, (k) => { for (const m of squares.get(k) ?? []) {
+    const q = pieces[m]!
+    if (q === p || !q.held || asked.has(m)) continue
+    asked.add(m)
+    if ([0, 1, 2].some((i) => q.low[i]! > p.high[i]! + best || q.high[i]! < p.low[i]! - best)) continue
+    const t = about(q.t, p.low.map((v) => v - best), p.high.map((v) => v + best))
+    for (let i = 0; i < p.t.length; i += 3 * Math.max(1, Math.ceil(p.t.length / 600))) for (const j of t) best = Math.min(best, off(p.t[i]!, p.t[i + 1]!, p.t[i + 2]!, q.t, j))
+  } })
+  return best < 3 ? best.toFixed(2) : 'far'
+}
 const size = (p: Piece): number => Math.max(p.high[0]! - p.low[0]!, p.high[1]! - p.low[1]!, p.high[2]! - p.low[2]!)
 const middle = (p: Piece): V3 => [(p.low[0]! + p.high[0]!) / 2, p.low[1]!, (p.low[2]! + p.high[2]!) / 2]
 const nameOf = (p: Piece): string => `${p.who} ${p.name} ${p.line}`
@@ -178,16 +195,17 @@ if (what === 'floats' || what === 'all') table('In the air', pieces.flatMap((p) 
   if (p.held || size(p) < SMALL) return []
   let gap = Infinity
   for (let i = 0; i < p.t.length; i += 3) { const [x, y, z] = [p.t[i]!, p.t[i + 1]!, p.t[i + 2]!], on = w.solid.under(x, y - 0.004, z)?.y ?? ground(x, z); if (y - on < gap) gap = y - on }
-  return gap < SEEN ? [] : [[p, { at: middle(p), bad: gap, says: `gap ${gap.toFixed(2)}, ${size(p).toFixed(2)} across` }] as const]
+  return gap < SEEN ? [] : [[p, { at: middle(p), bad: gap, says: `gap ${gap.toFixed(2)}, ${beside(p)} from what is beside it, ${size(p).toFixed(2)} across` }] as const]
 }))
 /** How much of its height is in the ground, and its foot there in eight directions, of all its width. */
 function foot(p: Piece): { deep: number; foot: number; least: number } | null {
   const [x, , z] = middle(p), g = ground(x, z), high = p.high[1]! - p.low[1]!, all = new Float32Array(8), under = new Float32Array(8)
   if (!(g === g) || g < p.low[1]! - 0.02) return null
-  for (let i = 0; i < p.t.length; i += 3) {
-    const dx = p.t[i]! - x, dz = p.t[i + 2]! - z, k = Math.min(7, Math.floor(((Math.atan2(dz, dx) / Math.PI + 1) / 2) * 8)), r = Math.hypot(dx, dz)
+  // Its corners, and points of its faces between them: a pebble has few.
+  for (let i = 0; i < p.t.length; i += 9) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [0.5, 0], [0, 0.5], [0.5, 0.5], [0.33, 0.33]] as const) {
+    const [px, py, pz] = [0, 1, 2].map((q) => p.t[i + q]! * (1 - a - b) + p.t[i + 3 + q]! * a + p.t[i + 6 + q]! * b) as [number, number, number], dx = px - x, dz = pz - z, k = Math.min(7, Math.floor(((Math.atan2(dz, dx) / Math.PI + 1) / 2) * 8)), r = Math.hypot(dx, dz)
     if (r > all[k]!) all[k] = r
-    if (r > under[k]! && p.t[i + 1]! < ground(p.t[i]!, p.t[i + 2]!) + 0.01) under[k] = r
+    if (r > under[k]! && py < ground(px, pz) + 0.01) under[k] = r
   }
   const shares = [...all].map((r, i) => (r ? under[i]! / r : 1))
   return { deep: (g - p.low[1]!) / high, foot: shares.reduce((a, b) => a + b) / 8, least: Math.min(...shares) }

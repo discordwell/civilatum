@@ -53,7 +53,10 @@ export function rim(site: Site): void {
     for (let k = 0; k < 5; k++) r = Math.min(600, r + edge(c * r, n * r) - d)
     a += RIM.each / Math.max(120, r)
     if (r > RIM.farthest) continue
-    const x = c * r, z = n * r, k = dice(i * 4.1) > 0.94 ? 0.5 + 0.34 * dice(i * 5.7) : 0.1 + 0.34 * dice(i * 5.1) ** 2
+    const x = c * r, z = n * r
+    // What lies on the cliff below the clouds nobody sees.
+    if (site.land(x, z) < -9) continue
+    const k = dice(i * 4.1) > 0.94 ? 0.5 + 0.34 * dice(i * 5.7) : 0.1 + 0.34 * dice(i * 5.1) ** 2
     if (Math.abs(edge(x, z) - d) > 0.8 || site.road(x, z) < k + 0.3 || brook(x, z).d < brook(x, z).wide + 1.5) continue
     site.put(PEBBLES[i % 3]!, x, z, { size: k, y: k * 0.12, yaw: dice(i * 7.3) * 6.28, tint: TINTS[i % 4]!, tilt: [0.3 * (dice(i + 3) - 0.5), 0.3 * (dice(i + 8) - 0.5)] })
   }
