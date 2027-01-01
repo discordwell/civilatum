@@ -43,7 +43,11 @@ export function ways(site: Site): void {
       }
       const onShingles = !r.air && Math.abs(x) < 52 && Math.abs(x) > 0.75 && Math.abs(y - roofAt(x) - ROOF.lies) < 0.5 && z > ROOF.north && z < ROOF.south
       // Whoever pushes against something up there and gets nowhere is turned to where it goes down: into the gutter on one side, into the chips on the other.
-      if (onShingles && r.stuck > 40 && s.input.drive) r.yaw += clamp(wrap((x > 0 ? 0 : Math.PI) + (s.input.drive < 0 ? Math.PI : 0) - r.yaw), -0.045, 0.045)
+      // (If a pole lies there, along it: first to the one side and then to the other.)
+      if (onShingles && r.stuck > 40 && s.input.drive) {
+        const down = x > 0 ? 0 : Math.PI, to = [down, -Math.PI / 2, Math.PI / 2][Math.floor((r.stuck - 40) / 100) % 3]!
+        r.yaw += clamp(wrap(to + (s.input.drive < 0 ? Math.PI : 0) - r.yaw), -0.045, 0.045)
+      }
       const row = Math.floor(Math.abs(x) / 1.6) * 31 + Math.floor(z / 2.4)
       if (onShingles && row !== me.course && Math.abs(r.v) > 1.5) { me.course = row; say(s, 'knock', 1, r.at, 0.25 + 0.03 * Math.abs(r.v), dice(row) > 0.6 ? 'plank' : 'can') }
     },
