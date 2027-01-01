@@ -19,7 +19,7 @@ import { MATTER } from './matter'
 import { READ } from './reading'
 import { IS } from './said'
 import { COMMON } from './shade'
-import { THINS } from './strip'
+import { FLOOR, THINS } from './strip'
 import { WIND } from './wind'
 import { WOODEN, WOODSTUFF } from './alp/grove/stuffs'
 
@@ -251,10 +251,10 @@ ${MAY}
 ${COMMON}
 #if !OF
 uniform float glass; // where a pixel has one sample (steady.ts), of what fades before him or before the lens: 1 only what is whole, 2 only what is not, which is laid over the picture at the end; 0: points of it are left out;
-// 3: what stands round the free place before him, for a picture of its own (rims.ts)
+// 3: what stands round the free place before him, for a picture of its own (rims.ts); 4: his floor alone, in the free place too
 float there_=1.; // how much of it is there
 float paned(float cover){
-  if(glass<.5) return partly(cover);
+  if(glass<.5||glass>3.5) return partly(cover);
   if(glass>2.5){ there_=cover; if(cover<.02) discard; return cover; }
   if(glass<1.5?cover<.999:cover>=.999||cover<.02) discard;
   return cover;
@@ -306,9 +306,13 @@ vec3 legible(vec3 lit, vec3 c, float paint, bool chalk){
 #ifdef RIMS
 void looks();
 void main(){
-  if(glass>2.5&&(gone_>.98||thins(1./gl_FragCoord.w,0.)<.004)) discard;
+  if(glass>2.5){
+    float far=1./gl_FragCoord.w;
+    bool floor_=over_(far)<${FLOOR};
+    if(gone_>.98||(glass>3.5?!floor_:floor_||thins(far,0.)<.004)) discard;
+  }
   looks();
-  if(glass>2.5) color.a=there_;
+  if(glass>2.5&&glass<3.5) color.a=there_;
 }
 void looks(){
 #else

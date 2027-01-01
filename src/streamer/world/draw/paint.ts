@@ -21,7 +21,7 @@ import { ROWS } from './old'
 import { BEST, BEST_ALP, easing, shareOf } from './pace'
 import { below, cropped } from './pools'
 import { reads, type Writing } from './reading'
-import type { Part } from './rims'
+import { floorOf, type Layer, type Part } from './rims'
 import { rushing, type Rush } from './rush'
 import { drowned } from '../ride/water'
 import { CRISP, FOUR, SIXTEEN } from './steady'
@@ -443,6 +443,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         gl.stencilFunc(gl.EQUAL, i * STRIP, STRIPS)
         gl.depthRange(from, 1)
         standing('what stands', k, set, vp, view.at, much, true, dress, undefined, planes(i ? cropped(vp, [left, low, right, top]) : vp), { ...how, ground: 'without', nth: i + 1, zone: { ...zone, nearer: true } })
+        // And the floor he rolls on, as far as it comes.
+        const floor = floorOf(gl, view, i, width, height)
+        if (floor) {
+          gl.depthRange(floor.from, floor.to)
+          before(k, set, view, much, floor, 4)
+        }
       }
       gl.depthRange(0, 1)
       gl.stencilMask(COVERS)
@@ -599,22 +605,22 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     screen.settle()
   }
 
-  /** What was left out before him comes back round the free place (strip.ts, rims.ts). It is drawn with the program of the rest, which alone may leave points out. Gives the part of the picture in which there was any. */
-  function rims(k: Kit, set: Programs, view: View, screen: Kit['screen'], much: Much): Part | null {
+  /** What stands nearer than things begin in a part of the picture (strip.ts), with the program of the rest, which alone may leave points out. `glass`: what of it (surface.ts). */
+  function before(k: Kit, set: Programs, view: View, much: Much, { vp, see, upto, tell, starts }: Layer, glass: number): void {
     const { copy } = set, dress = dressed(k)
-    return out('moves') ? k.rims.draw(view, screen, ({ vp, see, upto, tell, starts }) => {
-      copy.use()
-      dress(copy)
-      // What stands there once asks nothing of this one, but the card will not have the picture itself lie there, as the water has left it.
-      bindTexture(gl, 9, k.map!.copies.frames())
-      copy.int('frames', 9)
-      tell(copy)
-      gl.uniform1f(copy.at('glass'), 3)
-      standing('what stands before him', k, { ...set, still: copy, families: null }, vp, view.at, much, true, dress, undefined, see, { goes, ground: 'without', zone: { ahead: view.ahead, upto, nearer: true }, starts })
-      copy.use()
-      gl.uniform1f(copy.at('glass'), 0)
-    }) : null
+    copy.use()
+    dress(copy)
+    // What stands there once asks nothing of this one, but the card will not have the picture itself lie there, as the water has left it.
+    bindTexture(gl, 9, k.map!.copies.frames())
+    copy.int('frames', 9)
+    tell(copy)
+    gl.uniform1f(copy.at('glass'), glass)
+    standing('what stands before him', k, { ...set, still: copy, families: null }, vp, view.at, much, true, dress, undefined, see, { goes, ground: 'without', zone: { ahead: view.ahead, upto, nearer: true }, starts })
+    copy.use()
+    gl.uniform1f(copy.at('glass'), 0)
   }
+  /** What was left out before him comes back round the free place (rims.ts). Gives the part of the picture in which there was any. */
+  const rims = (k: Kit, set: Programs, view: View, screen: Kit['screen'], much: Much): Part | null => (out('moves') ? k.rims.draw(view, screen, (layer) => before(k, set, view, much, layer, 3)) : null)
 
   /** The sky, behind everything there is already. */
   function heaven(k: Kit, set: Programs, begin: (p: Pass) => void, view: View) {

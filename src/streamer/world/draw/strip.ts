@@ -27,7 +27,7 @@ const ROOM = 0.15
  * would see the nearer one alone (rims.ts). */
 const COMES = { his: 0.3, sky: 0.5, lens: 0.2, part: 0.4 } as const
 /** So wide the rim is, in halves of the picture's height: seven hundredths of all of it. And how round the free place is. What is whole though it stands before him is so high over his floor, and from so high on nothing is. */
-const RIM = { wide: 0.14, round: 1, comes: COMES.his } as const, WHOLE = { to: 0.06, none: 0.4 } as const
+const RIM = { wide: 0.14, round: 1, comes: COMES.his } as const, WHOLE = { to: 0.2, none: 0.5 } as const
 /** So large the parts of him are, in metres: his head, his helmet, his ears, his chest and his soles; the tip of whatever sits on him; and how far he is all round where nobody has drawn him. And half of how broad his cheese is. */
 const HIS = { head: 0.62, helmet: 0.64, ear: 0.44, chest: 0.5, sole: 0.2, tip: 0.1, all: 1.2 } as const, BROAD = 0.45
 /** His helmet may leave him: farther than that from his head it is somebody else. */
@@ -49,7 +49,7 @@ export function seenOf(s: State, drawn: Sink, hero = 0): Seen {
   if (!f) balls.push([topOfAll(s), HIS.tip])
   const cheese = own ?? { o: along(s, 1), x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, away = f ? smooth((ALONE.to - len(sub(cheese.o, him))) / (ALONE.to - ALONE.from)) : 1
   // Head first over a rail he hangs lower than his soles are: then that is no floor which lies before his face.
-  const floor = Math.min(f ? him[1] - 0.6 : s.ride.at[1], ...(f && away === 1 ? [cheese.o[1] - 1] : []), ...balls.map(([m, r]) => m[1] - r + WHOLE.none / 2))
+  const floor = Math.min(f ? him[1] - 0.6 : s.ride.at[1], ...(f && away === 1 ? [cheese.o[1] - 1] : []), ...balls.map(([m, r]) => m[1] - r))
   if (away === 1) return { balls, cheese, floor }
   // As it rolls off the free place lets go of it.
   return { balls, cheese: { o: add(him, mul(sub(cheese.o, him), away)), x: mul(cheese.x, away), y: mul(cheese.y, away), z: mul(cheese.z, away) }, floor }
@@ -105,11 +105,15 @@ export function tells(gl: GL, p: Pass, layer: readonly Strip[], { at, right, up,
   gl.uniform3f(p.at('across'), 2 / h, w / h, layer.length)
   gl.uniform4f(p.at('over'), right[1] * high, up[1] * high, ahead[1], Math.max(layer[0]!.free!.floor - at[1], -1e6))
 }
+/** What is lower than that is no glass, but the floor: it is drawn with the scene (paint.ts), under him, the water and the dust he throws up. */
+export const FLOOR = WHOLE.to
 /** The same for a program. `far`: how far off that is along the way one looks; `his`: 1 where one sees him, and there nothing comes up before him. */
 export const THINS = `
 uniform vec4 frees[6]; // three for each (strip.ts, tells): its middle and half its size; how round, how wide its rim is, how much is there in its middle; where things begin in it, and over how much before that they come up
 uniform vec3 across;   // from a point to halves of the picture's height, how much wider than high it is, and how many of them there are
 uniform vec4 over;     // from there to how far over the eye a line of sight is after a metre; and how far over it his floor is
+/** How high a point lies over his floor. */
+float over_(float far){ return far*dot(vec3(gl_FragCoord.xy*across.x-vec2(across.y,1.),1.),over.xyz)-over.w; }
 float thins(float far, float his){
   float all=1.;
   vec2 p=gl_FragCoord.xy*across.x-vec2(across.y,1.);
@@ -119,7 +123,7 @@ float thins(float far, float his){
     float u=smoothstep(0.,1.,(length(max(q,0.))+min(max(q.x,q.y),0.)-g.x)/g.y);
     all=min(all,max(mix(u,1.,g.z),(1.-his)*smoothstep(0.,1.,(far-n.x)/max(n.y,.001)+1.)));
   }
-  return max(all,1.-smoothstep(${WHOLE.to},${WHOLE.none},far*dot(vec3(p,1.),over.xyz)-over.w));
+  return max(all,1.-smoothstep(float(${WHOLE.to}),float(${WHOLE.none}),over_(far)));
 }`
 
 /** The same for the checks: whether of a point of what is built less than half is there. */

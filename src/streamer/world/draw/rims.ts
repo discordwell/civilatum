@@ -1,7 +1,7 @@
 // What was left out before him (strip.ts) is laid over the finished picture round the free place like glass: nobody sees an edge then. It is drawn into a picture of its own first, as whatever stands there is always drawn, so that at each
 // point there is the nearest of it and that once; and then that picture goes over the other, and how far off things are goes over with it in the same measure. For the lens asks for that: where what is near had been there all at once it was
 // soft all at once too, and one saw a line (2027-01-01). What just comes up before things begin lies behind all the rest of it and goes over the picture first: a boulder of which one saw next to nothing yet had taken away the ice behind it.
-// Most of the time nothing stands before him, and then nothing of this is done.
+// His floor is no glass: it is drawn with the scene, or it would lie over the dust he throws up (a stranger, 2027-01-01). Most of the time nothing stands before him, and then nothing of this is done.
 import { NEAR, planes, type Planes, type View } from './eye'
 import { bindTexture, FULL, pass, target, whole, type GL, type Pass, type Target } from './gpu'
 import { cropped } from './pools'
@@ -28,6 +28,14 @@ void main(){
 export interface Layer { vp: Float32Array; see: Planes; upto: number; /** Tells the program that draws it where it is left out. */ tell(p: Pass): void; /** Before the first of it is drawn. */ starts(): void }
 /** A part of the picture, from 0 to 1. */
 export type Part = readonly [left: number, low: number, right: number, top: number]
+
+/** His floor, where things begin only with him: from as far off on as in the rest of the picture. Null: he has none that one looks down at. */
+export function floorOf(gl: GL, { strips, ...view }: View, i: number, w: number, h: number): Layer & { from: number; to: number } | null {
+  const s = strips![i]!, near = strips![0]!.near
+  if (!s.free || s.free.floor === -Infinity || s.near <= near) return null
+  const { vp, from, to } = begins(view, near, s.near)
+  return { vp, from, to, see: planes(cropped(vp, [s.left, s.low, s.right, s.top])), upto: s.near, tell: (p) => tells(gl, p, [s], view, w, h), starts() {} }
+}
 
 export function rims(gl: GL) {
   const own = target(gl, 'picture'), under = target(gl, 'under')
