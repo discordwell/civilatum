@@ -84,7 +84,7 @@ export function ground(gl: GL, w: World) {
   const vao = gl.createVertexArray()!, points = gl.createBuffer()!, index = gl.createBuffer()!, nodes = gl.createBuffer()!
   const list = new Float32Array(4 * 4096)
   const sea = gl.createVertexArray()!, water = gl.createBuffer()!
-  let wet = 0
+  let wet = 0, { waters } = w
   /** Where paths end; asked once everything stands. */
   let frays: Float32Array | null = null
   const edges = hem(gl, half, cell, (x, z) => heightAt(land, x, z))
@@ -152,7 +152,7 @@ export function ground(gl: GL, w: World) {
       for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) out.push(x, y, z, ...flow(x, z))
     }
     const on = (v: number) => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell)))
-    for (const { y, inside, flow, own, box: [x0, z0, x1, z1] = [-half, -half, half, half] } of w.waters) if (!own) for (let j = on(z0 - cell); j < on(z1 + cell); j++) {
+    for (const { y, inside, flow, own, box: [x0, z0, x1, z1] = [-half, -half, half, half] } of waters) if (!own) for (let j = on(z0 - cell); j < on(z1 + cell); j++) {
       for (let i = on(x0 - cell); i < on(x1 + cell); i++) {
         const [x, z] = [i * cell - half, j * cell - half]
         if (![0, 1, 2].some((a) => [0, 1, 2].some((b) => inside(x + (a * cell) / 2, z + (b * cell) / 2)))) continue
@@ -199,6 +199,12 @@ export function ground(gl: GL, w: World) {
       loading = null
     },
     finish,
+    /** The same ground goes on under an island with more on it, and a place that has come since may have brought water along: the trough in the yard had been dry (2027-01-01). */
+    *fills(more: World['waters']): Generator<void> {
+      if (more.length === waters.length) return
+      waters = more
+      wet = yield* pour()
+    },
     /** For the shaders that ask how high the land is, or what grows there. */
     bind(p: Pass, slot: number) {
       const all = { heights, bed, floors, shares, places }

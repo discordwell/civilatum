@@ -291,7 +291,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const { ground } = k.map!, below = drowned(k.map!.w, s, view.at)
     // In the black room there is no sea, and no grass: they are a mile below it.
     const sea = (): void => {
-      if (wires || !ground.wet()) return
+      if (wires || !ground.wet() || !out('land')) return
       begin(set.water)
       gl.uniform1f(set.water.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
       foams(gl, set.water, s)

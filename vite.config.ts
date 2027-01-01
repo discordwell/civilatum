@@ -119,7 +119,7 @@ const ALP: readonly (readonly [where: 'rest' | 'never', what: RegExp, whom: RegE
   ['rest', /\/alp\/hats\/index$|^\.\/evening$/, /\/world\/games\/alp\/(rules|eye)\.ts$/], ['rest', /\/isle\/pair$/, /\/world\/games\/alp\/eye\.ts$/],
   ['rest', /^\.\/alp\/(brook|crown|grove|meadow)$/, /\/world\/draw\/kit\.ts$/], ['rest', /^\.\/(peaks|sea|veil)$/, /\/world\/draw\/alp\/index\.ts$/],
   ['rest', /^\.\/bored$/, /\/world\/hero\/wheel\.ts$/], ['rest', HIM[0][0], HIM[0][1]],
-  ['never', /^\.\/(wire|waves|clouds|bay)$/, /\/world\/draw\/kit\.ts$/], ['never', /\/signs\/(cry|hand)$|\/home\/bib$/, /\/world\/land\/stage\.ts$/],
+  ['never', /^\.\/(wire|clouds|bay)$/, /\/world\/draw\/kit\.ts$/], ['never', /\/signs\/(cry|hand)$|\/home\/bib$/, /\/world\/land\/stage\.ts$/],
   ['never', /^\.\/careye$/, /\/world\/ride\/eye\.ts$/], ['never', /\/figures\/float$/, /\/world\/hero\/water\.ts$/], ...HIM.slice(1).map(([what, whom]) => ['never', what, whom] as const),
 ]
 
