@@ -9,8 +9,23 @@ export interface Told {
   /** The hour of the day, 0 to 1 (alp/hours.ts). */
   hour: number
   /** The great bell and what comes of it; null before all the others have rung. */
+  /** The jackdaw shows him the next bell (games/alp/guide.ts; what she does for it is in folk/fetch.ts). */
+  guide?: Guide | null
   help?: { /** The bell he has gone for again and again: it rings from so many metres farther off (games/alp/help.ts). */ id: string; more: number } | null
   eve: { is: 'calls' | 'rings' | 'back' | 'feast' | 'night'; tick: number; /** Since when one has been shown the lamp over there; 0: not yet. */ shown: number } | null
+}
+/** Where the nearest bell is that he has not rung, and how one gets there. */
+export interface Guide {
+  id: string
+  /** Since when she shows it. */
+  since: number
+  /** On top of its yoke: there she sits. */
+  sits: V3
+  /** The next stretch of a way he can ride, from where he was when it was looked for: a point every two metres or so; and how many metres all of it is, from there to the bell. */
+  way: readonly V3[]
+  left: number
+  /** The tick at which that was. */
+  seen: number
 }
 export const told = (s: State): Partial<Told> => (s.game ?? {}) as Partial<Told>
 

@@ -34,7 +34,7 @@ layout(location=2) in vec4 tint;
 #ifdef COPY
 layout(location=4) in uint which;
 uniform highp sampler2D frames;
-uniform vec2 goes[${GOING}]; // those that are out of his way (way.ts): the number of the copy and one more, and how much of it is gone, 0 to 1
+uniform vec2 goes[${GOING}]; // those that are out of his way (way.ts): the number of the copy and one more, and how much of it is gone, 0 to 1; below 0, how much thinner it is
 #endif
 #ifdef LIVE
 layout(location=3) in float stuff;
@@ -134,6 +134,8 @@ void main(){
   W=length(whither(o)-eye);
   O=o;
   for(int k=0;k<${GOING};k++) if(int(goes[k].x)==i+1) gone_=goes[k].y;
+  // Wire only gets thinner (Prop.thins).
+  if(gone_<0.){ p+=n*.03*gone_; gone_=0.; }
   p.y+=swell(o.xz)*1.5;
 #elif !defined(LIVE)
   D=place<-.5?vec4(0.,0.,0.,1.):spots[int(place)];

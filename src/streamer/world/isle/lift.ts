@@ -139,6 +139,8 @@ export interface LiftMe {
   looks?: number
   /** The tick at which he was there and got off. */
   got?: number
+  /** Another place was as good, and he has got off there: that is his from then on. By alp/folk/settle.ts. */
+  found?: V3
   /** It was the autopilot that brought him. */
   auto?: boolean
   /** Something over the road has taken him off: he does not mind, and runs after him. */
@@ -242,7 +244,7 @@ export const highAt = (l: Lift): number => (l.perches ? SIGN : l.waits?.high ?? 
 const SIGN = 2.84
 
 export const partyOf = (l: Lift): string => l.party ?? l.id
-export const goalOf = (w: World, l: Lift, s: State): V3 | null => l.moves?.(s).at ?? (typeof l.to === 'string' ? w.spots[l.to]?.at ?? null : l.to)
+export const goalOf = (w: World, l: Lift, s: State): V3 | null => meOf(s, l.id)?.found ?? l.moves?.(s).at ?? (typeof l.to === 'string' ? w.spots[l.to]?.at ?? null : l.to)
 const staysOf = (l: Lift, s: State): Lift['stays'] => { const now = l.moves?.(s); return now ? [now.at[0], now.at[2], now.yaw] : l.stays }
 /** Has anybody ever sat on his hats, or been brought anywhere? */
 const knows = (w: World, s: State): boolean => liftsOf(w).some(({ id }) => { const me = meOf(s, id); return !!me && (me.rode !== undefined || me.does === 'there') })

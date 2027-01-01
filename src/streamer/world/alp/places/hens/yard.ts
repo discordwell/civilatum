@@ -5,7 +5,8 @@ import { ALP } from '../../stuff'
 import type { Sown } from '../../flora/sown'
 import { between, cap, CUT, each, GREY, hewn, MOSS, moss, once, paler, place, pole, SILVER, skin } from '../hut/timber'
 import { cord, flowing, lathe } from '../yard/form'
-import { BATHS, BOWL, FENCE, GROUND, HOUSE, NORTH, TORN, TROUGH, WAY_IN, WEST } from './plan'
+import { swings, WIDE } from '../alp/made'
+import { BATHS, BOWL, FENCE, GATE, GROUND, HOUSE, NORTH, TORN, TROUGH, WAY_IN, WEST } from './plan'
 import { GOLD } from './straw'
 
 // The yard: earth that claws have turned over for thirty years, a fence of wire netting round it, and what stands about in one.
@@ -90,6 +91,7 @@ function* fence(site: Site): Generator<void, void, void> {
   }
   yield
   for (let i = 0; i < FENCE.length; i++) {
+    if (i === GATE) { gate(site, foot[i]!, foot[i + 1]!); continue }
     const next = (i + 1) % FENCE.length, [a, b] = [foot[i]!, foot[next]!], go = unit([b[0] - a[0], 0, b[2] - a[2]]), long = Math.hypot(b[0] - a[0], b[2] - a[2]), n: V3 = [go[2], 0, -go[0]], torn = i === TORN, mid = long / 2 - 0.6
     const [ta, tb] = [top[i]!, top[next]!], o: V3 = add(a, [n[0] * -0.75, 0, n[2] * -0.75])
     /** It hangs in bays from the upper wire, is trodden out at its foot, and the posts lean. */
@@ -112,14 +114,21 @@ function* fence(site: Site): Generator<void, void, void> {
       // The upper wire and the one in the middle are pulled tight; staples hold them to the posts.
       for (const v of torn ? [HIGH] : [HIGH, 6.4]) cord(s, Array.from({ length: 13 }, (_, k) => at((long * k) / 12, v)!), 0.06, mix3(IRON, RUST, 0.35), ALP.iron, 4)
       if (torn) for (let k = 0; k < 11; k++) { const q = (k / 10) * Math.PI, p = at(mid + Math.cos(q) * GAP.half * 1.12, Math.max(0.05, Math.sin(q) * GAP.high * 1.12)); if (p) { const g: V3 = add(add(mul(n, 0.7 + 0.8 * dice(k)), go, -Math.cos(q) * 0.7), [0, -Math.sin(q) * 0.4 + 0.5 * dice(k + 4), 0]); cord(s, flowing([p, add(p, g, 0.55), add(add(p, g, 0.8), [0, 0.35, 0])], 3), 0.04, RUST, ALP.iron, 3) } }
-    }, { seen: 260, plain: 62, far: (s) => netting(s, long, HIGH, i, (u, v) => (torn && Math.hypot((u - mid) / GAP.half, v / GAP.high) < 1 ? null : at(u, v)), 2.4) })
-    // One runs into it and is thrown back softly; the eye looks through.
+    }, { seen: 260, plain: 62, thins: true, far: (s) => netting(s, long, HIGH, i, (u, v) => (torn && Math.hypot((u - mid) / GAP.half, v / GAP.high) < 1 ? null : at(u, v)), 2.4) })
+    // One runs into it and is thrown back softly; the eye looks through. Before the lens it gets thinner and stays: where it had been taken out of the picture a stranger rode at it three times (2027-01-01).
     site.draw((s) => {
       const part = (u0: number, u1: number, v0: number): void => { const m = add(o, go, (u0 + u1) / 2); box(s, { o: [m[0], site.land(m[0], m[2]) + (v0 + HIGH) / 2, m[2]], x: go, y: [0, 1, 0], z: n }, [(u1 - u0) / 2, (HIGH - v0) / 2 + (v0 ? 0 : 0.6), 0.12], IRON) }
       if (torn) { part(0, mid - GAP.half, 0); part(mid + GAP.half, long, 0); part(mid - GAP.half, mid + GAP.half, GAP.high + 0.5) } else part(0, long, 0)
     }, { solid: 'only', airy: true, floor: 'metal' })
     if (i % 4 === 3) yield
   }
+}
+
+/** The same hands have hung it as the one on the round; it hangs between two posts of the fence, and he pushes it open from either side. */
+function gate(site: Site, a: V3, b: V3): void {
+  const go = unit([b[0] - a[0], 0, b[2] - a[2]]), long = Math.hypot(b[0] - a[0], b[2] - a[2]), inn: V3 = [go[2], 0, -go[0]], from = (long - WIDE) / 2, lies = (d: number, side: number): V3 => { const p = add(add(a, go, d), inn, side * (within(a[0] + go[0] * 3 + inn[0] * 3, a[2] + go[2] * 3 + inn[2] * 3) > 0 ? 1 : -1)); return [p[0], site.land(p[0], p[2]), p[2]] }
+  const hinge = lies(from, 0), catches = lies(from + WIDE, 0)
+  swings(site, { id: 'hens.door', hinge, catches, stay: lies(from - 3.8, 3.4), ground: Math.max(hinge[1], catches[1], lies(long / 2, 0)[1]), posts: false })
 }
 
 /** The trough: half a trunk, hollowed with an adze, its rim gnawed by beaks. */

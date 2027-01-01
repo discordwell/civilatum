@@ -340,6 +340,8 @@ export interface Prop {
   needles?: boolean
   /** It hangs high up in a tree: for the light from above it is not there, or each had laid a black spot on whatever is under it. Read by draw/still.ts. */
   hangs?: true
+  /** Where it would go out of his way it only gets thinner, and one still sees that it is there: wire. Read by draw/still.ts. */
+  thins?: true
 }
 export interface Put {
   /** Above the land (default 0); with `abs`, the height itself. */

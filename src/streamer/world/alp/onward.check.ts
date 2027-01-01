@@ -1,6 +1,7 @@
 // tsx src/streamer/world/alp/onward.check.ts [w|turns|bells|all] [minutes] [anywhere] [v] [of=<part of a place's name>]
 // Does he always get on? Three who know nothing ride the alp: one holds W and nothing else, one holds W and turns now and then as a beginner does, one rides at the next bell he sees. From twelve places each, or, with `anywhere`, from forty-eight points of the land that nobody has chosen.
 // It counts, while W is held and nobody else has him in hand: the seconds in which he makes no way, the longest of them, turns of more than a right angle that nobody asked for, and how often he rides back along his own track; then falls, and how often he went over the edge. For the one with the bells: how many, and the time from one to the next. `v` says where.
+// `TRACE=hens.view:215:225` says twice a second what goes on there then.
 // It rides in as many processes as the machine has room for, and takes half a minute.
 import { spawn } from 'node:child_process'
 import { availableParallelism } from 'node:os'
@@ -9,11 +10,12 @@ import { create, step } from '../ride'
 import { roadAt } from '../ride/pull'
 import { wrap } from '../ride/tuning'
 import { heightAt } from '../solid'
-import type { Input, Spot, State, V3, World } from '../types'
+import type { Input, Spot, State, V3, Wheel, World } from '../types'
 import { game, type Rules } from '../games/alp'
 import { bellsOf, GREAT, middleOf } from './bells'
 import { edge } from './height'
 
+const trace = process.env.TRACE?.split(':')
 const HANDS = ['w', 'turns', 'bells'] as const
 type Hand = (typeof HANDS)[number]
 const PLACES = ['start', 'yard.view', 'garden.view', 'hens.view', 'edge.view', 'brook.view', 'tree.view', 'wood.view', 'meadow.view', 'rocks.view', 'hut.view', 'hens.gate'] as const
@@ -50,6 +52,8 @@ function ride(w: World, hand: Hand, from: string, at: Spot, minutes: number, see
   let [turnsTill, lean, next]: number[] = [0, 0, 180]
   let want: { id: string; at: V3 } | null = null, about = '', since = 0
   const not = new Set<string>()
+  // Whoever gets nowhere tries it a little beside there: to one side, and next time to the other.
+  let [aside, asideTill, tried]: number[] = [1, 0, 0]
   let rests = { at: s.ride.at, tick: 0 }, last = s.ride.at, asked = -1e9, turnTold = -1e9, backTold = -1e9, wasOver = false
   const yaws: { yaw: number; free: boolean }[] = [], track: { at: V3; yaw: number; tick: number }[] = []
   for (let t = 0; t < minutes * 3600; t++) {
@@ -64,11 +68,17 @@ function ride(w: World, hand: Hand, from: string, at: Spot, minutes: number, see
         // A minute and a half at one bell, and he goes elsewhere; later he may see it again.
         if (want && t - since > 60 * 90) { not.add(want.id); if (not.size > 3) not.delete([...not][0]!); want = null }
       }
-      if (want) { const a = wrap(Math.atan2(s.ride.at[2] - want.at[2], want.at[0] - s.ride.at[0]) - s.ride.yaw), flat = Math.hypot(want.at[0] - s.ride.at[0], want.at[2] - s.ride.at[2]); if (Math.abs(a) > 0.22 && flat > 2) i = { drive: Math.abs(a) > 1.4 && s.ride.v > 5 ? 0 : 1, lean: a > 0 ? -0.8 : 0.8 } }
+      // A bird that lands before him and flies ahead of him he goes after.
+      const daw = s.cast.jackdaw as { does: string; at: V3 } | undefined
+      if (daw && /comes|waits|leads/.test(daw.does) && Math.hypot(daw.at[0] - s.ride.at[0], daw.at[2] - s.ride.at[2]) < 34) want = { id: about, at: daw.at }
+      if (t - tried > 150 && s.tick - rests.tick > 150) [aside, asideTill, tried] = [-aside, t + 50 + roll() * 40, t + 200]
+      if (t < asideTill + 120 && asideTill) i = { drive: 1, lean: t < asideTill ? aside : 0 }
+      else if (want) { const a = wrap(Math.atan2(s.ride.at[2] - want.at[2], want.at[0] - s.ride.at[0]) - s.ride.yaw), flat = Math.hypot(want.at[0] - s.ride.at[0], want.at[2] - s.ride.at[2]); if (Math.abs(a) > 0.22 && flat > 2) i = { drive: Math.abs(a) > 1.4 && s.ride.v > 5 ? 0 : 1, lean: a > 0 ? -0.8 : 0.8 } }
     }
     const woke = !r.first, k = game.input!(r, s, w, i)
     step(w, s, k)
     game.step(r, s, w, k)
+    if (trace && from === trace[0] && t % 30 === 0 && t / 60 >= Number(trace[1]) && t / 60 <= Number(trace[2])) { const d = s.cast.jackdaw as { does: string; at: V3; peace?: number }, g = r.guide; console.error((t / 60).toFixed(1), s.ride.at.map(Math.round).join(), 'yaw', s.ride.yaw.toFixed(1), 'v', s.ride.v.toFixed(1), JSON.stringify(i), 'to', about, want?.at.map(Math.round).join(), (s.ride as Wheel).gets?.is ?? '', s.fall ? 'fall' : '', 'she', d.does, d.at.map(Math.round).join(), 'peace', Math.max(0, Math.round(((d.peace ?? 0) - t) / 60)), g ? `${g.id} ${Math.round(g.left)}: ${g.way.slice(0, 7).map((p) => `${Math.round(p[0])},${Math.round(p[2])}`).join(' ')}` : '-') }
     if (s.fall?.tick === s.tick) out.falls++
     if (s.lost === s.tick) { out.lost++; tells('set back') }
     const isOver = s.held === 'jackdaw'

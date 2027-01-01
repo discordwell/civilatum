@@ -29,12 +29,18 @@ function leaf(s: Sink): void {
   for (let i = 0; i < 7; i++) { const x = 0.7 + i * 1.52, top = high + 0.9 * dice(i + 3); timber(s, p(x, 0.5 + 0.4 * dice(i), 0.42), p(x + 0.2 * (dice(i + 9) - 0.5), top, 0.42), [0.42, 0.2], { seed: 41 + i, wedge: 0.9, segs: 7, rings: 7, crooked: 0.2 }) }
   timber(s, p(0.6, low + 0.2, -0.36), p(l - 0.6, 9, -0.36), [0.36, 0.34], { seed: 51, wedge: 0.8, segs: 7, rings: 8 })
 }
-/** The gate itself lives; its posts and what is left and right of it stand. `at` is the middle of the path; he pushes it open whichever way he comes, and the stone on its chain pulls it to behind him. */
+/** The one on the round, `s0` metres along it. */
 export function gate(site: Site, s0: number): void {
-  const { at, yaw } = on(site, s0), out = (right: number, up = 0, along = 0): V3 => { const h = on(site, s0 + along, right); return [h.at[0], h.at[1] + up, h.at[2]] }
-  const hinge = out(-5.6), catches = out(5.6), stay = out(-9.4, 0, 3.4), ground = Math.max(at[1], hinge[1])
+  const { at } = on(site, s0), out = (right: number, up = 0, along = 0): V3 => { const h = on(site, s0 + along, right); return [h.at[0], h.at[1] + up, h.at[2]] }
+  const hinge = out(-5.6)
+  swings(site, { id: 'alp.gate', hinge, catches: out(5.6), stay: out(-9.4, 0, 3.4), ground: Math.max(at[1], hinge[1]), posts: true })
+}
+/** A gate that hangs at `hinge` and strikes against `catches`, `WIDE` metres from there, and the third post with the chain. The leaf itself lives, the posts stand: its own, or whatever stands there already. He pushes it open whichever way he comes, and the stone on its chain pulls it to behind him. */
+export const WIDE = 11.2
+export function swings(site: Site, { id, hinge, catches, stay, ground, posts }: { id: string; hinge: V3; catches: V3; stay: V3; ground: number; posts: boolean }): void {
+  const at = mix3(hinge, catches, 0.5)
   site.draw((s) => {
-    for (const [o, r, seed] of [[hinge, 1, 61], [catches, 0.92, 62]] as const) timber(s, add(o, [0, -2, 0]), add(o, [0.2, 16, 0.1]), [r, r * 0.86], { seed, wedge: 0.5, segs: 12, rings: 10, crooked: 0.15 })
+    if (posts) for (const [o, r, seed] of [[hinge, 1, 61], [catches, 0.92, 62]] as const) timber(s, add(o, [0, -2, 0]), add(o, [0.2, 16, 0.1]), [r, r * 0.86], { seed, wedge: 0.5, segs: 12, rings: 10, crooked: 0.15 })
     // The post for the chain, and stones wedged round their feet.
     timber(s, add(stay, [0, -2, 0]), add(stay, [0.4, 12.5, 0]), [0.8, 0.66], { seed: 63, wedge: 0.6, segs: 10, rings: 8 })
     for (let i = 0; i < 9; i++) { const o = [hinge, catches, stay][i % 3]!, a = i * 2.1, k = 0.45 + 0.4 * dice(i + 70); rock(s, turned([o[0] + Math.cos(a) * 1.5, site.land(o[0] + Math.cos(a) * 1.5, o[2] + Math.sin(a) * 1.5) + 0.12, o[2] + Math.sin(a) * 1.5], a), [k * 1.3, k * 0.8, k], 70 + i, { net: [10, 7] }) }
@@ -47,7 +53,7 @@ export function gate(site: Site, s0: number): void {
   /** The stone at its end rises as the gate goes open. */
   const stoneAt = (me: GateMe): V3 => [over[0] + 0.12 * me.v, over[1] - 5.4 + (taut(me.shows) - closed) * 0.8, over[2] + 0.75]
   site.actor<GateMe>({
-    id: 'alp.gate', at, wakes: 70, seen: 260, begin: () => ({ open: 0, v: 0, shut: -999, shows: 0, leans: -999 }),
+    id, at, wakes: 70, seen: 260, begin: () => ({ open: 0, v: 0, shut: -999, shows: 0, leans: -999 }),
     copies(me) {
       const stone = stoneAt(me)
       hung.set(frame(me.shows))
