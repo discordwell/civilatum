@@ -1,6 +1,8 @@
 import { add, atIn, box, cross, dice, dirIn, facing, hex, mul, sub, tube, turned, unit, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { axes } from '../draw/alp/axes'
 import { hills } from '../land/noise'
+import { flora } from './flora/grows'
+import { mown, nothing } from './flora/sown'
 import type { MapDef, Paint, Place, Prop, Site } from '../types'
 import { alp } from './map'
 import { ALP } from './stuff'
@@ -224,7 +226,7 @@ const SAMPLES: Record<string, Sample> = {
     const at_ = (u: number, v: number, off = 0): V3 => { const [x, y, z] = mid(v), k = (u - 0.5) * 2; return atIn(f, [x + k * half(v), y + 0.5 * Math.abs(k) ** 1.4 * half(v) * 0.5 + 0.07 * Math.sin(v * 24) * Math.abs(k) + off, z + 0.05 * Math.cos(v * 22) * k + off]) }
     for (const back of [0, 1]) skin(s, 24, 26, (u, v) => at_(back ? 1 - u : u, 0.02 + v * 0.97, back * -0.015), LEAF, ALP.leaf)
     tube(s, Array.from({ length: 12 }, (_, i) => ({ o: at_(0.5, i / 12, -0.03), x: f.x, z: f.y, rx: 0.16 - i * 0.011, rz: 0.13 - i * 0.009 })), { c: STALK, stuff: ALP.stalk, segs: 8 })
-    for (let i = 0; i < 12; i++) { const [u, v, r] = [0.16 + 0.68 * dice(i + 5), 0.25 + 0.6 * dice(i + 50), 0.05 + 0.12 * dice(i + 90) ** 2], o = at_(u, v, r * 0.5); lump(s, { ...f, o }, [r, r * 0.8, r], WHITE, ALP.dew, i, 0, 14) }
+    for (let i = 0; i < 12; i++) { const [u, v, r] = [0.16 + 0.68 * dice(i + 5), 0.25 + 0.6 * dice(i + 50), 0.05 + 0.12 * dice(i + 90) ** 2], o = at_(u, v, r * 0.5); lump(s, { ...f, o }, [r, r * 0.8, r], LEAF, ALP.dew, i, 0, 14) }
   } },
   skin: { x: 19.5, z: 27, far: 7, high: 3.4, draw(s, f) {
     // A pumpkin, and what is left of its stalk.
@@ -236,9 +238,7 @@ const SAMPLES: Record<string, Sample> = {
     skin(s, 20, 90, (u, v) => {
       const a = v * Math.PI * 2 * 2.8, k = 0.09 + 0.91 * v ** 2.1, b = u * Math.PI * 2, R = 0.62 * k, r = 0.44 * k
       return atIn(f, [-Math.cos(a) * (R + r * Math.cos(b)) - 0.2, 0.96 + Math.sin(a) * (R + r * Math.cos(b)), 0.5 * (1 - k) + r * Math.sin(b)])
-    }, (u, v) => (Math.abs(u - 0.02) < 0.06 || Math.abs(u - 0.25) < 0.05 ? hex(0x6e4526) : hex(0xc8a067)), ALP.shell)
-    // Nobody is at home: its mouth is dark.
-    { const a = Math.PI * 2 * 2.8; lump(s, { ...f, o: atIn(f, [-Math.cos(a) * 0.62 - 0.2, 0.96 + Math.sin(a) * 0.62 + 0.05, 0]) }, [0.41, 0.2, 0.41], hex(0x24160e), ALP.skin, 2, 0, 18) }
+    }, (u, v) => (Math.abs(u - 0.02) < 0.06 || Math.abs(u - 0.25) < 0.05 ? hex(0x6e4526) : v > 0.985 ? hex(0x2a1a10) : hex(0xc8a067)), ALP.shell)
     skin(s, 30, 20, (u, v) => { const a = u * Math.PI * 2, t = v * Math.PI, r = Math.sin(t) * (0.38 + 0.05 * Math.cos(t)); return atIn(f, [1.5 - Math.cos(t) * 0.5, 0.4 + Math.cos(a) * r, 0.5 - Math.sin(a) * r]) }, hex(0xe3c7a4), ALP.shell)
   } },
   clay: { x: 32, z: 27, far: 6, high: 3, draw(s, f) {
@@ -298,6 +298,8 @@ const rail: Prop = { id: 'alp.rail', solid: true, floor: 'wood', draw: (s) => ti
 
 const table: Place = {
   id: 'table', file: 'table', x: 0, z: 0, rx: 60, rz: 44,
+  // One wants to see what lies here.
+  flora: [mown(0, 2, 54, 40), nothing(0, 27.2, 46, 3.4), nothing(0, 35, 46, 3.4), nothing(0, -9, 46, 14)],
   *build(site: Site) {
     for (const [name, { x, z, far, draw, solid }] of Object.entries(SAMPLES)) {
       site.draw((s) => draw(s, { ...WORLD, o: [x, site.land(x, z) + (z > 22 ? 0.22 : 0), z] }), { solid: solid || undefined, floor: 'stone', seen: 400 })
@@ -319,7 +321,7 @@ const table: Place = {
 }
 const earth: Paint = { floor: 'dirt', tint: [0.62, 0.5, 0.38] }
 export const samples: MapDef = {
-  id: 'alp.samples', half: 96, sea: null, weather: alp.weather, places: [table], lays: axes,
+  id: 'alp.samples', half: 96, sea: null, weather: alp.weather, places: [table], flora, lays: axes,
   land: (x, z) => 20 + 0.5 * hills(x / 21, z / 21, 3) + Math.max(0, -z - 24) * 0.16 + Math.max(0, z - 41) * -0.12 + Math.max(0, Math.abs(x) - 52) * 0.1,
   paint(x, z) {
     const w = hills(x / 7, z / 7, 4)

@@ -37,7 +37,8 @@ const ROWS: Readonly<Record<AlpStuff, Row>> = {
   fur: ['hair', 0.8, 'hair', 0.3, 'along', 1, 0.8, [0.06, 8, 1, 0.4]],
   horn: ['fibre', 1.4, 'fibre', 0.5, 'along', 0.4, 0.3, [0.6, 34, 0.2, 0.4]],
   eye: ['patina', 1, 'grit', 1, 'round', 0, 0, [1.6, 160, 0, 0.1]],
-  snow: ['grit', 5, 'grit', 1.6, 'round', 0.3, 0.55, [0.1, 16, 0.35, 0.5]],
+  // (Snow and ice that lie still are painted in high.ts: only what moves of them takes the light from here.)
+  snow: ['grit', 5, 'grit', 1.6, 'round', 0.05, 0.14, [0.1, 16, 0.35, 0.5]],
   ice: ['rock', 0.7, 'patina', 1, 'round', 0.14, 0.2, [1.2, 140, 0.25, 0.95]],
   shell: ['fibre', 1.1, 'grit', 0.5, 'along', 0.12, 0.14, [0.55, 38, 0.16, 0.5]],
   clay: ['patina', 1.6, 'grit', 0.8, 'round', 0.3, 0.45, [0.06, 9, 0.12, 0.03]],
@@ -179,7 +180,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     float out_=max(abs(o.x),abs(o.y));
     if(out_<.95&&N0.y<.8){
       // The picture from above ends somewhere: towards its edge nothing changes any more.
-      // And under a roof it shows the roof: there nobody knows how high one is, and the whole cellar had been green with moss (2026-12-31).
+      // And under a low roof it shows the roof: there nobody knows how high one is.
       float over_=p.y-textureLod(above,o*.5+.5,1.).a;
       foot_=mix(max(over_,0.),9.,max(smoothstep(.6,.94,out_),1.-smoothstep(-1.2,-.4,over_)));
     }
@@ -376,7 +377,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     c=col;
   }else if(k==A_MOSS){
     float tip_=clamp(t.b*1.05+.5*fine,0.,1.);
-    vec3 dark=c*vec3(.34,.42,.3), light_=c*vec3(1.42,1.26,.86)+vec3(.05,.045,0.);
+    vec3 dark=c*vec3(.34,.42,.3), light_=c*vec3(1.6,1.44,.96)+vec3(.06,.055,0.);
     vec3 col=mix(dark,light_,smoothstep(.14,.82,tip_+.35*(big.g-.5)));
     // Here it is thirsty, and there it has fruit: a red breath over the green.
     col=mix(col,vec3(bright(col))*vec3(1.4,1.14,.56),.4*smoothstep(.55,.75,big.r*.6+mid.b*.4));
@@ -385,7 +386,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   }else if(k==A_SOIL){
     float stone2=step(.8,t.b);
     vec3 col=c*mix(.6,1.32,clamp(t.b*1.2,0.,1.))*(1.+.8*fine);
-    col=mix(col,mix(vec3(.44,.41,.37),vec3(.6,.56,.5),fract(t.b*37.))*(1.+.9*fine)*(.8+.35*smoothstep(.55,.95,t.a)),stone2);
+    col=mix(col,mix(vec3(.44,.41,.37),vec3(.6,.56,.5),fract(t.b*37.))*(1.+.9*fine)*(.55+.6*smoothstep(.45,.85,t.a)),stone2);
     c=col*mix(1.,.68,smoothstep(.4,.7,big.g*.5+mid.r*.5));
     open_*=mix(.5,1.,smoothstep(.2,.6,t.a));
   }else if(k==A_BRASS||k==A_IRON||k==A_TIN){
@@ -426,8 +427,8 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     // Three strands, one round the other.
     float w_=tube_?size.y:max(size.y,.4), turn_=on.y/w_, s=turn_*3.+on.x/(w_*1.15), f_=fract(s)-.5;
     float round_=sqrt(max(1.-f_*f_*3.6,0.)), yarn=fract(turn_*3.*7.-on.x/(w_*.42)*1.)-.5;
-    n=tilted(N0,(leans(t,ta)*.5+vec2(1./(w_*1.15),3./w_)*w_*.32*f_*1.6+vec2(-.12,.2)*yarn*near_)*1.,qx,qy,px,py);
-    c*=mix(.34,1.14,round_)*(.62+.8*t.b)*(1.+.7*fine+.42*yarn*near_)*(.95+.3*(mid.g-.5));
+    n=tilted(N0,(leans(t,ta)*.5+vec2(1./(w_*1.15),3./w_)*w_*.32*f_*1.6+vec2(-.3,.5)*yarn*near_)*1.,qx,qy,px,py);
+    c*=mix(.2,1.16,round_)*(.55+.95*t.b)*(1.+.9*fine+.62*yarn*near_)*(.95+.3*(mid.g-.5));
     open_*=mix(.35,1.,round_);
     beam_=mix(.4,1.,smoothstep(.2,.6,round_));
   }else if(k==A_PETAL){
@@ -470,7 +471,8 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   }else if(k==A_DEW){
     // One sees through it, upside down: the sky lies at its foot and the ground at its top.
     float down_=smoothstep(-.7,.75,N0.y+.25*dot(way,vec3(0.,1.,0.)));
-    c=mix(vec3(.72,.82,.92),c*c*.35,down_);
+    // (Its colour is that of what it lies on.)
+    c=mix(mix(vec3(.72,.82,.92),c*1.7,.6),c*c*.6,down_);
     c=mix(c,vec3(.06,.08,.05),.6*pow(1.-clamp(-dot(N0,way),0.,1.),2.)*down_);
   }
   if(k!=A_BRASS&&k!=A_IRON&&k!=A_TIN) gleam=vec3(1.);
