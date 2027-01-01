@@ -302,10 +302,10 @@ export interface Target {
 
 /**
  * What a picture is kept in. `picture`: light, packed (shade.ts `packed`), with its depth, both to be read afterwards; with `samples` its edges are smooth.
- * `colour`: finished colours. `light`: light as it is, without an end above. `soft`: the same with a fourth number, and `high` with a depth and all its smaller copies.
+ * `colour`: finished colours; `packed`: light, packed, without a depth. `ways`: two numbers for each point, of any size. `light`: light as it is, without an end above. `soft`: the same with a fourth number, and `high` with a depth and all its smaller copies.
  * A shadow is a depth one compares with.
  */
-type Kept = 'picture' | 'colour' | 'light' | 'soft' | 'high' | 'shadow' | 'depth'
+type Kept = 'picture' | 'packed' | 'ways' | 'colour' | 'light' | 'soft' | 'high' | 'shadow' | 'depth'
 const DEEP: readonly Kept[] = ['picture', 'high', 'shadow', 'depth']
 /** Whether the card can draw into numbers beyond 1. Without it there is no glow and no soft shade, and all else is the same. */
 export const floats = (gl: GL): boolean => !!gl.getExtension('EXT_color_buffer_float')
@@ -317,6 +317,7 @@ export function target(gl: GL, what: Kept): Target {
   const depth = DEEP.includes(what) ? gl.createTexture() : null
   const [inner, outer, type] = ({
     picture: [gl.RGB10_A2, gl.RGBA, gl.UNSIGNED_INT_2_10_10_10_REV], colour: [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE],
+    packed: [gl.RGB10_A2, gl.RGBA, gl.UNSIGNED_INT_2_10_10_10_REV], ways: [gl.RG16F, gl.RG, gl.HALF_FLOAT],
     light: [gl.R11F_G11F_B10F, gl.RGB, gl.HALF_FLOAT], soft: [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT], high: [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT],
   } as Record<Kept, [number, number, number]>)[what] ?? [0, 0, 0]
   // He is marked in the picture's depth (paint.ts), so there it has room for a mark.
