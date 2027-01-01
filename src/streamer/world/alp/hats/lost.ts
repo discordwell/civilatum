@@ -60,7 +60,7 @@ const SHAFT = through([-0.02, 0.24, 0.6], [-0.1, 0.44, 0.665], [-0.24, 0.72, 0.7
 const VANE: V3 = [0.86, 0.5, 0.06]
 const along = (p: V3): number => clamp((0.24 * 0 + (p[1] - 0.24) * 0.74 + (-0.02 - p[0]) * 0.67) / 1.19)
 const vane = (side: 1 | -1) => ({
-  stuff: 'plume', paint: side > 0 ? ['blue', 'black', 'white'] as const : ['slate', 'black'] as const, worn: 0, bone: 'feather',
+  stuff: 'hatfeather', paint: side > 0 ? ['blue', 'black', 'white'] as const : ['slate', 'black'] as const, worn: 0, bone: 'feather',
   // Bars, blue and black, close as on a ruler, and each ends in white: only the jay has that, and only on the side that shows.
   patch: (p: V3) => (side > 0 ? 0.5 + 2.6 * Math.sin(along(p) * 74) : 0.9 - 0.9 * along(p)), band: (p: V3) => (side > 0 ? 1.1 - 1.3 * smooth(Math.sin(along(p) * 74 + 1.2) * 2 - 1.2) : 9),
   line: { path: (t: number): V3 => { const q = SHAFT(0.1 + 0.9 * t), w = side * 0.5 * (side > 0 ? 0.2 : 0.17) * plumed(t); return [q[0] + VANE[0] * w, q[1] + VANE[1] * w, q[2] + VANE[2] * w - 0.02 * side * plumed(t)] }, r: 0.005, steps: 30, sides: 4, flat: (t: number): V3 => { const w = 0.5 * (side > 0 ? 0.2 : 0.17) * plumed(t); return [VANE[0] * w, VANE[1] * w, VANE[2] * w - 0.02 * side] } },
@@ -78,9 +78,9 @@ export const felt = fits(hat('felt', 0.8, 0.55, 0.85, {
     ...each([0, 1, 2], (i) => ({ stuff: 'yarn', paint: i === 1 ? 'dark' : 'ochre', wound: true, gauge: 0.02, cell: 0.7, lumps: [{ at: [0.03 + 0.045 * (i - 1), 0.19 + 0.02 * (i % 2), 0.6 + 0.012 * i], r: [0.05, 0.062, 0.045] }] } as const)),
     ...each([0, 1] as const, (i) => ({ stuff: 'yarn', paint: i ? 'dark' : 'ochre', line: { path: through([0.05 + 0.03 * i, 0.17, 0.62], [0.12 + 0.05 * i, 0.12, 0.69], [0.2 + 0.07 * i, 0.12, 0.78], [0.25 + 0.1 * i, 0.125, 0.88 + 0.02 * i]), r: (t: number) => 0.02 + 0.014 * smooth((t - 0.75) / 0.15), steps: 10, sides: 6 } } as const)),
     vane(1), vane(-1),
-    { stuff: 'plume', paint: ['white', 'slate'], worn: 1, bone: 'feather', patch: (p) => 1.3 - 1.1 * along(p), line: { path: SHAFT, r: (t) => 0.015 - 0.012 * t, steps: 16, sides: 6 } },
+    { stuff: 'hatfeather', paint: ['white', 'slate'], worn: 1, bone: 'feather', patch: (p) => 1.3 - 1.1 * along(p), line: { path: SHAFT, r: (t) => 0.015 - 0.012 * t, steps: 16, sides: 6 } },
     // Its foot is down, as every feather's.
-    ...each(Array.from({ length: 12 }, (_, i) => i), (i) => { const q = SHAFT(0.05 + 0.012 * i), k = i % 2 ? 1 : -1, l = 0.11 + 0.05 * dice(i); return { stuff: 'down', paint: 'white', near: 1, bone: 'feather', line: { path: through(q, [q[0] + k * VANE[0] * l * 0.5, q[1] + 0.05, q[2] + 0.04 * (dice(i + 5) - 0.3)], [q[0] + k * VANE[0] * l, q[1] + 0.02 + 0.07 * dice(i + 9), q[2] + 0.08 * (dice(i + 2) - 0.3)]), r: (t: number) => 0.009 * (1 - 0.8 * t), steps: 4, sides: 4 } } as const }),
+    ...each(Array.from({ length: 12 }, (_, i) => i), (i) => { const q = SHAFT(0.05 + 0.012 * i), k = i % 2 ? 1 : -1, l = 0.11 + 0.05 * dice(i); return { stuff: 'fluff', paint: 'white', near: 1, bone: 'feather', line: { path: through(q, [q[0] + k * VANE[0] * l * 0.5, q[1] + 0.05, q[2] + 0.04 * (dice(i + 5) - 0.3)], [q[0] + k * VANE[0] * l, q[1] + 0.02 + 0.07 * dice(i + 9), q[2] + 0.08 * (dice(i + 2) - 0.3)]), r: (t: number) => 0.009 * (1 - 0.8 * t), steps: 4, sides: 4 } } as const }),
     // Darned: five threads one way and four the other.
     ...each([0, 1, 2, 3, 4, 5, 6, 7, 8], (i) => { const u = i < 5, k = (u ? i - 2 : i - 6.5) * 0.026, o = (s: number): V3 => { const a = 1.02 + (u ? k : s) / 0.6, y = 0.42 + (u ? s : k); return thumbed([0.572 * Math.cos(a), y, 0.572 * Math.sin(a)]) }; return { stuff: 'yarn', paint: 'red', near: 1, line: { path: through(o(-0.075 + 0.012 * dice(i)), o(-0.02), o(0.03), o(0.075 - 0.014 * dice(i + 3))), r: 0.0095, steps: 7, sides: 5 } } as const }),
   ],

@@ -212,7 +212,7 @@ export const FINERY = `
       c=mix(paste,bark_,k); relief=mix(-.004*vein,.003*cloth_*s,k); rough_=mix(.09,.3,k); wavy=mix(.1,.22,k);
       passes=.14*(1.-k); passed=c*vec3(1.1,.8,.4);
     }else{
-      // Down of a dandelion, silk of a seed: next to nothing, and it takes all the light there is.
+      // Fluff of a dandelion, silk of a seed: next to nothing, and it takes all the light there is.
       soft=1.; shine=.3; tight=12.; napped=.7; passes=1.; passed=c*vec3(1.25,1.15,.95);
       c*=.9+.2*nap.r; open=max(open,.7);
     }
