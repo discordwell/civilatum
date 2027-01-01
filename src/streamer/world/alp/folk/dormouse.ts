@@ -18,7 +18,7 @@ type Part = Skin<Bone, 'gold' | 'cream' | 'nut' | 'sable' | 'rose' | 'nose' | 'r
 /** Over his chest and over his loins he bends, for he lies over a helmet like a cloth: where each of them begins to, along him. */
 const CHEST = 0.3, LOIN = -0.5
 /** How much of him lies round it, and how far he sinks into himself there: his belly is soft. */
-const LIES = { hind: -1.15, fore: 0.75, lifts: 0.05, deep: 0.16 } as const
+const LIES = { hind: -1.15, fore: 0.75, lifts: 0.05, deep: 0.12 } as const
 const back: Part = {
   hold: ([x]) => x < -0.2 ? ['body', 'loin', smooth((-x - 0.2) / 0.55)] : ['body', 'chest', smooth((x + 0.05) / 0.5)],
   hair: { many: 5400, long: ([, y]) => 0.2 * smooth(y * 4), wide: 0.03, stands: 0.36, wild: 0.34, way: () => [-1, -0.32, 0] },

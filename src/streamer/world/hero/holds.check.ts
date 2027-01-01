@@ -1,6 +1,6 @@
 // node node_modules/tsx/dist/cli.mjs src/streamer/world/hero/holds.check.ts [turn|rides] [seconds, or m/s] [spot]      LIST=1 says every tick
 // Does he hold on? One foot or one hand of his is on the rind in every picture, also where the gap comes round to him, or he and his cheese have parted (two art directors, 2027-01-01: "both feet in the air, arms stretched out, no shadow under him").
-// Asked is what the painter gets: the bones of his soles and paws against the cheese they are drawn with. `turn`: one turn of the wheel at each of some speeds; `rides`: from eight spots of the alp, by hand.
+// Asked is what the painter gets: the bones of his soles and paws against the cheese they are drawn with. `turn`: one turn of the wheel at each of some speeds; `rides`: from eight spots of the alp, by hand, with a jump every four seconds.
 import { add, len, Sink } from '../../deadwatch/ending/mesh'
 import { game } from '../games/alp'
 import { buildNow } from '../land/build'
@@ -68,7 +68,7 @@ if (process.argv[1]?.endsWith('holds.check.ts')) {
     let [n, off, worst, rim, row, longest] = [0, 0, 0, -9, 0, 0]
     const when: Record<string, number> = {}
     for (let t = 0; t < Number(seconds) * 60; t++) {
-      go(s, { drive: 1, lean: Math.abs(s.tick % 97) < 30 ? Math.sin(s.tick / 50) : 0 })
+      go(s, { drive: 1, jump: s.tick % 230 > 205, lean: Math.abs(s.tick % 97) < 30 ? Math.sin(s.tick / 50) : 0 })
       const r = s.ride as Wheel, h = holdOf(sink, s, w)
       if (!h || s.fall || r.air || r.ring || r.wet || s.held || s.hang) { row = 0; continue }
       const near = Math.min(...h.soles, ...h.paws)
