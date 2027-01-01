@@ -5,7 +5,7 @@
 import { NEAR, planes, type Planes, type View } from './eye'
 import { bindTexture, FULL, pass, target, whole, type GL, type Pass, type Target } from './gpu'
 import { cropped } from './pools'
-import { begins, THINS, told } from './strip'
+import { begins, tells, THINS } from './strip'
 
 const LAID = `
 uniform sampler2D laid;
@@ -45,11 +45,7 @@ export function rims(gl: GL) {
         return [[over, strips[i - 1]!.near, comes], [over, comes, s.near]] as const
       }).reverse()) {
         const box = [Math.min(...over.map((s) => s.left)), Math.min(...over.map((s) => s.low)), Math.max(...over.map((s) => s.right)), Math.max(...over.map((s) => s.top))] as const
-        const [x0, y0, x1, y1] = box.map((v, k) => Math[k < 2 ? 'floor' : 'ceil'](((v + 1) / 2) * (k % 2 ? h : w))) as [number, number, number, number], layer = begins(view, from, upto), says = told(over)
-        const tell = (p: Pass): void => {
-          gl.uniform4fv(p.at('frees'), says)
-          gl.uniform3f(p.at('across'), 2 / h, w / h, over.length)
-        }
+        const [x0, y0, x1, y1] = box.map((v, k) => Math[k < 2 ? 'floor' : 'ceil'](((v + 1) / 2) * (k % 2 ? h : w))) as [number, number, number, number], layer = begins(view, from, upto), tell = (p: Pass): void => tells(gl, p, over, view, w, h)
         let any = false
         gl.enable(gl.DEPTH_TEST)
         gl.disable(gl.BLEND)

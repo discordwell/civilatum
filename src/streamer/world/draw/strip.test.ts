@@ -63,10 +63,10 @@ test('the floor he rolls on is whole up to the lens', () => {
     const { free, near } = parts.at(-1)!
     for (let back = 0; back < 12; back += 0.25) for (const side of [-1, 0, 1]) {
       const d = unit([e.at[0] - s.ride.at[0], 0, e.at[2] - s.ride.at[2]]), p: V3 = [s.ride.at[0] + d[0] * back - d[2] * side, s.ride.at[1], s.ride.at[2] + d[2] * back + d[0] * side], [x, y, far] = at(e, p)
-      if (far < near && far > NEAR && y > -1) least = Math.min(least, thins(free!, x, y))
+      if (far < near && far > NEAR && y > -1) least = Math.min(least, thins(free!, x, y, p[1]))
     }
   }
-  expect(least).toBeGreaterThan(0.8)
+  expect(least).toBe(1)
 })
 
 test('what begins farther off, or ends before him, is as far away as in the whole picture', () => {
