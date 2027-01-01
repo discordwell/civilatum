@@ -19,20 +19,22 @@ export interface Cloud {
   at: V3; high: number; size: number; wide: number
   /** How much of it there is; how much of the air lies before it; so much of it is gone from its foot up. */
   much: number; air: number; gone: number
+  /** How brightly it glows from within, 0 to 1: lightning that nobody hears. */
+  glows: number
   /** Of its own: 0 to 1; seconds it lives; its kind. */
   seed: number; lives: number; kind: Kind
 }
 type Kind = 'puff' | 'heap' | 'tower' | 'bank' | 'rag'
 /** How high a kind grows, how many heads it has, how torn it is by nature, how stout its heads are, and how far from one another they stand. */
 const KINDS: Readonly<Record<Kind, { tall: number; heads: number; torn: number; stout: number; apart: number }>> = {
-  puff: { tall: 0.42, heads: 1, torn: 0.1, stout: 1, apart: 1 }, heap: { tall: 0.84, heads: 4, torn: 0.03, stout: 1, apart: 1 }, tower: { tall: 1.24, heads: 4, torn: 0, stout: 1.38, apart: 0.72 },
+  puff: { tall: 0.42, heads: 1, torn: 0.1, stout: 1, apart: 1 }, heap: { tall: 0.8, heads: 4, torn: 0.03, stout: 1.2, apart: 0.74 }, tower: { tall: 1.24, heads: 4, torn: 0, stout: 1.38, apart: 0.72 },
   bank: { tall: 0.5, heads: 4, torn: 0.06, stout: 1, apart: 1.2 }, rag: { tall: 0.3, heads: 2, torn: 0.62, stout: 0.9, apart: 1.5 },
 }
 /** Where clouds are born: over which point of the horizon (degrees from the east over the south), how high their foot, half their breadth (degrees), which, from which hour to which, for how many seconds, how far off as a part of the air, and broader than high by so much. */
 interface Site { round: number; foot: number; size: number; kind: Kind; from: number; to: number; lives: number; air: number; wide?: number }
 const SITES: readonly Site[] = [
   // At sunrise one bank, far off, beside the sun.
-  { round: 20, foot: 2.4, size: 5.5, kind: 'bank', from: -1, to: 0.16, lives: 420, air: 0.3, wide: 3 },
+  { round: 52, foot: 1.7, size: 6, kind: 'bank', from: -1, to: 0.16, lives: 420, air: 0.2, wide: 1.7 },
   // Round the peak everybody would draw: a great one behind its shoulder, small ones to both sides.
   { round: 95, foot: 7.6, size: 11, kind: 'heap', from: 0.17, to: 0.76, lives: 320, air: 0.1 },
   { round: 66, foot: 9, size: 5.4, kind: 'puff', from: 0.12, to: 0.62, lives: 210, air: 0.13 },
@@ -51,6 +53,12 @@ const SITES: readonly Site[] = [
 ]
 const RAD = Math.PI / 180
 
+/** In the far tower it lightens now and then: two or three flickers within a second, and then for a quarter of a minute nothing. */
+function flash(seconds: number): number {
+  const EACH = 14, k = Math.floor(seconds / EACH), since = seconds - k * EACH - mix(1, EACH - 3, dice(k * 3.7 + 1))
+  return [0, mix(0.12, 0.3, dice(k * 3.7 + 2)), mix(0.45, 0.8, dice(k * 3.7 + 3))].reduce((sum, t, i) => Math.max(sum, since < t ? 0 : Math.exp(-(since - t) * 9) * (i ? 0.7 : 1)), 0)
+}
+
 export function cloudsAt(at: number, seconds: number): Cloud[] {
   const out: Cloud[] = [], { sun, disc = sun } = lightAt(at).light as { sun: V3; disc?: V3 }
   SITES.forEach((s, i) => {
@@ -66,7 +74,7 @@ export function cloudsAt(at: number, seconds: number): Cloud[] {
     // By day the place before the sun belongs to the one that goes by there: two of them, one over the other, had looked like a pagoda.
     const to = towards(round, high), apart = Math.acos(Math.min(1, to[0] * disc[0] + to[1] * disc[1] + to[2] * disc[2])) / RAD, alone = at > 0.1 && at < 0.68 ? rise(s.size + 5, s.size + 11, apart) : 1
     if (!alone) return
-    out.push({ id: `${i}.${n}`, step, over: age / STEP - step, at: to, high: high * RAD, size: Math.tan(size * RAD), wide: (s.wide ?? 1) * mix(0.9, 1.25, roll(4)), much: rise(0, 0.05, u) * (1 - rise(0.94, 1, u)) * alone, air: s.air, gone: 1 - clamp((s.to - at) / 0.07), seed: roll(5), lives: s.lives, kind: s.kind })
+    out.push({ id: `${i}.${n}`, step, over: age / STEP - step, at: to, high: high * RAD, size: Math.tan(size * RAD), wide: (s.wide ?? 1) * mix(0.9, 1.25, roll(4)), much: rise(0, 0.05, u) * (1 - rise(0.86, 1, u)) * alone, air: s.air, gone: 1 - clamp((s.to - at) / 0.07), glows: s.kind === 'tower' ? flash(seconds) * clamp((at - 0.72) / 0.1) : 0, seed: roll(5), lives: s.lives, kind: s.kind })
   })
   const before = beforeTheSun(at, seconds)
   if (before) out.unshift(before)
@@ -86,7 +94,7 @@ export function beforeTheSun(at: number, seconds: number): Cloud | null {
   const age = clamp((v + 60) / 130) * 130, step = Math.floor(age / STEP)
   // From the right to the left, as the wind goes there, and a little upwards.
   const a = round - (x * half) / Math.max(Math.cos(high), 0.3), h = high - MIDST * half + x * half * 0.16
-  return { id: `sun.${p.nth}`, step, over: age / STEP - step, at: [Math.cos(h) * Math.cos(a), Math.sin(h), Math.cos(h) * Math.sin(a)], high: h, size: half, wide: 1, much: p.there * (1 - rise(5, 8, Math.abs(x))), air: 0.05, gone: 0, seed: p.seed / 6.28, lives: 170, kind: 'heap' }
+  return { id: `sun.${p.nth}`, step, over: age / STEP - step, at: [Math.cos(h) * Math.cos(a), Math.sin(h), Math.cos(h) * Math.sin(a)], high: h, size: half, wide: 1, much: p.there * (1 - rise(5, 8, Math.abs(x))), air: 0.05, gone: 0, glows: 0, seed: p.seed / 6.28, lives: 170, kind: 'heap' }
 }
 
 /** What a cloud is made of when it is so many steps old: balls that run into one another, x to the right, y up, each with its size. It begins as some low ones, heads come up out of them one after the other, and in the end nothing holds it together. */
@@ -96,7 +104,7 @@ export function bodyOf(c: Cloud, step: number, out: Float32Array): { torn: numbe
   let n = 0
   const ball = (x: number, y: number, z: number, r: number): void => { if (r > 0.02 && n < BALLS) out.set([x, y, z, r], n++ * 4) }
   // Where it is highest: never in its middle.
-  const peak = mix(-0.5, 0.5, roll(1)) * (stout > 1 ? 0.45 : 1), FEET = 8, twins = roll(2) > 0.45
+  const peak = mix(-0.5, 0.5, roll(1)) * (stout > 1.3 ? 0.45 : 1), FEET = 8, twins = roll(2) > 0.45
   for (let i = 0; i < FEET; i++) {
     const x = mix(-0.82, 0.82, (i + mix(-0.28, 0.28, roll(10 + i))) / (FEET - 1)), near = Math.exp(-(((x - peak) / 0.55) ** 2)), r = (0.13 + 0.17 * near) * mix(0.72, 1.2, roll(30 + i)) * mix(0.55, 1, grown) * (1 - 0.1 * old)
     ball(x * mix(0.72, 1, grown), r * 0.42, mix(-0.3, 0.3, roll(50 + i)), r)

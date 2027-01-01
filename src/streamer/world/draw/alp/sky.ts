@@ -126,5 +126,6 @@ void main(){
     vec4 m=(textureLod(clouded_,uv+e*vec2(-1.,-.35),0.)+textureLod(clouded_,uv+e*vec2(.35,-1.),0.)+textureLod(clouded_,uv+e*vec2(1.,.35),0.)+textureLod(clouded_,uv+e*vec2(-.35,1.),0.))*.25;
     c=c*m.a+m.rgb;
   }else if(d.y<.004) c=mix(c,mix(alpHollow.rgb,alpCrest.rgb*.4,.4+.3*blots(d.xz/max(-d.y,.02)*.02,2.).r),1.-smoothstep(-.01,.004,d.y));
-  color=vec4(packed(c),1.);
+  // Ten bits a colour are few for so much blue: a grain of half a step, and nobody finds where one ends and the next begins.
+  color=vec4(packed(c)+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+again.x)-.5)/1023.,1.);
 }`

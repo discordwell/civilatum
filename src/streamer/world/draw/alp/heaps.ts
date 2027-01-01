@@ -87,9 +87,9 @@ void main(){
     float near_=max(into_(p+sun*.035,none),0.)*.5+max(into_(p+sun*.09,none),0.)*.7;
     float way=(thick+near_*2.1)*how.w;
     float gone=1.-exp(-smoothstep(-.01,.035,m)*how.w*27.*by);
-    one+=T*gone*exp(-way*9.); many+=T*gone*exp(-way*2.);
+    one+=T*gone*exp(-way*9.); many+=T*gone*exp(-way*2.9);
     // Open to the sky above, and the less the deeper in a fold: a lump is lighter than the seam beside it.
-    open_+=T*gone*clamp(.1+1.05*smoothstep(-.05,.75,p.y)+1.5*(.07-m),.0,1.);
+    open_+=T*gone*clamp(.06+.84*smoothstep(-.05,.85,p.y)+1.7*(.06-m),.0,1.);
     T*=1.-gone;
     t+=by;
   }
@@ -100,7 +100,7 @@ void main(){
 /** What the sky says to it: \`heaped(c, d)\` is the clouds in the direction \`d\` over whatever is there. It wants LIGHT and ALP before it. */
 export const HEAPED = `
 uniform sampler2D heaps_;
-uniform vec4 HEAP[${MOST_CLOUDS * 3}]; // for each, the farthest first: towards its foot, how large; its two tiles and how far it has gone over, how much air lies before it; how wide for its height, how much of it there is, how it is lit
+uniform vec4 HEAP[${MOST_CLOUDS * 3}]; // for each, the farthest first: towards its foot, how large; its two tiles and how far it has gone over, how much air lies before it; how wide for its height, how much of it there is, how much is gone from its foot up, how it glows from within
 float ball_(float c, float g){ return (1.-g*g)/pow(max(1.+g*g-2.*g*c,1e-3),1.5); }
 vec4 tile_(float n, vec2 q){ vec2 at=vec2(mod(n,${COLS}.),floor(n/${COLS}.)); return textureLod(heaps_,(at+q)/vec2(${COLS}.,${ROWS}.),0.); }
 vec3 heaped(vec3 c, vec3 d){
@@ -124,8 +124,10 @@ vec3 heaped(vec3 c, vec3 d){
     // Its belly is blue: what the heaven gives it, and from below a little of the white it floats over.
     vec3 lit=alpHeap.rgb*(once*m.r*.5+often*m.g*.22)+(alpHollow.rgb*.55+sky_*.45)*m.b+(alpHollow.rgb*vec3(.34,.4,.5)+alpCrest.rgb*.018)*(m.a-m.b*.6);
     lit=mix(lit,sky_*m.a,b.w);
+    // Lightning in it: the light comes from deep inside, out of one of its heads.
+    if(e.w>0.){ vec2 o=(q-vec2(.56,.5))*vec2(2.1,1.7); lit+=vec3(.42,.46,.72)*e.w*(m.g*.55+m.b*.8+.1*m.a)*exp(-dot(o,o)*2.6); }
     // In the evening they go out from the foot up.
-    float there=e.y*(e.z>0.?smoothstep(e.z*1.5-.5,e.z*1.5,q.y+.14*sin(q.x*17.+e.w*40.)*sin(q.y*23.)+.1*m.a):1.);
+    float there=e.y*(e.z>0.?smoothstep(e.z*1.5-.5,e.z*1.5,q.y+.14*sin(q.x*17.+b.x*3.)*sin(q.y*23.)+.1*m.a):1.);
     c=c*(1.-m.a*there)+lit*there;
   }
   return c;
@@ -268,7 +270,7 @@ export function heaps(gl: GL) {
         if (a === undefined && b === undefined) continue
         const much = Math.min(1, (there.get(c.id) ?? 0) + (steps === Infinity ? 1 : 1 / 90))
         there.set(c.id, much)
-        told.set([...c.at, c.size, (a ?? b!).tile, (b ?? a!).tile, c.over, c.air, c.wide, c.much * much, c.gone, c.seed], i++ * 12)
+        told.set([...c.at, c.size, (a ?? b!).tile, (b ?? a!).tile, c.over, c.air, c.wide, c.much * much, c.gone, c.glows], i++ * 12)
       }
     },
     /** Where each of them stands, for the sky; the sheet itself lies where index.ts puts it. */

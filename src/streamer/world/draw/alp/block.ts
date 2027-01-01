@@ -52,9 +52,12 @@ float alpWisp(float e, float along){ return alpTongue(along)*exp(-(e+6.)*(e+6.)/
 /** How much of the sun is left at a point while a cloud goes by: 1, all of it. Before its edge runs a thin veil, and the edge bulges as the cloud does (alp/passes.ts). */
 float sunny_(vec3 p){
   if(alpCool.x<=0.) return 1.;
-  float c=p.x*alpFront.z-p.z*alpFront.x, q=dot(p,alpFront.xyz)+alpFront.w+15.*sin(c*.019+alpCool.z)+8.*sin(c*.047+alpCool.z*2.3);
+  float q=dot(p,alpFront.xyz)+alpFront.w;
+  // Most of the time it is far away, and nobody pays for more than this.
+  if(min(q,alpCool.y-q)<-${EDGE.veil + 24}.) return 1.;
+  float c=p.x*alpFront.z-p.z*alpFront.x;
+  q+=15.*sin(c*.019+alpCool.z)+8.*sin(c*.047+alpCool.z*2.3);
   float r=alpCool.y-q;
-  if(min(q,r)<-${EDGE.veil + 24}.) return 1.;
   return 1.-alpCool.x*mix(smoothstep(-${EDGE.soft}.,${EDGE.soft}.,q)*smoothstep(-${EDGE.soft}.,${EDGE.soft}.,r),smoothstep(-${EDGE.veil}.,${EDGE.soft}.,q)*smoothstep(-${EDGE.veil}.,${EDGE.soft}.,r),${EDGE.thin});
 }
 /** The sky of the alp without anything in it. */
