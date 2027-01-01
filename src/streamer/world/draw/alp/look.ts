@@ -61,7 +61,8 @@ const ROWS: Readonly<Record<AlpStuff, Row>> = {
 }
 // (`grown` has a number far off the others and is in no table: it is painted before anybody asks for one.)
 const HERE = Object.values(ALP).filter((n) => n !== ALP.grown), FIRST = Math.min(...HERE), NAMES = Object.keys(ALP) as AlpStuff[], COUNT = Math.max(...HERE) - FIRST + 1
-const rows = [...Array(COUNT).keys()].map((i) => ROWS[NAMES.find((n) => ALP[n] === i + FIRST)!])
+// (A number nobody has: as rock, and not the end of everything.)
+const rows = [...Array(COUNT).keys()].map((i) => ROWS[NAMES.find((n) => ALP[n] === i + FIRST) ?? 'rock'])
 const vec4s = (name: string, of: (row: Row) => readonly number[]): string =>
   `const vec4 ${name}[${COUNT}]=vec4[${COUNT}](${rows.map((r) => `vec4(${of(r).map((v) => v.toFixed(3)).join()})`).join()});`
 const LIES: readonly Lies[] = ['along', 'down', 'round']
