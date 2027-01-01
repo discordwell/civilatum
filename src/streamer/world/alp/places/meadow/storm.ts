@@ -129,9 +129,9 @@ const actor = (site: Site): Actor<StormMe> => ({
     if (me.fly && s.held !== FLIES) me.fly = null
     if (me.fly) return flies(me, s, w)
     runs(me, s, w)
-    const r = s.ride, [x, , z] = r.at
+    const r = s.ride, [x, y, z] = r.at
     me.held = s.input.jump ? me.held + 1 : 0
-    if (me.held >= HOLDS && s.tick - me.since < LASTS && r.kind === 'wheel' && !s.fall && !s.rail && !s.held && inside(x, z, 4)) takes(me, s, w)
+    if (me.held >= HOLDS && s.tick - me.since < LASTS && r.kind === 'wheel' && !s.fall && !s.rail && !s.held && inside(x, z, 4) && y - site.land(x, z) < 4) takes(me, s, w)
   },
   copies(me) {
     const n = me.now - me.since < (STAY + 4) * 60 || me.fly ? hangs(me) : 0
