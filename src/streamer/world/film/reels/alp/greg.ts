@@ -18,7 +18,7 @@ export const greg: Directed = {
     // So small is the one, and so large the other.
     { run: 'back', from: FROM, to: CUT, eye: (t, _k, shape): Eye => {
       const u = ease(t, 0, CUT - FROM)
-      return upright(shape) ? eye(on(mix(37, 35.6, u), 12, -17), on(1, 15, -0.5), 0.62) : eye(on(mix(30.6, 29, u), 15.5, mix(-26.6, -25.4, u)), on(1.6, 15.2, -1), 0.6)
+      return upright(shape) ? eye(on(mix(38.6, 37.2, u), 15, -23), on(4, 14.4, -1), 0.72) : eye(on(mix(30.6, 29, u), 15.5, mix(-26.6, -25.4, u)), on(1.6, 15.2, -1), 0.6)
     } },
     // Behind him, for from there one sees what he sees; and slowly nearer.
     { run: 'back', from: CUT, to: LAST, eye: (t, _k, shape): Eye => {
