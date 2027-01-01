@@ -15,7 +15,7 @@ import { standing } from './jackdaw'
 
 /** What she is at, and where she would be if nobody looked. */
 export type Wish =
-  /** Before him, so far round to his left from where he looks, in radians. */
+  /** Before him, where the way goes on: so far round to his left from where he looks, in radians. */
   | { is: 'flies'; round: number; /** He is up on something narrow: there she is as nearly as she can where it goes. */ exactly: boolean; way: readonly V3[] }
   /** Beside him, where he stands: at one of these points. */
   | { is: 'sits'; on: readonly V3[] }
@@ -45,12 +45,12 @@ const STANDS: readonly V3[] = [[-3.95, -1.6, 0], [2.05, 0.6, 0], [1.2, 1.4, 0], 
 const WIDE = { lies: 0.215, stands: 0.34 } as const, BEYOND = [6.5, 13.5, 30] as const
 /** In halves of the picture: as near to its edge as that she may come. In metres at him: as near to his outline, a quarter of a wheel and his whiskers. */
 const EDGE = 0.045, CLEAR = 0.72
-/** So many places she looks at on each side of him, these heights, and where she is best: as high as his helmet, or a little higher. */
-const ACROSS = 7, TRIES = 14, UP = [0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.82] as const, BEST = 0.44
-/** What it costs to be so far round from the way, in radians; so far from her best height; and to go over to his other side. */
-const DEAR = { round: 0.3, exactly: 0.15, high: 0.34, moves: 0.9, over: 1.1 } as const
-/** No farther round from the way than that, or she shows him a wrong one. */
-const WRONG = 1.15
+/** How high she is beside him, and where she is best: as high as his helmet, or a little higher; and how many lanes she tries. */
+const BESIDE = [0.22, 0.5] as const, BEST = 0.5, TRIES = 14
+/** What it costs to be so far round from the way, in radians: whoever rides at her and always finds her a little beside there rides in a circle; so far from her best height; farther off, and nearer; in another lane than now; and to go up or down. */
+const DEAR = { round: 0.16, exactly: 0.1, high: 0.3, far: 0.35, near: 0.5, other: 0.35, moves: 0.8 } as const
+/** No farther round from the way than that, or she shows him a wrong one. Where it goes on behind him she is so far round, on that side, and draws him round; and stays on it until it is well before him. */
+const WRONG = 0.6, SEEN = 1.05, BEHIND = { from: 1.3, keeps: 2.1 } as const
 /** Ticks between two looks for a place; so long she looks in vain before she sits down; so long she stays where she sits, at least; and so long she is gone. */
 const LOOKS = 7, VAIN = 75, STAYS = 34, RESTS = 50
 /** He is so near, in metres and seconds: then she flies on. */
@@ -67,6 +67,8 @@ const SMALL = 32
 
 type In = readonly [x: number, y: number]
 interface Box { left: number; right: number; low: number; top: number }
+/** A lane of the picture: to his left (-1), over his head (0), to his right (1); how high; and how many metres before the lens. In which she is wherever the way goes: he turns, and the lens after him, and she stays where she flies in the world. */
+interface Lane { k: number; y: number; far: number }
 interface Play {
   tick: number
   /** `flies`: at a place in the picture. `lands`: on her way to a place in the world, in the air. `sits`: there. `goes`: out of the picture. `out`: she is not in it. */
@@ -75,8 +77,16 @@ interface Play {
   /** Across the picture and up it, from -1 to 1, and how many metres before the lens; and how fast that changes. */
   at: [number, number, number]
   v: [number, number, number]
-  to: [number, number, number] | null
+  /** In the air before him: the lane in which she is, and in which direction from him the way goes on, as the world has it. Else the way out: how fast, across and up. */
+  lane: Lane | null
+  way: number
+  /** Where across the picture that was a moment ago, and how fast it goes. */
+  goal: number
+  drifts: number
+  out: readonly [number, number]
   seat: V3 | null
+  /** To which side of him it goes on, 1 his left, as long as that is behind him. */
+  side: number
   asked: number
   /** For so many ticks no place has been free. */
   vain: number
@@ -136,16 +146,19 @@ const reach = (works: number, tuck: number): V3[] => {
   const out = TIP.out * (1 - (1 - TIP.tucked) * tuck), high = TIP.beats * works
   return [...AIR, ...[1, -1].flatMap((k): V3[] => [[TIP.ahead - 2 * tuck, TIP.rests, out * k], [TIP.ahead, TIP.rests + high, (out - high * 0.45) * k], [TIP.ahead, TIP.rests - high * 0.75, (out - high * 0.2) * k]])]
 }
-/** Where he is in it, with his cheese and whoever sits on him, and room round all of it. */
-function his(l: Lens, s: State): Box {
-  const f = s.fall, balls: (readonly [V3, number])[] = f ? [[heart(s), 1.5]] : [[along(s, 1), 1.35], [along(s, 2.85), 1.1], [topOfAll(s), 0.35]], b: Box = { left: 1, right: -1, low: 1, top: -1 }
-  for (const [p, r] of balls) {
-    const [x, y, far] = l.see(p), k = (r + CLEAR) / Math.max(far, 0.5)
-    b.left = Math.min(b.left, x - k / l.wide); b.right = Math.max(b.right, x + k / l.wide); b.low = Math.min(b.low, y - k / l.tall); b.top = Math.max(b.top, y + k / l.tall)
+/** Where he is in it, with room round him: his cheese, and he himself up to whoever sits on him. */
+function his(l: Lens, s: State): Box[] {
+  const round = (balls: readonly (readonly [V3, number])[]): Box => {
+    const b: Box = { left: 9, right: -9, low: 9, top: -9 }
+    for (const [p, r] of balls) {
+      const [x, y, far] = l.see(p), k = (r + CLEAR) / Math.max(far, 0.5)
+      b.left = Math.min(b.left, x - k / l.wide); b.right = Math.max(b.right, x + k / l.wide); b.low = Math.min(b.low, y - k / l.tall); b.top = Math.max(b.top, y + k / l.tall)
+    }
+    return b
   }
-  return b
+  return s.fall ? [round([[heart(s), 1.5]])] : [round([[along(s, 2.95), 1.05], [topOfAll(s), 0.3]]), round([[along(s, 1), 1.3]])]
 }
-const meets = (x: number, y: number, b: Box, h: Box): boolean => x + b.right > h.left && x - b.left < h.right && y + b.top > h.low && y - b.low < h.top
+const meets = (x: number, y: number, b: Box, h: readonly Box[]): boolean => h.some((o) => x + b.right > o.left && x - b.left < o.right && y + b.top > o.low && y - b.low < o.top)
 const inside = (x: number, y: number, b: Box, by = EDGE): boolean => x - b.left > by - 1 && x + b.right < 1 - by && y - b.low > by - 1 && y + b.top < 1 - by
 
 const go = (p: Play, is: Play['is']): void => { p.is = is; p.since = p.tick; p.vain = 0 }
@@ -153,7 +166,7 @@ const go = (p: Play, is: Play['is']): void => { p.is = is; p.since = p.tick; p.v
 /** Where one sees her in this picture, and how; null: not at all. `calm`: she does not sweep over the lens. */
 export function staged(s: State, w: World, shot: Shot, wish: Wish, from: V3): Staged | null {
   const l = new Lens(shot), had = plays.get(s), gone = had ? s.tick - had.tick : 0, fresh = !had || gone < 0 || gone > 40
-  const p: Play = fresh ? { tick: s.tick, is: 'out', since: s.tick, at: [0, 2, 30], v: [0, 0, 0], to: null, seat: null, asked: -99, vain: 0, yaw: l.yaw - 0.9, turns: 0, bank: 0, nod: 0, mid: from, eye: shot.at, aim: shot.aim, swept: had && gone > 0 ? had.swept : -1e9, sweeps: 0, comes: false } : had
+  const p: Play = fresh ? { tick: s.tick, is: 'out', since: s.tick, at: [0, 2, 30], v: [0, 0, 0], lane: null, way: NaN, goal: NaN, drifts: 0, out: [0, 0], seat: null, side: 0, asked: -99, vain: 0, yaw: l.yaw - 0.9, turns: 0, bank: 0, nod: 0, mid: from, eye: shot.at, aim: shot.aim, swept: had && gone > 0 ? had.swept : -1e9, sweeps: 0, comes: false } : had
   if (fresh) plays.set(s, p)
   // A lens that is somewhere else from one picture to the next: there nobody sees how she got there.
   const cuts = !fresh && gone > 0 && (len(sub(shot.at, p.eye)) > 1.2 + gone * 0.9 || dot(unit(sub(shot.aim, shot.at)), unit(sub(p.aim, p.eye))) < Math.cos(0.12 + gone * 0.07))
@@ -161,7 +174,7 @@ export function staged(s: State, w: World, shot: Shot, wish: Wish, from: V3): St
   p.aim = shot.aim
   const lent = !!(shot.both || shot.also || shot.still), h = his(l, s)
   if (fresh || cuts) begins(p, l, s, w, wish, h, lent)
-  for (let left = Math.min(gone, 40); left > 0; left -= 2) { const ticks = Math.min(2, left); p.tick = s.tick - left + ticks; decides(p, l, s, w, lent ? { is: 'away' } : wish, h); moves(p, l, h, ticks / 60) }
+  for (let left = Math.min(gone, 40); left > 0; left -= 2) { const ticks = Math.min(2, left); p.tick = s.tick - left + ticks; const now = lent ? { is: 'away' } as const : wish; if (now.is === 'flies') heads(p, s.ride.yaw + shown(p, now.round), ticks / 60); decides(p, l, s, w, now, h); moves(p, l, s.ride.at, h, ticks / 60) }
   p.tick = s.tick
   const now = p.is === 'out' ? null : shows(p, l, s)
   seen.set(s, { tick: s.tick, mid: now && now.mid })
@@ -171,18 +184,28 @@ export function staged(s: State, w: World, shot: Shot, wish: Wish, from: V3): St
 /** She is there, whoever looks, and goes on from there. */
 export function holds(s: State, shot: Shot, foot: V3, yaw: number): void {
   const was = plays.get(s)
-  plays.set(s, { ...(was ?? { swept: -1e9 }), tick: s.tick, is: 'sits', since: s.tick, at: [0, 0, 20], v: [0, 0, 0], to: null, seat: foot, asked: -99, vain: 0, yaw, turns: 0, bank: 0, nod: 0, mid: add(foot, [0, 1, 0], MID[1]), eye: shot.at, aim: shot.aim, sweeps: 0, comes: false })
+  plays.set(s, { ...(was ?? { swept: -1e9 }), tick: s.tick, is: 'sits', since: s.tick, at: [0, 0, 20], v: [0, 0, 0], lane: null, way: NaN, goal: NaN, drifts: 0, out: [0, 0], seat: foot, side: 0, asked: -99, vain: 0, yaw, turns: 0, bank: 0, nod: 0, mid: add(foot, [0, 1, 0], MID[1]), eye: shot.at, aim: shot.aim, sweeps: 0, comes: false })
 }
 /** Nobody has seen her before this picture: she is where she belongs already. */
-function begins(p: Play, l: Lens, s: State, w: World, wish: Wish, h: Box, lent: boolean): void {
+function begins(p: Play, l: Lens, s: State, w: World, wish: Wish, h: readonly Box[], lent: boolean): void {
   p.v = [0, 0, 0]
-  p.to = null
+  p.lane = null
   p.seat = null
+  p.goal = NaN
   p.asked = -99
   if (lent || wish.is === 'away') return go(p, 'out')
   if (wish.is === 'there') { p.seat = wish.at; p.mid = add(wish.at, [0, 1, 0], MID[1]); return go(p, hides(l, p.mid) || l.see(p.mid)[2] > SMALL || fits(p, l, wish.at, h) ? 'sits' : 'out') }
-  const to = wish.is === 'flies' ? place(p, l, s, w, wish, h) : null
-  if (to) { p.to = to; p.at = [...to]; p.mid = l.put(p.at as unknown as In, p.at[2]); p.yaw = l.yaw - 0.9 * (to[0] < h.left ? -1 : 1); return go(p, 'flies') }
+  if (wish.is === 'flies') {
+    p.way = s.ride.yaw + shown(p, wish.round)
+    p.lane = laneOf(p, l, s, w, wish.exactly, h)
+    if (p.lane) {
+      const { y, far } = p.lane, x = clamp(towards(l, s.ride.at, p.way, far), -0.66, 0.66)
+      p.at = [x, y, far]
+      p.mid = l.put([x, y], far)
+      p.yaw = l.yaw - 0.9 * (Math.sign(x) || 1)
+      return go(p, 'flies')
+    }
+  }
   const seat = seatOf(p, l, w, wish, h, s.ride.at)
   if (!seat) return go(p, 'out')
   p.seat = seat
@@ -192,46 +215,71 @@ function begins(p: Play, l: Lens, s: State, w: World, wish: Wish, h: Box, lent: 
 
 // ---- where there is room
 
+/** How far round she shows it. Right behind him left and right are the same, and she had gone from one to the other with every look, and he after her in a circle. */
+function shown(p: Play, round: number): number {
+  const a = Math.abs(round)
+  if (a < BEHIND.from) p.side = 0
+  else if (!p.side || a < BEHIND.keeps) p.side = Math.sign(round)
+  return p.side ? p.side * SEEN : clamp(round, -SEEN, SEEN)
+}
 /** So many metres before the lens she is as wide as she should be. */
 function farOf(l: Lens, his_: number): number {
   const wide = l.wide / l.tall > 1 ? WIDE.lies : WIDE.stands, long = 2.55 + 3.9
   return clamp((long + 1.6) / (2 * l.wide * wide), his_ + BEYOND[0], his_ + (l.wide / l.tall > 1 ? BEYOND[1] : BEYOND[2]))
 }
-/** The best place in the picture that is free, and how far off it is. */
-function place(p: Play, l: Lens, s: State, w: World, wish: Wish & { is: 'flies' }, h: Box): [number, number, number] | null {
-  const him = add(s.ride.at, [0, 1, 0], 2), far = farOf(l, l.see(him)[2]), way = s.ride.yaw + wish.round, side = Math.sign(p.at[0] - (h.left + h.right) / 2), flying = p.is === 'flies', all: { at: [number, number, number]; dear: number }[] = []
-  const mid = (h.left + h.right) / 2
-  for (const f of [far, far * 1.4]) for (const k of [-1, 1]) {
-    const b = l.round(l.put([k * 0.5, 0.35], f), reach(0.4, 0), at(standing([0, 0, 0], l.yaw - 0.92 * k), [0, 0, 0], 0, -0.25 * k, 0)), [from, to] = [EDGE - 1 + b.left, 1 - EDGE - b.right]
-    for (const y of UP) {
-      if (y + b.top > 1 - EDGE || y - b.low < EDGE - 1) continue
-      // On this side of him, or over his head.
-      const beside = y - b.low < h.top, low = k < 0 ? from : Math.max(mid, beside ? h.right + b.left : -1), high = k < 0 ? Math.min(mid, beside ? h.left - b.right : 1) : to
-      if (low > high) continue
-      for (let i = 0; i < ACROSS; i++) {
-        const x = low + ((high - low) * i) / (ACROSS - 1), q = l.put([x, y], f), off = Math.abs(turn(Math.atan2(him[2] - q[2], q[0] - him[0]) - way))
-        if (off > WRONG) continue
-        all.push({ at: [x, y, f], dear: (off / (wish.exactly ? DEAR.exactly : DEAR.round)) ** 2 + ((y - clamp(h.top - 0.1, BEST, 0.66)) / DEAR.high) ** 2 + (flying ? ((x - p.at[0]) / DEAR.moves) ** 2 + (side && side !== k ? DEAR.over : 0) : 0) + (f > far ? 0.5 : 0) })
+/** From where to where across the picture she may be in a lane, as far as she reaches round her middle; null: there is no room. */
+function across(k: number, y: number, b: Box, h: readonly Box[]): readonly [from: number, to: number] | null {
+  const mid = (h[0]!.left + h[0]!.right) / 2, by = k ? h.filter((o) => y - b.low < o.top && y + b.top > o.low) : []
+  const from = k > 0 ? Math.max(mid, ...by.map((o) => o.right + b.left)) : EDGE - 1 + b.left, to = k < 0 ? Math.min(mid, ...by.map((o) => o.left - b.right)) : 1 - EDGE - b.right
+  return from < to ? [from, to] : null
+}
+/** Where across the picture somebody is, so many metres before the lens, who is in that direction from him. */
+function towards(l: Lens, him: V3, way: number, far: number): number {
+  const d: V3 = [Math.cos(way), 0, -Math.sin(way)], goes = dot(d, l.ahead), [x, , his_] = l.see(him)
+  if (goes < 0.12) return 9 * Math.sign(dot(d, l.right))
+  return (x * l.wide * his_ + ((far - his_) / goes) * dot(d, l.right)) / (l.wide * far)
+}
+/** The lane in which she is nearest to the way, of those that are free where she would be in it. */
+function laneOf(p: Play, l: Lens, s: State, w: World, exactly: boolean, h: readonly Box[]): Lane | null {
+  const him = add(s.ride.at, [0, 1, 0], 2), far = farOf(l, l.see(him)[2]), was = p.is === 'flies' ? p.lane : null, head = h[0]!, all: { lane: Lane; x: number; dear: number }[] = [], round = (q: V3): number => turn(Math.atan2(him[2] - q[2], q[0] - him[0]) - p.way), aside = turn(p.way - s.ride.yaw)
+  for (const [f, dear] of [[far, 0], [far * 1.4, DEAR.far], ...(Math.abs(aside) > 0.5 ? [[far * 0.8, DEAR.near] as const] : [])] as const) for (const k of [-1, 0, 1]) {
+    const side = k || (towards(l, him, p.way, f) < 0 ? -1 : 1), b = l.round(l.put([side * 0.4, 0.4], f), reach(0.4, 0), at(standing([0, 0, 0], l.yaw - 0.92 * side), [0, 0, 0], 0, -0.25 * side, 0))
+    for (const low of k ? BESIDE : [head.top + b.low + 0.03]) {
+      let y: number = low, x = 0, room: ReturnType<typeof across> = null
+      // Where the ground goes up before him she is so much higher.
+      for (let i = 0; i < 3; i++) {
+        room = across(k, y, b, h)
+        if (!room) break
+        x = clamp(towards(l, him, p.way, f), room[0], room[1])
+        const lacks = lowest(w, l.put([x, y], f))
+        if (lacks < 0.05) break
+        y += (lacks + 0.1) / (f * l.tall)
       }
+      if (!room || y + b.top > 1 - EDGE || y - b.low < EDGE - 1) continue
+      const off = round(l.put([x, y], f)), edge = aside > 0 ? x <= EDGE - 1 + b.left + 0.01 : x >= 1 - EDGE - b.right - 0.01
+      // Where the way is beyond the edge of the picture she is at that edge.
+      if (Math.abs(off) > WRONG && !edge) continue
+      all.push({ lane: { k, y, far: f }, x, dear: (off / (exactly ? DEAR.exactly : DEAR.round)) ** 2 + ((y - BEST) / DEAR.high) ** 2 + dear + (was ? (was.k === k ? 0 : DEAR.other) + Math.abs(y - was.y) * DEAR.moves : 0) })
     }
   }
-  // The dearest last, and none beside one in whose way something is.
-  const not: (readonly [number, number, number])[] = []
-  let half: [number, number, number] | null = null
-  for (const { at } of all.sort((a, b) => a.dear - b.dear)) {
-    if (not.length >= TRIES) break
-    if (not.some((o) => o[2] === at[2] && Math.hypot(o[0] - at[0], o[1] - at[1]) < 0.15)) continue
-    const is = free(w, l, l.put([at[0], at[1]], at[2]))
-    if (is === 'free') return at
-    if (is === 'half') half ??= at
-    not.push(at)
+  let half: Lane | null = null
+  for (const { lane, x } of all.sort((a, b) => a.dear - b.dear).slice(0, TRIES)) {
+    const is = free(w, l, l.put([x, lane.y], lane.far))
+    if (is === 'free') return lane
+    if (is === 'half') half ??= lane
   }
+  if (!half && (globalThis as any).WHY) console.log('   no lane, way', turn(p.way - s.ride.yaw).toFixed(2), 'head', [head.left, head.right, head.top].map((v) => v.toFixed(2)).join(), all.slice(0, 5).map(({ lane, x }) => { const q = l.put([x, lane.y], lane.far), eye = l.shot.at; return `${lane.k}|${lane.y.toFixed(2)}|${lane.far.toFixed(0)} x ${x.toFixed(2)} lacks ${lowest(w, q).toFixed(1)} grass ${tallAt(w, q[0], q[2]).toFixed(1)} touch ${w.solid.touch(q, 1.9).length} ray ${w.solid.ray(eye, q) ? len(sub(w.solid.ray(eye, q)!.at, eye)).toFixed(0) : '-'} ${grassy(w, eye, q, 0.45) ? 'grassy' : ''}` }).join(' ; '))
   return half
+}
+/** So many metres she is too low there: over whatever is under her she has room, over the grass too. */
+function lowest(w: World, q: V3): number {
+  const g = w.solid.under(q[0], q[1] + 9, q[2])?.y ?? -1e3
+  return 2.4 + tallAt(w, q[0], q[2]) * 1.15 - (q[1] - g)
 }
 /** Nothing stands between the lens and her, she is in nothing, and under her there is room, over the grass too. `half`: one sees her, but not all of her wings. */
 function free(w: World, l: Lens, q: V3): 'free' | 'half' | null {
-  const eye = l.shot.at, tall = tallAt(w, q[0], q[2]), under = w.solid.under(q[0], q[1] + 1, q[2])?.y ?? -1e3
-  if (q[1] - under < 2.4 + tall * 1.15 || w.solid.touch(q, 1.9).length || w.solid.ray(eye, q) || grassy(w, eye, q, 0.45)) return null
+  const eye = l.shot.at, under = w.solid.under(q[0], q[1] + 1, q[2])?.y ?? -1e3
+  if (q[1] - under < 2.3 + tallAt(w, q[0], q[2]) * 1.15 || w.solid.touch(q, 1.9).length || w.solid.ray(eye, q) || grassy(w, eye, q, 0.45)) return null
   return [-3.2, 3.2].some((k) => w.solid.ray(eye, add(q, l.right, k))) ? 'half' : 'free'
 }
 /** Is there high grass before her, from that part of the way on? Before that it is right before the lens, and goes (draw/alp/meadow.ts). */
@@ -246,14 +294,14 @@ function grassy(w: World, a: V3, b: V3, from: number): boolean {
 /** How she stands there: her side to whoever looks, a little turned to the lens. */
 const stood = (l: Lens, x: number): number => l.yaw + (x < 0 ? -1 : 1) * 1.95
 /** Standing there she is whole and does not touch him. */
-function fits(p: Play, l: Lens, seat: V3, h: Box): boolean {
+function fits(p: Play, l: Lens, seat: V3, h: readonly Box[]): boolean {
   const mid = add(seat, [0, 1, 0], MID[1]), [x, y, far] = l.see(mid)
   if (far < 2) return false
   const b = l.round(mid, STANDS, standing([0, 0, 0], p.is === 'sits' ? p.yaw : stood(l, x)))
   return inside(x, y, b) && !meets(x, y, b, h)
 }
 /** Where on the way, or beside him, she can sit down: whole, beside him in the picture, and seen from bill to foot. */
-function seatOf(p: Play, l: Lens, w: World, wish: Wish, h: Box, him: V3): V3 | null {
+function seatOf(p: Play, l: Lens, w: World, wish: Wish, h: readonly Box[], him: V3): V3 | null {
   const points: V3[] = []
   if (wish.is === 'sits') points.push(...wish.on)
   if (wish.is === 'flies') {
@@ -281,8 +329,11 @@ function seatOf(p: Play, l: Lens, w: World, wish: Wish, h: Box, him: V3): V3 | n
 
 // ---- what she does about it
 
+/** The way is looked for anew twice a second, and then it may go elsewhere from one tick to the next: she goes there in a fifth of one. */
+function heads(p: Play, way: number, dt: number): void { p.way = p.way === p.way ? p.way + turn(way - p.way) * (1 - Math.exp(-6 * dt)) : way }
+
 /** One look at it: where she goes from here. */
-function decides(p: Play, l: Lens, s: State, w: World, wish: Wish, h: Box): void {
+function decides(p: Play, l: Lens, s: State, w: World, wish: Wish, h: readonly Box[]): void {
   // Once she is on her way out nothing calls her back, and when she is gone she is for a moment.
   if (p.is === 'goes') return
   if (wish.is === 'away') { if (p.is !== 'out') leaves(p, l); return }
@@ -291,12 +342,13 @@ function decides(p: Play, l: Lens, s: State, w: World, wish: Wish, h: Box): void
   const whole = !p.seat || fits(p, l, p.seat, h)
   if ((p.tick - p.asked < LOOKS && whole) || (p.is === 'out' && p.tick - p.since < RESTS)) return
   p.asked = p.tick
+  if (wish.is === 'flies' && p.way !== p.way) p.way = s.ride.yaw + shown(p, wish.round)
   const him = s.ride.at, far = (q: V3): number => Math.hypot(q[0] - him[0], q[2] - him[2]), near = p.seat ? far(p.seat) : 0
   // She stays where she sits until he is almost there.
   if (p.seat && whole && (wish.is === 'sits' ? wish.on.some((q) => Math.hypot(q[0] - p.seat![0], q[2] - p.seat![2]) < 4) : p.is === 'lands' || p.tick - p.since < STAYS)) return
   if (wish.is === 'flies') {
-    const to = place(p, l, s, w, wish, h)
-    if (to) return flew(p, l, s, to)
+    const lane = laneOf(p, l, s, w, wish.exactly, h)
+    if (lane) return flew(p, l, s, lane)
     if (p.seat && whole && near > NEAR.at + Math.abs(s.ride.v) * NEAR.soon) return
   }
   // Nowhere in the air: for a while she stays where she is, for he passes most things in a second.
@@ -306,27 +358,27 @@ function decides(p: Play, l: Lens, s: State, w: World, wish: Wish, h: Box): void
   else if (p.is !== 'out') leaves(p, l)
 }
 /** On the bell. Where one does not see it she is there without a word; far off she is small, and whoever turns his lens past her may. Nearer she is gone before she is in his way. */
-function bell(p: Play, l: Lens, s: State, at: V3, h: Box): void {
+function bell(p: Play, l: Lens, s: State, at: V3, h: readonly Box[]): void {
   const mid = add(at, [0, 1, 0], MID[1]), off = hides(l, mid), [x, y, far] = l.see(mid), good = off || far > SMALL || fits(p, l, at, h)
   if (p.is === 'sits' && p.seat && len(sub(p.seat, at)) < 1) { if (!good) leaves(p, l) }
-  else if (p.is === 'out' || (p.is === 'sits' && hides(l, p.mid))) { if (off) { p.seat = at; p.mid = mid; go(p, 'sits') } else if (good && p.tick - p.since > RESTS) lands(p, l, s, at) }
+  else if (p.is === 'out' || (p.is === 'sits' && hides(l, p.mid))) { if (off) { p.seat = at; p.mid = mid; go(p, 'sits') } else if (!good || Math.abs(x) > 0.8 || Math.abs(y) > 0.8) p.since = p.tick; else if (p.tick - p.since > RESTS) lands(p, l, s, at) }
   else if (off || !good || Math.abs(x) > 0.94 || Math.abs(y) > 0.94) leaves(p, l)
   else if (p.is !== 'lands') lands(p, l, s, at)
 }
-/** To that place in the picture. */
-function flew(p: Play, l: Lens, s: State, to: [number, number, number]): void {
-  p.to = to
+/** Into that lane. */
+function flew(p: Play, l: Lens, s: State, lane: Lane): void {
+  p.lane = lane
   p.vain = 0
   if (p.is === 'flies') return
   p.seat = null
-  if (p.is === 'out') return enters(p, l, s, to)
+  if (p.is === 'out') return enters(p, l, s, [clamp(towards(l, s.ride.at, p.way, lane.far), -0.66, 0.66), lane.y, lane.far])
   if (p.is === 'sits') rises(p, l)
   go(p, 'flies')
 }
 
 // ---- how she goes
 
-function moves(p: Play, l: Lens, h: Box, dt: number): void {
+function moves(p: Play, l: Lens, him: V3, h: readonly Box[], dt: number): void {
   const was = p.mid
   if (p.is === 'out') return
   if (p.is === 'sits') {
@@ -338,7 +390,7 @@ function moves(p: Play, l: Lens, h: Box, dt: number): void {
     p.turns = 0
     return
   }
-  flies(p, l, h, dt)
+  flies(p, l, him, h, dt)
   // Which way she looks: the way she flies, but never straight away from whoever looks, and never straight at him.
   const v = mul(sub(p.mid, was), 1 / dt), fast = Math.hypot(v[0], v[2]), side = p.v[0] < -0.35 ? 1 : p.v[0] > 0.2 || p.is === 'goes' ? -1 : Math.sign(turn(p.yaw - l.yaw)) || -1, aim = fast > 2 ? turn(Math.atan2(-v[2], v[0]) - l.yaw) : side * 0.95
   const held = side * clamp(side * aim, 0.72, p.is === 'lands' ? 2 : 1.25), by = turn(l.yaw + held - p.yaw) * (1 - Math.exp(-4.5 * dt))
@@ -349,37 +401,43 @@ function moves(p: Play, l: Lens, h: Box, dt: number): void {
   p.nod = ease(p.nod, clamp(v[1] / Math.max(9, fast) * 0.7, -0.5, 0.5), 6, dt)
 }
 /** In the air: a step of it. */
-function flies(p: Play, l: Lens, h: Box, dt: number): void {
+function flies(p: Play, l: Lens, him: V3, h: readonly Box[], dt: number): void {
   const t = p.tick / 60, [x, y, far] = p.at
   if (p.is === 'goes') {
     // Up and out, faster and faster: the last of her is gone in a tenth of a second.
-    p.v = [ease(p.v[0], p.to![0], SOON * 0.6, dt), ease(p.v[1], p.to![1], SOON * 0.6, dt), ease(p.v[2], 14, 3, dt)]
+    p.v = [ease(p.v[0], p.out[0], SOON * 0.6, dt), ease(p.v[1], p.out[1], SOON * 0.6, dt), ease(p.v[2], 14, 3, dt)]
     p.at = [x + p.v[0] * dt, y + p.v[1] * dt, far + p.v[2] * dt]
     p.mid = l.put(p.at as unknown as In, p.at[2])
     if (Math.abs(p.at[0]) > 1.7 || Math.abs(p.at[1]) > 1.9) go(p, 'out')
     return
   }
-  const goal: readonly [number, number, number] = p.is === 'lands' ? l.see(add(p.seat!, [0, 1, 0], MID[1])) : [p.to![0] + 0.035 * Math.sin(t * 0.9), p.to![1] + 0.03 * Math.sin(t * 1.35 + 1), p.to![2] + 0.8 * Math.sin(t * 0.7)]
-  const sweeps = p.sweeps && p.tick - p.sweeps < SWEEP.long * 60, b = l.round(p.mid, reach(works(p), sweeps ? 0.8 : 0), held(p)), mid = (h.left + h.right) / 2
-  // To his other side she goes over his head; and where there is no room for that as large as she is, from farther off.
-  let [gx, gy, gf] = goal
-  const over = x + p.v[0] * 0.3 + b.right > h.left && x + p.v[0] * 0.3 - b.left < h.right, passes = Math.sign(gx - mid) !== Math.sign(x - mid) && Math.abs(gx - x) > 0.05
-  if ((over || passes) && p.is === 'flies') {
-    const room = 1 - EDGE - h.top, need = b.low + b.top + 0.04
-    if (need > room) gf = Math.max(gf, Math.min(46, far * (need / Math.max(0.12, room))))
-    gy = Math.max(gy, Math.min(1 - EDGE - b.top, h.top + b.low + 0.03))
-    // And not before she is high enough.
-    if (passes && !over && y - b.low < h.top) gx = x < mid ? Math.min(gx, h.left - b.right - 0.02) : Math.max(gx, h.right + b.left + 0.02)
+  const sweeps = p.sweeps && p.tick - p.sweeps < SWEEP.long * 60, b = l.round(p.mid, reach(works(p), sweeps ? 0.8 : 0), held(p)), head = h[0]!, mid = (head.left + head.right) / 2
+  let [gx, gy, gf] = p.is === 'lands' ? l.see(add(p.seat!, [0, 1, 0], MID[1])) : [0, p.lane!.y, p.lane!.far + 0.8 * Math.sin(t * 0.7)]
+  if (p.is === 'flies') {
+    const room = across(p.lane!.k, gy, b, h) ?? [mid, mid], column = (q: number): boolean => q + b.right > head.left && q - b.left < head.right
+    gx = clamp(towards(l, him, p.way, Math.max(far, 12)) + 0.02 * Math.sin(t * 0.9), room[0], room[1])
+    // Over his head, and on her way to his other side, she is as high as that takes, and as far off; and she does not go there before she is.
+    if (!p.lane!.k || column(x + p.v[0] * 0.25) || (gx - mid) * (x - mid) < 0) {
+      const over = head.top + b.low + 0.03, most = 1 - EDGE - b.top
+      if (over > most) gf = Math.max(gf, Math.min(48, (far * (b.low + b.top + 0.05)) / Math.max(0.1, 1 - EDGE - head.top)))
+      gy = p.lane!.k ? Math.max(gy, over) : over
+      if (!column(x) && y - b.low < head.top && (column(gx) || (gx - mid) * (x - mid) < 0)) gx = x < mid ? head.left - b.right - 0.02 : head.right + b.left + 0.02
+      gy = Math.min(gy, most)
+    }
+    gy += 0.02 * Math.sin(t * 1.35 + 1)
   }
-  const stiff: readonly [number, number, number] = p.is === 'lands' ? [4.2, 4.6, 3.6] : [2.5, 3.2, 2.1], most = [1.15, 1.5, 34] as const, goals = [gx, gy, gf], a = p.at, v = p.v
+  // How fast that goes across the picture: she does not run after it.
+  p.drifts = ease(p.drifts, p.goal === p.goal ? clamp((gx - p.goal) / dt, -2, 2) : 0, 12, dt)
+  p.goal = gx
+  const stiff: readonly [number, number, number] = p.is === 'lands' ? [4.2, 4.6, 3.6] : [5, 3.8, 2.4], most = [2, 1.6, 34] as const, goals = [gx, gy, gf], a = p.at, v = p.v
   for (const k of [0, 1, 2] as const) {
     const o = stiff[k]!, q = goals[k]! - a[k]
-    v[k] += (o * o * q - 2 * o * v[k]) * dt
+    v[k] += (o * o * q - 2 * o * (v[k] - (k ? 0 : p.drifts))) * dt
     v[k] = clamp(v[k], -most[k]!, most[k]!)
     if (k === 1 && p.comes) v[k] = -COMES
     a[k] += v[k] * dt
   }
-  if (p.comes && (inside(a[0]!, a[1]!, b) || a[1]! < -0.2)) p.comes = false
+  if (p.comes && (inside(a[0]!, a[1]!, b) || a[1]! < -0.2)) { p.comes = false; v[1] *= 0.4 }
   const last = p.is === 'lands' && len(sub(p.mid, add(p.seat!, [0, 1, 0], MID[1]))) < 4, [nx, ny] = held_(a, b, h, !p.comes && (p.is !== 'lands' || inside(gx, gy, b)), !last)
   if (nx !== a[0]) { a[0] = nx; v[0] *= 0.5 }
   if (ny !== a[1]) { a[1] = ny; v[1] *= 0.5 }
@@ -387,17 +445,16 @@ function flies(p: Play, l: Lens, h: Box, dt: number): void {
   if (p.is === 'lands' && len(sub(p.mid, add(p.seat!, [0, 1, 0], MID[1]))) < 0.7) go(p, 'sits')
 }
 /** There, or as near to it as she neither touches him nor the edge. */
-function held_([x, y]: readonly number[], b: Box, h: Box, edge: boolean, him: boolean): [number, number] {
+function held_([x, y]: readonly number[], b: Box, h: readonly Box[], edge: boolean, him: boolean): [number, number] {
   let [a, c] = [x!, y!]
   const into = (v: number, low: number, high: number): number => (low > high ? (low + high) / 2 : clamp(v, low, high))
   if (edge) { a = into(a, EDGE - 1 + b.left, 1 - EDGE - b.right); c = into(c, EDGE - 1 + b.low, 1 - EDGE - b.top) }
-  if (him && meets(a, c, b, h)) {
-    // Out of there the shortest way that is in the picture.
-    const ways: [number, number, number][] = [[h.left - b.right, c, 0], [h.right + b.left, c, 0], [a, h.top + b.low, 0]]
-    for (const w of ways) w[2] = Math.abs(w[0] - a) * 1.3 + Math.abs(w[1] - c) + (inside(w[0], w[1], b, 0) ? 0 : 5)
-    const [na, nc] = ways.sort((p, q) => p[2] - q[2])[0]!
-    a = na
-    c = nc
+  for (const o of him ? h : []) {
+    if (!meets(a, c, b, [o])) continue
+    // Out of there up, if that is not far, or to the side on which she is anyway.
+    const up = o.top + b.low, aside = a < (o.left + o.right) / 2 ? o.left - b.right : o.right + b.left, high = up + b.top < 1 - EDGE * 0.5, near = aside - b.left > EDGE * 0.5 - 1 && aside + b.right < 1 - EDGE * 0.5
+    if (high && (!near || up - c < Math.abs(aside - a))) c = up
+    else a = aside
   }
   return [a, c]
 }
@@ -415,7 +472,7 @@ function lands(p: Play, l: Lens, s: State, seat: V3): void {
 function leaves(p: Play, l: Lens): void {
   if (p.is === 'sits') p.at = l.see(p.mid)
   const [x, y] = p.at, side = 1 - Math.abs(x) < (1 - y) * 0.6
-  p.to = side ? [Math.sign(x) * GOES, 0.5, 0] : [Math.sign(x) * 0.4, GOES, 0]
+  p.out = side ? [Math.sign(x) * GOES, 0.5] : [Math.sign(x) * 0.4, GOES]
   p.seat = null
   go(p, 'goes')
 }
@@ -423,7 +480,7 @@ function leaves(p: Play, l: Lens): void {
 const hides = (l: Lens, mid: V3): boolean => { const [x, y, far] = l.see(mid); return far < 1 || Math.abs(x) > 1.3 || Math.abs(y) > 1.3 }
 /** Into the picture, to there. If she has not been in it for a while and he rolls: from behind whoever looks, over the lens, large, and away to her place. Else down over its upper edge, from farther off. */
 function enters(p: Play, l: Lens, s: State, [x, y, far]: readonly [number, number, number]): void {
-  const sweeps = s.tick - p.swept > SWEEP.again && Math.abs(s.ride.v) > 3.5 && !s.fall && !s.ride.air && y > 0.1 && far < 30
+  const sweeps = s.tick - p.swept > SWEEP.again && Math.abs(s.ride.v) > 3.5 && !s.fall && !s.ride.air && Math.abs(x) > 0.4 && far < 30
   p.sweeps = 0
   p.yaw = l.yaw - 0.5 * (Math.sign(x) || 1)
   p.comes = true

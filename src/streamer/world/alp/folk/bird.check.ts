@@ -1,6 +1,7 @@
 // tsx src/streamer/world/alp/folk/bird.check.ts [w|turns|bells|all] [minutes] [v] [of=<part of a place's name>]     SHAPE=0.46 a phone; FROM=<seconds> TO=<seconds> with `v`: every look there
 // Where is the jackdaw in the picture? The twelve places and the hands of onward.check.ts, looked at with the eye one plays with, twice a second, and from every second tick how long the edge cuts her. It knows nothing of how she flies: it takes her as she is drawn.
 // Of all looks in which something of her is in the picture: how much of it she covers, how wide she is in it, how much of him she covers, whether she touches him (or comes nearer to his outline than a quarter of his wheel, before him or behind him), and whether the edge cuts her.
+// Then how often bells rang, for how much of the time she shows him the way, and for how much of that one sees her, whole, and how fast he comes nearer to the bell meanwhile: she is needed.
 // While she carries him she has an eye of her own (fetch.ts), and that is not counted. With nothing else running it takes a minute.
 import { spawn } from 'node:child_process'
 import { availableParallelism } from 'node:os'
@@ -27,7 +28,7 @@ const DOT = 0.03
 /** So near to his outline she touches him. */
 const CLEAR = WHEEL / 4
 interface Look { tick: number; does: string; is: string; area: number; wide: number; on: number; near: boolean; out: number; at: [number, number]; far: number; hid: boolean }
-interface Ridden { hand: Hand; from: string; looks: Look[]; bells: number; /** Ticks in which the edge cut her, each time it did; and all ticks that were looked at. */ cuts: { from: number; ticks: number; does: string; is: string; wide: number }[]; ticks: number; about: number }
+interface Ridden { hand: Hand; from: string; looks: Look[]; bells: number; /** Ticks in which the edge cut her, each time it did; and all ticks that were looked at. */ cuts: { from: number; ticks: number; does: string; is: string; wide: number }[]; ticks: number; about: number; /** Ticks in which she shows him the way, and those of them in which one sees her, whole. */ leads: number; seen: number; /** Metres he has come nearer to the bell meanwhile. */ gains: number }
 
 /** Some corners of her, each with its bone: enough to say how far she reaches. */
 let corners: { bone: number; at: V3 }[] | null = null
@@ -125,8 +126,9 @@ function look(w: World, s: State, shot: Shot, f: Her): Look {
 }
 
 function ride(w: World, hand: Hand, from: string, at: Spot, minutes: number, seed: number): Ridden {
-  const s = create(w, { seed, ride: 'wheel', at }), r = (s.game = game.begin(s, w, 0)) as Rules, out: Ridden = { hand, from, looks: [], bells: 0, cuts: [], ticks: 0, about: 0 }
+  const s = create(w, { seed, ride: 'wheel', at }), r = (s.game = game.begin(s, w, 0)) as Rules, out: Ridden = { hand, from, looks: [], bells: 0, cuts: [], ticks: 0, about: 0, leads: 0, seen: 0, gains: 0 }
   let seen: V3 | null = null, rests = { at: s.ride.at, tick: 0 }, cut: Ridden['cuts'][number] | null = null
+  let told: { id: string; left: number } | null = null
   const rides = novice(w, s, r, hand, seed, () => seen)
   for (let t = 0; t < minutes * 3600; t++) {
     const k = game.input!(r, s, w, rides.next(s.tick - rests.tick))
@@ -134,12 +136,16 @@ function ride(w: World, hand: Hand, from: string, at: Spot, minutes: number, see
     game.step(r, s, w, k)
     if (s.fall || s.held || s.hang || Math.hypot(...sub(s.ride.at, rests.at)) > 1.2) rests = { at: s.ride.at, tick: s.tick }
     for (const m of s.moments) if (m.tick === s.tick && m.kind === 'bell' && r.struck?.tick === s.tick && r.struck.first) { out.bells++; rides.rang() }
+    const g = r.guide, leads = /leads|waits/.test((s.cast[DAW] as { does: string }).does)
+    if (g && told && told.id === g.id && leads && Math.abs(told.left - g.left) < 30) out.gains += told.left - g.left
+    told = g ? { id: g.id, left: g.left } : null
     if (t % 2) continue
     const e = eyeOf(w, s, SHAPE, false, (own) => game.eye!(r, s, w, own, SHAPE)), shot = lens(e, 1000 * SHAPE, 1000), f = s.held === DAW ? null : her(w, s, shot)
     if (s.held !== DAW) out.ticks += 2
     seen = f && middle(f)
     const { inside, outside, wide } = f ? edges(f, e) : { inside: 0, outside: 0, wide: 0 }, cuts = wide > DOT / 2 && inside > (inside + outside) * TIP && outside > (inside + outside) * TIP
     if (inside && wide > DOT) out.about += 2
+    if (/leads|waits/.test((s.cast[DAW] as { does: string }).does) && !s.fall && !s.held && !s.hang) { out.leads += 2; if (inside && !cuts) out.seen += 2 }
     if (!cuts) cut = null
     else if (cut) { cut.ticks += 2; cut.wide = Math.max(cut.wide, wide) }
     else out.cuts.push((cut = { from: s.tick, ticks: 2, does: (s.cast[DAW] as { does: string }).does, is: playOf(s)?.is ?? '', wide }))
@@ -163,16 +169,16 @@ if (shard) {
   })))
   const n = (x: number, d = 1): string => x.toFixed(d).padStart(7), pc = (x: number, d = 1): string => n(x * 100, d), share = (list: readonly Look[], is: (l: Look) => boolean): number => (list.length ? list.filter(is).length / list.length : 0)
   const at = (list: readonly number[], u: number): number => [...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * u))] ?? 0
-  const row = (id: string, looks: readonly Look[], ticks: number, about: number, cuts: readonly Ridden['cuts'][number][], bells: number): string =>
-    `${id.padEnd(16)}${n(looks.length, 0)}${pc(about / Math.max(1, ticks), 0)}${pc(looks.reduce((a, l) => a + l.area, 0) / Math.max(1, looks.length), 2)}${pc(at(looks.map((l) => l.area), 0.95))}${pc(at(looks.map((l) => l.wide), 0.5), 0)}${pc(at(looks.map((l) => l.wide), 0.95), 0)}${pc(share(looks, (l) => l.on > 0.002))}${pc(Math.max(0, ...looks.map((l) => l.on)), 0)}${pc(share(looks, (l) => l.near))}${pc(share(looks, (l) => l.out > TIP && l.out < 1 - TIP))}${pc(cuts.reduce((a, c) => a + c.ticks, 0) / Math.max(1, ticks))}${n(cuts.length, 0)}${n(Math.max(0, ...cuts.map((c) => c.ticks)) / 60, 2)}${pc(share(looks, (l) => l.hid))}${n(bells, 0)}`
-  const head = ['looks', 'there', 'area', '95th', 'wide', '95th', 'on him', 'most', 'touch', 'cut', 'of all', 'times', 'longest', 'behind', 'bells'].map((h) => h.padStart(7)).join('')
+  const row = (id: string, looks: readonly Look[], ticks: number, about: number, cuts: readonly Ridden['cuts'][number][], bells: number, leads = 0, seen = 0, gains = 0): string =>
+    `${id.padEnd(16)}${n(looks.length, 0)}${pc(about / Math.max(1, ticks), 0)}${pc(looks.reduce((a, l) => a + l.area, 0) / Math.max(1, looks.length), 2)}${pc(at(looks.map((l) => l.area), 0.95))}${pc(at(looks.map((l) => l.wide), 0.5), 0)}${pc(at(looks.map((l) => l.wide), 0.95), 0)}${pc(share(looks, (l) => l.on > 0.002))}${pc(Math.max(0, ...looks.map((l) => l.on)), 0)}${pc(share(looks, (l) => l.near))}${pc(share(looks, (l) => l.out > TIP && l.out < 1 - TIP))}${pc(cuts.reduce((a, c) => a + c.ticks, 0) / Math.max(1, ticks))}${n(cuts.length, 0)}${n(Math.max(0, ...cuts.map((c) => c.ticks)) / 60, 2)}${pc(share(looks, (l) => l.hid))}${n(bells, 0)}${pc(leads / Math.max(1, ticks), 0)}${pc(seen / Math.max(1, leads), 0)}${n((gains / Math.max(1, leads)) * 60, 2)}`
+  const head = ['looks', 'there', 'area', '95th', 'wide', '95th', 'on him', 'most', 'touch', 'cut', 'of all', 'times', 'longest', 'behind', 'bells', 'leads', 'seen', 'm/s'].map((h) => h.padStart(7)).join('')
   for (const hand of HANDS) {
     const mine = all.filter((r) => r.hand === hand).sort((a, b) => (a.from < b.from ? -1 : 1))
     if (!mine.length) continue
     console.log(`\n${`${hand}, ${minutes} min`.padEnd(16)}${head}`)
-    for (const r of mine) console.log(row(r.from, r.looks, r.ticks, r.about, r.cuts, r.bells))
+    for (const r of mine) console.log(row(r.from, r.looks, r.ticks, r.about, r.cuts, r.bells, r.leads, r.seen, r.gains))
     const sum = (f: (r: Ridden) => number): number => mine.reduce((a, r) => a + f(r), 0), looks = mine.flatMap((r) => r.looks), cuts = mine.flatMap((r) => r.cuts)
-    console.log(row('all', looks, sum((r) => r.ticks), sum((r) => r.about), cuts, sum((r) => r.bells)))
+    console.log(row('all', looks, sum((r) => r.ticks), sum((r) => r.about), cuts, sum((r) => r.bells), sum((r) => r.leads), sum((r) => r.seen), sum((r) => r.gains)))
     for (const does of new Set(looks.map((l) => l.does))) { const some = looks.filter((l) => l.does === does); console.log(row(`  ${does}`, some, sum((r) => r.ticks), some.length * 30, cuts.filter((c) => c.does === does), 0)) }
     if (v) for (const r of mine) {
       const [from, to] = [Number(process.env.FROM ?? 0) * 60, Number(process.env.TO ?? 1e9) * 60]

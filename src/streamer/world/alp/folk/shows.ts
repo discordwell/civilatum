@@ -21,8 +21,8 @@ const STOOD = 130, LOOKS = 62, WAITS = 60 * 24
 const SHOWS = [190, 260] as const
 /** So far before him she lands, and is, in metres, at a walk and at speed; and so near where he could cut a corner. Up on something narrow it is the point of the way that is so near: whoever steers at her there does not steer across it; and on a rail, where nobody has to steer, it is where he looks. */
 const LANDS = 8.5, LEADS = [9.5, 15] as const, CLOSE = 6.5, NOSE = 3
-/** So far beside the way he looks, in radians, one still sees her in the picture. Where the way goes on behind him she is there, on that side, and draws him round. */
-const SEEN = 1.05, BEHIND = 1.6
+/** So far beside the way he looks, in radians, one still sees her in the picture. */
+const SEEN = 1.05
 /** How fast she is, metres a second, by herself; and where he does not see her. So near she has to be before one sees her come. */
 const FAST = 27, UNSEEN = { fast: 62, far: 130 }, COMES = 34
 /** Slower than this he does not roll, and she does not fly before him: she stands there. */
@@ -128,11 +128,11 @@ export function wishOf(me: DawMe, s: State, w: World): Wish {
   const g = told(s).guide, { at, v } = s.ride
   if (!g || me.does === 'leaves' || s.fall || s.held || s.hang) return { is: 'away' }
   if (me.does === 'perches') return !g.stays && flat(at, g.sits) < HIS ? { is: 'away' } : { is: 'there', at: g.sits }
+  if (me.does === 'comes' && g.left < HIS * 1.6) return { is: 'away' }
   if (me.does === 'comes' && flat(me.at, at) > COMES) return { is: 'there', at: me.from }
   if (me.does === 'waits' || Math.abs(v) < ROLLS) return { is: 'sits', on: round(s, g.way, !!me.on) }
-  const { at: to, exactly } = before(s, w, g), a = asideOf(s, to)
-  // When it is behind him she is as far round to it as one sees her.
-  return { is: 'flies', round: Math.abs(a) < BEHIND ? a : Math.sign(a) * SEEN, exactly, way: g.way }
+  const { at: to, exactly } = before(s, w, g)
+  return { is: 'flies', round: asideOf(s, to), exactly, way: g.way }
 }
 /** From here to the bell it is not simply straight on. */
 const bends = (g: Guide, p: V3): boolean => flat(g.sits, p) < g.left * 0.8 || Math.abs(g.sits[1] - p[1]) > 7
