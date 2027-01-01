@@ -42,7 +42,8 @@ export const LIES: readonly Prop[] = WORN.map((it, i) => ({
 
 /** A leaf of last year: folded along its rib by so much to each side, one edge lifted more than the other, its tip curled, and the stalk it hung on. 0.8 m is as long as a thumb is wide at the knuckle, five centimetres. */
 const FOLD = (20 * Math.PI) / 180
-const BROWN: RGB = [0.541, 0.353, 0.173], STRAW: RGB = [0.725, 0.655, 0.404], DARK: RGB = [0.34, 0.2, 0.11]
+// (Paler and greyer than they shall look: the sun comes through, and of a brown as it is that had made a flame.)
+const BROWN: RGB = [0.4, 0.285, 0.18], STRAW: RGB = [0.56, 0.5, 0.35], DARK: RGB = [0.24, 0.165, 0.11]
 function fallen(n: number): Prop {
   const own = n * 17 + 3, long = 0.72 + 0.08 * dice(own), wide = 0.2 + 0.03 * dice(own + 1), side = n % 2 ? 1 : -1, arch = 0.1 + 0.07 * dice(own + 2), curl = 0.16 + 0.12 * dice(own + 3), c0 = n === 1 ? STRAW : mix3(BROWN, STRAW, 0.24 * dice(own + 5))
   /** Its rib: metres along, and how high; its tip has rolled up. */
@@ -52,7 +53,7 @@ function fallen(n: number): Prop {
       // Broadest before its middle, round at its foot, drawn out to a point, and its edge a little uneven.
       const w = wide * Math.sin(Math.PI * Math.min(1, v ** 0.78)) ** 0.72 * (1 + 0.05 * Math.sin(v * 21 + own) + 0.06 * hills(v * 5 + own, u > 0 ? 3 : 8, 71)), [x, y] = rib(v), a = Math.abs(u), lifts = u * side > 0 ? 0.62 * a * a : 0.08 * a
       return [x, y + w * (a * Math.sin(FOLD) + lifts) + 0.012 * Math.sin(v * 17 + u * 4 + own), u * w * Math.cos(FOLD) * (1 - 0.16 * lifts)]
-    }, { kind: 'bean', net, c: (u, v) => mix3(mix3(c0, DARK, 0.55 * rise(0.7, 1, Math.abs(u)) * (0.4 + 0.6 * dice(Math.round(v * 9) + own))), STRAW, 0.25 * (1 - Math.abs(u)) * v) })
+    }, { kind: 'broad', net, c: (u, v) => mix3(mix3(c0, DARK, 0.55 * rise(0.7, 1, Math.abs(u)) * (0.4 + 0.6 * dice(Math.round(v * 9) + own))), STRAW, 0.25 * (1 - Math.abs(u)) * v) })
     const [x, y] = rib(0), to = long * 0.3
     sheet(s, (u, v) => { const r = 0.013 * (1 + 0.9 * v ** 4), a = u * Math.PI; return [x - to * v, y + 0.05 * Math.sin(v * 2.6) + Math.sin(a) * r, 0.05 * side * v * v + Math.cos(a) * r] }, { kind: 'stalk', round: true, net: [5, 5], c: mix3(c0, DARK, 0.5) })
   }
@@ -71,7 +72,8 @@ const SIZES = { turf: [LARGEST * 0.92, 0.25, 0.14], way: [0.18, 0.11, 0.06] } as
 function group(x: number, z: number, n: number, way: boolean): Lying[] {
   const d = (k: number): number => dice(n * 3.17 + k), sizes = SIZES[way ? 'way' : 'turf'], out: Lying[] = []
   const leaf = (px: number, pz: number, k: number): void => { out.push({ prop: Math.floor(d(k) * LEAVES.length), leaf: true, x: px, z: pz, size: 0.84 + 0.2 * d(k + 1), way }) }
-  const kind = d(1), stones = kind < 0.2 ? 0 : kind < 0.34 ? 1 : kind < 0.66 ? 2 : 3
+  // (A leaf one sees best where nothing grows: in the turf it has gone down between the blades.)
+  const kind = d(1), stones = kind < (way ? 0.3 : 0.1) ? 0 : kind < 0.38 ? 1 : kind < 0.68 ? 2 : 3
   // Now and then the largest is not there, and never are two of them as large.
   const first = stones < 3 && d(2) > 0.55 ? 1 : 0
   let a = d(3) * 6.28
@@ -81,7 +83,7 @@ function group(x: number, z: number, n: number, way: boolean): Lying[] {
     out.push({ prop: (Math.floor(d(4) * LIES.length) + i * 2) % LIES.length, leaf: false, x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, size, way })
   }
   if (!stones) leaf(x, z, 40)
-  else if (stones < 3 && d(5) > 0.62) leaf(x - Math.cos(a) * (0.9 + 0.5 * d(6)), z - Math.sin(a) * (0.9 + 0.5 * d(6)), 44)
+  else if (stones < 3 && d(5) > (way ? 0.5 : 0.8)) leaf(x - Math.cos(a) * (0.9 + 0.5 * d(6)), z - Math.sin(a) * (0.9 + 0.5 * d(6)), 44)
   return out
 }
 
@@ -140,7 +142,7 @@ export function lay(site: Site, all: readonly Lying[]): void {
   for (const [i, { prop, leaf, x, z, size, way }] of all.entries()) {
     const yaw = dice(i * 7.3 + 1) * 6.28, [pitch, roll] = leans(site.land, x, z, yaw, leaf ? 0.4 : size)
     if (leaf) {
-      const up = way ? 0.01 : 0.2
+      const up = way ? 0.01 : 0.1
       site.put(LEAVES[prop]!, x, z, { size, yaw, y: up, tilt: [pitch + (way ? 0.06 : 0.3) * (dice(i + 3) - 0.5), roll + (way ? 0.06 : 0.3) * (dice(i + 8) - 0.5)] })
       continue
     }

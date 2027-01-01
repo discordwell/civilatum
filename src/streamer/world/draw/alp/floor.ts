@@ -130,16 +130,16 @@ ${FLAGS ? `  }else if(id==5.){
     // What is painted is gravel, and as dusty as the earth: whatever is large enough to be a stone is one (alp/places/alp/lying.ts). As pale ovals half a metre long they had been stickers on the way, and shone in the shade (an art director, 2027-01-01).
     vec3 who=whoIs(vec2(floor(t.b*200.),floor(q.x/4.5)+7.*floor(q.y/4.5)));
     float two_=fract(u.b*91.);
-    float stone_=step(.8,t.b)*step(who.z,.02+.16*smoothstep(.52,.7,small_.g*.55+mid.g*.45)+.2*broke_.x+.45*side), gravel2_=grit_?step(.8,u.b)*step(two_,1.5*rim-.65):0., rough_=mix(1.,.45,dust_), large2_=grit_||u.b<.8?min(u.b,.8):.5;
+    float stone_=step(.8,t.b)*step(who.z,.02+.16*smoothstep(.52,.7,small_.g*.55+mid.g*.45)+.2*broke_.x+.45*side), gravel2_=grit_?step(.8,u.b)*step(two_,1.5*rim-.65):0., rough_=mix(1.,.45,dust_), crumbs1_=t.b<.8?t.b:.5, crumbs2_=u.b<.8||grit_?min(u.b,.8):.5;
     n=tilted(n,(leans(t,T_SOIL)*(1.-gravel2_)+leans(u,T_SOIL).yx*vec2(-1.,1.)*mix(.5,1.,gravel2_))*rough_*(1.-.85*water_)+leans(f,T_GRIT)*.9*near_*(1.-water_)+rut/max(length(rut),1e-4)*sign(crossing)*furrow*(1.-furrow)*.7*step(1e-4,length(rut)),qx,qy,px,py);
     // Three sizes: where it is paler and where warmer, a step or two across; crust and crumbs; and the grain.
     vec3 wide_=mix(vec3(.9,.93,.97),vec3(1.04,1.,.94),smoothstep(.4,.6,mid.r+.35*(mid.b-.5)+.2*(big.b-.5)));
     vec3 dry=c*vec3(1.06,1.13,1.2)+.02, wet2=c*vec3(.68,.63,.57), crumbs_=c*mix(vec3(.86,.88,.9),vec3(.76,.71,.66),side);
-    vec3 col=mix(crumbs_,dry*wide_,dust_)*(1.+(1.15*(min(t.b,.8)-.42)+.6*(large2_-.42))*mix(1.,.5,dust_))*(1.+1.05*fine);
+    vec3 col=mix(crumbs_,dry*wide_,dust_)*(1.+(1.15*(crumbs1_-.42)+.6*(crumbs2_-.42))*mix(1.,.5,dust_))*(1.+1.05*fine);
     col=mix(col,wet2*(.8+.6*min(t.b,.8)),damp_);
-    // As light as the earth round them, or from afar they are holes in it.
+    // As light as the earth round them, or from afar they are holes in it, and near by stickers on it: what one sees of them is how they stand out of it.
     vec3 kinds_=mix(vec3(.5,.47,.43),vec3(.7,.64,.56),who.x);
-    col=mix(col,mix(kinds_,col*1.12,.55)*(1.+.8*fine)*(.72+.38*smoothstep(.6,.95,t.a))*mix(1.,.62,damp_),stone_);
+    col=mix(col,mix(kinds_*.8,col,.72)*(1.+.8*fine)*(.78+.3*smoothstep(.6,.95,t.a)),stone_);
     col=mix(col,mix(vec3(.49,.46,.42),vec3(.74,.69,.6),fract(two_*7.))*(1.+.8*fine)*(.8+.3*smoothstep(.5,.95,u.a))*mix(1.,.8,damp_),gravel2_*(1.-stone_));
     c=col*(1.+.08*ridge-.1*furrow)*(1.-.24*max(lip_,0.)+.16*max(-lip_,0.));
     open_*=mix(.55,1.,smoothstep(.25,.6,t.a+.1*dust_));
