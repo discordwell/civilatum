@@ -20,9 +20,32 @@ function heavy(r: Rules, s: State, w: World, i: Input): Input {
   pushed.set(s, n)
   return n > MOST ? i : { ...i, drive: ride.v > 0.4 ? -1 : 0 }
 }
+/**
+ * Where the card has never seen this page it makes its programs as they are first drawn with, and everything stands still for each, from a tenth of a second to a whole one: a dozen times in the film in which he wakes, until he
+ * sleeps through it (the lead, 2027-01-01). Time goes ever more slowly for him before he opens his eyes, and as it should again as soon as all of it is there; no longer than `most` milliseconds, and not at all where no picture
+ * has come later than `late`. Whoever touches a key wakes him as ever.
+ */
+const NAP = { from: 40, eyes: 82, late: 120, most: 6000, gives: 0.05 } as const
+const naps = new WeakMap<State, { last: number; late: boolean; until: number; pace: number }>()
+function sleepsOn(r: Rules, s: State, w: World): void {
+  const f = r.first
+  if (f?.is !== 'sleeps') return
+  const now = performance.now(), n = naps.get(s) ?? { last: now, late: false, until: 0, pace: 1 }, t = s.tick - f.since
+  naps.set(s, n)
+  n.late ||= now - n.last > NAP.late
+  n.last = now
+  if (t >= NAP.from) n.until ||= now + NAP.most
+  const on = n.late && t >= NAP.from && t < NAP.eyes && now < n.until && !(outside.there && !w.map.places.some((p) => p.later))
+  n.pace = on ? Math.min(n.pace, (NAP.eyes - t) / (NAP.eyes - NAP.from)) : Math.min(1, n.pace + NAP.gives)
+  // From his eyes on things happen in one tick and no other: until then it is a whole number again.
+  f.since = n.pace < 1 ? f.since + 1 - n.pace : Math.round(f.since)
+}
 export const game: Game<Rules> = {
   ...alp,
-  input: (r, s, w, i) => alp.input!(r, s, w, heavy(r, s, w, i)),
+  input(r, s, w, i) {
+    sleepsOn(r, s, w)
+    return alp.input!(r, s, w, heavy(r, s, w, i))
+  },
   // In the pause four boards lie at the foot of the picture (Over.tsx), upright over a third of it: he stands above them.
   eye(r, s, w, own, shape = 16 / 9) {
     const e = alp.eye!(r, s, w, own, shape), tall = shape < 1
