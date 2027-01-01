@@ -2,11 +2,11 @@
 // them, and drawn out the way he went; gold with the light in it, pale where it is thin. Then it draws a skin, loses its shine, draws together and goes. It has no holes: with those it was a tape measure.
 
 export const MELTED = `
-/** How thick it lies there, in its own measure: 0 and less, there is none. \`q\`: metres along it, and across, from -1 to 1; \`grass\`: it hangs in the blades, in lumps and threads; \`old\`: 0 just now, 1 gone. */
-float thick(vec2 q, float much, float grass, float old){
+/** How thick it lies there, in its own measure: 0 and less, there is none. \`q\`: metres along it, and across, from -1 to 1; \`grass\`: it hangs in the blades, in lumps and threads; \`old\`: 0 just now, 1 gone; \`young\`: 0 to 1, where it has only just come off the wheel it begins in a tip. */
+float thick(vec2 q, float much, float grass, float old, float young){
   float a=blots(vec2(q.x*.17,q.y*.13+.3)).r, b=blots(vec2(q.x*.41+.5,q.y*.21)).g, strand=blots(vec2(q.x*.055+.2,q.y*.62)).b, x=abs(q.y);
   // Its edge goes in and out in slow tongues, no two of them alike on both sides.
-  float c=blots(vec2(q.x*.093+.7,q.y<0.?.2:.63)).r, edge=(.56+.5*(a-.4)+.75*(c-.45)+.25*(b-.5))*(1.-.62*old*old), in_=edge-x, bead=(in_-.11)/.1;
+  float c=blots(vec2(q.x*.093+.7,q.y<0.?.2:.63)).r, edge=(.56+.5*(a-.4)+.75*(c-.45)+.25*(b-.5))*(1.-.62*old*old)*young, in_=edge-x, bead=(in_-.11)/.1;
   float h=.3+.16*(strand-.4)+.75*exp(-bead*bead)+.75*(b-.5);
   h=min(h,in_*9.)*(.55+.45*much);
   h-=(1.-much)*.35;
@@ -16,25 +16,25 @@ float thick(vec2 q, float much, float grass, float old){
   return h-.2*old*old;
 }
 /** \`p\`: where; \`n\`: out of the ground; \`x\`, \`z\`: along it and to its right; \`half_\`: metres to each side; \`way\`: the line of sight. As light, and how much of it covers what is there. */
-vec4 molten(vec3 p, vec3 n, vec3 x, vec3 z, vec2 q, float half_, float much, float grass, float old, vec3 way){
-  float h=thick(q,much,grass,old);
+vec4 molten(vec3 p, vec3 n, vec3 x, vec3 z, vec2 q, float half_, float much, float grass, float old, float young, vec3 way){
+  float h=thick(q,much,grass,old,young);
   // Beside it, away from the sun, its own small shadow: that is how thick it is.
   if(h<.004){
-    float over=thick(q+vec2(dot(key,x),dot(key,z)/half_)*.045/max(key.y,.3),much,grass,old);
+    float over=thick(q+vec2(dot(key,x),dot(key,z)/half_)*.045/max(key.y,.3),much,grass,old,young);
     return vec4(0.,0.,0.,.42*smoothstep(.02,.22,over)*(1.-grass)*sunny(p+n*.05)*(1.-smoothstep(.8,1.,old)));
   }
   // It stands up round like a drop: steep at its edge, and nearly flat in the middle.
   const float E=.014;
-  float r=sqrt(h), rx=sqrt(max(thick(q+vec2(E,0.),much,grass,old),0.)), rz=sqrt(max(thick(q+vec2(0.,E/half_),much,grass,old),0.));
+  float r=sqrt(h), rx=sqrt(max(thick(q+vec2(E,0.),much,grass,old,young),0.)), rz=sqrt(max(thick(q+vec2(0.,E/half_),much,grass,old,young),0.));
   float skin=smoothstep(.3,.62,old);
   vec3 creases=blots(vec2(q.x*.9,q.y*1.7))-.5, m=normalize(n-(x*(rx-r)+z*(rz-r))*(.06/E)+(x*creases.r+z*creases.g)*.5*skin);
   float sun=sunny(p+n*.05), l=dot(m,key), against=max(dot(way,key),0.);
   // Light goes into it and comes out beside, warmer the farther it has gone: so the thick of it is orange and never brown, and the thin of it pale.
   vec3 gold=mix(vec3(1.,.61,.14),vec3(1.,.44,.03),smoothstep(.1,.9,h));
   gold=mix(gold,vec3(.74,.36,.07),.6*skin);
-  // What he throws up sticks to it: on a path more and more of it, in the grass none.
-  float dust_=(1.-grass)*smoothstep(.72-.44*old,.86-.36*old,blots(p.xz*1.7).g)*.75*smoothstep(.06,.5,old);
-  gold=mix(gold,vec3(.4,.3,.19),dust_);
+  // What he throws up sticks to it, grain by grain: on a path more and more of it, in the grass none. (In spots as large as coins it had been the skin of a snake: a stranger, 2027-01-01.)
+  float dust_=(1.-grass)*smoothstep(.06,.7,old)*(.22+.6*smoothstep(.56,.74,blots(p.xz*7.3).g));
+  gold=mix(gold,vec3(.43,.3,.14),dust_);
   vec3 c=gold*(glow*sun*(.3+.7*clamp(l*.75+.25,0.,1.))+shade*(.75+.35*m.y));
   c+=gold*gold*glow*sun*(.3+1.5*against*against*against)*(1.-.6*smoothstep(.2,.9,h))*(1.-.7*skin);
   // Brown it never is, in whatever shade: a plank had lain in the grass.

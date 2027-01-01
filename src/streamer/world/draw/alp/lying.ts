@@ -67,7 +67,7 @@ void main(){
     // On grass it is caught a hand higher than on a path.
     if(up_>.07+.2*hangs||up_<-.2) discard;
     vec3 x=along/max(sqrt(l),1e-4), z=cross(x,N.xyz);
-    vec4 c=molten(p,N.xyz,x,z,vec2(W.z+u*sqrt(l),dot(d,z)/N.w),N.w,Z.w,hangs,W.w,way);
+    vec4 c=molten(p,N.xyz,x,z,vec2(W.z+u*sqrt(l),dot(d,z)/N.w),N.w,Z.w,hangs,W.w,smoothstep(-.01,.055,W.x+(1.-u)*.018),way);
     if(c.a<.01) discard;
     color=vec4(packed(c.rgb)*c.a,1.-c.a);
     return;
