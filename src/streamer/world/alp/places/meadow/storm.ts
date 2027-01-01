@@ -20,7 +20,7 @@ interface Flight {
   tick: number; from: V3; to: V3; yaw: number
   /** Metres to the right, and how fast; how he swings under it. */
   aside: number; asideV: number; swing: number; swingV: number
-  /** He has let go of Space since it took him: the next time he presses it he lets go of the parachute. */
+  /** He has let go of Space since it took him: the next time he presses it he lets go of the parachute. S does that at any time. */
   free: boolean
 }
 interface StormMe {
@@ -113,7 +113,7 @@ function flies(me: StormMe, s: State, w: World): void {
   // Hung up by the helmet he turns slowly, and one sees his face.
   const to = Math.atan2(-way[2], way[0]) + 0.75 + 0.35 * Math.sin(t * 0.62)
   Object.assign(r, { at, air: 40, up: [0, 1, 0], v: 0, vy: 0, side: 0, lean: clamp(f.swing, -0.5, 0.5), leanV: 0, yaw: f.yaw + wrap(to - f.yaw) * smooth(t / 2.2), turn: r.turn + 0.004, wet: 0 })
-  if (t > 0.8 && (at[1] < ground + 1.1 || (f.free && jump) || t >= T.long || drive < 0 && t > 2 && at[1] < ground + 7)) lets(me, s, at)
+  if (t > 0.8 && (at[1] < ground + 1.1 || (f.free && jump) || t >= T.long || (drive < 0 && t > 1.2))) lets(me, s, at)
 }
 
 export const stormOf = (s: State): StormMe | undefined => s.cast[ID] as StormMe | undefined
