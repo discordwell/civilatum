@@ -388,8 +388,9 @@ vec3 peaked(vec3 c, vec3 d, float px){
   vec4 w=textureLod(grown,q,0.);
   if(w.r>.01){
     float size_=log2(clamp(r,.3,60.)*24.), goes_=fract(size_), often=exp2(floor(size_)), kind=w.g<.25?1.:0.;
-    vec4 a_=crowned(a/6.283185,t,often,kind,px), b_=crowned(a/6.283185,t,often*2.,kind,px);
-    vec4 crown=mix(a_,b_,smoothstep(-.12,.12,b_.g-a_.g+(goes_-.5)*2.4));
+    // (Half of the way there is only one of them, and that costs one look.)
+    vec4 crown=crowned(a/6.283185,t,goes_<.72?often:often*2.,kind,px);
+    if(goes_>.28&&goes_<.72){ vec4 b_=crowned(a/6.283185,t,often*2.,kind,px); crown=mix(crown,b_,smoothstep(-.12,.12,b_.g-crown.g+(goes_-.5)*5.1)); }
     float fine_=px*often*${(CROWNS.across / (2 * Math.PI)).toFixed(3)};
     // Towards its edge only some of them stand.
     float there_=clamp((w.r*1.12-.03-crown.b)/mix(.07,1.,smoothstep(.15,.9,fine_))+.5*smoothstep(.0,.2,w.r),0.,1.);
@@ -433,8 +434,11 @@ vec3 peaked(vec3 c, vec3 d, float px){
   float bank_=smoothstep(-.03,.045,.03+.07*smoothstep(.34,.72,wide_)+.15*(billow_-.5)+.07*(w.b-.45)-t)*smoothstep(1.2,2.6,round_r)*(1.-smoothstep(4.5,9.,round_r));
   puff=mix(puff,alpHollow.rgb*(.86+.3*billow_)+alpCrest.rgb*(.12+.24*billow_+.4*ahead_*ahead_*ahead_*ahead_),bank_/(bank_+climbs+.001));
   // In the morning it lies in the hollows between two ridges too.
-  float sheet_=textureLod(veil,vec2(round_*9.+time*.00003,t*4.+.3),3.).g*.65+textureLod(veil,vec2(round_*23.-time*.00005,t*9.+.7),3.).g*.35;
-  float lies_=min(alpDeep.w*1.1,.62)*smoothstep(.34,.9,w.b+.9*(sheet_-.5))*(1.-smoothstep(.2,.62,high+.12*(wide_-.5)))*smoothstep(.55,1.1,r)*(1.-smoothstep(4.5,7.,r));
+  float lies_=0.;
+  if(alpDeep.w>.01&&r<7.){
+    float sheet_=textureLod(veil,vec2(round_*9.+time*.00003,t*4.+.3),3.).g*.65+textureLod(veil,vec2(round_*23.-time*.00005,t*9.+.7),3.).g*.35;
+    lies_=min(alpDeep.w*1.1,.62)*smoothstep(.34,.9,w.b+.9*(sheet_-.5))*(1.-smoothstep(.2,.62,high+.12*(wide_-.5)))*smoothstep(.55,1.1,r)*(1.-smoothstep(4.5,7.,r));
+  }
   seen=mix(seen,mix(puff,mist,.35),max(max(climbs*.93,bank_*.94),lies_));
   return mix(c,seen,there);
 }
@@ -496,7 +500,7 @@ export function peaks(gl: GL, small = false): Peaks {
         gl.uniform4fv(p.at('LINE'), lines)
         gl.uniform4fv(p.at('HOW'), hows)
       }
-      for (const n of [0, 1]) yield* slices(all.polar, layer(polar, n), wide, deep, 12, () => {
+      for (const n of [0, 1]) yield* slices(all.polar, layer(polar, n), wide, deep, 16, () => {
         ridges(all.polar)
         gl.uniform1f(all.polar.at('half_'), n)
       })
@@ -515,7 +519,7 @@ export function peaks(gl: GL, small = false): Peaks {
           layer(around, n)()
           gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, grown, 0, n)
           gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1])
-        }, wide, high, 16, () => {
+        }, wide, high, 28, () => {
           polarTo(all.round, n)
           bindTexture(gl, 2, two[from]!)
           all.round.int('steepest', 2)
