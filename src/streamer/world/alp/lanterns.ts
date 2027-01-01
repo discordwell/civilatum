@@ -1,6 +1,7 @@
 import { add, cross, dice, sub, tube, unit, type RGB, type Ring, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { heightAt } from '../solid'
 import type { Actor, Cone, Prop, Shot, Site, Spot, State, World } from '../types'
+import { footing } from './foot'
 import { lit, told } from './now'
 import { pathOver } from './places/rocks/plan'
 import { ALP } from './stuff'
@@ -73,6 +74,8 @@ export function lanterns(site: Site): void {
   // Where old snow lies they stand on that, sunk in a little: on the ground below it one of them had only its cap over it, which hung in the air.
   const on = pathOver(site.land), home = STAND.length, at: V3[] = STAND.map(([x, z]) => [x, Math.max(site.land(x, z), on(x, z) - 0.12), z])
   STAND.forEach(([x, z, size], i) => site.put(LANTERN, x, z, { size, yaw: x * 0.7, y: at[i]![1], abs: true }))
+  // Each on a bit of level earth, or in a dent of the snow: on a slope half of its foot had stood in the air.
+  for (const [i, o] of at.entries()) { const snow = on(o[0], o[2]) > site.land(o[0], o[2]) + 0.15; site.draw((s) => footing(s, snow ? on : site.land, o, 0.92 * STAND[i]![2], i, { snow }), { seen: 200, flat: true }) }
   const lights = (s: State): Cone[] => {
     const [x, , z] = s.ride.at
     return at.flatMap((o, i) => { const k = burns(s, i); return k > 0.02 && Math.hypot(o[0] - x, o[2] - z) < 95 ? [shines(o, k)] : [] })

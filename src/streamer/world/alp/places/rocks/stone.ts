@@ -1,8 +1,9 @@
 import { type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
-import { hash } from '../../../land/noise'
 import type { LooseKind, Prop, Site } from '../../../types'
 import { ALP } from '../../stuff'
-import type { Ground } from './plan'
+import { hash, rise } from '../../../land/noise'
+import { footing } from '../../foot'
+import { pathOver, type Ground } from './plan'
 import { lumps, stone, type Stone } from './skin'
 
 // The stones: what has come down from the mountain in ten thousand years, and lies where it stopped.
@@ -21,8 +22,8 @@ const boulder = (id: string, it: Stone, fine: number, seen?: number): Prop => ({
   solid: (s) => stone(s, it, 5, GNEISS, ALP.rock),
 })
 /** Eight of them, about a metre to each side, but for the last three, which are as large as they are. */
-const SMALL: readonly Prop[] = [[1, 0.62, 0.8], [1.1, 0.5, 0.95], [0.8, 0.85, 0.75], [1.25, 0.45, 0.7]].map((r, i) => ({ ...boulder(`stone${i}`, { seed: 20 + i * 9, r: r as unknown as V3, rough: 0.8 }, 7, 150), ...(i < 4 && {}) }))
-const LARGE: readonly Prop[] = ([[4.6, 3.6, 3.9], [6.2, 3.1, 4.4], [3.4, 5, 3.1], [5.4, 6.4, 4.8]] as const).map((r, i) => boulder(`boulder${i}`, { seed: 71 + i * 13, r }, 20, 900))
+const SMALL: readonly Prop[] = [[1, 0.62, 0.8], [1.1, 0.5, 0.95], [0.8, 0.85, 0.75], [1.25, 0.45, 0.7]].map((r, i) => ({ ...boulder(`stone${i}`, { seed: 20 + i * 9, r: r as unknown as V3, rough: 0.8, root: 0.9 }, 7, 150), ...(i < 4 && {}) }))
+const LARGE: readonly Prop[] = ([[4.6, 3.6, 3.9], [6.2, 3.1, 4.4], [3.4, 5, 3.1], [5.4, 6.4, 4.8]] as const).map((r, i) => boulder(`boulder${i}`, { seed: 71 + i * 13, r, root: 0.7 }, 20, 900))
 
 /** A stone as round as these comes out smaller than it is asked for, by so much: as large as the ball it rolls as, or it hangs over the ground. */
 const FULL = 1.26
@@ -50,6 +51,19 @@ const LYING: readonly Lies[] = [
   // The great ones under the wall.
   [3, 112, -346, 0.5, 1.35, 0.4], [0, 100, -340, 1.8, 1.2], [1, 88, -330, 0.3, 1.3], [3, 222, -345, 2.5, 1.2, 0.4], [2, 78, -300, 1.1, 0.8],
 ]
+/** Half as wide as each of the large kinds is. */
+const WIDE: readonly (readonly [number, number])[] = [[4.6, 3.9], [6.2, 4.4], [3.4, 3.1], [5.4, 4.8]]
+/** A stone gets warm in the sun: round each of them the snow has sunk, 0 to 1. It is drawn so; what one stands on stays as it is. */
+export function sunk(x: number, z: number): number {
+  let most = 0
+  for (const [kind, px, pz, yaw, size] of LYING) {
+    const [dx, dz] = [x - px, z - pz]
+    if (Math.abs(dx) > 11 || Math.abs(dz) > 11) continue
+    const [c, n] = [Math.cos(yaw), Math.sin(yaw)], [rx, rz] = WIDE[kind]!, d = Math.hypot((dx * c - dz * n) / rx, (dx * n + dz * c) / rz), off = (d - size) * Math.min(rx, rz)
+    most = Math.max(most, 1 - rise(-0.2, 1.5, off))
+  }
+  return most
+}
 export function* stones(site: Site, top: Ground): Generator<void> {
   for (const [kind, x, z, yaw, size, sunk = 0.28] of LYING) {
     const prop = LARGE[kind]!, high = [3.6, 3.1, 5, 6.4][kind]!
@@ -58,6 +72,9 @@ export function* stones(site: Site, top: Ground): Generator<void> {
   // One lies in the path, just where one comes out of the snow: whoever has got too large is brought down to his size.
   site.draw((s) => stone(s, { seed: 911, r: [2.7, 0.62, 3.9], round: 18, rough: 0.4 }, 12, lit(0.6), ALP.rock, [125.4, site.land(125.4, -294.2) - 0.36, -294.2]), { solid: true, floor: 'stone', seen: 400 })
   for (const [x, z, k] of ROLLED) site.loose(ROLLING[k]!, x, z, { yaw: x * 3 })
+  // Each lies in the dent it has made, and when somebody has rolled it away that is still there.
+  const on = pathOver(site.land)
+  for (const [i, [x, z, k]] of ROLLED.entries()) { const y = on(x, z), snow = y > site.land(x, z) + 0.15, r = ROLLING[k]!.half[0]; site.draw((s) => footing(s, snow ? on : site.land, [x, y + 0.03 * r, z], r * 0.62, 40 + i, { snow, lip: 0.34 }), { seen: 70, flat: true }) }
   yield
   // What has broken off lies below: at the foot of the large ones, along the snow, beside the path.
   const small = (x: number, z: number, size: number): void => {
