@@ -9,12 +9,20 @@ import { leaf, stalk } from './leaves'
 // What lies about on the earth: clods as large as his head, straw under the strawberries, what has fallen off the beans, a few stones that every spring comes up with anew.
 
 const LOAM: RGB = [0.36, 0.275, 0.205]
-/** A handful of clods; the largest in the middle. */
+/** A handful of clods; the largest in the middle. Its net closes at two sides and not on top: there each had come to a point like a tent. */
 const clods = (n: number): Prop => {
   const draw = (s: Sink, far: boolean): void => {
-    for (let i = 0; i < (far ? 3 : 8); i++) {
-      const own = n * 13 + i, r = (i ? 0.13 + 0.2 * dice(own) ** 2 : 0.34 + 0.16 * dice(own)), a = i * 2.4 + n, q = i ? 0.45 + 0.22 * i * (0.6 + 0.6 * dice(own + 2)) : 0, o: V3 = [Math.cos(a) * q, r * 0.42, Math.sin(a) * q], k = 0.9 + 0.3 * dice(own + 3)
-      sheet(s, (u, v) => { const b = u * Math.PI, t = v * Math.PI, d: V3 = [Math.sin(t) * Math.cos(b), Math.cos(t), Math.sin(t) * Math.sin(b)], w = r * (1 + 0.34 * hills(d[0] * 1.7 + own, d[2] * 1.7 + d[1] * 1.3, 5) + 0.16 * hills(d[0] * 3.9 + own, d[2] * 3.9 - d[1] * 3, 6)); return [o[0] + d[0] * w * 1.12, o[1] + d[1] * w * 0.84, o[2] + d[2] * w] }, { kind: 'earth', net: far ? [5, 3] : i ? [8, 5] : [13, 8], round: true, c: [LOAM[0] * k, LOAM[1] * k, LOAM[2] * k], as: (_, v) => [0, 1 - v] })
+    for (let i = 0; i < (far ? 4 : 8); i++) {
+      const own = n * 13 + i, r = (i ? 0.13 + 0.2 * dice(own) ** 2 : 0.34 + 0.16 * dice(own)), a = i * 2.4 + n, q = i ? 0.45 + 0.22 * i * (0.6 + 0.6 * dice(own + 2)) : 0, o: V3 = [Math.cos(a) * q, r * 0.36, Math.sin(a) * q], k = 0.9 + 0.3 * dice(own + 3)
+      const [ca, sa] = [Math.cos(a * 1.9), Math.sin(a * 1.9)], way = (u: number, v: number): V3 => {
+        const b = u * Math.PI, t = v * Math.PI, along = Math.cos(t), side = Math.sin(t) * Math.cos(b)
+        return [along * ca - side * sa, Math.sin(t) * Math.sin(b), along * sa + side * ca]
+      }
+      sheet(s, (u, v) => {
+        const d = way(u, v), lump = 0.3 * hills(d[0] * 1.6 + own, d[2] * 1.6 + d[1] * 1.3, 5) + 0.17 * hills(d[0] * 3.7 + d[1] * 2.1 + own, d[2] * 3.7 - d[1] * 2.9, 6) + (far ? 0 : 0.07 * hills(d[0] * 8.3 - d[1] * 5, d[2] * 8.3 + d[1] * 6 + own, 7)), w = r * (1 + lump)
+        // What lies below has gone into the ground a little.
+        return [o[0] + d[0] * w * 1.14, o[1] + d[1] * w * (d[1] > 0 ? 0.82 : 0.5), o[2] + d[2] * w]
+      }, { kind: 'earth', net: far ? [7, 5] : i ? [11, 7] : [18, 12], round: true, c: [LOAM[0] * k, LOAM[1] * k, LOAM[2] * k], as: (u, v) => [0, 0.5 + 0.5 * way(u, v)[1]] })
     }
   }
   return { id: `garden.clods ${n}`, draw: (s) => draw(s, false), far: (s) => draw(s, true), plain: 13, seen: 70 }
@@ -31,11 +39,21 @@ const straw = (n: number): Prop => {
   return { id: `garden.straw ${n}`, draw: (s) => draw(s, false), far: (s) => draw(s, true), plain: 14, seen: 90 }
 }
 const STRAW = [0, 1, 2].map(straw)
-/** What has come down from above: a yellow leaf, red petals. */
-const fallen = (n: number): Prop => ({ id: `garden.fallen ${n}`, seen: 60, draw(s) {
-  for (let i = 0; i < 6; i++) { const own = n * 9 + i, a = i * 2.4 + n, q = 0.4 + 1.1 * dice(own); leaf(s, { kind: 'blossom', at: [Math.cos(a) * q, 0.03, Math.sin(a) * q], turn: a * 1.7, long: 0.4, wide: 0.2, up: 20 * dice(own + 1), over: 30 * (dice(own + 2) - 0.3), shape: (v) => 0.3 + 0.8 * Math.sin(v * 2.7), tip: 0.3, cup: 0.5, c: () => [0.66, 0.08, 0.04], net: [2, 2], seed: own }) }
-  if (n % 2) leaf(s, { kind: 'bean', at: [0.2, 0.05, -0.5], turn: n, long: 1.7, wide: 0.7, up: 12, over: -14, shape: (v) => 2.5 * v ** 0.5 * (1 - v) ** 0.92, tip: 0, cup: 0.5, frill: 0.12, many: 5, c: (u, v) => mix3([0.66, 0.52, 0.14], [0.46, 0.32, 0.12], Math.abs(u) * v), net: [5, 7], seed: n })
-} })
+/** What has come down from above: a yellow leaf, red petals. Seen from as near as he rolls past them a petal is a little bowl with a round rim, paler where it sat, and each of another red. */
+const fallen = (n: number): Prop => {
+  const draw = (s: Sink, far: boolean): void => {
+    for (let i = 0; i < 6; i++) {
+      const own = n * 9 + i, a = i * 2.4 + n, q = 0.4 + 1.1 * dice(own), red = mix3([0.74, 0.1, 0.045], [0.5, 0.035, 0.05], dice(own + 3))
+      leaf(s, {
+        kind: 'blossom', at: [Math.cos(a) * q, 0.03, Math.sin(a) * q], turn: a * 1.7, long: 0.34 + 0.12 * dice(own + 4), wide: 0.17 + 0.05 * dice(own + 5), up: 24 * dice(own + 1) - 4, over: 46 * (dice(own + 2) - 0.25),
+        shape: (v) => 1.5 * v ** 0.5 * (1 - v) ** 0.36 + 0.14 * (1 - v), tip: 0.1, cup: 0.35 + 0.5 * dice(own + 6), frill: 0.05, many: 4, net: far ? [3, 4] : [4, 6], seed: own,
+        c: (u, v) => mix3(mix3(red, [0.86, 0.5, 0.36], 0.55 * (1 - v) ** 3), [0.3, 0.03, 0.03], 0.35 * u ** 4 * v),
+      })
+    }
+    if (n % 2) leaf(s, { kind: 'bean', at: [0.2, 0.05, -0.5], turn: n, long: 1.7, wide: 0.7, up: 12, over: -14, shape: (v) => 2.5 * v ** 0.5 * (1 - v) ** 0.92, tip: 0, cup: 0.5, frill: 0.12, many: 5, c: (u, v) => mix3([0.66, 0.52, 0.14], [0.46, 0.32, 0.12], Math.abs(u) * v), net: far ? [6, 9] : [10, 14], seed: n })
+  }
+  return { id: `garden.fallen ${n}`, draw: (s) => draw(s, false), far: (s) => draw(s, true), plain: 26, seen: 60 }
+}
 const FALLEN = [0, 1, 2, 3].map(fallen)
 const PEBBLE = [0, 1, 2].map((n): Prop => ({ id: `garden.pebble ${n}`, seen: 90, draw: (s) => stone(s, turned([0, 0.16, 0], n), [0.42, 0.24, 0.32], mix3([0.5, 0.49, 0.47], [0.56, 0.5, 0.42], n / 2), n + 60, { fine: 9, flat: 6 }) }))
 

@@ -175,7 +175,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     yield* own(k.pools.load(w))
     there.add(k.map!)
     joined = null
-    if (!w.map.places.some((p) => p.later)) yield* ahead(w)
+    // (The other places may have come meanwhile: `grow`.)
+    const now = k.map!.w
+    if (!now.map.places.some((p) => p.later)) yield* ahead(now)
   }
   /** The last picture there was: whoever looks ahead sees what lies there in the same light. */
   let lately: { s: State; look: Look; sky: Parameters<Kit['air']['set']>[3]; dark: ReturnType<typeof shadows> } | null = null
@@ -240,7 +242,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       // What the alp has got ready beside it joins the picture that is there; another world begins its own.
       if (more && w.map.id === 'alp') {
         fresh = true
-        if (isFirm(gl)) opening = ahead(w)
+        // As long as not all parts have joined, that goes on, and looks ahead when it is done (`rest`).
+        if (isFirm(gl) && !joined) opening = ahead(w)
       } else {
         entire = false
         first.begins()
@@ -696,6 +699,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
 
   function draw(w: World, s: State, eye: Eye, live: Sink, hero: number, look: Look): Shot | null {
     if (gl.isContextLost() || !canvas.width || !canvas.height) return null
+    // From nowhere one sees nothing, and everything is drawn for it: then the picture before this one stays. (Nobody should ever ask for that: ride/level.test.ts.)
+    if (![...eye.at, ...eye.aim, eye.wide].every(Number.isFinite)) return null
     const begun = performance.now(), knew = drawnWith(gl)
     const alpish = look.style === 'alp', step = look.fine ? (alpish ? BEST_ALP : BEST) : pace.now(begun, alpish)
     const { samples, mixes = false, fine, much: how } = step, scale = shareOf(step, canvas.width, canvas.height)
@@ -979,6 +984,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     opens(until) {
       // Not before the first picture is whole: the card has its hands full with that.
       if (entire && opening && steps(opening, until)) opening = null
+      // `grow` may have its turn right after this, and nobody writes into what another one has left bound.
+      gl.bindVertexArray(null)
     },
     get opened() { return !joined && !opening },
     get parts() { return joined ? [...joined] : 'all' },
@@ -987,10 +994,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     *grow(w) {
       if (gl.isContextLost() || !all?.map || all.map.w.land !== w.land) return
       next = mapped(gl, w, all.map)
-      yield* next.load()
-      there.add(next)
       // Whoever came along with it has no net yet, and without one he would not be seen.
-      yield* all.troupe.load()
+      for (const work of [next.load(), all.troupe.load()]) for (const step of work) {
+        gl.bindVertexArray(null)
+        yield step
+      }
+      there.add(next)
       // And what only its new places are painted with is made before it is shown.
       if (w.map.id === 'alp') {
         next.brook?.wear('alp')
