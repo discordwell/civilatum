@@ -88,12 +88,15 @@ export interface Daw {
   me: object
   now: number
 }
-/** Where the tip of her bill is while she carries, in her own axes, in the middle of a stroke: a little behind his crown, so that his face is before her and not behind her head. */
-export const BEAK: V3 = [2.72, 0.5, 0]
-export function jackdaw(s: Sink, d: Daw): void {
+/** She was made an eighth too large: so much of it is a jackdaw of thirty-four centimetres, whose wings are seventy-four across. */
+export const SIZE = 0.88
+/** Where the tip of her bill is while she carries, along her axes, in the middle of a stroke: a little behind his crown, so that his face is before her and not behind her head. */
+export const BEAK: V3 = [2.72 * SIZE, 0.5 * SIZE, 0]
+export function jackdaw(s: Sink, { frame: given, ...d }: Daw): void {
+  const frame = sized(given, SIZE)
   const own = Soft.of(d.me, d.now), f = own.to('flies', d.flies, 12), tuck = f * (d.tuck ?? 0), hang = own.to('feet', d.feet ?? 1, 9), reach = own.to('reach', d.reach, 9), a = d.flap * Math.PI * 2, beat = Math.sin(a), work = f * d.works
   // In the air she lies level; every stroke lifts her a little, and lets her down again.
-  const body = at(d.frame, [0, -0.26 * work * Math.cos(a) * 0.5, 0], 0, 0, -0.34 * f - 0.05 * work * Math.cos(a) + 0.02 * Math.sin(d.now * 1.7) * (1 - f)), off = (q: V3, from: V3): V3 => [q[0] - from[0], q[1] - from[1], q[2] - from[2]]
+  const body = at(frame, [0, -0.26 * work * Math.cos(a) * 0.5, 0], 0, 0, -0.34 * f - 0.05 * work * Math.cos(a) + 0.02 * Math.sin(d.now * 1.7) * (1 - f)), off = (q: V3, from: V3): V3 => [q[0] - from[0], q[1] - from[1], q[2] - from[2]]
   const [turn, nod, tilt] = d.look
   const neck = at(body, [0.95 + 0.2 * f, 3.02 - 0.05 * f - 0.15 * reach, 0], turn * 0.35, 0, nod * 0.3 - 0.95 * reach - 0.1 * f), head = at(neck, off(HEAD, [0.95, 3.02, 0]), turn * 0.65, tilt, nod * 0.7 + 0.2 * f - 0.3 * reach)
   const eye = (k: number): Frame => at(head, off([EYE[0], EYE[1], EYE[2] * k], HEAD)), bill = at(head, off([2.0, 3.48, 0], HEAD), 0, 0, -0.32 * d.gape)
@@ -109,8 +112,8 @@ export function jackdaw(s: Sink, d: Daw): void {
   }
   const leg = (k: 1 | -1): Partial<Record<Bone, Frame>> => {
     const n = k > 0 ? 'R' : 'L', hip = atIn(body, [HIP[0], HIP[1] + 0.3, HIP[2] * k]), c = (d.step ?? 0) * Math.PI * 2 + (k > 0 ? 0 : Math.PI), goes = d.step === undefined ? 0 : 1
-    const stands = atIn(d.frame, [0.28 + 0.5 * goes * Math.cos(c), 0.12 + 0.35 * goes * Math.max(0, Math.sin(c)), 0.46 * k]), hangs = atIn(body, mix3([-1.35, 1.62, 0.3 * k], [-0.55, 0.95 - 0.1 * Math.sin(a), 0.36 * k], hang)), l = legged(hip, mix3(stands, hangs, f), THIGH, SHANK, add(mul3(d.frame.x, -0.4 + 1.4 * f), d.frame.y, 0.2))
-    return { [`thigh${n}`]: l.upper, [`shank${n}`]: l.lower, [`foot${n}`]: f < 0.5 ? { ...d.frame, o: add(l.end, d.frame.y, -0.1) } : framed(l.end, add(mul3(d.frame.x, -0.5), d.frame.y, -1), d.frame.x) }
+    const stands = atIn(frame, [0.28 + 0.5 * goes * Math.cos(c), 0.12 + 0.35 * goes * Math.max(0, Math.sin(c)), 0.46 * k]), hangs = atIn(body, mix3([-1.35, 1.62, 0.3 * k], [-0.55, 0.95 - 0.1 * Math.sin(a), 0.36 * k], hang)), l = legged(hip, mix3(stands, hangs, f), THIGH * SIZE, SHANK * SIZE, add(mul3(given.x, -0.4 + 1.4 * f), given.y, 0.2))
+    return { [`thigh${n}`]: sized(l.upper, SIZE), [`shank${n}`]: sized(l.lower, SIZE), [`foot${n}`]: f < 0.5 ? { ...frame, o: add(l.end, given.y, -0.1) } : sized(framed(l.end, add(mul3(given.x, -0.5), given.y, -1), given.x), SIZE) }
   }
   show(s, JACKDAW, { body, neck, head, bill, eyeR: eye(1), eyeL: eye(-1), tail: sized(at(body, [-1.55, 2.0, 0], 0.05 * Math.sin(d.now * 1.1), 0, 0.12 * f - 0.14 * work * Math.cos(a) + 0.1 * reach), [1, 1, 1 + 0.9 * f]), ...side(1), ...side(-1), ...leg(1), ...leg(-1) },
     { shut: d.shut, gaze: d.gaze ?? [0, 0], wide: 0.4 })

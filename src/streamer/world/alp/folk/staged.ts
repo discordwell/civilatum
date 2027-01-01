@@ -4,7 +4,7 @@ import { heart } from '../../ride/fall'
 import { along, topOfAll } from '../../ride/frame'
 import type { Shot, State, World } from '../../types'
 import { tallAt } from '../flora/grows'
-import { standing } from './jackdaw'
+import { SIZE, standing } from './jackdaw'
 
 // Where the jackdaw is in the picture. What she does is in the rules (shows.ts, fetch.ts); where one sees her do it is worked out here, for the picture that is being drawn: the way is the wish and the picture is the rule (an art director, 2027-01-01: she was in six of his seven rejects, in pieces).
 //
@@ -19,8 +19,8 @@ export type Wish =
   | { is: 'flies'; round: number; /** He is up on something narrow: there she is as nearly as she can where it goes. */ exactly: boolean; way: readonly V3[] }
   /** Beside him, where he stands: at one of these points. */
   | { is: 'sits'; on: readonly V3[] }
-  /** There, and nowhere else. */
-  | { is: 'there'; at: V3 }
+  /** There, and nowhere else; `stays`: whoever comes by. */
+  | { is: 'there'; at: V3; stays?: boolean }
   | { is: 'away' }
 
 /** How one sees her. */
@@ -37,22 +37,23 @@ export interface Staged {
 }
 
 /** The middle of her, in her own axes; how far she reaches from there in the air: her bill, her tail, her feet, and a wing's tip at its highest, its lowest and half way; and standing. */
-const MID: V3 = [0.6, 2.9, 0]
-const AIR: readonly V3[] = [[3.35, 0.3, 0], [2.3, 1.2, 0], [-3.3, -0.35, 0.7], [-3.3, -0.35, -0.7], [-0.6, -1.15, 0]]
+const as = (x: number, y: number, z: number): V3 => [x * SIZE, y * SIZE, z * SIZE]
+const MID = as(0.6, 2.9, 0)
+const AIR: readonly V3[] = [as(3.35, 0.3, 0), as(2.3, 1.2, 0), as(-3.3, -0.35, 0.7), as(-3.3, -0.35, -0.7), as(-0.6, -1.15, 0)]
 const TIP = { ahead: 1.1, out: 6.9, rests: 0.7, beats: 3.9, tucked: 0.52 } as const
-const STANDS: readonly V3[] = [[-3.95, -1.6, 0], [2.05, 0.6, 0], [1.2, 1.4, 0], [0.4, -2.85, 0.6], [0.4, -2.85, -0.6], [-1.2, -0.5, 0.95], [-1.2, -0.5, -0.95]]
-/** So wide she is in the picture, as a part of it; upright the picture is so narrow that it has to be more. And so many metres beyond him at least, and at most: 2.5 to 4 wheels, and some more where the lens is long. */
-const WIDE = { lies: 0.215, stands: 0.34 } as const, BEYOND = [6.5, 13.5, 30] as const
+const STANDS: readonly V3[] = [as(-3.95, -1.6, 0), as(2.05, 0.6, 0), as(1.2, 1.4, 0), as(0.4, -2.85, 0.6), as(0.4, -2.85, -0.6), as(-1.2, -0.5, 0.95), as(-1.2, -0.5, -0.95)]
+/** So wide she is in the picture, as a part of it; upright the picture is so narrow that it has to be more. And so many metres beyond him at least, and at most: 2.5 to 4 wheels, and some more where the lens is long; and never farther before it than the last. */
+const WIDE = { lies: 0.215, stands: 0.34 } as const, BEYOND = [6.5, 11.5, 30] as const, FAR = 31
 /** In halves of the picture: as near to its edge as that she may come. In metres at him: as near to his outline, a quarter of a wheel and his whiskers. */
-const EDGE = 0.045, CLEAR = 0.72
+const EDGE = 0.045, CLEAR = 0.66
 /** How high she is beside him, and where she is best: as high as his helmet, or a little higher; and how many lanes she tries. */
 const BESIDE = [0.22, 0.5] as const, BEST = 0.5, TRIES = 14
 /** What it costs to be so far round from the way, in radians: whoever rides at her and always finds her a little beside there rides in a circle; so far from her best height; farther off, and nearer; in another lane than now; and to go up or down. */
-const DEAR = { round: 0.16, exactly: 0.1, high: 0.3, far: 0.35, near: 0.5, other: 0.35, moves: 0.8 } as const
-/** No farther round from the way than that, or she shows him a wrong one. Where it goes on behind him she is so far round, on that side, and draws him round; and stays on it until it is well before him. */
-const WRONG = 0.6, SEEN = 1.05, BEHIND = { from: 1.3, keeps: 2.1 } as const
+const DEAR = { round: 0.2, exactly: 0.11, high: 0.3, far: 0.9, near: 0.3, other: 0.35, moves: 0.8 } as const
+/** No farther round from the way than that, or she shows him a wrong one; and than that up on planks and ridges, where whoever steers at her beside the way steers over the edge. Where it goes on behind him she is so far round, on that side, and draws him round; and stays on it until it is well before him. */
+const WRONG = 0.6, NARROW = 0.17, SEEN = 1.05, BEHIND = { from: 1.3, keeps: 2.1 } as const
 /** Ticks between two looks for a place; so long she looks in vain before she sits down; so long she stays where she sits, at least; and so long she is gone. */
-const LOOKS = 7, VAIN = 75, STAYS = 34, RESTS = 50
+const LOOKS = 7, VAIN = 75, STAYS = 34, RESTS = Number(process.env.RE ?? 50)
 /** He is so near, in metres and seconds: then she flies on. */
 const NEAR = { at: 6, soon: 0.75 } as const
 /** Where on the way she sits down, in metres before him. */
@@ -65,6 +66,7 @@ const SWEEP = { again: 60 * 50, long: 0.95, near: 5.2 } as const
 /** Farther than that, in metres, she is so small that it does not matter where she sits. */
 const SMALL = 32
 
+const KX = Number(process.env.KX ?? 2)
 type In = readonly [x: number, y: number]
 interface Box { left: number; right: number; low: number; top: number }
 /** A lane of the picture: to his left (-1), over his head (0), to his right (1); how high; and how many metres before the lens. In which she is wherever the way goes: he turns, and the lens after him, and she stays where she flies in the world. */
@@ -144,7 +146,7 @@ class Lens {
 /** The points of her in the air, with her wings as far out and as hard at work as that. */
 const reach = (works: number, tuck: number): V3[] => {
   const out = TIP.out * (1 - (1 - TIP.tucked) * tuck), high = TIP.beats * works
-  return [...AIR, ...[1, -1].flatMap((k): V3[] => [[TIP.ahead - 2 * tuck, TIP.rests, out * k], [TIP.ahead, TIP.rests + high, (out - high * 0.45) * k], [TIP.ahead, TIP.rests - high * 0.75, (out - high * 0.2) * k]])]
+  return [...AIR, ...[1, -1].flatMap((k): V3[] => [as(TIP.ahead - 2 * tuck, TIP.rests, out * k), as(TIP.ahead, TIP.rests + high, (out - high * 0.45) * k), as(TIP.ahead, TIP.rests - high * 0.75, (out - high * 0.2) * k)])]
 }
 /** Where he is in it, with room round him: his cheese, and he himself up to whoever sits on him. */
 function his(l: Lens, s: State): Box[] {
@@ -219,13 +221,14 @@ function begins(p: Play, l: Lens, s: State, w: World, wish: Wish, h: readonly Bo
 function shown(p: Play, round: number): number {
   const a = Math.abs(round)
   if (a < BEHIND.from) p.side = 0
-  else if (!p.side || a < BEHIND.keeps) p.side = Math.sign(round)
+  else if (!p.side) p.side = Math.sign(round)
+  else if (a < BEHIND.keeps) p.side = Math.sign(round)
   return p.side ? p.side * SEEN : clamp(round, -SEEN, SEEN)
 }
 /** So many metres before the lens she is as wide as she should be. */
 function farOf(l: Lens, his_: number): number {
-  const wide = l.wide / l.tall > 1 ? WIDE.lies : WIDE.stands, long = 2.55 + 3.9
-  return clamp((long + 1.6) / (2 * l.wide * wide), his_ + BEYOND[0], his_ + (l.wide / l.tall > 1 ? BEYOND[1] : BEYOND[2]))
+  const wide = l.wide / l.tall > 1 ? WIDE.lies : WIDE.stands, long = 8 * SIZE
+  return clamp(long / (2 * l.wide * wide), his_ + BEYOND[0], his_ + (l.wide / l.tall > 1 ? BEYOND[1] : BEYOND[2]))
 }
 /** From where to where across the picture she may be in a lane, as far as she reaches round her middle; null: there is no room. */
 function across(k: number, y: number, b: Box, h: readonly Box[]): readonly [from: number, to: number] | null {
@@ -242,8 +245,13 @@ function towards(l: Lens, him: V3, way: number, far: number): number {
 /** The lane in which she is nearest to the way, of those that are free where she would be in it. */
 function laneOf(p: Play, l: Lens, s: State, w: World, exactly: boolean, h: readonly Box[]): Lane | null {
   const him = add(s.ride.at, [0, 1, 0], 2), far = farOf(l, l.see(him)[2]), was = p.is === 'flies' ? p.lane : null, head = h[0]!, all: { lane: Lane; x: number; dear: number }[] = [], round = (q: V3): number => turn(Math.atan2(him[2] - q[2], q[0] - him[0]) - p.way), aside = turn(p.way - s.ride.yaw)
-  for (const [f, dear] of [[far, 0], [far * 1.4, DEAR.far], ...(Math.abs(aside) > 0.5 ? [[far * 0.8, DEAR.near] as const] : [])] as const) for (const k of [-1, 0, 1]) {
-    const side = k || (towards(l, him, p.way, f) < 0 ? -1 : 1), b = l.round(l.put([side * 0.4, 0.4], f), reach(0.4, 0), at(standing([0, 0, 0], l.yaw - 0.92 * side), [0, 0, 0], 0, -0.25 * side, 0))
+  for (const k of [-1, 0, 1]) for (const [f0, dear] of [[far, 0], [far * 1.3, DEAR.far], ...(Math.abs(aside) > 0.5 ? [[far * 0.8, DEAR.near] as const] : [])] as const) {
+    const side = k || (towards(l, him, p.way, f0) < 0 ? -1 : 1), turned = at(standing([0, 0, 0], l.yaw - 0.92 * side), [0, 0, 0], 0, -0.25 * side, 0), large = (f: number): Box => l.round(l.put([side * 0.4, 0.4], f), reach(0.35, 0), turned)
+    // Between him and the edge there is so much room, and over his head: where it is not enough she is farther off.
+    let b = large(f0)
+    const room0 = k ? (k < 0 ? head.left - (EDGE - 1) : 1 - EDGE - head.right) : 1 - EDGE - head.top, f = f0 * Math.max(1, ((k ? b.left + b.right : b.low + b.top) + 0.07) / Math.max(0.05, room0))
+    if (f > FAR) continue
+    if (f > f0) b = large(f)
     for (const low of k ? BESIDE : [head.top + b.low + 0.03]) {
       let y: number = low, x = 0, room: ReturnType<typeof across> = null
       // Where the ground goes up before him she is so much higher.
@@ -258,8 +266,8 @@ function laneOf(p: Play, l: Lens, s: State, w: World, exactly: boolean, h: reado
       if (!room || y + b.top > 1 - EDGE || y - b.low < EDGE - 1) continue
       const off = round(l.put([x, y], f)), edge = aside > 0 ? x <= EDGE - 1 + b.left + 0.01 : x >= 1 - EDGE - b.right - 0.01
       // Where the way is beyond the edge of the picture she is at that edge.
-      if (Math.abs(off) > WRONG && !edge) continue
-      all.push({ lane: { k, y, far: f }, x, dear: (off / (exactly ? DEAR.exactly : DEAR.round)) ** 2 + ((y - BEST) / DEAR.high) ** 2 + dear + (was ? (was.k === k ? 0 : DEAR.other) + Math.abs(y - was.y) * DEAR.moves : 0) })
+      if (Math.abs(off) > (exactly ? NARROW : WRONG) && (exactly || !edge)) continue
+      all.push({ lane: { k, y, far: f }, x, dear: (off / (exactly ? DEAR.exactly : DEAR.round)) ** 2 + (k ? ((y - BEST) / DEAR.high) ** 2 : 0.3) + dear + (f / f0 - 1) * DEAR.far * 2 + (was ? (was.k === k ? 0 : DEAR.other) + Math.abs(y - was.y) * DEAR.moves : 0) })
     }
   }
   let half: Lane | null = null
@@ -329,15 +337,15 @@ function seatOf(p: Play, l: Lens, w: World, wish: Wish, h: readonly Box[], him: 
 
 // ---- what she does about it
 
-/** The way is looked for anew twice a second, and then it may go elsewhere from one tick to the next: she goes there in a fifth of one. */
-function heads(p: Play, way: number, dt: number): void { p.way = p.way === p.way ? p.way + turn(way - p.way) * (1 - Math.exp(-6 * dt)) : way }
+/** The way is looked for anew twice a second, and then it may go elsewhere from one tick to the next: she goes there in a tenth of one. */
+function heads(p: Play, way: number, dt: number): void { p.way = p.way === p.way ? p.way + turn(way - p.way) * (1 - Math.exp(-10 * dt)) : way }
 
 /** One look at it: where she goes from here. */
 function decides(p: Play, l: Lens, s: State, w: World, wish: Wish, h: readonly Box[]): void {
   // Once she is on her way out nothing calls her back, and when she is gone she is for a moment.
   if (p.is === 'goes') return
   if (wish.is === 'away') { if (p.is !== 'out') leaves(p, l); return }
-  if (wish.is === 'there') return bell(p, l, s, wish.at, h)
+  if (wish.is === 'there') return bell(p, l, s, wish.at, !!wish.stays, h)
   if (p.is === 'sits' && hides(l, p.mid)) go(p, 'out')
   const whole = !p.seat || fits(p, l, p.seat, h)
   if ((p.tick - p.asked < LOOKS && whole) || (p.is === 'out' && p.tick - p.since < RESTS)) return
@@ -351,15 +359,15 @@ function decides(p: Play, l: Lens, s: State, w: World, wish: Wish, h: readonly B
     if (lane) return flew(p, l, s, lane)
     if (p.seat && whole && near > NEAR.at + Math.abs(s.ride.v) * NEAR.soon) return
   }
-  // Nowhere in the air: for a while she stays where she is, for he passes most things in a second.
-  if (p.is === 'flies' && (p.vain += LOOKS) < VAIN) return
+  // Nowhere in the air: for a while she stays where she is, for he passes most things in a second; and longer where something only hides her.
+  if (p.is === 'flies' && !(wish.is === 'flies' && wish.exactly && p.vain > LOOKS * 2) && (p.vain += LOOKS) < (w.solid.touch(p.mid, 1.9).length ? VAIN : VAIN * 2.5)) return
   const seat = seatOf(p, l, w, wish.is === 'flies' ? { ...wish, way: wish.way.filter((q) => far(q) > near + 3) } : wish, h, him)
   if (seat) lands(p, l, s, seat)
   else if (p.is !== 'out') leaves(p, l)
 }
 /** On the bell. Where one does not see it she is there without a word; far off she is small, and whoever turns his lens past her may. Nearer she is gone before she is in his way. */
-function bell(p: Play, l: Lens, s: State, at: V3, h: readonly Box[]): void {
-  const mid = add(at, [0, 1, 0], MID[1]), off = hides(l, mid), [x, y, far] = l.see(mid), good = off || far > SMALL || fits(p, l, at, h)
+function bell(p: Play, l: Lens, s: State, at: V3, stays: boolean, h: readonly Box[]): void {
+  const mid = add(at, [0, 1, 0], MID[1]), off = hides(l, mid), [x, y, far] = l.see(mid), good = off || stays || far > SMALL || fits(p, l, at, h)
   if (p.is === 'sits' && p.seat && len(sub(p.seat, at)) < 1) { if (!good) leaves(p, l) }
   else if (p.is === 'out' || (p.is === 'sits' && hides(l, p.mid))) { if (off) { p.seat = at; p.mid = mid; go(p, 'sits') } else if (!good || Math.abs(x) > 0.8 || Math.abs(y) > 0.8) p.since = p.tick; else if (p.tick - p.since > RESTS) lands(p, l, s, at) }
   else if (off || !good || Math.abs(x) > 0.94 || Math.abs(y) > 0.94) leaves(p, l)
@@ -419,7 +427,7 @@ function flies(p: Play, l: Lens, him: V3, h: readonly Box[], dt: number): void {
     // Over his head, and on her way to his other side, she is as high as that takes, and as far off; and she does not go there before she is.
     if (!p.lane!.k || column(x + p.v[0] * 0.25) || (gx - mid) * (x - mid) < 0) {
       const over = head.top + b.low + 0.03, most = 1 - EDGE - b.top
-      if (over > most) gf = Math.max(gf, Math.min(48, (far * (b.low + b.top + 0.05)) / Math.max(0.1, 1 - EDGE - head.top)))
+      if (over > most) gf = Math.max(gf, Math.min(FAR, (far * (b.low + b.top + 0.05)) / Math.max(0.1, 1 - EDGE - head.top)))
       gy = p.lane!.k ? Math.max(gy, over) : over
       if (!column(x) && y - b.low < head.top && (column(gx) || (gx - mid) * (x - mid) < 0)) gx = x < mid ? head.left - b.right - 0.02 : head.right + b.left + 0.02
       gy = Math.min(gy, most)
@@ -429,7 +437,7 @@ function flies(p: Play, l: Lens, him: V3, h: readonly Box[], dt: number): void {
   // How fast that goes across the picture: she does not run after it.
   p.drifts = ease(p.drifts, p.goal === p.goal ? clamp((gx - p.goal) / dt, -2, 2) : 0, 12, dt)
   p.goal = gx
-  const stiff: readonly [number, number, number] = p.is === 'lands' ? [4.2, 4.6, 3.6] : [5, 3.8, 2.4], most = [2, 1.6, 34] as const, goals = [gx, gy, gf], a = p.at, v = p.v
+  const stiff: readonly [number, number, number] = p.is === 'lands' ? [4.2, 4.6, 3.6] : [5 * KX, 3.8 * KX, 2.4 * KX], most = [2 * KX, 1.6 * KX, Math.max(34 * KX, far * 1.7)] as const, goals = [gx, gy, gf], a = p.at, v = p.v
   for (const k of [0, 1, 2] as const) {
     const o = stiff[k]!, q = goals[k]! - a[k]
     v[k] += (o * o * q - 2 * o * (v[k] - (k ? 0 : p.drifts))) * dt

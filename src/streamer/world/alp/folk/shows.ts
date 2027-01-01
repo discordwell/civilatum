@@ -25,10 +25,10 @@ const LANDS = 8.5, LEADS = [9.5, 15] as const, CLOSE = 6.5, NOSE = 3
 const SEEN = 1.05
 /** How fast she is, metres a second, by herself; and where he does not see her. So near she has to be before one sees her come. */
 const FAST = 27, UNSEEN = { fast: 62, far: 130 }, COMES = 34
-/** Slower than this he does not roll, and she does not fly before him: she stands there. */
-const ROLLS = 2
-/** So often she looks whether he comes along; so many metres he has to have come nearer meanwhile; and so long she leaves him in peace if not, each time longer. */
-const ASKS = 60 * 8, NEARER = 6, PEACE = 60 * 22
+/** When he has stood for so many ticks she does not fly on the spot before him: she sits down. */
+const RESTS = 36
+/** So often she looks whether he comes along; so many metres he has to have come nearer meanwhile, or the way goes on no farther round from where he looks than that, in radians; and so long she leaves him in peace if not, each time longer. */
+const ASKS = 60 * Number(process.env.ASKS ?? 10), NEARER = 6, TURNED = 0.9, PEACE = 60 * 22
 /** Seconds from one call to the next, on the bell and before him, and ticks as she flies; and how long one takes. */
 const CALLS = [4.6, 3.2] as const, FLYING = { every: 330, at: 120 } as const, CALL = 0.5
 
@@ -102,7 +102,8 @@ export function guides(me: DawMe, s: State, w: World, g: Guide): void {
       if (me.high && (s.fall || (!high && !r.air))) { me.asked = s.tick; me.left = Infinity; me.not = 0 }
       if (!r.air && !s.fall) me.high = high
       if (s.tick - (me.asked ?? 0) > ASKS) {
-        if (!busy && g.left > (me.left ?? 0) - NEARER) { me.not = (me.not ?? 0) + 1; me.peace = s.tick + PEACE * me.not; return now(me, s, 'perches') }
+        // Or he has only just turned round, and now he comes.
+        if (!busy && g.left > (me.left ?? 0) - NEARER && Math.abs(asideOf(s, before(s, w, g).at)) > TURNED) { me.not = (me.not ?? 0) + 1; me.peace = s.tick + PEACE * me.not; return now(me, s, 'perches') }
         me.not = 0
         me.left = g.left
         me.asked = s.tick
@@ -125,12 +126,12 @@ function before(s: State, w: World, g: Guide): { at: V3; exactly: boolean } {
 }
 /** Where one should see her now. */
 export function wishOf(me: DawMe, s: State, w: World): Wish {
-  const g = told(s).guide, { at, v } = s.ride
+  const g = told(s).guide, { at } = s.ride
   if (!g || me.does === 'leaves' || s.fall || s.held || s.hang) return { is: 'away' }
-  if (me.does === 'perches') return !g.stays && flat(at, g.sits) < HIS ? { is: 'away' } : { is: 'there', at: g.sits }
+  if (me.does === 'perches') return !g.stays && flat(at, g.sits) < HIS ? { is: 'away' } : { is: 'there', at: g.sits, stays: g.stays }
   if (me.does === 'comes' && g.left < HIS * 1.6) return { is: 'away' }
   if (me.does === 'comes' && flat(me.at, at) > COMES) return { is: 'there', at: me.from }
-  if (me.does === 'waits' || Math.abs(v) < ROLLS) return { is: 'sits', on: round(s, g.way, !!me.on) }
+  if (me.does === 'waits' || (me.idle ?? 0) > RESTS) return { is: 'sits', on: round(s, g.way, !!me.on) }
   const { at: to, exactly } = before(s, w, g)
   return { is: 'flies', round: asideOf(s, to), exactly, way: g.way }
 }
