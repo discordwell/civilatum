@@ -37,6 +37,25 @@ export const FACES = {
   /** Well, how should he know. */
   unsure: face({ brow: 0.75, arch: 0.5, wry: 0.45, smile: -1.1 }),
   whistles: face({ arch: 0.45, mouth: 0.2, pucker: 0.9, smile: -0.6 }),
+  // What goes on in his head on the alp (mind.ts): each so that one knows it at the size of a stamp.
+  /** It goes well. */
+  eases: face({ shut: 0.04, low: 0.24, arch: 0.15, mouth: 0.25, smile: 0.4 }),
+  /** Is it going to tip? */
+  minds: face({ wide: 0.1, low: 0.1, brow: 0.2, arch: 0.25, smile: -0.75, pucker: 0.3 }),
+  /** It is going to. */
+  frets: face({ wide: 0.34, brow: 0.7, arch: 0.6, mouth: 0.26, smile: -0.85, pucker: 0.15 }),
+  /** Not a breath. */
+  holds: face({ wide: 0.5, brow: 0.5, arch: 0.7, smile: -0.7, cheeks: 0.6 }),
+  /** From ear to ear, eyes half shut. Open: his teeth are as pale as his muzzle, and shut over them nobody saw it. */
+  grins: face({ shut: 0.3, low: 0.88, arch: 0.55, mouth: 0.48, smile: 0.58 }),
+  /** Out loud, with his eyes open. */
+  laughs: face({ shut: 0.16, low: 0.72, arch: 0.6, mouth: 0.72, smile: 0.5 }),
+  /** What is that? */
+  wonders: face({ wide: 0.2, low: 0.12, arch: 0.75, brow: 0.2, mouth: 0.34, pucker: 0.3, smile: -0.1 }),
+  basks: face({ shut: 1, low: 0.5, arch: 0.45, smile: 0.7 }),
+  gusts: face({ shut: 0.66, low: 0.75, brow: -0.7, grit: 0.5, smile: 0.3, cheeks: 0.6 }),
+  huffs: face({ shut: 0.2, low: 0.4, brow: -0.7, smile: -0.5, cheeks: 1.6 }),
+  blows: face({ shut: 0.5, low: 0.3, brow: 0.3, arch: 0.3, mouth: 0.3, pucker: 1, smile: -0.5 }),
   /** Fast: narrow eyes, and the wind in his cheeks. */
   wind: face({ shut: 0.34, low: 0.36, brow: -0.4, smile: 0.4, cheeks: 0.3 }),
 }

@@ -175,7 +175,13 @@ float sunbeam(vec3 p, vec3 n){
     float out_=smoothstep(.86,.99,max(max(abs(b.x),abs(b.y)),abs(b.z)));
     if(out_<1.){
       vec3 q=vec3(b.xy,b.z-.0004)*.5+.5;
+#if AS_ALP
+      // What moves lies there in points twice as large, so one stands twice as far off it: an ox had thrown stripes of himself on his own back.
+      vec3 m_=(sunFar*vec4(p+n*sizes.y*(1.6+3.8*slant),1.)).xyz;
+      wide=min(tap(wideShade,q,1./float(textureSize(wideShade,0).x)),texture(liveShade,vec3(m_.xy,m_.z-.001)*.5+.5));
+#else
       wide=min(tap(wideShade,q,1./float(textureSize(wideShade,0).x)),texture(liveShade,q));
+#endif
       wide=mix(wide,1.,out_);
     }
   }

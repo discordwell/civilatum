@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Sink } from '../deadwatch/ending/mesh'
 import { useThrows } from './breaks'
-import { painter as paint, steps } from './draw'
+import { beats, painter as paint, steps } from './draw'
 import { besides } from './land/beside'
 import { lens } from './land/lens'
 import { Moving } from './land/kept'
@@ -198,6 +198,7 @@ export function WorldView({ world, next, grown, waits, naps, indoors, opened, fr
       // Nothing goes on as long as nobody sees anything: he had woken up, stretched and stood there before the first of his pictures was whole (a stranger, 2027-01-01).
       const s = frame(over || now.current.still ? time : (begins ??= time))
       const plain = lookOf(now.current.look, s, w)
+      alpine = plain.style === 'alp'
       // Sized just before it is drawn: a size set later in the frame wipes it.
       const scale = Math.min(now.current.still ? 2 : Math.max(1, devicePixelRatio), 2, (plain.style === 'alp' ? WIDEST.alp : WIDEST.else) / w)
       const [width, height] = [Math.round(w * scale), Math.round(h * scale)]
@@ -229,8 +230,12 @@ export function WorldView({ world, next, grown, waits, naps, indoors, opened, fr
       if (shot) show({ s, shot: (over = shot) })
       return shot
     }
+    /** When the next picture is due on this screen, and whether what is drawn is the alp, which keeps to that. */
+    const beat = beats()
+    let alpine = false
     const loop = throws((time: number) => {
-      if (lent || time - last < (now.current.rests?.() ?? 0)) {
+      const due = beat(time)
+      if (lent || time - last < Math.max(alpine ? due : 0, now.current.rests?.() ?? 0)) {
         id = requestAnimationFrame(loop)
         return
       }

@@ -14,6 +14,9 @@ flat PORT vec3 gaze, brim; // of an eye: where it looks, and which way the upper
 flat PORT vec3 hour; // and how far the light in it has gone from where it would be; how much it is the farther one (of his lips: how far he is turned from us)
 `
 
+/** On the alp the light in his eyes stands at ten o'clock, wherever the sun is (alp/he.ts). */
+export const LIGHT = '-.35,.29'
+
 /** What another painter of the same skin (alp/coat.ts) wants in there: other numbers handed on, what he knows, and what he does with a point before it is placed, with what grows on it, and at the end. */
 export interface Fitting {
   ports: string; knows: string; bare: string; grows: string; ends: string
@@ -83,11 +86,11 @@ vec3 whisker(float d,float j,float v,mat4 f){
 vec2 litAt(mat4 f){
   if(FAR==0.) return vec2(0.);
   Bead e=bead_(sign(FAR));
-  float a=lids().x;
+  float a=lids(sign(FAR)).x;
   vec3 V=normalize(eye-(f*vec4(e.o,1.)).xyz), right=normalize(cross(vec3(0.,1.,0.),V)), up_=cross(V,right), H=normalize(V+key), lid=normalize(mat3(f)*(e.up*cos(a)-e.out_*sin(a)));
   vec3 l=vec3(dot(lid,right),dot(lid,up_),dot(lid,V));
   // As it stands in bead() (felt.ts).
-  vec2 was=vec2(clamp(dot(H,right),-.36,.36),clamp(dot(H,up_),.26,.42)), at=was;
+  vec2 was=${own.lean ? `vec2(${LIGHT})` : 'vec2(clamp(dot(H,right),-.36,.36),clamp(dot(H,up_),.26,.42))'}, at=was;
   float in_=sign(dot(right,mat3(f)*vec3(0.,0.,-FAR)));
   at.x-=in_*max(0.,at.x*in_-.1);
   for(int i=0;i<4;i++){
@@ -184,14 +187,14 @@ ${own.lean ? '    feelsFor(q,n);\n' : ''}    if(K==Face){
       Bead e=bead_(d);
       q=e.o+(q-vec3(.508,.004,.367*d))*e.big;
       gaze=gazes(e,f,d);
-      float a=lids().x;
+      float a=lids(d).x;
       brim=normalize(e.up*cos(a)-e.out_*sin(a));
       hour=vec3(litAt(f),max(0.,d*FAR));
     }else if(K==Lid){
       // A half ball that turns about the line from one corner of the eye to the other, and tilts with the brows.
       float d=sign(data.x), lower=abs(data.x)>1.5?1.:0.;
       Bead e=bead_(d);
-      vec2 l=lids();
+      vec2 l=lids(d);
       float a=mix(l.x,l.y,lower), tilt=-(.1+.34*BROW)*d*(1.-lower)*(1.-.6*face.x);
       // Its corners go under the skin.
       q*=1.-.075*smoothstep(.72,1.,abs(q.z));

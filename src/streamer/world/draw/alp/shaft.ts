@@ -44,7 +44,7 @@ vec3 shaft_(vec3 way, float far, float dither){
   s0=max(s0,min(x0,x1)); s1=min(s1,max(x0,x1));
   if(d.y>0.) s1=min(s1,y); else s0=max(s0,y);
   if(s1<=s0||in_<=0.) return vec3(0.);
-  float sum=0., him_=heart.w>0.?length(heart.xyz-eye):0.;
+  float sum=0., him_=length(foot.xyz+vec3(0.,2.5,0.)-eye);
   for(int i=0;i<12;i++){
     float s=mix(s0,s1,(float(i)+dither)/12.), b=in_-way.z*s;
     vec2 q=a+d*s;
@@ -53,7 +53,7 @@ vec3 shaft_(vec3 way, float far, float dither){
     float thread=.72+.28*sin(q.x*9.+1.4*sin(q.y*1.3)+.6)*sin(q.y*2.9+1.8*sin(q.x*2.1));
     float dust=.8+.2*sin(dot(p,vec3(.37,.21,.29))+time*.23+1.6*sin(dot(p,vec3(-.13,.33,.17))-time*.11));
     // It hangs behind him and not before him: he stands out against it.
-    sum+=let_(q,o,b)*thread*dust*exp(-max(b,0.)*.016)*(him_>0.?mix(.22,1.,smoothstep(-1.,1.5,s*l-him_)):1.);
+    sum+=let_(q,o,b)*thread*dust*exp(-max(b,0.)*.016)*mix(.22,1.,smoothstep(-1.,1.5,s*l-him_));
   }
   float much=1.-exp(-sum/12.*(s1-s0)*l*.045), facing=max(dot(way,key)/l,0.);
   return glow*much*(.1+.55*pow(facing,7.));
