@@ -42,13 +42,15 @@ export const ANYWHERE: readonly Strip[] = [{ left: -1, right: 1, low: -1, top: 1
 
 /** He as he is in this picture: what is drawn of him from corner `from` of that sink on. As he tips over, or throws his head back in a jump, his ears are far from where his cheese would have them. */
 export function seenOf(s: State, drawn: Sink, from = 0): Seen {
-  const bones = framesOf(drawn, from), f = s.fall, him = heart(s), floor = f ? him[1] - 0.6 : s.ride.at[1], own = cheeseOf(drawn, from)
+  const bones = framesOf(drawn, from), f = s.fall, him = heart(s), own = cheeseOf(drawn, from)
   const balls: [V3, number][] = bones ? [HIS.head, HIS.helmet, HIS.ear, HIS.ear, HIS.chest].map((r, i) => [bones[i]!.o, r]) : [[f ? him : along(s, 2.85), HIS.all]]
   if (bones) balls.push([bones[7]!.o, HIS.sole], [bones[8]!.o, HIS.sole])
   if (bones && len(sub(bones[1]!.o, bones[0]!.o)) > LOST) balls.splice(1, 1)
   if (!f) balls.push([topOfAll(s), HIS.tip])
   const cheese = own ?? { o: along(s, 1), x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, away = f ? smooth((ALONE.to - len(sub(cheese.o, him))) / (ALONE.to - ALONE.from)) : 1
-  if (away === 1) return { balls, cheese, floor: f ? Math.min(floor, cheese.o[1] - 1) : floor }
+  // Head first over a rail he hangs lower than his soles are: then that is no floor which lies before his face.
+  const floor = Math.min(f ? him[1] - 0.6 : s.ride.at[1], ...(f && away === 1 ? [cheese.o[1] - 1] : []), ...balls.map(([m, r]) => m[1] - r + WHOLE.none / 2))
+  if (away === 1) return { balls, cheese, floor }
   // As it rolls off the free place lets go of it.
   return { balls, cheese: { o: add(him, mul(sub(cheese.o, him), away)), x: mul(cheese.x, away), y: mul(cheese.y, away), z: mul(cheese.z, away) }, floor }
 }

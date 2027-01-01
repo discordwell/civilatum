@@ -57,6 +57,13 @@ test('what stands before him has no edge where it makes way: it is all there aga
   expect(step).toBeLessThan(0.15)
 })
 
+// He tipped head first over the rail of the bridge, and as his head hung lower than his soles the rail before his face was taken for a floor and stayed (2027-01-01).
+test('nothing that is as high as his head is a floor, also where he hangs lower than he rolls', () => {
+  const [{ s, drawn }] = [...ride(8, () => ({}))] as [Moment], over: State = { ...s, ride: { ...s.ride, at: [s.ride.at[0], s.ride.at[1] + 4, s.ride.at[2]] } as State['ride'] }
+  expect(seenOf(over, drawn).floor).toBeLessThan(framesOf(drawn)![0]!.o[1] - 0.4)
+  expect(seenOf(s, drawn).floor).toBe(s.ride.at[1])
+})
+
 test('the floor he rolls on is whole up to the lens', () => {
   let least = 1
   for (const { s, e, parts } of ride(90, () => ({ drive: 1 }))) {
