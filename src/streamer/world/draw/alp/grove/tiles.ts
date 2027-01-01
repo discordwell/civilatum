@@ -4,7 +4,7 @@ import { FULL, openTexture, pass, whole, type GL } from '../../gpu'
 
 export const TILE = { bark: 0, needles: 1, moss: 2, grain: 3 } as const
 /** Metres on a side of each. */
-export const METRES = { bark: 32 / 12, needles: 3.2, moss: 2, grain: 4 } as const
+export const METRES = { bark: 32 / 20, needles: 3.2, moss: 2, grain: 4 } as const
 const SIDE = 512
 
 const DRAWS = `

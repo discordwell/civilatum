@@ -42,7 +42,7 @@ vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float p
   // Grey scales, brown where one has come off, dark between them.
   vec3 c=mix(vec3(.34,.225,.16),vec3(.475,.405,.345),smoothstep(.25,.72,t.b+.35*(t.a-.5)));
   c=mix(c,vec3(.47,.31,.215),smoothstep(.5,.95,t.a)*.7);
-  c*=mix(.9,mix(.3,1.12,smoothstep(.02,.45,t.b)),fine)*(.93+.14*big.r);
+  c*=mix(.9,mix(.42,1.1,smoothstep(.02,.42,t.b)),fine)*(.93+.14*big.r);
   // Farther off one sees no scales but how the rain has run down it for a hundred years.
   vec3 runs_=blots(vec2(p.x/16.,p.y/190.)), broad=blots(vec2(p.x/32.+.4,p.y/260.));
   c*=mix(vec3(.58,.56,.56),vec3(1.22,1.13,1.02),smoothstep(.28,.72,runs_.r*.6+broad.g*.4));
@@ -157,11 +157,20 @@ vec3 sawdust(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
   vec2 w=mat2(.79,.61,-.61,.79)*P.xz;
   vec3 a=blots(w*.53+P.y*.37), b=blots(P.zx*.19-P.y*.23), big=blots(w/6.3);
   float fine=1.-smoothstep(.01,.08,px);
-  vec2 g=P.xz*7.+P.y*3., cell=floor(g), f=fract(g)-.5;
-  float h=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453), crumb=1.-smoothstep(.2,.5,length(f+vec2(h-.5,fract(h*7.)-.5)*.4));
+  // Crumbs and curls in two sizes, never two alike and never in rows.
+  float h=0., crumb=0.;
+  for(int i=0;i<2;i++){
+    vec2 g=(i==0?w*5.3:mat2(.36,.93,-.93,.36)*w*11.7)+vec2(P.y*2.1,-P.y*1.3)+(a.rb-.5)*2.6, cell=floor(g), f=fract(g)-.5;
+    vec3 r_=fract(sin(vec3(dot(cell,vec2(12.9898,78.233)),dot(cell,vec2(39.346,11.135)),dot(cell,vec2(73.156,52.235))))*43758.5453);
+    float turn=r_.x*6.28, thin=mix(.35,1.,r_.y);
+    f+=(r_.yz-.5)*.55;
+    f=vec2(cos(turn)*f.x+sin(turn)*f.y,(cos(turn)*f.y-sin(turn)*f.x)/thin);
+    float here=step(.42,r_.z)*(1.-smoothstep(.16,.16+.24*r_.y,length(f)));
+    if(here>crumb){ crumb=here; h=r_.x; }
+  }
   vec3 c=paint*(.82+.26*big.g+.16*(b.g-.5));
-  c=mix(c,mix(c*.62,c*1.22,h),crumb*fine*.75);
-  n=normalize(n+fine*vec3(a.r-.5+(h-.5)*crumb,0.,a.b-.5+(fract(h*13.)-.5)*crumb)*1.1);
+  c=mix(c,mix(c*.74,c*1.24,h),crumb*fine*.7);
+  n=normalize(n+fine*vec3((a.r-.5)*.6+(h-.5)*crumb,0.,(a.b-.5)*.6+(fract(h*13.)-.5)*crumb)*.9);
   float sun=sunbeam(P,n);
   vec4 r=about(P,n);
   return softlit(lin(c),n,way,sun,r,.55);
