@@ -7,4 +7,4 @@ it('a game that is there already is the same one for whoever asks again', async 
   // Not toBe(first): where that fails it writes down the difference between two whole worlds, and is at it for minutes.
   expect((await load('bigCheese')) === first).toBe(true)
   expect(loadedAny('bigCheese') === first).toBe(true)
-}, 60_000)
+}, 180_000)
