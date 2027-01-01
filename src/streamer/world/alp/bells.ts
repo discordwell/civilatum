@@ -211,8 +211,8 @@ function ribbon(sink: Sink, knot: V3, size: number, t: number, seed: number, gro
 
 // ---- it hangs
 
-/** Seconds from the ring until somebody has tied it. */
-const TIES = 0.8
+/** Seconds from the ring until somebody has tied it: the wind takes it over to him, and he has to have laughed before that. */
+const TIES = 2
 const seedOf = (id: string): number => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7)
 
 /** One that has not rung catches the sun once in a while: a white glint, short, that one sees from a hundred metres and farther (the lead, 2027-01-01). Seconds from one to the next, and how long it is; how large, for each metre one is away from it, and at the most. */

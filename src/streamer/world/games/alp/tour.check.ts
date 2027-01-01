@@ -10,7 +10,7 @@ import { game, type Rules } from '.'
 const [seconds = '200', seeds = '3', v] = process.argv.slice(2), w = buildNow(game.map), clock = (t: number): string => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`
 /** What there is to see, and from how near one has seen it. */
 const SIGHTS: Readonly<Record<string, readonly [x: number, z: number, near: number]>> = { edge: [4, 200, 26], garden: [158, 100, 45], brook: [214, 10, 34], fall: [176, -240, 40], rocks: [132, -290, 45], cow: [-14, -214, 34], wood: [-190, -200, 60], tree: [-182, -22, 40], hives: [-176, 20, 26], hens: [-152, 95, 40], ridge: [0, 20, 62] }
-for (let seed = 1; seed <= Number(seeds); seed++) {
+for (let seed = Number(process.env.FIRST ?? 1); seed < Number(process.env.FIRST ?? 1) + Number(seeds); seed++) {
   const s: State = create(w, { seed, ride: 'wheel' }), r = (s.game = game.begin(s, w, 0)) as Rules, been = new Map<string, number>(), cells = new Map<string, number>(), tells: string[] = []
   let [metres, twice, falls, slow]: number[] = [0, 0, 0, 0], last: V3 = s.ride.at, on = ''
   for (let t = 0; t < Number(seconds) * 60; t++) {

@@ -16,9 +16,12 @@ import { fits, VIEWS } from './views'
 // From before it rings until he has laughed the lens does not move. It had gone round to them only when it rang, a quarter of a turn and fifteen metres in the very moment in which the bell swung (an art director, 2027-01-01).
 
 const HELD = 'bell'
-/** Ticks: so long one looks; from then on any key gives him back; so long he looks up at it before he laughs; and so long the lens stands where nothing holds him. */
-export const LETS = 104
-const SHOWS = 165, UP = 40, STANDS = 84
+/** Ticks from the ring on. Any key gives him back. */
+export const LETS = 116
+/** So long he looks up at it, and then he laughs; so long the lens stands still, and in so many it goes nearer, or is his own again where nothing holds him; and when it is over by itself. */
+const UP = 40, STILL = 73, NEARS = 48, STANDS = 84, SHOWS = 165
+/** By such a part of the way to him. */
+const NEARER = 0.33
 /** Up to this, in metres a second, he comes to stand. */
 const STOPS = 9
 /** The lens takes so many seconds to get there; and sets out when he will ring it in so many, for it has to be there before that, or so many metres before it at the latest: three wheels. */
@@ -126,14 +129,18 @@ export function eye(r: Rules, s: State, w: World, own: Eye, shape: number): Eye 
   const it = r.struck, t = it ? s.tick - it.tick : 0, view = it?.view && (it.held || t < STANDS) ? it.view : it?.held ? null : r.comes?.view ?? null, from = view?.at ?? (it?.held ? it.eye : null)
   const id = it?.held || it?.view ? it.id : r.comes?.id, b = from && bellsOf(w).find((a) => a.bell.id === id)?.bell
   if (!from || !b) return null
-  const u = it?.held ? smooth((t - STANDS) / (SHOWS - STANDS)) : 0
+  // And for the laugh it goes nearer.
+  const u = it?.held ? smooth((t - STILL) / NEARS) : 0, him: V3 = [s.ride.at[0], s.ride.at[1] + 2.1, s.ride.at[2]], to = (p: V3, q: V3, k: number): V3 => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k]
   // In an upright window there is no room for what was composed for a wide one: there it is the two of them, one over the other.
-  if (view && shape > UPRIGHT) return { ...holds({ ...own, ...view, up: [0, 1, 0], wide: view.wide * (1 - 0.08 * u), both: true, soft: 1.2, on: undefined }, along(s, 2), shape, INSIDE), takes: TAKES }
+  if (view && shape > UPRIGHT) {
+    const on: V3 = view.along ? [s.ride.at[0] - view.along[0], s.ride.at[1] - view.along[1], s.ride.at[2] - view.along[2]] : [0, 0, 0], with_ = (p: V3): V3 => [p[0] + on[0], p[1] + on[1], p[2] + on[2]]
+    return { ...holds({ ...own, at: to(with_(view.at), him, (view.nears ?? NEARER) * u), aim: to(with_(view.aim), him, 0.6 * u), wide: view.wide, up: [0, 1, 0], both: true, soft: 1.2, on: undefined }, along(s, 2), shape, INSIDE), takes: TAKES }
+  }
   return { ...both(own, from, [[[s.ride.at[0], s.ride.at[1] + 1.9, s.ride.at[2]], 2.7], [middleOf(s, b), (b.size ?? 2.2) * 0.95]], shape, 1 - 0.1 * u), takes: TAKES }
 }
 const UPRIGHT = 1.3
 /** So far from the middle of it he may come, 1 is its edge: as long as he is on his way to it, it turns with him for that. */
-const INSIDE = 0.82
+const INSIDE = 0.68
 
 /** An eye at a point with several things in its picture, each with its middle and how large it is round that. Without an `on` the painter leaves out nothing of what is large and near: the bell is that, and it is what one looks at. */
 export function both(own: Eye, o: V3, all: readonly (readonly [V3, number])[], shape: number, k = 1): Eye {

@@ -47,22 +47,19 @@ export function aims(r: Rules, s: State, w: World, leaves: ReadonlySet<string> =
 
 /**
  * What he does first of all, for whoever only looks on: after Publish it is he who rides in the game window of the stream, and the nearest bell and the nearest guest had kept him three minutes long between the garden and the brook (an art director, 2027-01-01: "the cow, the deep
- * wood, the hive and the roof ridge barely get a chance"). One after the other, each on the way to the next, and nothing twice: a point he rides by, somebody he takes along or brings home, a bell. Whatever he cannot do within a minute and a half he leaves.
+ * wood, the hive and the roof ridge barely get a chance"). One after the other, each on the way to the next, and nothing twice: a point he rides by, somebody he takes along, a bell. Whatever he cannot do within a minute and a half he leaves.
  */
-type Stop = { by: readonly (readonly [x: number, z: number])[]; id: string } | { guest: string } | { home: string } | { bell: string }
+type Stop = { by: readonly (readonly [x: number, z: number])[]; id: string } | { guest: string } | { bell: string }
 const SHOWS: readonly Stop[] = [
-  { guest: 'snail' }, { id: 'edge', by: [[2, 190], [24, 203], [60, 203], [98, 194]] }, { home: 'snail' }, { id: 'brook', by: [[205, 7], [145, -61]] }, { id: 'cow', by: [[48, -192], [6, -204]] }, { bell: 'cairn' },
+  { guest: 'snail' }, { id: 'edge', by: [[6, 186], [50, 201], [98, 184]] }, { id: 'brook', by: [[205, 7], [145, -61], [72, -205]] }, { bell: 'cairn' }, { bell: 'greg' },
 ]
-const LONG = 60 * 90
-/** The next of them from `n` on that is not done yet; `leg`: how many points of it he has ridden by. */
-function shows(r: Rules, s: State, w: World, n: number, leg: number): { aim: Aim | null; done: boolean } {
-  const it = SHOWS[n]!
-  if ('bell' in it) { const b = bellsOf(w).find((a) => a.bell.id === it.bell)?.bell; return b && !r.bells.includes(it.bell) ? { aim: { what: 'bell', id: it.bell, at: stand(w, s, b) }, done: false } : { aim: null, done: true } }
-  if ('by' in it) { const p = it.by[leg]; return p ? { aim: { what: 'sight', id: it.id, at: [p[0], w.solid.under(p[0], s.ride.at[1] + 30, p[1])?.y ?? s.ride.at[1], p[1]] }, done: false } : { aim: null, done: true } }
-  const id = 'guest' in it ? it.guest : it.home, me = meOf(s, id), lift = liftsOf(w).find((a) => a.id === id)?.lift
-  if ('guest' in it) return me?.does === 'waits' ? { aim: { what: 'guest', id, at: me.at }, done: false } : { aim: null, done: true }
-  const to = me?.does === 'rides' && lift ? goalOf(w, lift, s) : null
-  return to ? { aim: { what: 'home', id, at: to }, done: false } : { aim: null, done: me?.does !== 'comes' }
+const LONG = 60 * 90, BY = 9
+/** What the next of them wants of him; `leg`: how many points of it he has ridden by. Null: it is done. */
+function shows(r: Rules, s: State, w: World, it: Stop, leg: number): Aim | null {
+  if ('bell' in it) { const b = r.bells.includes(it.bell) ? null : bellsOf(w).find((a) => a.bell.id === it.bell)?.bell; return b ? { what: 'bell', id: it.bell, at: stand(w, s, b) } : null }
+  if ('by' in it) { const p = it.by[leg]; return p ? { what: 'sight', id: it.id, at: [p[0], w.solid.under(p[0], s.ride.at[1] + 30, p[1])?.y ?? s.ride.at[1], p[1]] } : null }
+  const me = meOf(s, it.guest)
+  return me?.does === 'waits' ? { what: 'guest', id: it.guest, at: me.at } : null
 }
 
 /** How long it is. */
@@ -161,9 +158,9 @@ export function hands(skill: Skill = 'good', seed = 1): Hands {
     if (show < 0) show = r.first ? 0 : SHOWS.length
     for (; show < SHOWS.length; [show, leg, shown] = [show + 1, 0, s.tick]) {
       if (shown && s.tick - shown > LONG) continue
-      let it = shows(r, s, w, show, leg)
-      while (it.aim?.what === 'sight' && flat(it.aim.at, s.ride.at) < 9) it = shows(r, s, w, show, ++leg)
-      if (!it.done) return it.aim ?? { what: 'sight', id: 'waits', at: s.ride.at }
+      let aim = shows(r, s, w, SHOWS[show]!, leg)
+      while (aim?.what === 'sight' && flat(aim.at, s.ride.at) < BY) aim = shows(r, s, w, SHOWS[show]!, ++leg)
+      if (aim) return aim
     }
     return null
   }
