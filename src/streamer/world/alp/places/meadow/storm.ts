@@ -1,4 +1,5 @@
 import { add, clamp, cross, dice, lerp, mix3, mul, smooth, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { toward } from '../../../../roll/pose'
 import { wears } from '../../../hero/worn'
 import { say } from '../../../ride/moments'
 import { STUFF, type Actor, type Eye, type Prop, type Shot, type Site, type State, type Wheel, type World } from '../../../types'
@@ -242,8 +243,13 @@ wears(FLIES, {
   pose(p, s) {
     const f = stormOf(s)?.fly
     if (!f) return
-    const k = smooth((s.tick - f.tick) / 14)
-    p.smile = lerp(p.smile, 0.9, k)
+    // His feet keep hold of the cheese: it hangs from him as he hangs from the silk. First he is frightened, and then it is the best thing that has ever happened to him.
+    const t = (s.tick - f.tick) / 60, k = smooth(t / 0.25), sway = 0.1 * Math.sin(t * 1.9), calm = smooth((t - 1.4) / 1.2)
+    toward(p, k, {
+      up: 0.7, coil: 0, roll: -0.05 + 0.3 * sway, side: 0.5 * sway, feet: [[0.05, 0.05, -0.25], [0.11, 0.05, 0.25]], toes: [-0.25, -0.25],
+      hands: [[lerp(0.05, 0.2, calm), lerp(1.25, 0.56 + sway, calm), lerp(-0.55, -1.15, calm)], [lerp(0.05, 0.2, calm), lerp(1.25, 0.56 - sway, calm), lerp(0.55, 1.15, calm)]],
+      ears: lerp(-0.9, 0.25, calm), curl: 0.7, lift: 0.25 + sway, wag: 0.4, smile: lerp(0, 1, calm), wide: 1 - calm, you: calm * smooth(Math.sin(t * 0.9) * 2),
+    })
   },
   draw(sink, s, { lid }, shot) {
     const f = stormOf(s)?.fly
@@ -253,14 +259,16 @@ wears(FLIES, {
   },
 })
 
-/** He is small under it, in the middle of the picture, and behind him the whole of the alp comes up over the grass, the sun in it. */
+/** The way one looks from in the end: from beyond the haycock, so that Greg is behind him as he comes down, and the whole of the mountain behind Greg. */
+const LAST = Math.atan2(0.86, 0.51)
+/** He is small under it, in the middle of the picture, and behind him the whole of the alp comes up over the grass, the sun in it; and on the way down it comes round him, slowly, to whoever has been watching all the time. */
 function eye(s: State, shape: number): Eye | null {
   const me = stormOf(s), f = me?.fly
   if (!f) return null
-  const t = (s.tick - f.tick) / 60, at = s.ride.at, { way } = along(f, t), right: V3 = [-way[2], 0, way[0]]
-  const u = smooth((t - 0.9) / 3.4), off = smooth((T.long - t) / 2.4), narrow = shape < 1 ? 1.35 : 1
-  const far = lerp(7.8, 10.5, u * off) * narrow, side = lerp(-1.6, -3.4, u) + 1.4 * Math.sin(t * 0.35), up = lerp(0.9, 2.6, u) + 2.4 * smooth((t - 5) / 4) * off
-  return { at: add(add(add(at, way, -far), right, side), [0, 1, 0], 2 + up), aim: add(add(at, way, 3 * u), [0, 1, 0], 2.7 - 0.2 * u), up: [0, 1, 0], wide: lerp(0.86, 0.98, u), on: add(at, [0, 2.4, 0]), both: true }
+  const t = (s.tick - f.tick) / 60, at = s.ride.at, { way } = along(f, t), u = smooth((t - 0.9) / 3.4), off = smooth((T.long - t) / 2.4), turns = smooth((t - 6.6) / 5), narrow = shape < 1 ? 1.35 : 1
+  const far = lerp(7.8, 10.5, u * off) * narrow, side = (lerp(-1.6, -3.4, u) + 1.4 * Math.sin(t * 0.35)) * (1 - turns), up = lerp(0.9, 2.6, u) + 2.4 * smooth((t - 5) / 4) * off - 1.4 * turns
+  const behind = Math.atan2(-way[2] * far + way[0] * side, -way[0] * far - way[2] * side), a = behind + wrap(LAST - behind) * turns, out: V3 = [Math.cos(a), 0, Math.sin(a)]
+  return { at: add(add(at, out, Math.hypot(far, side)), [0, 1, 0], 2 + up), aim: add(add(at, out, -3 * u), [0, 1, 0], 2.7 - 0.2 * u + 1.2 * turns), up: [0, 1, 0], wide: lerp(0.86, 0.98, u), on: add(at, [0, 2.4, 0]), both: true }
 }
 
 export function storm(site: Site): void {
