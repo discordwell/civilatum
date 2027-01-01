@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { bellsOf, TWELVE } from '../../alp/bells'
+import { alpHats } from '../../alp/hats/index'
 import { brought } from '../../isle/lift'
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
@@ -78,4 +79,17 @@ it('whoever is held while a bell rings stays on what he stands on', () => {
   me().near = false
   goes({}, () => false, 60)
   expect([s.held, Math.round(s.ride.at[1] - stands)]).toEqual(['bell', 0])
+})
+
+// The toadstool smokes and the flowers lose petals as he falls, and ask where they sit: for any but the lowest hat there was no answer, and the game stopped (2027-01-01).
+it('he may fall with any hat of the alp over another one', () => {
+  for (const { id } of alpHats) {
+    const { s, goes } = begins({ bells: ['yard'], hats: ['acorn', id], at: [13, 22, 100, 0] })
+    goes({}, () => false, 20)
+    // He is pushed over, however well he balances.
+    Object.assign(s.ride, { lean: 1.3, leanV: 4 })
+    goes({}, () => !!s.fall, 120)
+    expect(s.fall, id).not.toBeNull()
+    goes({}, () => !s.fall, 400)
+  }
 })

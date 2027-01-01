@@ -45,7 +45,8 @@ export const knowing = (own?: (me: Living, s: State) => number) => (s: State): H
 function placeOf(s: State, id: string): Frame | null {
   const i = s.hats.indexOf(id)
   if (i < 0) return null
-  const f = towerOf(s)[i]
+  // In a fall they lie one in the other on his head, and there is one place for all of them (isle/tower.ts): whoever fell with the toadstool over another hat had stopped the game (2027-01-01).
+  const tower = towerOf(s), f = tower[i] ?? tower.at(-1)
   if (!f) return null
   const k = scale / (1 + 0.052 * i)
   return { o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }
