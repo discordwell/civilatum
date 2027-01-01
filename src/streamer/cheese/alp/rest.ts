@@ -5,8 +5,10 @@ import type * as Grove from '../../world/draw/alp/grove'
 import type * as Meadows from '../../world/draw/alp/meadow'
 import type * as Peaks from '../../world/draw/alp/peaks'
 import type * as Sea from '../../world/draw/alp/sea'
+import type * as Spray from '../../world/draw/alp/spray'
 import type * as Veil from '../../world/draw/alp/veil'
 import type * as Pools from '../../world/draw/pools'
+import type * as Thrown from '../../world/fx/alp'
 import type * as Evening from '../../world/games/alp/evening'
 import type * as Bored from '../../world/hero/bored'
 import type * as Pair from '../../world/isle/pair'
@@ -14,18 +16,18 @@ import type * as Carried from '../../world/isle/pocket'
 import { LATER } from '../../world/draw/gpu'
 import { axle, bottom } from '../../world/isle/pocket/kind'
 
-// What comes with the places besides them, because nobody needs it in the cellar: how peaks, clouds, meadow, brook, puddles, tree and wood are painted; of him what he carries, and what he does when nobody does anything for a
+// What comes with the places besides them, because nobody needs it in the cellar: how peaks, clouds, meadow, brook, puddles, tree and wood are painted, and what he throws up; of him what he carries, and what he does when nobody does anything for a
 // minute; of the game the hats, the evening, and the eye that looks at two. vite.config.ts (`ALP`) puts this in its place where it is asked for. Until it is there nothing of it is, and nobody can tell.
 
-type Painted = typeof Brook & typeof Crown & typeof Grove & typeof Meadows & typeof Peaks & typeof Pools & typeof Sea & typeof Veil
+type Painted = typeof Brook & typeof Crown & typeof Grove & typeof Meadows & typeof Peaks & typeof Pools & typeof Sea & typeof Spray & typeof Veil
 let painted: Painted | null = null
-let evening: typeof Evening | null = null, idle: typeof Bored | null = null, pair: typeof Pair | null = null, carried: typeof Carried | null = null
+let evening: typeof Evening | null = null, idle: typeof Bored | null = null, pair: typeof Pair | null = null, carried: typeof Carried | null = null, thrown: typeof Thrown | null = null
 export let alpHats: typeof Hats.alpHats = []
 export async function fetchRest(): Promise<void> {
-  const draw = Promise.all([import('../../world/draw/alp/brook'), import('../../world/draw/alp/crown'), import('../../world/draw/alp/grove'), import('../../world/draw/alp/meadow'), import('../../world/draw/alp/peaks'), import('../../world/draw/pools'), import('../../world/draw/alp/sea'), import('../../world/draw/alp/veil')])
-  const [all, hats, ...rest] = await Promise.all([draw, import('../../world/alp/hats/index'), import('../../world/games/alp/evening'), import('../../world/hero/bored'), import('../../world/isle/pair'), import('../../world/isle/pocket')])
+  const draw = Promise.all([import('../../world/draw/alp/spray'), import('../../world/draw/alp/brook'), import('../../world/draw/alp/crown'), import('../../world/draw/alp/grove'), import('../../world/draw/alp/meadow'), import('../../world/draw/alp/peaks'), import('../../world/draw/pools'), import('../../world/draw/alp/sea'), import('../../world/draw/alp/veil')])
+  const [all, hats, ...rest] = await Promise.all([draw, import('../../world/alp/hats/index'), import('../../world/games/alp/evening'), import('../../world/hero/bored'), import('../../world/isle/pair'), import('../../world/isle/pocket'), import('../../world/fx/alp')])
   alpHats = hats.alpHats
-  ;[evening, idle, pair, carried] = rest
+  ;[evening, idle, pair, carried, thrown] = rest
   painted = Object.assign({}, ...all) as Painted
 }
 
@@ -68,6 +70,14 @@ export function pools(...of: Parameters<typeof Pools.pools>): ReturnType<typeof 
   return { load: it.load, dispose: it.dispose, get picture() { return now().picture }, get part() { return now().part }, set part(to) { now().part = to }, get on() { return it.now()?.on ?? null }, set on(to) { if (it.now()) now().on = to },
     look: (...how) => it.now()?.look(...how) ?? null, more: (...how) => it.now()?.more(...how), draw: (...how) => it.now()?.draw(...how), program: (...how) => it.made()!.program(...how) }
 }
+/** What he throws up: in the cellar that is next to nothing, and it joins with the dust (draw/paint.ts). */
+export function spray(gl: GL): ReturnType<typeof Spray.spray> {
+  let it: ReturnType<typeof Spray.spray> | null = null
+  const now = (): typeof it => (it ??= painted?.spray(gl) ?? null)
+  return { tries: () => now()?.tries(), draw: (...how) => now()?.draw(...how), dispose: () => it?.dispose() }
+}
+export const throwsOn: typeof Thrown.throwsOn = (...how) => thrown?.throwsOn(...how)
+export const shaking: typeof Thrown.shaking = (s) => thrown?.shaking(s) ?? null
 // These belong to a map, and the cellar's has none of them.
 export const brooks: typeof Brook.brooks = (gl, w) => painted?.brooks(gl, w) ?? null
 export const groves: typeof Grove.groves = (gl, w) => painted?.groves(gl, w) ?? null
@@ -83,6 +93,7 @@ export const drawStuck: typeof Carried.drawStuck = (...how) => carried?.drawStuc
 export const roundAt: typeof Carried.roundAt = (s, r) => carried?.roundAt(s, r) ?? (r.air || r.whole ? 1 : axle(null, bottom(r)))
 export const hums: typeof Bored.hums = (...how) => idle?.hums(...how)
 export const recovers: typeof Bored.recovers = (...how) => idle?.recovers(...how)
+export const shakesEars: typeof Bored.shakesEars = (...how) => idle?.shakesEars(...how)
 export const bored: typeof Bored.bored = (...how) => idle?.bored(...how) ?? {}
 
 // ---- the game: it is evening when all the bells have rung, and two are looked at when somebody has been brought home
