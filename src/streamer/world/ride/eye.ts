@@ -318,7 +318,7 @@ export type Calm = boolean | 'film'
 const kept = (s: State, e: Eye, shape: number): Eye => (!s.fall || s.held || e.still ? e : holds(e, s.fall.him.at, shape, 0.82))
 
 /** Where the lens stands level whoever rides keeps his place in the picture, whoever lends it and wherever that is just going; in the air by a little less. From a picture that is about somebody else as well he comes back to it in so many seconds. */
-const COMES = 0.8, comes = new WeakMap<State, { tick: number; u: number }>()
+const COMES = 0.5, comes = new WeakMap<State, { tick: number; u: number }>()
 function stays(s: State, e: Eye, shape: number): Eye {
   const was = comes.get(s), gone = was ? s.tick - was.tick : 0, free = !!(s.fall || s.hang || s.held || e.both || e.still)
   const u = free ? 0 : !was || gone < 0 || gone > 30 ? 1 : Math.min(1, was.u + (gone * DT) / COMES)
