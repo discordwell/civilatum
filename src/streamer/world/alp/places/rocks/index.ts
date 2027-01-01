@@ -59,7 +59,7 @@ export const rocks: Place = {
     cairn(site)
     const run = sledge(site, top)
     site.way({ id: 'drift', pull: 5, points: Array.from({ length: 12 }, (_, i) => { const { x, z } = DRIFT.at((i / 11) * (DRIFT.long + 2)); return [x, Math.max(top(x, z), site.land(x, z)), z] as const }) })
-    snowball(site)
+    snowball(site, top)
     marmots(site)
     yield
     yield* station(site)
