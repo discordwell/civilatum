@@ -1,5 +1,6 @@
-import { add, cross, dot, mul, Sink, smooth, stamp, turned, unit } from '../../deadwatch/ending/mesh'
+import { add, cross, dot, mix3, mul, Sink, smooth, stamp, turned, unit } from '../../deadwatch/ending/mesh'
 import { lastSaid, say } from '../ride/moments'
+import { domeOf, onDome, type Dome } from '../hero/dome'
 import { onHead } from '../ride/hats'
 import { clamp } from '../ride/tuning'
 import { spun, toFrame } from '../ride/turns'
@@ -50,6 +51,8 @@ export interface Lift {
   small?: number
   /** So far behind the crown of the helmet he sits, in metres, away from the face as the picture has it (default 0). */
   behind?: number
+  /** How far he leans with what he sits on, 1 all the way: a snail lies as a helmet slopes, a marmot stands upright on it (default 0). */
+  clings?: number
   /** There is room over the mouse in every picture: the eye steps back only for what reaches higher than so many metres over his hats (default 0), and he keeps his place. */
   clear?: number
   /** Thrown off he has come down when he is slower than this, in metres a second (default 2.2). So slow is whoever flies straight up at the top of it as well, and he was on the ground from one tick to the next, four metres lower:
@@ -681,31 +684,37 @@ export function comeBack(w: World, s: State): void {
 /** His face turns about under his helmet as the picture has it, and nobody sits before it (Lift.behind): which way it looked in the picture before, and how far from the seat of the rules they sit in the picture therefore. Whoever
  * is in the air comes down there and sets out from there: thrown off as he hangs over, somebody had been two metres away from one tick to the next. */
 const faces = new WeakMap<State, { ahead: V3; shift: V3 }>()
-/** On a hat there is less room behind than on his helmet; and as round as this, in metres, the helmet is: when he throws his head back to look at whoever has got on, they stay on the highest point of it and do not go down behind
- * his ears with its crown. */
-const ON_HATS = 0.4, ROUND = 0.5
+/** On a hat there is less room behind than on his helmet. */
+const ON_HATS = 0.4
+/** Where the lowest of them sits in the picture, and what he has under him there if that is the helmet itself. */
+interface Seat { shift: V3; round: { dome: Dome; up: V3 } | null }
 /** From the seat of the rules to that of the picture, where the last hat ends at `top`. */
-function seatIn(s: State, top: V3, lid: Frame | undefined, l: Lift | undefined): V3 {
-  const by = add(top, topOf(s).o, -1)
-  if (!lid) return by
-  const ahead = unit([lid.x[0], 0, lid.x[2]]), up = unit(lid.y), hats = onHead(s).length > 0, behind = l?.behind ?? 0
-  const back = add(mul(ahead, -behind * (hats ? ON_HATS : 1)), [-up[0], 1 - up[1], -up[2]], behind && !hats ? ROUND : 0)
-  const shift = add(by, back)
+function seatIn(s: State, top: V3, lid: Frame | undefined, l: Lift | undefined): Seat {
+  const from = topOf(s).o, by = add(top, from, -1)
+  if (!lid) return { shift: by, round: null }
+  const ahead = unit([lid.x[0], 0, lid.x[2]]), behind = l?.behind ?? 0
+  if (!behind || onHead(s).length) {
+    const shift = add(by, ahead, -behind * ON_HATS)
+    faces.set(s, { ahead, shift })
+    return { shift, round: null }
+  }
+  // On the shell, so far behind its highest point, whichever way he holds his head: he had sat there as high as that point is, with daylight under him (two art directors, 2027-01-01).
+  const dome = domeOf(lid), on = onDome(dome, add(add(dome.o, ahead, -behind), [0, 1, 0], -1), [0, 1, 0]) ?? { at: top, up: unit(lid.y) }, shift = add(on.at, from, -1)
   faces.set(s, { ahead, shift })
-  return shift
+  return { shift, round: { dome, up: on.up } }
 }
 
 /** Those who sit on top of his hats, drawn with him: `top` is the point where the last hat ends in the picture, and `lid` the crown of his helmet there. */
 export function riders(sink: Sink, w: World, s: State, shot: Shot, top: V3, lid?: Frame): void {
   if (!s.rider || s.fall) return
-  const all = pileOf(w, s), shift = seatIn(s, top, lid, all.find(({ me }) => me.does === 'rides' || me.does === 'hops')?.a.lift), by: V3 = s.stays ? [0, 0, 0] : shift, seats = seatsOf(w, s), drawn = new Map<string, Frame>()
+  const all = pileOf(w, s), { shift, round } = seatIn(s, top, lid, all.find(({ me }) => me.does === 'rides' || me.does === 'hops')?.a.lift), by: V3 = s.stays ? [0, 0, 0] : shift, seats = seatsOf(w, s), drawn = new Map<string, Frame>()
   for (const { a, me } of all) {
     // Whoever climbs back up belongs to him already: by himself he had been left out half of the way, for he comes past between the eye and the mouse (draw/way.ts).
     if (me.climbs) show(w, a.lift, me, a.lift.behind ? add(me.at, shift, smooth(((s.tick - me.since) * DT) / T.climb)) : me.at, sink, s, shot)
     const seat = me.does === 'rides' ? seats.get(a.id) : undefined
     if (!seat) continue
     drawn.set(a.id, { ...seat, o: add(seat.o, by) })
-    show(w, a.lift, me, add(seat.o, by), sink, s, shot, seat)
+    show(w, a.lift, me, add(seat.o, by), sink, s, shot, seat, s.stays || drawn.size > 1 ? null : round)
   }
   if (s.stays) return
   wishLarge(sink, w, s, shot, drawn)
@@ -742,10 +751,12 @@ const inFrame = ({ o, x, y, z }: Frame, p: V3, size: number): V3 => {
   const d = add(p, o, -1), along = (v: V3): number => (d[0] * v[0] + d[1] * v[1] + d[2] * v[2]) / size
   return [along(x), along(y), along(z)]
 }
+/** His helmet as somebody has it under him who stands in that frame. */
+const domeIn = (f: Frame, d: Dome, size: number): Dome => { const way = (v: V3): V3 => inFrame({ ...f, o: [0, 0, 0] }, v, size); return { o: inFrame(f, d.o, size), x: way(d.x), y: way(d.y), z: way(d.z) } }
 /** Which way the mouse's face looks, to the left of whoever sits over it; and how far he still has to go. */
 const looksTo = (f: Frame, ahead?: V3): number | undefined => ahead && Math.atan2(-dot(ahead, f.z), dot(ahead, f.x))
 function leftTo(w: World, l: Lift, s: State): number | undefined { const goal = goalOf(w, l, s); return goal ? flat(s.ride.at, goal) : undefined }
-function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot: Shot, top: Frame | null = null): void {
+function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot: Shot, top: Frame | null = null, round: Seat['round'] = null): void {
   const far = Math.hypot(at[0] - shot.at[0], at[1] - shot.at[1], at[2] - shot.at[2])
   if (far > 260 || at[1] < -900) return
   const r = s.ride
@@ -757,7 +768,7 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
   // On top he goes with the tower: its way up is his.
   let f: Frame = { ...base, o: at }
   if (top) {
-    const y = top.y
+    const y = round && l.clings ? unit(mix3(top.y, round.up, l.clings)) : top.y
     const d = base.x[0] * y[0] + base.x[1] * y[1] + base.x[2] * y[2]
     const x = add(base.x, y, -d)
     const n = Math.hypot(...x) || 1
@@ -779,7 +790,8 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
   }
   const stays = !!s.stays && me.does === 'rides', points = !!top && me.wrong < 0.5 && !!me.word && !stays
   // Where it is not straight on he leans over that way, before the crossing and in it.
-  if (points && f.y[1] > 0.5) {
+  // (Who lies round a helmet cannot, without getting up from it.)
+  if (points && !(round && l.clings === 1) && f.y[1] > 0.5) {
     const k = LEANS * clamp(Math.abs(turn(me.yaw - r.yaw)) / 0.9), y = unit(add(f.y, f.x, k)), x = unit(add(f.x, f.y, -k))
     f = { ...f, x, y }
   }
@@ -793,6 +805,7 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
     high: me.does === 'rides' && r.air > 3 ? Math.min(1, r.air / 16) : 0, squash: me.squash, nth: me.nth, far, falls: me.down, own: me.own, me, feast: feastOf(me, s),
     him: (me.does === 'rides' && !stays) || spin ? null : inFrame(f, add(s.fall?.him.at ?? r.at, [0, 2.6, 0]), size),
     eye: inFrame(f, shot.at, size),
+    ...(round && { dome: domeIn(f, round.dome, size) }),
     ...(top && { face: looksTo(f, faces.get(s)?.ahead), left: leftTo(w, l, s) }),
   }
   part.clear()

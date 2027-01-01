@@ -3,6 +3,7 @@ import { blink, breath, regard } from '../../cast/craft/alive'
 import type { Lump } from '../../cast/craft/clay'
 import { bow, elbowOf, figure, show, type Skin } from '../../cast/craft/figure'
 import { at, atIn, sized, smooth } from '../../cast/paint'
+import { against } from '../../hero/dome'
 import type { Lift } from '../../isle/lift'
 import type { LiftPose } from '../../isle/pose'
 import { framed, round, skinOf, Soft } from './kit'
@@ -66,7 +67,8 @@ export function hedgehog(s: Sink, p: LiftPose): void {
   const eye = (k: number): Frame => sized(at(head, off([EYE[0], EYE[1], EYE[2] * k])), 1 + 0.06 * sorry), ear = (k: number): Frame => at(head, off([0.52, 0.98, 0.35 * k]), 0, 0, -0.35 * sorry + 0.12 * Math.sin(now * 3 + k) * Math.max(0, Math.sin(now * 0.6)))
   // He holds his own hands.
   const hold = (k: number): V3 => (walks ? add(atIn(body, [0.52, 0.12, 0.3 * k]), [0.24 * Math.cos(c + (k > 0 ? 0 : Math.PI)), 0.12 * Math.max(0, Math.sin(c + (k > 0 ? 0 : Math.PI))), 0]) : atIn(body, [0.86 - 0.35 * ball, 0.3 + 0.02 * Math.sin(now * 5) * sorry, 0.075 * k]))
-  const stand = (k: number): V3 => (walks ? add([-0.25, 0.08, 0.38 * k], [0.26 * Math.cos(c + (k > 0 ? Math.PI : 0)), 0.12 * Math.max(0, Math.sin(c + (k > 0 ? Math.PI : 0))), 0]) : [0.42 - 0.2 * ball, 0.09 + 0.12 * ball, 0.33 * k])
+  const stand = (k: number): V3 => { const at_ = stands(k); return rides && p.dome ? against(p.dome, at_, 0.12 + 0.12 * ball).at : at_ }
+  const stands = (k: number): V3 => (walks ? add([-0.25, 0.08, 0.38 * k], [0.26 * Math.cos(c + (k > 0 ? Math.PI : 0)), 0.12 * Math.max(0, Math.sin(c + (k > 0 ? Math.PI : 0))), 0]) : [0.42 - 0.2 * ball, 0.09 + 0.12 * ball, 0.33 * k])
   const limb = (from: V3, to: V3, way: V3): [Frame, Frame, Frame] => bow(from, elbowOf(from, to, way, 0.07), to), arms = [1, -1].map((k) => limb(atIn(body, [0.5, 0.46, 0.34 * k]), hold(k), [-0.3, -0.5, 0.9 * k])), legs = [1, -1].map((k) => limb(atIn(body, [0.05, 0.3, 0.36 * k]), stand(k), [0.3, 0.1, k]))
   const [[armR, armR2, armR3], [armL, armL2, armL3]] = arms as [[Frame, Frame, Frame], [Frame, Frame, Frame]], [[legR, legR2, legR3], [legL, legL2, legL3]] = legs as [[Frame, Frame, Frame], [Frame, Frame, Frame]]
   const toe: V3 = walks ? [1, 0, 0] : unit([0.55, 0.85, 0]), finger = (k: number): V3 => (walks ? [1, -0.1, 0] : [0.5, 0.35, -0.75 * k])

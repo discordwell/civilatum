@@ -32,6 +32,9 @@ export const BIT = { grain: 0, clot: 1, crumb: 2, snow: 3, blade: 4, straw: 5, p
 /** What lies flat: wet on the ground, the ring a drop makes on water, and cheese that has run. */
 export const MARK = { wet: 0, ring: 1, melt: 2 } as const
 
+/** Snow that has come off his wheel in one piece (sheds.ts): so many numbers each, and so many at once. */
+export const LUMP = { each: 12, most: 40 } as const
+
 interface Stands { at: V3; out: V3; along: V3; much: number; feet: number }
 export interface Thrown {
   drops: Row
@@ -43,8 +46,9 @@ export interface Thrown {
   softs: Row
   bits: Row
   marks: Row
+  lumps: Row
 }
-export const thrown = (): Thrown => ({ drops: new Row(12, 2048), skins: [new Row(12, 128), new Row(12, 128), new Row(12, 256)], links: [0, 0, 0], stands: [null, null], softs: new Row(16, 256), bits: new Row(16, 384), marks: new Row(16, 384) })
+export const thrown = (): Thrown => ({ drops: new Row(12, 2048), skins: [new Row(12, 128), new Row(12, 128), new Row(12, 256)], links: [0, 0, 0], stands: [null, null], softs: new Row(16, 256), bits: new Row(16, 384), marks: new Row(16, 384), lumps: new Row(LUMP.each, LUMP.most) })
 
 /** Seconds something flies that leaves from `up` metres over where it comes down, `vy` metres a second upwards. */
 export const falls = (up: number, vy: number): number => (vy + Math.sqrt(Math.max(vy * vy + 2 * G * Math.max(up, 0), 0))) / G
@@ -68,7 +72,11 @@ export function soft(t: Thrown, tick: number, at: V3, v: V3, lives: number, size
 export function bit(t: Thrown, tick: number, at: V3, v: V3, lands: number, lives: number, size: number, tint: RGB, own: number, kind: number = BIT.grain): void {
   t.bits.put(tick + lives * 60, at[0], at[1], at[2], tick, v[0], v[1], v[2], lands, size, kind, own, lives, tint[0], tint[1], tint[2], 0)
 }
-/** From `a` to `b`, `half` metres to each side of that; `up` is the way out of the ground. Of cheese `own` is how many metres of it there were before, and `grass` 1 where it hangs in the blades. */
-export function mark(t: Thrown, tick: number, a: V3, b: V3, up: V3, half: number, much: number, lasts: number, own: number, kind: number = MARK.wet, grass = 0): void {
-  t.marks.put(tick + lasts * 60, a[0], a[1], a[2], tick, b[0], b[1], b[2], much, up[0], up[1], up[2], half, kind, own, lasts, grass)
+/** From `a` to `b`, `half` metres to each side of that; `up` is the way out of the ground. */
+export function mark(t: Thrown, tick: number, a: V3, b: V3, up: V3, half: number, much: number, lasts: number, own: number, kind: number = MARK.wet): void {
+  t.marks.put(tick + lasts * 60, a[0], a[1], a[2], tick, b[0], b[1], b[2], much, up[0], up[1], up[2], half, kind, own, lasts, 0)
+}
+/** `flat`: how high it is for its length. */
+export function lump(t: Thrown, tick: number, at: V3, v: V3, lands: number, lives: number, size: number, flat: number, own: number): void {
+  t.lumps.put(tick + lives * 60, at[0], at[1], at[2], tick, v[0], v[1], v[2], lands, size, own, lives, flat)
 }

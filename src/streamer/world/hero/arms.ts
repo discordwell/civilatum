@@ -146,6 +146,32 @@ export function clears(p: Pose, foot: Frame, at: V3, goal?: Pose['hands']) {
   }
 }
 
+/** No longer than so many times its length is an arm, however fast he rises; and how thick a paw, a forearm and an elbow are for what they lie on. */
+const STRETCH = 1.4, LIES = [[1, 0.12, 1], [0.5, 0.1, 0.75], [0, 0.1, 0.5]] as const
+/** On the alp: no hand of his is in his cheese, and no arm goes through it. Deep in a bend it had come out of the cut again, a hand and half an arm by themselves (a stranger, 2027-01-01). It lies on the rind instead, or against the side of it,
+ * whichever is nearer. `cheese`: its middle, z along its axle, and how large it is; null in the air. Over the gap it is round for a hand too. */
+export function onRind(p: Pose, foot: Frame, cheese: { at: Frame; radius: number } | null) {
+  const body = bodyOf(foot, p), k = len(body.x)
+  for (const i of [0, 1] as const) {
+    const d = i * 2 - 1, from = shoulder(d)
+    let hand = p.hands[i]
+    for (let n = 0; cheese && n < 8; n++) {
+      const mid = elbow(from, hand, p.arms, ELBOW(d)), { at, radius } = cheese
+      let [most, way]: [number, V3] = [0, [0, 0, 0]]
+      for (const [u, thick, share] of LIES) {
+        const [x, y, z] = relative(at, atIn(body, mix3(mid, hand, u))), far = Math.hypot(x, y) || 1, up = radius + thick * k - far, aside = 0.5 * radius + thick * k - Math.abs(z)
+        if (up <= 0 || aside <= 0 || Math.min(up, aside) / share <= most) continue
+        most = Math.min(up, aside) / share
+        way = unit(up < aside ? add(mul(at.x, x / far), at.y, y / far) : mul(at.z, Math.sign(z)))
+      }
+      if (most < 0.004) break
+      hand = add(hand, [dot(way, body.x) / (k * k), dot(way, body.y) / (k * k), dot(way, body.z) / (k * k)], most * 0.9)
+    }
+    const reach = sub(hand, from), long = len(reach), longest = STRETCH * p.arms
+    p.hands[i] = long > longest ? add(from, reach, longest / long) : hand
+  }
+}
+
 /** What an arm goes round: his head, the shell of his helmet and his ears, each as a ball of three radii about its own middle. */
 const SKULL = { at: [0, -0.045, 0], r: [0.63, 0.53, 0.67] }, SHELL = { at: [0, 0, 0], r: [0.755, 0.61, 0.74] }, BRIM = 0.04, EAR = { thick: 0.09, high: 0.52, wide: 0.49 }
 /** How deep a ball of that radius is in there, and which way out is, in the frame of what it is in. */
