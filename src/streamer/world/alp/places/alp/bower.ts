@@ -8,7 +8,7 @@ import { on } from './on'
 // Where the grass closes over him: fifty stalks that have grown too tall for themselves and bow over the path, each round, each in one curve, with the sky between them. Sheaves of broad blades had been a roof of crumpled foil from below (two art directors, 2027-01-01).
 
 type Near = 0 | 1 | 2
-const GREEN: RGB = [0.33, 0.47, 0.17], PALE: RGB = [0.5, 0.56, 0.27], RIPE: RGB = [0.64, 0.58, 0.39], HUSK: RGB = [0.77, 0.71, 0.55], BLADE: RGB = [0.32, 0.47, 0.15]
+const GREEN: RGB = [0.42, 0.54, 0.22], PALE: RGB = [0.62, 0.65, 0.36], RIPE: RGB = [0.64, 0.58, 0.39], HUSK: RGB = [0.77, 0.71, 0.55], BLADE: RGB = [0.32, 0.47, 0.15]
 
 /** One of them. Lengths in metres, angles in degrees: how far from upright it sets out, and how far it has turned at its tip (90 is level, more hangs). Its ear is open, half open, or still in its sheath. `blades`: how far up each sits, on which side, and how long it is. */
 interface Stalk { long: number; from: number; to: number; ear: 'open' | 'half' | 'shut'; blades: readonly (readonly [at: number, turn: number, long: number])[] }
@@ -34,9 +34,9 @@ function grain(s: Sink, near: Near, at: V3, way: V3, long: number, tone: number,
   const r = long * 0.17, c = mix3(HUSK, mix3(RIPE, GREEN, 0.3), tone), x: V3 = Math.abs(way[1]) > 0.9 ? [1, 0, 0] : [way[2], 0, -way[0]], l = Math.hypot(...x) || 1, a: V3 = [x[0] / l, x[1] / l, x[2] / l]
   const b: V3 = [way[1] * a[2] - way[2] * a[1], way[2] * a[0] - way[0] * a[2], way[0] * a[1] - way[1] * a[0]]
   sheet(s, (u, v) => {
-    const [w, d] = (near ? [[0, 0], [r, 0.4], [0, 1]] : [[0, 0], [r, 0.27], [0.84 * r, 0.64], [0, 1]])[Math.round(v * (near ? 2 : 3))]! as [number, number], p = Math.cos(u * Math.PI) * w, q = Math.sin(u * Math.PI) * w
+    const [w, d] = (near ? [[0, 0], [r, 0.4], [0, 1]] : [[0, 0], [0.74 * r, 0.12], [r, 0.36], [0.66 * r, 0.72], [0, 1]])[Math.round(v * (near ? 2 : 4))]! as [number, number], p = Math.cos(u * Math.PI) * w, q = Math.sin(u * Math.PI) * w
     return [0, 1, 2].map((k) => at[k]! + way[k]! * d * long + a[k]! * p + b[k]! * q) as unknown as V3
-  }, { kind: 'husk', net: [near ? 3 : 4, near ? 2 : 3], round: true, c: (_, v) => mix3(mix3(c, GREEN, 0.35), c, rise(0, 0.5, v)), sway })
+  }, { kind: 'husk', net: [near ? 3 : 5, near ? 2 : 4], round: true, c: (_, v) => mix3(mix3(c, GREEN, 0.35), c, rise(0, 0.5, v)), sway })
 }
 /** Threads that go out from the last of the stalk, and bend under what hangs at their ends: from one grain to three. `shut`: how close they still lie. */
 function ear(s: Sink, near: Near, line: ReturnType<typeof bow>, seed: number, open: number, sway: (v: number) => number): void {
@@ -57,7 +57,7 @@ function ear(s: Sink, near: Near, line: ReturnType<typeof bow>, seed: number, op
 }
 function grow(s: Sink, near: Near, one: Stalk, seed: number): void {
   const line = bow(one, seed), sway = (v: number): number => 0.55 * v * v, thick = (v: number): number => 0.056 * (1 - 0.62 * v ** 2.2)
-  const colour = (v: number): RGB => { const c = mix3(mix3(GREEN, PALE, rise(0.1, 0.6, v)), RIPE, 0.8 * rise(0.6, 0.95, v)), k = mix(0.55, 1, rise(0, 0.3, v)); return [c[0] * k, c[1] * k, c[2] * k] }
+  const colour = (v: number): RGB => { const c = mix3(mix3(GREEN, PALE, rise(0.1, 0.6, v)), RIPE, 0.8 * rise(0.6, 0.95, v)), k = mix(0.66, 1, rise(0, 0.22, v)); return [c[0] * k, c[1] * k, c[2] * k] }
   const bits = [14, 9, 5][near]!
   // (A little thicker where a blade comes out of it.)
   stalk(s, Array.from({ length: bits + 1 }, (_, i) => line(i / bits).at), (v) => thick(v) * (near ? 1.1 : 1) + (near ? 0 : 0.016 * one.blades.reduce((k, [at]) => k + Math.exp(-(((v - at) / 0.03) ** 2)), 0)), colour, { round: [6, 4, 3][near]!, sway })
@@ -85,7 +85,7 @@ export function bower(site: Site, from: number, to: number, windows: readonly (r
   for (let i = 0; i <= pairs; i++) for (const side of [1, -1] as const) {
     const own = i * 2 + +(side > 0), s = from + ((to - from) * (i + (i % pairs ? 0.55 * (dice(own + 7) - 0.5) : 0))) / pairs, open = windows.some(([a, b]) => s > a && s < b), turn = (dice(own + 5) - 0.5) * 0.7
     // Its two doors are the fullest, and a little lower.
-    const many = open ? 1 : i % pairs ? 1 + Math.floor(2.2 * dice(own + 11)) : 4
+    const many = open ? 1 : i % pairs ? 1 + Math.floor(2.5 * dice(own + 11)) : 4
     for (let k = 0; k < many; k++) {
       const q = own * 5 + k, h = on(site, s + 1.1 * (dice(q) - 0.5), side * (3.7 + (open ? 0.9 : 0) + 1.2 * dice(q + 1)))
       let nth = open ? 3 : Math.floor(dice(q + 2) * STALKS.length)
