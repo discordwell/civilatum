@@ -1,5 +1,10 @@
 // He, as he is in the finished game: the same mouse on the same bones (fit.ts), but alive. Hair (coat.ts), skin with blood in it, wet eyes, an enamelled helmet with a leather strap, and a wheel out of a cellar
 // (wheel.ts), all of it in the light that falls on the stone beside him. The colours in here are those of the thing in white daylight, as light.
+//
+// A point of him is of one stuff, whatever all the others are. So each of them only says what it is like (its paint, which way it looks, what light it makes of its own; what it shows of the world, which way, how blurred and how
+// much of it; where the sun flashes on it), and the light is counted once for all of them at the end of `main`. Until 2027-01-01 each did so itself: the sky stood in his program twenty times, and every visitor's machine was
+// a second and a half at it, longer than at any other. Whoever gives him a new stuff does not ask for `shown`, `painted` or `sunbeam` in it.
+// On the alp nobody is of these stuffs but he himself, and nobody sees him through a thing: of ghosts and of others nothing is known here.
 import { AIR } from '../light'
 import { MIEN } from '../mien'
 import { LIP } from '../portrait'
@@ -32,9 +37,22 @@ vec3 shown(vec3 d,vec4 r,float rough){
 }
 `
 
+/** What a stuff says of itself: see above. */
+const SAYS = `
+vec3 paint_, looks; float waxy, keeps; // its paint, which way it looks there, how far light goes into it, and how much of the light gets to it
+vec3 also_=vec3(0.);                   // light that comes to that
+vec3 to_, much_=vec3(0.); float blur_=.5; // which way it shows the world, how much of it and how blurred
+vec3 at1_, at2_; float rough1=.5, rough2=.5, flash1=0., flash2=0.; // and where the sun flashes on it: twice, for there may be a coat on it
+vec3 lamp_, gold=vec3(1.);              // what somebody holds beside him; and with what colour it flashes
+void paints(vec3 c,vec3 n,float soft,float k){ paint_=c; looks=n; waxy=soft; keeps=k; }
+void shows(vec3 way,float rough,float much){ to_=way; blur_=rough; much_=vec3(much); }
+void flashes(vec3 n,float rough,float much){ at1_=n; rough1=rough; flash1=much; }
+float flash(vec3 n,vec3 V,vec3 H,float rough){ return gloss(sat(dot(n,H)),sat(dot(n,key)),sat(dot(n,V)),rough); }
+`
+
 const HAIR = `
 ${SHADED}/** What all the lamps there are throw on a white thing that looks that way: it goes in beside the light of the sky, and each stuff answers it in its own colour. */
-vec3 lamps(vec3 n){ return lamped(vec3(1.),P,n)+lamplight(vec3(1.),P,n); }
+vec3 lamps(vec3 n){ return lamplight(vec3(1.),P,n); }
 /** A lock on his head: that is his face. */
 float strand_face(){ return K==Face?1.:0.; }
 /** A hair, or many side by side: light comes off it as from a thread, once white and once in its own colour, and where it stands before the sun it goes through. T: along it, t: from the root to the tip. */
@@ -67,15 +85,13 @@ float nook(vec3 r){
 `
 
 const FLESH = `
-/** Skin: the light goes in white and comes out red. \`thin\`: how much of the sun behind it gets through. */
-vec3 flesh(vec3 c,vec3 n,vec3 V,float sun,vec4 r,vec3 lamp_,float rough,float shine_){
+/** Skin: the light goes in white and comes out red. */
+vec3 flesh(vec3 c,vec3 n,vec3 V,float sun,vec4 r,float rough,float shine_){
   float l=dot(n,key);
   vec3 turn=smoothstep(vec3(-.5,-.2,-.12),vec3(.86,.92,.95),vec3(l));
-  vec3 lit=c*(glow*turn*sun+dome(n)*r.a+r.rgb+lamp_);
-  lit+=c*vec3(.5,.1,.06)*(glow*sun*.25*(1.-abs(l))+shade*.16*r.a);
-  vec3 H=halfway(-V);
-  lit+=glow*sun*gloss(sat(dot(n,H)),sat(l),sat(dot(n,V)),rough)*.035*shine_;
-  return lit+shown(reflect(-V,n),r,rough)*mix(.03,.35,pow(1.-sat(dot(n,V)),5.))*(1.-.7*rough)*shine_;
+  flashes(n,rough,.035*shine_);
+  shows(reflect(-V,n),rough,mix(.03,.35,pow(1.-sat(dot(n,V)),5.))*(1.-.7*rough)*shine_);
+  return c*(glow*turn*sun+dome(n)*r.a+r.rgb+lamp_)+c*vec3(.5,.1,.06)*(glow*sun*.25*(1.-abs(l))+shade*.16*r.a);
 }
 /** Veins in an ear: they come out of its root, fork, and get thinner. q: where on it, from the root. */
 float veins(vec2 q){
@@ -100,7 +116,7 @@ vec4 round_about(float turn,float along,vec2 many){
 
 const EYES = `
 /** An eye. d: where on the ball, as his head sees it. Behind the clear front lies the iris, as deep as it does in an eye, and round the pupil; before it the world stands in it. */
-vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r,vec3 lamp_){
+vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r){
   vec3 gaze=looks_.xyz, v=safe(V*mat3(pose[0])), key_=safe(key*mat3(pose[0]));
   vec3 x=safe(cross(vec3(0.,1.,0.),gaze)), y=cross(gaze,x);
   // Frightened it is small, with white all round.
@@ -119,21 +135,22 @@ vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r,vec3 lamp_){
   // The sun goes in on one side and lights the other one from within.
   vec2 lit_=vec2(dot(key_,x),dot(key_,y));
   float glows=sat(.45-.85*dot(iris,lit_)/max(q,.1))*smoothstep(.2,.55,q);
-  vec3 c=brown*((glow*sun*(.35+1.5*glows)*sat(.25+dot(gaze,key_))+dome(n)*.8+r.rgb+lamp_*1.4)*1.5);
+  vec3 sky_=dome(n), c=brown*((glow*sun*(.35+1.5*glows)*sat(.25+dot(gaze,key_))+sky_*.8+r.rgb+lamp_*1.4)*1.5);
   c=mix(c,vec3(.0016,.001,.001),1.-smoothstep(wide-.035,wide+.02,q+.03*(fibre.g-.5)));
   // Stars before them: round and round it goes.
   if(mood.y>0.) c=mix(c,mix(vec3(.75,.7,.6),vec3(.02,.01,.01),smoothstep(-.15,.15,sin(ang*sign(P.x)+edge_*13.-mood.z*.21))),sat(mood.y*1.6)*(1.-smoothstep(.9,1.05,edge_))*.8);
   // The white of it, seldom seen: ivory, with a little blood towards the corners.
   float white=smoothstep(.86,.97,edge_);
   vec3 pale=mix(vec3(.66,.6,.52),vec3(.55,.27,.2),smoothstep(1.05,1.7,edge_)*.7);
-  c=mix(c,pale*(glow*sun*smoothstep(-.3,.9,dot(n,key))+dome(n)*r.a+r.rgb+lamp_),white);
+  c=mix(c,pale*(glow*sun*smoothstep(-.3,.9,dot(n,key))+sky_*r.a+r.rgb+lamp_),white);
   // The lids stand before the sky, and throw a shadow on the ball.
   float under=-dot(d,lid_.xyz), over=-dot(d,sill_.xyz), lid=smoothstep(.0,.42,under)*mix(.55,1.,smoothstep(.0,.22,over));
   c*=.3+.7*lid;
   // What stands in it: sky, clouds, and the sun; sharp, for it is wet.
   float nv=sat(dot(n,V)), fres=.035+.965*pow(1.-nv,5.);
-  vec3 R=reflect(-V,n), world_=shown(R,r,.13);
-  c=mix(c,world_,min(fres+.045,.55)*mix(.3,1.,smoothstep(.0,.2,under)));
+  float in_it=min(fres+.045,.55)*mix(.3,1.,smoothstep(.0,.2,under)), wet=(1.-smoothstep(.012,.05,abs(over-.035)))*smoothstep(.1,.5,under);
+  c*=1.-in_it;
+  shows(reflect(-V,n),.13,in_it+.3*wet);
   vec3 right=safe(cross(vec3(0.,1.,0.),V)), up_=cross(V,right), H=safe(V+key);
   vec2 at=vec2(dot(n,right),dot(n,up_)), sun_=vec2(clamp(dot(H,right),-.36,.36),clamp(dot(H,up_),.26,.42))+vec2(looks_.w,lid_.w);
   // Two lights in each, always: the brighter one towards the sun, round, soft at its edge, the other one opposite, where that comes back from the ground.
@@ -142,13 +159,13 @@ vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r,vec3 lamp_){
   vec3 bright_=mix(airAt(vec3(.0,.5,.0))*1.6+glow*1.1,glow*2.6,.3+.5*sun)*mix(1.,.55,discNight.w)+min(lamp_,vec3(1.))*1.2*discNight.w;
   c+=bright_*(light_*.95+.12*spot(off*6.))*step(0.,dot(n,V));
   c+=(r.rgb*.9+alpHollow.rgb*.24+glow*.05)*back*.55;
-  c+=glow*sun*gloss(sat(dot(n,H)),sat(dot(n,key)),nv,.1)*.02;
+  flashes(n,.1,.02);
   // And along the lower lid it is wet.
-  c+=(bright_*.3+world_*.3)*(1.-smoothstep(.012,.05,abs(over-.035)))*smoothstep(.1,.5,under);
+  c+=bright_*.3*wet;
   return c;
 }
 /** A damp nose: black, with fine cells, two nostrils, and the sky on it. */
-vec3 nosed(vec3 n,vec3 V,vec3 d,float sun,vec4 r,vec3 lamp_,float px){
+vec3 nosed(vec3 n,vec3 V,vec3 d,float sun,vec4 r,float px){
   float z=abs(d.z), fine=1.-smoothstep(.003,.009,px);
   vec2 q=vec2(d.z*.5,d.y*.42)*1.9;
   float h=texture(pelt,q,again.w).a, hx=texture(pelt,q+vec2(.004,0.),again.w).a-h, hy=texture(pelt,q+vec2(0.,.004),again.w).a-h;
@@ -160,11 +177,11 @@ vec3 nosed(vec3 n,vec3 V,vec3 d,float sun,vec4 r,vec3 lamp_,float px){
   float groove=(1.-smoothstep(.0,.06,z))*(1.-smoothstep(-.5,-.05,d.y));
   vec3 c=mix(vec3(.013,.0085,.008),vec3(.05,.026,.022),(1.-smoothstep(-.9,-.1,d.y))*.8);
   c*=(.65+.5*h)*(1.-.85*hole)*(1.-.5*groove);
-  vec3 H=safe(V+key);
-  vec3 lit=c*(glow*sun*smoothstep(-.3,.9,dot(n,key))+dome(n)*r.a+r.rgb+lamp_);
   float shut=(1.-hole)*(1.-.6*groove);
-  lit+=shown(reflect(-V,w),r,.16)*mix(.05,.6,pow(1.-sat(dot(w,V)),4.))*shut;
-  return lit+glow*sun*(gloss(sat(dot(w,H)),sat(dot(w,key)),sat(dot(w,V)),.27)*.06+gloss(sat(dot(n,H)),sat(dot(n,key)),sat(dot(n,V)),.13)*.02)*shut+(shade*.6+glow*.14)*spot(vec2(d.z*3.6-.5,(d.y-.62)*5.))*.3;
+  shows(reflect(-V,w),.16,mix(.05,.6,pow(1.-sat(dot(w,V)),4.))*shut);
+  flashes(w,.27,.06*shut);
+  at2_=n; rough2=.13; flash2=.02*shut;
+  return c*(glow*sun*smoothstep(-.3,.9,dot(n,key))+dome(n)*r.a+r.rgb+lamp_)+(shade*.6+glow*.14)*spot(vec2(d.z*3.6-.5,(d.y-.62)*5.))*.3;
 }
 `
 
@@ -174,7 +191,7 @@ float bolt(vec2 q){
   return min(a,max(b,x-.36-.47*y));
 }
 /** Enamel on tin, not new: scratched, knocked off at the rim and there a little rusty, worn dull where he takes hold of it. The disc is painted on. */
-vec3 enamelled(vec3 n,vec3 V,float sun,vec4 r,vec3 lamp_,float px){
+void enamelled(vec3 n,vec3 V,float px){
   float fine=1.-smoothstep(.003,.012,px), up=Q.y, round_=atan(Q.z,Q.x);
   vec4 a=texture(pelt,vec2(round_*.62,up*1.1),again.w), b=texture(pelt,Q.xz*.83+.2,again.w), c_=texture(pelt,Q.zy*1.7+Q.x*.3,again.w);
   float rust=0., bare_=0.;
@@ -205,21 +222,25 @@ vec3 enamelled(vec3 n,vec3 V,float sun,vec4 r,vec3 lamp_,float px){
   c=mix(c,vec3(.36,.27,.18),(.1+.5*upon.y)*smoothstep(.38,.75,b.b+.15*c_.b)*(.35+.65*(1.-smoothstep(-.05,.5,up))));
   vec3 m=safe(n+(mat3(pose[1])*(vec3(b.b,c_.b,a.b)-.5))*.055/max(length(pose[1][0].xyz),.01)+(mat3(pose[1])*vec3(scratch*.05,0.,-scratch*.05))/max(length(pose[1][0].xyz),.01));
   m=safe(m-(dFdx(P)*dent_.x+dFdy(P)*dent_.y)/max(px*px,1e-8)*.0009/max(length(pose[1][0].xyz),.01)*fine);
-  vec3 lit=painted(c,m,sun,r,.12)+c*lamp_;
-  lit*=mix(1.,.72,1.-ring);
-  float rough=mix(mix(.17,.3,smoothstep(.35,.7,b.b)),.55,max(rust,bare_*.4))+.12*scratch+.3*upon.y*b.b, nv=sat(dot(m,V));
-  vec3 H=halfway(-V);
-  lit+=shown(reflect(-V,m),r,rough)*mix(.045,.62,pow(1.-nv,5.))*(1.-.65*rough)*mix(1.,.5,rust);
-  lit+=glow*sun*(gloss(sat(dot(m,H)),sat(dot(m,key)),nv,rough)*.05+gloss(sat(dot(m,H)),sat(dot(m,key)),nv,.5)*.03);
-  return lit;
+  paints(c,m,.12,mix(1.,.72,1.-ring));
+  float rough=mix(mix(.17,.3,smoothstep(.35,.7,b.b)),.55,max(rust,bare_*.4))+.12*scratch+.3*upon.y*b.b;
+  shows(reflect(-V,m),rough,mix(.045,.62,pow(1.-sat(dot(m,V)),5.))*(1.-.65*rough)*mix(1.,.5,rust));
+  flashes(m,rough,.05);
+  at2_=m; flash2=.03;
 }
 /** Leather: dark from use, with a grain, burnished edges and a stitch along each of them. Under the brim, what the helmet is padded with. */
-vec3 leathered(vec3 n,vec3 V,float sun,vec4 r,vec3 lamp_,float px){
+void leathered(vec3 n,vec3 V,float px){
   bool strap=K==Tape;
   if(K==Hem&&D.y>-.9){
     // A rivet.
-    vec3 c=vec3(.42,.27,.1), H=halfway(-V);
-    return painted(c*.45,n,sun,r,.0)+shown(reflect(-V,n),r,.3)*c*.8+glow*sun*c*gloss(sat(dot(n,H)),sat(dot(n,key)),sat(dot(n,V)),.3)*.5;
+    vec3 c=vec3(.42,.27,.1);
+    paints(c*.45,n,0.,1.);
+    lamp_=vec3(0.);
+    shows(reflect(-V,n),.3,.8);
+    much_*=c;
+    flashes(n,.3,.5);
+    gold=c;
+    return;
   }
   vec2 q=strap?vec2(detail.x*.32,detail.y*3.4):Q.xz*1.4;
   vec4 a=texture(pelt,q*1.7,again.w), b=texture(pelt,q*.6+.4,again.w);
@@ -234,8 +255,9 @@ vec3 leathered(vec3 n,vec3 V,float sun,vec4 r,vec3 lamp_,float px){
     c*=1.-.4*(1.-smoothstep(.08,.16,abs(edge_-.66)))*fine;
     c=mix(c,vec3(.5,.4,.26),seam);
   }else{ c=mix(c*1.7,vec3(.3,.2,.12),.35*b.b); lamp_+=(glow*.12+shade*.2)*smoothstep(.2,.9,length(Q.xz)); }
-  vec3 H=halfway(-V);
-  return painted(c,m,sun,r,.15)+c*lamp_+(glow*sun*gloss(sat(dot(m,H)),sat(dot(m,key)),sat(dot(m,V)),.46)*.035+shown(reflect(-V,m),r,.5)*.025)*(1.-seam);
+  paints(c,m,.15,1.);
+  flashes(m,.46,.035*(1.-seam));
+  shows(reflect(-V,m),.5,.025*(1.-seam));
 }
 `
 
@@ -246,14 +268,14 @@ ${names}
 #define PORT in
 ${PORTS}
 uniform sampler2D pelt;
-uniform float pale;
-uniform float ghost, his; // how much of him one sees through what hides him; 0: he himself
+uniform float his;
 uniform float fewer;      // how many of his locks lie on him (coat.ts): where there are none his skin is painted as hair
 uniform highp mat4 pose[40];
 ${MIEN.replace('uniform vec4', 'uniform highp vec4').replace(/colour|extra/g, 'vec4(0.)')}
 out vec4 color;
 const float LIP=${LIP.y}, MOUTH=${LIP.wide};
 ${TOOLS}
+${SAYS}
 ${COAT}
 ${HAIR}
 ${FLESH}
@@ -262,103 +284,119 @@ ${DRESS}
 ${WHEEL}
 
 void main(){
-  vec3 V=safe(eye-P);
-  if(fluff.x>1.2){
-    // A lock: a few hairs that come together at its tip, no two of them as long, dark at the root and lighter the farther they are out.
-    if(detail.w>.5){
-      // Dew: a lens as large as a pin's head, bright above from the ground's side and with the sun in it.
-      vec2 o=vec2(fluff.y*.0095,(fluff.z-.8)*detail.z)/.0062;
-      float q=dot(o,o);
-      if(q>1.) discard;
-      vec3 right=safe(cross(vec3(0.,1.,0.),V)), up_=cross(V,right), n=safe(right*o.x+up_*o.y+V*sqrt(max(0.,1.-q)));
-      vec3 lit=mix(shown(refract(-V,n,.75),vec4(D*.3,1.),.1)*.8,shown(reflect(-V,n),vec4(D*.3,1.),.05),.1+.7*q*q);
-      lit+=glow*(.3+.7*strand.a)*(3.*spot((o-vec2(.3,.35))*4.)+.6*spot((o+vec2(.3,.4))*2.2));
-      color=vec4(packed(lit),1.);
-      return;
-    }
-    float t=fluff.z, x=(fluff.y*.5+.5)*${STRANDS}., i=min(floor(x),${STRANDS - 1}.), own=fract(sin((i+detail.y*57.)*12.9898)*43758.5453);
+  vec3 V=safe(eye-P), n=safe(N), d=safe(D), lit=vec3(0.), c=vec3(.3);
+  float px=length(fwidth(Q)), nv=sat(dot(n,V)), alpha=1.;
+  bool lock_=fluff.x>1.2, dew=lock_&&detail.w>.5, wheel_=K==Wax||K==Cheese||K==Crumb, looks_=K==Face||K==Lid||K==Glass||K==Nose;
+  // A lock has been lit where it stands (coat.ts): \`D\` is the light of the sky there, and how much sun it has is with its colour.
+  float sun=strand.a;
+  vec4 r=vec4(D*.4,1.);
+  if(!lock_){ sun=sunbeam(P,n); r=about(P,n); }
+  // Somebody holds a sheet of white paper beside him: hardly any light, and one always sees his face.
+  vec3 all_=lamps(n);
+  lamp_=his*shaded(n,sun)*(lock_?mix(.62,1.,strand_face()):looks_?1.:.62)+all_;
+  // What lies on him: how much snow and how much sawdust, and a little light of their own.
+  float snow_=0., chips_=0., soft_=.4;
+  vec3 white_=vec3(.8,.82,.86), snows=vec3(0.), crumbs=D*.2;
+
+  // ---- hair: a lock, or what is painted under the locks along the way it lies
+  bool hairy=lock_&&!dew;
+  vec3 hang=n, run=vec3(1.,0.,0.), sky_=D+lamp_;
+  float far_=fluff.z, own=.5, keep=1.;
+  if(dew){
+    // Dew: a lens as large as a pin's head, bright above from the ground's side and with the sun in it.
+    vec2 o=vec2(fluff.y*.0095,(fluff.z-.8)*detail.z)/.0062;
+    float q=dot(o,o);
+    if(q>1.) discard;
+    vec3 right=safe(cross(vec3(0.,1.,0.),V)), up_=cross(V,right);
+    n=safe(right*o.x+up_*o.y+V*sqrt(max(0.,1.-q)));
+    r.rgb=D*.3;
+    float k=.1+.7*q*q;
+    shows(refract(-V,n,.75),.1,.8*(1.-k));
+    at2_=reflect(-V,n); flash2=k;
+    lit=glow*(.3+.7*strand.a)*(3.*spot((o-vec2(.3,.35))*4.)+.6*spot((o+vec2(.3,.4))*2.2));
+  }else if(lock_){
+    // A few hairs that come together at its tip, no two of them as long, dark at the root and lighter the farther they are out.
+    float t=fluff.z, x=(fluff.y*.5+.5)*${STRANDS}., i=min(floor(x),${STRANDS - 1}.);
+    own=fract(sin((i+detail.y*57.)*12.9898)*43758.5453);
     float soft=detail.x*(1.+t), ends=.66+.34*own, thick=mix(.5,.2,t)*(1.-smoothstep(ends-.5,ends,t));
     float one=1.-smoothstep(thick-soft*.6,thick+soft*.6,abs(fract(x)-.5)), many=min(thick*1.9,1.);
-    float alpha=mix(one,many,smoothstep(.45,1.1,soft))*(1.-.35*t)*clamp((fluff.x-1.6)*2.5,.12,1.);
+    alpha=mix(one,many,smoothstep(.45,1.1,soft))*(1.-.35*t)*clamp((fluff.x-1.6)*2.5,.12,1.);
     // From farther off the down on the edge of an ear is no row of dots: it is not seen at all.
     if(K==Ear) alpha*=1.-smoothstep(1.3,2.8,detail.x);
     if(alpha<(K==Ear?.1:.24)) discard;
-    vec3 n=safe(N), T=safe(comb+cross(n,comb)*(own-.5)*.3);
-    vec3 c=strand.rgb*(.72+.56*own);
+    run=safe(comb+cross(n,comb)*(own-.5)*.3);
+    c=strand.rgb*(.72+.56*own);
     float root=mix(.6,1.,smoothstep(.0,.6,t));
     c*=mix(vec3(root,root*.92,root*.86),vec3(1.08),smoothstep(.3,1.,t))*mix(1.,.5,upon.x);
     c=mix(c,vec3(.36,.265,.175),upon.y*.55*smoothstep(.2,.8,own)*(1.-smoothstep(-.5,.3,n.y+.4)));
-    vec3 lit=threads(c,n,T,V,strand.a,D+his*shaded(n,strand.a)*mix(.62,1.,strand_face())+lamps(n),t,own);
-    lit=mix(lit,painted(vec3(.8,.82,.86),n,strand.a,vec4(D*.4,1.),.7),upon.w*step(.5,own)*smoothstep(.0,.6,n.y+.35)*smoothstep(.3,.8,t));
+    snow_=upon.w*step(.5,own)*smoothstep(.0,.6,n.y+.35)*smoothstep(.3,.8,t);
     // Sawdust hangs in it in crumbs.
-    lit=mix(lit,painted(vec3(.72,.5,.27),n,strand.a,vec4(D*.4,1.),.4)+D*.2,upon.z*step(.8,own)*smoothstep(.45,.6,t));
-    if(his<.5) lit=hazy(lit,length(P-eye),-V,P.y);
-    color=vec4(packed(lit)*alpha,alpha);
-    return;
+    chips_=upon.z*step(.8,own)*smoothstep(.45,.6,t);
   }
-  vec3 n=safe(N), d=safe(D);
-  float px=length(fwidth(Q)), nv=sat(dot(n,V));
-  bool wheel_=K==Wax||K==Cheese||K==Crumb, thin_=K==Ear||K==Whisker;
-  if(ghost>0.&&K==Wax&&d.z*sign(Q.z)<-.15) discard;
-  if(ghost>0.&&foot.w<=0.&&wheel_) discard;
-  float sun=sunbeam(P,n);
-  vec4 r=about(P,n);
-  // Somebody holds a sheet of white paper beside him: hardly any light, and one always sees his face.
-  bool looks=K==Face||K==Lid||K==Glass||K==Nose;
-  vec3 lamp_=his*shaded(n,sun)*(looks?1.:.62)+lamps(n), lit=vec3(0.), c=vec3(.3);
-  vec3 rest_=K==Face?detail.xyz:Q;
-  bool woolly=K==Face||K==Coat||K==Collar||K==Wool||K==Brow||K==Lid;
-  float inner=0., bald=0., along_=0., turn_=0.;
-  vec2 many=vec2(14.,1.7);
-  if(K==Ear) inner=(1.-smoothstep(.9,.985,detail.x))*smoothstep(.47,.52,detail.y);
-  if(K==Cord) bald=smoothstep(1.6,4.,detail.x);
-  if(K==Paw||K==Finger) bald=1.;
-  if(woolly||K==Ear||K==Cord){
-    // The hair under the locks: painted along the way it lies.
-    if(K==Face||K==Lid){ vec3 v=(K==Lid?Q:rest_)-vec3(.93,-.12,0.); turn_=atan(v.z,v.y)*.15915; along_=length(v); }
-    else if(K==Wool||K==Cord){ turn_=detail.y; along_=Q.x; many=vec2(K==Cord?3.:5.,1.7); }
-    else if(K==Ear){ vec3 v=Q-vec3(0.,-.36,0.); turn_=atan(v.z,v.y)*.15915; along_=length(v); many=vec2(12.,2.4); }
-    else { turn_=atan(Q.z,Q.x)*.15915; along_=-Q.y; }
-    if(K!=Face) turn_+=(texture(pelt,rest_.zy*.55+rest_.x*.3,again.w).b-.5)*.015;
-    vec4 hair=round_about(turn_,along_,many), locks_=round_about(turn_,along_*.4,vec2(floor(many.x*.36+.5),many.y));
-    float j=(hair.g-.4)*.8, h=hair.r*.8+locks_.g*(K==Face?.12:.3)+.08, under_=smoothstep(.05,.55,fewer);
-    Fur f=furAt(rest_,n,detail.x,detail.xy,K==Ear?2:K==Coat||K==Collar?4:0,j);
-    c=tawny(rest_,K==Face?0:1,sat(h*.9),smoothstep(.3,.7,f.cream));
-    // Deep in the coat it is grey and dark; where no lock lies over it, it is the coat itself.
-    c*=mix(mix(.68,1.14,h),mix(.55,.92,h),under_)*mix(1.,.55,upon.x);
-    vec3 T=safe(comb+cross(n,comb)*(hair.g-.45)*.7+n*(h-.4)*.5), w=safe(n+cross(n,T)*(hair.r-.45)*.5);
-    float ao=nook(rest_);
-    if(K==Lid) c*=mix(.16,1.,smoothstep(.1,.32,detail.y))*(1.-.45*smoothstep(.5,1.,detail.y));
-    if(K==Face) c=mix(c,vec3(.6,.08,.04),.6*mood.x);
-    c=mix(c,vec3(.33,.24,.16),upon.y*.5*smoothstep(.35,.7,hair.b)*(1.-smoothstep(-.6,.4,n.y)));
-    lit=threads(c,w,T,V,sun,(dome(w)*r.a+r.rgb)*ao+lamp_,mix(h,.45,.6*under_),hair.g)*mix(1.,ao,.45);
+  float inner=0., bald=0.;
+  if(!lock_){
+    vec3 rest_=K==Face?detail.xyz:Q;
+    if(K==Ear) inner=(1.-smoothstep(.9,.985,detail.x))*smoothstep(.47,.52,detail.y);
+    if(K==Cord) bald=smoothstep(1.6,4.,detail.x);
+    if(K==Paw||K==Finger) bald=1.;
+    hairy=K==Face||K==Coat||K==Collar||K==Wool||K==Brow||K==Lid||K==Ear||K==Cord;
+    if(hairy){
+      float along_=0., turn_=0.;
+      vec2 many=vec2(14.,1.7);
+      if(K==Face||K==Lid){ vec3 v=(K==Lid?Q:rest_)-vec3(.93,-.12,0.); turn_=atan(v.z,v.y)*.15915; along_=length(v); }
+      else if(K==Wool||K==Cord){ turn_=detail.y; along_=Q.x; many=vec2(K==Cord?3.:5.,1.7); }
+      else if(K==Ear){ vec3 v=Q-vec3(0.,-.36,0.); turn_=atan(v.z,v.y)*.15915; along_=length(v); many=vec2(12.,2.4); }
+      else { turn_=atan(Q.z,Q.x)*.15915; along_=-Q.y; }
+      if(K!=Face) turn_+=(texture(pelt,rest_.zy*.55+rest_.x*.3,again.w).b-.5)*.015;
+      vec4 hair=round_about(turn_,along_,many), locks_=round_about(turn_,along_*.4,vec2(floor(many.x*.36+.5),many.y));
+      float j=(hair.g-.4)*.8, h=hair.r*.8+locks_.g*(K==Face?.12:.3)+.08, under_=smoothstep(.05,.55,fewer);
+      Fur f=furAt(rest_,n,detail.x,detail.xy,K==Ear?2:K==Coat||K==Collar?4:0,j);
+      c=tawny(rest_,K==Face?0:1,sat(h*.9),smoothstep(.3,.7,f.cream));
+      // Deep in the coat it is grey and dark; where no lock lies over it, it is the coat itself.
+      c*=mix(mix(.68,1.14,h),mix(.55,.92,h),under_)*mix(1.,.55,upon.x);
+      run=safe(comb+cross(n,comb)*(hair.g-.45)*.7+n*(h-.4)*.5);
+      hang=safe(n+cross(n,run)*(hair.r-.45)*.5);
+      float ao=nook(rest_);
+      if(K==Lid) c*=mix(.16,1.,smoothstep(.1,.32,detail.y))*(1.-.45*smoothstep(.5,1.,detail.y));
+      if(K==Face) c=mix(c,vec3(.6,.08,.04),.6*mood.x);
+      c=mix(c,vec3(.33,.24,.16),upon.y*.5*smoothstep(.35,.7,hair.b)*(1.-smoothstep(-.6,.4,n.y)));
+      sky_=(dome(hang)*r.a+r.rgb)*ao+lamp_;
+      far_=mix(h,.45,.6*under_); own=hair.g; keep=mix(1.,ao,.45);
+    }
   }
-  if(K==Ear&&inner>0.||bald>0.){
+  if(hairy) lit=threads(c,hang,run,V,sun,sky_,far_,own)*keep;
+
+  // ---- the sun that comes to it from behind: through an ear, and through his cheese
+  float behind_=0.;
+  if(!lock_&&(K==Ear&&inner>0.||wheel_&&K!=Wax)) behind_=sunbeam(P+key*(K==Ear?.16:.3)*length(pose[0][0].xyz),key);
+
+  // ---- skin, and what is as wet: how it lies over what is there already (\`over_\`), and what light comes to it
+  vec3 m=n, skin_=vec3(0.), under=lit, plus_=vec3(0.);
+  float rough=.46, shine_=1., fsun=sun, fills=1., over_=0.;
+  if(!lock_&&(K==Ear&&inner>0.||bald>0.)){
     vec4 cells=texture(pelt,K==Cord?vec2(detail.y*3.,Q.x*1.3):Q.xz*1.9+Q.y*.7,again.w), blot=texture(pelt,Q.xz*.7+Q.yy*.4,again.w);
     float fine=1.-smoothstep(.002,.009,px);
-    vec3 skin_=vec3(.55,.245,.185), m=n, bump=(cells.rgb-.5)*.1*fine;
-    float rough=.46, more=0.;
+    vec3 bump=(cells.rgb-.5)*.1*fine;
     if(K==Finger||K==Paw){
       // Pink, redder at the joints and the tips, wrinkled where it bends; and at the end of each finger a small claw.
       skin_=mix(vec3(.6,.275,.21),vec3(.52,.17,.125),smoothstep(.35,.7,blot.b));
+      float claw;
       if(K==Finger){
         float v=detail.y, bends=spot(vec2((v-.38)*13.,0.))+spot(vec2((v-.68)*15.,0.));
         skin_=mix(skin_,vec3(.5,.13,.095),.4*bends+.4*smoothstep(.72,.9,v));
         float fold=v*74.+cells.b*3.5+1.4*sin(D.z*2.+D.y*3.);
         bump.x+=.2*sin(fold)*bends*fine;
         skin_*=1.-.17*(.5+.5*cos(fold))*bends*fine;
-        float claw=smoothstep(.87,.93,v)*smoothstep(-.35,.25,D.y+.5*smoothstep(.94,1.,v));
-        skin_=mix(skin_,vec3(.5,.31,.235),claw*.8);
-        rough=mix(rough,.24,claw);
-        skin_*=.8+.2*smoothstep(.04,.4,v);
+        claw=smoothstep(.87,.93,v)*smoothstep(-.35,.25,D.y+.5*smoothstep(.94,1.,v));
       }else{
         // A sole and a palm have pads and fine lines; and each toe its claw.
         bump.x+=.13*sin(Q.x*71.+cells.b*9.+blot.b*14.)*fine;
         skin_=mix(skin_,vec3(.44,.15,.115),.55*(1.-smoothstep(.0,.3,cells.a))*fine);
-        float claw=smoothstep(.27,.295,Q.x);
-        skin_=mix(skin_,vec3(.5,.31,.235),claw*.8);
-        rough=mix(rough,.24,claw);
+        claw=smoothstep(.27,.295,Q.x);
       }
+      skin_=mix(skin_,vec3(.5,.31,.235),claw*.8);
+      rough=mix(rough,.24,claw);
+      if(K==Finger) skin_*=.8+.2*smoothstep(.04,.4,detail.y);
     }else if(K==Cord){
       // Rings of small scales, darker above, and hardly any hair.
       float ringed=fract(Q.x*17.+.16*sin(detail.y*12.566)), scale_=1.-smoothstep(.0,.2,ringed)*(1.-smoothstep(.85,1.,ringed)), many_=1.-smoothstep(.18,.5,px*17.);
@@ -376,63 +414,95 @@ void main(){
       skin_=mix(skin_,vec3(.62,.41,.29),smoothstep(.6,.95,detail.x)*.6)*(.93+.14*cells.a*fine);
       skin_=mix(skin_,vec3(.36,.075,.065),v*.42);
       // From behind: the sun that falls on its other side.
-      float back=sat(-dot(n,key)), opened=sunbeam(P+key*.16*length(pose[0][0].xyz),key);
-      more=back*opened;
       vec3 blood=mix(vec3(1.05,.2,.075),vec3(1.2,.42,.2),smoothstep(.25,.85,length(q)));
       blood=mix(blood,vec3(.62,.045,.03),v*.8)*(.8+.4*blot.b)*mix(.55,1.,smoothstep(.1,.5,length(q)));
-      lit=mix(lit,flesh(skin_,n,V,sun,r,lamp_,.5,.7)*(1.-.45*folds)+skin_*(glow*.16*sun+shade*.2)*pow(1.-nv,2.)+glow*blood*more*.75,inner);
+      plus_=skin_*(glow*.16*sun+shade*.2)*pow(1.-nv,2.)+glow*blood*sat(-dot(n,key))*behind_*.75;
+      rough=.5; shine_=.7; fills=1.-.45*folds; over_=inner;
     }
     if(K!=Ear){
       m=safe(n+(vec3(bump.x)*safe(comb)+bump*.7));
       skin_=mix(skin_,vec3(.33,.24,.16),upon.y*.55*smoothstep(.3,.7,blot.b));
-      float under_=K==Paw||K==Finger?.62+.38*smoothstep(-.8,.5,D.y):1.;
-      vec3 bare=flesh(skin_,m,V,sun,r,lamp_,rough*(1.-.4*upon.x),1.)*under_;
+      fills=K==Paw||K==Finger?.62+.38*smoothstep(-.8,.5,D.y):1.;
+      rough*=1.-.4*upon.x;
       // Against the sun small things are red at their edge.
-      bare+=glow*vec3(.55,.12,.05)*sat(-dot(V,key))*pow(1.-nv,2.2)*(.3+.7*sun)*.8;
-      if(detail.w>.5&&(K==Paw||K==Finger)){ vec3 gold=vec3(.8,.42,.06); bare=painted(gold*.5,n,sun,r,0.)+shown(reflect(-V,n),r,.2)*gold; }
-      lit=mix(lit,bare,bald);
+      plus_=glow*vec3(.55,.12,.05)*sat(-dot(V,key))*pow(1.-nv,2.2)*(.3+.7*sun)*.8;
+      over_=bald;
     }
-  }
-  if(K==Glass) lit=beaded(n,V,d,sun,r,lamp_);
-  else if(K==Nose) lit=nosed(n,V,d,sun,r,lamp_,px);
-  else if(K==Hat||K==Badge) lit=enamelled(n,V,sun,r,lamp_,px);
-  else if(K==Tape||K==Hem) lit=leathered(n,V,sun,r,lamp_,px);
-  else if(wheel_) lit=wheeled(n,d,V,sun,r,lamp_,px);
-  else if(K==Thread) lit=flesh(mix(vec3(.2,.066,.05),vec3(.13,.04,.034),mood.w),n,V,sun,r,lamp_,.42,.8);
+  }else if(K==Thread){ skin_=mix(vec3(.2,.066,.05),vec3(.13,.04,.034),mood.w); rough=.42; shine_=.8; over_=1.; }
   else if(K==Tooth){
     // A gnawing tooth: yellow where it comes out of the gum, clear at its edge, and with fine lines down it.
-    c=mix(vec3(.72,.55,.29),vec3(.8,.74,.6),smoothstep(-.8,.5,-d.y))*(1.-.09*(.5+.5*sin(d.z*21.+3.*texture(pelt,Q.zy*2.,again.w).b)));
-    lit=flesh(c,n,V,sun,r,lamp_,.2,1.4)*(1.-.35*smoothstep(.3,.95,d.y));
+    skin_=mix(vec3(.72,.55,.29),vec3(.8,.74,.6),smoothstep(-.8,.5,-d.y))*(1.-.09*(.5+.5*sin(d.z*21.+3.*texture(pelt,Q.zy*2.,again.w).b)));
+    rough=.2; shine_=1.4; fills=1.-.35*smoothstep(.3,.95,d.y); over_=1.;
   }else if(K==Tongue){
-    c=vec3(.56,.13,.115)*(1.-.35*exp(-sq(d.z*7.))*smoothstep(.2,.7,d.y))*(.85+.3*texture(pelt,Q.xz*3.,again.w).a);
-    lit=flesh(c,n,V,sun,r,lamp_,.3,1.5)*(.55+.45*smoothstep(-.3,.6,d.x));
+    skin_=vec3(.56,.13,.115)*(1.-.35*exp(-sq(d.z*7.))*smoothstep(.2,.7,d.y))*(.85+.3*texture(pelt,Q.xz*3.,again.w).a);
+    rough=.3; shine_=1.5; fills=.55+.45*smoothstep(-.3,.6,d.x); over_=1.;
   }else if(K==Mouth){
     float deep=pow(max(0.,sin(3.14159*detail.y)),.6)*pow(max(0.,1.-detail.x*detail.x),.3);
-    c=mix(vec3(.3,.055,.05),vec3(.022,.004,.005),smoothstep(.2,.9,deep));
-    c=mix(c,mix(vec3(.72,.64,.48),vec3(.05,.015,.015),.75*smoothstep(.86,.98,cos(17.*detail.x))+.5*smoothstep(.43,.5,abs(detail.y-.5))),smoothstep(.35,.7,GRIT));
-    lit=flesh(c,n,V,sun*.8,r,lamp_,.4,.5);
-    lit=mix(vec3(.03,.008,.006)*(shade+glow*.3*sun),lit,smoothstep(0.,.15,max(face.z,GRIT)));
-  }else if(K==Whisker){
+    skin_=mix(vec3(.3,.055,.05),vec3(.022,.004,.005),smoothstep(.2,.9,deep));
+    skin_=mix(skin_,mix(vec3(.72,.64,.48),vec3(.05,.015,.015),.75*smoothstep(.86,.98,cos(17.*detail.x))+.5*smoothstep(.43,.5,abs(detail.y-.5))),smoothstep(.35,.7,GRIT));
+    rough=.4; shine_=.5; fsun=sun*.8;
+    under=vec3(.03,.008,.006)*(shade+glow*.3*sun);
+    over_=smoothstep(0.,.15,max(face.z,GRIT));
+  }
+  if(over_>0.){
+    lit=mix(under,flesh(skin_,m,V,fsun,r,rough,shine_)*fills+plus_,over_);
+    much_*=fills*over_; flash1*=fills*over_*(K==Mouth?.8:1.);
+  }
+
+  // ---- what has a light of its own
+  if(K==Glass) lit=beaded(n,V,d,sun,r);
+  else if(K==Nose) lit=nosed(n,V,d,sun,r,px);
+  else if(!lock_&&K==Whisker){
     // Horn, dark at the root and clear towards the tip: against the sun it is a line of light.
     vec3 T=safe(comb), to=safe(cross(T,cross(V,T)));
     float t=fluff.z, ahead=pow(sat(dot(-V,key)*.6+.4),3.);
     c=mix(vec3(.035,.02,.014),vec3(.5,.42,.33),smoothstep(.1,.8,t));
     lit=c*(glow*.6*sun+shade)+glow*(.12*pow(sat(dot(to,safe(V+key))),20.)+.95*ahead)*mix(.4,1.,t);
   }
-  if(K==Glass||K==Nose) lit+=lampHue.xyz*(lampAt.w>0.?1.:0.)*gloss(sat(dot(n,safe(V+safe(lampAt.xyz-P)))),1.,1.,.09)*.02;
-  if(ghost>0.&&!wheel_){
-    c=K==Glass?vec3(.02,.01,.006):K==Nose?vec3(.012,.008,.008):K==Hat?vec3(.8,.5,.028):c;
-    color=vec4(packed(c*(glow*.45+shade)*(.9+.16*n.y)),K==Glass||K==Nose?max(ghost,.92):ghost);
-    return;
+
+  // ---- what is painted, or as good as that
+  bool metal_=K==Hat||K==Badge, leather_=K==Tape||K==Hem, painted_=metal_||leather_||wheel_;
+  if(metal_) enamelled(n,V,px);
+  else if(leather_) leathered(n,V,px);
+  else if(wheel_) wheeled(n,d,V,sun,r,behind_,px);
+  if(painted_){
+    lit=(painted(paint_,looks,sun,r,waxy)+paint_*lamp_)*keeps;
+    if(wheel_) lit=waxen(lit);
+    lit+=also_;
   }
-  // Under water he is still there, and a little green.
-  float under=tide.x-P.y+.035*sin(P.x*5.+time*2.6)+.03*sin(P.z*6.-time*2.1), dived=smoothstep(0.,.12,under);
-  if(dived>0.) lit=mix(lit,(lit*vec3(.45,.8,.75)+shade*vec3(.02,.09,.08)),dived*.75);
-  lit=mix(lit,glow*.5+shade,(1.-smoothstep(.012,.03,abs(under-.012)))*.45);
-  float here=ghost>0.?mix(ghost,.86,dived):0.;
-  if(ghost>0.&&foot.w>0.&&heart.w>.5){ vec3 up_=heart.xyz-foot.xyz; here*=smoothstep(1.2,1.8,dot(P-foot.xyz,up_)/max(length(up_),.01)); }
-  if(his<.5){ lit=hazy(lit,length(P-eye),-V,P.y); here=pale>0.?pale:1.; }
-  float alpha=1.;
-  if(K==Whisker){ alpha=fluff.x; if(alpha<.1) discard; }
-  color=K==Whisker?vec4(packed(lit)*alpha,alpha):vec4(packed(lit),here);
+
+  // ---- and what of the world and of the sun lies on it
+  // (A drop shows two things, what is behind it and what is before it. In a loop, or the sky stood here twice. Hair shows nothing, and there is most of him.)
+  int asks=dew?2:wheel_||much_.r+much_.g+much_.b>0.?1:0;
+  for(int i=0;i<asks;i++){
+    vec3 world_=shown(i==0?to_:at2_,r,i==0?blur_:.05);
+    if(wheel_) world_=dulled(world_);
+    lit+=world_*(i==0?much_:vec3(flash2));
+  }
+  if(!dew&&flash1>0.){
+    vec3 H=halfway(-V);
+    float much=flash(at1_,V,H,rough1)*flash1;
+    if(flash2>0.) much+=flash(at2_,V,H,rough2)*flash2;
+    lit+=glow*sun*gold*much;
+  }
+  if(wheel_){
+    lit=finished_(lit,n,d,V,sun,r,px);
+    snow_=took*upon.w*smoothstep(.45,.75,mid_.b+.25*tiny_.b)*.9;
+    chips_=upon.z*took*(smoothstep(.6,.72,all3(Q*24.,d).b+.4*(mid_.b-.5))*(1.-smoothstep(.01,.03,px))+.25*smoothstep(.01,.03,px))*.7;
+    white_=vec3(.78,.8,.83); snows=lamp_*.8; crumbs=vec3(0.); soft_=.3;
+  }
+  // Snow and sawdust stick to what is damp and has been on the ground.
+  if(snow_>0.) lit=mix(lit,painted(white_,n,sun,r,.7)+snows,snow_);
+  if(chips_>0.) lit=mix(lit,painted(vec3(.72,.5,.27),n,sun,r,soft_)+crumbs,chips_);
+  if(wheel_) lit*=shaded_under();
+
+  if(!lock_){
+    // Under water he is still there, and a little green.
+    float deep=tide.x-P.y+.035*sin(P.x*5.+time*2.6)+.03*sin(P.z*6.-time*2.1), dived=smoothstep(0.,.12,deep);
+    if(dived>0.) lit=mix(lit,(lit*vec3(.45,.8,.75)+shade*vec3(.02,.09,.08)),dived*.75);
+    lit=mix(lit,glow*.5+shade,(1.-smoothstep(.012,.03,abs(deep-.012)))*.45);
+    if(K==Whisker){ alpha=fluff.x; if(alpha<.1) discard; }
+  }
+  // The picture knows by its fourth number where he is: nothing here. What lies on him softly covers a part of what is there.
+  color=lock_||K==Whisker?vec4(packed(lit)*alpha,alpha):vec4(packed(lit),his>.5?0.:1.);
 }`
