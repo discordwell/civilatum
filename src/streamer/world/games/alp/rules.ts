@@ -79,6 +79,7 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
     return standsStill(s)
   }
   if (r.first) wake.step(r, s, w, i)
+  struck.comes(r, s)
   for (const m of [...s.moments]) {
     if (m.kind !== 'bell' || !m.what) continue
     if (m.tick === s.tick) rung(r, s, w, m.what)
@@ -114,8 +115,8 @@ function rung(r: Rules, s: State, w: World, id: string): void {
   const first = !r.bells.includes(id)
   if (first) r.bells.push(id)
   r.told = undefined
-  // Not over the title.
-  r.strap = r.title ? Math.max(s.tick, r.title + wake.TITLE - 20) : s.tick
+  // Not over the title, and not over him while he looks up and laughs.
+  r.strap = Math.max(s.tick + (first ? struck.LETS : 0), r.title ? r.title + wake.TITLE - 20 : 0)
   struck.strikes(r, s, w, id, first)
   if (first && r.bells.length >= those(w) && !r.eve) r.eve = { is: 'calls', tick: s.tick, shown: 0 }
 }

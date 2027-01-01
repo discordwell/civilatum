@@ -1358,6 +1358,8 @@ export interface Eye {
   /** A film (film/) has a frame, and nobody speaks from outside of it: from so many metres off one reads what somebody says, if he is in the picture. 0: nobody says
    * anything, it is a title. Left out, all that is said within 75 m is moved into the picture. Read by places/exit/speak.ts, isle/bubble.ts and isle/story/view.ts. */
   talk?: number
+  /** A game's own (Game.eye): so many seconds one takes to get there, and from there; left out: as many as always (ride/lent.ts). games/alp/struck.ts */
+  takes?: number
 }
 export interface Shot extends Eye {
   w: number

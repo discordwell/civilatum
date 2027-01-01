@@ -13,6 +13,8 @@ import { onUp, upTo } from './ups'
 
 /** Ticks without a bell until she comes; and in which the next stretch is looked for again. */
 const WAITS = 60 * 30, AGAIN = 40
+/** So many metres before the bell, up there, she has done what she came for, and is gone before he rings it. */
+const LEAVES = 26
 /** So far ahead she knows the way, in metres, a point every so many. */
 const AHEAD = 64, EVERY = 2
 /** One of the others has to be so much nearer before she thinks better of it: he has gone elsewhere. */
@@ -79,7 +81,7 @@ export function step(r: Rules, s: State, w: World): void {
   if (s.tick === 2) netOf(w)
   if (r.struck?.tick === s.tick) r.rung = s.tick
   // In the evening the lamp over there calls him, and before that everybody has been in the cellar.
-  if (r.eve || r.first?.is === 'sleeps' || r.first?.is === 'stands' || r.first?.is === 'rolls' || s.ride.kind !== 'wheel' || s.tick - Math.max(r.rung ?? 0, r.first ? r.first.since : 0) < WAITS) { r.guide = null; r.dears = undefined; return }
+  if (r.comes || r.eve || r.first?.is === 'sleeps' || r.first?.is === 'stands' || r.first?.is === 'rolls' || s.ride.kind !== 'wheel' || s.tick - Math.max(r.rung ?? 0, r.first ? r.first.since : 0) < WAITS) { r.guide = null; r.dears = undefined; return }
   if (s.held || s.fall) return
   const inside = out(w, s)
   if (inside) { r.guide = { ...inside, since: r.guide?.id === inside.id ? r.guide.since : s.tick }; return }
@@ -101,5 +103,6 @@ export function step(r: Rules, s: State, w: World): void {
   if (g && s.ride.air && !s.rail) return
   const way = stretch(w, s, it) ?? { way: g?.way ?? [s.ride.at], left: g?.left ?? all[it.id]! }, size = it.size ?? 2.2, top = crownOf(s, it)
   ;(r.found ??= {})[it.id] = { at: s.ride.at, metres: way.left }
+  if ('climbs' in way && way.left < LEAVES && Math.abs(s.ride.v) > 1) { r.guide = null; return }
   r.guide = { id: it.id, since: g?.since ?? s.tick, sits: it.on ? middleOf(s, it) : [top[0], top[1] + size * 0.36, top[2]], ...way, seen: s.tick } satisfies Guide
 }

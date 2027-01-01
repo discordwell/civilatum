@@ -1,14 +1,17 @@
 import type { Told } from '../../alp/now'
 import type { Mark } from '../../isle/halt'
 import type { V3 } from '../../types'
+import type { View } from './views'
 
 // What the game on the alp keeps of its own in State.game: plain JSON.
 
 /** The first minute (wake.ts): asleep in the cellar until somebody touches a key; then he stands in the aisle; then he rolls; `out` in the sun, since the tick at which he came through the door, and the title stands there. */
 export interface First { is: 'sleeps' | 'stands' | 'rolls' | 'out'; since: number; /** Somebody has touched a key while he slept. */ called?: true; /** The keys he has used. */ went?: true; leaned?: true; jumped?: true; /** Whether there is a cellar at all. */ cellar: boolean }
 
-/** A bell has just rung for the first time, and one looks at it: where the eye stands, or null if it stays behind him; he holds still as long as `held`. */
-export interface Struck { id: string; tick: number; held: boolean; eye: V3 | null; /** The first time ever. */ first: boolean }
+/** He is about to ring one for the first time, and the lens is on its way to where it will stand: since when, and when he was last on his way there. */
+export interface Comes { id: string; tick: number; seen: number; view: View }
+/** A bell has just rung, and one looks at it: the view one has of it, or else where the eye stands, and neither if it stays behind him; he holds still as long as `held`. */
+export interface Struck { id: string; tick: number; held: boolean; /** Something else had him just then. */ taken: boolean; view: View | null; eye: V3 | null; /** The first time ever. */ first: boolean }
 
 /** After all the others (evening.ts). `is`: what it is at; `tick`: since when. */
 export interface Eve {
@@ -39,6 +42,9 @@ export interface Rules extends Told {
   night: number
   dawn: number
   first: First | null
+  comes?: Comes | null
+  /** The one he has turned away from, and when. */
+  away?: { id: string; tick: number }
   struck: Struck | null
   eve: Eve | null
   tries: Tries | null
