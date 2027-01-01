@@ -320,7 +320,7 @@ const EARS: Record<Exclude<Other, keyof typeof LITTER>, (p: Plant, near: Near) =
   // Here a cow has been, last year: for that the grass is darker, and broader in the blade.
   tuft(p, near) {
     const roll = dice(53)
-    for (let i = 0; i < [16, 10, 5][near]!; i++) leaf(p, near, 0, i * 2.39996 + roll(), 0.95 + 0.4 * roll(), (near === 2 ? 0.07 : 0.034) * (0.8 + 0.5 * roll()), { rise: 0.72 + 0.25 * roll(), hang: 0.3 + 0.35 * roll(), colour: i % 7 === 3 ? [0.58, 0.5, 0.28] : blend([0.2, 0.35, 0.12], [0.28, 0.43, 0.15], roll()) })
+    for (let i = 0; i < [20, 13, 6][near]!; i++) leaf(p, near, 0, i * 2.39996 + roll(), 0.72 + 0.3 * roll(), (near === 2 ? 0.06 : 0.026) * (0.8 + 0.5 * roll()), { rise: 0.72 + 0.25 * roll(), hang: 0.3 + 0.35 * roll(), colour: i % 7 === 3 ? [0.58, 0.5, 0.28] : blend([0.24, 0.4, 0.13], [0.31, 0.47, 0.16], roll()) })
   },
   // A cushion of three humps, close as velvet: short stars that stand so near to one another that one sees no ground between them.
   moss(p, near) {
