@@ -1,4 +1,4 @@
-import type { Sink } from '../../../../deadwatch/ending/mesh'
+import type { RGB, Sink } from '../../../../deadwatch/ending/mesh'
 import type { Place, Prop, State } from '../../../types'
 import { land } from '../../height'
 import { WOOD, type Crown, type Now } from '../../flora/leaves'
@@ -28,12 +28,13 @@ function* allWood(land: Land): Generator<void, { net: Net; stiff: number }> {
   yield
   vine(net, land)
   yield
-  limbs(net, g, land)
+  yield* limbs(net, g, land)
   bare(net, land)
-  honey(net, land)
-  const stiff = net.order.length
   yield
-  twigs(net, g)
+  yield* honey(net, land)
+  const stiff = net.order.n
+  yield
+  yield* twigs(net, g)
   return (wood = { net, stiff })
 }
 
@@ -54,11 +55,16 @@ function now(s: State): Now {
 }
 
 /** What he bumps into: the same triangles as are drawn, but for what moves. */
-function shell(s: Sink, { corners: c, order }: Net, stiff: number): void {
+function* shell(s: Sink, net: Net, stiff: number): Generator<void, void, void> {
+  const c = net.corners.all, order = net.order.all, grey: RGB = [0.4, 0.4, 0.4]
   s.room(stiff)
   // Not what moves, and not the honey.
   const moves = (i: number): boolean => c[order[i]! * WOOD + 11]! > 0 || c[order[i]! * WOOD + 9]! > 2
-  for (let i = 0; i < stiff; i++) { const o = order[i]! * WOOD, t = i - (i % 3); if (moves(t) || moves(t + 1) || moves(t + 2)) continue; s.corner(c[o]!, c[o + 1]!, c[o + 2]!, c[o + 3]!, c[o + 4]!, c[o + 5]!, [0.4, 0.4, 0.4], 0) }
+  for (let t = 0; t < stiff; t += 3) {
+    if (t % 30_000 === 0) yield
+    if (moves(t) || moves(t + 1) || moves(t + 2)) continue
+    for (let i = t; i < t + 3; i++) { const o = order[i]! * WOOD; s.corner(c[o]!, c[o + 1]!, c[o + 2]!, c[o + 3]!, c[o + 4]!, c[o + 5]!, grey, 0) }
+  }
 }
 
 /** Under it somebody has mown for the swing and the hives; round the trunk nothing grows for want of light but moss, and feet have worn a way from the path to the swing. */

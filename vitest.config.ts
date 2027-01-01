@@ -1,4 +1,8 @@
 import { defineConfig } from 'vitest/config'
+import { rust } from './scripts/rust.mjs'
+
+// One part of the finished game is written in Rust, and its tests ask the real one.
+rust()
 
 export default defineConfig({
   test: {

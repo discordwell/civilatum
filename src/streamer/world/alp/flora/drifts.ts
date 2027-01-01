@@ -11,6 +11,8 @@ const DRIFT = { grass: 5.2, many: [10, 20], calm: 0.1, own: 0.8 } as const
 const WHITE: Partial<Record<Flower, Flower>> = { gentian: 'edelweiss' }
 /** Metres between the points at which one is tried; and on a side of the boxes in which its neighbours are looked for: no two are farther apart than that and too near to each other. */
 const TRIES = 3.5, BOX = 16
+/** How dense the grass has to be for it, 0 to 255: nothing flowers on rock, in the water or on a floor. */
+const TURF = 130
 
 /** What grows.ts has worked out for each point of the land: what flowers there (of FLOWERS), how much of the room for it is taken (0 to 255); soft hills of a width, by number; and how much of a say holds at a point. */
 interface Ground { layers: Uint8Array; owns: Uint8Array; blooms: Uint8Array; verge: number; hills: (x: number, z: number, wide: number, nth: number) => number; holds: (said: Sown, x: number, z: number) => number; /** Drifts somebody has set down himself. */ set: readonly Sown[]; fields: readonly { said: Sown; /** What has been said after it, for that has the last word. */ later: readonly Sown[]; from: readonly [x: number, z: number]; to: readonly [x: number, z: number] }[] }
@@ -23,13 +25,13 @@ export function* drifts({ road, side, cell, half }: World['land'], { layers, own
     if (!yard) flowers.set(key, (yard = FLOWERS.map(() => [])))
     yard[n]!.push(x, z, a, b)
   }
-  /** Whether a kind may stand there: beside a path only what is lower than half a wheel. */
-  const free = (k: number, n: number): boolean => (road?.[k] ?? 24) > (KINDS[n]!.tall[1] < 1.3 ? 0.5 : verge)
+  /** Whether a kind may stand there: on turf, and beside a path only what is lower than half a wheel. */
+  const free = (k: number, n: number): boolean => (road?.[k] ?? 24) > (KINDS[n]!.tall[1] < 1.3 ? 0.5 : verge) && layers[k * 4 + 1]! > TURF
   // Where the middle of one may lie: on short turf, all of it, for in high grass is grass and nothing else. In what order they are asked is chance, so they stand in no rows.
   const may: { x: number; z: number; id: number; first: number; n?: number }[] = [], across = Math.ceil((2 * half) / TRIES)
   for (let id = 0; id < across * across; id++) {
     const [i, j] = [id % across, Math.floor(id / across)], x = (i + hash(i, j, 41)) * TRIES - half, z = (j + hash(i, j, 42)) * TRIES - half
-    if ([[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([a, b]) => { const k = at(x + a!, z + b!); return free(k, owns[k]!) && layers[k * 4 + 1]! > 130 && layers[k * 4]! < (1.7 / MOST) * 255 })) may.push({ x, z, id, first: hash(i, j, 40) })
+    if ([[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([a, b]) => { const k = at(x + a!, z + b!); return free(k, owns[k]!) && layers[k * 4]! < (1.7 / MOST) * 255 })) may.push({ x, z, id, first: hash(i, j, 40) })
     if (id % 4000 === 0) yield
   }
   may.sort((a, b) => a.first - b.first)

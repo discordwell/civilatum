@@ -1,5 +1,6 @@
 import { add, ball, cross, FLOATS, hex, Sink, smooth, turned, unit, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import type { Loaded } from '../../../builds/worldGame'
+import { packedUp } from '../../../world/land/blocks'
 import { newWheel } from '../../../world/ride/state'
 import { floorNo } from '../../../world/solid/floors'
 import { STUFF, type Block, type Copies, type Eye, type Land, type Look, type Loose, type LooseKind, type Many, type Prop, type Quat, type Shot, type State, type World } from '../../../world/types'
@@ -169,7 +170,7 @@ export function* slopSet(g: Loaded): Generator<void, { world: World; dress: (hat
     return { ...b, there: () => clock.t < at }
   })
   // The great shadow is only drawn anew when some block has gone: while the mountain sinks a few go that nobody sees. Its rubbish had left its shadow on the green hill.
-  for (let t = launch.gone + 0.1; t < launch.sunk + 0.1; t += 0.14) gone.push({ place: 255, low: [0, 0, 0], high: [0, 0, 0], data: new Float32Array(FLOATS * 3), seen: 1, there: () => clock.t < t })
+  for (let t = launch.gone + 0.1; t < launch.sunk + 0.1; t += 0.14) gone.push({ place: 255, low: [0, 0, 0], high: [0, 0, 0], ...packedUp(new Float32Array(FLOATS * 3)), seen: 1, there: () => clock.t < t })
   const world: World = { ...w, land, blocks: gone, copies: stays, loose, actors: [], waters: w.waters.filter(({ box }) => !!box && Math.hypot((box[0] + box[2]) / 2, (box[1] + box[3]) / 2) > MEADOW), rails: [], airs: [], hats: [], lures: [], lenses: [] }
   delete (world as { mark?: number }).mark
   return { world, dress: (hats) => putTogether(g, world, w.land, pieces, blocks, clock, hats, many) }

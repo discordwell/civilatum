@@ -1,5 +1,5 @@
 import type { Paint, Place, Site } from '../../../types'
-import { inPond, POND } from '../../stream'
+import { inPond, POND, POOL, RUN, SPRING } from '../../stream'
 import { mown, nothing, trodden, type Sown } from '../../flora/sown'
 import { behind } from './behind'
 import { bridges } from './bridges'
@@ -19,6 +19,8 @@ const [doorX, , doorZ] = onMill(-3.2, 0, -MILL.long - 3), doorstep = [doorX, doo
 /** What grows of itself round it is worked out from the land (flora/grows.ts); here only where somebody goes, or has built. */
 const flora: readonly Sown[] = [
   { ...nothing(MILL.at[0], MILL.at[2], MILL.deep + 0.6, MILL.long + 0.6), yaw: Math.PI / 4 }, { ...nothing(...doorstep, 6, 4), yaw: Math.PI / 4 }, mown(208, -32, 9, 24), { at: [0, 0], size: 5.5, along: [[199, -20], [193.5, -50], [190.5, -90]], grass: 0.6, thick: 1, flowers: 0.6 }, { ...trodden(200, -44, 3), at: [231, -72], size: [6, 9] }, trodden(165, -231, 5), trodden(162, -173, 5),
+  // In the water nothing grows, whatever is sown round about it.
+  { ...nothing(POOL.x, POOL.z, POOL.r - 0.3), last: true }, ...[SPRING, RUN].map((way): Sown => ({ ...nothing(0, 0, 4.6), along: way.map(({ x, z }) => [x, z] as const), last: true })),
   nothing(POND.x, POND.z, POND.r + 0.6), { ...mown(POND.x - 9, POND.z + 3, 8, 7), damp: 1 },
   { at: [0, 0], size: 3, along: CHANNEL.slice(0, 6).map(([x, , z]) => [x, z] as const), grass: 0, thick: 0, damp: 1, flowers: 0, soft: 1 },
 ]

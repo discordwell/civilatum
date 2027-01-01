@@ -23,9 +23,11 @@ const LAID_DOWN: readonly number[] = [ALP.wall, ALP.shingle]
 /** Metres after which the way along starts again: every tile fits into it (tiles.ts). */
 export const AGAIN = 72
 type Vec = [number, number, number]
+/** So many corners take a millisecond or two. */
+const SOME = 12_000
 
-/** For the first `n` numbers of `d`, corners as a Sink has them. */
-export function axes(d: Float32Array, n: number): Lays {
+/** For the first `n` numbers of `d`, corners as a Sink has them; it yields every so many of them. */
+export function* axes(d: Float32Array, n: number): Generator<void, Lays, void> {
   const corners = n / FLOATS, out = new Int16Array(corners * LAID)
   const v = (i: number, a: number): number => d[i * FLOATS + a]!
   const stuff = (i: number): number => d[i * FLOATS + 9]!
@@ -124,7 +126,13 @@ export function axes(d: Float32Array, n: number): Lays {
     // How far round each of its corners is, as a share of the whole: hewn timber has many of them at its edges and few on its sides.
     const like = girth.indexOf(wide), share = [0]
     for (let k = 0; k < round; k++) share.push(share[k]! + (like < 0 ? 1 : beside(like, k)))
-    const whole = share[round]! || 1
+    const whole = share[round]! || 1, most = Math.min(high, 127), least = Math.min(wide, 127)
+    const lay = (c: number, across: number, along: number): void => {
+      // Of courses: how far along them, and how far down.
+      if (laid) over ? put(c, along, flips ? -across : across, most, -least, own) : put(c, across, flips ? -along : along, least, -most, own)
+      else if (turned) put(c, across, along, wide, high, own)
+      else put(c, along, across, most, closed ? -wide : wide, own)
+    }
     let at = 0
     for (let r = 0; r < rows; r++) {
       if (at > AGAIN) at -= AGAIN
@@ -132,12 +140,6 @@ export function axes(d: Float32Array, n: number): Lays {
       for (let k = 0; k < round; k++) {
         // The same share of the way round on every ring: no twist where it is thicker, and one seam from end to end.
         const q = quad(r, k), left = (share[k]! / whole) * wide, right = (share[k + 1]! / whole) * wide
-        const lay = (c: number, across: number, along: number): void => {
-          // Of courses: how far along them, and how far down.
-          if (laid) over ? put(c, along, flips ? -across : across, Math.min(high, 127), -Math.min(wide, 127), own) : put(c, across, flips ? -along : along, Math.min(wide, 127), -Math.min(high, 127), own)
-          else if (turned) put(c, across, along, wide, high, own)
-          else put(c, along, across, Math.min(high, 127), closed ? -wide : wide, own)
-        }
         lay(q, left, at), lay(q + 2, right, after), lay(q + 3, left, at), lay(q + 4, right, after)
         lay(q + next, right, at), lay(q + up, left, after)
       }
@@ -189,7 +191,11 @@ export function axes(d: Float32Array, n: number): Lays {
     for (let c = 0; c < 6; c++) { const [p, q] = at(c); put(i + c, p - u0, q - v0, u1 - u0, v1 - v0, own) }
   }
 
-  for (let i = 0; i + 2 < corners;) {
+  for (let i = 0, last = 0; i + 2 < corners;) {
+    if (i - last > SOME) {
+      yield
+      last = i
+    }
     const s = stuff(i)
     if (s < FROM || s > TO) { i += 3; continue }
     if (s === ALP.wall && isQuad(i) && isFlat(i)) {

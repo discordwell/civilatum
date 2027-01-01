@@ -10,6 +10,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { deflateSync } from 'node:zlib'
 import { FLOATS, Sink, cross, dot, stamp, sub, unit } from '../../deadwatch/ending/mesh'
+import { unpacked } from '../land/blocks'
 import { buildNow } from '../land/build'
 import { GAMES } from '../games'
 import { lens } from '../land/lens'
@@ -208,15 +209,15 @@ const keysOf = (k: string): Input => ({ drive: Number(k.includes('w')) - Number(
   jump: k.includes('_'), squeak: k.includes('e') })
 
 const jobs = process.argv.slice(2).join(' ').split(' + ')
-const worlds = new Map<string, { w: World; still: Sink[] }>()
+const worlds = new Map<string, { w: World; built: Float32Array[]; still: Sink[] }>()
 for (const job of jobs) {
   const [to, map, spot, keys, every, columns = '4', start = '0', ride = 'wheel'] = job.split(' ')
   let it = worlds.get(map!)
   if (!it) {
     const w = buildNow(MAPS[map!]!)
-    worlds.set(map!, (it = { w, still: [landOf(w), copiesOf(w.copies)] }))
+    worlds.set(map!, (it = { w, built: w.blocks.map(unpacked), still: [landOf(w), copiesOf(w.copies)] }))
   }
-  const { w, still } = it
+  const { w, built, still } = it
   const [ax, az, ayaw] = (process.env.AT ?? '').split(',').map(Number)
   const at = process.env.AT ? { at: [ax!, heightAt(w.land, ax!, az!), az!] as V3, yaw: ayaw! } : w.spots[spot!] ?? w.spots.start!
   const s: State = create(w, { seed: Number(process.env.SEED ?? 1), ride: ride as 'wheel' | CarModel, at, bugs: (process.env.BUGS ?? '').split(',').filter(Boolean), found: (process.env.HATS ?? '').split(',').filter(Boolean) })
@@ -248,7 +249,7 @@ for (const job of jobs) {
     if (i + 1 < Number(start) || (i + 1) % Number(every)) return
     const p = new Picture(eye, w)
     for (const t of still) p.triangles(t.data, t.n)
-    for (const b of w.blocks) p.triangles(b.data, b.data.length)
+    for (const d of built) p.triangles(d, d.length)
     const flown = copiesOf(w.actors.flatMap((a) => (s.cast[a.id] !== undefined && a.copies?.(s.cast[a.id])) || []), 12)
     p.triangles(flown.data, flown.n)
     looseOf(w, s, loose)

@@ -1,4 +1,5 @@
 import { buildWorld, grown } from '../world/land/build'
+import { rest } from '../world/land/rest'
 import { FIRST } from '../world/places/first'
 import type { MapDef, Place, World } from '../world/types'
 import { fetchBig } from './big'
@@ -19,12 +20,6 @@ const mapOf = (level: number, places?: readonly Place[]): MapDef => {
 const everything = async (): Promise<readonly Place[]> => (await Promise.all([import('../world/places'), fetchBig()]))[0].PLACES
 const lacks = (w: World): boolean => w.map.places.some((p) => p.later)
 
-/** Lets the browser draw, and what waits have its turn: a timer would wait four milliseconds each time. */
-const rest = (): Promise<void> => new Promise((go) => {
-  const { port1, port2 } = new MessageChannel()
-  port1.onmessage = () => go()
-  port2.postMessage(0)
-})
 const picture = (): Promise<void> => new Promise((go) => requestAnimationFrame(() => go()))
 async function done(work: Generator<string, World, void>, slice: () => number, pause: () => Promise<void>): Promise<World> {
   for (;;) {
