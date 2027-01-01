@@ -123,3 +123,14 @@ it('whoever waits for a lift stands on the ground, and where he wants to be is g
     expect(Math.abs(w.solid.under(x, 200, z)!.y - heightAt(w.land, x, z)), name).toBeLessThan(1)
   }
 })
+
+// One of them stood on the land two metres under the old snow, and only its cap looked out: it hung there in the air like a small pot (an art director, picture 43, 2027-01-01).
+it('every lantern stands on what one sees there, snow too, and none is buried in it', () => {
+  const all = w.copies.filter(({ prop }) => prop.id === 'alp.lantern').flatMap(({ at, n }) => Array.from({ length: n }, (_, i): V3 => [at[i * 15]!, at[i * 15 + 1]!, at[i * 15 + 2]!]))
+  expect(all.length).toBeGreaterThan(20)
+  for (const [x, y, z] of all) {
+    // Beside its foot, for it is solid itself.
+    const round = [0, 1, 2, 3, 4, 5].map((i) => w.solid.under(x + 1.3 * Math.cos(i), y + 4, z + 1.3 * Math.sin(i))?.y ?? -99).sort((a, b) => a - b)
+    expect(Math.abs(round[3]! - y), `at ${x}, ${z}`).toBeLessThan(0.9)
+  }
+})

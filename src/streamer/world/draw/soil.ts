@@ -386,23 +386,25 @@ void main(){
 #endif
   vec4 how=vec4(polish,74.,0.,0.);
 #if AS_ALP
+  // What lies between the blades and creeps out over the path is moss and short grass (alp/sward.ts): from near by it has a nap, and ends where the last of its cushions end. Without that it was a smear of green.
+  float turf_=smoothstep(.05,.6,mat_), nap_=raw||mat_<.003?0.:1.-smoothstep(10.,24.,far);
+  vec3 flat_=n;
+  if(nap_>0.){
+    vec2 mx_=dFdx(G.xz), my_=dFdy(G.xz);
+    vec4 m_=alps(T_MOSS,G.xz,mx_,my_,1.);
+    float light_=mix(1.,.5+1.1*m_.b,nap_);
+    sward_*=light_;
+    flat_=normalize(mix(n,tilted(n,leans(m_,T_MOSS)*.7,mx_,my_,dFdx(P),dFdy(P)),nap_));
+    turf_=mix(turf_,smoothstep(.3,.5,turf_+(m_.a-.5)*.9*(1.-turf_)),nap_);
+    if(!alp_&&!earth_){ c*=light_; n=flat_; }
+  }
   if(alp_||earth_){
     // What its edge is made of, its crack and its crumbs (verge.ts) are laid over it as they are, lighter or darker.
-    vec3 over_=earth_?vec3(1.):clamp(c/max(paint_,.02),.25,1.5), flat_=n;
-    float inset_=earth_?0.:(way_.x*255.-${INSIDE.edge}.)/${INSIDE.steps}., over_brook=way_.y>.002?G.y+${LEVEL.below}.-way_.y*${(255 / LEVEL.steps).toFixed(1)}:99., water_=0., turf_=smoothstep(.05,.6,mat_);
+    vec3 over_=earth_?vec3(1.):clamp(c/max(paint_,.02),.25,1.5);
+    float inset_=earth_?0.:(way_.x*255.-${INSIDE.edge}.)/${INSIDE.steps}., over_brook=way_.y>.002?G.y+${LEVEL.below}.-way_.y*${(255 / LEVEL.steps).toFixed(1)}:99., water_=0.;
     if(earth_) c=bare_;
     alpineFloor(earth_?2.:id,G.xz,P,way,far,edge,inset_,over_brook,clamp(b.a+(earth_||id==2.?.7*thawed(grown_):0.),-1.,1.),big,mid,n,c,how,openA,beamA,water_);
-    c*=over_;
-    // What creeps in from the turf (alp/sward.ts) is moss and short grass: from near by it has a nap, and ends where the last of its cushions end. Without that it was a smear of green on the path.
-    float nap_=1.-smoothstep(10.,24.,far);
-    if(nap_>0.&&turf_>0.){
-      vec2 mx_=dFdx(G.xz), my_=dFdy(G.xz);
-      vec4 m_=alps(T_MOSS,G.xz,mx_,my_,1.);
-      turf_=mix(turf_,smoothstep(.3,.5,turf_+(m_.a-.5)*.9*(1.-turf_)),nap_);
-      sward_*=mix(1.,.5+1.1*m_.b,nap_*(1.-smoothstep(.35,.6,mat_)));
-      flat_=normalize(mix(flat_,tilted(flat_,leans(m_,T_MOSS)*.7,mx_,my_,dFdx(P),dFdy(P)),nap_*(1.-smoothstep(.3,.6,mat_))));
-    }
-    c=mix(c,sward_,turf_);
+    c=mix(c*over_,sward_,turf_);
     if(earth_){
       // Under the turf itself the ground is as it was.
       n=normalize(mix(n,flat_,turf_));

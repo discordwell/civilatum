@@ -2,7 +2,7 @@ import { add, cross, dice, sub, tube, unit, type RGB, type Ring, type Sink, type
 import { heightAt } from '../solid'
 import type { Actor, Cone, Prop, Shot, Site, Spot, State, World } from '../types'
 import { lit, told } from './now'
-import { snowOver } from './places/rocks/plan'
+import { pathOver } from './places/rocks/plan'
 import { ALP } from './stuff'
 
 // Whoever lives here has set some lanterns down beside the way home, as large as they are: four metres high for a mouse. By day they stand there with a burnt wick. When the great bell has rung they go on one after the other, from the cableway down to the yard, and between them glow-worms: so he knows
@@ -10,11 +10,11 @@ import { ALP } from './stuff'
 
 /** Beside the way from the cableway home, in the order in which they go on; the last one stands in the yard, and round it they all sit. */
 const STAND: readonly (readonly [x: number, z: number, size: number])[] = [
-  [247, -262, 1], [252, -294, 0.9], [228, -318, 1], [198, -328, 0.9], [168, -322, 1], [140, -307, 0.9], [112, -294, 1], [88, -278, 0.9], [66, -262, 1], [64, -238, 0.9], [80, -216, 1], [63, -196, 0.9], [38, -180, 1],
+  [247, -262, 1], [252, -294, 0.9], [228, -318, 1], [204.5, -326.6, 0.9], [168, -322, 1], [140, -307, 0.9], [112, -294, 1], [88, -278, 0.9], [66, -262, 1], [64, -238, 0.9], [80, -216, 1], [63, -196, 0.9], [38, -180, 1],
   [25, -162, 0.9], [13, -142, 1], [22, -120, 0.9], [46, -102, 1], [53, -80, 0.9], [78, -58, 1], [75, -32, 0.9], [59, -8, 1], [71, 16, 0.9], [67, 40, 1], [50, 60, 0.9], [33, 70, 1],
 ]
-/** The same without their size: low grass round each. */
-export const BESIDE: readonly (readonly [x: number, z: number])[] = STAND.map(([x, z]) => [x, z])
+/** The same without their size: low grass round each. (Not among the rocks: nothing is higher there, and at the foot of the snow it is brown.) */
+export const BESIDE: readonly (readonly [x: number, z: number])[] = STAND.filter(([, z]) => z > -285).map(([x, z]) => [x, z])
 /** Where they come together at home, and the way that is open: a place says it with `yard.feast`. */
 export const gathersAt = (w: World): Spot => w.spots['yard.feast'] ?? w.spots['alp.feast'] ?? { at: [22, heightAt(w.land, 22, 82), 82], yaw: -Math.PI / 2 }
 /** Ticks after the great bell at which the first one goes on, and from one to the next. */
@@ -71,7 +71,7 @@ function worms(sink: Sink, s: State, all: readonly V3[], w: World, shot: Shot): 
 
 export function lanterns(site: Site): void {
   // Where old snow lies they stand on that, sunk in a little: on the ground below it one of them had only its cap over it, which hung in the air.
-  const top = snowOver(site.land), home = STAND.length, at: V3[] = STAND.map(([x, z]) => [x, Math.max(site.land(x, z), top(x, z) - 0.12), z])
+  const on = pathOver(site.land), home = STAND.length, at: V3[] = STAND.map(([x, z]) => [x, Math.max(site.land(x, z), on(x, z) - 0.12), z])
   STAND.forEach(([x, z, size], i) => site.put(LANTERN, x, z, { size, yaw: x * 0.7, y: at[i]![1], abs: true }))
   const lights = (s: State): Cone[] => {
     const [x, , z] = s.ride.at

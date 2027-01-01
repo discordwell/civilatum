@@ -113,6 +113,11 @@ export function snowOver(ground: Ground): Ground {
     return g + lies + (1 - hill) * (1 - sill) * rise(0, 1.6, thick) * 0.5 * hills(x / 15, z / 11, 8) + free * (0.11 * hills(x / 5.2, z / 4.1, 9) + 0.03 * hills(x / 1.9, z / 1.6, 10))
   }
 }
+/** How high whoever comes along the path finds something to stand on there: the snow, but under its roof the ground. */
+export function pathOver(ground: Ground): Ground {
+  const top = snowOver(ground)
+  return (x, z) => { const { s, aside } = PATH.near(x, z); return s > ROOF.from && s < ROOF.to && Math.abs(aside) < 5 ? ground(x, z) : Math.max(ground(x, z), top(x, z)) }
+}
 /** How far beside the snow a point lies, in metres, to about a metre: 0 on it, and 9 for all that is farther than that. Each point of the land is worked out once. */
 export function besideSnow(ground: Ground): Ground {
   const top = snowOver(ground), known = new Map<number, boolean>(), EACH = 2, FAR = 3
