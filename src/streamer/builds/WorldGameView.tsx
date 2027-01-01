@@ -177,6 +177,7 @@ function Play_({ g, begun, now, broke, cfg, ...props }: PlayProps, ref: Forwarde
           <Suspense fallback={null}>
             <Picture
               g={g}
+              indoors={() => !!g.game.indoors?.(state().world.game)}
               frame={(now) => {
                 if (!seen) setSeen(true)
                 const s = advance(now).world
