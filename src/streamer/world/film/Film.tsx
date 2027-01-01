@@ -1,3 +1,4 @@
+import { steps } from '../draw'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { borrow, type Loan } from '../view'
@@ -54,7 +55,7 @@ export default function Film({ tape, close, sound, photo = false }: FilmProps) {
     const lost = (): void => setBroken(true)
     mine.canvas.addEventListener('webglcontextlost', lost)
     const warm = async (): Promise<void> => {
-      for (let until = performance.now() + 10; mine.warming && !gone && !mine.warming.next().done;) if (performance.now() > until) await rest(), (until = performance.now() + 10)
+      while (mine.warming && !gone && !steps(mine.warming, performance.now() + 10)) await rest()
       if (!gone) setLent(true)
     }
     void warm()

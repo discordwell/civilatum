@@ -14,13 +14,35 @@ export interface Pass {
   dispose(): void
 }
 
-/** Every program of a canvas that is not thrown away yet, and what the card has against it. */
-const made = new WeakMap<GL, Map<WebGLProgram, () => string | null>>()
+/** Every program of a canvas that is not thrown away yet: what the card has against it, and whether it is compiled. */
+const made = new WeakMap<GL, Map<WebGLProgram, { trouble(): string | null; ready(): boolean }>>()
 const firsts = new WeakMap<GL, number>()
 /** How many of them have drawn. */
 export const drawnWith = (gl: GL): number => firsts.get(gl) ?? 0
 /** What the card has against any of them: nothing, if all is well. Waits until they are compiled. */
-export const troubles = (gl: GL): string[] => [...made.get(gl)?.values() ?? []].flatMap((trouble) => trouble() ?? [])
+export const troubles = (gl: GL): string[] => [...made.get(gl)?.values() ?? []].flatMap(({ trouble }) => trouble() ?? [])
+
+/** Said by work that is done bit by bit, when there is nothing for it to do now but to wait: whoever steps through it comes back with the next picture. */
+export const LATER = 'later'
+/** Takes steps of it until so late, or until it has to wait. True: it is done. */
+export function steps(work: Iterator<unknown>, until: number): boolean {
+  while (performance.now() < until) {
+    const step = work.next()
+    if (step.done) return true
+    if (step.value === LATER) return false
+  }
+  return false
+}
+/** So many seconds at the most one waits for a card that does not say when it is done. */
+const PATIENCE = 40
+/**
+ * Until the card has compiled everything it has been asked for. Whoever draws with a program before that stands still, and the whole page with it: where every shader is new to the machine, as it is for everybody who
+ * comes for the first time, the alp had held its breath for six seconds, and the stream for twelve, while the show after Publish was got ready (2027-01-01).
+ */
+export function* compiled(gl: GL): Generator<typeof LATER> {
+  const from = performance.now()
+  while ([...made.get(gl)?.values() ?? []].some((p) => !p.ready()) && performance.now() - from < PATIENCE * 1000) yield LATER
+}
 
 /** Nobody asks how the compiling went before the program is first used: asked for together, they compile together. */
 export function pass(gl: GL, vert: string, frag: string, defines: readonly string[] = []): Pass {
@@ -44,8 +66,9 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
   const asks = gl.getExtension('KHR_parallel_shader_compile')
   const trouble = (): string | null => (gl.getProgramParameter(id, gl.LINK_STATUS) || gl.isContextLost() ? null
     : `the painter (${defines.at(-1)}): ${[...parts.map((p) => gl.getShaderInfoLog(p)), gl.getProgramInfoLog(id)].join(' ').replace(/\s+/g, ' ')}`)
+  const ready = (): boolean => known || !asks || gl.isContextLost() || !!gl.getProgramParameter(id, asks.COMPLETION_STATUS_KHR)
   if (!made.has(gl)) made.set(gl, new Map())
-  made.get(gl)!.set(id, trouble)
+  made.get(gl)!.set(id, { trouble, ready })
   return {
     use() {
       if (!known) {
@@ -63,7 +86,7 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
       }
       gl.useProgram(id)
     },
-    ready: () => known || !asks || !!gl.getProgramParameter(id, asks.COMPLETION_STATUS_KHR),
+    ready,
     at,
     int(name, v) {
       if (told.get(name) === v) return

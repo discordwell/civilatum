@@ -2,7 +2,7 @@
 // got ready while he still looks at Publish.
 import { useEffect, useRef, useState } from 'react'
 import { useThrows } from '../../world/breaks'
-import { painter as paint } from '../../world/draw'
+import { painter as paint, steps } from '../../world/draw'
 import { Moving } from '../../world/land/kept'
 import { lens } from '../../world/land/lens'
 import { live } from '../../world/land/stage'
@@ -28,7 +28,7 @@ function easel(world: World, style: Style, what: 'slop' | 'alp') {
     world, canvas, painter, done: !!painter.none,
     work(until: number): void {
       const from = performance.now()
-      while (!it.done && performance.now() < until) it.done = !!left.next().done
+      it.done ||= steps(left, until)
       cost[what] += performance.now() - from
     },
     dispose(): void {
@@ -114,7 +114,7 @@ export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, 
       picture(sink, on, scene, w, h, Math.min(Math.max(1, devicePixelRatio), 2, 2108 / w) * (small ? 0.5 : 1), still)
     }
     const work = (until: number): void => {
-      while (loan?.warming && performance.now() < until) if (loan.warming.next().done) loan.warming = null
+      if (loan?.warming && steps(loan.warming, until)) loan.warming = null
       if (loan?.warming) return
       clutter.on.work(until)
       if (clutter.on.done) ready.alp?.on.work(until)

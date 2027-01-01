@@ -8,7 +8,7 @@ import type { Piece } from './cuts'
 import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
-import { bindTexture, drawnWith, whole, type GL, type Pass } from './gpu'
+import { bindTexture, compiled, drawnWith, whole, type GL, type Pass } from './gpu'
 import { kit, mapped, type Kit, type Programs } from './kit'
 import { rays, type Lens } from './lens'
 import { dusk } from './dusk'
@@ -75,7 +75,7 @@ function heldBy({ ride }: State): Float32Array {
 
 export function painter(canvas: HTMLCanvasElement): Painter & {
   /** Everything that takes a while, bit by bit: painting the strokes, sending the map. Without it the first picture does it all at once. */
-  warm(w: World, style?: Style): Generator<void>
+  warm(w: World, style?: Style): Generator<unknown, void>
   /** What the card has against any program there is (kit.ts). */
   tries(w: World): string[]
   /** All that is written on the island, as it is now, for whoever checks it (scripts/signs.mjs). */
@@ -645,6 +645,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       yield* k.map!.load()
       if (style === 'alp') yield* k.meadow.load(w)
       yield* k.pools.load(w)
+      yield* compiled(gl)
     },
     tries: (w) => ready(w).tries(),
     signs: (w) => [...written(ready(w))],
