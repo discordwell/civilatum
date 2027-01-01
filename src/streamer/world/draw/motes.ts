@@ -1,11 +1,15 @@
 import { add, type V3 } from '../../deadwatch/ending/mesh'
 import { DANCE, GNATS } from './alp/gnats'
+import { SHAFT } from './alp/shaft'
 import type { View } from './eye'
 import { whole, type GL, type Pass } from './gpu'
 import { AIR } from './light'
 import { COMMON } from './shade'
 import type { Counted } from './still'
 import { WIND } from './wind'
+import { DOOR } from '../alp/places/yard/stone'
+
+const float = (n: number) => (Number.isInteger(n) ? `${n}.` : `${n}`)
 
 // Pollen and dust that hang in the light round the eye. Nobody keeps a list: a box of them goes with him, and whichever leaves it on one side comes in on the other.
 
@@ -22,6 +26,7 @@ ${COMMON}
 ${WIND}
 #if AS_ALP
 ${DANCE}
+${SHAFT}
 #endif
 vec3 roll(float n){ return fract(sin(vec3(n*12.9898,n*78.233,n*37.719))*43758.5453); }
 void main(){
@@ -41,6 +46,9 @@ void main(){
   vec3 a=(sunNear*vec4(p,1.)).xyz;
   if(max(max(abs(a.x),abs(a.y)),abs(a.z))<.98) lit=texture(nearShade,a*.5+.5);
   else { vec3 b=(sunFar*vec4(p,1.)).xyz; lit=texture(wideShade,b*.5+.5); }
+#if AS_ALP
+  if(gap.z>0.&&p.z<${float(DOOR.in)}) lit=let_(p.xy+slope_()*(${float(DOOR.in)}-p.z),open_(slope_()),${float(DOOR.in)}-p.z);
+#endif
   vec3 way=(p-eye)/max(far,.1);
   float to=max(dot(way,key),0.);
   // Big soft ones by the lens, small ones where he is.

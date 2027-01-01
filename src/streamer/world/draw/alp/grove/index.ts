@@ -3,8 +3,9 @@ import { CORNER, Plant } from '../../../alp/flora/leafage'
 import { CORNER as FLOOR } from '../../../alp/places/wood/floor'
 import { BED, bed, SPRIG, type Bed } from '../../../alp/places/wood/sown'
 import { CROWN, KINDS, type Kind, type Near, type SprigKind } from '../../../alp/places/wood/sprigs'
-import type { Grove, State, World } from '../../../types'
+import type { Grove, State, V3, World } from '../../../types'
 import { seesBox, planes, type View } from '../../eye'
+import type { Hides } from '../../hidden'
 import { SHAFTS } from '../../../alp/places/wood/plan'
 import { bindTexture, pass, type GL, type Pass, type Target } from '../../gpu'
 import type { Counted, Much } from '../../still'
@@ -181,13 +182,14 @@ export function groves(gl: GL, w: World) {
       p.int('woody', SLOTS.woody)
     },
     /** What hides and is hidden. `begin` gives a program what they all get. */
-    draw(s: State, view: View, level: number, much: Much, begin: (p: Pass) => void, cost: Counted): void {
+    draw(s: State, view: View, level: number, much: Much, begin: (p: Pass) => void, cost: Counted, hides?: Hides | null): void {
       if (loading) for (const _ of me.load());
       const { grove, cloths } = made!, see = planes(view.vp), { ground } = all(), [x, , z] = view.at
       const { floor } = grove
       begin(ground)
       for (const [i, c] of floor.cloths.entries()) {
-        if (!seesBox(see, [c.x, c.low, c.z], [c.x + 16, c.high, c.z + 16])) continue
+        const low: V3 = [c.x, c.low, c.z], high: V3 = [c.x + 16, c.high, c.z + 16]
+        if (!seesBox(see, low, high) || hides?.box(low, high)) continue
         const away = Math.hypot(Math.max(c.x - x, 0, x - c.x - 16), Math.max(c.z - z, 0, z - c.z - 16)), far = away > FINE[level as 0]!
         if (away > FAR_OFF[level as 0]!.floor) continue
         gl.bindVertexArray(cloths[i]!)
