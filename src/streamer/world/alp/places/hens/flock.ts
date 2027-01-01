@@ -153,11 +153,14 @@ function after(me: Flock, s: State, w: World, r: Wheel): void {
     if (stuck && i === 1) h.v = 0
     if (stuck && i === 2) h.v = door ? 0 : 9
     if (i === 1 && me.jam && s.tick - me.jam === JAM) { throws(me, s, 'feather', [HATCH.x, HOUSE.floor + 4, SOUTH - 1], 9, 4, 3, 3); throws(me, s, 'straw', [HATCH.x, HOUSE.floor + 1, SOUTH - 2], 6, 3, 3, 3); say(s, 'pop', 3, [HATCH.x, HOUSE.floor + 4, SOUTH], 1) }
-    h.at = Math.min(h.at + h.v * DT, me.long - 1.4)
+    // None runs into the one before her, however suddenly he stands.
+    h.at = Math.max(h.at, Math.min(h.at + h.v * DT, me.long - BEAK - 0.2 - BEHIND[i]! * (stuck ? 0.3 : 0.86)))
     // Beside the perch there is room on both sides, and on the ladder there is none.
     const k = Math.max(0, 1 - ((far > 5 ? 8 : 5) * DT) / Math.max(far, 0.01)), beside = stuck ? (i === 1 ? 1.45 : -1.45) : level === 2 && p[0] > PERCH[0][0] - 3 ? [-2.9, 2.9, -2.9][i]! : ASIDE[i]! * (level ? 0.3 : 1)
     h.side += clamp(beside - h.side, -7 * DT, 7 * DT)
     h.off = [h.off[0] * k, h.off[1] * k]
+    // Nor through one who is there already.
+    for (const o of me.hens) if (o.rank < i && o.does === 'runs' && !stuck) { const dx = h.x - o.x, dz = h.z - o.z, d = Math.hypot(dx, dz) || 0.01, room = level ? 3 : 4.2; if (d < room && Math.abs(o.y - h.y) < 4) h.off = [h.off[0] + (dx / d) * (room - d) * 0.16, h.off[1] + (dz / d) * (room - d) * 0.16] }
     const [x, z] = [p[0] + h.off[0] - go[1] * h.side, p[2] + h.off[1] + go[0] * h.side], moved = Math.hypot(x - h.x, z - h.z)
     if (moved > 0.02 && !stuck) turns(h, Math.atan2(h.z - z, x - h.x), 7)
     ;[h.x, h.z, h.level] = [x, z, level]
@@ -174,7 +177,9 @@ function after(me: Flock, s: State, w: World, r: Wheel): void {
   const a = first(me), reach = Math.hypot(a.x + Math.cos(a.yaw) * BEAK - him[0], a.z - Math.sin(a.yaw) * BEAK - him[2])
   // Out at the window: she has lost him.
   if (r.at[0] > EAST + 1.4 && r.at[1] > GROUND + 5 && me.hens.some((h) => h.level > 0)) return ends(me, s, 'away')
-  if (a.does === 'runs' && t > 1.6 && ((me.long - a.at < BEAK + HAS && reach < 1.6) || (s.fall && reach < 3)) && Math.abs(a.y - him[1]) < 4.5) {
+  // Whoever turns round and rides back into them has it at once.
+  const met = me.hens.some((h) => h.does === 'runs' && Math.hypot(...h.off) < 1 && (h.x - him[0]) * Math.cos(r.yaw) - (h.z - him[2]) * Math.sin(r.yaw) > 0.5 && Math.hypot(h.x + Math.cos(h.yaw) * 1.4 - him[0], h.z - Math.sin(h.yaw) * 1.4 - him[2]) < 2.1 && Math.abs(h.y - him[1]) < 3)
+  if (a.does === 'runs' && t > 1.2 && (met || (me.long - a.at < BEAK + HAS && reach < (a.level === 2 ? 3.4 : 2.4)) || (s.fall && reach < 3)) && Math.abs(a.y - him[1]) < 4.5) {
     if (!s.fall) throwOff(w, s, [Math.cos(a.yaw) * 5, 5.5, -Math.sin(a.yaw) * 5])
     say(s, 'peck', 4, him, 1)
     throws(me, s, 'feather', add(him, [0, 1.6, 0]), 7, 4, 4)
@@ -183,7 +188,8 @@ function after(me: Flock, s: State, w: World, r: Wheel): void {
     a.now.nod = 0.9
     return ends(me, s, 'caught')
   }
-  if (t > 8 && (me.long - a.at > 17 || t > 19)) ends(me, s, 'forgot')
+  // At the fence their world ends.
+  if ((t > 8 && (me.long - a.at > 17 || t > 19)) || (a.does === 'runs' && a.level === 0 && within(a.x, a.z) < -1)) ends(me, s, 'forgot')
 }
 function ends(me: Flock, s: State, how: 'away' | 'caught' | 'forgot'): void {
   me.ended = { how, tick: s.tick }
