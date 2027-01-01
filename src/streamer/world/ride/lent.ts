@@ -4,7 +4,7 @@ import { goesIn } from './level'
 import { closes, FRAME, leastOf, shareOf, whole } from './frame'
 import { around, round, type Round } from './round'
 import { picks } from './seeks'
-import { alone } from './show'
+import { alone, onlyDives } from './show'
 import { past, sightOf } from './sight'
 import { clear } from './swing'
 import { DT, clamp, wrap } from './tuning'
@@ -99,10 +99,11 @@ function near(e: Eye, s: State, shape: number, small: number): Eye {
 }
 
 function lens(w: World, s: State, idle: number, shape: number, his: Eye, lost: Lens | null): { lens: On; eye: Eye } | null {
-  if (alone(s)) return null
+  const only = alone(s), cuts = only && !!w.map.level && onlyDives(s)
+  if (only && !cuts) return null
   const p = s.fall ? s.fall.him.at : s.ride.at
   for (const l of w.lenses) {
-    if (l === lost || (l.idle && idle < l.idle / DT)) continue
+    if (l === lost || (cuts && l.blend !== 0) || (l.idle && idle < l.idle / DT)) continue
     if (!inBox(l, p)) continue
     const own = l.eye(s, shape, his)
     const eye = own && suits(l, own, p, shape)

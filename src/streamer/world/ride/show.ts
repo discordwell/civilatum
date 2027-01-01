@@ -180,6 +180,9 @@ function stood(w: World, s: State, him: V3): Eye | null {
 /** Nobody else lends an eye now: there is only one place to look from while he hangs, falls far, or has just pulled himself up. */
 export const alone = (s: State): boolean => !!s.hang || dives(s) || !!shows.get(s)?.hung
 
+/** But it is only the dive, and no more than that: a cut that a place has set for just such a fall goes before it. */
+export const onlyDives = (s: State): boolean => !s.hang && !shows.get(s)?.hung && dives(s)
+
 /** Whether it is for this eye at all: not when somebody else has him, nor when he is only shot out of a cannon. */
 const falls = (s: State): Fall | null => (s.fall && s.ride.kind === 'wheel' && !s.held && !s.fall.shot && !s.fall.caught ? s.fall : null)
 
