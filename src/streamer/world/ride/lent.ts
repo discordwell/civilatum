@@ -3,6 +3,7 @@ import type { Eye, Lens, State, V3, World } from '../types'
 import { goesIn } from './level'
 import { closes, FRAME, leastOf, shareOf, whole } from './frame'
 import { around, round, type Round } from './round'
+import { picks } from './seeks'
 import { alone } from './show'
 import { past, sightOf } from './sight'
 import { clear } from './swing'
@@ -39,7 +40,7 @@ const FALLEN = 0.75
 const INSIDE = 0.56
 /** And with an eye that knows the shape of the window no farther than this. */
 const ROOM = 0.8
-interface Lent { on: On | null; tick: number; since: number; blend: number; idle: number; last: Eye; off: Apart; /** For how many ticks one has not seen him with it, and which lens has lost him so for good, until he has left its box. */ gone: number; lost: Lens | null; /** For how many seconds he has been small in it. */ small: number; /** `last` as it was shown: gone round him a little (swing.ts). */ shown: Eye }
+interface Lent { on: On | null; tick: number; since: number; blend: number; idle: number; last: Eye; off: Apart; /** For how many ticks one has not seen him with it, and which lens has lost him so for good, until he has left its box. */ gone: number; lost: Lens | null; /** For how many seconds he has been small in it. */ small: number; /** `last` as it was shown: gone round him a little (swing.ts). */ shown: Eye; /** Which of the places of a lens that offers several it has. */ pick: { lens: On; i: number; since: number } | null }
 interface Apart { at: V3; aim: V3; up: V3; wide: number; round?: Round | null }
 const all = new WeakMap<State, Lent>()
 /** What one saw a moment ago, whoever lent it. */
@@ -149,7 +150,9 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
   if (lost && !inBox(lost, where(s))) lost = null
   let now = game ? { lens: 'game' as const, eye: game } : lens(w, s, idle, shape, own, lost)
   // Whoever has only just got an eye, or his own back, keeps it for a second, unless it was only lent for as long as he touches nothing: at the edge of a box it had come and gone three times while he steered.
-  if (was && !game && gone >= 0 && gone < 9 && was.on !== 'game' && !was.on?.idle && now?.lens !== (was.on ?? undefined) && (tick - was.since) * DT < KEEPS && !alone(s)) {
+  // But a cut that a place has set for just this moment does not wait, where the lens stands level: it had waited inside of the ox.
+  const cuts = w.map.level && now && now.lens !== 'game' && now.lens !== was?.on && now.lens.blend === 0
+  if (was && !game && !cuts && gone >= 0 && gone < 9 && was.on !== 'game' && !was.on?.idle && now?.lens !== (was.on ?? undefined) && (tick - was.since) * DT < KEEPS && !alone(s)) {
     const own_ = was.on?.eye(s, shape, own), eye = own_ && was.on && suits(was.on, own_, where(s), shape)
     if (!was.on) now = null
     else if (eye && shows(eye, add(where(s), [0, 1, 0], s.fall ? 0 : 1.9), shape)) now = { lens: was.on, eye }
@@ -158,6 +161,13 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
   if (now && now.lens !== 'game' && !s.held && !s.rail && (!shows(now.eye, heart, shape) || (past(see, heart, now.eye.at) < 1 && past(see, heart, own.at) === 1))) {
     if ((out += Math.min(9, gone)) > LOSES / DT) [lost, now, out] = [now.lens, null, 0]
   } else out = 0
+  // Of several places the one from which one sees him.
+  let pick: Lent['pick'] = null
+  if (now?.eye.or && w.map.level) {
+    const { or, ...first } = now.eye, all_ = [first, ...or]
+    pick = { lens: now.lens, ...picks(w, s, all_.map((e) => e.at), was?.pick?.lens === now.lens && gone >= 0 && gone < 9 ? was.pick : null) }
+    now = { ...now, eye: { ...first, ...all_[pick.i] } }
+  }
   const to = framed(w, now?.eye ?? own, s, shape)
   const fresh = !was || gone < 0 || gone > 90
   let { since, blend, off } = fresh ? { since: 0, blend: 0, off: null as unknown as Apart } : was
@@ -165,7 +175,7 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
     const by = (now?.lens ?? was.on)!
     // Somebody has set him down somewhere else, in the sky or in a room: a cut. Where the lens stands level it always goes round him: he rides on meanwhile, and the straight way had gone two metres past his nose (2027-01-01).
     const far = Math.hypot(was.last.at[0] - to.at[0], was.last.at[1] - to.at[1], was.last.at[2] - to.at[2])
-    blend = calm || far > CUT || (by !== 'game' && by.clear && !open(w, s, was.last, to)) ? 0 : by === 'game' ? now?.eye.takes ?? was.last.takes ?? (now?.eye.both || was.last.both ? SLOW : GAME) : by.blend && Math.max(SOFT, by.blend, far / PACE)
+    blend = calm || far > CUT || (w.map.level && was.on && was.on !== 'game' && was.on.blend === 0) || (by !== 'game' && by.clear && !open(w, s, was.last, to)) ? 0 : by === 'game' ? now?.eye.takes ?? was.last.takes ?? (now?.eye.both || was.last.both ? SLOW : GAME) : by.blend && Math.max(SOFT, by.blend, far / PACE)
     since = tick
     off = { at: sub(was.last.at, to.at), aim: sub(aimed(was.last, heart), aimed(to, heart)), up: sub(was.last.up, to.up), wide: was.last.wide - to.wide, round: !blend ? null : w.map.level ? round(w, s, where(s), was.last.at, to.at, true) : round(w, s, where(s), was.last.at, to.at) }
     if (off.round) blend = Math.max(GAME, blend) + (ROUND * Math.min(Math.PI, Math.abs(off.round.turn))) / Math.PI
@@ -187,6 +197,6 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
   const last = near(eye, s, shape, small)
   // What a game lends has been put just there, between what is about to be cut out and whatever else (isle/cursor): it does not go round him.
   const shown = eye.still ? last : clear(w, s, last, rides(s) && his !== null && !!eye.near && now?.lens !== 'game', calm)
-  all.set(s, { on: now?.lens ?? null, tick, since, blend, idle, last, off, gone: out, lost, small, shown })
+  all.set(s, { on: now?.lens ?? null, tick, since, blend, idle, last, off, gone: out, lost, small, shown, pick })
   return shown
 }

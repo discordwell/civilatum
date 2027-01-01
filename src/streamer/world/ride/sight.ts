@@ -67,6 +67,19 @@ export function filled(w: World, s: State): (p: V3, by: number) => boolean {
   return (p, by) => boxes.some(({ f, half }) => within({ f, half: [half[0] + by, half[1] + by, half[2] + by] }, p))
 }
 
+/** And how near it is to the nearest of them, in metres: nought inside of one, and never more than `most`. */
+export function gapOf(w: World, s: State): (p: V3, most: number) => number {
+  const boxes = standing(w, s, true)
+  return (p, most) => {
+    let least = most
+    for (const { f, half } of boxes) {
+      const d: V3 = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]]
+      least = Math.min(least, Math.hypot(Math.max(0, Math.abs(dot(d, f.x)) - half[0]), Math.max(0, Math.abs(dot(d, f.y)) - half[1]), Math.max(0, Math.abs(dot(d, f.z)) - half[2])))
+    }
+    return least
+  }
+}
+
 /** Where a line goes into a box, 0 to 1; 1 if it does not, or begins inside. */
 function into({ f, half }: Box, a: V3, d: V3): number {
   let [from, to] = [0, 1]

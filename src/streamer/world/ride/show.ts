@@ -7,6 +7,7 @@ import { faceAt, HANG, middleOf } from './hang'
 import { FALLS, lastLook, turned } from './level'
 import { around, round, type Round } from './round'
 import { cheeseOf } from './skid'
+import { calm as unseeking, seeks, type Seeking } from './seeks'
 import { headway, untilDown } from './splat'
 import { along } from './turns'
 import { waterAt } from './water'
@@ -39,6 +40,8 @@ interface Show {
   cuts?: boolean
   /** While he hangs there: where it is, and the last tick of it. When he is up again it goes from there round him and back behind him, and not through his cheese. */
   hung?: { eye: Eye; tick: number; /** How far it and what it looked at were then from what the eye behind him saw: he rolls on, and it may be towards it. */ off?: { up: number; aim: V3; round: Round } }
+  /** Whether one sees him in a fall, and from where else one would. */
+  seeks?: Seeking
   /** It goes to him round him: from the other side of him. */
   goes?: Round
 }
@@ -109,6 +112,11 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   const left = f.still <= s.tick ? 0 : untilDown(him, f.him.v, floor)
   const down = c.held[1] - him[1]
   if (!c.off && f.still > s.tick && !f.wet && f.from.at[1] - him[1] > T.dives * 0.5 && down > T.dives && him[1] - floor > 2) c.off = sub(c.eye.at, him)
+  if (w.map.level && !c.off && !f.wet) {
+    const to = seeks(w, s, f, (c.seeks ??= unseeking()), c.held, dt / DT)
+    // A cut, and he is in the middle of it.
+    if (to) return (c.held = to), { at: to, aim: [him[0], him[1] + 0.35, him[2]], up: [0, 1, 0], wide: fit(0.82, shape), on: him }
+  }
   // He tumbles towards it, and it had come close to see his face: it gives way, or it would have to whirl round after him.
   const level = !!w.map.level, room = level ? FALLS.near : T.room
   const [x, z] = [c.held[0] - him[0], c.held[2] - him[2]], away = Math.hypot(x, z)
@@ -216,7 +224,7 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
     c.hung = { eye: c.eye, tick: s.tick }
     return c.eye
   }
-  if (f && c.fall !== f.from.at[0] + f.from.at[2]) Object.assign(c, { fall: f.from.at[0] + f.from.at[2], held: c.eye.at, off: null, free: 1, hid: 0, k: 1, hung: undefined, lost: false })
+  if (f && c.fall !== f.from.at[0] + f.from.at[2]) Object.assign(c, { fall: f.from.at[0] + f.from.at[2], held: c.eye.at, off: null, free: 1, hid: 0, k: 1, hung: undefined, lost: false, seeks: undefined })
   // It stays until he is up and runs, for he has something to say about it (hero/fall.ts); with something in between it gives him back at once.
   const stays = f && s.tick < f.up && !c.lost
   if (stays && c.k > 0) {

@@ -207,6 +207,8 @@ function flyOf(me: Me, s: State, f: Frame, sink: Parameters<Actor['draw']>[1]): 
   for (const k of [1, -1]) sink.quad(atIn(b, [0.05, 0.05, 0.04 * k]), atIn(b, [-0.16, 0.06 + 0.1 * flap, 0.05 * k]), atIn(b, [-0.15, 0.06 + 0.12 * flap, 0.19 * k]), atIn(b, [0.02, 0.05 + 0.1 * flap, 0.16 * k]), [0, 1, 0], GLASS, 0)
 }
 
+/** A point that is under his back, and not on it. */
+const beside = (g: Lies, [x, y, z]: V3): boolean => { const [a] = inside(g, x, z); return y < g.at[1] + topAt(a) - 1.5 }
 /** Where his bell hangs now, and which way he looks. */
 export function hookOf(g: Lies, s: State): { at: V3; yaw: number } {
   const me = s.cast[ID] as Me | undefined, turn = me ? (poseOf(me, s.tick).turn ?? 0) * 0.3 : 0, f = frameOf(g), d = sub(HOOK, [7.4, 14.6, 0]), c = Math.cos(turn), n = Math.sin(turn)
@@ -239,13 +241,16 @@ export function layGreg(site: Site, g: Lies): void {
     id: 'greg.fell', at: on([3, 11, 0]), half: [26, 17, 26], blend: 0,
     eye(s) {
       // And until he has rolled away from there: at once his own eye would stand in the hoof.
-      const r = s.ride, off = !s.fall && r.kind === 'wheel' && s.tick - (r.fell ?? -1e6) < 215
+      // And from the moment on in which he has the ox under him no longer, and not only when he has lost his cheese as well: half a second lay between the two, and the lens went through the ox's head in it.
+      const r = s.ride, wheel = r.kind === 'wheel' ? r : null, high = r.at[1] - site.land(r.at[0], r.at[2]), flies = !!wheel && wheel.air > 3 && wheel.vy < -6 && high > 3, lands = s.moments.some((m) => m.kind === 'land' && s.tick - m.tick < 60 && m.power > 0.25) && beside(g, r.at)
+      const off = !s.fall && wheel && (s.tick - (wheel.fell ?? -1e6) < 215 || flies || lands)
       if (!s.fall && !off) return null
       const { at: p, v }: { at: V3; v: V3 } = s.fall ? s.fall.him : { at: add(r.at, [0, 1.3, 0]), v: [0, 0, 0] }, [a, c] = inside(g, p[0], p[2]), low = site.land(p[0], p[2])
       if (a < -22 || a > 21 || Math.abs(c) > 15) return null
-      // To the side to which he falls, and somewhat before him, for there is the face.
-      const side = Math.sign(c + 1.2 * (v[0] * Math.sin(g.yaw) + v[2] * Math.cos(g.yaw))) || 1, from = on([a + 3.2, 0, c + 6.6 * side]), up = Math.max(0, p[1] - low)
-      return { at: [from[0], Math.max(site.land(from[0], from[2]) + 1.7, low + 2.1 + 0.3 * up), from[2]], aim: [p[0], p[1] + 0.75, p[2]], up: [0, 1, 0], wide: 0.86, both: true }
+      // To the side to which he falls, behind him or before him, whence one sees him: a hoof had lain over every third of these falls, or the whole of a leg (2027-01-01). Over the grass, and higher the higher he still is.
+      const side = Math.sign(c + 1.2 * (v[0] * Math.sin(g.yaw) + v[2] * Math.cos(g.yaw))) || 1, up = 0.3 * Math.max(0, p[1] - low), aim: V3 = [p[0], p[1] + 0.75, p[2]]
+      const [first, ...or] = ([[-3, 7 * side, 3.4], [3.2, 6.6 * side, 2.1], [6.2, 3.2 * side, 2.4], [5.8, -4 * side, 2.4], [1, -6.8 * side, 3], [-4, -6 * side, 3.4]] as const).map(([along, aside, high]) => { const o = on([a + along, 0, c + aside]); return { at: [o[0], Math.max(site.land(o[0], o[2]) + 1.7, low + high + up), o[2]] as V3, aim } })
+      return { ...first!, or, up: [0, 1, 0], wide: 0.86, both: true }
     },
   })
   // When it has rung: over him, at the face that comes round.
