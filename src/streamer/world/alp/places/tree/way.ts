@@ -15,22 +15,16 @@ import type { Net } from './wood'
 // under him like a board over water, and it throws him back: he turns in the air, comes down on the limb, and goes down it and round and round the trunk, and out between the roots.
 
 type Land = (x: number, z: number) => number
-export const RIDE = 'tree.ride', UP = 'tree.up'
+export const RIDE = 'tree.ride', UP = 'tree.up', OUT = 'tree.out'
 const END = longOf(BELL), GIVE = END - GIVES
 /** Where on the limb with the bell the ride begins, and where the way comes onto it. */
 const FROM = GIVE - 3, ON = 12.4
 
 const steps = (a: number, b: number, by: number): number[] => { const n = Math.max(1, Math.round(Math.abs(b - a) / by)); return Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n)) }
 /** The way up as far as the limb with the bell: round the trunk he goes as on a rail, for nobody can turn a wheel as short as that; but he has to keep upright, and W and S are his (`climber`). */
-export const wayUp = (land: Land): V3[] => [...backOf(land).slice(1), topAt(LOW, 7.6), ...[0.02, 0.35, 0.65, 0.98].map((u) => add(ACROSS_[0], sub(ACROSS_[1], ACROSS_[0]), u)), topAt(BELL, ON + 1.8), topAt(BELL, ON + 4)]
-/** And down: the limb, over its foot, and the honeysuckle from its end to its beginning. */
-export function wayDown(land: Land): V3[] {
-  const vine = backOf(land), out = steps(FROM, 6, 2).map((d) => topAt(BELL, d))
-  // From the one limb over to the other, round the fork.
-  const a = out.at(-1)!, b = topAt(LOW, 5.5)
-  for (const u of [0.35, 0.7]) out.push(add(add(a, sub(b, a), u), unit(sub(b, axis(18))), 0.5 * Math.sin(u * Math.PI)))
-  return [...out, ...vine.slice(0, -4).reverse().map((p) => add(p, [0, 1, 0], 0.03))]
-}
+export const wayUp = (land: Land): V3[] => [...backOf(land).slice(1, -1), add(topAt(LOW, 7.7), [0, -0.05, 0.5]), ...[0.27, 0.6, 0.93].map((u) => add(ACROSS_[0], sub(ACROSS_[1], ACROSS_[0]), u)), topAt(BELL, ON + 1.8), topAt(BELL, ON + 4)]
+/** And down: the limb, and then as he has come. */
+export const wayDown = (land: Land): V3[] => [...steps(FROM, ON + 6, 2).map((d) => topAt(BELL, d)), ...wayUp(land).reverse().slice(0, -2)]
 
 /** Where it is worn bare. */
 export function bare(net: Net, land: Land): void {
@@ -77,7 +71,8 @@ const twig: Actor<TwigMe> = {
     if (r.kind !== 'wheel') return
     if (!me.loads && !me.flies) {
       const rang = (s.cast[`${BELLS}tree`] as BellMe | undefined)?.rang, u = outOn(s)
-      if (!rang || s.tick - rang > 2 || u === null || s.held || s.fall || s.rail) return
+      if (!rang || s.tick - rang > 2 || u === null || s.held || s.fall || (s.rail && s.rail.id !== OUT)) return
+      s.rail = null
       Object.assign(me, { loads: s.tick, from: r.at, yaw: r.yaw })
       s.held = TWIG
       say(s, 'twig-bends', 2, r.at, 0.8, TWIG)
@@ -100,7 +95,7 @@ const twig: Actor<TwigMe> = {
       shake(s, r.at, 0.8)
       say(s, 'twig-throws', 5, r.at, 1, TWIG)
     }
-    // Over himself, half round, and down onto the limb with his face to the trunk.
+    // Over himself, half round, and down onto the limb with his face the way the ride goes.
     const t = (s.tick - me.flies) / FLIES_, to = topAt(BELL, FROM), from = me.from
     if (t >= 1) {
       me.flies = 0
@@ -110,7 +105,7 @@ const twig: Actor<TwigMe> = {
       p.squash = 0.8
       return
     }
-    const up = 4 * t * (1 - t), way = Math.atan2(to[2] - axis(18)[2], axis(18)[0] - to[0]), turn = Math.atan2(Math.sin(way - me.yaw), Math.cos(way - me.yaw))
+    const up = 4 * t * (1 - t), next = topAt(BELL, FROM - 2), way = Math.atan2(to[2] - next[2], next[0] - to[0]), turn = Math.atan2(Math.sin(way - me.yaw), Math.cos(way - me.yaw))
     r.at = [mix(from[0], to[0], t), mix(from[1], to[1], t) + up * HIGH, mix(from[2], to[2], t)]
     r.yaw = me.yaw + turn * rise(0.1, 0.9, t)
     r.up = [0, 1, 0]
@@ -124,7 +119,7 @@ const twig: Actor<TwigMe> = {
     if (me.loads || me.flies) return []
     const v = me.giveV, out: Body[] = []
     for (let i = 0; i < PIECES; i++) {
-      const [u0, u1] = [i / PIECES, (i + 1) / PIECES], a = twigTop(me.give, u0), b = twigTop(me.give, u1), x = unit(sub(b, a)), z = unit(cross(x, [0, 1, 0])), y = cross(z, x), u = (u0 + u1) / 2, half = mix(0.62, 0.45, u)
+      const [u0, u1] = [i / PIECES, (i + 1) / PIECES], a = twigTop(me.give, u0), b = twigTop(me.give, u1), x = unit(sub(b, a)), z = unit(cross(x, [0, 1, 0])), y = cross(z, x), u = (u0 + u1) / 2, half = mix(0.95, 0.72, u)
       const f: Frame = { o: add(mul(add(a, b), 0.5), y, -0.2), x, y, z }
       out.push({ shape: 'box', f, half: [Math.hypot(...sub(b, a)) / 2 + 0.12, 0.2, half], floor: 'wood', v: mul(v, u * u) })
     }
@@ -135,17 +130,34 @@ const twig: Actor<TwigMe> = {
 
 // ---- up
 
-const CLIMB = { up: 5.4, back: 4, soft: 0.055 }
-/** On the honeysuckle W and S are as good as on the ground, a little slower, and whoever holds neither stands. */
-const climber: Actor<{ v: number }> = {
+/** Out on the limb he is led too, or a beginner never gets there; but the thinner it is the more it takes to stay upright. It begins so many metres out. */
+const OUT_FROM = ON + 3
+const CLIMB = { up: 5.4, back: 4, soft: 0.055 }, DOWN = { slow: 5.5, as: 8, fast: 10.5, soft: 0.07 }
+/** Ticks of a hop, and how high. */
+const HOP = 26, LEAP = 0.95
+/** On the honeysuckle W and S are as good as on the ground, a little slower, and whoever holds neither stands; going down W hurries and S holds back. Space is a hop, for nobody jumps off a tree by mistake. */
+const climber: Actor<{ v: number; hop: number; was: boolean }> = {
   id: 'tree.climber', at: axis(10), wakes: 90, seen: 0,
-  begin: () => ({ v: 0 }),
+  begin: () => ({ v: 0, hop: 0, was: false }),
   step(me, s) {
-    if (s.rail?.id !== UP) return
-    const { drive } = s.input
-    if (s.rail.since === s.tick || s.rail.since === s.tick - 1) me.v = Math.max(3, s.rail.v)
-    me.v += ((drive > 0 ? CLIMB.up * drive : CLIMB.back * drive) - me.v) * CLIMB.soft
-    s.rail.v = me.v
+    const { rail } = s, r = s.ride
+    if (!rail || (rail.id !== UP && rail.id !== RIDE && rail.id !== OUT) || r.kind !== 'wheel') { me.hop = 0; return }
+    const { drive, jump } = s.input, up = rail.id !== RIDE, u = rail.id === OUT ? clamp((OUT_FROM + rail.along - GIVE) / GIVES) : 0
+    // Who rolls backwards past its foot only rolls by.
+    if (rail.id === UP && rail.since === s.tick && drive < 0) { s.rail = null; say(s, 'off', 1, r.at, 0, UP); return }
+    if (rail.since >= s.tick - 1) me.v = up ? Math.max(3, rail.v) : rail.v
+    const to = up ? (drive > 0 ? CLIMB.up * (1 - 0.3 * u) * drive : CLIMB.back * drive) : drive > 0 ? DOWN.fast : drive < 0 ? DOWN.slow : DOWN.as
+    me.v += (to - me.v) * (up ? CLIMB.soft : DOWN.soft)
+    rail.v = me.v
+    if (jump && !me.was && !me.hop && s.tick - rail.since > 20) { me.hop = s.tick; say(s, 'jump', 1, r.at, 0.4) }
+    me.was = jump
+    const t = me.hop ? (s.tick - me.hop) / HOP : 0, hop = t < 1 ? LEAP * 4 * t * (1 - t) : 0
+    // Where the twig has gone he goes along. (The engine lets this fade by so much before it takes it.)
+    if (u) rail.off = mul(add(mul(giveOf(s), u * u), [0, hop, 0]), Math.exp(7 / 60))
+    else if (me.hop) rail.off = [rail.off[0], hop, rail.off[2]]
+    if (!me.hop) return
+    poise(r).squash = t < 1 ? -0.3 * Math.sin(t * Math.PI) : 0.45
+    if (t >= 1) { me.hop = 0; say(s, 'land', 1, r.at, 0.15) }
   },
   draw() {},
 }
@@ -153,33 +165,28 @@ const climber: Actor<{ v: number }> = {
 // ---- how one sees it
 
 const ROUND = (p: V3): number => { const o = axis(p[1] - FOOT[1]); return Math.atan2(p[2] - o[2], p[0] - o[0]) }
-/** Up: it goes round the trunk with him, from outside and a little behind. */
-function climbs(s: State, shape: number): Eye | null {
-  if (s.rail?.id !== UP) return null
-  const { at } = s.ride, h = at[1] - FOOT[1], o = axis(h), far = Math.hypot(at[0] - o[0], at[2] - o[2])
-  if (h < 0.5 || h > 21.4 || far > 7.4) return null
-  const a = ROUND(at) - 0.62, r = far + (shape < 1 ? 11 : 9.2), y = at[1] + 2.4
-  return { at: [o[0] + Math.cos(a) * r, y, o[2] + Math.sin(a) * r], aim: add(at, [0, 2.3, 0]), up: [0, 1, 0], wide: 0.86, on: add(at, [0, 2, 0]) }
+/** It goes round the trunk with him, up and down, from outside and a little behind: from one side one had not seen him for half of each turn, and the swing hung before the lens. */
+function rounds(s: State, shape: number): Eye | null {
+  const id = s.rail?.id
+  if (id !== UP && id !== RIDE) return null
+  const { at } = s.ride, h = at[1] - FOOT[1], o = axis(h), far = Math.hypot(at[0] - o[0], at[2] - o[2]), down = id === RIDE
+  if (h < 0.5 || h > 21.4 || far > (down ? 8.4 : 7.4)) return null
+  const a = ROUND(at) + (down ? 0.7 : -0.62), r = far + (shape < 1 ? 11 : 9.2), y = at[1] + (down ? 3.4 : 2.4)
+  return { at: [o[0] + Math.cos(a) * r, y, o[2] + Math.sin(a) * r], aim: add(at, [0, down ? 1.8 : 2.3, 0]), up: [0, 1, 0], wide: 0.86, on: add(at, [0, 2, 0]) }
 }
 /** Out on the limb: from the side of the valley, so that one sees how high it is. */
 function walks(s: State, shape: number): Eye | null {
-  if (s.rail || s.fall) return null
+  if ((s.rail && s.rail.id !== OUT) || s.fall) return null
   const { at } = s.ride, a = topAt(BELL, ON), b = topAt(BELL, END), w = sub(b, a), l = Math.hypot(w[0], w[2]), u = ((at[0] - a[0]) * w[0] + (at[2] - a[2]) * w[2]) / (l * l), off = Math.abs((at[0] - a[0]) * w[2] - (at[2] - a[2]) * w[0]) / l
-  // Thrown, one sees him from out over the valley, with the whole tree behind him.
-  if (s.held === TWIG) { const x: V3 = [w[0] / l, 0, w[2] / l], z: V3 = [-x[2], 0, x[0]], from = add(add(b, x, shape < 1 ? 7 : 4.5), z, shape < 1 ? 8 : 9.5); return { at: [from[0], b[1] + 1.5, from[2]], aim: [mix(b[0], at[0], 0.8), mix(b[1], at[1], 0.75) + 1.6, mix(b[2], at[2], 0.8)], up: [0, 1, 0], wide: 0.95, on: add(at, [0, 2, 0]) } }
-  if ((u < 0.02 || u > 1.15 || off > 3 || at[1] < 64)) return null
+  // While it bends, and as he flies, the eye stays where it is behind him: so the bell that has rung is in the picture, and then his face as he comes.
+  if (s.held !== TWIG && (u < 0.02 || u > 1.15 || off > 3 || at[1] < 64)) return null
   const x: V3 = [w[0] / l, 0, w[2] / l], z: V3 = [-x[2], 0, x[0]], back = shape < 1 ? 11 : 9.4
-  return { at: add(add(add(at, x, -back * 0.74), z, back * 0.5), [0, 1, 0], 4), aim: add(add(at, x, 4), [0, 1, 0], 1.7), up: [0, 1, 0], wide: 0.92, on: add(at, [0, 2, 0]) }
+  // The twig goes down with him, and the eye does not: it would look at him through the limb.
+  const over = s.held === TWIG ? Math.max(0, b[1] - at[1]) : 0
+  return { at: add(add(add(at, x, -back * 0.74), z, back * 0.5), [0, 1, 0], 4 + over * 1.15), aim: add(add(at, x, 4 - 0.4 * over), [0, 1, 0], 1.7 + over * 0.25), up: [0, 1, 0], wide: 0.92, on: add(at, [0, 2, 0]) }
 }
-/** Down: along the limb behind him; and round the trunk as one looks at a marble run, from where one stood before one went up. */
-function runs(s: State, shape: number): Eye | null {
-  if (s.rail?.id !== RIDE) return null
-  const { at } = s.ride, h = at[1] - FOOT[1], o = axis(h), far = Math.hypot(at[0] - o[0], at[2] - o[2])
-  if (far > 9 && h > 14) return walksDown(at, shape)
-  if (far > 9.5) return null
-  const from = add(o, unit([-0.86, 0, 0.5]), shape < 1 ? 25 : 19)
-  return { at: [from[0], at[1] + 3.2, from[2]], aim: [mix(o[0], at[0], 0.45), at[1] + 1.4, mix(o[2], at[2], 0.45)], up: [0, 1, 0], wide: 0.8, on: add(at, [0, 2, 0]), both: true }
-}
+/** Down the limb: behind him. */
+const runs = (s: State, shape: number): Eye | null => (s.rail?.id === RIDE && s.ride.at[1] > FOOT[1] + 14 ? walksDown(s.ride.at, shape) : null)
 function walksDown(at: V3, shape: number): Eye {
   const o = axis(18), x = unit([o[0] - at[0], 0, o[2] - at[2]]), z: V3 = [-x[2], 0, x[0]]
   return { at: add(add(add(at, x, shape < 1 ? -10 : -8), z, -3.4), [0, 1, 0], 3.6), aim: add(add(at, x, 5), [0, 1, 0], 1), up: [0, 1, 0], wide: 0.98, on: add(at, [0, 2, 0]) }
@@ -192,17 +199,18 @@ export function ways(site: Site): void {
     floor(s, backOf(site.land), () => 0.78)
     floor(s, steps(3.5, 12.5, 0.8).map((d) => topAt(LOW, d)), () => 0.85)
     floor(s, [add(ACROSS_[0], sub(ACROSS_[1], ACROSS_[0]), -0.06), ACROSS_[0], ACROSS_[1], add(ACROSS_[0], sub(ACROSS_[1], ACROSS_[0]), 1.08)], () => 0.5, 0.05)
-    floor(s, steps(2, GIVE + 0.3, 0.8).map((d) => topAt(BELL, d)), (i) => mix(0.95, 0.62, rise(10, 44, i)))
+    floor(s, steps(2, GIVE + 0.3, 0.8).map((d) => topAt(BELL, d)), (i) => mix(1.5, 1.05, rise(10, 44, i)))
   }, { solid: 'only', floor: 'wood' })
   site.rail({ id: UP, kind: 'slide', points: up, reach: 2.2, speed: 0.8, keen: 0.22, floor: 'wood' })
+  site.rail({ id: OUT, kind: 'slide', points: steps(OUT_FROM, END - 0.2, 2).map((d) => topAt(BELL, d)), reach: 1.7, speed: 0.6, keen: 0.4, floor: 'wood' })
   site.actor(climber)
-  site.way({ id: 'limb', points: steps(ON + 3, END + 1, 2).map((d) => topAt(BELL, d)), pull: 2.6 })
-  site.rail({ id: RIDE, kind: 'slide', points: wayDown(site.land), reach: 1.8, speed: 1, push: 10, floor: 'wood' })
+  site.way({ id: 'limb', points: steps(ON + 3, END + 1, 2).map((d) => topAt(BELL, d)), pull: 3.4 })
+  site.rail({ id: RIDE, kind: 'slide', points: wayDown(site.land), reach: 1.8, speed: 1, push: 8, wide: 0.3, floor: 'wood' })
   site.actor(twig)
   const tip = bitAt(OVER, longOf(OVER)).at
   bell(site, { id: 'tree', at: tip, note: 7, on: (s) => ({ at: add(tip, giveOf(s), 0.58 ** 2), yaw: 0 }) })
   const mid = axis(11)
-  site.lens({ id: 'tree.climb', at: mid, half: [9, 12.5, 9], blend: 1.1, eye: climbs })
+  site.lens({ id: 'tree.climb', at: mid, half: [9, 12.5, 9], blend: 1.1, eye: rounds })
   site.lens({ id: 'tree.limb', at: [-168, 76, -13], half: [22, 15, 22], blend: 1, eye: walks })
   site.lens({ id: 'tree.ride', at: [-178, 62, -24], half: [30, 24, 30], blend: 0.8, eye: runs })
   const foot = up[0]!, next = up[3]!

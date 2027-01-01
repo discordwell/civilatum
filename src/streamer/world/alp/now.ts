@@ -16,6 +16,8 @@ export const told = (s: State): Partial<Told> => (s.game ?? {}) as Partial<Told>
 
 /** Has it ever rung? Then it has its ribbon. */
 export const rang = (s: State, id: string): boolean => !!told(s).bells?.includes(id)
+/** All of them have, and it is evening: the crate no longer stands across the wire. */
+export const wireFree = (s: State): boolean => !!told(s).eve
 /** The lamp in the chapel on the needle, 0 to 1: it goes on while one looks at it. */
 export function lamp(s: State): number {
   const e = told(s).eve

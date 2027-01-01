@@ -59,8 +59,6 @@ export const keys = (r: Rules, s: State, w: World, i: Input): Input => halts(s, 
 const LISTENS = 60 * 5, AGAIN = 60 * 6.5
 /** And until one sees how many of them have rung. */
 const COUNTS = 100
-/** The mountains give each back twice, from where they stand: ticks later, and which way that is. */
-const ECHOES = [[58, -0.55, -0.83], [128, 0.92, 0.38]] as const
 
 const AGAIN_LOST = 900
 /** Whoever is set back a second time within a quarter of a minute comes down on the path next to where he was. The engine knows no better place then than where everything begins (ride/safe.ts), and that is the cellar, in the dark, at the other end (whole.check, 2027-01-01). */
@@ -82,9 +80,7 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   if (r.first) wake.step(r, s, w, i)
   for (const m of [...s.moments]) {
     if (m.kind !== 'bell' || !m.what) continue
-    const age = s.tick - m.tick
-    for (const [late, x, z] of ECHOES) if (age === late) say(s, 'bell-echo', 1, [m.at[0] + x * 60, m.at[1] + 12, m.at[2] + z * 60], m.power, m.what)
-    if (age === 0) rung(r, s, w, m.what)
+    if (m.tick === s.tick) rung(r, s, w, m.what)
   }
   struck.step(r, s, w, i)
   evening.step(r, s, w)
@@ -94,7 +90,8 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   stands(r, s, w)
   if (r.eve?.is === 'night') nights(r, s)
   else if (r.eve) goesTo(r, ...evening.hour(r.eve, s))
-  else goesTo(r, hourOf(r.bells.length / those(w)))
+  // While the title stands so does the sun, and then it rises more slowly than it goes on afterwards.
+  else if (!r.first && !r.title) goesTo(r, hourOf(r.bells.length / those(w)), r.hour < DAY.day ? 0.62 : 1)
   s.night = lightAt(r.hour).night
   if (r.title && s.tick - r.title > wake.TITLE) r.title = 0
 }

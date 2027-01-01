@@ -21,20 +21,26 @@ const ID = 'greg'
 const frameOf = ({ at, yaw }: Lies): Frame => turned(at, yaw)
 const inside = ({ at, yaw }: Lies, x: number, z: number): [along: number, aside: number] => { const dx = x - at[0], dz = z - at[2]; return [dx * Math.cos(yaw) - dz * Math.sin(yaw), dx * Math.sin(yaw) + dz * Math.cos(yaw)] }
 
-/** How high the bank is along him: a gentle way up, and from there on it carries his tail as far as his rump. */
-const CREST: readonly (readonly [along: number, high: number])[] = [[-64, 0], [-60, 0.4], [-33, 7.75], [-30, 8.75], [-26, 10.15], [-21.6, 11.9], [-17.4, 13.3]]
+/** Along him: how high the bank is, and where its crest runs beside his middle. A gentle way up, and from there on it carries his tail as far as his rump. */
+const CREST: readonly (readonly [along: number, high: number, aside: number])[] = [[-64, 0, 0.8], [-60, 0.4, 0.8], [-33, 7.75, 0.6], [-30, 8.75, 1.1], [-26, 10.15, 1.3], [-21.6, 11.9, 0.7], [-17.4, 13.3, 0.2], [0, 13.3, 0]]
+function crest(a: number): readonly [high: number, aside: number] {
+  let i = 1
+  while (i < CREST.length - 1 && CREST[i]![0] < a) i++
+  const [[p, h, c], [q, k, d]] = [CREST[i - 1]!, CREST[i]!], u = clamp((a - p) / (q - p))
+  return [h + (k - h) * u, c + (d - c) * u]
+}
+/** From 1 down to 0 as straight as can be: a slope that is nowhere much steeper than it has to be. */
+const falls = (from: number, to: number, v: number): number => { const u = clamp((v - from) / (to - from)); return 1 - (u < 0.12 ? (u * u) / 0.2112 : u > 0.88 ? 1 - ((1 - u) * (1 - u)) / 0.2112 : (u - 0.06) / 0.88) }
 /** The bank he leans on with his back end: thirteen metres of turf, broad enough for whoever does not look. Then comes his tail. */
 export const gregsBank = (g: Lies) => {
   const high = (x: number, z: number): number => {
-    const [a, c] = inside(g, x, z), aside = Math.abs(c - 0.8), wide = rise(3, 11, aside)
-    if (a < -64 || a > 0 || aside > 32) return 0
-    let i = 1
-    while (i < CREST.length - 1 && CREST[i]![0] < a) i++
-    const [[p, q], [u, v]] = [CREST[i - 1]!, CREST[i]!]
-    // Beside him it ends sooner, for there lie his legs, and nowhere so steep that no grass holds.
-    return (q + (v - q) * clamp((a - p) / (u - p))) * (1 - rise(4, 28, aside)) * (1 - rise(-16.4 - 17 * wide, -5.4 - 6 * wide, a))
+    const [a, c] = inside(g, x, z)
+    if (a < -64 || a > 0 || Math.abs(c) > 36) return 0
+    const [top, middle] = crest(a), aside = c - middle
+    // Beside him it ends sooner, for there lie his legs.
+    return top * falls(3.4, 26 - 9 * rise(-34, -17, a), Math.abs(aside)) * falls(-16 - 5.5 * rise(2, 10, Math.abs(aside)), -5 - 6.5 * rise(2, 10, Math.abs(aside)), a)
   }
-  const [mx, mz] = [g.at[0] - Math.cos(g.yaw) * 36, g.at[2] + Math.sin(g.yaw) * 36], way = (a: number, c = 0.8): readonly [number, number] => { const [cy, sy] = [Math.cos(g.yaw), Math.sin(g.yaw)]; return [g.at[0] + cy * a + sy * c, g.at[2] - sy * a + cy * c] }
+  const [mx, mz] = [g.at[0] - Math.cos(g.yaw) * 36, g.at[2] + Math.sin(g.yaw) * 36], way = (a: number, c = crest(a)[1]): readonly [number, number] => { const [cy, sy] = [Math.cos(g.yaw), Math.sin(g.yaw)]; return [g.at[0] + cy * a + sy * c, g.at[2] - sy * a + cy * c] }
   return {
     land: (x: number, z: number, y: number): number => { const h = high(x, z); return h ? Math.max(y, y + (g.at[1] + h - y) * clamp(h / 2)) : y },
     /** It is turf to its foot, however steep. */
@@ -57,6 +63,8 @@ interface Me {
   turn: number; nod: number; earR: number; earL: number
   /** The tick when the last fly sat down, and where: his right flank, his left, his back. */
   fly: number; where: 0 | 1 | 2
+  /** The tick when somebody last squeaked near him. */
+  hears: number
   /** The tick when his bell last rang, and to which side he looks. */
   rang: number; to: 1 | -1
   /** Somebody rolls on him: where along his back, and how long that is ago. */
@@ -66,8 +74,8 @@ interface Me {
 /** In and out: longer out than in. */
 const breathes = (t: number): number => Math.sin(t * 0.0185 + 0.4 * Math.sin(t * 0.0185))
 const LIFT = 0.17
-/** So far he can turn his head: along his own shoulder, until the eye on that side has whoever sits on his neck. */
-const AROUND = 2.72
+/** So far he can turn his head: round along his own shoulder, as an ox does who licks his back, until he has whoever sits on his neck before both his eyes. */
+const AROUND = 2.96
 /** How far he has turned round to whoever rang, 0 to 1. */
 function looks(me: Me, t: number): number {
   if (!me.rang) return 0
@@ -77,7 +85,7 @@ function looks(me: Me, t: number): number {
 const shiver = (since: number): number => (since < 0 || since > 26 ? 0 : 0.17 * Math.sin(since * 1.9) * (1 - since / 26))
 
 function poseOf(me: Me, t: number): GregPose {
-  const u = me.stops > t ? 0 : (me.chews % T.chew) / T.chew, round = looks(me, t), fly = t - me.fly, strike = clamp((fly - 14) / 7) * clamp((44 - fly) / 20)
+  const u = me.stops > t ? 0 : (me.chews % T.chew) / T.chew, round = looks(me, t), pricks = rise(0, 7, t - me.hears) * (1 - rise(80, 130, t - me.hears)), fly = t - me.fly, strike = clamp((fly - 14) / 7) * clamp((44 - fly) / 20)
   // Down, over to the side, and closed again on its way back.
   const open = Math.max(0, Math.sin(u * Math.PI * 2)), slide = Math.sin(u * Math.PI * 2 - 0.9) * (me.stops > t ? 0 : 1) * me.side
   const swallows = me.stops > t ? Math.sin(clamp((me.stops - t - 20) / 60) * Math.PI) : 0
@@ -85,8 +93,8 @@ function poseOf(me: Me, t: number): GregPose {
     now: t / 60, breath: breathes(t), chew: 0.15 * swallows + open, slide,
     turn: me.turn * (1 - round) + round * AROUND * me.to, nod: me.nod * (1 - round) - 0.12 * swallows + 0.46 * round, tilt: 0.06 * round * me.to,
     // To look at him he opens his eyes a little more; and once, in the middle of it, he shuts them slowly.
-    lids: 0.5 - 0.3 * round + 0.75 * round * Math.max(0, 1 - Math.abs(t - me.rang - 45 - T.round - 170) / 26),
-    left: -0.35 * round * me.to, up: 0.3 * round, earR: me.earR + 0.35 * shiver(fly - 4), earL: me.earL - 0.35 * shiver(fly - 9), hang: 0.25 * (1 - round),
+    lids: 0.5 - 0.3 * round - 0.26 * pricks * (1 - round) + 0.75 * round * Math.max(0, 1 - Math.abs(t - me.rang - 45 - T.round - 170) / 26),
+    left: -0.35 * round * me.to, up: 0.3 * round, earR: me.earR * (1 - pricks) + 1.15 * pricks + 0.35 * shiver(fly - 4), earL: me.earL * (1 - pricks) + 1.15 * pricks - 0.35 * shiver(fly - 9), hang: 0.25 * (1 - round) * (1 - pricks) - 0.3 * pricks,
     shiverR: me.where === 0 ? shiver(fly) : 0, shiverL: me.where === 1 ? shiver(fly) : 0, shiverB: me.where === 2 ? shiver(fly) : t - me.on < 8 ? 0.06 * Math.sin(t * 1.7) : 0,
     tail: strike * 1.5, swing: strike * (me.where === 1 ? 1 : -1) * 1.3 * Math.sin(clamp((fly - 14) / 30) * Math.PI), ring: 0.05 * Math.sin(t * 0.09) + 0.22 * open * Math.sin(t * 0.21),
   }
@@ -109,7 +117,7 @@ export function greg(g: Lies): Actor<Me> {
   const f = frameOf(g)
   return {
     id: ID, at: add(g.at, [0, 12, 0]), wakes: 320, seen: 900,
-    begin: () => ({ chews: 0, side: 1, stops: 0, left: 24, turn: 0, nod: 0, earR: 0, earL: 0, fly: -999, where: 0, rang: 0, to: 1, on: -999, at: 0, t: 0 }),
+    begin: () => ({ chews: 0, side: 1, stops: 0, left: 24, turn: 0, nod: 0, earR: 0, earL: 0, fly: -999, where: 0, hears: -999, rang: 0, to: 1, on: -999, at: 0, t: 0 }),
     step(me, s) {
       me.t = s.tick
       const [a, c] = inside(g, s.ride.at[0], s.ride.at[2]), up = s.ride.at[1] - g.at[1], him = Math.hypot(a, c), round = looks(me, s.tick)
@@ -120,6 +128,8 @@ export function greg(g: Lies): Actor<Me> {
           if (him < 60) say(s, 'swallows', 1, atIn(f, [16, 15, 0]))
         } else if (me.chews % T.chew === 20 && him < 34) say(s, 'chews', 1, atIn(f, [19, 16, 0]), 0.6)
       }
+      // In, and out, as his side goes up and down.
+      if (him < 70 && breathes(s.tick) >= breathes(s.tick - 1) && breathes(s.tick - 1) < breathes(s.tick - 2)) say(s, 'breathes', 1, atIn(f, [24, 12, 0]), 0.8)
       // A fly sits down.
       if (s.tick - me.fly > 330 && dice(s.tick * 0.37 + s.seed) < 0.004) {
         Object.assign(me, { fly: s.tick, where: up > 8 && Math.abs(c) < 6 ? 2 : c > 0 ? 0 : 1 })
@@ -146,7 +156,8 @@ export function greg(g: Lies): Actor<Me> {
       const rung = lastSaid(s, 'bell', ID)
       if (rung && rung.tick > me.rang && looks(me, s.tick) === 0) Object.assign(me, { rang: rung.tick, to: c < -5 ? 1 : -1 })
     },
-    heard(me, s) { me.stops = Math.max(me.stops, s.tick + 70) }, hears: 40,
+    // He stops chewing, both ears come up, and his eyes open half as far again: for an ox that is a lot.
+    heard(me, s) { me.stops = Math.max(me.stops, s.tick + 130); me.hears = s.tick }, hears: 44,
     draw(me, sink, s) {
       drawGreg(sink, f, poseOf(me, s.tick))
       steam(noseOf(g, me, s.tick), s.tick)
@@ -220,7 +231,7 @@ export function layGreg(site: Site, g: Lies): void {
   const ground = (a: number, c: number): V3 => { const p = on([a, 0, c]); return [p[0], site.land(p[0], p[2]), p[2]] }
   site.way({
     id: 'greg.back', pull: 3.2,
-    points: [ground(-58, 0.8), ground(-46, 0.8), ground(-36, 1), ...RIBBON.filter((_, i) => i % 5 === 0).map(([p]) => on(p)), ...[-7, -3, 0.5, 3].map((x) => on([x, topAt(x), 0]))],
+    points: [...[-58, -46, -36].map((a) => ground(a, crest(a)[1])), ...RIBBON.filter((_, i) => i % 5 === 0).map(([p]) => on(p)), ...[-7, -3, 0.5, 3].map((x) => on([x, topAt(x), 0]))],
   })
   bell(site, { id: ID, at: hookOf(g, { cast: {}, tick: 0 } as unknown as State).at, note: 9, size: 4.2, on: (s) => hookOf(g, s), by: () => on(STRAP_AT) })
   // When it has rung: over him, at the face that comes round.
@@ -233,5 +244,19 @@ export function layGreg(site: Site, g: Lies): void {
       return { at: on([a - 9.4, y + 3.9, c + 4.2 * me.to]), aim: on([a + 2.4, y + 1.9, c - 2.7 * me.to]), up: [0, 1, 0], wide: 0.92, both: true }
     },
   })
-  site.spot('greg', ...((): [number, number, number] => { const p = ground(-62, 0.8); return [p[0], p[2], g.yaw] })())
+  // Whoever comes to him from the front sees a bell and a chest, if nobody lifts his eyes: then the lens goes down behind him and looks up.
+  site.lens({
+    id: 'greg.face', at: on([29, 5, 0]), half: [20, 9, 20], blend: 1.3,
+    eye(s) {
+      const me = s.cast[ID] as Me | undefined, [a, c] = inside(g, s.ride.at[0], s.ride.at[2]), y = s.ride.at[1]
+      // No farther off than he has eaten the grass short: beyond that it stands as high as a house, and the lens had been in the middle of it.
+      if (!me || s.fall || a < 15 || a > 32 || Math.abs(c) > 13 || y - g.at[1] > 7) return null
+      const head = on([17, 0, 0]), dx = s.ride.at[0] - head[0], dz = s.ride.at[2] - head[2], far = Math.hypot(dx, dz) || 1, [ox, oz] = [dx / far, dz / far]
+      // Only for whoever goes to him or stands there; he who rolls past looks where he goes.
+      if (Math.abs(s.ride.v) > 1 && -(Math.cos(s.ride.yaw) * ox - Math.sin(s.ride.yaw) * oz) < 0.55) return null
+      const back = Math.min(7.4, Math.max(5, 40 - a)), from: V3 = [s.ride.at[0] + ox * back + oz * 1.6, y + 1.5, s.ride.at[2] + oz * back - ox * 1.6], top = Math.atan2(g.at[1] + 28.5 - from[1], far + back), foot = Math.atan2(-1.7, back), mid = (top + foot) / 2
+      return { at: from, aim: [from[0] - ox * 10, from[1] + Math.tan(mid) * 10, from[2] - oz * 10], up: [0, 1, 0], wide: Math.min(1.2, top - foot + 0.1), both: true }
+    },
+  })
+  site.spot('greg', ...((): [number, number, number] => { const p = ground(-62, crest(-62)[1]); return [p[0], p[2], g.yaw] })())
 }

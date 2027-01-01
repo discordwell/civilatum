@@ -1,16 +1,18 @@
-import { atIn, box, cross, hex, mix3, tube, type Frame, type Sink } from '../../../../deadwatch/ending/mesh'
+import { atIn, cross, hex, mix3, Sink, stamp, tube, type Frame } from '../../../../deadwatch/ending/mesh'
 import { mouths } from '../../../isle/mouth'
 import { say } from '../../../ride'
-import { poise } from '../../../ride/body'
+import { delight, poise } from '../../../ride/body'
 import { throwHim } from '../../../ride/fling'
-import type { Actor, Eye, RGB, Site, State } from '../../../types'
+import { hills } from '../../../land/noise'
+import type { Actor, Eye, Prop, RGB, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
+import { lid, skin } from '../yard/form'
 import { ACROSS, add, along, BOARD, clamp, dot, FLIES, GREAT, mul, PIVOT, ROPE, sub, swingAt, unit, type V3 } from './plan'
 import { shake } from './shaken'
 import { rings } from './wood'
 
-// The swing on the great limb. He rolls onto the board and it goes: out over the bank, over the valley, into the sun; and back up into the leaves. W drives it on as it goes out, S as it comes back, and leaning with it does a little; whoever holds nothing but W has it
-// at its highest the second or third time. Space, and he flies from wherever he is just then; and at the very top it throws him.
+// The swing on the great limb. He rolls onto the board and it goes: out over the bank, over the valley, into the sun; and back up into the leaves. W drives it on as it goes out, leaning with it does a little, and S brings it to rest and him back to where he got on; whoever holds nothing but
+// W has it at its highest the second time. Space, and he flies from wherever he is just then; and at the very top it throws him.
 
 export const SWING = 'tree.swing'
 /** How it goes: a clock's weight. Seconds there and back, a little slower than a rope of forty metres would be for a mouse and a little quicker than it would be here. */
@@ -23,8 +25,8 @@ const T = {
   push: 9.5, drives: 6.3, leans: 1.9,
   /** It goes no higher than that, and there it throws him; and from this angle on he flies best. */
   top: 68 * RAD, throws: 47 * RAD,
-  /** How it comes to rest: with him, and without. */
-  drag: 0.02, rests: 0.34,
+  /** How it comes to rest: with him, without, and when he holds S. */
+  drag: 0.02, rests: 0.62, stops: 1.15,
   /** Ticks after which it will have him again. */
   again: 150,
 }
@@ -39,6 +41,8 @@ export interface SwingMe {
   high: number
   ends: number
   left: number
+  /** Space was pressed before he stood on it. */
+  jumps: boolean
   /** The board turns a little on its ropes. */
   tilt: number
   tiltV: number
@@ -53,11 +57,13 @@ export function boardAt(a: number, tilt = 0): Frame {
 
 function gets(me: SwingMe, s: State): void {
   const r = s.ride
-  if (r.kind !== 'wheel' || s.fall || s.held || s.rail || s.tick - me.left < T.again || Math.abs(me.a) > 0.09) return
+  if (r.kind !== 'wheel' || s.fall || s.held || s.rail || s.tick - me.left < T.again || Math.abs(me.a) > 0.16) return
   const d = sub(r.at, swingAt(me.a)), flat = Math.hypot(d[0], d[2]), v: V3 = [Math.cos(r.yaw) * r.v, 0, -Math.sin(r.yaw) * r.v]
-  if (flat > T.near || Math.abs(d[1]) > 2.4 || Math.abs(dot(d, ACROSS)) > BOARD[2] - 0.6 || dot(v, FLIES) < 1.2) return
+  // From wherever he comes; whoever runs into it from the front pushes it back first.
+  const goes = dot(v, FLIES)
+  if (flat > T.near || d[1] > 2.4 || d[1] < -3.6 || Math.abs(r.v) < 1.2) return
   s.held = SWING
-  Object.assign(me, { since: s.tick, from: r.at, high: 0, ends: 0, v: me.v + (Math.max(0, dot(v, FLIES)) * 0.35 + T.push * 0.65) / ROPE })
+  Object.assign(me, { since: s.tick, from: r.at, high: 0, ends: 0, jumps: false, v: me.v + (goes * 0.35 + (goes < -2 ? -1 : 1) * T.push * 0.65) / ROPE })
   say(s, 'swing-on', 3, r.at, 0.7, SWING)
 }
 
@@ -69,21 +75,23 @@ function leaves(me: SwingMe, s: State, up: number): void {
   s.held = null
   throwHim(s, add(mul(f.x, v), [0, up, 0]), true)
   if (s.ride.kind === 'wheel') Object.assign(s.ride, { yaw: Math.atan2(-FLIES[2], FLIES[0]), up: [0, 1, 0], lean: 0, leanV: 0 })
+  // Let go at speed there is nothing better, and one shall see it.
+  if (s.ride.kind === 'wheel' && Math.abs(v) > 10) delight(s.ride, 1)
   say(s, 'swing-off', 4, s.ride.at, clamp(Math.abs(v) / 24), SWING)
 }
 
 const swing: Actor<SwingMe> = {
   id: SWING, at: swingAt(0), wakes: 170, seen: 420,
-  begin: () => ({ a: 0.012, v: 0, since: 0, from: [0, 0, 0], high: 0, ends: 0, left: -1000, tilt: 0, tiltV: 0 }),
+  begin: () => ({ a: 0.012, v: 0, since: 0, from: [0, 0, 0], high: 0, ends: 0, left: -1000, jumps: false, tilt: 0, tiltV: 0 }),
   step(me, s) {
     const DT = 1 / 60, on = me.since > 0 && s.held === SWING, r = s.ride, was = me.v
     if (me.since && !on) { me.since = 0; me.left = s.tick }
     let push = -(PULL / ROPE) * Math.sin(me.a)
     if (on) {
       const { drive, lean, jump } = s.input, goes = Math.sign(me.v) || 1, energy = 1 - Math.cos(me.a) + (me.v * me.v * ROPE) / (2 * PULL), room = clamp((1 - Math.cos(T.top) - energy) / 0.12)
-      // With the board one helps it; W does nothing to it as it comes back, and S stops it as it goes out.
-      push += ((drive * goes > 0 ? drive * T.drives * room : Math.min(drive, 0) * T.drives * 0.6) + goes * Math.abs(lean) * T.leans * room) / ROPE
-      me.v += (push - T.drag * me.v) * DT
+      // W helps it as it goes out, and does nothing to it as it comes back. S stops it, both ways.
+      push += ((drive > 0 && goes > 0 ? drive * T.drives * room : 0) + goes * Math.abs(lean) * T.leans * room) / ROPE
+      me.v += (push - (drive < 0 ? T.stops : T.drag) * me.v) * DT
       me.a += me.v * DT
       me.tiltV += (-9 * me.tilt - 1.4 * me.tiltV + lean * 0.5) * DT
       ride(me, s)
@@ -95,10 +103,11 @@ const swing: Actor<SwingMe> = {
       }
       me.high = Math.max(me.high, me.a)
       const top = me.a > T.throws && me.v > 0 && drive > 0 && room < 0.6
-      if (t > T.gets && (jump && t > T.gets + 14)) leaves(me, s, 5.5)
+      me.jumps ||= jump
+      if (t > T.gets && me.jumps) leaves(me, s, 5.5)
       else if (top) leaves(me, s, 1.5)
       // Whoever holds it back gets off where he got on.
-      else if (drive < 0 && Math.abs(me.a) < 0.1 && Math.abs(me.v) < 0.09 && t > 90) {
+      else if (drive < 0 && Math.abs(me.a) < 0.12 && Math.abs(me.v) < 0.12 && t > 40) {
         leaves(me, s, 4)
         throwHim(s, add(mul(FLIES, -5), [0, 4.6, 0]), true)
       }
@@ -112,7 +121,9 @@ const swing: Actor<SwingMe> = {
     }
     me.tilt += me.tiltV * DT
   },
-  draw(me, sink) { hangs(sink, me) },
+  // The board lies there as the other wood does, with its grain; the ropes throw the long shadow that one sees from the path.
+  copies(me) { const f = boardAt(me.a, me.tilt); return [{ prop: plank, at: Float32Array.of(...f.o, ...f.x, ...f.y, ...f.z), n: 1 }, { prop: strands, at: ropesOf(f), n: PIECES * 2 }] },
+  draw(me, sink) { stamp(sink, cordsOf(), boardAt(me.a, me.tilt)) },
 }
 
 /** He stands on it, and his weight does what a weight does there: at the lowest point he is pressed into his cheese, at the top he has none. */
@@ -142,41 +153,54 @@ function ride(me: SwingMe, s: State): void {
 
 // ---- how it looks
 
-const WOOD: RGB = hex(0xa88d70), PALE: RGB = hex(0xcbb28e), HEMP: RGB = hex(0xa88f63)
-function hangs(s: Sink, me: SwingMe): void {
-  const f = boardAt(me.a, me.tilt), [bx, by, bz] = BOARD, n = 14
-  // One plank, hewn and not sawn, hollow where they have all sat.
-  const row = (i: number): { z: number; dip: number; half: number } => { const u = (i / n) * 2 - 1; return { z: u * bz, dip: 0.17 * Math.exp(-((u / 0.42) ** 2)), half: bx * (1 - 0.05 * u * u + 0.02 * Math.sin(i * 2.3)) } }
-  const p = (x: number, y: number, z: number): V3 => atIn(f, [x, y, z])
-  for (let i = 0; i < n; i++) {
-    const [a, b] = [row(i), row(i + 1)], off = (((i + 0.5) / n) * 2 - 1) / 0.5, pale = Math.exp(-off * off), tone = mix3(WOOD, PALE, pale) as RGB
-    s.quad(p(-a.half + 0.1, -a.dip * 0.5, a.z), p(-b.half + 0.1, -b.dip * 0.5, b.z), p(0, -b.dip, b.z), p(0, -a.dip, a.z), f.y, tone, ALP.board)
-    s.quad(p(0, -a.dip, a.z), p(0, -b.dip, b.z), p(b.half - 0.1, -b.dip * 0.5, b.z), p(a.half - 0.1, -a.dip * 0.5, a.z), f.y, tone, ALP.board)
-    s.quad(p(-a.half, -2 * by, a.z), p(-b.half, -2 * by, b.z), p(b.half, -2 * by, b.z), p(a.half, -2 * by, a.z), mul(f.y, -1), WOOD, ALP.board)
-    for (const k of [-1, 1]) {
-      const o = mul(f.x, k)
-      s.quad(p(k * (a.half - 0.1), -a.dip * 0.5, a.z), p(k * (b.half - 0.1), -b.dip * 0.5, b.z), p(k * b.half, -0.1 - b.dip * 0.4, b.z), p(k * a.half, -0.1 - a.dip * 0.4, a.z), unit(add(o, f.y)), PALE, ALP.board)
-      s.quad(p(k * a.half, -0.1 - a.dip * 0.4, a.z), p(k * b.half, -0.1 - b.dip * 0.4, b.z), p(k * b.half, -2 * by, b.z), p(k * a.half, -2 * by, a.z), o, WOOD, ALP.board)
-    }
+const WOOD: RGB = hex(0xa08566), PALE: RGB = hex(0xc4a87f), HEMP: RGB = hex(0xa88f63)
+/** One plank, hewn and not sawn, a little crooked, and hollow and pale where they have all sat. Its grain runs along it. */
+const plank: Prop = { id: 'swing board', solid: true, seen: 420, draw(s) {
+  const [bx, by, bz] = BOARD, at = (u: number, v: number): V3 => {
+    const a = (u + 0.5 / 20) * 2 * Math.PI, w = v * 2 - 1, round = (k: number): number => Math.sign(k) * Math.abs(k) ** 0.22
+    const x = round(Math.cos(a)) * bx * (1 - 0.05 * w * w + 0.015 * hills(v * 9, round(Math.cos(a)), 4)), up = round(Math.sin(a)), sat = Math.exp(-((w / 0.42) ** 2)) * (1 - 0.35 * (x / bx) ** 2)
+    return [x, -by + up * by * (1 + 0.1 * hills(v * 6, x * 1.4, 7)) - (up > 0 ? 0.17 * sat : 0.02 * hills(v * 5, x, 2)) + 0.05 * w * w, w * bz]
   }
+  skin(s, 40, 36, at, { c: (_u, v, [x]) => { const w = (v * 2 - 1) / 0.5, k = Math.exp(-w * w) * (1 - 0.4 * (x / bx) ** 2); return mix3(WOOD, PALE, k) as RGB }, stuff: ALP.board, flip: false })
+  for (const v of [0, 1]) lid(s, Array.from({ length: 40 }, (_, i) => at(v ? i / 40 : 1 - i / 40, v)), [0, 0, v ? 1 : -1], PALE, ALP.cut)
+  // Where the ropes go through they have worn themselves a hole, and lie in it with a turn round themselves.
+  for (const k of [-1, 1]) rope(s, Array.from({ length: 15 }, (_, i): V3 => { const q = (i / 14) * Math.PI * 2; return [Math.cos(q) * 0.3, 0.12, k * HOLE_ + Math.sin(q) * 0.3] }), 0.13)
+} }
+/** So far from the middle of the board its ropes go through it. */
+const HOLE_ = BOARD[2] - 0.75
+/** One turn of a rope, of three strands with dark between them: thirty of them one behind the other are as long as it is. */
+const TURN_ = 1.3, PIECES = 30
+const strands: Prop = { id: 'swing rope', seen: 150, plain: 17, far: (s) => tube(s, rings([[0, 0, 0], [0, TURN_, 0]], [0.2, 0.2]), { c: HEMP, stuff: ALP.rope, segs: 6, caps: false }), draw: (s) => skin(s, 15, 30, (u, v) => {
+  const a = u * 2 * Math.PI, r = 0.19 + 0.045 * Math.abs(Math.cos(a * 1.5 + v * 3 * Math.PI)) ** 0.7
+  return [Math.cos(a) * r, v * TURN_, Math.sin(a) * r]
+}, { c: (u, v) => { const k = 0.42 + 0.66 * Math.abs(Math.cos(u * 3 * Math.PI + v * 3 * Math.PI)) ** 0.6; return [HEMP[0] * k, HEMP[1] * k, HEMP[2] * k] }, stuff: ALP.rope, flip: false }) }
+/** From the board up, in its frame: where a rope is, `u` of its length from the knot; it hangs through a little. */
+const ropeAt = (k: number, u: number): V3 => [-0.14 * 4 * u * (1 - u), ROPE * u, k * (HOLE_ - 0.35 * u)]
+/** What of them throws the shadow one sees from afar, a core inside of those strands; and the knots under the board. In the frame of the board, made once. */
+let cords: Sink | null = null
+const cordsOf = (): Sink => {
+  if (cords) return cords
+  const s = new Sink()
   for (const k of [-1, 1]) {
-    const e = row(k < 0 ? 0 : n)
-    s.quad(p(-e.half, -2 * by, e.z), p(e.half, -2 * by, e.z), p(e.half - 0.1, 0, e.z), p(-e.half + 0.1, 0, e.z), mul(f.z, k), PALE, ALP.cut)
+    tube(s, rings([0, 0.25, 0.5, 0.75, 1].map((u) => ropeAt(k, u)), [0.17, 0.17, 0.17, 0.17, 0.17]), { c: HEMP, stuff: ALP.rope, segs: 5, caps: false })
+    tube(s, rings([[0, -1.5, k * HOLE_], [0, -1.3, k * HOLE_], [0, -1.05, k * HOLE_], [0, -0.75, k * HOLE_], [0, -0.45, k * HOLE_]], [0.26, 0.2, 0.44, 0.46, 0.24]), { c: HEMP, stuff: ALP.rope, segs: 9, wave: (a, i) => 0.14 * Math.sin(a * 3 + i * 1.7) })
   }
-  // Two ropes. With no weight on them they hang in a bow.
-  const slack = clamp(0.5 - Math.cos(me.a) - (me.v * me.v * ROPE) / PULL, 0, 0.5) * 2.4 + 0.12
-  for (const k of [-1, 1]) {
-    const foot = p(0, 0, k * (bz - 0.75)), top = add(PIVOT, ACROSS, k * (bz - 1.1)), line: V3[] = [], m = 18
-    for (let i = 0; i <= m; i++) { const u = i / m; line.push(add(add(foot, sub(top, foot), u), f.x, -slack * 4 * u * (1 - u) * Math.sign(me.a || 1))) }
-    rope(s, line, 0.27)
-    // Through the board, and a knot under it.
-    tube(s, rings([p(0, -2 * by - 1.15, k * (bz - 0.75)), p(0, -2 * by - 0.75, k * (bz - 0.75)), p(0, -2 * by - 0.35, k * (bz - 0.75)), p(0, 0.1, k * (bz - 0.75))], [0.2, 0.52, 0.55, 0.3]), { c: HEMP, stuff: ALP.rope, segs: 9, wave: (a, i) => 0.1 * Math.sin(a * 3 + i * 1.7) })
-    box(s, { ...f, o: p(0, 0.01, k * (bz - 0.75)) }, [0.4, 0.02, 0.4], hex(0x6d5a44), ALP.board)
-  }
+  return (cords = s)
 }
-/** A rope of three strands that go round one another. */
+const pieces = new Float32Array(PIECES * 2 * 12)
+/** All their turns, where they are now. */
+function ropesOf(f: Frame): Float32Array {
+  let i = 0
+  for (const k of [-1, 1]) for (let n = 0; n < PIECES; n++) {
+    const o = atIn(f, ropeAt(k, n / PIECES)), y = sub(atIn(f, ropeAt(k, (n + 1) / PIECES)), o), l = Math.hypot(...y), up = mul(y, 1 / l), x = unit(cross(up, f.z)), z = cross(x, up)
+    pieces.set([...o, ...x, ...mul(up, l / TURN_), ...z], i++ * 12)
+  }
+  return pieces
+}
+/** A rope of three strands that go round one another: in the light one sees them, and dark between. */
+const STRANDS: readonly RGB[] = [hex(0xbda273), hex(0x94794f), hex(0xa88c5e)]
 export function rope(s: Sink, line: readonly V3[], r: number): void {
-  tube(s, rings(line, line.map(() => r)), { c: HEMP, stuff: ALP.rope, segs: 9, caps: false, wave: (a, i) => 0.13 * Math.sin(a * 3 + i * 2.1) })
+  tube(s, rings(line, line.map(() => r)).map((o, i) => ({ ...o, c: STRANDS[i % 3] })), { c: HEMP, stuff: ALP.rope, segs: 6, caps: false, wave: (a, i) => 0.24 * Math.sin(a * 3 + i * 2.1) })
 }
 
 /** The eye goes with him, and stays level: as he goes up the land falls away under him, and one sees what is behind it. */
@@ -193,7 +217,7 @@ function eye(s: State, shape: number): Eye | null {
 export function hang(site: Site): void {
   site.actor(swing)
   const at = swingAt(0)
-  mouths(site, 'tree.swing.mouth', [{ at: add(at, FLIES, -2.4), yaw: Math.atan2(-FLIES[2], FLIES[0]), seen: at, deep: 30, run: 14, least: 5 }], (s) => { const me = swingOf(s); return !me || (s.tick - me.left > T.again && Math.abs(me.a) < 0.12) })
+  mouths(site, 'tree.swing.mouth', [{ at: add(at, FLIES, -2.4), yaw: Math.atan2(-FLIES[2], FLIES[0]), seen: at, deep: 47, run: 14, least: 5 }], (s) => { const me = swingOf(s); return !me || (s.tick - me.left > T.again && Math.abs(me.a) < 0.2) })
   site.lens({ id: SWING, at: PIVOT, half: [52, 60, 52], blend: 0.9, eye })
   // Where it is tied on: three times round the limb, over a rag that has gone hard, so that it does not cut into the bark.
   site.draw((s) => {

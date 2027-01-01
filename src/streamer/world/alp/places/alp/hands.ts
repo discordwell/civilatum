@@ -1,6 +1,6 @@
 import { clamp, wrap } from '../../../ride/tuning'
+import { bringAll, liftsOf, meOf } from '../../../isle/lift'
 import { create, step } from '../../../ride'
-import { liftsOf, meOf } from '../../../isle/lift'
 import type { Input, State, V3, Wheel, World } from '../../../types'
 
 // Three people who ride the ways of the alp, for way.check.ts and way.test.ts: one who holds W and does nothing else, one for whom it is the first time, and one who has done it often.
@@ -32,6 +32,8 @@ export function ride(w: World, id: string, hand: Hand, back = false, seed = 1, m
   const get = (i: number): V3 => points[way.loop ? ((i % n) + n) % n : clamp(i, 0, n - 1)]!
   const [a, b] = [get(0), get(2)], s = create(w, { seed, ride: 'wheel', at: { at: a, yaw: Math.atan2(a[2] - b[2], b[0] - a[0]) } }) as State & { ride: Wheel }
   s.saves = hand === 'good' ? 99 : 0
+  // He rides for the way: whoever would jump on and have himself brought home is there already. (The game takes the keys while one looks at that, and nobody does here.)
+  bringAll(w, s, liftsOf(w).map((l) => l.id))
   const out: Ridden = { took: 0, there: false, falls: 0, off: 0, slowest: Infinity, at: a, fastest: 0, flights: [], fell: [], lost: 0 }
   const seen: { lean: number; dist: number }[] = []
   let [k, lean, till, slow, long, wasIn, fell, stood] = [0, 0, 0, 0, 0, 0, false, 0]

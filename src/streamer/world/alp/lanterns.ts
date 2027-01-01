@@ -15,7 +15,7 @@ const STAND: readonly (readonly [x: number, z: number, size: number])[] = [
 /** The same without their size: low grass round each. */
 export const BESIDE: readonly (readonly [x: number, z: number])[] = STAND.map(([x, z]) => [x, z])
 /** Where they come together at home, and the way that is open: a place says it with `yard.feast`. */
-export const gathersAt = (w: World): Spot => w.spots['yard.feast'] ?? w.spots['alp.feast'] ?? { at: [6, heightAt(w.land, 6, 88), 88], yaw: -Math.PI / 2 }
+export const gathersAt = (w: World): Spot => w.spots['yard.feast'] ?? w.spots['alp.feast'] ?? { at: [22, heightAt(w.land, 22, 82), 82], yaw: -Math.PI / 2 }
 /** Ticks after the great bell at which the first one goes on, and from one to the next. */
 const FIRST = 300, EACH = 19
 /** How bright number `i` burns now, 0 to 1. */

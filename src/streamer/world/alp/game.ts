@@ -8,7 +8,7 @@ import { welcomes } from './homes'
 // All that the game of the alp (games/alp/) sets down itself, in no place's name: the lanterns of the way home, what stays where somebody lives, and who comes to the yard in the evening. It comes last of all, so that it sees what is there.
 
 /** The lantern round which they all sit in the evening. */
-const HOME = [6, 90] as const
+const HOME = [22, 82] as const
 export function gameOf(site: Site): void {
   lanterns(site)
   homeLantern(site, ...HOME)

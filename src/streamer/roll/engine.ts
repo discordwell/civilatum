@@ -1,4 +1,4 @@
-import { courseOf, floor, gapAt, ground, sectionAt, slope, tilt } from './course'
+import { courseOf, floor, gapAt, ground, sectionAt, slope, soft, tilt } from './course'
 import { begin, falling } from './fall'
 import { drift, faint, heel, lift, mischief, rammed, refuse, shrink, sprawl, squeak, weight } from './faults'
 import { clamp, ease, wrap } from './math'
@@ -46,14 +46,15 @@ function balance(s: State, steer: number) {
   const c = courseOf(s)
   const v = Math.abs(s.speed) / s.feel.speed
   const moving = clamp(v)
-  const wild = clamp((Math.abs(s.lean) - 0.29) * 3) * moving
+  const held = soft(c, s.x), wild = held ? 0 : clamp((Math.abs(s.lean) - 0.29) * 3) * moving
   const steady = clamp((s.tick - s.landed) / 32)
-  const leaning = s.on < 0 || c.things[s.on].kind === 'board' ? tilt(c, s.x) * T.drift * moving * steady : 0
-  const push = (leaning + wind(s) * clamp(v * 2)) * slow(s) + clamp(steer, -1, 1) * s.feel.pull
-  const torque = push + s.lean * (T.runaway * wild - T.centre - 4 * (1 - moving))
+  const leaning = s.on < 0 || c.things[s.on].kind === 'board' ? tilt(c, s.x) * (held ? T.sags : T.drift) * moving * steady : 0
+  const push = (leaning + wind(s) * clamp(v * 2)) * slow(s) + clamp(steer, -1, 1) * s.feel.pull * (held === 'behind' ? T.eases : 1)
+  const torque = push + s.lean * (T.runaway * wild - (held === 'behind' ? T.rights : T.centre) - 4 * (1 - moving))
   s.omega += (torque - T.damping * s.omega) * dt
   const going = s.omega * s.lean > 0 && Math.abs(s.lean) > T.danger
   s.lean += s.omega * dt * (going ? haste(s) : 1)
+  if (held && Math.abs(s.lean) > T.hangs) [s.lean, s.omega] = [Math.sign(s.lean) * T.hangs, 0]
   // The wheel finds back to the middle of what it rolls on, and a rail holds it there.
   const rail = s.on >= 0 && c.things[s.on].kind === 'rail' ? c.things[s.on] : null
   s.z += (T.steer * s.lean - (rail ? (s.z - rail.z) * T.hold : s.z * 0.55)) * (Math.abs(s.speed) / PACE) * dt

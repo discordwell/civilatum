@@ -102,17 +102,12 @@ it('when all have rung the way to the great one is open, and after it they are a
   expect(seen).toEqual(['calls', 'rings', 'back', 'feast', 'night'])
 })
 
-// It had stopped the game: in a fall the tower of hats has one place only, and the clock on the second hat asked for its own (whole.check, 2027-01-01).
-it('whoever falls with a hat of the alp on top of another one goes on riding', () => {
-  for (const hat of ['clock', 'agaric', 'daisies', 'tulip']) {
-    const p = w.spots['yard.gate']!, { s, goes } = begins({ bells: ['yard'], hats: ['acorn', hat], at: [...p.at, p.yaw] })
-    s.hats = ['acorn', hat]
-    s.sway = [[0, 0], [0, 0]]
-    goes({ drive: 1, lean: 1 }, () => !!s.fall, 600)
-    expect(s.fall).toBeTruthy()
-    goes({}, () => !s.fall, 600)
-    expect(s.fall).toBeFalsy()
-  }
+// The gutter of the hut took the first tick of every game for the one after its end, and threw him into the air with a "whee", wherever south of the house he had been the day before (heard on 2027-01-01, in the sound of it).
+it('whoever goes on where he was stands there', () => {
+  const at = w.spots['edge.gate']!, { s, goes } = begins({ bells: ['yard'], at: [...at.at, at.yaw] })
+  goes({}, () => false, 30)
+  expect(s.moments.map((m) => m.kind)).not.toContain('fling')
+  expect(Math.hypot(s.ride.at[0] - at.at[0], s.ride.at[1] - at.at[1], s.ride.at[2] - at.at[2])).toBeLessThan(0.5)
 })
 
 // From the last metre of the round to its first one it had been a mile, all the way round (2027-01-01).

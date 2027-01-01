@@ -4,7 +4,7 @@
 //   VITE_GAME=streamer npx vite build --outDir .shots/dist      (or any address where the streamer page is served)
 //   node src/streamer/launch/strips/shoot.mjs http://localhost:5422/ [feed]
 //
-// Eight pictures stand in a row in one file, 400 by 294 each; of Greg, for the drawn show, five without a background. Afterwards look at all of them.
+// Eight pictures stand in a row in one file, 400 by 294 each; of Greg, for the drawn pictures of the show, three without a background. Afterwards look at all of them.
 import { writeFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 
@@ -15,7 +15,7 @@ const QUALITY = 0.55
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio', '--enable-gpu', '--ignore-gpu-blocklist', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] })
 for (const feed of FEEDS) {
   const cut = feed === 'greg'
-  const [N, W, H] = cut ? [5, 380, 290] : [8, 400, 294]
+  const [N, W, H] = cut ? [3, 380, 290] : [8, 400, 294]
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2 })
   page.on('pageerror', (e) => console.log(`page error in ${feed}: ${e}`))
   await page.goto(`${base}?game=streamer&only=launch&scene=strip&feed=${feed}`)

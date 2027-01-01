@@ -1,18 +1,16 @@
-import { add, clamp, dice, Sink, smooth, stamp, turned, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, clamp, dice, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import type { Lump } from '../../cast/craft/clay'
 import { figure, type Figure } from '../../cast/craft/figure'
 import { at } from '../../cast/paint'
-import type { LiftPose } from '../../isle/pose'
 import { say } from '../../ride/moments'
 import type { Herd, Site, State, World } from '../../types'
 import { along, middle } from '../stream'
 import { ROADS as PATHS } from '../ways'
 import { ANT } from './insects'
 import { skinOf } from './kit'
-import { marmot } from './marmot'
 import { looking, Pen, rolled, sizedBy } from './pen'
 
-// Those who are never alone: the ants, each with something that is too large for him; the trout in the pools; and the marmots among the rocks, of whom one always keeps watch.
+// Those who are never alone: the ants, each with something that is too large for him, and the trout in the pools.
 
 // ---- the ants
 
@@ -142,52 +140,6 @@ function trout(site: Site): void {
   }
 }
 
-// ---- the marmots
-
-/** Their burrows, round where the young one wants to be: beside it, how large he is. */
-const BURROWS: readonly (readonly [x: number, z: number, size: number])[] = [[6, -3, 1.18], [-5, -5, 1.05], [9, 5, 1.12], [-8, 3, 0.92], [1, 8, 1.22]]
-interface ColonyMe { tick: number; at: V3[]; /** How far each of them is out, 0 to 1, and how straight he stands. */ out: number[]; up: number[]; seen: number; alarm: number; calls: number; quiet: number; him: V3 }
-/** When the young one has whistled there, all of them stand. */
-export function colony(site: Site, whistled: (s: State) => number, home: (w: World) => V3): void {
-  const part = new Sink()
-  site.actor<ColonyMe>({
-    id: 'marmots', at: [122, 0, -296], wakes: 150, seen: 170,
-    begin: () => ({ tick: 0, at: [], out: BURROWS.map(() => 1), up: BURROWS.map(() => 0), seen: 0, alarm: -1e6, calls: -1e6, quiet: 0, him: [0, 0, 0] }),
-    step(me, s, w) {
-      if (!me.at.length) { const h = home(w); me.at = BURROWS.map(([x, z]) => { const p: V3 = [h[0] + x, 0, h[2] + z]; return [p[0], w.solid.under(p[0], h[1] + 9, p[2])?.y ?? h[1], p[2]] }) }
-      me.tick = s.tick
-      me.him = s.ride.at
-      const near = Math.min(...me.at.map((p) => Math.hypot(p[0] - me.him[0], p[2] - me.him[2]))), watch = Math.floor(s.tick / 1500) % BURROWS.length
-      me.calls = Math.max(me.calls, whistled(s))
-      const all = s.tick - me.calls < 400
-      me.quiet = Math.abs(s.ride.v) < 1 ? me.quiet + 1 : 0
-      // The one who keeps watch sees him first, and whistles; then they go, one after the other.
-      if (near < 24 && s.tick - me.alarm > 1100 && !all) { me.alarm = s.tick; say(s, 'marmot-whistles', 3, me.at[watch]!, 0.9, 'marmots') }
-      const since = s.tick - me.alarm
-      me.at.forEach((p, i) => {
-        const far = Math.hypot(p[0] - me.him[0], p[2] - me.him[2]), goes = !all && far < 30 && since > 34 + ((i * 3 + 5 - watch) % 5) * 11 && since < 1000
-        // Whoever waits has one behind him again after a while.
-        const back = me.quiet > 200 && i === (watch + 2) % 5, was = me.out[i]!
-        me.out[i] = clamp(was + (goes && !back ? -0.075 : 0.022))
-        if (was > 0.5 && me.out[i]! <= 0.5) say(s, 'plop', 1, p, 0.7, 'marmots')
-        const up = all || i === watch || since < 60 || (back && me.quiet > 230) ? 1 : 0.12
-        me.up[i]! += (up - me.up[i]!) * (up > me.up[i]! ? 0.16 : 0.05)
-      })
-    },
-    draw(me, sink, _s, shot) {
-      const now = me.tick / 60
-      me.at.forEach((p, i) => {
-        const out = me.out[i]!
-        if (out < 0.02) return
-        const size = BURROWS[i]![2], d = [me.him[0] - p[0], me.him[2] - p[2]] as const, far = Math.hypot(d[0], d[1]), yaw = far < 34 ? Math.atan2(-d[1], d[0]) : i * 2.1 + 0.6 * Math.sin(now * 0.05 + i), down = 1 - smooth(out)
-        const pose: LiftPose & { up: number } = { does: 'there', t: 9, now: now + i * 7.7, wave: 0, point: null, wrong: 0, danger: 0, v: 0, lean: 0, high: 0, squash: 0, nth: 0, falls: 0, him: null, me: me.at[i]!, far: Math.hypot(p[0] - shot.at[0], p[2] - shot.at[2]), up: me.up[i]!, own: i === Math.floor(me.tick / 1500) % BURROWS.length ? { at: me.alarm } : undefined }
-        part.clear()
-        marmot(part, pose)
-        stamp(sink, part, turned([p[0], p[1] - 3.1 * size * down, p[2]], yaw), size)
-      })
-    },
-  })
-}
 export function crowds(site: Site): void {
   ROADS.forEach((_, n) => ants(site, n))
   trout(site)

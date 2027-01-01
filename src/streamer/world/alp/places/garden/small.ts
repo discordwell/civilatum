@@ -18,7 +18,7 @@ import { copy, frame } from './play'
 // ---- soft
 
 /** So far above a leaf it has him, and from so far beside it. */
-const HAS = { over: 3.4, beside: 6.5 } as const
+const HAS = { over: 3.4, beside: 7.5 } as const
 interface DewMe { /** Where drops are falling, from how high, and since when. */ falls: { at: V3; tick: number; many: number }[]; last: number; caught: number }
 const dew: Actor<DewMe> = {
   id: 'garden.dew', at: put(0, 0), wakes: 130, seen: 130, sudden: true,
@@ -28,20 +28,22 @@ const dew: Actor<DewMe> = {
     const f = s.fall
     if (f) {
       const { at, v } = f.him
+      // In a salad nobody lies longer than he has to.
+      if (f.caught && me.caught === f.tick && f.still <= s.tick && f.up > s.tick + 8) f.up = s.tick + 8
       if (f.caught || v[1] > -5 || me.caught === f.tick) return
-      let [best, far]: [V3 | null, number] = [null, HAS.beside]
-      for (const p of SOFT) { const d = Math.hypot(p[0] - at[0], p[2] - at[2]); if (d < far && at[1] > p[1] - 1 && at[1] < p[1] + HAS.over) [best, far] = [p, d] }
+      let [best, far]: [(typeof SOFT)[number] | null, number] = [null, HAS.beside]
+      for (const p of SOFT) { const d = Math.hypot(p.at[0] - at[0], p.at[2] - at[2]); if (d < far && at[1] > p.at[1] - 1 && at[1] < p.at[1] + HAS.over) [best, far] = [p, d] }
       if (!best) return
       me.caught = f.tick
-      catchHim(s, best)
-      me.falls.push({ at: [best[0], best[1] + 0.4, best[2]], tick: s.tick + 14, many: 34 })
-      say(s, 'rustle', 2, best, 1)
+      catchHim(s, [best.at[0], best.low, best.at[2]])
+      me.falls.push({ at: [best.at[0], best.at[1] + 0.4, best.at[2]], tick: s.tick + 8, many: 34 })
+      say(s, 'rustle', 2, best.at, 1)
       return
     }
     // He rolls by and shakes it: what the night has left on it comes down on him.
     const r = s.ride, v = Math.abs(r.v)
     if (v < 3.5 || s.tick - me.last < 9 || (s.tick & 1)) return
-    for (const p of SOFT) if (Math.abs(p[0] - r.at[0]) < 3.3 && Math.abs(p[2] - r.at[2]) < 3.3 && p[1] > r.at[1] && !me.falls.some((q) => q.at[0] === p[0] && q.at[2] === p[2])) {
+    for (const { at: p } of SOFT) if (Math.abs(p[0] - r.at[0]) < 3.3 && Math.abs(p[2] - r.at[2]) < 3.3 && p[1] > r.at[1] && !me.falls.some((q) => q.at[0] === p[0] && q.at[2] === p[2])) {
       me.last = s.tick
       me.falls.push({ at: p, tick: s.tick, many: 9 })
       if (me.falls.length > 14) me.falls.shift()
@@ -70,7 +72,8 @@ const sunflowers: Actor<SunMe> = {
   id: 'garden.suns', at: put(45, 0), wakes: 220, seen: 700,
   begin: () => ({ yaw: SUNFLOWERS.map((_, i) => AHEAD + 0.12 * Math.sin(i * 2.7)), v: SUNFLOWERS.map(() => 0), rang: 0 }),
   step(me, s) {
-    me.rang = (s.cast['bell.garden'] as BellMe | undefined)?.rang ?? 0
+    // The first time counts: beside it he rings it again and again, and each time they had begun anew.
+    me.rang ||= (s.cast['bell.garden'] as BellMe | undefined)?.rang ?? 0
     for (let i = 0; i < SUNFLOWERS.length; i++) {
       // They look at the sun. When he has rung they look at him, one after the other, and stay with him as long as he is about.
       const at = faceAt(i, me.yaw[i]!), since = me.rang ? (s.tick - me.rang) * DT - 0.7 - 0.45 * i : -1, near = Math.hypot(at[0] - s.ride.at[0], at[2] - s.ride.at[2]) < 90
@@ -80,7 +83,7 @@ const sunflowers: Actor<SunMe> = {
     }
   },
   draw() {},
-  copies: (me) => [0, 1].map((k) => copy(SUNHEAD[k]!, me.yaw.flatMap((yaw, i) => (i % 2 === k ? [frame(faceAt(i, yaw), yaw, me.rang ? 0.26 : -0.1, 0.08 * me.v[i]!, 0.92 + 0.05 * i)] : [])))),
+  copies: (me) => me.yaw.map((yaw, i) => copy(SUNHEAD[i]!, [frame(faceAt(i, yaw), yaw, (me.rang ? 0.26 : -0.1) + 0.07 * Math.sin(i * 2.3), 0.08 * me.v[i]! + i * 1.1, 0.9 + 0.05 * ((i * 3) % 5))])),
 }
 
 // ---- strawberries that have come loose
@@ -93,7 +96,7 @@ const LOOSE = [0, 1, 2].map(ripe)
 const LOAM: RGB = [0.25, 0.185, 0.135], VELVET: RGB = [0.13, 0.12, 0.125], PINK: RGB = [0.62, 0.36, 0.31]
 /** His hill, a metre high: `size` is how high it stands now. */
 const HILL: Prop = { id: 'garden.hill', seen: 110, draw: (s) => {
-  sheet(s, (u, v) => { const a = u * Math.PI, r = v * 1.75 * (1 + 0.09 * Math.sin(a * 5) + 0.06 * Math.sin(a * 11 + 2)); return [Math.cos(a) * r, 1.02 * (1 - v ** 1.7) + 0.09 * Math.sin(a * 7 + v * 9) * (1 - v) * v * 4 - 0.12 * v, Math.sin(a) * r] }, { kind: 'earth', net: [26, 10], round: true, c: LOAM, as: (_, v) => [0, 1 - v] })
+  sheet(s, (u, v) => { const a = u * Math.PI, r = v * 1.75 * (1 + 0.09 * Math.sin(a * 5) + 0.06 * Math.sin(a * 11 + 2)); return [Math.cos(a) * r, 1.02 * (1 - v ** 1.7) + 0.09 * Math.sin(a * 7 + v * 9) * (1 - v) * v * 4 - 0.12 * v - 1.5 * rise(0.84, 1, v), Math.sin(a) * r] }, { kind: 'earth', net: [26, 12], round: true, c: LOAM, as: (_, v) => [0, 1 - v] })
   for (let i = 0; i < 13; i++) { const a = i * 2.4, q = 0.25 + 1.4 * (i / 13), r = 0.13 + 0.11 * ((i * 7) % 5) / 5, y = 1.02 * (1 - (q / 1.75) ** 1.7) + r * 0.3; sheet(s, (u, v) => { const b = u * Math.PI, t = v * Math.PI, w = r * (1 + 0.22 * Math.sin(b * 3 + i) * Math.sin(t)); return [Math.cos(a) * q + Math.sin(t) * Math.cos(b) * w, y + Math.cos(t) * w * 0.8, Math.sin(a) * q + Math.sin(t) * Math.sin(b) * w] }, { kind: 'earth', net: [7, 5], round: true, c: LOAM, as: (_, v) => [0, 1 - v] }) }
 } }
 /** What one sees of him: a snout that is never still, two hands like shovels, and no eyes to speak of. He looks along +x. */
@@ -109,17 +112,18 @@ const MOLE: Prop = { id: 'garden.mole', seen: 90, draw: (s) => {
 const DIGS: readonly (readonly [s: number, t: number])[] = [[-23, 30.4], [-17.5, 29.2], [-12, 27.6], [-7, 26.6], [-1.5, 27.4]]
 const dugAt = (d: number): readonly [number, number] => { const f = clamp(d, 0, 0.9999) * (DIGS.length - 1), i = Math.floor(f), u = f - i; return [mix(DIGS[i]![0], DIGS[i + 1]![0], u), mix(DIGS[i]![1], DIGS[i + 1]![1], u)] }
 /** `d`: how far along; `up`: how high his hill stands; `out`: how much of him looks out; `was`: where he has been, and how high it lies there still. */
-interface MoleMe { d: number; way: 1 | -1; up: number; out: number; yaw: number; hush: number; since: number; was: { d: number; up: number }[]; tick: number }
+interface MoleMe { d: number; way: 1 | -1; up: number; out: number; yaw: number; hush: number; since: number; was: { d: number; up: number }[]; tick: number; /** So many ticks he still has for whoever has squeaked at him. */ calls: number }
 const mole: Actor<MoleMe> = {
   id: 'garden.mole', at: put(-12, 27.6), wakes: 90, seen: 110, hears: 24,
-  begin: () => ({ d: 0.3, way: 1, up: 0.8, out: 0, yaw: 0, hush: 0, since: 0, was: [], tick: 0 }),
+  begin: () => ({ d: 0.3, way: 1, up: 0.8, out: 0, yaw: 0, hush: 0, since: 0, was: [], tick: 0, calls: 0 }),
   step(me, s) {
     me.tick = s.tick
     const [a, b] = dugAt(me.d), [x, y, z] = put(a, b), r = s.ride, far = Math.hypot(r.at[0] - x, r.at[2] - z)
     if (me.hush > 0) me.hush--
     // He feels somebody roll: he stops, thinks, and comes out to smell who it is. Nearer than three metres that is enough for him.
-    const curious = !me.hush && far < 15 && far > 3.4
-    if (far < 3.4 && !me.hush) { me.hush = 260; say(s, 'rustle', 2, [x, y, z], 0.8) }
+    if (me.calls > 0 && --me.calls === 0) me.hush = 200
+    const curious = me.calls > 0 || (!me.hush && far < 15 && far > 3.4)
+    if (far < 3.4 && !me.hush && !me.calls) { me.hush = 260; say(s, 'rustle', 2, [x, y, z], 0.8) }
     if (curious) {
       me.since++
       me.out += (rise(30, 60, me.since) - me.out) * 0.2
@@ -138,7 +142,9 @@ const mole: Actor<MoleMe> = {
     if (!last || Math.abs(last.d - me.d) > 0.03) { me.was.push({ d: me.d, up: 0.4 }); if (me.was.length > 14) me.was.shift() }
     for (const w of me.was) w.up *= 0.9992
   },
-  heard(me, s) { me.hush = 260; const [a, b] = dugAt(me.d); say(s, 'rustle', 2, put(a, b), 1) },
+  // Whoever squeaks is somebody: up he comes, at once, and looks where that was.
+  heard(me, s) { if (me.calls) return; Object.assign(me, { calls: 130, since: 44, hush: 0 }); const [a, b] = dugAt(me.d); say(s, 'rustle', 2, put(a, b), 1) },
+  where: (me) => { const [a, b] = dugAt(me.d); return put(a, b) },
   draw() {},
   copies(me): Many[] {
     const hill = ({ d, up }: { d: number; up: number }, wide: number): number[] => { const [a, b] = dugAt(d); return frame(put(a, b, -0.1), d * 40, 0, 0, wide, Math.max(0.05, up / wide)) }

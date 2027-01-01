@@ -231,14 +231,14 @@ export interface Sounds {
   band?: 'organ' | 'march' | 'surf' | 'radio' | 'beeps' | 'mouth' | 'thunk' | 'line' | 'alp' | 'none'
   /** `band: 'alp'`: how many of the twelve bells have rung. With each one more joins in. noise/alp/band.ts */
   bells?: number
+  /** `band: 'alp'`: they play by themselves, slowly, all of them, whatever the wheel does: everybody is together. */
+  plays?: boolean
   /** Silence is better: the music leaves within three seconds, and comes back when this is gone. */
   hush?: boolean
   /** Inside something, or under water. */
   dull?: number
   /** The rules stand still, and it is no pause: a title. The band plays on. */
   standing?: boolean
-  /** So much of the band there is at most, 0 one of them alone, 1 everybody. By games/alp: with each bell there is more of it. noise/combo.ts */
-  rich?: number
   /** The last lap, a hurry: the marching band runs out of breath. */
   rush?: number
   /** The radio's station is lost: the storm is near. */
@@ -335,6 +335,8 @@ export interface Prop {
   between?: { upto: number; draw(s: Sink): void }
   /** What grows on its `leaves` (draw/crown.ts) are needles. */
   needles?: boolean
+  /** It hangs high up in a tree: for the light from above it is not there, or each had laid a black spot on whatever is under it. Read by draw/still.ts. */
+  hangs?: true
 }
 export interface Put {
   /** Above the land (default 0); with `abs`, the height itself. */
@@ -390,6 +392,8 @@ export interface LooseKind {
   shape: 'ball' | 'post' | 'box'
   /** A post that ends in a point: it does not stand on that. ride/loose.ts */
   pointed?: boolean
+  /** As Prop.hangs: an apple. */
+  hangs?: true
   /** Half of each side; a ball reads the first. */
   half: V3
   /** The cheese with him on it weighs 1, a car 4. */
@@ -483,7 +487,7 @@ export interface Stream {
   mists: Float32Array
 }
 /** What the painter of the wood wants of it (alp/places/wood, draw/alp/grove/). */
-export interface Grove { floor: WoodFloor; standing: Standing; web: Threads }
+export interface Grove { floor: WoodFloor; standing: Standing; web: Threads; /** Four numbers for each ant, and the ground under their hill as a plane. */ ants: Float32Array; hill: readonly [number, number, number] }
 /** A sheet of water in the air: the edge it leaves from left to right, how fast it goes there, how far it falls; how torn it is, how far the wind takes it, 0 to 1. */
 export interface Leap { edge: readonly V3[]; v: V3; falls: number; torn: number; sways: number; thick: number }
 /** `pull`: so many metres wide, and whoever does not steer is led along it, as on a road (ride/pull.ts). */
@@ -495,7 +499,8 @@ export interface HatMove { speed?: number; lean?: number; turn?: number; thunk?:
   /** Which way is up, as the hat sees it: for water. Written by hero/hats.ts. */ up?: V3
   /** Its paints so many times as bright: what is more than white is a light of its own (draw/toys.ts). Written by isle/finds.ts. */ blaze?: number
   /** What has become of it, whatever that is: how bald the clock is, how far the cone is open. And how hard he has just come down, how wet he is, and how dark it is, each 0 to 1. By alp/hats/live.ts */
-  own?: number; lands?: number; wet?: number; dark?: number }
+  own?: number; lands?: number; wet?: number; dark?: number
+  /** Another one sits on it: a stalk bends aside. Written by hero/hats.ts. */ under?: boolean }
 export interface Hat {
   id: string
   /** In its own frame: the origin sits on the head, y up, facing +x. `t` in seconds; a number for `move` is his speed. */
@@ -1190,6 +1195,8 @@ export interface State {
   tall?: number
   /** So much of another pose he still has, 0 to 1, for one picture and never saved: places/heap/inside.ts, where the climb hands him over. */
   lead?: { pose: Pose; much: number } | null
+  /** Who rides along has stayed behind, and sits there and waves until he is back. By places/heap/gate.ts, read by isle/pile.ts and isle/lift.ts. */
+  stays?: Frame | null
   /** Another style for everything, now: 1985, while he is behind the bank's door. places/trail/bank.ts */
   style?: Style | null
   /** Rules a bug or a game changes for the wheel, for as long as it likes: ride/wheel.ts reads them. `g` 0.3 is the moon; `sure` he cannot fall. */

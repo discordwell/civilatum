@@ -51,7 +51,8 @@ export function* trunk(land: (x: number, z: number) => number, clear: readonly V
     }
   }
   const room_: Rod[] = []
-  for (let i = 2; i < clear.length; i += 2) for (const [up, r] of [[1.42, 1.22], [3.2, 1.05]] as const) room_.push(rod(add(clear[i - 2]!, [0, up, 0]), add(clear[i]!, [0, up, 0]), r, r))
+  // Room for his wheel and his ears; higher up less of it, or it would cut into the feet of the limbs.
+  for (let i = 2; i < clear.length; i += 2) for (const [up, r] of clear[i]![1] - FOOT[1] < 8.5 ? [[1.42, 1.24], [3.1, 1.25], [4.2, 1.2]] as const : [[1.42, 1.22], [3.2, 1.05]] as const) room_.push(rod(add(clear[i - 2]!, [0, up, 0]), add(clear[i]!, [0, up, 0]), r, r))
   const limbs = near(LIMBS.flatMap(rodsOf), 2.6), under = near(roots, 2.6), over = near(room_, 1.2), [door, room, hole] = [beside(HOLLOW.h, HOLLOW.round, 3.6), axis(2.3), beside(HOLE.h, HOLE.round, 2.7)]
   const egg = (x: number, y: number, z: number, o: V3, round: number, out: number, high: number, wide: number): number => {
     const [c, s] = [Math.cos(round * DEG), Math.sin(round * DEG)], [dx, dy, dz] = [x - o[0], y - o[1], z - o[2]], a = (dx * c + dz * s) / out, b = (dz * c - dx * s) / wide, e = dy / high, k = Math.sqrt(a * a + b * b + e * e)

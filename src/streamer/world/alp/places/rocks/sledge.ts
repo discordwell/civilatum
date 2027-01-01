@@ -1,16 +1,17 @@
-import { add, along, box, cross, dice, mix3, sub, tube, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, along, box, cross, dice, mix3, sub, tube, unit, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { clamp, mix, rise } from '../../../land/noise'
-import { smoke } from '../../../isle/pocket/smoke'
+import { flake, smoke } from '../../../isle/pocket/smoke'
 import { say } from '../../../ride/moments'
 import { lineOf, onLine } from '../../../ride/rails'
-import type { Body, Rail, Site, State } from '../../../types'
+import { wrap } from '../../../ride/tuning'
+import type { Body, Many, Prop, Rail, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
 import { MOUND, RUNS, SLATS, type Ground } from './plan'
 
 // A child's sledge that somebody has left up there in March. Whoever rolls onto it goes: over the lip, round through the powder, over the marmots, and out over the turf as far as it goes.
 
 /** Where on its way (metres) it leaves the ground over the marmots' mound, where it comes down again, and where it digs itself in; from there on he goes on alone. */
-const LEAPS = RUNS.near(MOUND.x, MOUND.z).s + 0.5, LANDS = LEAPS + 33, STOPS = RUNS.long - 13
+export const LEAPS = RUNS.near(MOUND.x, MOUND.z).s + 0.5, LANDS = LEAPS + 33, STOPS = RUNS.long - 13
 /** The bend: from where to where it throws up a wall. */
 const BEND = [50, 104] as const
 /** Bent in: how far it lies over in the bend. */
@@ -30,12 +31,13 @@ function railOver(top: Ground, land: Ground): Rail {
     const lies = LEANS * rise(BEND[0], BEND[0] + 16, s) * (1 - rise(BEND[1] - 14, BEND[1], s)), side: V3 = [p.way[1], 0, -p.way[0]]
     ups.push(unit(add([0, 1, 0], side, lies)))
   }
-  return { id: 'rocks.sledge', kind: 'slide', points, ups, reach: 2, speed: 0.8, wide: 1.5, floor: 'snow' }
+  return { id: 'rocks.sledge', kind: 'slide', points, ups, reach: 2.6, speed: 0.6, wide: 1.5, floor: 'snow' }
 }
 
 const ASH: RGB = [0.56, 0.43, 0.28], WORN: RGB = [0.62, 0.52, 0.38], IRON: RGB = [0.3, 0.28, 0.27], ROPE: RGB = [0.62, 0.55, 0.42]
 /** The sledge in its own frame: the middle of its slats is the origin, x is ahead. */
-function draw(s: Sink, f: Frame, t: number, fast: number): void {
+function body(s: Sink): void {
+  const f = WORLD
   const p = (x: number, y: number, z: number): V3 => add(add(add(f.o, f.x, x), f.y, y), f.z, z)
   for (const k of [-1, 1]) {
     // A runner: one piece of ash, bent up in front over steam, with an iron under it.
@@ -54,15 +56,20 @@ function draw(s: Sink, f: Frame, t: number, fast: number): void {
     box(s, { ...f, o: p(-0.1 + 0.12 * (dice(i + 91) - 0.5), -0.11, z) }, [long, 0.1, 0.35], [WORN[0] * k, WORN[1] * k, WORN[2] * k], ALP.board)
     for (const x of [-3.4, 0, 3]) box(s, { ...f, o: p(x, 0, z) }, [0.08, 0.025, 0.08], IRON, ALP.iron)
   }
-  // The rope: it lies there, and when it goes it flies.
+}
+/** (`solid`: as large as it is it then stays in the picture, though it is between him and the eye: draw/way.ts.) */
+const SLEDGE: Prop = { id: 'sledge', draw: body, solid: true, seen: 700, plain: 400 }
+/** The rope: it lies there, and when it goes it flies. */
+function rope(s: Sink, f: Frame, t: number, fast: number): void {
+  const p = (x: number, y: number, z: number): V3 => add(add(add(f.o, f.x, x), f.y, y), f.z, z)
   const w = clamp(fast / 9), wave = (u: number, k: number): number => w * 0.35 * u * Math.sin(t * 13 - u * 7 + k)
   const loop = Array.from({ length: 17 }, (_, i): V3 => { const u = i / 16, a = u * Math.PI, z = -1.45 * Math.cos(a), back = Math.sin(a); return p(5 + 1.5 * back * (1 - 1.6 * w), 0.7 + back * mix(-1.9, 0.75, w) + wave(back, 0), z + wave(back, 2)) })
   tube(s, along(loop, () => 0.12, f.z), { c: ROPE, stuff: ALP.rope, segs: 6 })
 }
 
 /** `s`: metres along its way; `v`; `off`: the tick at which he left it, 0: he has not. */
-interface Me { s: number; v: number; off: number; dug: number; ride: number }
-export function sledge(site: Site, top: Ground): void {
+interface Me { s: number; v: number; off: number; dug: number; ride: number; /** So far to its right he has steered it, and the tick of all that: for whoever draws it. */ aside: number; tick: number }
+export function sledge(site: Site, top: Ground): Rail {
   const rail = railOver(top, site.land), l = lineOf(rail)
   const frame = (me: Me, tick: number, aside = 0): Frame => {
     const p = onLine(l, Math.min(me.s, STOPS)), front = onLine(l, Math.min(me.s + 3.6, STOPS + 3)), back = onLine(l, Math.max(0, me.s - 3.6))
@@ -72,8 +79,10 @@ export function sledge(site: Site, top: Ground): void {
   site.rail(rail)
   site.actor<Me>({
     id: 'rocks.sledge', at: l.at.slice(0, 3) as unknown as V3, wakes: 420, seen: 700,
-    begin: () => ({ s: 0, v: 0, off: 0, dug: 0, ride: 0 }),
+    begin: () => ({ s: 0, v: 0, off: 0, dug: 0, ride: 0, aside: 0, tick: 0 }),
     step(me, s) {
+      me.tick = s.tick
+      me.aside = s.rail?.id === rail.id ? s.rail.aside ?? 0 : me.aside * 0.9
       if (s.rail?.id === rail.id) {
         if (!me.ride) { me.ride = s.tick; me.off = me.dug = 0 }
         const was = me.s
@@ -90,16 +99,24 @@ export function sledge(site: Site, top: Ground): void {
         return
       }
       if (me.ride) { me.ride = 0; me.off = s.tick }
+      // Whoever comes up behind it with no key to the side comes onto it.
+      const r = s.ride, o = l.at
+      if (!me.s && r.kind === 'wheel' && !r.air && !s.fall && !s.input.lean && r.v > 0.5) {
+        const [dx, dz] = [o[0]! - r.at[0], o[2]! - r.at[2]], far = Math.hypot(dx, dz), want = wrap(Math.atan2(-dz, dx) - r.yaw)
+        if (far < 16 && dx < 0 && Math.abs(want) < 0.9 && Math.abs(r.at[1] - o[1]!) < 3) { r.yaw += clamp(want * 0.09, -0.03, 0.03); if (r.v > 5) r.v -= (r.v - 5) * 0.05 }
+      }
       // It is back up there when nobody has seen who has pulled it.
       if (me.s > 0 && me.off && s.tick - me.off > 480 && [0, STOPS].every((at) => { const q = onLine(l, at).at; return Math.hypot(q[0] - s.ride.at[0], q[2] - s.ride.at[2]) > 48 })) Object.assign(me, { s: 0, v: 0, off: 0, dug: 0 })
     },
     draw(me, sink, s) {
-      const on = s.rail?.id === rail.id, f = frame(me, s.tick, on ? s.rail!.aside ?? 0 : 0)
-      draw(sink, f, s.tick / 60, on && me.s < STOPS ? me.v : 0)
+      const on = s.rail?.id === rail.id
+      rope(sink, frame(me, s.tick, me.aside), s.tick / 60, on && me.s < STOPS ? me.v : 0)
       if (on || s.tick - me.off < 90) powder(me, s, l)
     },
+    copies: (me): Many[] => { const f = frame(me, me.tick, me.aside); return [{ prop: SLEDGE, n: 1, at: Float32Array.from([...f.o, ...f.x, ...f.y, ...f.z]) }] },
     body: (me): Body[] => { const f = frame(me, 1e9); return me.ride ? [] : [{ shape: 'box', f: { ...f, o: add(f.o, f.y, -0.2) }, half: [4.7, 0.2, 2], floor: 'wood' }] },
   })
+  return rail
 }
 
 const POWDER: RGB = [0.95, 0.97, 1], EARTH: RGB = [0.42, 0.33, 0.24]
@@ -113,12 +130,14 @@ function powder(me: Me, s: State, l: ReturnType<typeof lineOf>): void {
     if (air || at > STOPS + 2) continue
     const p = onLine(l, at), z = unit(cross(p.go, p.up)), bend = rise(BEND[0] - 4, BEND[0] + 14, at) * (1 - rise(BEND[1] - 10, BEND[1] + 2, at)), fast = clamp(v / 11), n = born * 1.37
     for (const k of [-1, 1]) {
-      // In the bend it goes out over its right side, as high as a house; else a little to both.
-      const wall = k > 0 ? bend : 0, throws = (1.2 + 3.4 * wall + 0.9 * dice(n + k)) * fast, lifts = (1.6 + 5.4 * wall + 1.5 * dice(n + k + 5)) * fast
-      const q = add(add(add(p.at, z, k * (1.9 + throws * age)), p.up, -SLATS + 0.2 + lifts * age - (snowy ? 3.1 : 4.6) * age * age), p.go, v * 0.35 * age)
-      const size = (0.45 + 0.4 * wall + age * (1.5 + 1.5 * wall)) * fast, thin = (1 - age / 1.7) ** 1.3
-      smoke(q, size, snowy ? POWDER : EARTH, thin * (snowy ? 0.5 + 0.4 * wall : 0.16), n + k)
-      if (wall > 0.3 && i % 2) smoke(add(q, p.up, -0.8 * age * lifts * 0.4), size * 0.8, POWDER, thin * 0.8, n + k + 0.5)
+      // In the bend it goes out over its right side, as high as a house; else a little to both, and always away from whoever looks on from behind.
+      const wall = k > 0 ? bend : 0, throws = (2.6 + 4.6 * wall + 1.4 * dice(n + k)) * fast, lifts = (1.1 + 6.2 * wall + 0.9 * dice(n + k + 5)) * fast
+      const q = add(add(add(p.at, z, k * (2.3 + throws * age)), p.up, -SLATS + 0.15 + lifts * age - (snowy ? 3.3 : 4.6) * age * age), p.go, v * (0.3 + 0.5 * wall) * age)
+      const size = (0.3 + 0.5 * wall + age * (0.8 + 1.9 * wall)) * fast, thin = (1 - age / 1.7) ** 1.5
+      smoke(q, size, snowy ? POWDER : EARTH, thin * (snowy ? 0.24 + 0.66 * wall : 0.12), n + k)
+      if (wall > 0.3) smoke(add(add(q, p.up, -0.3 * age * lifts), z, -0.5 * age), size * 0.7, POWDER, thin * 0.7, n + k + 0.5)
+      // And single grains, which the sun finds.
+      if (snowy && age < 0.9) flake(add(add(q, p.up, 0.5 * lifts * age), z, k * 1.2 * age), [0.05, 0.05, 0.02], 0.03 + 0.03 * dice(n), n + age * 4, [1, 1, 1], 0.9 * (1 - age))
     }
   }
   for (const [at, big, c] of [[LANDS, 1, EARTH], [LEAPS - 1, 0.7, EARTH], [STOPS + 5, 0.9, EARTH]] as const) {

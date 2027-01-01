@@ -1,7 +1,7 @@
-import { atIn, hex, Sink, stamp, turned, WORLD, type Frame } from '../../../../deadwatch/ending/mesh'
+import { atIn, hex, turned, WORLD, type Frame, type Sink } from '../../../../deadwatch/ending/mesh'
 import { hash, hills, mix, rise } from '../../../land/noise'
 import { say } from '../../../ride'
-import type { Actor, RGB, Site } from '../../../types'
+import { STUFF, type Actor, type Prop, type RGB, type Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { lathe, skin } from '../yard/form'
 import { beside, clamp, HOLE, HOLLOW, sub, type V3 } from './plan'
@@ -10,7 +10,7 @@ import { beside, clamp, HOLE, HOLLOW, sub, type V3 } from './plan'
 // squeaks one of them opens, and shuts again. At night both are open.
 
 interface OwlMe { turn: number; /** How far each eye is open. */ one: number; two: number; heard: number; night: number; tick: number }
-const BROWN: RGB = hex(0x54392a), PALE: RGB = hex(0x9c7a5e), WHITE: RGB = hex(0xc4a588)
+const BROWN: RGB = hex(0x74492c), PALE: RGB = hex(0xbd9062), WHITE: RGB = hex(0xdfc093)
 const HOME = beside(HOLE.h - 2.02, HOLE.round, 1.4), LOOKS = -HOLE.round * (Math.PI / 180)
 
 const owl: Actor<OwlMe> = {
@@ -28,42 +28,42 @@ const owl: Actor<OwlMe> = {
     me.one += ((t > 12 && t < 150 ? 1 : awake) - me.one) * 0.12
     me.two += (awake - me.two) * 0.05
   },
-  draw(me, sink) {
-    // She is made once, in pieces, and only set down here.
-    const k = 1 + 0.018 * Math.sin(me.tick * 0.035), f = turned(HOME, LOOKS), head = turned(add3(HOME, [0, 2.32 * k, 0]), LOOKS + me.turn, 0, 0), all = (made ??= { body: part((s) => body(s, WORLD, 1)), head: part((s) => face(s, WORLD)), eyes: [-1, 1].map((q) => LIDS.map((open) => part((s) => eye(s, WORLD, q, open)))) })
-    stamp(sink, all.body, { o: f.o, x: mul3(f.x, k), y: mul3(f.y, k), z: mul3(f.z, k) })
-    stamp(sink, all.head, head)
-    for (const [i, open] of [me.one, me.two].entries()) stamp(sink, all.eyes[i]![Math.round(clamp(open) * (LIDS.length - 1))]!, head)
+  // She lies on the card, in pieces, and is only set down here: her body, her head, and for each eye the one that is as far open as it is now.
+  copies(me) {
+    const k = 1 + 0.018 * Math.sin(me.tick * 0.035), f = turned(HOME, LOOKS), head = put(turned(add3(HOME, [0, 2.32 * k, 0]), LOOKS + me.turn, 0, 0)), open = [me.one, me.two].map((v) => Math.round(clamp(v) * (LIDS.length - 1)))
+    return [{ prop: BODY, at: put({ o: f.o, x: mul3(f.x, k), y: mul3(f.y, k), z: mul3(f.z, k) }), n: 1 }, { prop: HEAD, at: head, n: 1 }, ...EYES.flatMap((lids, i) => lids.map((prop, n) => ({ prop, at: head, n: +(n === open[i]) })))]
   },
+  draw() {},
 }
+const put = (f: Frame): Float32Array => Float32Array.of(...f.o, ...f.x, ...f.y, ...f.z)
 /** How far a lid can be open. */
 const LIDS = [0, 0.25, 0.5, 0.75, 1] as const
-let made: { body: Sink; head: Sink; eyes: Sink[][] } | null = null
-const part = (f: (s: Sink) => void): Sink => { const s = new Sink(); f(s); return s }
+const piece = (id: string, draw: (s: Sink) => void): Prop => ({ id: `owl ${id}`, seen: 120, draw })
+const BODY = piece('body', (s) => body(s, WORLD, 1)), HEAD = piece('head', (s) => face(s, WORLD)), EYES = [-1, 1].map((k) => LIDS.map((open) => piece(`eye ${k} ${open}`, (s) => eye(s, WORLD, k, open))))
 const add3 = (p: V3, q: V3): V3 => [p[0] + q[0], p[1] + q[1], p[2] + q[2]]
 const mixed = (p: RGB, q: RGB, u: number): RGB => [mix(p[0], q[0], u), mix(p[1], q[1], u), mix(p[2], q[2], u)]
-/** Rows of feathers, each over the one below it, brown with pale drops; the breast pale with brown strokes. */
+/** Painted corner by corner: the painter's own feathers (ALP.feather) are for a wing, and made a log of her. Rows of them, each over the one below it, brown with pale drops; the breast pale with brown strokes. */
 function body(s: Sink, f: Frame, k: number): void {
   skin(s, 52, 34, (u, v) => {
     const w = u * Math.PI * 2, h = v * 2.75 * k, r = 1.16 * Math.sin(Math.PI * (0.2 + 0.66 * v) ** 0.85) * k, step = 0.05 * (1 - ((v * 11 + (Math.floor((u === 1 ? 0 : u) * 26) % 2) * 0.5) % 1))
     return atIn(f, [Math.cos(w) * (r + step) * 0.92, h, Math.sin(w) * (r + step)])
-  }, { c: (u, v) => { const front = 0.5 + 0.5 * Math.cos(u * Math.PI * 2), row = v * 11 + (Math.floor(u * 26) % 2) * 0.5, mid = 1 - Math.abs(((u * 26) % 1) - 0.5) * 2, drop = rise(0.35, 0.8, 1 - Math.abs((row % 1) - 0.45) * 2) * rise(0.15, 0.7, mid) * rise(0.2, 0.55, hash(Math.floor(u * 26), Math.floor(row))); return mixed(mixed(BROWN, WHITE, drop * 0.85), mixed(PALE, BROWN, 0.9 * drop * (1 - 0.6 * v * v) + 0.15), rise(0.55, 0.9, front)) }, stuff: ALP.feather, flip: true })
+  }, { c: (u, v) => { const front = 0.5 + 0.5 * Math.cos(u * Math.PI * 2), row = v * 11 + (Math.floor(u * 26) % 2) * 0.5, mid = 1 - Math.abs(((u * 26) % 1) - 0.5) * 2, drop = rise(0.35, 0.8, 1 - Math.abs((row % 1) - 0.45) * 2) * rise(0.15, 0.7, mid) * rise(0.2, 0.55, hash(Math.floor(u * 26), Math.floor(row))); return mixed(mixed(BROWN, WHITE, drop * 0.85), mixed(PALE, BROWN, 0.9 * drop * (1 - 0.6 * v * v) + 0.15), rise(0.55, 0.9, front)) }, stuff: STUFF.matt, flip: true })
 }
 function face(s: Sink, f: Frame): void {
   const p = (x: number, y: number, z: number): V3 => atIn(f, [x, y, z])
   // Broad and flat on top.
-  skin(s, 36, 22, (u, v) => { const w = u * Math.PI * 2, b = v * Math.PI, c = -Math.cos(b), q = Math.sin(b), y = c > 0 ? c * 0.62 : c * 0.8; return p(Math.cos(w) * q * 0.98, 0.5 + y * 1.12, Math.sin(w) * q * 1.26) }, { c: (u, v) => { const front = Math.cos(u * Math.PI * 2), dot = rise(0.35, 0.6, hills(u * 26, v * 15, 4)); return front > 0.45 ? mixed(PALE, BROWN, 0.35 + 0.3 * hills(u * 30, v * 12, 5)) : mixed(BROWN, WHITE, dot * 0.7) }, stuff: ALP.feather, flip: true })
+  skin(s, 36, 22, (u, v) => { const w = u * Math.PI * 2, b = v * Math.PI, c = -Math.cos(b), q = Math.sin(b), y = c > 0 ? c * 0.62 : c * 0.8; return p(Math.cos(w) * q * 0.98, 0.5 + y * 1.12, Math.sin(w) * q * 1.26) }, { c: (u, v) => { const front = Math.cos(u * Math.PI * 2), dot = rise(0.35, 0.6, hills(u * 26, v * 15, 4)); return front > 0.45 ? mixed(PALE, BROWN, 0.35 + 0.3 * hills(u * 30, v * 12, 5)) : mixed(BROWN, WHITE, dot * 0.7) }, stuff: STUFF.matt, flip: true })
   // The white brow that makes her look so strict.
-  for (const k of [-1, 1]) skin(s, 10, 3, (u, v) => { const a = u, y = 0.98 + 0.1 * a - 0.15 * v - 0.16 * a * a; return p(0.93 - 0.26 * a * a + 0.1 * Math.sin(v * Math.PI), y, k * (0.04 + 0.86 * a)) }, { c: () => WHITE, stuff: ALP.feather, flip: k > 0 })
-  lathe(s, p(0.94, 0.46, 0), [f.x[0] * 0.55 - f.y[0], f.x[1] * 0.55 - f.y[1], f.x[2] * 0.55 - f.y[2]], [[-0.1, 0.02], [-0.02, 0.1], [0.1, 0.095], [0.24, 0.05], [0.3, 0.01]], hex(0xb3a455), ALP.horn, { segs: 10 })
+  for (const k of [-1, 1]) skin(s, 10, 3, (u, v) => { const a = u, y = 0.98 + 0.1 * a - 0.15 * v - 0.16 * a * a; return p(0.93 - 0.26 * a * a + 0.1 * Math.sin(v * Math.PI), y, k * (0.04 + 0.86 * a)) }, { c: () => WHITE, stuff: STUFF.matt, flip: k > 0 })
+  lathe(s, p(0.94, 0.46, 0), [f.x[0] * 0.55 - f.y[0], f.x[1] * 0.55 - f.y[1], f.x[2] * 0.55 - f.y[2]], [[-0.1, 0.02], [-0.02, 0.1], [0.1, 0.095], [0.24, 0.05], [0.3, 0.01]], hex(0x7d6238), ALP.horn, { segs: 10 })
 }
 /** One of her eyes, `k` on which side: rings of fine feathers round it, the eye itself, and the lid, which comes from above. */
 function eye(s: Sink, f: Frame, k: number, open: number): void {
   const o = atIn(f, [0.78, 0.56, 0.47 * k]), n: V3 = [f.x[0] * 0.93 + f.z[0] * 0.34 * k, f.x[1] * 0.93 + f.z[1] * 0.34 * k, f.x[2] * 0.93 + f.z[2] * 0.34 * k]
-  lathe(s, o, n, [[-0.1, 0.5], [0.05, 0.47], [0.11, 0.33], [0.08, 0.24]], (u, v) => mixed(WHITE, BROWN, 0.18 + 0.2 * Math.sin(u * 60) + 0.35 * v), ALP.feather, { segs: 20 })
+  lathe(s, o, n, [[-0.1, 0.5], [0.05, 0.47], [0.11, 0.33], [0.08, 0.24]], (u, v) => mixed(WHITE, BROWN, 0.18 + 0.2 * Math.sin(u * 60) + 0.35 * v), STUFF.matt, { segs: 20 })
   if (open > 0) lathe(s, o, n, [[0.07, 0.25], [0.15, 0.2], [0.185, 0.13], [0.19, 0.125], [0.195, 0.01]], (_u, v) => (v < 0.7 ? hex(0xd9a81c) : [0.015, 0.012, 0.01]), ALP.eye, { segs: 18 })
   const lid = 1 - open
-  if (lid) skin(s, 12, 6, (u, v) => { const a = (u - 0.5) * Math.PI, b = v * lid * 1.9 - 0.95, r = 0.262, y = -b * r, w = Math.sqrt(Math.max(0, r * r - y * y)); return add3(add3(o, mul3(n, 0.08 + 0.12 * Math.cos(a) * (w / r))), add3(mul3(f.y, y), mul3(f.z, Math.sin(a) * w))) }, { c: (_u, v) => mixed(mixed(PALE, BROWN, 0.3), hex(0x1a110c), rise(0.74, 0.9, v)), stuff: ALP.feather, flip: true })
+  if (lid) skin(s, 12, 6, (u, v) => { const a = (u - 0.5) * Math.PI, b = v * lid * 1.9 - 0.95, r = 0.262, y = -b * r, w = Math.sqrt(Math.max(0, r * r - y * y)); return add3(add3(o, mul3(n, 0.08 + 0.12 * Math.cos(a) * (w / r))), add3(mul3(f.y, y), mul3(f.z, Math.sin(a) * w))) }, { c: (_u, v) => mixed(mixed(PALE, BROWN, 0.3), hex(0x1a110c), rise(0.74, 0.9, v)), stuff: STUFF.matt, flip: true })
 }
 const mul3 = (p: V3, k: number): V3 => [p[0] * k, p[1] * k, p[2] * k]
 

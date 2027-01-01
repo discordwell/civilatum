@@ -4,8 +4,8 @@ import { land } from '../../height'
 import { WOOD, type Crown, type Now } from '../../flora/leaves'
 import { crown as shakes, hangApples, waspIn } from './apples'
 import { grow } from './grow'
-import { nothing, trodden, type Sown } from '../../flora/sown'
-import { BASKET, FLIES, FOOT, HIVES, PIVOT, TREE, VIEW } from './plan'
+import { nothing, type Sown } from '../../flora/sown'
+import { bank, BASKET, FLIES, FOOT, HIVES, PIVOT, TREE, VIEW } from './plan'
 import { hives, honey } from './hives'
 import { lives } from './owl'
 import { crownOf, giveOf } from './shaken'
@@ -69,16 +69,22 @@ const flora: readonly Sown[] = [
   { at: [-200, -30], size: [36, 26], yaw: -0.7, soft: 9, grass: 0.75, thick: 0.9, damp: 0.5, flowers: { daisy: 0.3, clover: 0.25, dandelion: 0.12, poppy: 0, cornflower: 0, sorrel: 0, yarrow: 0.05 } },
   { at: [HIVES.x + 4, HIVES.z + 4], size: [27, 21], soft: 11, grass: 0.62, thick: 1, flowers: { daisy: 0.35, clover: 0.45, poppy: 0, cornflower: 0, sorrel: 0, yarrow: 0 } },
   { at: [0, 0], along: [[VIEW.x + 3, VIEW.z + 1.5], at(-22), at(-9), at(-3)], size: 2.4, soft: 2, grass: 0.35, thick: 0.12, flowers: 0.1 },
-  trodden(...at(1), 7, 4.5),
+  // Round the swing it is bare, and one sees the board against the light.
+  { at: [0, 0], along: [at(-5), at(6)], size: 5.5, soft: 3, grass: 0.3, thick: 0.18, flowers: 0 },
+  { at: at(0), size: 13, soft: 5, grass: 0.5, flowers: 0.12 },
+  { at: [0, 0], along: [at(-5), at(6)], size: 4, soft: 2.5, thick: 0.1 },
   { at: [FOOT[0], FOOT[2]], size: 10, soft: 6, grass: 0.4, thick: 0.25, damp: 0.9, flowers: 0.1 },
   nothing(FOOT[0], FOOT[2], 4.6),
   nothing(BASKET[0], BASKET[2], 3.4),
 ]
 
+/** From the path one looks at the swing, and the sun stands beside it: whoever only holds W rolls onto the board. */
+const LOOKS_ = Math.atan2(VIEW.z - PIVOT[2], PIVOT[0] - VIEW.x)
 const BLOSSOM: Prop = { id: 'honeysuckle', draw: flower, seen: 90 }
 
 export const tree: Place = {
   id: 'tree', file: 'tree', ...TREE, crown, flora,
+  land: (x, z, y) => y + bank(x, z),
   *build(site) {
     const { net, stiff } = yield* allWood(land)
     site.draw((s) => shell(s, net, stiff), { solid: 'only', floor: 'wood' })
@@ -95,7 +101,13 @@ export const tree: Place = {
     waspIn(site)
     for (const [i, p] of leafy(site.land).flowers.entries()) site.put(BLOSSOM, p[0], p[2], { y: p[1], abs: true, yaw: i * 2.1, size: 0.85 + 0.3 * ((i * 0.37) % 1) })
     yield
-    site.spot('gate', VIEW.x, VIEW.z, -0.58)
-    site.spot('view', VIEW.x, VIEW.z, -0.58)
+    // Whoever stops here to look is shown it: the eye goes back a few steps, and he sits before it as small as one is under such a tree.
+    site.lens({ id: 'tree.postcard', at: [VIEW.x, 50, VIEW.z], half: [10, 9, 12], idle: 1.4, blend: 1.7, eye: (s, shape) => {
+      if (s.ride.kind !== 'wheel' || s.fall || Math.abs(s.ride.v) > 1.5) return null
+      const [x, y, z] = s.ride.at, back = shape < 1 ? 17 : 15
+      return { at: [x - back * 0.85, y + 5, z - back * 0.53], aim: [x + 33, y + (shape < 1 ? 17 : 11.4), z + 22], up: [0, 1, 0], wide: 0.95, on: [x, y + 2, z], both: true, also: [x + 33, y + 14, z + 22] }
+    } })
+    site.spot('gate', VIEW.x, VIEW.z, LOOKS_)
+    site.spot('view', VIEW.x, VIEW.z, LOOKS_)
   },
 }

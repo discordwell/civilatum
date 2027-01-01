@@ -42,17 +42,21 @@ function run(site: Site, a: readonly [number, number], b: readonly [number, numb
 /** The gate: `GATE` half as wide as its opening. It hangs on the left post and stands open, out over the grass. */
 export const GATE = 8.2
 function gate(site: Site): void {
-  const [x, z] = on(-G.s - 0.4, -GATE), WIDE = 14.6, L = (x0: number, y0: number, z0 = 0): V3 => [x0, y0 - 0.022 * x0, z0]
+  const [x, z] = on(-G.s - 0.4, -GATE), WIDE = 14.6, open = AHEAD + Math.PI / 2 + 0.42, L = (x0: number, y0: number, z0 = 0): V3 => [x0, y0 - 0.022 * x0, z0]
   site.put({
     id: 'garden.gate', floor: 'wood', solid: true, seen: 420, draw: (s) => {
       for (const up of [2.7, 8]) hewn(s, { ...WORLD, o: L(WIDE / 2 + 0.4, up) }, { half: [WIDE / 2, 0.55, 0.26], c: each(SILVER, up), seed: up, e: 0.12, rough: 0.1 })
       const [a, b] = [L(0.9, 2.9, 0.1), L(WIDE - 0.6, 7.8, 0.1)]
       hewn(s, turned(mix3(a, b, 0.5), 0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])), { half: [Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, 0.5, 0.2], c: each(GREY, 9), seed: 9, e: 0.12, rough: 0.1 })
-      for (let i = 0; i < 7; i++) { const h = 9.6 + 1.5 * dice(i + 3); hewn(s, { o: L(1.3 + i * 2.15, h / 2 + 0.7, -0.45), x: [0, 1, 0], y: [0, 0, -1], z: [-1, 0, 0] }, { half: [h / 2, 0.19, 0.68 + 0.14 * dice(i)], c: each(mix3(WEATHERED, SILVER, dice(i + 7)), i + 20, 0.2), seed: i + 40, stuff: ALP.board, e: 0.07, rough: 0.09, every: 2, ragged: 0.5 }) }
       // Two straps of iron round the post.
       for (const h of [2.7, 8]) hewn(s, { ...WORLD, o: L(1.6, h, 0.34) }, { half: [2.3, 0.22, 0.06], c: [0.23, 0.16, 0.12], seed: h, stuff: ALP.iron, e: 0.04, rough: 0.02, endStuff: ALP.iron })
     },
-  }, x, z, { y: foot(-G.s, -GATE), abs: true, yaw: AHEAD + Math.PI / 2 + 0.42 })
+  }, x, z, { y: foot(-G.s, -GATE), abs: true, yaw: open })
+  // Its pickets are those of the fence, each by itself: their grain runs up them.
+  for (let i = 0; i < 7; i++) {
+    const d = 1.3 + i * 2.15, [ux, uz] = [Math.cos(open), -Math.sin(open)]
+    site.put(pickets[(i * 4 + 1) % pickets.length]!, x + ux * d - uz * -0.48, z + uz * d + ux * -0.48, { y: foot(-G.s, -GATE) + 0.75 - 0.022 * d, abs: true, yaw: Math.atan2(ux, uz), tilt: [0, Math.PI / 2 + 0.02 * (site.dice() - 0.5)], size: 0.8 + 0.12 * site.dice() })
+  }
 }
 export function* fence(site: Site): Generator<void, void, void> {
   const { s, t } = G, o = 0.8

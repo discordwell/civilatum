@@ -76,8 +76,10 @@ export function ledge(w: World, near: readonly Near[], at: V3, deep: number, way
     const g = groundAt(w, near, at[0] + x * a, at[1] + 0.5, at[2] + z * a)
     // What drives past is no edge to hang from.
     if (!g || Math.abs(g.y - at[1]) > 0.45 || (g.who?.body.v && Math.hypot(...g.who.body.v) > 0.3)) continue
-    far = a
     const edge: V3 = [at[0] + x * a, g.y, at[2] + z * a]
+    // And none behind a wall: he had gone through it, and there was no way out (the hut of the alp, 2027-01-01).
+    if (w.solid.ray([at[0], g.y + 0.8, at[2]], [edge[0] + x * 0.9, g.y + 0.8, edge[2] + z * 0.9])) continue
+    far = a
     best = { edge, out: [x, z], deep: deepAt(w, near, at[0] + x * (d + 1.1), g.y, at[2] + z * (d + 1.1)), ...(g.who && { on: { who: g.who.actor.id, i: g.who.i, at: inFrame(g.who.body.f, edge) } }) }
   }
   return best

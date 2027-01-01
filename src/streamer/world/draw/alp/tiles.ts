@@ -1,6 +1,6 @@
 // What the things of the alp are made of, close to: a tile for each with the slope of its height in red and green, how light it is or which piece it is in blue, and how high it lies in alpha (so that moss knows where the
 // joints are, and the sun what stands before it). The graphics card paints them once, and only where the alp is drawn.
-import { FULL, openTexture, pass, whole, type GL } from '../gpu'
+import { compiled, FULL, openTexture, pass, whole, type GL } from '../gpu'
 import { TOOLS } from '../relief'
 
 /** Of each: metres it covers along and across, the steepest slope it can keep, and from which height to which it goes (m). All of `along` go into 72 (axes.ts, AGAIN) but that of `cut`. */
@@ -23,8 +23,8 @@ export const TILES = {
   /** Stones laid on one another; and flags laid beside one another. Blue is the number of the stone, alpha how far in from its edge. */
   wall: [9, 6, 1.6, 0, 1],
   flags: [24, 24, 0.4, 0, 1],
-  moss: [1.8, 1.8, 1.4, 0, 0.16],
-  soil: [4.5, 4.5, 0.8, -0.08, 0.08],
+  moss: [2.4, 2.4, 1.5, 0, 0.16],
+  soil: [4.5, 4.5, 1.1, -0.08, 0.12],
   /** Pebbles, close together: blue is the number of each. */
   pebbles: [3, 3, 1.3, 0, 0.16],
   /** Metal that hands have held: dents, scratches, and where it is still bright. */
@@ -295,29 +295,34 @@ const PAINTED: Record<Tile, string> = {
   return vec3(h,c.w,clamp(d/1.2*.75+.25,0.,1.));`,
 
   moss: `
-  // Cushions, and out of each stand small stars.
-  vec2 w=vec2(rough(p,ivec2(5),3),rough(p,ivec2(5),8))-.5, to, t2;
-  vec4 a=cells(p+.06*w,ivec2(5),12,to), b=cells(p+.02*w,ivec2(23),13,t2), c=cells(p,ivec2(47),19);
-  float dome_=sqrt(max(1.-a.x*a.x*1.1,0.));
-  float an=atan(t2.y,t2.x), star=(1.-smoothstep(.05,.62,b.x))*(.55+.45*cos(an*6.+b.w*6.28));
-  float tip_=1.-smoothstep(.0,.5,c.x);
-  float h=.085*dome_*(.6+.4*a.z)+.035*star*(.5+.5*b.z)+.012*tip_;
-  return vec3(h,.18+.28*dome_*(.7+.3*a.w)+.34*star+.2*tip_*c.w,-1.);`,
+  // Cushions, deep between them; and out of each stand stars, none as large as the next, some still closed, and over them the brown stalks of its fruit.
+  vec2 w=vec2(rough(p,ivec2(5),3),rough(p,ivec2(5),8))-.5, to, t2, t3;
+  vec4 a=cells(p+.09*w,ivec2(4,5),12,to), b=cells(p+.03*w,ivec2(27),13,t2), c=cells(p+.02*w+.31,ivec2(41),19,t3);
+  float dome_=sqrt(max(1.-a.x*a.x*1.15,0.))*smoothstep(0.,.3,a.y+.13);
+  float an=atan(t2.y,t2.x), am_=atan(t3.y,t3.x), wide_=.34+.36*b.z, open_=.25+.75*b.w;
+  float star=(1.-smoothstep(wide_*.1,wide_,b.x))*mix(1.,.5+.5*cos(an*(5.+floor(b.z*3.))+b.w*6.28),open_*.8);
+  float small=(1.-smoothstep(.04,.2+.36*c.z,c.x))*mix(1.,.5+.5*cos(am_*5.+c.w*6.28),.7)*step(.25,c.w);
+  float fuzz=rough(p,ivec2(70),23);
+  float h=.1*dome_*(.55+.45*a.z)+.036*max(star*(.4+.6*b.z),small*.8)+.014*fuzz;
+  return vec3(h,.08+.3*dome_*(.6+.4*a.w)+.34*max(star*(.55+.45*b.w),small*.75)+.26*(fuzz-.35),-1.);`,
 
   soil: `
   // Trodden, dried, trodden again: crumbs, a few small stones that have come up, and hair cracks where it has dried.
   vec2 w=vec2(rough(p,ivec2(6),3),rough(p,ivec2(6),8))-.5, to;
   float lumps=rough(p,ivec2(5),11)-.5, crumbs=rough(p,ivec2(29),17)-.5;
   vec4 st=cells(p+.03*w,ivec2(11),39,to);
-  float r=.1+.26*fract(st.w*9.1), has=step(.66,st.w), dome_=has*sqrt(max(1.-st.x*st.x/(r*r),0.));
-  float moat=has*(1.-smoothstep(r,r+.16,st.x))*step(r,st.x);
+  // None is round, none as large as the next, and each leans: what sticks out of the ground is a corner of it.
+  float way_=atan(to.y,to.x), k_=fract(st.w*9.1);
+  float r=(.07+.33*k_*k_)*(1.+.24*sin(way_*2.+st.w*40.)+.07*sin(way_*3.+st.z*30.)+.05*sin(way_*5.+st.z*50.)), has=step(.7,st.w), x_=st.x/r;
+  float dome_=has*pow(max(1.-x_*x_,0.),.42)*(.72+.28*dot(to/max(st.x,1e-3),vec2(cos(st.z*20.),sin(st.z*20.)))*min(x_,1.));
+  float moat=has*(1.-smoothstep(r,r+.1,st.x))*step(r,st.x);
   vec4 cr=cells(p+.05*w,ivec2(9),73);
   float crack=(1.-smoothstep(.008,.035,cr.y))*smoothstep(.5,.66,hills(p,ivec2(3),75));
   vec4 cb=cells(p,ivec2(37),81);
   float bit_=step(.8,cb.w)*(1.-smoothstep(.12,.4,cb.x));
-  float h=.05*lumps+.025*crumbs+.055*dome_*(.6+.4*st.z)-.012*moat-.03*crack+.02*bit_*cb.z;
+  float h=.05*lumps+.025*crumbs+.1*dome_*(.45+.55*k_)-.006*moat-.03*crack+.02*bit_*cb.z;
   // Above .8 it is a stone.
-  float tone=.42+.26*lumps+.42*crumbs-.12*moat-.26*crack+.14*bit_*(cb.z-.4);
+  float tone=.42+.26*lumps+.42*crumbs-.05*moat-.26*crack+.14*bit_*(cb.z-.4);
   return vec3(h,dome_>.05?.82+.17*st.z:clamp(tone,.04,.78),-1.);`,
 
   pebbles: `
@@ -407,14 +412,15 @@ void main(){
   // The steepest are as steep as they can be, and none of them lies.
   slope/=max(1.,length(slope));
   vec2 g=GOES[layer];
-  color=clamp(vec4(slope*.5+.5,me.y,me.z<0.?(me.x-g.x)/(g.y-g.x):me.z),0.,1.);
+  // Without a height of its own (from 0 to 0) it is always a mask, also where that dips below nothing: pale patches on every log (2026-12-31).
+  color=clamp(vec4(slope*.5+.5,me.y,me.z<0.&&g.y>g.x?(me.x-g.x)/(g.y-g.x):me.z),0.,1.);
 }`
 
 /** Points on a side. All seventeen are 24 MB on the card, with the smaller copies. */
 const SIDE = 512
 
 /** Paints one tile after the other, a slice each. */
-export function* tiles(gl: GL): Generator<void, WebGLTexture, void> {
+export function* tiles(gl: GL): Generator<unknown, WebGLTexture, void> {
   const t = gl.TEXTURE_2D_ARRAY, tex = gl.createTexture()!, frame = gl.createFramebuffer()!, program = pass(gl, FULL, FRAGMENT, ['ALPINE'])
   openTexture(gl, tex, t)
   gl.texStorage3D(t, Math.log2(SIDE) + 1, gl.RGBA8, SIDE, SIDE, NAMES.length)
@@ -423,7 +429,7 @@ export function* tiles(gl: GL): Generator<void, WebGLTexture, void> {
   const slanted = gl.getExtension('EXT_texture_filter_anisotropic')
   if (slanted) gl.texParameterf(t, slanted.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(slanted.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
   yield
-  for (let i = 0; i < 600 && !program.ready(); i++) yield
+  yield* compiled(gl)
   for (let i = 0; i < NAMES.length; i++) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, i)
