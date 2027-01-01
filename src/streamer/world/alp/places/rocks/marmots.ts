@@ -32,8 +32,11 @@ export const KIN: readonly Kin[] = [
 ]
 /** The small one sits on the feet of the one who sits: so far before her, turned so, and so large beside her. */
 const SMALL = { ahead: 1.5, up: 0.5, yaw: 0.5, size: 0.44 } as const
-/** They have seen him when he is so near to the first of them; calm again when he is so far from all. That one sits up, the next a third of a second later, and the last one, who has noticed nothing, looks round and is gone. */
-const SEES = 35, FORGETS = 46, NEXT = 18
+/**
+ * They have seen him when he is so near to the first of them and turns towards the middle of them, in radians: then one sees it too, for a second and a half. By how near he is alone they had sat up behind the bend, and when they came into the picture all of it was over. So near they
+ * see him in any case; calm again when he is so far from all. The nearest sits up, the next a third of a second later, and the last one, who has noticed nothing, looks round and is gone.
+ */
+const SEES = 42, TURNED = 1.05, CLOSE = 24, FORGETS = 46, NEXT = 18
 /** Ticks: for how long there is dust over a door after somebody has gone in; for how long it digs and for how long it listens; seconds from one clod to the next, and for how long one flies. */
 const DUST = 160, DIGS = { all: 290, listens: 70 } as const, CLOD = { each: 0.085, flies: 0.95 } as const
 const EARTH: RGB = [0.58, 0.45, 0.32], PALE: RGB = [0.76, 0.62, 0.46]
@@ -121,7 +124,8 @@ export function marmots(site: Site): void {
         me.behind = -1
         me.calm = 0
       } else if (me.to.some(Boolean) && me.behind < 0) {
-        if (nearest < SEES && !me.saw.some(Boolean)) {
+        const off = Math.abs(wrap(Math.atan2(p[2] - mid[2], mid[0] - p[0]) - s.ride.yaw))
+        if (!me.saw.some(Boolean) && (nearest < CLOSE || (nearest < SEES && off < TURNED))) {
           // One after the other, the nearest first; whoever digs comes last, and has had enough at once.
           const turns = HOMES.map((_, i) => i).filter((i) => me.to[i]).sort((a, b) => +(KIN[a]!.does === 'digs') - +(KIN[b]!.does === 'digs') || from(a) - from(b))
           turns.forEach((i, k) => { sees(i, 1 + k * NEXT); if (KIN[i]!.does === 'digs') { me.to[i] = 0; me.wait[i] = (k + 1) * NEXT + 8; me.fled = s.tick + me.wait[i]! } })
