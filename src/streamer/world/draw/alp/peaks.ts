@@ -354,10 +354,10 @@ export const PEAKED = `
 uniform highp sampler2DArray around, sunlit; // the picture that goes round, and which suns get there
 uniform sampler2DArray grown, crowns;        // what wood there is, and a tile of it
 ${LIES}
-/** The crowns in this direction if that wood goes \`often\` times round the horizon: a whole number, or there is a seam in the east. Nothing of it moves, for nothing there does: it lies on the sky. */
+/** The crowns in this direction if that wood goes \`often\` times round the horizon: a whole number, or there is a seam in the east. Nothing of it moves, for nothing there does: it lies on the sky. (It is read nearly once coarser than it could be: the lens out there takes that away in any case, and as the eye turns it is calm.) */
 vec4 crowned(float round_, float t, float often, float kind, float px){
   vec2 p=vec2(round_,t*${((CROWNS.across / (CROWNS.rows * CROWNS.rise)) / (2 * Math.PI)).toFixed(6)})*often;
-  return textureLod(crowns,vec3(p+often*vec2(.371,.617),kind),max(log2(px*often*float(textureSize(crowns,0).x)*${(1 / (2 * Math.PI)).toFixed(6)}),0.));
+  return textureLod(crowns,vec3(p+often*vec2(.371,.617),kind),max(log2(px*often*float(textureSize(crowns,0).x)*${(1 / (2 * Math.PI)).toFixed(6)})+0.9,0.));
 }
 vec3 peaked(vec3 c, vec3 d, float px){
   float flat_=max(length(d.xz),1e-3), t=d.y/flat_, a=atan(d.z,d.x); if(a<0.) a+=2.*PI_;
