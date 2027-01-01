@@ -241,8 +241,8 @@ const EARS: Record<Exclude<Other, keyof typeof LITTER>, (p: Plant, near: Near) =
   // A bottle brush, with a haze of bristles.
   timothy(p, near) {
     stalk(p, near, 0.026, [0.42, 0.54, 0.24], [0.48, 0.54, 0.28])
-    p.sheet((u, v) => { const r = (near === 2 ? 0.1 : 0.075) * Math.sin(Math.PI * mix(0.08, 0.94, v)) ** 0.5; return [Math.cos(u * Math.PI) * r, 0.95 * v, Math.sin(u * Math.PI) * r] }, { part: 'seed', net: [near ? 4 : 7, near ? 2 : 7], colour: (_, v) => blend([0.5, 0.54, 0.3], [0.6, 0.55, 0.38], v), thin: 0.25, at: 0.86 })
-    if (near < 2) for (let i = 0; i < (near ? 26 : 90); i++) { const v = i / (near ? 26 : 90), a = i * 2.39996; spike(p, [Math.cos(a) * 0.065, 0.04 + 0.88 * v, Math.sin(a) * 0.065], [Math.cos(a) * 0.8, 0.55, Math.sin(a) * 0.8], near ? 0.12 : 0.085, near ? 0.014 : 0.007, () => [0.68, 0.62, 0.44], { part: 'hair', at: 0.86, along: 1 }) }
+    p.sheet((u, v) => { const r = (near === 2 ? 0.08 : 0.045) * Math.sin(Math.PI * mix(0.08, 0.94, v)) ** 0.5; return [Math.cos(u * Math.PI) * r, 0.95 * v, Math.sin(u * Math.PI) * r] }, { part: 'seed', net: [near ? 4 : 7, near ? 2 : 7], colour: (_, v) => blend([0.5, 0.54, 0.3], [0.6, 0.55, 0.38], v), thin: 0.25, at: 0.86 })
+    if (near < 2) for (let i = 0; i < (near ? 26 : 90); i++) { const v = i / (near ? 26 : 90), a = i * 2.39996; spike(p, [Math.cos(a) * 0.036, 0.04 + 0.88 * v, Math.sin(a) * 0.036], [Math.cos(a) * 0.8, 0.55, Math.sin(a) * 0.8], near ? 0.12 : 0.085, near ? 0.014 : 0.007, () => [0.68, 0.62, 0.44], { part: 'hair', at: 0.86, along: 1 }) }
     if (near < 2) leaf(p, near, 0.4, 2, 2, 0.055, { rise: 0.95, hang: 0.7 }), leaf(p, near, 0.62, 5, 1.4, 0.05, { rise: 0.9, hang: 0.7 })
   },
   // Quaking grass: small hearts on threads, that never hang still.
