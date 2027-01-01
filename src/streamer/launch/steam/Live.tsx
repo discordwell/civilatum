@@ -21,20 +21,18 @@ type Painter = ReturnType<typeof paint>
 interface Scene { w: World; s: State; eye: Eye; look: Look; more?: (sink: Sink, shot: Shot) => void; him?: (sink: Sink, shot: Shot) => void }
 /** What it takes, for whoever measures it (part.tsx, window.launchCost()): our own milliseconds to get the island without its things and the finished game ready, all in all, and what the last picture was. */
 export const cost = { slop: 0, alp: 0, picture: { what: '', triangles: 0, calls: 0, ms: 0, stepMs: 0 } }
-/** Milliseconds between two of the first pictures: each of them has one more program compiled, and for so long the card hears nobody else (draw/gpu.ts, `bitByBit`). */
-const BETWEEN = 350
-/** A world on a canvas of its own (ready.ts begins with it): `work` does what is still to be done until so late. `prime` paints it small, before anybody looks, and says whether that was a whole picture: then it is `done`. */
+/** A world on a canvas of its own (ready.ts begins with it): `work` does what is still to be done until so late. `prime` paints it small, before anybody looks, and says whether that was a whole picture: then it is
+ * `done`. Until then each has the card compile something, and for so long everything on the page stands still: `share` of that time the page has to itself afterwards. */
 function easel(world: World, style: Style, what: 'slop' | 'alp', prime: (on: { canvas: HTMLCanvasElement; painter: Painter }) => boolean) {
   const canvas = document.createElement('canvas'), painter = paint(canvas), left = painter.warm(world, style)
-  let warm = false, last = 0
+  let warm = false
   const it = {
     world, canvas, painter, done: !!painter.none,
-    work(until: number): void {
+    work(until: number, share: number): void {
+      if (it.done) return
       const from = performance.now()
-      warm ||= steps(left, until)
-      if (!warm || it.done || from - last < BETWEEN) return
-      it.done = prime(it)
-      last = performance.now()
+      if (!warm && (warm = steps(left, until))) performance.mark(`launch.${what}.warm`)
+      if (warm && !painter.rests(share)) it.done = prime(it)
       cost[what] += performance.now() - from
     },
     dispose(): void {
@@ -121,11 +119,11 @@ export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, 
       if (!on.canvas.isConnected) holder.append(on.canvas)
       picture(sink, on, scene, w, h, Math.min(Math.max(1, devicePixelRatio), 2, 2108 / w) * (small ? 0.5 : 1), still)
     }
-    const work = (until: number): void => {
+    const work = (until: number, share: number): void => {
       if (loan?.warming && steps(loan.warming, until)) loan.warming = null
       if (loan?.warming) return
-      clutter.on.work(until)
-      if (clutter.on.done) ready.alp?.on.work(until)
+      clutter.on.work(until, share)
+      if (clutter.on.done) ready.alp?.on.work(until, share)
     }
     const opened = now.current.second
     let last = performance.now(), painted = ''
@@ -139,7 +137,9 @@ export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, 
         loan = null
       }
       const seen = (what === 'slop' ? t >= launch.check : true) && t < launch.mom
-      work(performance.now() + Math.min(MOST, Math.max(LEAST, took * (seen && there === what ? BESIDE : FREE))))
+      const looks = seen && there === what
+      // The press is the press: nothing may stand still in it.
+      work(performance.now() + Math.min(MOST, Math.max(LEAST, took * (looks ? BESIDE : FREE))), what === 'button' ? Infinity : looks ? 1 : 0.1)
       const begun = what === 'button' ? 0 : what === 'slop' ? launch.check : launch.over + 1.6 // the cloud is thick for as long
       if (!seen || (there !== what && t > begun + LATE && t > opened + late)) return
       // Nothing has moved: a pause costs nothing.

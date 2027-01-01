@@ -44,30 +44,62 @@ export function* compiled(gl: GL): Generator<typeof LATER> {
   while ([...made.get(gl)?.values() ?? []].some((p) => !p.ready()) && performance.now() - from < PATIENCE * 1000) yield LATER
 }
 
-/** The pictures that are being made bit by bit, and whether one of their programs has drawn for the first time. */
-const bits = new WeakMap<GL, { had: boolean }>()
+/** The picture that is being made bit by bit: how many programs may still draw for the first time in it, and which have. */
+const bits = new WeakMap<GL, { left: number; had: string[] }>()
 class Enough extends Error {}
+/** A card that has done with it so soon, in milliseconds, had nothing to compile. */
+const QUICK = 45
 /**
- * A picture, or as much of it as has one program draw for the first time; null: it was given up there, and nobody sees it. For whatever a card says about being done (`ready`), on many it compiles a program only when
- * something is drawn with it, up to a second for each, and stands still for so long, and the whole page with it: the first picture of the alp had been seven seconds in one piece, and with the show after Publish it
- * came right as he pressed (2027-01-01). Given up and begun anew it is twenty short ones, and somebody may say when.
+ * The first pictures of a world. Whatever a card says about being done (`ready`), on many it compiles a program only when something is drawn with it, up to a second for each, and stands still for so long, and the whole
+ * page with it: the first picture of the alp had been seven seconds in one piece, and with the show after Publish it came right as he pressed (2027-01-01). So a picture is given up where the next program would draw for
+ * the first time, and begun anew when the card has done: twenty short ones, of which nobody sees anything before the last. Where the card had them all from another day, each may have twice as many as the one before.
  */
-export function bitByBit<T>(gl: GL, draws: () => T): T | null {
-  const it = { had: false }
-  bits.set(gl, it)
-  try {
-    return draws()
-  } catch (e) {
-    if (!(e instanceof Enough)) throw e
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-    for (const what of [gl.BLEND, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST, gl.DEPTH_TEST, gl.POLYGON_OFFSET_FILL, gl.SAMPLE_ALPHA_TO_COVERAGE]) gl.disable(what)
-    gl.depthMask(true)
-    gl.depthFunc(gl.LESS)
-    gl.colorMask(true, true, true, true)
-    return null
-  } finally {
-    bits.delete(gl)
+export function firstPictures(gl: GL) {
+  let many = 1, had: string[] = [], given: WebGLSync | null = null, at = 0, took = 0, least = Infinity
+  const me = {
+    /** What the card has compiled, and how long it heard nobody meanwhile, for whoever measures it. */
+    all: [] as [programs: string, ms: number][],
+    /** The card is still at the last one. Or it was at it for so long that others have their turn first: `share` of that time. */
+    rests(share = 0): boolean {
+      const now = performance.now()
+      if (given) {
+        if (!gl.isContextLost() && gl.getSyncParameter(given, gl.SYNC_STATUS) !== gl.SIGNALED) return true
+        gl.deleteSync(given)
+        given = null
+        took = now - at
+        at = now
+        if (had.length) me.all.push([had.join(' '), Math.round(took)])
+        least = Math.min(least, took)
+        // On a slow machine even one that compiled nothing takes its time.
+        const quick = took < Math.max(QUICK, least * 1.6)
+        many = quick ? many * 2 : 1
+        if (quick) took = 0
+      }
+      return now - at < took * share
+    },
+    /** One more; null: it was given up. */
+    draw<T>(draws: () => T): T | null {
+      const bit = { left: many, had: (had = []) }
+      bits.set(gl, bit)
+      try {
+        return draws()
+      } catch (e) {
+        if (!(e instanceof Enough)) throw e
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+        for (const what of [gl.BLEND, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST, gl.DEPTH_TEST, gl.POLYGON_OFFSET_FILL, gl.SAMPLE_ALPHA_TO_COVERAGE]) gl.disable(what)
+        gl.depthMask(true)
+        gl.depthFunc(gl.LESS)
+        gl.colorMask(true, true, true, true)
+        return null
+      } finally {
+        bits.delete(gl)
+        given = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+        gl.flush()
+        at = performance.now()
+      }
+    },
   }
+  return me
 }
 
 /** Nobody asks how the compiling went before the program is first used: asked for together, they compile together. */
@@ -98,10 +130,13 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
   return {
     use() {
       const bit = bits.get(gl)
-      if (bit?.had) throw new Enough()
+      if (bit && bit.left <= 0) throw new Enough()
       if (!known) {
         known = true
-        if (bit) bit.had = true
+        if (bit) {
+          bit.left--
+          bit.had.push(defines.join('+') || 'plain')
+        }
         firsts.set(gl, drawnWith(gl) + 1)
         const wrong = trouble()
         if (wrong) throw new Error(wrong)

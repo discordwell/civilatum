@@ -8,7 +8,7 @@ import type { Piece } from './cuts'
 import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
-import { bindTexture, bitByBit, compiled, drawnWith, whole, type GL, type Pass } from './gpu'
+import { bindTexture, compiled, drawnWith, firstPictures, whole, type GL, type Pass } from './gpu'
 import { kit, mapped, type Kit, type Programs } from './kit'
 import { rays, type Lens } from './lens'
 import { dusk } from './dusk'
@@ -83,6 +83,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** The same for the island with more on it, while the one before is still shown: afterwards the first picture of `w` costs no more than any other. */
   grow(w: World): Generator<void>
   cost: Cost
+  /** For who paints a world before anybody looks: the card is at its first pictures, or was for so long that the page has its turn first, `share` of that time (gpu.ts, `firstPictures`). */
+  rests(share?: number): boolean
+  /** What was compiled for them, and for how many milliseconds the card heard nobody. */
+  firsts: readonly [programs: string, ms: number][]
   /** This browser has no WebGL2: it draws nothing, ever. */
   none?: boolean
 } {
@@ -94,7 +98,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     told = cost.triangles
   }
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
-  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, tries: () => [], signs: () => [], cost, none: true }
+  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, tries: () => [], signs: () => [], rests: () => false, firsts: [], cost, none: true }
   const gl: GL = maybe
   const pace = easing(), rush = rushing(), goes = goings()
   /** What stands still and is not there in this picture (Still.there). */
@@ -114,6 +118,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
 
   /** Everything that a picture of this world needs has drawn once. */
   let entire = false
+  const first = firstPictures(gl)
   const forgets = (k: Kit): void => {
     k.shadowed = null
     k.cover.forget()
@@ -635,11 +640,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   return {
-    cost,
+    cost, rests: first.rests, firsts: first.all,
     /** Until its first picture is whole there is none (null), unless somebody asks for this one and no other: a film, a strip of pictures. */
     draw(w, s, eye, live, hero, look) {
       if (entire || look.fine || look.waits) return draw(w, s, eye, live, hero, look)
-      const shot = bitByBit(gl, () => draw(w, s, eye, live, hero, look))
+      if (first.rests()) return null
+      const shot = first.draw(() => draw(w, s, eye, live, hero, look))
       if (shot) entire = true
       else {
         if (all) forgets(all)

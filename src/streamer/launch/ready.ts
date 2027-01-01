@@ -30,16 +30,17 @@ async function get(level: number): Promise<void> {
   const [{ REVEALS }, { buildWorld }] = await Promise.all([import('./steam/Reveal'), import('../builds/worldEngine')])
   const world = await bits(buildWorld(await REVEALS.map()), 6)
   if (ready !== mine) return
+  performance.mark('launch.alp.built')
   mine.alp = finished(world, g.create)
   await onCard(mine, 'alp', mine.alp)
 }
 /** Whatever a picture leaves over, and a quarter of it at the least, whether those take 16 milliseconds or 200: a machine that is slow had never got it done. What is not done when he presses is done during the show
  * (steam/Live.tsx). */
-async function onCard(mine: Ready, name: string, { on }: { on: { done: boolean; work(until: number): void } }): Promise<void> {
+async function onCard(mine: Ready, name: string, { on }: { on: { done: boolean; work(until: number, share: number): void } }): Promise<void> {
   for (let last = performance.now(); !on.done && ready === mine; ) {
     const left = await idle(), now = performance.now()
     // The show itself gives it a share of each picture (steam/Live.tsx).
-    on.work(now + (alone ? MOST : Math.min(MOST, Math.max(shows ? 0 : LEAST, left - 1, shows ? 0 : (now - last) / 4))))
+    on.work(now + (alone ? MOST : Math.min(MOST, Math.max(shows ? 0 : LEAST, left - 1, shows ? 0 : (now - last) / 4))), alone ? 0 : shows ? Infinity : 1)
     last = now
   }
   if (on.done && ready === mine) performance.mark(`launch.${name}`)
