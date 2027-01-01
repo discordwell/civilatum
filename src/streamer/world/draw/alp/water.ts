@@ -185,9 +185,11 @@ void main(){
     c*=mix(1.,.72,smoothstep(0.,.12,down));
   } else c=vec3(0.);
   // Each metre of it takes the red first; and it has a colour of its own, where it is deep and where it is full of air.
-  float path=min(thick,9.);
-  vec3 left_=exp(-path*vec3(.52,.155,.2));
-  vec3 own_=mix(vec3(.018,.12,.1),vec3(.06,.27,.24),clamp(foam*.8+wild*.5,0.,1.))*light_*1.25;
+  float path=min(thick,8.);
+  vec3 left_=exp(-path*vec3(.44,.115,.155));
+  // Bubbles that have gone down with it come up again in clouds: there it is pale, and beside that it is deep.
+  vec2 milk=mix(blots(pa/9.).rg,blots(pb/9.).rg,k_);
+  vec3 own_=mix(vec3(.014,.1,.088),vec3(.07,.3,.27),clamp(foam*.8+wild*.5+.5*smoothstep(.52,.8,milk.x*.6+milk.y*.4),0.,1.))*light_*1.2;
   if(plain>.5){ alpha=1.-dot(left_,vec3(.3,.5,.2)); c=own_; }
   else c=c*left_+own_*(1.-left_);
   // The sun comes through a crest that stands against it.
@@ -255,7 +257,7 @@ void main(){
   vec3 v=what.xyz, side=normalize(vec3(v.z,0.,-v.x)), ahead=normalize(vec3(v.x,0.,v.z));
   float blow=sin(time*.9+more.y*5.+s*1.7)*.6+sin(time*1.7+s*3.1+more.y)*.4, gust=how.z*s*s;
   // It draws together as it gets faster, and then the air pulls it apart.
-  float pull=1.-.24*smoothstep(0.,.5,s)+.2*smoothstep(.6,1.9,s);
+  float pull=1.-.26*smoothstep(0.,.5,s)+.62*smoothstep(.55,1.9,s);
   vec3 p=where.xyz+v*s-vec3(0.,.5*G*s*s,0.);
   p-=side*x*more.x*.5*(1.-pull);
   p+=side*blow*gust*.55+ahead*(blow*.35+.12*sin(x*5.+time*1.3+s*4.))*gust;
@@ -290,19 +292,23 @@ void main(){
   // Further down there are only threads, side by side, each from the edge to the foot.
   float e=texture(tile,vec2(U.x/.83,U.y*.21)+W.z*1.3).b, f=texture(tile,vec2(U.x/.37,U.y*.33)+W.z*2.9).b, low_=smoothstep(.35,1.2,s);
   float body=mix(a*.42+b*.3,e*.46+f*.34,low_)+c_*.42+d*.2;
+  // It does not come down evenly: it goes over the edge in gushes, and each of them falls as a cloud with a tail, and the air is seen between two of them.
+  vec3 gush=blots(vec2(U.x*.19+W.z*.7,U.y*.55+W.z*2.3)), puff=blots(vec2(U.x*.42-W.z,U.y*1.15+W.z));
+  float falls_=smoothstep(.25,1.1,s);
+  body+=falls_*((gush.g-.5)*.95+(puff.r-.5)*.5);
   // Whole at the edge, and in rags at the foot.
   float torn=W.x*(.35+.75*smoothstep(.1,1.5,s)), edge=abs(U.w*2.-1.);
-  float hold=body-torn*.78-.34*smoothstep(.55,1.,edge)*(.5+s*.4)+.2*exp(-s*5.);
-  float alpha=smoothstep(.0,.36,hold)*(1.-smoothstep(.9,1.,edge+.1*(d-.5)))*W.y;
+  float hold=body-torn*.78-.46*smoothstep(.38,1.,edge+falls_*(puff.g-.5)*.7)*(.5+s*.55)+.2*exp(-s*5.);
+  float alpha=smoothstep(.0,.36,hold)*(1.-smoothstep(.8,1.,edge+.16*(d-.5)))*W.y;
   alpha*=smoothstep(0.,.5,room+.1)*smoothstep(.3,1.4,at_);
   if(alpha<.01) discard;
   vec3 n=normalize(N+vec3(0.,.001,0.));
   if(dot(n,way)>0.) n=-n;
   float sun=sunbeam(P,n), against=max(dot(way,key),0.), l=dot(n,key);
   vec4 r=about(P,vec3(0.,1.,0.));
-  float white=smoothstep(.12,.75,hold+.25*smoothstep(.2,1.2,s));
+  float white=smoothstep(.1,.8,hold+.22*smoothstep(.2,1.2,s)+falls_*(gush.g-.5)*.6);
   // It is full of air: the light goes in on one side and comes out on the other.
-  vec3 lit=glow*sun*(.3+.5*max(l,0.)+.28*max(-l,0.)+.5*pow(against,3.)*(1.-.6*white))+shade*(.62+.3*r.a);
+  vec3 lit=glow*sun*(.3+.5*max(l,0.)+.28*max(-l,0.)+.3*pow(against,3.)*(1.-.6*white))*(1.-.45*against*against)+shade*(.62+.3*r.a)*(1.-.35*against);
   vec3 c=mix(vec3(.42,.7,.68),vec3(.94,.97,.97),white)*lit;
   // At the edge it is still clear, and bends over like glass.
   float glass=1.-smoothstep(.02,.34,s);
@@ -328,13 +334,14 @@ ${AIR}
 ${FLIGHT}
 out vec2 q;
 out vec3 P;
-flat out vec3 B;   // how much of it there is, how bright, how many points it is wide
+flat out vec4 B;   // how much of it there is, how bright, how many points it is wide, and how much of a streak it is
 void main(){
   float turn=time/from.w+fast.w, u=fract(turn);
   vec4 d=dice4(floor(turn)*.37+fast.w*91.);
   vec3 v=fast.xyz*(1.+(d.xyz-.5)*what.y*2.), o=from.xyz+(d.zxy-.5)*what.y*1.4*vec3(1.,.15,1.);
   float t=u*from.w;
-  vec3 p=o+v*t-vec3(0.,7.25*t*t,0.), go=v-vec3(0.,14.5*t,0.);
+  // What only glints stays where it is (what.w), and is brighter than a drop (what.z).
+  vec3 p=o+v*t-vec3(0.,7.25*t*t*(1.-what.w),0.), go=(v-vec3(0.,14.5*t,0.))*(1.-what.w);
   int i=int(nth+.5);
   q=vec2(i&1,i>>1)*2.-1.;
   float far=max(dot(p-eye,cross(up,right)),.1), least=sizes.z*far*.75, big=max(what.x*(.7+.6*d.w),least);
@@ -344,14 +351,14 @@ void main(){
   side=l>1e-4?side/max(length(side),1e-5):right;
   vec3 a=l>big?along:(l>1e-4?along/l:up)*big;
   P=p+a*q.y+side*q.x*big;
-  B=vec3(min(1.,what.x*(.7+.6*d.w)/least)*smoothstep(0.,.05,u)*(1.-smoothstep(.94,1.,u)),.35+.65*d.y*d.y*1.6,big/max(sizes.z*far,1e-5));
+  B=vec4(min(1.,what.x*(.7+.6*d.w)/least)*smoothstep(0.,.05,u)*(1.-smoothstep(.94,1.,u)),(.35+.65*d.y*d.y*1.6)*(1.+what.z),big/max(sizes.z*far,1e-5),smoothstep(1.2,3.,l/big));
   gl_Position=vp*vec4(P,1.);
 }`
 export const DROP = `
 ${AIR}
 in vec2 q;
 in vec3 P;
-flat in vec3 B;
+flat in vec4 B;
 out vec4 color;
 ${COMMON}
 ${TOLD}
@@ -366,7 +373,9 @@ void main(){
   // Bright at its rim and in one point of it, and through its middle one sees what is behind.
   float rim=smoothstep(.2,.75,r), glint=1.-smoothstep(.0,.16,dot(q-vec2(-.25,.3),q-vec2(-.25,.3)));
   vec3 c=glow*sun*spark*(.45+.75*glint+.35*rim)+shade*(.55+.35*rim)+airAt(vec3(way.x,.3,way.z))*.2;
-  float small_=1.-smoothstep(1.2,5.,B.z), a=(1.-smoothstep(.55,1.,r))*B.x*smoothstep(.5,1.6,at_)*mix(.38+.35*rim+.5*glint,.85,small_);
+  float small_=1.-smoothstep(1.2,5.,B.z), bead=(1.-smoothstep(.55,1.,r))*mix(.38+.35*rim+.5*glint,.85,small_);
+  // As fast as it falls it is no bead but a thread of light, thick in its middle and gone at both ends.
+  float thread_=(1.-q.x*q.x)*(1.-q.x*q.x)*(1.-q.y*q.y)*mix(.62,.9,small_), a=mix(bead,thread_,B.w)*B.x*smoothstep(.5,1.6,at_);
   color=vec4(packed(c),a);
 }`
 export const MIST_VERTEX = `
@@ -415,15 +424,17 @@ void main(){
   float body=(1.-smoothstep(.1,1.,sqrt(r)+(n.r-.5)*.75+(m.g-.5)*.3));
   // Whatever its lumps do, at its rim there is nothing of it.
   body*=1.-smoothstep(.45,1.,r);
-  float a=body*B.x*clamp(room/(R*.8)+.1,0.,1.)*smoothstep(1.,4.,at_);
+  // Whoever stands right behind it looks through it.
+  float a=body*B.x*clamp(room/(R*.8)+.1,0.,1.)*smoothstep(1.,4.,at_)*(1.-.55*pow(max(dot(normalize(P-eye),key),0.),2.));
   if(a<.003) discard;
   vec3 way=normalize(P-eye);
   float against=max(dot(way,key),0.);
-  vec3 lit=glow*B.w*(.3+1.5*pow(against,4.)+.12*max(dot(normalize(right*q.x+up*q.y-way*.6),key),0.))+shade*.8;
+  // Against the sun it would be one white wall: there it is thinner (above) and no brighter than elsewhere.
+  vec3 lit=glow*B.w*(.3+.12*max(dot(normalize(right*q.x+up*q.y-way*.6),key),0.))*(1.-.6*against*against)+shade*(.8-.3*against);
   vec3 c=vec3(.93,.96,.97)*lit;
   // Where the sun is behind whoever looks, there is a bow in it.
   float deg=degrees(acos(clamp(-dot(way,key),-1.,1.)));
-  c+=bow(deg)*glow*B.w*B.y*1.5*(1.-discNight.w);
+  c+=bow(deg)*glow*B.w*B.y*1.9*(1.-discNight.w);
   color=vec4(packed(hazy(c,at_,way,P.y)),a);
 }`
 

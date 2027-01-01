@@ -1,6 +1,7 @@
 import { diceOf } from '../../../land/noise'
 import { edge } from '../../height'
 import { LONG, middle, POOL, RUN } from '../../stream'
+import { offChannel } from './works'
 
 // Every stone that lies in the brook or at its edge: the water goes round them (water.ts), and they are set down where they are (rocks.ts). Whoever moves one moves the water with it.
 
@@ -69,7 +70,7 @@ const fallen: Stone[] = ([[165.6, -225.4, 1.7], [168.2, -222.6, 0.9], [176, -223
 /** Under which it comes out of the ground. */
 const source: Stone[] = ([[189.6, -313.4, 3.1], [185.4, -311.4, 2.1], [193.4, -310.6, 2.3], [187, -309.2, 1.1], [191.4, -307.8, 0.8], [183.6, -307.4, 1.3], [195.2, -306.4, 1.2], [187.6, -316.4, 2.4]] as const).map(([x, z, r], i) => ({ x, z, r, top: 100.1 + r * (0.62 + (i % 3) * 0.14), yaw: i * 2.1, kind: [2, 0, 4, 5, 1, 0, 2, 4][i]! }))
 /** Between which it goes over the edge. */
-const last: Stone[] = ([[287.4, 84.6, 1.9], [285.6, 87.6, 1.2], [277.2, 93, 2.1], [279.4, 91.6, 1.1], [282.2, 89.4, 0.9]] as const).map(([x, z, r], i) => ({ x, z, r, top: 18.8 + r * (0.5 + (i % 2) * 0.2), yaw: i * 1.7, kind: (i * 2) % 6 }))
+const last: Stone[] = ([[284.9, 80.4, 1.7], [283.5, 83.4, 0.8], [277.2, 93, 2.1], [279.4, 91.6, 1.1], [282.2, 89.4, 0.9]] as const).map(([x, z, r], i) => ({ x, z, r, top: 18.8 + r * (0.5 + (i % 2) * 0.2), yaw: i * 1.7, kind: (i * 2) % 6 }))
 
 const apart = (a: Stone, b: Stone): number => Math.hypot(a.x - b.x, a.z - b.z) - (a.r + b.r) * 0.8
-export const STONES: readonly Stone[] = [...sills(), ...banks()].reduce<Stone[]>((all, s) => (edge(s.x, s.z) < s.r + 2 || all.some((o) => apart(s, o) < 0) ? all : [...all, s]), [...steps, ...fallen, ...source, ...last])
+export const STONES: readonly Stone[] = [...sills(), ...banks()].reduce<Stone[]>((all, s) => (edge(s.x, s.z) < s.r + 3.4 || offChannel(s.x, s.z) < s.r + 2.3 || all.some((o) => apart(s, o) < 0) ? all : [...all, s]), [...steps, ...fallen, ...source, ...last])

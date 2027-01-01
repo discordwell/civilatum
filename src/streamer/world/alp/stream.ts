@@ -173,7 +173,7 @@ export function speed(b: Brook): number {
 /** What he swims in: as high at each point as the water stands there. */
 const wet = (id: string, run: 0 | 1, box: Water['box'], y: number, above?: number): Water => ({
   id: `brook.${id}`, y, box, own: true, above,
-  inside: (x, z) => { const b = along(run, x, z); return b.d < b.wide + 1 && b.i > 0.01 && b.i < LONG[run] - 0.01 },
+  inside: (x, z) => { const b = along(run, x, z); return b.d < b.wide + 0.4 && b.i > 0.01 && b.i < LONG[run] - 0.01 },
   at: (x, z) => along(run, x, z).y,
   // Whoever swims is taken along, and over to the gravel.
   flow: (x, z) => { const b = along(run, x, z), v = speed(b) * 0.6, over = run ? 4.2 + clamp(b.aside / b.wide) : 0.6; return [b.x * v - b.z * over, b.z * v + b.x * over] },
