@@ -268,6 +268,16 @@ Everything of it lies on one table: `?game=streamer&only=world&map=alp.samples&s
 
 **How it is made:** `draw/alp/tiles.ts` paints seventeen tiles once, on the card, when the alp is first drawn (24 MB, nobody else pays for them); `look.ts` says what each stuff does with them, `floor.ts` the same for the ground, `paths.ts` tells the ground how far inside a path it is and how high the brook stands. A new stuff is a line in `ALP`, a line in `ROWS` and a branch in `ALPINE`. Two or three tiles for a point, never a loop.
 
+### One program for each family of them (`draw/alp/families.ts`, `draw/alp/kin.ts`)
+
+What stands still on the alp is drawn family by family: timber, stone, earth, thin leaves, what is seen from very near (`grown`), the wood's own, and then the rest. Each has a program that knows nothing but its own stuffs. One that could do everything, the island's forty stuffs too, painted the very same roof in 19 ms and not in 12 (M4 Max, 2108 points wide, 2027-01-01): a card keeps room for the longest way through a program, whichever way a point goes.
+
+- `FAMILIES` says which stuff is in which. Whatever is in none goes with the rest, which can do everything, and is dearer. Whatever has holes or is see-through has to be there: only that program throws points away.
+- `OF` is the number of the family in the shaders, 0 for the rest; `MAY_STONE && k == A_ROCK` is a question the compiler leaves out for all others. A new stuff in `alp/look.ts` asks with the name of its family before it.
+- Wood, stone, earth and leaves come to their colour in `kin.ts`, a page long. The long way in `surface.ts` is for the rest, and for whatever moves. Who changes how the light falls in one of them does it in the other.
+- `draw/still.ts` puts the triangles of every block and every prop in that order as they go to the card, and each corner there only once (`welded`, gpu.ts). One program draws the copies of a family and what of it stands there once (`BOTH`, `NO_COPY`).
+- Whether a change is the same picture: `near-places` before and after, point by point. These were: 0.002 of 255 at the most.
+
 ## What every place uses (`isle/`)
 
 - **Somebody who wants a lift:** `site.actor(lift({ id, at: [x, z, yaw], to: 'coast.grandma', tall, weight, draw, want }))`, `isle/lift.ts`. He waits there, waves, is picked up by whoever passes nearer than 5 m and

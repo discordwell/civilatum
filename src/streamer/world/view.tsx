@@ -38,7 +38,7 @@ const lookOf = (look: LookOf, s: State, wide: number): Look => (typeof look === 
 /** A canvas with all of a map on the graphics card. */
 interface Easel { world: World; canvas: HTMLCanvasElement; painter: ReturnType<typeof paint> }
 /** One that was just put down. Who shows the same map in the next moment goes on with it, and nobody waits: from the game in the window to
- * the show that is made of it (launch/island). */
+ * the show that is made of it (launch/steam/Live.tsx). */
 let parked: (Easel & { timer: number }) | null = null
 const PARKS = 1500
 /** Points across that a canvas has at the most. On the alp it is as wide as the screen and fewer points are drawn for it (draw/steady.ts); else each of them is, and a wider screen pulls them. */

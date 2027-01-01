@@ -330,16 +330,12 @@ void grown(){
   lit+=lamplight(l,P,n)+lamped(l,P,n);
   lit*=underHim(P);
   float cover=1.;
-#if defined(COPY) && !defined(ENTIRE)
+#ifdef COPY
   float gone_now=max(gone_,atLens(P));
   if(gone_now>0.){
     if(film.y<.5){ if(gone_now>.5) discard; }
     else { cover=fourth(1.-gone_now); if(cover<=0.) discard; }
   }
 #endif
-#ifdef ENTIRE
-  color=vec4(packed(hazy(lit,far,way,P.y)),1.);
-#else
   color=vec4(packed(hazy(lit,far,way,P.y)),partly(cover));
-#endif
 }`
