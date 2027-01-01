@@ -73,6 +73,8 @@ void main(){
     edge=other==id?9.:(say[one]-say[two])/max(steep_,.9);
     to/=max(steep_,1e-3);
     if(sum[two].a>0.) beside=sum[two].rgb/sum[two].a;
+    // (Earth that is nowhere the larger share has no colour here: that of the turf had stood for it, and lay bare as acid green between the tufts.)
+    else if(other==${EARTH}) beside=vec3(.5,.41,.31);
   }
   bool loosely=id>.5&&id<4.5;
   // Here something lies on something else: rock on earth, for only those two meet with an edge (LIES in ../verge.ts); turf has none, it thins out over the earth (sward.ts). What one sees may be the other of the two: the ground beside a path, past its edge and below it.

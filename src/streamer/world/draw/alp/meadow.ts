@@ -74,7 +74,7 @@ const NETS = [0, 1, 2] as const
 /** For each square of so many points of the land the most and the least of what grows there. */
 const YARD = 8
 /** The box round a ring of turf is cut into so many pieces to a side, and only those go to the card that are in the picture and behind nothing: a million triangles are five milliseconds there (2027-01-01). More pieces leave out more, and each row of them is a call of its own. */
-const PIECES = 15
+const PIECES = 14
 /** So high over the ground and so far beside its own place a blade of turf can be. */
 const REACHES = { up: 1.7, side: 0.8 }
 
@@ -106,7 +106,7 @@ export function meadow(gl: GL): Meadow {
     fluff: pass(gl, FLUFF_VERTEX, FLUFF_FRAGMENT, [...styled('alp'), 'FLUFF']),
   }
   const springs = stir(gl)
-  let land: World['land'] | null = null, tex: WebGLTexture | null = null, most = new Uint8Array(0), least = most, yards = 0
+  let land: World['land'] | null = null, tex: WebGLTexture | null = null, most = new Uint8Array(0), least = most, heights = new Float32Array(0), yards = 0
   const shapes = new Map<string, Net>()
   /** So many blades of so many pieces, as triangles. */
   const tuft = (blades: number, bent: number) => {
@@ -328,17 +328,30 @@ export function meadow(gl: GL): Meadow {
     yards = Math.ceil(side / YARD)
     most = new Uint8Array(yards * yards * 4)
     least = most.slice().fill(255)
+    heights = new Float32Array(yards * yards * 2)
+    for (let k = 0; k < heights.length; k++) heights[k] = k & 1 ? -Infinity : Infinity
+    // Each square with the first points of the next one, or what lies between them would be in neither.
+    for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) {
+      const y = w.land.y[j * side + i] || 0
+      for (const b of j % YARD || !j ? [(j / YARD) | 0] : [j / YARD - 1, j / YARD]) for (const a of i % YARD || !i ? [(i / YARD) | 0] : [i / YARD - 1, i / YARD]) {
+        const k = (b * yards + a) * 2
+        if (y < heights[k]!) heights[k] = y
+        if (y > heights[k + 1]!) heights[k + 1] = y
+      }
+    }
     for (let k = 0; k < layers.length; k++) {
       const c = k >> 2, i = c % side, j = (c - i) / side, o = (((j / YARD) | 0) * yards + ((i / YARD) | 0)) * 4 + (k & 3), v = layers[k]!
       if (v > most[o]!) most[o] = v
       if (v < least[o]!) least[o] = v
     }
   }
+  /** In which row or column of those squares something lies. */
+  const square = (v: number): number => Math.min(yards - 1, Math.max(0, Math.floor((v + land!.half) / land!.cell / YARD)))
   /** The most (or the least) there is of a number anywhere in that piece of the map. */
   const inside = (of: Uint8Array, n: number, x0: number, z0: number, x1: number, z1: number, over: (a: number, b: number) => number, from: number): number => {
-    const { half, cell } = land!, on = (v: number): number => Math.min(yards - 1, Math.max(0, Math.floor((v + half) / cell / YARD)))
+    const i0 = square(x0), i1 = square(x1), j1 = square(z1)
     let out = from
-    for (let j = on(z0); j <= on(z1); j++) for (let i = on(x0); i <= on(x1); i++) out = over(out, of[(j * yards + i) * 4 + n]!)
+    for (let j = square(z0); j <= j1; j++) for (let i = i0; i <= i1; i++) out = over(out, of[(j * yards + i) * 4 + n]!)
     return out
   }
   const rung = new Float32Array(RUNGS * 4)
@@ -355,14 +368,18 @@ export function meadow(gl: GL): Meadow {
     return one
   })
   const clocks = gl.createBuffer()!
-  /** The lowest and the highest ground in that piece of the map: of a small one its corners and its middle say it, of a large one every second point. */
+  /** The lowest and the highest ground in that piece of the map: of a small one its corners say it, of a large one the squares it touches, worked out once: asked point by point it had taken three milliseconds of each picture. */
   const lies = (x0: number, z0: number, x1: number, z1: number): readonly [number, number] => {
-    const many = Math.min(12, Math.max(2, Math.ceil(Math.max(x1 - x0, z1 - z0) / (land!.cell * 2))))
+    if (x1 - x0 < 6 && z1 - z0 < 6) {
+      const [a, b, c, d] = [ground(x0, z0), ground(x1, z0), ground(x0, z1), ground(x1, z1)]
+      return [Math.min(a, b, c, d) - 0.7, Math.max(a, b, c, d) + 0.7]
+    }
+    const i0 = square(x0), i1 = square(x1), j1 = square(z1)
     let [low, high] = [Infinity, -Infinity]
-    for (let j = 0; j <= many; j++) for (let i = 0; i <= many; i++) {
-      const y = ground(x0 + ((x1 - x0) * i) / many, z0 + ((z1 - z0) * j) / many)
-      if (y < low) low = y
-      if (y > high) high = y
+    for (let j = square(z0); j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const k = (j * yards + i) * 2
+      if (heights[k]! < low) low = heights[k]!
+      if (heights[k + 1]! > high) high = heights[k + 1]!
     }
     return [low - 0.5, high + 0.5]
   }
@@ -400,8 +417,8 @@ export function meadow(gl: GL): Meadow {
     gl.uniform3f(p.at('stands'), tall[0], tall[1], larger)
   }
   const ground = (x: number, z: number): number => {
-    const { side, cell, half, y } = land!, on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell)))
-    return y[on(z) * side + on(x)] || 0
+    const { side, cell, half, y } = land!
+    return y[Math.min(side - 1, Math.max(0, Math.round((z + half) / cell))) * side + Math.min(side - 1, Math.max(0, Math.round((x + half) / cell)))] || 0
   }
   const me: Meadow = {
     *load(w) {
