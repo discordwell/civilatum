@@ -86,8 +86,10 @@ vec3 firnLit(vec3 lit, vec3 c, vec3 n, vec3 P, vec3 way, float far, float sun, v
   lit+=c*glow*blue*(.05+.16*deep*(.35+.65*into*into));
   lit+=c*shade*mix(vec3(.02,.05,.12),vec3(.05,.17,.27),deep)*(.35+.65*r.a);
   // Whoever stands under it sees the day through it, and whatever brown the path throws at it is lost in that. It is no light that comes back from anything: as long as all of it was guessed nobody had missed it.
-  float under_=alpBack.x*(1.-smoothstep(.08,.45,r.a));
-  lit=mix(lit,bright(lit)*vec3(.84,.98,1.16),.75*under_)+c*(shade*vec3(.4,.58,.76)+glow*vec3(.1,.16,.23))*under_;
+  float under_=alpBack.x*(1.-smoothstep(.08,.45,r.a)), thin_=0.;
+  // Towards its mouth it is thinner and has more of the day behind it: as one even blue it was a painted wall (2027-01-01). Where that is the picture from above says: whether anything still stands over him a few metres on, the way it looks.
+  if(under_>0.) thin_=1.-smoothstep(-.6,5.4,textureLod(above,((P.xz+n.xz*4.5)-overhead.xy)/overhead.z*.5+.5,3.9).a-P.y);
+  lit=mix(lit,bright(lit)*vec3(.84,.98,1.16),.75*under_)+c*(shade*mix(vec3(.36,.54,.74),vec3(.9,1.02,1.14),thin_)+glow*mix(vec3(.08,.14,.22),vec3(.42,.46,.5),thin_))*under_;
   lit=mix(lit,lit*vec3(.8,.97,1.12),.55*(1.-sun*smoothstep(-.1,.35,l)));
   if(far<34.){
     vec3 q=P*21.;

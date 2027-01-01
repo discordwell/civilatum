@@ -153,6 +153,8 @@ void kith(vec3 by_){
     }
     if(${is(ALP.shade)}){ lit=c*shade*.4; if(film.y>.5) cover=.5; else if(((int(gl_FragCoord.x)^int(gl_FragCoord.y))&1)==0) discard; }
     if(${is(ALP.ice)}){
+      // Of a brown path it shows how bright that is, and not how brown; and it hangs before the open sky, however little of that falls on it.
+      r=mix(r,vec4(bright(r.rgb)*vec3(.7,.98,1.24),max(r.a,.75)),.85*alpBack.x);
       float body; lit=iceLit(c,n,P,way,sun,r,mirrors(up_.y,sky_,r,.05),body);
       if(film.y>.5) cover=again.z>.5?max(body,.1):max(floor(body*4.+grainy()*.9),1.)*.25;
     }
