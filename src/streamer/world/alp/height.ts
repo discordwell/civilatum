@@ -40,11 +40,14 @@ const HUMPS: readonly (readonly [x: number, z: number, wide: number, high: numbe
 
 export function land(x: number, z: number): number {
   const e = edge(x, z)
+  // Behind the foot of the cliff there is no land any more, only air: as a flat sheet under the clouds it had lain before them.
+  if (e < -14) return NaN
   // The steps are not the same everywhere: here they come sooner and there later.
   let y = step(z + hills(x / 95, z / 130, 3) * 15 + hills(x / 38, z / 38, 4) * 4)
   // To the west and the east it falls a little.
   y -= rise(120, 300, Math.abs(x)) * 5
   for (const [px, pz, wide, high] of HUMPS) {
+    if (Math.abs(x - px) >= wide * 2 || Math.abs(z - pz) >= wide * 2) continue
     const d = Math.hypot(x - px, z - pz) / wide
     if (d < 2) y += high * (1 - rise(0, 2, d))
   }
@@ -55,8 +58,6 @@ export function land(x: number, z: number): number {
   if (house < 26) y = mix(mix(HUT.back, HUT.yard, rise(-HUT.z, HUT.z - 26, z)), y, rise(0, 26, house))
   y = bed(x, z, y)
   if (e > 12) return y
-  // Behind the foot of the cliff there is no land any more, only air: as a flat sheet under the clouds it had lain before them.
-  if (e < -14) return NaN
   // A lip of turf, and then it goes down.
   return e > 0 ? y - 1.2 * (1 - rise(0, 12, e)) : mix(y - 1.2, -46, rise(0, 9, -e))
 }

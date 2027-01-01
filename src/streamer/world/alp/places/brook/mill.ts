@@ -24,7 +24,7 @@ function mossy(s: Sink): void {
 function roof(s: Sink): void {
   for (const k of [1, -1] as const) { const { o, x, y, z } = slopeOf(k), p = (u: number, v: number): V3 => add(add(add(o, x, u * WIDE), z, v), y, 0.4); s.quad(p(-1, -0.2), p(1, -0.2), p(1, SLOPE), p(-1, SLOPE), y, BLACK, ALP.board); s.quad(add(p(-1, -0.2), y, -0.8), add(p(1, -0.2), y, -0.8), p(1, -0.2), p(-1, -0.2), mul(z, -1) as V3, BLACK, ALP.board) }
 }
-function house(s: Sink): void {
+function* house(s: Sink): Generator<void, void, void> {
   const { deep, long, foot, stone, eave, steep } = MILL
   // Inside it is dark, and through the joints one sees that.
   box(s, { o: onMill(0, (foot + eave) / 2, 0), x: axis, y: up, z: back }, [deep - 0.75, (eave - foot) / 2 - 0.3, long - 0.75], BLACK, ALP.board)
@@ -32,7 +32,10 @@ function house(s: Sink): void {
     [{ o: onMill(deep, foot, -long), x: back, y: up, z: axis }, long * 2, false], [{ o: onMill(-deep, foot, long), x: down, y: up, z: mul(axis, -1) as V3 }, long * 2, false],
     [{ o: onMill(-deep, foot, -long), x: axis, y: up, z: down }, deep * 2, true], [{ o: onMill(deep, foot, long), x: mul(axis, -1) as V3, y: up, z: back }, deep * 2, true],
   ]
-  for (const [i, [f, wide]] of sides.entries()) stones(s, f, wide, stone - foot, 100 + i * 40)
+  for (const [i, [f, wide]] of sides.entries()) {
+    stones(s, f, wide, stone - foot, 100 + i * 40)
+    yield
+  }
   // The sill on the stone, the posts at the corners, and the plate under the roof.
   for (const [i, [f, wide]] of sides.entries()) for (const [y, w] of [[stone + 0.6, 0.62], [eave - 0.75, 0.5]] as const)
     beam(s, { a: add(add(add(f.o, f.x, -0.9), up, y - foot), f.z, -0.35), b: add(add(add(f.o, f.x, wide + 0.9), up, y - foot), f.z, -0.35), w, h: 0.62, c: aged(i + y, 0.15), seed: i * 3 + y, cracks: 5 })
@@ -48,8 +51,10 @@ function house(s: Sink): void {
     board(s, { o: add(add(add(f.o, f.x, mid), up, (top + low) / 2 - foot), f.z, 0.16), x: up, y: f.z, z: f.x }, [(top - low) / 2, 0.17, w / 2], c, n)
     if (u < wide - 1) board(s, { o: add(add(add(f.o, f.x, u - 0.03), up, (top + low) / 2 - foot - 0.2), f.z, 0.4), x: up, y: f.z, z: f.x }, [(top - low) / 2 - 0.3, 0.1, 0.32], aged(n + 9, 0.05, 0.85), n + 5)
   }
+  yield
   door(s)
   hatch(s)
+  yield
   // The roof: two slopes, a rafter's end under each metre and a half of the eaves, poles across it and stones that keep it where it is.
   const wide = WIDE, length = SLOPE
   for (const k of [1, -1] as const) {
@@ -66,6 +71,7 @@ function house(s: Sink): void {
     // Boards along the gable's edge.
     for (const e of [-1, 1]) beam(s, { a: add(add(add(g.o, g.x, e * wide), g.z, -0.3), n, 0.1), b: add(add(add(g.o, g.x, e * wide), g.z, length + 0.2), n, 0.1), w: 0.14, h: 0.6, c: aged(e + k * 2, 0.1), seed: e + k * 3, cracks: 3, up: n })
   }
+  yield
   // The ridge: two boards that lean on each other as the roof does, and a narrow one on top, on which one can go.
   for (const k of [1, -1]) for (let i = -3; i <= 3; i++) { const n = unit([axis[0] * k * steep, 1, axis[2] * k * steep]), z = unit([axis[0] * k, -steep, axis[2] * k]); board(s, { o: add(add(onMill(0, RIDGE, i * 4.35), z, 0.95), n, 0.34), x: back, y: n, z }, [2.2, 0.09, 0.95], aged(k + 70 + i, 0, 0.96), k + 70 + i) }
   for (let i = -3; i <= 3; i++) board(s, { o: onMill(0, RIDGE + 0.47, i * 4.35 + 0.4), x: back, y: up, z: axis }, [2.2, 0.1, 0.5], aged(i * 5 + 60, 0, 1.06), i + 60)
@@ -155,8 +161,11 @@ export const wheel: Prop = {
 /** Where along a trunk a trestle stands, for those under which somebody goes. */
 const UNDER: Readonly<Record<number, readonly number[]>> = { 1: [0.96], 4: [0.5], 5: [0.28, 0.97] }
 /** The channel: trunks on trestles, the lower end of each in the mouth of the next. */
-function channel(s: Sink, land: (x: number, z: number) => number): void {
-  for (let i = 1; i < CHANNEL.length; i++) trough(s, CHANNEL[i - 1]!, CHANNEL[i]!, i * 7 + 3)
+function* channel(s: Sink, land: (x: number, z: number) => number): Generator<void, void, void> {
+  for (let i = 1; i < CHANNEL.length; i++) {
+    trough(s, CHANNEL[i - 1]!, CHANNEL[i]!, i * 7 + 3)
+    yield
+  }
   for (let i = 1; i < CHANNEL.length; i++) for (const u of UNDER[i] ?? [0.45, 0.97]) {
     const a = CHANNEL[i - 1]!, b = CHANNEL[i]!, o = mix3(a, b, u), go = unit([b[0] - a[0], 0, b[2] - a[2]]), side = cross(go, up), y = o[1] - (HOLLOW.out - HOLLOW.in) - 0.5, foot = land(o[0], o[2]), seed = i * 5 + u * 3
     beam(s, { a: add([o[0], y, o[2]], side, -2.9), b: add([o[0], y, o[2]], side, 2.9), w: 0.45, h: 0.45, c: aged(seed), seed, cracks: 2 })
@@ -174,6 +183,7 @@ function channel(s: Sink, land: (x: number, z: number) => number): void {
       beam(s, { a: add(add([o[0], lo, o[2]], side, k * spread(lo)), go, 0.42 * k), b: add(add([o[0], hi, o[2]], side, -k * spread(hi)), go, 0.42 * k), w: 0.2, h: 0.3, c: aged(seed + k * 4), seed: seed + k * 4, up: go, cracks: 1 })
     }
   }
+  yield
   // Moss where it has run over for years.
   for (let i = 0; i < 46; i++) { const k = 1 + Math.floor(dice(i) * (CHANNEL.length - 1)), o = mix3(CHANNEL[k - 1]!, CHANNEL[k]!, dice(i + 5)), a = CHANNEL[k - 1]!, b = CHANNEL[k]!, side = cross(unit([b[0] - a[0], 0, b[2] - a[2]]), up), e = dice(i + 9) < 0.5 ? 1 : -1; moss(s, add(add(o, side, e * 1.9), up, 0.7 + 0.8 * dice(i + 2)), unit(add(mul(side, e), up, 0.7)), 0.3 + 0.6 * dice(i + 3) ** 2, i) }
 }
