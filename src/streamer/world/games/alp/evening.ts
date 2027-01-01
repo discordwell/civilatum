@@ -24,8 +24,10 @@ import { both, place } from './struck'
 const HELD = 'evening', HUMS = 270
 /** Ticks: until one sees the lamp, if he is calm by then; however wild he is; and for how long. */
 const LAMP = { soon: 200, late: 900, shows: 250 } as const
-/** Of the great one: so long one looks at the two of them; from when on and how far apart the others answer; and how long all of it takes. */
-const RINGS = { near: 170, answers: 205, each: 43, all: 840 } as const
+/** Of the great one: so long one looks at the two of them; from when on he rolls out from under it (before the view changes, or a post goes by between); from when on and how far apart the others answer; and how long all of it takes. */
+const RINGS = { near: 196, out: 96, answers: 225, each: 43, all: 860 } as const
+/** So many ticks before he rolls he turns to where. */
+const TURNS = 46
 /** So far beside its lip he stands meanwhile. */
 const CLEAR = 2
 /** At home: they and he; he alone; and up and away, with the title. */
@@ -88,15 +90,16 @@ export function step(r: Rules, s: State, w: World): void {
   if (e.is === 'rings') {
     rests(s, w, HELD)
     // It swings wide: he gets out of its way; and then out from under the roof, to where one sees over to the alp.
-    const g = great(w)!, o = middleOf(s, g), [dx, dz] = [s.ride.at[0] - o[0], s.ride.at[2] - o[2]], l = Math.hypot(dx, dz) || 1, lacks = t < RINGS.near - 10 ? CLEAR + g.size! * 0.56 - l : 0
+    const g = great(w)!, o = middleOf(s, g), [dx, dz] = [s.ride.at[0] - o[0], s.ride.at[2] - o[2]], l = Math.hypot(dx, dz) || 1, lacks = t < RINGS.out ? CLEAR + g.size! * 0.56 - l : 0
     const by = (x: number, z: number, most: number): void => { const far = Math.hypot(x, z); if (far < 0.01) return; const k = Math.min(far, most, far * 0.07 + 0.004) / far; s.ride.at = [s.ride.at[0] + x * k, s.ride.at[1], s.ride.at[2] + z * k]; (s.ride as Wheel).turn += far * k }
     if (lacks > 0.01) by((dx / l) * lacks, (dz / l) * lacks, 0.05)
-    if (t >= RINGS.near - 10) { const to = (e.to ??= brow(w, o, g.size!, s.ride.at)); by(to[0] - s.ride.at[0], to[2] - s.ride.at[2], 0.075) }
+    const to = t < RINGS.out - TURNS ? null : (e.to ??= brow(w, o, g.size!, s.ride.at)), [ax, az] = to ? [to[0] - s.ride.at[0], to[2] - s.ride.at[2]] : [0, 0]
+    if (t >= RINGS.out) by(ax, az, 0.095)
     if (t === 10) s.act = { kind: 'lookUp', tick: s.tick }
     if (t === 90) s.act = { kind: 'cheer', tick: s.tick }
     if (t === RINGS.near) s.act = null
-    // Out over the clouds he turns to where they answer.
-    if (t > RINGS.near - 20) { const to = Math.atan2(s.ride.at[2] + 60, -s.ride.at[0]) - 0.35; s.ride.yaw = wrap(s.ride.yaw + clamp(wrap(to - s.ride.yaw), -0.03, 0.03)) }
+    // First to where he rolls, and there to where they answer.
+    if (to) { const way = Math.hypot(ax, az) > 0.7 ? Math.atan2(-az, ax) : Math.atan2(s.ride.at[2] + 60, -s.ride.at[0]) - 0.35; s.ride.yaw = wrap(s.ride.yaw + clamp(wrap(way - s.ride.yaw) * 0.12, -0.04, 0.04)) }
     const k = (t - RINGS.answers) / RINGS.each
     if (k >= 0 && Number.isInteger(k)) { const b = [...bellsOf(w)].filter((a) => a.bell.id !== GREAT).sort((a, c) => a.bell.note - c.bell.note)[k]; if (b) sounds(s, b.bell, 1, 'bell-answers') }
     if (t < RINGS.all) return
