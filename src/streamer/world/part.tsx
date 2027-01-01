@@ -7,6 +7,7 @@
 // From a script, much faster than real time: world.run(ticks, 'wd' or 'bot'), world.look('plate'), world.look(3) the eye one plays with but three times as near to him, world.goto('coast'), world.state(), world.cost(), world.map().
 import { Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { buildWorld } from './land/build'
+import { rest } from './land/rest'
 import { cursorOf, hunt, tries } from './isle/cursor'
 import { HANDS, rides, type Skill } from './isle/cursor/riders'
 import { send } from './isle/first'
@@ -69,7 +70,7 @@ function useWorld(map: MapDef): { world: World | null; built: { all: number; lon
       const b = built.current
       Object.assign(b, { all: b.all + took, longest: Math.max(b.longest, took), slices: b.slices + 1 })
       if (slice.done) setWorld(slice.value)
-      else setTimeout(go)
+      else void rest().then(go)
     }
     go()
     return () => { gone = true }

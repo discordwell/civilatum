@@ -3,6 +3,7 @@
 // From a script: flip.run(ticks, 'wd') plays on and draws, flip.go(ticks, keys) plays on without a picture, flip.state(), flip.game(), flip.again(level), flip.eye(eye | null).
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { buildWorld } from '../../land/build'
+import { rest } from '../../land/rest'
 import { create, eyeOf, step } from '../../ride'
 import type { Eye, Input, Look, State, World } from '../../types'
 import { WorldView, type Lever } from '../../view'
@@ -28,7 +29,7 @@ export default function FlipLotPart() {
       if (gone) return
       const slice = work.next()
       if (slice.done) setWorld(slice.value)
-      else setTimeout(go)
+      else void rest().then(go)
     }
     go()
     return () => { gone = true }
