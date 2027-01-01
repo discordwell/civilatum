@@ -99,7 +99,7 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, floa
     vec3 col=mix(c*.86,dry,dust_)*(1.+(.9*(min(t.b,.8)-.42)+.5*(min(u.b,.8)-.42))*mix(1.,.5,dust_))*(1.+1.05*fine);
     col=mix(col,wet2*(.8+.6*min(t.b,.8)),damp_);
     vec3 who=whoIs(vec2(floor(t.b*200.),floor(q.x/4.5)+7.*floor(q.y/4.5)));
-    col=mix(col,mix(vec3(.46,.45,.44),vec3(.68,.63,.56),who.x)*(1.+.7*fine)*mix(1.,.62,damp_),stone_);
+    col=mix(col,mix(vec3(.4,.39,.37),vec3(.62,.58,.52),who.x)*(1.+.8*fine)*(.72+.45*smoothstep(.6,.95,t.a))*mix(1.,.62,damp_),stone_);
     // Needles, bits of straw and dead leaf: what the wind leaves lying there.
     vec4 s_=alps(T_STRAW,q*1.3+3.,qx*1.3,qy*1.3,1.);
     float litter=step(.86,s_.a)*smoothstep(.52,.72,small_.b*.5+mid.b*.5+.2*side)*near_;

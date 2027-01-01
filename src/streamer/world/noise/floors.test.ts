@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import { weighed } from '../../ui/audio/weighed'
 import { RATE, type Wave } from './dsp'
-import { FLOOR_IDS, FLOORS, PACE, rolled, stripOf } from './floors'
+import { ALP_FLOOR_IDS } from './alp'
+import { FLOOR_IDS, groundOf, PACE, rolled, stripOf } from './floors'
 
 const N = 8192
 /** How much of each pitch there is, over all of it. */
@@ -42,6 +43,6 @@ function tone(x: Wave): { hz: number; much: number } {
 const at = (strip: Wave, v: number): Wave => new Float32Array(3 * RATE).map((_, i) => { const p = ((i * v) / PACE) % strip.length, k = Math.floor(p); return strip[k]! * (1 - p + k) + strip[(k + 1) % strip.length]! * (p - k) })
 
 // The studs lay five centimetres apart, all of them, and whoever kept his speed heard one tone for as long as he kept it: 210 Hz for eight seconds on the belt of the till (2026-12-30).
-it.each(FLOOR_IDS)('no tone stands while he rolls over %s at a steady speed', (id) => {
-  for (const v of [5, 10.5, 13.7]) expect(tone(rolled(FLOORS[id], at(stripOf(id), v), v)).much).toBeLessThan(0.5)
+it.each([...FLOOR_IDS, ...ALP_FLOOR_IDS])('no tone stands while he rolls over %s at a steady speed', (id) => {
+  for (const v of [5, 10.5, 13.7]) expect(tone(rolled(groundOf(id), at(stripOf(id), v), v)).much).toBeLessThan(0.5)
 })

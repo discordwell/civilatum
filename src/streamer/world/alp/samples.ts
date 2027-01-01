@@ -1,7 +1,7 @@
 import { add, atIn, cross, dice, dirIn, facing, hex, mul, sub, tube, turned, unit, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { axes } from '../draw/alp/axes'
 import { hills } from '../land/noise'
-import type { MapDef, Paint, Place, Site } from '../types'
+import type { MapDef, Paint, Place, Prop, Site } from '../types'
 import { alp } from './map'
 import { ALP } from './stuff'
 
@@ -282,6 +282,13 @@ const SAMPLES: Record<string, Sample> = {
 }
 function within(f: Frame, g: Frame): Frame { return { o: atIn(f, g.o), x: dirIn(f, g.x), y: dirIn(f, g.y), z: dirIn(f, g.z) } }
 
+/** What is there many times is a Prop: a fence behind it all. */
+const post: Prop = {
+  id: 'alp.post', solid: true, floor: 'wood',
+  draw: (s) => timber(s, { o: [0, 3.6, 0], x: [0, 1, 0], y: [1, 0, 0], z: [0, 0, -1] }, [4.4, 0.62, 0.56], OLD, ALP.beam, 3, 0.05),
+}
+const rail: Prop = { id: 'alp.rail', solid: true, floor: 'wood', draw: (s) => timber(s, WORLD, [4.9, 0.34, 0.2], OLD, ALP.board, 8, 0.05) }
+
 // ---- where they lie
 
 const table: Place = {
@@ -297,6 +304,11 @@ const table: Place = {
       const x = -36 + i * 18.4, y = site.land(x, z)
       timber(s, { ...WORLD, o: [x, y - 0.02, z + 0.15 * dice(i + z)] }, [9.15, 0.24, 3.1], OLD, ALP.board, i * 3 + z, 0.008)
     }, { solid: true, floor: 'wood', seen: 400 })
+    for (let i = 0; i < 11; i++) {
+      const x = -46 + i * 9.4 + dice(i), z = -29 - 2 * Math.sin(i * 0.6), next = -29 - 2 * Math.sin((i + 1) * 0.6)
+      site.put(post, x, z, { yaw: dice(i + 5) * 6 })
+      if (i < 10) for (const y of [3.4, 6.3]) site.put(rail, x + 4.7, (z + next) / 2 + 0.7, { y: y + 0.4 * dice(i + y) - 0.2, yaw: Math.atan2(z - next, 9.4) })
+    }
     site.spot('view', 4, 13, Math.PI)
   },
 }

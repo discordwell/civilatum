@@ -3,6 +3,7 @@ import { add, drive, ends, env, hiss, hump, level, make, pass, peak, pluck, push
 import type { Wave } from './dsp'
 import { kept } from './shelf'
 import * as van from './instruments'
+import * as hut from './alp/instruments'
 import { DRUM_IDS, KIT, type Drum } from './kit'
 
 // Everybody who plays in the seven bands. A note is worked out when it is first wanted and kept; one in between is the
@@ -96,6 +97,8 @@ const NOTE = {
   // ---- the band on the island (instruments.ts)
   nylon: van.nylon, upright: van.upright, pizz: van.pizz, marimba: van.marimba, glock: van.glock, celesta: van.celesta, clarinet: van.clarinet, whistler: van.whistler,
   pipes: van.pipes, accordion: van.accordion, trombone: van.trombone, bows: van.bows, hum: van.hum,
+  // ---- and the one on the alp (alp/instruments.ts)
+  zither: hut.zither, squeeze: hut.squeeze, fiddle: hut.fiddle, yodel: (hz, dice) => hut.yodel(hz, dice), yodeler: hut.yodeler, alphorn: hut.alphorn,
 } satisfies Record<string, Player>
 export type PlayerId = keyof typeof NOTE
 export const PLAYER_IDS = Object.keys(NOTE) as PlayerId[]
@@ -105,9 +108,10 @@ const LOUD: Record<PlayerId, number> = {
   banjo: -33, harmonica: -33, pan: -32, surf: -32, tuba: -30, trumpet: -31, cracked: -31, tired: -34, kazoo: -33, vibes: -34, strings: -38,
   bass: -32, low: -31, whistle: -38,
   nylon: -31, upright: -29, pizz: -33, marimba: -30, glock: -36, celesta: -34, clarinet: -32, whistler: -34, pipes: -32, accordion: -33, trombone: -32, bows: -35, hum: -34,
+  zither: -30, squeeze: -33, fiddle: -33, yodel: -31, yodeler: -33, alphorn: -31,
 }
 /** Every how many half tones one is made: the others are stretched. */
-const EACH: Partial<Record<PlayerId, number>> = { strings: 3, whistle: 12, trumpet: 2, harmonica: 2, kazoo: 2, tired: 3, cracked: 3, vibes: 3, nylon: 2, upright: 2, pizz: 3, marimba: 2, glock: 3, celesta: 3, clarinet: 2, whistler: 3, pipes: 2, accordion: 2, trombone: 2, tuba: 2, bows: 4, hum: 3 }
+const EACH: Partial<Record<PlayerId, number>> = { strings: 3, whistle: 12, trumpet: 2, harmonica: 2, kazoo: 2, tired: 3, cracked: 3, vibes: 3, nylon: 2, upright: 2, pizz: 3, marimba: 2, glock: 3, celesta: 3, clarinet: 2, whistler: 3, pipes: 2, accordion: 2, trombone: 2, tuba: 2, bows: 4, hum: 3, zither: 2, squeeze: 2, fiddle: 2, yodel: 2, yodeler: 2, alphorn: 2 }
 
 export interface Note { w: Wave; rate: number }
 export function note(who: PlayerId, m: number, take = 0): Note {

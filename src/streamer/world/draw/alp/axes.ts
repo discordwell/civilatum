@@ -27,14 +27,20 @@ export function axes(d: Float32Array, n: number): Lays {
   const stuff = (i: number): number => d[i * FLOATS + 9]!
   const same = (i: number, j: number): boolean => v(i, 0) === v(j, 0) && v(i, 1) === v(j, 1) && v(i, 2) === v(j, 2)
   const looks = (i: number, j: number): boolean => v(i, 3) === v(j, 3) && v(i, 4) === v(j, 4) && v(i, 5) === v(j, 5)
-  const far = (i: number, j: number): number => Math.hypot(v(i, 0) - v(j, 0), v(i, 1) - v(j, 1), v(i, 2) - v(j, 2))
-  const short = (m: number): number => Math.max(-32767, Math.min(32767, Math.round(m * STEP)))
+  // (No Math.hypot: it is ten times as slow, and a place has a hundred thousand triangles.)
+  const far = (i: number, j: number): number => {
+    const p = i * FLOATS, q = j * FLOATS, x = d[p]! - d[q]!, y = d[p + 1]! - d[q + 1]!, z = d[p + 2]! - d[q + 2]!
+    return Math.sqrt(x * x + y * y + z * z)
+  }
+  const MOST = 32767
+  const short = (m: number): number => (m > MOST / STEP ? MOST : m < -MOST / STEP ? -MOST : m < 0 ? (m * STEP - 0.5) | 0 : (m * STEP + 0.5) | 0)
   const put = (i: number, along: number, across: number, long: number, wide: number, own: number): void => {
-    out[i * LAID] = short(along)
-    out[i * LAID + 1] = short(across)
-    out[i * LAID + 2] = short(long) || Math.sign(long)
-    out[i * LAID + 3] = short(wide) || Math.sign(wide)
-    out[i * LAID + 4] = own
+    const k = i * LAID
+    out[k] = short(along)
+    out[k + 1] = short(across)
+    out[k + 2] = short(long) || Math.sign(long)
+    out[k + 3] = short(wide) || Math.sign(wide)
+    out[k + 4] = own
   }
   const number = (i: number): number => Math.round((dice(v(i, 0) * 1.7 + v(i, 1) * 3.1 + v(i, 2) * 5.3) * 2 - 1) * 127)
   const isQuad = (i: number): boolean => i + 5 < corners && same(i, i + 3) && same(i + 2, i + 4) && stuff(i) === stuff(i + 5)
@@ -48,7 +54,7 @@ export function axes(d: Float32Array, n: number): Lays {
     for (let k = 0; k < 6; k++) if (!isQuad(i + k * step) || !isFlat(i + k * step)) return 0
     for (let k = 0; k < 6; k += 2) if (!against(i + k * step, i + (k + 1) * step)) return 0
     const at = [0, 1, 2, 3, 4, 5].map((k) => middle(i + k * step)), heart = [0, 1, 2].map((a) => (at[0]![a]! + at[1]![a]!) / 2) as Vec
-    for (let k = 2; k < 6; k += 2) if (Math.hypot(...[0, 1, 2].map((a) => (at[k]![a]! + at[k + 1]![a]!) / 2 - heart[a]!)) > 1e-2) return 0
+    for (let k = 2; k < 6; k += 2) if (heart.some((h, a) => Math.abs((at[k]![a]! + at[k + 1]![a]!) / 2 - h) > 1e-2)) return 0
     // Its three axes, and how long it is along each.
     const ax = [0, 1, 2].map((k) => [3, 4, 5].map((a) => v(i + k * 2 * step, a)) as Vec)
     const size = [0, 1, 2].map((k) => Math.abs([0, 1, 2].reduce((sum, a) => sum + (at[k * 2]![a]! - at[k * 2 + 1]![a]!) * ax[k]![a]!, 0)))
@@ -102,11 +108,17 @@ export function axes(d: Float32Array, n: number): Lays {
     let at = 0
     for (let r = 0; r < rows; r++) {
       if (at > AGAIN) at -= AGAIN
-      for (let k = 0; k < round; k++) for (const [c, down, over] of [[0, 0, 0], [1, 0, 1], [2, 1, 1], [3, 0, 0], [4, 1, 1], [5, 1, 0]] as const) {
+      const before = at, after = at + steps[r]!, long = turned ? wide : Math.min(high, 127), broad = turned ? high : closed ? -wide : wide
+      for (let k = 0; k < round; k++) {
         // The same share of the way round on every ring: no twist where it is thicker, and one seam from end to end.
-        const across = like < 0 ? ((k + over) / round) * wide : (share[k + over]! / whole) * wide, along = at + down * steps[r]!
-        if (turned) put(quad(r, k) + c, across, along, wide, high, own)
-        else put(quad(r, k) + c, along, across, Math.min(high, 127), closed ? -wide : wide, own)
+        const q = quad(r, k), left = like < 0 ? (k / round) * wide : (share[k]! / whole) * wide, right = like < 0 ? ((k + 1) / round) * wide : (share[k + 1]! / whole) * wide
+        if (turned) {
+          put(q, left, before, long, broad, own), put(q + 1, right, before, long, broad, own), put(q + 2, right, after, long, broad, own)
+          put(q + 3, left, before, long, broad, own), put(q + 4, right, after, long, broad, own), put(q + 5, left, after, long, broad, own)
+        } else {
+          put(q, before, left, long, broad, own), put(q + 1, before, right, long, broad, own), put(q + 2, after, right, long, broad, own)
+          put(q + 3, before, left, long, broad, own), put(q + 4, after, right, long, broad, own), put(q + 5, after, left, long, broad, own)
+        }
       }
       at += steps[r]!
     }
@@ -136,17 +148,24 @@ export function axes(d: Float32Array, n: number): Lays {
 
   /** A flat piece by itself: along its longer side. */
   const single = (i: number): void => {
-    const b = [0, 1, 2].map((a) => v(i + 1, a) - v(i, a)) as Vec, e = [0, 1, 2].map((a) => v(i + 5, a) - v(i, a)) as Vec
-    const [lb, le] = [Math.hypot(...b), Math.hypot(...e)], long = lb >= le ? b : e, l = Math.max(lb, le)
+    const b = [v(i + 1, 0) - v(i, 0), v(i + 1, 1) - v(i, 1), v(i + 1, 2) - v(i, 2)] as const, e = [v(i + 5, 0) - v(i, 0), v(i + 5, 1) - v(i, 1), v(i + 5, 2) - v(i, 2)] as const
+    const lb = far(i + 1, i), le = far(i + 5, i), first = lb >= le, l = first ? lb : le, [x0, x1, x2] = first ? b : e
     if (l < 1e-4) return
-    const x = long.map((c) => c / l) as Vec, rest = lb >= le ? e : b, k = rest[0] * x[0] + rest[1] * x[1] + rest[2] * x[2]
-    const y = rest.map((c, a) => c - k * x[a]!) as Vec, w = Math.hypot(...y)
+    const [ax, ay, az] = [x0 / l, x1 / l, x2 / l], [r0, r1, r2] = first ? e : b, k = r0 * ax + r1 * ay + r2 * az
+    const [bx, by, bz] = [r0 - k * ax, r1 - k * ay, r2 - k * az], w = Math.sqrt(bx * bx + by * by + bz * bz)
     if (w < 1e-4) return
-    const at = [0, 1, 2, 3, 4, 5].map((c) => [0, 1, 2].reduce<[number, number]>(([p, q], a) => [p + (v(i + c, a) - v(i, a)) * x[a]!, q + ((v(i + c, a) - v(i, a)) * y[a]!) / w], [0, 0]))
-    const [u0, v0] = [Math.min(...at.map(([p]) => p)), Math.min(...at.map(([, q]) => q))], [u1, v1] = [Math.max(...at.map(([p]) => p)), Math.max(...at.map(([, q]) => q))]
+    let [u0, u1, v0, v1] = [0, 0, 0, 0]
+    const at = (c: number): readonly [number, number] => {
+      const [x, y, z] = [v(i + c, 0) - v(i, 0), v(i + c, 1) - v(i, 1), v(i + c, 2) - v(i, 2)]
+      return [x * ax + y * ay + z * az, (x * bx + y * by + z * bz) / w]
+    }
+    for (const c of [1, 2, 5]) {
+      const [p, q] = at(c)
+      ;[u0, u1, v0, v1] = [Math.min(u0, p), Math.max(u1, p), Math.min(v0, q), Math.max(v1, q)]
+    }
     if (u1 - u0 > 127 || v1 - v0 > 127) return
     const own = number(i)
-    at.forEach(([p, q], c) => put(i + c, p - u0, q - v0, u1 - u0, v1 - v0, own))
+    for (let c = 0; c < 6; c++) { const [p, q] = at(c); put(i + c, p - u0, q - v0, u1 - u0, v1 - v0, own) }
   }
 
   for (let i = 0; i + 2 < corners;) {

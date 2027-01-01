@@ -47,5 +47,6 @@ export const GIVES: Record<Floor, Gives> = {
   ice: { ...hard(0.4, [white, hex(0xbfeaf6)], 'chip'), tint: hex(0xf2fbff), bits: 1 },
   glass: hard(0.1),
   wet: { dust: 0, bit: 'drop', bits: 1, colours: [white, hex(0xe4f7fb), hex(0xbfe9f2)], track: 0, stays: 4 },
+  snow: { dust: 1, tint: hex(0xf4f8ff), bit: 'chip', bits: 1.4, colours: [white, hex(0xe6f0fa), hex(0xcfe0f0)], track: 0.35, stays: 14 },
   cloud: { dust: 1.2, tint: white, bit: 'crumb', bits: 0, colours: CRUMBS, track: 0, stays: 0 },
 }

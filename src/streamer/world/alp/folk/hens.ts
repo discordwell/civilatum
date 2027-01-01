@@ -113,7 +113,7 @@ export function hen({ id, at, yaw, temper, dress, range = 30 }: HenLives): Actor
       const quick = Math.abs(eyed - me.turn) > 0.35 ? 0.34 : 0.12
       me.turn += (eyed - me.turn) * quick
       me.tilt += ((sees ? -me.eye * 0.28 : 0) - me.tilt) * 0.2
-      me.wings += ((me.does === 'flees' ? 0.85 : me.does === 'chases' ? 0.4 : me.does === 'bathes' && age % 90 < 40 ? 0.45 + 0.25 * Math.sin(s.tick * 0.9) : 0) - me.wings) * 0.14
+      me.wings += ((me.does === 'flees' ? 0.62 + 0.3 * Math.sin(s.tick * 0.55) : me.does === 'chases' ? 0.24 + 0.1 * Math.sin(s.tick * 0.5) : me.does === 'bathes' && age % 90 < 40 ? 0.45 + 0.25 * Math.sin(s.tick * 0.9) : 0) - me.wings) * 0.3
       hold(me, s)
       if (me.does === 'pecks' && pecking(age) === 1 && age % 46 === PECK) { say(s, 'hen-pecks', far < 12 ? 2 : 1, me.head as V3, clamp(1.4 - far / 30), id); if (far < 7 && !s.ride.air && !s.fall && s.ride.kind === 'wheel') s.ride.vy = Math.max(s.ride.vy, 1.3) }
       if (me.does === 'scratches' && age % 26 === 13) say(s, 'hen-scratches', 1, me.at, 0.6, id)
