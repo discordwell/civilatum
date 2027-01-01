@@ -8,14 +8,15 @@ export interface Trunk { x: number; z: number; r: number; high: number; lean: re
 const spruce = (x: number, z: number, r: number, high: number, lx = 0, lz = 0, roots = 6): Trunk => ({ x, z, r, high, lean: [lx, lz], roots })
 // (Its roots reach three and a half times as far as it is thick: from the middle of the round, and of any other way, keep twenty-two metres. places/alp/way.check.ts says who falls over one.)
 export const TRUNKS: readonly Trunk[] = [
+  // No wood is a colonnade: every other one leans, a few of them six degrees, north or south, for one looks at them from the east; and of those at the edge the near ones are the high ones, or the eye makes all of them alike (an art director, 2027-01-01).
   // Before the postcard's eye: one beside the round on the left, one near on the right, and then paler and paler into the depth.
-  spruce(-182, -136, 5, 252, -2, 1), spruce(-175, -192, 5.5, 268, 1, -2, 7), spruce(-221, -169, 3.9, 214, 2, 0, 5), spruce(-240, -196, 5.3, 256, -1, 2, 7), spruce(-199, -226, 5.7, 272, 2, 1), spruce(-254, -218, 5.4, 262, 0, -2),
-  spruce(-266, -184, 4.8, 240, -2, 0), spruce(-280, -206, 5.4, 258, 1, 1), spruce(-286, -170, 4.6, 226, -3, 0, 5),
+  spruce(-182, -136, 5, 252, -3, 7), spruce(-175, -192, 5.5, 268, 1, -5, 7), spruce(-221, -169, 3.9, 190, 3, 8, 5), spruce(-240, -196, 5.3, 256, -1, -5, 7), spruce(-199, -226, 5.7, 292, 2, 1), spruce(-254, -218, 5.9, 290, 0, 5),
+  spruce(-266, -184, 4.8, 240, -2, -8), spruce(-280, -206, 4.2, 214, 1, 7), spruce(-286, -170, 4.6, 204, -4, -8, 5),
   // Up on the bank and behind it.
-  spruce(-166, -234, 5.1, 250, 1, 2), spruce(-210, -251, 5.5, 262, -2, 0, 7), spruce(-256, -248, 5.9, 278, 1, -1, 7), spruce(-186, -262, 5.2, 254, 0, 2), spruce(-280, -246, 5.6, 266, -1, 0), spruce(-148, -212, 4.9, 244, 2, -1),
+  spruce(-166, -234, 4.6, 205, 3, 9), spruce(-210, -251, 5.5, 262, -2, 0, 7), spruce(-256, -248, 5.9, 300, 1, -1, 7), spruce(-186, -262, 5.4, 290, 0, -5), spruce(-280, -246, 5.6, 266, -1, 0), spruce(-148, -212, 5.1, 270, 2, -11, 7),
   // Round the wood cutter's place, and on towards the wall.
-  spruce(-256, -309, 5.5, 262), spruce(-162, -303, 5.3, 256, 2, 0), spruce(-272, -284, 5.8, 272, -2, 1), spruce(-200, -322, 5.6, 268), spruce(-128, -304, 5, 246), spruce(-292, -312, 5.7, 270, 1, 0),
-  spruce(-300, -238, 5.4, 258), spruce(-168, -332, 5.7, 276),
+  spruce(-256, -309, 5.5, 262, 0, -6), spruce(-162, -303, 4.6, 205, 1, 4), spruce(-272, -284, 5.8, 272, -2, 1), spruce(-200, -322, 5.6, 288, 3, 4), spruce(-128, -304, 5.2, 286, 2, 9, 7), spruce(-292, -312, 5.7, 270, 1, 0),
+  spruce(-300, -238, 5.4, 240, -3, 6), spruce(-168, -332, 5.3, 240, 0, -7),
 ]
 
 /** So far their crowns keep the sun and most of the sky away: rounds that run into one another, soft at their edges. */

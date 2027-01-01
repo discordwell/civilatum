@@ -1,4 +1,5 @@
 import { add, dice, mix3, turned, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { hills } from '../../../land/noise'
 import type { Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { rope } from './hoist'
@@ -31,7 +32,8 @@ function scythe(site: Site): void {
     for (const u of [0.1, 0.62]) { const a = place(g.f, [g.half * (u * 2 - 1), 0, 0]), b = between(a, add(a, [0.6, 0.6, 2.6])); pole(s, b.f, { half: b.half, r: [0.26, 0.3], c: HONEY, seed: 3, sides: 8, knots: 0, crook: 0.05 }) }
   }, { seen: 420 })
   site.draw((s) => {
-    peg(s, 57, 33.3)
+    // (As crooked as it has grown, its peg is where its handle is.)
+    { const u = g.half * 0.9, at = place(g.f, [u, 0.7 * hills(u / 13, 31, 8), 0.7 * hills(u / 13, 40, 8)]); peg(s, at[1] - 0.1, at[2] + 0.42, 1.7) }
     // The blade: a long bow of iron, thick at its back.
     const N = 14, rows = Array.from({ length: N + 1 }, (_, i): V3[] => {
       const u = i / N, z = foot[2] + 0.6 + 13.2 * u, y = foot[1] - 0.4 + 2.5 * Math.sin(u * 1.75) - 1.1 * u, w = 1.25 * (1 - u) ** 0.55 + 0.05, x = foot[0]
@@ -44,7 +46,10 @@ function scythe(site: Site): void {
     const horn = Array.from({ length: 7 }, (_, i): V3[] => { const u = i / 6, r = 0.18 + 0.52 * u ** 0.8, c: V3 = [X + 0.5, 50.5 + 3.6 * u, 39.4 - 0.9 * (1 - u) ** 2]; return Array.from({ length: 9 }, (_, j): V3 => { const a = -(j / 9) * Math.PI * 2; return [c[0] + Math.cos(a) * r * 0.8, c[1], c[2] + Math.sin(a) * r] }) })
     skin(s, horn, (i) => mix3([0.5, 0.42, 0.3], [0.2, 0.16, 0.12], 1 - i / 6), ALP.horn)
     stone(s, turned([X + 0.5, 54.6, 39.4], 0, 0, Math.PI / 2 - 0.1), [1, 0.2, 0.26], [0.45, 0.46, 0.47], 5, { fine: 8, square: 0.1, flat: 2 })
-    peg(s, 54.6, 40.6, 1)
+    peg(s, 53.5, 40.2, 1)
+    // The rake stands on two of them, and leans on a third.
+    for (const z of [39.3, 43.5]) peg(s, 32.45, z, 1.1)
+    peg(s, 58.5, 43.75, 1.2)
   }, { seen: 260 })
   const r = between([X + 0.5, 33, 41.5], [X + 0.8, 62, 43.4])
   once(site, 'rake', r.f.o, r.yaw, r.roll, (s) => pole(s, r.f, { half: r.half, r: [0.3, 0.22], c: SILVER, seed: 8, sides: 8, crook: 0.3, knots: 2 }), { seen: 420 })

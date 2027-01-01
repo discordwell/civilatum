@@ -1,7 +1,7 @@
 import { diceOf } from '../../../land/noise'
 import { edge } from '../../height'
 import { LONG, middle, POOL, RUN } from '../../stream'
-import { offChannel } from './works'
+import { offBoards, offChannel } from './works'
 
 // Every stone that lies in the brook or at its edge: the water goes round them (water.ts), and they are set down where they are (rocks.ts). Whoever moves one moves the water with it.
 
@@ -72,5 +72,7 @@ const source: Stone[] = ([[189.6, -313.4, 3.1], [185.4, -311.4, 2.1], [193.4, -3
 /** Between which it goes over the edge. */
 const last: Stone[] = ([[284.9, 80.4, 1.7], [283.5, 83.4, 0.8], [277.2, 93, 2.1], [279.4, 91.6, 1.1], [282.2, 89.4, 0.9]] as const).map(([x, z, r], i) => ({ x, z, r, top: 18.8 + r * (0.5 + (i % 2) * 0.2), yaw: i * 1.7, kind: (i * 2) % 6 }))
 
+/** What lies under a bridge stays under it. */
+const under = (s: Stone): Stone => { const { d, y } = offBoards(s.x, s.z); return d < s.r ? { ...s, top: Math.min(s.top, y - 0.55) } : s }
 const apart = (a: Stone, b: Stone): number => Math.hypot(a.x - b.x, a.z - b.z) - (a.r + b.r) * 0.8
-export const STONES: readonly Stone[] = [...sills(), ...banks()].reduce<Stone[]>((all, s) => (edge(s.x, s.z) < s.r + 3.4 || offChannel(s.x, s.z) < s.r + 2.3 || all.some((o) => apart(s, o) < 0) ? all : [...all, s]), [...steps, ...fallen, ...source, ...last])
+export const STONES: readonly Stone[] = [...sills(), ...banks()].reduce<Stone[]>((all, s) => (edge(s.x, s.z) < s.r + 3.4 || offChannel(s.x, s.z) < s.r + 2.3 || all.some((o) => apart(s, o) < 0) ? all : [...all, s]), [...steps, ...fallen, ...source, ...last]).map(under)

@@ -117,11 +117,16 @@ function thread(s: Sink, a: V3, way: V3, low: number, t: number): void {
 /** To the left of the path a stone that is wet the whole year; out of it a hollowed branch, under that a basin, and what it does not hold goes over the path in a gutter. On a post hangs a tin mug, for whoever is large enough. */
 export function spring(site: Site, s0: number): void {
   const p = (along: number, right: number, up = 0): V3 => on(site, s0 + along, right, up).at, yaw = on(site, s0).yaw
-  const pipe = p(-0.4, -12.6, 6.3), mouth = p(0.2, -7.9, 5), basin = p(0.4, -7.7), rim = basin[1] + 2
+  const pipe = p(-0.9, -14.7, 6.75), mouth = p(0.2, -7.9, 5), basin = p(0.4, -7.7), rim = basin[1] + 2
+  /** The foot of the post with the mug, and how far before its middle that hangs: a little more than the post and the mug are thick. */
+  const nail = p(6.6, -7.2), side = outward(yaw), HANGS = 1.6, at = (out: number, up: number): V3 => [nail[0] + 0.16 + side[0] * out, nail[1] + 6.4 + up, nail[2] + 0.11 + side[2] * out]
   site.draw((s) => {
     rock(s, turned(p(-1.6, -14.6, 1.6), yaw + 0.5), [5.2, 5.4, 3.6], 81, { net: [34, 24], faces: 8 })
     rock(s, turned(p(3.8, -13.2, 0.7), yaw + 1.9), [3, 2.6, 2.4], 82, { net: [24, 16] })
     rock(s, turned(p(-6.4, -11.6, 0.3), yaw), [2, 1.5, 1.7], 83, { net: [20, 13] })
+    // What the branch lies on, and what holds it down.
+    rock(s, turned(p(-0.6, -13.1, 5.25), yaw + 0.3, 0, 0.12), [2.1, 0.72, 1.3], 84, { net: [18, 12] })
+    rock(s, turned(p(-1.2, -14.9, 7), yaw + 1.1, 0.1, -0.08), [1.8, 0.62, 1.35], 85, { net: [18, 12] })
     // Half a branch, hollowed out.
     net(s, 10, 7, (u, v) => { const o = mix3(pipe, mouth, v), inner = u > 0.5, r = inner ? 0.34 : 0.5, b = Math.PI + Math.PI * (inner ? 2 - 2 * u : 2 * u); return [o[0] + Math.cos(yaw) * Math.cos(b) * r, o[1] + Math.sin(b) * r, o[2] - Math.sin(yaw) * Math.cos(b) * r] },
       { stuff: ALP.bark, turn: true, colour: (u) => (u > 0.5 ? DARK : [0.44, 0.35, 0.28]) })
@@ -135,10 +140,11 @@ export function spring(site: Site, s0: number): void {
       return atIn(f, [p[0] * (1 + rough * 0.3), p[1] + rough * (y > 1.5 ? 0.5 : 1) - (y > 1.9 && p[0] > 2 ? 0.12 : 0), p[2] * (1 + rough * 0.5)])
     }, { round: true, turn: true, stuff: ALP.rock, colour: (u, v, q) => (v > 0.62 ? [0.3, 0.3, 0.27] : mix3(gneiss(87)(u, v, q), [0.62, 0.59, 0.54], v > 0.3 ? 0.5 : 0)) })
     // The post with the mug.
-    const o = p(6.6, -7.2); timber(s, add(o, [0, -2, 0]), add(o, [0.3, 11.4, 0.2]), [0.82, 0.7], { seed: 97, wedge: 0.6, segs: 11, rings: 9 })
-    limb(s, [add(o, [0.1, 6.35, 0]), add(o, mul(outward(yaw), 1.15), 1).map((v, i) => (i === 1 ? o[1] + 6.5 : v)) as unknown as V3], () => 0.07, { seed: 1, segs: 6, rings: 3, stuff: ALP.iron, lump: 0, colour: IRON })
+    const o = nail; timber(s, add(o, [0, -2, 0]), add(o, [0.3, 11.4, 0.2]), [0.82, 0.7], { seed: 97, wedge: 0.6, segs: 11, rings: 9 })
+    // A forged nail as long as the mug is wide, its tip bent up: so it hangs beside the post and not in it.
+    limb(s, [at(0.3, -0.05), at(HANGS - 0.25, -0.02), at(HANGS + 0.04, 0), at(HANGS + 0.2, 0.24)], () => 0.075, { seed: 1, segs: 6, rings: 9, stuff: ALP.iron, lump: 0, colour: IRON })
   }, { solid: true, floor: 'wood', seen: 260 })
-  const nail = p(6.6, -7.2), side = outward(yaw), hook: V3 = [nail[0] + side[0] * 1.05, nail[1] + 6.45, nail[2] + side[2] * 1.05]
+  const hook = at(HANGS, 0.05)
   // Its water, never quite still, for more comes all the time.
   site.draw((s) => net(s, 40, 9, (u, v) => { const a = -u * Math.PI * 2, r = v * 0.79, c = Math.cos(a), n = Math.sin(a), square = 1 / (Math.abs(c) ** 2.6 + Math.abs(n) ** 2.6) ** (1 / 2.6), x = c * square * r * 4.1, z = n * square * r * 2.45, far = Math.hypot(x, z - 0.2); return atIn(turned([basin[0], rim - 0.3, basin[2]], yaw + 0.12), [x, 0.05 * Math.sin(far * 5.5) * Math.exp(-far * 0.5), z]) },
     { round: true, stuff: STUFF.water, colour: [0.2, 0.3, 0.3] }), { seen: 120 })
@@ -154,7 +160,8 @@ export function spring(site: Site, s0: number): void {
     copies: (me) => { cup.set(turned(hook, yaw, 0, me.swing)); return [cup] },
     draw(_me, s, st) {
       const way: V3 = [mouth[0] - pipe[0], 0, mouth[2] - pipe[2]], l = Math.hypot(way[0], way[2]) || 1
-      thread(s, add(mouth, [0, -0.1, 0]), [(way[0] / l) * 1.3, 0, (way[2] / l) * 1.3], rim - 0.34, st.tick / 60)
+      // It begins in the hollow of the branch, not at its edge.
+      thread(s, [mouth[0] - (way[0] / l) * 0.7, mouth[1] - 0.02, mouth[2] - (way[2] / l) * 0.7], [(way[0] / l) * 2.1, 0, (way[2] / l) * 2.1], rim - 0.34, st.tick / 60)
     },
   })
 }
@@ -174,13 +181,18 @@ function mug(s: Sink): void {
 
 // ---- small things
 
-/** A horse shoe, two metres long, thin at the toe, two nails still in it. */
+/** A horse shoe, two metres long, worn thin at the toe; in its groove the holes for the nails, and in one of them there is still one. Flat it lies in y = 0, its toe towards +x. */
 export const SHOE: Prop = {
   id: 'alp.shoe', floor: 'metal',
   draw(s) {
-    const at = (v: number): V3 => { const a = (v - 0.5) * 4.6; return [Math.cos(a) * 1.05, 0.14, Math.sin(a) * 0.92 * (1 - 0.1 * Math.cos(a))] }
+    const at = (v: number): V3 => { const a = (v - 0.5) * 4.25; return [Math.cos(a) * 1.05, 0.14, Math.sin(a) * 0.92 * (1 - 0.1 * Math.cos(a))] }
     net(s, 8, 40, (u, v) => { const o = at(v), a = u * Math.PI * 2, w = 0.3 - 0.05 * Math.sin(v * Math.PI), q: V3 = [o[0] * 0.98, 0, o[2]], l = Math.hypot(q[0], q[2]) || 1, c = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.5 * w, h = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.5 * 0.13, groove = Math.sin(a) > 0.9 && v > 0.1 && v < 0.9 ? -0.06 : 0; return [o[0] + (q[0] / l) * c, o[1] + h + groove, o[2] + (q[2] / l) * c] }, { round: true, stuff: ALP.iron, turn: true, colour: rusty(9) })
-    for (const v of [0.2, 0.34, 0.68]) { const o = at(v); limb(s, [add(o, [0, 0.05, 0]), add(o, [0.05, 0.42, 0.06])], (t) => 0.07 * (1 - 0.6 * t), { seed: 3, segs: 5, rings: 2, stuff: ALP.iron, lump: 0, colour: RUST }) }
+// Three holes on one side and four on the other, black, for one sees right through; the nail has a square head.
+    const at2 = (v: number, out: number, up: number): V3 => { const o = at(v), l = Math.hypot(o[0], o[2]) || 1; return [o[0] * 0.98 + (o[0] / l) * out, o[1] + up, o[2] + (o[2] / l) * out] }
+    for (const v of [0.14, 0.23, 0.32, 0.66, 0.74, 0.82, 0.9]) {
+      const nail = v === 0.23, h = nail ? 0.16 : 0.083, [e, w] = nail ? [0.011, 0.06] : [0.009, 0.05]
+      s.quad(at2(v - e, -w, h), at2(v + e, -w, h), at2(v + e, w, h), at2(v - e, w, h), [0, 1, 0], nail ? RUST : [0.03, 0.025, 0.02], ALP.iron)
+    }
   },
 }
 /** A stile: two steps of plank through a fence, on stakes, so that people come over and cows do not. */

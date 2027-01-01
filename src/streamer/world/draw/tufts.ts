@@ -286,11 +286,11 @@ function field({ at, ahead, right, up, wide, high }: View, { apart, to: last }: 
 }
 /** That box is cut into so many to a side, for mostly it lies askew and half of it is beside the picture. */
 const TILES = 9
-export function* tiles(view: View, ring: Reach): Generator<Field> {
+export function* tiles(view: View, ring: Reach, many = TILES): Generator<Field> {
   const { edges, ...all } = field(view, ring)
   if (!edges) return yield all
   const [ax, az, bx, bz] = edges, turn = Math.sign(ax * bz - az * bx), spare = 1.2
-  const step = Math.ceil(Math.max(all.wide, all.deep) / TILES)
+  const step = Math.ceil(Math.max(all.wide, all.deep) / many)
   for (let j = 0; j < all.deep; j += step) for (let i = 0; i < all.wide; i += step) {
     const one: Field = { x0: all.x0 + i, z0: all.z0 + j, wide: Math.min(step, all.wide - i), deep: Math.min(step, all.deep - j) }
     const [x0, z0] = [one.x0 * ring.apart - view.at[0], one.z0 * ring.apart - view.at[2]], [x1, z1] = [x0 + one.wide * ring.apart, z0 + one.deep * ring.apart]

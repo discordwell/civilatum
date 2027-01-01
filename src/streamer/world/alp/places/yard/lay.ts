@@ -12,16 +12,21 @@ export function way(a: V3, b: V3): { long: number; yaw: number; roll: number } {
   return { long, yaw: Math.atan2(-z, x), roll: Math.asin(y / long) }
 }
 export interface Laid extends Omit<Timber, 'n'> { n?: number; floor?: Floor; /** One rolls on it and bumps into it; left out, one does. */ solid?: boolean; seen?: number; /** How far it is turned about its own length, in radians. */ about?: number }
-/** A timber from a to b. Those that are as long, as thick and of the same dice are one prop. */
+/** How many of one prop lie there already, in the world that is being built. */
+const lain = new WeakMap<Site, Map<string, number>>()
+/** A timber from a to b. Those that are as long, as thick and of the same dice are one prop; the next of them lies the other way round, the one after that upside down: forty boards of one rack had been forty times the same one (2027-01-01). */
 export function piece(site: Site, a: V3, b: V3, t: Laid): void {
-  const { long, yaw, roll } = way(a, b), { n = 1, floor = 'wood', solid = true, seen, about = 0, ...rest } = t, L = Math.round(long * 10) / 10
+  const { long } = way(a, b), { n = 1, floor = 'wood', solid = true, seen, about = 0, ...rest } = t, L = Math.round(long * 10) / 10
   const id = `alp.timber ${L} ${n} ${solid} ${floor} ${JSON.stringify(rest)}`
   let p = made.get(id)
   if (!p) made.set(id, p = {
     id, floor, seen, draw: (s) => timber(s, [0, 0, 0], [L, 0, 0], { ...rest, n }), far: (s) => timber(s, [0, 0, 0], [L, 0, 0], { ...rest, n, along: 2, round: 6, square: 9 }),
     solid: solid ? (s) => plain(s, [0, 0, 0], [L, 0, 0], rest.high, rest.wide) : undefined,
   })
-  site.put(p, a[0], a[2], { y: a[1], abs: true, yaw, tilt: [about, roll] })
+  const all = lain.get(site) ?? new Map<string, number>(), nth = all.get(id) ?? 0, free = !rest.up && !rest.thin && !about, over = free && !!(nth & 2), from = free && nth & 1 ? b : a, { yaw, roll } = way(from, from === a ? b : a), k = 0.9 + 0.2 * hash(nth, 3, n)
+  lain.set(site, all.set(id, nth + 1))
+  // (Turned over, what goes up would go down: a post had hung from where it stands.)
+  site.put(p, from[0], from[2], { y: from[1], abs: true, yaw, tilt: [over ? Math.PI : about, over ? -roll : roll], tint: [k, k, k] })
 }
 /** Something that is there once and is made in its own axes, x along it. */
 export function thing(site: Site, id: string, at: V3, yaw: number, prop: Omit<Prop, 'id'>, tilt: readonly [number, number] = [0, 0]): void {

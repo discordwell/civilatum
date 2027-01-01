@@ -107,6 +107,8 @@ function tooFast(w: World, near: readonly Near[], r: Wheel): number | undefined 
   return d === Infinity ? undefined : clamp((stopsIn(r.v) + 1.4 - d) / 3 + 0.3) || undefined
 }
 
+/** So many ticks he stands before what stops him and holds W; and for so many after that it does not stop him again, or he never comes away from it. */
+const WANTS = 60 * 6, GAVE_UP = 60 * 15
 /** Something stands in his way, and he has just run into it. Called by walls.ts. */
 /** `stops`: it is what he wants to get at (Actor.stops), and he does not go round it. */
 export const meets = (s: State, r: Wheel, stops = false): void => { r.met = s.tick; if (stops) r.stop = s.tick }
@@ -185,12 +187,17 @@ export function onward(w: World, s: State, r: Wheel, key: Required<Input>, here:
     g = begins(s, r, 'along', { way: road && Math.abs(road.off) < 0.5 ? wrap(r.yaw + road.off) : r.yaw })
   }
   // Somebody lets him no farther, or it is shut: that is what he stands before, for as long as it is so.
-  const stands = s.tick - (r.stop ?? -99) < 8
+  const stands = s.tick - (r.stop ?? -99) < 8 && s.tick - (r.gaveUp ?? -1e9) > GAVE_UP
   if (stands && g.is !== 'corner') { g = corner(s, r, g.way); g.stands = true }
   if (g.is === 'corner') {
     r.stuck = r.pushed = 0
     r.v *= 0.86
-    if (g.stands && !stands) {
+    // What he wants to get at does not open: then it is a corner like any other, and he looks for a way out. Before the car of the cableway he had stood for good (an agent, 2027-01-01).
+    if (g.stands && s.tick - g.since > WANTS) {
+      r.gaveUp = s.tick
+      Object.assign(g, { stands: undefined, since: s.tick - T.waits + 1 })
+    }
+    if (g.stands && !stands && r.gaveUp !== s.tick) {
       r.gets = undefined
       stopsShowing(s)
       return null

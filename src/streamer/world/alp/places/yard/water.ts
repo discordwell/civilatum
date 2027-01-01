@@ -108,7 +108,7 @@ const BEAM = { c: GREY, end: RINGS, stuff: ALP.beam, cut: ALP.cut } as const
 function bracket(site: Site, x: number, d: number, n: number): void {
   const y = frameAt(d).o[1] - THICK - 0.75, z = frameAt(d).o[2]
   piece(site, [x, y, 46.5], [x, y, z + 2.9], { ...BEAM, high: 0.62, wide: 0.58, n, solid: false })
-  piece(site, [x, y - 5, 48], [x, y - 0.3, z - 0.3], { ...BEAM, high: 0.42, wide: 0.42, n: n + 1, solid: false })
+  piece(site, [x, y - 5, 46.5], [x, y - 0.3, z - 0.3], { ...BEAM, high: 0.42, wide: 0.42, n: n + 1, solid: false })
 }
 
 // ---- the board, the post with the bell, and the ladder at the foot

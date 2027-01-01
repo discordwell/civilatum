@@ -32,6 +32,27 @@ export function offChannel(x: number, z: number): number {
   }
   return best
 }
+
+// ---- boards one rolls over
+
+/** From where to where each bridge goes, over which one stands on it, and half as wide as it is. */
+export const BRIDGES: readonly { id: string; a: V3; b: V3; half: number }[] = [
+  { id: 'brook.bridge', a: [229.4, 38.6, 2.4], b: [248.8, 38.6, -6.4], half: 2.6 },
+  { id: 'brook.lower', a: [253.2, 23.2, 56.4], b: [274.8, 23.2, 47.4], half: 2.3 },
+]
+/** The trunk across the gorge: the middle of its upper side. */
+export const TRUNK: readonly V3[] = [[170.8, 67.75, -160.6], [180, 68.6, -158], [189, 69, -155.4], [198, 69.2, -152.8], [206.8, 69.35, -150.2]]
+/** How far a point is from the nearest boards, below 0 under them, and how high those are there: whoever sows something, or lays a stone, asks that first, for nothing comes up through them (an art director, 2027-01-01: "the bridge is full of rocks"). */
+export function offBoards(x: number, z: number): { d: number; y: number } {
+  let best = { d: Infinity, y: 0 }
+  for (const [a, b, half, ends] of [...BRIDGES.map(({ a, b, half }) => [a, b, half + 0.25, 0.3] as const), ...TRUNK.slice(1).map((b, i) => [TRUNK[i]!, b, 1.4, 1] as const)]) {
+    const [dx, dz] = [b[0] - a[0], b[2] - a[2]], l = Math.hypot(dx, dz), along = ((x - a[0]) * dx + (z - a[2]) * dz) / l, aside = Math.abs((x - a[0]) * dz - (z - a[2]) * dx) / l
+    const over = Math.max(-along, along - l) - ends, off = aside - half, d = Math.min(Math.max(over, off), 0) + Math.hypot(Math.max(over, 0), Math.max(off, 0))
+    if (d < best.d) best = { d, y: a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, along / l)) }
+  }
+  return best
+}
+
 /** The joint through which it runs out: the end of that trunk. */
 export const LEAK = 7
 /** The rail that takes him down it, and how high the water stands in it, over its lowest line. */

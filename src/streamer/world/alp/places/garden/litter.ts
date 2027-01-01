@@ -2,8 +2,9 @@ import { dice, mix3, turned, type RGB, type Sink, type V3 } from '../../../../de
 import { hills } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { sheet } from '../../grown'
+import { leans } from '../../foot'
 import { stone } from '../hut/timber'
-import { BEDS, besideRun, G, ground, level, on, path, PATH } from './lay'
+import { BEDS, besideRun, from, G, ground, level, on, path, PATH } from './lay'
 import { leaf, stalk } from './leaves'
 
 // What lies about on the earth: clods as large as his head, straw under the strawberries, what has fallen off the beans, a few stones that every spring comes up with anew.
@@ -55,10 +56,10 @@ const fallen = (n: number): Prop => {
   return { id: `garden.fallen ${n}`, draw: (s) => draw(s, false), far: (s) => draw(s, true), plain: 26, seen: 60 }
 }
 const FALLEN = [0, 1, 2, 3].map(fallen)
-const PEBBLE = [0, 1, 2].map((n): Prop => ({ id: `garden.pebble ${n}`, seen: 90, draw: (s) => stone(s, turned([0, 0.16, 0], n), [0.42, 0.24, 0.32], mix3([0.5, 0.49, 0.47], [0.56, 0.5, 0.42], n / 2), n + 60, { fine: 9, flat: 6 }) }))
+const PEBBLE = [0, 1, 2].map((n): Prop => ({ id: `garden.pebble ${n}`, seen: 90, draw: (s) => stone(s, turned([0, 0.09, 0], n), [0.42, 0.24, 0.32], mix3([0.5, 0.49, 0.47], [0.56, 0.5, 0.42], n / 2), n + 60, { fine: 9, flat: 6 }) }))
 
 export function* litter(site: Site): Generator<void, void, void> {
-  const lie = (p: Prop, s: number, t: number, size: number, up = 0, y = ground(s, t)): void => { const [x, z] = on(s, t); site.put(p, x, z, { y: y + up, abs: true, yaw: site.dice() * 6.28, size }) }
+  const lie = (p: Prop, s: number, t: number, size: number, up = 0, y = ground(s, t)): void => { const [x, z] = on(s, t), yaw = site.dice() * 6.28; site.put(p, x, z, { y: y + up, abs: true, yaw, size, tilt: p.id.startsWith('garden.clods') ? leans((a, b) => ground(...from(a, b)), x, z, yaw, 1.3 * size) : undefined }) }
   // Most of them where the beds slip down to the path, and along the furrow he has worn.
   for (let i = 0; i < 170; i++) {
     const s = -G.s + 1 + (G.s * 2 - 2) * site.dice(), side = site.dice() < 0.5 ? 1 : -1, out = PATH + 0.3 + 2.2 * site.dice() ** 2, t = path(s) + side * out

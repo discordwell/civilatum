@@ -1,6 +1,7 @@
 import { add, clamp, cross, dice, FLOATS, mix3, mul, Sink, sub, turned, unit, type Frame, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
+import { rooted } from '../../foot'
 import { ALP } from '../../stuff'
 
 // What a hut is made of, shaped as an axe and a hundred winters leave it: nothing is a box. Everything of wood lies along the x of its own frame, for that way its grain runs.
@@ -125,7 +126,7 @@ export function pole(s: Sink, f: Frame, { half, r, c, seed, stuff = ALP.beam, si
   }
 }
 /** A stone: a ball from which a few flat pieces have broken off. `r` half of each way, `flat` how many of them; `fine` how many corners go round it. */
-export function stone(s: Sink, f: Frame, r: V3, c: Tint, seed: number, { stuff = ALP.rock as number, fine = 11, flat = 8, square = 0 } = {}): void {
+export function stone(s: Sink, f: Frame, r: V3, c: Tint, seed: number, { stuff = ALP.rock as number, fine = 11, flat = 8, square = 0, root = 0 } = {}): void {
   const cuts = Array.from({ length: flat }, (_, i) => ({ n: unit([dice(seed + i * 3) - 0.5, dice(seed + i * 3 + 1) - 0.5, dice(seed + i * 3 + 2) - 0.5]), d: 0.62 + 0.26 * dice(seed * 3 + i) }))
   if (square) for (const a of [0, 1, 2]) for (const k of [1, -1]) cuts.push({ n: [0, 1, 2].map((b) => (a === b ? k : 0.07 * (dice(seed + a * 5 + b + k) - 0.5))) as unknown as V3, d: 1 - square + 0.1 * dice(seed + a + k) })
   const rows = Math.max(4, Math.round(fine * 0.62))
@@ -135,7 +136,9 @@ export function stone(s: Sink, f: Frame, r: V3, c: Tint, seed: number, { stuff =
     if (square) p = mul(p, 1.35)
     for (const { n, d } of cuts) { const over = p[0] * n[0] + p[1] * n[1] + p[2] * n[2] - d; if (over > 0) p = add(p, n, -over) }
     p = mul(p, 1 + 0.05 * hills(p[0] * 2.3 + seed, p[1] * 2.3 + p[2] * 1.7, 11))
-    return [p[0] * r[0], p[1] * r[1], p[2] * r[2]]
+    // (`root`: so much deeper it goes on in the ground, foot.ts.)
+    const o: V3 = [p[0] * r[0], p[1] * r[1], p[2] * r[2]]
+    return root ? rooted(unit(p), o, root) : o
   }))
   skin(s, all(f, grid), c, stuff)
 }

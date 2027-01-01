@@ -1,6 +1,6 @@
 import type { Paint, Place, Site } from '../../../types'
 import { inPond, POND, POOL, RUN, SPRING } from '../../stream'
-import { band, mown, nothing, trodden, type Sown } from '../../flora/sown'
+import { band, boards, mown, nothing, trodden, type Sown } from '../../flora/sown'
 import { behind } from './behind'
 import { bridges } from './bridges'
 import { land, roads } from './land'
@@ -11,7 +11,7 @@ import { plants } from './plants'
 import { ride } from './ride'
 import { rocks } from './rocks'
 import { made } from './water'
-import { CHANNEL, MILL, onMill } from './works'
+import { BRIDGES, CHANNEL, MILL, onMill } from './works'
 
 const N = Math.PI / 2
 
@@ -30,6 +30,7 @@ const flora: readonly Sown[] = [
   { ...nothing(POOL.x, POOL.z, POOL.r - 0.3), last: true }, ...[SPRING, RUN].map((way): Sown => ({ ...nothing(0, 0, 4.6), along: way.map(({ x, z }) => [x, z] as const), last: true })),
   nothing(POND.x, POND.z, POND.r + 0.6), { ...mown(POND.x - 9, POND.z + 3, 8, 7), damp: 1 },
   { at: [0, 0], size: 3, along: CHANNEL.slice(0, 6).map(([x, , z]) => [x, z] as const), grass: 0, thick: 0, damp: 1, flowers: 0, soft: 1 },
+  ...BRIDGES.map(({ a, b, half }) => boards([[a[0], a[2]], [b[0], b[2]]], half)),
 ]
 
 const mud: Paint = { floor: 'dirt', tint: [0.36, 0.3, 0.2] }

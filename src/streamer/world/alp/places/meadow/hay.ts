@@ -34,12 +34,21 @@ function coat(s: Sink, shape: Coat, { nu, nv, many, long, seed, hangs = [0, -1, 
   skin(s, grid, (i, j) => { const k = deep((i + 0.5) / nu, (j + 0.5) / nv), c = mix3(mix3(PALE, GREEN, clamp(0.5 + 0.7 * hills(i / 3.1 + seed, j / 2.3, 4))), DUN, 0.1 + 0.3 * dice(i * 31 + j * 7 + seed)); return mix3(mul(c, wide > 0.08 ? 1 : 0.88), UNDER, k) as RGB }, ALP.straw, false)
   for (let q = 0; q < many; q++) {
     const n = seed * 991 + q * 7.13, u = dice(n), v = dice(n + 0.37), ends = hem(u, v)
-    if (ends > 0 && dice(n + 2.9) < ends * 0.8) continue
+    if (ends > 0 && dice(n + 2.9) < ends * 0.2) continue
     const e = 0.004, p = at(u, v), pu = sub(at(Math.min(1, u + e), v), at(Math.max(0, u - e), v)), pv = sub(at(u, Math.min(1, v + e)), at(u, Math.max(0, v - e)))
     const nn = unit(cross(pv, pu)), a = dice(n + 0.71) * Math.PI * 2, along = unit(add(mul(unit(pu), Math.cos(a)), unit(pv), Math.sin(a)))
     const down = add(hangs, nn, -(hangs[0] * nn[0] + hangs[1] * nn[1] + hangs[2] * nn[2])), sticks = dice(n + 0.9) ** 3
-    const lies = 1 - flat(u, v), way = unit(add(add(mul(along, wild), down, 1.1), nn, (0.14 + 0.75 * sticks) * lies)), k = deep(u, v)
-    dry(s, add(p, nn, -0.05), way, add(mul(hangs, 0.9), nn, 0.1), nn, long * (0.45 + 0.9 * dice(n + 1.3)) * (0.35 + 0.65 * lies) * (1 - 0.6 * ends), wide * (0.6 + 0.8 * dice(n + 1.7)) * (1 - 0.35 * ends), mix3(mix3(wide > 0.08 ? mix3(blade(n), PALE, 0.45) : blade(n), UNDER, k * 0.75), DUN, ends * 0.7) as RGB)
+    // Where it ends, and where it has been rolled flat, they lie every which way: all along the slope they had been the end of a broom.
+    const lies = 1 - flat(u, v), strays = Math.max(ends, 0.7 * (1 - lies)), way = unit(add(add(mul(along, wild * (1 + 2.4 * strays)), down, 1.1 - 0.6 * strays), nn, (0.14 + 0.75 * sticks) * lies)), k = deep(u, v)
+    dry(s, add(p, nn, -0.05), way, add(mul(hangs, 0.9), nn, 0.1), nn, long * (0.45 + 0.9 * dice(n + 1.3)) * (0.6 + 0.4 * lies) * (1 - 0.35 * ends), wide * (0.6 + 0.8 * dice(n + 1.7)) * (1 - 0.2 * ends), mix3(mix3(wide > 0.08 ? mix3(blade(n), PALE, 0.45) : blade(n), UNDER, k * 0.75), DUN, ends * 0.35) as RGB)
+  }
+}
+
+/** What has come off it: single stalks on the ground before its edge, thick at its foot and then fewer and fewer, and short bits between them. `at`: a point of that edge, and the way out from it. */
+function strewn(s: Sink, land: Site['land'], at: (m: number) => readonly [V3, V3], many: number, seed: number, fine: number, far = 2.4): void {
+  for (let q = 0; q < many * fine; q++) {
+    const m = q * 5.3 + seed * 13, [b, off] = at(m), d = far * dice(m + 2) ** 2.6 - 0.4, x = b[0] + off[0] * d, z = b[2] + off[2] * d, turn = dice(m + 3) * Math.PI * 2, bit = dice(m + 5) < 0.4, way: V3 = [Math.cos(turn), bit ? 0.12 * dice(m + 6) : 0.02, Math.sin(turn)]
+    dry(s, [x, land(x, z) + 0.035, z], way, [0.3 * Math.sin(m), -0.08, 0.3 * Math.cos(m)], [0, 1, 0], bit ? 0.2 + 0.25 * dice(m + 4) : 0.5 + 1.1 * dice(m + 4), fine > 0.5 ? 0.021 : 0.06, mul(mix3(blade(m), PALE, 0.35), 0.95) as RGB)
   }
 }
 
@@ -58,13 +67,14 @@ export function rack(site: Site, r: Rack, seed: number): void {
   const ground = (a: number, c: number): number => { const [px, , pz] = place(f, [a, 0, c]); return site.land(px, pz) - y }
   // From one eave over the ridge to the other: v 0 to 1; how far out of the slope the hay hangs, more in its folds and over each pole.
   const n = Math.hypot(high, wide), out: V3 = [0, wide / n, high / n], low = (k: number, a: number): number => Math.max(EAVE + ground(a, k * wide * 0.7), 3) / high
+  const ends = long + 0.9, full = 1 - (r.bare ?? 0)
   const roof = (more: number, ragged: number) => (u: number, v: number): V3 => {
-    const k = v < 0.5 ? -1 : 1, a = (u * 2 - 1) * (long + 0.9), t = Math.abs(v * 2 - 1), foot = low(k, a) + ragged * 0.05 * hills(a / 1.7, k * 3 + seed, 7), h = 1 - t * (1 - foot)
+    const k = v < 0.5 ? -1 : 1, a = (u * 2 * full - 1) * ends, t = Math.abs(v * 2 - 1), foot = low(k, a) + ragged * 0.05 * hills(a / 1.7, k * 3 + seed, 7), h = 1 - t * (1 - foot)
     const over = smooth(1 - t * 5), lumps = 0.55 * hills(a / 4.1 + seed, h * 5 + k * 4, 5) + 0.3 * hills(a / 1.3, h * 13 + k * 9, 6) + 0.35 * Math.sin(h * high * 1.25 + 1)
     const q = (THICK + lumps) * more * (1 - 0.35 * over) * (0.75 + 0.25 * smooth(t * 1.6)), belly = 0.9 * Math.sin(t * Math.PI) * more
     return [a + 0.25 * hills(h * 6, a + seed, 8), h * high + out[1] * (q + belly) * (1 - over) + over * (q + 0.35), k * ((1 - h) * wide + out[2] * (q + belly) * smooth(t * 6))]
   }
-  const world = (g: Coat): Coat => (u, v) => place(f, g(u, v)), outer = world(roof(1, 1)), inner = world(roof(0.12, 1.6)), area = long * 2 * n * 2
+  const world = (g: Coat): Coat => (u, v) => place(f, g(u, v)), outer = world(roof(1, 1)), inner = world(roof(0.12, 1.6)), area = long * 2 * n * 2 * full
   const poles = (s: Sink): void => {
     let i = seed * 17
     const stick = (a: V3, b: V3, r0: number, r1: number, c: RGB = each(GREY, i, 0.2)): void => { const { f: g, half } = between(place(f, a), place(f, b)); pole(s, g, { half, r: [r0, r1], c, seed: i++, sides: 8, crook: 0.35, knots: 4 }) }
@@ -78,7 +88,7 @@ export function rack(site: Site, r: Rack, seed: number): void {
   }
   const hay = (s: Sink, fine: number): void => {
     // Its lower edge and what is under the ridge from inside are dark.
-    coat(s, outer, { nu: Math.round(long * 1.5 * Math.min(1, fine * 1.6)), nv: fine > 0.5 ? 30 : 14, many: Math.round(area * 9 * fine), long: 2.6, seed, wild: 0.75, wide: fine > 0.5 ? 0.036 : 0.11 })
+    coat(s, outer, { nu: Math.round(long * full * 1.5 * Math.min(1, fine * 1.6)), nv: fine > 0.5 ? 30 : 14, many: Math.round(area * 9 * fine), long: 2.6, seed, wild: 0.75, wide: fine > 0.5 ? 0.036 : 0.11 })
     coat(s, inner, { under: true, nu: 10, nv: 10, many: Math.round(area * 0.9 * fine), long: 2, seed: seed + 50, wide: 0.05, deep: () => 0.9 })
     // At its eaves it hangs down in locks, and out over both ends.
     for (let q = 0; q < area * 1.7 * fine; q++) {
@@ -117,7 +127,8 @@ export function row(site: Site, id: string, line: readonly (readonly [x: number,
       const p: V3 = [o[0] - way[2] * k * w, 0, o[2] + way[0] * k * w], up = h * (1 - k * k) ** 0.8 + 0.1 * hills(d * 1.7, k * 3 + seed, 6) * (1 - k * k)
       return [p[0], site.land(p[0], p[2]) + up - 0.05, p[2]]
     }
-    const [mid] = at((from + to) / 2), size = (to - from) * wide * 2, hay = (fine: number) => (s: Sink): void => coat(s, lies, { nu: Math.round((to - from) / (fine > 0.5 ? 0.8 : 2)), nv: fine > 0.5 ? 7 : 4, many: Math.round(size * 30 * fine), long: 1.4, seed: seed * 13 + q, hangs: [0, -0.25, 0], wild: 1.1, wide: fine > 0.5 ? 0.03 : 0.1 })
+    const [mid] = at((from + to) / 2), size = (to - from) * wide * 2, hem = (_u: number, v: number): number => smooth((Math.abs(v * 2 - 1) - 0.74) * 4.5), foot = (m: number): readonly [V3, V3] => { const u = dice(m), k = dice(m + 1) < 0.5 ? 0 : 1, [a, b] = [lies(u, k ? 0.9 : 0.1), lies(u, k)]; return [b, unit([b[0] - a[0], 0, b[2] - a[2]])] }
+    const hay = (fine: number) => (s: Sink): void => { strewn(s, site.land, foot, (to - from) * 22, seed * 17 + q, fine, 1.9); coat(s, lies, { nu: Math.round((to - from) / (fine > 0.5 ? 0.8 : 2)), nv: fine > 0.5 ? 7 : 4, many: Math.round(size * 30 * fine), long: 1.4, seed: seed * 13 + q, hangs: [0, -0.25, 0], wild: 1.1, wide: fine > 0.5 ? 0.03 : 0.1, hem }) }
     once(site, `row.${id}.${q}`, [mid[0], site.land(mid[0], mid[2]), mid[2]], 0, 0, hay(1), { far: hay(0.24), plain: 36, seen: 320 })
   }
 }
@@ -128,14 +139,16 @@ export function cock(site: Site, id: string, x: number, z: number, r: number, hi
     const a = -v * Math.PI * 2, k = Math.sin((1 - u) * Math.PI / 2) ** 0.8, w = r * k * (1 + 0.1 * hills(Math.cos(a) * 1.6 + seed, Math.sin(a) * 1.6 + u, 4)), px = x + Math.cos(a) * w, pz = z + Math.sin(a) * w
     return [px, lerp(site.land(px, pz) - 0.1, y + high, Math.sin(u * Math.PI / 2) ** 1.15) + 0.16 * hills(px * 1.3, pz * 1.3, 8) * u, pz]
   }
-  const hay = (fine: number) => (s: Sink): void => coat(s, dome, { nu: fine > 0.5 ? 14 : 7, nv: fine > 0.5 ? 30 : 14, many: Math.round(r * r * 60 * fine), long: 2.2, seed, wild: 0.6, wide: fine > 0.5 ? 0.034 : 0.11 })
+  const foot = (m: number): readonly [V3, V3] => { const b = dome(0, dice(m)); return [b, unit([b[0] - x, 0, b[2] - z])] }
+  const hay = (fine: number) => (s: Sink): void => { strewn(s, site.land, foot, r * 130, seed, fine, 2.6); coat(s, dome, { nu: fine > 0.5 ? 14 : 7, nv: fine > 0.5 ? 30 : 14, many: Math.round(r * r * 60 * fine), long: 2.2, seed, wild: 0.6, wide: fine > 0.5 ? 0.034 : 0.11, hem: (u) => 1 - smooth(u * 7) }) }
   once(site, `cock.${id}`, [x, y, z], 0, 0, hay(1), { far: hay(0.28), plain: 50, seen: 420, floor: 'cloth', solid: (s) => skin(s, Array.from({ length: 6 }, (_, i) => Array.from({ length: 13 }, (_, j) => dome(i / 5, j / 12))), PALE, ALP.straw, false) })
 }
 
 /** The hay that has slid down from the end of a rack, with a hollow along its middle that a hundred mice have worn, and rolled flat where it lies on the path: `line` is that hollow, from the top down. */
 export function chute(site: Site, line: readonly V3[], seed: number): void {
   const ways = line.map((_, i) => unit([...sub(line[Math.min(i + 1, line.length - 1)]!, line[Math.max(i - 1, 0)]!)] as unknown as V3))
-  const n = line.length - 1, on: Coat = (u, v) => {
+  // `tucked`: its outermost seam goes down into the ground, where by its own lumps it had stood off it. One rolls on it as it always was.
+  const n = line.length - 1, lie = (tucked: boolean): Coat => (u, v) => {
     const i = Math.min(n - 1, Math.floor(u * n)), k = u * n - i, [p0, p1, p2, p3] = [line[Math.max(0, i - 1)]!, line[i]!, line[i + 1]!, line[Math.min(n, i + 2)]!]
     const o = [0, 1, 2].map((a) => p1[a]! + 0.5 * k * (p2[a]! - p0[a]! + k * (2 * p0[a]! - 5 * p1[a]! + 4 * p2[a]! - p3[a]! + k * (3 * (p1[a]! - p2[a]!) + p3[a]! - p0[a]!)))) as unknown as V3
     const way = unit(mix3(ways[i]!, ways[i + 1]!, k)), side = unit([-way[2], 0, way[0]]), x = v * 2 - 1, up = o[1] - site.land(o[0], o[2]), rim = 0.62 * smooth(up / 1.6)
@@ -146,15 +159,12 @@ export function chute(site: Site, line: readonly V3[], seed: number): void {
     const runs = smooth((u - 0.8) * 5) * (1.9 * hills(v * 4 + seed, 2, 11) + 0.8 * hills(v * 13 + seed, 3, 12) - 0.3), flat = smooth((u - 0.86) * 8)
     const t = Math.abs(x), a = t < 0.5 ? t / 0.5 : 1, b = t < 0.5 ? 0 : (t - 0.5) / 0.5, far = a * 1.75 + b * half, px = o[0] + side[0] * Math.sign(x) * far + way[0] * runs, pz = o[2] + side[2] * Math.sign(x) * far + way[2] * runs, lies = site.land(px, pz) - 0.1
     const crest = o[1] + rim * smooth(a * a), high = b ? lerp(crest, lies, b ** 1.15) : crest
-    const y = Math.max(lies, high + (b || a > 0.7 ? (0.55 * hills(px / 3.4, pz / 3.4 + seed, 6) + 0.34 * hills(px / 1.5, pz / 1.5 + seed, 7)) * Math.min(1, up) * Math.min(1, b * 4 + 0.2) : 0))
+    const y = Math.max(lies, high + (b || a > 0.7 ? (0.55 * hills(px / 3.4, pz / 3.4 + seed, 6) + 0.34 * hills(px / 1.5, pz / 1.5 + seed, 7)) * Math.min(1, up) * Math.min(1, b * 4 + 0.2) * (tucked ? 1 - b ** 10 : 1) : 0))
     return [px, lerp(y, lies + 0.02, flat), pz]
   }
-  const mid = line[Math.floor(line.length / 2)]!, hay = (fine: number) => (s: Sink): void => { coat(s, on, { nu: fine > 0.5 ? 40 : 18, nv: fine > 0.5 ? 34 : 14, many: Math.round(17000 * fine), long: 2.3, seed, wild: 0.8, wide: fine > 0.5 ? 0.036 : 0.11, deep: (_u, v) => 0.3 * (1 - smooth(Math.abs(v * 2 - 1) * 3)), flat: (u, v) => Math.max(1 - smooth((Math.abs(v * 2 - 1) - 0.3) * 4), smooth((u - 0.6) * 5)), hem: (u, v) => smooth((Math.max(Math.abs(v * 2 - 1), (u - 0.94) * 16) - 0.82) * 5.5) })
-    // And single stalks lie on the path before it, fewer and fewer.
-    for (let q = 0; q < 1500 * fine; q++) {
-      const m = q * 5.3 + seed * 13, end = dice(m + 7) < 0.3, u = 0.12 + 0.88 * dice(m), k = dice(m + 1) < 0.5 ? 0 : 1, [a, b] = end ? [on(0.95, u), on(0.985, u)] : [on(u, k ? 0.96 : 0.04), on(u, k)], off = unit([b[0] - a[0], 0, b[2] - a[2]]), d = 2.4 * dice(m + 2) ** 2.6 - 0.4, x = b[0] + off[0] * d, z = b[2] + off[2] * d, turn = dice(m + 3) * Math.PI * 2, way: V3 = [Math.cos(turn), 0.02, Math.sin(turn)]
-      dry(s, [x, site.land(x, z) + 0.035, z], way, [0.3 * Math.sin(m), -0.08, 0.3 * Math.cos(m)], [0, 1, 0], 0.4 + 0.9 * dice(m + 4), fine > 0.5 ? 0.02 : 0.06, mul(mix3(blade(m), DUN, 0.4), 0.84) as RGB)
-    }
+  const on = lie(true), floor = lie(false)
+  const mid = line[Math.floor(line.length / 2)]!, hay = (fine: number) => (s: Sink): void => { coat(s, on, { nu: fine > 0.5 ? 40 : 18, nv: fine > 0.5 ? 34 : 14, many: Math.round(15000 * fine), long: 2.3, seed, wild: 0.8, wide: fine > 0.5 ? 0.036 : 0.11, deep: (_u, v) => 0.3 * (1 - smooth(Math.abs(v * 2 - 1) * 3)), flat: (u, v) => Math.max(1 - smooth((Math.abs(v * 2 - 1) - 0.3) * 4), smooth((u - 0.6) * 5)), hem: (u, v) => smooth((Math.max(Math.abs(v * 2 - 1), (u - 0.94) * 16) - 0.82) * 5.5) })
+    strewn(s, site.land, (m) => { const end = dice(m + 7) < 0.4, u = 0.12 + 0.88 * dice(m), k = dice(m + 1) < 0.5 ? 0 : 1, e = 0.89 + 0.095 * dice(m + 8), [a, b] = end ? [on(e - 0.03, u), on(e, u)] : [on(u, k ? 0.96 : 0.04), on(u, k)]; return [b, unit([b[0] - a[0], 0, b[2] - a[2]])] }, 4200, seed, fine, 2.9)
   }
-  once(site, 'chute', mid, 0, 0, hay(1), { far: hay(0.22), plain: 66, seen: 520, floor: 'cloth', solid: (s) => skin(s, Array.from({ length: 25 }, (_, i) => Array.from({ length: 13 }, (_, j) => on(i / 24, j / 12))), PALE, ALP.straw, false) })
+  once(site, 'chute', mid, 0, 0, hay(1), { far: hay(0.22), plain: 66, seen: 520, floor: 'cloth', solid: (s) => skin(s, Array.from({ length: 25 }, (_, i) => Array.from({ length: 13 }, (_, j) => floor(i / 24, j / 12))), PALE, ALP.straw, false) })
 }

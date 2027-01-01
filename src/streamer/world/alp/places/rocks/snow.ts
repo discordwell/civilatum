@@ -4,6 +4,7 @@ import type { Prop, Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { PATH, ROOF, type Ground } from './plan'
 import { lump, pieces, skin } from './skin'
+import { sunk } from './stone'
 
 // The last snow: a drift under the wall, a tongue of it down the slope, and the roof it has made over the path, hollow underneath, with icicles along its edge.
 
@@ -60,12 +61,15 @@ export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[
   // The drift and the tongue, in pieces of twelve metres; each knows one row of its neighbours.
   const D = 0.7, N = 18, W = N + 3
   for (let z0 = -366; z0 < -258; z0 += D * N) for (let x0 = 60; x0 < 274; x0 += D * N) {
-    const points: V3[] = [], lies = new Float32Array(W * W), shut = new Uint8Array(W * W), byPath = x0 > 110 && x0 < 226 && z0 < -284
+    const points: V3[] = [], seen: V3[] = [], warm = new Float32Array(W * W), lies = new Float32Array(W * W), shut = new Uint8Array(W * W), byPath = x0 > 110 && x0 < 226 && z0 < -284
     let some = false
     for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
       const [x, z] = [x0 + (i - 1) * D, z0 + (j - 1) * D], h = top(x, z), k = j * W + i
       lies[k] = h - ground(x, z)
       points.push([x, h, z])
+      // What one sees of it has sunk in round every stone.
+      warm[k] = lies[k]! > 0 ? sunk(x, z) : 0
+      seen.push(warm[k] ? [x, Math.max(h - 0.42 * warm[k]!, h - lies[k]! - 0.1), z] : points[k]!)
       if (lies[k]! > 0) some = true
       if (!byPath) continue
       // Over the path the roof goes on where this ends (1), and before and behind it the path is free (2).
@@ -76,9 +80,10 @@ export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[
     if (!some) continue
     const four = (i: number, j: number): number[] => [j * W + i, j * W + i + 1, (j + 1) * W + i, (j + 1) * W + i + 1]
     // What is thinner than a hand is broad throws no shadow: one looks through it, and the ground under it had been black.
-    for (const thin of [false, true]) site.draw((s) => skin(s, points, W, (_p, n, i, j) => {
+    for (const thin of [false, true]) site.draw((s) => skin(s, seen, W, (_p, n, i, j) => {
       const high = lies[j * W + i]!, steep = 1 - rise(0.35, 0.8, n[1])
-      return melting(tinted(clamp(0.4 * steep), 1 - 0.12 * (1 - rise(0.1, 1.4, high))), 1 - rise(0, 0.5, high))
+      const near = warm[j * W + i]!
+      return melting(tinted(clamp(0.4 * steep + 0.3 * near), 1 - 0.12 * (1 - rise(0.1, 1.4, high)) - 0.16 * near), 1 - rise(0, 0.5, high))
     }, ALP.snow, { turn: true, cols: [1, N + 1], rows: [1, N + 1], keep: (i, j) => { const q = four(i, j); return thin === q.every((k) => lies[k]! < 0.42) && shut[q[0]!] !== 1 && q.some((k) => lies[k]! > -0.1) && !q.some((k) => shut[k] === 2) } }), { seen: 900, flat: thin })
     // What one stands on is as coarse as a wheel is wide; and its thin hem is only to be seen: as a floor of snow it had made his cheese too large for the way through the tunnel.
     const coarse: number[] = []

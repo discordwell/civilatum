@@ -323,6 +323,9 @@ export interface MapDef {
     /** How high the grass stands at a point, in metres: an eye that waits for somebody who has fallen waits over it. */
     grass(w: World, x: number, z: number): number
   }
+  /** So many of his hats lie on one another and no more: for the next one he lays the lowest down where that lay. And whoever rides along has his helmet to himself: they hang on his back meanwhile. Left out: as many as he has found, and
+   * whoever rides along sits on top of them all. Read by ride/hats.ts. */
+  wears?: number
   /** What grows where, in the style `alp`: the painter asks once, a little at a time. alp/flora/grows.ts */
   flora?(w: World): Generator<void, Flora, void>
   /** Says of the corners of a shape how they lie on it, along and across, a little at a time: only the alp wants to know (draw/alp/axes.ts). */
@@ -529,6 +532,10 @@ export interface Hat {
   /** How far it is open from below, and what its top is like: so many metres up from its rim, or down from its top, it is so wide. What is hollow comes down over what fits into it (hero/hats.ts `sinks`). By alp/hats/ */
   hollow?: Profile
   crown?: Profile
+  /** It sits askew on his helmet, by so many degrees: below 0 over his left ear. By alp/hats/, asked by hero/hats.ts. */
+  cocks?: number
+  /** How far its crown has turned from up to behind him and down while it hangs on his back, in radians (default: its brim lies against his back, or it droops, if it has none). Asked by hero/slung.ts. */
+  hangs?: number
 }
 /** Metres up or down, and half the width there; from the rim or the top on. */
 export type Profile = readonly (readonly [far: number, r: number])[]
@@ -745,6 +752,8 @@ export interface Wheel {
   rub?: readonly [x: number, z: number]
   /** Since when he has got nowhere with W held, and round which point: also if he does something by himself in between (ride/wheel.ts, inVain). */
   vain?: { at: V3; since: number }
+  /** When he last gave up standing before something that does not open (ride/onward.ts). */
+  gaveUp?: number
   won?: number
   /** In a corner with nothing but W: where, for how many ticks, when he bumped into something last, and which way he turns out of it. ride/pen.ts */
   pen?: { at: readonly [x: number, z: number]; ticks: number; bump: number; to?: number }
@@ -869,8 +878,32 @@ export interface Poise {
   still?: number
   /** Which idea comes to him first where he stands now: each stop it goes on by one to three, so it is never the one from the last time. By ride/regard.ts, read by hero/bored.ts. */
   idea?: number
+  /** What goes on in his head while he rides; only on the alp. By ride/mind.ts, drawn by hero/mind.ts. */
+  mind?: Mind
   /** Metres the ground has thrown him up, cheese and all, for whoever looks: the ride goes on below him as if nothing had been. By places/flips/quake.ts, drawn by land/stage.ts, and only in the tick it is from. */
   hop?: { up: number; tick: number }
+}
+
+/** The road before him; that he has just about saved it, and the breath he lets out when that happens all the time; the great laugh, and the small one of whoever is down again; and the small things in between: how it runs, somebody he sees, the peaks, the sun on his nose, a tune, the wind, the hill, whoever sits on him, you. */
+export type Muse = 'road' | 'grins' | 'sighs' | 'laughs' | 'glad' | 'whee' | 'sees' | 'far' | 'basks' | 'hums' | 'wind' | 'huffs' | 'rider' | 'you'
+export interface Mind {
+  is: Muse
+  /** Ticks it has lasted, and how many it does. */
+  at: number
+  lasts: number
+  /** The how manieth thought that is, and what the last three were that were not the road, the latest first: no two are quite the same. */
+  nth: number
+  was: Muse[]
+  /** Whom he looks after: the name in `State.cast`. */
+  who?: string
+  /** How far over he is, 1 where it goes over by itself, to the right or below 0 to the left, and the key counts before the cheese has moved: his eyes have it at once. `head` has it an eighth of a second later, by way of `mid`. */
+  over: number
+  mid: number
+  head: number
+  /** The farthest he has been over since he was last upright; ticks he has been off the ground, and below 0, in the one tick in which he is asked about his landing, how many it were; and ticks since he grinned last. */
+  most: number
+  air: number
+  since: number
 }
 
 export type CarModel = 'wagon' | 'card' | 'racer' | 'stunt' | 'family'
@@ -1192,6 +1225,10 @@ export interface State {
   /** How fast the tower sways. ride/hats.ts */
   swayV: [number, number][]
   found: string[]
+  /** Since that tick his hats hang on his back by their string, for somebody sits on his helmet; or (`back` false) they have been on his head again. `free`: since when nobody has sat up there. Only where the map says so (MapDef.wears). By ride/hats.ts */
+  slung?: { back: boolean; tick: number; free?: number }
+  /** What lies now where he has found a hat, by the name of that one: the one he has laid down for it. `near`: he has not been away from it since. By ride/hats.ts, drawn by alp/hats.ts */
+  laid?: Record<string, { hat: string; tick: number; near: boolean }>
   /** Who sits on top of it all. */
   rider: string | null
   /** Whoever is home comes there, by the ids of the lifts, and stays as long as this stands. By games/alp, read by isle/lift.ts */

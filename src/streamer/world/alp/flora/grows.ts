@@ -10,7 +10,7 @@ import { FAR, MOST, NEAR, type Flora, type Sown } from './sown'
 // The one answer to the question what grows where: worked out from the land, the water and the paths, and over that what the places say (`Place.flora`, sown.ts). The painter (draw/alp/) and whoever has to know where a clock stands ask here.
 
 /** Along the edge: from so many metres on the grass is as anywhere else, up to so many it is short, and how high that is. */
-const SHORT = { from: 7.8, to: 10.5, grass: 0.42 } as const
+const SHORT = { from: 7.8, to: 10.5, grass: 0.5 } as const
 /** Within a wheel of a path nothing is higher than half a wheel: one sees where one is going, and nothing leans into the lens (an art director, 2027-01-01). Metres from its edge, how high, and over how many more metres it gets as high as it likes. */
 const VERGE = { wide: 2.6, high: 1.3, soft: 2.4 } as const
 /** Rows of soft hills, 0 to 1, made once: looked up they are ten times as quick as worked out, and nobody sees that they come again after 256 steps. */
@@ -146,9 +146,10 @@ function* grows(w: World): Generator<void, Flora, void> {
     const path = land.road?.[k] ?? 24
     if (path < VERGE.wide + VERGE.soft && !closes[k]) layers[k * 4] = Math.min(layers[k * 4]!, byte(mix(VERGE.high, MOST, rise(VERGE.wide, VERGE.wide + VERGE.soft, path)) / MOST))
   }
-  // Last of all, whatever anybody has said: three wheels before the edge the grass is short and thin and nothing stands in it that hides where the land ends (the lead, 2027-01-01: "high grass, and behind it, without a warning, the edge").
+  // Last of all, whatever anybody has said: three wheels before the edge the grass is short and nothing stands in it that hides where the land ends (the lead, 2027-01-01: "high grass, and behind it, without a warning, the edge").
+  // Short, but no longer thin: before the clouds it is the outline of the hill, and that was a line (an art director, 2027-01-01).
   for (const { o, rim } of brim) {
-    const u = 1 - rise(SHORT.from, SHORT.to, rim), thin = mix(0.34, 0.8, rise(0, SHORT.from, rim))
+    const u = 1 - rise(SHORT.from, SHORT.to, rim), thin = mix(0.72, 0.9, rise(0, SHORT.from, rim))
     layers[o] = Math.round(mix(layers[o]!, Math.min(layers[o]!, byte(SHORT.grass / MOST)), u))
     layers[o + 1] = Math.round(layers[o + 1]! * mix(1, thin, u))
   }
@@ -161,6 +162,11 @@ function* grows(w: World): Generator<void, Flora, void> {
 export function tallAt(w: World, x: number, z: number): number {
   const { side, cell, half } = w.land, on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell)))
   return (floraOf(w).layers[(on(z) * side + on(x)) * 4]! / 255) * MOST
+}
+/** And how dense it is there, 0 to 1. */
+export function thickAt(w: World, x: number, z: number): number {
+  const { side, cell, half } = w.land, on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell)))
+  return floraOf(w).layers[(on(z) * side + on(x)) * 4 + 1]! / 255
 }
 /** All at once: for the rules, who have to know where something stands, and for tests. */
 export function floraOf(w: World): Flora {
