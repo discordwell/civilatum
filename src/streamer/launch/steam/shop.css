@@ -1,0 +1,880 @@
+/* The shop, on a sheet of 1600 by 900 (layout.ts). Nothing on it that has to be read is under 24 of its pixels: on a phone's stream they are 8. The side of those who sell there is dark, as
+   the inside of a kettle is; the shop's own is paper. */
+.st-page {
+  --paper: #faf5e9;
+  --ink: #302125;
+  --faint: #8d7a74;
+  --red: #bc3f24;
+  --good: #2f8a4c;
+  --copper: #ff8751;
+  --gold: #ffdc78;
+  --milk: #fff5e7;
+  --dim: #c4b0a9;
+  --rule: #58444b;
+  --dark: #2b2127;
+  position: absolute;
+  inset: 0;
+  color: var(--milk);
+  background: var(--dark);
+  perspective: 1700px;
+}
+.st-page[data-shop] {
+  color: var(--ink);
+  background: var(--paper);
+}
+.st-turn {
+  position: absolute;
+  inset: 0;
+}
+.st-sheet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1600px;
+  height: 900px;
+  transform-origin: 0 0;
+  font-size: 28px;
+  line-height: 1.2;
+}
+.st-sheet svg {
+  display: inline;
+}
+.st-sheet h1 {
+  font-size: 62px;
+  line-height: 1;
+  font-weight: 820;
+  font-stretch: 112%;
+  letter-spacing: -.03em;
+}
+.st-head {
+  position: absolute;
+  /* In a window of another shape it goes on to its edges. */
+  inset: 0 -1600px auto;
+  height: 92px;
+  padding: 0 1648px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #20181d;
+  border-bottom: 2px solid var(--rule);
+}
+.st-mark {
+  width: 60px;
+  height: 58px;
+  color: var(--copper);
+}
+.st-head > b, .st-brand > b {
+  font-size: 42px;
+  font-weight: 860;
+  letter-spacing: -.04em;
+}
+.st-head ol {
+  display: flex;
+  gap: 44px;
+  margin-left: 60px;
+  color: var(--dim);
+  font-weight: 600;
+}
+.st-head li {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.st-head li::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: 3px solid currentColor;
+}
+.st-head li[data-is='done']::before {
+  background: currentColor;
+}
+.st-head li[data-is='now'] {
+  color: var(--milk);
+}
+.st-head li[data-is='now']::before {
+  border-color: var(--copper);
+  background: var(--copper);
+}
+.st-who {
+  margin-left: auto;
+  color: var(--dim);
+}
+
+/* ---------- the file ---------- */
+.st-upload {
+  position: absolute;
+  left: 72px;
+  top: 148px;
+  width: 1050px;
+}
+.st-upload > strong {
+  position: absolute;
+  right: -6px;
+  top: -30px;
+  font-size: 196px;
+  line-height: 1;
+  font-weight: 860;
+  letter-spacing: -.06em;
+  color: var(--copper);
+}
+.st-upload small {
+  font-size: .62em;
+}
+.st-file {
+  display: block;
+  margin-top: 34px;
+  font-size: 41px;
+  font-weight: 640;
+  letter-spacing: -.02em;
+}
+.st-bar {
+  height: 36px;
+  margin-top: 32px;
+  background: #171114;
+  border: 2px solid var(--rule);
+}
+.st-bar i {
+  display: block;
+  height: 100%;
+  background: var(--copper);
+  transform-origin: 0 0;
+}
+.st-upload p {
+  margin-top: 14px;
+  font-size: 34px;
+  font-weight: 600;
+}
+.st-upload table {
+  width: 100%;
+  margin-top: 40px;
+  border-collapse: collapse;
+  color: var(--dim);
+}
+.st-upload th {
+  padding-bottom: 12px;
+  color: var(--milk);
+  font-weight: 700;
+  text-align: left;
+}
+.st-upload td {
+  padding: 8px 0 9px;
+  border-top: 2px solid var(--rule);
+}
+.st-upload tr > :last-child {
+  text-align: right;
+}
+
+/* ---------- the check ---------- */
+.st-check {
+  position: absolute;
+  left: 48px;
+  top: 118px;
+  width: 464px;
+}
+.st-found strong {
+  display: block;
+  margin-left: -6px;
+  font-size: 150px;
+  line-height: .92;
+  font-weight: 860;
+  font-stretch: 90%;
+  letter-spacing: -.055em;
+  color: var(--copper);
+}
+.st-found span {
+  position: relative;
+  top: 6px;
+  font-size: 36px;
+  font-weight: 620;
+}
+.st-list {
+  position: relative;
+  height: 414px;
+  margin-top: 20px;
+  /* Greg stands out of it to both sides. */
+  clip-path: inset(0 -44px 0 -24px);
+}
+.st-list ul {
+  position: relative;
+}
+.st-list li {
+  position: absolute;
+  inset-inline: 0;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 29px;
+  font-weight: 560;
+  color: var(--dim);
+  white-space: nowrap;
+  border-top: 2px solid var(--rule);
+}
+.st-list li i {
+  flex: none;
+  position: relative;
+  width: 28px;
+  height: 28px;
+  margin-left: 6px;
+  background: #a08a84;
+}
+.st-list li i::after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 3px;
+  width: 9px;
+  height: 17px;
+  border: solid var(--dark);
+  border-width: 0 5px 5px 0;
+  transform: rotate(42deg);
+}
+.st-list li[data-greg] {
+  z-index: 1;
+  inset-inline: -18px;
+  height: 78px;
+  margin-top: -16px;
+  padding-left: 14px;
+  font-size: 42px;
+  font-weight: 780;
+  color: var(--ink);
+  background: var(--gold);
+  border: 0;
+}
+.st-list li[data-greg]::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  top: 22px;
+  border: solid transparent;
+  border-width: 17px 0 17px 20px;
+  border-left-color: var(--gold);
+}
+.st-list li[data-greg] i {
+  width: 38px;
+  height: 38px;
+  background: var(--red);
+}
+.st-list li[data-greg] i::after {
+  left: 13px;
+  top: 5px;
+  width: 11px;
+  height: 22px;
+  border-color: #fff;
+}
+.st-list li[data-spared] i {
+  background: #fff;
+  box-shadow: inset 0 0 0 4px var(--ink);
+}
+.st-list li[data-spared] i::after {
+  display: none;
+}
+.st-press {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 464px;
+  height: 100px;
+  margin-top: 28px;
+  padding: 0 24px 8px 28px;
+  overflow: hidden;
+  color: #2a120a;
+  background: var(--copper);
+  border: 0;
+  border-bottom: 9px solid #a8431c;
+  font: 800 41px/1 var(--sm-font);
+  letter-spacing: -.02em;
+  cursor: pointer;
+}
+.st-press > :not(i) {
+  position: relative;
+}
+.st-press > i {
+  position: absolute;
+  inset: 0;
+  background: #ffb590;
+  transform-origin: 0 0;
+}
+.st-press kbd {
+  padding: 8px 13px 9px;
+  font: 660 26px/1 var(--sm-font);
+  letter-spacing: 0;
+  color: #ffe9d8;
+  background: #7c2f12;
+}
+.st-press[data-down] {
+  margin-top: 37px;
+  height: 91px;
+  border-bottom: 0;
+}
+.st-front {
+  pointer-events: none;
+}
+.st-arrow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 50px;
+  height: 71px;
+  transform-origin: 0 0;
+}
+/* Over the picture, once that has all of the page: how many are left. */
+.st-left {
+  position: absolute;
+  left: 84px;
+  top: 150px;
+  color: #fff;
+}
+.st-left strong {
+  display: block;
+  margin-left: -8px;
+  font-size: 190px;
+  line-height: .9;
+  font-weight: 880;
+  font-stretch: 90%;
+  letter-spacing: -.055em;
+  text-shadow: 0 6px #20181d;
+  -webkit-text-stroke: 14px #20181d;
+  paint-order: stroke fill;
+}
+
+/* ---------- the picture ---------- */
+.st-picture {
+  position: absolute;
+  overflow: hidden;
+  background: #171114;
+}
+.st-picture > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.st-picture[hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+.st-live canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Tall and narrow it shows him, and not the middle. */
+.st-page[data-shop] .st-live canvas {
+  object-position: 24% 50%;
+}
+.st-marks {
+  position: absolute;
+  z-index: 1;
+}
+/* Four corners round what has been found, and its name on them. */
+.st-marks > div {
+  --edge: var(--gold);
+  position: absolute;
+  background: linear-gradient(90deg, var(--edge) 22%, transparent 22% 78%, var(--edge) 78%) 0 0 / 100% 3px no-repeat, linear-gradient(90deg, var(--edge) 22%, transparent 22% 78%, var(--edge) 78%) 0 100% / 100% 3px no-repeat,
+    linear-gradient(var(--edge) 18%, transparent 18% 82%, var(--edge) 82%) 0 0 / 3px 100% no-repeat, linear-gradient(var(--edge) 18%, transparent 18% 82%, var(--edge) 82%) 100% 0 / 3px 100% no-repeat;
+  animation: st-found 140ms ease-out;
+}
+@keyframes st-found {
+  from {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+.st-marks b {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  padding: .12em .4em .16em;
+  font-size: calc(var(--k, 1) * 24px);
+  line-height: 1.1;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--edge);
+  white-space: nowrap;
+}
+/* Where the next one hangs right over it, below. */
+.st-marks > [data-below] b {
+  top: 100%;
+  bottom: auto;
+}
+.st-marks > [data-greg] {
+  animation-duration: 240ms;
+}
+.st-marks > [data-greg] b {
+  left: auto;
+  right: 0;
+  font-size: calc(var(--k, 1) * 34px);
+}
+.st-cloud {
+  overflow: hidden;
+  background: #f7f3f1;
+}
+.st-cloud i {
+  position: absolute;
+  inset: -40% -30%;
+  background: radial-gradient(40% 30% at 30% 30%, #fff, transparent), radial-gradient(36% 26% at 72% 55%, #dfe3ee, transparent), radial-gradient(44% 28% at 45% 85%, #fff6ea, transparent);
+}
+.st-title {
+  position: absolute;
+  left: 44px;
+  top: 26px;
+  width: 490px;
+  height: 356px;
+  overflow: visible;
+}
+
+/* ---------- Release ---------- */
+.st-ready {
+  position: absolute;
+  left: 976px;
+  top: 128px;
+  width: 576px;
+}
+.st-ready h1 {
+  font-size: 88px;
+}
+.st-ready dl {
+  margin: 20px 0 10px;
+  font-size: 40px;
+}
+.st-ready dl div {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0 11px;
+  border-top: 2px solid var(--rule);
+}
+.st-ready dd {
+  font-weight: 780;
+}
+/* Under the picture, where his face is never before it. */
+.st-ready .st-press {
+  position: absolute;
+  left: -928px;
+  top: 592px;
+  width: 880px;
+  margin-top: 0;
+}
+.st-ready .st-press[data-down] {
+  margin-top: 9px;
+}
+
+/* ---------- the shop's own page ---------- */
+.st-shop aside {
+  position: absolute;
+  left: -1600px;
+  top: -900px;
+  bottom: -900px;
+  width: 2040px;
+  padding: 928px 40px 0 1640px;
+  color: var(--milk);
+  background: var(--dark);
+}
+.st-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 64px;
+  margin-bottom: 508px;
+}
+.st-shop h1 {
+  font-size: 54px;
+  white-space: nowrap;
+}
+.st-shop aside p {
+  margin-top: 8px;
+  color: var(--dim);
+}
+.st-buy {
+  display: grid;
+  place-items: center;
+  width: 360px;
+  height: 84px;
+  margin-top: 26px;
+  font-size: 34px;
+  font-weight: 780;
+  color: #2a120a;
+  background: var(--copper);
+}
+.st-empty {
+  position: absolute;
+  left: 512px;
+  top: 60px;
+  width: 1040px;
+}
+.st-empty header {
+  display: flex;
+  align-items: baseline;
+  gap: 52px;
+  padding-bottom: 18px;
+  font-size: 34px;
+  border-bottom: 3px solid var(--ink);
+}
+.st-empty h2 {
+  margin-right: auto;
+  font-size: 58px;
+  line-height: 1;
+  font-weight: 820;
+  letter-spacing: -.03em;
+}
+.st-empty header svg {
+  width: 34px;
+  height: 34px;
+  margin-right: 12px;
+  vertical-align: -5px;
+}
+.st-empty > p {
+  position: absolute;
+  left: 150px;
+  top: 340px;
+  font-size: 50px;
+  font-weight: 700;
+  color: var(--faint);
+}
+.st-cricket {
+  position: absolute;
+  left: 226px;
+  top: 440px;
+  width: 150px;
+  height: 100px;
+}
+
+/* ---------- what they write ---------- */
+.st-rating {
+  position: absolute;
+  z-index: 100;
+  inset: 0 -1600px auto;
+  height: 190px;
+  padding: 0 1648px 0 1656px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  color: var(--ink);
+  background: #eadfcb;
+  border-bottom: 5px solid var(--ink);
+}
+.st-rating > svg {
+  width: 100px;
+  height: 100px;
+  color: var(--red);
+}
+.st-rating b {
+  display: block;
+  font-size: 78px;
+  line-height: 1;
+  font-weight: 860;
+  letter-spacing: -.045em;
+  white-space: nowrap;
+}
+.st-rating span {
+  font-size: 30px;
+  font-weight: 560;
+  color: var(--faint);
+}
+.st-rating > strong {
+  position: relative;
+  margin-left: 26px;
+  font-size: 92px;
+  line-height: 1;
+  font-weight: 880;
+  letter-spacing: -.05em;
+  color: var(--red);
+}
+.st-rating > strong svg {
+  position: absolute;
+  left: -34px;
+  top: -24px;
+  width: calc(100% + 68px);
+  height: 142px;
+  overflow: visible;
+}
+.st-rating path[pathLength] {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.st-rating .wish {
+  margin-left: auto;
+  text-align: right;
+}
+.st-rating .wish b {
+  transform-origin: 100% 60%;
+}
+.st-rating .wish svg {
+  width: 58px;
+  height: 58px;
+  margin-right: 18px;
+  color: var(--red);
+  vertical-align: -4px;
+}
+.st-mom {
+  position: absolute;
+  left: 92px;
+  top: 270px;
+  width: 1130px;
+}
+.st-mom header {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  font-size: 33px;
+  color: var(--faint);
+}
+.st-mom header svg {
+  width: 132px;
+  height: 132px;
+}
+.st-mom header svg:last-child {
+  width: 110px;
+  height: 110px;
+  margin-left: 30px;
+  color: var(--good);
+}
+.st-mom header b {
+  display: block;
+  font-size: 76px;
+  line-height: 1.05;
+  font-weight: 860;
+  letter-spacing: -.04em;
+  color: var(--ink);
+}
+.st-mom p {
+  margin-top: 40px;
+  font-size: 104px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -.045em;
+}
+.st-lies {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 40% 50%;
+}
+.st-card {
+  display: flex;
+  gap: 20px;
+  width: 560px;
+  padding: 20px 24px 22px 20px;
+  color: var(--ink);
+  background: #fffaf0;
+  border-top: 5px solid #cdb9a4;
+  box-shadow: 0 0 0 2px #d9c8b4, 0 9px 0 #3021251f;
+}
+.st-card svg {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  color: var(--good);
+}
+.st-card[data-down] svg {
+  color: var(--red);
+  transform: rotate(180deg) scaleX(-1);
+}
+.st-card header {
+  font-size: 24px;
+  color: var(--faint);
+}
+.st-card header b {
+  margin-right: 14px;
+  font-size: 26px;
+  color: var(--ink);
+}
+.st-card p {
+  margin-top: 5px;
+  font-size: 34px;
+  line-height: 1.12;
+  font-weight: 660;
+  letter-spacing: -.01em;
+}
+.st-card[data-loud] {
+  width: 740px;
+  padding: 28px 34px 34px 30px;
+  gap: 28px;
+  color: var(--milk);
+  background: #45272c;
+  border-color: var(--copper);
+  box-shadow: 0 14px 0 #30212540;
+}
+.st-card[data-loud] svg {
+  width: 92px;
+  height: 92px;
+  color: var(--copper);
+}
+.st-card[data-loud] header {
+  font-size: 31px;
+  color: var(--dim);
+}
+.st-card[data-loud] header b {
+  font-size: 36px;
+  color: var(--milk);
+}
+.st-card[data-loud] p {
+  font-size: 88px;
+  line-height: 1.05;
+  font-weight: 840;
+  letter-spacing: -.045em;
+}
+.st-lies[data-late] {
+  z-index: 104;
+}
+.st-hush {
+  position: absolute;
+  z-index: 101;
+  inset: -900px -1600px;
+  background: #1a1216d9;
+}
+.st-bored {
+  position: absolute;
+  z-index: 102;
+  left: 96px;
+  top: 214px;
+  width: 1130px;
+  min-height: 440px;
+  display: flex;
+  gap: 40px;
+  padding: 44px 50px;
+  color: var(--ink);
+  background: #fffaf0;
+  border-top: 12px solid var(--copper);
+}
+.st-bored .st-thumb {
+  flex: none;
+  width: 190px;
+  height: 190px;
+  opacity: 0;
+}
+.st-bored .st-thumb[data-shown] {
+  opacity: 1;
+}
+.st-bored header {
+  font-size: 34px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.st-bored header b {
+  display: block;
+  margin-top: 2px;
+  font-size: 58px;
+  line-height: 1.1;
+  font-weight: 860;
+  letter-spacing: -.04em;
+  color: var(--red);
+}
+.st-bored p {
+  height: 116px;
+  margin-top: 8px;
+  font-size: 106px;
+  line-height: 1.05;
+  font-weight: 840;
+  letter-spacing: -.045em;
+  white-space: nowrap;
+}
+.st-bored footer {
+  margin-top: 16px;
+  font-size: 84px;
+  line-height: 1.1;
+  font-weight: 840;
+  letter-spacing: -.045em;
+  color: var(--good);
+}
+.st-bored footer span {
+  display: block;
+  font-size: 30px;
+  font-weight: 560;
+  letter-spacing: 0;
+  color: var(--faint);
+}
+.st-dots {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+}
+.st-dots i {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+/* ---------- and then ---------- */
+.st-finale {
+  position: absolute;
+  inset: 0;
+}
+.st-rays {
+  position: absolute;
+  left: 800px;
+  top: 560px;
+  width: 4000px;
+  height: 4000px;
+  margin: -2000px;
+  background: radial-gradient(circle, #ffe98a 0 9%, transparent 34%), repeating-conic-gradient(#ffc12b 0 7.5deg, #ffa91a 7.5deg 15deg);
+}
+.st-sellers {
+  position: absolute;
+  left: 52px;
+  top: 0;
+  width: 800px;
+  height: 312px;
+  padding-top: 32px;
+  overflow: hidden;
+}
+.st-sellers li {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 78px;
+  margin-bottom: 8px;
+  padding: 0 24px;
+  font-size: 37px;
+  font-weight: 660;
+  color: #ffe6bb;
+  background: #6d2f1c;
+}
+.st-sellers b {
+  width: 78px;
+  font-weight: 840;
+}
+.st-sellers i {
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 58px;
+  font: 900 40px/1 var(--sm-font);
+  color: #fff6;
+  background: radial-gradient(circle at 50% 60%, #ffcb33 0 34%, transparent 36%), linear-gradient(#a9d3ea, #7fae4e 70%);
+}
+.st-sellers li[data-his] {
+  height: 104px;
+  font-size: 54px;
+  font-weight: 860;
+  letter-spacing: -.03em;
+  color: #3a1410;
+  background: #fff6d2;
+}
+.st-falls {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 60%;
+}
+.st-verdict {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.st-sum {
+  position: absolute;
+  z-index: 103;
+  left: 868px;
+  top: -6px;
+  width: 800px;
+  height: 260px;
+  overflow: visible;
+}

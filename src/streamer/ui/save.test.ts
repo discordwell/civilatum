@@ -5,6 +5,7 @@ import type { WorldTest } from '../builds/types'
 import { createWorldTest, stepWorldTest, type Loaded } from '../builds/worldGame'
 import { cones } from '../builds/worldGame.testkit'
 import { PROFILES, botActions, makeBot } from '../sim/bot'
+import { WAITS, launch, showAt } from '../launch/timing'
 import { dispatch, drainOutbox, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
 import { playtestInput } from '../sim/systems/build'
@@ -144,7 +145,7 @@ it('a run saved over words this version no longer has goes on without them', () 
   expect(stateProblems(read.state)).toEqual([])
 }, 60_000)
 
-// The fifteen seconds after the second P are the one time a run is won and the stream still runs. Whatever a reload, a closed tab
+// The minute after the second P is the one time a run is won and the stream still runs. Whatever a reload, a closed tab
 // or midnight does to them, the score is the second P's.
 it('a run saved in the show of its launch, and on the page after it, comes back there with the score it had', () => {
   const s = fixtureState('ready')
@@ -164,6 +165,47 @@ it('a run saved in the show of its launch, and on the page after it, comes back 
   const after = readSave()
   if (!after.ok) throw new Error(`refused: ${after.reason}`)
   expect(after.state.clock).toMatchObject({ phase: 'won', score })
+}, 60_000)
+
+// The show stands still at its two buttons, and everybody who follows it (the pictures, the sound, his face, chat) works out from three numbers in the save where it is.
+it('a run saved while the show waits for its button waits on, and has lost nothing by it once that is pressed', () => {
+  const s = fixtureState('ready')
+  const from = s.clock.sec
+  dispatch(s, { type: 'build/publish' })
+  const until = (st: typeof s, t: number) => {
+    while (st.clock.sec - from < t) step(st)
+  }
+  dispatch(s, { type: 'build/press' }) // there is none yet
+  until(s, launch.take + 1.5)
+  saveGame(s)
+  const read = readSave()
+  if (!read.ok) throw new Error(`refused: ${read.reason}`)
+  const back = read.state
+  expect(showAt(back.build.launch!, back.clock.sec)).toMatchObject({ t: launch.take, asks: 'take' })
+  dispatch(back, { type: 'build/press' })
+  const waited = back.clock.sec - from - launch.take
+  step(back)
+  expect(showAt(back.build.launch!, back.clock.sec).t).toBeGreaterThan(launch.take)
+  // Nobody presses the second one: it goes by itself, and the show ends that much later.
+  until(back, launch.end + waited + WAITS - 0.3)
+  expect(back.clock.phase).toBe('live')
+  until(back, launch.end + waited + WAITS)
+  while (back.clock.phase === 'live' && back.clock.sec - from < 90) step(back)
+  expect(back.clock.phase).toBe('won')
+  expect(back.clock.sec - from).toBeCloseTo(launch.end + waited + WAITS, 0)
+}, 60_000)
+
+// Published before the game went to the shop (to 2026-12-31): the card, and the days that follow, want to know what the shop says.
+it('a run published before there was a shop opens on its card, with what the shop would have said', () => {
+  const s = fixtureState('won')
+  saveGame(s)
+  const file = JSON.parse(kept.get(SAVE_KEY)!)
+  const { at, viewers, playing } = file.state.build.launch
+  file.state.build.launch = { at, viewers, playing }
+  kept.set(SAVE_KEY, JSON.stringify(file))
+  const read = readSave()
+  if (!read.ok) throw new Error(`refused: ${read.reason}`)
+  expect(read.state.build.launch).toEqual({ ...s.build.launch, take: 0, release: 0 })
 }, 60_000)
 
 // Runs saved before the receipt of the run was counted (to 2026-12-28).

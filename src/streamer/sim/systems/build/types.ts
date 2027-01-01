@@ -95,9 +95,10 @@ export interface Launch {
   at: number // clock sec of the second P
   viewers: number // who watched him press it
   playing: number // who plays it by the end of the show
-  /** What the shop says as the show ends. An older one did not say it: sim/systems/shop works it out. */
-  wishlists?: number
-  reviews?: number
+  wishlists: number // and what the shop says then: a round number
+  reviews: number
+  take: number | null // for how many seconds the show waited until he pressed Take it out; null: he has not
+  release: number | null // and Release
 }
 
 /** What the receipt of the run says about the game, counted as it happens. */
@@ -138,6 +139,7 @@ export type BuildAction =
   | { type: 'build/moment'; moment: DriveMoment } // something happened in the running playtest (the view, live)
   | { type: 'build/report'; report: PlaytestReport } // the playtest ended (goal, time, Esc): what it found and stamped
   | { type: 'build/publish' } // ship it: needs 10,000 points and every feature stamped
+  | { type: 'build/press' } // the button in the show that follows (launch/timing.ts)
 
 export type BuildEvent =
   | { type: 'build/landed'; feature: FeatureId; points: number; term?: number } // build points reached a feature, from that terminal

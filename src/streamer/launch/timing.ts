@@ -1,30 +1,94 @@
-// He has pressed Publish: what happens when, in seconds from the second P. The drawing (LaunchShow.tsx), the sound (sound.ts)
-// and the simulation (the stream's last fifteen seconds, and what chat says in them) all read it here.
+import type { Launch } from '../sim/systems/build/types'
+
+// He has pressed Publish: what happens when, in seconds of the show. The pictures (LaunchShow.tsx, steam/), the sound (sound.ts), his face, the room's light and
+// the simulation (which ends the stream after it, and says what chat types) all read it here. The show's seconds are the stream's own but for two of them, at which
+// it stands still until he presses: `showSec`.
 export const launch = {
-  press: .24, title: .85, badge: 1.22, count: 2.5, stick: 8.55, slam: 9.45,
-  toss: 10.45, reveal: 10.85, cut: 13, line: 13.65, dot: 14.11, end: 15,
-} as const
-/** The fireworks before the hit and after it. */
-export const FIREWORKS = [4.14, 5.63, 6.8, 7.37, 9.6, 10, 11.5, 12.17] as const
-/** On the island (island/): the first who lands beside him, the one who bounces off Greg, those who fall past the eye, three who come down on
- * one another, the first one again, who bowls them over, the cheese nobody sits on, his helmet on Greg's head, and the little one's own. */
-export const COMES = {
-  first: 2.95, greg: 5.25, past: [3.72, 4.7, 5.62, 6.3], pile: [5.78, 6.14, 6.5], strike: 7.06, cheese: 7.75, helmet: 11.73, tiny: 12.02,
+  press: 0.24,
+  /** The page of whoever sells there; the bar stops; what is in it is looked at; Greg; his tick goes; the button is there. */
+  upload: 2.6, stuck: 4.1, check: 5, greg: 7.7, unticks: 8.75, asks: 9.3,
+  /** [Take it out]. The last of it is gone; the hill has sunk; the frame opens. */
+  take: 10, gone: 13.2, sunk: 14.6, opens: 16.4,
+  /** Over the clouds; its title; the page comes back round it, with the button. */
+  over: 17.5, title: 20.5, back: 21.9, asksAgain: 22.2,
+  /** [Release]: the page turns over, and nothing happens. */
+  release: 22.8, turned: 23.5, cricket: 24.9,
+  /** The first wishlist, the first review; then all of them; and there it stops. */
+  ding: 26.9, mom: 27.8, rolls: 31, halts: 40.2,
+  /** Somebody is still writing; he has written; he thinks better of it. */
+  writes: 41, bored: 41.9, edits: 43.4,
+  slam: 44.5,
+  cut: 50.6, line: 51.25, dot: 51.71, end: 52.6,
 } as const
 
-export const climb = (at: number) => Math.min(1, Math.max(0, (at - launch.count) / (launch.stick - launch.count)))
-
-/** How many play it once it is out: a round number that the counter can stick one short of, eight times his viewers or more. */
-export function playersFor(viewers: number): number {
-  const want = Math.max(1000, viewers * 8)
-  const ten = 10 ** Math.floor(Math.log10(want))
-  return ten * [1, 2, 5, 10].find((n) => n * ten >= want)!
+/** Of what begins one after the other: the one that is on at second `t`. */
+export function since<T extends readonly [from: number, ...unknown[]]>(all: readonly T[], t: number): T | undefined {
+  let on: T | undefined
+  for (const x of all) if (t >= x[0]) on = x
+  return on
 }
 
-/** Stop one player shy of the last round number we cross. Keep short runs monotone too. */
-export function playingNow(viewers: number, playing: number, at: number) {
-  if (at >= launch.slam) return playing
-  const step = 10 ** Math.floor(Math.log10(Math.max(1, (playing - viewers) / 5)))
-  const shy = Math.floor(playing / step) * step - 1
-  return viewers + Math.floor(Math.max(0, shy - viewers) * climb(at) ** 2.6)
+/** So long each of the two buttons waits for him. Then it goes by itself. */
+export const WAITS = 4
+type Shown = Pick<Launch, 'at' | 'take' | 'release'>
+export type Button = 'take' | 'release'
+const BUTTONS: readonly (readonly [Button, from: number, waits: number])[] = [['take', launch.asks, launch.take], ['release', launch.asksAgain, launch.release]]
+
+/** Which second of the show it is at second `sec` of the stream's clock; which button can be pressed in it, and for how long the show has stood still for that one. What only lives in the pictures
+ * goes by the stream's own seconds and does not wait. */
+export function showAt(l: Shown, sec: number): { t: number; asks: Button | null; waited: number } {
+  let t = sec - l.at
+  for (const [b, from, waits] of BUTTONS) {
+    const asks = l[b] === null && t >= from ? b : null
+    if (t <= waits) return { t, asks, waited: 0 }
+    const held = l[b] ?? WAITS
+    if (t <= waits + held) return { t: waits, asks, waited: t - waits }
+    t -= held
+  }
+  return { t, asks: null, waited: 0 }
 }
+
+/** The same of a second of the show itself, for whoever goes to one by hand (part.tsx). */
+export const asksAt = (t: number): Button | null => BUTTONS.find(([, from, waits]) => t >= from && t <= waits)?.[0] ?? null
+
+/** What is taken out, one after the other: the second at which number `i` of `n` is gone. A cone; two flamingos; and then faster and faster. */
+const FIRST_GONE = [launch.take + 0.75, launch.take + 1.2, launch.take + 1.34] as const
+export function goesAt(i: number, n: number): number {
+  const first = FIRST_GONE[i]
+  if (first !== undefined) return first
+  const u = (i - FIRST_GONE.length) / Math.max(1, n - FIRST_GONE.length), from = launch.take + 1.7
+  return from + ((launch.gone - from) * Math.log1p(80 * u)) / Math.log1p(80)
+}
+
+/** The least round number (1, 2 or 5 and noughts) that is so many or more. */
+const round = (n: number): number => {
+  const ten = 10 ** Math.floor(Math.log10(n))
+  return ten * [1, 2, 5, 10].find((k) => k * ten >= n)!
+}
+/** What comes of it, for a channel that so many watch: who plays it that evening, who has it on the wishlist in the end, and who has written something. The more there were, the more; and over a
+ * million for anybody (the lead, 2026-12-31). */
+export const comesOf = (viewers: number): Pick<Launch, 'playing' | 'wishlists' | 'reviews'> => {
+  const wishlists = round(Math.max(1_000_000, viewers * 20))
+  return { playing: round(Math.max(1000, viewers * 8)), wishlists, reviews: wishlists / 20 }
+}
+
+/** Each wishlist that is one bell: the first ones one by one. Then they are too many (sound.ts goes on with his tune). */
+export const DINGS = [launch.ding, 29.2, 29.95, 30.5] as const
+/** How far they have rolled in, 0 to 1. */
+export const rolled = (t: number): number => Math.min(1, Math.max(0, (t - launch.rolls) / (launch.halts - launch.rolls)))
+/** What of it is there when it stops, before anybody is overwhelmed: none of the noughts yet. */
+const HALTS = 0.41873
+/** One, two, three, and then more and more; from one number to the last by the same share in the same time. */
+function counts(end: number, first: number, t: number): number {
+  if (t >= launch.slam) return end
+  const most = Math.max(first + 1, Math.floor(end * HALTS))
+  return Math.floor(first * (most / first) ** (rolled(t) ** 0.8))
+}
+export const wishlistsAt = (l: Pick<Launch, 'wishlists'>, t: number): number => t < launch.rolls ? DINGS.filter((d) => t >= d).length : counts(l.wishlists, DINGS.length, t)
+export const reviewsAt = (l: Pick<Launch, 'reviews'>, t: number): number => t < launch.mom ? 0 : t < launch.rolls ? 1 : counts(l.reviews, 1, t)
+
+/** The line over the reviews, as it changes; the last one is the one that comes down across everything. */
+export const RATINGS = [
+  [launch.mom, 'Positive'], [launch.rolls + 3.6, 'Mostly Positive'], [launch.rolls + 6.2, 'Very Positive'], [launch.slam, 'Overwhelmingly Positive'],
+] as const
+export const ratingAt = (t: number): string | null => since(RATINGS, t)?.[1] ?? null

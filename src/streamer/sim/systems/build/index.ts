@@ -29,7 +29,7 @@ import { endStreamSoon, takeScore } from '../clock'
 import { addPane, hasPane, onAir } from '../desk'
 import { light } from '../lights'
 import { seenInGame, standsAt, startsOver, stoodIn } from '../shop'
-import { launch, playersFor } from '../../../launch/timing'
+import { comesOf, launch, showAt } from '../../../launch/timing'
 import { ceremony, reveal, shownTier, tickArrival, titleUp } from './arrival'
 import { BUILD } from './tuning'
 import type { BugStatus, BuildAction, BuildDay, BuildState, FeatureState, Playtest, TestEnd } from './types'
@@ -98,7 +98,11 @@ export const buildSystem: System = {
   tick(s, dt) {
     const b = s.build
     if (b.launch) {
-      if (s.clock.sec - b.launch.at >= launch.end) endStreamSoon(s, 'won')
+      const { t } = showAt(b.launch, s.clock.sec), was = showAt(b.launch, s.clock.sec - dt).t
+      if (was < launch.rolls && t >= launch.rolls) viewerBurst(s, BUILD.launchViewers, launch.slam - launch.rolls)
+      // Until then nobody knows which face it wants.
+      if (was < launch.slam && t >= launch.slam) light(s, 'happy', 'launch')
+      if (t >= launch.end) endStreamSoon(s, 'won')
       return
     }
     if (b.playtest) {
@@ -132,6 +136,11 @@ export const buildSystem: System = {
       case 'build/publish':
         tryPublish(s)
         break
+      case 'build/press': {
+        const l = s.build.launch, { asks, waited } = l ? showAt(l, s.clock.sec) : { asks: null, waited: 0 }
+        if (l && asks) l[asks] = waited
+        break
+      }
     }
     return true
   },
@@ -695,13 +704,11 @@ function tryPublish(s: GameState): void {
   const left = unstamped(s).length
   if (left > 0) return refuse(s, `${stillNeed(left)}.`)
   const viewers = Math.round(s.audience.viewers)
-  b.launch = { at: s.clock.sec, viewers, playing: playersFor(viewers) }
+  b.launch = { at: s.clock.sec, viewers, ...comesOf(viewers), take: null, release: null }
   b.playtest = null
   b.arrival = null
   takeScore(s)
-  light(s, 'happy', 'launch')
   feed(s)
-  viewerBurst(s, BUILD.launchViewers, launch.slam)
   emit(s, { type: 'build/published' })
 }
 
