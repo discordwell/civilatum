@@ -23,7 +23,7 @@ export const REVEALS: { map: () => Promise<MapDef>; style: Style; director: (w: 
   director,
 }
 
-const RAD = Math.PI / 180, SIDE = [0, 1, 0] as V3
+const RAD = Math.PI / 180, UP = [0, 1, 0] as V3
 /** Towards somewhere: in degrees from the east over the south, as the sun's are (alp/hours.ts), and over the horizon. */
 const towards = (round: number, high: number): V3 => [Math.cos(high * RAD) * Math.cos(round * RAD), Math.sin(high * RAD), Math.cos(high * RAD) * Math.sin(round * RAD)]
 /** As wide as a window mostly is. The pictures are composed for that, and for one that is higher than it is wide, or not much broader: there the streamer's face would lie over him. */
@@ -37,7 +37,7 @@ interface View { round: number; up: number; far: number; wide: number; x: number
 function sees(p: V3, { round, up, far, wide, x, y }: View, shape: number): Pick<Eye, 'at' | 'aim' | 'up' | 'wide'> {
   const half = Math.tan(wide / 2), at = add(p, towards(round, up), -far)
   const way = towards(round - Math.atan((x - 0.5) * 2 * half * Math.min(shape, BROAD)) / RAD, up - Math.atan((0.5 - y) * 2 * half) / RAD)
-  return { at, aim: add(at, way, 20), up: SIDE, wide }
+  return { at, aim: add(at, way, 20), up: UP, wide }
 }
 
 /** One of the three: where he is, which way he goes and how fast, what he does; and the eye. */
@@ -84,7 +84,7 @@ function near(w: World): Scene {
       const from = add(ground(...BELLS, 0.8), towards(130, 0), glides(t, launch.over, launch.rides - launch.over, 0.35, -0.25))
       return {
         at, round: COMES.round, v: COMES.v, turn: 4.4 + along,
-        eye: { at: from, aim: add(from, towards(shape < TALL ? 50 : 46, 7), 20), up: SIDE, wide: shape < TALL ? 1.1 : 0.75, soft: 1.6, on: add(from, towards(42, 6), 3.8) },
+        eye: { at: from, aim: add(from, towards(shape < TALL ? 50 : 46, 7), 20), up: UP, wide: shape < TALL ? 1.1 : 0.75, soft: 1.6, on: add(from, towards(42, 6), 3.8) },
       }
     },
   }
@@ -103,7 +103,7 @@ function wide(w: World): Scene {
       const from = add([34, 98.6 + 1.5 * rises, -247.5], towards(45, 0), 0.4 * u)
       return {
         at, round: -HAY.yaw / RAD, v: 3, turn: 2 + u,
-        eye: { at: from, aim: add(from, shape < TALL ? towards(82, 0) : towards(86, 1.5 - 1.5 * rises), 20), up: SIDE, wide: shape < TALL ? 0.9 : 0.67, soft: 1.1, on: add(at, [0, 2, 0]) },
+        eye: { at: from, aim: add(from, shape < TALL ? towards(82, 0) : towards(86, 1.5 - 1.5 * rises), 20), up: UP, wide: shape < TALL ? 0.9 : 0.67, soft: 1.1, on: add(at, [0, 2, 0]) },
       }
     },
   }
