@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nightAt } from '../../alp/hours'
+import { flameAt, nightAt } from '../../alp/hours'
 import type { Lamp, State, World } from '../../types'
 import { LAMP_BLOCK, LAMP_FLOATS, LAMPS, lampsOf, MOST_LAMPS } from './lamps'
 
@@ -11,6 +11,10 @@ describe('the lamps of the alp', () => {
   it('has nothing of the night before the red of the evening has gone, and all of it by the hour the moon is up', () => {
     for (const hour of [0, 0.3, 0.58, 0.7]) expect(Object.values(nightAt(hour)), `at ${hour}`).toEqual([0, 0, 0, 0])
     expect(nightAt(0.83).much).toBe(1)
+  })
+  it('leaves the red of the evening as it was: up to there a lantern lights from above, and after it as a flame, and never as both in full', () => {
+    for (const hour of [0, 0.3, 0.58, 0.7]) expect(flameAt(hour), `at ${hour}`).toBe(0)
+    for (const hour of [0.73, 0.76, 1]) expect(flameAt(hour), `at ${hour}`).toBe(1)
   })
   it('lets no pool of light go on or off as he rides by: each grows and goes', () => {
     const light = (x: number, lamp: Lamp): number => at(x).find((l) => l.at[0] === lamp.at[0])?.much ?? 0

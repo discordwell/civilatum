@@ -1381,7 +1381,7 @@ export interface Wires {
  * the sun is 2 to 3), and how much of it one sees in the air, 0 to 1. `flash`: a ray of sun runs through it, so far, 0 to 1 (isle/finds.ts).
  * `rises`: no lamp hangs over it; in the air it rises from what lies there and is gone further up. */
 export interface Cone { at: V3; r: number; high: number; hue: RGB; air: number; flash?: number; rises?: boolean }
-/** A flame on the alp: where it is, and how bright: 9 for a lantern that is set down beside a way. `tin`: it burns in a lantern, whose four wires stand so far round it (radians), and whose cap and foot let the light go so far up
+/** A flame on the alp: where it is, and how bright: 6.8 for a lantern that is set down beside a way. `tin`: it burns in a lantern, whose four wires stand so far round it (radians), and whose cap and foot let the light go so far up
  * and down, as slopes. `door`: it burns in a house, and one sees it from the south through a gap: the middle of that in x, half of its width, and its z. `small`: no flame but a crack, whose light is gone so much sooner (a lantern: 0.05). */
 export interface Lamp { at: V3; much: number; small?: number; tin?: { turn: number; over: number; under: number }; door?: readonly [mid: number, half: number, z: number] }
 export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }

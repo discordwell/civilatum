@@ -1,8 +1,9 @@
 import { add, cross, dice, Sink, stamp, sub, tube, turned, unit, type RGB, type Ring, type V3 } from '../../deadwatch/ending/mesh'
 import { inHisWay } from '../draw/way'
 import { heightAt } from '../solid'
-import type { Actor, Lamp, Prop, Shot, Site, Spot, State, World } from '../types'
+import type { Actor, Cone, Lamp, Prop, Shot, Site, Spot, State, World } from '../types'
 import { footing } from './foot'
+import { flameAt } from './hours'
 import { lit, told } from './now'
 import { rock } from './places/alp/forms'
 import { pathOver } from './places/rocks/plan'
@@ -101,12 +102,17 @@ export function lanterns(site: Site): void {
     // The others on a bit of level earth, or in a dent of the snow, into which they have sunk as they lean: on a slope half of a foot had stood in the air.
     else { const snow = on(x, z) > site.land(x, z) + 0.15; site.draw((s) => footing(s, snow ? on : site.land, [x, at[i]![1] + 0.04, z], 0.92 * size, i, { snow }), { seen: 200, flat: true }) }
   }
-  const lamps = (s: State): Lamp[] => STAND.flatMap(({ size, yaw }, i) => { const k = burns(s, i); return k > 0.02 ? [flameOf(wicks[i]!, size, k, yaw)] : [] })
+  const lights = (s: State): Cone[] => {
+    const [x, , z] = s.ride.at, as = 1 - flameAt(told(s).hour ?? 0)
+    return as ? at.flatMap((o, i) => { const k = burns(s, i) * as; return k > 0.02 && Math.hypot(o[0] - x, o[2] - z) < 95 ? [shines(o, k)] : [] }) : []
+  }
+  const lamps = (s: State): Lamp[] => STAND.flatMap(({ size, yaw }, i) => { const k = burns(s, i) * flameAt(told(s).hour ?? 0); return k > 0.02 ? [flameOf(wicks[i]!, size, k, yaw)] : [] })
   const actor: Actor<{ home: V3 | null }> = {
     id: 'alp.lanterns', at: [60, 0, -100], wakes: 1e4, seen: 1e4, roams: true,
     begin: () => ({ home: null }),
     step(me, _s, w) { me.home ??= gathersAt(w).at },
-    lamps: (me, s) => { const all = lamps(s), k = burns(s, home); return me.home && k > 0.02 ? [...all, flameOf(add(me.home, [0, WICK[0] + 0.02, 0]), 1, k * 1.1, HOME_YAW)] : all },
+    lights: (me, s) => { const all = lights(s), k = burns(s, home) * (1 - flameAt(told(s).hour ?? 0)); return me.home && k > 0.02 ? [...all, shines(me.home, k * 1.1)] : all },
+    lamps: (me, s) => { const all = lamps(s), k = burns(s, home) * flameAt(told(s).hour ?? 0); return me.home && k > 0.02 ? [...all, flameOf(add(me.home, [0, WICK[0] + 0.02, 0]), 1, k * 1.1, HOME_YAW)] : all },
     draw(me, sink, s, shot, w) {
       if (!lit(s)) return
       const all = me.home ? [...at, me.home] : at, flames = me.home ? [...wicks, add(me.home, [0, WICK[0] + 0.02, 0])] : wicks
@@ -120,9 +126,13 @@ export function lanterns(site: Site): void {
   }
   site.actor(actor)
 }
-/** As a light: the middle of the flame over its wick, and the tin it burns in, as `lantern` makes it: its brim is a good half as far out as it is over the flame, and its font keeps the ground right round it dark. */
+/** In the red of the evening: a pool from above. It lies deeper than its foot, for most of them stand on a slope: a metre and a half below the middle of a pool there is no light at all (draw/cones.ts), and that had been a straight line across
+ * the snow and his cheese. On the level it is eleven metres wide. */
+const DEEP = 3.5
+const shines = (o: V3, k: number): Cone => ({ at: [o[0], o[1] - DEEP, o[2]], r: 16, high: 5.5 + DEEP, hue: [2.5 * k, 1.42 * k, 0.55 * k], air: 0.06 })
+/** At night: the middle of the flame over its wick, and the tin it burns in, as `lantern` makes it: its brim is a good half as far out as it is over the flame, and its font keeps the ground right round it dark. */
 const flameOf = ([x, y, z]: V3, size: number, k: number, yaw: number): Lamp => ({ at: [x, y + 0.36 * size, z], much: BRIGHT * k, tin: { turn: 0.4 - yaw, over: 1.05, under: 1.25 } })
-const BRIGHT = 9, HOME_YAW = 0.5
+const BRIGHT = 6.8, HOME_YAW = 0.5
 /** One that somebody has set down where no place stands for it: all of it, and its flame. */
 export const standing = (sink: Sink, at: V3, yaw: number): void => stamp(sink, whole(), turned(at, yaw, 0, 0))
 export const burning = (sink: Sink, at: V3, k: number, t: number): void => flame(sink, add(at, [0, WICK[0] + 0.02, 0]), 1, k, t, 3)

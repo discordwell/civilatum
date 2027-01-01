@@ -10,7 +10,7 @@ import { outOfTheWay } from '../way'
 export const MOST_LAMPS = 4, MOST_BLOBS = 10
 const YIELDS = 12
 /** How far its light goes, in metres, and the colour of it: that of a candle as a film shows it. */
-const REACH = 17, CANDLE: RGB = [1, 0.56, 0.19]
+const REACH = 17, CANDLE: RGB = [1, 0.53, 0.165]
 /** How soon it grows weaker: a part for each square metre. In nature that would be five times as much, and on a film the pool would be a white spot with nothing round it. And how far round a thing it reaches, for the lit haze comes from all sides. */
 const FALLS = 0.045, WRAPS = 0.22
 /** How large the flame is, for the edge of a shadow: sharp right behind a thing and soft farther off. */
@@ -66,7 +66,8 @@ float flamed(int i, vec3 p, out vec3 to){
     // Its cap keeps it from the sky and its foot from the ground right under it; and each of its four wires stands in it.
     vec3 d=-to;
     float flat_=max(length(d.xz),.05), up=d.y/flat_;
-    e*=(1.-smoothstep(b.y,b.y*1.9,up))*smoothstep(-b.z*1.7,-b.z*.9,up);
+    // (Its own candle it does light, and the tin that carries it.)
+    e*=mix(1.,(1.-smoothstep(b.y,b.y*1.9,up))*smoothstep(-b.z*1.7,-b.z*.9,up),smoothstep(.7,1.15,r));
     float turn=fract((atan(d.z,d.x+step(abs(d.x)+abs(d.z),1e-4))-b.x)*.63662+.5)-.5, wide=.055+.07*smoothstep(1.,5.,flat_);
     e*=1.-mix(.62,.26,smoothstep(1.,6.,flat_))*exp(-turn*turn/(wide*wide))*smoothstep(.85,1.1,flat_);
   }else if(p.z>b.w){
