@@ -201,7 +201,7 @@ function hangs(b: Bell, me: BellMe, sink: Sink, s: State, shot: Shot): void {
 /** `rest`: only if nobody has hung it yet (standins/posts.ts); says whether it hangs now. */
 export function bell(site: Site, b: Bell, rest = false): boolean {
   const size = sizeOf(b), stiff = (70 * 2.2) / size, actor: BellActor = {
-    id: BELLS + b.id, at: b.at, bell: b, wakes: 1e4, seen: 480,
+    id: BELLS + b.id, at: b.at, bell: b, wakes: 1e4, seen: 480, stays: true,
     begin: () => ({ rang: 0, near: false, swing: 0, v: 0, clap: 0, clapV: 0, tied: 0 }),
     step(me, s) {
       const o = middleOf(s, b), r = s.ride, him = s.fall?.him.at ?? add(r.at, [0, 2, 0]), from = b.by?.(s), up = o[1] - him[1]
