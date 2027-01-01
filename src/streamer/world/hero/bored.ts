@@ -35,6 +35,12 @@ export function recovers(p: Pose, t: number, eye: number, stands: number) {
   yawns(p, (t - 100) / 40, eye, stands)
 }
 
+/** Out of the water, `u` 0 to 1 of it: eyes shut, and his ears fly. The drops that come off them are fx/alp/water.ts `shaken`. */
+export function shakesEars(p: Pose, u: number, eye: number) {
+  const t = u * 26, much = Math.sin(Math.PI * u) ** 0.5
+  toward(p, much, { ...FACES.strain, grit: 0.3, shut: 1, mouth: 0.1, turn: eye * 0.4 + 0.42 * Math.sin(t * 1.25), cock: 0.34 * Math.sin(t * 1.25 + 0.8), nod: -0.06, ears: 0.75 * Math.sin(t * 1.25 + 1.9), droop: 0.3, shell: 0.05, you: 0 })
+}
+
 /** `y`, 0 to 1, through a yawn: none of it stands still. The corners of his mouth go down and his brows up, or it is a laugh (it had been taken for one, 2026-12-31). */
 function yawns(p: Pose, y: number, eye: number, much = 1) {
   if (y <= 0 || y >= 1) return

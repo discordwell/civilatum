@@ -361,7 +361,13 @@ void main(){
     // The groove he has left in what is soft.
     if(id==3.||id==2.||id==4.||id==15.){
       float t_=trodden(G.xz,SAND_UP);
-      c*=1.-(id==3.||id==15.?.3:.38)*smoothstep(.25,.75,t_)+.1*smoothstep(.05,.3,t_)*(1.-smoothstep(.3,.6,t_));
+#if AS_ALP
+      // A path that many have trodden takes hardly a print: he only brushes the dust off it.
+      c*=1.-(id==4.?.3:.1)*smoothstep(.25,.75,t_)
+#else
+      c*=1.-(id==3.||id==15.?.3:.38)*smoothstep(.25,.75,t_)
+#endif
+      +.1*smoothstep(.05,.3,t_)*(1.-smoothstep(.3,.6,t_));
     }
 #ifdef SLABS
 #if AS_ALP
