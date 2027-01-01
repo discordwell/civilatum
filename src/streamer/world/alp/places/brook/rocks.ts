@@ -104,9 +104,12 @@ const pebbles = (seed: number): Prop => {
     const a = r(i) * 6.28, d = Math.sqrt(r(i + 20)) * 1.9, big = 0.12 + 0.42 * r(i + 40) ** 2.2
     return { at: [Math.cos(a) * d, big * 0.22, Math.sin(a) * d] as V3, big, yaw: r(i + 60) * 6.28, flat: 0.45 + 0.35 * r(i + 80), c: mul(mix3(r(i + 100) < 0.2 ? PALE : GREY, r(i + 120) < 0.3 ? RUST : DARK, r(i + 140) * 0.55), 0.8 + 0.4 * r(i + 160)) as RGB }
   })
-  const draw = (segs: number, rows: number, least: number) => (s: Sink): void => {
+  // The larger ones are round, or one sees corners from where he rides by: 16 and more round the outline (../alp/lying.ts).
+  const draw = (large: readonly [segs: number, rows: number], small: readonly [segs: number, rows: number] | null) => (s: Sink): void => {
     for (const { at, big, yaw, flat, c } of each) {
-      if (big < least) continue
+      const net = big > 0.28 ? large : small
+      if (!net) continue
+      const [segs, rows] = net
       const p = (i: number, j: number): [V3, V3] => {
         const a = (i / segs) * 2 * Math.PI, t = (j / rows) * Math.PI, d: V3 = [Math.sin(t) * Math.cos(a), Math.cos(t), Math.sin(t) * Math.sin(a)], k = big * (1 + 0.16 * Math.sin(a * 2 + yaw * 3) + 0.08 * Math.sin(a * 3 + yaw))
         const [x, y, z] = [d[0] * k, d[1] * big * flat, d[2] * k * 0.8], [co, si] = [Math.cos(yaw), Math.sin(yaw)], n = unit([d[0], d[1] / flat, d[2]])
@@ -116,7 +119,7 @@ const pebbles = (seed: number): Prop => {
       for (let j = 0; j < rows; j++) for (let i = 0; i < segs; i++) for (const [q, m] of [p(i, j), p(i + 1, j + 1), p(i, j + 1), p(i, j), p(i + 1, j), p(i + 1, j + 1)]) s.corner(q[0], q[1], q[2], m[0], m[1], m[2], c, ALP.rock)
     }
   }
-  return { id: `pebbles.${seed}`, draw: draw(7, 4, 0), far: draw(5, 3, 0.25), plain: 16, seen: 70 }
+  return { id: `pebbles.${seed}`, draw: draw([16, 7], [9, 5]), far: draw([12, 4], null), plain: 16, seen: 70 }
 }
 export const PEBBLES = [1, 2, 3, 4].map(pebbles)
 

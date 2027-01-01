@@ -120,12 +120,14 @@ export function gutter(site: Site, s0: number, slant: number, n: number): void {
     const t = Math.min(5.999, v * 6), i = Math.floor(t), k = t - i, a = points[i]!.at, b = points[i + 1]!.at, o = mix3(a, b, k), yaw = points[i]!.yaw
     // Across it: the log's own round, its two lips, the hollow between them.
     const q = u * 2 - 1, e = Math.abs(q), h = e > 0.62 ? 0.16 * Math.sqrt(Math.max(0, 1 - ((e - 0.8) / 0.2) ** 2)) + 0.02 : -deep * Math.sqrt(Math.max(0, 1 - (e / 0.62) ** 2)) + 0.05
-    return [o[0] + Math.cos(yaw) * q * wide, o[1] + h + 0.02 * hills(v * 30, u * 5, n), o[2] - Math.sin(yaw) * q * wide]
+    // Beside the path both of its ends go into the bank: cut off in the open, its two lips had lain in the grass like slips of paper (2027-01-01).
+    const into = 0.45 * rise(0.72, 0.96, Math.abs(v * 2 - 1))
+    return [o[0] + Math.cos(yaw) * q * wide, o[1] + h - into + 0.02 * hills(v * 30, u * 5, n), o[2] - Math.sin(yaw) * q * wide]
   }, { stuff: ALP.beam, colour: (u) => (Math.abs(u * 2 - 1) < 0.6 ? DARK : GREY) }), { solid: true, floor: 'wood', seen: 120 })
 }
 /** Where each of them lies, in metres along the round. */
 const AT = { upper: mark(-224, -151) - 1.2, lower: mark(-238, -46) - 1.8, log: mark(-243, -10) - 1.8, first: mark(-244, 61) - 1.6, second: mark(-214, 134) - 1.4, ditch: mark(...DITCH), gutter: 521 } as const
-/** From where to where something lies across the whole of it: there no pebble comes up through it (stones.ts, `grit`). */
+/** From where to where something lies across the whole of it: there nothing else lies (lying.ts, `freeIn`). */
 export const LAID: readonly (readonly [from: number, to: number])[] = [[AT.upper - 4.8, AT.upper + 1.7], [AT.lower - 5.2, AT.lower + 1.7], [AT.log - 5.7, AT.log + 1.2], [AT.first - 0.9, AT.first + 0.9], [AT.second - 0.9, AT.second + 0.9], [AT.ditch - 7.9, AT.ditch + 7.9], [AT.gutter - 2.6, AT.gutter + 2.6]]
 export function underfoot(site: Site): void {
   // Down from the wood to the hens: rock, rock, log, root, root, and none in a bend. Their edges stand where the path itself falls away (ways.ts, `lip`), and what is round a step before that: whoever comes up shall have the slope behind him when he meets it.
