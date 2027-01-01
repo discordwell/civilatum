@@ -213,7 +213,9 @@ void grown(){
     c*=.9+.12*s*near_+.26*(a.r-.5)+.16*(blotted(vec2(uv.x*1.7,uv.y*.6)+own_).g-.5);
   }else if(kind==EARTH_){
     // Dug earth: crumbs of every size, damp and dark between them, dry and pale on their backs. Here the points are metres of the ground.
-    vec2 g=P.xz+vec2(P.y*.6,-P.y*.4), g2=mat2(.8,.6,-.6,.8)*g;
+    // On a slope they go on down it, and on the side of a clod too.
+    vec3 up0=N/max(length(N),1e-5); up0*=up0.y<0.?-1.:1.;
+    vec2 g=P.xz-up0.xz*P.y, g2=mat2(.8,.6,-.6,.8)*g;
     vec3 e0=blotted(g/19.), e1=hilly(g2/3.1,vec3(.6,.4,0.)), e2=hilly(g/1.13+.3,vec3(0.,.5,.5)), e3=hilly(g2/.37,vec3(.5,0.,.5));
     float crumb=smoothstep(.34,.66,e2.z), grit=smoothstep(.36,.64,e3.z)*fine_, mid_=1.-smoothstep(.012,.05,px);
     ground_=vec3(e1.x*.8+e1.y*-.6,0.,e1.x*.6+e1.y*.8)/3.1*.3+vec3(e2.x,0.,e2.y)/1.13*.13*mid_+vec3(e3.x*.8+e3.y*-.6,0.,e3.x*.6+e3.y*.8)/.37*.022*fine_;
@@ -283,8 +285,9 @@ void grown(){
     lit=mix(lit,mirrored(reflect(way,n),r,.05),.04+.9*pow(e,5.));
     lit+=glow*sun*24.*pow(max(dot(n,halfway(way)),0.),900.);
   }else if(kind==EARTH_){
-    lit=painted(l,n,sun,vec4(r.rgb,open_),0.);
-    lit+=glow*sun*.05*pow(max(dot(n,halfway(way)),0.),16.);
+    // The sun stands so low that each crumb would be half black: in truth the others throw light into its shade.
+    vec3 m=normalize(n0+n*1.1);
+    lit=painted(l,m,sun,vec4(r.rgb,open_),.7)+l*glow*sun*.1;
   }else{
     // What is green lets yellow green through, whatever else its own colour, only deeper.
     vec3 gone=C.g>C.r*.98?pow(max(l,vec3(1e-4)),vec3(.72,.7,.95))*vec3(1.06,1.14,.5):l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.5)*1.25;
