@@ -5,6 +5,7 @@ import { shotOf, viewOf } from '../../world/draw/eye'
 import { besides } from '../../world/land/beside'
 import { buildNow, grown } from '../../world/land/build'
 import { create } from '../../world/ride'
+import { asks } from '../../world/games/alp/wake'
 import { eyeOf } from '../../world/ride/eye'
 import type { Place, State, World } from '../../world/types'
 import { ticked } from '../clock'
@@ -126,7 +127,7 @@ it.each([[360, 640], [390, 664], [390, 844], [414, 896], [430, 932], [768, 1024]
   for (let i = 0; i < 1500; i++) {
     ticked(game, first, s, {})
     const e = beside(eyeOf(first, s, wide / high, false, (own) => game.eye!(rulesOf(s), s, first, own, wide / high)), s, {}, wide, high)
-    if (rulesOf(s).first?.is === 'stands') seen.push(free(shotOf(e, viewOf(e, wide / high), wide, high), s, false))
+    if (asks(rulesOf(s), s) === 'go') seen.push(free(shotOf(e, viewOf(e, wide / high), wide, high), s, false))
   }
   expect(seen.length).toBeGreaterThan(300)
   expect(seen).not.toContain('nowhere')
