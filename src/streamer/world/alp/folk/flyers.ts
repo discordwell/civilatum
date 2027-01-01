@@ -7,7 +7,7 @@ import type { Site, State, V3 as P, World } from '../../types'
 import { BUTTERFLIES } from './insects'
 import { looking, Pen, rolled, sizedBy } from './pen'
 
-// Those who are in the air: two swallows, who have four mouths to fill under the eaves; and at night the glow-worms, who come to whoever stands still, and a moth that will not leave the lantern.
+// Those who are in the air: a swallow, who has four mouths to fill under the eaves; and at night the glow-worms, who come to whoever stands still, and a moth that will not leave the lantern.
 
 // ---- the swallows
 
@@ -61,18 +61,18 @@ export const NEST = figure({
 })
 /** Under the eaves on the morning side, over the short way down: its middle, and which way is out. */
 const EAVES = { at: [43.1, 62.6, 24] as V3, yaw: 0 }
-/** Each of the two comes home so often, in seconds, and stays so long. */
+/** She comes home so often, in seconds, and stays so long. */
 const ROUND = 23, FEEDS = 2.3
 interface AirMe { tick: number; him: V3; fed: number }
-/** Where one of them is, a time ago or now: out over the yard and the edge, low over the path, up again, and in under the roof. */
-function flight(who: number, now: number): { o: V3; home: number } {
-  const t = now + who * ROUND * 0.5, slot = Math.floor(t / ROUND), w = t - slot * ROUND, a = slot * 2.4 + who * 1.7, out: V3 = add(EAVES.at, [1.5, -0.5, who ? 0.9 : -0.9])
+/** Where she is, a time ago or now: out over the yard and the edge, low over the path, up again, and in under the roof. */
+function flight(now: number): { o: V3; home: number } {
+  const slot = Math.floor(now / ROUND), w = now - slot * ROUND, a = slot * 2.4, out: V3 = add(EAVES.at, [1.5, -0.5, -0.9])
   if (w < FEEDS) return { o: out, home: 1 }
   const u = (w - FEEDS) / (ROUND - FEEDS), loose = smooth(u / 0.1) * smooth((1 - u) / 0.1), b = u * Math.PI * 2
   const far: V3 = [92 + 26 * Math.cos(b * 2 + a) + 18 * Math.sin(b * 3), 41 + 15 * Math.sin(b * 3 + a) + 7 * Math.sin(b * 7), 58 + 62 * Math.sin(b + 0.6 * Math.sin(a)) + 14 * Math.cos(b * 4)]
   return { o: mix3(out, far, loose), home: 0 }
 }
-function swallows(site: Site): void {
+function swallow(site: Site): void {
   const pen = new Pen(SWALLOW as unknown as Figure)
   site.actor<AirMe>({
     id: 'swallows', at: [92, 45, 58], wakes: 280, seen: 320, roams: true,
@@ -80,26 +80,24 @@ function swallows(site: Site): void {
     step(me, s) {
       me.tick = s.tick
       me.him = s.ride.at
-      for (const who of [0, 1]) if (flight(who, s.tick / 60).home && !flight(who, (s.tick - 1) / 60).home) say(s, 'nestlings', 1, EAVES.at, 1, 'swallow')
+      if (flight(s.tick / 60).home && !flight((s.tick - 1) / 60).home) say(s, 'nestlings', 1, EAVES.at, 1, 'swallow')
     },
     draw(me, sink, _s, shot) {
       if (Math.hypot(shot.at[0] - EAVES.at[0], shot.at[1] - EAVES.at[1], shot.at[2] - EAVES.at[2]) > 130) return
       // Somebody comes: all of them are mouth. Nobody comes: four beaks over the edge.
-      const now = me.tick / 60, f: Frame = at({ ...WORLD, o: EAVES.at }, [0, 0, 0], EAVES.yaw), calls = Math.max(...[0, 1].map((w) => { const p = flight(w, now + 0.6).o; return smooth(1 - Math.hypot(p[0] - EAVES.at[0], p[1] - EAVES.at[1], p[2] - EAVES.at[2]) / 16) }))
+      const now = me.tick / 60, f: Frame = at({ ...WORLD, o: EAVES.at }, [0, 0, 0], EAVES.yaw), p = flight(now + 0.6).o, calls = smooth(1 - Math.hypot(p[0] - EAVES.at[0], p[1] - EAVES.at[1], p[2] - EAVES.at[2]) / 16)
       const heads = HEADS.map((i) => { const z = (i - 1.5) * 0.4, up = 0.3 * calls + 0.05 * Math.sin(now * 3 + i * 2) + 0.06 * calls * Math.sin(now * 19 + i); return at(f, [0.42 + 0.1 * Math.cos(i * 2), 0.1 + up, z], -z * 0.5 + 0.3 * calls * Math.sin(now * 2 + i), 0, 0.15 + 0.75 * calls) })
       show(sink, NEST, { nest: f, ...Object.fromEntries(HEADS.flatMap((i) => [[`h${i}`, heads[i]!], [`j${i}`, at(heads[i]!, [0, -0.03, 0], 0, 0, -0.95 * calls - 0.04)]])) } as never, { shut: calls > 0.3 ? 0 : 0.5 + 0.5 * Math.sin(now * 0.7) })
     },
     herds(me) {
       pen.n = 0
       const now = me.tick / 60
-      for (const who of [0, 1]) {
-        const { o, home } = flight(who, now), b = flight(who, now + 0.06).o, c = flight(who, now + 0.2).o, way: V3 = home ? [-1, 0.75, 0] : [b[0] - o[0] + 1e-3, b[1] - o[1], b[2] - o[2]], next: V3 = [c[0] - b[0], c[1] - b[1], c[2] - b[2]]
-        // She leans into every bend, and strokes only when she climbs.
-        const bend = home ? 0 : clamp((way[0] * next[2] - way[2] * next[0]) / ((Math.hypot(way[0], way[2]) * Math.hypot(next[0], next[2]) || 1) * 0.16), -1.2, 1.2), beat = home ? 0.9 : 0.12 + (0.18 + 0.75 * smooth(0.5 + way[1] * 2.5)) * Math.sin(now * 31 + who), f = rolled(looking(o, way), bend * 0.9), k = 1.12
-        const wing = (side: 1 | -1): [Frame, Frame] => { const g = sizedBy(f, k), w1 = rolled({ ...g, o: atIn(g, [SHOULDER[0], SHOULDER[1], SHOULDER[2] * side]) }, -side * beat), w2 = rolled({ ...w1, o: atIn(w1, [0, 0, (ELBOW[2] - SHOULDER[2]) * side]) }, -side * (home ? -1.4 : 0.1 + 0.4 * beat)); return [w1, w2] }
-        const [r1, r2] = wing(1), [l1, l2] = wing(-1)
-        pen.put(sizedBy(f, k), (n) => (n === 'w1R' ? r1 : n === 'w2R' ? r2 : n === 'w1L' ? l1 : n === 'w2L' ? l2 : 0), who)
-      }
+      const { o, home } = flight(now), b = flight(now + 0.06).o, c = flight(now + 0.2).o, way: V3 = home ? [-1, 0.75, 0] : [b[0] - o[0] + 1e-3, b[1] - o[1], b[2] - o[2]], next: V3 = [c[0] - b[0], c[1] - b[1], c[2] - b[2]]
+      // She leans into every bend, and strokes only when she climbs.
+      const bend = home ? 0 : clamp((way[0] * next[2] - way[2] * next[0]) / ((Math.hypot(way[0], way[2]) * Math.hypot(next[0], next[2]) || 1) * 0.16), -1.2, 1.2), beat = home ? 0.9 : 0.12 + (0.18 + 0.75 * smooth(0.5 + way[1] * 2.5)) * Math.sin(now * 31), f = rolled(looking(o, way), bend * 0.9), k = 1.12
+      const wing = (side: 1 | -1): [Frame, Frame] => { const g = sizedBy(f, k), w1 = rolled({ ...g, o: atIn(g, [SHOULDER[0], SHOULDER[1], SHOULDER[2] * side]) }, -side * beat), w2 = rolled({ ...w1, o: atIn(w1, [0, 0, (ELBOW[2] - SHOULDER[2]) * side]) }, -side * (home ? -1.4 : 0.1 + 0.4 * beat)); return [w1, w2] }
+      const [r1, r2] = wing(1), [l1, l2] = wing(-1)
+      pen.put(sizedBy(f, k), (n) => (n === 'w1R' ? r1 : n === 'w2R' ? r2 : n === 'w1L' ? l1 : n === 'w2L' ? l2 : 0), 0)
       return [pen.done()]
     },
   })
@@ -187,7 +185,7 @@ function moth(site: Site): void {
   })
 }
 export function flyers(site: Site): void {
-  swallows(site)
+  swallow(site)
   glowworms(site)
   moth(site)
 }

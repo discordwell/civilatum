@@ -99,9 +99,10 @@ export function greets(w: World, s: State, e: Eye, shape: number, calm: boolean)
   if (deep < 1) return e
   const half = Math.tan(e.wide / 2), foot = along(s, 0), high = Math.max(1, topOfAll(s)[1] - foot[1])
   // So many metres of it one sees, from top to bottom, where he is.
-  const window = Math.max((high - T.chin) / T.fills, high * T.all), near = clamp(window / 2 / deep, Math.tan(T.narrow / 2), half), t1 = mix(half, near, k)
+  // Where the horizon stays it stays as far off as it is: he is large enough there, and what comes to sit on him comes into the picture (level.ts).
+  const window = Math.max((high - T.chin) / T.fills, high * T.all), near = w.map.level ? half : clamp(window / 2 / deep, Math.tan(T.narrow / 2), half), t1 = mix(half, near, k)
   const low = Math.max(-0.95, -high / (2 * deep * near) - 0.03), [u, v] = [dot(d, r0) / deep / half / shape, dot(d, u0) / deep / half]
-  const x = u * mix(1, 0.7, k), h = mix(v, low + (head[1] - foot[1]) / deep / near, k)
+  const x = u * mix(1, 0.7, k), h = w.map.level ? v : mix(v, low + (head[1] - foot[1]) / deep / near, k)
   const [f1, r1, u1] = axes([Math.cos(p) * Math.cos(y), Math.sin(p), -Math.cos(p) * Math.sin(y)])
   const at = [0, 1, 2].map((i) => head[i]! - deep * (f1[i]! + r1[i]! * x * t1 * shape + u1[i]! * h * t1)) as unknown as V3
   // With a wall in between it is not worth it.
