@@ -30,3 +30,13 @@ test('he rolls on what is under him, and not in the air or in it', () => {
     expect(Math.abs(under - y), `at ${t} s`).toBeLessThan(0.45)
   }
 })
+
+test('he does not leap from one place on Greg to another while the page comes back round the picture, in no window', () => {
+  for (const window of [0.46, 1, 16 / 9, 2.35]) {
+    const before = shows(launch.back - 0.05, 0, window, window).s.ride.at
+    for (const u of [0.25, 0.5, 0.75, 1]) {
+      const at = shows(launch.back - 0.05, 0, window + (880 / 560 - window) * u, window).s.ride.at
+      expect(Math.hypot(...at.map((v, i) => v - before[i]!)), `in a window ${window} wide`).toBeLessThan(0.01)
+    }
+  }
+})

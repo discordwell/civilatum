@@ -16,7 +16,7 @@ import { launch } from '../timing'
 // hours, its ox. `director` says for each second of the show who is where, and from where one looks.
 
 export interface Shown { s: State; eye: Eye; look: Look }
-type Director = (t: number, /** The same seconds, but these go on while the show waits for its button. */ life: number, /** How much wider than high the picture is that one sees of it. */ shape: number) => Shown
+type Director = (t: number, /** The same seconds, but these go on while the show waits for its button. */ life: number, /** How much wider than high the picture is that one sees of it, and the window in which it is. */ shape: number, window?: number) => Shown
 export const REVEALS: { map: () => Promise<MapDef>; style: Style; director: (w: World, create: Loaded['create']) => Director } = {
   map: () => import('../../world/alp/map').then((m) => m.alp),
   style: 'alp',
@@ -42,7 +42,7 @@ function sees(p: V3, { round, up, far, wide, x, y }: View, shape: number): Pick<
 
 /** One of the three: where he is, which way he goes and how fast, what he does; and the eye. */
 interface Picture { at: V3; round: number; v: number; turn: number; act?: Act | null; acting?: State['acting']; eye: Eye }
-type Scene = { /** From when on. */ from: number; hour: number; /** Where everybody is awake. */ place: V3; shows: (t: number, shape: number, s: State) => Picture }
+type Scene = { /** From when on. */ from: number; hour: number; /** Where everybody is awake. */ place: V3; shows: (t: number, shape: number, s: State, window: number) => Picture }
 
 function director(w: World, create: Loaded['create']): Director {
   const scenes = [near(w), wide(w), both(w)].map((scene) => {
@@ -52,13 +52,13 @@ function director(w: World, create: Loaded['create']): Director {
     return { ...scene, s, hour }
   })
   let last: (typeof scenes)[number] | null = null
-  return (t, life, shape) => {
+  return (t, life, shape, window = shape) => {
     let on = scenes[0]!
     for (const scene of scenes) if (t >= scene.from) on = scene
     const { s, hour, shows } = on, cut = on !== last
     last = on
     s.tick = 900 + Math.floor(life * 60)
-    const { at, round, v, turn, act = null, acting, eye } = shows(t, shape, s), { ride } = s
+    const { at, round, v, turn, act = null, acting, eye } = shows(t, shape, s, window), { ride } = s
     Object.assign(ride, { at, yaw: -round * RAD, v, turn })
     s.act = act
     s.acting = acting
@@ -123,8 +123,9 @@ function both(w: World): Scene {
   const ox = turned(GREG.at, GREG.yaw), over = atIn(ox, [STANDS[0], 24, STANDS[1]]), back = (w.solid.under(...over)?.y ?? GREG.at[1] + 17.6) + SKIN - GREG.at[1]
   return {
     from: launch.both, hour: 0.655, place: GREG.at,
-    shows(t, shape, s) {
-      const now = s.tick / 60, u = now / CHEWS, tall = shape < TALL, hears = progress(t, TURNS - 0.15, 0.25) * (1 - progress(t, TURNS + 1.1, 0.7))
+    shows(t, shape, s, window) {
+      // In an upright window he stands on Greg's head, and stays there while the page comes back round a broad picture; in a broad one he is only there on the shop's page, and that comes when one sees the page from its edge.
+      const now = s.tick / 60, u = now / CHEWS, tall = Math.min(shape, window) < TALL, hears = progress(t, TURNS - 0.15, 0.25) * (1 - progress(t, TURNS + 1.1, 0.7))
       // Round along his own shoulder, to whoever stands on his neck; and he has seen it all before.
       const pose: GregPose = {
         turn: 2.88 + 0.02 * Math.sin(now * 0.7), nod: (tall ? 0.3 : 0.36) + 0.02 * Math.sin(now * 0.9), lids: 0.4, breath: Math.sin(now * 1.1),
@@ -134,8 +135,10 @@ function both(w: World): Scene {
       const poll = bones(pose)[2], on = tall ? add(poll, [0.3, 1.4, 0]) : [STANDS[0], back + 0.12 * pose.breath!, STANDS[1]] as V3, at = atIn(ox, on)
       const looks: Act = { kind: 'lookUp', tick: -900, at: add(at, PEAK, 300) }, turns: Act = { kind: 'look', what: 'glad', tick: s.tick - Math.round((t - TURNS) * 60) }
       const nears = glides(t, launch.both, 3.4, 1.6, 0)
+      // From a phone's shape to the shop's without a step.
+      const slim = 1 - smooth((shape - 0.5) / 0.35)
       const view: View = tall
-        ? { round: 68, up: 4, far: 21 + nears, wide: shape < 0.7 ? 0.74 : 0.56, x: shape < 0.7 ? 0.53 : 0.47, y: shape < 0.7 ? 0.42 : 0.35 }
+        ? { round: 68, up: 4, far: 21 + nears, wide: 0.56 + 0.18 * slim, x: 0.47 + 0.06 * slim, y: 0.35 + 0.07 * slim }
         : { round: 78, up: 4.4, far: 19.5 + nears, wide: 0.44, x: Math.max(0.675, 0.04 + 1.06 / shape), y: 0.616 }
       return {
         at, round: 125, v: 0, turn: 4.6, ...(t < TURNS ? { act: looks, acting: { seen: looks, from: null, tick: -900 } } : { act: turns, acting: { seen: turns, from: looks, tick: turns.tick } }),

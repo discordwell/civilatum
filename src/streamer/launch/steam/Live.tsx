@@ -197,7 +197,7 @@ export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, 
       const { alp } = ready
       if (!alp?.on.done) return
       // It is composed for what the page cuts out of it. Where that is broader than the window, less of its height is seen.
-      const cut = bw / bh || shape, { s, eye, look } = alp.shows(t, life, cut)
+      const cut = bw / bh || shape, { s, eye, look } = alp.shows(t, life, cut, shape)
       draw(alp.on, { w: alp.on.world, s, eye: { ...eye, wide: nearer(eye.wide, Math.max(1, cut / shape)) }, look: { style: REVEALS.style, ...look } })
       say(what, alp.on.canvas)
     }))
