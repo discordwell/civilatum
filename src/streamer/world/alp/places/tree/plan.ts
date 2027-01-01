@@ -142,7 +142,7 @@ export const ACROSS_: readonly [from: V3, to: V3] = [topAt(LOW, 9), topAt(BELL, 
 /** The ladder leans on the great limb from behind, so that whoever comes along the path sees its rungs against the light: where on that limb, how far out its foot stands, half as wide as it is above and below, and how far it goes on over the limb, into the leaves. */
 export const LADDER = { on: 16.5, out: -17, half: [2.4, 3.1], over: 5 } as const
 /** Where whoever lets go of the swing at its highest comes down. */
-export const BASKET: V3 = [-188.5, 0, 4]
+export const BASKET: V3 = [-186.2, 0, 1.4]
 /** The bee hives, on two beams, their boards to the sun. */
 export const HIVES = { x: -161, z: 13, yaw: -70 * DEG } as const
 export { add, clamp, cross, dot, mul, sub, unit, type V3 }

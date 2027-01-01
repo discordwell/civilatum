@@ -23,14 +23,8 @@ const FROM = GIVE - 3, ON = 12.4
 const steps = (a: number, b: number, by: number): number[] => { const n = Math.max(1, Math.round(Math.abs(b - a) / by)); return Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n)) }
 /** The way up as far as the limb with the bell: round the trunk he goes as on a rail, for nobody can turn a wheel as short as that; but he has to keep upright, and W and S are his (`climber`). */
 export const wayUp = (land: Land): V3[] => [...backOf(land).slice(1), topAt(LOW, 7.6), ...[0.02, 0.35, 0.65, 0.98].map((u) => add(ACROSS_[0], sub(ACROSS_[1], ACROSS_[0]), u)), topAt(BELL, ON + 1.8), topAt(BELL, ON + 4)]
-/** And down: the limb, over its foot, and the honeysuckle from its end to its beginning. */
-export function wayDown(land: Land): V3[] {
-  const vine = backOf(land), out = steps(FROM, 6, 2).map((d) => topAt(BELL, d))
-  // From the one limb over to the other, round the fork.
-  const a = out.at(-1)!, b = topAt(LOW, 5.5)
-  for (const u of [0.35, 0.7]) out.push(add(add(a, sub(b, a), u), unit(sub(b, axis(18))), 0.5 * Math.sin(u * Math.PI)))
-  return [...out, ...vine.slice(0, -4).reverse().map((p) => add(p, [0, 1, 0], 0.03))]
-}
+/** And down: the limb, and then as he has come. */
+export const wayDown = (land: Land): V3[] => [...steps(FROM, ON + 6, 2).map((d) => topAt(BELL, d)), ...wayUp(land).reverse().slice(0, -2)]
 
 /** Where it is worn bare. */
 export function bare(net: Net, land: Land): void {
@@ -100,7 +94,7 @@ const twig: Actor<TwigMe> = {
       shake(s, r.at, 0.8)
       say(s, 'twig-throws', 5, r.at, 1, TWIG)
     }
-    // Over himself, half round, and down onto the limb with his face to the trunk.
+    // Over himself, half round, and down onto the limb with his face the way the ride goes.
     const t = (s.tick - me.flies) / FLIES_, to = topAt(BELL, FROM), from = me.from
     if (t >= 1) {
       me.flies = 0
@@ -110,7 +104,7 @@ const twig: Actor<TwigMe> = {
       p.squash = 0.8
       return
     }
-    const up = 4 * t * (1 - t), way = Math.atan2(to[2] - axis(18)[2], axis(18)[0] - to[0]), turn = Math.atan2(Math.sin(way - me.yaw), Math.cos(way - me.yaw))
+    const up = 4 * t * (1 - t), next = topAt(BELL, FROM - 2), way = Math.atan2(to[2] - next[2], next[0] - to[0]), turn = Math.atan2(Math.sin(way - me.yaw), Math.cos(way - me.yaw))
     r.at = [mix(from[0], to[0], t), mix(from[1], to[1], t) + up * HIGH, mix(from[2], to[2], t)]
     r.yaw = me.yaw + turn * rise(0.1, 0.9, t)
     r.up = [0, 1, 0]
@@ -135,17 +129,30 @@ const twig: Actor<TwigMe> = {
 
 // ---- up
 
-const CLIMB = { up: 5.4, back: 4, soft: 0.055 }
-/** On the honeysuckle W and S are as good as on the ground, a little slower, and whoever holds neither stands. */
-const climber: Actor<{ v: number }> = {
+const CLIMB = { up: 5.4, back: 4, soft: 0.055 }, DOWN = { slow: 6.5, as: 10, fast: 12.5, soft: 0.07 }
+/** Ticks of a hop, and how high. */
+const HOP = 26, LEAP = 0.95
+/** On the honeysuckle W and S are as good as on the ground, a little slower, and whoever holds neither stands; going down W hurries and S holds back. Space is a hop, for nobody jumps off a tree by mistake. */
+const climber: Actor<{ v: number; hop: number; was: boolean }> = {
   id: 'tree.climber', at: axis(10), wakes: 90, seen: 0,
-  begin: () => ({ v: 0 }),
+  begin: () => ({ v: 0, hop: 0, was: false }),
   step(me, s) {
-    if (s.rail?.id !== UP) return
-    const { drive } = s.input
-    if (s.rail.since === s.tick || s.rail.since === s.tick - 1) me.v = Math.max(3, s.rail.v)
-    me.v += ((drive > 0 ? CLIMB.up * drive : CLIMB.back * drive) - me.v) * CLIMB.soft
-    s.rail.v = me.v
+    const { rail } = s, r = s.ride
+    if (!rail || (rail.id !== UP && rail.id !== RIDE) || r.kind !== 'wheel') { me.hop = 0; return }
+    const { drive, jump } = s.input, up = rail.id === UP
+    // Who rolls backwards past its foot only rolls by.
+    if (up && rail.since === s.tick && drive < 0) { s.rail = null; say(s, 'off', 1, r.at, 0, UP); return }
+    if (rail.since >= s.tick - 1) me.v = up ? Math.max(3, rail.v) : rail.v
+    const to = up ? (drive > 0 ? CLIMB.up * drive : CLIMB.back * drive) : drive > 0 ? DOWN.fast : drive < 0 ? DOWN.slow : DOWN.as
+    me.v += (to - me.v) * (up ? CLIMB.soft : DOWN.soft)
+    rail.v = me.v
+    if (jump && !me.was && !me.hop && s.tick - rail.since > 20) { me.hop = s.tick; say(s, 'jump', 1, r.at, 0.4) }
+    me.was = jump
+    if (!me.hop) return
+    const t = (s.tick - me.hop) / HOP
+    rail.off = [rail.off[0], t < 1 ? LEAP * 4 * t * (1 - t) : 0, rail.off[2]]
+    poise(r).squash = t < 1 ? -0.3 * Math.sin(t * Math.PI) : 0.45
+    if (t >= 1) { me.hop = 0; say(s, 'land', 1, r.at, 0.15) }
   },
   draw() {},
 }
@@ -197,7 +204,7 @@ export function ways(site: Site): void {
   site.rail({ id: UP, kind: 'slide', points: up, reach: 2.2, speed: 0.8, keen: 0.22, floor: 'wood' })
   site.actor(climber)
   site.way({ id: 'limb', points: steps(ON + 3, END + 1, 2).map((d) => topAt(BELL, d)), pull: 2.6 })
-  site.rail({ id: RIDE, kind: 'slide', points: wayDown(site.land), reach: 1.8, speed: 1, push: 10, floor: 'wood' })
+  site.rail({ id: RIDE, kind: 'slide', points: wayDown(site.land), reach: 1.8, speed: 1, push: 10, wide: 0.3, floor: 'wood' })
   site.actor(twig)
   const tip = bitAt(OVER, longOf(OVER)).at
   bell(site, { id: 'tree', at: tip, note: 7, on: (s) => ({ at: add(tip, giveOf(s), 0.58 ** 2), yaw: 0 }) })

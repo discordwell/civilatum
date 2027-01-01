@@ -2,6 +2,7 @@ import { atIn, ball, cross, hex, tube, turned, type Frame, type Sink } from '../
 import { hash, hills, mix, rise } from '../../../land/noise'
 import { say } from '../../../ride'
 import { poise } from '../../../ride/body'
+import { throwHim } from '../../../ride/fling'
 import { lineOf, onLine, type Line } from '../../../ride/rails'
 import type { Actor, Many, Prop, RGB, Site, State } from '../../../types'
 import { bell } from '../../bells'
@@ -108,13 +109,13 @@ export function honey(net: Net, land: Site['land']): void {
   put(28, 7, (i, j) => { const a = (i / 28) * Math.PI * 2, v = j / 7, r = v * (2.1 + 0.5 * Math.sin(a * 3 + 1) + 0.3 * Math.sin(a * 5)), x = foot[0] + Math.cos(a) * r, z = foot[2] + Math.sin(a) * r, h = 0.34 * Math.sqrt(Math.max(0, 1 - v * v)) - 0.04; return { p: [x, land(x, z) + h, z], h } }, () => [0, 1, 0])
 }
 
-interface StickyMe { /** How far up it he is, in metres, and how fast; -1: he is not in it. */ along: number; v: number; /** The tick at which he was last in it. */ out: number; /** Where threads hang from it, the newest last. */ holds: V3[] }
+interface StickyMe { /** How far up it he is, in metres, and how fast; -1: he is not in it. */ along: number; v: number; /** How far beside its line he still is. */ from: V3; /** The tick at which he was last in it. */ out: number; /** Where threads hang from it, the newest last. */ holds: V3[] }
 /** Its line, as the engine's rails have theirs; but none of those would hold somebody who goes up a wall as slowly as this. */
 let line: Line | null = null
 /** Slow, however hard he pushes; and what he has touched does not let go of him at once. */
 const sticky: Actor<StickyMe> = {
   id: HONEY, at: point(18, 0, 45), wakes: 60, seen: 90,
-  begin: () => ({ along: -1, v: 0, out: -1000, holds: [] }),
+  begin: () => ({ along: -1, v: 0, from: [0, 0, 0], out: -1000, holds: [] }),
   step(me, s) {
     const r = s.ride
     if (!line || r.kind !== 'wheel') return
@@ -122,19 +123,30 @@ const sticky: Actor<StickyMe> = {
       if (me.holds.length && s.tick - me.out > 55) me.holds = []
       const o = onLine(line, 0), d = sub(r.at, o.at), goes = (Math.cos(r.yaw) * o.go[0] - Math.sin(r.yaw) * o.go[2]) * r.v
       if (s.held || s.rail || s.fall || s.tick - me.out < 90 || Math.hypot(d[0], d[2]) > 2.4 || Math.abs(d[1]) > 1.6 || goes < 0.6) return
-      Object.assign(me, { along: 0, v: goes })
+      Object.assign(me, { along: 0, v: goes, from: sub(r.at, o.at) })
       s.held = HONEY
       say(s, 'honey', 2, r.at, 1, HONEY)
     }
     if (s.held !== HONEY) { me.along = -1; return }
-    const { drive } = s.input
+    const { drive, jump } = s.input
+    // Space tears him out of it.
+    if (jump && me.along > 1.5) {
+      me.along = -1
+      s.held = null
+      r.up = [0, 1, 0]
+      throwHim(s, add(mul(ROW, 5), [0, 4, 0]), true)
+      say(s, 'honey', 2, r.at, 1, HONEY)
+      return
+    }
     // It gives a little at a time.
     me.v = mix(me.v, drive > 0 ? 3.3 * (0.75 + 0.45 * Math.sin(s.tick * 0.21)) : drive < 0 ? -2.4 : 0, 0.09)
     me.along += me.v / 60
     me.out = s.tick
     const p = onLine(line, me.along), side = cross(p.go, p.up)
     const over = me.along >= line.long, back = me.along < 0
-    Object.assign(r, { at: p.at, up: over || back ? [0, 1, 0] : p.up, yaw: Math.atan2(side[0], side[2]), v: over ? 3 : back ? -2.5 : 0, side: 0, vy: 0, air: 0, lean: r.lean * 0.92, leanV: 0, floor: 'mud', crouch: 0, wait: null, danger: 0, turn: r.turn + me.v / 60 })
+    me.from = mul(me.from, 0.9)
+    const yaw = Math.atan2(side[0], side[2]), off = Math.atan2(Math.sin(yaw - r.yaw), Math.cos(yaw - r.yaw))
+    Object.assign(r, { at: add(p.at, me.from), up: over || back ? [0, 1, 0] : p.up, yaw: r.yaw + off * 0.25, v: over ? 3 : back ? -2.5 : 0, side: 0, vy: 0, air: 0, lean: r.lean * 0.92, leanV: 0, floor: 'mud', crouch: 0, wait: null, danger: 0, turn: r.turn + me.v / 60 })
     poise(r).fore = 0.5 * Math.sin(s.tick * 0.21)
     if (over || back) { me.along = -1; s.held = null; r.help = 40 }
     if (s.tick % 9) return

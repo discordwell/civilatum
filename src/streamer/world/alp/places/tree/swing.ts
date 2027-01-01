@@ -9,8 +9,8 @@ import { ACROSS, add, along, BOARD, clamp, dot, FLIES, GREAT, mul, PIVOT, ROPE, 
 import { shake } from './shaken'
 import { rings } from './wood'
 
-// The swing on the great limb. He rolls onto the board and it goes: out over the bank, over the valley, into the sun; and back up into the leaves. W drives it on as it goes out, S as it comes back, and leaning with it does a little; whoever holds nothing but W has it
-// at its highest the second or third time. Space, and he flies from wherever he is just then; and at the very top it throws him.
+// The swing on the great limb. He rolls onto the board and it goes: out over the bank, over the valley, into the sun; and back up into the leaves. W drives it on as it goes out, leaning with it does a little, and S brings it to rest and him back to where he got on; whoever holds nothing but
+// W has it at its highest the second time. Space, and he flies from wherever he is just then; and at the very top it throws him.
 
 export const SWING = 'tree.swing'
 /** How it goes: a clock's weight. Seconds there and back, a little slower than a rope of forty metres would be for a mouse and a little quicker than it would be here. */
@@ -23,8 +23,8 @@ const T = {
   push: 9.5, drives: 6.3, leans: 1.9,
   /** It goes no higher than that, and there it throws him; and from this angle on he flies best. */
   top: 68 * RAD, throws: 47 * RAD,
-  /** How it comes to rest: with him, and without. */
-  drag: 0.02, rests: 0.62,
+  /** How it comes to rest: with him, without, and when he holds S. */
+  drag: 0.02, rests: 0.62, stops: 1.15,
   /** Ticks after which it will have him again. */
   again: 150,
 }
@@ -39,6 +39,8 @@ export interface SwingMe {
   high: number
   ends: number
   left: number
+  /** Space was pressed before he stood on it. */
+  jumps: boolean
   /** The board turns a little on its ropes. */
   tilt: number
   tiltV: number
@@ -57,7 +59,7 @@ function gets(me: SwingMe, s: State): void {
   const d = sub(r.at, swingAt(me.a)), flat = Math.hypot(d[0], d[2]), v: V3 = [Math.cos(r.yaw) * r.v, 0, -Math.sin(r.yaw) * r.v]
   if (flat > T.near || Math.abs(d[1]) > 2.4 || Math.abs(dot(d, ACROSS)) > BOARD[2] - 0.6 || dot(v, FLIES) < 1.2) return
   s.held = SWING
-  Object.assign(me, { since: s.tick, from: r.at, high: 0, ends: 0, v: me.v + (Math.max(0, dot(v, FLIES)) * 0.35 + T.push * 0.65) / ROPE })
+  Object.assign(me, { since: s.tick, from: r.at, high: 0, ends: 0, jumps: false, v: me.v + (Math.max(0, dot(v, FLIES)) * 0.35 + T.push * 0.65) / ROPE })
   say(s, 'swing-on', 3, r.at, 0.7, SWING)
 }
 
@@ -76,16 +78,16 @@ function leaves(me: SwingMe, s: State, up: number): void {
 
 const swing: Actor<SwingMe> = {
   id: SWING, at: swingAt(0), wakes: 170, seen: 420,
-  begin: () => ({ a: 0.012, v: 0, since: 0, from: [0, 0, 0], high: 0, ends: 0, left: -1000, tilt: 0, tiltV: 0 }),
+  begin: () => ({ a: 0.012, v: 0, since: 0, from: [0, 0, 0], high: 0, ends: 0, left: -1000, jumps: false, tilt: 0, tiltV: 0 }),
   step(me, s) {
     const DT = 1 / 60, on = me.since > 0 && s.held === SWING, r = s.ride, was = me.v
     if (me.since && !on) { me.since = 0; me.left = s.tick }
     let push = -(PULL / ROPE) * Math.sin(me.a)
     if (on) {
       const { drive, lean, jump } = s.input, goes = Math.sign(me.v) || 1, energy = 1 - Math.cos(me.a) + (me.v * me.v * ROPE) / (2 * PULL), room = clamp((1 - Math.cos(T.top) - energy) / 0.12)
-      // With the board one helps it; W does nothing to it as it comes back, and S stops it as it goes out.
-      push += ((drive * goes > 0 ? drive * T.drives * room : Math.min(drive, 0) * T.drives * 0.6) + goes * Math.abs(lean) * T.leans * room) / ROPE
-      me.v += (push - T.drag * me.v) * DT
+      // W helps it as it goes out, and does nothing to it as it comes back. S stops it, both ways.
+      push += ((drive > 0 && goes > 0 ? drive * T.drives * room : 0) + goes * Math.abs(lean) * T.leans * room) / ROPE
+      me.v += (push - (drive < 0 ? T.stops : T.drag) * me.v) * DT
       me.a += me.v * DT
       me.tiltV += (-9 * me.tilt - 1.4 * me.tiltV + lean * 0.5) * DT
       ride(me, s)
@@ -97,10 +99,11 @@ const swing: Actor<SwingMe> = {
       }
       me.high = Math.max(me.high, me.a)
       const top = me.a > T.throws && me.v > 0 && drive > 0 && room < 0.6
-      if (t > T.gets && (jump && t > T.gets + 14)) leaves(me, s, 5.5)
+      me.jumps ||= jump
+      if (t > T.gets && me.jumps) leaves(me, s, 5.5)
       else if (top) leaves(me, s, 1.5)
       // Whoever holds it back gets off where he got on.
-      else if (drive < 0 && Math.abs(me.a) < 0.1 && Math.abs(me.v) < 0.09 && t > 90) {
+      else if (drive < 0 && Math.abs(me.a) < 0.12 && Math.abs(me.v) < 0.12 && t > 40) {
         leaves(me, s, 4)
         throwHim(s, add(mul(FLIES, -5), [0, 4.6, 0]), true)
       }
