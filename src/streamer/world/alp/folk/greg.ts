@@ -22,7 +22,7 @@ const frameOf = ({ at, yaw }: Lies): Frame => turned(at, yaw)
 const inside = ({ at, yaw }: Lies, x: number, z: number): [along: number, aside: number] => { const dx = x - at[0], dz = z - at[2]; return [dx * Math.cos(yaw) - dz * Math.sin(yaw), dx * Math.sin(yaw) + dz * Math.cos(yaw)] }
 
 /** Along him: how high the bank is, and where its crest runs beside his middle. A gentle way up, and from there on it carries his tail as far as his rump. */
-const CREST: readonly (readonly [along: number, high: number, aside: number])[] = [[-64, 0, -4], [-60, 0.4, -4], [-33, 7.75, -4.6], [-30, 8.75, -4.4], [-26, 10.15, -3.6], [-21.6, 11.9, -2.2], [-17.4, 13.3, -0.8], [0, 13.3, 0]]
+const CREST: readonly (readonly [along: number, high: number, aside: number])[] = [[-64, 0, 0.8], [-60, 0.4, 0.8], [-33, 7.75, 0.6], [-30, 8.75, 1.1], [-26, 10.15, 1.3], [-21.6, 11.9, 0.7], [-17.4, 13.3, 0.2], [0, 13.3, 0]]
 function crest(a: number): readonly [high: number, aside: number] {
   let i = 1
   while (i < CREST.length - 1 && CREST[i]![0] < a) i++
@@ -31,14 +31,14 @@ function crest(a: number): readonly [high: number, aside: number] {
 }
 /** From 1 down to 0 as straight as can be: a slope that is nowhere much steeper than it has to be. */
 const falls = (from: number, to: number, v: number): number => { const u = clamp((v - from) / (to - from)); return 1 - (u < 0.12 ? (u * u) / 0.2112 : u > 0.88 ? 1 - ((1 - u) * (1 - u)) / 0.2112 : (u - 0.06) / 0.88) }
-/** The bank he leans on with his back end: thirteen metres of turf against the hill, broad enough for whoever does not look. Then comes his tail. */
+/** The bank he leans on with his back end: thirteen metres of turf, broad enough for whoever does not look. Then comes his tail. */
 export const gregsBank = (g: Lies) => {
   const high = (x: number, z: number): number => {
     const [a, c] = inside(g, x, z)
     if (a < -64 || a > 0 || Math.abs(c) > 36) return 0
     const [top, middle] = crest(a), aside = c - middle
-    // To the south it ends sooner, for there lie his legs; in the north the hill comes to meet it.
-    return top * (aside > 0 ? falls(3.4, 26 - 11.5 * rise(-34, -17, a), aside) : falls(4, 28, -aside)) * falls(-16 - 5.5 * rise(2, 10, aside), -5 - 6.5 * rise(2, 10, aside), a)
+    // Beside him it ends sooner, for there lie his legs.
+    return top * falls(3.4, 26 - 9 * rise(-34, -17, a), Math.abs(aside)) * falls(-16 - 5.5 * rise(2, 10, Math.abs(aside)), -5 - 6.5 * rise(2, 10, Math.abs(aside)), a)
   }
   const [mx, mz] = [g.at[0] - Math.cos(g.yaw) * 36, g.at[2] + Math.sin(g.yaw) * 36], way = (a: number, c = crest(a)[1]): readonly [number, number] => { const [cy, sy] = [Math.cos(g.yaw), Math.sin(g.yaw)]; return [g.at[0] + cy * a + sy * c, g.at[2] - sy * a + cy * c] }
   return {

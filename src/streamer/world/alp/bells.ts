@@ -1,13 +1,15 @@
-import { add, hex, sub, tube, turned, type Ring, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { add, atIn, ball, cross, hex, mix3, Sink, smooth, stamp, sub, tube, turned, unit, type Frame, type RGB, type Ring, type V3 } from '../../deadwatch/ending/mesh'
 import { say } from '../ride/moments'
-import type { Site, State } from '../types'
+import type { Actor, Shot, Site, State, World } from '../types'
+import { rang, told } from './now'
 import { ALP } from './stuff'
 
 // The twelve brass bells of the alp, and the great one on the needle. Each hangs on top of something that takes balance to get up; whoever comes by near enough rings it. Every bell is a note of one chord.
 //
-//   bell(site, { id: 'garden', at: [150, 44, 96], note: 4 })      its crown, where it hangs from
+//   bell(site, { id: 'garden', at: [150, 44, 96], note: 4 })      its crown, where it hangs from; `yaw` the way its yoke lies
 //
-// This is only what the places need to hang theirs: how it looks, swings, sounds, and what comes of it is made in the job `bells` (.drafts/streamer/units/finished/bells.md). The names and what one says here stay.
+// It brings its yoke along and wants something under both ends of that: a fork, two posts, a beam. Once it has rung it has a red ribbon. What comes of it is the game's affair (games/alp/); whoever wants to know whether one has rung asks now.ts, and for
+// the ring that runs through grass and flowers there is `rings`.
 
 export interface Bell {
   /** One for each: hut, yard, garden, hens, edge, fall, mill, tree, hives, wood, greg, cairn; and `great`. */
@@ -18,41 +20,223 @@ export interface Bell {
   note: number
   /** How high it is, in metres (default 2.2, as a cow's). */
   size?: number
-  /** It hangs on somebody who moves: where it is now, and which way he looks. */
+  /** The way its yoke lies; it swings across that. */
+  yaw?: number
+  /** It hangs on somebody who moves: where it is now, and which way he looks. Then it hangs from his strap and has no yoke. */
   on?(s: State): { at: V3; yaw: number } | null
   /** One rings it from somewhere else: the strap on an ox's neck, when the bell is under his throat. By folk/greg.ts */
   by?(s: State): V3
 }
-/** `rang`: the tick at which it rang last, 0 never; how it swings, in radians, and how fast. */
-export interface BellMe { rang: number; swing: number; v: number }
-/** So near he rings it. */
-const REACH = 2.6
-const BRASS = hex(0xc79a3c), IRON = hex(0x3a3430)
-export const BELLS = 'bell.'
+/** `rang`: the tick at which it rang last, 0 never; whether he is beside it still: it rings once for each time he comes; how it swings, in radians, and how fast; the same of its clapper; and since when it has its ribbon. */
+export interface BellMe { rang: number; near: boolean; swing: number; v: number; clap: number; clapV: number; tied: number }
+export interface BellActor extends Actor<BellMe> { bell: Bell }
 
-/** From the crown down: how far, and how wide it is there, of a bell of 2.2 m. */
-const SHAPE = [[0.2, 0.08], [0.26, 0.46], [0.5, 0.7], [1.3, 0.84], [1.95, 1.1], [2.2, 1.2]] as const
-function draw(sink: Sink, at: V3, size: number, swing: number): void {
-  const f = turned(at, 0, 0, swing), k = size / 2.2, ring = (y: number, r: number): Ring => ({ o: add(at, f.y, -y * k), x: f.x, z: f.z, rx: r * k, rz: r * k })
-  tube(sink, SHAPE.map(([y, r]) => ring(y, r)), { c: BRASS, stuff: ALP.brass, segs: 20 })
-  tube(sink, [ring(1.2, 0.07), ring(2.15, 0.08), ring(2.25, 0.2), ring(2.5, 0.2)], { c: IRON, stuff: ALP.iron, segs: 8 })
+/** The twelve, from the deepest note to the highest. */
+export const TWELVE = ['yard', 'garden', 'hens', 'mill', 'edge', 'fall', 'tree', 'hives', 'wood', 'greg', 'cairn', 'hut'] as const
+export const GREAT = 'great'
+export const BELLS = 'bell.'
+/** So near he rings it, besides its own size; and whoever is right under it stretches so far. The one on the ridge had hung half a metre over his helmet, and he had stood under it for good (whole.check, 2026-12-31). */
+const REACH = 2.6, STRETCH = 1.3
+
+// ---- the bells of a world
+
+const lists = new WeakMap<World, readonly BellActor[]>()
+/** Every bell that hangs, the great one too. */
+export function bellsOf(w: World): readonly BellActor[] {
+  let all = lists.get(w)
+  if (!all) lists.set(w, (all = w.actors.filter((a): a is BellActor => 'bell' in a)))
+  return all
 }
-export function bell(site: Site, { id, at, note, size = 2.2, on, by }: Bell): void {
-  const now = (s: State): V3 => on?.(s)?.at ?? at
-  site.actor<BellMe>({
-    id: BELLS + id, at, wakes: 260, seen: 420,
-    begin: () => ({ rang: 0, swing: 0, v: 0 }),
+export const bellMe = (s: State, id: string): BellMe | undefined => s.cast[BELLS + id] as BellMe | undefined
+/** Where it hangs now, and the middle of its body. */
+export const crownOf = (s: State, { at, on }: Bell): V3 => on?.(s)?.at ?? at
+export const middleOf = (s: State, b: Bell): V3 => add(crownOf(s, b), [0, -0.6 * sizeOf(b), 0])
+/** The way its yoke lies. */
+const yawOf = (b: Bell): number => b.yaw ?? (seedOf(b.id) % 7) * 0.45
+const sizeOf = (b: Bell): number => b.size ?? 2.2
+
+/** A ring that runs through grass and flowers, from below a bell that has just rung: where, since which tick, and how far it reaches, in metres. The last four of the last eight seconds. */
+export interface Ringing { at: V3; tick: number; far: number }
+export const RUNS = 16
+export const rings = (s: State): Ringing[] => s.moments.filter((m) => m.kind === 'bell' && s.tick - m.tick < 480).slice(-4).map((m) => ({ at: m.at, tick: m.tick, far: m.what === GREAT ? 400 : 70 }))
+
+/** The wind strikes it, or another bell answers: it sounds, and nobody has rung it. */
+export function strikes(s: State, b: Bell, hard: number, kind: 'bell-wind' | 'bell-answers'): void {
+  const me = bellMe(s, b.id)
+  if (me) me.v += hard * 4.2
+  say(s, kind, 1, middleOf(s, b), b.note, b.id)
+}
+
+// ---- how it is made
+
+const BRASS: RGB = [0.7, 0.51, 0.2], WORN: RGB = [0.8, 0.65, 0.33], DARK: RGB = [0.36, 0.26, 0.12], IRON = hex(0x3a3430), LARCH: RGB = [0.5, 0.42, 0.34], LEATHER: RGB = [0.3, 0.17, 0.09], RED: RGB = [0.72, 0.05, 0.07]
+
+/** Cast, for a bell one metre high, from the crown down: how far, how wide. Shoulder, two beads round the waist, one more over the lip; and the lip, thick and rubbed bright, where the clapper strikes. */
+const OUTSIDE: readonly (readonly [y: number, r: number, c?: RGB])[] = [
+  [0, 0.02], [0.012, 0.13], [0.035, 0.215], [0.075, 0.28], [0.125, 0.322], [0.18, 0.344], [0.225, 0.352], [0.238, 0.369], [0.258, 0.372], [0.272, 0.356], [0.28, 0.368], [0.293, 0.369], [0.303, 0.357, DARK], [0.315, 0.358, BRASS],
+  [0.42, 0.372], [0.54, 0.39], [0.65, 0.413], [0.71, 0.431, DARK], [0.72, 0.449, BRASS], [0.742, 0.455], [0.757, 0.446, DARK], [0.77, 0.45, BRASS], [0.84, 0.482], [0.9, 0.517, WORN], [0.945, 0.547], [0.975, 0.562], [0.992, 0.56], [1, 0.545],
+]
+const INSIDE: readonly (readonly [y: number, r: number])[] = [[1, 0.545], [0.985, 0.515], [0.93, 0.48], [0.82, 0.425], [0.6, 0.365], [0.35, 0.33], [0.2, 0.3], [0.12, 0.2], [0.1, 0.02]]
+const UP: Frame = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }
+const level = (y: number, r: number, c?: RGB): Ring => ({ o: [0, -y, 0], x: [1, 0, 0], z: [0, 0, 1], rx: r, rz: r, c })
+/** The radius of its waist at a height. */
+const waist = (y: number): number => { const i = OUTSIDE.findIndex((p) => p[0] >= y), [a, b] = [OUTSIDE[i - 1]!, OUTSIDE[i]!]; return a[1] + ((b[1] - a[1]) * (y - a[0])) / (b[0] - a[0] || 1) }
+/** A small raised lump on it, `a` round and `y` down. */
+const boss = (s: Sink, a: number, y: number, r: number, thick = 0.5): void => {
+  const f = turned([0, 0, 0], a), k = waist(y)
+  ball(s, { o: add([f.x[0] * k, -y, f.x[2] * k], f.x, -0.004), x: f.x, y: [0, 1, 0], z: f.z }, [r * thick, r, r], BRASS, ALP.brass, 8)
+}
+/** No two have the same thing round their waist: whoever cast them had a year for each. */
+const ROUND: readonly ((s: Sink) => void)[] = [
+  // Flowers of six petals.
+  (s) => { for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; boss(s, a, 0.5, 0.02); for (let k = 0; k < 6; k++) { const b = (k * Math.PI) / 3; boss(s, a + (Math.cos(b) * 0.042) / 0.38, 0.5 + Math.sin(b) * 0.042, 0.021, 0.35) } } },
+  // A tendril with berries.
+  (s) => {
+    const at = (a: number): V3 => { const y = 0.5 + 0.055 * Math.sin(a * 7), k = waist(y) + 0.002, f = turned([0, 0, 0], a); return [f.x[0] * k, -y, f.x[2] * k] }
+    const all = Array.from({ length: 113 }, (_, i) => at((i / 112) * Math.PI * 2))
+    tube(s, all.map((o, i) => { const t = unit(sub(all[(i + 1) % 112]!, all[(i + 111) % 112]!)), x = unit([o[0], 0, o[2]]); return { o, x, z: cross(x, t), rx: 0.008, rz: 0.009 } }), { c: BRASS, stuff: ALP.brass, segs: 6, caps: false })
+    for (let i = 0; i < 14; i++) boss(s, ((i + 0.5) / 14) * Math.PI * 2, 0.5 + (i % 2 ? 0.02 : -0.02), 0.017, 0.7)
+  },
+  // Small stars, two rows of them.
+  (s) => { for (let row = 0; row < 2; row++) for (let i = 0; i < 12; i++) for (let k = 0; k < 4; k++) { const a = ((i + row / 2) * Math.PI) / 6, b = (k * Math.PI) / 2, y = 0.44 + row * 0.13; boss(s, a + (Math.cos(b) * 0.018) / 0.38, y + Math.sin(b) * 0.018, 0.013, 0.4) } },
+  // Three beads more, and nothing.
+  (s) => { for (const y of [0.44, 0.5, 0.56]) tube(s, [level(y - 0.01, waist(y - 0.01)), level(y - 0.006, waist(y) + 0.011), level(y + 0.006, waist(y) + 0.011), level(y + 0.01, waist(y + 0.01))], { c: BRASS, stuff: ALP.brass, segs: 48, caps: false }) },
+]
+type Near = 0 | 1 | 2
+const bodies = new Map<string, Sink>()
+/** The brass, one metre high, its crown in the origin; how near one is says how round it is. */
+function body(round: number, near: Near): Sink {
+  const key = `${round} ${near}`
+  let s = bodies.get(key)
+  if (s) return s
+  bodies.set(key, (s = new Sink()))
+  const segs = [44, 22, 10][near]!, some = near === 2 ? OUTSIDE.filter((_, i) => [1, 4, 6, 15, 20, 25, 27].includes(i)) : OUTSIDE
+  tube(s, some.map(([y, r, c]) => level(y, r, c)), { c: BRASS, stuff: ALP.brass, segs, caps: false })
+  tube(s, INSIDE.filter((_, i) => near < 2 || i % 3 === 0 || i === 8).map(([y, r]) => level(y, r)), { c: DARK, stuff: ALP.brass, segs, caps: false })
+  if (near) return s
+  ROUND[round % ROUND.length]!(s)
+  // The loop it hangs from.
+  const loop = Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * Math.PI; return [Math.cos(a) * 0.1, -0.02 + Math.sin(a) * 0.14, 0] as V3 })
+  tube(s, loop.map((o, i) => { const t = unit(sub(loop[Math.min(12, i + 1)]!, loop[Math.max(0, i - 1)]!)), x: V3 = [0, 0, 1]; return { o, x, z: cross(x, t), rx: 0.038, rz: 0.026 } }), { c: BRASS, stuff: ALP.brass, segs: 10 })
+  return s
+}
+
+let hung: Sink | null = null
+/** The yoke, for a bell one metre high: a piece of larch as somebody has hewn it, higher in the middle, round at both ends where it lies; two irons that go round it and hold the crown. It lies along x. */
+function yoke(): Sink {
+  if (hung) return hung
+  const s = (hung = new Sink())
+  const at = [-0.62, -0.6, -0.5, -0.36, -0.2, 0, 0.2, 0.36, 0.5, 0.6, 0.62], high = [0.05, 0.062, 0.075, 0.12, 0.15, 0.162, 0.15, 0.12, 0.075, 0.062, 0.05]
+  tube(s, at.map((x, i): Ring => ({ o: [x, 0.12 + high[i]! * 0.42, 0.006 * Math.sin(i * 2.3)], x: [0, 1, 0], z: [0, 0, 1], rx: high[i]!, rz: 0.085 + 0.008 * Math.sin(i * 1.7) })), { c: LARCH, stuff: ALP.beam, segs: 16, square: 4 })
+  for (const x of [-0.15, 0.15]) {
+    const band: V3[] = [[x * 0.55, -0.02, 0.05], [x * 0.8, 0.02, 0.1], [x, 0.12, 0.104], [x, 0.28, 0.104], [x, 0.342, 0.07], [x, 0.35, 0], [x, 0.342, -0.07], [x, 0.28, -0.104], [x, 0.12, -0.104], [x * 0.8, 0.02, -0.1], [x * 0.55, -0.02, -0.05]]
+    tube(s, band.map((o, i) => { const t = unit(sub(band[Math.min(10, i + 1)]!, band[Math.max(0, i - 1)]!)), wide: V3 = [1, 0, 0]; return { o, x: wide, z: cross(wide, t), rx: 0.024, rz: 0.009 } }), { c: IRON, stuff: ALP.iron, segs: 8, square: 5 })
+  }
+  // What it turns on.
+  for (const x of [-1, 1]) tube(s, [[0.58, 0.028], [0.74, 0.028], [0.745, 0.016]].map(([a, r]) => ({ o: [x * a!, 0.11, 0] as V3, x: [0, 1, 0] as V3, z: [0, 0, 1] as V3, rx: r!, rz: r! })), { c: IRON, stuff: ALP.iron, segs: 8 })
+  return s
+}
+
+// ---- the ribbon
+
+const WIND: V3 = unit([0.9, 0, -0.35])
+/** About where its ribbon flies, for whoever looks for a place from which nothing is before his face. */
+export function tailOf(s: State, b: Bell): V3 {
+  const o = crownOf(s, b), yaw = b.on?.(s)?.yaw ?? yawOf(b), end = Math.cos(yaw) * WIND[0] - Math.sin(yaw) * WIND[2] < 0 ? -1 : 1, size = sizeOf(b)
+  return add([o[0] + Math.cos(yaw) * end * 0.5 * size, o[1] - 0.6 * size, o[2] - Math.sin(yaw) * end * 0.5 * size], WIND, 0.8 * size)
+}
+/** Its tails: from a knot at the crown they hang down and out before the wind, and the wind goes through them in waves. */
+function ribbon(sink: Sink, knot: V3, size: number, t: number, seed: number, grown: number, moves: number): void {
+  const gust = 0.55 + 0.3 * Math.sin(t * 0.63 + seed) + 0.15 * Math.sin(t * 1.7 + seed * 2.1), side = unit(cross([0, 1, 0], WIND)), n = 11
+  for (const [tail, long, wide] of [[0, 1.95, 0.17], [1, 1.55, 0.15]] as const) {
+    const edge = (u: number): [V3, V3] => {
+      const out = long * size * u * grown, lift = 0.36 + 0.56 * gust - 0.26 * u, wave = Math.sin(u * 7.5 - t * (5.2 + tail) + seed + tail * 1.9) * (0.05 + 0.16 * u) * (0.6 + gust) + moves * 0.4 * u
+      const o = add(add(add(knot, WIND, out * lift), [0, -1, 0], out * Math.sqrt(Math.max(0.05, 1 - lift * lift))), side, (wave + (tail ? -0.1 : 0.1) * u) * size)
+      // It turns about its own length as it flies.
+      const roll = 0.5 * Math.sin(u * 4 - t * 2.6 + seed * 1.3 + tail) + tail * 0.4, across = add([side[0] * Math.sin(roll), Math.cos(roll), side[2] * Math.sin(roll)], WIND, 0.3 * lift), half = wide * size * (u < 0.06 ? 0.45 : 0.5 + 0.08 * u)
+      return [add(o, across, half), add(o, across, -half)]
+    }
+    let [a, b] = edge(0)
+    for (let i = 1; i <= n; i++) {
+      const [c, d] = edge(i / n), nrm = unit(cross(sub(c, a), sub(b, a)))
+      // The end is cut like a swallow's tail.
+      const [p, q] = i === n ? [add(c, sub(c, a), 0.5), add(d, sub(d, b), 0.5)] : [c, d]
+      const deep = (Math.sin((i / n) * 7.5 - t * (5.2 + tail) + seed + tail * 1.9) * 0.12 + 0.94), tint: RGB = [RED[0] * deep, RED[1] * deep, RED[2] * deep], back: V3 = [-nrm[0], -nrm[1], -nrm[2]]
+      if (i === n) { const m = mix3(a, d, 0.5); sink.quad(a, b, m, p, nrm, tint, ALP.wool); sink.quad(b, q, m, a, nrm, tint, ALP.wool); sink.quad(p, m, b, a, back, tint, ALP.wool); sink.quad(a, m, q, b, back, tint, ALP.wool) }
+      else { sink.quad(a, b, q, p, nrm, tint, ALP.wool); sink.quad(p, q, b, a, back, tint, ALP.wool) }
+      ;[a, b] = [c, d]
+    }
+  }
+  // And the knot with its two loops.
+  ball(sink, { ...UP, o: knot }, [0.09 * size, 0.08 * size, 0.09 * size], RED, ALP.wool, 9)
+  for (const k of [-1, 1]) ball(sink, turned(add(knot, side, k * 0.13 * size), Math.atan2(-side[2], side[0]), 0, k * 0.5), [0.12 * size, 0.055 * size, 0.07 * size], RED, ALP.wool, 9)
+}
+
+// ---- it hangs
+
+/** Seconds from the ring until somebody has tied it. */
+const TIES = 0.8
+const seedOf = (id: string): number => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7)
+
+function hangs(b: Bell, me: BellMe, sink: Sink, s: State, shot: Shot): void {
+  const now = b.on?.(s), o = now?.at ?? b.at, yaw = now?.yaw ?? yawOf(b), size = sizeOf(b), far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), near: Near = far < 14 * size ? 0 : far < 45 * size ? 1 : 2
+  // The yoke lies along x, and all of it turns about that.
+  const still = turned(o, yaw), f = turned(o, yaw, me.swing), low: Frame = { ...f, o: add(o, f.y, -0.03 * size) }
+  stamp(sink, body(seedOf(b.id), near), low, size)
+  if (near < 2) {
+    if (!b.on) stamp(sink, yoke(), f, size)
+    // The clapper hangs on a strap inside of it and comes after.
+    const c = turned(atIn(low, [0, -0.14 * size, 0]), yaw, me.swing + me.clap), rod = (y: number, r: number): Ring => ({ o: add(c.o, c.y, -y * size), x: c.x, z: c.z, rx: r * size, rz: r * size })
+    tube(sink, [rod(0, 0.016), rod(0.62, 0.02)], { c: LEATHER, stuff: ALP.iron, segs: 7 })
+    tube(sink, [rod(0.6, 0.02), rod(0.68, 0.05), rod(0.76, 0.075), rod(0.83, 0.07), rod(0.88, 0.03), rod(0.95, 0.022)], { c: IRON, stuff: ALP.iron, segs: 12 })
+  }
+  if (me.tied) {
+    const grown = smooth((s.tick - me.tied) / 60 / 0.5)
+    // Round the end of its yoke, on the side to which the wind goes: there nothing is in its way. On a strap it is tied to the front of that.
+    const end = still.x[0] * WIND[0] + still.x[2] * WIND[2] < 0 ? -1 : 1
+    if (grown > 0.02) ribbon(sink, b.on ? atIn(low, [0, 0.02 * size, 0.36 * size]) : atIn(still, [end * 0.5 * size, 0.1 * size, 0]), size * (b.id === GREAT ? 0.7 : 1), s.tick / 60, seedOf(b.id), grown, me.swing)
+  }
+}
+
+/** `rest`: only if nobody has hung it yet (standins/posts.ts); says whether it hangs now. */
+export function bell(site: Site, b: Bell, rest = false): boolean {
+  const size = sizeOf(b), stiff = (70 * 2.2) / size, actor: BellActor = {
+    id: BELLS + b.id, at: b.at, bell: b, wakes: 1e4, seen: 480,
+    begin: () => ({ rang: 0, near: false, swing: 0, v: 0, clap: 0, clapV: 0, tied: 0 }),
     step(me, s) {
-      const o = now(s), from = by?.(s), far = from ? Math.hypot(...sub(s.ride.at, from)) : Math.hypot(...sub(add(s.ride.at, [0, 1, 0], 2), add(o, [0, 1, 0], -size * 0.6)))
-      if (far < REACH + (from ? 0 : size * 0.4) && (!from || Math.abs(s.ride.v) > 1) && !s.fall && (!me.rang || s.tick - me.rang > 90)) {
+      const o = middleOf(s, b), r = s.ride, him = s.fall?.him.at ?? add(r.at, [0, 2, 0]), from = b.by?.(s), up = o[1] - him[1]
+      const far = from ? Math.hypot(...sub(r.at, from)) : Math.hypot(him[0] - o[0], Math.max(0, Math.abs(up) - (up > 0 ? STRETCH : 0)), him[2] - o[2])
+      const reach = REACH + (from ? 0 : size * 0.4) + (told(s).help?.id === b.id ? told(s).help!.more : 0), comes = far < reach && !me.near && (!from || Math.abs(r.v) > 1)
+      me.near = far < reach + (me.near ? 0.8 : 0)
+      if (comes && (!me.rang || s.tick - me.rang > 45)) {
         me.rang = s.tick
-        me.v += 5
-        say(s, 'bell', 3, o, note, id)
+        // It goes the way he came.
+        const yaw = b.on?.(s)?.yaw ?? yawOf(b), goes = Math.cos(r.yaw) * Math.sin(yaw) * Math.sign(r.v || 1) - Math.sin(r.yaw) * Math.cos(yaw) * Math.sign(r.v || 1)
+        me.v += (goes < 0 ? 1 : -1) * Math.min(7, 4.6 + Math.abs(r.v) * 0.2) * Math.sqrt(2.2 / size)
+        say(s, 'bell', rang(s, b.id) ? 3 : 4, o, b.note, b.id)
       }
-      // As a clock's weight: three quarters of a second there and back.
-      me.v += (-70 * me.swing - 0.9 * me.v) / 60
+      if (!me.tied && rang(s, b.id)) me.tied = me.rang ? me.rang + TIES * 60 : -600
+      // As a clock's weight: three quarters of a second there and back for a cow's, twice as slow for the great one; and the wind never quite leaves it alone.
+      const breeze = 0.012 * Math.sin(s.tick * 0.021 + b.note) * Math.sin(s.tick * 0.0073 + b.note * 2)
+      me.v += (-stiff * (me.swing - breeze) - 0.62 * me.v) / 60
       me.swing += me.v / 60
+      // The clapper is left behind, and strikes.
+      me.clapV += (-stiff * 0.8 * me.clap - 1.1 * me.clapV + stiff * 0.9 * me.swing) / 60
+      me.clap = Math.max(-0.42, Math.min(0.42, me.clap + me.clapV / 60))
+      if (Math.abs(me.clap) >= 0.42) me.clapV *= -0.4
     },
-    draw: (me, sink, s) => draw(sink, now(s), size, me.swing),
-  })
+    draw: (me, sink, s, shot) => hangs(b, me, sink, s, shot),
+    // Whoever points at it roughly comes to it, once he is up there: from below it would only draw him under it.
+    lure(_me, s) {
+      const o = middleOf(s, b), y = s.ride.at[1]
+      return rang(s, b.id) || o[1] - y > 5.5 || o[1] < y - 1 ? null : [o[0], y, o[2]]
+    },
+  }
+  try {
+    site.actor(actor)
+    return true
+  } catch (e) {
+    if (rest) return false
+    throw e
+  }
 }

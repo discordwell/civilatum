@@ -1,5 +1,7 @@
 import type { Sounds } from '../types'
 import { AIRS } from './air'
+import { ALP_FLOOR_IDS, alpPantry } from './alp'
+import { pantry as alpTune } from './alp/band'
 import { ALWAYS } from './always'
 import { pantry } from './combo'
 import { CREATURES, creature } from './cast'
@@ -38,6 +40,7 @@ function drums(...ids: readonly Skin[]) {
 
 function* jobs(band: BandId): Generator<() => void> {
   if (band === 'line') return yield* linePantry()
+  if (band === 'alp') return yield* alp()
   // What is under him, and what he says.
   for (const f of ['plate', 'road', 'grass'] as const) yield () => void stripOf(f)
   if (band === 'mouth') {
@@ -63,6 +66,22 @@ function* jobs(band: BandId): Generator<() => void> {
   for (const id of SPECIAL_IDS) yield () => void sound(id)
   for (const id of ['oof', 'aaah', 'hup', 'whee', 'uhoh', 'tadaa'] as const) yield () => void word(id)
   for (const id of CREATURES) yield () => void creature(id)
+  for (const id of THING_IDS) for (const h of [0.1, 0.5, 1]) yield () => (knock(id, h, 0), knock(id, h, 1))
+}
+/** The first minute of the finished game first: he comes out over flagstones and rolls on earth. */
+function* alp(): Generator<() => void> {
+  const under = (f: (typeof ALP_FLOOR_IDS)[number]) => () => { stripOf(f); treads(f); for (let n = 0; n < THUNKS; n++) thunkOn(f, n) }
+  yield under('flag')
+  yield under('earth')
+  const [tune, place] = [alpTune(), alpPantry()]
+  for (let n = 0; n < 7; n++) { const job = place.next().value; if (job) yield job }
+  yield* tune
+  for (const f of ALP_FLOOR_IDS) yield under(f)
+  yield* place
+  for (const f of ALWAYS) yield f
+  for (const id of MOOD_IDS) yield () => void squeak(id)
+  for (const id of SPECIAL_IDS) yield () => void sound(id)
+  for (const id of ['oof', 'aaah', 'hup', 'whee', 'uhoh', 'tadaa', 'gasp'] as const) yield () => void word(id)
   for (const id of THING_IDS) for (const h of [0.1, 0.5, 1]) yield () => (knock(id, h, 0), knock(id, h, 1))
 }
 onmessage = ({ data }: MessageEvent<BandId>) => {

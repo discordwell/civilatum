@@ -11,10 +11,10 @@ import { FLOOR, ROOM } from './stone'
 const SPRUCE: RGB = [0.5, 0.39, 0.26], OLD: RGB = [0.36, 0.3, 0.23], RINGS: RGB = [0.36, 0.28, 0.19]
 /** Half a year, a year, two, and one that somebody has forgotten. */
 const RINDS: readonly { c: RGB; to: RGB; bloom: number; stuff: number; sags: number }[] = [
-  { c: [0.72, 0.61, 0.38], to: [0.66, 0.5, 0.27], bloom: 0.05, stuff: ALP.skin, sags: 0.05 },
-  { c: [0.68, 0.46, 0.17], to: [0.6, 0.34, 0.1], bloom: 0.08, stuff: ALP.skin, sags: 0.03 },
-  { c: [0.52, 0.29, 0.1], to: [0.42, 0.22, 0.09], bloom: 0.25, stuff: ALP.clay, sags: 0.01 },
-  { c: [0.36, 0.25, 0.15], to: [0.29, 0.19, 0.12], bloom: 0.6, stuff: ALP.clay, sags: 0 },
+  { c: [0.8, 0.74, 0.54], to: [0.8, 0.66, 0.4], bloom: 0.05, stuff: ALP.skin, sags: 0.05 },
+  { c: [0.8, 0.62, 0.28], to: [0.78, 0.5, 0.18], bloom: 0.08, stuff: ALP.skin, sags: 0.03 },
+  { c: [0.74, 0.5, 0.22], to: [0.6, 0.38, 0.16], bloom: 0.25, stuff: ALP.skin, sags: 0.01 },
+  { c: [0.56, 0.44, 0.27], to: [0.46, 0.34, 0.2], bloom: 0.6, stuff: ALP.skin, sags: 0 },
 ]
 const BLOOM: RGB = [0.62, 0.61, 0.55]
 /** One lying on its side of the shelf: `r` how wide, `h` half as high. */
@@ -67,7 +67,7 @@ const COPPER: RGB = [0.6, 0.27, 0.12], SOOT: RGB = [0.09, 0.075, 0.07], IRON: RG
 /** The kettle: beaten copper, black outside from the fire, red and bright inside. */
 function kettle(s: Sink): void {
   const beat = (p: V3): number => 1 + 0.12 * hills(p[0] * 1.7, p[1] * 1.7 + p[2] * 1.7, 5)
-  lathe(s, [0, 0, 0], [0, 1, 0], [[0, 0.1], [0.12, 1.6], [0.5, 2.8], [1.4, 3.85], [2.8, 4.35], [4.2, 4.3], [5.2, 4.15], [5.55, 4.3], [5.7, 4.62], [5.8, 4.7]], (_u, _v, p) => mul(mix3(SOOT, COPPER, rise(2.6, 5, p[1] + hills(p[0], p[2], 3) * 0.7)), beat(p)), ALP.brass, { segs: 34, dents: 0.03, n: 4 })
+  lathe(s, [0, 0, 0], [0, 1, 0], [[0, 0.1], [0.12, 1.6], [0.5, 2.8], [1.4, 3.85], [2.8, 4.35], [4.2, 4.3], [5.2, 4.15], [5.55, 4.3], [5.7, 4.62], [5.8, 4.7]], (_u, _v, p) => mul(mix3(SOOT, COPPER, rise(0.9, 2.7, p[1] + hills(p[0] * 0.8, p[2] * 0.8, 3) * 0.8)), beat(p)), ALP.brass, { segs: 34, dents: 0.03, n: 4 })
   lathe(s, [0, 0, 0], [0, 1, 0], [[5.8, 4.7], [5.68, 4.55], [5.4, 4.2], [4.2, 4.12], [2.8, 4.18], [1.5, 3.7], [0.7, 2.7], [0.35, 1.5], [0.28, 0.05]], (_u, _v, p) => mul(COPPER, beat(p)), ALP.brass, { segs: 34, inside: true })
   for (const k of [1, -1]) { for (let i = 0; i < 3; i++) stone(s, [k * 4.3, 4.6 + (i % 2) * 0.35, (i - 1) * 0.5], [0.14, 0.14, 0.14], IRON, ALP.iron, i, 6) }
   // Its handle has fallen to one side.

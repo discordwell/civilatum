@@ -8,7 +8,10 @@ vec3 printed(vec3 x){
   vec3 foot_=M*pow(max(x/M,0.),vec3(C)), long_=1.-(1.-S1)*exp(-C2*(x-S0)*.82);
   return foot_*w0+x*w1+long_*w2;
 }
-vec3 developed(vec3 c){
+vec3 developed(vec3 c, float night){
+  // In the light of the moon an eye sees hardly any colour, and what it sees is blue.
+  float dim_=bright(c);
+  c=mix(c,dim_*vec3(.74,.93,1.32),.5*night*(1.-smoothstep(.04,.5,dim_)));
   // Very bright light runs out into white on every film, but by way of gold.
   float b=bright(c);
   c=mix(c,b*vec3(1.1,1.,.76),smoothstep(1.4,14.,b)*.7);

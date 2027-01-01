@@ -5,13 +5,16 @@ import { ALP } from '../../stuff'
 
 // What a hut is made of, shaped as an axe and a hundred winters leave it: nothing is a box. Everything of wood lies along the x of its own frame, for that way its grain runs.
 
-export const SILVER: RGB = [0.57, 0.545, 0.5], GREY: RGB = [0.47, 0.445, 0.41], HONEY: RGB = [0.53, 0.42, 0.3], BURNT: RGB = [0.29, 0.215, 0.165], CUT: RGB = [0.46, 0.395, 0.32], DARK: RGB = [0.1, 0.08, 0.065], FRESH: RGB = [0.68, 0.55, 0.39],
-  ROCK: RGB = [0.49, 0.485, 0.47], WARM: RGB = [0.56, 0.51, 0.44], LIME: RGB = [0.77, 0.75, 0.7], MOSS: RGB = [0.27, 0.36, 0.11], BARK: RGB = [0.31, 0.22, 0.16]
+export const SILVER: RGB = [0.63, 0.61, 0.575], GREY: RGB = [0.5, 0.48, 0.45], HONEY: RGB = [0.53, 0.42, 0.3], BURNT: RGB = [0.29, 0.215, 0.165], CUT: RGB = [0.46, 0.395, 0.32], DARK: RGB = [0.1, 0.08, 0.065], FRESH: RGB = [0.68, 0.55, 0.39],
+  ROCK: RGB = [0.49, 0.485, 0.47], WARM: RGB = [0.56, 0.51, 0.44], LIME: RGB = [0.77, 0.75, 0.7], MOSS: RGB = [0.36, 0.43, 0.15], BARK: RGB = [0.31, 0.22, 0.16]
 export const paler = (c: RGB, k: number): RGB => [clamp(c[0] * k, 0.02, 0.85), clamp(c[1] * k, 0.02, 0.85), clamp(c[2] * k, 0.02, 0.85)]
 /** The same colour, a little lighter or darker for each. */
 export const each = (c: RGB, n: number, by = 0.14): RGB => paler(c, 1 + by * (dice(n) * 2 - 1))
 
 type Tint = RGB | ((row: number, col: number) => RGB)
+/** The light up here is warm, and a brown that is only a little too strong burns in it like a flame. Whatever is of wood has so much less colour than it is said to have. */
+const QUIET = 0.25, WOODS: ReadonlySet<number> = new Set([ALP.beam, ALP.board, ALP.cut, ALP.shingle, ALP.bark, ALP.straw])
+export const quiet = (c: RGB, stuff: number): RGB => { if (!WOODS.has(stuff)) return c; const l = c[0] * 0.35 + c[1] * 0.5 + c[2] * 0.15; return [c[0] + (l - c[0]) * QUIET, c[1] + (l - c[1]) * QUIET, c[2] + (l - c[2]) * QUIET] }
 /** A skin over rows of points. The rows go along x; round in a row it goes from y to z. Where two large faces meet at a small one, that one is their worn edge: the large ones stay flat and the light runs round between them. */
 export function skin(s: Sink, rows: readonly (readonly V3[])[], c: Tint, stuff: number, closed = true): void {
   const n = rows.length, m = rows[0]!.length, cols = closed ? m : m - 1, normal = new Float64Array(n * m * 3)
@@ -31,7 +34,7 @@ export function skin(s: Sink, rows: readonly (readonly V3[])[], c: Tint, stuff: 
   }
   s.room((n - 1) * cols * 6)
   for (let i = 0; i < n - 1; i++) for (let k = 0; k < cols; k++) {
-    const k1 = (k + 1) % m, tint = typeof c === 'function' ? c(i, k) : c
+    const k1 = (k + 1) % m, tint = quiet(typeof c === 'function' ? c(i, k) : c, stuff)
     put(i, k, tint)
     put(i, k1, tint)
     put(i + 1, k1, tint)
@@ -41,7 +44,8 @@ export function skin(s: Sink, rows: readonly (readonly V3[])[], c: Tint, stuff: 
   }
 }
 /** The end of it: a fan round its middle, looking along `n`. */
-export function cap(s: Sink, ring: readonly V3[], n: V3, c: RGB, stuff: number): void {
+export function cap(s: Sink, ring: readonly V3[], n: V3, colour: RGB, stuff: number): void {
+  const c = quiet(colour, stuff)
   const mid = mul(ring.reduce((sum, p) => add(sum, p), [0, 0, 0] as V3), 1 / ring.length)
   s.room(ring.length * 3)
   ring.forEach((p, i) => { for (const q of [p, ring[(i + 1) % ring.length]!, mid]) s.corner(q[0], q[1], q[2], n[0], n[1], n[2], c, stuff) })
@@ -138,13 +142,17 @@ export function stone(s: Sink, f: Frame, r: V3, c: Tint, seed: number, { stuff =
   }))
   skin(s, all(f, grid), c, stuff)
 }
-/** A cushion of moss, as it lies on something: `r` how wide, `high` how thick. */
+/** Moss, as it lies on something: a few cushions that have grown into one another, the largest in the middle. `r` how wide, `high` how thick. */
 export function moss(s: Sink, f: Frame, r: number, high: number, seed: number, c: RGB = MOSS): void {
-  const n = 9, grid = [0.02, 0.5, 0.86, 1].map((u, i) => Array.from({ length: n }, (_, j): V3 => {
-    const a = (j / n) * Math.PI * 2, k = r * u * (1 + 0.32 * hills(Math.cos(a) * 1.4 + seed, Math.sin(a) * 1.4, 12))
-    return [Math.cos(a) * k, [1, 0.86, 0.45, -0.1][i]! * high, Math.sin(a) * k * 0.8]
-  }))
-  skin(s, all(f, grid), (i) => paler(c, [1.25, 1.05, 0.8][i]!), ALP.moss)
+  const one = (o: V3, q: number, h: number, k: number, n: number): void => {
+    const grid = (n > 6 ? [0.02, 0.42, 0.76, 1] : [0.02, 0.66, 1]).map((u, i, rings) => Array.from({ length: n }, (_, j): V3 => {
+      const a = (j / n) * Math.PI * 2, w = q * u * (1 + 0.34 * hills(Math.cos(a) * 1.7 + k, Math.sin(a) * 1.7 + k * 0.3, 12))
+      return [o[0] + Math.cos(a) * w, (rings.length > 3 ? [0.92, 0.82, 0.46, -0.12] : [0.9, 0.62, -0.12])[i]! * h * (1 + 0.24 * hills(j * 0.9 + k, i, 13)), o[2] + Math.sin(a) * w * 0.86]
+    }))
+    skin(s, all(f, grid), (i, j) => paler(c, [1.3, 1.08, 0.72][i]! * (0.9 + 0.2 * dice(k * 3 + j + i * 7))), ALP.moss)
+  }
+  one([0, 0, 0], r * 0.72, high * 0.85, seed, 8)
+  for (let i = 0; i < 3; i++) { const a = i * 2.2 + dice(seed + i) * 1.2, d = r * (0.62 + 0.3 * dice(seed + i * 3)), q = r * (0.24 + 0.24 * dice(seed + i * 5)); one([Math.cos(a) * d, 0, Math.sin(a) * d * 0.86], q, high * (0.45 + 0.4 * dice(seed + i * 7)), seed + i * 11, 5) }
 }
 /** A frame that lies on the slope of the roof: x down it, y out of it. */
 export const flatOn = (o: V3, n: V3, turn = 0): Frame => {
@@ -152,3 +160,5 @@ export const flatOn = (o: V3, n: V3, turn = 0): Frame => {
   const x = add(mul(x0, -c), z0, d)
   return { o, x, y: n, z: cross(x, n) }
 }
+/** Twelve numbers of a frame, as the painter takes them for whoever moves in one piece (Actor.copies): its middle, and its three axes, `tall` times as long upwards. */
+export const twelve = (o: V3, x: V3, y: V3, z: V3, tall = 1): number[] => [...o, ...x, y[0] * tall, y[1] * tall, y[2] * tall, ...z]

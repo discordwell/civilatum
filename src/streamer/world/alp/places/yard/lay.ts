@@ -1,4 +1,4 @@
-import { box, WORLD, type V3 } from '../../../../deadwatch/ending/mesh'
+import type { V3 } from '../../../../deadwatch/ending/mesh'
 import { hash } from '../../../land/noise'
 import type { Floor, Prop, Site } from '../../../types'
 import { plain, timber, type Timber } from './form'
@@ -72,6 +72,3 @@ export function paving(box_: readonly [x0: number, z0: number, x1: number, z1: n
   }
   return out
 }
-/** A box that is only there to be stood on or bumped into. */
-export const block = (site: Site, low: V3, high: V3, floor: Floor): void =>
-  site.draw((s) => box(s, { ...WORLD, o: [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2] }, [(high[0] - low[0]) / 2, (high[1] - low[1]) / 2, (high[2] - low[2]) / 2], [0.5, 0.5, 0.5]), { solid: 'only', floor })

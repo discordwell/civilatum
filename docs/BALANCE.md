@@ -20,6 +20,20 @@ rules are in `docs/DESIGN.md`. The test files this part names (`agents.test.ts`,
 change, not held by tests (user, 2026-12-22: "it's not something where it should be conceived of as sort of a
 traditional test").
 
+### After Publish
+
+Five days after it, played by the average scripted player (`scripts/balance/streamer-after.ts`, seeds 1 and 2; published on days 12 and 11 with 232,000 and
+207,000 fans and $1.0 and $0.7 million). Interest is the day's mean; the rest is the first and the fifth of the five days. 2026-12-31.
+
+| What he does all day | Interest | Fans | Copies a day | Earned a day |
+|---|---|---|---|---|
+| A day as people have one: the game four fifths of it, the machine, Deadwatch, the reviews | 91 to 93 | 242,000 to 563,000 | 576,000 to 1,411,000 | $2.2 to 5.4 million |
+| Nothing but the finished game | 99 | 249,000 to 613,000 | 769,000 to 1,984,000 | $2.8 to 7.0 million |
+| Nothing but the machine | 60 to 76 | 216,000 to 431,000 | 158,000 to 359,000 | $0.8 to 2.2 million |
+| Nobody at the desk, the game on autopilot | 24 to 26 | 172,000 down to 46,000 | 180,000 down to 46,000 | $0.6 down to 0.15 million |
+
+No stream dies, with nobody there either, and no day costs money. A channel that is left alone loses about a quarter of its fans a day.
+
 ### Reproduce
 
 Each batch below is 30 seeds (1-30) with a 25-day limit and runs in a few seconds on 8 worker threads.

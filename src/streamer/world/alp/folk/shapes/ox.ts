@@ -25,7 +25,7 @@ const smooth = (v: number): number => { const u = clamp(v); return u * u * (3 - 
 const REST: Record<Bone, V3> = {
   body: [0, 0, 0], belly: [-2, 8, 0], neck1: [7.4, 14.6, 0], neck2: [10.9, 17.2, 0], head: H(0.2, -1.6, 0), jaw: H(2.2, -2.6, 0), ring: H(8.75, -1.95, 0), earR: H(1.15, -1.25, 1.9), earL: H(1.15, -1.25, -1.9),
   lidR: H(3.5, -1.3, 1.62), lidL: H(3.5, -1.3, -1.62), flankR: [-3.5, 11, 6.2], flankL: [-3.5, 11, -6.2], back: [-1, 17, 0],
-  tail1: [-13.4, 15.2, 0], tail2: [-17.4, 13.5, -0.8], tail3: [-21.6, 12.1, -2.2], tail4: [-26, 10.2, -3.6], tail5: [-30, 8.6, -4.4],
+  tail1: [-13.4, 15.2, 0], tail2: [-17.4, 13.5, 0.2], tail3: [-21.6, 12.1, 0.7], tail4: [-26, 10.2, 1.3], tail5: [-30, 8.6, 1.1],
 }
 
 const trunk: L[] = [
@@ -207,7 +207,7 @@ const face: S[] = [
 // ---- the tail, the strap
 
 const tailPoints = (['tail1', 'tail2', 'tail3', 'tail4', 'tail5'] as const).map((n) => REST[n])
-const TIP: V3 = [-33, 7.5, -4.6]
+const TIP: V3 = [-33, 7.5, 0.6]
 const tail: S[] = [
   {
     stuff: 'hide', paint: 'hide', bone: 'tail1', cell: 0.75, soft: 0.7,
@@ -215,7 +215,7 @@ const tail: S[] = [
     grows: [{ every: 0.5, way: () => [-1, -0.35, 0], long: 1, wide: 0.16, lift: 0.18, curl: 0.3, root: 0.9, leaf: [0.8, 1, 0], near: 1 }],
   },
   {
-    stuff: 'coat', paint: ['dark', 'hide'], bone: 'tail5', cell: 1, soft: 0.5, patch: (p) => Math.sin(p[2] * 11 + p[1] * 7) - 0.3, lumps: [{ at: [-29.4, 8.85, -4.3], to: TIP, r: 0.62, thin: 0.42 }],
+    stuff: 'coat', paint: ['dark', 'hide'], bone: 'tail5', cell: 1, soft: 0.5, patch: (p) => Math.sin(p[2] * 11 + p[1] * 7) - 0.3, lumps: [{ at: [-29.4, 8.85, 1.1], to: TIP, r: 0.62, thin: 0.42 }],
     grows: [{ every: 0.36, way: (p) => [-1, -0.2, 0.25 * Math.sin(p[2] * 9 + p[0] * 3)], long: 3, wide: 0.17, lift: 0.24, curl: 0.3, wild: 0.8, wave: 0.3, round: 0.8, root: 0.7, leaf: [0.6, 1, 0.9, 0.7, 0] }],
   },
 ]

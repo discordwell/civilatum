@@ -4,6 +4,8 @@ import { AT, NUMBERS } from '../cast/craft/clay'
 import { FLAMINGO_EYE, MOST_PAINTS, STUFFS } from '../cast/craft/figure'
 import { COATS, COAT_STUFFS, COMBED, COMBS } from './coats'
 import { NEAR } from './eye'
+import { FINERY, FINERY_LIGHT, FINERY_WAYS } from './alp/finery'
+import { GROWN, GROWN_COVER, GROWN_LIGHT } from './grown'
 import { AIR, MOST_PLACES } from './light'
 import { ODD_STUFFS, ODD_WAYS } from './oddstuff'
 import { COMMON } from './shade'
@@ -62,6 +64,8 @@ void main(){
   if(last>.001) bone(row,bones.z,last,a,b,c);
   vec4 p=vec4(point,1.);
   P=vec3(dot(a,p),dot(b,p),dot(c,p));
+  // A parachute of the dandelion clock that has flown is nowhere (alp/hats/flowers.ts).
+  if(int(made.x+.5)==${STUFFS.indexOf('down')}&&lines.z<=texelFetch(rig,ivec2(${LIT},row),0).a) P=vec3(a.w,b.w,c.w);
   // Squashed rubber has other normals than rubber that stands.
   vec3 x=vec3(a.x,b.x,c.x), y=vec3(a.y,b.y,c.y), z=vec3(a.z,b.z,c.z);
   N=cross(y,z)*normal.x+cross(z,x)*normal.y+cross(x,y)*normal.z;
@@ -110,6 +114,9 @@ uniform highp sampler2D rig;
 uniform sampler2D yarn;   // brushed fibres, craters, their shade and a grain (wool.ts)
 uniform float ghost, his; // as for the mouse (felt.ts)
 const int LIT=${LIT};
+#if AS_ALP
+const int MOUTH=${EYES + 2};
+#endif
 out vec4 color;
 float sat(float x){ return clamp(x,0.,1.); }
 float sq(float x){ return x*x; }
@@ -125,7 +132,7 @@ float stroke(float d, float wide, float px){ return 1.-smoothstep(wide-px,wide+p
 
 /** An eye, seen from before, q from -1 to 1 across it: its paint, and in a how much of it is there. \`face\`: shut, wide, mouth, smile; \`more\`: looks left, up, brow, seed. */
 float bare_; // 1 where one looks at the eye itself, 0 on its lids
-${STUFFED}${ODD_WAYS}${COATS}
+${STUFFED}${ODD_WAYS}${FINERY_WAYS}${COATS}
 vec4 eyed(vec2 q, float side, vec4 face, vec4 more, vec3 lid, bool drawn, float px){
   float shut=face.x, wide=face.y, seed=more.w;
   // Whoever painted them never got two of them alike.
@@ -447,7 +454,7 @@ ${COMBS}  if(K==Rubber){
     c=W.z<.05?lin(A):lin(p.a>0.?p.rgb*mix(vec3(1.),iris,bare_):A);
     float glass_=bare_*step(.05,W.z)*step(.01,p.a);
     shine=glass_; tight=120.; mirror_=.8*glass_; soft=.3; napped=1.-glass_;
-${ODD_STUFFS}${COAT_STUFFS}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
+${ODD_STUFFS}${FINERY}${GROWN}${COAT_STUFFS}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
   else{ c=vec3(.012,.008,.012); }
   n=normalize(n-slope(dFdx(relief),dFdy(relief)));
 #if AS_ALP
@@ -555,12 +562,14 @@ ${ODD_STUFFS}${COAT_STUFFS}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.
   else lit*=besideHisFeet(P,sun)*underHim(P);
   // Rubber and wax let the light in at their edges and out again on the other side.
   if(K==Rubber||K==Hard) lit+=c*c*glow*soft*(.2+.8*sun)*(.34*pow(1.-e,2.)*sat(.6-l)+.16*sat(-l));
+${GROWN_LIGHT}
   if(K==Blown){
     // Hollow, and its wall no thicker than a cup's: what the sun throws in on one side comes out on the other, and is pinker for it. Whoever looks towards the sun sees it glow.
     float in_=sunbeam(P+key*large*2.3,key), facing=pow(1.-e,2.);
     vec3 dyed=c*sqrt(max(c,vec3(.004)))*1.25;
     lit+=glow*in_*dyed*((.03+.66*sat(.22-l)*(.4+.6*sat(.75+.5*n.y)))*(1.-.6*facing)+1.15*pow(max(dot(way,key),0.),3.)*sat(.45-l));
   }
+${FINERY_LIGHT}
   lit+=lamplight(c,P,n);
   float edge=pow(1.-e,3.), back=max(dot(way,key)*.6+.4,0.);
   lit+=(c*.8+.045)*edge*napped*(shade*1.5*r.a+glow*back*back*1.1*(.25+.75*sun));
@@ -619,6 +628,7 @@ ${COMBED}  if(K==Water){
     if(his>.5||film.y<.5){ if(cover<.5) discard; cover=1.; }
     else { cover=floor(cover*4.+.5)*.25; if(cover<=0.) discard; }
   }
+${GROWN_COVER}
   if(K==Soap){
     // One looks through it: there is only its thin rim, in all colours, a window that shines in it, and that window once more, small and upside down, on its far side. No dots.
     float r=length(film_.xy), way_=atan(film_.y,film_.x), rim_=smoothstep(.8,.97,r);

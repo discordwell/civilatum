@@ -17,25 +17,19 @@ const MOST = 40
 export interface Burst { x: number; z: number; v: readonly [x: number, z: number]; tick: number }
 export interface Meadow {
   bursts: Burst[]
-  /** Where a bell has rung, and when: a ring runs through the grass from there (draw/alp/glsl.ts, `rung_`). */
+  /** Where a bell has rung, and when: a ring runs through the grass from there (draw/alp/glsl.ts, `rung_`). Each `bell` that is said is heard, whoever says it. */
   rung: { at: readonly [x: number, y: number, z: number]; tick: number }[]
 }
 export const meadowOf = (s: State): Meadow | undefined => s.cast.meadow as Meadow | undefined
-/** For whoever rings a bell: the grass hears it. */
-export function ringThrough(s: State, at: readonly [x: number, y: number, z: number]): void {
-  const me = meadowOf(s)
-  if (!me) return
-  me.rung.push({ at, tick: s.tick })
-  if (me.rung.length > 4) me.rung.shift()
-}
-
 /** What of the meadow remembers something. */
 export const meadow: Actor<Meadow> = {
   id: 'meadow', at: [0, 0, 0], wakes: 2000,
   begin: () => ({ bursts: [], rung: [] }),
   step(me, s, w) {
     const { ride, fall } = s, [x, , z] = fall ? fall.him.at : ride.at
-    if (me.rung.length && s.tick - me.rung[0]!.tick > 60 * 14) me.rung.shift()
+    // Whoever is stepped after this one is heard a tick later.
+    for (const m of s.moments) if (m.kind === 'bell' && m.tick === s.tick - 1) me.rung.push({ at: m.at, tick: m.tick })
+    if (me.rung.length > 4 || (me.rung.length && s.tick - me.rung[0]!.tick > 60 * 14)) me.rung.shift()
     if (ride.air > 4 || (s.tick & 1)) return
     for (const [cx, cz] of clocksNear(w, x, z, TOUCHES)) {
       if (me.bursts.some((b) => b.x === cx && b.z === cz && s.tick - b.tick < AGAIN)) continue
