@@ -63,9 +63,10 @@ function reach({ seed, flat = 0, worn }: Hewn): (d: V3) => number {
     return out * (1 + rough(p, 1.5, seed) * mix(0.09, 0.05, worn) - 0.05 * clamp(1 - Math.abs(lumps(p[0] * 0.9, p[1] * 0.9, p[2] * 0.9, seed + 11)) * 9) * (1 - worn))
   }
 }
-export function stone(s: Sink, how: Hewn, cuts: number): void {
+/** `root`: so much deeper it goes on in the bed of the brook (foot.ts). */
+export function stone(s: Sink, how: Hewn, cuts: number, root = 2.3): void {
   const out = reach(how), { high, seed, moss, tone = 1 } = how, done = new Map<string, { p: V3; n: V3; c: RGB; m: number }>()
-  const place = (d: V3): V3 => { const k = out(d); return rooted(d, [d[0] * k, d[1] * k * high, d[2] * k], 2.3) }
+  const place = (d: V3): V3 => { const k = out(d); return rooted(d, [d[0] * k, d[1] * k * high, d[2] * k], root) }
   const corner = (d: V3) => {
     const key = d.map((v) => Math.round(v * 5000)).join()
     let c = done.get(key)
@@ -87,7 +88,7 @@ export function stone(s: Sink, how: Hewn, cuts: number): void {
     for (const { p, n, c: k } of [a, b, c]) s.corner(p[0], p[1], p[2], n[0], n[1], n[2], k, stuff)
   }
 }
-const boulder = (id: string, how: Hewn): Prop => ({ id, floor: 'stone', solid: (s) => stone(s, { ...how, moss: 0 }, 2), draw: (s) => stone(s, how, 4), far: (s) => stone(s, how, 2), plain: 38 })
+const boulder = (id: string, how: Hewn): Prop => ({ id, floor: 'stone', solid: (s) => stone(s, { ...how, moss: 0 }, 2, 0), draw: (s) => stone(s, how, 4), far: (s) => stone(s, how, 2), plain: 38 })
 /** Six that lie as they broke, more or less worn; the seventh is one of those somebody has laid across. */
 export const BOULDERS: readonly Prop[] = [
   boulder('boulder.0', { seed: 3, high: 0.78, worn: 0.35, moss: 0.75 }), boulder('boulder.1', { seed: 11, high: 0.62, worn: 0.6, moss: 0.35 }), boulder('boulder.2', { seed: 23, high: 0.95, worn: 0.2, moss: 0.95 }),

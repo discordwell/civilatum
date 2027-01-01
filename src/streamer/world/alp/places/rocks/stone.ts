@@ -41,7 +41,9 @@ const ROLLED: readonly (readonly [x: number, z: number, kind: number])[] = [
 type Lies = readonly [kind: number, x: number, z: number, yaw: number, size: number, sunk?: number]
 const LYING: readonly Lies[] = [
   // Beside the path up, and at the brow.
-  [0, 96.5, -292, 0.4, 1.1], [2, 91, -297.5, 2.1, 0.7], [1, 74, -277, 0.9, 0.9], [3, 121, -309.5, 2.6, 0.8, 0.35], [2, 127.5, -314.5, 0.3, 0.62],
+  [0, 96.5, -292, 0.4, 1.1], [2, 91, -297.5, 2.1, 0.7], [1, 74, -277, 0.9, 0.9], [3, 121, -309.5, 2.6, 0.8, 0.35],
+  // (Right before the snow and not in its steep edge: cut off from below by that it had hung there, two directors, 2027-01-01.)
+  [2, 127, -308.8, 0.3, 0.62, 0.32],
   // On these two the roof of ice rests, at its one end and at its other.
   [3, 145.8, -322.9, 0.5, 1.36, 0.43], [3, 202, -335.2, 2.2, 1.3, 0.43],
   // Before the mouth of the ice, and over the spring.
@@ -75,8 +77,9 @@ export function* stones(site: Site, top: Ground): Generator<void> {
   const on = pathOver(site.land)
   for (const [i, [x, z, k]] of ROLLED.entries()) {
     const y = on(x, z), snow = y > site.land(x, z) + 0.15, r = ROLLING[k]!.half[0]
-    site.loose(ROLLING[k]!, x, z, { yaw: x * 3, ...(snow && { y: y + r, abs: true }) })
-    site.draw((s) => footing(s, snow ? on : site.land, [x, y + 0.03 * r, z], r * 0.62, 40 + i, { snow, lip: snow ? 0.24 : 0.3 }), { seen: 70, flat: true })
+    // A third of it is in there.
+    site.loose(ROLLING[k]!, x, z, { yaw: x * 3, ...(snow && { y: y + 0.38 * r, abs: true }) })
+    site.draw((s) => footing(s, snow ? on : site.land, [x, y + 0.03 * r, z], r * (snow ? 0.9 : 0.62), 40 + i, { snow, lip: snow ? 0.2 : 0.3 }), { seen: 70, flat: true })
   }
   yield
   // What has broken off lies below: at the foot of the large ones, along the snow, beside the path.

@@ -27,9 +27,13 @@ function bridge(s: Sink, { a, b, half }: (typeof BRIDGES)[number], seed: number,
   for (let i = 1; i < posts.length; i++) beam(s, { a: add(posts[i - 1]!, go, -0.7), b: add(add(posts[i]!, go, 0.7), up, (dice(i + seed) - 0.5) * 0.3), w: 0.17, h: 0.24, c: aged(seed + i + 30), seed: seed + i + 30, cracks: 2 })
   // Posts in the middle of the brook.
   for (const u of [0.5]) for (const k of [-1, 1]) { const o = add(add(mix3(a, b, u), up, sag(u) - 1.4), side, k * half * 0.62); beam(s, { a: [o[0] + side[0] * k * 0.5, land(o[0], o[2]) - 0.6, o[2] + side[2] * k * 0.5], b: o, w: 0.45, h: 0.45, c: mix3(aged(seed + k + 40), BLACK, 0.3), seed: seed + k + 40, up: go, cracks: 2, ends: null }) }
-  for (let i = 0; i < 16; i++) { const u = dice(i + seed), k = dice(i * 3 + seed) * 2 - 1; moss(s, add(add(mix3(a, b, u), up, sag(u)), side, Math.sign(k) * half * (0.8 + 0.2 * Math.abs(k))), up, 0.2 + 0.3 * dice(i + seed + 7) ** 2, i, 2.6) }
 }
 
+/** Moss along its edges. One rolls over it as over the flat cushions it has always been (`seen` false), and sees round ones, half as wide. */
+function mossy(s: Sink, { a, b, half }: (typeof BRIDGES)[number], seed: number, seen: boolean): void {
+  const go = unit([b[0] - a[0], 0, b[2] - a[2]]), side = cross(go, up)
+  for (let i = 0; i < 16; i++) { const u = dice(i + seed), k = dice(i * 3 + seed) * 2 - 1, r = 0.25 + 0.4 * dice(i + seed + 7) ** 2; moss(s, add(add(mix3(a, b, u), up, -0.32 * Math.sin(u * Math.PI) + (seen ? 0 : 0.02)), side, Math.sign(k) * half * (0.72 + 0.25 * Math.abs(k))), up, seen ? r * 0.55 : r, i, seen ? 2.2 : 1) }
+}
 /** What its ends lie on: a flat stone on either side, half of it out from under the boards, and the earth that has been trodden up against them. */
 function lies(s: Sink, { a, b, half }: (typeof BRIDGES)[number], seed: number, land: (x: number, z: number) => number): void {
   const go = unit([b[0] - a[0], 0, b[2] - a[2]]), side = cross(go, up), yaw = Math.atan2(-go[2], go[0])
@@ -62,6 +66,8 @@ export function* bridges(site: Site): Generator<void> {
   for (const [i, b] of BRIDGES.entries()) {
     site.draw((s) => bridge(s, b, 700 + i * 60, site.land), { solid: true, floor: 'wood', seen: 260 })
     site.draw((s) => lies(s, b, 700 + i * 60, site.land), { seen: 160 })
+    site.draw((s) => mossy(s, b, 700 + i * 60, true), { seen: 120 })
+    site.draw((s) => mossy(s, b, 700 + i * 60, false), { solid: 'only', floor: 'wood' })
     site.way({ id: b.id, points: [b.a, b.b], pull: b.half * 2 })
     yield
   }

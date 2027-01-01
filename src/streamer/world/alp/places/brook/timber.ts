@@ -59,7 +59,7 @@ export function shingles(s: Sink, { o, x, y, z }: Frame, wide: number, up: numbe
 export function moss(s: Sink, o: V3, n: V3, r: number, seed: number, swells = 1): void {
   const x = unit(cross(n, Math.abs(n[1]) > 0.9 ? [dice(seed) - 0.5, 0, 1] : [0, 1, 0])), z = cross(x, n), rows = 3, segs = swells > 1 ? 15 : 9, c = GREEN[Math.floor(dice(seed) * 2.99)]!, long = r * (1.3 + 0.9 * dice(seed + 1)), wide = r * (0.55 + 0.4 * dice(seed + 2)), high = r * (0.1 + 0.12 * Math.max(0, n[1])) * swells
   const at = (i: number, j: number): { p: V3; n: V3; c: RGB } => {
-    const a = (i / segs) * Math.PI * 2, k = j / rows, rim = 1 + 0.24 * Math.sin(a * 2 + seed) + 0.16 * Math.sin(a * 3 + seed * 2.3) + 0.1 * Math.sin(a * 5 + seed), h = high * Math.sqrt(Math.max(0, 1 - k * k)) * (0.85 + 0.3 * dice(seed + i * j)) - 0.03
+    const a = (i / segs) * Math.PI * 2, k = j / rows, rim = 1 + (swells > 1 ? 0.4 : 1) * (0.24 * Math.sin(a * 2 + seed) + 0.16 * Math.sin(a * 3 + seed * 2.3) + 0.1 * Math.sin(a * 5 + seed)), h = high * Math.sqrt(Math.max(0, 1 - k * k)) * (0.85 + 0.3 * dice(seed + i * j)) - 0.03
     return { p: add(add(add(o, x, Math.cos(a) * long * k * rim), z, Math.sin(a) * wide * k * rim), n, h), n: unit(add(add(mul(n, 1.15 - 0.75 * k), x, Math.cos(a) * k), z, Math.sin(a) * k)), c: mul(c, mix(1.12, 0.7, k) * (0.9 + 0.2 * dice(seed + i + j * 7))) as RGB }
   }
   s.room(segs * rows * 6)
