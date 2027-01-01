@@ -126,6 +126,9 @@ export function* cellar(site: Site): Generator<void, void, void> {
     site.draw((s) => skin(s, 126, 15, (u, v) => lies(u, a + deep * v), { c: (u, v, p) => mul(inner(u, v, p), under(u, a + deep * v).light), stuff: LIMEWASH, flip: true }), { floor: 'stone', seen: 95 })
     yield
   }
+  // The stone behind it, plain, and there from any distance: on a weak machine the far end of the vault is not drawn, and there one had looked out into the meadow; nor is it for the far shadow, and without the house over it the sun
+  // had shone through it (a stranger, 2027-01-01).
+  site.draw((s) => skin(s, 30, 6, (u, v) => vault(z0 - 0.5 + (z1 - z0 + 0.4) * v, -0.7)(u), { c: (u, v, p) => mul(inner(u, v, p), 0.8), stuff: LIMEWASH, flip: true }), { seen: 600 })
   // Its arches: they carry the house.
   for (const z of [-31, -13.5, 4, 21.5]) site.draw((s) => {
     for (const [dz, k] of [[-1, 1], [1, -1]] as const) skin(s, 34, 1, (u, v) => { const p = vault(z + dz, v * 1.1)(u); return p }, { c: (_u, _v, p) => mul(GREY, 0.8 + 0.12 * hills(p[1] * 0.8, p[2] + p[0], 87)), stuff: LIMEWASH, flip: k < 0 })
