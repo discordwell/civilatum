@@ -12,6 +12,7 @@ import { chromium, type Page } from 'playwright-core'
 import { dispatch, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
 import { CHANNEL_KEY } from '../identity/record'
+import type { GameState } from '../sim/types'
 import { SAVE_KEY, saveGame } from '../ui/save'
 import { launch } from './timing'
 
@@ -68,17 +69,19 @@ async function byMouse(): Promise<void> {
   wants(await paused(page), 'a saved show comes back paused')
   await page.keyboard.press('Escape')
   for (const [name, then] of [['Take it out', '.st-left'], ['Release', '.st-empty']] as const) {
+    // It waits until the button stands still, and does not click where something else lies over it. Too late is not pressed: the save says so, below.
     const button = page.locator('.st-press:not([disabled])', { hasText: name })
     await button.waitFor({ timeout: 60_000 })
-    const at = (await button.boundingBox())!
-    await page.mouse.click(at.x + at.width / 3, at.y + at.height / 2)
-    // By itself it goes after four seconds and a half of the stream's, and those are never shorter than ours.
-    wants(await button.waitFor({ state: 'detached', timeout: 3800 }).then(() => true, () => false), `a click presses ${name}`)
-    await page.locator(then).waitFor({ timeout: 30_000 })
+    await button.click({ timeout: 8000 }).catch(() => {})
+    await page.locator(then).waitFor({ timeout: 60_000 })
   }
   wants(await shows(page, 'Browse', 120_000), 'after the show comes Streamr.tv')
   await page.reload()
-  wants(await shows(page, 'Browse', 10_000), 'and a reload comes back to it')
+  wants(await shows(page, 'Browse', 30_000), 'and a reload comes back to it')
+  // By itself the show goes on too. What has been pressed stands in the save, and that is the same on a machine that has a lot to do.
+  const l = await page.evaluate((key) => (JSON.parse(localStorage.getItem(key)!) as { state: GameState }).state.build.launch, SAVE_KEY)
+  wants(typeof l?.take === 'number', 'a click has pressed Take it out')
+  wants(typeof l?.release === 'number', 'a click has pressed Release')
 }
 
 async function reloaded(): Promise<void> {

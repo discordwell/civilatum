@@ -112,12 +112,12 @@ export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, 
   const throws = useThrows()
   useEffect(() => {
     const { g, slop: clutter } = ready, holder = box.current!, slop = clutter.dress(run.hats.slice(-2)), sink = new Moving()
-    /** The canvas that was in the window all the time: he comes down on the button in the picture in which he pressed. */
     const own = ready.button?.on
     const lend = (): Loan | null => {
       if (!own) return borrow(g.w)
       return own.done ? { world: g.w, canvas: own.canvas, painter: own.painter, warming: null, back: () => own.canvas.remove() } : null
     }
+    /** The canvas that was in the window all the time: he comes down on the button in the picture in which he pressed. */
     let loan = now.current.second < launch.upload ? lend() : null, button: ReturnType<typeof stage> | null = null, there = ''
     if (loan) holder.append(loan.canvas)
     const say = (what: 'button' | 'slop' | 'alp', canvas: HTMLCanvasElement): void => {
