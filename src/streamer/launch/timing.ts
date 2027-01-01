@@ -9,8 +9,8 @@ export const launch = {
   upload: 2.6, stuck: 4.1, check: 5, greg: 7.7, unticks: 8.75, asks: 9.3,
   /** [Take it out]. The last of it is gone; the hill has sunk; the frame opens. */
   take: 10, gone: 13.2, sunk: 14.6, opens: 16.4,
-  /** The finished game, in three pictures; its title; the page comes back round it, with the button. (Four seconds more for it than the one flight had, 2027-01-01: it is what he has worked for all the time.) */
-  over: 17.5, title: 24.2, back: 26, asksAgain: 26.3,
+  /** The finished game, from the grass, at the rim and on Greg. */
+  over: 17.5, pass: 19.15, rim: 20, withGreg: 22.2, title: 24.2, back: 26, asksAgain: 26.3,
   /** [Release]: the page turns over, and nothing happens. */
   release: 26.9, turned: 27.6, cricket: 29,
   /** The first wishlist, the first review; then all of them; and there it stops. */
