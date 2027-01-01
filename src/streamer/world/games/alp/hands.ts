@@ -150,7 +150,7 @@ function leavesIt(s: State, w: World): Input | null {
 }
 
 /** Where he will ride on the next metres, a point every two of them: straight at what is near or open before him, and else along the ways, as `towards` goes. `cuts`: from so many metres before one of them he goes for the next. */
-const KNOWS = 46
+const KNOWS = 76
 function lies(s: State, w: World, to: readonly V3[], cuts: number, goes: Goes): V3[] {
   const out: V3[] = [[...s.ride.at]]
   let from = goes.from
