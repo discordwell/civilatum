@@ -1,10 +1,9 @@
 import { memo, useId, type ReactNode } from 'react'
-import { pop, progress, Wash } from '../../builds/titles/frame'
+import { out, pop, progress, Wash } from '../../builds/titles/frame'
 import { Paint, Rider } from '../../builds/titles/Rider'
 import { SLOP } from '../../content/steam'
 import pictures from '../strips/greg.webp'
 import { goesAt, launch } from '../timing'
-import { inShop } from './layout'
 import { FOUND } from './found'
 
 // The show's pictures where the browser cannot draw a world, and until the first one of it is there: the same beats, drawn. A sheet of 1600 by 900 that covers whatever the page gives it.
@@ -71,42 +70,20 @@ const Frame = ({ x, y, w, h, name }: { x: number; y: number; w: number; h: numbe
   <rect x={x} y={y - 36} width={name.length * 17 + 22} height="36" fill="#ffdc78"/><text x={x + 11} y={y - 9} fontSize="29" fontWeight="700" fill="#302125">{name}</text>
 </g>
 
-/** The cover also stands in while the painter is waking up. */
-function Alp() {
+/** The last moment of it, as it is where it is live (Reveal.tsx): evening, the great peak burns, and he stands on Greg. What is upper left is left to the title. */
+function Alp({ t }: { t: number }) {
   const id = useId()
-  const ink = '#3e2230'
   return <>
-    <Sky id={id} colors={['#273551', '#946f98', '#ffc79b', '#665a8b']}/>
-    <defs>
-      <Wash id={id + 'coat'} colors={['#ffb565', '#bd5530', '#803230', '#3d2134']}/>
-      <Wash id={id + 'horn'} colors={['#492e35', '#ecb477', '#ffe6a6']}/>
-      <Wash id={id + 'snow'} colors={['#ffd5a4', '#ef806f', '#765583']}/>
-    </defs>
-    <path d="M-800 500L245 368L570 511L984 397L1085 309L1140 327L1262 134L1408 351L1482 292L1837 520V950H-800Z"
-      fill="#50446e"/>
-    <path d="M861 458L1085 309L1140 327L1262 134L1408 351L1482 292L1620 391L1490 340L1475 382L1388 361
-      L1297 253L1322 328L1260 224L1204 389L1199 324L1135 395L1087 346Z" fill={`url(#${id}snow)`}/>
-    {[0, 1, 2].map(i => <path key={i} fill={['#ffcfb3', '#cf9fae', '#8b79a2'][i]}
-      transform={`translate(${i * 98} ${i * 66})`}
-      d="M-800 454Q100 386 453 494Q660 413 820 510Q1200 448 1240 485Q1570 396 2210 477V1200H-800Z"/>)}
-    <g transform="translate(0 -62)" stroke={ink} strokeWidth="7" strokeLinejoin="round">
-      <path d="M602 467Q378 498 350 298Q454 434 623 402Z" fill={`url(#${id}horn)`}/>
-      <path d="M395 691Q412 538 558 452Q580 415 636 432Q723 415 773 557Q808 719 1044 743
-        Q1325 747 1770 1300H782L723 742Q469 910 395 691Z" fill={`url(#${id}coat)`}/>
-      <path d="M421 652Q440 531 588 475Q545 560 513 564L496 665Z" fill="#ffe1bd" stroke="none"/>
-      <path d="M621 463Q681 407 642 232Q767 383 691 479Z" fill={`url(#${id}horn)`}/>
-      <path d="M687 484Q764 428 811 472Q744 571 687 484Z" fill="#d57a5d"/>
-      <path d="M578 571Q633 472 683 555Q635 591 578 571Z" fill="#271d34"/>
-      <circle cx="650" cy="542" r="11" fill="#fff4d5" stroke="none"/>
-      <path d="M490 722Q535 756 591 711" fill="none" strokeLinecap="round"/>
-      <ellipse cx="435" cy="669" rx="95" ry="70" fill="#cc7970"/>
-      <path d="M385 648Q400 630 405 652M460 652Q471 629 483 647" fill="none" strokeWidth="18" strokeLinecap="round"/>
-      <ellipse cx="417" cy="740" rx="39" ry="45" fill="none" stroke="#ffbf55" strokeWidth="14"/>
-      <path d="M654 1035L780 672L836 696L747 1045Z" fill="#543344"/>
-      <circle cx="780" cy="765" r="13" fill="#ffbf55"/>
+    <Sky id={id} colors={['#6468a6', '#b48cba', '#efb3ab']}/>
+    <g transform="translate(150 0)">
+      <path d="M700 560L930 330L1010 380L1210 60L1370 330L1450 290L1760 560Z" fill="#6a6590"/>
+      <path d="M1210 60L1010 380L1100 300L1150 400L1204 290L1262 410L1330 312L1370 330Z" fill="#ffb391"/><path d="M930 330L860 400L930 372L986 404L1010 380Z" fill="#f0a79c"/>
     </g>
-    <ellipse cx="820" cy="625" rx="95" ry="13" fill={ink} opacity=".65"/>
-    <Him x={832} y={633} k={0.8} at={2.1} turn={-1}/>
+    {[0, 1].map((i) => <path key={i} fill={['#c9b0cf', '#e3cbd8'][i]} transform={`translate(${((t * (9 + i * 7)) % 200) - 100} ${i * 70})`}
+      d="M-300 560Q-180 480 -40 530Q90 440 260 520Q400 450 560 530Q720 460 900 530Q1060 450 1230 530Q1400 470 1560 530Q1720 460 2000 560V1200H-300Z"/>)}
+    <path d="M-800 900C-100 800 500 760 860 768C1300 776 1800 860 2400 960V1400H-800Z" fill="#5d7a3c"/>
+    <Ox x={842} y={927} k={2.4} i={Math.sin(t * 7) > 0 ? 0 : 1}/>
+    <Him x={770} y={520} k={0.56} at={t}/>
   </>
 }
 
@@ -123,8 +100,7 @@ function Button({ t }: { t: number }) {
 }
 
 export function Drawn({ t }: { t: number }) {
-  const viewBox = inShop(t) ? '290 0 772 900' : '0 0 1600 900'
-  return <svg className="st-drawn" viewBox={viewBox} preserveAspectRatio="xMidYMid slice" data-drawn aria-hidden>
-    {t < launch.upload ? <Button t={t}/> : t < launch.over ? <Island t={t}/> : <Alp/>}
+  return <svg className="st-drawn" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" data-drawn aria-hidden>
+    {t < launch.upload ? <Button t={t}/> : t < launch.over ? <Island t={t}/> : <Alp t={t}/>}
   </svg>
 }
