@@ -178,6 +178,8 @@ function places(): Float32Array {
   return out
 }
 
+/** The two blades that are on it at the beginning: one on a flat side, one over the edge of the rind. */
+const BEGINS = [LONG + 12, LONG + 4] as const
 /** Whether one more blade or petal is one too many. */
 const full = (to: Uint8Array, kind: number): boolean => {
   const petals = to.subarray(ALL - MANY.petal).reduce((n, on) => n + on, 0)
@@ -224,7 +226,7 @@ export function stuck(gl: GL) {
         it.to.fill(1, 0, MANY.crumb)
         // Nobody begins with a wheel that has been polished.
         for (let i = MANY.crumb; i < LONG; i += 2) it.here[i] = it.to[i] = 1
-        for (const i of [LONG + 3, LONG + 11]) it.here[i] = it.to[i] = 1
+        for (const i of BEGINS) it.here[i] = it.to[i] = 1
       }
       const gone = Math.max(-6.28, Math.min(6.28, ride.turn - it.turn)), past = s.tick - it.tick
       it.tick = s.tick

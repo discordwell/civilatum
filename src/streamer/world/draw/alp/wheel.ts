@@ -14,7 +14,7 @@ float pressed(vec2 q,vec2 b,float seen){
   vec2 f=abs(sin(q*3.14159)), i=floor(q);
   float e=length(b), x=abs(b.x), cloth_=mix(f.x*(.6+.4*f.y),f.y*(.6+.4*f.x),mod(i.x+i.y,2.))*seen;
   if(e>1.5) return cloth_;
-  float wide=(.34+.36*sq(sat(.25-b.y)))*sqrt(sat(1.-sq(max(b.y-.1,0.)*1.9)));
+  float wide=(.4+1.5*sq(sat(-.12-b.y)))*sqrt(sat(1.-sq(max(b.y-.1,0.)*1.9)));
   float bell=max(smoothstep(-.07,.05,min(wide-x,b.y+.52)),1.-smoothstep(.09,.2,min(length(b-vec2(0.,-.62)),abs(length(b-vec2(0.,.7))-.1))));
   return mix(cloth_,1.1*bell-.9,1.-smoothstep(.86,1.,e))+.7*spot(vec2((e-1.1)*5.,0.));
 }
@@ -73,7 +73,7 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
     float rim=pocketsAt(Q_,surface,hole,next_)+.006*(mid.b-.5);
     if(gnawed) rim=9.;
     float aa=clamp(px*.6,.0006,.03), inside=1.-smoothstep(-aa,aa,rim);
-    float cut=detail.x>.5?1.:dot(vec2(abs(Q.x),Q.y),wedge.yx), ends=surface==2?min(.485-side,.996-r):surface==1?min(cut,.36-side):min(cut,.9-r);
+    float cut=detail.x>.5?1.:dot(vec2(abs(Q.x),Q.y),wedge.yx), ends=surface==2?min(.485-side,.996-r):surface==1?min(cut,.5-side):min(cut,.9-r);
     vec4 grain_=all3(Q*23.,m);
     float curd_=(grain_.b-.5)*fine, soft_=big.b*.6+mid.b*.4;
     // Inside it is ivory and damp, towards the rind it goes to butter and then darker; the outside is a dry crust, and where his feet run it is trodden smooth.
@@ -94,7 +94,7 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
     paints(base*(1.+.7*leans),w,.8,1.);
     // What has gone in at a bright edge comes out beside it, warm; and against the sun its edges glow.
     float through=sat(.3-l)*(.35+.65*sat(-dot(V,key)))*behind;
-    vec3 seeps=glow*vec3(1.,.66,.2)*through;
+    vec3 seeps=glow*vec3(1.,.74,.27)*through;
     also_=seeps*(melts(max(ends,0.)*1.1)*1.5+.5*lip*sat(-dot(V,key)));
     // In the shade it is the light that has gone through it that one sees: it stays a warm thing.
     also_+=base*(glow*.09+shade*.05)*vec3(1.1,.72,.26)*(1.-sun*smoothstep(-.1,.5,l))*lent_;
@@ -125,10 +125,10 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
       float sky=mix(.17,1.1,smoothstep(-.75,.75,dot(ww,from_-face_*dot(from_,face_)*.85)))*mix(1.,.5,deep*deep);
       vec3 pit=mix(vec3(.8,.53,.19),vec3(.68,.35,.08),deep)*(.94+.16*(skin_.b-.5));
       if(surface==2) pit=mix(pit,vec3(.8,.6,.28),.4);
-      pocket=pit*(glow*lights*mix(.3,1.,sat(dot(ww,key)))+((dome(ww)+shade*.1)*around.a+around.rgb+lamp_)*vec3(1.12,.93,.7)*sky);
+      pocket=pit*(glow*lights*mix(.3,1.,sat(dot(ww,key)))+((dome(ww)+shade*.1)*around.a+around.rgb+lamp_)*mix(vec3(1.12,.93,.7),vec3(.9),discNight.w)*sky);
       // Light goes from wall to wall in there, and each time it is more orange; and some has come through the cheese.
-      pocket+=pit*pit*vec3(1.,.62,.3)*(glow*sun*sat(falls)*.42+shade*.16*around.a*lent_)*(.35+.65*sky)+seeps*melts(max(ends,0.)*1.1+.03)*.8;
-      pocket.b=min(pocket.b,.42*pocket.g);
+      pocket+=pit*pit*vec3(1.,.62,.3)*(glow*sun*sat(falls)*mix(.42,.15,discNight.w)+shade*.16*around.a*lent_)*(.35+.65*sky)+seeps*melts(max(ends,0.)*1.1+.03)*.8;
+      pocket.b=min(pocket.b,mix(.42,.6,discNight.w)*pocket.g);
       vec3 r_=reflect(-V,ww);
       float opens=smoothstep(.0,.5,dot(r_*B,m)*3.);
       // What of the world lies in it, or on the cheese round it: at its rim, a point wide, only the one of the two.
