@@ -421,6 +421,6 @@ export const KINDS: readonly Kind[] = [
   { ...kind('daisy', 0.62, [1.2, 1.9], 0.5, [1, 0.75, 0.5]), folds: [0.11, 1] }, kind('clock', 1.9, [2.3, 3.5], 0.22, [1, 0, 0.2]), { ...kind('buttercup', 0.9, [2.5, 4.4], 1, [1, 0.45, 0.5]), fine: 0.8, folds: [0.05, 0.75] }, kind('bellflower', 0.92, [2.2, 4.8], 0.9, [1, 0, 0.1]),
   { ...kind('poppy', 1.5, [3.3, 7], 1.1, [1, 0.7, 0.6]), fine: 1.6, folds: [0.1, 0.8] }, { ...kind('gentian', 0.54, [0.22, 0.46], 0.15, [1, 0.35, 0.95]), fine: 0.6, gone: 0.3, folds: [0.1, 1.3] }, kind('edelweiss', 0.95, [1.1, 1.8], 0.35, [1, 0.5, 0.4]),
 ]
-/** Beyond thirty wheels an ear is less than its stand's own tips, and nobody misses it. */
-const HAZE = 0.62
+/** Up to thirty wheels all of them are there; then one after the other is gone, and the stand's own tips are its outline. */
+const HAZE = 0.8
 export const EARED: readonly Kind[] = [{ ...other('panicle', 0.72, [5, 9], 1.2), ends: HAZE }, { ...other('timothy', 1.35, [4.6, 7.8], 0.9), ends: HAZE }, { ...other('quaking', 1.5, [3, 5], 1.2), ends: HAZE }, { ...other('straw', 3, [4, 7], 0.8), ends: HAZE }, { ...other('sorrel', 1.3, [5.5, 8.5], 0.9), groups: true, ends: HAZE }, { ...other('oxeye', 1.15, [5, 7.6], 1), looks: [1, 0.8, 0.5], groups: true, folds: [0.16, 0.95] }, { ...other('trefoil', 0.5, [1, 1], 0), groups: true }, { ...other('forgetmenot', 1.8, [1, 1], 0), groups: true, fine: 2.2, gone: 0.45 }, other('wisp', 1.5, [1, 1], 0), other('tuft', 1.9, [1, 1], 0)]
