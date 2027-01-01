@@ -60,7 +60,8 @@ uniform vec4 lay_;                      // where the pictures from above begin, 
 uniform vec2 size;                      // the picture, in points
 uniform mat4 vp;
 uniform float plain;                    // 1: the machine is weak, and there is no picture of what is behind
-float metres(vec2 at){ return ${NEAR}/max(1.-textureLod(deep,at,0.).r,1e-6); }
+/** How far off what is behind it is. The weak machine's card compares that itself, and here it is far away. */
+float metres(vec2 at){ return plain>.5?1e5:${NEAR}/max(1.-textureLod(deep,at,0.).r,1e-6); }
 vec2 over(vec2 p){ return (p-lay_.xy)/lay_.zw; }
 /** The light net on whatever lies under moving water, or over it: two of them that slide over each other, and bright only where both are. */
 float netted(vec2 p){ return min(texture(tile,p/5.3+vec2(time*.021,-time*.013)).a,texture(tile,p.yx/4.4+vec2(-time*.017,time*.024)).a); }
