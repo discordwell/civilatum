@@ -40,7 +40,7 @@ void main(){
   int i=int(nth+.5);
   float along_=float(i>>1), side=float(i&1)*2.-1.;
   vec3 a=spun_(ends.xy), b=spun_(ends.zw), o=mix(a,b,along_), way=o-eye;
-  float far=length(way), px=sizes.z*far, wide=.008*kind.x, w=max(wide,px*.62);
+  float far=length(way), px=DRAWN*far, wide=.008*kind.x, w=max(wide,px*.62);
   vec3 x=cross(b-a,way);
   x/=max(length(x),1e-4);
   P=o+x*side*w;
@@ -94,7 +94,7 @@ void main(){
     o=AT_+ACROSS_*drop.x+vec3(0.,drop.y,0.)+THROUGH_*2.2*near_+v*t*exp(-t*.35)-vec3(0.,5.6*t*t,0.);
     size*=1.-smoothstep(1.5,2.3,dew.x);
   }
-  float far=length(o-eye), px=sizes.z*far*.9;
+  float far=length(o-eye), px=DRAWN*far*.9;
   small_=min(size/px,1.);
   size=size<.002?0.:max(size,px);
   int i=int(nth+.5);

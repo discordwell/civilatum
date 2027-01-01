@@ -35,7 +35,7 @@ void none(){ gl_Position=vec4(2.,2.,2.,1.); P_m=N_t=C_a=Q_s=vec4(0.); lies_=vec2
 void main(){
   vec2 at=plant.xy;
   vec4 r=roll(plant.zw*811.), k=roll(plant.wz*577.+3.), g=sown(at);
-  float d=length(at-eye.xz), size=ringed(d,r.z), px=sizes.z*d;
+  float d=length(at-eye.xz), size=ringed(d,r.z), px=DRAWN*d;
   if(size<.02) { none(); return; }
   float y=ground(at);
   vec2 b2=textureLod(bed,((at+lay.x)/lay.y+.5)/lay.z,0.).xy;
@@ -159,5 +159,5 @@ void main(){
     float s=max(dot(way,key),0.);
     lit+=l*glow*Q_s.w*(.16+1.5*s*s*s*s*s*s);
   }
-  color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
+  color=vec4(packed(hazy(lit,far,way,P.y)),SWAYS);
 }`

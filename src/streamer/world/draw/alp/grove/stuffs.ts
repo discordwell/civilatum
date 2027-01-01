@@ -7,7 +7,7 @@ import { METRES, TILE } from './tiles'
 /** It asks for COMMON before it, and for \`woody\`, the tiles. Only in a fragment. */
 export const WOODEN = `
 uniform sampler2DArray woody; // tiles.ts
-vec4 tiled(vec2 p, float which, float metres){ return texture(woody,vec3(p/metres,which)); }
+vec4 tiled(vec2 p, float which, float metres){ return texture(woody,vec3(p/metres,which),again.w); }
 /** A side that is as flat as its triangle, with what its tile says: \`uv\` is how the tile lies on it. */
 vec3 carved(vec3 n, vec3 p, vec2 uv, vec2 slope){
   vec3 px=dFdx(p), py=dFdy(p);

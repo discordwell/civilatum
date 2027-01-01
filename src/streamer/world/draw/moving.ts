@@ -5,7 +5,8 @@ import { MARK } from '../hero/bones'
 import { STUFF } from '../types'
 import { Moving, type Drawn } from '../land/kept'
 import { seesBox, type Planes } from './eye'
-import type { GL } from './gpu'
+import type { Begin } from './goes'
+import type { GL, Pass } from './gpu'
 import { isWritten, writings, type Writing } from './reading'
 import { skinned, type Skinned } from './skin'
 import type { Counted } from './still'
@@ -99,8 +100,8 @@ function sort(d: Float32Array, from: number, to: number, into: Sorted): void {
     }
   }
 }
-/** What goes to the card for this picture, in one piece, and how many numbers of it there are. */
-let work = new Float32Array(1 << 19), worked = 0
+/** What goes to the card for this picture, in one piece, and how many numbers of it there are; and what went there for the one before. */
+let work = new Float32Array(1 << 19), worked = 0, last = new Float32Array(0)
 /** Puts its plain triangles there, and says from which number on. */
 function pack(d: Float32Array, { runs, n }: Sorted): number {
   const from = worked, need = worked + n * FLOATS
@@ -165,6 +166,21 @@ export function moving(gl: GL) {
   const ones: One[] = [], skins: Skinned[] = []
   let [others, otherSkins] = [0, 0]
   let first = new Int32Array(256), count = new Int32Array(256), runs = 0
+  /** Where whatever moves was in the picture before, corner for corner (goes.ts), made when somebody first asks for it: of those who stay, and of what is new in every picture. Who has been drawn anew with as many corners as he had
+   * has gone from there to here; of everybody else nobody knows it. `went`: from which corner of those who stay, how many; `had`: how many corners of the others, and of him, there were. */
+  let old: { stay: WebGLBuffer; pass: WebGLBuffer; stays: WebGLVertexArrayObject; passes: WebGLVertexArrayObject; room: number; era: number } | null = null, asked = false
+  let went: number[] = [], had = { fresh: -1, him: -1, n: 0 }, same = { fresh: false, him: false }
+  const pairs = (now: WebGLBuffer, then: WebGLBuffer): WebGLVertexArrayObject => {
+    const vao = gl.createVertexArray()!
+    gl.bindVertexArray(vao)
+    for (const [i, buffer] of [now, then].entries()) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+      gl.enableVertexAttribArray(i)
+      gl.vertexAttribPointer(i, 3, gl.FLOAT, false, FLOATS * 4, 0)
+    }
+    gl.bindVertexArray(null)
+    return vao
+  }
 
   const makeRoom = (all: readonly Drawn[]): void => {
     const need = all.reduce((sum, d) => sum + Math.ceil((d.n / FLOATS) * SPARE), 0)
@@ -176,10 +192,13 @@ export function moving(gl: GL) {
   }
   /** False if there is no room left. */
   const settle = (who: Drawn): boolean => {
-    let part = parts.get(who)
+    let part = parts.get(who), stays = false
     if (!part) parts.set(who, part = { ...sorted(), at: 0, room: 0, made: -1, era: -1 })
     if (part.made !== who.made || part.era !== era) {
+      const was = part.n
+      stays = part.era === era
       sort(who.data, 0, who.n, part)
+      stays &&= part.n === was
       if (part.era !== era || part.n > part.room) {
         const wants = Math.ceil(part.n * SPARE)
         part.era = -1
@@ -189,11 +208,40 @@ export function moving(gl: GL) {
         part.era = era
         end += wants
       }
-      if (part.n) moves.push(pack(who.data, part), part.at, part.n)
+      if (part.n) moves.push(pack(who.data, part), part.at, part.n, +stays)
       part.made = who.made
     }
     shown.push(part)
     return true
+  }
+
+  /** Puts aside where everybody was, before what is new is written over it. */
+  const keeps = (): void => {
+    if (!old) old = { stay: gl.createBuffer()!, pass: gl.createBuffer()!, stays: null!, passes: null!, room: 0, era: -1 }
+    if (!old.stays) {
+      old.stays = pairs(stay.vbo, old.stay)
+      old.passes = pairs(pass.vbo, old.pass)
+    }
+    same = { fresh: had.fresh === fresh.n && fresh.n > 0, him: had.him === him.n && him.n > 0 }
+    gl.bindBuffer(gl.ARRAY_BUFFER, old.pass)
+    // Both lie in it as they lie in the new one only if there are as many of the first of them.
+    if (same.fresh || (same.him && had.fresh === fresh.n)) gl.bufferData(gl.ARRAY_BUFFER, last, gl.STREAM_DRAW, 0, had.n)
+    else same.him = false
+    const from = went
+    went = []
+    for (let i = 0; i < moves.length; i += 4) if (moves[i + 3]) went.push(moves[i + 1]!, moves[i + 2]!)
+    if (old.room !== room || old.era !== era) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, old.stay)
+      gl.bufferData(gl.ARRAY_BUFFER, room * FLOATS * 4, gl.DYNAMIC_COPY)
+      Object.assign(old, { room, era })
+      from.length = 0
+    }
+    if (!went.length) return
+    gl.bindBuffer(gl.COPY_READ_BUFFER, stay.vbo)
+    gl.bindBuffer(gl.COPY_WRITE_BUFFER, old.stay)
+    for (let i = 0; i < went.length; i += 2) gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, went[i]! * FLOATS * 4, went[i]! * FLOATS * 4, went[i + 1]! * FLOATS * 4)
+    gl.bindBuffer(gl.COPY_READ_BUFFER, null)
+    gl.bindBuffer(gl.COPY_WRITE_BUFFER, null)
   }
 
   const run = (from: number, n: number): void => {
@@ -245,8 +293,10 @@ export function moving(gl: GL) {
     some: () => shown.length > 0 || fresh.n > 0 || others > 0 || otherSkins > 0,
     he: () => him.n > 0 || ones.length > others || skins.length > otherSkins,
     /** `hero`: at which corner of the sink he begins. All before him moves somewhere on the map, and so does whoever is kept. */
-    fill(m: Sink, hero: number) {
+    fill(m: Sink, hero: number, remembers = false) {
       const kept = m instanceof Moving ? m.kept : []
+      asked = remembers
+      if (remembers) [work, last] = [last, work]
       sort(m.data, 0, hero * FLOATS, fresh)
       sort(m.data, hero * FLOATS, m.n, him)
       worked = 0
@@ -265,11 +315,14 @@ export function moving(gl: GL) {
       // as long as the last picture was still being drawn from it.
       gl.bindBuffer(gl.ARRAY_BUFFER, pass.vbo)
       gl.bufferData(gl.ARRAY_BUFFER, work, gl.STREAM_DRAW, 0, worked)
+      if (remembers) keeps()
       if (moves.length) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, pass.vbo)
         gl.bindBuffer(gl.COPY_WRITE_BUFFER, stay.vbo)
-        for (let i = 0; i < moves.length; i += 3) gl.copyBufferSubData(gl.ARRAY_BUFFER, gl.COPY_WRITE_BUFFER, moves[i]! * 4, moves[i + 1]! * FLOATS * 4, moves[i + 2]! * FLOATS * 4)
+        for (let i = 0; i < moves.length; i += 4) gl.copyBufferSubData(gl.ARRAY_BUFFER, gl.COPY_WRITE_BUFFER, moves[i]! * 4, moves[i + 1]! * FLOATS * 4, moves[i + 2]! * FLOATS * 4)
         gl.bindBuffer(gl.COPY_WRITE_BUFFER, null)
       }
+      had = { fresh: fresh.n, him: him.n, n: worked }
       ones.length = skins.length = 0
       for (const p of shown) {
         ones.push(...p.ones)
@@ -303,7 +356,24 @@ export function moving(gl: GL) {
       if (him.n) run(fresh.n, him.n)
       draw(pass.vao, cost)
     },
+    /** Whoever has been drawn anew for this picture, as he is, with how he was (goes.ts). */
+    went(p: Pass, begin: Begin, cost: Counted): void {
+      if (!asked || !old || (!went.length && !same.fresh && !same.him)) return
+      begin(p, [0.06, 0.06])
+      for (let i = 0; i < went.length; i += 2) run(went[i]!, went[i + 1]!)
+      draw(old.stays, cost)
+      if (same.fresh) run(0, fresh.n)
+      if (same.him) run(fresh.n, him.n)
+      draw(old.passes, cost)
+    },
     dispose() {
+      if (old) {
+        gl.deleteBuffer(old.stay)
+        gl.deleteBuffer(old.pass)
+        gl.deleteVertexArray(old.stays)
+        gl.deleteVertexArray(old.passes)
+        old = null
+      }
       stay.dispose()
       pass.dispose()
       parts = new WeakMap()

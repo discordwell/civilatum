@@ -103,9 +103,13 @@ function chapel(site: Site): void {
     box(s, { ...F, o: at(C.back, C.wall / 2, 0) }, [0.3, C.wall / 2, C.half], LIME, ALP.clay)
     // The door stands open a hand's breadth: light comes out, and nobody goes in.
     box(s, { ...F, o: at(C.front + 0.3, C.wall / 2, 0) }, [0.5, C.wall / 2, C.half], LIME, ALP.clay)
-    // The posts of the porch and the roof: whoever looks for a view of the bell (games/alp/struck.ts) has to know that they stand before it.
+    // The posts of the porch, the frame the bell hangs in, and the roof: whoever looks for a view of the bell (games/alp/struck.ts) has to know that they stand before it.
+    const leg = (a: V3, b: V3, r: number): void => { const y = unit(sub(b, a)); box(s, { o: add(a, sub(b, a), 0.5), x: unit(cross(y, F.z)), y, z: F.z }, [r, Math.hypot(...sub(b, a)) / 2, r], STONE, ALP.beam) }
     for (const z of [-1, 1]) {
-      box(s, { ...F, o: at(C.porch - 0.5, C.wall / 2, z * 3.3) }, [0.43, C.wall / 2, 0.43], STONE, ALP.beam)
+      const out = 0.71 * CROWN.size * z, high = CROWN.y - 0.5
+      leg(at(C.porch - 0.5, 0, z * 4.35), at(C.porch - 0.5, C.wall, z * 4.35), 0.43)
+      leg(at(CROWN.x, 0, out), at(CROWN.x, high, out), 0.38)
+      for (const k of [-1, 1]) leg(at(CROWN.x + k * 2.1, 0, out), at(CROWN.x + k * 0.25, high - 2, out), 0.22)
       const wide = C.half + 1.2, down = unit(add(mul(F.z, z), [0, 1, 0], -slope)), up = unit(add(mul(F.z, z * slope), [0, 1, 0]))
       box(s, { o: at((C.back + C.porch - 0.2) / 2, C.ridge + 0.1 - (wide * slope) / 2, (z * wide) / 2), x: F.x, y: up, z: down }, [(C.porch - C.back + 2) / 2, 0.16, Math.hypot(wide, wide * slope) / 2], STONE, ALP.shingle)
     }
