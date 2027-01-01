@@ -6,7 +6,7 @@ export const WHEEL = `
 uniform vec3 soleA,soleB;
 ${POCKETED}
 /** How much light comes through cheese that is so thick, from the side that has the sun: blue is gone first. */
-vec3 melts(float thick){ return exp(-max(thick,0.)*vec3(4.6,8.5,27.)); }
+vec3 melts(float thick){ return exp(-max(thick,0.)*vec3(4.6,7.,21.)); }
 /** Noise on something with three sides, without a seam. */
 vec4 all3(vec3 q,vec3 d){ vec3 a=d*d; a*=a; a/=max(dot(a,vec3(1.)),1e-4); return texture(pelt,q.yz,again.w)*a.x+texture(pelt,q.zx+.37,again.w)*a.y+texture(pelt,q.xy+.71,again.w)*a.z; }
 /** How high the wax stands. \`q\`: in threads of the cloth it was pressed in, over and under each other; \`b\`: from the middle of the seal, in its own size: a sunk disc with a swollen edge, and in it stands a bell. */
@@ -107,7 +107,7 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
     // What has gone in at a bright edge comes out beside it, warm; and against the sun its edges glow.
     float through=sat(.3-l)*(.35+.65*sat(-dot(V,key)))*behind;
     vec3 seeps=glow*vec3(1.,.74,.27)*through;
-    also_=seeps*(melts(max(ends,0.)*1.25)*.95+.5*lip*sat(-dot(V,key)));
+    also_=seeps*(melts(max(ends,0.)*2.3)*.95+.5*lip*sat(-dot(V,key)));
     // In the shade it is the light that has gone through it that one sees: it stays a warm thing.
     also_+=base*(glow*.09+shade*.05)*vec3(1.1,.72,.26)*(1.-sun*smoothstep(-.1,.5,l))*lent_;
     float rough=(surface==2?mix(.38,.24,smoothstep(.4,.65,mid.b)):mix(.62,.4,trod))*(1.-.45*upon.x);
