@@ -297,6 +297,8 @@ vec3 peaked(vec3 c, vec3 d, float px){
   float sun_=dot(s,alpSuns), white=smoothstep(.7,.92,k);
   // The shadow of the earth climbs up them, soft at its edge.
   if(alpPeak.w>0.) sun_*=smoothstep(-.35,.55,(high-alpPeak.w*(18.+r))/.9);
+  // And the shades of the clouds wander over their slopes.
+  if(alpWander.z>0.) sun_*=1.-.72*alpWander.z*smoothstep(.44,.6,textureLod(veil,(d.xz/flat_*r-alpWander.xy)/15.+.4,3.).g)*(1.-smoothstep(24.,40.,r));
   float l=dot(n,alpTo.xyz);
   // Snow is not a wall: light goes into it and comes out round the corner.
   float falls=mix(max(l,0.),smoothstep(-.25,1.,l)*.92,white*.6);
