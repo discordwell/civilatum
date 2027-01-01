@@ -213,8 +213,8 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
       // One paw goes forward and the other back, faster than one can count, and then slower; and he is not over yet.
       const back = between(t, 0, 0.3, 0.07), down = between(t, 0.2, 1.02, 0.12), us = ease((t - 0.94) / 0.1), mills = 25 * t - 5 * t * t, much = ease(t / 0.1) * (1 - 0.75 * us), sways = Math.sin(t * 11) * (1 - us)
       const q = beats(p, [back, { ...FACES.scream, mouth: 0.6, roll: 0.5, fore: -0.14, nod: -0.1, ears: -0.9 }], [down, { ...FACES.alarm, wide: 1, mouth: 0.2, roll: -0.5 + 0.2 * sways, fore: 0.06 + 0.05 * sways, nod: -0.74, gaze: [2.2, -5, 0], you: 0, ears: 0.9 }], [us, { ...you, mouth: 0.1, roll: 0.06, ears: 0.8 }])
-      return { ...q, yaw: eye * 0.3, hips: eye * 0.16, side: 0.1 * sways, dizzy: 0, slip: 0, up: 0.56, splay: 1, arms: 1.1, off: 1, curl: 0.03, lift: 0.95, wag: 0,
-        hands: [0, 1].map((i): V3 => { const a = mills + i * 2.5, z = (2 * i - 1) * 1.08; return [mix(0.25, 0.62 * Math.cos(a), much), mix(-0.05, 0.42 + 0.66 * Math.sin(a), much), z] }) as [V3, V3] }
+      return { ...q, yaw: eye * 0.3, hips: eye * 0.16, side: 0.1 * sways, dizzy: 0, slip: 0, up: 0.56, splay: 1, arms: 1.35, off: 1, curl: 0.03, lift: 0.95, wag: 0,
+        hands: [0, 1].map((i): V3 => { const a = mills + i * 2.5, z = (2 * i - 1) * 1.3; return [mix(0.25, 0.85 * Math.cos(a), much), mix(-0.05, 0.5 + 0.85 * Math.sin(a), much), z] }) as [V3, V3] }
     }
     case 'stumped': {
       const [x, y, z] = relative(foot, a.at ?? atIn(foot, [3, 1, 0])), there = clamp(Math.atan2(-z, x), -1.2, 1.2), beat = t % 3.1, us = between(beat, 1.0, 2.35, 0.13), looks = Math.sin(beat * 5.2)

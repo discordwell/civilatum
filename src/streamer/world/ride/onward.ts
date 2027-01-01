@@ -36,6 +36,8 @@ export interface Gets {
   backed?: number
   /** He has been along this bay, and it leads nowhere; and he lets himself down from something higher than he would like. */
   bayed?: true
+  /** He stands before something he wants to get at (Actor.stops). */
+  stands?: true
   dares?: number
 }
 
@@ -148,11 +150,18 @@ export function onward(w: World, s: State, r: Wheel, key: Required<Input>, here:
     const road = roadAt(w, r)
     g = begins(s, r, 'along', { way: road && Math.abs(road.off) < 0.5 ? wrap(r.yaw + road.off) : r.yaw })
   }
-  if (s.tick - (r.stop ?? -99) < 2 && g.is !== 'corner') g = corner(s, r, g.way)
+  // Somebody lets him no farther, or it is shut: that is what he stands before, for as long as it is so.
+  const stands = s.tick - (r.stop ?? -99) < 8
+  if (stands && g.is !== 'corner') { g = corner(s, r, g.way); g.stands = true }
   if (g.is === 'corner') {
     r.stuck = r.pushed = 0
     r.v *= 0.86
-    const waited = s.tick - g.since, wants = r.stop !== undefined && s.tick - r.stop < 600, faces = clamp(wrap(r.yaw - g.way) * 4, -2, 2)
+    if (g.stands && !stands) {
+      r.gets = undefined
+      stopsShowing(s)
+      return null
+    }
+    const waited = s.tick - g.since, wants = !!g.stands, faces = clamp(wrap(r.yaw - g.way) * 4, -2, 2)
     const back = wants || waited < T.waits || (waited - T.waits) % T.again ? null : backs(w, s, near, r, { ...g, bayed: true }, T.trail)
     const dares = !back && !wants && waited >= T.waits && waited % T.again === 0 && ways(w, near, r, g.way, 0, [], r.at, DARES) ? DARES : undefined
     if (!back && !dares) {

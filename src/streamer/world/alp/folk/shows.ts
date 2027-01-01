@@ -1,5 +1,6 @@
 import { add, clamp, len, smooth, sub, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { say } from '../../ride/moments'
+import { heightAt } from '../../solid'
 import type { State, World } from '../../types'
 import type { Guide } from '../now'
 import type { DawMe } from './fetch'
@@ -8,10 +9,12 @@ import { jackdaw, standing } from './jackdaw'
 // The jackdaw shows him where the next bell is (fetch.ts says who she is). She sits on it and calls; she comes to him, lands before him and looks; she flies ahead of him. She never flies faster than he rides, and she never comes a third time to somebody who has gone elsewhere twice, not for a good while.
 
 const DAW = 'jackdaw'
-/** Metres from the bell, as he rides them, to which she goes on sitting there; and from which on she is there already when he comes. */
-const FAR = 52, THERE = 26
+/** Metres from the bell, as he rides them, to which she goes on sitting there, if it goes straight to it; and from which on she is there already when he comes: she shows him every bend up to there. */
+const FAR = 52, THERE = 8
 /** Ticks he has stood until she comes; so long she looks at him; and so long she waits for him to come along. */
-const STOOD = 130, LOOKS = 62, WAITS = 60 * 14
+const STOOD = 130, LOOKS = 62, WAITS = 60 * 24
+/** Before him she stands for so many ticks, and then on the way, where he has to look round for her. */
+const SHOWS = [190, 260] as const
 /** So far before him she lands, and flies, in metres, at a walk and at speed; so high, and to one side: never between him and where he goes. */
 const LANDS = 8.5, LEADS = [9.5, 15] as const, HIGH = 3.1, ASIDE = 2.3
 /** How fast she is, metres a second, by herself; and where he does not see her. */
@@ -32,6 +35,8 @@ function ahead(way: readonly V3[], at: V3, metres: number): { at: V3; yaw: numbe
   let left = metres
   for (; k < way.length - 1; k++) {
     const a = way[k]!, b = way[k + 1]!, d = flat(a, b)
+    // Where something lifts him up she waits beside it, and does not fly up without him.
+    if (b[1] - a[1] > 5 && b[1] - a[1] > d * 1.6 && b[1] - at[1] > 5) return { at: a, yaw: Math.atan2(at[2] - a[2], a[0] - at[0]) }
     if (d >= left || k === way.length - 2) { const u = clamp(left / (d || 1)); return { at: [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u], yaw: Math.atan2(a[2] - b[2], b[0] - a[0]) } }
     left -= d
   }
@@ -59,7 +64,7 @@ export const shows = (me: DawMe): boolean => me.does === 'perches' || me.does ==
 export function guides(me: DawMe, s: State, w: World, g: Guide): void {
   const r = s.ride, p = r.at, t = s.tick - me.since, busy = !!s.fall || !!s.held || !!s.hang || (r.kind === 'wheel' && r.wet > 0.4)
   me.idle = Math.abs(r.v) < 0.7 && !r.air && !busy ? (me.idle ?? 0) + 1 : 0
-  const wants = !busy && s.tick >= (me.peace ?? 0) && ((g.left > FAR && !s.rail) || me.idle > STOOD) && g.left > THERE * 0.6
+  const wants = !busy && s.tick >= (me.peace ?? 0) && ((g.left > (bends(g, p) ? THERE * 1.6 : FAR) && !s.rail) || me.idle > STOOD) && g.left > THERE
   const fast = flat(me.at, p) > UNSEEN.far ? UNSEEN.fast : FAST
   const calls = (every: number): void => { if (me.sat && t % Math.round(every * 60) === 30) say(s, DAW, 2, me.at, 1, DAW) }
   switch (me.does) {
@@ -67,14 +72,14 @@ export function guides(me: DawMe, s: State, w: World, g: Guide): void {
       if (flies(me, w, g.sits, fast, true)) faces(me, p, 0.5)
       calls(CALLS[0])
       // She has sat there long enough for him to see it.
-      if (wants && (t > 90 || me.idle > STOOD)) now(me, s, 'comes')
+      if (wants && (t > 90 || me.idle > STOOD)) { now(me, s, 'comes'); me.on = false; me.came = s.tick }
       return
     }
     case 'comes': {
       if (!wants && g.left < THERE) return now(me, s, 'perches')
       // He rolls: she comes along beside the way and is before him, without a stop.
       if (Math.abs(r.v) > 3.5) { const to = ahead(g.way, p, LEADS[0] + 3); if (flat(me.at, to.at) < 9) { now(me, s, 'leads'); me.left = g.left; me.asked = s.tick } ; flies(me, w, add(beside(to), [0, 1, 0], HIGH), fast, false); return }
-      const to = ahead(g.way, p, LANDS).at, lies: V3 = [to[0], top(w, to[0], to[1] + 3, to[2]), to[2]]
+      const to = ahead(g.way, p, LANDS).at, lies: V3 = (me.on ? null : inSight(w, s, g.way)) ?? [to[0], top(w, to[0], to[1] + 3, to[2]), to[2]]
       if (flies(me, w, lies[1] > -900 ? lies : to, fast, true)) { say(s, 'jackdaw-sets-down', 1, me.at, 0.6, DAW); now(me, s, 'waits'); me.sat = true }
       return
     }
@@ -84,24 +89,38 @@ export function guides(me: DawMe, s: State, w: World, g: Guide): void {
       calls(CALLS[1])
       // First she looks at him. Then he comes along, or he has already ridden past her.
       if ((t > LOOKS && Math.abs(r.v) > 1.2) || flat(me.at, p) > 14 || (Math.abs(r.v) > 2 && flat(me.at, p) < 4.5)) { now(me, s, 'leads'); me.left = g.left; me.asked = s.tick }
-      else if (t > WAITS) { me.peace = s.tick + PEACE; now(me, s, 'perches') }
+      // He stands there still: then she shows him where it goes, a little way ahead on it, and comes back before him, in turns.
+      else if (t > (me.on ? SHOWS[1] : SHOWS[0]) && me.idle > 60 && s.tick - (me.came ?? 0) < WAITS) { const on = !me.on; now(me, s, 'comes'); me.on = on }
+      else if (t > WAITS || (t > SHOWS[1] && s.tick - (me.came ?? 0) >= WAITS)) { me.peace = s.tick + PEACE; now(me, s, 'perches') }
       return
     }
     case 'leads': {
       if (g.left < THERE) return now(me, s, 'perches')
-      if (me.idle > STOOD) return now(me, s, 'comes')
+      if (me.idle > STOOD) { now(me, s, 'comes'); me.on = false; me.came = s.tick; return }
       if (s.tick - (me.asked ?? 0) > ASKS) {
         if (!busy && g.left > (me.left ?? 0) - NEARER) { me.not = (me.not ?? 0) + 1; me.peace = s.tick + PEACE * me.not; return now(me, s, 'perches') }
         me.not = 0
         me.left = g.left
         me.asked = s.tick
       }
-      const to = ahead(g.way, p, clamp(LEADS[0] + Math.abs(r.v) * 0.7, LEADS[0], LEADS[1]))
+      // Up on planks and ridges she is nearer before him, or he would cut the corner.
+      const high = p[1] - (Number.isFinite(heightAt(w.land, p[0], p[2])) ? heightAt(w.land, p[0], p[2]) : p[1]) > 2.5, to = ahead(g.way, p, high ? 6.5 : clamp(LEADS[0] + Math.abs(r.v) * 0.7, LEADS[0], LEADS[1]))
       // Never faster than he; only to get before him again she may hurry a little.
-      flies(me, w, add(beside(to), [0, 1, 0], HIGH + 0.5 * Math.sin(s.tick * 0.05)), Math.max(5, Math.abs(r.v) * 1.25 + 1.5), false)
+      flies(me, w, add(high ? to.at : beside(to), [0, 1, 0], HIGH + (high ? 0.9 : 0) + 0.5 * Math.sin(s.tick * 0.05)), Math.max(5, Math.abs(r.v) * 1.25 + 1.5), false)
       if (t % 330 === 120) say(s, DAW, 2, me.at, 0.8, DAW)
     }
   }
+}
+/** From here to the bell it is not simply straight on. */
+const bends = (g: Guide, p: V3): boolean => flat(g.sits, p) < g.left * 0.8 || Math.abs(g.sits[1] - p[1]) > 7
+/** Right before him, where whoever plays sees her, a little to the side to which the way goes; or nearer, or farther round, where something stands. Null: there is no room. */
+function inSight(w: World, s: State, way: readonly V3[]): V3 | null {
+  const { at, yaw } = s.ride, to = ahead(way, at, 14).at, side = Math.sign(turn(Math.atan2(at[2] - to[2], to[0] - at[0]) - yaw)) || 1
+  for (const [round, far] of [[0.18, LANDS], [-0.16, LANDS], [0.42, LANDS], [0.1, 6.4], [-0.42, LANDS], [0.3, 11.5], [-0.3, 11.5], [0.8, LANDS]] as const) {
+    const x = at[0] + Math.cos(yaw + side * round) * far, z = at[2] - Math.sin(yaw + side * round) * far, y = top(w, x, at[1] + 3.5, z)
+    if (Math.abs(y - at[1]) < 2.6 && !w.solid.touch([x, y + 2, z], 1).length && !w.solid.ray([at[0], at[1] + 2.4, at[2]], [x, y + 2.6, z])) return [x, y, z]
+  }
+  return null
 }
 /** To the right of the way, where he does not ride through her and she does not hide where it goes. */
 const beside = ({ at, yaw }: { at: V3; yaw: number }): V3 => [at[0] + Math.sin(yaw) * ASIDE, at[1], at[2] + Math.cos(yaw) * ASIDE]

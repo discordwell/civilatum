@@ -59,7 +59,7 @@ export function reach(w: World, at: V3, goal: V3, left: (node: number) => number
     const ci = Math.floor(c / WIDE) - 500, ck = (c % WIDE) - 500
     for (let di = -1; di <= 1; di++) for (let dk = -1; dk <= 1; dk++) for (const i of k.nodes.get(keyOf(ci + di, ck + dk)) ?? []) {
       const off = Math.hypot(net.x[i]! - here[0], net.z[i]! - here[2]), metres = gone + off + left(i)
-      if (off > ON || Math.abs(net.y[i]! - here[1]) > 1.6 || (best && metres >= best.metres)) continue
+      if (off > ON || Math.abs(net.y[i]! - here[1]) > 1.6 || metres === Infinity || (best && metres >= best.metres)) continue
       if (off < 0.5 || rolls(w, here, [net.x[i]!, net.y[i]!, net.z[i]!])) best = { c, node: i, metres }
     }
     SIDES.forEach(([di, dk], side) => {

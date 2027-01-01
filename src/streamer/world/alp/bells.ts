@@ -127,7 +127,7 @@ export function littleBell(dull: boolean): Sink {
   let s = small.get(dull)
   if (s) return s
   small.set(dull, (s = new Sink()))
-  const [c, stuff] = dull ? [[0.17, 0.15, 0.13] as RGB, ALP.iron] : [BRASS, ALP.brass], tint = (k?: RGB): RGB | undefined => (dull ? k && [k[0] * 0.24, k[1] * 0.28, k[2] * 0.42] : k)
+  const [c, stuff] = dull ? [[0.36, 0.33, 0.3] as RGB, ALP.iron] : [BRASS, ALP.brass], tint = (k?: RGB): RGB | undefined => (dull ? k && [k[0] * 0.5, k[1] * 0.56, k[2] * 0.8] : k)
   tube(s, OUTSIDE.filter((_, i) => [1, 3, 5, 9, 15, 17, 20, 23, 25, 27, 28].includes(i)).map(([y, r, k]) => level(y, r, tint(k))), { c, stuff, segs: 20, caps: false })
   tube(s, INSIDE.filter((_, i) => i % 2 === 0).map(([y, r]) => level(y, r)), { c: dull ? [0.06, 0.05, 0.05] : DARK, stuff, segs: 20, caps: false })
   const loop = Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * Math.PI; return [Math.cos(a) * 0.1, -0.02 + Math.sin(a) * 0.16, 0] as V3 })

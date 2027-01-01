@@ -16,6 +16,8 @@ const WAITS = 60 * 30, AGAIN = 40
 const AHEAD = 64, EVERY = 2
 /** One of the others has to be so much nearer before she thinks better of it: he has gone elsewhere. */
 const NEARER = 0.55, STILL = 45
+/** So near to the way up, in metres, he is on it while that is still on the ground. */
+const LOW = 5
 /** A metre of a climb counts like so many on the way to it, as for the autopilot (hands.ts). */
 const CLIMBS = 2
 
@@ -33,6 +35,12 @@ function stretch(w: World, s: State, b: Bell): { way: V3[]; left: number } | nul
   const climbs = (from: number): void => { for (let i = from, l = 0; up && i < up.points.length && l < AHEAD; i++) { l += flat(up.points[i]!, way.at(-1)!); if (flat(up.points[i]!, way.at(-1)!) > EVERY * 0.8 || i === up.points.length - 1) way.push(up.points[i]!) } }
   // Up there already: on from where he is.
   if (up && k >= 0 && (up.high[k] || flat(up.points[k]!, at) < 3)) { climbs(k); return { way, left: long(up.points, k) } }
+  // Or on the part of it that still goes along the ground: on from there, and not back to where it begins.
+  if (up) {
+    let on = -1, near: number = LOW
+    for (let i = 0; i < up.points.length && !up.high[i]; i++) { const p = up.points[i]!, d = Math.hypot(p[0] - at[0], (p[1] - at[1]) * 2, p[2] - at[2]); if (d < near) [on, near] = [i, d] }
+    if (on > 0) { climbs(on + 1); return { way, left: long(up.points, on) } }
+  }
   const goal = up ? up.points[0]! : stand(w, s, b), net = netOf(w), left = metresFrom(w, goal), to = reach(w, at, goal, (i) => left[i]!)
   // He does not get away from here, as far as she can see: she only sits on it.
   if (!to) return null
@@ -47,7 +55,10 @@ function stretch(w: World, s: State, b: Bell): { way: V3[]; left: number } | nul
     for (let q = net.from[i]!; q < net.from[i + 1]!; q++) { const j = net.to[q]!; if (left[j]! < left[i]! - 0.01 && (best < 0 || left[j]! < left[best]!)) best = j }
     i = best
   }
-  if (flat(way.at(-1)!, goal) < 24) { on(goal); climbs(0) }
+  // The road ends before he has to go up: over the open land to there.
+  const end = way.at(-1)!
+  if (l < AHEAD && flat(end, goal) > EVERY) { const rest = reach(w, end, goal, () => Infinity); if (rest?.node === -1) rest.path.slice(1).forEach(on) }
+  if (flat(way.at(-1)!, goal) < 9) { on(goal); climbs(0) }
   return { way, left: to.metres + climb }
 }
 
@@ -73,7 +84,7 @@ export function step(r: Rules, s: State, w: World): void {
   const it = was && all[near.id]! > all[was.id]! * NEARER ? was : near
   const g = r.guide?.id === it.id ? r.guide : null
   if (g && s.tick - g.seen < AGAIN) return
-  if (g && (s.rail || s.ride.air)) return
+  if (g && s.ride.air && !s.rail) return
   const way = stretch(w, s, it) ?? { way: g?.way ?? [s.ride.at], left: g?.left ?? all[it.id]! }, size = it.size ?? 2.2, top = crownOf(s, it)
   ;(r.found ??= {})[it.id] = { at: s.ride.at, metres: way.left }
   r.guide = { id: it.id, since: g?.since ?? s.tick, sits: it.on ? middleOf(s, it) : [top[0], top[1] + size * 0.36, top[2]], ...way, seen: s.tick } satisfies Guide

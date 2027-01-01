@@ -91,6 +91,11 @@ const BLOSSOM: Prop = { id: 'honeysuckle', draw: flower, seen: 90 }
 export const tree: Place = {
   id: 'tree', file: 'tree', ...TREE, crown, flora,
   land: (x, z, y) => y + bank(x, z),
+  // Whoever fetches the apples and the honey has trodden them: from the round to where one goes up at the trunk, and to the hives. Nobody had seen that one gets up there (a stranger, 2027-01-01).
+  roads: [
+    { id: 'tree.to-trunk', wide: 4, steep: 16, paint: { floor: 'dirt', tint: [0.58, 0.47, 0.35] }, points: [[-239, -37], [-227, -34.6], [-216, -36.2], [-206.5, -35.6]] },
+    { id: 'tree.to-hives', wide: 3.6, steep: 16, paint: { floor: 'dirt', tint: [0.6, 0.49, 0.36] }, points: [[-247.5, 7], [-234, 13.5], [-217, 20], [-201, 23], [-189, 24]] },
+  ],
   *build(site) {
     const { net, stiff } = yield* allWood(land)
     site.draw((s) => shell(s, net, stiff), { solid: 'only', floor: 'wood' })
