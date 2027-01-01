@@ -138,6 +138,8 @@ void kith(vec3 by_){
     lit+=(c*.7+.05)*edge*how.z*(shade*1.5*r.a+glow*back*back*1.1*(.25+.75*sun));
     // What of the sky lies in it.
     vec3 up_=reflect(way,n), sky_=airAt(vec3(up_.x,max(up_.y,0.),up_.z));
+    // In the cellar the morning stands in it, as narrow as the gap of the door: that is what makes it metal.
+    if(metal){ float gap_=out_(P,up_); r=mix(r,vec4(glow*.3+shade*.3,1.),gap_); }
     if(how.x>0.){
       float shine=pow(max(dot(n,halfway(way)),0.),how.y)*(how.y*.045+.25), fresnel=.04+.96*pow(1.-e,5.);
       // The colour of the resin shows straight through. Only a grazing view picks up the sky.
