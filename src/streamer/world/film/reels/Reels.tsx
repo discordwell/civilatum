@@ -102,7 +102,7 @@ export default function Reels() {
         const f = await film(name), r = reel(f), a = from * FPS, b = to === undefined ? f.length : to * FPS
         sheetOf(many, upright, cols, (i, w, h) => {
           const n = Math.min(f.length - 1, Math.round(a + ((i + (to === undefined ? 0 : 0.5)) / many) * (b - a)))
-          r.draw(sure.painter, n, w, h, { look: { fine: !fast } })
+          r.draw(sure.painter, n, w, h, { look: { fine: !fast, waits: true } })
           return `${(n / FPS).toFixed(2)}${f.cuts.includes(n) ? ' cut' : ''}`
         })
         await sure.stands()
@@ -131,7 +131,7 @@ export default function Reels() {
         f.eye(0, 1)
         sheetOf(eyes.length, upright, Math.min(eyes.length, upright ? 4 : 3), (i, w, h) => {
           // Twice: whoever was out of the picture before is in it now.
-          for (let n = 0; n < 2; n++) line.draw(sure.painter, at, w, h, { eye: eyeOf(eyes[i]!, k!), look: { fine: !fast } })
+          for (let n = 0; n < 2; n++) line.draw(sure.painter, at, w, h, { eye: eyeOf(eyes[i]!, k!), look: { fine: !fast, waits: true } })
           return String(i)
         })
         await sure.stands()
