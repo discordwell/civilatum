@@ -1,7 +1,7 @@
-import { atIn, hex, Sink, stamp, turned, WORLD, type Frame } from '../../../../deadwatch/ending/mesh'
+import { atIn, hex, turned, WORLD, type Frame, type Sink } from '../../../../deadwatch/ending/mesh'
 import { hash, hills, mix, rise } from '../../../land/noise'
 import { say } from '../../../ride'
-import type { Actor, RGB, Site } from '../../../types'
+import type { Actor, Prop, RGB, Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { lathe, skin } from '../yard/form'
 import { beside, clamp, HOLE, HOLLOW, sub, type V3 } from './plan'
@@ -28,18 +28,18 @@ const owl: Actor<OwlMe> = {
     me.one += ((t > 12 && t < 150 ? 1 : awake) - me.one) * 0.12
     me.two += (awake - me.two) * 0.05
   },
-  draw(me, sink) {
-    // She is made once, in pieces, and only set down here.
-    const k = 1 + 0.018 * Math.sin(me.tick * 0.035), f = turned(HOME, LOOKS), head = turned(add3(HOME, [0, 2.32 * k, 0]), LOOKS + me.turn, 0, 0), all = (made ??= { body: part((s) => body(s, WORLD, 1)), head: part((s) => face(s, WORLD)), eyes: [-1, 1].map((q) => LIDS.map((open) => part((s) => eye(s, WORLD, q, open)))) })
-    stamp(sink, all.body, { o: f.o, x: mul3(f.x, k), y: mul3(f.y, k), z: mul3(f.z, k) })
-    stamp(sink, all.head, head)
-    for (const [i, open] of [me.one, me.two].entries()) stamp(sink, all.eyes[i]![Math.round(clamp(open) * (LIDS.length - 1))]!, head)
+  // She lies on the card, in pieces, and is only set down here: her body, her head, and for each eye the one that is as far open as it is now.
+  copies(me) {
+    const k = 1 + 0.018 * Math.sin(me.tick * 0.035), f = turned(HOME, LOOKS), head = put(turned(add3(HOME, [0, 2.32 * k, 0]), LOOKS + me.turn, 0, 0)), open = [me.one, me.two].map((v) => Math.round(clamp(v) * (LIDS.length - 1)))
+    return [{ prop: BODY, at: put({ o: f.o, x: mul3(f.x, k), y: mul3(f.y, k), z: mul3(f.z, k) }), n: 1 }, { prop: HEAD, at: head, n: 1 }, ...EYES.flatMap((lids, i) => lids.map((prop, n) => ({ prop, at: head, n: +(n === open[i]) })))]
   },
+  draw() {},
 }
+const put = (f: Frame): Float32Array => Float32Array.of(...f.o, ...f.x, ...f.y, ...f.z)
 /** How far a lid can be open. */
 const LIDS = [0, 0.25, 0.5, 0.75, 1] as const
-let made: { body: Sink; head: Sink; eyes: Sink[][] } | null = null
-const part = (f: (s: Sink) => void): Sink => { const s = new Sink(); f(s); return s }
+const piece = (id: string, draw: (s: Sink) => void): Prop => ({ id: `owl ${id}`, seen: 120, draw })
+const BODY = piece('body', (s) => body(s, WORLD, 1)), HEAD = piece('head', (s) => face(s, WORLD)), EYES = [-1, 1].map((k) => LIDS.map((open) => piece(`eye ${k} ${open}`, (s) => eye(s, WORLD, k, open))))
 const add3 = (p: V3, q: V3): V3 => [p[0] + q[0], p[1] + q[1], p[2] + q[2]]
 const mixed = (p: RGB, q: RGB, u: number): RGB => [mix(p[0], q[0], u), mix(p[1], q[1], u), mix(p[2], q[2], u)]
 /** Rows of feathers, each over the one below it, brown with pale drops; the breast pale with brown strokes. */

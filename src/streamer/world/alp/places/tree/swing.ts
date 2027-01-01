@@ -1,4 +1,4 @@
-import { cross, hex, mix3, Sink, stamp, tube, type Frame } from '../../../../deadwatch/ending/mesh'
+import { atIn, cross, hex, mix3, Sink, stamp, tube, type Frame } from '../../../../deadwatch/ending/mesh'
 import { mouths } from '../../../isle/mouth'
 import { say } from '../../../ride'
 import { delight, poise } from '../../../ride/body'
@@ -122,7 +122,7 @@ const swing: Actor<SwingMe> = {
     me.tilt += me.tiltV * DT
   },
   // The board lies there as the other wood does, with its grain; the ropes throw the long shadow that one sees from the path.
-  copies(me) { const f = boardAt(me.a, me.tilt); return [{ prop: plank, at: Float32Array.of(...f.o, ...f.x, ...f.y, ...f.z), n: 1 }] },
+  copies(me) { const f = boardAt(me.a, me.tilt); return [{ prop: plank, at: Float32Array.of(...f.o, ...f.x, ...f.y, ...f.z), n: 1 }, { prop: strands, at: ropesOf(f), n: PIECES * 2 }] },
   draw(me, sink) { stamp(sink, cordsOf(), boardAt(me.a, me.tilt)) },
 }
 
@@ -168,17 +168,34 @@ const plank: Prop = { id: 'swing board', solid: true, seen: 420, draw(s) {
 } }
 /** So far from the middle of the board its ropes go through it. */
 const HOLE_ = BOARD[2] - 0.75
-/** Both ropes, as they hang from the limb to the knots under the board, in the frame of the board: made once. */
+/** One turn of a rope, of three strands with dark between them: thirty of them one behind the other are as long as it is. */
+const TURN_ = 1.3, PIECES = 30
+const strands: Prop = { id: 'swing rope', seen: 150, plain: 17, far: (s) => tube(s, rings([[0, 0, 0], [0, TURN_, 0]], [0.2, 0.2]), { c: HEMP, stuff: ALP.rope, segs: 6, caps: false }), draw: (s) => skin(s, 15, 30, (u, v) => {
+  const a = u * 2 * Math.PI, r = 0.19 + 0.045 * Math.abs(Math.cos(a * 1.5 + v * 3 * Math.PI)) ** 0.7
+  return [Math.cos(a) * r, v * TURN_, Math.sin(a) * r]
+}, { c: (u, v) => { const k = 0.42 + 0.66 * Math.abs(Math.cos(u * 3 * Math.PI + v * 3 * Math.PI)) ** 0.6; return [HEMP[0] * k, HEMP[1] * k, HEMP[2] * k] }, stuff: ALP.rope, flip: false }) }
+/** From the board up, in its frame: where a rope is, `u` of its length from the knot; it hangs through a little. */
+const ropeAt = (k: number, u: number): V3 => [-0.14 * 4 * u * (1 - u), ROPE * u, k * (HOLE_ - 0.35 * u)]
+/** What of them throws the shadow one sees from afar, a core inside of those strands; and the knots under the board. In the frame of the board, made once. */
 let cords: Sink | null = null
 const cordsOf = (): Sink => {
   if (cords) return cords
   const s = new Sink()
   for (const k of [-1, 1]) {
-    const foot: V3 = [0, 0, k * HOLE_], top: V3 = [0, ROPE, k * (BOARD[2] - 1.1)]
-    rope(s, Array.from({ length: 150 }, (_, i): V3 => { const u = i / 149; return add(add(foot, sub(top, foot), u), [-0.14 * 4 * u * (1 - u), 0, 0.03 * Math.sin(u * 21 + k)]) }), 0.21)
-    tube(s, rings([[0, -1.6, foot[2]], [0, -1.15, foot[2]], [0, -0.75, foot[2]], [0, -0.45, foot[2]]], [0.16, 0.44, 0.46, 0.24]), { c: HEMP, stuff: ALP.rope, segs: 9, wave: (a, i) => 0.14 * Math.sin(a * 3 + i * 1.7) })
+    tube(s, rings([0, 0.25, 0.5, 0.75, 1].map((u) => ropeAt(k, u)), [0.17, 0.17, 0.17, 0.17, 0.17]), { c: HEMP, stuff: ALP.rope, segs: 5, caps: false })
+    tube(s, rings([[0, -1.5, k * HOLE_], [0, -1.3, k * HOLE_], [0, -1.05, k * HOLE_], [0, -0.75, k * HOLE_], [0, -0.45, k * HOLE_]], [0.26, 0.2, 0.44, 0.46, 0.24]), { c: HEMP, stuff: ALP.rope, segs: 9, wave: (a, i) => 0.14 * Math.sin(a * 3 + i * 1.7) })
   }
   return (cords = s)
+}
+const pieces = new Float32Array(PIECES * 2 * 12)
+/** All their turns, where they are now. */
+function ropesOf(f: Frame): Float32Array {
+  let i = 0
+  for (const k of [-1, 1]) for (let n = 0; n < PIECES; n++) {
+    const o = atIn(f, ropeAt(k, n / PIECES)), y = sub(atIn(f, ropeAt(k, (n + 1) / PIECES)), o), l = Math.hypot(...y), up = mul(y, 1 / l), x = unit(cross(up, f.z)), z = cross(x, up)
+    pieces.set([...o, ...x, ...mul(up, l / TURN_), ...z], i++ * 12)
+  }
+  return pieces
 }
 /** A rope of three strands that go round one another: in the light one sees them, and dark between. */
 const STRANDS: readonly RGB[] = [hex(0xbda273), hex(0x94794f), hex(0xa88c5e)]

@@ -107,9 +107,6 @@ void main(){
   vec3 P=o+D*(v+.34)*len-vec3(0.,1.,0.)*hang*b*b*len*.8+F*(abs(e)*fold+wave)+X*e;
 #ifdef DARK
   gl_Position=vp*vec4(P,1.);
-#ifdef HIGH
-  high_=P.y;
-#endif
 #else
   vec3 T=normalize(D-vec3(0.,1.,0.)*hang*b*1.6+1e-4), N=F-X*u*fold*1.1;
   N-=T*dot(N,T);
@@ -245,9 +242,9 @@ void main(){
     vec2 seen_=vec2((Q_v.x+Q_v.z)*.05,Q_v.y*.5)+n.xy*thick*.3;
     vec3 grain=blots(seen_), fine_=blots(seen_*vec2(1.3,2.3));
     vec3 wood=lin(mix(vec3(.52,.42,.28),vec3(.72,.6,.42),clamp(grain.r*.6+fine_.g*.5,0.,1.)))*(glow*sun*max(l*.8+.2,0.)+(dome(n)*r.a+r.rgb)*1.3);
-    vec3 lit=wood*1.25*exp(-vec3(.06,.72,4.2)*(thick*1.35+.1)/mix(face_,1.,.55));
+    vec3 lit=wood*1.2*exp(-vec3(.08,.85,4.6)*(thick*1.35+.1)/mix(face_,1.,.55));
     float body=1.-exp(-thick*1.7);
-    lit+=vec3(1.,.5,.06)*body*(glow*(.16*sun*max(l,0.)+.75*into*into*into+.5*sun*smoothstep(-.1,.7,-l)+.1)+shade*.27*(.4+.6*r.a));
+    lit+=vec3(1.,.5,.06)*body*(glow*(.16*sun*max(l,0.)+.75*into*into*into+.5*sun*smoothstep(-.1,.7,-l)+.06)+shade*.16*(.3+.7*r.a));
     lit+=mirrored(reflect(way,n),r,.03)*(.04+.9*e*e*e*e)+glow*sun*(pow(max(dot(n,halfway(way)),0.),420.)*9.+pow(max(dot(n,halfway(way)),0.),40.)*.14);
     color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
     return;
@@ -284,7 +281,7 @@ void main(){
   sun*=mix(.4,1.,shut);
   vec3 lit=painted(c,n,sun*mix(dark,1.,.35),r,fur*.5);
   // What the leaves over it have let through, and what the grass throws up.
-  lit+=c*dark*(shade*vec3(.42,.42,.36)*(.75+.25*n.y)+glow*(vec3(.3,.36,.1)*.2*(.6+.4*n.y)+vec3(.34,.33,.15)*.22*(.55-.45*n.y)));
+  lit+=c*dark*(shade*vec3(.16,.16,.14)*(.75+.25*n.y)+glow*(vec3(.3,.36,.1)*.2*(.6+.4*n.y)+vec3(.34,.33,.15)*.22*(.55-.45*n.y)));
   // At its edge against the light, where it is rough, and in the moss.
   float e=1.-max(dot(-way,n),0.), into=max(dot(way,key),0.);
   lit+=(c*1.4+.012)*glow*sun*e*e*e*into*(.7+2.2*fur);
@@ -305,28 +302,21 @@ void main(){
   if(P_.y<y+.03||P_.y>y+${(COVER_DEEP / 8).toFixed(1)}) discard;
 }`
 const DARK = 'void main(){}'
-/** From straight above: what light comes from it, and how high it is (above.ts). */
-const HIGH = `
-${AIR}
-in float high_;
-out vec4 color;
-void main(){ color=vec4(vec3(.05,.06,.027)*(glow*key.y+shade*.8),high_); }`
-
 interface Net { first: number; n: number }
 interface Cell { from: number; n: number; mid: V3; r: number; /** Of the half that a weak machine leaves out. */ more: boolean }
 /** `low`: for the grass, which must not come up through a root. */
-type For = 'look' | 'dark' | 'above' | 'low'
+type For = 'look' | 'dark' | 'low'
 
 /** The leaves of a map: nothing at all where no place has any. */
 export function crowns(gl: GL, w: World) {
   const grows = w.map.places.flatMap((p) => p.crown ?? [])
   let crown: Crown | null = null, now: Now | null = null
   const scales = bark(gl)
-  let made: { fine: Pass; plain: Pass; dark: Pass; wood: Pass; darkWood: Pass; high: Pass; low: Pass } | null = null
+  let made: { fine: Pass; plain: Pass; dark: Pass; wood: Pass; darkWood: Pass; low: Pass } | null = null
   const programs = () => {
     if (made) return made
-    const s = styled('alp'), d = [...s, 'DARK'], over = (v: string): string => v.replace('#ifndef DARK', 'out float high_;\n#ifndef DARK')
-    return (made = { fine: pass(gl, LEAF_VERTEX, LEAF_FRAGMENT, [...s, 'NEAR_']), plain: pass(gl, LEAF_VERTEX, LEAF_FRAGMENT, s), dark: pass(gl, LEAF_VERTEX, DARK, d), wood: pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, s), darkWood: pass(gl, WOOD_VERTEX, DARK, d), low: pass(gl, WOOD_VERTEX, LOWEST, [...d, 'LOW']), high: pass(gl, over(LEAF_VERTEX), HIGH, [...d, 'HIGH']) })
+    const s = styled('alp'), d = [...s, 'DARK']
+    return (made = { fine: pass(gl, LEAF_VERTEX, LEAF_FRAGMENT, [...s, 'NEAR_']), plain: pass(gl, LEAF_VERTEX, LEAF_FRAGMENT, s), dark: pass(gl, LEAF_VERTEX, DARK, d), wood: pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, s), darkWood: pass(gl, WOOD_VERTEX, DARK, d), low: pass(gl, WOOD_VERTEX, LOWEST, [...d, 'LOW']) })
   }
   const nets: Net[] = [], cells: Cell[] = []
   let leaves: WebGLVertexArrayObject | null = null, wood: WebGLVertexArrayObject | null = null, list: WebGLBuffer | null = null
@@ -458,7 +448,7 @@ export function crowns(gl: GL, w: World) {
         gl.bindVertexArray(leaves)
         for (let step = 0; step < UPTO.length; step++) {
           if (!which.includes(step)) continue
-          told(what === 'dark' ? p.dark : what === 'above' ? p.high : step ? p.plain : p.fine)
+          told(what === 'dark' ? p.dark : step ? p.plain : p.fine)
           for (let i = 0; i < cells.length; i++) if (which[i] === step) {
             const { from } = cells[i]!
             let n = cells[i]!.n
@@ -466,7 +456,6 @@ export function crowns(gl: GL, w: World) {
             run(nets[step]!, from, n, cost)
           }
         }
-        if (what === 'above') return
       }
       const q = what === 'dark' ? p.darkWood : what === 'low' ? p.low : p.wood, n = what === 'look' ? crown.wood.order.length : crown.wood.stiff
       const { mid, r } = round[what === 'look' ? 0 : 1]!
