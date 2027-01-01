@@ -1,3 +1,4 @@
+import type { Dome } from '../hero/dome'
 import type { V3 } from '../types'
 
 /** What a passenger is at. */
@@ -43,6 +44,8 @@ export interface LiftPose {
   him?: V3 | null
   /** And where the lens is, as a point in his own frame: up there somebody may turn his face to it. By alp/folk/settle.ts. */
   eye?: V3
+  /** Up there, if nothing is between: the helmet he sits on, in his own frame. Whoever is soft lies round it (hero/dome.ts). */
+  dome?: Dome
   /** Up there: which way the mouse's face looks in the picture, in radians to his left of the way he looks himself, for he leans past an ear and never before an eye; and metres to where he wants to be. */
   face?: number
   left?: number
