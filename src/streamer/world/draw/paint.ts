@@ -469,7 +469,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** The world as the puddles see it (pools.ts): from under the water, plainer and smaller than it is, and with what is only down there. */
-  function mirrored(k: Kit, set: Programs, w: World, s: State, view: View, shot: Shot, width: number, height: number, fine: number) {
+  function mirrored(k: Kit, set: Programs, w: World, s: State, view: View, shot: Shot, width: number, height: number, fine: number, samples: number) {
     // Only so much of the picture is wanted as there is water in it.
     const [x0, y0, x1, y1] = k.pools.part, dress = dressed(k)
     // And only so far: what is farther off is a hand's breadth high in there.
@@ -480,7 +480,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.uniformMatrix4fv(p.at('vp'), false, view.vp)
       dress(p)
     }
-    k.pools.picture.begin(width, height, fine > 1 ? 4 : 0)
+    k.pools.picture.begin(width, height, samples)
     gl.enable(gl.SCISSOR_TEST)
     gl.scissor(Math.floor((x0 * 0.5 + 0.5) * width), Math.floor((y0 * 0.5 + 0.5) * height), Math.ceil(((x1 - x0) / 2) * width) + 1, Math.ceil(((y1 - y0) / 2) * height) + 1)
     gl.enable(gl.DEPTH_TEST)
@@ -655,7 +655,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       const [pw, ph] = [Math.ceil(width * part), Math.ceil(height * part)]
       const from: Eye = { ...eye, at: down.at, on: undefined }
       k.air.set(w, s, look, sky, from, dark.sharp, dark.wide, { ...seen, pixel: (2 * view.high) / ph, fine: Math.min(fine, 1) })
-      mirrored(k, set, w, s, down, shotOf(eye, view, width, height), pw, ph, fine)
+      // In as many samples as the picture itself: for another number a card makes every program ready once more, and whoever came to the first puddle stood still for that.
+      mirrored(k, set, w, s, down, shotOf(eye, view, width, height), pw, ph, fine, steadies ? 0 : fine > 1 ? 4 : 0)
       k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     } else k.pools.on = null
     if (style === 'alp' && !look.wires) {
@@ -766,7 +767,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     view.right = mul(view.right, -1)
     k.air.turns(null)
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, { texels: TEXELS, pixel: (2 * view.high) / height, fine: 1, over: k.above.over })
-    scene(k, look.style ?? 'trash', set, s, view, k.small, width, height, 4, 1, FAR, false, look.style === '1985')
+    scene(k, look.style ?? 'trash', set, s, view, k.small, width, height, look.style === 'alp' ? 0 : 4, 1, FAR, false, look.style === '1985')
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     finish(k, set, view, k.small, { at: [9, 0, 0, 0], has: [0, 0, 0] }, [0, 0, 0], [0, 0, 0], width, height, Math.round(at.x * dots), canvas.height - Math.round(at.y * dots) - height)
   }

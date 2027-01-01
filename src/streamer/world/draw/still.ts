@@ -118,14 +118,18 @@ function put(gl: GL, on: { vbo: WebGLBuffer; used: number; named: number }, data
   on.named += ix.length
 }
 
-/** Says whose ground it is on, what stands there once and is drawn next. */
-function stands(gl: GL, p: Pass, place: number): void {
-  const at = p.at('place')
-  if (at) gl.uniform1f(at, place)
-  else gl.vertexAttribI4ui(4, NO_COPY + place + 1, 0, 0, 0)
+/** Whose ground it is on, what stands there once, as the list of a family's copies says it: one number, read where theirs are read (surface.ts, BOTH), or a card would make that program ready a second time for the other kind. */
+const grounds = (gl: GL): WebGLBuffer => {
+  const b = gl.createBuffer()!
+  gl.bindBuffer(gl.ARRAY_BUFFER, b)
+  gl.bufferData(gl.ARRAY_BUFFER, Uint32Array.from({ length: MOST_PLACES + 1 }, (_, i) => NO_COPY + i), gl.STATIC_DRAW)
+  return b
 }
-/** And afterwards: whoever else has a number 4 that lies in no list wants a broken one there, and is not drawn at all with a whole one (he himself was gone). */
-const stood = (gl: GL): void => gl.vertexAttrib4f(4, 0, 0, 0, 1)
+/** That one of them, for the net that is bound. */
+function onGround(gl: GL, list: WebGLBuffer, place: number): void {
+  gl.bindBuffer(gl.ARRAY_BUFFER, list)
+  gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, (place + 1) * 4)
+}
 
 /** All the triangles of the map that are there once. `apart`: each block family by family, to be drawn so. */
 export function blocks(gl: GL, list: readonly Block[], apart = false) {
@@ -135,7 +139,7 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
   interface Shelf { vao: WebGLVertexArrayObject; vbo: WebGLBuffer; ibo: WebGLBuffer; used: number; room: number; named: number; names: number; first: Int32Array; count: Int32Array; runs: number }
   /** `n` corners of a shelf, from corner `first` on, and where among them each family begins. */
   interface Made { on: Shelf; first: number; n: number; from: Uint32Array | null }
-  const shelves: Shelf[] = [], many = gl.getExtension('WEBGL_multi_draw')
+  const shelves: Shelf[] = [], many = gl.getExtension('WEBGL_multi_draw'), whose_ = apart ? grounds(gl) : null
   /** Corners that are still to come for the first time. */
   let due = list.reduce((sum, { n }) => sum + n, 0)
   /** Whole, and in each of the grains. */
@@ -152,6 +156,11 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
       corners(gl)
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, on.ibo)
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, on.names * 4, gl.STATIC_DRAW)
+      if (whose_) {
+        gl.enableVertexAttribArray(4)
+        gl.vertexAttribDivisor(4, 1)
+        onGround(gl, whose_, -1)
+      }
     } else gl.bindVertexArray(on.vao)
     put(gl, on, data, ix)
     gl.bindVertexArray(null)
@@ -174,9 +183,10 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
   /** What is in this picture, and whose ground it is on. */
   const seen_: Made[] = [], on_: number[] = []
   /** Draws all that has been noted. */
-  const flush = (cost: Counted): void => {
+  const flush = (cost: Counted, place = -1): void => {
     for (const s of shelves) if (s.runs) {
       gl.bindVertexArray(s.vao)
+      if (whose_) onGround(gl, whose_, place)
       if (many) many.multiDrawElementsWEBGL(gl.TRIANGLES, s.count, 0, gl.UNSIGNED_INT, s.first, 0, s.runs)
       else for (let r = 0; r < s.runs; r++) gl.drawElements(gl.TRIANGLES, s.count[r]!, gl.UNSIGNED_INT, s.first[r]!)
       cost.calls += many ? 1 : s.runs
@@ -238,14 +248,14 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
           if (!many) continue
           q ??= of ? of(f) : p
           if (on_[i] !== place) {
-            flush(cost)
-            stands(gl, q, whose((place = on_[i]!)))
+            flush(cost, whose(place))
+            place = on_[i]!
+            if (q.at('place')) gl.uniform1f(q.at('place'), whose(place))
           }
           note(on, first + at, many)
         }
-        flush(cost)
+        flush(cost, whose(place))
       }
-      if (of) stood(gl)
       if (wanted.size) leaner ? more.now(AT_ONCE) : more.later()
     },
     dispose() {
@@ -477,6 +487,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
   function* saysNow(n: number): Generator<Writing> {
     if (!loading) for (const k of kinds) for (const o of k.says) for (let i = 0; i < Math.min(n, k.n); i++) yield placed(o, frames, (k.from + i) * 16)
   }
+  let whose_: WebGLBuffer | null = null
   /** Those that are drawn where they were laid down. */
   const flat: (Leaner & { place: number })[] = [], many = gl.getExtension('WEBGL_multi_draw')
   /** Of one family, or all there is of each. */
@@ -494,13 +505,10 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       if (!first.length) continue
       p ??= ready()
       gl.bindVertexArray(vao)
-      // None of them is a copy now.
-      gl.disableVertexAttribArray(4)
-      stands(gl, p, place)
+      if (p.at('place')) gl.uniform1f(p.at('place'), place)
+      else onGround(gl, (whose_ ??= grounds(gl)), place)
       if (many) many.multiDrawElementsWEBGL(gl.TRIANGLES, Int32Array.from(count), 0, gl.UNSIGNED_INT, Int32Array.from(first), 0, first.length)
       else for (const [i, at] of first.entries()) gl.drawElements(gl.TRIANGLES, count[i]!, gl.UNSIGNED_INT, at)
-      stood(gl)
-      gl.enableVertexAttribArray(4)
       cost.calls += many ? 1 : first.length
       cost.triangles += count.reduce((n, c) => n + c, 0) / 3
     }
