@@ -55,11 +55,18 @@ export const BELLY: Rail = {
   ups: [[0, 1, 0], [0, 1, 0], [0, 1, 0], ...round.map((p) => p.up), [0, 1, 0], [0, 1, 0], [0, 1, 0]],
 }
 
-export interface CanMe { roll: number; v: number; last: number }
+export interface CanMe { roll: number; v: number; last: number; /** He came backwards, a tick ago. */ back: boolean }
 const drum: Actor<CanMe> = {
   id: 'yard.drum', at: LIES.at, wakes: 90, seen: 260,
-  begin: () => ({ roll: 0, v: 0, last: 0 }),
+  begin: () => ({ roll: 0, v: 0, last: 0, back: false }),
   step(me, s) {
+    // Nobody backs into it: it would turn him round on the spot and throw him in.
+    if (s.rail?.id === BELLY.id && s.tick - s.rail.since < 2 && me.back) {
+      s.rail = null
+      s.ride.v = -1
+      say(s, 'off', 1, s.ride.at, 1, BELLY.id)
+    }
+    me.back = s.ride.v < 0
     const on = s.rail?.id === BELLY.id ? s.rail : null
     if (on) {
       const u = clamp((on.along - 6) / (lineOf(BELLY).long - 14))
