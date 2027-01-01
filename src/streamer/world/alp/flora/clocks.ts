@@ -1,7 +1,7 @@
 import type { Actor, State, World } from '../../types'
 import { say } from '../../ride/moments'
-import { yardAt, PLANT, YARD } from './stands'
-import { FLOWERS } from './sown'
+import { PLANT, yardAt } from './stands'
+import { FLOWERS, YARD } from './sown'
 
 // Dandelion clocks: whoever rolls through one has a hundred parachutes round his ears, and they go up into the light and drift away on the wind. Where the clocks stand is worked out from the land (stands.ts); which of them have burst, and when, is remembered here. The
 // painter does the rest from that alone (draw/alp/fluff.ts), so a film tells it again.

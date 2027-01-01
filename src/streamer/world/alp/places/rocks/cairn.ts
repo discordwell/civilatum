@@ -77,7 +77,7 @@ export function cairn(site: Site): void {
   const last = SLABS[8]!, out: V3 = [Math.cos(last.a), 0, Math.sin(last.a)], along_: V3 = [-out[2], 0, out[0]], size = 2.2, o: V3 = [CAIRN.x - out[0] * 0.35, last.high + 5.1, CAIRN.z - out[2] * 0.35], bark: RGB = [0.42, 0.36, 0.3]
   site.draw((s) => {
     for (const k of [-1, 1]) {
-      const head = add(add(o, along_, k * 0.7 * size), [0, 1, 0], 0.03 * size), foot = add(add([o[0], last.high - 0.7, o[2]], along_, k * 2), out, k * 0.35)
+      const head = add(add(o, along_, k * 0.7 * size), [0, 1, 0], 0.03 * size), foot = footOf(add(o, along_, k * 2), out)
       const line = Array.from({ length: 11 }, (_, i): V3 => { const u = i / 10; return add(add(add(foot, sub(head, foot), u), along_, 0.13 * Math.sin(i * 1.3 + k)), out, 0.12 * Math.cos(i * 1.7 + k * 2) * Math.sin(u * 3.1)) })
       tube(s, along(line, (u) => 0.27 * (1 - 0.35 * u) * (1 + 0.14 * Math.sin(u * 21 + k))), { c: bark, stuff: ALP.bark, segs: 10, wave: (a, i) => 0.1 * Math.sin(a * 2 + i) + 0.06 * Math.sin(a * 5 - i) })
       for (const q of [-1, 1]) tube(s, along([add(head, [0, 1, 0], -0.35), add(add(head, out, q * 0.3), [0, 1, 0], 0.08), add(add(head, out, q * 0.36), [0, 1, 0], 0.65)], (u) => 0.16 - 0.08 * u), { c: bark, stuff: ALP.bark, segs: 7 })
@@ -85,6 +85,17 @@ export function cairn(site: Site): void {
     }
   }, { seen: 500 })
   bell(site, { id: 'cairn', at: o, note: 10, yaw: Math.atan2(-along_[2], along_[0]) })
+}
+/** Where a stick stands that comes down about there: on whatever stone lies under it, or under the next point farther out, and wedged into that. The uppermost ends before the axis of them all: one of the two had stood on air (2027-01-01). */
+function footOf(from: V3, out: V3): V3 {
+  for (let d = 0; d < 3; d += 0.2) {
+    const [x, , z] = add(from, out, d)
+    for (let i = 8; i >= 0; i--) {
+      const { f, half } = SLABS[i]!, top = add(f.o, f.y, half[1]), y = top[1] - ((x - top[0]) * f.y[0] + (z - top[2]) * f.y[2]) / f.y[1], off: V3 = [x - f.o[0], y - f.o[1], z - f.o[2]], along_ = (a: V3): number => Math.abs(off[0] * a[0] + off[1] * a[1] + off[2] * a[2])
+      if (along_(f.x) < half[0] - 0.45 && along_(f.z) < half[2] - 0.45) return [x, y - 0.4, z]
+    }
+  }
+  return [from[0], SLABS[8]!.high - 0.7, from[2]]
 }
 /** Up there everybody goes at a walk, and round: hands off he follows the stones, and whoever steers does it himself. */
 function leads(s: State, on: number): void {

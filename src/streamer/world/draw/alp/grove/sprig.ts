@@ -1,10 +1,11 @@
 // What grows in the wood (alp/places/wood/sprigs.ts), each kind as often as there are any in the picture.
-import { WOODEN_PART } from '../../../alp/places/wood/sprigs'
+import { LONG, WOODEN_PART } from '../../../alp/places/wood/sprigs'
 import { AIR } from '../../light'
 import { COMMON } from '../../shade'
 import { WIND } from '../../wind'
 import { MOVED, SOWN } from '../glsl'
 import { WOODEN } from './stuffs'
+import { METRES, TILE } from './tiles'
 
 export const SPRIG_VERTEX = `
 layout(location=0) in vec4 pos;   // from its foot, and how far it gives
@@ -23,7 +24,7 @@ ${SOWN}
 ${MOVED}
 out vec4 P_m, N_t, C_s, R_o;
 out vec2 lies_;
-flat out float own_;
+flat out float own_, large_;
 /** Nothing hides him: whatever would stand between the lens and him, or has the lens in its leaves, ducks as a whole, and comes up again behind it. */
 float ducks(vec2 p, float r){
   if(heart.w<.5||r<0.) return 0.;
@@ -39,6 +40,8 @@ void main(){
   vec4 st=stirred(o.xz);
   float flex=pos.w, press=clamp(st.z,0.,1.);
   if(how.w>.5) p.y*=1.-.78*press;
+  // The dark middle of a crown is as wide as its upright is long.
+  if(norm.w>${WOODEN_PART.deep - 0.5}) p.xz*=length(way_.xyz);
   vec3 P=o+(x*p.x+up_*p.y+z*p.z)*size;
   // There is hardly any wind in here. Only what is tall bows to him, and to whoever wants to see him.
   vec3 seen=how.w>.5?vec3(0.):sight(o.xz);
@@ -49,15 +52,19 @@ void main(){
   P.xz+=sway*how.x+push;
   P.y-=dot(push,push)*.22+(how.w>.5?0.:seen.z*flex*tall*.45*how.x);
   vec3 N=x*norm.x+up_*norm.y+z*norm.z;
+  bool crown_=norm.w>${WOODEN_PART.spray - 0.5};
+  // A crown from afar is one body, lit as a whole: each of its boughs looks out from the trunk as much as up.
+  if(crown_&&norm.w<${WOODEN_PART.spray + 0.5}) N=normalize(N)*.62+normalize(vec3(x.x,.12,x.z))*.75;
   P_m=vec4(P,norm.w);
   N_t=vec4(N,tint.a);
-  float sun=sunbeam(P,vec3(0.,1.,0.));
-  C_s=vec4(tint.rgb*(1.+(own-.5)*.24)*(1.+(vec3(fract(own*7.),fract(own*13.),fract(own*29.))-.5)*.12),sun);
-  R_o=about(P,vec3(0.,1.,0.));
+  // Nothing throws a shadow on it that one could tell from its own dark side.
+  C_s=vec4(tint.rgb*(1.+(own-.5)*.24)*(1.+(vec3(fract(own*7.),fract(own*13.),fract(own*29.))-.5)*.12),crown_?1.:sunbeam(P,vec3(0.,1.,0.)));
+  R_o=crown_?vec4(0.,0.,0.,1.):about(P,vec3(0.,1.,0.));
   // Down among them it is dark.
   R_o*=how.w>.5?mix(.42,1.,clamp(pos.y*1.7,0.,1.)):mix(.55,1.,smoothstep(0.,2.4,tall));
   lies_=lies;
   own_=own;
+  large_=stand.w;
   gl_Position=size<.01?vec4(2.,2.,2.,1.):vp*vec4(P,1.);
 }`
 const P = WOODEN_PART
@@ -65,7 +72,7 @@ export const SPRIG_FRAGMENT = `
 ${AIR}
 in vec4 P_m, N_t, C_s, R_o;
 in vec2 lies_;
-flat in float own_;
+flat in float own_, large_;
 out vec4 color;
 ${COMMON}
 ${WOODEN}
@@ -75,9 +82,19 @@ void main(){
   way/=max(far,.001);
   float px=sizes.z*far, near_=1.-smoothstep(.004,.03,px);
   n/=max(length(n),1e-3);
-  if(m!=${P.berry}.&&m!=${P.bark}.&&dot(n,way)>0.) n=-n;
+  if(m<${P.spray - 0.5}&&m!=${P.berry}.&&m!=${P.bark}.&&dot(n,way)>0.) n=-n;
   vec4 r=R_o;
   vec3 lit;
+  if(m>${P.spray - 0.5}){
+    float close_=m==${P.spray}.?1.-smoothstep(.06,.17,px):0., needles=close_>0.?(tiled(vec2(v*${LONG}.*large_,u*8.*large_+own_*9.)*1.1,${TILE.needles}.,${METRES.needles.toFixed(1)}).b-.45)*close_:0.;
+    // In so many of the four samples of a pixel it is there (the painter has asked for that), or in so many of the pictures that are mixed into one (steady.ts); and where there is neither it is there or it is not.
+    vec3 tuft=m==${P.deep}.?vec3(1.,layered(u,v,own_),0.):frayed(u,v,v*${LONG}.*large_,px,own_,needles);
+    if(again.z>.5?tuft.x<1.&&tuft.x<=grainy():tuft.x<(film.y<.5?.5:.1)) discard;
+    // Its cones hang at the top, where the boughs are short: a brown in the green, as large as a tuft.
+    c=mix(c,vec3(.28,.2,.125),.55*tuft.z*(1.-smoothstep(.16,.4,large_)));
+    color=vec4(packed(crowned(c,n,P,way,far,px,tuft.y)),tuft.x);
+    return;
+  }
   if(m==${P.bark}.){
     c*=.8+.45*blots(P.xz*.7+P.y*.31).g;
     lit=painted(lin(c),n,sun,r,.05);

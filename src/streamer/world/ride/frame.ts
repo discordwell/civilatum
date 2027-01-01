@@ -51,6 +51,11 @@ function angles(e: Eye, foot: V3, top: V3): { low: number; high: number; looks: 
   const [low, high] = [to(foot, RIM), to(top, 0)]
   return low === low && high === high ? { low, high, looks: Math.atan2(y, flat), flat } : null
 }
+/** So wide a lens has to be there for all of him to be in it while it looks down by just so much, in radians. */
+export function needs(e: Eye, s: State, down: number): number {
+  const a = angles(e, along(s, 0), topOfAll(s))
+  return a ? 2 * Math.atan(Math.max(Math.tan(clamp(-down - a.low, 0, 1.2)) / (1 - 2 * FRAME.foot), Math.tan(clamp(a.high + down, 0, 1.2)) / (1 - 2 * FRAME.ears))) : e.wide
+}
 /** What part of the picture's height he takes. */
 export function shareOf(e: Eye, s: State): number | null {
   const a = angles(e, along(s, 0), topOfAll(s))

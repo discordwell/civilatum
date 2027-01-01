@@ -211,7 +211,8 @@ export function asks(r: Rules, s: State): 'go' | 'lean' | 'jump' | null {
   if (!f || s.held || s.fall || r.struck?.held) return null
   if (f.is === 'stands') return t > 75 ? 'go' : null
   if (f.is !== 'out') return null
-  if (!f.leaned) return t > 150 && t < 150 + 480 ? 'lean' : null
+  // And whoever has been stopped before the abyss with the stick still pushed forward: he had taken that for the end of the game (a stranger, 2027-01-01).
+  if (!f.leaned) return f.brink === 'stops' || (t > 150 && t < 150 + 480) ? 'lean' : null
   return !f.jumped && t > 720 && t < 720 + 480 ? 'jump' : null
 }
 
@@ -222,5 +223,7 @@ export function comesOut(r: Rules, s: State, own: Eye): Eye | null {
   const t = s.tick - f.since, u = ease(t, 0, 110) * (1 - ease(t, 250, 380))
   if (u <= 0) return null
   const back = sub(own.at, own.aim), l = Math.hypot(back[0], back[2]) || 1
-  return { ...own, at: [own.at[0] + (back[0] / l) * 3.6 * u, own.at[1] + 1.9 * u, own.at[2] + (back[2] / l) * 3.6 * u], aim: [own.aim[0], own.aim[1] + 1.5 * u, own.aim[2]], wide: own.wide + 0.1 * u }
+  // A little farther off, for the title stands over him; and the horizon stays where it is (ride/level.ts). It looks past him to the left, where the yard is open and the sun comes up: on his right the trough stands, and its planks had been a third of the picture.
+  const at: V3 = [own.at[0] + (back[0] / l) * 1.4 * u, own.at[1] + 0.3 * u, own.at[2] + (back[2] / l) * 1.4 * u], [c, n] = [Math.cos(0.33 * u), Math.sin(0.33 * u)], x = own.aim[0] - at[0], z = own.aim[2] - at[2]
+  return { ...own, at, aim: [at[0] + x * c + z * n, own.aim[1] + 0.3 * u, at[2] - x * n + z * c] }
 }

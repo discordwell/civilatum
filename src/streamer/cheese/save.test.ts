@@ -11,7 +11,7 @@ afterEach(() => vi.unstubAllGlobals())
 /** The page as somebody opens it once more. */
 async function tab() {
   vi.resetModules()
-  const save = await import('./save')
+  const save = (await import('./save')).saves('run')
   return { ...save, run: () => { const k = save.kept(); return k && 's' in k ? k.s : null } }
 }
 const run = (tick: number, more: object = {}) => ({ level: 0, s: { map: 'island', ride: { at: [0, 0, 0] }, found: [], moments: [], tick, ...more } as unknown as State })

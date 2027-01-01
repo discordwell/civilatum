@@ -2,9 +2,9 @@ import { expect, it } from 'vitest'
 import { game } from '../../games/alp'
 import { liftsOf, meOf } from '../../isle/lift'
 import { buildNow } from '../../land/build'
-import { create, step } from '../../ride'
+import { create, eyeOf, step, waterAt } from '../../ride'
 import { heightAt } from '../../solid'
-import type { Input, V3 } from '../../types'
+import type { Eye, Input, V3 } from '../../types'
 
 const w = buildNow(game.map), flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2]), turn = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 
@@ -26,4 +26,21 @@ it.each(['snail', 'frog', 'dormouse', 'hedgehog', 'marmot'])('nothing lies where
   const stood = s.ride.at
   for (let t = 0; t < 900 && flat(s.ride.at, stood) < 6; t++) go({ drive: 1, lean: 0.25 })
   expect(flat(s.ride.at, stood)).toBeGreaterThan(6)
+})
+
+// The eye that shows the two of them looked for a place on whatever is solid, and the bed of the pond is: it stood there under the water, and saw its skin from below, with a second frog in the sky (an art director, picture 24, 2027-01-01).
+it.each([0, 0.8, 1.6, 2.4, 3.2, 4, 4.8, 5.6])('the eye that shows him with the frog he has brought home does not dive, from %s', (side) => {
+  const s = create(w, { ride: 'wheel', seed: 1, at: w.spots['alp.frog']! }), rules = (s.game = game.begin(s, w, 0, undefined)) as never
+  const go = (): Eye => { const k = game.input!(rules, s, w, {}); step(w, s, k); game.step(rules, s, w, k); return eyeOf(w, s, 16 / 9, false, (own) => game.eye!(rules, s, w, own, 16 / 9)) }
+  go()
+  const { lift } = liftsOf(w).find((l) => l.id === 'frog')!, home = w.spots[lift.to as string]!.at, me = meOf(s, 'frog')!, x = home[0] + Math.cos(side) * 5, z = home[2] + Math.sin(side) * 5
+  Object.assign(s.ride, { at: [x, heightAt(w.land, x, z), z], yaw: Math.atan2(z - home[2], home[0] - x), v: 0 })
+  Object.assign(me, { does: 'there', since: s.tick, got: s.tick, at: home })
+  let shown = 0
+  for (let t = 0; t < 200; t++) {
+    const { at, both } = go(), water = waterAt(w, at[0], at[2], at[1])
+    if (both) shown++
+    if (water !== null) expect(at[1], `tick ${t}`).toBeGreaterThan(water + 0.2)
+  }
+  expect(shown).toBeGreaterThan(60)
 })

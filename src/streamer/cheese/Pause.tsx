@@ -9,6 +9,8 @@ import { clip } from './clip'
 import { choose, set } from './save'
 import './pause.css'
 
+/** It lies in the folder island/ of the finished one's page; the dev server has both at one address. */
+const at = (path: string): string => (import.meta.env.DEV ? (path === '../' ? '?game=cheese' : '?game=streamer') : path)
 const PICTURES = { auto: 'automatic', better: 'better', faster: 'faster' } as const
 const NEXT = { auto: 'better', better: 'faster', faster: 'auto' } as const
 
@@ -35,7 +37,8 @@ export const pauseFoot = ({ again, next, film, go, seen }: Asked): Foot => funct
     <button type="button" onClick={() => choose({ picture: NEXT[set.picture] })}>Graphics <em>{PICTURES[set.picture]}</em></button>
     {hands !== 'keys' && <Switch name="Left-handed" on={set.left} set={(left) => choose({ left })} />}
     <button type="button" className="cheese-again" onBlur={() => ask(false)} onClick={() => (sure ? again() : ask(true))}>{sure ? 'Are you sure?' : round === null ? 'Start again' : `Again, ${wordsOf(round)}`}</button>
-    <a href="../">Make this game yourself: <b>Streamer Mode</b></a>
+    <a href={at('../')}>This is an old version. <b>The finished one</b></a>
+    <a href={at('../../')}>Make this game yourself: <b>Streamer Mode</b></a>
   </footer>
 }
 
