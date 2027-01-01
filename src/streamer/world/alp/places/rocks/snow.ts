@@ -154,11 +154,12 @@ export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[
     }
     if (!some) continue
     site.draw((s) => drift(s, points, lies, there, W, ground), { seen: 900 })
-    // What one stands on is as coarse as a wheel is wide, and has no lip: he rolls up to it as over anything that has been trodden.
+    // What one stands on is as coarse as a wheel is wide, and has no lip: it goes down to the ground before that, as a ramp, or he would hang in the air where no snow is drawn.
     const coarse: number[] = []
     for (let j = 1; j <= N + 1; j += 2) for (let i = 1; i <= N + 1; i += 2) coarse.push(j * W + i)
     const C = N / 2 + 1, open = (k: number): boolean => byPath && passes(points[k]![0], points[k]![2])
-    site.draw((s) => skin(s, coarse.map((k) => points[k]!), C, WHITE, ALP.snow, { turn: true, keep: (i, j) => { const q = [j * C + i, j * C + i + 1, (j + 1) * C + i, (j + 1) * C + i + 1].map((k) => coarse[k]!); return q.some((k) => lies[k]! > 0.3) && !q.some(open) } }), { solid: 'only', floor: 'snow' })
+    const floor = coarse.map((k): V3 => { const [x, y, z] = points[k]!; return there[k]! > 0 || (byPath && free(x, z) <= 0) ? [x, y, z] : [x, Math.min(y, y - lies[k]! + 0.02), z] })
+    site.draw((s) => skin(s, floor, C, WHITE, ALP.snow, { turn: true, keep: (i, j) => { const q = [j * C + i, j * C + i + 1, (j + 1) * C + i, (j + 1) * C + i + 1].map((k) => coarse[k]!); return q.some((k) => lies[k]! > 0.3) && !q.some(open) } }), { solid: 'only', floor: 'snow' })
     yield
   }
   // The roof.

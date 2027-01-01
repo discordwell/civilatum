@@ -131,7 +131,7 @@ void firn(vec3 p, vec3 m, vec3 P, vec3 way, float far, float deep, inout vec3 n,
     c*=mix(vec3(1.08,1.045,.995),vec3(.8,.865,.95),low_*(.35+.65*who.y))*(.95+.1*mid.b);
     // And crumbs, as large as a paw; some of them are earth, or a little stone.
     float round_=dot(crumb.xyz,crumb.xyz);
-    n=normalize(n+(-crumb.xyz+n*dot(crumb.xyz,n))*(.12+.52*lump_.x)*near_*near_*(1.-icy_));
+    n=normalize(n+(-crumb.xyz+n*dot(crumb.xyz,n))*(.1+.44*lump_.x)*near_*near_*(1.-icy_));
     c*=1.+near_*(.055-.2*round_+.1*(lump_.y-.5));
     c=mix(c,vec3(.27,.22,.175)*(.6+.8*lump_.y),near_*.85*step(lump_.z,.012+.2*dust*dust)*(1.-smoothstep(.11,.2,sqrt(round_)+.05*(who.x-.5))));
     // Where it has been cut one sees the winter: each fall of snow a layer, and between two of them the dust of a fine week.
@@ -146,7 +146,7 @@ void firn(vec3 p, vec3 m, vec3 P, vec3 way, float far, float deep, inout vec3 n,
       c=mix(c,vec3(.22,.13,.07),close_*(1.-smoothstep(.011,.019,length(x-d*along)))*step(abs(along),.19)*step(who.z,.1+.5*dust));
       // Grain beside grain, round and half clear; here and there one of dust.
       vec3 lean=.7*(turn-.5)-1.1*grain.xyz;
-      n=normalize(n+(lean-n*dot(lean,n))*.45*close_);
+      n=normalize(n+(lean-n*dot(lean,n))*.36*close_);
       c*=1.+close_*(.34*(turn.y-.55)-.3*dot(grain.xyz,grain.xyz)+.07);
       c=mix(c,vec3(.26,.2,.15),close_*.75*step(turn.z,dust*.13)*(1.-smoothstep(.16,.4,length(grain.xyz))));
     }
@@ -183,7 +183,7 @@ vec3 firnLit(vec3 lit, vec3 c, vec3 n, vec3 P, vec3 way, float far, float sun, v
   // Wet: what shines in it is the open side, if that is where it mirrors.
   vec3 up=reflect(way,n);
   float e=clamp(1.+dot(way,n),0.,1.), open_=1.-smoothstep(-1.,3.,textureLod(above,((P.xz+up.xz*7.)-overhead.xy)/overhead.z*.5+.5,3.).a-P.y-up.y*7.);
-  body+=(sky*open_+shade*.08)*(.05+1.05*e*e*e);
+  body+=(sky*open_+shade*.08)*(.05+1.05*e*e*e)*(1.-.65*smoothstep(28.,80.,far));
   return mix(lit,lit*.35+body,icy_);
 }
 #endif
