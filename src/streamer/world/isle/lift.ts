@@ -1,5 +1,6 @@
 import { add, cross, dot, mul, Sink, smooth, stamp, turned, unit } from '../../deadwatch/ending/mesh'
 import { lastSaid, say } from '../ride/moments'
+import { onHead } from '../ride/hats'
 import { clamp } from '../ride/tuning'
 import { spun, toFrame } from '../ride/turns'
 import { waterAt } from '../ride/water'
@@ -236,8 +237,8 @@ export function justThere(w: World, s: State, ticks: number): { id: string; sinc
 export const FEAST = 4
 /** Seconds for which he looks round for whoever is lost (hero/act.ts). */
 const LOOKS = 1.2
-/** And so long he throws up his arms. */
-const CHEERS = 1.4
+/** And so long he throws up his arms; and on the alp, where it is the most human thing in the whole game and no picture of a ride had caught it (an art director, 2027-01-01). */
+const CHEERS = 1.4, LONGER = 2
 /** Seconds since he got off, or null when that is over, or was in an earlier playtest. */
 export function feastOf(me: LiftMe, s: State): number | null {
   const t = (s.tick - me.since) / 60
@@ -470,7 +471,7 @@ export function lift(l: Lift): LiftActor {
       }
       case 'there': {
         // He has cheered.
-        if (s.act?.kind === 'cheer' && s.act.tick === me.since && t > CHEERS) s.act = null
+        if (s.act?.kind === 'cheer' && s.act.tick === me.since && t > (w.map.level ? LONGER : CHEERS)) s.act = null
         // Whom the autopilot has brought wants to go again one day: it rolls for hours.
         if (me.auto && s.auto && t > 200 && flat(me.at, r.at) > 160 && flat(home(w), r.at) > 90) {
           Object.assign(me, { at: home(w), falls: [], auto: false })
@@ -687,7 +688,7 @@ const ON_HATS = 0.4, ROUND = 0.5
 function seatIn(s: State, top: V3, lid: Frame | undefined, l: Lift | undefined): V3 {
   const by = add(top, topOf(s).o, -1)
   if (!lid) return by
-  const ahead = unit([lid.x[0], 0, lid.x[2]]), up = unit(lid.y), hats = s.hats.length > 0, behind = l?.behind ?? 0
+  const ahead = unit([lid.x[0], 0, lid.x[2]]), up = unit(lid.y), hats = onHead(s).length > 0, behind = l?.behind ?? 0
   const back = add(mul(ahead, -behind * (hats ? ON_HATS : 1)), [-up[0], 1 - up[1], -up[2]], behind && !hats ? ROUND : 0)
   const shift = add(by, back)
   faces.set(s, { ahead, shift })

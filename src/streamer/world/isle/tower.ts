@@ -1,7 +1,8 @@
-import { add, dirIn, unit } from '../../deadwatch/ending/mesh'
+import { add, dirIn, mul, unit } from '../../deadwatch/ending/mesh'
 import { toFrame, wheelFrame } from '../ride/turns'
 import type { Frame, State, V3 } from '../types'
-import { hatOf, sinks } from '../hero/hats'
+import { hatOf, rises, sinks } from '../hero/hats'
+import { onHead } from '../ride/hats'
 
 // Where the things on his head are, for the rules: each hat, and the place on top of them all. The picture (hero/) has it
 // from how he holds himself, a hand's breadth away from this.
@@ -26,15 +27,30 @@ export function towerOf(s: State): Frame[] {
   let f = crownOf(s)
   const out = [f]
   if (s.fall) return out
-  for (const [i, id] of s.hats.entries()) {
+  const hats = onHead(s)
+  for (const [i, id] of hats.entries()) {
     const [ahead, right] = s.sway[i] ?? [0, 0]
     // It leans the way it hangs over, a little more with each one.
     const y = unit(dirIn(f, [ahead * 0.5, 1, right * 0.5]))
     const x = unit(add(f.x, y, -(f.x[0] * y[0] + f.x[1] * y[1] + f.x[2] * y[2])))
     const z: V3 = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]
-    f = { o: add(f.o, y, hatOf(id).tall - (i < s.hats.length - 1 ? sinks(hatOf(id), hatOf(s.hats[i + 1])) : 0)), x, y, z }
+    f = { o: add(f.o, y, hatOf(id).tall - (i < hats.length - 1 ? sinks(hatOf(id), hatOf(hats[i + 1]!)) : 0)), x, y, z }
     out.push(f)
   }
   return out
 }
 export const topOf = (s: State): Frame => towerOf(s).at(-1)!
+
+/** His nape from the crown of his helmet, back and down: there they hang by their string. */
+const NAPE = [-0.34, -1.05, 0] as const
+/** One frame for each hat, wherever he has it: on his head, or on his back with its crown away from him. */
+export function hatsAt(s: State): Frame[] {
+  if (!s.slung?.back || s.fall) return towerOf(s)
+  const { o, x, y, z } = crownOf(s)
+  let f: Frame = { o: add(add(o, x, NAPE[0]), y, NAPE[1]), x: y, y: mul(x, -1), z }
+  return s.hats.map((id, i) => {
+    const here = f
+    f = { ...f, o: add(f.o, f.y, rises(hatOf(id), i < s.hats.length - 1 ? hatOf(s.hats[i + 1]!) : undefined)) }
+    return here
+  })
+}

@@ -142,13 +142,16 @@ function outcrop(site: Site): void {
 export function* wall(site: Site, holes: readonly (readonly [along: number, up: number])[]): Generator<void, void, void> {
   const tint = (n: number): RGB => { const k = 0.84 + 0.32 * dice(n), w = dice(n * 1.7); return [k * (0.98 + 0.07 * w), k, k * (1.04 - 0.09 * w)] }
   for (let c = 0; c < MANY; c++) {
-    let d = -1 + 3 * dice(c + 5), n = 0
+    let d = -1 + 3 * dice(c + 5), n = 0, last = -1
     while (d < LONG - 2) {
       const i = Math.min(4, Math.floor(dice(c * 131 + n * 1.37) * 5 * (1.15 - 0.09 * c))), size = COURSES[c]! / COURSE, long = SIZES[i]! * size, mid = d + long / 2
       if (c < courses(mid) && !holes.some(([h, y]) => Math.abs(h - mid) < long / 2 && y > UP[c]! && y < UP[c + 1]!)) {
         const { x, z, yaw } = wallAt(mid), y = foot(site, mid), k = c * 977 + n * 13, thick = lerp(FOOT, HEAD, c / MANY) - 1.7 * size + 0.42 * (dice(k + 8) - 0.6)
         const leans = Math.atan((foot(site, mid + long / 2) - foot(site, mid - long / 2)) / long)
-        for (const side of near(mid) ? [1, -1] : [1]) site.put(BLOCKS[i * 2 + (dice(k + side) > 0.5 ? 1 : 0)]!, x + Math.sin(yaw) * side * thick, z + Math.cos(yaw) * side * thick, { abs: true, y: y + (UP[c]! + UP[c + 1]!) / 2 + 0.3 * (dice(k) - 0.5), size: size * (0.98 + 0.13 * dice(k + 7)), yaw: yaw + (side < 0 ? Math.PI : 0) + 0.13 * (dice(k + 3) - 0.5), tilt: [0.13 * (dice(k + 4) - 0.5) - 0.03, side * leans + 0.07 * (dice(k + 5) - 0.5)], tint: tint(k) })
+        // One of its four faces (two stones, and each of them upside down), and another one than the stone beside it shows.
+        const own = Math.floor(dice(k + 1) * 4), shows = i * 4 + own === last ? (own + 1) % 4 : own
+        last = i * 4 + shows
+        for (const side of near(mid) ? [1, -1] : [1]) site.put(BLOCKS[i * 2 + (shows & 1)]!, x + Math.sin(yaw) * side * thick, z + Math.cos(yaw) * side * thick, { abs: true, y: y + (UP[c]! + UP[c + 1]!) / 2 + 0.3 * (dice(k) - 0.5), size: size * (0.98 + 0.13 * dice(k + 7)), yaw: yaw + (side < 0 ? Math.PI : 0) + 0.13 * (dice(k + 3) - 0.5), tilt: [0.13 * (dice(k + 4) - 0.5) - 0.03, side * leans + 0.07 * (dice(k + 5) - 0.5) + (shows & 2 ? Math.PI : 0)], tint: tint(k) })
       }
       d += long * 0.985
       n++
@@ -164,21 +167,22 @@ export function* wall(site: Site, holes: readonly (readonly [along: number, up: 
     site.draw((s) => box(s, turned([x, y + high / 2 - 1.2, z], yaw), [3.3, high / 2 + 1, HEAD - 1], [0.12, 0.11, 0.095], ALP.rock), { solid: true, floor: 'stone', seen: 420 })
   }
   yield
-  for (let d = 0, n = 0; d < LONG - 1; n++) {
+  for (let d = 0, n = 0, last = 0; d < LONG - 1; n++) {
     const i = Math.floor(dice(n * 2.9 + 1) * 4), half = [2.6, 3.1, 2.2, 3.6][i]!, mid = d + half
     // Where it goes down each step has its slab too.
     const left = Math.min(courses(mid - half * 0.8), courses(mid + half * 0.8))
-    if (left) { const { x, z, yaw } = wallAt(mid), turns = dice(n) > 0.5, leans = Math.atan((foot(site, mid + half) - foot(site, mid - half)) / (2 * half)) * (turns ? -1 : 1); site.put(SLABS[i]!, x, z, { abs: true, y: foot(site, mid) + UP[left]! + 0.52, yaw: yaw + (turns ? Math.PI : 0), tilt: [0.03 * (dice(n + 3) - 0.5), leans + 0.024 * (dice(n + 7) - 0.5)], tint: tint(n + 5000) }) }
+    if (left) { const { x, z, yaw } = wallAt(mid), turns: boolean = Math.abs(last) === i + 1 ? last > 0 : dice(n) > 0.5, leans = Math.atan((foot(site, mid + half) - foot(site, mid - half)) / (2 * half)) * (turns ? -1 : 1); site.put(SLABS[i]!, x, z, { abs: true, y: foot(site, mid) + UP[left]! + 0.52, yaw: yaw + (turns ? Math.PI : 0), tilt: [0.03 * (dice(n + 3) - 0.5), leans + 0.024 * (dice(n + 7) - 0.5)], tint: tint(n + 5000) }); last = turns ? -i - 1 : i + 1 }
     d += half * 1.97
     if (n % 30 === 0) yield
   }
   yield
   // Ferns where it is damp, moss cushions, and the stones that have fallen, the largest farthest down the slope.
-  for (let n = 0; n < 90; n++) {
-    const d = dice(n * 3.7) * LONG, up = UP[1 + Math.floor(dice(n * 5.1) * 4)]!
+  const ferns = Array.from({ length: 90 }, (_, n) => ({ n, d: dice(n * 3.7) * LONG })).sort((a, b) => a.d - b.d)
+  for (const [nth, { n, d }] of ferns.entries()) {
+    const up = UP[1 + Math.floor(dice(n * 5.1) * 4)]!
     if (UP[courses(d)]! < up + 2.5) continue
     const { x, z, yaw } = wallAt(d), out = lerp(FOOT, HEAD, up / UP[MANY]!) - 0.15
-    site.put(FERNS[n % 3]!, x + Math.sin(yaw) * out, z + Math.cos(yaw) * out, { abs: true, y: foot(site, d) + up, yaw: yaw + 0.4 * (dice(n) - 0.5), size: 0.8 + 0.6 * dice(n + 2) })
+    site.put(FERNS[nth % 3]!, x + Math.sin(yaw) * out, z + Math.cos(yaw) * out, { abs: true, y: foot(site, d) + up, yaw: yaw + 1.1 * (dice(n) - 0.5), size: 0.8 + 0.6 * dice(n + 2) })
   }
   yield
   yield* trunk(site)

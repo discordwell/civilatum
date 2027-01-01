@@ -732,6 +732,8 @@ ${GROWN_COVER}
 #if AS_ALP
   // He has a thin dark line round him (film.ts); round every hair of a dandelion clock it made a black ball of it.
   if(K==Down&&his>.5&&ghost<=0.) color.a=SOLID;
+  // Whoever else has a coat is written as he is: the soft dark leaves it alone then (alp/contact.ts), between the tufts of the ox it had drawn stripes.
+  if(his<.5&&color.a>.95&&(K==Hide||K==Coat||K==Pelt)) color.a=0.;
 #endif
 #endif
 }`

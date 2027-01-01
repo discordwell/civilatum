@@ -1,4 +1,4 @@
-import { dice, lerp, mix3, mul, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { dice, lerp, mix3, mul, turned, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { ALP } from '../../stuff'
@@ -48,15 +48,15 @@ const SPRUCES: readonly Prop[] = KINDS.map(([r, high], i) => ({
   },
   solid: (s) => limb(s, [[0, -3, 0], [0, 20, 0], [0, 44, 0]], (v) => r * (1.2 - 0.4 * v), { seed: i, segs: 10, rings: 4, colour: [1, 1, 1] }),
 }))
-/** Where they stand: along the wall from the gap, and so far behind it. */
-const STAND = ([[-21, 15, 1], [-9, 26, 0], [7.5, 19, 2], [16, 31, 1], [27, 14, 0], [-34, 27, 0], [40, 26, 1], [0, 42, 1], [-18, 46, 2], [54, 15, 2], [66, 30, 0], [-50, 16, 1]] as const).map(([along, behind, nth], i) => {
+/** Where they stand: along the wall from the gap, and so far behind it; how large; and how far some of them lean, in radians. */
+const STAND = ([[-21, 15, 1, 0.96], [-9, 26, 0, 1.1, 0.1], [7.5, 19, 2, 1.08], [16, 31, 1, 1.12], [27, 14, 0, 0.84, -0.11], [-34, 27, 0, 1.02], [40, 26, 1, 0.93, 0.08], [0, 42, 1, 0.9], [-18, 46, 2, 1.2], [54, 15, 2, 0.95, -0.09], [66, 30, 0, 1.14], [-50, 16, 1, 0.82, 0.12]] as const).map(([along, behind, nth, size, leans = 0], i) => {
   const { x, z, yaw } = wallAt(GAP_AT + along)
-  return { nth, x: x - Math.sin(yaw) * behind, z: z - Math.cos(yaw) * behind, yaw: i * 1.9, size: 0.92 + 0.16 * dice(i) }
+  return { nth, x: x - Math.sin(yaw) * behind, z: z - Math.cos(yaw) * behind, yaw: i * 1.9, size, leans }
 }).filter((t) => Math.abs(t.z) <= 380)
 /** The same for the painter of the wood (alp/places/wood/sown.ts), which hangs their boughs on them for whoever is far away. */
-export const FOREST: readonly (Trunk & { /** From so many metres on it gets them. */ near: number })[] = STAND.map(({ nth, x, z, size }) => { const [r, high] = KINDS[nth]; return { x, z, r: r * size, high: high * size, lean: [0, 0], roots: 5, broad: (r * size) / 4.6, near: NEEDLED * size } })
+export const FOREST: readonly (Trunk & { /** From so many metres on it gets them. */ near: number })[] = STAND.map(({ nth, x, z, yaw, size, leans }) => { const [r, high] = KINDS[nth], { y } = turned([0, 0, 0], yaw, 0, leans), to = 100 / y[1]; return { x, z, r: r * size, high: high * size, lean: [y[0] * to, y[2] * to], roots: 5, broad: (r * size) / 4.6, near: NEEDLED * size } })
 export function* forest(site: Site): Generator<void, void, void> {
-  for (const { nth, x, z, yaw, size } of STAND) site.put(SPRUCES[nth]!, x, z, { yaw, size })
+  for (const { nth, x, z, yaw, size, leans } of STAND) site.put(SPRUCES[nth]!, x, z, { yaw, size, tilt: [0, leans] })
   yield
   for (let i = 0; i < 16; i++) {
     const { x, z, yaw } = wallAt(GAP_AT + 34 * (dice(i * 3 + 1) - 0.5)), out = i % 4 ? -5 - 16 * dice(i * 5) : 6 + 5 * dice(i * 5), px = x + Math.sin(yaw) * out, pz = z + Math.cos(yaw) * out

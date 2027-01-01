@@ -175,7 +175,7 @@ export function kit(gl: GL) {
     /** What a first picture is drawn with in which there is only a cellar, the largest first (of the stuffs those of timber, stone and earth, and the rest: a cheese is in none); `mixes`: the last pictures are mixed into it; and what joins it later, one after the other (paint.ts `opens`), with what each needs. */
     indoors(set: Programs, mixes: boolean): readonly Pass[] {
       const film = mixes && set.halves ? [set.halves.lights, set.halves.prints] : [set.film]
-      return [set.copy, ...(set.families?.slice(0, INDOORS) ?? [set.still]), set.him, set.skin, ...film, ...parts.lens.passes(), flat.still, flat.copy, flat.live, flat.land, parts.skin.dark, parts.troupe.dark]
+      return [set.copy, ...(set.families?.slice(0, INDOORS) ?? [set.still]), set.him, set.skin, ...film, ...parts.lens.passes(!!set.halves), flat.still, flat.copy, flat.live, flat.land, parts.skin.dark, parts.troupe.dark]
     },
     later(set: Programs): readonly (readonly [part: Later, needs: readonly Pass[]])[] {
       return [['moves', [set.live, parts.rims.program()]], ['toys', [set.toy]], ['dirt', set.stuck ? [set.stuck] : []], ['sky', [set.sky]], ['dust', set.motes ? [set.motes] : []], ['land', [set.land, set.water]], ['meadow', [parts.cover.still, parts.cover.copy, ...(set.families?.slice(INDOORS) ?? [])]], ['above', Object.values(set.above ?? {})]]
