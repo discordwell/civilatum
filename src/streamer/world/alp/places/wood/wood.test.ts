@@ -2,23 +2,33 @@ import { expect, it } from 'vitest'
 import { buildNow } from '../../../land/build'
 import { MAPS } from '../../../maps'
 import { create, step } from '../../../ride'
+import { heightAt } from '../../../solid'
+import type { V3 } from '../../../types'
+import { footOf, girth, leanAt } from './bark'
 import { TRUNKS } from './plan'
 
-/** From where, which way, and the key to the side: ten of four thousand who had got in. */
-const CAME: readonly (readonly [x: number, z: number, yaw: number, lean: number])[] = [
+/** From where, which way, and the key to the side, another one every 50 ticks. The first ten of four thousand who had got right into a trunk, the others of 262 who had stood in the foot of one. */
+const CAME: readonly (readonly [x: number, z: number, yaw: number, ...lean: number[]])[] = [
   [-199.75, -261.25, -2.36, 1], [-199.12, -256.57, 0.39, 1], [-201.03, -261.19, 0.05, 0], [-200.2, -264.5, -0.17, -1], [-280, -231.4, 1.57, 0], [-256, -294.5, 1.57, 0], [-256.93, -293.69, 1.51, 0], [-260.24, -294.28, -2.42, 1],
   [-208.56, -334.09, -0.95, 0], [-236.84, -210.17, -1.79, 1],
+  [-215.7, -324.99, -0.05, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], [-184.88, -309.59, 2.52, 0, -1, 1, 0, 1, -1, 1, 0, 0, -1], [-293.52, -196.2, 1.06, 0, 0, 0, 0, 0, -1, 0, 0, 0, 1], [-159.47, -184.22, 2.54, 0, 0, 0, 0, 0, -1, 0, 1, 1, 0],
+  [-159.85, -316.15, 1.86, 0, 0, 0, 0, 0, -1, 0, 0, -1, -1], [-290.39, -296.13, 1.47, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0], [-299.24, -201.25, -0.09, -1, 1, 0, 0, 0, 0, 0, 0, -1, 0], [-278.52, -161.38, 2.34, 0, 0, 0, 0, 0, 1, -1, 1, 0, 0],
 ]
-// A stranger had ridden into a spruce and stood in it, bark all round him (2027-01-01): in the corner between two roots the trunk, solid as it is drawn, let him in.
-it('lets nobody into a trunk', () => {
-  const w = buildNow(MAPS.alp!), inside: string[] = []
-  for (const [x, z, yaw, lean] of CAME) {
+// A stranger had ridden into a spruce and stood in it, bark all round him (2027-01-01): in the corner between two roots the trunk, solid as it is drawn, let him in. And when what one bumps into was round, its foot was so flat that he rolled up it, into the roots, with nothing to be seen of him but his nose.
+it('lets nobody into the bark of a trunk as it is drawn', () => {
+  const w = buildNow(MAPS.alp!), foot = TRUNKS.map((t) => footOf(t, (x, z) => heightAt(w.land, x, z))), inside: string[] = []
+  const deep = ([x, y, z]: V3): number => Math.max(...TRUNKS.map((t, i) => {
+    const h = y + 0.6 - foot[i]!, [lx, , lz] = leanAt(t, h), [dx, dz] = [x - t.x - lx, z - t.z - lz]
+    return girth(t, Math.atan2(dz, dx), h) - Math.hypot(dx, dz)
+  }))
+  for (const [x, z, yaw, ...lean] of CAME) {
     const s = create(w, { ride: 'wheel', at: { at: [x, w.solid.under(x, 130, z)!.y, z], yaw }, seed: 1 })
     s.saves = 99
     for (let i = 0; i < 540; i++) {
-      step(w, s, { drive: 1, lean })
-      const t = s.fall || s.held ? undefined : TRUNKS.find((o) => Math.hypot(s.ride.at[0] - o.x, s.ride.at[2] - o.z) < o.r * 0.55)
-      if (t) { inside.push(`${t.x} ${t.z} after ${i} ticks, from ${x} ${z}`); break }
+      step(w, s, { drive: 1, lean: lean[Math.floor(i / 50) % lean.length]! })
+      if (s.fall || s.held || deep(s.ride.at) < 1) continue
+      inside.push(`${deep(s.ride.at).toFixed(1)} m deep after ${i} ticks, from ${x} ${z}`)
+      break
     }
   }
   expect(inside).toEqual([])
