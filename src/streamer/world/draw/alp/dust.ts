@@ -26,9 +26,10 @@ void main(){
   float slows=(1.-exp(-3.4*t))/3.4, gone=t*t/(t+.9);
   vec3 p=from.xyz+fast.xyz*slows+vec3(.84,.16,.54)*.75*keyWind.w*gone*(tint.w==3.?1.6:1.);
   float r=what.x+what.y*(1.-exp(-2.2*t))/2.2;
-  p.y+=r*.25;
+  // Low and broad: it runs along the ground more than it rises.
+  p.y+=r*.42;
   q=vec2(mod(nth,2.),floor(nth*.5))*2.-1.;
-  P=p+(right*q.x+up*q.y)*r;
+  P=p+(right*q.x+up*q.y*(tint.w<.5?.74:1.))*r;
   A=vec4(u,r,what.z*clears(p),what.w); C=tint; L=vec2(.3+.7*sunny(p+vec3(0.,.15,0.)),t);
   gl_Position=vp*vec4(P,1.);
 }`
@@ -51,9 +52,9 @@ vec3 blots(vec2 p){ return texture(marks,vec3(p,${BLOTS}.)).rgb; }
 float much(vec2 p, float fine){
   float a=A.w*6.283+L.y*(.9-1.8*step(.5,A.w)), c=cos(a), s=sin(a);
   vec2 w=mat2(c,s,-s,c)*p*A.y;
-  float n=blots(w*.17+A.w*vec2(5.7,3.3)).g, m=blots(w*.46+A.w*vec2(2.1,7.9)).r;
+  float n=blots(w*.3+A.w*vec2(5.7,3.3)).g, m=blots(w*.95+A.w*vec2(2.1,7.9)).r;
   float r=length(p);
-  return (1.-smoothstep(.1,1.,r))*1.25+(n-.5)*1.25+(m-.5)*.65*fine-mix(.08,1.15,pow(A.x,.9));
+  return (1.-smoothstep(.1,1.,r))*1.25+(n-.5)*1.2+(m-.5)*.85*fine-mix(.14,1.15,pow(A.x,.85));
 }
 void main(){
   float r=dot(q,q);
@@ -61,8 +62,8 @@ void main(){
   float at_=1./gl_FragCoord.w, room=${NEAR}/max(1.-texture(depth,gl_FragCoord.xy/size).r,1e-6)-at_;
   vec3 way=normalize(P-eye);
   float against=max(dot(way,key),0.), d=much(q,1.), rim_=1.-smoothstep(.55,1.,r);
-  float body=smoothstep(0.,.62,d)*rim_;
-  float a=body*A.z*smoothstep(0.,.05,A.x)*clamp((room+.06)/(A.y*.5),0.,1.)*smoothstep(.8,2.6,at_);
+  float body=smoothstep(0.,.8,d)*rim_;
+  float a=body*A.z*smoothstep(0.,.05,A.x)*smoothstep(0.,1.,(room+.04)/(A.y*.95))*smoothstep(.8,2.6,at_);
   // Of a mist one sees next to nothing but against the light.
   if(C.w>.5&&C.w<1.5) a*=.22+.78*pow(against,3.);
   if(a<.004) discard;
@@ -71,7 +72,7 @@ void main(){
   float before_=max(much(q+to*.34,0.),0.), lit=L.x*exp(-before_*1.5);
   vec3 c=lin(C.rgb);
   vec3 light;
-  if(C.w<.5) light=c*(glow*(lit*.86+.1*L.x)+shade*(.62+.3*q.y*up.y))+c*glow*vec3(1.1,.92,.68)*L.x*pow(against,4.)*(1.-.75*smoothstep(.1,.8,d))*2.2;
+  if(C.w<.5) light=c*(glow*(lit*.9+.12*L.x)+vec3(bright(shade))*vec3(1.02,.99,.9)*(.58+.3*q.y*up.y))+c*glow*vec3(1.1,.92,.68)*L.x*pow(against,4.)*(1.-.75*smoothstep(.1,.8,d))*2.2;
   else if(C.w<1.5) light=c*(glow*L.x*(.34+.3*lit+3.4*pow(against,5.)*(1.-.6*body))+shade*.72);
   else if(C.w<2.5) light=c*(glow*(lit*.7+.16*L.x+1.5*L.x*pow(against,4.)*(1.-.6*body))+shade*.72);
   else light=c*(glow*L.x*(.6+1.2*against*against)+shade*.6);
@@ -119,7 +120,7 @@ void main(){
     vec3 x=vec3(cos(a),0.,sin(a)), y=vec3(-x.z,0.,x.x);
     float pitch=lies>.5?0.:b;
     vec3 along=x*cos(pitch)+vec3(0.,sin(pitch),0.), n=normalize(cross(y,along));
-    float long_=what.y>5.5?size_:what.y>4.5?size_*1.3:size_, wide_=max(what.y>5.5?size_*.62:size_*(what.y>4.5?.045:.085)*(1.-.8*max(v,0.)*step(what.y,4.5)),least);
+    float long_=what.y>5.5?size_:what.y>4.5?size_*1.3:size_, wide_=max(what.y>5.5?size_*.62:size_*(what.y>4.5?.07:.085)*(1.-.8*max(v,0.)*step(what.y,4.5)),least);
     float bends=(what.y>4.5&&what.y<5.5?.12:.5)*(v*v)*long_*(lies>.5?.25:1.);
     P=p+along*v*long_+y*u*wide_+n*bends+vec3(0.,.02,0.);
     N=normalize(n-along*v*.7); X=y; Y=along;

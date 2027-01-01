@@ -2,10 +2,11 @@ import { dice, mul } from '../../../deadwatch/ending/mesh'
 import type { State, World } from '../../types'
 import { thrown, type Thrown } from './thrown'
 export { Row, type Thrown } from './thrown'
+import { heard, rolls, scrapes } from './ground'
 import { crown, drips, parts, shaken, splashes } from './water'
 import { between, levelAt, stepAt, type Step } from './way'
 
-// What answers him on the alp: water.ts what water does (on the island that is fx/gives.ts). It lives beside the state like the eye, and is the same however many pictures somebody draws.
+// What answers him on the alp: water.ts what water does, ground.ts what the ground gives back (on the island that is fx/gives.ts). It lives beside the state like the eye, and is the same however many pictures somebody draws.
 
 const clamp = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x)
 /** Seconds in the water until it runs off him everywhere, and until two thirds of that have run off; ticks out of it after which he shakes his ears, and for how long. */
@@ -38,6 +39,8 @@ function tick(w: World, s: State, me: Alive, p: Step): void {
     const shakes = me.out && me.was > 0.5 ? (p.tick - me.out - SHAKES.after) / SHAKES.long : -1
     if (p.rides && shakes >= 0 && shakes < 1) shaken(t, w, p, Math.sin(Math.PI * clamp(shakes)), next)
   }
+  rolls(t, w, s, p, next)
+  if (s.fall) scrapes(t, w, s, p, next)
   me.last = p
 }
 export function throwsOn(w: World, s: State): void {
@@ -49,7 +52,10 @@ export function throwsOn(w: World, s: State): void {
   for (const [i, m] of s.moments.entries()) if (m.tick > was.seen) {
     let n = m.tick * 977 + i * 41 + s.seed
     const next = (): number => dice(++n)
-    if (!splashes(m)) continue
+    if (!splashes(m)) {
+      heard(was.thrown, w, s, p, m, next)
+      continue
+    }
     const level = levelAt(w, m.at)
     crown(was.thrown, m.tick, [m.at[0], Number.isFinite(level) ? level : m.at[1], m.at[2]], mul(p.ahead, 0.45 * p.v), clamp(m.power), next)
   }

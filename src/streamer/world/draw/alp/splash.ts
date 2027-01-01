@@ -189,7 +189,7 @@ void main(){
   wide*=1.-.5*swing;
   q=vec2(mod(nth,2.)*2.-1.,(floor(nth*.5)*2.-1.)*long_/wide);
   P=p+X*q.x*wide+Y*q.y*wide;
-  B=vec4(long_/wide,thread?0.:clamp(l/(r+1e-4)*.5-.25,0.,1.),wide/(DRAWN*max(far,.1)),clamp(r*r/(least*least),0.,1.));
+  B=vec4(long_/wide,thread?0.:clamp(l/(r+1e-4)*.5-.25,0.,1.),wide/(DRAWN*max(far,.1)),what.z>2.5?clamp(r/least,0.,1.):clamp(r*r/(least*least),0.,1.));
   C=vec4(sunny(p),age,what.z,what.w);
   gl_Position=vp*vec4(P,1.);
 }`
@@ -240,6 +240,9 @@ void main(){
   // So small that nobody sees into it, it is a point of light.
   float dot_=1.-smoothstep(1.,3.2,B.z*girth);
   c=mix(c,glow*C.x*(.5+.9*fract(C.w*7.3)+3.5*against*against*against)+shade*.9,dot_*.62);
+  // Dew flashes, each at a moment of its own; and a spark of iron is a light, white first and then red.
+  if(C.z>2.5) c+=glow*(.2+.8*C.x)*pow(.5+.5*sin(C.y*38.+C.w*40.),6.)*5.;
+  else if(C.z>1.5) c=mix(vec3(9.,5.2,2.),vec3(3.2,.7,.12),clamp(C.y*3.4,0.,1.));
   // As large as an eye, right before the lens, it would be all one sees.
   a*=mix(1.,.5,B.y)*B.w*smoothstep(1.8,4.2,at_);
   color=vec4(packed(c),a);

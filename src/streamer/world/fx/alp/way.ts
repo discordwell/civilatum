@@ -1,6 +1,7 @@
 import { cross, unit } from '../../../deadwatch/ending/mesh'
 import { CHANNELS, FULL, offChannel } from '../../alp/places/brook/works'
 import { heightAt } from '../../solid'
+import { railOf } from '../../ride/rails'
 import { waterAt } from '../../ride/water'
 import type { Floor, State, V3, World } from '../../types'
 
@@ -28,6 +29,8 @@ export interface Step {
   rides: boolean
   /** The water of the mill has him in its channel, of which no map of water knows. */
   race: boolean
+  /** He goes along something of iron: a wire, the rim of a can. */
+  iron: boolean
 }
 
 /** How high water stands at a point, the puddle on the path too, which is no deeper than a finger. */
@@ -42,11 +45,11 @@ const mix3 = (a: V3, b: V3, u: number): V3 => [mix(a[0], b[0], u), mix(a[1], b[1
 
 export function stepAt(w: World, s: State, last?: Step): Step {
   const r = s.ride, c = Math.cos(r.yaw), n = Math.sin(r.yaw), wheel = r.kind === 'wheel' ? r : null, [ux, uy, uz] = wheel?.up ?? [0, 1, 0]
-  const race = s.rail?.id === CHANNELS && offChannel(r.at[0], r.at[2]) < 1.5, v = race ? s.rail!.v : r.v, level = race ? r.at[1] + FULL - 0.1 : levelAt(w, r.at), ticks = last ? Math.max(1, s.tick - last.tick) : 1
+  const race = s.rail?.id === CHANNELS && offChannel(r.at[0], r.at[2]) < 1.5, v = s.rail ? s.rail.v : r.v, level = race ? r.at[1] + FULL - 0.1 : levelAt(w, r.at), ticks = last ? Math.max(1, s.tick - last.tick) : 1
   const ahead = unit([c, (-ux * c + uz * n) / Math.max(0.3, uy), -n]), up = unit([ux, uy, uz])
   return {
     tick: s.tick, at: r.at, ahead, right: cross(ahead, up), up, v, vy: wheel?.vy ?? 0, lean: wheel?.lean ?? 0, skid: wheel?.skid ?? 0, push: last ? ((v - last.v) * 60) / ticks : 0, air: wheel?.air ?? 0,
-    deep: Math.max(0, level - r.at[1]), level, floor: wheel?.floor ?? 'grass', rides: !!wheel && !s.fall && !s.held && !s.rail && !s.hang, race,
+    deep: Math.max(0, level - r.at[1]), level, floor: wheel?.floor ?? 'grass', rides: !!wheel && !s.fall && !s.held && !s.rail && !s.hang, race, iron: !!s.rail && railOf(w, s.rail.id)?.floor === 'metal',
   }
 }
 /** Each tick from the one after `a` to `b`. */

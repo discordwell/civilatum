@@ -298,7 +298,8 @@ export function puffs(gl: GL) {
         })
         if (at[1]! < r.at[1] + 0.3) continue
         const k = far(at)
-        put(at, 0.014 + 0.007 * k ** 0.5, [1, 1, 0.96], much * 0.72 * Math.min(1, Math.max(0, (k - 1.5) / 3)), way, 0)
+        // Over the clouds of the alp they had looked like rain.
+        put(at, 0.014 + 0.007 * k ** 0.5, [1, 1, 0.96], much * (dry ? 0.16 : 0.72) * Math.min(1, Math.max(0, (k - 1.5) / 3)), way, 0)
       }
     }
     return n
