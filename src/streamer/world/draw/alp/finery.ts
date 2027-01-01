@@ -2,7 +2,7 @@
 // Here colours run into one another: the second paint lies where `patch` goes from 1 down to 0, the third where `band` does. `seam` is metres to a vein, a groove, a crack. And `worn` is:
 //
 //   petal    how thick, 0 a breath to 1; 2 the bellflower's, -1 a flamed tulip's   greens   the same: 0 a leaf, 1 a stalk or a pea
-//   nut      how polished, 0 to 1; -1 a cup, -2 a walnut    mushroom 0 its skin, 1 crumbs of what it grew in, -1 gills
+//   nut      how polished, 0 to 1; -1 a cup, -2 a walnut (second paint: where it is gnawed, third: its furrows)    mushroom 0 its skin, 1 crumbs of what it grew in, -1 gills
 //   berry    how ripe: under 0 it has no pips      silver   how black it has gone, 0 to 1; its dimples where `band` is under 1
 //   brass    how black, 0 to 1                     cork     how burnt, 0 to 1
 //   scale    how weathered, 0 to 1; -1 the core            shelled  0 an egg, 1 a snail's house; `band` over 15: with five bands, W.xz goes round its tube
@@ -85,13 +85,18 @@ export const FINERY = `
       soft=mix(.25,.12,k); shine=mix(.05,1.25,k*k); tight=mix(9.,52.,k); mirror_=mix(.03,.62,k*k); napped=mix(.3,0.,k);
       c*=mix(.74+.36*tuft.r+.24*(nap.r-.5),.5+1.*smoothstep(.2,.75,flame.r),k);
       if(worn<-1.5){
-        // A walnut: furrows that run from its point to its other end, wander and meet, dark at their ground; between them it is round and pale.
-        vec2 w=vec2(Q.x*4.6,atan(Q.z,Q.y+.1)*3.6);
-        w+=.75*(vec2(lumps_(w*1.3+3.),lumps_(w*1.3+17.))-.5);
-        float g1=abs(lumps_(w)*2.-1.), g2=abs(lumps_(w.yx*vec2(1.7,1.5)+11.)*2.-1.), high=min(g1,g2*1.1+.05), s=clear(.05,px), ditch=1.-smoothstep(.02,.17,high);
-        relief=.03*smoothstep(0.,.5,high)*s+.004*(tuft.r-.5)+.002*nap.g*fine;
-        c=mix(la_,lb_,smoothstep(.15,.7,high))*(.82+.26*tuft.r)*(.9+.2*nap.r);
-        c=mix(c,lc_*(.7+.5*nap.r),ditch*.62*s); open*=1.-.45*ditch*s; seam=9.; shine=.035; tight=9.; mirror_=0.; rough_=.3; wavy=.12;
+        // A walnut, its point up: furrows that wander all over it, black at their ground (the deep ones are in its net, the fine ones here); between them it is round. And over it goes the seam of its two halves, a pale ridge with a ditch on both sides.
+        vec2 w=vec2(atan(Q.z,-Q.x+1e-5)*1.9,Q.y*3.1);
+        w+=.8*(vec2(lumps_(w*1.3+3.),lumps_(w*1.3+17.))-.5);
+        float g1=abs(lumps_(w*vec2(1.1,1.35))*2.-1.), g2=abs(lumps_(w*vec2(1.9,2.2)+11.)*2.-1.), high=min(g1,g2*1.1+.05), s=clear(.05,px), ditch=max(.5*(1.-smoothstep(.02,.15,high)),third);
+        float ridge=1.-smoothstep(.032,.05,seam), along_=smoothstep(.042,.058,seam)*(1.-smoothstep(.1,.16,seam));
+        ditch=max(ditch*(1.-ridge),along_);
+        relief=.02*smoothstep(0.,.5,high)*s+.03*ridge-.03*along_+.004*(tuft.r-.5)+.002*nap.g*fine;
+        c=mix(la_*mix(.9,1.2,smoothstep(.2,.8,high)),lb_,.6*ridge)*(.82+.26*tuft.r)*(.9+.2*nap.r);
+        c=mix(c,lc_*(.7+.5*nap.r),ditch*.9*max(s,max(third,along_))); open*=1.-.5*ditch;
+        // Where it has been gnawed open: bare wood, pale, with the marks of the teeth.
+        c=mix(c,lb_*(.8+.25*nap.r+.15*tuft.r),second);
+        seam=9.; shine=.1*(1.-ditch)*(1.-second); tight=12.; mirror_=0.; rough_=.3; wavy=.12; napped=.03; soft=.4;
       }else if(worn<-.5){
         // The cup of an acorn: rows of small scales from the stalk to the rim, each lying over the next one down and pressed flat, grey hairs on them; seam counts the rows.
         float U=atan(W.z,W.x+1e-5)*26./6.2832, V=seam, s=1.-smoothstep(.25,.7,max(fwidth(U),fwidth(V)));
@@ -324,6 +329,8 @@ export const FINERY_LIGHT = `
     float into=max(dot(way,key),0.), i2=into*into;
     lit+=(glow*beyond_*(max(-l*.82+.18,0.)*(.7+2.1*i2*i2)+.1)+shade*.22*r.a)*passed*passes;
   }
+  // Against the sun every bump of a walnut counted as an edge of it, and it stood there with icing on.
+  if(K==Nut&&worn<-1.5) lies.x*=3.5;
   if(K==Silver||K==Brass){
     // Metal is what it mirrors: the sky above, the dark line of the wood at its foot, the meadow below, and the sun as a broad stroke. In the shade of the sky alone it had looked like plaster.
     vec3 to_=reflect(way,n);
