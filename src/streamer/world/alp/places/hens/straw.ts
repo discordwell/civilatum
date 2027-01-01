@@ -123,7 +123,7 @@ function* inside(site: Site): Generator<void, void, void> {
   }, { seen: 160 })
   yield
   // Evenly strewn, so that the boards show nowhere but at the hatch.
-  for (let i = 0, j = 0; j < 9; j++) for (let k = 0; k < 15; k++, i++) { const a = x - hx + 3.4 + ((hx * 2 - 6.8) * (k + 0.5 + 0.8 * (dice(i * 3 + 1) - 0.5))) / 15, b = z - hz + 4.6 + ((hz * 2 - 7.8) * (j + 0.5 + 0.8 * (dice(i * 5 + 2) - 0.5))) / 9; site.put(FLAT[i % 3]!, a, b, { y: y(a, b) - 0.02, abs: true, yaw: i * 2.1, size: 0.85 }) }
+  for (let i = 0, j = 0; j < 9; j++) for (let k = 0; k < 15; k++, i++) { const a = x - hx + 3.4 + ((hx * 2 - 6.8) * (k + 0.5 + 0.8 * (dice(i * 3 + 1) - 0.5))) / 15, b = z - hz + 4.6 + ((hz * 2 - 7.8) * (j + 0.5 + 0.8 * (dice(i * 5 + 2) - 0.5))) / 9; site.put(FLAT[i % 3]!, a, b, { y: y(a, b) - 0.02, abs: true, yaw: i * 2.6, size: 0.85 }) }
   for (let i = 0; i < 16; i++) { const wall = i % 3, a = wall ? x + (dice(i + 60) * 2 - 1) * (hx - 4) : x + (dice(i) > 0.5 ? 1 : -1) * (hx - 3.9), b = wall ? z + hz - 3.9 : z + (dice(i + 70) * 2 - 1) * (hz - 5); if (Math.abs(a + 160) < 4 && b > z) continue; site.put(SHOCK[i % 4]!, a, b, { y: y(a, b), abs: true, yaw: i * 1.7, size: 0.75 }) }
   yield
   // Boards between them, one along the front, one along the back.

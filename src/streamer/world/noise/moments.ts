@@ -126,8 +126,8 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
     case 'rail': return what?.includes('wire') || what?.includes('tape') ? named('wire', take, 0.5) : named('whoosh', take, 1, 1.4)
     case 'off': return m.weight === 4 ? named('bang', take, 1, 1, { weight: 4 }) : named('whoosh', take)
     case 'hat': {
-      // Each a note higher than the one below.
-      const rung = [0, 2, 4, 5, 7, 9, 11][(s.hats.length - 1) % 7 | 0] + 12 * Math.floor(Math.max(0, s.hats.length - 1) / 7)
+      // Each a note higher than the one below; and where he lays one down for it (State.laid), than the last he found.
+      const nth = Math.max(0, (s.laid ? s.found : s.hats).length - 1), rung = [0, 2, 4, 5, 7, 9, 11][nth % 7]! + 12 * Math.floor(nth / 7)
       return [...named('hatOn', take, 1, 1.2, { rate: 2 ** (rung / 12), weight: 3 }), ...(m.weight >= 3 ? [him(squeak(take % 2 ? 'happy' : 'proud', take), 0.8, 0.22)] : [])]
     }
     case 'lost': return [...named('whoosh', take, 1, 1.3), him(sound('oof', take)!, 0.8, 0.45)]
