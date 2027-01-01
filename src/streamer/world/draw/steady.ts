@@ -26,7 +26,7 @@ const CUT = { metres: 1.6, turns: 0.06, ticks: 30 }
  * new picture counts there by how well it has hit the point. He goes as his corners go, but his eyes shine and his hair stirs: a few pictures of him are enough. Of grass in the wind nobody knows the way, and eighteen pictures of a
  * blade are a smear; nor of what something else stood before. Two strangers had seen all of that at once (2027-01-01).
  */
-const NEW = { known: 0.11, he: 0.28, sways: 0.34, else: 0.34, passes: 0.6 }, SPREAD = { known: 2, he: 1.3, sways: 1.25, else: 1 }
+const NEW = { known: 0.11, he: 0.28, sways: 0.22, else: 0.24, passes: 0.6 }, SPREAD = { known: 2, he: 1.3, sways: 1.25, else: 1 }
 /** So much of the picture's height a point goes in one picture, for that to begin and to be all there is. */
 const PASSES = { from: 0.0015, all: 0.011 }
 /** And how much of it is made crisp. */
@@ -66,9 +66,12 @@ void main(){
   // What is there now: of the nine points round about, each by how near it is to this one. A point of the screen is smaller than one of them.
   float sharp=3.*full.x*full.x/(size.x*size.x), sum=0., hit=0.;
   vec3 now=vec3(0.), mean=vec3(0.), two=vec3(0.);
-  float lum[9], low_=9., high=0.;
+  float lum[9], low_=9., high=0., whose=1.;
   for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
-    vec3 c=apart(texelFetch(light,clamp(at+ivec2(x,y),ivec2(0),most_),0).rgb);
+    vec4 l=texelFetch(light,clamp(at+ivec2(x,y),ivec2(0),most_),0);
+    vec3 c=apart(l.rgb);
+    // Whose point it is, and how sure the way (film.ts).
+    if(x==0&&y==0) whose=l.a;
     vec2 d=vec2(x,y)-f;
     float w=exp(-sharp*dot(d,d));
     now+=c*w; sum+=w; hit=max(hit,w);
@@ -87,8 +90,6 @@ void main(){
   vec2 by=texelFetch(ways,clamp(at,ivec2(0),most_),0).rg;
   if(how.x<.5||by.x>${NOWHERE - 1}.){ color=vec4(whole_(by.x>${FLITTED - 1}.&&how.x>.5?now:evenly(p,lum[0],lum[2],lum[6],lum[8],low_,high))+(grain-.5)/1023.,0.); return; }
   mean/=9.;
-  // Whose point it is, and how sure the way (film.ts).
-  float whose=texelFetch(light,clamp(at,ivec2(0),most_),0).a;
   vec2 trust=whose<.17?vec2(${SPREAD.he},${NEW.he}):whose>.9?vec2(${SPREAD.known},${NEW.known}):whose>.5?vec2(${SPREAD.sways},${NEW.sways}):vec2(${SPREAD.else},${NEW.else});
   // Grass that goes by leans away from him and from the lens, and by more than the wind moves it: there it had become a watercolour. The faster it goes the more of it is new.
   float passes=whose>.17&&whose<.9?smoothstep(${PASSES.from},${PASSES.all},length(by*vec2(full.x/full.y,1.))):0.;
@@ -101,7 +102,7 @@ void main(){
   // Its fourth number says how many pictures it is made of: nothing, one, two, or enough.
   float many=floor(had.a*3.+.5);
   // Where what was says nothing, or something quite wrong, what is now has to do alone. So it is at his outline, behind which all is another thing in every picture: his ears and his helmet had steps there.
-  float alone=max(1.-.5*many,smoothstep(.9,2.,most));
+  float alone=max(max(1.-.5*many,smoothstep(.9,2.,most)),.75*passes);
   if(alone>0.) now=mix(now,evenly(p,lum[0],lum[2],lum[6],lum[8],low_,high),alone);
   // And the farther what was lies from it, the more of what is now goes in: his paw before his belly had been a smear of both.
   float much=max(max(whose>.9?trust.y*hit:trust.y,many<2.5?1./(many+2.):0.),.6*smoothstep(1.2,3.2,most));

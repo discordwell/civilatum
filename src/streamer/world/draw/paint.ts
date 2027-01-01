@@ -375,20 +375,24 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.stencilMask(0xff)
       gl.disable(gl.STENCIL_TEST)
     }
-    // What is fading before him or before the lens, as glass is laid over whatever one sees through it. How far off things are it does not change: what one sees through it stays where it was.
+    // What is fading before him or before the lens, laid over whatever one sees through it like glass: of its many leaves the nearest at each point, and that once. So first how far off they are, and then the colour.
     if (much.holes) for (const c of [k.map!.copies, k.map!.loose]) if (c.fades()) {
       begin(set.copy)
       bindTexture(gl, 9, c.frames())
       set.copy.int('frames', 9)
       gl.uniform1f(set.copy.at('glass'), 2)
+      gl.colorMask(false, false, false, false)
+      c.glass(set.copy, cost)
+      gl.colorMask(true, true, true, false)
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
-      gl.colorMask(true, true, true, false)
+      gl.depthFunc(gl.EQUAL)
       gl.depthMask(false)
       c.glass(set.copy, cost)
       gl.depthMask(true)
-      gl.colorMask(true, true, true, true)
+      gl.depthFunc(gl.LESS)
       gl.disable(gl.BLEND)
+      gl.colorMask(true, true, true, true)
       gl.uniform1f(set.copy.at('glass'), 0)
     }
     was('what fades')
