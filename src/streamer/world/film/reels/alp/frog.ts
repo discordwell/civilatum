@@ -25,8 +25,8 @@ export const frog: Directed = {
   },
   takes: [
     // He has six of them on already, and somebody wants to come along. (On the trodden round, he and the eye: three steps beside it he stood in daisies up to his chest, and nobody could count the hats.)
-    { run: 'six', from: 131, to: 306, eye(t, _k, shape): Eye {
-      const u = ease(t, 0, 175), tall = upright(shape)
+    { run: 'six', from: 141, to: 314, eye(t, _k, shape): Eye {
+      const u = ease(t, 0, 173), tall = upright(shape)
       return eye([mix(80.5, 79.6, u), 22.9, mix(120.3, 119.8, u)], [70.5, 24.7, mix(115.6, 115.1, u)], tall ? 1 : 0.92)
     } },
     // The bench at the abyss. Nothing happens; then he leaps, for no reason; then nothing happens.
