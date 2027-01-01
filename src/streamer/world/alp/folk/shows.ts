@@ -28,7 +28,7 @@ const FAST = 27, UNSEEN = { fast: 62, far: 130 }, COMES = 34
 /** When he has stood for so many ticks she does not fly on the spot before him: she sits down. */
 const RESTS = 36
 /** So often she looks whether he comes along; so many metres he has to have come nearer meanwhile, or the way goes on no farther round from where he looks than that, in radians; and so long she leaves him in peace if not, each time longer. */
-const ASKS = 60 * Number(process.env.ASKS ?? 10), NEARER = 6, TURNED = 0.9, PEACE = 60 * 22
+const ASKS = 60 * 10, NEARER = 6, TURNED = 0.9, PEACE = 60 * 22
 /** Seconds from one call to the next, on the bell and before him, and ticks as she flies; and how long one takes. */
 const CALLS = [4.6, 3.2] as const, FLYING = { every: 330, at: 120 } as const, CALL = 0.5
 
@@ -97,7 +97,7 @@ export function guides(me: DawMe, s: State, w: World, g: Guide): void {
     case 'leads': {
       if (g.left < THERE) return now(me, s, 'perches')
       if (me.idle > STOOD) { now(me, s, 'comes'); me.on = false; me.came = s.tick; return }
-      const ground = heightAt(w.land, p[0], p[2]), high = Number.isFinite(ground) && p[1] - ground > 2.5
+      const high = isHigh(s, w)
       // He has slipped off it on his way up: then he wants it, and she begins again with him from the foot.
       if (me.high && (s.fall || (!high && !r.air))) { me.asked = s.tick; me.left = Infinity; me.not = 0 }
       if (!r.air && !s.fall) me.high = high
