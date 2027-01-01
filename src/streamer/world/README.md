@@ -287,7 +287,7 @@ Everything of it lies on one table: `?game=streamer&only=world&map=alp.samples&s
 | the end of a log, fresh | `cut` | the lids of a `tube` (its middle is the heart), or a flat piece |
 | a roof | `shingle` | One large sloping plane: rows, gaps, the shadow of each row on the next are painted, 4.5 to a row, 2.5 wide. Whatever is smaller than 6.8 is one single shingle: lay a row of those along the eaves, for there one sees that it is thick |
 | a trunk | `bark` | a `tube` from the foot up, wider at the foot |
-| a boulder; a wall; a flagstone | `rock`; `wall`; `flag` | `rock` on anything, best on a `lump`. `wall` is laid stones with joints, 2 to 2.4 m to a course, for large faces: upright ones, and bent ones as a tower or a vault, whose courses run level and stack round the arch. Do not model its stones as well, only how the whole of it bulges; single stones that one can count are `rock`. `flag` is one worn stone, without joints |
+| a boulder; a stone that lies about; a wall; a flagstone | `rock`; `cobble`; `wall`; `flag` | `rock` on anything, best on a `lump`. `cobble` is the same for what is no larger than his head: so near the ground `rock` is wet, black and mossy, and this dries. `wall` is laid stones with joints, 2 to 2.4 m to a course, for large faces: upright ones, and bent ones as a tower or a vault, whose courses run level and stack round the arch. Do not model its stones as well, only how the whole of it bulges; single stones that one can count are `rock`. `flag` is one worn stone, without joints |
 | moss, heaped earth | `moss`, `soil` | any soft shape |
 | brass, iron, tin | `brass`, `iron`, `tin` | round shapes: a flat one shows one piece of sky. Bright where it bends most and looks up |
 | hay and straw, rope | `straw`, `rope` | along the shape. Loose ends as thin tubes of `stalk`. A rope is a round tube or `skin`: three strands are painted round it |
@@ -759,7 +759,7 @@ It has an air, voices, grounds, bells and a band of its own; of the island's sou
 
 ## What grows on the alp (`alp/flora/`, `draw/alp/`)
 
-The meadow of the finished game, blade by blade: turf, stands of high grass, seven flowers, six that stand in the high grass, clover, forget-me-not, small ears, dark tufts, moss, stones and leaves of last year. Nobody keeps a list of it but what is said here.
+The meadow of the finished game, blade by blade: turf, stands of high grass, seven flowers, six that stand in the high grass, clover, forget-me-not, small ears, dark tufts and moss. (Stones and leaves of last year are no plants: below, "What lies about".) Nobody keeps a list of it but what is said here.
 
 **Abundance with order** (the owner and an art director, 2027-01-01: a dozen kinds of flowers all over the land had been a dozen things to look at, and none of them was he; small drifts everywhere were a golf course). `fields.ts` lays them, `plants.ts` has their shapes:
 - **A field of one colour is one thing to look at**, not two hundred. Each place has one that one remembers it by: bells all along the rim and round Greg, daisies over the slope between tree and hut, buttercups on both banks of the brook, poppies where the yard ends, gentians where the snow has just gone. What is in no field does not flower; garden, hens, hut and wood have their flowers in what they build.
@@ -847,6 +847,17 @@ Those that somebody has directed, each one idea: `tower achoo publish dad judges
   engine's hands, `s.frozen` stops everybody else, `s.odd` changes his rules.
 - **How hard it is:** a slope across, cobbles (`stone`), a way of 0.9 m, a `wire` with `keen` 0.5 (hardly), 0.75 (one has to do something), 1 (one in ten beginners). Up to 28 degrees he climbs, up to 62 he rolls, above that it is a wall; a step of 0.38 m is a kerb.
 - **After you have built something solid:** `ride.check.ts jolts 60 island` (somebody presses anything for an hour: where does he stick, shake, sink in?) and `ride.check.ts ways 6 island` (people on every road, falls a minute). In 5 s each, `node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/...`.
+
+- **What is low has its plainest net early** (`NEARER` in `meadow.ts`: from six and a half metres on, and he is eight from the lens). What would be a flat piece of paper in that one says `fine` and `gone` in its line: so many times as far its finer nets reach, and so much sooner it is not there at all (forget-me-not, moss).
+
+## What lies about (`alp/places/alp/lying.ts`)
+
+Stones in the turf, the pebbles of the way, a leaf of last year (two art directors, 2027-01-01: "one does not know whether it is a leaf or a stone"). Whoever sees one can say what it is, or it is not there.
+- **One plan for the whole alp** (`lying`): groups of two or three, or one leaf, and from one group to the next more than eight wheels (`APART`). So there are never more than three within four wheels of him, wherever he is, and nobody has to count. First come those beside the ways, then the edge of the land, then the meadow. So set none down by hand beside it; `lying.test.ts` counts those of the plan.
+- **Where none may lie** says `freeIn`: brook, garden, hut, hen yard, snow, needles, great stones. Whoever lays a floor in the meadow adds it there.
+- **A stone** is the shape of the great ones (`places/rocks/skin.ts`) in `ALP.cobble`, a third of it in the earth, none larger than a third of his wheel, in three sizes. Its outline has 24 points and more for as long as it is larger than a pea in the picture. **A leaf** is `ALP.grown`, folded along its rib, one edge lifted; in the turf it lies on the blades, on the way on the ground.
+- **What is painted on the way is gravel** (`floor.ts`), no larger than a fingernail and as dusty as the earth. Painted stones had been stickers.
+- The garden has clods, pebbles and petals of its own (`places/garden/litter.ts`), the brook its stones.
 
 ## Everything stands on something (`alp/foot.ts`)
 
