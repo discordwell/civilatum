@@ -1,8 +1,8 @@
-import { add, dice, dot, mul, Sink, smooth, stamp, turned, unit, type Frame } from '../../../deadwatch/ending/mesh'
+import { add, clamp, dice, dot, mul, Sink, smooth, stamp, turned, unit, type Frame } from '../../../deadwatch/ending/mesh'
 import { edge } from '../height'
 import { say } from '../../ride/moments'
 import type { LiftMe } from '../../isle/lift'
-import { liftsOf, meOf, type Lift } from '../../isle/lift'
+import { liftsOf, meOf, type Lift, type LiftPose } from '../../isle/lift'
 import { pileOf } from '../../isle/pile'
 import type { Site, State, V3, World } from '../../types'
 import { crowds } from './crowds'
@@ -190,12 +190,14 @@ const inside = (f: Frame, p: V3): V3 => { const d = add(p, f.o, -1); return [dot
 
 /** A slice of a branch that is held or leans: `up` is how far it looks to the sky (0: straight ahead), `round` how far to his left. */
 const held = (o: V3, up: number, round = 0): Frame => turned(o, Math.PI / 2 + round, -up, 0)
-/** What each wants, burnt into a slice of a branch, and where that is on him (alp/guest.ts): before his chest, clear of his fur and below his mouth. The hedgehog holds it out in his own hands. It leans on the
+/** How far to his left the eye is. */
+const toLens = (p: LiftPose): number => (p.eye ? Math.atan2(-p.eye[2], p.eye[0]) : 0)
+/** What each wants, burnt into a slice of a branch, and where that is on him (alp/guest.ts): before his chest, clear of his fur and below his mouth. The hedgehog holds it out in his own hands, and has it on his quills while he rides. It leans on the
  * dormouse's tail while he sleeps, and stands on his back while he rides, turned to the eye. */
 export const HANGS: Readonly<Record<Who, Pick<Guest, 'wants' | 'neck' | 'back' | 'slice' | 'hangs'>>> = {
-  snail: { wants: 'lettuce', neck: [1.2, 0.6, 0.2], back: [-0.92, 0.72, -0.1], slice: 0.27 }, frog: { wants: 'pond', neck: [0.62, 0.66, 0.36], back: [-0.5, 0.92, 0.72], slice: 0.33 }, marmot: { wants: 'rocks', neck: [0.58, 1.9, 0.36], back: [-0.56, 1.5, 0.16], slice: 0.3 },
-  hedgehog: { wants: 'hedge', neck: [0.8, 0.5, 0.34], back: [-0.66, 1.22, 0.75], slice: 0.29, hangs: () => held([1, 0.27, 0], 0.95) },
-  dormouse: { wants: 'hollow', neck: [0.7, 0.72, 0.34], back: [-0.3, 1.0, 1.25], slice: 0.32, hangs: (p) => (p.does === 'waits' ? held([1.4, 0.3, 0.36], 0.35, -0.15) : held([-0.3, 1.2, 0], 0.4, p.eye ? Math.atan2(-p.eye[2], p.eye[0]) : Math.PI)) },
+  snail: { wants: 'lettuce', neck: [1.2, 0.6, 0.2], back: [-0.92, 0.72, -0.1], slice: 0.27 }, frog: { wants: 'pond', neck: [0.62, 0.66, 0.36], back: [-0.5, 0.77, 0.84], slice: 0.33 }, marmot: { wants: 'rocks', neck: [0.58, 1.9, 0.36], back: [-0.56, 1.5, 0.16], slice: 0.3 },
+  hedgehog: { wants: 'hedge', neck: [0.8, 0.5, 0.34], back: [-0.72, 1.6, 0.65], slice: 0.29, hangs: (p) => { if (p.does !== 'rides') return held([1, 0.27, 0], 0.95); const a = clamp(toLens(p), -1.3, 1.3); return held([1.05 * Math.cos(a), 0.5, -1.05 * Math.sin(a)], 0.2, a) } },
+  dormouse: { wants: 'hollow', neck: [0.7, 0.72, 0.34], back: [-0.5, 1.36, 1.4], slice: 0.32, hangs: (p) => (p.does === 'waits' ? held([1.4, 0.3, 0.36], 0.35, -0.15) : held([-0.45, 1.66, 0], 0.25, toLens(p))) },
 }
 /** All who want to be taken somewhere. One line in the builder of the alp. */
 export function passengers(site: Site): void {
