@@ -21,7 +21,8 @@ vec3 mossy(float own, float high, vec3 big){
   vec3 deep=vec3(.07,.12,.025), fresh=mix(vec3(.23,.36,.055),vec3(.43,.52,.10),smoothstep(.3,.75,big.g+.35*(own-.5)));
   // One kind is blue in its green, and one goes to gold.
   fresh=mix(fresh,vec3(.24,.37,.17),smoothstep(.56,.72,big.r));
-  fresh=mix(fresh,vec3(.52,.49,.12),smoothstep(.66,.8,big.b)*.7);
+  // (Softly: where its foot is steep that had run down it as yellow stripes.)
+  fresh=mix(fresh,vec3(.43,.45,.13),smoothstep(.55,.9,big.b)*.6);
   return mix(deep,fresh*(.86+.5*own),smoothstep(.05,.75,high));
 }
 /** Soft things in the light: it goes into them, and against it their tips burn. */

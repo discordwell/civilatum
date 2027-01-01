@@ -56,7 +56,10 @@ void main(){
   // (The same once more a needle's breadth nearer to the sun: whatever stands out there throws its shadow here.)
   float high_=t.b-mould_, near_=tiled(P.xz+normalize(key.xz+1e-4)*.035,${TILE.needles}.,${METRES.needles.toFixed(1)}).b-mould_;
   float whole_=smoothstep(-.02,.09,high_), under_=smoothstep(.06,.2,near_-max(high_,0.))*(1.-.6*press);
-  vec4 g=tiled(P.xz,${TILE.moss}.,${METRES.moss.toFixed(1)});
+  // Moss, twice: turned and a little larger it stands between itself, now more of the one and now of the other, and nobody finds the same piece again.
+  const mat2 TURN=mat2(.31,.95,-.95,.31);
+  vec4 g=tiled(P.xz,${TILE.moss}.,${METRES.moss.toFixed(1)}), g2=tiled(TURN*P.xz*.77+.37,${TILE.moss}.,${METRES.moss.toFixed(1)});
+  if(g2.b+(mid.r-.5)*.9>g.b) g=vec4(transpose(TURN)*(g2.rg*2.-1.)*.5+.5,g2.ba);
   // What it lies in: brown, with crumbs in it, here damp and there dry.
   vec3 earth_=mix(vec3(.4,.285,.2),vec3(.56,.42,.3),smoothstep(.3,.7,mid.g*.6+big.r*.4))*(1.+.7*(g.b-.45)*fine+.35*(t.b-.5)*fine);
   // The young ones are red, the old ones grey; and a few came down green in the last storm.

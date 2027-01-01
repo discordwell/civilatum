@@ -3,7 +3,9 @@ import { LONG, WOODEN_PART } from '../../../alp/places/wood/sprigs'
 import { AIR } from '../../light'
 import { COMMON } from '../../shade'
 import { WIND } from '../../wind'
+import { PRESSED } from '../bloom'
 import { MOVED, SOWN } from '../glsl'
+import { CUT } from './cut'
 import { WOODEN } from './stuffs'
 import { METRES, TILE } from './tiles'
 
@@ -11,7 +13,7 @@ export const SPRIG_VERTEX = `
 layout(location=0) in vec4 pos;   // from its foot, and how far it gives
 layout(location=1) in vec4 norm;  // which way it faces, what it is made of
 layout(location=2) in vec4 tint;  // its colour, how much light goes through
-layout(location=3) in vec2 lies;  // across and along
+layout(location=3) in vec2 lies;  // across and along (and of what is cut out of a strip a number of its own behind that: cut.ts)
 layout(location=4) in vec4 stand; // its foot, how large it is
 layout(location=5) in vec4 way_;  // which way up, and how far round
 ${AIR}
@@ -32,6 +34,7 @@ float ducks(vec2 p, float r){
   float t=clamp(dot(p-a,d)/max(dot(d,d),.01),0.,1.);
   return (1.-smoothstep(r*.55+.5,r*.95+1.2,length(p-a-d*t)))*(1.-smoothstep(.78,1.,t))*(1.-smoothstep(24.,36.,length(d)));
 }
+float along_(float y){ return fract(y*.5)*2.-.5; }
 void main(){
   vec3 o=stand.xyz, to=o-eye;
   float d=length(to), own=fract(dot(o.xz,vec2(.7131,.3917))*7.);
@@ -43,6 +46,18 @@ void main(){
   // The dark middle of a crown is as wide as its upright is long.
   if(norm.w>${WOODEN_PART.deep - 0.5}) p.xz*=length(way_.xyz);
   vec3 P=o+(x*p.x+up_*p.y+z*p.z)*size;
+  vec3 N=x*norm.x+up_*norm.y+z*norm.z;
+  // A stem of moss and a berry are two triangles that turn to whoever looks; the painter says what is on them.
+  bool stem_=abs(norm.w-${WOODEN_PART.stem}.)<.5, berry_=abs(norm.w-${WOODEN_PART.berry}.)<.5;
+  if(stem_||berry_){
+    vec3 look=eye-P, side;
+    look/=max(length(look),.01);
+    side=cross(stem_?up_:vec3(0.,1.,0.),look);
+    side/=max(length(side),.05);
+    P+=side*lies.x*norm.x*size;
+    if(berry_) P+=cross(look,side)*(along_(lies.y)*2.-1.)*norm.x*size;
+    N=stem_?look-up_*(dot(look,up_)-.35):look;
+  }
   // There is hardly any wind in here. Only what is tall bows to him, and to whoever wants to see him.
   vec3 seen=how.w>.5?vec3(0.):sight(o.xz);
   float tall=max(P.y-o.y,0.);
@@ -51,7 +66,6 @@ void main(){
   if(how.w>.5) push=st.xy*.3*flex;
   P.xz+=sway*how.x+push;
   P.y-=dot(push,push)*.22+(how.w>.5?0.:seen.z*flex*tall*.45*how.x);
-  vec3 N=x*norm.x+up_*norm.y+z*norm.z;
   bool crown_=norm.w>${WOODEN_PART.spray - 0.5};
   // A crown from afar is one body, lit as a whole: each of its boughs looks out from the trunk as much as up.
   if(crown_&&norm.w<${WOODEN_PART.spray + 0.5}) N=normalize(N)*.62+normalize(vec3(x.x,.12,x.z))*.75;
@@ -76,13 +90,16 @@ flat in float own_, large_;
 out vec4 color;
 ${COMMON}
 ${WOODEN}
+${PRESSED}
+${CUT}
 void main(){
   vec3 P=P_m.xyz, way=P-eye, n=N_t.xyz, c=C_s.rgb;
   float far=length(way), m=floor(P_m.w+.5), thin=N_t.w, u=lies_.x, v=lies_.y, sun=C_s.w;
   way/=max(far,.001);
   float px=sizes.z*far, near_=1.-smoothstep(.004,.03,px);
   n/=max(length(n),1e-3);
-  if(m<${P.spray - 0.5}&&m!=${P.berry}.&&m!=${P.bark}.&&dot(n,way)>0.) n=-n;
+  bool front_=dot(n,way)<0.;
+  if(m<${P.spray - 0.5}&&m!=${P.bark}.&&!front_) n=-n;
   vec4 r=R_o;
   vec3 lit;
   if(m>${P.spray - 0.5}){
@@ -95,28 +112,48 @@ void main(){
     color=vec4(packed(crowned(c,n,P,way,far,px,tuft.y)),tuft.x);
     return;
   }
+  // What is cut out of a strip knows here whether it is there, and how it is pressed.
+  vec3 leaf=vec3(1.,0.,1.);
+  float own=0.;
+  if(m>${P.blade - 0.5}){
+    own=floor(v*.5)/16.;
+    v=fract(v*.5)*2.-.5;
+    if(m==${P.berry}.) leaf.x=berried(u,v*2.-1.,way,n);
+    else if(m==${P.blade}.) leaf=toothed(c,u,v,own,px);
+    else if(m==${P.leaflets}.) leaf=leaflets(c,u,v,own,px,front_);
+    else if(m==${P.heart}.) leaf=hearted(c,u,v,px,front_);
+    else if(m==${P.veined}.) leaf=veined(c,u,v,own,px);
+    else if(m==${P.plume}.) leaf=plumed(c,u,v,own,px,P);
+    else leaf=stemmed_(c,n,u,v,own,px,P);
+  }
+  // (Before anything is thrown away, for it asks its neighbours.)
+  if(leaf.y!=0.) n=pressed(n,P,front_?leaf.y:-leaf.y);
+  if(leaf.x<0.) discard;
+  r*=leaf.z;
   if(m==${P.bark}.){
-    c*=.8+.45*blots(P.xz*.7+P.y*.31).g;
+    // Cracks along it, and here and there grey where lichen begins.
+    vec3 q=blots(P.xz*.7+P.y*.31), q2=blots(vec2(P.x+P.y,P.z-P.y)*2.9);
+    float crack=smoothstep(.25,.9,sin(u*19.+3.*sin(v*23.+own_*9.)+q.r*6.));
+    c*=(.8+.45*q.g)*(1.-.42*crack*near_);
+    c=mix(c,vec3(.47,.48,.38),.5*near_*smoothstep(.62,.72,q2.b*.6+q.b*.4));
     lit=painted(lin(c),n,sun,r,.05);
-  }else if(m==${P.berry}.){
-    // Blue with a bloom on it that a finger has not touched yet, and dark where one has.
-    vec3 q=blots(P.xz*1.7+P.y);
-    float bloom=smoothstep(.35,.6,q.g+.25*n.y);
-    vec3 b=lin(mix(vec3(.07,.06,.16),vec3(.30,.36,.60),bloom));
-    lit=painted(b,n,sun,r,.3)+mirrored(reflect(way,n),r,.25)*(.05+.35*pow(1.-max(dot(n,-way),0.),4.))*(1.-.7*bloom)+glow*sun*pow(max(dot(n,halfway(way)),0.),60.)*(1.-.8*bloom);
-  }else{
+  }else if(m==${P.berry}.) lit=juicy(c,n,way,own,sun,r,px);
+  else{
     if(near_>0.){
       if(m==2.){
         float rib=1.-smoothstep(.03,.14,abs(u)), veins=smoothstep(.6,1.,cos((v*1.6-abs(u)*.7)*19.));
         c*=1.+near_*(.22*rib+.12*veins-.06);
         thin*=1.-.4*rib*near_;
       }else if(m==${P.moss}.) c*=1.+near_*(.35*(1.-smoothstep(.0,.35,abs(u)))-.12);
-      else if(m==1.) c*=1.+near_*.05*cos(u*25.);
       else if(m==${P.cap}.) c*=.9+.2*blots(P.xz*1.3+P.y).g;
     }
-    lit=softlit(lin(c),n,way,sun,r,m==${P.needle}.?.42:thin);
-    // Leaves have a skin: the sky lies on it.
-    if(m==2.){
+    vec3 l=lin(c);
+    lit=softlit(l,n,way,sun,r,m==${P.needle}.?.42:thin);
+    // A leaf is thin: whoever looks at its shaded side sees the sky of the other one through it. Without that every fern had been black against the sky.
+    bool leafy=m==0.||m==2.||(m>${P.blade - 0.5}&&m<${P.plume - 0.5});
+    if(leafy) lit+=pow(max(l,vec3(1e-4)),vec3(.75,.72,.95))*(m==${P.veined}.?vec3(.9):vec3(1.,1.1,.5))*thin*.55*dome(-n)*r.a;
+    // And it has a skin: the sky lies on it.
+    if(leafy&&m!=${P.veined}.){
       float e=1.-max(dot(n,-way),0.);
       lit+=(shade*r.a+r.rgb*.6)*(.03+.16*e*e*e)+glow*sun*.35*pow(max(dot(n,halfway(way)),0.),22.);
     }

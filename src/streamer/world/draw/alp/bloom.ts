@@ -24,6 +24,16 @@ float bows(vec2 at, float y, vec3 head){
   return mix(1.,.3,max(max(sight(at+head.xz).z,sight(at+head.xz*.4).z),max(behind(foot_+head),behind(foot_+head*.7))));
 }`
 
+/** For whoever has a surface in its surface: veins, furrows, creases. Only in a fragment. */
+export const PRESSED = `
+/** What is pressed up by \`h\` metres at each point, as the light sees it: from how that goes from one point of the picture to the next. */
+vec3 pressed(vec3 n, vec3 P, float h){
+  vec3 dx=dFdx(P), dy=dFdy(P), a=cross(dy,n), b=cross(n,dx);
+  float det=dot(dx,a);
+  n=abs(det)*n-sign(det)*(dFdx(h)*a+dFdy(h)*b);
+  return n/max(length(n),1e-9);
+}`
+
 export const BLOOM_VERTEX = `
 layout(location=0) in vec4 pos;   // from the axis of its stalk, and how far up that is; 2: on the head
 layout(location=1) in vec4 norm;  // which way it faces, what it is made of, and behind the point how high a branch lifts it (leafage.ts, CORNER)
@@ -137,13 +147,7 @@ flat in float own_;
 out vec4 color;
 ${COMMON}
 ${LEAFLIGHT}
-/** What is pressed up by \`h\` metres at each point, as the light sees it: from how that goes from one point of the picture to the next. */
-vec3 pressed(vec3 n, vec3 P, float h){
-  vec3 dx=dFdx(P), dy=dFdy(P), a=cross(dy,n), b=cross(n,dx);
-  float det=dot(dx,a);
-  n=abs(det)*n-sign(det)*(dFdx(h)*a+dFdy(h)*b);
-  return n/max(length(n),1e-9);
-}
+${PRESSED}
 /** A crease: sharp along the top, and soft between two of them. */
 float creased(vec2 p){ return 1.-abs(textureLod(marks,vec3(p,${BLOTS}.),0.).b-.5)*2.6; }
 void main(){
