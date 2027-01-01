@@ -12,7 +12,7 @@ import { COCK_AT, HOUSE, RIDGE, ROOF } from './plan'
 const T = { in: 0.55, crow: 2.5, down: 0.5, again: 4.2 } as const
 export interface CockMe { crows: number; next: number; rise: number; turn: number; hello: number; under: number }
 export const COCK_ID = 'hens.cock'
-const FOOT: V3 = [COCK_AT.x, ROOF.ridge + RIDGE + 0.02, HOUSE.z]
+const FOOT: V3 = [COCK_AT.x, ROOF.ridge + RIDGE + 0.02, COCK_AT.z]
 /** Since when he crows, in seconds; below 0 he does not. */
 const since = (me: CockMe, s: State): number => (me.crows ? (s.tick - me.crows) * DT : -1)
 /** So high on his toes he is, 0 to 1. */
@@ -53,8 +53,8 @@ export const cock: Actor<CockMe> = {
   },
   body(me): readonly Body[] {
     // On his toes there is room under him, as high as a mouse with his helmet on.
-    const o = turned([FOOT[0], FOOT[1] + (me.rise > 0.45 ? 9.5 : 4.4), FOOT[2]], 0)
-    return [{ shape: 'box', f: o, half: [1.5, me.rise > 0.45 ? 2 : 4.4, 1.5], floor: 'cloth' }]
+    const o = turned([FOOT[0], FOOT[1] + (me.rise > 0.45 ? 9.5 : 4.4), FOOT[2] + 0.45], 0)
+    return [{ shape: 'box', f: o, half: [1.5, me.rise > 0.45 ? 2 : 4.4, 2], floor: 'cloth' }]
   },
   where: () => FOOT,
 }

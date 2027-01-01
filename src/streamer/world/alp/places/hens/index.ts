@@ -9,7 +9,7 @@ import { flock, perch } from './flock'
 import { COCK, HENS } from './hen'
 import { house } from './house'
 import { dim, haze, shafts } from './light'
-import { BELL, EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, OVER, PLANKS, RIDGE, ROOF, SOUTH, STREWN, TRUNK, WAY_IN, WINDOW } from './plan'
+import { BELL, CLIMB, EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, PLANKS, RIDGE, ROOF, SOUTH, STREWN, TRUNK, WAY_IN, WINDOW } from './plan'
 import { CHICKS, straw } from './straw'
 import { FLORA, land, paint, within, yard } from './yard'
 
@@ -62,7 +62,7 @@ export const hens: Place = {
     site.rail(perch)
     site.way({ id: 'trunk', points: [up(TRUNK[0], 0.8), up(TRUNK[1], 0.8)], pull: 2.4 })
     const [low, high] = PLANKS as readonly [readonly [V3, V3], readonly [V3, V3]]
-    site.way({ id: 'planks', points: [up(add(low[0], sub(low[1], low[0]), 0.13), 0.1), up(low[1], 0.1), up(high[0], 0.1), up(high[1], 0.1), ...OVER.slice(1), [ROOF.west - 0.4, y, HOUSE.z]], pull: 2.6 })
+    site.way({ id: 'planks', points: [up(add(low[0], sub(low[1], low[0]), 0.13), 0.1), up(low[1], 0.1), up(high[0], 0.1), up(high[1], 0.1), ...CLIMB.slice(4)], pull: 2.6 })
     site.way({ id: 'ridge', points: [[ROOF.east + 0.5, y, HOUSE.z], [-152, y, HOUSE.z]], pull: 2.6 })
     narrow({ x: HATCH.x, z: SOUTH, yaw: N, wide: 6.2, long: 2, low: 5 })
     narrow({ x: EAST, z: WINDOW.z, yaw: 0, wide: 5.8, long: 2, low: 5 })

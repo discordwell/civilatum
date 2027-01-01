@@ -143,7 +143,8 @@ function* roofs(site: Site): Generator<void, void, void> {
       const old = mix3(SILVER, south ? [0.5, 0.44, 0.36] : [0.37, 0.36, 0.3], 0.5 + 0.5 * blots(p[0] / 11, p[2] / 11, 72))
       list.push({ u: u + 0.5 * (dice(k + 2) - 0.5), w: mid, wide: wide - 0.08 - 0.14 * dice(k + 3), seed: k, tint: paler(mix3(old, [0.26, 0.31, 0.14], Math.min(0.7, wet)), 0.84 + 0.3 * dice(k + 4)), curl: 0.09 * dice(k + 5) ** 2 + (dice(k + 6) > 0.93 ? 0.25 : 0), skew: (near ? 0.35 : 0.06) * (dice(k + 7) - 0.5) })
     }
-    const patch = id === 'lid' ? 3 : 4, wide = (half * 2 + 1) / patch
+    // Not smaller than that: what is smaller than a house goes when it is before him (draw/way.ts), and the laths had lain bare.
+    const patch = 2, wide = (half * 2 + 1) / patch
     for (let i = 0; i < patch; i++) {
       const some = list.filter((t) => Math.min(patch - 1, Math.max(0, Math.floor((t.w + half + 0.5) / wide))) === i)
       const o_: V3 = place(f, [long / 2, 0.5, (i + 0.5) * wide - half]), yaw = Math.atan2(-down[2], down[0])
