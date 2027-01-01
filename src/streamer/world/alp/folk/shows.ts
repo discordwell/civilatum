@@ -139,7 +139,7 @@ function inSight(w: World, s: State, way: readonly V3[], on: boolean): V3 | null
   return null
 }
 /** So much higher she flies as long as she is not before him yet: there the lens is, and her wing had filled a third of the picture (a stranger, 2027-01-01). */
-const over = (me: DawMe, s: State): number => (flat(me.at, s.ride.at) < 16 && Math.abs(asideOf(s, me.at)) > 0.9 ? 5 : 0)
+const over = (me: DawMe, s: State): number => (flat(me.at, s.ride.at) < 16 && Math.abs(asideOf(s, me.at)) > 0.9 ? 2 : 0)
 /** How far beside the way he looks it is, to the left above 0. */
 const asideOf = ({ ride: { at, yaw } }: State, to: V3): number => turn(Math.atan2(at[2] - to[2], to[0] - at[0]) - yaw)
 /** There, or, when that is behind him, as far round to it as one sees her, if he can ride a bend there: not where it goes down beside him. */
