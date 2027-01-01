@@ -435,7 +435,8 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number, calm: boolea
   // High up in the air it looks down past him, at where he is going to land.
   const high = falls && s.fall!.shot || r.soft ? clamp((m[1] - (w.solid.under(m[0], m[1], m[2])?.y ?? 0) - 8) / 20) : 0
   c.high = stand.up + rolls * 0.4 + c.winds * VIEW.rises * (c.level ? 0.5 : 1) - steep(c) * c.back
-  if (c.level) c.high = Math.max(Math.min(c.high, SKY.low), Math.min(c.high, underSky(c.line, c.back, Math.tan((c.lens?.wide ?? 0.95) / 2), eyesAt(c.shape))))
+  // Under a roof there is no sky to go down for: in the cellar the hill outside had been its horizon.
+  if (c.level) c.high = mix(Math.max(Math.min(c.high, SKY.low), Math.min(c.high, underSky(c.line, c.back, Math.tan((c.lens?.wide ?? 0.95) / 2), eyesAt(c.shape)))), c.high, c.roof)
   c.up = ease(c.up, c.high + c.drop * (c.level ? 1.2 : 2.4) + high * 7 + tall * 0.2 + (falls ? 0.9 : 0) + (rail && !loop ? 1 : 0) + (loop ? 0 : view.up), view.up || flies || topples ? 6 : 3.4)
   c.sky = ease(c.sky, high, 3)
   c.wide = ease(c.wide, stand.wide + c.winds * VIEW.opens, 6)
