@@ -9,13 +9,15 @@ export const RUNS = 34
 
 /** Asks for AIR and COMMON before it. */
 export const SOWN = `
-uniform highp sampler2D flora; // alp/flora/sown.ts
+uniform highp sampler2D flora; // alp/flora/sown.ts: two maps of the land, one under the other
 /** How high the grass is there in metres, how dense, how damp; and metres beside the nearest path. */
 vec4 sown(vec2 p){
-  vec4 q=textureLod(flora,((p+lay.x)/lay.y+.5)/lay.z,0.);
+  vec4 q=textureLod(flora,((p+lay.x)/lay.y+.5)/lay.z*vec2(1.,.5),0.);
   return vec4(q.x*${MOST}.,q.y,q.z,q.w*${NEAR + FAR}.-${NEAR}.);
 }
-float tallAt(vec2 p){ return textureLod(flora,((p+lay.x)/lay.y+.5)/lay.z,0.).x*${MOST}.; }
+float tallAt(vec2 p){ return textureLod(flora,((p+lay.x)/lay.y+.5)/lay.z*vec2(1.,.5),0.).x*${MOST}.; }
+/** What colour the field there has from afar (alp/flora/fields.ts), and how full of it it is. */
+vec4 fielded(vec2 p){ vec4 q=textureLod(flora,((p+lay.x)/lay.y+.5)/lay.z*vec2(1.,.5)+vec2(0.,.5),0.); return vec4(q.rgb/max(q.a,.01),q.a); }
 /**
  * How much of the sun comes through the high grass to a point \`up\` metres over the ground at p. It stands low, so its way through a stand is long: looked at in four pieces, each twice as long as the one before.
  */
@@ -108,6 +110,7 @@ vec3 sight(vec2 p){
 }
 /**
  * And beyond him, as the lens sees it: a head that stands there stuck out of his helmet, and its petals from behind his ear (two of 44 pictures, 2027-01-01). How much what is at P has to lie down so that only grass is behind his own.
+ * What stands much farther behind him is a field and no head, and he stands out before it.
  */
 float behind(vec3 P){
   if(heart.w<.5) return 0.;
@@ -115,7 +118,7 @@ float behind(vec3 P){
   float t=dot(v,u)/max(dot(u,u),.01);
   // Where it would be if it were as near as he is: so far beside him, and so high over his middle.
   vec3 off=v/max(t,.05)-u;
-  return (1.-smoothstep(1.3,2.2,length(off.xz)))*smoothstep(-1.2,-.2,off.y)*smoothstep(1.02,1.14,t)*(1.-smoothstep(4.,6.,t));
+  return (1.-smoothstep(1.3,2.2,length(off.xz)))*smoothstep(-1.2,-.2,off.y)*smoothstep(1.02,1.14,t)*(1.-smoothstep(1.7,2.6,t));
 }
 /**
  * And whatever still hangs over that line from the side, point by point (from Codex's meadow, 2026-12-31): between the eye and him nothing is higher than the line from the eye to the foot of his wheel. \`y\`: the ground there.

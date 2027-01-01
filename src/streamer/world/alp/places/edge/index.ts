@@ -1,5 +1,5 @@
 import type { Place } from '../../../types'
-import { drift, high, mown, one } from '../../flora/sown'
+import { band, few, field, high, mown, one } from '../../flora/sown'
 import { lie } from './land'
 import { rest } from './rests'
 import { mouths } from '../../../isle/mouth'
@@ -11,9 +11,11 @@ const S = -Math.PI / 2
 export const edge: Place = {
   id: 'edge', file: 'edge', x: -10, z: 172, rx: 88, rz: 72,
   land: lie,
-  // Up here the wind keeps it short; what likes to look down grows at the rim.
+  // Up here the wind keeps it short, and at the rim, before the clouds, it is blue as far as one sees; through the middle goes a way that is free, to the root.
   flora: [
-    { ...mown(-14, 206, 66, 27), damp: 0.4, own: 'bellflower', flowers: 0.55 }, drift('bellflower', 30, 208),
+    { ...mown(-14, 206, 66, 27), damp: 0.4 },
+    field('bellflower', 38, 212, [26, 20], 1.5), band('bellflower', [[18.4, 196], [22, 200.5], [28, 208]], 4.5, 1.6, 2.5), field('bellflower', -34, 222, [20, 14]), band('bellflower', [[-44, 223], [-24, 224], [2, 225], [22, 225], [58, 221]], 6, 1.5, 3),
+    { at: [6, 186], along: [[-2, 176], [2, 199], [4, 214]], size: 9.5, soft: 2, flowers: 0 }, ...few('bellflower', 10.7, 194.8, 3),
     // On the first way anybody takes, straight on out of the door: he rolls into one, and it flies before the sun. Two stand on the path, and one where whoever holds nothing but W comes by.
     one('clock', -4.8, 112), one('clock', 9.6, 153.5), one('clock', 17.3, 147), { at: [17.3, 147], size: 5, grass: 0.9 },
     { ...high(-24, 168, [13, 17], 7), soft: 5 }, { ...high(38, 172, [15, 18], 6.5), soft: 5 },

@@ -309,13 +309,16 @@ export function meadow(gl: GL): Meadow {
       for (let n = 0; n < (level ? FLOWERS.length : LOW); n++) those(yard[n]!, n, inner)
     }, fx, fz, true)
   }
-  const keep = (w: World, { layers }: Flora): void => {
+  const keep = (w: World, { layers, afar }: Flora): void => {
     const { side } = w.land
     if (tex) gl.deleteTexture(tex)
     land = w.land
     tex = gl.createTexture()
     openTexture(gl, tex)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, side, side, 0, gl.RGBA, gl.UNSIGNED_BYTE, layers)
+    const both = new Uint8Array(layers.length * 2)
+    both.set(layers)
+    both.set(afar, layers.length)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, side, side * 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, both)
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k!, v!)
     yards = Math.ceil(side / YARD)
     most = new Uint8Array(yards * yards * 4)

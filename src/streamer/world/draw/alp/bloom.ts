@@ -53,16 +53,19 @@ void main(){
   if(whose.x>.5&&whose.x<1.5) tall*=clamp(g.x/7.2,.55,1.3);
   if(room(at,y)<min(least_,1.2)) { none(); return; }
   size*=mix(1.,whose.x>1.5?.8:.24,seen.z);
-  // None of them stands right before the lens: from two metres a daisy is as large as he is.
-  if(whose.x<1.5) size*=mix(.12,1.,smoothstep(2.2,4.2+.3*tall,d));
+  // None of them stands right before the lens, for from a metre a daisy is as large as he is; and the nearer one is to it the lower it is, so that in the picture none reaches over the middle of his wheel: what is large and soft there stands in a lower corner.
+  size*=whose.x<1.5?smoothstep(1.,2.4,d):smoothstep(1.2,3.6,d);
+  if(whose.x<1.5&&heart.w>.5) tall=mix(min(tall,max(1.5,eye.y-y+(mix(foot.y,heart.y,.45)-eye.y)*d/max(length(heart.xz-eye.xz),1.))),tall,smoothstep(5.,11.,d));
   tall*=whose.x>1.5?1.:size;
   float t=min(pos.w,1.), limp=whose.y*(whose.x>.5?1.25:1.);
   vec2 way;
+  float bowed=1.;
   vec3 T, stem=stemmed(at,r,k,tall,limp,t,stirred(at),seen,way,T);
   if(whose.x<1.5){
     vec2 w_;
     vec3 T_, head=stemmed(at,r,k,tall,limp,1.,stirred(at),seen,w_,T_);
-    stem*=bows(at,y,head);
+    bowed=bows(at,y,head);
+    stem*=bowed;
   }
   if(pos.w>1.5){
     // And its head looks where it likes.
@@ -84,7 +87,7 @@ void main(){
     B=vec3(0.);
     o.x=sign(o.x)*max(abs(o.x),px*.5);
   }else if(norm.w<.5) o.xz*=max(1.,px*.55/max(length(o.xz),.004));
-  else o*=grows;
+  else o*=grows*mix(.55,1.,bowed);
   if(whose.x>1.5) o*=size*mix(.75,1.3,k.w);
   vec3 P=vec3(at.x,y-.02,at.y)+stem+A*o.x+T*o.y+B*o.z, N=band?eye-P:A*norm.x+T*norm.y+B*norm.z;
   // What hangs over the line to him goes down with the piece of the stalk it sits on, and keeps its shape: point by point a flower was torn like wet cloth.
@@ -142,6 +145,10 @@ void main(){
       float dot_=1.-smoothstep(.1,.5,length(o));
       c*=mix(1.,mix(.5,1.3,dot_),near_);
       n=normalize(n+near_*(1.-dot_)*.7*vec3(o.x,0.,o.y));
+    }else if(m==11.){
+      // Five ribs run down to its five points, and fine veins beside them.
+      float five=abs(fract(u*2.5+.5)-.5)*2., veins=smoothstep(.55,1.,cos((five*7.-v*2.)*3.1416));
+      c*=1.-near_*(.2*(1.-smoothstep(.02,.13,five))+.07*veins)*smoothstep(.05,.3,v);
     }else if(m==5.){
       float a=atan(Q_s.z,Q_s.x), dot_=length(fract(vec2(a*16./6.2832+floor(v*34.)*.5,v*34.))-.5);
       c*=mix(1.,mix(1.1,.86,smoothstep(.15,.6,dot_)),near_);
@@ -153,7 +160,7 @@ void main(){
   vec3 l=lin(c);
   // A green thing lets yellow green through, a petal its own colour, only deeper.
   // White silk against the sun is not white but a lit grey, and dark where one petal lies on the next: near its foot.
-  vec3 gone=m==1.?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*mix(.45,.72,smoothstep(.1,.75,v)):sieved(l);
+  vec3 gone=m==11.?l*vec3(1.16,.98,1.1)*mix(.55,1.25,smoothstep(.1,.9,v)):m==1.?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*mix(.45,.72,smoothstep(.1,.75,v)):sieved(l);
   if(m==1.){
     l*=mix(.66,.94,smoothstep(0.,.55,v))*(1.-.12*u*u);
     // However red it is, some of the other light comes through: pure red has no folds and no form.

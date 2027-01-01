@@ -1,10 +1,10 @@
 import { floorNo } from '../../solid/floors'
-import { clamp, hash, mix, rise } from '../../land/noise'
+import { clamp, hash, hills, mix, rise } from '../../land/noise'
 import type { World } from '../../types'
 import { edge } from '../height'
 import { brook } from '../stream'
-import { drifts } from './drifts'
-import { FAR, FLOWERS, MOST, NEAR, type Flora, type Sown } from './sown'
+import { fields } from './fields'
+import { FAR, MOST, NEAR, type Flora, type Sown } from './sown'
 
 // The one answer to the question what grows where: worked out from the land, the water and the paths, and over that what the places say (`Place.flora`, sown.ts). The painter (draw/alp/) and whoever has to know where a clock stands ask here.
 
@@ -25,30 +25,38 @@ const hilly = (): Float32Array => kept ??= Float32Array.from({ length: SIDE * SI
 })
 
 /** How much of what somebody says holds at a point: 1 in the middle, 0 outside. */
-function holds({ at: [x, z], size, yaw = 0, along, soft = 3 }: Sown, px: number, pz: number): number {
+function holds({ at: [x, z], size, yaw = 0, soft = 3, oval }: Sown, px: number, pz: number, to?: readonly [x: number, z: number]): number {
   const [rx, rz] = typeof size === 'number' ? [size, size] : size
-  if (along) {
-    let far = Infinity
-    for (let i = 1; i < along.length; i++) {
-      const [[ax, az], [bx, bz]] = [along[i - 1]!, along[i]!], [dx, dz] = [bx - ax, bz - az]
-      const t = clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1))
-      far = Math.min(far, Math.hypot(ax + dx * t - px, az + dz * t - pz))
-    }
-    return rise(0, soft, rx - far)
+  if (to) {
+    const [dx, dz] = [to[0] - x, to[1] - z], t = clamp(((px - x) * dx + (pz - z) * dz) / (dx * dx + dz * dz || 1))
+    return rise(0, soft, rx - Math.hypot(x + dx * t - px, z + dz * t - pz))
   }
   const [c, s] = [Math.cos(yaw), Math.sin(yaw)], [u, v] = [Math.abs((px - x) * c - (pz - z) * s), Math.abs((px - x) * s + (pz - z) * c)]
+  if (oval && rx !== rz) return rise(0, soft, (1 - Math.hypot(u / rx, v / rz)) * Math.min(rx, rz))
   return typeof size === 'number' ? rise(0, soft, rx - Math.hypot(u, v)) : rise(0, soft, Math.min(rx - u, rz - v))
 }
-const reach = ({ at: [x, z], size, along }: Sown): [number, number, number, number] => {
-  const r = typeof size === 'number' ? size : Math.hypot(...size)
-  const xs = along?.map((p) => p[0]) ?? [x], zs = along?.map((p) => p[1]) ?? [z]
-  return [Math.min(...xs) - r, Math.min(...zs) - r, Math.max(...xs) + r, Math.max(...zs) + r]
+/** Nobody has drawn the outline of a field with a rope: it goes out into bays and tongues, so many metres at the most. */
+const strays = (v: number, w: number, nth: number): number => 3.4 * hills(v / 13, w / 13, nth) + 1.5 * hills(v / 4.5, w / 4.5, nth + 1), STRAYS = 4.9
+/** How much of it holds at each point of the land it reaches: from column i0 and row j0 on, so many columns wide and so many rows deep. */
+export interface Cover { i0: number; j0: number; wide: number; deep: number; u: Float32Array }
+function cover(said: Sown, { side, cell, half }: World['land']): Cover {
+  // The clearing of the clocks stays as it is, for a film is played among them (film/reels/clocks.ts).
+  const ragged = !!said.field && said.field !== 'clock', { at: [x, z], size, along } = said, r = (typeof size === 'number' ? size : Math.hypot(...size)) + (ragged ? STRAYS : 0), line = along ?? [[x, z] as const]
+  const on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell))), span = (of: readonly number[]): [number, number] => [on(Math.min(...of) - r), on(Math.max(...of) + r)]
+  const [[i0, i1], [j0, j1]] = [span(line.map((p) => p[0])), span(line.map((p) => p[1]))], wide = i1 - i0 + 1, deep = j1 - j0 + 1, u = new Float32Array(wide * deep)
+  // A line a piece at a time, or each point would ask all of it.
+  for (let n = along ? 1 : 0; n < line.length; n++) {
+    const [a, b] = [line[Math.max(0, n - 1)]!, line[n]!], piece = along ? { ...said, at: a } : said, [[p0, p1], [q0, q1]] = [span([a[0], b[0]]), span([a[1], b[1]])]
+    for (let j = q0; j <= q1; j++) for (let i = p0; i <= p1; i++) {
+      const o = (j - j0) * wide + i - i0, px = i * cell - half, pz = j * cell - half
+      if (u[o]! < 1) u[o] = Math.max(u[o]!, ragged ? holds(piece, px + strays(px, pz, 331), pz + strays(pz, px, 333), along && b) : holds(piece, px, pz, along && b))
+    }
+  }
+  return { i0, j0, wide, deep, u }
 }
 
 const made = new WeakMap<World['land'], Flora>()
 const GRASS = floorNo('grass')
-/** So many metres from the brook it is wet; and so many from the edge of the alp it is its rim. */
-const WET = 42, RIM = 19
 
 /** What grows on this land, a row at a time: made once for each. */
 export function* flora(w: World): Generator<void, Flora, void> {
@@ -63,7 +71,7 @@ export function* flora(w: World): Generator<void, Flora, void> {
     const [k, l] = [(i + 1) % SIDE, ((j + 1) % SIDE) * SIDE], m = j * SIDE
     return (noise[m + i]! * (1 - a) + noise[m + k]! * a) * (1 - b) + (noise[l + i]! * (1 - a) + noise[l + k]! * a) * b
   }
-  const owns = new Uint8Array(points), blooms = new Uint8Array(points).fill(255), closes = new Uint8Array(points)
+  const closes = new Uint8Array(points)
   const row = (j: number): void => {
     const z = j * cell - half
     for (let i = 0; i < side; i++) {
@@ -87,9 +95,6 @@ export function* flora(w: World): Generator<void, Flora, void> {
       layers[o + 1] = byte(thick)
       layers[o + 2] = byte(damp)
       layers[o + 3] = byte((path + NEAR) / (NEAR + FAR))
-      // By the water it is yellow; where the alp ends bells hang out before the clouds, thinly; everywhere else there is nothing but daisies.
-      if (rim < RIM) [owns[k], blooms[k]] = [FLOWERS.indexOf('bellflower'), 190]
-      else if (water < WET) owns[k] = FLOWERS.indexOf('buttercup')
     }
   }
   for (let j = 0; j < side; j++) {
@@ -98,10 +103,14 @@ export function* flora(w: World): Generator<void, Flora, void> {
   }
   // And what somebody has said about it: first for all that lies between the places, then each place for itself.
   const says = [...w.map.places].sort((a, b) => +!!a.rx - +!!b.rx).flatMap((p) => p.flora ?? []).sort((a, b) => +!!a.last - +!!b.last)
-  for (const said of says) if (!said.one && !said.field && !said.drift) {
-    const on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell))), [x0, z0, x1, z1] = reach(said)
-    for (let j = on(z0); j <= on(z1); j++) for (let i = on(x0); i <= on(x1); i++) {
-      const u = holds(said, i * cell - half, j * cell - half), o = (j * side + i) * 4
+  const covers: (Cover | null)[] = []
+  for (const said of says) {
+    const over = said.one ? null : cover(said, land)
+    covers.push(over)
+    if (!over) continue
+    const { i0, j0, wide, deep, u: all } = over
+    for (let j = j0; j < j0 + deep; j++) for (let i = i0; i < i0 + wide; i++) {
+      const u = all[(j - j0) * wide + i - i0]!, o = (j * side + i) * 4
       if (!u) continue
       const to = (at: number, v: number): void => { layers[at] = Math.round(mix(layers[at]!, byte(v), u)) }
       // A path stays a path.
@@ -109,10 +118,7 @@ export function* flora(w: World): Generator<void, Flora, void> {
       if (said.grass !== undefined) to(o, (said.grass > 1.2 ? mix(0.6, said.grass * (0.86 + 0.28 * at(i * cell, j * cell, 11, 2)), free) : said.grass) / MOST)
       if (said.thick !== undefined) to(o + 1, said.thick * rise(-3, -0.6, land.road?.[j * side + i] ?? 24))
       if (said.damp !== undefined) to(o + 2, said.damp)
-      if (said.flowers !== undefined) blooms[j * side + i] = Math.round(mix(blooms[j * side + i]!, byte(said.flowers), u))
-      if (u < 0.5) continue
-      if (said.own) owns[j * side + i] = FLOWERS.indexOf(said.own)
-      if (said.closes) closes[j * side + i] = 1
+      if (said.closes && u >= 0.5) closes[j * side + i] = 1
     }
     yield
   }
@@ -121,8 +127,7 @@ export function* flora(w: World): Generator<void, Flora, void> {
     if (path < VERGE.wide + VERGE.soft && !closes[k]) layers[k * 4] = Math.min(layers[k * 4]!, byte(mix(VERGE.high, MOST, rise(VERGE.wide, VERGE.wide + VERGE.soft, path)) / MOST))
   }
   yield
-  const flowers = yield* drifts(land, { layers, owns, blooms, verge: VERGE.wide, hills: at, holds, set: says.filter((said) => said.drift), fields: says.flatMap((said, i) => { const [x0, z0, x1, z1] = reach(said); return said.field ? [{ said, later: says.slice(i + 1).filter((l) => l.flowers !== undefined && !l.field), from: [x0, z0] as const, to: [x1, z1] as const }] : [] }) })
-  const all: Flora = { layers, flowers }
+  const all: Flora = { layers, ...yield* fields(land, { layers, verge: VERGE.wide, says, covers }) }
   made.set(land, all)
   return all
 }

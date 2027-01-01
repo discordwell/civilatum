@@ -1,5 +1,5 @@
 import type { Place, Site } from '../../../types'
-import { nothing, type Sown } from '../../flora/sown'
+import { band, field, nothing, type Sown } from '../../flora/sown'
 import { lies } from '../../../draw/alp/worn'
 import { mix, rise } from '../../../land/noise'
 import { eagle } from './eagle'
@@ -22,7 +22,9 @@ const beside = (left: number, from: number, to: number): [number, number][] => A
 const bare = (along: readonly (readonly [number, number])[], size: number): Sown => ({ at: along[0]!, along, size, grass: 0, thick: 0, flowers: 0, soft: 2 })
 const FLORA: readonly Sown[] = [
   // Turf like fur: nobody lets anything grow high up here, neither the wind nor the marmots.
-  { at: [158, -298], size: [126, 72], soft: 9, grass: 0.5, thick: 1, damp: 0.42, own: 'gentian', flowers: 0.8 },
+  { at: [158, -298], size: [126, 72], soft: 9, grass: 0.5, thick: 1, damp: 0.42 },
+  // Where the snow has just gone they come first, a carpet to both sides of what is left of it.
+  band('gentian', [[81, -283], [92, -298], [103, -318], [120, -337]], 9, 1.6), band('gentian', [[121, -274], [131, -294], [146, -310], [170, -318]], 8, 1.5), field('gentian', 232, -292, [20, 13], 1.4),
   bare(beside(13, 14, 82), 8), bare(beside(26, 10, 84), 8.5), bare(beside(39, 6, 86), 9), bare(Array.from({ length: 8 }, (_, i) => { const { x, z } = DRIFT.at((i / 7) * DRIFT.long); return [x, z] as const }), 9), bare(beside(0, ROOF.from, ROOF.to), 8.4), bare(RUN.filter(([, z]) => z < -273), 8.5),
   nothing(CAIRN.x, CAIRN.z, 7.5), ...HOMES.map(([x, z]) => ({ ...nothing(x, z + 0.8, 4.6), soft: 2.2 })), { ...nothing(MOUND.x, MOUND.z, 5), soft: 3 },
 ]

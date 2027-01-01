@@ -4,7 +4,7 @@ import { land } from '../../height'
 import { WOOD, type Crown, type Now } from '../../flora/leaves'
 import { crown as shakes, hangApples, waspIn } from './apples'
 import { grow } from './grow'
-import { nothing, type Sown } from '../../flora/sown'
+import { band, field, nothing, type Sown } from '../../flora/sown'
 import { bank, BASKET, FLIES, FOOT, HIVES, PIVOT, TREE, VIEW } from './plan'
 import { hives, honey } from './hives'
 import { lives } from './owl'
@@ -71,13 +71,15 @@ function* shell(s: Sink, net: Net, stiff: number): Generator<void, void, void> {
 const at = (d: number): readonly [number, number] => [PIVOT[0] + FLIES[0] * d, PIVOT[2] + FLIES[2] * d]
 const flora: readonly Sown[] = [
   // Nothing high stands before whoever comes by on the round and looks.
-  { at: [0, 0], along: [[-248, -57], [VIEW.x, VIEW.z], at(-20)], size: 11, soft: 6, grass: 0.7, thick: 0.95, flowers: 0.6 },
-  { at: [-200, -30], size: [36, 26], yaw: -0.7, soft: 9, grass: 0.75, thick: 0.9, damp: 0.5, flowers: 0.5 },
-  { at: [HIVES.x + 4, HIVES.z + 4], size: [27, 21], soft: 11, grass: 0.62, thick: 1, flowers: 0.7 },
+  { at: [0, 0], along: [[-248, -57], [VIEW.x, VIEW.z], at(-20)], size: 11, soft: 6, grass: 0.7, thick: 0.95 },
+  { at: [-200, -30], size: [36, 26], yaw: -0.7, soft: 9, grass: 0.75, thick: 0.9, damp: 0.5 },
+  { at: [HIVES.x + 4, HIVES.z + 4], size: [27, 21], soft: 11, grass: 0.62, thick: 1 },
+  // All of the slope under it is white, from the path on and as far as one sees.
+  band('daisy', [[-221, -41], [-214, -24], [-216, -4], [-222, 16]], 11, 1.6, 4), field('daisy', -194, -4, [34, 46], 1.25, 7),
   { at: [0, 0], along: [[VIEW.x + 3, VIEW.z + 1.5], at(-22), at(-9), at(-3)], size: 2.4, soft: 2, grass: 0.35, thick: 0.12, flowers: 0.1 },
   // Round the swing it is bare, and one sees the board against the light.
   { at: [0, 0], along: [at(-5), at(6)], size: 5.5, soft: 3, grass: 0.3, thick: 0.18, flowers: 0 },
-  { at: at(0), size: 13, soft: 5, grass: 0.5, flowers: 0.12 },
+  { at: at(0), size: 13, soft: 5, grass: 0.5 },
   { at: [0, 0], along: [at(-5), at(6)], size: 4, soft: 2.5, thick: 0.1 },
   { at: [FOOT[0], FOOT[2]], size: 10, soft: 6, grass: 0.4, thick: 0.25, damp: 0.9, flowers: 0.1 },
   nothing(FOOT[0], FOOT[2], 4.6),

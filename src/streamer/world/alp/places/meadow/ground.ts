@@ -1,6 +1,6 @@
 import type { Paint, Road } from '../../../types'
 import { gregsBank } from '../../folk'
-import { high, mown, own, type Sown } from '../../flora/sown'
+import { band, field, high, mown, type Sown } from '../../flora/sown'
 import { COCK, FIELD, GLADE, GREG } from './plan'
 
 // The ground of the high meadow: the hill behind Greg, the paths a mouse has made, and what grows where. In the west it stands uncut, in the east somebody has mown.
@@ -29,7 +29,6 @@ const GLADE_CLOCKS: Sown = { at: GLADE.at, size: [GLADE.half[0] - 2, GLADE.half[
 const W = FIELD.x - FIELD.rx
 export const flora: readonly Sown[] = [
   // In the east it stops before the gentians begin: two blues side by side are neither.
-  own('bellflower', FIELD.x - 18, FIELD.z, FIELD.rx - 20, FIELD.rz),
   // Uncut, on both sides of the round, as high as houses; it opens where one sees him.
   { ...high((W - 36) / 2, -222, [36, 26], 7.4), damp: 0.55 }, { ...high((W - 26) / 2, -159, [40, 21], 7), damp: 0.45 },
   { ...high(-14, -157, [15, 15], 7.6), damp: 0.5 },
@@ -37,8 +36,9 @@ export const flora: readonly Sown[] = [
   { ...mown(-20, -252, 74, 8), grass: 1.1, soft: 4 },
   // Mown: all of the east.
   { ...mown(48, -200, 44, 60), damp: 0.3, soft: 5 },
-  // And where he lies he has eaten what he could reach.
-  { at: [GREG.at[0], GREG.at[2] + 2], size: 25, soft: 7, grass: 0.75, thick: 1, damp: 0.5, flowers: 0.5 },
+  // And where he lies he has eaten what he could reach. Round that it is blue, as far as somebody has mown: one sees him over it from the round.
+  { at: [GREG.at[0], GREG.at[2] + 2], size: 25, soft: 7, grass: 0.75, thick: 1, damp: 0.5 },
+  band('bellflower', [[-35, -226], [-35, -210], [-30, -202]], 7, 1.6, 3), band('bellflower', [[-56, -196.5], [-42, -199], [-28, -201]], 5, 1.6, 2.5), field('bellflower', 24, -211, [38, 19], 1.5), { at: [GREG.at[0], GREG.at[2]], size: [9.5, 20], soft: 3, flowers: 0 },
   { at: [6, -174], size: [14, 14], soft: 5, grass: 0.7, thick: 1 },
   // The clearing of the clocks: turf, and nothing in it but them (clocks.ts).
   GLADE_TURF, GLADE_CLOCKS,
