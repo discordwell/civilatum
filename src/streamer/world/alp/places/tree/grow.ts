@@ -101,9 +101,12 @@ export function* grow(): Generator<void, Grown> {
     const n = nodes.length - from, x = new Float64Array(n), y = new Float64Array(n), z = new Float64Array(n)
     for (let k = 0; k < n; k++) [x[k], y[k], z[k]] = nodes[from + k]!.at
     for (let i = 0; i < many; i++) {
-      let [best, d] = [who[i]!, away[i]!]
-      const [a, b, c] = [px[i]!, py[i]!, pz[i]!]
-      for (let k = 0; k < n; k++) { const e = (a - x[k]!) ** 2 + (b - y[k]!) ** 2 + (c - z[k]!) ** 2; if (e < d) { d = e; best = from + k } }
+      let best = who[i]!, d = away[i]!
+      const a = px[i]!, b = py[i]!, c = pz[i]!
+      for (let k = 0; k < n; k++) {
+        const u = a - x[k]!, v = b - y[k]!, w = c - z[k]!, e = u * u + v * v + w * w
+        if (e < d) { d = e; best = from + k }
+      }
       who[i] = best
       away[i] = d
       if (i % 400 === 399) yield

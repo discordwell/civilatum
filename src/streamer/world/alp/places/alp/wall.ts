@@ -61,12 +61,12 @@ const SLABS: readonly Prop[] = [[2.6, 0.5], [3.1, 0.58], [2.2, 0.46], [3.6, 0.54
   id: `alp.slab.${i}`, floor: 'stone', plain: 60, seen: 900, draw: (s) => slab(s, half!, thick!, 300 + i, true), far: (s) => slab(s, half!, thick!, 300 + i, false), solid: (s) => box(s, WORLD, [half!, thick!, HEAD + 0.85], [1, 1, 1], 0),
 }))
 function slab(s: Sink, half: number, thick: number, seed: number, fine: boolean): void {
-  // Round it from its top over its edge to its underside.
-  const segs = fine ? 34 : 10, rows = fine ? 8 : 3
-  net(s, segs, rows, (u, v) => {
-    const a = -u * Math.PI * 2, c = Math.cos(a), n = Math.sin(a), k = 1 / Math.max(Math.abs(c), Math.abs(n)) ** 0.86, out = v < 0.62 ? v / 0.62 : 1 - 0.5 * ((v - 0.62) / 0.38), y = v < 0.55 ? thick : lerp(thick, -thick, (v - 0.55) / 0.45)
-    const broken = 1 - 0.07 * dice(Math.floor(u * 11) + seed) + 0.03 * Math.sin(a * 5 + seed), p: V3 = [c * k * out * broken * half, y, n * k * out * broken * (HEAD + 0.85)]
-    return [p[0], p[1] + (fine ? 0.05 * lumps(p, 1.1, seed) * (v < 0.7 ? 1 : 0.4) : 0), p[2]]
+  // From its middle over its edge, a little worn, and down its side to what lies under it. (The painter takes the fan round the middle of a net for the sawn end of a log, draw/alp/axes.ts: so that is no larger than a pebble.)
+  const rim: readonly (readonly [out: number, up: number])[] = fine ? [[0, 1], [0.02, 1], [0.35, 1], [0.7, 1], [0.9, 1], [0.955, 0.97], [0.985, 0.84], [0.997, 0.6], [1, 0], [0.99, -0.7], [0.96, -1], [0.6, -1]] : [[0, 1], [0.02, 1], [0.95, 1], [1, 0.6], [0.97, -1]]
+  net(s, fine ? 40 : 10, rim.length - 1, (u, v) => {
+    const a = -u * Math.PI * 2, c = Math.cos(a), n = Math.sin(a), k = 1 / Math.max(Math.abs(c), Math.abs(n)) ** 0.86, [out, up] = rim[Math.round(v * (rim.length - 1))]!
+    const broken = 1 - 0.07 * dice(Math.floor(u * 11) + seed) + 0.03 * Math.sin(a * 5 + seed), p: V3 = [c * k * out * broken * half, up * thick, n * k * out * broken * (HEAD + 0.85)]
+    return [p[0], p[1] + (fine ? 0.05 * lumps(p, 1.1, seed) * (up > 0.9 ? 1 : 0.4) : 0), p[2]]
   }, { round: true, stuff: ALP.rock, colour: gneiss(seed) })
 }
 

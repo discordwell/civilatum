@@ -6,7 +6,8 @@ import { waterAt } from '../../../ride/water'
 import type { Wheel } from '../../../types'
 import { heightAt } from '../../../solid'
 import { BELLS, type BellMe } from '../../bells'
-import { along, middle } from '../../stream'
+import { floraOf } from '../../flora/grows'
+import { along, brook, middle } from '../../stream'
 import { onLedge } from './rocks'
 import { offChannel } from './works'
 
@@ -50,4 +51,17 @@ test('beside the brook there is ground, and not water with nothing under it', ()
     if (level !== null && level - heightAt(w.land, x, z) > 0.6) holes.push(`${x}, ${z}`)
   }
   expect(holes).toEqual([])
+})
+
+test('nothing grows in the water, whoever sows what round about it', () => {
+  const { side, cell, half } = w.land, { layers } = floraOf(w)
+  let [water, grown] = [0, 0]
+  for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) {
+    const x = i * cell - half, z = j * cell - half, b = brook(x, z)
+    if (b.d > b.wide - 1 || b.y - heightAt(w.land, x, z) < 0.3) continue
+    water++
+    grown += Number(layers[(j * side + i) * 4 + 1]! > 40)
+  }
+  expect(water).toBeGreaterThan(800)
+  expect(grown / water).toBeLessThan(0.03)
 })

@@ -3,6 +3,7 @@ import { fleshed, outlineOf } from '../cast/craft/flesh'
 import { hero } from '../hero'
 import { framesOf } from '../hero/bones'
 import { drawCarried } from '../isle/pocket'
+import { cornersOf, STRIDE } from '../land/blocks'
 import { lens } from '../land/lens'
 import { himself } from '../land/stage'
 import { frameOf } from '../ride/cars'
@@ -15,8 +16,8 @@ import type { Eye, Game, Prop, State, V3, World } from '../types'
 
 const COLS = 96, ROWS = 54
 
-/** Triangles that lie together, and a ball round them. */
-export interface Chunk { data: Float32Array; from: number; to: number; o: V3; r: number; /** It is built, and makes way for him where the painter does that (ride/level.ts). */ built?: boolean }
+/** Triangles that lie together, and a ball round them. `each`: so many numbers from one corner to the next, if not FLOATS. */
+export interface Chunk { data: Float32Array; from: number; to: number; o: V3; r: number; each?: number; /** It is built, and makes way for him where the painter does that (draw/strip.ts). */ built?: boolean }
 
 export function chunk(data: Float32Array, from: number, to: number): Chunk {
   const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity]
@@ -48,8 +49,8 @@ const frame = (f: Float32Array, i: number): { o: V3; x: V3; y: V3; z: V3 } => {
 }
 
 /** The houses alone, all there are. */
-export const wholes = (w: World): Chunk[] => w.blocks.map(({ low, high, data }) => (
-  { data, from: 0, to: data.length, o: [0, 1, 2].map((k) => (low[k]! + high[k]!) / 2) as unknown as V3, r: Math.hypot(high[0] - low[0], high[1] - low[1], high[2] - low[2]) / 2 }))
+export const wholes = (w: World): Chunk[] => w.blocks.map(({ low, high, n, packed }) => (
+  { data: cornersOf({ packed }), from: 0, to: n * STRIDE, each: STRIDE, o: [0, 1, 2].map((k) => (low[k]! + high[k]!) / 2) as unknown as V3, r: Math.hypot(high[0] - low[0], high[1] - low[1], high[2] - low[2]) / 2 }))
 const one = new Sink()
 /** All that stands still within so many metres of a point: the houses, and everything there are copies of. `made`: those one had before. */
 export function stands(w: World, at: V3, far: number, made: Map<string, Chunk>): Chunk[] {
@@ -201,17 +202,17 @@ function fill(cells: Cells, eye: Eye, shape: number, chunks: readonly Chunk[], w
       if (whose) whose[at] = number
     }
   }
-  for (const { data: d, from, to, o, r, built } of chunks) {
+  for (const { data: d, from, to, o, r, each = FLOATS, built } of chunks) {
     number++
     asks = !!gone && !!built
     const [cx, cy, cz] = [o[0] - ox, o[1] - oy, o[2] - oz]
     const deep = -(cx * back[0] + cy * back[1] + cz * back[2])
     if (deep + r < NEAREST) continue
     if (Math.abs(cx * right[0] + cy * right[1] + cz * right[2]) - r * Math.hypot(1, tx) > deep * tx || Math.abs(cx * up[0] + cy * up[1] + cz * up[2]) - r * Math.hypot(1, ty) > deep * ty) continue
-    for (let i = from; i < to; i += FLOATS * 3) {
+    for (let i = from; i < to; i += each * 3) {
       let behind = 0
       for (let k = 0; k < 3; k++) {
-        const j = i + k * FLOATS, x = d[j]! - ox, y = d[j + 1]! - oy, z = d[j + 2]! - oz
+        const j = i + k * each, x = d[j]! - ox, y = d[j + 1]! - oy, z = d[j + 2]! - oz
         p[k * 3] = x * right[0] + y * right[1] + z * right[2]
         p[k * 3 + 1] = x * up[0] + y * up[1] + z * up[2]
         p[k * 3 + 2] = -(x * back[0] + y * back[1] + z * back[2])

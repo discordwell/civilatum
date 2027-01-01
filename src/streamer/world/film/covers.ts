@@ -1,13 +1,14 @@
 import { FLOATS, Sink, stamp, sub, add } from '../../deadwatch/ending/mesh'
 import { found, lengthOf, outline, outlineOf } from '../cast/craft/flesh'
 import { drawCarried } from '../isle/pocket'
+import { cornersOf, STRIDE } from '../land/blocks'
 import { boxOf } from '../land/kept'
 import { lens } from '../land/lens'
+import { madeWay } from '../draw/strip'
 import { boxOfOne, goings, whole, whoseIs, type Goings } from '../draw/way'
 import { oneOf } from '../draw/troupe'
 import { room } from '../ride/careye'
 import { towerHigh } from '../ride/hats'
-import { madeWay } from '../ride/level'
 import { eachLoose } from '../ride/loose'
 import { heightAt } from '../solid'
 import type { Eye, Frame, Game, Prop, State, V3, World } from '../types'
@@ -100,7 +101,7 @@ export function covers(w: World, game: Game<any>) {
       const near = Math.hypot(...[0, 1, 2].map((k) => Math.max(b.low[k]! - eye.at[k]!, 0, eye.at[k]! - b.high[k]!)))
       if (near > far + PAST) continue
       const o = [0, 1, 2].map((k) => (b.low[k]! + b.high[k]!) / 2) as unknown as V3
-      things.push({ id: `${BUILT}${w.map.places[b.place]?.id ?? b.place}`, data: b.data, from: 0, to: b.data.length, o, r: Math.hypot(...sub(b.high, b.low)) / 2, built: true })
+      things.push({ id: `${BUILT}${w.map.places[b.place]?.id ?? b.place}`, data: cornersOf(b), from: 0, to: b.n * STRIDE, each: STRIDE, o, r: Math.hypot(...sub(b.high, b.low)) / 2, built: true })
     }
     const stamped = (id: string, prop: Prop, f: Frame): Thing => alone(id, (s) => stamp(s, partOf(prop), f))
     for (const { j, i, r } of yards.get(yard(eye.at[0], eye.at[2])) ?? []) {
@@ -145,7 +146,7 @@ export function covers(w: World, game: Game<any>) {
     carried.clear()
     drawCarried(carried, s, shot)
     taken('who comes along', carried)
-    const { hid, near } = whoCovers(eye, things, slab, shape, w.map.level && madeWay(eye, slab.foot)), land = grounded(w, eye.at, slab)
+    const { hid, near } = whoCovers(eye, things, slab, shape, w.map.level && madeWay(eye, slab.foot, shape)), land = grounded(w, eye.at, slab)
     let [all, most, by, full, what] = [0, 0, '', 0, '']
     for (const [i, n] of hid) { all += n; if (n > most) [most, by] = [n, things[i]!.id] }
     // What a place has built is all in one, walls to both sides of him and the roof, and so is a tunnel: in there he stands free. So with those it is one side of him that counts.

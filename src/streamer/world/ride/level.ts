@@ -7,7 +7,7 @@ import { clamp, follows } from './tuning'
 
 // How the eye stands where the map says `level` (MapDef.level: the alp). On the island it is low and looks up at him. Here it is as high as his eyes, whatever the ground does, and looks down a little: so the horizon stays where it is,
 // two fifths from the top, his head stands on it, and one sees how far one can see ("the lens looks at the floor", an art director, 2027-01-01). And nothing stands between the two: it looks for a clear view of a box round him, and goes
-// nearer, up or round him for it, whichever is least (`clears`). What is not solid, and what it cannot get round, the painter leaves out (`between` in draw/shade.ts).
+// nearer, up or round him for it, whichever is least (`clears`). What is not solid, and what it cannot get round, the painter leaves out (draw/strip.ts).
 //
 // ride/eye.ts asks; nothing here is asked by the rules.
 
@@ -93,17 +93,6 @@ export function steady(s: State, e: Eye, free: boolean): Eye {
 export function tips(e: Eye): number {
   const d = sub(e.aim, e.at), down = -Math.atan2(d[1], Math.hypot(d[0], d[2])), high = 0.5 - Math.tan(down) / Math.tan(e.wide / 2) / 2
   return 5 * Math.max(0, down - 0.17) + 4 * Math.max(0, 0.28 - high) + 3 * Math.max(0, high - 0.52)
-}
-
-/** What the painter leaves out of all that is built, because it lies before him or right before the lens: the same as `between` in draw/shade.ts, for the checks. `foot`: his. */
-export function madeWay({ at, on, open = 0 }: Eye, foot: V3): (p: V3) => boolean {
-  if (!on) return () => false
-  const a = sub(on, at), l = Math.hypot(...a) || 0.01
-  return (p) => {
-    const q = sub(p, at), t = Math.max((q[0] * a[0] + q[1] * a[1] + q[2] * a[2]) / l, 0.05), o: V3 = [(q[0] * l) / t - a[0], (q[1] * l) / t - a[1], (q[2] * l) / t - a[2]]
-    const u = clamp((t / l - 0.16) / 0.26), near = 1 - u * u * (3 - 2 * u)
-    return (Math.hypot(o[0], o[2]) < 1.36 + 3.8 * near && t < l - 1.35 && p[1] - foot[1] > 0.12 && o[1] < 1.8 * (1 + 2 * near) * Math.max(on[1] - foot[1], 0.5)) || (open > 0.5 && Math.hypot(...q) < 0.24 * l)
-  }
 }
 
 /** In a fall it stays where it is: as far from him as this, in metres, two wheels and a half; so high over the grass, half a wheel; and it turns after him no faster than that, in radians a second. His face stands in the air for so many ticks, from so

@@ -38,7 +38,7 @@ const lookOf = (look: LookOf, s: State, wide: number): Look => (typeof look === 
 /** A canvas with all of a map on the graphics card. */
 interface Easel { world: World; canvas: HTMLCanvasElement; painter: ReturnType<typeof paint> }
 /** One that was just put down. Who shows the same map in the next moment goes on with it, and nobody waits: from the game in the window to
- * the show that is made of it (launch/island). */
+ * the show that is made of it (launch/steam/Live.tsx). */
 let parked: (Easel & { timer: number }) | null = null
 const PARKS = 1500
 /** Milliseconds of each picture for an island that grows. And while everything waits for it, when a picture need come only so often. */

@@ -9,19 +9,21 @@ export const rise = (a: number, b: number, x: number): number => {
 }
 
 export function hash(i: number, j: number, seed = 0): number {
-  let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(seed + 1, 1274126177)
-  h = Math.imul(h ^ (h >>> 13), 1274126177)
+  return stirred(Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(seed + 1, 1274126177))
+}
+function stirred(n: number): number {
+  const h = Math.imul(n ^ (n >>> 13), 1274126177)
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296
 }
 
 /** Soft hills between -1 and 1, one to a metre: divide x and z by how wide they should be. */
 export function hills(x: number, z: number, seed = 0): number {
-  const [i, j] = [Math.floor(x), Math.floor(z)]
-  const [u, v] = [x - i, z - j]
-  const [s, t] = [u * u * (3 - 2 * u), v * v * (3 - 2 * v)]
-  const near = mix(hash(i, j, seed), hash(i + 1, j, seed), s)
-  const far = mix(hash(i, j + 1, seed), hash(i + 1, j + 1, seed), s)
-  return mix(near, far, t) * 2 - 1
+  // Without a little array for each pair, and with what the four corners share worked out once: a world asks for them some millions of times while it is built.
+  const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v)
+  const a = Math.imul(i, 374761393), b = Math.imul(i + 1, 374761393), c = Math.imul(j, 668265263) ^ Math.imul(seed + 1, 1274126177), d = Math.imul(j + 1, 668265263) ^ Math.imul(seed + 1, 1274126177)
+  const p = stirred(a ^ c), q = stirred(b ^ c), r = stirred(a ^ d), w = stirred(b ^ d)
+  const near = p + (q - p) * s, far = r + (w - r) * s
+  return (near + (far - near) * t) * 2 - 1
 }
 
 /** Blots with no grain to them, between -1 and 1: for patches of colour, which one sees from above. */

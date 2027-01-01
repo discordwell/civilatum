@@ -11,7 +11,7 @@ import type { Icicle } from './snow'
 /** The notes they may have, from the longest to the shortest: those of the chord the bells are tuned in. */
 const NOTES = [74, 76, 79, 81, 83, 86, 88, 91, 93, 95] as const
 /** Nearer than this to the edge of the roof he touches them; and so near one hears them all the same, but softly. */
-const TOUCHES = 2.6, NEAR = 5
+const TOUCHES = 2.6, NEAR = 8.5
 /** Seconds a drop hangs before it falls. */
 const DRIPS = 1.9
 export function rings(site: Site, ice: readonly Icicle[]): void {
@@ -28,10 +28,10 @@ export function rings(site: Site, ice: readonly Icicle[]): void {
         ice.forEach((it, i) => {
           if (it.s < a || it.s >= b || i === me.nth) return
           const far = Math.hypot(it.at[0] - r.at[0], it.at[2] - r.at[2])
-          if (far > NEAR || (far > TOUCHES && i % 3)) return
+          if (far > NEAR || (far > TOUCHES && i % 3 !== 0)) return
           me.nth = i
           me.glints.push([i, s.tick])
-          say(s, 'note', 1, tips[i]!, far < TOUCHES ? 0.9 : 0.35, `glass:${note(it.long)}`)
+          say(s, 'note', 1, tips[i]!, far < TOUCHES ? 0.9 : 0.42 - 0.03 * far, `glass:${note(it.long)}`)
         })
       }
       // And under it all runs the water of the thaw.

@@ -509,26 +509,6 @@ float thinned(vec3 p){
   // What one sees below his wheel hides nothing of him: the canvas of the wagon he had landed on had a hole in it (2026-12-31).
   return k*.84*smoothstep(-.3,-.02,eye.y+q.y*l/t-foot.y);
 }
-#if AS_ALP
-/**
- * On the alp nobody sees him through a thing: it is the thing that goes (the lead, 2027-01-01). How much of what is built is out of his way at \`p\`: all that is nearer than he and lies in the strip of the picture in which he is, half as wide again as he with his wheel.
- * A strip and not a round hole: a post is gone as a whole, a beam ends to both sides of him, and its edge is sharp; an oval with a soft one had looked like a soap bubble in the wood. What is no higher than his foot stays, and so does a floor that
- * one sees under him. And under the open sky what is right before the lens, and would only be a blur, is not there either (Eye.open). \`n\`: the way the thing looks there.
- */
-float between(vec3 p, vec3 n){
-  if(heart.w<.5) return 0.;
-  vec3 a=heart.xyz-eye, q=p-eye;
-  float l=max(length(a),.01), t=max(dot(q,a)/l,.05);
-  vec3 o=q*(l/t)-a; // where he is, seen past that point
-  float floor_=smoothstep(.45,.6,n.y)*(1.-smoothstep(-.3,-.05,heart.y+o.y-foot.y));
-  // Right before the lens the strip is wide: a board there had left a keyhole.
-  float near_=1.-smoothstep(.16,.42,t/l), wide_=1.36+3.8*near_;
-  float k=(1.-smoothstep(wide_*.955,wide_*1.045,length(o.xz)))*smoothstep(.02,.08,t)*(1.-smoothstep(l-1.45,l-1.25,t))*smoothstep(.05,.2,p.y-foot.y)*(1.-floor_)
-    *(1.-smoothstep(1.6,2.,o.y/max(heart.y-foot.y,.5)/(1.+2.*near_)));
-  float before=(1.-smoothstep(.2,.28,length(q)/l))*clamp(heart.w-1.,0.,1.)*(1.-smoothstep(.5,.8,n.y)*smoothstep(.7,1.,-q.y));
-  return max(k,before);
-}
-#endif
 /** Of a crown the leaves that hang right before the eye, nearer than he is, are not there (Eye.near). Whatever else stands so near goes by its size, all of it (way.ts): a flower at the edge may stay. */
 float atLens(vec3 p){
   return moment.w<=0.?0.:moment.w*(1.-smoothstep(.65,.85,length(p-eye)/max(length(heart.xz-eye.xz),.01)));

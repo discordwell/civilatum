@@ -2,9 +2,9 @@ import { add, atIn, dirIn, type Frame, type Sink, type V3 } from '../../../../de
 import { AT, Heap, melt, NUMBERS, Shape, type Lump } from '../../../cast/craft/clay'
 
 /** Somebody's lumps as plain triangles to stand on: a net \`cell\` metres wide, \`below\` his skin by so much, for a wheel sinks into hair. */
-export function hull(s: Sink, f: Frame, lumps: readonly Lump[], soft: number, cell: number, below: number): void {
+export function* hull(s: Sink, f: Frame, lumps: readonly Lump[], soft: number, cell: number, below: number): Generator<void, void, void> {
   const heap = new Heap()
-  for (const _ of melt(heap, new Shape(lumps, soft, () => 0), cell, { stuff: 0, paints: 0, wrap: (p) => p, marks: () => [9, 9, 9, 0] }));
+  yield* melt(heap, new Shape(lumps, soft, () => 0), cell, { stuff: 0, paints: 0, wrap: (p) => p, marks: () => [9, 9, 9, 0] })
   s.room(heap.ix.length)
   const d = heap.data
   for (const i of heap.ix) {
