@@ -1,7 +1,7 @@
 // Puts the world on a canvas: the shadows, the world from above, everything that stands and moves with him in the middle of it, and the passes that make a
 // picture of the light.
 import { add, dot, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
-import { REST, softly } from './alp/families'
+import { REST } from './alp/families'
 import { worn } from './alp/worn'
 import { conesOf } from './cones'
 import { herdsOf } from './crowd'
@@ -192,7 +192,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       dress(p)
     }
     const dark = what.includes('shadow'), { part, only, thins } = how, last = !part || part.i === part.of - 1, { families } = set
-    // What goes thin does so sample by sample (surface.ts). On the alp only one family can, and the rest: of all others the card may ask first who is in front.
+    // What goes thin does so sample by sample (surface.ts). On the alp only the rest can, what belongs to no family: of all others the card may ask first who is in front.
     const firm = (on: boolean): void => { if (thins) soft(!on) }
     const frames = (tex: WebGLTexture | null, p = set.copy) => {
       bindTexture(gl, 9, tex)
@@ -203,7 +203,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       const p = family < REST ? families[family]! : set.copy
       begin(p)
       frames(tex, p)
-      firm(!softly(family))
+      firm(family < REST)
       return p
     })
     firm(false)

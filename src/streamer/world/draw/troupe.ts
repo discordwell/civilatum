@@ -219,7 +219,9 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         if (px < SPECK) return
         // How many pixels one mesh of a net is wide there.
         const mesh = ((it.cell * COARSER[1] * px) / it.reach / 2 / (it.easy ?? 1)) * (it.afar || soft ? MODEST : 1)
-        const level = LEANER.find(({ upto }) => px < upto)?.level ?? (it.afar && px < (easy ? TINIER : TINY) ? AFAR : mesh > FAIR && !easy ? 2 : (mesh * COARSER[0]) / COARSER[1] > FAR ? 1 : 0)
+        const coarse = LEANER.find(({ upto }) => px < upto)?.level ?? (it.afar && px < (easy ? TINIER : TINY) ? AFAR : mesh > FAIR && !easy ? 2 : (mesh * COARSER[0]) / COARSER[1] > FAR ? 1 : 0)
+        // Whoever sits on his head up there is small, and one looks at him: in the coarsest nets the hedgehog had no quills.
+        const level = his && alp && (coarse === 0 || coarse >= LEAN) ? 1 : coarse
         const seen = sees(see, x, y, z, size)
         if (seen && !nets[it.n]?.[level]) missed.set(`${it.id} ${level}`, [it, level])
         const dx = x - him[0], dy = y - him[1], dz = z - him[2], along = dx * sun[0] + dy * sun[1] + dz * sun[2]

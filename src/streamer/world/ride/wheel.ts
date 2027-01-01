@@ -27,7 +27,7 @@ export const feel = (s: State): Feel => s.feel ?? FEEL
 export const gravity = (s: State): number => G * (s.odd?.g ?? 1)
 
 /** What sits on top of him, 0 to 1.3: hats and whoever rides along. It makes him slower, and the wobble slower with a longer warning. */
-export const heavy = (s: State): number => Math.min(1.3, (s.hats.length * 0.7 + (s.load?.weight ?? 0) * 1.4 + (s.load?.tall ?? 0) * 0.6) / 14) + (s.carry?.heavy ?? 0)
+export const heavy = (s: State): number => Math.min(1.3, (s.hats.length * 0.7 + (s.load?.weight ?? 0) * 1.4 + (s.load?.bulk ?? s.load?.tall ?? 0) * 0.6) / 14) + (s.carry?.heavy ?? 0)
 
 /** The lean past which it goes over by itself, at this speed. */
 export const edgeOf = (s: State, r: Wheel): number => (byV(LEAN.edge, r.v) * (1 - 0.18 * r.wet) * (1 - 0.12 * heavy(s))) / Math.sqrt(feel(s).wobble)
