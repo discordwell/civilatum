@@ -699,6 +699,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
 
   function draw(w: World, s: State, eye: Eye, live: Sink, hero: number, look: Look): Shot | null {
     if (gl.isContextLost() || !canvas.width || !canvas.height) return null
+    // From nowhere one sees nothing, and everything is drawn for it: then the picture before this one stays. (Nobody should ever ask for that: ride/level.test.ts.)
+    if (![...eye.at, ...eye.aim, eye.wide].every(Number.isFinite)) return null
     const begun = performance.now(), knew = drawnWith(gl)
     const alpish = look.style === 'alp', step = look.fine ? (alpish ? BEST_ALP : BEST) : pace.now(begun, alpish)
     const { samples, mixes = false, fine, much: how } = step, scale = shareOf(step, canvas.width, canvas.height)
