@@ -1,6 +1,7 @@
 import { NEAR } from './eye'
 import { AIR } from './light'
-import { FACE, MIEN } from './mien'
+import { faceOf, MIEN } from './mien'
+import { LIP } from './portrait'
 import { names } from './sculpt'
 
 export const vary = `
@@ -14,15 +15,19 @@ flat PORT vec3 hour; // and how far the light in it has gone from where it would
 `
 
 /** What another painter of the same skin (alp/coat.ts) wants in there: other numbers handed on, what he knows, and what he does with a point before it is placed, with what grows on it, and at the end. */
-export interface Fitting { ports: string; knows: string; bare: string; grows: string; ends: string }
+export interface Fitting {
+  ports: string; knows: string; bare: string; grows: string; ends: string
+  /** Nobody sees him through a thing, and no down and no tufts of wool stand on him: of that there is nothing in it. And his face is worked out in one loop (mien.ts). As on the alp, where one waits for this program in the dark, and for his shadow. */
+  lean?: boolean
+}
 const plain: Fitting = { ports: vary, knows: '', bare: '', grows: '', ends: '' }
 export const fitted = (own: Fitting) => `
 ${AIR}
 ${names}
 uniform int down;
-uniform int tufts; // 1: not his down, but the tufts along his outline
+${own.lean ? '' : `uniform int tufts; // 1: not his down, but the tufts along his outline
 uniform int nearest; // only what of him is on this side, before the rest of him
-uniform float thin; // where no edge is smoothed: the strap of his helmet lies under his skin where it would be thinner than that
+`}uniform float thin; // where no edge is smoothed: the strap of his helmet lies under his skin where it would be thinner than that
 uniform float behind; // drawn as if he stood so many metres nearer: for what one sees of him through things
 uniform mat4 vp, pose[40];
 layout(location=0) in vec3 point;
@@ -47,14 +52,23 @@ vec3 relative(mat4 f,vec3 point_){
   return transpose(c)*(point_-f[3].xyz)*sign(det)/max(.000001,abs(det));
 }
 ${MIEN}
-${FACE}
+${faceOf(!!own.lean)}
 // Which way he has moved a moment ago, turned round, over the land: his whiskers and his tufts hang back by that (hero/springs.ts).
 vec3 lagsIn(mat4 f){ return transpose(mat3(f))*act(4).yzw/max(.00001,length(f[0].xyz)); }
 const vec3 PAD=vec3(.7,-.2,.266);
-/** Where a whisker is, \`v\` of its way out: from the pad beside his nose it goes off to the side, a good 28 degrees from the skin, then back, and hangs a little at its end. \`d\`: which side, \`j\`: which of the three. */
+${own.lean ? `/** Asked before anything of his face is placed: where what it hangs on is now. */
+void feelsFor(vec3 q,vec3 n){
+  int many=K==Face?5:K==Mouth?2:K==Thread||K==Tooth||K==Whisker?1:0;
+  vec3 t=vec3(0.), b=t;
+  if(K==Face){ t=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))); b=cross(n,t)*.034; t*=.034; }
+  if(K==Tooth) q=vec3(${LIP.tooth});
+  if(K==Whisker) q=PAD*vec3(1.,1.,sign(q.z));
+  feels(q,t,b,K==Mouth?-1.:K==Face||K==Thread?data.x:0.,many);
+}
+` : ''}/** Where a whisker is, \`v\` of its way out: from the pad beside his nose it goes off to the side, a good 28 degrees from the skin, then back, and hangs a little at its end. \`d\`: which side, \`j\`: which of the three. */
 vec3 whisker(float d,float j,float v,mat4 f){
   vec3 root=PAD*vec3(1.,1.,d), q=root+vec3(-.012*abs(j)-(.12+.06*j)*v-.34*v*v,.036*j-(.07+.03*abs(j))*v+(.02+.25*j*(1.-.75*max(0.,d*FAR)))*v*v,d*(.012*j+(1.-.07*abs(j))*v-.08*v*v));
-  q+=moved(root,0.)-root+vec3(0.,.02,.05*d)*gapes();
+  q+=moved(root${own.lean ? '' : ',0.'})-root+vec3(0.,.02,.05*d)*gapes();
   q.y+=v*v*(.032*sin(extra.z*.22+d*3.+j)+extra.w);
   q+=lagsIn(f)*v*v*.22;
   // None lies across an eye, from wherever one looks: it bends round under it. In the picture only: towards whoever looks it stays where it is.
@@ -161,7 +175,7 @@ ${own.knows}void main(){
     }
   }
   if(b==0){
-    if(K==Face){
+${own.lean ? '    feelsFor(q,n);\n' : ''}    if(K==Face){
       // Its colours stay where they were when he did nothing (felt.ts).
       detail.xyz=q;
       skin(q,n,data.x);
@@ -244,7 +258,7 @@ ${own.knows}void main(){
     }
   }
   if(b==1) q.z*=1.-.11*smoothstep(.036,.26,-q.x+.057);
-  if(behind>0.&&b<9&&K!=Cheese&&K!=Wax&&K!=Crumb){
+${own.lean ? '' : `  if(behind>0.&&b<9&&K!=Cheese&&K!=Wax&&K!=Crumb){
     // Seen through a thing he is flat, and whole: nothing of what is inside him, and nothing of his other side.
     float far=distance(f[3].xyz,eye), his_=distance(pose[b<4?0:4][3].xyz,eye);
     if(nearest!=0&&far>his_) q*=0.;
@@ -253,7 +267,7 @@ ${own.knows}void main(){
     if((K==Glass&&dot(to,normalize(vec3(.807,0.,.59*sign(point.z))))<.3)||(K==Lid&&dot(to,normalize(vec3(.807,0.,.59*sign(data.x))))<.3)) q*=0.;
     if((K==Nose||K==Thread||K==Tooth||K==Brow)&&to.x<-.05) q*=0.;
   }
-${own.bare}  Q=q; D=n;
+`}${own.bare}  Q=q; D=n;
   if(b>=9) Q.x+=data.x*(b==21?.117:long_);
   if(thin>0.&&K==Tape){
     vec3 v=transpose(mat3(f))*(eye-f[3].xyz);
@@ -261,7 +275,7 @@ ${own.bare}  Q=q; D=n;
     // Half on edge it was in it here and there, and that was a row of dots (2026-12-31).
     q.yz=vec2(-.04,0.)+(q.yz-vec2(-.04,0.))*mix(.84-.22*smoothstep(-.12,.08,q.y),1.,smoothstep(.29,.37,abs(dot(n,v))/max(.00001,length(v)*length(n))));
   }
-  ${own.grows}if(tufts!=0){
+  ${own.grows}${own.lean ? '' : `if(tufts!=0){
     // Along his outline the wool stands up in tufts. Each has its place on him and is as long as he is round there: it grows as he turns it to the edge and is gone again before one looks straight at it. So none ever comes or goes.
     float t=float(int(nth+.5)/2)*.5, s=float(int(nth+.5)%2)*2.-1., a=data.z*6.2831853;
     vec3 way=normalize(relative(f,eye)-q);
@@ -294,7 +308,7 @@ ${own.bare}  Q=q; D=n;
     fluff=vec3((.73-.39*t)*(.69+.31*data.z),0.,t);
     if(b>=abs(down)||(down<0&&b<2)) q=vec3(0.);
   }
-  P=(f*vec4(q,1.)).xyz;
+`}  P=(f*vec4(q,1.)).xyz;
   mat3 c=cofactors(mat3(f));
   float det=dot(f[0].xyz,c[0]);
   N=c*n;
@@ -313,6 +327,8 @@ ${own.bare}  Q=q; D=n;
   }
   gl_Position=vp*vec4(P,1.);
   if(nearer>0.){ vec4 near_=vp*vec4(P+normalize(eye-P)*nearer*length(f[0].xyz),1.); gl_Position.z=near_.z/near_.w*gl_Position.w; }
-  if(behind>0.) gl_Position.z=gl_Position.w*(1.-2.*${NEAR}/max(gl_Position.w-behind,.3));
-${own.ends}}`
+${own.lean ? '' : `  if(behind>0.) gl_Position.z=gl_Position.w*(1.-2.*${NEAR}/max(gl_Position.w-behind,.3));
+`}${own.ends}}`
 export const FIT = fitted(plain)
+/** For whoever wants to know only where his corners are. */
+export const WHERE = fitted({ ...plain, lean: true })

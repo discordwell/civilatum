@@ -192,7 +192,8 @@ const GROWS = `if(locks!=0){
     }
     if(down<0&&b<2) q=vec3(0.);
     if(b>=abs(down)) q=vec3(0.);
-  }else `
+  }
+`
 const ENDS = `
   mood=vec4(colour.y,extra.y,extra.z,hour.z);
   looks_=vec4(gaze,hour.x);
@@ -214,4 +215,4 @@ const ENDS = `
 `
 export const COAT_VERTEX = fitted({
   // What the skin hands on by these names stays here, and goes on packed (ENDS).
-  ports: `${PORTS}vec4 colour,extra;\nvec3 gaze,brim,hour,sill;\n`, knows: KNOWS, bare: BARE, grows: GROWS, ends: ENDS })
+  ports: `${PORTS}vec4 colour,extra;\nvec3 gaze,brim,hour,sill;\n`, knows: KNOWS, bare: BARE, grows: GROWS, ends: ENDS, lean: true })

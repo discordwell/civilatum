@@ -17,13 +17,13 @@ export const GROWN = `
     soft=.5; napped=1.05; shine=.10; tight=11.; mirror_=0.;
     bool hair_=worn>1.5;
     // Where one colour of it ends the other has begun: hairs of both.
-    if(!hair_&&marks_.x<8.) c=mix(lin(B),marks_.z<0.?lin(C):lin(A),smoothstep(-.03,.03,marks_.x+.12*(nap.r-.5)));
+    if(!hair_&&marks_.x<8.) c=mix(lb_,marks_.z<0.?lc_:la_,smoothstep(-.03,.03,marks_.x+.12*(nap.r-.5)));
     float t=hair_?W.x:.3, own=hair_?W.y:nap.g;
     if(!hair_) c*=(.62+.34*nap.r);
     else{
       c*=mix(.80,1.16,t)*(.80+.42*own);
       // What was made is mostly tips: each is a little paler, or of another colour altogether.
-      vec3 tip_=marks_.z>8.?lin(C)*(.85+.35*own):c*1.5+.012; // where the third paint has a place of its own the tips are only paler
+      vec3 tip_=marks_.z>8.?lc_*(.85+.35*own):c*1.5+.012; // where the third paint has a place of its own the tips are only paler
       c=mix(c,tip_,.86*smoothstep(.42,.95,t)*step(0.,marks_.x)*(marks_.z>8.?step(.004,distance(A,C)):.7));
       shine=.05+.30*t*own;
     }
@@ -34,8 +34,8 @@ export const GROWN = `
     soft=.95; shine=.85; tight=70.; mirror_=.72;
     // One colour goes over into the other as in water paint.
     float into_=.09*(tuft.r-.5)+.04*(nap.r-.5);
-    c=mix(lin(A),lin(B),marks_.x>8.?0.:1.-smoothstep(-.055,.055,marks_.x+into_));
-    c=mix(c,lin(C),marks_.z>8.?0.:1.-smoothstep(-.045,.045,marks_.z+into_));
+    c=mix(la_,lb_,marks_.x>8.?0.:1.-smoothstep(-.055,.055,marks_.x+into_));
+    c=mix(c,lc_,marks_.z>8.?0.:1.-smoothstep(-.045,.045,marks_.z+into_));
     float deep_=0.;
     if(worn>0.){
       // Its grain: warts as on a tongue, each a little island with a furrow round it.
@@ -76,7 +76,7 @@ export const GROWN = `
     float rib=fract(26.*s+.57*sin(13.*s)+.24*sin(49.*s+1.)+.18*(mark.r-.5));
     float ridge=exp(-sq((rib-.26)/.134))-.47*exp(-sq((rib-.52)/.24));
     ridge*=clear(.031,px)*(1.-.83*old);
-    c=mix(c,lin(C)*vec3(1.16,1.08,.97),.48*chalk+.14*rub+.25*old);
+    c=mix(c,lc_*vec3(1.16,1.08,.97),.48*chalk+.14*rub+.25*old);
     c*=(1.+lines*.82+.21*(tuft.r-.5)+.17*ridge)*(1.-.38*pause);
     c*=.42+.58*(1.-smoothstep(1.56,2.47,abs(a)));
     relief=((.0024*lines+.0013*(mark.r-.5))*fine+.0022*pause)*(1.-.71*old)+.00106*ridge;
@@ -87,7 +87,7 @@ export const GROWN = `
       float bite=exp(-sq((lip-.59)/.079))+.55*exp(-sq((lip+.393)/.056))+.71*exp(-sq((lip-.982)/.071));
       float chip=smoothstep(.48,.66,bite+.7*(nap.g-.5)+.32*(tuft.r-.5))*smoothstep(.932,.99,r);
       c=lin(mix(B,A,smoothstep(.92,1.02,r-.019*lines)))*(.88+.24*nap.r);
-      c=mix(c,lin(A)*vec3(1.12,.96,.73),chip);
+      c=mix(c,la_*vec3(1.12,.96,.73),chip);
       open*=.25+.75*smoothstep(.83,1.,r);
       relief=-.006*chip; shine*=.5; rough_=.052+.31*chip;
     }
@@ -147,14 +147,14 @@ export const GROWN = `
     float r=length(o.xy), a=atan(o.y,o.x+1e-5), blur=clamp(px*6.,.01,.18);
     float gold=(.75+.23*sin(a*67.+sin(a*23.)*4.)+.29*sin(a*33.+r*4.))*fine;
     float rim=.712+.26*mouse;
-    vec3 iris=lin(B)*(.31+gold)*(.83-.41*o.y);
+    vec3 iris=lb_*(.31+gold)*(.83-.41*o.y);
     c=mix(vec3(.004,.002,.004),iris,smoothstep(pupil-blur,pupil+blur,r));
     c*=1.-.78*smoothstep(rim-.105,rim,r);
-    c=mix(c,lin(A)*(.95-.21*o.y),smoothstep(rim-blur,rim+blur,r));
+    c=mix(c,la_*(.95-.21*o.y),smoothstep(rim-blur,rim+blur,r));
     float above=o.y-.36*shut*o.x*o.x+.34*shut;
     float slit=1.06*(1.-shut)-abs(above);
     float lid=1.-smoothstep(-blur,blur,min(o.z-.22,slit));
-    c=mix(c,lin(C),lid);
+    c=mix(c,lc_,lid);
     c*=1.-.85*stroke(slit,.069,blur)*shut*smoothstep(.23,.47,o.z);
     vec2 uv=o.xy-vec2(-.24,.31);
     float light=1.-smoothstep(.139-blur,.14+blur,length(uv*vec2(1.,.88)));
@@ -165,7 +165,7 @@ export const GROWN = `
     soft=.2; napped=.25; shine=.42; tight=26.; mirror_=.12;
     if(worn>1.5){
       float t=W.x+.05*(W.y-.5), ring=smoothstep(.36,.46,t)*(1.-smoothstep(.70,.80,t)), tip=smoothstep(.93,.99,t);
-      c=mix(c,lin(C),max(ring,tip*.8)*(.86+.14*W.y));
+      c=mix(c,lc_,max(ring,tip*.8)*(.86+.14*W.y));
       c*=.82+.36*W.y;
       glint=.5+.8*W.y;
     }else c*=.5+.3*nap.r;
@@ -179,7 +179,7 @@ export const GROWN = `
       c=mix(c,c*1.5+.012,(1.-smoothstep(.05,.11,abs(x)))*seen*.7);
       c=mix(c,c*1.55+.006,smoothstep(.72,.98,max(abs(x),W.x)));
       // What shimmers on it shows from one side only.
-      if(distance(A,C)>.004){ float f=1.-sat(dot(n,-way)); c+=lin(C)*(.30*smoothstep(.25,.75,f)*(1.-smoothstep(.75,1.,f))+.10*W.y*W.x); }
+      if(distance(A,C)>.004){ float f=1.-sat(dot(n,-way)); c+=lc_*(.30*smoothstep(.25,.75,f)*(1.-smoothstep(.75,1.,f))+.10*W.y*W.x); }
       glint=.5+.8*W.y;
     }else c*=.75+.35*nap.r;
   }else if(K==Chitin){
@@ -203,15 +203,15 @@ export const GROWN = `
     float bar=max(worn,0.), big=worn<0.?1.25:mix(.60,.66,bar)*(1.-.18*wide);
     float pupil=length(o*vec2(mix(1.,.86,bar),mix(1.,2.05,bar)))/big, e=max(length(vec2(px))*7.,.02);
     float ang=atan(o.y,o.x+1e-5), thread=.5+.5*sin(ang*31.+3.*sin(ang*7.)), far_=length(o);
-    vec3 iris=lin(B)*(.45+.62*smoothstep(.30,.95,1.-far_*.6))*(.72+.5*thread);
+    vec3 iris=lb_*(.45+.62*smoothstep(.30,.95,1.-far_*.6))*(.72+.5*thread);
     iris=mix(iris,iris*.22,smoothstep(.80,1.02,far_));
     c=mix(vec3(.006,.005,.007),iris,smoothstep(1.-e,1.+e,pupil));
     c=mix(c,vec3(.004),smoothstep(.93,1.,r)*step(0.,W.z)*.7);
-    if(W.z<0.) c=lin(A)*.6;
+    if(W.z<0.) c=la_*.6;
     // Lids: a bow that comes down and one that comes to meet it; shut there is a crease, and it smiles.
     float closed=smoothstep(.72,1.,shut), x2=q.x*q.x, up_=mix(1.3,-.24,shut)+mix(-.34,.40,closed)*x2, low_=mix(-1.3,-.24,smoothstep(.3,1.,shut))+mix(.34,.40,closed)*x2, over=max(q.y-up_,low_-q.y);
     float lid_=smoothstep(-.03,.03,over)*step(-.2,W.z), crease=(1.-smoothstep(.05,.13,abs(q.y-(-.24+.40*x2))))*closed*step(0.,W.z);
-    vec3 skin_=lin(A)*(.82+.2*tuft.r)*mix(1.,1.18,smoothstep(.0,.5,over));
+    vec3 skin_=la_*(.82+.2*tuft.r)*mix(1.,1.18,smoothstep(.0,.5,over));
     c=mix(c,skin_,lid_); c=mix(c,vec3(.015,.008,.008),max(crease,(1.-smoothstep(.0,.07,abs(over)))*smoothstep(.05,.3,shut)*(1.-closed)));
     float open_=(1.-lid_)*step(0.,W.z);
     // The window it sees, and the ground: wherever it looks they stay where they are.
@@ -229,10 +229,10 @@ export const GROWN_LIGHT = `
     vec3 dyed=c*mix(vec3(1.),vec3(1.35,.95,.70),.5);
     lit+=dyed*glow*(K==Conch?.55:1.)*(.25+.75*sun)*(.42*pow(1.-e,2.)*sat(.65-l)+.26*sat(-l+.15)*max(dot(way,key),0.));
   }
-  if(K==Wing||((K==Plume||K==Pelt||K==Quill)&&worn>1.5)){
+  if(blade_){
     // A blade has two sides, and the sun is on one of them.
     float through=K==Wing?.85:K==Plume?.22:.34, back_=max(dot(way,key),0.);
-    lit+=c*glow*sunbeam(P+key*.12,key)*through*(sat(-l)*.75+back_*back_*(K==Wing?.55:1.25)*(K==Wing?1.:W.x));
+    lit+=c*glow*beyond_*through*(sat(-l)*.75+back_*back_*(K==Wing?.55:1.25)*(K==Wing?1.:W.x));
   }
 #endif`
 /** And how much of it covers what lies behind it. */

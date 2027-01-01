@@ -14,6 +14,8 @@ export const FAMILIES: readonly (readonly number[])[] = [
 ]
 /** The number of the rest in a list of all of them, the families before it. */
 export const REST = FAMILIES.length
+/** Of these: that of the wood. What is of it stays as it is, also in something that just goes from before him: so the rest need not know how a trunk is painted, a fifth of all it had to know (still.ts, 2027-01-01). */
+export const WOODS = FAMILIES.findIndex((f) => f.includes(ALP.spruce))
 /** For each stuff the number of its family in such a list. */
 export const familyOf = new Uint8Array(256).fill(REST)
 FAMILIES.forEach((f, i) => { for (const s of f) familyOf[s] = i })

@@ -3,6 +3,8 @@
 import { RILL } from '../../alp/places/rocks/plan'
 import { ALPINE_TILES } from './look'
 
+/** Flagstones with moss between them, for a path that is a `road`. There is none on the alp (2027-01-01), and as long as that is so nobody waits for them to be compiled: they are switched off. Whoever lays one puts `true` here, and `road` into what land.ts knows. */
+const FLAGS = false as boolean
 /** Which floor is what (solid/floors.ts): dirt and mud are earth, stone is rock or, where its tint is warm, gravel; sand too is gravel; road is laid with flags. */
 export const ALPINE_FLOOR = `
 ${ALPINE_TILES}
@@ -27,8 +29,10 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, floa
   vec2 qx=dFdx(q), qy=dFdy(q), sunq=key.xz/max(key.y,.1);
   float near_=1.-smoothstep(10.,26.,far), warm=(c.r-c.b)/max(c.r,.01);
   vec3 small_=blots(q/2.7);
-  bool gravel_=id==3.||id==15.||(id==6.&&warm>.13), rock_=id==6.&&!gravel_, flags_=id==5.;
+  bool gravel_=id==3.||id==15.||(id==6.&&warm>.13), rock_=id==6.&&!gravel_;
   vec4 f=alps(T_GRIT,q,qx,qy,1.);
+  // What throws a shadow on itself: which tile, how large it is drawn and how deep it is, how much of that shows and from how far.
+  int rough_tile=T_SOIL; vec4 rough_at; float large_=1., deep_=.2, shadowy, seen_=30.;
   float fine=(f.b-.5)*near_;
   if(rock_){
     // From above, and on its sides from the side: whichever stands out further there.
@@ -49,7 +53,7 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, floa
     c=mix(c,mix(vec3(.1,.15,.04),vec3(.45,.52,.15),smoothstep(.12,.8,m.b)),moss_*.92);
     open_*=mix(.45,1.,smoothstep(.1,.5,t.a));
     how=vec4(.09*(1.-moss_),11.,.1+.5*moss_,.4*moss_);
-    if(film.y>1.5&&far<34.) beam_*=mix(raked(T_ROCK,t,q,sunq,qx,qy,1.3,.7),1.,k_);
+    rough_tile=T_ROCK; rough_at=t; large_=1.3; deep_=.7; shadowy=1.-k_; seen_=34.;
   }else if(gravel_){
     // Pebbles the brook has brought: grey, white, rust, green. What lies in the water's reach is dark and shines.
     vec4 t=alps(T_PEBBLES,q,qx,qy,1.);
@@ -70,8 +74,8 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, floa
     c=mix(c,c*vec3(.86,1.04,.8),.5*wet_*smoothstep(.45,.6,mid.g));
     how.xy=mix(how.xy,vec2(1.1,60.),wet_);
     water_=wet_*(1.-in_)*.8;
-    if(film.y>1.5&&far<30.) beam_*=mix(raked(T_PEBBLES,t,q,sunq,qx,qy,1.,.16),1.,sand_*.7);
-  }else if(flags_){
+    rough_tile=T_PEBBLES; rough_at=t; deep_=.16; shadowy=1.-sand_*.7;
+${FLAGS ? `  }else if(id==5.){
     // Laid by somebody a long time ago, each where it fitted; worn smooth where people walk, and in the joints grow moss and thyme.
     vec4 t=alps(T_FLAGS,q,qx,qy,1.), g=alps(T_ROCK,q+t.b*37.,qx,qy,1.1);
     vec3 who=whoIs(vec2(floor(t.b*127.+.5),floor(q.x/24.)+3.*floor(q.y/24.)));
@@ -93,8 +97,8 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, floa
     n=normalize(mix(n,tilted(N0,leans(m,T_MOSS)*.7*near_,qx,qy,px,py),creep*.8));
     open_*=mix(.5,1.,max(smoothstep(.05,.4,in_),creep));
     how=mix(vec4(.26*smoothstep(.4,.9,t.a)*stone_+.02,20.,.06,0.),vec4(.02,8.,.7,.5),creep);
-    if(film.y>1.5&&far<34.) beam_*=mix(1.,raked(T_FLAGS,t,q,sunq,qx,qy,1.,.2),stone_*(1.-creep));
-  }else{
+    rough_tile=T_FLAGS; rough_at=t; shadowy=stone_*(1.-creep); seen_=34.;
+` : ''}  }else{
     // Earth. Where it is trodden most it is smooth and pale with dust, along its sides crumbs and stones have gathered; a barrow has left its ruts, and in the hollows it has never quite dried.
     vec4 t=alps(T_SOIL,q,qx,qy,1.);
     // Once more, larger and turned, so that nobody sees it come back.
@@ -125,7 +129,8 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, floa
     c=col*(1.+.08*ridge-.1*furrow);
     open_*=mix(.55,1.,smoothstep(.25,.6,t.a+.1*dust_));
     how=vec4(.03+.34*damp_*damp_,mix(8.,26.,damp_),.08,0.);
-    if(film.y>1.5&&far<30.) beam_*=mix(1.,raked(T_SOIL,t,q,sunq,qx,qy,1.,.2),max(rough_,.8));
+    rough_at=t; shadowy=max(rough_,.8);
   }
+  if(film.y>1.5&&far<seen_) beam_*=mix(1.,raked(rough_tile,rough_at,q,sunq,qx,qy,large_,deep_),shadowy);
 }
 `

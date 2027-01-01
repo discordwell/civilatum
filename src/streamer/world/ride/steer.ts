@@ -49,11 +49,13 @@ export function steer(w: World, s: State, r: Wheel, key: Key, on: Rest, near: re
   // The mountain's planks were built for the way he turned then (places/heap/way/way.check.ts). The log rocks under him and does not turn him: else it throws him facing out to sea.
   // And whoever has not steered for a while rolls as he always did.
   const own = (mountain || (!hand && s.tick - (r.meant ?? -1e6) > SOON) ? before(r, key, turns(lean, r.v, backs)) : answers(r, key, lean, edge, backs)) * (s.feel?.turn ?? 1) * (1 - 0.8 * r.wet * free)
-  const past = much <= 0.1 && drives ? round(w, near, r, on, hand) : 0
+  const past = much <= 0.1 && drives && !w.map.edge ? round(w, near, r, on, hand) : 0
   if (past) r.nudge += (past - r.nudge) * 0.2
-  if (!hand) return own + settle(r, on) + (drives ? led(w, s, r, 0).turn : 0)
+  // Where he gets on by himself (onward.ts) no slope turns him round, as long as somebody holds W or S.
+  const settles = settle(r, on, !w.map.edge || !key.drive)
+  if (!hand) return own + settles + (drives ? led(w, s, r, 0).turn : 0)
   // The edge of a narrow way holds him back, the less the more he means it, and does not turn him round.
-  const held = own + settle(r, on) * free, goes = held * hand > 0 || mirrors ? held : 0
+  const held = own + settles * free, goes = held * hand > 0 || mirrors ? held : 0
   // While he nearly falls the hand saves him, and means no way.
   const { turn, looks } = led(w, s, r, hand, drives && !r.trouble)
   return joined(goes, turn, hand, much, looks)
@@ -83,9 +85,9 @@ function before(r: Wheel, key: Key, leans: number): number {
 }
 
 /** Hands off he finds the middle of a narrow way, and across a steep slope the way down; in the water the bank is where he wants to go. */
-function settle(r: Wheel, on: Rest): number {
+function settle(r: Wheel, on: Rest, rolls = true): number {
   let turn = r.lip * -TURN.middle * clamp(Math.abs(r.v) / 3)
-  if (!r.wet && Math.hypot(on.slope, on.cross) > 0.6 && Math.abs(on.cross) > Math.abs(on.slope) && Math.abs(r.v) < 2.5)
+  if (rolls && !r.wet && Math.hypot(on.slope, on.cross) > 0.6 && Math.abs(on.cross) > Math.abs(on.slope) && Math.abs(r.v) < 2.5)
     turn += Math.atan2(on.cross, -on.slope) * -1.6
   return turn
 }

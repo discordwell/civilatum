@@ -5,7 +5,7 @@ import { room, ROOM } from '../ride/careye'
 import { STRIDE } from '../land/blocks'
 import { ALP } from '../alp/stuff'
 import { STUFF, type Block, type Copies, type LooseKind, type MapDef, type Quat, type State, type World } from '../types'
-import { familyOf, NO_COPY, REST } from './alp/families'
+import { familyOf, NO_COPY, REST, WOODS } from './alp/families'
 import { sees, seesBox, type Planes } from './eye'
 import type { Begin } from './goes'
 import { bindTexture, corners, grid, openTexture, pack, PACKED, welded, type GL, type Pass } from './gpu'
@@ -106,6 +106,8 @@ function byFamily(data: Uint8Array): readonly [data: Uint8Array, from: Uint32Arr
   return [out, from]
 }
 
+/** Who is thin goes with the rest, for only that knows how to, but for what is of the wood (alp/families.ts): which program draws what of him, from which family to which. */
+const GONE_WITH = [[REST, 0, WOODS], [WOODS, WOODS, WOODS + 1], [REST, WOODS + 1, REST + 1]] as const
 /** What goes thin right before the lens (shade.ts, atLens): from so much of the way to him on. */
 const LEAFY: ReadonlySet<number> = new Set<number>([STUFF.leaves, STUFF.cloth, ALP.grown]), LENS = 0.85
 /** Of so many corners of triangles one is left, at the most, where each lies on the card once (welded): on the alp it is 0.3. What has more of them gets a shelf of its own. */
@@ -294,7 +296,7 @@ const ROW = 256
 
 /** A net of fewer corners: where it lies, and where in it each family begins. */
 interface Leaner { vao: WebGLVertexArrayObject; first: number; n: number; from: Uint32Array | null }
-interface Kind { prop: Copies['prop']; /** For each of its shapes, and each of FINER; null: that would leave most of it. Nothing yet: nobody has asked. */ leaner: (Leaner | null)[][] | null; /** The same for each of its copies where it stands, if there are only a few of them; before those as it is, if it is small. */ once: (Leaner | null)[][][] | null; airy: boolean; hangs: boolean; whose: Whose; shapes: Shape[]; /** Where in each of its shapes each family begins; null: it is in no such order. */ each: (Uint32Array | null)[]; /** Whether something of it goes thin before the lens. */ leafy: boolean; from: number; n: number; r: number; middle: number; box: Shaped['box']; says: Writing[]; seen: number; stands: Stand[] }
+interface Kind { prop: Copies['prop']; /** For each of its shapes, and each of FINER; null: that would leave most of it. Nothing yet: nobody has asked. */ leaner: (Leaner | null)[][] | null; /** The same for each of its copies where it stands, if there are only a few of them; before those as it is, if it is small. */ once: (Leaner | null)[][][] | null; airy: boolean; /** Wire: where it would go it only gets thinner. */ thins: boolean; hangs: boolean; whose: Whose; shapes: Shape[]; /** Where in each of its shapes each family begins; null: it is in no such order. */ each: (Uint32Array | null)[]; /** Whether something of it goes thin before the lens. */ leafy: boolean; from: number; n: number; r: number; middle: number; box: Shaped['box']; says: Writing[]; seen: number; stands: Stand[] }
 /** Copies side by side, asked together whether anybody sees them: numbers `from` to `to`, the ball round all of them, and the largest one's size. */
 interface Stand { from: number; to: number; x: number; y: number; z: number; r: number; largest: number }
 /** Metres of a square in which they are asked together, and how many at the most. */
@@ -359,42 +361,18 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
     return { from, to, x: middle[0], y: middle[1], z: middle[2], r, largest }
   }
 
-  function* load(): Generator<void> {
-    let from = 0
-    const tips: Tips = []
-    for (const { prop, at, n, place } of list) {
-      const { shapes, r, middle, box, says } = yield* shaped(mesh, prop, tips)
-      const order = sideBySide(at, n)
-      order.forEach((old, i) => {
-        const f = (from + i) * 16
-        frames.set(at.subarray(old * 15, old * 15 + 15), f)
-        frames[f + 15] = whose(place[old]!)
-      })
-      const leafy = shapes.some(({ first, n, and }) => [[first, n], ...(and ? [and] : [])].some(([at, many]) => { for (let i = at!; i < at! + many!; i += 3) if (LEAFY.has(mesh.data[i * FLOATS + 9]!)) return true; return false }))
-      const kind: Kind = { prop, leaner: null, once: null, airy: !prop.solid, hangs: !!prop.hangs, whose: whoseIs(prop), shapes, each: shapes.map(() => null), leafy, from, n, r, middle, box, says, seen: prop.seen ?? 0, stands: [] }
-      kinds.push(kind)
-      for (let i = from; i < from + n; i++) encircle(kind, i)
-      if (stays) for (let i = from, begun = from; i < from + n; i++) {
-        const last = i + 1 === from + n
-        const far = !last && Math.max(Math.abs(frames[(i + 1) * 16]! - frames[begun * 16]!), Math.abs(frames[(i + 1) * 16 + 2]! - frames[begun * 16 + 2]!)) > YARD * 1.5
-        if (!last && !far && i + 1 - begun < MANY) continue
-        kind.stands.push(stand(begun, i + 1))
-        begun = i + 1
-      }
-      else kind.stands.push({ from, to: from + n, x: 0, y: 0, z: 0, r: Infinity, largest: 0 })
-      from += n
-      yield
-    }
-    const some = 6000 * FLOATS
-    const along = new Float32Array(mesh.n / FLOATS).fill(-1)
+  /** What lies in `mesh`, a kind in all its shapes, as the card wants it and each corner once, piece by piece: what number `i` of `mesh` was is then what number `i` of `ibo` names, after those of the kinds before it. Out comes
+   * where in each shape each family begins. */
+  function* packs(shapes: readonly Shape[], tips: Tips, pieces: ReturnType<typeof welded>[]): Generator<void, Kind['each']> {
+    const some = 6000 * FLOATS, along = new Float32Array(mesh.n / FLOATS).fill(-1)
     for (const [at, tip] of tips) along.set(tip, at)
     const lays = axes && (yield* axes(mesh.data, mesh.n))
     /** The corners `from` to `to` as the card wants them. */
     const packed = (from: number, to: number): Uint8Array => pack(mesh.data.subarray(from, to), to - from, along.subarray(from / FLOATS), lays?.subarray((from / FLOATS) * 5))
-    // Each corner once, piece by piece: what number `i` of `mesh` was is now what number `i` of `ibo` names. A shape that is drawn family by family is one piece, or it would not be in order.
-    const pieces: ReturnType<typeof welded>[] = [], whole = new Map<number, number>()
-    if (apart) for (const { shapes } of kinds) for (const { first, n, solid, and } of shapes) if (!and && solid === n) whole.set(first * FLOATS, n * FLOATS)
-    const starts = [...whole.keys()].sort((a, b) => a - b), order = new Map<number, Uint32Array>()
+    // A shape that is drawn family by family is one piece, or it would not be in order.
+    const whole = new Map<number, number>(), order = new Map<number, Uint32Array>()
+    if (apart) for (const { first, n, solid, and } of shapes) if (!and && solid === n) whole.set(first * FLOATS, n * FLOATS)
+    const starts = [...whole.keys()].sort((a, b) => a - b)
     for (let i = 0, next = 0; i < mesh.n; ) {
       while (next < starts.length && starts[next]! < i) next++
       const n = starts[next] === i ? whole.get(i)! : 0
@@ -416,13 +394,47 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       i += n
       yield
     }
-    for (const k of kinds) k.each = k.shapes.map(({ first, and }) => (and ? null : order.get(first) ?? null))
+    return shapes.map(({ first, and }) => (and ? null : order.get(first) ?? null))
+  }
+  function* load(): Generator<void> {
+    // One kind after the other, and `mesh` holds only the one that is at it: of the alp all of them together were 250 MB, and for a moment half as much again (2027-01-01).
+    let from = 0, before = 0
+    const pieces: ReturnType<typeof welded>[] = []
+    for (const { prop, at, n, place } of list) {
+      const tips: Tips = []
+      mesh.n = 0
+      const { shapes: own, r, middle, box, says } = yield* shaped(mesh, prop, tips)
+      const order = sideBySide(at, n)
+      order.forEach((old, i) => {
+        const f = (from + i) * 16
+        frames.set(at.subarray(old * 15, old * 15 + 15), f)
+        frames[f + 15] = whose(place[old]!)
+      })
+      const leafy = own.some(({ first, n, and }) => [[first, n], ...(and ? [and] : [])].some(([at, many]) => { for (let i = at!; i < at! + many!; i += 3) if (LEAFY.has(mesh.data[i * FLOATS + 9]!)) return true; return false }))
+      const each = yield* packs(own, tips, pieces), after = before
+      const shapes = own.map((s): Shape => ({ ...s, first: s.first + after, and: s.and && [s.and[0] + after, s.and[1]] }))
+      before += mesh.n / FLOATS
+      const kind: Kind = { prop, leaner: null, once: null, airy: !prop.solid, thins: !!prop.thins, hangs: !!prop.hangs, whose: whoseIs(prop), shapes, each, leafy, from, n, r, middle, box, says, seen: prop.seen ?? 0, stands: [] }
+      kinds.push(kind)
+      for (let i = from; i < from + n; i++) encircle(kind, i)
+      if (stays) for (let i = from, begun = from; i < from + n; i++) {
+        const last = i + 1 === from + n
+        const far = !last && Math.max(Math.abs(frames[(i + 1) * 16]! - frames[begun * 16]!), Math.abs(frames[(i + 1) * 16 + 2]! - frames[begun * 16 + 2]!)) > YARD * 1.5
+        if (!last && !far && i + 1 - begun < MANY) continue
+        kind.stands.push(stand(begun, i + 1))
+        begun = i + 1
+      }
+      else kind.stands.push({ from, to: from + n, x: 0, y: 0, z: 0, r: Infinity, largest: 0 })
+      from += n
+      yield
+    }
+    mesh.data = new Float32Array(0)
     gl.bindVertexArray(vao)
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
     gl.bufferData(gl.ARRAY_BUFFER, pieces.reduce((n, p) => n + p.data.length, 0), gl.STATIC_DRAW)
     corners(gl)
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo)
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, (mesh.n / FLOATS) * 4, gl.STATIC_DRAW)
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, before * 4, gl.STATIC_DRAW)
     const on = { vbo, used: 0, named: 0 }
     for (const { data, ix } of pieces) {
       gl.bindVertexArray(vao)
@@ -437,7 +449,6 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
     gl.vertexAttribDivisor(4, 1)
     gl.bindVertexArray(null)
     texture = grid(gl, 'rgba32f', ROW * 4, rows, frames)
-    mesh.data = new Float32Array(0)
   }
   let loading: Generator<void> | null = load()
   const finish = () => {
@@ -663,7 +674,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
               const u = goes.of(named ? NAMED + own * MOST_OF + named[i]! : own + i, [frames[f]! + mx[0] + my[0] + mz[0], frames[f + 1]! + mx[1] + my[1] + mz[1], frames[f + 2]! + mx[2] + my[2] + mz[2]], axis(0, half[0]!), axis(1, half[1]!), axis(2, half[2]!), k.whose)
               if (u) {
                 away[gone * 2] = i + 1
-                away[gone++ * 2 + 1] = u
+                away[gone++ * 2 + 1] = k.thins ? -u : u
                 fades[some] = 1
               }
             }
@@ -687,7 +698,6 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
         if (some && leaner && k.leaner) join(k, some)
         for (let q = 0; some && q < shapes.length; q++) for (let g = 0; g < (leaner ? LEAN : 1); g++) {
           const { first, n: whole, solid, and } = shapes[q]!, many = dark ? solid : whole
-          // Whoever is thin goes with the rest, for only that knows how to.
           for (const fading of of && faint ? [0, 1] : [0]) {
             const begun = n
             for (let i = 0; i < some; i++) if (which[i] === q * LEAN + g && (!of || fades[i] === fading)) chosen[n++] = who[i]!
@@ -699,13 +709,14 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
               for (let h = g; h && !less; h--) less = k.leaner?.[q]?.[h - 1]
             }
             const put = (family: number, from: number, count: number, net: WebGLVertexArrayObject): void => {
-              const t = fading && pane ? pane : turns[family]!
+              const t = fading && pane && family === REST ? pane : turns[family]!
               t.at.push(from, count, begun, n - begun)
               t.kinds.push(k)
               t.nets.push(net)
             }
-            const from = less ? less.first : first, net = less ? less.vao : vao, each = of && !fading ? (less ? less.from : k.each[q]) : null
-            if (each) for (let f = 0; f <= REST; f++) { const count = each[f + 1]! - each[f]!; if (count) put(f, from + each[f]!, count, net) }
+            const from = less ? less.first : first, net = less ? less.vao : vao, each = of ? (less ? less.from : k.each[q]) : null
+            if (each && fading) for (const [f, a, b] of GONE_WITH) { const count = each[b]! - each[a]!; if (count) put(f, from + each[a]!, count, net) }
+            else if (each) for (let f = 0; f <= REST; f++) { const count = each[f + 1]! - each[f]!; if (count) put(f, from + each[f]!, count, net) }
             else put(REST, from, less ? less.n : many, net)
             if (and && !less) put(REST, ...and, vao)
           }
@@ -822,7 +833,7 @@ export function loose(gl: GL, w: World) {
   const all = copies(gl, kinds.map(({ kind: { id, draw, far, seen, plain, hangs }, who }) => ({
     prop: { id, draw, far, seen, plain, hangs }, n: who.length, place: new Uint8Array(who.length).fill(255),
     at: Float32Array.from(who.flatMap((i) => [...standing(w.loose[i]!.at, w.loose[i]!.q), 1, 1, 1])),
-  })), false, w.map.lays)
+  })), false, w.map.lays, w.map.id === 'alp')
   let moved = new Set<number>()
   /** Whoever lies as he lay in the last picture, and as large: nearly all of them. */
   const lay = new Map<number, { at: V3; q: Quat; k: number; tint?: RGB }>()

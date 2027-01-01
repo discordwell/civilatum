@@ -66,7 +66,7 @@ export function climbsOut(s: State): void {
 export function bin(site: Site): void {
   const at: V3 = [AT[0], site.land(AT[0], AT[2]), AT[2]], turn = 2.5
   const actor: Actor<BinMe> = {
-    id: BIN, at, wakes: 70, seen: 260,
+    id: BIN, at, wakes: 70, seen: 260, stops: true,
     begin: () => ({ way: 0, lean: 0, v: 0, lid: 0, lidV: 0, knock: -MEANT, into: 0, from: at }),
     step(me, s) {
       const clacks = (hard: number): void => say(s, 'lid', 2, add(at, [0, HIGH, 0]), hard)

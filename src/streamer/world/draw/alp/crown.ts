@@ -480,6 +480,8 @@ export function crowns(gl: GL, w: World) {
     /** The plainer nets of its wood, all of them. */
     *leaner(): Generator<void> { while (crown && plainer.length < GRAINS.length) yield* thinned(GRAINS[plainer.length]!) },
     follow(s: State): void { now = crown?.now(s) ?? null },
+    /** All of it, once it has grown, for whoever works out the light that comes back from it (bounce/). */
+    grown: (): Crown | null => crown,
     /** `begin` makes a program ready for this eye. */
     draw(what: For, begin: (p: Pass) => void, see: Planes, eye: V3, { plain, seen, leaner = 0, grain = [0, 0], holes = false }: Much, looks: boolean, cost: Counted, part?: Part, zone?: Zone): void {
       if (!crown || !leaves) return

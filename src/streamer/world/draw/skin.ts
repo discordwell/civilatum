@@ -6,7 +6,7 @@ import { wool } from './wool'
 import { FLOATS } from '../../deadwatch/ending/mesh'
 import { kinds, MARK, MIEN, STEP, type Model } from '../hero/bones'
 import type { View } from './eye'
-import { FIT } from './fit'
+import { WHERE } from './fit'
 import { slackOf, type Begin } from './goes'
 import { bindTexture, openTexture, pass, type GL, type Pass } from './gpu'
 import { pattern } from './pattern'
@@ -100,7 +100,8 @@ const LOCKS = { most: 56000, all: 620, power: 1.25, least: 0.05, level: [1, 0.5,
 
 export function skin(gl: GL) {
   const stock: (ReturnType<typeof cut> extends Generator<void, infer T> ? T : never)[] = []
-  const dark = pass(gl, FIT, NOTHING)
+  /** Only where his corners are: for his shadow, and for whoever writes them down (`written`). One program for both: each was a third of a second for whoever comes for the first time (2027-01-01). */
+  const dark = pass(gl, WHERE, NOTHING, [], ['P'])
   let figures: readonly Skinned[] = [], drawn = 0, others = 0, turns = 0
   let yarn: WebGLTexture | null = null
   /** Only on the alp. */
@@ -114,8 +115,6 @@ export function skin(gl: GL) {
    */
   interface Shape { level: number; n: number; of: WebGLBuffer[]; lists: WebGLVertexArrayObject[] }
   const shapes = new Map<Float32Array, Shape>()
-  let writes: Pass | null = null
-  const writer = (): Pass => (writes ??= pass(gl, FIT, NOTHING, [], ['P']))
   const undone = ({ of, lists }: Shape): void => { of.forEach((b) => gl.deleteBuffer(b)); lists.forEach((l) => gl.deleteVertexArray(l)) }
   /** Writes them down for this picture. True: the picture before had them too. */
   function written(f: Skinned, level: number): Shape | null {
@@ -145,9 +144,8 @@ export function skin(gl: GL) {
     it.of.reverse()
     it.lists.reverse()
     it.n = pictures + 1
-    const w = writer()
-    w.use()
-    posed(w, f)
+    dark.use()
+    posed(dark, f)
     gl.bindVertexArray(model.vao)
     gl.bindBuffer(gl.ARRAY_BUFFER, null)
     gl.bindBufferRange(gl.TRANSFORM_FEEDBACK_BUFFER, 0, it.of[0]!, from * 12, (to - from) * 12)
@@ -329,8 +327,6 @@ export function skin(gl: GL) {
         draw(p, f, px < (ghost ? 300 : 92) || (cost.level >= 2 && px < 240) ? 0 : px > close && !ghost ? 2 : 1, cost, ghost ? 0 : cost.level < 2 ? 2 : 1, !!ghost && px > 60)
       }
     },
-    /** Asks for the program that writes his corners down, so that it is there in time. */
-    writes: (): void => void writer(),
     /** Everybody as he is, with how he was (goes.ts). */
     went(p: { skin: Pass; live: Pass }, begin: Begin, view: View, height: number, cost: Counted): void {
       // First swollen, for his hair, as his bones go; then as he is, corner by corner, for where his foot stands near his cheese the swollen foot had taken a piece of the rind along.
@@ -416,7 +412,6 @@ export function skin(gl: GL) {
       gl.deleteTexture(since)
       for (const it of shapes.values()) undone(it)
       shapes.clear()
-      writes?.dispose()
       coat?.locks.dispose()
       gl.deleteTexture(coat?.fur ?? null)
     },

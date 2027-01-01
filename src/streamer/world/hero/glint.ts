@@ -15,14 +15,18 @@ export function glint(m: Sink, lid: Frame, since: number, eye: V3 | undefined, s
   const u = clamp(since / BURSTS), long = (side ? 1 : 0.55) * (LONG[1] + (LONG[0] - LONG[1]) * Math.sin(Math.PI * u ** 0.6) * (1 - u * 0.2) + 0.05 * Math.sin(since * 0.5) * u)
   // On whichever side of the helmet one looks at.
   const near = Math.sign((eye[0] - lid.o[0]) * lid.z[0] + (eye[1] - lid.o[1]) * lid.z[1] + (eye[2] - lid.o[2]) * lid.z[2]) || 1
-  const at = side ? atIn(lid, [side, 0.34, side * near]) : lid.o, z = unit(sub(eye, at)), x = unit(cross([0, 1, 0], z)), y = cross(z, x)
-  const o: V3 = [at[0] + z[0] * 0.2, at[1] + z[1] * 0.2, at[2] + z[2] * 0.2], turn = 0.35 * u
+  star(m, side ? atIn(lid, [side, 0.34, side * near]) : lid.o, eye, long, 0.35 * u, LIGHT)
+}
+
+/** A star of light that looks at the eye, a hand before `at`; `long`: how far its upright points reach, in metres; `fat`: how thick it is between them, a share of that. */
+export function star(m: Sink, at: V3, eye: V3, long: number, turn: number, light: RGB, fat = 0.13): void {
+  const z = unit(sub(eye, at)), x = unit(cross([0, 1, 0], z)), y = cross(z, x), o: V3 = [at[0] + z[0] * 0.2, at[1] + z[1] * 0.2, at[2] + z[2] * 0.2]
   const point = (i: number): V3 => {
-    const a = (i * Math.PI) / 4 + turn, r = i % 2 ? long * 0.13 : i % 4 ? long * 0.62 : long
+    const a = (i * Math.PI) / 4 + turn, r = i % 2 ? long * fat : i % 4 ? long * 0.62 : long
     const [p, q] = [mul(x, Math.sin(a) * r), mul(y, Math.cos(a) * r)]
     return [o[0] + p[0] + q[0], o[1] + p[1] + q[1], o[2] + p[2] + q[2]]
   }
-  for (let i = 0; i < 8; i++) m.quad(o, point(i + 1), point(i), o, z, LIGHT, STUFF.glow)
+  for (let i = 0; i < 8; i++) m.quad(o, point(i + 1), point(i), o, z, light, STUFF.glow)
 }
 
 /** Ticks he has been down all the way; -1 while he is not. */

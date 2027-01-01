@@ -7,6 +7,7 @@ import { SHARP } from './eye'
 import { MOST_BEAMS } from './light'
 import { BLOTS, TILES } from './marks'
 import { ALP } from './alp/block'
+import { BOUNCED } from './alp/bounce/glsl'
 import { WOODLIGHT } from './alp/grove/light'
 import { MISTY } from './alp/mist'
 
@@ -248,11 +249,20 @@ vec4 about_(vec3 p, vec3 n){
   return mix(vec4(plain,1.),vec4(back,clamp(open_*(1.-.62*deepIn(p)),.12,1.)),in_);
 #endif
 }
+#if AS_ALP
+${BOUNCED}
+#endif
 vec4 about(vec3 p, vec3 n){
+#if AS_ALP
+  // What is known need not be guessed. While it comes one goes over into the other.
+  vec4 back_=alpBack.x>0.?bounced_(p,n):vec4(0.,0.,0.,-1.);
+  if(back_.a>=0.&&alpBack.x>=1.) return back_;
+#endif
   vec4 r=about_(p,n);
 #if AS_ALP
   float roof_=roofed_(p.xz);
   if(roof_>0.) r=woodsky(r,p,n,roof_);
+  if(back_.a>=0.) r=mix(r,back_,alpBack.x);
 #endif
   return r;
 }
@@ -303,9 +313,19 @@ vec3 byTheLight(vec3 c){
 #endif
 }
 /** What a smooth thing shows of the world: the sky, or below that the ground. */
+#if AS_ALP
+/** \`up\`: how high it looks there; \`sky\`: what of the sky lies in that direction, for whoever has asked for it already. */
+vec3 mirrors(float up, vec3 sky, vec4 r, float rough){
+  // Where the light is known nothing has to be added for what is not.
+  float more_=.12*(1.-alpBack.x), much_=mix(1.4,.95,alpBack.x);
+  return mix(r.rgb*much_+shade*more_,sky*r.a,smoothstep(-.12-rough,.12+rough,up));
+}
+vec3 mirrored(vec3 d, vec4 r, float rough){ return mirrors(d.y,airAt(vec3(d.x,max(d.y,0.),d.z)),r,rough); }
+#else
 vec3 mirrored(vec3 d, vec4 r, float rough){
   return mix(r.rgb*1.4+shade*.12,airAt(vec3(d.x,max(d.y,0.),d.z))*r.a,smoothstep(-.12-rough,.12+rough,d.y));
 }
+#endif
 /** And in headlights: a cone with a brighter one in it, on the ground and on whatever stands in it. Where two of them meet the brighter one shows. */
 vec3 beamed(vec3 lit, vec3 c, vec3 p, vec3 n){
   float most=0.;
@@ -337,6 +357,9 @@ vec3 mirrorball(vec3 c, vec3 p, vec3 n){
     float k=max(0.,1.-abs(a.b+b.b-1.)*3.6);
     return c*glow*(k*k*(.35+1.5*smoothstep(.35,.75,a.r*.5+b.g*.5))*smoothstep(.8,.96,n.y)*step(p.y,foot.y+6.)*(1.-smoothstep(14.,40.,length(p.xz-foot.xz))));
   }
+#if AS_ALP
+  return vec3(0.);
+#else
   vec3 d=p-foot.xyz-vec3(0.,4.7,0.);
   float r=max(length(d),.4);
   if(r>34.) return vec3(0.);
@@ -349,6 +372,7 @@ vec3 mirrorball(vec3 c, vec3 p, vec3 n){
   vec3 tint=clamp(abs(fract(h*3.+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);
   tint=mix(tint*tint,vec3(1.,.95,.8),.05);
   return (c*.55+vec3(.12))*tint*k*step(.12,fract(h*13.))*(.35+.65*max(dot(n,-d),0.))*(1.-smoothstep(12.,34.,r))*9.*lampHue.w;
+#endif
 }
 ${CONED}
 /**
@@ -461,10 +485,14 @@ vec3 edgeOfLight(vec2 lies, vec3 to, float sun, float wide){
 #endif
 /** What the one lamp throws on it (Look.lamp). */
 vec3 lamped(vec3 c, vec3 p, vec3 n){
+#if AS_ALP
+  return vec3(0.);
+#else
   if(lampAt.w<=0.) return vec3(0.);
   vec3 d=lampAt.xyz-p;
   float r=max(length(d),.05), k=max(1.-r/lampAt.w,0.);
   return c*lampHue.xyz*k*k*(.25+.75*max(dot(n,d/r)*.8+.2,0.))/(1.+r*r*.06);
+#endif
 }
 /** Far things pale, into the very air that stands behind them; least of all what stands high. */
 #if AS_ALP
@@ -483,13 +511,21 @@ vec3 hazy(vec3 c, float far, vec3 way, float y){
 #endif
 /** Metres that the colour has run past here, over a place that is being finished; less than nothing: still a plan. */
 float finished(vec3 p, vec4 spot){
+#if AS_ALP
+  return 99.; // No place up here is ever a plan, and no storm comes (before).
+#else
   if(spot.w>=1.) return 99.;
   if(spot.w<=0.) return -99.;
   float ragged=(blots(p.xz/31.).r-.5)*13.+(blots(p.xz/9.).g-.5)*4.;
   return spot.w*(spot.z+18.)-9.-length(p.xz-spot.xy)+ragged;
+#endif
 }
 /** Metres before the front of the storm; less than nothing: it has eaten this. */
+#if AS_ALP
+float before(vec3 p){ return 999.; }
+#else
 float before(vec3 p){ return eaten.y==0.?999.:(p.x-eaten.x)*eaten.y+(blots(p.xz/23.).r-.5)*6.; }
+#endif
 /** Above nothing: this metre of the plan has dropped out. edge is what goes just now. */
 float dropped(vec3 p, float left){
   vec3 q=floor(p+.001);
@@ -497,6 +533,7 @@ float dropped(vec3 p, float left){
   return -left-eaten.z-h*eaten.w;
 }
 const vec3 SHEET=vec3(.93,.88,.77);
+#if !AS_ALP
 /** What colour a lawn is where it is asked for this one: lush here, sunburnt there. */
 vec3 lawn(vec3 c, float tone){ return mix(vec3(dot(c,GREY3)),c,.86)*mix(vec3(.8,.83,.66),vec3(1.1,.95,.62),tone); }
 vec3 green(vec3 lit, float sun){ return lit*mix(vec3(1.),vec3(.78,.98,1.12),sun*leafy); }
@@ -523,6 +560,7 @@ vec3 ashen(vec3 lit, float sun, vec3 p){
   vec3 grey=mix(lit,vec3(b),k)*mix(vec3(1.95,1.84,1.95),vec3(1.),sun);
   return mix(was,grey,offTheHeap(p));
 }
+#endif
 /** Under him it is dark, whatever the light does: an oval that lies across the way he goes, on the ground straight below him however high he flies (light.ts). No lamp gets in there either: ask it when all light is
  * counted (four floodlights had left him without any, 2026-12-31). */
 float underHim(vec3 p){
@@ -561,6 +599,7 @@ float gridline(vec2 p, float wide){
   vec2 l=(1.-smoothstep(vec2(0.),w*1.2,d-wide))*(1.-smoothstep(.12,.45,w));
   return max(l.x,l.y);
 }
+#if !AS_ALP
 // Of the studs: metres from one to the next, and how large they are in that.
 const float APART=${float(STUDS.apart)}, STUD=${float(STUDS.r / STUDS.apart)};
 /**
@@ -607,12 +646,14 @@ vec3 studs(vec3 p, vec3 way, float px, float deep, out vec3 n, out vec2 hit, out
   n=normalize(mix(n,normalize(vec3((p.xz-own)/max(r,.01)*rim*.8,1.).xzy),top_));
   return mix(out_,vec3(1.,1.,1.),top_);
 }
+#endif
 /** Every four metres choose a direction. Each metre-wide row is one long brick or two short ones. */
 vec3 mould(vec2 p){
   vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));
   a+=dot(a,a.yzx+33.33);
   return fract((a.xxy+a.yxx)*a.zyx);
 }
+#if !AS_ALP
 // The seam lies on the plate below the studs. Look for it where the ray hit, never at the top of the ray. laid: the bricks are things of their own already, with joints and colours
 // (places/plate/floor.ts), and only their studs are missing.
 vec3 plate(vec3 p, vec3 way, float far, float px, bool laid, inout vec3 n, inout vec3 c, inout float polish, out vec2 q){
@@ -687,5 +728,6 @@ vec3 running(vec3 lit, float ahead){
   if(ahead>-1.3&&ahead<0.) lit*=.65;
   return lit;
 }
+#endif
 #endif
 `

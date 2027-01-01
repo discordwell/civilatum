@@ -9,7 +9,7 @@ import { film } from './film'
 import { flock, perch } from './flock'
 import { house } from './house'
 import { dim, haze, shafts } from './light'
-import { BELL, BELL_SIZE, CLIMB, EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, PLANKS, RIDGE, ROOF, ROOST, SOUTH, STREWN, TRUNK, WAY_IN, WINDOW } from './plan'
+import { BELL, BELL_SIZE, CLIMB, EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, PLANKS, RIDGE, ROOF, ROOST, SOUTH, STREWN, TO_GATE, TRUNK, WAY_IN, WINDOW } from './plan'
 import { CHICKS, straw } from './straw'
 import { FLORA, land, paint, within, yard } from './yard'
 
@@ -25,7 +25,7 @@ function strewn(i: number): readonly [x: number, z: number] | null {
 export const hens: Place = {
   id: 'hens', file: 'hens', x: -152, z: 100, rx: 56, rz: 46,
   land, paint, flora: FLORA,
-  roads: [{ id: 'in', wide: 6, main: true, paint: { floor: 'dirt', tint: [0.52, 0.4, 0.27] }, points: WAY_IN }],
+  roads: [{ id: 'in', wide: 6, main: true, paint: { floor: 'dirt', tint: [0.52, 0.4, 0.27] }, points: WAY_IN }, { id: 'by', wide: 5, paint: { floor: 'dirt', tint: [0.5, 0.39, 0.27] }, points: TO_GATE }],
   // Only in the house it has a light of its own.
   light: {},
   now: dim,
@@ -46,6 +46,9 @@ export const hens: Place = {
     // Coming down from the tree one has the sun behind all of it.
     site.spot('gold', -224, 88, -0.35)
     site.spot('hole', WAY_IN[0]![0], WAY_IN[0]![1], 2.4)
+    site.spot('door', TO_GATE[1]![0], TO_GATE[1]![1], 2.0)
+    // Whoever looks in at the gate or at the hole means to go in, and out again.
+    for (const [id, all, k] of [['gate', TO_GATE, 2], ['hole', WAY_IN, 2]] as const) for (const back of [false, true]) { const [a, b] = back ? [all[k + 1]!, all[k - 1]!] : [all[k - 1]!, all[k + 1]!], [x, z] = all[k]!; site.lure({ id: `hens.${id}${back ? '.out' : '.in'}`, at: [x, site.land(x, z), z], way: Math.atan2(a[1] - b[1], b[0] - a[0]), gate: true }) }
     site.spot('trough', -130, 88, 2.6)
     site.spot('ladder', LADDER[0][0], LADDER[0][2] + 5, N)
     site.spot('in', HATCH.x, HOUSE.z + 9, N, HOUSE.floor + 0.2)

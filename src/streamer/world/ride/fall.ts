@@ -8,6 +8,7 @@ import { stays } from './hang'
 import { heaves } from './heave'
 import { FACE } from './level'
 import { say } from './moments'
+import { stopsShowing } from './onward'
 import { aside, before, headroom, open, round, walks } from './room'
 import { moved, skids, stepSkid } from './skid'
 import { lies, rings, splats } from './splat'
@@ -87,6 +88,7 @@ export function beginFall(w: World, s: State, kind: Fall['kind']): void {
   const r = s.ride
   if (s.fall || r.kind !== 'wheel') return
   if (s.hang) s.hang = s.held = null
+  stopsShowing(s)
   if (s.carry?.saves && !s.carry.saved && (kind === 'tip' || kind === 'bonk')) {
     // The box has it: he is upright again, a little way up.
     s.carry.saved = true

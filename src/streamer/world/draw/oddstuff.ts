@@ -55,6 +55,7 @@ float woolsun(vec3 p, vec3 n){
 /** Its names there are those of stuffs.ts, and: dQx, dQy how the place on him changes from pixel to pixel; size_ how many times as large as he was made he is; fineness how coarse a
  * copy of the wool one reads. */
 export const ODD_STUFFS = `
+#if !AS_ALP
   }else if(K==Cotton){
     // Pulled off the roll and teased apart by hand: soft heaps, long wisps that lie across one another, no hard edge anywhere, and round it once and twice more a skin of loose
     // ends (band says how far out). Its three shades run into one another: patch is the way to the second, seam the way to the third.
@@ -181,4 +182,5 @@ export const ODD_STUFFS = `
       float rule=abs(fract(dot(W,up_)/.15+lies.x*.4)-.5)*.15, margin=abs(dot(W,normalize(vec3(.9,-.2,.38)+lies*.3))-.52);
       c=mix(c,lin(B),(1.-smoothstep(.0045,.0045+ply,rule))*.75*(1.-smoothstep(.008,.03,px)));
       c=mix(c,vec3(.75,.16,.16),(1.-smoothstep(.0045,.0045+ply,margin))*.6*(1.-smoothstep(.008,.03,px)));
-    }`
+    }
+#endif`

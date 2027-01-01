@@ -90,9 +90,11 @@ void main(){
   B=texelFetch(rig,ivec2(${PAINTS}+((code>>4)&15),row),0).rgb;
   C=texelFetch(rig,ivec2(${PAINTS}+(code>>8),row),0).rgb;
   also=texelFetch(rig,ivec2(${PAINTS},row),0).a;
+#ifndef ON_ALP
   vec2 foot_=vec2(texelFetch(rig,ivec2(${EYES},row),0).w,texelFetch(rig,ivec2(${EYES}+1,row),0).w);
   D=vec4(0.,0.,0.,1.);
   for(int i=0;i<${MOST_PLACES};i++) if(spots[i].z>0. && (D.z==0.||spots[i].z<D.z) && length(foot_-spots[i].xy)<spots[i].z*.8) D=spots[i];
+#endif
   gone_=texelFetch(rig,ivec2(${GONE},row),0).a;
   P=whither(P); N=turnedBy(N);
   gl_Position=vp*vec4(P,1.);
@@ -131,8 +133,10 @@ float stitch(vec2 q){
 export const TOY_FRAGMENT = `
 ${AIR}
 ${COMMON}
+#if !AS_ALP
 ${CARDBOARD}
 ${KNIT}
+#endif
 ${kinds}
 #define PORT in
 ${share}
@@ -142,6 +146,7 @@ uniform float ghost, his; // as for the mouse (felt.ts)
 const int LIT=${LIT};
 #if AS_ALP
 const int MOUTH=${EYES + 2};
+vec3 la_, lb_, lc_; // its paints as light: written out wherever a branch asks for one of them it had been there forty times
 #endif
 out vec4 color;
 float sat(float x){ return clamp(x,0.,1.); }
@@ -203,6 +208,7 @@ vec4 dotted(vec2 q, float side, vec4 face, vec4 more, float px){
   vec3 c=mix(vec3(.105,.07,.12),vec3(1.,.965,.88),(1.-smoothstep(1.-px*4.,1.+px*4.,length(g)))*(1.-lid_));
   return vec4(c,max(lid_,(1.-smoothstep(1.-px,1.+px,length(q)))*(1.-smoothstep(-px,px,q.y-edge))*smoothstep(-px,px,q.y-low_)));
 }
+#if !AS_ALP
 /** A mouth, painted: a stroke; open there is something behind it. m from -1 to 1 across it. */
 vec4 lips(vec2 m, float gape, float smile, float seed, float px, bool marker){
   // Less than -.6 he purses them.
@@ -215,12 +221,15 @@ vec4 lips(vec2 m, float gape, float smile, float seed, float px, bool marker){
   open_=mix(open_,vec3(1.,.95,.86),step(abs(m.x),w*.7)*smoothstep(-px,px,y-half_*.42));
   return vec4(mix(c,open_,smoothstep(.1,.2,gape)*(1.-smoothstep(-.13-px,-.13+px,d))),in_);
 }
+#endif
 
 void main(){
   bool odd_=K>=Cotton&&K<Cloth, cut_=also>99.5, kept_=mod(also,100.)>49.5, storm_=cut_&&kept_; // the storm itself is never eaten by the storm
   if(his<.5&&!cut_&&cutaway(P)) discard;
+#if !AS_ALP
   if((K==Soap||K==Glass)&&dot(N,P-eye)>0.) discard; // one sees only the near side of a bowl or a bubble, of water in a bowl only the far one, and its top
   if(K==Water&&M.y<.5&&dot(N,P-eye)<0.) discard;
+#endif
   float cover=1.;
   if(gone_>0.){
     // Out of his way as a whole, in four steps and never in dots (surface.ts).
@@ -228,6 +237,9 @@ void main(){
     else { cover=fourth(1.-gone_); if(cover<=0.) discard; }
   }
   vec3 n=N/max(length(N),1e-6), way=P-eye;
+#if AS_ALP
+  la_=lin(A); lb_=lin(B); lc_=lin(C);
+#endif
   float far=length(way);
   way/=max(far,.001);
 #if AS_ALP
@@ -236,6 +248,7 @@ void main(){
   else
 #endif
   if(!gl_FrontFacing&&dot(n,way)>0.) n=-n;
+#if !AS_ALP
   // A bubble is as round as can be, however coarse its net: that is only the box it lies in. film_: where on it one looks, from -1 to 1 across and up, and how much of it a pixel is.
   vec3 film_=vec3(0.);
   if(K==Soap){
@@ -248,6 +261,7 @@ void main(){
     if(in_<-2.5*film_.z) discard;
     n=normalize(o-way*R*sqrt(max(in_,0.)));
   }
+#endif
   px_=dFdx(P); py_=dFdy(P);
   vec3 dQx=dFdx(Q), dQy=dFdy(Q);
   float size_=max(length(px_),1e-7)/max(length(dQx),1e-6); // so many times as large as he was made
@@ -259,9 +273,13 @@ void main(){
   vec4 nap=fleece(lies_*1.9,M), tuft=fleece(lies_*.43+f1.w*.137,M);
   vec3 paint=A;
   float aa=max(fwidth(marks_.x),1e-4);
+#if AS_ALP
+  const float large=1.;
+#else
   // Garden plastic comes in all sizes: it is as large as its eyes say.
   float large=K==Blown?max(texelFetch(rig,ivec2(${EYES + 1},row_),0).x/${FLAMINGO_EYE},.05):1.;
   if(K==Blown) aa=max(aa,.022*large); // the colour of its beak was sprayed on
+#endif
   // A patch is cut out by hand.
   float patch_=marks_.x+(K==Plush||K==Knit?.012*(tuft.r-.5):K==Blown?.03*large*(tuft.g-.5):0.);
   if(K!=Sheen) paint=mix(paint,B,1.-smoothstep(-aa,aa,patch_));
@@ -276,7 +294,9 @@ void main(){
   vec3 across_=slope(sx,sy);
   float glint=1.;
   vec4 burns=vec4(0.); // light of its own, and how much of what is there it is
-${COMBS}  if(K==Rubber){
+${COMBS}
+#if !AS_ALP
+  if(K==Rubber){
     // Vinyl out of a mould: smooth, a little cloudy, with the ridge where the two halves met, and here and there a scuff.
     soft=.85; shine=.42; tight=22.; mirror_=.55;
     float w=.0115, ridge=exp(-sq(seam/w));
@@ -366,7 +386,9 @@ ${COMBS}  if(K==Rubber){
       glint=mix(glint,.4,dull_); shine=mix(shine,.12,dull_); mirror_*=1.-.75*dull_; soft*=1.-.8*dull_;
       burns=vec4(2.5,.2,.08,texelFetch(rig,ivec2(LIT,row_),0).a*p.a*bare_);
     }
-  }else if(K==Hard){
+  }else
+#endif
+  if(K==Hard){
     soft=.35; shine=.9; tight=60.; mirror_=.95;
     c*=.97+.05*tuft.r;
     // Rubbed off here more and there less.
@@ -383,6 +405,7 @@ ${COMBS}  if(K==Rubber){
   }else if(K==Knit||K==Yarn){
     soft=.55; napped=.85; shine=.05; tight=8.;
     float r=max(length(W.xz),1e-4), a=atan(W.z,W.x+1e-5);
+#if !AS_ALP
     if(K==Knit){
       // So many stitches go round it from its foot to its top: they get narrower where it does. How many, and after the point how wide they are.
       float many=floor(marks_.w+.001), wide=marks_.w-many;
@@ -416,7 +439,9 @@ ${COMBS}  if(K==Rubber){
         float lip=(1.-smoothstep(.06-p_,.06+p_,abs(edge_)))*on, dash=smoothstep(-.9,-.6,sin(m.x*17.));
         c=mix(c,vec3(.33,.02,.035)*(.75+.5*dash),lip*mix(.55,1.,dash));
       }
-    }else if(marks_.w!=0.){
+    }else
+#endif
+    if(marks_.w!=0.){
       // Hair of it, combed along its axis, or a ball that has been wound.
       bool wound=marks_.w<0.;
       float many=floor(marks_.w), wide=wound?-marks_.w:marks_.w-many;
@@ -451,6 +476,7 @@ ${COMBS}  if(K==Rubber){
     vec3 bare=mix(vec3(bright(c)),c,.55)*1.5+.035;
     c=mix(c,bare*(1.-.3*cloth_*(1.-smoothstep(.005,.02,px))),thin*.8);
     napped*=1.-.6*thin;
+#if !AS_ALP
     if(K==Sheen){
       // Changeable silk, let in: one colour of thread along and another across, and which of them one sees depends on where one stands.
       float in_=1.-smoothstep(-aa,aa,marks_.z), h_=dot(n,normalize(key-way+vec3(0.,1e-4,0.)));
@@ -459,6 +485,7 @@ ${COMBS}  if(K==Rubber){
       c=mix(c,silk,in_); shine=mix(shine,.6,in_); tight=mix(tight,14.,in_); mirror_=.35*in_; napped*=1.-.5*in_;
       if(abs(marks_.z)<abs(seam)){ seam=marks_.z; sx=dFdx(seam); sy=dFdy(seam); across_=slope(sx,sy); }
     }
+#endif
   }else if(K==Wire){
     soft=0.; shine=1.3; tight=40.; mirror_=1.; metal_=1.;
     c*=.9+.2*tuft.r;
@@ -480,7 +507,7 @@ ${COMBS}  if(K==Rubber){
     c=W.z<.05?lin(A):lin(p.a>0.?p.rgb*mix(vec3(1.),iris,bare_):A);
     float glass_=bare_*step(.05,W.z)*step(.01,p.a);
     shine=glass_; tight=120.; mirror_=.8*glass_; soft=.3; napped=1.-glass_;
-${ODD_STUFFS}${FINERY}${GROWN}${PLUMAGE}${COAT_STUFFS}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
+${ODD_STUFFS}${FINERY}${GROWN}${PLUMAGE}${COAT_STUFFS}${STUFFING}
   else{ c=vec3(.012,.008,.012); }
   n=normalize(n-slope(dFdx(relief),dFdy(relief)));
 #if AS_ALP
@@ -504,6 +531,7 @@ ${ODD_STUFFS}${FINERY}${GROWN}${PLUMAGE}${COAT_STUFFS}${STUFFING}{ c=vec3(.75,.9
       n=normalize(n+across_*seam/w*.8*on);
     }
   }
+#if !AS_ALP
   if(K==Rubber||K==Beech){
     vec4 e0=texelFetch(rig,ivec2(${EYES},row_),0), e1=texelFetch(rig,ivec2(${EYES + 1},row_),0), e2=texelFetch(rig,ivec2(${EYES + 2},row_),0);
     if(e1.x>0.){
@@ -539,16 +567,19 @@ ${ODD_STUFFS}${FINERY}${GROWN}${PLUMAGE}${COAT_STUFFS}${STUFFING}{ c=vec3(.75,.9
       glint=mix(glint,.2,p.a);
     }
   }
+#endif
   c=mix(c,vec3(bright(c)),.04)+.004;
   // Velvet is dark where one looks straight into it and light where one looks along it: so one knows it from afar.
   if(K==Plush) c*=mix(.8,1.22,smoothstep(.2,.85,1.-sat(dot(n,-way))))*(1.+.22*(fleece(W*.13+f1.w*.07,M).b-.5));
   // Where nobody has finished the place yet he is a plan as well; and what the storm has eaten is grey, and then nothing.
+#if !AS_ALP
   float ahead=his>.5||kept_||cut_?99.:finished(P,D), left=storm_?99.:before(P);
 #if AS_GREY
   if(his<.5&&!kept_) ahead=-99.;
 #endif
   if(left<0.){ if(his<.5&&dropped(P-n*.02,left)>0.) discard; ahead=-99.; }
   if(ahead<0.&&(his<.5||left<0.)){ c=lin(plan(P,n,dot(dis(c),GREY3)-.5)); shine=0.; mirror_=0.; napped=.1; soft=0.; if(odd_) own_=vec3(0.); }
+#endif
 #if AS_GREY
   if(his>.5){ c=vec3(bright(c))*.6+.25; }
 #endif
@@ -565,7 +596,7 @@ ${ODD_STUFFS}${FINERY}${GROWN}${PLUMAGE}${COAT_STUFFS}${STUFFING}{ c=vec3(.75,.9
 #if AS_ALP
   // The great ones throw their shadow with a coarser net than one sees, and it would lie on them in blotches: they ask a hand's breadth nearer to the sun (Plan.deep).
   float ahead_=K>=Hide?texelFetch(rig,ivec2(${EYES + 2},row_),0).x*size_:0.;
-  float sun=K==Cotton&&marks_.w>0.?woolsun(P+n*.12*size_,n):sunbeam(P+(key+n*.5)*ahead_,n);
+  float sun=sunbeam(P+(key+n*.5)*ahead_,n);
 #else
   float sun=K==Cotton&&marks_.w>0.?woolsun(P+n*.12*size_,n):sunbeam(P,n);
 #endif
@@ -577,24 +608,35 @@ ${ODD_STUFFS}${FINERY}${GROWN}${PLUMAGE}${COAT_STUFFS}${STUFFING}{ c=vec3(.75,.9
   if(his>.5) r.rgb=mix(r.rgb,vec3(bright(r.rgb)),.45)*.75; // whatever colour the roof over them has (surface.ts)
   r.a*=open; r.rgb*=.4+.6*open;
   vec3 lit=painted(c,n,sun,r,soft)*dull;
+#if !AS_ALP
   // Yellow vinyl does not go green under a blue sky where it is rubbed pale either (what is pure yellow: \`golden\` in shade.ts).
   if(K==Rubber){
     float warm_=smoothstep(.05,.3,(min(c.r,c.g)-c.b)/max(c.r,.01))*(1.-.7*sun);
     lit=mix(lit,c*dot(lit/max(c,vec3(.004)),vec3(.45,.45,.1))*vec3(1.3,.95,.6),.8*warm_);
   }
+#endif
   lit*=mix(pow(max(c,vec3(.02)),vec3(.32)),vec3(1.),smoothstep(.1,.85,open));
   // Whoever sits on him stands in the lamp that is held for him, at its edge.
   if(his>.5) lit=lit*1.04+c*(glow*.2+shade*.42)*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.));
   else lit*=besideHisFeet(P,sun)*underHim(P);
   // Rubber and wax let the light in at their edges and out again on the other side.
   if(K==Rubber||K==Hard) lit+=c*c*glow*soft*(.2+.8*sun)*(.34*pow(1.-e,2.)*sat(.6-l)+.16*sat(-l));
+#if AS_ALP
+  // The sun on its other side, and the sky it mirrors: asked for once for everybody who wants to know it.
+  bool blade_=K==Wing||((K==Plume||K==Pelt||K==Quill)&&worn>1.5);
+  float beyond_=blade_||passes>0.?sunbeam(P+key*(blade_?.12:.7),key):0.;
+  vec3 over_sky=vec3(0.), up_to=reflect(way,n);
+  if(shine>0.||K==Silver||K==Brass||K==Eyeball) over_sky=airAt(vec3(up_to.x,max(up_to.y,0.),up_to.z));
+#endif
 ${GROWN_LIGHT}
+#if !AS_ALP
   if(K==Blown){
     // Hollow, and its wall no thicker than a cup's: what the sun throws in on one side comes out on the other, and is pinker for it. Whoever looks towards the sun sees it glow.
     float in_=sunbeam(P+key*large*2.3,key), facing=pow(1.-e,2.);
     vec3 dyed=c*sqrt(max(c,vec3(.004)))*1.25;
     lit+=glow*in_*dyed*((.03+.66*sat(.22-l)*(.4+.6*sat(.75+.5*n.y)))*(1.-.6*facing)+1.15*pow(max(dot(way,key),0.),3.)*sat(.45-l));
   }
+#endif
 ${FINERY_LIGHT}
   lit+=lamplight(c,P,n);
   float edge=pow(1.-e,3.), back=max(dot(way,key)*.6+.4,0.);
@@ -603,11 +645,18 @@ ${FINERY_LIGHT}
     vec3 h=halfway(way);
     float k=pow(max(dot(n,h),0.),tight)*(tight*.045+.25);
     lit+=glow*shine*k*sun*glint*mix(vec3(.36),c*1.4,metal_);
+#if !AS_ALP
     if(K==Rubber) lit+=glow*sun*glint*.16*pow(max(dot(n,h),0.),150.)*6.;
+#endif
     float fresnel=.045+.955*pow(1.-e,5.);
+#if AS_ALP
+    lit+=mirrors(up_to.y,over_sky,r,.2)*mirror_*glint*mix(vec3(fresnel*.8),c*1.3,metal_)*mix(1.,open,.8);
+#else
     lit+=mirrored(reflect(way,n),r,K==Rubber?.45:.2)*mirror_*glint*mix(vec3(fresnel*.8),c*1.3,metal_)*mix(1.,open,.8);
+#endif
   }
-${COMBED}  if(K==Water){
+${COMBED}#if !AS_ALP
+  if(K==Water){
     // A ball of water is a lens: the world stands on its head in it.
     vec3 aside=n*sign(dot(n,way)), to_=normalize(way-1.5*(aside-way*dot(aside,way)));
     float thick=pow(abs(dot(aside,way)),.7);
@@ -615,6 +664,7 @@ ${COMBED}  if(K==Water){
     lit=M.y>.5?mix(through,lit,.25)+glow*.12:through+c*(glow*.22+shade*.12);
     lit+=glow*vec3(.9,1.,.85)*pow(max(dot(aside,-key),0.),18.)*1.1;
   }
+#endif
   lit+=own_;
   if(his<.5) lit=beamed(lit,c,P,n);
   else{
@@ -627,7 +677,9 @@ ${COMBED}  if(K==Water){
 #endif
   if(his<.5&&!cut_) lit=marked(lit,P);
   lit=mix(lit,burns.rgb/film.x,burns.a);
+#if !AS_ALP
   if(his<.5) lit=running(lit,ahead);
+#endif
   float dived=0.;
   if(his>.5){
     float under=tide.x-P.y+.035*sin(P.x*5.+time*2.6)+.03*sin(P.z*6.-time*2.1);
@@ -635,6 +687,7 @@ ${COMBED}  if(K==Water){
     lit=mix(lit,mix(vec3(.06,.45,.5),top,.35)*(shade+glow*.3),dived*(ghost>0.?.3:.62));
     lit=mix(lit,(glow+shade)*.9,(1.-smoothstep(.03,.055,abs(under-.02)))*.9);
   }else lit=hazy(lit,storm_?far*.4:far,way,P.y);
+#if !AS_ALP
   if(K==Glass||(K==Water&&M.y>.5)){
     // Its rim, thick and green, and a window with a cross in it that hangs where the sky is.
     float rim_=pow(1.-e,2.6);
@@ -654,7 +707,9 @@ ${COMBED}  if(K==Water){
     if(his>.5||film.y<.5){ if(cover<.5) discard; cover=1.; }
     else { cover=fourth(cover); if(cover<=0.) discard; }
   }
+#endif
 ${GROWN_COVER}
+#if !AS_ALP
   if(K==Soap){
     // One looks through it: there is only its thin rim, in all colours, a window that shines in it, and that window once more, small and upside down, on its far side. No dots.
     float r=length(film_.xy), way_=atan(film_.y,film_.x), rim_=smoothstep(.8,.97,r);
@@ -668,6 +723,7 @@ ${GROWN_COVER}
       else { cover=fourth(cover); if(cover<=0.) discard; }
     }else if(cover<.5) discard;
   }
+#endif
   // The picture knows by its fourth number where he is, and whoever belongs to him (surface.ts).
 #if AS_OLD
   color=vec4(packed(lit),his>.5?1.:0.);
