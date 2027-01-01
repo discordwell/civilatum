@@ -8,7 +8,7 @@ import { lens } from '../../world/land/lens'
 import { live } from '../../world/land/stage'
 import type { Sink } from '../../deadwatch/ending/mesh'
 import type { Eye, Look, Shot, State, Style, World } from '../../world/types'
-import { borrow, type Loan } from '../../world/view'
+import { borrow, lends, type Loan } from '../../world/view'
 import { SLOP } from '../../content/steam'
 import { stage, type Run } from '../island/stage'
 import type { Ready } from '../ready'
@@ -20,12 +20,12 @@ import type { Mark, SlopSet } from './slop/set'
 type Painter = ReturnType<typeof paint>
 interface Scene { w: World; s: State; eye: Eye; look: Look; more?: (sink: Sink, shot: Shot) => void; him?: (sink: Sink, shot: Shot) => void }
 /** What it takes, for whoever measures it (part.tsx, window.launchCost()): our own milliseconds to get the island without its things and the finished game ready, all in all, and what the last picture was. */
-export const cost = { slop: 0, alp: 0, picture: { what: '', triangles: 0, calls: 0, ms: 0, stepMs: 0 } }
+export const cost = { button: 0, slop: 0, alp: 0, picture: { what: '', triangles: 0, calls: 0, ms: 0, stepMs: 0 } }
 /** A world on a canvas of its own (ready.ts begins with it): `work` does what is still to be done until so late, and then it is `done`. */
-function easel(world: World, style: Style, what: 'slop' | 'alp') {
+function easel(world: World, style: Style, what: 'button' | 'slop' | 'alp') {
   const canvas = document.createElement('canvas'), painter = paint(canvas), left = painter.warm(world, style)
   const it = {
-    world, canvas, painter, done: !!painter.none,
+    world, canvas, painter, left, done: !!painter.none,
     work(until: number): void {
       const from = performance.now()
       while (!it.done && performance.now() < until) it.done = !!left.next().done
@@ -49,6 +49,15 @@ function picture(sink: Moving, { canvas, painter }: { canvas: HTMLCanvasElement;
 }
 /** With the first picture of a world the last of it goes to the card: it is made small, and before anybody looks (`prime`). */
 const SMALL = [480, 270] as const
+/** The button, where no game is in the window that would lend its canvas: on the page for looking at it (part.tsx), and after a reload. Null where one is. */
+export function bare(g: Ready['g']) {
+  if (lends(g.w)) return null
+  const on = easel(g.w, 'trash', 'button')
+  return { on, prime(): void {
+    const button = stage(g, { seed: 0, hats: [] })
+    picture(new Moving(), on, { w: g.w, s: button.to(0), eye: button.eye(1.78), look: { style: 'trash' }, more: button.more, him: button.him }, ...SMALL, 1, false)
+  } }
+}
 export function cluttered({ world, dress }: { world: World; dress: (hats: readonly string[]) => SlopSet }) {
   const on = easel(world, 'trash', 'slop')
   return { on, dress, prime(): void {
@@ -101,9 +110,11 @@ export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, 
   useEffect(() => {
     const { g, slop: clutter } = ready, holder = box.current!, slop = clutter.dress(run.hats.slice(-2)), sink = new Moving()
     /** The canvas that was in the window all the time: he comes down on the button in the picture in which he pressed. */
-    let loan: Loan | null = now.current.second < launch.upload ? borrow(g.w) : null, there = ''
-    const button = loan && stage(g, run)
-    if (loan) holder.append(loan.canvas)
+    let loan: Loan | null = null, button: ReturnType<typeof stage> | null = null, there = ''
+    const lend = (): Loan => {
+      const own = lends(g.w) ? null : ready.button?.on
+      return own ? { world: g.w, canvas: own.canvas, painter: own.painter, warming: own.done ? null : own.left, back: () => own.canvas.remove() } : borrow(g.w)
+    }
     const say = (what: 'button' | 'slop' | 'alp', canvas: HTMLCanvasElement): void => {
       for (const c of holder.querySelectorAll('canvas')) c.style.visibility = c === canvas ? '' : 'hidden'
       if (there !== what) now.current.onShown((there = what))
@@ -126,7 +137,10 @@ export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, 
       const took = Math.max(0, time - last)
       last = time
       const { second: t, life, w, h, small } = now.current, shape = w / h, what = t < launch.upload ? 'button' : t < launch.over ? 'slop' : 'alp'
-      if (loan && t >= launch.upload) {
+      if (what === 'button') {
+        loan ??= lend()
+        button ??= stage(g, run)
+      } else if (loan) {
         loan.back()
         loan = null
       }

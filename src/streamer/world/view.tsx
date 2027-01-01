@@ -69,6 +69,8 @@ export interface Loan extends Easel {
   /** Once, when one is done with it. */
   back(): void
 }
+/** Is there one on the page that would lend it? */
+export const lends = (world: World): boolean => lenders.has(world.land)
 /** A canvas with this map on it, for whoever draws something else of it for a while (film/): the view that has it stands still until it is back. */
 export function borrow(world: World): Loan {
   const lent = lenders.get(world.land)?.()

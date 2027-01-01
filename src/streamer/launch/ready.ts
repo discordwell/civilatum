@@ -3,11 +3,11 @@ import type { Loaded } from '../builds/worldGame'
 import { load, loadedAny } from '../builds/worldLoad'
 
 // Three of the show's pictures are of whole worlds: the button on top of his island, that island with everything on it loose, and the finished game. All of it is got ready from the moment everything is tested,
-// while the last stamps fall and he looks at Publish, the last two with canvases of their own, so that nothing has to be waited for afterwards. Where it is not there, or cannot be drawn, the drawn pictures run
+// while the last stamps fall and he looks at Publish, the last two with canvases of their own (and the button too where no game is in the window), so that nothing has to be waited for afterwards. Where it is not there, or cannot be drawn, the drawn pictures run
 // (steam/Drawn.tsx).
 
 type Live = typeof import('./steam/Live')
-export interface Ready { g: Loaded; Live: Live['Live']; slop: ReturnType<Live['cluttered']>; alp: ReturnType<Live['finished']> | null }
+export interface Ready { g: Loaded; Live: Live['Live']; button: ReturnType<Live['bare']>; slop: ReturnType<Live['cluttered']>; alp: ReturnType<Live['finished']> | null }
 let ready: Ready | null = null
 let getting: Promise<void> | null = null
 
@@ -24,8 +24,12 @@ async function bits<T>(work: Generator<unknown, T, void>, ms: number): Promise<T
 }
 
 async function get(level: number): Promise<void> {
-  const [{ Live, cluttered, finished }, { slopSet }, g] = await Promise.all([import('./steam/Live'), import('./steam/slop/set'), load('bigCheese', level, rest)])
-  const mine: Ready = ready = { g, Live, slop: cluttered(await bits(slopSet(g), 6)), alp: null }
+  const [{ Live, bare, cluttered, finished }, { slopSet }, g] = await Promise.all([import('./steam/Live'), import('./steam/slop/set'), load('bigCheese', level, rest)])
+  const set = await bits(slopSet(g), 6)
+  // Not before: a page just opened has the game in its window only a moment after it is loaded.
+  const mine: Ready = ready = { g, Live, button: bare(g), slop: cluttered(set), alp: null }
+  // The first of them, for at the press everybody looks at it.
+  if (mine.button) await onCard(mine, 'button', mine.button)
   await onCard(mine, 'slop', mine.slop)
   const [{ REVEALS }, { buildWorld }] = await Promise.all([import('./steam/Reveal'), import('../builds/worldEngine')])
   const world = await bits(buildWorld(await REVEALS.map()), 6)
@@ -74,6 +78,7 @@ async function whole(level: number): Promise<void> {
 /** He does something else after all, or it is over: a world on the graphics card is nothing to keep for later. */
 export function dropShow(): void {
   wanted = false
+  ready?.button?.on.dispose()
   ready?.slop.on.dispose()
   ready?.alp?.on.dispose()
   ready = null
