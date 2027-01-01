@@ -381,6 +381,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     if (p.at('clouded_')) k.alp().laps(p)
     if (p.at('bounced')) k.bounce.bind(p)
+    if (p.at('bristles')) {
+      bindTexture(gl, SLOTS.bristles, k.skin.bristles())
+      p.int('bristles', SLOTS.bristles)
+    }
     if (p.at('above')) {
       bindTexture(gl, 12, k.above.picture)
       p.int('above', 12)

@@ -34,7 +34,11 @@ PORT vec4 marks_;   // metres to its patch, its seam and its band, and how worn 
 PORT float open_;
 flat PORT int K,row_;
 flat PORT vec3 A,B,C;
+#ifdef ON_ALP
+PORT vec3 napWay_;
+#else
 flat PORT vec4 D;   // whose ground it stands on
+#endif
 flat PORT float also, gone_;   // gone_: so much of him is out of the mouse's way, 0 to 1 (way.ts)
 `
 const kinds = STUFFS.map((name, i) => `const int ${name[0]!.toUpperCase()}${name.slice(1)}=${i};`).join('\n')
@@ -90,7 +94,27 @@ void main(){
   B=texelFetch(rig,ivec2(${PAINTS}+((code>>4)&15),row),0).rgb;
   C=texelFetch(rig,ivec2(${PAINTS}+(code>>8),row),0).rgb;
   also=texelFetch(rig,ivec2(${PAINTS},row),0).a;
-#ifndef ON_ALP
+#ifdef ON_ALP
+  // A highlight must turn with the neck, smoothly across the triangles that bend there.
+  napWay_=turnedBy(mat3(x,y,z)*wrap_);
+  if(K==${STUFFS.indexOf('hide')}&&lines.w<-.5&&lines.z>=16.){
+    // Greg's leather turns with his first neck bone. The withers underneath hardly turn at all.
+    vec4 u=vec4(0.),v=u,w=u;
+    bone(row,lines.z-16.,1.,u,v,w);
+    vec3 q=mat3(u.xyz,v.xyz,w.xyz)*(P-vec3(u.w,v.w,w.w))-vec3(8.6,14.6,0.);
+    vec2 axis=normalize(vec2(.62,.78));
+    float off=abs(dot(q.xy,axis))-1.15;
+    vec2 radial=vec2(dot(q.xy,vec2(axis.y,-axis.x)),q.z);
+    float radius=length(radial), down=radial.x/max(radius,.01);
+    // A fit to GIRTH (ox.ts), including the hollow under the bell. Where he turns into the
+    // leather, only the hair at the actual crossing should be in its shade.
+    float loop=4.47+down*(-.67+down*(1.14+down*down))+2.*smoothstep(.58,1.,down);
+    float gap=length(max(vec2(off,abs(radius-loop)-.16),vec2(0.)));
+    // Keep the whole trunk in [4,5] so its shaded side can borrow skylight without bleaching the face.
+    marks_.z=4.+min(gap,1.);
+    if(lines.y<8.) P-=normalize(N)*wrap_.y*.078*(1.-smoothstep(.0,.3,gap));
+  }
+#else
   vec2 foot_=vec2(texelFetch(rig,ivec2(${EYES},row),0).w,texelFetch(rig,ivec2(${EYES}+1,row),0).w);
   D=vec4(0.,0.,0.,1.);
   for(int i=0;i<${MOST_PLACES};i++) if(spots[i].z>0. && (D.z==0.||spots[i].z<D.z) && length(foot_-spots[i].xy)<spots[i].z*.8) D=spots[i];

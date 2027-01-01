@@ -94,6 +94,9 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
     if(surface==2) base=mix(vec3(.66,.41,.12),mix(vec3(.79,.585,.25),vec3(.82,.66,.345),smoothstep(.1,.34,min(.5-side,1.-r))),smoothstep(.0,.08,min(.5-side,1.-r)))*mix(.7,1.,smoothstep(.02,.2,r));
     base*=mix(vec3(1.),vec3(.7,.57,.4),trod);
     base*=1.+.1*(mid.b-.5)+.16*curd_-.1*smoothstep(.64,.8,tiny.b)*fine*(1.-trod);
+    // From as near as in a portrait the cut has pores, each with its dark side, and fine cracks where it has dried.
+    float close_=1.-smoothstep(.0012,.0042,px), pore_=0.;
+    if(close_>0.&&!gnawed){ vec4 p_=all3(Q*37.+.3,m); pore_=smoothstep(.6,.74,p_.b)*close_*(1.-trod); base*=1.-.34*pore_; }
     if(gnawed) base*=mix(vec3(.86,.78,.68),vec3(1.),sq(2.*detail.y-1.));
     vec3 over_=surface==2?(.485-side<.996-r?vec3(0.,0.,sign(Q.z)):vec3(Q.xy/max(r,.01),0.)):-flat_;
     // The edge of the cut is worn round, and so is the lip of each hole: a band of a fiftieth of the wheel that turns from the face into the wall.
@@ -141,7 +144,8 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
       // Light goes from wall to wall in there, and each time it is more orange; and some has come through the cheese.
       pocket+=pit*pit*vec3(1.,.62,.3)*(glow*behind*sat(falls)*mix(.3,.12,discNight.w)+shade*.16*around.a*lent_)*(.35+.65*sky);
       // And against the sun all of the cheese round it is a little alight.
-      pocket+=glow*vec3(.3,.13,.022)*sat(-dot(V,key)*1.2-.1)*lent_*(.5+.5*sky);
+      // (Where it is thin: at the mouth and between two holes. At the bottom there is the thickness of a hand behind it, and alight as far as there each was an orange disc on the face, 2027-01-01.)
+      pocket+=glow*vec3(.3,.13,.022)*sat(-dot(V,key)*1.2-.1)*lent_*(.5+.5*sky)*mix(1.1,.1,smoothstep(0.,.42,deep));
       vec3 r_=reflect(-V,ww);
       float opens=smoothstep(.0,.5,dot(r_*B,mouth)*3.);
       // What of the world lies in it, or on the cheese round it: at its rim, a point wide, only the one of the two.

@@ -9,16 +9,16 @@ export const launch = {
   upload: 2.6, stuck: 4.1, check: 5, greg: 7.7, unticks: 8.75, asks: 9.3,
   /** [Take it out]. The last of it is gone; the hill has sunk; the frame opens. */
   take: 10, gone: 13.2, sunk: 14.6, opens: 16.4,
-  /** Over the clouds; its title; the page comes back round it, with the button. */
-  over: 17.5, title: 20.5, back: 21.9, asksAgain: 22.2,
+  /** The finished game, in three pictures; its title; the page comes back round it, with the button. (Four seconds more for it than the one flight had, 2027-01-01: it is what he has worked for all the time.) */
+  over: 17.5, title: 24.2, back: 26, asksAgain: 26.3,
   /** [Release]: the page turns over, and nothing happens. */
-  release: 22.8, turned: 23.5, cricket: 24.9,
+  release: 26.9, turned: 27.6, cricket: 29,
   /** The first wishlist, the first review; then all of them; and there it stops. */
-  ding: 26.9, mom: 27.8, rolls: 31, halts: 40.2,
+  ding: 31, mom: 31.9, rolls: 35.1, halts: 44.3,
   /** Somebody is still writing; he has written; he thinks better of it. */
-  writes: 41, bored: 41.9, edits: 43.4,
-  slam: 44.5,
-  cut: 50.6, line: 51.25, dot: 51.71, end: 52.6,
+  writes: 45.1, bored: 46, edits: 47.5,
+  slam: 48.6,
+  cut: 54.7, line: 55.35, dot: 55.81, end: 56.7,
 } as const
 
 /** Of what begins one after the other: the one that is on at second `t`. */
@@ -84,7 +84,7 @@ export const comesOf = (viewers: number): Pick<Launch, 'playing' | 'wishlists' |
 }
 
 /** Each wishlist that is one bell: the first ones one by one. Then they are too many (sound.ts goes on with his tune). */
-export const DINGS = [launch.ding, 29.2, 29.95, 30.5] as const
+export const DINGS = [launch.ding, launch.ding + 2.3, launch.ding + 3.05, launch.ding + 3.6] as const
 /** How far they have rolled in, 0 to 1. */
 export const rolled = (t: number): number => Math.min(1, Math.max(0, (t - launch.rolls) / (launch.halts - launch.rolls)))
 /** What of it is there when it stops, before anybody is overwhelmed: none of the noughts yet. */
