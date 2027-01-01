@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { box, FLOATS, hex, Sink, tube, WORLD } from '../../deadwatch/ending/mesh'
+import { box, FLOATS, hex, Sink, tube, WORLD, type V3 } from '../../deadwatch/ending/mesh'
 import { lean, sparse } from './lean'
 
 /** What is left of what `draw` draws when corners closer together than `grid` are one: how many triangles, and how many before. */
@@ -38,4 +38,20 @@ it('takes blades out of a heap of hay, and leaves the three ropes of a swing', (
   expect(hay).toBe(all / 4)
   const [ropes, were] = fewer((s) => { for (let i = 0; i < 3; i++) thread(s, [i, 0, 0], [i, 9, 0]) }, 4)
   expect(ropes).toBe(were)
+})
+
+// The milk can, the lantern and the hen house had holes on weaker machines: what was thinner than the grid had become one sheet out of its two sides (2027-01-01).
+it('leaves the two sides of a board apart, where it is told which way each corner looks', () => {
+  const s = new Sink()
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) for (const side of [1, -1] as const) {
+    const y = side * 0.1, [a, b, c, d] = [[i, y, j], [i, y, j + 1], [i + 1, y, j + 1], [i + 1, y, j]].map(([x, h, z]) => [x! * 0.3, h!, z! * 0.3] as const) as unknown as [V3, V3, V3, V3]
+    s.quad(a, b, c, d, [0, side, 0], hex(0xffffff), 0)
+  }
+  const n = s.n / FLOATS, at = (i: number, a: number): number => s.data[i * FLOATS + a]!, all = Uint32Array.from({ length: n }, (_, i) => i)
+  /** Triangles with corners on both sides. */
+  const torn = ({ lies, whose }: ReturnType<typeof lean>): number => Array.from(whose).filter((_, t) => new Set([0, 1, 2].map((c) => at(lies[t * 3 + c]!, 1) > 0)).size > 1).length
+  const told = lean(n, at, all, 0.8, undefined, (i, a) => at(i, 3 + a))
+  expect(torn(told)).toBe(0)
+  expect([1, -1].map((side) => Array.from(told.whose).filter((_, t) => at(told.lies[t * 3]!, 1) === Math.fround(side * 0.1)).length > 4)).toEqual([true, true])
+  expect(told.whose.length).toBeLessThan(n / 3 / 3)
 })

@@ -2,7 +2,7 @@ import { BLOTS } from '../marks'
 
 // Old snow and ice (ALP.snow, ALP.ice), as deep as one can look into them, for draw/surface.ts: all other stuffs are in look.ts. By places/rocks.
 //
-// What one can say with the paint: neutral is snow that light falls on; the more blue there is in it (blue less red), the deeper one looks into it.
+// What one can say with the paint: neutral is snow that light falls on; the more blue there is in it (blue less red), the deeper one looks into it; and the more red there is over the blue, the less of it is left: at .3 it is a skin of ice on the grass.
 
 /** Asks for COMMON before it. */
 export const HIGH = `
@@ -21,23 +21,46 @@ vec3 embossed(vec3 n, vec3 p, float h){
   vec3 g=sign(det)*(dFdx(h)*a+dFdy(h)*b);
   return normalize(max(abs(det),1e-9)*n-g*min(1.,abs(det)*.7/max(length(g),1e-9)));
 }
-/** Snow of last winter: coarse as salt, grey from the dust of the whole spring, and dished by the sun. \`deep\`: how far one looks into it. */
-void firn(vec3 p, vec3 m, vec3 P, float far, float deep, inout vec3 n, inout vec3 c, inout vec4 how){
+/** Snow of last winter: coarse as salt, grey from the dust of the whole spring, and dished by the sun. \`deep\`: how far one looks into it; \`gone\`: how little of it is left. Out comes how much of it hides what lies under it. */
+float firn(vec3 p, vec3 m, vec3 P, float far, float deep, float gone, inout vec3 n, inout vec3 c, inout vec4 how){
+  if(gone>0.) c=vec3(.8,.82,.84)*(c.g/.82);
   float near_=1.-smoothstep(12.,60.,far), close_=1.-smoothstep(2.,12.,far);
   vec3 wide=allRound(p/11.,m), mid=allRound(p/2.7,m);
-  // Bent by what is larger, and never the same twice: as a tile that comes again it looks knitted.
-  vec3 q=p+.7*waves_(p*.37), small=mix(allRound(q/1.31,m),allRound(q.zxy/.83+.4,m.zxy),.5), grain=allRound(q/.29,m);
+  // Two tiles over each other, turned and never as large as each other: one alone that comes again looks knitted. (Bent instead, as it was, each grain was drawn out to a hair.)
+  vec3 q=p+.22*waves_(p*.37), q2=vec3(q.x*.8+q.z*.6,q.y+.37,q.z*.8-q.x*.6), m2=vec3(m.x*.8+m.z*.6,m.y,m.z*.8-m.x*.6);
+  vec3 small=mix(allRound(q/1.31,m),allRound(q.zxy/.83+.4,m.zxy),.5), grain=.5+.72*(allRound(q/.29,m)+allRound(q2/.43,m2)-1.);
   float top_=smoothstep(.25,.8,n.y)*(1.-deep);
-  // Dust gathers on the ridges between the hollows, needles and seeds lie where the wind has left them.
+  // Dust gathers on the ridges between the hollows.
   float dust=smoothstep(.42,.72,mid.r*.55+wide.g*.5+.12*(small.b-.5))*top_;
-  c*=mix(vec3(1.),vec3(.8,.78,.75),dust*.75);
-  c*=1.-top_*close_*.5*smoothstep(.735,.77,small.g*.5+grain.r*.5);
+#if !defined(HERO) && !defined(LIVE)
+  // The sun has dished it, hollow beside hollow, each as large as his wheel or half of it, and sharp where two of them meet.
+  if(top_>0.&&far<90.&&gone<.9){
+    vec2 a=p.xz+.3*waves_(p*.3).xz, ax=dFdx(a), ay=dFdy(a);
+    vec4 cup=alps(T_PEBBLES,a,ax,ay,5.2);
+    float dished=top_*(1.-gone)*(1.-smoothstep(40.,90.,far)), ridge=1.-smoothstep(.02,.34,cup.a);
+    n=normalize(mix(n,tilted(n,-leans(cup,T_PEBBLES)*.23,ax,ay,dFdx(P),dFdy(P)),dished));
+    c*=1.-dished*(.14*ridge*(.5+mid.r)-.025);
+    dust=max(dust*.8,.55*ridge*dished*smoothstep(.35,.65,mid.r));
+  }
+#endif
+  c*=mix(vec3(1.),vec3(.8,.77,.72),dust*.75);
   // Where it has been cut one sees the winter: each fall of snow a layer, and between two of them the dust of a fine week.
   float side=1.-smoothstep(.3,.62,abs(n.y)), l=P.y*1.15+.6*(wide.r-.5)+.25*(mid.g-.5);
   vec3 falls=textureLod(marks,vec3(l*.21,.42,${BLOTS}.),1.).rgb;
   c*=1.-side*(1.-.93*deep)*(.34*smoothstep(.56,.62,falls.r)*(1.-smoothstep(.64,.74,falls.r))+.12*(falls.g-.3));
   c*=1.+close_*(grain.g-.5)*.16+near_*(small.r-.5)*.07;
+#if defined(HERO) || defined(LIVE)
   n=embossed(n,P,(near_*.04*(small.r-.5)+close_*.014*(grain.g-.5))*(1.-smoothstep(.12,.5,deep)));
+#else
+  // Coarse as salt, and frozen into crumbs: off tiles that know their slopes, for worked out from pixel to pixel it was a weave, and without it a sheet.
+  float coarse=(1.-smoothstep(8.,30.,far))*(1.-smoothstep(.12,.5,deep));
+  if(coarse>0.){
+    vec2 a=p.xz+p.y*vec2(.6,-.4), ax=dFdx(a), ay=dFdy(a);
+    vec4 salt=alps(T_GRIT,a,ax,ay,1.7), crumbs=alps(T_SOIL,a.yx,ax.yx,ay.yx,.62);
+    n=tilted(n,(leans(salt,T_GRIT)*1.1+leans(crumbs,T_SOIL).yx*.42)*coarse,ax,ay,dFdx(P),dFdy(P));
+    c*=1.+coarse*(.55*(salt.b-.5)+.3*(min(crumbs.a,.8)-.42));
+  }
+#endif
   n=normalize(n+waves_(p)*(.05+.11*deep)*near_);
   // What has melted and frozen again has bubbles and long cracks in it.
   c=mix(c,c*mix(vec3(.72,.86,.95),vec3(1.25,1.12,1.04),smoothstep(.35,.7,mid.g*.6+wide.b*.45)),deep*.8);
@@ -47,6 +70,13 @@ void firn(vec3 p, vec3 m, vec3 P, float far, float deep, inout vec3 n, inout vec
   // The red of the light does not come back out of it.
   c*=mix(vec3(1.),vec3(.56,.84,1.06),deep*.8);
   how=vec4(.1+.75*deep,mix(20.,70.,deep),.18,.3);
+  if(gone<=0.) return 1.;
+  // Where it melts it is no longer white: coarse and grey first, then wet, like glass with sand in it, and its hem is eaten into by what lies under it.
+  float eaten=gone+.34*(mid.r-.5)+.3*(small.g-.5)+.24*(grain.b-.5), grey_=smoothstep(.2,.85,eaten), wet_=smoothstep(.45,.95,eaten);
+  c*=mix(vec3(1.),vec3(.8,.81,.8),grey_)*(1.-.24*grey_*smoothstep(.46,.66,small.r*.6+grain.r*.4));
+  c=mix(c,vec3(.5,.47,.42)*(.75+.6*grain.g),.5*smoothstep(.6,.95,eaten));
+  how=mix(how,vec4(.8,60.,.1,.3),wet_);
+  return 1.-.5*smoothstep(.74,.95,eaten)-.56*smoothstep(.92,1.1,eaten);
 }
 /** And in the light: it goes in white and comes out blue, and here and there a grain turns its face to the sun. */
 vec3 firnLit(vec3 lit, vec3 c, vec3 n, vec3 P, vec3 way, float far, float sun, vec4 r, float deep){
@@ -60,9 +90,9 @@ vec3 firnLit(vec3 lit, vec3 c, vec3 n, vec3 P, vec3 way, float far, float sun, v
   lit=mix(lit,bright(lit)*vec3(.84,.98,1.16),.75*under_)+c*(shade*vec3(.4,.58,.76)+glow*vec3(.1,.16,.23))*under_;
   lit=mix(lit,lit*vec3(.8,.97,1.12),.55*(1.-sun*smoothstep(-.1,.35,l)));
   if(far<34.){
-    vec3 q=P*9.;
+    vec3 q=P*21.;
     vec3 g=floor(q), h=hash3(g);
-    float spark=pow(max(dot(normalize(h-.5+n*.35),halfway(way)),0.),70.)*(1.-smoothstep(.1,.34,length(q-g-.5)));
+    float spark=pow(max(dot(normalize(h-.5+n*.35),halfway(way)),0.),70.)*(1.-smoothstep(.06,.28,length(q-g-.5)));
     lit+=glow*spark*(5.5-4.*deep)*(.05+.95*sun)*(1.-smoothstep(12.,34.,far));
   }
   return lit;

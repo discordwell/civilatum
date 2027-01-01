@@ -111,6 +111,8 @@ vec4 seen_(vec3 from, vec3 way, float px){
     vec4 q=vp*vec4(from+way*t,1.);
     if(q.w<.3) return vec4(0.);
     at=q.xy/q.w*.5+.5;
+    // Past the side of the picture there goes on what is before it: the sky instead stood as a pale block between the reeds.
+    at.x=at.x<0.?-at.x:at.x>1.?2.-at.x:at.x;
     if(at.x<0.||at.y<0.||at.x>1.||at.y>1.) return vec4(0.);
     float there=metres(at), gap=q.w-there;
     if(gap>0.&&gap<step_*2.2+.6){
@@ -120,10 +122,10 @@ vec4 seen_(vec3 from, vec3 way, float px){
         float m=(a+b)*.5;
         vec4 r=vp*vec4(from+way*m,1.);
         vec2 u=r.xy/r.w*.5+.5;
+        u.x=u.x<0.?-u.x:u.x>1.?2.-u.x:u.x;
         if(r.w-metres(u)>0.){ b=m; at=u; } else a=m;
       }
-      vec2 e=smoothstep(vec2(0.),vec2(.09),at)*(1.-smoothstep(vec2(.91),vec2(1.),at));
-      return vec4(min(unpacked(textureLod(behind,at,0.).rgb),vec3(6.)),e.x*e.y);
+      return vec4(min(unpacked(textureLod(behind,at,0.).rgb),vec3(6.)),smoothstep(0.,.09,at.y)*(1.-smoothstep(.91,1.,at.y)));
     }
     last=t; step_*=grows; t+=step_;
   }

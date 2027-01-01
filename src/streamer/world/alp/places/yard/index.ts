@@ -59,13 +59,6 @@ export const yard: Place = {
     yield* walls(site)
     yield* stones(site)
     site.actor(door)
-    yield* bench(site)
-    site.actor(swallow)
-    yield* comes(site)
-    cans(site)
-    leads(site)
-    hangs(site)
-    wash(site)
     site.spot('gate', 14, 56, S)
     site.spot('view', 14, 56, S)
     // What the first minute asks for (games/alp/wake.ts): where he sleeps and to which side his cheese shows its face, where he stands then, and where he is out; and whoever only holds W finds the door.
@@ -74,5 +67,15 @@ export const yard: Place = {
     site.spot('door', 14, DOOR.out + 4, S, FLOOR)
     site.way({ id: 'yard.out', pull: 7, points: [[9, FLOOR, -34], [9, FLOOR, -6], [10.5, FLOOR, 16], [13.4, FLOOR, 32], [14.2, FLOOR, 42], [14, 22.2, 51]] })
     doorbell(site)
+  },
+  // Nobody sees any of it before he is out: on the page of its own it comes while he wakes (cheese/alp/places.ts).
+  *more(site) {
+    yield* bench(site)
+    site.actor(swallow)
+    yield* comes(site)
+    cans(site)
+    leads(site)
+    hangs(site)
+    wash(site)
   },
 }

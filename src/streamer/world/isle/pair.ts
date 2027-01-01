@@ -4,6 +4,7 @@ import { towerHigh } from '../ride/hats'
 import { tips } from '../ride/level'
 import { lastSeen, lentOf } from '../ride/lent'
 import { past, sightOf } from '../ride/sight'
+import { waterAt } from '../ride/water'
 import { heightAt } from '../solid'
 import type { Eye, State, V3, World } from '../types'
 import { between } from './antics'
@@ -172,7 +173,9 @@ export function thereEye(w: World, s: State, own: Eye): Eye | null {
     me.stirred = false
     const away = Math.atan2(its[2] - he.at[2], its[0] - he.at[0]), here = Math.atan2(own.at[2] - its[2], own.at[0] - its[0])
     me.ways = ROUND.flatMap((k) => [k, -k]).flatMap((k) => FAR.flatMap((far) => UP.map((up) => {
-      const a = away + k, large = 1 + she.high, l = far * large + she.half, o: V3 = [its[0] + Math.cos(a) * l, its[1] + up * large * (there.lies ? 1.9 : 1), its[2] + Math.sin(a) * l]
+      const a = away + k, large = 1 + she.high, l = far * large + she.half, x = its[0] + Math.cos(a) * l, z = its[2] + Math.sin(a) * l
+      // The frog sits in his pond up to his chin: so high over the water then, for from its bed one saw the skin of it from below, and a second frog in the sky (2027-01-01).
+      const o: V3 = [x, Math.max(its[1], waterAt(w, x, z, its[1] + large) ?? -Infinity) + up * large * (there.lies ? 1.9 : 1), z]
       const it = photo(own, o, he, she, shape)
       return { o, dear: dear(it, he, she, shape, his, there.looks) + (w.map.level ? tips(it.eye) : 0) + shut(a, there.faces) + up * 0.15 + Math.abs(wrap(a - here)) * (w.map.level ? 0.9 : 0.07) }
     }))).sort((a, b) => a.dear - b.dear).slice(0, LOOKS)

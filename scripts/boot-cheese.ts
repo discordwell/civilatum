@@ -1,4 +1,4 @@
-// Draws what moves on Big Cheese's page until its first picture is there, into cheese.html between its two marks: him as he is in the game, felt and glossy eyes, on his cheese, and
+// Draws what moves on the page of the island until its first picture is there, into island.html between its two marks: him as he is in the game, felt and glossy eyes, on his cheese, and
 // behind him the light of that first picture, so that it comes alive and does not change. The browser moves all of it by itself: the page is busy building an island. Again after he or
 // the first picture has changed:
 //
@@ -26,7 +26,7 @@ const slices = [
   slice('front', '#df1a12', `${cut('M78.5-15.5A80 80 0 1 0 49 63L2 1Z', 'url(#curd)', 16)}${HOLES.map(([x, y, r]) => oval(x, y, r, r, '#ffe05a') + oval(x - 1.5, y - 1.5, r - 1.5, r - 1.5, '#a87208') + oval(x + 1, y + 1.5, r - 4, r - 4, '#c98d10')).join('')}`),
   slice('rind', '#c8120c'), slice('crumb', 'url(#flesh)'), slice('back', '#a60d09'),
 ]
-/** From the one at the back to the one in front, as far as it is thick: so many times the way from one to the next (cheese.html, `.wheel b`) is 0.966 of its radius. */
+/** From the one at the back to the one in front, as far as it is thick: so many times the way from one to the next (island.html, `.wheel b`) is 0.966 of its radius. */
 const THICK = [...Array<string>(4).fill('back'), ...Array<string>(23).fill('crumb'), ...Array<string>(5).fill('rind'), 'front']
 const wheel = `<div class="wheel">${THICK.map((id, i) => `<b style="--i:${i - THICK.length + 1}"><svg><use href="#${id}"/></svg></b>`).join('')}</div>`
 
@@ -84,11 +84,11 @@ ${tree(556, 400, 118, true)}${tree(1120, 520, 46)}${tree(1474, 420, 62, true)}${
 <g filter="url(#near)"><path d="M-440 700L700 632H1080L2360 780V1180H-440Z" fill="url(#road)"/><path d="M1060 690L300 1010 300 1100H500L1090 740Z" fill="#453f62"/>
 <path d="M-360 660Q200 600 780 632 560 680 360 742T-360 880Z" fill="url(#bank)"/><path d="M1066 634Q1450 600 2300 520V760Q1600 830 1330 826 1150 780 1066 634Z" fill="url(#bank)"/></g></svg>`
 
-const file = fileURLToPath(new URL('../cheese.html', import.meta.url))
+const file = fileURLToPath(new URL('../island.html', import.meta.url))
 const page = readFileSync(file, 'utf8')
 const put = (page: string, name: string, what: string): string => {
   const [from, till] = [`<!-- ${name}: scripts/boot-cheese.ts -->`, `<!-- /${name} -->`]
-  if (!page.includes(from) || !page.includes(till)) throw new Error(`cheese.html has lost ${from} or ${till}`)
+  if (!page.includes(from) || !page.includes(till)) throw new Error(`island.html has lost ${from} or ${till}`)
   return page.slice(0, page.indexOf(from) + from.length) + what.replace(/\n/g, '') + page.slice(page.indexOf(till))
 }
 writeFileSync(file, put(put(page, 'where', place), 'he', `<svg width="0" height="0">${round('curd', 0.6, 0.3, 0.9, [0, '#ffd92e'], [0.6, '#f3c00a'], [1, '#c48c00'])}${round('flesh', 0.5, 0.5, 0.5, [0, '#ffe57a'], [0.7, '#fdd24a'], [0.9, '#ebb70c'])}${slices.join('')}</svg>${wheel}${mouse}`))

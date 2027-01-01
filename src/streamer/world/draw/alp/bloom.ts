@@ -82,8 +82,8 @@ void main(){
     A=cross(T,to);
     A/=max(length(A),.01);
     B=vec3(0.);
-    o.x=sign(o.x)*max(abs(o.x),px*.5);
-  }else if(norm.w<.5) o.xz*=max(1.,px*.55/max(length(o.xz),.004));
+    o.x=sign(o.x)*max(abs(o.x),px*(again.z>.5?.7:.5));
+  }else if(norm.w<.5) o.xz*=max(1.,px*(again.z>.5?.7:.55)/max(length(o.xz),.004));
   else o*=grows;
   if(whose.x>1.5) o*=size*mix(.75,1.3,k.w);
   vec3 P=vec3(at.x,y-.02,at.y)+stem+A*o.x+T*o.y+B*o.z, N=band?eye-P:A*norm.x+T*norm.y+B*norm.z;
@@ -122,8 +122,23 @@ void main(){
   float far=length(way), px=sizes.z*far, m=floor(P_m.w+.5), thin=N_t.w, wax=.05;
   way/=max(far,.001);
   n/=max(length(n),1e-3);
-  if(dot(n,way)>0.) n=-n;
+  // (Of a trumpet one sees the inside or the outside.)
+  bool inside_=dot(n,way)<0., petal_=m==1.||m==6.;
+  if(!inside_) n=-n;
   float near_=1.-smoothstep(.003,.014,px), u=lies_.x, v=lies_.y;
+  if(m==6.){
+    // A gentian: dark down in its throat, with specks as green as moss; outside a stripe of bronze up the keel of each lobe; a fold between two of them, and a little sky on its edge.
+    float s=abs(mod(u*5.+11.,2.)-1.), by=1.-smoothstep(.008,.04,px);
+    c*=1.-(.34*smoothstep(.7,1.,s)+.14*(1.-smoothstep(0.,.1,s))*by)*smoothstep(.15,.45,v)*(1.-.5*smoothstep(.8,1.,v));
+    if(inside_){
+      vec2 w=vec2(u*26.,v*19.), i=floor(w);
+      vec3 h=fract(sin(vec3(dot(i,vec2(12.99,78.23)),dot(i,vec2(39.35,11.13)),dot(i,vec2(73.16,52.24))))*43758.55);
+      float speck=(1.-smoothstep(.16,.3,length(fract(w)-.3-.4*h.xy)))*step(.35,h.z)*smoothstep(.2,.36,v)*(1.-smoothstep(.56,.7,v));
+      c=mix(c*mix(.8,1.,smoothstep(.3,.6,v)),vec3(.37,.48,.26),speck*.85*near_);
+    }else c=mix(c,vec3(.25,.29,.25),.7*(1.-smoothstep(.1,.45,s))*(1.-smoothstep(.42,.72,v)));
+    c=mix(c,vec3(.369,.482,.816),.8*smoothstep(.84,1.,v)*(1.-smoothstep(.75,.95,s)));
+    c*=1.+by*.1*cos(u*157.+v*3.);
+  }
   if(near_>0.){
     if(m==1.){
       // Fine folds run along a petal, and near its foot it is thicker.
@@ -153,12 +168,14 @@ void main(){
   vec3 l=lin(c);
   // A green thing lets yellow green through, a petal its own colour, only deeper.
   // White silk against the sun is not white but a lit grey, and dark where one petal lies on the next: near its foot.
-  vec3 gone=m==1.?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*mix(.45,.72,smoothstep(.1,.75,v)):sieved(l);
-  if(m==1.){
-    l*=mix(.66,.94,smoothstep(0.,.55,v))*(1.-.12*u*u);
+  vec3 gone=petal_?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*mix(.45,.72,smoothstep(.1,.75,v)):sieved(l);
+  if(petal_){
+    l*=mix(.66,.94,smoothstep(0.,.55,v))*(m==1.?1.-.12*u*u:1.);
     // However red it is, some of the other light comes through: pure red has no folds and no form.
     float most=max(gone.r,max(gone.g,gone.b));
     gone=mix(gone,vec3(most),.045)*mix(1.,.62,smoothstep(.75,1.,1.-min(gone.g,gone.b)/max(most,.001))*step(gone.b,gone.r));
+    // Nor is a blue one a lamp.
+    if(m==6.) gone=mix(gone,vec3(bright(gone)),.22)*.8;
   }
   vec3 lit=leafed(l,gone,n,way,Q_s.w,C_a.a,thin,wax);
   if(m==4.){
