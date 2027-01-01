@@ -656,7 +656,7 @@ function clearly(c: Cam, me: Clear, w: World, s: State, see: Sight, dt: number, 
   c.free = c.back * me.now.near
   c.roof = ease_(c.roof, see(eye, [eye[0], eye[1] + 16, eye[2]]) < 1 ? 1 : 0, 7, dt)
   // From nowhere near here one sees him, and not for a moment only: wherever there is most room.
-  c.hid = me.hid > 0.6 ? c.hid + dt * 60 : 0
+  c.hid = me.comes > 0.6 ? c.hid + dt * 60 : 0
   if (c.hid > 30 && s.tick - c.cut > 90 && !s.held) {
     const best = roomiest(c, s, see, himself(s, see))
     if (best.room > c.free + 1 && best.i !== c.view) cut(c, s, see, best.i), (c.level = unclouded())
