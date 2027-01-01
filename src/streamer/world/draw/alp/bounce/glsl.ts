@@ -1,4 +1,5 @@
 // How a shader asks what comes back at a point (rust/src/points.rs): one picture in three dimensions, first its index, then the bricks. Four reads for a point.
+import type { RGB } from '../../../types'
 import { ROOM } from './feed'
 
 /** Points on a side of a brick, and the brightest that can be said (points.rs: ACROSS, MOST). */
@@ -8,6 +9,11 @@ export const WIDE = 8 * 6 * ACROSS, HIGH = 50 * ACROSS, LAYER = 400
 export const SQUARES = ROOM.n[0] * ROOM.n[1] * ROOM.n[2], INDEX = Math.ceil(SQUARES / (WIDE * HIGH))
 /** Forty megabytes of it, and no more. */
 export const LAYERS = Math.floor((40e6 / (WIDE * HIGH * 4) - INDEX) / ACROSS), DEEP = INDEX + LAYERS * ACROSS
+
+/** How bright a light is for all that comes back of it: so much of the sky's and so much of the sun's. What lies on the card is divided by that, and as bright as the light that is now: so while one brick after the other gets another hour nobody sees
+ * which has it already. */
+const SKY = 1, SUN = 0.35, RED = 0.25, GREEN = 0.65, BLUE = 0.1
+export const brightness = (glow: RGB, shade: RGB): number => glow.reduce((sum, v, i) => sum + (v * SUN + shade[i as 0] * SKY) * [RED, GREEN, BLUE][i]!, 0) || 1
 
 const f = (n: number): string => (Number.isInteger(n) ? `${n}.` : `${n}`)
 /** It asks for the block Alp before it: alpBack.x is how much of it there is, 0 to 1. */
@@ -34,7 +40,7 @@ vec4 bounced_(vec3 p, vec3 n){
   vec3 m=n*n, s=step(n,vec3(0.))*${f(ACROSS)};
   m/=max(m.x+m.y+m.z,1e-4);
   vec4 r=textureLod(bounced,vec3(at.x+s.x,at.yz)*ONE,0.)*m.x+textureLod(bounced,vec3(at.x+${f(2 * ACROSS)}+s.y,at.yz)*ONE,0.)*m.y+textureLod(bounced,vec3(at.x+${f(4 * ACROSS)}+s.z,at.yz)*ONE,0.)*m.z;
-  r=vec4(r.rgb*r.rgb*r.rgb*${f(MOST)},r.a*r.a);
+  r=vec4(r.rgb*r.rgb*r.rgb*${f(MOST)}*(bright(shade)*${f(SKY)}+bright(glow)*${f(SUN)}),r.a*r.a);
   // As it is in nature. And then as eyes have it, that get used to the dark: measured by what there is in the open the less there is of it the more it is lifted, and nowhere is it black (index.ts, STRONG).
   vec3 back_=r.rgb, sky_=shade*r.a;
   float open_=.85*bright(shade)+.07*bright(glow), has=bright(back_+sky_)/open_+alpBack.w, lift=clamp(pow(has,-alpBack.y),1.,alpBack.z);

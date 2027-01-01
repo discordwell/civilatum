@@ -11,6 +11,7 @@ import { keepsRough, roughOf } from '../../shapes'
 import { spare } from '../../spare'
 import { card, cubes, ROOMS, type Brick, type Cube } from './card'
 import { eyes, feed, gaps, ROOM, wishes } from './feed'
+import { brightness } from './glsl'
 
 /** Milliseconds of a picture in which we lay on the card what has come; and as many as we like where nobody plays. What is to be said is said while the browser idles. */
 const OURS = 0.22, WAITS = 400
@@ -18,22 +19,22 @@ const OURS = 0.22, WAITS = 400
 const NEAR = 44, SEEN = 20
 /** Lots that wait at each hand, so that none of them ever waits for the page. */
 const QUEUE = 3
-/** How many rays right round him before one sees any, how many at first elsewhere, and how many when another light comes, as a part of all; and seconds in which it goes over from what was guessed. */
-const AT_ONCE = 0.15, SOON = 0.3, AGAIN = 0.5, OVER = 1.2
-/** By so much two lights have to differ (`unlike`), or the old one will do. */
-const OTHER = 0.05
+/** How many rays right round him before one sees any, and how many at first elsewhere, as a part of all; and seconds in which it goes over from what was guessed. */
+const AT_ONCE = 0.15, SOON = 0.3, OVER = 1.2
+/** By so much two lights have to differ (`unlike`), or the old one will do; and so much older it may be where he is farther away than that: or nobody of the crew would ever sleep as the days go by. */
+const OTHER = 0.05, OLDER = 0.25, AWAY = 70
 /** How strong it is. What is there is lifted the more the less it is, as eyes get used to the dark: by that power of what part it is of the light in the open, so many times at the most; and the least there is anywhere, as such a part.
  * 0, 1, 0 is nature: there the cellar is black but for its strip of sun, and the balcony under the eaves but for what comes through its hearts. */
 const STRONG: V3 = [0.5, 8, 0.008]
 
-/** Twelve numbers that say what shines (rust/src/light.rs). */
+/** Twelve numbers that say what shines (rust/src/light.rs), divided by how bright all of it is (glsl.ts). */
 type Light = Float32Array
-/** The sea of clouds as one sees it from above, between its hollows and its crests. */
+/** The sea of clouds as one sees it from above, between its hollows and its crests. `part`: so much of all that gets in. */
 function lightOf(sky: Sky, hour: number, sun: V3 = sky.sun, part = 1): Light {
-  const { glow, shade } = shines(sky), { hollow, crest } = airAt(hour), l = Math.hypot(...sun) || 1, below = hollow.map((v, i) => v * 0.6 + crest[i as 0] * 0.22)
-  return Float32Array.of(...sun.map((v) => v / l), ...[...glow, ...shade, ...below].map((v) => v * part))
+  const { glow, shade } = shines(sky), { hollow, crest } = airAt(hour), l = Math.hypot(...sun) || 1, below = hollow.map((v, i) => v * 0.6 + crest[i as 0] * 0.22), k = part / brightness(glow, shade)
+  return Float32Array.of(...sun.map((v) => v / l), ...[...glow, ...shade, ...below].map((v) => v * k))
 }
-/** How far the sun has gone, and how much brighter or darker it is, as a part of the brighter one. */
+/** How far the sun has gone, and how much of all that shines is another colour, as a part of it. */
 function unlike(a: Light, b: Light): number {
   if (a === b) return 0
   let [sun, light, all] = [0, 0, 1e-6]
@@ -162,7 +163,7 @@ export function bounce(gl: GL) {
   let counts: (b: Brick, square: number) => boolean = () => false
   const far = ({ mid, half }: Lot): number => Math.hypot(Math.max(0, Math.abs(mid[0] - at[0]) - half), Math.max(0, Math.abs(mid[1] - at[1]) - half), Math.max(0, Math.abs(mid[2] - at[2]) - half))
   const lit = (l: Lot): Light => (l.inside ? inside! : day!)
-  const wants = (l: Lot): boolean => !l.light || l.light !== lit(l) || l.fine < 1
+  const wants = (l: Lot): boolean => !l.light || l.fine < 1 || (l.light !== lit(l) && unlike(l.light, lit(l)) > (far(l) > AWAY ? OLDER : 0))
 
   /** Who comes next: first what has no light yet, then what has an old one, the sooner the older it is, and last what has had only few rays; of each the nearest to him. */
   function* ranks(): Generator<unknown> {
@@ -201,7 +202,7 @@ export function bounce(gl: GL) {
       const lot = from.pop()
       if (!lot) break
       if (lot.busy || !wants(lot)) continue
-      const light = lit(lot), fine = !lot.light ? (took.near ? SOON : AT_ONCE) : lot.light === light ? 1 : AGAIN, mine = turn
+      const light = lit(lot), fine = lot.light ? 1 : took.near ? SOON : AT_ONCE, mine = turn
       lot.busy = true
       flying[hand]!++
       crew.ask('shine', { light, which: Uint32Array.from(lot.bricks), fine }, [], [hand]).then((bytes) => {
@@ -214,16 +215,16 @@ export function bounce(gl: GL) {
     lot.busy = false
     if (!lots.includes(lot)) return
     left += on.lays(lot.bricks, bytes)
-    if (!lot.light) for (const b of lot.bricks) on.shows(b, (k) => counts(b, k))
     const old = lot.light
     Object.assign(lot, { light, fine })
+    if (!old) for (const b of lot.bricks) on.shows(b, (k) => counts(b, k))
     // It is among those that still want something.
     if (wants(lot) && old !== light) next[lot.hand]?.unshift(lot)
   }
 
   if (asked === 'again') BOUNCE.again = stop
   BOUNCE.is = () => ({
-    much, whole, lots: lots.length, lit: lots.filter((l) => l.light === lit(l)).length, fine: lots.filter((l) => !wants(l)).length, bricks: lots.reduce((n, l) => n + l.bricks.length, 0), rooms: ROOMS, left, flying: flying.reduce((a, b) => a + b, 0), hands: crew?.hands ?? 0, MB: on.megabytes, ...took, mean: took.sum / Math.max(1, took.pictures),
+    much, whole, lots: lots.length, lit: lots.filter((l) => l.light).length, fine: lots.filter((l) => !wants(l)).length, bricks: lots.reduce((n, l) => n + l.bricks.length, 0), rooms: ROOMS, left, flying: flying.reduce((a, b) => a + b, 0), hands: crew?.hands ?? 0, MB: on.megabytes, ...took, mean: took.sum / Math.max(1, took.pictures),
   })
   return {
     /** How much of it is to be seen in this picture, and how strong it is. */

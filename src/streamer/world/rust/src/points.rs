@@ -167,6 +167,10 @@ const NOTHING: Knows = Knows { ways: [[0.0; 4]; 6], buried: true };
 
 /// Rays from a point of each size, for a picture one looks at.
 const RAYS: [usize; 4] = [224, 96, 64, 48];
+/// From this part of them on: whoever sees the sky with less than one in so many looks again with so many times as many.
+const WHOLE: f32 = 0.9;
+const SHUT: usize = 14;
+const LONGER: usize = 4;
 
 /// Works out bricks. What it has found of a point it keeps until the work is done: neighbours have theirs in common.
 pub struct Asks<'a> {
@@ -175,14 +179,14 @@ pub struct Asks<'a> {
     /// How many rays, as a part of RAYS.
     fine: f32,
     first: Vec<V3>,
-    rays: Vec<Vec<V3>>,
+    rays: HashMap<usize, Vec<V3>>,
     known: HashMap<(u32, [i32; 3]), Knows>,
     /// What the rays of a point have met, as they come.
     met: Vec<Met>,
 }
 impl<'a> Asks<'a> {
     pub fn new(lit: &'a mut Lit, plan: &'a Plan, fine: f32) -> Self {
-        Self { lit, plan, fine, first: round(12), rays: vec![vec![]; SIZES.len()], known: HashMap::new(), met: vec![] }
+        Self { lit, plan, fine, first: round(12), rays: HashMap::new(), known: HashMap::new(), met: vec![] }
     }
 
     /// Point `p` of a lattice, as far apart as those of bricks of that size are.
@@ -199,20 +203,27 @@ impl<'a> Asks<'a> {
         let mut backs = 0;
         world.all_meet(self.first.len(), |i| (at, self.first[i]), |_, m| backs += usize::from(matches!(m, Met::Back(_))));
         if backs * 2 > self.first.len() { return NOTHING }
-        if self.rays[size as usize].is_empty() { self.rays[size as usize] = round(((RAYS[size as usize] as f32 * self.fine) as usize).max(16)) }
-        let rays = std::mem::take(&mut self.rays[size as usize]);
-        let (mut sum, mut all, mut back) = ([[0.0f32; 4]; 6], [0.0f32; 6], 0);
+        let many = ((RAYS[size as usize] as f32 * self.fine) as usize).max(16);
+        let Some((knows, sky)) = self.sees(at, many) else { return NOTHING };
+        // Where hardly any of the sky is seen one ray more or less is as much as all there is, and the dark is lifted afterwards: there it looks again, and longer. (Not at the first look at all: that is soon followed by another.)
+        if self.fine < WHOLE || sky * SHUT > many { return knows }
+        self.sees(at, many * LONGER).map_or(knows, |(knows, _)| knows)
+    }
+    /// What so many rays say, and how many of them see the sky; nothing, if it lies behind something.
+    fn sees(&mut self, at: V3, many: usize) -> Option<(Knows, usize)> {
+        let rays = self.rays.remove(&many).unwrap_or_else(|| round(many));
+        let (mut sum, mut all, mut back, mut free) = ([[0.0f32; 4]; 6], [0.0f32; 6], 0, 0);
         self.met.clear();
-        self.met.resize(rays.len(), Met::Sky);
+        self.met.resize(many, Met::Sky);
         let met = &mut self.met;
-        self.lit.world.all_meet(rays.len(), |i| (at, rays[i]), |i, m| met[i] = m);
+        self.lit.world.all_meet(many, |i| (at, rays[i]), |i, m| met[i] = m);
         for (d, met) in rays.iter().zip(&self.met) {
             let (light, sky) = match *met {
                 Met::Back(_) => { back += 1; ([0.0; 3], 0.0) }
                 Met::Front(patch) => (self.lit.gives(patch, 2), 0.0),
                 // What lies under the horizon is no sky: it is the clouds, and they throw light up.
                 Met::Sky if d[1] < 0.0 => (self.lit.light().below, 0.0),
-                Met::Sky => ([0.0; 3], 1.0),
+                Met::Sky => { free += 1; ([0.0; 3], 1.0) }
             };
             for (i, way) in WAYS.iter().enumerate() {
                 let k = dot(*way, *d);
@@ -222,10 +233,8 @@ impl<'a> Asks<'a> {
                 sum[i][3] += sky * k;
             }
         }
-        let many = rays.len();
-        self.rays[size as usize] = rays;
-        if back * 4 > many { return NOTHING }
-        Knows { ways: std::array::from_fn(|i| sum[i].map(|v| v / all[i])), buried: false }
+        self.rays.insert(many, rays);
+        (back * 4 <= many).then(|| (Knows { ways: std::array::from_fn(|i| sum[i].map(|v| v / all[i])), buried: false }, free))
     }
 
     /// What it answers: a point that is buried has to ask others. First whoever lies before the thing that asks, and so on the same side of it; then whoever is near.
@@ -520,15 +529,14 @@ mod tests {
         let mut lit = Lit::new(world);
         let l = numbers("LIGHT");
         lit.shines(Light::of(&if l.len() == 12 { l } else { vec![0.19, 0.212, 1.0, 8.9, 6.0, 3.0, 0.45, 0.55, 0.95, 1.2, 0.9, 0.8] }));
-        // `ASK=x,y,z,x,y,z`: what somebody is told at that place of the map who looks that way, from half a metre before it to half a metre behind.
+        // `ASK=x,y,z,x,y,z,x,y,z`: what somebody is told who goes from the one place of the map to the other and looks that way all the while.
         let ask = numbers("ASK");
-        if ask.len() == 6 {
+        if ask.len() == 9 {
             let all: All = (plan, bricks, whose);
-            for k in -4..=4 {
-                let n = [ask[3], ask[4], ask[5]];
-                let p = add([ask[0], ask[1], ask[2]], n, k as f32 * 0.25);
+            for k in 0..=24 {
+                let (p, n) = ([0, 1, 2].map(|a| ask[a] + (ask[a + 3] - ask[a]) * k as f32 / 24.0), [ask[6], ask[7], ask[8]]);
                 let c = [0, 1, 2].map(|a| ((p[a] + n[a] * 0.7 - lit.world.is.room.low[a]) / SQUARE).floor() as i32);
-                println!("asked at {p:?}: size {:?}, {:?}", all.0.size_at(c), asked(&mut lit, &all, p, n));
+                println!("asked at {:.1?}: size {:?}, {:.3?}", p, all.0.size_at(c).unwrap_or(9), asked(&mut lit, &all, p, n));
             }
             return;
         }
