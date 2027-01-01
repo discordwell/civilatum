@@ -412,10 +412,11 @@ void main(){
     gloss=max(gloss,.62*water_);
     sheen=max(sheen,water_*water_);
   }
-  // Grass that the snow has pressed flat: stalk beside stalk, pale ones over dark ones, most of them down the slope.
+  // Grass that the snow has pressed flat: stalk beside stalk, pale ones over dark ones.
   float old_=!raw&&id==1.?thawed(grown_)*mat_*(1.-smoothstep(26.,48.,far)):0.;
   if(old_>.01){
-    vec2 down_=normalize(b.xy+vec2(.02,.05)+.5*(mid.rb-.5)), q_=vec2(dot(G.xz,down_),dot(G.xz,vec2(-down_.y,down_.x)));
+    // (To the south, where it goes down up here: each point by its own slope, or bent by a stroke, was marbled paper.)
+    vec2 q_=vec2(G.z*.97-G.x*.24,G.x*.97+G.z*.24);
     vec2 qx_=dFdx(q_), qy_=dFdy(q_);
     vec4 w_=alps(T_STRAW,q_,qx_,qy_,1.25);
     c=mix(c,mix(vec3(.25,.21,.13),vec3(.6,.52,.35),w_.b)*(.72+.5*smoothstep(.1,.7,w_.a))*(.85+.3*mid.g),old_*.9);
