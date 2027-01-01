@@ -137,16 +137,19 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     for (const [part, needs] of k.later(k.style('alp'))) {
       for (const p of needs) p.ask()
       if (part === 'sky') yield* k.alp().load(turn)
-      if (part === 'meadow') {
-        yield* own(k.meadow.load(w))
-        k.meadow.tries()
-      }
+      if (part === 'meadow') k.meadow.tries()
       if (part === 'dust') k.puffs.ready()
-      if (part === 'land') yield* own(k.map!.ground.load())
+      // The ground reads what grows on it, and how that lies: without that the card had nothing to do with it, and there was none (2027-01-01).
+      if (part === 'land') {
+        yield* own(k.map!.ground.load())
+        yield* own(k.meadow.load(w))
+      }
       yield* compiled(gl)
       if (part === 'above') k.above.forget()
       joined?.add(part)
-      yield LATER
+      fresh = true
+      // Whoever draws with a new program stands behind all that are still being made: so the next ones are asked for when these have drawn.
+      while (fresh) yield LATER
     }
     yield* own(k.pools.load(w))
     there.add(k.map!)
@@ -164,6 +167,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** Everything that a picture of this world needs has drawn once. */
   let entire = false
   const first = firstPictures(gl)
+  /** Something has joined, and not all of it has drawn yet: each picture has one program more. */
+  let fresh = false
   const forgets = (k: Kit): void => {
     k.shadowed = null
     k.cover.forget()
@@ -177,8 +182,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       all.map = more ?? mapped(gl, w)
       all.troupe.lives(w.map.id)
       next = null
-      entire = false
-      first.begins()
+      // What the alp has got ready beside it joins the picture that is there; another world begins its own.
+      if (more && w.map.id === 'alp') fresh = true
+      else {
+        entire = false
+        first.begins()
+      }
       forgets(all)
     }
     return all
@@ -571,7 +580,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.map!.crowds.follow(w, s, look.many)
     k.wind.follow(w, s, eye.at)
     k.tread.follow(w, s)
-    if (style === 'alp' && out('meadow')) k.meadow.follow(w, s)
+    if (style === 'alp' && out('land')) k.meadow.follow(w, s)
     k.map!.crown.follow(s)
     k.live.fill(live, hero)
     k.skin.fill(k.live.skins, k.live.otherSkins(), s.ride.kind === 'wheel' && !s.fall && !s.held ? s.ride.v / s.ride.radius : 0, style === 'alp' ? worn(w, s) : undefined)
@@ -700,6 +709,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (gl.isContextLost()) return null
       const asks = look.fine || look.waits
       if (!there.has(ready(w).map!) && (asks || !joined)) makes(w, look.style ?? 'trash')
+      if (entire && fresh && !asks) {
+        const { shot, missed } = first.joins(() => draw(w, s, eye, live, hero, look))
+        // What is drawn for some pictures to come (a shadow, the picture from above) may have been drawn without them.
+        if (missed && all) forgets(all)
+        fresh = missed
+        return shot
+      }
       if (entire || asks) return draw(w, s, eye, live, hero, look)
       if (first.rests(share)) return null
       const shot = first.draw(() => draw(w, s, eye, live, hero, look))

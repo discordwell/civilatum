@@ -30,7 +30,7 @@ function turns(): (how: typeof SPARE | { ms: number; share: number }) => Promise
     spent += ms
     if (spent + ms <= long * share) return rest()
     const now = await picture()
-    ;[long, last, spent] = [last ? Math.min(400, now - last) : 16, now, 0]
+    ;[long, last, spent] = [last ? Math.min(1500, now - last) : 16, now, 0]
   }
 }
 async function done(work: Generator<string, World, void>, slice: () => number, pause: () => Promise<void>): Promise<World> {

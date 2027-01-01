@@ -148,6 +148,9 @@ export function* together(gl: GL, ...works: Generator<unknown, unknown, void>[])
 const bits = new WeakMap<GL, { left: number; some: boolean }>()
 const weighs = (frag: string): number => 1 + Math.floor(frag.length / 25_000)
 class Enough extends Error {}
+/** A picture that goes on while something new joins it: one program may draw for the first time in it, and whatever the others would draw is not there yet (`hush`), and somebody wants to know (`missed`). */
+const joins = new WeakMap<GL, { some: boolean; hush: boolean; missed: boolean }>()
+const DRAWS = ['drawArrays', 'drawArraysInstanced', 'drawElements', 'drawElementsInstanced'] as const
 /** The first pictures of a world: each is given up where the next program would draw for the first time, and begun anew when the card has done. Nobody sees anything before the last of them, which is whole. */
 export function firstPictures(gl: GL) {
   const pace = paceOf(gl)
@@ -170,6 +173,22 @@ export function firstPictures(gl: GL) {
       } finally {
         bits.delete(gl)
         pace.gives()
+      }
+    },
+    /** One of those in which something joins. Six programs of the meadow in one picture were a second in which he stood still. `missed`: not all of it was there. */
+    joins<T>(draws: () => T): { shot: T; missed: boolean } {
+      const join = { some: false, hush: false, missed: false }, on = gl as unknown as Record<(typeof DRAWS)[number], ((...how: number[]) => void) | undefined>
+      joins.set(gl, join)
+      for (const n of DRAWS) {
+        const draw = gl[n] as (...how: number[]) => void
+        on[n] = (...how) => { if (!join.hush) draw.apply(gl, how) }
+      }
+      try {
+        return { shot: draws(), missed: join.missed }
+      } finally {
+        joins.delete(gl)
+        for (const n of DRAWS) delete on[n]
+        if (join.some) pace.gives()
       }
     },
   }
@@ -232,7 +251,15 @@ function makes(gl: GL, vert: string, frag: string, defines: readonly string[]): 
   return {
     ask() {},
     use() {
-      const bit = bits.get(gl)
+      const bit = bits.get(gl), join = joins.get(gl)
+      if (join) {
+        join.hush = !known && join.some
+        if (join.hush) {
+          join.missed = true
+          return gl.useProgram(id)
+        }
+        join.some ||= !known
+      }
       if (bit?.some && bit.left < (known ? 1 : weighs(frag))) throw new Enough()
       if (!known) {
         known = true

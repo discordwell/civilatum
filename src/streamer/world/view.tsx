@@ -242,7 +242,7 @@ export function WorldView({ world, next, grown, waits, indoors, opened, frame, e
         return
       }
       ;[waited, since] = [waits, 0]
-      const long = Math.min(300, time - last)
+      const long = Math.min(1500, time - last)
       // Standing still, ten a second are enough: a photographer (tools/play) may have missed the first.
       if (!now.current.still || asked || time - last > 90) {
         draw(time)

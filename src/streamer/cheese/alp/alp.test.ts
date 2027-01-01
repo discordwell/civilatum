@@ -34,6 +34,14 @@ it('he wakes before the rest is there, and goes on out of the door when it has c
   expect(rulesOf(s).bells).toEqual(['yard'])
 })
 
+// Of the first part of the world only the bell in the cellar door is there. When that had rung all had, so the sun went down as he came out, and an eye at the door kept him while he rolled out of its picture (2027-01-01).
+it('the first bell does not end the day, however long the others take to come', () => {
+  const s = begun(first, 0)
+  for (let i = 0; i < 60 * 45; i++) ticked(game, first, s, i < 60 * 40 ? { drive: 1 } : {})
+  const { bells, eve, hour } = rulesOf(s)
+  expect([bells, eve, hour < 0.2, s.held ?? null]).toEqual([['yard'], null, true, null])
+})
+
 it('a run goes on from what the browser kept of it, and whoever had not been touched wakes once more', () => {
   const s = begun(w, 0), { takeUp } = saves('test'), takes = (s: State): State => takeUp(w, { level: 0, s: JSON.parse(JSON.stringify(s)) as State }, (from) => begun(w, 0, from), (t) => ticked(game, w, t, {}))
   expect(sleeps(takes(s))).toBe(true)

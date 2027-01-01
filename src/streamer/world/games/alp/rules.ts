@@ -1,4 +1,4 @@
-import { bellsOf, GREAT, middleOf, strikes } from '../../alp/bells'
+import { bellsOf, GREAT, middleOf, strikes, TWELVE } from '../../alp/bells'
 import { bringAll, brought, justThere } from '../../isle/lift'
 import { haltOf, nextOne } from '../../isle/next'
 import { HALT } from '../../isle/halt'
@@ -18,8 +18,8 @@ import * as wake from './wake'
 
 // The tick of the game on the alp: what the engine does not know. Each part of it has a file of its own, and here is only who comes after whom.
 
-/** The bells that hang, without the great one: whose place has none yet is not missed. */
-const those = (w: World): number => Math.max(1, bellsOf(w).filter((a) => a.bell.id !== GREAT).length)
+/** The bells that hang, without the great one: whose place has none yet is not missed. But where the places are still on their way (Place.later) so are theirs: on the page the one in the cellar door had been all there are, and as he came out of it into the morning it was evening (2027-01-01). */
+const those = (w: World): number => (w.map.places.some((p) => p.later) ? TWELVE.length : Math.max(1, bellsOf(w).filter((a) => a.bell.id !== GREAT).length))
 
 export function begin(s: State, w: World, kept?: unknown): Rules {
   const was = (kept ?? {}) as Kept, bells = (was.bells ?? []).filter((id) => bellsOf(w).some((a) => a.bell.id === id)), old = bells.length > 0 || !!was.at
