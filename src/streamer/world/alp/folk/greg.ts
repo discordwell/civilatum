@@ -246,7 +246,7 @@ export function layGreg(site: Site, g: Lies): void {
   })
   // Whoever comes to him from the front sees a bell and a chest, if nobody lifts his eyes: then the lens goes down behind him and looks up.
   site.lens({
-    id: 'greg.face', at: on([29, 5, 0]), half: [20, 9, 20], blend: 1.3,
+    id: 'greg.face', at: on([29, 5, 0]), half: [20, 9, 20], blend: 1.3, clear: true,
     eye(s) {
       const me = s.cast[ID] as Me | undefined, [a, c] = inside(g, s.ride.at[0], s.ride.at[2]), y = s.ride.at[1]
       // No farther off than he has eaten the grass short: beyond that it stands as high as a house, and the lens had been in the middle of it.

@@ -81,17 +81,19 @@ function topples(p: Pose, s: State, r: Wheel, eye: number, t: number) {
   p.toes[free] = mix(p.toes[free], mix(0.35, -0.69, off), u)
 }
 
-/** Saved. For a moment nothing moves; then he breathes out, to you, each time a little differently; unless he is at it again already. */
-export function saved(p: Pose, s: State, r: Wheel, eye: number) {
+/** Saved. For a moment nothing moves; then he breathes out, to you, each time a little differently; unless he is at it again already. `always`: on the alp his face does that also while he still steers, and only his paws have to see to it. */
+export function saved(p: Pose, s: State, r: Wheel, eye: number, always = false) {
   const since = age(s, 'save') / 60
   if (since > 1.15 || r.danger) return
-  const free = 1 - ease((Math.abs(over(s, r)) - 0.45) / 0.25), near = Math.sign(-eye) || 1
+  const holds = 1 - ease((Math.abs(over(s, r)) - 0.45) / 0.25), free = always ? 1 : holds, near = Math.sign(-eye) || 1
   toward(p, free * (1 - ease((since - 0.1) / 0.06)), { ...FACES.alarm, ears: 1, you: 1 })
   const u = free * between(since, 0.1, 1.12, 0.14)
   if (!u) return
   const out = ease((since - 0.26) / 0.5)
   toward(p, u, { ...FACES.phew, cheeks: 1.2 * (1 - out), shut: 0.35 + 0.5 * Math.sin(Math.PI * out), smile: mix(-0.5, 0.1, out), pucker: 1 - 0.75 * ease((since - 0.8) / 0.25),
     yaw: eye * 0.26, turn: eye * 0.42, nod: 0.12 - 0.16 * out, cock: 0.12 * near, ears: -0.3, droop: 0.4 * out, you: 1, lift: LOW })
+  // He had bent over his wheel for it, with W held, and breathed out at the ground as if nothing had been: he stands up, his head goes back, and his cheeks are as round as they get.
+  if (always) toward(p, u, { roll: 0.06, fore: 0, nod: 0.34 - 0.12 * out, cheeks: 1.5 * (1 - out), shut: 0.18 + 0.5 * Math.sin(Math.PI * out), slip: 0.12 })
   p.up += (0.07 - 0.15 * out) * u
   // If it had slipped over his eye, it is the helmet he sees to first.
   const far = near > 0 ? 0 : 1, way = slips((lastSaid(s, 'save')?.power ?? 0) * 1.4, 0) > 0.5 ? 2 : Math.round((s.tick - since * 60) / 7) % 3
@@ -102,5 +104,5 @@ export function saved(p: Pose, s: State, r: Wheel, eye: number) {
     paws[far] = [0.12, 1.02, -near * 0.78]
     p.shell += 0.1 * u * Math.sin(Math.PI * out)
   }
-  toward(p, u, { hands: paws, splay: 0 })
+  toward(p, always ? u * holds : u, { hands: paws, splay: 0 })
 }

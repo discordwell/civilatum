@@ -226,8 +226,8 @@ void main(){
   if(tint.a<.2) P+=norm*max(DRAWN*length(P-eye)*.42-.05,0.);
   P_a=vec4(P,tint.a);
   gone_=0.;
-  // A thin branch that would lie before him is not there while it does.
-  if(heart.w>.5&&looks>.5&&tint.a<.7){
+  // A thin branch that would lie before him is not there while it does, nor a string of honey.
+  if(heart.w>.5&&looks>.5&&(tint.a<.7||tint.a>2.5)){
     vec3 h=heart.xyz-eye, to=P-eye;
     float l=max(length(h),.1), a=dot(to,h)/l, off=length(to-h/l*a);
     gone_=(1.-smoothstep(1.5+.05*a,2.6+.05*a,off))*step(.2,a)*(1.-smoothstep(l*.86,l*.98,a));
@@ -264,6 +264,7 @@ void main(){
     float body=1.-exp(-thick*1.7);
     lit+=vec3(1.,.6,.09)*body*(glow*(.16*sun*max(l,0.)+.75*into*into*into+.5*sun*smoothstep(-.1,.7,-l)+.06)+shade*.16*(.3+.7*r.a));
     lit+=mirrored(reflect(way,n),r,.03)*(.04+.9*e*e*e*e)+glow*sun*(pow(max(dot(n,halfway(way)),0.),420.)*9.+pow(max(dot(n,halfway(way)),0.),40.)*.14);
+    if(gone_>.5) discard;
     color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
     return;
   }
