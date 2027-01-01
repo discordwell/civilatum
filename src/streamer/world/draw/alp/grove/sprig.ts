@@ -133,6 +133,7 @@ void main(){
   if(leaf.y!=0.) n=pressed(n,P,front_?leaf.y:-leaf.y);
   if(leaf.x<0.) discard;
   r*=leaf.z;
+  flamesAt(P);
   if(m==${P.bark}.){
     // Cracks along it, and here and there grey where lichen begins.
     vec3 q=blots(P.xz*.7+P.y*.31), q2=blots(vec2(P.x+P.y,P.z-P.y)*2.9);
@@ -161,7 +162,6 @@ void main(){
       lit+=(shade*r.a+r.rgb*.6)*(.03+.16*e*e*e)+glow*sun*(m==${P.heart}.?.12:.35)*pow(max(dot(n,halfway(way)),0.),22.);
     }
   }
-  flamesAt(P);
   lit+=lamplight(lin(c),P,n);
   color=vec4(packed(hazy(lit*underHim(P),far,way,P.y)),SOLID);
 }`

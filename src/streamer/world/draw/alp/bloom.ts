@@ -245,7 +245,8 @@ void main(){
     if(m==6.) gone=mix(gone,vec3(bright(gone)),.22)*.8;
   }
   vec3 own=l, through=gone*thin;
-  l=moonseen(l,alpNight.y); gone=moonseen(gone,alpNight.y);
+  flamesAt(P);
+  l=moonseen(l,MOON_TAKES); gone=moonseen(gone,MOON_TAKES);
   vec3 lit=leafed(l,gone,n,way,Q_s.w,C_a.a,thin,wax);
   if(m==4.){
     // Hairs and spikelets: against the sun they burn, whatever way they lie.
@@ -260,6 +261,6 @@ void main(){
   // When the sun has gone all the light is blue, and a blue flower threw back every bit of it: a field of them shone as if each had a lamp in it. It is as dark as the grass it stands in, and greyer.
   float dusk_=(1.-smoothstep(.35,1.1,bright(glow)))*smoothstep(.1,.5,1.-l.g/max(l.b,1e-3));
   lit=mix(lit,bright(lit)*vec3(.95,.97,1.2),.35*dusk_)*(1.-.5*dusk_);
-  if(alpLamps[0].w>0.){ flamesAt(P); lit+=lanterned(own,through,n)*(.4+.6*C_a.a); }
+  if(alpLamps[0].w>0.) lit+=lanterned(own,through,n)*(.4+.6*C_a.a);
   color=vec4(packed(hazy(lit,far,way,P.y)),SWAYS);
 }`

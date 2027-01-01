@@ -312,11 +312,11 @@ void main(){
     float a=abs(v), veins=.5+.5*cos(a*31.4);
     c*=1.+near_*(.2*rib-.1*(1.-veins)*(1.-rib)+.12*smoothstep(.86,1.,a));
   }
-  // By the moon it is grey, and only in the pool of a lantern green again (lamps.ts).
-  vec3 own=lin(c), l=moonseen(own,alpNight.y), t=sieved(l);
-  // And the moon lies on the tips; but where a candle is near that outshines it, or the two of them had made pink straw.
   float lamps_=0.;
   if(alpLamps[0].w>0.){ flamesAt(P); for(int i=0;i<4;i++) lamps_+=flames_[i].w; }
+  // By the moon it is grey, and only in the pool of a lantern green again (lamps.ts).
+  vec3 own=lin(c), l=moonseen(own,MOON_TAKES), t=sieved(l);
+  // And the moon lies on the tips; but where a candle is near that outshines it, or the two of them had made pink straw.
   if(alpNight.x>0.) l=mix(l,vec3(.92,.92,.81),alpNight.x*.85*smoothstep(.46,1.,u)*clamp(S_s.w,0.,1.)*mix(1.,.4,smoothstep(50.,130.,far))*(1.-.85*smoothstep(0.,1.6,lamps_)));
   vec3 lit=leafed(l,t,n,way,S_s.w,C_a.a,mix(.95,.6,rib*near_),.16);
 #ifndef FALLEN

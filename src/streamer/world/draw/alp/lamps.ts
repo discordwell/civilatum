@@ -28,6 +28,11 @@ export const LAMP_BLOCK = `
 export const LAMPS = `
 const vec3 CANDLE_=vec3(${CANDLE.map(float).join()});
 /** What is seen by the moon has next to no colour: red is nearly black, and what was green is the grey of stone. Only a lamp shows what it is. */
+// (So much of it: less where lamps are. That goes by the place and not by which way a thing looks, for it is the eye that gets used to it: half of his helmet had been yellow and half of it khaki, with a line between them.)
+float colours_=0.;
+#ifndef MOON_TAKES
+#define MOON_TAKES (alpNight.y*(1.-.7*colours_))
+#endif
 vec3 moonseen(vec3 c, float much){ return mix(c,dot(c,vec3(.13,.72,.15))*vec3(.93,1.,1.07),much); }
 /** What stands between a point and the flame nearest to him: he with his cheese, a quarter of it missing, and whoever sits round it. */
 float thrown_(vec3 p, vec3 to){
@@ -82,15 +87,18 @@ float flamed(int i, vec3 p, out vec3 to){
 /** What there is of each flame at this point, and which way it lies: asked for once, at the head of \`main\`, and after that by everything the point is made of. Written out in each of them it stood in some programs three times. */
 vec4 flames_[${MOST_LAMPS}]=vec4[${MOST_LAMPS}](${Array.from({ length: MOST_LAMPS }, () => 'vec4(0.)').join()});
 void flamesAt(vec3 p){
+  float all_=0.;
   for(int i=0;i<${MOST_LAMPS};i++){
     if(alpLamps[i*2].w<=0.) break;
     vec3 to;
     float e=flamed(i,p,to);
     flames_[i]=vec4(to,e);
+    all_+=e;
   }
+  colours_=smoothstep(.1,2.5,all_);
 }
 /** What is green comes back in the light of a candle, but warm: under that alone a lawn had been as sour as a lime. */
-vec3 gilt_(vec3 c){ return mix(c,dot(c,vec3(.25,.65,.1))*vec3(1.5,1.,.42),.62*smoothstep(.02,.35,1.-max(c.r,c.b)/max(c.g,1e-4))); }
+vec3 gilt_(vec3 c){ return mix(c,dot(c,vec3(.25,.65,.1))*vec3(1.5,.97,.5),.74*smoothstep(.02,.35,1.-max(c.r,c.b)/max(c.g,1e-4))); }
 /** What they throw on paint that looks that way. \`gone\`: what of it comes through from behind, as paint (a leaf, a petal, a blade). */
 vec3 lanterned(vec3 c, vec3 gone, vec3 n){
   c=gilt_(c); gone=gilt_(gone);

@@ -296,9 +296,6 @@ float golden(vec3 c){
   float most=max(c.r,max(c.g,c.b)), pure=(most-c.b)/max(most,1e-4);
   return smoothstep(.86,.95,pure)*smoothstep(.13,.3,c.g/max(c.r,1e-4))*(1.-smoothstep(.8,1.05,c.g/max(c.r,1e-4)))*smoothstep(.05,.22,most);
 }
-#if AS_ALP && !defined(MOON_TAKES)
-#define MOON_TAKES alpNight.y
-#endif
 /** Paint in the light. \`soft\`: how far the light goes into it, 0 stone to 1 wax. \`r\` is what stands round it. */
 vec3 painted(vec3 c, vec3 n, float sun, vec4 r, float soft){
   float l=dot(n,key);

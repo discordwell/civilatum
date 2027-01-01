@@ -35,7 +35,7 @@ void kin(vec3 by_){
   float e=clamp(dot(n,-way),0.,1.), l=dot(n,key);
   vec3 lit=painted(c,n,sun,r,how.w)+lamplight(c,P,n)+lamped(c,P,n);
   if(alpLamps[0].w>0.) lit+=lampshine(n,way,max(how.y*.5,8.))*gleam*how.x*.3;
-  c=moonseen(c,alpNight.y);
+  c=moonseen(c,MOON_TAKES);
   // Light that comes through.
   if(how.w>.4){
     vec3 through=MAY_LEAFY&&k==${ALP.leaf}?mix(c,vec3(1.5,1.4,.24)*bright(c),.6)*2.1:MAY_LEAFY&&k==${ALP.petal}?c*1.25:c*.6;
@@ -135,7 +135,7 @@ void kith(vec3 by_){
     float e=clamp(dot(n,-way),0.,1.), l=dot(n,key);
     lit=painted(c,n,sun,r,how.w)+lamplight(c,P,n);
     if(alpLamps[0].w>0.) lit+=lampshine(n,way,max(how.y*.5,8.))*gleam*how.x*(metal?.55:.3);
-    if(!glows&&!plain) c=moonseen(c,alpNight.y);
+    if(!glows&&!plain) c=moonseen(c,MOON_TAKES);
     // Light that comes through.
     if(how.w>.4){
       vec3 through=${is(ALP.leaf)}?mix(c,vec3(1.5,1.4,.24)*bright(c),.6)*2.1:${is(ALP.petal)}?c*1.25:isle?c*c:c*.6;

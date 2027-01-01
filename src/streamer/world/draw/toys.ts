@@ -631,6 +631,9 @@ ${ODD_STUFFS}${FINERY}${GROWN}${PLUMAGE}${COAT_STUFFS}${STUFFING}
   // A fold is darker, and redder: the light in it has come through the stuff.
   if(his>.5) r.rgb=mix(r.rgb,vec3(bright(r.rgb)),.45)*.75; // whatever colour the roof over them has (surface.ts)
   r.a*=open; r.rgb*=.4+.6*open;
+#if AS_ALP
+  flamesAt(P);
+#endif
   vec3 lit=painted(c,n,sun,r,soft)*dull;
 #if !AS_ALP
   // Yellow vinyl does not go green under a blue sky where it is rubbed pale either (what is pure yellow: \`golden\` in shade.ts).
@@ -667,9 +670,6 @@ ${GROWN_LIGHT}
   }
 #endif
 ${FINERY_LIGHT}
-#if AS_ALP
-  flamesAt(P);
-#endif
   lit+=lamplight(c,P,n);
   float edge=pow(1.-e,3.), back=max(dot(way,key)*.6+.4,0.);
   lit+=(c*.8+.045)*edge*napped*(shade*1.5*r.a+glow*back*back*1.1*(.25+.75*sun));

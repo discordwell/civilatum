@@ -307,7 +307,7 @@ void main(){
   flamesAt(P);
   vec3 all_=lamps(n);
   float lamped_=smoothstep(.02,.6,bright(all_));
-  takes_=alpNight.z*(1.-smoothstep(.02,.3,bright(all_)));
+  takes_=alpNight.z*(1.-.9*colours_);
   // He is who one looks at, and it is the moon that says so: it is brighter on him than on the stone beside him, as somebody would light him for a film, but it comes from where the moon is and throws the moon's shadow. In the
   // pool of a lantern that has him instead, and what it lights throws it back at him.
   if(alpNight.x>0.) all_+=alpNight.x*(vec3(.36,.42,.5)*(sun*.88+.12)*smoothstep(-.12,.95,dot(n,key))*(1.-.8*lamped_)+.05*thrownBack(n));
