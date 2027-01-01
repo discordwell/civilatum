@@ -36,7 +36,7 @@ export const BETWEEN: readonly Sown[] = [
   stand(358, 398, RIGHT, 6.6, 10), open(352, 412, LEFT, 12, 0.7),
   // Up beside the brook one looks out over the water and leans against a green slope.
   stand(404, 470, LEFT, 7.6, 14), by('buttercup', 438, 13),
-  { ...open(492, 540, LEFT, 16, 0.6), damp: 1 },
+  { ...open(492, 540, LEFT, 16, 0.6), damp: 1 }, by('buttercup', 493, -13),
   open(540, 586, RIGHT, 14, 0.6), stand(546, 584, LEFT, 5.2, 9), open(588, 606, LEFT, 20, 0.6),
   // Here it closes over him; from the right, where the sun comes up, the light falls in through it.
   { ...stand(604, 668, LEFT, 11.8, 14, 2.6), closes: true }, { ...stand(604, 668, RIGHT, 9.6, 5, 2.6), closes: true }, open(600, 672, RIGHT, 16, 0.7, undefined, 8.4),
