@@ -64,6 +64,8 @@ float touched_(vec2 uv, float dither){
   p+=(to*.0008+n*.0006)*l;
   // And over him so far off that no bump of his coat shades the next: it was all soot.
   bool him_=here.a<.17;
+  // (Nor does anybody else's coat get any: an ox has tufts as large as he is, and was striped.)
+  if(him_&&length(eye+p-foot.xyz)>6.) return 1.;
   if(him_) p+=n*${COAT.over};
   float grows=1.+min(far,27.)/${WIDENS}., reach=min(${ROUND.far}*grows/point_,s.y*.16);
   if(reach<2.) return 1.;
