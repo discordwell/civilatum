@@ -9,7 +9,7 @@ export const SWARD = `
 const vec3 LOAM=vec3(.42,.355,.235);
 /** What snow has lain on for half a year, and what a marmot has thrown out, is colder than the dust of a path, and dark from the wet. */
 vec3 chilled(vec3 earth, vec4 g){ return mix(earth,vec3(.315,.26,.212),thawed(g)); }
-float lush_=0., hem_=-9.; // how much grows there, 0 on a path, 1 in the turf; and metres from about where that begins
+float lush_=0., stand_=0.; // how much grows there, 0 on a path, 1 in the turf; and how much of it is high grass
 /**
  * What lies there, as paint. \`own\`: what soil.ts would have painted; \`earth\`: what the path beside it is made of. Says how much of it is turf (mat_), and what grows there.
  */
@@ -23,13 +23,18 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   // Of the fine grain two sizes that never meet again, each turned another way: one alone came again every two metres, and from the hill the pasture was woven.
   vec3 small=textureLod(marks,vec3(p/9.,${BLOTS}.),0.).rgb, fine=mix(blots(mat2(.8,.6,-.6,.8)*p/2.3),blots(mat2(.45,-.89,.89,.45)*p/3.7+.3),.5), grit=blots(mat2(.94,.34,-.34,.94)*p/.83);
   fine=.5+(fine-.5)*1.4;
-  hem_=g.w+2.1*smoothstep(.42,.7,small.r*.6+mid.g*.4)+(small.g-.5)*2.4+(small.b-.5)*1.2;
+  float hem_=g.w+2.1*smoothstep(.42,.7,small.r*.6+mid.g*.4)+(small.g-.5)*2.4+(small.b-.5)*1.2;
   float worn=smoothstep(-.9,.9,hem_);
   lush_=g.y*worn;
   mat_=smoothstep(.12,.55,lush_+(fine.g-.5)*.35*(1.-smoothstep(.02,.1,px)));
-  float tuft=mix(tufty(p),.7,smoothstep(1.2,2.4,g.x)), wide_=1.-smoothstep(.25,.9,px);
+  stand_=smoothstep(1.2,2.4,g.x);
+  float tuft=mix(tufty(p),.7,stand_), wide_=1.-smoothstep(.25,.9,px);
   // Right before the lens the gaps between the tufts are the earth of a path, with its crumbs and cracks and what lies on them (floor.ts, land.ts): painted here they were a brown smear.
-  if(film.y>1.5){ float gap_=mix(smoothstep(-.02,.24,tuft+(fine.g-.5)*.3),1.,smoothstep(12.,30.,far)); mat_*=gap_; lush_*=gap_; }
+  // And so is the floor under high grass, where he rides on it: painted it was a blur right under his wheel (two art directors, 2027-01-01). What lies on it has a body (fallen.ts).
+  float gap_=film.y>1.5?mix(smoothstep(-.02,.24,tuft+(fine.g-.5)*.3),1.,smoothstep(12.,30.,far)):1.;
+  // Nor is there moss under the last tufts before a path, or where the snow has only just gone: as a green smear it crept out between them.
+  if(film.y>.5) gap_*=mix(smoothstep(.3,1.5,hem_)*(1.-stand_)*(1.-.85*thawed(g)),1.,smoothstep(9.,24.,far));
+  mat_*=gap_; lush_*=gap_;
   // Between the blades: moss where it is damp, straw, the dark.
   vec3 deep=mix(vec3(.33,.3,.15),vec3(.26,.35,.12),smoothstep(.3,.62,g.z+(fine.r-.5)*.5));
   // And where it stands low, between its tufts, the earth.
@@ -68,6 +73,8 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
     float stroke_=mix(.8+.4*smoothstep(.25,.75,fine_),.7+.6*smoothstep(.25,.75,broad_),smoothstep(5.,18.,far));
     c*=mix(vec3(1.),(film.y>.5?vec3(1.42,1.34,1.4):vec3(1.44,1.35,1.39))*stroke_,near_);
   }
+  // On the weakest machines the floor of a stand is earth at least by its colour: nothing lies on it there, and as bare turf it was a carpet.
+  if(film.y<=.5) c=mix(c,LOAM*(.45+.55*fine.b+.45*grit.g),stand_*(1.-smoothstep(9.,20.,far)));
   // A field keeps something of its colour where no flower of it is drawn any more (from a hundred and twenty metres on): in flecks, as far as there is a grain to be seen. The blades over it have it on their tips (blades.ts).
   vec4 field_=fielded(p);
   float full=field_.a*smoothstep(45.,150.,far);
