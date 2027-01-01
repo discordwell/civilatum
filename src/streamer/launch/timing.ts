@@ -11,7 +11,7 @@ export const launch = {
   take: 10, gone: 13.2, sunk: 14.6, opens: 16.4,
   /** The finished game, in three pictures: near, in the flowers, and he rolls by (right before the lens at the second of these); he rides along over all of it; he and Greg. Its title; the page comes back round it, with the button. (Four seconds more for it than
    * the one flight had, 2027-01-01: it is what he has worked for all the time.) */
-  over: 17.5, passes: 19.15, rides: 20, both: 22.2, title: 24.2, back: 26, asksAgain: 26.3,
+  over: 17.5, passes: 19.3, rides: 20, both: 22.2, title: 24.2, back: 26, asksAgain: 26.3,
   /** [Release]: the page turns over, and nothing happens. */
   release: 26.9, turned: 27.6, cricket: 29,
   /** The first wishlist, the first review; then all of them; and there it stops. */

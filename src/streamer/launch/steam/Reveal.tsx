@@ -68,8 +68,8 @@ function director(w: World, create: Loaded['create']): Director {
 
 /** Among the bellflowers at the edge; behind them there are only clouds, and the sun. */
 const BELLS = [33, 206.4] as const
-/** He comes by so many metres before the lens, this way and so fast. */
-const COMES = { far: 3.6, round: -50, v: 5.6 }
+/** He comes by so many metres before the lens, this way and so fast: from farther off and towards it, so that one sees all of him first, his helmet too, and then hardly more than his wheel. */
+const COMES = { far: 3.4, round: -84, v: 6 }
 function near(w: World): Scene {
   const ground = (x: number, z: number, up: number): V3 => [x, heightAt(w.land, x, z) + up, z]
   const way = towards(COMES.round, 0), by = add(ground(...BELLS, 0), towards(44, 0), COMES.far)
@@ -81,7 +81,7 @@ function near(w: World): Scene {
       const from = add(ground(...BELLS, 0.8), towards(130, 0), glides(t, launch.over, launch.rides - launch.over, 0.35, -0.25))
       return {
         at, round: COMES.round, v: COMES.v, turn: 1.9 + along,
-        eye: { at: from, aim: add(from, towards(40, 6), 20), up: SIDE, wide: shape < TALL ? 1.1 : 0.75, soft: 1.8, on: add(from, towards(40, 6), 3.8) },
+        eye: { at: from, aim: add(from, towards(40, 6), 20), up: SIDE, wide: shape < TALL ? 1.1 : 0.75, soft: 1.6, on: add(from, towards(40, 6), 3.8) },
       }
     },
   }
@@ -97,10 +97,10 @@ function wide(w: World): Scene {
     from: launch.rides, hour: 0.03, place: ridge(0),
     shows(t, shape) {
       const u = (t - launch.rides) * 3, at = ridge(3 + u), rises = glides(t, launch.rides, launch.both - launch.rides, 0, 1)
-      const from = add([32.5, 99 + 1.5 * rises, -252.5], towards(45, 0), 0.4 * u)
+      const from = add([34, 98.6 + 1.5 * rises, -247.5], towards(45, 0), 0.4 * u)
       return {
         at, round: -HAY.yaw / RAD, v: 3, turn: 2 + u,
-        eye: { at: from, aim: add(from, shape < TALL ? towards(82, 0) : towards(86, 0.5 - 1.5 * rises), 20), up: SIDE, wide: shape < TALL ? 0.95 : 0.67, soft: 0.3, on: add(at, [0, 2, 0]) },
+        eye: { at: from, aim: add(from, shape < TALL ? towards(82, 0) : towards(86, 1.5 - 1.5 * rises), 20), up: SIDE, wide: shape < TALL ? 0.9 : 0.67, soft: 1.1, on: add(at, [0, 2, 0]) },
       }
     },
   }
@@ -109,7 +109,7 @@ function wide(w: World): Scene {
 // ---- the last: he and Greg
 
 /** Where he stands on Greg, behind the strap: along him, and to his right. What is solid of Greg lies so far inside of his skin (ox.ts, `gregSolid`). */
-const STANDS = [1, 0.9] as const, SKIN = 0.3
+const STANDS = [1, 0.9] as const, SKIN = 0.16
 /** The great peak (draw/alp/peaks.ts). */
 const PEAK = towards(82, 16)
 /** He has heard somebody. */
@@ -126,14 +126,14 @@ function both(w: World): Scene {
       // Round along his own shoulder, to whoever stands on his neck; and he has seen it all before.
       const pose: GregPose = {
         turn: 2.88 + 0.02 * Math.sin(now * 0.7), nod: (tall ? 0.3 : 0.36) + 0.02 * Math.sin(now * 0.9), lids: 0.4, breath: Math.sin(now * 1.1),
-        chew: Math.max(0, Math.sin(u * Math.PI * 2)), slide: Math.sin(u * Math.PI * 2 - 0.9), earL: -0.1 + 0.9 * smooth(hears), earR: 0.15 * Math.sin(now * 0.8),
+        chew: Math.max(0, Math.sin(u * Math.PI * 2)), slide: Math.sin(u * Math.PI * 2 - 0.9), earL: 0.75 - 1.1 * smooth(hears), earR: 0.15 * Math.sin(now * 0.8), hang: 0.15,
       }
       directs(s, pose)
       const poll = bones(pose)[2], on = tall ? add(poll, [0.3, 1.4, 0]) : [STANDS[0], back + 0.12 * pose.breath!, STANDS[1]] as V3, at = atIn(ox, on)
       const looks: Act = { kind: 'lookUp', tick: -900, at: add(at, PEAK, 300) }, turns: Act = { kind: 'look', what: 'glad', tick: s.tick - Math.round((t - TURNS) * 60) }
       const nears = glides(t, launch.both, 3.4, 1.6, 0)
       const view: View = tall
-        ? { round: 68, up: 4, far: 21 + nears, wide: shape < 0.7 ? 0.8 : 0.56, x: shape < 0.7 ? 0.5 : 0.47, y: shape < 0.7 ? 0.42 : 0.35 }
+        ? { round: 68, up: 4, far: 21 + nears, wide: shape < 0.7 ? 0.74 : 0.56, x: shape < 0.7 ? 0.53 : 0.47, y: shape < 0.7 ? 0.42 : 0.35 }
         : { round: 78, up: 4.4, far: 19.5 + nears, wide: 0.44, x: Math.max(0.675, 0.04 + 1.06 / shape), y: 0.6 }
       return {
         at, round: 125, v: 0, turn: 4.6, ...(t < TURNS ? { act: looks, acting: { seen: looks, from: null, tick: -900 } } : { act: turns, acting: { seen: turns, from: looks, tick: turns.tick } }),
