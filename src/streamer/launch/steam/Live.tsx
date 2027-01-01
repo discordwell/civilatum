@@ -72,8 +72,15 @@ export function cluttered({ world, dress }: { world: World; dress: (hats: readon
   return { on, dress }
 }
 export function finished(world: World, create: Ready['g']['create']) {
-  const shows = REVEALS.director(world, create), sink = new Moving(), t = launch.title
-  const on = easel(world, REVEALS.style, 'alp', (on) => { const { s, eye, look, more } = shows(t, t, 1.78); return picture(sink, on, { w: world, s, eye, look: { style: REVEALS.style, ...look }, more }, ...SMALL, 1, false) })
+  const shows = REVEALS.director(world, create), sink = new Moving()
+  // Fill the plant caches in the same painter, leaving it at the opening shot under the cloud.
+  const marks = [launch.withGreg, launch.rim, launch.over]
+  const on = easel(world, REVEALS.style, 'alp', (on) => {
+    const t = marks[0]!, { s, eye, look, more } = shows(t, t, SMALL[0] / SMALL[1])
+    const scene = { w: world, s, eye, look: { style: REVEALS.style, ...look, cut: true }, more }
+    if (picture(sink, on, scene, ...SMALL, 1, false)) marks.shift()
+    return !marks.length
+  })
   return { on, shows }
 }
 /** So much of each picture's time is for what will be seen later: while nothing is seen, and while something is; and the least and the most of it, in milliseconds. */
