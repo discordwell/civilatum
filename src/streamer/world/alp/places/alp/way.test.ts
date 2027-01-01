@@ -18,5 +18,5 @@ it('lets go of him on the way down from the wood', () => {
   expect(ride(w, 'round', 'good').flights.filter((f) => f > 0.8).length).toBeGreaterThan(3)
 })
 it('leads up the fallen spruce, along the wall and down again on its own', () => {
-  expect(ride(w, 'alp.wall-top', 'idle', false, 1, 90).there).toBe(true)
+  expect(ride(w, 'alp.wall-top', 'idle', false, 1, 90)).toMatchObject({ there: true, falls: 0 })
 })

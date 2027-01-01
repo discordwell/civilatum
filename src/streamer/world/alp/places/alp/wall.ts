@@ -15,8 +15,8 @@ const COURSES = [3.2, 2.8, 2.5, 2.25, 2.05, 1.9] as const, MANY = COURSES.length
 const UP = [0, ...COURSES.map((_, i) => COURSES.slice(0, i + 1).reduce((n, h) => n + h, 0))]
 /** What a stone is made as: each course sizes its own. */
 const COURSE = 2.45
-/** At its eastern end, over the abyss, it goes down like a stair, a course after the other: over so many metres. */
-const STAIR = 104
+/** Towards its eastern end, over the abyss, it goes down like a stair, a course after the other, over so many metres; and so many before its end, where it turns the corner, only the lowest is left: in the air nobody can turn. */
+const STAIR = 96, LOW = 76
 /** Where it has fallen: so many metres to each side of there it comes down like steps. */
 export const GAP = { x: -112, half: 13 } as const
 
@@ -36,7 +36,7 @@ export const GAP_AT = (() => { let best = 0; for (let d = 0; d < LONG; d++) if (
 /** So many courses are left there. */
 const courses = (d: number): number => Math.min(MANY, Math.floor(stands(d) * MANY + 0.65))
 /** How much of it stands there: 1 all of it, 0 only what lies in the grass. */
-export const stands = (d: number): number => Math.min(clamp((LONG - 2 - d) / STAIR + 0.1), clamp(rise(GAP.half * 0.35, GAP.half * 1.5, Math.abs(d - GAP_AT + 1.5 * hills(d / 3, 5, 102))) + 0.03 * hills(d / 60, 6, 103)))
+export const stands = (d: number): number => Math.min(d > LONG - 2 ? 0 : Math.max(0.2, clamp((LONG - LOW - d) / STAIR + 0.2)), clamp(rise(GAP.half * 0.35, GAP.half * 1.5, Math.abs(d - GAP_AT + 1.5 * hills(d / 3, 5, 102))) + 0.03 * hills(d / 60, 6, 103)))
 
 const SIZES = [3.4, 4.1, 4.8, 5.6, 6.6] as const
 /** The face of each looks to +z. Two of each size, so that no eye finds the same one twice. */
@@ -126,15 +126,16 @@ function* trunk(site: Site): Generator<void, void, void> {
   yield
   const over: V3[] = line.map((p, i): V3 => [p[0], p[1] + 1.5 - 0.72 * (i / 11) * ENDS, p[2]])
   for (let d = from + long * ENDS + 3; d < LONG - 6; d += 5) { const { x, z } = wallAt(d); over.push([x, foot(site, d) + UP[courses(d)]! + 1.06, z]) }
-  for (const [x, z] of [[263, -277], [258, -264]] as const) over.push([x, site.land(x, z), z])
+  for (const [x, z] of [[264.5, -277.5], [259, -264]] as const) over.push([x, site.land(x, z), z])
   site.way({ id: 'wall-top', points: over, pull: 3 })
 }
 
-/** Where it turns the corner the rock stands out of the turf, between it and the abyss. */
+/** Where it turns the corner it leans against living rock, that stands between it and the abyss: whoever comes down that stair too fast is turned along it, and not out into the air. */
 function outcrop(site: Site): void {
-  const y = site.land(284, -320)
-  for (const [i, [x, z, r, yaw]] of ([[287, -331, [7.4, 7.6, 4.4], -0.95], [290, -320, [6, 5, 4], -1.3], [288.5, -309, [4.6, 3.2, 3.4], -1.75]] as const).entries())
-    site.draw((s) => rock(s, turned([x, y + r[1] * 0.35, z], yaw), [...r] as unknown as V3, 160 + i, { net: [38, 24], faces: 9 }), { solid: true, floor: 'stone', seen: 420 })
+  for (let d = LONG - LOW + 4, i = 0; d < LONG + 2; d += 5.2, i++) {
+    const { x, z, yaw } = wallAt(Math.min(LONG - 1, d)), out = 5.5 + 0.5 * dice(i), high = 8 + 2.2 * dice(i + 20) - (d > LONG - 8 ? 4 : 0)
+    site.draw((s) => rock(s, turned([x - Math.sin(yaw) * out, foot(site, d) + 1 + high * 0.3, z - Math.cos(yaw) * out], yaw + 0.16 * (dice(i + 9) - 0.5)), [5.6, high, 3], 160 + i, { net: [34, 22], faces: 9 }), { solid: true, floor: 'stone', seen: 420 })
+  }
 }
 
 /** Lays it: `holes` are the joints that somebody has made his door, as far along the wall and as high. */
