@@ -69,8 +69,8 @@ const HALF: V3 = [0.9, 1.75, 0.9]
 const thick = (y: number): number => 0.155 * Math.sin(Math.PI * Math.min(1, 0.06 + y * 1.25) ** 0.7) * (1 - y) ** 0.35 + 0.012 * (1 - y), white = (y: number): number => 0.42 + 0.58 * Math.min(1, y / 0.42) ** 1.3
 const flame = (sink: Sink, o: V3, k: number, much: number, t: number, seed: number, far = 0): void => {
   // (A tube has one colour from ring to ring: with five of them there had been a line across it, as on a bulb. Who is far away sees none.)
-  const lick = 0.06 * Math.sin(t * 7 + seed) + 0.03 * Math.sin(t * 13 + seed * 2), N = far > 45 ? 5 : 16
-  tube(sink, Array.from({ length: N + 1 }, (_, i): Ring => { const y = i / N, h = white(y + 0.5 / N), r = thick(y) * k * much; return { o: [o[0] + lick * y * y * 1.3 * k, o[1] + y * 0.88 * k * (0.7 + 0.3 * much), o[2] + lick * y * 0.4 * k], x: [1, 0, 0], z: [0, 0, 1], rx: r, rz: r, c: [5.2 * h * much, 3.1 * h * h * much, 1.1 * h * h * h * much] } }), { c: [5, 3, 1], stuff: ALP.glow, segs: far > 45 ? 6 : 12 })
+  const lick = 0.06 * Math.sin(t * 7 + seed) + 0.03 * Math.sin(t * 13 + seed * 2), N = far > 45 ? 5 : far > 14 ? 14 : 36
+  tube(sink, Array.from({ length: N + 1 }, (_, i): Ring => { const y = i / N, h = white(y + 0.5 / N), r = thick(y) * k * much; return { o: [o[0] + lick * y * y * 1.3 * k, o[1] + y * 0.88 * k * (0.7 + 0.3 * much), o[2] + lick * y * 0.4 * k], x: [1, 0, 0], z: [0, 0, 1], rx: r, rz: r, c: [5 * h * much, 3.75 * h * h * much, 1.05 * h ** 4 * much] } }), { c: [5, 3.6, 1], stuff: ALP.glow, segs: far > 45 ? 6 : 12 })
 }
 
 /** Between them, low in the grass: each a point that comes and goes, no larger than a grain: a stranger had seen green hexagons as large as his head (2026-12-31). */
