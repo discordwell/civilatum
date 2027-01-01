@@ -312,8 +312,7 @@ void main(){
     float a=abs(v), veins=.5+.5*cos(a*31.4);
     c*=1.+near_*(.2*rib-.1*(1.-veins)*(1.-rib)+.12*smoothstep(.86,1.,a));
   }
-  float lamps_=0.;
-  if(alpLamps[0].w>0.){ flamesAt(P); for(int i=0;i<4;i++) lamps_+=flames_[i].w; }
+  if(alpLamps[0].w>0.) flamesAt(P);
   // By the moon it is grey, and only in the pool of a lantern green again (lamps.ts).
   vec3 own=lin(c), l=moonseen(own,MOON_TAKES), t=sieved(l);
   // And the moon lies on the tips; but where a candle is near that outshines it, or the two of them had made pink straw.

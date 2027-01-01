@@ -193,7 +193,7 @@ void main(){
   lit+=l*glow*vec3(.42,.5,.13)*(.1+.34*open_)*(.6+.4*n.y);
   // A wet shine of the sky on the upper side, seen flat.
   if(!under){ float e=1.-max(dot(-way,n),0.); lit+=airAt(normalize(vec3(way.x,abs(way.y)*.3+.25,way.z)))*e*e*e*.16*open_; }
-  if(alpLamps[0].w>0.) lit+=lanterned(own,sieved(own)*thin,n);
+  if(lamps_>0.) lit+=lanterned(own,sieved(own)*thin,n);
   color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
 }`
 

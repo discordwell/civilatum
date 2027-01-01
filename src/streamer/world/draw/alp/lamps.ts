@@ -7,7 +7,7 @@ import type { Skinned } from '../skin'
 import { outOfTheWay } from '../way'
 
 /** So many at once, the nearest to him; the others are points far off. And over how many metres one of them gives way to the next, so that no pool ever goes on or off. */
-export const MOST_LAMPS = 4, MOST_BLOBS = 10
+export const MOST_LAMPS = 6, MOST_BLOBS = 10
 const YIELDS = 12
 /** How far its light goes, in metres, and the colour of it: that of a candle as a film shows it. */
 const REACH = 17, CANDLE: RGB = [1, 0.555, 0.18]
@@ -16,6 +16,8 @@ const FALLS = 0.045, WRAPS = 0.22
 /** How large the flame is, for the edge of a shadow: sharp right behind a thing and soft farther off. */
 const FLAME = 0.28
 
+/** How large his chest, his head with the helmet on it and an ear of his are, in the sizes of their own bones, and how far over its bone the middle of each lies. */
+const HIS = [[4, 0.62, -0.1], [0, 0.66, 0.1], [2, 0.42, 0.16], [3, 0.42, 0.16]] as const
 const float = (n: number): string => (Number.isInteger(n) ? `${n}.` : `${n}`)
 /** The numbers of them in the block. */
 export const LAMP_BLOCK = `
@@ -37,7 +39,10 @@ vec3 moonseen(vec3 c, float much){ return mix(c,dot(c,vec3(.13,.72,.15))*vec3(.9
 /** What stands between a point and the flame nearest to him: he with his cheese, a quarter of it missing, and whoever sits round it. */
 float thrown_(vec3 p, vec3 to){
   float lit=1., dd=dot(to,to);
-  for(int i=0;i<${MOST_BLOBS};i++){
+  // Most of them have him nowhere near their way to it: then none of what he is made of is asked, and only the others (who come after his ${HIS.length}).
+  vec3 c_=alpBlobs[0].xyz-p;
+  bool his_=alpBlobs[0].w>0.&&length(c_-to*clamp(dot(c_,to)/dd,0.,1.))<3.4;
+  for(int i=his_?0:${HIS.length};i<${MOST_BLOBS};i++){
     vec4 b=alpBlobs[i];
     if(b.w<=0.) break;
     vec3 o=b.xyz-p;
@@ -47,7 +52,7 @@ float thrown_(vec3 p, vec3 to){
     float wide=.03+${float(FLAME)}*t;
     lit*=smoothstep(-wide,wide,length(o-to*t)-b.w);
   }
-  if(alpBlobs[0].w>0.){
+  if(his_){
     vec3 q=vec3(dot(alpWheel[0],vec4(p,1.)),dot(alpWheel[1],vec4(p,1.)),dot(alpWheel[2],vec4(p,1.))), d=vec3(dot(alpWheel[0].xyz,to),dot(alpWheel[1].xyz,to),dot(alpWheel[2].xyz,to));
     if(abs(q.z)>.56||dot(q.xy,q.xy)>1.1){
       float s=abs(d.z)<1e-4?1e-4:d.z, a=(-.5-q.z)/s, b=(.5-q.z)/s, t0=max(min(a,b),.01), t1=min(max(a,b),.99);
@@ -73,8 +78,10 @@ float flamed(int i, vec3 p, out vec3 to){
     float flat_=max(length(d.xz),.05), up=d.y/flat_;
     // (Its own candle it does light, and the tin that carries it.)
     e*=mix(1.,(1.-smoothstep(b.y,b.y*1.9,up))*smoothstep(-b.z*1.7,-b.z*.9,up),smoothstep(.7,1.15,r));
-    float turn=fract((atan(d.z,d.x+step(abs(d.x)+abs(d.z),1e-4))-b.x)*.63662+.5)-.5, wide=.055+.07*smoothstep(1.,5.,flat_);
-    e*=1.-mix(.62,.26,smoothstep(1.,6.,flat_))*exp(-turn*turn/(wide*wide))*smoothstep(.85,1.1,flat_);
+    if(flat_<8.&&flat_>.8){
+      float turn=fract((atan(d.z,d.x+step(abs(d.x)+abs(d.z),1e-4))-b.x)*.63662+.5)-.5, wide=.055+.07*smoothstep(1.,5.,flat_);
+      e*=1.-mix(.62,.26,smoothstep(1.,6.,flat_))*exp(-turn*turn/(wide*wide))*smoothstep(.85,1.1,flat_);
+    }
   }else if(p.z>b.w){
     // It comes out of a door, and out there only where one sees the flame through the gap.
     float x=a.x+(p.x-a.x)*(b.w-a.z)/max(p.z-a.z,.01), wide=.1+.03*(p.z-b.w);
@@ -85,17 +92,18 @@ float flamed(int i, vec3 p, out vec3 to){
   return e;
 }
 /** What there is of each flame at this point, and which way it lies: asked for once, at the head of \`main\`, and after that by everything the point is made of. Written out in each of them it stood in some programs three times. */
+float lamps_=0.; // and all of it together
 vec4 flames_[${MOST_LAMPS}]=vec4[${MOST_LAMPS}](${Array.from({ length: MOST_LAMPS }, () => 'vec4(0.)').join()});
 void flamesAt(vec3 p){
-  float all_=0.;
+  lamps_=0.;
   for(int i=0;i<${MOST_LAMPS};i++){
     if(alpLamps[i*2].w<=0.) break;
     vec3 to;
     float e=flamed(i,p,to);
     flames_[i]=vec4(to,e);
-    all_+=e;
+    lamps_+=e;
   }
-  colours_=smoothstep(.1,2.5,all_);
+  colours_=smoothstep(.1,2.5,lamps_);
 }
 /** What is green comes back in the light of a candle, but warm: under that alone a lawn had been as sour as a lime. */
 vec3 gilt_(vec3 c){ return mix(c,dot(c,vec3(.25,.65,.1))*vec3(1.3,1.02,.5),.5*smoothstep(.02,.35,1.-max(c.r,c.b)/max(c.g,1e-4))); }
@@ -113,7 +121,7 @@ vec3 lanterned(vec3 c, vec3 gone, vec3 n){
   return sum*CANDLE_;
 }
 /** And what all that lies in the pool throws back at whoever stands in it, from below most of it. */
-vec3 thrownBack(vec3 n){ float e=0.; for(int i=0;i<${MOST_LAMPS};i++) e+=flames_[i].w; return e*(.62-.38*n.y)*vec3(1.,.52,.16); }
+vec3 thrownBack(vec3 n){ return lamps_*(.62-.38*n.y)*vec3(1.,.52,.16); }
 /** And how it lies in something smooth: \`tight\` as for the sun. */
 vec3 lampshine(vec3 n, vec3 way, float tight){
   float sum=0.;
@@ -177,8 +185,6 @@ export function besideThem(w: World, s: State, lamps: readonly Lamp[]): Ball[] {
   for (const [id, { at }] of Object.entries(s.called ?? {})) if (id.startsWith('hen.') && near(at)) out.push([[at[0], at[1] + HEN[0], at[2]], HEN[1]])
   return out
 }
-/** How large his chest, his head with the helmet on it and an ear of his are, in the sizes of their own bones, and how far over its bone the middle of each lies. */
-const HIS = [[4, 0.62, -0.1], [0, 0.66, 0.1], [2, 0.42, 0.16], [3, 0.42, 0.16]] as const
 /** Writes all of it into the block, from float `o` on: as many as LAMP_BLOCK says. */
 export const LAMP_FLOATS = (MOST_LAMPS * 2 + 3 + MOST_BLOBS + 1) * 4
 export function lampsInto(d: Float32Array, o: number, lamps: readonly Lamp[], skins: readonly Skinned[], others: readonly Ball[], night: { much: number; things: number; he: number; damp: number }): void {
@@ -192,6 +198,8 @@ export function lampsInto(d: Float32Array, o: number, lamps: readonly Lamp[], sk
   }
   at += 12
   const balls: Ball[] = mouse ? HIS.map(([b, r, up]) => { const m = (k: number): number => mouse[b * 16 + k]!, size = Math.hypot(m(0), m(1), m(2)); return [[m(12) + m(4) * up, m(13) + m(5) * up, m(14) + m(6) * up], r * size] }) : []
-  ;[...balls, ...others].slice(0, MOST_BLOBS).forEach(([c, r], i) => d.set([...c, r], at + i * 4))
+  balls.forEach(([c, r], i) => d.set([...c, r], at + i * 4))
+  // (Behind his, also where he is not there: the shader counts on that.)
+  others.slice(0, MOST_BLOBS - HIS.length).forEach(([c, r], i) => d.set([...c, r], at + (HIS.length + i) * 4))
   d.set([night.much, night.things, night.he, night.damp], at + MOST_BLOBS * 4)
 }

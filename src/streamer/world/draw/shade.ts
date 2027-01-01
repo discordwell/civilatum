@@ -263,7 +263,7 @@ vec4 about(vec3 p, vec3 n){
   // What is known need not be guessed. While it comes one goes over into the other.
   // At night an eye has got used to it: where nothing gets to it is deep blue, and never black (under the crowns of the wood one had seen him, and nothing else).
   vec4 back_=alpBack.x>0.?bounced_(p,n):vec4(0.,0.,0.,-1.);
-  if(alpNight.x>0.&&back_.a>=0.) back_.a=mix(back_.a,max(back_.a,(.75+.25*n.y)*(1.+4.*roofed_(p.xz))),alpNight.x);
+  if(alpNight.x>0.&&back_.a>=0.) back_.a=mix(back_.a,max(back_.a,(.75+.25*n.y)*(1.+2.6*roofed_(p.xz))),alpNight.x);
   if(back_.a>=0.&&alpBack.x>=1.) return back_;
 #endif
   vec4 r=about_(p,n);
@@ -412,7 +412,7 @@ vec3 yields(vec3 c, vec3 p){
 vec3 lamplight(vec3 c, vec3 p, vec3 n){
   vec3 party=mirrorball(c,p,n)+coned(c,p,n);
 #if AS_ALP
-  if(alpLamps[0].w>0.) party+=lanterned(c,vec3(0.),n);
+  if(lamps_>0.) party+=lanterned(c,vec3(0.),n);
 #endif
   if(tide.w<=0.) return party;
   vec2 to=vec2(cos(tide.z),-sin(tide.z));

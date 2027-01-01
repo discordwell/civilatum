@@ -146,6 +146,8 @@ function seenIn(site: Site): void {
   const [x0, x1, y0, y1] = WINDOWS[0]!, z = 27.5, N = 5
   site.actor<Record<string, never>>({
     id: 'hut.seen', at: [(x0 + x1) / 2, 64, 52], wakes: 10, seen: 420, begin: () => ({}), step() {},
+    // And what falls out of both windows on the flowers and the boards of the balcony.
+    lamps: (_me, s) => { const k = Math.max(0, Math.min(1, ((s.night ?? 0) - 0.2) / 0.25)); return k ? WINDOWS.map(([a, b, c]) => ({ at: [(a + b) / 2, c + 3.6, WALL.z - 4.4] as V3, much: 4.5 * k, door: [(a + b) / 2, (b - a) / 2, WALL.z - 0.2] as const })) : [] },
     draw(_me, sink, s) {
       const k = Math.max(0, Math.min(1, ((s.night ?? 0) - 0.2) / 0.25))
       if (!k) return

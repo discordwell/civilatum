@@ -34,7 +34,7 @@ void kin(vec3 by_){
   r*=openA;
   float e=clamp(dot(n,-way),0.,1.), l=dot(n,key);
   vec3 lit=painted(c,n,sun,r,how.w)+lamplight(c,P,n)+lamped(c,P,n);
-  if(alpLamps[0].w>0.) lit+=lampshine(n,way,max(how.y*.5,8.))*gleam*how.x*.3;
+  if(lamps_>0.&&how.x>0.) lit+=lampshine(n,way,max(how.y*.5,8.))*gleam*how.x*.3;
   c=moonseen(c,MOON_TAKES);
   // Light that comes through.
   if(how.w>.4){
@@ -134,7 +134,7 @@ void kith(vec3 by_){
     r*=openA;
     float e=clamp(dot(n,-way),0.,1.), l=dot(n,key);
     lit=painted(c,n,sun,r,how.w)+lamplight(c,P,n);
-    if(alpLamps[0].w>0.) lit+=lampshine(n,way,max(how.y*.5,8.))*gleam*how.x*(metal?.55:.3);
+    if(lamps_>0.&&how.x>0.) lit+=lampshine(n,way,max(how.y*.5,8.))*gleam*how.x*(metal?.55:.3);
     if(!glows&&!plain) c=moonseen(c,MOON_TAKES);
     // Light that comes through.
     if(how.w>.4){
@@ -177,8 +177,13 @@ void kith(vec3 by_){
     // No lamp outshines him while he is under it.
     if(glows) lit=yields(c,P)/film.x*1.9*mix(.62,1.,smoothstep(6.,10.,length(P-foot.xyz)));
     if(${is(STUFF.window)}){
-      // At night somebody is at home: a lamp stands on the table behind it, so it is brightest below, and its glass is old.
-      lit=mix(lit,vec3(2.1,1.12,.38)/film.x*mix(1.15,.42,smoothstep(0.,1.,fract((P.y-59.4)/11.2)))*(.8+.4*blots(q/3.).r),smoothstep(.2,.5,discNight.w));
+      // At night somebody is at home: a lamp stands on the table behind the curtains, to the left and low, and they hang in folds to both sides of it. (In the gable one window is shut, and there is one to the east: alp/places/hut/walls.ts.)
+      vec2 w=vec2(abs(M.x)>.5?(P.z-14.)/8.:(P.x-24.1)/9.6,abs(M.x)>.5?(P.y-54.)/9.:(P.y-59.4)/11.);
+      float fold_=.5+.5*cos(w.x*74.+2.2*sin(w.x*19.)), hangs_=smoothstep(.2,.27,abs(w.x-.5)+.035*sin(w.y*7.)*(1.-w.y));
+      vec2 at=(w-vec2(.43,.3))*vec2(1.,1.15);
+      float lamp=.2+1.25*exp(-dot(at,at)*7.);
+      vec3 in_=vec3(2.3,1.12,.34)*lamp*mix(1.,.34+.34*fold_,hangs_)*(.9+.2*blots(q/3.).r);
+      lit=mix(lit,in_/film.x,smoothstep(.2,.5,discNight.w));
     }
   }
 #ifdef COPY

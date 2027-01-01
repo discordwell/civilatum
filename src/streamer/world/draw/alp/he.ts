@@ -444,7 +444,7 @@ void main(){
       blood=mix(blood,vec3(.62,.045,.03),v*.8)*(.8+.4*blot.b)*mix(.55,1.,smoothstep(.1,.5,length(q)));
       plus_=skin_*(glow*.16*sun+shade*.2)*pow(1.-nv,2.)+glow*moonseen(blood,min(takes_*1.6,1.))*sat(-dot(n,key))*behind_*.75;
       // And from a candle behind it, as warm as through a hand.
-      if(alpLamps[0].w>0.) plus_+=lanterned(vec3(0.),skin_*vec3(.42,.2,.13),n);
+      if(lamps_>0.) plus_+=lanterned(vec3(0.),skin_*vec3(.42,.2,.13),n);
       rough=.5; shine_=.7; fills=1.-.45*folds; over_=inner;
     }
     if(K!=Ear){
