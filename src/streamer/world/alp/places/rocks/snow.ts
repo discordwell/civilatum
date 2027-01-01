@@ -2,7 +2,7 @@ import { along, ball, tube, unit, WORLD, type RGB, type Sink, type V3 } from '..
 import { clamp, hash, hills, mix, rise } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { ALP } from '../../stuff'
-import { BACK, ENDS, onPath, PATH, ROOF, underRoof, type Ground } from './plan'
+import { BACK, DRIFT, ENDS, onPath, PATH, ROOF, RUNS, underRoof, type Ground } from './plan'
 import { lump, pieces, skin } from './skin'
 import { STANDING } from './stone'
 
@@ -65,7 +65,8 @@ const passes = (x: number, z: number): boolean => { const p = PATH.near(x, z); r
 function melted(x: number, z: number): number {
   let deep = 0
   for (const [a, b, r] of STANDING) { const d = Math.hypot(x - a, z - b); if (d < r + 2.6) deep = Math.max(deep, (0.3 + 0.26 * r) * (1 - rise(r + 0.1, r + 2.6, d))) }
-  return deep
+  // (But not where somebody comes by: on the way up to the sledge one of them had dug half of it away.)
+  return deep && deep * rise(3, 6, Math.min(DRIFT.near(x, z).d, RUNS.near(x, z).d, PATH.near(x, z).d))
 }
 /** The same way in so many steps of one length. */
 function evenly(line: readonly { p: V3; deep: number }[], n: number): { p: V3; deep: number }[] {
