@@ -9,6 +9,8 @@ import type { Counted } from '../still'
 import { styled } from '../surface'
 import { DROP, DROP_VERTEX, LEAP, LEAP_VERTEX, MIST, MIST_VERTEX, SKIN, SKIN_VERTEX, TILE, WETTED } from './water'
 
+/** Metres round the edge of a leap in which all of it is; and from how many metres on nobody sees whether a stone is wet. */
+const REACH = 26, WETS = 90
 /** From so many metres on a piece of it is drawn with every second corner; how large the tile is; and how fine a sheet in the air is: across, and down. */
 const AFAR = 95, SIDE = 512, ACROSS = 20, DOWN = 34
 /** Slots of its pictures: what is in 0 to 3, 11 and 12 belongs to the light (paint.ts `dressed`). */
@@ -135,8 +137,11 @@ export function brooks(gl: GL, w: World) {
     draw(style: Style, s: State, view: View, screen: Target, fine: number, begin: (p: Pass) => void, cost: Counted): void {
       if (loading) for (const _ of this.load());
       const { stream, nets, races, leaps, drops, mists, ...tex } = made!, see = planes(view.vp), { map } = stream
-      const here = nets.filter((_, i) => seesBox(see, stream.nets[i]!.low, stream.nets[i]!.high)), box = map
-      if (!here.length && !seesBox(see, [box.x, -20, box.z], [box.x + box.wide * box.cell, 104, box.z + box.high * box.cell])) return
+      const here = nets.filter((_, i) => seesBox(see, stream.nets[i]!.low, stream.nets[i]!.high))
+      // Whoever has none of it in sight pays nothing for it.
+      if (!here.length && !stream.leaps.some(({ edge, falls }) => seesBox(see, [edge[0]![0] - REACH, edge[0]![1] - falls - 2, edge[0]![2] - REACH], [edge[0]![0] + REACH, edge[0]![1] + 3, edge[0]![2] + REACH]))) return
+      const away = ({ low, high: top }: Stream['nets'][number]): number => Math.hypot(Math.max(low[0] - view.at[0], 0, view.at[0] - top[0]), Math.max(low[2] - view.at[2], 0, view.at[2] - top[2]))
+      const near = Math.min(...here.map((net) => away(stream.nets[nets.indexOf(net)]!)), Infinity)
       const p = of(style), plain = fine < 1, [wide, high] = [screen.w, screen.h]
       const told = (q: Pass): void => {
         begin(q)
@@ -164,7 +169,7 @@ export function brooks(gl: GL, w: World) {
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, screen.color, 0)
       }
       gl.viewport(0, 0, wide, high)
-      if (!plain) {
+      if (!plain && near < WETS) {
         open(false)
         gl.disable(gl.DEPTH_TEST)
         told(p.wetted)
@@ -184,8 +189,7 @@ export function brooks(gl: GL, w: World) {
       gl.uniformMatrix4fv(p.skin.at('vp'), false, view.vp)
       foams(gl, p.skin, s)
       for (const net of here) {
-        const { low, high: top } = stream.nets[nets.indexOf(net)]!, dx = Math.max(low[0] - view.at[0], 0, view.at[0] - top[0]), dz = Math.max(low[2] - view.at[2], 0, view.at[2] - top[2])
-        const far = plain || dx * dx + dz * dz > AFAR * AFAR
+        const far = plain || away(stream.nets[nets.indexOf(net)]!) > AFAR
         gl.bindVertexArray(net.vao)
         gl.drawElements(gl.TRIANGLES, far ? net.far : net.near, gl.UNSIGNED_SHORT, far ? net.near * 2 : 0)
         cost.triangles += (far ? net.far : net.near) / 3

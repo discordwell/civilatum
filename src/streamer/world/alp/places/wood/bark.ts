@@ -62,14 +62,15 @@ export function creeps(s: Sink, points: readonly V3[], thick: (u: number) => num
   })
 }
 /** Its roots, each on a way of its own along the ground until it goes under. */
-export function roots(s: Sink, t: Trunk, land: (x: number, z: number) => number): void {
+export function roots(s: Sink, t: Trunk, land: (x: number, z: number) => number, road: (x: number, z: number) => number): void {
   for (const [i, r] of rootsOf(t).entries()) {
     const seed = t.x + i * 11, from = t.r * 1.35, n = 12, thick = t.r * 0.3 * r.thick
     let [x, z, a] = [t.x + Math.cos(r.a) * from, t.z + Math.sin(r.a) * from, r.a]
     const points: V3[] = [], step = r.long / n
     for (let k = 0; k <= n; k++) {
       const u = k / n
-      points.push([x, land(x, z) + thick * (0.42 - 1.5 * u ** 3) + 0.28 * thick * Math.sin(u * 9 + seed) * (1 - u), z])
+      // Under a path it goes through below: feet have trodden the earth over it.
+      points.push([x, land(x, z) + thick * (0.42 - 1.5 * u ** 3) + 0.28 * thick * Math.sin(u * 9 + seed) * (1 - u) - 1.6 * thick * (1 - rise(0.2, 2.6, road(x, z))), z])
       a += 0.32 * (dice(seed + k) - 0.5) + 0.05 * Math.sin(seed)
       x += Math.cos(a) * step
       z += Math.sin(a) * step

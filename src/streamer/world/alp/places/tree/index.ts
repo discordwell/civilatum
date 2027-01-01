@@ -1,16 +1,18 @@
 import type { Sink } from '../../../../deadwatch/ending/mesh'
-import type { Place, State } from '../../../types'
+import type { Place, Prop, State } from '../../../types'
 import { land } from '../../height'
 import { WOOD, type Crown, type Now } from '../../flora/leaves'
-import { crown as shakes, hangApples } from './apples'
+import { crown as shakes, hangApples, waspIn } from './apples'
 import { grow } from './grow'
-import { nothing, mown, trodden, type Sown } from '../../flora/sown'
+import { nothing, trodden, type Sown } from '../../flora/sown'
 import { BASKET, FLIES, FOOT, HIVES, PIVOT, TREE, VIEW } from './plan'
+import { hives, honey } from './hives'
+import { lives } from './owl'
 import { crownOf, giveOf } from './shaken'
 import { hang } from './swing'
 import { things } from './things'
 import { trunk } from './trunk'
-import { backOf, vine } from './vine'
+import { backOf, flower, leafy, vine } from './vine'
 import { bare, ways } from './way'
 import { limbs, Net, twigs, woodOf } from './wood'
 
@@ -28,6 +30,7 @@ function* allWood(land: Land): Generator<void, { net: Net; stiff: number }> {
   yield
   limbs(net, g, land)
   bare(net, land)
+  honey(net, land)
   const stiff = net.order.length
   yield
   twigs(net, g)
@@ -35,9 +38,11 @@ function* allWood(land: Land): Generator<void, { net: Net; stiff: number }> {
 }
 
 function* crown(): Generator<void, Crown> {
-  const { sprays } = yield* grow(), { net, stiff } = yield* allWood(land)
+  const { sprays } = yield* grow(), { net, stiff } = yield* allWood(land), own = leafy(land).sprays, all = new Float32Array(sprays.length + own.length)
+  all.set(sprays)
+  all.set(own, sprays.length)
   yield
-  return { sprays, wood: woodOf(net, stiff), now }
+  return { sprays: all, wood: woodOf(net, stiff), now }
 }
 
 /** What the painter has to know of it in a picture. */
@@ -51,21 +56,26 @@ function now(s: State): Now {
 /** What he bumps into: the same triangles as are drawn, but for what moves. */
 function shell(s: Sink, { corners: c, order }: Net, stiff: number): void {
   s.room(stiff)
-  const moves = (i: number): boolean => c[order[i]! * WOOD + 11]! > 0
+  // Not what moves, and not the honey.
+  const moves = (i: number): boolean => c[order[i]! * WOOD + 11]! > 0 || c[order[i]! * WOOD + 9]! > 2
   for (let i = 0; i < stiff; i++) { const o = order[i]! * WOOD, t = i - (i % 3); if (moves(t) || moves(t + 1) || moves(t + 2)) continue; s.corner(c[o]!, c[o + 1]!, c[o + 2]!, c[o + 3]!, c[o + 4]!, c[o + 5]!, [0.4, 0.4, 0.4], 0) }
 }
 
 /** Under it somebody has mown for the swing and the hives; round the trunk nothing grows for want of light but moss, and feet have worn a way from the path to the swing. */
 const at = (d: number): readonly [number, number] => [PIVOT[0] + FLIES[0] * d, PIVOT[2] + FLIES[2] * d]
 const flora: readonly Sown[] = [
+  // Nothing high stands before whoever comes by on the round and looks.
+  { at: [0, 0], along: [[-248, -57], [VIEW.x, VIEW.z], at(-20)], size: 11, soft: 6, grass: 0.7, thick: 0.95, flowers: { daisy: 0.35, clover: 0.3, poppy: 0, cornflower: 0, sorrel: 0, yarrow: 0, plantain: 0.1 } },
   { at: [-200, -30], size: [36, 26], yaw: -0.7, soft: 9, grass: 0.75, thick: 0.9, damp: 0.5, flowers: { daisy: 0.3, clover: 0.25, dandelion: 0.12, poppy: 0, cornflower: 0, sorrel: 0, yarrow: 0.05 } },
-  mown(HIVES.x + 4, HIVES.z + 4, 19, 15),
+  { at: [HIVES.x + 4, HIVES.z + 4], size: [27, 21], soft: 11, grass: 0.62, thick: 1, flowers: { daisy: 0.35, clover: 0.45, poppy: 0, cornflower: 0, sorrel: 0, yarrow: 0 } },
   { at: [0, 0], along: [[VIEW.x + 3, VIEW.z + 1.5], at(-22), at(-9), at(-3)], size: 2.4, soft: 2, grass: 0.35, thick: 0.12, flowers: 0.1 },
   trodden(...at(1), 7, 4.5),
   { at: [FOOT[0], FOOT[2]], size: 10, soft: 6, grass: 0.4, thick: 0.25, damp: 0.9, flowers: 0.1 },
   nothing(FOOT[0], FOOT[2], 4.6),
   nothing(BASKET[0], BASKET[2], 3.4),
 ]
+
+const BLOSSOM: Prop = { id: 'honeysuckle', draw: flower, seen: 90 }
 
 export const tree: Place = {
   id: 'tree', file: 'tree', ...TREE, crown, flora,
@@ -78,8 +88,12 @@ export const tree: Place = {
     hang(site)
     yield
     yield* things(site)
+    yield* hives(site)
+    lives(site)
     site.actor(shakes)
     hangApples(site, yield* grow())
+    waspIn(site)
+    for (const [i, p] of leafy(site.land).flowers.entries()) site.put(BLOSSOM, p[0], p[2], { y: p[1], abs: true, yaw: i * 2.1, size: 0.85 + 0.3 * ((i * 0.37) % 1) })
     yield
     site.spot('gate', VIEW.x, VIEW.z, -0.58)
     site.spot('view', VIEW.x, VIEW.z, -0.58)

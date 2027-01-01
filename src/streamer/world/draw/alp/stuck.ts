@@ -98,7 +98,7 @@ void main(){
 
 /** A pebble: an octahedron cut finer twice, and then bitten here and there. */
 function lump(): number[] {
-  const out: number[] = [], bump = ([x, y, z]: V3): V3 => { const k = 1 + 0.14 * Math.sin(x * 2.9 + 1) * Math.cos(y * 2.3) + 0.09 * Math.sin(z * 3.7 + x * 3); return [x * k, y * k, z * k] }
+  const out: number[] = [], bump = ([x, y, z]: V3): V3 => { const k = 1 + 0.2 * Math.sin(x * 3.4 + 1) * Math.cos(y * 2.9) + 0.14 * Math.sin(z * 4.7 + x * 4) - 0.12 * Math.max(0, y * z); return [x * k, y * k, z * k] }
   const ends: V3[] = [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]]
   const cut = (a: V3, b: V3, c: V3, deep: number): void => {
     if (!deep) { for (const p of [a, b, c]) out.push(...bump(p)); return }
@@ -133,14 +133,18 @@ function places(): Float32Array {
     let [a, z, r, large] = [0, 0, 1, 0]
     if (kind === 'crumb') {
       const end = k % 2, way = end ? -1 : 1, on = k % 5
+      large = 0.004 + 0.015 * rnd() ** 4
+      for (let tries = 0; tries < 30; tries++) {
       z = (rnd() * 2 - 1) * 0.33
-      large = 0.005 + 0.017 * rnd() ** 3
       if (on < 2) { a = way * (gap + bitten(end, z) + 0.004 + 0.16 * rnd() ** 2.4); r = 0.996 }
       else if (on < 4) {
         // Beside the cut, on the flat side: near the edge, and most of them far out.
         const far = 0.18 + 0.68 * Math.sqrt(rnd())
         a = way * (gap + (0.008 + 0.05 * rnd() ** 2) / far); r = -far; z = (rnd() < 0.5 ? -1 : 1) * HALF
-      } else { a = way * (gap - 0.004); r = Math.min(brink(end, z) - 0.02, 0.35 + 0.6 * rnd()); large *= 0.8 }
+      } else { a = way * (gap - 0.004); r = Math.min(brink(end, z) - 0.02, 0.35 + 0.6 * rnd()) }
+      // On cheese, and not over a hole.
+      if (on < 4 ? lies(a, z, Math.abs(r), large + 0.012) : holesOf('CUT').every(([u, v, w]) => Math.hypot(r - u!, z * (end ? -1 : 1) - v!) > w! + large + 0.01)) break
+      }
     } else if (kind === 'grit') { a = gap + 0.1 + rnd() * (2 * Math.PI - 2 * gap - 0.2); z = (rnd() < 0.75 ? (rnd() < 0.5 ? -1 : 1) * (0.36 + 0.09 * rnd()) : (rnd() * 2 - 1) * 0.3); r = Math.abs(z) > 0.34 ? 1.009 : 0.997; large = 0.003 + 0.007 * rnd() ** 2 }
     else {
       large = kind === 'blade' ? 0.07 + 0.12 * rnd() : 0.042 + 0.022 * rnd()

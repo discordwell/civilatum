@@ -9,8 +9,12 @@ import { strip } from './wild'
 // The wall in the north: a man has laid it, his father before him, and his sons mend it every spring. No mortar: every stone lies on two others, the large ones below, small ones wedged between, and slabs across the top that hold it all by their weight. It is as high as his chest, and
 // that is seventeen metres. In one place the snow has pressed it down, and there one sees into the forest.
 
-/** How high a course is, how many there are, how thick the wall is at its foot and under the slabs. */
-const COURSE = 2.45, MANY = 6, FOOT = 3.2, HEAD = 2.3
+/** How high the courses are from below, for the large stones lie below; how thick the wall is at its foot and under the slabs. */
+const COURSES = [3.2, 2.8, 2.5, 2.25, 2.05, 1.9] as const, MANY = COURSES.length, FOOT = 3.2, HEAD = 2.3
+/** How high so many of them are together. */
+const UP = [0, ...COURSES.map((_, i) => COURSES.slice(0, i + 1).reduce((n, h) => n + h, 0))]
+/** What a stone is made as: each course sizes its own. */
+const COURSE = 2.45
 /** At its eastern end, over the abyss, it goes down like a stair, a course after the other: over so many metres. */
 const STAIR = 104
 /** Where it has fallen: so many metres to each side of there it comes down like steps. */
@@ -37,7 +41,7 @@ export const stands = (d: number): number => Math.min(clamp((LONG - 2 - d) / STA
 const SIZES = [3.4, 4.1, 4.8, 5.6, 6.6] as const
 /** The face of each looks to +z. Two of each size, so that no eye finds the same one twice. */
 const BLOCKS: readonly Prop[] = SIZES.flatMap((long, i) => [0, 1].map((k): Prop => {
-  const seed = 200 + i * 7 + k * 31, r: V3 = [long / 2 + 0.16, COURSE / 2 + 0.17, 1.75]
+  const seed = 200 + i * 7 + k * 31, r: V3 = [long / 2 + 0.2, COURSE / 2 + 0.2, 1.75]
   const f = turned([0, 0, -0.15], 0.05 * (k - 0.5))
   return { id: `alp.wall.${i}.${k}`, draw: (s) => face(s, f, r, seed, true), far: (s) => face(s, f, r, seed, false), plain: 42, seen: 900 }
 }))
@@ -47,10 +51,10 @@ function face(s: Sink, f: ReturnType<typeof turned>, r: V3, seed: number, fine: 
   net(s, nu, nv, (u, v) => {
     const [a, b] = [u * 2 - 1, v * 2 - 1], [x, y] = [Math.sign(a) * Math.abs(a) ** 0.72, Math.sign(b) * Math.abs(b) ** 0.72], corner = off[(x > 0 ? 1 : 0) + (y > 0 ? 2 : 0)]!
     const cut = Math.max(0, Math.abs(x) + Math.abs(y) - (2 - corner)), k = 1 - 0.5 * cut, edge = Math.max(Math.abs(x), Math.abs(y))
-    const deep = r[2] * (1 - rise(0.78, 1, edge) ** 1.6 * 0.95) + (fine ? 0.13 * lumps([x * r[0], y * r[1], seed], 1.3, seed) + 0.05 * lumps([x * r[0], y * r[1], seed], 0.45, seed + 2) : 0) + 0.12 * x * (dice(seed + 9) - 0.5) + 0.2 * y * (dice(seed + 8) - 0.5)
+    const deep = r[2] * (1 - rise(fine ? 0.76 : 0.9, 1, edge) ** 1.6 * (fine ? 0.72 : 0.3)) + (fine ? 0.13 * lumps([x * r[0], y * r[1], seed], 1.3, seed) + 0.05 * lumps([x * r[0], y * r[1], seed], 0.45, seed + 2) : 0) + 0.12 * x * (dice(seed + 9) - 0.5) + 0.2 * y * (dice(seed + 8) - 0.5)
     const p: V3 = [x * r[0] * k * (1 + 0.03 * Math.sin(y * 3 + seed)), y * r[1] * k * (1 + 0.05 * Math.sin(x * 2.4 + seed)), deep]
     return add(add(add(f.o, f.x, p[0]), f.y, p[1]), f.z, p[2])
-  }, { stuff: ALP.wall, turn: true, colour: (_u, v, p, n) => weathered([p[0], p[1] + 2.2, p[2]], n, seed, { mossy: 0.3 + 0.25 * v, foot: 1 }) })
+  }, { stuff: ALP.rock, turn: true, colour: (_u, v, p, n) => weathered([p[0], p[1] + 2.2, p[2]], n, seed, { mossy: 0.3 + 0.25 * v, foot: 1 }) })
 }
 /** Slabs across the top. One rides on them. */
 const SLABS: readonly Prop[] = [[2.6, 0.5], [3.1, 0.58], [2.2, 0.46], [3.6, 0.54]].map(([half, thick], i) => ({
@@ -63,7 +67,7 @@ function slab(s: Sink, half: number, thick: number, seed: number, fine: boolean)
     const a = -u * Math.PI * 2, c = Math.cos(a), n = Math.sin(a), k = 1 / Math.max(Math.abs(c), Math.abs(n)) ** 0.86, out = v < 0.62 ? v / 0.62 : 1 - 0.5 * ((v - 0.62) / 0.38), y = v < 0.55 ? thick : lerp(thick, -thick, (v - 0.55) / 0.45)
     const broken = 1 - 0.07 * dice(Math.floor(u * 11) + seed) + 0.03 * Math.sin(a * 5 + seed), p: V3 = [c * k * out * broken * half, y, n * k * out * broken * (HEAD + 0.85)]
     return [p[0], p[1] + (fine ? 0.05 * lumps(p, 1.1, seed) * (v < 0.7 ? 1 : 0.4) : 0), p[2]]
-  }, { round: true, stuff: ALP.wall, colour: (_u, _v, p, n) => weathered([p[0], p[1] + 2, p[2]], n, seed, { mossy: 0.42, foot: 1 }) })
+  }, { round: true, stuff: ALP.rock, colour: (_u, _v, p, n) => weathered([p[0], p[1] + 2, p[2]], n, seed, { mossy: 0.42, foot: 1 }) })
 }
 
 const FROND: RGB = [0.24, 0.42, 0.13], YOUNG: RGB = [0.4, 0.56, 0.2]
@@ -93,11 +97,11 @@ function bracken(s: Sink, seed: number, k: number): void {
 /** On what height it stands: the ground's, without its small humps, for a wall is laid along a string. */
 const foot = (site: Site, d: number): number => [-9, -3, 3, 9].reduce((n, k) => { const { x, z } = wallAt(Math.min(LONG, Math.max(0, d + k))); return n + (site.land(x, z) || 0) / 4 }, 0) - 1
 /** Over the slabs. */
-const TOP = MANY * COURSE + 1.06
+const TOP = UP[MANY]! + 1.06
 
 /** A joint in it, so far along and so high: where that is, and which way one looks out of it. */
 export function holeAt(site: Site, along: number, up: number): { at: V3; yaw: number } {
-  const { x, z, yaw } = wallAt(along), out = lerp(FOOT, HEAD, up / (MANY * COURSE)) - 0.2
+  const { x, z, yaw } = wallAt(along), out = lerp(FOOT, HEAD, up / UP[MANY]!) - 0.2
   return { at: [x + Math.sin(yaw) * out, foot(site, along) + up, z + Math.cos(yaw) * out], yaw: yaw - Math.PI / 2 }
 }
 
@@ -108,7 +112,7 @@ function* trunk(site: Site): Generator<void, void, void> {
   const [{ x: ax, z: az, yaw: ay }, high] = [wallAt(from), foot(site, from + long * OVER) + TOP + 0.35], low = site.land(ax + Math.sin(ay) * 13, az + Math.cos(ay) * 13) + 0.2
   const at = (v: number): V3 => { const { x, z, yaw } = wallAt(from + v * long), out = lerp(13, -3.6, v); return [x + Math.sin(yaw) * out, low + (high - low) * (v / OVER) - (1.5 - 0.72 * v), z + Math.cos(yaw) * out] }
   const line = Array.from({ length: 12 }, (_, i) => at((i / 11) * ENDS))
-  site.draw((s) => limb(s, line, (v) => 1.5 - 0.72 * v * ENDS, { seed: 17, segs: 20, rings: 70, lump: 0.05, colour: barky(17, 0.35) }), { solid: true, floor: 'wood', seen: 420 })
+  site.draw((s) => limb(s, line, (v) => 1.5 - 0.72 * v * ENDS, { seed: 17, segs: 20, rings: 70, lump: 0.05, colour: barky(17, 0.12) }), { solid: true, floor: 'wood', seen: 420 })
   yield
   site.draw((s) => {
     // Stubs of its lower branches, as a ladder for squirrels, and beards of lichen on them.
@@ -121,15 +125,15 @@ function* trunk(site: Site): Generator<void, void, void> {
   }, { seen: 160 })
   yield
   const over: V3[] = line.map((p, i): V3 => [p[0], p[1] + 1.5 - 0.72 * (i / 11) * ENDS, p[2]])
-  for (let d = from + long * ENDS + 3; d < LONG - 24; d += 5) { const { x, z } = wallAt(d); over.push([x, foot(site, d) + courses(d) * COURSE + 1.06, z]) }
-  for (const [x, z] of [[270, -322], [266, -308], [260, -290], [256, -272]] as const) over.push([x, site.land(x, z), z])
+  for (let d = from + long * ENDS + 3; d < LONG - 6; d += 5) { const { x, z } = wallAt(d); over.push([x, foot(site, d) + UP[courses(d)]! + 1.06, z]) }
+  for (const [x, z] of [[263, -277], [258, -264]] as const) over.push([x, site.land(x, z), z])
   site.way({ id: 'wall-top', points: over, pull: 3 })
 }
 
-/** Where it ends the rock stands out of the turf, and turns whoever comes down that stair along itself, away from the abyss. */
+/** Where it turns the corner the rock stands out of the turf, between it and the abyss. */
 function outcrop(site: Site): void {
-  const y = site.land(276, -316)
-  for (const [i, [x, z, r, yaw]] of ([[286, -326, [7, 6.4, 4], -0.75], [288.5, -315, [6.4, 5.6, 3.6], -1.3], [287, -304, [6, 4.4, 3.6], -1.75], [282.5, -295, [4.4, 3, 3], -2.1]] as const).entries())
+  const y = site.land(284, -320)
+  for (const [i, [x, z, r, yaw]] of ([[287, -331, [7.4, 7.6, 4.4], -0.95], [290, -320, [6, 5, 4], -1.3], [288.5, -309, [4.6, 3.2, 3.4], -1.75]] as const).entries())
     site.draw((s) => rock(s, turned([x, y + r[1] * 0.35, z], yaw), [...r] as unknown as V3, 160 + i, { net: [38, 24], mossy: 0.5, faces: 9 }), { solid: true, floor: 'stone', seen: 420 })
 }
 
@@ -139,11 +143,11 @@ export function* wall(site: Site, holes: readonly (readonly [along: number, up: 
   for (let c = 0; c < MANY; c++) {
     let d = -1 + 3 * dice(c + 5), n = 0
     while (d < LONG - 2) {
-      const i = Math.min(4, Math.floor(dice(c * 131 + n * 1.37) * 5 * (1.15 - 0.09 * c))), long = SIZES[i]!, mid = d + long / 2
-      if (c < courses(mid) && !holes.some(([h, y]) => Math.abs(h - mid) < long / 2 && Math.abs(y - (c + 0.5) * COURSE) < COURSE / 2)) {
-        const { x, z, yaw } = wallAt(mid), y = foot(site, mid), thick = lerp(FOOT, HEAD, c / MANY) - 1.7, k = c * 977 + n * 13
+      const i = Math.min(4, Math.floor(dice(c * 131 + n * 1.37) * 5 * (1.15 - 0.09 * c))), size = COURSES[c]! / COURSE, long = SIZES[i]! * size, mid = d + long / 2
+      if (c < courses(mid) && !holes.some(([h, y]) => Math.abs(h - mid) < long / 2 && y > UP[c]! && y < UP[c + 1]!)) {
+        const { x, z, yaw } = wallAt(mid), y = foot(site, mid), k = c * 977 + n * 13, thick = lerp(FOOT, HEAD, c / MANY) - 1.7 * size + 0.42 * (dice(k + 8) - 0.6)
         const leans = Math.atan((foot(site, mid + long / 2) - foot(site, mid - long / 2)) / long)
-        for (const side of near(mid) ? [1, -1] : [1]) site.put(BLOCKS[i * 2 + (dice(k + side) > 0.5 ? 1 : 0)]!, x + Math.sin(yaw) * side * thick, z + Math.cos(yaw) * side * thick, { abs: true, y: y + (c + 0.5) * COURSE + 0.1 * (dice(k) - 0.5), yaw: yaw + (side < 0 ? Math.PI : 0) + 0.05 * (dice(k + 3) - 0.5), tilt: [0.05 * (dice(k + 4) - 0.5) - 0.03, side * leans + 0.03 * (dice(k + 5) - 0.5)], tint: tint(k) })
+        for (const side of near(mid) ? [1, -1] : [1]) site.put(BLOCKS[i * 2 + (dice(k + side) > 0.5 ? 1 : 0)]!, x + Math.sin(yaw) * side * thick, z + Math.cos(yaw) * side * thick, { abs: true, y: y + (UP[c]! + UP[c + 1]!) / 2 + 0.3 * (dice(k) - 0.5), size: size * (0.98 + 0.13 * dice(k + 7)), yaw: yaw + (side < 0 ? Math.PI : 0) + 0.13 * (dice(k + 3) - 0.5), tilt: [0.13 * (dice(k + 4) - 0.5) - 0.03, side * leans + 0.07 * (dice(k + 5) - 0.5)], tint: tint(k) })
       }
       d += long * 0.985
       n++
@@ -153,26 +157,26 @@ export function* wall(site: Site, holes: readonly (readonly [along: number, up: 
   }
   // What is behind the stones is more stones and dark; and that is what one bumps into.
   for (let d = 0; d < LONG; d += 6) {
-    const high = Math.min(courses(d + 0.5), courses(d + 5.5)) * COURSE
-    if (high < COURSE) continue
+    const high = UP[Math.min(courses(d + 0.5), courses(d + 5.5))]!
+    if (!high) continue
     const { x, z, yaw } = wallAt(d + 3), y = foot(site, d + 3)
-    site.draw((s) => box(s, turned([x, y + high / 2 - 1.2, z], yaw), [3.3, high / 2 + 1, HEAD - 0.35], [0.09, 0.085, 0.075], ALP.soil), { solid: true, floor: 'stone', seen: 420 })
+    site.draw((s) => box(s, turned([x, y + high / 2 - 1.2, z], yaw), [3.3, high / 2 + 1, HEAD - 1], [0.12, 0.11, 0.095], ALP.rock), { solid: true, floor: 'stone', seen: 420 })
   }
   yield
   for (let d = 0, n = 0; d < LONG - 1; n++) {
     const i = Math.floor(dice(n * 2.9 + 1) * 4), half = [2.6, 3.1, 2.2, 3.6][i]!, mid = d + half
     // Where it goes down each step has its slab too.
     const left = Math.min(courses(mid - half * 0.8), courses(mid + half * 0.8))
-    if (left) { const { x, z, yaw } = wallAt(mid), turns = dice(n) > 0.5, leans = Math.atan((foot(site, mid + half) - foot(site, mid - half)) / (2 * half)) * (turns ? -1 : 1); site.put(SLABS[i]!, x, z, { abs: true, y: foot(site, mid) + left * COURSE + 0.52, yaw: yaw + (turns ? Math.PI : 0), tilt: [0.03 * (dice(n + 3) - 0.5), leans + 0.024 * (dice(n + 7) - 0.5)], tint: tint(n + 5000) }) }
+    if (left) { const { x, z, yaw } = wallAt(mid), turns = dice(n) > 0.5, leans = Math.atan((foot(site, mid + half) - foot(site, mid - half)) / (2 * half)) * (turns ? -1 : 1); site.put(SLABS[i]!, x, z, { abs: true, y: foot(site, mid) + UP[left]! + 0.52, yaw: yaw + (turns ? Math.PI : 0), tilt: [0.03 * (dice(n + 3) - 0.5), leans + 0.024 * (dice(n + 7) - 0.5)], tint: tint(n + 5000) }) }
     d += half * 1.97
     if (n % 30 === 0) yield
   }
   yield
   // Ferns where it is damp, moss cushions, and the stones that have fallen, the largest farthest down the slope.
   for (let n = 0; n < 90; n++) {
-    const d = dice(n * 3.7) * LONG, up = COURSE * (1 + Math.floor(dice(n * 5.1) * 4))
-    if (courses(d) * COURSE < up + 3) continue
-    const { x, z, yaw } = wallAt(d), out = lerp(FOOT, HEAD, up / (MANY * COURSE)) - 0.15
+    const d = dice(n * 3.7) * LONG, up = UP[1 + Math.floor(dice(n * 5.1) * 4)]!
+    if (UP[courses(d)]! < up + 2.5) continue
+    const { x, z, yaw } = wallAt(d), out = lerp(FOOT, HEAD, up / UP[MANY]!) - 0.15
     site.put(FERNS[n % 3]!, x + Math.sin(yaw) * out, z + Math.cos(yaw) * out, { abs: true, y: foot(site, d) + up, yaw: yaw + 0.4 * (dice(n) - 0.5), size: 0.8 + 0.6 * dice(n + 2) })
   }
   yield
@@ -184,7 +188,7 @@ export function* wall(site: Site, holes: readonly (readonly [along: number, up: 
     // Where people climb over it they have cleared a way, and what lay under the spruce it has pressed into the ground.
     if (Math.abs(x - gx - 1.5 * Math.sin(z * 0.2)) < 3.6 + size * 0.7 || (x > gx + 9 && far > 5)) continue
     const y = site.land(x, z) + size * 0.25 + (far < 5 ? 1.2 * dice(n) : 0)
-    site.draw((s) => rock(s, turned([x, y, z], dice(n) * 6, 0.5 * (dice(n + 1) - 0.5), 0.5 * (dice(n + 2) - 0.5)), [size * 1.25, size * 0.72, size * 0.95], 400 + n, { net: [18, 11], mossy: 0.35, stuff: ALP.wall }), { solid: true, floor: 'stone', seen: 260 })
+    site.draw((s) => rock(s, turned([x, y, z], dice(n) * 6, 0.5 * (dice(n + 1) - 0.5), 0.5 * (dice(n + 2) - 0.5)), [size * 1.25, size * 0.72, size * 0.95], 400 + n, { net: [18, 11], mossy: 0.35, stuff: ALP.rock }), { solid: true, floor: 'stone', seen: 260 })
     if (n % 6 === 0) yield
   }
 }

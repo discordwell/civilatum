@@ -1,8 +1,10 @@
-import { hills, mix, rise } from '../../../land/noise'
+import { cross, tube, type Sink } from '../../../../deadwatch/ending/mesh'
+import { hash, hills, mix, rise } from '../../../land/noise'
 import type { RGB } from '../../../types'
+import { ALP } from '../../stuff'
 import { add, axis, sub, topAt, unit, vineAt, LOW, type V3 } from './plan'
 import { paint } from './trunk'
-import type { Net } from './wood'
+import { rings, type Net } from './wood'
 
 // The honeysuckle round the trunk: how it creeps up to it through the grass, winds up, and ends on the low limb. Its back is worn bare by whoever has gone up there before him: marten, dormouse, cat.
 
@@ -46,3 +48,28 @@ export function vine(net: Net, land: Land): void {
   net.tube(thin, { sides: 7, paint: of(0.85) }, [0, 1, 0])
 }
 
+/** Its own leaves, in handfuls as those of the tree, only smaller, on the side where nobody goes; and where its flowers are. */
+export function leafy(land: Land): { sprays: number[]; flowers: V3[] } {
+  const sprays: number[] = [], flowers: V3[] = [], line = vineLine(land)
+  for (let i = 5; i < line.length - 2; i++) for (let k = 0; k < 2; k++) {
+    const n = hash(i, k, 31)
+    if (n > 0.62) continue
+    const { at, r } = line[i]!, o = axis(at[1] - axis(0)[1]), out = unit([at[0] - o[0], 0, at[2] - o[2]]), low = 0.15 + 0.75 * hash(i, k, 32), go = unit(add(add(out, [0, -1, 0], low), [hash(i, k, 33) - 0.5, 0.4 * hash(i, k, 34), hash(i, k, 35) - 0.5], 1.2)), from = add(add(at, out, r * 0.85), [0, -1, 0], r * 0.55 * low)
+    sprays.push(...from, 0.6, ...go, 0.42 + 0.2 * hash(i, k, 36), 0, 0.5, n)
+    if (n < 0.17 && i > 12) flowers.push(add(from, go, 0.35))
+  }
+  return { sprays, flowers }
+}
+/** A head of its flowers: long horns, cream, yellow where they are a day old, rose where they are still shut; and what they have in them hangs out. */
+export function flower(s: Sink): void {
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4, up = 0.25 + 0.6 * hash(i, 1), d: V3 = unit([Math.cos(a), up, Math.sin(a)]), shut = i > 6, long = shut ? 0.5 : 0.75 + 0.2 * hash(i, 2), c: RGB = shut ? [0.78, 0.52, 0.5] : i % 3 ? [0.8, 0.76, 0.6] : [0.78, 0.64, 0.3]
+    const line = [0, 0.4, 0.75, 1].map((u): V3 => add([d[0] * long * u, d[1] * long * u, d[2] * long * u], [0, -1, 0], 0.12 * u * u))
+    tube(s, rings(line, shut ? [0.03, 0.04, 0.07, 0.03] : [0.03, 0.04, 0.05, 0.1]), { c, stuff: ALP.petal, segs: 6, caps: shut })
+    if (shut) continue
+    // Four of its lips stand up together, the fifth hangs.
+    const end = line[3]!, x = unit(cross(d, [0, 1, 0])), y = cross(x, d)
+    for (const [w, h, back] of [[0.2, 0.3, 0.05], [0.07, -0.34, -0.12]] as const) s.quad(add(end, x, -w * 0.5), add(end, x, w * 0.5), add(add(add(end, y, h), d, -back), x, w), add(add(add(end, y, h), d, -back), x, -w), d, c, ALP.petal)
+    for (let k = -1; k <= 1; k++) tube(s, rings([end, add(add(add(end, d, 0.28), x, k * 0.08), y, 0.05)], [0.01, 0.014]), { c: [0.82, 0.68, 0.26], stuff: ALP.stalk, segs: 3 })
+  }
+}

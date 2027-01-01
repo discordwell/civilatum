@@ -45,6 +45,9 @@ export interface Mood {
   tune?: number
   /** Seconds he has stood still. */
   stood?: number
+  /** On the alp: how many bells have rung, and the hour (alp/hours.ts). */
+  bells?: number
+  hour?: number
 }
 export interface Band {
   /** Sixteenths a second, or null: he cranks it himself. */
@@ -56,6 +59,8 @@ export interface Band {
   look?(t: number, m: Mood): void
   /** Saved, arrived, found: everybody at once. */
   glad?(t: number): void
+  /** The great bell of the alp has rung. */
+  great?(t: number): void
   /** He is down: whatever it does about that. */
   fall?(t: number): void
   /** Not a sound more. */

@@ -8,7 +8,9 @@ import type { Wave } from './dsp'
 
 export const VOICES = 32
 /** What plays, and how many of a kind at once. */
-const MOST = { ground: 6, knock: 8, mouth: 5, band: 20 } as const
+const MOST = { ground: 6, knock: 8, mouth: 5, band: 20,
+  /** What there is to hear of a place by itself, and bells: both go on when he holds his breath. By noise/alp. */
+  air: 13, bell: 13 } as const
 export type Kind = keyof typeof MOST
 /** How far ahead a voice may already be waiting for its moment. */
 const SOON = 0.3
@@ -21,6 +23,8 @@ export interface How {
   /** Cents it goes to while it sounds. */
   slide?: number
   pan?: number
+  /** Where it is by the time it is over: whoever goes past. */
+  pans?: number
   /** Nothing above this many Hz: what is far away. */
   low?: number
   /** Seconds after which it is let go, and how long that takes. */
@@ -28,6 +32,8 @@ export interface How {
   fade?: number
   /** How much of it goes into the room. */
   send?: number
+  /** How much of it goes out to the mountains, which give it back twice. By noise/alp. */
+  echo?: number
   /** Who stays when it gets crowded: the greater. */
   weight?: number
 }
@@ -161,6 +167,24 @@ function caveOf(rate: number): AudioBuffer {
   return cave
 }
 
+const cliffs = new Map<number, AudioBuffer>()
+/** A wall of rock a mile wide: what comes back from it comes from a hundred places, one after the other, and is dull. */
+function cliffOf(rate: number): AudioBuffer {
+  let cliff = cliffs.get(rate)
+  if (cliff) return cliff
+  const dice = rng(2962), n = Math.round(0.6 * rate)
+  cliffs.set(rate, (cliff = new AudioBuffer({ length: n, sampleRate: rate, numberOfChannels: 2 })))
+  for (const side of [0, 1]) {
+    const w = new Float32Array(n)
+    for (let i = 0, a = 0; i < n; i++) { const t = i / rate; a += 0.5 * (dice() * 2 - 1 - a); w[i] = 0.085 * a * Math.min(1, t / 0.02) * Math.exp(-t * 9) * (1 - i / n) }
+    for (let k = 0; k < 7; k++) { const j = Math.round((0.004 + 0.011 * k * (0.8 + 0.4 * dice())) * rate); for (let q = 0; q < 8; q++) w[j + q]! += 0.24 * 0.7 ** k * Math.exp(-q / 3) }
+    cliff.copyToChannel(w, side)
+  }
+  return cliff
+}
+/** When the mountains answer, in seconds; what is left of it there (Hz); and how loud. */
+const ANSWERS = [[1.5, 1900, 0.42], [2.9, 1050, 0.24]] as const
+
 export type Mixer = ReturnType<typeof mixer>
 
 export function mixer({ ctx, dest }: Out) {
@@ -182,7 +206,7 @@ export function mixer({ ctx, dest }: Out) {
   const rest = bus(1, all)
   /** What makes room in the band for whatever happens. */
   const duck = bus(1, rest)
-  const buses = { ground: bus(LEVELS.ground, rest), knock: bus(LEVELS.knock, rest), mouth: bus(LEVELS.mouth, all), band: bus(1, duck) }
+  const buses = { ground: bus(LEVELS.ground, rest), knock: bus(LEVELS.knock, rest), mouth: bus(LEVELS.mouth, all), band: bus(1, duck), air: bus(1, all), bell: bus(1, all) }
   const room = ctx.createConvolver()
   room.normalize = false
   room.buffer = openAir(ctx.sampleRate)
@@ -203,6 +227,25 @@ export function mixer({ ctx, dest }: Out) {
   for (const b of [buses.ground, buses.knock, buses.mouth]) b.connect(mouthOf)
   duck.connect(gain(0.4, mouthOf))
   cave.connect(rest)
+  /** Built when somebody first calls out to them: the island has none. */
+  let mountains: { in: GainNode; from: StereoPannerNode[] } | null = null
+  const farOff = () => {
+    if (mountains) return mountains
+    const [cliff, into] = [ctx.createConvolver(), ctx.createGain()]
+    cliff.normalize = false
+    cliff.buffer = cliffOf(ctx.sampleRate)
+    cliff.connect(all)
+    const from = ANSWERS.map(([sec, hz, k]) => {
+      const [late, low, dull, p] = [ctx.createDelay(4), ctx.createBiquadFilter(), ctx.createBiquadFilter(), ctx.createStereoPanner()]
+      late.delayTime.value = sec
+      low.type = 'highpass'
+      low.frequency.value = 190
+      dull.frequency.value = hz
+      into.connect(late).connect(low).connect(dull).connect(p).connect(gain(k, cliff))
+      return p
+    })
+    return (mountains = { in: into, from })
+  }
   let inside = 0
   let voices: Sounding[] = []
   /** The most there ever were at once, for whoever checks it. */
@@ -242,7 +285,7 @@ export function mixer({ ctx, dest }: Out) {
     /** Plays a wave once. Null when nobody would have heard it. What was due before the clock began it plays at once: a browser refuses every time below nought. */
     play(w: Wave, due: number, how: How = {}): Voice | null {
       const t = Math.max(0, due)
-      const { kind = 'knock', gain: k = 1, rate = 1, slide, pan = 0, low, hold, fade = 0.03, send = 0, weight = k } = how
+      const { kind = 'knock', gain: k = 1, rate = 1, slide, pan = 0, pans, low, hold, fade = 0.03, send = 0, echo = 0, weight = k } = how
       if (k < 0.004 || w.length < 2 || !admit(kind, weight, t)) return null
       const src = ctx.createBufferSource()
       src.buffer = bufferOf(w)
@@ -260,13 +303,15 @@ export function mixer({ ctx, dest }: Out) {
         node = node.connect(lp)
       }
       node = node.connect(g)
-      if (Math.abs(pan) > 0.02) {
+      if (Math.abs(pan) > 0.02 || pans !== undefined) {
         const p = ctx.createStereoPanner()
         p.pan.value = Math.max(-1, Math.min(1, pan))
+        if (pans !== undefined) p.pan.setValueAtTime(p.pan.value, t), p.pan.linearRampToValueAtTime(Math.max(-1, Math.min(1, pans)), t + w.length / RATE / rate)
         node = node.connect(p)
       }
       node.connect(buses[kind])
       if (send) node.connect(gain(send, room))
+      if (echo) node.connect(gain(echo, farOff().in))
       const long = w.length / RATE / rate
       const v: Sounding = {
         kind,
@@ -301,8 +346,8 @@ export function mixer({ ctx, dest }: Out) {
       if (hold !== undefined) v.end(t + hold)
       return v
     },
-    /** Plays a wave round and round through `through`, silent until it is given a gain. */
-    hold(w: Wave, due: number, kind: Kind, through?: (src: AudioNode) => AudioNode, weight = 9): Held {
+    /** Plays a wave round and round through `through`, silent until it is given a gain. `wide`: in each ear another part of it, for what is all round him. */
+    hold(w: Wave, due: number, kind: Kind, through?: (src: AudioNode) => AudioNode, weight = 9, wide = false): Held {
       const t = Math.max(0, due)
       const src = ctx.createBufferSource()
       src.buffer = bufferOf(w)
@@ -310,9 +355,21 @@ export function mixer({ ctx, dest }: Out) {
       const g = ctx.createGain()
       g.gain.value = 0
       const p = ctx.createStereoPanner()
-      ;(through ? through(src) : src).connect(g).connect(p).connect(buses[kind])
       // Not always from its beginning.
-      src.start(t, (t * 0.377) % (w.length / RATE))
+      const long = w.length / RATE, from = (t * 0.377) % long, sources = [src]
+      let into: AudioNode = src
+      if (wide) {
+        const [other, both] = [ctx.createBufferSource(), ctx.createChannelMerger(2)]
+        other.buffer = src.buffer
+        other.loop = true
+        src.connect(both, 0, 0)
+        other.connect(both, 0, 1)
+        other.start(t, (from + long * 0.46) % long)
+        sources.push(other)
+        into = both
+      }
+      ;(through ? through(into) : into).connect(g).connect(p).connect(buses[kind])
+      src.start(t, from)
       const v: Sounding = { kind, weight, from: t, until: Infinity, end: (at) => held.end(at) }
       const held: Held = {
         rate: src.playbackRate,
@@ -328,11 +385,15 @@ export function mixer({ ctx, dest }: Out) {
           if (v.until < Infinity) return
           g.gain.setTargetAtTime(0, at, 0.015)
           v.until = at + 0.1
-          src.stop(at + 0.12)
+          for (const x of sources) x.stop(at + 0.12)
         },
       }
       enter(v)
       return held
+    },
+    /** From which side, -1 to 1, the first and the second answer of the mountains comes now. */
+    turn(sides: readonly number[], t: number) {
+      for (const [i, p] of (mountains?.from ?? []).entries()) p.pan.setTargetAtTime(0.75 * sides[i]!, t, 0.15)
     },
     /** How much of a roof is over him, 0 to 1. */
     space(k: number, t: number) {

@@ -103,7 +103,7 @@ export const blade: Actor<{ on: true }> = {
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n, top = FLOOR + 0.5 + (high - 0.6) * u, long = Math.min((top - FLOOR) / fall, DOOR.in + 38), breath = 1 + 0.22 * Math.sin(s.tick / 97 + i * 2.1) + 0.12 * Math.sin(s.tick / 41 + i)
       const mid: V3 = [(x0 + x1) / 2 - (k * long) / 2, top - (fall * long) / 2, DOOR.in - long / 2]
-      soft({ at: mid, size: Math.max(1.1, wide * 0.5), tint: [1, 0.9, 0.72], thick: 0.16 * much * breath * clamp(1.4 / wide, 0.35, 1), odd: 0, way: [(-k * long) / 2, (-fall * long) / 2, -long / 2] })
+      soft({ at: mid, size: Math.max(1.1, wide * 0.5), tint: [1, 0.9, 0.72], thick: 0.11 * much * breath * clamp(1.4 / wide, 0.35, 1), odd: 0, way: [(-k * long) / 2, (-fall * long) / 2, -long / 2] })
     }
   },
 }

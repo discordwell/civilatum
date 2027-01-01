@@ -1,9 +1,10 @@
-import type { Sink, V3 } from '../../../../deadwatch/ending/mesh'
+import { ball, WORLD, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import type { Prop, Site } from '../../../types'
+import { ALP } from '../../stuff'
 import { storey } from './beans'
 import { crownOf, sunHead, sunStalk } from './flowers'
 import { carrot, onion, strawberry } from './fruit'
-import { AHEAD, BEDS, besideRun, dir, ground, level, on, put, RIGHT, LEFT } from './lay'
+import { BEDS, besideRun, ground, level, on, put, RIGHT, LEFT } from './lay'
 import { cabbage, gourd, lettuce, parasol, stalk, trumpet, type Salad } from './leaves'
 
 // What stands in the beds, and where: sown by somebody with a string and a good eye, and since then it has grown as it liked.
@@ -26,7 +27,9 @@ const TRUMPET = several(2, (i) => plant(`trumpet ${i}`, (s, near) => trumpet(s, 
 const TALL = [31, 28.5, 33, 27, 30] as const
 const SUNSTALK = TALL.map((high, i) => plant(`sunflower ${i}`, (s, near) => sunStalk(s, near, i + 1, high), 22, 70, 600))
 export const SUNHEAD = several(2, (i) => plant(`sun ${i}`, (s, near) => sunHead(s, near, i + 1), 30, 90, 700))
-const ORANGE = plant('pumpkin', (s, near) => gourd(s, near, 1, 3.05, [0.76, 0.33, 0.045]), 24, 80), GREENISH = plant('pumpkin green', (s, near) => gourd(s, near, 4, 2.1, [0.42, 0.43, 0.13]), 20, 70)
+/** Round enough to bump into. */
+const round = (p: Prop, r: number): Prop => ({ ...p, floor: 'wood', solid: (s) => ball(s, { ...WORLD, o: [0, r * 0.76, 0] }, [r, r * 0.8, r], [0.5, 0.5, 0.5], ALP.skin, 12) })
+const ORANGE = round(plant('pumpkin', (s, near) => gourd(s, near, 1, 3.05, [0.76, 0.33, 0.045]), 24, 80), 3.05), GREENISH = round(plant('pumpkin green', (s, near) => gourd(s, near, 4, 2.1, [0.42, 0.43, 0.13]), 20, 70), 2.1)
 
 /** Where the five sunflowers stand, along the fence at the sunny end. */
 export const SUNFLOWERS: readonly (readonly [s: number, t: number])[] = [[44.6, -31], [45.4, -17.5], [44.8, 13.5], [45.6, 25], [44.4, 35.5]]
@@ -39,10 +42,20 @@ export const poleAt = (s: number, side: 1 | -1, u: number): V3 => {
 }
 const LEAN = Math.atan(POLES.t / POLES.cross)
 
+/** Where somebody who comes down from above falls softly: the heads of salad, and the leaves of the pumpkins by the scarecrow. */
+export const SOFT: V3[] = []
 function salad(site: Site): void {
+  SOFT.length = 0
   for (const side of [1, -1]) for (let row = 0; row < 3; row++) for (let i = 0; i < 3; i++) {
     const s = -43 + i * 5 + (row % 2) * 1.6 + (site.dice() - 0.5) * 0.6, t = side * (8.7 + row * 5.1 + (site.dice() - 0.5) * 0.5), [x, , z] = put(s, t)
     site.put(SALAD[(row * 2 + i + (side > 0 ? 0 : 1)) % SALAD.length]!, x, z, { y: ground(s, t) - 0.12, abs: true, yaw: site.dice() * 6.28, size: 0.92 + 0.2 * site.dice(), tilt: [(site.dice() - 0.5) * 0.12, (site.dice() - 0.5) * 0.12] })
+    SOFT.push([x, ground(s, t) + 1.7, z])
+  }
+  // In the nave too, in a row on each side, where it is cool.
+  for (const side of [1, -1]) for (let i = 0; i < 6; i++) {
+    const s = -25.4 + i * 4.9 + (site.dice() - 0.5) * 0.7, t = side * (8.5 + (site.dice() - 0.5) * 0.6), [x, y, z] = put(s, t)
+    site.put(SALAD[(i * 2 + (side > 0 ? 1 : 0)) % SALAD.length]!, x, z, { y: y - 0.12, abs: true, yaw: site.dice() * 6.28, size: 0.8 + 0.16 * site.dice() })
+    SOFT.push([x, y + 1.5, z])
   }
 }
 function beans(site: Site): void {
@@ -106,20 +119,18 @@ function pumpkins(site: Site): void {
     const [a, b] = [s + (site.dice() - 0.5) * 3.2, t + (site.dice() - 0.5) * 3.2], [x, y, z] = put(a, b)
     // Their stalks stand on both sides of the furrow, and the leaves close over it.
     if (besideRun(a, b) < 2.7) continue
-    site.put(PARASOL[Math.floor(site.dice() * 6)]!, x, z, { y: y - 0.1, abs: true, yaw: site.dice() * 6.28, size: 0.86 + 0.3 * site.dice() })
+    const kind = Math.floor(site.dice() * 6), size = 0.86 + 0.3 * site.dice()
+    site.put(PARASOL[kind]!, x, z, { y: y - 0.1, abs: true, yaw: site.dice() * 6.28, size })
+    SOFT.push([x, y + (4.6 + 0.62 * kind) * size, z])
   }
   for (const [p, s, t, k, yaw] of [[ORANGE, 9.4, 12.6, 1, 0.4], [GREENISH, 34, 30.5, 1, 2], [GREENISH, 20.5, 33.5, 0.8, 4]] as const) { const [x, y, z] = put(s, t); site.put(p, x, z, { y: y - 0.25, abs: true, size: k, yaw, tilt: [0.08, 0.06] }) }
   for (const [s, t, k, n] of [[6.5, 17, 1, 0], [14.5, 10.4, 0.95, 0], [18.5, 19.6, 0.9, 1], [29, 13.2, 1, 0], [26, 24.6, 1, 0], [39, 21.5, 0.9, 1]] as const) { const [x, y, z] = put(s, t); site.put(TRUMPET[n]!, x, z, { y: y + 1.4 + site.dice(), abs: true, size: k, yaw: site.dice() * 6.28, tilt: [0.5 * (site.dice() - 0.5), 0.5 * (site.dice() - 0.5)] }) }
 }
 function sunflowers(site: Site): void {
-  for (const [i, [s, t]] of SUNFLOWERS.entries()) {
-    const [x, y, z] = put(s, t), high = TALL[i]!, yaw = AHEAD + Math.PI + (site.dice() - 0.5) * 0.3
-    site.put(SUNSTALK[i]!, x, z, { y: y - 0.1, abs: true, yaw })
-    const [a, b] = crownOf(high), o = [x + Math.cos(yaw) * a, y - 0.1 + b, z - Math.sin(yaw) * a] as const
-    site.put(SUNHEAD[i % 2]!, o[0] + Math.cos(yaw) * 0.5, o[2] - Math.sin(yaw) * 0.5, { y: o[1], abs: true, yaw, tilt: [0, -0.3], size: 0.9 + 0.2 * site.dice() })
-  }
+  for (const [i, [s, t]] of SUNFLOWERS.entries()) { const [x, y, z] = put(s, t); site.put(SUNSTALK[i]!, x, z, { y: y - 0.1, abs: true, yaw: i * 1.3 }) }
 }
+/** Where the head of each sits, the middle of its face, when it looks that way. */
+export const faceAt = (i: number, yaw: number): V3 => { const [s, t] = SUNFLOWERS[i]!, [x, y, z] = put(s, t), b = crownOf(TALL[i]!)[1], r = 0.75; return [x + Math.cos(yaw) * r, y - 0.1 + b + 0.1, z - Math.sin(yaw) * r] }
 export function* beds(site: Site): Generator<void, void, void> {
   for (const part of [salad, cabbages, roots, beans, strawberries, pumpkins, sunflowers]) { part(site); yield }
-  void dir
 }

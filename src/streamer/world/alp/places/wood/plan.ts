@@ -14,7 +14,7 @@ export const TRUNKS: readonly Trunk[] = [
   // Up on the bank and behind it.
   spruce(-166, -234, 5.1, 250, 1, 2), spruce(-210, -251, 5.5, 262, -2, 0, 7), spruce(-256, -248, 5.9, 278, 1, -1, 7), spruce(-186, -262, 5.2, 254, 0, 2), spruce(-280, -246, 5.6, 266, -1, 0), spruce(-148, -212, 4.9, 244, 2, -1),
   // Round the wood cutter's place, and on towards the wall.
-  spruce(-238, -304, 5.5, 262), spruce(-164, -302, 5.3, 256, 2, 0), spruce(-266, -286, 5.8, 272, -2, 1), spruce(-200, -322, 5.6, 268), spruce(-136, -272, 4.8, 240, -2, 2), spruce(-128, -304, 5, 246), spruce(-292, -312, 5.7, 270, 1, 0),
+  spruce(-256, -309, 5.5, 262), spruce(-162, -303, 5.3, 256, 2, 0), spruce(-272, -284, 5.8, 272, -2, 1), spruce(-200, -322, 5.6, 268), spruce(-136, -272, 4.8, 240, -2, 2), spruce(-128, -304, 5, 246), spruce(-292, -312, 5.7, 270, 1, 0),
   spruce(-300, -238, 5.4, 258), spruce(-168, -332, 5.7, 276),
 ]
 
@@ -25,20 +25,27 @@ export const SOFT = 26
 
 /** Where the sun comes down between the crowns: what it falls on, and how wide it is there. Its foot stays where it is at every hour of the day; it only comes from somewhere else. */
 export const SHAFTS: readonly (readonly [x: number, y: number, z: number, r: number])[] = [
-  // The fly agaric; beside the log; on the log; the depth.
-  [-187, 72.5, -171, 4.4], [-216, 71.5, -186, 5.2], [-207, 80, -197, 3.2], [-250, 70, -190, 6],
+  // The fly agaric; beside the log; through the hole in it; the depth.
+  [-182, 73, -173.5, 4.6], [-216, 71.5, -186, 5.2], [-204.2, 73, -191.8, 2.7], [-250, 70, -190, 6],
   // Where the ride goes into the log; the bank; under the roots, where somebody is at home; the ring.
-  [-230, 76, -222, 4.6], [-196, 84, -240, 5], [-258, 71, -206, 3.4], [-268, 70.5, -168, 4.2],
+  [-223, 75, -216, 4.6], [-196, 84, -240, 5], [-258, 71, -206, 3.4], [-268, 70.5, -168, 4.2],
   // Behind the web; two far ones that only give the wood its depth.
-  [-160, 77, -200, 6], [-232, 84, -246, 5.5], [-276, 72, -226, 6.5], [-184, 80, -218, 3.6],
+  [-172.8, 77.5, -210.7, 6], [-232, 84, -246, 5.5], [-276, 72, -226, 6.5], [-184, 80, -218, 3.6],
 ]
 /** The tangent of the height from which it comes down in here, at the least: through the gaps of the crowns the light of a low sun falls steeper than the sun stands. */
 export const STEEP = 0.66
 
-/** The fallen trunk: he rolls in at `from` and comes out at `to`, where the sun is. Its middle over the ground, how thick it is outside and how wide inside. */
-export const LOG = { from: [-222, -215] as const, to: [-196, -181] as const, up: 3.5, out: 4.9, in: 3.7 } as const
+/** The fallen trunk: he rolls in at `from` and comes out at `to`, where the sun is. Its middle over the ground, how thick it is outside and how wide inside; and so many metres along it is open to the sky. */
+export const LOG = { from: [-216.6, -208] as const, to: [-196, -181] as const, up: 3.55, out: 4.9, in: 3.75, hole: 20.5 } as const
 
-export const AGARIC: readonly [x: number, z: number] = [-187, -171]
+/** The ground under it, from one end to the other: a little downhill. */
+export const LOGBED = [74.6, 71.4] as const
+
+export const AGARIC: readonly [x: number, z: number] = [-182, -173.5]
+/** Where the wood cutter works: level ground, open to the west. */
+export const CLEARING = { x: -212, z: -287, y: 99.6, r: 31 } as const
+/** The hill the ants have made of needles. */
+export const ANTHILL = { x: -266, z: -146, r: 10.5, high: 10 } as const
 
 export const flat = (a: readonly [number, number], b: readonly [number, number]): number => Math.hypot(a[0] - b[0], a[1] - b[1])
 const along = (() => { const [a, b] = [LOG.from, LOG.to], l = flat(a, b); return { x: a[0], z: a[1], dx: (b[0] - a[0]) / l, dz: (b[1] - a[1]) / l, l } })()

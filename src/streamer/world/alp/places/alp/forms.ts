@@ -115,6 +115,6 @@ export function limb(s: Sink, points: readonly V3[], r: (v: number) => number, {
 export const barky = (seed: number, mossy = 0.3) => (u: number, v: number, p: V3, n: V3): RGB => {
   const c = mix3([0.3, 0.23, 0.17], [0.47, 0.41, 0.35], 0.5 + 0.5 * Math.sin(u * 40 + seed + 2 * hills(v * 9, u * 5, 8)))
   const green = mossy * (0.6 + 0.6 * n[1]) + 0.5 * lumps(p, 0.9, seed)
-  return mix3(mix3(c, MINT, 0.5 * Math.max(0, lumps(p, 0.4, seed + 7) - 0.3)), MOSS, Math.min(1, Math.max(0, (green - 0.3) * 2)))
+  return mix3(mix3(c, MINT, 0.5 * Math.max(0, lumps(p, 0.4, seed + 7) - 0.3)), MOSS, Math.min(0.7, Math.max(0, (green - 0.42) * 1.6)))
 }
 export { DARK, EARTH, GREY, HONEY, MINT, MOSS }
