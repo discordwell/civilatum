@@ -72,7 +72,8 @@ export const STUFF = { cloth: 0, skin: 1, leather: 2, brass: 3, glow: 4, gloss: 
   brick: 9, glass: 10, letter: 11, tile: 12 } as const
 
 export class Sink {
-  data = new Float32Array(1 << 18)
+  /** It grows with what is drawn (`room`): it had begun with a megabyte, and a world keeps hundreds of small parts in sinks of their own (360 of the alp's 900 MB, 2027-01-01). */
+  data = new Float32Array(1 << 12)
   n = 0
   /** Metres that box() takes off its edges, so that they catch the light; 0: none. */
   bevel = 0

@@ -119,7 +119,7 @@ opens the login, then day 1, and **Keep it** (Esc) closes the question.
 What a run is about ends when you press **Publish** in the Roblox window, and only then. That press is the score, whatever the clock
 does after it, and the stream stays live for the better part of a minute more: he puts it on Steam (user, 2026-12-31: "there's a
 cutscene where it shows you uploading it to steam and the reviews and wishlists start rolling in for 'overwhelmingly positive'"). The mouse, with all
-the hats he found, comes down on the button on top of the Heap. A sober page, `big_cheese_final_FINAL_v7.zip`, a bar that stops at 97 %. A check for slop goes over the
+the hats he found, comes down on the button on top of the Heap. A sober page, `big_cheese_final_FINAL_v7.zip`, a bar that stops at 97 % (and hangs there for whoever pressed before all of the show was ready, 16 seconds at the most). A check for slop goes over the
 island and finds 14,212 pieces of it; Greg, the ox of the first game, is on the list, and the arrow takes his tick away. **Take it out**: a cone, two flamingos, and then all of it goes, the mountain
 sinks like a cake, and there are a green hill, a mouse and an ox. Up through a cloud, and out over the finished game at sunrise. **Release**: the page turns over, and nothing happens. One cricket. Then a wishlist,
 and the first review, from mom; then all of them, over the edge of the window and over your face, each wishlist a note until they are his tune, up to *Very Positive*, 94 %. Somebody with 2,114.6 hours writes that it gets boring,

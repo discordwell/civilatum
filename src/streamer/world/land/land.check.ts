@@ -36,7 +36,7 @@ const parts = new Map<string, number>()
 for (const { at, ms } of cold.slices) parts.set(at, (parts.get(at) ?? 0) + ms)
 console.log([...parts].sort((a, b) => b[1] - a[1]).map(([at, ms]) => `${at} ${ms.toFixed(0)}`).join(', '))
 const { w } = warm
-const still = w.blocks.reduce((n, b) => n + b.data.length / FLOATS / 3, 0)
+const still = w.blocks.reduce((n, b) => n + b.n / 3, 0)
 console.log(`${w.blocks.length} blocks with ${still} triangles, ${w.copies.length} props in ${w.copies.reduce((n, c) => n + c.n, 0)} copies, ` +
   `${w.actors.length} actors, ${w.loose.length} loose, ${Object.keys(w.spots).length} spots`)
 if (cold.w.land.y.some((v, i) => v !== w.land.y[i] && v === v)) console.log('NOT THE SAME TWICE')

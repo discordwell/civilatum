@@ -262,8 +262,8 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       if (waits) for (const [it, level] of missed.values()) for (const making = net(it, level); !making.next().done;);
       if (n) send(n)
     },
-    /** What throws a shadow there. `wide`: the one that reaches far, with the coarsest nets. */
-    shadow(vp: Float32Array, cost: Counted, wide = false): void {
+    /** What throws a shadow there. `wide`: the one that reaches far, with the coarsest nets; `plain`: with those also near him and of whoever is a giant, but for who is his. */
+    shadow(vp: Float32Array, cost: Counted, wide = false, plain = false): void {
       if (!bands.length) return
       dark.use()
       gl.uniformMatrix4fv(dark.at('vp'), false, vp)
@@ -272,7 +272,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       bindTexture(gl, RIG, picture)
       for (const b of bands) if (!b.it.clear && (wide ? b.cast : b.near)) {
         const { it, level } = b
-        draw(dark, b, wide && it.reach < GIANT ? LEAN : level >= LEAN ? level : it.afar ? (wide || level !== 2 ? AFAR : 0) : wide ? 0 : Math.max(0, level - 1), cost)
+        draw(dark, b, (wide || (plain && !b.his)) && (plain || it.reach < GIANT) ? Math.max(LEAN, plain && wide ? LEANEST : 0) : level >= LEAN ? level : it.afar ? (wide || level !== 2 ? AFAR : 0) : wide ? 0 : Math.max(0, level - 1), cost)
       }
     },
     /** `begin` dresses the pass as everything of that picture is dressed. `all`: also who is out of sight, for a mirror or for a piece the arrow carries.
