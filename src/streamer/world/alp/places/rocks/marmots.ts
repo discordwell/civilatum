@@ -34,8 +34,8 @@ export const KIN: readonly Kin[] = [
 const SMALL = { ahead: 1.5, up: 0.5, yaw: 0.5, size: 0.44 } as const
 /** They have seen him when he is so near to the first of them; calm again when he is so far from all. That one sits up, the next a third of a second later, and the last one, who has noticed nothing, looks round and is gone. */
 const SEES = 35, FORGETS = 46, NEXT = 18
-/** Ticks: for how long it digs and for how long it listens; seconds from one clod to the next, and for how long one flies. */
-const DIGS = { all: 290, listens: 70 } as const, CLOD = { each: 0.085, flies: 0.95 } as const
+/** Ticks: for how long there is dust over a door after somebody has gone in; for how long it digs and for how long it listens; seconds from one clod to the next, and for how long one flies. */
+const DUST = 160, DIGS = { all: 290, listens: 70 } as const, CLOD = { each: 0.085, flies: 0.95 } as const
 const EARTH: RGB = [0.58, 0.45, 0.32], PALE: RGB = [0.76, 0.62, 0.46]
 /** What they have dug out and thrown down the slope, trodden flat before the door, and the door: black. It lies on the slope as that lies, and its foot in the earth: made level it had stood out of the hill like a boat, and through the door one saw the grass. */
 interface Heap { x: number; z: number; yaw: number; r: number; high: number; /** How wide the door is; 0: none. */ hole: number; seed: number }
@@ -104,7 +104,11 @@ export function marmots(site: Site): void {
     step(me, s) {
       const p = s.fall?.him.at ?? s.ride.at, far = Math.hypot(p[0] - mid[0], p[2] - mid[2]), sledge = s.rail?.id === 'rocks.sledge' ? s.rail.along : -1
       const from = (i: number): number => Math.hypot(p[0] - HOMES[i]![0], p[2] - HOMES[i]![1]), sees = (i: number, after = 0): void => { me.saw[i] ||= s.tick + after }, nearest = Math.min(...HOMES.map((_, i) => (me.up[i]! > 0.5 ? from(i) : 99)))
-      if (sledge <= 0 && me.behind < 0 && nearest > FORGETS && s.tick - whistled(s) > 420) me.saw.fill(0)
+      if (sledge <= 0 && me.behind < 0 && nearest > FORGETS && s.tick - me.fled > DUST && s.tick - whistled(s) > 420) {
+        // He has turned back before they whistled: whoever had gone already comes out again.
+        if (nearest < 99 && me.saw.some(Boolean)) me.to.forEach((to, i) => { if (i < 5 && !to) { me.to[i] = 1; me.wait[i] = 90 } })
+        me.saw.fill(0)
+      }
       if (sledge > 0) {
         // They have seen a sledge before. They all stand, and look, until it is there.
         if (sledge < leaps - 14 && sledge > 20) me.to.forEach((t, i) => { sees(i, 10 + ((i * 37) % 50)); if (!t) { me.to[i] = 1; me.wait[i] = 10 + ((i * 37) % 50) } })
@@ -175,8 +179,8 @@ export function marmots(site: Site): void {
           }
         }
         // A little earth comes after whoever has gone.
-        if (!me.to[i] && u < 0.5 && s.tick - me.fled < 160 && s.tick >= me.fled) {
-          const t = clamp((0.5 - u) * 2) * 0.5 + 0.02, gone = clamp((s.tick - me.fled) / 160)
+        if (!me.to[i] && u < 0.5 && me.saw[i] && s.tick - me.fled < DUST && s.tick >= me.fled) {
+          const t = clamp((0.5 - u) * 2) * 0.5 + 0.02, gone = clamp((s.tick - me.fled) / DUST)
           for (let q = 0; q < 5; q++) { const a = q * 1.26 + i; smoke([x + Math.cos(a) * (1.2 + 2.2 * gone), ground[i]! + 0.9 + 1.4 * t - gone, z + Math.sin(a) * (1.2 + 2.2 * gone)], 0.5 + 1.1 * gone, PALE, 0.34 * (1 - gone), q + i) }
           if (gone < 0.4) for (let q = 0; q < 4; q++) { const a = q * 1.7 + i * 2, v = gone * 2.6; ball(sink, turned([x + Math.cos(a) * v * 1.4, ground[i]! + 0.8 + v * 2.6 - v * v * 3, z + Math.sin(a) * v * 1.4], a), [0.13, 0.1, 0.12], EARTH, ALP.soil, 6) }
         }
