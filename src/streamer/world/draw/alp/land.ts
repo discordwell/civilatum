@@ -73,6 +73,8 @@ void main(){
     edge=other==id?9.:(say[one]-say[two])/max(steep_,.9);
     to/=max(steep_,1e-3);
     if(sum[two].a>0.) beside=sum[two].rgb/sum[two].a;
+    // (Earth that is nowhere the larger share has no colour here: that of the turf had stood for it, and lay bare as acid green between the tufts.)
+    else if(other==${EARTH}) beside=vec3(.5,.41,.31);
   }
   bool loosely=id>.5&&id<4.5;
   // Here something lies on something else: rock on earth, for only those two meet with an edge (LIES in ../verge.ts); turf has none, it thins out over the earth (sward.ts). What one sees may be the other of the two: the ground beside a path, past its edge and below it.
@@ -126,7 +128,7 @@ void main(){
   // Turf, as one sees it between its blades, and how much of it there is; where it is thin the ground under it is earth, with the cracks, the stones and the crumbs a path has.
   float mat_, gloss=0., sheen=0.;
   vec4 grown_;
-  vec3 bare_=other==${EARTH}?beside:vec3(.5,.41,.31);
+  vec3 bare_=other==${EARTH}?beside:mix(vec3(.5,.41,.31),LOAM,.6);
   c=sward(c,id,bare_,P.xz,far,px,big,mid,mat_,grown_);
   bare_=chilled(bare_,grown_);
   bool thin_=turf&&mat_<.6, ground_=!turf||thin_;
@@ -223,7 +225,7 @@ void main(){
       lit+=shows[0]*how.x*(.04+.96*pow(max(1.-e,0.),5.))*.8;
     }
   }
-  if(mat_>0.) lit=mix(lit,swardLit(c,n,way,sun,r,far,grown_),mat_);
+  if(mat_>0.) lit=mix(lit,swardLit(c,n,way,sun,r,far,grown_,P.xz),mat_);
   if(gloss>0.){
     // Wet: it holds the sky, broken up.
     float slip=slanted(-way.y,3.), pool=max(smoothstep(.44,.6,mid.r*.6+big.g*.4),sheen);

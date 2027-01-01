@@ -876,8 +876,32 @@ export interface Poise {
   still?: number
   /** Which idea comes to him first where he stands now: each stop it goes on by one to three, so it is never the one from the last time. By ride/regard.ts, read by hero/bored.ts. */
   idea?: number
+  /** What goes on in his head while he rides; only on the alp. By ride/mind.ts, drawn by hero/mind.ts. */
+  mind?: Mind
   /** Metres the ground has thrown him up, cheese and all, for whoever looks: the ride goes on below him as if nothing had been. By places/flips/quake.ts, drawn by land/stage.ts, and only in the tick it is from. */
   hop?: { up: number; tick: number }
+}
+
+/** The road before him; that he has just about saved it, and the breath he lets out when that happens all the time; the great laugh, and the small one of whoever is down again; and the small things in between: how it runs, somebody he sees, the peaks, the sun on his nose, a tune, the wind, the hill, whoever sits on him, you. */
+export type Muse = 'road' | 'grins' | 'sighs' | 'laughs' | 'glad' | 'whee' | 'sees' | 'far' | 'basks' | 'hums' | 'wind' | 'huffs' | 'rider' | 'you'
+export interface Mind {
+  is: Muse
+  /** Ticks it has lasted, and how many it does. */
+  at: number
+  lasts: number
+  /** The how manieth thought that is, and what the last three were that were not the road, the latest first: no two are quite the same. */
+  nth: number
+  was: Muse[]
+  /** Whom he looks after: the name in `State.cast`. */
+  who?: string
+  /** How far over he is, 1 where it goes over by itself, to the right or below 0 to the left, and the key counts before the cheese has moved: his eyes have it at once. `head` has it an eighth of a second later, by way of `mid`. */
+  over: number
+  mid: number
+  head: number
+  /** The farthest he has been over since he was last upright; ticks he has been off the ground, and below 0, in the one tick in which he is asked about his landing, how many it were; and ticks since he grinned last. */
+  most: number
+  air: number
+  since: number
 }
 
 export type CarModel = 'wagon' | 'card' | 'racer' | 'stunt' | 'family'
