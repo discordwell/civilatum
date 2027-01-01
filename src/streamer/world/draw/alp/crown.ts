@@ -5,6 +5,7 @@ import type { State, V3, World } from '../../types'
 import { sees, type Planes } from '../eye'
 import { COVER_DEEP } from '../cover'
 import { bindTexture, pass, welded, type GL, type Pass } from '../gpu'
+import type { Hides } from '../hidden'
 import { AIR } from '../light'
 import { BLOTS } from '../marks'
 import { COMMON } from '../shade'
@@ -483,7 +484,7 @@ export function crowns(gl: GL, w: World) {
     /** All of it, once it has grown, for whoever works out the light that comes back from it (bounce/). */
     grown: (): Crown | null => crown,
     /** `begin` makes a program ready for this eye. */
-    draw(what: For, begin: (p: Pass) => void, see: Planes, eye: V3, { plain, seen, leaner = 0, grain = [0, 0], holes = false }: Much, looks: boolean, cost: Counted, part?: Part, zone?: Zone): void {
+    draw(what: For, begin: (p: Pass) => void, see: Planes, eye: V3, { plain, seen, leaner = 0, grain = [0, 0], holes = false }: Much, looks: boolean, cost: Counted, part?: Part, zone?: Zone, hides?: Hides | null): void {
       if (!crown || !leaves) return
       const p = programs(), few = leaner ? HALVED[what === 'look' ? 'look' : 'dark'][leaner]! : +(what === 'look' && seen < 1), told = (q: Pass): void => {
         begin(q)
@@ -495,7 +496,7 @@ export function crowns(gl: GL, w: World) {
       // From far off all of it is there, only plainer; and in a shadow it is as plain as that from the start.
       if (what !== 'low') {
         const own = few > 1 ? fourth : cells, which = own.map(({ mid, r, more }, i): number => {
-          if ((more && few) || (part && Math.floor((i * part.of) / own.length) !== part.i) || !zoned(zone, eye, mid, r) || !sees(see, ...mid, r)) return -1
+          if ((more && few) || (part && Math.floor((i * part.of) / own.length) !== part.i) || !zoned(zone, eye, mid, r) || !sees(see, ...mid, r) || hides?.ball(...mid, r)) return -1
           if (what !== 'look') return 3
           const far = (Math.hypot(mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2]) - r) / (leaner ? SOONER[leaner]! : plain)
           return UPTO.findIndex((to) => far < to)
@@ -515,7 +516,7 @@ export function crowns(gl: GL, w: World) {
       if (part && part.i) return
       const q = what === 'dark' ? p.darkWood : what === 'low' ? p.low : (holes ? Math.hypot(...([0, 1, 2] as const).map((a) => round[0]!.mid[a] - eye[a])) > round[0]!.r + THIN : seen > 0.5) ? p.wood : (holed ??= pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, [...styled('alp'), 'HOLES']))
       const { mid, r } = round[what === 'look' ? 0 : 1]!
-      if (!zoned(zone, eye, mid, r) || !sees(see, ...mid, r)) return
+      if (!zoned(zone, eye, mid, r) || !sees(see, ...mid, r) || hides?.ball(...mid, r)) return
       // On a weaker machine corners closer together than one can tell there are one, as everywhere (../lean.ts).
       // (Its limbs reach far out over whoever comes near: what counts is how far off the trunk is.)
       const may = leaner ? Math.max(what === 'look' ? 0 : DIMLY[leaner]!, grain[0], WOODEN[leaner]! * grain[1] * Math.max(0, Math.hypot(mid[0] - eye[0], mid[2] - eye[2]) - TRUNK)) : 0
