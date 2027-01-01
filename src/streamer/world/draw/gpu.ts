@@ -44,6 +44,12 @@ export function* compiled(gl: GL): Generator<typeof LATER> {
   while ([...made.get(gl)?.values() ?? []].some((p) => !p.ready()) && performance.now() - from < PATIENCE * 1000) yield LATER
 }
 
+/** Whether a program of this card is made for a certain picture: for another number of samples, or other colours, it compiles once more, with the next drawing. */
+export function isFirm(gl: GL): boolean {
+  const asks = gl.getExtension('WEBGL_debug_renderer_info')
+  return /metal|vulkan|apple/i.test(String(gl.getParameter(asks ? asks.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))
+}
+
 /** What a card has compiled and for how many milliseconds it heard nobody meanwhile, for whoever measures it; the programs it was asked for, and those that have drawn for the first time since it was last asked. */
 const learned = new WeakMap<GL, { asked: string[]; names: string[]; all: [programs: string, ms: number][] }>()
 export function learns(gl: GL): { asked: string[]; names: string[]; all: [programs: string, ms: number][] } {
@@ -59,9 +65,11 @@ const QUICK = 45
  * thing to draw, and the next when it has done with that; and twice as many each time as long as it is quick with them, as where it had them all from another day.
  */
 function pacing(gl: GL) {
-  let many = 1, given: WebGLSync | null = null, at = 0, took = 0, least = Infinity
+  let many = 1, fresh = 1, given: WebGLSync | null = null, at = 0, took = 0, least = Infinity
   return {
+    /** So many things it knows how to draw; and so many programs it has never drawn with. */
     get many() { return many },
+    get fresh() { return fresh },
     /** That was all for now. */
     gives(): void {
       if (given) gl.deleteSync(given)
@@ -78,10 +86,12 @@ function pacing(gl: GL) {
         given = null
         ;[took, at] = [now - at, now]
         least = Math.min(least, took)
-        const { names, all } = learns(gl)
-        if (names.length) all.push([names.splice(0).join(' '), Math.round(took)])
         // On a slow machine even one that compiled nothing takes its time.
-        many = took < Math.max(QUICK, least * 1.6) ? many * 2 : 1
+        const { names, all } = learns(gl), quick = took < Math.max(QUICK, least * 1.6)
+        if (names.length) {
+          all.push([names.splice(0).join(' '), Math.round(took)])
+          fresh = quick ? fresh * 2 : 1
+        } else many = quick ? many * 2 : 1
       }
       return took >= QUICK && now - at < took * share
     },
@@ -139,7 +149,7 @@ export function firstPictures(gl: GL) {
     rests: pace.rests,
     /** One more; null: it was given up. */
     draw<T>(draws: () => T): T | null {
-      bits.set(gl, { left: pace.many })
+      bits.set(gl, { left: pace.fresh })
       try {
         return draws()
       } catch (e) {

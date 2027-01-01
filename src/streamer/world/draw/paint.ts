@@ -8,7 +8,7 @@ import type { Piece } from './cuts'
 import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
-import { bindTexture, compiled, drawnWith, firstPictures, learns, piecemeal, together, whole, type GL, type Pass } from './gpu'
+import { bindTexture, compiled, drawnWith, firstPictures, isFirm, learns, piecemeal, together, whole, type GL, type Pass } from './gpu'
 import { kit, mapped, type Kit, type Programs } from './kit'
 import { rays, type Lens } from './lens'
 import { dusk } from './dusk'
@@ -102,7 +102,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
   if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, tries: () => [], signs: () => [], rests: () => false, share: 0, firsts: [], cost, none: true }
   const gl: GL = maybe
-  const pace = easing(), rush = rushing(), goes = goings()
+  const pace = easing(isFirm(gl)), rush = rushing(), goes = goings()
   /** What stands still and is not there in this picture (Still.there). */
   let gone: readonly Block[] = []
   const falls = dusk()
