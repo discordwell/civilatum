@@ -24,8 +24,9 @@ const AT_ONCE = 0.15, SOON = 0.3, OVER = 1.2
 /** By so much two lights have to differ (`unlike`), or the old one will do; and so much older it may be where he is farther away than that: or nobody of the crew would ever sleep as the days go by. */
 const OTHER = 0.05, OLDER = 0.25, AWAY = 70
 /** How strong it is. What is there is lifted the more the less it is, as eyes get used to the dark: by that power of what part it is of the light in the open, so many times at the most; and the least there is anywhere, as such a part.
- * 0, 1, 0 is nature: there the cellar is black but for its strip of sun, and the balcony under the eaves but for what comes through its hearts. */
-const STRONG: V3 = [0.58, 14, 0.04]
+ * 0, 1, 0 is nature: there the cellar is black but for its strip of sun, and the balcony under the eaves but for what comes through its hearts. Half as much as now, and somebody who had seen none of it took the old even light in seven pairs of
+ * twelve, for black is not deep (2027-01-01). */
+const STRONG: V3 = [0.64, 20, 0.06]
 
 /** Twelve numbers that say what shines (rust/src/light.rs), divided by how bright all of it is (glsl.ts). */
 type Light = Float32Array
@@ -63,6 +64,8 @@ export const BOUNCE: {
 } = { off: false, strong: STRONG, is: () => ({ good: 0 }), on() {}, again: null }
 const asked = new URLSearchParams(globalThis.location?.search ?? '').get('bounce')
 if (asked === '0') BOUNCE.off = true
+// On the alp's own page there is no lever: with any `&bounce=` in its address `bounce.is()` in its console says how far it is.
+if (asked !== null) Object.assign(globalThis, { bounce: BOUNCE })
 
 export function bounce(gl: GL) {
   const on = card(gl)
