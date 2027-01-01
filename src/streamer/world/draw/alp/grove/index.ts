@@ -76,6 +76,8 @@ export function groves(gl: GL, w: World) {
     attribute(0, 1, 1, 0)
     gl.bindVertexArray(null)
     made = { grove, cloths: list, pillars, grains, web: spun(gl, grove.web), ants: ants(gl, grove.ants, grove.hill) }
+    // Asked for now, they are ready before anybody meets them.
+    me.tries()
     yield* wooden.load()
   }
   let loading: Generator<void> | null = load()

@@ -124,7 +124,7 @@ export function larch(site: Site): void {
       if (!u) {
         me.still = 0
         const [x, y, z] = ride.at
-        if (ride.kind === 'wheel' && !s.held && !s.rail && !s.fall && !ride.air && s.input.drive > 0 && ride.v < 5.6 && Math.hypot(x - foot[0], z - foot[2]) < 2.7 && Math.abs(y - foot[1]) < 2.5 && (!me.on || s.tick - me.on > 260) && (!me.let || s.tick - me.let > 900)) {
+        if (ride.kind === 'wheel' && !s.held && !s.rail && !s.fall && !ride.air && s.input.drive > 0 && ride.v < 9.5 && Math.hypot(x - foot[0], z - foot[2]) < 3.2 && Math.abs(y - foot[1]) < 2.5 && (!me.on || s.tick - me.on > 260) && (!me.let || s.tick - me.let > 900)) {
           Object.assign(me, { does: 'mounts', on: s.tick, from: ride.at, yaw: ride.yaw })
           s.held = LARCH
           say(s, 'hop', 1, ride.at, 0.6)

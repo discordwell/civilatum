@@ -92,7 +92,7 @@ void main(){
   // Red in the middle and black at both ends, polished.
   vec3 c=lin(mix(vec3(.42,.16,.07),vec3(.07,.05,.045),smoothstep(.3,.9,dark_)));
   vec4 r=about(P,n);
-  vec3 lit=painted(c,n,L_.x,r,.1)+mirrored(reflect(way,n),r,.15)*(.05+.35*pow(1.-max(dot(n,-way),0.),4.))+glow*L_.x*.8*pow(max(dot(n,halfway(way)),0.),40.);
+  vec3 lit=painted(c,n,L_.x,r,.1)+mirrored(reflect(way,n),r,.15)*(.03+.2*pow(1.-max(dot(n,-way),0.),5.))*(1.-smoothstep(8.,30.,far))+glow*L_.x*.6*pow(max(dot(n,halfway(way)),0.),40.)*(1.-smoothstep(8.,30.,far));
   color=vec4(packed(hazy(lit*underHim(P),far,way,P.y)),SOLID);
 }`
 

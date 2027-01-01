@@ -43,6 +43,9 @@ vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float p
   vec3 c=mix(vec3(.34,.225,.16),vec3(.475,.405,.345),smoothstep(.25,.72,t.b+.35*(t.a-.5)));
   c=mix(c,vec3(.47,.31,.215),smoothstep(.5,.95,t.a)*.7);
   c*=mix(.9,mix(.3,1.12,smoothstep(.02,.45,t.b)),fine)*(.84+.3*big.r);
+  // Farther off one sees no scales but how the rain has run down it for a hundred years.
+  vec3 runs_=blots(vec2(p.x/2.9,p.y/31.)), broad=blots(vec2(p.x/7.3+.4,p.y/13.));
+  c*=mix(vec3(.66,.64,.64),vec3(1.2,1.12,1.02),smoothstep(.25,.75,runs_.r*.6+broad.g*.4));
   // Lichen, in pale rounds.
   float spots=smoothstep(.62,.7,mid.g*.7+t.a*.2+.12*big.b);
   c=mix(c,vec3(.53,.58,.48)*(.8+.4*t.b),spots*.55);
@@ -165,11 +168,11 @@ vec3 sawdust(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
 /** Needles on a heap, seen from three sides at once: where it is steep they hang down it. */
 vec3 piled(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
   float up_=smoothstep(.75,.95,n.y), fine=1.-smoothstep(.015,.12,px);
-  vec4 a=tiled(P.xz,${TILE.needles}.,${METRES.needles.toFixed(1)}), b=tiled(vec2(P.x-P.z,P.y*1.3)*.72+.2,${TILE.needles}.,${METRES.needles.toFixed(1)});
+  vec4 a=tiled(P.xz*1.7,${TILE.needles}.,${METRES.needles.toFixed(1)}), b=tiled(vec2(P.x-P.z,P.y*1.3)*1.25+.2,${TILE.needles}.,${METRES.needles.toFixed(1)});
   vec4 t=a.b*up_+.1>b.b*(1.-up_)+.12*blots(P.xz/3.).g?a:b;
-  vec3 c=mix(vec3(.31,.21,.15),vec3(.56,.335,.19),smoothstep(.1,.85,t.a+.35*(blots(P.xz/4.+P.y*.1).r-.5)));
-  c=mix(c,vec3(.66,.49,.30),step(.86,t.a)*.8);
-  c*=paint*2.3*mix(.9,mix(.2,1.2,smoothstep(.05,.8,t.b)),fine);
+  vec3 c=mix(vec3(.33,.245,.18),vec3(.55,.37,.225),smoothstep(.1,.85,t.a+.35*(blots(P.xz/4.+P.y*.1).r-.5)));
+  c=mix(c,vec3(.68,.55,.37),step(.8,t.a)*.8);
+  c*=paint*2.7*mix(.9,mix(.2,1.2,smoothstep(.05,.8,t.b)),fine);
   n=normalize(n+fine*1.1*vec3(t.r*2.-1.,.25*(t.b-.5),t.g*2.-1.));
   float sun=sunbeam(P,n);
   vec4 r=about(P,n);

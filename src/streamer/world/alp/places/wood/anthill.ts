@@ -17,7 +17,7 @@ interface Me { hit: number }
 export const alarmed = (s: State): number => { const me = s.cast[HILL] as Me | undefined; return me?.hit ? (s.tick - me.hit) / 60 : 1e4 }
 
 function hill(s: Sink, land: (x: number, z: number) => number, n: number, more: number): void {
-  const paint: RGB = [0.44, 0.29, 0.18]
+  const paint: RGB = [0.4, 0.37, 0.34]
   skin(s, {
     cols: n, rows: steps(Math.round(n / 2)), round: true, stuff: ALP.duff, paint: (u, v) => { const k = 0.85 + 0.3 * dice(Math.floor(u * n) * 7 + Math.floor(v * 20)); return [paint[0] * k, paint[1] * k, paint[2] * k] },
     at: (u, v) => {

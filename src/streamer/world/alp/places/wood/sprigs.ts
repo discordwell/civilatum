@@ -98,11 +98,15 @@ const fern: Kind = {
         const v = 0.13 + 0.86 * ((i + 0.25 * (e + 1)) / pairs), o = line(v), t = way(v), w = broad(v), to = unit([side[0] * e + t[0] * 0.42, t[1] * 0.42 - 0.18, side[2] * e + t[2] * 0.42]), n = unit(cross(side, t)), across = unit(cross(n, to))
         const teeth = near ? 0 : 6
         if (!teeth) { leaf(p, o, to, across, (x) => 0.155 * (1 - x) ** 0.7 * (x < 0.05 ? 0.4 : 1), w, (_, x) => green(v, x), 2, [1, 2], [v, v], { hang: 0.16, thin: 0.8 }); continue }
-        // Its little leaves, one row to each side, are one zigzag.
+        // Its little leaves grow together at their feet: a blade in one piece, and round it teeth.
         const wide = w * 0.17, hang = (d: number): number => -0.16 * d * d * w
+        for (const f of [-1, 1]) {
+          const pt = (d: number, q: number): P3 => [o[0] + to[0] * d * w + across[0] * q * f, o[1] + to[1] * d * w + across[1] * q * f + hang(d) - Math.abs(q) * 0.18, o[2] + to[2] * d * w + across[2] * q * f], N = unit(cross(to, across))
+          for (const [a, b, c] of [[[0, 0], [0.5, 0], [0.12, wide * 0.6]], [[0.5, 0], [0.62, wide * 0.32], [0.12, wide * 0.6]], [[0.5, 0], [1, 0], [0.62, wide * 0.32]]] as const) for (const [d, q] of [a, b, c]) p.data.push(...pt(d, q), v, ...N, 2, ...green(v, d * 0.8), 0.85, q ? f * 0.6 : 0, d)
+        }
         for (let m = 0; m < teeth; m++) for (const f of [-1, 1]) {
-          const [d0, d1] = [m / teeth, (m + 1.12) / teeth], size = wide * (1 - 0.86 * d0), pt = (d: number, q: number): P3 => [o[0] + to[0] * d * w + across[0] * q * f, o[1] + to[1] * d * w + across[1] * q * f + hang(d) - Math.abs(q) * 0.18, o[2] + to[2] * d * w + across[2] * q * f]
-          const [A, B, C] = [pt(d0, 0), pt(Math.min(1, d1), 0), pt(Math.min(1.02, d0 + 0.95 / teeth), size)], N = unit(cross([B[0] - A[0], B[1] - A[1], B[2] - A[2]], [C[0] - A[0], C[1] - A[1], C[2] - A[2]]))
+          const [d0, d1] = [m / teeth, (m + 1.3) / teeth], size = wide * 1.12 * (1 - 0.86 * d0), pt = (d: number, q: number): P3 => [o[0] + to[0] * d * w + across[0] * q * f, o[1] + to[1] * d * w + across[1] * q * f + hang(d) - Math.abs(q) * 0.18, o[2] + to[2] * d * w + across[2] * q * f]
+          const [A, B, C] = [pt(d0, 0), pt(Math.min(1, d1), 0), pt(Math.min(1.03, d0 + 1.05 / teeth), size)], N = unit(cross([B[0] - A[0], B[1] - A[1], B[2] - A[2]], [C[0] - A[0], C[1] - A[1], C[2] - A[2]]))
           for (const [q, u, x] of [[A, 0, d0], [B, 0, d1], [C, f, d0 + 0.1]] as const) p.data.push(...q, v, ...N, 2, ...green(v, x), 0.85, u, x)
         }
       }
@@ -164,7 +168,7 @@ const sorrel: Kind = {
       stick(p, [[0, 0, 0], [0.06, high * 0.6, -0.04], o], () => 0.012, [0.55, 0.42, 0.26], 0, (v) => v, 3)
       for (let i = 0; i < 5; i++) {
         const b = (i / 5) * 6.2832, c = Math.cos(b), s = Math.sin(b)
-        p.sheet((u, v) => { const w = 0.13 * Math.sin(Math.min(1, v * 0.95 + 0.08) * 2.75); return [o[0] + c * v * 0.26 - s * u * w, o[1] + 0.2 * v ** 0.8, o[2] + s * v * 0.26 + c * u * w] }, { part: 'petal', net: near ? [1, 2] : [2, 3], colour: (u, v) => blend([0.86, 0.84, 0.84], [0.62, 0.42, 0.68], step(0.75, 1, Math.cos(u * 14)) * 0.6 * (1 - v)), at: 1, thin: 0.8 })
+        p.sheet((u, v) => { const w = 0.135 * Math.sqrt(Math.max(0, Math.sin(Math.min(1, 0.06 + v * 0.93) * Math.PI))) * (0.5 + 0.55 * v), r = 0.27 * v * (1 - 0.1 * u * u * v); return [o[0] + c * r - s * u * w, o[1] + 0.17 * Math.sin(v * 1.9), o[2] + s * r + c * u * w] }, { part: 'petal', net: near ? [2, 2] : [2, 4], colour: (u, v) => blend([0.86, 0.84, 0.84], [0.62, 0.42, 0.68], step(0.75, 1, Math.cos(u * 14)) * 0.6 * (1 - v)), at: 1, thin: 0.8 })
       }
     }
   },
