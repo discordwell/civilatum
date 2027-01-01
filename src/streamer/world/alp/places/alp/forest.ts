@@ -4,7 +4,7 @@ import type { Prop, Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { trunk } from '../wood/bark'
 import type { Trunk } from '../wood/plan'
-import { CROWN, within } from '../wood/sprigs'
+import { CROWN, LAYERED, within } from '../wood/sprigs'
 import { barky, limb, net } from './forms'
 import { BRACKEN, GAP_AT, wallAt } from './wall'
 import { strip } from './wild'
@@ -39,7 +39,7 @@ const SPRUCES: readonly Prop[] = KINDS.map(([r, high], i) => ({
   id: `alp.spruce.${i}`, floor: 'wood', seen: 900, plain: 95, draw: (s) => spruce(s, 7 + i * 13, r, high),
   far: (s) => {
     trunk(s, { x: 0, z: 0, r, high, lean: [0, 0], roots: 5 }, 0, { cols: 16, green: 0, flip: true })
-    net(s, 9, 6, (u, v) => { const [x, y, z] = within(2 * u - 1, v); return [(x * r) / 5, (y * high) / CROWN, (z * r) / 5] }, { colour: [0.022, 0.036, 0.018], stuff: ALP.moss, round: true })
+    net(s, ...LAYERED, (u, v) => { const [x, y, z] = within(2 * u - 1, v); return [(x * r) / 5, (y * high) / CROWN, (z * r) / 5] }, { colour: [0.022, 0.036, 0.018], stuff: ALP.moss, round: true })
   },
   solid: (s) => limb(s, [[0, -3, 0], [0, 20, 0], [0, 44, 0]], (v) => r * (1.2 - 0.4 * v), { seed: i, segs: 10, rings: 4, colour: [1, 1, 1] }),
 }))

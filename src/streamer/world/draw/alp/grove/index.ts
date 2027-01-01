@@ -36,7 +36,7 @@ const AGAIN = { goes: 1.5, turns: 0.12 }
  * From a tree that stands so many metres off one sees no needles any more (sprigs.ts: a `spray`, and no `bough`), nor where the finer nets of a bough end. How far that may point away from the eye, as a cosine, before it is behind its crown.
  * The trees behind the wall have needles of their own for whoever is near (alp/places/alp/forest.ts); these they get from so many metres on, by how good the picture is.
  */
-const AFAR = { stands: 110, behind: [48, 18, 0, 0] } as const, AWAY = 0.55
+const AFAR = { stands: 110, behind: [48, 18, 0, 0] } as const, AWAY = 0.6
 interface Net { vao: WebGLVertexArrayObject; n: number }
 interface Picked { n: number; list: Float32Array; buffer: WebGLBuffer }
 
