@@ -20,12 +20,12 @@ export interface Strip { left: number; right: number; low: number; top: number; 
 /** Who has to be seen: balls round the parts of him, his cheese, and how high the floor is on which they are. */
 export interface Seen { balls: readonly (readonly [middle: V3, r: number])[]; cheese: Frame; floor: number }
 
-/** What is built begins so many metres before whatever of him and his cheese is nearest. It had been 1.35 before the middle of him, however thin he is from there, and the rail of a bridge lay across his face beside the gap that was there for him (a
- * stranger, 2027-01-01). */
-const ROOM = 0.12
+/** What is built begins so many metres before the middle of him and of his cheese, whichever is farther. It had been 1.35 before him, however thin he is from there, and the rail of a bridge lay across his face beside the gap that was there
+ * for him, and moss across his cheese (a stranger, 2027-01-01). */
+const ROOM = 0.15
 /** What is not cut off where things begin comes up over so many metres, at the most over that part of what there is before it; and right before the lens, where all is soft, over fewer: of two walls of ice behind one another in there one
  * would see the nearer one alone (rims.ts). */
-const COMES = { his: 0.5, lens: 0.2, part: 0.4 } as const
+const COMES = { his: 0.3, sky: 0.5, lens: 0.2, part: 0.4 } as const
 /** So wide the rim is, in halves of the picture's height: seven hundredths of all of it. And how round the free place is. What is whole though it stands before him is so high over his floor, and from so high on nothing is. */
 const RIM = { wide: 0.14, round: 1, comes: COMES.his } as const, WHOLE = { to: 0.06, none: 0.4 } as const
 /** So large the parts of him are, in metres: his head, his helmet, his ears, his chest and his soles; the tip of whatever sits on him; and how far he is all round where nobody has drawn him. And half of how broad his cheese is. */
@@ -68,9 +68,9 @@ export function strips(e: Eye, { balls, cheese, floor }: Seen, shape: number): S
   // In halves of the picture's height: where each is, and how large.
   const seen = [...balls, ...rim(cheese)].map(([m, r]) => {
     const d = sub(m, e.at), w = Math.max(dot(d, ahead), 0.8) * high
-    return [dot(d, right) / w, dot(d, up) / w, r / w, dot(d, ahead) - r] as const
+    return [dot(d, right) / w, dot(d, up) / w, r / w] as const
   })
-  const near = Math.min(...seen.map(([, , , nearest]) => nearest)) - ROOM
+  const near = Math.max(...[balls[0]![0], cheese.o].map((m) => dot(sub(m, e.at), ahead))) - ROOM
   const part = (from: number, near: number, { wide, round, comes }: { wide: number; round: number; comes: number }, side = 0, over = 0, shown = 0): Strip => {
     const x0 = Math.min(...seen.map(([x, , r]) => x - r), seen[0]![0] - side), x1 = Math.max(...seen.map(([x, , r]) => x + r), seen[0]![0] + side), y0 = Math.min(...seen.map(([, y, r]) => y - r)), y1 = Math.max(...seen.map(([, y, r]) => y + r)) + over
     const box: Free = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: (x1 - x0) / 2, h: (y1 - y0) / 2, round: 0, wide, shown, comes: Math.min(comes, COMES.part * (near - from)), floor: e.at[1] > floor + 1 ? floor : -Infinity }
@@ -81,7 +81,7 @@ export function strips(e: Eye, { balls, cheese, floor }: Seen, shape: number): S
   }
   const lens = Math.max(NEAR, Math.min(NEAR + (LENS.near * far - NEAR) * Math.min(1, open), under)), roofed = Math.max(lens, LENS.roofed * far), [shut, free] = LENS.open
   // Under the open sky all of the picture is free of what is right before the lens, and that comes up too: the far side of a post the lens went through had stood there for some pictures like a sawn-off stump (a stranger, 2027-01-01).
-  const comes = Math.min(COMES.his * smooth((open - free) / (1 - free)), under - lens), whole = { left: -1, right: 1, low: -1, top: 1 } as const, first = open < free ? roofed : lens + Math.max(0, comes)
+  const comes = Math.min(COMES.sky * smooth((open - free) / (1 - free)), under - lens), whole = { left: -1, right: 1, low: -1, top: 1 } as const, first = open < free ? roofed : lens + Math.max(0, comes)
   return [
     { ...whole, near: lens },
     ...(open < free ? [part(lens, roofed, LENS, LENS.half / far / high, LENS.over / far / high, smooth((open - shut) / (free - shut)))] : []),
