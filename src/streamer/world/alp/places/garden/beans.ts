@@ -51,7 +51,7 @@ export function storey(s: Sink, near: 0 | 1 | 2, seed: number, { r = 0.3, many =
   if (near < 2) for (const q of near ? [0] : [0, 2.6]) stalk(s, [-0.02, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 1.02].map((u) => wind(u, q)), () => 0.1, STEM, { round: near ? 3 : 6, bits: near ? 1 : 2 })
   // From afar its leaves hang in two clumps, one to each side, and between them one looks into the dark round the pole: spread evenly they had been confetti (an art director, 2027-01-01).
   if (near === 2) {
-    sheet(s, (u, v) => { const a = u * Math.PI, q = (r + 0.42) * (0.8 + 0.3 * Math.sin(a * 2 + v * 5 + seed)); return [Math.cos(a) * q, high * (1.06 * v - 0.03), Math.sin(a) * q] }, { kind: 'husk', net: [5, 2], round: true, c: [0.075, 0.125, 0.045] })
+    sheet(s, (u, v) => { const a = u * Math.PI, q = (r + 0.3) * (0.8 + 0.3 * Math.sin(a * 2 + v * 5 + seed)); return [Math.cos(a) * q, high * (1.06 * v - 0.03), Math.sin(a) * q] }, { kind: 'husk', net: [5, 2], round: true, c: [0.11, 0.175, 0.065] })
     for (let i = 0; i < Math.min(many, 7); i++) {
       const own = seed * 11 + i, side = i % 2 ? 1 : -1, p = wind(0.5 + side * 0.25 + 0.3 * (dice(own + 0.3) - 0.5)), deep = dice(own + 0.6)
       three(s, near, [p[0] * 0.8, p[1], p[2] * 0.8], side * open * 0.2 + (dice(own) - 0.5) * open * 0.55, own, 0.92 + 0.3 * dice(seed + i * 7), mix(0.5, 1.06, deep))
@@ -61,5 +61,5 @@ export function storey(s: Sink, near: 0 | 1 | 2, seed: number, { r = 0.3, many =
     three(s, near, [p[0] * 0.8, p[1], p[2] * 0.8], a, seed * 11 + i, 0.86 + 0.34 * dice(seed + i * 7))
   }
   for (let i = 0; i < blooms; i++) raceme(s, near, wind(0.15 + i * 0.4), (dice(seed + i * 3 + 40) - 0.5) * 2.8, seed * 7 + i)
-  for (let i = 0; i < pods; i++) { const a = (dice(seed + i * 3 + 60) - 0.5) * 5, p = wind(0.75 - i * 0.12); pod(s, near, [p[0] + Math.cos(a) * 0.45, p[1], p[2] + Math.sin(a) * 0.45], a, seed * 7 + i) }
+  if (near < 2) for (let i = 0; i < pods; i++) { const a = (dice(seed + i * 3 + 60) - 0.5) * 5, p = wind(0.75 - i * 0.12); pod(s, near, [p[0] + Math.cos(a) * 0.45, p[1], p[2] + Math.sin(a) * 0.45], a, seed * 7 + i) }
 }
