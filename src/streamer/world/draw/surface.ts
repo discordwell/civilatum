@@ -34,7 +34,9 @@ layout(location=2) in vec4 tint;
 #ifdef COPY
 layout(location=4) in uint which;
 uniform highp sampler2D frames;
+#ifndef ENTIRE
 uniform vec2 goes[${GOING}]; // those that are out of his way (way.ts): the number of the copy and one more, and how much of it is gone, 0 to 1
+#endif
 #endif
 #ifdef LIVE
 layout(location=3) in float stuff;
@@ -133,7 +135,9 @@ void main(){
   if(S!=2.) C*=d.rgb;
   W=length(whither(o)-eye);
   O=o;
+#ifndef ENTIRE
   for(int k=0;k<${GOING};k++) if(int(goes[k].x)==i+1) gone_=goes[k].y;
+#endif
   p.y+=swell(o.xz)*1.5;
 #elif !defined(LIVE)
   D=place<-.5?vec4(0.,0.,0.,1.):spots[int(place)];
@@ -283,7 +287,13 @@ void main(){
   bool pane=K==PANE, screen_=pane||K==SCREEN, room=K==WINDOW;
   if(screen_) K=FLAT;
   if(room) K=GLOSS;
+#ifdef ENTIRE
+  // Nothing of it is thin and nothing goes before the lens (still.ts keeps what may): not one point of it is ever thrown away. A card that draws in tiles then asks first who is in front, and paints only that one. With a
+  // single \`discard\` in here it painted the whole hut behind its front wall too: 11 of 16 milliseconds in the garden, 27 of 32 under the apple tree (2027-01-01).
+  const bool wire=false;
+#else
   bool wire=K==WIRE;
+#endif
   if(wire) K=METAL;
   // It keeps its colour in a plan (kept.ts).
   bool board=K>149.5, own_board=board&&K<199.5; // somebody has written on it, and there it keeps its colour in a plan too (kept.ts)
@@ -393,7 +403,7 @@ void main(){
     K=MATT;
   }
 #endif
-#ifndef HERO
+#if !defined(HERO) && !defined(ENTIRE)
 #ifdef COPY
   float gone=leafy?max(gone_,atLens(P)):gone_;
 #else
@@ -428,7 +438,12 @@ void main(){
 #ifdef HERO
   ahead=99.;
 #endif
+#if AS_ALP
+  const float left=999.; // No storm comes up here.
+#else
   float left=storm?999.:before(P);
+#endif
+#if !AS_ALP
   if(left<0.){
 #ifndef HERO
     if(dropped(P-n*.02,left)>0.) discard;
@@ -436,6 +451,7 @@ void main(){
     // A window that is lit stays lit until it goes.
     if(K!=GLOW) ahead=-99.;
   }
+#endif
 #ifdef HERO
   vec3 q3=(held*vec4(P,1.)).xyz, m3=mat3(held)*n;
 #else
@@ -703,7 +719,7 @@ void main(){
 #if AS_ALP
   if(alp_==A_SNOW) lit=firnLit(lit,c,n,P,way,far,sun,r,deep_);
 #endif
-#if AS_ALP && !defined(HERO)
+#if AS_ALP && !defined(HERO) && !defined(ENTIRE)
   if(alp_==A_SHADE){ lit=c*shade*.4; if(film.y>.5) cover=.5; else if(((int(gl_FragCoord.x)^int(gl_FragCoord.y))&1)==0) discard; }
   if(alp_==A_ICE){
     float body; lit=iceLit(c,n,P,way,sun,r,body);

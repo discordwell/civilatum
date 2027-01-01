@@ -56,6 +56,8 @@ const BARE: readonly Style[] = ['grey', 'card', '1985', 'alp']
 
 export interface Programs {
   still: Pass; copy: Pass; live: Pass; skin: Pass; toy: Pass; him: Pass; land: Pass; water: Pass; sky: Pass; film: Pass
+  /** On the alp: for the little that can be thin or goes from before him. `still` and `copy` know nothing of that there, and are so much quicker for it (surface.ts, ENTIRE). */
+  thin: { still: Pass; copy: Pass } | null
   /** What sticks to his cheese, on the alp (alp/stuck.ts). */
   stuck: Pass | null
   /** Not in every style, nor on every card. */
@@ -64,10 +66,11 @@ export interface Programs {
 /** All programs of one style; with the `plain` ones those that know what the arrow does to the world (cuts.ts). He, the sky and the dust in the air know nothing of that: theirs are the same, and
  * his are the longest there are. */
 function programs(gl: GL, style: Style, plain?: Programs): Programs {
-  const s = plain ? [...styled(style), 'CUT'] : styled(style)
+  const s = plain ? [...styled(style), 'CUT'] : styled(style), entire = style === 'alp' && !plain ? ['ENTIRE'] : []
   return {
-    still: pass(gl, VERTEX, FRAGMENT, s),
-    copy: pass(gl, VERTEX, FRAGMENT, [...s, 'COPY']),
+    still: pass(gl, VERTEX, FRAGMENT, [...s, ...entire]),
+    copy: pass(gl, VERTEX, FRAGMENT, [...s, ...entire, 'COPY']),
+    thin: entire.length ? { still: pass(gl, VERTEX, FRAGMENT, s), copy: pass(gl, VERTEX, FRAGMENT, [...s, 'COPY']) } : null,
     live: pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE']),
     skin: plain?.skin ?? (style === 'alp' ? pass(gl, COAT_VERTEX, COAT_FRAGMENT, s) : pass(gl, FIT, FELT, s)),
     toy: pass(gl, TOY_VERTEX, TOY_FRAGMENT, s),
@@ -227,7 +230,7 @@ export function kit(gl: GL) {
       gl.deleteTexture(alps)
       gl.deleteSampler(plain)
       for (const p of Object.values(parts)) p.dispose()
-      for (const p of [...Object.values(flat), ...Object.values(holed_ ?? {}), ...[...styles.values()].flatMap(({ above: a, ...s }) => [...Object.values(s), ...Object.values(a ?? {})])]) p?.dispose()
+      for (const p of [...Object.values(flat), ...Object.values(holed_ ?? {}), ...[...styles.values()].flatMap(({ above: a, thin: t, ...s }) => [...Object.values(s), ...Object.values(a ?? {}), ...Object.values(t ?? {})])]) p?.dispose()
     },
   }
 }

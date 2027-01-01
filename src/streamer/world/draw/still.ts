@@ -2,8 +2,9 @@
 // is in the picture goes to the graphics card each frame.
 import { FLOATS, Sink, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import { room, ROOM } from '../ride/careye'
+import { ALP } from '../alp/stuff'
 import { STRIDE } from '../land/blocks'
-import type { Block, Copies, LooseKind, MapDef, Quat, State, World } from '../types'
+import { STUFF, type Block, type Copies, type LooseKind, type MapDef, type Quat, type State, type World } from '../types'
 import { sees, seesBox, type Planes } from './eye'
 import { corners, grid, openTexture, pack, PACKED, type GL, type Pass } from './gpu'
 import { lean, sparse } from './lean'
@@ -84,21 +85,41 @@ function leaned(packed: Uint8Array, grain: number, every: number, whole = 0): Ui
 
 export interface Counted { triangles: number; calls: number }
 
+/** What can be thin or have holes: wire, glass, painted shade, ice. All the rest is drawn without a thought of that (surface.ts, ENTIRE), and these after it, by themselves. */
+const THIN: ReadonlySet<number> = new Set<number>([STUFF.wire, STUFF.pane, ALP.shade, ALP.ice])
+/** Triangles as they are packed, the thin ones after all the others, and how many corners come before them. */
+function thinLast(data: Uint8Array): readonly [data: Uint8Array, whole: number] {
+  const step = PACKED * 3, thin = (at: number): boolean => THIN.has(data[at + 19]!)
+  let many = 0
+  for (let at = 0; at < data.length; at += step) if (thin(at)) many++
+  let [a, b] = [0, data.length - many * step]
+  const whole = b / PACKED
+  if (!many || !whole) return [data, whole]
+  const out = new Uint8Array(data.length)
+  for (let at = 0; at < data.length; at += step) {
+    const last = thin(at)
+    out.set(data.subarray(at, at + step), last ? b : a)
+    if (last) b += step
+    else a += step
+  }
+  return [out, whole]
+}
+
 /** All the triangles of the map that are there once. */
 export function blocks(gl: GL, list: readonly Block[]) {
   const found: Writing[] = []
   let said: { n: number; all: Writing[] } = { n: 0, all: [] }
   /** `first`, `count`: what of it is drawn next, `runs` pieces: from which corner, how many. */
   interface Shelf { vao: WebGLVertexArrayObject; vbo: WebGLBuffer; used: number; room: number; first: Int32Array; count: Int32Array; runs: number }
-  /** `n` corners of a shelf, from corner `first` on. */
-  interface Made { on: Shelf; first: number; n: number }
+  /** `n` corners of a shelf, from corner `first` on; the first `whole` of them are never thin. */
+  interface Made { on: Shelf; first: number; n: number; whole: number }
   const shelves: Shelf[] = [], many = gl.getExtension('WEBGL_multi_draw')
   /** Corners that are still to come for the first time. */
   let due = list.reduce((sum, { n }) => sum + n, 0)
   /** Whole, and in each of the grains. */
   const made: (Made | undefined)[][] = list.map(() => [])
-  const lay = (data: Uint8Array): Made => {
-    const n = data.length / PACKED
+  const lay = (own: Uint8Array): Made => {
+    const [data, whole] = thinLast(own), n = data.length / PACKED
     let on = shelves.at(-1)
     if (!on || on.used + n > on.room) {
       shelves.push((on = { vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, used: 0, room: Math.max(n, Math.min(SHELF, due || SHELF / 4)), first: new Int32Array(list.length), count: new Int32Array(list.length), runs: 0 }))
@@ -111,7 +132,7 @@ export function blocks(gl: GL, list: readonly Block[]) {
     gl.bindBuffer(gl.ARRAY_BUFFER, on.vbo)
     gl.bufferSubData(gl.ARRAY_BUFFER, on.used * PACKED, data)
     on.used += n
-    return { on, first: on.used - n, n }
+    return { on, first: on.used - n, n, whole }
   }
   const make = (i: number): Made => {
     const { n, packed, says } = list[i]!
@@ -119,6 +140,16 @@ export function blocks(gl: GL, list: readonly Block[]) {
     found.push(...says)
     return (made[i]![0] = lay(packed))
   }
+  const note = (on: Shelf, from: number, n: number): void => {
+    const last = on.runs - 1
+    if (last >= 0 && on.first[last]! + on.count[last]! === from) on.count[last]! += n
+    else {
+      on.first[on.runs] = from
+      on.count[on.runs++] = n
+    }
+  }
+  /** Of this picture, what is thin, and whose ground it is on. */
+  const rest: { of: Made; place: number }[] = []
   /** Draws all that has been noted. */
   const flush = (cost: Counted): void => {
     for (const s of shelves) if (s.runs) {
@@ -158,9 +189,10 @@ export function blocks(gl: GL, list: readonly Block[]) {
     *leaner(): Generator<void> {
       for (let i = 0; i < list.length; i++) for (let grain = 0; grain < GRAINS.length; grain++) yield* coarser(i * GRAINS.length + grain)
     },
-    /** `dark`: for a shadow. `gone`: who is not there. */
-    draw(p: Pass, see: Planes, eye: V3, { seen, grain: [least, each] = [0, 0], leaner = 0 }: Much, cost: Counted, { dark = false, gone, part }: { dark?: boolean; gone?: readonly Block[]; part?: Part } = {}) {
+    /** `dark`: for a shadow. `gone`: who is not there. `thin`: makes the program ready that draws what can be thin; without one everything goes with `p`. */
+    draw(p: Pass, see: Planes, eye: V3, { seen, grain: [least, each] = [0, 0], leaner = 0 }: Much, cost: Counted, { dark = false, gone, part, thin }: { dark?: boolean; gone?: readonly Block[]; part?: Part; thin?: () => Pass } = {}) {
       let place = NaN
+      rest.length = 0
       list.forEach((b, i) => {
         if (part && i % part.of !== part.i) return
         if ((b.flat && dark) || gone?.includes(b)) return
@@ -172,20 +204,31 @@ export function blocks(gl: GL, list: readonly Block[]) {
         while (q && GRAINS[q - 1]! > grain) q--
         if (q && !own[q]) wanted.add(i * GRAINS.length + q - 1)
         while (q && !own[q]) q--
-        const { on, first: from, n } = own[q] ?? make(i)
+        const of = own[q] ?? make(i), { on, first: from, n } = of
         if (b.place !== place) {
           flush(cost)
           gl.uniform1f(p.at('place'), whose((place = b.place)))
         }
-        const last = on.runs - 1
-        if (last >= 0 && on.first[last]! + on.count[last]! === from) on.count[last]! += n
+        if (!thin) note(on, from, n)
         else {
-          on.first[on.runs] = from
-          on.count[on.runs++] = n
+          if (of.whole) note(on, from, of.whole)
+          if (n > of.whole) rest.push({ of, place: b.place })
         }
         cost.triangles += n / 3
       })
       flush(cost)
+      if (rest.length) {
+        const q = thin!()
+        place = NaN
+        for (const r of rest) {
+          if (r.place !== place) {
+            flush(cost)
+            gl.uniform1f(q.at('place'), whose((place = r.place)))
+          }
+          note(r.of.on, r.of.first + r.of.whole, r.of.n - r.of.whole)
+        }
+        flush(cost)
+      }
       if (wanted.size) leaner ? more.now(AT_ONCE) : more.later()
     },
     dispose() {
@@ -203,7 +246,7 @@ const ROW = 256
 
 /** A net of fewer corners: where it lies. */
 interface Leaner { vao: WebGLVertexArrayObject; first: number; n: number }
-interface Kind { prop: Copies['prop']; /** For each of its shapes, and each of FINER; null: that would leave most of it. Nothing yet: nobody has asked. */ leaner: (Leaner | null)[][] | null; /** The same for each of its copies where it stands, if there are only a few of them; before those as it is, if it is small. */ once: (Leaner | null)[][][] | null; airy: boolean; hangs: boolean; whose: Whose; shapes: Shape[]; from: number; n: number; r: number; middle: number; box: Shaped['box']; says: Writing[]; seen: number; stands: Stand[] }
+interface Kind { prop: Copies['prop']; /** For each of its shapes, and each of FINER; null: that would leave most of it. Nothing yet: nobody has asked. */ leaner: (Leaner | null)[][] | null; /** The same for each of its copies where it stands, if there are only a few of them; before those as it is, if it is small. */ once: (Leaner | null)[][][] | null; airy: boolean; hangs: boolean; whose: Whose; shapes: Shape[]; /** Whether there is anything thin in each of its shapes. */ thin: boolean[]; from: number; n: number; r: number; middle: number; box: Shaped['box']; says: Writing[]; seen: number; stands: Stand[] }
 /** Copies side by side, asked together whether anybody sees them: numbers `from` to `to`, the ball round all of them, and the largest one's size. */
 interface Stand { from: number; to: number; x: number; y: number; z: number; r: number; largest: number }
 /** Metres of a square in which they are asked together, and how many at the most. */
@@ -215,7 +258,7 @@ const NAMED = 1e10, MOST_OF = 1e4
 const whose = (place: number) => (place < MOST_PLACES ? place : -1)
 
 /** `dark`: for a shadow. `above`: for the light from above. `most`: only the first so many. `goes`: what stands before him goes (way.ts). `veil`: says before each kind whether it covers him or he is seen through it (paint.ts). */
-export interface Drawing { dark?: boolean; above?: boolean; most?: number; goes?: Goings; veil?: (covers: boolean) => void; part?: Part; /** Makes the program ready that draws what stands there once: with it go all those at once of which there are only a few. */ once?: () => Pass; /** And this one the one for copies, after that. */ begun?: () => void }
+export interface Drawing { dark?: boolean; above?: boolean; most?: number; goes?: Goings; veil?: (covers: boolean) => void; part?: Part; /** Makes the program ready that draws what stands there once: with it go all those at once of which there are only a few. */ once?: () => Pass; /** And this one the one for copies, after that. */ begun?: () => void; /** And this one the one for copies of which something is thin, or goes just now; without one all go with the first. */ thin?: () => Pass }
 /** So many copies of others there have been: each has a number of its own among all of them. */
 let known = 0
 /** Every prop once, and where its copies stand. `stays`: nobody ever moves one of them. */
@@ -271,7 +314,8 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
         frames.set(at.subarray(old * 15, old * 15 + 15), f)
         frames[f + 15] = whose(place[old]!)
       })
-      const kind: Kind = { prop, leaner: null, once: null, airy: !prop.solid, hangs: !!prop.hangs, whose: whoseIs(prop), shapes, from, n, r, middle, box, says, seen: prop.seen ?? 0, stands: [] }
+      const thin = shapes.map(({ first, n, and }) => [[first, n], ...(and ? [and] : [])].some(([at, many]) => { for (let i = at!; i < at! + many!; i += 3) if (THIN.has(mesh.data[i * FLOATS + 9]!)) return true; return false }))
+      const kind: Kind = { prop, leaner: null, once: null, airy: !prop.solid, hangs: !!prop.hangs, whose: whoseIs(prop), shapes, thin, from, n, r, middle, box, says, seen: prop.seen ?? 0, stands: [] }
       kinds.push(kind)
       for (let i = from; i < from + n; i++) encircle(kind, i)
       if (stays) for (let i = from, begun = from; i < from + n; i++) {
@@ -399,6 +443,13 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
   }
   const runs: number[] = []
   const kindOf: Kind[] = [], vaos: WebGLVertexArrayObject[] = []
+  /** What is drawn after the rest, with the program for what is thin. */
+  const later: { run: readonly [first: number, count: number, from: number, many: number]; k: Kind; net: WebGLVertexArrayObject }[] = []
+  /** Whether that one is going from before him in this picture; `gone`: how many are. */
+  const goesNow = (i: number, gone: number): boolean => {
+    for (let k = 0; k < gone; k++) if (away[k * 2] === i + 1) return true
+    return false
+  }
   /** Which one each of them is (Many.who); without, it is known by its number. */
   let named: Int32Array | null = null
   return {
@@ -445,10 +496,10 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, first, ROW * 4, end - first, gl.RGBA, gl.FLOAT, frames, first * ROW * 16)
     },
     /** Whoever is in the picture. */
-    draw(p: Pass, see: Planes, eye: V3, { plain, seen, blurs = Infinity, grain: [least, each] = [0, 0], leaner = 0 }: Much, cost: Counted, { dark = false, above = false, most = Infinity, goes, veil, part, once, begun }: Drawing = {}) {
+    draw(p: Pass, see: Planes, eye: V3, { plain, seen, blurs = Infinity, grain: [least, each] = [0, 0], leaner = 0 }: Much, cost: Counted, { dark = false, above = false, most = Infinity, goes, veil, part, once, begun, thin }: Drawing = {}) {
       if (!all) return
       finish()
-      runs.length = kindOf.length = vaos.length = flat.length = 0
+      runs.length = kindOf.length = vaos.length = flat.length = later.length = 0
       away.fill(0)
       let gone = 0
       const near = goes?.far() ?? 0
@@ -481,7 +532,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
             // Which of its shapes; and how lean it may be there, in the metres in which it was drawn.
             let g = 0
             if (leaner && k.r) for (const grain = (Math.max(least, each * far) * k.r) / r; g < FINER.length && FINER[g]! <= grain;) g++
-            if (once && k.once && far > APART) {
+            if (once && k.once && far > APART && !k.thin[q]) {
               let less: Leaner | null = null
               for (let h = g; h >= 0 && !less; h--) less = k.once[i - k.from]![q]?.[h] ?? null
               if (less) {
@@ -494,22 +545,27 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
           }
         }
         for (let q = 0; some && q < shapes.length; q++) for (let g = 0; g < (leaner ? LEAN : 1); g++) {
-          const { first, n: whole, solid, and } = shapes[q]!, begun = n, many = dark ? solid : whole
-          for (let i = 0; i < some; i++) if (which[i] === q * LEAN + g) chosen[n++] = who[i]!
-          if (n === begun) continue
-          let less: Leaner | null | undefined = null
-          if (g) {
-            if (!k.leaner) wanted.set(k, Math.max(wanted.get(k) ?? 0, whole * (n - begun)))
-            // The coarsest one there is up to that.
-            for (let h = g; h && !less; h--) less = k.leaner?.[q]?.[h - 1]
+          const { first, n: whole, solid, and } = shapes[q]!, many = dark ? solid : whole
+          // Whoever is just going from before him is thin for that long.
+          for (const going of thin && gone ? [false, true] : [false]) {
+            const begun = n
+            for (let i = 0; i < some; i++) if (which[i] === q * LEAN + g && (!thin || !gone || goesNow(who[i]!, gone) === going)) chosen[n++] = who[i]!
+            if (n === begun) continue
+            let less: Leaner | null | undefined = null
+            if (g) {
+              if (!k.leaner) wanted.set(k, Math.max(wanted.get(k) ?? 0, whole * (n - begun)))
+              // The coarsest one there is up to that.
+              for (let h = g; h && !less; h--) less = k.leaner?.[q]?.[h - 1]
+            }
+            const put = (from: number, count: number, net: WebGLVertexArrayObject): void => {
+              if (thin && (going || k.thin[q])) { later.push({ run: [from, count, begun, n - begun], k, net }); return }
+              runs.push(from, count, begun, n - begun)
+              kindOf.push(k)
+              vaos.push(net)
+            }
+            put(less ? less.first : first, less ? less.n : many, less ? less.vao : vao)
+            if (and && !less) put(...and, vao)
           }
-          runs.push(less ? less.first : first, less ? less.n : many, begun, n - begun)
-          kindOf.push(k)
-          vaos.push(less ? less.vao : vao)
-          if (!and || less) continue
-          runs.push(...and, begun, n - begun)
-          kindOf.push(k)
-          vaos.push(vao)
         }
       }
       if (wanted.size) more.now(AT_ONCE)
@@ -520,17 +576,32 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       gl.bindBuffer(gl.ARRAY_BUFFER, list_)
       if (room < n) gl.bufferData(gl.ARRAY_BUFFER, (room = Math.ceil(n * 1.5)) * 4, gl.STREAM_DRAW)
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, chosen, 0, n)
-      const thin = p.at('airy'), out = p.at('goes')
+      const firm = runs.length
+      for (const { run, k, net } of later) {
+        runs.push(...run)
+        kindOf.push(k)
+        vaos.push(net)
+      }
+      let airy = p.at('airy')
+      const out = p.at('goes')
       if (out) gl.uniform2fv(out, away)
       let was: Kind | null = null, on = vao
       for (let i = 0; i < runs.length; i += 4) {
+        if (i === firm) {
+          const q = thin!()
+          airy = q.at('airy')
+          gl.uniform2fv(q.at('goes'), away)
+          gl.bindVertexArray(on)
+          gl.bindBuffer(gl.ARRAY_BUFFER, list_)
+          was = null
+        }
         const k = kindOf[i / 4]!, net = vaos[i / 4]!
         if (net !== on) {
           gl.bindVertexArray((on = net))
           // (Where the list is said anew below it has to be the one that is bound.)
           gl.bindBuffer(gl.ARRAY_BUFFER, list_)
         }
-        if (thin && was?.airy !== k.airy) gl.uniform1f(thin, +k.airy)
+        if (airy && was?.airy !== k.airy) gl.uniform1f(airy, +k.airy)
         if (was !== k) veil?.(k.r < HOUSE * 1.7)
         was = k
         const [first, count, from, many] = [runs[i]!, runs[i + 1]!, runs[i + 2]!, runs[i + 3]!]
