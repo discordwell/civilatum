@@ -204,8 +204,9 @@ export function asks(r: Rules, s: State): 'go' | 'lean' | 'jump' | null {
   if (!f || s.held || s.fall || r.struck?.held) return null
   if (f.is === 'stands') return t > 75 ? 'go' : null
   if (f.is !== 'out') return null
-  // And whoever has been stopped before the abyss with the stick still pushed forward: he had taken that for the end of the game (a stranger, 2027-01-01).
-  if (!f.leaned) return f.brink === 'stops' || (t > 150 && t < 150 + 480) ? 'lean' : null
+  // And whoever has stopped before the abyss with the stick still pushed forward (ride/onward.ts): he had taken that for the end of the game (a stranger, 2027-01-01).
+  const gets = s.ride.kind === 'wheel' ? s.ride.gets?.is : undefined
+  if (!f.leaned) return gets === 'stops' || gets === 'looks' || (t > 150 && t < 150 + 480) ? 'lean' : null
   return !f.jumped && t > 720 && t < 720 + 480 ? 'jump' : null
 }
 
