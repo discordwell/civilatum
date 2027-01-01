@@ -197,7 +197,7 @@ export const OLD_PAT: Prop = { id: 'alp.pat.old', floor: 'card', draw: (s) => pa
 export const NEW_PAT: Prop = { id: 'alp.pat.new', floor: 'mud', draw: (s) => pat(s, true, true), far: (s) => pat(s, true, false), solid: (s) => pat(s, true, false) }
 /** Flies have found the fresh one: they sit on it, walk a step, change places; and when he comes by they go up, hang about it, and are back. They are the bee's sisters (folk/insects.ts), small and as grey as iron. */
 function flies(site: Site, o: V3): void {
-  const MANY = 5, black: RGB = [0.075, 0.08, 0.095], pen = new Pen(BEE as unknown as Figure, { gold: black, brown: [0.05, 0.05, 0.06], tips: [0.2, 0.2, 0.21], load: black, iris: [0.3, 0.07, 0.04], glass: [0.34, 0.36, 0.37] })
+  const MANY = 5, black: RGB = [0.13, 0.14, 0.16], pen = new Pen(BEE as unknown as Figure, { gold: black, brown: [0.05, 0.05, 0.06], tips: [0.2, 0.2, 0.21], load: black, iris: [0.3, 0.07, 0.04], glass: [0.34, 0.36, 0.37] })
   const seat = (k: number, n: number): V3 => { const a = TAU * dice(k * 7.1 + n * 3.3), d = 1.35 * Math.sqrt(dice(k * 3.7 + n * 5.9)); return [o[0] + Math.cos(a) * d, o[1] + 0.47 - 0.1 * d, o[2] + Math.sin(a) * d] }
   site.actor<{ up: number; tick: number }>({
     id: 'alp.flies', at: o, wakes: 50, seen: 42, begin: () => ({ up: 0, tick: 0 }),
@@ -211,7 +211,7 @@ function flies(site: Site, o: V3): void {
         const sits = (): V3 => add(mix3(from, to, hop), [0, 1, 0], 2.6 * hop * (1 - hop)), a = now * (2.6 + dice(k + 5)) + k * 1.7, round: V3 = [o[0] + Math.cos(a) * (0.9 + 0.6 * Math.sin(now * 1.3 + k)), o[1] + 1 + 0.35 * Math.sin(now * 3.1 + k * 2), o[2] + Math.sin(a * 1.2) * (0.9 + 0.6 * Math.cos(now * 1.1 + k))]
         const at = mix3(sits(), round, air), goes = air > 0.05 || (hop > 0 && hop < 1), turn = dice(k * 5 + n) * TAU + 0.3 * Math.sin(now * 2 + k), way: V3 = air > 0.05 ? [-Math.sin(a), 0.1, Math.cos(a)] : hop > 0 ? [to[0] - from[0] + 0.01, 0.2, to[2] - from[2]] : [Math.cos(turn), 0, Math.sin(turn)]
         const beat = goes ? 0.3 + 0.9 * Math.sin(now * 171 + k) : -0.18
-        pen.put(sizedBy(looking(at, way), 0.2), (b) => (b === 'wingR' ? -beat : b === 'wingL' ? beat : 0), k)
+        pen.put(sizedBy(looking(at, way), 0.16), (b) => (b === 'wingR' ? -beat : b === 'wingL' ? beat : 0), k)
       }
       return [pen.done()]
     },

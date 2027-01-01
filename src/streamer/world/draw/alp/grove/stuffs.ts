@@ -1,6 +1,7 @@
 // What things in the wood of the alp are made of, for draw/surface.ts and for the wood's own painter: the bark of a spruce with what grows on it, moss, needles. All of it is lit here, in the wood's own light (light.ts).
 import { ALP } from '../../../alp/stuff'
 import { LONG, ROUND } from '../../../alp/places/wood/bark'
+import { LOGWAY } from '../../../alp/places/wood/plan'
 import { METRES, TILE } from './tiles'
 
 /** It asks for COMMON before it, and for \`woody\`, the tiles. Only in a fragment. */
@@ -151,6 +152,10 @@ vec3 gilled(vec3 P, vec3 n, vec3 paint, vec3 way){
 }
 /** Wood that has gone soft and red and falls apart into cubes; how much light gets there stands in its paint. */
 vec3 rotten(vec3 P, vec3 n, vec2 p, float day, vec3 way, float px){
+  float out_=smoothstep(.84,1.,day);
+  // Across its torn end the wood is measured in the world: what a corner can say (a hand, along the trunk) is too coarse for it, and it had been crumpled foil, with seams (a stranger, 2027-01-01).
+  const vec2 LIES=vec2(${LOGWAY.dx.toFixed(4)},${LOGWAY.dz.toFixed(4)});
+  if(out_>0.&&abs(dot(n.xz,LIES))>.3) p=vec2(P.x*LIES.y-P.z*LIES.x+.6*dot(P.xz,LIES),P.y*1.02);
   vec3 big=blots(p/7.), mid=blots(p/2.3+.3);
   float fine=1.-smoothstep(.02,.12,px);
   vec4 t=tiled(p.yx*vec2(.7,1.),${TILE.grain}.,${METRES.grain.toFixed(1)}), g=tiled(p*1.1,${TILE.moss}.,${METRES.moss.toFixed(1)});
@@ -162,7 +167,6 @@ vec3 rotten(vec3 P, vec3 n, vec2 p, float day, vec3 way, float px){
   vec3 m=carved(n,P,p,vec2((t.g*2.-1.)*.4,(t.r*2.-1.)*.8)*fine+(step(f.yx,f.xy))*sign(fract(cell)-.5)*crack*.5*fine);
   float sun=sunHere, green=smoothstep(.5,.75,day*.55+.35*(g.b-.4)+(big.r-.5)*.6);
   // Where it is torn one is out of it again: its splinters have the light of the whole sky, and are paler for it. With the little there is in the hollow they had been a torn black edge round its mouth (an art director, 2027-01-01).
-  float out_=smoothstep(.84,1.,day);
   c=mix(c,c*1.15+vec3(.05,.04,.028),out_);
   day*=.62;
   vec4 r=mix(vec4(shade*vec3(.12,.15,.11)*day+glow*vec3(.035,.026,.012)*day,.42*day),roundHere,.8*out_);

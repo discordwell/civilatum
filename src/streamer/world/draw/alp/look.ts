@@ -340,10 +340,10 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     vec4 b=alps(T_FIBRE,q.yx,qx.yx,qy.yx,2.6);
     float lift=.62*t.b+.5*(mid.r-.5)+.42*(big.g-.5)+.16*fine, old_=smoothstep(.48,.515,lift), off_=smoothstep(.545,.585,lift), rim=(old_*(1.-old_)+off_*(1.-off_))*4.;
     // (The stone under it is a shade darker and no more: with the relief of a boulder in it each patch was a black blot in the half light, and the brush had combed the whole wall: an art director, 2027-01-01.)
-    vec3 col=c*(.97+.1*(b.b-.5)+.2*fine+.2*(mid.g-.5));
+    vec3 col=c*(.97+.1*(b.b-.5)+.34*fine+.2*(mid.g-.5)+.22*(t.b-.5));
     col=mix(col,c*vec3(.95,.9,.79)*(.96+.24*fine+.08*(b.b-.5)),old_);
     col=mix(col,c*vec3(.87,.82,.74)*mix(.88,1.12,t.b)*(1.+.45*fine),off_);
-    n=tilted(n,leans(b,T_FIBRE).yx*.12*(1.-off_)+leans(t,ta)*.4*off_,qx,qy,px,py);
+    n=tilted(n,leans(b,T_FIBRE).yx*.12*(1.-off_)+leans(t,ta)*mix(.26,.4,off_),qx,qy,px,py);
     open_*=mix(.78,1.,smoothstep(.1,.5,t.a))*(1.-.22*rim*near_);
     c=col;
   }else if(MAY_STONE&&k==A_CRUST){
@@ -400,7 +400,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   }else if(MAY_EARTH&&k==A_MOSS){
     // From across the pasture it is one soft green: the dark between its cushions had been the net on the back of a snake (an art director, 2027-01-01).
     float calm_=.8*smoothstep(14.,46.,far), tip_=mix(clamp(t.b*1.05+.5*fine,0.,1.),.5+.5*(mid.b-.5),calm_);
-    n=normalize(mix(n,N0,calm_*.8));
+    n=normalize(mix(n,N0,calm_*.8)+vec3(0.,.6*calm_,0.));
     vec3 dark=c*vec3(.34,.42,.3), light_=c*vec3(1.6,1.44,.96)+vec3(.06,.055,0.);
     vec3 col=mix(dark,light_,smoothstep(.14,.82,tip_+.35*(big.g-.5)));
     // Here it is thirsty, and there it has fruit: a red breath over the green.
