@@ -9,7 +9,7 @@ import { PATH, snowOver } from './plan'
 const w = buildNow(alp), begins = (spot: string | { at: readonly [number, number, number]; yaw: number }): State & { ride: Wheel } => create(w, { ride: 'wheel', seed: 1, at: typeof spot === 'string' ? w.spots[spot]! : spot }) as State & { ride: Wheel }
 
 it('takes the snow off again with the cheese as large as it was, also for whoever is put back with snow on it', () => {
-  const s = begins('rocks.up')
+  const s = begins({ at: [93.8, w.solid.under(93.8, 107, -275.6)!.y, -275.6], yaw: 0.66 }) // twelve metres before the snow
   for (let i = 0; i < 60 * 20 && !((s.ride.snow ?? 0) > 0.4); i++) step(w, s, { drive: 1 })
   expect(s.ride.radius).toBeCloseTo(1 + s.ride.snow!, 5)
   // (He had kept it: three times put back, and it was two and a half metres for good.)
