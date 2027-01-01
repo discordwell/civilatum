@@ -445,7 +445,7 @@ void main(){
       // From behind: the sun that falls on its other side.
       vec3 blood=mix(vec3(1.05,.2,.075),vec3(1.2,.42,.2),smoothstep(.25,.85,length(q)));
       blood=mix(blood,vec3(.62,.045,.03),v*.8)*(.8+.4*blot.b)*mix(.55,1.,smoothstep(.1,.5,length(q)));
-      plus_=skin_*(glow*.16*sun+shade*.2)*pow(1.-nv,2.)+glow*blood*sat(-dot(n,key))*behind_*.75;
+      plus_=skin_*(glow*.16*sun+shade*.2)*pow(1.-nv,2.)+glow*blood*sat(-dot(n,key))*behind_*.75*(1.-.8*moonlight);
       rough=.5; shine_=.7; fills=1.-.45*folds; over_=inner;
     }
     if(K!=Ear){
@@ -454,7 +454,7 @@ void main(){
       fills=K==Paw||K==Finger?.62+.38*smoothstep(-.8,.5,D.y):1.;
       rough*=1.-.4*upon.x;
       // Against the sun small things are red at their edge.
-      plus_=glow*vec3(.55,.12,.05)*sat(-dot(V,key))*pow(1.-nv,2.2)*(.3+.7*sun)*.8;
+      plus_=glow*vec3(.55,.12,.05)*sat(-dot(V,key))*pow(1.-nv,2.2)*(.3+.7*sun)*.8*(1.-.7*moonlight);
       over_=bald;
     }
   }else if(K==Thread){ skin_=mix(vec3(.2,.066,.05),vec3(.13,.04,.034),mood.w); rough=.42; shine_=.8; over_=1.; }

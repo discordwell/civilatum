@@ -309,7 +309,7 @@ vec3 painted(vec3 c, vec3 n, float sun, vec4 r, float soft){
 #if AS_ALP
   if(moonlight>0.){
     vec3 grey=vec3(dot(c,vec3(.18,.7,.12)));
-    vec3 blue=mix(c,grey,.72)*(glow*turn*sun+skylight);
+    vec3 blue=mix(c,grey,.56)*(glow*turn*sun+skylight);
     light=mix(light,blue,moonlight);
   }
 #endif

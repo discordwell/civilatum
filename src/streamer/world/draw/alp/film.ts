@@ -16,9 +16,10 @@ vec3 developed(vec3 c, float night){
   if(moonlight>0.){
     float dark=1.-smoothstep(.015,.24,dim_);
     float leaves=smoothstep(.01,.21,(c.g-max(c.r,c.b))/max(c.g,.01));
-    vec3 dim=dim_*vec3(.57,.83,1.17);
+    // (As light as all the rest that stands in the moon it was frost: a blade drinks some of it.)
+    vec3 dim=dim_*vec3(.44,.63,.88);
     c=mix(c,dim,moonlight*leaves*(1.-smoothstep(.5,1.,dim_)));
-    c+=vec3(.009,.015,.028)*dark*moonlight;
+    c+=vec3(.003,.006,.014)*dark*moonlight;
   }
   // Very bright light runs out into white on every film, but by way of gold.
   float b=bright(c);
