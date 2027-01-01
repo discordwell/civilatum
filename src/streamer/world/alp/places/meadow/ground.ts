@@ -28,7 +28,8 @@ const GLADE_TURF: Sown = { at: GLADE.at, size: GLADE.half, yaw: RUNS, soft: 3, g
 const GLADE_CLOCKS: Sown = { at: GLADE.at, size: [GLADE.half[0] - 2, GLADE.half[1] - 4.5], yaw: RUNS, soft: 1.5, field: 'clock', flowers: 0.82 }
 const W = FIELD.x - FIELD.rx
 export const flora: readonly Sown[] = [
-  own('bellflower', FIELD.x, FIELD.z, FIELD.rx, FIELD.rz),
+  // In the east it stops before the gentians begin: two blues side by side are neither.
+  own('bellflower', FIELD.x - 18, FIELD.z, FIELD.rx - 20, FIELD.rz),
   // Uncut, on both sides of the round, as high as houses; it opens where one sees him.
   { ...high((W - 36) / 2, -222, [36, 26], 7.4), damp: 0.55 }, { ...high((W - 26) / 2, -159, [40, 21], 7), damp: 0.45 },
   { ...high(-14, -157, [15, 15], 7.6), damp: 0.5 },
