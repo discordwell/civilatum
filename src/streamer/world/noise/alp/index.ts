@@ -27,7 +27,7 @@ const WORDS: Readonly<Record<string, readonly Part[]>> = {
   'hen-runs': [['cluck', 0.8, 1.2], ['cluck', 0.7, 1.26, 0.2]], 'hen-steps': [['apple', 0.3, 0.7]], 'hen-stamps': [['apple', 1, 0.6], ['sack', 0.4, 0.6]], 'hen-pecks': [['plank', 0.5, 0.75], ['apple', 0.7, 0.8, 0.01]], 'hen-scratches': [['leaves', 0.7, 1.7], ['leaves', 0.6, 1.9, 0.2]],
   // The chase through their yard (places/hens/flock.ts): what begins it, every step of it, and who sticks in the hole.
   cackle: [['bucks', 1.3], ['bucks', 1, 1.12, 0.9]], stomp: [['apple', 1, 0.55], ['stamp', 0.5, 0.8]], peck: [['plank', 0.6, 0.75], ['apple', 0.8, 0.75, 0.01]], jam: [['bucks', 1.2, 1.2], ['plank', 0.9, 0.5], ['flight', 1, 1.4, 0.1]], away: [['croons', 1.1, 0.95], ['cluck', 0.8, 1, 1.1]],
-  straw: [['leaves', 0.8, 1]], bowl: [['churn', 0.8, 1.7]], grain: [['tock', 0.4, 1.4], ['leaves', 0.3, 1.9]], egg: [['tock', 0.7, 0.7], ['plop', 0.3, 0.9]], eggbreak: [['glass', 0.2, 0.9], ['paper', 0.6, 1], ['gulp', 0.5, 0.9, 0.06]],
+  straw: [['leaves', 0.8, 1]], bowl: [['churn', 0.8, 1.7]], grain: [['tock', 0.4, 1.4], ['leaves', 0.3, 1.9]], egg: [['tock', 0.7, 0.7], ['plop', 0.3, 0.9]], eggbreak: [['glass', 0.2, 0.9], ['crump', 0.4, 1.9], ['gulp', 0.5, 0.9, 0.06]],
   'cock-crows': [['cock']], 'chick-peeps': [['chick']], 'chick-falls': [['chick', 1.1, 1.25], ['leaves', 0.3, 2, 0.03], ['chick', 0.8, 0.9, 0.2]],
   // ---- the cat, who does nothing, and Greg, who does it slowly
   'cat-purrs': [['purrs']], 'cat-eye': [['mrr']], 'cat-ear': [['flap', 0.1, 2.4]], swallows: [['gulp', 0.5, 0.55]], swish: [['whoosh', 0.7, 0.6], ['apple', 0.5, 0.75, 0.32]], 'warm-back': [['groans', 0.7]], moo: [['groans', 1.2, 1.1]],

@@ -10,7 +10,7 @@ import { voice, VOICES, type AlpVoice } from './cast'
 import { countryAt, gustAt, placed, side, waterAt, type Country, type Placed } from './where'
 
 // The air of the alp: what one hears there when nobody plays. Some of it goes on for ever (beds.ts), the wind above all, which is the one that goes through the grass; and now and then somebody says something from where he is (CALLERS). Everything comes from its own side, and
-// nothing by the clock but the mill.
+// never by the clock.
 
 /** Seconds a bed takes to come and to go. */
 const SOFT = 0.35
@@ -34,7 +34,17 @@ const near = (a: V3, x: number, z: number, r: number): number => 1 - rise(r * 0.
 const row = (n: number, one: (i: number) => Call): Call[] => Array.from({ length: n }, (_, i) => one(i))
 /** What goes on for ever in one place: which actor stands there, and where that is about, as long as nobody has built it. */
 const STANDS: Readonly<Record<'trough' | 'hives' | 'cock', readonly [id: string, about: V3]>> = { trough: ['yard.water', [-14, 30, 72]], hives: ['bell.hives', [-208, 50, -62]], cock: ['cock', [-170, 55, 82]] }
-const where = (w: World, what: keyof typeof STANDS): V3 => w.actors.find((a) => a.id === STANDS[what][0])?.at ?? STANDS[what][1]
+/** Who is there and where, looked up once for each world: nobody moves in later. */
+interface There { trough: V3; hives: V3; cock: V3; /** The callers who have come themselves. */ here: ReadonlySet<string> }
+const known = new WeakMap<World, There>()
+function thereIn(w: World): There {
+  let it = known.get(w)
+  if (!it) {
+    const at = (what: keyof typeof STANDS): V3 => w.actors.find((a) => a.id === STANDS[what][0])?.at ?? STANDS[what][1]
+    known.set(w, (it = { trough: at('trough'), hives: at('hives'), cock: at('cock'), here: new Set(CALLERS.filter((x) => x.own && w.actors.some((a) => x.own!.test(a.id))).map((x) => x.id)) }))
+  }
+  return it
+}
 const round = (me: V3, a: number, r: number, up: number): V3 => [me[0] + Math.cos(a) * r, me[1] + up, me[2] + Math.sin(a) * r]
 
 const CALLERS: readonly Caller[] = [
@@ -47,7 +57,7 @@ const CALLERS: readonly Caller[] = [
   { id: 'cuckoo', own: /cuckoo/, every: [34, 80], now: (h, c) => HOURS.day(h) * Math.max(0.35, c.spruces), echo: 0.5, at: () => [-262, 118, -296], says: (d) => row(3 + Math.floor(4 * d(3)), (i) => ({ who: 'cuckoo', after: 1.18 * i, take: 0, rate: 1 - 0.002 * i })) },
   // Other people's cows, on another alp: she lifts her head, and another one does.
   { id: 'cows', every: [11, 32], now: (h) => 0.9 - 0.6 * HOURS.night(h), far: 1, echo: 0.25, at: (me, d) => round(me, 0.6 + 5 * d(1), 190, -40), says: (d) => { let after = 0; const n = Math.floor(d(5) * 5); return row(3 + Math.floor(6 * d(3)), (i) => { const c: Call = { who: 'clank', after, take: d(10 + i) < 0.7 ? n : (n + 2) % 5, gain: 0.9 * (0.5 + 0.5 * d(20 + i)) }; after += 0.28 + 1.1 * d(30 + i) ** 2; return c }) } },
-  { id: 'cock', own: /^cock$/, every: [26, 60], now: (h, _c, me) => Math.max(HOURS.dawn(h), HOURS.day(h) * near(me, -152, 100, 110)), echo: 0.4, at: (_, _d, w) => where(w, 'cock'), says: (d) => row(1, () => ({ who: 'cock', after: 0, take: Math.floor(d(3) * 2) })) },
+  { id: 'cock', own: /^cock$/, every: [26, 60], now: (h, _c, me) => Math.max(HOURS.dawn(h), HOURS.day(h) * near(me, -152, 100, 110)), echo: 0.4, at: (_, _d, w) => thereIn(w).cock, says: (d) => row(1, () => ({ who: 'cock', after: 0, take: Math.floor(d(3) * 2) })) },
   { id: 'hens', own: /^hen\./, every: [1.2, 4.5], now: (h, _c, me) => HOURS.day(h) * near(me, -152, 100, 150), at: (_, d) => [-152 + 60 * (d(1) - 0.5), 26, 104 + 40 * (d(2) - 0.5)], says: (d) => (d(3) < 0.25 ? row(1, () => ({ who: 'croons', after: 0, take: Math.floor(d(4) * 3), gain: 1.5 })) : d(3) < 0.36 ? row(1, () => ({ who: 'bucks', after: 0, take: Math.floor(d(4) * 3), gain: 1.4 })) : row(2 + Math.floor(6 * d(5)), (i) => ({ who: 'cluck', after: 0.21 * i + 0.06 * d(6 + i), take: Math.floor(d(9 + i) * 6), gain: 1.15 }))) },
   { id: 'swallows', every: [3, 11], now: (h, _c, me) => HOURS.day(h) * near(me, 0, 0, 150), at: (_, d) => { const a = 6.28 * d(1); return [62 * Math.cos(a), 58 + 16 * d(2), 62 * Math.sin(a)] }, says: (d) => row(1, () => ({ who: 'swallow', after: 0, take: Math.floor(d(3) * 4), off: [40 * (d(4) - 0.5), 0, 40 * (d(5) - 0.5)] })) },
   { id: 'jackdaws', every: [24, 70], now: (h, c) => HOURS.day(h) * Math.max(0.5, c.room), echo: 0.5, at: (me, d) => round(me, 6.28 * d(1), 55 + 50 * d(2), 34), says: (d) => row(1 + Math.floor(3 * d(3)), (i) => ({ who: 'jackdaw', after: 0.55 * i + 0.3 * d(5 + i), take: Math.floor(d(9 + i) * 4), gain: 0.8 })) },
@@ -72,7 +82,7 @@ export function alpAir(mx: Mixer) {
   let due: { at: V3; t: number; call: Call; far: number; echo: number }[] = []
   let looked = -1
   let c: Country = countryNone
-  let [water, cool, hum, lone] = [null as ReturnType<typeof waterAt> | null, 0, 0, new Set<string>()]
+  let [water, cool, hum] = [null as ReturnType<typeof waterAt> | null, 0, 0]
   let quiet = 1
 
   /** Noise that comes from one place is one voice and a filter; what is all round is in each ear another part of the same loop. */
@@ -105,17 +115,14 @@ export function alpAir(mx: Mixer) {
   }
 
   return {
-    /** How cool it is where he is, 0 to 1: he is in a shadow that is large. */
-    get cool() { return cool },
     /** Once a picture. `roof`: how much of one he has over him. */
     breathe(s: State, w: World, look: Hearing, roof: number, t: number, dt: number) {
-      const me = s.fall ? s.fall.him.at : s.ride.at, h = look.hour?.at ?? 0, here = placed(s, look.eye), sec = s.tick / 60, v = Math.abs(s.ride.v)
+      const me = s.fall ? s.fall.him.at : s.ride.at, h = look.hour?.at ?? 0, here = placed(s, look.eye), sec = s.tick / 60, v = Math.abs(s.ride.v), there = thereIn(w)
       const anew = looked < 0 || s.tick - looked >= 6 || s.tick < looked
       if (anew) {
         looked = s.tick
         c = countryAt(w, me, heightAt(w.land, me[0], me[2]) || 0)
         water = waterAt(here, me)
-        lone = new Set(CALLERS.filter((x) => x.own && w.actors.some((a) => x.own!.test(a.id))).map((x) => x.id))
         // In the shadow of something as large as a house: the sun is behind it.
         const sun = look.hour?.light.sun
         const dark = sun && h < 0.68 ? !!w.solid.ray([me[0], me[1] + 4, me[2]], [me[0] + sun[0] * 130, me[1] + 4 + sun[1] * 130, me[2] + sun[2] * 130]) : false
@@ -142,7 +149,7 @@ export function alpAir(mx: Mixer) {
         const loud = 1 + 0.25 * HOURS.night(h)
         for (const [id, k] of [['step', 0.7], ['pool', 1.25], ['fall', 1]] as const) put(id, id, k * outside * damp * loud * Math.min(1.5, water[id].gain), t, { pan: water[id].pan, low: water[id].low })
       }
-      const trough = here(where(w, 'trough'), 0)
+      const trough = here(there.trough, 0)
       put('trickle', 'trickle', outside * trough.gain * 1.1, t, { pan: trough.pan, low: trough.low ?? 20000 })
 
       // ---- whoever sings in the grass: they stop where somebody comes, and begin again when he has been quiet for a while
@@ -150,7 +157,7 @@ export function alpAir(mx: Mixer) {
       quiet += (1 - bothers - quiet) * Math.min(1, dt * (1 - bothers < quiet ? 2.2 : 0.35))
       put('crickets', 'crickets', outside * c.crickets * HOURS.warm(h) * quiet * (1 - 0.5 * cool), t, { wide: true, tau: 0.5 })
       put('night', 'night', outside * Math.max(0.25, c.crickets) * HOURS.night(h) * quiet, t, { wide: true, tau: 0.5 })
-      const hives = here(where(w, 'hives'), 0.05)
+      const hives = here(there.hives, 0.05)
       put('hives', 'hives', outside * HOURS.day(h) * hives.gain * (0.55 + 0.45 * HOURS.warm(Math.max(h, 0.2))), t, { pan: hives.pan, low: hives.low ?? 20000 })
 
       // ---- and now and then somebody says something
@@ -158,7 +165,7 @@ export function alpAir(mx: Mixer) {
         const left = (next.get(x.id) ?? x.every[0] * 0.3 + (x.every[1] - x.every[0]) * chance(s.seed * 13 + n, 71)) - dt
         next.set(x.id, left)
         if (left > 0) continue
-        const dice = (i: number) => chance(s.tick * 31 + n * 977, 100 + i), much = lone.has(x.id) ? 0 : x.now(h, c, me)
+        const dice = (i: number) => chance(s.tick * 31 + n * 977, 100 + i), much = there.here.has(x.id) ? 0 : x.now(h, c, me)
         const says = much > 0.06 ? x.says(dice) : []
         next.set(x.id, x.every[0] + (x.every[1] - x.every[0]) * dice(0) + (says.at(-1)?.after ?? 0))
         const at = x.at(me, dice, w)
