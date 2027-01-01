@@ -121,6 +121,21 @@ function body(round: number, near: Near): Sink {
   return s
 }
 
+const small = new Map<boolean, Sink>()
+/** A little one, one metre high, its crown in the origin: cast and rubbed bright, or as dull as if nobody had ever rung it. With its clapper, and with a loop to hang it on a hook. places/rocks/cable.ts */
+export function littleBell(dull: boolean): Sink {
+  let s = small.get(dull)
+  if (s) return s
+  small.set(dull, (s = new Sink()))
+  const [c, stuff] = dull ? [[0.17, 0.15, 0.13] as RGB, ALP.iron] : [BRASS, ALP.brass], tint = (k?: RGB): RGB | undefined => (dull ? k && [k[0] * 0.24, k[1] * 0.28, k[2] * 0.42] : k)
+  tube(s, OUTSIDE.filter((_, i) => [1, 3, 5, 9, 15, 17, 20, 23, 25, 27, 28].includes(i)).map(([y, r, k]) => level(y, r, tint(k))), { c, stuff, segs: 20, caps: false })
+  tube(s, INSIDE.filter((_, i) => i % 2 === 0).map(([y, r]) => level(y, r)), { c: dull ? [0.06, 0.05, 0.05] : DARK, stuff, segs: 20, caps: false })
+  const loop = Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * Math.PI; return [Math.cos(a) * 0.1, -0.02 + Math.sin(a) * 0.16, 0] as V3 })
+  tube(s, loop.map((o, i) => { const t = unit(sub(loop[Math.min(8, i + 1)]!, loop[Math.max(0, i - 1)]!)), x: V3 = [0, 0, 1]; return { o, x, z: cross(x, t), rx: 0.034, rz: 0.028 } }), { c, stuff, segs: 7 })
+  ball(s, { ...UP, o: [0, -0.98, 0] }, [0.11, 0.13, 0.11], IRON, ALP.iron, 8)
+  return s
+}
+
 let hung: Sink | null = null
 /** The yoke, for a bell one metre high: a piece of larch as somebody has hewn it, higher in the middle, round at both ends where it lies; two irons that go round it and hold the crown. It lies along x. */
 function yoke(): Sink {
