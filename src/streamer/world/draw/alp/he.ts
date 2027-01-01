@@ -293,7 +293,9 @@ void main(){
   if(!lock_){ sun=sunbeam(P,n); r=about(P,n); }
   // Somebody holds a sheet of white paper beside him: hardly any light, and one always sees his face.
   vec3 all_=lamps(n);
-  lamp_=his*shaded(n,sun)*(lock_?mix(.62,1.,strand_face()):looks_?1.:.62)+all_;
+  // His cheese gets no more of it than there is light to be seen by: in the cellar it had been as bright as at noon.
+  if(wheel_) lent_=lent(r);
+  lamp_=his*shaded(n,sun)*(lock_?mix(.62,1.,strand_face()):looks_?1.:wheel_?.62*lent_:.62)+all_;
   // What lies on him: how much snow and how much sawdust, and a little light of their own.
   float snow_=0., chips_=0., soft_=.4;
   vec3 white_=vec3(.8,.82,.86), snows=vec3(0.), crumbs=D*.2;
@@ -366,9 +368,9 @@ void main(){
   }
   if(hairy) lit=threads(c,hang,run,V,sun,sky_,far_,own)*keep;
 
-  // ---- the sun that comes to it from behind: through an ear, and through his cheese
+  // ---- the sun that comes to it from behind: through an ear, and through the edges of his cheese, whose other side is a whole wheel away
   float behind_=0.;
-  if(!lock_&&(K==Ear&&inner>0.||wheel_&&K!=Wax)) behind_=sunbeam(P+key*(K==Ear?.16:.3)*length(pose[0][0].xyz),key);
+  if(!lock_&&(K==Ear&&inner>0.||wheel_&&K!=Wax)) behind_=sunbeam(P+key*(K==Ear?.16:1.05)*length(pose[0][0].xyz),key);
 
   // ---- skin, and what is as wet: how it lies over what is there already (\`over_\`), and what light comes to it
   vec3 m=n, skin_=vec3(0.), under=lit, plus_=vec3(0.);
@@ -486,7 +488,7 @@ void main(){
     lit+=glow*sun*gold*much;
   }
   if(wheel_){
-    lit=finished_(lit,n,d,V,sun,r,px);
+    lit=finished_(lit);
     snow_=took*upon.w*smoothstep(.45,.75,mid_.b+.25*tiny_.b)*.9;
     chips_=upon.z*took*(smoothstep(.6,.72,all3(Q*24.,d).b+.4*(mid_.b-.5))*(1.-smoothstep(.01,.03,px))+.25*smoothstep(.01,.03,px))*.7;
     white_=vec3(.78,.8,.83); snows=lamp_*.8; crumbs=vec3(0.); soft_=.3;
