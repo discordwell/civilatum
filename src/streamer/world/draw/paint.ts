@@ -6,6 +6,7 @@ import { worn } from './alp/worn'
 import { conesOf } from './cones'
 import { herdsOf } from './crowd'
 import type { Piece } from './cuts'
+import { cooled } from '../alp/passes'
 import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { aside, NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
@@ -162,7 +163,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       for (const p of needs) p.ask()
       if (part === 'sky') yield* k.alp().load(turn)
       if (part === 'meadow') k.meadow.tries()
-      if (part === 'dust') k.puffs.ready()
+      if (part === 'dust') {
+        k.puffs.ready()
+        k.spray().tries()
+      }
       // The ground reads what grows on it, and how that lies: without that the card had nothing to do with it, and there was none (2027-01-01).
       if (part === 'land') {
         yield* own(k.map!.ground.load())
@@ -201,7 +205,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
   function peek(w: World, eye: Eye): void {
     const k = ready(w), { s, look, sky, dark } = lately!, set = k.style('alp'), [width, height] = [192, 108], view = viewOf(eye, width / height), had = { ...cost, parts: { ...cost.parts }, called: { ...cost.called } }
-    k.alp().other(look.hour?.at ?? 0, s.tick / 60)
+    k.alp().other(look.hour?.at ?? 0, s.tick / 60, eye.at)
     k.air.turns(null)
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, { texels: dark.texels, pixel: (2 * view.high) / height, fine: 2, over: k.above.over })
     const much = { ...BEST_ALP.much, holes: true, tries: true }
@@ -213,6 +217,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     k.map!.brook?.draw('alp', s, view, k.small, 2, begin, cost)
     k.map!.grove?.air(s, view, k.small, pace.level(), begin, cost)
+    k.spray().draw(k, s, view, k.small, cost, true)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     Object.assign(cost, had)
   }
@@ -724,6 +729,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
 
   function draw(w: World, s: State, eye: Eye, live: Sink, hero: number, look: Look): Shot | null {
     if (gl.isContextLost() || !canvas.width || !canvas.height) return null
+    // From nowhere one sees nothing, and everything is drawn for it: then the picture before this one stays. (Nobody should ever ask for that: ride/level.test.ts.)
+    if (![...eye.at, ...eye.aim, eye.wide].every(Number.isFinite)) return null
     const begun = performance.now(), knew = drawnWith(gl)
     const alpish = look.style === 'alp', step = look.fine ? (alpish ? BEST_ALP : BEST) : pace.now(begun, alpish)
     const { samples, mixes = false, fine, much: how } = step, scale = shareOf(step, canvas.width, canvas.height)
@@ -754,7 +761,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const finer = steadies ? canvas.height / height : 1
     k.air.turns(steadies ? k.steady.n + 1 : null, finer)
     const much: Much = { ...how, grain: [0, eased ? Math.min(grain, (GRAIN * 2 * view.high) / ROWS_) * COARSE[eased]! : grain], blurs, leaner: eased, holes: steadies }
-    const here = weather(w, eye.at, look, s.night, s), sky = look.fine ? here : falls(w, s, eye.at, style, here)
+    const here = weather(w, eye.at, look, s.night, s), lit = look.fine ? here : falls(w, s, eye.at, style, here)
+    // A cloud before the sun of the alp (alp/passes.ts).
+    const sky = style === 'alp' && floats(gl) ? cooled(lit, look.hour?.at ?? 0, s.tick / 60, eye.at) : lit
     k.map!.bay.wear(style)
     // Whatever is painted once is painted before a program is put on: painted in between, by a program of its own, the numbers meant for the first one went to that and were remembered as told. Without `warm`, which has done it all
     // before, the wood had done so, and no film had a bell, a wire or a door in it (2027-01-01).
@@ -796,7 +805,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const seen: Seen = { texels: dark.texels, pixel: (2 * view.high) / height / finer, fine, over: k.above.over, reading }
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     const alp = style === 'alp' ? k.alp() : null, hour = look.hour?.at ?? 0
-    alp?.other(hour, s.tick / 60)
+    alp?.other(hour, s.tick / 60, eye.at)
     // In its shadow a thing is no finer than it is itself.
     dark.draw((what, vp, how, moving, { piece, ...only } = {}) => standing(what, k, dark.flat, vp, eye.at, { ...how, grain: [how.grain?.[0] ?? 0, grain] }, moving, k.wind.calm, piece, undefined, only), was)
     if (set.above) {
@@ -837,7 +846,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const by = rush(s, view), streaks: Rush = fine && !look.calm ? by : [0, 0, 0]
     /** All that stands between the light and the lens, as this eye sees it. */
     const seenBy = (view: View): Lens => {
-      if (out('sky')) alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine, k.screen.depth, rimmed)
+      if (out('sky')) alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine, k.screen.depth, !!(look.fine || look.waits), rimmed)
       if (steadies) [k.screen, k.spare] = [k.spare, k.screen]
       scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, much, meadow, old,
         look.wires && (() => k.wire.draw(look.wires, view, width, height, 1 / exposure(sky, look), cost)))
@@ -850,8 +859,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         p.use()
         dressed(k)(p)
       }, cost)
+      // What he throws up there is its own (alp/spray.ts).
+      if (style === 'alp' && out('dust')) k.spray().draw(k, s, view, k.screen, cost, !entire)
       // Dust, spray, wind, smears: into the light, before the lens looks at it.
-      if (!old && out('dust')) k.puffs.draw(k, s, view, k.screen, conesOf(w, s), steadies)
+      if (!old && out('dust')) k.puffs.draw(k, s, view, k.screen, conesOf(w, s), steadies, style === 'alp')
       if (style === 'alp') rimmed = rims(k, set, view, k.screen, much)
       return k.lens.through(k.screen, k.wide.shown.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), eye.soft ?? alp?.opens(Math.abs(s.ride.v), s.tick), !!eye.near && !eye.both)
     }
@@ -924,7 +935,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** A second, small picture over the first, the wrong way round as mirrors have it. It borrows the shadows. */
   function mirror(k: Kit, set: Programs, w: World, s: State, look: Look, sky: ReturnType<typeof weather>,
     dark: ReturnType<typeof shadows>, dots: number) {
-    if (look.style === 'alp') k.alp().other(look.hour?.at ?? 0, s.tick / 60)
+    if (look.style === 'alp') k.alp().other(look.hour?.at ?? 0, s.tick / 60, look.inset!.eye.at)
     const { eye, ...at } = look.inset!
     const [width, height] = [Math.max(8, Math.round(at.w * dots)), Math.max(8, Math.round(at.h * dots))]
     const view = viewOf(eye, width / height)
@@ -994,6 +1005,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (alp) {
         k.map!.brook?.wear(style)
         k.meadow.tries()
+        k.spray().tries()
         k.steady.ready()
         k.rims.program()
         k.skin.writes()
