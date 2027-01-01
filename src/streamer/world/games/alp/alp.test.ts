@@ -128,3 +128,14 @@ it('whoever waits for a lift stands on the ground, and where he wants to be is g
     expect(Math.abs(w.solid.under(x, 200, z)!.y - heightAt(w.land, x, z)), name).toBeLessThan(1)
   }
 })
+
+// He had been set down in the cellar, in the dark, at the other end of the alp (whole.check, 2027-01-01).
+it('whoever is stuck twice in a row comes down on the path next to where he was', () => {
+  const { s, goes } = begins({ bells: ['yard'], at: [-232, w.solid.under(-232, 200, -102)!.y, -102, 0] }), stuck = (): void => { const at = s.ride.at; if (s.ride.kind === 'wheel') s.ride.stuck = 999; goes({ drive: 1 }, () => s.lost === s.tick, 5); expect(Math.hypot(s.safe.at[0] - at[0], s.safe.at[2] - at[2])).toBeLessThan(90) }
+  goes({}, () => false, 30)
+  stuck()
+  goes({ drive: 1 }, () => !s.fall && Math.hypot(s.ride.at[0] - s.safe.at[0], s.ride.at[2] - s.safe.at[2]) > 8, 700)
+  stuck()
+  goes({}, () => !s.fall, 600)
+  expect(Math.hypot(s.ride.at[0] + 232, s.ride.at[2] + 102)).toBeLessThan(90)
+})

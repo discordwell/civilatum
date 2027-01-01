@@ -48,10 +48,10 @@ export function aims(r: Rules, s: State, w: World, leaves: ReadonlySet<string> =
 const onwards = (up: readonly V3[]): number => up.reduce((sum, p, i) => (i ? sum + Math.hypot(...[0, 1, 2].map((j) => p[j]! - up[i - 1]![j]!)) : 0), 0)
 
 /** Which way he has taken: of two that are as long he had turned back to the other one at every fork, for good (whole.check, 2026-12-31). */
-interface Goes { id: string; from?: number; /** And how far he is on his way up. */ up: number }
+interface Goes { id: string; from?: number; /** Where he looked last; and until that tick he does not think again. */ to?: V3; till?: number; /** And how far he is on his way up. */ up: number }
 /** The keys that take him there. */
 function towards(aim: Aim, s: State, w: World, goes: Goes): Input {
-  const onTheWay = (goal: V3, ahead: number): V3 => { const way = wayTo(w, r.at, goal, ahead, goes.id === aim.id ? goes.from : undefined); Object.assign(goes, { id: aim.id, from: way.from }); return way.to }
+  const onTheWay = (goal: V3, ahead: number): V3 => { if (goes.to && s.tick < (goes.till ?? 0) && flat(goes.to, r.at) > 3) return goes.to; const way = wayTo(w, r.at, goal, ahead, goes.id === aim.id ? goes.from : undefined); Object.assign(goes, { id: aim.id, from: way.from, to: way.to }); return way.to }
   const r = s.ride as Wheel, near = flat(aim.at, r.at), over = Math.abs(aim.at[1] - r.at[1])
   const up = aim.what === 'bell' ? upTo(w, aim.id) : null
   if (s.rail) {
@@ -103,7 +103,7 @@ export type Skill = keyof typeof SKILLS
 export interface Hands { (r: Rules, s: State, w: World): Input; /** What he is about now, for whoever looks on; and what he has given up. */ aim: Aim | null; gave: string[] }
 export function hands(skill: Skill = 'good', seed = 1): Hands {
   const k = SKILLS[skill], goes: Goes = { id: '', up: -1 }, queue: Input[] = [], leaves = new Set<string>()
-  let n = (seed * 62071 + 11) >>> 0, away = 0, drift = 0, since = 0, beside = 0, about = '', stuck = 0, was: V3 = [0, 0, 0], back = 0, laps = 0, leavesTill = 0
+  let n = (seed * 62071 + 11) >>> 0, away = 0, drift = 0, since = 0, beside = 0, about = '', stuck = 0, was: V3 = [0, 0, 0], round: V3 = [0, 0, 0], back = 0, laps = 0, leavesTill = 0
   const ridden: string[] = []
   // Up on planks and ridges he has the hands by which the places try theirs.
   let to: V3 = [0, 0, 0], most = 5
@@ -136,6 +136,8 @@ export function hands(skill: Skill = 'good', seed = 1): Hands {
       return s.rail && w.rails.find((x) => x.id === s.rail!.id)?.kind !== 'wire' ? { drive: 1 } : climbs(s)
     }
     if (s.tick % 90 === 0) { stuck = !s.fall && !s.rail && flat(was, s.ride.at) < 0.8 ? stuck + 1 : 0; was = s.ride.at; if (stuck > 1) [back, stuck] = [s.tick + 70, 0] }
+    // To and fro on one spot for five seconds, between two ways that are as long: he takes the one he looks at.
+    if (s.tick % 300 === 0) { if (!s.fall && !s.rail && !s.held && flat(round, s.ride.at) < 6) goes.till = s.tick + 400; round = s.ride.at }
     if (s.tick % 40 === 0) drift = (dice() - 0.5) * 2 * k.off
     if (away <= 0 && dice() < k.away) away = 40 + dice() * 60
     away--
