@@ -49,8 +49,8 @@ const LOOKS = 7, VAIN = 75, RESTS = 30, FLIES = 32
 const AIRBORNE = { least: 0.6, most: 1.2, fast: 24, far: 2.2 } as const
 /** In her lane: how stiffly she keeps to it, across the picture, up it and away from it, and how fast she is at most. (A jackdaw flies two hundred of these metres in a second.) */
 const STIFF = [10, 7.6, 4.8] as const, MOST = [4, 3.2, 68] as const
-/** So far round from straight away she flies, in radians. */
-const ACROSS = [1.15, 1.6] as const
+/** So far round from straight away she flies, in radians; and so far across the picture, in halves of it within half a second, she has to go before she turns to the other side. */
+const ACROSS = [1.15, 1.6] as const, TURNS = 0.3
 /** So fast she goes out of the picture, in halves of it a second, and how soon she is as fast as that; and so fast she comes in. */
 const GOES = 3.4, SOON = 10, COMES = 3
 /** Her great entrance: once in so many ticks at the most, and when one has not seen her for so many; from behind the lens, so many metres before it when one sees her first; it lasts so many seconds. */
@@ -277,8 +277,10 @@ function moves(p: Play, l: Lens, him: V3, h: readonly Box[], dt: number): void {
   else keepsLane(p, l, him, h, dt)
   p.v = mul(sub(p.mid, was), 1 / dt)
   // Which way she looks: the way she flies, but all but across the picture, so that one sees her bill and her eye: from behind her own wing hides her head. And before she sits down as she will sit.
-  const [vx, vy, vz] = p.v, fast = Math.hypot(vx, vz), ends = p.is === 'lands' ? smooth(((p.tick - p.since) / 60 / p.long - 0.55) / 0.45) : 0, aim = turn(Math.atan2(-vz, vx) - l.yaw), side = fast > 3 && Math.abs(aim) > 0.1 ? Math.sign(aim) : Math.sign(turn(p.yaw - l.yaw)) || -1
-  const flying = l.yaw + side * clamp(Math.abs(aim), ACROSS[0], ACROSS[1]), goal = flying + turn(stood(l, l.see(p.mid)[0]) - flying) * ends, by = turn(goal - p.yaw) * (1 - Math.exp(-6 * dt))
+  const [vx, vy, vz] = p.v, fast = Math.hypot(vx, vz), ends = p.is === 'lands' ? smooth(((p.tick - p.since) / 60 / p.long - 0.55) / 0.45) : 0, aim = turn(Math.atan2(-vz, vx) - l.yaw)
+  // To the other side she turns only when she really goes there: with every little drift she had shown her back.
+  const was_ = Math.sign(turn(p.yaw - l.yaw)) || -1, goes = p.is === 'lands' ? l.see(over(p.seat!))[0] - p.at[0] : p.slides[0] * 0.5, side = Math.abs(goes) > TURNS ? -Math.sign(goes) : was_
+  const flying = l.yaw + side * clamp(side * aim, ACROSS[0], ACROSS[1]), goal = flying + turn(stood(l, l.see(p.mid)[0]) - flying) * ends, by = turn(goal - p.yaw) * (1 - Math.exp(-6 * dt))
   p.yaw += by
   p.turns = ease(p.turns, by / dt, 8, dt)
   // She leans into every bend, and as a rule a little away from whoever looks, her nearer wing up: so it does not lie before her.

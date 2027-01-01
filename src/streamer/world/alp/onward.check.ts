@@ -2,7 +2,7 @@
 // Does he always get on? Three who know nothing ride the alp: one holds W and nothing else, one holds W and turns now and then as a beginner does, one rides at the next bell he sees. From twelve places each, or, with `anywhere`, from forty-eight points of the land that nobody has chosen.
 // It counts, while W is held and nobody else has him in hand: the seconds in which he makes no way, the longest of them, turns of more than a right angle that nobody asked for, and how often he rides back along his own track; then falls, and how often he went over the edge. For the one with the bells: how many, and the time from one to the next. `v` says where.
 // `TRACE=hens.view:215:225` says twice a second what goes on there then.
-// The one with the bells goes after the jackdaw where one sees her in the picture, and not where the rules have her. It rides in as many processes as the machine has room for, and takes a minute or two.
+// The one with the bells goes after the jackdaw where one sees her in the picture, and not where the rules have her; with `told` he knows where that is, whether one sees her or not (so it was counted until 2027-01-01: 56 bells in ten minutes; by what was in the picture it had been 29). It rides in as many processes as the machine has room for, and takes a minute or two.
 import { spawn } from 'node:child_process'
 import { availableParallelism } from 'node:os'
 import { buildNow } from '../land/build'
@@ -42,7 +42,7 @@ function ride(w: World, hand: Hand, from: string, at: Spot, minutes: number, see
     const woke = !r.first, k = game.input!(r, s, w, i)
     step(w, s, k)
     game.step(r, s, w, k)
-    if (hand === 'bells' && t % 2 === 0) her = seesHer(w, s, r)
+    if (hand === 'bells' && t % 2 === 0) her = told ? (s.cast.jackdaw as { at: V3 }).at : seesHer(w, s, r)
     if (trace && from === trace[0] && t % 30 === 0 && t / 60 >= Number(trace[1]) && t / 60 <= Number(trace[2])) { const d = s.cast.jackdaw as { does: string; at: V3; peace?: number }, g = r.guide; console.error((t / 60).toFixed(1), s.ride.at.map(Math.round).join(), 'yaw', s.ride.yaw.toFixed(1), 'v', s.ride.v.toFixed(1), JSON.stringify(i), 'to', rides.about, rides.want?.at.map(Math.round).join(), (s.ride as Wheel).gets?.is ?? '', s.fall ? 'fall' : '', 'she', d.does, d.at.map(Math.round).join(), 'peace', Math.max(0, Math.round(((d.peace ?? 0) - t) / 60)), g ? `${g.id} ${Math.round(g.left)}: ${g.way.slice(0, 7).map((p) => `${Math.round(p[0])},${Math.round(p[2])}`).join(' ')}` : '-') }
     if (s.fall?.tick === s.tick) out.falls++
     if (s.lost === s.tick) { out.lost++; tells('set back') }
@@ -85,7 +85,7 @@ function ride(w: World, hand: Hand, from: string, at: Spot, minutes: number, see
 
 // ---- who rides what, and the table
 
-const [which = 'all', minutes = which === 'bells' ? '10' : '5', ...more] = process.argv.slice(2), v = more.includes('v'), wild = more.includes('anywhere'), shard = process.env.SHARD?.split('/').map(Number)
+const [which = 'all', minutes = which === 'bells' ? '10' : '5', ...more] = process.argv.slice(2), v = more.includes('v'), told = more.includes('told'), wild = more.includes('anywhere'), shard = process.env.SHARD?.split('/').map(Number)
 if (shard) {
   const w = buildNow(game.map), from: (readonly [string, Spot])[] = wild ? anywhere(w, 48).map((p, i) => [`${i} (${Math.round(p.at[0])}, ${Math.round(p.at[2])})`, p] as const) : PLACES.map((id) => [id, w.spots[id]!] as const)
   const of_ = more.find((m) => m.startsWith('of='))?.slice(3) ?? ''
