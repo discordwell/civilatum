@@ -251,7 +251,7 @@ export function layGreg(site: Site, g: Lies): void {
       const head = on([17, 0, 0]), dx = s.ride.at[0] - head[0], dz = s.ride.at[2] - head[2], far = Math.hypot(dx, dz) || 1, [ox, oz] = [dx / far, dz / far]
       // Only for whoever goes to him or stands there; he who rolls past looks where he goes.
       if (Math.abs(s.ride.v) > 1 && -(Math.cos(s.ride.yaw) * ox - Math.sin(s.ride.yaw) * oz) < 0.55) return null
-      const back = 7.4, from: V3 = [s.ride.at[0] + ox * back + oz * 1.6, y + 1.5, s.ride.at[2] + oz * back - ox * 1.6], top = Math.atan2(g.at[1] + 25.5 - from[1], far + back), foot = Math.atan2(-1.7, back), mid = (top + foot) / 2
+      const back = 7.4, from: V3 = [s.ride.at[0] + ox * back + oz * 1.6, y + 1.5, s.ride.at[2] + oz * back - ox * 1.6], top = Math.atan2(g.at[1] + 28.5 - from[1], far + back), foot = Math.atan2(-1.7, back), mid = (top + foot) / 2
       return { at: from, aim: [from[0] - ox * 10, from[1] + Math.tan(mid) * 10, from[2] - oz * 10], up: [0, 1, 0], wide: Math.min(1.2, top - foot + 0.1), both: true }
     },
   })

@@ -220,7 +220,7 @@ export function drawHen(s: Sink, f: Frame, p: HenPose, it: Figure<Bone, Paint> =
   b.wattleL = of('wattleL', 0, shakes * 2, 0.2 * busy * Math.cos(beat) - nod * 0.7)
   const shut = Math.max(p.shut ?? 0, blink(now * 0.8, seed + 11))
   for (const k of [1, -1] as const) { const e = EYE(k); b[k > 0 ? 'lidR' : 'lidL'] = spun(of(k > 0 ? 'lidR' : 'lidL'), hinge(e), -opens(e, UP) * shut * 1.22) }
-  for (const [n, k] of [['wingR', 1], ['wingL', -1]] as const) b[n] = on(n, k * wings * 0.75, -k * wings * 0.95, wings * 0.5)
+  for (const [n, k] of [['wingR', 1], ['wingL', -1]] as const) b[n] = on(n, k * wings * 0.3, -k * wings * 0.9, wings * 0.35)
   b.tail = on('tail', 0.05 * busy * Math.sin(beat / 2), 0, -(p.tail ?? 0) * 0.5 - 0.04 * busy * Math.sin(beat))
   for (const [e, k] of [['R', 1], ['L', -1]] as const) {
     // On the ground it stands still and she goes on over it; then it comes after, its toes together.
