@@ -70,9 +70,6 @@ function steer(b: Bird, aim: V3, speed: number, quick: number, w: World, low: nu
 function acts(b: Bird, act: Act, tick: number, lasts: number): void { b.act = act; b.begun = tick; b.till = tick + lasts }
 function sits(b: Bird, at: V3, tick: number, seat: number): void { Object.assign(b, { does: 'sits', since: tick, at, v: [0, 0, 0], seat, bank: 0 }); acts(b, 'looks', tick, 50) }
 
-/** How far down that thistle is just now, in metres, under whoever sits on it: for whoever draws the thistle. */
-export const nodOf = (s: State, id: string, seat: number): number => (s.cast[id] as Charm | undefined)?.dips[seat] ?? 0
-
 /** Goldfinches on `seats`: the tops of thistles, and which way whoever sits there looks when nobody is about. */
 export function finches(site: Site, id: string, seats: readonly V3[], yaws: readonly number[] = []): void {
   const n = seats.length, mid = [0, 1, 2].map((k) => seats.reduce((sum, p) => sum + p[k]! / n, 0)) as unknown as V3
