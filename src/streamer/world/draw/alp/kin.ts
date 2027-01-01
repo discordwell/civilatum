@@ -55,6 +55,8 @@ export const KNOWS = {
   rest: [STUFF.matt, STUFF.gloss, STUFF.flat, STUFF.water, STUFF.cloth, STUFF.glow, STUFF.window],
   live: [STUFF.matt, STUFF.gloss, STUFF.flat, STUFF.water, STUFF.cloth, STUFF.glow],
   his: [STUFF.matt, STUFF.gloss, STUFF.flat, STUFF.cheese, STUFF.cloth, STUFF.glow],
+  /** And of the alp's own what is never drawn anew in every picture, and not known there: what has grown in the garden, and most of the wood. */
+  neverLive: [ALP.grown, ALP.rot, ALP.sawn, ALP.dust, ALP.resin, ALP.duff],
 } as const
 /** A question for a stuff by its number. */
 const is = (...of: number[]): string => of.map((n) => `k==${n}`).join('||')

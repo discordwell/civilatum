@@ -300,7 +300,7 @@ Somebody who opens the finished game for the first time waits in the dark until 
 |---|---|---|
 | `toy`, everybody with bones | the thirty stuffs of those who live there and of the alp's hats | `#if !AS_ALP` round the island's branches in `toys.ts`, `stuffs.ts`, `oddstuff.ts` |
 | `skin`, he himself | nothing but him, and nobody sees him through a thing | `alp/{coat,he,wheel}.ts`; `lean` in `fit.ts` |
-| the rest, and `live` | the alp's stuffs; of the island's matt, gloss, flat, paper, cloth, water, glow, a window | `KITH` in `alp/kin.ts` |
+| the rest, and `live` | the alp's stuffs, but what is of the wood only where it moves; of the island's matt, gloss, flat (also as the paper of whoever wants something), cloth, water, glow, a window | `KITH` in `alp/kin.ts` |
 | `him`, what he has with him | the same, and a crumb of cheese | `HIS` in `alp/kin.ts` |
 | `land`, the ground | turf, earth, rock, gravel | `alp/land.ts`, `alp/floor.ts` (flagstones are switched off there: `FLAGS`) |
 

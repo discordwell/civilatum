@@ -14,6 +14,8 @@ function chain(alp: boolean, first: Stuff): string {
   }).join('\n')
   return left.slice(left.indexOf(`if(K==${name(first)}){`))
 }
+/** Of these the alp has only the other half of a branch: yarn without knitting, and velvet that is no silk. */
+const HALVES: readonly Stuff[] = ['knit', 'sheen']
 /** Those of them that no branch takes, or one that does not know them by name. */
 function lost(stuffs: readonly Stuff[], text: string): string[] {
   const starts = [...text.matchAll(/(?:^|else\s+)if\((K[=<>][^{]*)\)\{/g)]
@@ -42,4 +44,5 @@ it('whoever lives on the alp is made of what its own program knows', async () =>
   const folk = FIGURES.filter((f) => f.alp || !everywhere.has(f)), stuffs = new Set(folk.flatMap((f) => [...f.skins, ...(f.afar ?? [])].map((s) => s.stuff)))
   expect(folk.length).toBeGreaterThan(50)
   expect(lost(STUFFS.filter((s) => stuffs.has(s)), chain(true, 'hard'))).toEqual([])
+  expect(HALVES.filter((s) => stuffs.has(s))).toEqual([])
 })
