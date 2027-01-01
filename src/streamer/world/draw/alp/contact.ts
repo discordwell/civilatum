@@ -11,7 +11,7 @@ const f = (n: number): string => (Number.isInteger(n) ? `${n}.` : `${n}`)
  */
 const HAND = { near: 0.03, far: 0.21, power: 3 }, ROUND = { near: 0.3, far: 1.2, power: 2.2 }
 /** How much of it grass has: it is nothing but edges, and would turn to soot. */
-const BLADES = 0.5
+const BLADES = 0.6
 /** How much of what the sun gives is spared. All of it, and what stands in the sun has no foot; nothing, and it has a stain. */
 const SUN = 0.45
 /** Metres: from here on it goes, and there it has gone. */
