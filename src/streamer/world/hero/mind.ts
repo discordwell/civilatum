@@ -4,23 +4,31 @@ import { bodyOf as poise } from '../ride/body'
 import { newMind, whereIs } from '../ride/mind'
 import type { Frame, State, Muse, Wheel } from '../types'
 import { LOW } from './balance'
-import { FACES, turnsInto } from './faces'
+import { chance, FACES, turnsInto } from './faces'
 import { relative } from './frame'
 
 // What one sees of what goes on in his head (ride/mind.ts says what that is): only on the alp, and only while he rides. Everything in here is eyes first, and his head a moment later.
 
 /** His head comes so many seconds after his eyes, and takes so long. */
 const HEAD = { after: 0.15, takes: 0.17 } as const
-/** A wheel and a half before him, on the ground, in his own measure. */
-const ROAD = [5.2, -1.5, 0] as const
+/** What he does with his face while he watches the road, each stretch of it another way: a wheel and a half before him on the ground, as one should; far ahead, chin up; down at what comes under the wheel next. In his own measure. */
+const ROADS = [
+  { gaze: [5.2, -1.5, 0], mouth: 0.25, smile: 0.4, nod: 0, cock: 0.03, arch: 0.15, low: 0.24 },
+  { gaze: [9, 0.9, 0], mouth: 0.36, smile: 0.46, nod: 0.1, cock: -0.09, arch: 0.4, low: 0.42 },
+  { gaze: [2.6, -2.2, 0], mouth: 0, smile: 0.5, nod: -0.08, cock: 0.12, arch: 0.3, low: 0.5 },
+] as const
+/** Ticks from one of them to the next. */
+const GOES_OVER = 16
 /** So much of it is over when it begins and ends. */
 const between = (t: number, long: number, soft: number, after = 0): number => ease((t - after) / soft) * ease((long - t) / soft)
 
 /** It goes well: he looks where he is going, loose ears, his mouth a little open. This comes first, and everything else lies over it. */
 export function eases(p: Pose, s: State, eye: number): void {
-  const t = s.tick / 60
+  const t = s.tick / 60, { at, nth } = poise(s).mind ?? newMind(), of = (n: number) => ROADS[Math.floor(chance(n * 2.3 + 0.7) * ROADS.length)]!
   // The two halves of his face are never quite the same, and which is the higher one changes by and by.
-  toward(p, 1, { ...FACES.eases, wry: 0.34 * Math.sin(t * 0.43 + 1) + 0.16 * Math.sin(t * 1.13), gaze: [...ROAD], you: 0, mine: 1, droop: 0.1 + 0.03 * Math.sin(t * 0.9), lop: 0.05 * Math.sin(t * 0.71), turn: eye * (0.5 + 0.03 * Math.sin(t * 1.1)) })
+  toward(p, 1, { ...FACES.eases, wry: 0.34 * Math.sin(t * 0.43 + 1) + 0.16 * Math.sin(t * 1.13), you: 0, mine: 1, droop: 0.1 + 0.03 * Math.sin(t * 0.9), lop: 0.05 * Math.sin(t * 0.71), turn: eye * (0.5 + 0.03 * Math.sin(t * 1.1)) })
+  const was = of(nth - 1), now = of(nth), much = ease(at / GOES_OVER), base = { nod: p.nod, cock: p.cock }
+  for (const [u, { gaze, nod, cock, ...face }] of [[1, was], [much, now]] as const) toward(p, u, { ...face, gaze: [...gaze], nod: base.nod + nod, cock: base.cock + cock })
 }
 
 /** It begins to tip: his eyes are down at the low edge of the wheel before his head is, the other brow goes up, one ear back; and on the way back he holds his breath. */
@@ -29,8 +37,8 @@ export function tips(p: Pose, s: State, eye: number): void {
   if (sees) toward(p, sees, { gaze: [0.9, -1.9, side * 1.7], you: 0, mine: 1 })
   const late = Math.abs(head), goes = ease((late - 0.1) / 0.16), to = Math.sign(head) || 1
   if (!goes) return
-  const much = ease((late - 0.34) / 0.4), back = ease((most - k - 0.08) / 0.14) * (1 - ease((0.1 - k) / 0.06))
-  toward(p, goes, { ...turnsInto(FACES.minds, FACES.works, much * 0.6), wry: -to * 0.95, lop: to * 0.24, ears: 0.2, droop: 0, nod: p.nod - 0.16, cock: p.cock + 0.16 * to, turn: p.turn - to * 0.2 })
+  const much = ease((late - 0.34) / 0.3), back = ease((most - k - 0.08) / 0.14) * (1 - ease((0.1 - k) / 0.06))
+  toward(p, goes, { ...turnsInto(FACES.minds, FACES.frets, much), wry: -to * 0.95, lop: to * 0.24, ears: 0.2, droop: 0, nod: p.nod - 0.16, cock: p.cock + 0.16 * to, turn: p.turn - to * 0.2 })
   toward(p, goes * back, { ...FACES.holds, wry: -to * 0.5, ears: 0.55 })
 }
 

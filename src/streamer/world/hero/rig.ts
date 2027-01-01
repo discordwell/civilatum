@@ -108,8 +108,8 @@ function joint(m: Sink, body: Frame, a: V3, b: V3, length: number, bend: V3) {
   bone(m, within(body, section(b, sub(b, mid), across)))
 }
 
-/** Ticks after his hips: where it grows out of him, and at its tip. */
-const TAIL = { root: 3, tip: 10 } as const
+/** Ticks after his hips: where it grows out of him, and at its tip. But never so far behind, in radians, that it comes before his face while the eye goes round him. */
+const TAIL = { root: 3, tip: 10, most: 0.4 } as const
 
 /** In order, palms, soles, sleeves and trousers. All starts and ends are in chest space. */
 export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame, p: Pose,
@@ -186,7 +186,7 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   for (let i = 0; i <= 18; i++) {
     const t = i / 18
     if (was) {
-      const then = was(TAIL.root + (TAIL.tip - TAIL.root) * t)
+      const then = yaw + clamp(was(TAIL.root + (TAIL.tip - TAIL.root) * t) - yaw, -TAIL.most, TAIL.most)
       back = [-cos(then), 0, sin(then)]
       across = [-sin(then), 0, -cos(then)]
     }

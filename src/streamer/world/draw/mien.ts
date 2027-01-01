@@ -139,7 +139,7 @@ Bead bead_(float d){
 vec2 lids(float d){
   float shut=clamp(face.x,0.,1.), lower=clamp(LOWS,0.,1.), meet=mix(-.3,.42,lower);
 ${once ? `  // On the alp they go with his eyes, down when he looks down; and under the brow that is up one eye is a little wider than the other.
-  float looks_=normalize(LOOKS).y, goes_=.95*clamp(-looks_-.06,0.,.62)-.12*clamp(looks_,0.,.5)-.17*WRY*d;
+  float looks_=normalize(LOOKS).y, goes_=.95*clamp(-looks_-.06,0.,.62)*(1.-.8*clamp(face.y*1.6,0.,1.))-.12*clamp(looks_,0.,.5)-.17*WRY*d;
   return vec2(mix(1.28+.25*face.y+.1*ARCH-goes_,meet-.07,smoothstep(0.,1.,shut)),mix(-1.22-.2*face.y+.1*WRY*d,meet+.07,max(lower*.5,shut)));` : '  return vec2(mix(1.28+.25*face.y+.1*ARCH,meet-.07,smoothstep(0.,1.,shut)),mix(-1.22-.2*face.y,meet+.07,max(lower*.5,shut)));'}
 }
 /** The two eyes look at one point, and nobody squints: no further out of its socket than an eye goes, and never so far from whoever looks at him that he does not see all of the iris. The farther

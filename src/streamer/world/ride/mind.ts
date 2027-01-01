@@ -9,7 +9,7 @@ import { edgeOf } from './wheel'
 // Which of them it is, is settled here, once a tick; how one sees it, in hero/mind.ts. The ride never reads it.
 
 /** Ticks, from and to. Between two things he watches the road. */
-const LASTS: Record<Muse, readonly [number, number]> = { road: [58, 104], grins: [28, 42], laughs: [120, 120], glad: [46, 62], whee: [56, 78], sees: [56, 74], far: [56, 72], basks: [58, 74], hums: [66, 84], wind: [44, 60], huffs: [54, 70], rider: [54, 70], you: [50, 66] }
+const LASTS: Record<Muse, readonly [number, number]> = { road: [44, 84], grins: [28, 42], laughs: [120, 120], glad: [46, 62], whee: [56, 78], sees: [56, 74], far: [56, 72], basks: [58, 74], hums: [66, 84], wind: [44, 60], huffs: [54, 70], rider: [54, 70], you: [50, 66] }
 /** So far over (of 1) it begins to be on his mind, and has been near enough for a grin when he is upright again; and that is upright. */
 const TIPS = { from: 0.16, near: 0.32, right: 0.12, /** From there on he has nothing to laugh at either; and saved with the other key he swings so far past the middle, and may grin all the same. */ stops: 0.6, swings: 0.4 } as const
 /** Off the ground for so many ticks it was a long jump; and for so many it was one at all. */
@@ -59,7 +59,7 @@ function near(s: State, r: Wheel): string | undefined {
 /** What comes to his mind now: what is there comes before what he makes up, and never the same thing twice. */
 function next(s: State, r: Wheel, { was, nth }: Mind): readonly [Muse, string?] {
   const climbs = -(r.up[0] * Math.cos(r.yaw) - r.up[2] * Math.sin(r.yaw)), who = near(s, r), carries = Object.keys(s.cast).some((id) => rides(s, id))
-  const all: (readonly [Muse, boolean, number])[] = [['huffs', climbs > HILL, 3], ['whee', Math.abs(r.v) > RUNS && climbs < HILL / 2, 4], ['wind', Math.abs(r.v) > WIND, 2], ['rider', carries, 2], ['sees', !!who, 2.5], ['far', true, 1], ['basks', climbs < HILL, 1], ['hums', climbs < HILL, 0.8], ['you', true, 1.7]]
+  const all: (readonly [Muse, boolean, number])[] = [['huffs', climbs > HILL, 3], ['whee', Math.abs(r.v) > RUNS && climbs < HILL / 2, 5], ['wind', Math.abs(r.v) > WIND, 2], ['rider', carries, 2], ['sees', !!who, 2.5], ['far', true, 0.8], ['basks', climbs < HILL, 1], ['hums', climbs < HILL, 0.8], ['you', true, 2]]
   const can = all.filter(([is, may]) => may && is !== was)
   let left = chance(nth * 3.1 + 0.9) * can.reduce((sum, a) => sum + a[2], 0)
   for (const [is, , much] of can) if ((left -= much) <= 0) return is === 'sees' ? [is, who] : [is]
