@@ -1,4 +1,4 @@
-import { add, clamp, mix3, unit, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, clamp, mix3, Sink, stamp, unit, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { blink, breath, regard } from '../../cast/craft/alive'
 import type { Lump } from '../../cast/craft/clay'
 import { bow, elbowOf, figure, show, type Skin } from '../../cast/craft/figure'
@@ -82,7 +82,7 @@ const WHISTLE = 0.62
 export interface Watch { /** The tick of his last whistle, and where that is which he has seen. */ at: number; sees?: V3 | null }
 
 /** `up`: 1 he stands as straight as he can, 0 he sits in the grass and eats. */
-export function marmot(s: Sink, p: LiftPose & { up?: number }): void {
+export function marmot(s: Sink, p: LiftPose & { up?: number; /** He follows him with his head, without waving. */ looks?: boolean; paints?: Partial<Record<Paint, readonly [number, number, number]>> }): void {
   const { now } = p, own = Soft.of(p.me ?? ME, now), watch = p.own as Watch | undefined, rides = p.does === 'rides', walks = p.does === 'runs' || p.does === 'walks' || p.does === 'comes', air = p.does === 'flies'
   const since = watch ? now - watch.at / 60 : 9, u = since >= 0 && since < WHISTLE ? since / WHISTLE : -1, shout = u < 0 ? 0 : smooth(u / 0.12) * smooth((1 - u) / 0.22), b = breath(now, 5)
   const run = own.to('run', walks ? 1 : 0, 9), up = own.to('up', walks ? 0 : air ? 0.5 : p.up ?? (p.asleep ? 0.2 : 1), 7), c = now * (p.does === 'walks' ? 8 : 12.5)
@@ -94,7 +94,7 @@ export function marmot(s: Sink, p: LiftPose & { up?: number }): void {
   const neck = atIn(chest, [HEAD[0] - CHEST[0], HEAD[1] - CHEST[1] + 0.05 * shout, 0])
   // He keeps watch: here, there, behind him. Sudden, and then still for a long time.
   const slot = Math.floor(now / 1.3 + 0.3), turn = [0.5, -0.8, 0.1, 1.15, -0.35, 0.9, -1.2, 0][((slot % 8) + 8) % 8]!, sees = regard({ now, seed: 5, him: p.him ?? null, me: p.me ?? ME }, at({ ...WORLD, o: neck }, [0, 0, 0]), 1)
-  const yaw = own.to('yaw', air || walks ? 0 : p.does === 'waits' && p.him && p.wave ? sees.turn : watch?.sees && since < 2 ? 0 : turn * (rides ? 0.9 : 1), 16)
+  const yaw = own.to('yaw', air || walks ? 0 : (p.looks && p.him) || (p.does === 'waits' && p.him && p.wave) ? sees.turn : watch?.sees && since < 2 ? 0 : turn * (rides ? 0.9 : 1), 16)
   const level = at(WORLD, neck, yaw, 0.4 * sway, 0.42 * shout + (p.does === 'cross' ? -0.15 : 0) - 0.12 * low * (1 - run) - 0.1 * run + (air ? 0.3 : 0))
   const gape = Math.max(shout, air ? 0.8 : 0, p.wave * 0.5 * Math.max(0, Math.sin(now * 6))), off = (q: V3, from: V3 = HEAD): V3 => [q[0] - from[0], q[1] - from[1], q[2] - from[2]]
   const head = level, chews = p.up !== undefined && p.up < 0.5 && !walks ? Math.sin(now * 19) * +(Math.sin(now * 0.9) > -0.3) : 0
@@ -118,6 +118,13 @@ export function marmot(s: Sink, p: LiftPose & { up?: number }): void {
     hips: sized(hips, [1, 1 + 0.01 * b + 0.04 * shout, 1]), chest: sized(chest, [1 + 0.02 * b - 0.05 * shout, 1, 1 + 0.02 * b - 0.05 * shout]), head, puff, jaw, ...(gape > 0.12 && { gape: sized(at(head, off(MOUTH)), [1, 0.2 + 0.9 * gape, 0.7 + 0.25 * gape]) }), ...(gape < 0.6 && { teeth: at(head, off([0.62, 2.12, 0])) }),
     earR: ear(1), earL: ear(-1), eyeR: eye(1), eyeL: eye(-1), tail1, tail2: at(tail1, [-0.4, -0.05, 0], 0.2 * Math.sin(now * 1.3 - 0.6) + wag * 0.6, 0, -0.2 - 0.4 * shout),
     ...(Object.fromEntries(pairs) as Record<string, Frame>),
-  }, { shut: Math.max(p.asleep ?? 0, blink(now, 8) * (1 - shout), shout * 0.0), wide: Math.max(p.danger, shout, +air), gaze: p.him && p.wave ? sees.gaze : [clamp(turn - yaw, -1, 1), 0.05] })
+  }, { ...(p.paints && { paints: MARMOT_FIGURE.colours.map((c) => p.paints![c]) }), shut: Math.max(p.asleep ?? 0, blink(now, 8) * (1 - shout), shout * 0.0), wide: Math.max(p.danger, shout, +air), gaze: p.him && (p.wave || p.looks) ? sees.gaze : [clamp(turn - yaw, -1, 1), 0.05] })
+}
+/** His aunts and uncles on the brow of the rocks (places/rocks/marmots.ts): the same animal, so many times as large, paler and grey about the nose. `tall`: pulled up, something is there. */
+const GROWN = 2.5, OLD = { coat: [0.56, 0.47, 0.36], tips: [0.84, 0.76, 0.64], crown: [0.34, 0.29, 0.25], pale: [0.8, 0.77, 0.72], belly: [0.72, 0.58, 0.4] } as const
+export function grownMarmot(s: Sink, f: Frame, { tall = 0, sang = -1e6, now, seed, me, him }: { tall?: number; /** The tick of his whistle. */ sang?: number; now: number; seed: number; me: object; /** The mouse's head, in the world. */ him: V3 | null }): void {
+  const part = new Sink(), d = him && add(him, f.o, -1), k = GROWN * Math.hypot(...f.x), at_ = (v: V3): number => (d ? (d[0] * v[0] + d[1] * v[1] + d[2] * v[2]) / (Math.hypot(...v) * k) : 0)
+  marmot(part, { does: 'there', t: 9, now: now + seed * 7.7, wave: 0, point: null, wrong: 0, danger: 0, v: 0, lean: 0, high: 0, squash: 0, nth: 0, falls: 0, far: 10, him: d && [at_(f.x), at_(f.y), at_(f.z)], me, up: 0.35 + 0.65 * tall, own: { at: sang - 0 } satisfies Watch, looks: tall > 0.3, paints: OLD })
+  stamp(s, part, f, GROWN)
 }
 export const MARMOT: Lift = { id: 'marmot', at: [84, -210, 0], to: [128, 0, -300], tall: 2.55, weight: 1.3, draw: marmot, bubble: 3.4 }

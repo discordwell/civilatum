@@ -28,11 +28,21 @@ const wide = (p: Profile, far: number): number => {
   const [[a, r], [b, q]] = [p[i - 1]!, p[i]!]
   return r + ((q - r) * (far - a)) / (b - a || 1)
 }
-/** How far a hollow hat comes down over the one below it, or over his helmet, before the two touch. */
+/** How far a hollow hat comes down over the one below it, or over his helmet, before the two touch; but never over more than so much of it, or half an egg had swallowed the cup of an acorn, and nobody would have known he has it. */
+const COVERS = 0.42
 export function sinks(under: Hat | null, over: Hat): number {
   const crown = under ? under.crown : HELMET, hollow = over.hollow
   if (!crown || !hollow) return 0
-  const deep = hollow.at(-1)![0]
+  // Asked for every hat in every picture and every tick: it is worked out once for each two.
+  let known = sunk.get(hollow)
+  if (!known) sunk.set(hollow, (known = new Map()))
+  let by = known.get(crown)
+  if (by === undefined) known.set(crown, (by = deepest(crown, hollow, under ? under.tall * COVERS : 9)))
+  return by
+}
+const sunk = new Map<Profile, Map<Profile, number>>()
+function deepest(crown: Profile, hollow: Profile, most: number): number {
+  const deep = Math.min(hollow.at(-1)![0], most)
   let s = 0
   for (let next = 0.01; next <= deep; next += 0.01) {
     for (let d = 0; d <= next; d += 0.02) if (wide(crown, d) > wide(hollow, next - d)) return s
@@ -137,7 +147,7 @@ export function tower(m: Sink, s: State, lid: Frame) {
     const here = squashed(scale({ ...axis, o }, k), pressed(s, i, hat.soft ?? 0, move.thunk)), lies = s.fall ? loose(here, s, i, k) : here
     const up = unit([lies.x[1], lies.y[1], lies.z[1]])
     work.clear()
-    hat.draw(work, s.tick / 60, { ...move, ...hat.knows?.(s), up, bend: s.fall || swims ? undefined : bend, works: i === s.hats.length - 1 && s.top ? s.top.on : undefined })
+    hat.draw(work, s.tick / 60, { ...move, ...hat.knows?.(s), up, under: i < n - 1, bend: s.fall || swims ? undefined : bend, works: i === s.hats.length - 1 && s.top ? s.top.on : undefined })
     if (swims && r.kind === 'wheel') {
       const width = 1.42 * k
       stamp(m, work, swimming(s, r, i, k, hat.tall, trail + width / 2), k)

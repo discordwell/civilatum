@@ -24,12 +24,16 @@
 .roll-save[data-now] kbd { background: #ffbd17; translate: 0 0.2em; box-shadow: 0 0.06em 0 #b8ab8c, 0 0.06em 0 2px #302035 }
 .roll-space { font-size: 0.72em }
 .roll-space kbd { padding: 0 1em }
-/* Now down with it, and it stays down; and up. */
-.roll-space[data-does='hold'] kbd { animation: roll-holds 0.9s ease-in-out infinite }
-@keyframes roll-holds {
-  0%, 12% { translate: 0 0; box-shadow: 0 0.26em 0 #b8ab8c, 0 0.26em 0 2px #302035 }
-  26%, 100% { translate: 0 0.2em; box-shadow: 0 0.06em 0 #b8ab8c, 0 0.06em 0 2px #302035 }
+/* Now down with it, and it stays down: it had gone up and down for as long as he was to hold it, and that says tap. */
+.roll-space[data-does='hold'] kbd { animation: roll-holds 0.16s ease-in both, roll-asks 0.5s 0.16s ease-in-out infinite alternate }
+@keyframes roll-holds { to { translate: 0 0.24em; box-shadow: 0 0.02em 0 #b8ab8c, 0 0.02em 0 2px #302035 } }
+@keyframes roll-asks { from { outline: 0.12em solid rgb(255 189 23 / 0) } to { outline: 0.12em solid #ffbd17 } }
+.roll-space[data-now] kbd { animation: none; background: #ffbd17; translate: 0 0.24em; box-shadow: 0 0.02em 0 #b8ab8c, 0 0.02em 0 2px #302035 }
+/* And up, where the bar ends, as green as that end. */
+.roll-space[data-does='go'] kbd, .roll-space[data-does='up'] kbd { animation: roll-springs 0.42s cubic-bezier(0.2, 1.9, 0.4, 1) both; background: #3fdc74 }
+@keyframes roll-springs {
+  from { translate: 0 0.24em; scale: 1; box-shadow: 0 0.02em 0 #b8ab8c, 0 0.02em 0 2px #302035 }
+  to { translate: 0 -0.5em; scale: 1.22; box-shadow: 0 0.62em 0 #b8ab8c, 0 0.62em 0 2px #302035, 0 0 1em 0.3em rgb(63 220 116 / 0.8) }
 }
-.roll-space[data-now] kbd { animation: none; background: #ffbd17; translate: 0 0.2em; box-shadow: 0 0.06em 0 #b8ab8c, 0 0.06em 0 2px #302035 }
-.roll-space[data-does='go'] kbd { animation: none; background: #fffbe9; translate: 0 -0.3em; scale: 1.16; box-shadow: 0 0.5em 0 #b8ab8c, 0 0.5em 0 2px #302035, 0 0 1em 0.3em rgb(255 214 90 / 0.8) }
-@media (prefers-reduced-motion: reduce) { .roll-save, .roll-space[data-does='hold'] kbd { animation: none } }
+.roll-space[data-does='up'] kbd { animation: none; translate: 0 -0.5em; scale: 1.22; box-shadow: 0 0.62em 0 #b8ab8c, 0 0.62em 0 2px #302035 }
+@media (prefers-reduced-motion: reduce) { .roll-save, .roll-space[data-does='hold'] kbd { animation: none } .roll-space[data-does='hold'] kbd { translate: 0 0.24em; box-shadow: 0 0.02em 0 #b8ab8c, 0 0.02em 0 2px #302035 } }

@@ -137,13 +137,14 @@ const SPECIALS = {
     return add(out, shape(make(0.3, (t) => Math.sign(Math.sin(TAU * 1046.5 * t)) * 0.3), (t) => 1 - t / 0.3), 0.6)
   },
   /** A plank that has been cut until it is a note, at C5. */
+  glass: (d) => ring(push(0.5, d, 0.1), [[523.25, 1.1, 0.8], [1418, 0.55, 0.3], [2846, 0.24, 0.16], [4710, 0.09, 0.08]], 0.2),
   bar: (d) => ring(push(1.1, d, 0.1), [[523.25, 0.42, 0.8], [2093, 0.12, 0.25], [4960, 0.04, 0.12], [262, 0.05, 0.2]], 0.45),
   wedding: () => { const out = wave(2.2); for (const [i, f] of [523.25, 659.25, 783.99, 1046.5, 1318.5].entries()) add(out, ring(push(0.6, rng(i + 1)), [[f, 1.4, 0.6], [f * 2.76, 0.5, 0.2], [f * 5.4, 0.2, 0.1]], 1.6), i * 0.09); return out },
 } satisfies Record<string, (dice: () => number, power: number) => Wave>
 export type Special = keyof typeof SPECIALS
 export const SPECIAL_IDS = Object.keys(SPECIALS) as Special[]
 const LOUD: Partial<Record<Special, number>> = {
-  tonk: -23, bang: -20, beep: -27, tk: -33, tock: -30, plop: -31, balloon: -27, cork: -23, boing: -28, drip: -36, hop: -33, save: -28, leap: -25, droop: -30, hatOn: -28, whoosh: -34, hiss: -32, flap: -34, wedding: -25, bite: -24, flush: -29, crump: -30, tape: -30, bar: -29, creak: -33, gulp: -30, shiphorn: -23, disk: -32, insert: -27,
+  tonk: -23, glass: -29, bang: -20, beep: -27, tk: -33, tock: -30, plop: -31, balloon: -27, cork: -23, boing: -28, drip: -36, hop: -33, save: -28, leap: -25, droop: -30, hatOn: -28, whoosh: -34, hiss: -32, flap: -34, wedding: -25, bite: -24, flush: -29, crump: -30, tape: -30, bar: -29, creak: -33, gulp: -30, shiphorn: -23, disk: -32, insert: -27,
 }
 function special(id: Special, take: number, power: number): Wave {
   const [n, k] = [id === 'tk' ? 0 : ((take % 3) + 3) % 3, id === 'boing' ? Math.round(Math.min(1, power) * 3) / 3 : 1]

@@ -1,4 +1,4 @@
-import { add, clamp, dice, mix3, mul, sub, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, clamp, dice, mix3, sub, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { mouths } from '../../../isle/mouth'
 import { say } from '../../../ride/moments'
 import { lineOf, onLine } from '../../../ride/rails'
@@ -31,7 +31,7 @@ export function* hoist(site: Site): Generator<void, void, void> {
       const on = s.rail?.id === ID || s.rail?.id === HALF, l = lineOf(s.rail?.id === HALF ? railHalf : rail)
       if (on) {
         const y = onLine(l, s.rail!.along).at[1] - 0.06, was = me.y
-        if (!me.on) { say(s, 'creak', 2, s.ride.at, 0.8); say(s, 'hoist', 3, s.ride.at, 1) }
+        if (!me.on) say(s, 'creak', 3, s.ride.at, 0.8)
         // It has to be down here for him: whoever comes before it is gets it out of the air, softly.
         me.y += clamp(y - me.y, -1.2, 1.2)
         me.v = (me.y - was) / DT
@@ -52,7 +52,7 @@ export function* hoist(site: Site): Generator<void, void, void> {
       down(me, s)
       // It swings a little, and more when it goes.
       me.sway = 0.012 * Math.sin(s.tick * 0.045) + 0.0016 * me.v * Math.sin(s.tick * 0.09)
-      if (s.ride.at[1] > 68 && s.ride.at[0] > 3 && !s.fall && Math.hypot(...sub(s.ride.at, near(s.ride.at))) < 2.6) me.roof = s.tick
+      if (s.ride.at[1] > 68 && s.ride.at[0] > DECK.east + 0.6 && !s.fall && Math.hypot(...sub(s.ride.at, near(s.ride.at))) < 2.6) me.roof = s.tick
     },
     draw() {},
     copies: ({ y, sway }) => {
@@ -107,6 +107,8 @@ const TRAY: Prop = { id: 'hut.tray', seen: 420, draw(s) {
   for (let i = 0; i < 5; i++) hewn(s, turned(p(1.75, 0.27 + i * 0.24, -0.2 + 0.2 * (dice(i) - 0.5)), Math.PI / 2 + 0.12 * (dice(i + 3) - 0.5)), { half: [2, 0.1, 0.62], c: each(FRESH, i, 0.2), seed: i + 9, e: 0.03, every: 5, stuff: ALP.shingle, ragged: 0.12 })
   rope(s, p(1.1, 0.75, 0.6), p(2.45, 0.75, 0.6), 0.1)
   rope(s, p(1.75, 1.45, -1.9), p(1.75, 1.45, 1.7), 0.07)
+  // A line hangs from it to guide it by. (With that it is too long for the painter to take it for something that stands before him, and to leave it out: draw/way.ts.)
+  rope(s, p(-2.5, -0.4, 1.9), p(-2.3, -9.6, 2.1), 0.09, 0, ROPE, 4)
 } }
 const DISC: Prop = { id: 'hut.wheel', seen: 420, draw(s) {
   const disc = (q: number, w: number): V3[] => Array.from({ length: 18 }, (_, j): V3 => { const a = -(j / 18) * Math.PI * 2; return [Math.cos(a) * q, Math.sin(a) * q, w] })
@@ -158,7 +160,6 @@ function boards(site: Site): void {
       }
     }, { seen: 260 })
   }
-  site.way({ id: 'hut.boards', pull: 4.4, points: [[x, high + 0.05, z - 3], ...BOARDS.map((p): V3 => add(p, [0, 0.03, 0])), [2.4, DECK.y + 0.02, -46.4]] })
+  // (Under 6 both its ends would call whoever comes near, and whoever came over the wedge had been called away from the bell.)
+  site.way({ id: 'hut.boards', pull: 6, points: [[x, high + 0.05, z - 3], ...BOARDS.map((p): V3 => add(p, [0, 0.03, 0])), [2.4, DECK.y + 0.02, -46.4]] })
 }
-void mul
-export type { State }

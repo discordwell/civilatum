@@ -20,7 +20,7 @@ export function* between(site: Site, line: readonly (readonly [x: number, z: num
     site.draw((s) => {
       for (const side of [-1, 1]) {
         const k = n * 7 + i * 3 + side, foot = add(add(at, out, side * 1.55), [0, -2, 0]), lean = 1.4 * (dice(k) - 0.5), top = add(add(add(at, out, side * 1.35), along, lean), [0, POST * (0.92 + 0.16 * dice(k + 1)), 0])
-        timber(s, foot, top, [0.95, 0.72], { seed: k, wedge: 0.75, segs: 9, rings: 8, damp: 5 })
+        timber(s, foot, top, [0.95, 0.72], { seed: k, wedge: 0.75, segs: 9, rings: 8 })
       }
     }, { solid: true, floor: 'wood', seen: 260 })
   }

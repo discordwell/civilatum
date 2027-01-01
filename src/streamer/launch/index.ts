@@ -1,6 +1,6 @@
 export { LaunchShow, type LaunchShowProps } from './LaunchShow'
 export { AllPlaying, directorySec } from './AllPlaying'
 export { EndingCard, type EndingCardProps, type RunReceipt } from './EndingCard'
-export { launch, climb, playingNow } from './timing'
-export { prepareIsland } from './useIsland'
+export { launch, showAt } from './timing'
+export { dropShow, hurry, prepareShow, showReady } from './ready'
 export { DrawnGame } from './DrawnGame'

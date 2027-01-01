@@ -35,6 +35,17 @@ describe('how a thing lies on its own axes', () => {
     expect(Math.max(...skin.map((c) => c.across))).toBeCloseTo(-skin[0]!.wide, 1)
     for (const c of lids) expect(Math.hypot(c.along, c.across)).toBeCloseTo(Math.hypot(c.at[0], c.at[2]), 1)
   })
+  for (const inside of [false, true]) it(`lays the courses of a vault along it, one over the other round its arch, seen from ${inside ? 'inside' : 'outside'}`, () => {
+    const at = (u: number, z: number): V3 => [Math.cos(Math.PI * u) * 10, 5 + Math.sin(Math.PI * u) * 10, z], n = 12
+    const all = read((s) => {
+      for (let j = 0; j < 4; j++) for (let i = 0; i < n; i++) {
+        const [a, b, c, d] = [at(i / n, j * 3), at((i + 1) / n, j * 3), at((i + 1) / n, j * 3 + 3), at(i / n, j * 3 + 3)]
+        for (const [k, p] of (inside ? [a, d, c, a, c, b] : [a, b, c, a, c, d]).entries()) s.corner(...p, 0, 1, k / 9, wood, ALP.wall)
+      }
+    })
+    for (const c of all) expect(c.along).toBeCloseTo(c.at[2], 1)
+    for (const c of all) expect(Math.abs(c.across)).toBeCloseTo((Math.acos(Math.max(-1, Math.min(1, c.at[0] / 10))) / Math.PI) * 2 * 10 * n * Math.sin(Math.PI / 2 / n), 1)
+  })
   it('is the same for a part that is stamped, and says nothing of what is not of the alp', () => {
     const part = new Sink()
     box(part, WORLD, [4, 0.2, 1], wood, ALP.board)

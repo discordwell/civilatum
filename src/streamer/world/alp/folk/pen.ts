@@ -39,6 +39,6 @@ export const rolled = (f: Frame, by: number): Frame => {
   return { o: f.o, x: f.x, y: add(mul(f.y, c), f.z, s), z: add(mul(f.z, c), f.y, -s) }
 }
 export const looking = (o: V3, x: V3, up: V3 = [0, 1, 0]): Frame => { const a = unit(x), z = unit(cross(a, up)), y = cross(z, a); return { o, x: a, y, z } }
-export const sizedBy = (f: Frame, k: number): Frame => ({ o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) })
+export const sizedBy = (f: Frame, k: number | V3): Frame => { const [a, b, c] = typeof k === 'number' ? [k, k, k] : k; return { o: f.o, x: mul(f.x, a), y: mul(f.y, b), z: mul(f.z, c) } }
 /** Not there. */
 export const HIDDEN: Frame = { o: [0, -1e4, 0], x: [1e-4, 0, 0], y: [0, 1e-4, 0], z: [0, 0, 1e-4] }
