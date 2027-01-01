@@ -136,7 +136,7 @@ function both(w: World): Scene {
       const nears = glides(t, launch.both, 3.4, 1.6, 0)
       const view: View = tall
         ? { round: 68, up: 4, far: 21 + nears, wide: shape < 0.7 ? 0.74 : 0.56, x: shape < 0.7 ? 0.53 : 0.47, y: shape < 0.7 ? 0.42 : 0.35 }
-        : { round: 78, up: 4.4, far: 19.5 + nears, wide: 0.44, x: Math.max(0.675, 0.04 + 1.06 / shape), y: 0.6 }
+        : { round: 78, up: 4.4, far: 19.5 + nears, wide: 0.44, x: Math.max(0.675, 0.04 + 1.06 / shape), y: 0.616 }
       return {
         at, round: 125, v: 0, turn: 4.6, ...(t < TURNS ? { act: looks, acting: { seen: looks, from: null, tick: -900 } } : { act: turns, acting: { seen: turns, from: looks, tick: turns.tick } }),
         eye: { ...sees(add(at, [0, 2, 0]), view, shape), soft: 1.2, on: add(at, [0, 2.2, 0]) },
