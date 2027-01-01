@@ -126,11 +126,11 @@ export function meadow(gl: GL): Meadow {
   }
   const nets = new Map<string, Net>()
   /** A plant as the card has it, made when it is first asked for. */
-  const net = ({ id, draw }: Kind, near: Near): Net => {
-    const name = `${id} ${near}`, had = nets.get(name)
+  const net = ({ id, draw }: Kind, near: Near, soon = false): Net => {
+    const name = `${id} ${near}${soon ? ' soon' : ''}`, had = nets.get(name)
     if (had) return had
     const p = new Plant()
-    draw(p, near)
+    draw(p, near, soon)
     const one = { vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, n: p.data.length / CORNER }
     gl.bindVertexArray(one.vao)
     gl.bindBuffer(gl.ARRAY_BUFFER, one.vbo)
@@ -492,7 +492,7 @@ export function meadow(gl: GL): Meadow {
       for (const [i, k] of ALL.entries()) for (const step of [0, 1, 2] as const) {
         const those = picked[i * 3 + step]!
         if (!those.n) continue
-        const one = net(k, step)
+        const one = net(k, step, level > 0)
         stood(bloom, k, i, step === 2 ? 1.7 : 1)
         gl.uniform4f(bloom.at('ring'), 1, ...reach(i, step, near), i)
         many(one, those, cost)
