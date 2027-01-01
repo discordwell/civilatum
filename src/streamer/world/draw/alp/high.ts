@@ -190,7 +190,7 @@ vec3 firnLit(vec3 lit, vec3 c, vec3 n, vec3 P, vec3 way, float far, float sun, v
   float e=clamp(1.+dot(way,n),0.,1.), open_=1.-smoothstep(-1.,3.,textureLod(above,((P.xz+up.xz*7.)-overhead.xy)/overhead.z*.5+.5,3.).a-P.y-up.y*7.);
   body+=(sky*open_+shade*.08)*(.05+1.05*e*e*e)*(1.-.65*smoothstep(28.,80.,far))*wet_;
   // (Of what falls on it from outside only sun and lamps: how the light comes back from all round is known every few metres, and behind something so even one saw the net of that.)
-  return mix(lit,max(lit-c*(dome(n)*r.a+r.rgb),vec3(0.))*.35+c*shade*.14+body,icy_);
+  return mix(lit,max(lit-c*(dome(n)*r.a+r.rgb),vec3(0.))*.2+c*shade*.14+body,icy_);
 }
 #endif
 /** Clear ice: a skin of light, the world upside down, and the sun in its middle. \`shows\`: what lies in it as in a mirror. How much of what lies behind it one does not see is in \`body\`. */
