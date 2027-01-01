@@ -70,6 +70,8 @@ interface Me {
   /** Somebody rolls on him: where along his back, and how long that is ago. */
   on: number; at: number
   t: number
+  /** What somebody who directs him wants of him (`directs`); in everything else he is as ever. */
+  pose?: GregPose
 }
 /** In and out: longer out than in. */
 const breathes = (t: number): number => Math.sin(t * 0.0185 + 0.4 * Math.sin(t * 0.0185))
@@ -97,6 +99,7 @@ function poseOf(me: Me, t: number): GregPose {
     left: -0.35 * round * me.to, up: 0.3 * round, earR: me.earR * (1 - pricks) + 1.15 * pricks + 0.35 * shiver(fly - 4), earL: me.earL * (1 - pricks) + 1.15 * pricks - 0.35 * shiver(fly - 9), hang: 0.25 * (1 - round) * (1 - pricks) - 0.3 * pricks,
     shiverR: me.where === 0 ? shiver(fly) : 0, shiverL: me.where === 1 ? shiver(fly) : 0, shiverB: me.where === 2 ? shiver(fly) : t - me.on < 8 ? 0.06 * Math.sin(t * 1.7) : 0,
     tail: strike * 1.5, swing: strike * (me.where === 1 ? 1 : -1) * 1.3 * Math.sin(clamp((fly - 14) / 30) * Math.PI), ring: 0.05 * Math.sin(t * 0.09) + 0.22 * open * Math.sin(t * 0.21),
+    ...me.pose,
   }
 }
 /** Along his spine, every metre and a third: where, how high he is there, and how large the ball is that carries one, so large that nothing of it is felt, and never so large that it stands out over his back before or behind (it had thrown
@@ -175,8 +178,13 @@ export function greg(g: Lies): Actor<Me> {
     where: () => add(g.at, [0, 12, 0]),
   }
 }
+/** For a picture that somebody directs (launch/steam/Reveal.tsx): he is awake in it, and holds himself so. */
+export function directs(s: State, pose: GregPose): void {
+  const me = s.cast[ID] as Me | undefined
+  if (me) Object.assign(me, { t: s.tick, pose })
+}
 /** Where his neck begins and bends, his poll and his nose, from the ground under him, as shapes/ox.ts draws them: without a picture. */
-function bones({ turn = 0, nod = 0 }: GregPose): [V3, V3, V3, V3] {
+export function bones({ turn = 0, nod = 0 }: GregPose): [V3, V3, V3, V3] {
   const on = (o: V3, a: number, along: number, up: number): V3 => [o[0] + Math.cos(turn * a) * along, o[1] + up, o[2] - Math.sin(turn * a) * along]
   const neck: V3 = [7.4, 14.6, 0], throat = on(neck, 0.3, 3.5, 2.6 + 0.9 * nod), poll = on(throat, 0.63, 3, 2.3 + 1.7 * nod)
   return [neck, throat, poll, on(poll, 1, 7.4, -4.4 + 7 * nod)]

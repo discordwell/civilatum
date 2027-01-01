@@ -71,11 +71,25 @@ export function cluttered({ world, dress }: { world: World; dress: (hats: readon
   })
   return { on, dress }
 }
+/** Each of the three pictures is drawn beforehand, as it will begin: the grass before its lens is sown then, and the card has drawn with everything it needs. Then each once more with as many points to a hair as it will have in a window,
+ * until all who are in it have their finest nets (small, for only its middle is drawn): Greg had been seen without his hair at the cut. */
 export function finished(world: World, create: Ready['g']['create']) {
-  const shows = REVEALS.director(world, create), sink = new Moving(), t = launch.title
-  const on = easel(world, REVEALS.style, 'alp', (on) => { const { s, eye, look, more } = shows(t, t, 1.78); return picture(sink, on, { w: world, s, eye, look: { style: REVEALS.style, ...look }, more }, ...SMALL, 1, false) })
+  const shows = REVEALS.director(world, create), sink = new Moving(), [w, h] = SMALL
+  const all = [launch.over, launch.passes, launch.rides, launch.both, launch.title].flatMap((t) => [{ t, large: 1 }, { t, large: ROWS / h }])
+  let tried = 0
+  const on = easel(world, REVEALS.style, 'alp', (on) => {
+    const { t, large } = all[0]!, { s, eye, look } = shows(t, t, w / h)
+    if (picture(sink, on, { w: world, s, eye: { ...eye, wide: nearer(eye.wide, 1 / large) }, look: { style: REVEALS.style, ...look } }, w, h, 1, false) && (large === 1 || !on.painter.lacks() || ++tried > TRIES)) all.shift()
+    return !all.length
+  })
   return { on, shows }
 }
+/** A lens that has so many times as much in its picture. */
+const nearer = (wide: number, much: number): number => 2 * Math.atan(Math.tan(wide / 2) * much)
+/** As many rows as the picture of a large window has, about. */
+const ROWS = 1080
+/** After so many pictures it is shown as it is: some of a net is made in each. */
+const TRIES = 300
 /** So much of each picture's time is for what will be seen later: while nothing is seen, and while something is; and the least and the most of it, in milliseconds. */
 const FREE = 0.66, BESIDE = 0.18, LEAST = 3, MOST = 90
 /** A live picture that is not there so soon after its beat has begun comes no more in it: nobody shall see the drawn one turn into it. */
@@ -107,8 +121,8 @@ export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, 
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [marks, mark] = useState<(Mark | null)[]>([])
-  const now = useRef({ second, life, w, h, small, still, onShown })
-  now.current = { second, life, w, h, small, still, onShown }
+  const now = useRef({ second, life, w, h, bw, bh, small, still, onShown })
+  now.current = { second, life, w, h, bw, bh, small, still, onShown }
   const throws = useThrows()
   // Before anything of it is seen: or the drawn button flashes up in the picture in which he presses.
   useLayoutEffect(() => {
@@ -145,7 +159,7 @@ export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, 
       id = requestAnimationFrame(throws(loop))
       const took = Math.max(0, time - last)
       last = time
-      const { second: t, life, w, h, small } = now.current, shape = w / h, what = t < launch.upload ? 'button' : t < launch.over ? 'slop' : 'alp'
+      const { second: t, life, w, h, bw, bh, small } = now.current, shape = w / h, what = t < launch.upload ? 'button' : t < launch.over ? 'slop' : 'alp'
       if (what === 'button') {
         loan ??= lend()
         button ??= stage(g, run)
@@ -162,7 +176,7 @@ export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, 
       // What is on the canvas already is seen first, for a new picture may take the card a second.
       if (first) return void (first = false)
       // Nothing has moved: a pause costs nothing.
-      const is = [t, life, w, h, small].join()
+      const is = [t, life, w, h, bw, bh, small].join()
       if (there === what && is === painted) return
       painted = is
       if (what === 'button') {
@@ -182,8 +196,9 @@ export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, 
       }
       const { alp } = ready
       if (!alp?.on.done) return
-      const { s, eye, look, more } = alp.shows(t, life, shape)
-      draw(alp.on, { w: alp.on.world, s, eye, look: { style: REVEALS.style, ...look }, more })
+      // It is composed for what the page cuts out of it. Where that is broader than the window, less of its height is seen.
+      const cut = bw / bh || shape, { s, eye, look } = alp.shows(t, life, cut)
+      draw(alp.on, { w: alp.on.world, s, eye: { ...eye, wide: nearer(eye.wide, Math.max(1, cut / shape)) }, look: { style: REVEALS.style, ...look } })
       say(what, alp.on.canvas)
     }))
     return () => {

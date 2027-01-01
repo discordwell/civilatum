@@ -1,57 +1,150 @@
-import { add, smooth, turned, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import type { CSSProperties } from 'react'
+import { add, atIn, smooth, turned, type V3 } from '../../deadwatch/ending/mesh'
 import { progress } from '../../builds/titles/frame'
 import type { Loaded } from '../../builds/worldGame'
-import { newWheel } from '../../world/ride/state'
-import { heightAt } from '../../world/solid'
-import { drawGreg } from '../../world/alp/folk/shapes/ox'
+import { bones, directs } from '../../world/alp/folk/greg'
+import { topAt, type GregPose } from '../../world/alp/folk/shapes/ox'
 import { HOURS, lightAt } from '../../world/alp/hours'
-import type { Eye, Look, MapDef, State, Style, World } from '../../world/types'
+import { GREG, RACKS } from '../../world/alp/places/meadow/plan'
+import { diceOf } from '../../world/ride/dice'
+import { heightAt } from '../../world/solid'
+import type { Act, Eye, Look, MapDef, State, Style, World } from '../../world/types'
 import { launch } from '../timing'
 
-// The finished game, for the five seconds in which nobody says anything: seconds in, a picture out. Whoever has something finer to show changes this file and nothing else: `map` is the world it is of, `style` how it is
-// painted, and `director` says for each second of the show who is where, and from where one looks.
+// The finished game is seen for the first time: eight and a half seconds in which nobody says anything, in three pictures, cut hard, and it is a day. At sunrise, as low as a beetle among the flowers over the abyss, and his
+// wheel rolls through the picture. A little later, along the ridge of the hay, the whole alp under him. In the evening he stands on Greg's neck, looks at the peak, and then at us. All of it is the real game: its places, its
+// hours, its ox. `director` says for each second of the show who is where, and from where one looks.
 
-export interface Shown { s: State; eye: Eye; look?: Look; more?: (sink: Sink) => void }
-const RAD = Math.PI / 180
-/** Where the great peak stands (draw/alp/peaks.ts), in degrees from the east over the south. */
-const PEAK = 80
-export const REVEALS: { map: () => Promise<MapDef>; style: Style; /** `life`: the same seconds, but these go on while the show waits for its button. */ director: (w: World, create: Loaded['create']) => (t: number, life: number, shape: number) => Shown } = {
+export interface Shown { s: State; eye: Eye; look: Look }
+type Director = (t: number, /** The same seconds, but these go on while the show waits for its button. */ life: number, /** How much wider than high the picture is that one sees of it. */ shape: number) => Shown
+export const REVEALS: { map: () => Promise<MapDef>; style: Style; director: (w: World, create: Loaded['create']) => Director } = {
   map: () => import('../../world/alp/map').then((m) => m.alp),
   style: 'alp',
-  director(w, create) {
-    // The place's own spot for whoever wants to look: whoever builds there keeps it free.
-    const H = w.spots['edge.view']!.at, s = create(w, { seed: 3, bugs: [], ride: 'wheel', at: { at: H, yaw: -PEAK * RAD }, found: [] })
-    const light = lightAt(HOURS.sunrise)
-    Object.assign(s, { auto: true, held: 'launch', gear: { head: 'helmet' }, night: light.night })
-    /** So far beside him, away from us, and off the ground that is there. */
-    const by = (x: number, z: number, up: number): V3 => [H[0] + x, heightAt(w.land, H[0] + x, H[2] + z) + up, H[2] + z]
-    // Greg, as he is here (alp/folk/): on the island he was of felt. His head lies lower than his rump, for so does the ground.
-    const ox = turned(by(45, 19.5, -7.5), Math.PI, 0, -0.12)
-    // Out of the cloud in the south-west, over the sea of them; over the edge, low over the grass, and up behind him. Which way it looks, in degrees from the east over the south, and how far up.
-    const way: readonly [V3, V3, V3, V3] = [[-336, -13, 262], [-236, 52, 306], [-66, 42, 132], by(-3.6, -9.8, 3.7)]
-    const arrives = launch.title - 0.15
-    return (t, life, shape) => {
-      const u = 1 - (1 - smooth((t - launch.over + 0.35) / (arrives - launch.over + 0.35))) ** 1.35, v = 1 - u
-      const at = [0, 1, 2].map((i) => way[0][i]! * v ** 3 + 3 * way[1][i]! * u * v * v + 3 * way[2][i]! * u * u * v + way[3][i]! * u ** 3) as unknown as V3
-      const round = (60 + (PEAK - 7 - 60) * u * u) * RAD, up = (-1 - 12 * u * v - 6 * u) * RAD
-      s.tick = 900 + Math.floor(life * 60)
-      // Whoever stands about looks round for us by himself (hero/); whoever rolls looks where he goes: there he has seen something, and has forgotten that he has come to rest.
-      s.ride = { ...newWheel({ at: H, yaw: -PEAK * RAD }), v: t > arrives ? 0.2 : 2.4, turn: 2.2 + 0.05 * Math.sin(life * 2.1), lean: 0.02 * Math.sin(life * 1.7) }
-      // He has heard somebody come.
-      s.act = t > arrives ? { kind: 'look', tick: 900 + Math.floor((arrives + life - t) * 60) } : null
-      return {
-        s, look: { hour: light },
-        eye: { at, aim: add(at, [Math.cos(up) * Math.cos(round), Math.sin(up), Math.cos(up) * Math.sin(round)], 20), up: [0, 1, 0], wide: shape < 1.5 ? 1.05 : 0.86 },
-        // He is large here, as an ox is to a mouse, and has seen it all before.
-        more: (sink) => void drawGreg(sink, ox, { now: life, turn: -0.2 - 0.34 * smooth((t - arrives) / 1.6), nod: -0.7 + 0.05 * Math.sin(life * 0.7), chew: t > arrives ? 0 : 0.5 + 0.5 * Math.sin(life * 5), lids: 0.4, earR: 0.5 * smooth((t - arrives) / 0.4) }),
-      }
-    }
-  },
+  director,
 }
 
-/** Its title, as it has it itself (games/alp/Over.tsx), once everybody has seen enough: nothing on it any more that one could peel off. */
-export function Title({ t }: { t: number }) {
+const RAD = Math.PI / 180, SIDE = [0, 1, 0] as V3
+/** Towards somewhere: in degrees from the east over the south, as the sun's are (alp/hours.ts), and over the horizon. */
+const towards = (round: number, high: number): V3 => [Math.cos(high * RAD) * Math.cos(round * RAD), Math.sin(high * RAD), Math.cos(high * RAD) * Math.sin(round * RAD)]
+/** As wide as a window mostly is. The pictures are composed for that, and for one that is higher than it is wide. */
+const BROAD = 16 / 9, TALL = 1.35
+/** From `a` to `b` while it goes from `from` on for so many seconds, slow at both ends. */
+const glides = (t: number, from: number, long: number, a: number, b: number): number => a + (b - a) * smooth(progress(t, from, long))
+
+/** How one looks at a point: which way, and up; from how many metres; how high the picture is, in radians; and where in it that point is, 0 to 1 from the left and from above. `x` is that of a broad picture. In a wider one
+ * there is more on both sides of it. */
+interface View { round: number; up: number; far: number; wide: number; x: number; y: number }
+function sees(p: V3, { round, up, far, wide, x, y }: View, shape: number): Pick<Eye, 'at' | 'aim' | 'up' | 'wide'> {
+  const half = Math.tan(wide / 2), at = add(p, towards(round, up), -far)
+  const way = towards(round - Math.atan((x - 0.5) * 2 * half * Math.min(shape, BROAD)) / RAD, up - Math.atan((0.5 - y) * 2 * half) / RAD)
+  return { at, aim: add(at, way, 20), up: SIDE, wide }
+}
+
+/** One of the three: where he is, which way he goes and how fast, what he does; and the eye. */
+interface Picture { at: V3; round: number; v: number; turn: number; act?: Act | null; acting?: State['acting']; eye: Eye }
+type Scene = { /** From when on. */ from: number; hour: number; /** Where everybody is awake. */ place: V3; shows: (t: number, shape: number, s: State) => Picture }
+
+function director(w: World, create: Loaded['create']): Director {
+  const scenes = [near(w), wide(w), both()].map((scene) => {
+    const s = create(w, { seed: 3, bugs: [], ride: 'wheel', at: { at: scene.place, yaw: 0 }, found: [] }), hour = lightAt(scene.hour)
+    Object.assign(s, { auto: true, gear: { head: 'helmet' }, night: hour.night })
+    for (const a of w.actors) if (Math.hypot(a.at[0] - scene.place[0], a.at[2] - scene.place[2]) < (a.wakes ?? 120)) s.cast[a.id] = a.begin(diceOf(s.seed, a.id))
+    return { ...scene, s, hour }
+  })
+  return (t, life, shape) => {
+    let on = scenes[0]!
+    for (const scene of scenes) if (t >= scene.from) on = scene
+    const { s, hour, shows } = on
+    s.tick = 900 + Math.floor(life * 60)
+    const { at, round, v, turn, act = null, acting, eye } = shows(t, shape, s), { ride } = s
+    Object.assign(ride, { at, yaw: -round * RAD, v, turn })
+    s.act = act
+    s.acting = acting
+    return { s, eye: { both: true, talk: 0, ...eye }, look: { hour } }
+  }
+}
+
+// ---- the first: near
+
+/** Among the bellflowers at the edge; behind them there are only clouds, and the sun. */
+const BELLS = [36, 205] as const
+/** He comes by so many metres before the lens, this way and so fast. */
+const COMES = { far: 3.6, round: -50, v: 5.6 }
+function near(w: World): Scene {
+  const ground = (x: number, z: number, up: number): V3 => [x, heightAt(w.land, x, z) + up, z]
+  const way = towards(COMES.round, 0), by = add(ground(...BELLS, 0), towards(44, 0), COMES.far)
+  return {
+    from: -Infinity, hour: HOURS.sunrise, place: ground(...BELLS, 0),
+    shows(t, shape) {
+      const along = (t - launch.passes) * COMES.v, at = ground(by[0] + way[0] * along, by[2] + way[2] * along, 0)
+      // The lens goes a hand's breadth aside, no more: what is near moves before what is far.
+      const from = add(ground(...BELLS, 0.8), towards(130, 0), glides(t, launch.over, launch.rides - launch.over, 0.35, -0.25))
+      return {
+        at, round: COMES.round, v: COMES.v, turn: 1.9 + along,
+        eye: { at: from, aim: add(from, towards(40, 6), 20), up: SIDE, wide: shape < TALL ? 1.1 : 0.75, soft: 1.8, on: add(from, towards(40, 6), 3.8) },
+      }
+    },
+  }
+}
+
+// ---- the second: wide
+
+const HAY = RACKS.find(({ ridden }) => ridden)!
+function wide(w: World): Scene {
+  // Along its ridge, which is a way of the game's own.
+  const ridge = (u: number): V3 => { const x = HAY.at[0] + Math.cos(HAY.yaw) * u, z = HAY.at[1] - Math.sin(HAY.yaw) * u; return [x, w.solid.under(x, 110, z)?.y ?? 95, z] }
+  return {
+    from: launch.rides, hour: 0.03, place: ridge(0),
+    shows(t, shape) {
+      const u = (t - launch.rides) * 3, at = ridge(3 + u), rises = glides(t, launch.rides, launch.both - launch.rides, 0, 1)
+      const from = add([35.5, 99.6 + 1.8 * rises, -255], towards(45, 0), 0.4 * u)
+      return {
+        at, round: -HAY.yaw / RAD, v: 3, turn: 2 + u,
+        eye: { at: from, aim: add(from, shape < TALL ? towards(84, 1) : towards(95, -2 - 1.6 * rises), 20), up: SIDE, wide: shape < TALL ? 1 : 0.84, soft: 0.3, on: add(at, [0, 2, 0]) },
+      }
+    },
+  }
+}
+
+// ---- the last: he and Greg
+
+/** Where he stands on Greg's neck: along him, and to his right. */
+const STANDS = [2.5, 2.2] as const
+/** The great peak (draw/alp/peaks.ts). */
+const PEAK = towards(82, 16)
+/** He has heard somebody. */
+const TURNS = launch.both + 1.15
+/** One mouthful, in seconds: as he chews where he lies (folk/greg.ts). */
+const CHEWS = 0.9
+function both(): Scene {
+  const ox = turned(GREG.at, GREG.yaw)
+  return {
+    from: launch.both, hour: 0.655, place: GREG.at,
+    shows(t, shape, s) {
+      const now = s.tick / 60, u = now / CHEWS, tall = shape < TALL, hears = progress(t, TURNS - 0.15, 0.25) * (1 - progress(t, TURNS + 1.1, 0.7))
+      // Round along his own shoulder, to whoever stands on his neck; and he has seen it all before.
+      const pose: GregPose = {
+        turn: 2.75 + 0.02 * Math.sin(now * 0.7), nod: (tall ? 0.3 : 0.4) + 0.02 * Math.sin(now * 0.9), lids: 0.4, breath: Math.sin(now * 1.1),
+        chew: Math.max(0, Math.sin(u * Math.PI * 2)), slide: Math.sin(u * Math.PI * 2 - 0.9), earL: -0.1 + 0.9 * smooth(hears), earR: 0.15 * Math.sin(now * 0.8),
+      }
+      directs(s, pose)
+      const poll = bones(pose)[2], on = tall ? add(poll, [0.3, 1.4, 0]) : [STANDS[0], topAt(STANDS[0]) - 0.1 + 0.12 * pose.breath!, STANDS[1]] as V3, at = atIn(ox, on)
+      const looks: Act = { kind: 'lookUp', tick: -900, at: add(at, PEAK, 300) }, turns: Act = { kind: 'look', what: 'glad', tick: s.tick - Math.round((t - TURNS) * 60) }
+      const nears = glides(t, launch.both, 3.4, 1.6, 0)
+      const view: View = tall
+        ? { round: 68, up: 4, far: 21 + nears, wide: shape < 0.7 ? 0.8 : 0.62, x: 0.5, y: shape < 0.7 ? 0.42 : 0.36 }
+        : { round: 72, up: 5.5, far: 20.3 + nears, wide: 0.44, x: Math.max(0.675, 0.04 + 1.06 / shape), y: 0.56 }
+      return {
+        at, round: 125, v: 0, turn: 4.6, ...(t < TURNS ? { act: looks, acting: { seen: looks, from: null, tick: -900 } } : { act: turns, acting: { seen: turns, from: looks, tick: turns.tick } }),
+        eye: { ...sees(add(at, [0, 2, 0]), view, shape), soft: 1.2, on: add(at, [0, 2.2, 0]) },
+      }
+    },
+  }
+}
+
+/** Its title, as it has it itself (games/alp/Over.tsx), in the clear sky left of Greg's horn: nothing on it any more that one could peel off. `high`: how many times the height of the sheet the window has (LaunchShow.tsx). */
+export function Title({ t, high }: { t: number; high: number }) {
   if (t < launch.title || t > launch.back + 0.4) return null
   const k = progress(t, launch.title, 0.7), goes = progress(t, launch.back, 0.3)
-  return <p className="st-title" style={{ letterSpacing: `${0.2 + 0.05 * smooth(k)}em`, opacity: smooth(k) - goes }}>BIG CHEESE</p>
+  return <p className="st-title" data-tall={high > BROAD / TALL || undefined} style={{ '--high': high, letterSpacing: `${0.14 + 0.04 * smooth(k)}em`, opacity: smooth(k) - goes } as CSSProperties}>BIG CHEESE</p>
 }

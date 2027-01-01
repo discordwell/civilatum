@@ -422,16 +422,23 @@
 }
 .st-title {
   position: absolute;
-  left: 52%;
-  top: 11%;
+  left: 5.2%;
+  top: 11.5%;
   margin: 0;
-  padding-left: 0.2em;
-  transform: translateX(-50%);
   white-space: nowrap;
-  font: 640 92px/1.12 'Archivo Variable', system-ui, sans-serif;
+  font: 640 74px/1.12 'Archivo Variable', system-ui, sans-serif;
   font-stretch: 112%;
   color: #fffaf0;
-  text-shadow: 0 0.01em 0.02em rgb(60 40 20 / 0.35), 0 0.04em 0.5em rgb(70 50 40 / 0.38);
+  text-shadow: 0 0.01em 0.02em rgb(40 24 50 / 0.3), 0 0.04em 0.5em rgb(60 40 70 / 0.35);
+}
+
+/* In a window that is higher than it is wide the sheet lies in its middle, and the sky far over that. */
+.st-title[data-tall] {
+  left: 50%;
+  top: calc(50% - var(--high) * 40%);
+  padding-left: 0.18em;
+  transform: translateX(-50%);
+  font-size: 138px;
 }
 
 /* ---------- Release ---------- */

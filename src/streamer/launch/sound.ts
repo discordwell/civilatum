@@ -182,9 +182,14 @@ export function launchScore(): Beat[] {
     bass(o, t, 31, 1.2, 0.34)
     ding(o, t + 0.04, 91, 0.09, 1.6)
     noise(o, { t, a: 0.003, d: 1.3, peak: 0.1, hp: 5200, send: 0.4 })
-    // Somewhere an ox has a bell.
-    for (const [late, m] of [[0.7, 79], [1.05, 76]] as const) bell(o, { t: t + late, f: mtof(m), ratio: 1.52, index: 1.6, d: 0.6, peak: 0.03, pan: -0.5, send: 0.6 })
   })
+  // His wheel, as near as one's nose: from the right, by, and away to the left; and the wet grass under it.
+  for (const [late, pan, peak] of [[-0.44, 0.6, 0.09], [-0.1, 0.1, 0.22], [0.28, -0.6, 0.1]] as const) add(launch.passes + late, (o, t) => {
+    noise(o, { t, a: 0.24, hold: 0.04, d: 0.32, peak, bp: 200, q: 0.8, pan, send: 0.1 })
+    noise(o, { t: t + 0.05, a: 0.18, d: 0.34, peak: peak * 0.45, bp: 2700, q: 0.7, pan })
+  })
+  // An ox has a bell, and has moved his head.
+  add(launch.both + 0.3, (o, t) => { for (const [late, m, peak] of [[0, 67, 0.05], [0.38, 67, 0.03]] as const) bell(o, { t: t + late, f: mtof(m), ratio: 1.52, index: 1.6, d: 0.9, peak, pan: -0.35, send: 0.5 }) })
 
   room(launch.back, launch.turned)
   add(launch.back, (o, t) => noise(o, { t, a: 0.24, d: 0.2, peak: 0.1, bp: 1700, bpTo: 500, q: 0.7 }))
