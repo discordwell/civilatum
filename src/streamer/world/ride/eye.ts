@@ -614,7 +614,7 @@ const ease_ = (a: number, b: number, k: number, dt: number): number => a + (b - 
 /** Over his other shoulder, where it has to go a long way for a clear view on this one and there it has not. */
 function sides(c: Cam, w: World, s: State, see: Sight): void {
   // And back again when there is nothing on that side for a while: he looks into the picture from its left.
-  const me = c.level!, far = me.hid > 0.3 || me.to.near < 0.5 || (c.view === LEFT && s.tick - c.since > 240)
+  const me = c.level!, far = me.hid > 0.3 || (c.view === LEFT && s.tick - c.since > 240)
   me.since = far ? me.since + 6 : 0
   if (me.since < 30 || s.tick - c.since < 120 || s.fall || s.rail) return
   const i = c.view === 0 ? LEFT : 0, { at, by } = wayTo(c, w, s, see, VIEWS[i])
@@ -773,4 +773,3 @@ function outside(at: V3, him: V3, half: number, u: number): V3 {
   to[k] = way * Math.max(way * at[k], mix(way * at[k], half + 5, u))
   return to
 }
-(globalThis as any).CLEAR = (s: State) => { const c = cams.get(s); return c?.level && JSON.stringify({ to: c.level.to, hid: +c.level.hid.toFixed(2), view: c.view, lift: +c.lift.toFixed(1), peek: +c.peek.toFixed(1), drop: +c.drop.toFixed(2), push: c.push.map((v) => +v.toFixed(1)), dodge: c.dodge.map((v) => +v.toFixed(1)), narrow: +c.narrow.toFixed(1), gate: !!c.gate }) } // TMP

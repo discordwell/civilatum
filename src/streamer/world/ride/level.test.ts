@@ -4,7 +4,7 @@ import { buildNow } from '../land/build'
 import type { Eye, Input, MapDef, Site, State, V3, World } from '../types'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
-import { apart, hides } from './level'
+import { apart, FACE, hides } from './level'
 import { park } from './park'
 import { sightOf } from './sight'
 
@@ -79,9 +79,9 @@ it('waits for him who falls, from as far off as two wheels and a half', () => {
 it('lets his face stand in the air for a third of a second, and his wheel go on', () => {
   const w = field(), at: V3[] = [], it: V3[] = []
   ride(w, -60, 560, (t) => ({ drive: 1, lean: t > 120 && !at.length ? 1 : 0 }), (_e, s) => { if (s.fall) { at.push(s.fall.him.at); it.push(s.fall.show?.at ?? s.fall.thing.at) } })
-  const goes = (l: V3[], i: number): number => Math.hypot(...sub(l[i + 1]!, l[i]!)) * 60, waits = Array.from({ length: 17 }, (_, i) => goes(at, 19 + i))
+  const goes = (l: V3[], i: number): number => Math.hypot(...sub(l[i + 1]!, l[i]!)) * 60, waits = Array.from({ length: 17 }, (_, i) => goes(at, FACE.from + i))
   expect(Math.max(...waits)).toBeLessThan(1.2)
-  expect(goes(at, 14)).toBeGreaterThan(3)
-  expect(goes(at, 40)).toBeGreaterThan(3)
+  expect(goes(at, FACE.from - 4)).toBeGreaterThan(3)
+  expect(goes(at, FACE.from + FACE.stays + 3)).toBeGreaterThan(3)
   expect(goes(it, 24)).toBeGreaterThan(1)
 })

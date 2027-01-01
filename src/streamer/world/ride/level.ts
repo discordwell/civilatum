@@ -24,7 +24,7 @@ export const LEVEL: Record<'rolls' | Way, Required<Stand>> = {
 /** Parts of the picture's height: he with his wheel, and nought over his head but what sits there. */
 export const LEVEL_FRAME = { least: 0.44, most: 0.51 } as const
 /** It looks down by so much, in radians: as a rule (Stand.looks), and at the most. */
-export const DOWN = { most: 0.244, /** Uphill the hill itself is the horizon, and it lies at least so far from the top of the picture: it looks down less for that, and a little up. */ sky: 0.3, up: -0.07 } as const
+export const DOWN = { most: 0.244, /** Uphill the hill itself is the horizon, and it lies at least so far from the top of the picture: it looks down less for that, and a little up. */ sky: 0.36, up: -0.13 } as const
 /** How steep up one looks at the land's own edge against the sky, in radians, from a point and one way: below nought where it falls away. What is nearer than he is does not count. */
 export function skyline(w: World, at: V3, yaw: number): number {
   let sum = 0
@@ -104,8 +104,8 @@ export function madeWay({ at, on, open = 0 }: Eye, foot: V3): (p: V3) => boolean
 }
 
 /** In a fall it stays where it is: as far from him as this, in metres, two wheels and a half; so high over the grass, half a wheel; and it turns after him no faster than that, in radians a second. His face stands in the air for so many ticks, from so
- * many after he has gone over. */
-export const FALLS = { near: 5, over: 1, turns: 1.05 } as const, FACE = { from: 19, stays: 18, drifts: 0.12 } as const
+ * many after he has gone over: his helmet has just left him then, and he is not yet upside down. */
+export const FALLS = { near: 5, over: 1, turns: 1.05 } as const, FACE = { from: 7, stays: 18, drifts: 0.12 } as const
 
 export interface Clear { now: Clearing; to: Clearing; v: Clearing; /** Where in WAYS it goes on looking. */ next: number; best: { way: Clearing; hid: number } | null; /** How much of him is behind something where it is going, 0 to 1, and for how many ticks. */ hid: number; since: number }
 const FREE: Clearing = { turn: 0, rise: 0, near: 1 }
