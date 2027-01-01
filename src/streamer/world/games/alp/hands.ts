@@ -138,7 +138,8 @@ export function hands(skill: Skill = 'good', seed = 1): Hands {
     goes.up = up ? onUp(up, s, goes.up) : -1
     if (up && goes.up >= 0) {
       to = before(up.points, goes.up, s.ride.at, aim.at)
-      most = Math.abs(aim.at[1] - s.ride.at[1]) < 6 ? 4 : 5.5
+      // On something narrow whoever creeps tips over; only on the arm a crow has to make room first.
+      most = aim.id === 'garden' && aim.at[1] - s.ride.at[1] < 6 ? 4 : 6.5
       queue.length = 0
       // Down a slide and up a winch he only holds on.
       return s.rail && w.rails.find((x) => x.id === s.rail!.id)?.kind !== 'wire' ? { drive: 1 } : climbs(s)
