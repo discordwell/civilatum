@@ -54,10 +54,10 @@ const ALP: TierDef = { tier: 9, build: 'alp', points: Infinity, title: 'Big Chee
 export const tierDef = (tier: Tier): TierDef => (tier === ALP.tier ? ALP : TIERS[tier]!)
 
 /**
- * THE SWITCH: which game he goes on with once his game is out (sim/afterwards.ts). 'bigCheese' is 1.0 on the island, until the alp can be played;
- * then this word is 'alp', and that is all. A run that has gone on already comes over with his hats, and begins where that map begins.
+ * THE SWITCH: which game he goes on with once his game is out (sim/afterwards.ts): 'alp', the finished game in a world of its own (since 2027-01-01), or 'bigCheese', 1.0 on the island.
+ * A run that has gone on already comes over with his hats, and begins where that map begins.
  */
-export const FINISHED = 'bigCheese' as 'bigCheese' | 'alp'
+export const FINISHED = 'alp' as 'bigCheese' | 'alp'
 export const FINISHED_TIER: Tier = FINISHED === 'alp' ? ALP.tier : 8
 
 /** The order in which the island gets its colours, one place more with every feature tested. */

@@ -27,8 +27,8 @@ float dimpled(vec2 q){ q.x+=.5*mod(floor(q.y),2.); return length((fract(q)-.5)*v
 /** Its names there: c the colour as light, n, open, soft, shine, tight, mirror_, napped, glint, metal_, dull, own_, relief, rough_, wavy; W, Q, M, px, fine, nap, tuft, worn, seam, A, B, C, marks_. */
 export const FINERY = `
 #if AS_ALP
-  }else if(K>=Petal&&K<=Down){
-    float second=sat(1.-marks_.x), third=K==Down?0.:sat(1.-marks_.z), vein=K==Nut?0.:exp(-sq(seam/.012));
+  }else if(K>=Petal&&K<=Fluff){
+    float second=sat(1.-marks_.x), third=K==Fluff?0.:sat(1.-marks_.z), vein=K==Nut?0.:exp(-sq(seam/.012));
     c=mix(mix(lin(A),lin(B),second),lin(C),third);
     if(K==Petal){
       // So thin that one sees the sun through it, with fine veins from its foot to its edge, and a bloom on it like velvet.
@@ -188,7 +188,7 @@ export const FINERY = `
         c=mix(c*(1.-.4*(1.-smoothstep(1.,2.2,o))*s),lin(C)*(.6+.5*sqrt(max(1.-o,0.))),(1.-smoothstep(.8,1.05,o))*s);
         relief+=.012*sqrt(max(1.-o,0.))*s;
       }
-    }else if(K==Plume){
+    }else if(K==Hatfeather){
       soft=.4; shine=.2; tight=10.; napped=.5;
       if(worn>.5){ c*=.85+.2*nap.r; shine=.5; tight=30.; }
       else{
@@ -212,7 +212,7 @@ export const FINERY = `
       c=mix(paste,bark_,k); relief=mix(-.004*vein,.003*cloth_*s,k); rough_=mix(.09,.3,k); wavy=mix(.1,.22,k);
       passes=.14*(1.-k); passed=c*vec3(1.1,.8,.4);
     }else{
-      // Down of a dandelion, silk of a seed: next to nothing, and it takes all the light there is.
+      // Fluff of a dandelion, silk of a seed: next to nothing, and it takes all the light there is.
       soft=1.; shine=.3; tight=12.; napped=.7; passes=1.; passed=c*vec3(1.25,1.15,.95);
       c*=.9+.2*nap.r; open=max(open,.7);
     }
