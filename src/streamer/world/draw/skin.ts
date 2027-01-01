@@ -290,6 +290,7 @@ export function skin(gl: GL) {
   return {
     /** The brushed wool, for whoever is made of some too (troupe.ts). */
     yarn: () => yarn,
+    bristles: () => coat?.fur ?? null,
     dark,
     coats,
     *load(): Generator<void> {

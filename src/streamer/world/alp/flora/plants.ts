@@ -285,9 +285,9 @@ const HEADS: Record<Flower, (p: Plant, near: Near, soon?: boolean) => void> = {
 }
 
 /** Grasses in ear, and what grows in the turf. */
-export const OTHERS = ['panicle', 'timothy', 'quaking', 'straw', 'sorrel', 'oxeye', 'trefoil', 'forgetmenot', 'wisp', 'tuft', 'moss', 'stone', 'litter'] as const
+export const OTHERS = ['panicle', 'timothy', 'quaking', 'straw', 'sorrel', 'oxeye', 'trefoil', 'forgetmenot', 'wisp', 'tuft'] as const
 export type Other = (typeof OTHERS)[number]
-const EARS: Record<Exclude<Other, keyof typeof LITTER>, (p: Plant, near: Near, soon?: boolean) => void> = {
+const EARS: Record<Other, (p: Plant, near: Near, soon?: boolean) => void> = {
   // Meadow grass: whorls of threads, and at the ends of them one to three grains that bend them down.
   panicle(p, near, soon) {
     stalk(p, near, 0.02, [0.46, 0.54, 0.24], [0.6, 0.57, 0.36], 1, 0.18)
@@ -409,44 +409,16 @@ const EARS: Record<Exclude<Other, keyof typeof LITTER>, (p: Plant, near: Near, s
     const roll = dice(53)
     for (let i = 0; i < [20, 13, 6][near]!; i++) leaf(p, near, 0, i * 2.39996 + roll(), 0.72 + 0.3 * roll(), (near === 2 ? 0.06 : 0.026) * (0.8 + 0.5 * roll()), { rise: 0.72 + 0.25 * roll(), hang: 0.3 + 0.35 * roll(), colour: i % 7 === 3 ? [0.58, 0.5, 0.28] : blend([0.24, 0.4, 0.13], [0.31, 0.47, 0.16], roll()) })
   },
-  // A cushion of three humps, close as velvet: short stars that stand so near to one another that one sees no ground between them.
-  moss(p, near) {
-    // The cushion itself lets no light through, only its hairs do: from across the path it had been a green lamp in the turf.
-    const roll = dice(63)
-    for (const [ox, oz, k] of [[0, 0, 1], [0.34, 0.12, 0.68], [-0.2, 0.3, 0.58]].slice(0, near === 2 ? 1 : 3) as [number, number, number][]) {
-      p.sheet((u, v) => { const a = (v * Math.PI) / 2; return [ox + Math.cos(u * Math.PI) * 0.36 * k * Math.cos(a), 0.15 * k * Math.sin(a) - 0.02, oz - Math.sin(u * Math.PI) * 0.32 * k * Math.cos(a)] }, { part: 'stalk', net: [[10, 6, 5][near]!, [3, 2, 1][near]!], colour: (_, v) => blend([0.2, 0.28, 0.085], [0.305, 0.41, 0.125], v), at: 0, thin: 0 })
-      if (near < 2) for (const [x, y, z] of spread(Math.round((near ? 80 : 300) * k), 0, 0.5)) spike(p, [ox + x * 0.35 * k, y * 0.145 * k - 0.02, oz + z * 0.31 * k], [x * 0.6 + (roll() - 0.5) * 0.5, 0.7, z * 0.6 + (roll() - 0.5) * 0.5], (near ? 0.08 : 0.07) * (0.6 + 0.8 * roll()), near ? 0.016 : 0.008, (_, v) => blend([0.3, 0.42, 0.1], [0.5, 0.6, 0.18], v), { part: 'hair', at: 0, along: 1, thin: 0.7 })
-    }
-  },
-}
-
-// What lies between the plants is made as they are, and lies where the turf is low.
-const LITTER: Record<'stone' | 'litter', (p: Plant, near: Near) => void> = {
-  // A small stone with a cap of lichen: no two sides of it are alike, and it is sunk in up to a third.
-  stone(p, near) {
-    p.sheet((u, v) => {
-      const a = u * Math.PI, b = v * Math.PI * 0.62, k = 1 + 0.16 * Math.sin(a * 2 + 1) + 0.09 * Math.sin(a * 5 + v * 7) + 0.07 * Math.cos(v * 9 + a * 3), r = Math.sin(b) * 0.3 * k
-      return [Math.cos(a) * r * 1.25, 0.19 * Math.cos(b) * k + 0.01, -Math.sin(a) * r]
-    }, { part: 'leaf', net: [[13, 8, 5][near]!, [7, 4, 2][near]!], at: 0, thin: 0.01, colour: (u, v) => {
-      const lichen = step(0.25, 0.6, 0.5 + 0.5 * Math.sin(u * 9 + v * 13) * Math.cos(v * 11 - u * 5)) * step(0.9, 0.3, v)
-      return blend(blend([0.42, 0.41, 0.39], [0.54, 0.53, 0.5], 0.5 + 0.5 * Math.sin(u * 7 + 2)), [0.58, 0.58, 0.36], lichen * 0.7)
-    } })
-  },
-  // A leaf of last year that has curled up, and a twig beside it.
-  litter(p, near) {
-    p.sheet((u, v) => { const w = 0.17 * Math.sin(Math.PI * mix(0.06, 0.97, v)), curl = u * 1.15; return [0.62 * (v - 0.5), 0.05 + 0.13 * (1 - Math.cos(curl)) + 0.12 * (v - 0.4) ** 2, w * Math.sin(curl)] }, { part: 'leaf', net: [near ? 2 : 6, [8, 4, 2][near]!], colour: (u, v) => blend([0.5, 0.34, 0.17], [0.4, 0.24, 0.13], Math.abs(u) * 0.6 + 0.4 * v), at: 0, thin: 0.5 })
-    if (near < 2) p.sheet((u, v) => { const r = 0.024 * (1 - 0.6 * v); return [0.95 * v - 0.5, 0.05 + 0.05 * Math.sin(v * 5) + Math.cos(u * Math.PI) * r, 0.34 - 0.3 * v + 0.05 * Math.sin(v * 9) + Math.sin(u * Math.PI) * r] }, { part: 'leaf', net: [near ? 3 : 4, near ? 2 : 5], colour: [0.33, 0.26, 0.2], at: 0, thin: 0.02 })
-  },
 }
 
 /** How a kind stands: metres from one to the next where it is densest, how high it is (from, to), how much of the wind it takes, where its head looks (up, to the sun, any way), and how large its head is where it stands far off. */
-export interface Kind { id: Flower | Other; /** `soon`: for a weaker machine, where its plainest net is drawn from near by already. */ draw: (p: Plant, near: Near, soon?: boolean) => void; apart: number; tall: readonly [number, number]; limp: number; looks: readonly [up: number, sun: number, any: number]; /** Its finer nets are drawn from so many times as far: it is large. */ fine?: number; /** In groups of a few, far from each other, and not all over. */ groups?: true; /** Some of its heads are half open, and a few all but shut: what is farther from its middle than so many metres folds up by so many radians at the most. */ folds?: readonly [from: number, most: number]; /** From so many times as far as the others it is gone, and only the colour of its field is left: it is small and dark. */ gone?: number }
+export interface Kind { id: Flower | Other; /** `soon`: for a weaker machine, where its plainest net is drawn from near by already. */ draw: (p: Plant, near: Near, soon?: boolean) => void; apart: number; tall: readonly [number, number]; limp: number; looks: readonly [up: number, sun: number, any: number]; /** Its finer nets are drawn from so many times as far: it is large, or its last one would be there before he is, whom the lens has eight metres away (`reach`, draw/alp/meadow.ts). */ fine?: number; /** In groups of a few, far from each other, and not all over. */ groups?: true; /** Some of its heads are half open, and a few all but shut: what is farther from its middle than so many metres folds up by so many radians at the most. */ folds?: readonly [from: number, most: number]; /** From so many times as far as the others it is gone, and only the colour of its field is left: it is small and dark. */ gone?: number }
 const kind = (id: Flower, apart: number, tall: readonly [number, number], limp: number, looks: Kind['looks']): Kind => ({ id, draw: HEADS[id], apart, tall, limp, looks })
-const other = (id: Other, apart: number, tall: readonly [number, number], limp: number): Kind => ({ id, draw: { ...EARS, ...LITTER }[id], apart, tall, limp, looks: [1, 0, 0.2] })
+const other = (id: Other, apart: number, tall: readonly [number, number], limp: number): Kind => ({ id, draw: EARS[id], apart, tall, limp, looks: [1, 0, 0.2] })
 export const KINDS: readonly Kind[] = [
   { ...kind('daisy', 0.62, [1.2, 1.9], 0.5, [1, 0.75, 0.5]), folds: [0.11, 1.2] }, kind('clock', 1.9, [2.3, 3.5], 0.22, [1, 0, 0.2]), { ...kind('buttercup', 0.9, [2.5, 4.4], 1, [1, 0.45, 0.5]), fine: 0.8, folds: [0.05, 0.75] }, kind('bellflower', 0.92, [2.2, 4.8], 0.9, [1, 0, 0.1]),
   { ...kind('poppy', 1.5, [3.3, 7], 1.1, [1, 0.7, 0.6]), fine: 1.6, folds: [0.1, 0.8] }, { ...kind('gentian', 0.54, [0.22, 0.46], 0.15, [1, 0.35, 0.95]), fine: 0.6, gone: 0.3, folds: [0.1, 1.3] }, kind('edelweiss', 0.95, [1.1, 1.8], 0.35, [1, 0.5, 0.4]),
 ]
 /** Beyond thirty wheels an ear is less than its stand's own tips, and nobody misses it. */
 const HAZE = 0.62
-export const EARED: readonly Kind[] = [{ ...other('panicle', 0.72, [5, 9], 1.2), gone: HAZE }, { ...other('timothy', 1.35, [4.6, 7.8], 0.9), gone: HAZE }, { ...other('quaking', 1.5, [3, 5], 1.2), gone: HAZE }, { ...other('straw', 3, [4, 7], 0.8), gone: HAZE }, { ...other('sorrel', 1.3, [5.5, 8.5], 0.9), groups: true, gone: HAZE }, { ...other('oxeye', 1.15, [5, 7.6], 1), looks: [1, 0.8, 0.5], groups: true, folds: [0.16, 1.1] }, { ...other('trefoil', 0.5, [1, 1], 0), groups: true }, other('forgetmenot', 1.28, [1, 1], 0), other('wisp', 1.5, [1, 1], 0), other('tuft', 1.9, [1, 1], 0), other('moss', 1.1, [1, 1], 0), other('stone', 2.3, [1, 1], 0), other('litter', 3.4, [1, 1], 0)]
+export const EARED: readonly Kind[] = [{ ...other('panicle', 0.72, [5, 9], 1.2), gone: HAZE }, { ...other('timothy', 1.35, [4.6, 7.8], 0.9), gone: HAZE }, { ...other('quaking', 1.5, [3, 5], 1.2), gone: HAZE }, { ...other('straw', 3, [4, 7], 0.8), gone: HAZE }, { ...other('sorrel', 1.3, [5.5, 8.5], 0.9), groups: true, gone: HAZE }, { ...other('oxeye', 1.15, [5, 7.6], 1), looks: [1, 0.8, 0.5], groups: true, folds: [0.16, 1.1] }, { ...other('trefoil', 0.5, [1, 1], 0), groups: true }, { ...other('forgetmenot', 1.8, [1, 1], 0), groups: true, fine: 2.2, gone: 0.45 }, other('wisp', 1.5, [1, 1], 0), other('tuft', 1.9, [1, 1], 0)]
