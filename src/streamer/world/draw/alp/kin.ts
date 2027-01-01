@@ -105,8 +105,12 @@ void kith(vec3 by_){
     matter(glossy?GLOSS:isle?S:FLAT,q,isle?on:vec4(0.),own,P,far,n,c,how);
     if(!isle&&!snow&&!glows&&!(${is(ALP.ice, ALP.shade)})) alpineLook(k,Q,M,on,own,P,way,far,n,c,how,openA,beamA,gleam);
 #endif
-    float deep=clamp((C.b-C.r)*2.4,0.,1.), stays=1.;
-    if(snow) stays=firn(Q,M,P,far,deep,clamp((C.r-C.b)*3.1,0.,1.),n,c,how);
+    float deep=clamp((C.b-C.r)*2.4,0.,1.);
+#ifdef LIVE
+    if(snow) firn(Q,M,P,far,deep,n,c,how);
+#else
+    if(snow) firn(Q,M,P,way,far,deep,n,c,how);
+#endif
     // Rain makes everything that lies open shine.
     if(WET>0.) { how.x=max(how.x,1.1*WET*smoothstep(.3,.9,n.y)); how.y=mix(how.y,70.,WET); c*=1.-.22*WET*max(n.y,0.); }
     if(water){
@@ -145,13 +149,11 @@ void kith(vec3 by_){
       lit+=glow*gleam*shine*how.x*sun*(metal?.55:.3);
       lit+=mirrors(up_.y,sky_,r,.5/how.y*10.)*gleam*how.x*(metal?.45:fresnel*.8);
     }
-    if(snow){
-      lit=firnLit(lit,c,n,P,way,far,sun,r,deep);
-#ifndef LIVE
-      // The last of it, at its edge: grass and earth look through (what is so thin throws no shadow on them: places/rocks/snow.ts).
-      if(stays<1.){ cover=film.y>.5?floor(stays*4.+grainy()*.9)*.25:step(.5,stays); if(cover<=0.) discard; }
+#ifdef LIVE
+    if(snow) lit=firnLit(lit,c,n,P,way,far,sun,r,deep);
+#else
+    if(snow) lit=firnLit(lit,c,n,P,way,far,sun,r,deep,sky_);
 #endif
-    }
     if(${is(ALP.shade)}){ lit=c*shade*.4; if(film.y>.5) cover=.5; else if(((int(gl_FragCoord.x)^int(gl_FragCoord.y))&1)==0) discard; }
     if(${is(ALP.ice)}){
       // Of a brown path it shows how bright that is, and not how brown; and it hangs before the open sky, however little of that falls on it.
@@ -204,7 +206,7 @@ void his(vec3 by_){
   vec4 how=FEEL[k<50?k:${is(ALP.brass, ALP.iron, ALP.tin)}?${STUFF.metal}:${is(ALP.glass)}?${STUFF.glass}:${STUFF.matt}];
   float deep=clamp((C.b-C.r)*2.4,0.,1.);
   // (The pattern of the snow lies on the cheese it sticks to, and turns with that.)
-  if(snow) firn((held*vec4(P,1.)).xyz,mat3(held)*n,P,far,deep,clamp((C.r-C.b)*3.1,0.,1.),n,c,how);
+  if(snow) firn((held*vec4(P,1.)).xyz,mat3(held)*n,P,far,deep,n,c,how);
   if(WET>0.) { how.x=max(how.x,1.1*WET*smoothstep(.3,.9,n.y)); how.y=mix(how.y,70.,WET); c*=1.-.22*WET*max(n.y,0.); }
   c=lin(c);
   c=mix(c,vec3(bright(c)),.05)+.008;

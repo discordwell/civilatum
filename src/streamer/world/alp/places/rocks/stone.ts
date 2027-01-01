@@ -50,6 +50,8 @@ const LYING: readonly Lies[] = [
   // The great ones under the wall.
   [3, 112, -346, 0.5, 1.35, 0.4], [0, 100, -340, 1.8, 1.2], [1, 88, -330, 0.3, 1.3], [3, 222, -345, 2.5, 1.2, 0.4], [2, 78, -300, 1.1, 0.8],
 ]
+/** Where the large ones stand, and how wide: round each the snow has melted (snow.ts). */
+export const STANDING: readonly (readonly [x: number, z: number, r: number])[] = LYING.map(([kind, x, z, , size]) => [x, z, ([4.6, 6.2, 3.4, 5.4][kind]! * 0.86) * size])
 export function* stones(site: Site, top: Ground): Generator<void> {
   for (const [kind, x, z, yaw, size, sunk = 0.28] of LYING) {
     const prop = LARGE[kind]!, high = [3.6, 3.1, 5, 6.4][kind]!

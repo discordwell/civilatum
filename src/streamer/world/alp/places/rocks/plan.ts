@@ -87,8 +87,10 @@ export function snowOver(ground: Ground): Ground {
     const g = ground(x, z)
     if (!near(x, z)) return g - 0.14
     const p = PATH.near(x, z), up = -p.aside, roof = rise(ROOF.from - 3, ROOF.from + 0.5, p.s) * (1 - rise(ROOF.to - 0.5, ROOF.to + 3, p.s))
+    // (Before its two ends the drift keeps back behind the wall of the hollow: there stands the face of the ice.)
+    const ends = rise(ROOF.from - 11, ROOF.from - 4, p.s) * (1 - rise(ROOF.to + 4, ROOF.to + 11, p.s))
     // The drift behind the wall: how far inside of its edge one is, and how thick it is there.
-    const inside = Math.min(x - WEST + 3 * hills(z / 7, 3, 4), EAST - x + 3 * hills(z / 9, 5, 5) - rise(-346, -330, z) * 6, up - mix(6.4 + 1.5 * hills(x / 8, 2, 6), -9, roof))
+    const inside = Math.min(x - WEST + 3 * hills(z / 7, 3, 4), EAST - x + 3 * hills(z / 9, 5, 5) - rise(-346, -330, z) * 6, up - mix(6.4 + 1.5 * hills(x / 8, 2, 6) + 4.4 * ends, -9, roof))
     const drift = g + withHem(5.2 * rise(0, 9, inside), inside) + 1.6 * rise(-346, -362, z)
     const over = path(clamp(p.s, 0, PATH.long)) + 10.2 + 0.17 * Math.max(up, -3) + 0.0018 * up * up, wide = rise(ROOF.from - 11, ROOF.from - 1.5, p.s) * (1 - rise(ROOF.to + 1.5, ROOF.to + 11, p.s))
     let y = mix(drift, g + (over - g) * rise(0, 6, inside), wide)
