@@ -5,14 +5,14 @@ import type { Loaded } from '../../builds/worldGame'
 import { bones, directs } from '../../world/alp/folk/greg'
 import type { GregPose } from '../../world/alp/folk/shapes/ox'
 import { HOURS, lightAt } from '../../world/alp/hours'
-import { GREG, RACKS } from '../../world/alp/places/meadow/plan'
+import { GREG } from '../../world/alp/places/meadow/plan'
 import { diceOf } from '../../world/ride/dice'
 import { heightAt } from '../../world/solid'
 import type { Act, Eye, Look, MapDef, State, Style, World } from '../../world/types'
 import { launch } from '../timing'
 
 // The finished game is seen for the first time: eight and a half seconds in which nobody says anything, in three pictures, cut hard, and it is a day. At sunrise, as low as a beetle among the flowers over the abyss, and his
-// wheel rolls through the picture. A little later, along the ridge of the hay, the whole alp under him. In the evening he stands on Greg's neck, looks at the peak, and then at us. All of it is the real game: its places, its
+// wheel rolls through the picture. A little later, along the edge of the alp, the sea of clouds under him. In the evening he stands on Greg's neck, looks at the peak, and then at us. All of it is the real game: its places, its
 // hours, its ox. `director` says for each second of the show who is where, and from where one looks.
 
 export interface Shown { s: State; eye: Eye; look: Look }
@@ -92,18 +92,19 @@ function near(w: World): Scene {
 
 // ---- the second: wide
 
-const HAY = RACKS.find(({ ridden }) => ridden)!
+/** He rides down the edge of the alp, above the clouds: from so far on, this line, so fast (Codex's, 2027-01-01: two hands had made this scene, and this is the better one of its three pictures). */
+const EDGE = { from: 102, z: 198, v: 7.6 } as const
 function wide(w: World): Scene {
-  // Along its ridge, which is a way of the game's own.
-  const ridge = (u: number): V3 => { const x = HAY.at[0] + Math.cos(HAY.yaw) * u, z = HAY.at[1] - Math.sin(HAY.yaw) * u; return [x, w.solid.under(x, 110, z)?.y ?? 95, z] }
+  const turf = (x: number): V3 => [x, heightAt(w.land, x, EDGE.z), EDGE.z]
   return {
-    from: launch.rides, hour: 0.03, tick: 2100, place: ridge(0),
+    from: launch.rides, hour: 0.04, tick: 2100, place: turf(EDGE.from - 8),
     shows(t, shape) {
-      const u = (t - launch.rides) * 3, at = ridge(3 + u), rises = glides(t, launch.rides, launch.both - launch.rides, 0, 1)
-      const from = add([34, 98.6 + 1.5 * rises, -247.5], towards(45, 0), 0.4 * u)
+      const since = t - launch.rides, along = EDGE.v * since, at = turf(EDGE.from - along), narrow = smooth((1.4 - shape) / 0.95), round = 62 + 12 * narrow
+      // The grass runs by, the peak hardly moves.
+      const from = add(add(add(at, towards(round, 0), -24.5), towards(round + 90, 0), (4.8 - 1.1 * since) * Math.min(1, shape / TALL)), UP, 7.2)
       return {
-        at, round: -HAY.yaw / RAD, v: 3, turn: 2 + u,
-        eye: { at: from, aim: add(from, shape < TALL ? towards(82, 0) : towards(86, 1.5 - 1.5 * rises), 20), up: UP, wide: shape < TALL ? 0.9 : 0.67, soft: 1.1, on: add(at, [0, 2, 0]) },
+        at, round: 180, v: EDGE.v, turn: 2 + along,
+        eye: { at: from, aim: add(from, towards(round, -3.6 + narrow), 20), up: UP, wide: 0.94 + 0.14 * narrow, soft: 0.16, on: at },
       }
     },
   }
