@@ -20,8 +20,8 @@ interface Ledge { s: number; n: number; high: number; run?: number; wide?: numbe
 export function ledge(site: Site, { s: edge, n, high, run = 5.5, wide = 11 }: Ledge): void {
   /** Out of the earth, a shoulder, up to the edge, one step down, and under the earth again: how far along, and how high for all of `high`. */
   const shape: readonly (readonly [along: number, up: number])[] = [
-    [-run, -0.4], [-run * 0.86, 0.02], [-run * 0.7, 0.1], [-2.6, 0.12], [-1.72, 0.14], [-1.62, 0.2], [-1.48, 0.6], [-1.38, 0.7], [-1.1, 0.75], [-0.75, 0.84], [-0.4, 0.93], [-0.12, 1], [0, 0.99], [0.07, 0.9], [0.13, 0.6], [0.24, 0.5],
-    [0.55, 0.48], [0.9, 0.46], [1.05, 0.4], [1.12, 0.1], [1.25, -0.1], [1.6, -0.6],
+    [-run, -0.3], [-run * 0.86, -0.06], [-run * 0.7, 0.01], [-2.2, 0.02], [-1.2, 0.02], [-0.72, 0.02], [-0.62, 0.08], [-0.5, 0.85], [-0.42, 0.96], [-0.25, 1], [-0.1, 0.98], [0, 0.88], [0.06, 0.6], [0.14, 0.42], [0.3, 0.38],
+    [0.6, 0.36], [0.95, 0.34], [1.1, 0.28], [1.18, 0], [1.3, -0.15], [1.6, -0.5],
   ]
   const across = 22, crooked = (z: number): number => 0.5 * hills(z / 2.3, n, 21) + 0.18 * hills(z / 0.8, n, 22)
   site.draw((s) => net(s, across, shape.length - 1, (u, v) => {
@@ -78,7 +78,7 @@ export function step(site: Site, { s: edge, n, high, half = 6.2 }: Ledge): void 
   // The earth that has stayed behind it.
   site.draw((s) => net(s, 14, 7, (u, v) => {
     const x = -5.4 + v * 5.45, z = (u - 0.5) * 2 * (half - 0.5), { at } = on(site, edge + x, z), side = 1 - rise(0.7, 1, Math.abs(u - 0.5) * 2)
-    return [at[0], at[1] + (high - 0.1) * rise(-5.6, 0.2, x) * side - 0.12 + 0.03 * lumps([x, 0, z], 0.9, n), at[2]]
+    return [at[0], at[1] + 0.02 * rise(-5.6, 0.2, x) * side - 0.1 + 0.03 * lumps([x, 0, z], 0.9, n), at[2]]
   }, { stuff: ALP.soil, turn: true, colour: (_u, _v, p) => mul([0.6, 0.48, 0.36], 0.94 + 0.12 * lumps(p, 0.8, n)) as RGB }), { solid: true, floor: 'dirt', seen: 120 })
 }
 
@@ -114,9 +114,9 @@ export function gutter(site: Site, s0: number, slant: number, n: number): void {
 }
 export function underfoot(site: Site): void {
   // Down from the wood to the hens: rock, root, rock, log, root, root. Their edges stand where the path itself falls away (ways.ts, `lip`), and what is round a step before that: whoever comes up shall have the slope behind him when he meets it.
-  ledge(site, { s: mark(-224, -151) - 1.5, n: 1, high: 0.5, run: 4.6 })
+  ledge(site, { s: mark(-224, -151) - 1.2, n: 1, high: 0.4, run: 4.6 })
   root(site, { s: mark(-247, -104) - 1.4, n: 2, high: 0.3 }, 1.2)
-  ledge(site, { s: mark(-238, -46) - 1.5, n: 3, high: 0.55, run: 5 })
+  ledge(site, { s: mark(-238, -46) - 1.2, n: 3, high: 0.3, run: 5 })
   step(site, { s: mark(-243, -10) - 1.8, n: 4, high: 0.3 })
   root(site, { s: mark(-244, 61) - 1.6, n: 5, high: 0.3 }, -1.2)
   root(site, { s: mark(-214, 134) - 1.4, n: 6, high: 0.27 }, -1.2)

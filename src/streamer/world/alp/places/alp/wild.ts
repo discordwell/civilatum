@@ -55,7 +55,7 @@ function mushroom(s: Sink, o: V3, high: number, wide: number, lean: number, seed
   net(s, segs, fine ? 9 : 3, cap, { round: true, stuff: ALP.skin, colour: (u, v) => mix3(mix3(TAN, CAP, rise(0.05, 0.5, v)), PALE, 0.35 * rise(0.75, 1, v) + 0.08 * Math.sin(u * 90)) })
   // From the rim back up to the stalk: gills.
   net(s, fine ? 44 : 9, fine ? 3 : 1, (u, v) => { const p = cap(u, 1 - v * 0.86); return [p[0], lerp(cap(u, 1)[1], top[1] + wide * 0.2, rise(0, 1, v)) - (fine ? 0.045 * wide * (Math.round(u * 44) % 2) * Math.sin(Math.PI * Math.min(1, v + 0.1)) : 0), p[2]] },
-    { round: true, stuff: ALP.skin, turn: true, colour: (u) => mul(PALE, Math.round(u * 44) % 2 ? 0.98 : 0.66) as RGB })
+    { round: true, stuff: ALP.skin, colour: (u) => mul(PALE, Math.round(u * 44) % 2 ? 0.98 : 0.66) as RGB })
 }
 export const MUSHROOMS: readonly Prop[] = [[1.5, 0.95, 0.12], [1.15, 0.62, 0.2], [1.8, 1.15, 0.24], [0.8, 0.4, 0.05]].map(([h, w, l], i) => ({
   id: `alp.mushroom.${i}`, draw: (s) => mushroom(s, [0, -0.1, 0], h!, w!, l!, i * 2.3 + 1, true), far: (s) => mushroom(s, [0, -0.1, 0], h!, w!, l!, i * 2.3 + 1, false),
@@ -115,6 +115,28 @@ export function thistleAt(site: Site, x: number, z: number, nth: number, yaw: nu
   return PLANTS[nth]!.heads.map(({ at, r }) => add(add(add(f.o, f.x, at[0] * size), f.y, (at[1] + r * 1.15) * size), f.z, at[2] * size))
 }
 
+// ---- where it closes over him
+
+const FRESH: RGB = [0.36, 0.52, 0.15], RIPE: RGB = [0.6, 0.57, 0.26]
+/** A tuft that has grown too tall for itself and bows over the path, along +z: blades, and between them stems with an ear that hangs. */
+function bower(s: Sink, seed: number, many: number, fine: boolean): void {
+  for (let i = 0; i < many; i++) {
+    const k = seed + i * 3.7, a = (dice(k) - 0.5) * 1.1, long = 12.5 + 5.5 * dice(k + 1), c = Math.sin(a), n = Math.cos(a), o: V3 = [1.6 * (dice(k + 2) - 0.5), -0.2, 0.9 * (dice(k + 3) - 0.5)], ear = i % 5 === 0, tint = mix3(FRESH, RIPE, ear ? 0.8 : 0.55 * dice(k + 4))
+    const at = (v: number): V3 => { const out = long * (0.07 * v + 0.63 * v ** 2.2), up = long * (0.8 * v - 0.36 * v ** 2.7); return [o[0] + c * out, o[1] + up, o[2] + n * out] }
+    const steps = fine ? 11 : 5, wide = ear ? 0.045 : 0.13 + 0.09 * dice(k + 5)
+    strip(s, Array.from({ length: steps + 1 }, (_, j) => at(j / steps)), (v) => wide * (ear ? 1 : Math.min(1, 0.35 + v * 3) * (1 - v ** 3)), (v) => mul(mix3(tint, RIPE, 0.35 * v), 0.72 + 0.4 * v) as RGB, ear ? ALP.stalk : ALP.leaf, [n, 0.25 * (dice(k + 6) - 0.5), -c])
+    if (ear && fine) for (let j = 0; j < 26; j++) { const v = 0.84 + 0.16 * (j / 26), q = at(v), w = j * 2.4; strip(s, [q, add(q, [Math.cos(w) * 0.2, -0.2, Math.sin(w) * 0.2]), add(q, [Math.cos(w) * 0.26, -0.46, Math.sin(w) * 0.26])], (t) => 0.055 * Math.sin(Math.PI * Math.min(1, 0.25 + t * 0.75)), () => mix3(RIPE, [0.5, 0.34, 0.3], 0.5 * dice(j + k)), ALP.straw, [-Math.sin(w), 0, Math.cos(w)]) }
+  }
+}
+const BOWERS: readonly Prop[] = [5, 41, 83].map((n, i) => ({ id: `alp.bower.${i}`, draw: (s) => bower(s, n, 13, true), far: (s) => bower(s, n, 7, false), plain: 38, seen: 130 }))
+/** From both sides, so that they cross over his head. */
+function bowers(site: Site, from: number, to: number): void {
+  for (let s = from, i = 0; s < to; s += 1.15, i++) {
+    const side = i % 2 ? 1 : -1, h = on(site, s, side * (3.5 + 0.8 * dice(i)))
+    site.put(BOWERS[i % 3]!, h.at[0], h.at[2], { yaw: h.yaw + (side > 0 ? Math.PI : 0) + 0.5 * (dice(i + 3) - 0.5), size: (0.86 + 0.26 * dice(i + 7)) * (Math.min(s - from, to - s) < 6 ? 0.8 : 1) })
+  }
+}
+
 // ---- what somebody has lost, or let fall
 
 /** A buzzard's feather, four metres long, brown with darker bars, its shaft ivory. It has come down with its quill first and stands a little in the turf. */
@@ -126,7 +148,7 @@ function feather(s: Sink, fine: boolean): void {
     // Its barbs point to the tip, and here and there they have come apart.
     const torn = fine ? 0.16 * Math.max(0, hills(v * 13, side + 4, 61) - 0.35) : 0, k = u * w
     return [o[0] + k * (0.75 + torn * 3), o[1] + 0.34 * k * (1 - 0.6 * k) - 0.05 * u, o[2] + side * k * (1 - torn)]
-  }, { stuff: ALP.feather, turn: side < 0, colour: (u, v) => { const bar = 0.5 + 0.5 * Math.sin((v + u * 0.05) * 40); return mix3(mix3([0.62, 0.5, 0.36], [0.33, 0.23, 0.15], rise(0.45, 0.7, bar)), [0.72, 0.65, 0.54], v < 0.2 ? 0.8 * (1 - v / 0.2) : 0.25 * u * (1 - bar)) } })
+  }, { stuff: ALP.feather, turn: side > 0, colour: (u, v) => { const bar = 0.5 + 0.5 * Math.sin((v + u * 0.05) * 40); return mix3(mix3([0.62, 0.5, 0.36], [0.33, 0.23, 0.15], rise(0.45, 0.7, bar)), [0.72, 0.65, 0.54], v < 0.2 ? 0.8 * (1 - v / 0.2) : 0.25 * u * (1 - bar)) } })
 }
 export const FEATHER: Prop = { id: 'alp.feather', draw: (s) => feather(s, true), far: (s) => feather(s, false) }
 
@@ -200,6 +222,7 @@ export function wild(site: Site): { seats: V3[] } {
   put(TWIGS[0]!, 958, 3.4, { yaw: 1.1 })
   put(TWIGS[1]!, 1006, -3.7, { yaw: -0.7 })
   put(TWIGS[0]!, 1016, 5.6, { yaw: 2.6, size: 0.8 })
+  bowers(site, 614, 660)
   // It had come this far when the cord gave.
   put(HAY[2]!, 902, 1.8, { yaw: 0.4 })
   put(HAY[1]!, 909, -2.6, { yaw: 1.9 })

@@ -3,6 +3,7 @@
 import { AT, NUMBERS } from '../cast/craft/clay'
 import { FLAMINGO_EYE, MOST_PAINTS, STUFFS } from '../cast/craft/figure'
 import { COATS, COAT_STUFFS, COMBED, COMBS } from './coats'
+import { PLUMAGE, PLUMAGE_ASKS } from './alp/plumage'
 import { NEAR } from './eye'
 import { FINERY, FINERY_LIGHT, FINERY_WAYS } from './alp/finery'
 import { GROWN, GROWN_COVER, GROWN_LIGHT } from './grown'
@@ -244,7 +245,7 @@ void main(){
   // \`relief\`: how far it stands out here, in metres; \`metal_\`: what it mirrors has its colour; \`dull\`: so little of its colour it gives back by itself.
   float worn=marks_.w, open=open_, shine=0., tight=20., mirror_=0., napped=0., soft=.3, relief=0., rough_=0., wavy=0., metal_=0., dull=1.;
   // What shines out of it by itself. Paint above white is a light of its own.
-  vec3 own_=max(paint-1.,0.); own_*=.7+.9*own_;
+  vec3 own_=max(paint-1.,0.); own_*=.7+.9*own_;${PLUMAGE_ASKS}
   vec3 c=lin(min(paint,1.));
   float seam=marks_.y, sx=dFdx(seam), sy=dFdy(seam);
   vec3 across_=slope(sx,sy);
@@ -454,7 +455,7 @@ ${COMBS}  if(K==Rubber){
     c=W.z<.05?lin(A):lin(p.a>0.?p.rgb*mix(vec3(1.),iris,bare_):A);
     float glass_=bare_*step(.05,W.z)*step(.01,p.a);
     shine=glass_; tight=120.; mirror_=.8*glass_; soft=.3; napped=1.-glass_;
-${ODD_STUFFS}${FINERY}${GROWN}${COAT_STUFFS}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
+${ODD_STUFFS}${FINERY}${GROWN}${PLUMAGE}${COAT_STUFFS}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
   else{ c=vec3(.012,.008,.012); }
   n=normalize(n-slope(dFdx(relief),dFdy(relief)));
 #if AS_ALP
