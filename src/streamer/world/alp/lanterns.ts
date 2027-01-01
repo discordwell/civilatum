@@ -1,4 +1,6 @@
-import { add, cross, dice, sub, tube, turned, unit, type RGB, type Ring, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import {
+  add, cross, dice, smooth, sub, tube, turned, unit, type RGB, type Ring, type Sink, type V3,
+} from '../../deadwatch/ending/mesh'
 import { heightAt } from '../solid'
 import type { Actor, Cone, Prop, Shot, Site, Spot, State, World } from '../types'
 import { footing } from './foot'
@@ -100,17 +102,32 @@ export function lanterns(site: Site): void {
   }
   const lights = (s: State): Cone[] => {
     const [x, , z] = s.ride.at
-    return at.flatMap((o, i) => { const k = burns(s, i); return k > 0.02 && Math.hypot(o[0] - x, o[2] - z) < 95 ? [shines(o, k)] : [] })
+    return at.flatMap((o, i) => {
+      const k = burns(s, i)
+      return k > 0.02 && Math.hypot(o[0] - x, o[2] - z) < 95 ? [shines(o, k, wicks[i]!)] : []
+    })
   }
   const actor: Actor<{ home: V3 | null }> = {
     id: 'alp.lanterns', at: [60, 0, -100], wakes: 1e4, seen: 1e4, roams: true,
     begin: () => ({ home: null }),
     step(me, _s, w) { me.home ??= gathersAt(w).at },
-    lights: (me, s) => { const all = lights(s), k = burns(s, home); return me.home && k > 0.02 ? [...all, shines(me.home, k * 1.1)] : all },
+    lights(me, s) {
+      const all = lights(s), k = burns(s, home)
+      if (me.home && k > 0.02) all.push(shines(me.home, k * 1.1, add(me.home, [0, WICK[0] + 0.02, 0])))
+      return all
+    },
     draw(me, sink, s, shot, w) {
       if (!lit(s)) return
       const all = me.home ? [...at, me.home] : at, flames = me.home ? [...wicks, add(me.home, [0, WICK[0] + 0.02, 0])] : wicks
-      all.forEach((o, i) => { const k = burns(s, i), far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), size = STAND[i]?.size ?? 1; if (k > 0.02) flame(sink, flames[i]!, size * (1 + Math.max(0, far - 30) * 0.04), k, s.tick / 60, i) })
+      const night = smooth(((s.night ?? 0) - 0.12) / 0.4)
+      all.forEach((o, i) => {
+        const k = burns(s, i)
+        if (k <= 0.02) return
+        const far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2])
+        const size = (STAND[i]?.size ?? 1) * (1 + Math.max(0, far - 30) * (0.04 - 0.025 * night))
+        const strength = k * (1 - 0.33 * night * smooth((far - 25) / 95))
+        flame(sink, flames[i]!, size, strength, s.tick / 60, i)
+      })
       worms(sink, s, all, w, shot)
     },
   }
@@ -119,7 +136,10 @@ export function lanterns(site: Site): void {
 /** Its pool lies deeper than its foot, for most of them stand on a slope: a metre and a half below the middle of a pool there is no light at all (draw/cones.ts), and that had been a straight line across the snow and his cheese. On the level it
  * is eleven metres wide. */
 const DEEP = 3.5
-const shines = (o: V3, k: number): Cone => ({ at: [o[0], o[1] - DEEP, o[2]], r: 16, high: 5.5 + DEEP, hue: [2.5 * k, 1.42 * k, 0.55 * k], air: 0.06 })
+const shines = (o: V3, k: number, wick: V3): Cone => ({
+  at: [o[0], o[1] - DEEP, o[2]], r: 16, high: 5.5 + DEEP, hue: [2.5 * k, 1.42 * k, 0.55 * k], air: 0.06,
+  wick: [wick[0], wick[1] + 0.34, wick[2], k],
+})
 /** The one at home, where the yard has none of its own. */
 export function homeLantern(site: Site, x: number, z: number): void {
   site.put(LANTERNS[0]!, x, z, { yaw: 0.5 })
