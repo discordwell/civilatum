@@ -27,7 +27,7 @@ it('lets nobody in under the snow at the ends of the roof of ice', () => {
     for (let i = 0; i < 60 * 8; i++) {
       step(w, s, { drive: 1 })
       const [px, py, pz] = s.ride.at, p = PATH.near(px, pz)
-      if (p.aside < -8 && top(px, pz) - py > 2) under++
+      if (p.aside < -9.5 && top(px, pz) - py > 2) under++
     }
     expect(under, `${at} m along, turned by ${turn}`).toBeLessThan(40)
   }

@@ -44,7 +44,7 @@ export const rocks: Place = {
   // Under the roof lies what the water has washed there: gravel, wet and grey.
   paint(x, z) {
     const p = PATH.near(x, z), up = -p.aside
-    if (p.s > ROOF.from - 2 && p.s < ROOF.to + 2 && up > -7.4 && up < 9 && Math.abs(up) > 3.2) return { floor: 'stone', tint: [0.5, 0.5, 0.49] }
+    if (p.s > ROOF.from - 2 && p.s < ROOF.to + 2 && up > -7.4 && up < 10.4 && Math.abs(up) > 3.2) return { floor: 'stone', tint: [0.5, 0.5, 0.49] }
     return Math.hypot(x - CAIRN.x, z - CAIRN.z) < 8.5 ? { floor: 'stone', tint: [0.52, 0.5, 0.46] } : null
   },
   roads: [{ id: 'rocks.station', wide: 7, steep: 14, main: true, paint: { floor: 'dirt', tint: [0.6, 0.5, 0.4] }, points: [[247.4, -284.9], [248.4, -275], [248.2, -265], [249, -257.5], [252, -251], [257.2, -246]] },

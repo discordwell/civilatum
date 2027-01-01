@@ -24,7 +24,7 @@ const buried = (top: Ground, [x, y, z]: V3): number | null => {
   const high = top(x, z)
   if (high - y < DEEP) return null
   const p = PATH.near(x, z)
-  return p.s > ROOF.from - 2 && p.s < ROOF.to + 2 && p.aside > -7.2 ? null : high
+  return p.s > ROOF.from - 2 && p.s < ROOF.to + 2 && p.aside > -8.8 ? null : high
 }
 export function snowball(site: Site, top: Ground): void {
   /** One tick of it. */

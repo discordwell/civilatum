@@ -1,6 +1,7 @@
 import { add, along, box, cross, dice, mix3, sub, tube, unit, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { clamp, mix, rise } from '../../../land/noise'
 import { flake, smoke } from '../../../isle/pocket/smoke'
+import { gentle } from '../../../ride/flow'
 import { say } from '../../../ride/moments'
 import { lineOf, onLine } from '../../../ride/rails'
 import { wrap } from '../../../ride/tuning'
@@ -26,7 +27,7 @@ function railOver(top: Ground, land: Ground): Rail {
     const p = RUNS.at(s), u = (s - LEAPS) / (LANDS - LEAPS)
     // In the air it goes on as it left, and comes down along the slope.
     const bow = (t: number): number => { const [m0, m1] = [4.6, (high(LANDS + 3) - high(LANDS - 3)) * ((LANDS - LEAPS) / 6)]; return a * (2 * t ** 3 - 3 * t * t + 1) + m0 * (t ** 3 - 2 * t * t + t) + b * (3 * t * t - 2 * t ** 3) + m1 * (t ** 3 - t * t) }
-    const y = (u > 0 && u < 1 ? Math.max(bow(u), high(s) + 0.2) : high(s)) + SLATS * (1 - rise(STOPS + 3.4, STOPS + 9, s))
+    const y = (u > 0 && u < 1 ? Math.max(bow(u), high(s) + 0.2) : high(s)) + (SLATS + (s < LEAPS ? 0.24 * rise(0, 6, s) : 0)) * (1 - rise(STOPS + 3.4, STOPS + 9, s))
     points.push([p.x, y + (s > STOPS + 9 ? 0.02 : 0), p.z])
     // It lies as the snow under its two runners lies, and leans into the bend over that.
     const slants = (at: number): number => { const q = RUNS.at(clamp(at, 0, RUNS.long)), h = (k: number): number => ground(q.x - q.way[1] * k, q.z + q.way[0] * k); return (h(2.1) - h(-2.1)) / 4.2 }
@@ -114,6 +115,8 @@ export function sledge(site: Site, top: Ground): Rail {
       if (me.ride) { me.ride = 0; me.off = s.tick; me.hop = me.hopV = 0 }
       // Whoever comes up behind it with no key to the side comes onto it.
       const r = s.ride, o = l.at
+      // Steep, slow and round a bend: whoever is new to it would go over there again and again.
+      if (r.kind === 'wheel' && gentle(s) && r.at[0] > 198 && r.at[2] < -322 && r.at[1] > 107) r.help = Math.max(r.help, 6)
       if (!me.s && r.kind === 'wheel' && !r.air && !s.fall && !s.input.lean && r.v > 0.5) {
         const [dx, dz] = [o[0]! - r.at[0], o[2]! - r.at[2]], far = Math.hypot(dx, dz), want = wrap(Math.atan2(-dz, dx) - r.yaw)
         if (far < 16 && dx < 0 && Math.abs(want) < 0.9 && Math.abs(r.at[1] - o[1]!) < 3) { r.yaw += clamp(want * 0.09, -0.03, 0.03); if (r.v > 5) r.v -= (r.v - 5) * 0.05 }

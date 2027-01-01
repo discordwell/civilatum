@@ -12,7 +12,7 @@ const tinted = (deep: number, k = 1): RGB => [mix(WHITE[0], DEEP[0], deep) * k, 
 
 /** The roof cut across: metres to the right of the path's middle (to the south, where it is open), and over it; and how deep the ice is one looks into there. From the foot of its back wall up, out to its edge, round that and back over the top. */
 const CUT: readonly (readonly [aside: number, high: number, deep: number])[] = [
-  [-5.6, -1, 0.5], [-6.3, 0.6, 0.75], [-6.7, 2.6, 0.95], [-6.2, 4.9, 1], [-4.6, 6.9, 1], [-2, 8, 0.92], [1, 8.1, 0.8], [3.6, 7.5, 0.6], [5.3, 6.9, 0.42], [6.1, 6.7, 0.28], [6.7, 7.2, 0.16], [6.75, 8.2, 0.08], [6.1, 9.2, 0.03], [4.8, 9.85, 0], [3, 10.1, 0], [0.8, 10.2, 0], [-1.7, 10.2, 0],
+  [-7.2, -1, 0.5], [-7.9, 0.6, 0.75], [-8.3, 2.6, 0.95], [-7.7, 4.9, 1], [-5.8, 6.9, 1], [-2.6, 8, 0.92], [1, 8.1, 0.8], [3.6, 7.5, 0.6], [5.3, 6.9, 0.42], [6.1, 6.7, 0.28], [6.7, 7.2, 0.16], [6.75, 8.2, 0.08], [6.1, 9.2, 0.03], [4.8, 9.85, 0], [3, 10.1, 0], [0.8, 10.2, 0], [-1.7, 10.2, 0],
 ]
 /** From this point of it on it is the top, and lies on the drift. */
 const TOP = CUT.length - 3.4
@@ -113,7 +113,7 @@ export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[
   for (const [at_, turn] of [[ROOF.from - 0.15, false], [ROOF.to + 0.15, true]] as const) {
     const o = PATH.at(at_), base = ground(o.x, o.z), points: V3[] = []
     for (let j = 0; j <= 14; j++) for (let i = 0; i <= 12; i++) {
-      const [u, v] = [j / 14, i / 12], aside = mix(mix(-4.7, 0.4, u), -15, v), x = o.x - o.way[1] * aside, z = o.z + o.way[0] * aside, b = 0.5 * hills(v * 5 + u, u * 4, 29) * (1 - v)
+      const [u, v] = [j / 14, i / 12], aside = mix(mix(-6.3, 0.4, u), -15, v), x = o.x - o.way[1] * aside, z = o.z + o.way[0] * aside, b = 0.5 * hills(v * 5 + u, u * 4, 29) * (1 - v)
       points.push([x + o.way[0] * b, mix(Math.min(base, ground(x, z)) - 1, Math.max(top(x, z), v < 0.3 ? base + 9.8 : -99) + 0.02, u), z + o.way[1] * b])
     }
     site.draw((s) => skin(s, points, 13, (_p, _n, i, j) => tinted(clamp(0.55 * (1 - i / 9) * (1 - 0.7 * (j / 14)))), ALP.snow, { turn }), { seen: 900 })

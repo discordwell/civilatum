@@ -23,7 +23,7 @@ export function snowed(m: Sink, hub: Frame, rind: number, thick: number): void {
   at(0, R * 1.012)
   at(wide * 0.82, R * 1.005)
   side(1, false)
-  tube(m, rings, { c: WHITE, stuff: ALP.snow, segs: 96, caps: false, wave: (a, i) => 0.034 * Math.sin(a * 3 + i * 0.5) + 0.026 * Math.sin(a * 7 - i * 1.3) + 0.014 * Math.sin(a * 11 + i * 2.3) })
+  tube(m, rings, { c: WHITE, stuff: ALP.snow, segs: 64, caps: false, wave: (a, i) => 0.034 * Math.sin(a * 3 + i * 0.5) + 0.026 * Math.sin(a * 7 - i * 1.3) + 0.014 * Math.sin(a * 11 + i * 2.3) })
 }
 /** What is left of it when it has met a stone: pieces that keep the round they had, lumps, and a cloud. */
 export function bursts(sink: Sink, at: V3, thick: number, t: number, seed: number): void {
