@@ -27,6 +27,8 @@ const FEWER = [1, 1.36, 1.85] as const
 const HALVED = { look: [0, 1, 1, 2], dark: [0, 1, 2, 2] } as const
 /** Metres from the middle of the crown within which one looks at its bark. */
 const TRUNK = 10
+/** So far before the eye whoever goes with him may have him: what stands nearer than that, in metres, may be in his way and has to be able to go thin. */
+const THIN = 12
 /** So many times as coarse as all else it may be: most of it is behind leaves. */
 const WOODEN = [1, 1.3, 1.6, 2] as const
 /** And in a shadow, in metres, however near. */
@@ -301,8 +303,8 @@ void main(){
   lit+=(c*1.4+.012)*glow*sun*e*e*e*into*(.7+2.2*fur);
   lit=hazy(lit*besideHisFeet(P,sun)*underHim(P),far,way,P.y);
 #ifdef HOLES
-  // Where a pixel has one sample only, there is nothing to go thin in: it is there, or it is not.
-  if(gone_>.5) discard;
+  // Where a pixel has one sample only, there is nothing to go thin in: it is there, or it is not; or it is in some of the pictures (steady.ts).
+  if(again.z>.5?gone_>0.&&1.-gone_<=grainy():gone_>.5) discard;
   color=vec4(packed(lit),SOLID);
 #else
   // In four steps, as everything goes that is in his way (surface.ts).
@@ -478,7 +480,7 @@ export function crowns(gl: GL, w: World) {
     *leaner(): Generator<void> { while (crown && plainer.length < GRAINS.length) yield* thinned(GRAINS[plainer.length]!) },
     follow(s: State): void { now = crown?.now(s) ?? null },
     /** `begin` makes a program ready for this eye. */
-    draw(what: For, begin: (p: Pass) => void, see: Planes, eye: V3, { plain, seen, leaner = 0, grain = [0, 0] }: Much, looks: boolean, cost: Counted, part?: Part): void {
+    draw(what: For, begin: (p: Pass) => void, see: Planes, eye: V3, { plain, seen, leaner = 0, grain = [0, 0], holes = false }: Much, looks: boolean, cost: Counted, part?: Part): void {
       if (!crown || !leaves) return
       const p = programs(), few = leaner ? HALVED[what === 'look' ? 'look' : 'dark'][leaner]! : +(what === 'look' && seen < 1), told = (q: Pass): void => {
         begin(q)
@@ -508,7 +510,7 @@ export function crowns(gl: GL, w: World) {
         }
       }
       if (part && part.i) return
-      const q = what === 'dark' ? p.darkWood : what === 'low' ? p.low : seen > 0.5 ? p.wood : (holed ??= pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, [...styled('alp'), 'HOLES']))
+      const q = what === 'dark' ? p.darkWood : what === 'low' ? p.low : (holes ? Math.hypot(...([0, 1, 2] as const).map((a) => round[0]!.mid[a] - eye[a])) > round[0]!.r + THIN : seen > 0.5) ? p.wood : (holed ??= pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, [...styled('alp'), 'HOLES']))
       const { mid, r } = round[what === 'look' ? 0 : 1]!
       if (!sees(see, ...mid, r)) return
       // On a weaker machine corners closer together than one can tell there are one, as everywhere (../lean.ts).
