@@ -29,6 +29,8 @@ const HALVED = { look: [0, 1, 1, 2], dark: [0, 1, 2, 2] } as const
 const TRUNK = 10
 /** So many times as coarse as all else it may be: most of it is behind leaves. */
 const WOODEN = [1, 1.3, 1.6, 2] as const
+/** And in a shadow, in metres, however near. */
+const DIMLY = [0, 0.1, 0.25, 0.4] as const
 /** Grains of its wood, in metres, for a weaker machine. */
 const GRAINS = [0.1, 0.25, 0.4, 0.6, 1.2] as const
 /** So much nearer its plainer leaves begin there. */
@@ -485,7 +487,7 @@ export function crowns(gl: GL, w: World) {
       // From far off all of it is there, only plainer; and in a shadow it is as plain as that from the start.
       if (what !== 'low') {
         const own = few > 1 ? fourth : cells, which = own.map(({ mid, r, more }, i): number => {
-          if ((more && few) || (part && i % part.of !== part.i) || !sees(see, ...mid, r)) return -1
+          if ((more && few) || (part && Math.floor((i * part.of) / own.length) !== part.i) || !sees(see, ...mid, r)) return -1
           if (what !== 'look') return 3
           const far = (Math.hypot(mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2]) - r) / (leaner ? SOONER[leaner]! : plain)
           return UPTO.findIndex((to) => far < to)
@@ -508,7 +510,7 @@ export function crowns(gl: GL, w: World) {
       if (!sees(see, ...mid, r)) return
       // On a weaker machine corners closer together than one can tell there are one, as everywhere (../lean.ts).
       // (Its limbs reach far out over whoever comes near: what counts is how far off the trunk is.)
-      const may = leaner ? Math.max(grain[0], WOODEN[leaner]! * grain[1] * Math.max(0, Math.hypot(mid[0] - eye[0], mid[2] - eye[2]) - TRUNK)) : 0
+      const may = leaner ? Math.max(what === 'look' ? 0 : DIMLY[leaner]!, grain[0], WOODEN[leaner]! * grain[1] * Math.max(0, Math.hypot(mid[0] - eye[0], mid[2] - eye[2]) - TRUNK)) : 0
       let net = -1
       while (net + 1 < GRAINS.length && GRAINS[net + 1]! <= may) net++
       if (net >= 0 && !plainer[net]) lists.later()
