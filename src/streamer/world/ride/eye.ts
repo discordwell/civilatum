@@ -3,7 +3,7 @@ import { skyEye } from '../isle/sky'
 import { heightAt } from '../solid'
 import type { Eye, State, V3, Wheel, World } from '../types'
 import { carEye } from './careye'
-import { composes, himOf, keepsIn, widthFor as opensFor } from './compose'
+import { composes, eyesAt, himOf, keepsIn, widthFor as opensFor } from './compose'
 import { outOfLeaves } from './crowns'
 import { heart } from './fall'
 import { along, FRAME, holds, LENS, leastOf, topOfAll, widthFor } from './frame'
@@ -234,8 +234,6 @@ interface Cam {
   line: number
 }
 const cams = new WeakMap<State, Cam>()
-/** For the checks: all it knows. */
-export const camOf = (s: State): Readonly<Cam> | undefined => cams.get(s)
 /** Over the picture so many looks are taken, from its middle (0) to its edges (1): what stops them nearer than he is stands before the lens. More than such a part of them is too much. */
 const ACROSS = [-0.86, -0.43, 0, 0.43, 0.86] as const, UPWARDS = [0.72, 0.12, -0.5] as const
 const CROWDS = 1 / 8
@@ -428,7 +426,7 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number, calm: boolea
   // High up in the air it looks down past him, at where he is going to land.
   const high = falls && s.fall!.shot || r.soft ? clamp((m[1] - (w.solid.under(m[0], m[1], m[2])?.y ?? 0) - 8) / 20) : 0
   c.high = stand.up + rolls * 0.4 + c.winds * VIEW.rises * (c.level ? 0.5 : 1) - steep(c) * c.back
-  if (c.level) c.high = Math.max(Math.min(c.high, SKY.low), Math.min(c.high, underSky(c.line, c.back, Math.tan((c.lens?.wide ?? 0.95) / 2), 0.405)))
+  if (c.level) c.high = Math.max(Math.min(c.high, SKY.low), Math.min(c.high, underSky(c.line, c.back, Math.tan((c.lens?.wide ?? 0.95) / 2), eyesAt(c.shape))))
   c.up = ease(c.up, c.high + c.drop * (c.level ? 1.2 : 2.4) + high * 7 + tall * 0.2 + (falls ? 0.9 : 0) + (rail && !loop ? 1 : 0) + (loop ? 0 : view.up), view.up || flies || topples ? 6 : 3.4)
   c.sky = ease(c.sky, high, 3)
   c.wide = ease(c.wide, stand.wide + c.winds * VIEW.opens, 6)

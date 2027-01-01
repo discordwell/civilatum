@@ -12,11 +12,13 @@ export interface Composed { eyes: readonly [number, number]; sole: readonly [num
 /** For a moment he may be out of that by so much. */
 export const GIVE = 0.05
 const WIDE: Composed = { eyes: [0.38, 0.43], sole: [0.73, 0.81], mid: [0.4, 0.44], high: [0.43, 0.5], react: 0.55, under: 0.12, down: 13, leans: 3 }
-/** Held upright he stands in the middle, a little lower, and is smaller: or one saw nothing of the way. */
-const UPRIGHT: Composed = { eyes: [0.42, 0.5], sole: [0.68, 0.78], mid: [0.42, 0.5], high: [0.28, 0.36], react: 0.42, under: 0.16, down: 15, leans: 3 }
+/** Held upright he stands in the middle and is smaller, or one saw nothing of the way; and he is over the stick of whoever steers with a thumb, which takes the lowest 28 parts of a hundred on a short telephone (`free` in cheese/hands.ts). */
+const UPRIGHT: Composed = { eyes: [0.37, 0.45], sole: [0.62, 0.71], mid: [0.42, 0.5], high: [0.28, 0.36], react: 0.42, under: 0.16, down: 15, leans: 3 }
 const mix = (a: number, b: number, u: number): number => a + (b - a) * u
 /** 1 in a wide window, 0 in one that is held upright. */
 const broad = (shape: number): number => clamp((shape - 0.8) / 0.6)
+/** Where his eyes belong, from the top of a picture of that shape. */
+export const eyesAt = (shape: number): number => half(composedFor(shape).eyes)
 export function composedFor(shape: number): Composed {
   const u = broad(shape), two = (k: 'eyes' | 'sole' | 'mid' | 'high'): [number, number] => [mix(UPRIGHT[k][0], WIDE[k][0], u), mix(UPRIGHT[k][1], WIDE[k][1], u)], one = (k: 'react' | 'under' | 'down' | 'leans'): number => mix(UPRIGHT[k], WIDE[k], u)
   return { eyes: two('eyes'), sole: two('sole'), mid: two('mid'), high: two('high'), react: one('react'), under: one('under'), down: one('down'), leans: one('leans') }
