@@ -5,8 +5,8 @@ import type { Style, World } from '../types'
 import { above, fromAbove } from './above'
 import { FAMILIES } from './alp/families'
 import { alpine } from './alp'
-import { bounce } from './alp/bounce'
-import { triangles } from './alp/bounce/feed'
+import { bounced } from './alp/bounce/later'
+import { triangles } from './alp/bounce/triangles'
 import { crowns } from './alp/crown'
 import { ALP_HEAVEN } from './alp/sky'
 import { meadow } from './alp/meadow'
@@ -145,7 +145,7 @@ export function kit(gl: GL) {
   let alps: WebGLTexture | null = null, carving: ReturnType<typeof carved> | null = null
   const he = skin(gl)
   const parts = {
-    skin: he, stuck: stuck(gl), troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), meadow: meadow(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), bounce: bounce(gl), lens: lens(gl), puffs: puffs(gl), wire: wire(gl), over: over(gl), pools: pools(gl, stream(gl), stream(gl)),
+    skin: he, stuck: stuck(gl), troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), meadow: meadow(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), bounce: bounced(gl), lens: lens(gl), puffs: puffs(gl), wire: wire(gl), over: over(gl), pools: pools(gl, stream(gl), stream(gl)),
     sharp: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     /** Kept for some metres; `near` is what stands still in the sharp one, and only on a weaker machine (shadows.ts). */
     wide: byTurns<Shaded>(() => target(gl, 'shadow')), near: byTurns<Shaded>(() => target(gl, 'shadow')),

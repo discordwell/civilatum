@@ -1,7 +1,9 @@
 // How a shader asks what comes back at a point (rust/src/points.rs): one picture in three dimensions, first its index, then the bricks. Four reads for a point.
+import type { Room } from '../../../rust/jobs'
 import type { RGB } from '../../../types'
-import { ROOM } from './feed'
 
+/** The pasture with its cliffs, the needle and the wall, and as high as the ridge of the hut: what lies outside of it is sky. */
+export const ROOM: Room = { low: [-356, 0, -372], n: [188, 31, 156] }
 /** Points on a side of a brick, and the brightest that can be said (points.rs: ACROSS, MOST). */
 export const ACROSS = 5, MOST = 3
 /** The picture: bricks lie eight in a row (six ways of five points each), fifty rows to a layer of five; before them the index, a texel for each square of the room, line after line. */

@@ -10,8 +10,8 @@ import { shines, weather, type Sky } from '../../light'
 import { keepsRough, roughOf } from '../../shapes'
 import { spare } from '../../spare'
 import { card, cubes, ROOMS, type Brick, type Cube } from './card'
-import { eyes, feed, gaps, ROOM, wishes } from './feed'
-import { brightness } from './glsl'
+import { eyes, feed, gaps, wishes } from './feed'
+import { ROOM, brightness } from './glsl'
 
 /** Milliseconds of a picture in which we lay on the card what has come; and as many as we like where nobody plays. What is to be said is said while the browser idles. */
 const OURS = 0.22, WAITS = 400
@@ -25,7 +25,7 @@ const AT_ONCE = 0.15, SOON = 0.3, OVER = 1.2
 const OTHER = 0.05, OLDER = 0.25, AWAY = 70
 /** How strong it is. What is there is lifted the more the less it is, as eyes get used to the dark: by that power of what part it is of the light in the open, so many times at the most; and the least there is anywhere, as such a part.
  * 0, 1, 0 is nature: there the cellar is black but for its strip of sun, and the balcony under the eaves but for what comes through its hearts. */
-const STRONG: V3 = [0.5, 8, 0.008]
+const STRONG: V3 = [0.52, 10, 0.012]
 
 /** Twelve numbers that say what shines (rust/src/light.rs), divided by how bright all of it is (glsl.ts). */
 type Light = Float32Array

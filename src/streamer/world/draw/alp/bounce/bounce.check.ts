@@ -8,7 +8,9 @@ import { machine, plans } from '../../../rust'
 import { JOBS } from '../../../rust/jobs'
 import { keepsRough, roughOf, shaped } from '../../shapes'
 import { cubes, ROOMS, sizeOf } from './card'
-import { eyes, feed, gaps, ROOM, triangles, wishes } from './feed'
+import { eyes, feed, gaps, wishes } from './feed'
+import { ROOM } from './glsl'
+import { triangles } from './triangles'
 
 const run = <T>(g: Generator<unknown, T>): { it: T; longest: number; took: number } => {
   let [longest, took] = [0, 0]

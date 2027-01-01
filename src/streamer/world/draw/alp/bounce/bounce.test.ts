@@ -6,8 +6,8 @@ import { machine, plans } from '../../../rust'
 import { JOBS } from '../../../rust/jobs'
 import type { Block, Copies, World } from '../../../types'
 import { card, cubes, sizeOf, squaresOf } from './card'
-import { feed, ROOM } from './feed'
-import { ACROSS, MOST } from './glsl'
+import { feed } from './feed'
+import { ACROSS, MOST, ROOM } from './glsl'
 
 const done = <T>(g: Generator<unknown, T>): T => { for (;;) { const x = g.next(); if (x.done) return x.value } }
 /** A box that stands there once, and one that is a prop and set down with a frame. */

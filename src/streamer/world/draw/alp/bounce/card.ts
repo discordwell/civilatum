@@ -2,8 +2,7 @@
 import type { V3 } from '../../../types'
 import { bindTexture, openTexture, type GL, type Pass } from '../../gpu'
 import { SLOTS } from '../../slots'
-import { ROOM } from './feed'
-import { ACROSS, DEEP, HIGH, INDEX, LAYER, LAYERS, WIDE } from './glsl'
+import { ACROSS, DEEP, HIGH, INDEX, LAYER, LAYERS, ROOM, WIDE } from './glsl'
 
 /** A brick as the crew says it: in one number its size (0 to 3) and where it is, counted in bricks of its size (rust/src/points.rs). */
 export type Brick = number
@@ -133,7 +132,6 @@ export function card(gl: GL) {
     },
     bind(p: Pass): void {
       bindTexture(gl, SLOTS.bounced, ready(), gl.TEXTURE_3D)
-      p.int('bounced', SLOTS.bounced)
     },
     dispose: (): void => gl.deleteTexture(tex),
   }
