@@ -275,7 +275,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** All that stands still, for one matrix; and crowds, if they are wanted. `what` it is for. */
   /** `soft`: what goes thin is there in some of a pixel's samples and not in others, from now on, or nothing is. */
   const soft = (on: boolean): void => { if (on) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); else gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE) }
-  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass; families?: Programs['families'] }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil' | 'part'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs'; /** What goes thin does so sample by sample. */ thins?: boolean; /** Without the ground and the crown of the tree, or nothing but those. */ ground?: 'without' | 'only' } = {}) {
+  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass; families?: Programs['families'] }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil' | 'part' | 'zone'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs'; /** What goes thin does so sample by sample. */ thins?: boolean; /** Without the ground and the crown of the tree, or nothing but those. */ ground?: 'without' | 'only' } = {}) {
     const map = k.map!
     if (piece) eye = piece.eye
     const begin = (p: Pass) => {
@@ -303,7 +303,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     if (only !== 'stirs' && ground !== 'only') {
       if (!own) begin(set.still)
       how.veil?.(false)
-      map.blocks.draw(set.still, see, eye, much, cost, { dark, gone, part, of: own ? (f) => own(f, map.copies.frames()) : undefined })
+      map.blocks.draw(set.still, see, eye, much, cost, { dark, gone, part, zone: how.zone, of: own ? (f) => own(f, map.copies.frames()) : undefined })
     }
     if (!own && ground !== 'only') begin(set.copy)
     // What can be knocked over comes with the last part of what stands for good, or by itself.
@@ -327,7 +327,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     // A tree of the alp: its wood and its leaves. It is as large as a house: he is seen through it. For the light from above it is not there, for a crown is no roof: what stood under it had been black.
     how.veil?.(false)
     firm(false)
-    if (what !== 'from above') map.crown.draw(dark ? 'dark' : what === 'cover of the grass' ? 'low' : 'look', begin, see, eye, much, what === 'what stands', cost, part)
+    if (what !== 'from above') map.crown.draw(dark ? 'dark' : what === 'cover of the grass' ? 'low' : 'look', begin, see, eye, much, what === 'what stands', cost, part, how.zone)
     was(`${what}: tree`)
     if (!set.land || !last || (!dark && !out('land'))) return
     firm(!!families)
@@ -416,11 +416,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.disable(gl.SCISSOR_TEST)
       gl.clearStencil(0)
       gl.stencilMask(0)
+      // Most of what there is lies behind all of that, and is drawn once for the whole picture.
+      const zone = { ahead: view.ahead, upto: Math.max(...view.strips.map((s) => s.near)) }
+      standing('what stands', k, set, view.vp, view.at, much, true, dress, undefined, undefined, { ...how, ground: 'without', zone: { ...zone, nearer: false } })
       for (const [i, { left, right, low, top, near }] of view.strips.entries()) {
         const { vp, from } = begins(view, near)
         gl.stencilFunc(gl.EQUAL, i * STRIP, STRIPS)
         gl.depthRange(from, 1)
-        standing('what stands', k, set, vp, view.at, much, true, dress, undefined, planes(i ? cropped(vp, [left, low, right, top]) : vp), { ...how, ground: 'without' })
+        standing('what stands', k, set, vp, view.at, much, true, dress, undefined, planes(i ? cropped(vp, [left, low, right, top]) : vp), { ...how, ground: 'without', zone: { ...zone, nearer: true } })
       }
       gl.depthRange(0, 1)
       gl.stencilMask(COVERS)
