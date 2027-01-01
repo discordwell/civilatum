@@ -111,7 +111,7 @@ function drift(s: Sink, points: readonly V3[], lies: Float32Array, there: Float3
   const lip = (a: At, b: At): void => {
     const rings = [a, b].map((q) => {
       const [x, y, z] = q.p, thick = Math.max(y - ground(x, z), 0.05), swells = Math.min(1, thick / 0.3) * (1 + 0.75 * hills(x / 0.9, z / 0.9, 42) + 0.4 * hills(x / 0.34, z / 0.34, 43)), sags = 1 + 0.35 * hills(x / 0.6, z / 0.6, 44)
-      return ROUND.map(([o, d, along, up, deep], i): { p: V3; n: V3; c: RGB } => ({ p: [x + q.out[0] * o * (o > 0 ? swells : 1), y - d * thick * (i > 1 && i < 5 ? sags : 1), z + q.out[1] * o * (o > 0 ? swells : 1)], n: i ? unit([q.out[0] * along, up, q.out[1] * along]) : q.n, c: i ? tinted(deep, [1, 0.92, 0.86, 0.66, 0.45, 0.3, 0.25][i]!) : paint(q) }))
+      return ROUND.map(([o, d, along, up, deep], i): { p: V3; n: V3; c: RGB } => ({ p: [x + q.out[0] * o * (o > 0 ? swells : 1), y - d * thick * (i > 1 && i < 5 ? sags : 1), z + q.out[1] * o * (o > 0 ? swells : 1)], n: i ? unit([q.out[0] * along, up, q.out[1] * along]) : q.n, c: i ? tinted(deep, [1, 0.93, 0.82, 0.55, 0.36, 0.24, 0.2][i]!) : paint(q) }))
     })
     const [q, t] = [rings[0]!, rings[1]!]
     for (let i = 1; i < ROUND.length; i++) {
@@ -139,7 +139,7 @@ function drift(s: Sink, points: readonly V3[], lies: Float32Array, there: Float3
     if (least > FRAYS) { cell([a, b, c, d]); continue }
     const fine = Array.from({ length: (FINE + 1) ** 2 }, (_, n) => {
       const u = (n % (FINE + 1)) / FINE, v = Math.floor(n / (FINE + 1)) / FINE, q = between(between(a, d, u), between(b, c, u), v), [x, , z] = q.p
-      return { ...q, there: q.there + FRAYS * clamp(0.75 * hills(x / 1.5, z / 1.5, 45) + 0.25 * hills(x / 0.6, z / 0.6, 46), -1, 1) }
+      return { ...q, there: q.there + FRAYS * clamp(0.55 * hills(x / 1.3, z / 1.3, 45) + 0.5 * hills(x / 0.55, z / 0.55, 46), -1, 1) }
     })
     for (let v = 0; v < FINE; v++) for (let u = 0; u < FINE; u++) { const n = v * (FINE + 1) + u; s.room(6); cell([fine[n]!, fine[n + FINE + 1]!, fine[n + FINE + 2]!, fine[n + 1]!]) }
   }
