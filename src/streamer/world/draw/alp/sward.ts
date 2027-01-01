@@ -69,6 +69,8 @@ vec3 swardLit(vec3 c, vec3 n, vec3 way, float sun, vec4 r, float far, vec4 g, ve
   float into=max(dot(way,key),0.), slip=slanted(-dot(way,n),3.), off=smoothstep(4.,34.,far);
   vec3 gone=pow(max(c,vec3(1e-4)),vec3(.72,.7,.95))*vec3(1.02,1.12,.5);
   vec3 lit=glow*sun*(c*(.3+.55*max(dot(n,key),0.))+gone*off*(.1+.5*into*into*into)*(.4+.6*slip));
-  return lit+c*(shade*mix(1.05,1.1,off)*r.a+glow*.07*sun)+gone*shade*.12*off;
+  // Sky that has been through other blades first (as in leafed, blades.ts).
+  vec3 sky=shade*vec3(1.2,1.,.6);
+  return lit+c*(sky*mix(1.05,1.1,off)*r.a+glow*.07*sun)+gone*sky*.12*off;
 }
 `

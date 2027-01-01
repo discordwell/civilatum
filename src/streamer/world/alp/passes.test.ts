@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { V3 } from '../types'
 import { beforeTheSun, cloudsAt, MOST_CLOUDS } from './clouds'
 import { HOURS, lightAt } from './hours'
-import { gone, passing } from './passes'
+import { DEEP, gone, passing } from './passes'
 
-const YARD: V3 = [0, 22, 100], DAY = 0.35
+const YARD: V3 = [0, 22, 100], DAY = 0.35, HALF = DEEP / 2
 
 describe('the cloud before the sun of the alp', () => {
   it('comes about every ninety seconds, stays eight to fifteen, and comes and goes without a jump', () => {
@@ -13,8 +13,8 @@ describe('the cloud before the sun of the alp', () => {
     for (let t = 0; t < 1800; t += 1 / 60) {
       const now = gone(passing(DAY, t), YARD)
       expect(Math.abs(now - was), `at ${t}`).toBeLessThan(0.06)
-      if (now > 0.45 && was <= 0.45) shades.push({ from: t, to: t })
-      if (now > 0.45) shades.at(-1)!.to = t
+      if (now > HALF && was <= HALF) shades.push({ from: t, to: t })
+      if (now > HALF) shades.at(-1)!.to = t
       was = now
     }
     expect(shades).toHaveLength(20)
@@ -38,7 +38,7 @@ describe('the cloud before the sun of the alp', () => {
       const shade = gone(passing(at, t), YARD), c = beforeTheSun(at, t, YARD), { sun, disc = sun } = lightAt(at).light as { sun: V3; disc?: V3 }, round = ([x, , z]: V3): number => Math.atan2(z, x)
       // How far beside the sun its middle is, in its own half breadths.
       const beside = c ? (Math.abs(round(c.at) - round(disc)) * Math.hypot(disc[0], disc[2])) / c.size : 99
-      if (shade > 0.6) expect(beside, `at ${t}`).toBeLessThan(0.9)
+      if (shade > DEEP * 0.7) expect(beside, `at ${t}`).toBeLessThan(0.9)
       if (shade < 0.02) expect(beside, `at ${t}`).toBeGreaterThan(0.7)
     }
   })

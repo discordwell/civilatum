@@ -9,13 +9,14 @@ export const DAY = { sunrise: 0, day: 0.3, late: 0.58, glow: 0.7, dusk: 0.76, ni
 /** The hour after so many of the bells, 0 to 1. Until the first of them it is morning already, as soon as the title is over: the red of the sunrise is for the moment in which he comes out, and for the evening. Waiting for
  * three bells all of the first ten minutes had been of one violet grey, and the blue day behind it nobody got to see (an art director, 2027-01-01). */
 export const hourOf = (part: number): number => (part >= 1 ? DAY.glow : DAY.day + (DAY.late - DAY.day) * part)
-/** Of the day in a second: half a minute to a minute from one hour to the next. */
-const RUNS = 0.006
+/** Of the day in a second: half a minute to a minute from one hour to the next. Where the sun goes over the south (alp/hours.ts) it does so in a tenth of the day, and there half as fast, or the shadows run. */
+const RUNS = 0.006, OVER = [0.35, 0.45] as const
 /** On to that hour, never back. Whoever has set `hour` himself (`world.state().game.hour = 0.7`, to look at a place) has it as long as no bell rings. */
 export function goesTo(r: Rules, hour: number, quick = 1): void {
   if (r.told !== undefined && r.told !== r.hour) return
   const by = hour - r.hour
-  if (by > 1e-6) r.hour += Math.min(by, (Math.max(RUNS, by * 0.05) * quick) / 60)
+  const slow = r.hour >= OVER[0] && r.hour < OVER[1] ? 0.5 : 1
+  if (by > 1e-6) r.hour += Math.min(by, (Math.max(RUNS * slow, by * 0.05) * quick) / 60)
   r.told = r.hour
 }
 

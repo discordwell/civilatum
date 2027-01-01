@@ -210,15 +210,16 @@ void main(){
 #ifdef HIGH
   vec3 c=mix(vec3(.3,.44,.14),vec3(.41,.525,.17),clamp(own*.8+dry*.5,0.,1.));
   c=mix(c,vec3(.27,.425,.18),step(.8,fract(own*5.7))*.6);
-  float straw=step(.95-.1*clamp(dry,0.,1.),fract(own*11.3+k.x));
+  float straw=step(.94-.06*clamp(dry,0.,1.),fract(own*11.3+k.x));
 #else
   vec3 c=mix(vec3(.285,.435,.135),vec3(.395,.515,.165),clamp(own*.7+dry*.6,0.,1.));
-  float straw=step(.93-.12*clamp(dry,0.,1.),fract(own*11.3+k.x));
+  float straw=step(.94-.06*clamp(dry,0.,1.),fract(own*11.3+k.x));
 #endif
   c=mix(c,vec3(.72,.6,.36),straw*.85);
 #ifdef HIGH
   // Deep and blue at its foot, warm and light at its tip: that is what gives a meadow its depth, from the hill too (Codex's meadow had it, 2026-12-31).
-  c*=mix(vec3(.66,.8,.9),vec3(1.2,1.12,.86),smoothstep(.05,.95,up));
+  // (Its lowest third is not half as light as its tip, or a stand of it glows from top to bottom.)
+  c*=mix(vec3(.46,.6,.7),vec3(1.28,1.18,1.02),smoothstep(.12,.95,up));
 #else
   c=mix(c,mix(vec3(.5,.41,.25),vec3(.37,.31,.2),own)*(.8+.4*k.w),old_);
   // Pale at its foot, where no light comes; and each tuft has a green of its own, the more of it the farther off, where one sees them and no longer their blades.
@@ -228,6 +229,8 @@ void main(){
   c*=mix(mix(mix(.7,.56,off_),mix(1.42,1.86,off_),smoothstep(.1,.95,up))*mix(1.,mix(.7,1.22,fract(r.x*5.3+r.w*2.7)),off_),mix(.82,1.12,up),calm_);
   // And the colour of its field, where that has no single flowers any more (sward.ts).
   if(d>45.){ vec4 field_=fielded(at); c=mix(c,field_.rgb,field_.a*smoothstep(45.,150.,d)*step(fract(k.z*17.3+r.x*5.1),.65)*smoothstep(.3,.75,up)); }
+  // Cool at its foot, warm at its tip, as the high grass.
+  c*=mix(vec3(.88,1.,1.1),vec3(1.05,1.,.93),smoothstep(.1,.95,up));
 #endif
   // The last hand's breadth of the tip is often dry.
   c=mix(c,vec3(.68,.56,.3),smoothstep(.86,1.,up)*step(.6,fract(own*3.3))*.6);
@@ -256,7 +259,8 @@ vec3 leafed(vec3 c, vec3 gone, vec3 n, vec3 way, float sun, float open_, float t
   vec3 lit=glow*sun*(front+back+vec3(shine));
   // The sky from above, and what the others throw back: green from all sides.
   // In the shade under an open sky it is day: green light goes to and fro between the blades.
-  vec3 sky=shade*(.95+.45*n.y)*open_, round_=(glow*(.16*sun+.05)+shade*.3)*vec3(.55,.68,.24)*open_;
+  // (What comes to a green one has been through others, and is not blue any more.)
+  vec3 sky=shade*mix(vec3(1.),vec3(1.2,1.,.6),smoothstep(0.,.25,1.-max(c.r,c.b)/max(c.g,1e-4)))*(.95+.45*n.y)*open_, round_=(glow*(.16*sun+.05)+shade*.3)*vec3(.55,.68,.24)*open_;
   return lit+c*(sky+round_)+gone*thin*shade*.42*open_+wax*.05*shade*pow(1.-max(dot(-way,n),0.),4.)*open_;
 }
 `
