@@ -63,8 +63,8 @@ const CLOSE: readonly Clearing[] = [0.44, 0.33].flatMap((near) => ROUND.map((tur
 const OPEN: readonly Clearing[] = UP.flatMap((rise) => NEAR.flatMap((near) => ROUND.map((turn) => ({ turn, rise, near })))).sort((a, b) => cost(a) - cost(b)), INDOORS = [...OPEN, ...CLOSE]
 /** And what that counts against what one does not see of him, where there is no clear view: the painter takes away what is left between them, so it does not come right up to him for it. */
 const DEAR = 0.2
-/** So many of them it looks at in one look; from where it is it goes on to them in the next. */
-const LOOKS = 14
+/** So many of them it looks at in one look; from where it is it goes on to them in the next. With him behind something it is in a hurry. */
+const LOOKS = { rule: 14, hidden: 30 } as const
 /** The box round him: 1.3 times as wide and as high as he is. What is nearer to him than that does not stand before him but beside him. */
 const BOX = { wide: 0.86, over: 0.3, low: 0.55, room: 1.15 } as const
 /** Seconds ahead for which a view has to be clear; and for which its first one has to be before it goes back there. */
@@ -171,7 +171,7 @@ export function clears(c: Clear, s: State, see: Sight, stops: Stops, at: (way: C
   const fulls = home ? PASSING : THEN
   c.turn = (c.turn + 1) % fulls.length
   c.full[c.turn] = full(c.to, fulls[c.turn]!)
-  const here = Math.min(1, hid(c.to, SOON) + Math.max(...c.full.filter((f) => f !== undefined)))
+  const gone = hid(c.to, SOON), here = Math.min(1, gone + Math.max(...c.full.filter((f) => f !== undefined)))
   c.hid = here
   if (here < 0.02) {
     // All of him is there; and is there something less than that, for a while? A few of them in a look.
@@ -186,7 +186,7 @@ export function clears(c: Clear, s: State, see: Sight, stops: Stops, at: (way: C
   }
   if (!c.best) c.next = 0
   // The least of them that is clear; and where none is, the one from which one sees most of him.
-  for (let n = 0; n < LOOKS && c.next < ways.length; n++) {
+  for (let n = 0; n < (gone > 0.1 ? LOOKS.hidden : LOOKS.rule) && c.next < ways.length; n++) {
     const way = ways[c.next++]!, k = poor(way, SOON, THEN, c.best ? Math.min(1, c.best.hid) : 1)
     if (k < 0.02) return goes(way, 0)
     if (!c.best || k + cost(way) * DEAR < c.best.hid) c.best = { way, hid: k + cost(way) * DEAR }
