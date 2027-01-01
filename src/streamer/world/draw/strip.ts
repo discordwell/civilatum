@@ -1,48 +1,129 @@
-import { cross, dot, sub, unit, type V3 } from '../../deadwatch/ending/mesh'
-import type { Eye } from '../types'
+import { add, cross, dot, len, mul, sub, unit, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { cheeseOf, framesOf } from '../hero/bones'
+import { heart } from '../ride/fall'
+import { along, topOfAll } from '../ride/frame'
+import type { Eye, State } from '../types'
 import { NEAR, type View } from './eye'
 
-// On the alp nobody sees him through a thing: it is the thing that goes (the lead, 2027-01-01). Whatever is built and nearer than he is not there in the strip of the picture in which he is, half as wide again as he with his wheel and up
-// over whoever sits on him; and in all of the picture what is right before the lens, and would only be a blur, is not there. Nothing is thrown away point by point for it, which is dear (alp/families.ts): each such part of the picture is drawn by
-// itself and begins farther off (paint.ts, `scene`). So a post is gone as a whole, a beam ends to both sides of him, and its edge is sharp; a round hole with a soft edge had looked like a soap bubble in the wood.
-// What is no higher than his foot is under him in the picture, and stays. The ground is no thing and stays too.
+// On the alp nobody sees him through a thing: it is the thing that goes (the lead, 2027-01-01). Whatever is built and nearer than he is not there in the part of the picture in which he is with his cheese and whoever sits on him; and in
+// all of the picture what is right before the lens, and would only be a blur, is not there. Each such part is drawn by itself and begins farther off (paint.ts, `scene`): so nothing has to be thrown away point by point, which is dear
+// (alp/families.ts). Of a boulder or a wall one had seen that cut, square and sharp like the edge of a cardboard box. So round the free place, as round a place somebody has wiped on a fogged window, what was left out comes back
+// over a hand's breadth: it is laid over the finished picture as glass (rims.ts). No points are left out for it, which had looked like a sieve. And a wall that runs past him is not cut off where it is as far away as that, but comes up to there.
+// The floor he stands on stays, for it begins lower in the picture than his foot. The ground is no thing and stays too.
 
-/** A part of the picture, from -1 to 1 across it and up it, in which what is built begins so many metres before the lens. */
-export interface Strip { left: number; right: number; low: number; top: number; near: number }
-/** Metres to each side of his middle; so much higher than the middle of him and whoever sits on him, in parts of half their height; what is nearer to him than that stands beside him; and from so far over his foot on. */
-const HIS = { half: 1.36, over: 1.8, room: 1.35, foot: 0.1 } as const
-/** Right before the lens, as a part of the way to him; and under a roof, where the walls round the lens have to stay, nearer than so much only in the middle of the picture, so far to both sides of him. */
-const LENS = { near: 0.24, roofed: 0.28, half: 5 } as const
+/** The place in such a part that is free: its middle, half its size and how round its corners are; what was left out is all there again so far beside and over it, and so far under it. `shown`: so much of it is there even in its
+ * middle. In halves of the picture's height, from its middle. And over so many metres before it begins it comes up, also in the middle. */
+export interface Free { x: number; y: number; w: number; h: number; round: number; wide: number; foot: number; shown: number; comes: number }
+/** A part of the picture, from -1 to 1 across it and up it, in which what is built begins so many metres before the lens; the whole picture has no `free`. */
+export interface Strip { left: number; right: number; low: number; top: number; near: number; free?: Free }
+/** Who has to be seen: balls round the parts of him, his cheese, and how high the floor is on which they are. */
+export interface Seen { balls: readonly (readonly [middle: V3, r: number])[]; cheese: Frame; floor: number }
 
-/** The parts of this picture, the later ones over the earlier. `foot`: his; `shape`: how much wider than high it is. Null: nobody has to be seen in it. */
-export function strips(e: Eye, foot: V3, shape: number): Strip[] | null {
+/** What is nearer to him than that stands beside him. So wide the rim is, in halves of the picture's height: seven hundredths of all of it; at his foot at least so much of that. And how round the free place is. */
+const ROOM = 1.35, RIM = { wide: 0.14, round: 0.8 } as const, FOOT = 0.25
+/** What is not cut off where things begin comes up over so many metres, at the most over that part of what there is before it. */
+const COMES = { over: 0.6, part: 0.4 } as const
+/** So large the parts of him are, in metres: his head, his helmet, his ears, his chest and his soles; the tip of whatever sits on him; and how far he is all round where nobody has drawn him. And half of how broad his cheese is. */
+const HIS = { head: 0.62, helmet: 0.64, ear: 0.44, chest: 0.5, sole: 0.2, tip: 0.1, all: 1.2 } as const, BROAD = 0.45
+/** His helmet may leave him: farther than that from his head it is somebody else. And his face may come so much nearer to the lens than the middle of him, before what stands there makes way for it as well. */
+const LOST = 0.9, FACE = 0.85
+/** His cheese rolls off without him: nearer than the first it is seen whole as he is, and from the second on nobody looks at it any more. */
+const ALONE = { from: 2.6, to: 5.5 } as const
+/** Right before the lens, as a part of the way to him; and under a roof, where the walls round the lens have to stay, nearer than so much only so far round him, with a broader rim. As the roof goes the whole picture takes over. */
+const LENS = { near: 0.24, roofed: 0.28, half: 5, over: 8, wide: 0.24, round: 0.3, open: [0.2, 0.5] } as const
+
+/** For a picture that is there only so that the card has drawn like that as well (paint.ts, `ahead`): as if all there is up to so many metres stood before him. */
+export const ANYWHERE: readonly Strip[] = [{ left: -1, right: 1, low: -1, top: 1, near: NEAR }, { left: -1, right: 1, low: -1, top: 1, near: 30, free: { x: 0, y: 0, w: 0.2, h: 0.2, round: 0.2, wide: 0.2, foot: 0.2, shown: 0, comes: 1 } }]
+
+/** He as he is in this picture: what is drawn of him from corner `from` of that sink on. As he tips over, or throws his head back in a jump, his ears are far from where his cheese would have them. */
+export function seenOf(s: State, drawn: Sink, from = 0): Seen {
+  const bones = framesOf(drawn, from), f = s.fall, him = heart(s), floor = f ? him[1] - 0.6 : s.ride.at[1], own = cheeseOf(drawn, from)
+  const balls: [V3, number][] = bones ? [HIS.head, HIS.helmet, HIS.ear, HIS.ear, HIS.chest].map((r, i) => [bones[i]!.o, r]) : [[f ? him : along(s, 2.85), HIS.all]]
+  if (bones) balls.push([bones[7]!.o, HIS.sole], [bones[8]!.o, HIS.sole])
+  if (bones && len(sub(bones[1]!.o, bones[0]!.o)) > LOST) balls.splice(1, 1)
+  if (!f) balls.push([topOfAll(s), HIS.tip])
+  const cheese = own ?? { o: along(s, 1), x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, away = f ? smooth((ALONE.to - len(sub(cheese.o, him))) / (ALONE.to - ALONE.from)) : 1
+  if (away === 1) return { balls, cheese, floor: Math.min(floor, cheese.o[1] - 1) }
+  // As it rolls off the free place lets go of it.
+  return { balls, cheese: { o: add(him, mul(sub(cheese.o, him), away)), x: mul(cheese.x, away), y: mul(cheese.y, away), z: mul(cheese.z, away) }, floor }
+}
+/** Points all round his cheese, on both sides. */
+const rim = ({ o, x, y, z }: Frame): [V3, number][] => Array.from({ length: 16 }, (_, i) => { const a = (i * Math.PI) / 8; return [add(add(add(o, x, Math.cos(a)), y, Math.sin(a)), z, i % 2 ? BROAD : -BROAD), 0.08] })
+const mix = (a: number, b: number, u: number): number => a + (b - a) * u
+const smooth = (u: number): number => { const v = Math.max(0, Math.min(1, u)); return v * v * (3 - 2 * v) }
+
+/** The parts of this picture, the later ones over the earlier. `shape`: how much wider than high it is. Null: nobody has to be seen in it. */
+export function strips(e: Eye, { balls, cheese, floor }: Seen, shape: number): Strip[] | null {
   if (!e.on) return null
-  const ahead = unit(sub(e.aim, e.at)), right = unit(cross(ahead, e.up)), up = cross(right, ahead), high = Math.tan(e.wide / 2), wide = high * shape, d = sub(e.on, e.at), far = dot(d, ahead)
+  const ahead = unit(sub(e.aim, e.at)), right = unit(cross(ahead, e.up)), up = cross(right, ahead), high = Math.tan(e.wide / 2), far = dot(sub(e.on, e.at), ahead)
   if (far < 1.5) return null
-  const open = e.still ? 1 : e.open ?? 0, x = dot(d, right) / far, y = dot(d, up) / far, his = Math.max(e.on[1] - foot[1], 0.5), low = y - (e.on[1] - foot[1] - HIS.foot) * up[1] / far
+  const open = e.still ? 1 : e.open ?? 0
   // Of the floor under the lens nothing is missing at the foot of the picture.
-  const falls = -ahead[1] + high * up[1], floor = falls > 0.05 ? (0.8 * (e.at[1] - foot[1])) / falls : Infinity
-  const part = (half: number, top: number, near: number): Strip => ({ left: Math.max(-1, (x - half / far) / wide), right: Math.min(1, (x + half / far) / wide), low: Math.max(-1, low / high), top: Math.min(1, (y + top / far) / high), near })
+  const falls = -ahead[1] + high * up[1], under = falls > 0.05 ? (0.8 * (e.at[1] - floor)) / falls : Infinity
+  // In halves of the picture's height: where each is, and how large.
+  const seen = [...balls, ...rim(cheese)].map(([m, r]) => {
+    const d = sub(m, e.at), w = Math.max(dot(d, ahead), 0.8) * high
+    return [dot(d, right) / w, dot(d, up) / w, r / w] as const
+  })
+  const near = Math.min(far, dot(sub(cheese.o, e.at), ahead), dot(sub(balls[0]![0], e.at), ahead) + ROOM - FACE)
+  const part = (from: number, near: number, { wide, round }: { wide: number; round: number }, side = 0, over = 0, shown = 0): Strip => {
+    const x0 = Math.min(...seen.map(([x, , r]) => x - r), seen[0]![0] - side), x1 = Math.max(...seen.map(([x, , r]) => x + r), seen[0]![0] + side), y0 = Math.min(...seen.map(([, y, r]) => y - r)), y1 = Math.max(...seen.map(([, y, r]) => y + r)) + over
+    const box: Free = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: (x1 - x0) / 2, h: (y1 - y0) / 2, round: 0, wide, foot: wide, shown, comes: Math.min(COMES.over, COMES.part * (near - from)) }
+    box.round = round * Math.min(box.w, box.h)
+    // So round that the tips of his ears would stick out at its corners: it is larger by that.
+    const more = Math.max(0, ...seen.map(([x, y, r]) => beside(box, x, y) + r)), w = box.w + more, h = box.h + more
+    // A floor as high as he stands comes as near to the lens as that so far under the middle of the picture: lower down all of it is there.
+    const rises = ((floor - e.at[1]) / near - ahead[1]) / Math.max(up[1], 0.2) / high, low = box.y - h, foot = Math.max(wide * FOOT, Math.min(wide, low - rises))
+    return { left: Math.max(-1, (box.x - w - wide) / shape), right: Math.min(1, (box.x + w + wide) / shape), low: Math.max(-1, low - foot), top: Math.min(1, box.y + h + wide), near, free: { ...box, w, h, round: box.round + more, foot } }
+  }
+  const lens = Math.max(NEAR, Math.min(NEAR + (LENS.near * far - NEAR) * Math.min(1, open), under)), roofed = Math.max(lens, LENS.roofed * far), [shut, free] = LENS.open
   return [
-    { left: -1, right: 1, low: -1, top: 1, near: Math.max(NEAR, Math.min(NEAR + (LENS.near * far - NEAR) * Math.min(1, open), floor)) },
-    ...(open < 0.5 ? [part(LENS.half, his * HIS.over * 3, LENS.roofed * far)] : []),
-    part(HIS.half, his * HIS.over, Math.max(NEAR, far - HIS.room)),
+    { left: -1, right: 1, low: -1, top: 1, near: lens },
+    ...(open < free ? [part(lens, roofed, LENS, LENS.half / far / high, LENS.over / far / high, smooth((open - shut) / (free - shut)))] : []),
+    part(open < free ? roofed : lens, Math.max(roofed, near - ROOM), RIM),
   ].filter((s, i) => !i || (s.right > s.left && s.top > s.low))
 }
 
-/** The same for the checks: whether a point of what is built is left out. */
-export function madeWay(e: Eye, foot: V3, shape: number): (p: V3) => boolean {
-  const all = strips(e, foot, shape), ahead = unit(sub(e.aim, e.at)), right = unit(cross(ahead, e.up)), up = cross(right, ahead), high = Math.tan(e.wide / 2)
+/** How far beside the free place a point is, from the middle of the picture in halves of its height; less than nothing in it. */
+function beside(f: Free, x: number, y: number): number {
+  const dy = y - f.y, over = -dy - f.h, a = Math.abs(x - f.x) - f.w + f.round, b = (over > 0 ? (over * f.wide) / f.foot : Math.abs(dy) - f.h) + f.round
+  return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - f.round
+}
+/** How much of what was left out is there at it: nothing in the free place, 1 outside of its rim. The same is in `THINS`. */
+export const thins = (f: Free, x: number, y: number): number => mix(smooth(beside(f, x, y) / f.wide), 1, f.shown)
+/** What a program has to be told of the free places of a layer and of those over it, two at the most. */
+export const told = (layer: readonly Strip[]): number[] => layer.flatMap(({ free: f, near }) => [f!.x, f!.y, f!.w, f!.h, f!.round, f!.wide, f!.foot, f!.shown, near, f!.comes, 0, 0])
+/** The same for a program. `far`: how far off that is along the way one looks; `his`: 1 where one sees him, and there nothing comes up before him. */
+export const THINS = `
+uniform vec4 frees[6]; // three for each (strip.ts, told): its middle and half its size; how round, how wide its rim is, how wide at its foot, how much is there in its middle; where things begin in it, and over how much before that they come up
+uniform vec3 across;   // from a point to halves of the picture's height, how much wider than high it is, and how many of them there are
+float thins(float far, float his){
+  float all=1.;
+  vec2 p=gl_FragCoord.xy*across.x-vec2(across.y,1.);
+  for(int i=0;i<2;i++) if(float(i)<across.z){
+    vec4 f=frees[i*3], g=frees[i*3+1], n=frees[i*3+2];
+    vec2 d=p-f.xy, q=abs(d)-f.zw;
+    if(d.y<0.&&q.y>0.) q.y*=g.y/g.z;
+    q+=g.x;
+    float u=smoothstep(0.,1.,(length(max(q,0.))+min(max(q.x,q.y),0.)-g.x)/g.y);
+    all=min(all,max(mix(u,1.,g.w),(1.-his)*smoothstep(0.,1.,(far-n.x)/max(n.y,.001)+1.)));
+  }
+  return all;
+}`
+
+/** The same for the checks: whether of a point of what is built less than half is there. */
+export function madeWay(e: Eye, who: Seen, shape: number): (p: V3) => boolean {
+  const all = strips(e, who, shape), ahead = unit(sub(e.aim, e.at)), right = unit(cross(ahead, e.up)), up = cross(right, ahead), high = Math.tan(e.wide / 2)
   return (p) => {
-    const d = sub(p, e.at), far = dot(d, ahead), x = dot(d, right) / far / high / shape, y = dot(d, up) / far / high
-    for (let i = all ? all.length - 1 : -1; i >= 0; i--) { const s = all![i]!; if (x >= s.left && x <= s.right && y >= s.low && y <= s.top) return far < s.near }
-    return false
+    const d = sub(p, e.at), far = dot(d, ahead), x = dot(d, right) / far / high, y = dot(d, up) / far / high
+    return !!all?.some((s) => far < s.near - (s.free?.comes ?? 0) / 2 && (!s.free || thins(s.free, x, y) < 0.5))
   }
 }
 
-/** The same picture, in which things begin `near` metres before the lens; drawn with depths from `from` to 1 each is as far away as ever (eye.ts, NEAR). */
-export function begins({ vp }: View, near: number): { vp: Float32Array; from: number } {
-  const out = new Float32Array(vp)
-  out[14] = vp[15]! - 2 * near
-  return { vp: out, from: 1 - NEAR / near }
+/** The same picture, in which things begin `near` metres before the lens, and end `until`; drawn with depths between those two each is as far away as ever (eye.ts, NEAR). */
+export function begins({ vp }: View, near: number, until = Infinity): { vp: Float32Array; from: number; to: number } {
+  const out = new Float32Array(vp), from = 1 - NEAR / near, to = 1 - NEAR / until, k = (2 * (1 - from)) / (to - from) - 1
+  for (let c = 2; c < 16; c += 4) out[c] = k * vp[c + 1]!
+  out[14] = k * vp[15]! - (2 * NEAR) / (to - from)
+  return { vp: out, from, to }
 }

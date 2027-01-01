@@ -19,6 +19,7 @@ import { MATTER } from './matter'
 import { READ } from './reading'
 import { IS } from './said'
 import { COMMON } from './shade'
+import { THINS } from './strip'
 import { WIND } from './wind'
 import { WOODEN, WOODSTUFF } from './alp/grove/stuffs'
 
@@ -247,9 +248,12 @@ const vec4 FEEL[${feel.length}]=vec4[${feel.length}](${feel.join()});
 ${MAY}
 ${COMMON}
 #if !OF
-uniform float glass; // where a pixel has one sample (steady.ts), of what fades before him or before the lens: 1 only what is whole, 2 only what is not, which is laid over the picture at the end; 0: points of it are left out
+uniform float glass; // where a pixel has one sample (steady.ts), of what fades before him or before the lens: 1 only what is whole, 2 only what is not, which is laid over the picture at the end; 0: points of it are left out;
+// 3: what stands round the free place before him, for a picture of its own (rims.ts)
+float there_=1.; // how much of it is there
 float paned(float cover){
   if(glass<.5) return partly(cover);
+  if(glass>2.5){ there_=cover; if(cover<.02) discard; return cover; }
   if(glass<1.5?cover<.999:cover>=.999||cover<.02) discard;
   return cover;
 }
@@ -282,6 +286,10 @@ ${WOODSTUFF}
 #if OF && OF<5
 ${KIN}
 #endif
+#if AS_ALP && !OF && !defined(LIVE) && !defined(HERO)
+#define RIMS
+${THINS}
+#endif
 #if !OF
 /**
  * Light that somebody holds before a sign: whatever the hour and the shade, its board (or chalk on a dark one) is so light that one can read it, and the one to be read now a little lighter. \`paint\` is how light it is painted.
@@ -293,7 +301,17 @@ vec3 legible(vec3 lit, vec3 c, float paint, bool chalk){
   return lit*pow(1.+k*k*k*k,.25);
 }
 #endif
+#ifdef RIMS
+void looks();
 void main(){
+  if(glass>2.5&&(gone_>.98||thins(1./gl_FragCoord.w,0.)<.004)) discard;
+  looks();
+  if(glass>2.5) color.a=there_;
+}
+void looks(){
+#else
+void main(){
+#endif
 #if AS_ALP
   // Asked where the thing itself is, and not where each of its fibres looks: those lay in shadows of their own, as dark flecks. What is thin, a leaf or a petal, has its other side not in its own shadow; and a hat lets the
   // sun that falls on it through to what hangs under it.
