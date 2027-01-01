@@ -163,7 +163,8 @@ export function small(site: Site): void {
   { const [x, y, z] = put(-33.4, -8.2, 2.35); site.put(SLUG, x, z, { y, abs: true, yaw: 2.2, tilt: [0.1, 0.16] }) }
   { const [x, y, z] = put(-30.6, 5.6, 0.02); site.put(WORM, x, z, { y, abs: true, yaw: 0.9 }) }
   // The snail wants to come here (alp/folk): the best head of all, by the path, in the sun.
-  site.spot('snail.home', ...on(-40, -7.6), AHEAD)
+  // (On the level of the bed: two metres on, one had seen nothing but her when she came home, and him behind her.)
+  site.spot('snail.home', ...on(-42.5, -8.4), AHEAD)
 }
 /** For whoever looks at them one by one. */
 export const SHAPES = { HILL, MOLE, SLUG, WORM } as const
