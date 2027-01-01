@@ -10,9 +10,9 @@ export interface Stone { x: number; z: number; top: number; r: number; yaw: numb
 const dice = diceOf('the stones of the brook')
 const between = (a: number, b: number): number => a + (b - a) * dice()
 
-/** Across the bend, from the western bank to the eastern one: wet, flat, a jump apart. */
-const steps: Stone[] = ([[169.4, -172.6, 2.5], [173.9, -170.4, 2.15], [177.9, -172.2, 1.9], [181.9, -169.9, 2.3], [186, -171.5, 1.85], [190.2, -169.4, 2.6]] as const)
-  .map(([x, z, r], i) => ({ x, z, r, top: 66.1 + 0.55 + (i % 2) * 0.18, yaw: i * 1.9, kind: 6, flat: true }))
+/** Across the bend, from the western bank to the eastern one: wet, flat, a hand apart. Whoever is quick rolls from one to the next, whoever is slow hops. */
+const steps: Stone[] = ([[169.6, -172.9, 2.55], [173.8, -172.1, 2.2], [178, -172.6, 2.15], [182.2, -171.4, 2.35], [186.3, -171.6, 2.15], [190.4, -170.2, 2.6]] as const)
+  .map(([x, z, r], i) => ({ x, z, r, top: 66.1 + 0.55 + (i % 2) * 0.1, yaw: i * 1.9, kind: 6, flat: true }))
 
 /** Where it goes over a step stones hold it up: between them it goes through. */
 function* sills(): Generator<Stone> {
@@ -51,7 +51,9 @@ function* banks(): Generator<Stone> {
     // Where one goes over them, and where the banks of gravel are, there are none.
     if (run === 1 && m.z > -178 && m.z < -163) continue
     for (let k = Math.floor(between(1, 3.6)); k > 0; k--) {
-      const big = dice() ** 2, r = 0.55 + big * (run ? 2.4 : 1), out = side * (m.wide + between(-0.7, 1.5) + r * 0.25), go = between(-2, 2)
+      const big = dice() ** 2, r = 0.55 + big * (run ? 2.4 : 1), go = between(-2, 2)
+      // On the shore of gravel they lie up where it is dry: whoever is washed up there finds nothing in his way.
+      const out = side * (m.wide + (run && side < 0 ? between(1, 3) + r * 0.7 : between(-0.7, 1.5) + r * 0.25))
       yield { x: m.x + wz * out + wx * go, z: m.z - wx * out + wz * go, r, top: m.y + r * between(0.3, 0.95), yaw: dice() * 6.28, kind: Math.floor(dice() * 6) }
     }
     if (dice() < 0.24 && run) {

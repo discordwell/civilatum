@@ -11,7 +11,7 @@ import { CHANNEL, FULL, MILL, onMill, onWheel, RIDGE, turnedBy, WHEEL } from './
 
 const CHANNELS = 'brook.channel', MILLS = 'brook.wheel'
 /** Slower than this the water does not let him go in there. */
-const LEAST = 9
+const LEAST = 10.5
 const { at: MID, axis, down, sole, half, r: FAR, scoops, turns } = WHEEL, PITCH = (Math.PI * 2) / scoops
 
 /** `slot`: the scoop he sits in, as the angle it has when the wheel has not turned. */
@@ -24,12 +24,14 @@ function seat(a: number): V3 {
 const IN = -0.66, HOP = 2.62, OUT = 3.02
 const yawOf = (d: V3): number => Math.atan2(-d[2], d[0])
 /** He looks down the brook as he gets in, and to the roof as he gets up there. */
-const [BELOW, ROOF] = [yawOf(down), yawOf([-axis[0], 0, -axis[2]])]
+const [BELOW, ROOF] = [yawOf(down), yawOf([-axis[0] + 0.42 * down[0], 0, -axis[2] + 0.42 * down[2]])]
 
 export function ride(site: Site): void {
   // It takes hold of him where he comes down to the water, and turns him round into the mouth of the first trunk.
   site.rail({ id: CHANNELS, kind: 'slide', points: [[163.2, 75.85, -231], [167.6, 75.6, -232.2], [170.8, 75.3, -229.8], ...CHANNEL.map(([x, y, z]): V3 => [x, y + 0.08, z])], reach: 3.8, speed: 0.4, wide: 0.6, floor: 'wood' })
   site.way({ id: 'brook.ridge', points: [onMill(0, RIDGE + 0.7, MILL.long + 1), onMill(0, RIDGE + 0.7, -MILL.long - 1)], pull: 1.8 })
+  // From where the wheel sets him down W takes him up the roof in a bow, and along the ridge to the bell.
+  site.way({ id: 'brook.roof', points: ([[14, -3.3], [10.5, -3.9], [7, -4.7], [4, -5.8], [1.7, -7.2], [0.4, -8.9], [0, -11], [0, -15]] as const).map(([x, z]) => onMill(x, RIDGE - x * MILL.steep + 0.7, z)), pull: 5.6 })
   site.actor<{ splashes: number }>({
     id: CHANNELS, at: CHANNEL[5]!, wakes: 200, seen: 200,
     begin: () => ({ splashes: 0 }),
@@ -76,7 +78,7 @@ export function ride(site: Site): void {
       me.him = null
       me.left = s.tick
       const flies = leaps || goes, fast = [(r.at[0] - was[0]) * 60, (r.at[2] - was[2]) * 60] as const
-      Object.assign(r, { v: leaps ? 6 : goes ? 5.2 : 0, vy: leaps ? 8.5 : goes ? 4.6 : 0, air: flies ? 1 : 0, carried: flies && !goes ? [fast[0] * 0.5, fast[1] * 0.5] : null, help: 60 })
+      Object.assign(r, { v: leaps ? 6 : goes ? 5.2 : 0, vy: leaps ? 8.5 : goes ? 4.6 : 0, air: flies ? 1 : 0, lean: 0, carried: flies && !goes ? [fast[0] * 0.5, fast[1] * 0.5] : null, help: 60 })
       if (flies) say(s, 'jump', 2, r.at, leaps ? 1 : 0.6)
     },
     copies: (me): Many[] => [{ prop: wheel, at: Float32Array.from(frame(turnedBy(me.tick))), n: 1 }],
@@ -101,9 +103,9 @@ function boards(turn: number): Body[] {
 /** What he throws up in the channel: a wall of it to both sides, and a tail. */
 function spray(s: State, at: V3, yaw: number, v: number): void {
   const [ax, az] = [Math.cos(yaw), -Math.sin(yaw)], much = Math.min(1, v / 12)
-  for (let i = 0; i < 22; i++) {
-    const life = 0.36 + 0.24 * dice(i), born = s.tick / 60 / life + i * 0.618, u = born % 1, k = Math.floor(born) * 22 + i, t = u * life, side = i % 2 ? 1 : -1, [a, b, c] = [dice(k), dice(k + 1), dice(k + 2)]
-    const out = side * (1.3 + 2.2 * a) * (0.5 + 0.6 * much), up = (2.6 + 3.4 * b) * (0.5 + 0.6 * much), back = -1.5 - 3 * c, p: V3 = [at[0] + ax * (0.5 + back * t) - az * (side * 0.55 + out * t), at[1] + FULL + up * t - 8.5 * t * t, at[2] + az * (0.5 + back * t) + ax * (side * 0.55 + out * t)]
-    splash(p, [ax * back - az * out, up - 17 * t, az * back + ax * out], (0.16 + 0.42 * u) * (0.6 + 0.5 * much), 0.95 * (1 - u) ** 0.8, k % 97)
+  for (let i = 0; i < 44; i++) {
+    const life = 0.36 + 0.24 * dice(i), born = s.tick / 60 / life + i * 0.618, u = born % 1, k = Math.floor(born) * 44 + i, t = u * life, side = i % 2 ? 1 : -1, [a, b, c] = [dice(k), dice(k + 1), dice(k + 2)]
+    const out = side * (1.3 + 2.6 * a) * (0.5 + 0.6 * much), up = (2.6 + 3.4 * b) * (0.5 + 0.6 * much), back = -1.5 - 3 * c, p: V3 = [at[0] + ax * (0.5 + back * t) - az * (side * 0.55 + out * t), at[1] + FULL + up * t - 8.5 * t * t, at[2] + az * (0.5 + back * t) + ax * (side * 0.55 + out * t)]
+    splash(p, [ax * back - az * out, up - 17 * t, az * back + ax * out], (0.07 + 0.26 * c * u) * (0.6 + 0.5 * much), 0.95 * (1 - u) ** 0.8, k % 97)
   }
 }
