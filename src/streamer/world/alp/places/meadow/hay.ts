@@ -13,14 +13,14 @@ export const blade = (n: number): RGB => {
   const k = dice(n), c = k < 0.42 ? mix3(PALE, STRAW, dice(n + 1)) : k < 0.8 ? mix3(PALE, GREEN, 0.4 + 0.6 * dice(n + 2)) : k < 0.92 ? DUN : STRAW
   return mul(c, 0.8 + 0.4 * dice(n + 5)) as RGB
 }
-/** A dry blade: from `o` along `way`, bending towards `to`, so long and wide, lit as what it lies on is (`n`). */
+/** A dry blade, of `stalk`, for the sun comes through it, and `straw` paints stalks of its own across it: from `o` along `way`, bending towards `to`, so long and wide, lit as what it lies on is (`n`). */
 export function dry(s: Sink, o: V3, way: V3, to: V3, n: V3, long: number, wide: number, c: RGB, bits = 2): void {
   let [a, d] = [o, way]
   for (let i = 0; i < bits; i++) {
     const u = (i + 1) / bits, b = add(a, d, long / bits), side = unit(cross(d, n)), w0 = wide * (1 - (i / bits) ** 2 * 0.8), w1 = i === bits - 1 ? 0 : wide * (1 - u * u * 0.8), light = unit(add(n, d, -0.35))
     s.room(w1 ? 6 : 3)
     const p = [add(a, side, w0), add(a, side, -w0), add(b, side, -w1), add(b, side, w1)] as const
-    for (const k of w1 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]) s.corner(p[k]![0], p[k]![1], p[k]![2], light[0], light[1], light[2], c, ALP.straw)
+    for (const k of w1 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]) s.corner(p[k]![0], p[k]![1], p[k]![2], light[0], light[1], light[2], c, ALP.stalk)
     a = b
     d = unit(add(d, to, 0.5 / bits))
   }
