@@ -128,7 +128,6 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
       pocket=pit*(glow*lights*mix(.3,1.,sat(dot(ww,key)))+((dome(ww)+shade*.1)*around.a+around.rgb+lamp_)*mix(vec3(1.12,.93,.7),vec3(.9),discNight.w)*sky);
       // Light goes from wall to wall in there, and each time it is more orange; and some has come through the cheese.
       pocket+=pit*pit*vec3(1.,.62,.3)*(glow*sun*sat(falls)*mix(.42,.15,discNight.w)+shade*.16*around.a*lent_)*(.35+.65*sky)+seeps*melts(max(ends,0.)*1.1+.03)*.28;
-      pocket.b=min(pocket.b,mix(.42,.6,discNight.w)*pocket.g);
       vec3 r_=reflect(-V,ww);
       float opens=smoothstep(.0,.5,dot(r_*B,m)*3.);
       // What of the world lies in it, or on the cheese round it: at its rim, a point wide, only the one of the two.
@@ -153,6 +152,7 @@ vec3 dulled(vec3 world_){
 /** When all the light is on it: none of it goes blue, and then comes the hole. */
 vec3 finished_(vec3 lit){
   lit.b=min(lit.b,waxed?.4*lit.g+.008*lit.r:.64*lit.g);
+  pocket.g=max(pocket.g,.4*pocket.r); pocket.b=min(pocket.b,mix(.3,.6,discNight.w)*pocket.g);
   return hollow_>0.?mix(lit,pocket,hollow_):lit;
 }
 /** Under his feet it is dark. */
