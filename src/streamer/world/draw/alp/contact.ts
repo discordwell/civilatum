@@ -48,6 +48,10 @@ float touched_(vec2 uv, float dither){
   float l=length(p);
   vec3 to=-p/l;
   if(dot(n,to)<0.) n=-n;
+  // What goes thin is a sieve (shade.ts, partly): through the hem of old snow one sees the ground between its points, each of them a wall, and there it was black speckle. Who has something nearer on two sides, one point off, lies in one.
+  float point_=2.*length(rays[1])*far/s.y, sieve=max(min(dot(a,to),-dot(b,to)),min(dot(d,to),-dot(e,to)));
+  for(int i=0;i<2;i++){ ivec2 o=ivec2(1,i*2-1); sieve=max(sieve,min(dot(at_(clamp(c+o,ivec2(0),most_),s)-p,to),dot(at_(clamp(c-o,ivec2(0),most_),s)-p,to))); }
+  if(sieve>.35*point_) return 1.;
   // A blade is lit as the turf it stands in, whichever way it happens to look.
   bool sways=here.a>.5&&here.a<.9;
   if(sways) n=normalize(n*.35+vec3(0.,1.,0.)+to*.2);
@@ -56,7 +60,7 @@ float touched_(vec2 uv, float dither){
   // And over him so far off that no bump of his coat shades the next: it was all soot.
   bool him_=here.a<.17;
   if(him_) p+=n*${COAT.over};
-  float grows=1.+min(far,27.)/${WIDENS}., metre=s.y/(2.*length(rays[1])*far), reach=min(${ROUND.far}*grows*metre,s.y*.16);
+  float grows=1.+min(far,27.)/${WIDENS}., reach=min(${ROUND.far}*grows/point_,s.y*.16);
   if(reach<2.) return 1.;
   vec3 right=normalize(rays[0]), up_=normalize(rays[1]);
   float open_=0., wide_=0.;
