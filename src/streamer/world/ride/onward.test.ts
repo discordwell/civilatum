@@ -65,12 +65,29 @@ it('whoever lets go of everything before the edge stands there too', () => {
   expect(near).toBeGreaterThan(0)
   expect(s.fall).toBeFalsy()
 })
-// And everybody who had rung the bell on the hives stood for good on the lid of the next one, whichever way he looked.
-it('with W held he comes down from the hives, whichever way he looks', () => {
-  for (let k = 0; k < 8; k++) {
-    const s = begins(-169.4, 16.3, k * 0.785, 47.5)
-    let low = Infinity
-    goes(s, { drive: 1 }, 60 * 30, () => { low = Math.min(low, s.ride.at[1]) })
-    expect(low, `looking ${k}`).toBeLessThan(45)
+// And everybody who had rung the bell on the hives stood for good on the lid of the next one.
+it('with W held he comes down from the hives after their bell', () => {
+  const s = begins(-182.09, 19.36, 5.296, 36.24), rules = (s.game = game.begin(s, w, 0, undefined)) as never
+  let [rang, off] = [0, 0]
+  for (let t = 1; t < 60 * 60 && !off; t++) {
+    const i = game.input!(rules, s, w, { drive: 1 })
+    step(w, s, i)
+    game.step(rules, s, w, i)
+    if ((rules as { bells: string[] }).bells.includes('hives')) rang ||= t
+    if (rang && s.ride.at[1] < 45) off = t
   }
+  expect(rang).toBeGreaterThan(0)
+  expect((off - rang) / 60).toBeGreaterThan(0)
+  expect((off - rang) / 60).toBeLessThan(25)
+})
+// The same agent: one tap to the side, even away from the edge, and nothing stopped him there any more.
+it('a tap away from the edge does not take him over it', () => {
+  const s = begins(...OUT)
+  let near = Infinity
+  for (let t = 0; t < 60 * 20; t++) {
+    const e = edge(s.ride.at[0], s.ride.at[2]), x = s.ride.at[0], z = s.ride.at[2], out = Math.atan2(-(edge(x, z - 2) - edge(x, z + 2)), edge(x - 2, z) - edge(x + 2, z))
+    step(w, s, { drive: 1, lean: t % 100 < 12 && e < 20 ? -Math.sign(wrap(s.ride.yaw - out)) || 1 : 0 })
+    near = Math.min(near, e)
+  }
+  expect(near).toBeGreaterThan(0)
 })

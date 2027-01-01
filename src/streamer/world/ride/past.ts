@@ -127,11 +127,11 @@ export function past(w: World, near: readonly Near[], r: Wheel, from: V3, way: n
 
 /** Down from a roof, where there is no other way: he rolls so far to its brink, and flies so far beyond it; so deep he leaps, and so far from the edge of the alp. */
 const LEAP = { rolls: 7, flies: [1.6, 2.6, 3.6], deep: 14, rim: 14 } as const
-/** Which way he leaps down from here: where it is not deep, not far, and not far round from the way he was going; null: nowhere. `not`: that way he has tried it. */
+/** Which way he leaps down from here: where it is not deep, not far, and not far round from the way he was going; and never farther than a right angle; null: nowhere. `not`: that way he has tried it. */
 export function leaps(w: World, near: readonly Near[], r: Wheel, way: number, not: readonly number[] = []): number | null {
   const o = r.at, free = (x: number, y: number, z: number): boolean => !BALLS.some(([up, size]) => touching(w, near, [x, y + up, z], size).some((c) => (c.wall ? c.wall.high : c.at[1]) > y + KERB))
   let [best, least]: [number | null, number] = [null, Infinity]
-  for (let k = -11; k <= 12; k++) {
+  for (let k = -6; k <= 6; k++) {
     const a = wrap(way + (k * Math.PI) / 12), c = Math.cos(a), n = -Math.sin(a)
     if (not.some((b) => Math.abs(wrap(b - a)) < 0.2)) continue
     let y = o[1], brushes = 0
@@ -151,8 +151,8 @@ export function leaps(w: World, near: readonly Near[], r: Wheel, way: number, no
 
 /** Out of a dead end: a net of such steps, so far all round; and how many of its points he goes to one after the other at a time. */
 const EXIT = { step: 1.6, far: 27, each: 2 } as const
-/** The shortest way to so far from here, point by point, wherever that leads; null: he is shut in, or up on something. It is looked for once, while he stands. */
-export function wayOut(w: World, near: readonly Near[], r: Wheel): V3[] | null {
+/** The shortest way to so far from here, point by point, never farther round than a right angle from `way`; null: there is none, he is shut in, or up on something. It is looked for once, while he stands. */
+export function wayOut(w: World, near: readonly Near[], r: Wheel, way: number): V3[] | null {
   const n = Math.ceil(EXIT.far / EXIT.step), side = 2 * n + 1, mid = n * side + n, o = r.at, ys = new Float32Array(side * side).fill(NaN), from = new Int16Array(side * side).fill(-1)
   const place = (i: number): readonly [number, number] => [o[0] + ((i % side) - n) * EXIT.step, o[2] + (Math.floor(i / side) - n) * EXIT.step]
   ys[mid] = o[1]
@@ -165,7 +165,7 @@ export function wayOut(w: World, near: readonly Near[], r: Wheel): V3[] | null {
     }
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
       const [u, v] = [(i % side) + a, Math.floor(i / side) + b], j = v * side + u
-      if (u < 0 || v < 0 || u >= side || v >= side || !Number.isNaN(ys[j]!)) continue
+      if (u < 0 || v < 0 || u >= side || v >= side || !Number.isNaN(ys[j]!) || Math.abs(wrap(Math.atan2(-b, a) - way)) > ROUND) continue
       const [x, z] = place(j), y = stands(w, near, x, ys[i]!, z, i === mid ? 0.45 : 1.2, false, half(here, x, z))
       // From another side it may still be open.
       if (y === null) continue
