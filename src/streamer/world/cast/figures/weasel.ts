@@ -13,7 +13,7 @@ type Part = Skin<Bone, Paint>
 const STEP = 0.3, RUMP = 2.2, LINK = 0.3
 export const BEHIND = RUMP + 0.9
 /** How thick she is at each joint. */
-const THICK = [0.205, 0.215, 0.245, 0.24, 0.235, 0.245, 0.262, 0.215] as const
+const THICK = [0.205, 0.215, 0.245, 0.24, 0.235, 0.245, 0.255, 0.185] as const
 /** Which joint carries her forelegs, and which her hind ones. */
 const FORE = 2, HIND = 6
 
@@ -55,12 +55,12 @@ export const WEASEL = figure({
       stuff: 'hide', paint: ['coat', 'belly'], bone: 's0', soft: 0.16, patch: white,
       lumps: [
         ...SPINE.slice(0, -1).map((i) => ({ at: at(-STEP * i), to: at(-STEP * (i + 1)), r: THICK[i]!, thin: THICK[i + 1]!, bone: `s${i}` as Bone })),
-        { at: at(-STEP * 7), to: at(-RUMP - 0.02, 0.03), r: THICK[7], thin: 0.12, bone: 's7' },
-        ...TAIL.map((i) => ({ at: at(-RUMP - LINK * (i - 1), 0.03), to: at(-RUMP - LINK * i, 0.03), r: 0.082 - 0.008 * (i - 1), thin: i === 3 ? 0.045 : 0.074 - 0.008 * (i - 1), bone: `t${i}` as Bone, soft: 0.07 })),
+        { at: at(-STEP * 7), to: at(-RUMP - 0.1, 0.03), r: THICK[7], thin: 0.09, bone: 's7' },
+        ...TAIL.map((i) => ({ at: at(-RUMP - LINK * (i - 1), 0.03), to: at(-RUMP - LINK * i, 0.03), r: 0.088 - 0.009 * (i - 1), thin: i === 3 ? 0.045 : 0.079 - 0.009 * (i - 1), bone: `t${i}` as Bone, soft: 0.07 })),
         // Her shoulders and her haunches.
         ...([1, -1] as const).flatMap((k) => [{ at: at(-0.6, -0.05, 0.13 * k), r: [0.19, 0.16, 0.12] as V3, bone: 's2' as const, soft: 0.12 }, { at: at(-1.8, -0.02, 0.13 * k), r: [0.24, 0.19, 0.14] as V3, bone: 's6' as const, soft: 0.12 }]),
       ],
-      grows: [{ every: 0.047, way: back, long: (p) => (p[0] < -RUMP + 0.1 ? 0.21 : 0.17), wide: 0.0145, leaf: [0.8, 1, 0], lift: (p) => (p[0] < -RUMP + 0.1 ? 0.26 : 0.1), curl: 0.08, wild: 0.34, root: 0.62 }],
+      grows: [{ every: 0.047, way: back, long: (p) => 0.17 - 0.05 * smooth((-1.75 - p[0]) / 0.3) + 0.09 * smooth((-RUMP - p[0]) / 0.25), wide: 0.0145, leaf: [0.8, 1, 0], lift: (p) => 0.1 + 0.14 * smooth((-RUMP - 0.1 - p[0]) / 0.3), curl: 0.08, wild: 0.34, root: 0.62 }],
     },
     {
       stuff: 'hide', paint: ['coat', 'belly'], bone: 'head', soft: 0.1, cell: 0.62, patch: white,
