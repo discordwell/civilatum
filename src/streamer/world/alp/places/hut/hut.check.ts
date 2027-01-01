@@ -5,7 +5,7 @@ import { hand, HANDS, type Goal, type Hand } from '../../../isle/lines/hands'
 import { buildNow } from '../../../land/build'
 import { MAPS } from '../../../maps'
 import type { State, V3 } from '../../../types'
-import { BALCONY, BARREL, COTE, DECK, GATE, LANES, LEANS, LINE, PILE, ROUND, TRUNK } from './plan'
+import { BALCONY, COTE, DECK, GATE, LANES, LEANS, LINE, PILE, ROUND, TRUNK } from './plan'
 import { WASH } from './balcony'
 
 const w = buildNow(MAPS.alp!)
@@ -59,4 +59,3 @@ for (const [name, { from, by, end, most = 90, gate }] of Object.entries(WAYS)) {
   }
   console.log(`${name}: ${row.join(' · ')}`)
 }
-void BARREL

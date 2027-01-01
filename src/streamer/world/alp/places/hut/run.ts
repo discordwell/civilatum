@@ -1,4 +1,4 @@
-import { add, clamp, dice, mix3, mul, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, clamp, dice, mix3, mul, turned, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { soft } from '../../../fx/memory'
 import { hills } from '../../../land/noise'
 import { delight, press } from '../../../ride/body'
@@ -11,7 +11,7 @@ import type { Prop, Rail, Site, State, Wheel } from '../../../types'
 import { ALP } from '../../stuff'
 import { leaf } from './barrel'
 import { BARREL, GUTTER, gutterAt, ROOF, roofAt, RUN } from './plan'
-import { between, cap, CUT, DARK, each, flatOn, GREY, HONEY, MOSS, moss, once, paler, pole, SILVER, skin, stone, twelve, ROCK, WARM } from './timber'
+import { cap, CUT, each, flatOn, GREY, HONEY, MOSS, moss, once, paler, pole, SILVER, skin, stone, twelve, ROCK, WARM } from './timber'
 
 // The bob run: down the shingles between the stones, round the bend where a crooked trunk lies, over the eave into the gutter, eighty metres of it with a finger of water, and out of its end into the air. Below stands the barrel.
 
@@ -182,12 +182,11 @@ export function* gutter(site: Site): Generator<void, void, void> {
   site.draw((s) => {
     // Crooks of wood, grown bent, hold it: from every second rafter one.
     for (let i = 0; i < 9; i++) {
-      const z = -52 + i * 13.4, y = gutterAt(z), a: V3 = [47.5, roofAt(47.5) - 2.6, z], k = GUTTER.r + GUTTER.thick + 0.3
+      const z = -52 + i * 13.4, y = gutterAt(z), a: V3 = [47.5, roofAt(47.5) - 2.6, z]
       const bend: V3[] = [a, [50.6, y + 1.2, z], [51.6, y - 0.55, z], [54, y - 1.15, z], [56.6, y + 0.35, z], [57.3, y + 2.2, z]]
       const rows = bend.map((p, j) => { const go = unit([bend[Math.min(5, j + 1)]![0] - bend[Math.max(0, j - 1)]![0], bend[Math.min(5, j + 1)]![1] - bend[Math.max(0, j - 1)]![1], 0]), out: V3 = [-go[1], go[0], 0], w = 0.5 - 0.05 * j; return Array.from({ length: 6 }, (_, c): V3 => { const b = (c / 6) * Math.PI * 2; return add(add(p, out, Math.cos(b) * w), [0, 0, 1], Math.sin(b) * w) }) })
       skin(s, rows, each(GREY, i + 3), ALP.beam)
       cap(s, rows[5]!, [0.3, 0.95, 0], HONEY, ALP.cut)
-      void k
     }
     // Moss hangs over its rim where it drips.
     for (let i = 0; i < 60; i++) { const z = north + 3 + dice(i) * (south - north - 5), side = dice(i + 90) > 0.5 ? 1 : -1; moss(s, turned([x + side * (GUTTER.r + 0.35 + 0.3 * dice(i + 3)), gutterAt(z) + GUTTER.r + 0.32, z], i), 0.45 + 0.5 * dice(i + 5), 0.3, i, each(MOSS, i, 0.25)) }
@@ -208,9 +207,4 @@ function bend(site: Site): void {
   }, { solid: true, floor: 'wood', seen: 500 })
   const all: readonly (readonly [d: number, off: number, big: number])[] = [[13, 4.2, 1.5], [18, -4.2, 1.9], [26, 4.6, 2.2], [27.6, -3.6, 1.2], [33.5, 4, 1.5], [36, -5.6, 2], [43, -5.8, 1.7], [50, 4.2, 1.7], [58, 4.3, 1.4], [58.5, -5.8, 1.9]]
   site.draw((s) => all.forEach(([d, off, big], i) => stone(s, flatOn(side(d, off, big * 0.42), unit([ROOF.fall, 1, 0]), i), [big * 1.15, big * 0.7, big], each(mix3(ROCK, WARM, dice(i + 3)), i, 0.15), i + 400, { fine: 13 })), { solid: true, floor: 'stone', seen: 480 })
-  void pole
-  void between
-  void DARK
-  void mul
 }
-export type { Frame }

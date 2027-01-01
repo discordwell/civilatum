@@ -1,4 +1,4 @@
-import { add, clamp, dice, mix3, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { clamp, dice, mix3, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { soft } from '../../../fx/memory'
 import { blots, hills, rise } from '../../../land/noise'
 import { mouths } from '../../../isle/mouth'
@@ -8,7 +8,7 @@ import { DT } from '../../../ride/tuning'
 import type { Cone, Rail, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
 import { BALCONY, LANES, laneOn, laneUp, PILE } from './plan'
-import { BARK, between, cap, CUT, DARK, DRY, each, GREY, hewn, HONEY, MOSS, once, paler, place, pole, SILVER, skin, stone } from './timber'
+import { BARK, between, cap, CUT, DRY, each, GREY, hewn, once, paler, place, pole, skin, stone } from './timber'
 
 // The winter's wood along the western wall: larch and spruce, split in autumn, stacked up to the eaves with a hand's breadth of air to the wall so that it dries. In that air lives a mouse. A way goes up from the yard along the wall, round his nest and on up to
 // the balcony: dark, with light in the gaps, resin, and somebody who gnaws there.
@@ -298,8 +298,3 @@ export function* pile(site: Site): Generator<void, void, void> {
   yield* resin(site)
   yield* yard(site)
 }
-void add
-void DARK
-void HONEY
-void MOSS
-void SILVER

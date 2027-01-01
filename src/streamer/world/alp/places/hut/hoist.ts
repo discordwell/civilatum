@@ -1,4 +1,4 @@
-import { add, clamp, dice, mix3, mul, sub, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, clamp, dice, mix3, sub, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { mouths } from '../../../isle/mouth'
 import { say } from '../../../ride/moments'
 import { lineOf, onLine } from '../../../ride/rails'
@@ -163,5 +163,3 @@ function boards(site: Site): void {
   // (Under 6 both its ends would call whoever comes near, and whoever came over the wedge had been called away from the bell.)
   site.way({ id: 'hut.boards', pull: 6, points: [[x, high + 0.05, z - 3], ...BOARDS.map((p): V3 => add(p, [0, 0.03, 0])), [2.4, DECK.y + 0.02, -46.4]] })
 }
-void mul
-export type { State }

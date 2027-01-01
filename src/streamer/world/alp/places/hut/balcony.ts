@@ -4,11 +4,11 @@ import { hills, rise } from '../../../land/noise'
 import { mouths } from '../../../isle/mouth'
 import { say } from '../../../ride/moments'
 import { DT } from '../../../ride/tuning'
-import type { Prop, Rail, Site, State } from '../../../types'
+import type { Prop, Rail, Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { rope } from './hoist'
 import { BALCONY, LEANS, lineAt, LANES, roofAt, WALL } from './plan'
-import { bead, between, cap, CUT, DARK, DRY, each, GREY, hewn, HONEY, once, paler, place, pole, SILVER, skin, stone, twelve } from './timber'
+import { bead, between, cap, DRY, each, GREY, hewn, HONEY, once, paler, place, pole, SILVER, skin, stone, twelve } from './timber'
 
 // The balcony along the southern gable: boards with hearts sawn into them, through which the morning throws hearts onto the floor; on its rail the geraniums, red, a wood of them for whoever is as small as he is; and from its western post a line with the wash over to the apple tree.
 
@@ -348,6 +348,3 @@ export function* balcony(site: Site): Generator<void, void, void> {
   yield
   yield* left(site)
 }
-void CUT
-void DARK
-export type { State }
