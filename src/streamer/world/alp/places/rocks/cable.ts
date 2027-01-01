@@ -101,7 +101,7 @@ const lifted = (me: WireMe, tick: number): number => (me.free ? HIGH * rise(0, 1
 
 function wire(site: Site): void {
   site.actor<WireMe>({
-    id: 'rocks.cable', at: [A[0], A[1], A[2]], wakes: 420, seen: 1200,
+    id: 'rocks.cable', at: [A[0], A[1], A[2]], wakes: 420, seen: 1200, stops: true,
     begin: (roll) => ({ free: 0, shake: 0, shakeV: 0, gust: { at: 600 + Math.floor(roll() * 300), side: 1, hard: 1 }, tail: null, used: false, tick: 0 }),
     step(me, s) {
       me.tick = s.tick
@@ -192,7 +192,7 @@ function leads(s: State, r: Wheel, me: WireMe): void {
   if (!me.free && d > 2.6 && Math.abs(side) < 3.4) {
     r.v *= 0.82
     r.stuck = 0
-    r.pen = undefined
+    r.stop = s.tick
     r.help = Math.max(r.help, 4)
     if (s.input.drive > 0 && s.tick % 80 === 0) { me.shakeV += 0.9; say(s, 'knock', 1, on(6, 0, DECK.y + 2), 0.35, 'wood') }
     if (s.input.lean) return

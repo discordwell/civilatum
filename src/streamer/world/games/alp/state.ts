@@ -5,7 +5,7 @@ import type { V3 } from '../../types'
 // What the game on the alp keeps of its own in State.game: plain JSON.
 
 /** The first minute (wake.ts): asleep in the cellar until somebody touches a key; then he stands in the aisle; then he rolls; `out` in the sun, since the tick at which he came through the door, and the title stands there. */
-export interface First { is: 'sleeps' | 'stands' | 'rolls' | 'out'; since: number; /** Somebody has touched a key while he slept. */ called?: true; /** Nobody has steered, and he has stopped at the abyss; `over`: he may go on. */ brink?: 'stops' | 'over'; /** The keys he has used. */ went?: true; leaned?: true; jumped?: true; /** Whether there is a cellar at all. */ cellar: boolean }
+export interface First { is: 'sleeps' | 'stands' | 'rolls' | 'out'; since: number; /** Somebody has touched a key while he slept. */ called?: true; /** The keys he has used. */ went?: true; leaned?: true; jumped?: true; /** Whether there is a cellar at all. */ cellar: boolean }
 
 /** A bell has just rung for the first time, and one looks at it: where the eye stands, or null if it stays behind him; he holds still as long as `held`. */
 export interface Struck { id: string; tick: number; held: boolean; eye: V3 | null; /** The first time ever. */ first: boolean }

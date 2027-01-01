@@ -1,0 +1,117 @@
+import type { V3, Wheel, World } from '../types'
+import { heightAt } from '../solid'
+import type { Near } from './bodies'
+import { groundAt, touching } from './ground'
+import { wrap } from './tuning'
+import { waterAt } from './water'
+
+// The way past whatever stands in his way, for onward.ts: a net of steps before him and to both sides, laid along the way he was going, and the shortest line through it that never leads back. Where there is none he is in a corner.
+
+/** Metres from one step to the next; so many of them ahead, and to either side. */
+const STEP = 0.8, AHEAD = 11, ASIDE = 13
+/** A wall may slant back a little: along it he may come so many steps behind where he began, each dear; but where he goes now is never farther round than that, in radians. */
+const BEHIND = 4, DEAR = 3.5
+export const ROUND = 1.78
+const WIDE = 2 * ASIDE + 1, FIRST = BEHIND * WIDE + ASIDE
+/** To get round to a side costs so many steps more than to get past. In a bay with no way past at all he goes along it, if it is that many steps wide at least: it may lead out again at its side. */
+const OUT = 7, BAY = 5
+/** So near to where he has not got through he does not try again. */
+const SHUT = 0.75
+/** What is no ground for him: so much higher or lower from one step to the next, near the rim so much lower; and from so much lower on he would rather not. */
+const UP = 0.52, DOWN = 2.4, RIM = 1.1, RATHER = 0.8
+/** Where he may roll along: what lies so much lower is nothing but cliff and clouds, and beyond the rim so much is enough; farther in than that there is no gap in the land either; and so far from the edge he keeps. */
+const DEEP = 9, LIP = 1.5, INLAND = 30
+export const KEEPS = 3.2
+
+/** Whoever is there is over the edge, unless something reaches out over it: a stone, a plank. */
+export function gone(w: World, near: readonly Near[], x: number, y: number, z: number): boolean {
+  const e = w.map.edge?.(x, z) ?? INLAND, h = e < INLAND ? heightAt(w.land, x, z) : y
+  if (e >= INLAND || (e > 0 && h > y - DEEP)) return false
+  const g = groundAt(w, near, x, y + 1.5, z)
+  return !g || g.y < y - (e > 0 ? DEEP : LIP)
+}
+/** Near the edge he keeps off it. */
+const over = (w: World, near: readonly Near[], x: number, y: number, z: number, keeps: number): boolean =>
+  w.map.edge!(x, z) < INLAND && [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => gone(w, near, x + a! * keeps, y, z + b! * keeps))
+
+/** Can he be there, coming from a step beside it at that height: the height he has then, or null. */
+export function stands(w: World, near: readonly Near[], x: number, from: number, z: number, keeps: number, swims: boolean): number | null {
+  const g = groundAt(w, near, x, from + 1.2, z)
+  if (!g || g.y > from + UP || g.y < from - (keeps && w.map.edge && w.map.edge(x, z) < INLAND ? RIM : DOWN) || g.n[1] < 0.72) return null
+  if (!swims) { const water = waterAt(w, x, z); if (water !== null && water > g.y + 1.1) return null }
+  // His wheel, and he on top of it; what he rolls up is no wall.
+  // He comes there at the height he has now, and only then goes down.
+  for (const foot of g.y < from - 0.35 ? [from, g.y] : [g.y]) for (const [up, size] of [[1.08, 0.62], [2.5, 0.42]] as const) for (const c of touching(w, near, [x, foot + up, z], size)) {
+    if (c.wall ? c.wall.high > foot + 0.44 && c.wall.low < foot + up + size - 0.05 : c.n[1] < 0.55 && c.at[1] > foot + 0.44) return null
+  }
+  return keeps && over(w, near, x, g.y, z, keeps) ? null : g.y
+}
+
+/** Straight there, with nothing in between. */
+function straight(w: World, near: readonly Near[], a: V3, b: V3, keeps: number, swims: boolean): boolean {
+  const d = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.ceil(d / (STEP * 0.8))
+  let y = a[1]
+  for (let i = 1; i <= n; i++) {
+    const at = stands(w, near, a[0] + ((b[0] - a[0]) * i) / n, y, a[2] + ((b[2] - a[2]) * i) / n, keeps, swims)
+    if (at === null) return false
+    y = at
+  }
+  return true
+}
+
+export interface Past { /** It leads past nothing, only along it, as far to a side as it goes. */ bay?: true; /** Where he goes first, and there is nothing in between. */ to: V3; /** Which side of his way that lies on: 1 left, -1 right, 0 straight on. */ side: 1 | -1 | 0; /** All of it is straight on. */ clear: boolean }
+/** From `o` on, `way` is the way he was going. `side`: round by that side he is already, and turns back to the other for no more than two steps. `shut`: there he has tried it, and does not get through, whatever it looks like. */
+export function past(w: World, near: readonly Near[], r: Wheel, from: V3, way: number, side: 1 | -1 | 0, keeps: number, shut: readonly V3[] = []): Past | null {
+  const swims = r.wet > 0.2, c = Math.cos(way), n = -Math.sin(way)
+  // On a steep bank he hangs over the ground that is under him.
+  const o: V3 = [from[0], Math.min(from[1], groundAt(w, near, from[0], from[1] + 0.3, from[2])?.y ?? from[1]), from[2]]
+  const place = (i: number): readonly [number, number] => { const f = (Math.floor(i / WIDE) - BEHIND) * STEP, l = ((i % WIDE) - ASIDE) * STEP; return [o[0] + c * f + n * l, o[2] + n * f - c * l] }
+  const ys = new Float32Array(WIDE * (AHEAD + BEHIND + 1)).fill(NaN), cost = new Float32Array(ys.length).fill(Infinity), prev = new Int16Array(ys.length).fill(-1), done = new Uint8Array(ys.length)
+  const open: number[] = [FIRST]
+  ys[FIRST] = o[1]
+  cost[FIRST] = 0
+  /** As far along it as he sees. */
+  const leads = (i: number): Past | null => {
+    const line: number[] = []
+    for (let j = i; j >= 0; j = prev[j]!) line.push(j)
+    line.reverse()
+    const at = (j: number): V3 => { const [x, z] = place(j); return [x, ys[j]!, z] }
+    let to = line[1] ?? i
+    for (let j = line.length - 1; j > 1; j -= Math.max(1, Math.floor(j / 6))) if (straight(w, near, o, at(line[j]!), keeps, swims)) { to = line[j]!; break }
+    const [x, , z] = at(to), turn = Math.abs(wrap(Math.atan2(o[2] - z, x - o[0]) - way))
+    return turn > ROUND ? null : { to: at(to), side: Math.sign((to % WIDE) - ASIDE) as 1 | -1 | 0, clear: line.every((j) => (j % WIDE) === ASIDE) }
+  }
+  let widest = FIRST
+  const guess = (i: number): number => { const f = AHEAD + BEHIND - Math.floor(i / WIDE), l = ASIDE - Math.abs((i % WIDE) - ASIDE); return Math.min(f, l + OUT) }
+  while (open.length) {
+    let k = 0
+    for (let j = 1; j < open.length; j++) if (cost[open[j]!]! + guess(open[j]!) < cost[open[k]!]! + guess(open[k]!)) k = j
+    const i = open[k]!
+    open[k] = open.at(-1)!
+    open.pop()
+    if (done[i]) continue
+    done[i] = 1
+    const f = Math.floor(i / WIDE) - BEHIND, l = (i % WIDE) - ASIDE
+    if (f === AHEAD || Math.abs(l) === ASIDE) {
+      return leads(i)
+    }
+    if (Math.abs(l) > Math.abs((widest % WIDE) - ASIDE)) widest = i
+    for (const [df, dl, costs] of [[1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.42], [1, -1, 1.42], [-1, 1, DEAR], [-1, -1, DEAR]] as const) {
+      const nl = l + dl
+      if ((side && nl * side < -2) || f + df < -BEHIND) continue
+      const j = (f + df + BEHIND) * WIDE + nl + ASIDE
+      if (done[j]) continue
+      if (Number.isNaN(ys[j]!)) {
+        const [x, z] = place(j)
+        if (shut.some((q) => Math.hypot(q[0] - x, q[2] - z) < SHUT)) { ys[j] = Infinity; continue }
+        // He stands nearer to a wall or to the edge than he would go: his first step may lead out of there.
+        ys[j] = stands(w, near, x, ys[i]!, z, i === FIRST ? Math.min(keeps, 1.2) : keeps, swims) ?? Infinity
+      }
+      if (ys[j] === Infinity) continue
+      const sum = cost[i]! + costs + Math.max(0, ys[i]! - ys[j]! - RATHER) * 3
+      if (sum < cost[j]!) { cost[j] = sum; prev[j] = i; open.push(j) }
+    }
+  }
+  const bay = Math.abs((widest % WIDE) - ASIDE) >= BAY ? leads(widest) : null
+  return bay && { ...bay, bay: true }
+}

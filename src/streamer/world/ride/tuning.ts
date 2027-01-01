@@ -42,6 +42,8 @@ export const DRIVE = {
   /** Rolling back down something steep. */
   backMost: 11,
   brake: 6.2,
+  /** And on a map with an edge, on whatever slope (ride/onward.ts). */
+  firm: 8.4,
   /** Hands off: he trots to a stop, and stands still on anything flatter than `holds`. */
   coast: 2,
   holds: 0.3,

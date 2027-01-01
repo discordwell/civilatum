@@ -9,6 +9,7 @@ import { groundAt } from './ground'
 import { catches } from './hang'
 import { fly, inAir, jump, rises } from './leap'
 import { say } from './moments'
+import { onward } from './onward'
 import { turnsOut } from './pen'
 import { mount } from './rails'
 import { rest, upOf } from './rest'
@@ -38,8 +39,9 @@ export function knock(_s: State, r: Wheel, side: number, keep = 1): void {
   r.v *= keep
 }
 
-export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly Near[]): void {
+export function stepWheel(w: World, s: State, r: Wheel, hand: Key, near: readonly Near[]): void {
   const dt = dtOf(r)
+  let key = hand
   r.yaw = wrap(r.yaw - r.nudge * dt)
   r.nudge *= 0.88
   r.shift += (key.lean - r.shift) * (1 - Math.exp(-dt / (LEAN.shift * feel(s).weight)))
@@ -47,8 +49,10 @@ export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly
   ebb(s, r)
   const here = r.air ? null : rest(w, near, r.at[0], r.at[1], r.at[2], r.yaw, { radius: r.radius })
   const floats = !r.air && r.wet > 0.4 && (!here || here.y < r.at[1] - 0.12)
+  const own = w.map.edge ? onward(w, s, r, key, floats ? null : here, near) : null
+  if (own) key = own.key
   if (floats) onGround(w, s, r, key, AFLOAT, near)
-  else if (here) onGround(w, s, r, key, here, near)
+  else if (here) onGround(w, s, r, key, here, near, own?.turn)
   else inAir(w, s, r, key)
   if (s.fall || s.hang) return
   if (!s.odd?.noJump) jump(w, s, r, key, floats ? AFLOAT : here)
@@ -72,7 +76,7 @@ export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly
     r.stuck = r.won = 0
   } else r.stuck++
   r.drove = key.drive
-  turnsOut(w, s, r, near, key.drive > 0 && Math.abs(key.lean) < 0.1 && !key.jump, blocked, handOf(key.lean))
+  if (!w.map.edge) turnsOut(w, s, r, near, key.drive > 0 && Math.abs(key.lean) < 0.1 && !key.jump, blocked, handOf(key.lean))
 }
 
 /** Over water too deep to stand in there is nothing to rest on. */
@@ -80,14 +84,14 @@ const AFLOAT: Rest = { y: 0, slope: 0, cross: 0, floor: 'plate', lip: 0, hollow:
 
 // ---- rolling
 
-function onGround(w: World, s: State, r: Wheel, key: Key, on: Rest, near: readonly Near[]): void {
+function onGround(w: World, s: State, r: Wheel, key: Key, on: Rest, near: readonly Near[], own: number | null = null): void {
   const floor = r.wet > 0.6 ? FLOOR.wet : FLOOR[on.floor]
-  drive(s, r, key, on, floor.drag)
+  drive(s, r, key, on, floor.drag, !!w.map.edge)
   if (balance(w, s, r, key, on, floor.shake)) {
     if (!catches(w, s, r, near)) beginFall(w, s, r.wet > 0.5 ? 'splash' : 'tip')
     return
   }
-  const turn = (r.steers = steer(w, s, r, key, on, near, edgeOf(s, r)))
+  const turn = (r.steers = own ?? steer(w, s, r, key, on, near, edgeOf(s, r)))
   const brakes = key.drive * r.v < 0 && Math.abs(r.v) > 1.5 ? Math.abs(key.drive) * clamp(Math.abs(r.v) / 7) : 0
   r.skid = (r.skid ?? 0) + (Math.max(brakes, clamp((Math.abs(turn * r.v) - SKID.from) / SKID.over)) * (1 - r.wet) - (r.skid ?? 0)) * 0.3
   const grip = Math.min(floor.grip, wetAt(s, r.at))
@@ -119,7 +123,7 @@ export function heading(r: Wheel, turn: number, grip: number): void {
   r.side -= v * a * slip
 }
 
-function drive(s: State, r: Wheel, key: Key, on: Rest, drag: number): void {
+function drive(s: State, r: Wheel, key: Key, on: Rest, drag: number, firm: boolean): void {
   const f = feel(s)
   const dt = dtOf(r)
   if (r.eager && (--r.eager <= 0 || r.v > DRIVE.top * 0.9)) r.eager = undefined
@@ -145,6 +149,12 @@ function drive(s: State, r: Wheel, key: Key, on: Rest, drag: number): void {
     const hold = Math.abs(m) < DRIVE.holds ? Math.abs(pull) + brake : brake
     if (Math.abs(r.v) <= hold * dt * 1.5 && Math.abs(m) < DRIVE.holds) [a, r.v] = [0, 0]
     else a -= way * hold
+  }
+  // On the alp a brake is a brake: from full speed he stands within a second and a half on any meadow, and on a roof he stays where he is (ride/onward.ts).
+  if (firm && key.drive < 0 && !r.wet) {
+    const steep = Math.abs(m) >= DRIVE.holds
+    if (steep && Math.abs(r.v) <= DRIVE.firm * dt) [a, r.v] = [0, 0]
+    else if (r.v > 0.1 || steep) a = way > 0 ? Math.min(a, -DRIVE.firm * much) : Math.max(a, DRIVE.firm * much)
   }
   // Faster than he trots, or on something soft. Flat down on it the wind has less of him.
   const over = Math.max(0, Math.abs(r.v) - top)
