@@ -59,7 +59,7 @@ const ways = (r: Wheel): V3 => [Math.cos(r.yaw) * r.v, 0, -Math.sin(r.yaw) * r.v
 /** One parachute lets go. */
 function letsGo(me: Living, s: State, f: Frame, r: Wheel, hard = 1): void {
   const n = goesAs(Math.floor(me.bald)), w = seedWay(n)
-  me.bald = Math.min(SEEDS, me.bald + 1)
+  me.bald = Math.min(SEEDS, Math.floor(me.bald) + 1)
   leaves(me, { what: 'seed', at: atIn(f, [w[0] * 0.2, 0.86 + w[1] * 0.2, w[2] * 0.2]), v: add(mul(ways(r), 0.55), dirIn(f, mul(w, 1.6 * hard))), tick: s.tick, n })
 }
 
@@ -82,10 +82,10 @@ export const living: Actor<Living> = {
 
     if (has('clock')) {
       const f = placeOf(s, 'clock')!
-      // From a trot on the wind has them, one after the other: at a good roll one a second and a half, down a hill three a second. Standing still he keeps all of them.
+      // From a trot on the wind has them, one after the other: at a good roll one or two a second, down a hill five, so it lasts about a minute. Standing still he keeps all of them.
       const wind = Math.max(0, v + Math.abs(r.vy) * 0.6 - 2.2), before = Math.floor(me.bald)
       if (!s.fall && me.bald < SEEDS) {
-        const more = me.bald + (wind * wind * 0.02) / 60
+        const more = me.bald + (wind * wind * 0.03) / 60
         if (Math.floor(more) > before) letsGo(me, s, f, r)
         else me.bald = more
       }
@@ -100,7 +100,7 @@ export const living: Actor<Living> = {
     }
     if (has('agaric') && ((landed && landed.power > 0.14) || falls)) {
       const f = placeOf(s, 'agaric')!, much = falls ? 1 : landed!.power
-      for (let i = 0; i < 5 + 7 * much; i++) { const a = i * 2.4 + s.tick; leaves(me, { what: 'spore', at: atIn(f, [0.5 * Math.cos(a), 0.94, 0.5 * Math.sin(a)]), v: add(mul(ways(r), 0.3), [Math.cos(a) * 0.7, -0.5 - 0.4 * dice(i + s.tick), Math.sin(a) * 0.7]), tick: s.tick, n: i }) }
+      for (let i = 0; i < 5 + 7 * much; i++) { const a = i * 2.4 + s.tick; leaves(me, { what: 'spore', at: atIn(f, [0.48 * Math.cos(a), 0.86, 0.48 * Math.sin(a)]), v: add(mul(ways(r), 0.3), [Math.cos(a) * 0.7, -0.5 - 0.4 * dice(i + s.tick), Math.sin(a) * 0.7]), tick: s.tick, n: i }) }
       say(s, 'spores', 1, at, much)
     }
     if (falls) for (const [id, n] of [['daisies', 9], ['tulip', 3]] as const) if (has(id)) {

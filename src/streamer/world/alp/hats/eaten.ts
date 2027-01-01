@@ -1,6 +1,6 @@
 import type { Frame } from '../../types'
 import { each, hat, round } from '../../hats/millinery'
-import { at, blade, bump, clamp, dice, domed, fits, hilly, leafy, lerp, smooth, spot, tau, through, type V3 } from './make'
+import { at, blade, bump, clamp, dice, domed, fits, hilly, hinged, leafy, lerp, smooth, spot, tau, through, type V3 } from './make'
 
 // What was meant for somebody's breakfast.
 
@@ -32,7 +32,7 @@ export const egg = fits(hat('egg', 0.705, 0.18, 0.1, {
 /** A strawberry from the bed, a fat one, that still has all its leaves. It is the heaviest thing of all that grew this week, and it drips once (alp/hats/live.ts). */
 const berried = ([x, y, z]: V3): V3 => { const a = Math.atan2(z, x), k = 1 + 0.05 * Math.sin(a * 2 + 0.7) * smooth((y - 0.1) / 0.4) + 0.028 * Math.sin(a * 5 + 2) * smooth((y - 0.45) / 0.3) + 0.02 * hilly(x * 3, y * 3, z * 3); return [x * k + 0.06 * (0.8 - y) * y, y + 0.02 * Math.sin(a * 3), z * k] }
 export const strawberry = fits(hat('strawberry', 0.93, 1.5, 0.75, {
-  bends: [0.1, 0.93], reach: 1.15, cell: 0.05, paints: { red: 0xc4141a, pale: 0xf0c9a0, deep: 0x8d0a14, green: 0x4f8a2c, light: 0x9cbf56, dry: 0x8a7a3c },
+  bends: [0.1, 0.93], reach: 1.15, cell: 0.05, paints: { red: 0xc4141a, pale: 0xf0c9a0, deep: 0x8d0a14, green: 0x4f8a2c, light: 0x9cbf56, dry: 0x8a7a3c }, bones: { stalk: [0, 0.82, 0] },
   skins: [
     { stuff: 'berry', paint: ['red', 'pale', 'deep'], worn: 1, warp: berried, patch: (p) => 1.05 - 1.1 * smooth((p[1] - 0.72) / 0.13) * (0.75 + 0.5 * hilly(p[0] * 6, 0, p[2] * 6)), band: (p) => 1.05 - 0.9 * smooth((0.4 - p[1]) / 0.4) * (0.6 + 0.6 * hilly(p[0] * 2, p[1] * 2, p[2] * 2, 7)),
       lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 54, rows: [[0, 0], [0.004, 0.13], [0.022, 0.21], [0.07, 0.3], [0.14, 0.385], [0.23, 0.465], [0.33, 0.53], [0.44, 0.575], [0.55, 0.595], [0.65, 0.58], [0.735, 0.525], [0.79, 0.43], [0.815, 0.32], [0.815, 0.2], [0.79, 0.08], [0.785, 0]] } },
@@ -40,9 +40,9 @@ export const strawberry = fits(hat('strawberry', 0.93, 1.5, 0.75, {
       const l = 0.44 + 0.16 * dice(i + 2), up = 0.05 + 0.17 * dice(i + 8) * (i % 2), b = a + 0.25 * (dice(i + 4) - 0.5), dry = dice(i + 13) > 0.6
       return { stuff: 'greens', paint: ['green', dry ? 'dry' : 'light'], worn: 0.12, patch: (p: V3) => 1.25 - (dry ? 1.5 : 0.7) * smooth((Math.hypot(p[0], p[2]) - 0.3) / 0.25), line: blade([spot(a, 0.05, 0.82), spot(a, l * 0.42, 0.875 + up * 0.5), spot(b, l * 0.78, 0.865 + up), spot(b, l, 0.8 + up * 1.25 + 0.05 * dice(i + 5)), spot(b + 0.08, l * 1.12, 0.79 + up * 1.6)], a, 0.105, leafy, 0.01, 9) } as const
     }),
-    { stuff: 'greens', paint: ['light', 'green'], worn: 1, patch: (p) => (p[1] - 0.9) * 7, line: { path: through([0, 0.8, 0], [0.01, 0.92, 0.01], [0.05, 1.03, 0.05], [0.14, 1.1, 0.12]), r: (t) => 0.034 - 0.006 * t + 0.03 * bump(t, 0.15) + 0.016 * smooth((t - 0.9) / 0.1), steps: 8, sides: 8 } },
+    { stuff: 'greens', paint: ['light', 'green'], worn: 1, bone: 'stalk', patch: (p) => (p[1] - 0.9) * 7, line: { path: through([0, 0.8, 0], [0.01, 0.92, 0.01], [0.05, 1.03, 0.05], [0.14, 1.1, 0.12]), r: (t) => 0.034 - 0.006 * t + 0.03 * bump(t, 0.15) + 0.016 * smooth((t - 0.9) / 0.1), steps: 8, sides: 8 } },
   ],
-}), { crown: [[0, 0.14], [0.05, 0.38], [0.14, 0.5], [0.4, 0.59]] })
+}, ({ hat, m }) => ({ bones: { stalk: hinged(hat, [0, 0.82, 0], 0.7, m.under ? 1.15 : 0) } })), { crown: [[0, 0.14], [0.05, 0.38], [0.14, 0.5], [0.4, 0.59]] })
 
 /** A pea pod that has sprung open: worn as a soldier wears his cap, and five peas in a row look out of it. They roll to one side when he leans, all of them; when he squeaks it opens, and they come up to see who that was. */
 const LONG = 1.08, KEEL = 0.25, EDGE = 0.12
@@ -90,13 +90,15 @@ const EYES = [[0.25, 0.27, 0.42, 0.085], [-0.05, 0.13, 0.27, 0.05], [0.1, 0.44, 
 const cut = (p: V3): number => {
   const x = p[0] - TIP, c = Math.cos(HALF), s = Math.sin(HALF)
   let d = meets(meets(Math.abs(p[2]) * c - x * s - 0.012 * Math.sin(p[1] * 7), far(p) - (BACK - TIP) - 0.02 * bump(p[1] - 0.22, 0.14), 0.07), Math.abs(p[1] - 0.22) - 0.22 + 0.006 * hilly(p[0] * 5, 0, p[2] * 5), 0.055)
+  // Out in the air nobody asks for its holes: with them everywhere its finest net took 12 ms at a stretch.
+  if (d > 0.06) return d
   for (const [bx, by, bz, r] of bites) d = meets(d, r - Math.hypot(p[0] - bx, (p[1] - by) * 0.85, p[2] - bz), 0.035)
   for (const [ex, ey, ez, r] of EYES) d = meets(d, r - Math.hypot(p[0] - ex, (p[1] - ey) * 1.15, p[2] - ez), 0.03)
   return d
 }
 export const wedge = fits(hat('gruyere', 0.44, 0.9, 0.3, {
   yaw: Math.PI + 0.35,
-  reach: 1.2, cell: 0.036, easy: 1, paints: { paste: 0xe9cf8a, dry: 0xcfa95a, rind: 0x8a5a30 },
+  reach: 1.2, cell: 0.042, easy: 1, paints: { paste: 0xe9cf8a, dry: 0xcfa95a, rind: 0x8a5a30 },
   skins: [{
     stuff: 'rind', paint: ['paste', 'dry', 'rind'], soft: 0.012, carve: cut, 
     // Towards its rind it is darker and drier.
