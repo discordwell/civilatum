@@ -28,7 +28,7 @@ type Kind = 'puff' | 'heap' | 'tower' | 'bank' | 'rag'
 /** How high a kind grows, how many heads it has, how torn it is by nature, how stout its heads are, and how far from one another they stand. */
 const KINDS: Readonly<Record<Kind, { tall: number; heads: number; torn: number; stout: number; apart: number }>> = {
   puff: { tall: 0.42, heads: 1, torn: 0.1, stout: 1, apart: 1 }, heap: { tall: 0.8, heads: 4, torn: 0.03, stout: 1.2, apart: 0.74 }, tower: { tall: 1.24, heads: 4, torn: 0, stout: 1.38, apart: 0.72 },
-  bank: { tall: 0.5, heads: 4, torn: 0.06, stout: 1, apart: 1.2 }, rag: { tall: 0.3, heads: 2, torn: 0.62, stout: 0.9, apart: 1.5 },
+  bank: { tall: 0.5, heads: 4, torn: 0.06, stout: 1, apart: 1.2 }, rag: { tall: 0.34, heads: 2, torn: 0.3, stout: 0.95, apart: 1.3 },
 }
 /** Where clouds are born: over which point of the horizon (degrees from the east over the south), how high their foot, half their breadth (degrees), which, from which hour to which, for how many seconds, how far off as a part of the air, and broader than high by so much. */
 interface Site { round: number; foot: number; size: number; kind: Kind; from: number; to: number; lives: number; air: number; wide?: number }
@@ -48,8 +48,8 @@ const SITES: readonly Site[] = [
   { round: 349, foot: 8.5, size: 10, kind: 'heap', from: 0.19, to: 0.77, lives: 290, air: 0.11 },
   { round: 22, foot: 5, size: 5, kind: 'puff', from: 0.13, to: 0.61, lives: 200, air: 0.24 },
   // At night.
-  { round: 70, foot: 17, size: 9, kind: 'rag', from: 0.8, to: 2, lives: 360, air: 0.1, wide: 1.5 },
-  { round: 150, foot: 11, size: 7, kind: 'rag', from: 0.84, to: 2, lives: 300, air: 0.16, wide: 1.7 },
+  { round: 74, foot: 17.5, size: 6, kind: 'rag', from: 0.8, to: 2, lives: 360, air: 0.1, wide: 2.9 },
+  { round: 152, foot: 12, size: 5, kind: 'rag', from: 0.84, to: 2, lives: 300, air: 0.16, wide: 3.2 },
 ]
 const RAD = Math.PI / 180
 
@@ -119,5 +119,5 @@ export function bodyOf(c: Cloud, step: number, out: Float32Array): { torn: numbe
       ball(x + side + lean * v, Math.min(high * v * mix(0.72, 1, up) * (1 - 0.85 * old), 1.24 - r), z + side * 0.6, r)
     }
   }
-  return { torn: torn + 0.3 * (1 - rise(0, 0.16, u)) + 0.66 * old, risen: age * 0.0016, thick: c.kind === 'rag' ? 0.28 : 1 }
+  return { torn: torn + 0.3 * (1 - rise(0, 0.16, u)) + 0.66 * old, risen: age * 0.0016, thick: c.kind === 'rag' ? 0.16 : 1 }
 }
