@@ -80,7 +80,9 @@ export function alpHeard(m: Moment, mem: Memory): Heard[] | null {
 }
 
 /** Who sleeps when the sun is down, whatever his actor says: the hour (alp/hours.ts) from which on he is not heard. */
-const ASLEEP: Readonly<Record<string, number>> = { lark: 0.64, nestlings: 0.7 }
+const ASLEEP: Readonly<Record<string, number>> = { lark: 0.64, nestlings: 0.7, 'cock-crows': 0.74, crow: 0.74 }
+/** Who says it in two words is one all the same; and seconds somebody has to be silent afterwards. Two cocks stand on one ridge (places/index.ts, places/hens/cock.ts), and one of them is enough. */
+const ONE: Readonly<Record<string, readonly [who: string, rest: number]>> = { 'cock-crows': ['cock', 13], crow: ['cock', 13] }
 /** How loud a bell is: rung by him; by itself, when the great one has rung and all of them answer; struck by the wind. */
 const RUNG: Readonly<Record<string, number>> = { bell: 0.62, 'bell-answers': 0.42, 'bell-wind': 0.55 }
 /** How loud the place stands beside the band: one is to hear where one is also while they play. */
@@ -100,8 +102,8 @@ export function alpEar(mx: Mixer) {
     air: alpAir(mx),
     /** A word of the alp, once at a time (alpHeard); null: the island knows it, or nobody. */
     heard(m: Moment, mem: Memory, hour: number, t: number): Heard[] | null {
-      const who = `${m.kind}:${m.what}`, all = (hour > (ASLEEP[m.kind] ?? 2) || t < (busy.get(who) ?? 0)) && (m.kind in WORDS || m.kind in VOICES) ? [] : alpHeard(m, mem)
-      if (all?.length) busy.set(who, t + 0.7 * Math.max(...all.map((h) => (h.after ?? 0) + h.w.length / RATE / (h.rate ?? 1))))
+      const [who, rest] = ONE[m.kind] ?? [`${m.kind}:${m.what}`, 0], all = (hour > (ASLEEP[m.kind] ?? 2) || t < (busy.get(who) ?? 0)) && (m.kind in WORDS || m.kind in VOICES) ? [] : alpHeard(m, mem)
+      if (all?.length) busy.set(who, t + rest + 0.7 * Math.max(...all.map((h) => (h.after ?? 0) + h.w.length / RATE / (h.rate ?? 1))))
       return all
     },
     RUNG,
