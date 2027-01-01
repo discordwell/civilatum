@@ -1,6 +1,6 @@
 import { add, dirIn, turned, unit, type Sink } from '../../deadwatch/ending/mesh'
 import { at, blue, gold, lathe, pink, puff, red, teal, violet, white } from '../../roll/props/kit'
-import { follows, shoveOf } from '../ride/hats'
+import { follows, onHead, shoveOf } from '../ride/hats'
 import { say } from '../ride/moments'
 import { DT } from '../ride/tuning'
 import { INK, write } from '../signs'
@@ -48,7 +48,8 @@ export function seatsOf(w: World, s: State): Map<string, Frame> {
 /** Once a tick, after all of them. The more there are the less each of them weighs: a tower of six is a feast and no punishment. */
 export function stepPile(w: World, s: State): void {
   const all = pileOf(w, s), up = all.filter(({ me }) => me.does === 'rides'), shove = shoveOf(s)
-  let [tall, bulk, weight, high]: [number, number, number, number] = [0, 0, 0, 0], under: readonly [number, number] = s.sway.at(-1) ?? [0, 0]
+  const hats = onHead(s).length
+  let [tall, bulk, weight, high]: [number, number, number, number] = [0, 0, 0, 0], under: readonly [number, number] = (hats && s.sway[hats - 1]) || [0, 0]
   up.forEach(({ a, me }, i) => {
     const was = me.up ?? 0
     if (was > high + 0.001) {
@@ -60,7 +61,7 @@ export function stepPile(w: World, s: State): void {
         say(s, 'plop', 2, me.at, 0.6, a.id)
       }
     } else [me.up, me.upV] = [high, 0]
-    follows((me.sway ??= [0, 0]), (me.swayV ??= [0, 0]), s.sway.length + i, under, shove)
+    follows((me.sway ??= [0, 0]), (me.swayV ??= [0, 0]), hats + i, under, shove)
     under = me.sway
     high = me.up + tallUp(a.lift)
     tall += tallUp(a.lift)
