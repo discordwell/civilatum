@@ -154,12 +154,13 @@ function yoke(): Sink {
   return s
 }
 
-/** Its brass and its clapper are one thing under this number (Prop.one). */
+/** Its brass, its clapper and its yoke are one thing under this number (Prop.one). */
 const ONE = 1
 /** One that hangs on a yoke of its own is copies, brass and wood: then the painter gives it what it is made of (draw/alp/look.ts). What is drawn anew in every picture is one colour to it, and the first bell there is had looked like
  * chocolate (the lead, 2027-01-01). */
 const CAST: readonly Prop[] = ROUND.map((_, i) => ({ id: `alp.bell.${i}`, draw: (s) => stamp(s, body(i, 0), UP), plain: 14, between: { upto: 45, draw: (s) => stamp(s, body(i, 1), UP) }, far: (s) => stamp(s, body(i, 2), UP), seen: 480, lures: true, one: ONE }))
-const YOKE: Prop = { id: 'alp.bell.yoke', draw: (s) => stamp(s, yoke(), UP), seen: 130, lures: true }
+/** It stays as long as its bell stays: asked by itself it had gone from before him a fifth of a second after the ring on the cairn, and the bell hung in the air (2027-01-01). */
+const YOKE: Prop = { id: 'alp.bell.yoke', draw: (s) => stamp(s, yoke(), UP), seen: 130, lures: true, one: ONE, within: { mid: [0, -0.46, 0], half: [0.56, 0.57, 0.56] } }
 /** What strikes it, on its strap, for a bell one metre high. Copies as well: what goes from before him goes with all of itself, or the clapper hangs there alone. So the two are one thing for whoever asks, and it is as good as the brass round it: by itself it is too small to hide him. */
 const CLAPPER: Prop = { id: 'alp.bell.clapper', draw: (s) => clapper(s, UP, 1), seen: 130, lures: true, one: ONE, within: { mid: [0, -0.29, 0], half: [0.56, 0.57, 0.56] } }
 /** Where the three of them are when it has swung so far, and its clapper. */
@@ -168,7 +169,7 @@ function lies(b: Bell, { swing, clap }: BellMe, [brass, wood, iron]: readonly [F
   to(brass, f, add(b.at, f.y, -0.03 * size))
   to(wood, f, b.at)
   to(iron, turned(b.at, yawOf(b), swing + clap), add(b.at, f.y, -0.17 * size))
-  return [{ prop: CAST[seedOf(b.id) % CAST.length]!, at: brass, n: 1, who }, { prop: YOKE, at: wood, n: 1 }, { prop: CLAPPER, at: iron, n: 1, who }]
+  return [{ prop: CAST[seedOf(b.id) % CAST.length]!, at: brass, n: 1, who }, { prop: YOKE, at: wood, n: 1, who }, { prop: CLAPPER, at: iron, n: 1, who }]
 }
 
 function clapper(s: Sink, c: Frame, size: number): void {
