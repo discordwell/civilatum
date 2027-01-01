@@ -167,7 +167,7 @@ function life(site: Site): void {
         s.rail.v += (0 - s.rail.v) * 0.2
         if (s.rail.v < 0.5) { s.rail = null; s.ride.v = 0 }
       }
-      if (s.rail?.id === TURN && !me.been) { me.been = true; say(s, 'home', 2, s.ride.at) }
+      if (s.rail?.id === TURN && !me.been) { me.been = true; say(s, 'relieved', 2, s.ride.at) }
     },
     // Where it comes in it lies on the logs before him; and on his bed there is always some.
     lights(me, s) {

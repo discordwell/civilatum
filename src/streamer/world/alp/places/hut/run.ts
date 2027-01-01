@@ -70,7 +70,6 @@ export function run(site: Site): void {
         me.out = s.tick
         throwHim(s, [0, -0.4, LEAVES], true)
         say(s, 'whee', 3, r.at)
-        say(s, 'fling', 3, r.at, 1, 'gutter')
       }
       // In the air his way goes to the middle of the barrel.
       // (The end of the gutter is an edge like any other: he had hung from it by his paws.)

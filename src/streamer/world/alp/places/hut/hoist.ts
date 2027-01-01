@@ -31,7 +31,7 @@ export function* hoist(site: Site): Generator<void, void, void> {
       const on = s.rail?.id === ID || s.rail?.id === HALF, l = lineOf(s.rail?.id === HALF ? railHalf : rail)
       if (on) {
         const y = onLine(l, s.rail!.along).at[1] - 0.06, was = me.y
-        if (!me.on) { say(s, 'creak', 2, s.ride.at, 0.8); say(s, 'hoist', 3, s.ride.at, 1) }
+        if (!me.on) say(s, 'creak', 3, s.ride.at, 0.8)
         // It has to be down here for him: whoever comes before it is gets it out of the air, softly.
         me.y += clamp(y - me.y, -1.2, 1.2)
         me.v = (me.y - was) / DT
