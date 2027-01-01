@@ -7,7 +7,7 @@ import { slice, string, type Want } from './slice'
 //
 //   site.actor(guest({ id: 'snail', at: [82, 150, 0], to: 'garden.lettuce', wants: 'lettuce', tall: 1.6, weight: 1, neck: [0.5, 0.9, 0.3], draw }))
 //
-// He looks along +x, his foot in the origin. `neck` is how far ahead, how high and how broad it is where the string lies; with `hangs` he says himself where the slice is (he stands on his head, he is a ball).
+// He looks along +x, his foot in the origin. `neck` is how far ahead his chest comes, how high the string lies, and how broad he is there; with `hangs` he says himself where the slice is (he stands on his head, he is a ball).
 
 export interface Guest extends Omit<Lift, 'want' | 'bubble' | 'thinks' | 'waits' | 'perches' | 'awake'> {
   wants: Want

@@ -38,11 +38,8 @@ const next = (e: Eve, s: State, is: Eve['is']): void => void Object.assign(e, { 
 /** The hour it is to be, for each. */
 export const hour = (e: Eve, s: State): readonly [hour: number, quick: number] => (e.is === 'calls' || e.is === 'rings' ? [DAY.glow, 2] : e.is === 'feast' && s.tick - e.tick > FEAST.away ? [DAY.night, 6] : [DAY.dusk, 2])
 
-/** The lamp in the chapel, 0 to 1: from when one has seen it go on. */
-export const lampOf = (s: State): number => { const e = (s.game as Rules | null)?.eve; return !e ? 0 : e.is !== 'calls' ? 1 : e.shown ? smooth((s.tick - e.shown - 70) / 40) : 0 }
-
 /** He stands, and nothing moves him. */
-export function rests(s: State, w: World, held: string): void {
+function rests(s: State, w: World, held: string): void {
   const r = s.ride as Wheel, v = r.v * 0.9, y = w.solid.under(r.at[0], r.at[1] + 0.6, r.at[2])?.y ?? r.at[1]
   s.held = held
   Object.assign(r, { v, at: [r.at[0] + (Math.cos(r.yaw) * v) / 60, r.at[1] + (y - r.at[1]) * 0.3, r.at[2] - (Math.sin(r.yaw) * v) / 60], lean: r.lean * 0.88, leanV: 0, side: 0, vy: 0, air: 0, danger: 0, trouble: 0, stuck: 0, turn: r.turn + v / 60 } satisfies Partial<Wheel>)
