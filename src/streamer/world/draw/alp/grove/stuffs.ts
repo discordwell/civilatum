@@ -21,7 +21,8 @@ vec3 mossy(float own, float high, vec3 big){
   vec3 deep=vec3(.07,.12,.025), fresh=mix(vec3(.23,.36,.055),vec3(.43,.52,.10),smoothstep(.3,.75,big.g+.35*(own-.5)));
   // One kind is blue in its green, and one goes to gold.
   fresh=mix(fresh,vec3(.24,.37,.17),smoothstep(.56,.72,big.r));
-  fresh=mix(fresh,vec3(.52,.49,.12),smoothstep(.66,.8,big.b)*.7);
+  // (Softly: where its foot is steep that had run down it as yellow stripes.)
+  fresh=mix(fresh,vec3(.43,.45,.13),smoothstep(.55,.9,big.b)*.6);
   return mix(deep,fresh*(.86+.5*own),smoothstep(.05,.75,high));
 }
 /** Soft things in the light: it goes into them, and against it their tips burn. */
@@ -46,10 +47,19 @@ vec2 resin(vec2 p){
   }
   return o;
 }
+/** The tile of moss on whatever side of a thing this is, in the metres of the world: what is painted on a root is longer than it is, and moss had run down it in streaks. */
+vec4 mossed(vec3 P, vec3 n){
+  vec3 a=abs(n), x=dFdx(P), y=dFdy(P);
+  // (How fine it is has to be said: from one side to the next the place on the tile jumps.)
+  float k=.97*exp2(again.w)/${METRES.moss.toFixed(1)};
+  bool lies=a.y>.52, east=a.x>a.z;
+  vec2 q=lies?P.xz:east?P.zy:P.xy, qx=lies?x.xz:east?x.zy:x.xy, qy=lies?y.xz:east?y.zy:y.xy;
+  return textureGrad(woody,vec3(q*.97/${METRES.moss.toFixed(1)}+.3,${TILE.moss}.),qx*k,qy*k);
+}
 /** Bark: \`p\` is where on the trunk, round it and along it in metres, \`moss\` how green it is there. */
 vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float px){
   vec3 big=blots(P.xz/5.3+P.y*.13), mid=blots(vec2(P.x+P.z,P.y)/2.1);
-  vec4 t=tiled(p,${TILE.bark}.,${METRES.bark.toFixed(4)}), g=tiled(p*1.07+.3,${TILE.moss}.,${METRES.moss.toFixed(1)});
+  vec4 t=tiled(p,${TILE.bark}.,${METRES.bark.toFixed(4)}), g=mossed(P,n);
   // Twenty times round the trunk, and here and there thirteen times: so nobody sees that it is always the same piece of bark.
   vec4 t2=tiled(p*.65+vec2(0.,.37),${TILE.bark}.,${METRES.bark.toFixed(4)});
   t=mix(t,t2,smoothstep(.4,.6,blots(vec2(P.x+P.z,P.y)/9.+.3).g*.65+blots(vec2(P.x-P.z,P.y*.7)/3.3).r*.35));
@@ -66,7 +76,7 @@ vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float p
   c=mix(c,vec3(.53,.58,.48)*(.8+.4*t.b),spots*.22*fine);
   // On the side that never sees the sun there is moss as far up as one sees, in tongues.
   float north=smoothstep(.1,.8,-n.z)*(1.-smoothstep(28.,62.,p.y))*smoothstep(.42,.6,blots(vec2(p.x/15.,p.y/46.)+.2).g+.12*(big.b-.5));
-  float green=smoothstep(.36,.62,max(moss,north*.62)+(g.b-.45)*.55-(t.b-.4)*.3+(mid.r-.5)*.35);
+  float green=smoothstep(.36,.62,max(moss,north*.62)+(g.b-.45)*.34-(t.b-.4)*.3+(mid.r-.5)*.5);
   vec2 slope=mix((t.rg*2.-1.)*1.5,(g.rg*2.-1.)*1.2,green)*fine;
   vec3 m=carved(n,P,p,slope);
   float sun=sunHere;
@@ -86,7 +96,7 @@ vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float p
   // What is smooth of it takes a little of the sky, seen from the side.
   float e=1.-max(dot(m,-way),0.);
   lit+=(shade*r.a+r.rgb)*.10*e*e*e*(1.-green);
-  if(green>0.) lit=mix(lit,softlit(lin(mossy(g.a,g.b,big))*mix(.45,1.,smoothstep(.1,.5,g.b)),m,way,sun,r,1.),green);
+  if(green>0.) lit=mix(lit,softlit(lin(mossy(g.a,g.b,big))*mix(.45,1.,smoothstep(.1,.5,g.b))*mix(.72,1.,green),m,way,sun,r,1.),green);
   return lit;
 }
 /** How much of it stands behind everything, and not round whoever is in the wood: 0 near by, and everywhere for an eye under its crowns. */
