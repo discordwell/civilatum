@@ -387,7 +387,7 @@ vec3 peaked(vec3 c, vec3 d, float px){
   // The wood: a crown is as broad as it is at that distance, and from one size of them to the next it goes over crown by crown.
   vec4 w=textureLod(grown,q,0.);
   if(w.r>.01){
-    float size_=log2(clamp(r,.75,60.)*15.), goes_=fract(size_), often=exp2(floor(size_)), kind=w.g<.25?1.:0.;
+    float size_=log2(clamp(r,.75,60.)*11.), goes_=fract(size_), often=exp2(floor(size_)), kind=w.g<.25?1.:0.;
     // (Half of the way there is only one of them, and that costs one look.)
     vec4 crown=crowned(a/6.283185,t,goes_<.72?often:often*2.,kind,px);
     if(goes_>.28&&goes_<.72){ vec4 b_=crowned(a/6.283185,t,often*2.,kind,px); crown=mix(crown,b_,smoothstep(-.12,.12,b_.g-crown.g+(goes_-.5)*5.1)); }
@@ -401,11 +401,13 @@ vec3 peaked(vec3 c, vec3 d, float px){
     float age_=textureLod(marks,vec3(a/6.283185*31.+.4,t*6.1,${BLOTS}.),max(log2(px*5.*512.)-.5,0.)).r;
     leaf_*=(.75+.5*crown.b)*(.74+.5*age_)*(.45+1.1*group_.b);
     crown.g*=.35+1.5*group_.g;
-    // A crown stands upright however the ground lies: what of it looks to the sun is lit, also on a slope the sun only just gets to.
-    vec3 aside_=vec3(-d.z,0.,d.x)/flat_, m=normalize(n*.8+vec3(0.,.2,0.)+aside_*(crown.r*2.-1.)*1.25);
-    // (From between where the shadows on it come from and where one sees the sun.)
-    float lc=max((dot(m,normalize(alpTo.xyz+discNight.xyz))+.1)/1.1,0.);
-    vec3 wood=leaf_*(alpPeak.rgb*sun_*lc*crown.g*4.8+alpPeakSky.rgb*(.3+1.5*crown.g)*(1.-.5*w.b));
+    // A crown stands upright however the ground lies: what of it looks to the sun is lit, also on a slope the sun only just gets to. (From between where the shadows on it come from and where one sees the sun.)
+    vec3 to_=normalize(alpTo.xyz+discNight.xyz);
+    float up_=dot(n,to_)*.8+to_.y*.2, aside_=dot(vec2(-d.z,d.x),to_.xz)/flat_*1.25;
+    #define LIT_(s) max((up_+(s)*aside_)/sqrt(1.+1.5*(s)*(s))+.1,0.)
+    // Where it is smaller than a point its two sides are not one that looks nowhere, but half of each: else the whole slope went dark as soon as nobody could tell its trees apart.
+    float lc=mix(LIT_(crown.r*2.-1.),.5*(LIT_(.6)+LIT_(-.6)),smoothstep(.1,.45,fine_));
+    vec3 wood=leaf_*(alpPeak.rgb*sun_*lc*crown.g*4.4+alpPeakSky.rgb*(.3+1.5*crown.g)*(1.-.5*w.b));
     lit=mix(lit*(1.-.5*w.r),wood,there_);
   }
   // Between them and us lies the air: blue in the shade, and towards the sun it is light itself.
