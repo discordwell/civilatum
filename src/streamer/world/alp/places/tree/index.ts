@@ -75,6 +75,8 @@ const flora: readonly Sown[] = [
   nothing(BASKET[0], BASKET[2], 3.4),
 ]
 
+/** From the path one looks at the swing, and the sun stands beside it: whoever only holds W rolls onto the board. */
+const LOOKS_ = Math.atan2(VIEW.z - PIVOT[2], PIVOT[0] - VIEW.x)
 const BLOSSOM: Prop = { id: 'honeysuckle', draw: flower, seen: 90 }
 
 export const tree: Place = {
@@ -95,7 +97,7 @@ export const tree: Place = {
     waspIn(site)
     for (const [i, p] of leafy(site.land).flowers.entries()) site.put(BLOSSOM, p[0], p[2], { y: p[1], abs: true, yaw: i * 2.1, size: 0.85 + 0.3 * ((i * 0.37) % 1) })
     yield
-    site.spot('gate', VIEW.x, VIEW.z, -0.58)
-    site.spot('view', VIEW.x, VIEW.z, -0.58)
+    site.spot('gate', VIEW.x, VIEW.z, LOOKS_)
+    site.spot('view', VIEW.x, VIEW.z, LOOKS_)
   },
 }

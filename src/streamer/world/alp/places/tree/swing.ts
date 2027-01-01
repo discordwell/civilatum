@@ -1,7 +1,7 @@
 import { atIn, box, cross, hex, mix3, tube, type Frame, type Sink } from '../../../../deadwatch/ending/mesh'
 import { mouths } from '../../../isle/mouth'
 import { say } from '../../../ride'
-import { poise } from '../../../ride/body'
+import { delight, poise } from '../../../ride/body'
 import { throwHim } from '../../../ride/fling'
 import type { Actor, Eye, RGB, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
@@ -69,6 +69,8 @@ function leaves(me: SwingMe, s: State, up: number): void {
   s.held = null
   throwHim(s, add(mul(f.x, v), [0, up, 0]), true)
   if (s.ride.kind === 'wheel') Object.assign(s.ride, { yaw: Math.atan2(-FLIES[2], FLIES[0]), up: [0, 1, 0], lean: 0, leanV: 0 })
+  // Let go at speed there is nothing better, and one shall see it.
+  if (s.ride.kind === 'wheel' && Math.abs(v) > 10) delight(s.ride, 1)
   say(s, 'swing-off', 4, s.ride.at, clamp(Math.abs(v) / 24), SWING)
 }
 
