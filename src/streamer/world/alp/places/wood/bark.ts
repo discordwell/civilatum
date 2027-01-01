@@ -16,19 +16,26 @@ export function mossy(p: V3, n: V3, high: number, much = 1): number {
   return clamp((1.12 * Math.exp(-Math.max(high, 0) / 4.6) + 0.34 * Math.max(0, -n[2]) * (1 - rise(20, 60, high)) + 0.75 * rise(0.35, 0.85, n[1]) + spots - 0.24) * much)
 }
 
+interface Root { a: number; long: number; thick: number }
+const rooted = new WeakMap<Trunk, readonly Root[]>()
 /** Which ways its roots go. */
-const rootsOf = (t: Trunk): readonly { a: number; long: number; thick: number }[] => Array.from({ length: t.roots }, (_, i) => {
-  const d = (k: number): number => dice(t.x * 3.1 + t.z * 1.7 + i * 7.3 + k)
-  return { a: ((i + 0.32 * (d(1) - 0.5)) / t.roots) * 2 * Math.PI + t.x, long: t.r * mix(1.7, 3.4, d(2)), thick: mix(0.75, 1.25, d(3)) }
-})
+function rootsOf(t: Trunk): readonly Root[] {
+  let all = rooted.get(t)
+  if (!all) rooted.set(t, (all = Array.from({ length: t.roots }, (_, i) => {
+    const d = (k: number): number => dice(t.x * 3.1 + t.z * 1.7 + i * 7.3 + k)
+    return { a: ((i + 0.32 * (d(1) - 0.5)) / t.roots) * 2 * Math.PI + t.x, long: t.r * mix(1.7, 3.4, d(2)), thick: mix(0.75, 1.25, d(3)) }
+  })))
+  return all
+}
 const HEIGHTS = [-2.5, -0.8, 0.4, 1.3, 2.3, 3.4, 4.7, 6.2, 8, 10.2, 13, 16.5, 21, 27, 34, 43, 54, 68, 84, 104, 128, 156]
 /** How thick it is there: a trunk, and at its foot walls that run out into the roots. */
 export function girth(t: Trunk, a: number, h: number): number {
   const seed = t.x * 0.7 + t.z, body = t.r * Math.max(0.05, (1 - h / t.high)) ** 0.85 * (1 + 0.035 * Math.sin(a * 3 + seed + h * 0.03) + 0.02 * Math.sin(a * 7 - seed + h * 0.11))
   let walls = 0.22 * t.r * Math.exp(-Math.max(h, 0) / (0.55 * t.r))
+  const low = Math.exp(-Math.max(h, -1) / (0.5 * t.r))
   for (const r of rootsOf(t)) {
     const d = Math.atan2(Math.sin(a - r.a), Math.cos(a - r.a))
-    walls += t.r * 0.4 * r.thick * Math.exp(-((d / 0.3) ** 2)) * Math.exp(-Math.max(h, -1) / (0.5 * t.r))
+    walls += t.r * 0.4 * r.thick * Math.exp(-((d / 0.3) ** 2)) * low
   }
   return body + walls
 }

@@ -3,6 +3,7 @@
 // From a script: exit.run(ticks, 'wd'), exit.bot(ticks), exit.state(), exit.look(eye or null), exit.cost()
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { buildWorld } from '../../land/build'
+import { rest } from '../../land/rest'
 import { create, step } from '../../ride'
 import type { Eye, Input, Shot, State, World } from '../../types'
 import { ownOut } from '../../noise/own'
@@ -30,7 +31,7 @@ export default function LastExitPart() {
       if (gone) return
       const slice = work.next()
       if (slice.done) setWorld(slice.value)
-      else setTimeout(go)
+      else void rest().then(go)
     }
     go()
     return () => { gone = true }

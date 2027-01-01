@@ -16,24 +16,30 @@ const ends = (a: number, k: 0 | 1): number => (k ? l : 0) + (k ? 1 : -1) * (0.9 
 const hole = (ahead: number, a: number): number => { const d = Math.atan2(Math.sin(a - 1.42), Math.cos(a - 1.42)); return 1 - ((ahead - LOG.hole) / 3.1) ** 2 - (d / 0.62) ** 2 + 0.5 * (hash(Math.round(ahead * 1.3), Math.round(a * 5), 91) - 0.5) }
 
 /** One of its two skins, and the edges where it ends. `a` counts from its right side up over its back. */
-export function log(s: Sink): void {
-  const at = (i: number, j: number, inside: boolean): { p: V3; a: number; ahead: number } => {
+export function* log(s: Sink): Generator<void, void, void> {
+  /** Each point is asked for by all its neighbours: in halves of a step, outside and inside. */
+  interface At { p: V3; a: number; ahead: number }
+  const had: (At | undefined)[] = [], ways: (V3 | undefined)[] = [], key = (i: number, j: number, inside: boolean): number => ((i * 2 + 4) * (ROWS * 2 + 8) + j * 2 + 4) * 2 + +inside
+  const at = (i: number, j: number, inside: boolean): At => had[key(i, j, inside)] ??= made(i, j, inside)
+  const made = (i: number, j: number, inside: boolean): At => {
     const a = (i / COLS) * 2 * Math.PI, ahead = mix(ends(a, 0), ends(a, 1), j / ROWS)
     const r = inside ? LOG.in * (1 + 0.03 * Math.sin(a * 5 + ahead * 0.5) + 0.02 * Math.sin(ahead * 1.7 + a * 2)) : LOG.out * (1 + 0.035 * Math.sin(a * 3 + 1) + 0.03 * Math.sin(ahead * 0.35 + a) + 0.05 * hash(i % COLS, j, 92)) * (1 + 0.1 * rise(l * 0.75, l, l - ahead))
     return { p: inAxes(ahead, Math.cos(a) * r, LOG.up + Math.sin(a) * r), a, ahead }
   }
   const kept = (i: number, j: number): boolean => { const q = at(i + 0.5, j + 0.5, false); return j >= 0 && j < ROWS && hole(q.ahead, q.a) < 0 }
-  const normal = (i: number, j: number, inside: boolean): V3 => {
+  const normal = (i: number, j: number, inside: boolean): V3 => ways[key(i, j, inside)] ??= way(i, j, inside)
+  const way = (i: number, j: number, inside: boolean): V3 => {
     const k = unit(cross(sub(at(i, Math.min(ROWS, j + 1), inside).p, at(i, Math.max(0, j - 1), inside).p), sub(at(i + 1, j, inside).p, at(i - 1, j, inside).p)))
-    const out = sub(at(i, j, inside).p, inAxes(at(i, j, inside).ahead, 0, LOG.up)), way = (k[0] * out[0] + k[1] * out[1] + k[2] * out[2] > 0 ? 1 : -1) * (inside ? -1 : 1)
-    return mul(k, way)
+    const out = sub(at(i, j, inside).p, inAxes(at(i, j, inside).ahead, 0, LOG.up))
+    return mul(k, (k[0] * out[0] + k[1] * out[1] + k[2] * out[2] > 0 ? 1 : -1) * (inside ? -1 : 1))
   }
   const corner = (i: number, j: number, inside: boolean, n = normal(i, j, inside)): void => {
     const { p, a, ahead } = at(i, j, inside), round = (i / COLS) * ROUND
-    s.corner(...p, ...n, inside ? rotten(round, ahead) : barked(round, clamp(ahead + 3, 0, LONG), mossy(p, n, 1.2 + 3 * (1 - Math.sin(a)), 1.25)), inside ? ALP.rot : ALP.spruce)
+    s.corner(p[0], p[1], p[2], n[0], n[1], n[2], inside ? rotten(round, ahead) : barked(round, clamp(ahead + 3, 0, LONG), mossy(p, n, 1.2 + 3 * (1 - Math.sin(a)), 1.25)), inside ? ALP.rot : ALP.spruce)
   }
   s.room(COLS * ROWS * 24)
   for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
+    if (!i && j % 4 === 3) yield
     if (!kept(i, j)) continue
     for (const inside of [false, true]) {
       const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]] as const

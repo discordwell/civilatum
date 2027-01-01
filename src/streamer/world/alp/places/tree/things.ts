@@ -138,7 +138,14 @@ function basket(site: Site): void {
     draw() {},
   }
   site.actor(me)
-  site.draw((s) => { stamp(s, drawn(wicker), mid); INSIDE.forEach(([x, y, z, k], i) => stamp(s, drawn(APPLES[k]!.draw), { ...turned([0, 0, 0], i, i * 0.7), o: atIn(mid, [x, y, z]) })) }, { seen: 260, there: (s) => stands(s.cast[me.id] as BasketMe | undefined) })
+  site.draw(function* (s) {
+    stamp(s, drawn(wicker), mid)
+    yield
+    for (const [i, [x, y, z, k]] of INSIDE.entries()) {
+      stamp(s, drawn(APPLES[k]!.draw), { ...turned([0, 0, 0], i, i * 0.7), o: atIn(mid, [x, y, z]) })
+      yield
+    }
+  }, { seen: 260, there: (s) => stands(s.cast[me.id] as BasketMe | undefined) })
   // From the side to which it goes over, and from above: over the rim one sees him sit in it, and then he comes out.
   site.lens({ id: me.id, at: [BASKET[0], ground.y + 6, BASKET[2]], half: [12, 14, 12], blend: 0.6, eye: (s, shape) => {
     if (s.held !== me.id) return null

@@ -6,6 +6,7 @@
 import { writeFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
 import { FLOATS, Sink, cross, dot, stamp, sub, unit } from '../../../deadwatch/ending/mesh'
+import { unpacked } from '../../land/blocks'
 import { buildNow } from '../../land/build'
 import { lens } from '../../land/lens'
 import { create, step } from '../../ride'
@@ -182,6 +183,7 @@ const plan = keys!.split(',').flatMap((p) => Array.from({ length: Number(p.split
 const shots: Uint8Array[] = []
 const sink = new Sink()
 const one = new Sink()
+const built = w.blocks.map(unpacked)
 plan.forEach((k, i) => {
   const has = (c: string) => Number(k.includes(c))
   const input: Input = k === 'bot' ? game.bot(r, s, w) : { drive: has('w') - has('s'), lean: has('d') - has('a'), jump: !!has('_'), squeak: !!has('e') }
@@ -193,7 +195,7 @@ plan.forEach((k, i) => {
   const light = { ...w.map.weather, ...game.look?.(r, s, w)?.weather }
   const p = new Picture(eye, light)
   p.triangles(still.data, still.n)
-  for (const b of w.blocks) p.triangles(b.data, b.data.length)
+  for (const d of built) p.triangles(d, d.length)
   const shot = lens(eye, 1054, 593)
   const hero = moves(sink, w, s, shot, (a) => game.draw!(r, a, s, w, shot), (a) => game.hero!(r, a, s, w, shot)) * FLOATS
   const moved = new Map(s.loose.map((l) => [l.i, l]))

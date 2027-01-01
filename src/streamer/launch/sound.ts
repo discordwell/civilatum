@@ -17,7 +17,7 @@ export interface Beat {
  * The band against the other games. Recorded from the running game (2026-12-28), the loudest three seconds stood at -9.5 LUFS,
  * 18 dB over a fight in Deadwatch: that hurts in headphones. It is the loudest thing there is, by a few dB.
  */
-const LEVEL = 0.6
+const LEVEL = 0.68
 
 // ---------- the band ----------
 

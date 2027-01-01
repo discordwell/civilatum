@@ -5,6 +5,7 @@ import { promisify } from 'node:util'
 import { brotliCompress } from 'node:zlib'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { rust } from './scripts/rust.mjs'
 
 /**
  * (user, 2026-12-20) "I had originally wanted civilatum and Streamer Mode to be under a single brand, because they're
@@ -152,6 +153,9 @@ function packed(game: Game | null): Plugin {
   }
 }
 
+/** The part of the finished game that is written in Rust (src/streamer/world/rust/) is made before anybody asks for it, if it is not as new as its source. Civilatum has none. */
+const inRust = (game: Game | null): Plugin => ({ name: 'alp-rust', buildStart() { if (game !== 'civilatum') rust() } })
+
 export default defineConfig(({ command }) => {
   const game = command === 'build' ? builtGame() : null // the dev server holds all
   return {
@@ -161,7 +165,7 @@ export default defineConfig(({ command }) => {
     // its camera fetches a file of them while playing (Civilatum's og.png is read by link previews alone).
     publicDir: `public/${game ?? 'streamer'}`,
     ...(game && { build: { rollupOptions: { input: { index: resolve(root, PAGES[game]) } } } }),
-    plugins: [react(), onePage(game), faceTrackerWasm(game), earsLater(game), placesLater(game), bareShaders(game), packed(game)],
+    plugins: [react(), onePage(game), faceTrackerWasm(game), earsLater(game), placesLater(game), bareShaders(game), packed(game), inRust(game)],
     // A git worktree reaches node_modules through a symlink; the dev server must be allowed to serve files from there.
     server: { fs: { strict: false } },
   }

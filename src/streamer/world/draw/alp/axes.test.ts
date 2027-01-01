@@ -9,7 +9,10 @@ import { axes, LAID } from './axes'
 const read = (draw: (s: Sink) => void) => {
   const s = new Sink()
   draw(s)
-  const d = axes(s.data, s.n)
+  const work = axes(s.data, s.n)
+  let it = work.next()
+  while (!it.done) it = work.next()
+  const d = it.value
   return Array.from({ length: s.n / 10 }, (_, i) => ({ along: d[i * LAID]! / STEP, across: d[i * LAID + 1]! / STEP, long: d[i * LAID + 2]! / STEP, wide: d[i * LAID + 3]! / STEP, own: d[i * LAID + 4]!, at: [...s.data.subarray(i * 10, i * 10 + 3)] as unknown as V3 }))
 }
 const wood = hex(0x8f8171)
