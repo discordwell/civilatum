@@ -355,7 +355,9 @@ export interface Prop {
   thins?: true
   /** He can steer to it, as Actor.lure: it goes from before him only where it hides him or is right before the lens, and beside him it stays. Read by draw/way.ts. */
   lures?: true
-  /** It hangs inside of something larger, and goes from before him when that does: the box of that, in its own frame. The clapper of a bell. Read by draw/still.ts and film/covers.ts. */
+  /** Copies of different props with the same number here and the same name (Many.who) are one thing: whether it goes from before him is asked once, and all of it goes: a bell and its clapper. Read by draw/still.ts and film/covers.ts. */
+  one?: number
+  /** It hangs inside of something larger and is as good as that: the box of that, in its own frame, for whoever asks whether it goes. */
   within?: { mid: V3; half: V3 }
 }
 export interface Put {

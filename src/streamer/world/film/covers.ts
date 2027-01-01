@@ -78,7 +78,7 @@ export function covers(w: World, game: Game<any>) {
     const between = (o: V3, r: number): boolean => Math.hypot(...sub(o, eye.at)) - r < far + PAST
     const copy = (id: string, key: unknown, prop: Prop, f: Frame, thing: () => Thing): void => {
       const { mid, half } = box(prop), m = add(add(add(f.o, f.x, mid[0]), f.y, mid[1]), f.z, mid[2]), r = Math.hypot(...scaled(f.x, half[0]), ...scaled(f.y, half[1]), ...scaled(f.z, half[2]))
-      if (r < SMALL || !between(m, r) || goes.of(key, m, scaled(f.x, half[0]), scaled(f.y, half[1]), scaled(f.z, half[2]), whoseIs(prop)) > 0.5) return
+      if (r < SMALL || !between(m, r) || goes.of(key, m, scaled(f.x, half[0]), scaled(f.y, half[1]), scaled(f.z, half[2]), whoseIs(prop), !!prop.one) > 0.5) return
       things.push(Object.assign(thing(), { built: true }))
     }
     const frame = (f: ArrayLike<number>, i: number): Frame => ({ o: [f[i]!, f[i + 1]!, f[i + 2]!], x: [f[i + 3]!, f[i + 4]!, f[i + 5]!], y: [f[i + 6]!, f[i + 7]!, f[i + 8]!], z: [f[i + 9]!, f[i + 10]!, f[i + 11]!] })
@@ -138,7 +138,7 @@ export function covers(w: World, game: Game<any>) {
       }
       for (const [h, { prop, at, n, who }] of (a.copies?.(me) ?? []).entries()) for (let i = 0; i < n * 12; i += 12) {
         const f = frame(at, i)
-        if (between(f.o, 6)) copy(`${a.id}: ${prop.id}`, `${a.id} ${h} ${who ? who[i / 12] : i}`, prop, f, () => stamped(`${a.id}: ${prop.id}`, prop, f))
+        if (between(f.o, 6)) copy(`${a.id}: ${prop.id}`, prop.one ? `one ${prop.one} ${who?.[i / 12]}` : `${a.id} ${h} ${who ? who[i / 12] : i}`, prop, f, () => stamped(`${a.id}: ${prop.id}`, prop, f))
       }
     }
     carried.clear()

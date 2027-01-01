@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { FLOATS, Sink } from '../../../deadwatch/ending/mesh'
 import { bellsOf, middleOf, TWELVE } from '../../alp/bells'
 import { alpHats } from '../../alp/hats/index'
-import { hides, whoseIs } from '../../draw/way'
+import { goings, whoseIs } from '../../draw/way'
 import { brought, liftsOf } from '../../isle/lift'
 import { metresTo, wayTo } from '../../isle/route'
 import { steer } from '../../isle/steer'
@@ -232,7 +232,8 @@ it('whoever is stuck twice in a row comes down on the path next to where he was'
 
 // Four seconds after the cairn had rung its clapper hung there between two sticks with no bell round it, for each was asked by itself whether it takes too much of the picture (2027-01-01).
 it('a bell stays beside him however large it is, and where it goes from before him its clapper goes too', () => {
-  const a = bellsOf(w).find((b) => b.bell.id === 'cairn')!, o = a.bell.at, goneAt = { brass: 0, alone: 0, beside: 0 }
+  const a = bellsOf(w).find((b) => b.bell.id === 'cairn')!, o = a.bell.at, goneAt = { brass: 0, alone: 0, beside: 0 }, all = goings()
+  let pictures = 0
   const boxOf = ({ draw, within }: Prop): { mid: V3; half: V3 } => {
     if (within) return within
     const s = new Sink(), low = [9, 9, 9], high = [-9, -9, -9]
@@ -242,18 +243,19 @@ it('a bell stays beside him however large it is, and where it goes from before h
   }
   for (let round = 0; round < 48; round++) for (const off of [0, 1.5, 3, 4.5]) for (const far of [7, 10, 14]) {
     const yaw = (round / 48) * 2 * Math.PI, him: V3 = [o[0] + off, o[1] - 2, o[2]], shot = { ...lens({ at: [him[0] + Math.cos(yaw) * far, him[1] + 2, him[2] + Math.sin(yaw) * far], aim: him, up: [0, 1, 0], wide: 0.9 }, 1600, 900), on: him }
-    const [brass, , iron] = a.copies!({ ...a.begin(() => 0.5), swing: 0.2, clap: -0.2 }).map(({ prop, at }) => {
+    all.look(1000 * ++pictures, shot)
+    const [brass, , iron] = a.copies!({ ...a.begin(() => 0.5), swing: 0.2, clap: -0.2 }).map(({ prop, at, who }) => {
       const { mid, half } = boxOf(prop), axis = (k: number, by: number): V3 => [at[3 * k + 3]! * by, at[3 * k + 4]! * by, at[3 * k + 5]! * by], [x, y, z] = [0, 1, 2].map((k) => axis(k, mid[k]!)) as [V3, V3, V3]
-      return hides([0, 1, 2].map((k) => at[k]! + x[k]! + y[k]! + z[k]!) as unknown as V3, axis(0, half[0]), axis(1, half[1]), axis(2, half[2]), him, shot, whoseIs(prop))
+      return all.of(prop.one ? `${prop.one} ${who![0]}` : prop.id, [0, 1, 2].map((k) => at[k]! + x[k]! + y[k]! + z[k]!) as unknown as V3, axis(0, half[0]), axis(1, half[1]), axis(2, half[2]), whoseIs(prop), !!prop.one) > 0
     })
     if (brass) goneAt.brass++
-    if (brass && !iron) goneAt.alone++
+    if (brass !== iron) goneAt.alone++
     // Nothing of it is between the two: the lens looks along it.
     if (brass && off === 4.5 && Math.abs(Math.sin(yaw)) > 0.9) goneAt.beside++
   }
   expect(goneAt.brass).toBeGreaterThan(20)
   expect(goneAt.beside).toBe(0)
-  expect(goneAt.alone / goneAt.brass).toBeLessThan(0.1)
+  expect(goneAt.alone).toBe(0)
 })
 
 // In the best moment of the first minute one saw her back: she had gone on the way she had crawled before (2027-01-01).
