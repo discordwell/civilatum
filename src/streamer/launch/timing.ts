@@ -9,8 +9,9 @@ export const launch = {
   upload: 2.6, stuck: 4.1, check: 5, greg: 7.7, unticks: 8.75, asks: 9.3,
   /** [Take it out]. The last of it is gone; the hill has sunk; the frame opens. */
   take: 10, gone: 13.2, sunk: 14.6, opens: 16.4,
-  /** The finished game, from the grass, at the rim and on Greg. */
-  over: 17.5, pass: 19.15, rim: 20, withGreg: 22.2, title: 24.2, back: 26, asksAgain: 26.3,
+  /** The finished game, in three pictures: near, in the flowers, and he rolls by (right before the lens at the second of these); he rides along over all of it; he and Greg. Its title; the page comes back round it, with the button. (Four seconds more for it than
+   * the one flight had, 2027-01-01: it is what he has worked for all the time.) */
+  over: 17.5, passes: 19.3, rides: 20, both: 22.2, title: 24.2, back: 26, asksAgain: 26.3,
   /** [Release]: the page turns over, and nothing happens. */
   release: 26.9, turned: 27.6, cricket: 29,
   /** The first wishlist, the first review; then all of them; and there it stops. */
@@ -53,6 +54,9 @@ export function showAt(l: Shown, sec: number): { t: number; asks: Button | null;
   }
   return { t, asks: null, waited: 0, hangs: false }
 }
+/** A live picture that is not there so soon after its beat has begun comes no more in it: nobody shall see the drawn one turn into it. (Until `waits` it is waited for.) For who wants less motion there is no beat to come late in:
+ * the show stands at one second of each, far behind its beginning, and until 2027-01-01 they never saw the finished game as it is painted. */
+export const tooLate = (t: number, begun: number, waits: number, still: boolean): boolean => !still && t > begun + 0.5 && t > waits
 /** They are there: for how many seconds the bar will have hung then. */
 export function hungUntil(l: Shown, sec: number): number {
   const { t, hangs, waited } = showAt(l, sec)
