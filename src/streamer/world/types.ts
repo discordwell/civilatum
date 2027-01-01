@@ -323,6 +323,9 @@ export interface MapDef {
     /** How high the grass stands at a point, in metres: an eye that waits for somebody who has fallen waits over it. */
     grass(w: World, x: number, z: number): number
   }
+  /** So many of his hats lie on one another and no more: for the next one he lays the lowest down where that lay. And whoever rides along has his helmet to himself: they hang on his back meanwhile. Left out: as many as he has found, and
+   * whoever rides along sits on top of them all. Read by ride/hats.ts. */
+  wears?: number
   /** What grows where, in the style `alp`: the painter asks once, a little at a time. alp/flora/grows.ts */
   flora?(w: World): Generator<void, Flora, void>
   /** Says of the corners of a shape how they lie on it, along and across, a little at a time: only the alp wants to know (draw/alp/axes.ts). */
@@ -529,6 +532,10 @@ export interface Hat {
   /** How far it is open from below, and what its top is like: so many metres up from its rim, or down from its top, it is so wide. What is hollow comes down over what fits into it (hero/hats.ts `sinks`). By alp/hats/ */
   hollow?: Profile
   crown?: Profile
+  /** It sits askew on his helmet, by so many degrees: below 0 over his left ear. By alp/hats/, asked by hero/hats.ts. */
+  cocks?: number
+  /** How far its crown has turned from up to behind him and down while it hangs on his back, in radians (default: its brim lies against his back, or it droops, if it has none). Asked by hero/slung.ts. */
+  hangs?: number
 }
 /** Metres up or down, and half the width there; from the rim or the top on. */
 export type Profile = readonly (readonly [far: number, r: number])[]
@@ -1216,6 +1223,10 @@ export interface State {
   /** How fast the tower sways. ride/hats.ts */
   swayV: [number, number][]
   found: string[]
+  /** Since that tick his hats hang on his back by their string, for somebody sits on his helmet; or (`back` false) they have been on his head again. `free`: since when nobody has sat up there. Only where the map says so (MapDef.wears). By ride/hats.ts */
+  slung?: { back: boolean; tick: number; free?: number }
+  /** What lies now where he has found a hat, by the name of that one: the one he has laid down for it. `near`: he has not been away from it since. By ride/hats.ts, drawn by alp/hats.ts */
+  laid?: Record<string, { hat: string; tick: number; near: boolean }>
   /** Who sits on top of it all. */
   rider: string | null
   /** Whoever is home comes there, by the ids of the lifts, and stays as long as this stands. By games/alp, read by isle/lift.ts */
@@ -1331,6 +1342,8 @@ export interface Look {
   /** He is in a basket round the middle of the map: so wide; below `dark` hardly any sky gets to him, above `light` all of it; the sun falls through it in shafts, and dust hangs in them.
    * `much` 0 to 1. Written by places/heap, read by draw/. */
   well?: { wide: number; dark: number; light: number; much: number }
+  /** He is in the cellar of the alp: where the free edge of its door is (x, z), and how much of the sun that comes in past it is to be seen, 0 to 1. Written by games/alp, read by draw/alp/shaft.ts. */
+  gap?: V3
   /** Lines of light in a black room. Written by places/under, read by draw/wire.ts. */
   wires?: Wires | null
   /** What hangs over the picture, before all of the world and only behind him: drawn into a Sink as it stands in the world, for whoever looks. It is laid over the finished picture as sharp

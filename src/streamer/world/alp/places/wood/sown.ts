@@ -92,7 +92,8 @@ export function* standing(land: Land, floor: Floor): Generator<void, Standing> {
     const foot = y(t.x, t.z), boughs = new List(), crown = new List()
     yield* grows(t, foot, new List(), boughs)
     // As high as its tree, and as wide as its boughs want it: that is how long its upright is.
-    crown.add(t.x, foot, t.z, t.high / CROWN, [0, (238 * (t.broad ?? 1)) / t.high, 0], t.x)
+    const wide = (238 * (t.broad ?? 1)) / t.high
+    crown.add(t.x, foot, t.z, t.high / CROWN, [(t.lean[0] / 100) * wide, wide, (t.lean[1] / 100) * wide], t.x)
     outer.push({ middle: [t.x, foot + t.high / 2 - 1.5, t.z], from: t.near, boughs: boughs.done(), crown: crown.done() })
   }
   for (const [kind, x, z, size, turn = 0] of HAND) lists[kind as 'fern'].add(x, floor.at(x, z).y - 0.05, z, size, [0, 1, 0], turn)

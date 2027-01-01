@@ -1,5 +1,6 @@
 import { add, cross, dot, mul, Sink, smooth, stamp, turned, unit } from '../../deadwatch/ending/mesh'
 import { lastSaid, say } from '../ride/moments'
+import { onHead } from '../ride/hats'
 import { clamp } from '../ride/tuning'
 import { spun, toFrame } from '../ride/turns'
 import { waterAt } from '../ride/water'
@@ -687,7 +688,7 @@ const ON_HATS = 0.4, ROUND = 0.5
 function seatIn(s: State, top: V3, lid: Frame | undefined, l: Lift | undefined): V3 {
   const by = add(top, topOf(s).o, -1)
   if (!lid) return by
-  const ahead = unit([lid.x[0], 0, lid.x[2]]), up = unit(lid.y), hats = s.hats.length > 0, behind = l?.behind ?? 0
+  const ahead = unit([lid.x[0], 0, lid.x[2]]), up = unit(lid.y), hats = onHead(s).length > 0, behind = l?.behind ?? 0
   const back = add(mul(ahead, -behind * (hats ? ON_HATS : 1)), [-up[0], 1 - up[1], -up[2]], behind && !hats ? ROUND : 0)
   const shift = add(by, back)
   faces.set(s, { ahead, shift })
