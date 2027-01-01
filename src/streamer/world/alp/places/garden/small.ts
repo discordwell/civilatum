@@ -72,7 +72,8 @@ const sunflowers: Actor<SunMe> = {
   id: 'garden.suns', at: put(45, 0), wakes: 220, seen: 700,
   begin: () => ({ yaw: SUNFLOWERS.map((_, i) => AHEAD + 0.12 * Math.sin(i * 2.7)), v: SUNFLOWERS.map(() => 0), rang: 0 }),
   step(me, s) {
-    me.rang = (s.cast['bell.garden'] as BellMe | undefined)?.rang ?? 0
+    // The first time counts: beside it he rings it again and again, and each time they had begun anew.
+    me.rang ||= (s.cast['bell.garden'] as BellMe | undefined)?.rang ?? 0
     for (let i = 0; i < SUNFLOWERS.length; i++) {
       // They look at the sun. When he has rung they look at him, one after the other, and stay with him as long as he is about.
       const at = faceAt(i, me.yaw[i]!), since = me.rang ? (s.tick - me.rang) * DT - 0.7 - 0.45 * i : -1, near = Math.hypot(at[0] - s.ride.at[0], at[2] - s.ride.at[2]) < 90
