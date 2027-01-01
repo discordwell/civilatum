@@ -66,7 +66,7 @@ float spurs(vec2 p, float r){
   vec2 w=p+.3*vec2(soft_(p*.9+2.3),soft_(p*.9+8.1));
   float round_=w.x/max(length(w),.2);
   float a=1.-2.3*abs(soft_(vec2(round_*3.1+r*.55,r*.42+3.7))), b=1.-2.3*abs(soft_(vec2(round_*8.3-r*1.1,r*1.1+1.9)));
-  return (.3*(a-.62)*smoothstep(.6,2.1,r)+.085*(b-.55)*smoothstep(.55,1.3,r))*(1.-smoothstep(2.3,3.3,r));
+  return (.34*(a-mix(.55,.98,smoothstep(1.3,2.2,r)))*smoothstep(.6,2.,r)+.085*(b-.55)*smoothstep(.55,1.3,r))*(1.-smoothstep(2.1,3.1,r));
 }
 /** The great shapes: the highest of all ridges here. */
 float massif(vec2 p, out float crest_, out float rag_){
@@ -239,13 +239,13 @@ void main(){
   // Where the wood ends the scree begins, and runs down into it along the furrows; between the two a pasture.
   float scree=smoothstep(.02,.3,-f0+.5*soft_(p*3.3)+.25*soft_(p*9.))*smoothstep(-.34,-.06,h-line)*(1.-smoothstep(.95,1.3,steep_));
   green=max(green*(1.-.85*scree),lane*(.75+.5*soft_(p*19.)));
-  float stuff=mix(mix(rock,.6+.06*soft_(p*40.),scree*.7),.27+.04*soft_(p*14.),green);
+  float stuff=mix(mix(rock,.56+.1*soft_(p*31.)+.12*soft_(p*83.)+.1*soft_(p*9.),scree*.75),.27+.04*soft_(p*14.),green);
   // In stands: beech at the foot, larches where it gets high, and spruce everywhere else.
-  float stand_=soft_(p*2.3+5.)+.5*soft_(p*6.1+2.), kind=.5-.5*smoothstep(.0,.16,stand_-.1-h*.55)+.5*smoothstep(.0,.16,soft_(p*2.9+11.)+.45*soft_(p*7.3)+(h-.62)*.9-.05);
+  float stand_=soft_(p*2.3+5.)+.5*soft_(p*6.1+2.), kind=.5-.5*smoothstep(-.03,.15,stand_+.02-h*.5+.2*soft_(p*19.))+.5*smoothstep(-.03,.15,soft_(p*2.9+11.)+.5*soft_(p*7.3)+(h-.6)*.9+.2*soft_(p*23.));
   // How deep it lies under what stands round about it.
-  float deep=0., wide=.05+.05*r;
+  float deep=0., wide=.07+.07*r;
   for(int i=0;i<4;i++) deep+=massif(p+wide*vec2(float(i%2*2-1),float(i/2*2-1)))*.25;
-  grown=vec4(wood,kind,clamp(.35+(deep-massif(p))/wide*1.6-f0*.3,0.,1.),1.)+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/15.*vec4(step(.01,wood)*step(wood,.99),1.,1.,0.);
+  grown=vec4(wood,kind,clamp(.35+(deep-massif(p))/wide*2.-f0*.12,0.,1.),1.)+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/15.*vec4(step(.01,wood)*step(wood,.99),1.,1.,0.);
   stuff=mix(stuff,1.,snow);
   color=vec4(n.xz*.5+.5,stuff,over_>.5?0.:.5+.5*log(r/NEAR_)/LOG_);
 }`
@@ -378,11 +378,14 @@ vec3 peaked(vec3 c, vec3 d, float px){
     float fine_=px*often*${(CROWNS.across / (2 * Math.PI)).toFixed(3)};
     // Towards its edge only some of them stand.
     float there_=clamp((w.r*1.12-.03-crown.b)/mix(.07,1.,smoothstep(.15,.9,fine_))+.5*smoothstep(.0,.2,w.r),0.,1.);
-    vec3 leaf_=w.g<.5?mix(vec3(.085,.125,.03),vec3(.036,.062,.03),smoothstep(.15,.4,w.g)):mix(vec3(.036,.062,.03),vec3(.105,.125,.036),smoothstep(.6,.85,w.g));
-    leaf_*=1.45*(.7+.6*crown.b);
+    vec3 leaf_=w.g<.5?mix(vec3(.088,.135,.052),vec3(.056,.088,.043),smoothstep(.1,.42,w.g)):mix(vec3(.056,.088,.043),vec3(.118,.142,.06),smoothstep(.58,.9,w.g));
+    // No stand is as old, as dense or as damp as the one beside it.
+    float age_=textureLod(marks,vec3(a/6.283185*31.+.4,t*6.1,${BLOTS}.),max(log2(px*5.*512.)-.5,0.)).r;
+    leaf_*=(.7+.6*crown.b)*(.55+.9*age_);
     vec3 aside_=vec3(-d.z,0.,d.x)/flat_, m=normalize(n+aside_*(crown.r*2.-1.)*.7);
-    float lc=max((dot(m,alpTo.xyz)+.12)/1.12,0.);
-    vec3 wood=leaf_*(alpPeak.rgb*sun_*lc*crown.g*2.6+alpPeakSky.rgb*(.25+1.3*crown.g)*(1.-.55*w.b));
+    // (From between where the shadows on it come from and where one sees the sun.)
+    float lc=max((dot(m,normalize(alpTo.xyz+discNight.xyz))+.1)/1.1,0.);
+    vec3 wood=leaf_*(alpPeak.rgb*sun_*lc*crown.g*3.1+alpPeakSky.rgb*(.2+1.2*crown.g)*(1.-.6*w.b));
     lit=mix(lit*(1.-.5*w.r),wood,there_);
   }
   // Between them and us lies the air: blue in the shade, and towards the sun it is light itself.
@@ -393,7 +396,7 @@ vec3 peaked(vec3 c, vec3 d, float px){
   vec3 seen=mix(lit,air,1.-exp(-thick));
   // And no slope is darker or bluer than what stands nearer in the same air (misty, mist.ts): a pine at the edge of the pasture had been paler than the wood behind it.
   float near_air=900./shadeTo.w;
-  seen=mix(seen,alpSky(normalize(vec3(d.x,max(d.y,0.)*.35+.02,d.z))),1.-exp(-near_air*near_air*exp(-max(high,0.)*.9)));
+  seen=mix(seen,alpSky(normalize(vec3(d.x,max(d.y,0.)*.35+.02,d.z))),1.-exp(-near_air*near_air*mix(.5,1.,smoothstep(.7,3.2,r))*exp(-max(high,0.)*.9)));
   // For all that is fog, how far off the slope is, is asked of a picture sixteen times as coarse: along a slope one tree is twice as far off as the one beside it, and with each tree's own the fog had their tops for an edge and was combed from top to bottom.
   float round_r=(textureLod(around,q-vec3(.006,0.,0.),4.).a+textureLod(around,q,4.).a*2.+textureLod(around,q+vec3(.006,0.,0.),4.).a)*.25;
   round_r=${NEAR}*exp(max(round_r*2.-1.,0.)*${Math.log(FAR / NEAR).toFixed(6)});
@@ -412,9 +415,12 @@ vec3 peaked(vec3 c, vec3 d, float px){
   vec3 puff=alpHollow.rgb*(.8+.3*puffs)+alpCrest.rgb*(.16+.26*(1.-smoothstep(.0,.05,under))*smoothstep(.35,.7,puffs)+.5*ahead_*ahead_*ahead_*ahead_*ahead_*ahead_);
   // The bank: it covers what stands in it, and its upper edge goes up and down in billows that take their time.
   float billow_=textureLod(marks,vec3(round_*17.+time*.00006,t*3.6+.2,${BLOTS}.),2.5).r*.62+textureLod(marks,vec3(round_*43.-time*.0001,t*9.+.6,${BLOTS}.),2.).g*.38;
-  float bank_=smoothstep(-.03,.045,.03+.07*smoothstep(.34,.72,wide_)+.15*(billow_-.5)-t)*smoothstep(1.2,2.6,round_r)*(1.-smoothstep(4.5,9.,round_r));
+  float bank_=smoothstep(-.03,.045,.03+.07*smoothstep(.34,.72,wide_)+.15*(billow_-.5)+.07*(w.b-.45)-t)*smoothstep(1.2,2.6,round_r)*(1.-smoothstep(4.5,9.,round_r));
   puff=mix(puff,alpHollow.rgb*(.86+.3*billow_)+alpCrest.rgb*(.12+.24*billow_+.4*ahead_*ahead_*ahead_*ahead_),bank_/(bank_+climbs+.001));
-  seen=mix(seen,mix(puff,mist,.35),max(climbs*.93,bank_*.94));
+  // In the morning it lies in the hollows between two ridges too.
+  float sheet_=textureLod(veil,vec2(round_*9.+time*.00003,t*5.+.3),3.).g*.6+textureLod(veil,vec2(round_*23.-time*.00005,t*17.+.7),2.).g*.4;
+  float lies_=min(alpDeep.w*1.5,.8)*smoothstep(.34,.9,w.b+.9*(sheet_-.5))*(1.-smoothstep(.2,.62,high+.12*(wide_-.5)))*smoothstep(.55,1.1,r)*(1.-smoothstep(4.5,7.,r));
+  seen=mix(seen,mix(puff,mist,.35),max(max(climbs*.93,bank_*.94),lies_));
   return mix(c,seen,there);
 }
 `
