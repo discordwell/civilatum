@@ -112,7 +112,7 @@ export default function Film({ tape, close, sound, photo = false }: FilmProps) {
   /** On its way out of here. */
   const goes = useCallback(async (made: Made, what: Wants, fresh: boolean): Promise<void> => {
     if (what === 'save') return download(made.blob, made.name)
-    const did = await share(new File([made.blob], made.name, { type: made.blob.type }), film ? `${film.card.line} https://${whereOf(tape.game)}/` : '', fresh)
+    const did = await share(new File([made.blob], made.name, { type: made.blob.type }), film ? `${film.card.line} https://${whereOf(tape.game)}/`.trim() : '', fresh)
     setHow(did === 'late' || did === 'sent' ? did : null)
   }, [film, tape])
   const run = useCallback(async (looksOn: boolean): Promise<void> => {

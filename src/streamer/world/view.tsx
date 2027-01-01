@@ -263,7 +263,7 @@ export function WorldView({ world, next, grown, waits, indoors, opened, frame, e
       while (performance.now() < until) if (growing.work.next().done) return grown?.()
     }
     start()
-    if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }), tries: () => painter.tries(world), signs: () => painter.signs(world) }
+    if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }), tries: () => painter.tries(now.current.world), signs: () => painter.signs(now.current.world) }
     id = requestAnimationFrame(loop)
     return () => {
       cancelAnimationFrame(id)

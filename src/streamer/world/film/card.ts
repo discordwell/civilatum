@@ -1,4 +1,4 @@
-import { add, atIn, box, clamp, cross, hex, mul, Sink, smooth, stamp, sub, unit } from '../../deadwatch/ending/mesh'
+import { add, atIn, box, clamp, cross, hex, mul, Sink, smooth, stamp, sub, unit, WORLD } from '../../deadwatch/ending/mesh'
 import { nearOf } from '../draw/light'
 import { CARS } from '../ride/cars'
 import { AT as BAR } from '../isle/cursor/bar'
@@ -9,6 +9,7 @@ import { newWheel } from '../ride/state'
 import { INK, letter, measure, RED, write } from '../signs'
 import { heightAt } from '../solid'
 import { STUFF, type CarModel, type Eye, type Frame, type Game, type Look, type Moment, type RGB, type State, type V3, type World } from '../types'
+import { alpEye, alpState, onAlp } from './alp'
 import type { Great } from './best'
 import { filled, highOf, whoIn, wholes } from './coarse'
 import { sunOf } from './track'
@@ -38,6 +39,8 @@ export interface Card {
   lit: Readonly<Record<string, number>>
   /** Whom of the island's one does not see on it: they would be behind the letters. */
   without: string[]
+  /** It is the alp's: the sky, the title and the address, and nothing of a shelf (alp.ts). */
+  alp?: true
 }
 /** All of it in metres. He is as large as he is: the letters are cut to him. */
 interface Setting {
@@ -227,11 +230,13 @@ const inPicture = (e: Eye, p: V3, shape: number, most = 260): boolean => {
   return deep > 0 && deep < most && on(x) < shape * 1.2 && on(y) < 1.2
 }
 
+const NOWHERE: Setting = { title: [], his: [0, 0, 0], wide: 0, high: 0, front: 0, lines: [] }
 /** So much of the picture, from its top down, is sky. */
 const ABOVE = 0.67
 
 /** `g` null: somebody has directed it (reels/), and nothing is said about it. */
 export function* carded(w: World, game: Game<any> | null, s: State, g: Great | null): Generator<void, Card, void> {
+  if (onAlp(w)) return { at: WORLD, lies: NOWHERE, stands: NOWHERE, tall: 0, broad: 0, line: '', old: false, lit: {}, without: [], alp: true }
   const wheel = s.ride.kind === 'wheel', line = g ? lineOf(g, s) : '', where = whereOf(game)
   // His arms are up, and he has just jumped onto it.
   const tall = s.ride.kind === 'wheel' ? 4.3 + towerHigh(s) : Math.max(4.6, highOf(w, game, s, new Sink())), broad = s.ride.kind === 'wheel' ? 1.7 : Math.abs(CARS[s.ride.model].wheels[0]![0]) + 1.8
@@ -272,6 +277,7 @@ function farOf({ tall, broad }: Pick<Card, 'tall' | 'broad'>, c: Setting, shape:
   return far
 }
 export function cardEye(card: Omit<Card, 'lit' | 'without'>, n: number, shape: number): Eye {
+  if (card.alp) return alpEye(n, shape)
   const { at, tall } = card, c = settingOf(card, shape)
   // All of it fits, he with all his hats too; and it comes a little nearer while one reads.
   const far = farOf(card, c, shape) * (1.05 - 0.05 * smooth(n / 200))
@@ -291,6 +297,7 @@ const landed = (i: number): number => 3 + FALLS + i * NEXT
 
 /** He, on the card's picture `n`: what of the state is another one for it. The rest is the last of the film. */
 export function cardState(card: Card, s: State, n: number, shape = 16 / 9): State {
+  if (card.alp) return alpState(s, n)
   const { at } = card, { his, title } = settingOf(card, shape)
   const left = HIS - n
   const flat = add(mul(at.x, -0.72), at.z, 0.69)

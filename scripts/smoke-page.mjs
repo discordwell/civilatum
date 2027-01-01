@@ -5,18 +5,20 @@
 //   pnpm build:streamer && node scripts/smoke-page.mjs dist streamer
 //   pnpm build:civilatum && node scripts/smoke-page.mjs dist civilatum
 //   pnpm build:cheese && node scripts/smoke-page.mjs dist cheese
+//   node scripts/smoke-page.mjs dist island          the version before, which lies in the same dist, in island/
 //
 // For Streamer Mode it opens the page on its Streamr.tv login, presses Enter to log in under the default name and Go live to go
 // live, then the dev pages ?only=deadwatch and ?fixture=midRun; every Streamer Mode address carries the senses' fakes,
 // so no device is ever opened. The login asks the game's nickname server (nickname-server/), which a static host has
-// not: that one request's failure is the game's to shrug off, and is no failure of the page. For Big Cheese it takes
-// him over with a key, rides, waits for the rest of the island, pauses, and opens the page again: he goes on where he was;
-// then stopped in the first moment, and again with a gamepad, with a finger, and with two on an upright phone; two tabs of it have one run
-// between them; and where its own script does not come, the page says so. For the two big games it also
+// not: that one request's failure is the game's to shrug off, and is no failure of the page. For Big Cheese, both of them,
+// it takes him over with a key, rides, waits for the rest of the world, pauses, and opens the page again: he goes on where he was;
+// then again with a gamepad, with a finger, and with two on an upright phone; two tabs of it have one run
+// between them; and where its own script does not come, the page says so. For the finished one it also asks every program of
+// the painter's whether the card takes it, and goes to the version before by `?island`. For the two big games it also
 // opens ?game= naming the other one (a built page is one game and must still open its own), and for all of them it
 // fetches the picture the page's link preview names. Chrome is muted.
 // A third argument picks the port (default 5491), and a fourth one of Big Cheese's checks by its name (link, pause, pad, finger,
-// phone, tabs, lost): so they can run side by side, each with a port of its own.
+// phone, tabs, lost, older, programs): so they can run side by side, each with a port of its own.
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize, resolve } from 'node:path'
@@ -28,15 +30,16 @@ const GAMES = {
   streamer: { title: 'Streamer Mode', at: '/streamer/', card: ['og.png', 'image/png'] },
   civilatum: { title: 'Civilatum', at: '/civilatum/', card: ['og.png', 'image/png'] },
   cheese: { title: 'Big Cheese', at: '/streamer/cheese/', card: ['og.jpg', 'image/jpeg'] },
+  island: { title: 'Big Cheese', at: '/streamer/cheese/', folder: 'island/', card: ['og.jpg', 'image/jpeg'] },
 }
 if (!distArg || !(game in GAMES)) {
-  console.error('usage: node scripts/smoke-page.mjs <dist folder> <streamer|civilatum|cheese> [port]')
+  console.error('usage: node scripts/smoke-page.mjs <dist folder> <streamer|civilatum|cheese|island> [port] [check]')
   process.exit(2)
 }
 const dist = resolve(distArg)
 const port = Number(portArg ?? 5491)
-const { title: name, at, card } = GAMES[game]
-const base = `http://127.0.0.1:${port}${at}`
+const { title: name, at, card, folder = '' } = GAMES[game]
+const base = `http://127.0.0.1:${port}${at}${folder}`
 const other = game === 'streamer' ? 'civilatum' : 'streamer'
 
 const TYPES = {
@@ -143,7 +146,10 @@ try {
     await visit(`?game=${other}&${FAKES}`, async (page, fail) => {
       if (!(await page.evaluate(() => typeof window.streamer === 'object'))) fail('?game= started another game')
     })
-  } else if (game === 'cheese') {
+  } else if (game === 'cheese' || game === 'island') {
+    // What is not the same on the two: on the alp he sleeps until somebody touches a key, and the pause is four boards and no window.
+    const alp = game === 'cheese', key = `big-cheese/${alp ? 'alp' : 'run'}`, [one, two, three] = alp ? ['acorn', 'walnut', 'egg'] : ['duck', 'party', 'crown']
+    const whole = (page) => page.waitForFunction(() => !cheese.world.map.places.some((p) => p.later), null, { timeout: 60000 * PATIENCE })
     const drawn = (page) => page.waitForFunction(() => performance.getEntriesByName('cheese:first').length && window.cheese, null, { timeout: 45000 * PATIENCE })
     const at = (page) => page.evaluate(() => [...window.cheese.state().ride.at])
     // By the game's own clock and by pictures, never by seconds: on a machine that is busy with something else it goes slowly, and is as good.
@@ -158,13 +164,14 @@ try {
         const weighs = (how) => Math.round([base + 'index.html', ...files].filter((f) => f.startsWith(base)).reduce((n, f) => n + how(join(dist, f.slice(base.length))), 0) / 1000)
         const zipped = weighs((f) => { const what = readFileSync(f); return /\.(html|js|css)$/.test(f) ? gzipSync(what).length : what.length }), packed = weighs((f) => statSync(existsSync(`${f}.br`) ? `${f}.br` : f).size)
         console.log(`${packed <= 450 ? 'ok  ' : 'NOTE'}  ${packed} kB until the first picture, 450 asked, from a server that hands out the packed files (vite.config.ts); ${zipped} kB from one that does not`)
-        const from = await at(page)
         await page.keyboard.down('KeyW')
+        if (alp) await page.waitForFunction(() => cheese.state().game.first?.is === 'rolls', null, { timeout: 60000 * PATIENCE }).catch(() => fail('a key does not wake him'))
+        const from = await at(page)
         await rides(page, 180)
         await page.keyboard.up('KeyW')
         const rode = metres(from, await at(page))
         if (rode < 5) fail(`he rode ${rode.toFixed(1)} m in 180 ticks`)
-        await page.waitForFunction(() => !cheese.world.map.places.some((p) => p.later), null, { timeout: 45000 * PATIENCE }).catch(() => fail('the rest of the island did not come'))
+        await whole(page).catch(() => fail('the rest of the world did not come'))
         await page.keyboard.press('Escape')
         await page.locator('[role=dialog]').waitFor({ timeout: 30000 * PATIENCE }).catch(() => fail('Esc opened no pause'))
         const here = await at(page)
@@ -175,12 +182,12 @@ try {
         if (off > 25) fail(`opened again he was ${off.toFixed(0)} m away`)
       }),
       // Stopped in the first moment he stands still, and in the window is the island as soon as that is built: it had not opened at all then, and later it was an empty sea for seconds (2026-12-30).
-      pause: () => visit('', async (page, fail) => {
+      pause: () => !alp && visit('', async (page, fail) => {
         await drawn(page)
         await page.keyboard.press('Escape')
         await page.locator('[role=dialog]').waitFor({ timeout: 15000 * PATIENCE }).catch(() => fail('Esc in the first moment opened no pause'))
         const here = await at(page)
-        await page.waitForFunction(() => !cheese.world.map.places.some((p) => p.later), null, { timeout: 60000 * PATIENCE }).catch(() => fail('the rest of the island did not come into the pause'))
+        await whole(page).catch(() => fail('the rest of the island did not come into the pause'))
         await pictures(page, 40)
         const lacks = await page.evaluate(() => { const w = document.querySelector('[role=dialog]'); return w?.querySelector('canvas') ? [...w.querySelectorAll('.trash-hat img')].filter((i) => i.style.visibility === 'hidden').length : -1 })
         if (lacks) fail(lacks < 0 ? 'the pause is an empty sea' : `${lacks} hats are missing in the pause`)
@@ -198,7 +205,7 @@ try {
         await set({ axes: [0, -1, 0, 0] })
         await rides(page, 90)
         // The window comes with the rest of the game.
-        await page.waitForFunction(() => !cheese.world.map.places.some((p) => p.later), null, { timeout: 60000 * PATIENCE })
+        await whole(page)
         await press(9)
         const on = await page.evaluate(() => (document.querySelector('[role=dialog]') ? document.activeElement?.textContent : 'no window'))
         if (on !== 'Go on') fail(`Start: the pad is on "${on}"`)
@@ -231,7 +238,7 @@ try {
       // did nothing either, for only a double click opened it (a stranger on a phone, 2026-12-31). These are the browser's own touches, and no events of ours.
       phone: () => visit('', async (page, fail) => {
         await drawn(page)
-        await page.waitForFunction(() => !cheese.world.map.places.some((p) => p.later), null, { timeout: 60000 * PATIENCE })
+        await whole(page)
         const screen = await page.context().newCDPSession(page)
         const touch = (type, ...touchPoints) => screen.send('Input.dispatchTouchEvent', { type, touchPoints })
         const stick = { id: 1, x: 90, y: 585 }
@@ -245,6 +252,7 @@ try {
         const says = (f) => page.evaluate(f)
         await touch('touchStart', { ...stick, y: 640 })
         await touch('touchMove', stick)
+        if (alp) await page.waitForFunction(() => cheese.state().game.first?.is === 'rolls', null, { timeout: 60000 * PATIENCE }).catch(() => fail('a thumb does not wake him'))
         await pictures(page, 2)
         // The X of the window lies where the pause was, and the second of two quick taps had shut it again (2026-12-31).
         const pause = await page.locator('[aria-label=Pause]').boundingBox(), there = { id: 2, x: pause.x + pause.width / 2, y: pause.y + pause.height / 2 }
@@ -252,25 +260,27 @@ try {
         await Promise.all([touch('touchStart', stick, there), touch('touchEnd', there), touch('touchStart', stick, there), touch('touchEnd', there)])
         await page.locator('[role=dialog]').waitFor({ timeout: 15000 * PATIENCE }).catch(() => fail('two quick taps on the pause open it and shut it again'))
         await page.waitForTimeout(700 * PATIENCE)
-        await second('[role=dialog] [aria-label=Close]')
-        if (await page.locator('[role=dialog]').count()) fail('the X does not shut the pause')
+        await second(alp ? '[role=dialog] button:has-text("Go on")' : '[role=dialog] [aria-label=Close]')
+        if (await page.locator('[role=dialog]').count()) fail(alp ? '"Go on" does not shut the pause' : 'the X does not shut the pause')
         await second('[aria-label=Pause]')
         if (!(await page.locator('[role=dialog]').count())) return fail('a second finger on the pause does nothing')
-        const music = '.cheese-foot button:has-text("Music")', on = await page.locator(music).getAttribute('aria-pressed')
+        const music = alp ? '[role=dialog] button:has-text("Sound")' : '.cheese-foot button:has-text("Music")', on = await page.locator(music).getAttribute('aria-pressed')
         await second(music)
         if ((await page.locator(music).getAttribute('aria-pressed')) === on) fail('a second finger on a switch does nothing, or switches it twice')
-        await second('[data-place=rally]')
-        if (!(await says(() => document.querySelector('[data-place=rally]')?.textContent.includes('go there')))) fail('a folder that is picked does not say what the next tap does')
-        await second('[data-place=rally]')
-        if (!(await says(() => !document.querySelector('[role=dialog]') && cheese.state().held === 'sky'))) fail('the second tap on a folder does not take him there')
+        if (!alp) {
+          await second('[data-place=rally]')
+          if (!(await says(() => document.querySelector('[data-place=rally]')?.textContent.includes('go there')))) fail('a folder that is picked does not say what the next tap does')
+          await second('[data-place=rally]')
+          if (!(await says(() => !document.querySelector('[role=dialog]') && cheese.state().held === 'sky'))) fail('the second tap on a folder does not take him there')
+        }
         // He begins anew under a thumb that is down, and nobody lifts it for that: it was no stick any more, and for two seconds he did nothing.
         const was = await page.evaluateHandle(() => cheese.state())
-        await second('[aria-label=Pause]')
-        await second('.cheese-foot button:has-text("Start again")')
-        await second('.cheese-foot button:has-text("Are you sure?")')
+        if (!alp) await second('[aria-label=Pause]')
+        await second(alp ? '[role=dialog] button:has-text("From the beginning")' : '.cheese-foot button:has-text("Start again")')
+        await second(alp ? '[role=dialog] button:has-text("Really?")' : '.cheese-foot button:has-text("Are you sure?")')
         await page.waitForFunction((was) => cheese.state() !== was && cheese.state().tick > 12, was, { timeout: 60000 * PATIENCE })
-        // At first he rolls by himself: he is in one's hands when he has been woken.
-        if (!(await says(() => document.querySelector('.thumb').dataset.on === 'true' && cheese.state().game.film?.woke > 0))) fail('he began anew, and the thumb that is still down is no stick any more')
+        // At first he rolls by himself, or sleeps: he is in one's hands when he has been woken.
+        if (!(await says(() => document.querySelector('.thumb').dataset.on === 'true' && (cheese.state().game.film?.woke > 0 || /stands|rolls/.test(cheese.state().game.first?.is))))) fail('he began anew, and the thumb that is still down is no stick any more')
         await touch('touchEnd')
       }, undefined, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }),
       // Whoever taps the link twice has two. The old one wrote its hour-old run over the newer one as soon as it was looked at or shut (2026-12-31). A script's pages all think that they are in front, so they are told.
@@ -284,12 +294,12 @@ try {
           await it.evaluate((hat) => { const s = cheese.state(); s.found.push(hat); s.hats.push(hat); s.sway.push([0, 0]); s.swayV.push([0, 0]) }, hat)
           await it.keyboard.up('KeyW')
           // A real page writes him down as it goes behind; this one, which thinks it is in front, does it every few seconds.
-          await it.waitForFunction((hat) => localStorage.getItem('big-cheese/run')?.includes(`"${hat}"`), hat, { timeout: 20000 * PATIENCE }).catch(() => fail(`he has the ${hat}, and it is not written down`))
+          await it.waitForFunction(([key, hat]) => localStorage.getItem(key)?.includes(`"${hat}"`), [key, hat], { timeout: 20000 * PATIENCE }).catch(() => fail(`he has the ${hat}, and it is not written down`))
         }
         // Whoever is behind draws nothing.
         const behind = async (it) => { await told(it, 'blur'); await it.evaluate(() => { window.requestAnimationFrame = () => 0 }) }
         await drawn(page)
-        await finds(page, 'duck')
+        await finds(page, one)
         // Opened while he is still played in the first one it is there after one loading: it had begun again for each step he took meanwhile, and never came (2026-12-31).
         const other = await page.context().newPage()
         let loads = 0
@@ -300,8 +310,8 @@ try {
         await page.keyboard.up('KeyW')
         if (loads > 1) fail(`a second tab loaded itself ${loads} times while he was played in the first one`)
         await behind(page)
-        if (await lacks(other, 'duck')) fail('a second tab does not begin with the run of the first one')
-        await finds(other, 'party')
+        if (await lacks(other, one)) fail('a second tab does not begin with the run of the first one')
+        await finds(other, two)
         await behind(other)
         // Behind the other one it writes nothing, and looked at it goes on with him as he is now.
         await told(page, 'pagehide')
@@ -309,13 +319,13 @@ try {
         await told(page, 'focus')
         if (!(await anew)) return fail('the first tab, looked at again, goes on with the run it had, and writes that over the newer one')
         await drawn(page)
-        if (await lacks(page, 'duck', 'party')) fail(`the first tab, looked at again, lacks the ${await lacks(page, 'duck', 'party')}`)
-        await finds(page, 'crown')
+        if (await lacks(page, one, two)) fail(`the first tab, looked at again, lacks the ${await lacks(page, one, two)}`)
+        await finds(page, three)
         await told(page, 'blur')
         await other.close()
         await page.reload()
         await drawn(page)
-        if (await lacks(page, 'duck', 'party', 'crown')) fail(`the second tab was shut, and the ${await lacks(page, 'duck', 'party', 'crown')} is gone`)
+        if (await lacks(page, one, two, three)) fail(`the second tab was shut, and the ${await lacks(page, one, two, three)} is gone`)
       }),
       // He had rolled on the first picture for ever (2026-12-31). A page of yesterday that names what a newer version has taken away is fetched anew by itself; and where that does not help it says so.
       lost: () => {
@@ -335,6 +345,17 @@ try {
           return route.fulfill({ response: it, body: asked++ ? page : page.replace(/(assets\/index-)[^"]*\.js/, '$1yesterday.js') })
         }))
       },
+      // The version before is where the address says, and both of them have a run of their own.
+      older: () => alp && visit('?island', async (page, fail) => {
+        await drawn(page)
+        if (!/\/island\/$/.test(new URL(page.url()).pathname) || (await page.evaluate(() => cheese.world.map.id)) !== 'island') fail(`?island leads to ${page.url()}`)
+      }),
+      // This page alone has the comments taken out of the alp's shaders (vite.config.ts `bareShaders`), and a program is made when it is first needed: one that is broken would tear the picture in the third minute.
+      programs: () => alp && visit('', async (page, fail) => {
+        await drawn(page)
+        await whole(page)
+        for (const wrong of await page.evaluate(() => cheese.programs())) fail(wrong.slice(0, 300))
+      }),
     }
     for (const [name, check] of Object.entries(checks)) if (!only || only === name) await check()
   } else {

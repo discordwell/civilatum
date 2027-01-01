@@ -7,7 +7,7 @@ import { hands } from '../world/hands'
 import { eyeOf } from '../world/ride'
 import { CANNOT } from '../world/sorry'
 import type { Shot, State, World } from '../world/types'
-import { WorldView } from '../world/view'
+import { WorldView, type Lever } from '../world/view'
 import { clip, fetchClip, type Tape } from './clip'
 import { since, TICK, ticked } from './clock'
 import type { Does, Edition } from './edition'
@@ -190,7 +190,8 @@ function Play({ w, next, grown, waits, s, level, again }: { w: World; next?: Wor
   }, [s, press, save, plays, leaves, film])
   useEffect(() => () => loud.close(), [loud])
   // For a script that plays it, and for the tools.
-  useEffect(() => void Object.assign(window, { cheese: { state: () => s, world: w } }), [s, w])
+  const lever = useRef<Lever | null>(null)
+  useEffect(() => void Object.assign(window, { cheese: { state: () => s, world: w, programs: () => lever.current?.tries() ?? [], cost: () => lever.current?.cost() } }), [s, w])
 
   const mark = (name: 'film' | 'left' | 'stick' | 'thumbs', on: boolean | string): void => {
     const it = box.current!.dataset
@@ -223,7 +224,7 @@ function Play({ w, next, grown, waits, s, level, again }: { w: World; next?: Wor
   const does = useMemo((): Does => ({ press, taps, inside, squeak: () => me.current.hands?.squeak(), film, again, seen }), [press, taps, inside, film, again, seen])
   const Film = clip()?.Film
   return <div className="cheese" data-on={ed.id} ref={box}>
-    <WorldView world={w} next={next} grown={grown} waits={waits} indoors={() => !!ed.indoors?.(s)} opened={ed.opened} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => game.eye?.(now.game, now, w, own, shape) ?? null)}
+    <WorldView lever={lever} world={w} next={next} grown={grown} waits={waits} indoors={() => !!ed.indoors?.(s)} opened={ed.opened} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => game.eye?.(now.game, now, w, own, shape) ?? null)}
       look={(now) => ({ style: game.style, ...game.look?.(now.game, now, w) })} hear={(now) => game.hear?.(now.game, now, w)} sound={() => (shows.current ? null : loud.out())} drawn={first} hurry rests={() => (hands() === 'fingers' ? COOL : 0)}
       more={(sink, now, shot) => { me.current.shot = shot; game.draw?.(now.game, sink, now, w, shot) }} him={game.hero && ((sink, now, shot) => game.hero!(now.game, sink, now, w, shot))}>
       {(now, shot, look) => <Over s={now} w={w} next={next} shot={shot} look={look} level={level} shows={!!tape} does={does} />}

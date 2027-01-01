@@ -49,10 +49,13 @@ const server = createServer((q, r) => {
 }).listen(0, '127.0.0.1')
 await new Promise((go) => server.once('listening', go))
 const soft = !!process.env.SOFT || process.platform !== 'darwin'
+// Without a graphics card Mesa's own painter, where it is installed, is four times as quick as Chrome's (as in scripts/smoke-page.mjs).
+const LAVA = '/usr/share/vulkan/icd.d/lvp_icd.json', lava = soft && process.platform === 'linux' && existsSync(LAVA)
+if (lava) process.env.VK_DRIVER_FILES = process.env.VK_ICD_FILENAMES = LAVA
 const chrome = process.env.CHROME_BIN ?? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome'].find((f) => existsSync(f))
 const browser = await chromium.launch({
   ...(chrome && { executablePath: chrome }), headless: true,
-  args: ['--mute-audio', ...(soft ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'])],
+  args: ['--mute-audio', ...(lava ? ['--use-gl=angle', '--use-angle=vulkan', '--enable-features=Vulkan', '--disable-vulkan-surface', '--ignore-gpu-blocklist', '--enable-gpu'] : soft ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'])],
 }).catch((e) => stop(`the browser did not start (CHROME_BIN=${chrome ?? 'not set'}): ${e.message.split('\n')[0]}`))
 
 let failed = 0

@@ -231,7 +231,7 @@ function groundOf(): Plugin {
 function oneStyle(game: Game | null): Plugin {
   return {
     name: 'cheese-one-style',
-    transform: (code, id) => (game === 'cheese' && id.endsWith('/src/streamer/world/draw/kit.ts') ? { code: code.replace(/style === "alp"/g, 'true').replace(/BARE\.includes\(style\)/g, 'true').replace(/style === "1985"/g, 'false'), map: null } : null),
+    transform: (code, id) => (game === 'cheese' && id.endsWith('/src/streamer/world/draw/kit.ts') ? { code: code.replace(/style === "alp"/g, 'true').replace(/BARE\.includes\(style\)/g, 'true').replace(/style === "1985"/g, 'false').replace('Object.keys(STYLES)', '["alp"]'), map: null } : null),
   }
 }
 
