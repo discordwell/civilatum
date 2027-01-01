@@ -217,23 +217,23 @@ try {
     console.log(`${name}: ${there} ms from the address to the world, best of ${all.length}; at work ${Math.round(ms)} ms in ${slices} steps, the longest ${Math.round(longest)} ms`)
   }
   if (what === 'levels') {
-    const shots = opt('shots'), levels = opt('level', '0,1,2,3').split(',').map(Number), play = names[0] ?? 'alp', table = new Map(), LONG = Number(opt('ride', 50))
+    const shots = opt('shots'), levels = opt('level', '0,1,2,3').split(',').map(Number), play = names[0] ?? 'alp', table = new Map(), LONG = Number(opt('ride', 40))
     if (shots) mkdirSync(shots, { recursive: true })
-    const p = await world(play, `&quality=${levels[0]}`, opt('size', shots ? '960x540' : '1920x1080').split('x').map(Number))
+    const p = await world(play, `&quality=${Math.max(...levels)}`, opt('size', shots ? '960x540' : '1920x1080').split('x').map(Number))
     for (const level of levels) {
       // On the same page: the programs are the same for all four.
       await p.evaluate((level) => history.replaceState(null, '', location.href.replace(/quality=\d/, `quality=${level}`)), level)
       for (const at of PLACES) {
         if (shots) {
           // Every shadow is drawn in this picture, so that it is the same each time.
-          await p.evaluate(async (at) => { window.__play = 1; window.world.goto(at); window.world.run(60, ''); for (let i = 0; i < 3; i++) { await window.__frame(); window.world.run(1, '') } await window.__frame() }, at)
+          await p.evaluate(async ([at, best]) => { if (best) window.__play = 1; else delete window.__play; window.world.goto(at); window.world.run(60, ''); for (let i = 0; i < (best ? 3 : Number(new URLSearchParams(location.search).get('settle') ?? 9)); i++) { await window.__frame(); window.world.run(1, '') } await window.__frame() }, [at, level === 0])
           await p.screenshot({ path: `${shots}/${at.replace('.view', '')}-${level}.jpg`, type: 'jpeg', quality: 92 })
           continue
         }
-        // He rolls on for so many pictures, twenty a second, as one who plays on such a machine does: what is kept is kept, and what has to be drawn anew is. The first ones, after he has been set down there, say nothing.
+        // He rolls on for so many pictures, twenty a second, as one who plays on such a machine does: what is kept is kept, and what has to be drawn anew is. The first ones, after he has been set down there, say nothing: what far things need is made in them.
         table.set(`${at} ${level}`, await p.evaluate(async ([at, long]) => {
           window.world.goto(at)
-          for (let i = 0; i < 6; i++) { window.world.run(2, 'w'); await window.__frame() }
+          for (let i = 0; i < 40; i++) { window.world.run(1, ''); await window.__frame() }
           const all = []
           for (let i = 0; i < long; i++) { window.world.run(3, i % 30 < 22 ? 'w' : 'wd'); await window.__frame(); const { triangles, calls, parts, called } = window.world.cost(); all.push({ triangles, calls, parts, called }) }
           all.sort((a, b) => a.triangles - b.triangles)

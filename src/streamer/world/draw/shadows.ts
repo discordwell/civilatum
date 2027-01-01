@@ -15,7 +15,7 @@ const AHEAD = 88, AGAIN = 10, SELDOM = 22
 /** Where the sun goes round with him (roll/hours.ts) the wide one may be this much behind it: a degree and a half. */
 const LAGS = 0.9997
 /** What moves throws its far shadow anew in every picture, on a weak machine in every other: whoever is fast would leave it behind. */
-const WAITS = (fine: number): number => (fine ? 0 : 1)
+const WAITS = (fine: number, easy: number): number => (easy ? easy : fine ? 0 : 1)
 export const TEXELS: readonly [number, number] = [(2 * SHARP.half) / SHARP.texels, (2 * WIDE.half) / WIDE.texels]
 
 /** The same of what stands still in the sharp one, on a weaker machine; and in how many parts each is drawn there, by how weak it is (turns.ts). */
@@ -51,7 +51,7 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, fine
     k.cuts.only(flat.live, 0)
     gl.uniformMatrix4fv(flat.live.at('vp'), false, vp)
     k.live.seen(planes(vp), view.at, far, cost)
-    if (far !== Infinity) k.troupe.shadow(vp, cost, true)
+    if (far !== Infinity) k.troupe.shadow(vp, cost, true, easy > 1)
   }
   return {
     sharp, wide, flat, texels: [(2 * SHARP.half) / dots, TEXELS[1]] as const,
@@ -74,7 +74,7 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, fine
         moving(wide, TINY.shade * (fine ? 1 : 0.5))
         for (const piece of pieces) standing('wide shadow', wide, FAR, false, { piece })
         was('wide shadow of what moves')
-        k.stirred = { empty: !some, waits: WAITS(fine) }
+        k.stirred = { empty: !some, waits: WAITS(fine, easy) }
       } else k.stirred.waits--
       const nearby: Much = fine ? NEARBY : FAR
       if (own) {
@@ -93,7 +93,7 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, fine
       moving(sharp, Infinity)
       k.live.hero(cost)
       k.skin.shadow(sharp, cost)
-      k.troupe.shadow(sharp, cost)
+      k.troupe.shadow(sharp, cost, false, easy > 1)
       was('sharp shadow of what moves')
       gl.disable(gl.POLYGON_OFFSET_FILL)
     },

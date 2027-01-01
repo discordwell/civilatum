@@ -48,7 +48,9 @@ const EDGE = Number(new URLSearchParams(location.search).get('edge') ?? DEFAULT_
 /** Pixels that two corners are apart at the most if nobody can tell them from one (still.ts). */
 const GRAIN = 1.6
 /** So many times as many on the alp, by how weak the machine is. */
-const COARSE = [1, 1.6, 2.4, 3.5] as const
+const COARSE = [1, 2, 3, 4.2] as const
+/** And so much nearer the plain versions come there: not by as much as elsewhere, for there are leaner nets of everything between. */
+const PLAINLY = [1, 0.8, 0.75, 0.7] as const
 /** How large the picture in the puddles is, of the whole one, at each fineness. */
 const PUDDLE = [0.3, 0.4, 0.5] as const
 
@@ -531,7 +533,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const view = viewOf(eye, width / height)
     const grain = old ? 0 : (GRAIN * 2 * view.high) / height
     const blurs = (eye.soft ?? 0) > 1 ? BLURS : undefined
-    const much: Much = { ...how, grain: [0, grain * COARSE[eased]!], blurs, leaner: eased }
+    const much: Much = { ...how, ...(eased && { plain: PLAINLY[eased] }), grain: [0, grain * COARSE[eased]!], blurs, leaner: eased }
     const here = weather(w, eye.at, look, s.night, s), sky = look.fine ? here : falls(w, s, eye.at, style, here)
     k.map!.bay.wear(style)
     k.tiles()
@@ -694,6 +696,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         k.meadow.tries()
       } else void k.holed
       yield* together(gl, k.load(turn), ...(alp ? [k.alp().load(turn), k.carve(turn), own(k.skin.coats()), own(k.meadow.load(w))] : []), own(k.map!.load()), own(k.pools.load(w)))
+      // A machine that is known to be a weaker one gets what it will want there now: most of this time it waits for its programs.
+      if (alp && pace.level()) for (const part of [k.map!.blocks, k.map!.copies, k.map!.crown]) yield* own(part.leaner())
       yield* compiled(gl)
     },
     tries: (w) => ready(w).tries(),

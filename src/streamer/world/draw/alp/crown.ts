@@ -25,8 +25,12 @@ const YARD = 9, UPTO = [11, 27, 92, Infinity] as const
 const FEWER = [1, 1.36, 1.85] as const
 /** How many times halved they are on the alp's weaker machines (Much.leaner): in the picture, and where they only throw a shadow. */
 const HALVED = { look: [0, 1, 1, 2], dark: [0, 1, 2, 2] } as const
+/** Metres from the middle of the crown within which one looks at its bark. */
+const TRUNK = 12
 /** Grains of its wood, in metres, for a weaker machine. */
 const GRAINS = [0.1, 0.25, 0.6, 1.2] as const
+/** So much nearer its plainer leaves begin there. */
+const SOONER = [1, 0.6, 0.45, 0.25] as const
 /** The rows of a leaf, from the foot of its stalk to its tip, for each of the four; and whether it has a fold down its middle. */
 const ROWS: readonly { at: readonly number[]; fold: boolean }[] = [
   { at: [-0.34, 0, 0.1, 0.24, 0.42, 0.6, 0.76, 0.9, 1], fold: true }, { at: [-0.34, 0, 0.26, 0.64, 1], fold: true }, { at: [0, 0.24, 0.66, 1], fold: false }, { at: [0, 0.4, 1], fold: false },
@@ -464,6 +468,8 @@ export function crowns(gl: GL, w: World) {
   }
   return {
     load,
+    /** The plainer nets of its wood, all of them. */
+    *leaner(): Generator<void> { while (crown && plainer.length < GRAINS.length) yield* thinned(GRAINS[plainer.length]!) },
     follow(s: State): void { now = crown?.now(s) ?? null },
     /** `begin` makes a program ready for this eye. */
     draw(what: For, begin: (p: Pass) => void, see: Planes, eye: V3, { plain, seen, leaner = 0, grain = [0, 0] }: Much, looks: boolean, cost: Counted, part?: Part): void {
@@ -480,7 +486,7 @@ export function crowns(gl: GL, w: World) {
         const own = few > 1 ? fourth : cells, which = own.map(({ mid, r, more }, i): number => {
           if ((more && few) || (part && i % part.of !== part.i) || !sees(see, ...mid, r)) return -1
           if (what !== 'look') return 3
-          const far = (Math.hypot(mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2]) - r) / plain
+          const far = (Math.hypot(mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2]) - r) / (leaner ? SOONER[leaner]! : plain)
           return UPTO.findIndex((to) => far < to)
         })
         gl.bindVertexArray(leaves)
@@ -501,7 +507,8 @@ export function crowns(gl: GL, w: World) {
       const { mid, r } = round[what === 'look' ? 0 : 1]!
       if (!sees(see, ...mid, r)) return
       // On a weaker machine corners closer together than one can tell there are one, as everywhere (../lean.ts).
-      const may = leaner ? Math.max(grain[0], grain[1] * Math.max(0, Math.hypot(mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2]) - r)) : 0
+      // (Its limbs reach far out over whoever comes near: what counts is how far off the trunk is.)
+      const may = leaner ? Math.max(grain[0], grain[1] * Math.max(0, Math.hypot(mid[0] - eye[0], mid[2] - eye[2]) - TRUNK)) : 0
       let net = -1
       while (net + 1 < GRAINS.length && GRAINS[net + 1]! <= may) net++
       if (net >= 0 && !plainer[net]) lists.later()

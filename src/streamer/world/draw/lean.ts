@@ -73,16 +73,21 @@ export function lean(n: number, at: (i: number, axis: number) => number, ix: Arr
 
 /**
  * Of what is too thin (`lean`) only every so many-th: blades of hay, withies, straw, a bunch of stalks; and each that is left is so many times as broad, so that from far away it is as much as before. What hangs together is one, and of a
- * few (a pole, a rope, a wire) all stay. `at`: where corner `i` lies, and `put` says where it lies now. How many triangles of `whose` are left; those come first.
+ * few (a pole, a rope, a wire) all stay; and so does a net, each thread of which ends where another one does. `at`: where corner `i` lies, and `put` says where it lies now. How many triangles of `whose` are left; those come first.
  */
 export function sparse({ lies, whose, thick }: { lies: Uint32Array; whose: Uint32Array; thick: number }, every: number, at: (i: number, axis: number) => number, put: (triangle: number, corner: number, x: number, y: number, z: number) => void): number {
   const all = whose.length, touches = (s: number, t: number): boolean => {
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const a = lies[s * 3 + i]!, b = lies[t * 3 + j]!; if (at(a, 0) === at(b, 0) && at(a, 1) === at(b, 1) && at(a, 2) === at(b, 2)) return true }
     return false
   }
+  const ends = new Map<number, number>(), key = (i: number): number => Math.imul(Math.round(at(i, 0) * 200), 73856093) ^ Math.imul(Math.round(at(i, 1) * 200), 19349663) ^ Math.imul(Math.round(at(i, 2) * 200), 83492791)
   const begins: number[] = []
   for (let t = thick; t < all; t++) if (t === thick || !(touches(t, t - 1) || (t - 2 >= begins.at(-1)! && touches(t, t - 2)))) begins.push(t)
-  if (begins.length < FEW) {
+  // At how many places threads meet: where that is at most of them it is a net.
+  for (const [b, from] of begins.entries()) for (const k of new Set(Array.from(lies.subarray(from * 3, (begins[b + 1] ?? all) * 3), key))) ends.set(k, (ends.get(k) ?? 0) + 1)
+  let meet = 0
+  for (const n of ends.values()) if (n > 1) meet++
+  if (begins.length < FEW || meet > ends.size * KNOTTED) {
     for (let t = thick; t < all; t++) for (let c = 0; c < 3; c++) { const i = lies[t * 3 + c]!; put(t, c, at(i, 0), at(i, 1), at(i, 2)) }
     return all
   }
@@ -108,5 +113,5 @@ export function sparse({ lies, whose, thick }: { lies: Uint32Array; whose: Uint3
   }
   return left
 }
-/** Fewer thin things than these stay as they are. */
-const FEW = 24
+/** Fewer thin things than these stay as they are; and what has more than such a part of its corners in common with another thread. */
+const FEW = 24, KNOTTED = 0.3
