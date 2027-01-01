@@ -131,7 +131,7 @@ export const FINCH = figure({
     { stuff: 'hoof', paint: ['bill', 'horn'], bone: 'head', worn: (p) => 0.75 * smooth((p[0] - HEAD[0] - 0.3 + 1.2 * most(0, p[1] - HEAD[1] + 0.05)) / 0.15), line: { path: through([h(0.17, -0.02), h(0.27, -0.035), h(0.36, -0.058), h(0.435, -0.085)]), r: (t) => 0.082 * (1 - t) ** 0.8 + 0.004, wide: () => 0.86, steps: 12, sides: 14 } },
     { stuff: 'hoof', paint: ['bill', 'horn'], bone: 'jaw', worn: (p) => 0.6 * smooth((p[0] - HEAD[0] - 0.31) / 0.12), line: { path: through([h(0.16, -0.075), h(0.25, -0.083), h(0.33, -0.086), h(0.405, -0.088)]), r: (t) => 0.056 * (1 - t) ** 0.8 + 0.003, wide: () => 0.95, steps: 9, sides: 12 } },
     { stuff: 'dark', paint: 'horn', bone: 'head', pair: true, near: 1, bead: { at: h(0.245, 0.018, 0.045), r: [0.016, 0.009, 0.007], out: [0.4, 0.5, 0.75] } },
-    { stuff: 'pearl', paint: ['black', 'brown'], bone: 'head', pair: true, worn: -1, bead: { at: h(0.1, 0.04, 0.184), r: [0.058, 0.057, 0.04], out: EYE } },
+    { stuff: 'pearl', paint: ['black', 'brown'], bone: 'head', pair: true, worn: -1, bead: { at: h(0.113, 0.041, 0.197), r: [0.059, 0.058, 0.036], out: EYE } },
     ...TAILED, ...FOLDED, ...STRETCHED,
     { stuff: 'hoof', paint: ['leg', 'horn'], bone: 'footR', pair: true, worn: 0.1, seam: () => 0.035, line: { path: through([[0, 0.03, 0], [-0.03, 0.16, 0.0], [-0.02, 0.3, 0.0]]), r: (t) => 0.021 + 0.03 * t ** 5, steps: 6, sides: 8 } },
     ...[-0.4, 0.02, 0.44].map((a) => claw(a, 0.21)), claw(Math.PI, 0.17),
