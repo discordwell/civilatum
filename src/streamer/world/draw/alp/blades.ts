@@ -116,8 +116,8 @@ void main(){
 #ifdef HIGH
   vec2 lean=way*(.07+.2*k.z)+wind*.62+push;
 #else
-  // (Down the slope, as the snow slid.)
-  vec2 lean=way*.32+wind*.5*(1.-old_)+push*.8+b2*2.4*old_;
+  // (That lies every way, and more of it down the slope.)
+  vec2 lean=way*mix(.32,.8,old_)+wind*.5*(1.-old_)+push*.8+b2*1.1*old_;
 #endif
   lean/=max(1.,length(lean)*.72);
 #ifdef HIGH

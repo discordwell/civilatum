@@ -30,7 +30,7 @@ float firn(vec3 p, vec3 m, vec3 P, float far, float deep, float gone, inout vec3
   vec3 q=p+.22*waves_(p*.37), q2=vec3(q.x*.8+q.z*.6,q.y+.37,q.z*.8-q.x*.6), m2=vec3(m.x*.8+m.z*.6,m.y,m.z*.8-m.x*.6);
   vec3 small=mix(allRound(q/1.31,m),allRound(q.zxy/.83+.4,m.zxy),.5), grain=.5+.72*(allRound(q/.29,m)+allRound(q2/.43,m2)-1.);
   float top_=smoothstep(.25,.8,n.y)*(1.-deep);
-  // Dust gathers on the ridges between the hollows, needles and seeds lie where the wind has left them.
+  // Dust gathers on the ridges between the hollows.
   float dust=smoothstep(.42,.72,mid.r*.55+wide.g*.5+.12*(small.b-.5))*top_;
 #if !defined(HERO) && !defined(LIVE)
   // The sun has dished it, hollow beside hollow, each as large as his wheel or half of it, and sharp where two of them meet.
@@ -44,7 +44,6 @@ float firn(vec3 p, vec3 m, vec3 P, float far, float deep, float gone, inout vec3
   }
 #endif
   c*=mix(vec3(1.),vec3(.8,.77,.72),dust*.75);
-  c=mix(c,vec3(.4,.34,.27),top_*close_*.7*smoothstep(.79,.8,small.g*.4+grain.r*.6));
   // Where it has been cut one sees the winter: each fall of snow a layer, and between two of them the dust of a fine week.
   float side=1.-smoothstep(.3,.62,abs(n.y)), l=P.y*1.15+.6*(wide.r-.5)+.25*(mid.g-.5);
   vec3 falls=textureLod(marks,vec3(l*.21,.42,${BLOTS}.),1.).rgb;
@@ -53,8 +52,14 @@ float firn(vec3 p, vec3 m, vec3 P, float far, float deep, float gone, inout vec3
 #if defined(HERO) || defined(LIVE)
   n=embossed(n,P,(near_*.04*(small.r-.5)+close_*.014*(grain.g-.5))*(1.-smoothstep(.12,.5,deep)));
 #else
-  // (Its grain off a tile that knows its slopes: worked out from pixel to pixel it was a weave.)
-  if(close_>0.){ vec2 a=p.xz+p.y*vec2(.6,-.4), ax=dFdx(a), ay=dFdy(a); n=tilted(n,leans(alps(T_GRIT,a,ax,ay,1.3),T_GRIT)*.55*close_*(1.-smoothstep(.12,.5,deep)),ax,ay,dFdx(P),dFdy(P)); }
+  // Coarse as salt, and frozen into crumbs: off tiles that know their slopes, for worked out from pixel to pixel it was a weave, and without it a sheet.
+  float coarse=(1.-smoothstep(8.,30.,far))*(1.-smoothstep(.12,.5,deep));
+  if(coarse>0.){
+    vec2 a=p.xz+p.y*vec2(.6,-.4), ax=dFdx(a), ay=dFdy(a);
+    vec4 salt=alps(T_GRIT,a,ax,ay,1.7), crumbs=alps(T_SOIL,a.yx,ax.yx,ay.yx,.62);
+    n=tilted(n,(leans(salt,T_GRIT)*1.1+leans(crumbs,T_SOIL).yx*.42)*coarse,ax,ay,dFdx(P),dFdy(P));
+    c*=1.+coarse*(.55*(salt.b-.5)+.3*(min(crumbs.a,.8)-.42));
+  }
 #endif
   n=normalize(n+waves_(p)*(.05+.11*deep)*near_);
   // What has melted and frozen again has bubbles and long cracks in it.
@@ -82,9 +87,9 @@ vec3 firnLit(vec3 lit, vec3 c, vec3 n, vec3 P, vec3 way, float far, float sun, v
   lit+=c*shade*mix(vec3(.02,.05,.12),vec3(.05,.17,.27),deep)*(.35+.65*r.a);
   lit=mix(lit,lit*vec3(.8,.97,1.12),.55*(1.-sun*smoothstep(-.1,.35,l)));
   if(far<34.){
-    vec3 q=P*15.;
+    vec3 q=P*21.;
     vec3 g=floor(q), h=hash3(g);
-    float spark=pow(max(dot(normalize(h-.5+n*.35),halfway(way)),0.),70.)*(1.-smoothstep(.1,.34,length(q-g-.5)));
+    float spark=pow(max(dot(normalize(h-.5+n*.35),halfway(way)),0.),70.)*(1.-smoothstep(.06,.28,length(q-g-.5)));
     lit+=glow*spark*(5.5-4.*deep)*(.05+.95*sun)*(1.-smoothstep(12.,34.,far));
   }
   return lit;

@@ -10,7 +10,7 @@ import { wrap } from '../../../ride/tuning'
 import type { Body, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
 import { MOUND, RUNS } from './plan'
-import { lumps, skin, stone } from './skin'
+import { lumps, skin } from './skin'
 
 // The marmots on the brow: one of them always stands and looks. When he comes into sight that one whistles, and they are gone, plop, plop, plop. Whoever then waits has one of them behind him. They are the young one
 // who wants a lift (alp/folk/marmot.ts), grown up; since he has been brought home they let one come nearer.
@@ -21,7 +21,7 @@ const EARTH: RGB = [0.45, 0.35, 0.25], PALE: RGB = [0.6, 0.5, 0.38]
 /** What they have dug out and thrown down the slope, trodden flat before the door, and the door: black. It lies on the slope as that lies, and its foot in the earth: made level it had stood out of the hill like a boat, and through the door one saw the grass. */
 interface Heap { x: number; z: number; yaw: number; r: number; high: number; /** How wide the door is; 0: none. */ hole: number; seed: number }
 const heap = (site: Site, { x, z, yaw, r, high, hole, seed }: Heap): void => {
-  const [n, m] = [40, 20], points: V3[] = [], [c, d] = [Math.cos(yaw), Math.sin(yaw)]
+  const [n, m] = [72, 30], points: V3[] = [], [c, d] = [Math.cos(yaw), Math.sin(yaw)]
   /** So high over the ground there: `a` and `far` from its middle. */
   const on = (a: number, far: number, up: (p: V3) => number): V3 => {
     const p: V3 = [Math.cos(a) * far, 0, Math.sin(a) * far], px = x + p[0] * c + p[2] * d, pz = z - p[0] * d + p[2] * c
@@ -32,30 +32,18 @@ const heap = (site: Site, { x, z, yaw, r, high, hole, seed }: Heap): void => {
     const far = r * (1.12 + 0.42 * Math.max(0, Math.cos(a)) + 0.18 * Math.sin(a * 2 + seed) + 0.1 * Math.sin(a * 5 - seed) + 0.07 * Math.sin(a * 9 + seed * 3)), back = 1 + 0.55 * Math.max(0, -Math.cos(a))
     // It runs out over a wheel's width, thinner and thinner, until the grass has it.
     return on(a, mix(far, hole * (1 + 0.14 * Math.sin(a * 3 + seed)), u), (p) => {
-      const rough = 0.34 * lumps([p[0] + seed * 9, 0, p[2]], 2.1, seed) + 0.17 * lumps([p[0], 0, p[2] + seed * 5], 0.7, seed + 3) + 0.1 * lumps([p[0], 2, p[2]], 0.34, seed + 5)
+      const rough = 0.34 * lumps([p[0] + seed * 9, 0, p[2]], 2.1, seed) + 0.27 * lumps([p[0], 0, p[2] + seed * 5], 0.8, seed + 3) + 0.2 * Math.max(0, lumps([p[0], 2, p[2]], 0.42, seed + 5))
       return high * back * (0.16 * rise(0, 0.3, u) + 0.84 * rise(0.12, 0.95, u)) * (hole ? 1 - 0.3 * rise(0.88, 1, u) : 1) - 0.2 * (1 - rise(0, 0.14, u)) + high * rough * rise(0, 0.25, u)
     })
   }
   for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) points.push(at((i / n) * Math.PI * 2, j / m))
   if (hole) for (const [k, y] of [[0.94, 0.55], [0.8, 0.3], [0.4, 0.22], [0.01, 0.21]] as const) for (let i = 0; i <= n; i++) points.push(on((i / n) * Math.PI * 2, hole * k, () => high * y))
-  const clod = (i: number, q: number): number => { const v = Math.sin(i * 91.7 + seed * 37.3 + q * 17.9) * 43758.5; return v - Math.floor(v) }
-  site.draw((s) => {
-    skin(s, points, n + 1, (p, _n, i, j) => {
-      if (j > m) { const k = [0.3, 0.12, 0.05, 0.03][j - m - 1]!; return [EARTH[0] * k, EARTH[1] * k, EARTH[2] * k] }
-      // Dark and damp at its foot, where it lies in the grass.
-      const k = (0.84 + 0.3 * lumps(p, 1.3, seed + 7)) * mix(0.72, 1, rise(0.06, 0.4, j / m)), pale = rise(0.25, 0.9, j / m) * (0.5 + 0.5 * Math.cos((i / n) * Math.PI * 2))
-      return [mix(EARTH[0], PALE[0], pale) * k, mix(EARTH[1], PALE[1], pale) * k, mix(EARTH[2], PALE[2], pale) * k]
-    }, ALP.soil, { round: true, turn: true })
-    // It is clods, large and small, and some of them have rolled on.
-    for (let i = 0; i < 34; i++) {
-      const size = 0.07 + 0.17 * clod(i, 5) ** 2, p = at(clod(i, 6) * Math.PI * 2, 0.08 + 0.78 * clod(i, 7)), k = 0.78 + 0.34 * clod(i, 8)
-      stone(s, { seed: seed * 17 + i, r: [size * 1.2, size, size * 1.1], round: 5 }, 2, [EARTH[0] * k, EARTH[1] * k, EARTH[2] * k], ALP.soil, [p[0], p[1] + size * 0.2, p[2]])
-    }
-    for (let i = 0; i < 16; i++) {
-      const a = (clod(i, 1) - 0.5) * 4.4 + (i % 4 ? 0 : Math.PI), size = 0.1 + 0.24 * clod(i, 2) ** 2, o = on(a, r * (1.1 + 0.55 * Math.max(0, Math.cos(a)) + 0.5 * clod(i, 3)), () => size * 0.3), k = 0.66 + 0.3 * clod(i, 4)
-      stone(s, { seed: seed * 31 + i, r: [size * 1.25, size * 0.8, size], round: 5 }, 3, [EARTH[0] * k, EARTH[1] * k, EARTH[2] * k], ALP.soil, o)
-    }
-  }, { seen: 260 })
+  site.draw((s) => skin(s, points, n + 1, (p, _n, i, j) => {
+    if (j > m) { const k = [0.3, 0.12, 0.05, 0.03][j - m - 1]!; return [EARTH[0] * k, EARTH[1] * k, EARTH[2] * k] }
+    // Dark and damp at its foot, where it lies in the grass.
+    const k = (0.84 + 0.3 * lumps(p, 1.3, seed + 7)) * mix(0.72, 1, rise(0.06, 0.4, j / m)), pale = rise(0.25, 0.9, j / m) * (0.5 + 0.5 * Math.cos((i / n) * Math.PI * 2))
+    return [mix(EARTH[0], PALE[0], pale) * k, mix(EARTH[1], PALE[1], pale) * k, mix(EARTH[2], PALE[2], pale) * k]
+  }, ALP.soil, { round: true, turn: true }), { seen: 260 })
 }
 
 /** For how each of them holds himself, from picture to picture. */
