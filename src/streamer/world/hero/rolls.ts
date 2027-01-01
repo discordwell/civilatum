@@ -50,7 +50,7 @@ export function standsOn(s: State, r: Wheel): Stand[] {
   // What is missing lies from down - GAP to down + GAP: on either side of that the nearest there is to straight down.
   return (r.whole ? [0] : [Math.min(0, down - GAP), Math.max(0, down + GAP)]).concat(r.whole ? [Math.PI] : []).map((a) => {
     const over = Math.max(0, high - Math.cos(a)) * r.radius, along = -Math.sin(a) * r.radius
-    return { at: [r.at[0] + c * along + n * aside, r.at[1], r.at[2] - n * along + c * aside], long: (0.13 + 0.65 * Math.sqrt(2 * soft)) * r.radius + 0.5 * over, much: Math.exp(-over / 0.13) }
+    return { at: [r.at[0] + c * along + n * aside, r.at[1], r.at[2] - n * along + c * aside], long: (0.18 + 0.7 * Math.sqrt(2 * soft)) * r.radius + 0.5 * over, much: Math.exp(-over / 0.13) }
   })
 }
 /** Half as wide as that spot is: leaning it stands on one edge of itself. */
