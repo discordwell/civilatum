@@ -47,6 +47,7 @@ export function land(x: number, z: number): number {
   // To the west and the east it falls a little.
   y -= rise(120, 300, Math.abs(x)) * 5
   for (const [px, pz, wide, high] of HUMPS) {
+    if (Math.abs(x - px) >= wide * 2 || Math.abs(z - pz) >= wide * 2) continue
     const d = Math.hypot(x - px, z - pz) / wide
     if (d < 2) y += high * (1 - rise(0, 2, d))
   }

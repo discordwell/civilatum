@@ -442,6 +442,7 @@ const SHORT = 32767
 const leafy = (tip: number): number => -1 - Math.round(tip * 126)
 export const TIP = 'float tipOf(float own){ return own<0.?clamp((-own*127.-1.)/126.,0.,1.):-1.; }'
 
+const byte = (v: number): number => (v <= 0 ? 0 : v >= 1 ? 255 : (v * 255 + 0.5) | 0)
 /**
  * A Sink's corners in less room. The cheese keeps in its paint where on the cheese one is, from -1 to 1. And every flat quad gets coordinates of its own, for grain, flutes and
  * whatever else has a direction: metres along its longer side and across it, and how long and wide it is. What is no flat quad has a length of 0, and an edge that box() or
@@ -452,7 +453,6 @@ export function pack(data: Float32Array, floats: number, tips?: Float32Array, la
   const corners = floats / FLOATS
   const out = new ArrayBuffer(corners * PACKED)
   const f = new Float32Array(out), b = new Int8Array(out), u = new Uint8Array(out), h = new Int16Array(out)
-  const byte = (v: number) => (v <= 0 ? 0 : v >= 1 ? 255 : (v * 255 + 0.5) | 0)
   const paint = [0, 0, 0], lies = [0, 0, 0, 0]
   for (let i = 0, p = 0, q = 0; i < corners; i++, p += FLOATS, q += PACKED) {
     const w = q >> 2
@@ -463,11 +463,15 @@ export function pack(data: Float32Array, floats: number, tips?: Float32Array, la
     b[q + 13] = Math.round(data[p + 4]! * 127)
     b[q + 14] = Math.round(data[p + 5]! * 127)
     if (tips && tips[i]! >= 0) b[q + 15] = leafy(tips[i]!)
-    const stuff = data[p + 9]!
-    const turn = stuff % 20 === 2 && stuff < 20
-    for (let k = 0; k < 3; k++) {
-      const c = data[p + 6 + k]!
-      u[q + 16 + k] = byte(turn ? (c + 1) / 2 : c)
+    const stuff = data[p + 9]!, c0 = data[p + 6]!, c1 = data[p + 7]!, c2 = data[p + 8]!
+    if (stuff === 2) {
+      u[q + 16] = byte((c0 + 1) / 2)
+      u[q + 17] = byte((c1 + 1) / 2)
+      u[q + 18] = byte((c2 + 1) / 2)
+    } else {
+      u[q + 16] = byte(c0)
+      u[q + 17] = byte(c1)
+      u[q + 18] = byte(c2)
     }
     u[q + 19] = stuff
     if (isGrown(data, p)) {

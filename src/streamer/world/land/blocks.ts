@@ -16,8 +16,6 @@ const THREE = FLOATS * 3
 /** Numbers a corner in what MapDef.lays says. */
 const LAID = 5
 
-interface Pile { place: number; data: Float32Array; n: number; low: [number, number, number]; high: [number, number, number]; seen: number; flat: boolean; there?: Still['there']; lays?: Int16Array }
-
 /** So many numbers from one corner of a block to the next, where one asks only where they lie. */
 export const STRIDE = PACKED / 4
 /** Where the corners of a block lie: the first three numbers of every STRIDE. The others are none. */
@@ -33,27 +31,22 @@ export function unpacked(b: Pick<Block, 'n' | 'packed'>): Float32Array {
   }
   return out
 }
-/** What a block keeps of the corners of a Sink. Where it says how they lie it is the alp, and there nobody has written anything: the numbers of some of its stuffs are those of the island's letters. */
-export const packedUp = (data: Float32Array, lays?: Int16Array): Pick<Block, 'n' | 'packed' | 'says'> => ({ n: data.length / FLOATS, packed: pack(data, data.length, undefined, lays), says: lays ? [] : writings(data, 0, data.length) })
+/** What a block keeps of the corners of a Sink. */
+export const packedUp = (data: Float32Array): Pick<Block, 'n' | 'packed' | 'says'> => ({ n: data.length / FLOATS, packed: pack(data, data.length), says: writings(data, 0, data.length) })
 
 /** Which square a triangle lies in, along x (0) or z (2). */
 const squareOf = (d: Float32Array, i: number, a: 0 | 2): number => Math.floor((d[i + a]! + d[i + FLOATS + a]! + d[i + 2 * FLOATS + a]!) / 3 / BLOCK)
-function put(pile: Pile, d: Float32Array, from: number, to: number, lays?: Int16Array): void {
-  const need = pile.n + to - from
+/** What has been put down in one square so far: as the Sink had it, or packed already. */
+interface Pile { place: number; data: Float32Array | Uint8Array; n: number; low: [number, number, number]; high: [number, number, number]; seen: number; flat: boolean; there?: Still['there'] }
+/** Puts these numbers on a pile, and makes its box as large as the corners `from` to `to` of a Sink want it. */
+function put(pile: Pile, what: Float32Array | Uint8Array, d: Float32Array, from: number, to: number): void {
+  const need = pile.n + what.length
   if (need > pile.data.length) {
-    let size = pile.data.length * 2
-    while (size < need) size *= 2
-    const more = new Float32Array(size)
-    more.set(pile.data.subarray(0, pile.n))
+    const was = pile.data, more = new (was.constructor as new (n: number) => typeof was)(Math.max(was.length * 2, need))
+    more.set(was.subarray(0, pile.n))
     pile.data = more
-    if (pile.lays) {
-      const wider = new Int16Array((size / FLOATS) * LAID)
-      wider.set(pile.lays.subarray(0, (pile.n / FLOATS) * LAID))
-      pile.lays = wider
-    }
   }
-  pile.data.set(d.subarray(from, to), pile.n)
-  if (lays) pile.lays!.set(lays.subarray((from / FLOATS) * LAID, (to / FLOATS) * LAID), (pile.n / FLOATS) * LAID)
+  pile.data.set(what, pile.n)
   pile.n = need
   const { low, high } = pile
   let [x0, y0, z0] = low, [x1, y1, z1] = high
@@ -76,11 +69,13 @@ export class Blocks {
   /** Whoever is not always there, each on a pile of his own. */
   private readonly comes: Still['there'][] = [undefined]
 
+  /** `lays`: of a map that says itself how its corners lie. There each corner can be packed as soon as it comes, for it needs none of its neighbours for that; and nobody has written anything there (the numbers of some of
+   * its stuffs are those of the island's letters). */
   constructor(private readonly lays?: MapDef['lays']) {}
 
   private at(key: string, place: number, seen: number, flat = false, there?: Still['there']): Pile {
     let pile = this.piles.get(key)
-    if (!pile) this.piles.set(key, pile = { place, data: new Float32Array(THREE * 64), n: 0, low: [Infinity, Infinity, Infinity], high: [-Infinity, -Infinity, -Infinity], seen, flat, there, lays: this.lays && new Int16Array(64 * 3 * LAID) })
+    if (!pile) this.piles.set(key, pile = { place, data: this.lays ? new Uint8Array(PACKED * 3 * 64) : new Float32Array(THREE * 64), n: 0, low: [Infinity, Infinity, Infinity], high: [-Infinity, -Infinity, -Infinity], seen, flat, there })
     return pile
   }
 
@@ -91,12 +86,11 @@ export class Blocks {
     if (!this.comes.includes(how.there)) this.comes.push(how.there)
     const comes = this.comes.indexOf(how.there)
     // Before it is cut up: a square knows nothing of the beam that runs through it.
-    const lays = this.lays?.(d, n)
-    const squares = new Map<number, Pile>()
-    // Those that go into the same square one after the other go there together.
+    const lays = this.lays?.(d, n), squares = new Map<number, Pile>()
     for (let from = 0, to = 0; from < n; from = to) {
       if (from) yield
-      const end = Math.min(n, from + THREE * 1500)
+      const end = Math.min(n, from + THREE * 1500), packed = lays && pack(d.subarray(from, end), end - from, undefined, lays.subarray((from / FLOATS) * LAID, (end / FLOATS) * LAID))
+      // Those that go into the same square one after the other go there together.
       while (to < end) {
         const begin = to, x = squareOf(d, to, 0), z = squareOf(d, to, 2)
         do to += THREE
@@ -104,7 +98,7 @@ export class Blocks {
         const key = x * 4096 + z
         let pile = squares.get(key)
         if (!pile) squares.set(key, (pile = this.at(`${place} ${seen} ${x} ${z} ${how.flat ? 1 : 0} ${comes}`, place, seen, how.flat, how.there)))
-        put(pile, d, begin, to, lays)
+        put(pile, packed ? packed.subarray(((begin - from) / FLOATS) * PACKED, ((to - from) / FLOATS) * PACKED) : d.subarray(begin, to), d, begin, to)
       }
     }
   }
@@ -112,9 +106,9 @@ export class Blocks {
   /** `last`: nothing comes any more, and each pile goes as soon as it is a block. */
   *all(last: boolean): Generator<void, Block[], void> {
     const out: Block[] = []
-    for (const [key, { place, low, high, data, n, seen, flat, there, lays }] of this.piles) {
+    for (const [key, { place, low, high, data, n, seen, flat, there }] of this.piles) {
       if (last) this.piles.delete(key)
-      out.push({ place, low, high, ...packedUp(data.subarray(0, n), lays), seen, flat, there })
+      out.push({ place, low, high, ...(data instanceof Uint8Array ? { n: n / PACKED, packed: data.slice(0, n), says: [] } : packedUp(data.subarray(0, n))), seen, flat, there })
       yield
     }
     return out
