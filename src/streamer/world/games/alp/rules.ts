@@ -11,6 +11,7 @@ import { alpHats } from '../../alp/hats/index'
 import { lightAt } from '../../alp/hours'
 import { DAY, goesTo, hourOf, nights } from './day'
 import * as evening from './evening'
+import * as guide from './guide'
 import * as help from './help'
 import type { Kept, Rules } from './state'
 import * as struck from './struck'
@@ -85,6 +86,7 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   struck.step(r, s, w, i)
   evening.step(r, s, w)
   help.step(r, s, w)
+  guide.step(r, s, w)
   if (s.tick - (justThere(w, s, HALT)?.since ?? s.tick) > 70) facesOn(w, s, nextOne(s))
   // The hour.
   stands(r, s, w)

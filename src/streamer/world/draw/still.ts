@@ -294,7 +294,7 @@ const ROW = 256
 
 /** A net of fewer corners: where it lies, and where in it each family begins. */
 interface Leaner { vao: WebGLVertexArrayObject; first: number; n: number; from: Uint32Array | null }
-interface Kind { prop: Copies['prop']; /** For each of its shapes, and each of FINER; null: that would leave most of it. Nothing yet: nobody has asked. */ leaner: (Leaner | null)[][] | null; /** The same for each of its copies where it stands, if there are only a few of them; before those as it is, if it is small. */ once: (Leaner | null)[][][] | null; airy: boolean; hangs: boolean; whose: Whose; shapes: Shape[]; /** Where in each of its shapes each family begins; null: it is in no such order. */ each: (Uint32Array | null)[]; /** Whether something of it goes thin before the lens. */ leafy: boolean; from: number; n: number; r: number; middle: number; box: Shaped['box']; says: Writing[]; seen: number; stands: Stand[] }
+interface Kind { prop: Copies['prop']; /** For each of its shapes, and each of FINER; null: that would leave most of it. Nothing yet: nobody has asked. */ leaner: (Leaner | null)[][] | null; /** The same for each of its copies where it stands, if there are only a few of them; before those as it is, if it is small. */ once: (Leaner | null)[][][] | null; airy: boolean; /** Wire: where it would go it only gets thinner. */ thins: boolean; hangs: boolean; whose: Whose; shapes: Shape[]; /** Where in each of its shapes each family begins; null: it is in no such order. */ each: (Uint32Array | null)[]; /** Whether something of it goes thin before the lens. */ leafy: boolean; from: number; n: number; r: number; middle: number; box: Shaped['box']; says: Writing[]; seen: number; stands: Stand[] }
 /** Copies side by side, asked together whether anybody sees them: numbers `from` to `to`, the ball round all of them, and the largest one's size. */
 interface Stand { from: number; to: number; x: number; y: number; z: number; r: number; largest: number }
 /** Metres of a square in which they are asked together, and how many at the most. */
@@ -412,7 +412,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       const each = yield* packs(own, tips, pieces), after = before
       const shapes = own.map((s): Shape => ({ ...s, first: s.first + after, and: s.and && [s.and[0] + after, s.and[1]] }))
       before += mesh.n / FLOATS
-      const kind: Kind = { prop, leaner: null, once: null, airy: !prop.solid, hangs: !!prop.hangs, whose: whoseIs(prop), shapes, each, leafy, from, n, r, middle, box, says, seen: prop.seen ?? 0, stands: [] }
+      const kind: Kind = { prop, leaner: null, once: null, airy: !prop.solid, thins: !!prop.thins, hangs: !!prop.hangs, whose: whoseIs(prop), shapes, each, leafy, from, n, r, middle, box, says, seen: prop.seen ?? 0, stands: [] }
       kinds.push(kind)
       for (let i = from; i < from + n; i++) encircle(kind, i)
       if (stays) for (let i = from, begun = from; i < from + n; i++) {
@@ -672,7 +672,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
               const u = goes.of(named ? NAMED + own * MOST_OF + named[i]! : own + i, [frames[f]! + mx[0] + my[0] + mz[0], frames[f + 1]! + mx[1] + my[1] + mz[1], frames[f + 2]! + mx[2] + my[2] + mz[2]], axis(0, half[0]!), axis(1, half[1]!), axis(2, half[2]!), k.whose)
               if (u) {
                 away[gone * 2] = i + 1
-                away[gone++ * 2 + 1] = u
+                away[gone++ * 2 + 1] = k.thins ? -u : u
                 fades[some] = 1
               }
             }

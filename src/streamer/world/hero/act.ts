@@ -29,6 +29,8 @@ export const acts = {
     'yawn',    // Stretches and covers his mouth.
     'tada',    // Both paws up, over his shoulder to you.
     'where',   // Left, right, you.
+    'peers',   // Before his toes the world ends: he throws himself back, looks down, his arms go round and his tail is a stick, and then he looks at you. ride/onward.ts
+    'stumped', // It does not go on here: up and down at act.at, and over his shoulder to you, and again. ride/onward.ts
     'flee',    // It is right behind him: over his shoulder, and to whoever looks, again and again.
     'sit',     // Beside Grandma, and at the long table: there he looks at act.at, and with what 'chews' has his mouth full. Takes eighteen ticks to get up.
   ],
@@ -207,6 +209,19 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
       ears: 0.6, side: 0, roll: 0 }
     case 'where': return { ...beats(p, [between(t, 0, 0.4), { ...FACES.unsure, turn: 1, nod: 0.05, wide: 0.5, ears: 0.7, you: 0 }],
       [between(t, 0.4, 0.83), { ...FACES.unsure, turn: -1, nod: 0.05, wide: 0.5, ears: 0.7, you: 0 }], [ease((t - 0.83) / 0.1), { ...you, ears: 0.7 }]), off: 0 }
+    case 'peers': {
+      // One paw goes forward and the other back, faster than one can count, and then slower; and he is not over yet.
+      const back = between(t, 0, 0.3, 0.07), down = between(t, 0.2, 1.02, 0.12), us = ease((t - 0.94) / 0.1), mills = 25 * t - 5 * t * t, much = ease(t / 0.1) * (1 - 0.75 * us), sways = Math.sin(t * 11) * (1 - us)
+      const q = beats(p, [back, { ...FACES.scream, mouth: 0.6, roll: 0.5, fore: -0.14, nod: -0.1, ears: -0.9 }], [down, { ...FACES.alarm, wide: 1, mouth: 0.2, roll: -0.5 + 0.2 * sways, fore: 0.06 + 0.05 * sways, nod: -0.74, gaze: [2.2, -5, 0], you: 0, ears: 0.9 }], [us, { ...you, mouth: 0.1, roll: 0.06, ears: 0.8 }])
+      return { ...q, yaw: eye * 0.3, hips: eye * 0.16, side: 0.1 * sways, dizzy: 0, slip: 0, up: 0.56, splay: 1, arms: 1.35, off: 1, curl: 0.03, lift: 0.95, wag: 0,
+        hands: [0, 1].map((i): V3 => { const a = mills + i * 2.5, z = (2 * i - 1) * 1.3; return [mix(0.25, 0.85 * Math.cos(a), much), mix(-0.05, 0.5 + 0.85 * Math.sin(a), much), z] }) as [V3, V3] }
+    }
+    case 'stumped': {
+      const [x, y, z] = relative(foot, a.at ?? atIn(foot, [3, 1, 0])), there = clamp(Math.atan2(-z, x), -1.2, 1.2), beat = t % 3.1, us = between(beat, 1.0, 2.35, 0.13), looks = Math.sin(beat * 5.2)
+      // All the way up it, and down it again; and then: well?
+      return { ...beats(p, [1, { ...FACES.works, brow: 0.2, smile: -0.4, turn: there * 0.7, nod: 0.18 + 0.42 * looks, gaze: [x, y + 2.4 * looks, z], you: 0, ears: 0.5, cock: 0.1 * Math.cos(beat * 2.6) }], [us, { ...FACES.unsure, yaw: eye * 0.32, turn: clamp(eye * 0.62, -1.7, 1.7), nod: pitch + 0.03, cock: -0.18 * (Math.sign(eye) || 1), ears: 0.3, you: 1 }]),
+        hips: 0, roll: -0.08, side: 0, dizzy: 0, slip: 0, droop: 0, off: 1, hands: us > 0.5 ? pair(0.36, 0.42 + 0.05 * Math.sin(5 * t), 1.12) : pair(0.34, -0.12, 0.72), lift: 0.2, curl: 0.7, wag: 0.35 }
+    }
     case 'flee': {
       const back = between(t % 1.7, 0.7, 1.25, 0.15), side = Math.floor(t / 1.7) % 2 ? 1 : -1
       return { roll: -0.2, yaw: eye * 0.3 * (1 - back) + 0.5 * side * back, turn: eye * 0.6 * (1 - back) + 1.25 * side * back, nod: pitch * (1 - back), ...FACES.scream, mouth: 0.85, ears: -1, dizzy: 0, you: 1 - back,

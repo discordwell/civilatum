@@ -66,13 +66,13 @@ function back(s: Sink, t: Sink, f: Frame): void {
   }
   s.n = j
 }
-export type How = Pick<Prop, 'floor' | 'plain' | 'seen'> & { solid?: true | ((s: Sink) => void); far?: (s: Sink) => void }
+export type How = Pick<Prop, 'floor' | 'plain' | 'seen' | 'thins'> & { solid?: true | ((s: Sink) => void); far?: (s: Sink) => void }
 let nth = 0
 /** Something that is there once, drawn in the axes of the map; its grain runs along the x of `turned(o, yaw, 0, roll)`. What is painted in the axes of the map knows no grain: so it is a prop with one copy. */
 export function once(site: Site, name: string, o: V3, yaw: number, roll: number, draw: (s: Sink) => void, how: How = {}): void {
   const f = turned(o, yaw, 0, roll)
   const own = (g: (s: Sink) => void) => (s: Sink): void => { const t = new Sink(); t.bevel = s.bevel; g(t); back(s, t, f) }
-  site.put({ id: `hut.${name}.${nth++}`, floor: how.floor, plain: how.plain, seen: how.seen, draw: own(draw), far: how.far && own(how.far), solid: how.solid === true ? own(draw) : how.solid && own(how.solid) },
+  site.put({ id: `hut.${name}.${nth++}`, floor: how.floor, plain: how.plain, seen: how.seen, thins: how.thins, draw: own(draw), far: how.far && own(how.far), solid: how.solid === true ? own(draw) : how.solid && own(how.solid) },
     o[0], o[2], { y: o[1], abs: true, yaw, tilt: [0, roll] })
 }
 /** From a to b: a frame in the middle, x along it, and its `up` as near the one given as can be; and half of how long it is. */

@@ -5,7 +5,6 @@ import { clamp, wrap } from '../../ride/tuning'
 import { wheelFrame } from '../../ride/turns'
 import { say } from '../../ride/moments'
 import type { Eye, Frame, Input, Shot, Sink, Spot, State, V3, Wheel, World } from '../../types'
-import { edge } from '../../alp/height'
 import { ALP } from '../../alp/stuff'
 import type { First, Rules } from './state'
 
@@ -47,13 +46,7 @@ const plays = (i: Input): boolean => !!(i.drive || i.lean || i.jump || i.squeak)
 export function keys(f: First, s: State, i: Input): Input {
   // The engine gets nothing of it, and neither does `step`: so it is noted here.
   if (f.is === 'sleeps' && plays(i)) f.called = true
-  // W alone leads to where one sees everything, and had led over it: three strangers of three lay in the clouds after forty seconds (2026-12-31). Whoever has not found out yet how he steers stops before it by himself, and goes on when he means it.
-  if (f.is === 'out' && !f.leaned && !f.brink && s.ride.v > 2 && edge(s.ride.at[0], s.ride.at[2]) < 7 + s.ride.v * 1.1) f.brink = 'stops'
-  if (f.brink === 'stops') {
-    if (!i.drive || Math.abs(i.lean ?? 0) > 0.35) f.brink = 'over'
-    else return { ...i, drive: s.ride.v > 0.4 ? -1 : 0 }
-  }
-  return f.is === 'sleeps' ? {} : i.drive && i.drive < 0 && f.is === 'stands' ? { ...i, drive: 0 } : i
+  return f.is === 'sleeps' ? {} : i
 }
 
 /** He is awake, and stands in the aisle. */
@@ -211,8 +204,9 @@ export function asks(r: Rules, s: State): 'go' | 'lean' | 'jump' | null {
   if (!f || s.held || s.fall || r.struck?.held) return null
   if (f.is === 'stands') return t > 75 ? 'go' : null
   if (f.is !== 'out') return null
-  // And whoever has been stopped before the abyss with the stick still pushed forward: he had taken that for the end of the game (a stranger, 2027-01-01).
-  if (!f.leaned) return f.brink === 'stops' || (t > 150 && t < 150 + 480) ? 'lean' : null
+  // And whoever has stopped before the abyss with the stick still pushed forward (ride/onward.ts): he had taken that for the end of the game (a stranger, 2027-01-01).
+  const gets = s.ride.kind === 'wheel' ? s.ride.gets?.is : undefined
+  if (!f.leaned) return gets === 'stops' || gets === 'looks' || (t > 150 && t < 150 + 480) ? 'lean' : null
   return !f.jumped && t > 720 && t < 720 + 480 ? 'jump' : null
 }
 

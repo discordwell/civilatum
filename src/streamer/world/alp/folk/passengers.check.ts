@@ -1,7 +1,7 @@
 // tsx src/streamer/world/alp/folk/passengers.check.ts [who]: somebody picks each of the five up and takes him home, steering along the paths as a beginner does. Does he get on, how long does it take, how often do they fall,
 // is he there, and does he still live there half a minute later? And three times each: over the edge of his balance half way, does he have him again?
 import { game } from '../../games/alp'
-import { liftsOf, meOf } from '../../isle/lift'
+import { goalOf, liftsOf, meOf } from '../../isle/lift'
 import { onTheWay } from '../../isle/route'
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
@@ -32,7 +32,7 @@ for (const { id, lift: l } of liftsOf(w)) {
     }
     const took = s.tick, there = me().does === 'there'
     for (let t = 0; t < 1800; t++) go({ drive: t < 300 ? -1 : 0, lean: 0, jump: false, squeak: false })
-    const lives = me().does === 'there' && flat(me().at, goal) < 14, good = !!on && there && lives && (!falls || !!again)
+    const lives = me().does === 'there' && flat(me().at, goalOf(w, l, s) ?? goal) < 14, good = !!on && there && lives && (!falls || !!again)
     if (!good) wrong++
     console.log(`${id.padEnd(9)} ${falls ? 'with a fall ' : 'without one '} ${on ? `on after ${(on / 60).toFixed(1)} s` : 'NEVER GETS ON'}, ${falls ? (again ? `up again after ${((again - fell) / 60).toFixed(1)} s, ` : 'IS LOST AFTER THE FALL, ') : ''}${there ? `home after ${(took / 60).toFixed(0)} s` : `NOT HOME, ${flat(s.ride.at, goal).toFixed(0)} m from it`}, ${lives ? 'lives there' : `IS NOT THERE (${me().does}, ${flat(me().at, goal).toFixed(0)} m)`}`)
   }
