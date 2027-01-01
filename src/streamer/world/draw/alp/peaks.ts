@@ -3,7 +3,7 @@
 //
 // How: first a map of their heights as somebody sees it who turns round in the middle (`POLAR`: each column one direction, each row one distance), then for each point of that the steepest angle up to there (`STEEPEST`), in which
 // one finds with ten looks what a line of sight meets (`ROUND`), and from there once more towards each sun (`LIT`). Lengths are kilometres here and heights are over the clouds.
-import { SUNS } from '../../alp/hours'
+import { SUNS, towards } from '../../alp/hours'
 import { bindTexture, compiled, floats, FULL, openTexture, pass, whole, type GL, type Pass } from '../gpu'
 import { BLOTS } from '../marks'
 
@@ -34,6 +34,8 @@ const RIDGES: readonly Ridge[] = [
   // Needles in the north-east.
   [330, 9.5, 6.5, 338, 9, 12.2, 2.2, 1.3], [338, 9, 12.2, 344, 9.4, 9.4, 2.2, 1.4], [344, 9.4, 9.4, 350, 9.8, 12.6, 2.3, 1.3], [350, 9.8, 12.6, 358, 11, 6.4, 1.8, 1.2],
 ]
+/** From where the last sun gets to the slopes near by. What SUNS has for the evening lights the peaks far off, and stands behind this mountain: its wood had gone out an hour before the sun did. */
+const WEST = towards(184, 9)
 /** Where avalanches have gone down through the wood: which way (radians from the east over the south, the north is -1.57), half how broad, and how far down (kilometres over the clouds). */
 const LANES = [[-1.9, 0.02, 0.3], [-1.12, 0.026, 0.2]] as const
 /** The same as a shader wants it: from where to where, and how high its two ends are, how steep it falls, how ragged it is. */
@@ -321,9 +323,10 @@ void main(){
   p.y=max(p.y,heightAt(p.xz)+.006*r*.3);
   float gets[4];
   for(int k=0;k<4;k++){
+    vec3 to=k==2&&r<7.5?vec3(${WEST.map((v) => v.toFixed(4)).join()}):suns[k];
     float lit=1., s=.03+.004*r;
     for(int i=0;i<44;i++){
-      vec3 q=p+suns[k]*s;
+      vec3 q=p+to*s;
       if(q.y>5.2) break;
       lit=min(lit,.5+(q.y-heightAt(q.xz))/(s*.02+.012));
       if(lit<=0.) break;
@@ -372,7 +375,7 @@ vec3 peaked(vec3 c, vec3 d, float px){
   // The wood: a crown is as broad as it is at that distance, and from one size of them to the next it goes over crown by crown.
   vec4 w=textureLod(grown,q,0.);
   if(w.r>.01){
-    float size_=log2(clamp(r,.3,60.)*17.), goes_=fract(size_), often=exp2(floor(size_)), kind=w.g<.25?1.:0.;
+    float size_=log2(clamp(r,.3,60.)*24.), goes_=fract(size_), often=exp2(floor(size_)), kind=w.g<.25?1.:0.;
     vec4 a_=crowned(a/6.283185,t,often,kind,px), b_=crowned(a/6.283185,t,often*2.,kind,px);
     vec4 crown=mix(a_,b_,smoothstep(-.12,.12,b_.g-a_.g+(goes_-.5)*2.4));
     float fine_=px*often*${(CROWNS.across / (2 * Math.PI)).toFixed(3)};
@@ -418,8 +421,8 @@ vec3 peaked(vec3 c, vec3 d, float px){
   float bank_=smoothstep(-.03,.045,.03+.07*smoothstep(.34,.72,wide_)+.15*(billow_-.5)+.07*(w.b-.45)-t)*smoothstep(1.2,2.6,round_r)*(1.-smoothstep(4.5,9.,round_r));
   puff=mix(puff,alpHollow.rgb*(.86+.3*billow_)+alpCrest.rgb*(.12+.24*billow_+.4*ahead_*ahead_*ahead_*ahead_),bank_/(bank_+climbs+.001));
   // In the morning it lies in the hollows between two ridges too.
-  float sheet_=textureLod(veil,vec2(round_*9.+time*.00003,t*5.+.3),3.).g*.6+textureLod(veil,vec2(round_*23.-time*.00005,t*17.+.7),2.).g*.4;
-  float lies_=min(alpDeep.w*1.5,.8)*smoothstep(.34,.9,w.b+.9*(sheet_-.5))*(1.-smoothstep(.2,.62,high+.12*(wide_-.5)))*smoothstep(.55,1.1,r)*(1.-smoothstep(4.5,7.,r));
+  float sheet_=textureLod(veil,vec2(round_*9.+time*.00003,t*4.+.3),3.).g*.65+textureLod(veil,vec2(round_*23.-time*.00005,t*9.+.7),3.).g*.35;
+  float lies_=min(alpDeep.w*1.1,.62)*smoothstep(.34,.9,w.b+.9*(sheet_-.5))*(1.-smoothstep(.2,.62,high+.12*(wide_-.5)))*smoothstep(.55,1.1,r)*(1.-smoothstep(4.5,7.,r));
   seen=mix(seen,mix(puff,mist,.35),max(max(climbs*.93,bank_*.94),lies_));
   return mix(c,seen,there);
 }
