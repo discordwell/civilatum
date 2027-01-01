@@ -307,6 +307,6 @@ export function topAt(x: number): number {
   return y
 }
 /** Trunk and legs as plain triangles, a hand's breadth inside his skin: what moves with his breath lies over it (greg.ts). */
-export const gregSolid = (s: Sink, f: Frame): void => hull(s, f, still, 1.4, 1.5, 0.3)
+export const gregSolid = (s: Sink, f: Frame): Generator<void, void, void> => hull(s, f, still, 1.4, 1.5, 0.3)
 /** The joints of his tail as he was made, and how thick it is there: it lies on the bank, and one rolls up on it. */
 export const TAIL: readonly (readonly [p: V3, r: number])[] = [...tailPoints.map((p, i) => [p, [1.15, 0.92, 0.78, 0.66, 0.56][i]!] as const), [TIP, 0.45]]

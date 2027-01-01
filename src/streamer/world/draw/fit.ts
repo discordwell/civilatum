@@ -35,7 +35,7 @@ ${own.ports}
 vec4 act(int i){mat4 f=pose[i];return vec4(f[0].w,f[1].w,f[2].w,f[3].w);}
 float sq(float x){return x*x;}
 // How wide a pixel is in a frame at which the eye looks from there. Pressed flat one of his three axes is next to nothing, and it may be this one.
-float pixelOf(mat4 f,vec3 v){ return sizes.z*length(v)/max(.00001,max(dot(f[0].xyz,f[0].xyz),max(dot(f[1].xyz,f[1].xyz),dot(f[2].xyz,f[2].xyz)))); }
+float pixelOf(mat4 f,vec3 v){ return DRAWN*length(v)/max(.00001,max(dot(f[0].xyz,f[0].xyz),max(dot(f[1].xyz,f[1].xyz),dot(f[2].xyz,f[2].xyz)))); }
 // The paper press can turn a frame inside out. Keep the hat, strap and ears
 // together even halfway through, where one of its dimensions disappears.
 mat3 cofactors(mat3 f){

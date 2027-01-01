@@ -26,15 +26,15 @@ const CARROT = several(4, (i) => plant(`carrot ${i}`, (s, near) => carrot(s, nea
 const ONION = several(4, (i) => plant(`onion ${i}`, (s, near) => onion(s, near, i + 1, 12.5 + 1.4 * i), 15, 46))
 const PARASOL = several(6, (i) => plant(`parasol ${i}`, (s, near) => parasol(s, near, i * 3 + 1, 4.6 + 0.62 * i), 17, 50))
 const TRUMPET = several(2, (i) => plant(`trumpet ${i}`, (s, near) => trumpet(s, near, i, i ? 0.55 : 1), 16, 50))
-const TALL = [31, 28.5, 33, 27, 30] as const
+const TALL = [31, 28.5] as const
 const SUNSTALK = TALL.map((high, i) => plant(`sunflower ${i}`, (s, near) => sunStalk(s, near, i + 1, high), 22, 70, 600))
-export const SUNHEAD = several(5, (i) => plant(`sun ${i}`, (s, near) => sunHead(s, near, i + 1), 30, 90, 700))
+export const SUNHEAD = several(TALL.length, (i) => plant(`sun ${i}`, (s, near) => sunHead(s, near, i + 1), 30, 90, 700))
 /** Round enough to bump into. */
 const round = (p: Prop, r: number): Prop => ({ ...p, floor: 'wood', solid: (s) => ball(s, { ...WORLD, o: [0, r * 0.76, 0] }, [r, r * 0.8, r], [0.5, 0.5, 0.5], ALP.skin, 12) })
 const ORANGE = round(plant('pumpkin', (s, near) => gourd(s, near, 1, 3.05, [0.76, 0.33, 0.045]), 24, 80), 3.05), GREENISH = round(plant('pumpkin green', (s, near) => gourd(s, near, 4, 2.1, [0.42, 0.43, 0.13]), 20, 70), 2.1)
 
-/** Where the five sunflowers stand, along the fence at the sunny end. */
-export const SUNFLOWERS: readonly (readonly [s: number, t: number])[] = [[44.6, -31], [45.4, -17.5], [44.8, 13.5], [45.6, 25], [44.4, 35.5]]
+/** Where the two sunflowers stand, at the far end of the fence. There were five; but the garden's own flowers are the purple balls, and from the yard three yellow suns stood round the real one (2027-01-01). */
+export const SUNFLOWERS: readonly (readonly [s: number, t: number])[] = [[44.6, -31], [45.4, -17.5]]
 /** The poles of the beans: five pairs that lean together over the path and are tied where they cross. */
 export const POLES = { s: [-27, -20, -13, -6, 1], t: 13.2, cross: 30.5, high: 35.5 } as const
 /** A point of a pole: `side` 1 to the right, u from its foot to its tip. */

@@ -1,3 +1,4 @@
+import type { Writing } from './draw/reading'
 import type { Crown } from './alp/flora/leaves'
 import type { Flora, Sown } from './alp/flora/sown'
 import type { Floor as WoodFloor } from './alp/places/wood/floor'
@@ -312,10 +313,15 @@ export interface MapDef {
   start: Spot
   /** These are built before the others, so that what can be knocked over there has the same number whether the others come with them or later. */
   first?: readonly string[]
+  /** The eye behind him is as high as his own, keeps the horizon where it is, and looks for a clear view of him (ride/level.ts). Left out, it is low and looks up at him. */
+  level?: {
+    /** How high the grass stands at a point, in metres: an eye that waits for somebody who has fallen waits over it. */
+    grass(w: World, x: number, z: number): number
+  }
   /** What grows where, in the style `alp`: the painter asks once, a little at a time. alp/flora/grows.ts */
   flora?(w: World): Generator<void, Flora, void>
-  /** Says of the corners of a shape how they lie on it, along and across: only the alp wants to know (draw/alp/axes.ts). */
-  lays?(d: Float32Array, n: number): Int16Array
+  /** Says of the corners of a shape how they lie on it, along and across, a little at a time: only the alp wants to know (draw/alp/axes.ts). */
+  lays?(d: Float32Array, n: number): Generator<void, Int16Array, void>
 }
 
 /** A thing made once and set down many times. Its foot is at the origin of its frame. */
@@ -364,7 +370,8 @@ export interface Site {
   land(x: number, z: number): number
   /** Metres to the edge of the nearest road, below 0 on it. */
   road(x: number, z: number): number
-  draw(shape: (s: Sink) => void, how?: Still): void
+  /** One that takes longer than some milliseconds is a generator, and yields in between. */
+  draw(shape: (s: Sink) => void | Generator<void, void, void>, how?: Still): void
   put(prop: Prop, x: number, z: number, how?: Put): Frame
   loose(kind: LooseKind, x: number, z: number, how?: Put): void
   actor<S>(a: Actor<S>): void
@@ -607,9 +614,9 @@ export interface Body {
 
 // ---- the map, built
 
-/** Still triangles that lie in one square of the map: corners as a Sink writes them. */
-/** `lays`: what MapDef.lays says of its corners. */
-export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number; there?: Still['there']; flat?: boolean; lays?: Int16Array }
+/** Still triangles that lie in one square of the map. Of its `n` corners there is only what the card is given (draw/gpu.ts `pack`): as a Sink writes them they had been in memory twice over. Where they lie says `cornersOf`
+ * (land/blocks.ts). `says`: what is written on them. */
+export interface Block { place: number; low: V3; high: V3; n: number; packed: Uint8Array; says: readonly Writing[]; seen: number; there?: Still['there']; flat?: boolean }
 /** One prop and every copy of it: for each 12 numbers of a frame (o, x, y, z, already sized) and 3 of its tint. */
 export interface Copies { prop: Prop; place: Uint8Array; at: Float32Array; n: number }
 /**
@@ -968,6 +975,8 @@ export interface Fall {
   /** He has come down for the first time: when, from how high, and what became of it. `puff`: he bounces on; `flat`: as flat as paper; `shape`: he leaves one of himself
    * in something soft; `hole`: he is through it, hats and all. `n` is the way out of the ground there. ride/splat.ts */
   hit?: { tick: number; high: number; how: 'puff' | 'flat' | 'shape' | 'hole'; at: V3; n: V3 }
+  /** For so many ticks he has stood in the air, his face to whoever looks (ride/level.ts, FACE): whatever he does in the fall waits for as long. */
+  face?: number
   /** Something soft has him (ride/fling.ts `catchHim`): from where, and to where. */
   caught?: { from: V3; at: V3; tick: number }
   /** The cheese as one sees it, which weighs something: it skids, rocks like a coin, lies there like a stone, and is where `thing` is before he has it. Only for the eye: no rule reads it. Its
@@ -1165,8 +1174,8 @@ export interface State {
   called?: Readonly<Record<string, Spot>> | null
   /** Where whoever has the word up there wants to go from here: for the tag, for who points, and for whatever would turn him. isle/pile.ts, ten times a second */
   aim?: Aim | null
-  /** How much higher the tower is for him, and what he weighs (1 is a cone; an ox 6). isle/lift.ts */
-  load?: { tall: number; weight: number } | null
+  /** How much higher the tower is for him, and what he weighs (1 is a cone; an ox 6). isle/lift.ts. `tall` is what the eye makes room for; `bulk` what the wheel feels, where that is more: as high as they are on the ground (Lift.small, Lift.clear). */
+  load?: { tall: number; weight: number; bulk?: number } | null
   /** Under something low all of it ducks: how much of its height is left, and over 1 as it springs up again; none: all of it. It is only how he is drawn. Written by places/ring/wash.ts, read by isle/stoop.ts */
   stoop?: number
   /** A place or game sets the kind from hero/act.ts and the tick when it began.
@@ -1265,7 +1274,7 @@ export interface Look {
   beam?: Beam | null
   /** Everybody else's, five at most; where two meet it is no brighter. Written by games/coneRally, read by draw/. */
   beams?: readonly Beam[]
-  /** Very many of one thing, as `Actor.copies` has them, that belong to nobody on the map. Written by launch/island. */
+  /** Very many of one thing, as `Actor.copies` has them, that belong to nobody on the map. Written by launch/steam/slop. */
   many?: readonly Many[]
   /** The greatest moment there is, 0 to 1: more light on the film, its colours full, a glow round all that is bright. Written by launch/island. */
   blaze?: number
@@ -1312,7 +1321,7 @@ export interface Eye {
   on?: V3
   /** 1: whatever has a foot of its own, a flower, a tree, a post, is gone while it stands so near to the eye, nearer than he does, that it would fill the picture. ride/eye.ts */
   near?: number
-  /** The wires of the basket (STUFF.wire) between it and the eye: 0 all there, 1 gone. places/heap/inside.ts */
+  /** The wires of the basket (STUFF.wire) between it and the eye: 0 all there, 1 gone. places/heap/inside.ts. And in the style `alp` all that is built and stands right before the lens: with a roof over it that stays. ride/level.ts */
   open?: number
   /** Time stands still, and one looks at him alone: nothing needs a tree now, and what is before him goes also when it is as large as a house (draw/way.ts). isle/eyes.ts */
   still?: boolean

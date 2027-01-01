@@ -82,7 +82,7 @@ const AMBER: RGB = [0.95, 0.66, 0.2]
  * It has come out along the whole edge of the lid; it draws together as it runs, and has stopped where it got cold: each run at another height, and at its end each is a drop. Only one has got down into the grass. In the net of the tree's own painter, which knows honey
  * (draw/alp/crown.ts): there the paint says how thick it is.
  */
-export function honey(net: Net, land: Site['land']): void {
+export function* honey(net: Net, land: Site['land']): Generator<void, void, void> {
   levelOf({ land })
   const h0 = ROW_OF[0]!, high = highOf(h0), wall = h0.at + WIDE, mid = point(h0.at, 0, 0), [ct, st] = [Math.cos(h0.turn), Math.sin(h0.turn)]
   /** Beside the hive's wall, as the hive is turned: `out` along its front, `off` from the wood. */
@@ -98,22 +98,28 @@ export function honey(net: Net, land: Site['land']): void {
     }
     return Math.max(h, -0.2)
   }
-  const put = (cols: number, rows: number, f: (i: number, j: number) => { p: V3; h: number }, out: V3): void => {
-    const all = Array.from({ length: (cols + 1) * (rows + 1) }, (_, k) => f(k % (cols + 1), Math.floor(k / (cols + 1)))), g = (i: number, j: number): V3 => all[clamp(j, 0, rows) * (cols + 1) + clamp(i, 0, cols)]!.p, base = net.corners.length / WOOD
+  const put = function* (cols: number, rows: number, f: (i: number, j: number) => { p: V3; h: number }, out: V3): Generator<void, void, void> {
+    const all: { p: V3; h: number }[] = []
+    for (let j = 0; j <= rows; j++) {
+      if (j % 24 === 23) yield
+      for (let i = 0; i <= cols; i++) all.push(f(i, j))
+    }
+    yield
+    const g = (i: number, j: number): V3 => all[clamp(j, 0, rows) * (cols + 1) + clamp(i, 0, cols)]!.p, base = net.many
     all.forEach(({ p, h }, k) => { const i = k % (cols + 1), j = Math.floor(k / (cols + 1)), m = unit(cross(sub(g(i + 1, j), g(i - 1, j)), sub(g(i, j + 1), g(i, j - 1)))); net.corner(p, m[0] * out[0] + m[1] * out[1] + m[2] * out[2] < 0 ? mul(m, -1) : m, [clamp(h * 1.7), 0, 0], 3) })
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
       const a = j * (cols + 1) + i, four = [a, a + 1, a + cols + 2, a + cols + 1] as const
       // What lies in the wood nobody sees.
       if (four.every((k) => all[k]!.h < -0.16)) continue
-      net.order.push(base + four[0], base + four[1], base + four[2], base + four[0], base + four[2], base + four[3])
+      net.order.put(base + four[0], base + four[1], base + four[2], base + four[0], base + four[2], base + four[3])
     }
   }
-  put(72, 96, (i, j) => { const a = ((i / 72) * 2 - 1) * 3.35, q = (j / 96) * 0.995, h = thick(a, q); return { p: on(a, level + 0.06 + q * high, 0.02 + h), h } }, [ROW[0], 0.1, ROW[2]])
+  yield* put(72, 96, (i, j) => { const a = ((i / 72) * 2 - 1) * 3.35, q = (j / 96) * 0.995, h = thick(a, q); return { p: on(a, level + 0.06 + q * high, 0.02 + h), h } }, [ROW[0], 0.1, ROW[2]])
   // Below the hive there is no wood any more: there it hangs free, as thick as an arm, down to where it lies in the grass.
   const g = land(...at2(on(0.45, 0, 1.6))), strand: readonly (readonly [out: number, y: number, off: number, r: number])[] = [[0.45, level + 1.5, 0.02, 0.3], [0.46, level + 0.7, 0.1, 0.5], [0.45, level - 0.1, 0.16, 0.5], [0.42, mix(level, g, 0.45), 0.24, 0.4], [0.4, g + 0.9, 0.4, 0.42], [0.4, g + 0.38, 0.72, 0.6], [0.4, g + 0.05, 1.3, 0.75]]
   net.tube(strand.map(([out, y, off, r]) => ({ at: on(out, y, off), r, age: 3 })), { sides: 16, wave: (a, i) => 0.05 * Math.sin(a * 2 + i), paint: () => [0.85, 0, 0] })
   const foot = on(0.4, g, 1.5)
-  put(30, 8, (i, j) => { const a = (i / 30) * Math.PI * 2, v = j / 8, r = v * (2 + 0.5 * Math.sin(a * 3 + 1) + 0.3 * Math.sin(a * 5)), x = foot[0] + Math.cos(a) * r, z = foot[2] + Math.sin(a) * r, h = 0.4 * Math.sqrt(Math.max(0, 1 - v * v)) - 0.06; return { p: [x, land(x, z) + h, z], h } }, [0, 1, 0])
+  yield* put(30, 8, (i, j) => { const a = (i / 30) * Math.PI * 2, v = j / 8, r = v * (2 + 0.5 * Math.sin(a * 3 + 1) + 0.3 * Math.sin(a * 5)), x = foot[0] + Math.cos(a) * r, z = foot[2] + Math.sin(a) * r, h = 0.4 * Math.sqrt(Math.max(0, 1 - v * v)) - 0.06; return { p: [x, land(x, z) + h, z], h } }, [0, 1, 0])
 }
 
 interface StickyMe { /** How far up it he is, in metres, and how fast; -1: he is not in it. */ along: number; v: number; /** How far beside its line he still is. */ from: V3; /** The tick at which he was last in it. */ out: number; /** Where threads hang from it, the newest last. */ holds: V3[] }

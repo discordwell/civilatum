@@ -59,7 +59,18 @@ export const keys = (r: Rules, s: State, w: World, i: Input): Input => halts(s, 
 const LISTENS = 60 * 5, AGAIN = 60 * 6.5
 /** And until one sees how many of them have rung. */
 const COUNTS = 100
+
+const AGAIN_LOST = 900
+/** Whoever is set back a second time within a quarter of a minute comes down on the path next to where he was. The engine knows no better place then than where everything begins (ride/safe.ts), and that is the cellar, in the dark, at the other end (whole.check, 2027-01-01). */
+function besideTheRound(w: World, s: State): State['safe'] {
+  const way = w.ways.round?.points, { at } = s.safe
+  if (!way) return s.safe
+  const far = (p: V3): number => Math.hypot(p[0] - at[0], p[2] - at[2]), k = way.reduce((b, p, i) => (far(p) < far(way[b]!) ? i : b), 0), a = way[k]!, b = way[(k + 2) % way.length]!
+  return { at: a, yaw: Math.atan2(a[2] - b[2], b[0] - a[0]), sure: true }
+}
+
 export function step(r: Rules, s: State, w: World, i: Input): void {
+  if (s.lost !== undefined && s.tick - s.lost < AGAIN_LOST && !s.safe.sure) s.safe = besideTheRound(w, s)
   if (r.pause) {
     r.pause.n++
     // He behind it does not stand still.

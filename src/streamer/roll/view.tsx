@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { MAPS } from '../world/maps'
 import { climbing } from '../world/places/heap/gate'
 import { buildWorld } from '../world/land/build'
+import { rest } from '../world/land/rest'
 import { create } from '../world/ride'
 import type { State as World_, World } from '../world/types'
 import { WorldView, type Lever } from '../world/view'
@@ -15,7 +16,7 @@ const raised = (): Promise<World> => (island ??= (async () => {
   for (;;) {
     const slice = work.next()
     if (slice.done) return slice.value
-    await new Promise((go) => setTimeout(go))
+    await rest()
   }
 })())
 

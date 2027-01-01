@@ -4,7 +4,8 @@ import { ALP } from '../../../alp/stuff'
 import { ROOFS, SOFT } from '../../../alp/places/wood/plan'
 import { SPRAY, WOOD, type Crown } from '../../../alp/flora/leaves'
 import type { Room } from '../../../rust/jobs'
-import type { Prop, V3, World } from '../../../types'
+import type { Block, Prop, V3, World } from '../../../types'
+import { PACKED } from '../../gpu'
 
 /** The pasture with its cliffs, the needle and the wall, and as high as the ridge of the hut: what lies outside of it is sky. */
 export const ROOM: Room = { low: [-356, 0, -372], n: [188, 31, 156] }
@@ -42,41 +43,62 @@ export function* eyes(w: World, high = 2.6, apart = 9): Generator<void, Float32A
 const MUCH: Partial<Record<number, number>> = {
   [ALP.glass]: 0, [ALP.dew]: 0, [ALP.shade]: 0, [ALP.ice]: 0.5, [ALP.snow]: 0.85, [ALP.grown]: 0.35, [ALP.leaf]: 0.35, [ALP.petal]: 0.35, [ALP.stalk]: 0.35, [ALP.tuft]: 0.35,
 }
-const PAINT: Partial<Record<number, RGB>> = { [ALP.sawn]: [0.72, 0.56, 0.36], [ALP.rot]: [0.4, 0.26, 0.15] }
+const PAINT: Partial<Record<number, RGB>> = { [ALP.sawn]: [184, 143, 92], [ALP.rot]: [102, 66, 38] }
 const much = Uint8Array.from({ length: 256 }, (_, i) => Math.round((MUCH[i] ?? 1) * 255))
-/** Triangles of a Sink as the crew wants them, ten numbers each (rust/src/lib.rs): three corners that go round to the left for whoever sees the front, and the paint. A third of the room, and nobody copies it. */
-export function packed(d: Float32Array, n = d.length): Float32Array {
-  const out = new Float32Array((n / (3 * FLOATS)) * 10), paint = new Uint32Array(out.buffer), B = FLOATS, C = 2 * FLOATS
+/** Triangles as the crew wants them, ten numbers each (rust/src/lib.rs): three corners that go round to the left for whoever sees the front, and the paint with how much of it there is. One after the other: `next` is told where one lies and
+ * which way it looks (as long as you like), its paint (0 to 255) and its stuff. */
+function list(n: number) {
+  const out = new Float32Array(n * 10), paint = new Uint32Array(out.buffer)
   let o = 0
-  for (let i = 0; i < n; i += 3 * FLOATS) {
-    const stuff = d[i + 9]!, some = much[stuff]!
-    if (!some) continue
-    const x = d[i]!, y = d[i + 1]!, z = d[i + 2]!, ux = d[i + B]! - x, uy = d[i + B + 1]! - y, uz = d[i + B + 2]! - z, vx = d[i + C]! - x, vy = d[i + C + 1]! - y, vz = d[i + C + 2]! - z
-    const front = (uy * vz - uz * vy) * (d[i + 3]! + d[i + B + 3]! + d[i + C + 3]!) + (uz * vx - ux * vz) * (d[i + 4]! + d[i + B + 4]! + d[i + C + 4]!) + (ux * vy - uy * vx) * (d[i + 5]! + d[i + B + 5]! + d[i + C + 5]!)
-    const b = i + (front < 0 ? C : B), c = i + (front < 0 ? B : C)
-    out[o] = x
-    out[o + 1] = y
-    out[o + 2] = z
-    out[o + 3] = d[b]!
-    out[o + 4] = d[b + 1]!
-    out[o + 5] = d[b + 2]!
-    out[o + 6] = d[c]!
-    out[o + 7] = d[c + 1]!
-    out[o + 8] = d[c + 2]!
-    let r = d[i + 6]!, g = d[i + 7]!, l = d[i + 8]!
-    const own = PAINT[stuff]
-    // Moss over bark, by the third of them (alp/places/wood/bark.ts); and a leaf has its colour behind the comma (alp/grown.ts).
-    if (stuff === ALP.spruce) [r, g, l] = [0.38 - 0.08 * l, 0.31 + 0.09 * l, 0.26 - 0.14 * l]
-    else if (stuff === ALP.grown) [r, g, l] = [r - Math.floor(r), g - Math.floor(g), l - Math.floor(l)]
-    else if (own) [r, g, l] = own
-    paint[o + 9] = ((some << 24) | (Math.min(255, Math.max(0, l * 255)) << 16) | (Math.min(255, Math.max(0, g * 255)) << 8) | Math.min(255, Math.max(0, r * 255))) >>> 0
-    o += 10
+  return {
+    next(ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, nx: number, ny: number, nz: number, r: number, g: number, b: number, stuff: number): void {
+      const some = much[stuff]!
+      if (!some) return
+      const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az, back = (uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz < 0
+      out[o] = ax
+      out[o + 1] = ay
+      out[o + 2] = az
+      out[o + 3] = back ? cx : bx
+      out[o + 4] = back ? cy : by
+      out[o + 5] = back ? cz : bz
+      out[o + 6] = back ? bx : cx
+      out[o + 7] = back ? by : cy
+      out[o + 8] = back ? bz : cz
+      const own = PAINT[stuff]
+      // Of a spruce the paint says where on it one is, and its third part how much moss grows there (alp/places/wood/bark.ts).
+      if (stuff === ALP.spruce) [r, g, b] = [97 - 0.08 * b, 79 + 0.09 * b, 66 - 0.14 * b]
+      else if (own) [r, g, b] = own
+      paint[o + 9] = ((some << 24) | (Math.min(255, Math.max(0, b)) << 16) | (Math.min(255, Math.max(0, g)) << 8) | Math.min(255, Math.max(0, r))) >>> 0
+      o += 10
+    },
+    all: (): Float32Array => (o === out.length ? out : out.slice(0, o)),
   }
-  return o === out.length ? out : out.slice(0, o)
+}
+/** Those of a Sink. */
+export function triangles(d: Float32Array, n = d.length): Float32Array {
+  const to = list(n / (3 * FLOATS)), B = FLOATS, C = 2 * FLOATS
+  for (let i = 0; i < n; i += 3 * FLOATS) {
+    const stuff = d[i + 9]!, grown = stuff === ALP.grown, r = d[i + 6]!, g = d[i + 7]!, b = d[i + 8]!
+    // What has grown has its colour behind the comma (alp/grown.ts).
+    to.next(d[i]!, d[i + 1]!, d[i + 2]!, d[i + B]!, d[i + B + 1]!, d[i + B + 2]!, d[i + C]!, d[i + C + 1]!, d[i + C + 2]!, d[i + 3]! + d[i + B + 3]! + d[i + C + 3]!, d[i + 4]! + d[i + B + 4]! + d[i + C + 4]!, d[i + 5]! + d[i + B + 5]! + d[i + C + 5]!,
+      (grown ? r - Math.floor(r) : r) * 255, (grown ? g - Math.floor(g) : g) * 255, (grown ? b - Math.floor(b) : b) * 255, stuff)
+  }
+  return to.all()
+}
+/** Those of a block of the map, whose corners are packed for the card (draw/gpu.ts `pack`), from the `from`-th corner to the `upto`-th. */
+function ofBlock({ packed }: Block, from: number, upto: number): Float32Array {
+  const f = new Float32Array(packed.buffer, packed.byteOffset, packed.byteLength >> 2), n = new Int8Array(packed.buffer, packed.byteOffset, packed.byteLength), to = list((upto - from) / 3), F = PACKED / 4
+  for (let i = from; i < upto; i += 3) {
+    const a = i * F, b = a + F, c = b + F, p = i * PACKED, q = p + PACKED, s = q + PACKED
+    to.next(f[a]!, f[a + 1]!, f[a + 2]!, f[b]!, f[b + 1]!, f[b + 2]!, f[c]!, f[c + 1]!, f[c + 2]!, n[p + 12]! + n[q + 12]! + n[s + 12]!, n[p + 13]! + n[q + 13]! + n[s + 13]!, n[p + 14]! + n[q + 14]! + n[s + 14]!, packed[p + 16]!, packed[p + 17]!, packed[p + 18]!, packed[p + 19]!)
+  }
+  return to.all()
 }
 
 /** Smaller than this, in metres round its middle, it throws back nothing that anybody would see. */
 const SMALL = 1.2
+/** So many triangles at a time are two milliseconds on a slow machine. */
+const MOST = 6000
 /** The crowns of the spruces, which nobody sees: so high they begin, and so much of the sky they take where they are thickest. */
 const CROWNS = { y: 116, thick: 0.62, cell: 8 }
 
@@ -86,7 +108,7 @@ export type Rough = (p: Prop) => Float32Array | null
 const plainly = (p: Prop): Float32Array => {
   const s = new Sink()
   ;(p.far ?? p.draw)(s)
-  return packed(s.data, s.n)
+  return triangles(s.data, s.n)
 }
 const reach = (d: Float32Array): number => {
   let [low, high, r] = [Infinity, -Infinity, 0]
@@ -102,17 +124,20 @@ const reach = (d: Float32Array): number => {
 export function* feed(w: World, from: V3, rough: Rough = plainly, crown: Crown | null = null): Generator<void, readonly { far: number; piece(): Piece | null }[]> {
   const away = (x: number, z: number): number => Math.hypot(x - from[0], z - from[2])
   const todo: { far: number; piece(): Piece | null }[] = []
-  for (const { low, high, data } of w.blocks) todo.push({ far: away(Math.min(Math.max(from[0], low[0]), high[0]), Math.min(Math.max(from[2], low[2]), high[2])), piece: () => ({ triangles: packed(data) }) })
+  for (const b of w.blocks) {
+    const { low, high, n } = b, far = away(Math.min(Math.max(from[0], low[0]), high[0]), Math.min(Math.max(from[2], low[2]), high[2]))
+    for (let i = 0; i < n; i += MOST * 3) todo.push({ far, piece: () => ({ triangles: ofBlock(b, i, Math.min(n, i + MOST * 3)) }) })
+  }
   for (const { prop, at, n } of w.copies) {
     let far = Infinity
     for (let i = 0; i < n; i++) far = Math.min(far, away(at[i * 15]!, at[i * 15 + 2]!))
     if (todo.length % 60 === 0) yield
     todo.push({ far, piece() {
-      const triangles = rough(prop)
-      if (!triangles?.length) return null
-      const r = reach(triangles), some: number[] = []
+      const plain = rough(prop)
+      if (!plain?.length) return null
+      const r = reach(plain), some: number[] = []
       for (let i = 0; i < n; i++) if (r * Math.hypot(at[i * 15 + 6]!, at[i * 15 + 7]!, at[i * 15 + 8]!) > SMALL) some.push(...at.subarray(i * 15, i * 15 + 15))
-      return some.length ? { triangles, frames: Float32Array.from(some) } : null
+      return some.length ? { triangles: plain, frames: Float32Array.from(some) } : null
     } })
   }
   todo.push({ far: away(ROOFS[0]![0], ROOFS[0]![1]), piece: crowns })
@@ -132,7 +157,7 @@ function wooden({ wood: { corners, order } }: Crown, from: number, to: number): 
     for (let a = 0; a < 9; a++) out[o + a] = corners[k + a]!
     out[o + 9] = ALP.bark
   }
-  return { triangles: packed(out) }
+  return { triangles: triangles(out) }
 }
 /** Some of its leaves: for each handful a square that lies as they do, to be seen from both sides. */
 function leafy(sprays: Float32Array): Piece {
@@ -146,7 +171,7 @@ function leafy(sprays: Float32Array): Piece {
       o += FLOATS
     }
   }
-  return { triangles: packed(out) }
+  return { triangles: triangles(out) }
 }
 /** A lid over the wood with holes in it, thinner towards its edge, as `roofed_` has it (grove/light.ts). */
 function crowns(): Piece {
@@ -161,5 +186,5 @@ function crowns(): Piece {
       for (const order of [p, [...p].reverse()]) for (const [a, b] of order) out.push(a!, y + k * 0.7, b!, 0, order === p ? 1 : -1, 0, 0.2, 0.28, 0.12, ALP.leaf)
     }
   }
-  return { triangles: packed(Float32Array.from(out)) }
+  return { triangles: triangles(Float32Array.from(out)) }
 }

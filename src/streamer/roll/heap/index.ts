@@ -151,7 +151,9 @@ function* build(c: Course) {
     mesh.room(far.n / FLOATS)
     mesh.data.set(far.data.subarray(0, far.n), mesh.n)
     mesh.n += far.n
+    far.data = new Float32Array(0)
   }
+  mesh.data = mesh.data.slice(0, mesh.n)
   return {
     mesh, pieces,
     /** Everybody who moves, one by one. */

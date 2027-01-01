@@ -3,7 +3,9 @@
 // nothing that can be zero is normalized.
 import { ALP } from '../alp/stuff'
 import { ALPINE, ALPINE_LIVE } from './alp/look'
+import { MAY, NO_COPY, OF } from './alp/families'
 import { HIGH } from './alp/high'
+import { KIN } from './alp/kin'
 import { kraft } from '../things/packing'
 import { STUFF, type Style } from '../types'
 import { NEAR } from './eye'
@@ -27,6 +29,7 @@ export const styled = (style: Style): string[] =>
   ['TRASH', 'GREY', 'OLD', 'CARD', 'TOY', 'SUNSET', 'STORM', 'ALP'].map((name, i) => `AS_${name} ${+(i === STYLES[style] || (!i && style === 'alp'))}`)
 
 export const VERTEX = `
+${OF}
 ${AIR}
 layout(location=0) in vec3 pos;
 layout(location=1) in vec4 norm; // and a number of its own for each flat quad, or for a leaf how far along it (gpu.ts, pack)
@@ -34,7 +37,9 @@ layout(location=2) in vec4 tint;
 #ifdef COPY
 layout(location=4) in uint which;
 uniform highp sampler2D frames;
+#if !OF
 uniform vec2 goes[${GOING}]; // those that are out of his way (way.ts): the number of the copy and one more, and how much of it is gone, 0 to 1
+#endif
 #endif
 #ifdef LIVE
 layout(location=3) in float stuff;
@@ -84,6 +89,15 @@ void main(){
   W=-1.; L=-1.; gone_=0.;
   O=vec3(1e6);
 #ifdef COPY
+#ifdef BOTH
+  if(which>=${NO_COPY}u){
+    int at_=int(which-${NO_COPY}u);
+    D=at_==0?vec4(0.,0.,0.,1.):spots[at_-1];
+    Q=p; M=n;
+    if(grown) p+=swayed(p)*on.w/63.;
+    p.y+=swell(p.xz);
+  }else{
+#endif
   int i=int(which);
   ivec2 t=ivec2((i&255)*4,i>>8);
   vec4 a=texelFetch(frames,t,0),b=texelFetch(frames,t+ivec2(1,0),0),c=texelFetch(frames,t+ivec2(2,0),0),d=texelFetch(frames,t+ivec2(3,0),0);
@@ -133,8 +147,13 @@ void main(){
   if(S!=2.) C*=d.rgb;
   W=length(whither(o)-eye);
   O=o;
+#if !OF
   for(int k=0;k<${GOING};k++) if(int(goes[k].x)==i+1) gone_=goes[k].y;
+#endif
   p.y+=swell(o.xz)*1.5;
+#ifdef BOTH
+  }
+#endif
 #elif !defined(LIVE)
   D=place<-.5?vec4(0.,0.,0.,1.):spots[int(place)];
   Q=p; M=n;
@@ -209,6 +228,7 @@ const feel = [...Array(Math.max(...Object.values(STUFF)) + 1).keys()].map((n) =>
   .map((name) => `vec4(${(FEEL[name] ?? FEEL.matt!).map((v) => v.toFixed(2)).join()})`)
 
 export const FRAGMENT = `
+${OF}
 ${AIR}
 in vec3 P,N,C,Q,M;
 flat in vec3 O;
@@ -224,28 +244,37 @@ uniform mat4 held;   // turns what he rides back to where its pattern was drawn
 uniform float ghost; // how much of him one sees through things; 0: he himself
 out vec4 color;
 const vec4 FEEL[${feel.length}]=vec4[${feel.length}](${feel.join()});
+${MAY}
 ${COMMON}
+#if OF<5
 ${MATTER}
+#endif
+#if !OF
 ${CHEESE}
 ${CARDBOARD}
 ${READ}
-#if AS_ALP
+#endif
+#if AS_ALP && OF<5
 #ifdef LIVE
 ${ALPINE_LIVE}
 #else
 ${ALPINE}
 #endif
 #endif
-#if AS_ALP
+#if AS_ALP && !OF
 ${HIGH}
 #endif
-#if AS_ALP && !defined(HERO) && !defined(LIVE)
+#if AS_ALP && !defined(HERO) && !defined(LIVE) && (!OF || OF==5)
 ${GROWN}
 #endif
-#if AS_ALP && !defined(HERO)
+#if AS_ALP && !defined(HERO) && (!OF || OF==6)
 ${WOODEN}
 ${WOODSTUFF}
 #endif
+#if OF && OF<5
+${KIN}
+#endif
+#if !OF
 /**
  * Light that somebody holds before a sign: whatever the hour and the shade, its board (or chalk on a dark one) is so light that one can read it, and the one to be read now a little lighter. \`paint\` is how light it is painted.
  * What the light is like there, its colour and where it falls, stays.
@@ -255,17 +284,25 @@ vec3 legible(vec3 lit, vec3 c, float paint, bool chalk){
   float has=bright(lit)/max(bright(c),.002)*film.x, wants=min(least/max(paint,.03),.9), k=wants/max(has,.001);
   return lit*pow(1.+k*k*k*k,.25);
 }
+#endif
 void main(){
 #if AS_ALP
   // Asked where the thing itself is, and not where each of its fibres looks: those lay in shadows of their own, as dark flecks. What is thin, a leaf or a petal, has its other side not in its own shadow; and a hat lets the
   // sun that falls on it through to what hangs under it.
   vec3 by_=N/max(length(N),.00001);
-  bool thin_=S==${ALP.grown}.||S==${ALP.leaf}.||S==${ALP.petal}.;
-  bool under_=S==${ALP.gill}.;
+  bool thin_=MAY_GROWN&&S==${ALP.grown}.||MAY_LEAFY&&(S==${ALP.leaf}.||S==${ALP.petal}.);
+  bool under_=MAY_WOODS&&S==${ALP.gill}.;
   sunHere=sunbeam(under_?P+vec3(key.x,max(key.y,.3),key.z)*2.6:thin_?P+key*.12:P,under_?vec3(0.,1.,0.):thin_&&dot(by_,key)<0.?-by_:by_);
   // (Some shapes look away from whoever stands before them, as the vault of the cellar does. What comes back is asked on the side one sees.)
   roundHere=about(P,dot(by_,P-eye)>.05*length(P-eye)?-by_:by_);
 #endif
+#if OF==5
+  grown();
+#elif OF==6
+  wooden(color);
+#elif OF
+  kin(by_);
+#else
 #if AS_ALP && !defined(HERO) && !defined(LIVE)
   if(S==${ALP.grown}.){ grown(); return; }
 #endif
@@ -412,7 +449,7 @@ void main(){
     if(gone>.5) discard;
 #else
     if(film.y<.5){ if(gone>.5) discard; }
-    else { cover=floor((1.-gone)*4.+.5)*.25; if(cover<=0.) discard; }
+    else { cover=fourth(1.-gone); if(cover<=0.) discard; }
 #endif
   }
 #endif
@@ -429,7 +466,12 @@ void main(){
 #ifdef HERO
   ahead=99.;
 #endif
+#if AS_ALP
+  const float left=999.; // No storm comes up here.
+#else
   float left=storm?999.:before(P);
+#endif
+#if !AS_ALP
   if(left<0.){
 #ifndef HERO
     if(dropped(P-n*.02,left)>0.) discard;
@@ -437,6 +479,7 @@ void main(){
     // A window that is lit stays lit until it goes.
     if(K!=GLOW) ahead=-99.;
   }
+#endif
 #ifdef HERO
   vec3 q3=(held*vec4(P,1.)).xyz, m3=mat3(held)*n;
 #else
@@ -708,7 +751,7 @@ void main(){
   if(alp_==A_SHADE){ lit=c*shade*.4; if(film.y>.5) cover=.5; else if(((int(gl_FragCoord.x)^int(gl_FragCoord.y))&1)==0) discard; }
   if(alp_==A_ICE){
     float body; lit=iceLit(c,n,P,way,sun,r,body);
-    if(film.y>.5){ cover=max(floor(body*4.+grainy()*.9),1.)*.25; }
+    if(film.y>.5){ cover=again.z>.5?max(body,.1):max(floor(body*4.+grainy()*.9),1.)*.25; }
   }
 #endif
 #ifndef HERO
@@ -797,7 +840,11 @@ void main(){
 #if AS_OLD
   cover=0.;
 #endif
+#if AS_ALP
+  cover=partly(cover);
+#endif
   color=vec4(packed(lit),cover);
+#endif
 #endif
 }`
 

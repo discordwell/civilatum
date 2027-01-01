@@ -3,6 +3,7 @@ import { fleshed, outlineOf } from '../cast/craft/flesh'
 import { hero } from '../hero'
 import { framesOf } from '../hero/bones'
 import { drawCarried } from '../isle/pocket'
+import { cornersOf, STRIDE } from '../land/blocks'
 import { lens } from '../land/lens'
 import { himself } from '../land/stage'
 import { frameOf } from '../ride/cars'
@@ -15,8 +16,8 @@ import type { Eye, Game, Prop, State, V3, World } from '../types'
 
 const COLS = 96, ROWS = 54
 
-/** Triangles that lie together, and a ball round them. */
-export interface Chunk { data: Float32Array; from: number; to: number; o: V3; r: number }
+/** Triangles that lie together, and a ball round them. `each`: so many numbers from one corner to the next, if not FLOATS. */
+export interface Chunk { data: Float32Array; from: number; to: number; o: V3; r: number; each?: number; /** It is built, and makes way for him where the painter does that (draw/strip.ts). */ built?: boolean }
 
 export function chunk(data: Float32Array, from: number, to: number): Chunk {
   const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity]
@@ -48,8 +49,8 @@ const frame = (f: Float32Array, i: number): { o: V3; x: V3; y: V3; z: V3 } => {
 }
 
 /** The houses alone, all there are. */
-export const wholes = (w: World): Chunk[] => w.blocks.map(({ low, high, data }) => (
-  { data, from: 0, to: data.length, o: [0, 1, 2].map((k) => (low[k]! + high[k]!) / 2) as unknown as V3, r: Math.hypot(high[0] - low[0], high[1] - low[1], high[2] - low[2]) / 2 }))
+export const wholes = (w: World): Chunk[] => w.blocks.map(({ low, high, n, packed }) => (
+  { data: cornersOf({ packed }), from: 0, to: n * STRIDE, each: STRIDE, o: [0, 1, 2].map((k) => (low[k]! + high[k]!) / 2) as unknown as V3, r: Math.hypot(high[0] - low[0], high[1] - low[1], high[2] - low[2]) / 2 }))
 const one = new Sink()
 /** All that stands still within so many metres of a point: the houses, and everything there are copies of. `made`: those one had before. */
 export function stands(w: World, at: V3, far: number, made: Map<string, Chunk>): Chunk[] {
@@ -170,10 +171,10 @@ type Cells = Float32Array
 const world: Cells = new Float32Array(COLS * ROWS), him: Cells = new Float32Array(COLS * ROWS)
 const p = new Float64Array(12)
 
-/** `whose`: and which of them that is, by its number. */
-function fill(cells: Cells, eye: Eye, shape: number, chunks: readonly Chunk[], whose?: Int32Array): void {
+/** `whose`: and which of them that is, by its number. `gone`: a point of what is built that is left out. */
+function fill(cells: Cells, eye: Eye, shape: number, chunks: readonly Chunk[], whose?: Int32Array, gone?: (p: V3) => boolean): void {
   cells.fill(0)
-  let number = -1
+  let number = -1, asks = false
   const back = unit(sub(eye.at, eye.aim)), right = unit(cross(eye.up, back)), up = cross(back, right)
   const ty = Math.tan(eye.wide / 2), tx = ty * shape, [ox, oy, oz] = eye.at
   const kx = COLS / 2 / tx, ky = ROWS / 2 / ty
@@ -193,20 +194,25 @@ function fill(cells: Cells, eye: Eye, shape: number, chunks: readonly Chunk[], w
       if (b < 0 || c < 0 || b + c > 1) continue
       const z = az + (bz - az) * b + (cz - az) * c, at = y * COLS + x
       if (z <= cells[at]!) continue
+      if (asks) {
+        const f = 1 / z, r = ((u - COLS / 2) / kx) * f, h = ((ROWS / 2 - v) / ky) * f
+        if (gone!([0, 1, 2].map((k) => eye.at[k]! + right[k]! * r + up[k]! * h - back[k]! * f) as unknown as V3)) continue
+      }
       cells[at] = z
       if (whose) whose[at] = number
     }
   }
-  for (const { data: d, from, to, o, r } of chunks) {
+  for (const { data: d, from, to, o, r, each = FLOATS, built } of chunks) {
     number++
+    asks = !!gone && !!built
     const [cx, cy, cz] = [o[0] - ox, o[1] - oy, o[2] - oz]
     const deep = -(cx * back[0] + cy * back[1] + cz * back[2])
     if (deep + r < NEAREST) continue
     if (Math.abs(cx * right[0] + cy * right[1] + cz * right[2]) - r * Math.hypot(1, tx) > deep * tx || Math.abs(cx * up[0] + cy * up[1] + cz * up[2]) - r * Math.hypot(1, ty) > deep * ty) continue
-    for (let i = from; i < to; i += FLOATS * 3) {
+    for (let i = from; i < to; i += each * 3) {
       let behind = 0
       for (let k = 0; k < 3; k++) {
-        const j = i + k * FLOATS, x = d[j]! - ox, y = d[j + 1]! - oy, z = d[j + 2]! - oz
+        const j = i + k * each, x = d[j]! - ox, y = d[j + 1]! - oy, z = d[j + 2]! - oz
         p[k * 3] = x * right[0] + y * right[1] + z * right[2]
         p[k * 3 + 1] = x * up[0] + y * up[1] + z * up[2]
         p[k * 3 + 2] = -(x * back[0] + y * back[1] + z * back[2])
@@ -270,9 +276,9 @@ export function seen(eye: Eye, chunks: readonly Chunk[], him_: Slab, shape = 16 
 const whose = new Int32Array(COLS * ROWS)
 /** Of each of these, by its number: what part of him it hides, and what part of the picture it takes, nearer than two thirds of the way to him, on his `left` and on his `right`. What is no higher there
  * than his foot hides nothing: that is the floor he rolls on. */
-export function whoCovers(eye: Eye, chunks: readonly Chunk[], him_: Slab, shape: number): { hid: Map<number, number>; near: Map<number, { left: number; right: number }> } {
+export function whoCovers(eye: Eye, chunks: readonly Chunk[], him_: Slab, shape: number, gone?: (p: V3) => boolean): { hid: Map<number, number>; near: Map<number, { left: number; right: number }> } {
   const his = slab(eye, him_), hid = new Map<number, number>(), near = new Map<number, { left: number; right: number }>()
-  fill(world, eye, shape, chunks, whose)
+  fill(world, eye, shape, chunks, whose, gone)
   fill(him, eye, shape, [his])
   const back = unit(sub(eye.at, eye.aim)), right = unit(cross(eye.up, back)), up = cross(back, right), ty = Math.tan(eye.wide / 2), tx = ty * shape, to = sub(his.o, eye.at)
   const far = Math.max(NEAREST, -dot(to, back)), floor = him_.foot[1] + 0.6, middle = dot(to, right) / far / tx

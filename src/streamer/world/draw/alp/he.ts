@@ -93,7 +93,8 @@ vec4 round_about(float turn,float along,vec2 many){
   float other=fract(turn+.5);
   vec2 a=vec2(turn*many.x,along*many.y), b=vec2(other*many.x,a.y), ax=dFdx(a), ay=dFdy(a), bx=dFdx(b), by=dFdy(b);
   bool one=abs(ax.x)+abs(ay.x)<=abs(bx.x)+abs(by.x);
-  return textureGrad(pelt,a,one?ax:bx,one?ay:by);
+  float finer_=again.y;
+  return textureGrad(pelt,a,(one?ax:bx)*finer_,(one?ay:by)*finer_);
 }
 `
 
@@ -110,7 +111,7 @@ vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r,vec3 lamp_){
   vec2 iris=vec2(dot(p,x)*(1.+.12*mood.w),dot(p,y))*small*1.16;
   float q=length(iris), ang=atan(iris.y,iris.x+1e-5), front=dot(d,gaze), edge_=length(vec2(dot(d,x)*(1.+.12*mood.w),dot(d,y)))*small;
   if(front<0.) edge_=2.-edge_;
-  vec4 fibre=texture(pelt,vec2(ang*.4775,q*.33+.1)), blots_=texture(pelt,iris*.21+.3);
+  vec4 fibre=texture(pelt,vec2(ang*.4775,q*.33+.1),again.w), blots_=texture(pelt,iris*.21+.3,again.w);
   // Amber near the pupil, then deep brown, and a dark ring at its edge.
   vec3 brown=mix(vec3(.175,.068,.021),vec3(.06,.022,.009),smoothstep(.5,.84,q+.12*(fibre.r-.5)));
   brown*=.55+1.05*fibre.r+.5*(blots_.b-.5);
@@ -150,7 +151,7 @@ vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r,vec3 lamp_){
 vec3 nosed(vec3 n,vec3 V,vec3 d,float sun,vec4 r,vec3 lamp_,float px){
   float z=abs(d.z), fine=1.-smoothstep(.003,.009,px);
   vec2 q=vec2(d.z*.5,d.y*.42)*1.9;
-  float h=texture(pelt,q).a, hx=texture(pelt,q+vec2(.004,0.)).a-h, hy=texture(pelt,q+vec2(0.,.004)).a-h;
+  float h=texture(pelt,q,again.w).a, hx=texture(pelt,q+vec2(.004,0.),again.w).a-h, hy=texture(pelt,q+vec2(0.,.004),again.w).a-h;
   vec3 w=safe(n+(mat3(pose[0])*vec3(0.,-hy,-hx))*1.25*fine/max(length(pose[0][0].xyz),.01));
   // Commas: round inside, and drawn out to the side.
   vec2 o=vec2(z-.5,d.y+.2);
@@ -175,7 +176,7 @@ float bolt(vec2 q){
 /** Enamel on tin, not new: scratched, knocked off at the rim and there a little rusty, worn dull where he takes hold of it. The disc is painted on. */
 vec3 enamelled(vec3 n,vec3 V,float sun,vec4 r,vec3 lamp_,float px){
   float fine=1.-smoothstep(.003,.012,px), up=Q.y, round_=atan(Q.z,Q.x);
-  vec4 a=texture(pelt,vec2(round_*.62,up*1.1)), b=texture(pelt,Q.xz*.83+.2), c_=texture(pelt,Q.zy*1.7+Q.x*.3);
+  vec4 a=texture(pelt,vec2(round_*.62,up*1.1),again.w), b=texture(pelt,Q.xz*.83+.2,again.w), c_=texture(pelt,Q.zy*1.7+Q.x*.3,again.w);
   float rust=0., bare_=0.;
   vec3 c=vec3(.8,.5,.028);
   float ring=1.;
@@ -199,7 +200,7 @@ vec3 enamelled(vec3 n,vec3 V,float sun,vec4 r,vec3 lamp_,float px){
   c=mix(c,vec3(.12,.042,.018),rust*.85);
   c=mix(c,vec3(.24,.225,.21),bare_*.8);
   // Fine scratches, all ways, that one sees only where it shines.
-  float scratch=(smoothstep(.72,.95,texture(pelt,vec2(round_*.9+up*1.3,up*.5-round_*.2)).r)+smoothstep(.76,.95,texture(pelt,vec2(up*2.2-round_*.4,round_*.55)).r))*fine;
+  float scratch=(smoothstep(.72,.95,texture(pelt,vec2(round_*.9+up*1.3,up*.5-round_*.2),again.w).r)+smoothstep(.76,.95,texture(pelt,vec2(up*2.2-round_*.4,round_*.55),again.w).r))*fine;
   c=mix(c,c*.8+vec3(.07,.06,.045),scratch*.35);
   c=mix(c,vec3(.36,.27,.18),(.1+.5*upon.y)*smoothstep(.38,.75,b.b+.15*c_.b)*(.35+.65*(1.-smoothstep(-.05,.5,up))));
   vec3 m=safe(n+(mat3(pose[1])*(vec3(b.b,c_.b,a.b)-.5))*.055/max(length(pose[1][0].xyz),.01)+(mat3(pose[1])*vec3(scratch*.05,0.,-scratch*.05))/max(length(pose[1][0].xyz),.01));
@@ -221,7 +222,7 @@ vec3 leathered(vec3 n,vec3 V,float sun,vec4 r,vec3 lamp_,float px){
     return painted(c*.45,n,sun,r,.0)+shown(reflect(-V,n),r,.3)*c*.8+glow*sun*c*gloss(sat(dot(n,H)),sat(dot(n,key)),sat(dot(n,V)),.3)*.5;
   }
   vec2 q=strap?vec2(detail.x*.32,detail.y*3.4):Q.xz*1.4;
-  vec4 a=texture(pelt,q*1.7), b=texture(pelt,q*.6+.4);
+  vec4 a=texture(pelt,q*1.7,again.w), b=texture(pelt,q*.6+.4,again.w);
   float fine=1.-smoothstep(.002,.008,px);
   vec3 c=mix(vec3(.072,.031,.0145),vec3(.155,.074,.034),sat(b.b*1.2-.1+.3*(a.a-.5)*fine));
   float edge_=strap?abs(detail.x-.5)*2.:0., seam=0.;
@@ -318,7 +319,7 @@ void main(){
     else if(K==Wool||K==Cord){ turn_=detail.y; along_=Q.x; many=vec2(K==Cord?3.:5.,1.7); }
     else if(K==Ear){ vec3 v=Q-vec3(0.,-.36,0.); turn_=atan(v.z,v.y)*.15915; along_=length(v); many=vec2(12.,2.4); }
     else { turn_=atan(Q.z,Q.x)*.15915; along_=-Q.y; }
-    if(K!=Face) turn_+=(texture(pelt,rest_.zy*.55+rest_.x*.3).b-.5)*.015;
+    if(K!=Face) turn_+=(texture(pelt,rest_.zy*.55+rest_.x*.3,again.w).b-.5)*.015;
     vec4 hair=round_about(turn_,along_,many), locks_=round_about(turn_,along_*.4,vec2(floor(many.x*.36+.5),many.y));
     float j=(hair.g-.4)*.8, h=hair.r*.8+locks_.g*(K==Face?.12:.3)+.08, under_=smoothstep(.05,.55,fewer);
     Fur f=furAt(rest_,n,detail.x,detail.xy,K==Ear?2:K==Coat||K==Collar?4:0,j);
@@ -333,7 +334,7 @@ void main(){
     lit=threads(c,w,T,V,sun,(dome(w)*r.a+r.rgb)*ao+lamp_,mix(h,.45,.6*under_),hair.g)*mix(1.,ao,.45);
   }
   if(K==Ear&&inner>0.||bald>0.){
-    vec4 cells=texture(pelt,K==Cord?vec2(detail.y*3.,Q.x*1.3):Q.xz*1.9+Q.y*.7), blot=texture(pelt,Q.xz*.7+Q.yy*.4);
+    vec4 cells=texture(pelt,K==Cord?vec2(detail.y*3.,Q.x*1.3):Q.xz*1.9+Q.y*.7,again.w), blot=texture(pelt,Q.xz*.7+Q.yy*.4,again.w);
     float fine=1.-smoothstep(.002,.009,px);
     vec3 skin_=vec3(.55,.245,.185), m=n, bump=(cells.rgb-.5)*.1*fine;
     float rough=.46, more=0.;
@@ -400,10 +401,10 @@ void main(){
   else if(K==Thread) lit=flesh(mix(vec3(.2,.066,.05),vec3(.13,.04,.034),mood.w),n,V,sun,r,lamp_,.42,.8);
   else if(K==Tooth){
     // A gnawing tooth: yellow where it comes out of the gum, clear at its edge, and with fine lines down it.
-    c=mix(vec3(.72,.55,.29),vec3(.8,.74,.6),smoothstep(-.8,.5,-d.y))*(1.-.09*(.5+.5*sin(d.z*21.+3.*texture(pelt,Q.zy*2.).b)));
+    c=mix(vec3(.72,.55,.29),vec3(.8,.74,.6),smoothstep(-.8,.5,-d.y))*(1.-.09*(.5+.5*sin(d.z*21.+3.*texture(pelt,Q.zy*2.,again.w).b)));
     lit=flesh(c,n,V,sun,r,lamp_,.2,1.4)*(1.-.35*smoothstep(.3,.95,d.y));
   }else if(K==Tongue){
-    c=vec3(.56,.13,.115)*(1.-.35*exp(-sq(d.z*7.))*smoothstep(.2,.7,d.y))*(.85+.3*texture(pelt,Q.xz*3.).a);
+    c=vec3(.56,.13,.115)*(1.-.35*exp(-sq(d.z*7.))*smoothstep(.2,.7,d.y))*(.85+.3*texture(pelt,Q.xz*3.,again.w).a);
     lit=flesh(c,n,V,sun,r,lamp_,.3,1.5)*(.55+.45*smoothstep(-.3,.6,d.x));
   }else if(K==Mouth){
     float deep=pow(max(0.,sin(3.14159*detail.y)),.6)*pow(max(0.,1.-detail.x*detail.x),.3);

@@ -17,14 +17,15 @@ export function skin(s: Sink, nu: number, nv: number, at: Skin, { c, stuff, flip
     const a = shutU && !i ? nu - 1 : Math.max(0, i - 1), b = shutU && i === nu ? 1 : Math.min(nu, i + 1), e = shutV && !j ? nv - 1 : Math.max(0, j - 1), f = shutV && j === nv ? 1 : Math.min(nv, j + 1)
     n.push(mul(unit(cross(sub(get(b, j), get(a, j)), sub(get(i, f), get(i, e)))), k))
   }
-  const paint = typeof c === 'function' ? c : null
+  const paint = typeof c === 'function' ? c : null, order = flip ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]
+  // Where each corner looks one way only it has one colour too: worked out once, and not for each of its six triangles.
+  const tints = paint && !hard ? p.map((o, m) => paint((m % w) / nu, Math.floor(m / w) / nv, o, n[m]!)) : null
   s.room(nu * nv * 6)
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
-    const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]] as const
     const flat = hard ? mul(unit(cross(sub(get(i + 1, j + 1), get(i, j)), sub(get(i, j + 1), get(i + 1, j)))), k) : null
-    for (const m of flip ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) {
-      const [a, b] = q[m]!, o = get(a, b), d = flat ?? n[b * w + a]!
-      s.corner(o[0], o[1], o[2], d[0], d[1], d[2], paint ? paint(a / nu, b / nv, o, d) : (c as RGB), stuff)
+    for (const m of order) {
+      const a = m === 1 || m === 2 ? i + 1 : i, b = m > 1 ? j + 1 : j, at = b * w + a, o = p[at]!, d = flat ?? n[at]!
+      s.corner(o[0], o[1], o[2], d[0], d[1], d[2], tints ? tints[at]! : paint ? paint(a / nu, b / nv, o, d) : (c as RGB), stuff)
     }
   }
 }

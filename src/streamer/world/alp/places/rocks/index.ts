@@ -1,5 +1,5 @@
 import type { Place, Site } from '../../../types'
-import { drift, nothing, type Sown } from '../../flora/sown'
+import { nothing, type Sown } from '../../flora/sown'
 import { lies } from '../../../draw/alp/worn'
 import { mix, rise } from '../../../land/noise'
 import { eagle } from './eagle'
@@ -22,11 +22,7 @@ const beside = (left: number, from: number, to: number): [number, number][] => A
 const bare = (along: readonly (readonly [number, number])[], size: number): Sown => ({ at: along[0]!, along, size, grass: 0, thick: 0, flowers: 0, soft: 2 })
 const FLORA: readonly Sown[] = [
   // Turf like fur: nobody lets anything grow high up here, neither the wind nor the marmots.
-  { at: [158, -298], size: [126, 72], soft: 9, grass: 0.5, thick: 1, damp: 0.42, flowers: { daisy: 0, clover: 0.1, dandelion: 0, clock: 0, buttercup: 0.05, bellflower: 0.12, yarrow: 0, plantain: 0, poppy: 0, cornflower: 0, sorrel: 0, aster: 0.1 } },
-  { at: [158, -298], size: [124, 70], flowers: { gentian: 0.1, edelweiss: 0.05, campion: 0.12, houseleek: 0.02 } },
-  drift('gentian', 92, -266, 11, 0.9), drift('gentian', 131, -284, 9, 0.8), drift('gentian', 216, -309, 9, 0.8), drift('gentian', 246, -285, 8, 0.7), drift('gentian', 160, -302, 8, 0.6),
-  drift('edelweiss', 129, -272, 8, 0.8), drift('edelweiss', 250, -262, 9, 0.8), drift('edelweiss', 101, -292, 5, 0.6), drift('edelweiss', 232, -314, 7, 0.6),
-  drift('campion', 118, -279, 8, 0.6), drift('campion', 222, -302, 9, 0.6), drift('campion', 262, -262, 7, 0.7), drift('houseleek', 152, -280, 7, 0.4), drift('houseleek', 240, -270, 8, 0.4),
+  { at: [158, -298], size: [126, 72], soft: 9, grass: 0.5, thick: 1, damp: 0.42, own: 'gentian', flowers: 0.8 },
   bare(beside(13, 14, 82), 8), bare(beside(26, 10, 84), 8.5), bare(beside(39, 6, 86), 9), bare(Array.from({ length: 8 }, (_, i) => { const { x, z } = DRIFT.at((i / 7) * DRIFT.long); return [x, z] as const }), 9), bare(beside(0, ROOF.from, ROOF.to), 8.4), bare(RUN.filter(([, z]) => z < -273), 8.5),
   nothing(CAIRN.x, CAIRN.z, 7.5), ...HOMES.map(([x, z]) => ({ ...nothing(x, z + 0.8, 4.6), soft: 2.2 })), { ...nothing(MOUND.x, MOUND.z, 5), soft: 3 },
 ]

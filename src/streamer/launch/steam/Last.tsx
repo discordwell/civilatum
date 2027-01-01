@@ -81,7 +81,7 @@ export function Finale({ t }: { t: number }) {
   if (since < 0) return null
   const list = 1 - (1 - progress(since, 0.6, 3)) ** 2.4
   return <div className="st-finale" style={{ opacity: Math.min(1, since / 0.14) }}>
-    <div className="st-rays" style={{ transform: `rotate(${since * 5}deg)` }}/>
+    <div className="st-rays" style={{ transform: `scale(4) rotate(${since * 5}deg)` }}/>
     <div className="st-sellers"><div style={{ transform: `translateY(${(1 - list) * -820}px)` }}><Sellers/></div></div>
     {hit > 0 && hit < 0.3 && <div className="ln-flash" style={{ opacity: 0.85 * (1 - hit / 0.3) }}/>}
   </div>

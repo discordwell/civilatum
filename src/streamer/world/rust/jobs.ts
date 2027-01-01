@@ -8,7 +8,7 @@ export interface Jobs {
   'holds': { of: null; gives: number }
   /** One of them lays the world into small blocks, piece by piece. */
   'begin': { of: { room: Room; /** Boxes in which things have gaps too narrow for a block, and how much of them is there: seven numbers each. */ gaps: Float32Array; /** Where he may be, three numbers each: only near those things are laid by the metre. */ eyes: Float32Array }; gives: null }
-  /** Triangles, ten numbers each (draw/alp/bounce/feed.ts `packed`); with `frames`, fifteen numbers each, so many copies of them. */
+  /** Triangles, ten numbers each (draw/alp/bounce/feed.ts `list`); with `frames`, fifteen numbers each, so many copies of them. */
   'lay': { of: { triangles: Float32Array; frames?: Float32Array }; gives: null }
   'land': { of: { y: Float32Array; tint: Float32Array; side: number; cell: number; half: number; /** Only so much of it: from x and z to x and z. */ part: readonly [x0: number, z0: number, x1: number, z1: number] }; gives: null }
   /** All that is laid, for everybody: it goes through the page without lying in its memory. `last`: nothing more will be laid. `eyes`: where he may be, three numbers each; what one sees from there is a front. */

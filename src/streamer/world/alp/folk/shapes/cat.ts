@@ -134,4 +134,4 @@ export function drawCat(s: Sink, f: Frame, p: CatPose): Frame {
 }
 /** The middle of her face, how far along her it is, and the ways ahead and to its right: for whoever has to know what she could see. */
 export const FACE_AT = { o: FACE.o, x: FACE.o[0], f: FACE.x, r: FACE.z } as const
-export const catSolid = (s: Sink, f: Frame): void => hull(s, f, [...trunk, { at: FACE.o, r: [1.1, 1, 1.1] }], 0.4, 0.55, 0.06)
+export const catSolid = (s: Sink, f: Frame): Generator<void, void, void> => hull(s, f, [...trunk, { at: FACE.o, r: [1.1, 1, 1.1] }], 0.4, 0.55, 0.06)

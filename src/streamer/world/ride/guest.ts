@@ -1,4 +1,5 @@
 import type { LiftActor, LiftMe } from '../isle/lift'
+import { tallUp } from '../isle/pose'
 import type { Eye, State, V3, World } from '../types'
 import { along, expects, topOfAll } from './frame'
 import { lentOf } from './lent'
@@ -43,12 +44,18 @@ function comes(w: World, s: State): { id: string; jumps: number | null; tall: nu
   for (const { id, lift } of liftsOf(w)) {
     const me = s.cast[id] as LiftMe | undefined
     if (!me || Math.abs(me.at[0] - at[0]) > 12 || Math.abs(me.at[2] - at[2]) > 12) continue
-    if (me.does === 'hops' && !me.falls.length && s.tick - me.since < T.holds / DT) return { id, jumps: me.since, tall: lift.tall }
+    if (me.does === 'hops' && !me.falls.length && s.tick - me.since < T.holds / DT) return { id, jumps: me.since, tall: tallUp(lift) }
     const far = Math.hypot(me.at[0] - next[0], me.at[2] - next[2]), now = Math.hypot(me.at[0] - at[0], me.at[2] - at[2])
     if (Math.abs(me.at[1] - at[1]) > 5 || lift.boards || Math.abs(v) > T.fast) continue
-    if ((me.does === 'waits' && far < T.near && now > T.near - 1.5) || (me.does === 'comes' && s.tick - me.since > 9 && far < T.runs)) soon = { id, jumps: null, tall: lift.tall }
+    if ((me.does === 'waits' && far < T.near && now > T.near - 1.5) || (me.does === 'comes' && s.tick - me.since > 9 && far < T.runs)) soon = { id, jumps: null, tall: tallUp(lift) }
   }
   return soon
+}
+
+/** What sits on his hats and the eye makes no room for while he rides (Lift.clear): as long as this is about whoever has got on, it does. */
+function untold(w: World, s: State): number {
+  const up = liftsOf(w).filter(({ id }) => (s.cast[id] as LiftMe | undefined)?.does === 'rides')
+  return Math.min(Math.max(0, ...up.map(({ lift }) => lift.clear ?? 0)), up.reduce((n, { lift }) => n + tallUp(lift), 0))
 }
 
 /** The same eye, with its mind on whoever is just getting on. */
@@ -70,7 +77,8 @@ export function greets(w: World, s: State, e: Eye, shape: number, calm: boolean)
   // The next one jumps before it is back: it stays.
   else if (who?.jumps && (me.left !== null || who.id !== me.id)) Object.assign(me, { id: who.id, jumps: who.jumps, left: null, tall: who.tall })
   // It opens before he jumps, or he would come down from over the edge of the picture.
-  expects(s, me.jumps === null ? (who && me.left === null ? me.tall : 0) : (s.cast[me.id] as LiftMe | undefined)?.does === 'hops' ? me.tall : 0)
+  const does = (s.cast[me.id] as LiftMe | undefined)?.does
+  expects(s, me.jumps === null ? (who && me.left === null ? me.tall : 0) : does === 'hops' ? me.tall : does === 'rides' && me.left === null ? untold(w, s) : 0)
   const t = me.jumps === null ? -1 : (s.tick - me.jumps) * DT
   if (me.left === null && (!free || (me.jumps === null ? !who : t > T.holds))) me.left = s.tick
   const lets = me.left === null ? 0 : smooth(((s.tick - me.left) * DT) / (free ? T.back : T.back / 3))
@@ -91,9 +99,10 @@ export function greets(w: World, s: State, e: Eye, shape: number, calm: boolean)
   if (deep < 1) return e
   const half = Math.tan(e.wide / 2), foot = along(s, 0), high = Math.max(1, topOfAll(s)[1] - foot[1])
   // So many metres of it one sees, from top to bottom, where he is.
-  const window = Math.max((high - T.chin) / T.fills, high * T.all), near = clamp(window / 2 / deep, Math.tan(T.narrow / 2), half), t1 = mix(half, near, k)
+  // Where the horizon stays it stays as far off as it is: he is large enough there, and what comes to sit on him comes into the picture (level.ts).
+  const window = Math.max((high - T.chin) / T.fills, high * T.all), near = w.map.level ? half : clamp(window / 2 / deep, Math.tan(T.narrow / 2), half), t1 = mix(half, near, k)
   const low = Math.max(-0.95, -high / (2 * deep * near) - 0.03), [u, v] = [dot(d, r0) / deep / half / shape, dot(d, u0) / deep / half]
-  const x = u * mix(1, 0.7, k), h = mix(v, low + (head[1] - foot[1]) / deep / near, k)
+  const x = u * mix(1, 0.7, k), h = w.map.level ? v : mix(v, low + (head[1] - foot[1]) / deep / near, k)
   const [f1, r1, u1] = axes([Math.cos(p) * Math.cos(y), Math.sin(p), -Math.cos(p) * Math.sin(y)])
   const at = [0, 1, 2].map((i) => head[i]! - deep * (f1[i]! + r1[i]! * x * t1 * shape + u1[i]! * h * t1)) as unknown as V3
   // With a wall in between it is not worth it.

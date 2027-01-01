@@ -110,8 +110,9 @@ export function cans(site: Site): void {
     id: 'yard.can', at: at(4, 0, 0), half: HALF, blend: 0.5,
     eye(s): Eye | null {
       if (s.rail?.id !== BELLY.id) return null
-      const [, y, z] = s.ride.at
-      return { at: at(-4.6, -0.7, -1.5), aim: at(6, 0.2 + 0.12 * (y - LIES.at[1]), 0.1 * (z - LIES.at[2])), up: [0, 1, 0], wide: 1.02, both: true }
+      // Behind him, and there it stays when he is in: where it waits he comes past, and it had whipped round after him, and looked into an empty can when he came out again.
+      const [, y, z] = s.ride.at, o = at(0, 0, 0), e = at(1, 0, 0), deep = (s.ride.at[0] - o[0]) * (e[0] - o[0]) + (z - o[2]) * (e[2] - o[2])
+      return { at: at(Math.min(-4.6, deep - 5.6), -0.7, -1.5), aim: at(6, 0.2 + 0.12 * (y - LIES.at[1]), 0.1 * (z - LIES.at[2])), up: [0, 1, 0], wide: 1.02, both: true }
     },
   })
 }

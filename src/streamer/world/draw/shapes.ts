@@ -30,8 +30,8 @@ export interface Shaped {
 export type Tips = [at: number, tip: Float32Array][]
 
 /** How each prop looks from afar, for whoever works out the light that comes back from it (alp/bounce/): kept only while somebody wants it, and as he wants it. */
-let roughly: { of: WeakMap<object, Float32Array>; packed: (corners: Float32Array) => Float32Array } | null = null
-export const keepsRough = (packed: ((corners: Float32Array) => Float32Array) | null): void => { roughly = packed && { of: roughly?.of ?? new WeakMap(), packed } }
+let roughly: { of: WeakMap<object, Float32Array>; as: (corners: Float32Array) => Float32Array } | null = null
+export const keepsRough = (as: ((corners: Float32Array) => Float32Array) | null): void => { roughly = as && { of: roughly?.of ?? new WeakMap(), as } }
 export const roughOf = (prop: object): Float32Array | null => roughly?.of.get(prop) ?? null
 
 export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far' | 'between' | 'needles' | 'plain'>, tips: Tips): Generator<void, Shaped> {
@@ -82,7 +82,7 @@ export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far' | 'between' 
     const plain = fleshed(s, 0)
     lay(plain.data.subarray(0, plain.n))
   })
-  roughly?.of.set(prop, roughly.packed(mesh.data.subarray(far[0] * FLOATS, (far[0] + far[1]) * FLOATS)))
+  roughly?.of.set(prop, roughly.as(mesh.data.subarray(far[0] * FLOATS, (far[0] + far[1]) * FLOATS)))
   const { between } = prop
   const middling = between && run(() => {
     const s = new Sink()
