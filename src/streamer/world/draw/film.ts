@@ -34,7 +34,7 @@ void main(){
   vec2 e=1./size;
   float far=metres(middle(uv));
   vec3 p=there(uv);
-  float dither=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy)+again.x,vec2(.06711056,.00583715))));
+  float dither=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))+again.x);
   float shut=0.;
   if(far<130.){
     // The face it lies on: from the neighbours that are nearer to it in depth.
@@ -292,7 +292,7 @@ vec3 streaked(vec3 c,float his){
   if(l<1.||his<own) return c;
   by*=min(1.,size.y*.05/l);
   vec4 sum=vec4(c,1.);
-  float dither=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy)+again.x,vec2(.06711056,.00583715))));
+  float dither=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))+again.x);
   for(int i=0;i<8;i++){
     vec4 q=texture(layer,uv+by*((float(i)+fract(dither+float(i)*.618))/8.-.5));
     sum+=vec4(unpacked(q.rgb),1.)*step(own,q.a);
@@ -391,8 +391,9 @@ void main(){
   if(cutMany.x>.5) c=mix(c,glassy(c,eye,way,far),clamp(base.a*3.,0.,1.));
 #endif
 #ifdef LIGHTS
-  color=vec4(packed(c),base.a);
   way_=went();
+  // Its fourth number says how sure that is: nothing where he is, a third where nobody knows, two where it was there but sways, and all of it where it stands still.
+  color=vec4(packed(c),base.a<.17?0.:sure_<.5?.3334:base.a<.9?.6667:1.);
 #else
   c*=film.x;
   // A thin line round him in a dark shade of his own colours, and inside it a thread of light: one sees him on anything, however small the picture.

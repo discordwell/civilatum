@@ -36,21 +36,28 @@ function kept(src: string): string {
   }
   return out.join('\n')
 }
-/** The pictures that `main` comes to, over whatever it calls. */
-function pictures(src: string): string[] {
-  const t = kept(src), all = [...t.matchAll(/uniform\s+(?:highp\s+|mediump\s+)?[iu]?sampler\w+\s+([^;]+);/g)].flatMap((m) => m[1]!.split(',').map((n) => n.trim())), bodies = new Map<string, string>()
+/** What `main` comes to, over whatever it calls: the text of each, by its name. */
+function reached(t: string): Map<string, string> {
+  const bodies = new Map<string, string>()
   for (const m of t.matchAll(/\b(?!(?:if|for|while)\b)(\w+)\s*\(([^(){};]*)\)\s*\{/g)) {
     let i = m.index + m[0].length
     const from = i
     for (let deep = 1; i < t.length && deep; i++) deep += t[i] === '{' ? 1 : t[i] === '}' ? -1 : 0
     bodies.set(m[1]!, `${bodies.get(m[1]!) ?? ''} ${t.slice(from, i)}`)
   }
-  const seen = new Set<string>(), used = new Set<string>(), next = ['main']
+  const seen = new Map<string, string>(), next = ['main']
   for (let n = next.pop(); n; n = next.pop()) {
     if (seen.has(n)) continue
-    seen.add(n)
-    for (const [w] of (bodies.get(n) ?? '').matchAll(/[A-Za-z_]\w*/g)) { if (all.includes(w)) used.add(w); for (const b of [w, `${w}_`]) if (bodies.has(b)) next.push(b) }
+    seen.set(n, bodies.get(n) ?? '')
+    for (const [w] of (bodies.get(n) ?? '').matchAll(/[A-Za-z_]\w*/g)) for (const b of [w, `${w}_`]) if (bodies.has(b)) next.push(b)
   }
+  return seen
+}
+/** The pictures it reads there. */
+function pictures(src: string): string[] {
+  const t = kept(src), all = [...t.matchAll(/uniform\s+(?:highp\s+|mediump\s+)?[iu]?sampler\w+\s+([^;]+);/g)].flatMap((m) => m[1]!.split(',').map((n) => n.trim()))
+  const used = new Set<string>()
+  for (const body of reached(t).values()) for (const [w] of body.matchAll(/[A-Za-z_]\w*/g)) if (all.includes(w)) used.add(w)
   return [...used]
 }
 it.each(['trash', '1985', 'card', 'toy', 'sunset', 'storm', 'grey', 'alp'])('no program of the style %s reads more pictures than a card has', (style) => {
@@ -60,4 +67,11 @@ it.each(['trash', '1985', 'card', 'toy', 'sunset', 'storm', 'grey', 'alp'])('no 
     const read = pictures(p.find((s) => s.type === LOWER)!.src)
     expect(read.length, read.join(' ')).toBeLessThanOrEqual(16)
   }
+})
+// What is entire is drawn without asking whether a point of it is there, and the card paints only what is in front (surface.ts). One `discard` in reach of it and it paints the whole hut behind its front wall: 27 of 32 milliseconds.
+// What leaves points out in time, for the mixing of pictures, had come into it by way of the garden's leaves, and nobody would have seen it (2027-01-01).
+it('the programs for what is entire never leave out a point', () => {
+  const entire = written('alp').map((p) => p.find((s) => s.type === LOWER)!.src).filter((src) => /#define ENTIRE\b/.test(src))
+  expect(entire.length).toBeGreaterThan(1)
+  for (const src of entire) expect([...reached(kept(src))].filter(([, body]) => /\bdiscard\b/.test(body)).map(([name]) => name)).toEqual([])
 })

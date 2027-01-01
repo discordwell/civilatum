@@ -316,7 +316,9 @@ void main(){
   bool ice=K==ICE;
   if(ice||(K>36.5&&K<39.5)) K=MATT;
 #ifndef HERO
+#ifndef ENTIRE
   if(!own_&&cutaway(P)) discard;
+#endif
 #ifdef CUT
 #ifdef LIVE
   if(pane!=(panes>.5)) discard;
@@ -395,7 +397,7 @@ void main(){
   // Cut through: a tree shows its rings, a wall what it is filled with.
   bool open=!own_&&K!=CLOTH&&sliced(eye,P,n,at);
   if(open){
-#ifdef COPY
+#if defined(COPY) && !defined(ENTIRE)
     if(L>-.5) discard; // a leaf has no inside
 #endif
     float ring=length(at.xz-whither(O).xz), round_=O.x<1e5?sin(ring*21.+sin(at.y*1.7+at.x)*.8)*.5+.5:step(.5,fract((at.x+at.y+at.z)*1.6));

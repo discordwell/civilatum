@@ -50,6 +50,12 @@ export function isFirm(gl: GL): boolean {
   return /metal|vulkan|apple/i.test(String(gl.getParameter(asks ? asks.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))
 }
 
+/** Whether there is no card, and the machine paints by itself: every picture takes a second or more. */
+export function isSoft(gl: GL): boolean {
+  const asks = gl.getExtension('WEBGL_debug_renderer_info')
+  return /llvmpipe|swiftshader|software/i.test(String(gl.getParameter(asks ? asks.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))
+}
+
 /** What a card has compiled and for how many milliseconds it heard nobody meanwhile, for whoever measures it; the programs it was asked for, and those that have drawn for the first time since it was last asked. */
 const learned = new WeakMap<GL, { asked: string[]; names: string[]; all: [programs: string, ms: number][] }>()
 export function learns(gl: GL): { asked: string[]; names: string[]; all: [programs: string, ms: number][] } {

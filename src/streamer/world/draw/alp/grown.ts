@@ -337,5 +337,9 @@ void grown(){
     else { cover=fourth(1.-gone_now); if(cover<=0.) discard; }
   }
 #endif
+#ifdef ENTIRE
+  color=vec4(packed(hazy(lit,far,way,P.y)),1.);
+#else
   color=vec4(packed(hazy(lit,far,way,P.y)),partly(cover));
+#endif
 }`

@@ -5,6 +5,7 @@ import { MARK } from '../hero/bones'
 import { STUFF } from '../types'
 import { Moving, type Drawn } from '../land/kept'
 import { seesBox, type Planes } from './eye'
+import type { Begin } from './goes'
 import type { GL, Pass } from './gpu'
 import { isWritten, writings, type Writing } from './reading'
 import { skinned, type Skinned } from './skin'
@@ -356,9 +357,9 @@ export function moving(gl: GL) {
       draw(pass.vao, cost)
     },
     /** Whoever has been drawn anew for this picture, as he is, with how he was (goes.ts). */
-    went(p: Pass, begin: (p: Pass, slack: number) => void, cost: Counted): void {
+    went(p: Pass, begin: Begin, cost: Counted): void {
       if (!asked || !old || (!went.length && !same.fresh && !same.him)) return
-      begin(p, 0.06)
+      begin(p, [0.06, 0.06])
       for (let i = 0; i < went.length; i += 2) run(went[i]!, went[i + 1]!)
       draw(old.stays, cost)
       if (same.fresh) run(0, fresh.n)
