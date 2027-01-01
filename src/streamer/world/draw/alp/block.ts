@@ -145,7 +145,7 @@ export function alpAir(gl: GL) {
       d.set(planeOf(pass), last * 4)
       put(last + 1, [pass.deep, pass.long, pass.seed], gone(pass, eye))
       put(last + 2, airAt(at).heap, 0)
-      put(last + 3, [seconds * WANDER[0], seconds * WANDER[1], fair(at)], nearSun(pass))
+      put(last + 3, [seconds * WANDER[0], seconds * WANDER[1], fair(at)], nearSun(pass, eye))
       gl.bindBufferBase(gl.UNIFORM_BUFFER, SLOT, buffer)
       gl.bufferSubData(gl.UNIFORM_BUFFER, 0, d)
     },

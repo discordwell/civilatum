@@ -111,8 +111,9 @@ vec3 heaped(vec3 c, vec3 d){
   for(int i=0;i<${MOST_CLOUDS};i++){
     vec4 a=HEAP[i*3], b=HEAP[i*3+1], e=HEAP[i*3+2];
     if(a.w<=0.) break;
-    float ahead_=dot(d,a.xyz);
-    if(ahead_<.5) continue;
+    // Nine of ten are somewhere else: whoever looks past one pays for nothing but this.
+    float ahead_=dot(d,a.xyz), r_=a.w*(1.2*e.x+1.);
+    if(1.-ahead_>.62*r_*r_) continue;
     vec2 side=normalize(vec2(-a.z,a.x));
     vec3 r=vec3(side.x,0.,side.y), u=cross(r,a.xyz);
     u*=sign(u.y);
@@ -241,8 +242,8 @@ export function heaps(gl: GL) {
       for (let i = 0; i < COLS * ROWS; i++) free.push(i)
     },
     /** What the heaven has at that hour and second. `whole`: whoever asks wants this very picture, with all there is in it; else a piece or two of a tile are made in each. `sun`: towards what lights them. */
-    look(at: number, seconds: number, fleece: WebGLTexture | null, sun: V3, whole: boolean): void {
-      const clouds = cloudsAt(at, seconds)
+    look(at: number, seconds: number, eye: V3, fleece: WebGLTexture | null, sun: V3, whole: boolean): void {
+      const clouds = cloudsAt(at, seconds, eye)
       me.show(clouds, fleece, sun, whole ? Infinity : clouds.every((c) => lies.has(`${c.id}/${c.step}`) && lies.has(`${c.id}/${c.step + 1}`)) ? 1 : 4)
     },
     /** The same for these. `steps`: so many pieces. */

@@ -2,7 +2,7 @@ import { dice } from '../../deadwatch/ending/mesh'
 import { clamp, mix, rise } from '../land/noise'
 import type { V3 } from '../types'
 import { lightAt, towards } from './hours'
-import { passing } from './passes'
+import { passing, past } from './passes'
 
 // The clouds that stand over the alp: which there are at a moment of a day, where, and how each has grown. They are born where they are born in truth, at the peaks, in the forenoon; each lives some minutes, boils up, frays and is gone, and another comes near
 // the place, never the same one. One more goes by before the sun: that is the one whose shade runs over the meadow (passes.ts). All of it goes by the tick and the hour and by nothing else. What they look like is draw/alp/heaps.ts.
@@ -59,7 +59,8 @@ function flash(seconds: number): number {
   return [0, mix(0.12, 0.3, dice(k * 3.7 + 2)), mix(0.45, 0.8, dice(k * 3.7 + 3))].reduce((sum, t, i) => Math.max(sum, since < t ? 0 : Math.exp(-(since - t) * 9) * (i ? 0.7 : 1)), 0)
 }
 
-export function cloudsAt(at: number, seconds: number): Cloud[] {
+/** `eye`: where from. The peaks are too far away for that to matter, but not the one that goes before the sun. */
+export function cloudsAt(at: number, seconds: number, eye: V3): Cloud[] {
   const out: Cloud[] = [], { sun, disc = sun } = lightAt(at).light as { sun: V3; disc?: V3 }
   SITES.forEach((s, i) => {
     const here = clamp((at - s.from) / 0.05) * clamp((s.to - at) / 0.07)
@@ -76,7 +77,7 @@ export function cloudsAt(at: number, seconds: number): Cloud[] {
     if (!alone) return
     out.push({ id: `${i}.${n}`, step, over: age / STEP - step, at: to, high: high * RAD, size: Math.tan(size * RAD), wide: (s.wide ?? 1) * mix(0.9, 1.25, roll(4)), much: rise(0, 0.05, u) * (1 - rise(0.86, 1, u)) * alone, air: s.air, gone: 1 - clamp((s.to - at) / 0.07), glows: s.kind === 'tower' ? flash(seconds) * clamp((at - 0.72) / 0.1) : 0, seed: roll(5), lives: s.lives, kind: s.kind })
   })
-  const before = beforeTheSun(at, seconds)
+  const before = beforeTheSun(at, seconds, eye)
   if (before) out.unshift(before)
   // The farthest first, and those of which nobody sees much not at all.
   return out.slice(0, MOST_CLOUDS).sort((a, b) => b.air - a.air)
@@ -85,12 +86,12 @@ export function cloudsAt(at: number, seconds: number): Cloud[] {
 /** Where a cloud covers the sun when its front is there: so much of its half breadth, and so high over its foot. */
 const REACH = 0.8, MIDST = 0.34
 /** The one that goes before the sun: its ends are at the sun when the front and the end of its shade are where one stands. */
-export function beforeTheSun(at: number, seconds: number): Cloud | null {
+export function beforeTheSun(at: number, seconds: number, eye: V3): Cloud | null {
   const p = passing(at, seconds)
   if (!p.deep) return null
   const { sun, disc = sun } = lightAt(at).light as { sun: V3; disc?: V3 }, half = 0.084 + 0.036 * p.seed / 6.28, lasts = p.long / p.speed
   // How far it has come, in its own half breadths: -1 where its front is at the sun.
-  const v = p.front / p.speed, x = (v - lasts / 2) / (lasts / 2) * REACH, round = Math.atan2(disc[2], disc[0]), high = Math.asin(disc[1])
+  const v = past(p, eye) / p.speed, x = (v - lasts / 2) / (lasts / 2) * REACH, round = Math.atan2(disc[2], disc[0]), high = Math.asin(disc[1])
   const age = clamp((v + 60) / 130) * 130, step = Math.floor(age / STEP)
   // From the right to the left, as the wind goes there, and a little upwards.
   const a = round - (x * half) / Math.max(Math.cos(high), 0.3), h = high - (MIDST + 0.5 * Math.sin(high)) * half + x * half * 0.16

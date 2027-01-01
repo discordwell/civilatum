@@ -37,7 +37,7 @@ export function alpine(gl: GL) {
       for (const _ of this.load());
       const { size, steps } = CLOUDS[fine as 0]!
       air.set(at, seconds, view.at, 0)
-      heap.look(at, seconds, clouds.fleece(), disc, whole)
+      heap.look(at, seconds, view.at, clouds.fleece(), disc, whole)
       // How far the eye has turned and gone since the picture before: after a cut that one says nothing.
       const goes = was && was.width === width && was.height === height ? Math.hypot(...sub(view.ahead, was.view.ahead)) + Math.hypot(...sub(view.at, was.view.at)) * 0.03 : 1
       const before = goes < 0.12 ? { depth: last, rays: rays(was!.view), eye: was!.view.at, slack: 0.02 + goes * 0.8 } : undefined

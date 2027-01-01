@@ -47,13 +47,15 @@ export function passing(at: number, seconds: number): Pass {
     rise: Math.max(-1.6, Math.min(1.6, (x * way[0] + z * way[1]) / Math.max(y, 0.1))),
   }
 }
+/** How many metres the front is past a point; less than nothing: it is still to come. */
+export const past = (p: Pass, [x, y, z]: V3): number => p.front - x * p.way[0] - z * p.way[1] + p.rise * (y - LEVEL)
 /** How much of the sun is gone at a point, 0 to 1: as `sunny_` in draw/alp/block.ts has it, without the bulges. */
-export function gone(p: Pass, [x, y, z]: V3): number {
-  const q = p.front - x * p.way[0] - z * p.way[1] + p.rise * (y - LEVEL), core = (v: number): number => step(-EDGE.soft, EDGE.soft, v), veil = (v: number): number => step(-EDGE.veil, EDGE.soft, v)
+export function gone(p: Pass, at: V3): number {
+  const q = past(p, at), core = (v: number): number => step(-EDGE.soft, EDGE.soft, v), veil = (v: number): number => step(-EDGE.veil, EDGE.soft, v)
   return p.deep * mix(core(q) * core(p.long - q), veil(q) * veil(p.long - q), EDGE.thin)
 }
-/** How near the cloud itself is to the sun, 0 to 1: when it stands before it or close by its rim the light comes down beside it in shafts. */
-export const nearSun = (p: Pass): number => { const half = p.long / 2; return p.there * (1 - step(half * 0.9, half * 2.1, Math.abs(p.front - half))) }
+/** How near the cloud itself is to the sun, seen from a point, 0 to 1: when it stands before it or close by its rim the light comes down beside it in shafts. */
+export const nearSun = (p: Pass, eye: V3): number => { const half = p.long / 2; return p.there * (1 - step(half * 0.9, half * 2.1, Math.abs(past(p, eye) - half))) }
 /** The front as a plane, for the card: how far it is past a point is `dot(point, xyz) + w`. */
 export const planeOf = (p: Pass): [number, number, number, number] => [-p.way[0], p.rise, -p.way[1], p.front - p.rise * LEVEL]
 
