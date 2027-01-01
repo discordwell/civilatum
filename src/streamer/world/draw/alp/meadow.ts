@@ -85,6 +85,13 @@ const YARD = 8
 const PIECES = 14
 /** So high over the ground and so far beside its own place a blade of turf can be. */
 const REACHES = { up: 1.7, side: 0.8 }
+/**
+ * The turf itself goes to the card as a list of tufts: only those where anything grows, at whose distance there is still a blade, and that are not beside the picture nor behind something. As whole rectangles of a ring more than half of it had been blades that are not there: 340,000 triangles at the brook for 130,000 (2027-01-01).
+ * They are looked at bed by bed, `side` to a side, and where the edge of something goes through a bed one by one. A blade is in a ball `r` wide, `up` over its foot; and as parts of them, how far inside its inner end and beyond its outer one a ring still has one (blades.ts, `ringed`).
+ */
+const BED = { side: 8, up: 0.6, r: 1.45, inner: 0.84, outer: 1.04, kept: 6000 } as const
+/** More than so much of it is a stand of high grass, and no turf is in it (blades.ts). */
+const STAND = Math.ceil((4.6 / MOST) * 255)
 
 /** Triangles on the card. */
 interface Net { vao: WebGLVertexArrayObject; vbo: WebGLBuffer; ebo: WebGLBuffer; n: number }
@@ -117,7 +124,7 @@ export function meadow(gl: GL): Meadow {
   const springs = stir(gl)
   // What comes up at no door is open.
   const open = (): void => gl.vertexAttrib1f(5, 1)
-  let land: World['land'] | null = null, tex: WebGLTexture | null = null, most = new Uint8Array(0), least = most, heights = new Float32Array(0), yards = 0
+  let land: World['land'] | null = null, flora: Flora | null = null, tex: WebGLTexture | null = null, most = new Uint8Array(0), least = most, heights = new Float32Array(0), yards = 0
   const shapes = new Map<string, Net>()
   /** Triangles for the card, each corner there only once: what stands in a meadow has three to four triangles to a corner, and each corner asks for wind, light and ground. */
   const card = (data: AllowSharedBufferSource, order: Uint32Array, reads: readonly (readonly [at: number, many: number, from: number])[], each: number): Net => {
@@ -343,8 +350,10 @@ export function meadow(gl: GL): Meadow {
       for (let n = 0; n < (level ? FLOWERS.length : LOW); n++) if (yard[n]!.length) those(yard[n]!, n, inner, long_(ALL[n]!.tall[1] * 1.35 + 1.2))
     }, fx, fz, true)
   }
-  const keep = (w: World, { layers, afar }: Flora): void => {
-    const { side } = w.land
+  const keep = (w: World, grows: Flora): void => {
+    const { side } = w.land, { layers, afar } = grows
+    flora = grows
+    beds.clear()
     if (tex) gl.deleteTexture(tex)
     land = w.land
     tex = gl.createTexture()
@@ -442,11 +451,110 @@ export function meadow(gl: GL): Meadow {
     }
     flush()
   }
+  /** Squares of a ring in which a tuft stands, two numbers each, and how high the ground is there; and the box round all of its blades. */
+  interface Bed { cells: Int16Array; y: Float32Array; low: V3; high: V3 }
+  /** Null: nothing grows in it. */
+  const beds = new Map<number, Bed | null>()
+  /** Bed (i, j) of a ring: no two of them, of whatever quality, stand equally far apart. */
+  const bedAt = ({ apart, round }: Ring, i: number, j: number): Bed | null => {
+    const key = (Math.round(apart * 100) * 8192 + i + 4096) * 8192 + j + 4096, had = beds.get(key)
+    if (had !== undefined) return had
+    const { side, cell, half } = land!, { layers } = flora!, [x0, z0] = [i * BED.side * apart, j * BED.side * apart], more = round / 2, cells: number[] = [], y: number[] = []
+    const size = BED.side * apart, [x1, z1] = [x0 + size + more, z0 + size + more], all = [x0 - more, z0 - more, x1, z1] as const
+    if (!inside(most, 1, ...all, Math.max, 0) || inside(least, 0, ...all, Math.min, 255) >= STAND) {
+      beds.set(key, null)
+      return null
+    }
+    /** Something grows at each point of it, and nowhere is that a stand. */
+    const full = inside(least, 1, ...all, Math.min, 255) > 0 && inside(most, 0, ...all, Math.max, 0) < STAND
+    /** Which points of the map the card mixes what grows there from. */
+    const from = (v: number): number => Math.max(0, Math.floor((v + half) / cell)), to = (v: number): number => Math.min(side - 1, Math.floor((v + half) / cell) + 1)
+    for (let b = 0; b < BED.side; b++) for (let a = 0; a < BED.side; a++) {
+      const [x, z] = [x0 + a * apart, z0 + b * apart], [a0, a1, b0, b1] = [from(x - more), to(x + apart + more), from(z - more), to(z + apart + more)]
+      let [grows, low] = full ? [1, 0] : [0, 255]
+      if (!full) for (let v = b0; v <= b1; v++) for (let u = a0; u <= a1; u++) {
+        const k = (v * side + u) * 4
+        grows = Math.max(grows, layers[k + 1]!)
+        low = Math.min(low, layers[k]!)
+      }
+      if (!grows || low >= STAND) continue
+      cells.push(i * BED.side + a, j * BED.side + b)
+      y.push(between(x + apart / 2, z + apart / 2))
+    }
+    const reach = more + BED.r, bed = y.length ? { cells: Int16Array.from(cells), y: Float32Array.from(y), low: [x0 - reach, Math.min(...y) + BED.up - BED.r, z0 - reach] as V3, high: [x0 + size + reach, Math.max(...y) + BED.up + BED.r, z0 + size + reach] as V3 } : null
+    // He goes round all of it, and nobody wants to keep every place he has been at.
+    if (beds.size > BED.kept) beds.clear()
+    beds.set(key, bed)
+    return bed
+  }
+  const lawns = Array.from({ length: 6 }, () => ({ list: new Int16Array(4096), buffer: gl.createBuffer()! }))
+  /** The edges of the picture that go through the bed one is at, four numbers each. */
+  const cuts = new Float64Array(20)
+  /** A ring of turf: what of it can be in the picture, all with one call. `wedged`: where that is, seen from above. */
+  const lawn = (one: Net, nth: number, r: Ring, view: View, { squares }: ReturnType<typeof wedge>, see: Planes, hides: Hides | null, cost: Counted): void => {
+    const own = lawns[nth]!, { apart, round } = r, [ex, , ez] = view.at, ball = BED.r + round / 2 + apart / 2, size = BED.side * apart
+    // How near the middle of a tuft's square can be and how far, for one of its blades to be there.
+    const off = round * 0.71 + apart * 0.69, from = Math.max(0, r.from * BED.inner - 0.02 - off), to = r.to * BED.outer + off, near = from * from, far = to * to
+    let n = 0, { list } = own
+    squares(size, to, (i, j, away, half) => {
+      if (away + half < from) return
+      const bed = bedAt(r, i, j)
+      if (!bed) return
+      const { cells, y, low, high } = bed, mx = (low[0] + high[0]) / 2, my = (low[1] + high[1]) / 2, mz = (low[2] + high[2]) / 2, hx = high[0] - mx, hy = high[1] - my, hz = high[2] - mz
+      let many = 0
+      for (let i = 0; i < see.length; i += 4) {
+        const a = see[i]!, b = see[i + 1]!, c = see[i + 2]!, d = a * mx + b * my + c * mz + see[i + 3]!, e = Math.abs(a) * hx + Math.abs(b) * hy + Math.abs(c) * hz
+        if (d < -e) return
+        if (d > e) continue
+        cuts[many] = a; cuts[many + 1] = b; cuts[many + 2] = c; cuts[many + 3] = see[i + 3]! + b * BED.up + ball
+        many += 4
+      }
+      if (hides?.box(low, high)) return
+      if (n + cells.length > list.length) {
+        const more = new Int16Array(list.length * 2)
+        more.set(list)
+        own.list = list = more
+      }
+      const rounds = away - half < from || away + half > to
+      if (!many && !rounds) {
+        list.set(cells, n)
+        n += cells.length
+        return
+      }
+      for (let k = 0; k < y.length; k++) {
+        const a = cells[k * 2]!, b = cells[k * 2 + 1]!, x = (a + 0.5) * apart, z = (b + 0.5) * apart
+        if (rounds) {
+          const d = (x - ex) * (x - ex) + (z - ez) * (z - ez)
+          if (d < near || d > far) continue
+        }
+        let out = false
+        for (let c = 0; c < many && !out; c += 4) out = cuts[c]! * x + cuts[c + 1]! * y[k]! + cuts[c + 2]! * z + cuts[c + 3]! < 0
+        if (out) continue
+        list[n++] = a
+        list[n++] = b
+      }
+    })
+    if (!n) return
+    gl.bindVertexArray(one.vao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, own.buffer)
+    gl.bufferData(gl.ARRAY_BUFFER, list, gl.STREAM_DRAW, 0, n)
+    gl.enableVertexAttribArray(4)
+    gl.vertexAttribPointer(4, 2, gl.SHORT, false, 0, 0)
+    gl.vertexAttribDivisor(4, 1)
+    gl.drawElementsInstanced(gl.TRIANGLES, one.n, gl.UNSIGNED_INT, 0, n / 2)
+    cost.triangles += (one.n / 3) * (n / 2)
+    cost.calls++
+  }
   /** How a kind stands, for either of its programs. */
   const stood = (p: Pass, { tall, limp, looks, folds = [0, 0] }: Kind, i: number, larger: number): void => {
     gl.uniform4f(p.at('whose'), i < FLOWERS.length ? 0 : i >= LOW ? 2 : 1, limp, ...folds)
     gl.uniform3f(p.at('looks'), ...looks)
     gl.uniform3f(p.at('stands'), tall[0], tall[1], larger)
+  }
+  /** The ground between its points. */
+  const between = (x: number, z: number): number => {
+    const { side, cell, half, y } = land!, on = (v: number): number => Math.min(side - 1.001, Math.max(0, (v + half) / cell)), [a, b] = [on(x), on(z)], [i, j] = [Math.floor(a), Math.floor(b)], [u, v] = [a - i, b - j], at = (i: number, j: number): number => y[j * side + i] || 0
+    return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v
   }
   const ground = (x: number, z: number): number => {
     const { side, cell, half, y } = land!
@@ -469,6 +577,13 @@ export function meadow(gl: GL): Meadow {
       for (let j = on(at[2] - SOON); j <= on(at[2] + SOON); j++) for (let i = on(at[0] - SOON); i <= on(at[0] + SOON); i++) {
         yardAt(w, i, j)
         if (i % 2) yield
+      }
+      for (const r of TURF[0]!) {
+        const size = BED.side * r.apart, on = (v: number): number => Math.floor(v / size), to = Math.min(r.to, SOON)
+        for (let j = on(at[2] - to); j <= on(at[2] + to); j++) {
+          for (let i = on(at[0] - to); i <= on(at[0] + to); i++) bedAt(r, i, j)
+          yield
+        }
       }
       // And what it is made of: asked for by the first picture, all of it at once, it had taken that forty milliseconds.
       for (const kind of ALL) for (const step of NETS) for (const soon of [false, true]) {
@@ -586,11 +701,8 @@ export function meadow(gl: GL): Meadow {
       for (const [i, r] of HIGH[level]!.entries()) if (sheaves[i]!.n) many(shaped(high, r, i), sheaves[i]!, cost)
       was('high grass')
       ready(turf)
-      for (const [i, r] of TURF[level]!.entries()) {
-        const one = shaped(turf, r, i)
-        gl.bindVertexArray(one.vao)
-        rows(turf, view, see, hides, r, one.n, cost, (...a) => inside(most, 1, ...a, Math.max, 0) > 0 && inside(least, 0, ...a, Math.min, 255) < (4.6 / MOST) * 255)
-      }
+      const wedged = wedge(view)
+      for (const [i, r] of TURF[level]!.entries()) lawn(shaped(turf, r, i), i, r, view, wedged, see, hides, cost)
       was('turf')
       ready(bloom)
       open()
@@ -680,7 +792,7 @@ export function meadow(gl: GL): Meadow {
       gl.deleteBuffer(door)
       shapes.clear()
       nets.clear()
-      for (const { buffer } of [...picked, ...sheaves, ...darks]) gl.deleteBuffer(buffer)
+      for (const { buffer } of [...picked, ...sheaves, ...darks, ...lawns]) gl.deleteBuffer(buffer)
       stems.dispose()
     },
   }
