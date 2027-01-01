@@ -20,7 +20,6 @@ export const frog: Directed = {
   runs: {
     six: {
       at: [57, 123, -30], hats: ['acorn', 'walnut', 'egg', 'thimble', 'strawberry', 'agaric'], play: 'alp', long: 2300, seed: 1, meets: [['lift-on', 159], ['frog-hops', 1960], ['frog-lands', 1996]],
-      set: (s) => void (s.cast['hut.way-down'] = { was: -9, course: 0, out: 0, wave: 0 }),
       keys: hand,
     },
   },
