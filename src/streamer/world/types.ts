@@ -1323,6 +1323,8 @@ export interface Look {
   spot?: { x: number; foot: number; top: number } | null
   /** Nobody sees it run: a picture may take as long as it needs (draw/paint.ts). */
   waits?: boolean
+  /** A cut: gather the meadow and discard unfinished shadow and cover maps from the previous view. */
+  cut?: boolean
   /** No sweeps and no shaking. */
   calm?: boolean
   /** Something over the picture was pressed: the key that does the same. Written by roll/view.tsx, for the climb's title and pause. */
