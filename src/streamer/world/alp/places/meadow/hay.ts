@@ -26,18 +26,20 @@ export function dry(s: Sink, o: V3, way: V3, to: V3, n: V3, long: number, wide: 
   }
 }
 type Coat = (u: number, v: number) => V3
-interface Laid { /** Pieces of the coat along u and v. */ nu: number; nv: number; /** How many blades lie on it, and how long they are. */ many: number; long: number; seed: number; /** The way they hang, at a point of it. */ hangs?: V3; wild?: number; wide?: number; /** Under its edge it is dark. */ deep?: (u: number, v: number) => number; under?: boolean; /** Trodden flat, 0 to 1, at a point of it: there nothing sticks up. */ flat?: (u: number, v: number) => number }
+interface Laid { /** Pieces of the coat along u and v. */ nu: number; nv: number; /** How many blades lie on it, and how long they are. */ many: number; long: number; seed: number; /** The way they hang, at a point of it. */ hangs?: V3; wild?: number; wide?: number; /** Under its edge it is dark. */ deep?: (u: number, v: number) => number; under?: boolean; /** How near it is to where it ends on the ground, 0 to 1: there it is thin, short and brown. */ hem?: (u: number, v: number) => number; /** Trodden flat, 0 to 1, at a point of it: there nothing sticks up. */ flat?: (u: number, v: number) => number }
 /** A coat of hay over a formula, u and v from 0 to 1. Its outer side is the one that looks up; with `under` the one that looks down. */
-function coat(s: Sink, shape: Coat, { nu, nv, many, long, seed, hangs = [0, -1, 0], wild = 0.7, wide = 0.05, deep = () => 0, under, flat = () => 0 }: Laid): void {
+function coat(s: Sink, shape: Coat, { nu, nv, many, long, seed, hangs = [0, -1, 0], wild = 0.7, wide = 0.05, deep = () => 0, under, flat = () => 0, hem = () => 0 }: Laid): void {
   const [o, p, q] = [shape(0.5, 0.5), shape(0.52, 0.5), shape(0.5, 0.52)], up = cross(sub(q, o), sub(p, o))[1] > 0, at: Coat = up === !under ? shape : (u, v) => shape(u, 1 - v)
   const grid = Array.from({ length: nu + 1 }, (_, i) => Array.from({ length: nv + 1 }, (_, j) => at(i / nu, j / nv)))
   skin(s, grid, (i, j) => { const k = deep((i + 0.5) / nu, (j + 0.5) / nv), c = mix3(mix3(PALE, GREEN, clamp(0.5 + 0.7 * hills(i / 3.1 + seed, j / 2.3, 4))), DUN, 0.1 + 0.3 * dice(i * 31 + j * 7 + seed)); return mix3(mul(c, wide > 0.08 ? 1 : 0.88), UNDER, k) as RGB }, ALP.straw, false)
   for (let q = 0; q < many; q++) {
-    const n = seed * 991 + q * 7.13, u = dice(n), v = dice(n + 0.37), e = 0.004, p = at(u, v), pu = sub(at(Math.min(1, u + e), v), at(Math.max(0, u - e), v)), pv = sub(at(u, Math.min(1, v + e)), at(u, Math.max(0, v - e)))
+    const n = seed * 991 + q * 7.13, u = dice(n), v = dice(n + 0.37), ends = hem(u, v)
+    if (ends > 0 && dice(n + 2.9) < ends * 0.8) continue
+    const e = 0.004, p = at(u, v), pu = sub(at(Math.min(1, u + e), v), at(Math.max(0, u - e), v)), pv = sub(at(u, Math.min(1, v + e)), at(u, Math.max(0, v - e)))
     const nn = unit(cross(pv, pu)), a = dice(n + 0.71) * Math.PI * 2, along = unit(add(mul(unit(pu), Math.cos(a)), unit(pv), Math.sin(a)))
     const down = add(hangs, nn, -(hangs[0] * nn[0] + hangs[1] * nn[1] + hangs[2] * nn[2])), sticks = dice(n + 0.9) ** 3
     const lies = 1 - flat(u, v), way = unit(add(add(mul(along, wild), down, 1.1), nn, (0.14 + 0.75 * sticks) * lies)), k = deep(u, v)
-    dry(s, add(p, nn, -0.05), way, add(mul(hangs, 0.9), nn, 0.1), nn, long * (0.45 + 0.9 * dice(n + 1.3)) * (0.35 + 0.65 * lies), wide * (0.6 + 0.8 * dice(n + 1.7)), mix3(wide > 0.08 ? mix3(blade(n), PALE, 0.45) : blade(n), UNDER, k * 0.75) as RGB)
+    dry(s, add(p, nn, -0.05), way, add(mul(hangs, 0.9), nn, 0.1), nn, long * (0.45 + 0.9 * dice(n + 1.3)) * (0.35 + 0.65 * lies) * (1 - 0.6 * ends), wide * (0.6 + 0.8 * dice(n + 1.7)) * (1 - 0.35 * ends), mix3(mix3(wide > 0.08 ? mix3(blade(n), PALE, 0.45) : blade(n), UNDER, k * 0.75), DUN, ends * 0.7) as RGB)
   }
 }
 
@@ -136,12 +138,23 @@ export function chute(site: Site, line: readonly V3[], seed: number): void {
   const n = line.length - 1, on: Coat = (u, v) => {
     const i = Math.min(n - 1, Math.floor(u * n)), k = u * n - i, [p0, p1, p2, p3] = [line[Math.max(0, i - 1)]!, line[i]!, line[i + 1]!, line[Math.min(n, i + 2)]!]
     const o = [0, 1, 2].map((a) => p1[a]! + 0.5 * k * (p2[a]! - p0[a]! + k * (2 * p0[a]! - 5 * p1[a]! + 4 * p2[a]! - p3[a]! + k * (3 * (p1[a]! - p2[a]!) + p3[a]! - p0[a]!)))) as unknown as V3
-    const way = unit(mix3(ways[i]!, ways[i + 1]!, k)), side = unit([-way[2], 0, way[0]]), x = v * 2 - 1, up = o[1] - site.land(o[0], o[2]), half = 2.2 + 0.56 * Math.max(0, up), rim = 0.62 * smooth(up / 1.6)
+    const way = unit(mix3(ways[i]!, ways[i + 1]!, k)), side = unit([-way[2], 0, way[0]]), x = v * 2 - 1, up = o[1] - site.land(o[0], o[2]), rim = 0.62 * smooth(up / 1.6)
+    // It ends in tongues and bays: as a line it was the hem of a carpet.
+    const half = (2.2 + 0.56 * Math.max(0, up)) * (1 + 0.3 * hills(u * 17, Math.sign(x) * 3 + seed, 9) + 0.16 * hills(u * 47, Math.sign(x) * 5 + seed, 10))
     // Up to its two rims beside the hollow, and from there down to the ground.
-    const t = Math.abs(x), a = t < 0.5 ? t / 0.5 : 1, b = t < 0.5 ? 0 : (t - 0.5) / 0.5, far = a * 1.75 + b * half, px = o[0] + side[0] * Math.sign(x) * far, pz = o[2] + side[2] * Math.sign(x) * far, lies = site.land(px, pz) - 0.1
+    // And its lower end runs out on the path, here farther and there less far, down into the dust: cut straight across it had hung there with a pale fringe.
+    const runs = smooth((u - 0.8) * 5) * (1.9 * hills(v * 4 + seed, 2, 11) + 0.8 * hills(v * 13 + seed, 3, 12) - 0.3), flat = smooth((u - 0.86) * 8)
+    const t = Math.abs(x), a = t < 0.5 ? t / 0.5 : 1, b = t < 0.5 ? 0 : (t - 0.5) / 0.5, far = a * 1.75 + b * half, px = o[0] + side[0] * Math.sign(x) * far + way[0] * runs, pz = o[2] + side[2] * Math.sign(x) * far + way[2] * runs, lies = site.land(px, pz) - 0.1
     const crest = o[1] + rim * smooth(a * a), high = b ? lerp(crest, lies, b ** 1.15) : crest
-    return [px, Math.max(lies, high + (b || a > 0.7 ? (0.55 * hills(px / 3.4, pz / 3.4 + seed, 6) + 0.34 * hills(px / 1.5, pz / 1.5 + seed, 7)) * Math.min(1, up) * Math.min(1, b * 4 + 0.2) : 0)), pz]
+    const y = Math.max(lies, high + (b || a > 0.7 ? (0.55 * hills(px / 3.4, pz / 3.4 + seed, 6) + 0.34 * hills(px / 1.5, pz / 1.5 + seed, 7)) * Math.min(1, up) * Math.min(1, b * 4 + 0.2) : 0))
+    return [px, lerp(y, lies + 0.02, flat), pz]
   }
-  const mid = line[Math.floor(line.length / 2)]!, hay = (fine: number) => (s: Sink): void => coat(s, on, { nu: fine > 0.5 ? 40 : 18, nv: fine > 0.5 ? 34 : 14, many: Math.round(17000 * fine), long: 2.3, seed, wild: 0.8, wide: fine > 0.5 ? 0.036 : 0.11, deep: (_u, v) => 0.3 * (1 - smooth(Math.abs(v * 2 - 1) * 3)), flat: (u, v) => Math.max(1 - smooth((Math.abs(v * 2 - 1) - 0.3) * 4), smooth((u - 0.6) * 5)) })
+  const mid = line[Math.floor(line.length / 2)]!, hay = (fine: number) => (s: Sink): void => { coat(s, on, { nu: fine > 0.5 ? 40 : 18, nv: fine > 0.5 ? 34 : 14, many: Math.round(17000 * fine), long: 2.3, seed, wild: 0.8, wide: fine > 0.5 ? 0.036 : 0.11, deep: (_u, v) => 0.3 * (1 - smooth(Math.abs(v * 2 - 1) * 3)), flat: (u, v) => Math.max(1 - smooth((Math.abs(v * 2 - 1) - 0.3) * 4), smooth((u - 0.6) * 5)), hem: (u, v) => smooth((Math.max(Math.abs(v * 2 - 1), (u - 0.94) * 16) - 0.82) * 5.5) })
+    // And single stalks lie on the path before it, fewer and fewer.
+    for (let q = 0; q < 620 * fine; q++) {
+      const m = q * 5.3 + seed * 13, end = dice(m + 7) < 0.3, u = 0.12 + 0.88 * dice(m), k = dice(m + 1) < 0.5 ? 0 : 1, [a, b] = end ? [on(0.95, u), on(0.985, u)] : [on(u, k ? 0.96 : 0.04), on(u, k)], off = unit([b[0] - a[0], 0, b[2] - a[2]]), d = 2.1 * dice(m + 2) ** 2.2 - 0.25, x = b[0] + off[0] * d, z = b[2] + off[2] * d, turn = dice(m + 3) * Math.PI * 2, way: V3 = [Math.cos(turn), 0.02, Math.sin(turn)]
+      dry(s, [x, site.land(x, z) + 0.035, z], way, [0.3 * Math.sin(m), -0.08, 0.3 * Math.cos(m)], [0, 1, 0], 0.4 + 0.9 * dice(m + 4), fine > 0.5 ? 0.02 : 0.06, mul(mix3(blade(m), DUN, 0.55), 0.8) as RGB)
+    }
+  }
   once(site, 'chute', mid, 0, 0, hay(1), { far: hay(0.22), plain: 66, seen: 520, floor: 'cloth', solid: (s) => skin(s, Array.from({ length: 25 }, (_, i) => Array.from({ length: 13 }, (_, j) => on(i / 24, j / 12))), PALE, ALP.straw, false) })
 }
