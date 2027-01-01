@@ -758,6 +758,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const style = look.style ?? 'trash'
     /** How weak the machine is, 1 to 3, where things are made easier for it: on the alp, and where nobody wants the best picture there is. */
     const eased = style === 'alp' && !look.fine ? pace.level() : 0
+    if (look.cut && eased) forgets(k)
     const away = w.blocks.filter((b) => b.there && !b.there(s))
     if (away.length !== gone.length || away.some((b, i) => b !== gone[i])) for (const shade of [k.wide, k.near]) eased ? (shade.old = true) : shade.forget()
     gone = away
@@ -860,7 +861,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         gl.uniformMatrix4fv(p.at('vp'), false, vp)
         dress(p)
         k.map!.ground.bind(p, 4)
-      }, view, sky.sun, pace.level(), k.cover, cost, !!(look.fine || look.waits))
+      }, view, sky.sun, pace.level(), k.cover, cost, !!(look.fine || look.waits || look.cut))
       was('shadow of what grows')
     }
     const him = whereIs(add(s.fall?.him.at ?? s.ride.at, [0, 1.7, 0]), view)
