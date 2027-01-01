@@ -215,7 +215,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** What every pass that shades something has to be told. */
-  const dressed = (k: Kit) => (p: Pass) => {
+  const dressed = (k: Kit) => {
+    // What is painted once has to be there before a program is put on: painted meanwhile, its slots had been told to the one that paints, and without `warm` (the films somebody posts) nothing that moves was ever drawn: no bell, no wire (2027-01-01).
+    k.tiles()
+    if (k.map!.w.map.id === 'alp') k.alpine()
+    return clothe(k)
+  }
+  const clothe = (k: Kit) => (p: Pass) => {
     // First: some bind to whatever slot was used last.
     k.wind.bind(p)
     k.tread.bind(p)
