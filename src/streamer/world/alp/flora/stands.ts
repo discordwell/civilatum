@@ -75,15 +75,15 @@ function sow({ side, cell, half }: World['land'], { layers, flowers }: Flora, co
     if (n < FLOWERS.length) return Float32Array.from(mine?.[n] ?? [])
     const low = n >= LOW, out: number[] = []
     if (low ? dense < 0.05 : tall * MOST < 1.8) return new Float32Array(0)
-    const { apart } = k, seed = 300 + n * 7
+    const { apart, groups } = k, seed = 300 + n * 7
     for (let j = Math.floor(z0 / apart); j * apart < z0 + YARD; j++) for (let i = Math.floor(x0 / apart); i * apart < x0 + YARD; i++) {
       const x = (i + 0.02 + 0.96 * hash(i, j, seed)) * apart, z = (j + 0.02 + 0.96 * hash(i, j, seed + 1)) * apart
       if (x < x0 || z < z0 || x >= x0 + YARD || z >= z0 + YARD) continue
       // They stand together: where there is one there are more, and one or two on their own.
       // (None of it where the snow has only just gone: `thawed`, draw/alp/glsl.ts.)
-      const grass = at(0, x, z) * MOST, many = low ? (1 - rise(0.84, 0.95, at(2, x, z)) * (1 - rise(0.24, 0.42, grass))) * rise(-1.5, 0.1, at(3, x, z) * 16 - 3 + (hash(i, j, seed + 5) - 0.5)) * at(1, x, z) * (1 - rise(1.4, 3, grass)) * rise(0.08, 0.5, blots(x / 9, z / 9, seed) + 0.5 * (at(2, x, z) - 0.4))
-        : rise(1.6, 3.4, grass) * (0.2 + 0.8 * rise(-0.2, 0.35, blots(x / 21, z / 21, seed)))
-      if (hash(i, j, seed + 2) < many) out.push(x, z, hash(i, j, seed + 3), hash(i, j, seed + 4))
+      const grass = at(0, x, z) * MOST, many = low ? (1 - rise(0.84, 0.95, at(2, x, z)) * (1 - rise(0.24, 0.42, grass))) * rise(-1.5, 0.1, at(3, x, z) * 16 - 3 + (hash(i, j, seed + 5) - 0.5)) * at(1, x, z) * (1 - rise(1.4, 3, grass)) * (groups ? rise(0.1, 0.34, blots(x / 3.2, z / 3.2, seed)) : 0.22 + 0.78 * rise(0.08, 0.5, blots(x / 9, z / 9, seed) + 0.5 * (at(2, x, z) - 0.4)))
+        : rise(1.6, 3.4, grass) * (groups ? rise(0.5, 0.64, blots(x / 13, z / 13, seed)) : 0.2 + 0.8 * rise(-0.2, 0.35, blots(x / 21, z / 21, seed)))
+      if (hash(i, j, seed + 2) < many * (k.id === 'moss' ? rise(0.4, 2, at(3, x, z) * 16 - 3) : 1)) out.push(x, z, hash(i, j, seed + 3), hash(i, j, seed + 4))
     }
     return Float32Array.from(out)
   })

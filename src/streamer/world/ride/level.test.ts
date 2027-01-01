@@ -85,3 +85,14 @@ it('lets his face stand in the air for a third of a second, and his wheel go on'
   expect(goes(at, FACE.from + FACE.stays + 3)).toBeGreaterThan(3)
   expect(goes(it, 24)).toBeGreaterThan(1)
 })
+
+// Under the hut of the alp the land has a hole, and the height there is no number. Whoever had fallen off its roof lay in a black picture for two seconds, and the card drew seventeen million triangles (2027-01-01).
+it('still sees him when he falls where there is a floor and no land under it', () => {
+  const w = field((x, z) => (x > -55 && x < 60 && Math.abs(z) < 40 ? NaN : 0), (site) => site.draw((o) => box(o, { ...WORLD, o: [2.5, -0.5, 0] }, [58, 0.5, 41], [1, 1, 1]), { solid: true }))
+  let falls = 0
+  ride(w, -60, 640, (t) => ({ drive: 1, lean: t > 120 ? 1 : 0 }), (e, s) => {
+    if (s.fall) falls++
+    expect([...e.at, ...e.aim, e.wide].every(Number.isFinite), `tick ${s.tick}`).toBe(true)
+  })
+  expect(falls).toBeGreaterThan(30)
+})

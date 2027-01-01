@@ -15,7 +15,12 @@ const HALF = 60, HIGH = 160, AGAIN = 9, LATE = 14, DOTS = 512, LID = 'lid'
 const LIT = `
 vec3 seen(vec3 c, vec3 n){
   if(n.y<0.) n=-n;
-  return c*(glow*smoothstep(-.05,.7,dot(n,key))*sunbeam(P,n)+shade*.8);
+  float sun=sunbeam(P,n);
+#if AS_ALP
+  // It is kept for a while, and a cloud goes by sooner: without that, and whoever asks for it takes off what is gone (shade.ts, about_).
+  sun/=sunny_(P);
+#endif
+  return c*(glow*smoothstep(-.05,.7,dot(n,key))*sun+shade*.8);
 }`
 const THINGS = `
 ${AIR}

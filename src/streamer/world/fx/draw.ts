@@ -3,7 +3,8 @@ import { T } from '../../roll/tuning'
 import { wrap } from '../ride/tuning'
 import { STUFF, type State, type Style, type Wheel, type World } from '../types'
 import { flake, splash } from '../isle/pocket/smoke'
-import { edgeAt, gives } from './gives'
+import { throwsOn } from './alp'
+import { edgeAt, gives, stays } from './gives'
 import { crumbs } from './landing'
 import { PRINTS, stepFx, type Piece } from './memory'
 import { print } from './print'
@@ -94,7 +95,8 @@ function threads(m: Sink, s: State, r: Wheel, warm: number): void {
 /** Moves on all that flies and lies about because of him, and writes the solid part of it. */
 export function fx(m: Sink, s: State, w: World, eye: V3, style?: Style): void {
   if (s.ride.kind !== 'wheel') return
-  const all = stepFx(w, s, gives)
+  const alp = style === 'alp', all = stepFx(w, s, alp ? stays : gives)
+  if (alp) throwsOn(w, s)
   // On the plan there are no colours yet, and at home on the first computer no crumbs.
   if (style === '1985' || s.style === '1985') return
   const grey = style === 'grey' || s.style === 'grey'
