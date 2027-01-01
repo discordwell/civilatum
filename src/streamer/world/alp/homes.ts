@@ -87,7 +87,10 @@ export function welcomes(site: Site): void {
         const home = me[a.id] || t < T.twig ? null : goalOf(w, a.lift, s), eye = t < FEAST ? lastSeen(s)?.at : undefined
         if (!home) continue
         const from = eye ? angle(home, eye) : a.id.charCodeAt(0) * 2.4
-        me[a.id] = [from, from + (Math.sin(angle(home, s.ride.at) - from) > 0 ? -2.4 : 2.4)]
+        const side = Math.sin(angle(home, s.ride.at) - from) > 0 ? -1 : 1
+        // Where nothing stands and one sees it from there: in the garden it had come up in the basket.
+        const free = (twig: number): boolean => { const { foot, over } = doorOf(w, a, home, twig); return [foot, over].every(([x, , z]) => (w.solid.under(x, home[1] + 14, z)?.y ?? 99) < home[1] + 1.4) && !w.solid.touch(over, 0.8).length && (!eye || !w.solid.ray(eye, over)) }
+        me[a.id] = [from, from + side * ([2.4, 2.8, 2, 3.14, -2.8, -2.4, -2, 1.6].find((k) => free(from + side * k)) ?? 2.4)]
       }
     },
     // The sun is on the two of them.
