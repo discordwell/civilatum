@@ -159,7 +159,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       for (const p of needs) p.ask()
       if (part === 'sky') yield* k.alp().load(turn)
       if (part === 'meadow') k.meadow.tries()
-      if (part === 'dust') k.puffs.ready()
+      if (part === 'dust') {
+        k.puffs.ready()
+        k.spray().tries()
+      }
       // The ground reads what grows on it, and how that lies: without that the card had nothing to do with it, and there was none (2027-01-01).
       if (part === 'land') {
         yield* own(k.map!.ground.load())
@@ -208,6 +211,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     k.map!.brook?.draw('alp', s, view, k.small, 2, begin, cost)
     k.map!.grove?.air(s, view, k.small, pace.level(), begin, cost)
+    k.spray().draw(k, s, view, k.small, cost, true)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     Object.assign(cost, had)
   }
@@ -827,8 +831,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         p.use()
         dressed(k)(p)
       }, cost)
+      // What he throws up there is its own (alp/spray.ts).
+      if (style === 'alp' && out('dust')) k.spray().draw(k, s, view, k.screen, cost, !entire)
       // Dust, spray, wind, smears: into the light, before the lens looks at it.
-      if (!old && out('dust')) k.puffs.draw(k, s, view, k.screen, conesOf(w, s), steadies)
+      if (!old && out('dust')) k.puffs.draw(k, s, view, k.screen, conesOf(w, s), steadies, style === 'alp')
       return k.lens.through(k.screen, k.wide.shown.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), eye.soft ?? alp?.opens(Math.abs(s.ride.v), s.tick), !!eye.near && !eye.both)
     }
     if (steadies) {
@@ -970,6 +976,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (alp) {
         k.map!.brook?.wear(style)
         k.meadow.tries()
+        k.spray().tries()
         k.steady.ready()
         k.skin.writes()
       } else void k.holed

@@ -284,6 +284,10 @@ vec3 streaked(vec3 c,float his){
   float own=length((uv-him.xy)*vec2(size.x/size.y,1.))<him.z*.9?.35:.03;
   // So near the lens hangs only what goes along with it: the scroll bar of the page (isle/cursor/grip.ts).
   if(near/max(1.-texture(depth,uv).r,2e-6)<1.7) return c;
+#if AS_ALP
+  // What flits has the streak it has (alp/splash.ts): drawn out once more, and never mixed with what was before, it had been a screen of dots.
+  if(his>.17&&his<.5) return c;
+#endif
   // How far it is, over a few points: through what goes thin before him every other one of them sees something else.
   float lies=texture(depth,uv).r*.2;
   for(int i=0;i<4;i++) lies+=texture(depth,uv+vec2(float(i&1)*11.-5.,float(i>>1)*9.-4.)/size).r*.2;
@@ -295,7 +299,11 @@ vec3 streaked(vec3 c,float his){
   float dither=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))+again.x);
   for(int i=0;i<8;i++){
     vec4 q=texture(layer,uv+by*((float(i)+fract(dither+float(i)*.618))/8.-.5));
+#if AS_ALP
+    sum+=vec4(unpacked(q.rgb),1.)*step(max(own,.5),q.a);
+#else
     sum+=vec4(unpacked(q.rgb),1.)*step(own,q.a);
+#endif
   }
   return sum.rgb/sum.a;
 }
