@@ -33,7 +33,7 @@ export interface Row { since: number; was: Kind[] }
 export const watched = (s: State): boolean => { const gone = s.tick - (pilots.get(s)?.tick ?? -9); return gone >= 0 && gone <= 1 }
 
 /** Ticks of the usual view between two others, and how soon it looks again if there was no room for any. */
-const USUAL = 60 * 9.5, AGAIN = 12
+const USUAL = 60 * 8.6, AGAIN = 12
 /** Where it gets narrow in so many metres he is soon left alone for a long while: there another one comes after so many ticks already. And after so many one takes what is not as good. */
 const SOON = { metres: 42, ticks: 60 * 3.6 } as const, POOR = { much: 0.1, after: 60 * 11.5 } as const
 /** From one point of a way to the next, in metres. */
@@ -58,14 +58,14 @@ const VIEWS: Readonly<Record<Exclude<Kind, 'stands'>, readonly Stand[]>> = {
     { ahead: -7.4, aside: 4, up: 6.4, wide: 1.04, left: 0.2, low: 0.7, long: 230, along: 1, takes: 1.1, soft: 0.4 },
   ],
 }
-/** And where somebody has put one and it stands still: he comes to `him`, no farther off than `near`, and from there on one sees him from `at`. These know what he rides on there, narrow or not. */
-const STANDS: readonly (Omit<Stand, 'ahead' | 'aside' | 'up' | 'along'> & { him: V3; near: number; at: V3 })[] = [
+/** And where somebody has put one and it stands still: he comes to `him`, no farther off than `near` and that way, and from there on one sees him from `at`. These know what he rides on there, narrow or not. */
+const STANDS: readonly (Omit<Stand, 'ahead' | 'aside' | 'up' | 'along'> & { him: V3; yaw: number; near: number; at: V3 })[] = [
   // Up from the boards onto the trunk he turns round: behind him the sun comes up, and before him lies all of the ridge.
-  { him: [1, 89.6, -47], near: 2.6, at: [-7.5, 92.1, -57.5], wide: 0.98, left: 0.2, low: 0.66, long: 200, takes: 0, soft: 0.4 },
+  { him: [1, 89.6, -47], yaw: 2.3, near: 2.6, at: [-7.5, 92.1, -57.5], wide: 0.98, left: 0.2, low: 0.66, long: 200, takes: 0, soft: 0.4 },
   // He has come down from there, and rolls out along the trough into the morning.
-  { him: [-12, 22, 87], near: 5, at: [-32.7, 26, 89.5], wide: 0.94, left: 0.16, low: 0.64, long: 190, takes: 0, soft: 0.4 },
+  { him: [-12, 22, 87], yaw: -2.9, near: 5, at: [-32.7, 26, 89.5], wide: 0.94, left: 0.16, low: 0.64, long: 190, takes: 0, soft: 0.4 },
   // Among the hens, who are as large as what ate his forefathers.
-  { him: [-122, 22, 107], near: 5, at: [-136.9, 26.2, 97.8], wide: 1, left: 0.1, low: 0.66, long: 215, takes: 0, soft: 0.4 },
+  { him: [-122, 22, 107], yaw: 2.2, near: 5, at: [-136.9, 26.2, 97.8], wide: 1, left: 0.1, low: 0.66, long: 215, takes: 0, soft: 0.4 },
 ]
 /** No wall is nearer to the lens than that, in metres; and so high over its foot it is over every blade. */
 const ROOM = 1.6, OVER = 0.35
@@ -99,6 +99,10 @@ function winds(way: readonly V3[], u: number, metres: number): number {
 
 // ---- where the lens is
 
+/** Ticks for which somebody may go by between the two of them. */
+const GOES_BY = 40
+/** He is where one of them waits for him, and comes as he should. */
+const waits = (at: V3, yaw: number) => ({ him, near, yaw: his }: (typeof STANDS)[number]): boolean => flat(him, at) < near && Math.abs(him[1] - at[1]) < 2 && Math.cos(yaw - his) > 0.4
 const standOf = (k: Shot): Stand => (k.kind === 'stands' ? { ahead: 0, aside: 0, up: 0, along: 0, ...STANDS[k.side]! } : VIEWS[k.kind][Math.floor(k.side / 2)]!)
 /** It looks from here when he is `u` metres along. */
 function place(k: Shot, u: number): V3 {
@@ -150,8 +154,8 @@ function finds(s: State, w: World, { was, since }: Row): Shot | null {
   let it = searches.get(s)
   if (!it || s.tick - it.tick > 1) {
     const way = pilots.get(s)!.way(), f = goes(way, 3)
-    // Whoever is still turning round is not on that way yet.
-    if (way.length * STEP < 30 || f[0] * Math.cos(s.ride.yaw) - f[2] * Math.sin(s.ride.yaw) < 0.72) return null
+    // Whoever is still turning round is not on that way yet; and where somebody has put one on it that one comes next.
+    if (way.length * STEP < 30 || f[0] * Math.cos(s.ride.yaw) - f[2] * Math.sin(s.ride.yaw) < 0.72 || way.some((p, i) => STANDS.some(waits(p, i ? Math.atan2(way[i - 1]![2] - p[2], p[0] - way[i - 1]![0]) : s.ride.yaw)))) return null
     searches.set(s, (it = { tick: s.tick, gone: 0, best: null, much: 0, left: (['side', 'front', 'above', 'face'] as const).flatMap((kind) => was[0] === kind || (kind === 'face' && !thinks(s) && s.tick - since < POOR.after) ? [] : VIEWS[kind].flatMap((v, i) => [0, 1].map((half): Shot => ({ kind, tick: 0, long: v.long, side: i * 2 + half, way, u: 0, hid: 0 })))) }))
     return null
   }
@@ -173,12 +177,12 @@ export function step(r: Rules, s: State, w: World): void {
     k.u += v * DT
     k.u += (is.u - k.u) * 0.1
     if (s.tick % 4 === 0) k.hid = sees(w, sightOf(w, s), place(k, k.u), at) ? 0 : k.hid + 4
-    if (s.tick - k.tick < k.long && !busy(r, s, w) && k.hid < 10 && (k.kind === 'stands' || (is.far < 5 && k.u < last))) return
+    if (s.tick - k.tick < k.long && !busy(r, s, w) && (k.kind === 'stands' ? k.hid < GOES_BY : k.hid < 10 && is.far < 5 && k.u < last)) return
     return void Object.assign(r, { shot: null, row: { since: s.tick, was: [k.kind, ...row.was].slice(0, 6) } } satisfies Partial<Rules>)
   }
   if (busy(r, s, w)) return void (row.since = s.tick)
   if (!searches.has(s) && s.tick % AGAIN) return
-  const here = s.tick - row.since < SOON.ticks || searches.has(s) ? -1 : STANDS.findIndex(({ him, near }) => flat(him, s.ride.at) < near && Math.abs(him[1] - s.ride.at[1]) < 2)
+  const here = s.tick - row.since < SOON.ticks || searches.has(s) ? -1 : STANDS.findIndex(waits(s.ride.at, s.ride.yaw))
   if (here >= 0) return void (r.shot = { kind: 'stands', tick: s.tick, long: STANDS[here]!.long, side: here, way: [s.ride.at, s.ride.at], u: 0, hid: 0 })
   const { narrow, arrives } = pilots.get(s)!, soon = narrow < SOON.metres && narrow > Math.max(6, s.ride.v) * 3.4
   if (s.tick - row.since < (soon ? SOON.ticks : USUAL) || !narrow || (s.ride as Wheel).trouble || s.ride.v < 3.5 || arrives < ARRIVES + LONG * s.ride.v) return
