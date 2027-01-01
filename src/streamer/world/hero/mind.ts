@@ -34,11 +34,13 @@ export function eases(p: Pose, s: State, eye: number): void {
 /** It begins to tip: his eyes are down at the low edge of the wheel before his head is, the other brow goes up, one ear back; and on the way back he holds his breath. */
 export function tips(p: Pose, s: State, eye: number): void {
   const { over, head, most } = poise(s).mind ?? newMind(), k = Math.abs(over), side = Math.sign(over) || 1, sees = ease((k - 0.1) / 0.14)
-  if (sees) toward(p, sees, { gaze: [0.9, -1.9, side * 1.7], you: 0, mine: 1 })
+  // Lies it there for longer he has to see to the road as well, and then back to that edge: down, up, and down again.
+  const t = s.tick / 60, steady = 1 - ease((Math.abs(over - head) - 0.03) / 0.06), up = steady * ease(Math.sin(t * 3.4) * 2.5 - 0.6)
+  if (sees) toward(p, sees, { gaze: [mix(0.9, 6, up), mix(-1.9, 0.4, up), side * mix(1.7, 0.6, up)], you: 0, mine: 1 })
   const late = Math.abs(head), goes = ease((late - 0.1) / 0.16), to = Math.sign(head) || 1
   if (!goes) return
   const much = ease((late - 0.34) / 0.3), back = ease((most - k - 0.08) / 0.14) * (1 - ease((0.1 - k) / 0.06))
-  toward(p, goes, { ...turnsInto(FACES.minds, FACES.frets, much), wry: -to * 0.95, lop: to * 0.24, ears: 0.2, droop: 0, nod: p.nod - 0.16, cock: p.cock + 0.16 * to, turn: p.turn - to * 0.2 })
+  toward(p, goes, { ...turnsInto(FACES.minds, turnsInto(FACES.frets, FACES.works, 0.5 * up), much), wry: -to * 0.95, lop: to * 0.24, ears: 0.2, droop: 0, nod: p.nod - 0.16 * (1 - up), cock: p.cock + 0.16 * to, turn: p.turn - to * 0.2 })
   toward(p, goes * back, { ...FACES.holds, wry: -to * 0.5, ears: 0.55 })
 }
 

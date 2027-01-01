@@ -882,9 +882,9 @@ export interface Mind {
   /** Ticks it has lasted, and how many it does. */
   at: number
   lasts: number
-  /** The how manieth thought that is, and what the last one was that was not the road: no two are quite the same. */
+  /** The how manieth thought that is, and what the last two were that were not the road: no two are quite the same. */
   nth: number
-  was: Muse
+  was: Muse[]
   /** Whom he looks after: the name in `State.cast`. */
   who?: string
   /** How far over he is, 1 where it goes over by itself, to the right or below 0 to the left, and the key counts before the cheese has moved: his eyes have it at once. `head` has it an eighth of a second later, by way of `mid`. */

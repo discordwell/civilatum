@@ -43,7 +43,7 @@ export const FACES = {
   /** Is it going to tip? */
   minds: face({ wide: 0.1, low: 0.1, brow: 0.2, arch: 0.25, smile: -0.75, pucker: 0.3 }),
   /** It is going to. */
-  frets: face({ wide: 0.5, brow: 0.7, arch: 0.6, mouth: 0.26, smile: -0.85, pucker: 0.15 }),
+  frets: face({ wide: 0.34, brow: 0.7, arch: 0.6, mouth: 0.26, smile: -0.85, pucker: 0.15 }),
   /** Not a breath. */
   holds: face({ wide: 0.5, brow: 0.5, arch: 0.7, smile: -0.7, cheeks: 1.3 }),
   /** From ear to ear, eyes half shut. Open: his teeth are as pale as his muzzle, and shut over them nobody saw it. */
