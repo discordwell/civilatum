@@ -58,7 +58,7 @@ const BARE: readonly Style[] = ['grey', 'card', '1985', 'alp']
 export interface Programs {
   still: Pass; copy: Pass; live: Pass; skin: Pass; toy: Pass; him: Pass; land: Pass; water: Pass; sky: Pass; film: Pass
   /** On the alp: for each family of stuffs its own, and `still` and `copy` are for the rest (alp/families.ts). */
-  families: readonly { still: Pass; copy: Pass }[] | null
+  families: readonly Pass[] | null
   /** What sticks to his cheese, on the alp (alp/stuck.ts). */
   stuck: Pass | null
   /** Not in every style, nor on every card. */
@@ -67,11 +67,11 @@ export interface Programs {
 /** All programs of one style; with the `plain` ones those that know what the arrow does to the world (cuts.ts). He, the sky and the dust in the air know nothing of that: theirs are the same, and
  * his are the longest there are. */
 function programs(gl: GL, style: Style, plain?: Programs): Programs {
-  const s = plain ? [...styled(style), 'CUT'] : styled(style)
+  const s = plain ? [...styled(style), 'CUT'] : styled(style), both = style === 'alp' && !plain ? pass(gl, VERTEX, FRAGMENT, [...s, 'COPY', 'BOTH']) : null
   return {
-    still: pass(gl, VERTEX, FRAGMENT, s),
-    copy: pass(gl, VERTEX, FRAGMENT, [...s, 'COPY']),
-    families: style === 'alp' && !plain ? FAMILIES.map((_, i) => ({ still: pass(gl, VERTEX, FRAGMENT, [...s, `OF ${i + 1}`]), copy: pass(gl, VERTEX, FRAGMENT, [...s, `OF ${i + 1}`, 'COPY']) })) : null,
+    still: both ?? pass(gl, VERTEX, FRAGMENT, s),
+    copy: both ?? pass(gl, VERTEX, FRAGMENT, [...s, 'COPY']),
+    families: both && FAMILIES.map((_, i) => pass(gl, VERTEX, FRAGMENT, [...s, `OF ${i + 1}`, 'COPY', 'BOTH'])),
     live: pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE']),
     skin: plain?.skin ?? (style === 'alp' ? pass(gl, COAT_VERTEX, COAT_FRAGMENT, s) : pass(gl, FIT, FELT, s)),
     toy: pass(gl, TOY_VERTEX, TOY_FRAGMENT, s),
@@ -231,7 +231,7 @@ export function kit(gl: GL) {
       gl.deleteTexture(alps)
       gl.deleteSampler(plain)
       for (const p of Object.values(parts)) p.dispose()
-      for (const p of [...Object.values(flat), ...Object.values(holed_ ?? {}), ...[...styles.values()].flatMap(({ above: a, families: o, ...s }) => [...Object.values(s), ...Object.values(a ?? {}), ...(o ?? []).flatMap((f) => Object.values(f))])]) p?.dispose()
+      for (const p of [...Object.values(flat), ...Object.values(holed_ ?? {}), ...[...styles.values()].flatMap(({ above: a, families: o, ...s }) => [...Object.values(s), ...Object.values(a ?? {}), ...(o ?? [])])]) p?.dispose()
     },
   }
 }

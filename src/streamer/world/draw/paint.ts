@@ -193,11 +193,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       bindTexture(gl, 9, tex)
       p.int('frames', 9)
     }
-    /** Makes the program of a family ready, or the one for the rest: for copies, or for what stands there once. */
-    const own = families && ((family: number, tex: WebGLTexture | null, once: boolean): Pass => {
-      const p = (family < REST ? families[family]! : set)[once ? 'still' : 'copy']
+    /** Makes the program of a family ready, or the one for the rest: each draws copies, and what stands there once. */
+    const own = families && ((family: number, tex: WebGLTexture | null): Pass => {
+      const p = family < REST ? families[family]! : set.copy
       begin(p)
-      if (!once) frames(tex, p)
+      frames(tex, p)
       firm(!softly(family))
       return p
     })
@@ -205,7 +205,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     if (only !== 'stirs') {
       if (!own) begin(set.still)
       how.veil?.(false)
-      map.blocks.draw(set.still, see, eye, much, cost, { dark, gone, part, of: own ? (f) => own(f, null, true) : undefined })
+      map.blocks.draw(set.still, see, eye, much, cost, { dark, gone, part, of: own ? (f) => own(f, map.copies.frames()) : undefined })
     }
     if (!own) begin(set.copy)
     // What can be knocked over comes with the last part of what stands for good, or by itself.
@@ -217,11 +217,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         frames(c.frames())
       }, of: own ? (f, once) => {
         if (once) how.veil?.(false)
-        return own(f, c.frames(), once)
+        return own(f, c.frames())
       } : undefined })
     }
     if (crowds) {
-      if (own) own(REST, null, false)
+      if (own) own(REST, null)
       map.crowds.draw(set.copy, see, eye, much, cost, { ...how, dark }, frames)
     }
     was(what)

@@ -20,6 +20,10 @@ export const REST = FAMILIES.length
 export const familyOf = new Uint8Array(256).fill(REST)
 FAMILIES.forEach((f, i) => { for (const s of f) familyOf[s] = i })
 
+/** One program draws the copies of a family and what of it stands there once: each more is half a second for whoever comes for the first time. From this number on `which` (../surface.ts) is no copy's; it says whose ground that is
+ * on, one more for each place, and 0 is nobody's. */
+export const NO_COPY = 0x80000000
+
 /** For a shader: for which of them it is, and what it may ask for. A question that begins with one of these is none for a program of another family: the compiler leaves it out. */
 export const OF = `
 #ifndef OF

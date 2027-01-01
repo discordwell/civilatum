@@ -4,7 +4,7 @@ import { FLOATS, Sink, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import { room, ROOM } from '../ride/careye'
 import { STRIDE } from '../land/blocks'
 import type { Block, Copies, LooseKind, MapDef, Quat, State, World } from '../types'
-import { familyOf, REST } from './alp/families'
+import { familyOf, NO_COPY, REST } from './alp/families'
 import { sees, seesBox, type Planes } from './eye'
 import { corners, grid, openTexture, pack, PACKED, welded, type GL, type Pass } from './gpu'
 import { lean, sparse } from './lean'
@@ -110,6 +110,13 @@ function put(gl: GL, on: { vbo: WebGLBuffer; used: number; named: number }, data
   gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, on.named * 4, ix)
   on.used += data.length / PACKED
   on.named += ix.length
+}
+
+/** Says whose ground it is on, what stands there once and is drawn next. */
+function stands(gl: GL, p: Pass, place: number): void {
+  const at = p.at('place')
+  if (at) gl.uniform1f(at, place)
+  else gl.vertexAttribI4ui(4, NO_COPY + place + 1, 0, 0, 0)
 }
 
 /** All the triangles of the map that are there once. `apart`: each block family by family, to be drawn so. */
@@ -224,7 +231,7 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
           q ??= of ? of(f) : p
           if (on_[i] !== place) {
             flush(cost)
-            gl.uniform1f(q.at('place'), whose((place = on_[i]!)))
+            stands(gl, q, whose((place = on_[i]!)))
           }
           note(on, first + at, many)
         }
@@ -474,10 +481,13 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       }
       if (!first.length) continue
       p ??= ready()
-      gl.uniform1f(p.at('place'), place)
       gl.bindVertexArray(vao)
+      // None of them is a copy now.
+      gl.disableVertexAttribArray(4)
+      stands(gl, p, place)
       if (many) many.multiDrawElementsWEBGL(gl.TRIANGLES, Int32Array.from(count), 0, gl.UNSIGNED_INT, Int32Array.from(first), 0, first.length)
       else for (const [i, at] of first.entries()) gl.drawElements(gl.TRIANGLES, count[i]!, gl.UNSIGNED_INT, at)
+      gl.enableVertexAttribArray(4)
       cost.calls += many ? 1 : first.length
       cost.triangles += count.reduce((n, c) => n + c, 0) / 3
     }
