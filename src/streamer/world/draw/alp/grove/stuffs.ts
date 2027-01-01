@@ -100,7 +100,7 @@ vec3 barkfar(vec3 P, vec3 n, vec2 p, float px){
   vec3 big=blots(vec2(p.x/${ROUND}.,P.y/71.)), broad=blots(P.xz/37.+P.y/190.);
   float fine=1.-smoothstep(.16,.5,px), in_=roofed_(P.xz);
   // (Seen from so far a crack is narrower than a point of its picture: what is left of it has to do.)
-  vec3 c=mix(vec3(.345,.285,.245),mix(vec3(.19,.15,.125),vec3(.43,.355,.30),smoothstep(.2,.8,t.b)),fine)*(.8+.4*big.r);
+  vec3 c=mix(vec3(.345,.285,.245),mix(vec3(.225,.18,.15),vec3(.415,.345,.29),smoothstep(.2,.8,t.b)),fine)*(.8+.4*big.r);
   // Lichen, on the side the weather comes from, in patches as large as a door.
   float side=smoothstep(.1,.85,dot(n,vec3(-.78,0.,-.62)));
   c=mix(c,vec3(.45,.47,.37)*(.85+.3*t.b),side*smoothstep(.36,.62,big.g+.2*(broad.r-.5))*.6);
@@ -238,12 +238,13 @@ vec3 piled(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
   vec4 r=roundHere;
   return softlit(lin(c),n,way,sun,r,.3);
 }
-/** The air before what stands behind everything: half as much of it as before anything else, for a tree is darker than all of that and had been paler in the evening than the mountain behind it; and blue. What the sunrise puts into it had made every wood purple. */
+/** The air before what stands behind everything: up in the crowns half as much of it as before anything else, for a tree is darker than all of that and had been paler in the evening than the mountain behind it; and blue. What the sunrise puts into it had made every wood purple. */
 vec3 woodfar(vec3 c, float far, vec3 way, float y){
   float lost=1.-exp(-max(far-glowFrom.w*.25,0.)/shadeTo.w*(1.6-.6*smoothstep(20.,120.,y)));
   vec3 air=alpSky(normalize(vec3(way.x,max(way.y,0.)*.35+.02,way.z)));
-  // What hangs between the trunks is thin for whoever stands far off, or the wood would be paler than the mountain behind it.
-  return mix(mix(c,woodmist(c,far,way,y),mix(1.,.2,smoothstep(130.,280.,far))),mix(air,bright(air)*vec3(.72,1.,1.3),.65),clamp(lost*.55,0.,.95));
+  // What hangs between the trunks is thin for whoever stands far off, or the crowns would be paler than the mountain behind them. At the foot of a trunk it is as thick as on the ground there: with less of it than that they had hung in the air.
+  float clear_=smoothstep(130.,280.,far)*smoothstep(88.,135.,y);
+  return mix(mix(c,woodmist(c,far,way,y),1.-.8*clear_),mix(air,bright(air)*vec3(.72,1.,1.3),.65),clamp(lost*(1.-.45*clear_),0.,.95));
 }
 /**
  * The rim of a bough from afar, where it frays into tufts that lean towards its tip: \`u\` is how far out from its stem one is, \`v\` how far out from the trunk, \`along\` the same in metres. How much of a pixel it fills, soft as the picture is fine; how much light gets to it, for it is
