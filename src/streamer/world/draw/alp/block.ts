@@ -128,7 +128,7 @@ export function alpAir(gl: GL) {
     back(much: number, strong: V3): void { d.set([much, ...strong], (o + 14 + RIMS / 4) * 4) },
     /** Where his cheese stands, and how wide. */
     stands(s: State): void {
-      const r = s.ride, on = r.kind === 'wheel' && !r.air && !s.fall && !s.held
+      const r = s.ride, on = r.kind === 'wheel' && !r.air && !s.fall
       d.set(on ? standsOn(s, r).flatMap(({ at: [x, , z], long, much }) => [x, z, long, much]) : NOWHERE, (o + 15 + RIMS / 4) * 4)
       d[(o + 8 + RIMS / 4) * 4 + 2] = on ? widthOf(r) : 1
     },

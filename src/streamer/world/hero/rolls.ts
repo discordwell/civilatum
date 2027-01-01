@@ -17,8 +17,8 @@ function seenDown(down: number): number {
 }
 /** How far it has turned, as one sees it. */
 export const turnSeen = (r: Wheel): number => {
-  const down = wrap(r.turn)
-  return r.whole || r.air ? r.turn : r.turn - down + seenDown(down)
+  const turn = r.turn - (r.body?.less ?? 0), down = wrap(turn)
+  return r.whole || r.air ? turn : turn - down + seenDown(down)
 }
 
 /** So much of its radius goes flat under it where it only rolls, more where all of it stands on one end, and more again when it comes down hard. Seconds until it is round again behind an end. */

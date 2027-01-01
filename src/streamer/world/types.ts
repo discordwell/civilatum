@@ -871,6 +871,8 @@ export interface Poise {
   idea?: number
   /** Metres the ground has thrown him up, cheese and all, for whoever looks: the ride goes on below him as if nothing had been. By places/flips/quake.ts, drawn by land/stage.ts, and only in the tick it is from. */
   hop?: { up: number; tick: number }
+  /** So many radians less the cheese has turned for whoever looks than the ride says: while he sleeps in its gap that is straight down (games/alp/wake.ts). */
+  less?: number
 }
 
 export type CarModel = 'wagon' | 'card' | 'racer' | 'stunt' | 'family'
