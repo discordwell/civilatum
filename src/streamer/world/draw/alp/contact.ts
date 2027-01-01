@@ -100,8 +100,8 @@ float touched_(vec2 uv, float dither){
   float dark=1.-pow(open_,${f(HAND.power)})*pow(wide_,${ROUND.power});
   vec3 P=eye+p;
   if(him_) dark*=${COAT.much};
-  // Right under his cheese the ground is dark already (shade.ts, underHim): both together were a black hole in the straw.
-  else{ vec2 o=(P.xz-touch.xz)/lay.w; dark*=1.-.75*touch.w*exp(-.5*dot(o,o)); }
+  // Right under his cheese the ground is dark already (shade.ts, underHim).
+  else{ vec2 o=(P.xz-touch.xz)/lay.w; dark*=1.-.12*touch.w*exp(-.5*dot(o,o)); }
   // What the sun gives it stays: how much of its light that is.
   float turned=max(dot(n,key),0.), lit=0.;
   if(turned>0.){
@@ -111,8 +111,9 @@ float touched_(vec2 uv, float dither){
   }
   float sky=bright(shade)*.8, sun=bright(glow)*turned*lit*sunny_(P);
   dark*=1.-${SUN}*sun/(sun+sky);
-  // And nothing falls on what shines by itself.
-  dark*=1.-smoothstep(1.1,2.2,bright(unpacked(here.rgb))/(sun+sky+bright(glow)*.15));
+  // Nothing falls on what shines by itself; and what is nearly black gets little more, or it is a hole: so it was in the straw under his wheel, and in the shade of a garden bed.
+  float seen_=bright(unpacked(here.rgb));
+  dark*=(1.-smoothstep(1.1,2.2,seen_/(sun+sky+bright(glow)*.15)))*mix(.45,1.,smoothstep(.0004,.007,seen_*film.x));
   return 1.-dark*(1.-smoothstep(${GOES[0]}.,${GOES[1]}.,far));
 }
 `
