@@ -206,7 +206,8 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
     seat.o = add(r.at, [x * spread, y * squash, z * spread])
   }
   const foot = has('mouseWalks') ? afoot(s, r, w) : above(m, s, w, r, road, hub, seat)
-  if (r.ring) buoy(m, road, r, s.tick)
+  // On the alp nobody throws him a flamingo of pink plastic: its own page never has (cheese/alp/never.ts), and its painter does not know what one is made of.
+  if (r.ring && s.map !== 'alp') buoy(m, road, r, s.tick)
   // His own upright: whoever looks at him looks from the same side, however far he leans.
   const upright = { ...road, o: foot.o }
   const eye = bearing(upright, shot)

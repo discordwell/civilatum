@@ -284,9 +284,15 @@ vec3 byTheLight(vec3 c){
 #endif
 }
 /** What a smooth thing shows of the world: the sky, or below that the ground. */
+#if AS_ALP
+/** \`up\`: how high it looks there; \`sky\`: what of the sky lies in that direction, for whoever has asked for it already. */
+vec3 mirrors(float up, vec3 sky, vec4 r, float rough){ return mix(r.rgb*1.4+shade*.12,sky*r.a,smoothstep(-.12-rough,.12+rough,up)); }
+vec3 mirrored(vec3 d, vec4 r, float rough){ return mirrors(d.y,airAt(vec3(d.x,max(d.y,0.),d.z)),r,rough); }
+#else
 vec3 mirrored(vec3 d, vec4 r, float rough){
   return mix(r.rgb*1.4+shade*.12,airAt(vec3(d.x,max(d.y,0.),d.z))*r.a,smoothstep(-.12-rough,.12+rough,d.y));
 }
+#endif
 /** And in headlights: a cone with a brighter one in it, on the ground and on whatever stands in it. Where two of them meet the brighter one shows. */
 vec3 beamed(vec3 lit, vec3 c, vec3 p, vec3 n){
   float most=0.;
@@ -318,6 +324,9 @@ vec3 mirrorball(vec3 c, vec3 p, vec3 n){
     float k=max(0.,1.-abs(a.b+b.b-1.)*3.6);
     return c*glow*(k*k*(.35+1.5*smoothstep(.35,.75,a.r*.5+b.g*.5))*smoothstep(.8,.96,n.y)*step(p.y,foot.y+6.)*(1.-smoothstep(14.,40.,length(p.xz-foot.xz))));
   }
+#if AS_ALP
+  return vec3(0.);
+#else
   vec3 d=p-foot.xyz-vec3(0.,4.7,0.);
   float r=max(length(d),.4);
   if(r>34.) return vec3(0.);
@@ -330,6 +339,7 @@ vec3 mirrorball(vec3 c, vec3 p, vec3 n){
   vec3 tint=clamp(abs(fract(h*3.+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);
   tint=mix(tint*tint,vec3(1.,.95,.8),.05);
   return (c*.55+vec3(.12))*tint*k*step(.12,fract(h*13.))*(.35+.65*max(dot(n,-d),0.))*(1.-smoothstep(12.,34.,r))*9.*lampHue.w;
+#endif
 }
 ${CONED}
 /**
@@ -442,10 +452,14 @@ vec3 edgeOfLight(vec2 lies, vec3 to, float sun, float wide){
 #endif
 /** What the one lamp throws on it (Look.lamp). */
 vec3 lamped(vec3 c, vec3 p, vec3 n){
+#if AS_ALP
+  return vec3(0.);
+#else
   if(lampAt.w<=0.) return vec3(0.);
   vec3 d=lampAt.xyz-p;
   float r=max(length(d),.05), k=max(1.-r/lampAt.w,0.);
   return c*lampHue.xyz*k*k*(.25+.75*max(dot(n,d/r)*.8+.2,0.))/(1.+r*r*.06);
+#endif
 }
 /** Far things pale, into the very air that stands behind them; least of all what stands high. */
 #if AS_ALP
