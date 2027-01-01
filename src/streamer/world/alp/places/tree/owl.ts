@@ -10,7 +10,7 @@ import { beside, clamp, HOLE, HOLLOW, sub, type V3 } from './plan'
 // squeaks one of them opens, and shuts again. At night both are open.
 
 interface OwlMe { turn: number; /** How far each eye is open. */ one: number; two: number; heard: number; night: number; tick: number }
-const BROWN: RGB = hex(0x54392a), PALE: RGB = hex(0x9c7a5e), WHITE: RGB = hex(0xc4a588)
+const BROWN: RGB = hex(0x74492c), PALE: RGB = hex(0xbd9062), WHITE: RGB = hex(0xdfc093)
 const HOME = beside(HOLE.h - 2.02, HOLE.round, 1.4), LOOKS = -HOLE.round * (Math.PI / 180)
 
 const owl: Actor<OwlMe> = {
