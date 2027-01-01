@@ -47,3 +47,24 @@ it('finds the picture a slow machine can keep up with, and seldom tries a better
   expect(better / all).toBeLessThan(0.01)
   expect(JSON.parse([...kept.values()][0]!).level).toBe(2)
 })
+
+// A screen shows a picture that took 17 ms as late as one that took 33: a step that is worth a quarter looks like no help at all behind it.
+it('on the alp a good machine that has got hot keeps what is fine and takes fewer points, and a weak one is soon where it can keep up', () => {
+  const shown = (card: number): number => Math.ceil(card / 16.7) * 16.7
+  const ends = (card: (fine: number, scale: number) => number, seconds: number) => {
+    const pace = easing()
+    let t = 0
+    while (t < seconds * 1000) {
+      const { fine, scale } = pace.step(true)
+      pace.now((t += shown(card(fine, scale))), true)
+    }
+    return [pace.level(), pace.step(true).scale]
+  }
+  for (const seconds of [6, 90]) {
+    expect(ends((fine, scale) => (fine > 1 ? 4 + 24 * scale : 3 + 9 * scale), seconds)).toEqual([0, 0.5])
+    kept.clear()
+  }
+  expect(ends((fine, scale) => (fine > 1 ? 14 + 70 * scale : fine ? 9 + 35 * scale : 12), 6)).toEqual([3, 0.66])
+  kept.clear()
+  expect(ends(() => 9, 60)).toEqual([0, 0.66])
+})

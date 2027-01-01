@@ -969,7 +969,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       yield* together(gl, k.load(turn, alp), ...(alp ? [k.alp().load(turn), k.carve(turn), own(k.skin.coats()), own(k.meadow.load(w))] : []), own(k.map!.load()), own(k.pools.load(w)))
       there.add(k.map!)
       // A machine that is known to be a weaker one gets what it will want there now: most of this time it waits for its programs.
-      if (alp && pace.level()) for (const part of [k.map!.blocks, k.map!.copies, k.map!.crown]) yield* own(part.leaner())
+      if (alp && pace.level(alp)) for (const part of [k.map!.blocks, k.map!.copies, k.map!.crown]) yield* own(part.leaner())
       yield* compiled(gl)
       if (alp && isFirm(gl)) opening = ahead(w)
     },
