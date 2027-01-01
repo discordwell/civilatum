@@ -99,6 +99,8 @@ interface Play {
 const plays = new WeakMap<State, Play>()
 /** The middle of her where whoever plays saw her last; null: she is not in the picture. For the checks: their hands go where a hand would. */
 export const seenAt = (s: State): V3 | null => { const p = plays.get(s); return p && p.shown === s.tick ? p.mid : null }
+/** She is in the air, and near: then nobody else is (meadow.ts, flyers.ts), for two in the air are one too many to look at. */
+export const fliesNear = (s: State): boolean => { const p = plays.get(s); return !!p && s.tick - p.shown < 30 && p.is !== 'sits' && len(sub(p.mid, p.eye)) < 45 }
 /** And what she is at there. */
 export const playOf = (s: State): Readonly<Play> | undefined => plays.get(s)
 
