@@ -47,8 +47,8 @@ const EDGE = Number(new URLSearchParams(location.search).get('edge') ?? DEFAULT_
 
 /** Pixels that two corners are apart at the most if nobody can tell them from one (still.ts). */
 const GRAIN = 1.6
-/** So many times as many on the alp, by how weak the machine is. */
-const COARSE = [1, 2.4, 3, 5] as const
+/** So many times as many on the alp, by how weak the machine is; but in a small window no more than in one of so many rows: what is there is as large for him as ever. */
+const COARSE = [1, 3.2, 3.7, 5] as const, ROWS_ = 700
 /** How large the picture in the puddles is, of the whole one, at each fineness. */
 const PUDDLE = [0.3, 0.4, 0.5] as const
 
@@ -531,7 +531,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const view = viewOf(eye, width / height)
     const grain = old ? 0 : (GRAIN * 2 * view.high) / height
     const blurs = (eye.soft ?? 0) > 1 ? BLURS : undefined
-    const much: Much = { ...how, grain: [0, grain * COARSE[eased]!], blurs, leaner: eased }
+    const much: Much = { ...how, grain: [0, eased ? Math.min(grain, (GRAIN * 2 * view.high) / ROWS_) * COARSE[eased]! : grain], blurs, leaner: eased }
     const here = weather(w, eye.at, look, s.night, s), sky = look.fine ? here : falls(w, s, eye.at, style, here)
     k.map!.bay.wear(style)
     k.tiles()

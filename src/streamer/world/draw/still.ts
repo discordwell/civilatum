@@ -27,9 +27,9 @@ export const NEARBY: Much = { plain: 0.4, seen: 1 }, FAR: Much = { plain: 0.12, 
 /** What stands there once lies on shelves of so many corners, many blocks on each and in the order of the list: a place is drawn with a call or two, and not with one for each of its blocks. */
 const SHELF = 1 << 18
 /** Such grains there are, in metres, those after the second only for a weaker machine. A block is made in each of them when somebody first looks at it from so far away, unless that would leave most of its triangles. */
-const GRAINS = [0.1, 0.3, 0.5, 0.8, 1.6] as const, MOST = 0.8
-/** Those that the best picture has too, and how many of a heap of thin things are left in the others: one of so many. */
-const USUAL = 2, EVERY = [1, 1, 2, 4, 7] as const
+const GRAINS = [0.1, 0.3, 0.1, 0.3, 0.5, 0.8, 1.6] as const, MOST = 0.8
+/** So many of them are those of the best picture. In the others each corner stays on its own surface (lean.ts), and of a heap of thin things one of so many is left. */
+const USUAL = 2, EVERY = [1, 1, 1, 1, 2, 4, 7] as const
 /** Those of a copy, in metres of the thing as it was drawn. */
 const FINER = [0.03, 0.08, 0.2, 0.5] as const, EVERY_ = [2, 3, 5, 8] as const
 /** So many steps of leanness a shape of a copy has: none, and FINER. */
@@ -65,10 +65,10 @@ function surface(at: Float32Array): number {
   }
   return all
 }
-/** What is left of corners as the card has them (PACKED bytes each, three to a triangle) when those closer together than `grain` are one, and of thin things one of `every`; null if that is most of them, or if it is not the same thing any more (`whole`). */
-function leaned(packed: Uint8Array, grain: number, every: number, whole = 0): Uint8Array | null {
+/** What is left of corners as the card has them (PACKED bytes each, three to a triangle) when those closer together than `grain` are one, and of thin things one of `every`; `weak`: for a weaker machine, each on its own surface; null if that is most of them, or if it is not the same thing any more (`whole`). */
+function leaned(packed: Uint8Array, grain: number, every: number, weak: boolean, whole = 0): Uint8Array | null {
   const at = new Float32Array(packed.buffer, packed.byteOffset, packed.byteLength / 4), n = packed.length / PACKED
-  const where = (k: number, a: number): number => at[k * STRIDE + a]!, less = lean(n, where, Uint32Array.from({ length: n }, (_, k) => k), grain), { lies, whose, thick } = less
+  const where = (k: number, a: number): number => at[k * STRIDE + a]!, side = new Int8Array(packed.buffer, packed.byteOffset), less = lean(n, where, Uint32Array.from({ length: n }, (_, k) => k), grain, undefined, weak ? (k, a) => side[k * PACKED + 12 + a]! / 127 : undefined), { lies, whose, thick } = less
   const broad = every > 1 ? new Float32Array((whose.length - thick) * 9) : null
   const left = broad ? sparse(less, every, where, (t, c, ...p) => broad.set(p, ((t - thick) * 3 + c) * 3)) : whose.length
   if (left * 3 > n * MOST) return null
@@ -135,7 +135,7 @@ export function blocks(gl: GL, list: readonly Block[]) {
     wanted.delete(which)
     const i = Math.floor(which / GRAINS.length), grain = which % GRAINS.length
     if (made[i]![grain + 1]) return
-    const out = leaned(list[i]!.packed, GRAINS[grain]!, EVERY[grain]!)
+    const out = leaned(list[i]!.packed, GRAINS[grain]!, EVERY[grain]!, grain >= USUAL)
     yield
     made[i]![grain + 1] = out ? lay(out) : made[i]![0] ?? make(i)
   }
@@ -161,7 +161,7 @@ export function blocks(gl: GL, list: readonly Block[]) {
     },
     /** All the coarser ones, for a machine that will want them: while it waits for its programs it has time for that. */
     *leaner(): Generator<void> {
-      for (let i = 0; i < list.length; i++) for (let grain = 0; grain < GRAINS.length; grain++) yield* coarser(i * GRAINS.length + grain)
+      for (let i = 0; i < list.length; i++) for (let grain = USUAL; grain < GRAINS.length; grain++) yield* coarser(i * GRAINS.length + grain)
     },
     /** `dark`: for a shadow. `gone`: who is not there. */
     draw(p: Pass, see: Planes, eye: V3, { seen, grain: [least, each] = [0, 0], leaner = 0 }: Much, cost: Counted, { dark = false, gone, part }: { dark?: boolean; gone?: readonly Block[]; part?: Part } = {}) {
@@ -174,10 +174,14 @@ export function blocks(gl: GL, list: readonly Block[]) {
         const away = dx * dx + dz * dz
         if (away > (b.seen * seen) ** 2 || !seesBox(see, b.low, b.high)) return
         const grain = Math.max(least, each * Math.sqrt(away)), own = made[i]!
+        // From here on they are those of this kind of picture.
+        const own_ = leaner ? USUAL : 0
         let q = leaner ? GRAINS.length : USUAL
-        while (q && GRAINS[q - 1]! > grain) q--
+        while (q > own_ && GRAINS[q - 1]! > grain) q--
+        if (q === own_) q = 0
         if (q && !own[q]) wanted.add(i * GRAINS.length + q - 1)
-        while (q && !own[q]) q--
+        while (q > own_ && !own[q]) q--
+        if (q === own_) q = 0
         const { on, first: from, n } = own[q] ?? make(i)
         if (b.place !== place) {
           flush(cost)
@@ -356,7 +360,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
         const much = surface(new Float32Array(whole.buffer))
         yield
         for (const [i, grain] of FINER.entries()) {
-          const out = leaned(whole, grain, EVERY_[i]!, much)
+          const out = leaned(whole, grain, EVERY_[i]!, true, much)
           own.push(out && !few ? lay(out) : null)
           if (!few) continue
           const at = (data: Uint8Array | null): void => few.forEach((c, j) => (c[made.length] ??= []).push(data && lay(set(data, frames, (k.from + j) * 16))))
