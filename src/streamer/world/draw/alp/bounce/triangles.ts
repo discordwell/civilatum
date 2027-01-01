@@ -4,7 +4,7 @@ import { ALP } from '../../../alp/stuff'
 
 /** What is not laid as it is painted: nothing of it, or so much; of leaves only a part of the blocks is there, for one sees through them, and light comes through snow. And one colour for a stuff whose paint says something else. */
 const MUCH: Partial<Record<number, number>> = {
-  [ALP.glass]: 0, [ALP.dew]: 0, [ALP.shade]: 0, [ALP.ice]: 0.5, [ALP.snow]: 0.85, [ALP.grown]: 0.35, [ALP.leaf]: 0.35, [ALP.petal]: 0.35, [ALP.stalk]: 0.35, [ALP.tuft]: 0.35,
+  [ALP.glass]: 0, [ALP.dew]: 0, [ALP.ice]: 0.5, [ALP.snow]: 0.85, [ALP.grown]: 0.35, [ALP.leaf]: 0.35, [ALP.petal]: 0.35, [ALP.stalk]: 0.35, [ALP.tuft]: 0.35,
 }
 const PAINT: Partial<Record<number, RGB>> = { [ALP.sawn]: [184, 143, 92], [ALP.rot]: [102, 66, 38] }
 const much = Uint8Array.from({ length: 256 }, (_, i) => Math.round((MUCH[i] ?? 1) * 255))

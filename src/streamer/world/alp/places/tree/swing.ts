@@ -183,7 +183,9 @@ const cordsOf = (): Sink => {
   const s = new Sink()
   for (const k of [-1, 1]) {
     tube(s, rings([0, 0.25, 0.5, 0.75, 1].map((u) => ropeAt(k, u)), [0.17, 0.17, 0.17, 0.17, 0.17]), { c: HEMP, stuff: ALP.rope, segs: 5, caps: false })
-    tube(s, rings([[0, -1.5, k * HOLE_], [0, -1.3, k * HOLE_], [0, -1.05, k * HOLE_], [0, -0.75, k * HOLE_], [0, -0.45, k * HOLE_]], [0.26, 0.2, 0.44, 0.46, 0.24]), { c: HEMP, stuff: ALP.rope, segs: 9, wave: (a, i) => 0.14 * Math.sin(a * 3 + i * 1.7) })
+    // The knot: round, its three strands turned about it, and under it a frayed end. (Of five rings with nine corners it had been a lamp of cardboard: a stranger, 2027-01-01.)
+    const KNOT = [0.3, 0.27, 0.21, 0.17, 0.25, 0.38, 0.45, 0.48, 0.47, 0.42, 0.33, 0.24, 0.2] as const, high = (i: number): number => -1.55 + (1.12 * i) / (KNOT.length - 1)
+    tube(s, rings(KNOT.map((_, i) => [0, high(i), k * HOLE_] as V3), [...KNOT]), { c: HEMP, stuff: ALP.rope, segs: 18, wave: (a, i) => 0.11 * Math.sin(a * 3 + i * 0.75) * (i > 3 ? 1 : 0.5) })
   }
   return (cords = s)
 }

@@ -44,7 +44,7 @@ const shellOf = (p: V3): V3 => {
   const gnawed = (1 - smooth(y / 0.16)) * (0.045 * Math.abs(Math.sin(a * 4.5 + 0.6)) + 0.03 * Math.abs(Math.sin(a * 7 + 2)))
   return [x * k * 1.02, y + gnawed, z * 0.95 * k]
 }
-export const walnut: Hat = { ...fits(hat('walnut', 0.9, 0.5, 0.05, {
+export const walnut: Hat = { ...fits(hat('walnut', 0.9, 0.64, 0.05, {
   reach: 0.95, cell: 0.042, paints: { shell: 0x744b27, bare: 0xbd9460, dark: 0x2e1a0e, inside: 0xb98f5c, wall: 0x3d2513 },
   skins: [
     { stuff: 'nut', paint: ['shell', 'bare', 'dark'], worn: -2, warp: shellOf, patch: (p) => (p[1] - scraped(Math.atan2(p[2], p[0]))) / 0.03 + 0.5, seam: (p) => (p[1] > 0.02 ? Math.abs(p[2]) : 9), band: (p) => 1 - 1.1 * smooth((-0.25 - wrinkled(p)) / 0.6),
@@ -117,7 +117,7 @@ export const husk = fits(hat('husk', 1.06, 0.7, 0.35, {
 
 /** The cone of a mountain pine. In the sun it opens, scale by scale, and in the wet it shuts (alp/hats/live.ts): what is far out on a scale is held by a second bone that is wider than the first. */
 const SCALES = 46
-export const pinecone = fits(hat('pinecone', 1.04, 0.35, 0.1, {
+export const pinecone = fits(hat('pinecone', 1.04, 0.64, 0.1, {
   reach: 1.1, cell: 0.05, paints: { wood: 0x6d4527, honey: 0xb07b45, dark: 0x3a2416 }, bones: { wide: [0, 0, 0] },
   skins: [
     { stuff: 'scale', paint: 'dark', worn: -1, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 16, rows: [[0, 0], [0, 0.17], [0.05, 0.2], [0.3, 0.2], [0.6, 0.14], [0.85, 0.07], [1.02, 0]] } },

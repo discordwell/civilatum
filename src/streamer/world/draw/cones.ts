@@ -1,5 +1,6 @@
 // Light that falls from above in a cone. What can be picked up hangs in a small warm one, and the masts of the stunt lot lay three wide white ones on the floor. It is light and no paint: it lies on
 // the ground, on the grass, on the thing itself and on him when he goes through it. What one sees of it in the air is laid over the picture with the other soft things (puffs.ts).
+import { smooth } from '../../deadwatch/ending/mesh'
 import type { Cone, State, World } from '../types'
 import { outOfTheWay } from './way'
 
@@ -8,26 +9,46 @@ export const MOST_CONES = 6
 const PALES = 70, GONE = 95
 
 const none: readonly Cone[] = []
-let last: { s: State; tick: number; all: readonly Cone[] } | null = null
+export type Wick = NonNullable<Cone['wick']>
+const dark: readonly Wick[] = []
+let last: { s: State; tick: number; all: readonly Cone[]; wicks: readonly Wick[] } | null = null
 
 /** Those round him now, the nearest first. */
 export function conesOf(w: World, s: State): readonly Cone[] {
   if (last?.s === s && last.tick === s.tick) return last.all
   const [x, , z] = s.fall?.him.at ?? s.ride.at, near: [number, Cone][] = []
+  const night = candlelight(s.night ?? 0)
+  let wicks: [number, Wick][] | undefined
   for (const a of w.actors) {
     const me = s.cast[a.id]
     if (!a.lights || me === undefined || outOfTheWay.has(a.id)) continue
     for (const c of a.lights(me, s)) {
       const far = Math.max(0, Math.hypot(c.at[0] - x, c.at[2] - z) - c.r)
-      if (far < GONE) near.push([far, c])
+      if (far >= GONE) continue
+      if (night && c.wick) {
+        const [wx, wy, wz, strength] = c.wick
+        const distance = Math.hypot(wx - x, wz - z)
+        wicks ??= []
+        wicks.push([distance, [wx, wy, wz, strength * night * (1 - smooth((distance - PALES) / (GONE - PALES)))]])
+        if (night === 1) continue
+        const k = 1 - night
+        near.push([far, { ...c, hue: [c.hue[0] * k, c.hue[1] * k, c.hue[2] * k], air: c.air * k }])
+      } else near.push([far, c])
     }
   }
   const all = near.length ? near.sort((a, b) => a[0] - b[0]).slice(0, MOST_CONES).map(([far, c]): Cone => {
     const k = Math.min(1, (GONE - far) / (GONE - PALES))
     return k === 1 ? c : { ...c, hue: [c.hue[0] * k, c.hue[1] * k, c.hue[2] * k], air: c.air * k }
   }) : none
-  last = { s, tick: s.tick, all }
+  const closest = wicks?.sort((a, b) => a[0] - b[0]).slice(0, 3).map(([, c]) => c)
+  last = { s, tick: s.tick, all, wicks: closest ?? dark }
   return all
+}
+
+export const candlelight = (night: number): number => smooth((night - 0.12) / 0.28)
+export function candlesOf(w: World, s: State): readonly Wick[] {
+  conesOf(w, s)
+  return last?.wicks ?? dark
 }
 
 /** What they throw on a point that looks that way. `cones`: the pool's middle, how wide it is (0: no more of them); the light, how high the lamp hangs. */

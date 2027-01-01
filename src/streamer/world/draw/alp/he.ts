@@ -53,7 +53,23 @@ float flash(vec3 n,vec3 V,vec3 H,float rough){ return gloss(sat(dot(n,H)),sat(do
 
 const HAIR = `
 ${SHADED}/** What all the lamps there are throw on a white thing that looks that way: it goes in beside the light of the sky, and each stuff answers it in its own colour. */
-vec3 lamps(vec3 n){ return lamplight(vec3(1.),P,n); }
+vec4 wick_;
+vec3 lamps(vec3 n){
+  vec3 fill=portable(vec3(1.),P,n);
+  wick_=vec4(0.);
+  if(moonlight==0.&&alpCandles[0].w==0.) return fill;
+  wick_=candleAt(P);
+  float l=dot(n,wick_.xyz);
+  float bounce=.094+.235*max(-n.y,0.);
+  if(K==Face||K==Lid||K==Glass||K==Nose) bounce+=.081+.12*sat(l+.6);
+  // Under an overhang he still sees a strip of sky above the horizon.
+  if(moonlight>0.){
+    float open_=smoothstep(-.46,.95,dot(n,key)+n.y*.72);
+    fill+=moonlight*vec3(.15,.185,.23)*open_*(.92-.42*sat(wick_.w));
+    if(K==Face||K==Lid||K==Glass) fill+=moonlight*vec3(.04,.055,.078);
+  }
+  return fill+flameHue*wick_.w*(bounce+smoothstep(-.4,.98,l)*.89);
+}
 /** A lock on his head: that is his face. */
 float strand_face(){ return K==Face?1.:0.; }
 /** A hair, or many side by side: light comes off it as from a thread, once white and once in its own colour, and where it stands before the sun it goes through. T: along it, t: from the root to the tip. */
@@ -167,6 +183,7 @@ vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r){
   vec2 off=(at-sun_)*vec2(1.,.92);
   float light_=1.-smoothstep(.045-.02*discNight.w,.18-.05*discNight.w,length(off)), back=spot((at-vec2(.4,-.33)-vec2(.5,.4)*(sun_-vec2(${LIGHT})))*29.);
   vec3 bright_=mix(airAt(vec3(.0,.5,.0))*1.6+glow*1.1,glow*2.6,.3+.5*sun)*mix(1.,.55,discNight.w)+min(lamp_,vec3(1.))*1.2*discNight.w;
+  bright_+=vec3(.76,.88,1.)*.85*moonlight;
   c+=bright_*(light_*.95+.12*spot(off*6.))*step(0.,dot(n,V));
   c+=bright_*back*.13;
   // And along the lower lid it is wet.
@@ -428,7 +445,7 @@ void main(){
       // From behind: the sun that falls on its other side.
       vec3 blood=mix(vec3(1.05,.2,.075),vec3(1.2,.42,.2),smoothstep(.25,.85,length(q)));
       blood=mix(blood,vec3(.62,.045,.03),v*.8)*(.8+.4*blot.b)*mix(.55,1.,smoothstep(.1,.5,length(q)));
-      plus_=skin_*(glow*.16*sun+shade*.2)*pow(1.-nv,2.)+glow*blood*sat(-dot(n,key))*behind_*.75;
+      plus_=skin_*(glow*.16*sun+shade*.2)*pow(1.-nv,2.)+glow*blood*sat(-dot(n,key))*behind_*.75*(1.-.8*moonlight);
       rough=.5; shine_=.7; fills=1.-.45*folds; over_=inner;
     }
     if(K!=Ear){
@@ -437,7 +454,7 @@ void main(){
       fills=K==Paw||K==Finger?.62+.38*smoothstep(-.8,.5,D.y):1.;
       rough*=1.-.4*upon.x;
       // Against the sun small things are red at their edge.
-      plus_=glow*vec3(.55,.12,.05)*sat(-dot(V,key))*pow(1.-nv,2.2)*(.3+.7*sun)*.8;
+      plus_=glow*vec3(.55,.12,.05)*sat(-dot(V,key))*pow(1.-nv,2.2)*(.3+.7*sun)*.8*(1.-.7*moonlight);
       over_=bald;
     }
   }else if(K==Thread){ skin_=mix(vec3(.2,.066,.05),vec3(.13,.04,.034),mood.w); rough=.42; shine_=.8; over_=1.; }
@@ -479,6 +496,12 @@ void main(){
   else if(wheel_) wheeled(n,d,V,sun,r,behind_,px);
   if(painted_){
     lit=(painted(paint_,looks,sun,r,waxy)+paint_*lamp_)*keeps;
+    if(metal_&&moonlight>0.){
+      vec3 warm=paint_*(shade*.64+glow*.58*sun*smoothstep(-.2,.65,dot(looks,key)));
+      lit=mix(lit,warm+paint_*lamp_,.67*moonlight);
+      float lip=pow(1.-nv,2.)*smoothstep(-.5,.65,dot(n,wick_.xyz));
+      lit+=flameHue*wick_.w*lip*.5;
+    }
     if(wheel_) lit=waxen(lit);
     lit+=also_;
   }
@@ -496,6 +519,10 @@ void main(){
     float much=flash(at1_,V,H,rough1)*flash1;
     if(flash2>0.) much+=flash(at2_,V,H,rough2)*flash2;
     lit+=glow*sun*gold*much;
+    if(wick_.w>0.){
+      float glint=pow(sat(dot(at1_,safe(V+wick_.xyz))),metal_?96.:44.);
+      lit+=flameHue*wick_.w*glint*(metal_?.78:.13);
+    }
   }
   if(wheel_){
     lit=finished_(lit);
@@ -507,6 +534,18 @@ void main(){
   if(snow_>0.) lit=mix(lit,painted(white_,n,sun,r,.7)+snows,snow_);
   if(chips_>0.) lit=mix(lit,painted(vec3(.72,.5,.27),n,sun,r,soft_)+crumbs,chips_);
   if(wheel_) lit*=shaded_under();
+  if(moonlight>0.&&!wheel_){
+    float side=dot(n,key);
+    float rim=sq(1.-nv)*smoothstep(-.52,.56,side+n.y*.6)*(.75+.41*sun);
+    lit+=glow*rim*moonlight*(hairy?1.15:.52);
+    if(K==Ear) lit+=glow*vec3(.38,.26,.21)*rim*moonlight;
+    if(metal_) lit+=glow*moonlight*.48*pow(sat(dot(looks,safe(V+key))),50.);
+    if(K==Ear||hairy){
+      float edge=sq(1.-nv)*sat(.48+dot(n,wick_.xyz));
+      lit+=flameHue*wick_.w*edge*(K==Ear?.82:.56);
+      if(K==Ear) lit+=wick_.w*vec3(.105,.014,.003)*sat(-dot(V,wick_.xyz));
+    }
+  }
 
   if(!lock_){
     // Under water he is still there, and a little green.

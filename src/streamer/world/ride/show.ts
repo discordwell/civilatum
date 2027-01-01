@@ -7,6 +7,7 @@ import { faceAt, HANG, middleOf } from './hang'
 import { FALLS, lastLook, turned } from './level'
 import { around, round, type Round } from './round'
 import { cheeseOf } from './skid'
+import { calm as unseeking, seeks, type Seeking } from './seeks'
 import { headway, untilDown } from './splat'
 import { along } from './turns'
 import { waterAt } from './water'
@@ -39,6 +40,8 @@ interface Show {
   cuts?: boolean
   /** While he hangs there: where it is, and the last tick of it. When he is up again it goes from there round him and back behind him, and not through his cheese. */
   hung?: { eye: Eye; tick: number; /** How far it and what it looked at were then from what the eye behind him saw: he rolls on, and it may be towards it. */ off?: { up: number; aim: V3; round: Round } }
+  /** Whether one sees him in a fall, and from where else one would. */
+  seeks?: Seeking
   /** It goes to him round him: from the other side of him. */
   goes?: Round
 }
@@ -99,7 +102,8 @@ function overGrass(w: World, f: Fall, s: State, [x, y, z]: V3, dt: number): V3 {
   // Under a house the land has a hole, and its height there is no number: whoever had fallen off the roof lay in a black picture (2027-01-01).
   const land = heightAt(w.land, x, z), floor = Math.max(w.solid.under(x, y + 1, z)?.y ?? -Infinity, land === land ? land : -Infinity)
   if (floor === -Infinity) return [x, y, z]
-  const to = floor + w.map.level!.grass(w, x, z) + FALLS.over
+  // And never under him: he may lie on a stone four metres over that grass, and then one had looked up at the underside of his cheese (the cairn, 2027-01-01).
+  const to = Math.max(floor + w.map.level!.grass(w, x, z) + FALLS.over, f.him.at[1] + FALLS.over * 0.8)
   return to > y ? [x, mix(y, to, 1 - Math.exp(-dt * 12)), z] : f.still <= s.tick ? [x, mix(y, to, 1 - Math.exp(-dt * 2.2)), z] : [x, y, z]
 }
 /** From where it was; or, when it is a long way down, after him. */
@@ -109,6 +113,11 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   const left = f.still <= s.tick ? 0 : untilDown(him, f.him.v, floor)
   const down = c.held[1] - him[1]
   if (!c.off && f.still > s.tick && !f.wet && f.from.at[1] - him[1] > T.dives * 0.5 && down > T.dives && him[1] - floor > 2) c.off = sub(c.eye.at, him)
+  if (w.map.level && !c.off && !f.wet) {
+    const to = seeks(w, s, f, (c.seeks ??= unseeking()), c.held, dt / DT)
+    // A cut, and he is in the middle of it.
+    if (to) return (c.held = to), { at: to, aim: [him[0], him[1] + 0.35, him[2]], up: [0, 1, 0], wide: fit(0.82, shape), on: him }
+  }
   // He tumbles towards it, and it had come close to see his face: it gives way, or it would have to whirl round after him.
   const level = !!w.map.level, room = level ? FALLS.near : T.room
   const [x, z] = [c.held[0] - him[0], c.held[2] - him[2]], away = Math.hypot(x, z)
@@ -171,6 +180,9 @@ function stood(w: World, s: State, him: V3): Eye | null {
 /** Nobody else lends an eye now: there is only one place to look from while he hangs, falls far, or has just pulled himself up. */
 export const alone = (s: State): boolean => !!s.hang || dives(s) || !!shows.get(s)?.hung
 
+/** But it is only the dive, and no more than that: a cut that a place has set for just such a fall goes before it. */
+export const onlyDives = (s: State): boolean => !s.hang && !shows.get(s)?.hung && dives(s)
+
 /** Whether it is for this eye at all: not when somebody else has him, nor when he is only shot out of a cannon. */
 const falls = (s: State): Fall | null => (s.fall && s.ride.kind === 'wheel' && !s.held && !s.fall.shot && !s.fall.caught ? s.fall : null)
 
@@ -216,7 +228,7 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
     c.hung = { eye: c.eye, tick: s.tick }
     return c.eye
   }
-  if (f && c.fall !== f.from.at[0] + f.from.at[2]) Object.assign(c, { fall: f.from.at[0] + f.from.at[2], held: c.eye.at, off: null, free: 1, hid: 0, k: 1, hung: undefined, lost: false })
+  if (f && c.fall !== f.from.at[0] + f.from.at[2]) Object.assign(c, { fall: f.from.at[0] + f.from.at[2], held: c.eye.at, off: null, free: 1, hid: 0, k: 1, hung: undefined, lost: false, seeks: undefined })
   // It stays until he is up and runs, for he has something to say about it (hero/fall.ts); with something in between it gives him back at once.
   const stays = f && s.tick < f.up && !c.lost
   if (stays && c.k > 0) {

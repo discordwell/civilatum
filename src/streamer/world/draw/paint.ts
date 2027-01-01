@@ -3,7 +3,7 @@
 import { add, dot, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { FAMILIES, REST, WOODS } from './alp/families'
 import { worn } from './alp/worn'
-import { conesOf } from './cones'
+import { candlesOf, conesOf } from './cones'
 import { herdsOf } from './crowd'
 import type { Piece } from './cuts'
 import { cooled } from '../alp/passes'
@@ -33,7 +33,7 @@ import { ANYWHERE, begins, seenOf, strips } from './strip'
 import { FAR, OVER, PLAINER, type Counted, type Drawing, type Much } from './still'
 import { grows, middle } from './tufts'
 import type { Turn } from './turns'
-import { goings } from './way'
+import { goings, SOFTLY } from './way'
 
 /** Ticks after which the programs that can cut the world are made, where there is somebody who does that. */
 const READY = 300
@@ -704,6 +704,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       begin(set.stuck!)
       k.stuck.draw(set.stuck!, wheel, cost)
     }
+    if (set.snowed && !ghost && out('dirt')) k.snowed.draw(set.snowed, begin, cost)
     if (out('toys')) k.troupe.show(set.toy, begin, true, cost, { ghost, behind: ghost && THROUGH })
     if (!ghost) return
     gl.colorMask(true, true, true, true)
@@ -768,7 +769,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const pixel = old ? Math.max(2, Math.round(Math.min(canvas.width, canvas.height) / ROWS)) : 1 / scale
     const width = Math.ceil(canvas.width / pixel), height = Math.ceil(canvas.height / pixel)
     const view = viewOf(eye, width / height)
-    if (style === 'alp') view.strips = strips(eye, seenOf(s, live, hero), width / height)
+    if (style === 'alp') view.strips = strips(eye, seenOf(s, live, hero), width / height, w.solid.under(...eye.at)?.y)
     const grain = old ? 0 : (GRAIN * 2 * view.high) / height
     const blurs = (eye.soft ?? 0) > 1 ? BLURS : undefined
     /** Whether the last pictures are mixed into this one (steady.ts); and how many are drawn for it at once. */
@@ -801,8 +802,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.map!.crown.follow(s)
     k.live.fill(live, hero, steadies)
     k.skin.fill(k.live.skins, k.live.otherSkins(), s.ride.kind === 'wheel' && !s.fall && !s.held ? s.ride.v / s.ride.radius : 0, style === 'alp' ? worn(w, s) : undefined)
-    if (style === 'alp' && out('dirt')) k.stuck.follow(s)
-    goes.look(s.tick, shotOf(eye, view, width, height))
+    if (style === 'alp' && out('dirt')) {
+      k.stuck.follow(s)
+      k.snowed.follow(s, k.skin.cheese())
+    }
+    goes.look(s.tick, shotOf(eye, view, width, height), style === 'alp' ? SOFTLY : undefined)
     k.troupe.fill(k.live.ones, k.live.others(), { goes, view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2, blurs, waits: look.fine }, herdsOf(w, s))
     k.over.fill(look.over, shotOf(eye, view, width, height), view)
     // Only the programs with CUT know glass that stands in the world (isle/finale). The others stay as cheap as they are.
@@ -826,7 +830,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     const alp = style === 'alp' ? k.alp() : null, hour = look.hour?.at ?? 0
     alp?.back(...k.bounce.much())
-    alp?.stands(s)
+    alp?.stands(s, candlesOf(w, s))
     alp?.other(hour, s.tick / 60, eye.at)
     // In its shadow a thing is no finer than it is itself.
     dark.draw((what, vp, how, moving, { piece, ...only } = {}) => standing(what, k, dark.flat, vp, eye.at, { ...how, grain: [how.grain?.[0] ?? 0, grain] }, moving, k.wind.calm, piece, undefined, only), was)
@@ -905,6 +909,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
           k.map!.loose.went(p.copy, begin, see, view.at, px, cost)
           k.map!.crowds.went(p.copy, begin, see, view.at, px, cost)
           k.skin.went(p, begin, leans, height, cost)
+          k.snowed.went(begin, cost)
           if (out('toys')) k.troupe.went(p.toy, begin, cost)
           was('how far they have gone')
         })
@@ -947,7 +952,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         finish(k, set, view, k.screen, through, him, streaks, canvas.width, canvas.height)
       }
     }
-    if (alpish) for (const those of [k.skin, k.map!.loose, k.map!.crowds]) those.remembers()
+    if (alpish) for (const those of [k.skin, k.snowed, k.map!.loose, k.map!.crowds]) those.remembers()
     if (!steadies) k.steady.forget()
     k.over.lay(view, old ? 0 : 1, k.screen.color, canvas.width, canvas.height)
     const css = canvas.clientWidth || canvas.width

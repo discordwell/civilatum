@@ -9,12 +9,12 @@ import { FLOOR, ROOM } from './stone'
 // The cheeses, and whoever turns and rubs them has left his things there. On both sides of the aisle, up to the vault; the youngest stand by the door, and the farther in the older they are.
 
 const SPRUCE: RGB = [0.5, 0.39, 0.26], OLD: RGB = [0.36, 0.3, 0.23], RINGS: RGB = [0.36, 0.28, 0.19]
-/** Half a year, a year, two, and one that somebody has forgotten. */
+/** Half a year, a year, two, and one that somebody has forgotten. All of them pale, for the light in there is that of a low sun: painted as yellow as a rind is by day they had been rusty iron, and coals where it fell on them (two art directors, 2027-01-01). */
 const RINDS: readonly { c: RGB; to: RGB; bloom: number; stuff: number; sags: number }[] = [
-  { c: [0.8, 0.74, 0.54], to: [0.8, 0.66, 0.4], bloom: 0.05, stuff: ALP.crust, sags: 0.05 },
-  { c: [0.8, 0.62, 0.28], to: [0.78, 0.5, 0.18], bloom: 0.08, stuff: ALP.crust, sags: 0.03 },
-  { c: [0.74, 0.5, 0.22], to: [0.6, 0.38, 0.16], bloom: 0.25, stuff: ALP.crust, sags: 0.01 },
-  { c: [0.56, 0.44, 0.27], to: [0.46, 0.34, 0.2], bloom: 0.6, stuff: ALP.crust, sags: 0 },
+  { c: [0.8, 0.75, 0.62], to: [0.79, 0.71, 0.54], bloom: 0.1, stuff: ALP.crust, sags: 0.05 },
+  { c: [0.79, 0.69, 0.5], to: [0.78, 0.65, 0.43], bloom: 0.2, stuff: ALP.crust, sags: 0.03 },
+  { c: [0.74, 0.63, 0.46], to: [0.66, 0.54, 0.38], bloom: 0.4, stuff: ALP.crust, sags: 0.01 },
+  { c: [0.62, 0.55, 0.43], to: [0.53, 0.45, 0.34], bloom: 0.7, stuff: ALP.crust, sags: 0 },
 ]
 const BLOOM: RGB = [0.62, 0.61, 0.55]
 /** No two hoops are the same: how wide and half as high each of the four of an age is. */
@@ -50,6 +50,9 @@ export const HIS = { x: 0.55, y: FLOOR + SHELVES[0] + 0.2, z: ROOM.z0 + 4 + BAY 
 
 /** One rack: its middle in x, from where to where along z in bays, which side is the front, and how many shelves are full. */
 function rack(site: Site, x: number, from: number, bays: number, front: 1 | -1, seed: number, near = true): void {
+  // To the lens it is one thing with all that lies on it: nobody bumps into a cheese on a shelf, and it had looked out from between two of them.
+  const high = near ? 17.6 : 13.6, long = bays * BAY
+  site.actor({ id: `cellar.rack.${seed}`, at: [x, FLOOR, from + long / 2], wakes: 90, begin: () => 0, step() {}, draw() {}, hides: () => [{ shape: 'box', f: { o: [x, FLOOR + high / 2, from + long / 2], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, half: [DEEP + 0.5, high / 2, long / 2 + 0.35], floor: 'wood' }] })
   const levels = near ? SHELVES : SHELVES.slice(0, 4), roll = (i: number, j: number, k: number): number => dice(seed + i * 31 + j * 7 + k * 3)
   for (let b = 0; b <= bays; b++) {
     const z = from + b * BAY

@@ -5,7 +5,7 @@ import { bodiesNear } from '../ride/bodies'
 import { groundAt } from '../ride/ground'
 import { cheeseOf } from '../ride/skid'
 import { drowned, waterAt } from '../ride/water'
-import { conesOf, MOST_CONES } from './cones'
+import { candlelight, conesOf, MOST_CONES } from './cones'
 import { CUTS } from './cuts'
 import type { GL } from './gpu'
 import { MOST_SKIES, skies } from './heavens'
@@ -302,7 +302,8 @@ export function air(gl: GL): Air {
       const lit = ride.kind === 'wheel' && !s.fall && !s.held ? sky.night : 0
       // Looked at from under water he is not seen through it; and through a hole in the world he falls past the sea and does not get wet (isle/cursor).
       const level = (s.held === 'cursor' ? null : waterAt(w, wet[0], wet[2], wet[1])) ?? NO_SEA
-      put(12, [from.at[1] < level - 0.2 ? NO_SEA : level, sky.flat ?? 0, ride.yaw], lit)
+      const beam = look.style === 'alp' ? lit * (1 - candlelight(sky.night)) : lit
+      put(12, [from.at[1] < level - 0.2 ? NO_SEA : level, sky.flat ?? 0, ride.yaw], beam)
       put(13, over, Math.max(sky.rain, sky.wet ?? 0))
       const ball = s.top?.id === 'disco' && ride.kind === 'wheel' && !s.fall ? s.top : null
       // It goes with the beat: the moment of the thunk.

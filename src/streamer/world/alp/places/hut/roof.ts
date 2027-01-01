@@ -214,10 +214,13 @@ function smoke(site: Site): void {
     // Whoever goes through it parts it.
     step(me, s) { const near = Math.hypot(s.ride.at[0] - x, s.ride.at[1] + 2 - top, s.ride.at[2] - z) < 9.5 ? 1 : 0; me.off += (near - me.off) * 0.03 },
     draw(me, _sink, s) {
+      const moon = Math.min(1, Math.max(0, ((s.night ?? 0) - 0.12) * 2))
+      const tint: V3 = [0.8 + 0.4 * moon, 0.82 + 0.46 * moon, 0.88 + 0.47 * moon]
       for (let i = 0; i < N; i++) {
         const u = (s.tick / 60 / LIVES + i / N) % 1, own = dice(i * 3), high = 30 * u ** 0.86, bends = u * u
         const at: V3 = [x - 26 * bends + (0.5 + 3 * u) * Math.sin(s.tick * 0.006 + u * 9) + me.off * 2.4 * (own - 0.5) * 2, top - 1.6 + high, z - 9 * bends + (0.4 + 2.2 * u) * Math.cos(s.tick * 0.005 + u * 7 + 1)]
-        soft({ at, size: 0.75 + 4.6 * u, tint: [0.8, 0.82, 0.88], thick: 0.62 * Math.min(1, u * 14) * (1 - u) ** 1.4, odd: own })
+        const thick = (0.62 + 0.21 * moon) * Math.min(1, u * 14) * (1 - u) ** 1.4
+        soft({ at, size: 0.75 + 4.6 * u, tint, thick, odd: own })
       }
     },
   })
