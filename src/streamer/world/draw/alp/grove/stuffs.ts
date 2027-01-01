@@ -110,7 +110,7 @@ vec3 barkfar(vec3 P, vec3 n, vec2 p, float px){
   vec3 dim=dome(m);
   dim=mix(dim,bright(dim)*vec3(1.12,1.,.86),.45);
   // Towards its crown it stands in the shade of that.
-  return lin(c)*(glow*vec3(1.,.97,.9)*smoothstep(-.1,.95,l)*sun+dim*mix(.85,.55,in_))*(1.-.5*smoothstep(20.,${LONG},p.y));
+  return lin(c)*(glow*vec3(1.,.97,.9)*smoothstep(-.1,.95,l)*sun+dim*mix(1.3,.95,in_))*(1.-.5*smoothstep(20.,${LONG},p.y));
 }
 /** The skin of a mushroom: moist, a little wax on it, and the light goes a finger deep. */
 vec3 flesh(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
@@ -268,7 +268,7 @@ vec3 crowned(vec3 c, vec3 n, vec3 P, vec3 way, float far, float px, float open_)
   n.y-=max(way.y,0.)*.7;
   n=normalize(n);
   open_=mix(open_,.42,.55*smoothstep(.12,.6,px));
-  return woodfar(lin(c)*(glow*smoothstep(-.25,.9,dot(n,key))*open_*2.1+dome(n)*vec3(1.02,1.,.8)*mix(.3,.95,open_)),far,way,P.y);
+  return woodfar(lin(c)*(glow*smoothstep(-.25,.9,dot(n,key))*open_*2.1+dome(n)*vec3(1.04,1.,.78)*mix(.5,1.25,open_)),far,way,P.y);
 }
 /** A drop of resin: the sun is in it. */
 vec3 amber(vec3 P, vec3 n, vec3 paint, vec3 way){
