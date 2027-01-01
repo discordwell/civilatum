@@ -6,7 +6,6 @@ import { dice } from '../../../deadwatch/ending/mesh'
 import { T } from '../../../roll/tuning'
 import { groundIn } from '../../hero/rolls'
 import { OF, ROUND, snowOn, type Coat } from '../../hero/snowed'
-import { leanOf } from '../../ride/body'
 import { thrownOf } from '../../fx/alp'
 import { G, LUMP } from '../../fx/alp/thrown'
 import type { State } from '../../types'
@@ -207,18 +206,18 @@ void main(){
   vec4 cup=cells_[0], crumb=cells_[1], grain=cells_[2];
   vec3 who=whose_[0], lump_=whose_[1], turn=whose_[2], mm=m;
   float dent=smoothstep(-.05,.3,cup.w)*smoothstep(.3,.8,who.x), low_=(1.-smoothstep(.05,.6,length(cup.xyz)))*dent, some=smoothstep(.55,.95,lump_.x);
-  mm+=(cup.xyz-m*dot(cup.xyz,m))*1.15*dent*near_;
+  mm+=(cup.xyz-m*dot(cup.xyz,m))*.95*dent*near_;
   mm-=(crumb.xyz-m*dot(crumb.xyz,m))*.9*some*(1.-smoothstep(.3,.55,length(crumb.xyz)))*near_;
   vec3 lean=.9*(turn-.5)-.7*grain.xyz;
   mm+=(lean-m*dot(lean,m))*.34*close_;
   mm=normalize(mm);
   // (A lump has turned since it was part of the wheel: what its grain does to its light is taken over as it is.)
   vec3 n=lump?normalize(flat_+(mm-m)*.8):normalize(mat3(wheel)*mm);
-  float rough=.055*(wide.g-.5)+.07*(mid.r-.5)+near_*.05*(small.r-.5);
+  float rough=.055*(wide.g-.5)+.05*(mid.r-.5)+near_*.03*(small.r-.5);
   n=embossed(n,P,rough*(lump?.5:1.));
   // White on its crests; in its hollows it has more of the sky, and of itself.
   float deep_=clamp(1.15*H.w+.6*low_+1.9*(.5-mid.r)*near_+1.1*(.47-small.r)*near_,0.,1.);
-  vec3 c=vec3(.72,.715,.705)*mix(vec3(1.1,1.085,1.06),vec3(.6,.68,.82),deep_);
+  vec3 c=vec3(.72,.715,.705)*mix(vec3(1.1,1.085,1.06),vec3(.66,.73,.86),deep_);
   c*=1.+near_*some*.1*(.3-length(crumb.xyz))+close_*(.17*(turn.y-.5)-.1*dot(grain.xyz,grain.xyz));
   // It has rolled over a path: earth, and here and there a needle; a blade of grass seldom.
   float round_=length(crumb.xyz), dirty=smoothstep(.5,.7,wide.g*.6+mid.r*.4);
@@ -235,7 +234,7 @@ void main(){
   // (Under its own lip, and in the gap.)
   float in_=lump?1.:mix(.58,1.,smoothstep(0.,.1,H.x));
   if(what_==${WHAT.arch}) in_*=.72;
-  vec3 lit=painted(c,n,sun,r,.25);
+  vec3 lit=painted(c,n,sun,r,.55);
   // The light goes a little way into it and comes out blue; and where the sun is not there is only the sky.
   lit+=c*glow*vec3(.75,.85,1.08)*.08;
   lit=mix(lit,lit*vec3(.77,.94,1.18),1.-sun*smoothstep(-.05,.3,l));
@@ -377,8 +376,7 @@ export function snowed(gl: GL) {
       // (The fourth numbers of a frame are used for other things: skin.ts.)
       for (let i = 0; i < 16; i++) wheel[i] = i % 4 === 3 ? +(i === 15) : cheese[i]!
       const axis = (k: number) => [wheel[k]!, wheel[k + 1]!, wheel[k + 2]!] as const, { at, up, air } = s.ride
-      // Leaning it stands on an edge, and that is no flat place to press anything against.
-      ground = air || Math.abs(leanOf(s.ride)) > 0.5 ? [0, 0, 0, 9] : groundIn({ o: axis(12), x: axis(0), y: axis(4), z: axis(8) }, at, up)
+      ground = air ? [0, 0, 0, 9] : groundIn({ o: axis(12), x: axis(0), y: axis(4), z: axis(8) }, at, up)
       openTexture(gl, made.laid)
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ROUND, 1, gl.RGBA, gl.FLOAT, coat.data)
     },

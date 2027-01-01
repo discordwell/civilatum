@@ -203,7 +203,7 @@ function above(m: Sink, s: State, w: World, r: Wheel, road: Frame, hub: Frame, s
 }
 
 export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?: HeroFrames) {
-  // With snow on it he stands on that and it rolls on that, as thick as it is there; and where it has packed the gap shut there is none to sink into or to hop over.
+  // With snow on it he stands on that and it rolls on that, as thick as it is there (and pressed in by a fiftieth under his weight); and where it has packed the gap shut there is none to sink into or to hop over.
   const all = r.radius, coat = snowOn(s), on = coat && standsIn(coat, r, all - (r.snow ?? 0))
   if (on) r = { ...r, radius: on.soles, whole: r.whole || on.shut }
   const road = ground(r.at, r.yaw, r.up)
@@ -212,7 +212,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   // Into the gap it sinks a little, and over what sticks in there it climbs.
   // On the alp it is heavy: it rests on its two ends, and gives where it stands (rolls.ts). On a wire, in the water and under a coat of snow it does not.
   const level = !!w.map.level, heavy = level && !s.gifts?.in, give = heavy && !s.rail && !r.wet && !r.snow && !r.air ? gives(s, r) : 0
-  const rim = on ? Math.cos(tilt) * on.ground + Math.abs(Math.sin(tilt)) * on.edge : r.radius * (Math.cos(tilt) * (heavy ? highSeen(r) : roundAt(s, r)) + Math.abs(Math.sin(tilt)) * 0.45 - give)
+  const rim = on ? Math.cos(tilt) * on.ground * 0.98 + Math.abs(Math.sin(tilt)) * on.edge : r.radius * (Math.cos(tilt) * (heavy ? highSeen(r) : roundAt(s, r)) + Math.abs(Math.sin(tilt)) * 0.45 - give)
   const has = (bug: string) => s.bugs.includes(bug)
   const turn = has('cubeWheel') ? tumbled(r) : heavy ? turnSeen(r) : r.turn
   const hub = local(road, [0, has('cubeWheel') ? cubeHigh(r, turn) : rim, 0], 0, tilt)
