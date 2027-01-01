@@ -119,11 +119,14 @@ const HIM: readonly (readonly [what: RegExp, whom: RegExp])[] = [
 const ALP: readonly (readonly [where: 'rest' | 'never', what: RegExp, whom: RegExp])[] = [
   ['rest', /\/alp\/hats\/index$|^\.\/evening$/, /\/world\/games\/alp\/(rules|eye)\.ts$/], ['rest', /\/isle\/pair$/, /\/world\/games\/alp\/eye\.ts$/],
   ['rest', /^\.\/alp\/(brook|crown|grove|meadow)$|^\.\/pools$/, /\/world\/draw\/kit\.ts$/], ['rest', /^\.\/(peaks|sea|veil)$/, /\/world\/draw\/alp\/index\.ts$/],
-  ['rest', /^\.\/bored$/, /\/world\/hero\/wheel\.ts$/], ['rest', HIM[0][0], HIM[0][1]],
-  ['never', /^\.\/(wire|clouds|bay|tufts)$/, /\/world\/draw\/kit\.ts$/], ['never', /^\.\/hem$/, /\/world\/draw\/ground\.ts$/], ['never', /\/signs\/(cry|hand)$|\/home\/bib$/, /\/world\/land\/stage\.ts$/],
+  ['rest', /^\.\/drifts$/, /\/world\/alp\/flora\/grows\.ts$/], ['rest', /^\.\/bored$/, /\/world\/hero\/wheel\.ts$/], ['rest', HIM[0][0], HIM[0][1]],
+  ['never', /^\.\/(wire|clouds|bay|tufts)$/, /\/world\/draw\/kit\.ts$/], ['never', /^\.\/hem$/, /\/world\/draw\/ground\.ts$/], ['never', /^\.\/oddstuff$/, /\/world\/draw\/toys\.ts$/], ['never', /\/signs\/(cry|hand)$|\/home\/bib$/, /\/world\/land\/stage\.ts$/],
   ['never', /^\.\/hand$|\/signs(\/names)?$/, /\/world\/(signs\/cry|draw\/reading|isle\/pile|isle\/story\/asleep)\.ts$/],
   ['never', /^\.\/careye$/, /\/world\/ride\/eye\.ts$/], ['never', /\/figures\/float$/, /\/world\/hero\/water\.ts$/], ['never', /^\.\/hands$/, /\/world\/games\/alp\/index\.ts$/], ['never', /^\.\/bird$/, /\/world\/hero\/(wheel|mouse)\.ts$/], ...HIM.slice(1).map(([what, whom]) => ['never', what, whom] as const),
 ]
+
+/** What lies over the picture in games and places that are not on the alp, and how it looks. */
+const LOOKS = /^\.\/(games\/(lastExit|coneRally)\/over|isle\/(isle|trash)|places\/plate\/opening)\.css$/, NOTHING = '\0nothing'
 
 /** Of these somebody in the first picture needs a line (how large a tile is, how the sky asks for the peaks), and all else in them is for later. A bundler puts a file where somebody needs a line of it, with all there is in it: so he gets a copy of his own. */
 const LINES: readonly (readonly [what: RegExp, whom: RegExp])[] = [
@@ -139,6 +142,7 @@ function placesLater(game: Game | null): Plugin {
     name: 'cheese-places-later',
     enforce: 'pre',
     async resolveId(source, importer) {
+      if (game === 'cheese' && LOOKS.test(source) && importer?.endsWith('/src/streamer/world/view.tsx')) return NOTHING
       if (game === 'cheese' && source === './places' && importer?.endsWith('/src/streamer/world/alp/map.ts')) return resolve(root, 'src/streamer/cheese/alp/places.ts')
       if (game === 'island' && source === '../places' && /\/src\/streamer\/world\/land\/(island|nature)\.ts$/.test(importer ?? '')) return resolve(root, 'src/streamer/world/places/first.ts')
       if (game === 'island' && /^\.\/alp(\/(crown|sky|meadow|brook|tiles|he|stuck|grove))?$/.test(source) && importer?.endsWith('/src/streamer/world/draw/kit.ts')) return resolve(root, 'src/streamer/cheese/noAlp.ts')
@@ -152,6 +156,7 @@ function placesLater(game: Game | null): Plugin {
       // For everybody on the page but the one that fetches it: whoever took it at once brought half of the game into the first picture.
       if (game === 'island' && source === './big' && /\/src\/streamer\/cheese\/(?!bigLater)\w+\.tsx?$/.test(importer ?? '')) return resolve(root, 'src/streamer/cheese/bigLater.ts')
     },
+    load: (id) => (id === NOTHING ? '' : undefined),
     transform: (_, id) => (linked(game) && /\/src\/streamer\/.*\.tsx?(\?(ground|first|line))?$/.test(id) && !/\/cheese\/(isle\.)?main\.tsx$/.test(id) ? { moduleSideEffects: false } : null),
   }
 }
