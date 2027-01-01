@@ -204,7 +204,8 @@ function decides(p: Play, l: Lens, s: State, w: World, wish: Wish, h: readonly B
   if (wish.is === 'away') { if (p.is !== 'out') leaves(p, l); return }
   if (wish.is === 'looks') { if (p.is === 'flies' || (p.is !== 'out' && !fits(l, p.seat!, h))) leaves(p, l); return }
   if (wish.is === 'there') return bell(p, l, s, wish.at, !!wish.stays, h)
-  if (p.is === 'sits' && hides(l, p.mid)) go(p, 'out')
+  const down = wish.is === 'waits' && !!wish.down
+  if (p.is === 'sits' && hides(l, p.mid) && !down) go(p, 'out')
   const seated = p.is === 'sits' || p.is === 'lands', whole = !seated || fits(l, p.seat!, h, p.is === 'sits' ? p.yaw : undefined)
   if ((p.tick - p.asked < LOOKS && whole) || (p.is === 'out' && p.tick - p.since < RESTS)) return
   p.asked = p.tick
@@ -212,8 +213,8 @@ function decides(p: Play, l: Lens, s: State, w: World, wish: Wish, h: readonly B
     // (Once she is on her way there she sits down first, and then sits a while: he turns on the spot, and she had gone round him with every look.)
     if (seated && (p.is === 'lands' ? !edge(l, over(p.seat!)) && !crosses(p, l, p.seat!, h) : whole && (p.tick - p.since < STAYS || wish.on.some((q) => flat(q, p.seat!) < 4)))) return
     // And after somebody who rides away from her she does not go.
-    const seat = wish.down || Math.abs(s.ride.v) < ROLLS ? firstOf(l, w, wish.on, h) : null
-    if (seat) lands(p, l, s, seat, h)
+    const seat = down || Math.abs(s.ride.v) < ROLLS ? firstOf(l, w, wish.on, h) : null
+    if (seat) lands(p, l, s, seat, h, down)
     else if (p.is !== 'out' && (!whole || p.is === 'flies')) leaves(p, l)
     return
   }
@@ -280,13 +281,14 @@ function crosses(p: Play, l: Lens, seat: V3, [head]: readonly Box[]): boolean {
 const hers = ([x, y, far]: readonly [number, number, number], [head]: readonly Box[]): Lane => ({ k: x < (head!.left + head!.right) / 2 ? -1 : 1, y, far: Math.max(18, far) })
 /** The lane on that side of him, as far off as that. */
 const beyond = (l: Lens, seat: V3, h: readonly Box[]): Lane => { const a = hers(l.see(over(seat)), h); return { ...a, y: clamp(a.y, 0.2, 0.6), far: Math.min(a.far, SMALL) } }
-/** To a perch. */
-function lands(p: Play, l: Lens, s: State, seat: V3, h: readonly Box[]): void {
+/** To a perch. `down`: from over his head, where she let go of him, though that is over the edge of the picture. */
+function lands(p: Play, l: Lens, s: State, seat: V3, h: readonly Box[], down = false): void {
   const to = over(seat), a = l.see(to)
   if (!gone(p, l) && crosses(p, l, seat, h)) return into(p, l, s, beyond(l, seat, h))
   // Over the lens she comes into the air first, and then sees where she sits down.
   if (gone(p, l) && missed(p, s)) return into(p, l, s, { k: a[0] < 0 ? -1 : 1, y: clamp(a[1], 0.25, 0.5), far: clamp(a[2], 18, 24) })
-  if (gone(p, l)) enters(p, l, s, l.see(to))
+  if (down && p.is === 'sits') { p.comes = true; p.sweeps = 0; p.v = [0, 3, 0] }
+  else if (gone(p, l)) enters(p, l, s, l.see(to))
   else { p.comes = false; p.sweeps = 0; if (p.is === 'sits') p.v = [0, 7, 0] }
   const d = len(sub(to, p.mid))
   p.from = p.mid
