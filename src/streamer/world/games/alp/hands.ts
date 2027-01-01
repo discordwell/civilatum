@@ -48,10 +48,17 @@ export function aims(r: Rules, s: State, w: World, leaves: ReadonlySet<string> =
 const onwards = (up: readonly V3[]): number => up.reduce((sum, p, i) => (i ? sum + Math.hypot(...[0, 1, 2].map((j) => p[j]! - up[i - 1]![j]!)) : 0), 0)
 
 /** Which way he has taken: of two that are as long he had turned back to the other one at every fork, for good (whole.check, 2026-12-31). */
-interface Goes { id: string; from?: number; /** Where he looked last; and until that tick he does not think again. */ to?: V3; till?: number; /** And how far he is on his way up. */ up: number }
+interface Goes { id: string; from?: number; /** He got nowhere, and until that tick he keeps to the round, that way along it. */ till?: number; way?: 1 | -1; /** And how far he is on his way up. */ up: number }
+/** So many points on along the round, if he is near it. */
+function alongRound(w: World, at: V3, way: 1 | -1, on: number): V3 | null {
+  const all = w.ways.round?.points
+  if (!all) return null
+  const k = all.reduce((b, p, i) => (flat(p, at) < flat(all[b]!, at) ? i : b), 0)
+  return flat(all[k]!, at) < 22 ? all[(((k + way * on) % all.length) + all.length) % all.length]! : null
+}
 /** The keys that take him there. */
 function towards(aim: Aim, s: State, w: World, goes: Goes): Input {
-  const onTheWay = (goal: V3, ahead: number): V3 => { if (goes.to && s.tick < (goes.till ?? 0) && flat(goes.to, r.at) > 3) return goes.to; const way = wayTo(w, r.at, goal, ahead, goes.id === aim.id ? goes.from : undefined); Object.assign(goes, { id: aim.id, from: way.from, to: way.to }); return way.to }
+  const onTheWay = (goal: V3, ahead: number): V3 => { if (s.tick < (goes.till ?? 0)) { const on = alongRound(w, r.at, goes.way!, 5); if (on) return on } const way = wayTo(w, r.at, goal, ahead, goes.id === aim.id ? goes.from : undefined); Object.assign(goes, { id: aim.id, from: way.from }); return way.to }
   const r = s.ride as Wheel, near = flat(aim.at, r.at), over = Math.abs(aim.at[1] - r.at[1])
   const up = aim.what === 'bell' ? upTo(w, aim.id) : null
   if (s.rail) {
@@ -136,8 +143,14 @@ export function hands(skill: Skill = 'good', seed = 1): Hands {
       return s.rail && w.rails.find((x) => x.id === s.rail!.id)?.kind !== 'wire' ? { drive: 1 } : climbs(s)
     }
     if (s.tick % 90 === 0) { stuck = !s.fall && !s.rail && flat(was, s.ride.at) < 0.8 ? stuck + 1 : 0; was = s.ride.at; if (stuck > 1) [back, stuck] = [s.tick + 70, 0] }
-    // To and fro on one spot for five seconds, between two ways that are as long: he takes the one he looks at.
-    if (s.tick % 300 === 0) { if (!s.fall && !s.rail && !s.held && flat(round, s.ride.at) < 6) goes.till = s.tick + 400; round = s.ride.at }
+    // To and fro on one spot for five seconds: the net of ways leads up a bank there that is too steep from this side (the western way into the wood). A person sees that, and goes on along the round.
+    if (s.tick % 300 === 0) {
+      if (!s.fall && !s.rail && !s.held && goes.up < 0 && flat(round, s.ride.at) < 6 && s.tick > 300) {
+        const [a, b] = ([1, -1] as const).map((way) => { const on = alongRound(w, s.ride.at, way, 30); return on ? metresTo(w, on, aim.at) : Infinity }) as [number, number]
+        Object.assign(goes, { till: s.tick + 1000, way: a < b ? 1 : -1 } satisfies Partial<Goes>)
+      }
+      round = s.ride.at
+    }
     if (s.tick % 40 === 0) drift = (dice() - 0.5) * 2 * k.off
     if (away <= 0 && dice() < k.away) away = 40 + dice() * 60
     away--
