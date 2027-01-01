@@ -27,6 +27,8 @@ export interface Lever {
   cost(): { triangles: number; ms: number }
   /** What the graphics card has against any program of the painter's: nothing, if all is well. */
   tries(): string[]
+  /** How far the painter is with what comes after the first picture. */
+  has(): readonly string[] | 'all'
   /** All that is written on the island (scripts/signs.mjs). */
   signs(): ReturnType<ReturnType<typeof paint>['signs']>
 }
@@ -43,6 +45,8 @@ let parked: (Easel & { timer: number }) | null = null
 const PARKS = 1500
 /** Milliseconds of each picture for an island that grows. And while everything waits for it, when a picture need come only so often. */
 const SPARE = 4, WAITS = 80, STILL = 250
+/** So many bits of work that take no time at all are none. */
+const IDLE = 40
 /** And for what is outside, as long as one is indoors: there is little to draw there, and whoever plays only looks on. Of a picture that takes long because the card is slow they have a part, however long that is. */
 const LOOKS = 8, PART = { looks: 0.4, grows: 0.25 } as const
 function park(e: Easel): void {
@@ -251,19 +255,30 @@ export function WorldView({ world, next, grown, waits, indoors, opened, frame, e
       else if (!waits) grow(Math.max(SPARE, long * PART.grows))
       id = requestAnimationFrame(loop)
     })
+    /** Works for so long, or until there is nothing to do but to wait for the card: asked again and again it is no quicker, and the picture has to wait for whoever asks. `work`: one bit of it; false when that is all for now. */
+    const works = (ms: number, work: () => boolean): void => {
+      let [now, idle] = [performance.now(), 0]
+      for (const until = now + ms; now < until && idle < IDLE && work();) {
+        const then = performance.now()
+        idle = then > now ? 0 : idle + 1
+        now = then
+      }
+    }
     const opens = (ms: number): void => {
-      for (const until = performance.now() + ms; performance.now() < until && painter.opens(););
+      works(ms, painter.opens)
       if (painter.opened) now.current.opened?.()
     }
     const grow = (ms: number): void => {
       const { next, grown } = now.current
       if (!next || next === now.current.world) return
       if (growing?.w !== next) growing = { w: next, work: painter.grow(next) }
-      const until = performance.now() + ms
-      while (performance.now() < until) if (growing.work.next().done) return grown?.()
+      let done = false
+      const { work } = growing
+      works(ms, () => !(done = !!work.next().done))
+      if (done) grown?.()
     }
     start()
-    if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }), tries: () => painter.tries(now.current.world), signs: () => painter.signs(now.current.world) }
+    if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }), tries: () => painter.tries(now.current.world), has: () => painter.parts, signs: () => painter.signs(now.current.world) }
     id = requestAnimationFrame(loop)
     return () => {
       cancelAnimationFrame(id)

@@ -80,6 +80,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   opens(): boolean
   /** All of it is there. */
   readonly opened: boolean
+  /** What of it is, for whoever measures. */
+  readonly parts: readonly string[] | 'all'
   /** What the card has against any program there is (kit.ts). */
   tries(w: World): string[]
   /** All that is written on the island, as it is now, for whoever checks it (scripts/signs.mjs). */
@@ -98,7 +100,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     told = cost.triangles
   }
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
-  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, opens: () => false, opened: true, tries: () => [], signs: () => [], cost, none: true }
+  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, opens: () => false, opened: true, parts: 'all', tries: () => [], signs: () => [], cost, none: true }
   const gl: GL = maybe
   const pace = easing(), rush = rushing(), goes = goings()
   /** What stands still and is not there in this picture (Still.there). */
@@ -692,6 +694,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       return !!now && !now.done && !now.value
     },
     get opened() { return !joined },
+    get parts() { return joined ? [...joined] : 'all' },
     tries: (w) => ready(w).tries(),
     signs: (w) => [...written(ready(w))],
     *grow(w) {
