@@ -6,6 +6,8 @@ import { BLOTS } from '../marks'
 export const RUNGS = 4
 /** Metres a second at which a bell runs through it. */
 export const RUNS = 34
+/** At the best quality tufts of turf stand up to so many metres from the eye (meadow.ts). As far as they do the ground under them stays dark (sward.ts): painted as bright as they are it is a carpet. */
+export const TUFTS = 215
 
 /** Asks for AIR and COMMON before it. */
 export const SOWN = `

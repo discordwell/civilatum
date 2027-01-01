@@ -1,6 +1,7 @@
 // The ground the meadow stands on, for draw/soil.ts: near by the dark between the blades, moss and last year's straw; further off the meadow itself, as a colour with a grain, for there it has no blades any more. The blades (blades.ts) have the same colours,
 // so nobody sees where the ones end and the other begins.
 import { BLOTS } from '../marks'
+import { TUFTS } from './glsl'
 
 /** Asks for SOWN and COMMON before it. */
 export const SWARD = `
@@ -45,8 +46,8 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   float from=film.y>.5?-9.:-26., much=smoothstep(from,from+33.,far);
   if(film.y>1.5){
     // (From farther off one sees less of what lies there and more of the feet of them all: a deep green, and earth only where they stand lowest.)
-    deep=mix(deep,mix(LOAM*(.6+.5*grit.g),over*.74,smoothstep(.1,.34,tuft)),smoothstep(9.,34.,far));
-    much=smoothstep(95.,215.,far);
+    deep=mix(deep,mix(LOAM*(.6+.5*grit.g),over*.78,smoothstep(.04,.27,tuft)),smoothstep(9.,34.,far));
+    much=smoothstep(${Math.round(TUFTS * 0.33)}.,${TUFTS}.,far);
   }
   vec3 c=mix(deep,over,much);
   // A field keeps something of its colour where no flower of it is drawn any more (from a hundred and twenty metres on): in flecks, as far as there is a grain to be seen. The blades over it have it on their tips (blades.ts).

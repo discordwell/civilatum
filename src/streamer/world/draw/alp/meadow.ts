@@ -15,7 +15,7 @@ import { tiles, type Field, type Reach } from '../tufts'
 import { BLADE_FRAGMENT, BLADE_VERTEX } from './blades'
 import { BLOOM_FRAGMENT, BLOOM_VERTEX } from './bloom'
 import { FLIES, FLUFF_FRAGMENT, FLUFF_VERTEX, FLUFFS, parachute } from './fluff'
-import { RUNGS } from './glsl'
+import { RUNGS, TUFTS } from './glsl'
 import { SLOTS } from '../slots'
 import { stir } from './stir'
 
@@ -40,7 +40,7 @@ const HIGH: readonly Rings[] = [
   [ring(0.85, 0, 13, 5, 1, 2.2, 1), ring(1.8, 11, 42, 4, 1, 4.6, 2), ring(4.2, 34, 260, 4, 1, 12, 5)],
 ]
 const TURF: readonly Rings[] = [
-  [ring(0.17, 0, 6, 8, 3, 1, 0.3), ring(0.25, 4.8, 11, 8, 2, 1.4, 0.42), ring(0.36, 9, 26, 9, 1, 1.9, 0.6), ring(0.62, 21, 74, 10, 1, 3.6, 0.95, 1, 1.1), ring(1.6, 58, 215, 12, 1, 7, 1.7, 1, 1.25)],
+  [ring(0.17, 0, 6, 8, 3, 1, 0.3), ring(0.25, 4.8, 11, 8, 2, 1.4, 0.42), ring(0.36, 9, 26, 9, 1, 1.9, 0.6), ring(0.62, 21, 74, 10, 1, 3.6, 0.95, 1, 1.1), ring(1.8, 60, TUFTS, 10, 1, 8, 1.8, 1, 1.3)],
   [ring(0.27, 0, 6.5, 6, 2, 1.4, 0.36), ring(0.5, 5.2, 17, 6, 1, 2.6, 0.7), ring(1.1, 14, 56, 5, 1, 6, 1.5), ring(2.5, 48, 150, 8, 1, 11, 2.2, 1, 1.2)],
   [ring(0.32, 0, 6.5, 6, 1, 1.7, 0.4), ring(0.66, 5.2, 22, 5, 1, 3.4, 0.9), ring(1.6, 18, 60, 4, 1, 8, 1.9)],
   [ring(0.44, 0, 8, 5, 1, 2.2, 0.5), ring(1, 6.6, 30, 4, 1, 4.8, 1.2)],
