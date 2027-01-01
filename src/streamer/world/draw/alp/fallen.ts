@@ -22,8 +22,8 @@ void main(){
   float d=length(at-eye.xz), size=ringed(d,r.z);
   if(size<.02||max(abs(at.x),abs(at.y))>lay.x-4.) { none(); return; }
   vec4 g=sown(at);
-  // Under a stand lies what has fallen in it, and where the snow has just gone what stood there in October.
-  if(k.z>shape.z*max(smoothstep(1.2,2.6,g.x),.8*thawed(g))*smoothstep(.1,.5,g.y)) { none(); return; }
+  // Under a stand lies what has fallen in it (not at its rim, where turf stands through it and leaves dashes of it), and where the snow has just gone what stood there in October.
+  if(k.z>shape.z*max(smoothstep(2.,3.4,g.x),.8*thawed(g))*smoothstep(.1,.5,g.y)) { none(); return; }
   float y=ground(at);
   if(room(at,y)<.35) { none(); return; }
   float long_=mix(1.1,3.1,k.w*k.w)*mix(.36,1.,smoothstep(1.,3.,g.x))*shape.y*size, broad=mix(.035,.1,e.x)*mix(.6,1.,smoothstep(1.,3.,g.x))*shape.x, turn=e.y*6.283, up=blade.y;
