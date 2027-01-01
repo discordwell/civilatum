@@ -6,7 +6,7 @@ import { STRIDE } from '../land/blocks'
 import { ALP } from '../alp/stuff'
 import { STUFF, type Block, type Copies, type LooseKind, type MapDef, type Quat, type State, type World } from '../types'
 import { familyOf, NO_COPY, REST } from './alp/families'
-import { sees, seesBox, type Planes } from './eye'
+import { holds, sees, seesBox, type Planes } from './eye'
 import type { Begin } from './goes'
 import { bindTexture, corners, grid, openTexture, pack, PACKED, welded, type GL, type Pass } from './gpu'
 import { lean, sparse } from './lean'
@@ -43,7 +43,7 @@ const ONCE = 8, APART = 18
 /** And so large all of a kind may be, in triangles, that are laid down there as they are, where nothing of them can be left out. */
 const WHOLE = 5600
 /** So many triangles of a copy's net a step of leanness has to save in a picture, or those that are at it are drawn with the finer ones: a call of its own costs more. */
-const WORTH = 500
+const WORTH = 800
 /** The same corners where a copy stands: its frame in numbers `f` on, sized, and its tint. */
 function set(packed: Uint8Array, d: Float32Array, f: number): Uint8Array {
   const out = packed.slice(), at = new Float32Array(out.buffer), side = new Int8Array(out.buffer)
@@ -289,7 +289,7 @@ const NAMED = 1e10, MOST_OF = 1e4
 const whose = (place: number) => (place < MOST_PLACES ? place : -1)
 
 /** `dark`: for a shadow. `above`: for the light from above. `most`: only the first so many. `goes`: what stands before him goes (way.ts). `veil`: says before each kind whether it covers him or he is seen through it (paint.ts). */
-export interface Drawing { dark?: boolean; above?: boolean; most?: number; goes?: Goings; veil?: (covers: boolean) => void; part?: Part; /** Makes the program ready that draws what stands there once: with it go all those at once of which there are only a few. */ once?: () => Pass; /** And this one the one for copies, after that. */ begun?: () => void; /** Makes the program of a family ready that draws copies, or what stands there once; without it all go with `p`. Whoever goes from before him goes with the rest. */ of?: (family: number, once: boolean) => Pass }
+export interface Drawing { dark?: boolean; above?: boolean; most?: number; goes?: Goings; /** Parts of the picture that somebody else draws (strip.ts): what lies wholly in one of them is not there. */ others?: readonly Planes[]; veil?: (covers: boolean) => void; part?: Part; /** Makes the program ready that draws what stands there once: with it go all those at once of which there are only a few. */ once?: () => Pass; /** And this one the one for copies, after that. */ begun?: () => void; /** Makes the program of a family ready that draws copies, or what stands there once; without it all go with `p`. Whoever goes from before him goes with the rest. */ of?: (family: number, once: boolean) => Pass }
 /** So many copies of others there have been: each has a number of its own among all of them. */
 let known = 0
 /** Every prop once, and where its copies stand. `stays`: nobody ever moves one of them. */
@@ -585,7 +585,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, first, ROW * 4, end - first, gl.RGBA, gl.FLOAT, frames, first * ROW * 16)
     },
     /** Whoever is in the picture. */
-    draw(p: Pass, see: Planes, eye: V3, { plain, seen, blurs = Infinity, grain: [least, each] = [0, 0], leaner = 0 }: Much, cost: Counted, { dark = false, above = false, most = Infinity, goes, veil, part, once, begun, of }: Drawing = {}) {
+    draw(p: Pass, see: Planes, eye: V3, { plain, seen, blurs = Infinity, grain: [least, each] = [0, 0], leaner = 0 }: Much, cost: Counted, { dark = false, above = false, most = Infinity, goes, others, veil, part, once, begun, of }: Drawing = {}) {
       if (!all) return
       finish()
       flat.length = 0
@@ -605,7 +605,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
             const j = i * 4, x = round[j]!, y = round[j + 1]!, z = round[j + 2]!, r = round[j + 3]!
             const dx = x - eye[0], dy = y - eye[1], dz = z - eye[2]
             const far = Math.sqrt(dx * dx + dy * dy + dz * dz)
-            if (far > (k.seen || !k.r ? reach : (reach * r) / k.r) + r || !sees(see, x, y, z, r)) continue
+            if (far > (k.seen || !k.r ? reach : (reach * r) / k.r) + r || !sees(see, x, y, z, r) || others?.some((o) => holds(o, x, y, z, r))) continue
             const soon = (far > blurs ? plain / 2 : plain) * r
             let q = 0
             while (far > shapes[q]!.upto * soon) q++

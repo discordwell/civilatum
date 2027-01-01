@@ -46,6 +46,8 @@ const THROUGH = 1.3, GHOST = 0.42
 const COVERS = 2
 /** And which part of the picture it lies in (strip.ts): one more of these for each. */
 const STRIP = 0x20, STRIPS = 0x60
+/** So much of the picture, which is 2 across, is a little more than a point. */
+const HAIR = 0.006
 /** The line round him: 0 thin and in his own colours (cream in a tile), 1 none, 2 cream paper. `&edge=` in the address tries the others. */
 export const DEFAULT_EDGE = 0
 const EDGE = Number(new URLSearchParams(location.search).get('edge') ?? DEFAULT_EDGE)
@@ -185,7 +187,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** All that stands still, for one matrix; and crowds, if they are wanted. `what` it is for. */
   /** `soft`: what goes thin is there in some of a pixel's samples and not in others, from now on, or nothing is. */
   const soft = (on: boolean): void => { if (on) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); else gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE) }
-  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass; families?: Programs['families'] }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil' | 'part'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs'; /** What goes thin does so sample by sample. */ thins?: boolean; /** Without the ground and the crown of the tree, or nothing but those. */ ground?: 'without' | 'only' } = {}) {
+  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass; families?: Programs['families'] }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'others' | 'veil' | 'part'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs'; /** What goes thin does so sample by sample. */ thins?: boolean; /** Without the ground and the crown of the tree, or nothing but those. */ ground?: 'without' | 'only' } = {}) {
     const map = k.map!
     if (piece) eye = piece.eye
     const begin = (p: Pass) => {
@@ -324,11 +326,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.disable(gl.SCISSOR_TEST)
       gl.clearStencil(0)
       gl.stencilMask(0)
+      // What lies wholly in one of the later ones is not seen in those before it. An edge lies between two points: a hair's breadth narrower; and beyond the picture's own nobody looks.
+      const inner = (low: number, high: number): [number, number] => [low <= -1 ? -9 : low + HAIR, high >= 1 ? 9 : high - HAIR]
+      const own = view.strips.map((s) => { const [[x0, x1], [y0, y1]] = [inner(s.left, s.right), inner(s.low, s.top)]; return planes(cropped(view.vp, [x0, y0, x1, y1])) })
       for (const [i, { left, right, low, top, near }] of view.strips.entries()) {
         const { vp, from } = begins(view, near)
         gl.stencilFunc(gl.EQUAL, i * STRIP, STRIPS)
         gl.depthRange(from, 1)
-        standing('what stands', k, set, vp, view.at, much, true, dress, undefined, planes(i ? cropped(vp, [left, low, right, top]) : vp), { ...how, ground: 'without' })
+        standing('what stands', k, set, vp, view.at, much, true, dress, undefined, planes(i ? cropped(vp, [left, low, right, top]) : vp), { ...how, others: own.slice(i + 1), ground: 'without' })
       }
       gl.depthRange(0, 1)
       gl.stencilMask(COVERS)
