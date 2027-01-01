@@ -129,10 +129,10 @@ export function* slopSet(g: Loaded): Generator<void, { world: World; dress: (hat
   const away = (at: V3): number => Math.hypot(at[0] - WIDE.at[0], at[1] - WIDE.at[1], at[2] - WIDE.at[2])
   const inView = ([x, , z]: V3): boolean => (x - WIDE.at[0] - OUT[0] * 40) * AHEAD[0] + (z - WIDE.at[2] - OUT[2] * 40) * AHEAD[2] > 0
   const onHeap = (at: V3): boolean => Math.hypot(at[0], at[2]) < FOOT.r
-  /** Nothing of the island stands where the finds stand. */
+  /** Nothing of the island stands where the finds stand, or throws its shadow there: Greg had been a black lump, just when he was spared. */
   const taken = ([x, , z]: V3): boolean => {
     const [a, b] = [x - OUT[0] * FAR, z - OUT[2] * FAR]
-    return Math.abs(a * RIGHT[0] + b * RIGHT[2]) < 24 && Math.abs(a * AHEAD[0] + b * AHEAD[2] - 1) < 17
+    return Math.abs(a * RIGHT[0] + b * RIGHT[2]) < 46 && Math.abs(a * AHEAD[0] + b * AHEAD[2] + 6) < 32
   }
   for (const [n, c] of w.copies.entries()) {
     if (c.prop.id === 'things.flowers') {
@@ -195,7 +195,7 @@ function putTogether({ create }: Loaded, world: World, old: Land, pieces: Piece[
   /** How high the mountain still stands, of all that it was: it takes a breath, and goes together like a cake. */
   const stands = (t: number): number => {
     const u = (t - launch.gone) / (launch.sunk - launch.gone)
-    return u <= 0 ? 1 : u >= 1 ? 0 : u < 0.16 ? 1 + 0.06 * Math.sin((u / 0.16) * Math.PI) : 1 - smooth((u - 0.16) / 0.84) ** 1.2
+    return u <= 0 ? 1 : u >= 1 ? 0 : u < 0.1 ? 1 + 0.05 * Math.sin((u / 0.1) * Math.PI) : 1 - smooth((u - 0.1) / 0.9)
   }
   const swells = (age: number): number => (age <= 0 ? 1 : age >= GOES ? 0 : age < GOES * 0.5 ? 1 + 0.32 * (age / GOES) * 2 : 1.32 * (1 - (age / GOES - 0.5) * 2))
 

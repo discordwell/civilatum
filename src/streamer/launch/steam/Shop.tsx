@@ -38,7 +38,9 @@ export function Shop({ t, l, name }: { t: number; l: Launch; name: string }) {
 function Mom({ t }: { t: number }) {
   const comes = out(progress(t, launch.mom, 0.4))
   const [first, then] = MOM.says.split(/(?<=\.) /)
-  return <article className="st-mom" style={{ transform: `translateX(${(1 - comes) * 900}px)` }}>
+  // She has had her say: the page is empty again for the next one.
+  const goes = progress(t, launch.rolls - 0.15, 0.4) ** 2
+  return goes < 1 && <article className="st-mom" style={{ transform: `translate(${(1 - comes) * 900}px, ${-820 * goes}px)` }}>
     <header><Daisies/><div><b>{MOM.who}</b>{hoursOf(MOM.hours)}</div><Thumb/></header>
     <p>{first}<br/>{then}</p>
   </article>
@@ -59,7 +61,7 @@ export function Rating({ t, l }: { t: number; l: Launch }) {
   </header>
 }
 
-const Card = memo(function Card({ r, loud }: { r: Review; loud: boolean }) {
+export const Card = memo(function Card({ r, loud }: { r: Review; loud: boolean }) {
   return <article className="st-card" data-down={r.down} data-loud={loud || undefined}>
     <Thumb/>
     <div><header><b>{r.who}</b>{hoursOf(r.hours)}</header><p>{r.says}</p></div>
@@ -68,7 +70,7 @@ const Card = memo(function Card({ r, loud }: { r: Review; loud: boolean }) {
 
 /** Where each of them comes to rest on the sheet: its left upper corner and how crooked it lies. The first ones beside each other, that they can be read; then over those, over the window's edge, and over his face. */
 const LIES: readonly (readonly [x: number, y: number, turn: number])[] = [
-  [330, 560, -3], [40, 640, 1.4], [640, 640, -1.6], [60, 250, 1.2], [-40, 770, -2.4], [690, 300, 2.2],
+  [230, 400, -3], [40, 640, 1.4], [640, 640, -1.6], [60, 250, 1.2], [-40, 770, -2.4], [690, 300, 2.2],
   [430, 770, -1.2], [-70, 450, 2.6], [900, 740, 1.8], [300, 660, -2], [780, 262, -1.2], [180, 822, 2.2], [1060, 560, -2.6], [560, 520, 1], [-90, 640, -1.6], [1010, 840, 1.4], [1130, 380, 3],
 ]
 /** The first of them is large, and has the page to itself for a moment. */
@@ -81,12 +83,12 @@ const lies = (i: number): readonly [number, number, number] => {
 }
 
 /** They lie over everything, and nothing of the window holds them back. */
-export function Reviews({ t }: { t: number }) {
+export function Reviews({ t, dark }: { t: number; dark: number }) {
   if (t < launch.rolls || t >= launch.slam + 0.7) return null
   // When it comes down across everything they are swept off.
   const swept = progress(t, launch.slam, 0.6) ** 2
-  return <>{REVIEWS.map((r, i) => {
+  return <div style={dark ? { filter: `brightness(${1 - 0.8 * dark})` } : undefined}>{REVIEWS.map((r, i) => {
     const at = COMES[i]!, [x, y, turn] = lies(i), u = pop(progress(t, at, 0.34))
     return t < at ? null : <div key={i} className="st-lies" style={{ transform: `translate(${x + swept * (x - 500) * 2}px, ${y + (1 - u) * 520 + swept * 1100}px) rotate(${turn + (1 - u) * 5 + swept * turn * 12}deg)` }}><Card r={r} loud={i === LOUD}/></div>
-  })}</>
+  })}</div>
 }

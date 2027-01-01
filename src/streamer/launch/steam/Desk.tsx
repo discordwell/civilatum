@@ -1,4 +1,5 @@
 import { NEW_BUILD, OLD_BUILDS, SLOP } from '../../content/steam'
+import { smooth } from '../../deadwatch/ending/mesh'
 import { out, progress } from '../../builds/titles/frame'
 import { fmtInt } from '../../ui/format'
 import { launch, WAITS, type Button } from '../timing'
@@ -56,7 +57,8 @@ const SEEN_ROWS = 9
 function leftAt(t: number): number {
   const from = launch.take + 0.75, u = progress(t, launch.take + 1.7, launch.gone - launch.take - 1.7), all = SLOP.found - 1
   if (t < launch.take + 1.7) return all - (t < from ? 0 : t < launch.take + 1.2 ? 1 : 3)
-  return Math.max(0, Math.round((all - 3) * (1 - 0.93 * ((81 ** u - 1) / 80) - 0.07 * progress(t, launch.gone, launch.sunk - launch.gone))))
+  // Of the mountain itself a good part is left when it begins to sink: the number goes down with it.
+  return Math.max(0, Math.round((all - 3) * (1 - 0.68 * ((81 ** u - 1) / 80) - 0.32 * smooth(progress(t, launch.gone + 0.1, launch.sunk - launch.gone - 0.1)))))
 }
 export function Left({ t }: { t: number }) {
   if (t < launch.take + 0.75 || t > launch.opens) return null

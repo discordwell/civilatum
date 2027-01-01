@@ -96,7 +96,7 @@ const ding = (o: Out, t: number, m: number, peak: number, d = 0.9, pan = 0): voi
 const BEGINS = 3.1, EIGHTHS = 48, ROLLS = launch.halts - launch.rolls - 0.1
 const GAIN = (2 * (EIGHTHS - BEGINS * ROLLS)) / ROLLS ** 2
 const whenEighth = (n: number): number => launch.rolls + (Math.sqrt(BEGINS ** 2 + 2 * GAIN * n) - BEGINS) / GAIN
-/** After the hit: 150 a minute, four bars, and the last chord, which the switch cuts off. */
+/** After the hit: 150 a minute, until the switch cuts it off. */
 const EIGHTH = 0.2
 /** It comes down so long after it has begun to (steam/Last.tsx). */
 const HIT = launch.slam + 0.16
@@ -238,7 +238,7 @@ export function launchScore(): Beat[] {
     crowd(o, t, launch.cut - HIT - 0.7, 0.3)
     for (let i = 0; i < 12; i++) ding(o, t + 0.02 + i * 0.03, 72 + [0, 4, 7][i % 3]! + 12 * Math.floor(i / 6), 0.07, 0.8, (i % 5) * 0.3 - 0.6)
   })
-  for (let n = 0; n < 32; n++) {
+  for (let n = 0; HIT + n * EIGHTH < launch.cut - 0.05; n++) {
     const bar = Math.floor(n / 8), beat = n % 8, { line, root, chord } = bars[bar]!, m = line[beat], t = HIT + n * EIGHTH
     if (m != null) add(t, (o, at) => {
       const hold = held(line, beat) * EIGHTH * 0.78
@@ -254,6 +254,8 @@ export function launchScore(): Beat[] {
       if (bar % 2 && beat > 5) for (const k of [0.33, 0.66]) snare(o, at + k * EIGHTH, 0.13)
     })
   }
+  // The last one, in all of that.
+  add(launch.slam + 3, (o, t) => lays(o, t, 0.3, -0.2))
   // More of them than one can count.
   for (let t = HIT + 0.4; t < launch.cut - 0.1; t += 0.06 + 0.05 * r()) {
     const m = 84 + [0, 2, 4, 7, 9, 12][Math.floor(r() * 6)]!, pan = r() * 1.6 - 0.8

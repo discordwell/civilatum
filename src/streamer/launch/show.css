@@ -48,9 +48,12 @@
   width: 29%;
   height: 45%;
 }
+/* It stands on the window's edge: as high as it is for its width, and where that is too high, the other way round. */
 .ln-face > svg {
   inset: auto 0 0;
+  height: auto;
   max-height: 100%;
+  aspect-ratio: 34 / 37;
 }
 /* Nobody waits for a word from him now. */
 .ln-face .sm-face-says.dots {

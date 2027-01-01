@@ -69,6 +69,8 @@ const FREE = 0.66, BESIDE = 0.18, LEAST = 3, MOST = 90
 /** A live picture that is not there so soon after its beat has begun comes no more in it: nobody shall see the drawn one turn into it. */
 const LATE = 0.5
 const NAMES = [...SLOP.first, SLOP.greg]
+/** The sign and the vape: over them hang other names. */
+const BELOW: readonly number[] = [5, 6]
 
 export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, late, onShown }: {
   t: number
@@ -174,6 +176,6 @@ export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, 
 function Marks({ all, w, h, bw, bh }: { all: readonly (Mark | null)[]; w: number; h: number; bw: number; bh: number }) {
   const k = Math.max(bw / w, bh / h)
   return <div className="st-marks" style={{ left: (bw - w * k) / 2, top: (bh - h * k) / 2, width: w * k, height: h * k }}>
-    {all.map((m, i) => m && <div key={i} data-greg={i === NAMES.length - 1 || undefined} style={{ left: `${(m.x / w) * 100}%`, top: `${(m.y / h) * 100}%`, width: `${(m.w / w) * 100}%`, height: `${(m.h / h) * 100}%` }}><b>{NAMES[i]}</b></div>)}
+    {all.map((m, i) => m && <div key={i} data-greg={i === NAMES.length - 1 || undefined} data-below={BELOW.includes(i) || undefined} style={{ left: `${(m.x / w) * 100}%`, top: `${(m.y / h) * 100}%`, width: `${(m.w / w) * 100}%`, height: `${(m.h / h) * 100}%` }}><b>{NAMES[i]}</b></div>)}
   </div>
 }

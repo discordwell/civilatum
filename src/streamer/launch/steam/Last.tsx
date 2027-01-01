@@ -1,23 +1,26 @@
 import { memo, useId } from 'react'
-import { BEST_SELLERS, BORED } from '../../content/steam'
+import { BEST_SELLERS, BORED, GREG } from '../../content/steam'
 import { out, pop, progress, Wash } from '../../builds/titles/frame'
 import { fmtInt } from '../../ui/format'
-import { launch } from '../timing'
+import { launch, wishlistsAt } from '../timing'
 import type { Launch } from '../../sim/systems/build/types'
 import { Thumb } from './Marks'
-import { hoursOf } from './Shop'
+import { Card, hoursOf } from './Shop'
+
+/** How dark it is while somebody is still writing, 0 to 1: also over the reviews that lie outside of the window. */
+export const hushed = (t: number): number => (t < launch.halts + 0.3 ? 0 : out(progress(t, launch.halts + 0.3, 0.5)) * (1 - progress(t, launch.slam, 0.45) ** 2))
 
 /** Everything has stopped, and somebody is still writing. The thumb is down; then he thinks better of it, and it turns over. */
 export function Writes({ t }: { t: number }) {
   if (t < launch.halts + 0.3 || t >= launch.slam + 0.5) return null
-  const dark = out(progress(t, launch.halts + 0.3, 0.5)), comes = pop(progress(t, launch.writes, 0.35))
+  const comes = pop(progress(t, launch.writes, 0.35))
   const wrote = t >= launch.bored, turns = pop(progress(t, launch.edits + 0.35, 0.4)), swept = progress(t, launch.slam, 0.45) ** 2
   return <>
-    <div className="st-hush" style={{ opacity: dark * (1 - swept) }}/>
+    <div className="st-hush" style={{ opacity: hushed(t) }}/>
     {t >= launch.writes && <article className="st-bored" style={{ transform: `translateY(${(1 - comes) * 300 - swept * 1000}px) scale(${1 - swept * 0.3})` }}>
       <Thumb className="st-thumb" data-shown={wrote || undefined} style={{ transform: `rotate(${180 - 180 * turns}deg) scaleX(${1 - 2 * turns})`, color: turns > 0.5 ? 'var(--good)' : 'var(--red)' }}/>
       <div>
-        <header><b>{BORED.who}</b>{hoursOf(BORED.hours)}</header>
+        <header>{BORED.who}<b>{hoursOf(BORED.hours)}</b></header>
         {!wrote ? <p className="st-dots">{[0, 1, 2].map((i) => <i key={i} style={{ transform: `translateY(${-14 * Math.max(0, Math.sin(t * 9 - i * 0.9))}px)` }}/>)}</p> : <p>{BORED.says}</p>}
         <footer style={{ opacity: t >= launch.edits ? 1 : 0 }}><span>Edited just now</span>{BORED.edited}</footer>
       </div>
@@ -60,7 +63,8 @@ const Verdict = memo(function Verdict({ id }: { id: string }) {
 export function Sum({ t, l }: { t: number; l: Launch }) {
   const since = t - launch.slam - 0.5
   if (since < 0) return null
-  const k = pop(progress(since, 0, 0.36)), text = fmtInt(l.wishlists), beat = 1 + 0.03 * Math.max(0, Math.sin(since * 15.7)) * progress(since, 0.4, 0.2)
+  // From where it had stopped it runs on to the last one.
+  const from = wishlistsAt(l, launch.slam - 0.01), k = pop(progress(since, 0, 0.36)), text = fmtInt(Math.round(from + (l.wishlists - from) * out(progress(since, 0.1, 1.1)))), beat = 1 + 0.03 * Math.max(0, Math.sin(since * 15.7)) * progress(since, 0.4, 0.2)
   return <svg className="st-sum" viewBox="0 0 800 260" style={{ transform: `rotate(-5deg) scale(${(3 - 2 * k) * beat})`, opacity: Math.min(1, since * 8) }} aria-hidden>
     <g strokeLinejoin="round" style={FONT}>
       {([[14, '#29152a', 22], [8, '#b64d23', 14], [0, '#351a29', 14]] as const).map(([y, c, w]) => <text key={y} x="20" y={200 + y} fontSize="150" textLength="760" lengthAdjust="spacingAndGlyphs" fill={c} stroke={c} strokeWidth={w}>{text}</text>)}
@@ -88,4 +92,11 @@ export function Falls({ t }: { t: number }) {
   if (since < 0) return null
   const fell = Math.min(1, since / 0.16)
   return <div className="st-falls" style={{ transform: `translateY(${shook(since) * 16}px) scale(${1 + (1 - fell ** 2) * 1.9})`, opacity: Math.min(1, fell * 2) }}><Verdict id={id}/></div>
+}
+
+/** And when all of them have written there is one more, who has taken his time. */
+export function Late({ t }: { t: number }) {
+  const since = t - launch.slam - 2.9
+  if (since < 0) return null
+  return <div className="st-lies" data-late style={{ transform: `translate(420px, ${772 + 260 * (1 - pop(progress(since, 0, 0.4)))}px) rotate(2deg)` }}><Card r={GREG} loud={false}/></div>
 }

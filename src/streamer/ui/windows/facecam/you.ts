@@ -148,7 +148,7 @@ function entrance(at: number, side: 1 | -1): PoseInput {
 }
 
 /** His game goes to the shop: he looks at what everybody looks at, and his face says what it is to him. `l` and `now`: which second of it is on (launch/timing.ts). */
-function shipping(l: Launch, now: number, talking: boolean): PoseInput {
+export function shipping(l: Pick<Launch, 'at' | 'take' | 'release'>, now: number, talking: boolean): PoseInput {
   const { t } = showAt(l, now), at = (from: number, sec = 0.35) => Math.min(1, Math.max(0, (t - from) / sec))
   const mouth = (m: PoseInput['mouth']) => (talking ? {} : { mouth: m }) // his own words move it
   const brows = (raise: number, other = raise) => ({ raiseScreenLeft: raise, raiseScreenRight: other })

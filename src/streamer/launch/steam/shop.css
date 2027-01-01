@@ -398,6 +398,11 @@
   background: var(--edge);
   white-space: nowrap;
 }
+/* Where the next one hangs right over it, below. */
+.st-marks > [data-below] b {
+  top: 100%;
+  bottom: auto;
+}
 .st-marks > [data-greg] {
   animation-duration: 240ms;
 }
@@ -447,8 +452,12 @@
 .st-ready dd {
   font-weight: 780;
 }
+/* Under the picture, where his face is never before it. */
 .st-ready .st-press {
-  width: 100%;
+  position: absolute;
+  left: -928px;
+  top: 592px;
+  width: 880px;
   margin-top: 0;
 }
 .st-ready .st-press[data-down] {
@@ -712,6 +721,9 @@
   font-weight: 840;
   letter-spacing: -.045em;
 }
+.st-lies[data-late] {
+  z-index: 104;
+}
 .st-hush {
   position: absolute;
   z-index: 101;
@@ -722,9 +734,9 @@
   position: absolute;
   z-index: 102;
   left: 96px;
-  top: 236px;
+  top: 214px;
   width: 1130px;
-  min-height: 390px;
+  min-height: 440px;
   display: flex;
   gap: 40px;
   padding: 44px 50px;
@@ -742,13 +754,18 @@
   opacity: 1;
 }
 .st-bored header {
-  font-size: 37px;
+  font-size: 34px;
   color: var(--faint);
   white-space: nowrap;
 }
 .st-bored header b {
-  margin-right: 20px;
-  color: var(--ink);
+  display: block;
+  margin-top: 2px;
+  font-size: 58px;
+  line-height: 1.1;
+  font-weight: 860;
+  letter-spacing: -.04em;
+  color: var(--red);
 }
 .st-bored p {
   height: 116px;

@@ -5,7 +5,7 @@ import type { Launch } from '../sim/systems/build/types'
 import type { Run } from './island/stage'
 import { launch, since, type Button } from './timing'
 import { Arrow, Check, Head, Left, Ready, Upload } from './steam/Desk'
-import { Falls, Finale, Sum, Writes } from './steam/Last'
+import { Falls, Finale, hushed, Late, Sum, Writes } from './steam/Last'
 import { framed, inShop, PAGE, turned, type Rect } from './steam/layout'
 import { Pictures } from './steam/Pictures'
 import { Title } from './steam/Reveal'
@@ -49,7 +49,7 @@ function SwitchOff({ at }: { at: number }) {
 /** For who wants less motion: from each of these seconds on the show stands as it looks at the other. */
 const STILLS = [
   [0, 1.2], [launch.upload, launch.stuck], [launch.check, launch.asks], [launch.take, 12], [launch.gone, launch.opens - 0.1], [launch.opens, launch.title + 1], [launch.back, launch.release],
-  [launch.turned, launch.cricket + 0.7], [launch.ding, launch.ding + 0.6], [launch.mom, launch.mom + 1], [launch.rolls, 34], [34, 36], [36, launch.halts], [launch.writes, launch.writes + 0.5], [launch.bored, launch.bored + 0.5],
+  [launch.turned, launch.cricket + 0.7], [launch.ding, launch.ding + 0.6], [launch.mom, launch.mom + 1], [launch.rolls, launch.rolls + 1], [launch.rolls + 2.5, launch.rolls + 5], [launch.rolls + 5, launch.halts], [launch.writes, launch.writes + 0.5], [launch.bored, launch.bored + 0.5],
   [launch.edits, launch.edits + 0.9], [launch.slam, launch.slam + 5], [launch.line, launch.end],
 ] as const
 const stillAt = (at: number): number => since(STILLS, at)![1]
@@ -115,9 +115,9 @@ export function LaunchShow({ at: now, life = now, asks, waited, onPress, l, name
           {at >= launch.slam && <div className="ln-clip"><div className="st-sheet" style={sheet}><Finale t={at}/></div></div>}
         </div>
         <div className="ln-face" data-large={at < launch.upload ? 'button' : at >= launch.slam + 0.08 ? 'last' : undefined}>{face}</div>
-        <div className="st-page" data-bare><div className="st-sheet" style={sheet}><Reviews t={at}/></div></div>
+        <div className="st-page" data-bare><div className="st-sheet" style={sheet}><Reviews t={at} dark={hushed(at)}/></div></div>
         <div className="st-page ln-clip" data-bare><div className="st-sheet" style={sheet}><Rating t={at} l={l}/><Writes t={at}/></div></div>
-        <div className="st-page" data-bare><div className="st-sheet" style={sheet}><Falls t={at}/><Sum t={at} l={l}/></div></div>
+        <div className="st-page" data-bare><div className="st-sheet" style={sheet}><Falls t={at}/><Sum t={at} l={l}/><Late t={at}/></div></div>
       </div>
     </>}
     {leaves && at > launch.upload && at < launch.slam && <span className="ln-leaves"><kbd>Esc</kbd></span>}

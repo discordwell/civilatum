@@ -1293,6 +1293,7 @@ judging to you, so its exit code says nothing.
 | `ui/windows/gacha/desk.check.mjs` | Gacha Gamblor and Deadwatch on the real desk, with a real mouse and keyboard. |
 | `ui/windows/deadwatch/mouse.check.mjs` | Whoever aims with the mouse in Deadwatch has it again after day 1's lesson about the face and whenever the match is back on the stream. |
 | `ui/windows/roblox/pack.check.mjs` | The packing panel by real clicks and keys. |
+| `launch/show.check.ts` | The show after Publish on the built page, from a saved run: both buttons by a real click, a reload while it waits, Streamr.tv after it. |
 | `ui/windows/chat/reply.check.mjs` | A chat ask's reply pressed and held 90 ms while another window has the keys answers it, in each layout at 1440x900 and 1280x720. |
 | `builds/layout.check.mjs` | On the builds' part page: no word or key of a game stands behind the window's own buttons, under your face or past the edge, with no key pressed, with W alone, and to the game's end. |
 | `builds/keys.check.mjs` | The keys of the car prototypes' old engine. |

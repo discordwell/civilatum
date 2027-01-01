@@ -54,6 +54,9 @@ export const REVIEWS: readonly Review[] = [
 /** The last one, who takes his time; and what he makes of it. */
 export const BORED: Review & { edited: string } = { who: 'mr_nothing', hours: 2114.6, says: 'it gets boring', edited: 'it doesn’t', down: true }
 
+/** The very last one, when it is all over: he has looked at it too. */
+export const GREG: Review = { who: 'greg (ox)', hours: 0.1, says: 'there is a mouse' }
+
 /** What the check calls what it finds: each a file. The last one is no slop (greg). `more`: what the list runs through afterwards, too fast to read. */
 export const SLOP = {
   first: ['flamingo', 'flamingo', 'cone', 'cube_final', 'cube_final_2', 'sign_about_signs', 'ramp (vape)', 'duck', 'duck', 'duck'],

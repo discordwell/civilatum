@@ -7,6 +7,7 @@ import { TitleCard, still } from '../builds/titles'
 import type { CHANNELS } from '../content/login'
 import { DEFAULT_CHANNEL } from '../identity/channel'
 import { YouFace } from '../ui/senses/YouFace'
+import { shipping } from '../ui/windows/facecam/you'
 import { AllPlaying, directorySec } from './AllPlaying'
 import { EndingCard, type RunReceipt } from './EndingCard'
 import { LaunchShow } from './LaunchShow'
@@ -111,7 +112,7 @@ function Scenes() {
   // Gone to by hand the seconds are the show's own.
   const shown = play ? showAt(l, at) : { t: at, asks: asksAt(at), waited: 1.3 }
   const onPress = (): void => { if (shown.asks) press({ ...pressed, [shown.asks]: shown.waited }) }
-  const face = <YouFace cut at={reduced ? still : t} mood={t >= launch.mom ? 'happy' : 'neutral'} voice={{ talk: t >= launch.slam ? 1 : 0 }}/>
+  const face = <YouFace cut at={reduced ? still : t} pose={shipping({ at: 0, take: 0, release: 0 }, shown.t, false)} mood={shown.t >= launch.slam ? 'happy' : 'neutral'} voice={{ talk: 0 }}/>
   const time = at > duration[scene] ? at % duration[scene] : at
   return <div className="sm-root ln-part" data-solo={solo}>
     <div className="ln-stage">
