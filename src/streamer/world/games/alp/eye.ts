@@ -3,6 +3,7 @@ import { onwardEye, thereEye } from '../../isle/pair'
 import type { Eye, State, V3, World } from '../../types'
 import * as evening from './evening'
 import type { Rules } from './state'
+import * as shots from './shots'
 import * as struck from './struck'
 import * as wake from './wake'
 
@@ -10,7 +11,7 @@ import * as wake from './wake'
 export function eye(r: Rules, s: State, w: World, own: Eye, shape = 16 / 9): Eye | null {
   // Where he is about to ring one, or has just rung it, one is looking at him already.
   if (r.pause) return struck.eye(r, s, w, own, shape) ?? looksAtYou(s, w, own, shape)
-  return (r.first && wake.eye(r.first, s, w, own, shape)) ?? evening.eye(r, s, w, own, shape) ?? struck.eye(r, s, w, own, shape) ?? onwardEye(w, s, own) ?? thereEye(w, s, own) ?? wake.comesOut(r, s, own)
+  return (r.first && wake.eye(r.first, s, w, own, shape)) ?? evening.eye(r, s, w, own, shape) ?? struck.eye(r, s, w, own, shape) ?? onwardEye(w, s, own) ?? thereEye(w, s, own) ?? shots.eye(r, s, own, shape) ?? wake.comesOut(r, s, own)
 }
 
 /** In the pause: his face, from wherever in front of him nothing stands in between. */

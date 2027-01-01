@@ -10,11 +10,12 @@ import { wearsLast } from '../../ride/hats'
 import type { Input, State, V3, World } from '../../types'
 import { alpHats } from '../../alp/hats/index'
 import { lightAt } from '../../alp/hours'
-import { DAY, goesTo, hourOf, nights } from './day'
+import { DAY, filmed, goesTo, hourOf, nights } from './day'
 import * as evening from './evening'
 import * as guide from './guide'
 import * as help from './help'
 import type { Kept, Rules } from './state'
+import * as shots from './shots'
 import * as struck from './struck'
 import * as wake from './wake'
 
@@ -90,13 +91,14 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   evening.step(r, s, w)
   help.step(r, s, w)
   guide.step(r, s, w)
+  shots.step(r, s, w)
   if (s.tick - (justThere(w, s, HALT)?.since ?? s.tick) > 70) facesOn(w, s, nextOne(s))
   // The hour.
   stands(r, s, w)
   if (r.eve?.is === 'night') nights(r, s)
   else if (r.eve) goesTo(r, ...evening.hour(r.eve, s))
   // While the title stands so does the sun, and then it rises more slowly than it goes on afterwards.
-  else if (!r.first && !r.title) goesTo(r, hourOf(r.bells.length / those(w)), r.hour < DAY.day ? 0.62 : 1)
+  else if (!r.first && !r.title && !filmed(r, s, shots.watched(r, s))) goesTo(r, hourOf(r.bells.length / those(w)), r.hour < DAY.day ? 0.62 : 1)
   s.night = lightAt(r.hour).night
   if (r.title && s.tick - r.title > wake.TITLE) r.title = 0
 }

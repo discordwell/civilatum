@@ -1,4 +1,5 @@
 import { bellsOf, GREAT, middleOf, type Bell } from '../../alp/bells'
+import { TRUNK } from '../../alp/places/hut/plan'
 import { gathersAt } from '../../alp/lanterns'
 import { goalOf, liftsOf, meOf } from '../../isle/lift'
 import { metresTo, rolls, wayTo } from '../../isle/route'
@@ -6,6 +7,7 @@ import { hand } from '../../isle/lines/hands'
 import { steer } from '../../isle/steer'
 import type { Input, State, V3, Wheel, World } from '../../types'
 import type { Rules } from './state'
+import { tired } from './day'
 import { onUp, upTo } from './ups'
 
 // Somebody who knows what one does here: the autopilot, and the three people of the check. Where he wants to go is one function of the state (`aims`); how well he gets there is his own affair (`SKILLS`).
@@ -22,7 +24,7 @@ export function stand(w: World, s: State, b: Bell): V3 {
   return [o[0], o[1] - 3, o[2]]
 }
 /** What he is about, and where that is; `to` from where one goes straight at it. */
-export interface Aim { what: 'bell' | 'guest' | 'home' | 'sight' | 'wire' | 'great' | 'back' | 'yard'; id: string; at: V3; to?: V3 }
+export interface Aim { what: 'bell' | 'guest' | 'home' | 'sight' | 'leap' | 'wire' | 'great' | 'back' | 'yard'; id: string; at: V3; to?: V3 }
 /** `leaves`: bells he has given up for now. `keeps`: what he has set out for; for that he goes unless something else is a good deal nearer. */
 export function aims(r: Rules, s: State, w: World, leaves: ReadonlySet<string> = new Set(), keeps = ''): Aim | null {
   const at = s.ride.at, on = liftsOf(w).filter((a) => meOf(s, a.id)?.does === 'rides')
@@ -49,15 +51,19 @@ export function aims(r: Rules, s: State, w: World, leaves: ReadonlySet<string> =
  * What he does first of all, for whoever only looks on: after Publish it is he who rides in the game window of the stream, and the nearest bell and the nearest guest had kept him three minutes long between the garden and the brook (an art director, 2027-01-01: "the cow, the deep
  * wood, the hive and the roof ridge barely get a chance"). One after the other, each on the way to the next, and nothing twice: a point he rides by, somebody he takes along, a bell. Whatever he cannot do within a minute and a half he leaves.
  */
-type Stop = { by: readonly (readonly [x: number, z: number])[]; id: string } | { guest: string } | { bell: string }
-const SHOWS: readonly Stop[] = [
-  { guest: 'snail' }, { id: 'edge', by: [[6, 186], [50, 201], [98, 184]] }, { id: 'brook', by: [[205, 7], [145, -61], [72, -205]] }, { bell: 'cairn' }, { bell: 'greg' },
+type Stop = { leap: V3 } | { by: readonly (readonly [x: number, z: number])[]; id: string } | { guest: string } | { home: string } | { bell: string }
+export const SHOWS: readonly Stop[] = [
+  { bell: 'hut' }, { leap: [0, 22, 96] }, { id: 'hens', by: [[-34, 80], [-66, 106], [-87, 141], [-112, 116], [-131, 92], [-112, 116], [-87, 141]] }, { guest: 'snail' }, { guest: 'frog' }, { home: 'snail' }, { id: 'bridge', by: [[152, 97], [204, 149], [238, 84], [207, 20], [205, 3], [229, 2], [249, -6]] }, { home: 'frog' },
+  { id: 'brook', by: [[248, -60], [195, -170]] }, { bell: 'cairn' }, { bell: 'greg' }, { guest: 'dormouse' }, { home: 'dormouse' },
 ]
 const LONG = 60 * 90, BY = 9
 /** What the next of them wants of him; `leg`: how many points of it he has ridden by. Null: it is done. */
 function shows(r: Rules, s: State, w: World, it: Stop, leg: number): Aim | null {
   if ('bell' in it) { const b = r.bells.includes(it.bell) ? null : bellsOf(w).find((a) => a.bell.id === it.bell)?.bell; return b ? { what: 'bell', id: it.bell, at: stand(w, s, b) } : null }
+  // Up there he is still: off the end of it he goes, and wherever one comes down from that house it is soft.
+  if ('leap' in it) return s.ride.at[1] > it.leap[1] + 30 && Math.abs(s.ride.at[0]) < 4 || (s.ride as Wheel).air ? { what: 'leap', id: 'leap', at: it.leap } : null
   if ('by' in it) { const p = it.by[leg]; return p ? { what: 'sight', id: it.id, at: [p[0], w.solid.under(p[0], s.ride.at[1] + 30, p[1])?.y ?? s.ride.at[1], p[1]] } : null }
+  if ('home' in it) { const on = meOf(s, it.home)?.does === 'rides' && liftsOf(w).find((a) => a.id === it.home), to = on && goalOf(w, on.lift, s); return to ? { what: 'home', id: it.home, at: to } : null }
   const me = meOf(s, it.guest)
   return me?.does === 'waits' ? { what: 'guest', id: it.guest, at: me.at } : null
 }
@@ -87,6 +93,8 @@ function climbs(w: World, from: V3, to: V3): boolean {
 }
 /** So fast he rides along a road, metres a second. */
 const FAST = 9.5
+/** So far south the ridge goes. */
+const EAVES = TRUNK.south - 1.6
 /** The keys that take him there. */
 function towards(aim: Aim, s: State, w: World, goes: Goes): Input {
   const onTheWay = (goal: V3, ahead: number): V3 => {
@@ -103,6 +111,7 @@ function towards(aim: Aim, s: State, w: World, goes: Goes): Input {
     // On the wire he looks at his feet: against the lean, and slowly where it swings.
     return { drive: r.v < 4.2 ? 1 : r.v > 5.5 ? -1 : 0, lean: Math.abs(r.lean) > 0.1 ? -Math.sign(r.lean) * Math.min(1, Math.abs(r.lean) * 4) : 0 }
   }
+  if (aim.what === 'leap') return r.air ? {} : { ...steer(s, aim.at, 7), ...(r.at[2] > EAVES && { jump: true }) }
   if (aim.to) {
     // Onto a wire one goes along it: first to a point behind its beginning.
     const line = [aim.at[0] - aim.to[0], aim.at[2] - aim.to[2]] as const, l = Math.hypot(...line) || 1, along = ((r.at[0] - aim.to[0]) * line[0] + (r.at[2] - aim.to[2]) * line[1]) / l, aside = Math.abs((r.at[0] - aim.to[0]) * line[1] - (r.at[2] - aim.to[2]) * line[0]) / l
@@ -147,19 +156,19 @@ export const SKILLS = {
 } as const
 export type Skill = keyof typeof SKILLS
 
-export interface Hands { (r: Rules, s: State, w: World): Input; /** What he is about now, for whoever looks on; and what he has given up. */ aim: Aim | null; gave: string[] }
-export function hands(skill: Skill = 'good', seed = 1): Hands {
+export interface Hands { (r: Rules, s: State, w: World): Input; /** What he is about now, for whoever looks on; and what he has given up. */ aim: Aim | null; gave: string[]; /** Where it goes from here, one after the other, and how many metres on it gets narrow: for whoever films it (shots.ts). */ goes: { to: V3[]; narrow: number } }
+export function hands(skill: Skill = 'good', seed = 1, plan = SHOWS): Hands {
   const k = SKILLS[skill], goes: Goes = { id: '', up: -1 }, queue: Input[] = [], leaves = new Set<string>()
   let n = (seed * 62071 + 11) >>> 0, away = 0, drift = 0, since = 0, beside = 0, about = '', stuck = 0, was: V3 = [0, 0, 0], round: V3 = [0, 0, 0], back = 0, laps = 0, leavesTill = 0
   const ridden: string[] = []
   // Only for somebody who has just come out of the cellar: who goes on where he was has seen that.
   let show = -1, leg = 0, shown = 0
   const opening = (r: Rules, s: State, w: World): Aim | null => {
-    if (show < 0) show = r.first ? 0 : SHOWS.length
-    for (; show < SHOWS.length; [show, leg, shown] = [show + 1, 0, s.tick]) {
+    if (show < 0) show = r.first || plan !== SHOWS ? 0 : plan.length
+    for (; show < plan.length; [show, leg, shown] = [show + 1, 0, s.tick]) {
       if (shown && s.tick - shown > LONG) continue
-      let aim = shows(r, s, w, SHOWS[show]!, leg)
-      while (aim?.what === 'sight' && flat(aim.at, s.ride.at) < BY) aim = shows(r, s, w, SHOWS[show]!, ++leg)
+      let aim = shows(r, s, w, plan[show]!, leg)
+      while (aim?.what === 'sight' && flat(aim.at, s.ride.at) < BY) aim = shows(r, s, w, plan[show]!, ++leg)
       if (aim) return aim
     }
     return null
@@ -169,9 +178,12 @@ export function hands(skill: Skill = 'good', seed = 1): Hands {
   const climbs = hand(skill, seed, () => ({ to, most }))
   const dice = (): number => (n = (Math.imul(22695477, n) + 1) >>> 0) / 4294967296
   const me = ((r: Rules, s: State, w: World): Input => {
+    me.goes = { to: [], narrow: 0 }
     if (r.first && r.first.is === 'sleeps') return {}
     if (r.first && r.first.is !== 'out') return { drive: 1 }
     if (r.struck?.held) return {}
+    // So much for that day: he stands still, and his eyes fall shut (day.ts).
+    if (tired(r, s) && goes.up < 0 && !s.rail && !s.fall) return Math.abs(s.ride.v) > 0.3 ? { drive: -Math.sign(s.ride.v) * Math.min(1, Math.abs(s.ride.v)) } : {}
     if (s.held) return { drive: 1 }
     const aim = (me.aim = opening(r, s, w) ?? aims(r, s, w, leaves, about))
     if (!aim && leaves.size) leaves.clear()
@@ -185,8 +197,9 @@ export function hands(skill: Skill = 'good', seed = 1): Hands {
       me.gave.push(aim.id)
       if (leaves.size > 5) leaves.clear()
     }
-    const up = aim.what === 'bell' ? upTo(w, aim.id) : null
+    const up = aim.what === 'bell' ? upTo(w, aim.id) : null, stop = plan[show]
     goes.up = up ? onUp(up, s, goes.up) : -1
+    me.goes = { to: goes.up >= 0 ? up!.points.slice(goes.up + 2, goes.up + 50).filter((_, i) => i % 3 === 0) : [aim.to ?? up?.points[0] ?? aim.at, ...(aim.what === 'sight' && stop && 'by' in stop ? stop.by.slice(leg + 1).map(([x, z]): V3 => [x, aim.at[1], z]) : [])], narrow: aim.what === 'leap' ? 0 : goes.up < 0 || up!.broad.indexOf(false, goes.up) < 0 ? 1e3 : up!.broad.indexOf(false, goes.up) - goes.up }
     if (up && goes.up >= 0) {
       to = before(up.points, goes.up, s.ride.at, aim.at)
       // On something narrow whoever creeps tips over; only on the arm a crow has to make room first.
@@ -217,5 +230,6 @@ export function hands(skill: Skill = 'good', seed = 1): Hands {
   }) as Hands
   me.aim = null
   me.gave = []
+  me.goes = { to: [], narrow: 0 }
   return me
 }

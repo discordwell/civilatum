@@ -29,7 +29,9 @@ export const game: Game<Rules> = {
   bot(r, s, w) {
     let own = bots.get(s)
     if (!own) bots.set(s, (own = hands('average', s.seed)))
-    return own(r, s, w)
+    const keys = own(r, s, w)
+    r.auto = { tick: s.tick, ...own.goes }
+    return keys
   },
   draw: (_r, sink, s, w, shot) => air.draw(sink, s, w, shot),
   hero(r, sink, s, w, shot) { if (!r.first || !wake.hero(r.first, sink, s, w, shot)) himself(sink, w, s, shot, 'alp') },

@@ -9,6 +9,7 @@ import { wheelFrame } from '../../ride/turns'
 import { say } from '../../ride/moments'
 import type { Eye, Frame, Input, Shot, Sink, Spot, State, V3, Wheel, World } from '../../types'
 import { ALP } from '../../alp/stuff'
+import { watched } from './shots'
 import type { First, Rules } from './state'
 
 // The first minute. It is dark. A hundred cheeses stand there, and one of them opens its eyes: he has slept in the gap of his. He climbs up, stretches, puts his helmet on, rolls off the shelf, and stands in the aisle; at its other end a door is ajar. The first key moves him. Outside it is
@@ -215,7 +216,8 @@ export const dark = (r: Rules, s: State): number => (r.first?.is === 'sleeps' ? 
 /** What to show him now, until he has done it once: nothing else is ever explained. */
 export function asks(r: Rules, s: State): 'go' | 'lean' | 'jump' | null {
   const f = r.first, t = f ? s.tick - f.since : 0
-  if (!f || s.held || s.fall || r.struck?.held) return null
+  // (And nobody who only looks on.)
+  if (!f || s.held || s.fall || r.struck?.held || watched(r, s)) return null
   if (f.is === 'stands') return t > 75 ? 'go' : null
   if (f.is !== 'out') return null
   // And whoever has stopped before the abyss with the stick still pushed forward (ride/onward.ts): he had taken that for the end of the game (a stranger, 2027-01-01).
