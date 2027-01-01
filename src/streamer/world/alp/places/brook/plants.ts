@@ -1,9 +1,9 @@
 import { add, cross, dice, mix3, mul, tube, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
-import type { Prop, Site } from '../../../types'
+import type { Prop, Put, Site } from '../../../types'
 import { along, inPond, LONG, middle, POND, POOL } from '../../stream'
 import { ALP } from '../../stuff'
 import { STONES } from './stones'
-import { MILL, offChannel, WHEEL } from './works'
+import { MILL, offBoards, offChannel, WHEEL } from './works'
 
 // What grows because the brook is there: ferns in the spray of the fall, marsh marigolds with their feet in the water, butterbur with leaves as large as a boat, sedge, and reed where it is still. The meadow is flora/'s.
 
@@ -105,6 +105,8 @@ function atMill(x: number, z: number): boolean {
   return Math.abs(out) < MILL.deep + 3 && down > -MILL.long - 3 && down < MILL.long + 7
 }
 export function* plants(site: Site): Generator<void> {
+  /** Nothing grows up through a bridge: so wide each of them is that it keeps off its boards. */
+  const put = (prop: Prop, x: number, z: number, how: Put): void => { if (offBoards(x, z).d > 0.2 + (how.size ?? 1) * (burs.includes(prop) ? 2.2 : 0.9)) site.put(prop, x, z, how) }
   const r = (a: number, b: number): number => a + (b - a) * site.dice(), some = <T>(list: readonly T[]): T => list[Math.floor(site.dice() * list.length)]!
   /** On a bank: so many metres along, on which side, so far from the edge of the water. */
   const bank = (run: 0 | 1, i: number, side: number, out: number): [number, number] => { const m = middle(run, i); return [m.x + m.way[1] * side * (m.wide + out), m.z - m.way[0] * side * (m.wide + out)] }
@@ -113,19 +115,19 @@ export function* plants(site: Site): Generator<void> {
   for (let i = 0; i < 46; i++) {
     const a = (r(-28, 206) * Math.PI) / 180, d = POOL.r + r(1.4, 8), x = POOL.x + Math.cos(a) * d, z = POOL.z + Math.sin(a) * d, b = along(1, x, z)
     if (b.d < b.wide + 0.8 || !free(x, z, 1.4)) continue
-    site.put(some(ferns), x, z, { yaw: r(0, 6.28), size: r(0.55, 1.15), y: -0.15 })
+    put(some(ferns), x, z, { yaw: r(0, 6.28), size: r(0.55, 1.15), y: -0.15 })
   }
-  for (let i = 0; i < 60; i++) { const at = r(40, 170), [x, z] = bank(1, at, site.dice() < 0.5 ? 1 : -1, r(1.5, 9)); if (free(x, z, 2)) site.put(some(ferns), x, z, { yaw: r(0, 6.28), size: r(0.4, 0.95), y: -0.12 }) }
+  for (let i = 0; i < 60; i++) { const at = r(40, 170), [x, z] = bank(1, at, site.dice() < 0.5 ? 1 : -1, r(1.5, 9)); if (free(x, z, 2)) put(some(ferns), x, z, { yaw: r(0, 6.28), size: r(0.4, 0.95), y: -0.12 }) }
   yield
   // Marigolds round the spring, and wherever the bank is low.
-  for (let i = 0; i < 58; i++) { const [x, z] = bank(0, r(0, 44), site.dice() < 0.5 ? 1 : -1, r(-0.7, 2.2)); if (free(x, z, 1)) site.put(some(golds), x, z, { yaw: r(0, 6.28), size: r(0.7, 1.15), y: -0.08 }) }
-  for (let i = 0; i < 90; i++) { const at = r(30, LONG[1] - 14), [x, z] = bank(1, at, site.dice() < 0.62 ? 1 : -1, r(-0.5, 1.4)); if (Math.sin(at / 9) > -0.1 && free(x, z, 1)) site.put(some(golds), x, z, { yaw: r(0, 6.28), size: r(0.6, 1.05), y: -0.08 }) }
-  for (let i = 0; i < 150; i++) { const at = r(24, LONG[1] - 8), [x, z] = bank(1, at, site.dice() < 0.5 ? 1 : -1, r(-0.3, 1.8)); if (free(x, z, 1)) site.put(some(sedges), x, z, { yaw: r(0, 6.28), size: r(0.6, 1.2), y: -0.1 }) }
+  for (let i = 0; i < 58; i++) { const [x, z] = bank(0, r(0, 44), site.dice() < 0.5 ? 1 : -1, r(-0.7, 2.2)); if (free(x, z, 1)) put(some(golds), x, z, { yaw: r(0, 6.28), size: r(0.7, 1.15), y: -0.08 }) }
+  for (let i = 0; i < 90; i++) { const at = r(30, LONG[1] - 14), [x, z] = bank(1, at, site.dice() < 0.62 ? 1 : -1, r(-0.5, 1.4)); if (Math.sin(at / 9) > -0.1 && free(x, z, 1)) put(some(golds), x, z, { yaw: r(0, 6.28), size: r(0.6, 1.05), y: -0.08 }) }
+  for (let i = 0; i < 150; i++) { const at = r(24, LONG[1] - 8), [x, z] = bank(1, at, site.dice() < 0.5 ? 1 : -1, r(-0.3, 1.8)); if (free(x, z, 1)) put(some(sedges), x, z, { yaw: r(0, 6.28), size: r(0.6, 1.2), y: -0.1 }) }
   yield
   // Butterbur in three stands, each a wood of its own.
-  for (const [at, side, many] of [[186, 1, 6], [236, 1, 7], [262, 1, 5], [318, -1, 7], [344, -1, 4]] as const) for (let i = 0; i < many; i++) { const [x, z] = bank(1, at + r(-6, 6), side, r(1, 7)); if (free(x, z, 3)) site.put(some(burs), x, z, { yaw: r(0, 6.28), size: r(0.7, 1.2), y: -0.1 }) }
+  for (const [at, side, many] of [[186, 1, 6], [236, 1, 7], [262, 1, 5], [318, -1, 7], [344, -1, 4]] as const) for (let i = 0; i < many; i++) { const [x, z] = bank(1, at + r(-6, 6), side, r(1, 7)); if (free(x, z, 3)) put(some(burs), x, z, { yaw: r(0, 6.28), size: r(0.7, 1.2), y: -0.1 }) }
   // Reed on the far side of the pond, so that one sees into it from the path, and sedge and marigolds round the rest.
-  for (let i = 0; i < 60; i++) { const a = r(-2, 1.9), d = POND.r + r(-2.4, 1.4), [x, z] = [POND.x + Math.cos(a) * d, POND.z + Math.sin(a) * d], off = inPond(x, z) - POND.r; if (off > -2.2 && off < 0.9) site.put(some(reeds), x, z, { yaw: r(-0.4, 0.4), size: r(0.7, 1.15), y: 0 }) }
-  for (let i = 0; i < 26; i++) { const a = r(0, 6.28), d = POND.r + r(-0.4, 1.6), [x, z] = [POND.x + Math.cos(a) * d, POND.z + Math.sin(a) * d]; if (inPond(x, z) > POND.r - 0.5) site.put(some(site.dice() < 0.5 ? sedges : golds), x, z, { yaw: r(0, 6.28), size: r(0.6, 1), y: -0.08 }) }
+  for (let i = 0; i < 60; i++) { const a = r(-2, 1.9), d = POND.r + r(-2.4, 1.4), [x, z] = [POND.x + Math.cos(a) * d, POND.z + Math.sin(a) * d], off = inPond(x, z) - POND.r; if (off > -2.2 && off < 0.9) put(some(reeds), x, z, { yaw: r(-0.4, 0.4), size: r(0.7, 1.15), y: 0 }) }
+  for (let i = 0; i < 26; i++) { const a = r(0, 6.28), d = POND.r + r(-0.4, 1.6), [x, z] = [POND.x + Math.cos(a) * d, POND.z + Math.sin(a) * d]; if (inPond(x, z) > POND.r - 0.5) put(some(site.dice() < 0.5 ? sedges : golds), x, z, { yaw: r(0, 6.28), size: r(0.6, 1), y: -0.08 }) }
   yield
 }

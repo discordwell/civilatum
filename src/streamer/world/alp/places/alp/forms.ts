@@ -1,5 +1,6 @@
 import { add, atIn, cross, dice, dot, lerp, mix3, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills } from '../../../land/noise'
+import { rooted } from '../../foot'
 import { ALP } from '../../stuff'
 
 // The shapes out of which everything on the way is made: a stone that frost has split and rain has rounded, a rail that somebody has split with an axe, a log, a slab. None of them has a straight edge, and no two are alike: each takes a number of its own.
@@ -34,8 +35,8 @@ const GNEISS: readonly RGB[] = [[0.52, 0.51, 0.49], [0.58, 0.56, 0.52], [0.46, 0
 /** A stone as it was when it broke: each of another grey. What grows on it, runs down it and dries on it the painter adds by where it stands (README, "What the colour says"), as with everything here. */
 export const gneiss = (seed: number, base: RGB = GNEISS[Math.floor(dice(seed) * 4)]!) => (_u: number, _v: number, p: V3): RGB => mul(base, 0.95 + 0.1 * lumps(p, 0.9, seed)) as RGB
 
-/** A stone about its frame's middle, half its size along each axis: rounded off, with the faces along which it has split. */
-export function rock(s: Sink, f: Frame, r: V3, seed: number, { net: [nu, nv] = [20, 13] as readonly [number, number], stuff = ALP.rock as number, faces = 7, blunt = 0.12, base = undefined as RGB | undefined } = {}): void {
+/** A stone about its frame's middle, half its size along each axis: rounded off, with the faces along which it has split. `root`: so much deeper it goes on in the ground (foot.ts). */
+export function rock(s: Sink, f: Frame, r: V3, seed: number, { net: [nu, nv] = [20, 13] as readonly [number, number], stuff = ALP.rock as number, faces = 7, blunt = 0.12, root = 0, base = undefined as RGB | undefined } = {}): void {
   const cuts = Array.from({ length: faces }, (_, i) => { const a = 6.283 * dice(seed * 3.1 + i), y = dice(seed * 5.7 + i) * 1.7 - 0.7, k = Math.sqrt(Math.max(0, 1 - Math.min(1, y * y))); return { n: unit([Math.cos(a) * k, y, Math.sin(a) * k]), d: 0.62 + 0.26 * dice(seed * 7.3 + i) } })
   net(s, nu, nv, (u, v) => {
     const a = -u * 6.28318, t = v * Math.PI, d: V3 = [Math.sin(t) * Math.cos(a), Math.cos(t), Math.sin(t) * Math.sin(a)]
@@ -43,7 +44,7 @@ export function rock(s: Sink, f: Frame, r: V3, seed: number, { net: [nu, nv] = [
     let far = 1
     for (const { n, d: at } of cuts) { const k = dot(d, n); if (k > 0.05) { const to = at / k; far = to < far ? far - (far - to) * (1 - blunt) : far - Math.max(0, blunt * 0.6 - (to - far)) * 0.4 } }
     far *= 1 + 0.05 * lumps(mul(d, 2), 1, seed) + 0.025 * lumps(mul(d, 5), 1, seed + 5)
-    return atIn(f, [d[0] * far * r[0], d[1] * far * r[1], d[2] * far * r[2]])
+    return atIn(f, rooted(d, [d[0] * far * r[0], d[1] * far * r[1], d[2] * far * r[2]], root))
   }, { round: true, stuff, colour: gneiss(seed, base) })
 }
 

@@ -8,7 +8,7 @@ import { gate, spring, stile } from './made'
 import { mark, on } from './on'
 import { puddle, PUDDLES } from './puddle'
 import { grit, rim, stones } from './stones'
-import { gully, gutter, underfoot } from './underfoot'
+import { gully, gutter, LAID, underfoot } from './underfoot'
 import { GAP_AT, holeAt, wall } from './wall'
 import { weasel } from './weasel'
 import { wild } from './wild'
@@ -43,7 +43,7 @@ export const between: Place = {
     yield
     rim(site)
     yield
-    grit(site, ROUND.long)
+    grit(site, ROUND.long, LAID)
     yield
     finches(site, 'alp.finches', wild(site).seats)
     yield

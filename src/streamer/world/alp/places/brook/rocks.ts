@@ -4,7 +4,8 @@ import type { Prop, Site } from '../../../types'
 import { along, LONG, middle, POOL, WALL, walled } from '../../stream'
 import { ALP } from '../../stuff'
 import { STONES } from './stones'
-import { offChannel } from './works'
+import { rooted } from '../../foot'
+import { offBoards, offChannel } from './works'
 
 // The rock of the brook: boulders that ice and water have worn, pebbles, and the wall the fall comes over, with a ledge behind the water. All of it is granite, grey, cut by planes and rounded where they meet, with lichen on it where it is dry and moss where it is not.
 
@@ -64,7 +65,7 @@ function reach({ seed, flat = 0, worn }: Hewn): (d: V3) => number {
 }
 export function stone(s: Sink, how: Hewn, cuts: number): void {
   const out = reach(how), { high, seed, moss, tone = 1 } = how, done = new Map<string, { p: V3; n: V3; c: RGB; m: number }>()
-  const place = (d: V3): V3 => { const k = out(d); return [d[0] * k, d[1] * k * high, d[2] * k] }
+  const place = (d: V3): V3 => { const k = out(d); return rooted(d, [d[0] * k, d[1] * k * high, d[2] * k], 1.7) }
   const corner = (d: V3) => {
     const key = d.map((v) => Math.round(v * 5000)).join()
     let c = done.get(key)
@@ -225,7 +226,9 @@ export function* rocks(site: Site): Generator<void> {
   for (let i = 0; i < 1500; i++) {
     const run = site.dice() < 0.1 ? 0 : 1, m = middle(run, site.dice() * LONG[run]), out = (site.dice() * 2 - 1) * (m.wide + 1.6), [x, z] = [m.x + m.way[1] * out, m.z - m.way[0] * out], b = along(run, x, z), edge = b.d / b.wide
     if (STONES.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 1.2) || offChannel(x, z) < 3.4 || site.dice() > (edge > 0.62 ? 0.6 : 0.2) || (run && Math.hypot(x - POOL.x, z - POOL.z) < POOL.r * 0.7)) continue
-    site.put(PEBBLES[Math.floor(site.dice() * 4)]!, x, z, { yaw: site.dice() * 6.28, size: 0.7 + site.dice() * 0.9, y: -0.03 })
+    const which = PEBBLES[Math.floor(site.dice() * 4)]!, how = { yaw: site.dice() * 6.28, size: 0.7 + site.dice() * 0.9, y: -0.03 }, boards = offBoards(x, z)
+    // None that would come up through a bridge.
+    if (boards.d > 2.1 * how.size || site.land(x, z) < boards.y - 1.2) site.put(which, x, z, how)
     if (i % 200 === 0) yield
   }
 }
