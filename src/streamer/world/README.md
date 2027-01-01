@@ -600,7 +600,7 @@ It has an air, voices, grounds, bells and a band of its own; of the island's sou
 
 The meadow of the finished game, blade by blade: turf, stands of high grass, seven flowers, four grasses in ear, clover leaves, moss, stones and leaves of last year. Nobody keeps a list of it but what is said here.
 
-**Five things in a picture, not twelve** (an art director, 2027-01-01: a dozen kinds of flowers all over the land had been a dozen things to look at, and none of them was he). The rules are in `grows.ts` and hold by themselves:
+**Five things in a picture, not twelve** (an art director, 2027-01-01: a dozen kinds of flowers all over the land had been a dozen things to look at, and none of them was he). The rules are in `grows.ts` and `drifts.ts` and hold by themselves:
 - Each place has **one flower of its own, and white**: `own: 'poppy'`. Yard poppies, by the water buttercups, high meadow bellflowers, the rim and the edge bellflowers, thinly, rocks gentians (and edelweiss for white); everywhere else daisies and nothing else. Garden, hens, hut and wood have their own flower in what they build.
 - They stand in **drifts** of ten to twenty of one kind, with grass as wide as two wheels between two of them (`DRIFT`); `flowers: 0 to 1` says in how much of the room there is a drift is meant. In high grass stands none.
 - **The path is open** (`VERGE`): within a wheel of its edge nothing is higher than half a wheel. Only where it `closes` over him on purpose, the two tunnels, it does not hold.
