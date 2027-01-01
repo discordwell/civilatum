@@ -29,6 +29,8 @@ uniform sampler2D layer;   // the light as it was drawn; its fourth number says 
 uniform ivec2 looks;       // so many directions, and so many looks to each of their two sides
 float lies_(ivec2 q){ return near/max(1.-texelFetch(depth,q,0).r,2e-6); }
 vec3 at_(ivec2 q, vec2 s){ return rays*vec3((vec2(q)+.5)/s*2.-1.,1.)*lies_(q); }
+/** By how many metres both of the two that lie so far to either side of a point are nearer than it is. */
+float nearer_(ivec2 c, ivec2 o, vec3 p, vec3 to, vec2 s){ ivec2 most_=ivec2(s)-1; return min(dot(at_(clamp(c+o,ivec2(0),most_),s)-p,to),dot(at_(clamp(c-o,ivec2(0),most_),s)-p,to)); }
 /** How much of the light from all round gets to this point, 0 to 1. */
 float touched_(vec2 uv, float dither){
   ivec2 size_=textureSize(depth,0), most_=size_-1, c=min(ivec2(uv*vec2(size_)),most_);
@@ -49,12 +51,12 @@ float touched_(vec2 uv, float dither){
   vec3 to=-p/l;
   if(dot(n,to)<0.) n=-n;
   // What goes thin is a sieve (shade.ts, partly): through the hem of old snow one sees the ground between its points, each of them a wall, and there it was black speckle. Who has something nearer on two opposite sides, one
-  // point off, lies in one. (So does a joint that is one point wide: but that has it along one of the diagonals too, and never all round.)
+  // point off, and two points off has not, lies in one: it begins again every other point. In a joint one point wide there is board on both sides then too.
   float point_=2.*length(rays[1])*far/s.y, least_=.35*point_;
-  bool across=min(dot(a,to),-dot(b,to))>least_, upright=min(dot(d,to),-dot(e,to))>least_, slants[2];
-  for(int i=0;i<2;i++){ ivec2 o=ivec2(1,i*2-1); slants[i]=min(dot(at_(clamp(c+o,ivec2(0),most_),s)-p,to),dot(at_(clamp(c-o,ivec2(0),most_),s)-p,to))>least_; }
-  bool straight_=across||upright, slant_=slants[0]||slants[1];
-  if((straight_||slant_)&&!(straight_&&slant_&&!(across&&upright&&slants[0]&&slants[1]))) return 1.;
+  for(int i=0;i<4;i++){
+    ivec2 o=i<2?ivec2(1-i,i):ivec2(1,i*2-5);
+    if(nearer_(c,o,p,to,s)>least_&&nearer_(c,o*2,p,to,s)<=least_*2.) return 1.;
+  }
   // A blade is lit as the turf it stands in, whichever way it happens to look.
   bool sways=here.a>.5&&here.a<.9;
   if(sways) n=normalize(n*.35+vec3(0.,1.,0.)+to*.2);
@@ -111,9 +113,9 @@ float touched_(vec2 uv, float dither){
   }
   float sky=bright(shade)*.8, sun=bright(glow)*turned*lit*sunny_(P);
   dark*=1.-${SUN}*sun/(sun+sky);
-  // Nothing falls on what shines by itself; and what is nearly black gets little more, or it is a hole: so it was in the straw under his wheel, and in the shade of a garden bed.
+  // Nothing falls on what shines by itself (at night a lawn in the light of a lamp is brighter than moon and sky make it, and does not shine); and what is nearly black gets little more, or it is a hole: so it was in the straw under his wheel, and in the shade of a garden bed.
   float seen_=bright(unpacked(here.rgb));
-  dark*=(1.-smoothstep(1.1,2.2,seen_/(sun+sky+bright(glow)*.15)))*mix(.45,1.,smoothstep(.0004,.007,seen_*film.x));
+  dark*=(1.-smoothstep(1.1,2.2,seen_/(sun+sky+bright(glow)*.15))*smoothstep(.2,.6,seen_*film.x))*mix(.45,1.,smoothstep(.0004,.007,seen_*film.x));
   return 1.-dark*(1.-smoothstep(${GOES[0]}.,${GOES[1]}.,far));
 }
 `
@@ -121,7 +123,9 @@ float touched_(vec2 uv, float dither){
 /** In whatever lays it over the light: what is dark goes towards its own colour, for the light down there has been thrown to and fro by the thing itself (Jimenez' many bounces). Brown on wood, green in grass, and never grey. */
 export const DARKENS = `
 vec3 darkened(vec3 c, float open_){
-  vec3 own=c/max(max(c.r,max(c.g,c.b)),1e-4)*.7, a=2.0404*own-.3324, b=-4.7951*own+.6417, d=2.7552*own+.6903;
+  // Not all of its colour: what lies between brown logs had looked burnt.
+  vec3 own=c/max(max(c.r,max(c.g,c.b)),1e-4); own=mix(vec3(bright(own)),own,.55)*.7;
+  vec3 a=2.0404*own-.3324, b=-4.7951*own+.6417, d=2.7552*own+.6903;
   return c*max(vec3(open_),((open_*a+b)*open_+d)*open_);
 }
 `
