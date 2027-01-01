@@ -37,7 +37,7 @@ function coat(s: Sink, shape: Coat, { nu, nv, many, long, seed, hangs = [0, -1, 
     const nn = unit(cross(pv, pu)), a = dice(n + 0.71) * Math.PI * 2, along = unit(add(mul(unit(pu), Math.cos(a)), unit(pv), Math.sin(a)))
     const down = add(hangs, nn, -(hangs[0] * nn[0] + hangs[1] * nn[1] + hangs[2] * nn[2])), sticks = dice(n + 0.9) ** 3
     const lies = 1 - flat(u, v), way = unit(add(add(mul(along, wild), down, 1.1), nn, (0.14 + 0.75 * sticks) * lies)), k = deep(u, v)
-    dry(s, add(p, nn, -0.05), way, add(mul(hangs, 0.9), nn, 0.1), nn, long * (0.45 + 0.9 * dice(n + 1.3)) * (0.5 + 0.5 * lies), wide * (0.6 + 0.8 * dice(n + 1.7)), mix3(wide > 0.08 ? mix3(blade(n), PALE, 0.45) : blade(n), UNDER, k * 0.75) as RGB)
+    dry(s, add(p, nn, -0.05), way, add(mul(hangs, 0.9), nn, 0.1), nn, long * (0.45 + 0.9 * dice(n + 1.3)) * (0.35 + 0.65 * lies), wide * (0.6 + 0.8 * dice(n + 1.7)), mix3(wide > 0.08 ? mix3(blade(n), PALE, 0.45) : blade(n), UNDER, k * 0.75) as RGB)
   }
 }
 
@@ -130,7 +130,7 @@ export function cock(site: Site, id: string, x: number, z: number, r: number, hi
   once(site, `cock.${id}`, [x, y, z], 0, 0, hay(1), { far: hay(0.28), plain: 50, seen: 420, floor: 'cloth', solid: (s) => skin(s, Array.from({ length: 6 }, (_, i) => Array.from({ length: 13 }, (_, j) => dome(i / 5, j / 12))), PALE, ALP.straw, false) })
 }
 
-/** The hay that has slid down from the end of a rack, with a hollow along its middle that a hundred mice have worn: `line` is that hollow, from the top down. */
+/** The hay that has slid down from the end of a rack, with a hollow along its middle that a hundred mice have worn, and rolled flat where it lies on the path: `line` is that hollow, from the top down. */
 export function chute(site: Site, line: readonly V3[], seed: number): void {
   const ways = line.map((_, i) => unit([...sub(line[Math.min(i + 1, line.length - 1)]!, line[Math.max(i - 1, 0)]!)] as unknown as V3))
   const n = line.length - 1, on: Coat = (u, v) => {
@@ -142,6 +142,6 @@ export function chute(site: Site, line: readonly V3[], seed: number): void {
     const crest = o[1] + rim * smooth(a * a), high = b ? lerp(crest, lies, b ** 1.15) : crest
     return [px, Math.max(lies, high + (b || a > 0.7 ? (0.55 * hills(px / 3.4, pz / 3.4 + seed, 6) + 0.34 * hills(px / 1.5, pz / 1.5 + seed, 7)) * Math.min(1, up) * Math.min(1, b * 4 + 0.2) : 0)), pz]
   }
-  const mid = line[Math.floor(line.length / 2)]!, hay = (fine: number) => (s: Sink): void => coat(s, on, { nu: fine > 0.5 ? 40 : 18, nv: fine > 0.5 ? 34 : 14, many: Math.round(17000 * fine), long: 2.3, seed, wild: 0.8, wide: fine > 0.5 ? 0.036 : 0.11, deep: (_u, v) => 0.3 * (1 - smooth(Math.abs(v * 2 - 1) * 3)), flat: (_u, v) => 1 - smooth((Math.abs(v * 2 - 1) - 0.3) * 4) })
+  const mid = line[Math.floor(line.length / 2)]!, hay = (fine: number) => (s: Sink): void => coat(s, on, { nu: fine > 0.5 ? 40 : 18, nv: fine > 0.5 ? 34 : 14, many: Math.round(17000 * fine), long: 2.3, seed, wild: 0.8, wide: fine > 0.5 ? 0.036 : 0.11, deep: (_u, v) => 0.3 * (1 - smooth(Math.abs(v * 2 - 1) * 3)), flat: (u, v) => Math.max(1 - smooth((Math.abs(v * 2 - 1) - 0.3) * 4), smooth((u - 0.6) * 5)) })
   once(site, 'chute', mid, 0, 0, hay(1), { far: hay(0.22), plain: 66, seen: 520, floor: 'cloth', solid: (s) => skin(s, Array.from({ length: 25 }, (_, i) => Array.from({ length: 13 }, (_, j) => on(i / 24, j / 12))), PALE, ALP.straw, false) })
 }
