@@ -25,7 +25,7 @@ export const THROUGH: readonly (readonly [x: number, z: number])[] = [[-86, -171
 const RUNS = -Math.atan2(GLADE.way[1], GLADE.way[0])
 const GLADE_TURF: Sown = { at: GLADE.at, size: GLADE.half, yaw: RUNS, soft: 3, grass: 0.95, thick: 1, damp: 0.5, flowers: 0 }
 /** Forty of them, and thick enough that each hears the next one burst (storm.ts). */
-const GLADE_CLOCKS: Sown = { at: GLADE.at, size: [GLADE.half[0] - 2, GLADE.half[1] - 4.5], yaw: RUNS, soft: 1.5, field: 'clock', flowers: 0.66 }
+const GLADE_CLOCKS: Sown = { at: GLADE.at, size: [GLADE.half[0] - 2, GLADE.half[1] - 4.5], yaw: RUNS, soft: 1.5, field: 'clock', flowers: 0.82 }
 const W = FIELD.x - FIELD.rx
 export const flora: readonly Sown[] = [
   own('bellflower', FIELD.x, FIELD.z, FIELD.rx, FIELD.rz),
@@ -45,7 +45,7 @@ export const flora: readonly Sown[] = [
   { at: [-96, -196], size: 6.5, along: [[-103, -187], [-101, -190], [-93, -203], [-86, -216], [-78, -223]], soft: 1.5, grass: 9.4, thick: 1, damp: 0.6, closes: true },
   { at: [-60, -214], size: 3.4, along: [[-86, -213], [-60, -214.5], [-34, -213]], soft: 1.4, grass: 1.1, thick: 0.9 },
   // In the tunnel it stands so close and so high that the blades meet over him.
-  { at: [-20, -152], size: 7, along: TUNNEL.points.slice(0, 6).map((q): [number, number] => [q[0], q[1]]), soft: 1.5, grass: 9.6, thick: 1, damp: 0.6, closes: true },
+  { at: [-20, -152], size: 7, along: TUNNEL.points.slice(0, 6).map((q): [number, number] => [q[0], q[1]]), soft: 1.5, grass: 9.6, thick: 1, damp: 0.6, flowers: 0.4, closes: true },
   { at: [-95, -208], size: 12, soft: 4, grass: 1, thick: 1, damp: 0.95 },
   { ...mown(COCK[0], COCK[1], 13), soft: 4, flowers: 0.5 },
 ]

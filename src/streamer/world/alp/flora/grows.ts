@@ -121,7 +121,7 @@ export function* flora(w: World): Generator<void, Flora, void> {
     if (path < VERGE.wide + VERGE.soft && !closes[k]) layers[k * 4] = Math.min(layers[k * 4]!, byte(mix(VERGE.high, MOST, rise(VERGE.wide, VERGE.wide + VERGE.soft, path)) / MOST))
   }
   yield
-  const flowers = yield* drifts(land, { layers, owns, blooms, verge: VERGE.wide, hills: at, holds, set: says.filter((said) => said.drift), fields: says.filter((said) => said.field).map((said) => { const [x0, z0, x1, z1] = reach(said); return { said, from: [x0, z0], to: [x1, z1] } }) })
+  const flowers = yield* drifts(land, { layers, owns, blooms, verge: VERGE.wide, hills: at, holds, set: says.filter((said) => said.drift), fields: says.flatMap((said, i) => { const [x0, z0, x1, z1] = reach(said); return said.field ? [{ said, later: says.slice(i + 1).filter((l) => l.flowers !== undefined && !l.field), from: [x0, z0] as const, to: [x1, z1] as const }] : [] }) })
   const all: Flora = { layers, flowers }
   made.set(land, all)
   return all

@@ -1,4 +1,4 @@
-import { blots, hash, rise } from '../../land/noise'
+import { blots, hash, mix, rise } from '../../land/noise'
 import type { World } from '../../types'
 import { KINDS } from './plants'
 import { FLOWERS, keyOf, MOST, YARD, type Flora, type Flower, type Sown } from './sown'
@@ -13,7 +13,7 @@ const WHITE: Partial<Record<Flower, Flower>> = { gentian: 'edelweiss' }
 const TRIES = 3.5, BOX = 16
 
 /** What grows.ts has worked out for each point of the land: what flowers there (of FLOWERS), how much of the room for it is taken (0 to 255); soft hills of a width, by number; and how much of a say holds at a point. */
-interface Ground { layers: Uint8Array; owns: Uint8Array; blooms: Uint8Array; verge: number; hills: (x: number, z: number, wide: number, nth: number) => number; holds: (said: Sown, x: number, z: number) => number; /** Drifts somebody has set down himself. */ set: readonly Sown[]; fields: readonly { said: Sown; from: readonly [x: number, z: number]; to: readonly [x: number, z: number] }[] }
+interface Ground { layers: Uint8Array; owns: Uint8Array; blooms: Uint8Array; verge: number; hills: (x: number, z: number, wide: number, nth: number) => number; holds: (said: Sown, x: number, z: number) => number; /** Drifts somebody has set down himself. */ set: readonly Sown[]; fields: readonly { said: Sown; /** What has been said after it, for that has the last word. */ later: readonly Sown[]; from: readonly [x: number, z: number]; to: readonly [x: number, z: number] }[] }
 
 export function* drifts({ road, side, cell, half }: World['land'], { layers, owns, blooms, verge, hills, holds, set, fields }: Ground): Generator<void, Flora['flowers'], void> {
   const flowers = new Map<number, number[][]>(), on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell))), at = (x: number, z: number): number => on(z) * side + on(x)
@@ -52,12 +52,13 @@ export function* drifts({ road, side, cell, half }: World['land'], { layers, own
     }
   }
   yield
-  // A field has no drifts, but it is thicker here and thinner there.
-  for (const { said, from, to } of fields) {
-    const n = FLOWERS.indexOf(said.field!), { apart } = KINDS[n]!
+  // A field has no drifts, but it is thicker here and thinner there. How much of it holds is asked at the points of the land and not between them: the forty clocks stand where a film has them (film/reels/clocks.ts).
+  for (const { said, later, from, to } of fields) {
+    const n = FLOWERS.indexOf(said.field!), { apart } = KINDS[n]!, much = (i: number, j: number): number => later.reduce((much, l) => much * mix(1, l.flowers!, holds(l, i * cell - half, j * cell - half)), (said.flowers ?? 1) * holds(said, i * cell - half, j * cell - half) * rise(0.2, 1.6, road?.[j * side + i] ?? 24))
     for (let j = Math.floor(from[1] / apart); j * apart < to[1]; j++) for (let i = Math.floor(from[0] / apart); i * apart < to[0]; i++) {
-      const x = (i + 0.02 + 0.96 * hash(i, j, 321)) * apart, z = (j + 0.02 + 0.96 * hash(i, j, 322)) * apart
-      if (hash(i, j, 323) < (said.flowers ?? 1) * holds(said, x, z) * (0.2 + 0.8 * rise(-0.25, 0.3, blots(x / 4.6, z / 4.6, 321)))) put(n, x, z, hash(i, j, 324), hash(i, j, 325))
+      const x = (i + 0.02 + 0.96 * hash(i, j, 321)) * apart, z = (j + 0.02 + 0.96 * hash(i, j, 322)) * apart, [u, v] = [(x + half) / cell, (z + half) / cell], [a, b] = [Math.floor(u), Math.floor(v)]
+      const many = mix(mix(much(a, b), much(a + 1, b), u - a), mix(much(a, b + 1), much(a + 1, b + 1), u - a), v - b) * (0.2 + 0.8 * rise(-0.25, 0.3, blots(x / 4.6, z / 4.6, 321)))
+      if (hash(i, j, 323) < many) put(n, x, z, hash(i, j, 324), hash(i, j, 325))
     }
   }
   return flowers
