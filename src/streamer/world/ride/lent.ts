@@ -150,13 +150,14 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
   let [out, lost] = was && gone >= 0 && gone < 90 ? [was.gone, was.lost] : [0, null]
   if (lost && !inBox(lost, where(s))) lost = null
   let now = game ? { lens: 'game' as const, eye: game } : lens(w, s, idle, shape, own, lost)
+  // (And it is he who has to be seen in it, or a post came back before him for just that second.)
   // Whoever has only just got an eye, or his own back, keeps it for a second, unless it was only lent for as long as he touches nothing: at the edge of a box it had come and gone three times while he steered.
   // But a cut that a place has set for just this moment does not wait, where the lens stands level: it had waited inside of the ox.
   const cuts = w.map.level && now && now.lens !== 'game' && now.lens !== was?.on && now.lens.blend === 0
   if (was && !game && !cuts && gone >= 0 && gone < 9 && was.on !== 'game' && !was.on?.idle && now?.lens !== (was.on ?? undefined) && (tick - was.since) * DT < KEEPS && !alone(s)) {
     const own_ = was.on?.eye(s, shape, own), eye = own_ && was.on && suits(was.on, own_, where(s), shape)
     if (!was.on) now = null
-    else if (eye && shows(eye, add(where(s), [0, 1, 0], s.fall ? 0 : 1.9), shape)) now = { lens: was.on, eye }
+    else if (eye && shows(eye, add(where(s), [0, 1, 0], s.fall ? 0 : 1.9), shape)) now = { lens: was.on, eye: w.map.level && !eye.on && !eye.both ? { ...eye, on: own.on } : eye }
   }
   // Of several places the one from which one sees him.
   let pick: Lent['pick'] = null

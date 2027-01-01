@@ -10,7 +10,7 @@ import { clamp } from './tuning'
 /** Round him from where it is, in radians; so far from him and so high over him, in metres. */
 const TURNS = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, Math.PI] as const, FAR = [5.4, 6.8] as const, UP = [1.9, 3.1] as const
 /** So many places in one look; from so much on he does not count as seen; for so many ticks it has to be like that; by so much a place has to be better; and so long it stays there then. */
-const LOOKS = 5, BAD = 0.34, WAITS = 5, BETTER = 0.22, STAYS = 42
+const LOOKS = 9, BAD = 0.34, WAITS = 5, BETTER = 0.22, STAYS = 42
 /** Half of how broad his cheese is, all round; and metres from the lens in which something is right before it. */
 const CHEESE = 0.95, CLOSE = 2.6
 /** So many seconds on he still has to be seen, for he is flying. */

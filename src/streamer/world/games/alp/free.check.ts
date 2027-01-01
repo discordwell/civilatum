@@ -21,7 +21,7 @@ const SHAPE = Number(process.env.SHAPE ?? 16 / 9), DEG = 180 / Math.PI, WHEEL = 
 const LETS = { round: 0.02, near: 1.5 * WHEEL, cut: 0.01 } as const
 const PLAYED = ['rocks.view', 'hens.in', 'wood.view', 'tree.view'] as const
 interface Look { ride: string; tick: number; who: string; is: string; round: number; by: string; far: number; what: string; cut: number; of: string; out: boolean; x: number }
-interface Ridden { looks: Look[]; /** Degrees a second and metres a second, thirty times in each. */ turns: number[]; goes: number[]; /** How often the lens went round to his other side within a second. */ over: string[]; /** How often it has set out for somewhere else, and in how many ticks. */ sets: number; ticks: number }
+interface Ridden { looks: Look[]; /** Degrees a second and metres a second, thirty times in each. */ turns: number[]; goes: number[]; /** How often the lens went round to his other side within a second. */ over: string[]; /** How often it has set out for somewhere else, and in how many ticks. */ sets: number; ticks: number; /** How often it was somewhere else all at once. */ cuts: number }
 type Job = { kind: 'tour' | 'played' | 'bells' | 'hands'; id: string; hand?: (typeof HANDS)[number]; seed: number }
 
 const args = process.argv.slice(2), v = args.includes('v'), asks = (['tour', 'played', 'bells', 'hands'] as const).filter((k) => args.includes(k)), kinds = asks.length ? asks : (['tour', 'played', 'bells'] as const), of = args.find((a) => a.startsWith('of='))?.slice(3) ?? ''
@@ -34,7 +34,7 @@ const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 function rides(w: World, { kind, id, hand, seed }: Job): Ridden {
   const bell = kind === 'bells' ? bellsOf(w).find((a) => a.bell.id === id)!.bell : null, from = bell ? FROM[id]! : id
   const s: State = create(w, { seed, ride: 'wheel', ...(kind !== 'tour' && { at: w.spots[from]! }) }), r = (s.game = bell ? game.begin(s, w, 0, keptFor(id)) : game.begin(s, w, 0)) as Rules, his = hand ? three(hand, seed) : null, covered = covers(w, game)
-  const out: Ridden = { looks: [], turns: [], goes: [], over: [], sets: 0, ticks: 0 }, name = `${kind} ${id}${hand ? ` ${hand}` : ''}`, long = kind === 'tour' ? 264 : kind === 'played' ? 8 : kind === 'hands' ? 20 : 400
+  const out: Ridden = { looks: [], turns: [], goes: [], over: [], sets: 0, ticks: 0, cuts: 0 }, name = `${kind} ${id}${hand ? ` ${hand}` : ''}`, long = kind === 'tour' ? 264 : kind === 'played' ? 8 : kind === 'hands' ? 20 : 400
   let wants: unknown = null, was: { e: Eye; side: number } | null = null, rang = 0, turned = { tick: -999, side: 0 }
   for (let t = 1; t <= long * 60 && (!rang || s.tick < rang + 150); t++) {
     const keys = game.input!(r, s, w, kind === 'tour' || bell ? game.bot(r, s, w) : his ? his.keys(w, s, r, t - 1) : { drive: 1, lean: 0 })
@@ -48,6 +48,7 @@ function rides(w: World, { kind, id, hand, seed }: Job): Ridden {
       const q = sub(was.e.aim, was.e.at)
       out.turns.push(Math.acos(Math.min(1, (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / Math.hypot(...d) / Math.hypot(...q))) * DEG * 30)
       out.goes.push(Math.hypot(...sub(e.at, was.e.at)) * 30)
+      if (out.goes.at(-1)! > 75) out.cuts++
       if (side !== was.side && !s.fall) { if (t - turned.tick < 120 && turned.side !== side) out.over.push(`${name} ${t}`); turned = { tick: t, side } }
     }
     was = { e, side }
@@ -88,7 +89,7 @@ if (process.env.RIDER) {
   const tally = (l: readonly string[]): string => [...l.reduce((m, k) => m.set(k, (m.get(k) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]).slice(0, 18).map(([k, n]) => `${k.slice(0, 30)} ${n}`).join(' · ') || 'nothing'
   console.log('\nbefore his head:', tally(looks.filter((q) => q.round > LETS.round).map((q) => q.by)), '\nat the lens:    ', tally(looks.filter(near).map((q) => q.what)), '\ncut off:        ', tally(looks.filter(stump).map((q) => q.of)), '\nwhose lens:     ', tally(looks.filter((q) => !head(q) || near(q)).map((q) => q.who)))
   for (const [title, l] of [['turns, degrees a s', all.flatMap((r) => r.turns)], ['goes, metres a s', all.flatMap((r) => r.goes)]] as const) { const a = [...l].sort((p, q) => p - q), at = (u: number): string => (a[Math.min(a.length - 1, Math.floor(a.length * u))] ?? NaN).toFixed(1); console.log(`${title.padEnd(20)} 50% ${at(0.5)}   95% ${at(0.95)}   99% ${at(0.99)}   99.9% ${at(0.999)}`) }
-  console.log(`sets out for another place ${((all.reduce((n, r) => n + r.sets, 0) / all.reduce((n, r) => n + r.ticks, 0)) * 3600).toFixed(1)} times a minute, on the tour ${all.filter((r) => r.looks[0]?.ride.startsWith('tour')).map((r) => ((r.sets / r.ticks) * 3600).toFixed(1)).join()}`)
+  console.log(`sets out for another place ${((all.reduce((n, r) => n + r.sets, 0) / all.reduce((n, r) => n + r.ticks, 0)) * 3600).toFixed(1)} times a minute, on the tour ${all.filter((r) => r.looks[0]?.ride.startsWith('tour')).map((r) => ((r.sets / r.ticks) * 3600).toFixed(1)).join()}; cuts ${((all.reduce((n, r) => n + r.cuts, 0) / all.reduce((n, r) => n + r.ticks, 0)) * 3600).toFixed(1)} times a minute`)
   console.log('to his other side and back within two seconds:', all.flatMap((r) => r.over).join(' · ') || 'never')
   const tell = (q: Look): string => `${q.ride.padEnd(20)} ${String(q.tick).padStart(6)} ${q.is.padEnd(6)} ${q.who.padEnd(13)} ${head(q) ? '      free' : q.out ? 'NOT IN IT ' : `HID ${(q.round * 100).toFixed(0).padStart(3)} ${q.by.slice(0, 26)}`}   ${near(q) ? `AT THE LENS ${q.far.toFixed(1)} ${q.what.slice(0, 26)}` : ''}   ${stump(q) ? `CUT ${(q.cut * 100).toFixed(1)} ${q.of.slice(0, 26)}` : ''}`
   if (v) { console.log(''); for (const q of looks) if (!head(q) || near(q) || stump(q)) console.log(tell(q)) }

@@ -27,6 +27,8 @@ const BACK = { by: 0.16, share: 0.85 }
 const GOES = 5, LOST = 20
 /** On the alp, where it goes as glass does and is laid over the picture at the end (draw/still.ts, `panes`), in so many: a quarter of a second (two art directors, 2027-01-01: "goes out whole, in 0.25 s"). */
 export const SOFTLY = 15
+/** And there it comes back only after nothing has been in his way for so many: a post beside the bell had come and gone three times in two seconds (a stranger, 2027-01-01). */
+const CLEAR = 45
 
 /** Whoever is out of his way in this picture and was drawn by hand: his light is not there either (cones.ts). Written by land/stage.ts. */
 export const outOfTheWay = new Set<string>()
@@ -59,6 +61,11 @@ export function hides(m: V3, x: V3, y: V3, z: V3, him: V3, shot: Shot, whose: Wh
   const px = shot.h / (2 * Math.tan(shot.wide / 2) * Math.max(p.far, 0.3)), there = (at: number, by: number, all: number): number => Math.max(0, Math.min(at + by, all) - Math.max(at - by, 0)) / all
   const share = there(p.x, w * px, shot.w) * there(p.y, h * px, shot.h), all = (4 * w * px * h * px) / (shot.w * shot.h)
   return share > (whose === 'tree' ? CROWN : share < 0.84 * all && near < 0.82 ? CUT : SHARE) * (was ? BACK.share : 1)
+}
+/** He is over it, and so is whoever looks: then it is what he stands on, however it is tilted, and hides no more of him than his soles. The uppermost stone of the cairn had gone from under him, for it leans too much to be a floor, and he rode on air for half a second (a stranger, 2027-01-01). */
+function under(m: V3, axes: readonly V3[], him: V3, eye: V3): boolean {
+  const steep = (a: V3): number => Math.abs(a[1]) / (len(a) || 1), k = [0, 1, 2].reduce((b, i) => (steep(axes[i]!) > steep(axes[b]!) ? i : b), 0), l = len(axes[k]!) || 1, up = mul(axes[k]!, (axes[k]![1] < 0 ? -1 : 1) / l), d = sub(him, m)
+  return dot(d, up) > l && dot(sub(eye, m), up) > l && axes.every((a, i) => i === k || Math.abs(dot(d, a)) / (len(a) || 1) < (len(a) || 1) + 0.5)
 }
 /** Of him, over and under his middle, what one has to see. */
 const HIS = [0.9, -0.6] as const
@@ -93,13 +100,14 @@ export function inHisWay(f: Frame, mid: V3, half: V3, shot: Shot, whose: Whose =
 export const GOING = 14
 /** How far each thing the painter knows by a number or a name of its own has gone: within five ticks, or as many as one says, and at once where there was no picture before this one. What has begun to go is gone before it comes back. */
 export function goings() {
-  const all = new Map<unknown, { u: number; is: boolean; goes: boolean; tick: number; picture: number }>()
-  let shot: Shot | null = null, him: V3 = [0, 0, 0], now = -1e9, step = 0, picture = 0
+  const all = new Map<unknown, { u: number; is: boolean; goes: boolean; tick: number; picture: number; last: number }>()
+  let shot: Shot | null = null, him: V3 = [0, 0, 0], now = -1e9, step = 0, picture = 0, softly = false
   return {
     /** A new picture. Without somebody who has to stay in sight nothing goes. */
     look(tick: number, seen: Shot, goes: number = GOES) {
       const since = tick - now
       picture++
+      softly = goes === SOFTLY
       step = since < 0 || since > LOST || seen.still ? 1 : since / goes
       shot = seen.on ? seen : null
       him = seen.on ?? him
@@ -113,12 +121,13 @@ export function goings() {
       if (!shot) return 0
       const o = all.get(who)
       if (one && o?.picture === picture) return o.u
-      const is = hides(m, x, y, z, him, shot, whose, o?.is)
+      // (`last`: the tick at which it was in his way last. Only on the alp.)
+      const hid = !(softly && under(m, [x, y, z], him, shot.at)) && hides(m, x, y, z, him, shot, whose, o?.is), last = hid ? now : o?.last ?? -1e9, is = hid || (softly && !!o?.is && now - last < CLEAR && !under(m, [x, y, z], him, shot.at))
       if (!o && !is && !one) return 0
       const goes = o && o.u > 0 && o.u < 1 ? o.goes : is, u = Math.max(0, Math.min(1, (o?.u ?? 0) + (o?.tick === now ? 0 : goes ? step : -step)))
-      if (u || is) all.set(who, { u, is, goes, tick: now, picture })
+      if (u || is) all.set(who, { u, is, goes, tick: now, picture, last })
       // Nothing of it goes: that is known for this picture only.
-      else if (one) all.set(who, { u, is, goes, tick: -Infinity, picture })
+      else if (one) all.set(who, { u, is, goes, tick: -Infinity, picture, last })
       else all.delete(who)
       return u
     },

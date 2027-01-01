@@ -69,7 +69,7 @@ const cost = ({ turn, rise, near }: Clearing): number => Math.abs(turn) * COSTS.
 const CLOSE: readonly Clearing[] = [0.44, 0.33].flatMap((near) => ROUND.map((turn) => ({ turn, rise: 0, near })))
 const OPEN: readonly Clearing[] = UP.flatMap((rise) => [...NEAR.flatMap((near) => ROUND.map((turn) => ({ turn, rise, near }))), { turn: FARTHER, rise, near: 1 }]).sort((a, b) => cost(a) - cost(b)), INDOORS = [...OPEN, ...CLOSE]
 /** And where he has been hidden for so many ticks and none of these helps, all the way round him: under the throat of an ox, between two walls. That is a cut, for the way there goes through what hides him; and it stays there for so many ticks at least. */
-const AROUND: readonly Clearing[] = [0.68, 0.5, 0.36].flatMap((near) => [0.9, -0.9, 1.25, -1.25, 1.6, -1.6, 2, -2, 2.45, -2.45, 2.9, -2.9].map((turn) => ({ turn, rise: 0, near }))), LOST = { from: 18, looks: 4, stays: 75, again: 20, far: 1, dear: 0.2, home: 0.12 } as const
+const AROUND: readonly Clearing[] = [0.68, 0.5, 0.36].flatMap((near) => [0.9, -0.9, 1.25, -1.25, 1.6, -1.6, 2, -2, 2.45, -2.45, 2.9, -2.9].map((turn) => ({ turn, rise: 0, near }))), LOST = { from: 18, looks: 4, stays: 75, again: 20, far: 1, dear: 0.2, home: 0.12, tires: 0.0025 } as const
 /** And what that counts against what one does not see of him. So little in the picture it lets pass; for less than that it does not go elsewhere; and for so many ticks it goes elsewhere only for much more than that, unless he would be hidden there. */
 const DEAR = 0.2, LETS = 0.03, BETTER = 0.05, MUCH_BETTER = 0.16, STICKS = 40
 /** So many of them it looks at in one look; from where it is it goes on to them in the next. With him behind something it is in a hurry, and asks only whether it sees him from there; what stands beside him it looks at once it has him. */
@@ -225,8 +225,8 @@ export function clears(c: Clear, s: State, see: Sight, stops: Stops, at: (way: C
   // It has only just cut to there: not two cuts one after the other.
   if (Math.abs(c.now.turn) > LOST.far && s.tick < c.until && now < 0.6) return again()
   if ((home && here < LETS) || (!hurries && s.tick < c.holds && here < HOLDS_AT)) return again()
-  // And from such a place it goes only to one from which one sees him.
-  const lets = Math.abs(c.now.turn) > LOST.far && now < 0.6 ? LOST.home : own - (!hurries && s.tick < c.until ? MUCH_BETTER : BETTER)
+  // And from such a place it goes only to one from which one sees him; the longer it has been there the less it asks for.
+  const lets = Math.abs(c.now.turn) > LOST.far && now < 0.6 ? Math.min(0.4, LOST.home + Math.max(0, s.tick - c.until) * LOST.tires) : own - (!hurries && s.tick < c.until ? MUCH_BETTER : BETTER)
   // The cheapest first: what costs more than the best of them is worth nobody has to ask for.
   for (let n = 0; n < (hurries ? LOOKS.hidden : LOOKS.rule); n++) {
     const way = ways[c.next], dear = way ? cost(way) * DEAR : Infinity, bound = Math.min(c.best?.hid ?? Infinity, lets)
