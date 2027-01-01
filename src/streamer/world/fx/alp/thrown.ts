@@ -25,23 +25,26 @@ export class Row {
 
 /** A drop is round and clear; a thread is water that has just torn off and draws together into beads; a spark glows; dew only glints. */
 export const DROP = { bead: 0, thread: 1, spark: 2, dew: 3 } as const
-/** Dust, spray that hangs, snow that glitters, pollen. */
-export const SOFT = { dust: 0, mist: 1, powder: 2, pollen: 3 } as const
+/** Dust, spray that hangs, snow that glitters, pollen; and the old dust of a cellar, which one sees only in the sun. */
+export const SOFT = { dust: 0, mist: 1, powder: 2, pollen: 3, old: 4 } as const
 /** What falls and lies there: a grain of the ground, a clot of wet earth, a crumb of cheese, one of snow; a blade of grass, a stalk of straw, a petal. */
 export const BIT = { grain: 0, clot: 1, crumb: 2, snow: 3, blade: 4, straw: 5, petal: 6 } as const
 /** What lies flat: wet on the ground, and the ring a drop makes on water. */
 export const MARK = { wet: 0, ring: 1 } as const
 
+interface Stands { at: V3; out: V3; along: V3; much: number; feet: number }
 export interface Thrown {
   drops: Row
   /** Water that stands up as a skin: its feet one after the other, to his left, to his right, and round wherever somebody has gone in. */
   skins: readonly [Row, Row, Row]
   links: [number, number, number]
+  /** To each side of him the last foot of a skin that has not come to its end, and how many it has. */
+  stands: [Stands | null, Stands | null]
   softs: Row
   bits: Row
   marks: Row
 }
-export const thrown = (): Thrown => ({ drops: new Row(12, 2048), skins: [new Row(12, 128), new Row(12, 128), new Row(12, 256)], links: [0, 0, 0], softs: new Row(16, 256), bits: new Row(16, 384), marks: new Row(16, 384) })
+export const thrown = (): Thrown => ({ drops: new Row(12, 2048), skins: [new Row(12, 128), new Row(12, 128), new Row(12, 256)], links: [0, 0, 0], stands: [null, null], softs: new Row(16, 256), bits: new Row(16, 384), marks: new Row(16, 384) })
 
 /** Seconds something flies that leaves from `up` metres over where it comes down, `vy` metres a second upwards. */
 export const falls = (up: number, vy: number): number => (vy + Math.sqrt(Math.max(vy * vy + 2 * G * Math.max(up, 0), 0))) / G

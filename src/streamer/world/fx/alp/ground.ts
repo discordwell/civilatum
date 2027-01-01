@@ -9,7 +9,7 @@ import type { Moment, RGB, State, V3, World } from '../../types'
 import { earth } from '../gives'
 import { strawAt } from './hay'
 import { bit, BIT, drop, DROP, falls, soft, SOFT, type Thrown } from './thrown'
-import { under, type Step } from './way'
+import { levelAt, under, type Step } from './way'
 
 // What the ground of the alp gives back. He rolls gently, and there is hardly anything; where the wheel slips, pushes off, brakes or comes down there is more, and each ground has something of its own: dust from a dry path, clots from a wet one, blades and dew from grass, powder from snow, stalks from straw, and from stone two grains and nothing else.
 
@@ -26,11 +26,11 @@ function works(p: Step): Works {
 
 /** What a ground is made of: its dust, how much of that there is, its grains, and how many. */
 interface Ground { dust: RGB; much: number; grains: readonly RGB[]; many: number; kind: number; /** So loose that even whoever rolls gently stirs it, 0 to 1. */ loose: number }
-const CHEESE: readonly RGB[] = [hex(0xf2cd6a), hex(0xe9b850), hex(0xf6dc92), hex(0xa83236)]
+const CHEESE: readonly RGB[] = [hex(0xf2cd6a), hex(0xe9b850), hex(0xf6dc92)]
 const STONES: readonly RGB[] = [[0.56, 0.54, 0.51], [0.42, 0.4, 0.38], [0.68, 0.65, 0.6]]
 const WOODY: readonly RGB[] = [[0.62, 0.52, 0.38], [0.5, 0.42, 0.32]]
 const SNOWY: readonly RGB[] = [[0.93, 0.96, 1], [0.86, 0.91, 0.98]]
-const STRAWS: readonly RGB[] = [[0.78, 0.64, 0.34], [0.7, 0.55, 0.27], [0.85, 0.73, 0.45]]
+const STRAWS: readonly RGB[] = [[0.56, 0.45, 0.27], [0.47, 0.37, 0.21], [0.64, 0.53, 0.34]]
 /** So near to the water, in metres from its edge, the earth is still wet. */
 const DAMP = 7
 export type Of = 'dry' | 'damp' | 'stone' | 'grass' | 'snow' | 'wood' | 'straw' | 'iron' | 'else'
@@ -91,9 +91,9 @@ export function rolls(t: Thrown, w: World, s: State, p: Step, next: Next): void 
   if (g.much) {
     // It comes in gushes, and no two lumps of it are as large.
     const gush = 0.25 + 1.5 * dice(Math.floor(p.tick / 5) * 31 + s.seed)
-    for (let i = times(gush * g.much * (0.62 * k.skid + 0.6 * k.push + 0.9 * k.bend + 0.03 * k.fast + 0.16 * stirs), next); i > 0; i--) {
-      const side = k.out * (0.5 + 1.1 * next()) + (next() - 0.5) * 2, hard = clamp(0.1 + 1.1 * Math.max(k.skid, k.push) + 0.25 * k.bend + 0.35 * stirs)
-      cloud(t, p, add(back(0.35 + 0.35 * next()), p.up, 0.06), add(add(mul(p.ahead, p.v * (0.1 + 0.28 * next()) - way * 1.2 * k.push), p.right, side * (0.7 + 1.1 * hard)), p.up, 0.15 + 0.8 * next() ** 2), (0.12 + 0.36 * next() ** 2) * (0.75 + 0.6 * hard), (0.14 + 0.5 * hard) * Math.min(1, g.much * 1.4), g, next)
+    for (let i = times(gush * g.much * (0.62 * k.skid + 0.6 * k.push + 1.5 * k.bend + 0.03 * k.fast + 0.16 * stirs), next); i > 0; i--) {
+      const side = k.out * (0.5 + 1.1 * next()) + (next() - 0.5) * 2, hard = clamp(0.1 + 1.1 * Math.max(k.skid, k.push) + 0.6 * k.bend + 0.35 * stirs)
+      cloud(t, p, add(back(0.35 + 0.35 * next()), p.up, 0.06), add(add(mul(p.ahead, p.v * (0.1 + 0.28 * next()) - way * 1.2 * k.push), p.right, side * (0.7 + 1.1 * hard)), p.up, 0.15 + 0.8 * next() ** 2), (0.12 + 0.36 * next() ** 2) * (0.75 + 0.6 * hard), (0.18 + 0.48 * hard) * Math.min(1, g.much * 1.4), g, next)
     }
   }
   for (let i = times(g.many * (0.34 * k.skid + 0.3 * k.push + 0.2 * k.bend + 0.025 * k.fast + 0.09 * stirs), next); i > 0; i--) {
@@ -104,8 +104,8 @@ export function rolls(t: Thrown, w: World, s: State, p: Step, next: Next): void 
   // Here and there a stalk, where it has been carried about.
   const strewn = of === 'straw' ? 0 : strawAt(w, p.at)
   if (strewn) for (let i = times(strewn * (0.5 * k.skid + 0.4 * k.push + 0.3 * k.bend + 0.05 * k.fast), next); i > 0; i--) throws(t, w, p, add(back(0.2), p.up, 0.08), add(add(mul(p.ahead, p.v * (0.1 + 0.35 * next())), p.right, k.out + (next() - 0.5) * 2.4), p.up, 1.2 + 2.6 * next()), 0.4 + 0.5 * next(), pick(STRAWS, next), BIT.straw, 5, next)
-  // In the cellar the dust is old, and lies deep: it gets up behind him and hangs in the strip of sun.
-  if (of === 'stone' && inCellar(p.at) && next() < 0.2 * clamp(v / 3)) soft(t, p.tick, add(back(0.4 + next()), p.up, 0.1), add(add(mul(p.ahead, p.v * 0.12), p.right, (next() - 0.5) * 1.6), p.up, 0.5 + 0.7 * next()), 2.6 + 1.6 * next(), 0.18 + 0.2 * next(), 0.55, 0.34, [0.8, 0.72, 0.56], next())
+  // In the cellar the dust is old, and lies deep: it gets up round him, and where the strip of sun runs through it one sees it.
+  if (of === 'stone' && inCellar(p.at) && next() < 0.5 * clamp(v / 3)) soft(t, p.tick, add(add(back(next() * 3 - 1), p.right, (next() - 0.5) * 9), p.up, 0.1 + 0.8 * next()), add(add(mul(p.ahead, p.v * 0.12), p.right, (next() - 0.5) * 1.6), p.up, 0.5 + 0.7 * next()), 2.6 + 1.6 * next(), 0.18 + 0.2 * next(), 0.55, 0.5, [0.78, 0.72, 0.62], next(), SOFT.old)
   if (of === 'grass') grass(t, w, s, p, k, foot, next)
   if (of === 'iron' && v > 5) for (let i = times(0.9 * clamp((v - 5) / 5) + k.skid, next); i > 0; i--) spark(t, p, add(back(0.1), p.up, 0.04), 1, next)
   // The low edge scrapes, the more the nearer he is to going over: that is the cheese itself.
@@ -119,14 +119,16 @@ const pick = (all: readonly RGB[], next: Next): RGB => all[Math.min(all.length -
 const crumb = (t: Thrown, w: World, p: Step, at: V3, v: V3, next: Next): void => throws(t, w, p, at, v, 0.03 + 0.05 * next() ** 2, pick(CHEESE, next), BIT.crumb, 2.5 + 2 * next(), next)
 function spark(t: Thrown, p: Step, at: V3, hard: number, next: Next): void {
   const go = add(add(mul(p.ahead, -p.v * (0.1 + 0.3 * next())), p.right, (next() - 0.5) * 3 * hard), [0, 1, 0], 0.8 + 2.8 * next() * hard)
-  drop(t, p.tick, at, go, Math.min(falls(0.05, go[1]), 0.18 + 0.28 * next()), 0.011 + 0.01 * next(), next(), DROP.spark)
+  drop(t, p.tick, at, go, Math.min(falls(0.05, go[1]), 0.2 + 0.34 * next()), 0.013 + 0.01 * next(), next(), DROP.spark)
 }
 
+/** A blade by itself is no brighter than those that stand there. */
+const blade = (turf: RGB): RGB => [turf[0] * 0.85, turf[1] * 0.9, turf[2] * 0.8]
 /** In the grass: two or three blades out of a bend, and as long as the morning is wet, dew off every blade he goes through. Where flowers stand a petal now and then. */
 function grass(t: Thrown, w: World, s: State, p: Step, k: Works, foot: V3, next: Next): void {
-  const own = earth(w, p.at) ?? [0.3, 0.42, 0.14], green: RGB = [own[0] * 1.05 + 0.04, own[1] * 1.15 + 0.06, own[2] * 0.9]
+  const own = earth(w, p.at) ?? [0.3, 0.42, 0.14], green = blade(own)
   for (let i = times(0.14 * k.skid + 0.15 * k.bend + 0.1 * k.push + 0.014 * k.fast, next); i > 0; i--)
-    throws(t, w, p, add(add(foot, p.up, 0.12), p.right, (next() - 0.5) * 0.8), add(add(mul(p.ahead, p.v * (0.2 + 0.4 * next())), p.right, k.out * (1 + 2 * next()) + (next() - 0.5) * 1.6), p.up, 2 + 2.6 * next()), 0.28 + 0.34 * next(), mix3(green, [0.66, 0.66, 0.24], next() * 0.5), BIT.blade, 3, next)
+    throws(t, w, p, add(add(foot, p.up, 0.12), p.right, (next() - 0.5) * 0.8), add(add(mul(p.ahead, p.v * (0.2 + 0.4 * next())), p.right, k.out * (1 + 2 * next()) + (next() - 0.5) * 1.6), p.up, 2 + 2.6 * next()), 0.2 + 0.26 * next(), mix3(green, [0.5, 0.48, 0.22], next() * 0.5), BIT.blade, 3, next)
   const high = tall(w, p.at), dewy = clamp(1 - hourOf(s) / 0.62)
   if (dewy > 0) for (let i = times(dewy * clamp(Math.abs(p.v) / 7) * (0.8 + 1 * Math.min(high, 4)) * (1 + k.bend), next); i > 0; i--) {
     const side = next() < 0.5 ? -1 : 1, up = 0.15 + Math.min(high, 2.8) * next(), at = add(add(add(p.at, p.ahead, 0.7 * next()), p.right, side * (0.45 + 0.35 * next())), p.up, up), go = add(add(mul(p.ahead, p.v * (0.25 + 0.35 * next())), p.right, side * (0.8 + 1.8 * next())), p.up, 1.2 + 2.6 * next())
@@ -168,7 +170,7 @@ export function thumps(t: Thrown, w: World, p: Step, hard: number, next: Next): 
     throws(t, w, p, add(add(p.at, d, 0.45), p.up, 0.06), add(add(mul(d, 0.8 + 2 * next()), along, 0.8), p.up, 1.4 + 2.6 * hard * (0.4 + next())), straw ? 0.45 + 0.55 * next() : 0.02 + 0.05 * next() ** 2, pick(g.grains, next), g.kind, 3 + 2 * next(), next)
   }
   for (let i = 0; i < hard * 5 - 1; i++) { const a = next() * 6.283; crumb(t, w, p, add(p.at, p.up, 0.15), add(add(mul(add(mul(p.ahead, Math.cos(a)), p.right, Math.sin(a)), 1 + 1.4 * next()), along, 0.8), p.up, 2 + 2 * hard * next()), next) }
-  if (of === 'grass') for (let i = 0; i < 3 * hard; i++) { const a = next() * 6.283; throws(t, w, p, add(p.at, p.up, 0.2), add(add(mul(p.ahead, Math.cos(a) * 1.6), p.right, Math.sin(a) * 1.6), p.up, 2 + 2 * next()), 0.28 + 0.3 * next(), [0.42, 0.56, 0.18], BIT.blade, 3, next) }
+  if (of === 'grass') for (let i = 0; i < 3 * hard; i++) { const a = next() * 6.283; throws(t, w, p, add(p.at, p.up, 0.2), add(add(mul(p.ahead, Math.cos(a) * 1.6), p.right, Math.sin(a) * 1.6), p.up, 2 + 2 * next()), 0.2 + 0.24 * next(), blade(earth(w, p.at) ?? [0.3, 0.42, 0.14]), BIT.blade, 3, next) }
 }
 
 /** On its side it goes on over the ground (ride/skid.ts): it ploughs up what is there. */
@@ -177,6 +179,10 @@ export function scrapes(t: Thrown, w: World, s: State, p: Step, next: Next): voi
   if (!c || (c.scrapes < 0.08 && !c.clacks)) return
   const here: Step = { ...p, at: c.foot, air: 0 }, g = made(w, here, groundOf(w, here)), v = Math.hypot(c.v[0], c.v[2]), way: V3 = v > 0.3 ? [c.v[0] / v, 0, c.v[2] / v] : p.ahead, side: V3 = [-way[2], 0, way[0]], much = c.scrapes + (c.clacks > 0 ? c.clacks : 0)
   for (let i = times(0.8 * much * g.much, next); i > 0; i--) { const a = next() * 2 - 1; cloud(t, here, add(add(c.foot, side, a * 0.9), [0, 1, 0], 0.07), add(add(mul(way, v * (0.25 + 0.4 * next())), side, a * 1.8), [0, 1, 0], 0.3 + 0.6 * next()), 0.13 + 0.14 * next(), 0.5, g, next) }
+  // Through water it throws that, and out of grass it tears blades.
+  const level = levelAt(w, c.foot), wet = level > c.foot[1] + 0.02, turf = groundOf(w, here) === 'grass' && !wet
+  if (wet) for (let i = times(5 * much * clamp(v / 4 + 0.3), next); i > 0; i--) { const a = next() * 2 - 1, go = add(add(mul(way, v * (0.2 + 0.5 * next())), side, a * 2.6), [0, 1, 0], 1.6 + 3.4 * next()); drop(t, p.tick, add([c.foot[0], level, c.foot[2]], side, a * 0.8), go, falls(0, go[1]), 0.012 + 0.05 * next() ** 3, next()) }
+  if (turf) for (let i = times(0.3 * much, next); i > 0; i--) { const a = next() * 2 - 1; throws(t, w, here, add(c.foot, [0, 1, 0], 0.15), add(add(mul(way, v * (0.2 + 0.4 * next())), side, a * 2.2), [0, 1, 0], 2 + 2 * next()), 0.2 + 0.24 * next(), blade(earth(w, c.foot) ?? [0.3, 0.42, 0.14]), BIT.blade, 3, next) }
   for (let i = times(0.45 * much * (0.3 + g.many), next); i > 0; i--) {
     const a = next() * 2 - 1, at = add(add(c.foot, way, 0.5), side, a * 0.6), go = add(add(mul(way, v * (0.3 + 0.5 * next())), side, a * 2), [0, 1, 0], 1.2 + 2 * next())
     if (next() < 0.35 || !g.many) crumb(t, w, here, add(at, [0, 1, 0], 0.08), go, next)

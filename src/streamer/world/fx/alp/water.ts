@@ -13,27 +13,37 @@ const waves = (x: number, own: number): number => { const i = Math.floor(x), f =
 /** Half the width of his tread, and how deep he goes in until as much water is thrown as can be. */
 const HALF = 0.47, FULL = 0.2
 /** Slower than this he only parts it. */
-const PARTS = 1.3
+const PARTS = 0.9
 
 /** Small drops are many and large ones few. */
 const sizeOf = (u: number): number => 0.014 + 0.056 * u * u * u
 
+/** Ticks in which a skin gets as high as it will be, and feet with which it goes down again: cut off there it had been a pane of glass. */
+const SOON = 6, FADES = 5
+function ends(t: Thrown, tick: number): void {
+  for (const lane of [0, 1] as const) {
+    const s = t.stands[lane]
+    if (!s) continue
+    const l = Math.hypot(...s.along) || 1
+    for (let k = 1; k <= FADES; k++) foot(t, lane, tick, add(s.at, s.along, (0.09 * k) / l), mul(s.out, 1 - k / (FADES + 0.2)), s.along, s.much * (1 - k / (FADES + 1)), true)
+    t.stands[lane] = null
+  }
+}
 /** He rolls through it: a skin to both sides, and drops out of its rim. */
 export function parts(t: Thrown, w: World, p: Step, last: Step | undefined, next: () => number): void {
   const v = Math.abs(p.v), way = Math.sign(p.v) || 1
-  if (!(p.rides || p.race) || p.deep < 0.02 || v < PARTS) return
   // Deep in it he is a log and only pushes a wave.
-  const much = clamp((v - PARTS) / 4.5) * clamp(p.deep / FULL + 0.15) * (p.race ? 1 : 1 - 0.6 * clamp((p.deep - 0.55) / 0.5)), tight = p.race ? 0.5 : 1
-  if (much < 0.04) return
-  const on = !!last && last.rides === p.rides && last.deep >= 0.02 && Math.abs(last.v) >= PARTS
+  const much = (p.rides || p.race) && p.deep >= 0.02 ? clamp((v - PARTS) / 4) * clamp(p.deep / FULL + 0.15) * (p.race ? 1 : 1 - 0.6 * clamp((p.deep - 0.55) / 0.5)) : 0, tight = p.race ? 0.5 : 1
+  if (much < 0.04 || (last && Math.hypot(p.at[0] - last.at[0], p.at[1] - last.at[1], p.at[2] - last.at[2]) > 0.5)) return ends(t, p.tick)
   // Where his tread goes into the water, ahead of where it touches the ground.
   const ahead = mul(p.ahead, way), into = Math.min(0.8, Math.sqrt(Math.max(0, 2 * p.deep - p.deep * p.deep))) * 0.8, along = mul(ahead, 0.34 * v)
-  for (const side of [-1, 1] as const) {
-    const leans = clamp(1 + 0.9 * p.lean * side, 0.5, 1.5), finger = (0.6 + 0.52 * waves(p.tick * 0.27, side * 131 + 400) + 0.2 * waves(p.tick * 0.6, side * 71 + 900)) * leans
+  for (const [lane, side] of [[0, -1], [1, 1]] as const) {
+    const feet = t.stands[lane]?.feet ?? 0, soon = Math.min(1, (feet + 1) / SOON), leans = clamp(1 + 0.9 * p.lean * side, 0.5, 1.5), finger = (0.6 + 0.52 * waves(p.tick * 0.27, side * 131 + 400) + 0.2 * waves(p.tick * 0.6, side * 71 + 900)) * leans * soon
     const o: V3 = add(add([p.at[0], p.level - 0.03, p.at[2]], ahead, into), p.right, side * HALF)
     const high = (0.62 * v + 1.2) * Math.sqrt(much) * finger, wide = (0.3 * v + 0.6) * tight * (0.6 + 0.4 * much) * (0.8 + 0.4 * waves(p.tick * 0.31, side * 37 + 50))
     const out: V3 = add(add(mul(p.right, side * wide), [0, 1, 0], high), ahead, 0.1 * v)
-    foot(t, side < 0 ? 0 : 1, p.tick, o, out, along, much, on)
+    foot(t, lane, p.tick, o, out, along, much, feet > 0)
+    t.stands[lane] = { at: o, out, along, much, feet: feet + 1 }
     // Out of its rim, once it has torn.
     for (let k = much * 4.6 * tight * finger * finger + next(); k >= 1; k--) {
       const u = next(), a = 0.78 + 0.42 * next(), shakes = 0.07 * v
@@ -54,7 +64,8 @@ export function parts(t: Thrown, w: World, p: Step, last: Step | undefined, next
 
 /** Something has come down in it, `hard` 0 to 1, and goes on along: a crown stands up all round, tears, and in its middle a thread shoots up where the water has closed again. */
 export function crown(t: Thrown, tick: number, at: V3, along: V3, hard: number, next: () => number): void {
-  const n = Math.round(26 + 14 * hard), own = Math.floor(next() * 900), high = 2.9 + 3.9 * hard, wide = 1.3 + 2.1 * hard, r0 = 0.45 + 0.3 * hard
+  // Round his wheel and not under it: there one had seen it a quarter of a second late.
+  const n = Math.round(26 + 14 * hard), own = Math.floor(next() * 900), high = 4 + 4.6 * hard, wide = 1.5 + 2.2 * hard, r0 = 0.95 + 0.25 * hard
   for (let i = 0; i <= n; i++) {
     const a = ((i % n) / n) * 2 * Math.PI, d: V3 = [Math.cos(a), 0, Math.sin(a)], k = 0.72 + 0.42 * waves((i % n) * 0.42, own) + 0.12 * Math.sin((i / n) * 2 * Math.PI * 3 + own)
     const o = add(at, d, r0), out: V3 = [d[0] * wide * k, high * k, d[2] * wide * k]
@@ -66,7 +77,7 @@ export function crown(t: Thrown, tick: number, at: V3, along: V3, hard: number, 
     }
   }
   for (let i = 0; i < 4 + 6 * hard; i++) {
-    const up = (3.4 + 4 * hard) * (0.55 + 0.45 * next()), go: V3 = [along[0] * 0.5 + (next() - 0.5) * 0.9, up, along[2] * 0.5 + (next() - 0.5) * 0.9]
+    const up = (4 + 4.6 * hard) * (0.55 + 0.45 * next()), go: V3 = [along[0] * 0.5 + (next() - 0.5) * 0.9, up, along[2] * 0.5 + (next() - 0.5) * 0.9]
     drop(t, tick + 8 + i, at, go, falls(0, up), 0.02 + 0.035 * next(), next(), i % 2 ? DROP.bead : DROP.thread)
   }
   for (let i = 0; i < 5 + 4 * hard; i++) {

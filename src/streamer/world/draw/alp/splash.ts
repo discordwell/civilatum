@@ -35,6 +35,8 @@ uniform vec2 size;
 uniform mat4 vp;
 uniform vec3 right, up;
 float metres(vec2 q){ return ${NEAR}/max(1.-textureLod(depth,q,0.).r,1e-6); }
+/** How far off what hides it is. Of what goes thin right before the lens only every other point is there: whoever asked for one of them alone got a screen of dots. */
+float hides(vec2 q){ vec2 e=1./size; return max(max(metres(q),metres(q+vec2(e.x,0.))),max(metres(q+vec2(0.,e.y)),metres(q-vec2(e.x,0.)))); }
 /** What lies in a direction: what the picture shows there, if it is in it, and else sky, or the colour of the ground. */
 vec3 there(vec3 from, vec3 way){
   vec4 q=vp*vec4(from+way*30.,1.);
@@ -67,6 +69,7 @@ out vec3 T;            // along its rim, and up to it
 out vec3 S;
 out vec3 U;            // how far along, how far up, seconds
 out float much;
+out float over;        // metres over the water it came out of
 flat out float lit;
 vec3 stands(vec4 at, vec3 out_, vec3 go, float w, float t){
   // Flat where it leaves the water and steeper above that: it bends over outwards like a leaf.
@@ -75,13 +78,14 @@ vec3 stands(vec4 at, vec3 out_, vec3 go, float w, float t){
 }
 void main(){
   float i=floor(nth*.5), x=nth-2.*i, w=i/rows, t=(tick-mix(atA.w,atB.w,x))/60.;
-  if(goB.w-goA.w!=1.||t<0.||t>${TEARS.gone.toFixed(2)}){ gl_Position=GONE; return; }
+  if(goB.w-goA.w!=1.||length(atB.xyz-atA.xyz)>.7||t<0.||t>${TEARS.gone.toFixed(2)}){ gl_Position=GONE; return; }
   vec3 a=stands(atA,outA.xyz,goA.xyz,w,max((tick-atA.w)/60.,0.)), b=stands(atB,outB.xyz,goB.xyz,w,max((tick-atB.w)/60.,0.));
   vec3 up_=stands(x<.5?atA:atB,x<.5?outA.xyz:outB.xyz,x<.5?goA.xyz:goB.xyz,w+.06,t);
   P=mix(a,b,x);
   T=b-a; S=up_-P;
   U=vec3(goA.w+x,w,t);
   much=mix(outA.w,outB.w,x);
+  over=P.y-mix(atA.y,atB.y,x);
   lit=sunny(mix(a,b,.5));
   gl_Position=vp*vec4(P,1.);
 }`
@@ -92,6 +96,7 @@ in vec3 T;
 in vec3 S;
 in vec3 U;
 in float much;
+in float over;
 flat in float lit;
 out vec4 color;
 ${LIGHT}
@@ -112,7 +117,7 @@ vec4 holes(vec2 p){
 void main(){
   float at_=1./gl_FragCoord.w, t=U.z, torn=clamp((t-${TEARS.from.toFixed(2)})/${(TEARS.gone - TEARS.from).toFixed(2)},0.,1.);
   vec2 here=gl_FragCoord.xy/size;
-  float room=metres(here)-at_;
+  float room=hides(here)-at_;
   if(room<0.) discard;
   // Up at the rim it tears first. What is left is drawn out the way it flies.
   float high=U.y, open_=pow(torn,1.15)*(.5+.95*high)*mix(1.4,1.,much);
@@ -125,6 +130,8 @@ void main(){
   left_=min(left_,rim_);
   // (Right before the lens there is none of it.)
   float edge=fwidth(left_)+1e-4, a=smoothstep(-edge,edge,left_)*smoothstep(1.4,3.4,at_);
+  // Once it has let go of the water it has no foot any more: it thins out towards it, and nobody sees the water cut it off.
+  a*=mix(1.,smoothstep(.03,.34,over),smoothstep(.05,.2,t))*smoothstep(0.,.3,much);
   if(a<.02) discard;
   vec3 way=normalize(P-eye), t_=T/max(length(T),1e-4), s_=S/max(length(S),1e-4), n=normalize(cross(t_,s_)+1e-5);
   if(dot(n,way)>0.) n=-n;
@@ -177,13 +184,13 @@ void main(){
   float far=dot(way,cross(up,right)), age=t-what.y, least=DRAWN*max(far,.1)*.7, r=what.x*smoothstep(0.,.04,age)*clears(p), wide=max(r,least);
   // How long it is: a thread along its own way, drawn out the longer it flies; anything else as far as it goes past the eye while the shutter is open.
   bool thread=what.z>.5&&what.z<1.5;
-  vec3 by=(v-goes)*.0016, along=thread?v/max(length(v),.01)*what.x*(2.6+2.6*what.w)*(1.+1.2*age):by;
+  vec3 by=(v-goes)*(what.z>1.5&&what.z<2.5?.011:.0022), along=thread?v/max(length(v),.01)*what.x*(2.6+2.6*what.w)*(1.+1.2*age):by;
   float l=length(along);
   vec3 side=cross(along,way);
   X=length(side)>1e-5?normalize(side):right;
   Y=l>1e-4?along/l:up;
   // Never quite round: it swings from broad to long, the smaller the quicker.
-  float swing=thread?0.:.16*exp(-age*3.)*sin(t*(1.9/sqrt(max(what.x,.01)))+what.w*20.);
+  float swing=thread?0.:.3*exp(-age*2.2)*sin(t*(1.9/sqrt(max(what.x,.01)))+what.w*20.);
   float long_=max(l,wide)+(thread?0.:wide*(1.+swing)-wide);
   if(!thread) long_=wide*(1.+swing)+l;
   wide*=1.-.5*swing;
@@ -205,7 +212,7 @@ ${LIGHT}
 ${HEAVEN}
 ${SEES}
 void main(){
-  float at_=1./gl_FragCoord.w, room=metres(gl_FragCoord.xy/size)-at_;
+  float at_=1./gl_FragCoord.w, room=hides(gl_FragCoord.xy/size)-at_;
   if(room<0.) discard;
   bool thread=C.z>.5&&C.z<1.5;
   // A cord with round ends, and how far from its middle line this is; a thread gets a neck between two beads, and breaks there.
@@ -229,20 +236,24 @@ void main(){
   float turn=2.*(asin(b)-asin(b*.75));
   vec3 out_=way*cos(turn)-side*sin(turn);
   vec3 c=there(P,out_);
+  // Small as it is it is not as black and white as a ball of glass.
+  c=mix(c,there(P,way),.3);
   // So the sky lies at its foot, wherever one looks from.
   float low_=-dot(side,up)*b;
-  c=mix(c,airAt(normalize(vec3(out_.x,abs(out_.y)+.2,out_.z))),.6*smoothstep(.12,.85,low_));
+  c=mix(c,airAt(normalize(vec3(out_.x,abs(out_.y)+.2,out_.z))),.5*smoothstep(.12,.85,low_));
   float against=max(dot(way,key),0.), fresnel=.02+.98*pow(1.-sqrt(1.-b*b),5.);
   c=mix(c*.96,there(P,reflect(way,n)),fresnel*.85);
   // The sun: a spark on the side it comes from, and, where it has gone through, a second one opposite, which is the whole drop when one looks into it.
   float tight=mix(26.,420.,smoothstep(1.5,9.,B.z));
-  c+=glow*C.x*(pow(max(dot(n,normalize(key-way+1e-5)),0.),tight)*mix(2.6,30.,smoothstep(1.5,9.,B.z))+pow(max(dot(out_,key),0.),mix(10.,70.,smoothstep(1.5,9.,B.z)))*(1.2+4.*against*against));
+  // When the sun has gone down a drop is no lamp: it has no more light than the sky round it allows.
+  vec3 most_=vec3(8.*bright(shade)+.1);
+  c+=min(glow*C.x*(pow(max(dot(n,normalize(key-way+1e-5)),0.),tight)*mix(1.6,11.,smoothstep(1.5,9.,B.z))+pow(max(dot(out_,key),0.),mix(10.,70.,smoothstep(1.5,9.,B.z)))*(.45+2.6*against*against)),most_*(1.-.6*discNight.w));
   // So small that nobody sees into it, it is a point of light.
   float dot_=1.-smoothstep(1.,3.2,B.z*girth);
-  c=mix(c,glow*C.x*(.5+.9*fract(C.w*7.3)+3.5*against*against*against)+shade*.9,dot_*.62);
+  c=mix(c,min(glow*C.x*(.5+.9*fract(C.w*7.3)+2.4*against*against*against),most_*.45)+shade*.9,dot_*.62);
   // Dew flashes, each at a moment of its own; and a spark of iron is a light, white first and then red.
   if(C.z>2.5) c+=glow*(.2+.8*C.x)*pow(.5+.5*sin(C.y*38.+C.w*40.),6.)*5.;
-  else if(C.z>1.5) c=mix(vec3(9.,5.2,2.),vec3(3.2,.7,.12),clamp(C.y*3.4,0.,1.));
+  else if(C.z>1.5) c=mix(vec3(22.,13.,5.),vec3(7.,1.5,.2),clamp(C.y*3.4,0.,1.));
   // As large as an eye, right before the lens, it would be all one sees.
   a*=mix(1.,.5,B.y)*B.w*smoothstep(1.8,4.2,at_);
   color=vec4(packed(c),a);
