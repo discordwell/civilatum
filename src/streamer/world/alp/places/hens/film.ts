@@ -51,7 +51,7 @@ export function film(site: Site): void {
     id: 'hens.street', at: [-148, ROOF.ridge + 2, HOUSE.z], half: [13, 3.4, 3], blend: 0.9,
     eye(s, shape, own): Eye | null {
       const { at: [x, y], yaw } = s.ride, deck = ROOF.ridge + RIDGE
-      return s.fall || y < deck - 0.4 || Math.cos(yaw) > -0.6 ? null : { ...own, at: [x + (shape < 1 ? 12 : 9.6), deck + 5.6, HOUSE.z - 3.6], aim: [-168, deck + 2.3, HOUSE.z + 0.9], up: [0, 1, 0], wide: shape < 1 ? 1.05 : 0.9, both: true, near: 0 }
+      return s.fall || y < deck - 0.4 || Math.cos(yaw) > -0.6 ? null : { ...own, at: [x + (shape < 1 ? 12 : 9.6), deck + 5.2, HOUSE.z + 2.7], aim: [-168, deck + 2.5, HOUSE.z - 0.9], up: [0, 1, 0], wide: shape < 1 ? 1.05 : 0.9, both: true, near: 0 }
     },
   })
   // She has him: one sees from below whom he sees.
