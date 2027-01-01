@@ -2,19 +2,22 @@ import { dice, lerp, mix3, type RGB, type Sink, type V3 } from '../../../../dead
 import { hills } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { ALP } from '../../stuff'
-import { barky, limb, net } from './forms'
+import { barky, limb } from './forms'
 import { BRACKEN, GAP_AT, wallAt } from './wall'
+import { strip } from './wild'
 
 // What looks through where the wall has fallen: the first trees of the forest that goes on up the mountain behind it. Trunks like towers, dead branches on them as far up as it is dark, and from there on one roof of needles over the other.
 
 const NEEDLES: RGB = [0.1, 0.17, 0.08], TIPS: RGB = [0.22, 0.32, 0.12]
-/** A branch with its needles is a roof: a ridge that sags and lifts its tip again, and to both sides of it what hangs down from it, ragged. */
+/** A branch: a spine that sags and lifts its tip again, and from it to both sides twigs full of needles that hang as from a washing line, ragged, with the light between them. */
 function bough(s: Sink, at: V3, turn: number, long: number, seed: number, fine: boolean): void {
-  const [c, n] = [Math.cos(turn), Math.sin(turn)], steps = fine ? 9 : 3
-  net(s, fine ? 6 : 2, steps, (u, v) => {
-    const k = u * 2 - 1, out = long * v, wide = long * 0.27 * Math.sin(Math.PI * Math.min(1, 0.16 + v * 0.84)) ** 0.7 * (fine ? 0.72 + 0.5 * dice(seed + Math.round(v * steps) * 3 + Math.sign(k)) : 1), y = long * (-0.42 * v + 0.2 * v ** 3)
-    return [at[0] + c * out - n * k * wide, at[1] + y - Math.abs(k) ** 1.4 * wide * (0.75 + 0.35 * dice(seed + Math.round(v * steps))), at[2] + n * out + c * k * wide]
-  }, { stuff: ALP.moss, turn: true, colour: (u, v) => mix3(NEEDLES, TIPS, Math.min(1, 0.15 + 0.5 * v + 0.45 * Math.abs(u * 2 - 1) ** 2)) })
+  const [c, n] = [Math.cos(turn), Math.sin(turn)], many = fine ? 11 : 4
+  const spine = (v: number): V3 => [at[0] + c * long * v, at[1] + long * (-0.4 * v + 0.22 * v ** 3), at[2] + n * long * v]
+  if (fine) strip(s, [0, 0.35, 0.7, 1].map(spine), (v) => 0.32 * (1 - 0.8 * v), () => [0.3, 0.24, 0.18], ALP.bark, [-n, 0, c])
+  for (let i = 0; i < many; i++) for (const side of [-1, 1]) {
+    const k = seed + i * 5 + side, v = (i + 0.35 + 0.5 * dice(k)) / many, o = spine(v), l = long * 0.3 * Math.sin(Math.PI * Math.min(1, 0.2 + v * 0.8)) ** 0.7 * (0.65 + 0.6 * dice(k + 1)), d: V3 = [-n * side * 0.86 + c * 0.42, 0, c * side * 0.86 + n * 0.42], hangs = 0.5 + 0.45 * dice(k + 2)
+    strip(s, (fine ? [0, 0.4, 0.75, 1] : [0, 1]).map((u): V3 => [o[0] + d[0] * l * u, o[1] - l * hangs * u ** 1.5, o[2] + d[2] * l * u]), (u) => (fine ? 0.058 : 0.13) * long * (1 - 0.75 * u), (u) => mix3(NEEDLES, TIPS, 0.1 + 0.5 * v + 0.35 * u), ALP.moss, [c, 0.35 * side, n])
+  }
 }
 function spruce(s: Sink, seed: number, r: number, high: number, fine: boolean): void {
   const trunk = Array.from({ length: 7 }, (_, i): V3 => [0.8 * hills(i * 0.7, seed, 131), i ? high * (i / 6) : -3, 0.8 * hills(i * 0.7, seed + 5, 131)])

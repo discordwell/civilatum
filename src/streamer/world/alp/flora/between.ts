@@ -58,5 +58,7 @@ export const BETWEEN: readonly Sown[] = [
   open(1456, 1522, LEFT, 15, 0.6), open(1462, 1530, RIGHT, 24, 0.7), by('clover', 1476, -8, 8), by('yarrow', 1494, 9, 7, 0.7), by('plantain', 1508, 8, 6, 0.8),
   // And between two walls again, back to where people live.
   stand(1532, 1562, RIGHT, 6, 9), stand(1540, 1570, LEFT, 5, 8), by('poppy', 1548, 8, 7, 0.8), by('daisy', 1574, -8, 8, 0.9),
+  // Before the spring nothing stands that one could not look over: people and cows come there to drink.
+  { ...open(494, 518, LEFT, 10, 0.5), flowers: 0 },
   ...TRODDEN, ...PATHS,
 ]
