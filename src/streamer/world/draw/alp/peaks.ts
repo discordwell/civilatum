@@ -291,7 +291,7 @@ void main(){
       float storey=fract(down_*2.1+t.z*7.);
       half_=(.07+.235*down_)*(.78+.3*storey)*(.85+.3*t.y);
       half_=min(half_,.62);
-      open_=exp(-down_*down_*1.15)*(.7+.5*storey);
+      open_=exp(-down_*down_*.85)*(.7+.5*storey);
     }else{
       float top_=min(down_/.6,1.), knob=knobs(vec2(x*4.3+t.x*50.,down_*4.3+t.z*50.));
       half_=(.28+.4*t.x*t.x)*sqrt(max(1.-(1.-top_)*(1.-top_),0.))*(.72+.55*knob);
@@ -390,7 +390,7 @@ vec3 peaked(vec3 c, vec3 d, float px){
   // The wood: a crown is as broad as it is at that distance, and from one size of them to the next it goes over crown by crown.
   vec4 w=textureLod(grown,q,0.);
   if(w.r>.01){
-    float size_=log2(clamp(r,1.05,60.)*12.), goes_=fract(size_), often=exp2(floor(size_)), kind=w.g<.25?1.:0.;
+    float size_=log2(clamp(r,.9,60.)*11.), goes_=fract(size_), often=exp2(floor(size_)), kind=w.g<.25?1.:0.;
     // (Half of the way there is only one of them, and that costs one look.)
     vec4 crown=crowned(a/6.283185,t,goes_<.72?often:often*2.,kind,px);
     if(goes_>.28&&goes_<.72){ vec4 b_=crowned(a/6.283185,t,often*2.,kind,px); crown=mix(crown,b_,smoothstep(-.12,.12,b_.g-crown.g+(goes_-.5)*5.1)); }
@@ -448,7 +448,7 @@ vec3 peaked(vec3 c, vec3 d, float px){
   if(alpDeep.w>.01&&r<7.){
     // No two hollows have as much of it, nor as high up, and its edge is torn: filled to one line they were balls of cotton wool in a row.
     float sheet_=textureLod(veil,vec2(round_*13.+time*.00003,t*3.1+.3),2.).g*.6+textureLod(veil,vec2(round_*31.-time*.00005,t*9.+.7),1.5).g*.4, has_=textureLod(veil,vec2(round_*7.+.27,t*1.3+.55),3.).g;
-    float lies_=min(alpDeep.w*1.1,.55)*smoothstep(.1,1.05,w.b*.8+1.5*(sheet_-.5))*smoothstep(.36,.62,has_)*(1.-smoothstep(.12,.55,high+.5*(has_-.5)+.2*(sheet_-.5)))*smoothstep(.55,1.1,r)*(1.-smoothstep(4.5,7.,r));
+    float lies_=min(alpDeep.w*1.25,.66)*smoothstep(.12,.85,w.b+1.3*(sheet_-.5))*mix(.45,1.,smoothstep(.34,.56,has_))*(1.-smoothstep(.16,.62,high+.5*(has_-.5)+.2*(sheet_-.5)))*smoothstep(.55,1.1,r)*(1.-smoothstep(4.5,7.,r));
     seen=mix(seen,alpHollow.rgb*(.8+.3*billow_)+alpCrest.rgb*(.05+.3*sun_),lies_);
   }
   seen=mix(seen,mix(puff,mist,.35),max(climbs*.93,bank_*.94));
