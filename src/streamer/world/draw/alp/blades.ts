@@ -43,7 +43,7 @@ float room(vec2 p, float y){
   return min(textureLod(cover,v,0.).r,min(textureLod(cover,v+w,0.).r,textureLod(cover,v-w,0.).r))*${COVER_DEEP}.+covered.w-y;
 }
 /** How much light of the sky is left between so many metres of grass over a point. */
-float under_(float over, float thick){ return .22+.78*exp(-max(over,0.)*.23*thick); }
+float under_(float over, float thick){ return .4+.6*exp(-max(over,0.)*.23*thick); }
 `
 
 export const BLADE_VERTEX = `
@@ -81,7 +81,8 @@ void main(){
 #else
   // Under a stand there is none of it but at its edge. And towards the path it thins out in bays.
   float worn=smoothstep(-.9,.9,g.w+2.1*smoothstep(.42,.7,small.r*.6+textureLod(marks,vec3(at/17.,${BLOTS}.),0.).g*.4)+(small.g-.5)*2.4+(small.b-.5)*1.2);
-  if(g.y*worn*shape.z<k.z||g.x>3.6+k.x) { none(); return; }
+  // Where there is little of it whole tufts are missing, and not blades out of each: a blade alone on the bare path looked like litter.
+  if(g.y*worn*shape.z<k.z*.3+.7*fract(r.z*7.3+r.w*3.1)||g.x>3.6+k.x) { none(); return; }
   tall=min(g.x,1.05)*mix(.5,1.15,k.w*k.w*.7+.3*r.w)*mix(.6,1.,worn)*(.75+.5*small.r);
   broad=mix(.022,.046,k.x);
   bends=.2+.7*k.y*k.y;
@@ -127,6 +128,12 @@ void main(){
   float t2=turn+1.57+(k.w-.5)*2.2*up+(r.x-.5)*1.4;
   vec3 S=vec3(cos(t2),0.,sin(t2));
   S=normalize(S-T*dot(S,T));
+  // Seen from its edge a blade would be nothing, and its tip a needle that hangs in the air: it turns a little to whoever looks.
+  vec3 V=eye-vec3(at.x+out_.x,y+high,at.y+out_.y), F=cross(T,V);
+  F/=max(length(F),1e-3);
+  float thin_=1.-smoothstep(0.,.45,abs(dot(cross(S,T),V))/max(length(V),.01));
+  S=mix(S,F*(dot(F,S)<0.?-1.:1.),thin_*.75);
+  S/=max(length(S),1e-3);
   vec3 N=cross(S,T);
   float w=max(broad*shape.x,px*.62)*min((1.-up)*2.6,1.)*mix(.62,1.,min(up*3.5,1.));
   vec3 P=vec3(at.x+out_.x,y-.03+high,at.y+out_.y)+S*side*w*.5;
@@ -165,6 +172,7 @@ void main(){
 #endif
   // The last hand's breadth of the tip is often dry.
   c=mix(c,vec3(.68,.56,.3),smoothstep(.86,1.,up)*step(.6,fract(own*3.3))*.6);
+  c*=1.+.3*gusts(at)*up;
   P_u=vec4(P,up);
   N_v=vec4(N,side);
   S_s=vec4(S,sun);
@@ -177,19 +185,20 @@ void main(){
 /** How a leaf takes the light, for blades and for plants: \`c\` its paint as light, \`thin\` how much of it goes through, \`n\` the side one sees. */
 export const LEAFLIGHT = `
 /** The colour of the light that has been through it: what is green lets yellow green through and holds back the blue. */
-vec3 sieved(vec3 c){ return pow(max(c,vec3(1e-4)),vec3(.72,.7,.95))*vec3(1.02,1.12,.5); }
+vec3 sieved(vec3 c){ return pow(max(c,vec3(1e-4)),vec3(.72,.7,.95))*vec3(1.,1.06,.54); }
 vec3 leafed(vec3 c, vec3 gone, vec3 n, vec3 way, float sun, float open_, float thin, float wax){
   float l=dot(n,key), into=max(dot(way,key),0.);
   vec3 front=c*max(l,0.)*(1.-.35*thin);
   // Against the sun most of it comes straight on: that is why grass burns when one looks into the light.
   float i2=into*into;
-  vec3 back=gone*max(-l*.82+.18,0.)*thin*(.68+2.1*i2*i2);
+  vec3 back=gone*max(-l*.82+.18,0.)*thin*(.58+1.75*i2*i2);
   vec3 h=halfway(way);
   float shine=pow(max(dot(n,h),0.),34.)*wax*(.25+.75*pow(1.-max(dot(-way,n),0.),3.));
   vec3 lit=glow*sun*(front+back+vec3(shine));
   // The sky from above, and what the others throw back: green from all sides.
-  vec3 sky=shade*(.62+.38*n.y)*open_, round_=(glow*.16*sun+shade*.12)*vec3(.5,.62,.2)*open_;
-  return lit+c*(sky+round_)+gone*thin*shade*.22*open_+wax*.05*shade*pow(1.-max(dot(-way,n),0.),4.)*open_;
+  // In the shade under an open sky it is day: green light goes to and fro between the blades.
+  vec3 sky=shade*(.95+.45*n.y)*open_, round_=(glow*(.16*sun+.05)+shade*.3)*vec3(.55,.68,.24)*open_;
+  return lit+c*(sky+round_)+gone*thin*shade*.42*open_+wax*.05*shade*pow(1.-max(dot(-way,n),0.),4.)*open_;
 }
 `
 
@@ -226,7 +235,7 @@ void main(){
       float in_=1.-smoothstep(1.-px/R*.5,1.+px/R*.5,q);
       vec2 s=o/R;
       float up_=s.x, spark=exp(-dot(s-vec2(.35,.3),s-vec2(.35,.3))*26.), low_=(1.-smoothstep(-.8,.1,up_));
-      vec3 drop=mix(lit*.8,airAt(vec3(way.x,.4,way.z))*.6,.35)+glow*S_s.w*(t*2.4*low_+vec3(9.)*spark);
+      vec3 drop=mix(lit*.85,airAt(vec3(way.x,.4,way.z))*.6,.1+.25*S_s.w)+glow*S_s.w*(t*2.4*low_+vec3(9.)*spark);
       lit=mix(lit,drop,in_*(1.-smoothstep(9.,16.,far)));
     }
   }

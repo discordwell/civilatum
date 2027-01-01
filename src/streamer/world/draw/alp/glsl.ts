@@ -32,6 +32,11 @@ float through_(vec2 p, float up, vec2 slope){
   }
   return exp(-deep*.17/max(key.y,.3));
 }
+/** The wind goes over the land in waves: how much of one is here now, 0 to 1. Where it lays the grass over one sees its pale side: that is the sheen that runs over a meadow. */
+float gusts(vec2 p){
+  float a=textureLod(marks,vec3(p/83.-time*vec2(.031,.019)*keyWind.w,${BLOTS}.),0.).r, b=textureLod(marks,vec3(p/27.-time*vec2(.067,.041)*keyWind.w,${BLOTS}.),0.).g;
+  return smoothstep(.4,.82,a*.64+b*.42);
+}
 /** Between the blades it comes down in streaks that lie the way it shines, and in flecks. */
 float flecks(vec2 p, float lit){
   vec2 s=normalize(key.xz+1e-4), q=vec2(dot(p,vec2(-s.y,s.x)),dot(p,s));
@@ -73,8 +78,7 @@ vec4 stirred(vec2 p){
 }
 /** How far the wind lays it over there, and which way. Slow and long, and small and quick over that. */
 vec2 blown(vec2 p, float own){
-  float a=textureLod(marks,vec3(p/83.-time*vec2(.031,.019)*keyWind.w,${BLOTS}.),0.).r, b=textureLod(marks,vec3(p/27.-time*vec2(.067,.041)*keyWind.w,${BLOTS}.),0.).g;
-  float gust=smoothstep(.4,.82,a*.64+b*.42);
+  float gust=gusts(p);
   vec2 w=vec2(.84,.54)*(.05+.5*gust)*keyWind.w;
   return w+vec2(sin(time*(1.7+own)+own*40.+p.x*.21),cos(time*(1.4+own*.7)+own*23.+p.y*.19))*(.035+.06*gust)*keyWind.w+windHere(p)*.09;
 }

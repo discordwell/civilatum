@@ -12,9 +12,9 @@ import { chromium } from 'playwright-core'
 
 const [dist, out = fileURLToPath(new URL('../public/cheese/', import.meta.url))] = process.argv.slice(2)
 if (!dist) { console.log('og-cheese.mjs <built page of Streamer Mode> [out folder]'); process.exit(2) }
-/** Where he stands on the map, and which way he looks; and the two eyes, in metres from his foot: where each stands, what it looks at, how wide it is. */
+/** Where he stands on the map, and which way he looks; and the two eyes, in metres from his foot: where each stands, what it looks at, how wide it is. The first one is the eye he has there anyway, a little nearer. */
 const HE = { at: [8, 22.2, 76], yaw: -0.5 }
-const PICTURE = { by: [-7.5, 1.5, 2.5], to: [3, 3.4, -0.6], wide: 0.8 }, FACE = { by: [3.4, 3.1, 2.6], to: [0, 3.35, 0], wide: 0.62 }
+const PICTURE = { by: [-7.34, 1.33, 0.5], to: [3.64, 2.45, 1.5], wide: 0.85 }, FACE = { by: [-3.5, 2.95, 0.5], to: [0, 3.2, 0], wide: 0.6 }
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2' }
 const server = createServer((q, r) => {
@@ -34,24 +34,23 @@ try {
   page.setDefaultTimeout(15 * 60000)
   await page.goto(`http://127.0.0.1:${server.address().port}/streamer/?game=streamer&only=world&play=alp&at=yard.view&still=1&bare=1&mute=1&quality=0&voice=fake&speech=fake&camera=fake`)
   await page.waitForFunction(() => window.world?.cost().triangles > 0, null, { polling: 500 })
+  // The same ticks each time: then the same bees fly through it.
+  await page.evaluate((he) => {
+    world.goto(he)
+    world.run(40, '')
+    const s = world.state()
+    // He looks at whoever looks at him.
+    s.act = { kind: 'look', tick: s.tick }
+    world.run(30, '')
+    world.light({ fine: true })
+  }, HE)
   const taken = async ({ by, to, wide }, options) => {
-    await page.evaluate(([he, by, to, wide]) => {
-      world.goto(he)
-      world.run(40, '')
-      const s = world.state()
-      // He looks at whoever looks at him.
-      s.act = { kind: 'look', tick: s.tick }
-      world.run(30, '')
-      const at = s.ride.at, off = (d) => at.map((v, i) => v + d[i])
-      world.light({ fine: true })
-      world.look({ at: off(by), aim: off(to), up: [0, 1, 0], wide, on: off([0, 2, 0]), soft: 1 })
-    }, [HE, by, to, wide])
     // Twice: whoever was not in the picture before is in the next one.
-    for (let i = 0; i < 2; i++) {
-      await page.evaluate(() => world.look('behind'))
-      await page.evaluate(([at, aim, wide, on]) => { const o = world.state().ride.at, off = (d) => o.map((v, i) => v + d[i]); world.look({ at: off(at), aim: off(aim), up: [0, 1, 0], wide, on: off(on), soft: 1 }) }, [by, to, wide, [0, 2, 0]])
-      await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 100)))))
-    }
+    for (let i = 0; i < 2; i++) await page.evaluate(([by, to, wide]) => new Promise((ok) => {
+      const at = world.state().ride.at, off = (d) => at.map((v, k) => v + d[k])
+      world.look({ at: off(by), aim: off(to), up: [0, 1, 0], wide, on: off([0, 2, 0]) })
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 100)))
+    }), [by, to, wide])
     return page.screenshot(options)
   }
   await taken(PICTURE, { path: join(out, 'og.jpg'), type: 'jpeg', quality: 90 })

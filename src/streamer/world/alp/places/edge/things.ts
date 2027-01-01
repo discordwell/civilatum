@@ -52,8 +52,8 @@ export function* stands(site: Site): Generator<void, void, void> {
     },
     solid: (s) => cord(s, line, (u) => 1.25 - 0.45 * u, SILVER, 0, 10), floor: 'wood', seen: 420,
   })
-  site.way({ id: 'root', points: [[0.8, foot[1] + 0.1, 189.5] as V3, ...line.filter((_, i) => i >= 9 && i <= 29 && i % 4 === 1).map((p): V3 => add(p, [0, 1.05, 0])), [x1 - 1.5, y, z - 0.7]], pull: 2.6 })
-  site.way({ id: 'bench', points: [[x1 - 1, y, z - 0.6], [x1 - 7, y, z], [x0 + 2, y + 0.05, z], add(RAIL[0]!, [-1.5, THICK, 0.1])], pull: 1.5 })
+  site.way({ id: 'root', points: [[0.8, foot[1] + 0.1, 189.5] as V3, ...line.filter((_, i) => i >= 9 && i <= 29 && i % 4 === 1).map((p): V3 => add(p, [0, 1.05, 0])), [x1 - 1.5, y, z - 0.7]], pull: 3.4 })
+  site.way({ id: 'bench', points: [[x1 - 1, y, z - 0.6], [x1 - 7, y, z], [x0 + 2, y + 0.05, z], add(RAIL[0]!, [-5, THICK, 0])], pull: 5.2 })
   yield
   rail(site)
   yield

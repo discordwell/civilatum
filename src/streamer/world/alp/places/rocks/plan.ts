@@ -8,13 +8,20 @@ export interface Track { long: number; near(x: number, z: number): { s: number; 
 export function track(points: readonly (readonly [number, number])[]): Track {
   const far = [0]
   for (let i = 1; i < points.length; i++) far.push(far[i - 1]! + Math.hypot(points[i]![0] - points[i - 1]![0], points[i]![1] - points[i - 1]![1]))
-  const long = far.at(-1)!
+  const long = far.at(-1)!, all = points.slice(1).map((_, i) => i + 1)
+  // Of a long line only the pieces round there: whoever is farther than 20 m from all of them is told that, and nothing else.
+  const cells = new Map<number, number[]>(), cell = (v: number): number => Math.floor(v / 8) + 500
+  if (all.length > 24) for (const i of all) {
+    const [a, b] = [points[i - 1]!, points[i]!]
+    for (let p = cell(Math.min(a[0], b[0]) - 20); p <= cell(Math.max(a[0], b[0]) + 20); p++) for (let q = cell(Math.min(a[1], b[1]) - 20); q <= cell(Math.max(a[1], b[1]) + 20); q++) { const k = p * 1000 + q, had = cells.get(k); if (had) had.push(i); else cells.set(k, [i]) }
+  }
+  const few = cells.size ? (x: number, z: number): readonly number[] => cells.get(cell(x) * 1000 + cell(z)) ?? [] : null
   return {
     long,
     /** `aside`: metres to the right of whoever goes along it. */
     near(x, z) {
       let out = { s: 0, aside: 0, d: Infinity }
-      for (let i = 1; i < points.length; i++) {
+      for (const i of few ? few(x, z) : all) {
         const [a, b] = [points[i - 1]!, points[i]!], [dx, dz] = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(dx, dz) || 1
         const u = ((x - a[0]) * dx + (z - a[1]) * dz) / (l * l), t = i === 1 ? Math.min(u, 1) : i === points.length - 1 ? Math.max(u, 0) : clamp(u), [ox, oz] = [x - a[0] - dx * t, z - a[1] - dz * t], d = Math.hypot(ox, oz)
         if (d < out.d) out = { s: far[i - 1]! + t * l, aside: ((z - a[1]) * dx - (x - a[0]) * dz) / l, d }
@@ -51,33 +58,51 @@ const TONGUE = track(RUN.filter(([x, z]) => x < 141 && z < -272))
 export const MOUND = { x: 105.6, z: -266.5 } as const
 
 const WEST = 126, EAST = 210
+/** What else is left of it, in the shade of a stone or a hollow: middle, half as long and as wide, which way, how thick. */
+const LEFT: readonly (readonly [x: number, z: number, long: number, wide: number, turn: number, thick: number])[] = [[151, -268, 9, 4.6, 0.3, 1.1], [90, -311, 8, 4, -0.5, 0.9], [238, -291, 7, 3.4, 0.9, 0.8], [217, -296, 5, 3, -0.2, 0.6], [74, -286, 6, 3, 0.7, 0.6], [208, -284, 7, 3.4, 1.2, 0.8], [168, -286, 6, 3.4, -0.4, 0.7]]
 /** How high over the snow one stands on the sledge, and where that waits. */
-export const SLATS = 2.7, START = { x: 193, y: 123, z: -351.5 } as const
+export const SLATS = 2.7, START = { x: 193, y: 121.6, z: -351.5 } as const
+/** The way up to it: along the wall, where the wind has piled the snow up higher and higher. */
+export const DRIFT = track(rounded([[240, -344.4], [232, -347.4], [223, -349.8], [213, -351.2], [202, -351.5]]))
 export type Ground = (x: number, z: number) => number
 /** How high the snow lies at a point; where there is none, a little below the ground. */
 export function snowOver(ground: Ground): Ground {
   const road = new Map<number, number>()
   const path = (s: number): number => { const k = Math.round(s); if (!road.has(k)) { const p = PATH.at(k); road.set(k, ground(p.x, p.z)) } return road.get(k)! }
+  const near = (x: number, z: number): boolean => (x > 92 && x < 250 && z < -262 && (x < 214 || z < -324)) || LEFT.some(([a, b]) => Math.abs(x - a) < 13 && Math.abs(z - b) < 13)
   return (x, z) => {
-    const g = ground(x, z), p = PATH.near(x, z), up = -p.aside, roof = rise(ROOF.from - 3, ROOF.from + 0.5, p.s) * (1 - rise(ROOF.to - 0.5, ROOF.to + 3, p.s))
+    const g = ground(x, z)
+    if (!near(x, z)) return g - 0.6
+    const p = PATH.near(x, z), up = -p.aside, roof = rise(ROOF.from - 3, ROOF.from + 0.5, p.s) * (1 - rise(ROOF.to - 0.5, ROOF.to + 3, p.s))
     // The drift behind the wall: how far inside of its edge one is, and how thick it is there.
     const inside = Math.min(x - WEST + 3 * hills(z / 7, 3, 4), EAST - x + 3 * hills(z / 9, 5, 5) - rise(-346, -330, z) * 6, up - mix(6.4 + 1.5 * hills(x / 8, 2, 6), -9, roof))
     const drift = g + 5.2 * rise(0, 9, inside) + 1.6 * rise(-346, -362, z)
-    const over = path(clamp(p.s, 0, PATH.long)) + 10.2 + 0.17 * Math.max(up, -3) + 0.0018 * up * up, wide = rise(ROOF.from - 8, ROOF.from + 6, p.s) * (1 - rise(ROOF.to - 2, ROOF.to + 9, p.s))
+    const over = path(clamp(p.s, 0, PATH.long)) + 10.2 + 0.17 * Math.max(up, -3) + 0.0018 * up * up, wide = rise(ROOF.from - 11, ROOF.from - 1.5, p.s) * (1 - rise(ROOF.to + 1.5, ROOF.to + 11, p.s))
     let y = mix(drift, g + (over - g) * rise(0, 6, inside), wide)
     // The tongue, and the bank which the sledge throws up on the outside of its bend.
-    const t = TONGUE.near(x, z), half = mix(8.5, 5.4, clamp(t.s / TONGUE.long)) + 1.3 * hills(t.s / 6, t.aside > 0 ? 8 : 4, 7), end = Math.min(half - Math.abs(t.aside), TONGUE.long - t.s)
+    const t = TONGUE.near(x, z), half = mix(8.5, 5.4, clamp(t.s / TONGUE.long)) + 1.3 * hills(t.s / 6, t.aside > 0 ? 8 : 4, 7), end = Math.min(half - Math.abs(t.aside), TONGUE.long - t.s, t.s + 5)
     const tongue = t.d > 14 ? 0 : 2.3 * rise(0, 4.5, end)
     y = Math.max(y, g) + tongue * (1 - rise(0, 4, Math.max(y, g) - g))
+    for (const [px, pz, long, wide_, turn, thick] of LEFT) {
+      const [dx, dz] = [x - px, z - pz]
+      if (Math.abs(dx) > 14 || Math.abs(dz) > 14) continue
+      const [c, n] = [Math.cos(turn), Math.sin(turn)], d = 1 - Math.hypot((dx * c + dz * n) / long, (dz * c - dx * n) / wide_) + 0.22 * hills(x / 2.6, z / 2.6, 12)
+      y = Math.max(y, g + thick * rise(0, 0.55, d) - (d > 0 ? 0 : 1))
+    }
     const b = RUNS.near(x, z), bank = rise(46, 62, b.s) * (1 - rise(97, 110, b.s))
     if (b.d < 16 && bank) y += bank * (3.4 * Math.exp(-(((b.aside - 7) / 2.3) ** 2)) + 0.05 * Math.max(0, b.aside) ** 1.5 * (b.aside < 7 ? 1 : Math.max(0, 1 - (b.aside - 7) / 3)))
     // Where the sledge stands the wind has heaped it up: a hill to start from, and behind it a sill as high as its slats, up to which the path comes.
-    const hill = 1 - rise(4, 11, Math.hypot(x - START.x, z - START.z)), sill = rise(START.x + 3.9, START.x + 5.1, x) * (1 - rise(208, 213, x)) * (1 - rise(3.6, 8, Math.abs(z - START.z)))
-    y = mix(mix(y, START.y - 0.1 * (START.x - x), hill), Math.max(START.y + SLATS, g + 0.03), sill)
+    const hill = 1 - rise(4, 11, Math.hypot(x - START.x, z - START.z)), high = START.y + SLATS, sill = rise(START.x + 3.9, START.x + 5.1, x) * (1 - rise(203, 210, x)) * (1 - rise(3.6, 8, Math.abs(z - START.z)))
+    y = mix(mix(y, START.y - 0.1 * (START.x - x), hill), Math.max(high, g + 0.03), sill)
+    if (x > 196 && z < -326) {
+      const d = DRIFT.near(x, z), from = DRIFT.at(0), lies = mix(ground(from.x, from.z) + 0.12, high, clamp(d.s / DRIFT.long))
+      // To the left of whoever comes up it falls away, to his right it leans against the wall.
+      y = Math.max(y, mix(g - 0.3, lies, (d.aside < 0 ? 1 - rise(3.6, 13, -d.aside) : 1 - rise(9, 14, d.aside) * 0.2) * rise(-3, 1.5, d.s) * (1 - rise(DRIFT.long, DRIFT.long + 6, d.s))))
+    }
     const thick = y - g
     if (thick < 0.02) return g - 0.6
     // Dished by the sun, and in long waves from the wind.
-    const free = (1 - hill) * (1 - sill) * rise(0, 1.6, thick) * rise(0, 3.2, Math.abs(b.aside) + (b.s > 150 || (b.s <= 0 && b.d > 3) ? 9 : 0))
+    const free = (1 - hill) * (1 - sill) * (x > 203 && z < -334 ? 0.35 : 1) * rise(0, 1.6, thick) * rise(0, 3.2, Math.abs(b.aside) + (b.s > 150 || (b.s <= 0 && b.d > 3) ? 9 : 0))
     return y - 0.25 * (1 - rise(0, 0.5, thick)) + (1 - hill) * (1 - sill) * rise(0, 1.6, thick) * 0.5 * hills(x / 15, z / 11, 8) + free * (0.2 * hills(x / 4.6, z / 3.7, 9) + 0.12 * hills(x / 1.9, z / 1.6, 10))
   }
 }

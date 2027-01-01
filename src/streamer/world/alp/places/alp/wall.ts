@@ -3,7 +3,7 @@ import { clamp, hills, rise } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { WALL } from '../../height'
 import { ALP } from '../../stuff'
-import { barky, limb, lumps, net, rock, weathered } from './forms'
+import { barky, gneiss, limb, lumps, net, rock } from './forms'
 import { strip } from './wild'
 
 // The wall in the north: a man has laid it, his father before him, and his sons mend it every spring. No mortar: every stone lies on two others, the large ones below, small ones wedged between, and slabs across the top that hold it all by their weight. It is as high as his chest, and
@@ -15,8 +15,8 @@ const COURSES = [3.2, 2.8, 2.5, 2.25, 2.05, 1.9] as const, MANY = COURSES.length
 const UP = [0, ...COURSES.map((_, i) => COURSES.slice(0, i + 1).reduce((n, h) => n + h, 0))]
 /** What a stone is made as: each course sizes its own. */
 const COURSE = 2.45
-/** At its eastern end, over the abyss, it goes down like a stair, a course after the other: over so many metres. */
-const STAIR = 104
+/** Towards its eastern end, over the abyss, it goes down like a stair, a course after the other, over so many metres; and so many before its end, where it turns the corner, only the lowest is left: in the air nobody can turn. */
+const STAIR = 96, LOW = 76
 /** Where it has fallen: so many metres to each side of there it comes down like steps. */
 export const GAP = { x: -112, half: 13 } as const
 
@@ -36,7 +36,7 @@ export const GAP_AT = (() => { let best = 0; for (let d = 0; d < LONG; d++) if (
 /** So many courses are left there. */
 const courses = (d: number): number => Math.min(MANY, Math.floor(stands(d) * MANY + 0.65))
 /** How much of it stands there: 1 all of it, 0 only what lies in the grass. */
-export const stands = (d: number): number => Math.min(clamp((LONG - 2 - d) / STAIR + 0.1), clamp(rise(GAP.half * 0.35, GAP.half * 1.5, Math.abs(d - GAP_AT + 1.5 * hills(d / 3, 5, 102))) + 0.03 * hills(d / 60, 6, 103)))
+export const stands = (d: number): number => Math.min(d > LONG - 2 ? 0 : Math.max(0.2, clamp((LONG - LOW - d) / STAIR + 0.2)), clamp(rise(GAP.half * 0.35, GAP.half * 1.5, Math.abs(d - GAP_AT + 1.5 * hills(d / 3, 5, 102))) + 0.03 * hills(d / 60, 6, 103)))
 
 const SIZES = [3.4, 4.1, 4.8, 5.6, 6.6] as const
 /** The face of each looks to +z. Two of each size, so that no eye finds the same one twice. */
@@ -54,7 +54,7 @@ function face(s: Sink, f: ReturnType<typeof turned>, r: V3, seed: number, fine: 
     const deep = r[2] * (1 - rise(fine ? 0.76 : 0.9, 1, edge) ** 1.6 * (fine ? 0.72 : 0.3)) + (fine ? 0.13 * lumps([x * r[0], y * r[1], seed], 1.3, seed) + 0.05 * lumps([x * r[0], y * r[1], seed], 0.45, seed + 2) : 0) + 0.12 * x * (dice(seed + 9) - 0.5) + 0.2 * y * (dice(seed + 8) - 0.5)
     const p: V3 = [x * r[0] * k * (1 + 0.03 * Math.sin(y * 3 + seed)), y * r[1] * k * (1 + 0.05 * Math.sin(x * 2.4 + seed)), deep]
     return add(add(add(f.o, f.x, p[0]), f.y, p[1]), f.z, p[2])
-  }, { stuff: ALP.rock, turn: true, colour: (_u, v, p, n) => weathered([p[0], p[1] + 2.2, p[2]], n, seed, { mossy: 0.3 + 0.25 * v, foot: 1 }) })
+  }, { stuff: ALP.rock, turn: true, colour: gneiss(seed) })
 }
 /** Slabs across the top. One rides on them. */
 const SLABS: readonly Prop[] = [[2.6, 0.5], [3.1, 0.58], [2.2, 0.46], [3.6, 0.54]].map(([half, thick], i) => ({
@@ -67,7 +67,7 @@ function slab(s: Sink, half: number, thick: number, seed: number, fine: boolean)
     const a = -u * Math.PI * 2, c = Math.cos(a), n = Math.sin(a), k = 1 / Math.max(Math.abs(c), Math.abs(n)) ** 0.86, out = v < 0.62 ? v / 0.62 : 1 - 0.5 * ((v - 0.62) / 0.38), y = v < 0.55 ? thick : lerp(thick, -thick, (v - 0.55) / 0.45)
     const broken = 1 - 0.07 * dice(Math.floor(u * 11) + seed) + 0.03 * Math.sin(a * 5 + seed), p: V3 = [c * k * out * broken * half, y, n * k * out * broken * (HEAD + 0.85)]
     return [p[0], p[1] + (fine ? 0.05 * lumps(p, 1.1, seed) * (v < 0.7 ? 1 : 0.4) : 0), p[2]]
-  }, { round: true, stuff: ALP.rock, colour: (_u, _v, p, n) => weathered([p[0], p[1] + 2, p[2]], n, seed, { mossy: 0.42, foot: 1 }) })
+  }, { round: true, stuff: ALP.rock, colour: gneiss(seed) })
 }
 
 const FROND: RGB = [0.24, 0.42, 0.13], YOUNG: RGB = [0.4, 0.56, 0.2]
@@ -112,29 +112,30 @@ function* trunk(site: Site): Generator<void, void, void> {
   const [{ x: ax, z: az, yaw: ay }, high] = [wallAt(from), foot(site, from + long * OVER) + TOP + 0.35], low = site.land(ax + Math.sin(ay) * 13, az + Math.cos(ay) * 13) + 0.2
   const at = (v: number): V3 => { const { x, z, yaw } = wallAt(from + v * long), out = lerp(13, -3.6, v); return [x + Math.sin(yaw) * out, low + (high - low) * (v / OVER) - (1.5 - 0.72 * v), z + Math.cos(yaw) * out] }
   const line = Array.from({ length: 12 }, (_, i) => at((i / 11) * ENDS))
-  site.draw((s) => limb(s, line, (v) => 1.5 - 0.72 * v * ENDS, { seed: 17, segs: 20, rings: 70, lump: 0.05, colour: barky(17, 0.12) }), { solid: true, floor: 'wood', seen: 420 })
+  site.draw((s) => limb(s, line, (v) => 1.5 - 0.72 * v * ENDS, { seed: 17, segs: 20, rings: 70, lump: 0.05, colour: barky(17) }), { solid: true, floor: 'wood', seen: 420 })
   yield
   site.draw((s) => {
     // Stubs of its lower branches, as a ladder for squirrels, and beards of lichen on them.
     for (let i = 0; i < 26; i++) {
       const v = 0.08 + 0.55 * (i / 26), o = at(v), { yaw } = wallAt(from + v * long), side = i % 3 ? 1 : -1, l = 1.6 + 3.4 * dice(i + 3), a = yaw + side * -1.35 + 0.4 * (dice(i) - 0.5), y = 0.2 + 1.5 * dice(i + 7) * (side > 0 ? 0.3 : 1)
       const tip = add(o, [Math.cos(a) * (l + 1.2), y - 0.5, -Math.sin(a) * (l + 1.2)])
-      limb(s, [add(o, [Math.cos(a), 0.1, -Math.sin(a)]), add(mix3(o, tip, 0.6), [0, 0.35, 0]), tip], (t) => 0.2 * (1 - 0.75 * t), { seed: 40 + i, segs: 7, rings: 6, colour: barky(40 + i, 0.2) })
+      limb(s, [add(o, [Math.cos(a), 0.1, -Math.sin(a)]), add(mix3(o, tip, 0.6), [0, 0.35, 0]), tip], (t) => 0.2 * (1 - 0.75 * t), { seed: 40 + i, segs: 7, rings: 6, colour: barky(40 + i) })
       for (let j = 0; j < 7; j++) { const q = mix3(o, tip, 0.35 + 0.65 * dice(i * 9 + j)), w = dice(j + i * 5) * 6, d = 0.5 + 1.1 * dice(j * 3 + i); strip(s, [q, add(q, [Math.cos(w) * 0.12, -d * 0.6, Math.sin(w) * 0.12]), add(q, [Math.cos(w) * 0.05, -d, Math.sin(w) * 0.05])], (n) => 0.06 * (1.1 - n), () => [0.56, 0.62, 0.47], ALP.moss, [Math.sin(w), 0, -Math.cos(w)]) }
     }
   }, { seen: 160 })
   yield
   const over: V3[] = line.map((p, i): V3 => [p[0], p[1] + 1.5 - 0.72 * (i / 11) * ENDS, p[2]])
   for (let d = from + long * ENDS + 3; d < LONG - 6; d += 5) { const { x, z } = wallAt(d); over.push([x, foot(site, d) + UP[courses(d)]! + 1.06, z]) }
-  for (const [x, z] of [[263, -277], [258, -264]] as const) over.push([x, site.land(x, z), z])
+  for (const [x, z] of [[264.5, -277.5], [259, -264]] as const) over.push([x, site.land(x, z), z])
   site.way({ id: 'wall-top', points: over, pull: 3 })
 }
 
-/** Where it turns the corner the rock stands out of the turf, between it and the abyss. */
+/** Where it turns the corner it leans against living rock, that stands between it and the abyss: whoever comes down that stair too fast is turned along it, and not out into the air. */
 function outcrop(site: Site): void {
-  const y = site.land(284, -320)
-  for (const [i, [x, z, r, yaw]] of ([[287, -331, [7.4, 7.6, 4.4], -0.95], [290, -320, [6, 5, 4], -1.3], [288.5, -309, [4.6, 3.2, 3.4], -1.75]] as const).entries())
-    site.draw((s) => rock(s, turned([x, y + r[1] * 0.35, z], yaw), [...r] as unknown as V3, 160 + i, { net: [38, 24], mossy: 0.5, faces: 9 }), { solid: true, floor: 'stone', seen: 420 })
+  for (let d = LONG - LOW + 4, i = 0; d < LONG + 2; d += 5.2, i++) {
+    const { x, z, yaw } = wallAt(Math.min(LONG - 1, d)), out = 5.5 + 0.5 * dice(i), high = 8 + 2.2 * dice(i + 20) - (d > LONG - 8 ? 4 : 0)
+    site.draw((s) => rock(s, turned([x - Math.sin(yaw) * out, foot(site, d) + 1 + high * 0.3, z - Math.cos(yaw) * out], yaw + 0.16 * (dice(i + 9) - 0.5)), [5.6, high, 3], 160 + i, { net: [34, 22], faces: 9 }), { solid: true, floor: 'stone', seen: 420 })
+  }
 }
 
 /** Lays it: `holes` are the joints that somebody has made his door, as far along the wall and as high. */
@@ -188,7 +189,7 @@ export function* wall(site: Site, holes: readonly (readonly [along: number, up: 
     // Where people climb over it they have cleared a way, and what lay under the spruce it has pressed into the ground.
     if (Math.abs(x - gx - 1.5 * Math.sin(z * 0.2)) < 3.6 + size * 0.7 || (x > gx + 9 && far > 5)) continue
     const y = site.land(x, z) + size * 0.25 + (far < 5 ? 1.2 * dice(n) : 0)
-    site.draw((s) => rock(s, turned([x, y, z], dice(n) * 6, 0.5 * (dice(n + 1) - 0.5), 0.5 * (dice(n + 2) - 0.5)), [size * 1.25, size * 0.72, size * 0.95], 400 + n, { net: [18, 11], mossy: 0.35, stuff: ALP.rock }), { solid: true, floor: 'stone', seen: 260 })
+    site.draw((s) => rock(s, turned([x, y, z], dice(n) * 6, 0.5 * (dice(n + 1) - 0.5), 0.5 * (dice(n + 2) - 0.5)), [size * 1.25, size * 0.72, size * 0.95], 400 + n, { net: [18, 11], stuff: ALP.rock }), { solid: true, floor: 'stone', seen: 260 })
     if (n % 6 === 0) yield
   }
 }

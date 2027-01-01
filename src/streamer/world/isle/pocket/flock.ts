@@ -7,11 +7,11 @@ import { diceOf } from '../../ride/dice'
 import { say } from '../../ride/moments'
 import { DT, clamp, wrap } from '../../ride/tuning'
 import { folderOf } from '../cursor/state'
-import type { Flock, Shot, State, V3, Wheel, World } from '../../types'
+import type { Flock, Frame, Shot, State, V3, Wheel, World } from '../../types'
 import { SKY } from '../sky'
 import { hop } from './hop'
 import { ways } from './kind'
-import { giftsOf } from './rules'
+import { GATE, giftsOf } from './rules'
 import { afloat, ashore, eyes, jumps, stays } from './shore'
 import { smoke } from './smoke'
 
@@ -106,10 +106,13 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
   // One looks at him from beside the road, and at what has just come after him through the flap (isle/cursor/view.ts): there nobody stands before him.
   const it = folderOf(s), alone = it?.in ? -Math.sign(it.from[2]) : 0
   const called = kin === 'herd' ? s.top?.id === 'cowboy' : g.in?.kind === 'duck' || (g.lone ?? 0) > s.tick
+  // He has rolled into the climb: they stand before its gate and look after him.
+  const waits = s.held === GATE
   f.all.forEach((d, i) => {
     if (s.held === SKY && s.fall && !d.leaves) return outOfTheSky(d, i, s, w, s.fall, kin)
+    if (waits && kin === 'herd' && s.stays) return looksAfter(d, i, s.stays, him)
     // The first ox has taken to him, and stays as long as the hat is on his head at all, whatever lies on top of it.
-    const calls = called || (i === 0 && kin === 'herd' && s.hats.includes('cowboy'))
+    const calls = waits || called || (i === 0 && kin === 'herd' && s.hats.includes('cowboy'))
     // Lost, out of the world or far behind: he comes after him out of the sky, as soon as there is somewhere to come down.
     if (calls && kin === 'herd' && !s.fall && !s.held && s.ride.kind === 'wheel' && !s.ride.air && (d.at[1] < -60 || Math.hypot(d.at[0] - him[0], d.at[2] - him[2]) > 90)) {
       const { ahead, right } = ways(s.ride), side = Math.sign(ROWS[kin][i]![1]) || 1, x = him[0] + ahead[0] * 7 + right[0] * side * 5, z = him[2] + ahead[2] * 7 + right[2] * side * 5
@@ -124,7 +127,7 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
     const age = s.tick - d.tick
     // He has fallen: they stand where they are, and look. And whoever has come down on his belly lies there for a moment.
     const flat = d.flat !== undefined && s.tick - d.flat < FLAT
-    let to: readonly number[] | null = s.fall || d.leaves || age < 26 || flat ? null : placeOf(f, i, w, ROWS[kin], s.tick, alone)
+    let to: readonly number[] | null = waits || s.fall || d.leaves || age < 26 || flat ? null : placeOf(f, i, w, ROWS[kin], s.tick, alone)
     if (kin === 'herd' && to && stays(d, i, s, w, (to = ashore(d, i, s, w, to)))) to = null
     const [x, , z] = d.at
     if (to) {
@@ -181,6 +184,13 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
   if ((called || f.all.some((d) => !d.leaves)) && !s.fall) talks(s, f, kin)
   f.all = f.all.filter((d) => (!d.leaves || s.tick < d.leaves) && (kin === 'herd' ? d.at[1] > -900 : d.at[1] > -60))
   if (!f.all.length && !called) g[kin] = null
+}
+
+/** Beside the gate, on the side where nothing hides them, they paddle on the spot and look after him. `f`: its middle, z to the right of whoever goes in. */
+function looksAfter(d: Me, i: number, f: Frame, him: V3): void {
+  const to = add(add(add(f.o, f.z, 8.8 + 2.4 * i), f.x, 1 + 2.5 * i), f.y, -1.6 - 1.2 * (i % 2))
+  d.at = [0, 1, 2].map((k) => d.at[k]! + (to[k]! - d.at[k]!) * 0.2) as unknown as V3
+  Object.assign(d, { v: 0, vy: 0, up: Math.max(25, (d.up ?? 0) + 1), leaves: 0, wet: undefined, yaw: wrap(d.yaw + wrap(Math.atan2(d.at[2] - him[2], him[0] - d.at[0]) - d.yaw) * 0.12) })
 }
 
 /** He falls out of the sky, and they with him, each in his place round him. */

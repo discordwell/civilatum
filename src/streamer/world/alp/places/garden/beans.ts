@@ -43,11 +43,11 @@ export function pod(s: Sink, near: 0 | 1 | 2, at: V3, turn: number, seed: number
   stalk(s, [p(0), p(0.12), p(0.4), p(0.7), p(1)], (u) => 0.03 + 0.15 * rise(0.04, 0.16, u) * (1 - 0.75 * rise(0.88, 1, u)), c, { round: near ? 4 : 7, bits: near ? 1 : 3, kind: 'pod', sway: (u) => 0.16 * u })
 }
 /** One storey: `r` how thick its pole is, `many` leaves, and whether it blooms or bears. x is the side that looks out into the light: most of it grows there. */
-export function storey(s: Sink, near: 0 | 1 | 2, seed: number, { r = 0.3, many = 8, blooms = 0, pods = 0, high = 3 }: { r?: number; many?: number; blooms?: number; pods?: number; high?: number } = {}): void {
+export function storey(s: Sink, near: 0 | 1 | 2, seed: number, { r = 0.3, many = 8, blooms = 0, pods = 0, high = 3, open = 4.9 }: { r?: number; many?: number; blooms?: number; pods?: number; high?: number; /** How far round the pole its leaves stand, in radians. */ open?: number } = {}): void {
   const wind = (u: number, q = 0): V3 => { const a = u * 5.2 + seed + q; return [Math.cos(a) * (r + 0.09), u * high, -Math.sin(a) * (r + 0.09)] }
   if (near < 2) for (const q of near ? [0] : [0, 2.6]) stalk(s, [-0.02, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 1.02].map((u) => wind(u, q)), () => 0.1, STEM, { round: near ? 3 : 6, bits: near ? 1 : 2 })
   for (let i = 0; i < many; i++) {
-    const u = (i + 0.3 + 0.4 * dice(seed + i)) / many, a = (dice(seed * 5 + i) - 0.5) * 4.9, p = wind(u)
+    const u = (i + 0.3 + 0.4 * dice(seed + i)) / many, a = (dice(seed * 5 + i) - 0.5) * open, p = wind(u)
     three(s, near, [p[0] * 0.8, p[1], p[2] * 0.8], a, seed * 11 + i, 0.86 + 0.34 * dice(seed + i * 7))
   }
   for (let i = 0; i < blooms; i++) raceme(s, near, wind(0.15 + i * 0.4), (dice(seed + i * 3 + 40) - 0.5) * 2.8, seed * 7 + i)

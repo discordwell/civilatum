@@ -23,6 +23,15 @@ export const onMill = (x: number, y: number, z: number): V3 => [MILL.at[0] + WHE
 export const CHANNEL: readonly V3[] = [
   [171.7, POOL.y - 0.44, -225.6], [172.7, 74.75, -213.5], [172.8, 74.4, -200.5], [170.6, 74.1, -187], [168.6, 73.6, -172], [168.2, 72.2, -157], [169, 69.9, -142.5], [171.4, 66.8, -128.5], [176.2, 63.2, -115.5], [183.4, 59.4, -104], [191.6, 55.9, -93.4], [199.4, 52.9, -82.6],
 ]
+/** How far a point of the ground is from the middle of the channel: nothing lies or grows in its hollow. */
+export function offChannel(x: number, z: number): number {
+  let best = Infinity
+  for (let i = 1; i < CHANNEL.length; i++) {
+    const [a, b] = [CHANNEL[i - 1]!, CHANNEL[i]!], [dx, dz] = [b[0] - a[0], b[2] - a[2]], u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz)))
+    best = Math.min(best, Math.hypot(a[0] + dx * u - x, a[2] + dz * u - z))
+  }
+  return best
+}
 /** The joint through which it runs out: the end of that trunk. */
 export const LEAK = 7
 /** How high the water stands in it, over its lowest line. */

@@ -56,11 +56,13 @@ export function place(s: State, w: World, id: string, towards?: readonly [x: num
   for (let k = 0; k < 40; k++) for (const up of [-1.4, 0.2, 2]) for (const far of [1, 0.72, 1.4]) {
     const a = (k / 40) * Math.PI * 2, d = (7.2 + apart * 0.9 + size * 0.7) * far, o: V3 = [mid[0] + Math.cos(a) * d, mid[1] + up, mid[2] - Math.sin(a) * d], ground = w.solid.under(o[0], o[1] + 3, o[2])?.y ?? -1e3
     if (ground > o[1] - 0.7 || w.solid.touch(o, 0.6).length || w.solid.ray(o, him) || w.solid.ray(o, it)) continue
+    // A post before half of him is as bad.
+    const side: V3 = [Math.sin(a) * 0.7, 0, Math.cos(a) * 0.7], half = [1, -1].filter((k) => w.solid.ray(o, [him[0] + side[0] * k, him[1] - 0.4, him[2] + side[2] * k])).length
     const go = unit(sub(mid, o)), p = unit(sub(him, o)), q = unit(sub(it, o)), across = Math.abs(dot(cross([p[0], 0, p[2]], [q[0], 0, q[2]]), [0, 1, 0]))
     const behind = w.solid.ray(o, [o[0] + go[0] * 160, o[1] + go[1] * 160 + 6, o[2] + go[2] * 160]), open = behind ? Math.hypot(...sub(behind.at, o)) / 160 : 1
     const tail = sub(tailOf(s, b), o), over = Math.hypot(...tail) < Math.hypot(...sub(him, o)) + 0.5 ? Math.max(0, 0.98 - dot(unit(tail), p)) : 1
     const front = Math.cos(a - s.ride.yaw), light = dot(go, unit(sun as V3))
-    const dear = Math.max(0, 0.3 - across) * 3 + Math.max(0, 0.06 - over) * 12 + (1 - open) * 1.1 + Math.max(0, 0.35 - front) * 0.85 + Math.abs(light - 0.25) * 0.35 + Math.abs(up + 0.4) * 0.12 + Math.abs(1 - far) * 0.5 + (towards ? 2 * hides(w, o, go, it, size, him, towards) : 0)
+    const dear = half * 0.6 + Math.max(0, 0.3 - across) * 3 + Math.max(0, 0.06 - over) * 12 + (1 - open) * 1.1 + Math.max(0, 0.35 - front) * 0.85 + Math.abs(light - 0.25) * 0.35 + Math.abs(up + 0.4) * 0.12 + Math.abs(1 - far) * 0.5 + (towards ? 2 * hides(w, o, go, it, size, him, towards) : 0)
     if (!best || dear < best.dear) best = { at: o, dear }
   }
   return best?.at ?? null

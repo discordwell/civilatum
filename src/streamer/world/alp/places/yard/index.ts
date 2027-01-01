@@ -54,7 +54,7 @@ export const yard: Place = {
     { ...mown(4, 80, 78, 34), damp: 0.55, flowers: only({ daisy: 0.35, clover: 0.2, dandelion: 0.2, clock: 0.08, plantain: 0.1 }) },
     { ...trodden(4, 70, 52, 23), grass: 0.42, thick: 0.95, damp: 0.75, flowers: only({ daisy: 0.3, clover: 0.3, dandelion: 0.05 }) },
     drift('buttercup', -44, 86, 14, 0.8), drift('daisy', 34, 88, 15, 0.9), drift('dandelion', 60, 60, 13, 0.7),
-    { ...high(-26, 130, [15, 24], 7.4), soft: 5 }, { ...high(38, 134, [14, 26], 6.4), soft: 5 }, { ...high(-46, 126, [12, 16], 5.6), soft: 6 },
+    { ...high(-32, 130, [14, 24], 7), soft: 6 }, { ...high(42, 134, [13, 26], 6.4), soft: 6 }, { ...high(-52, 126, [12, 16], 5.6), soft: 6 }, { ...mown(3, 128, 15, 26), grass: 0.9, damp: 0.5, soft: 6 },
     drift('clock', -12, 116, 9, 0.8), drift('poppy', 24, 118, 10, 0.8), drift('cornflower', -14, 140, 9, 0.7), drift('daisy', 6, 108, 9, 0.7),
   ],
   *build(site) {

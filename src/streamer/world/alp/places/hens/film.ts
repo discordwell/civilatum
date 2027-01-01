@@ -1,20 +1,21 @@
-import { add, clamp, mix3, sub, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, clamp, dot, mix3, sub, unit, type V3 } from '../../../../deadwatch/ending/mesh'
 import type { Eye, Site, State } from '../../../types'
+import { COCK_ID, type CockMe } from './cock'
 import { chased, flockOf } from './flock'
-import { EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, SOUTH, WINDOW } from './plan'
+import { BEND, COCK_AT, EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, RIDGE, ROOF, SOUTH, WINDOW } from './plan'
 
 // The eyes of the fright. Whoever is run after is seen from before or from the side, or one would not see by whom: his own eye is where they are.
 
 /** Beside the trough, low: out from there it goes to the left. */
 const UNDER: V3 = [-154.6, GROUND + 2.7, 80.4]
 /** In the middle of the bend before the ladder: it turns with him, he runs round it, and they after him. */
-const PIVOT: V3 = [-154.2, GROUND + 3.2, 108.4]
+const PIVOT = BEND
 /** Over the hatch, looking down the ladder. */
-const ABOVE: V3 = [HATCH.x + 1.7, HOUSE.floor + 4.6, SOUTH - 4.4]
-/** In the corner beside the window: the hatch is at the other end of the room, with the day behind it. */
-const CORNER: V3 = [EAST - 2.6, HOUSE.floor + 3.4, 70.6]
-/** Behind the straw: the window, and whoever looks out of it. */
-const STRAW: V3 = [HEAP.x + 6.4, GROUND + 6.6, HEAP.z + 15.5]
+const ABOVE: V3 = [HATCH.x + 2.1, HOUSE.floor + 4.2, SOUTH - 4.8]
+/** Beside the window, over the nests: the hatch is at the other end of the room, with the day behind it. */
+const CORNER: V3 = [EAST - 2.1, HOUSE.floor + 5.3, 75.4]
+/** Over the straw, as high as the window: that, and whoever looks out of it. */
+const STRAW: V3 = [HEAP.x + 7.5, WINDOW.sill + 0.9, HEAP.z + 13.5]
 /** Seconds one still sees the three of them in the window. */
 const AFTER = 3.4
 
@@ -31,19 +32,42 @@ function shotOf(s: State): Shot | null {
   if (y < GROUND + 4 && z < SOUTH + 1.4 && x > UNDER[0] + 6) return 'under'
   return z > SOUTH && x < -138 ? 'bend' : null
 }
+/** Between two of them, and so wide that both are in it, however far one is under the other. */
+const both = (at: V3, a: V3, b: V3): readonly [V3, V3, number] => { const [p, q] = [unit(sub(a, at)), unit(sub(b, at))], apart = Math.acos(clamp(dot(p, q), -1, 1)); return [at, add(at, add(p, q), 12), clamp(0.34 + apart * 1.15, 0.6, 1.08)] }
 /** So long a lens that he takes that much of the picture's height. */
 const long = (at: V3, him: V3, much: number): number => clamp(2 * Math.atan(4.6 / (2 * much * Math.hypot(...sub(him, at)))), 0.42, 0.95)
 const EYES: Readonly<Record<Shot, (him: V3, them: V3) => readonly [at: V3, aim: V3, wide: number]>> = {
   // He comes towards us under the house, and behind him, against the sun, three have just lifted their heads.
   under: (him, them) => [UNDER, mix3(him, them, 0.36), 0.86],
   bend: (him, them) => [PIVOT, mix3(him, [them[0], them[1] - 1.4, them[2]], 0.5), 1.04],
-  ladder: (him, them) => [ABOVE, mix3(him, them, 0.3), 0.86],
+  ladder: (him, them) => [ABOVE, add(mix3(him, them, 0.3), [0, 0.7, 0]), 0.86],
   room: (him) => [CORNER, add(him, [-1, 0.5, 0.8]), long(CORNER, him, 0.27)],
-  window: (him) => [STRAW, mix3(him, [EAST, WINDOW.sill + 3, WINDOW.z], 0.5), 0.66],
+  window: (him) => both(STRAW, him, [EAST, WINDOW.sill + 3, WINDOW.z]),
 }
 export function film(site: Site): void {
-  // The postcard: whoever stands still on the path sees what goes about behind the wire.
-  site.lens({ id: 'hens.card', at: [-104, 27, 158], half: [7, 7, 7], blend: 1.6, idle: 0.8, eye: (s, shape, own) => (s.fall ? null : { ...own, at: [-95.2, 25.4, 166.2], aim: [-131.5, 29.6, 112], up: [0, 1, 0], wide: shape < 1 ? 0.95 : 0.6, both: true }) })
+  // The postcard, with a long lens, for that makes giants of them: whoever stands still on the path sees what goes about behind the wire.
+  site.lens({ id: 'hens.card', at: [-103, 27, 155], half: [7, 7, 7], blend: 1.6, idle: 0.8, eye: (s, shape, own) => (s.fall ? null : { ...own, at: [-95.7, 25.4, 176.8], aim: [-130.6, 30.9, 116.2], up: [0, 1, 0], wide: shape < 1 ? 0.72 : 0.47, both: true }) })
+  // On the ridge: from a little over his helmet, so that one sees beside each other who stands in his way and what hangs behind that one.
+  site.lens({
+    id: 'hens.street', at: [-148, ROOF.ridge + 2, HOUSE.z], half: [13, 3.4, 3], blend: 0.9,
+    eye(s, shape, own): Eye | null {
+      const { at: [x, y], yaw } = s.ride, deck = ROOF.ridge + RIDGE, { rise = 0 } = (s.cast[COCK_ID] ?? {}) as Partial<CockMe>
+      // The nearer he is to him the more it looks up, and when that one crows it looks up with him.
+      const near = clamp((x - COCK_AT.x - 3) / -9 + 1)
+      return s.fall || y < deck - 0.4 || Math.cos(yaw) > -0.6 ? null : { ...own, at: [x + (shape < 1 ? 12 : 9.6), deck + 5.2 - 2 * rise, HOUSE.z + 2.7], aim: [-168, deck + 2.5 + 0.9 * near + 2.9 * rise, HOUSE.z - 0.9], up: [0, 1, 0], wide: (shape < 1 ? 1.05 : 0.9) + 0.1 * near + 0.07 * rise, both: true, near: 0 }
+    },
+  })
+  // She has him: one sees from below whom he sees.
+  site.lens({
+    id: 'hens.caught', at: [-136, 36, 98], half: [46, 24, 40], blend: 0,
+    eye(s, shape, own): Eye | null {
+      const me = flockOf(s)
+      if (me?.ended?.how !== 'caught' || s.tick - me.ended.tick > 150 || !s.fall) return null
+      const h = me.hens.find((q) => q.rank === 0)!, him = s.fall.him.at, head: V3 = [h.x + Math.cos(h.yaw) * 2.6, h.y + 5.2, h.z - Math.sin(h.yaw) * 2.6], [dx, dz] = [him[0] - h.x, him[2] - h.z], l = Math.hypot(dx, dz) || 1
+      const at: V3 = [him[0] + (dx / l) * 4.6 - (dz / l) * 2.2, him[1] + 1.3, him[2] + (dz / l) * 4.6 + (dx / l) * 2.2]
+      return { ...own, at, aim: mix3([him[0], him[1] + 0.8, him[2]], head, 0.5), up: [0, 1, 0], wide: shape < 1 ? 1.35 : 1.12, both: true, also: head, near: 0 }
+    },
+  })
   // Each has a lens of its own, and from one to the next it is a cut: one that has lost him for a third of a second is not lent again (ride/lent.ts), and the others shall not go with it.
   for (const shot of Object.keys(EYES) as Shot[]) site.lens({
     id: `hens.${shot}`, at: [-136, 36, 98], half: [46, 24, 40], blend: 0,

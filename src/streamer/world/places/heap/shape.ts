@@ -130,9 +130,9 @@ export const RAMP: readonly V3[] = smooth([[-26.6, 40, -19.2], [-29.8, 40, -15.6
   [-23, 46.4, 15], [-17, 47.3, 18], [-11, 47.3, 18], [-5.9, 47.2, 17.5]], 1)
 /** The wide way as the builder lays it (land/roads.ts), and the ramp on the end of it: the whole way up as one line. */
 export const UP: readonly V3[] = [...smooth(WIDE.map((p): V3 => (p.length === 3 ? p : [p[0], 7.1, p[1]])), 2).slice(0, -1), ...RAMP]
-/** Where the ring stands on it, and which way one goes through. */
+/** Where the ring stands on it, and which way one goes through; `tape`: a strip of it hangs before the hole, so far on. */
 const here = RAMP.findIndex((p) => p[2] > 8)
-export const RING = { at: RAMP[here]!, yaw: Math.atan2(RAMP[here - 1]![2] - RAMP[here + 1]![2], RAMP[here + 1]![0] - RAMP[here - 1]![0]), hole: 3.4, high: 4.6, half: 1.25 }
+export const RING = { at: RAMP[here]!, yaw: Math.atan2(RAMP[here - 1]![2] - RAMP[here + 1]![2], RAMP[here + 1]![0] - RAMP[here - 1]![0]), hole: 3.4, high: 4.6, half: 1.25, tape: -1.42 }
 
 /** Behind the left hole of the folder (folder.ts): a floor of paper, level with its lower edge, and the way to it from the foot. */
 export const SILL = 16.9

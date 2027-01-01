@@ -4,6 +4,7 @@ import { BUGS, BUG_IDS, BUILDS, CAR_FEATURES, PIVOT, PLAYABLE_BUGS } from '../bu
 import type { BuildId } from '../builds'
 import { RAINBOW_VIEWERS } from '../content/chat'
 import { GUEST_PARTS, MAIL_BY_ID } from '../content/mail'
+import { comesOf } from '../launch/timing'
 import { createGame } from './core'
 import { leaveGone } from './systems/agents'
 import { bugsOf, buildTo, complete, gone, unfixedBugs } from './systems/build'
@@ -47,6 +48,11 @@ export function toNewLadder(s: GameState): void {
   s.inbox.tier = b.tier
   s.chat.tier = b.tier
   if (!b.played.includes(b.tier)) s.audience.tier = -1
+}
+
+/** A game that came out before it went to the shop (to 2026-12-31), in place: what the shop would have said that evening. */
+export function toTheShop({ build: { launch } }: GameState): void {
+  if (launch && launch.wishlists === undefined) Object.assign(launch, { ...comesOf(launch.viewers), playing: launch.playing, take: 0, release: 0 })
 }
 
 /**
