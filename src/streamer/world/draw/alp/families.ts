@@ -12,8 +12,6 @@ export const FAMILIES: readonly (readonly number[])[] = [
   [ALP.grown],
   [ALP.spruce, ALP.fungus, ALP.gill, ALP.rot, ALP.sawn, ALP.split, ALP.dust, ALP.resin, ALP.tuft, ALP.duff],
 ]
-/** What grows goes thin before the lens (shade.ts, atLens), and the rest may: of those not every sample of a point is there. */
-export const softly = (family: number): boolean => family === REST || FAMILIES[family]![0] === ALP.grown
 /** The number of the rest in a list of all of them, the families before it. */
 export const REST = FAMILIES.length
 /** For each stuff the number of its family in such a list. */

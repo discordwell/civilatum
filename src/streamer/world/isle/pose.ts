@@ -43,9 +43,14 @@ export interface LiftPose {
   him?: V3 | null
   /** And where the lens is, as a point in his own frame: up there somebody may turn his face to it. By alp/folk/settle.ts. */
   eye?: V3
+  /** Up there: which way the mouse's face looks in the picture, in radians to his left of the way he looks himself, for he leans past an ear and never before an eye; and metres to where he wants to be. */
+  face?: number
+  left?: number
   me?: object
   /** Which of all of his kind he is. */
   seed?: number
   /** Metres to the eye. Farther than 45 he may be drawn plain. */
   far: number
 }
+/** How high somebody is on the hats, in metres: for the tower, and for the eye that makes room for it. */
+export const tallUp = (l: { tall: number; small?: number }): number => l.tall * (l.small ?? 1)
