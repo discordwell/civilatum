@@ -50,9 +50,8 @@ export const hut: Place = {
     bell(site, { id: 'hut', at: [0, COTE.high - 1.3, COTE.z], note: 11, size: 3, by: below })
   },
 }
-/** Where one rings it from: the trunk under it, and the shingles on both sides of that (he had rolled by down there, and it had hung over him and said nothing). Who only stands there does not ring it, but does as soon as he rolls on. */
-function below({ ride: { at, v } }: State): V3 {
-  if (Math.abs(at[2] - COTE.z) > 5) return [0, TRUNK.y, COTE.z]
-  const within = (n: number, low: number, high: number): number => Math.min(high, Math.max(low, n))
-  return [within(at[0], -1.4, 1.4), Math.abs(v) > 1 ? within(at[1], TRUNK.y - 3, TRUNK.y) : TRUNK.y + 4, COTE.z]
+/** Beside the trunk, on the shingles, he is too far down for it: he had rolled by there, and it had hung over him and said nothing. Whoever rolls past down there rings it all the same; for whoever is on the trunk it is a bell like any other. */
+function below({ ride: { at, v } }: State): V3 | null {
+  const aside = at[1] - TRUNK.y
+  return aside < -0.5 && aside > -3 && Math.abs(v) > 1 && Math.abs(at[2] - COTE.z) < 5 ? [Math.min(1.4, Math.max(-1.4, at[0])), at[1], COTE.z] : null
 }
