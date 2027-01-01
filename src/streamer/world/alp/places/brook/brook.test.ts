@@ -4,6 +4,9 @@ import { MAPS } from '../../../maps'
 import { create, step } from '../../../ride'
 import { waterAt } from '../../../ride/water'
 import type { Wheel } from '../../../types'
+import { heightAt } from '../../../solid'
+import { BELLS, type BellMe } from '../../bells'
+import { along, middle } from '../../stream'
 import { onLedge } from './rocks'
 
 // What somebody who changes the land, the round or the ride could take away here without seeing it. All else says brook.check.ts.
@@ -18,15 +21,32 @@ test('behind the fall one stands on a ledge, and the brook that runs over it is 
   expect(Math.abs(s.ride.at[1] - y)).toBeLessThan(0.3)
 })
 
-test('W and nothing else takes him from the path down the channel, up in the wheel and onto the roof of the mill', () => {
+test('W and nothing else takes him from the path down the channel, up in the wheel, and over the roof of the mill to its bell', () => {
   const s = create(w, { seed: 3, ride: 'wheel', at: w.spots['brook.pool']! }), was: string[] = []
-  let high = 0
-  for (let i = 0; i < 40 * 60; i++) {
+  const rang = (): boolean => ((s.cast[`${BELLS}mill`] as BellMe | undefined)?.rang ?? 0) > 0
+  for (let i = 0; i < 40 * 60 && !rang(); i++) {
     step(w, s, { drive: 1 })
     const on = s.held ?? s.rail?.id
     if (on && was.at(-1) !== on) was.push(on)
-    if (was.length === 2 && !s.held && !s.rail) high = Math.max(high, s.ride.at[1])
   }
   expect(was.slice(0, 2)).toEqual(['brook.channel', 'brook.wheel'])
-  expect(high).toBeGreaterThan(71)
+  expect(rang()).toBe(true)
+})
+
+test('whoever has fallen in and touches no key is washed up on the gravel: he does not roll back as fast as the water pushes him', () => {
+  for (const i of [110, 176, 242, 330]) {
+    const m = middle(1, i), s = create(w, { seed: i, ride: 'wheel', at: { at: [m.x, m.y + 1, m.z], yaw: i } })
+    let dry = 0
+    for (; s.tick < 13 * 60 && dry < 20; ) { step(w, s, {}); dry = (s.ride as Wheel).wet < 0.4 && !s.fall ? dry + 1 : 0 }
+    expect(dry, `at metre ${i}`).toBe(20)
+  }
+})
+
+test('beside the brook there is ground, and not water with nothing under it', () => {
+  const holes: string[] = []
+  for (let x = 160; x < 300; x += 1.5) for (let z = -222; z < 80; z += 1.5) {
+    const b = along(1, x, z, 16), level = b.d > b.wide + 0.1 && b.d < b.wide + 1 ? waterAt(w, x, z) : null
+    if (level !== null && level - heightAt(w.land, x, z) > 0.6) holes.push(`${x}, ${z}`)
+  }
+  expect(holes).toEqual([])
 })

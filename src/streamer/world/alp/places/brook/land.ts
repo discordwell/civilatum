@@ -1,7 +1,7 @@
 import { clamp, hills, mix, rise } from '../../../land/noise'
 import type { Paint, Road } from '../../../types'
 import { brook, type Brook } from '../../stream'
-import { CHANNEL } from './works'
+import { CHANNEL, offChannel } from './works'
 
 // The ground of the brook where it is not the bed itself (alp/stream.ts): a hollow through which one sees up to the mill, room under the channel, and the paths.
 
@@ -20,7 +20,8 @@ function under(x: number, z: number): number {
 /** So high the land beside the brook has to be at the least, or there would be water with no ground to hold it: right at it as high as the water, a few metres off as the brook is on the whole. */
 const shore = ({ d, wide, y, even }: Brook): number => mix(Math.max(y, even), even, rise(wide + 1.5, wide + 7, d)) + 0.5
 export function land(x: number, z: number, y: number): number {
-  if (z < -70 && z > -224) { const most = under(x, z), b = brook(x, z); if (y > most && b.d > b.wide) y = Math.max(most, b.y + 0.3) }
+  // At its mouth the trunk lies in the shore: there the gravel stays under it as well.
+  if (z < -70 && z > -229) { const most = under(x, z), b = brook(x, z); if (y > most && b.d > b.wide) y = z < -214 ? Math.min(y, mix(most, y, rise(2, 3.6, offChannel(x, z)))) : Math.max(most, b.y + 0.3) }
   if (z < SIGHT.from[1] + 4 && z > SIGHT.to[1] - 6 && x > 184 && x < 226) {
     const [ax, az] = SIGHT.from, [bx, bz] = SIGHT.to, u = clamp((z - az) / (bz - az)), off = Math.abs(x - ax - (bx - ax) * u), most = SIGHT.low + (az - z) * SIGHT.steep + hills(x / 7, z / 7, 14) * 0.3 + Math.max(0, off - SIGHT.wide * 0.55) ** 1.5 * 0.16
     // Up to the pool again, whose edge has to hold it.
