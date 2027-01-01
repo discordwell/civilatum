@@ -24,18 +24,22 @@ const foot = (s: number, t: number): number => level(s, t)
 function run(site: Site, a: readonly [number, number], b: readonly [number, number], k: number, gap: number, gone: number, side: 1 | -1): void {
   const long = Math.hypot(b[0] - a[0], b[1] - a[1]), [us, ut] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], along = dir(us, 0, ut), yaw = Math.atan2(along[0], along[2]) + (side < 0 ? Math.PI : 0)
   const at = (d: number, up: number, out = 0): V3 => { const [s, t] = [a[0] + us * d, a[1] + ut * d], [x, z] = on(s - ut * out, t + us * out); return [x, foot(s, t) + up, z] }
+  let last = 0
   for (let d = 0.9, i = 0; d < long; d += 1.45 + gap * (0.6 + 0.8 * site.dice()), i++) {
     if (site.dice() < gone) continue
-    const p = pickets[Math.floor(site.dice() * pickets.length)]!, [x, y, z] = at(d, -0.35, 0.32 * side)
+    // Never the one that stands beside it already.
+    last = (last + 1 + Math.floor(site.dice() * (pickets.length - 1))) % pickets.length
+    const p = pickets[last]!, [x, y, z] = at(d, -0.35, 0.32 * side)
     site.put(p, x, z, { y, abs: true, yaw, tilt: [0.035 * (site.dice() - 0.5), Math.PI / 2 + 0.05 * (site.dice() - 0.5)], size: k * (0.86 + 0.24 * site.dice()) })
   }
   const n = Math.max(1, Math.round(long / 16.5)), each_ = long / n
   for (let i = 0; i <= n; i++) {
     const [x, y, z] = at(each_ * i, -1, -0.75 * side)
     site.put(posts[(i + (side > 0 ? 0 : 1)) % posts.length]!, x, z, { y, abs: true, yaw, tilt: [0, Math.PI / 2], size: k * (0.96 + 0.08 * site.dice()) })
-    if (i < n) for (const up of [3.1 * k, 9 * k]) {
+    if (i < n) for (const [j, up] of [3.1 * k, 9 * k].entries()) {
       const [p, q] = [at(each_ * i, up + 0.3 * (site.dice() - 0.5), -0.2 * side), at(each_ * (i + 1), up + 0.3 * (site.dice() - 0.5), -0.2 * side)], l = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])
-      site.put(rails[Math.floor(site.dice() * rails.length)]!, (p[0] + q[0]) / 2, (p[2] + q[2]) / 2, { y: (p[1] + q[1]) / 2, abs: true, yaw: Math.atan2(p[2] - q[2], q[0] - p[0]), tilt: [0, Math.asin((q[1] - p[1]) / l)], size: Math.max(0.9, l / 16.4) })
+      const turns = site.dice() < 0.5 ? Math.PI : 0
+      site.put(rails[(i * 2 + j) % rails.length]!, (p[0] + q[0]) / 2, (p[2] + q[2]) / 2, { y: (p[1] + q[1]) / 2, abs: true, yaw: Math.atan2(p[2] - q[2], q[0] - p[0]) + turns, tilt: [0, Math.asin((q[1] - p[1]) / l) * (turns ? -1 : 1)], size: Math.max(0.9, l / 16.4) })
     }
   }
 }

@@ -2,10 +2,12 @@ import { add, dice, lerp, mix3, mul, turned, type RGB, type V3 } from '../../../
 import { hills, rise } from '../../../land/noise'
 import { say } from '../../../ride/moments'
 import type { Site } from '../../../types'
+import { trodden } from '../../foot'
 import { ALP } from '../../stuff'
 import { near, type Track } from '../../path'
 import { DITCH, SHORT } from '../../ways'
 import { barky, DARK, gneiss, GREY, HONEY, limb, lumps, net, rock, timber } from './forms'
+import { between, hewn, once, pole, SILVER } from '../hut/timber'
 import { mark, on } from './on'
 import { stone } from './stones'
 import { strip } from './wild'
@@ -82,23 +84,32 @@ export function step(site: Site, { s: edge, n, high, half = 6.2 }: Ledge): void 
   }, { stuff: ALP.soil, turn: true, colour: (_u, _v, p) => mul([0.6, 0.48, 0.36], 0.94 + 0.12 * lumps(p, 0.8, n)) as RGB }), { solid: true, floor: 'dirt', seen: 120 })
 }
 
-/** A plank over a ditch, grey, its middle worn by feet, one end a little split. */
+/** Over a ditch: two planks side by side, grey, their middle worn by feet and hanging through a little, each end on a log that lies across in the earth. What one rolls on is one piece, and a hand's breadth higher than the ground at both ends; there the earth has been trodden up against it. */
 export function plank(site: Site, middle: number, long: number, n: number): void {
-  const [a, b] = [on(site, middle - long / 2, -0.35), on(site, middle + long / 2, 0.45)], half = 1.9, thick = 0.42
-  const c = Math.cos(a.yaw), z = Math.sin(a.yaw)
+  const [a, b] = [on(site, middle - long / 2, -0.35), on(site, middle + long / 2, 0.45)], half = 1.9, thick = 0.42, UP = 0.12, SAG = 0.17
+  const c = Math.cos(a.yaw), z = Math.sin(a.yaw), lies = (u: number): number => lerp(a.at[1], b.at[1], u) + UP - SAG * 4 * u * (1 - u)
+  /** A point of it: how far along, 0 to 1, so many metres to the right, and up from its middle. */
+  const at = (u: number, right: number, up: number): V3 => [lerp(a.at[0], b.at[0], u) + z * right, lies(u) + up, lerp(a.at[2], b.at[2], u) + c * right]
+  const wide = (u: number, side: number): number => side * half * (1 + 0.035 * hills(u * 7, side + n, 41)), top = (u: number, k: number): number => -0.07 * (1 - k * k) * Math.sin(Math.PI * u) - 0.02 * Math.abs(hills(k * 6, u * 1.4, 42))
   site.draw((s) => {
-    const at = (x: number, y: number, right: number): V3 => {
-      const u = x, o: V3 = [lerp(a.at[0], b.at[0], u), lerp(a.at[1], b.at[1], u) + 0.12 - 0.34 * 4 * u * (1 - u) * 0.5, lerp(a.at[2], b.at[2], u)]
-      return [o[0] + z * right, o[1] + y, o[2] + c * right]
-    }
-    const edge = (u: number, side: number): number => side * half * (1 + 0.035 * hills(u * 7, side + n, 41))
-    const top = (u: number, k: number): number => -0.07 * (1 - k * k) * Math.sin(Math.PI * u) - 0.02 * Math.abs(hills(k * 6, u * 1.4, 42))
-    const paint = (u: number, v: number, _p: V3, nn: V3): RGB => { const g = dice(Math.round(u * 16) * 3.7 + n); return mix3(mix3(mix3(GREY, HONEY, 0.3), DARK, g < 0.16 ? 0.5 : 0.12 * g), [0.66, 0.6, 0.52], (1 - Math.min(1, Math.abs(u - 0.5) * 3)) * 0.6 * Math.max(0, nn[1]) * (0.6 + 0.4 * Math.sin(v * 9))) }
-    net(s, 16, 18, (k, u) => { const q = k * 2 - 1; return at(u, thick / 2 + top(u, q), edge(u, 1) * q) }, { stuff: ALP.board, colour: paint, turn: true })
-    net(s, 4, 18, (k, u) => at(u, -thick / 2, edge(u, 1) * (k * 2 - 1)), { stuff: ALP.board, colour: mul(DARK, 0.9) as RGB })
-    for (const side of [-1, 1]) net(s, 2, 18, (k, u) => at(u, thick * (k - 0.5) + (k ? top(u, side) : 0), edge(u, side)), { stuff: ALP.board, colour: GREY, turn: side < 0 })
-    for (const u of [0, 1]) net(s, 8, 2, (k, v) => at(u + (u ? 1 : -1) * 0.006 * hills(k * 9, u, 43), thick * (v - 0.5), edge(u, 1) * (k * 2 - 1)), { stuff: ALP.cut, colour: HONEY, turn: u > 0 })
-  }, { solid: true, floor: 'wood', seen: 170 })
+    const look = { stuff: ALP.board, colour: GREY }
+    net(s, 16, 18, (k, u) => { const q = k * 2 - 1; return at(u, wide(u, 1) * q, thick / 2 + top(u, q)) }, { ...look, turn: true })
+    net(s, 4, 18, (k, u) => at(u, wide(u, 1) * (k * 2 - 1), -thick / 2), look)
+    for (const side of [-1, 1]) net(s, 2, 18, (k, u) => at(u, wide(u, side), thick * (k - 0.5) + (k ? top(u, side) : 0)), { ...look, turn: side < 0 })
+    for (const u of [0, 1]) net(s, 8, 2, (k, v) => at(u + (u ? 1 : -1) * 0.006 * hills(k * 9, u, 43), wide(u, 1) * (k * 2 - 1), thick * (v - 0.5)), { ...look, turn: u > 0 })
+  }, { solid: 'only', floor: 'wood' })
+  // What one sees of it is a prop, or its grain would not run along it (hut/timber.ts, `once`): as one piece across the grain it had been a strip of carpet.
+  for (const [k, from, to] of [[-1, -0.012, 0.985], [1, 0.014, 1.02]] as const) {
+    const g = between([at(from, k * 0.97, 0)[0], lies(0) + (lies(1) - lies(0)) * from, at(from, k * 0.97, 0)[2]], [at(to, k * 0.97, 0)[0], lies(0) + (lies(1) - lies(0)) * to, at(to, k * 0.97, 0)[2]])
+    once(site, 'ditch', g.f.o, g.yaw, g.roll, (s) => hewn(s, g.f, { half: [g.half, thick / 2 - 0.01, 0.93], c: mix3(SILVER, HONEY, k > 0 ? 0.22 : 0.05) as RGB, seed: n + k, e: 0.07, rough: 0.035, bow: -SAG, every: 0.9, stuff: ALP.board, ragged: 0.22, cup: 0.02 }), { seen: 170 })
+  }
+  // The logs under it, longer than it is wide, half in the earth; and each has a stone before it, or it would roll away.
+  for (const [u, seed] of [[0.1, 3], [0.9, 8]] as const) {
+    const r = 0.5, y = lies(u) - thick / 2 - r * 0.93, g = between([at(u, -half - 0.95, 0)[0], y, at(u, -half - 0.95, 0)[2]], [at(u, half + 0.8, 0)[0], y + 0.03, at(u, half + 0.8, 0)[2]])
+    once(site, 'sill', g.f.o, g.yaw, g.roll, (s) => pole(s, g.f, { half: g.half, r: [r, r * 0.9], c: mix3(DARK, HONEY, 0.25) as RGB, seed: n + seed, stuff: ALP.bark, sides: 12, crook: 0.06, knots: 1, every: 1 }), { seen: 130 })
+    site.draw((s) => { for (const side of [-1, 1]) { const o = at(u + (u < 0.5 ? 0.06 : -0.06), side * (half + 0.55), 0); rock(s, turned([o[0], site.land(o[0], o[2]) + 0.02, o[2]], seed + side), [0.62, 0.3, 0.5], 200 + seed + side, { net: [16, 10], root: 1 }) } }, { seen: 120 })
+  }
+  site.draw((s) => { for (const end of [0, 1]) trodden(s, site.land, at(end, 0, 0), [end ? c : -c, 0, end ? -z : z], half, lies(end) + thick / 2 - 0.13, n + end) }, { seen: 130, flat: true })
 }
 
 /** A gutter hewn out of half a log and let into the path, so that what comes from the spring goes over it and not down it. */
@@ -112,16 +123,20 @@ export function gutter(site: Site, s0: number, slant: number, n: number): void {
     return [o[0] + Math.cos(yaw) * q * wide, o[1] + h + 0.02 * hills(v * 30, u * 5, n), o[2] - Math.sin(yaw) * q * wide]
   }, { stuff: ALP.beam, colour: (u) => (Math.abs(u * 2 - 1) < 0.6 ? DARK : GREY) }), { solid: true, floor: 'wood', seen: 120 })
 }
+/** Where each of them lies, in metres along the round. */
+const AT = { upper: mark(-224, -151) - 1.2, lower: mark(-238, -46) - 1.8, log: mark(-243, -10) - 1.8, first: mark(-244, 61) - 1.6, second: mark(-214, 134) - 1.4, ditch: mark(...DITCH), gutter: 521 } as const
+/** From where to where something lies across the whole of it: there no pebble comes up through it (stones.ts, `grit`). */
+export const LAID: readonly (readonly [from: number, to: number])[] = [[AT.upper - 4.8, AT.upper + 1.7], [AT.lower - 5.2, AT.lower + 1.7], [AT.log - 5.7, AT.log + 1.2], [AT.first - 0.9, AT.first + 0.9], [AT.second - 0.9, AT.second + 0.9], [AT.ditch - 7.9, AT.ditch + 7.9], [AT.gutter - 2.6, AT.gutter + 2.6]]
 export function underfoot(site: Site): void {
   // Down from the wood to the hens: rock, rock, log, root, root, and none in a bend. Their edges stand where the path itself falls away (ways.ts, `lip`), and what is round a step before that: whoever comes up shall have the slope behind him when he meets it.
-  ledge(site, { s: mark(-224, -151) - 1.2, n: 1, high: 0.28, run: 4.6 })
-  ledge(site, { s: mark(-238, -46) - 1.8, n: 3, high: 0.32, run: 5 })
-  step(site, { s: mark(-243, -10) - 1.8, n: 4, high: 0.3 })
-  root(site, { s: mark(-244, 61) - 1.6, n: 5, high: 0.3 }, -1.2)
-  root(site, { s: mark(-214, 134) - 1.4, n: 6, high: 0.27 }, -1.2)
+  ledge(site, { s: AT.upper, n: 1, high: 0.28, run: 4.6 })
+  ledge(site, { s: AT.lower, n: 3, high: 0.32, run: 5 })
+  step(site, { s: AT.log, n: 4, high: 0.3 })
+  root(site, { s: AT.first, n: 5, high: 0.3 }, -1.2)
+  root(site, { s: AT.second, n: 6, high: 0.27 }, -1.2)
   // Along the wood they come one after the other.
   drum(site, mark(-158, -170), [2.7, 2.3, 2.6, 2.1, 2.5, 2.2, 2.9, 2.2, 2.4], 20)
-  plank(site, mark(...DITCH), 14.5, 3)
+  plank(site, AT.ditch, 14.5, 3)
   bough(site, mark(-116, -177))
 }
 /** The wood cutter's stick, of hazel: he has leant it on a stone while he drank, and it has slid down. It lies across the short way, its tip in the earth, and the root before it throws whoever comes down over it; whoever comes up rolls over the tip. */

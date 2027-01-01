@@ -77,6 +77,22 @@ export function slowly(out: Sink, s: State, name: string, to: number, most: numb
   return now
 }
 
+interface Past { tick: number; map: string; at: number[] }
+const past = new WeakMap<Sink, Past>()
+/** What a number was so many ticks ago, for whatever hangs on him and comes after: a whip goes where its root has been. `to` is where it is now. */
+export function ago(out: Sink, s: State, to: number, most = 16): (ticks: number) => number {
+  let it = past.get(out)
+  if (!it || it.map !== s.map || s.tick < it.tick || s.tick - it.tick > 10) past.set(out, (it = { tick: s.tick - 1, map: s.map, at: Array<number>(most).fill(to) }))
+  // An angle that has gone once round is the same angle: all of the past goes round with it.
+  const round = Math.round((to - it.at[0]!) / (2 * Math.PI)) * 2 * Math.PI, was = it.at[0]! + round, gone = s.tick - it.tick
+  if (round) it.at = it.at.map((v) => v + round)
+  if (gone) it.at = [...Array.from({ length: Math.min(gone, most) }, (_, i) => to + ((was - to) * i) / gone), ...it.at].slice(0, most)
+  else it.at[0] = to
+  it.tick = s.tick
+  const { at } = it
+  return (ticks) => { const i = Math.min(most - 1, Math.max(0, Math.floor(ticks))), u = Math.min(1, Math.max(0, ticks - i)); return at[i]! + (at[Math.min(most - 1, i + 1)]! - at[i]!) * u }
+}
+
 /** So far a part of him turns or moves in one tick at the most, in radians and in his measure. */
 const MOST = { yaw: 0.15, turn: 0.18, hips: 0.26, side: 0.16, roll: 0.16, cock: 0.16, nod: 0.18, fore: 0.12 } as const
 /** Nobody snaps round. The eye passes right behind him and he looks over his other shoulder, S goes down, a fall is over: he gets there, but he turns. How low he is pressed is not

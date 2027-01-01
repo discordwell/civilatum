@@ -17,9 +17,11 @@ const RINDS: readonly { c: RGB; to: RGB; bloom: number; stuff: number; sags: num
   { c: [0.56, 0.44, 0.27], to: [0.46, 0.34, 0.2], bloom: 0.6, stuff: ALP.crust, sags: 0 },
 ]
 const BLOOM: RGB = [0.62, 0.61, 0.55]
+/** No two hoops are the same: how wide and half as high each of the four of an age is. */
+const FORMS: readonly (readonly [wide: number, high: number])[] = [[1.22, 0.35], [1.08, 0.45], [1.15, 0.4], [1.02, 0.33]]
 /** One lying on its side of the shelf: `r` how wide, `h` half as high. */
 function wheel(s: Sink, kind: number, n: number, near: boolean, segs = 12): void {
-  const { c, to, bloom, stuff, sags: soft } = RINDS[kind]!, r = 1.16 + 0.07 * dice(n), h = 0.41 + 0.03 * dice(n + 1)
+  const { c, to, bloom, stuff, sags: soft } = RINDS[kind]!, [wide, high] = FORMS[(n - 1) % 10]!, r = wide + 0.04 * dice(n), h = high + 0.03 * dice(n + 1)
   // Up its side and over the top; what lies below nobody sees.
   if (!near) return lathe(s, [0, 0, 0], [0, 1, 0], [[0, r - 0.03], [0.1, r + soft * 0.5], [h * 1.72, r + soft * 0.6], [h * 1.92, r - 0.04], [h * 2, r - 0.17], [h * 2, 0.02]], (_u, _v, p) => mix3(c, to, clamp(hills(p[0] * 1.5 + n * 9, p[2] * 1.5, n) * 0.45 + 0.5)), stuff, { segs })
   // Near by one sees what it has been through: the hoop it was pressed in has left two grooves round it, the cloth its folds, and here and there a piece of the rim is gone, for somebody has tried it.
@@ -37,7 +39,7 @@ function wheel(s: Sink, kind: number, n: number, near: boolean, segs = 12): void
     return mul(base, 1 + cloth - board)
   } })
 }
-const CHEESES: readonly (readonly Prop[])[] = RINDS.map((_, kind) => [1, 2, 3].map((n): Prop => ({
+const CHEESES: readonly (readonly Prop[])[] = RINDS.map((_, kind) => [1, 2, 3, 4].map((n): Prop => ({
   id: `alp.cheese.${kind}.${n}`, draw: (s) => wheel(s, kind, n + kind * 10, true), between: { upto: 44, draw: (s) => wheel(s, kind, n + kind * 10, false, 30) }, far: (s) => wheel(s, kind, n + kind * 10, false), plain: 17, seen: 95,
 })))
 
@@ -67,7 +69,7 @@ function rack(site: Site, x: number, from: number, bays: number, front: 1 | -1, 
       if (near && !j && Math.hypot(at[0] - HIS.x, at[2] - HIS.z) < 1.4) continue
       if (roll(b, j, i + 40) < 0.035) continue
       const age = clamp((bays - b - 0.5) / bays * 3.6 + (roll(b, j, 50) - 0.5) * 1.6 + (roll(b, j, i + 60) - 0.5) * 0.5, 0, 3.49)
-      site.put(CHEESES[Math.floor(age)]![Math.floor(roll(b, j, i + 70) * 3)]!, at[0], at[2], { y: at[1], abs: true, yaw: roll(b, j, i + 80) * 6.28, tint: ((v: number): RGB => [v, v, v])(0.84 + 0.26 * roll(b, j, i + 90)) })
+      site.put(CHEESES[Math.floor(age)]![(i + b * 2 + j + Math.floor(seed / 2)) % 4]!, at[0], at[2], { y: at[1], abs: true, yaw: roll(b, j, i + 80) * 6.28, size: 0.95 + 0.09 * roll(b, j, i + 100), tint: ((v: number): RGB => [v, v, v])(0.84 + 0.26 * roll(b, j, i + 90)) })
     }
   }
 }
@@ -140,7 +142,9 @@ export function* store(site: Site): Generator<void, void, void> {
     skin(s, 10, 5, (u, v) => { const a = u * 2 * Math.PI, k = Math.sin(Math.PI * (0.08 + 0.84 * v)) ** 0.5; return [(v - 0.5) * 2.9, 0.22 + Math.sin(a) * 0.17 * k, Math.cos(a) * 0.5 * k] }, { c: [0.5, 0.36, 0.2], stuff: ALP.board, flip: true })
     for (let i = 0; i < 60; i++) { const x = (dice(i) - 0.5) * 2.3, z = (dice(i + 70) - 0.5) * 0.7; cord(s, [[x, 0.1, z], [x * 1.05, -0.28, z * 1.25 + 0.05]], 0.035, [0.6, 0.54, 0.4], ALP.straw, 3) }
   }, seen: 50 }, [0, 0.03])
-  // A lantern on a nail in the arch.
+  // A lantern on a long hook from the vault.
   thing(site, 'cellar.lantern', [19.4, FLOOR + 14.6, 22.7], 0.3, { draw: (s) => lantern(s), seen: 90 })
-  site.draw((s) => cord(s, [[19.4, FLOOR + 14.7, 21.9], [19.4, FLOOR + 14.62, 23.1]], 0.08, IRON, ALP.iron, 5), { seen: 60 })
+  site.draw((s) => cord(s, [[19.4, 41, 22.52], [19.4, FLOOR + 15.3, 22.5], [19.4, FLOOR + 14.72, 22.54], [19.4, FLOOR + 14.58, 22.7], [19.4, FLOOR + 14.72, 22.88]], 0.075, IRON, ALP.iron, 6), { seen: 90 })
+  // Its plate, let into the vault.
+  site.draw((s) => { cord(s, [[19.4, 40.9, 22.52], [19.4, 40.56, 22.52]], 0.34, IRON, ALP.iron, 9) }, { seen: 90 })
 }

@@ -8,6 +8,7 @@ import { headway } from '../ride/splat'
 import type { Frame, Hat, HatMove, Profile, State } from '../types'
 import { swimming } from './water'
 import { scale, size, zero } from './frame'
+import { between, hangs, onBack, rimOf, string } from './slung'
 
 /** The top hat is the beetle's own and none of the thirty: he gives it away (places/heap/beetle.ts). */
 let [byName, known]: [Map<string, Hat>, readonly Hat[]] = [new Map(), []]
@@ -20,8 +21,9 @@ export function hatOf(id: string): Hat {
   if (known !== hats) [byName, known] = [new Map([...hats, top].map((h) => [h.id, h])), hats]
   return byName.get(id) ?? others.get(id) ?? hats[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % hats.length]!
 }
-/** The crown of his helmet, for whatever is hollow and sits on it: a ball as round as that. */
-const HELMET: Profile = Array.from({ length: 9 }, (_, i) => { const d = i * 0.05; return [d, Math.sqrt(2 * 1.1 * d - d * d)] as const })
+/** The crown of his helmet (draw/portrait.ts, `helmet`), for whatever is hollow and sits on it: so many metres from its top down, and how wide it is there. It had been a ball twice as broad, and every hollow hat stood on it on its edge. */
+const TOP = 0.389, BROAD = 0.478
+const HELMET: Profile = Array.from({ length: 13 }, (_, i) => { const d = i * 0.03; return [d, BROAD * Math.sqrt(1 - (1 - d / TOP) ** 2)] as const })
 const wide = (p: Profile, far: number): number => {
   const i = p.findIndex(([d]) => d >= far)
   if (i < 1) return p[i < 0 ? p.length - 1 : 0]![1]
@@ -121,9 +123,21 @@ function pressed(s: State, i: number, soft: number, thunk = 0): number {
   return clamp(soft * (lands + 0.04 * thunk * Math.cos((1 - thunk) * 13 - i * 0.55)), -0.25, 0.3)
 }
 
+/** Askew: it has slid down the round of his helmet to one side, by so many degrees. */
+function cocked(f: Frame, hat: Hat): Frame {
+  if (!hat.cocks) return f
+  const it = within(f, turned(zero, 0, (hat.cocks * Math.PI) / 180))
+  return { ...it, o: add(atIn(f, [0, -ROUND, 0]), it.y, ROUND) }
+}
+/** So round is the crown of his helmet, in metres. */
+const ROUND = 0.5
 const work = new Sink()
-export function tower(m: Sink, s: State, lid: Frame) {
-  const base = scale(lid, 1 / size)
+/** All of them, from the bottom up; `body` is his chest, for while they hang on his back. Gives the place on top of his head: that of the last hat, or of his helmet. */
+export function tower(m: Sink, s: State, lid: Frame, body?: Frame) {
+  const head = scale(lid, 1 / size), u = body && s.hats.length ? hangs(s) : 0
+  // The lowest stands on his helmet or hangs on his back, or is on its way; the others stand on it, wherever that is.
+  const first = s.hats.length ? hatOf(s.hats[0]) : null, back = u && first ? (u === 1 ? onBack(s, scale(body!, 1 / size), first) : between(s, cocked(head, first), scale(body!, 1 / size), first, u)) : null
+  const base = back ?? head
   let o = base.o
   if (s.act?.kind === 'ears' && s.tick - s.act.tick >= 9) return o
   const move = moveOf(s)
@@ -131,12 +145,14 @@ export function tower(m: Sink, s: State, lid: Frame) {
   const n = s.hats.length - Number(!!flies && s.tick - flies.tick < landsIn(flies.what!) && s.hats.at(-1) === flies.what)
   let trail = 0
   const r = s.ride, swims = !s.fall && !s.foot && r.kind === 'wheel' && ((r.ring ?? 0) > 0 || r.wet > 0.8)
-  if (n) o = atIn(base, [0, -sinks(null, hatOf(s.hats[0])), 0])
+  if (n && !back) o = atIn(base, [0, -sinks(null, first!), 0])
   const leans = (i: number): Frame => {
-    const [x, z] = s.sway[i] ?? [0, 0]
-    return within(base, turned(zero, Math.sin(i * 4) * 0.35, clamp(z, -1, 1), clamp(-x, -1, 1)))
+    // On his back the lowest swings by itself (slung.ts), and the others lean against it.
+    const [x, z] = s.sway[i] ?? [0, 0], [bx, bz] = back ? s.sway[0]! : [0, 0]
+    return within(base, turned(zero, Math.sin(i * 4) * 0.35 * (1 - u), clamp(z - bz, -1, 1), clamp(bx - x, -1, 1)))
   }
-  let next = leans(0)
+  let next = back || !first ? leans(0) : cocked({ ...leans(0), o }, first)
+  o = next.o
   for (let i = 0; i < n; i++) {
     const hat = hatOf(s.hats[i])
     const k = 1 / (1 + 0.052 * i), axis = next
@@ -155,7 +171,9 @@ export function tower(m: Sink, s: State, lid: Frame) {
       continue
     }
     stamp(m, work, lies)
+    if (back && !i && !s.fall) string(m, scale(body!, 1 / size), here, rimOf(hat))
     o = atIn(here, [0, rises(hat, i < n - 1 ? hatOf(s.hats[i + 1]) : undefined), 0])
   }
-  return o
+  // Whoever rides along sits on his helmet then.
+  return s.slung?.back ? head.o : o
 }

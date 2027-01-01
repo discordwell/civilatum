@@ -1,4 +1,5 @@
 import { add, cross, dot, mul, sub, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { rooted } from '../../foot'
 
 // Shapes that nobody has made by hand: a skin over a grid of points, and stones, which break along their joints and are then rounded by a few thousand winters.
 
@@ -46,14 +47,14 @@ export function skin(s: Sink, points: readonly V3[], wide: number, tint: RGB | T
 export const pieces = (all: number, each: number): (readonly [number, number])[] => Array.from({ length: Math.ceil(all / each) }, (_, k) => [k * each, Math.min(all, (k + 1) * each)] as const)
 
 /** How a stone is cut: the planes it has broken along, how round its edges have become (small is rounder), and how rough it is. */
-export interface Stone { seed: number; r: V3; planes?: readonly (readonly [n: V3, at: number])[]; round?: number; rough?: number }
+export interface Stone { seed: number; r: V3; /** So much deeper it goes on in the ground (foot.ts). */ root?: number; planes?: readonly (readonly [n: V3, at: number])[]; round?: number; rough?: number }
 const dice = (n: number): number => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x) }
 const broken = (seed: number): readonly (readonly [V3, number])[] => Array.from({ length: 13 }, (_, i) => {
   const y = 1 - (2 * (i + 0.5)) / 13, a = i * 2.4 + dice(seed + i) * 1.1, h = Math.sqrt(1 - y * y)
   return [unit([Math.cos(a) * h, y * 1.15 + 0.4 * (dice(seed + i * 3) - 0.5), Math.sin(a) * h]), 0.74 + 0.26 * dice(seed + i * 7)] as const
 })
 /** Where its skin is, looked at from its middle. */
-export function shapeOf({ seed, r, planes = broken(seed), round = 13, rough = 1 }: Stone): (d: V3) => V3 {
+export function shapeOf({ seed, r, root = 0, planes = broken(seed), round = 13, rough = 1 }: Stone): (d: V3) => V3 {
   const ways = planes.map(([n, at]) => [unit(n), at] as const)
   return (d) => {
     let sum = 0
@@ -62,7 +63,7 @@ export function shapeOf({ seed, r, planes = broken(seed), round = 13, rough = 1 
     // Dents and noses, and the layers it is made of, of which some have held better than others.
     const lies = p[1] * 0.95 + p[0] * 0.22 + p[2] * 0.19 + 0.3 * lumps(p, size * 0.8, seed + 5), bed = lump(lies * 1.7, seed, 0.5, seed + 9) - 0.5
     const by = rough * (0.085 * size * lumps(p, size * 0.75, seed) + Math.min(0.3, 0.05 * size) * bed * (1 - 0.8 * Math.abs(d[1])) + 0.05 * lumps(p, 0.9, seed + 3))
-    return add(p, d, by)
+    return rooted(d, add(p, d, by), root)
   }
 }
 /** The stone, its middle in the origin, each of the six sides of a cube blown up in `n` by `n` pieces. */

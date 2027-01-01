@@ -118,10 +118,10 @@ export function weights(site: Site): void {
     const y = roofAt(x) + 1.25, half = (to - from) / 2, thick = 0.62 + 0.16 * dice(i), o: V3 = [x, y, (from + to) / 2], turnedBy = (dice(i + 4) - 0.5) * 0.03
     once(site, 'pole', o, -Math.PI / 2 + turnedBy, 0, (s) => pole(s, turned(o, -Math.PI / 2 + turnedBy, 0, 0), { half, r: [thick, thick * 0.72], c: each(GREY, i), seed: i * 3 + 1, sides: 9, crook: 0.35, knots: 6 }),
       { seen: 700, floor: 'wood', solid: (s) => pole(s, turned(o, -Math.PI / 2 + turnedBy, 0, 0), { half, r: [thick, thick * 0.72], c: GREY, seed: i * 3 + 1, sides: 6, crook: 0.35, knots: 0, every: 8 }) })
-    // Stones lie on it, and lean on it from above.
-    for (let n = 0, z = from + 2.5 + 2 * dice(i * 7); z < to - 1.5; n++, z += 6.5 + 6 * dice(i * 11 + n)) {
-      const seed = i * 40 + n, big = 1.3 + 1.1 * dice(seed) ** 1.4, up = Math.sign(x) * (0.9 + big * 0.55), at: V3 = [x - up, roofAt(x - up) + ROOF.lies + big * 0.45, z], n0 = unit([Math.sign(x) * ROOF.fall * 0.8, 1, 0])
-      lies(site, at, n0, [big * (1 + 0.3 * dice(seed + 1)), big * 0.62, big * (0.8 + 0.3 * dice(seed + 2))], dice(seed + 3) * 6, seed)
+    // Stones lie on it, and lean on it from above: what somebody could carry up, a slab here, a lump there, two together and then none for a while. All of one size and one step apart they had been a string of beads (an art director, 2027-01-01).
+    for (let n = 0, z = from + 2.5 + 2 * dice(i * 7); z < to - 1.5; n++, z += dice(i * 11 + n) < 0.3 ? 3.4 : 7 + 8.5 * dice(i * 13 + n)) {
+      const seed = i * 40 + n, big = 0.95 + 1.75 * dice(seed) ** 1.5, flat = 0.4 + 0.42 * dice(seed + 6), up = Math.sign(x) * (0.9 + big * 0.55), at: V3 = [x - up, roofAt(x - up) + ROOF.lies + big * (flat - 0.17), z], n0 = unit([Math.sign(x) * ROOF.fall * 0.8, 1, 0])
+      lies(site, at, n0, [big * (0.9 + 0.55 * dice(seed + 1)), big * flat, big * (0.7 + 0.4 * dice(seed + 2))], dice(seed + 3) * 6, seed)
     }
   }
 }
@@ -191,6 +191,10 @@ function chimney(site: Site): void {
     }
   }, { seen: 900 })
   site.draw((s) => {
+    // What is behind the joints: soot and mortar, and not the day on its other side (an art director, 2027-01-01). And in some of them moss.
+    const deep = half - 1.02, low = roofAt(x + half) - 1
+    box(s, turned([x, (low + top - 3.62) / 2, z], 0), [deep, (top - 3.62 - low) / 2, deep], [0.05, 0.045, 0.04], ALP.soil)
+    for (let i = 0; i < 16; i++) { const a = (Math.floor(dice(i + 21) * 4) * Math.PI) / 2, m = (dice(i + 31) - 0.5) * (half * 2 - 1.4), y = low + 1.6 + (top - 5 - low) * dice(i + 41); moss(s, flatOn([x + Math.cos(a) * (half - 0.5) - Math.sin(a) * m, y, z + Math.sin(a) * (half - 0.5) + Math.cos(a) * m], unit([Math.cos(a), 0.5, Math.sin(a)])), 0.3 + 0.28 * dice(i + 51), 0.22, i + 90, each(MOSS, i + 3, 0.25)) }
     s.quad([x - half + 0.8, top - 3.6, z - half + 0.8], [x + half - 0.8, top - 3.6, z - half + 0.8], [x + half - 0.8, top - 3.6, z + half - 0.8], [x - half + 0.8, top - 3.6, z + half - 0.8], [0, 1, 0], [0.03, 0.03, 0.03], ALP.rock)
     // Four stones at its corners, and a slab over them that somebody has weighted with another.
     for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) stone(s, turned([x + a * (half - 0.9), top - 2.4, z + b * (half - 0.9)], a + b), [0.85, 1.15, 0.8], each([0.3, 0.28, 0.26], a * 2 + b), a * 3 + b, { stuff: ALP.rock, fine: 8, square: 0.2 })

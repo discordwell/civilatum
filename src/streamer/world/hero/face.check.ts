@@ -1,5 +1,6 @@
 // node node_modules/tsx/dist/cli.mjs src/streamer/world/hero/face.check.ts [seconds] [seed]
 // node node_modules/tsx/dist/cli.mjs src/streamer/world/hero/face.check.ts forty [heap,plate]     the forty pictures that nobody has chosen: in which of them one sees both his eyes, and for how much of the way there.
+//   ... face.check.ts alp [yard,meadow]     the same on the alp, from the postcard of each place: an arm or his tail before his face shows there too.
 //   All eight places take 50 s; one process for each two of them, side by side, 15.
 // How much of his face whoever plays gets to see, as numbers: does an arm, a paw or his tail lie before an eye, his nose or his mouth, and in how many pictures, one a
 // second, are an eye and his nose or mouth to be seen at all. Three people on the ring road (ride/people.ts), and clumsy keys on a bare field; from the eye one plays with,
@@ -11,11 +12,11 @@ import { GAMES } from '../games'
 import { MAPS } from '../maps'
 import { create, eyeOf, step } from '../ride'
 import { PEOPLE, person, type Who } from '../ride/people'
-import type { Eye, Input, State, V3, World } from '../types'
+import type { Eye, Input, State, V3, Wheel, World } from '../types'
 import { framesOf } from './bones'
 import { hero } from './index'
 
-const FORTY = process.argv[2] === 'forty'
+const ALP = process.argv[2] === 'alp', FORTY = ALP || process.argv[2] === 'forty'
 const [seconds = '60', seed = '1'] = FORTY ? [] : process.argv.slice(2)
 const TICKS = Number(seconds) * 60
 
@@ -98,11 +99,11 @@ export const plainly = ({ eyes, to }: Face): boolean => Math.min(...eyes) > 0.75
 // ---- the forty pictures (tools/forty): the eight ways in, the autopilot, one every four seconds; and all that lies between them, for a moment may be lucky
 
 async function forty(): Promise<void> {
-  const game = (await GAMES.bigCheese!())!, w = buildNow(MAPS.island!)
-  let [n, seen, clear, ticks, all, most, tails] = [0, 0, 0, 0, 0, 0, 0]
+  const game = (await (ALP ? GAMES.alp! : GAMES.bigCheese!)())!, w = buildNow(ALP ? game.map : MAPS.island!)
+  let [n, seen, clear, ticks, all, most, tails, arms] = [0, 0, 0, 0, 0, 0, 0, 0]
   const by = new Map<string, [seen: number, of: number]>()
   const only = process.argv[3]?.split(',')
-  for (const g of Object.keys(w.spots).filter((k) => /^[^.]+\.gate$/.test(k))) {
+  for (const g of Object.keys(w.spots).filter((k) => (ALP ? /^[^.]+\.view$/ : /^[^.]+\.gate$/).test(k))) {
     if (only && !only.includes(g.split('.')[0]!)) {
       n += 5
       continue
@@ -126,6 +127,10 @@ async function forty(): Promise<void> {
       all += +yes
       most += +plain
       by.set(what, [c[0] + +yes, c[1] + 1])
+      if (face?.arm) {
+        arms++
+        if (process.env.LIST) console.log(`  ${g}, tick ${i}: ${face.arm}, ${what}${s.act ? `, ${s.act.kind}` : ''}, ${(s.ride as Wheel).body?.mind?.is ?? ''}`)
+      }
       if (face?.tail) {
         tails++
         if (process.env.LIST) console.log(`  ${g}, tick ${i}: his tail, ${what}${s.act ? `, ${s.act.kind}` : ''}`)
@@ -137,7 +142,7 @@ async function forty(): Promise<void> {
       console.log(`${String(n).padStart(2, '0')}-${g.split('.')[0]}-${i / 60}s`.padEnd(17), plain ? 'both eyes, plainly' : yes ? 'both eyes' : face && shows(face) ? 'one' : '-', `${face ? (Math.acos(Math.min(1, face.to)) * 57.3).toFixed(0) : '?'} degrees away, eyes ${face?.eyes.map((e) => e.toFixed(1)).join(' ')}, ${what}, lean ${((s.ride.kind === 'wheel' ? s.ride.lean : 0) * 57.3).toFixed(0)}${s.act ? `, ${s.act.kind}` : ''}`)
     }
   }
-  console.log(`his tail before his face in ${tails} ticks; plainly ${clear} and ${most} ticks; both his eyes in ${seen} of ${ticks / 240} pictures, and in ${all} of ${ticks} ticks: ${[...by].sort((a, b) => b[1][1] - a[1][1]).map(([k, [a, b]]) => `${k} ${a}/${b}`).join(', ')}`)
+  console.log(`an arm before his face in ${arms} ticks, his tail in ${tails}; plainly ${clear} and ${most} ticks; both his eyes in ${seen} of ${ticks / 240} pictures, and in ${all} of ${ticks} ticks: ${[...by].sort((a, b) => b[1][1] - a[1][1]).map(([k, [a, b]]) => `${k} ${a}/${b}`).join(', ')}`)
 }
 
 // ---- the rides

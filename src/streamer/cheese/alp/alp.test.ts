@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { built } from '../../world/alp/flora/built'
+import { thickAt } from '../../world/alp/flora/grows'
+import { YARD } from '../../world/alp/flora/sown'
+import { ALL as KINDS, PLANT, yardAt } from '../../world/alp/flora/stands'
 import { PLACES as ALL } from '../../world/alp/places'
+import { BRIDGES } from '../../world/alp/places/brook/works'
 import { alp } from '../../world/alp/map'
 import { shotOf, viewOf } from '../../world/draw/eye'
 import { besides } from '../../world/land/beside'
@@ -34,6 +39,23 @@ const run = (s: State, many: number, keys: (i: number) => object = () => ({})): 
 it('an alp that grew is the one that was built at once', () => {
   expect(first.land.y).toEqual(w.land.y)
   expect(told(w)).toEqual(told(once))
+})
+
+// The grass is laid out while only the cellar stands. Clover, stones and blades had come up through the boards of the bridge (an art director, 2027-01-01).
+it('nothing grows up through the bridge, though it was sown before that was there', () => {
+  const { a: [x0, , z0], b: [x1, , z1], half } = BRIDGES[0]!, l = Math.hypot(x1 - x0, z1 - z0), [gx, gz] = [(x1 - x0) / l, (z1 - z0) / l]
+  const under = (x: number, z: number): boolean => { const d = (x - x0) * gx + (z - z0) * gz, aside = (x - x0) * gz - (z - z0) * gx; return d > 0.3 && d < l - 0.3 && Math.abs(aside) < half - 0.2 }
+  const sown = (at: World): string[] => [...new Set([0, 0.25, 0.5, 0.75, 1].map((u) => `${Math.floor((x0 + (x1 - x0) * u) / YARD)} ${Math.floor((z0 + (z1 - z0) * u) / YARD)}`))].flatMap((k) => {
+    const [i, j] = k.split(' ').map(Number) as [number, number]
+    return yardAt(at, i, j).flatMap((list, n) => Array.from({ length: list.length / PLANT }, (_, q) => [list[q * PLANT]!, list[q * PLANT + 1]!] as const).filter(([x, z]) => under(x, z)).map(() => KINDS[n]!.id))
+  })
+  sown(first)
+  expect(sown(w)).toEqual([])
+  // The deck of the cableway says nothing: there only what is solid keeps it away, once it has come.
+  const deck = (at: World): number => yardAt(at, Math.floor(260 / YARD), Math.floor(-244 / YARD)).reduce((n, list) => n + Array.from({ length: list.length / PLANT }, (_, q) => +built(w, list[q * PLANT]!, list[q * PLANT + 1]!)).reduce((a, b) => a + b, 0), 0)
+  expect(deck(first)).toBeGreaterThan(0)
+  expect(deck(w)).toBe(0)
+  for (let d = 1; d < l; d++) expect(thickAt(w, x0 + gx * d, z0 + gz * d)).toBeLessThan(0.15)
 })
 
 it('he wakes before the rest is there, and goes on out of the door when it has come', () => {
