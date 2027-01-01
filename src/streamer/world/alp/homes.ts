@@ -1,4 +1,4 @@
-import { add, clamp, cross, dice, mix3, mul, Sink, smooth, sub, tube, turned, unit, type Frame, type RGB, type Ring, type V3 } from '../../deadwatch/ending/mesh'
+import { add, clamp, cross, dice, FLOATS, mix3, mul, Sink, smooth, sub, tube, turned, unit, type Frame, type RGB, type Ring, type V3 } from '../../deadwatch/ending/mesh'
 import { FEAST, goalOf, liftsOf, meOf, type LiftActor } from '../isle/lift'
 import { boxOf, holds, type Drawn } from '../land/kept'
 import { lastSeen } from '../ride/lent'
@@ -19,6 +19,19 @@ const wants = (a: LiftActor): Want | null => (a as Partial<GuestActor>).guest?.w
 const T = { twig: 0.25, up: 0.9, hangs: 0.95, blooms: 1.2, each: 0.13, rests: 6 } as const
 const MANY = 13
 
+/** A leaf of the garden, as what is drawn anew in each picture has to have it: both of its sides, and its colour by itself. The painter of that knows nothing of what the garden packs into a colour (grown.ts), and each leaf had shone like a lamp (2027-01-01). */
+const pressed = new Sink()
+function plain(sink: Sink, draw: (s: Sink) => void): void {
+  pressed.clear()
+  draw(pressed)
+  const { data: d, n } = pressed, part = (x: number): number => x - Math.floor(x)
+  sink.room((n / FLOATS) * 2)
+  for (let i = 0; i < n; i += FLOATS * 3) for (const k of [1, -1]) for (const c of k > 0 ? [0, 1, 2] : [0, 2, 1]) {
+    const j = i + c * FLOATS
+    sink.corner(d[j]!, d[j + 1]!, d[j + 2]!, d[j + 3]! * k, d[j + 4]! * k, d[j + 5]! * k, [part(d[j + 6]!), part(d[j + 7]!), part(d[j + 8]!)], ALP.leaf)
+  }
+}
+
 /** The twig: out of the ground beside his door, and over it. Its end, for the string. */
 function twig(sink: Sink, foot: V3, over: V3, grown: number): V3 {
   const n = 12, way = sub(over, foot), at = (u: number): V3 => [foot[0] + way[0] * u ** 1.7, foot[1] + way[1] * Math.sin((u * Math.PI) / 2) * (1 + 0.1 * Math.sin(u * Math.PI)), foot[2] + way[2] * u ** 1.7], all = Array.from({ length: n + 1 }, (_, i) => at((i / n) * grown))
@@ -26,8 +39,8 @@ function twig(sink: Sink, foot: V3, over: V3, grown: number): V3 {
   // Leaves in pairs, small towards its end, as a birch has them: of one flat square each they had been cut out of card (the lead, 2027-01-01).
   for (let i = 3; i < n; i += 2) for (const k of [-1, 1]) {
     const u = (i / n) * grown, t = unit(sub(at(Math.min(1, u + 0.02)), at(u))), d = unit(add(mul(unit(cross(t, [0, 1, 0.2])), k), t, 0.9)), own = i * 2 + k, long = (0.92 - 0.38 * u) * (0.88 + 0.24 * dice(own)) * grown, c: RGB = mix3([0.27, 0.46, 0.1], [0.42, 0.58, 0.16], u)
-    leaf(sink, { kind: 'jagged', at: at(u), turn: Math.atan2(d[2], d[0]), long, wide: long * 0.33, up: 24 + 50 * d[1] + 14 * dice(own + 1), over: -38 - 34 * dice(own + 2), shape: (v) => 1.5 * Math.sin(Math.PI * clamp(v) ** 0.72) * (1 - 0.34 * v) * (1 + 0.05 * Math.sin(v * 46)), tip: 0.05, cup: 0.5, frill: 0.03, many: 5,
-      roll: 0.7 * (dice(own + 3) - 0.5), aside: 0.16 * (dice(own + 4) - 0.5), net: [4, 9], seed: own, sway: 0.16, c: (_, v) => mul(c, 0.84 + 0.24 * v) as RGB })
+    plain(sink, (s) => leaf(s, { kind: 'jagged', at: at(u), turn: Math.atan2(d[2], d[0]), long, wide: long * 0.33, up: 24 + 50 * d[1] + 14 * dice(own + 1), over: -38 - 34 * dice(own + 2), shape: (v) => 1.5 * Math.sin(Math.PI * clamp(v) ** 0.72) * (1 - 0.34 * v) * (1 + 0.05 * Math.sin(v * 46)), tip: 0.05, cup: 0.5, frill: 0.03, many: 5,
+      roll: 0.7 * (dice(own + 3) - 0.5), aside: 0.16 * (dice(own + 4) - 0.5), net: [4, 9], seed: own, c: (q, v) => mul(c, (0.84 + 0.24 * v) * (1 + 0.22 * Math.exp(-((q / 0.12) ** 2)))) as RGB }))
   }
   return all[n]!
 }
