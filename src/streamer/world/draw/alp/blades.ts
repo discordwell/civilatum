@@ -170,7 +170,7 @@ void main(){
   // Where it is pressed down it leans from its foot on, and keeps its length.
   from_=mix(from_,1.52,flat_);
 #ifndef HIGH
-  if(hangs_>0.){ bent=normalize(mix(bent,off_way+bent*.35,clamp(hangs_*1.4,0.,1.))+1e-4); from_=mix(from_,max(from_,mix(.95,1.2,k.w)),hangs_); more=mix(more,min(more,.4),hangs_); }
+  if(hangs_>0.){ bent=normalize(mix(bent,off_way+bent*.6,clamp(hangs_*1.4,0.,1.))+1e-4); from_=mix(from_,max(from_,mix(.95,1.2,k.w)),hangs_); more=mix(more,min(more,.4),hangs_); }
 #endif
   more*=1.-flat_;
 #ifdef HIGH
