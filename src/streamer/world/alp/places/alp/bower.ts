@@ -58,15 +58,15 @@ function ear(s: Sink, near: Near, line: ReturnType<typeof bow>, seed: number, op
 function grow(s: Sink, near: Near, one: Stalk, seed: number): void {
   const line = bow(one, seed), sway = (v: number): number => 0.55 * v * v, thick = (v: number): number => 0.056 * (1 - 0.62 * v ** 2.2)
   const colour = (v: number): RGB => { const c = mix3(mix3(GREEN, PALE, rise(0.1, 0.6, v)), RIPE, 0.8 * rise(0.6, 0.95, v)), k = mix(0.66, 1, rise(0, 0.22, v)); return [c[0] * k, c[1] * k, c[2] * k] }
-  const bits = [14, 9, 5][near]!
+  const bits = [20, 12, 5][near]!
   // (A little thicker where a blade comes out of it.)
   stalk(s, Array.from({ length: bits + 1 }, (_, i) => line(i / bits).at), (v) => thick(v) * (near ? 1.1 : 1) + (near ? 0 : 0.016 * one.blades.reduce((k, [at]) => k + Math.exp(-(((v - at) / 0.03) ** 2)), 0)), colour, { round: [6, 4, 3][near]!, sway })
   for (const [i, [v, turn, long]] of one.blades.entries()) {
     const { at, slope } = line(v), own = seed * 13 + i, c = mix3(BLADE, PALE, 0.15 + 0.5 * dice(own))
     leaf(s, {
-      // None is broader than a seventh of his wheel: it sets out along the stalk, goes over, and hangs from its middle on.
-      kind: 'blade', at, turn, long, wide: 0.1 + 0.03 * dice(own + 1), up: mix(74, 50, Math.min(1, slope)), over: -58 - 24 * dice(own + 2), bow: 1.35, shape: (w) => Math.min(1, 0.45 + w * 4) * (1 - w ** 2.6), tip: 0, cup: 0.5, aside: 0.7 * (dice(own + 3) - 0.5), roll: 0.5 * (dice(own + 4) - 0.5),
-      net: [[2, 9], [1, 6], [1, 3]][near] as [number, number], seed: own, sway: 0.5, c: (_, w) => mix3(mix3(c, GREEN, 0.5 * (1 - w)), RIPE, 0.7 * rise(0.84, 1, w) * dice(own + 5)),
+      // None is broader than a seventh of his wheel: it comes out of the stalk as narrow as that, goes up along it, bows over, and hangs from its middle on.
+      kind: 'blade', at, turn, long, wide: 0.1 + 0.03 * dice(own + 1), up: mix(74, 50, Math.min(1, slope)), over: -58 - 24 * dice(own + 2), bow: 1.35, shape: (w) => mix(0.15, 1, rise(0, 0.2, w)) * (1 - w ** 2.6), tip: 0, cup: 0.5, aside: 0.7 * (dice(own + 3) - 0.5), roll: 0.5 * (dice(own + 4) - 0.5),
+      net: [[2, 13], [1, 9], [1, 3]][near] as [number, number], seed: own, sway: 0.5, c: (_, w) => mix3(mix3(c, GREEN, 0.5 * (1 - w)), RIPE, 0.7 * rise(0.84, 1, w) * dice(own + 5)),
     })
   }
   if (one.ear !== 'shut') return ear(s, near, line, seed, one.ear === 'open' ? 1 : 0.3, sway)
@@ -85,7 +85,7 @@ export function bower(site: Site, from: number, to: number, windows: readonly (r
   for (let i = 0; i <= pairs; i++) for (const side of [1, -1] as const) {
     const own = i * 2 + +(side > 0), s = from + ((to - from) * (i + (i % pairs ? 0.55 * (dice(own + 7) - 0.5) : 0))) / pairs, open = windows.some(([a, b]) => s > a && s < b), turn = (dice(own + 5) - 0.5) * 0.7
     // Its two doors are the fullest, and a little lower.
-    const many = open ? 1 : i % pairs ? 1 + Math.floor(2.5 * dice(own + 11)) : 4
+    const many = open ? 1 : i % pairs ? 1 + Math.min(2, Math.floor(3.6 * dice(own + 11))) : 3
     for (let k = 0; k < many; k++) {
       const q = own * 5 + k, h = on(site, s + 1.1 * (dice(q) - 0.5), side * (3.7 + (open ? 0.9 : 0) + 1.2 * dice(q + 1)))
       let nth = open ? 3 : Math.floor(dice(q + 2) * STALKS.length)

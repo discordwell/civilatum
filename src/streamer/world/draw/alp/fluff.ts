@@ -4,8 +4,8 @@ import { COMMON } from '../shade'
 import { PLACED } from './blades'
 import { STEMMED } from './bloom'
 
-/** Parachutes on a clock seen from close by, from across the path, and from afar, where they are a haze round its dark heart (as a ball with spikes it had been a propeller: an art director, 2027-01-01); and how many seconds they fly. */
-export const FLUFFS = [118, 54, 58] as const
+/** Parachutes on a clock seen from close by, from across the path, and from afar, where they are a haze round its dark heart (as a ball with spikes it had been a propeller: an art director, 2027-01-01); and of one that bursts on a weaker machine. How much of the ball they cover goes down evenly from the first to the third, or one sees them change. And how many seconds they fly. */
+export const FLUFFS = [118, 88, 62, 54] as const
 export const FLIES = 13
 /** So many of one clock are seen for as long as that. */
 const STAY = 5

@@ -93,8 +93,8 @@ export function onion(s: Sink, near: 0 | 1 | 2, seed: number, high: number, open
     const y = 1 - (2 * (i + 0.5)) / N, q = Math.sqrt(1 - y * y), a = i * GOLDEN + seed, d: V3 = [Math.cos(a) * q, y, Math.sin(a) * q], r = R * (0.86 + 0.18 * dice(seed + i)), p: V3 = [o[0] + d[0] * r, o[1] + d[1] * r, o[2] + d[2] * r], c = mix3(mix3([0.46, 0.44, 0.42], violet, open), rose, dice(seed + i * 3)), k = [0.2, 0.3, 0.3][near]! * (0.5 + 0.5 * open)
     const x: V3 = Math.abs(y) > 0.9 ? [1, 0, 0] : [-Math.sin(a), 0, Math.cos(a)], z: V3 = [d[1] * x[2] - d[2] * x[1], d[2] * x[0] - d[0] * x[2], d[0] * x[1] - d[1] * x[0]]
     // Six petals: three narrow strips across each other, bent up at their ends.
-    for (let j = 0; j < (near ? 2 : 3); j++) { const b = (j / (near ? 2 : 3)) * Math.PI + i, g: V3 = [x[0] * Math.cos(b) + z[0] * Math.sin(b), x[1] * Math.cos(b) + z[1] * Math.sin(b), x[2] * Math.cos(b) + z[2] * Math.sin(b)], h: V3 = [d[1] * g[2] - d[2] * g[1], d[2] * g[0] - d[0] * g[2], d[0] * g[1] - d[1] * g[0]]
-      sheet(s, (u, v) => { const e = v * 2 - 1, w = (near === 2 ? 0.56 * (1 - e * e) : 0.36 * (1 - 0.7 * e * e)) * k * u, l = 0.12 * e * e; return [0, 1, 2].map((m) => p[m]! + g[m]! * e * k + h[m]! * w + d[m]! * l) as unknown as V3 }, { kind: 'blossom', net: [1, 2], c, sway: 0.5, as: (u, v) => [u, Math.abs(v * 2 - 1)] }) }
+    for (let j = 0; j < (near === 1 ? 2 : 3); j++) { const b = (j / (near === 1 ? 2 : 3)) * Math.PI + i, g: V3 = [x[0] * Math.cos(b) + z[0] * Math.sin(b), x[1] * Math.cos(b) + z[1] * Math.sin(b), x[2] * Math.cos(b) + z[2] * Math.sin(b)], h: V3 = [d[1] * g[2] - d[2] * g[1], d[2] * g[0] - d[0] * g[2], d[0] * g[1] - d[1] * g[0]]
+      sheet(s, (u, v) => { const e = v * 2 - 1, w = (near === 2 ? 0.34 * (1 - e * e) : 0.36 * (1 - 0.7 * e * e)) * k * u, l = 0.12 * e * e; return [0, 1, 2].map((m) => p[m]! + g[m]! * e * k + h[m]! * w + d[m]! * l) as unknown as V3 }, { kind: 'blossom', net: [1, 2], c, sway: 0.5, as: (u, v) => [u, Math.abs(v * 2 - 1)] }) }
     if (!near && i % 2) stalk(s, [[o[0] + d[0] * 0.2, o[1] + d[1] * 0.2, o[2] + d[2] * 0.2], p], () => 0.018, [0.42, 0.45, 0.4], { round: 3, sway: 0.5 })
   }
 }

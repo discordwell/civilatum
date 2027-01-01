@@ -110,7 +110,10 @@ void main(){
   // And of the heads some are half open, and a few all but shut.
   float l_=length(o.xz), past_=l_-whose.z, fold_=whose.w*smoothstep(.58,.97,fract(k.x*7.71+k.w*3.13));
   if(pos.w>1.5&&past_>0.&&fold_>0.){
-    vec2 e=o.xz/l_, cs=vec2(cos(fold_),sin(fold_));
+    vec2 e=o.xz/l_;
+    // (One side of it is ahead of the other, or it is a shuttlecock.)
+    fold_*=1.+.28*sin(atan(e.y,e.x)*2.+k.z*6.28)+.12*sin(atan(e.y,e.x)*7.+k.x*40.);
+    vec2 cs=vec2(cos(fold_),sin(fold_));
     float n_=dot(faces_.xz,e);
     o+=vec3(e.x*(cs.x-1.),cs.y,e.y*(cs.x-1.))*past_;
     faces_=vec3(faces_.x+e.x*(n_*(cs.x-1.)-faces_.y*cs.y),n_*cs.y+faces_.y*cs.x,faces_.z+e.y*(n_*(cs.x-1.)-faces_.y*cs.y));

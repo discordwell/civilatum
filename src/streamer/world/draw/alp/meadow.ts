@@ -373,7 +373,7 @@ export function meadow(gl: GL): Meadow {
   const door = gl.createBuffer()!
   /** The clocks that have burst, by where they stand: which way he went, and how many seconds ago. */
   let bald = new Map<string, { x: number; z: number; v: readonly [number, number]; age: number }>()
-  const chutes = [parachute(13, 0.007), parachute(7, 0.016), parachute(5, 0.027, true)].map((data) => {
+  const chutes = [parachute(13, 0.007), parachute(9, 0.014, true), parachute(6, 0.024, true), parachute(7, 0.016)].map((data) => {
     const one = { vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, n: data.length / 4 }
     gl.bindVertexArray(one.vao)
     gl.bindBuffer(gl.ARRAY_BUFFER, one.vbo)
@@ -624,7 +624,7 @@ export function meadow(gl: GL): Meadow {
         for (let q = 0; q < all.length; q += PLANT) if (all[q] === x && all[q + 1] === z) flying.push(x, z, all[q + 2]!, all[q + 3]!, v[0], v[1], age, storm)
       }
       let begun = false
-      for (const [what, all, from, to] of [[0, stand(0), 0, near[0]], [1, stand(1), near[0], near[1]], [2, level ? [] : stand(2), near[1], near[2]], [level ? 1 : 0, flying, 0, 1e4]] as const) if (all.length) {
+      for (const [what, all, from, to] of [[0, stand(0), 0, near[0]], [1, stand(1), near[0], near[1]], [2, level ? [] : stand(2), near[1], near[2]], [level ? 3 : 0, flying, 0, 1e4]] as const) if (all.length) {
         if (!begun) ready(fluff)
         begun = true
         const { vao, n } = chutes[what]!, each = FLUFFS[what]!

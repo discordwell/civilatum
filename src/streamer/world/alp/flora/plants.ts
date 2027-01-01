@@ -76,7 +76,7 @@ function rays(p: Plant, near: 0 | 1, many: number, inner: number, long: number, 
 function wedges(p: Plant, inner: number, outer: number, seed: number): void {
   const many = 12, roll = dice(seed)
   for (let i = 0; i < many; i++) {
-    const a = ((i + 0.3 * (roll() - 0.5)) / many) * TAU, [c, s] = [Math.cos(a), Math.sin(a)], r = outer * (0.94 + 0.12 * roll()), wide = ((Math.PI * outer) / many) * 0.8, up = outer * (0.1 + 0.16 * roll())
+    const a = ((i + 0.3 * (roll() - 0.5)) / many) * TAU, [c, s] = [Math.cos(a), Math.sin(a)], r = outer * (0.94 + 0.12 * roll()), wide = ((Math.PI * outer) / many) * 0.89, up = outer * (0.1 + 0.16 * roll())
     // (Its foot, its two shoulders, the middle of its end.)
     p.sheet((u, v) => { const [out, side] = u < 0 ? (v ? [0.84, -1] : [0, 0]) : v ? [1, 0] : [0.84, 1], x = inner + (r - inner) * out; return [c * x - s * side * wide, up * out, s * x + c * side * wide] }, { part: 'ray', net: [1, 1], colour: () => IVORY, thin: 0.85, faces: () => [-0.2 * c, 1, -0.2 * s] })
   }
@@ -155,10 +155,12 @@ const HEADS: Record<Flower, (p: Plant, near: Near, soon?: boolean) => void> = {
   // Its stalk, its bald middle and its leaves. Its parachutes are things of their own (draw/alp/fluff.ts): near by, and as a haze round a dark heart from afar. `soon`: for a weaker machine, and for its shadow, it is a pale ball with a ragged rim there.
   clock(p, near, soon) {
     stalk(p, near, 0.034, [0.52, 0.5, 0.32], [0.56, 0.52, 0.36])
-    dome(p, near, 0.075, 0.07, () => (near === 2 && !soon ? [0.36, 0.3, 0.2] : [0.78, 0.74, 0.6]))
+    // (Near by one sees its seeds one by one; from across the path on they are a dark heart.)
+    const heart = near === 1 || (near === 2 && !soon)
+    dome(p, near, heart ? 0.1 : 0.075, heart ? 0.09 : 0.07, () => (heart ? [0.36, 0.3, 0.2] : [0.78, 0.74, 0.6]))
     if (near === 2 && soon) {
-      p.sheet((u, v) => { const t = (v - 0.5) * Math.PI; return [Math.cos(u * Math.PI) * 0.17 * Math.cos(t), 0.03 + 0.17 * Math.sin(t), -Math.sin(u * Math.PI) * 0.17 * Math.cos(t)] }, { part: 'petal', net: [5, 2], colour: () => [0.5, 0.47, 0.42], thin: 0.5 })
-      for (const [x, y, z] of spread(34)) spike(p, [x * 0.12, 0.03 + y * 0.12, z * 0.12], [x, y, z], 0.2 + 0.05 * ((x * 7.3 + 9) % 1), 0.05, (_, v) => blend([0.56, 0.54, 0.5], [0.74, 0.74, 0.72], v), { part: 'petal', along: 1, thin: 0.8, blunt: true })
+      p.sheet((u, v) => { const t = (v - 0.5) * Math.PI; return [Math.cos(u * Math.PI) * 0.25 * Math.cos(t), 0.03 + 0.25 * Math.sin(t), -Math.sin(u * Math.PI) * 0.25 * Math.cos(t)] }, { part: 'petal', net: [7, 4], colour: () => [0.58, 0.56, 0.51], thin: 0.5 })
+      for (const [x, y, z] of spread(22)) spike(p, [x * 0.2, 0.03 + y * 0.2, z * 0.2], [x, y, z], 0.13 + 0.05 * ((x * 7.3 + 9) % 1), 0.06, (_, v) => blend([0.56, 0.54, 0.5], [0.74, 0.74, 0.72], v), { part: 'petal', along: 1, thin: 0.8, blunt: true })
     }
     cup(p, near, 0.075, 0.07, [0.5, 0.5, 0.32])
     if (near < 2) {
@@ -371,7 +373,7 @@ const EARS: Record<Other, (p: Plant, near: Near, soon?: boolean) => void> = {
   },
   // As small as his nose: five round petals of a blue one only sees when one looks, and a yellow eye, over a mat of leaves. No two are as large, each looks a way of its own, and one in five is still shut and pink. (Four petals of it had been blue crosses, one shape a hundred times: an art director, 2027-01-01.)
   forgetmenot(p, near, soon) {
-    const roll = dice(19), many = [9, 6, soon ? 4 : 3][near]!
+    const roll = dice(19), many = [9, 6, 3][near]!
     for (let i = 0; i < many; i++) {
       const a = i * 2.39996, r = 0.42 * Math.sqrt((i + 0.4) / many), y = 0.44 + 0.2 * roll(), to: P3 = [Math.cos(a) * r, y, Math.sin(a) * r], turn = roll() * TAU, size = 0.066 * (0.72 + 0.5 * roll())
       // Level, they had been blue tiles over the grass.
@@ -379,7 +381,7 @@ const EARS: Record<Other, (p: Plant, near: Near, soon?: boolean) => void> = {
       if (near < 2) branch(p, 1, 0, to, 0.006, [0.36, 0.46, 0.22])
       if (near < 2 && i % 5 === 3) spike(p, to, [leans[0] * 0.4, 0.85, leans[1] * 0.4], 0.06, 0.02, (_, v) => blend([0.4, 0.46, 0.3], [0.66, 0.5, 0.6], v), { at: 0, along: near ? 2 : 3, thin: 0.4 })
       // (From afar too it has five round petals: of five points a blue tile was left.)
-      else if (near === 2) p.sheet((u, v) => on(size * v * (soon ? 1 : 1.16 - 0.42 * Math.abs(Math.sin(u * 2.5 * Math.PI))), turn + u * Math.PI, 0.02 * v), { part: 'petal', net: [soon ? 3 : 10, 1], colour: (_, v) => (v ? [0.42, 0.49, 0.69] : [0.78, 0.7, 0.34]), at: 0, thin: 0.5 })
+      else if (near === 2) p.sheet((u, v) => on(size * v * (soon ? 1 : 1.16 - 0.42 * Math.abs(Math.sin(u * 2.5 * Math.PI))), turn + u * Math.PI, 0.02 * v), { part: 'petal', net: [soon ? 5 : 10, 1], colour: (_, v) => (v ? [0.42, 0.49, 0.69] : [0.78, 0.7, 0.34]), at: 0, thin: 0.5 })
       else {
         for (let k = 0; k < 5; k++) {
           const own = size * (0.9 + 0.2 * roll())
@@ -416,9 +418,9 @@ export interface Kind { id: Flower | Other; /** `soon`: for a weaker machine, wh
 const kind = (id: Flower, apart: number, tall: readonly [number, number], limp: number, looks: Kind['looks']): Kind => ({ id, draw: HEADS[id], apart, tall, limp, looks })
 const other = (id: Other, apart: number, tall: readonly [number, number], limp: number): Kind => ({ id, draw: EARS[id], apart, tall, limp, looks: [1, 0, 0.2] })
 export const KINDS: readonly Kind[] = [
-  { ...kind('daisy', 0.62, [1.2, 1.9], 0.5, [1, 0.75, 0.5]), folds: [0.11, 1.2] }, kind('clock', 1.9, [2.3, 3.5], 0.22, [1, 0, 0.2]), { ...kind('buttercup', 0.9, [2.5, 4.4], 1, [1, 0.45, 0.5]), fine: 0.8, folds: [0.05, 0.75] }, kind('bellflower', 0.92, [2.2, 4.8], 0.9, [1, 0, 0.1]),
+  { ...kind('daisy', 0.62, [1.2, 1.9], 0.5, [1, 0.75, 0.5]), folds: [0.11, 1] }, kind('clock', 1.9, [2.3, 3.5], 0.22, [1, 0, 0.2]), { ...kind('buttercup', 0.9, [2.5, 4.4], 1, [1, 0.45, 0.5]), fine: 0.8, folds: [0.05, 0.75] }, kind('bellflower', 0.92, [2.2, 4.8], 0.9, [1, 0, 0.1]),
   { ...kind('poppy', 1.5, [3.3, 7], 1.1, [1, 0.7, 0.6]), fine: 1.6, folds: [0.1, 0.8] }, { ...kind('gentian', 0.54, [0.22, 0.46], 0.15, [1, 0.35, 0.95]), fine: 0.6, gone: 0.3, folds: [0.1, 1.3] }, kind('edelweiss', 0.95, [1.1, 1.8], 0.35, [1, 0.5, 0.4]),
 ]
 /** Beyond thirty wheels an ear is less than its stand's own tips, and nobody misses it. */
 const HAZE = 0.62
-export const EARED: readonly Kind[] = [{ ...other('panicle', 0.72, [5, 9], 1.2), gone: HAZE }, { ...other('timothy', 1.35, [4.6, 7.8], 0.9), gone: HAZE }, { ...other('quaking', 1.5, [3, 5], 1.2), gone: HAZE }, { ...other('straw', 3, [4, 7], 0.8), gone: HAZE }, { ...other('sorrel', 1.3, [5.5, 8.5], 0.9), groups: true, gone: HAZE }, { ...other('oxeye', 1.15, [5, 7.6], 1), looks: [1, 0.8, 0.5], groups: true, folds: [0.16, 1.1] }, { ...other('trefoil', 0.5, [1, 1], 0), groups: true }, { ...other('forgetmenot', 1.8, [1, 1], 0), groups: true, fine: 2.2, gone: 0.45 }, other('wisp', 1.5, [1, 1], 0), other('tuft', 1.9, [1, 1], 0)]
+export const EARED: readonly Kind[] = [{ ...other('panicle', 0.72, [5, 9], 1.2), gone: HAZE }, { ...other('timothy', 1.35, [4.6, 7.8], 0.9), gone: HAZE }, { ...other('quaking', 1.5, [3, 5], 1.2), gone: HAZE }, { ...other('straw', 3, [4, 7], 0.8), gone: HAZE }, { ...other('sorrel', 1.3, [5.5, 8.5], 0.9), groups: true, gone: HAZE }, { ...other('oxeye', 1.15, [5, 7.6], 1), looks: [1, 0.8, 0.5], groups: true, folds: [0.16, 0.95] }, { ...other('trefoil', 0.5, [1, 1], 0), groups: true }, { ...other('forgetmenot', 1.8, [1, 1], 0), groups: true, fine: 2.2, gone: 0.45 }, other('wisp', 1.5, [1, 1], 0), other('tuft', 1.9, [1, 1], 0)]
