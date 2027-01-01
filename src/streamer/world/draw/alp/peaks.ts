@@ -282,7 +282,7 @@ void main(){
   for(int j=-4;j<=1;j++) for(int i=-1;i<=1;i++){
     vec4 t=tosses(c+ivec2(i,j));
     // Some stand out over the others, and those are the last to go where the wood gets thin.
-    float tall=(leaves==0?2.3:1.7)+.9*t.z+(t.w<.14?.8:0.), y=(float(c.y+j)+t.y)*${CROWNS.rise};
+    float tall=(leaves==0?2.1:1.6)+.9*t.z+(t.w<.14?.6:0.), y=(float(c.y+j)+t.y)*${CROWNS.rise};
     float down_=y+tall-p.y, x=p.x-(float(c.x+i)+.5+.8*(t.x-.5));
     if(down_<0.||y>p.y+.2) continue;
     float half_, open_, edge_;
@@ -291,14 +291,14 @@ void main(){
       float storey=fract(down_*2.1+t.z*7.);
       half_=(.07+.235*down_)*(.78+.3*storey)*(.85+.3*t.y);
       half_=min(half_,.62);
-      open_=exp(-down_*.62)*(.62+.5*storey);
+      open_=exp(-down_*down_*.55)*(.66+.5*storey);
     }else{
       float top_=min(down_/.6,1.), knob=knobs(vec2(x*4.3+t.x*50.,down_*4.3+t.z*50.));
       half_=(.4+.2*t.x)*sqrt(max(1.-(1.-top_)*(1.-top_),0.))*(.72+.55*knob);
       open_=exp(-down_*1.05)*smoothstep(.12,.75,knob)*1.5;
     }
     edge_=abs(x)/max(half_,.01);
-    float before=y-(t.w<.14?.7:0.);
+    float before=y-(t.w<.14?.4:0.);
     if(edge_<1.&&before<first){ first=before; color=vec4(clamp(x/half_,-1.,1.)*.5+.5,clamp(open_*(1.-.5*edge_*edge_),0.,1.),t.w,1.); }
   }
 }`
@@ -387,7 +387,7 @@ vec3 peaked(vec3 c, vec3 d, float px){
   // The wood: a crown is as broad as it is at that distance, and from one size of them to the next it goes over crown by crown.
   vec4 w=textureLod(grown,q,0.);
   if(w.r>.01){
-    float size_=log2(clamp(r,.3,60.)*24.), goes_=fract(size_), often=exp2(floor(size_)), kind=w.g<.25?1.:0.;
+    float size_=log2(clamp(r,.75,60.)*15.), goes_=fract(size_), often=exp2(floor(size_)), kind=w.g<.25?1.:0.;
     // (Half of the way there is only one of them, and that costs one look.)
     vec4 crown=crowned(a/6.283185,t,goes_<.72?often:often*2.,kind,px);
     if(goes_>.28&&goes_<.72){ vec4 b_=crowned(a/6.283185,t,often*2.,kind,px); crown=mix(crown,b_,smoothstep(-.12,.12,b_.g-crown.g+(goes_-.5)*5.1)); }
@@ -395,14 +395,17 @@ vec3 peaked(vec3 c, vec3 d, float px){
     // Towards its edge only some of them stand.
     float there_=clamp((w.r*1.12-.03-crown.b)/mix(.07,1.,smoothstep(.15,.9,fine_))+.5*smoothstep(.0,.2,w.r),0.,1.);
     vec3 leaf_=w.g<.5?mix(vec3(.078,.128,.05),vec3(.05,.083,.043),smoothstep(.1,.42,w.g)):mix(vec3(.05,.083,.043),vec3(.108,.134,.06),smoothstep(.58,.9,w.g));
-    // No stand is as old, as dense or as damp as the one beside it.
+    // They stand in groups, lighter and darker together: the lens is soft out there by two points and more, and of single crowns nothing came through it.
+    vec4 group_=crowned(a/6.283185,t,max(often*.25,1.),1.,px*7.);
+    // And no stand is as old, as dense or as damp as the one beside it.
     float age_=textureLod(marks,vec3(a/6.283185*31.+.4,t*6.1,${BLOTS}.),max(log2(px*5.*512.)-.5,0.)).r;
-    leaf_*=(.7+.6*crown.b)*(.74+.5*age_);
+    leaf_*=(.75+.5*crown.b)*(.74+.5*age_)*(.45+1.1*group_.b);
+    crown.g*=.35+1.5*group_.g;
     // A crown stands upright however the ground lies: what of it looks to the sun is lit, also on a slope the sun only just gets to.
     vec3 aside_=vec3(-d.z,0.,d.x)/flat_, m=normalize(n*.8+vec3(0.,.2,0.)+aside_*(crown.r*2.-1.)*1.25);
     // (From between where the shadows on it come from and where one sees the sun.)
     float lc=max((dot(m,normalize(alpTo.xyz+discNight.xyz))+.1)/1.1,0.);
-    vec3 wood=leaf_*(alpPeak.rgb*sun_*lc*crown.g*4.6+alpPeakSky.rgb*(.3+1.5*crown.g)*(1.-.5*w.b));
+    vec3 wood=leaf_*(alpPeak.rgb*sun_*lc*crown.g*4.8+alpPeakSky.rgb*(.3+1.5*crown.g)*(1.-.5*w.b));
     lit=mix(lit*(1.-.5*w.r),wood,there_);
   }
   // Between them and us lies the air: blue in the shade, and towards the sun it is light itself.
