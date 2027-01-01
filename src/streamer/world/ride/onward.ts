@@ -2,7 +2,7 @@ import { heightAt } from '../solid'
 import type { Input, State, V3, Wheel, World } from '../types'
 import type { Near } from './bodies'
 import { say } from './moments'
-import { gone, KEEPS, past, ROUND, type Past } from './past'
+import { DARES, gone, KEEPS, past, ROUND, straight, type Past } from './past'
 import { farther, roadAt } from './pull'
 import type { Rest } from './rest'
 import { TURN, clamp, wrap } from './tuning'
@@ -12,7 +12,7 @@ import { TURN, clamp, wrap } from './tuning'
 //   along    something stands in his way: he goes along it, to the side that is nearer to his way, and once it is past him he is on his way again
 //   stops    the land ends before him: he brakes, by himself
 //   looks    he stands there and looks down, for a second and a half; then it goes on along the edge
-//   corner   to neither side does it go on: he looks at it, and at whoever plays, and waits for a hand
+//   corner   to neither side does it go on: he looks at it, and over his shoulder at whoever plays, and waits for a hand; if none comes he rolls out of there backwards, along his own steps
 //
 // He never turns by himself by more than a right angle: no step of the way past it leads back (past.ts). A hand that steers ends all of it.
 
@@ -24,8 +24,9 @@ export interface Gets {
   way: number
   side: 1 | -1 | 0
   from: V3
-  /** Where he is turning to now, and since when nothing is in his way any more. */
+  /** Where he is turning to now, and all of the way, step by step; and since when nothing is in his way any more. */
   to: V3
+  line?: V3[]
   clear?: number
   /** So often in a row he has found nothing; where he has not got through, whatever it looks like; where he was at the last look; and the steps along which he rolls back, without turning round, the last one first, for from the last of them it goes on, and until when at the most; how often he has. */
   none?: number
@@ -33,6 +34,9 @@ export interface Gets {
   was?: V3
   back?: { by: V3[]; till: number }
   backed?: number
+  /** He has been along this bay, and it leads nowhere; and he lets himself down from something higher than he would like. */
+  bayed?: true
+  dares?: number
 }
 
 const T = {
@@ -41,17 +45,19 @@ const T = {
   /** So often, in ticks, he looks again where it goes on; and for so long there may be nothing in his way until he has forgotten it. */
   looks: 9, forgets: 20,
   /** Once he has come so far along it, in metres, the way he goes now is his: in a yard with four corners he goes round. And in any case after so many. */
-  slides: 5, renews: 16,
+  slides: 4.5, renews: 16,
   /** Radians a second: standing, and at a trot. */
   turns: [3.4, 2.1],
   /** Pushing, and no faster than this for so many ticks: something stands in his way, whether one sees it or not. */
   slow: 0.7, pushes: 26,
   /** So often he looks for a way before it is a corner; and there he looks again after so many ticks: it may have been somebody who has gone by now. */
   tries: 2, again: 50,
-  /** Where he has been he remembers by steps of so many metres, so many of them: out of a nook he rolls back along those; so often; and for so many ticks at the most. */
-  step: 0.8, trail: 8, often: 2, lasts: 200,
+  /** So long he waits there for a hand. */
+  waits: 104,
+  /** Where he has been he remembers by steps of so many metres, so many of them: out of a nook he rolls back along those, at once if it is no more than `near`; so often; and for so many ticks at the most. */
+  step: 0.8, trail: 26, near: 6, often: 2, lasts: 420,
   /** At so many looks he has come no farther than that. */
-  gets: 0.25, most: 8,
+  gets: 0.25, most: 12,
 } as const
 /** Where the land ends. He brakes so hard (m/s²), stands that far from it, needs so long to see it, and where it goes on along it within so much of a turn he does not stop at all. He looks down so long, and not again so soon; from so near on one sees that he comes too fast; so near beside his way it is in it; and steeper than that, metres for a metre, is no meadow. */
 const EDGE = { brake: 7.6, stands: 2.7, sees: 0.12, past: 0.72, beside: 1.5, steep: 1.35, looks: 68, again: 60 * 25, near: 8 } as const
@@ -92,8 +98,8 @@ function corner(s: State, r: Wheel, way: number): Gets {
   if (s.act?.kind !== 'stumped') s.act = { kind: 'stumped', tick: s.tick, at: [r.at[0] + Math.cos(way) * 1.6, r.at[1] + 1.2, r.at[2] - Math.sin(way) * 1.6] }
   return begins(s, r, 'corner', { way, shut: r.gets?.shut })
 }
-/** What he shows of it is over. */
-const ours = (s: State): boolean => s.act?.kind === 'peers' || s.act?.kind === 'stumped'
+/** What he shows of it is over, for whatever reason. */
+export function stopsShowing(s: State): void { if (s.act?.kind === 'peers' || s.act?.kind === 'stumped') s.act = null }
 
 /** Before he rolls: the keys as he takes them, and how fast he turns by himself, radians a second to the right; null: nothing of this is going on. */
 export function onward(w: World, s: State, r: Wheel, key: Required<Input>, here: Rest | null, near: readonly Near[]): { key: Required<Input>; turn: number | null } | null {
@@ -105,7 +111,7 @@ export function onward(w: World, s: State, r: Wheel, key: Required<Input>, here:
     // Over a bump he is still about the same.
     if (r.gets && (takes || r.air > 20 || r.wet > 0.4)) {
       r.gets = undefined
-      if (ours(s)) s.act = null
+      stopsShowing(s)
     }
     r.pushed = 0
     if (!r.air && here && key.drive >= 0) r.hurries = tooFast(w, near, r)
@@ -129,7 +135,7 @@ export function onward(w: World, s: State, r: Wheel, key: Required<Input>, here:
   }
   if (g?.is === 'looks') {
     if (s.tick - g.since < EDGE.looks) return goes(r.v > 0.3 ? -1 : 0)
-    if (ours(s)) s.act = null
+    stopsShowing(s)
     g = turnsAside(w, s, r, near)
   }
   const met = r.met !== undefined && s.tick - r.met < 2, stuck = met || r.pushed > T.pushes || (here.slope > TURN.steep && r.v < 1)
@@ -142,45 +148,61 @@ export function onward(w: World, s: State, r: Wheel, key: Required<Input>, here:
   if (g.is === 'corner') {
     r.stuck = r.pushed = 0
     r.v *= 0.86
-    if ((s.tick - g.since) % T.again !== T.again - 1 || (r.stop !== undefined && s.tick - r.stop < 600) || !ways(w, near, r, g.way, 0)) return goes(0, clamp(wrap(r.yaw - g.way) * 4, -2, 2))
-    if (ours(s)) s.act = null
-    g = begins(s, r, 'along', { way: g.way, shut: g.shut })
+    const waited = s.tick - g.since, wants = r.stop !== undefined && s.tick - r.stop < 600, faces = clamp(wrap(r.yaw - g.way) * 4, -2, 2)
+    const back = wants || waited < T.waits || (waited - T.waits) % T.again ? null : backs(w, s, near, r, { ...g, bayed: true }, T.trail)
+    const dares = !back && !wants && waited >= T.waits && waited % T.again === 0 && ways(w, near, r, g.way, 0, [], r.at, DARES) ? DARES : undefined
+    if (!back && !dares) {
+      // It may have been somebody who has gone by now.
+      const open = !wants && waited % T.again === T.again - 1 ? ways(w, near, r, g.way, 0, g.shut) : null
+      if (!open || open.bay) return goes(0, faces)
+    }
+    stopsShowing(s)
+    // What he has got into he does not go into once more.
+    g = begins(s, r, 'along', { way: g.way, shut: back ? [...(g.shut ?? []), ...[[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]): V3 => [r.at[0] + a!, r.at[1], r.at[2] + b!])].slice(-T.most) : g.shut, ...(back && { back, backed: T.often, bayed: true }), dares })
   }
   // Along it.
   if (g.back) {
     r.stuck = 0
     const { by, till } = g.back
     while (by[0] && Math.hypot(r.at[0] - by[0][0], r.at[2] - by[0][2]) < 0.6) by.shift()
-    // His back goes first.
-    if (s.tick < till && by[0]) return goes(-1, clamp(-wrap(turnsTo(r, by[0]) + Math.PI) * 4, -2.4, 2.4))
-    Object.assign(g, { back: undefined, since: s.tick })
+    // His back goes first; and if something stands there now, that was it.
+    if (s.tick < till && by[0] && !(met && s.tick - g.since > 12)) return goes(-1, clamp(-wrap(turnsTo(r, by[0]) + Math.PI) * 4, -2.4, 2.4))
+    Object.assign(g, { back: undefined, since: s.tick, line: undefined })
   }
   const age = s.tick - g.since, slid = Math.hypot(r.at[0] - g.from[0], r.at[2] - g.from[2])
   if (age % T.looks === 0) {
     if (slid > T.renews) g = begins(s, r, 'along')
     // He goes where it is open, and it is not: that much the ground knows better.
     if (stuck && g.was && Math.hypot(r.at[0] - g.was[0], r.at[2] - g.was[2]) < T.gets && Math.abs(turnsTo(r, g.to)) < 0.4) g.shut = [...(g.shut ?? []), [r.at[0] + Math.cos(r.yaw) * 0.9, r.at[1], r.at[2] - Math.sin(r.yaw) * 0.9] as V3].slice(-T.most)
+    else if (g.line && !met && !g.clear) {
+      // As long as nothing stops him he keeps to the way he has found, as far along it as he sees: looked for anew at each step there was sometimes none.
+      let on = g.line.length - 1
+      while (on >= 0 && !sees(w, near, r, g.line[on]!, g.way, g.dares)) on--
+      if (on >= 0 && on < g.line.length - 2) { g.to = g.line[on]!; g.was = r.at; return goes(...turning(r, g, key)) }
+    }
     g.was = r.at
-    let way = ways(w, near, r, g.way, g.side, g.shut)
+    let way = ways(w, near, r, g.way, g.side, g.dares ? [] : g.shut, r.at, g.dares)
     if (!way && g.side) { way = ways(w, near, r, g.way, 0, g.shut); if (way) g.side = 0 }
+    if (way?.bay && g.bayed) way = null
     if ((!way || way.bay) && slid > T.slides) {
       const now = ways(w, near, r, r.yaw, 0)
-      if (now) { g = begins(s, r, 'along'); way = now }
+      if (now && !(now.bay && g.bayed)) { g = begins(s, r, 'along'); way = now }
     }
     g.none = way ? 0 : (g.none ?? 0) + 1
     if (!way) {
       if (g.none < T.tries) return goes(0)
       // Out of a nook he rolls backwards, and looks where he was going all the while.
-      const trail = [...(r.trail ?? [])].reverse(), n = (g.backed ?? 0) < T.often ? trail.findIndex((at, i) => i > 0 && !!ways(w, near, r, g!.way, 0, g!.shut, at)) : -1
-      if (n > 0) {
-        Object.assign(g, { back: { by: trail.slice(0, n + 1), till: s.tick + T.lasts }, backed: (g.backed ?? 0) + 1, none: 0, side: 0 } satisfies Partial<Gets>)
-        r.trail = r.trail!.slice(0, -n)
+      const back = (g.backed ?? 0) < T.often ? backs(w, s, near, r, g, T.near) : null
+      if (back) {
+        Object.assign(g, { back, backed: (g.backed ?? 0) + 1, none: 0, side: 0 } satisfies Partial<Gets>)
         return goes(-1)
       }
       corner(s, r, g.way)
       return goes(0)
     }
     g.to = way.to
+    g.line = way.line
+    if (way.bay) g.bayed = true
     if (way.side) g.side ||= way.side
     g.clear = way.clear && !stuck && Math.abs(wrap(r.yaw - g.way)) < 0.15 ? g.clear ?? s.tick : undefined
     if (g.clear !== undefined && s.tick - g.clear >= T.forgets) {
@@ -188,19 +210,32 @@ export function onward(w: World, s: State, r: Wheel, key: Required<Input>, here:
       return null
     }
   }
+  return goes(...turning(r, g, key))
+}
+/** Back along his own steps, no more than so many, to the first of them from which it goes on; null: there is none. */
+function backs(w: World, s: State, near: readonly Near[], r: Wheel, g: Gets, most: number): Gets['back'] | null {
+  const trail = [...(r.trail ?? [])].reverse().slice(0, most + 1), n = trail.findIndex((at, i) => { const to = i > 0 && ways(w, near, r, g.way, 0, g.shut, at); return !!to && !(to.bay && g.bayed) })
+  if (n < 1) return null
+  r.trail = r.trail!.slice(0, -n)
+  return { by: trail.slice(0, n + 1), till: s.tick + T.lasts }
+}
+/** That step of the way lies before him, and nothing is in between. */
+const sees = (w: World, near: readonly Near[], r: Wheel, p: V3, way: number, down?: number): boolean => Math.hypot(p[0] - r.at[0], p[2] - r.at[2]) > 0.9 && Math.abs(wrap(r.yaw + turnsTo(r, p) - way)) < ROUND && straight(w, near, r.at, p, 0, false, down)
+/** W or not, and how fast he turns to where he goes. */
+function turning(r: Wheel, g: Gets, key: Required<Input>): [drive: number, turn: number] {
   // Never farther than a right angle from his way.
   const off = wrap(g.way + clamp(wrap(r.yaw + turnsTo(r, g.to) - g.way), -ROUND, ROUND) - r.yaw), most = T.turns[0] + (T.turns[1] - T.turns[0]) * clamp(Math.abs(r.v) / 6)
   // If it is far he turns on the spot first: pushing against the wall meanwhile would only throw him back.
   const waits = Math.abs(off) > 0.7 && r.v < 2.5
   if (Math.abs(off) > 0.4) r.pushed = 0
-  return goes(waits ? (r.v < -0.3 ? 1 : 0) : key.drive, clamp(-off * 9, -most, most))
+  return [waits ? (r.v < -0.3 ? 1 : 0) : key.drive, clamp(-off * 9, -most, most)]
 }
 
 /** Past it, well away from the edge; or else as near to that as one dares. */
-function ways(w: World, near: readonly Near[], r: Wheel, way: number, side: 1 | -1 | 0, shut: readonly V3[] = [], from: V3 = r.at): Past | null {
+function ways(w: World, near: readonly Near[], r: Wheel, way: number, side: 1 | -1 | 0, shut: readonly V3[] = [], from: V3 = r.at, down?: number): Past | null {
   let bay: Past | null = null
   for (const keeps of w.map.edge!(r.at[0], r.at[2]) < 20 ? [KEEPS, 1.2, 0.45] : [KEEPS]) {
-    const a = past(w, near, r, from, way, side, keeps, shut)
+    const a = past(w, near, r, from, way, side, keeps, shut, down)
     if (a && !a.bay) return a
     bay ??= a
   }

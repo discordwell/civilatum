@@ -35,6 +35,8 @@ const WORDS: Readonly<Record<string, readonly Part[]>> = {
   'cat-purrs': [['purrs']], 'cat-eye': [['mrr']], 'cat-ear': [['flap', 0.1, 2.4]], swallows: [['gulp', 0.5, 0.55]], swish: [['whoosh', 0.7, 0.6], ['apple', 0.5, 0.75, 0.32]], 'warm-back': [['groans', 0.7]], moo: [['groans', 1.2, 1.1]],
   // ---- the small ones
   'frog-hops': [['frog', 0.5, 1.2], ['flap', 0.3, 1.8, 0.03]], 'frog-lands': [['plop', 0.6, 0.8], ['frog', 0.8, 1, 0.45]], ouch: [['snuffles', 1.2, 1.3], ['oof', 0.3, 1.7]], 'marmot-whistles': [['marmot'], ['marmot', 0.8, 0.99, 0.34]], whistle: [['marmot'], ['marmot', 0.8, 0.99, 0.34], ['marmot', 0.7, 1.01, 0.66]],
+  // He himself, before his toes the world ends (ride/onward.ts): a breath in, the cheese creaks, and then he swallows.
+  peers: [['gasp', 0.8, 1.15], ['creak', 0.45, 1.4, 0.06], ['gulp', 0.5, 1.1, 0.95]],
   'jackdaw-wings': [['flight', 1.2], ['jackdaw', 0.9, 1, 0.5]], 'jackdaw-sets-down': [['flight', 0.7, 1.3], ['apple', 0.5, 0.9], ['jackdaw', 0.8, 0.94, 0.9]], nestlings: [['swallow', 1.3, 1.25], ['swallow', 1.1, 1.38, 0.12]], schnarr: [['grasshopper', 1.3]], noses: [['snuffles']], trout: [['water', 0.25, 1.5]], ants: [['leaves', 0.3, 2.6]],
   // ---- meadow: a dandelion clock is one breath and a hundred parachutes; forty of them are a storm of light; and one takes him along
   puffs: [['parachutes'], ['leaves', 0.35, 1.3, 0.02]], clocks: [['parachutes', 1.4, 0.7], ['parachutes', 1.2, 0.84, 0.3], ['parachutes', 1.2, 1, 0.7], ['gust', 0.6, 1.4]], lofted: [['flight', 0.6, 0.8], ['gust', 0.9, 0.9], ['whee', 0.45, 1.1, 0.3]], silk: [['flap', 0.35, 1.6]], hayed: [['leaves', 0.7, 0.8]], rake: [['plank', 0.9, 0.7], ['spring', 0.3, 0.7, 0.02]],

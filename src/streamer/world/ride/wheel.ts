@@ -86,7 +86,7 @@ const AFLOAT: Rest = { y: 0, slope: 0, cross: 0, floor: 'plate', lip: 0, hollow:
 
 function onGround(w: World, s: State, r: Wheel, key: Key, on: Rest, near: readonly Near[], own: number | null = null): void {
   const floor = r.wet > 0.6 ? FLOOR.wet : FLOOR[on.floor]
-  drive(s, r, key, on, floor.drag, !!w.map.edge)
+  drive(s, r, key, on, floor.drag, !!w.map.edge && !r.gets?.back)
   if (balance(w, s, r, key, on, floor.shake)) {
     if (!catches(w, s, r, near)) beginFall(w, s, r.wet > 0.5 ? 'splash' : 'tip')
     return
@@ -152,7 +152,7 @@ function drive(s: State, r: Wheel, key: Key, on: Rest, drag: number, firm: boole
   }
   // On the alp a brake is a brake: from full speed he stands within a second and a half on any meadow, and on a roof he stays where he is (ride/onward.ts).
   if (firm && key.drive < 0 && !r.wet) {
-    const steep = Math.abs(m) >= DRIVE.holds
+    const steep = Math.hypot(m, on.cross) >= DRIVE.holds
     if (steep && Math.abs(r.v) <= DRIVE.firm * dt) [a, r.v] = [0, 0]
     else if (r.v > 0.1 || steep) a = way > 0 ? Math.min(a, -DRIVE.firm * much) : Math.max(a, DRIVE.firm * much)
   }
