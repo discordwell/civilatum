@@ -2,6 +2,7 @@ import { dice, mix3, type RGB, type Sink, type V3 } from '../../../../deadwatch/
 import { mix, rise } from '../../../land/noise'
 import { sheet } from '../../grown'
 import { wherever } from './beans'
+import { BEDS } from './lay'
 import { GOLDEN, leaf, stalk } from './leaves'
 
 // Strawberries, carrots, onions in flower.
@@ -26,7 +27,9 @@ export function whiteFlower(s: Sink, near: 0 | 1 | 2, at: V3, seed: number, r = 
   for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 + seed; leaf(s, { kind: 'blossom', at: [at[0] + Math.cos(a) * 0.06, at[1], at[2] + Math.sin(a) * 0.06], turn: a, long: r, wide: r * 0.52, up: 24, over: 4, shape: (v) => 0.28 + 0.85 * Math.sin(Math.min(1, v * 1.02) * 2.75), tip: 0.36, cup: 0.35, c: () => WHITE, net: near ? [2, 1] : [4, 4], seed: seed + i, sway: 0.1 }) }
   sheet(s, (u, v) => { const a = u * Math.PI, q = r * 0.27 * Math.sin(v * 1.57); return [at[0] + Math.cos(a) * q, at[1] + 0.07 + r * 0.2 * Math.cos(v * 1.57), at[2] + Math.sin(a) * q] }, { kind: 'blossom', net: near ? [6, 1] : [10, 3], round: true, c: [0.75, 0.55, 0.06], sway: 0.1 })
 }
-/** A plant of them, six metres across; its berries hang down to the straw. */
+/** So much lower the earth is beside the ridge they stand on, so many metres across it (lay.ts, `dug`). */
+const falls = (across: number): number => 1 - (0.5 + 0.5 * Math.cos((Math.min(4.8, Math.abs(across)) / BEDS.berries.apart) * 2 * Math.PI)) ** 0.8
+/** A plant of them, six metres across; its x runs along the ridge. Its berries lie in the straw, on their sides and a little sunk in, each with its stalk towards the plant. */
 export function strawberry(s: Sink, near: 0 | 1 | 2, seed: number, bears = 4): void {
   const N = [11, 9, 7][near]!
   for (let i = 0; i < N; i++) {
@@ -38,12 +41,12 @@ export function strawberry(s: Sink, near: 0 | 1 | 2, seed: number, bears = 4): v
     })
   }
   for (let i = 0; i < bears; i++) {
-    const own = seed * 29 + i, a = i * GOLDEN * 1.31 + seed * 2, out = 2.25 + 0.8 * dice(own), r = 0.36 + 0.13 * dice(own + 1), low = r * 1.35 + 0.1, over = 1.35 + 0.5 * dice(own + 2), p = (d: number, y: number): V3 => [Math.cos(a) * d, y, Math.sin(a) * d]
-    if (near < 2) stalk(s, [p(0.2, 0.1), p(out * 0.45, over), p(out * 0.86, over * 0.86), p(out, low + r * 1.2)], () => 0.045, STEM, { round: near ? 3 : 5, bits: near ? 1 : 3 })
+    const own = seed * 29 + i, a = i * GOLDEN * 1.31 + seed * 2, out = 2.25 + 0.8 * dice(own), r = 0.36 + 0.13 * dice(own + 1), low = r * 0.8 + 0.08 - falls(Math.sin(a) * out), over = 1.35 + 0.5 * dice(own + 2), LIES = 1.05 + 0.25 * dice(own + 4), p = (d: number, y: number): V3 => [Math.cos(a) * d, y, Math.sin(a) * d]
+    if (near < 2) stalk(s, [p(0.2, 0.1), p(out * 0.4, over * 0.8), p(out * 0.72, over * 0.62 + low * 0.3), p(out - 1.45 * r, low + 0.85 * r)], () => 0.045, STEM, { round: near ? 3 : 5, bits: near ? 1 : 3 })
     if (i === 3) { whiteFlower(s, near, p(out * 0.62, over + 0.5), own); continue }
     const one = new (s.constructor as new () => Sink)()
     berry(one, near, r, own, [1, 0.95, 0.42, 1, 0.8][i % 5]!)
-    lay(s, one, p(out, low), own * 1.7, 0.5 * (dice(own + 4) - 0.5), 0.5 * (dice(own + 5) - 0.5))
+    lay(s, one, p(out, low), Math.atan2(Math.cos(a), -Math.sin(a)) + 0.5 * (dice(own + 6) - 0.5), LIES, 0.5 * (dice(own + 5) - 0.5))
   }
 }
 /** Sets down what has been drawn round the origin: turned, nodded and rolled. What the corners of alp/grown.ts know stays as it is. */

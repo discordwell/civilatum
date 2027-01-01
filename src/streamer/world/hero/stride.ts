@@ -3,6 +3,7 @@ import { age } from './leaps'
 import { size } from './frame'
 import { grown } from './splat'
 import { lies } from './rind'
+import { footOver, type Skip } from './skip'
 import { clamp, ease, mix, wrap } from '../../roll/math'
 import type { Pose } from '../../roll/pose'
 import { T } from '../../roll/tuning'
@@ -15,7 +16,8 @@ const HOP = { wide: 0.62, lasts: 0.18, feet: 0.36, body: 0.4 }
 
 // Eight footprints in the cheese's own frame. Skip the ninth where the slice
 // is missing. During stance the same point on the rind stays under the heel.
-export function stride(p: Pose, s: State, r: Wheel, t: number, backwards: boolean) {
+// `skip`: on the alp, how he comes over the gap (skip.ts); null while there is none under him. Left out: he hops over it as on the island.
+export function stride(p: Pose, s: State, r: Wheel, t: number, backwards: boolean, skip?: Skip | null) {
   const pace = clamp(Math.abs(r.v) / 1.8)
   const push = clamp((9 - Math.abs(r.v)) / 5)
   const a = wrap(r.turn - Math.PI)
@@ -44,18 +46,26 @@ export function stride(p: Pose, s: State, r: Wheel, t: number, backwards: boolea
   // Just down from a jump his own weight holds him: both feet stay where they are, or he hovers over it.
   const sticks = r.air ? 0 : 1 - ease((age(s, 'land') - 12) / 8)
   const wide = Math.max(HOP.wide, (Math.abs(r.v) / r.radius) * HOP.lasts * 0.5)
-  const hop = whole || big ? 0 : clamp(1 - (dist / wide) ** 2) * ease((Math.abs(r.v) - 1.5) / 0.5) * clamp(r.radius / size - 0.46) * (1 - sticks)
+  const hop = whole || big || skip !== undefined ? 0 : clamp(1 - (dist / wide) ** 2) * ease((Math.abs(r.v) - 1.5) / 0.5) * clamp(r.radius / size - 0.46) * (1 - sticks)
   for (const i of [0, 1] as const) {
     const side = i * 2 - 1
     const plant = i === weight
     const at = plant ? mark(j) : mix(mark(j - 1), mark(j + 1), ease(u))
     const amount = mix(pace, 1, across)
-    const high = plant ? 0 : Math.sin(Math.PI * u) * amount * (1 - 0.85 * sticks)
+    let high = plant ? 0 : Math.sin(Math.PI * u) * amount * (1 - 0.85 * sticks)
     const reach = 1 - 0.59 * hop - high * across * 0.24
-    const angle = (a - at) * amount * reach * (backwards ? -1 : 1)
+    let angle = (a - at) * amount * reach * (backwards ? -1 : 1), out = stance, over = 0, toes = 0
+    if (skip) {
+      const f = footOver(skip, i), k = skip.much
+      angle = mix(angle, f.round * skip.way * (backwards ? -1 : 1), k)
+      high *= 1 - k
+      out = mix(stance, f.out * radius, k)
+      over = (f.high * k * radius) / r.radius
+      toes = f.toes * k
+    }
     // On its way down to where it stands it does not go through what is there.
-    const rests = whole || big || s.gifts?.in ? null : lies(a - angle, (side * stance) / radius, backwards ? -1 : 1), stands = (1 - clamp(hop * 5)) * (1 - high)
-    const lift = 0.067 + high * 0.37 + hop * HOP.feet - (rests ? rests.down * radius * stands : 0)
+    const rests = whole || big || s.gifts?.in ? null : lies(a - angle, (side * out) / radius, backwards ? -1 : 1), stands = (1 - clamp(hop * 5)) * (1 - high) * (1 - clamp(over * 9))
+    const lift = 0.067 + high * 0.37 + hop * HOP.feet + over - (rests ? rests.down * radius * stands : 0)
     let x = radius * Math.sin(angle)
     let y = radius * (Math.cos(angle) - Math.cos(notch * 0.68))
     let slope = -angle + (rests ? rests.tilt * stands : 0)
@@ -78,8 +88,8 @@ export function stride(p: Pose, s: State, r: Wheel, t: number, backwards: boolea
       y *= squash / GIANT
       slope = Math.atan2(squash * Math.sin(slope), spread * Math.cos(slope))
     }
-    p.feet[i] = [x - lift * Math.sin(slope), y + lift * Math.cos(slope), side * stance]
-    p.toes[i] = slope - high * 0.53
+    p.feet[i] = [x - lift * Math.sin(slope), y + lift * Math.cos(slope), side * out]
+    p.toes[i] = slope - high * 0.53 + toes
     const swing = clamp(angle, -0.4, 0.4)
     // Paws at his hips, and away from them.
     p.hands[i] = [0.16 - swing * 1.1, -0.1 - swing * 0.5 + hop * 0.24, side * (0.7 + hop * 0.2)]

@@ -5,7 +5,7 @@ import { buildNow } from '../../land/build'
 import { lens } from '../../land/lens'
 import { create, eyeOf, step } from '../../ride'
 import type { V3 } from '../../types'
-import { novice, seesHer } from '../novices'
+import { seesHer, three } from '../three'
 import { Lens, his } from './picture'
 import { playOf } from './staged'
 
@@ -14,13 +14,12 @@ const w = buildNow(game.map), SHAPE = 16 / 9
 // The jackdaw flew between him and the lens: going up the honey one saw black feathers and no mouse, and she was in six of the seven pictures an art director would show nobody (2027-01-01). Whoever moves the lens, or a way up, moves her too, and sees nothing of it from there.
 it.each([['tree.view', 7], ['meadow.view', 9]] as const)('from %s on, whoever goes after the jackdaw never has her where he is in the picture', (place, seed) => {
   const s = create(w, { ride: 'wheel', seed, at: w.spots[place]! }), r = (s.game = game.begin(s, w, 0)) as Rules
-  let her: V3 | null = null, moved = { at: s.ride.at, tick: 0 }, seen = 0
-  const rides = novice(w, s, r, 'bells', seed, () => her)
+  let her: V3 | null = null, seen = 0
+  const hand = three('bells', seed)
   for (let t = 0; t < 75 * 60; t++) {
-    const k = game.input!(r, s, w, rides.next(s.tick - moved.tick))
+    const k = game.input!(r, s, w, hand.keys(w, s, r, t, her))
     step(w, s, k)
     game.step(r, s, w, k)
-    if (s.fall || s.held || Math.hypot(s.ride.at[0] - moved.at[0], s.ride.at[2] - moved.at[2]) > 1.2) moved = { at: s.ride.at, tick: s.tick }
     if (t % 2) continue
     her = seesHer(w, s, r, SHAPE)
     if (!her || !/leads|waits|comes|perches/.test((s.cast.jackdaw as { does: string }).does)) continue

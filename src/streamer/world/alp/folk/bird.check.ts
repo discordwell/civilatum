@@ -18,10 +18,10 @@ import { create, step } from '../../ride'
 import { eyeOf } from '../../ride/eye'
 import type { Eye, Shot, Spot, State, V3, World } from '../../types'
 import { playOf } from './staged'
-import { HANDS, novice, PLACES, type Hand as Novice } from '../novices'
+import { HANDS, PLACES, three, type Hand as One } from '../three'
 
 const ALL = [...HANDS, 'bot'] as const
-type Hand = Novice | 'bot'
+type Hand = One | 'bot'
 
 const SHAPE = Number(process.env.SHAPE ?? 16 / 9), COLS = 192, ROWS = Math.round(COLS / SHAPE), DAW = 'jackdaw', WHEEL = 2.6
 /** Less of her than this beyond the edge is the tip of a feather; and less than that in the picture is nobody. */
@@ -132,15 +132,14 @@ function look(w: World, s: State, shot: Shot, f: Her): Look {
 
 function ride(w: World, hand: Hand, from: string, at: Spot, minutes: number, seed: number): Ridden {
   const s = create(w, { seed, ride: 'wheel', at }), r = (s.game = game.begin(s, w, 0)) as Rules, out: Ridden = { hand, from, looks: [], bells: 0, cuts: [], ticks: 0, about: 0, leads: 0, seen: 0, gains: 0 }
-  let seen: V3 | null = null, rests = { at: s.ride.at, tick: 0 }, cut: Ridden['cuts'][number] | null = null
+  let seen: V3 | null = null, cut: Ridden['cuts'][number] | null = null
   let told: { id: string; left: number } | null = null
-  const rides = hand === 'bot' ? { next: () => game.bot(r, s, w), rang() {} } : novice(w, s, r, hand, seed, () => seen)
+  const his = hand === 'bot' ? null : three(hand, seed)
   for (let t = 0; t < minutes * 3600; t++) {
-    const k = game.input!(r, s, w, rides.next(s.tick - rests.tick))
+    const k = game.input!(r, s, w, his ? his.keys(w, s, r, t, seen) : game.bot(r, s, w))
     step(w, s, k)
     game.step(r, s, w, k)
-    if (s.fall || s.held || s.hang || Math.hypot(...sub(s.ride.at, rests.at)) > 1.2) rests = { at: s.ride.at, tick: s.tick }
-    for (const m of s.moments) if (m.tick === s.tick && m.kind === 'bell' && r.struck?.tick === s.tick && r.struck.first) { out.bells++; rides.rang() }
+    for (const m of s.moments) if (m.tick === s.tick && m.kind === 'bell' && r.struck?.tick === s.tick && r.struck.first) { out.bells++; his?.rang() }
     const g = r.guide, leads = /leads|waits/.test((s.cast[DAW] as { does: string }).does)
     if (g && told && told.id === g.id && leads && Math.abs(told.left - g.left) < 30) out.gains += told.left - g.left
     told = g ? { id: g.id, left: g.left } : null

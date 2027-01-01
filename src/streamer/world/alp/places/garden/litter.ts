@@ -2,8 +2,9 @@ import { dice, mix3, turned, type RGB, type Sink, type V3 } from '../../../../de
 import { hills } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { sheet } from '../../grown'
+import { leans } from '../../foot'
 import { stone } from '../hut/timber'
-import { BEDS, besideRun, G, ground, level, on, path, PATH } from './lay'
+import { BEDS, besideRun, from, G, ground, level, on, path, PATH } from './lay'
 import { leaf, stalk } from './leaves'
 
 // What lies about on the earth: clods as large as his head, straw under the strawberries, what has fallen off the beans, a few stones that every spring comes up with anew.
@@ -46,7 +47,8 @@ const fallen = (n: number): Prop => {
       const own = n * 9 + i, a = i * 2.4 + n, q = 0.4 + 1.1 * dice(own), red = mix3([0.74, 0.1, 0.045], [0.5, 0.035, 0.05], dice(own + 3))
       leaf(s, {
         kind: 'blossom', at: [Math.cos(a) * q, 0.03, Math.sin(a) * q], turn: a * 1.7, long: 0.34 + 0.12 * dice(own + 4), wide: 0.17 + 0.05 * dice(own + 5), up: 24 * dice(own + 1) - 4, over: 46 * (dice(own + 2) - 0.25),
-        shape: (v) => 1.5 * v ** 0.5 * (1 - v) ** 0.36 + 0.14 * (1 - v), tip: 0.1, cup: 0.35 + 0.5 * dice(own + 6), frill: 0.05, many: 4, net: far ? [3, 4] : [4, 6], seed: own,
+        // Its end is an arc: drawn together into one point it was a red triangle from three steps away.
+        shape: (v) => (0.2 + 1.05 * v ** 0.6) * (1 - 0.42 * v ** 5), tip: 0.34, cup: 0.35 + 0.5 * dice(own + 6), frill: 0.05, many: 4, net: far ? [4, 2] : [6, 5], seed: own,
         c: (u, v) => mix3(mix3(red, [0.86, 0.5, 0.36], 0.55 * (1 - v) ** 3), [0.3, 0.03, 0.03], 0.35 * u ** 4 * v),
       })
     }
@@ -55,10 +57,10 @@ const fallen = (n: number): Prop => {
   return { id: `garden.fallen ${n}`, draw: (s) => draw(s, false), far: (s) => draw(s, true), plain: 26, seen: 60 }
 }
 const FALLEN = [0, 1, 2, 3].map(fallen)
-const PEBBLE = [0, 1, 2].map((n): Prop => ({ id: `garden.pebble ${n}`, seen: 90, draw: (s) => stone(s, turned([0, 0.16, 0], n), [0.42, 0.24, 0.32], mix3([0.5, 0.49, 0.47], [0.56, 0.5, 0.42], n / 2), n + 60, { fine: 9, flat: 6 }) }))
+const PEBBLE = [0, 1, 2].map((n): Prop => ({ id: `garden.pebble ${n}`, seen: 90, draw: (s) => stone(s, turned([0, 0.09, 0], n), [0.42, 0.24, 0.32], mix3([0.5, 0.49, 0.47], [0.56, 0.5, 0.42], n / 2), n + 60, { fine: 9, flat: 6 }) }))
 
 export function* litter(site: Site): Generator<void, void, void> {
-  const lie = (p: Prop, s: number, t: number, size: number, up = 0, y = ground(s, t)): void => { const [x, z] = on(s, t); site.put(p, x, z, { y: y + up, abs: true, yaw: site.dice() * 6.28, size }) }
+  const lie = (p: Prop, s: number, t: number, size: number, up = 0, y = ground(s, t)): void => { const [x, z] = on(s, t), yaw = site.dice() * 6.28; site.put(p, x, z, { y: y + up, abs: true, yaw, size, tilt: p.id.startsWith('garden.clods') ? leans((a, b) => ground(...from(a, b)), x, z, yaw, 1.3 * size) : undefined }) }
   // Most of them where the beds slip down to the path, and along the furrow he has worn.
   for (let i = 0; i < 170; i++) {
     const s = -G.s + 1 + (G.s * 2 - 2) * site.dice(), side = site.dice() < 0.5 ? 1 : -1, out = PATH + 0.3 + 2.2 * site.dice() ** 2, t = path(s) + side * out

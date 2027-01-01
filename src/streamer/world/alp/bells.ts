@@ -153,19 +153,21 @@ function yoke(): Sink {
   return s
 }
 
+/** Its brass and its clapper are one thing under this number (Prop.one). */
+const ONE = 1
 /** One that hangs on a yoke of its own is copies, brass and wood: then the painter gives it what it is made of (draw/alp/look.ts). What is drawn anew in every picture is one colour to it, and the first bell there is had looked like
  * chocolate (the lead, 2027-01-01). */
-const CAST: readonly Prop[] = ROUND.map((_, i) => ({ id: `alp.bell.${i}`, draw: (s) => stamp(s, body(i, 0), UP), plain: 14, between: { upto: 45, draw: (s) => stamp(s, body(i, 1), UP) }, far: (s) => stamp(s, body(i, 2), UP), seen: 480 }))
-const YOKE: Prop = { id: 'alp.bell.yoke', draw: (s) => stamp(s, yoke(), UP), seen: 130 }
-/** What strikes it, on its strap, for a bell one metre high. Copies as well: what goes from before him goes with all of itself, or the clapper hangs there alone. */
-const CLAPPER: Prop = { id: 'alp.bell.clapper', draw: (s) => clapper(s, UP, 1), seen: 130 }
+const CAST: readonly Prop[] = ROUND.map((_, i) => ({ id: `alp.bell.${i}`, draw: (s) => stamp(s, body(i, 0), UP), plain: 14, between: { upto: 45, draw: (s) => stamp(s, body(i, 1), UP) }, far: (s) => stamp(s, body(i, 2), UP), seen: 480, lures: true, one: ONE }))
+const YOKE: Prop = { id: 'alp.bell.yoke', draw: (s) => stamp(s, yoke(), UP), seen: 130, lures: true }
+/** What strikes it, on its strap, for a bell one metre high. Copies as well: what goes from before him goes with all of itself, or the clapper hangs there alone. So the two are one thing for whoever asks, and it is as good as the brass round it: by itself it is too small to hide him. */
+const CLAPPER: Prop = { id: 'alp.bell.clapper', draw: (s) => clapper(s, UP, 1), seen: 130, lures: true, one: ONE, within: { mid: [0, -0.29, 0], half: [0.56, 0.57, 0.56] } }
 /** Where the three of them are when it has swung so far, and its clapper. */
-function lies(b: Bell, { swing, clap }: BellMe, [brass, wood, iron]: readonly [Float32Array, Float32Array, Float32Array]): readonly Many[] {
+function lies(b: Bell, { swing, clap }: BellMe, [brass, wood, iron]: readonly [Float32Array, Float32Array, Float32Array], who: Int32Array): readonly Many[] {
   const size = sizeOf(b), f = turned(b.at, yawOf(b), swing), to = (at: Float32Array, { x, y, z }: Frame, o: V3): void => at.set([...o, ...mul(x, size), ...mul(y, size), ...mul(z, size)])
   to(brass, f, add(b.at, f.y, -0.03 * size))
   to(wood, f, b.at)
   to(iron, turned(b.at, yawOf(b), swing + clap), add(b.at, f.y, -0.17 * size))
-  return [{ prop: CAST[seedOf(b.id) % CAST.length]!, at: brass, n: 1 }, { prop: YOKE, at: wood, n: 1 }, { prop: CLAPPER, at: iron, n: 1 }]
+  return [{ prop: CAST[seedOf(b.id) % CAST.length]!, at: brass, n: 1, who }, { prop: YOKE, at: wood, n: 1 }, { prop: CLAPPER, at: iron, n: 1, who }]
 }
 
 function clapper(s: Sink, c: Frame, size: number): void {
@@ -211,8 +213,8 @@ function ribbon(sink: Sink, knot: V3, size: number, t: number, seed: number, gro
 
 // ---- it hangs
 
-/** Seconds from the ring until somebody has tied it. */
-const TIES = 0.8
+/** Seconds from the ring until somebody has tied it: the wind takes it over to him, and he has to have laughed before that. */
+const TIES = 2
 const seedOf = (id: string): number => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7)
 
 /** One that has not rung catches the sun once in a while: a white glint, short, that one sees from a hundred metres and farther (the lead, 2027-01-01). Seconds from one to the next, and how long it is; how large, for each metre one is away from it, and at the most. */
@@ -244,7 +246,7 @@ function hangs(b: Bell, me: BellMe, sink: Sink, s: State, shot: Shot): void {
 }
 
 export function bell(site: Site, b: Bell): void {
-  const size = sizeOf(b), stiff = (70 * 2.2) / size, three = [new Float32Array(12), new Float32Array(12), new Float32Array(12)] as const, actor: BellActor = {
+  const size = sizeOf(b), stiff = (70 * 2.2) / size, three = [new Float32Array(12), new Float32Array(12), new Float32Array(12)] as const, who = Int32Array.of(TWELVE.findIndex((id) => id === b.id) + 1), actor: BellActor = {
     id: BELLS + b.id, at: b.at, bell: b, wakes: 1e4, seen: 480, stays: true,
     begin: () => ({ rang: 0, near: false, swing: 0, v: 0, clap: 0, clapV: 0, tied: 0 }),
     step(me, s) {
@@ -270,7 +272,7 @@ export function bell(site: Site, b: Bell): void {
       if (Math.abs(me.clap) >= 0.42) me.clapV *= -0.4
     },
     draw: (me, sink, s, shot) => hangs(b, me, sink, s, shot),
-    ...(!b.on && { copies: (me: BellMe) => lies(b, me, three) }),
+    ...(!b.on && { copies: (me: BellMe) => lies(b, me, three, who) }),
     // Whoever points at it roughly comes to it, once he is up there: from below it would only draw him under it.
     lure(_me, s) {
       const o = middleOf(s, b), y = s.ride.at[1]

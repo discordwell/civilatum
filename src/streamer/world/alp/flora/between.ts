@@ -42,6 +42,8 @@ export const BETWEEN: readonly Sown[] = [
   field('daisy', 84, 28, [13, 27], 1.2, 5),
   // And some of the yellow of the brook has come over the path.
   along('buttercup', 496, 548, 4, 13, 1.3),
+  // Up the climb it had been path and grass and nothing else for eight seconds: three loose drifts, one after the other, now on this side and now on that (an art director, 2027-01-01).
+  along('daisy', 514, 530, -3, 14, 1.5), along('daisy', 549, 571, 3, 14, 1.4), along('daisy', 584, 604, -3, 13, 1.5),
   // All along the rim it is blue.
   rim('bellflower', 28, 62, 15), rim('bellflower', 112, 200, 12),
   // Out of the yard: a wall of grass on the outside, the gate in it, and round the corner the garden.

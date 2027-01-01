@@ -27,7 +27,7 @@ const FLORA: readonly Sown[] = [
   // Where the snow has just gone they come first, a carpet to both sides of what is left of it.
   band('gentian', [[62, -268], [78, -284], [92, -298], [103, -318], [120, -337]], 11, 1.9), band('gentian', [[121, -274], [131, -294], [146, -310], [170, -318]], 8, 1.9), field('gentian', 232, -292, [20, 13], 1.9),
   { ...SNOW, flowers: 1.6, field: 'gentian', by: beside((off) => rise(3.4, 5, off) * (1 - rise(7.4, 9, off))) },
-  { ...SNOW, grass: 0.24, damp: 1, by: beside((off) => 1 - rise(3.4, 5.4, off)) }, { ...SNOW, thick: 0, by: beside((off) => 1 - rise(0.4, 4, off)) },
+  { ...SNOW, grass: 0.24, damp: 1, by: beside((off) => 1 - rise(3.4, 5.4, off)) }, { ...SNOW, thick: 0, by: beside((off) => 0.93 * (1 - rise(0.4, 4, off))) },
   { at: [0, 0], along: RILL, size: 2.4, soft: 1.8, grass: 0.24, damp: 1 },
   // Under the roof over the path it is as dark as in a cellar.
   { at: [0, 0], along: Array.from({ length: 9 }, (_, i) => { const { x, z } = PATH.at(ROOF.from + ((ROOF.to - ROOF.from) * i) / 8); return [x, z] as const }), size: 8.4, soft: 2, grass: 0, thick: 0, flowers: 0 },

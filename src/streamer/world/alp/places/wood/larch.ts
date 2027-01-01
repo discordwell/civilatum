@@ -18,7 +18,7 @@ const FOOT = { x: -117, z: -226 }, WAY: V3 = unit([-19, 0, 40]), LONG = 45, THIC
 /** How far his weight presses it down, at its tip; and how high its foot stands out of the ground. */
 const GIVES = 2.5, OUT = 0.55
 /** Ticks he may stand still out there; for how long it holds its breath before it throws; seconds he flies; and after so many it begins to sink back. */
-const MOUNTS = 26, PATIENCE = 55, BREATH = 9, FLIES = 1.72, RESTS = 11
+const MOUNTS = 26, PATIENCE = 55, LAUGHS = 92, BREATH = 9, FLIES = 1.72, RESTS = 11
 
 /** How it goes on at each part of its length, in radians over the level: bent down as it is, and let go. */
 const bent = (u: number): number => 0.3 - 0.66 * u ** 1.15
@@ -135,10 +135,12 @@ export function larch(site: Site): void {
       s.rail!.v = Math.min(s.rail!.v, mix(6.4, 3.1, rise(0.5, 0.92, u)))
       // And he knows how to get up it.
       if (s.input.drive > 0 && u < 0.5) s.rail!.v += (4.9 - s.rail!.v) * 0.03
-      me.still = Math.abs(s.rail!.v) < 0.4 && u > 0.45 ? me.still + 1 : 0
+      // It has rung: he looks down at it and laughs, and it holds its breath with him. And then it lets go. One that has rung before throws him at once.
+      const rung = u > 0.7 ? s.moments.find((m) => m.kind === 'bell' && m.what === 'wood' && s.tick - m.tick < LAUGHS + 8) : undefined, after = rung ? s.tick - rung.tick : 0, waits = rung && rung.weight > 3 ? LAUGHS : 4
+      if (rung && after < waits) s.rail!.v *= 0.86
+      me.still = !rung && Math.abs(s.rail!.v) < 0.4 && u > 0.45 ? me.still + 1 : 0
       if (s.tick % 34 === 0 && Math.abs(s.rail!.v) > 0.5) say(s, 'creak', 1, ride.at, 0.3 + 0.5 * u)
-      const rang = u > 0.7 && s.moments.some((m) => m.kind === 'bell' && m.what === 'wood' && s.tick - m.tick < 12 && s.tick - m.tick > 4)
-      if ((me.still < PATIENCE && !rang) || ride.kind !== 'wheel') return
+      if ((me.still < PATIENCE && !(rung && after > waits)) || ride.kind !== 'wheel') return
       Object.assign(me, { let: s.tick, from: ride.at, yaw: ride.yaw, does: 'throws', still: 0, v: 0 })
       s.rail = null
       s.held = LARCH

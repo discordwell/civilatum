@@ -86,15 +86,14 @@ void main(){
     beside=ends[end_*3+2].rgb;
   }
   bool slab=(edge<1.3||fray>0.)&&id!=${TURF}&&other!=${TURF};
-  vec2 dome=vec2(0.);
-  vec3 body_=vec3(0.), bit=vec3(0.,1.,0.), loose=vec3(0.);
-  float side=0., crack=0., beam=1., blown=0., lit_=0.;
+  vec3 body_=vec3(0.), loose=vec3(0.);
+  float side=0., crack=0., beam=1., lit_=0., below_=0.;
   if(slab){
     bool up_=id==${ROCK};
     vIn=up_?edge:-edge;
     vTo=up_?to:-to;
     vAt=P.xz;
-    vHow=BREAKS[${ROCK.slice(0, -1)}];
+    vHow=vec2(.5,.11); // rock that frost and feet have rounded, and no slab: how ragged, how round
     vFray=fray;
     vLoose=.085*smoothstep(.42,.66,blots(P.xz/3.1).r*.7+blots(P.zx/1.3).g*.3);
     vec2 lean;
@@ -102,22 +101,22 @@ void main(){
     loose=up_?beside:c;
     body_=up_?c:beside;
     c=mix(loose,body_,h.x);
-    // The light runs along its lip.
     lit_=h.x*(1.-smoothstep(vHow.y*.5,vHow.y+.03+px,h.y));
     id=h.x>.5?${ROCK}:${EARTH};
     other=h.x>.5?${EARTH}:${ROCK};
     edge=abs(h.y);
     beam=h.w;
     n=normalize(vec3(n.x-lean.x,n.y,n.z-lean.y));
-    // Along the ground they would be holes in it: there lie some that have a body.
-    if(h.x<.5){ bit=bits(P.xz,-h.y,px,dome); bit.xz*=smoothstep(.1,.32,-dot(way,n)); }
-    // Earth lies in tongues on it, thick at the edge and thin where they end.
-    else blown=smoothstep(.0,.34,blots(P.xz/1.7).g*.62+blots(P.zx/.43).b*.3*(1.-smoothstep(.006,.03,px))-.52+.46*exp(-max(h.y,0.)*4.6))*.8*(1.-.85*fray);
+    // At its foot lies what has broken off it: gravel, as beside any path (floor.ts, \`rim\`).
+    if(h.x<.5) below_=1.-smoothstep(.1,1.1,-h.y);
+    // Earth lies in tongues on it, and is painted as what it is: in the colour of earth but with the face of rock they were scraps of paper.
+    else if(blots(P.xz/1.7).g*.62+blots(P.zx/.43).b*.2*(1.-smoothstep(.006,.03,px))+.46*exp(-max(h.y,0.)*4.6)>.66+.3*fray){ id=${EARTH}; other=${ROCK}; c=loose; below_=1.; lit_=0.; side=0.; }
   }
   // Where it is too steep for turf the rock comes through it, in outcrops, and not in crumbs.
   if(id<4.5&&id>.5&&n.y<.86){
     float bare=.775-n.y+.22*(mid.r-.5)+.12*(big.b-.5)+.05*(blots(vec2(P.x-P.z,P.y*2.3)/5.).g-.5);
-    if(bare>0.){ id=${ROCK}; c=vec3(.56,.55,.54); }
+    // (So far it is from there to the turf, about: moss grows over its hem, or it was a hole cut into the green.)
+    if(bare>0.){ id=${ROCK}; c=vec3(.56,.55,.54); edge=min(edge,bare*9.); }
   }
   bool turf=id==${TURF}, soft_=id==${EARTH}||id==${MUD};
   if(turf) leafy=smoothstep(.84,.96,c.g/max(c.r,.001));
@@ -142,18 +141,17 @@ void main(){
   }
   vec3 paint_=c;
   if(slab){
-    c=mix(c*(1.+.16*lit_),loose,blown);
+    // Where it goes into the ground it is dark of that.
+    c*=1.-.4*lit_;
     // Where it has broken off one sees into it.
     c=mix(c,body_*(.55+.45*blots(vec2(P.x-P.z,P.x+P.z)/.31).g),side);
-    // Bits of it, and none of them black: from afar that is pepper.
-    c=mix(c*(1.-.36*bit.z),mix(body_,loose,.3)*1.12*bit.y,bit.x)*(1.-.6*crack);
-    n=normalize(n+vec3(dome.x,.15,dome.y)*1.1*bit.x);
+    c*=1.-.45*crack;
   }
   c*=1.-.2*clamp(b.a*.6,-.35,1.);
   vec4 how=vec4(1.,74.,0.,0.);
   float openA=1., beamA=1.;
   // What lies between the blades and creeps out over the path is moss and short grass: from near by it has a nap, and ends where the last of its cushions end. Without that it was a smear of green.
-  float turf_=smoothstep(.05,.6,mat_), nap_=mat_<.003||film.y<.5?0.:1.-smoothstep(10.,24.,far);
+  float turf_=smoothstep(.4,.9,lush_), nap_=mat_<.003||film.y<.5?0.:1.-smoothstep(10.,24.,far);
   vec3 flat_=n;
   if(nap_>0.){
     vec2 mx_=dFdx(P.xz), my_=dFdy(P.xz);
@@ -169,7 +167,9 @@ void main(){
     vec3 over_=thin_?vec3(1.):clamp(c/max(paint_,.02),.25,1.5);
     float inset_=thin_?0.:(way_.x*255.-${INSIDE.edge}.)/${INSIDE.steps}., over_brook=way_.y>.002?P.y+${LEVEL.below}.-way_.y*${(255 / LEVEL.steps).toFixed(1)}:99., water_=0., thaws=thin_||id==${EARTH}?thawed(grown_):0.;
     if(thin_) c=bare_;
-    alpineFloor(thin_?${EARTH}:id,P.xz,P,way,far,edge,inset_,over_brook,clamp(b.a+.7*thaws,-1.,1.),big,mid,n,c,how,openA,beamA,water_);
+    // Beside the path gathers what wheels and rain have pushed out of it: crumbs and gravel, half a wheel wide and nowhere as wide as a step further on.
+    float rim_=max(below_,max(smoothstep(-1.9,-.5,grown_.w+3.2*(mid.b-.5)+1.8*(mid.g-.5)),smoothstep(0.,.2,lush_)));
+    alpineFloor(thin_?${EARTH}:id,P.xz,P,way,far,edge,inset_,rim_,over_brook,clamp(b.a+.7*thaws,-1.,1.),big,mid,n,c,how,openA,beamA,water_);
     c*=over_;
     if(far<60.&&thaws>0.){
       vec2 r_=rilled(P.xz);
@@ -192,18 +192,22 @@ void main(){
     gloss=max(gloss,.62*water_);
     sheen=water_*water_;
   }
-  // Grass that the snow has pressed flat: stalk beside stalk, pale ones over dark ones.
-  float old_=turf?thawed(grown_)*mat_*(1.-smoothstep(26.,48.,far)):0.;
-  if(old_>.01){
-    // In tufts, with earth and the first green between them: as one sheet it was a mat.
-    vec3 tuft_=blots(P.xz/2.9);
-    old_*=.3+.7*smoothstep(.36,.56,tuft_.g*.6+tuft_.b*.4);
-    // (To the south, where it goes down up here: each point by its own slope, or bent by a stroke, was marbled paper.)
-    vec2 q_=vec2(P.z*.97-P.x*.24,P.x*.97+P.z*.24);
-    vec2 qx_=dFdx(q_), qy_=dFdy(q_);
-    vec4 w_=alps(T_STRAW,q_,qx_,qy_,.62);
-    c=mix(c,mix(vec3(.25,.21,.13),vec3(.6,.52,.35),w_.b)*(.72+.5*smoothstep(.1,.7,w_.a))*(.85+.3*mid.g),old_*.9);
-    n=normalize(mix(n,tilted(n,leans(w_,T_STRAW)*.6,qx_,qy_,dFdx(P),dFdy(P)),old_));
+  // Old grass that lies: where snow has pressed it, in tufts, with earth and the first green between them, for as one sheet it was a mat; and where the turf ends. There it lies down, yellow, stalk over stalk, before the last of them lie singly on the crumbs. (Farther in, between two tufts, hardly any: there it was army cloth.)
+  float old_=turf?thawed(grown_)*mat_*(.3+.7*smoothstep(.36,.56,mid.g*.6+mid.b*.4)):0.;
+  float lie_=id==${ROCK}?0.:max(old_,max(smoothstep(.01,.42,lush_),smoothstep(-1.3,.1,hem_)*smoothstep(0.,.3,grown_.y)*.8)*(1.-turf_)*(1.-.8*smoothstep(.2,1.3,hem_)))*(1.-smoothstep(30.,64.,far))*(1.-smoothstep(.05,.4,sheen));
+  if(lie_>.01){
+    // Each tuft its own way, and nearly that of the one beside it. (All of it one way was a doormat, each any way a herringbone; each point by its own slope, or bent by a stroke, marbled paper.)
+    vec2 tuft_=floor(P.xz*.8+(mid.gb-.5)*4.);
+    float turn_=2.2*sin(tuft_.x*.5+1.7*sin(tuft_.y*.37))+1.5*whoIs(tuft_).x;
+    mat2 R_=mat2(cos(turn_),sin(turn_),-sin(turn_),cos(turn_));
+    vec2 q_=R_*P.xz, qx_=R_*dFdx(P.xz), qy_=R_*dFdy(P.xz);
+    vec4 w_=alps(T_STRAW,q_,qx_,qy_,.6);
+    float at_=mix(.9,.04,lie_), hay_=smoothstep(at_,at_+.1,w_.a);
+    vec3 hue_=mix(mix(vec3(.44,.37,.22),vec3(.7,.61,.39),w_.b),mix(vec3(.28,.33,.13),vec3(.48,.52,.22),w_.b),(1.-thawed(grown_))*.75*smoothstep(.25,.8,lie_+.9*(mid.b-.5)));
+    // What lies under the next one is dark.
+    c=mix(c*(1.-.3*smoothstep(at_-.2,at_,w_.a)*smoothstep(.05,.4,lie_)),hue_,hay_);
+    n=normalize(mix(n,tilted(n,leans(w_,T_STRAW)*.65,qx_,qy_,dFdx(P),dFdy(P)),hay_));
+    how*=1.-hay_;
   }
   c=lin(c);
   // Grass throws its shadow far over the path, for the sun stands low.

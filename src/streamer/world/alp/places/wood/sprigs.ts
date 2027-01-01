@@ -160,9 +160,10 @@ const sorrel: Kind = {
         const b = turn + (i / 3) * 6.2832, c = Math.cos(b), s = Math.sin(b), size = mix(0.3, 0.4, r()) * (near === 2 ? 1.3 : 1), fold = mix(0.35, 0.8, r())
         p.sheet((u, v) => {
           // A heart: broad at its end, with a notch.
-          const w = Math.sin(Math.min(1, v * 1.06) * 2.5) * 0.86, l = v * (1 - 0.24 * (1 - Math.abs(u)) ** 1.5 * step(0.6, 1, v)), x = u * w * size * 0.95, y = l * size
-          return [top[0] + c * y - s * x, top[1] - Math.abs(x) * fold - 0.1 * y, top[2] + s * y + c * x]
-        }, { part: 'leaf', net: near === 2 ? [2, 1] : near ? [2, 2] : [2, 4], colour: (u, v) => blend([0.33, 0.5, 0.14], [0.5, 0.64, 0.2], v * 0.6 + 0.3 * Math.abs(u)), at: 1, thin: 0.95 })
+          const q = near ? v : 1 - (1 - v) ** 1.5, w = near ? Math.sin(Math.min(1, v * 1.06) * 2.5) * 0.86 : 0.98 * q ** 0.75 * Math.sqrt(Math.max(0, 1 - Math.max(0, (q - 0.6) / 0.44) ** 2)), l = q * (1 - 0.24 * (1 - Math.abs(u)) ** 1.5 * step(0.6, 1, q)), x = u * w * size * 0.95, y = l * size
+          // Each half is a little vaulted, and towards its end it hangs: three flat kites had been nobody's leaf.
+          return [top[0] + c * y - s * x, top[1] - Math.abs(x) * fold * (1 - 0.35 * Math.abs(u)) + (near ? -0.1 * y : 0.12 * y - 0.5 * y * l), top[2] + s * y + c * x]
+        }, { part: 'leaf', net: near === 2 ? [2, 1] : near ? [2, 2] : [6, 6], colour: (u, v) => blend([0.33, 0.5, 0.14], [0.5, 0.64, 0.2], v * 0.6 + 0.3 * Math.abs(u)), at: 1, thin: 0.95 })
       }
     }
     if (near < 2) {
@@ -170,7 +171,7 @@ const sorrel: Kind = {
       stick(p, [[0, 0, 0], [0.06, high * 0.6, -0.04], o], () => 0.012, [0.55, 0.42, 0.26], 0, (v) => v, 3)
       for (let i = 0; i < 5; i++) {
         const b = (i / 5) * 6.2832, c = Math.cos(b), s = Math.sin(b)
-        p.sheet((u, v) => { const w = 0.135 * Math.sqrt(Math.max(0, Math.sin(Math.min(1, 0.06 + v * 0.93) * Math.PI))) * (0.5 + 0.55 * v), r = 0.27 * v * (1 - 0.1 * u * u * v); return [o[0] + c * r - s * u * w, o[1] + 0.17 * Math.sin(v * 1.9), o[2] + s * r + c * u * w] }, { part: 'petal', net: near ? [2, 2] : [2, 4], colour: (u, v) => blend([0.86, 0.84, 0.84], [0.62, 0.42, 0.68], step(0.75, 1, Math.cos(u * 14)) * 0.6 * (1 - v)), at: 1, thin: 0.8 })
+        p.sheet((u, k) => { const v = near ? k : 1 - (1 - k) ** 1.6, w = near ? 0.135 * Math.sqrt(Math.max(0, Math.sin(Math.min(1, 0.06 + v * 0.93) * Math.PI))) * (0.5 + 0.55 * v) : 0.15 * (0.3 + 0.7 * v ** 0.8) * Math.sqrt(Math.max(0, 1 - Math.max(0, (v - 0.68) / 0.33) ** 2)), r = 0.27 * v * (1 - 0.1 * u * u * v); return [o[0] + c * r - s * u * w, o[1] + 0.17 * Math.sin(v * 1.9) + (near ? 0 : 0.05 * u * u * v - 0.06 * v ** 6), o[2] + s * r + c * u * w] }, { part: 'petal', net: near ? [2, 2] : [4, 6], colour: (u, v) => blend([0.86, 0.84, 0.84], [0.62, 0.42, 0.68], step(0.75, 1, Math.cos(u * 14)) * 0.6 * (1 - v)), at: 1, thin: 0.8 })
       }
     }
   },

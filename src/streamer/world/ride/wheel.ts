@@ -79,6 +79,7 @@ export function stepWheel(w: World, s: State, r: Wheel, hand: Key, near: readonl
   } else r.stuck++
   r.drove = key.drive
   if (own || r.vain) inVain(s, r, hand)
+  if (w.map.edge) pent(s, r, hand)
   if (!w.map.edge) turnsOut(w, s, r, near, key.drive > 0 && Math.abs(key.lean) < 0.1 && !key.jump, blocked, handOf(key.lean))
 }
 
@@ -93,6 +94,24 @@ function inVain(s: State, r: Wheel, hand: Key): void {
   if (hand.drive <= 0 || (r.gets && r.gets.is !== 'along') || Math.hypot(r.at[0] - at[0], r.at[2] - at[2]) > VAIN.far) r.vain = undefined
   else if (s.tick - since > VAIN.ticks) [r.vain, r.stuck] = [undefined, 1000]
   else r.vain = { at, since }
+}
+
+/** So many ticks within so many metres, and against something so often in between: he is pent up. Two bumps are two when so many ticks without one lie between them. */
+const PENT = { ticks: 60 * 9, far: 2.5, bumps: 7, apart: 8, again: 60 * 4 } as const
+/**
+ * Between three beams of a trestle he goes to and fro, W and S in turn, and with each of them the count of `stuck` begins anew: the ride by itself stood there for two hundred seconds, and so does whoever plays (2027-01-01). Whoever only rolls to and
+ * fro because he likes to runs into nothing meanwhile, and stays.
+ */
+function pent(s: State, r: Wheel, hand: Key): void {
+  const p = r.pent, waits = r.stop !== undefined && s.tick - r.stop < 8
+  if (!p || waits || r.wet || (!hand.drive && !hand.lean && !p.bumps) || Math.hypot(r.at[0] - p.at[0], r.at[2] - p.at[2]) > PENT.far) return void (r.pent = { at: r.at, since: s.tick, bumps: 0, last: r.met ?? 0 })
+  if (r.met !== undefined && r.met > p.last) {
+    if (r.met - p.last > PENT.apart) p.bumps++
+    p.last = r.met
+  }
+  // Just set back, and in there once more: then sooner.
+  const again = s.lost !== undefined && s.tick - s.lost < 900
+  if (s.tick - p.since > (again ? PENT.again : PENT.ticks) && p.bumps >= (again ? 3 : PENT.bumps)) [r.pent, r.stuck] = [undefined, 1000]
 }
 
 /** Over water too deep to stand in there is nothing to rest on. */

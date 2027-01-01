@@ -22,7 +22,7 @@ export function stand(w: World, s: State, b: Bell): V3 {
   return [o[0], o[1] - 3, o[2]]
 }
 /** What he is about, and where that is; `to` from where one goes straight at it. */
-export interface Aim { what: 'bell' | 'guest' | 'home' | 'wire' | 'great' | 'back' | 'yard'; id: string; at: V3; to?: V3 }
+export interface Aim { what: 'bell' | 'guest' | 'home' | 'sight' | 'wire' | 'great' | 'back' | 'yard'; id: string; at: V3; to?: V3 }
 /** `leaves`: bells he has given up for now. `keeps`: what he has set out for; for that he goes unless something else is a good deal nearer. */
 export function aims(r: Rules, s: State, w: World, leaves: ReadonlySet<string> = new Set(), keeps = ''): Aim | null {
   const at = s.ride.at, on = liftsOf(w).filter((a) => meOf(s, a.id)?.does === 'rides')
@@ -43,6 +43,23 @@ export function aims(r: Rules, s: State, w: World, leaves: ReadonlySet<string> =
   const all = [...bells, ...liftsOf(w).flatMap((a) => { const me = meOf(s, a.id); return me?.does === 'waits' && me.at[1] > -900 && !leaves.has(a.id) ? [{ what: 'guest' as const, id: a.id, at: me.at, far: far(me.at) * 1.1 }] : [] })]
   const near = (a: { id: string; far: number }): number => a.far - (a.id === keeps ? 260 : 0)
   return all.sort((a, b) => near(a) - near(b))[0] ?? null
+}
+
+/**
+ * What he does first of all, for whoever only looks on: after Publish it is he who rides in the game window of the stream, and the nearest bell and the nearest guest had kept him three minutes long between the garden and the brook (an art director, 2027-01-01: "the cow, the deep
+ * wood, the hive and the roof ridge barely get a chance"). One after the other, each on the way to the next, and nothing twice: a point he rides by, somebody he takes along, a bell. Whatever he cannot do within a minute and a half he leaves.
+ */
+type Stop = { by: readonly (readonly [x: number, z: number])[]; id: string } | { guest: string } | { bell: string }
+const SHOWS: readonly Stop[] = [
+  { guest: 'snail' }, { id: 'edge', by: [[6, 186], [50, 201], [98, 184]] }, { id: 'brook', by: [[205, 7], [145, -61], [72, -205]] }, { bell: 'cairn' }, { bell: 'greg' },
+]
+const LONG = 60 * 90, BY = 9
+/** What the next of them wants of him; `leg`: how many points of it he has ridden by. Null: it is done. */
+function shows(r: Rules, s: State, w: World, it: Stop, leg: number): Aim | null {
+  if ('bell' in it) { const b = r.bells.includes(it.bell) ? null : bellsOf(w).find((a) => a.bell.id === it.bell)?.bell; return b ? { what: 'bell', id: it.bell, at: stand(w, s, b) } : null }
+  if ('by' in it) { const p = it.by[leg]; return p ? { what: 'sight', id: it.id, at: [p[0], w.solid.under(p[0], s.ride.at[1] + 30, p[1])?.y ?? s.ride.at[1], p[1]] } : null }
+  const me = meOf(s, it.guest)
+  return me?.does === 'waits' ? { what: 'guest', id: it.guest, at: me.at } : null
 }
 
 /** How long it is. */
@@ -68,6 +85,8 @@ function climbs(w: World, from: V3, to: V3): boolean {
   }
   return true
 }
+/** So fast he rides along a road, metres a second. */
+const FAST = 9.5
 /** The keys that take him there. */
 function towards(aim: Aim, s: State, w: World, goes: Goes): Input {
   const onTheWay = (goal: V3, ahead: number): V3 => {
@@ -93,12 +112,14 @@ function towards(aim: Aim, s: State, w: World, goes: Goes): Input {
   }
   if (up) {
     const foot = up.points[0]!, far = flat(foot, r.at), climb = foot[1] - r.at[1]
-    return (far < 12 && climb < 3) || (far < 110 && climb < far * 0.25 && rolls(w, r.at, foot)) ? steer(s, foot, far < 9 ? 3.4 : 6) : steer(s, onTheWay(foot, 11), 8)
+    return (far < 12 && climb < 3) || (far < 110 && climb < far * 0.25 && rolls(w, r.at, foot)) ? steer(s, foot, far < 9 ? 3.4 : 6) : steer(s, onTheWay(foot, 11), FAST)
   }
   const high = aim.what === 'bell' && over > 5
+  // What he only rides by he rides by at speed.
+  if (aim.what === 'sight' && (near < 30 || rolls(w, r.at, aim.at))) return steer(s, aim.at, FAST)
   if (!high && (near < 30 || (near < 70 && over < 9 && rolls(w, r.at, aim.at)))) return steer(s, aim.at, near < 10 ? 4 : 7)
   // What hangs high up has a way of its own that somebody has laid there, and those are narrow: there he looks no farther ahead than he has to.
-  return high && near < 60 ? steer(s, onTheWay(aim.at, 5), 5) : steer(s, onTheWay(aim.at, 12), 8.5)
+  return high && near < 60 ? steer(s, onTheWay(aim.at, 5), 5) : steer(s, onTheWay(aim.at, 12), FAST)
 }
 
 /** Where on a narrow way he looks: a few metres before him on it, and at last at the bell itself. */
@@ -131,6 +152,18 @@ export function hands(skill: Skill = 'good', seed = 1): Hands {
   const k = SKILLS[skill], goes: Goes = { id: '', up: -1 }, queue: Input[] = [], leaves = new Set<string>()
   let n = (seed * 62071 + 11) >>> 0, away = 0, drift = 0, since = 0, beside = 0, about = '', stuck = 0, was: V3 = [0, 0, 0], round: V3 = [0, 0, 0], back = 0, laps = 0, leavesTill = 0
   const ridden: string[] = []
+  // Only for somebody who has just come out of the cellar: who goes on where he was has seen that.
+  let show = -1, leg = 0, shown = 0
+  const opening = (r: Rules, s: State, w: World): Aim | null => {
+    if (show < 0) show = r.first ? 0 : SHOWS.length
+    for (; show < SHOWS.length; [show, leg, shown] = [show + 1, 0, s.tick]) {
+      if (shown && s.tick - shown > LONG) continue
+      let aim = shows(r, s, w, SHOWS[show]!, leg)
+      while (aim?.what === 'sight' && flat(aim.at, s.ride.at) < BY) aim = shows(r, s, w, SHOWS[show]!, ++leg)
+      if (aim) return aim
+    }
+    return null
+  }
   // Up on planks and ridges he has the hands by which the places try theirs.
   let to: V3 = [0, 0, 0], most = 5
   const climbs = hand(skill, seed, () => ({ to, most }))
@@ -140,7 +173,7 @@ export function hands(skill: Skill = 'good', seed = 1): Hands {
     if (r.first && r.first.is !== 'out') return { drive: 1 }
     if (r.struck?.held) return {}
     if (s.held) return { drive: 1 }
-    const aim = (me.aim = aims(r, s, w, leaves, about))
+    const aim = (me.aim = opening(r, s, w) ?? aims(r, s, w, leaves, about))
     if (!aim && leaves.size) leaves.clear()
     if (!aim) return { drive: s.ride.v < 6 ? 1 : 0 }
     if (aim.id !== about) [about, since, beside, goes.up] = [aim.id, s.tick, 0, -1]

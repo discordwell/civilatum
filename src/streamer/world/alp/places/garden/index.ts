@@ -19,8 +19,8 @@ export const garden: Place = {
   land(x, z, y) {
     const [s, t] = from(x, z), out = Math.max(Math.abs(s) - G.s, Math.abs(t) - G.t)
     if (out > 15) return y
-    // Under the beds it lies deeper than they do.
-    const bed = Math.min(rise(0, 1.6, Math.abs(t - path(s)) - 3.6), rise(0, 1.5, -out))
+    // Under the beds it lies deeper than they do; but only from a step inside the fence, for it has a point every two metres: lower at the very edge it left the beds standing over a gap, like a tray.
+    const bed = Math.min(rise(0, 1.6, Math.abs(t - path(s)) - 3.6), rise(2.2, 4.2, -out))
     return mix(level(s, t) - 1.6 * bed, y, rise(2, 15, out + 1.5 * hills(x / 9, z / 9, 71)))
   },
   // Inside the fence nobody has left any turf.

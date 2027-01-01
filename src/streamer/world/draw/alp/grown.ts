@@ -144,6 +144,8 @@ vec3 grown(inout vec3 c, inout vec3 n, inout float sun){
     c=mix(c,c*1.18,net*.35*near_);
     c*=.86+.3*a.r;
     c=mix(c,vec3(.52,.42,.16),smoothstep(.86,.96,a.g+.25*b.b)*.55);
+    // From below it is paler, and matt.
+    if(under_){ c=mix(c,vec3(bright(c))*vec3(.98,1.06,.86),.3)*1.08; wax*=.2; }
   }else if(kind==PETAL_){
     float f=cos(uv.x*17.)*.5+cos(uv.x*31.+1.)*.3;
     tilt.x=-(.3*sin(uv.x*17.)+.3*sin(uv.x*31.+1.))*near_;

@@ -44,8 +44,9 @@ function floor(s: Sink, line: readonly V3[], half: (i: number) => number, lift =
 
 // ---- the twig
 
-interface TwigMe extends Gives { /** The tick at which it began to bend under him, and the one at which it lets go; 0: it hangs there. */ loads: number; flies: number; from: V3; yaw: number }
-const LOADS = 34, FLIES_ = 58, HIGH = 6.5
+interface TwigMe extends Gives { /** The tick at which it began to bend under him, and the one at which it lets go; 0: it hangs there. */ loads: number; flies: number; from: V3; yaw: number; /** How far it had given when he stopped on it. */ sinks?: number }
+/** Ticks. `LAUGHS`: when it rings for the first time he has so long for it before it gives. */
+const LOADS = 34, FLIES_ = 58, HIGH = 6.5, LAUGHS = 78
 /** Where the top of it is, `u` of its length out, when its end has gone so far. */
 const twigTop = (give: V3, u: number): V3 => add(topAt(BELL, GIVE + GIVES * u), give, u * u)
 /** So much of it he is out on it: 0 where it begins to give, 1 at its end; null: he is not on it. */
@@ -73,7 +74,8 @@ const twig: Actor<TwigMe> = {
       const rang = (s.cast[`${BELLS}tree`] as BellMe | undefined)?.rang, u = outOn(s)
       if (!rang || s.tick - rang > 2 || u === null || s.held || s.fall || (s.rail && s.rail.id !== OUT)) return
       s.rail = null
-      Object.assign(me, { loads: s.tick, from: r.at, yaw: r.yaw })
+      const first = s.moments.some((m) => m.kind === 'bell' && m.what === 'tree' && m.tick === rang && m.weight > 3)
+      Object.assign(me, { loads: s.tick + (first ? LAUGHS : 0), from: r.at, yaw: r.yaw, sinks: me.give[1] })
       s.held = TWIG
       say(s, 'twig-bends', 2, r.at, 0.8, TWIG)
     }
@@ -82,11 +84,11 @@ const twig: Actor<TwigMe> = {
     const p = poise(r)
     if (me.loads) {
       // It goes down and down, and one thinks it breaks.
-      const t = (s.tick - me.loads) / LOADS, deep = 6.4 * rise(0, 1, t)
+      const t = Math.max(0, (s.tick - me.loads) / LOADS), from = Math.min(0, me.sinks ?? 0), deep = -from + (6.4 + from) * rise(0, 1, t)
       me.give = [0, -deep, 0]
       me.giveV = [0, 0, 0]
       const u = 0.9, top = twigTop(me.give, u), k = rise(0, 0.5, t)
-      r.at = add(mul([me.from[0], me.from[1] + me.give[1] * 0.8 * (1 - k), me.from[2]], 1 - k), top, k)
+      r.at = add(mul([me.from[0], me.from[1] + (me.give[1] - from) * 0.8 * (1 - k), me.from[2]], 1 - k), top, k)
       p.squash = 0.9 * t
       p.squashV = 0
       if (t < 1) return

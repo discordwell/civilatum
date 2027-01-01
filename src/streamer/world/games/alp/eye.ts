@@ -8,8 +8,9 @@ import * as wake from './wake'
 
 /** Who has the picture now, the first who wants it; null: he has it himself. */
 export function eye(r: Rules, s: State, w: World, own: Eye, shape = 16 / 9): Eye | null {
-  if (r.pause) return looksAtYou(s, w, own, shape)
-  return (r.first && wake.eye(r.first, s, w, own, shape)) ?? evening.eye(r, s, w, own, shape) ?? (r.struck && struck.eye(r.struck, s, w, own, shape)) ?? onwardEye(w, s, own) ?? thereEye(w, s, own) ?? wake.comesOut(r, s, own)
+  // Where he is about to ring one, or has just rung it, one is looking at him already.
+  if (r.pause) return struck.eye(r, s, w, own, shape) ?? looksAtYou(s, w, own, shape)
+  return (r.first && wake.eye(r.first, s, w, own, shape)) ?? evening.eye(r, s, w, own, shape) ?? struck.eye(r, s, w, own, shape) ?? onwardEye(w, s, own) ?? thereEye(w, s, own) ?? wake.comesOut(r, s, own)
 }
 
 /** In the pause: his face, from wherever in front of him nothing stands in between. */

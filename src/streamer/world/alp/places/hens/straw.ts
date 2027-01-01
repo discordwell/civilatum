@@ -3,7 +3,7 @@ import { hills, rise } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { each, HONEY, hewn, once, paler, place, skin } from '../hut/timber'
-import { BALE, HEAP, HOUSE, NESTS, NEST_Z, STREWN, SWEPT } from './plan'
+import { BALE, HEAP, HOUSE, NESTS, NEST_Z, STREWN, SWEPT, TRUNK } from './plan'
 import { board, tinted } from './boards'
 
 // Straw: it is what this place is made of. A stalk is as long as he is high; a tuft is a few dozen of them, and there are nine kinds of tuft.
@@ -24,11 +24,13 @@ const bundle = (s: Sink, n: number, seed: number, lie: Lie, r = 0.062): void => 
     stalk(s, o, mid, add(add(o, g, long), [0.3 * (dice(k + 1) - 0.5), -bend * 0.6, 0.3 * (dice(k + 2) - 0.5)]), r * (0.75 + 0.5 * dice(k + 3)), tone(k))
   }
 }
-/** Flat on the ground, thrown down any way. */
+/**
+ * Flat on the ground, thrown down any way. Feet have gone over it for a year: most of it is pressed into what lies below it up to half of itself, and none stands so high that it would go through his wheel (an art director, 2027-01-01).
+ */
 const flat = (n: number, wide: number, seed: number): Prop => ({
   id: `hens.straw.flat${seed}`, plain: 34, seen: 150,
-  draw: (s) => bundle(s, n, seed, (i) => { const q = dice(seed * 7 + i) * Math.PI * 2, d = wide * Math.sqrt(dice(seed * 11 + i)), a = dice(seed * 13 + i) * Math.PI, l = 1.6 + 3 * dice(seed * 5 + i); return { o: [Math.cos(q) * d - Math.cos(a) * l / 2, 0.08 + 0.14 * dice(i), Math.sin(q) * d - Math.sin(a) * l / 2], go: [Math.cos(a), 0.05 * (dice(i + 3) - 0.4), Math.sin(a)], long: l, bend: 0.08 } }),
-  far: (s) => bundle(s, Math.ceil(n / 5), seed, (i) => { const a = dice(seed * 13 + i) * Math.PI, d = wide * dice(seed * 11 + i); return { o: [Math.cos(a * 3) * d, 0.1, Math.sin(a * 3) * d], go: [Math.cos(a), 0, Math.sin(a)], long: 3, bend: 0.05 } }, 0.13),
+  draw: (s) => bundle(s, n, seed, (i) => { const q = dice(seed * 7 + i) * Math.PI * 2, d = wide * Math.sqrt(dice(seed * 11 + i)), a = dice(seed * 13 + i) * Math.PI, l = 1.2 + 3 * dice(seed * 5 + i); return { o: [Math.cos(q) * d - Math.cos(a) * l / 2, 0.09 * dice(seed * 17 + i) - 0.03, Math.sin(q) * d - Math.sin(a) * l / 2], go: [Math.cos(a), 0.016 * (dice(i + 3) - 0.5), Math.sin(a)], long: l, bend: 0.02 } }, 0.055),
+  far: (s) => bundle(s, Math.ceil(n / 4), seed, (i) => { const a = dice(seed * 13 + i) * Math.PI, d = wide * dice(seed * 11 + i); return { o: [Math.cos(a * 3) * d, 0.04, Math.sin(a * 3) * d], go: [Math.cos(a), 0, Math.sin(a)], long: 3, bend: 0.02 } }, 0.12),
 })
 /** As it lies on a heap: mostly along it, some of them standing off. */
 const shock = (n: number, wide: number, seed: number): Prop => ({
@@ -36,7 +38,7 @@ const shock = (n: number, wide: number, seed: number): Prop => ({
   draw: (s) => bundle(s, n, seed, (i) => { const q = dice(seed * 7 + i) * Math.PI * 2, d = wide * Math.sqrt(dice(seed * 11 + i)), a = dice(seed * 13 + i) * Math.PI * 2, l = 1.8 + 3 * dice(seed * 5 + i), up = dice(seed * 3 + i) ** 3; return { o: [Math.cos(q) * d, -0.15 + 0.35 * dice(i + seed), Math.sin(q) * d], go: [Math.cos(a), 0.08 + 0.95 * up, Math.sin(a)], long: l * (1 - 0.3 * up), bend: 0.16 } }),
   far: (s) => bundle(s, Math.ceil(n / 4), seed, (i) => { const a = i * 2.4, d = wide * dice(seed * 11 + i); return { o: [Math.cos(a) * d, 0, Math.sin(a) * d], go: [Math.cos(a * 1.7), 0.2 + 0.6 * dice(i) ** 2, Math.sin(a * 1.7)], long: 3, bend: 0.2 } }, 0.15),
 })
-export const FLAT: readonly Prop[] = [1, 2, 3].map((n) => flat(26, 3.2, n))
+export const FLAT: readonly Prop[] = [1, 2, 3].map((n) => flat(15, 3.3, n))
 export const SHOCK: readonly Prop[] = [4, 5, 6, 7].map((n) => shock(44, 1.9, n))
 
 /** How high a heap is there, over the ground: loose and lumpy, and it runs out thinly. */
@@ -116,15 +118,30 @@ export const CHICKS: V3 = [-134.9, HOUSE.floor + 0.2, NEST_Z + 0.2]
 
 /** What lies on the floor in there, and the nests along the back. */
 function* inside(site: Site): Generator<void, void, void> {
-  const { x, z, hx, hz, floor } = HOUSE, y = (a: number, b: number): number => floor + 0.19 + 0.1 * (1 + hills(a / 3.3, b / 3.3, 85)) + 0.5 * rise(hz - 2.5, hz - 0.2, Math.abs(b - z)) * (b < z ? 1 : 0.4)
+  const { x, z, hx, hz, floor } = HOUSE, y = (a: number, b: number): number => floor + 0.05 + 0.04 * (1 + hills(a / 3.3, b / 3.3, 85)) + 0.55 * rise(hz - 2.9, hz - 0.2, Math.abs(b - z)) * (b < z ? 1 : 0.5) + 0.3 * rise(hx - 3, hx - 0.2, Math.abs(a - x))
+  // A year of it, trodden: one sheet of stalks, and only what fell last lies on that singly.
   site.draw((s) => {
     const n = 26, m = 20
-    tinted(s, Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, k): V3 => { const [a, b] = [x - hx + 0.1 + ((hx * 2 - 0.2) * i) / n, z - hz + 0.1 + ((hz * 2 - 0.2) * k) / m]; return [a, y(a, b), b] })), (i, k) => paler(mix3([0.36, 0.26, 0.14], GOLD, 0.3 + 0.3 * hills(i * 0.45, k * 0.45, 87)), 0.9 + 0.2 * hills(i * 0.9, k * 0.9, 86)), ALP.soil, false)
+    tinted(s, Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, k): V3 => { const [a, b] = [x - hx + 0.1 + ((hx * 2 - 0.2) * i) / n, z - hz + 0.1 + ((hz * 2 - 0.2) * k) / m]; return [a, y(a, b), b] })), (i, k) => paler(mix3([0.4, 0.3, 0.17], GOLD, 0.34 + 0.4 * hills(i * 0.45, k * 0.45, 87)), 1 + 0.22 * hills(i * 0.9, k * 0.9, 86)), ALP.straw, false)
   }, { seen: 160 })
+  yield
+  // It came in by the forkful, each thrown down another way, and was trodden flat where it fell: all of it one way was a mat of bamboo.
+  site.draw((s) => {
+    const at = (v: number, mid: number, half: number): number => Math.min(mid + half - 0.15, Math.max(mid - half + 0.15, v)), L = 8, W = 5
+    for (let i = 0; i < 58; i++) {
+      const a = x + (dice(i * 3.1) * 2 - 1) * (hx - 1.5), b = z + (dice(i * 5.3) * 2 - 1) * (hz - 1.5), t = dice(i * 7.7) * Math.PI, c = Math.cos(t), n = Math.sin(t), long = 2.9 + 1.5 * dice(i * 1.9), wide = 1.7 + 0.8 * dice(i * 2.3), own = 0.88 + 0.36 * dice(i * 9.1), gold = 0.3 + 0.5 * dice(i * 4.7)
+      tinted(s, Array.from({ length: L + 1 }, (_, j) => Array.from({ length: W + 1 }, (_, k): V3 => {
+        const u = (j / L) * 2 - 1, w = (k / W) * 2 - 1, rag = 1 + 0.22 * hills(j * 0.9 + i, k * 1.1, 89), p = at(a + (u * long * c - w * wide * n) * rag, x, hx), q = at(b + (u * long * n + w * wide * c) * rag, z, hz)
+        return [p, y(p, q) + 0.045 * (1.25 - (u * u + w * w) * 1.6), q]
+      })), (j, k) => paler(mix3([0.42, 0.31, 0.18], GOLD, gold), own + 0.1 * hills(j * 0.8 + i, k, 90)), ALP.straw, false)
+    }
+  }, { seen: 120 })
   yield
   // Evenly strewn, so that the boards show nowhere but at the hatch.
   for (let i = 0, j = 0; j < 9; j++) for (let k = 0; k < 15; k++, i++) { const a = x - hx + 3.4 + ((hx * 2 - 6.8) * (k + 0.5 + 0.8 * (dice(i * 3 + 1) - 0.5))) / 15, b = z - hz + 4.6 + ((hz * 2 - 7.8) * (j + 0.5 + 0.8 * (dice(i * 5 + 2) - 0.5))) / 9; site.put(FLAT[i % 3]!, a, b, { y: y(a, b) - 0.02, abs: true, yaw: i * 2.6, size: 0.85 }) }
-  for (let i = 0; i < 16; i++) { const wall = i % 3, a = wall ? x + (dice(i + 60) * 2 - 1) * (hx - 4) : x + (dice(i) > 0.5 ? 1 : -1) * (hx - 3.9), b = wall ? z + hz - 3.9 : z + (dice(i + 70) * 2 - 1) * (hz - 5); if (Math.abs(a + 160) < 4 && b > z) continue; site.put(SHOCK[i % 4]!, a, b, { y: y(a, b), abs: true, yaw: i * 1.7, size: 0.75 }) }
+  // And where no wheel comes it still stands as it was thrown in: in the corners, and at the foot of the trunk.
+  for (const [i, [a, b]] of ([[-1, -1], [1, -1], [-1, 1], [1, 1]] as const).entries()) for (let k = 0; k < 2; k++) { const u = x + a * (hx - 1.7 - 1.5 * k), w = z + b * (hz - 1.7 - 0.3 * k); site.put(SHOCK[(i + k) % 4]!, u, w, { y: y(u, w), abs: true, yaw: i * 1.7 + k, size: 0.7 }) }
+  site.put(SHOCK[1]!, TRUNK[0][0] - 0.6, TRUNK[0][2] + 0.3, { y: floor + 0.1, abs: true, yaw: 1, size: 0.6 })
   yield
   // Boards between them, one along the front, one along the back.
   const front = NEST_Z + 2.35, wood = mix3(HONEY, [0.5, 0.46, 0.4], 0.5)
@@ -165,5 +182,5 @@ export function* straw(site: Site, strewn: (i: number) => readonly [x: number, z
   for (let i = 0; i < 150; i++) { const p = strewn(i); if (p) site.put(FLAT[i % 3]!, p[0], p[1], { yaw: i * 1.9, size: 0.7 + 0.4 * dice(i), y: strawAt(p[0], p[1]) - 0.04 }) }
   yield
   for (let i = 0; i < 44; i++) { const p = strewn(i + 500); if (p) site.put(LOST[i % 5]!, p[0], p[1], { yaw: i * 2.3, size: 0.75 + 0.5 * dice(i + 3), y: strawAt(p[0], p[1]) + 0.05 }) }
-  for (let i = 0; i < 12; i++) site.put(LOST[i % 5]!, HOUSE.x + (dice(i + 5) * 2 - 1) * 14, HOUSE.z + (dice(i + 15) * 2 - 0.8) * 8, { yaw: i * 2.3, y: HOUSE.floor + 0.5, abs: true, size: 0.9 })
+  for (let i = 0; i < 12; i++) site.put(LOST[i % 5]!, HOUSE.x + (dice(i + 5) * 2 - 1) * 14, HOUSE.z + (dice(i + 15) * 2 - 0.8) * 8, { yaw: i * 2.3, y: HOUSE.floor + 0.14, abs: true, size: 0.9 })
 }

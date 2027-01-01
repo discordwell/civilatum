@@ -9,47 +9,33 @@ import { buildNow } from '../land/build'
 import { create, step } from '../ride'
 import { roadAt } from '../ride/pull'
 import { wrap } from '../ride/tuning'
-import { heightAt } from '../solid'
 import type { Spot, V3, Wheel, World } from '../types'
 import { game, type Rules } from '../games/alp'
-import { edge } from './height'
-import { dice, HANDS, novice, PLACES, seesHer, type Hand } from './novices'
+import { anywhere, HANDS, PLACES, seesHer, three, type Hand } from './three'
 
 const trace = process.env.TRACE?.split(':')
-
 interface Ridden { hand: Hand; from: string; held: number; still: number; longest: number; turned: number; back: number; falls: number; over: number; lost: number; metres: number; bells: number[]; tells: string[] }
 
-/** Points nobody has chosen, and some way to look. */
-function anywhere(w: World, n: number): Spot[] {
-  const d = dice(7), all: Spot[] = []
-  while (all.length < n) {
-    const x = (d() - 0.5) * 620, z = (d() - 0.5) * 680, yaw = d() * Math.PI * 2, y = heightAt(w.land, x, z), g = w.solid.under(x, y + 3, z)
-    if (z > -318 && Number.isFinite(y) && edge(x, z) > 12 && g && Math.abs(g.y - y) < 0.3 && !w.solid.touch([x, g.y + 1.2, z], 1.1).length) all.push({ at: [x, g.y, z], yaw })
-  }
-  return all
-}
-
 function ride(w: World, hand: Hand, from: string, at: Spot, minutes: number, seed: number): Ridden {
-  const s = create(w, { seed, ride: 'wheel', at }), r = (s.game = game.begin(s, w, 0)) as Rules
+  const s = create(w, { seed, ride: 'wheel', at }), r = (s.game = game.begin(s, w, 0)) as Rules, his = three(hand, seed)
   const out: Ridden = { hand, from, held: 0, still: 0, longest: 0, turned: 0, back: 0, falls: 0, over: 0, lost: 0, metres: 0, bells: [], tells: [] }
   const tells = (what: string): void => { out.tells.push(`${(s.tick / 60).toFixed(1)}s ${what} at ${s.ride.at.map(Math.round)}`) }
   let rests = { at: s.ride.at, tick: 0 }, last = s.ride.at, asked = -1e9, turnTold = -1e9, backTold = -1e9, wasOver = false
   let her: V3 | null = null
-  const rides = novice(w, s, r, hand, seed, () => her)
   const yaws: { yaw: number; free: boolean }[] = [], track: { at: V3; yaw: number; tick: number }[] = []
   for (let t = 0; t < minutes * 3600; t++) {
-    const i = rides.next(s.tick - rests.tick)
+    const i = his.keys(w, s, r, t, told ? undefined : her)
     const woke = !r.first, k = game.input!(r, s, w, i)
     step(w, s, k)
     game.step(r, s, w, k)
-    if (hand === 'bells' && t % 2 === 0) her = told ? (s.cast.jackdaw as { at: V3 }).at : seesHer(w, s, r)
-    if (trace && from === trace[0] && t % 30 === 0 && t / 60 >= Number(trace[1]) && t / 60 <= Number(trace[2])) { const d = s.cast.jackdaw as { does: string; at: V3; peace?: number }, g = r.guide; console.error((t / 60).toFixed(1), s.ride.at.map(Math.round).join(), 'yaw', s.ride.yaw.toFixed(1), 'v', s.ride.v.toFixed(1), JSON.stringify(i), 'to', rides.about, rides.want?.at.map(Math.round).join(), (s.ride as Wheel).gets?.is ?? '', s.fall ? 'fall' : '', 'she', d.does, d.at.map(Math.round).join(), 'peace', Math.max(0, Math.round(((d.peace ?? 0) - t) / 60)), g ? `${g.id} ${Math.round(g.left)}: ${g.way.slice(0, 7).map((p) => `${Math.round(p[0])},${Math.round(p[2])}`).join(' ')}` : '-') }
+    if (hand === 'bells' && !told && t % 2 === 0) her = seesHer(w, s, r)
+    if (trace && from === trace[0] && t % 30 === 0 && t / 60 >= Number(trace[1]) && t / 60 <= Number(trace[2])) { const d = s.cast.jackdaw as { does: string; at: V3; peace?: number }, g = r.guide; console.error((t / 60).toFixed(1), s.ride.at.map(Math.round).join(), 'yaw', s.ride.yaw.toFixed(1), 'v', s.ride.v.toFixed(1), JSON.stringify(i), 'to', his.to().about, his.to().at?.map(Math.round).join(), (s.ride as Wheel).gets?.is ?? '', s.fall ? 'fall' : '', 'she', d.does, d.at.map(Math.round).join(), 'peace', Math.max(0, Math.round(((d.peace ?? 0) - t) / 60)), g ? `${g.id} ${Math.round(g.left)}: ${g.way.slice(0, 7).map((p) => `${Math.round(p[0])},${Math.round(p[2])}`).join(' ')}` : '-') }
     if (s.fall?.tick === s.tick) out.falls++
     if (s.lost === s.tick) { out.lost++; tells('set back') }
     const isOver = s.held === 'jackdaw'
     if (isOver && !wasOver) { out.over++; tells(`over the edge, last seen ${last.map(Math.round)}`) }
     wasOver = isOver
-    for (const m of s.moments) if (m.tick === s.tick && m.kind === 'bell' && r.struck?.tick === s.tick && r.struck.first) { out.bells.push(s.tick); tells(`bell ${m.what}`); rides.rang() }
+    for (const m of s.moments) if (m.tick === s.tick && m.kind === 'bell' && r.struck?.tick === s.tick && r.struck.first) { out.bells.push(s.tick); tells(`bell ${m.what}`); his.rang() }
     if (i.lean) asked = t
     // Somebody else has him, or he lies there; or the game looks at something and takes the keys: none of it is his.
     const taken = !!s.fall || !!s.held || !!s.hang || !!r.struck?.held || r.first?.is === 'sleeps' || (woke && !((k.drive ?? 0) > 0))
