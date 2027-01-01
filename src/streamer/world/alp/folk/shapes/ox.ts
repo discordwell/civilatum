@@ -222,7 +222,9 @@ const tail: S[] = [
 /** Where the strap lies: a plane through his neck. */
 const STRAP: V3 = [8.6, 14.6, 0], ALONG = unit([0.62, 0.78, 0] as V3), DOWN = unit(cross(ALONG, [0, 0, 1])), WIDE = 1.15
 const round = (t: number, out = 0): V3 => { const a = t * Math.PI * 2, w = add(mul(DOWN, Math.cos(a)), [0, 0, 1], Math.sin(a)); return add(outTo(STRAP, w), w, out) }
-const loop = (() => { const all = Array.from({ length: 49 }, (_, i) => round(i / 48)); return through([...all, all[1]!]) })()
+/** How far out the strap lies, all the way round: it goes over hollows and folds, as leather does, and not into them. */
+const GIRTH = (() => { const far = Array.from({ length: 48 }, (_, i) => Math.hypot(...sub(round(i / 48), STRAP))), near = (n: number, by: (v: number[]) => number) => (_: number, i: number, all: number[]) => by(Array.from({ length: 2 * n + 1 }, (_, k) => all[(i + k - n + 48) % 48]!)); return far.map(near(2, (v) => Math.max(...v))).map(near(3, (v) => v.reduce((a, b) => a + b) / v.length)) })()
+const loop = (() => { const all = Array.from({ length: 49 }, (_, i) => { const p = sub(round(i / 48), STRAP); return add(STRAP, unit(p), GIRTH[i % 48]!) }); return through([...all, all[1]!]) })()
 /** Where the bell hangs from, as he was made: below his throat. */
 export const HOOK: V3 = add(round(0), DOWN, 0.5)
 const strap: S[] = [
@@ -234,7 +236,7 @@ const strap: S[] = [
 ]
 
 export const GREG = figure({
-  id: 'greg', cell: 0.56, reach: 24, easy: 1.7, alp: true, deep: 7, bones: REST,
+  id: 'greg', cell: 0.56, reach: 24, easy: 1.7, stays: true, alp: true, deep: 7, bones: REST,
   paints: { hide: 0x874e2c, dark: 0x5c2f1c, blaze: 0xf0e4cf, cream: 0xc9a57a, nose: 0x9c6258, horn: 0xe2d2ab, tip: 0x3a3028, brass: 0xb98d38, leather: 0x6d4022, iris: 0x96602c },
   skins: [
     { stuff: 'hide', paint: ['hide', 'cream'], bone: 'body', soft: 1.6, lumps: trunk, rough: ribs, patch: (p) => p[1] - 3 - 0.5 * Math.sin(p[0] * 0.9) - 3 * smooth((p[0] - 8) / 3) * smooth((4 - Math.abs(p[2])) / 3), grows: pelt },

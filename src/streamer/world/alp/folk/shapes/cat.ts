@@ -75,7 +75,7 @@ const whisker = (k: number, i: number): Leaf => {
   return { path: (t) => add(add(o, d, 1.75 * t * (0.75 + 0.1 * i)), [0, -0.35, 0], t * t), out: [0, 1, 0], wide: 0.013, leaf: [1, 0.9, 0.6, 0.25], round: 0.9, root: 0.95 }
 }
 export const CAT = figure({
-  id: 'cat', cell: 0.17, reach: 5.4, easy: 1.4, alp: true, deep: 1.6, bones: REST,
+  id: 'cat', cell: 0.17, reach: 5.4, easy: 1.4, stays: true, alp: true, deep: 1.6, bones: REST,
   paints: { grey: 0x8d877c, dark: 0x393430, white: 0xe9e4da, nose: 0xc58a80, inner: 0xc9a093, iris: 0x86a83a, ball: 0x5e7a2c, rim: 0x2e2420 },
   skins: [
     { stuff: 'coat', paint: ['grey', 'dark', 'white'], bone: 'body', soft: 0.42, lumps: trunk, patch: stripes, band: (p) => (p[2] > 1.2 && p[1] < 0.85 ? Math.min(p[1] - 0.86, 0.05 - Math.max(p[0] + 1.5, -9) * (p[0] < 0 ? 1 : 9)) : 0.5), grows: [hair(0.52, 0.138), { ...hair(0.8, 0.5), wide: 0.035, lift: 0.5, curl: 0.55, near: 2 }] },
@@ -87,7 +87,7 @@ export const CAT = figure({
     ...both((k) => eyeOf<Bone, Paint>(EYE(k), FACE.y, { head: 'head', lid: k > 0 ? 'lidR' : 'lidL', iris: 'iris', white: 'ball', skin: 'grey', edge: 'rim', stuff: 'coat', pupil: 2, hair: { way: faceway, long: 0.24, wide: 0.036, many: 70 } })),
     { stuff: 'flesh', paint: 'nose', bone: 'head', cell: 0.2, soft: 0.06, worn: 0.6, band: () => 0.014, lumps: [{ at: C(1.27, -0.2, 0), r: [0.1, 0.085, 0.17], turn: lie }, { at: C(1.27, -0.29, 0), r: [0.08, 0.1, 0.07], turn: lie }, ...both((k): L[] => [{ at: C(1.37, -0.225, 0.1 * k), r: [0.05, 0.03, 0.04], turn: lie, cut: true, soft: 0.02 }])] },
     // The line from her nose down and to both sides: she smiles, and does not know it.
-    ...both((k): S[] => [{ stuff: 'flesh', paint: 'rim', bone: 'head', worn: 0.2, band: () => 7, line: { path: (t) => (t < 0.3 ? C(1.31 - 0.1 * t, -0.36 - 0.5 * t, 0.01 * k) : C(1.28 - 0.42 * (t - 0.3), -0.51 - 0.12 * Math.sin((t - 0.3) * 4.4), (0.01 + 0.62 * (t - 0.3)) * k)), r: (t) => 0.013 * (1 - 0.6 * t), steps: 14, sides: 5 } }]),
+    ...both((k): S[] => [{ stuff: 'flesh', paint: 'rim', bone: 'head', worn: 0.2, band: () => 7, line: { path: (t) => (t < 0.3 ? C(1.31 - 0.1 * t, -0.36 - 0.5 * t, 0.01 * k) : C(1.28 - 0.42 * (t - 0.3), -0.51 - 0.12 * Math.sin((t - 0.3) * 4.4), (0.01 + 0.62 * (t - 0.3)) * k)), r: (t) => 0.0095 * (1 - 0.6 * t), steps: 14, sides: 5 } }]),
     { stuff: 'coat', paint: 'white', bone: 'head', near: 1, leaves: both((k) => [0, 1, 2, 3, 4].map((i) => whisker(k, i))) },
     // One paw hangs down, as if somebody had forgotten it there.
     {

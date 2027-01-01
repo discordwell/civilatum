@@ -125,6 +125,8 @@ export interface Plan<B extends string, P extends string> {
   easy?: number
   /** Its folds are so many times as deep as a toy's of four metres, and so far one looks for what shades them. */
   deep?: number
+  /** One rides on him, or comes to see him: he does not go out of the picture where he stands before the mouse (draw/way.ts). A cat had been gone as soon as somebody sat on her. */
+  stays?: boolean
   /** He lives on the alp, and nobody makes him anywhere else. */
   alp?: boolean
   /** Whatever is on its first bone goes over to its second between those two heights: something soft that bends. */

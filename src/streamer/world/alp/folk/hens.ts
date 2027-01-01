@@ -78,16 +78,20 @@ export function hen({ id, at, yaw, temper, dress, range = 30 }: HenLives): Actor
       const hunts = me.does === 'chases' && (hasGrain(s) || far < 34) && level && !s.fall
       if (me.does === 'chases') {
         // She aims at where he will be; the mad one overshoots.
-        const lead = clamp(far / 12, 0, 0.7), px = him[0] + Math.cos(s.ride.yaw) * s.ride.v * lead, pz = him[2] - Math.sin(s.ride.yaw) * s.ride.v * lead
+        // And she does not run behind him, where nobody sees her: she comes up beside him, on whichever side she is, a neck's length off, and every two seconds she tries.
+        const lead = clamp(far / 12, 0, 0.7), [hc, hn] = [Math.cos(s.ride.yaw), Math.sin(s.ride.yaw)], tries = (s.tick + seed * 11) % 140 < 20, by = far < 13 && s.ride.v > 4.5 && !tries ? (-dx * hn - dz * hc > 0 ? 4.2 : -4.2) : 0
+        const px = him[0] + hc * s.ride.v * lead + hn * by + (by ? hc * 2.4 : 0), pz = him[2] - hn * s.ride.v * lead + hc * by - (by ? hn * 2.4 : 0), behind = Math.hypot(px - me.at[0], pz - me.at[2])
         const aim = hunts ? wrap(Math.atan2(-(pz - me.at[2]), px - me.at[0]) - me.yaw) : toGoal
         // Behind him she is soon, and there she stays, a neck's length off: whoever rides straight on gets away, and does not know it.
-        v = age < 24 ? 0 : (t.runs + (hunts ? clamp((far - 6.5) * 0.5, 0, 3.4) : 0)) * (Math.abs(aim) > 1.4 ? 0.45 : 1)
+        v = age < 24 ? 0 : (t.runs + (hunts ? (by ? clamp((behind - 1) * 0.8, 0, 3.4) : clamp((far - 6.5) * 0.7, 0, 5.5)) : 0)) * (Math.abs(aim) > 1.4 ? 0.45 : 1)
         heads(aim + (temper === 'mad' ? 0.35 * Math.sin(s.tick * 0.13) : 0), 3.4)
-        if (hunts && far < 3.3 && age > 60 && Math.abs(bears) < 0.9 && s.ride.kind === 'wheel' && !s.held) {
+        if (hunts && far < 2.75 && age > 60 && Math.abs(bears) < 0.9 && s.ride.kind === 'wheel' && !s.held) {
           // She has him: one peck at the cheese, and he flies on.
           const d = unit([dx, 0, dz])
           throwHim(s, [d[0] * 6.5, 4.4, d[2] * 6.5], true)
           say(s, 'hen-has-him', 4, me.head as V3, 1, id)
+          // What he had is hers now.
+          if (hasGrain(s)) s.cast[GRAIN] = { till: 0 }
           begins(me, s, 'pecks', 90)
           me.calm = s.tick + 360
         }
@@ -95,8 +99,8 @@ export function hen({ id, at, yaw, temper, dress, range = 30 }: HenLives): Actor
       }
       if (me.does === 'flees') { v = t.runs; heads(wrap(bears + Math.PI), 4) }
       if (me.does === 'forgets' && age === 70) say(s, 'hen-wonders', 2, me.head as V3, 0.7, id)
-      if (strays > range * 1.6) { v = Math.max(v, 3); heads(wrap(Math.atan2(-(at[2] - me.at[2]), at[0] - me.at[0]) - me.yaw), 3) }
-      me.v += clamp(v - me.v, -16 * DT, 11 * DT)
+      if (strays > range * (me.does === 'chases' ? 2.4 : 1.6)) { v = Math.max(v, 3); heads(wrap(Math.atan2(-(at[2] - me.at[2]), at[0] - me.at[0]) - me.yaw), 3) }
+      me.v += clamp(v - me.v, -16 * DT, 13 * DT)
       me.yaw = wrap(me.yaw + turns * DT)
       const c = Math.cos(me.yaw), n = Math.sin(me.yaw), go = me.v * DT, [ax, az] = besideHens(s, me.at[0], me.at[2], 4.4, `hen.${id}`), x = me.at[0] + c * go + ax * 0.06, z = me.at[2] - n * go + az * 0.06
       // Not through a wall, and not over an edge.
@@ -137,7 +141,9 @@ function pecking(age: number): number { const u = age % 46; return u < 12 ? 0 : 
 function hold(me: Me, s: State): void {
   const age = s.tick - me.since, c = Math.cos(me.yaw), n = Math.sin(me.yaw), runs = me.v > 5
   const down = me.does === 'pecks' ? pecking(age) : 0, low = me.does === 'scratches' ? rise(100, 116, age) * (1 - rise(140, 150, age)) : me.does === 'bathes' ? 0.3 : 0
-  const to = headRest(me, runs ? 0.75 : 0.75 * down + 0.7 * low, runs ? -1 : -5.05 * down - 3.4 * low)
+  // To see better she makes herself tall.
+  const tall = me.does === 'looks' || me.does === 'forgets' ? 0.42 * rise(4, 18, age) * (0.6 + 0.4 * Math.sin(Math.floor(age / 62) * 2.3)) : 0
+  const to = headRest(me, runs ? 0.75 : 0.75 * down + 0.7 * low - 0.2 * tall, runs ? -1 : -5.05 * down - 3.4 * low + tall)
   const walks = !runs && me.v > 0.25 && !down
   const along = (to[0] - me.head[0]) * c - (to[2] - me.head[2]) * n
   if (walks && along > 0.36) me.goes = true
@@ -154,15 +160,17 @@ function hold(me: Me, s: State): void {
 }
 function poseOf(me: Me, t: number, dress: Dress, seed: number): HenPose {
   const age = t - me.since, c = Math.cos(me.yaw), n = Math.sin(me.yaw), d = sub(me.head as V3, me.at as V3), head: V3 = [d[0] * c - d[2] * n, d[1], d[0] * n + d[2] * c]
+  const jerks = Math.max(0, 1 - (age % 62) / 9) * (me.does === 'looks' || me.does === 'forgets' ? 1 : 0), shifts = Math.sin(t * 0.021 + seed * 1.7) * Math.sin(t * 0.0067 + seed)
   const runs = clamp((me.v - 4) / 4), down = me.does === 'pecks' ? pecking(age) : 0, bathes = me.does === 'bathes' ? rise(0, 40, age) * (1 - rise(me.till - me.since - 40, me.till - me.since, age)) : 0
   const thinks = (me.does === 'looks' || me.does === 'forgets') && me.v < 0.2 ? rise(8, 24, age) * (1 - rise(me.till - me.since - 20, me.till - me.since, age)) : 0
   // Left, left, right, right, a step back, and then she looks what there is.
   const u = age % 26, foot = Math.floor(age / 52) % 2 ? 1 : -1, digs = me.does === 'scratches' && age < 104 ? Math.sin((u / 26) * Math.PI) ** 2 : 0
   return {
     dress, now: t / 60, seed, step: digs ? 0.8 + 0.1 * Math.sin((u / 26) * 6.28) : me.step, stride: me.long, head,
-    crouch: bathes + 0.1 * down + 0.08 * runs, pitch: -0.42 * down - 0.2 * runs - 0.24 * digs + 0.12 * bathes * Math.sin(t * 0.7),
+    // Her body is never still: she shifts her weight, stretches, sinks a little, and when her head jumps to the other side a jerk goes through all of her.
+    crouch: bathes + 0.1 * down + 0.08 * runs + 0.07 * shifts - 0.1 * thinks - 0.05 * jerks, pitch: -0.42 * down - 0.2 * runs - 0.24 * digs + 0.12 * bathes * Math.sin(t * 0.7) + 0.06 * shifts + 0.16 * thinks + 0.05 * jerks,
     turn: me.turn, nod: -1.05 * down - (me.does === 'scratches' ? 0.7 * rise(100, 116, age) * (1 - rise(140, 150, age)) : 0) + (runs ? 0.1 : 0), tilt: me.tilt,
-    gape: me.does === 'chases' ? 0.35 + 0.35 * Math.sin(t * 0.55) : me.does === 'flees' ? 0.8 : 0, wings: me.wings + 0.1 * bathes, tail: 0.3 * runs + 0.4 * thinks,
+    gape: me.does === 'chases' ? 0.35 + 0.35 * Math.sin(t * 0.55) : me.does === 'flees' ? 0.8 : 0, wings: me.wings + 0.1 * bathes, tail: 0.3 * runs + 0.4 * thinks + 0.25 * jerks + 0.12 * shifts,
     thinks: digs ? foot * digs : thinks * me.eye, wide: me.does === 'chases' || me.does === 'flees' ? 1 : 0, shut: me.does === 'bathes' && age % 210 > 120 ? 0.85 : 0,
   }
 }

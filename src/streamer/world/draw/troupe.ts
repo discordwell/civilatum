@@ -207,7 +207,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         const dx = x - him[0], dy = y - him[1], dz = z - him[2], along = dx * sun[0] + dy * sun[1] + dz * sun[2]
         const near = long(dx - along * sun[0], dy - along * sun[1], dz - along * sun[2]) < SHARP.half * 1.42 + 6 + size
         // Most are higher than they are wide.
-        const gone = his || !seen || far > goes.far() + size ? 0 : goes.of(who, ...boxOfOne(one.foot, size), 'lives')
+        const gone = his || it.stays || !seen || far > goes.far() + size ? 0 : goes.of(who, ...boxOfOne(one.foot, size), 'lives')
         now.push({ one, level, his, seen, near, gone, huge: size * 0.72 > HOUSE, cast: far < size * (it.afar ? (easy ? FLOCK.darker : FLOCK.dark) : easy ? DARKER : DARK) })
       }
       for (const [i, one] of ones.entries()) place(one, i >= others)

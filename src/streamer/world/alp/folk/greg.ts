@@ -63,6 +63,8 @@ interface Me {
   turn: number; nod: number; earR: number; earL: number
   /** The tick when the last fly sat down, and where: his right flank, his left, his back. */
   fly: number; where: 0 | 1 | 2
+  /** The tick when somebody last squeaked near him. */
+  hears: number
   /** The tick when his bell last rang, and to which side he looks. */
   rang: number; to: 1 | -1
   /** Somebody rolls on him: where along his back, and how long that is ago. */
@@ -72,8 +74,8 @@ interface Me {
 /** In and out: longer out than in. */
 const breathes = (t: number): number => Math.sin(t * 0.0185 + 0.4 * Math.sin(t * 0.0185))
 const LIFT = 0.17
-/** So far he can turn his head: along his own shoulder, until the eye on that side has whoever sits on his neck. */
-const AROUND = 2.72
+/** So far he can turn his head: round along his own shoulder, as an ox does who licks his back, until he has whoever sits on his neck before both his eyes. */
+const AROUND = 2.96
 /** How far he has turned round to whoever rang, 0 to 1. */
 function looks(me: Me, t: number): number {
   if (!me.rang) return 0
@@ -83,7 +85,7 @@ function looks(me: Me, t: number): number {
 const shiver = (since: number): number => (since < 0 || since > 26 ? 0 : 0.17 * Math.sin(since * 1.9) * (1 - since / 26))
 
 function poseOf(me: Me, t: number): GregPose {
-  const u = me.stops > t ? 0 : (me.chews % T.chew) / T.chew, round = looks(me, t), fly = t - me.fly, strike = clamp((fly - 14) / 7) * clamp((44 - fly) / 20)
+  const u = me.stops > t ? 0 : (me.chews % T.chew) / T.chew, round = looks(me, t), pricks = rise(0, 7, t - me.hears) * (1 - rise(80, 130, t - me.hears)), fly = t - me.fly, strike = clamp((fly - 14) / 7) * clamp((44 - fly) / 20)
   // Down, over to the side, and closed again on its way back.
   const open = Math.max(0, Math.sin(u * Math.PI * 2)), slide = Math.sin(u * Math.PI * 2 - 0.9) * (me.stops > t ? 0 : 1) * me.side
   const swallows = me.stops > t ? Math.sin(clamp((me.stops - t - 20) / 60) * Math.PI) : 0
@@ -91,8 +93,8 @@ function poseOf(me: Me, t: number): GregPose {
     now: t / 60, breath: breathes(t), chew: 0.15 * swallows + open, slide,
     turn: me.turn * (1 - round) + round * AROUND * me.to, nod: me.nod * (1 - round) - 0.12 * swallows + 0.46 * round, tilt: 0.06 * round * me.to,
     // To look at him he opens his eyes a little more; and once, in the middle of it, he shuts them slowly.
-    lids: 0.5 - 0.3 * round + 0.75 * round * Math.max(0, 1 - Math.abs(t - me.rang - 45 - T.round - 170) / 26),
-    left: -0.35 * round * me.to, up: 0.3 * round, earR: me.earR + 0.35 * shiver(fly - 4), earL: me.earL - 0.35 * shiver(fly - 9), hang: 0.25 * (1 - round),
+    lids: 0.5 - 0.3 * round - 0.26 * pricks * (1 - round) + 0.75 * round * Math.max(0, 1 - Math.abs(t - me.rang - 45 - T.round - 170) / 26),
+    left: -0.35 * round * me.to, up: 0.3 * round, earR: me.earR * (1 - pricks) + 1.15 * pricks + 0.35 * shiver(fly - 4), earL: me.earL * (1 - pricks) + 1.15 * pricks - 0.35 * shiver(fly - 9), hang: 0.25 * (1 - round) * (1 - pricks) - 0.3 * pricks,
     shiverR: me.where === 0 ? shiver(fly) : 0, shiverL: me.where === 1 ? shiver(fly) : 0, shiverB: me.where === 2 ? shiver(fly) : t - me.on < 8 ? 0.06 * Math.sin(t * 1.7) : 0,
     tail: strike * 1.5, swing: strike * (me.where === 1 ? 1 : -1) * 1.3 * Math.sin(clamp((fly - 14) / 30) * Math.PI), ring: 0.05 * Math.sin(t * 0.09) + 0.22 * open * Math.sin(t * 0.21),
   }
@@ -115,7 +117,7 @@ export function greg(g: Lies): Actor<Me> {
   const f = frameOf(g)
   return {
     id: ID, at: add(g.at, [0, 12, 0]), wakes: 320, seen: 900,
-    begin: () => ({ chews: 0, side: 1, stops: 0, left: 24, turn: 0, nod: 0, earR: 0, earL: 0, fly: -999, where: 0, rang: 0, to: 1, on: -999, at: 0, t: 0 }),
+    begin: () => ({ chews: 0, side: 1, stops: 0, left: 24, turn: 0, nod: 0, earR: 0, earL: 0, fly: -999, where: 0, hears: -999, rang: 0, to: 1, on: -999, at: 0, t: 0 }),
     step(me, s) {
       me.t = s.tick
       const [a, c] = inside(g, s.ride.at[0], s.ride.at[2]), up = s.ride.at[1] - g.at[1], him = Math.hypot(a, c), round = looks(me, s.tick)
@@ -152,7 +154,8 @@ export function greg(g: Lies): Actor<Me> {
       const rung = lastSaid(s, 'bell', ID)
       if (rung && rung.tick > me.rang && looks(me, s.tick) === 0) Object.assign(me, { rang: rung.tick, to: c < -5 ? 1 : -1 })
     },
-    heard(me, s) { me.stops = Math.max(me.stops, s.tick + 70) }, hears: 40,
+    // He stops chewing, both ears come up, and his eyes open half as far again: for an ox that is a lot.
+    heard(me, s) { me.stops = Math.max(me.stops, s.tick + 130); me.hears = s.tick }, hears: 44,
     draw(me, sink, s) {
       drawGreg(sink, f, poseOf(me, s.tick))
       steam(noseOf(g, me, s.tick), s.tick)
@@ -237,6 +240,19 @@ export function layGreg(site: Site, g: Lies): void {
       if (!me || s.fall || looks(me, s.tick) < 0.1) return null
       const [a, c] = inside(g, s.ride.at[0], s.ride.at[2]), y = s.ride.at[1] - g.at[1]
       return { at: on([a - 9.4, y + 3.9, c + 4.2 * me.to]), aim: on([a + 2.4, y + 1.9, c - 2.7 * me.to]), up: [0, 1, 0], wide: 0.92, both: true }
+    },
+  })
+  // Whoever comes to him from the front sees a bell and a chest, if nobody lifts his eyes: then the lens goes down behind him and looks up.
+  site.lens({
+    id: 'greg.face', at: on([29, 5, 0]), half: [20, 9, 20], blend: 1.3,
+    eye(s) {
+      const me = s.cast[ID] as Me | undefined, [a, c] = inside(g, s.ride.at[0], s.ride.at[2]), y = s.ride.at[1]
+      if (!me || s.fall || a < 15 || a > 46 || Math.abs(c) > 17 || y - g.at[1] > 7) return null
+      const head = on([17, 0, 0]), dx = s.ride.at[0] - head[0], dz = s.ride.at[2] - head[2], far = Math.hypot(dx, dz) || 1, [ox, oz] = [dx / far, dz / far]
+      // Only for whoever goes to him or stands there; he who rolls past looks where he goes.
+      if (Math.abs(s.ride.v) > 1 && -(Math.cos(s.ride.yaw) * ox - Math.sin(s.ride.yaw) * oz) < 0.55) return null
+      const back = 7.4, from: V3 = [s.ride.at[0] + ox * back + oz * 1.6, y + 1.5, s.ride.at[2] + oz * back - ox * 1.6], top = Math.atan2(g.at[1] + 25.5 - from[1], far + back), foot = Math.atan2(-1.7, back), mid = (top + foot) / 2
+      return { at: from, aim: [from[0] - ox * 10, from[1] + Math.tan(mid) * 10, from[2] - oz * 10], up: [0, 1, 0], wide: Math.min(1.2, top - foot + 0.1), both: true }
     },
   })
   site.spot('greg', ...((): [number, number, number] => { const p = ground(-62, crest(-62)[1]); return [p[0], p[2], g.yaw] })())
