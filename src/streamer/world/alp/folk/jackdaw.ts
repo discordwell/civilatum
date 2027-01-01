@@ -28,10 +28,10 @@ const row = (n: number, from: V3, to: V3, first: V3, last: V3, long: (u: number)
   Array.from({ length: n }, (_, i) => { const u = i / (n - 1), a = add(mix3(from, to, u), up, 0.012 * i); return { at: a, to: add(a, unit(mix3(first, last, u)), long(u)), up: unit(add(up, [0.1, 0, 0.12])), wide, droops } })
 const lie: NonNullable<Part['hair']> = { many: 2100, long: (p) => 0.42 - 0.16 * clamp((p[0] - 0.9) * 1.4) - 0.1 * clamp((p[0] - 1.6) * 3), wide: 0.24, stands: 0.13, wild: 0.16, bends: 0.2, form: 'feather', way: (p) => [-1, -0.42 + 0.3 * clamp(p[0] - 1), 0] }
 const wing: Part[] = [
-  // Arm and hand, clothed in small feathers; then a row of longer ones over the roots of the flight feathers.
-  { stuff: 'plume', paint: ['black', 'black', 'gloss'], bone: 'w1R', pair: true, table: 'wing', soft: 0.12, cell: 1.2, lumps: [{ at: WING[0]!, to: WING[1]!, r: 0.3, thin: 0.2 }], hair: { many: 170, long: 0.62, wide: 0.24, stands: 0.1, wild: 0.12, form: 'feather', way: () => [-1, 0, 0.25] } },
-  { stuff: 'plume', paint: ['black', 'black', 'gloss'], bone: 'w2R', pair: true, table: 'wing', soft: 0.1, cell: 1.2, lumps: [{ at: WING[1]!, to: WING[2]!, r: 0.2, thin: 0.14 }], hair: { many: 170, long: 0.72, wide: 0.24, stands: 0.08, wild: 0.12, form: 'feather', way: () => [-1, 0, 0.12] } },
-  { stuff: 'plume', paint: ['black', 'black', 'gloss'], bone: 'w3R', pair: true, table: 'wing', soft: 0.08, cell: 1.1, lumps: [{ at: WING[2]!, to: [0.62, 3.0, 4.3], r: 0.14, thin: 0.07 }], hair: { many: 90, long: 0.8, wide: 0.22, stands: 0.07, wild: 0.12, form: 'feather', way: () => [-0.9, 0, 0.6] } },
+  // Arm and hand, and what lies over the roots of the flight feathers: one smooth surface of small feathers, flat as a shingle roof, and only at its rim one sees single ones (an art director, 2027-01-01: wings like slats).
+  { stuff: 'plume', paint: ['black', 'black', 'gloss'], bone: 'w1R', pair: true, table: 'wing', soft: 0.16, cell: 1.2, lumps: [{ at: WING[0]!, to: WING[1]!, r: 0.28, thin: 0.19 }, { at: [0.06, 3.0, 1.28], r: [0.78, 0.085, 0.82] }], hair: { many: 300, long: 0.4, wide: 0.27, stands: 0.035, wild: 0.05, form: 'feather', way: () => [-1, 0, 0.12] } },
+  { stuff: 'plume', paint: ['black', 'black', 'gloss'], bone: 'w2R', pair: true, table: 'wing', soft: 0.14, cell: 1.2, lumps: [{ at: WING[1]!, to: WING[2]!, r: 0.19, thin: 0.13 }, { at: [0.2, 3.0, 2.62], r: [0.72, 0.07, 0.92], turn: [0, 0.34, 0] }], hair: { many: 320, long: 0.4, wide: 0.26, stands: 0.03, wild: 0.05, form: 'feather', way: () => [-1, 0, 0.16] } },
+  { stuff: 'plume', paint: ['black', 'black', 'gloss'], bone: 'w3R', pair: true, table: 'wing', soft: 0.1, cell: 1.1, lumps: [{ at: WING[2]!, to: [0.62, 3.0, 4.3], r: 0.13, thin: 0.06 }, { at: [0.42, 3.0, 3.86], r: [0.6, 0.05, 0.62] }], hair: { many: 170, long: 0.42, wide: 0.22, stands: 0.025, wild: 0.05, form: 'feather', way: () => [-0.9, 0, 0.5] } },
   { stuff: 'plume', paint: ['black', 'black', 'gloss'], bone: 'w1R', pair: true, table: 'wing', vanes: row(5, [0.3, 2.96, 0.75], [0.3, 2.96, 1.9], [-1, 0, 0.02], [-1, 0, 0.1], () => 1.75, 0.46) },
   { stuff: 'plume', paint: ['black', 'black', 'gloss'], bone: 'w2R', pair: true, table: 'wing', vanes: row(8, [0.32, 2.97, 2.05], [0.82, 2.97, 3.3], [-1, 0, 0.12], [-1, 0, 0.3], (u) => 1.8 + 0.25 * u, 0.44) },
   // The hand has ten of them, and between their ends one sees the sky.
@@ -47,7 +47,7 @@ const JACKDAW = figure({
   id: 'alp.jackdaw', cell: 0.13, reach: 5.6,
   bones: { body: [0, 0, 0], neck: [0.95, 3.02, 0], head: HEAD, bill: [2.0, 3.48, 0], eyeR: EYE, eyeL: [EYE[0], EYE[1], -EYE[2]], tail: [-1.55, 2.0, 0], foldR: [0.75, 2.9, 0.6], foldL: [0.75, 2.9, -0.6],
     w1R: WING[0]!, w1L: left(WING[0]!), w2R: WING[1]!, w2L: left(WING[1]!), w3R: WING[2]!, w3L: left(WING[2]!), thighR: [0, 0, 0], thighL: [0, 0, 0], shankR: [0, 0, 0], shankL: [0, 0, 0], footR: [0, 0, 0], footL: [0, 0, 0] },
-  paints: { black: 0x26262c, grey: 0x6f7178, gloss: 0x39406e, horn: 0x1d1c20, pale: 0xdfe4e2, pupil: 0x08080a, lid: 0x34343a, gape: 0x8a4a4a },
+  paints: { black: 0x34373f, grey: 0xa0a5b0, gloss: 0x4d628c, horn: 0x26252c, pale: 0xe9edf2, pupil: 0x08080a, lid: 0x454954, gape: 0x8a4a4a },
   skins: [
     { stuff: 'plume', paint: ['black', 'grey', 'gloss'], soft: 0.3, lumps: BODY, hair: { ...lie, dense: (p) => 1 + 1.2 * clamp((p[0] - 0.9) * 1.6) },
       // The grey goes from behind her eye over the nape, and stops where the back begins.
@@ -112,10 +112,10 @@ export function jackdaw(s: Sink, { frame: given, ...d }: Daw): void {
   }
   const leg = (k: 1 | -1): Partial<Record<Bone, Frame>> => {
     const n = k > 0 ? 'R' : 'L', hip = atIn(body, [HIP[0], HIP[1] + 0.3, HIP[2] * k]), c = (d.step ?? 0) * Math.PI * 2 + (k > 0 ? 0 : Math.PI), goes = d.step === undefined ? 0 : 1
-    const stands = atIn(frame, [0.28 + 0.5 * goes * Math.cos(c), 0.12 + 0.35 * goes * Math.max(0, Math.sin(c)), 0.46 * k]), hangs = atIn(body, mix3([-1.35, 1.62, 0.3 * k], [-0.55, 0.95 - 0.1 * Math.sin(a), 0.36 * k], hang)), l = legged(hip, mix3(stands, hangs, f), THIGH * SIZE, SHANK * SIZE, add(mul3(given.x, -0.4 + 1.4 * f), given.y, 0.2))
-    return { [`thigh${n}`]: sized(l.upper, SIZE), [`shank${n}`]: sized(l.lower, SIZE), [`foot${n}`]: f < 0.5 ? { ...frame, o: add(l.end, given.y, -0.1) } : sized(framed(l.end, add(mul3(given.x, -0.5), given.y, -1), given.x), SIZE) }
+    const stands = atIn(frame, [0.28 + 0.5 * goes * Math.cos(c), 0.12 + 0.35 * goes * Math.max(0, Math.sin(c)), 0.46 * k]), hangs = atIn(body, mix3([-1.75, 1.72, 0.2 * k], [-0.55, 0.95 - 0.1 * Math.sin(a), 0.36 * k], hang)), l = legged(hip, mix3(stands, hangs, f), THIGH * SIZE, SHANK * SIZE, add(mul3(given.x, -0.4 + 1.4 * f), given.y, 0.2))
+    return { [`thigh${n}`]: sized(l.upper, SIZE), [`shank${n}`]: sized(l.lower, SIZE), [`foot${n}`]: f < 0.5 ? { ...frame, o: add(l.end, given.y, -0.1) } : sized(framed(l.end, mix3(mul3(given.x, -1), add(mul3(given.x, -0.5), given.y, -1), hang), mix3(mul3(given.y, -1), given.x, hang)), SIZE) }
   }
-  show(s, JACKDAW, { body, neck, head, bill, eyeR: eye(1), eyeL: eye(-1), tail: sized(at(body, [-1.55, 2.0, 0], 0.05 * Math.sin(d.now * 1.1), 0, 0.12 * f - 0.14 * work * Math.cos(a) + 0.1 * reach), [1, 1, 1 + 0.9 * f]), ...side(1), ...side(-1), ...leg(1), ...leg(-1) },
+  show(s, JACKDAW, { body, neck, head, bill, eyeR: eye(1), eyeL: eye(-1), tail: sized(at(body, [-1.55, 2.0, 0], 0.05 * Math.sin(d.now * 1.1), 0, 0.21 * f - 0.1 * work * Math.cos(a) + 0.1 * reach), [1, 1, 1 + (0.15 + 0.75 * hang) * f]), ...side(1), ...side(-1), ...leg(1), ...leg(-1) },
     { shut: d.shut, gaze: d.gaze ?? [0, 0], wide: 0.4 })
 }
 const mul3 = (v: V3, k: number): V3 => [v[0] * k, v[1] * k, v[2] * k]
