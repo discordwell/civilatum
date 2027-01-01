@@ -2,9 +2,11 @@ import { bellsOf, GREAT, middleOf, type Bell } from '../../alp/bells'
 import { gathersAt } from '../../alp/lanterns'
 import { goalOf, liftsOf, meOf } from '../../isle/lift'
 import { metresTo, rolls, wayTo } from '../../isle/route'
+import { hand } from '../../isle/lines/hands'
 import { steer } from '../../isle/steer'
 import type { Input, State, V3, Wheel, World } from '../../types'
 import type { Rules } from './state'
+import { onUp, upTo } from './ups'
 
 // Somebody who knows what one does here: the autopilot, and the three people of the check. Where he wants to go is one function of the state (`aims`); how well he gets there is his own affair (`SKILLS`).
 
@@ -37,17 +39,21 @@ export function aims(r: Rules, s: State, w: World, leaves: ReadonlySet<string> =
   }
   if (on.length) { const l = on[0]!.lift, to = goalOf(w, l, s); if (to) return { what: 'home', id: on[0]!.id, at: to } }
   const far = (p: V3): number => metresTo(w, at, p)
-  const bells = r.eve ? [] : bellsOf(w).filter((a) => a.bell.id !== GREAT && !r.bells.includes(a.bell.id) && !leaves.has(a.bell.id)).map((a): Aim & { far: number } => { const o = stand(w, s, a.bell); return { what: 'bell', id: a.bell.id, at: o, far: far(o) + Math.max(0, o[1] - at[1] - 14) * 5 } })
+  const bells = r.eve ? [] : bellsOf(w).filter((a) => a.bell.id !== GREAT && !r.bells.includes(a.bell.id) && !leaves.has(a.bell.id)).map((a): Aim & { far: number } => { const o = stand(w, s, a.bell), up = upTo(w, a.bell.id); return { what: 'bell', id: a.bell.id, at: o, far: up ? far(up.points[0]!) + onwards(up.points) * 2 : far(o) + Math.max(0, o[1] - at[1] - 14) * 5 } })
   const all = [...bells, ...liftsOf(w).flatMap((a) => { const me = meOf(s, a.id); return me?.does === 'waits' && me.at[1] > -900 && !leaves.has(a.id) ? [{ what: 'guest' as const, id: a.id, at: me.at, far: far(me.at) * 1.1 }] : [] })]
   return all.sort((a, b) => a.far - b.far)[0] ?? null
 }
 
+/** How long it is. */
+const onwards = (up: readonly V3[]): number => up.reduce((sum, p, i) => (i ? sum + Math.hypot(...[0, 1, 2].map((j) => p[j]! - up[i - 1]![j]!)) : 0), 0)
+
 /** Which way he has taken: of two that are as long he had turned back to the other one at every fork, for good (whole.check, 2026-12-31). */
-interface Goes { id: string; from?: number }
+interface Goes { id: string; from?: number; /** And how far he is on his way up. */ up: number }
 /** The keys that take him there. */
 function towards(aim: Aim, s: State, w: World, goes: Goes): Input {
   const onTheWay = (goal: V3, ahead: number): V3 => { const way = wayTo(w, r.at, goal, ahead, goes.id === aim.id ? goes.from : undefined); Object.assign(goes, { id: aim.id, from: way.from }); return way.to }
   const r = s.ride as Wheel, near = flat(aim.at, r.at), over = Math.abs(aim.at[1] - r.at[1])
+  const up = aim.what === 'bell' ? upTo(w, aim.id) : null
   if (s.rail) {
     // On the wire he looks at his feet: against the lean, and slowly where it swings.
     return { drive: r.v < 4.2 ? 1 : r.v > 5.5 ? -1 : 0, lean: Math.abs(r.lean) > 0.1 ? -Math.sign(r.lean) * Math.min(1, Math.abs(r.lean) * 4) : 0 }
@@ -59,10 +65,21 @@ function towards(aim: Aim, s: State, w: World, goes: Goes): Input {
     if (flat(aim.to, r.at) < 40 && rolls(w, r.at, aim.to)) return steer(s, aim.to, flat(aim.to, r.at) < 9 ? 3.4 : 6)
     return steer(s, onTheWay(aim.to, 11), 8)
   }
+  if (up) {
+    const foot = up.points[0]!, far = flat(foot, r.at), climb = foot[1] - r.at[1]
+    return (far < 12 && climb < 3) || (far < 110 && climb < far * 0.25 && rolls(w, r.at, foot)) ? steer(s, foot, far < 9 ? 3.4 : 6) : steer(s, onTheWay(foot, 11), 8)
+  }
   const high = aim.what === 'bell' && over > 5
   if (!high && (near < 30 || (near < 70 && over < 9 && rolls(w, r.at, aim.at)))) return steer(s, aim.at, near < 10 ? 4 : 7)
   // What hangs high up has a way of its own that somebody has laid there, and those are narrow: there he looks no farther ahead than he has to.
   return high && near < 60 ? steer(s, onTheWay(aim.at, 5), 5) : steer(s, onTheWay(aim.at, 12), 8.5)
+}
+
+/** Where on a narrow way he looks: a few metres before him on it, and at last at the bell itself. */
+function before(up: readonly V3[], k: number, at: V3, bell: V3): V3 {
+  let to = k
+  for (let gone = flat(up[k]!, at); to < up.length - 1 && gone < 3.2; to++) gone += flat(up[to]!, up[to + 1]!)
+  return to === up.length - 1 && flat(up[to]!, at) < 3.2 ? bell : up[to]!
 }
 
 /** Round by the garden and the brook until the hut lies behind him (the winch to its roof stands beside the short way), and never quite straight: whoever steers is drawn in by nothing. Null: he is past it. */
@@ -85,25 +102,38 @@ export type Skill = keyof typeof SKILLS
 
 export interface Hands { (r: Rules, s: State, w: World): Input; /** What he is about now, for whoever looks on; and what he has given up. */ aim: Aim | null; gave: string[] }
 export function hands(skill: Skill = 'good', seed = 1): Hands {
-  const k = SKILLS[skill], goes: Goes = { id: '' }, queue: Input[] = [], leaves = new Set<string>()
+  const k = SKILLS[skill], goes: Goes = { id: '', up: -1 }, queue: Input[] = [], leaves = new Set<string>()
   let n = (seed * 62071 + 11) >>> 0, away = 0, drift = 0, since = 0, beside = 0, about = '', stuck = 0, was: V3 = [0, 0, 0], back = 0, laps = 0, leavesTill = 0
   const ridden: string[] = []
+  // Up on planks and ridges he has the hands by which the places try theirs.
+  let to: V3 = [0, 0, 0], most = 5
+  const climbs = hand(skill, seed, () => ({ to, most }))
   const dice = (): number => (n = (Math.imul(22695477, n) + 1) >>> 0) / 4294967296
   const me = ((r: Rules, s: State, w: World): Input => {
     if (r.first && r.first.is === 'sleeps') return {}
     if (r.first && r.first.is !== 'out') return { drive: 1 }
-    if (s.held || r.struck?.held) return {}
+    if (r.struck?.held) return {}
+    if (s.held) return { drive: 1 }
     const aim = (me.aim = aims(r, s, w, leaves))
     if (!aim && leaves.size) leaves.clear()
     if (!aim) return { drive: s.ride.v < 6 ? 1 : 0 }
-    if (aim.id !== about) [about, since, beside] = [aim.id, s.tick, 0]
+    if (aim.id !== about) [about, since, beside, goes.up] = [aim.id, s.tick, 0, -1]
     if (flat(aim.at, s.ride.at) < 45) beside++
-    // After a minute beside one thing, or five on the way to it, he goes on to the next, and comes back to it when there is nothing else.
-    if ((aim.what === 'bell' || aim.what === 'guest') && (beside > 60 * 60 || s.tick - since > 60 * 300)) {
+    // After two and a half minutes beside one thing, or five on the way to it, he goes on to the next, and comes back to it when there is nothing else.
+    if ((aim.what === 'bell' || aim.what === 'guest') && (beside > 60 * 150 || s.tick - since > 60 * 300)) {
       leaves.add(aim.id)
       about = ''
       me.gave.push(aim.id)
       if (leaves.size > 5) leaves.clear()
+    }
+    const up = aim.what === 'bell' ? upTo(w, aim.id) : null
+    goes.up = up ? onUp(up, s, goes.up) : -1
+    if (up && goes.up >= 0) {
+      to = before(up.points, goes.up, s.ride.at, aim.at)
+      most = Math.abs(aim.at[1] - s.ride.at[1]) < 6 ? 4 : 5.5
+      queue.length = 0
+      // Down a slide and up a winch he only holds on.
+      return s.rail && w.rails.find((x) => x.id === s.rail!.id)?.kind !== 'wire' ? { drive: 1 } : climbs(s)
     }
     if (s.tick % 90 === 0) { stuck = !s.fall && !s.rail && flat(was, s.ride.at) < 0.8 ? stuck + 1 : 0; was = s.ride.at; if (stuck > 1) [back, stuck] = [s.tick + 70, 0] }
     if (s.tick % 40 === 0) drift = (dice() - 0.5) * 2 * k.off

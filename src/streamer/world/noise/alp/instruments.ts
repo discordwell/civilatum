@@ -1,6 +1,7 @@
 import { add, env, hiss, pass, pluck, push, ring, shape, TAU } from '../dsp'
 import type { Wave } from '../dsp'
 import { boxed, breath, shaken, tones } from '../instruments'
+import { say } from '../mouth'
 
 // What people have up there to play on in the evening: whatever one can carry up on one's back, or grows there. ../players.ts keeps their notes and says how loud they are.
 
@@ -25,22 +26,18 @@ export const squeeze = (hz: number, dice: Dice): Wave => {
 /** Somebody who learnt it from his uncle. A bow takes hold before there is a tone, and he leans into every long note. */
 export const fiddle = (hz: number, dice: Dice): Wave => {
   const [sec, wild, rate] = [1.4, dice() * 6, 5.3 + 0.7 * dice()]
-  const body = (f: number): number => 0.35 + 1.5 * peak(f, 285, 60) + 1.2 * peak(f, 470, 90) + 0.9 * peak(f, 720, 140) + 1.1 * peak(f, 1150, 260) + 1.6 * peak(f, 2550, 700) + 0.3 * peak(f, 4200, 900)
-  const w = tones(sec, hz, 30, (k, t) => (body(k * hz) / k ** 0.95) * Math.min(1, t / (0.03 + 0.004 * k)) * Math.exp(-(((k * hz) / 6800) ** 2)), (t) => -42 * Math.exp(-t * 34) + shaken(t, rate, 15, 0.17, wild))
-  const bow = add(breath(sec, 2700, 0.7, dice), ring(push(9, dice, 0.9), [[hz, 0.05, 0.4], [hz * 2.02, 0.03, 0.4]], 0.08), 0, 0.5)
-  return shape(add(w, bow, 0, 0.05), (t) => env(0.045, 1.1, 0.16)(t) * (0.78 + 0.22 * Math.sin(Math.min(1.57, t * 3.2))))
+  const body = (f: number): number => 0.16 + 1.5 * peak(f, 285, 45) + 1.3 * peak(f, 465, 60) + 1 * peak(f, 700, 90) + 0.8 * peak(f, 1080, 160) + 1.5 * peak(f, 2500, 520) + 0.9 * peak(f, 3500, 500) + 0.35 * peak(f, 5200, 900)
+  // The bow sticks and slips, and a string has all its tones, up to where one hears no more; how loud each is changes as the finger rocks, for the body stands still.
+  const w = tones(sec, hz, 34, (k, t) => (body(k * hz * (1 + 0.011 * Math.sin(TAU * rate * t + wild) * Math.min(1, t * 4))) / k ** 0.72) * Math.min(1, t / (0.028 + 0.003 * k)), (t) => -48 * Math.exp(-t * 30) + shaken(t, rate, 22, 0.14, wild) + 5 * Math.sin(TAU * 1.1 * t + wild))
+  const bow = add(breath(sec, 3300, 0.5, dice), ring(push(12, dice, 0.95), [[hz, 0.05, 0.4], [hz * 2.02, 0.03, 0.4], [hz * 3.1, 0.02, 0.3]], 0.09), 0, 0.9)
+  return shape(add(w, bow, 0, 0.11), (t) => env(0.04, 1.12, 0.14)(t) * (0.74 + 0.26 * Math.sin(Math.min(1.57, t * 3.2))) * (1 + 0.05 * Math.sin(TAU * rate * t + wild + 1)))
 }
 /** Nothing is sung, and that very loud. Below he has a chest, above only a head, and between the two something breaks; that is what it is for. `size`: 1 a man, 1.16 whoever answers him. */
 export const yodel = (hz: number, dice: Dice, size = 1): Wave => {
-  const [sec, wild, head] = [1.3, dice() * 6, hz > 440 * size]
-  // "Jo" from the chest, "hü" from the head: the mouth opens on its way into the note.
-  const [f1, f2, f3] = head ? [Math.max(hz, 420 * size), 1250 * size, 2750 * size] : [610 * size, 1010 * size, 2650 * size]
-  const w = tones(sec, hz, head ? 9 : 22, (k, t) => {
-    const f = k * hz, open = Math.min(1, t / 0.075), second = f2 + (2150 * size - f2) * (1 - open) ** 1.4
-    const mouth = 0.09 + 1.5 * peak(f, f1 * (0.72 + 0.28 * open), 130 * size) + 0.9 * peak(f, second, 170 * size) + 0.55 * peak(f, f3, 260 * size) + 0.3 * peak(f, 3500 * size, 300)
-    return (mouth * Math.min(1, t / 0.02)) / k ** (head ? 1.45 : 0.62)
-  }, (t) => (head ? -640 * Math.exp(-((t / 0.021) ** 2)) : -130 * Math.exp(-t * 40)) + shaken(t, 5.2, head ? 24 : 14, 0.22, wild))
-  return shape(add(w, breath(sec, f2 * 1.3, 0.8, dice), 0, head ? 0.02 : 0.012), (t) => env(0.018, 1.06, 0.14)(t) * (head ? 0.75 + 0.25 * Math.min(1, t / 0.12) : 1))
+  const head = hz > 440 * size, wild = 1 + Math.floor(dice() * 90)
+  // "Jo" from the chest, "hü" from the head, and into that one he falls from below.
+  return head ? say('h:28 u:1230', { pitch: [[0, hz * 0.62], [0.018, hz * 0.64], [0.034, hz * 1.012], [0.09, hz], [1, hz]], size: size * 1.08, tight: 0.25, breath: 0.09, shake: [5.3, 26], seed: wild })
+    : say('y:45 O:1210', { pitch: [[0, hz * 0.9], [0.05, hz], [1, hz]], size, tight: 0.72, breath: 0.03, shake: [5.1, 15], seed: wild })
 }
 export const yodeler = (hz: number, dice: Dice): Wave => yodel(hz, dice, 1.16)
 /** Four metres of spruce, hollowed out and bound with bark, and somebody who has all evening. It takes its time to speak, and never says a note that is not in the wood. */

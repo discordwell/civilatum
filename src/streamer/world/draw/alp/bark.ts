@@ -1,6 +1,6 @@
 // The bark of an old apple tree: scales with cracks between them, each a little lifted at one side, small ones on large ones. Worked out once on the graphics card while the page loads, as a tile that goes on at its edges: which way it looks there, how high it
 // lies, and a number for each scale. The wood of the crown (crown.ts) puts it on from three sides.
-import { FULL, openTexture, pass, whole, type GL } from '../gpu'
+import { compiled, FULL, openTexture, pass, whole, type GL } from '../gpu'
 
 /** Metres of the tile, and points on a side. */
 export const BARK = { wide: 7.5, dots: 1024 } as const
@@ -56,9 +56,10 @@ void main(){
 export function bark(gl: GL) {
   let tex: WebGLTexture | null = null
   return {
-    load(): void {
+    *load(): Generator<unknown, void, void> {
       if (tex) return
       const p = pass(gl, FULL, SCALES), fb = gl.createFramebuffer(), { dots } = BARK
+      yield* compiled(gl)
       tex = gl.createTexture()
       openTexture(gl, tex)
       gl.texStorage2D(gl.TEXTURE_2D, Math.log2(dots) + 1, gl.RGBA8, dots, dots)

@@ -47,7 +47,7 @@ function paint(x: number, z: number, _y: number, steep: number): Paint | null {
 }
 export const ground = { land, paint }
 /** Up its back: trodden by whoever goes up there to see to the roof. */
-export const up: Road = { id: 'hut.up', wide: 4.4, steep: 17, paint: { floor: 'dirt', tint: [0.6, 0.49, 0.37] }, points: [[41, -160], [16, -158], [-1, -150], ...[-140, -128, -116, -104, -92, -86, -81].map((z): V3 => [crest(z).x, crest(z).y, z])] }
+export const up: Road = { id: 'hut.up', wide: 4.4, steep: 17, paint: { floor: 'dirt', tint: [0.6, 0.49, 0.37] }, points: [[36, -160], [15, -158], [-1, -150], ...[-140, -128, -116, -104, -92, -86, -81].map((z): V3 => [crest(z).x, crest(z).y, z])] }
 
 /** And from the path beside the house to the hole in the wood: narrow, for only one goes there. (Straight before the hole the board to the bench of the yard goes by.) It leads nobody: the rail round the corner does, and a road would call him back out of the wood. */
 export const into: Road = { id: 'hut.in', wide: 3, steep: 16, pull: () => 0, paint: { floor: 'dirt', tint: [0.6, 0.48, 0.33] }, points: [[-79, 50.5], [-72, 48.2], [-62, 47.2], [-52, 47.8]] }
@@ -81,7 +81,7 @@ export function* wedge(site: Site): Generator<void, void, void> {
     const some = all.slice(from, from + 30)
     site.draw((s) => some.forEach(({ o, r, yaw, roll, seed }) => {
       // Its long side lies along the face, and the face looks to `yaw` from there.
-      stone(s, turned(o, yaw + Math.PI / 2, 0, roll), r, each(mix3(ROCK, WARM, dice(seed + 5)), seed, 0.2), seed, { stuff: ALP.wall, fine: 8, flat: 5, square: 0.13 })
+      stone(s, turned(o, yaw + Math.PI / 2, 0, roll), r, each(mix3(ROCK, WARM, dice(seed + 5)), seed, 0.2), seed, { stuff: ALP.rock, fine: 8, flat: 5, square: 0.13 })
       if (dice(seed * 3) > 0.62) moss(s, turned([o[0] + Math.cos(yaw) * 0.7, o[1] + r[1] * 0.86, o[2] - Math.sin(yaw) * 0.7], seed), r[0] * 0.62, 0.4, seed, each(MOSS, seed, 0.2))
     }), { seen: 520 })
     // To bump into them their corners will do.

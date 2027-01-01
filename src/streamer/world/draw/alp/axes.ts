@@ -11,11 +11,15 @@ export const LAID = 5
  * long > 0, wide > 0: a flat side, from 0 to `long` along the grain and from 0 to `wide` across it;
  * long > 0, wide < 0: something round, from 0 to -`wide` once round it;
  * long < 0: an end, cut across the grain: the first two are metres from its heart, and -long by wide is how large it is.
+ * What lies in courses (LAID_DOWN) has long > 0, wide < 0 where its face bends: the first is how far along the course, the second how far down. A flat wall has nothing: there the height itself says it, and at a corner the
+ * courses of both sides meet.
  * 0: nothing is known.
  */
 export type Lays = Int16Array
 
-const FROM = Math.min(...Object.values(ALP)), TO = Math.max(...Object.values(ALP))
+const HERE = Object.values(ALP).filter((n) => n !== ALP.grown), FROM = Math.min(...HERE), TO = Math.max(...HERE)
+/** These lie in courses, one below the other, and not along the thing. */
+const LAID_DOWN: readonly number[] = [ALP.wall, ALP.shingle]
 /** Metres after which the way along starts again: every tile fits into it (tiles.ts). */
 export const AGAIN = 72
 type Vec = [number, number, number]
@@ -77,50 +81,67 @@ export function axes(d: Float32Array, n: number): Lays {
     return all
   }
 
-  /** Quads in rows, each beginning where the one before it ends: tube(), ball(), a cloth. The rows lie one on the other. How many corners, or 0. */
+  /**
+   * Quads in rows, each beginning where the one before it ends: tube(), ball(), a skin over a grid of points. The rows lie one on the other. How many corners, or 0. Whoever lays a skin the other way round, to look at
+   * it from inside, goes round each quad the other way: `next` is the corner in which the row goes on, `up` the one from which the next row begins.
+   */
   const woven = (i: number): number => {
-    let round = 0
-    while (isQuad(i + round * 6) && (!round || (same(i + round * 6, i + round * 6 - 5) && same(i + round * 6 + 5, i + round * 6 - 4)))) round++
-    if (round < 2) return 0
+    if (!isQuad(i) || !isQuad(i + 6)) return 0
+    const next = same(i + 6, i + 1) && same(i + 11, i + 2) ? 1 : same(i + 6, i + 5) && same(i + 7, i + 2) ? 5 : 0, up = 6 - next
+    if (!next) return 0
+    let round = 1
+    for (let q = i + 6; isQuad(q) && same(q, q - 6 + next) && same(q + up, q - 4); q += 6) round++
     let rows = 1
     for (; ; rows++) {
       const at = i + rows * round * 6
-      if (at + round * 6 > corners || !isQuad(at) || !same(at, at - round * 6 + 5) || !isQuad(at + (round - 1) * 6)) break
+      if (at + round * 6 > corners || !isQuad(at) || !same(at, at - round * 6 + up) || !isQuad(at + (round - 1) * 6)) break
     }
     const quad = (r: number, k: number): number => i + (r * round + k) * 6
-    // How far it is round each of its rings, and from ring to ring.
+    /** Along a row on its ring, and from ring to ring. */
+    const beside = (r: number, k: number): number => (r < rows ? far(quad(r, k), quad(r, k) + next) : far(quad(r - 1, k) + up, quad(r - 1, k) + 2))
     const girth = [...Array(rows + 1).keys()].map((r) => {
       let sum = 0
-      for (let k = 0; k < round; k++) sum += r < rows ? far(quad(r, k), quad(r, k) + 1) : far(quad(r - 1, k) + 5, quad(r - 1, k) + 2)
+      for (let k = 0; k < round; k++) sum += beside(r, k)
       return sum
     })
     const steps = [...Array(rows).keys()].map((r) => {
       let sum = 0
-      for (let k = 0; k < round; k++) sum += far(quad(r, k), quad(r, k) + 5)
+      for (let k = 0; k < round; k++) sum += far(quad(r, k), quad(r, k) + up)
       return sum / round
     })
-    const high = steps.reduce((a, b) => a + b, 0), closed = round > 4 && far(quad(0, 0), quad(0, round - 1) + 1) <= girth[0]! * 0.06 && far(quad(rows - 1, 0) + 5, quad(rows - 1, round - 1) + 2) <= girth[rows]! * 0.06
-    const wide = [...girth].sort((a, b) => a - b)[Math.floor(girth.length / 2)]! || Math.max(...girth), turned = !closed && wide > high, own = number(i)
+    const high = steps.reduce((a, b) => a + b, 0), closed = round > 4 && far(quad(0, 0), quad(0, round - 1) + next) <= girth[0]! * 0.06 && far(quad(rows - 1, 0) + up, quad(rows - 1, round - 1) + 2) <= girth[rows]! * 0.06
+    const wide = [...girth].sort((a, b) => a - b)[Math.floor(girth.length / 2)]! || Math.max(...girth), own = number(i), laid = LAID_DOWN.includes(stuff(i))
+    // What is laid in courses has them level: they lie one below the other in the way that goes down more, up a wall, or up it and over and down again as in a vault.
+    let [falls, sinks] = [0, 0], [down, below] = [0, 0]
+    if (laid) for (let r = 0; r < rows; r++) for (let k = 0; k < round; k++) {
+      const q = quad(r, k), a = v(q + next, 1) - v(q, 1), b = v(q + up, 1) - v(q, 1)
+      falls += Math.abs(a) * steps[r]!
+      sinks += Math.abs(b) * beside(r, k)
+      down += a
+      below += b
+    }
+    const over = laid && falls > sinks, turned = laid ? over : !closed && wide > high, flips = laid && (over ? down : below) > 0
     // How far round each of its corners is, as a share of the whole: hewn timber has many of them at its edges and few on its sides.
     const like = girth.indexOf(wide), share = [0]
-    for (let k = 0; k < round; k++) share.push(share[k]! + (like < rows ? far(quad(like, k), quad(like, k) + 1) : far(quad(like - 1, k) + 5, quad(like - 1, k) + 2)))
+    for (let k = 0; k < round; k++) share.push(share[k]! + (like < 0 ? 1 : beside(like, k)))
     const whole = share[round]! || 1
     let at = 0
     for (let r = 0; r < rows; r++) {
       if (at > AGAIN) at -= AGAIN
-      const before = at, after = at + steps[r]!, long = turned ? wide : Math.min(high, 127), broad = turned ? high : closed ? -wide : wide
+      const after = at + steps[r]!
       for (let k = 0; k < round; k++) {
         // The same share of the way round on every ring: no twist where it is thicker, and one seam from end to end.
-        const q = quad(r, k), left = like < 0 ? (k / round) * wide : (share[k]! / whole) * wide, right = like < 0 ? ((k + 1) / round) * wide : (share[k + 1]! / whole) * wide
-        if (turned) {
-          put(q, left, before, long, broad, own), put(q + 1, right, before, long, broad, own), put(q + 2, right, after, long, broad, own)
-          put(q + 3, left, before, long, broad, own), put(q + 4, right, after, long, broad, own), put(q + 5, left, after, long, broad, own)
-        } else {
-          put(q, before, left, long, broad, own), put(q + 1, before, right, long, broad, own), put(q + 2, after, right, long, broad, own)
-          put(q + 3, before, left, long, broad, own), put(q + 4, after, right, long, broad, own), put(q + 5, after, left, long, broad, own)
+        const q = quad(r, k), left = (share[k]! / whole) * wide, right = (share[k + 1]! / whole) * wide
+        const lay = (c: number, across: number, along: number): void => {
+          // Of courses: how far along them, and how far down.
+          if (laid) over ? put(c, along, flips ? -across : across, Math.min(high, 127), -Math.min(wide, 127), own) : put(c, across, flips ? -along : along, Math.min(wide, 127), -Math.min(high, 127), own)
+          else if (turned) put(c, across, along, wide, high, own)
+          else put(c, along, across, Math.min(high, 127), closed ? -wide : wide, own)
         }
+        lay(q, left, at), lay(q + 2, right, after), lay(q + 3, left, at), lay(q + 4, right, after)
+        lay(q + next, right, at), lay(q + up, left, after)
       }
-      at += steps[r]!
+      at = after
     }
     const end = i + rows * round * 6
     return capped(end, own) - i
@@ -171,6 +192,12 @@ export function axes(d: Float32Array, n: number): Lays {
   for (let i = 0; i + 2 < corners;) {
     const s = stuff(i)
     if (s < FROM || s > TO) { i += 3; continue }
+    if (s === ALP.wall && isQuad(i) && isFlat(i)) {
+      const bends = woven(i)
+      // A flat piece of a wall by itself.
+      i += bends || 6
+      continue
+    }
     const took = boxed(i, 18, 132) || boxed(i, 6, 36) || woven(i)
     if (took) { i += took; continue }
     if (isQuad(i)) {

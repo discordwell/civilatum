@@ -1,7 +1,7 @@
 import { add, cross, dice, mix3, unit, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import type { Site } from '../../../types'
-import { POOL } from '../../stream'
 import { ALP } from '../../stuff'
+import { STONES } from './stones'
 import { BLACK, aged, beam, board, GREEN, moss } from './timber'
 
 // How one gets over the brook: two bridges of planks, a trunk that has fallen across the gorge, and the stepping stones (stones.ts).
@@ -57,5 +57,5 @@ export function* bridges(site: Site): Generator<void> {
   }
   site.draw(trunk, { solid: true, floor: 'wood', seen: 300 })
   site.way({ id: 'brook.trunk', points: TRUNK, pull: 2 })
-  void POOL
+  site.way({ id: 'brook.steps', points: [[166.4, 66.95, -173.2], ...STONES.filter((s) => s.flat).map(({ x, z, top }): V3 => [x, top, z]), [194.4, 66.9, -169.7]], pull: 3 })
 }

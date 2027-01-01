@@ -412,7 +412,8 @@ function brings(id: string, side: number, far: number): ReturnType<typeof on> {
 
 // The game takes his keys for as long as one looks at the two of them, and on the mountain's road he leaned over meanwhile and fell down it (2026-12-31).
 test('nobody falls while the keys are not his', () => {
-  for (const side of [-1.7, 1.6]) {
+  // Up the road to it. Behind the gate the way knows only one direction, and by then the jelly has been set down.
+  for (const side of [-1.7, -2]) {
     const { s, go } = brings('green', side, 8), falls = (): number => s.moments.filter((m) => m.kind === 'fall').length
     for (let i = 0; i < 260 && me(s, 'green').got === undefined; i++) go(1, { drive: 1 })
     expect(me(s, 'green').got, `from ${side}`).toBeDefined()

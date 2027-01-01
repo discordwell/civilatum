@@ -16,9 +16,9 @@ export const LARCH = 'wood.larch'
 /** Where it grows, on the way up; which way it has been bent; how long it is; how thick at its foot and at its tip. */
 const FOOT = { x: -117, z: -226 }, WAY: V3 = unit([-19, 0, 40]), LONG = 45, THICK = [0.72, 0.15] as const, N = 26
 /** How far his weight presses it down, at its tip; and how high its foot stands out of the ground. */
-const GIVES = 3.1, OUT = 0.55
+const GIVES = 2.5, OUT = 0.55
 /** Ticks he may stand still out there; for how long it holds its breath before it throws; seconds he flies; and after so many it begins to sink back. */
-const PATIENCE = 55, BREATH = 9, FLIES = 1.72, RESTS = 11
+const MOUNTS = 26, PATIENCE = 55, BREATH = 9, FLIES = 1.72, RESTS = 11
 
 /** How it goes on at each part of its length, in radians over the level: bent down as it is, and let go. */
 const bent = (u: number): number => 0.3 - 0.66 * u ** 1.15
@@ -34,7 +34,7 @@ const press = (u: number): number => GIVES * u ** 2.3
 const under = (v: number, u: number): number => (u < 0.02 ? 0 : v < u ? press(u) * (v / u) ** 2 * (1.5 - 0.5 * (v / u)) : press(u) * (1 + 1.5 * (v - u) / u))
 const thick = (u: number): number => mix(THICK[0], THICK[1], u ** 0.8)
 
-export interface Bent { /** 1 bent down, 0 let go; how fast. */ b: number; v: number; still: number; /** The tick at which it let go. */ let: number; from: V3; yaw: number; does: 'waits' | 'throws' }
+export interface Bent { /** 1 bent down, 0 let go; how fast. */ b: number; v: number; still: number; /** The tick at which it let go, and at which he began to get on. */ let: number; on: number; from: V3; yaw: number; does: 'waits' | 'mounts' | 'throws' }
 /** Its middle line now: with him on it, \`u\` of the way out. */
 const lineOf = (foot: V3, b: number, u: number): V3[] => BENT.map(([x, y], i) => { const [p, q] = FREE[i]!; return add(add(foot, WAY, mix(p, x, b)), [0, 1, 0], mix(q, y, b) - under(i / N, u) * b) })
 const riding = (s: State): number => (s.rail?.id === LARCH ? clamp(s.rail.along / LONG) : 0)
@@ -84,13 +84,24 @@ export function larch(site: Site): void {
   site.rail({ id: LARCH, kind: 'wire', points: [add(add(road[0]!, WAY, -1.2), [0, 1, 0], -0.42), ...road.filter((_, i) => i % 2 === 0)], reach: 2.6, keen: 0.34, floor: 'wood' })
   site.actor<Bent>({
     id: LARCH, at: add(foot, WAY, LONG / 2), wakes: 150, seen: 420,
-    begin: () => ({ b: 1, v: 0, still: 0, let: 0, from: [0, 0, 0], yaw: 0, does: 'waits' }),
+    begin: () => ({ b: 1, v: 0, still: 0, let: 0, on: 0, from: [0, 0, 0], yaw: 0, does: 'waits' }),
     step(me, s) {
       const { ride } = s
       const since = (s.tick - me.let) * DT
       // A spring that is wound up; let go it swings about its middle, and in its own time it lies down again.
       const to = me.let && since < RESTS ? 0.12 : 1, stiff = me.let && since < RESTS ? 46 : 1.1, damp = me.let && since < RESTS ? 1.5 : 2.1
       if (!(me.let && s.tick - me.let < BREATH)) { me.v += (-stiff * (me.b - to) - damp * me.v) * DT; me.b += me.v * DT }
+      if (me.does === 'mounts') {
+        // Whoever comes up to its foot from below has to turn round for it: he does it in one swing, up onto its back.
+        if (ride.kind !== 'wheel' || s.held !== LARCH) { me.does = 'waits'; return }
+        const u = clamp((s.tick - me.on) / MOUNTS), goal = Math.atan2(-WAY[2], WAY[0]), turn = goal - me.yaw
+        ride.at = [mix(me.from[0], road[0]![0], u), mix(me.from[1], road[0]![1], u) + 0.7 * Math.sin(Math.PI * u), mix(me.from[2], road[0]![2], u)]
+        ride.yaw = me.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * rise(0, 1, u)
+        ride.v = ride.vy = ride.side = 0
+        ride.up = [0, 1, 0]
+        if (u >= 1) { s.held = null; s.rail = { id: LARCH, along: 1.3, v: 1.4, back: false, since: s.tick, off: [0, 0, 0] }; me.does = 'waits'; say(s, 'rail', 1, ride.at, 1, LARCH) }
+        return
+      }
       if (me.does === 'throws') {
         if (ride.kind !== 'wheel' || s.held !== LARCH) { me.does = 'waits'; return }
         const t = s.tick - me.let - BREATH, goal = hangsAt(), u = clamp((t * DT) / FLIES)
@@ -110,9 +121,20 @@ export function larch(site: Site): void {
         return
       }
       const u = riding(s)
-      if (!u) { me.still = 0; return }
+      if (!u) {
+        me.still = 0
+        const [x, y, z] = ride.at
+        if (ride.kind === 'wheel' && !s.held && !s.rail && !s.fall && !ride.air && s.input.drive > 0 && ride.v < 9.5 && Math.hypot(x - foot[0], z - foot[2]) < 3.2 && Math.abs(y - foot[1]) < 2.5 && (!me.on || s.tick - me.on > 260) && (!me.let || s.tick - me.let > 900)) {
+          Object.assign(me, { does: 'mounts', on: s.tick, from: ride.at, yaw: ride.yaw })
+          s.held = LARCH
+          say(s, 'hop', 1, ride.at, 0.6)
+        }
+        return
+      }
       // Its twigs brush against him: the farther out the slower.
-      s.rail!.v = Math.min(s.rail!.v, mix(5.2, 2.6, rise(0.35, 0.9, u)))
+      s.rail!.v = Math.min(s.rail!.v, mix(6.4, 3.1, rise(0.5, 0.92, u)))
+      // And he knows how to get up it.
+      if (s.input.drive > 0 && u < 0.5) s.rail!.v += (4.9 - s.rail!.v) * 0.03
       me.still = Math.abs(s.rail!.v) < 0.4 && u > 0.45 ? me.still + 1 : 0
       if (s.tick % 34 === 0 && Math.abs(s.rail!.v) > 0.5) say(s, 'creak', 1, ride.at, 0.3 + 0.5 * u)
       const rang = u > 0.7 && s.moments.some((m) => m.kind === 'bell' && m.what === 'wood' && s.tick - m.tick < 12 && s.tick - m.tick > 4)

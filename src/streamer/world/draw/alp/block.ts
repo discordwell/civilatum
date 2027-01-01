@@ -59,7 +59,7 @@ vec3 alpSky(vec3 d){
   float wide=.0085/(.034+near_*(1.+6.*near_))+.0016/(.0065+near_)+.0006/(.0009+near_);
   // Farther round it the gold turns to rose before the blue has it.
   float rose=exp(-near_*3.4)*(1.-exp(-near_*16.));
-  return sky+alpFlare.rgb*alpFlare.w*(wide+rose*vec3(.085,.052,.1))*(.3+.7*exp(-up*2.6));
+  return sky+alpFlare.rgb*alpFlare.w*(wide+rose*vec3(.15,.082,.15))*(.3+.7*exp(-up*2.6));
 }
 /** What lies at the foot of the peaks and at the end of the clouds, where nobody can tell the one from the other. */
 vec3 alpFoot(vec3 d){
@@ -71,7 +71,7 @@ const RIMS = 48
 export const FLOATS = (HEIGHTS * 3 + 10 + RIMS / 4) * 4
 
 /** So much brighter than one scattering makes it, from the horizon up: between the gold and the blue it has to be pale, or the two of them make a brown. */
-const LIFT = [1, 1.25, 1.75, 2, 2] as const
+const LIFT = [1, 1.25, 1.8, 2.4, 2.6] as const
 /** When it has just gone the earth throws its own shadow on the air opposite, a blue band under the rose. */
 const EARTH: RGB = [0.42, 0.58, 1.02]
 /** The table for one hour. */

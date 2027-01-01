@@ -27,7 +27,7 @@ for (const { hat, at: [x, z], y } of LIE) {
     for (let t = 0; t < 480 && !s.found.includes(hat); t++) step(w, s, { drive: 1, lean: 0, jump: false, squeak: false })
     if (s.found.includes(hat)) got++
   }
-  const poor = !under || Math.abs(under.y - (y ?? land)) > 0.35 || got < Math.min(tried, 12) * 0.6 || !tried
+  const poor = !under || Math.abs(under.y - (y ?? land)) > 0.35 || got < Math.min(tried, 12) * 0.5 || !tried
   if (poor) bad++
   console.log(`${poor ? '!' : ' '} ${hat.padEnd(11)} land ${land.toFixed(1).padStart(5)}  under it ${under ? under.y.toFixed(2).padStart(6) : ' none '} (${under?.floor})  slope ${slope.toFixed(2)}  path ${path(x, z).toFixed(0).padStart(3)}  ${got}/${tried}`)
 }

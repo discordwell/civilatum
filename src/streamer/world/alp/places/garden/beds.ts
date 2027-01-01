@@ -15,10 +15,12 @@ const plant = (id: string, draw: (s: Sink, near: Near) => void, plain: number, u
 /** So many of a kind, each another one. */
 const several = (n: number, one: (i: number) => Prop): readonly Prop[] => Array.from({ length: n }, (_, i) => one(i))
 
-const heads = (seed: number, more: Omit<Salad, 'seed'> = {}): Prop => plant(`lettuce ${seed}`, (s, near) => lettuce(s, near, { seed, ...more }), 15, 44)
+const heads = (seed: number, more: Omit<Salad, 'seed'> = {}): Prop => plant(`lettuce ${seed}`, (s, near) => lettuce(s, near, { seed, ...more }), 9.5, 44)
 const SALAD = [heads(1), heads(2, { red: 0.95 }), heads(3), heads(4, { red: 0.4 }), heads(5, { open: 0.8 })]
 const CABBAGE = several(3, (i) => plant(`cabbage ${i}`, (s, near) => cabbage(s, near, i + 1), 20, 60))
-const STOREY = several(8, (i) => plant(`beans ${i}`, (s, near) => storey(s, near, i + 1, i === 7 ? { many: 3, r: 0.26 } : { many: 9 + (i % 3), blooms: i % 2 ? 0 : 1 + (i % 4 ? 0 : 1), pods: i % 2 ? 2 : i % 3 ? 0 : 1, r: 0.26 }), 15, 42, 380))
+const STOREY = several(8, (i) => plant(`beans ${i}`, (s, near) => storey(s, near, i + 1, i === 7 ? { many: 3, r: 0.26 } : { many: 9 + (i % 3), blooms: i % 2 ? 1 : 2, pods: i % 2 ? 2 : i % 3 ? 0 : 1, r: 0.26 }), 15, 42, 380))
+/** Where somebody picks: leaves on one side only. */
+const PICKED = several(3, (i) => plant(`picked ${i}`, (s, near) => storey(s, near, i + 31, { many: 7, open: 2.3, blooms: i ? 0 : 1, r: 0.26 }), 15, 42, 380))
 const BERRIES = several(4, (i) => plant(`strawberry ${i}`, (s, near) => strawberry(s, near, i + 1, 3 + (i % 3)), 13, 38))
 const CARROT = several(4, (i) => plant(`carrot ${i}`, (s, near) => carrot(s, near, i + 1), 13, 36))
 const ONION = several(4, (i) => plant(`onion ${i}`, (s, near) => onion(s, near, i + 1, 12.5 + 1.4 * i), 15, 46))
@@ -26,7 +28,7 @@ const PARASOL = several(6, (i) => plant(`parasol ${i}`, (s, near) => parasol(s, 
 const TRUMPET = several(2, (i) => plant(`trumpet ${i}`, (s, near) => trumpet(s, near, i, i ? 0.55 : 1), 16, 50))
 const TALL = [31, 28.5, 33, 27, 30] as const
 const SUNSTALK = TALL.map((high, i) => plant(`sunflower ${i}`, (s, near) => sunStalk(s, near, i + 1, high), 22, 70, 600))
-export const SUNHEAD = several(2, (i) => plant(`sun ${i}`, (s, near) => sunHead(s, near, i + 1), 30, 90, 700))
+export const SUNHEAD = several(5, (i) => plant(`sun ${i}`, (s, near) => sunHead(s, near, i + 1), 30, 90, 700))
 /** Round enough to bump into. */
 const round = (p: Prop, r: number): Prop => ({ ...p, floor: 'wood', solid: (s) => ball(s, { ...WORLD, o: [0, r * 0.76, 0] }, [r, r * 0.8, r], [0.5, 0.5, 0.5], ALP.skin, 12) })
 const ORANGE = round(plant('pumpkin', (s, near) => gourd(s, near, 1, 3.05, [0.76, 0.33, 0.045]), 24, 80), 3.05), GREENISH = round(plant('pumpkin green', (s, near) => gourd(s, near, 4, 2.1, [0.42, 0.43, 0.13]), 20, 70), 2.1)
@@ -42,20 +44,23 @@ export const poleAt = (s: number, side: 1 | -1, u: number): V3 => {
 }
 const LEAN = Math.atan(POLES.t / POLES.cross)
 
-/** Where somebody who comes down from above falls softly: the heads of salad, and the leaves of the pumpkins by the scarecrow. */
-export const SOFT: V3[] = []
+/** Where somebody who comes down from above falls softly: the heads of salad, the strawberries, and the leaves of the pumpkins. Its upper side, and how high he lies there: through a pumpkin's leaf he goes, and comes to rest on the earth below it. */
+export const SOFT: { at: V3; low: number }[] = []
 function salad(site: Site): void {
   SOFT.length = 0
   for (const side of [1, -1]) for (let row = 0; row < 3; row++) for (let i = 0; i < 3; i++) {
     const s = -43 + i * 5 + (row % 2) * 1.6 + (site.dice() - 0.5) * 0.6, t = side * (8.7 + row * 5.1 + (site.dice() - 0.5) * 0.5), [x, , z] = put(s, t)
+    // Not in the furrow, and not where the pumpkin has laid its leaf.
+    if (besideRun(s, t) < 4.2 || Math.hypot(s + 31.6, t - 6.9) < 4) continue
     site.put(SALAD[(row * 2 + i + (side > 0 ? 0 : 1)) % SALAD.length]!, x, z, { y: ground(s, t) - 0.12, abs: true, yaw: site.dice() * 6.28, size: 0.92 + 0.2 * site.dice(), tilt: [(site.dice() - 0.5) * 0.12, (site.dice() - 0.5) * 0.12] })
-    SOFT.push([x, ground(s, t) + 1.7, z])
+    SOFT.push({ at: [x, ground(s, t) + 1.7, z], low: ground(s, t) + 1 })
   }
   // In the nave too, in a row on each side, where it is cool.
   for (const side of [1, -1]) for (let i = 0; i < 6; i++) {
     const s = -25.4 + i * 4.9 + (site.dice() - 0.5) * 0.7, t = side * (8.5 + (site.dice() - 0.5) * 0.6), [x, y, z] = put(s, t)
+    if (Math.hypot(s + 31.6, t - 6.9) < 4.4) continue
     site.put(SALAD[(i * 2 + (side > 0 ? 1 : 0)) % SALAD.length]!, x, z, { y: y - 0.12, abs: true, yaw: site.dice() * 6.28, size: 0.8 + 0.16 * site.dice() })
-    SOFT.push([x, y + 1.5, z])
+    SOFT.push({ at: [x, y + 1.5, z], low: y + 0.9 })
   }
 }
 function beans(site: Site): void {
@@ -65,8 +70,9 @@ function beans(site: Site): void {
     for (let i = 0; i < many; i++) {
       const u = (i * 3 + 0.6 * site.dice()) / long, [x, y, z] = poleAt(s, side, u)
       // Below there are only stems, and from the second storey on it is a wood.
-      const p = STOREY[i < 1 ? 7 : (k++ + n) % 7]!
-      site.put(p, x, z, { y, abs: true, yaw: (side > 0 ? RIGHT : LEFT) + (site.dice() - 0.5) * 0.9, tilt: [0, LEAN], size: 0.96 + 0.16 * site.dice() })
+      const picked = side > 0 && u * POLES.high > 6.5 && u * POLES.high < 17, p = i < 1 ? STOREY[7]! : picked ? PICKED[(i + n) % 3]! : STOREY[(k++ + n) % 7]!
+      // Where the string runs along the outside they have been picked, and what grows there looks into the nave: else he went through a wood of leaves, and nobody saw him.
+      site.put(p, x, z, { y, abs: true, yaw: (side > 0 ? RIGHT : LEFT) + (picked ? Math.PI : 0) + (site.dice() - 0.5) * (picked ? 0.4 : 0.9), tilt: [0, picked ? -LEAN : LEAN], size: (picked ? 0.8 : 0.96) + 0.16 * site.dice() })
     }
   }
   site.draw((sink) => {
@@ -104,6 +110,7 @@ function strawberries(site: Site): void {
     if (s > berries.s[1] - 1) continue
     const [x, y, z] = put(s, t)
     site.put(BERRIES[(i + row * 2) % 4]!, x, z, { y: y - 0.05, abs: true, yaw: site.dice() * 6.28, size: 0.95 + 0.25 * site.dice() })
+    SOFT.push({ at: [x, y + 2.3, z], low: y + 0.4 })
   }
 }
 function pumpkins(site: Site): void {
@@ -121,7 +128,7 @@ function pumpkins(site: Site): void {
     if (besideRun(a, b) < 2.7) continue
     const kind = Math.floor(site.dice() * 6), size = 0.86 + 0.3 * site.dice()
     site.put(PARASOL[kind]!, x, z, { y: y - 0.1, abs: true, yaw: site.dice() * 6.28, size })
-    SOFT.push([x, y + (4.6 + 0.62 * kind) * size, z])
+    SOFT.push({ at: [x, y + (4.6 + 0.62 * kind) * size, z], low: y + 0.3 })
   }
   for (const [p, s, t, k, yaw] of [[ORANGE, 9.4, 12.6, 1, 0.4], [GREENISH, 34, 30.5, 1, 2], [GREENISH, 20.5, 33.5, 0.8, 4]] as const) { const [x, y, z] = put(s, t); site.put(p, x, z, { y: y - 0.25, abs: true, size: k, yaw, tilt: [0.08, 0.06] }) }
   for (const [s, t, k, n] of [[6.5, 17, 1, 0], [14.5, 10.4, 0.95, 0], [18.5, 19.6, 0.9, 1], [29, 13.2, 1, 0], [26, 24.6, 1, 0], [39, 21.5, 0.9, 1]] as const) { const [x, y, z] = put(s, t); site.put(TRUMPET[n]!, x, z, { y: y + 1.4 + site.dice(), abs: true, size: k, yaw: site.dice() * 6.28, tilt: [0.5 * (site.dice() - 0.5), 0.5 * (site.dice() - 0.5)] }) }

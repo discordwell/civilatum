@@ -16,8 +16,8 @@ export const morning: Directed = {
   name: 'morning', card: false,
   runs: {
     wakes: { play: 'alp', at: 'start', long: 240, seed: 1, meets: [], keys },
-    rolls: { play: 'alp', at: 'start', long: 3130, seed: 1, meets: [['bell', 1222], ['bell', 3019]], keys },
+    rolls: { play: 'alp', at: 'start', long: 3110, seed: 1, meets: [['bell', 1213], ['bell', 3001]], keys },
   },
   // Two eyes in a cheese; and then he is on his way. (Of a run the last forty seconds can be told.)
-  takes: [{ run: 'wakes', from: 36, to: 214 }, { run: 'rolls', from: 745, to: 3120 }],
+  takes: [{ run: 'wakes', from: 36, to: 214 }, { run: 'rolls', from: 730, to: 3100 }],
 }

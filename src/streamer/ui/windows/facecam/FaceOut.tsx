@@ -236,7 +236,7 @@ export function FaceOut({ s }: { s: GameState }) {
       <BehindFace s={s} />
       <YouFace className="sm-face" cut left={faceSide(s) === 'left'} pose={now.pose} mood={now.mood} voice={now.voice} label={now.label} />
       <FaceTop s={s} now={now} />
-      <OnFace s={s} tag={!s.lights.on && !happeningOn(s)} />
+      <OnFace s={s} tag={!s.lights.on && !happeningOn(s) && !s.build.launch} />
     </>
   )
 }

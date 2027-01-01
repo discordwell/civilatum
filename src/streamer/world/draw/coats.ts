@@ -189,7 +189,7 @@ export const COAT_STUFFS = `
     float edge_=max(length(fwidth_),.006), pin=worn<.5?0.:worn<1.5?1.:2.;
     vec2 q=W.xy-f1.xy*vec2(.34,.26);
     q+=.12*vec2(dot(way,normalize(cross(vec3(0.,1.,0.),N)+1e-4)),-way.y)*step(0.,W.z);
-    float r=length(q), turn=atan(q.y,abs(q.x)+1e-4), big=pin==1.?.72:.8, wide=f0.y;
+    float r=length(q), turn=atan(q.y,abs(q.x)+1e-4), big=pin==1.?.84:.8, wide=f0.y;
     float fleck=textureLod(yarn,vec2(turn*.22,r*.042),clamp(log2(edge_*63.),0.,6.)).a, fold_=textureLod(yarn,vec2(turn*.6+.3,r*.09),clamp(log2(edge_*150.),0.,6.)).r;
     vec3 iris=lin(A)*(.6+.75*fleck+.35*(fold_-.5))*(.72-.62*q.y);
     iris+=lin(A)*vec3(1.1,1.,.6)*.35*exp(-sq((r-.42)/.12))*sat(.4-q.y);
@@ -215,6 +215,8 @@ export const COMBED = `
       lit+=glow*combed_*sun*smoothstep(-.15,.45,l)*(pow(a_,48.)*vec3(.17)+pow(b_,14.)*sqrt(max(c,vec3(0.)))*.3);
       lit+=shade*combed_*.16*r.a*pow(sqrt(max(1.-sq(dot(along_,normalize(vec3(0.,1.,0.)-way+1e-4))),0.)),16.)*sat(.4+.6*n.y);
     }
+    // Yellow does not turn green under a blue sky: a chick in the shade is gold, and brown.
+    if(K==Down) lit=mix(lit,c*dot(lit/max(c,vec3(.004)),vec3(.45,.45,.1))*vec3(1.72,1.2,.66),smoothstep(.05,.3,(min(c.r,c.g)-c.b)/max(c.r,.01))*(.85-.6*sun));
     float back_=pow(max(dot(way,key),0.),2.);
     lit+=glow*sqrt(max(c,vec3(0.)))*c*thin_*lit_*(1.3*back_*pow(1.-e,1.4)+.32*sat(.35-l)*(.3+.7*back_))*open;
     if(K==Eyeball){

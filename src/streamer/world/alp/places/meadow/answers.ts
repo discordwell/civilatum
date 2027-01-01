@@ -76,7 +76,7 @@ function straw(s: Sink, o: V3, way: V3, long: number, wide: number, c: RGB): voi
   s.room(9)
   for (const [p, q, w0, w1] of [[a, b, wide * 0.6, wide], [b, e, wide, 0]] as const) {
     const four = [add(p, side, w0), add(p, side, -w0), add(q, side, -w1), add(q, side, w1)] as const
-    for (const k of w1 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]) s.corner(four[k]![0], four[k]![1], four[k]![2], n[0], n[1], n[2], c, ALP.straw)
+    for (const k of w1 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]) s.corner(four[k]![0], four[k]![1], four[k]![2], n[0], n[1], n[2], c, ALP.stalk)
   }
 }
 

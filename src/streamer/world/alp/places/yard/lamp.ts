@@ -21,7 +21,7 @@ const lamp: Actor<LampMe> = {
   begin: () => ({ much: 0, tick: 0, over: [0, 0, 0, 0], v: [0, 0, 0, 0], knocked: -999 }),
   step(me, s) {
     me.tick = s.tick
-    me.much = Math.min(1, Math.max(0, me.much + ((s.night ?? 0) > 0.3 ? 0.012 : -0.03)))
+    me.much = Math.min(1, Math.max(0, me.much + ((s.night ?? 0) > 0.08 ? 0.012 : -0.03)))
     const r = s.ride, v = r.kind === 'wheel' ? r.v : 0
     HANG.forEach(({ at }, i) => {
       const head: V3 = [r.at[0], r.at[1] + 4, r.at[2]]
