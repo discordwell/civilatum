@@ -53,7 +53,7 @@ export const hens: Place = {
     site.spot('ridge', ROOF.east - 2.5, HOUSE.z, W, ROOF.ridge + 1)
     // The sixth nest: whoever looks for a warm belly is at home there (alp/folk/chicks.ts).
     site.spot('chicks', CHICKS[0], CHICKS[2], -N, CHICKS[1] + 0.5)
-    site.spot('nests', -156.5, 82, 1.15, HOUSE.floor + 0.3)
+    site.spot('nests', -152.8, 77.6, 1.5, HOUSE.floor + 0.3)
     site.spot('planks', -104.8, 118.8, 2.25)
     site.spot('trunk', TRUNK[0][0] + 1, TRUNK[0][2] + 0.5, -0.48, TRUNK[0][1] + 1.6)
     // Whoever does not steer is led: up the ladder and in, along the perch and out, up the trunk, along the ridge.
