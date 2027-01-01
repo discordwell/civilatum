@@ -37,6 +37,7 @@ import { FIT } from './fit'
 import { moving, stream } from './moving'
 import { FELT } from './felt'
 import { SKY, SKY_VERTEX } from './sky'
+import { SLOTS } from './slots'
 import { LAND_FRAGMENT, LAND_VERTEX } from './soil'
 import { blocks, copies, loose } from './still'
 import { FRAGMENT, NOTHING, STYLES, styled, VERTEX } from './surface'
@@ -98,9 +99,6 @@ export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof groun
   }
 }
 
-/** The slots at which a shadow is read as metres, what things are made of, and what those of the alp are. */
-export const METRES = 11, RELIEF = 14, ALPINE = 15
-
 export function kit(gl: GL) {
   readyWhole(gl)
   const styles = new Map<string, Programs>()
@@ -119,7 +117,7 @@ export function kit(gl: GL) {
   gl.samplerParameteri(plain, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
   gl.samplerParameteri(plain, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
   gl.samplerParameteri(plain, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-  gl.bindSampler(METRES, plain)
+  gl.bindSampler(SLOTS.metres, plain)
   const drawing = marks(gl), baking = reliefs(gl), spinning = clouds(gl)
   let wool: WebGLTexture | null = null
   let alp: ReturnType<typeof alpine> | null = null

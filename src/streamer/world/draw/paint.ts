@@ -9,7 +9,7 @@ import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../ty
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
 import { bindTexture, drawnWith, whole, type GL, type Pass } from './gpu'
-import { ALPINE, kit, mapped, METRES, RELIEF, type Kit, type Programs } from './kit'
+import { kit, mapped, type Kit, type Programs } from './kit'
 import { rays, type Lens } from './lens'
 import { dusk } from './dusk'
 import { exposure, weather, type Seen } from './light'
@@ -22,6 +22,7 @@ import { reads, type Writing } from './reading'
 import { rushing, type Rush } from './rush'
 import { drowned } from '../ride/water'
 import { shadows, TEXELS } from './shadows'
+import { SLOTS } from './slots'
 import { FAR, OVER, PLAINER, type Counted, type Drawing, type Much } from './still'
 import { grows, middle } from './tufts'
 import { goings } from './way'
@@ -200,16 +201,16 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     bindTexture(gl, 3, k.moving.depth)
     for (const [i, name] of ['marks', 'nearShade', 'wideShade', 'liveShade'].entries()) p.int(name, i)
     if (p.at('relief')) {
-      bindTexture(gl, RELIEF, k.relief(), gl.TEXTURE_2D_ARRAY)
-      p.int('relief', RELIEF)
+      bindTexture(gl, SLOTS.relief, k.relief(), gl.TEXTURE_2D_ARRAY)
+      p.int('relief', SLOTS.relief)
     }
     if (p.at('alpine')) {
-      bindTexture(gl, ALPINE, k.alpine(), gl.TEXTURE_2D_ARRAY)
-      p.int('alpine', ALPINE)
+      bindTexture(gl, SLOTS.alpine, k.alpine(), gl.TEXTURE_2D_ARRAY)
+      p.int('alpine', SLOTS.alpine)
     }
     if (p.at('nearDeep')) {
-      bindTexture(gl, METRES, k.sharp.depth)
-      p.int('nearDeep', METRES)
+      bindTexture(gl, SLOTS.metres, k.sharp.depth)
+      p.int('nearDeep', SLOTS.metres)
     }
     if (p.at('clouded_')) k.alp().laps(p)
     if (p.at('above')) {

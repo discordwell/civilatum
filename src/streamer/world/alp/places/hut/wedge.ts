@@ -47,7 +47,7 @@ function paint(x: number, z: number, _y: number, steep: number): Paint | null {
 }
 export const ground = { land, paint }
 /** Up its back: trodden by whoever goes up there to see to the roof. */
-export const up: Road = { id: 'hut.up', wide: 4.4, steep: 17, paint: { floor: 'dirt', tint: [0.6, 0.49, 0.37] }, points: [[41, -160], [16, -158], [-1, -150], ...[-140, -128, -116, -104, -92, -86, -81].map((z): V3 => [crest(z).x, crest(z).y, z])] }
+export const up: Road = { id: 'hut.up', wide: 4.4, steep: 17, paint: { floor: 'dirt', tint: [0.6, 0.49, 0.37] }, points: [[36, -160], [15, -158], [-1, -150], ...[-140, -128, -116, -104, -92, -86, -81].map((z): V3 => [crest(z).x, crest(z).y, z])] }
 
 /** And from the path beside the house to the hole in the wood: narrow, for only one goes there. (Straight before the hole the board to the bench of the yard goes by.) It leads nobody: the rail round the corner does, and a road would call him back out of the wood. */
 export const into: Road = { id: 'hut.in', wide: 3, steep: 16, pull: () => 0, paint: { floor: 'dirt', tint: [0.6, 0.48, 0.33] }, points: [[-79, 50.5], [-72, 48.2], [-62, 47.2], [-52, 47.8]] }

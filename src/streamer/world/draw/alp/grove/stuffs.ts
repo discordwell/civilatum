@@ -3,8 +3,6 @@ import { ALP } from '../../../alp/stuff'
 import { LONG, ROUND } from '../../../alp/places/wood/bark'
 import { METRES, TILE } from './tiles'
 
-/** The slot of the tiles, behind all others. */
-export const WOODY = 18
 
 /** It asks for COMMON before it, and for \`woody\`, the tiles. Only in a fragment. */
 export const WOODEN = `

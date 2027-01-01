@@ -12,7 +12,7 @@ import { styled } from '../../surface'
 import { GROUND_FRAGMENT, GROUND_VERTEX } from './ground'
 import { DUST, DUST_FRAGMENT, DUST_VERTEX, PILLAR, pillar, SHAFT_FRAGMENT, SHAFT_VERTEX } from './shafts'
 import { SPRIG_FRAGMENT, SPRIG_VERTEX } from './sprig'
-import { WOODY } from './stuffs'
+import { SLOTS } from '../../slots'
 import { tiles } from './tiles'
 import { spun } from './web'
 import { webOf } from '../../../alp/places/wood/web'
@@ -137,8 +137,8 @@ export function groves(gl: GL, w: World) {
     bind(p: Pass): void {
       if (loading) for (const _ of me.load());
       if (!p.at('woody')) return
-      bindTexture(gl, WOODY, wooden.picture(), gl.TEXTURE_2D_ARRAY)
-      p.int('woody', WOODY)
+      bindTexture(gl, SLOTS.woody, wooden.picture(), gl.TEXTURE_2D_ARRAY)
+      p.int('woody', SLOTS.woody)
     },
     /** What hides and is hidden. `begin` gives a program what they all get. */
     draw(_s: State, view: View, level: number, begin: (p: Pass) => void, cost: Counted): void {
