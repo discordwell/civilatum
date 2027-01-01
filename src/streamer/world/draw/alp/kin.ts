@@ -182,7 +182,7 @@ void kith(vec3 by_){
 #ifdef LIVE
   if(far_>0.) air=mix(air,woodfar(lit,far,way,P.y),far_);
 #endif
-  color=vec4(packed(${is(STUFF.glow, ALP.glow)}?mix(lit,air,.25):air),partly(cover));
+  color=vec4(packed(${is(STUFF.glow, ALP.glow)}?mix(lit,air,.25):air),paned(cover));
 }
 `
 

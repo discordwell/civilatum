@@ -1,3 +1,4 @@
+import { MARCH } from './alp/sea'
 import { expect, it } from 'vitest'
 import { FAMILIES } from './alp/families'
 import { kit } from './kit'
@@ -75,4 +76,12 @@ it('no family of stuffs leaves out a point', () => {
   const firm = written('alp').map((p) => p.find((s) => s.type === LOWER)!.src).flatMap((src) => { const of = Number(/#define OF (\d+)/.exec(src)?.[1] ?? 0); return of ? [src] : [] })
   expect(firm.length).toBe(FAMILIES.length)
   for (const src of firm) expect([...reached(kept(src))].filter(([, body]) => /\bdiscard\b/.test(body)).map(([name]) => name)).toEqual([])
+})
+
+// What the clouds are spared behind a thing is painted in one pale colour. Between the trunks of the wood that hung in the sky in strips, for it was asked before anybody knew whether there can be a cloud there (2027-01-01).
+it('whether something covered the clouds is asked only where there can be any', () => {
+  const main = MARCH.slice(MARCH.indexOf('void main()'))
+  expect(main.indexOf('if(covered(')).toBeGreaterThan(main.indexOf('return;'))
+  // Nor is anything taken for covered that was beyond the edge of the picture before.
+  expect(MARCH).toMatch(/if\(q\.x<0\.[^\n]*\) return false;/)
 })

@@ -31,11 +31,21 @@ const straw = (n: number): Prop => {
   return { id: `garden.straw ${n}`, draw: (s) => draw(s, false), far: (s) => draw(s, true), plain: 14, seen: 90 }
 }
 const STRAW = [0, 1, 2].map(straw)
-/** What has come down from above: a yellow leaf, red petals. */
-const fallen = (n: number): Prop => ({ id: `garden.fallen ${n}`, seen: 60, draw(s) {
-  for (let i = 0; i < 6; i++) { const own = n * 9 + i, a = i * 2.4 + n, q = 0.4 + 1.1 * dice(own); leaf(s, { kind: 'blossom', at: [Math.cos(a) * q, 0.03, Math.sin(a) * q], turn: a * 1.7, long: 0.4, wide: 0.2, up: 20 * dice(own + 1), over: 30 * (dice(own + 2) - 0.3), shape: (v) => 0.3 + 0.8 * Math.sin(v * 2.7), tip: 0.3, cup: 0.5, c: () => [0.66, 0.08, 0.04], net: [2, 2], seed: own }) }
-  if (n % 2) leaf(s, { kind: 'bean', at: [0.2, 0.05, -0.5], turn: n, long: 1.7, wide: 0.7, up: 12, over: -14, shape: (v) => 2.5 * v ** 0.5 * (1 - v) ** 0.92, tip: 0, cup: 0.5, frill: 0.12, many: 5, c: (u, v) => mix3([0.66, 0.52, 0.14], [0.46, 0.32, 0.12], Math.abs(u) * v), net: [5, 7], seed: n })
-} })
+/** What has come down from above: a yellow leaf, red petals. Seen from as near as he rolls past them a petal is a little bowl with a round rim, paler where it sat, and each of another red. */
+const fallen = (n: number): Prop => {
+  const draw = (s: Sink, far: boolean): void => {
+    for (let i = 0; i < 6; i++) {
+      const own = n * 9 + i, a = i * 2.4 + n, q = 0.4 + 1.1 * dice(own), red = mix3([0.74, 0.1, 0.045], [0.5, 0.035, 0.05], dice(own + 3))
+      leaf(s, {
+        kind: 'blossom', at: [Math.cos(a) * q, 0.03, Math.sin(a) * q], turn: a * 1.7, long: 0.34 + 0.12 * dice(own + 4), wide: 0.17 + 0.05 * dice(own + 5), up: 24 * dice(own + 1) - 4, over: 46 * (dice(own + 2) - 0.25),
+        shape: (v) => 1.5 * v ** 0.5 * (1 - v) ** 0.36 + 0.14 * (1 - v), tip: 0.1, cup: 0.35 + 0.5 * dice(own + 6), frill: 0.05, many: 4, net: far ? [2, 2] : [4, 6], seed: own,
+        c: (u, v) => mix3(mix3(red, [0.86, 0.5, 0.36], 0.55 * (1 - v) ** 3), [0.3, 0.03, 0.03], 0.35 * u ** 4 * v),
+      })
+    }
+    if (n % 2) leaf(s, { kind: 'bean', at: [0.2, 0.05, -0.5], turn: n, long: 1.7, wide: 0.7, up: 12, over: -14, shape: (v) => 2.5 * v ** 0.5 * (1 - v) ** 0.92, tip: 0, cup: 0.5, frill: 0.12, many: 5, c: (u, v) => mix3([0.66, 0.52, 0.14], [0.46, 0.32, 0.12], Math.abs(u) * v), net: far ? [5, 7] : [10, 14], seed: n })
+  }
+  return { id: `garden.fallen ${n}`, draw: (s) => draw(s, false), far: (s) => draw(s, true), plain: 12, seen: 60 }
+}
 const FALLEN = [0, 1, 2, 3].map(fallen)
 const PEBBLE = [0, 1, 2].map((n): Prop => ({ id: `garden.pebble ${n}`, seen: 90, draw: (s) => stone(s, turned([0, 0.16, 0], n), [0.42, 0.24, 0.32], mix3([0.5, 0.49, 0.47], [0.56, 0.5, 0.42], n / 2), n + 60, { fine: 9, flat: 6 }) }))
 

@@ -17,7 +17,7 @@ flat PORT vec3 hour; // and how far the light in it has gone from where it would
 /** What another painter of the same skin (alp/coat.ts) wants in there: other numbers handed on, what he knows, and what he does with a point before it is placed, with what grows on it, and at the end. */
 export interface Fitting {
   ports: string; knows: string; bare: string; grows: string; ends: string
-  /** Nobody sees him through a thing, and no down and no tufts of wool stand on him: of that there is nothing in it. And his face is worked out in one loop (mien.ts). As on the alp, where one waits for this program in the dark. */
+  /** Nobody sees him through a thing, and no down and no tufts of wool stand on him: of that there is nothing in it. And his face is worked out in one loop (mien.ts). As on the alp, where one waits for this program in the dark, and for his shadow. */
   lean?: boolean
 }
 const plain: Fitting = { ports: vary, knows: '', bare: '', grows: '', ends: '' }
@@ -330,3 +330,5 @@ ${own.lean ? '' : `  if(behind>0.&&b<9&&K!=Cheese&&K!=Wax&&K!=Crumb){
 ${own.lean ? '' : `  if(behind>0.) gl_Position.z=gl_Position.w*(1.-2.*${NEAR}/max(gl_Position.w-behind,.3));
 `}${own.ends}}`
 export const FIT = fitted(plain)
+/** For whoever wants to know only where his corners are. */
+export const WHERE = fitted({ ...plain, lean: true })

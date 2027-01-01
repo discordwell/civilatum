@@ -93,6 +93,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
    * not waited for: `opens` has it ready while he is still inside. For the style `alp`. */
   warm(w: World, style?: Style, indoors?: boolean): Generator<unknown, void>
   /** What `warm` has left for later, until so late, or as much as is good for one picture. */
+  /** So many milliseconds went into something else between two pictures, and the next one comes later for that and not for the card: how good a picture it can keep up with is found out without them. Infinity: nobody knows how many. */
+  busy(ms: number): void
   opens(until: number): void
   /** All of it is there. */
   readonly opened: boolean
@@ -124,7 +126,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     rung = cost.calls
   }
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
-  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, opens() {}, opened: true, parts: 'all', tries: () => [], signs: () => [], rests: () => false, share: 0, firsts: [], cost, none: true }
+  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, busy() {}, opens() {}, opened: true, parts: 'all', tries: () => [], signs: () => [], rests: () => false, share: 0, firsts: [], cost, none: true }
   const gl: GL = maybe
   /** So many are laid over each other on a page that stands still: without a card nobody waits for sixteen. */
   const stills = COLLECTS || (isSoft(gl) ? FOUR : SIXTEEN)
@@ -173,7 +175,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     yield* own(k.pools.load(w))
     there.add(k.map!)
     joined = null
-    if (!w.map.places.some((p) => p.later)) yield* ahead(w)
+    // (The other places may have come meanwhile: `grow`.)
+    const now = k.map!.w
+    if (!now.map.places.some((p) => p.later)) yield* ahead(now)
   }
   /** The last picture there was: whoever looks ahead sees what lies there in the same light. */
   let lately: { s: State; look: Look; sky: Parameters<Kit['air']['set']>[3]; dark: ReturnType<typeof shadows> } | null = null
@@ -197,7 +201,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.alp().other(look.hour?.at ?? 0, s.tick / 60)
     k.air.turns(null)
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, { texels: dark.texels, pixel: (2 * view.high) / height, fine: 2, over: k.above.over })
-    scene(k, 'alp', set, s, view, k.small, width, height, 0, 2, { ...BEST_ALP.much, holes: true }, false, false)
+    scene(k, 'alp', set, s, view, k.small, width, height, 0, 2, { ...BEST_ALP.much, holes: true, tries: true }, false, false)
     const begin = (p: Pass): void => {
       p.use()
       dressed(k)(p)
@@ -238,7 +242,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       // What the alp has got ready beside it joins the picture that is there; another world begins its own.
       if (more && w.map.id === 'alp') {
         fresh = true
-        if (isFirm(gl)) opening = ahead(w)
+        // As long as not all parts have joined, that goes on, and looks ahead when it is done (`rest`).
+        if (isFirm(gl) && !joined) opening = ahead(w)
       } else {
         entire = false
         first.begins()
@@ -275,7 +280,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** All that stands still, for one matrix; and crowds, if they are wanted. `what` it is for. */
   /** `soft`: what goes thin is there in some of a pixel's samples and not in others, from now on, or nothing is. */
   const soft = (on: boolean): void => { if (on) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); else gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE) }
-  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass; families?: Programs['families'] }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil' | 'part' | 'zone'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs'; /** What goes thin does so sample by sample. */ thins?: boolean; /** Without the ground and the crown of the tree, or nothing but those. */ ground?: 'without' | 'only' } = {}) {
+  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass; families?: Programs['families'] }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil' | 'part' | 'zone'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs'; /** What goes thin does so sample by sample. */ thins?: boolean; /** Without the ground and the crown of the tree, or nothing but those. */ ground?: 'without' | 'only'; /** The how manieth part of the picture this is (strip.ts), and 0 is all of it. */ nth?: number } = {}) {
     const map = k.map!
     if (piece) eye = piece.eye
     const begin = (p: Pass) => {
@@ -284,7 +289,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.uniformMatrix4fv(p.at('vp'), false, vp)
       dress(p)
     }
-    const dark = what.includes('shadow'), { part, only, thins, ground } = how, last = !part || part.i === part.of - 1, { families } = set
+    const dark = what.includes('shadow'), { part, only, thins, ground, nth = 0 } = how, last = !part || part.i === part.of - 1, { families } = set
     // What goes thin does so sample by sample (surface.ts). On the alp only the rest can, what belongs to no family: of all others the card may ask first who is in front.
     const firm = (on: boolean): void => { if (thins) soft(!on) }
     const frames = (tex: WebGLTexture | null, p = set.copy) => {
@@ -316,7 +321,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       }, of: own ? (f, once) => {
         if (once) how.veil?.(false)
         return own(f, c.frames())
-      } : undefined })
+      } : undefined, panes: what === 'what stands' && much.holes ? nth : undefined })
     }
     if (crowds && ground !== 'only') {
       if (own) own(REST, null)
@@ -423,7 +428,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         const { vp, from } = begins(view, near)
         gl.stencilFunc(gl.EQUAL, i * STRIP, STRIPS)
         gl.depthRange(from, 1)
-        standing('what stands', k, set, vp, view.at, much, true, dress, undefined, planes(i ? cropped(vp, [left, low, right, top]) : vp), { ...how, ground: 'without', zone: { ...zone, nearer: true } })
+        standing('what stands', k, set, vp, view.at, much, true, dress, undefined, planes(i ? cropped(vp, [left, low, right, top]) : vp), { ...how, ground: 'without', nth: i + 1, zone: { ...zone, nearer: true } })
       }
       gl.depthRange(0, 1)
       gl.stencilMask(COVERS)
@@ -496,6 +501,38 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.stencilMask(0xff)
       gl.disable(gl.STENCIL_TEST)
     }
+    // What is fading before him or before the lens, laid over whatever one sees through it like glass: of its many leaves the nearest at each point, and that once. So first how far off they are, and then the colour.
+    if (much.holes) for (const c of [k.map!.copies, k.map!.loose]) for (const [i, strip] of [null, ...(view.strips ?? [])].entries()) if (c.fades(i)) {
+      begin(set.copy)
+      bindTexture(gl, 9, c.frames())
+      set.copy.int('frames', 9)
+      if (strip) {
+        const { vp, from } = begins(view, strip.near)
+        gl.uniformMatrix4fv(set.copy.at('vp'), false, vp)
+        gl.depthRange(from, 1)
+        gl.enable(gl.STENCIL_TEST)
+        gl.stencilMask(0)
+        gl.stencilFunc(gl.EQUAL, (i - 1) * STRIP, STRIPS)
+      }
+      gl.uniform1f(set.copy.at('glass'), 2)
+      gl.colorMask(false, false, false, false)
+      c.glass(set.copy, i, cost)
+      gl.colorMask(true, true, true, false)
+      gl.enable(gl.BLEND)
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+      gl.depthFunc(gl.EQUAL)
+      gl.depthMask(false)
+      c.glass(set.copy, i, cost)
+      gl.depthMask(true)
+      gl.depthFunc(gl.LESS)
+      gl.disable(gl.BLEND)
+      gl.colorMask(true, true, true, true)
+      gl.uniform1f(set.copy.at('glass'), 0)
+      gl.depthRange(0, 1)
+      gl.stencilMask(0xff)
+      gl.disable(gl.STENCIL_TEST)
+    }
+    was('what fades')
     // On the weakest machines the edge that is painted has to do.
     if (set.hem && fine && !wires) for (const part of [null, ...pieces]) {
       const from = part ? k.cuts.carried(view, part) : view
@@ -805,7 +842,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
           const see = planes(leans.vp), px = height / (2 * view.high)
           k.map!.loose.went(p.copy, begin, see, view.at, px, cost)
           k.map!.crowds.went(p.copy, begin, see, view.at, px, cost)
-          k.skin.went(p.skin, begin, leans, height, cost)
+          k.skin.went(p, begin, leans, height, cost)
           if (out('toys')) k.troupe.went(p.toy, begin, cost)
           was('how far they have gone')
         })
@@ -928,17 +965,21 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (alp) {
         k.map!.brook?.wear(style)
         k.meadow.tries()
+        k.steady.ready()
       } else void k.holed
       yield* together(gl, k.load(turn, alp), ...(alp ? [k.alp().load(turn), k.carve(turn), own(k.skin.coats()), own(k.meadow.load(w))] : []), own(k.map!.load()), own(k.pools.load(w)))
       there.add(k.map!)
       // A machine that is known to be a weaker one gets what it will want there now: most of this time it waits for its programs.
-      if (alp && pace.level()) for (const part of [k.map!.blocks, k.map!.copies, k.map!.crown]) yield* own(part.leaner())
+      if (alp && pace.level(alp)) for (const part of [k.map!.blocks, k.map!.copies, k.map!.crown]) yield* own(part.leaner())
       yield* compiled(gl)
       if (alp && isFirm(gl)) opening = ahead(w)
     },
+    busy: (ms) => pace.busy(ms),
     opens(until) {
       // Not before the first picture is whole: the card has its hands full with that.
       if (entire && opening && steps(opening, until)) opening = null
+      // `grow` may have its turn right after this, and nobody writes into what another one has left bound.
+      gl.bindVertexArray(null)
     },
     get opened() { return !joined && !opening },
     get parts() { return joined ? [...joined] : 'all' },
@@ -947,10 +988,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     *grow(w) {
       if (gl.isContextLost() || !all?.map || all.map.w.land !== w.land) return
       next = mapped(gl, w, all.map)
-      yield* next.load()
-      there.add(next)
       // Whoever came along with it has no net yet, and without one he would not be seen.
-      yield* all.troupe.load()
+      for (const work of [next.load(), all.troupe.load()]) for (const step of work) {
+        gl.bindVertexArray(null)
+        yield step
+      }
+      there.add(next)
       // And what only its new places are painted with is made before it is shown.
       if (w.map.id === 'alp') {
         next.brook?.wear('alp')
