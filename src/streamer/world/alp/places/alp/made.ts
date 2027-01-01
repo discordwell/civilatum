@@ -125,8 +125,8 @@ export function spring(site: Site, s0: number): void {
     rock(s, turned(p(3.8, -13.2, 0.7), yaw + 1.9), [3, 2.6, 2.4], 82, { net: [24, 16] })
     rock(s, turned(p(-6.4, -11.6, 0.3), yaw), [2, 1.5, 1.7], 83, { net: [20, 13] })
     // What the branch lies on, and what holds it down.
-    rock(s, turned(p(-0.5, -12.9, 4.7), yaw + 0.3), [1.7, 1.25, 1.2], 84, { net: [18, 12] })
-    rock(s, turned(p(-1, -14.5, 7.1), yaw + 1.1), [1.5, 0.85, 1.3], 85, { net: [18, 12] })
+    rock(s, turned(p(-0.6, -13.1, 5.25), yaw + 0.3, 0, 0.12), [2.1, 0.72, 1.3], 84, { net: [18, 12] })
+    rock(s, turned(p(-1.2, -14.9, 7), yaw + 1.1, 0.1, -0.08), [1.8, 0.62, 1.35], 85, { net: [18, 12] })
     // Half a branch, hollowed out.
     net(s, 10, 7, (u, v) => { const o = mix3(pipe, mouth, v), inner = u > 0.5, r = inner ? 0.34 : 0.5, b = Math.PI + Math.PI * (inner ? 2 - 2 * u : 2 * u); return [o[0] + Math.cos(yaw) * Math.cos(b) * r, o[1] + Math.sin(b) * r, o[2] - Math.sin(yaw) * Math.cos(b) * r] },
       { stuff: ALP.bark, turn: true, colour: (u) => (u > 0.5 ? DARK : [0.44, 0.35, 0.28]) })

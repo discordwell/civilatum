@@ -71,10 +71,13 @@ export function* stones(site: Site, top: Ground): Generator<void> {
   }
   // One lies in the path, just where one comes out of the snow: whoever has got too large is brought down to his size.
   site.draw((s) => stone(s, { seed: 911, r: [2.7, 0.62, 3.9], round: 18, rough: 0.4 }, 12, lit(0.6), ALP.rock, [125.4, site.land(125.4, -294.2) - 0.36, -294.2]), { solid: true, floor: 'stone', seen: 400 })
-  for (const [x, z, k] of ROLLED) site.loose(ROLLING[k]!, x, z, { yaw: x * 3 })
-  // Each lies in the dent it has made, and when somebody has rolled it away that is still there.
+  // Each lies in the dent it has made, and when somebody has rolled it away that is still there. (Where there is snow on it, and not under that on the ground: of one there had been nothing but its dent.)
   const on = pathOver(site.land)
-  for (const [i, [x, z, k]] of ROLLED.entries()) { const y = on(x, z), snow = y > site.land(x, z) + 0.15, r = ROLLING[k]!.half[0]; site.draw((s) => footing(s, snow ? on : site.land, [x, y + 0.03 * r, z], r * 0.62, 40 + i, { snow, lip: 0.34 }), { seen: 70, flat: true }) }
+  for (const [i, [x, z, k]] of ROLLED.entries()) {
+    const y = on(x, z), snow = y > site.land(x, z) + 0.15, r = ROLLING[k]!.half[0]
+    site.loose(ROLLING[k]!, x, z, { yaw: x * 3, ...(snow && { y: y + r, abs: true }) })
+    site.draw((s) => footing(s, snow ? on : site.land, [x, y + 0.03 * r, z], r * 0.62, 40 + i, { snow, lip: snow ? 0.24 : 0.3 }), { seen: 70, flat: true })
+  }
   yield
   // What has broken off lies below: at the foot of the large ones, along the snow, beside the path.
   const small = (x: number, z: number, size: number): void => {

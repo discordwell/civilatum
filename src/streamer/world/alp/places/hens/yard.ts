@@ -159,7 +159,7 @@ function trough(site: Site): void {
     // Two pegs keep it from rolling.
     for (const u of [-0.7, 0.72]) hewn(s, { ...f, o: place(f, [u * long, 0.16, 0]), x: f.z, z: mul(f.x, -1) }, { half: [half + 0.7, 0.2, 0.3], c: each(SILVER, u * 9), seed: 140 + u })
   }, { solid: true, floor: 'wood', seen: 200 })
-  for (let i = 0; i < 120; i++) { const u = dice(i * 3) * 2 - 1, w = dice(i * 7) * 2 - 1, p = place(f, [u * long * 0.84, 0.3 + high * (1 - 0.7 * Math.sqrt(1 - 0.666 * w * w)) + 0.07 * dice(i + 5), w * half * 0.62]); site.put(GRAIN, p[0], p[2], { y: p[1], abs: true, yaw: i * 2.1, tilt: [dice(i) - 0.5, 0.7 * (dice(i + 2) - 0.5)] }) }
+  for (let i = 0; i < 120; i++) { const u = dice(i * 3) * 2 - 1, w = dice(i * 7) * 2 - 1, p = place(f, [u * long * 0.84, 0.35 + high * (1 - 0.7 * Math.sqrt(1 - 0.666 * w * w)) + 0.07 * dice(i + 5), w * half * 0.62]); site.put(GRAIN, p[0], p[2], { y: p[1], abs: true, yaw: i * 2.1, tilt: [dice(i) - 0.5, 0.7 * (dice(i + 2) - 0.5)] }) }
   for (let i = 0; i < 150; i++) { const [a, b] = spilt(i); site.put(GRAIN, a, b, { y: 0.02, yaw: i * 1.7 }) }
 }
 /** Beaten out of one sheet; it has been trodden on. */

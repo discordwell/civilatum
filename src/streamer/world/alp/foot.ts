@@ -28,12 +28,12 @@ const EARTH: RGB = [0.56, 0.44, 0.31], DUST: RGB = [0.87, 0.72, 0.5], TURF: RGB 
  * grown over (as earth all the way down it had been a leather mat under a lamp). In snow it is a dent with a rim of snow.
  */
 export function footing(s: Sink, ground: Ground, [x, y, z]: V3, r: number, seed: number, { snow = false, lip = snow ? 0.16 : 0.07 }: { snow?: boolean; /** How high its rim is, for how wide the foot is. */ lip?: number } = {}): void {
-  const many = 30, rows = [0, 0.75, 1, 1.07, 1.15, 1.3, 1.5, 1.72] as const, high = r * lip
+  const many = r < 0.6 ? 16 : 28, rows = [0, 0.75, 1, 1.07, 1.15, 1.3, 1.5, 1.72] as const, high = r * lip
   const at = (i: number, j: number): V3 => {
     const n = ((i % many) + many) % many, a = (n / many) * Math.PI * 2, k = rows[j]!, c = Math.cos(a), q = Math.sin(a)
     // Downhill it runs out a little farther, and nowhere in a circle.
-    const falls = Math.max(0, y - ground(x + c * r * 1.4, z + q * r * 1.4)), far = r * (k <= 1 ? k : 1 + (k - 1) * (1 + 0.5 * (falls / r) + 0.5 * hills(c * 1.3 + seed, q * 1.3, 51) + 0.5 * (dice(n * 7 + seed) - 0.5))), px = x + c * far, pz = z + q * far
-    const own = ground(px, pz), rim = high * rise(0.98, 1.07, k) * (1 - rise(1.1, 1.45, k)) * (0.5 + dice(n * 3 + seed))
+    const falls = Math.max(0, y - ground(x + c * r * 1.4, z + q * r * 1.4)), far = r * (k <= 1 ? k : 1 + (k - 1) * (1 + 0.5 * (falls / r) + 0.5 * hills(c * 1.3 + seed, q * 1.3, 51) + (snow ? 0 : 0.5 * (dice(n * 7 + seed) - 0.5)))), px = x + c * far, pz = z + q * far
+    const own = ground(px, pz), rim = high * rise(0.98, 1.07, k) * (1 - rise(1.1, snow ? 1.72 : 1.45, k)) * (snow ? 0.85 + 0.6 * hills(c * 1.6 + seed, q * 1.6, 52) : 0.5 + dice(n * 3 + seed))
     return [px, k <= 1 ? y - 0.02 : Math.max(mix(y - 0.02, own, rise(1.02, 1.72, k)) + rim, own + rim * 0.6) - 0.12 * rise(1.4, 1.72, k), pz]
   }
   const p = rows.map((_, j) => Array.from({ length: many }, (_, i) => at(i, j))), get = (i: number, j: number): V3 => p[Math.min(rows.length - 1, Math.max(0, j))]![((i % many) + many) % many]!

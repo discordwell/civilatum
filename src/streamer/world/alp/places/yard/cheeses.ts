@@ -143,4 +143,6 @@ export function* store(site: Site): Generator<void, void, void> {
   // A lantern on a long hook from the vault.
   thing(site, 'cellar.lantern', [19.4, FLOOR + 14.6, 22.7], 0.3, { draw: (s) => lantern(s), seen: 90 })
   site.draw((s) => cord(s, [[19.4, 41, 22.52], [19.4, FLOOR + 15.3, 22.5], [19.4, FLOOR + 14.72, 22.54], [19.4, FLOOR + 14.58, 22.7], [19.4, FLOOR + 14.72, 22.88]], 0.075, IRON, ALP.iron, 6), { seen: 90 })
+  // Its plate, let into the vault.
+  site.draw((s) => { cord(s, [[19.4, 40.9, 22.52], [19.4, 40.56, 22.52]], 0.34, IRON, ALP.iron, 9) }, { seen: 90 })
 }
