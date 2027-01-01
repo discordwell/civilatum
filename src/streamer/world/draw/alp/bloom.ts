@@ -82,8 +82,8 @@ void main(){
     A=cross(T,to);
     A/=max(length(A),.01);
     B=vec3(0.);
-    o.x=sign(o.x)*max(abs(o.x),px*.5);
-  }else if(norm.w<.5) o.xz*=max(1.,px*.55/max(length(o.xz),.004));
+    o.x=sign(o.x)*max(abs(o.x),px*(again.z>.5?.7:.5));
+  }else if(norm.w<.5) o.xz*=max(1.,px*(again.z>.5?.7:.55)/max(length(o.xz),.004));
   else o*=grows;
   if(whose.x>1.5) o*=size*mix(.75,1.3,k.w);
   vec3 P=vec3(at.x,y-.02,at.y)+stem+A*o.x+T*o.y+B*o.z, N=band?eye-P:A*norm.x+T*norm.y+B*norm.z;

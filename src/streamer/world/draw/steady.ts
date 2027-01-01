@@ -27,8 +27,8 @@ const CUT = { metres: 1.6, turns: 0.06, ticks: 30 }
  * blade are a smear; nor of what something else stood before. Two strangers had seen all of that at once (2027-01-01).
  */
 const NEW = { known: 0.11, he: 0.28, sways: 0.22, else: 0.24, passes: 0.6 }, SPREAD = { known: 2, he: 1.3, sways: 1.25, else: 1 }
-/** So much of the picture's height a point goes in one picture, for that to begin and to be all there is. */
-const PASSES = { from: 0.0015, all: 0.011 }
+/** So much of the picture's height a point goes in one picture, for that to begin and to be all there is; and one of his: his head as he falls, an arm he throws out. */
+const PASSES = { from: 0.0015, all: 0.011, he: 0.004, his: 0.02 }
 /** And how much of it is made crisp. */
 export const CRISP = 0.45
 
@@ -92,7 +92,7 @@ void main(){
   mean/=9.;
   vec2 trust=whose<.17?vec2(${SPREAD.he},${NEW.he}):whose>.9?vec2(${SPREAD.known},${NEW.known}):whose>.5?vec2(${SPREAD.sways},${NEW.sways}):vec2(${SPREAD.else},${NEW.else});
   // Grass that goes by leans away from him and from the lens, and by more than the wind moves it: there it had become a watercolour. The faster it goes the more of it is new.
-  float passes=whose>.17&&whose<.9?smoothstep(${PASSES.from},${PASSES.all},length(by*vec2(full.x/full.y,1.))):0.;
+  float quick=length(by*vec2(full.x/full.y,1.)), passes=whose>.9?0.:whose<.17?smoothstep(${PASSES.he},${PASSES.his},quick):smoothstep(${PASSES.from},${PASSES.all},quick);
   trust=mix(trust,vec2(${SPREAD.else},${NEW.passes}),passes);
   vec3 wide=sqrt(max(two/9.-mean*mean,0.))*trust.x+.0008;
   vec4 had=finely(uv-by);

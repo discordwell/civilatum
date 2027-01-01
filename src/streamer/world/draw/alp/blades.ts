@@ -135,7 +135,9 @@ void main(){
   S=mix(S,F*(dot(F,S)<0.?-1.:1.),thin_*.75);
   S/=max(length(S),1e-3);
   vec3 N=cross(S,T);
-  float w=max(broad*shape.x,px*.62)*min((1.-up)*2.6,1.)*mix(.62,1.,min(up*3.5,1.));
+  float slim=min((1.-up)*2.6,1.)*mix(.62,1.,min(up*3.5,1.));
+  // Where a pixel has one sample (../steady.ts) half a blade is never less than what none of them can miss, but at its very tip: far stalks had been rows of dots.
+  float w=again.z>.5?max(broad*shape.x*slim,px*.71*min((1.-up)*7.,1.)):max(broad*shape.x,px*.62)*slim;
   vec3 P=vec3(at.x+out_.x,y-.03+high,at.y+out_.y)+S*side*w*.5;
 #ifdef DARK
   P=cleared(P,y);
