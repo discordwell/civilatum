@@ -139,10 +139,15 @@ export function blocks(gl: GL, list: readonly Block[]) {
     yield
     made[i]![grain + 1] = out ? lay(out) : made[i]![0] ?? make(i)
   }
-  /** The heaviest first: that is worth most. */
+  /** The next one in turn; for a weaker machine the heaviest first, for that is worth most. */
+  let weak = false
   const more = spare(() => {
     let first = -1, most = 0
-    for (const which of wanted) { const { n } = list[Math.floor(which / GRAINS.length)]!; if (n > most) [first, most] = [which, n] }
+    for (const which of wanted) {
+      if (!weak) return coarser(which)
+      const { n } = list[Math.floor(which / GRAINS.length)]!
+      if (n > most) [first, most] = [which, n]
+    }
     return first < 0 ? null : coarser(first)
   })
   return {
@@ -161,6 +166,7 @@ export function blocks(gl: GL, list: readonly Block[]) {
     /** `dark`: for a shadow. `gone`: who is not there. */
     draw(p: Pass, see: Planes, eye: V3, { seen, grain: [least, each] = [0, 0], leaner = 0 }: Much, cost: Counted, { dark = false, gone, part }: { dark?: boolean; gone?: readonly Block[]; part?: Part } = {}) {
       let place = NaN
+      weak = leaner > 0
       list.forEach((b, i) => {
         if (part && i % part.of !== part.i) return
         if ((b.flat && dark) || gone?.includes(b)) return
