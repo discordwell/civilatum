@@ -93,6 +93,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
    * not waited for: `opens` has it ready while he is still inside. For the style `alp`. */
   warm(w: World, style?: Style, indoors?: boolean): Generator<unknown, void>
   /** What `warm` has left for later, until so late, or as much as is good for one picture. */
+  /** So many milliseconds went into something else between two pictures, and the next one comes later for that and not for the card: how good a picture it can keep up with is found out without them. Infinity: nobody knows how many. */
+  busy(ms: number): void
   opens(until: number): void
   /** All of it is there. */
   readonly opened: boolean
@@ -124,7 +126,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     rung = cost.calls
   }
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
-  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, opens() {}, opened: true, parts: 'all', tries: () => [], signs: () => [], rests: () => false, share: 0, firsts: [], cost, none: true }
+  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, busy() {}, opens() {}, opened: true, parts: 'all', tries: () => [], signs: () => [], rests: () => false, share: 0, firsts: [], cost, none: true }
   const gl: GL = maybe
   /** So many are laid over each other on a page that stands still: without a card nobody waits for sixteen. */
   const stills = COLLECTS || (isSoft(gl) ? FOUR : SIXTEEN)
@@ -973,6 +975,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       yield* compiled(gl)
       if (alp && isFirm(gl)) opening = ahead(w)
     },
+    busy: (ms) => pace.busy(ms),
     opens(until) {
       // Not before the first picture is whole: the card has its hands full with that.
       if (entire && opening && steps(opening, until)) opening = null

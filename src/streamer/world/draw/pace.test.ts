@@ -68,3 +68,14 @@ it('on the alp a good machine that has got hot keeps what is fine and takes fewe
   kept.clear()
   expect(ends(() => 9, 60)).toEqual([0, 0.66])
 })
+
+// In the first ten seconds the page builds the rest of the alp between two pictures, and while he sleeps on that is most of its time. A good machine had come out of the door with a plainer picture for it (2027-01-01).
+it('what the page does between two pictures says nothing about the machine', () => {
+  const pace = easing()
+  let t = 0
+  for (let i = 0; i < 400; i++) {
+    pace.busy(i < 60 ? Infinity : 24)
+    pace.now((t += i < 60 ? 130 : 38), true)
+    expect(pace.step(true)).toMatchObject({ level: 0, scale: 0.66 })
+  }
+})
