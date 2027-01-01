@@ -178,5 +178,5 @@ const SPORES: V3 = [0.93, 0.9, 0.78], WHITE: V3 = [0.95, 0.94, 0.91], RED: V3 = 
 const one = parachute([0, 1, 0], [0, -0.2, 0], HAIRS + 3, 5)
 const SEED: Figure<'seed', 'silk' | 'brown'> = figure({
   id: 'alp parachute', cell: 0.05, reach: 0.5, easy: 1, bones: { seed: [0, 0, 0] }, paints: { silk: 0xf3f0e6, brown: 0x7a5a34 },
-  skins: [{ stuff: 'down', paint: 'brown', line: one.seed }, { stuff: 'down', paint: 'silk', line: one.thread }, { stuff: 'down', paint: 'silk', folds: { faces: one.hairs } }],
+  skins: [{ stuff: 'fluff', paint: 'brown', line: one.seed }, { stuff: 'fluff', paint: 'silk', line: one.thread }, { stuff: 'fluff', paint: 'silk', folds: { faces: one.hairs } }],
 })
