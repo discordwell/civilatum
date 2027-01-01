@@ -65,13 +65,14 @@ float into_(vec3 p, out float shade_){
   // Where it goes it is torn, first at its thin ends.
   d-=how.x*(.1+.5*(1.-big)*(.4+.6*mid)+.06*small_);
   // Its foot is as flat as if somebody had cut it: there the air is cold enough, and nowhere below.
-  return min(d,(p.y+.012*(mid-.5))*1.1+.004);
+  return min(d,(p.y+.075*(big-.5)+.05*(mid-.5))*.8+.012);
 }
 void main(){
   vec2 s=LOW_.xy+SIZE_.xy*uv;
   vec3 d=vec3(0.,look_.x,look_.y);
-  // The line of sight through that point of the tile, from before the block to behind it.
-  vec3 o=vec3(s.x,s.y*look_.y+.22*look_.x,-s.y*look_.x);
+  // The line of sight through that point of the tile, from before the block to behind it. Seen from below the near side of its foot hangs lower than its middle: without room for that the tile had cut it off like a knife.
+  s.y-=.5*look_.x;
+  vec3 o=vec3(s.x,s.y*look_.y,-s.y*look_.x);
   float t=-1.15, T=1., one=0., many=0., open_=0.;
   float dither=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
   t+=dither*.03;
@@ -136,14 +137,16 @@ vec3 heaped(vec3 c, vec3 d){
 vec3 shafts_sun(vec3 c, vec3 d){
   vec3 s=discNight.xyz;
   float ahead_=dot(d,s);
-  if(alpWander.w<=0.||ahead_<.4||d.y>s.y) return c;
+  // A high sun makes none that anybody sees: they had stood there like spotlights.
+  float much=alpWander.w*(1.-smoothstep(.22,.5,s.y));
+  if(much<=0.||ahead_<.4||d.y>s.y) return c;
   vec3 r=vec3(-s.z,0.,s.x)/max(length(s.xz),.01), u=cross(r,s);
   u*=u.y<0.?-1.:1.;
   vec2 q=vec2(dot(d,r),dot(d,u))/ahead_;
   float l=length(q), a=atan(q.x,-q.y);
-  float bands=textureLod(veil,vec2(a*.31+time*.0005,.27),2.5).g*.6+textureLod(veil,vec2(a*.83-time*.0008,.71),2.).g*.4;
-  float k=smoothstep(.47,.66,bands)*(1.-smoothstep(.5,1.25,abs(a)))*smoothstep(.05,.14,l)*exp(-l*2.4);
-  return c+alpFlare.rgb*alpWander.w*k*.2*alpPeakSky.w;
+  float bands=textureLod(veil,vec2(a*.27+time*.0005,.27),3.6).g*.65+textureLod(veil,vec2(a*.7-time*.0008,.71),3.2).g*.35;
+  float k=smoothstep(.4,.72,bands)*(1.-smoothstep(.5,1.25,abs(a)))*smoothstep(.05,.14,l)*exp(-l*2.4);
+  return c+alpFlare.rgb*much*k*.16*alpPeakSky.w*exp(-max(d.y,0.)*3.);
 }
 `
 

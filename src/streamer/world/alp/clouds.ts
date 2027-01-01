@@ -93,7 +93,7 @@ export function beforeTheSun(at: number, seconds: number): Cloud | null {
   const v = p.front / p.speed, x = (v - lasts / 2) / (lasts / 2) * REACH, round = Math.atan2(disc[2], disc[0]), high = Math.asin(disc[1])
   const age = clamp((v + 60) / 130) * 130, step = Math.floor(age / STEP)
   // From the right to the left, as the wind goes there, and a little upwards.
-  const a = round - (x * half) / Math.max(Math.cos(high), 0.3), h = high - MIDST * half + x * half * 0.16
+  const a = round - (x * half) / Math.max(Math.cos(high), 0.3), h = high - (MIDST + 0.5 * Math.sin(high)) * half + x * half * 0.16
   return { id: `sun.${p.nth}`, step, over: age / STEP - step, at: [Math.cos(h) * Math.cos(a), Math.sin(h), Math.cos(h) * Math.sin(a)], high: h, size: half, wide: 1, much: p.there * (1 - rise(5, 8, Math.abs(x))), air: 0.05, gone: 0, glows: 0, seed: p.seed / 6.28, lives: 170, kind: 'heap' }
 }
 
@@ -113,10 +113,10 @@ export function bodyOf(c: Cloud, step: number, out: Float32Array): { torn: numbe
     // Each head is a stack of smaller and smaller ones, and each of those comes up in its turn.
     const away = peak > 0 ? -1 : 1, x = h ? peak + (h === 1 ? away : h === 2 ? away * 1.75 : -away) * mix(0.3, 0.52, roll(70 + h)) * apart : peak, high = tall * (h ? mix(h === 1 && twins ? 0.72 : 0.34, h === 1 && twins ? 0.95 : 0.7, roll(74 + h)) : 1), lean = mix(-0.16, 0.2, roll(78 + h)), z = mix(-0.2, 0.2, roll(82 + h)), LUMPS = h > 1 ? 3 : h ? 4 : 6
     for (let j = 0; j < LUMPS; j++) {
-      const v = (j + 1) / LUMPS, comes = 0.02 + 0.07 * h + 0.34 * v, up = rise(comes, comes + 0.22, u + 0.05) * (1 - 0.3 * old), side = mix(-1, 1, roll(100 + h * 20 + j)) * 0.17 * (1 - 0.3 * v), r = mix(0.3, 0.15, v ** 0.8) * mix(0.8, 1.15, roll(140 + h * 20 + j)) * (h ? 0.8 : 1) * stout * up
+      const v = (j + 1) / LUMPS, comes = 0.02 + 0.07 * h + 0.34 * v, up = rise(comes, comes + 0.22, u + 0.05) * (1 - 0.42 * old), side = mix(-1, 1, roll(100 + h * 20 + j)) * 0.17 * (1 - 0.3 * v), r = mix(0.3, 0.15, v ** 0.8) * mix(0.8, 1.15, roll(140 + h * 20 + j)) * (h ? 0.8 : 1) * stout * up
       // (No tile is higher than this.)
-      ball(x + side + lean * v, Math.min(high * v * mix(0.72, 1, up) * (1 - 0.6 * old), 1.24 - r), z + side * 0.6, r)
+      ball(x + side + lean * v, Math.min(high * v * mix(0.72, 1, up) * (1 - 0.85 * old), 1.24 - r), z + side * 0.6, r)
     }
   }
-  return { torn: torn + 0.3 * (1 - rise(0, 0.16, u)) + 0.8 * old, risen: age * 0.0016, thick: c.kind === 'rag' ? 0.28 : 1 }
+  return { torn: torn + 0.3 * (1 - rise(0, 0.16, u)) + 0.66 * old, risen: age * 0.0016, thick: c.kind === 'rag' ? 0.28 : 1 }
 }

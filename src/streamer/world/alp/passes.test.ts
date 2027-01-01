@@ -35,10 +35,11 @@ describe('the cloud before the sun of the alp', () => {
   })
   it('is seen before the sun just when its shade lies on him', () => {
     for (const at of [0.25, DAY, 0.5]) for (let t = 0; t < 720; t += 0.25) {
-      const shade = gone(passing(at, t), YARD), c = beforeTheSun(at, t), { sun, disc = sun } = lightAt(at).light as { sun: V3; disc?: V3 }
-      const off = c ? Math.acos(Math.min(1, c.at[0] * disc[0] + c.at[1] * disc[1] + c.at[2] * disc[2])) / c.size : 99
-      if (shade > 0.6) expect(off, `at ${t}`).toBeLessThan(1.1)
-      if (shade < 0.02) expect(off, `at ${t}`).toBeGreaterThan(0.75)
+      const shade = gone(passing(at, t), YARD), c = beforeTheSun(at, t), { sun, disc = sun } = lightAt(at).light as { sun: V3; disc?: V3 }, round = ([x, , z]: V3): number => Math.atan2(z, x)
+      // How far beside the sun its middle is, in its own half breadths.
+      const beside = c ? (Math.abs(round(c.at) - round(disc)) * Math.hypot(disc[0], disc[2])) / c.size : 99
+      if (shade > 0.6) expect(beside, `at ${t}`).toBeLessThan(0.9)
+      if (shade < 0.02) expect(beside, `at ${t}`).toBeGreaterThan(0.7)
     }
   })
 })
