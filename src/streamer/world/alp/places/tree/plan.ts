@@ -103,7 +103,7 @@ export const FLIES: V3 = unit([0.7, 0, 0.714])
 export const ACROSS: V3 = cross(FLIES, [0, 1, 0])
 export const ROPE = 39
 /** Half of its board: along, up, across. */
-export const BOARD: V3 = [1.75, 0.24, 4.3]
+export const BOARD: V3 = [1.75, 0.24, 4.6]
 /** The point it turns about: the middle between its two ropes, under the great limb. */
 export const PIVOT: V3 = [-206.4, 84.9, -19.5]
 export const BOARD_Y = PIVOT[1] - ROPE

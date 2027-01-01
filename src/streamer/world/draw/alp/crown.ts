@@ -238,15 +238,17 @@ void main(){
   float far=length(way), age=min(P_a.w,1.), bare=smoothstep(1.02,1.3,P_a.w), px=sizes.z*far;
   way/=max(far,.001);
   if(P_a.w>2.5){
-    // Honey: the wood behind it through so much of amber, light that has got into it and goes about in there, and the sky on its skin. Its paint says how thick it lies.
-    float thick=C_v.r, face_=max(-dot(way,n),.12), into=max(dot(way,key),0.);
+    // Honey: one sees the wood behind it through so much of amber, bent by its skin; light that has got into it comes out again on the other side; and the sky lies on it. Its paint says how thick it lies.
+    float thick=C_v.r, face_=max(-dot(way,n),.1), into=max(dot(way,key),0.), e=1.-face_;
     vec4 r=about(P,n);
-    float sun=sunbeam(P+n*.05,n);
-    vec3 wood=lin(vec3(.6,.5,.36))*(glow*sun*max(dot(n,key),0.)+dome(n)*r.a*1.2+r.rgb);
-    vec3 lit=wood*exp(-vec3(.05,.55,3.1)*(thick*1.7+.1)/mix(face_,1.,.5));
-    lit+=vec3(.98,.5,.07)*(1.-exp(-thick*2.2))*(glow*(.2*sun+.55*into*into*into+.13)+shade*.42*(.4+.6*r.a));
-    float e=1.-face_;
-    lit+=mirrored(reflect(way,n),r,.04)*(.035+.75*e*e*e*e*e)+glow*sun*(pow(max(dot(n,halfway(way)),0.),260.)*5.+pow(max(dot(n,halfway(way)),0.),30.)*.12);
+    float sun=sunbeam(P+n*.05,n), l=dot(n,key);
+    vec2 seen_=vec2((Q_v.x+Q_v.z)*.09,Q_v.y*.9)+n.xy*thick*.35;
+    vec3 grain=blots(seen_), fine_=blots(seen_*vec2(1.3,4.7));
+    vec3 wood=lin(mix(vec3(.4,.31,.2),vec3(.74,.61,.42),clamp(grain.r*.6+fine_.g*.5,0.,1.)))*(glow*sun*max(l*.8+.2,0.)+(dome(n)*r.a+r.rgb)*1.3);
+    vec3 lit=wood*exp(-vec3(.16,1.15,5.5)*(thick*1.5+.1)/mix(face_,1.,.55));
+    float body=1.-exp(-thick*1.7);
+    lit+=vec3(.92,.38,.035)*body*(glow*(.16*sun*max(l,0.)+.75*into*into*into+.5*sun*smoothstep(-.1,.7,-l)+.03)+shade*.2*(.35+.65*r.a));
+    lit+=mirrored(reflect(way,n),r,.03)*(.04+.9*e*e*e*e)+glow*sun*(pow(max(dot(n,halfway(way)),0.),420.)*9.+pow(max(dot(n,halfway(way)),0.),40.)*.14);
     color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
     return;
   }
@@ -263,7 +265,7 @@ void main(){
   // Lichen lies on the scales in rounds, grey green, a few of them yellow.
   vec3 d=blots(vec2(Q_v.x*.9+Q_v.z*.5,Q_v.y*.8+Q_v.z*.6)*.93), g=blots(vec2(Q_v.x*.7-Q_v.z*.8,Q_v.y+Q_v.z*.2)*2.9);
   float lies=smoothstep(.5,.72,d.g*.55+g.r*.3+a.g*.25)*(.45+.55*deep)*(1.-moss)*(1.-bare)*smoothstep(.12,.4,age);
-  wood=mix(wood,mix(vec3(.5,.52,.43),vec3(.6,.48,.2),smoothstep(.62,.7,a.b))*(.78+.44*g.b),lies*.62);
+  wood=mix(wood,mix(vec3(.49,.5,.42),vec3(.55,.47,.27),smoothstep(.6,.78,a.b))*(.82+.36*g.b),lies*.5);
   // Deep in a hollow nothing grows, and nobody sees what is there.
   float shut=smoothstep(.02,.11,bright(C_v));
   wood=mix(c,wood,shut);

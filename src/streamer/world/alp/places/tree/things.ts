@@ -4,7 +4,7 @@ import { say } from '../../../ride'
 import { poise } from '../../../ride/body'
 import { throwHim } from '../../../ride/fling'
 import { loosen } from '../../../ride/loose'
-import type { Actor, RGB, Site, State, World } from '../../../types'
+import type { Actor, Prop, RGB, Site, State, World } from '../../../types'
 import { ALP } from '../../stuff'
 import { cord, lathe, lid, skin, timber } from '../yard/form'
 import { APPLES } from './apples'
@@ -63,7 +63,7 @@ const wicker = ((): ((s: Sink) => void) => {
     // Its rim is a plait, its handle two withies wound round one another.
     const rim = (r: number, y: number, w: number): V3[] => Array.from({ length: 41 }, (_, i) => { const a = (i / 40) * Math.PI * 2; return [Math.cos(a) * r, y + w * Math.sin(a * 20), Math.sin(a) * r] })
     for (const k of [0, Math.PI]) cord(s, rim(at(HIGH) - 0.1, HIGH + 0.05, 0.1).map((p, i) => add(p, [0, 1, 0], 0.09 * Math.cos(i * 1.6 + k))), 0.17, hex(0x8a6a40), ALP.straw, 6)
-    for (const k of [0, Math.PI]) cord(s, Array.from({ length: 22 }, (_, i) => { const a = (i / 21) * Math.PI, q = i * 0.9 + k; return [Math.cos(a) * (at(HIGH) - 0.12) + 0.12 * Math.cos(q) * Math.cos(a), HIGH - 0.4 + Math.sin(a) * 3.3 + 0.12 * Math.cos(q), 0.13 * Math.sin(q)] as V3 }), 0.15, hex(0x97764a), ALP.straw, 6)
+    for (const k of [0, Math.PI]) cord(s, Array.from({ length: 22 }, (_, i) => { const a = (i / 21) * Math.PI, q = i * 0.9 + k; return [Math.cos(a) * (at(HIGH) - 0.12) + 0.12 * Math.cos(q) * Math.cos(a), HIGH - 0.4 + Math.sin(a) * 4.9 + 0.12 * Math.cos(q), 0.13 * Math.sin(q)] as V3 }), 0.15, hex(0x97764a), ALP.straw, 6)
     lid(s, Array.from({ length: 18 }, (_, i): V3 => { const a = -(i / 18) * Math.PI * 2; return [Math.cos(a) * 2.6, 0.4, Math.sin(a) * 2.6] }), [0, 1, 0], [0.2, 0.15, 0.09], ALP.straw)
   }
 })()
@@ -72,10 +72,10 @@ const INSIDE: readonly (readonly [x: number, y: number, z: number, kind: number]
 
 interface BasketMe { /** The tick at which somebody fell into it or ran against it, 0 for not; and at which it stands up again. */ since: number; /** It goes over without him. */ alone: boolean; upright: number; tilt: number; poured: number }
 const stands = (m: BasketMe | undefined): boolean => !m || (!m.since && !m.upright)
-const TIPS = 74, OVER = 98 * (Math.PI / 180)
-let made: { basket: Sink; apples: Sink[] } | null = null
-const parts = (): { basket: Sink; apples: Sink[] } => (made ??= { basket: drawn(wicker), apples: APPLES.map((k) => drawn((s) => k.draw(s))) })
 const drawn = (f: (s: Sink) => void): Sink => { const s = new Sink(); f(s); return s }
+const TIPS = 74, OVER = 98 * (Math.PI / 180)
+/** As it goes over it is a thing that moves, and looks no different for that. */
+const MOVES: readonly Prop[] = [{ id: 'basket', solid: true, seen: 260, draw: wicker }, ...APPLES.map((k): Prop => ({ id: `in ${k.id}`, seen: 200, draw: k.draw, far: k.far }))]
 /** The way it falls: down the slope. */
 const DOWN = -1.45
 function basketAt(site: { y: number }, tilt: number): Frame {
@@ -129,16 +129,22 @@ function basket(site: Site): void {
       say(s, 'basket', 3, s.ride.at, 0.6, me.id)
     },
     body: (m) => (m.since || m.upright ? [] : [{ shape: 'post', f: { ...mid, o: atIn(mid, [0, HIGH / 2 - 0.4, 0]) }, half: [WIDE[1] - 0.3, HIGH / 2 - 0.5, WIDE[1] - 0.3], floor: 'cloth', gives: true }]),
-    // As long as it stands it is one of the things that stand (`still`).
-    draw(m, sink) {
-      if (stands(m)) return
-      const f = basketAt(ground, m.tilt), { basket: b, apples } = parts()
-      stamp(sink, b, f)
-      INSIDE.forEach(([x, y, z, k], i) => { if (!m.poured || i > 8) stamp(sink, apples[k]!, { ...turned([0, 0, 0], i, i * 0.7), o: atIn(f, [x, m.poured ? 0.75 + 0.3 * (i % 2) : y, z]) }) })
+    // As long as it stands it is one of the things that stand (`there`).
+    copies(m) {
+      if (stands(m)) return []
+      const f = basketAt(ground, m.tilt), lie = INSIDE.flatMap(([x, y, z, k], i) => (!m.poured || i > 8 ? [{ k, f: { ...turned([0, 0, 0], i, i * 0.7), o: atIn(f, [x, m.poured ? 0.75 + 0.3 * (i % 2) : y, z]) } }] : []))
+      return MOVES.map((prop, n) => { const all = n ? lie.filter((l) => l.k === n - 1).map((l) => l.f) : [f]; return { prop, at: Float32Array.from(all.flatMap((q) => [...q.o, ...q.x, ...q.y, ...q.z])), n: all.length } })
     },
+    draw() {},
   }
   site.actor(me)
-  site.draw((s) => { const { basket: b, apples } = parts(); stamp(s, b, mid); INSIDE.forEach(([x, y, z, k], i) => stamp(s, apples[k]!, { ...turned([0, 0, 0], i, i * 0.7), o: atIn(mid, [x, y, z]) })) }, { seen: 260, there: (s) => stands(s.cast[me.id] as BasketMe | undefined) })
+  site.draw((s) => { stamp(s, drawn(wicker), mid); INSIDE.forEach(([x, y, z, k], i) => stamp(s, drawn(APPLES[k]!.draw), { ...turned([0, 0, 0], i, i * 0.7), o: atIn(mid, [x, y, z]) })) }, { seen: 260, there: (s) => stands(s.cast[me.id] as BasketMe | undefined) })
+  // From the side to which it goes over, and from above: over the rim one sees him sit in it, and then he comes out.
+  site.lens({ id: me.id, at: [BASKET[0], ground.y + 6, BASKET[2]], half: [12, 14, 12], blend: 0.6, eye: (s, shape) => {
+    if (s.held !== me.id) return null
+    const k = shape < 1 ? 1.25 : 1
+    return { at: [BASKET[0] + 5.5 * k, ground.y + 9.8 * k, BASKET[2] + 9.5 * k], aim: [BASKET[0], ground.y + 4.3, BASKET[2] + 0.6], up: [0, 1, 0], wide: 0.88, on: add(s.ride.at, [0, 2, 0]) }
+  } })
   for (let i = 0; i < 9; i++) site.loose(APPLES[INSIDE[i]![3]]!, BASKET[0], BASKET[2], { y: -40 - i * 2 })
 }
 /** All of it rolls down the slope. */

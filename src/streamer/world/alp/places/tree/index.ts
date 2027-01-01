@@ -101,6 +101,12 @@ export const tree: Place = {
     waspIn(site)
     for (const [i, p] of leafy(site.land).flowers.entries()) site.put(BLOSSOM, p[0], p[2], { y: p[1], abs: true, yaw: i * 2.1, size: 0.85 + 0.3 * ((i * 0.37) % 1) })
     yield
+    // Whoever stops here to look is shown it: the eye goes back a few steps, and he sits before it as small as one is under such a tree.
+    site.lens({ id: 'tree.postcard', at: [VIEW.x, 50, VIEW.z], half: [10, 9, 12], idle: 1.4, blend: 1.7, eye: (s, shape) => {
+      if (s.ride.kind !== 'wheel' || s.fall || Math.abs(s.ride.v) > 1.5) return null
+      const [x, y, z] = s.ride.at, back = shape < 1 ? 15 : 12.5
+      return { at: [x - back * 0.85, y + 4.4, z - back * 0.53], aim: [x + 33, y + (shape < 1 ? 17 : 12.5), z + 22], up: [0, 1, 0], wide: 0.95, on: [x, y + 2, z], both: true, also: [x + 33, y + 14, z + 22] }
+    } })
     site.spot('gate', VIEW.x, VIEW.z, LOOKS_)
     site.spot('view', VIEW.x, VIEW.z, LOOKS_)
   },
