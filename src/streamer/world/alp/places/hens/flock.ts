@@ -77,7 +77,7 @@ const ROAM = { x0: -151, x1: -113, z0: 101, z1: 135 } as const
 const DOWN: readonly (readonly [x: number, z: number, level: number])[] = [[-155, 82, 2], [HATCH.x, 88, 2], [HATCH.x, SOUTH, 1], [HATCH.x, LADDER[0][2], 1], [-153, 124, 0]]
 
 const floorAt = (w: World, x: number, z: number, level: number): number => {
-  if (level === 2) return HOUSE.floor + 0.28
+  if (level === 2) return HOUSE.floor + 0.14
   if (level === 1) { const [a, b] = LADDER, u = clamp((a[2] - z) / (a[2] - b[2])); return a[1] + (b[1] - a[1]) * u + 0.1 }
   return w.solid.under(x, GROUND + 2.4, z)?.y ?? GROUND
 }
