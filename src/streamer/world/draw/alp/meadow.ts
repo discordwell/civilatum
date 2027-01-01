@@ -45,7 +45,8 @@ const TURF: readonly Rings[] = [
   [ring(0.17, 0, 6, 6, 4, 1.18, 0.3), ring(0.25, 4.8, 11, 8, 2, 1.4, 0.42), ring(0.36, 9, 26, 9, 1, 1.9, 0.6), ring(0.7, 21, 78, 8, 1, 4.2, 1, 1, 1.1), ring(1.9, 56, 125, 8, 1, 9, 1.9, 1, 1.3), ring(3.7, 104, TUFTS, 8, 1, 12, 3.7, 1, 1.15)],
   [ring(0.27, 0, 6.5, 6, 2, 1.4, 0.36), ring(0.5, 5.2, 17, 6, 1, 2.6, 0.7), ring(0.9, 14, 58, 6, 1, 5.2, 1.3), ring(2.6, 46, 125, 7, 1, 12, 2.5, 1, 1.25)],
   [ring(0.32, 0, 6.5, 6, 1, 1.7, 0.4), ring(0.66, 5.2, 22, 5, 1, 3.4, 0.9), ring(1.6, 18, 60, 4, 1, 8, 1.9)],
-  [ring(0.44, 0, 8, 5, 1, 2.2, 0.5), ring(1, 6.6, 30, 4, 1, 4.8, 1.2)],
+  // (Behind thirty metres there had been none, and the hill by the cableway was a green sheet: an art director, 2027-01-01.)
+  [ring(0.42, 0, 8, 7, 1, 2, 0.5), ring(0.95, 6.6, 30, 6, 1, 4.4, 1.2), ring(2.5, 25, 72, 4, 1, 11, 2.3)],
 ]
 
 /** For each quality: up to how many metres the finest net of a plant is drawn (three wheels at the best, and the second six), the second and the last; and how many of them there are far off. */

@@ -60,6 +60,14 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
     much=smoothstep(${Math.round(TUFTS * 0.33)}.,${TUFTS}.,far);
   }
   vec3 c=mix(deep,over,much);
+  // With fewer blades the ground has to be what the thick grass is taken together: at the same spots it was 0.6 times as light, a green sheet with single blades stuck in it (measured at the weakest level, 2027-01-01). Painted on it are strokes as long as a blade, two ways across each other.
+  if(film.y<1.5){
+    float near_=(1.-smoothstep(40.,140.,far))*(1.-old_);
+    // (Right before the lens they are fine and faint, or they are scribble; from a few wheels on they may be broader.)
+    float fine_=blots(vec2(p.x*.5-p.y*.87,p.y*.5+p.x*.87)*vec2(2.9,.44)+.4).b, broad_=blots(vec2(p.x*.9+p.y*.44,p.y*.9-p.x*.44)*vec2(1.15,.17)).g;
+    float stroke_=mix(.8+.4*smoothstep(.25,.75,fine_),.7+.6*smoothstep(.25,.75,broad_),smoothstep(5.,18.,far));
+    c*=mix(vec3(1.),(film.y>.5?vec3(1.42,1.34,1.4):vec3(1.44,1.35,1.39))*stroke_,near_);
+  }
   // A field keeps something of its colour where no flower of it is drawn any more (from a hundred and twenty metres on): in flecks, as far as there is a grain to be seen. The blades over it have it on their tips (blades.ts).
   vec4 field_=fielded(p);
   float full=field_.a*smoothstep(45.,150.,far);
