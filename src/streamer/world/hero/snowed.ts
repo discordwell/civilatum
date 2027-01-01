@@ -34,5 +34,6 @@ export function bursts(sink: Sink, at: V3, thick: number, t: number, seed: numbe
     const o: V3 = [at[0] + Math.cos(a * 2.3) * out * Math.min(t, 1.1) + Math.cos(a) * R * 0.5, Math.max(floor, y), at[2] + Math.sin(a * 2.3) * out * Math.min(t, 1.1)], k = (0.16 + 0.3 * dice(seed + i * 7)) * Math.min(1, 0.55 + thick) * (t > 1.9 ? (2.6 - t) / 0.7 : 1), n = Math.min(t, 0.9)
     ball(sink, turned(o, a + n * 5 * dice(i), n * 6 * dice(i + 4), n * 4), [k * 1.35, k * 0.7, k], WHITE, ALP.snow, 9)
   }
-  if (t < 1) for (let i = 0; i < 16; i++) { const d = unit([Math.cos(i * 2.4), 0.35 + 0.6 * dice(i), Math.sin(i * 2.4)]); smoke(add(at, d, 0.7 + 3.4 * Math.sqrt(t)), (0.5 + 1.7 * t) * (0.6 + thick * 0.6), [0.95, 0.97, 1], 0.75 * (1 - t) ** 1.4, i + seed) }
+  // A breath of powder that one sees through, low and gone in a second: sixteen thick clouds had been a ball of pink cotton over a fifth of the picture (an art director, 2027-01-01).
+  if (t < 0.9) for (let i = 0; i < 22; i++) { const d = unit([Math.cos(i * 2.4), 0.1 + 0.5 * dice(i), Math.sin(i * 2.4)]), fast = 1.2 + 2.6 * dice(seed + i * 9); smoke(add(add(at, d, 0.8 + fast * Math.sqrt(t)), [0, 1, 0], -1.1 * t * t), (0.2 + 0.62 * t) * (0.55 + 0.6 * thick) * (0.7 + 0.6 * dice(i + 4)), [0.93, 0.96, 1], 0.26 * (1 - t / 0.9) ** 1.2, i + seed) }
 }
