@@ -215,6 +215,8 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
         for (const end = performance.now() + seconds * 1000; performance.now() < end && !(BOUNCE.is() as { good?: number }).good; await new Promise((r) => setTimeout(r, plays ? 16 : 10))) BOUNCE.on(plays)
         return BOUNCE.is()
       },
+      /** The soft dark where two things meet (draw/alp/contact.ts): `world.contact(false)` is the alp without it, as it was before; `'alone'` shows that and nothing else. */
+      async contact(on: boolean | 'alone' = true) { Object.assign((await import('./draw/alp/contact')).CONTACT, { off: !on, alone: on === 'alone' }) },
       /** With nothing written on it, or with everything again. */
       blank: (on = true) => { CHECKED.blank = on },
       /** Another light than the one that is here: `world.light({ fine: true, weather: { sun: [0, 1, 0] } })`. */

@@ -12,6 +12,7 @@ import { aside, NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
 import { bindTexture, compiled, drawnWith, floats, firstPictures, holds, isFirm, isSoft, LATER, learns, piecemeal, steps, together, whole, type GL, type Pass } from './gpu'
 import { kit, mapped, type Kit, type Later, type Programs } from './kit'
+import { CONTACT } from './alp/contact'
 import type { Hides } from './hidden'
 import { rays, type Lens } from './lens'
 import { dusk } from './dusk'
@@ -705,7 +706,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** Makes a picture of the light, wherever is being drawn to: its lower left corner lies at (x, y). `film`: all of it, or one of its halves (steady.ts). */
-  function finish(k: Kit, set: Programs, view: View, screen: Kit['screen'], { at, has }: Lens, him: readonly [number, number, number], rush: Rush, width: number, height: number, x = 0, y = 0, film: Pass = set.film, tell: () => void = () => {}) {
+  function finish(k: Kit, set: Programs, view: View, screen: Kit['screen'], { at, has, touches }: Lens, him: readonly [number, number, number], rush: Rush, width: number, height: number, x = 0, y = 0, film: Pass = set.film, tell: () => void = () => {}) {
     gl.viewport(x, y, width, height)
     gl.disable(gl.DEPTH_TEST)
     whole(gl)
@@ -720,6 +721,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.uniform4f(film.at('lens'), ...at)
     // On the alp he stands in the light like everything else, and nobody draws a line round him.
     gl.uniform4f(film.at('has'), ...has, set.skin.at('fewer') ? 1 : EDGE)
+    if (film.at('touches')) gl.uniform1f(film.at('touches'), touches ? 1 + +CONTACT.alone : 0)
     gl.uniform3f(film.at('him'), ...him)
     gl.uniform3f(film.at('rush'), ...rush)
     gl.uniformMatrix3fv(film.at('rays'), false, rays(view))
@@ -877,7 +879,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       // Dust, spray, wind, smears: into the light, before the lens looks at it.
       if (!old && out('dust')) k.puffs.draw(k, s, view, k.screen, conesOf(w, s), steadies, style === 'alp')
       if (style === 'alp') rimmed = rims(k, set, view, k.screen, much)
-      return k.lens.through(k.screen, k.wide.shown.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), eye.soft ?? alp?.opens(Math.abs(s.ride.v), s.tick), !!eye.near && !eye.both)
+      return k.lens.through(k.screen, k.wide.shown.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), eye.soft ?? alp?.opens(Math.abs(s.ride.v), s.tick), !!eye.near && !eye.both, alp && { level: look.fine ? 0 : pace.level(), nearShade: k.sharp.depth })
     }
     if (steadies) {
       const { lights, prints } = plain.halves!, { steady } = k, [cw, ch] = [canvas.width, canvas.height]
