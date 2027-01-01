@@ -47,7 +47,7 @@ export const gregsBank = (g: Lies) => {
     paint: (x: number, z: number): Paint | null => (high(x, z) > 0.15 ? { floor: 'grass', tint: [0.38, 0.57, 0.21] } : null),
     /** An ox keeps the grass short as far as he can reach, and where he lies it is flat; up on the bank it is sheep's turf, with thyme and daisies. */
     flora: [
-      { at: [mx, mz], size: 25, soft: 7, grass: 0.8, thick: 1, flowers: { poppy: 0, sorrel: 0, yarrow: 0, cornflower: 0, daisy: 0.7, clover: 0.5 } }, { at: [g.at[0], g.at[2]], size: 31, soft: 8, grass: 0.8, thick: 1, flowers: { poppy: 0, sorrel: 0, yarrow: 0, cornflower: 0, daisy: 0.8, clover: 0.6 } },
+      { at: [mx, mz], size: 25, soft: 7, grass: 0.8, thick: 1, flowers: 0.5 }, { at: [g.at[0], g.at[2]], size: 31, soft: 8, grass: 0.8, thick: 1, flowers: 0.5 },
       { at: way(-40), size: 2.4, soft: 1.5, along: [way(-62), way(-46), way(-30), way(-19)], grass: 0.5, thick: 0.8, flowers: 0.3 }, { at: [g.at[0], g.at[2]], size: [15, 7.5], yaw: g.yaw, soft: 3, grass: 0.4, thick: 0.7, flowers: 0.1 },
     ] as readonly Sown[],
   }
