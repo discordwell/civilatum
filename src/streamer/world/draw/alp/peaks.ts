@@ -316,10 +316,12 @@ vec3 peaked(vec3 c, vec3 d, float px){
   seen=mix(seen,bright(air)*vec3(.66,1.,1.34),(1.-smoothstep(.13,.24,k))*(.07+.06*min(r,4.)));
   // And no slope is darker or bluer than what stands nearer in the same air (misty, mist.ts): a pine at the edge of the pasture had been paler than the wood behind it.
   float near_air=900./shadeTo.w;
-  seen=mix(seen,alpSky(normalize(vec3(d.x,max(d.y,0.)*.35+.02,d.z))),1.-exp(-near_air*near_air*exp(-max(high,0.)*.42)));
+  seen=mix(seen,alpSky(normalize(vec3(d.x,max(d.y,0.)*.35+.02,d.z))),1.-exp(-near_air*near_air*exp(-max(high,0.)*.9)));
   // For all that is fog, how far off the slope is, is asked of a picture sixteen times as coarse: along a slope one tree is twice as far off as the one beside it, and with each tree's own the fog had their tops for an edge and was combed from top to bottom.
   float round_r=(textureLod(around,q-vec3(.006,0.,0.),4.).a+textureLod(around,q,4.).a*2.+textureLod(around,q+vec3(.006,0.,0.),4.).a)*.25;
   round_r=${NEAR}*exp(max(round_r*2.-1.,0.)*${Math.log(FAR / NEAR).toFixed(6)});
+  // (Along their outline it has the sky in it, which is nowhere: that read as near by, and every mountain had a pale line round it.)
+  round_r=max(round_r,r*.75);
   // At their feet it comes up out of the clouds and has their colours; on the near slopes it lies as a bank, below.
   float round_high=t*round_r;
   float foot_=(.35+.65*alpPeakSky.w)*(1.3*exp(-round_high*(5.5+1.5*sin(a*11.+2.*sin(a*5.)))/(1.+round_r*.09))+.3*exp(-round_high*2.2))*mix(.35,1.,smoothstep(6.5,9.5,round_r))*smoothstep(1.2,4.,round_r)*mix(.2,1.,smoothstep(4.5,7.,round_r))+1.6*exp(-max(round_high,0.)*24.);
