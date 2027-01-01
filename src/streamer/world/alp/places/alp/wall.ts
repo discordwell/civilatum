@@ -3,6 +3,7 @@ import { clamp, hills, rise } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { WALL } from '../../height'
 import { ALP } from '../../stuff'
+import { beard } from './beard'
 import { barky, gneiss, limb, lumps, net, rock } from './forms'
 import { strip } from './wild'
 
@@ -122,7 +123,7 @@ function* trunk(site: Site): Generator<void, void, void> {
       const v = 0.08 + 0.55 * (i / 26), o = at(v), { yaw } = wallAt(from + v * long), side = i % 3 ? 1 : -1, l = 1.6 + 3.4 * dice(i + 3), a = yaw + side * -1.35 + 0.4 * (dice(i) - 0.5), y = 0.2 + 1.5 * dice(i + 7) * (side > 0 ? 0.3 : 1)
       const tip = add(o, [Math.cos(a) * (l + 1.2), y - 0.5, -Math.sin(a) * (l + 1.2)])
       limb(s, [add(o, [Math.cos(a), 0.1, -Math.sin(a)]), add(mix3(o, tip, 0.6), [0, 0.35, 0]), tip], (t) => 0.2 * (1 - 0.75 * t), { seed: 40 + i, segs: 7, rings: 6, colour: barky(40 + i) })
-      for (let j = 0; j < 7; j++) { const q = mix3(o, tip, 0.35 + 0.65 * dice(i * 9 + j)), w = dice(j + i * 5) * 6, d = 0.5 + 1.1 * dice(j * 3 + i); strip(s, [q, add(q, [Math.cos(w) * 0.12, -d * 0.6, Math.sin(w) * 0.12]), add(q, [Math.cos(w) * 0.05, -d, Math.sin(w) * 0.05])], (n) => 0.06 * (1.1 - n), () => [0.56, 0.62, 0.47], ALP.moss, [Math.sin(w), 0, -Math.cos(w)]) }
+      for (let j = 0; j < 3; j++) beard(s, mix3(o, tip, 0.35 + 0.65 * dice(i * 9 + j)), 0.7 + 1.1 * dice(j * 3 + i), 6 + Math.floor(4 * dice(j + i)), i * 9 + j)
     }
   }, { seen: 160 })
   yield

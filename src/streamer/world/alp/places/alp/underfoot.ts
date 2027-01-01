@@ -6,11 +6,11 @@ import { trodden } from '../../foot'
 import { ALP } from '../../stuff'
 import { near, type Track } from '../../path'
 import { DITCH, SHORT } from '../../ways'
+import { beard } from './beard'
 import { barky, DARK, gneiss, GREY, HONEY, limb, lumps, net, rock, timber } from './forms'
 import { between, hewn, once, pole, SILVER } from '../hut/timber'
 import { mark, on } from './on'
 import { stone } from './stones'
-import { strip } from './wild'
 
 // What lies in the path itself and is felt. A wheel stays on a crest that is only earth; an edge lets it go. So wherever the way down shall lift him there is a thing with an edge, as there is on any path in the mountains: living rock that comes through,
 // a root behind which the earth has stayed, a log somebody has laid across against the rain. Whoever comes up from below finds each of them in two steps that a wheel can climb (0.38 m, ride/tuning.ts).
@@ -185,7 +185,7 @@ function bough(site: Site, s0: number): void {
       const v = 0.12 + 0.09 * i, t = v * 5, k = Math.floor(t), o = mix3(line[k]!, line[k + 1]!, t - k), side = i % 2 ? 1 : -1, a = Math.atan2(way[2], way[0]) + side * (0.8 + 0.5 * dice(i + 30)) + Math.PI, stump = Math.cos(a) * (near_[0] - out_[0]) + Math.sin(a) * (near_[2] - out_[2]) > 0, long = stump ? 0.5 + 0.5 * dice(i + 20) : 2.6 + 3 * dice(i + 20)
       const tip: V3 = [o[0] + Math.cos(a) * long, o[1] + (stump ? 0.25 : (side > 0 ? 0.5 : 1.6) + 1.4 * dice(i + 40)), o[2] + Math.sin(a) * long], bow: V3 = [lerp(o[0], tip[0], 0.5), lerp(o[1], tip[1], 0.5) - (stump ? 0 : 0.3), lerp(o[2], tip[2], 0.5)]
       limb(s, [o, bow, tip], (u) => 0.17 * (1 - (stump ? 0.35 : 0.8) * u), { seed: 60 + i, segs: 7, rings: 8, colour: barky(60 + i) })
-      for (let j = 0; j < (stump ? 0 : 16); j++) { const u = 0.25 + 0.75 * dice(i * 9 + j), q0 = u < 0.5 ? mix3(o, bow, u * 2) : mix3(bow, tip, u * 2 - 1), w = dice(j + i * 5) * 6, d = 0.35 + 0.8 * dice(j * 3 + i); strip(s, [q0, add(q0, [Math.cos(w) * 0.12, -d * 0.6, Math.sin(w) * 0.12]), add(q0, [Math.cos(w) * 0.05, -d, Math.sin(w) * 0.05])], (n) => 0.05 * (1.1 - n), () => [0.56, 0.62, 0.47], ALP.moss, [Math.sin(w), 0, -Math.cos(w)]) }
+      for (let j = 0; j < (stump ? 0 : 5); j++) { const u = 0.25 + 0.75 * dice(i * 9 + j); beard(s, u < 0.5 ? mix3(o, bow, u * 2) : mix3(bow, tip, u * 2 - 1), 0.5 + 1.1 * dice(j * 3 + i), 7 + Math.floor(6 * dice(j + i)), i * 9 + j) }
     }
     rock(s, turned(at(13.5, 5.8, 0.5), 0.6), [2.1, 1.5, 1.8], 150, { net: [22, 14] })
   }, { seen: 130 })
