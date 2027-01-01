@@ -23,7 +23,7 @@ export function goesTo(r: Rules, hour: number, quick = 1): void {
 /**
  * While nobody plays the day goes by itself, and a little faster: whoever looks on for some minutes sees the peaks glow, and then the night. So much of the day in a second up to each hour: the glow stays for a minute and a half, from the snow to the ox. At night he sleeps after a minute and a half, and it is morning.
  * Whoever takes the keys in the middle of that has the hour there is, and from then on the day of his bells; but in the evening, with bells still to ring, it gets dark and then light again first. */
-const GOES: readonly (readonly [till: number, runs: number])[] = [[0.35, 0.0037], [0.45, 0.003], [0.65, 0.0037], [0.76, 0.0011], [DAY.night, 0.0042]]
+const GOES: readonly (readonly [till: number, runs: number])[] = [[0.35, 0.0037], [0.45, 0.003], [0.65, 0.0037], [0.72, 0.0007], [DAY.night, 0.0042]]
 const LOOKS = { least: 60 * 80, most: 60 * 120 } as const, SOON = { least: 60 * 6, most: 60 * 14 } as const
 export function filmed(r: Rules, s: State, on: boolean): boolean {
   if (r.told !== undefined && r.told !== r.hour) return true
