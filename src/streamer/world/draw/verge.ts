@@ -70,7 +70,15 @@ vec4 verge(vec3 way, vec3 n, float px, out vec2 lean, out float side, out float 
     side=h.z*smoothstep(.004,.016,h.x-y);
   }
   float e=max(.009,px*.6);
+#if AS_ALP
+  // (Asked in a loop whose end no compiler can know: written out four times it stood in the program of the ground four times.)
+  vec4 high_=vec4(0.);
+  int four=min(4,int(lay.z));
+  for(int i=0;i<four;i++){ vec2 o=i<2?vec2(e,0.):vec2(0.,e); high_[i]=ledge((i&1)==0?q+o:q-o).x; }
+  lean=clamp(vec2(high_.x-high_.y,high_.z-high_.w)/(2.*e),-3.,3.)*near_;
+#else
   lean=clamp(vec2(ledge(q+vec2(e,0.)).x-ledge(q-vec2(e,0.)).x,ledge(q+vec2(0.,e)).x-ledge(q-vec2(0.,e)).x)/(2.*e),-3.,3.)*near_;
+#endif
   // The side stands upright, all of it: asked point by point it was a zip of light and dark.
   lean=mix(lean,vTo*2.4,side);
   if(film.y>.5&&y<-.008){

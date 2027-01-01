@@ -283,7 +283,7 @@ Everything of it lies on one table: `?game=streamer&only=world&map=alp.samples&s
 **What it cannot say:** how old it is, how wet, how much moss. All of that comes from where it stands.
 **What moves** (an actor's `draw`) is written anew in every picture and has only its colour and how it takes the light: a grain would swim on it. What moves as one stiff piece is better a `Prop` with `copies`.
 
-**The ground:** `dirt` is trodden earth: dust, small stones, ruts 1.8 m from the edge of a `road`, damp hollows where the land is a hollow; `mud` never dries. `stone` is living rock, and gravel when its tint is warmer than grey (`[0.66, 0.6, 0.52]`); by a brook gravel is wet by itself. `road` is laid with flagstones, moss and thyme in the joints. Turf steeper than about 37 degrees gives way to rock. Where `flora` leaves turf thin the ground under it is earth like that of a path, with its cracks and stones; nobody has to lay `dirt` for that.
+**The ground:** `dirt` is trodden earth: dust, small stones, ruts 1.8 m from the edge of a `road`, damp hollows where the land is a hollow; `mud` never dries. `stone` is living rock, and gravel when its tint is warmer than grey (`[0.66, 0.6, 0.52]`); by a brook gravel is wet by itself. `road` would be laid with flagstones, moss and thyme in the joints, but there is none, and until there is they are switched off (`FLAGS` in `draw/alp/floor.ts`). Turf steeper than about 37 degrees gives way to rock. Where `flora` leaves turf thin the ground under it is earth like that of a path, with its cracks and stones; nobody has to lay `dirt` for that.
 
 **How it is made:** `draw/alp/tiles.ts` paints seventeen tiles once, on the card, when the alp is first drawn (24 MB, nobody else pays for them); `look.ts` says what each stuff does with them, `floor.ts` the same for the ground, `paths.ts` tells the ground how far inside a path it is and how high the brook stands. A new stuff is a line in `ALP`, a line in `ROWS` and a branch in `ALPINE`. Two or three tiles for a point, never a loop.
 
@@ -293,9 +293,28 @@ What stands still on the alp is drawn family by family: timber, stone, earth, th
 
 - `FAMILIES` says which stuff is in which. Whatever is in none goes with the rest, which can do everything, and is dearer. Whatever has holes or is see-through has to be there: only that program throws points away.
 - `OF` is the number of the family in the shaders, 0 for the rest; `MAY_STONE && k == A_ROCK` is a question the compiler leaves out for all others. A new stuff in `alp/look.ts` asks with the name of its family before it.
-- Wood, stone, earth and leaves come to their colour in `kin.ts`, a page long. The long way in `surface.ts` is for the rest, and for whatever moves. Who changes how the light falls in one of them does it in the other.
+- Wood, stone, earth and leaves come to their colour in `kin.ts`, a page long (`KIN`). Beside it stands the page for the rest and for whatever moves (`KITH`), and the one for what he has with him (`HIS`). Who changes how the light falls in one of them does it in the others. `surface.ts` is the island's.
+- What is of the wood stays as it is also in something that just goes from before him (`WOODS`): the rest does not know how a trunk is painted.
 - `draw/still.ts` puts the triangles of every block and every prop in that order as they go to the card, and each corner there only once (`welded`, gpu.ts). One program draws the copies of a family and what of it stands there once (`BOTH`, `NO_COPY`).
 - Whether a change is the same picture: `near-places` before and after, point by point. These were: 0.002 of 255 at the most.
+
+### No program of the alp carries the island
+
+Somebody who opens the finished game for the first time waits in the dark until his card has compiled its programs, and stands still at the first drawing with each. That goes with how long a program is **once everything is written out where it is called**: a function that is asked in eleven places stands there eleven times. So (2027-01-01):
+
+| program | can do on the alp | the alp's own text |
+|---|---|---|
+| `toy`, everybody with bones | the thirty stuffs of those who live there and of the alp's hats | `#if !AS_ALP` round the island's branches in `toys.ts`, `stuffs.ts`, `oddstuff.ts` |
+| `skin`, he himself | nothing but him, and nobody sees him through a thing | `alp/{coat,he,wheel}.ts`; `lean` in `fit.ts` |
+| the rest, and `live` | the alp's stuffs, but what is of the wood only where it moves; of the island's matt, gloss, flat (also as the paper of whoever wants something), cloth, water, glow, a window | `KITH` in `alp/kin.ts` |
+| `him`, what he has with him | the same, and a crumb of cheese | `HIS` in `alp/kin.ts` |
+| `land`, the ground | turf, earth, rock, gravel | `alp/land.ts`, `alp/floor.ts` (flagstones are switched off there: `FLAGS`) |
+
+- **How long each of them is** says `draw/length.check.ts`, in a second and without a card.
+- **Who brings something new asks `alp/stuffs.check.ts`**: it says who is made of what, and whose program does not know it. A figure of rubber would be black on the alp (`draw/branches.test.ts` says so too), a thing of the island's wood is painted like something matt.
+- **Ask for a light once.** `sunbeam`, `about`, `airAt` (so `mirrored`, `hazy`) and `painted` are the long ones. What a point is made of is always one stuff, so let each stuff only say what it wants (which way it mirrors, how blurred, how much) and count the light after the last of them, as the end of `main` in `alp/he.ts` does: there the sky had stood twenty times. Two of them at once are a loop.
+- **A loop whose end is no constant** is never unrolled: five points of his face, four of a slope (`feels` in `mien.ts`, `ledge` in `verge.ts`).
+- Where the two differ, `#if AS_ALP` stays short. Where a whole way through is another one it is written down by itself.
 
 ## What every place uses (`isle/`)
 

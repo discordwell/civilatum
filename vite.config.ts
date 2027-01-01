@@ -247,22 +247,26 @@ function groundOf(): Plugin {
 
 /**
  * Of Big Cheese's two pages the one paints nothing but the alp and the other never does, and the painter asks in one place which style it is (world/draw/kit.ts). What it has for the others stays at home: shaders of felt, lawn
- * and sky there (65 kB), and here all of the alp's (cheese/noAlp.ts), whose lines are taken out of the shaders they share as well.
+ * and sky there (65 kB), and here all of the alp's (cheese/noAlp.ts). And of the shaders they share each page gets its own lines and not the other's: of 185,000 letters of one program half had been the island's, and every card
+ * read them thirty times to leave them out.
  */
 function oneStyle(game: Game | null): Plugin {
-  /** A shader without what stands between `#if AS_ALP ...` and its `#else` or `#endif`, as long as all of that is in one piece. */
-  const without = (glsl: string): string => {
-    const out: string[] = [], open: { is: 'theirs' | 'alps'; on: boolean }[] = []
+  const alp = game === 'cheese'
+  /** What one knows beforehand of an `#if`; null: nothing. */
+  const known = (on: string): boolean | null => (on === 'AS_ALP' ? alp : on === '!AS_ALP' ? !alp : /(^|&&)\s*AS_ALP\s*(&&|$)/.test(on) && !alp && !on.includes('||') ? false : null)
+  /** A shader without the lines between an `#if` of which one knows that it does not hold and its `#else` or `#endif`, as long as all of that is in one piece. */
+  const own = (glsl: string): string => {
+    const out: string[] = [], open: { known: boolean; on: boolean }[] = []
     for (const line of glsl.split('\n')) {
-      const [, what, on] = /^\s*#(if|ifdef|ifndef|else|elif|endif)\b(.*)/.exec(line) ?? [], there = open.every((o) => o.on), last = open.at(-1)
+      const [, what, on = ''] = /^\s*#(if|ifdef|ifndef|else|elif|endif)\b(.*)/.exec(line) ?? [], there = open.every((o) => o.on), last = open.at(-1)
       if (what?.startsWith('if')) {
-        const alps = what === 'if' && /(^|&&)\s*AS_ALP\s*(&&|$)/.test(on!) && !on!.includes('||')
-        if (there && !alps) out.push(line)
-        open.push({ is: alps ? 'alps' : 'theirs', on: !alps })
+        const holds = what === 'if' ? known(on.replace(/\/\/.*/, '').trim()) : null
+        if (there && holds === null) out.push(line)
+        open.push({ known: holds !== null, on: holds ?? true })
       } else if (what && !last) return glsl
-      else if (what && last!.is === 'alps') {
+      else if (what && last!.known) {
         if (what === 'elif') return glsl
-        if (what === 'else') last!.on = true
+        if (what === 'else') last!.on = !last!.on
         else open.pop()
       } else {
         if (there) out.push(line)
@@ -276,7 +280,7 @@ function oneStyle(game: Game | null): Plugin {
     transform(code, id) {
       if (!linked(game) || !/\/src\/streamer\/world\/draw\/[^/]+\.ts$/.test(id)) return null
       if (id.endsWith('/kit.ts')) code = game === 'cheese' ? code.replace(/style === "alp"/g, 'true').replace(/BARE\.includes\(style\)/g, 'true').replace(/style === "1985"/g, 'false').replace('Object.keys(STYLES)', '["alp"]') : code.replace(/style === "alp"/g, 'false').replace('Object.keys(STYLES)', 'Object.keys(STYLES).filter((s) => s !== "alp")')
-      return { code: game === 'island' ? code.replace(/`(?:\\.|[^`\\])*`/g, (text) => (/#if AS_ALP/.test(text) ? `\`${without(text.slice(1, -1))}\`` : text)) : code, map: null }
+      return { code: code.replace(/`(?:\\.|[^`\\])*`/g, (text) => (/#if !?AS_ALP/.test(text) ? `\`${own(text.slice(1, -1))}\`` : text)), map: null }
     },
   }
 }

@@ -31,7 +31,7 @@ export const FINERY = `
 #if AS_ALP
   }else if(K>=Petal&&K<=Fluff){
     float second=sat(1.-marks_.x), third=K==Fluff?0.:sat(1.-marks_.z), vein=K==Nut?0.:exp(-sq(seam/.012));
-    c=mix(mix(lin(A),lin(B),second),lin(C),third);
+    c=mix(mix(la_,lb_,second),lc_,third);
     if(K==Petal&&worn>1.5){
       // The bellflower: its folds, the ribs of its five lobes, veins that branch; pale at its mouth, white at its very edge. W.y goes from there, 0, to its foot, 1. (Codex)
       soft=.76; shine=.075; tight=14.; napped=.16;
@@ -57,8 +57,8 @@ export const FINERY = `
         float u=seam/(.1+.3*smoothstep(0.,.55,W.y)), v=W.y;
         float feather=lumps_(vec2(seam*34.+5.*lumps_(vec2(v*3.,seam*9.)),v*2.6-seam*5.)+float(third>.5)*3.), fine_=lumps_(vec2(seam*90.,v*3.4-seam*9.)+7.);
         float flame=smoothstep(.34,.62,(1.05-u)*.62+.55*(feather-.42)+.22*(fine_-.5)+.18*(1.-smoothstep(.2,.75,v)));
-        c=mix(lin(B)*(.9+.14*tuft.r),lin(A)*(.8+.45*feather),flame*(1.-.0*third));
-        c=mix(c,lin(C),third); vein*=.35;
+        c=mix(lb_*(.9+.14*tuft.r),la_*(.8+.45*feather),flame*(1.-.0*third));
+        c=mix(c,lc_,third); vein*=.35;
       }
       // So thin that one sees the sun through it, with fine veins from its foot to its edge, and a bloom on it like velvet.
       soft=.55; shine=.12; tight=12.; napped=.4;
@@ -90,8 +90,8 @@ export const FINERY = `
         w+=.75*(vec2(lumps_(w*1.3+3.),lumps_(w*1.3+17.))-.5);
         float g1=abs(lumps_(w)*2.-1.), g2=abs(lumps_(w.yx*vec2(1.7,1.5)+11.)*2.-1.), high=min(g1,g2*1.1+.05), s=clear(.05,px), ditch=1.-smoothstep(.02,.17,high);
         relief=.03*smoothstep(0.,.5,high)*s+.004*(tuft.r-.5)+.002*nap.g*fine;
-        c=mix(lin(A),lin(B),smoothstep(.15,.7,high))*(.82+.26*tuft.r)*(.9+.2*nap.r);
-        c=mix(c,lin(C)*(.7+.5*nap.r),ditch*.62*s); open*=1.-.45*ditch*s; seam=9.; shine=.035; tight=9.; mirror_=0.; rough_=.3; wavy=.12;
+        c=mix(la_,lb_,smoothstep(.15,.7,high))*(.82+.26*tuft.r)*(.9+.2*nap.r);
+        c=mix(c,lc_*(.7+.5*nap.r),ditch*.62*s); open*=1.-.45*ditch*s; seam=9.; shine=.035; tight=9.; mirror_=0.; rough_=.3; wavy=.12;
       }else if(worn<-.5){
         // The cup of an acorn: rows of small scales from the stalk to the rim, each lying over the next one down and pressed flat, grey hairs on them; seam counts the rows.
         float U=atan(W.z,W.x+1e-5)*26./6.2832, V=seam, s=1.-smoothstep(.25,.7,max(fwidth(U),fwidth(V)));
@@ -100,7 +100,7 @@ export const FINERY = `
         float x=over?x1:fract(U+.5*mod(i+1.,2.))-.5, e=over?end_-f:f-end_;
         float lip_=over?exp(-e/.12):0., deep_=over?0.:exp(-e/.2), ridge=1.-smoothstep(0.,.4,abs(x));
         n=normalize(n-slope((over?.55+1.2*lip_:-.8*deep_)*dFdx(V)-2.2*x*dFdx(U),(over?.55+1.2*lip_:-.8*deep_)*dFdy(V)-2.2*x*dFdy(U))*.05*s);
-        c=mix(c,lin(B)*(.8+.3*nap.r),.55*lip_*s); c*=1.-(.62*deep_-.12*ridge)*s; open*=1.-.5*deep_*s; seam=9.;
+        c=mix(c,lb_*(.8+.3*nap.r),.55*lip_*s); c*=1.-(.62*deep_-.12*ridge)*s; open*=1.-.5*deep_*s; seam=9.;
       }
       float groove=exp(-sq(seam/.02))+.45*exp(-sq(seam/.05));
       c*=1.-.62*min(groove,1.)*(1.-.6*k);
@@ -135,7 +135,7 @@ export const FINERY = `
         vec2 f=vec2(fract(u)-.5,fract(v)-.5), m=vec2(f.x*6.2832*r/15.,f.y/8.2); // metres from the middle of it
         float d=length(m*vec2(1.25,.95)), hollow=exp(-sq(d/.034)), s=clear(.09,px);
         relief=-.034*hollow*s;
-        c*=(1.-.5*hollow*s)*(.82+.3*tuft.g); open*=1.-.35*hollow*s; c+=lin(A)*.12*smoothstep(.03,.06,d)*s;
+        c*=(1.-.5*hollow*s)*(.82+.3*tuft.g); open*=1.-.35*hollow*s; c+=la_*.12*smoothstep(.03,.06,d)*s;
         float pip=1.-smoothstep(.75,1.05,length(m/vec2(.0125,.021))), side_=m.x/.0125;
         vec3 seed=mix(lin(vec3(.95,.78,.3)),lin(vec3(.62,.3,.1)),smoothstep(-.6,.9,side_+.6*(hash(vec2(floor(u),row))-.5)));
         c=mix(c,seed,pip*s); relief+=.012*pip*s; glint=mix(1.,.55,pip); soft=mix(soft,.3,pip);
@@ -156,7 +156,7 @@ export const FINERY = `
         float d=dimpled(q), s=clear(.05,px)*third, pit=1.-smoothstep(.2,.42,d);
         relief-=.012*pit*s; black=sat(black+.55*pit*s*(.4+.6*(1.-worn)));
       }
-      vec3 bare=ag?vec3(.86,.85,.83):lin(A);
+      vec3 bare=ag?vec3(.86,.85,.83):la_;
       c=mix(bare*(.9+.16*tuft.g),ag?vec3(.075,.062,.055):vec3(.13,.075,.03),black*.82);
       if(!ag) c=mix(c,vec3(.1,.2,.15),.6*smoothstep(.62,.85,tuft.b+.35*(1.-open))*black);
       // Thin scratches, all ways, that one sees only where it shines.
@@ -226,7 +226,7 @@ export const FINERY = `
           // Five bands along it, dark brown, the middle ones broader; they do not quite go into the seam.
           float a=atan(W.z,W.x+1e-5), r=length(W.xz), b=0.;
           for(int i=0;i<5;i++){ float at_=-.95+.47*float(i)+(i==4?.1:0.), wide=i==2||i==3?.15:i==1?.11:.06, d=abs(a-at_), e=max(fwidth(a),.02); b=max(b,1.-smoothstep(wide-e,wide+e,d+.03*(tuft.r-.5))); }
-          c=mix(c,lin(C)*(.8+.4*tuft.r)*(.9+.2*line_*s),b*smoothstep(.012,.05,r)); third=b;
+          c=mix(c,lc_*(.8+.4*tuft.r)*(.9+.2*line_*s),b*smoothstep(.012,.05,r)); third=b;
         }
         float rub=smoothstep(.55,.8,tuft.b+.2*(nap.r-.5));
         c=mix(c,vec3(bright(c))*vec3(1.1,1.03,.9)+.06,.45*rub); glint=1.-.7*rub;
@@ -304,7 +304,7 @@ export const FINERY = `
       paste*=1.-.2*smoothstep(.6,.8,brushed(flatten(lies_,M)*.8,px).g);
       vec2 q=flatten(lies_,M)/.05;
       float cloth_=.5+.25*sin(q.x*6.2832)+.25*sin(q.y*6.2832), s=clear(.05,px);
-      vec3 bark_=lin(C)*(.6+.55*tuft.r)*(.86+.25*nap.r)*(.85+.25*cloth_*s);
+      vec3 bark_=lc_*(.6+.55*tuft.r)*(.86+.25*nap.r)*(.85+.25*cloth_*s);
       bark_=mix(bark_,vec3(.42,.38,.3),.45*smoothstep(.55,.78,tuft.b));
       c=mix(paste,bark_,k); relief=mix(-.004*vein,.003*cloth_*s,k); rough_=mix(.09,.3,k); wavy=mix(.1,.22,k);
       passes=.14*(1.-k); passed=c*vec3(1.1,.8,.4);
@@ -321,14 +321,14 @@ export const FINERY_LIGHT = `
 #if AS_ALP
   if(passes>0.){
     // Its own back wall does not stand in the way: that is as thin as itself.
-    float in_=sunbeam(P+key*.7,key), into=max(dot(way,key),0.), i2=into*into;
-    lit+=(glow*in_*(max(-l*.82+.18,0.)*(.7+2.1*i2*i2)+.1)+shade*.22*r.a)*passed*passes;
+    float into=max(dot(way,key),0.), i2=into*into;
+    lit+=(glow*beyond_*(max(-l*.82+.18,0.)*(.7+2.1*i2*i2)+.1)+shade*.22*r.a)*passed*passes;
   }
   if(K==Silver||K==Brass){
     // Metal is what it mirrors: the sky above, the dark line of the wood at its foot, the meadow below, and the sun as a broad stroke. In the shade of the sky alone it had looked like plaster.
     vec3 to_=reflect(way,n);
     float up_=to_.y+.12*(tuft.r-.5), s_=max(dot(to_,key),0.);
-    vec3 round_=mix((glow*.13*sun+shade*.1)*vec3(.62,.72,.3),airAt(normalize(vec3(to_.x,max(to_.y,.03),to_.z))),smoothstep(-.1,.12,up_));
+    vec3 round_=mix((glow*.13*sun+shade*.1)*vec3(.62,.72,.3),over_sky,smoothstep(-.1,.12,up_));
     round_*=1.-.72*exp(-sq((up_+.03)/.1));
     round_+=glow*(2.6*pow(s_,26.)+.5*pow(s_,5.))*(.3+.7*sun);
     lit=mix(lit*.4,c*round_*(.55+.6*r.a)*1.25,.75*glint+.1);

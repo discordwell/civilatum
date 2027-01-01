@@ -967,10 +967,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       const mixes = later && floats(gl) && !!pace.step(alp).mixes
       if (later) for (const p of k.indoors(set, mixes)) p.ask()
       holds(gl, false)
-      if (mixes) {
-        k.steady.ready()
-        k.skin.writes()
-      }
+      if (mixes) k.steady.ready()
       k.map!.bay.wear(style)
       if (later) {
         yield* together(gl, k.load(turn, true), k.carve(turn), own(k.skin.coats()), own(k.map!.load(true)))
@@ -984,7 +981,6 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         k.meadow.tries()
         k.spray().tries()
         k.steady.ready()
-        k.skin.writes()
       } else void k.holed
       yield* together(gl, k.load(turn, alp), ...(alp ? [k.alp().load(turn), k.carve(turn), own(k.skin.coats()), own(k.meadow.load(w))] : []), own(k.map!.load()), own(k.pools.load(w)))
       there.add(k.map!)

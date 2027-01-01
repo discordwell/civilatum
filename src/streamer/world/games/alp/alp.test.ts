@@ -5,8 +5,10 @@ import { brought, liftsOf } from '../../isle/lift'
 import { metresTo } from '../../isle/route'
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
+import { SEA } from '../../ride/tuning'
+import { waterAt } from '../../ride/water'
 import { heightAt } from '../../solid/land'
-import type { Eye, Input, State, V3, World } from '../../types'
+import type { Eye, Input, State, V3, Wheel, World } from '../../types'
 import { game, type Rules } from '.'
 import { hands, stand } from './hands'
 
@@ -187,4 +189,14 @@ it('one sees the face of the snail when she is home', () => {
   expect(eye).toBeTruthy()
   const to = Math.atan2(me.at[2] - eye![2], eye![0] - me.at[0])
   expect(Math.abs(Math.atan2(Math.sin(to - me.yaw), Math.cos(to - me.yaw)))).toBeLessThan(1.4)
+})
+
+// What helps whoever pushes at a steep bank out of the water is a swimming ring on the island. Up here nobody sees one, and his cheese had floated on nothing, as high as on that (somebody who played it, 2027-01-01).
+it('in the pool under the fall he lies as deep in the water as his cheese does, also while he is helped out of it', () => {
+  const p = w.spots['brook.fall']!, { s, goes } = begins({ at: [...p.at, p.yaw + Math.PI / 4] }), wheel = (): Wheel => s.ride as Wheel, deep = (): number => (waterAt(w, s.ride.at[0], s.ride.at[2], s.ride.at[1]) ?? -Infinity) - s.ride.at[1]
+  goes({ drive: 1 }, () => wheel().ring === 1, 60 * 40)
+  expect(wheel().ring).toBe(1)
+  goes({}, () => false, 90)
+  expect(wheel().ring).toBe(1)
+  expect(deep() / wheel().radius).toBeCloseTo(SEA.draft, 1)
 })

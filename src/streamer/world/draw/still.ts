@@ -5,7 +5,7 @@ import { room, ROOM } from '../ride/careye'
 import { STRIDE } from '../land/blocks'
 import { ALP } from '../alp/stuff'
 import { STUFF, type Block, type Copies, type LooseKind, type MapDef, type Quat, type State, type World } from '../types'
-import { familyOf, NO_COPY, REST } from './alp/families'
+import { familyOf, NO_COPY, REST, WOODS } from './alp/families'
 import { sees, seesBox, type Planes } from './eye'
 import type { Begin } from './goes'
 import { bindTexture, corners, grid, openTexture, pack, PACKED, welded, type GL, type Pass } from './gpu'
@@ -106,6 +106,8 @@ function byFamily(data: Uint8Array): readonly [data: Uint8Array, from: Uint32Arr
   return [out, from]
 }
 
+/** Who is thin goes with the rest, for only that knows how to, but for what is of the wood (alp/families.ts): which program draws what of him, from which family to which. */
+const GONE_WITH = [[REST, 0, WOODS], [WOODS, WOODS, WOODS + 1], [REST, WOODS + 1, REST + 1]] as const
 /** What goes thin right before the lens (shade.ts, atLens): from so much of the way to him on. */
 const LEAFY: ReadonlySet<number> = new Set<number>([STUFF.leaves, STUFF.cloth, ALP.grown]), LENS = 0.85
 /** Of so many corners of triangles one is left, at the most, where each lies on the card once (welded): on the alp it is 0.3. What has more of them gets a shelf of its own. */
@@ -696,7 +698,6 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
         if (some && leaner && k.leaner) join(k, some)
         for (let q = 0; some && q < shapes.length; q++) for (let g = 0; g < (leaner ? LEAN : 1); g++) {
           const { first, n: whole, solid, and } = shapes[q]!, many = dark ? solid : whole
-          // Whoever is thin goes with the rest, for only that knows how to.
           for (const fading of of && faint ? [0, 1] : [0]) {
             const begun = n
             for (let i = 0; i < some; i++) if (which[i] === q * LEAN + g && (!of || fades[i] === fading)) chosen[n++] = who[i]!
@@ -708,13 +709,14 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
               for (let h = g; h && !less; h--) less = k.leaner?.[q]?.[h - 1]
             }
             const put = (family: number, from: number, count: number, net: WebGLVertexArrayObject): void => {
-              const t = fading && pane ? pane : turns[family]!
+              const t = fading && pane && family === REST ? pane : turns[family]!
               t.at.push(from, count, begun, n - begun)
               t.kinds.push(k)
               t.nets.push(net)
             }
-            const from = less ? less.first : first, net = less ? less.vao : vao, each = of && !fading ? (less ? less.from : k.each[q]) : null
-            if (each) for (let f = 0; f <= REST; f++) { const count = each[f + 1]! - each[f]!; if (count) put(f, from + each[f]!, count, net) }
+            const from = less ? less.first : first, net = less ? less.vao : vao, each = of ? (less ? less.from : k.each[q]) : null
+            if (each && fading) for (const [f, a, b] of GONE_WITH) { const count = each[b]! - each[a]!; if (count) put(f, from + each[a]!, count, net) }
+            else if (each) for (let f = 0; f <= REST; f++) { const count = each[f + 1]! - each[f]!; if (count) put(f, from + each[f]!, count, net) }
             else put(REST, from, less ? less.n : many, net)
             if (and && !less) put(REST, ...and, vao)
           }
@@ -831,7 +833,7 @@ export function loose(gl: GL, w: World) {
   const all = copies(gl, kinds.map(({ kind: { id, draw, far, seen, plain, hangs }, who }) => ({
     prop: { id, draw, far, seen, plain, hangs }, n: who.length, place: new Uint8Array(who.length).fill(255),
     at: Float32Array.from(who.flatMap((i) => [...standing(w.loose[i]!.at, w.loose[i]!.q), 1, 1, 1])),
-  })), false, w.map.lays)
+  })), false, w.map.lays, w.map.id === 'alp')
   let moved = new Set<number>()
   /** Whoever lies as he lay in the last picture, and as large: nearly all of them. */
   const lay = new Map<number, { at: V3; q: Quat; k: number; tint?: RGB }>()

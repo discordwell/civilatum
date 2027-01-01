@@ -55,6 +55,11 @@ export function skinAt(w: World, s: State, x: number, z: number): number | null 
   return y === null || y !== w.map.sea ? y : y + wavesAt(w, s, x, z, y - bedAt(w, x, y, z))
 }
 
+/**
+ * How much air there is in the ring one sees round him, 0 to 1. On the alp there is none: nobody has toys of pink plastic up there, and its own page never had one. It still helps him, unseen, for else he would get up no steep bank:
+ * but he lies in the water as deep as his cheese does, and paddles.
+ */
+export const ringSeen = (s: State, r: Wheel): number => (s.map === 'alp' ? 0 : r.ring ?? 0)
 /** Lifts it as water does. True while it swims: it is off the ground. */
 export function swim(w: World, s: State, r: Wheel, ground: number): boolean {
   const level = s.carry?.deep ? null : waterAt(w, r.at[0], r.at[2], r.at[1])
@@ -64,7 +69,7 @@ export function swim(w: World, s: State, r: Wheel, ground: number): boolean {
   }
   const bed = Math.max(ground, bedAt(w, r.at[0], level, r.at[2]))
   const y = level === w.map.sea ? level + wavesAt(w, s, r.at[0], r.at[2], level - bed) : level
-  const draft = (s.carry?.swims ? SEA.duck : r.ring ? SEA.draft + (SEA.ring - SEA.draft) * r.ring : SEA.draft) * r.radius
+  const draft = (s.carry?.swims ? SEA.duck : SEA.draft + (SEA.ring - SEA.draft) * ringSeen(s, r)) * r.radius
   const dry = r.wet < 0.25
   r.wet += (clamp((y - r.at[1]) / draft) - r.wet) * 0.2
   if (dry && r.wet >= 0.25 && Math.abs(r.v) > 1.2) say(s, 'splash', 1, r.at, clamp(Math.abs(r.v) / 9))

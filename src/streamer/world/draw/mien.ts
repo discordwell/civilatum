@@ -20,7 +20,8 @@ uniform vec4 mien[3];
 #define DOWN_ act(3).x
 `
 
-export const FACE = `
+/** All of it, in two ways. `once`: every point of his face that is asked for, up to five of them, in one loop whose end no compiler can know: written out wherever somebody asks, as the island has it, it stands there eleven times. */
+export const faceOf = (once: boolean): string => `
 const float LIP=${LIP.y}, MOUTH=${LIP.wide};
 const vec2 HINGE=vec2(.02,-.16);
 float gapes(){ return max(clamp(face.z,0.,1.),.17*GRIT); }
@@ -63,13 +64,19 @@ vec3 felt_(vec3 q,float lower){
   if(lower>.5) q.xy=swung(q.xy,jaw()*w);
   return q;
 }
-vec3 moved(vec3 q,float lower){ return cheated(felt_(q,lower),q); }
+${once ? `/** What lies at \`q\`, and if somebody wants to know which way it looks there, what lies beside it, \`t\` and \`b\` away to both sides. Lower lip and upper one, where \`lower\` is below nothing. */
+vec3 felts[5];
+void feels(vec3 q,vec3 t,vec3 b,float lower,int many){
+  for(int i=0;i<many;i++) felts[i]=felt_(q+(i==1?t:i==2?-t:i==3?b:i==4?-b:vec3(0.)),lower<0.?float(i):lower);
+}
+vec3 moved(vec3 q){ return cheated(felts[0],q); }` : 'vec3 moved(vec3 q,float lower){ return cheated(felt_(q,lower),q); }'}
 /** And which way it looks there: from two points beside it. */
 void skin(inout vec3 q,inout vec3 n,float lower){
   vec3 t=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))), b=cross(n,t);
-  vec3 p=moved(q,lower);
-  // Wide enough apart that the corner of his mouth is a fold and not a scratch.
-  vec3 m=cross(moved(q+t*.034,lower)-moved(q-t*.034,lower),moved(q+b*.034,lower)-moved(q-b*.034,lower));
+${once ? `  // Wide enough apart that the corner of his mouth is a fold and not a scratch.
+  t*=.034; b*=.034;
+  vec3 p=moved(q), m=cross(cheated(felts[1],q+t)-cheated(felts[2],q-t),cheated(felts[3],q+b)-cheated(felts[4],q-b));` : `  vec3 p=moved(q,lower);
+  vec3 m=cross(moved(q+t*.034,lower)-moved(q-t*.034,lower),moved(q+b*.034,lower)-moved(q-b*.034,lower));`}
   n=m/max(length(m),1e-7);
   q=p;
 }
@@ -80,7 +87,7 @@ void mouthed(inout vec3 q,inout vec3 n){
   vec2 uv=vec2(0.);
   if(K==Mouth){
     uv=vec2(data.x,(1.-2.*data.y)*sqrt(max(0.,1.-data.x*data.x)));
-    vec3 a=felt_(q,0.), b=felt_(q,1.);
+    vec3 a=${once ? 'felts[0]' : 'felt_(q,0.)'}, b=${once ? 'felts[1]' : 'felt_(q,1.)'};
     q=mix(a,b,data.y);
     // How far in it goes: shut, or with his teeth together, hardly at all; and only a little open it is dark right behind his lips, or from the side one sees through him there.
     float in_=.004+mix(.02,.36,smoothstep(.2,.5,g)*(1.-.96*GRIT))*pow(max(0.,sin(3.14159*data.y)),.75)*pow(max(0.,1.-data.x*data.x),.4);
@@ -90,9 +97,9 @@ void mouthed(inout vec3 q,inout vec3 n){
   }else if(K==Thread){
     // A felt lip that rolls round the edge. The more he opens it the thinner it is drawn.
     uv=vec2(cos(data.y*6.2831853),sin(data.y*6.2831853));
-    q=moved(q,data.x)+n*(.0125-.004*g+.0012*sin(data.y*106.81))+vec3(.004,0.,0.);
+    q=moved(q${once ? '' : ',data.x'})+n*(.0125-.004*g+.0012*sin(data.y*106.81))+vec3(.004,0.,0.);
   }else if(K==Tooth){
-    vec3 r=moved(vec3(${LIP.tooth}),0.);
+    vec3 r=moved(vec3(${LIP.tooth})${once ? '' : ',0.'});
     q=r+vec3(.006,-.03,0.)+vec3(q.x*.021+.3*q.y*.05,q.y*.05,q.z*.045);
     uv=vec2(0.,1.);
   }else if(K==Tongue){

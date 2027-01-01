@@ -19,14 +19,22 @@ vec3 uneven(vec4 a,vec4 b){ return vec3(a.b,b.b,a.a)-.5; }
 /** Noise on something with three sides, without a seam. */
 vec4 all3(vec3 q,vec3 d){ vec3 a=d*d; a*=a; a/=max(dot(a,vec3(1.)),1e-4); return texture(pelt,q.yz,again.w)*a.x+texture(pelt,q.zx+.37,again.w)*a.y+texture(pelt,q.xy+.71,again.w)*a.z; }
 
-vec3 wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,vec3 lamp_,float px){
+// What of it the end has to know (he.ts): whether it is wax, and how far in one of its holes one looks, or in the crack where it has torn.
+bool waxed, holed;
+float hollow_=0., torn=0., took;
+vec4 mid_, tiny_;
+vec3 pocket, pocket_much=vec3(0.);
+/** What its rind or its cheese is like there. \`behind\`: how much sun stands on its other side. */
+void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
   vec3 flat_=vec3((Q.x<0.?-1.:1.)*wedge.y,wedge.x,0.);
   mat3 B=mat3(pose[0]);
-  vec3 look=safe(-V*B), light=safe(key*B), H=halfway(-V), lit;
-  float side=abs(Q.z), r=length(Q.xy), a=atan(Q.x,-Q.y), nv=sat(dot(n,V));
-  float fine=1.-smoothstep(.0035,.016,px), hollow_=0.;
+  vec3 look=safe(-V*B), light=safe(key*B);
+  float side=abs(Q.z), r=length(Q.xy), a=atan(Q.x,-Q.y);
+  float fine=1.-smoothstep(.0035,.016,px);
   vec4 big=all3(Q*.61,m), mid=all3(Q*2.3,m), tiny=all3(Q*7.7,m);
-  if(K==Wax||(K==Crumb&&side>.335&&r>.875)){
+  mid_=mid; tiny_=tiny;
+  waxed=K==Wax||(K==Crumb&&side>.335&&r>.875);
+  if(waxed){
     // The cloth: its threads go round the wheel and across the rind, a little crooked, and the wax has run into some of them.
     float p=K==Wax&&detail.x!=.5?detail.y:sat((r-.872)/.14);
     vec2 q=vec2(a*94.+(big.b-.5)*9.+(mid.b-.5)*2.,p*31.+2.*sin(a*3.)+(big.b-.5)*7.+(mid.b-.5)*2.);
@@ -47,18 +55,12 @@ vec3 wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,vec3 lamp_,float px){
     red=mix(red,mix(vec3(.4,.07,.045),vec3(.45,.33,.22),.55*smoothstep(.45,.8,tiny.b)),worn*.6*(.35+.65*smoothstep(.25,.6,tiny.r)));
     red*=1.-.55*crease*fine;
     red=mix(red,vec3(.33,.245,.165),upon.y*(.3+.5*runs)*smoothstep(.3,.65,mid.b+.2*tiny.b));
-    lit=painted(red,w,sun,around,.55)+red*lamp_;
-    // In a blue shade it stays red wax and does not turn to plum.
-    lit.g=max(lit.g,.055*lit.r);
-    lit.b=min(lit.b,.42*lit.g+.02*lit.r);
+    paints(red,w,.55,1.);
     // Light goes a little way into wax.
-    lit+=glow*vec3(.028,.0012,.0008)*(1.-sat(dot(w,key)))*sat(.3+dot(n,key))*sun;
-    float rough=mix(.3+.22*smoothstep(.3,.7,mid.b),.68,sat(worn*1.2+dust*.8))*(1.-.5*upon.x), nh=sat(dot(w,H));
-    vec3 seen_=shown(reflect(-V,w),around,rough);
-    seen_=mix(seen_,bright(seen_)*vec3(1.08,.97,.9),.7);
-    lit+=seen_*mix(.035,.5,pow(1.-sat(dot(w,V)),5.))*(1.-.75*rough);
-    lit+=glow*sun*gloss(nh,sat(dot(w,key)),sat(dot(w,V)),rough)*.045;
-    lit.b=min(lit.b,.6*lit.g+.015*lit.r);
+    also_=glow*vec3(.028,.0012,.0008)*(1.-sat(dot(w,key)))*sat(.3+dot(n,key))*sun;
+    float rough=mix(.3+.22*smoothstep(.3,.7,mid.b),.68,sat(worn*1.2+dust*.8))*(1.-.5*upon.x);
+    shows(reflect(-V,w),rough,mix(.035,.5,pow(1.-sat(dot(w,V)),5.))*(1.-.75*rough));
+    flashes(w,rough,.045);
   }else{
     vec3 Q_=K==Crumb?Q-flat_*dot(Q,flat_):Q;
     int surface=K==Crumb?2:abs(m.z)>.7?0:1;
@@ -71,7 +73,6 @@ vec3 wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,vec3 lamp_,float px){
     float aa=clamp(px*.6,.0006,.03), inside=1.-smoothstep(-aa,aa,rim);
     float cut=detail.x>.5?1.:dot(vec2(abs(Q.x),Q.y),wedge.yx), ends=surface==2?min(.485-side,.996-r):surface==1?min(cut,.36-side):min(cut,.9-r);
     // In one of them it has torn when it was cut.
-    float torn=0.;
     if(surface==2&&!gnawed){
       vec2 t=vec2(length(Q_.xy)-.66,(Q_.z*(Q.x<0.?-1.:1.)+.17)*1.);
       float l=t.x*.55+t.y*.83, across=t.x*.83-t.y*.55+.018*sin(l*31.)+.02*(mid.b-.5);
@@ -99,19 +100,15 @@ vec3 wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,vec3 lamp_,float px){
     base=mix(base,vec3(.8,.62,.3),.4*worn);
     base=mix(base,vec3(.34,.25,.165),upon.y*(surface==2?.12:.42)*smoothstep(.35,.7,mid.b+.2*tiny.b));
     float l=dot(w,key);
-    lit=painted(base,w,sun,around,.8)+base*lamp_;
+    paints(base,w,.8,1.);
     // What has gone in at a bright edge comes out beside it, warm; and against the sun its edges glow.
     float through=sat(.25-l)*(.35+.65*sat(-dot(V,key)));
-    float lights_=sunbeam(P+key*.3*length(B[0]),key);
-    lit+=glow*vec3(1.,.72,.34)*melts(max(ends,0.)*1.3+.02)*through*lights_*.62;
-    lit+=glow*base*vec3(1.,.6,.22)*.07*(1.-sun*smoothstep(-.3,.6,l))*lights_;
-    float nh=sat(dot(w,H)), rough=(surface==2?mix(.42,.3,smoothstep(.4,.7,mid.b)):.62)*(1.-.45*upon.x);
-    lit+=glow*sun*gloss(nh,sat(l),sat(dot(w,V)),rough)*(surface==2?.05:.028);
-    lit+=shown(reflect(-V,w),around,rough)*mix(surface==2?.028:.012,.13,pow(1.-sat(dot(w,V)),5.))*(1.-.6*rough);
+    also_=glow*vec3(1.,.72,.34)*melts(max(ends,0.)*1.3+.02)*through*behind*.62+glow*base*vec3(1.,.6,.22)*.07*(1.-sun*smoothstep(-.3,.6,l))*behind;
     // In the shade it is the light that has gone through it that one sees: it stays a warm thing.
-    lit+=base*(glow*.09+shade*.05)*vec3(1.1,.72,.26)*(1.-sun*smoothstep(-.1,.5,l));
-    lit.b=min(lit.b,.64*lit.g);
-    if(torn>0.) lit=mix(lit,painted(vec3(.35,.17,.04),w,sun*.35,around,.7),torn*.86);
+    also_+=base*(glow*.09+shade*.05)*vec3(1.1,.72,.26)*(1.-sun*smoothstep(-.1,.5,l));
+    float rough=(surface==2?mix(.42,.3,smoothstep(.4,.7,mid.b)):.62)*(1.-.45*upon.x);
+    flashes(w,rough,surface==2?.05:.028);
+    shows(reflect(-V,w),rough,mix(surface==2?.028:.012,.13,pow(1.-sat(dot(w,V)),5.))*(1.-.6*rough));
     hollow_=inside;
     if(inside>0.){
       // Each pocket is a sphere, smooth and a little wet: sun and eye both have to look in through its mouth.
@@ -136,23 +133,41 @@ vec3 wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,vec3 lamp_,float px){
       pit*=.92+.2*(skin_.b-.5);
       // The walls light each other: all that the sun gets to is nearly as bright, and what looks down is the darkest. (A ball has it the other way round, and that is what one takes a hole for that is lit like one.)
       float round_=dot(o,up_)/max(h.w,.001);
-      vec3 pocket=pit*(glow*mix(vec3(.62),smoothstep(vec3(-.35,-.22,-.12),vec3(.9),vec3(dot(ww,key))),.4)*lights*mix(1.12,.72,smoothstep(-.7,.8,round_))+(dome(ww)*around.a+around.rgb)*sky)+pit*lamp_*sky;
+      pocket=pit*(glow*mix(vec3(.62),smoothstep(vec3(-.35,-.22,-.12),vec3(.9),vec3(dot(ww,key))),.4)*lights*mix(1.12,.72,smoothstep(-.7,.8,round_))+(dome(ww)*around.a+around.rgb)*sky)+pit*lamp_*sky;
       // Light goes from wall to wall in there, and each time it is more orange.
-      pocket+=pit*vec3(1.,.55,.2)*(glow*lights_*sat(.2+dot(light,m))*mix(.16,.3,smoothstep(-.5*h.w,0.,over))+shade*.1)*(.4+.6*sky);
-      pocket+=glow*vec3(1.,.55,.17)*melts(max(ends,0.)*1.2+.05)*through*lights_*.5;
+      pocket+=pit*vec3(1.,.55,.2)*(glow*behind*sat(.2+dot(light,m))*mix(.16,.3,smoothstep(-.5*h.w,0.,over))+shade*.1)*(.4+.6*sky);
+      pocket+=glow*vec3(1.,.55,.17)*melts(max(ends,0.)*1.2+.05)*through*behind*.5;
       vec3 r_=reflect(-V,ww);
       float opens=smoothstep(.0,.5,dot(r_*B,m));
-      pocket+=shown(r_,around,.3)*mix(.03,.5,pow(1.-sat(dot(ww,V)),5.))*opens*sky*1.2+glow*lights*gloss(sat(dot(ww,H)),sat(dot(ww,key)),sat(dot(ww,V)),.5)*.03;
-
-      lit=mix(lit,pocket,inside);
+      pocket+=glow*lights*flash(ww,V,halfway(-V),.5)*.03;
+      // What of the world lies in it, or on the cheese round it: at its rim, a point wide, only the one of the two.
+      holed=inside>.5;
+      if(holed){ shows(r_,.3,0.); pocket_much=vec3(mix(.03,.5,pow(1.-sat(dot(ww,V)),5.))*opens*sky*1.2); }
     }
   }
-  // Snow and sawdust stick to what is damp and has been on the ground: the rind and what lies between, hardly to its sides, and in no hole.
-  float took=(1.-hollow_)*(K==Wax||(K!=Crumb&&abs(m.z)<.7)?1.:K==Crumb?.15:.75*smoothstep(.62,.88,r));
-  float sticks=smoothstep(.6,.72,all3(Q*24.,m).b+.4*(mid.b-.5))*(1.-smoothstep(.01,.03,px))+.25*smoothstep(.01,.03,px);
-  lit=mix(lit,painted(vec3(.78,.8,.83),n,sun,around,.7)+lamp_*.8,upon.w*took*smoothstep(.45,.75,mid.b+.25*tiny.b)*.9);
-  lit=mix(lit,painted(vec3(.72,.5,.27),n,sun,around,.3),upon.z*took*sticks*.7);
-  float d=min(distance(P,soleA),distance(P,soleB)), mid_=distance(P,.5*(soleA+soleB));
-  return lit*(1.-.6*exp(-sq(d*8.4)))*(1.-.26*exp(-sq(d*3.2)))*(1.-.18*exp(-sq(mid_*1.9)));
+  // Hardly to its sides, and in no hole.
+  took=(1.-hollow_)*(K==Wax||(K!=Crumb&&abs(m.z)<.7)?1.:K==Crumb?.15:.75*smoothstep(.62,.88,r));
+}
+/** In a blue shade it stays red wax and does not turn to plum. */
+vec3 waxen(vec3 lit){
+  if(waxed){ lit.g=max(lit.g,.055*lit.r); lit.b=min(lit.b,.42*lit.g+.02*lit.r); }
+  return lit;
+}
+/** What lies in the wax has next to no colour; and what lies in a hole is no light of the cheese round it. */
+vec3 dulled(vec3 world_){
+  if(waxed) return mix(world_,bright(world_)*vec3(1.08,.97,.9),.7);
+  if(holed) pocket+=world_*pocket_much;
+  return world_;
+}
+/** When all the light is on it: none of it goes blue, and then come the crack and the hole. */
+vec3 finished_(vec3 lit,vec3 n,vec3 m,vec3 V,float sun,vec4 around,float px){
+  lit.b=min(lit.b,waxed?.6*lit.g+.015*lit.r:.64*lit.g);
+  if(torn>0.) lit=mix(lit,painted(vec3(.35,.17,.04),looks,sun*.35,around,.7),torn*.86);
+  return hollow_>0.?mix(lit,pocket,hollow_):lit;
+}
+/** Under his feet it is dark. */
+float shaded_under(){
+  float d=min(distance(P,soleA),distance(P,soleB)), far=distance(P,.5*(soleA+soleB));
+  return (1.-.6*exp(-sq(d*8.4)))*(1.-.26*exp(-sq(d*3.2)))*(1.-.18*exp(-sq(far*1.9)));
 }
 `
