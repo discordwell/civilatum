@@ -882,7 +882,7 @@ export interface Mind {
   /** Ticks it has lasted, and how many it does. */
   at: number
   lasts: number
-  /** The how manieth thought that is, and what the last two were that were not the road: no two are quite the same. */
+  /** The how manieth thought that is, and what the last three were that were not the road, the latest first: no two are quite the same. */
   nth: number
   was: Muse[]
   /** Whom he looks after: the name in `State.cast`. */

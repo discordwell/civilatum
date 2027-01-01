@@ -24,7 +24,7 @@ const LATE = 0.25
 export const newMind = (): Mind => ({ is: 'road', at: 0, lasts: 60, nth: 0, over: 0, mid: 0, head: 0, most: 0, air: 0, was: [] })
 const ticks = (is: Muse, nth: number): number => { const [from, to] = LASTS[is]; return Math.round(from + (to - from) * chance(nth * 1.7 + 0.3)) }
 function comes(m: Mind, is: Muse, who?: string): void {
-  if (is !== 'road') m.was = [is, ...m.was].slice(0, 2)
+  if (is !== 'road') m.was = [is, ...m.was].slice(0, 3)
   Object.assign(m, { is, at: 0, nth: m.nth + 1, lasts: ticks(is, m.nth + 1), who })
 }
 /** Where whoever he looks after is now. */
@@ -56,11 +56,12 @@ function near(s: State, r: Wheel): string | undefined {
   }
   return best
 }
-/** What comes to his mind now: what is there comes before what he makes up, and never one of the last two things again. */
+/** What comes to his mind now: what is there comes before what he makes up, and none of the last three things again, or he only laughs: so all of them have their turn. */
 function next(s: State, r: Wheel, { was, nth }: Mind): readonly [Muse, string?] {
   const climbs = -(r.up[0] * Math.cos(r.yaw) - r.up[2] * Math.sin(r.yaw)), who = near(s, r), carries = Object.keys(s.cast).some((id) => rides(s, id))
-  const all: (readonly [Muse, boolean, number])[] = [['huffs', climbs > HILL, 3], ['whee', Math.abs(r.v) > RUNS && climbs < HILL / 2, 5], ['wind', Math.abs(r.v) > WIND, 2.5], ['rider', carries, 2], ['sees', !!who, 2.5], ['far', true, 1], ['basks', climbs < HILL, 1.6], ['hums', climbs < HILL, 1.4], ['you', true, 2]]
-  const can = all.filter(([is, may]) => may && !was.includes(is))
+  const all: (readonly [Muse, boolean, number])[] = [['huffs', climbs > HILL, 3], ['whee', Math.abs(r.v) > RUNS && climbs < HILL / 2, 6], ['wind', Math.abs(r.v) > WIND, 2.5], ['rider', carries, 2], ['sees', !!who, 2.5], ['far', true, 1], ['basks', climbs < HILL, 1.6], ['hums', climbs < HILL, 1.4], ['you', true, 3]]
+  // Where there is little to choose from, at least two are left.
+  const may = all.filter((a) => a[1]), old = was.slice(0, Math.max(1, may.length - 2)), can = may.filter(([is]) => !old.includes(is))
   let left = chance(nth * 3.1 + 0.9) * can.reduce((sum, a) => sum + a[2], 0)
   for (const [is, , much] of can) if ((left -= much) <= 0) return is === 'sees' ? [is, who] : [is]
   return ['far']
