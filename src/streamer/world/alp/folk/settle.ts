@@ -7,7 +7,7 @@ import { pileOf } from '../../isle/pile'
 import { waterAt } from '../../ride/water'
 import type { Site, State, V3, World } from '../../types'
 import { crowds } from './crowds'
-import { DORMOUSE } from './dormouse'
+import { DORMOUSE, onLoins } from './dormouse'
 import { fetcher } from './fetch'
 import { guest, type Guest } from '../guest'
 import { flyers } from './flyers'
@@ -190,12 +190,14 @@ export const STANDS: readonly (readonly [x: number, z: number])[] = (Object.keys
 const LOOK: Readonly<Record<Who, Lift>> = { snail: SNAIL, frog: FROG, dormouse: DORMOUSE, hedgehog: HEDGEHOG, marmot: MARMOT }
 
 /** How each of them sits on the hats. `small`: 0.6 of the mouse at the most, from his sole to the top of his helmet, and no wider than from ear to ear; on the ground each is as large as he is. `shows`: so far he looks past the
- * eye, in radians, so that one sees his face, and the snail's house as well; the marmot from the side, or from far off he is a lump on the helmet. `bows`: how far he leans out when he says hello. (rider.md, 2027-01-01) */
-const UP: Readonly<Record<Who, { small: number; shows: number; bows: number }>> = {
-  snail: { small: 0.4, shows: 0.95, bows: 0.45 }, dormouse: { small: 0.44, shows: 0.7, bows: 0 }, frog: { small: 0.55, shows: 0.7, bows: 0.28 }, hedgehog: { small: 0.45, shows: 0.75, bows: 0.35 }, marmot: { small: 0.345, shows: 1.15, bows: 0.45 },
+ * eye, in radians, so that one sees his face, and the snail's house as well; the marmot from the side, or from far off he is a lump on the helmet. `bows`: how far he leans out when he says hello. `clings`: how far he leans as the
+ * helmet slopes; who does all the way lies round it, stays on it and turns only his head. `behind`: nearer to its
+ * crown than the others (BEHIND), for lying down he had vanished behind it; `along`: his head is on the side to which the mouse looks, or the ear that is nearer to us lay before his face. (rider.md, 2027-01-01) */
+const UP: Readonly<Record<Who, { small: number; shows: number; bows: number; clings: number; behind?: number; along?: boolean }>> = {
+  snail: { small: 0.4, shows: 0.95, bows: 0.45, clings: 1 }, dormouse: { small: 0.44, shows: 0.7, bows: 0, clings: 1, behind: 0.08, along: true }, frog: { small: 0.55, shows: 0.7, bows: 0.28, clings: 0.45 }, hedgehog: { small: 0.45, shows: 0.75, bows: 0.35, clings: 0.45 }, marmot: { small: 0.345, shows: 1.15, bows: 0.45, clings: 0.15 },
 }
-/** So far behind the crown of the helmet they sit, in metres: a head's depth behind his face. */
-const BEHIND = 0.44
+/** So far behind the crown of the helmet they sit, in metres: a head's depth behind his face, and not yet where it goes down steeply. */
+const BEHIND = 0.22
 /** One of them fits into the room there is over his head anyway: for him the eye does not step back, and the mouse is as large as alone. */
 const CLEAR = 0.9
 /** Hello: whoever has got on for the first time leans out over the ear on this side, and looks at him past it. Seconds after he has landed: from, for, and gone; so far he moves over and up, in metres, for the ear is broad; and for
@@ -205,7 +207,7 @@ const part = new Sink()
 /** Which way he looks up there, measured from the eye: `past`, in radians to his left of it. So it does not matter that his own way turns in steps (isle/lift.ts), nor on which side the shorter way round is. */
 interface Turned { now: number; past: number; by: number }
 function onHim(id: Who, draw: Lift['draw']): Lift['draw'] {
-  const { small, shows, bows } = UP[id], all = new WeakMap<object, Turned>()
+  const { small, shows, bows, clings, along } = UP[id], all = new WeakMap<object, Turned>()
   return (sink, p) => {
     const was = p.me && all.get(p.me), rides = p.does === 'rides', off = p.does === 'leaves' || p.does === 'flies'
     if (!p.me || !p.eye || (!rides && !(off && was))) {
@@ -217,7 +219,7 @@ function onHim(id: Who, draw: Lift['draw']): Lift['draw'] {
     // The ear on the side of the lens: his nose points away from it, and both his eyes stay free. When he turns his head meanwhile whoever leans there comes over to the other one, upright half way.
     const ear = soft.to('ear', Math.sin(left - face) < 0 ? -1 : 1, 5), hello = rides && !p.falls && bows ? smooth((p.t - HELLO.from) / HELLO.comes) * (1 - smooth((p.t - HELLO.till) / HELLO.goes)) : 0
     // Until he sits he looks where he wants to go; then so far past the eye that one sees his face, on the side on which he is already; and the wrong way he sits backwards as it is.
-    const late = !was || p.now < was.now || p.now - was.now > 0.5, it = late ? { now: p.now, past: -left, by: 0 } : was, to = hello > 0.5 ? face - ear * 0.5 - left : p.wrong > 0.5 || Math.abs(left) < shows ? -left : shows * (Math.sin(it.past) > 0 ? 1 : -1)
+    const late = !was || p.now < was.now || p.now - was.now > 0.5, it = late ? { now: p.now, past: -left, by: 0 } : was, to = hello > 0.5 ? face - ear * 0.5 - left : !along && (p.wrong > 0.5 || Math.abs(left) < shows) ? -left : shows * (along && Math.abs(Math.sin(face - left)) > 0.2 ? Math.sign(Math.sin(face - left)) : Math.sin(it.past) > 0 ? 1 : -1)
     // Whoever has sat there for a while and was not drawn is there already.
     if (late && p.t > 0.5) it.past = to
     if (rides) {
@@ -228,10 +230,10 @@ function onHim(id: Who, draw: Lift['draw']): Lift['draw'] {
     all.set(p.me, it)
     // Out of it again as he gets off or is thrown.
     const by = off ? it.by * (1 - smooth(p.t / 0.25)) : it.by, ahead: V3 = [Math.cos(face), 0, -Math.sin(face)], out: V3 = [-Math.sin(face) * ear, 0, -Math.cos(face) * ear], way = add(out, ahead, HELLO.down)
-    const f = leaning(add(mul(out, (hello * HELLO.over) / small), [0, 1, 0], (hello * HELLO.up) / small), by, unit(way), hello * bows * Math.min(1, Math.hypot(...way)))
+    const bends = clings === 1 && p.dome ? 0 : hello, f = leaning(add(mul(out, (bends * HELLO.over) / small), [0, 1, 0], (bends * HELLO.up) / small), by, unit(way), bends * bows * Math.min(1, Math.hypot(...way)))
     part.clear()
     // The tower leans to his own side as far as he has not turned away from it.
-    draw(part, { ...p, lean: p.lean * Math.cos(by), eye: inside(f, p.eye), him: hello > 0.05 ? inside(f, add(mul(ahead, 1 / small), [0, -0.45 / small, 0])) : p.him })
+    draw(part, { ...p, lean: p.lean * Math.cos(by), eye: inside(f, p.eye), dome: p.dome && { o: inside(f, p.dome.o), x: turnedIn(f, p.dome.x), y: turnedIn(f, p.dome.y), z: turnedIn(f, p.dome.z) }, him: hello > 0.05 ? inside(f, add(mul(ahead, 1 / small), [0, -0.45 / small, 0])) : p.him })
     stamp(sink, part, f)
   }
 }
@@ -241,7 +243,8 @@ function leaning(o: V3, by: number, way: V3, tips: number): Frame {
   const f = turned(o, by), c = Math.cos(tips), n = Math.sin(tips), tip = (v: V3): V3 => { const along = dot(v, way), up = v[1]; return add(add(v, way, along * (c - 1) + up * n), [0, 1, 0], up * (c - 1) - along * n) }
   return { o, x: tip(f.x), y: tip(f.y), z: tip(f.z) }
 }
-const inside = (f: Frame, p: V3): V3 => { const d = add(p, f.o, -1); return [dot(d, f.x), dot(d, f.y), dot(d, f.z)] }
+const turnedIn = (f: Frame, v: V3): V3 => [dot(v, f.x), dot(v, f.y), dot(v, f.z)]
+const inside = (f: Frame, p: V3): V3 => turnedIn(f, add(p, f.o, -1))
 
 /** A slice of a branch that is held or leans: `up` is how far it looks to the sky (0: straight ahead), `round` how far to his left. */
 const held = (o: V3, up: number, round = 0): Frame => turned(o, Math.PI / 2 + round, -up, 0)
@@ -254,7 +257,7 @@ const beside = (a: number, ahead: number, high: number, far: number, aside = 0):
 export const HANGS: Readonly<Record<Who, Pick<Guest, 'wants' | 'neck' | 'back' | 'slice' | 'hangs'>>> = {
   snail: { wants: 'lettuce', neck: [1.2, 0.6, 0.2], back: [-0.92, 0.72, -0.1], slice: 0.27, hangs: (p) => (p.does === 'rides' ? beside(toLens(p), -0.36, 0.95, 0.86, 1.1) : null) }, frog: { wants: 'pond', neck: [0.62, 0.66, 0.36], back: [-0.5, 0.77, 0.84], slice: 0.33 }, marmot: { wants: 'rocks', neck: [0.58, 1.9, 0.36], back: [-0.56, 1.5, 0.16], slice: 0.3 },
   hedgehog: { wants: 'hedge', neck: [0.8, 0.5, 0.34], back: [-0.72, 1.6, 0.65], slice: 0.29, hangs: (p) => (p.does === 'rides' ? beside(clamp(toLens(p), -1.3, 1.3), 0, 0.5, 1.2) : held([1, 0.27, 0], 0.95)) },
-  dormouse: { wants: 'hollow', neck: [0.7, 0.72, 0.34], back: [-0.5, 1.36, 1.4], slice: 0.32, hangs: (p) => (p.does === 'waits' ? held([1.4, 0.3, 0.36], 0.35, -0.15) : held([-0.35, 1.56, 0], -0.1, toLens(p))) },
+  dormouse: { wants: 'hollow', neck: [0.7, 0.72, 0.34], back: onLoins, slice: 0.32, hangs: (p) => (p.does === 'waits' ? held([1.4, 0.3, 0.36], 0.35, -0.15) : held([-0.35, 1.56, 0], -0.1, toLens(p))) },
 }
 /** All who want to be taken somewhere. One line in the builder of the alp. */
 export function passengers(site: Site): void {
@@ -263,7 +266,7 @@ export function passengers(site: Site): void {
     // (`awake`: he sleeps at night as everybody does, but nobody up here has a lamp of his own for it.)
     site.spot(`${id}.home`, x, z, yaw)
     site.spot(id, ...(does.at ?? LOOK[id].at))
-    const it = guest({ ...LOOK[id], ...does, ...HANGS[id], small: UP[id].small, behind: BEHIND, clear: CLEAR, rests: 0, to: `alp.${id}.home`, step(me, s, w) { finds(w); does.step?.(me, s, w) } })
+    const it = guest({ ...LOOK[id], ...does, ...HANGS[id], small: UP[id].small, clings: UP[id].clings, behind: UP[id].behind ?? BEHIND, clear: CLEAR, rests: 0, to: `alp.${id}.home`, step(me, s, w) { finds(w); does.step?.(me, s, w) } })
     it.lift.draw = onHim(id, it.lift.draw)
     site.actor(it)
   }
