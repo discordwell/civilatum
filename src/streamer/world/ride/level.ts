@@ -112,7 +112,7 @@ const LAGS = 0.38, CATCHES = 6
 export function steady(s: State, e: Eye, free: boolean, own = false): Eye {
   const was = lasts.get(s), gone = was ? s.tick - was.tick : 0, before = asked.get(s)
   // Whether it is a cut says where it would be from one look to the next, and not how far it has fallen behind that: more than five metres behind it had jumped after it all at once.
-  const cuts = !before || Math.hypot(...sub(e.at, before)) > Math.max(CUTS[0], CUTS[1] * gone)
+  const cuts = !before || e.take !== was?.eye.take || Math.hypot(...sub(e.at, before)) > Math.max(CUTS[0], CUTS[1] * gone)
   asked.set(s, e.at)
   if (!was || free || gone < 0 || gone > 30 || cuts) return e
   let to = e

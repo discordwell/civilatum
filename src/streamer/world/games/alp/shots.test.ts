@@ -1,7 +1,9 @@
 import { expect, it } from 'vitest'
 import { brought } from '../../isle/lift'
 import { buildNow } from '../../land/build'
+import { lens } from '../../land/lens'
 import { create, step } from '../../ride'
+import { eyeOf } from '../../ride/eye'
 import type { Eye, Input, State, World } from '../../types'
 import { game, type Rules } from '.'
 import { DAY, filmed, goesTo, hourOf } from './day'
@@ -38,6 +40,23 @@ it('whoever takes the keys has his own lens in the same picture, and keeps it', 
   goes(() => !!r.shot, 60 * 15, { drive: 1 })
   expect(r.shot).toBeFalsy()
 }, 30000)
+
+// On a machine that draws twenty pictures a second the lens may go seven metres from one to the next without a cut (ride/level.ts), and from before him to his other side is less: there it swung over to him for a quarter of a second, and he was at the edge of the picture (2027-01-01).
+it('whatever it cuts to, he is in the picture from the first look on', () => {
+  const { s, r, goes } = begins()
+  let was: string | undefined, n = 0
+  for (let t = 3; t < 60 * 270; t += 3) {
+    goes(() => false, 3)
+    const e = eyeOf(w, s, 16 / 9, false, (from) => game.eye!(r, s, w, from, 16 / 9)), now = r.shot ? `${r.shot.kind} ${r.shot.tick}` : undefined
+    if (now !== was && !s.fall && !s.hang && !s.held) {
+      const [x, y, z] = s.ride.at, p = lens(e, 1600, 900).see([x, y + 2.4, z])
+      expect(p && Math.max(Math.abs(p.x / 800 - 1), Math.abs(p.y / 450 - 1)), `${(t / 60).toFixed(1)} s, from ${was ?? 'his own'} to ${now ?? 'his own'}`).toBeLessThan(0.75)
+      n++
+    }
+    was = now
+  }
+  expect(n).toBeGreaterThan(20)
+}, 90000)
 
 it('for whoever looks on evening and night come by themselves, and whoever takes the keys then has the morning of his bells again', () => {
   const r = { hour: 0, night: 0, dawn: 0, stood: 0, bells: ['yard', 'hut'] } as unknown as Rules, s = { tick: 0 } as State, all = hourOf(2 / 12)

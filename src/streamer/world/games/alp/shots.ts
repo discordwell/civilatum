@@ -234,7 +234,7 @@ export function step(r: Rules, s: State, w: World): void {
 export function eye(r: Rules, s: State, own: Eye, shape: number): Eye | null {
   const k = r.shot
   if (!k || !watched(s)) return null
-  const v = standOf(k), at = place(k, k.u), wide = fit(v.wide, shape), him = himOf(s, 0, [0, 1, 0]), base = { ...own, at, up: [0, 1, 0] as V3, wide, both: true, near: undefined, on: add(s.ride.at, [0, 2, 0]), takes: v.takes, soft: v.soft }
+  const v = standOf(k), at = place(k, k.u), wide = fit(v.wide, shape), him = himOf(s, 0, [0, 1, 0]), base = { ...own, at, up: [0, 1, 0] as V3, wide, both: true, near: undefined, on: add(s.ride.at, [0, 2, 0]), takes: v.takes, take: k.tick, soft: v.soft }
   // His face is all of it: between his eyes and the crown of his helmet, and the rest of him is out of it.
   if (k.kind === 'face') { const d = sub(add(him.eyes, [0, -0.25, 0]), at), l = Math.hypot(d[0], d[2]), a = Math.atan2(d[2], d[0]) + Math.atan(v.left * Math.tan(wide / 2) * shape); return { ...base, aim: [at[0] + Math.cos(a) * l, at[1] + d[1], at[2] + Math.sin(a) * l] } }
   const { yaw, tilt } = composes(at, him, wide, shape, v.left), m = mix3(him.eyes, him.sole, 0.5)
