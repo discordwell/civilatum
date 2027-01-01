@@ -3,8 +3,8 @@
 type P3 = readonly [x: number, y: number, z: number]
 type RGB = readonly [r: number, g: number, b: number]
 
-/** What a part is made of: the shader takes it from here (draw/alp/bloom.ts). From 6 to 10 the wood has its own (places/wood/sprigs.ts). */
-export const PART = { stalk: 0, petal: 1, leaf: 2, heart: 3, hair: 4, seed: 5, bell: 11 } as const
+/** What a part is made of: the shader takes it from here (draw/alp/bloom.ts). The wood has others, in a shader of its own (places/wood/sprigs.ts). */
+export const PART = { stalk: 0, petal: 1, leaf: 2, heart: 3, hair: 4, seed: 5, trumpet: 6, bell: 11 } as const
 export type Part = keyof typeof PART
 /**
  * A corner: where it is from the axis of its stalk (y along that), and how far up the stalk that is (0 to 1; 2: it belongs to the head on top, which looks where the plant wants it to look), which way it faces, what it is made of, its colour, how much light goes

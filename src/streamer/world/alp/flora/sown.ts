@@ -19,6 +19,8 @@ export interface Sown {
   oval?: true
   /** Or a strip: a line of points, as wide to each side as `size` says. */
   along?: readonly (readonly [x: number, z: number])[]
+  /** Within that, as much of it at each point as this says, 0 to 1: along the edge of the snow (places/rocks). */
+  by?: (ground: (x: number, z: number) => number) => (x: number, z: number) => number
   /** It has the last word over every place: somebody stands there and has to be seen (alp/game.ts). */
   last?: true
   /** Metres over which it begins, inwards. 3 left out. */

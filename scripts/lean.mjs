@@ -79,7 +79,7 @@ const holds = () => {
 const blind = () => {
   const P = WebGL2RenderingContext.prototype, ask = P.getExtension
   for (const f of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer', 'generateMipmap']) P[f] = () => {}
-  P.getExtension = function (name) { const x = ask.call(this, name); return name === 'WEBGL_multi_draw' && x ? { multiDrawArraysWEBGL() {} } : x }
+  P.getExtension = function (name) { const x = ask.call(this, name); return name === 'WEBGL_multi_draw' && x ? { multiDrawArraysWEBGL() {}, multiDrawElementsWEBGL() {} } : x }
 }
 const open = async (query, size = [480, 270]) => {
   const p = await browser.newPage()

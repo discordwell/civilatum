@@ -136,7 +136,7 @@ export function pools(gl: GL, stands: Corners, lives: Corners) {
     /** Where in the picture it can be: from left and below to right and above, -1 to 1. */
     part: [-1, -1, 1, 1] as [number, number, number, number],
     /** How deep it is everywhere, as a picture; and what there is in it that is not up here. */
-    *load(w: World): Generator<void> {
+    *load(w: World): Generator<unknown, void, void> {
       if (had === w) return
       had = w
       if (of) gl.deleteTexture(of.deep)

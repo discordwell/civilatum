@@ -119,17 +119,23 @@ float ground_(vec2 p, float px, out float furrow){
 }
 /** Whether wood grows here, 0 to 1. */
 float woods(vec2 p, float h, float steep_){ return (1.-smoothstep(-.06,.12,h-(.8+.28*soft_(p*1.7)+.13*soft_(p*6.))))*(1.-smoothstep(1.3,1.9,steep_))*smoothstep(.0,.05,h+.03*soft_(p*4.)); }
-/** Spruces: each a cone. */
-float spruces(vec2 p, out float own){
-  const float APART=118.;
-  vec2 q=p*APART, i=floor(q), f=q-i;
-  float h=0.; own=.5;
-  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
-    vec2 o=vec2(x,y), t=toss(i+o), c=o+t-f;
-    float tall=.45+.55*fract(t.x*17.3+t.y*5.1), m=tall*(1.-length(c)*1.55);
-    if(m>h){ h=m; own=fract(t.x*31.7+t.y*13.3); }
+/**
+ * Spruces: each a cone. Right behind the pasture they are larger, and up the mountain they get smaller, in two sizes that run into one another: so it is one wood with the one somebody has just ridden past. (Twice as large as now they had stood in the mist like ghosts.)
+ * How high, whose (own), and which way that falls.
+ */
+float spruces(vec2 p, float r, out float own, out vec2 falls){
+  float h=0.; own=.5; falls=vec2(0.);
+  for(int k=0;k<2;k++){
+    float many=k==0?78.:118., here_=k==0?1.-smoothstep(.7,1.5,r):smoothstep(.6,1.2,r);
+    if(here_<=0.) continue;
+    vec2 q=p*many+float(k)*7.7, i=floor(q), f=q-i;
+    for(int j=0;j<9;j++){
+      vec2 o=vec2(j%3-1,j/3-1), t=toss(i+o), c=o+t-f;
+      float tall=(.45+.55*fract(t.x*17.3+t.y*5.1))*here_*3.54/many, l=length(c), m=tall*(1.-l*1.55);
+      if(m>h){ h=m; own=fract(t.x*31.7+t.y*13.3); falls=-c/max(l,.05)*tall*many*1.55; }
+    }
   }
-  return h*.03;
+  return h;
 }
 `
 const POLAR = `
@@ -143,8 +149,9 @@ void main(){
   vec2 p=vec2(cos(a),sin(a))*r;
   float furrow, h=ground_(p,px,furrow);
   if(r<7.){
-    float e=.03, f_, own, g=length(vec2(massif(p+vec2(e,0.))-massif(p),massif(p+vec2(0.,e))-massif(p)))/e;
-    h+=spruces(p,own)*woods(p,h,g)*(1.-smoothstep(5.,7.,r));
+    float e=.03, own, g=length(vec2(massif(p+vec2(e,0.))-massif(p),massif(p+vec2(0.,e))-massif(p)))/e;
+    vec2 falls;
+    h+=spruces(p,r,own,falls)*woods(p,h,g)*(1.-smoothstep(5.,7.,r));
   }
   color=vec4(h);
 }`
@@ -211,10 +218,13 @@ void main(){
   float green=(1.-smoothstep(.7,1.15,steep_+.4*soft_(p*8.)))*(1.-smoothstep(-.12,.16,h-line+.12));
   float stuff=mix(rock,.27+.04*soft_(p*14.),green);
   if(r<7.&&wood>.02){
-    float w=wood*(1.-smoothstep(5.,7.,r)), o_, c=spruces(p,own), cx=spruces(p+vec2(e,0.),o_), cy=spruces(p+vec2(0.,e),o_);
-    vec3 m=normalize(vec3(-(cx-c)/e-g.x,1.1,-(cy-c)/e-g.y));
+    vec2 falls;
+    float w=wood*(1.-smoothstep(5.,7.,r)), c=spruces(p,r,own,falls);
+    // A tree that is only a few points wide has no lit side and no dark one of its own any more: they had glittered like frost.
+    float calm=1.-smoothstep(2.5,9.,1./(mix(78.,118.,smoothstep(.6,1.4,r))*px));
+    vec3 m=normalize(vec3(falls.x*mix(.55,.12,calm)-g.x,1.1,falls.y*mix(.55,.12,calm)-g.y));
     n=normalize(mix(n,m,w));
-    stuff=mix(stuff,.015+.1*own+.055*clamp(c/.02,0.,1.),smoothstep(.15,.5,w));
+    stuff=mix(stuff,.03+.07*mix(own,.5,calm*.8)+.05*mix(clamp(c/.02,0.,1.),.6,calm),smoothstep(.15,.5,w));
   }else if(wood>.02) stuff=mix(stuff,.06+.05*soft_(p*40.)+.03*f0,smoothstep(.2,.6,wood+.3*soft_(p*22.)));
   stuff=mix(stuff,1.,snow);
   color=vec4(n.xz*.5+.5,stuff,over_>.5?0.:.5+.5*log(r/NEAR_)/LOG_);
@@ -297,6 +307,8 @@ vec3 peaked(vec3 c, vec3 d, float px){
   float thick=alpPeakSky.w*(r*.021*exp(-high*.28)+.0016*r*r*.12);
   thick+=alpPeakSky.w*.3*exp(-high*1.3)*smoothstep(1.6,9.,r);
   vec3 seen=mix(lit,air,1.-exp(-thick));
+  // A wood is the first thing to turn blue: what stands nearer (grove/stuffs.ts, woodfar) is darker and greener than this.
+  seen=mix(seen,bright(air)*vec3(.66,1.,1.34),(1.-smoothstep(.13,.24,k))*(.07+.06*min(r,4.)));
   // At their feet it comes up out of the clouds and has their colours.
   float foot_=(.35+.65*alpPeakSky.w)*(1.3*exp(-high*(5.5+1.5*sin(a*11.+2.*sin(a*5.)))/(1.+r*.09))+.3*exp(-high*2.2))*mix(.35,1.,smoothstep(6.5,9.5,r))*smoothstep(1.2,4.,r)+1.6*exp(-max(high,0.)*24.);
   vec3 mist=alpFoot(d);

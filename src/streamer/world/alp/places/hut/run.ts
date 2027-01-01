@@ -40,6 +40,7 @@ export function run(site: Site): void {
   site.rail(rail)
   site.actor<Me>({
     id: 'hut.way-down', at: [40, 70, 0], wakes: 190, seen: 260,
+    // Not 0: that is the tick before the first one, and whoever went on from a saved run in the yard had just come out of the gutter, and was thrown nine metres (2027-01-01).
     begin: () => ({ was: -9, course: 0, out: 0, high: 0, up: 0, held: false, gone: DAMS.map(() => 0) }),
     step(me, s) {
       const r = s.ride, l = line()
@@ -94,11 +95,11 @@ export function run(site: Site): void {
       const on = s.rail?.id === RAIL ? s.rail : null
       for (const [i, tick] of me.gone.entries()) if (tick && s.tick - tick < 110) bursts(DAMS[i]!, (s.tick - tick) * DT, i)
       if (s.ride.at[1] > 44 && s.ride.at[0] > 20) runs(sink, s)
-      // What drips out of the end of the gutter when nobody is there.
-      for (let i = 0; i < 9; i++) {
-        const t = (s.tick * DT * 0.62 + i / 9 + 0.04 * dice(i)) % 1, fall = t * FALLS, y = gutterAt(GUTTER.south) - 0.3 - (G * fall * fall) / 2
+      // What drips out of the end of the gutter when nobody is there: a few drops, now two and now none. Nine, as large as fists and as far apart as each other, had stood in the sky of every picture of the yard as a dashed line (2027-01-01).
+      for (let i = 0; i < 4; i++) {
+        const t = (s.tick * DT * 0.62 + (i + 0.85 * dice(i)) / 4) % 1, fall = t * FALLS, y = gutterAt(GUTTER.south) - 0.3 - (G * fall * fall) / 2
         if (y < BARREL.water) continue
-        soft({ at: [GUTTER.x + 0.16 * Math.sin(i * 7), y, GUTTER.south + 0.4 + fall * 1.1], size: 0.2 + 0.12 * t, tint: WATERY, thick: 0.85 - 0.5 * t, odd: (i * 0.618) % 1, way: [0, -0.35 - 1.5 * t, 0.16], kind: 'water' })
+        soft({ at: [GUTTER.x + 0.16 * Math.sin(i * 7), y, GUTTER.south + 0.4 + fall * 1.1], size: 0.1 + 0.05 * t, tint: WATERY, thick: 0.6 - 0.3 * t, odd: (i * 0.618) % 1, way: [0, -0.2 - 0.9 * t, 0.1], kind: 'water' })
       }
       // And in it: flakes of light that run down, and a leaf now and then.
       const near = s.ride.at[1] > 55 && s.ride.at[0] > 34

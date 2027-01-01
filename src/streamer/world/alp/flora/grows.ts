@@ -1,3 +1,4 @@
+import { heightAt } from '../../solid'
 import { floorNo } from '../../solid/floors'
 import { clamp, hash, hills, mix, rise } from '../../land/noise'
 import type { World } from '../../types'
@@ -39,7 +40,8 @@ function holds({ at: [x, z], size, yaw = 0, soft = 3, oval }: Sown, px: number, 
 const strays = (v: number, w: number, nth: number): number => 3.4 * hills(v / 13, w / 13, nth) + 1.5 * hills(v / 4.5, w / 4.5, nth + 1), STRAYS = 4.9
 /** How much of it holds at each point of the land it reaches: from column i0 and row j0 on, so many columns wide and so many rows deep. */
 export interface Cover { i0: number; j0: number; wide: number; deep: number; u: Float32Array }
-function cover(said: Sown, { side, cell, half }: World['land']): Cover {
+function* cover(said: Sown, land: World['land']): Generator<void, Cover, void> {
+  const { side, cell, half } = land, own = said.by?.((x, z) => heightAt(land, x, z))
   // The clearing of the clocks stays as it is, for a film is played among them (film/reels/clocks.ts).
   const ragged = !!said.field && said.field !== 'clock', { at: [x, z], size, along } = said, r = (typeof size === 'number' ? size : Math.hypot(...size)) + (ragged ? STRAYS : 0), line = along ?? [[x, z] as const]
   const on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell))), span = (of: readonly number[]): [number, number] => [on(Math.min(...of) - r), on(Math.max(...of) + r)]
@@ -47,9 +49,13 @@ function cover(said: Sown, { side, cell, half }: World['land']): Cover {
   // A line a piece at a time, or each point would ask all of it.
   for (let n = along ? 1 : 0; n < line.length; n++) {
     const [a, b] = [line[Math.max(0, n - 1)]!, line[n]!], piece = along ? { ...said, at: a } : said, [[p0, p1], [q0, q1]] = [span([a[0], b[0]]), span([a[1], b[1]])]
-    for (let j = q0; j <= q1; j++) for (let i = p0; i <= p1; i++) {
-      const o = (j - j0) * wide + i - i0, px = i * cell - half, pz = j * cell - half
-      if (u[o]! < 1) u[o] = Math.max(u[o]!, ragged ? holds(piece, px + strays(px, pz, 331), pz + strays(pz, px, 333), along && b) : holds(piece, px, pz, along && b))
+    for (let j = q0; j <= q1; j++) {
+      // (Whoever works it out for each point takes his time over it.)
+      if (own && j % 4 === 3) yield
+      for (let i = p0; i <= p1; i++) {
+        const o = (j - j0) * wide + i - i0, px = i * cell - half, pz = j * cell - half
+        if (u[o]! < 1) u[o] = Math.max(u[o]!, own ? own(px, pz) : ragged ? holds(piece, px + strays(px, pz, 331), pz + strays(pz, px, 333), along && b) : holds(piece, px, pz, along && b))
+      }
     }
   }
   return { i0, j0, wide, deep, u }
@@ -105,7 +111,7 @@ export function* flora(w: World): Generator<void, Flora, void> {
   const says = [...w.map.places].sort((a, b) => +!!a.rx - +!!b.rx).flatMap((p) => p.flora ?? []).sort((a, b) => +!!a.last - +!!b.last)
   const covers: (Cover | null)[] = []
   for (const said of says) {
-    const over = said.one ? null : cover(said, land)
+    const over = said.one ? null : yield* cover(said, land)
     covers.push(over)
     if (!over) continue
     const { i0, j0, wide, deep, u: all } = over

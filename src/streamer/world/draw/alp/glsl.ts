@@ -15,6 +15,8 @@ vec4 sown(vec2 p){
   vec4 q=textureLod(flora,((p+lay.x)/lay.y+.5)/lay.z*vec2(1.,.5),0.);
   return vec4(q.x*${MOST}.,q.y,q.z,q.w*${NEAR + FAR}.-${NEAR}.);
 }
+/** Where the snow has gone only now, and round whatever a marmot has dug (places/rocks): wet, and next to no grass. 0 to 1, of what \`sown\` says. */
+float thawed(vec4 g){ return smoothstep(.84,.95,g.z)*(1.-smoothstep(.3,.46,g.x)); }
 float tallAt(vec2 p){ return textureLod(flora,((p+lay.x)/lay.y+.5)/lay.z*vec2(1.,.5),0.).x*${MOST}.; }
 /** What colour the field there has from afar (alp/flora/fields.ts), and how full of it it is. */
 vec4 fielded(vec2 p){ vec4 q=textureLod(flora,((p+lay.x)/lay.y+.5)/lay.z*vec2(1.,.5)+vec2(0.,.5),0.); return vec4(q.rgb/max(q.a,.01),q.a); }

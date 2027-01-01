@@ -5,8 +5,8 @@ import { meOf } from '../world/places/runner/rival/state'
 import { create } from '../world/ride'
 import type { State, World } from '../world/types'
 import { cheese } from './game'
-import { begun, rulesOf, tick } from './run'
-import { takeUp, type Kept } from './save'
+import { begun, own, rulesOf, tick } from './run'
+import type { Kept } from './save'
 import './post.css'
 
 // Who comes with an address, and how one gets such an address to somebody.
@@ -18,7 +18,7 @@ const again = (): boolean => (performance.getEntriesByType('navigation')[0] as P
  * loaded the page anew. */
 export function visits(w: World, level: number, last: Kept | null, hash: string): State | null {
   if (!decode(hash) || (last && again() && meOf(last.s)?.other?.code === code(hash))) return null
-  const was = last && takeUp(w, last, (from) => begun(w, level, from), (t) => tick(w, t, {}))
+  const was = last && own.takeUp(w, last, (from) => begun(w, level, from), (t) => tick(w, t, {}))
   // As in the next playtest: what counts comes along, and he is not in the middle of anything.
   const kept = was && { ...(cheese.keep!(rulesOf(was), was) as object), part: undefined, way: 0, top: undefined }
   const s = create(w, { seed: 2 + 2 * level, ride: 'wheel', at: w.spots['runner.top'], found: was?.found })
