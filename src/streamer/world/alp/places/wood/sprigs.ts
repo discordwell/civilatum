@@ -88,20 +88,20 @@ const fern: Kind = {
       // Up out of the middle, over, and its tip hangs.
       const line = (v: number): P3 => { const t = v * lie; return [c * long * 0.72 * (t * 0.42 + t * t * 0.5), long * (0.98 * v - 0.52 * lie * v ** 2.6 - 0.07 * v ** 7), s * long * 0.72 * (t * 0.42 + t * t * 0.5)] }
       const way = (v: number): P3 => unit([0, 1, 2].map((i) => line(Math.min(1, v + 0.02))[i]! - line(Math.max(0, v - 0.02))[i]!) as unknown as P3)
-      const broad = (v: number): number => long * 0.2 * step(0.1, 0.42, v) * Math.sqrt(Math.max(0, 1 - ((v - 0.36) / 0.66) ** 2)) + 0.05
+      const broad = (v: number): number => long * 0.2 * step(0.1, 0.38, v) * (1 - Math.max(0, (v - 0.32) / 0.69) ** 1.7) + 0.03
       const green = (v: number, t: number): RGB => { const g = blend([0.2, 0.34, 0.08], [0.42, 0.56, 0.14], 0.35 * v + 0.65 * t); return [g[0] * tone, g[1] * tone, g[2] * tone] }
       if (near === 2) {
         p.sheet((u, v) => { const w = 0.12 + 0.88 * v, o = line(w), b = broad(w) * (Math.round(v * 12) % 2 ? 1.05 : 0.5); return [o[0] + side[0] * u * b, o[1] - Math.abs(u) * b * 0.22, o[2] + side[2] * u * b] }, { part: 'leaf', net: [2, 12], colour: (_, v) => green(v, 0.5), at: (v) => v, thin: 0.75 })
         continue
       }
       // (At its foot it is brown, for there it has scales.)
-      stick(p, Array.from({ length: near ? 4 : 11 }, (_, i) => line(i / (near ? 3 : 10))), (v) => 0.1 * (1 - 0.85 * v) + 0.012, (_, v) => blend([0.3, 0.2, 0.1], [0.42, 0.46, 0.17], step(0, 0.3, v)), 0, (v) => v, near ? 3 : 5)
+      stick(p, Array.from({ length: near ? 4 : 11 }, (_, i) => line(i / (near ? 3 : 10))), (v) => 0.1 * (1 - 0.96 * v), (_, v) => blend([0.34, 0.22, 0.11], [0.52, 0.56, 0.22], step(0, 0.3, v)), 0, (v) => v, near ? 3 : 5)
       const pairs = 23
       for (let i = 0; i < pairs; i++) for (const e of [-1, 1]) {
         const v = 0.13 + 0.86 * ((i + 0.25 * (e + 1)) / pairs), o = line(v), t = way(v), w = broad(v), to = unit([side[0] * e + t[0] * 0.42, t[1] * 0.42 - 0.18, side[2] * e + t[2] * 0.42]), n = unit(cross(side, t)), across = unit(cross(n, to))
         // A strip, and its leaflets are cut out of it (cut.ts). Each bends down over its own length, and no two by the same.
-        const droop = mix(0.1, 0.3, more()), lean = 0.5 * (more() - 0.5)
-        leaf(p, o, to, rolled(to, across, lean), (x) => 0.15 * (1 - 0.94 * x ** 1.5), w, (_, x) => green(v, x), M.leaflets, near ? [1, 1] : [2, 4], [v, v], { hang: droop, fold: -0.22, thin: 0.85, own: more() })
+        const droop = mix(0.1, 0.3, more()), lean = 0.8 * (more() - 0.5)
+        leaf(p, o, to, rolled(to, across, lean), (x) => 0.125 * (1 - 0.94 * x ** 1.5), w, (_, x) => green(v, x), M.leaflets, near ? [1, 1] : [2, 4], [v, v], { hang: droop, fold: -0.22, thin: 0.85, own: more() })
       }
     }
     // Last year's, brown, on the ground.
@@ -166,7 +166,7 @@ const sorrel: Kind = {
       for (let i = 0; i < 3; i++) {
         const b = turn + (i / 3) * 6.2832, c = Math.cos(b), s = Math.sin(b), size = mix(0.3, 0.4, r()) * (near === 2 ? 1.3 : 1), fold = mix(0.35, 0.8, r()), from = p.data.length
         p.sheet((u, v) => {
-          const x = u * size * 0.98, y = v * size
+          const x = u * size * 0.84, y = v * size
           // Each half is a little vaulted, and towards its end it hangs: three flat kites had been nobody's leaf.
           return [top[0] + c * y - s * x, top[1] - Math.abs(x) * fold * (1 - 0.35 * Math.abs(u)) + 0.12 * y - 0.5 * y * v, top[2] + s * y + c * x]
         }, { part: 'leaf', net: near === 2 ? [2, 1] : near ? [2, 2] : [4, 3], colour: (u, v) => blend([0.33, 0.5, 0.14], [0.5, 0.64, 0.2], v * 0.6 + 0.3 * Math.abs(u)), at: 1, thin: 0.95 })

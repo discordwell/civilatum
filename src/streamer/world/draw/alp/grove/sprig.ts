@@ -117,7 +117,8 @@ void main(){
   vec3 leaf=vec3(1.,0.,1.);
   float own=0.;
   if(m>${P.blade - 0.5}){
-    own=floor(v*.5)/16.;
+    // (Of its own, and of its plant's: a thousand tufts are one net, and had been one tuft.)
+    own=fract(floor(v*.5)/16.+own_*7.31);
     v=fract(v*.5)*2.-.5;
     if(m==${P.berry}.) leaf.x=berried(u,v*2.-1.,way,n);
     else if(m==${P.blade}.) leaf=toothed(c,u,v,own,px);
@@ -156,7 +157,7 @@ void main(){
     // And it has a skin: the sky lies on it.
     if(leafy&&m!=${P.veined}.){
       float e=1.-max(dot(n,-way),0.);
-      lit+=(shade*r.a+r.rgb*.6)*(.03+.16*e*e*e)+glow*sun*.35*pow(max(dot(n,halfway(way)),0.),22.);
+      lit+=(shade*r.a+r.rgb*.6)*(.03+.16*e*e*e)+glow*sun*(m==${P.heart}.?.12:.35)*pow(max(dot(n,halfway(way)),0.),22.);
     }
   }
   lit+=lamplight(lin(c),P,n);

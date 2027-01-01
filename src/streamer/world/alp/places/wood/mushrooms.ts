@@ -16,13 +16,13 @@ const turnedOut = (s: Sink, f: Frame, line: Line, cols: number, rows: number, pa
   at: (u, v) => { v *= upto(u); const a = u * 2 * Math.PI, [r, y] = line(v), k = r * (1 + wavy(u, v)); return add(add(add(f.o, f.x, Math.cos(a) * k), f.z, Math.sin(a) * k), f.y, y) },
 })
 /** Thin leaves under a cap, from the stem to its rim. */
-function gills(s: Sink, f: Frame, many: number, from: number, to: number, under: (r: number) => number, deep: number, c: RGB): void {
-  s.room(many * 5 * 6)
+function gills(s: Sink, f: Frame, many: number, from: number, to: number, under: (r: number) => number, deep: number, c: RGB, pieces: number): void {
+  s.room(many * pieces * 6)
   for (let i = 0; i < many; i++) {
     const a = (i / many) * 2 * Math.PI, way = add(mul(f.x, Math.cos(a)), f.z, Math.sin(a)), n = add(mul(f.x, -Math.sin(a)), f.z, Math.cos(a)), start = i % 2 ? mix(from, to, 0.45) : from
-    const at = (u: number, low: number): V3 => { const r = mix(start, to, u); return add(add(f.o, way, r), f.y, under(r) - low * deep * Math.sin(Math.PI * clamp(0.14 + 0.8 * u)) ** 0.7) }
-    for (let k = 0; k < 4; k++) {
-      const [p, q] = [k / 4, (k + 1) / 4], [A, B, C, D] = [at(p, 0), at(q, 0), at(q, 1), at(p, 1)]
+    const at = (u: number, low: number): V3 => { const r = mix(start, to, u); return add(add(f.o, way, r), f.y, under(r) - low * deep * Math.sin(Math.PI * clamp(0.14 + 0.86 * u)) ** 0.7) }
+    for (let k = 0; k < pieces; k++) {
+      const [p, q] = [k / pieces, (k + 1) / pieces], [A, B, C, D] = [at(p, 0), at(q, 0), at(q, 1), at(p, 1)]
       // How near the rim it is stands in the paint: there the light comes through.
       const tone = (u: number, low: number): RGB => [c[0] * (0.55 + 0.45 * low), c[1] * (0.55 + 0.45 * low), mix(0.2, 1, u)]
       for (const [x, u, l] of [[A, p, 0], [B, q, 0], [C, q, 1], [A, p, 0], [C, q, 1], [D, p, 1]] as const) s.corner(...x, ...n, tone(u, l), ALP.gill)
@@ -40,11 +40,11 @@ type Fine = 0 | 1 | 2
 /**
  * What is left on the cap of the skin it was wrapped in: a crumb with corners of its own, steep at its sides, torn on top. Round its foot the red is a little darker: there it keeps the sky away. `on` lies in the cap's surface, y out of it, `r` is how large it is, `bends` how round the cap is there.
  */
-function wart(s: Sink, on: Frame, r: number, seed: number, bends: number, fine: boolean): void {
-  const cols = fine ? 11 : 6, edge = (i: number): number => r * (0.82 + 0.36 * dice(seed + (i % cols) * 3))
+function wart(s: Sink, on: Frame, r: number, seed: number, bends: number, fine: boolean, red: RGB): void {
+  const cols = fine ? 11 : 6, edge = (i: number): number => r * (0.88 + 0.2 * dice(seed + (i % cols) * 3) + 0.1 * Math.sin((i / cols) * 4 * Math.PI + seed))
   // How far out, how high, and what paint: the red again, its dark at the foot, its side, its top.
-  const rows: readonly (readonly [number, number, RGB])[] = [...(fine ? [[1.34, -0.03 * r, RED], [1.02, 0.05 * r, mul(RED, 0.62) as RGB]] as const : []), [1, 0, [0.62, 0.52, 0.4]], [0.86, 0.36, [0.86, 0.8, 0.68]], [0.5, 0.58, [0.93, 0.89, 0.8]]]
-  const at = (i: number, j: number): V3 => { const [out, up] = rows[j]!, a = ((i + 0.3 * dice(seed + (i % cols))) / cols) * 2 * Math.PI, q = edge(i) * out, h = (j >= rows.length - 2 ? up * r * (0.8 + 0.5 * dice(seed + (i % cols) * 5 + j)) : up) - (q * q) / (2 * bends); return add(add(add(on.o, on.x, Math.cos(a) * q), on.z, Math.sin(a) * q), on.y, h) }
+  const rows: readonly (readonly [number, number, RGB])[] = [...(fine ? [[1.34, -0.03 * r, red], [1.02, 0.05 * r, mul(red, 0.62) as RGB]] as const : []), [1, 0, [0.62, 0.52, 0.4]], [0.92, 0.3, [0.84, 0.78, 0.66]], [0.72, 0.5, [0.9, 0.86, 0.76]], [0.4, 0.62, [0.94, 0.9, 0.82]]]
+  const at = (i: number, j: number): V3 => { const [out, up] = rows[j]!, a = ((i + 0.3 * dice(seed + (i % cols))) / cols) * 2 * Math.PI, q = edge(i) * out, h = (j >= rows.length - 3 ? up * r * (0.9 + 0.22 * dice(seed + (i % cols) * 5 + j)) : up) - (q * q) / (2 * bends); return add(add(add(on.o, on.x, Math.cos(a) * q), on.z, Math.sin(a) * q), on.y, h) }
   const peak = add(on.o, on.y, r * 0.66), out = (p: V3, j: number): V3 => (fine && j < 2 ? on.y : unit(add(mul(on.y, j > rows.length - 2 ? 1.6 : 0.5), mul(sub(p, on.o), 1 / r))))
   const all = rows.map(([, , c], j) => Array.from({ length: cols }, (_, i) => { const p = at(i, j); return { p, n: out(p, j), c } })), top = { p: peak, n: on.y, c: rows.at(-1)![2] }
   const put = ({ p, n, c }: typeof top): void => s.corner(p[0], p[1], p[2], n[0], n[1], n[2], c, ALP.fungus)
@@ -62,7 +62,7 @@ function agaric(s: Sink, o: V3, size: number, { press, lean, way }: Give = REST,
   // The stem, white and a little shaggy, on a bulb with what is left of its shell.
   skin(s, {
     // (It goes on into the cap, up to where its leaves begin.)
-    cols: close ? 30 : fine ? 18 : 10, rows: steps(close ? 24 : fine ? 16 : 7).map((v) => v * 1.33), round: true, stuff: ALP.fungus,
+    cols: close ? 30 : fine ? 18 : 10, rows: close ? [...steps(20).map((v) => v * 0.27), ...steps(7).slice(1).map((v) => 0.27 + v * 1.06)] : steps(fine ? 16 : 7).map((v) => v * 1.33), round: true, stuff: ALP.fungus,
     paint: (u, v) => { const t = 0.94 + 0.1 * dice(Math.floor(u * 18) + Math.floor(v * 14) * 31); return [CREAM[0] * t, CREAM[1] * t, CREAM[2] * t] },
     at: (u, v) => { const a = u * 2 * Math.PI, p = stem(v), r = k * (0.36 + 0.42 * Math.exp(-((v * 4.05 - 0.25) ** 2) / 0.45) + 0.07 * (v < 0.25 ? Math.max(0, Math.sin(v * 95)) : 0) + 0.05 * v) * (1 + 0.3 * press) * (1 + 0.03 * Math.sin(a * 6 + v * 9)); return [p[0] + Math.cos(a) * r, p[1] - 0.25 * k, p[2] + Math.sin(a) * r] },
   })
@@ -73,17 +73,19 @@ function agaric(s: Sink, o: V3, size: number, { press, lean, way }: Give = REST,
   const R = 2.5 * k * (1 + 0.1 * press), H = 1.28 * k * (1 - 0.35 * press), q = turned(add(o, tip), 0, Math.sin(way) * lean * 0.8, -Math.cos(way) * lean * 0.8)
   // (Its rim rolls under: cut off straight it had been a lid.)
   const rolls = (v: number): number => Math.max(0, (v - 0.9) / 0.1), dome: Line = (v) => [R * (Math.sin(v * 1.52) - 0.035 * rolls(v) ** 2.5), H * Math.cos(v * 1.52) - 0.15 * k * rolls(v) ** 1.3]
-  turnedOut(s, q, dome, close ? 60 : fine ? 40 : 18, close ? 18 : fine ? 16 : 7, (u, v) => { const t = 0.98 + 0.06 * Math.sin(u * 2 * Math.PI * 3 + v * 4) * Math.sin(u * 2 * Math.PI * 2 - v * 7); return [mix(RED[0], 0.86, rise(0.8, 1, v) * 0.6) * t, mix(RED[1], 0.24, rise(0.8, 1, v)) * t, RED[2] * t] }, ALP.fungus, (u, v) => 0.018 * Math.sin(u * 2 * Math.PI * 3 + 1) * v, true)
+  const red = (u: number, v: number): RGB => { const t = 0.98 + 0.06 * Math.sin(u * 2 * Math.PI * 3 + v * 4) * Math.sin(u * 2 * Math.PI * 2 - v * 7); return [mix(RED[0], 0.86, rise(0.8, 1, v) * 0.6) * t, mix(RED[1], 0.24, rise(0.8, 1, v)) * t, RED[2] * t] }
+  turnedOut(s, q, dome, close ? 60 : fine ? 40 : 18, close ? 18 : fine ? 16 : 7, red, ALP.fungus, (u, v) => 0.018 * Math.sin(u * 2 * Math.PI * 3 + 1) * v, true)
   // The white flecks.
   for (let i = 0; i < (fine ? 64 : 26); i++) {
-    const v = Math.sqrt((i + 0.6) / 64) * 0.93, a = i * 2.39996 + 0.4 * dice(i), [r, y] = dome(v), t = (0.23 - 0.13 * v) * k * mix(0.7, 1.35, dice(i + 9)), n: V3 = [Math.sin(v * 1.35) * Math.cos(a), Math.cos(v * 1.35), Math.sin(v * 1.35) * Math.sin(a)]
+    const v = Math.sqrt((i + 0.6) / 64) * 0.91, a = i * 2.39996 + 0.4 * dice(i), [r, y] = dome(v), t = (0.23 - 0.13 * v) * k * mix(0.7, 1.35, dice(i + 9)), n: V3 = [Math.sin(v * 1.35) * Math.cos(a), Math.cos(v * 1.35), Math.sin(v * 1.35) * Math.sin(a)]
     const p = add(add(add(q.o, q.x, Math.cos(a) * r), q.z, Math.sin(a) * r), q.y, y), up = unit(add(add(mul(q.x, n[0]), q.y, n[1]), q.z, n[2])), x = unit(cross(up, turned([0, 0, 0], i * 1.7).x))
-    wart(s, { o: p, x, y: up, z: cross(x, up) }, t, i * 17, R, close)
+    wart(s, { o: p, x, y: up, z: cross(x, up) }, t, i * 17, R, close && v < 0.8, red((a / (2 * Math.PI)) % 1, v))
   }
   // Its flesh, between the skin and the leaves.
-  turnedOut(s, q, (v) => { const r = mix(R * 0.955, 0.3 * k, v); return [r, dome(Math.asin(clamp(r / R, 0, 0.999)) / 1.52)[1] - 0.08 * k] }, close ? 60 : fine ? 40 : 18, 6, [0.86, 0.7, 0.5], ALP.fungus, (u, v) => (0.018 * Math.sin(u * 2 * Math.PI * 3 + 1) - 0.006) * (1 - v))
-  const under = (r: number): number => { const v = Math.asin(clamp(r / R, 0, 0.999)) / 1.52; return dome(v)[1] - (0.34 - 0.2 * v) * k }
-  gills(s, q, fine ? 112 : 40, 0.4 * k, R * 0.965, under, 0.4 * k, [0.92, 0.88, 1])
+  // (It goes down to the rim, and so do they: from below one had looked at the red skin from inside.)
+  const rim = dome(1)[1], skinAt = (r: number): number => Math.asin(clamp(r / R, 0, 0.999)) / 1.52, down = (r: number, y: number): number => mix(y, rim + 0.01 * k, rise(R * 0.82, R * 0.95, r))
+  turnedOut(s, q, (v) => { const r = mix(R * 0.963, 0.3 * k, v ** 1.6); return [r, down(r, dome(skinAt(r))[1] - 0.08 * k)] }, close ? 60 : fine ? 40 : 18, close ? 9 : 6, [0.86, 0.7, 0.5], ALP.fungus, (u, v) => (0.018 * Math.sin(u * 2 * Math.PI * 3 + 1) - 0.006) * (1 - v))
+  gills(s, q, fine ? 112 : 40, 0.4 * k, R * 0.955, (r) => down(r, dome(skinAt(r))[1] - (0.34 - 0.2 * skinAt(r)) * k), 0.4 * k, [0.92, 0.88, 1], close ? 7 : 4)
 }
 
 /** A boletus: a table. */
@@ -97,7 +99,7 @@ function boletus(s: Sink, o: V3, size: number, { press, lean, way }: Give = REST
   const brown = (u: number, v: number): RGB => { const t = 0.98 + 0.1 * Math.sin(u * 2 * Math.PI * 3 + v * 5) * Math.sin(u * 2 * Math.PI * 2 - v * 6), w = rise(0.72, 1, v); return [mix(0.4, 0.58, w) * t, mix(0.22, 0.39, w) * t, mix(0.1, 0.2, w) * t] }
   turnedOut(s, q, (v) => [R * Math.sin(v * 1.62) ** 0.82, D * Math.cos(v * 1.62)], cap, 12, brown, ALP.fungus, (u, v) => 0.05 * v * Math.sin(u * 2 * Math.PI * 2 + 2) + 0.02 * Math.sin(u * 2 * Math.PI * 5), true)
   // Under it a sponge.
-  turnedOut(s, q, (v) => [mix(R * 0.985, 0.6 * k, v), -0.04 * k - 0.34 * k * Math.sin(Math.PI * clamp(v * 0.86 + 0.06)) ** 0.6], cap, 7, [0.72, 0.64, 0.36], ALP.fungus, (u) => 0.05 * Math.sin(u * 2 * Math.PI * 2 + 2) + 0.02 * Math.sin(u * 2 * Math.PI * 5), true)
+  turnedOut(s, q, (v) => [mix(R * 0.995, 0.6 * k, v), -0.045 * k - 0.34 * k * Math.sin(Math.PI * clamp(v * 0.92)) ** 0.6], cap, 7, [0.72, 0.64, 0.36], ALP.fungus, (u) => 0.05 * Math.sin(u * 2 * Math.PI * 2 + 2) + 0.02 * Math.sin(u * 2 * Math.PI * 5), true)
 }
 
 /** Seconds its spores hang in the light after somebody has come down on it. */

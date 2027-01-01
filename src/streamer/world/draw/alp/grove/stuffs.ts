@@ -69,7 +69,7 @@ vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float p
   c=mix(c,vec3(.53,.58,.48)*(.8+.4*t.b),spots*.22*fine);
   // On the side that never sees the sun there is moss as far up as one sees, in tongues.
   float north=smoothstep(.1,.8,-n.z)*(1.-smoothstep(28.,62.,p.y))*smoothstep(.42,.6,blots(vec2(p.x/15.,p.y/46.)+.2).g+.12*(big.b-.5));
-  float green=smoothstep(.36,.62,max(moss,north*.62)+(g.b-.45)*.55-(t.b-.4)*.3+(mid.r-.5)*.35);
+  float green=smoothstep(.36,.62,max(moss,north*.62)+(g.b-.45)*.34-(t.b-.4)*.3+(mid.r-.5)*.5);
   vec2 slope=mix((t.rg*2.-1.)*1.5,(g.rg*2.-1.)*1.2,green)*fine;
   vec3 m=carved(n,P,p,slope);
   float sun=sunHere;
@@ -89,7 +89,7 @@ vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float p
   // What is smooth of it takes a little of the sky, seen from the side.
   float e=1.-max(dot(m,-way),0.);
   lit+=(shade*r.a+r.rgb)*.10*e*e*e*(1.-green);
-  if(green>0.) lit=mix(lit,softlit(lin(mossy(g.a,g.b,big))*mix(.45,1.,smoothstep(.1,.5,g.b)),m,way,sun,r,1.),green);
+  if(green>0.) lit=mix(lit,softlit(lin(mossy(g.a,g.b,big))*mix(.45,1.,smoothstep(.1,.5,g.b))*mix(.72,1.,green),m,way,sun,r,1.),green);
   return lit;
 }
 /** How much of it stands behind everything, and not round whoever is in the wood: 0 near by, and everywhere for an eye under its crowns. */

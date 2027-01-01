@@ -64,7 +64,7 @@ const capHigh = (r: number): number => CAP - 0.02 + DOME * Math.max(0, 1 - (r / 
 const capped = ([x, y, z]: V3): V3 => { const a = Math.atan2(z, x), r = Math.hypot(x, z), e = smooth((r - 0.35) / 0.4); return [x * (1 + 0.025 * e * Math.sin(a * 3 + 1)), y + 0.028 * e * Math.sin(a * 2 + 0.4) + 0.012 * e * Math.sin(a * 5), z * (1 + 0.025 * e * Math.sin(a * 3 + 1))] }
 const leant = ([x, y, z]: V3): V3 => [x + 0.05 * Math.sin(y * 2.6), y, z - 0.03 * Math.sin(y * 3)]
 export const agaric = fits(hat('agaric', CAP + 0.47, 0.4, 0.55, {
-  // (It lies right beside the way into the wood: in its coarsest net its cap had ten corners there and its warts four.)
+  // (It lies right beside the way into the wood: in its coarsest net, which keeps a third of all sides, its warts had four corners there.)
   bends: [0.12, 0.85], reach: 1.3, cell: 0.05, easy: 0.15, paints: { red: 0xb81a10, orange: 0xdc5a1a, white: 0xf3eddb, cream: 0xe8dcbd, flesh: 0xf1e8d2, earth: 0x4b3a28, moss: 0x6d8c33 },
   skins: [
     { stuff: 'mushroom', paint: ['red', 'orange'], worn: 0, warp: capped, patch: (p) => 1.25 - 1.1 * smooth((CAP + 0.12 - p[1]) / 0.2) * (0.8 + 0.5 * hilly(p[0] * 4, 0, p[2] * 4)),
@@ -74,7 +74,7 @@ export const agaric = fits(hat('agaric', CAP + 0.47, 0.4, 0.55, {
     { stuff: 'mushroom', paint: 'white', worn: 1, near: 1, warp: ([x, y, z]) => capped([x, y - 0.03 * smooth((CAP - 0.08 - y) / 0.01) * (1.1 + 1.5 * hilly(Math.cos(Math.atan2(z, x)) * 5.5, 0, Math.sin(Math.atan2(z, x)) * 5.5, 9) + 0.5 * hilly(Math.cos(Math.atan2(z, x)) * 14, 0, Math.sin(Math.atan2(z, x)) * 14, 3)), z]), lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 96, rows: [[CAP - 0.092, BROAD * 0.965], [CAP - 0.076, BROAD * 0.995], [CAP - 0.05, BROAD * 1.022], [CAP - 0.035, BROAD * 1.012]] } },
     ...each(warts, ({ a, r, k }, i) => {
       const y = capHigh(r), e = 0.01, slope = (capHigh(r + e) - capHigh(Math.max(0, r - e))) / (2 * e)
-      return { stuff: 'mushroom', paint: i % 3 ? 'white' : 'cream', worn: 1, warp: ([x, yy, z]: V3): V3 => { const n = 1 + 0.26 * hilly(x * 15, yy * 15, z * 15, i), c = spot(a, r, y); return capped([c[0] + (x - c[0]) * n, yy, c[2] + (z - c[2]) * n]) }, lathe: { at: spot(a, r, y), axis: outward(a, 1 / Math.max(0.12, -slope)), sides: 12, rows: [[-0.012, k * 1.08], [k * 0.12, k * 1.04], [k * 0.22, k * 0.9], [k * 0.29, k * 0.66], [k * 0.33, k * 0.38], [k * 0.34, 0]] } } as const
+      return { stuff: 'mushroom', paint: i % 3 ? 'white' : 'cream', worn: 1, warp: ([x, yy, z]: V3): V3 => { const n = 1 + 0.26 * hilly(x * 15, yy * 15, z * 15, i), c = spot(a, r, y); return capped([c[0] + (x - c[0]) * n, yy, c[2] + (z - c[2]) * n]) }, lathe: { at: spot(a, r, y), axis: outward(a, 1 / Math.max(0.12, -slope)), sides: 20, rows: [[-0.012, k * 1.08], [k * 0.12, k * 1.04], [k * 0.22, k * 0.9], [k * 0.29, k * 0.66], [k * 0.33, k * 0.38], [k * 0.34, 0]] } } as const
     }),
     // The stem: white, scaly below, with a ring like a skirt, and thick where it came out of the ground.
     { stuff: 'mushroom', paint: ['white', 'cream'], worn: 1, warp: leant, patch: (p) => 0.4 + p[1], seam: () => 9, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 30, rows: [[0, 0], [0, 0.16], [0.015, 0.22], [0.05, 0.262], [0.09, 0.274], [0.13, 0.264], [0.155, 0.248], [0.17, 0.246], [0.185, 0.238], [0.2, 0.222], [0.215, 0.218], [0.23, 0.208], [0.27, 0.19], [0.36, 0.175], [0.46, 0.165], [CAP - 0.08, 0.158], [CAP + 0.1, 0.16]] } },

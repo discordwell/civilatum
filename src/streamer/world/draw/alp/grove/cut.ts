@@ -15,8 +15,7 @@ vec3 toothed(inout vec3 c, float u, float v, float own, float px){
 }
 /** A side leaf of a fern: its leaflets stand close and lean to its tip, each round at its end, finely notched, vaulted and turned a little by itself. Towards the tip they grow together. */
 vec3 leaflets(inout vec3 c, float u, float v, float own, float px, bool front_){
-  const float MANY=14.;
-  float a=abs(u), side=u<0.?0.:7., s=v*MANY-a*1.15+(u<0.?0.:.35), k=floor(s), f=fract(s)-.5, d=die_(k+side,own), by=1.-smoothstep(.004,.02,px);
+  float many=12.+floor(own*4.99), a=abs(u), side=u<0.?0.:7., s=v*many-a*1.15+(u<0.?0.:.35), k=floor(s), f=fract(s)-.5, d=die_(k+side,own), by=1.-smoothstep(.004,.02,px);
   float ends=.9+.1*d, t=a/ends, half_=.455*sqrt(max(1.-pow(max(t-.42,0.)/.58,2.2),0.));
   half_*=1.-.13*by*(.5+.5*cos(a*41.+d*6.))*smoothstep(.1,.3,a);
   // (From farther off the gaps close before they are finer than the picture.)
@@ -31,7 +30,7 @@ vec3 leaflets(inout vec3 c, float u, float v, float own, float px, bool front_){
 vec3 hearted(inout vec3 c, float u, float v, float px, bool front_){
   float a=abs(u), by=1.-smoothstep(.003,.014,px), lobe=(1.-length(vec2(a-.46,v-.66)/vec2(.5,.32)))*.35, edge=max(lobe,min(1.89*v-a,.7-v));
   float fold=1.-smoothstep(.0,.07,a), vein=smoothstep(.86,1.,cos(atan(a,max(v,.01))*13.))*smoothstep(.15,.4,v);
-  c*=1.+by*(.055*vein-.16*fold+.1*(blots(vec2(u*.7,v*.6)+c.g*3.).g-.5))-.16*(1.-smoothstep(.0,.3,v));
+  c*=1.+by*(.03*vein-.16*fold+.1*(blots(vec2(u*.7,v*.6)+c.g*3.).g-.5))-.16*(1.-smoothstep(.0,.3,v));
   if(!front_) c=mix(c,vec3(.5,.42,.36),.35);
   return vec3(edge,by*(.002*(1.-vein)-.004*fold),1.);
 }
@@ -70,14 +69,14 @@ vec3 stemmed_(inout vec3 c, inout vec3 n, float u, float v, float own, float px,
     if(t<1.&&(off<wide||d<.1)){
       edge=1.;
       tip=t;
-      much=mix(1.05,.42,min(year*.3,1.))*(.72+.5*e)*(1.-.28*off/max(wide,.02));
+      much=mix(1.05,.5,min(year*.3,1.))*(.72+.5*e)*(1.-.28*off/max(wide,.02));
       break;
     }
   }
   c=mossy(own,mix(.35,1.05,much),blots(P.xz/19.))*much*(.75+.65*tip);
-  c=mix(c,vec3(.27,.17,.085)*.6,(1.-smoothstep(.1,.34,v))*.8);
+  c=mix(c,vec3(.27,.2,.09),(1.-smoothstep(.06,.3,v))*.5);
   n=normalize(n+normalize(cross(vec3(0.,1.,0.),n)+1e-4)*u*.8);
-  return vec3(edge,0.,mix(.6,1.15,smoothstep(.2,.8,v)));
+  return vec3(edge,0.,mix(.85,1.12,smoothstep(.2,.8,v)));
 }
 /** A berry is a ball: which way it looks at this point (\`n\` comes in as the way to the lens). At its end, where it hangs lowest, it has a little crown, and that stands out of its outline. */
 float berried(float u, float v, vec3 way, inout vec3 n){
@@ -95,14 +94,14 @@ vec3 juicy(vec3 c, vec3 n, vec3 way, float own, float sun, vec4 r, float px){
   float raw=step(c.b,max(c.r,c.g)), by=1.-smoothstep(.003,.012,px);
   vec3 q=blots(n.xz*.33+n.y*.2+own*7.3), w=blots(n.zx*1.7-n.y*1.1+own*3.1);
   // (Here and there something has rubbed along it, no more: a third of it bare had been a soldier's coat.)
-  float wax=mix(.25,1.,smoothstep(.24,.46,q.g+.12*(w.r-.5)+.1*n.y))*(.82+.36*(w.g-.5))*(1.-raw);
+  float wax=mix(.5,1.,smoothstep(.2,.5,q.g+.1*n.y))*(.9+.16*(w.g-.5))*(1.-raw);
   vec3 b=mix(lin(mix(vec3(.06,.055,.105),vec3(.40,.44,.57),wax)),lin(c)*(.75+.5*q.g),raw);
   // Its crown: five blunt teeth round a small dish.
   float out_=acos(clamp(-n.y,-1.,1.)), five=.03*cos(atan(n.z,n.x)*5.+own*6.), rim=1.-smoothstep(0.,.07,abs(out_-.43-five)), dish=1.-smoothstep(.34,.42,out_-five);
   b*=1.-.72*dish;
   b=mix(b,lin(mix(vec3(.16,.14,.26),vec3(.36,.26,.14),raw)),rim*.8);
   n=normalize(n+vec3(n.x,0.,n.z)*(dish*-1.4+rim*.5));
-  float e=1.-max(dot(n,-way),0.), bare=(1.-.8*wax)*(1.-.6*dish);
+  float e=1.-max(dot(n,-way),0.), bare=(1.-wax)*(1.-.6*dish);
   vec3 lit=painted(b,n,sun,r,.3*bare)+mirrored(reflect(way,n),r,.25)*(.04+.35*e*e*e*e)*bare+glow*sun*pow(max(dot(n,halfway(way)),0.),60.)*bare;
   // (A red one lets a little of the sun through.)
   return lit+raw*b*glow*sun*.35*pow(max(dot(way,key),0.),2.);
