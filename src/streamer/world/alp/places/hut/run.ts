@@ -52,7 +52,8 @@ export function run(site: Site): void {
         }
         return
       }
-      if (me.was === s.tick - 1 && !s.fall && z > GUTTER.south - 2) {
+      // (0 is never: in the first tick of a run whoever began south of here had been thrown, 2027-01-01.)
+      if (me.was && me.was === s.tick - 1 && !s.fall && z > GUTTER.south - 2) {
         me.was = 0
         me.out = s.tick
         throwHim(s, [0, -0.4, LEAVES], true)
