@@ -271,8 +271,8 @@ function above(w: World, gx: number, gz: number, u: number): { at: V3; aim: V3 }
   const back = 12 + 8 * u, m = stage(w, 1.2, -0.6)
   return { at: [m[0] - gx * back, m[1] + 3.2 + 4.6 * u, m[2] - gz * back], aim: [m[0] + gx * 30, m[1] + 2.6 + 4.6 * u, m[2] + gz * 30] }
 }
-/** Which way is open: first to where the last light is, or else more and more to the south and the west. It had gone through the trough, and the title had stood over the dark (a stranger, 2026-12-31). */
+/** Which way is open: first to the peak, so that it stands under the title and the hens to both sides of it, or else more and more beside it. It had gone through the trough, and the title had stood over the dark (a stranger, 2026-12-31). */
 function opens(w: World): readonly [number, number] {
-  const ways = [[0.75, 0.66], [0.5, 0.87], [0.26, 0.97], [0, 1], [-0.26, 0.97], [-0.5, 0.87], [-0.8, 0.6]] as const, head = stage(w, ...HIM)
-  return ways.find(([x, z]) => [0, 0.2, 0.4, 0.6, 0.8, 1].every((u) => { const { at } = above(w, x, z, u); return !w.solid.touch(at, 1.2).length && !w.solid.ray(at, [head[0], head[1] + 3, head[2]]) && (w.solid.under(at[0], at[1] + 30, at[2])?.y ?? -99) < at[1] })) ?? ways[3]
+  const ways = [[0.17, 0.985], [0.3, 0.954], [0.03, 1], [0.5, 0.87], [-0.26, 0.97], [0.75, 0.66], [-0.5, 0.87], [-0.8, 0.6]] as const, head = stage(w, ...HIM)
+  return ways.find(([x, z]) => [0, 0.2, 0.4, 0.6, 0.8, 1].every((u) => { const { at } = above(w, x, z, u); return !w.solid.touch(at, 1.2).length && !w.solid.ray(at, [head[0], head[1] + 3, head[2]]) && (w.solid.under(at[0], at[1] + 30, at[2])?.y ?? -99) < at[1] })) ?? ways[0]
 }
