@@ -27,7 +27,7 @@ const LAMP = { soon: 200, late: 900, shows: 250 } as const
 /** Of the great one: so long one looks at the two of them; from when on and how far apart the others answer; and how long all of it takes. */
 const RINGS = { near: 170, answers: 205, each: 43, all: 840 } as const
 /** So far beside its lip he stands meanwhile. */
-const CLEAR = 3
+const CLEAR = 2
 /** At home: they and he; he alone; and up and away, with the title. */
 const FEAST = { him: 260, away: 450, title: 480, all: 830 } as const
 /** So near to the lantern in the yard he pulls up there. Until he comes it stays dusk, and every so many ticks the bell at home calls him. */
@@ -87,9 +87,11 @@ export function step(r: Rules, s: State, w: World): void {
   }
   if (e.is === 'rings') {
     rests(s, w, HELD)
-    // It swings wide: he gets out of its way.
-    const g = great(w)!, o = middleOf(s, g), [dx, dz] = [s.ride.at[0] - o[0], s.ride.at[2] - o[2]], l = Math.hypot(dx, dz) || 1, lacks = CLEAR + g.size! * 0.56 - l
-    if (lacks > 0.01) { const by = Math.min(lacks, lacks * 0.09 + 0.004); s.ride.at = [s.ride.at[0] + (dx / l) * by, s.ride.at[1], s.ride.at[2] + (dz / l) * by]; s.ride.turn -= by }
+    // It swings wide: he gets out of its way; and then out from under the roof, to where one sees over to the alp.
+    const g = great(w)!, o = middleOf(s, g), [dx, dz] = [s.ride.at[0] - o[0], s.ride.at[2] - o[2]], l = Math.hypot(dx, dz) || 1, lacks = t < RINGS.near - 10 ? CLEAR + g.size! * 0.56 - l : 0
+    const by = (x: number, z: number, most: number): void => { const far = Math.hypot(x, z); if (far < 0.01) return; const k = Math.min(far, most, far * 0.07 + 0.004) / far; s.ride.at = [s.ride.at[0] + x * k, s.ride.at[1], s.ride.at[2] + z * k]; (s.ride as Wheel).turn += far * k }
+    if (lacks > 0.01) by((dx / l) * lacks, (dz / l) * lacks, 0.05)
+    if (t >= RINGS.near - 10) { const to = (e.to ??= brow(w, o, g.size!, s.ride.at)); by(to[0] - s.ride.at[0], to[2] - s.ride.at[2], 0.075) }
     if (t === 10) s.act = { kind: 'lookUp', tick: s.tick }
     if (t === 90) s.act = { kind: 'cheer', tick: s.tick }
     if (t === RINGS.near) s.act = null
@@ -133,6 +135,17 @@ export function step(r: Rules, s: State, w: World): void {
   if (s.called && t > 60 * 60 && Math.hypot(gathersAt(w).at[0] - s.ride.at[0], gathersAt(w).at[2] - s.ride.at[2]) > 70) s.called = null
 }
 
+/** Before the chapel, on the side of the alp: level ground with nothing on it, some metres from the bell. */
+function brow(w: World, bell: V3, size: number, now: V3): V3 {
+  const alp = Math.atan2(-60 - bell[2], -bell[0])
+  for (const far of [size * 0.56 + 5.2, size * 0.56 + 4.4, size * 0.56 + 3.4]) for (const turn of [0, 0.2, -0.2, 0.4, -0.4, 0.65, -0.65]) {
+    const x = bell[0] + Math.cos(alp + turn) * far, z = bell[2] + Math.sin(alp + turn) * far, y = w.solid.under(x, now[1] + 1, z)?.y
+    const round = [0, 1, 2, 3].every((k) => Math.abs((w.solid.under(x + Math.cos(k * 1.57) * 1.3, now[1] + 1, z + Math.sin(k * 1.57) * 1.3)?.y ?? -99) - now[1]) < 0.5)
+    if (y !== undefined && round && !w.solid.ray([x, now[1] + 2, z], [now[0], now[1] + 2, now[2]]) && !w.solid.touch([x, y + 1.9, z], 1.5).length) return [x, y, z]
+  }
+  return now
+}
+
 /** Whoever has fallen off the wire on his way over is set down where it begins, and looked back the way he had come: W had taken him down into the valley (a stranger, 2026-12-31). So he is turned to it once more. */
 function offTheWire(e: Eve, s: State, w: World): void {
   const wire = w.rails.find((x) => x.id.endsWith('wire')), m = e.is === 'calls' && wire ? s.moments.at(-1) : undefined
@@ -154,8 +167,8 @@ function stage(w: World, right: number, deep: number): V3 {
 }
 /** He stands on the right, before the lantern; and from beside it round to the front sit those whom he has brought home, so far off and so far round him (0 is right behind him, a quarter to the left). */
 const HIM = [2.7, -1.2] as const
-/** And behind the lantern the hens, as high as houses. */
-const TOWERS = [[-5.4, 4.6], [0.4, 7.4], [7.2, 5.6]] as const
+/** And to both sides behind them the hens, as high as houses; between them it stays open, for from there one looks at the end. */
+const TOWERS = [[-6.4, 2.2], [5.9, 5.8], [8.6, 1.4]] as const
 function seats(w: World, s: State): Record<string, Spot> {
   const all = liftsOf(w).filter((a) => brought(s, a.id)).sort((a, b) => b.lift.tall - a.lift.tall), n = all.length, him = stage(w, ...HIM)
   const great = Object.fromEntries(COME.map((id, i) => { const [right, deep] = TOWERS[i % TOWERS.length]!, at = stage(w, right, deep); return [id, { at, yaw: Math.atan2(at[2] - him[2], him[0] - at[0]) + (i - 1) * 0.5 }] as const }))
@@ -196,6 +209,22 @@ function overThere(s: State, w: World): V3 | null {
   return null
 }
 
+/** From where one sees him and past him all of the alp: behind him to one side, clear of the bell as it swings, and of whatever holds it up. */
+function past(w: World, g: NonNullable<ReturnType<typeof great>>, s: State, at: V3): V3 {
+  const head: V3 = [at[0], at[1] + 3, at[2]], bell = middleOf(s, g), lip = bell[1] - g.size! * 0.45, back = Math.atan2(at[2] + 60, at[0])
+  let best: { o: V3; dear: number } | null = null
+  for (let k = -9; k <= 9; k++) for (const far of [5.4, 4.4, 6.4, 7.6]) for (const up of [1.9, 2.8]) {
+    const a = back + k * 0.14, o: V3 = [at[0] + Math.cos(a) * far, at[1] + up, at[2] + Math.sin(a) * far]
+    if (w.solid.touch(o, 0.7).length || (Math.hypot(o[0] - bell[0], o[2] - bell[2]) < g.size! * 0.62 + 0.8 && o[1] > lip - 0.5)) continue
+    // What stands before him, before the alp to both sides of him, and the bell between the two.
+    const side = [Math.sin(a) * 1.1, -Math.cos(a) * 1.1] as const, his = [-1, 0, 1].filter((j) => w.solid.ray(o, [head[0] + side[0] * j, head[1] - 0.5, head[2] + side[1] * j])).length, view = [-0.5, -0.33, -0.16, 0, 0.16, 0.33, 0.5].filter((j) => w.solid.ray(o, [o[0] - Math.cos(back + j) * 40, o[1] + 1.5, o[2] - Math.sin(back + j) * 40])).length
+    const d = [head[0] - o[0], head[2] - o[2]] as const, l = Math.hypot(...d), by = Math.abs((bell[0] - o[0]) * d[1] - (bell[2] - o[2]) * d[0]) / l, before = (bell[0] - o[0]) * d[0] + (bell[2] - o[2]) * d[1]
+    const dear = his * 2 + view * 0.45 + (before > 0 && by < g.size! * 0.6 ? 1.6 : 0) + Math.max(0, 0.38 - Math.abs(k * 0.14)) * 2 + Math.max(0, Math.abs(k * 0.14) - 0.6) * 3 + Math.abs(far - 5.4) * 0.12 + (up - 1.9) * 0.1
+    if (!best || dear < best.dear) best = { o, dear }
+  }
+  return best?.o ?? [at[0] + Math.cos(back) * 6, at[1] + 3, at[2] + Math.sin(back) * 6]
+}
+
 export function eye(r: Rules, s: State, w: World, own: Eye, shape: number): Eye | null {
   const e = r.eve
   if (!e || s.fall) return null
@@ -208,11 +237,11 @@ export function eye(r: Rules, s: State, w: World, own: Eye, shape: number): Eye 
   if (e.is === 'rings' && g) {
     const [x, y, z] = s.ride.at
     if (t < RINGS.near && e.eye) return { ...both(own, e.eye, [[[x, y + 1.9, z], 2.7], [middleOf(s, g), g.size! * 0.6], [[e.eye[0] + PEAK[0] * 16, e.eye[1] + 1.4, e.eye[2] + PEAK[1] * 16], 1.5]], shape, 1 - 0.12 * smooth(t / RINGS.near)), near: 0 }
-    // From beside the bell, past its lip: he on the right, and over there the alp, where one after the other answers. Under it the lip had gone through his helmet (a stranger, 2026-12-31).
-    const l = Math.hypot(x, z + 60), out = [x / l, (z + 60) / l] as const, u = smooth((t - RINGS.near) / (RINGS.all - RINGS.near)), back = 5.9 + 0.5 * u, aside = 3.7, wide = (shape < 1 ? 1.2 : 0.94) - 0.06 * u
-    // So far round to the left of him it looks that he stands well inside the picture, whatever its shape.
-    const turn = Math.atan(aside / back) - Math.atan(0.58 * Math.tan(wide / 2) * shape), [c, n] = [Math.cos(turn), Math.sin(turn)], go = [-out[0] * c + out[1] * n, -out[1] * c - out[0] * n] as const, o: V3 = [x + out[0] * back + out[1] * aside, y + 2.1 + 0.3 * u, z + out[1] * back - out[0] * aside]
-    return { ...base, at: o, aim: [o[0] + go[0] * 30, o[1] + 1.2 - 2.4 * u, o[2] + go[1] * 30], wide }
+    // Past him, and over there the alp, where one after the other answers.
+    const o = (e.over ??= past(w, g, s, e.to ?? s.ride.at)), d = [x - o[0], z - o[2]] as const, u = smooth((t - RINGS.near) / (RINGS.all - RINGS.near)), wide = (shape < 1 ? 1.2 : 0.94) - 0.06 * u
+    // It turns so far away from him that he stands well inside the picture, whatever its shape, on the side on which he is; and no farther than to the middle of the alp.
+    const his = Math.atan2(d[1], d[0]), alp = Math.atan2(-60 - o[2], -o[0]), off = wrap(his - alp), most = Math.atan(0.56 * Math.tan(wide / 2) * shape), look = his - clamp(off, -most, most)
+    return { ...base, at: [o[0], o[1] + 0.3 * u, o[2]], aim: [o[0] + Math.cos(look) * 30, o[1] + 1.2 - 2.4 * u, o[2] + Math.sin(look) * 30], wide }
   }
   if (e.is === 'back' && e.mark) return feastEye(w, s, base, shape, 0, markOf(e.mark))
   return e.is === 'feast' ? feastEye(w, s, base, shape, t, s.ride.at) : null

@@ -1,4 +1,4 @@
-import { add, ball, cross, dice, sub, tube, turned, unit, type RGB, type Ring, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { add, cross, dice, sub, tube, unit, type RGB, type Ring, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { heightAt } from '../solid'
 import type { Actor, Cone, Prop, Shot, Site, Spot, State, World } from '../types'
 import { lit, told } from './now'
@@ -58,8 +58,9 @@ function worms(sink: Sink, s: State, all: readonly V3[], w: World, shot: Shot): 
       const glows = much * Math.max(0, Math.sin(s.tick * (0.012 + q(3) * 0.01) + q(4) * 6.3)) ** 0.6, r = 0.02 + q(5) * 0.012
       if (glows < 0.08) continue
       const o: V3 = [px, heightAt(w.land, px, pz) + 0.25 + q(6) * 0.5, pz], to = sub(shot.at, o), far = Math.hypot(...to), c: RGB = [1.3 * glows, 3.2 * glows, 0.6 * glows]
-      if (far < 7) { ball(sink, turned(o, 0), [r, r * 0.8, r * 1.5], c, ALP.glow, 9); continue }
-      // From farther off it is a point of light, turned to whoever looks.
+      // Right before the lens it would be a lamp.
+      if (far < 9) continue
+      // A point of light, turned to whoever looks.
       const z = unit(to), x = unit(cross([0, 1, 0], z)), y = cross(z, x), wide = Math.max(r, far * 0.0016)
       sink.quad(add(o, x, -wide), add(o, y, -wide), add(o, x, wide), add(o, y, wide), z, c, ALP.glow)
     }

@@ -108,7 +108,7 @@ function swallows(site: Site): void {
 
 // ---- at night
 
-const WORM: Prop = { id: 'alp.glowworm', seen: 120, draw: (s) => ball(s, WORLD, [0.1, 0.1, 0.1], [0.62, 1, 0.3], ALP.glow, 8), far: (s) => ball(s, WORLD, [0.12, 0.12, 0.12], [0.62, 1, 0.3], ALP.glow, 5) }
+const WORM: Prop = { id: 'alp.glowworm', seen: 120, draw: (s) => ball(s, WORLD, [0.035, 0.035, 0.035], [0.62, 1, 0.3], ALP.glow, 8), far: (s) => ball(s, WORLD, [0.05, 0.05, 0.05], [0.62, 1, 0.3], ALP.glow, 6) }
 const SQUARE = 15, WORMS = 3, NEAR = 3
 interface WormMe { tick: number; night: number; him: V3; /** How long he has stood still, and how far they have come to him: 0 to 1. */ still: number; come: number; hum: number }
 /** A hundred of them are about wherever it is dark. Each goes out and on again, and whoever stands still has them all round him. */

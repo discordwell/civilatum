@@ -19,6 +19,9 @@ export interface Eve {
   /** Where one looks from, where that was worked out once; and the way he rolls up to the lantern at home. */
   eye?: V3 | null
   mark?: Mark | null
+  /** Where he stands while the alp answers, and from where one sees him and it. */
+  to?: V3
+  over?: V3
   /** He has come off the wire, at that tick; 0: not. */
   off?: number
   /** In the yard: the way one looks out over all of them at the end, where nothing is in between. */
