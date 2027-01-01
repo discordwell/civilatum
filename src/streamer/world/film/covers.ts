@@ -47,7 +47,7 @@ export function covers(w: World, game: Game<any>) {
   const goes: Goings = goings(), desk = new Sink(), one_ = new Sink(), carried = new Sink(), made = new Map<string, Thing>(), boxes = new Map<Prop, { mid: V3; half: V3 }>(), rooms = new Map<string, { o: V3; r: number; tick: number }>()
   let out = new Set<string>()
   const box = (p: Prop): { mid: V3; half: V3 } => {
-    let b = boxes.get(p)
+    let b = p.within ?? boxes.get(p)
     if (!b) {
       const { data, n } = partOf(p), { low, high } = boxOf(data, 0, n)
       boxes.set(p, (b = n ? { mid: [0, 1, 2].map((k) => (low[k]! + high[k]!) / 2) as unknown as V3, half: [0, 1, 2].map((k) => (high[k]! - low[k]!) / 2) as unknown as V3 } : { mid: [0, 0, 0], half: [0, 0, 0] }))

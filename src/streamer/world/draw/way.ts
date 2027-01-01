@@ -32,7 +32,7 @@ export const outOfTheWay = new Set<string>()
 /** What has to go: `all` that hides him or fills the picture; `lure`, he can steer to it: only what hides him, or is right before the lens; `lives`: only what hides him, for the cow at the edge that cannot believe what she
  * sees is why one looks at that picture at all; `soft`: as all, but however large it is, for the eye does not see it; `tree`. */
 export type Whose = 'all' | 'lure' | 'lives' | 'soft' | 'tree'
-export const whoseIs = (p: Pick<Prop, 'id' | 'solid'>): Whose => (isTree(p.id) ? 'tree' : p.solid ? 'all' : 'soft')
+export const whoseIs = (p: Pick<Prop, 'id' | 'solid' | 'lures'>): Whose => (p.lures ? 'lure' : isTree(p.id) ? 'tree' : p.solid ? 'all' : 'soft')
 /** Has it to go? `m` is its middle, the others half of its sides; `him`: the middle of him, two metres over his foot; `was`: it is gone already. */
 export function hides(m: V3, x: V3, y: V3, z: V3, him: V3, shot: Shot, whose: Whose, was = false): boolean {
   if (Math.max(len(x), len(y), len(z)) > (shot.still ? HOUSE * STILL : whose === 'all' || whose === 'lure' ? HOUSE : LARGE)) return false

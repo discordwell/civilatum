@@ -353,6 +353,10 @@ export interface Prop {
   hangs?: true
   /** Where it would go out of his way it only gets thinner, and one still sees that it is there: wire. Read by draw/still.ts. */
   thins?: true
+  /** He can steer to it, as Actor.lure: it goes from before him only where it hides him or is right before the lens, and beside him it stays. Read by draw/way.ts. */
+  lures?: true
+  /** It hangs inside of something larger, and goes from before him when that does: the box of that, in its own frame. The clapper of a bell. Read by draw/still.ts and film/covers.ts. */
+  within?: { mid: V3; half: V3 }
 }
 export interface Put {
   /** Above the land (default 0); with `abs`, the height itself. */

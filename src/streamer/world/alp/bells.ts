@@ -155,10 +155,10 @@ function yoke(): Sink {
 
 /** One that hangs on a yoke of its own is copies, brass and wood: then the painter gives it what it is made of (draw/alp/look.ts). What is drawn anew in every picture is one colour to it, and the first bell there is had looked like
  * chocolate (the lead, 2027-01-01). */
-const CAST: readonly Prop[] = ROUND.map((_, i) => ({ id: `alp.bell.${i}`, draw: (s) => stamp(s, body(i, 0), UP), plain: 14, between: { upto: 45, draw: (s) => stamp(s, body(i, 1), UP) }, far: (s) => stamp(s, body(i, 2), UP), seen: 480 }))
-const YOKE: Prop = { id: 'alp.bell.yoke', draw: (s) => stamp(s, yoke(), UP), seen: 130 }
-/** What strikes it, on its strap, for a bell one metre high. Copies as well: what goes from before him goes with all of itself, or the clapper hangs there alone. */
-const CLAPPER: Prop = { id: 'alp.bell.clapper', draw: (s) => clapper(s, UP, 1), seen: 130 }
+const CAST: readonly Prop[] = ROUND.map((_, i) => ({ id: `alp.bell.${i}`, draw: (s) => stamp(s, body(i, 0), UP), plain: 14, between: { upto: 45, draw: (s) => stamp(s, body(i, 1), UP) }, far: (s) => stamp(s, body(i, 2), UP), seen: 480, lures: true }))
+const YOKE: Prop = { id: 'alp.bell.yoke', draw: (s) => stamp(s, yoke(), UP), seen: 130, lures: true }
+/** What strikes it, on its strap, for a bell one metre high. Copies as well: what goes from before him goes with all of itself, or the clapper hangs there alone. So it is asked about the brass round it: by itself it is too small to hide him. */
+const CLAPPER: Prop = { id: 'alp.bell.clapper', draw: (s) => clapper(s, UP, 1), seen: 130, lures: true, within: { mid: [0, -0.29, 0], half: [0.56, 0.57, 0.56] } }
 /** Where the three of them are when it has swung so far, and its clapper. */
 function lies(b: Bell, { swing, clap }: BellMe, [brass, wood, iron]: readonly [Float32Array, Float32Array, Float32Array]): readonly Many[] {
   const size = sizeOf(b), f = turned(b.at, yawOf(b), swing), to = (at: Float32Array, { x, y, z }: Frame, o: V3): void => at.set([...o, ...mul(x, size), ...mul(y, size), ...mul(z, size)])
