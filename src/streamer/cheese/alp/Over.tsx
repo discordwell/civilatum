@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef, useState, type FC, type ReactNode } from 'react'
-import { useHands } from '../../world/hands'
+import { hands, useHands } from '../../world/hands'
 import { Wood } from '../../world/games/alp/Over'
 import { PRESS } from '../../world/isle/trashkeys'
 import type { State } from '../../world/types'
@@ -24,7 +24,7 @@ const Slice: FC<{ name: string; on?: boolean; lit?: boolean; down?: boolean; act
 /** Ticks he has stood until they come; milliseconds they stay after a mouse has moved, and after he has squeaked: whoever does that does it again. */
 const STANDS = 45, STAYS = 2200, AGAIN = 15000
 const Hand: FC<{ s: State; does: Does }> = ({ s, does }) => {
-  const hands = useHands(), film = clip(), [, again] = useReducer((n: number) => n + 1, 0)
+  const at = useHands(), film = clip(), [, again] = useReducer((n: number) => n + 1, 0)
   const reached = useRef(-Infinity), squeaked = useRef(-Infinity), now = performance.now()
   useEffect(() => {
     const moves = (e: PointerEvent): void => {
@@ -36,18 +36,19 @@ const Hand: FC<{ s: State; does: Does }> = ({ s, does }) => {
     return () => window.removeEventListener('pointermove', moves)
   }, [])
   if (sleeps(s)) return null
-  const stands = rulesOf(s).stood > STANDS, there = stands || now - reached.current < STAYS, lit = !!film?.waiting()
-  return <div className="cheese-buttons alp-hand">
+  // Over the title nothing else is read.
+  const r = rulesOf(s), stands = r.stood > STANDS && !r.title, there = stands || now - reached.current < STAYS, lit = !!film?.waiting()
+  return <div className="alp-hand">
     <Slice name="Pause" on={there} act={() => does.taps('p')}><path d="M18.5 15.5Q18 24 18.6 32.5M29.4 15.5Q30 24 29.5 32.5" /></Slice>
     {film && <Slice name="Clip that" on={there} lit={lit} act={does.film}><path d="M13.5 22.5H34.6V34.2H13.5ZM13.5 22.5L14.8 17.2 33.6 14.6 34.3 18.9ZM20 21.5L21.8 16.4M27.2 20.4L29 15.4" /></Slice>}
     {film && <film.Ribbon press={does.film} />}
-    {hands === 'fingers' && <Slice name="Squeak" down on={stands || now - squeaked.current < AGAIN} act={() => { squeaked.current = performance.now(); does.squeak() }}>
+    {at === 'fingers' && <Slice name="Squeak" down on={stands || now - squeaked.current < AGAIN} act={() => { squeaked.current = performance.now(); does.squeak() }}>
       <path d="M12.6 21.2A4.4 4.4 0 1 1 18.6 17.2M21.2 17A4.4 4.4 0 1 1 27 21.6M12.6 21.2C10.6 25 11.6 31.6 19.8 33.6 27.4 31.8 29 26 27 21.6M17.2 24.4V25.4M22.6 24.4V25.4M17.8 29.2Q20 31.4 22.2 29.2M32.4 20.4Q35 24.6 32.6 28.8M36.2 17.4Q40.4 24.4 36.6 31.4" /></Slice>}
   </div>
 }
 
 const Board: FC<{ act(): void; main?: boolean; on?: boolean; left?(): void; children: string }> = ({ act, main, on, left, children }) =>
-  <button type="button" className="alp-board" data-main={main || undefined} aria-pressed={on} autoFocus={main} onClick={act} onBlur={left}><Wood long /><span>{children}</span></button>
+  <button type="button" className="alp-board" data-main={main || undefined} aria-pressed={on} autoFocus={main && hands() !== 'fingers'} onClick={act} onBlur={left}><Wood long fits /><span>{children}</span></button>
 
 /** The picture stays, and he looks at you. */
 const Pause: FC<{ does: Does }> = ({ does }) => {

@@ -99,7 +99,7 @@ pnpm build:cheese                             # Big Cheese alone into dist/
 node scripts/smoke-page.mjs dist streamer     # serve dist at /streamer/ and open it in headless Chrome
 ```
 
-Each game is its own page: Civilatum's is `index.html`, Streamer Mode's `streamer.html`, Big Cheese's `cheese.html`. A build takes one of them,
+Each game is its own page: Civilatum's is `index.html`, Streamer Mode's `streamer.html`, Big Cheese's `cheese.html` (with the version before it, `island.html`, in `dist/island/`). A build takes one of them,
 writes it out as `dist/index.html` with only that game's code, and copies only that game's static files,
 `public/civilatum/`, `public/streamer/` or `public/cheese/`. `scripts/smoke-page.mjs` fails on any failed request, console error or page
 error; for Streamer Mode it also goes live and opens two dev pages. The build uses relative asset paths (`base: './'`),
@@ -133,7 +133,7 @@ somewhere else. Civilatum's image, `public/civilatum/og.png`, is its title scree
 | `docs/BALANCE.md` | Balance targets and bot results for both games, and Civilatum's exploit hunt. |
 | `index.html`, `src/main.tsx` | Civilatum's page and its entry. |
 | `streamer.html`, `src/streamer/main.tsx` | Streamer Mode's page and its entry. |
-| `cheese.html`, `src/streamer/cheese/` | Big Cheese's own page: the same world, and what a page round it needs. |
+| `cheese.html`, `island.html`, `src/streamer/cheese/` | Big Cheese's own page, the finished game and the version before: the same world, and what a page round it needs. |
 | `vite.config.ts` | Which page a build is, and the dev server that serves both. |
 | `public/civilatum/`, `public/streamer/` | Each game's static files, copied into that game's build alone. |
 | `src/sim/` | Civilatum as a pure, deterministic simulation: one `GameState`, actions in, events out. No DOM. |

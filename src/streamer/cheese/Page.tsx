@@ -176,7 +176,7 @@ function Play({ w, next, grown, waits, s, level, again }: { w: World; next?: Wor
   }, [s, press])
   useEffect(() => () => clip()?.forget(), [s])
   useEffect(() => {
-    const own = handsOn(box.current!, { press, pause: () => press('p'), clip: film, open: () => shows.current || paused(s), left: () => set.left, free: () => ed.sleeps(s) })
+    const own = handsOn(box.current!, { press, pause: () => press('p'), clip: film, open: () => shows.current || paused(s), left: () => set.left, free: () => ed.sleeps(s), hand: ed.hand })
     me.current.hands = own
     const looks = (): void => (document.hidden ? leaves() : plays())
     const all: [EventTarget, string, () => void][] = [[document, 'visibilitychange', looks], [window, 'focus', plays], [window, 'pageshow', looks], [window, 'blur', leaves], [window, 'pagehide', leaves]]

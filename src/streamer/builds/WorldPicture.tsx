@@ -7,8 +7,10 @@ import { WorldView } from '../world/view'
 import { setAim } from './aim'
 import type { Loaded } from './worldGame'
 
-export default function WorldPicture({ g, frame, look, press, sound, talking, drawn }: {
+export default function WorldPicture({ g, indoors, frame, look, press, sound, talking, drawn }: {
   g: Loaded
+  /** The game begins in a cellar: nobody waits for the mountains then. */
+  indoors?: () => boolean
   frame: (now: number) => State
   look: Look
   /** Something over the picture was pressed: the key that does the same. Left out, nothing lies over it. */
@@ -25,6 +27,7 @@ export default function WorldPicture({ g, frame, look, press, sound, talking, dr
   return (
     <WorldView
       world={w}
+      indoors={indoors}
       frame={frame}
       eye={(_, s, shape) => eyeOf(w, s, shape, calm, game.eye && ((own) => game.eye!(s.game, s, w, own, shape)))}
       // With nothing over the picture a mirror has no frame either.

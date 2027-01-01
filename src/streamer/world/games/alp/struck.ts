@@ -31,7 +31,8 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
     const over = t >= SHOWS || (t > LETS && !!(i.drive || i.lean || i.jump)) || s.held !== HELD
     // He keeps his balance by looking at it.
     if (!over) {
-      const y = w.solid.under(ride.at[0], ride.at[1] + 0.6, ride.at[2])?.y ?? ride.at[1]
+      // He stood when it began. What he stands on may be somebody's, and no part of the map: on the cairn, whose stones give, he had sunk ten metres through them (2027-01-01).
+      const under = w.solid.under(ride.at[0], ride.at[1] + 0.6, ride.at[2])?.y ?? -Infinity, y = under > ride.at[1] - 0.6 ? under : ride.at[1]
       Object.assign(ride, { v: ride.v * 0.86, at: [ride.at[0] + (Math.cos(ride.yaw) * ride.v * 0.86) / 60, ride.at[1] + (y - ride.at[1]) * 0.3, ride.at[2] - (Math.sin(ride.yaw) * ride.v * 0.86) / 60], lean: ride.lean * 0.86, leanV: 0, side: 0, danger: 0, trouble: 0, stuck: 0, turn: ride.turn + (ride.v * 0.86) / 60 } satisfies Partial<Wheel>)
       if (t === 6 && !s.act) s.act = { kind: 'lookUp', tick: s.tick }
       if (t === UP && s.act?.kind === 'lookUp') s.act = { kind: 'cheer', tick: s.tick }
