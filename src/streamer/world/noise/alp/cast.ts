@@ -137,6 +137,8 @@ export const VOICES = {
   /** She has no plan. */
   fly: { loud: -40, far: 0, takes: 3, make: (d) => wings(d, 172 + 14 * d(), 1.7 + 0.8 * d(), 0.05) },
   grasshopper: { loud: -36, far: 0, takes: 3, make: (d) => add(add(wave(0.4), ring(push(0.4, d), [[2600, 0.012, 1], [900, 0.02, 0.5]], 0.03)), shape(pass(hiss(0.3, d), 'high', 3800), (t) => hump(t / 0.3) * (0.5 + 0.5 * Math.sign(Math.sin(TAU * 58 * t)))), 0.02, 0.3) },
+  /** Always on the other side of the trunk, and very cross about it. */
+  squirrel: { loud: -34, far: 0.3, takes: 3, make: (d) => { const n = 6 + Math.floor(4 * d()); return row(1.1, n, (i) => i * (0.088 + 0.006 * i) + 0.01 * d(), () => add(tone(0.05, (t) => 1750 - 11000 * t * t * 9, (t) => hump(t / 0.05) ** 0.7, [1, 0.4, 0.25]), puff(d, 0.045, 3300, 1, 1), 0, 0.7), (i) => 1 - 0.07 * i) } },
   // ---- on two legs, and as high as a house
   /** One eye, and she does not know what he is. */
   cluck: { loud: -28, far: 0.12, takes: 6, make: (d, n) => cluck(d, 0.93 + 0.14 * d(), n % 6 === 5 ? 1.35 : 0.96) },
@@ -154,7 +156,7 @@ export const VOICES = {
   /** To herself, in the sun. */
   croons: { loud: -34, far: 0, takes: 3, make: (d) => { const sec = 0.8 + 0.5 * d(), beat = 17 + 4 * d(), k = 0.94 + 0.12 * d(); return beak(d, sec, (u) => k * (318 + 40 * hump(u)), (u) => hump(u) ** 0.6 * (0.35 + 0.65 * Math.max(0, Math.sin(TAU * beat * u * sec)) ** 0.7), [[230, 70, 0.3], [640, 90, 1], [1290, 200, 0.2], [2050, 300, 0.12]], () => 0.8, 0.8) } },
   /** With his whole body: two short ones to get on his toes, and then one as long as he has breath. The octave over the note is the loud one. */
-  cock: { loud: -25, far: 1.4, takes: 2, make: (d) => {
+  cock: { loud: -26, far: 0.9, takes: 2, make: (d) => {
     const k = 0.97 + 0.06 * d(), out = wave(2.6), pipe = [[600, 110, 0.32], [1220, 170, 1], [1830, 190, 0.24], [2440, 160, 0.07], [3660, 260, 0.09]] as const
     const syllable = (at: number, sec: number, f: readonly (readonly [number, number])[], g: number, rough: (u: number) => number, a: (u: number) => number): void => void add(out, beak(d, sec, bent(f.map(([u, hz]) => [u, hz * k] as const)), (u) => Math.min(1, (u * sec) / 0.012) * a(u), pipe, rough, 0.3), at, g)
     const dies = (u: number) => Math.exp(-2.6 * u) * Math.min(1, (1 - u) / 0.2)

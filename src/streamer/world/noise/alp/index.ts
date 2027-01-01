@@ -38,7 +38,7 @@ const WORDS: Readonly<Record<string, readonly Part[]>> = {
   'swing-on': [['creak', 0.7, 0.55], ['plank', 0.5, 0.7]], 'swing-off': [['gust', 0.8, 1.5], ['creak', 0.4, 0.8]], 'swing-end': [['creak', 0.6, 0.48]], 'twig-bends': [['creak', 0.6, 0.8], ['leaves', 0.8]], 'twig-throws': [['whoosh', 1.2, 0.9], ['leaves', 1.4, 0.9], ['apple', 0.7, 1, 0.7]], basket: [['leaves', 0.8, 0.8], ['creak', 0.5, 1.2, 0.05]],
   pours: [['apple', 1.2, 0.95], ['apple', 1, 1.05, 0.09], ['apple', 1.1, 0.9, 0.17], ['apple', 0.9, 1.1, 0.31], ['apple', 0.8, 1, 0.5], ['apple', 0.6, 1.08, 0.78]],
   // ---- yard and hut
-  opens: [['hinge', 1.1]], canRoll: [['churn', 0.6]], hoist: [['churn', 0.4, 1.4], ['creak', 0.8, 0.6, 0.05]], leaf: [['leaves', 0.6, 1.2]], fling: [['gust', 0.7, 1.6], ['water', 0.7, 1.1]], rises: [['water', 0.6, 0.8]], home: [['relieved', 0.8]],
+  opens: [['hinge', 1.1]], canRoll: [['churn', 0.2, 0.8]], hoist: [['churn', 0.4, 1.4], ['creak', 0.8, 0.6, 0.05]], leaf: [['leaves', 0.6, 1.2]], fling: [['gust', 0.7, 1.6], ['water', 0.7, 1.1]], rises: [['water', 0.6, 0.8]], home: [['relieved', 0.8]],
   // ---- the round: roots under the wheel, each a little higher than the last; the gate, and its stone on a chain; a tin mug on a nail; a mole; and what an ox has left
   'alp-root0': [['stamp', 1, 1.25], ['sack', 0.3, 0.8]], 'alp-root1': [['stamp', 1, 1.48], ['sack', 0.3, 0.9]], 'alp-root2': [['stamp', 1, 1.86], ['sack', 0.25, 1]],
   'alp-gate-opens': [['hinge', 0.7, 1.35]], 'alp-gate-shuts': [['hinge', 0.4, 1.7], ['plank', 1.1, 0.6, 0.5], ['churn', 0.2, 2.2, 0.52], ['plank', 0.5, 0.66, 0.72], ['plank', 0.25, 0.7, 0.88]], 'alp-mug': [['churn', 0.4, 3.1], ['can', 0.4, 1.5]], 'alp-heaves': [['crump', 0.35, 0.7], ['snuffles', 0.8, 1, 0.3]], 'alp-pat': [['sack', 0.8, 0.6], ['gulp', 0.5, 0.8, 0.02]],
@@ -66,7 +66,7 @@ export function alpHeard(m: Moment, mem: Memory): Heard[] | null {
 }
 
 /** How loud a bell is: rung by him; by itself, when the great one has rung and all of them answer; struck by the wind. */
-const RUNG: Readonly<Record<string, number>> = { bell: 0.62, 'bell-answers': 0.42, 'bell-wind': 0.75 }
+const RUNG: Readonly<Record<string, number>> = { bell: 0.62, 'bell-answers': 0.42, 'bell-wind': 0.55 }
 /** For so many seconds after the great bell the wind holds its breath, and so long it takes to come back. */
 const HUSHED = { sec: 3.2, back: 2.4 } as const
 
@@ -76,8 +76,9 @@ export function alpEar(mx: Mixer) {
     RUNG,
     /** `say(s, 'bell', weight, at, note, id)`, as alp/bells.ts does it. True: it was the great one. */
     ring(m: Moment, p: Placed, t: number): boolean {
-      const all = m.what === 'great', w = all ? great() : bell(m.power, m.kind === 'bell-wind')
-      mx.play(w, t + p.late, { kind: 'bell', gain: (all ? 0.95 : RUNG[m.kind]!) * p.gain, pan: 0.7 * p.pan, low: p.low, send: 0.3 + Math.min(0.5, p.far / 200), echo: all ? 0.75 : 0.9, weight: (all ? 9 : 1) + m.weight })
+      // The wind only leans on the great one: far off, and nothing stops for that.
+      const big = m.what === 'great', all = big && m.kind === 'bell', w = big ? great() : bell(m.power, m.kind === 'bell-wind')
+      mx.play(w, t + p.late, { kind: 'bell', gain: (all ? 0.95 : big ? 0.14 : RUNG[m.kind]!) * p.gain, pan: 0.7 * p.pan, low: p.low, send: 0.3 + Math.min(0.5, p.far / 200), echo: all ? 0.75 : 0.9, weight: (all ? 9 : 1) + m.weight })
       if (all) {
         mx.buses.air.gain.setTargetAtTime(0.05, t, 0.09)
         mx.buses.air.gain.setTargetAtTime(1, t + HUSHED.sec, HUSHED.back)
