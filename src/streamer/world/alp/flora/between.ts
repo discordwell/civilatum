@@ -22,9 +22,9 @@ const by = (flower: Flower, s: number, right: number, r: number, many = 0.8): So
 const clock = (s: number, right: number): Sown => { const { x, z } = besides(ROUND, s, right); return one('clock', x, z) }
 
 /** Where feet and hooves go nothing stands: a strip down its middle, here wider and there narrower. The other paths are narrower, and so is that. */
-const bare = (points: Line, size: number): Sown[] => Array.from({ length: Math.ceil((points.length - 1) / 6) }, (_, i): Sown => { const along = points.slice(i * 6, i * 6 + 7); return { at: along[0]!, size, along, soft: 1.2, thick: 0 } })
+const bare = (points: Line, size: number): Sown[] => Array.from({ length: Math.ceil((points.length - 1) / 6) }, (_, i): Sown => { const along = points.slice(i * 6, i * 6 + 7); return { at: along[0]!, size, along, soft: 1.2, thick: 0, flowers: 0 } })
 const PATHS: readonly Sown[] = [...bare(SHORT.points.filter((_, i) => i % 4 === 0).map(([x, , z]) => [x, z] as const), 2.7), ...bare(TO_WALL, 2.3)]
-const TRODDEN: readonly Sown[] = Array.from({ length: Math.ceil(ROUND.long / 44) }, (_, i): Sown => { const along = line(i * 44 - 4, i * 44 + 48, 0.35 * Math.sin(i * 2.1)); return { at: along[0]!, size: 3.75 + 0.5 * Math.sin(i * 1.7), along, soft: 1.5, thick: 0 } })
+const TRODDEN: readonly Sown[] = Array.from({ length: Math.ceil(ROUND.long / 44) }, (_, i): Sown => { const along = line(i * 44 - 4, i * 44 + 48, 0.35 * Math.sin(i * 2.1)); return { at: along[0]!, size: 3.75 + 0.5 * Math.sin(i * 1.7), along, soft: 1.5, thick: 0, flowers: 0 } })
 
 export const BETWEEN: readonly Sown[] = [
   // Out of the yard: a wall of grass on the outside, the gate in it, and round the corner the garden.
