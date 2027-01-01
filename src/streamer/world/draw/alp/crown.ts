@@ -285,8 +285,15 @@ void main(){
   // At its edge against the light, where it is rough, and in the moss.
   float e=1.-max(dot(-way,n),0.), into=max(dot(way,key),0.);
   lit+=(c*1.4+.012)*glow*sun*e*e*e*into*(.7+2.2*fur);
+  lit=hazy(lit*besideHisFeet(P,sun)*underHim(P),far,way,P.y);
+#ifdef HOLES
+  // Where a pixel has one sample only, there is nothing to go thin in: it is there, or it is not.
+  if(gone_>.5) discard;
+  color=vec4(packed(lit),SOLID);
+#else
   // In four steps, as everything goes that is in his way (surface.ts).
-  color=vec4(packed(hazy(lit*besideHisFeet(P,sun)*underHim(P),far,way,P.y)),gone_>0.?floor((1.-gone_)*4.+.5)*.25:SOLID);
+  color=vec4(packed(lit),gone_>0.?floor((1.-gone_)*4.+.5)*.25:SOLID);
+#endif
 }`
 /** How low the lowest thing over each spot is, for the grass (cover.ts). */
 const LOWEST = `
@@ -313,6 +320,8 @@ export function crowns(gl: GL, w: World) {
   let crown: Crown | null = null, now: Now | null = null
   const scales = bark(gl)
   let made: { fine: Pass; plain: Pass; dark: Pass; wood: Pass; darkWood: Pass; low: Pass } | null = null
+  /** The wood for a picture without samples, made when there first is one: a program that can leave something out costs every picture (cuts.ts). */
+  let holed: Pass | null = null
   const programs = () => {
     if (made) return made
     const s = styled('alp'), d = [...s, 'DARK']
@@ -458,7 +467,7 @@ export function crowns(gl: GL, w: World) {
           }
         }
       }
-      const q = what === 'dark' ? p.darkWood : what === 'low' ? p.low : p.wood, n = what === 'look' ? crown.wood.order.length : crown.wood.stiff
+      const q = what === 'dark' ? p.darkWood : what === 'low' ? p.low : seen > 0.5 ? p.wood : (holed ??= pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, [...styled('alp'), 'HOLES'])), n = what === 'look' ? crown.wood.order.length : crown.wood.stiff
       const { mid, r } = round[what === 'look' ? 0 : 1]!
       if (!sees(see, ...mid, r)) return
       told(q)
@@ -471,13 +480,18 @@ export function crowns(gl: GL, w: World) {
       cost.triangles += n / 3
       cost.calls++
     },
-    tries(): void { if (grows.length) programs() },
+    tries(): void {
+      if (!grows.length) return
+      programs()
+      holed ??= pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, [...styled('alp'), 'HOLES'])
+    },
     dispose(): void {
       for (const b of buffers) gl.deleteBuffer(b)
       gl.deleteVertexArray(leaves)
       gl.deleteVertexArray(wood)
       scales.dispose()
       for (const p of Object.values(made ?? {})) p.dispose()
+      holed?.dispose()
     },
   }
 }
