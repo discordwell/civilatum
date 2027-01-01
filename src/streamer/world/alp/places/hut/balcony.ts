@@ -222,7 +222,8 @@ const KINDS: readonly { prop: Prop; who: number[] }[] = (() => {
   })
   return [...all.values()]
 })()
-interface Wash { a: number[]; v: number[]; was: number }
+/** `along`: how far out on the line he was, and whether he is on his way home. */
+interface Wash { a: number[]; v: number[]; was: number; along: number; home: boolean }
 const L = ((): number => { let d = 0; for (let i = 1; i <= 40; i++) d += Math.hypot(...sub(lineAt(i / 40), lineAt((i - 1) / 40))); return d })()
 function wash(site: Site): void {
   site.rail(washRail)
@@ -231,11 +232,16 @@ function wash(site: Site): void {
   const go = unit([lineAt(1)[0] - lineAt(0)[0], 0, lineAt(1)[2] - lineAt(0)[2]]), out: V3 = [-go[2], 0, go[0]]
   site.actor<Wash>({
     id: 'hut.wash', at: lineAt(0.5), wakes: 170, seen: 300,
-    begin: () => ({ a: HANGS.map(() => 0), v: HANGS.map(() => 0), was: 0 }),
+    begin: () => ({ a: HANGS.map(() => 0), v: HANGS.map(() => 0), was: 0, along: 0, home: false }),
     step(me, s) {
       const on = s.rail?.id === WASH ? s.rail : null, u = on ? on.along / L : -1, t = s.tick * DT
       if (on && !me.was) say(s, 'creak', 1, s.ride.at, 0.5)
+      // On the way home it goes more and more slowly, and he stands on the rail again, where he set out: he had shot past the balcony into the yard.
+      const home = on && on.along !== me.along ? on.along < me.along : me.home
+      if (on && home) on.v = Math.sign(on.v) * Math.min(Math.abs(on.v), Math.sqrt(20 + 14 * on.along))
       if (!on && me.was && s.ride.kind === 'wheel' && s.ride.air) s.ride.soft = true
+      me.home = home
+      if (on) me.along = on.along
       for (const [i, [at, what]] of HANGS.entries()) {
         if (on && Math.abs(u - at) * L < 0.35 + Math.abs(on.v) * DT && Math.abs(me.v[i]!) < 1.4) { me.v[i]! += (on.back ? -1 : 1) * (1 + 0.16 * Math.abs(on.v)) * (i % 2 ? 1 : -1); say(s, 'knock', 1, s.ride.at, 0.5, 'pin'); if (what === 'johns') say(s, 'flap', 2, s.ride.at, 1) }
         // All of it goes with the wind a little.
@@ -293,7 +299,7 @@ function hung(s: Sink, what: What, c: RGB, n: number): void {
 // ---- what has been left standing about
 
 function* left(site: Site): Generator<void, void, void> {
-  // Clogs before the door, as somebody has stepped out of them.
+  // Clogs before the door, as somebody has stepped out of them. (For the wheel the inner one begins at the wall: whoever came along that was wedged in behind it, and pushed through the wall into the house.)
   const clog = (s: Sink, f: Frame, n: number): void => {
     const c = each([0.56, 0.45, 0.32], n, 0.06), rows = [[-2.6, 0.55, 0.35, 0.9], [-2.4, 1, 0.15, 1.5], [-1.4, 1.12, 0.05, 1.45], [-0.3, 1.1, 0.12, 1.55], [0.7, 1.22, 0.05, 1.85], [1.7, 1.12, 0.05, 1.6], [2.4, 0.7, 0.3, 1.3], [2.85, 0.16, 0.75, 1.1]].map(([x, w, y0, y1]) => Array.from({ length: 14 }, (_, j): V3 => { const a = (j / 14) * Math.PI * 2, [cy, sz] = [Math.cos(a), Math.sin(a)]; return place(f, [x!, y0! + (y1! - y0!) * (0.5 + 0.5 * Math.sign(cy) * Math.abs(cy) ** 0.6), sz * w!]) }))
     skin(s, rows, c, ALP.board)
@@ -303,7 +309,7 @@ function* left(site: Site): Generator<void, void, void> {
     skin(s, [hole(1.08, 1.5), hole(0.98, 1.62), hole(0.86, 1.5)], paler(c, 1.12), ALP.board)
     cap(s, hole(0.92, 1.53), f.y, [0.05, 0.04, 0.035], ALP.board)
   }
-  for (const [i, [x, z, a]] of ([[-9.4, 49.7, 0.05], [-10.1, 51.9, -0.16]] as const).entries()) once(site, 'clog', [x, Y, z], a, 0, (s) => clog(s, turned([x, Y + 0.02, z], a), i), { seen: 200, floor: 'wood', solid: (s) => stone(s, turned([x, Y + 0.8, z], a), [2.7, 0.8, 1.1], GREY, 1, { flat: 0, fine: 8 }) })
+  for (const [i, [x, z, a]] of ([[-9.4, 49.7, 0.05], [-10.1, 51.9, -0.16]] as const).entries()) once(site, 'clog', [x, Y, z], a, 0, (s) => clog(s, turned([x, Y + 0.02, z], a), i), { seen: 200, floor: 'wood', solid: (s) => stone(s, turned([x, Y + 0.8, i ? z : WALL.z], a), [2.7, 0.8, i ? 1.1 : z + 1.1 - WALL.z], GREY, 1, { flat: 0, fine: 8 }) })
   yield
   // A broom of birch twigs against the wall, and a strap for a cow bell on its peg.
   const b = between([-40.3, Y + 5.6, 50.4], [-39.9, Y + 21, BACK + 0.4])

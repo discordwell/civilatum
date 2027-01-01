@@ -3,7 +3,7 @@ import { buildNow } from '../../../land/build'
 import { MAPS } from '../../../maps'
 import { create, step } from '../../../ride'
 import type { State, World } from '../../../types'
-import { COTE, LANES, laneOn, PILE, roofAt, TRUNK } from './plan'
+import { COTE, LANES, laneOn, PILE, roofAt, TRUNK, WALL } from './plan'
 
 // What a stranger had broken in the hut (2027-01-01), and what must not come back unseen.
 
@@ -38,6 +38,25 @@ describe('the hut', () => {
       for (let i = 0; i < 150; i++) step(w, s, { drive: 1 })
       expect((s.cast['bell.hut'] as { rang: number }).rang).toBeGreaterThan(0)
     }
+  })
+
+  it('takes nobody through a wall of the house, neither from the wood nor behind the clogs on the balcony', () => {
+    // D held on the lower way in the wood: he had hung from an edge on the far side of the wall. A held along the balcony: a clog had pushed him through.
+    for (const [spot, v, from, lean] of [['hut.pile', 3, 300, 1], ['hut.pile', 3.7, 340, 1], ['hut.balcony', 4, 0, -1], ['hut.balcony', 5.5, 0, -1]] as const) {
+      const s = at(spot, v)
+      for (let i = 0; i < 900; i++) {
+        step(w, s, { drive: 1, lean: i >= from && i < from + 700 ? lean : 0 })
+        const [x, y, z] = s.fall?.him.at ?? s.ride.at
+        expect(Math.abs(x) < WALL.x - 1 && Math.abs(z) < WALL.z - 1 && y < WALL.back - 2, `${spot} at ${x} ${y} ${z}`).toBe(false)
+      }
+    }
+  })
+
+  it('leaves whoever stands on the ridge looking along it, whatever the wind does', () => {
+    const s = at('hut.bell', 0), { yaw } = s.ride
+    for (let i = 0; i < 900; i++) step(w, s, {})
+    expect(Math.abs(s.ride.yaw - yaw)).toBeLessThan(0.1)
+    expect(s.ride.at[1]).toBeGreaterThan(TRUNK.y - 0.3)
   })
 
   it('throws nobody out of the gutter who has never been in it', () => {
