@@ -118,6 +118,8 @@ function stands(gl: GL, p: Pass, place: number): void {
   if (at) gl.uniform1f(at, place)
   else gl.vertexAttribI4ui(4, NO_COPY + place + 1, 0, 0, 0)
 }
+/** And afterwards: whoever else has a number 4 that lies in no list wants a broken one there, and is not drawn at all with a whole one (he himself was gone). */
+const stood = (gl: GL): void => gl.vertexAttrib4f(4, 0, 0, 0, 1)
 
 /** All the triangles of the map that are there once. `apart`: each block family by family, to be drawn so. */
 export function blocks(gl: GL, list: readonly Block[], apart = false) {
@@ -237,6 +239,7 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
         }
         flush(cost)
       }
+      if (of) stood(gl)
       if (wanted.size) leaner ? more.now(AT_ONCE) : more.later()
     },
     dispose() {
@@ -487,6 +490,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       stands(gl, p, place)
       if (many) many.multiDrawElementsWEBGL(gl.TRIANGLES, Int32Array.from(count), 0, gl.UNSIGNED_INT, Int32Array.from(first), 0, first.length)
       else for (const [i, at] of first.entries()) gl.drawElements(gl.TRIANGLES, count[i]!, gl.UNSIGNED_INT, at)
+      stood(gl)
       gl.enableVertexAttribArray(4)
       cost.calls += many ? 1 : first.length
       cost.triangles += count.reduce((n, c) => n + c, 0) / 3
