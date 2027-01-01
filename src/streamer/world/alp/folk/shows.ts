@@ -131,9 +131,9 @@ export function wishOf(me: DawMe, s: State, w: World): Wish {
   if (me.does === 'perches') return !g.stays && flat(at, g.sits) < HIS ? { is: 'away' } : { is: 'there', at: g.sits, stays: g.stays }
   if (me.does === 'comes' && g.left < HIS * 1.6) return { is: 'away' }
   if (me.does === 'comes' && flat(me.at, at) > COMES) return { is: 'there', at: me.from }
-  if (me.does === 'waits' || (me.idle ?? 0) > RESTS) return { is: 'sits', on: round(s, g.way, !!me.on) }
+  if (me.does === 'waits' || (me.idle ?? 0) > RESTS) return { is: 'waits', on: round(s, g.way, !!me.on) }
   const { at: to, exactly } = before(s, w, g)
-  return { is: 'flies', round: asideOf(s, to), exactly, way: g.way }
+  return { is: 'leads', round: asideOf(s, to), exactly, way: g.way }
 }
 /** From here to the bell it is not simply straight on. */
 const bends = (g: Guide, p: V3): boolean => flat(g.sits, p) < g.left * 0.8 || Math.abs(g.sits[1] - p[1]) > 7
