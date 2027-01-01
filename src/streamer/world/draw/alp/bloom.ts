@@ -188,7 +188,7 @@ void main(){
     if(!front_) c*=vec3(.94,.95,.9);
   }else if(m==2.&&thin>.3){
     // A leaf is pressed up between its veins. Above they lie in it, below they stand out of it, and there it is paler and has no shine.
-    float rib=1.-smoothstep(.02,.1,abs(u)), veins=smoothstep(.66,1.,cos((v*2.2-abs(u)*.8)*26.));
+    float rib=1.-smoothstep(.02,.1,abs(u)), at=(v*2.2-abs(u)*.8)*26., veins=smoothstep(.66,1.,cos(at))*(1.-smoothstep(.7,2.,fwidth(at)));
     high=-(.007*rib+.0034*veins);
     c*=1.+near_*(.24*rib+.1*veins-.05);
     wax=.15;

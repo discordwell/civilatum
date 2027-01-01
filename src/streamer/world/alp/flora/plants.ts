@@ -111,7 +111,7 @@ const WHITE: RGB = [0.84, 0.84, 0.81], IVORY: RGB = [0.87, 0.84, 0.76], YOLK: RG
 /** Clover leaves: three hearts with a pale arrow on them, on a stalk, each folded along its rib and its rim bent down. The arrow is the shader's. `soon`: the plainest net is drawn from near by already, and needs a broad end to each of them: of a heart without its middle a star was left. */
 function trefoil(p: Plant, near: Near, at: number, from: P3, r: number, turn: number, tilt = 0.12, soon = false): void {
   for (let i = 0; i < 3; i++) {
-    const f = outward({ turn: turn + (i / 3) * TAU, from, fold: 0.3, along: (v) => [r * v * (1 - 0.06 * v), r * (tilt * v + 0.16 * v - 0.3 * v * v)], wide: soon && near === 2 ? (v) => r * (0.1 + 0.36 * v) : (v) => r * 0.6 * Math.sin(Math.PI * Math.min(0.5, 0.06 + v * 0.7)) * Math.sqrt(Math.max(0, 1 - Math.max(0, (v - 0.62) / 0.385) ** 2)) })
+    const f = outward({ turn: turn + (i / 3) * TAU, from, fold: 0.3, along: (v) => [r * v * (1 - 0.06 * v), r * (tilt * v + 0.16 * v - 0.3 * v * v)], wide: near === 2 || (near && !soon) ? (v) => r * (v < 0.3 ? 0.12 : v < 0.8 ? 0.56 : near === 2 ? 0.46 : 0.36) : (v) => r * 0.6 * Math.sin(Math.PI * Math.min(0.5, 0.06 + v * 0.7)) * Math.sqrt(Math.max(0, 1 - Math.max(0, (v - 0.62) / 0.385) ** 2)) })
     p.sheet(near ? f : (u, v) => f(u, endwards(v, 1.4) * (1 - 0.13 * (1 - Math.abs(u)) ** 1.5 * step(0.55, 1, v))), {
       part: 'leaf', net: [near ? 2 : 4, [5, 2, 1][near]!], colour: (u, v) => blend(blend([0.34, 0.49, 0.16], [0.42, 0.56, 0.2], v), [0.52, 0.64, 0.4], near === 2 ? 0.15 : 0.55 * Math.max(0, 1 - Math.abs(v - 0.62 + Math.abs(u) * 0.22) * 9)), at, thin: 0.55 })
   }
@@ -337,8 +337,8 @@ const EARS: Record<Exclude<Other, keyof typeof LITTER>, (p: Plant, near: Near, s
   trefoil(p, near, soon) {
     const roll = dice(5)
     for (let i = 0; i < [5, 3, 2][near]!; i++) {
-      const a = i * 1.4 + roll(), r = 0.1 + 0.32 * roll(), y = 0.34 + 0.3 * roll(), to: P3 = [Math.cos(a) * r, y, Math.sin(a) * r]
-      if (near < 2) branch(p, near, 0, to, near ? 0.012 : 0.01, [0.42, 0.5, 0.26])
+      const a = i * 1.4 + roll(), r = 0.1 + 0.32 * roll(), y = 0.26 + 0.3 * roll(), to: P3 = [Math.cos(a) * r, y, Math.sin(a) * r]
+      if (near < 2) branch(p, near, 0, to, 0.008, [0.38, 0.47, 0.22])
       trefoil(p, near, 0, to, 0.1 + 0.05 * roll(), roll() * TAU, 0.9 * roll() - 0.25, soon)
     }
   },
@@ -353,10 +353,9 @@ const EARS: Record<Exclude<Other, keyof typeof LITTER>, (p: Plant, near: Near, s
       // Four round ones that touch one another in a shallow cup, the lowest of them narrower. (Two crossed slips of blue paper had been enough for nobody.)
       if (near === 2 && soon) for (let k = 0; k < 2; k++) p.sheet(outward({ turn: turn + k * Math.PI, from: to, along: (v) => [0.075 * v, 0.03 * v - 0.02 * v * v], wide: () => 0.03 }), { part: 'petal', net: [1, 1], colour: [0.43, 0.5, 0.7], at: 0, thin: 0.5 })
       else for (let k = 0; k < 4; k++) p.sheet((u, v) => {
-        const w = near ? v : endwards(v, 1.5), a = turn + k * 1.571 + u * (k === 2 ? 0.5 : 0.82) * (near ? 1 : mix(0.5, 1, step(0, 0.5, w))), r = 0.082 * w * (near ? 1 : 1 - 0.3 * Math.abs(u) ** 3) * (k === 2 ? 0.88 : 1)
-        const [x, z] = [Math.cos(a) * r, Math.sin(a) * r]
-        return [to[0] + x, to[1] + 0.3 * r - 2.2 * r * r + x * leans[0] + z * leans[1], to[2] + z]
-      }, { part: 'petal', net: near ? [1, 1] : [3, 3], colour: (u, v) => blend(near ? [0.46, 0.52, 0.7] : [0.7, 0.73, 0.78], blend([0.34, 0.41, 0.67], [0.41, 0.47, 0.7], Math.abs(u)), step(0.05, 0.45, v)), at: 0, thin: 0.5 })
+        const w = near ? v : endwards(v, 1.5), a = turn + k * 1.571 + u * (k === 2 ? 0.46 : near ? 0.6 : 0.76) * (near ? 1 : mix(0.5, 1, step(0, 0.5, w))), r = 0.066 * w * (near ? 1 : 1 - 0.3 * Math.abs(u) ** 3) * (k === 2 ? 0.86 : 1), [x, z] = [Math.cos(a) * r, Math.sin(a) * r]
+        return [to[0] + x, to[1] + 0.3 * r - 2.4 * r * r + x * leans[0] + z * leans[1], to[2] + z]
+      }, { part: 'petal', net: near ? [1, 1] : [4, 3], colour: (u, v) => blend(near ? [0.6, 0.64, 0.74] : [0.72, 0.75, 0.8], blend([0.4, 0.47, 0.69], [0.34, 0.41, 0.64], near ? 0 : 0.5 + 0.5 * Math.cos(u * 9)), step(0.05, near ? 1 : 0.45, v)), at: 0, thin: 0.5 })
       if (near === 0) for (const e of [-1, 1]) spike(p, to, [Math.cos(turn + e) * 0.6, 0.75, Math.sin(turn + e) * 0.6], 0.06, 0.005, (_, v) => (v > 0.6 ? [0.5, 0.5, 0.66] : [0.8, 0.8, 0.84]), { part: 'hair', at: 0, blunt: true })
       if (near < 2) for (const s of [0, 1]) p.sheet(outward({ turn: turn + 0.6 + s * Math.PI, from: [to[0] * 0.9, y * 0.55, to[2] * 0.9], fold: 0.3, along: (v) => [0.17 * v, 0.06 * v], wide: (v) => 0.06 * Math.sin(Math.PI * Math.min(1, 0.1 + 0.9 * v)) }), { part: 'leaf', net: [1, near ? 1 : 3], colour: [0.29, 0.43, 0.17], at: 0, thin: 0.4 })
     }
