@@ -242,9 +242,9 @@ void main(){
     vec2 seen_=vec2((Q_v.x+Q_v.z)*.05,Q_v.y*.5)+n.xy*thick*.3;
     vec3 grain=blots(seen_), fine_=blots(seen_*vec2(1.3,2.3));
     vec3 wood=lin(mix(vec3(.52,.42,.28),vec3(.72,.6,.42),clamp(grain.r*.6+fine_.g*.5,0.,1.)))*(glow*sun*max(l*.8+.2,0.)+(dome(n)*r.a+r.rgb)*1.3);
-    vec3 lit=wood*1.2*exp(-vec3(.08,.85,4.6)*(thick*1.35+.1)/mix(face_,1.,.55));
+    vec3 lit=wood*1.35*exp(-vec3(.05,.6,4.2)*(thick*1.35+.1)/mix(face_,1.,.55));
     float body=1.-exp(-thick*1.7);
-    lit+=vec3(1.,.5,.06)*body*(glow*(.16*sun*max(l,0.)+.75*into*into*into+.5*sun*smoothstep(-.1,.7,-l)+.06)+shade*.16*(.3+.7*r.a));
+    lit+=vec3(1.,.6,.09)*body*(glow*(.16*sun*max(l,0.)+.75*into*into*into+.5*sun*smoothstep(-.1,.7,-l)+.06)+shade*.16*(.3+.7*r.a));
     lit+=mirrored(reflect(way,n),r,.03)*(.04+.9*e*e*e*e)+glow*sun*(pow(max(dot(n,halfway(way)),0.),420.)*9.+pow(max(dot(n,halfway(way)),0.),40.)*.14);
     color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
     return;
