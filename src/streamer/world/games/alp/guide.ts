@@ -13,8 +13,6 @@ import { onUp, upTo } from './ups'
 
 /** Ticks without a bell until she comes; and in which the next stretch is looked for again. */
 const WAITS = 60 * 30, AGAIN = 40
-/** So many metres before the bell she has done what she came for: where the lens is on its way to it by then (struck.ts), she flies off, and does not sit in its picture. Any sooner, and whoever follows her does not get up there. */
-const LEAVES = 8
 /** So far ahead she knows the way, in metres, a point every so many. */
 const AHEAD = 64, EVERY = 2
 /** One of the others has to be so much nearer before she thinks better of it: he has gone elsewhere. */
@@ -81,7 +79,8 @@ export function step(r: Rules, s: State, w: World): void {
   if (s.tick === 2) netOf(w)
   if (r.struck?.tick === s.tick) r.rung = s.tick
   // In the evening the lamp over there calls him, and before that everybody has been in the cellar.
-  if ((r.comes && (r.guide?.left ?? 0) < LEAVES) || r.eve || r.first?.is === 'sleeps' || r.first?.is === 'stands' || r.first?.is === 'rolls' || s.ride.kind !== 'wheel' || s.tick - Math.max(r.rung ?? 0, r.first ? r.first.since : 0) < WAITS) { r.guide = null; r.dears = undefined; return }
+  // And where the lens is on its way to a bell (struck.ts) she has done what she came for, and flies off. Any sooner, and whoever follows her does not get up there.
+  if (r.comes || r.eve || r.first?.is === 'sleeps' || r.first?.is === 'stands' || r.first?.is === 'rolls' || s.ride.kind !== 'wheel' || s.tick - Math.max(r.rung ?? 0, r.first ? r.first.since : 0) < WAITS) { r.guide = null; r.dears = undefined; return }
   if (s.held || s.fall) return
   const inside = out(w, s)
   if (inside) { r.guide = { ...inside, since: r.guide?.id === inside.id ? r.guide.since : s.tick }; return }

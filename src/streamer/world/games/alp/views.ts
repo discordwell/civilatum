@@ -33,9 +33,10 @@ export const VIEWS: Readonly<Record<string, Made>> = {
   hives: { him: [-176.5, 52.3, 19.1], yaw: 0.3, view: { at: [-183.7, 53.4, 9.8], aim: [-177.3, 54.4, 17.5], wide: 0.81 }, comes: (s) => s.held === 'tree.honey' && s.ride.at[1] > 46.5 },
   // It hangs under him, on the tip that he bends down.
   wood: { him: [-134.2, 81.5, -189.7], yaw: -2, view: { at: [-143.4, 80.5, -197.4], aim: [-136.8, 82.2, -189.9], wide: 0.8 } },
-  // So far off that the one under his throat is in it too, and the whole of him; and then quite near, for one has to see who laughs there.
-  greg: { him: [-13.6, 94, -214], yaw: -1.2, view: { at: [-31.3, 93.5, -204.6], aim: [-21.4, 91.7, -206.2], wide: 0.99, nears: 0.5 } },
+  // That one hangs under his throat, and from nowhere are the three of them in one picture and the mouse no dot in it: here it is his face that comes round when it has rung (alp/folk/greg.ts), and it has to stay in it.
+  greg: { him: [-13.6, 94, -214], yaw: -1.2, view: { at: [-21.3, 97.1, -222.1], aim: [-17.3, 96.8, -212.9], wide: 0.93, nears: 0.12 } },
   hut: { him: [-0.2, 89.6, 51], yaw: -1.7, view: { at: [-8.3, 91.6, 43.6], aim: [-2.4, 92.3, 51.7], wide: 0.86 } },
+  // For the last turn round it, up on the uppermost stones: until then its own lens goes round with him (alp/places/rocks/eyes.ts), and comes to rest right here.
   cairn: { him: [142.4, 109.4, -271.2], yaw: 2.9, view: { at: [150.5, 111.6, -282.0], aim: [143.7, 112, -274.7], wide: 0.71 }, comes: ({ ride: { at } }) => at[1] > 107.9 && Math.hypot(at[0] - 141, at[2] + 274) < 7.5 },
 }
 /** So far from there, in metres, and so far beside that way it still fits. */
