@@ -9,8 +9,8 @@ import { FLOWERS, keyOf, MOST, YARD, type Flora, type Flower, type Sown } from '
 
 /** How dense the grass has to be for it, 0 to 255: nothing flowers on rock, in the water or on a floor. And how high it is at most, in metres: in high grass is grass. */
 const TURF = 130, LOW = 1.9
-/** Its colour from afar, where one sees no flower any more, and how much of the green that covers: what is small and dark only tinges it, or it is a puddle. */
-const AFAR: Record<Flower, readonly [r: number, g: number, b: number, much: number]> = { daisy: [0.86, 0.85, 0.74, 1], clock: [0.66, 0.64, 0.58, 1], buttercup: [0.86, 0.78, 0.18, 0.85], bellflower: [0.47, 0.42, 0.74, 0.75], poppy: [0.74, 0.17, 0.1, 0.6], gentian: [0.24, 0.36, 0.5, 0.3], edelweiss: [0.78, 0.8, 0.7, 0.5] }
+/** Its colour from afar, where one sees no flower any more, and how much of the green that covers at the most: a breath of it, for from the roof more had been spilt milk with stalks in it, and gentians a puddle. */
+const AFAR: Record<Flower, readonly [r: number, g: number, b: number, much: number]> = { daisy: [0.82, 0.83, 0.68, 0.5], clock: [0.66, 0.64, 0.58, 1], buttercup: [0.84, 0.78, 0.2, 0.55], bellflower: [0.47, 0.44, 0.7, 0.55], poppy: [0.74, 0.17, 0.1, 0.6], gentian: [0.24, 0.36, 0.5, 0.25], edelweiss: [0.78, 0.8, 0.7, 0.5] }
 
 /** What grows.ts has worked out: the four numbers of each point; all that has been said, and how far each of it reaches; metres beside a path in which nothing tall stands. */
 interface Ground { layers: Uint8Array; verge: number; says: readonly Sown[]; covers: readonly (Cover | null)[] }

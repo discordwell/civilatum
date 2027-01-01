@@ -54,7 +54,7 @@ void main(){
   if(room(at,y)<min(least_,1.2)) { none(); return; }
   size*=mix(1.,whose.x>1.5?.8:.24,seen.z);
   // None of them stands right before the lens, for from a metre a daisy is as large as he is; and the nearer one is to it the lower it is, so that in the picture none reaches over the middle of his wheel: what is large and soft there stands in a lower corner. An ear is no beauty from so near, and goes.
-  size*=whose.x<.5?mix(.12,1.,smoothstep(2.2,9.,d)):whose.x<1.5?mix(.12,1.,smoothstep(3.,5.5+.5*tall,d)):smoothstep(2.5,7.,d);
+  size*=whose.x<.5?mix(.12,1.,smoothstep(2.2,9.,d)):whose.x<1.5?mix(.12,1.,smoothstep(3.,5.5+.5*tall,d)):smoothstep(.9,2.8,d);
   if(whose.x<.5&&heart.w>.5) tall=mix(min(tall,max(1.5,eye.y-y+(mix(foot.y,heart.y,.35)-eye.y)*d/max(length(heart.xz-eye.xz),1.))),tall,smoothstep(5.,11.,d));
   tall*=whose.x>1.5?1.:size;
   float t=min(pos.w,1.), limp=whose.y*(whose.x>.5?1.25:1.);
@@ -105,8 +105,9 @@ void main(){
   P_m=vec4(P,norm.w);
   N_t=vec4(N,tint.a);
   // No two of a field are alike, and those that stand lower stand in the shade of the others: one even colour had been a cloth.
-  float one_=whose.x<.5?1.:0.;
-  C_a=vec4(tint.rgb*(1.+(k.x-.5)*mix(.22,.3,one_))*(1.+(vec3(r.x,k.z,r.y)-.5)*mix(.1,.17,one_))*mix(1.,mix(.72,1.08,k.w),one_),under_(over_,1.)*(whose.x>1.5?.9:1.));
+  // (White has no shades of its own: they had made it mauve and grey.)
+  float one_=whose.x<.5?1.:0., much_=one_*smoothstep(.1,.35,max(tint.r,max(tint.g,tint.b))-min(tint.r,min(tint.g,tint.b)));
+  C_a=vec4(tint.rgb*(1.+(k.x-.5)*mix(mix(.22,.1,one_),.3,much_))*(1.+(vec3(r.x,k.z,r.y)-.5)*mix(mix(.1,.02,one_),.17,much_))*mix(1.,mix(mix(.92,.72,much_),1.08,k.w),one_),under_(over_,1.)*(whose.x>1.5?.9:1.));
   Q_s=vec4(pos.xyz,sun);
   lies_=lies;
   own_=k.x;
@@ -182,6 +183,8 @@ void main(){
     l*=mix(.66,.94,smoothstep(0.,.55,v))*(m==1.?1.-.12*u*u:1.);
     // However red it is, some of the other light comes through: pure red has no folds and no form.
     float most=max(gone.r,max(gone.g,gone.b));
+    // White silk in front of the sun is a lit cloth, also from below.
+    gone*=1.+.55*smoothstep(.5,.75,min(gone.r,min(gone.g,gone.b))/max(most,.001));
     gone=mix(gone,vec3(most),.045)*mix(1.,.85,smoothstep(.75,1.,1.-min(gone.g,gone.b)/max(most,.001))*step(gone.b,gone.r));
     // Nor is a blue one a lamp.
     if(m==6.) gone=mix(gone,vec3(bright(gone)),.22)*.8;

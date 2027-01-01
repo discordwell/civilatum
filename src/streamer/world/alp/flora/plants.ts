@@ -94,7 +94,7 @@ const HEADS: Record<Flower, (p: Plant, near: Near) => void> = {
   daisy(p, near) {
     stalk(p, near, 0.015, [0.42, 0.5, 0.24], [0.5, 0.48, 0.3])
     cup(p, near, 0.082, 0.055)
-    const petal = (_: number, v: number): RGB => blend(WHITE, [0.86, 0.62, 0.7], step(0.75, 1, v) * 0.5)
+    const petal = (_: number, v: number): RGB => blend(WHITE, [0.86, 0.7, 0.75], step(0.8, 1, v) * 0.35)
     ring(p, near, [18, 11, 8][near]!, 0.07, 0.3, [0.04, 0.062, 0.115][near]!, { lift: 0.28, droop: 0.26, colour: petal, seed: 3, blunt: 0.72 })
     if (near === 0) ring(p, near, 13, 0.07, 0.275, 0.04, { lift: 0.5, droop: 0.36, colour: petal, seed: 4, blunt: 0.72, turn: 0.15, y: 0.01 })
     dome(p, near, 0.105, 0.075, (v) => blend(YOLK, [0.8, 0.66, 0.1], v))
@@ -289,7 +289,7 @@ const EARS: Record<Exclude<Other, keyof typeof LITTER>, (p: Plant, near: Near) =
   trefoil(p, near) {
     const roll = dice(5)
     for (let i = 0; i < [5, 3, 2][near]!; i++) {
-      const a = i * 1.4 + roll(), r = 0.1 + 0.32 * roll(), y = 0.28 + 0.3 * roll(), to: P3 = [Math.cos(a) * r, y, Math.sin(a) * r]
+      const a = i * 1.4 + roll(), r = 0.1 + 0.32 * roll(), y = 0.34 + 0.3 * roll(), to: P3 = [Math.cos(a) * r, y, Math.sin(a) * r]
       if (near < 2) branch(p, 1, 0, to, 0.012, [0.42, 0.5, 0.26])
       trefoil(p, near, 0, to, 0.1 + 0.05 * roll(), roll() * TAU, 0.9 * roll() - 0.25)
     }
@@ -298,7 +298,7 @@ const EARS: Record<Exclude<Other, keyof typeof LITTER>, (p: Plant, near: Near) =
   speedwell(p, near) {
     const roll = dice(19), many = [9, 6, 4][near]!
     for (let i = 0; i < many; i++) {
-      const a = i * 2.39996, r = 0.42 * Math.sqrt((i + 0.4) / many), y = 0.34 + 0.2 * roll(), to: P3 = [Math.cos(a) * r, y, Math.sin(a) * r], turn = roll() * TAU
+      const a = i * 2.39996, r = 0.42 * Math.sqrt((i + 0.4) / many), y = 0.44 + 0.2 * roll(), to: P3 = [Math.cos(a) * r, y, Math.sin(a) * r], turn = roll() * TAU
       if (near < 2) branch(p, 1, 0, to, 0.008, [0.36, 0.46, 0.22])
       for (let k = 0; k < (near === 2 ? 2 : 4); k++) p.sheet(outward({ turn: turn + (k / (near === 2 ? 2 : 4)) * TAU, from: to, along: (v) => [0.075 * v, 0.03 * v - 0.02 * v * v], wide: (v) => (k === 2 ? 0.03 : 0.045) * Math.sin(Math.PI * Math.min(0.5, 0.1 + v * 0.5)) * Math.sqrt(Math.max(0, 1 - Math.max(0, (v - 0.6) / 0.41) ** 2)) }), {
         part: 'petal', net: [1, near ? 1 : 3], colour: (_, v) => blend([0.66, 0.7, 0.78], [0.4, 0.47, 0.68], step(0.05, 0.5, v)), at: 0, thin: 0.5 })
@@ -358,6 +358,6 @@ const kind = (id: Flower, apart: number, tall: readonly [number, number], limp: 
 const other = (id: Other, apart: number, tall: readonly [number, number], limp: number): Kind => ({ id, draw: { ...EARS, ...LITTER }[id], apart, tall, limp, looks: [1, 0, 0.2] })
 export const KINDS: readonly Kind[] = [
   kind('daisy', 0.62, [1.2, 1.9], 0.5, [1, 0.75, 0.5]), kind('clock', 1.9, [2.3, 3.5], 0.22, [1, 0, 0.2]), { ...kind('buttercup', 0.9, [2.5, 4.4], 1, [1, 0.45, 0.5]), fine: 0.8 }, { ...kind('bellflower', 0.92, [2.2, 4.8], 0.9, [1, 0, 0.1]), fine: 1.25 },
-  { ...kind('poppy', 1.5, [3.3, 7], 1.1, [1, 0.7, 0.6]), fine: 2 }, { ...kind('gentian', 0.66, [0.22, 0.46], 0.15, [1, 0.35, 0.95]), gone: 0.3 }, kind('edelweiss', 0.95, [1.1, 1.8], 0.35, [1, 0.5, 0.4]),
+  { ...kind('poppy', 1.5, [3.3, 7], 1.1, [1, 0.7, 0.6]), fine: 2 }, { ...kind('gentian', 0.54, [0.22, 0.46], 0.15, [1, 0.35, 0.95]), fine: 0.6, gone: 0.3 }, kind('edelweiss', 0.95, [1.1, 1.8], 0.35, [1, 0.5, 0.4]),
 ]
 export const EARED: readonly Kind[] = [other('panicle', 0.72, [5, 9], 1.2), other('timothy', 1.35, [4.6, 7.8], 0.9), other('quaking', 1.5, [3, 5], 1.2), other('straw', 3, [4, 7], 0.8), { ...other('sorrel', 1.3, [5.5, 8.5], 0.9), groups: true }, { ...other('oxeye', 1.15, [5, 7.6], 1), looks: [1, 0.8, 0.5], groups: true }, { ...other('trefoil', 0.5, [1, 1], 0), groups: true }, other('speedwell', 0.9, [1, 1], 0), other('wisp', 1.5, [1, 1], 0), other('tuft', 1.9, [1, 1], 0), other('moss', 1.1, [1, 1], 0), other('stone', 2.3, [1, 1], 0), other('litter', 3.4, [1, 1], 0)]

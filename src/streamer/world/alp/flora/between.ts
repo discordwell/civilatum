@@ -77,5 +77,7 @@ export const BETWEEN: readonly Sown[] = [
   // Before the spring nothing stands that one could not look over: people and cows come there to drink.
   { ...open(494, 518, LEFT, 10, 0.5), flowers: 0 },
   ...TRODDEN, ...PATHS,
+  // White comes down to the path under the tree.
+  along('daisy', 1188, 1268, -4, 17, 1.6),
   ...passes('bellflower', RIGHT, 236, 806), ...passes('buttercup', RIGHT, 478), ...passes('daisy', LEFT, 726, 1246), ...passes('daisy', RIGHT, 1096),
 ]

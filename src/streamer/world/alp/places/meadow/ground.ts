@@ -39,7 +39,7 @@ export const flora: readonly Sown[] = [
   { at: [GREG.at[0], GREG.at[2] + 2], size: 25, soft: 7, grass: 0.75, thick: 1, damp: 0.5 },
   band('bellflower', [[-35, -226], [-35, -210], [-30, -202]], 7, 1.6, 3), band('bellflower', [[-56, -196.5], [-42, -199], [-28, -201]], 5, 1.6, 2.5), field('bellflower', 24, -211, [38, 19], 1.5), field('bellflower', 94, -224, [16, 26], 1.1, 9), { at: [GREG.at[0], GREG.at[2]], size: [9.5, 20], soft: 3, flowers: 0 },
   // Through hay nothing grows.
-  ...RACKS.map(({ at, yaw, long, wide }): Sown => ({ at, yaw, size: [long + 1.5, wide + 1.5], soft: 1.5, flowers: 0 })), { at: [0, 0], along: CHUTE.map(([x, , z]) => [x, z] as const), size: 5, soft: 2, flowers: 0 },
+  ...RACKS.map(({ at, yaw, long, wide }): Sown => ({ at, yaw, size: [long + 1.5, wide + 1.5], soft: 1.5, flowers: 0 })), { at: [0, 0], along: CHUTE.map(([x, , z]) => [x, z] as const), size: 8, soft: 2, flowers: 0 }, { at: [43, -207], size: 13, soft: 2, flowers: 0 },
   { at: [6, -174], size: [14, 14], soft: 5, grass: 0.7, thick: 1 },
   // The clearing of the clocks: turf, and nothing in it but them (clocks.ts).
   GLADE_TURF, GLADE_CLOCKS,
