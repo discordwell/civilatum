@@ -88,7 +88,7 @@ export function guides(me: DawMe, s: State, w: World, g: Guide): void {
     case 'comes': {
       if (!wants && g.left < THERE) return now(me, s, 'perches')
       // He rolls: she comes along beside the way and is before him, without a stop.
-      if (Math.abs(r.v) > 3.5) { const to = draws(w, s, beside(ahead(g.way, p, LEADS[0] + 3))); if (flat(me.at, to) < 9) { now(me, s, 'leads'); me.left = g.left; me.asked = s.tick } ; flies(me, w, add(to, [0, 1, 0], HIGH), fast, false); return }
+      if (Math.abs(r.v) > 3.5) { const to = draws(w, s, beside(ahead(g.way, p, LEADS[0] + 3))); if (flat(me.at, to) < 9) { now(me, s, 'leads'); me.left = g.left; me.asked = s.tick } ; flies(me, w, add(to, [0, 1, 0], HIGH + over(me, s)), fast, false); return }
       const to = ahead(g.way, p, LANDS).at, lies: V3 = (me.on && Math.abs(asideOf(s, to)) < SEEN ? null : inSight(w, s, g.way, !!me.on)) ?? [to[0], top(w, to[0], to[1] + 3, to[2]), to[2]]
       if (flies(me, w, lies[1] > -900 ? lies : to, fast, true)) { say(s, 'jackdaw-sets-down', 1, me.at, 0.6, DAW); now(me, s, 'waits'); me.sat = true }
       return
@@ -122,7 +122,7 @@ export function guides(me: DawMe, s: State, w: World, g: Guide): void {
       // And where it bends, and before a plank or a leaf that he has to meet.
       const bends = Math.abs(turn(way(short.at, long.at) - way(p, short.at))) > 0.4 || long.at[1] - short.at[1] > 2, climbs = high || !!s.rail || !!g.climbs, close = climbs || bends, nose = s.rail ? r.yaw : way(p, ahead(g.way, p, NOSE).at), to = climbs ? { at: [p[0] + Math.cos(nose) * BEFORE, short.at[1], p[2] - Math.sin(nose) * BEFORE] as V3, yaw: nose } : close ? short : long
       // Never faster than he; only to get before him again she may hurry a little, and where it goes round a trunk.
-      flies(me, w, add(climbs ? to.at : draws(w, s, close ? to.at : beside(to)), [0, 1, 0], HIGH + (close ? 0.9 : 0) + 0.5 * Math.sin(s.tick * 0.05)), climbs ? 20 : Math.max(5, Math.abs(r.v) * 1.25 + 1.5), false, climbs)
+      flies(me, w, add(climbs ? to.at : draws(w, s, close ? to.at : beside(to)), [0, 1, 0], HIGH + (close ? 0.9 : over(me, s)) + 0.5 * Math.sin(s.tick * 0.05)), climbs ? 20 : Math.max(5, Math.abs(r.v) * 1.25 + 1.5), false, climbs)
       if (t % 330 === 120) say(s, DAW, 2, me.at, 0.8, DAW)
     }
   }
@@ -138,6 +138,8 @@ function inSight(w: World, s: State, way: readonly V3[], on: boolean): V3 | null
   }
   return null
 }
+/** So much higher she flies as long as she is not before him yet: there the lens is, and her wing had filled a third of the picture (a stranger, 2027-01-01). */
+const over = (me: DawMe, s: State): number => (flat(me.at, s.ride.at) < 16 && Math.abs(asideOf(s, me.at)) > 0.9 ? 5 : 0)
 /** How far beside the way he looks it is, to the left above 0. */
 const asideOf = ({ ride: { at, yaw } }: State, to: V3): number => turn(Math.atan2(at[2] - to[2], to[0] - at[0]) - yaw)
 /** There, or, when that is behind him, as far round to it as one sees her, if he can ride a bend there: not where it goes down beside him. */

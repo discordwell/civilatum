@@ -148,3 +148,31 @@ export function leaps(w: World, near: readonly Near[], r: Wheel, way: number, no
   }
   return best
 }
+
+/** Out of a dead end: a net of such steps, so far all round; and how many of its points he goes to one after the other at a time. */
+const EXIT = { step: 1.6, far: 27, each: 2 } as const
+/** The shortest way to so far from here, point by point, wherever that leads; null: he is shut in, or up on something. It is looked for once, while he stands. */
+export function wayOut(w: World, near: readonly Near[], r: Wheel): V3[] | null {
+  const n = Math.ceil(EXIT.far / EXIT.step), side = 2 * n + 1, mid = n * side + n, o = r.at, ys = new Float32Array(side * side).fill(NaN), from = new Int16Array(side * side).fill(-1)
+  const place = (i: number): readonly [number, number] => [o[0] + ((i % side) - n) * EXIT.step, o[2] + (Math.floor(i / side) - n) * EXIT.step]
+  ys[mid] = o[1]
+  for (let all = [mid], at = 0; at < all.length; at++) {
+    const i = all[at]!, here = place(i)
+    if (Math.hypot(here[0] - o[0], here[1] - o[2]) > EXIT.far - EXIT.step) {
+      const line: V3[] = []
+      for (let j = i; j !== mid && j >= 0; j = from[j]!) { const [x, z] = place(j); line.push([x, ys[j]!, z]) }
+      return line.reverse().filter((_, k, l) => k % EXIT.each === EXIT.each - 1 || k === l.length - 1)
+    }
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+      const [u, v] = [(i % side) + a, Math.floor(i / side) + b], j = v * side + u
+      if (u < 0 || v < 0 || u >= side || v >= side || !Number.isNaN(ys[j]!)) continue
+      const [x, z] = place(j), y = stands(w, near, x, ys[i]!, z, i === mid ? 0.45 : 1.2, false, half(here, x, z))
+      // From another side it may still be open.
+      if (y === null) continue
+      ys[j] = y
+      from[j] = i
+      all.push(j)
+    }
+  }
+  return null
+}

@@ -2,7 +2,7 @@ import { heightAt } from '../solid'
 import type { Input, State, V3, Wheel, World } from '../types'
 import type { Near } from './bodies'
 import { say } from './moments'
-import { DARES, gone, KEEPS, leaps, past, ROUND, straight, type Past } from './past'
+import { DARES, gone, KEEPS, leaps, past, ROUND, straight, wayOut, type Past } from './past'
 import { farther, roadAt } from './pull'
 import type { Rest } from './rest'
 import { DRIVE, TURN, clamp, wrap } from './tuning'
@@ -41,6 +41,8 @@ export interface Gets {
   dares?: number
   /** Until then he is about to leap down from where he is, that way. */
   leaps?: number
+  /** The way out of a dead end, point by point. */
+  out?: V3[]
 }
 
 const T = {
@@ -60,8 +62,10 @@ const T = {
   waits: 104, gives: 7,
   /** And to turn to the brink of a roof and roll over it he has so many ticks. */
   leaps: 200,
+  /** So long he may take to ride out of a dead end. */
+  outs: 900,
   /** Where he has been he remembers by steps of so many metres, so many of them: out of a nook he rolls back along those, at once if it is no more than `near`; so often; and for so many ticks at the most. */
-  step: 0.8, trail: 26, near: 6, often: 2, lasts: 420,
+  step: 0.8, trail: 26, near: 6, often: 1, lasts: 420,
   /** At so many looks he has come no farther than that. */
   gets: 0.25, most: 12,
 } as const
@@ -182,6 +186,13 @@ export function onward(w: World, s: State, r: Wheel, key: Required<Input>, here:
       return null
     }
     const waited = s.tick - g.since, wants = !!g.stands, faces = clamp(wrap(r.yaw - g.way) * 4, -2, 2)
+    // No hand has come: he rides out of there, wherever that leads. Behind the house he had gone to and fro in a dead end for half a minute (a stranger, 2027-01-01).
+    const out = !wants && waited === T.waits && (r.cornered?.n ?? 0) < T.gives ? wayOut(w, near, r) : null
+    if (out?.length) {
+      stopsShowing(s)
+      g = begins(s, r, 'along', { way: r.yaw, out })
+      return goes(rest, 0)
+    }
     const stays = (r.cornered?.n ?? 0) > 2, back = wants || stays || waited < T.waits || (waited - T.waits) % T.again ? null : backs(w, s, near, r, { ...g, bayed: true }, T.trail)
     const dares = !back && !wants && waited >= T.waits && waited % T.again === 0 && ways(w, near, r, g.way, 0, [], r.at, DARES) ? DARES : undefined
     if (!back && !dares) {
@@ -210,6 +221,18 @@ export function onward(w: World, s: State, r: Wheel, key: Required<Input>, here:
     stopsShowing(s)
     // What he has got into he does not go into once more.
     g = begins(s, r, 'along', { way: g.way, shut: back ? [...(g.shut ?? []), ...[[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]): V3 => [r.at[0] + a!, r.at[1], r.at[2] + b!])].slice(-T.most) : g.shut, ...(back && { back, backed: T.often, bayed: true }), dares })
+  }
+  if (g.out) {
+    while (g.out[0] && Math.hypot(r.at[0] - g.out[0][0], r.at[2] - g.out[0][2]) < 1.5) g.out.shift()
+    if (g.out[0] && s.tick - g.since < T.outs && r.pushed < T.again) {
+      const off = -turnsTo(r, g.out[0])
+      r.stuck = 0
+      return goes(Math.abs(off) > 0.8 && r.v < 2.5 ? rest : Math.abs(off) > 0.8 ? -1 : 1, clamp(off * 5, -2.6, 2.6))
+    }
+    // He is out, or something has come into his way: on from here as ever.
+    r.gets = undefined
+    r.trail = []
+    return null
   }
   if (g.leaps) {
     r.stuck = r.pushed = 0
