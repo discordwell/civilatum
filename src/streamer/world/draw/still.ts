@@ -232,7 +232,7 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
       for (let i = 0; i < list.length; i++) for (let grain = USUAL; grain < GRAINS.length; grain++) yield* coarser(i * GRAINS.length + grain)
     },
     /** `dark`: for a shadow. `gone`: who is not there. `of`: makes the program of a family ready; without it everything goes with `p`. */
-    draw(p: Pass, see: Planes, eye: V3, { seen, grain: [least, each] = [0, 0], leaner = 0 }: Much, cost: Counted, { dark = false, gone, part, of, zone }: { dark?: boolean; gone?: readonly Block[]; part?: Part; of?: (family: number) => Pass; zone?: Zone } = {}) {
+    draw(p: Pass, see: Planes, eye: V3, { seen, grain: [least, each] = [0, 0], leaner = 0 }: Much, cost: Counted, { dark = false, gone, part, of, zone, starts }: { dark?: boolean; gone?: readonly Block[]; part?: Part; of?: (family: number) => Pass; zone?: Zone; starts?: () => void } = {}) {
       seen_.length = on_.length = 0
       weak = leaner > 0
       list.forEach((b, i) => {
@@ -261,6 +261,7 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
         on_.push(b.place)
         cost.triangles += it.n / 3
       })
+      if (seen_.length) starts?.()
       for (let f = of ? 0 : REST; f <= REST; f++) {
         let q: Pass | null = null, place = NaN
         for (let i = 0; i < seen_.length; i++) {
@@ -314,7 +315,7 @@ export interface Zone { ahead: V3; upto: number; nearer: boolean }
 const inZone = (z: Zone | undefined, dx: number, dy: number, dz: number, r: number): boolean => !z || (dx * z.ahead[0] + dy * z.ahead[1] + dz * z.ahead[2] - r < z.upto) === z.nearer
 /** The same of a ball, for whoever draws it himself. */
 export const zoned = (z: Zone | undefined, eye: V3, mid: V3, r: number): boolean => inZone(z, mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2], r)
-export interface Drawing { zone?: Zone; dark?: boolean; above?: boolean; most?: number; goes?: Goings; veil?: (covers: boolean) => void; part?: Part; /** Makes the program ready that draws what stands there once: with it go all those at once of which there are only a few. */ once?: () => Pass; /** And this one the one for copies, after that. */ begun?: () => void; /** Makes the program of a family ready that draws copies, or what stands there once; without it all go with `p`. Whoever goes from before him goes with the rest. */ of?: (family: number, once: boolean) => Pass; /** What fades is kept for the end and laid over the picture (`glass`): the how manieth part of it this is (strip.ts), and 0 is all of it. */ panes?: number }
+export interface Drawing { zone?: Zone; /** Told before the first of it is drawn, if there is any. */ starts?: () => void; dark?: boolean; above?: boolean; most?: number; goes?: Goings; veil?: (covers: boolean) => void; part?: Part; /** Makes the program ready that draws what stands there once: with it go all those at once of which there are only a few. */ once?: () => Pass; /** And this one the one for copies, after that. */ begun?: () => void; /** Makes the program of a family ready that draws copies, or what stands there once; without it all go with `p`. Whoever goes from before him goes with the rest. */ of?: (family: number, once: boolean) => Pass; /** What fades is kept for the end and laid over the picture (`glass`): the how manieth part of it this is (strip.ts), and 0 is all of it. */ panes?: number }
 /** So many copies of others there have been: each has a number of its own among all of them. */
 let known = 0
 /** Every prop once, and where its copies stand. `stays`: nobody ever moves one of them. */
@@ -570,7 +571,12 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
   const turns = Array.from({ length: REST + 1 }, (): { at: number[]; kinds: Kind[]; nets: WebGLVertexArrayObject[] } => ({ at: [], kinds: [], nets: [] }))
   /** What fades in this picture and is laid over it at the end like glass, with a list of its own for each part of the picture that is drawn by itself (strip.ts): in points that are left out one had seen a sieve (two strangers,
    * 2027-01-01). */
-  const late: ((typeof turns)[number] & { list: WebGLBuffer })[] = []
+  const late = new Map<number, (typeof turns)[number] & { list: WebGLBuffer }>()
+  const lateIn = (part: number) => {
+    let l = late.get(part)
+    if (!l) late.set(part, (l = { at: [], kinds: [], nets: [], list: gl.createBuffer()! }))
+    return l
+  }
   /** Draws what stands in such a list; `list`: where the numbers of the copies lie. */
   const lays = (q: Pass, { at, kinds, nets }: (typeof turns)[number], list: WebGLBuffer, cost: Counted, veil?: (covers: boolean) => void): void => {
     const airy = q.at('airy'), out = q.at('goes')
@@ -642,12 +648,12 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, first, ROW * 4, end - first, gl.RGBA, gl.FLOAT, frames, first * ROW * 16)
     },
     /** Whoever is in the picture. */
-    draw(p: Pass, see: Planes, eye: V3, { plain, seen, blurs = Infinity, grain: [least, each] = [0, 0], leaner = 0, tries = false }: Much, cost: Counted, { dark = false, above = false, most = Infinity, goes, veil, part, once, begun, of, zone, panes }: Drawing = {}) {
+    draw(p: Pass, see: Planes, eye: V3, { plain, seen, blurs = Infinity, grain: [least, each] = [0, 0], leaner = 0, tries = false }: Much, cost: Counted, { dark = false, above = false, most = Infinity, goes, veil, part, once, begun, of, zone, panes, starts }: Drawing = {}) {
       if (!all) return
       finish()
       flat.length = 0
-      const pane = panes === undefined ? null : (late[panes] ??= { at: [], kinds: [], nets: [], list: gl.createBuffer()! })
-      for (const t of pane ? [...turns, ...(panes ? [pane] : late)] : turns) t.at.length = t.kinds.length = t.nets.length = 0
+      const pane = panes === undefined ? null : lateIn(panes)
+      for (const t of pane ? [...turns, ...(panes ? [pane] : late.values())] : turns) t.at.length = t.kinds.length = t.nets.length = 0
       away.fill(0)
       let gone = 0
       const near = goes?.far() ?? 0
@@ -723,6 +729,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
         }
       }
       if (wanted.size) more.now(AT_ONCE)
+      if (n || flat.length) starts?.()
       if (flat.length) for (let f = of ? 0 : REST; f <= REST; f++) laid(of ? () => of(f, true) : once!, of ? f : null, cost)
       if (!n) return
       if (flat.length && !of) begun?.()
@@ -747,9 +754,9 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       gl.uniform1f(glass, 0)
     },
     /** What was not whole in that part of the picture, with the same program: over all that is there by then. */
-    glass(p: Pass, part: number, cost: Counted): void { if (late[part]?.at.length) lays(p, late[part]!, late[part]!.list, cost) },
+    glass(p: Pass, part: number, cost: Counted): void { const l = late.get(part); if (l?.at.length) lays(p, l, l.list, cost) },
     /** Whether there is any in that part. */
-    fades: (part: number): boolean => !!late[part]?.at.length,
+    fades: (part: number): boolean => !!late.get(part)?.at.length,
     /** Those of the first `most` that lie elsewhere than in the picture before, as they are, with how they were. `px`: points of the picture that a metre a metre away is wide. */
     went(p: Pass, begin: Begin, see: Planes, eye: V3, px: number, cost: Counted, most = all): void {
       if (!lay0 || loading) return
@@ -801,7 +808,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
     },
     dispose() {
       wanted.clear()
-      for (const { list } of late) gl.deleteBuffer(list)
+      for (const { list } of late.values()) gl.deleteBuffer(list)
       gl.deleteTexture(then)
       for (const s of shelves) {
         gl.deleteVertexArray(s.vao)
