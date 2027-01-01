@@ -111,7 +111,7 @@ export function marmot(s: Sink, p: LiftPose & Manner): void {
     const turn = scrape + (k > 0 ? 0 : Math.PI), held = p.holds === undefined ? wide : [0.74, p.holds + 0.015 * b, 0.27 * k] as V3
     return mix3(mix3(held, [1.06 + 0.3 * Math.cos(turn), 0.24 * Math.max(0, Math.sin(turn)) - 0.06, 0.2 * k], dig), [gallop[0], 0.1 + 0.2 * Math.max(0, Math.sin(c + (k > 0 ? 0 : 0.5))), gallop[2]], run)
   }
-  const foot = (k: number): V3 => mix3(p.digs ? [-0.4, 0.075, 0.43 * k] : air ? add(atIn(hips, [0.35, -0.45, 0.4 * k]), [0.1 * Math.sin(now * 15 + k), 0, 0]) : [0.22, 0.075, 0.36 * k], [-0.35 + 0.42 * Math.cos(c + 2.6 + (k > 0 ? 0 : 0.4)), 0.08 + 0.2 * Math.max(0, Math.sin(c + 2.6 + (k > 0 ? 0 : 0.4))), 0.36 * k], run)
+  const foot = (k: number): V3 => mix3(mix3(air ? add(atIn(hips, [0.35, -0.45, 0.4 * k]), [0.1 * Math.sin(now * 15 + k), 0, 0]) : [0.22, 0.075, 0.36 * k], [-0.4, 0.075, 0.43 * k], dig), [-0.35 + 0.42 * Math.cos(c + 2.6 + (k > 0 ? 0 : 0.4)), 0.08 + 0.2 * Math.max(0, Math.sin(c + 2.6 + (k > 0 ? 0 : 0.4))), 0.36 * k], run)
   const pairs = ([['R', 1], ['L', -1]] as const).flatMap(([n, k]) => {
     const h = hand(k), f = foot(k), a = atIn(chest, [0.08, 0.12, 0.42 * k]), l = atIn(hips, [0.12, -0.22, 0.42 * k]), [a1, a2, a3] = bow(a, elbowOf(a, h, [-0.2, -0.9, 0.75 * k], 0.16), h), [l1, l2, l3] = bow(l, elbowOf(l, f, [0.6, 0.3, 0.7 * k], 0.12), f)
     const fingers = mix3(p.holds === undefined ? [0.35, -1, -0.12 * k] : [1, -0.5, -0.1 * k], [1, -0.1, 0], flat)
