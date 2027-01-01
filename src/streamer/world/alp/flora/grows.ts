@@ -4,6 +4,7 @@ import { clamp, hash, hills, mix, rise } from '../../land/noise'
 import type { World } from '../../types'
 import { edge } from '../height'
 import { brook } from '../stream'
+import { covered } from './built'
 import { fields } from './fields'
 import { FAR, MOST, NEAR, type Flora, type Sown } from './sown'
 
@@ -145,6 +146,11 @@ function* grows(w: World): Generator<void, Flora, void> {
   for (let k = 0; k < points; k++) {
     const path = land.road?.[k] ?? 24
     if (path < VERGE.wide + VERGE.soft && !closes[k]) layers[k * 4] = Math.min(layers[k * 4]!, byte(mix(VERGE.high, MOST, rise(VERGE.wide, VERGE.wide + VERGE.soft, path)) / MOST))
+  }
+  // No blade comes up through boards, whoever has forgotten to say so.
+  for (let j = 0; j < side; j++) {
+    for (let i = 0; i < side; i++) { const o = (j * side + i) * 4 + 1; if (layers[o]) layers[o] = Math.round(layers[o]! * (1 - covered(w, i * cell - half, j * cell - half))) }
+    if (j % 16 === 15) yield
   }
   // Last of all, whatever anybody has said: three wheels before the edge the grass is short and thin and nothing stands in it that hides where the land ends (the lead, 2027-01-01: "high grass, and behind it, without a warning, the edge").
   for (const { o, rim } of brim) {

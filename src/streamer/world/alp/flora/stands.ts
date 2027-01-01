@@ -1,5 +1,6 @@
 import type { World } from '../../types'
 import { blots, hash, rise } from '../../land/noise'
+import { built } from './built'
 import { floraOf } from './grows'
 import { EARED, KINDS, OTHERS, type Kind } from './plants'
 import { FLOWERS, keyOf, MOST, YARD, type Flora } from './sown'
@@ -53,7 +54,7 @@ export function yardAt(w: World, i: number, j: number, may = true): Yard | null 
   const yard = sow(w.land, floraOf(w), i, j).map((list, n) => {
     const lone = w.map.places.flatMap((p) => p.flora ?? []).filter((s) => s.one === ALL[n]!.id && Math.floor(s.at[0] / YARD) === i && Math.floor(s.at[1] / YARD) === j)
     const own = lone.flatMap(({ at: [x, z] }) => [[x, z, hash(Math.round(x * 9), Math.round(z * 9), 5), 0.5]])
-    for (let q = 0; q < list.length; q += PLANT) own.push([list[q]!, list[q + 1]!, list[q + 2]!, list[q + 3]!])
+    for (let q = 0; q < list.length; q += PLANT) if (!built(w, list[q]!, list[q + 1]!)) own.push([list[q]!, list[q + 1]!, list[q + 2]!, list[q + 3]!])
     return Float32Array.from(own.sort((a, b) => a[2]! - b[2]!).flat())
   })
   all.set(key, yard)
