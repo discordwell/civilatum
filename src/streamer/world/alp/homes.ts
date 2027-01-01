@@ -104,7 +104,7 @@ export function welcomes(site: Site): void {
         if (!his || !home || Math.hypot(home[0] - shot.at[0], home[2] - shot.at[2]) > 130) continue
         const [from, turn] = his, door = doorOf(w, a, home, turn), end = t > T.rests ? rests(sink, w, s, a, home, from, door) : grows(sink, w, a, home, from, door, t, s.tick / 60)
         if (end && want && t > T.hangs) {
-          const r = 0.52, fell = 1 - Math.exp(-(t - T.hangs) * 6), now = s.tick / 60, seed = a.id.length, spin = 0.45 * Math.sin(now * 0.7 + seed) + 0.2 * Math.sin(now * 1.3 + seed * 2) + 5 * Math.exp(-(t - T.hangs) * 2.2), f: Frame = turned([end[0], end[1] - 0.25 - (r + 0.5) * fell, end[2]], from + Math.PI / 2 + spin, 0, 0.06 * Math.sin(now * 1.9 + seed))
+          const r = 0.52, fell = 1 - Math.exp(-(t - T.hangs) * 6), now = s.tick / 60, seed = a.id.length, spin = 0.45 * Math.sin(now * 0.7 + seed) + 0.2 * Math.sin(now * 1.3 + seed * 2) + 2 * Math.PI * Math.exp(-(t - T.hangs) * 4), f: Frame = turned([end[0], end[1] - 0.25 - (r + 0.5) * fell, end[2]], from + Math.PI / 2 + spin, 0, 0.06 * Math.sin(now * 1.9 + seed))
           slice(sink, f, want, r)
           string(sink, end, end, f, r)
         }
