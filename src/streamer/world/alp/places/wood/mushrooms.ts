@@ -40,7 +40,7 @@ function agaric(s: Sink, o: V3, size: number, { press, lean, way }: Give = REST,
   // The stem, white and a little shaggy, on a bulb with what is left of its shell.
   skin(s, {
     // (It goes on into the cap, up to where its leaves begin.)
-    cols: fine ? 18 : 10, rows: steps(fine ? 16 : 7).map((v) => v * 1.27), round: true, stuff: ALP.fungus,
+    cols: fine ? 18 : 10, rows: steps(fine ? 16 : 7).map((v) => v * 1.33), round: true, stuff: ALP.fungus,
     paint: (u, v) => { const t = 0.94 + 0.1 * dice(Math.floor(u * 18) + Math.floor(v * 14) * 31); return [CREAM[0] * t, CREAM[1] * t, CREAM[2] * t] },
     at: (u, v) => { const a = u * 2 * Math.PI, p = stem(v), r = k * (0.36 + 0.42 * Math.exp(-((v * 4.05 - 0.25) ** 2) / 0.45) + 0.07 * (v < 0.25 ? Math.max(0, Math.sin(v * 95)) : 0) + 0.05 * v) * (1 + 0.3 * press) * (1 + 0.03 * Math.sin(a * 6 + v * 9)); return [p[0] + Math.cos(a) * r, p[1] - 0.25 * k, p[2] + Math.sin(a) * r] },
   })

@@ -38,7 +38,10 @@ vec3 softlit(vec3 c, vec3 n, vec3 way, float sun, vec4 r, float soft){
 vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float px){
   vec3 big=blots(P.xz/5.3+P.y*.13), mid=blots(vec2(P.x+P.z,P.y)/2.1);
   vec4 t=tiled(p,${TILE.bark}.,${METRES.bark.toFixed(4)}), g=tiled(p*1.07+.3,${TILE.moss}.,${METRES.moss.toFixed(1)});
-  float fine=1.-smoothstep(.02,.16,px);
+  // Twenty times round the trunk, and here and there thirteen times: so nobody sees that it is always the same piece of bark.
+  vec4 t2=tiled(p*.65+vec2(0.,.37),${TILE.bark}.,${METRES.bark.toFixed(4)});
+  t=mix(t,t2,smoothstep(.4,.6,blots(vec2(P.x+P.z,P.y)/9.+.3).g*.65+blots(vec2(P.x-P.z,P.y*.7)/3.3).r*.35));
+  float fine=1.-smoothstep(.016,.10,px);
   // Grey scales, brown where one has come off, dark between them.
   vec3 c=mix(vec3(.34,.225,.16),vec3(.475,.405,.345),smoothstep(.25,.72,t.b+.35*(t.a-.5)));
   c=mix(c,vec3(.47,.31,.215),smoothstep(.5,.95,t.a)*.7);
