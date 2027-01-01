@@ -52,6 +52,25 @@ it('S stops him from full speed within a second and a half, and holds him on a r
   goes(s, { drive: -1 }, 90)
   expect(s.ride.v).toBeLessThan(0.3)
   const o = w.spots['hut.ridge']!.at, x = o[0] - 5, z = o[2] + 22, on = begins(x, z, 0.4, w.solid.under(x, o[1] + 1, z)!.y), at = on.ride.at
-  goes(on, { drive: -1 }, 60 * 4)
+  // Nor is he taken for stuck there, after four and a half seconds, and set back (ride/safe.ts; an agent, 2027-01-01).
+  goes(on, { drive: -1 }, 60 * 9)
   expect(flat(on.ride.at, at)).toBeLessThan(0.3)
+})
+// The same agent: with W held he was safe there, and letting go was the sure way down.
+it('whoever lets go of everything before the edge stands there too', () => {
+  const s = begins(...OUT)
+  let near = Infinity
+  Object.assign(s.ride, { at: begins(17, 205, 0).ride.at, yaw: OUT[2], v: 7 })
+  goes(s, {}, 60 * 12, () => { near = Math.min(near, edge(s.ride.at[0], s.ride.at[2])) })
+  expect(near).toBeGreaterThan(0)
+  expect(s.fall).toBeFalsy()
+})
+// And everybody who had rung the bell on the hives stood for good on the lid of the next one, whichever way he looked.
+it('with W held he comes down from the hives, whichever way he looks', () => {
+  for (let k = 0; k < 8; k++) {
+    const s = begins(-169.4, 16.3, k * 0.785, 47.5)
+    let low = Infinity
+    goes(s, { drive: 1 }, 60 * 30, () => { low = Math.min(low, s.ride.at[1]) })
+    expect(low, `looking ${k}`).toBeLessThan(45)
+  }
 })

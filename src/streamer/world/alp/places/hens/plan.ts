@@ -76,7 +76,7 @@ export const TORN = 4
 /** And which one is the gate: on the side from which one comes along the round, and looks in. */
 export const GATE = 6
 /** From the round to it, and a little way in. */
-export const TO_GATE: readonly (readonly [x: number, z: number])[] = [[-118, 161], [-124.5, 153], [-129.3, 142.9], [-133, 134], [-139, 125]]
+export const TO_GATE: readonly (readonly [x: number, z: number])[] = [[-118, 161], [-124.5, 153], [-129.3, 142.9], [-132.6, 135]]
 /** The way in: from the round through the hole, past the bale, and in under the little roof to where the grain is. */
 export const WAY_IN: readonly (readonly [x: number, z: number])[] = [[-87, 141], [-97, 131.5], [-105.2, 123.3], [-113.5, 117.6], [-121.3, 108.6], [-127, 98], [-130.6, 88], [-135.5, 80.8]]
 

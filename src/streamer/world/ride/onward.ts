@@ -149,7 +149,8 @@ export function onward(w: World, s: State, r: Wheel, key: Required<Input>, here:
   const last = r.trail?.at(-1)
   if (!last || Math.hypot(r.at[0] - last[0], r.at[2] - last[2]) > T.step) { if (!r.gets?.back) r.trail = [...(r.trail ?? []), r.at].slice(-T.trail) }
   const goes = (drive: number, turn = 0): { key: Required<Input>; turn: number } => { if (drive <= 0) r.pushed = 0; return { key: { ...key, drive }, turn } }
-  r.pushed = r.v < T.slow ? (r.pushed ?? 0) + 1 : 0
+  // Whoever still rolls back from before pushes against nothing.
+  r.pushed = r.v < T.slow && r.v > -0.3 ? (r.pushed ?? 0) + 1 : 0
   let g = r.gets
   // The edge comes before everything else.
   if (!g || g.is === 'along') g = edgeAhead(w, s, r, near) ?? g
