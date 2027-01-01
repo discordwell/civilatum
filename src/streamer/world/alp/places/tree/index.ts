@@ -75,7 +75,7 @@ const flora: readonly Sown[] = [
   { at: [-200, -30], size: [36, 26], yaw: -0.7, soft: 9, grass: 0.75, thick: 0.9, damp: 0.5 },
   { at: [HIVES.x + 4, HIVES.z + 4], size: [27, 21], soft: 11, grass: 0.62, thick: 1 },
   // All of the slope under it is white, from the path on and as far as one sees.
-  band('daisy', [[-221, -41], [-214, -24], [-216, -4], [-222, 16]], 11, 1.6, 4), field('daisy', -194, -4, [34, 46], 1.25, 7),
+  band('daisy', [[-226, -58], [-221, -36], [-223, -12], [-230, 12]], 12, 1.6, 4), field('daisy', -194, -4, [34, 46], 1.25, 7),
   { at: [0, 0], along: [[VIEW.x + 3, VIEW.z + 1.5], at(-22), at(-9), at(-3)], size: 2.4, soft: 2, grass: 0.35, thick: 0.12, flowers: 0.1 },
   // Round the swing it is bare, and one sees the board against the light.
   { at: [0, 0], along: [at(-5), at(6)], size: 5.5, soft: 3, grass: 0.3, thick: 0.18, flowers: 0 },

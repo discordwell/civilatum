@@ -1,7 +1,7 @@
 import { besides } from '../path'
 import { ROUND, SHORT, TO_WALL } from '../ways'
 import { edge } from '../height'
-import { band, field, type Flower, type Sown } from './sown'
+import { band, few, field, type Flower, type Sown } from './sown'
 
 // What somebody has composed along the round, between the places. Grass is what opens a view here and closes it again: for a while it stands like a wood on one side, then on the other, once it closes over one's head, and then there is nothing but short turf and the sky. Whatever is not in here grows as
 // the land has it (grows.ts), and a place has the last word over both. All of it goes by metres along the round, as one goes out of the yard past the garden: right is outside, where the abyss is, left where the hut stands.
@@ -18,6 +18,8 @@ const stand = (from: number, to: number, side: -1 | 1, grass: number, deep = 9, 
 const open = (from: number, to: number, side: -1 | 1, deep = 26, grass = 0.55, off = 3): Sown => { const along = line(from, to, side * (off + deep / 2)); return { at: along[0]!, size: deep / 2, along, soft: 3, grass, thick: 1 } }
 /** A field along it, from so many metres beside it on, so deep. */
 const along = (flower: Flower, from: number, to: number, right: number, deep: number, flowers?: number): Sown => band(flower, line(from, to, right + Math.sign(right) * (deep / 2)), deep / 2, flowers)
+/** Three of them right at the edge of the path: now and then, where a field is beside it, large soft ones pass the lens in a lower corner (draw/alp/bloom.ts keeps them low there). */
+const passes = (flower: Flower, side: -1 | 1, ...at: readonly number[]): Sown[] => at.flatMap((s) => { const { x, z } = besides(ROUND, s, side * 5.9); return few(flower, x, z, 3) })
 /** A field along the rim of the alp, before the clouds, from one direction to the other: degrees from the east over the south. So deep, and its middle so far from the edge. */
 const rim = (flower: Flower, from: number, to: number, deep: number, inland = deep / 2 + 1): Sown => band(flower, Array.from({ length: Math.ceil((to - from) / 2) + 1 }, (_, i) => {
   const a = (Math.min(to, from + i * 2) * Math.PI) / 180
@@ -71,4 +73,5 @@ export const BETWEEN: readonly Sown[] = [
   // Before the spring nothing stands that one could not look over: people and cows come there to drink.
   { ...open(494, 518, LEFT, 10, 0.5), flowers: 0 },
   ...TRODDEN, ...PATHS,
+  ...passes('poppy', RIGHT, 52), ...passes('bellflower', RIGHT, 204, 238, 281), ...passes('buttercup', RIGHT, 441, 478), ...passes('daisy', LEFT, 696, 726), ...passes('bellflower', RIGHT, 772, 806), ...passes('daisy', RIGHT, 1096), ...passes('daisy', LEFT, 1198, 1246, 1290), ...passes('bellflower', RIGHT, 1283),
 ]
