@@ -2,6 +2,7 @@ import { add, ball, cross, dice, Sink, smooth, sub, tube, turned, unit, type Fra
 import { FEAST, goalOf, liftsOf, meOf, type LiftActor } from '../isle/lift'
 import { boxOf, holds, type Drawn } from '../land/kept'
 import { lastSeen } from '../ride/lent'
+import { waterAt } from '../ride/water'
 import { heightAt } from '../solid'
 import type { Actor, Cone, Site, State, World } from '../types'
 import type { GuestActor } from './guest'
@@ -56,7 +57,8 @@ function grows(sink: Sink, w: World, a: LiftActor, home: V3, from: number, door:
   const u = (t - T.twig) / T.up, grown = u >= 1 ? 1 : smooth(u), end = grown > 0.03 ? twig(sink, door.foot, door.over, grown) : null
   for (let i = 0; i < MANY; i++) {
     const q = (n: number): number => dice(a.id.charCodeAt(1) * 31 + i * 5 + n), b = -from + 0.95 + ((i + q(1) * 0.7) / MANY) * (Math.PI * 2 - 1.9), far = (a.lift.reach ?? 1) + 1.4 + q(2) * 1.6, x = home[0] + Math.cos(b) * far, z = home[2] + Math.sin(b) * far, open = smooth((t - T.blooms - i * T.each) / 0.55)
-    if (open > 0.02) daisy(sink, [x, heightAt(w.land, x, z) - 0.05, z], (0.75 + q(3) * 0.7) * (0.5 + 0.5 * open), open, i + a.id.length, now)
+    // (Round the frog's place is his pond, and none of them grows up out of that.)
+    if (open > 0.02 && (waterAt(w, x, z) ?? -Infinity) < heightAt(w.land, x, z)) daisy(sink, [x, heightAt(w.land, x, z) - 0.05, z], (0.75 + q(3) * 0.7) * (0.5 + 0.5 * open), open, i + a.id.length, now)
   }
   return end
 }
