@@ -33,7 +33,16 @@ const COVERS = 0.42
 export function sinks(under: Hat | null, over: Hat): number {
   const crown = under ? under.crown : HELMET, hollow = over.hollow
   if (!crown || !hollow) return 0
-  const deep = Math.min(hollow.at(-1)![0], under ? under.tall * COVERS : 9)
+  // Asked for every hat in every picture and every tick: it is worked out once for each two.
+  let known = sunk.get(hollow)
+  if (!known) sunk.set(hollow, (known = new Map()))
+  let by = known.get(crown)
+  if (by === undefined) known.set(crown, (by = deepest(crown, hollow, under ? under.tall * COVERS : 9)))
+  return by
+}
+const sunk = new Map<Profile, Map<Profile, number>>()
+function deepest(crown: Profile, hollow: Profile, most: number): number {
+  const deep = Math.min(hollow.at(-1)![0], most)
   let s = 0
   for (let next = 0.01; next <= deep; next += 0.01) {
     for (let d = 0; d <= next; d += 0.02) if (wide(crown, d) > wide(hollow, next - d)) return s
