@@ -325,6 +325,8 @@ void grown(){
       lit=mix(lit,in_,z.z*(1.-smoothstep(20.,34.,far)));
     }
   }
+  // By the moon nobody sees green.
+  lit=mix(lit,vec3(bright(lit))*vec3(.8,.95,1.22),.62*discNight.w)*(1.-.34*discNight.w);
   lit*=besideHisFeet(P,sun);
   lit+=lamplight(l,P,n)+lamped(l,P,n);
   lit*=underHim(P);
