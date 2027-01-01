@@ -199,7 +199,7 @@ float sunbeam(vec3 p, vec3 n){
 #endif
 #if AS_ALP
   // And what goes before the sun up there (alp/passes.ts).
-  lit*=sunny_(p);
+  lit*=sunny_(p)*eagled_(p.xz);
 #endif
   return lit;
 }

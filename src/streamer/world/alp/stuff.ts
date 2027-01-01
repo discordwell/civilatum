@@ -54,8 +54,6 @@ export const ALP = {
   lime: 93,
   /** The rind of a cheese that has lain in a cellar: dry and pitted, brown where it was wet, and with a grey bloom. */
   crust: 94,
-  /** Nothing but a shadow, of something so high up that one does not see it: it lies a hand above the ground. By places/rocks/eagle.ts. */
-  shade: 91,
   /** A leaf, a petal, a fruit or a stalk seen from as near as he is: each point of it knows where on it it lies. Only by `sheet` and `corner` of alp/grown.ts. The packing of corners knows it on the island too, so it has a
    * number that no stuff of the island gets, whatever has been added to it (draw/kept.ts). */
   grown: 250,
