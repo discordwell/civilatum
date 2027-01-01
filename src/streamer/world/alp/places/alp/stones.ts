@@ -1,5 +1,6 @@
 import { dice, WORLD, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
 import type { Prop, Site } from '../../../types'
+import { ALP } from '../../stuff'
 import { rock } from './forms'
 import { on } from './on'
 
@@ -36,8 +37,8 @@ export function stones(site: Site): void {
   for (const [i, [s, right, size, many]] of LIE.entries()) some(site, s, right, size, many, 3 + i * 17)
 }
 
-/** What the wheels and hooves have kicked out of the path, and what the rain has washed to its edges: grit and pebbles, of which one sees the nearest hundred. */
-const PEBBLES: readonly Prop[] = [[1, 0.62, 0.8], [0.8, 0.7, 0.9], [1.2, 0.5, 0.74]].map(([x, y, z], i) => ({ id: `alp.pebble.${i}`, seen: 46, draw: (s) => rock(s, WORLD, [x!, y!, z!], 31 + i * 5, { net: [9, 6], faces: 6 }) }))
+/** What the wheels and hooves have kicked out of the path, and what the rain has washed to its edges: grit and pebbles, of which one sees the nearest hundred. (Dusty, as the earth they lie in: as `rock` so near the ground they were wet through, and black.) */
+const PEBBLES: readonly Prop[] = [[1, 0.62, 0.8], [0.8, 0.7, 0.9], [1.2, 0.5, 0.74]].map(([x, y, z], i) => ({ id: `alp.pebble.${i}`, seen: 46, draw: (s) => rock(s, WORLD, [x!, y!, z!], 31 + i * 5, { net: [9, 6], faces: 6, stuff: ALP.soil, base: [0.66, 0.61, 0.54] }) }))
 export function grit(site: Site, long: number): void {
   for (let i = 0; i < long * 1.15; i++) {
     const s = (i / 1.15) + dice(i * 1.3), side = dice(i * 2.9) > 0.5 ? 1 : -1, out = 4.75 - 2.6 * dice(i * 3.7) ** 1.7, middle = dice(i * 4.3) > 0.86, k = middle ? 0.05 + 0.07 * dice(i) : 0.06 + 0.24 * dice(i * 5.1) ** 3
