@@ -57,9 +57,27 @@ function alongRound(w: World, at: V3, way: 1 | -1, on: number): V3 | null {
   const k = all.reduce((b, p, i) => (flat(p, at) < flat(all[b]!, at) ? i : b), 0)
   return flat(all[k]!, at) < 22 ? all[(((k + way * on) % all.length) + all.length) % all.length]! : null
 }
+/** Whether it goes up there straight on no more steeply than he can ride, a metre at a time. */
+function climbs(w: World, from: V3, to: V3): boolean {
+  const n = Math.ceil(flat(from, to))
+  let y = from[1]
+  for (let i = 1; i <= n; i++) {
+    const g = w.solid.under(from[0] + ((to[0] - from[0]) * i) / n, y + 2.4, from[2] + ((to[2] - from[2]) * i) / n)?.y
+    if (g === undefined || g - y > 0.72) return false
+    y = g
+  }
+  return true
+}
 /** The keys that take him there. */
 function towards(aim: Aim, s: State, w: World, goes: Goes): Input {
-  const onTheWay = (goal: V3, ahead: number): V3 => { if (s.tick < (goes.till ?? 0)) { const on = alongRound(w, r.at, goes.way!, 5); if (on) return on } const way = wayTo(w, r.at, goal, ahead, goes.id === aim.id ? goes.from : undefined); Object.assign(goes, { id: aim.id, from: way.from }); return way.to }
+  const onTheWay = (goal: V3, ahead: number): V3 => {
+    if (s.tick < (goes.till ?? 0)) { const on = alongRound(w, r.at, goes.way!, 5); if (on) return on }
+    const way = wayTo(w, r.at, goal, ahead, goes.id === aim.id ? goes.from : undefined)
+    Object.assign(goes, { id: aim.id, from: way.from })
+    // Where the way turns off at the top of a bank he looks only as far as he can roll: he had aimed right through the bank before the bridge, three times round (the lead, 2027-01-01).
+    for (const near of [0.6, 0.35]) { if (climbs(w, r.at, way.to)) break; way.to = wayTo(w, r.at, goal, ahead * near, way.from).to }
+    return way.to
+  }
   const r = s.ride as Wheel, near = flat(aim.at, r.at), over = Math.abs(aim.at[1] - r.at[1])
   const up = aim.what === 'bell' ? upTo(w, aim.id) : null
   if (s.rail) {
