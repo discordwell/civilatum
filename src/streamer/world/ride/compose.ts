@@ -53,7 +53,7 @@ function tiltFor(at: V3, him: Him, t: number, where: number): number {
   return tilt
 }
 /** So much of what he is less high when he is bent over he is smaller in the picture for. */
-const BENT = 0.6
+const BENT = 0.45
 /** So wide a lens he takes `high` of a wide picture in, and less of a narrow one; and whoever sits on him finds room over that, or both are smaller. */
 export function widthFor(at: V3, him: Him, high: number, shape: number): number {
   const C = composedFor(shape), where = (half(C.eyes) + half(C.sole)) / 2, [low, crown, top] = [steep(at, him.sole), steep(at, him.crown), steep(at, him.top)]

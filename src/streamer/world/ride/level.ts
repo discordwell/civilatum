@@ -16,7 +16,7 @@ import { clamp, follows, wrap } from './tuning'
 /** Where it stands for each way he can be (STANDS in eye.ts, which is the island's). `up` is over his heart: his eyes are a metre over that, and it looks down at them by a little. `high`: so much of the picture he takes, from his helmet to the ground; how wide the lens is and how far it
  * looks down comes out of that (compose.ts). */
 export const LEVEL: Record<'rolls' | Way, Required<Stand>> = {
-  rolls: { back: 8, up: 1.25, wide: 1.05, round: 0.15, over: 0, left: LEFT, leans: 0.3, tilt: 0.05, high: 0.46 },
+  rolls: { back: 8, up: 1.25, wide: 1.05, round: 0.1, over: 0, left: LEFT, leans: 0.3, tilt: 0.05, high: 0.46 },
   waits: { back: 7.8, up: 1.2, wide: 1, round: 0.22, over: 0, left: LEFT, leans: 0.3, tilt: 0.05, high: 0.48 },
   fast: { back: 8.2, up: 1.25, wide: 1.14, round: 0.12, over: 0, left: LEFT, leans: 0.3, tilt: 0.05, high: 0.435 },
   /** Off the ground there is more over him. */
@@ -37,7 +37,7 @@ export const CLOSER = 0.22
 /** Less of what moves him to and fro across the picture on the island (SWAYS, VIEW.turns in eye.ts). */
 export const QUIET = 0.4
 /** But along a road that is long he is now a little larger and now a little smaller, by such a part, and one sees him more from behind and more from the side, by so many radians, both by where he is: else he was like one sticker on many pictures (a stranger, 2027-01-01). */
-export const WANDERS = { high: 0.06, round: 0.14, metres: 38 } as const
+export const WANDERS = { high: 0.045, round: 0.09, metres: 38 } as const
 /** Down something steep the ground right behind him is higher than he is: the lens comes round to his side, from so steep on, by so much for each of it, and by no more than that. */
 export const ASIDE = { from: 0.1, by: 1.1, most: 0.45 } as const
 /** The ground lifts it by no more than this; where that is not enough it goes elsewhere. Beside the stairs in the cliff it had gone up by four metres and down again within a second. And from a cheese in a coat of snow it is so much farther, for each metre that it is larger. */
@@ -61,7 +61,7 @@ export const TURNS = 1.92
 
 /** Where it goes for a clear view: round him, in radians; up, in metres; and nearer, as a part of the way. */
 export interface Clearing { turn: number; rise: number; near: number }
-const ROUND = [0, 0.15, -0.15, 0.3, -0.3, 0.44, -0.44] as const, UP = [0, 0.8] as const, NEAR = [1, 0.84, 0.7, 0.58] as const
+const ROUND = [0, 0.15, -0.15, 0.3, -0.3, 0.44, -0.44, 0.58, -0.58] as const, UP = [0, 0.8] as const, NEAR = [1, 0.84, 0.7, 0.58] as const
 /** What a whole one of each costs, and what is better than that. Half as near is worth it only when the others do not do. */
 const COSTS = { turn: 1.5, rise: 0.5, near: 3.4 } as const
 const cost = ({ turn, rise, near }: Clearing): number => Math.abs(turn) * COSTS.turn + rise * COSTS.rise + (1 - near) * COSTS.near
@@ -71,7 +71,7 @@ const OPEN: readonly Clearing[] = UP.flatMap((rise) => NEAR.flatMap((near) => RO
 /** And what that counts against what one does not see of him, where there is no clear view: the painter takes away what is left between them, so it does not come right up to him for it. */
 const DEAR = 0.2
 /** So many of them it looks at in one look; from where it is it goes on to them in the next. With him behind something it is in a hurry. */
-const LOOKS = { rule: 14, hidden: 30 } as const
+const LOOKS = { rule: 14, hidden: 38 } as const
 /** The box round him: 1.3 times as wide and as high as he is. What is nearer to him than that does not stand before him but beside him. */
 const BOX = { wide: 0.86, over: 0.3, low: 0.55, room: 1.15 } as const
 /** Seconds ahead for which a view has to be clear; and for which its first one has to be before it goes back there. */
