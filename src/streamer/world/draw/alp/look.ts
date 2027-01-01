@@ -417,8 +417,8 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     // Three strands, one round the other.
     float w_=tube_?size.y:max(size.y,.4), turn_=on.y/w_, s=turn_*3.+on.x/(w_*1.15), f_=fract(s)-.5;
     float round_=sqrt(max(1.-f_*f_*3.6,0.)), yarn=fract(turn_*3.*7.-on.x/(w_*.42)*1.)-.5;
-    n=tilted(N0,(leans(t,ta)*.5+vec2(1./(w_*1.15),3./w_)*w_*.32*f_*1.6+vec2(-.12,.2)*yarn*near_)*1.,qx,qy,px,py);
-    c*=mix(.34,1.14,round_)*(.62+.8*t.b)*(1.+.7*fine+.42*yarn*near_)*(.95+.3*(mid.g-.5));
+    n=tilted(N0,(leans(t,ta)*.5+vec2(1./(w_*1.15),3./w_)*w_*.32*f_*1.6+vec2(-.3,.5)*yarn*near_)*1.,qx,qy,px,py);
+    c*=mix(.2,1.16,round_)*(.55+.95*t.b)*(1.+.9*fine+.62*yarn*near_)*(.95+.3*(mid.g-.5));
     open_*=mix(.35,1.,round_);
     beam_=mix(.4,1.,smoothstep(.2,.6,round_));
   }else if(k==A_PETAL){
@@ -471,7 +471,8 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   }else if(k==A_DEW){
     // One sees through it, upside down: the sky lies at its foot and the ground at its top.
     float down_=smoothstep(-.7,.75,N0.y+.25*dot(way,vec3(0.,1.,0.)));
-    c=mix(vec3(.72,.82,.92),c*c*.35,down_);
+    // (Its colour is that of what it lies on.)
+    c=mix(mix(vec3(.72,.82,.92),c*1.7,.6),c*c*.6,down_);
     c=mix(c,vec3(.06,.08,.05),.6*pow(1.-clamp(-dot(N0,way),0.,1.),2.)*down_);
   }else if(k==A_ICE){
     // Clear, with white threads and clouds in it: more light comes out of it than falls on it.

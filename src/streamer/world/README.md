@@ -216,7 +216,7 @@ Everything of it lies on one table: `?game=streamer&only=world&map=alp.samples&s
 | petal, leaf, stalk | `petal`, `leaf`, `stalk` | Two skins back to back, a centimetre or two apart: the sun comes through. A leaf's middle rib is yours, its veins are painted |
 | fruit, mushroom; egg, snail; pot; horn, hoof, beak | `skin`; `shell`; `clay`; `horn` | round |
 | fleece, felt; ox; cat; bird | `wool`; `hide`; `fur`; `feather` | For what lies still. Whoever lives is a figure of the workshop (`cast/craft/`) and has its stuffs |
-| old snow; ice; a drop; a flame | `snow`; `ice`; `dew`; `glow` | a drop is a flat ball; it shows the sky upside down |
+| old snow; ice; a drop; a flame | `snow`; `ice`; `dew`; `glow` | a drop is a flat ball in the colour of what it lies on; it shows the sky upside down |
 
 **What the colour says:** the thing in white daylight, new. Weather is added: silver on timber, algae and moss towards the ground and away from the sun, lichen on stone, rust, lime. So never paint a wet foot or a mossy side. Timber says one thing by its colour: `0x8f8171`, nearly grey, has stood in the rain and is silver; `0xb48b58`, as warm as honey, is under a roof or new, and stays so. The colour of one stuff may change from corner to corner (a poppy's dark heart).
 **What it cannot say:** how old it is, how wet, how much moss. All of that comes from where it stands.

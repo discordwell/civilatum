@@ -226,7 +226,7 @@ const SAMPLES: Record<string, Sample> = {
     const at_ = (u: number, v: number, off = 0): V3 => { const [x, y, z] = mid(v), k = (u - 0.5) * 2; return atIn(f, [x + k * half(v), y + 0.5 * Math.abs(k) ** 1.4 * half(v) * 0.5 + 0.07 * Math.sin(v * 24) * Math.abs(k) + off, z + 0.05 * Math.cos(v * 22) * k + off]) }
     for (const back of [0, 1]) skin(s, 24, 26, (u, v) => at_(back ? 1 - u : u, 0.02 + v * 0.97, back * -0.015), LEAF, ALP.leaf)
     tube(s, Array.from({ length: 12 }, (_, i) => ({ o: at_(0.5, i / 12, -0.03), x: f.x, z: f.y, rx: 0.16 - i * 0.011, rz: 0.13 - i * 0.009 })), { c: STALK, stuff: ALP.stalk, segs: 8 })
-    for (let i = 0; i < 12; i++) { const [u, v, r] = [0.16 + 0.68 * dice(i + 5), 0.25 + 0.6 * dice(i + 50), 0.05 + 0.12 * dice(i + 90) ** 2], o = at_(u, v, r * 0.5); lump(s, { ...f, o }, [r, r * 0.8, r], WHITE, ALP.dew, i, 0, 14) }
+    for (let i = 0; i < 12; i++) { const [u, v, r] = [0.16 + 0.68 * dice(i + 5), 0.25 + 0.6 * dice(i + 50), 0.05 + 0.12 * dice(i + 90) ** 2], o = at_(u, v, r * 0.5); lump(s, { ...f, o }, [r, r * 0.8, r], LEAF, ALP.dew, i, 0, 14) }
   } },
   skin: { x: 19.5, z: 27, far: 7, high: 3.4, draw(s, f) {
     // A pumpkin, and what is left of its stalk.
