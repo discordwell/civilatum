@@ -7,6 +7,7 @@ import { rays } from '../lens'
 import { SLOTS } from '../slots'
 import { alpAir } from './block'
 import { swarmAt } from './gnats'
+import { heaps } from './heaps'
 import { peaks } from './peaks'
 import { sea } from './sea'
 import { veil } from './veil'
@@ -16,7 +17,7 @@ const CLOUDS = [{ size: 0.3, steps: 34 }, { size: 0.4, steps: 52 }, { size: 0.5,
 
 export function alpine(gl: GL) {
   const small = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches
-  const air = alpAir(gl), around = peaks(gl, small), clouds = sea(gl), high = veil(gl)
+  const air = alpAir(gl), around = peaks(gl, small), clouds = sea(gl), high = veil(gl), heap = heaps(gl)
   let loaded = false
   /** How long he has stood, as 0 to 1, and when that was. */
   const stood: { much: number; tick?: number } = { much: 0 }
@@ -25,25 +26,26 @@ export function alpine(gl: GL) {
   return {
     *load(share?: () => number): Generator<unknown, void, void> {
       if (loaded) return
-      const works = [around, clouds, high].map((p) => p.load())
+      const works = [around, clouds, high, heap].map((p) => p.load())
       // All of their programs are asked for before one of them waits.
       for (const work of works) work.next()
       for (const work of works) yield* piecemeal(gl, work, share)
       loaded = true
     },
-    /** Before anything of the picture is drawn. `at`: the hour (alp/hours.ts). */
-    look(view: View, disc: V3, at: number, seconds: number, width: number, height: number, fine: number, last: WebGLTexture | null): void {
+    /** Before anything of the picture is drawn. `at`: the hour (alp/hours.ts). `whole`: nobody takes this picture for one of many. */
+    look(view: View, disc: V3, at: number, seconds: number, width: number, height: number, fine: number, last: WebGLTexture | null, whole: boolean): void {
       for (const _ of this.load());
       const { size, steps } = CLOUDS[fine as 0]!
-      air.set(at, seconds, 0)
+      air.set(at, seconds, view.at, 0)
+      heap.look(at, seconds, view.at, clouds.fleece(), disc, whole)
       // How far the eye has turned and gone since the picture before: after a cut that one says nothing.
       const went = was ? Math.hypot(...sub(view.at, was.view.at)) : 0, goes = was && was.width === width && was.height === height ? Math.hypot(...sub(view.ahead, was.view.ahead)) + went * 0.03 : 1
       const before = goes < 0.12 ? { depth: last, rays: rays(was!.view), eye: was!.view.at, slack: went } : undefined
       was = { view, width, height }
-      if (clouds.look(rays(view), disc, Math.ceil(width * size), Math.ceil(height * size), steps, before)) air.set(at, seconds, 1, [1 / width, 1 / height])
+      if (clouds.look(rays(view), disc, Math.ceil(width * size), Math.ceil(height * size), steps, before)) air.set(at, seconds, view.at, 1, [1 / width, 1 / height])
     },
     /** Another eye looks (from above, a puddle, a mirror), for which nobody has drawn the clouds. */
-    other(at: number, seconds: number): void { air.set(at, seconds, 0) },
+    other(at: number, seconds: number, eye: V3): void { air.set(at, seconds, eye, 0) },
     back: air.back,
     /** For whatever stands in the clouds with its foot (mist.ts). */
     laps(p: Pass): void {
@@ -59,6 +61,9 @@ export function alpine(gl: GL) {
       p.int('clouded_', 7)
       bindTexture(gl, 8, high.picture())
       p.int('veil', 8)
+      bindTexture(gl, 9, heap.sheet())
+      p.int('heaps_', 9)
+      heap.dress(p)
     },
     /** How wide the lens is open: a little all the time, as one is that looks at small things, and wider when he has stood still for a while. */
     opens(speed: number, tick: number): number {
@@ -68,6 +73,6 @@ export function alpine(gl: GL) {
       return 0.34 + 0.36 * stood.much * stood.much * (3 - 2 * stood.much)
     },
     swarm: swarmAt,
-    dispose(): void { for (const p of [air, around, clouds, high]) p.dispose() },
+    dispose(): void { for (const p of [air, around, clouds, high, heap]) p.dispose() },
   }
 }

@@ -1,6 +1,6 @@
 import { hills, rise } from '../../../land/noise'
-import type { Place } from '../../../types'
-import { drift, high, mown, trodden } from '../../flora/sown'
+import type { Place, Weather } from '../../../types'
+import { field, high, mown, trodden } from '../../flora/sown'
 import { bench } from './bench'
 import { swallow } from './birds'
 import { cans } from './cans'
@@ -49,11 +49,11 @@ export const yard: Place = {
   },
   // Short in the joints and where they walk; high on both sides of the way to the edge, but for the gap through which one sees from the door that there is nothing behind it.
   flora: [
-    { ...mown(4, 80, 78, 34), damp: 0.55, own: 'poppy', flowers: 0.6 },
-    { ...trodden(4, 70, 52, 23), grass: 0.42, thick: 0.95, damp: 0.75, flowers: 0.3 }, drift('poppy', 25, 117), drift('daisy', 16, 106),
+    { ...mown(4, 80, 78, 34), damp: 0.55 },
+    { ...trodden(4, 70, 52, 23), grass: 0.42, thick: 0.95, damp: 0.75, flowers: 0 }, field('poppy', 25, 113, [12, 8], 1.7, 3), field('poppy', 49, 117, [10, 9], 1.7, 3),
     // Behind the sheets on the line stands no red: one head of it looks out between them.
     { at: [40, 73], size: 12, flowers: 0 },
-    { ...high(-32, 130, [14, 24], 7), soft: 6 }, { ...high(42, 134, [13, 26], 6.4), soft: 6 }, { ...high(-52, 126, [12, 16], 5.6), soft: 6 }, { ...mown(3, 128, 15, 26), grass: 0.9, damp: 0.5, soft: 6 },
+    { ...high(-32, 130, [14, 24], 7), soft: 6 }, { ...high(42, 139, [13, 21], 6.4), soft: 5 }, { ...high(-52, 126, [12, 16], 5.6), soft: 6 }, { ...mown(3, 128, 15, 26), grass: 0.9, damp: 0.5, soft: 6 },
   ],
   *build(site) {
     yield* walls(site)

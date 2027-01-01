@@ -46,7 +46,8 @@ vec4 bounced_(vec3 p, vec3 n){
   vec3 m=n*n, s=step(n,vec3(0.))*${f(ACROSS)};
   m/=max(m.x+m.y+m.z,1e-4);
   vec4 r=textureLod(bounced,vec3(at.x+s.x,at.yz)*ONE,0.)*m.x+textureLod(bounced,vec3(at.x+${f(2 * ACROSS)}+s.y,at.yz)*ONE,0.)*m.y+textureLod(bounced,vec3(at.x+${f(4 * ACROSS)}+s.z,at.yz)*ONE,0.)*m.z;
-  r=vec4(r.rgb*r.rgb*r.rgb*${f(MOST)}*(bright(shade)*${f(SKY)}+bright(glow)*${f(SUN)}),r.a*r.a);
+  r=vec4(r.rgb*r.rgb*r.rgb*${f(MOST)}*(bright(shade)*${f(SKY)}+bright(glow)*sunny_(p)*${f(SUN)}),r.a*r.a);
+  // (Where a cloud has the sun just now nothing comes back of it either: \`sunny_\`, alp/block.ts.)
   // As it is in nature. And then as eyes have it, that get used to the dark: measured by what there is in the open the less there is of it the more it is lifted, and nowhere is it black (index.ts, STRONG). alpBack.z is how far the lens is open.
   vec3 back_=r.rgb, sky_=shade*r.a;
   float open_=${f(OPEN.shade)}*bright(shade)+${f(OPEN.glow)}*bright(glow), has=bright(back_+sky_)/open_+alpBack.w, lift=max(pow(has,-alpBack.y),1.)*alpBack.z;
