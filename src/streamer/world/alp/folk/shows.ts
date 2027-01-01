@@ -24,7 +24,7 @@ const LANDS = 8.5, LEADS = [9.5, 15] as const, CLOSE = 6.5, NOSE = 3
 /** So far beside the way he looks, in radians, one still sees her in the picture. */
 const SEEN = 1.05
 /** How fast she is, metres a second, by herself; and where he does not see her. So near she has to be before one sees her come. */
-const FAST = 27, UNSEEN = { fast: 62, far: 130 }, COMES = 34
+const FAST = 27, UNSEEN = { fast: 150, far: 45 }, COMES = 34
 /** When he has stood for so many ticks she does not fly on the spot before him: she sits down. */
 const RESTS = 36
 /** So often she looks whether he comes along; so many metres he has to have come nearer meanwhile, or the way goes on no farther round from where he looks than that, in radians; and so long she leaves him in peace if not, each time longer. */

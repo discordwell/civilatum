@@ -11,6 +11,7 @@ import { tallAt } from '../flora/grows'
 import { edge } from '../height'
 import { rang, told } from '../now'
 import { BEAK, jackdaw, standing } from './jackdaw'
+import { learns } from './perches'
 import { guides, shows, showsHer, wishOf } from './shows'
 import { holds, staged } from './staged'
 
@@ -204,6 +205,7 @@ const UPS = 40
 const WORD = 1.35
 function draw(me: DawMe, sink: Sink, s: State, shot: Shot, w: World): void {
   const t = (s.tick - me.since) / 60, now = s.tick / 60, stroke = now * 2.3
+  learns(w)
   if (me.does === 'gone') return
   const base = { me, now, gape: 0, shut: blinks(now), step: undefined }
   if (shows(me) || me.does === 'leaves') {

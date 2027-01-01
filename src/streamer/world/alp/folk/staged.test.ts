@@ -4,10 +4,10 @@ import { game } from '../../games/alp'
 import { buildNow } from '../../land/build'
 import { lens } from '../../land/lens'
 import { create, eyeOf, step } from '../../ride'
-import type { V3 } from '../../types'
+import type { Shot, V3 } from '../../types'
 import { seesHer, three } from '../three'
 import { Lens, his } from './picture'
-import { playOf } from './staged'
+import { playOf, staged } from './staged'
 
 const w = buildNow(game.map), SHAPE = 16 / 9
 
@@ -29,4 +29,19 @@ it.each([['tree.view', 7], ['meadow.view', 9]] as const)('from %s on, whoever go
     if (far < 30) for (const o of his(l, s, 0.2)) expect(x > o.left && x < o.right && y > o.low && y < o.top, `${(t / 60).toFixed(1)} s, ${playOf(s)?.is}`).toBe(false)
   }
   expect(seen).toBeGreaterThan(300)
+})
+
+// From one bell to the next she flies round him, and nobody has told her there which way he goes: her place was no number for one picture, and her feet and her tail, which go on from where they were, were none until the end of the ride (2027-01-01).
+it('from a bell on his left to one on his right she goes round him, and stays whole', () => {
+  const s = create(w, { ride: 'wheel', seed: 1, at: w.spots['meadow.view']! }), shot = (): Shot => lens(eyeOf(w, s, SHAPE, false), 1600, 900), l = new Lens(shot()), [left, right]: V3[] = [l.put([-0.6, 0], 24), l.put([0.6, 0], 24)]
+  const does = (at: V3, ticks: number): void => {
+    for (let t = 0; t < ticks; t++) {
+      step(w, s, {})
+      const her = staged(s, w, shot(), { is: 'there', at })
+      if (her) expect([...her.mid, ...her.frame.o, ...her.frame.x, her.feet, her.tuck, her.works].every(Number.isFinite), `tick ${t}, ${playOf(s)?.is}`).toBe(true)
+    }
+    expect([playOf(s)?.is, playOf(s)?.seat]).toEqual(['sits', at])
+  }
+  does(left!, 200)
+  does(right!, 200)
 })

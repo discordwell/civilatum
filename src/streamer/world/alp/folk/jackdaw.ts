@@ -44,7 +44,8 @@ const wing: Part[] = [
 const toes = (bone: Bone): Part[] => [[1, 0.42, 0.66], [1, 0, 0.8], [1, -0.42, 0.66], [-1, 0.05, 0.6]].map(([x, z, l]) => { const d = unit([x!, 0, z!])
   return { stuff: 'chitin', paint: 'horn', worn: 0.8, bone, pair: true, table: 'foot', near: 1, line: { path: (t) => { const u = Math.min(1, t * 1.2); return [d[0] * l! * u, 0.1 + 0.05 * Math.sin(u * 3.1) - 0.09 * clamp((t - 0.8) * 5), d[2] * l! * u] }, r: (t) => 0.075 * (1 - 0.35 * t) * (t > 0.84 ? 1 - (t - 0.84) * 5.4 : 1), steps: 12, sides: 7 } } as Part })
 const JACKDAW = figure({
-  id: 'alp.jackdaw', cell: 0.13, reach: 5.6,
+  // She keeps out of his way by herself (staged.ts), and with him in her bill she is before him: out of the clouds he had flown home by himself, his arms up.
+  id: 'alp.jackdaw', cell: 0.13, reach: 5.6, stays: true,
   bones: { body: [0, 0, 0], neck: [0.95, 3.02, 0], head: HEAD, bill: [2.0, 3.48, 0], eyeR: EYE, eyeL: [EYE[0], EYE[1], -EYE[2]], tail: [-1.55, 2.0, 0], foldR: [0.75, 2.9, 0.6], foldL: [0.75, 2.9, -0.6],
     w1R: WING[0]!, w1L: left(WING[0]!), w2R: WING[1]!, w2L: left(WING[1]!), w3R: WING[2]!, w3L: left(WING[2]!), thighR: [0, 0, 0], thighL: [0, 0, 0], shankR: [0, 0, 0], shankL: [0, 0, 0], footR: [0, 0, 0], footL: [0, 0, 0] },
   paints: { black: 0x474c5a, grey: 0xb2b7c2, gloss: 0x566a92, horn: 0x26252c, pale: 0xe9edf2, pupil: 0x08080a, lid: 0x454954, gape: 0x8a4a4a },
