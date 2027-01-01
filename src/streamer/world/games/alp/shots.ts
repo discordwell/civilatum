@@ -11,6 +11,7 @@ import { sightOf, type Sight } from '../../ride/sight'
 import { DT } from '../../ride/tuning'
 import { heightAt } from '../../solid'
 import type { Eye, State, V3, Wheel, World } from '../../types'
+import { DAY } from './day'
 import type { Rules } from './state'
 
 // The ride by itself is a film. Of eighty-four seconds of it every picture was good and the row was not: twenty-one times the same one, he from behind on the left (an art director, 2027-01-01). So while nobody plays another view comes every quarter of a minute, for three or four
@@ -54,8 +55,8 @@ const VIEWS: Readonly<Record<Exclude<Kind, 'stands'>, readonly Stand[]>> = {
   ],
   face: [{ ahead: 2.9, aside: 2.1, up: 2.75, wide: 0.72, left: -0.1, long: 165, along: 1, takes: 0, soft: 2.2 }],
   above: [
-    { ahead: -8.5, aside: 3, up: 12, wide: 1.02, left: 0.2, low: 0.7, long: 225, along: 0.9, takes: 0, soft: 0.4 },
-    { ahead: -7.5, aside: 4, up: 9.5, wide: 1.04, left: 0.2, low: 0.7, long: 220, along: 0.9, takes: 0, soft: 0.4 },
+    { ahead: -7.4, aside: 3, up: 9.6, wide: 0.86, left: 0.18, low: 0.66, long: 225, along: 0.95, takes: 0, soft: 0.4 },
+    { ahead: -6.6, aside: 3.6, up: 8, wide: 0.9, left: 0.18, low: 0.66, long: 220, along: 0.95, takes: 0, soft: 0.4 },
   ],
   // His own stands behind him on the right (ride/level.ts), and this one on the left; or it goes along beside him, a little before him.
   other: [
@@ -136,12 +137,13 @@ function good(w: World, s: State, see: Sight, k: Shot, lead: number): number {
   const v = Math.max(5, Math.abs(s.ride.v)), last = (k.way.length - 1) * STEP, all = v * k.long * DT + 2, n = Math.max(7, Math.round(k.long / 32)), on_ = (i: number): number => lead + (all * i) / n
   if (lead + all + Math.max(0, standOf(k).ahead) > last + 1) return 0
   for (let i = 0; i <= n; i++) { const o = place(k, on_(i)); if (!room(w, o) || !sees(w, see, o, on(k.way, on_(i)))) return 0 }
-  // From above one has to see where the way goes; and from the side what lies under the alp, or it is a picture of a slope.
+  // From above one has to see where the way goes, and by day: in the evening what is bright is the sky, and there is none in it; and from the side what lies under the alp, or it is a picture of a slope.
   const o = place(k, on_(n / 2)), him = on(k.way, on_(n / 2)), line = skyline(w, o, Math.atan2(o[2] - him[2], him[0] - o[0])), open = clamp((0.03 - line) / 0.12)
-  if (k.kind === 'above') return winds(k.way, 2, 34) < 0.5 ? POOR.much : 0.4 + 0.6 * open
+  const hour = (s.game as Rules).hour
+  if (k.kind === 'above') return hour > DAY.late ? 0 : winds(k.way, 2, 34) < 0.7 ? POOR.much : 0.2
   if (k.kind === 'side' && open < 0.35) return POOR.much
   // The sun on him, and best of all from the side.
-  const sun = lightAt((s.game as Rules).hour).light.sun as V3, d = unit(sub(him, o)), bright = d[0] * sun[0]! + d[2] * sun[2]!
+  const sun = lightAt(hour).light.sun as V3, d = unit(sub(him, o)), bright = d[0] * sun[0]! + d[2] * sun[2]!
   return 0.5 + 0.3 * (1 - Math.abs(bright + 0.35)) + 0.7 * open
 }
 
