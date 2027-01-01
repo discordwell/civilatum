@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest'
 import { bellsOf, TWELVE } from '../../alp/bells'
-import { brought } from '../../isle/lift'
+import { brought, liftsOf } from '../../isle/lift'
 import { metresTo } from '../../isle/route'
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
+import { heightAt } from '../../solid/land'
 import type { Input, State, V3, World } from '../../types'
 import { game, type Rules } from '.'
 import { hands, stand } from './hands'
@@ -118,4 +119,12 @@ it('whoever falls with a hat of the alp on top of another one goes on riding', (
 it('the round is closed for whoever asks for the way', () => {
   const p = w.ways.round!.points
   expect(metresTo(w, p.at(-60)!, p[60]!)).toBeLessThan(300)
+})
+
+// A tree had been planted where the hedgehog waits, and he sat in its top: nobody could ever bring him home (whole.check, 2027-01-01).
+it('whoever waits for a lift stands on the ground, and where he wants to be is ground too', () => {
+  for (const { id } of liftsOf(w)) for (const name of [`alp.${id}`, `alp.${id}.home`]) {
+    const [x, , z] = w.spots[name]!.at
+    expect(Math.abs(w.solid.under(x, 200, z)!.y - heightAt(w.land, x, z)), name).toBeLessThan(1)
+  }
 })
