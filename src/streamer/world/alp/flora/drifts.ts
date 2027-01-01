@@ -6,7 +6,7 @@ import { FLOWERS, keyOf, MOST, YARD, type Flora, type Flower, type Sown } from '
 // Where each flower stands. In drifts, ten to twenty of one kind, and between two drifts is grass: a dozen kinds all over the land had been a dozen things to look at in every picture, and none of them was he (an art director, 2027-01-01).
 
 /** `grass`: metres of it between two drifts, two wheels; `many`: how many stand in one; `calm`: for how much of the land none is meant at all, in pieces as large as a yard; `own`: how much of the rest is of the place's own kind, and not white. */
-const DRIFT = { grass: 5.2, many: [10, 20], calm: 0.16, own: 0.78 } as const
+const DRIFT = { grass: 5.2, many: [10, 20], calm: 0.1, own: 0.8 } as const
 /** What stands white beside the one that a place has of its own; up in the rocks no daisy does. */
 const WHITE: Partial<Record<Flower, Flower>> = { gentian: 'edelweiss' }
 /** Metres between the points at which one is tried; and on a side of the boxes in which its neighbours are looked for: no two are farther apart than that and too near to each other. */
@@ -35,7 +35,7 @@ export function* drifts({ road, side, cell, half }: World['land'], { layers, own
   const boxes = new Map<number, { x: number; z: number; r: number }[]>(), box = (v: number): number => Math.floor(v / BOX), [few, most] = DRIFT.many
   for (const { x, z, id } of may) {
     // What is tall keeps away from a path by more than it is high: a poppy beside the lens is as large as he is, and red. There it is white.
-    const k = at(x, z), own = FLOWERS[owns[k]!]!, near_ = (road?.[k] ?? 24) < verge + KINDS[FLOWERS.indexOf(own)]!.tall[1] * 1.1, n = FLOWERS.indexOf(hills(x, z, 23, 13) < DRIFT.own && !near_ ? own : WHITE[own] ?? 'daisy'), many = few + Math.floor(hash(id, 1, 44) * (most - few + 1))
+    const k = at(x, z), own = FLOWERS[owns[k]!]!, near_ = (road?.[k] ?? 24) < verge + KINDS[FLOWERS.indexOf(own)]!.tall[1] * 0.9, n = FLOWERS.indexOf(hills(x, z, 23, 13) < DRIFT.own && !near_ ? own : WHITE[own] ?? 'daisy'), many = few + Math.floor(hash(id, 1, 44) * (most - few + 1))
     const wide = (0.55 + 0.7 * KINDS[n]!.apart) * Math.sqrt(many / Math.PI), r = wide * 1.25, near = [-1, 0, 1].flatMap((b) => [-1, 0, 1].flatMap((a) => boxes.get(keyOf(box(x) + a, box(z) + b)) ?? []))
     if (near.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + r + DRIFT.grass)) continue
     const here = keyOf(box(x), box(z))

@@ -48,7 +48,7 @@ const reach = ({ at: [x, z], size, along }: Sown): [number, number, number, numb
 const made = new WeakMap<World['land'], Flora>()
 const GRASS = floorNo('grass')
 /** So many metres from the brook it is wet; and so many from the edge of the alp it is its rim. */
-const WET = 42, RIM = 15
+const WET = 42, RIM = 19
 
 /** What grows on this land, a row at a time: made once for each. */
 export function* flora(w: World): Generator<void, Flora, void> {
@@ -88,7 +88,7 @@ export function* flora(w: World): Generator<void, Flora, void> {
       layers[o + 2] = byte(damp)
       layers[o + 3] = byte((path + NEAR) / (NEAR + FAR))
       // By the water it is yellow; where the alp ends bells hang out before the clouds, thinly; everywhere else there is nothing but daisies.
-      if (rim < RIM) [owns[k], blooms[k]] = [FLOWERS.indexOf('bellflower'), 150]
+      if (rim < RIM) [owns[k], blooms[k]] = [FLOWERS.indexOf('bellflower'), 190]
       else if (water < WET) owns[k] = FLOWERS.indexOf('buttercup')
     }
   }
