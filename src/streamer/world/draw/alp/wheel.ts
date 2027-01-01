@@ -95,7 +95,7 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
     // What has gone in at a bright edge comes out beside it, warm; and against the sun its edges glow.
     float through=sat(.3-l)*(.35+.65*sat(-dot(V,key)))*behind;
     vec3 seeps=glow*vec3(1.,.74,.27)*through;
-    also_=seeps*(melts(max(ends,0.)*1.1)*1.5+.5*lip*sat(-dot(V,key)));
+    also_=seeps*(melts(max(ends,0.)*1.1)*1.2+.5*lip*sat(-dot(V,key)));
     // In the shade it is the light that has gone through it that one sees: it stays a warm thing.
     also_+=base*(glow*.09+shade*.05)*vec3(1.1,.72,.26)*(1.-sun*smoothstep(-.1,.5,l))*lent_;
     float rough=(surface==2?mix(.42,.3,smoothstep(.4,.7,mid.b)):mix(.62,.4,trod))*(1.-.45*upon.x);
@@ -120,14 +120,14 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
       // The sun gets to it where the way there goes out through the mouth: a bright half moon on the side away from the sun, and it goes round as the wheel turns.
       vec3 hit=x+light*(2.*max(dot(wall,light),0.)*hole.w);
       float lights=smoothstep(-.03,.045,(surface==1?length(hit.xy)-.996:dot(hit-Q_,m))/hole.w+.04*(skin_.b-.5))*smoothstep(-.03,.06,falls)*sun;
-      // The sky gets in from where it is bright, across the hole: what lies under the near edge is the darkest. And less of it the deeper one looks.
+      // The sky gets in from where it is bright, across the hole: what lies under the near edge is the darkest. And less of it the deeper one looks: from as far off as one plays a hole has to be a hole at a glance.
       vec3 face_=safe(B*m);
-      float sky=mix(.17,1.1,smoothstep(-.75,.75,dot(ww,from_-face_*dot(from_,face_)*.85)))*mix(1.,.5,deep*deep);
+      float sky=mix(.1,.84,smoothstep(-.7,.8,dot(ww,from_-face_*dot(from_,face_)*.85)))*mix(.84,.4,deep);
       vec3 pit=mix(vec3(.8,.53,.19),vec3(.68,.35,.08),deep)*(.94+.16*(skin_.b-.5));
-      if(surface==2) pit=mix(pit,vec3(.8,.6,.28),.4);
+      if(surface==2) pit=mix(pit,vec3(.8,.6,.28),.25);
       pocket=pit*(glow*lights*mix(.3,1.,sat(dot(ww,key)))+((dome(ww)+shade*.1)*around.a+around.rgb+lamp_)*mix(vec3(1.12,.93,.7),vec3(.9),discNight.w)*sky);
       // Light goes from wall to wall in there, and each time it is more orange; and some has come through the cheese.
-      pocket+=pit*pit*vec3(1.,.62,.3)*(glow*sun*sat(falls)*mix(.42,.15,discNight.w)+shade*.16*around.a*lent_)*(.35+.65*sky)+seeps*melts(max(ends,0.)*1.1+.03)*.8;
+      pocket+=pit*pit*vec3(1.,.62,.3)*(glow*sun*sat(falls)*mix(.42,.15,discNight.w)+shade*.16*around.a*lent_)*(.35+.65*sky)+seeps*melts(max(ends,0.)*1.1+.03)*.28;
       pocket.b=min(pocket.b,mix(.42,.6,discNight.w)*pocket.g);
       vec3 r_=reflect(-V,ww);
       float opens=smoothstep(.0,.5,dot(r_*B,m)*3.);
@@ -152,7 +152,7 @@ vec3 dulled(vec3 world_){
 }
 /** When all the light is on it: none of it goes blue, and then comes the hole. */
 vec3 finished_(vec3 lit){
-  lit.b=min(lit.b,waxed?.6*lit.g+.015*lit.r:.64*lit.g);
+  lit.b=min(lit.b,waxed?.4*lit.g+.008*lit.r:.64*lit.g);
   return hollow_>0.?mix(lit,pocket,hollow_):lit;
 }
 /** Under his feet it is dark. */
