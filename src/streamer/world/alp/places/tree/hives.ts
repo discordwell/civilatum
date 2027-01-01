@@ -77,10 +77,10 @@ function drip(site: Pick<Site, 'land'>): { at: V3[]; up: V3[] } {
   }
 }
 const at2 = (p: V3): [number, number] => [p[0], p[2]]
-const AMBER: RGB = [0.95, 0.66, 0.2]
+const AMBER: RGB = [0.8, 0.49, 0.13]
 /**
  * It has come out along the whole edge of the lid; it draws together as it runs, and has stopped where it got cold: each run at another height, and at its end each is a drop. Only one has got down into the grass. In the net of the tree's own painter, which knows honey
- * (draw/alp/crown.ts): there the paint says how thick it is.
+ * (draw/alp/crown.ts): there the paint says how thick it is, and whether wood or earth lies under it.
  */
 export function* honey(net: Net, land: Site['land']): Generator<void, void, void> {
   levelOf({ land })
@@ -98,7 +98,7 @@ export function* honey(net: Net, land: Site['land']): Generator<void, void, void
     }
     return Math.max(h, -0.2)
   }
-  const put = function* (cols: number, rows: number, f: (i: number, j: number) => { p: V3; h: number }, out: V3): Generator<void, void, void> {
+  const put = function* (cols: number, rows: number, f: (i: number, j: number) => { p: V3; h: number }, out: V3, earth = 0): Generator<void, void, void> {
     const all: { p: V3; h: number }[] = []
     for (let j = 0; j <= rows; j++) {
       if (j % 24 === 23) yield
@@ -106,7 +106,7 @@ export function* honey(net: Net, land: Site['land']): Generator<void, void, void
     }
     yield
     const g = (i: number, j: number): V3 => all[clamp(j, 0, rows) * (cols + 1) + clamp(i, 0, cols)]!.p, base = net.many
-    all.forEach(({ p, h }, k) => { const i = k % (cols + 1), j = Math.floor(k / (cols + 1)), m = unit(cross(sub(g(i + 1, j), g(i - 1, j)), sub(g(i, j + 1), g(i, j - 1)))); net.corner(p, m[0] * out[0] + m[1] * out[1] + m[2] * out[2] < 0 ? mul(m, -1) : m, [clamp(h * 1.7), 0, 0], 3) })
+    all.forEach(({ p, h }, k) => { const i = k % (cols + 1), j = Math.floor(k / (cols + 1)), m = unit(cross(sub(g(i + 1, j), g(i - 1, j)), sub(g(i, j + 1), g(i, j - 1)))); net.corner(p, m[0] * out[0] + m[1] * out[1] + m[2] * out[2] < 0 ? mul(m, -1) : m, [clamp(h * 1.7), earth, 0], 3) })
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
       const a = j * (cols + 1) + i, four = [a, a + 1, a + cols + 2, a + cols + 1] as const
       // What lies in the wood nobody sees.
@@ -116,11 +116,18 @@ export function* honey(net: Net, land: Site['land']): Generator<void, void, void
   }
   yield* put(72, 96, (i, j) => { const a = ((i / 72) * 2 - 1) * 3.35, q = (j / 96) * 0.995, h = thick(a, q); return { p: on(a, level + 0.06 + q * high, 0.02 + h), h } }, [ROW[0], 0.1, ROW[2]])
   // Below the hive there is no wood any more: there it hangs free, as thick as an arm, down to where it lies in the grass.
-  const g = land(...at2(on(0.45, 0, 1.6))), strand: readonly (readonly [out: number, y: number, off: number, r: number])[] = [[0.45, level + 1.5, 0.02, 0.3], [0.46, level + 0.7, 0.1, 0.5], [0.45, level - 0.1, 0.16, 0.5], [0.42, mix(level, g, 0.45), 0.24, 0.4], [0.4, g + 0.9, 0.4, 0.42], [0.4, g + 0.38, 0.72, 0.6], [0.4, g + 0.05, 1.3, 0.75]]
-  net.tube(strand.map(([out, y, off, r]) => ({ at: on(out, y, off), r, age: 3 })), { sides: 16, wave: (a, i) => 0.05 * Math.sin(a * 2 + i), paint: () => [0.85, 0, 0] })
+  const g = land(...at2(on(0.45, 0, 1.6)))
+  // Thick where it comes over the edge, drawn out to a thread, a bead that is on its way down in it, and thick again where it folds into what lies there: of one thickness it had been a pipe of orange plastic (an art director, 2027-01-01).
+  type Bit = readonly [out: number, y: number, off: number, r: number]
+  const runny = (bits: readonly Bit[], sides: number): void => net.tube(bits.map(([out, y, off, r]) => ({ at: on(out, y, off), r, age: 3 })), { sides, wave: (a, i) => 0.04 * Math.sin(a * 2 + i * 0.7), paint: (_at, _n, i) => [clamp((bits[i]?.[3] ?? 0) * 1.7), 0, 0] })
+  // It comes out of the run above it as thick as that is, or there was a step where the one went into the other.
+  const SHAPE = [[0, 0.1], [0.09, 0.3], [0.17, 0.4], [0.24, 0.43], [0.31, 0.37], [0.4, 0.25], [0.5, 0.16], [0.58, 0.14], [0.65, 0.2], [0.71, 0.27], [0.77, 0.22], [0.84, 0.14], [0.91, 0.16], [0.96, 0.27], [1, 0.44]] as const
+  runny([...SHAPE.map(([u, r]): Bit => [0.45 + 0.05 * Math.sin(u * 7), mix(level + 1.9, g + 0.34, u), 0.02 + 0.34 * u + 0.06 * Math.sin(u * 5), r]), [0.4, g + 0.1, 0.66, 0.55], [0.4, g - 0.1, 0.95, 0.5], [0.4, g - 0.35, 1.1, 0.1]], 16)
+  // Two of the drops above have let go of a thread, and that has torn: it has drawn itself up, and a small drop hangs at its end.
+  for (const n of [2, 3]) { const [side, to, half] = runs[n]!, long = 0.9 + 0.35 * n; runny(([[0, 0.06], [0.08, 0.15], [0.22, 0.12], [0.42, 0.06], [0.7, 0.04], [0.86, 0.05], [0.94, 0.1], [1, 0.03]] as const).map(([u, r]): Bit => [side + 0.12 * Math.sin(to * 10 + side), level + 0.06 + (to + 0.045) * high - long * u, 0.1 + half * 0.5, r]), 10) }
   const foot = on(0.4, g, 1.5)
-  // It has crept out between the blades in tongues, each with a round fat edge that goes down into the grass: as a thin plate with straight sides it had hung over it.
-  yield* put(64, 12, (i, j) => { const a = (i / 64) * Math.PI * 2, v = Math.sin((j / 12) * Math.PI * 0.5), r = v * (1.85 + 0.42 * Math.sin(a * 3 + 1) + 0.26 * Math.sin(a * 5) + 0.2 * Math.sin(a * 8 + 2) + 0.1 * Math.sin(a * 13)), x = foot[0] + Math.cos(a) * r, z = foot[2] + Math.sin(a) * r, h = 0.42 * Math.sqrt(Math.max(0, 1 - v * v)) ** 0.8 - 0.16 * v ** 6; return { p: [x, land(x, z) + h, z], h } }, [0, 1, 0])
+  // It has crept out between the blades, farther here and less there, with a round fat edge that goes down into the grass: as a thin plate with straight sides it had hung over it.
+  yield* put(64, 12, (i, j) => { const a = (i / 64) * Math.PI * 2, v = Math.sin((j / 12) * Math.PI * 0.5), r = v * (1.7 + 0.75 * hills(Math.cos(a) * 1.5 + 3, Math.sin(a) * 1.5, 5) + 0.4 * hills(Math.cos(a) * 3.6, Math.sin(a) * 3.6, 7)), x = foot[0] + Math.cos(a) * r, z = foot[2] + Math.sin(a) * r, h = 0.27 * Math.sqrt(Math.max(0, 1 - v * v)) ** 0.8 - 0.16 * v ** 6; return { p: [x, land(x, z) + h, z], h } }, [0, 1, 0], 1)
 }
 
 interface StickyMe { /** How far up it he is, in metres, and how fast; -1: he is not in it. */ along: number; v: number; /** How far beside its line he still is. */ from: V3; /** The tick at which he was last in it. */ out: number; /** Where threads hang from it, the newest last. */ holds: V3[] }

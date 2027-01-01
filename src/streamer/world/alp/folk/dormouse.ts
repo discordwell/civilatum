@@ -2,6 +2,7 @@ import { add, cross, dot, mix3, sub, unit } from '../../../deadwatch/ending/mesh
 import { Shape, type Lump } from '../../cast/craft/clay'
 import { figure, show, type Skin } from '../../cast/craft/figure'
 import { at, atIn, clamp, sized, smooth, turned, type Frame, type V3 } from '../../cast/paint'
+import { against, lying } from '../../hero/dome'
 import type { Lift, LiftPose } from '../../isle/lift'
 
 const { sin, cos, abs, PI } = Math
@@ -10,11 +11,16 @@ const EYE: V3 = [0.486, 0.062, 0.498]
 type Side = 'R' | 'L'
 const tail = ['rump', 't1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 'tip'] as const
 type Leg = `${'fore' | 'hind'}${Side}`
-type Bone = 'body' | 'head' | 'lid' | 'eye' | 'nose' | `ear${Side}` | typeof tail[number] | `${Leg}${1 | 2 | 3}`
+type Bone = 'body' | 'chest' | 'loin' | 'head' | 'lid' | 'eye' | 'nose' | `ear${Side}` | typeof tail[number] | `${Leg}${1 | 2 | 3}`
 type Pose = Partial<Record<Bone, Frame>>
 type Part = Skin<Bone, 'gold' | 'cream' | 'nut' | 'sable' | 'rose' | 'nose' | 'root' | 'pad' | 'tip' | 'tips'>
 
+/** Over his chest and over his loins he bends, for he lies over a helmet like a cloth: where each of them begins to, along him. */
+const CHEST = 0.3, LOIN = -0.5
+/** How much of him lies round it, and how far he sinks into himself there: his belly is soft. */
+const LIES = { hind: -1.15, fore: 0.75, lifts: 0.05, deep: 0.12 } as const
 const back: Part = {
+  hold: ([x]) => x < -0.2 ? ['body', 'loin', smooth((-x - 0.2) / 0.55)] : ['body', 'chest', smooth((x + 0.05) / 0.5)],
   hair: { many: 5400, long: ([, y]) => 0.2 * smooth(y * 4), wide: 0.03, stands: 0.36, wild: 0.34, way: () => [-1, -0.32, 0] },
   stuff: 'pelt', paint: ['gold', 'cream', 'tips'], bone: 'body', up: [1, 0.32, 0], round: [0, 0.93, 0],
   soft: 0.29, worn: 0.9,
@@ -199,7 +205,7 @@ function chain<T extends Bone>(names: readonly T[], length: number): Record<T, V
 }
 const limbs = (leg: Leg) => [`${leg}1`, `${leg}2`, `${leg}3`] as const
 const joints: Record<Bone, V3> = {
-  body: O, head: O, eye: O, lid: O, nose: O, earR: O, earL: O,
+  body: O, chest: [CHEST, 0, 0], loin: [LOIN, 0, 0], head: O, eye: O, lid: O, nose: O, earR: O, earL: O,
   ...chain(tail, TAIL), ...chain(limbs('foreR'), 1), ...chain(limbs('foreL'), 1),
   ...chain(limbs('hindR'), 1), ...chain(limbs('hindL'), 1),
 }
@@ -266,14 +272,17 @@ export const DORMOUSE: Lift = {
     const base = turned([-0.126 * flat, 0.099 * push + 0.078 * step, over + 0.225 * lean],
       0.4 * over + 0.19 * lean, 0.31 * lean, 0.056 * wind)
     const shape: V3 = walks ? [0.637, 0.636, 0.627] : [1, 1 - 0.327 * flat, 1 - 0.228 * flat]
-    const body = sized(at(base, walks ? [0.043, 0.382, 0] : O), [
-      shape[0] + press * 0.37, shape[1] - press + breath * 0.027, shape[2] + press * 0.66 + breath * 0.016,
-    ])
-    const bones: Pose = { body }
+    const broad: V3 = [shape[0] + press * 0.37, shape[1] - press + breath * 0.027, shape[2] + press * 0.66 + breath * 0.016]
+    const body = sized(at(base, walks ? [0.043, 0.382, 0] : O), broad)
+    // On the round of a helmet he lies as that is, chest, belly and loins.
+    const along = rides && p.dome ? lying(p.dome, LIES) : null
+    // Everything else of him goes along with the part of him it hangs on.
+    const part = (x: number): number => clamp(x, LOIN, CHEST + 0.2), put = (v: V3): V3 => { if (!along) return atIn(base, v); const x = part(v[0]); return atIn(along(x), [v[0] - x, v[1], v[2]]) }
+    const bones: Pose = along ? { body: sized(along(0), broad), chest: sized(along(CHEST * broad[0]), broad), loin: sized(along(LOIN * broad[0]), broad) } : { body, chest: at(body, [CHEST, 0, 0]), loin: at(body, [LOIN, 0, 0]) }
     const shake = does === 'cross' ? sin(t * 16) * 0.093 : 0
     const head = bones.head = walks
       ? sized(at(base, [0.221, 1.523 - 0.031 * step, 0], 0.098 * cos(run), 0.16, -0.192 - 0.049 * step), 0.824)
-      : at(base, [
+      : at(along ? { ...along(CHEST), o: put(O) } : base, [
         0.45 - 0.039 * breath + 0.119 * flat,
         1.035 - 0.458 * flat + 0.134 * look - press + 0.018 * breath - 0.071 * abs(lean) + 0.142 * air,
         0.028 + 0.181 * lean + 0.104 * flat + shake,
@@ -298,7 +307,7 @@ export const DORMOUSE: Lift = {
         -0.2 - 0.515 * sin(4.46 * u) + u * (0.327 * lag + 0.962 * swing),
       ]
       const still = add(point, [0, 0.069 * dream + 0.053 * breath, -0.096 * push], curl)
-      return atIn(base, mix3(still, down, flat))
+      return put(mix3(still, down, flat))
     })
     sweep(bones, tail, trail, base.y)
 
@@ -323,8 +332,10 @@ export const DORMOUSE: Lift = {
       const heel: V3 = walks ? [0.327 * stride, 0.125 + Math.max(0, kick) * 0.297 - 0.078 * step, 0.345 * k] : mix3(
         [0.338 + 0.136 * stride, 0.167 + 0.121 * abs(kick), 0.883 * k],
         [-0.996 - 0.182 * wind + 0.127 * stride, -0.306 + 0.509 * air, k * (0.74 + 0.292 * air) + lag * 0.89], flat)
-      sweep(bones, limbs(`fore${side}`), [fore, atIn(base, elbow), atIn(base, paw)], base.z)
-      sweep(bones, limbs(`hind${side}`), [hip, atIn(base, knee), atIn(base, heel)], base.z)
+      // His paws lie on the helmet, each as thick as it is.
+      const lies = (v: V3, off: number): V3 => (along && p.dome ? against(p.dome, put(v), off, 0.9 * (1 - air)).at : put(v))
+      sweep(bones, limbs(`fore${side}`), [along ? put([0.23, 0.853 * broad[1], 0.42 * broad[2] * k]) : fore, lies(elbow, 0.2), lies(paw, 0.1)], base.z)
+      sweep(bones, limbs(`hind${side}`), [along ? put([-0.41, 0.564 * broad[1], 0.547 * broad[2] * k]) : hip, lies(knee, 0.22), lies(heel, 0.1)], base.z)
       const ankle = bones[`hind${side}3`]!
       if (!flat) {
         bones[`hind${side}3`] = at({ ...base, o: ankle.o }, O, -k * 0.18, 0, walks ? kick * 0.25 : -kick * 0.44)

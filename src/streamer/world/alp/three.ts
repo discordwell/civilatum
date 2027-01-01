@@ -5,7 +5,7 @@ import { eyeOf } from '../ride/eye'
 import { wrap } from '../ride/tuning'
 import { heightAt } from '../solid'
 import type { Input, Spot, State, V3, World } from '../types'
-import { bellsOf, GREAT, middleOf } from './bells'
+import { bellsOf, GREAT, middleOf, TWELVE } from './bells'
 import { seenAt } from './folk/staged'
 import { edge } from './height'
 
@@ -15,6 +15,10 @@ export const HANDS = ['w', 'turns', 'bells'] as const
 export type Hand = (typeof HANDS)[number]
 /** From where they set out. */
 export const PLACES = ['start', 'yard.view', 'garden.view', 'hens.view', 'edge.view', 'brook.view', 'tree.view', 'wood.view', 'meadow.view', 'rocks.view', 'hut.view', 'hens.gate'] as const
+
+/** To a bell: from where the autopilot rides to it, and which others have rung already, so that he goes to no other. */
+export const FROM: Readonly<Record<string, string>> = { yard: 'start', garden: 'garden.view', hens: 'hens.view', mill: 'brook.view', edge: 'edge.view', fall: 'brook.view', tree: 'tree.view', hives: 'tree.view', wood: 'wood.view', greg: 'meadow.view', cairn: 'rocks.view', hut: 'yard.view' }
+export const keptFor = (id: string): { bells: string[]; home: string[]; hour: number } | undefined => (id === 'yard' ? undefined : { bells: TWELVE.filter((b) => b !== id && b !== (id === 'yard' ? 'greg' : 'yard')), home: ['snail', 'frog', 'dormouse', 'hedgehog', 'marmot'], hour: 0.35 })
 
 const dice = (seed: number): (() => number) => { let n = (seed * 62071 + 11) >>> 0; return () => (n = (Math.imul(22695477, n) + 1) >>> 0) / 4294967296 }
 /** Points nobody has chosen, and some way to look. */

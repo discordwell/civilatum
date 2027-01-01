@@ -1,4 +1,4 @@
-import { smooth, turned, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { atIn, mul, smooth, turned, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { lift, type Lift, type LiftActor } from '../isle/lift'
 import type { LiftPose } from '../isle/pose'
 import { Soft } from './folk/kit'

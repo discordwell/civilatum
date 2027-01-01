@@ -49,7 +49,7 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
   mat3 B=mat3(pose[0]);
   vec3 look=safe(-V*B), light=safe(key*B);
   // Where most of the light comes from, in the shade too: the sky is brightest round the sun. What looks there is lighter than what looks away, and that is what one reads a form by.
-  vec3 from_=safe(key+vec3(0.,.3,0.));
+  vec3 from_=safe(key+vec3(0.,.3,0.)+wick_.xyz*(1.5*wick_.w));
   float side=abs(Q.z), r=length(Q.xy), a=atan(Q.x,-Q.y), fine=1.-smoothstep(.0035,.016,px);
   vec4 big=all3(Q*.61,m), mid=all3(Q*2.3,m), tiny=all3(Q*9.7,m);
   mid_=mid; tiny_=tiny;
@@ -79,7 +79,13 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
     also_=glow*vec3(.028,.0012,.0008)*(1.-sat(dot(w,key)))*sat(.3+dot(n,key))*sun;
     float rough=mix(.25,.58,sat(worn+upon.y*.5))*(1.-.4*upon.x);
     // And in the shade it is the paper beside him that one sees in it.
-    also_+=lamp_*vec3(1.,.9,.82)*(pow(sat(dot(w,safe(V+lantern.xyz))),70.)*.34+.02)*(1.-.7*worn);
+    vec3 source=mix(lantern.xyz,wick_.xyz,smoothstep(0.,.1,wick_.w));
+    also_+=lamp_*vec3(1.,.9,.82)*(pow(sat(dot(w,safe(V+source))),70.)*.34+.02)*(1.-.7*worn);
+    if(moonlight>0.){
+      float arc=pow(sat(dot(w,safe(V+key))),24.);
+      float band=sq(sat(w.y*.73+dot(w,key)*.61));
+      also_+=moonlight*(glow*((.31+.3*sun)*arc+.21*band)+vec3(.025,.001,.004));
+    }
     shows(reflect(-V,w),rough,mix(.045,.5,pow(1.-sat(dot(w,V)),5.))*(1.-.75*rough));
     flashes(w,rough,.05);
   }else{
@@ -111,6 +117,11 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
     float through=sat(.3-l)*(.35+.65*sat(-dot(V,key)))*behind;
     vec3 seeps=glow*vec3(1.,.74,.27)*through;
     also_=seeps*(melts(max(ends,0.)*2.3)*.95+.5*lip*sat(-dot(V,key)));
+    if(wick_.w>0.){
+      float edge=melts(max(ends,0.)*2.6).r+.38*lip;
+      float back=sat(-dot(V,wick_.xyz)*.8+.2)*sat(.5-dot(w,wick_.xyz));
+      also_+=flameHue*vec3(1.,.67,.26)*wick_.w*edge*back;
+    }
     // In the shade it is the light that has gone through it that one sees: it stays a warm thing.
     also_+=base*(glow*.09+shade*.05)*vec3(1.1,.72,.26)*(1.-sun*smoothstep(-.1,.5,l))*lent_;
     float rough=(surface==2?mix(.38,.24,smoothstep(.4,.65,mid.b)):mix(.62,.4,trod))*(1.-.45*upon.x);
@@ -141,6 +152,17 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,float behind,float px){
       vec3 pit=mix(vec3(.8,.55,.22),vec3(.62,.35,.1),deep);
       if(surface==2) pit=mix(pit,vec3(.8,.6,.28),.25);
       pocket=pit*(glow*lights*mix(.3,1.,sat(dot(ww,key)))*mix(1.,.58,deep)+((dome(ww)+shade*.1)*around.a+around.rgb+lamp_)*mix(vec3(1.2,.9,.58),vec3(.9),discNight.w)*sky);
+      if(moonlight>0.){
+        float cut_=sat(dot(ww,from_))*(1.-deep)*(.33+.67*sat(dot(face_,from_)+.46));
+        pocket+=moonlight*vec3(.135,.165,.19)*cut_*cut_;
+      }
+      if(wick_.w>0.){
+        vec3 toward_=safe(wick_.xyz*B);
+        vec3 out_=under_(x+toward_*(2.*max(dot(wall,toward_),0.)*hole.w),flat_);
+        float ray=smoothstep(-.03,.075,-min(out_.x,min(out_.y,out_.z))/hole.w);
+        ray*=smoothstep(-.04,.1,dot(toward_,mouth));
+        pocket+=flameHue*pit*wick_.w*ray*sat(dot(ww,wick_.xyz))*(1.-.45*deep);
+      }
       // Light goes from wall to wall in there, and each time it is more orange; and some has come through the cheese.
       pocket+=pit*pit*vec3(1.,.62,.3)*(glow*behind*sat(falls)*mix(.3,.12,discNight.w)+shade*.16*around.a*lent_)*(.35+.65*sky);
       // And against the sun all of the cheese round it is a little alight.
@@ -169,8 +191,17 @@ vec3 dulled(vec3 world_){
 }
 /** When all the light is on it: none of it goes blue, and then comes the hole. */
 vec3 finished_(vec3 lit){
+  float cold=moonlight*(1.-smoothstep(0.,1.55,wick_.w));
+  vec3 before=lit, inside=pocket;
   lit.b=min(lit.b,waxed?.55*lit.g+.014*lit.r:.64*lit.g);
   pocket.g=max(pocket.g,.4*pocket.r); pocket.b=min(pocket.b,mix(.3,.6,discNight.w)*pocket.g);
+  if(cold==0.) return hollow_>0.?mix(lit,pocket,hollow_):lit;
+  vec3 silver=mix(before,bright(before)*vec3(1.1,1.,.88),.65);
+  float up=dot(looks,key);
+  silver+=glow*.23*sq(sat(looks.y+.25*up))*(.52+.48*sat(up));
+  silver+=vec3(.125,.14,.15)*sq(sat(.4+.47*up+.34*looks.y))*(1.-smoothstep(.08,.42,bright(before)));
+  lit=mix(lit,waxed?before*vec3(1.15,.58,.83):silver,cold);
+  pocket=mix(pocket,inside*.32+bright(inside)*vec3(.67,.72,.86),cold);
   return hollow_>0.?mix(lit,pocket,hollow_):lit;
 }
 /** Under his feet it is dark. */

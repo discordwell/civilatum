@@ -333,6 +333,26 @@ void main(){
     }
   }
 #endif
+  if(moonlight>0.){
+    float silver=dot(lit,vec3(.12,.79,.09));
+    vec3 blue=silver*mix(vec3(.52,.8,1.08),vec3(.66,.89,1.13),u);
+    lit=mix(lit,blue,moonlight);
+  }
+#ifdef HIGH
+  if(moonlight>0.&&fract(own_.y*43.7)<.0022&&far<36.){
+    // A worm stays on the blade that carries it through a gust.
+    float on_=.38+.42*fract(own_.y*6.87);
+    float beat=sin(1.45*time+own_.y)*.5+.5;
+    float pulse=smoothstep(.22,.9,beat)*moonlight*smoothstep(3.,7.,far)*(1.-smoothstep(22.,36.,far));
+    float along_=(u-on_)*own_.x;
+    float body=1.-smoothstep(.017,.041+px*.55,abs(along_));
+    lit+=pulse*vec3(2.,3.3,.44)*(body+.21*exp(-abs(along_)*7.));
+  }
+#endif
+  if(alpCandles[0].w>0.){
+    vec3 warm=mix(l,t,.55)*vec3(1.24,.83,1.);
+    lit+=candleOn(warm,P,n,.86)*mix(.26,.98,u);
+  }
 #ifdef TURF
   // Far off a blade goes less than a point with the wind: where it was one knows, as of the ground it stands on, and it need not be new in each picture (steady.ts). Without that the slopes shimmered. One by one, or there would be a line.
   float still_=step(24.+22.*fract(own_.y*.37),far);

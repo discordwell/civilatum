@@ -3,6 +3,7 @@ import { blink, breath, regard } from '../../cast/craft/alive'
 import type { Lump } from '../../cast/craft/clay'
 import { bow, elbowOf, figure, show, type Skin } from '../../cast/craft/figure'
 import { at, atIn, sized, smooth } from '../../cast/paint'
+import { standsOn } from '../../hero/dome'
 import type { Lift } from '../../isle/lift'
 import type { LiftPose } from '../../isle/pose'
 import { framed, round, skinOf, Soft } from './kit'
@@ -113,9 +114,9 @@ export function marmot(s: Sink, p: LiftPose & Manner): void {
   }
   const foot = (k: number): V3 => mix3(mix3(air ? add(atIn(hips, [0.35, -0.45, 0.4 * k]), [0.1 * Math.sin(now * 15 + k), 0, 0]) : [0.22, 0.075, 0.36 * k], [-0.4, 0.075, 0.43 * k], dig), [-0.35 + 0.42 * Math.cos(c + 2.6 + (k > 0 ? 0 : 0.4)), 0.08 + 0.2 * Math.max(0, Math.sin(c + 2.6 + (k > 0 ? 0 : 0.4))), 0.36 * k], run)
   const pairs = ([['R', 1], ['L', -1]] as const).flatMap(([n, k]) => {
-    const h = hand(k), f = foot(k), a = atIn(chest, [0.08, 0.12, 0.42 * k]), l = atIn(hips, [0.12, -0.22, 0.42 * k]), [a1, a2, a3] = bow(a, elbowOf(a, h, [-0.2, -0.9, 0.75 * k], 0.16), h), [l1, l2, l3] = bow(l, elbowOf(l, f, [0.6, 0.3, 0.7 * k], 0.12), f)
+    const h = hand(k), sole = rides ? standsOn(p.dome, foot(k), [1, 0, 0.22 * k], 0.075) : null, f = sole?.o ?? foot(k), a = atIn(chest, [0.08, 0.12, 0.42 * k]), l = atIn(hips, [0.12, -0.22, 0.42 * k]), [a1, a2, a3] = bow(a, elbowOf(a, h, [-0.2, -0.9, 0.75 * k], 0.16), h), [l1, l2, l3] = bow(l, elbowOf(l, f, [0.6, 0.3, 0.7 * k], 0.12), f)
     const fingers = mix3(p.holds === undefined ? [0.35, -1, -0.12 * k] : [1, -0.5, -0.1 * k], [1, -0.1, 0], flat)
-    return [[`arm${n}`, a1], [`arm${n}2`, a2], [`arm${n}3`, a3], [`hand${n}`, framed(h, unit(fingers), [1, 0.2, 0])], [`leg${n}`, l1], [`leg${n}2`, l2], [`leg${n}3`, l3], [`foot${n}`, framed(f, air ? [0.5, 1, 0] : [1, 0, 0.22 * k])]] as const
+    return [[`arm${n}`, a1], [`arm${n}2`, a2], [`arm${n}3`, a3], [`hand${n}`, framed(h, unit(fingers), [1, 0.2, 0])], [`leg${n}`, l1], [`leg${n}2`, l2], [`leg${n}3`, l3], [`foot${n}`, sole ?? framed(f, air ? [0.5, 1, 0] : [1, 0, 0.22 * k])]] as const
   })
   const wag = shout * 0.5 * Math.sin(now * 30), t0 = atIn(hips, [-0.55, -0.27, 0]), tail1 = at({ ...WORLD, o: t0 }, [0, 0, 0], 0.15 * Math.sin(now * 1.3) + wag * 0.4, 0, -0.1 + 0.5 * shout + 0.4 * flat - (t0[1] < 0.2 ? 0 : 0.35 * (1 - flat)))
   show(s, MARMOT_FIGURE, {

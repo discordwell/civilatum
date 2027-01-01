@@ -1,50 +1,47 @@
-// Cheese that has run off his wheel (fx/alp/melts.ts), as it lies on the ground: for lying.ts, which lays it point by point on whatever the picture shows there. Thick along both its edges, where it has run together, thinner between
-// them, and drawn out the way he went; gold with the light in it, pale where it is thin. Then it draws a skin, loses its shine, draws together and goes. It has no holes: with those it was a tape measure.
+// Cheese that has run off his wheel (fx/alp/melts.ts), as it lies on the ground: for lying.ts, which lays it point by point on whatever the picture shows there. Each is a stroke drawn out the way he went, with a belly and a tail, or
+// where a drop has come down a splash: thick in the middle, and at its edge a skin one sees the ground through. Then it goes dull, draws together and is gone. Until 2027-01-01 it was one band: barrier tape.
 
 export const MELTED = `
-/** How thick it lies there, in its own measure: 0 and less, there is none. \`q\`: metres along it, and across, from -1 to 1; \`grass\`: it hangs in the blades, in lumps and threads; \`old\`: 0 just now, 1 gone; \`young\`: 0 to 1, where it has only just come off the wheel its end is round. */
-float thick(vec2 q, float much, float grass, float old, float young){
-  float a=blots(vec2(q.x*.17,q.y*.13+.3)).r, b=blots(vec2(q.x*.41+.5,q.y*.21)).g, strand=blots(vec2(q.x*.055+.2,q.y*.62)).b, x=abs(q.y);
-  // Its edge goes in and out in slow tongues, no two of them alike on both sides.
-  float c=blots(vec2(q.x*.093+.7,q.y<0.?.2:.63)).r, edge=(.56+.5*(a-.4)+.75*(c-.45)+.25*(b-.5))*(1.-.62*old*old)*young, in_=edge-x, bead=(in_-.11)/.1;
-  float h=.3+.16*(strand-.4)+.75*exp(-bead*bead)+.75*(b-.5);
-  h=min(h,in_*9.)*(.55+.45*much);
-  h-=(1.-much)*.35;
-  // Between the blades there is air: it hangs from one to the next, along the way he went.
-  h-=grass*(.1+1.1*max(.47-strand,0.)+.8*max(.45-b,0.));
-  // It draws together as it gets cold, from its edges inwards: if the thin of it went first, what is left would be blotches on glass.
-  return h-.2*old*old;
-}
-/** \`p\`: where; \`n\`: out of the ground; \`x\`, \`z\`: along it and to its right; \`half_\`: metres to each side; \`way\`: the line of sight. As light, and how much of it covers what is there. */
-vec4 molten(vec3 p, vec3 n, vec3 x, vec3 z, vec2 q, float half_, float much, float grass, float old, float young, vec3 way){
-  float h=thick(q,much,grass,old,young);
-  // Beside it, away from the sun, its own small shadow: that is how thick it is.
-  if(h<.004){
-    float over=thick(q+vec2(dot(key,x),dot(key,z)/half_)*.045/max(key.y,.3),much,grass,old,young);
-    return vec4(0.,0.,0.,.42*smoothstep(.02,.22,over)*(1.-grass)*sunny(p+n*.05)*(1.-smoothstep(.8,1.,old)));
+/** How thick it lies there, 0 and less: there is none. \`q\`: along it and across, in metres from its middle; \`large\`: half its length and half its width; \`round_\`: it is a splash; \`own\`: its number; \`old\`: 0 just now, 1 gone. */
+float thick(vec2 q, vec2 large, float round_, float own, float old){
+  vec3 a=blots(q*.55+own), b=blots(q*1.7-own*3.);
+  float in_;
+  if(round_>.5){
+    // A splash throws out tongues.
+    float turn=atan(q.y,q.x);
+    in_=1.-length(q)/(large.y*(.68+.12*sin(turn*5.+own*40.)+.09*sin(turn*8.-own*23.)+.3*(a.r-.5)));
+  }else{
+    // A belly where it has run together and a tail where it came off; round at both ends, in some a neck before it tears, and no two edges of it alike.
+    float s=q.x/large.x, r=large.y*(mix(.34,1.,smoothstep(-.5,.45,s+.3*(own-.5)))+.5*(a.r-.45)-.3*exp(-pow((s+.1+.5*own)*5.,2.)));
+    in_=1.-length(vec2(max(abs(q.x)-(large.x-r),0.),q.y+.5*large.y*(b.g-.5)+.35*large.y*sin(s*2.4+own*9.)))/max(r,.004);
   }
-  // It stands up round like a drop: steep at its edge, and nearly flat in the middle.
-  const float E=.014;
-  float r=sqrt(h), rx=sqrt(max(thick(q+vec2(E,0.),much,grass,old,young),0.)), rz=sqrt(max(thick(q+vec2(0.,E/half_),much,grass,old,young),0.));
-  float skin=smoothstep(.3,.62,old);
-  vec3 creases=blots(vec2(q.x*.9,q.y*1.7))-.5, m=normalize(n-(x*(rx-r)+z*(rz-r))*(.06/E)+(x*creases.r+z*creases.g)*.5*skin);
-  float sun=sunny(p+n*.05), l=dot(m,key), against=max(dot(way,key),0.);
-  // Light goes into it and comes out beside, warmer the farther it has gone: so the thick of it is orange and never brown, and the thin of it pale.
-  vec3 gold=mix(vec3(1.,.61,.14),vec3(1.,.44,.03),smoothstep(.1,.9,h));
-  gold=mix(gold,vec3(.74,.36,.07),.6*skin);
-  // What he throws up sticks to it, grain by grain: on a path more and more of it, in the grass none. (In spots as large as coins it had been the skin of a snake: a stranger, 2027-01-01.)
-  float dust_=(1.-grass)*smoothstep(.06,.7,old)*(.22+.6*smoothstep(.56,.74,blots(p.xz*7.3).g));
-  gold=mix(gold,vec3(.43,.3,.14),dust_);
-  vec3 c=gold*(glow*sun*(.3+.7*clamp(l*.75+.25,0.,1.))+shade*(.75+.35*m.y));
-  c+=gold*gold*glow*sun*(.3+1.5*against*against*against)*(1.-.6*smoothstep(.2,.9,h))*(1.-.7*skin);
-  // Brown it never is, in whatever shade: a plank had lain in the grass.
-  c+=mix(gold,vec3(1.,.55,.1),.5)*max(.16/film.x-bright(c),0.)*(1.-.5*dust_);
-  float wet=(1.-.85*skin)*(1.-dust_), nv=max(-dot(way,m),0.), f=.03+.6*pow(1.-nv,5.);
-  vec3 b=reflect(way,m), half2=normalize(key-way+1e-5);
-  c=mix(c,airAt(normalize(vec3(b.x,abs(b.y)+.03,b.z))),f*wet*.6);
-  // Cheese does not go blue under a blue sky.
-  c.b=min(c.b,.5*c.g); c.r=max(c.r,1.36*c.g);
-  c+=glow*sun*wet*(pow(max(dot(m,half2),0.),150.)*3.6+pow(max(dot(m,half2),0.),24.)*.3);
-  return vec4(c,smoothstep(.004,.12,h)*(1.-smoothstep(.72,1.,old)));
+  return sqrt(max(in_,0.))*(.9+.45*(b.r-.45))-.22*old*old-(in_<=0.?.01:0.);
+}
+/** \`p\`: where; \`n\`: out of the ground; \`x\`, \`z\`: along it and to its right; \`large\`: half its length and half its width, in metres; \`up_\`: how high over the ground what lies there is: it runs off a pebble and into a crack; \`way\`: the line of sight. As
+ * light, and how much of it covers what is there. */
+vec4 molten(vec3 p, vec3 n, vec3 x, vec3 z, vec2 q, vec2 large, float up_, float round_, float own, float old, vec3 way){
+  float h=thick(q,large,round_,own,old)-clamp(up_*4.,-.25,.5), sun=sunny(p+n*.05);
+  if(h<.004){
+    // Beside it, away from the sun, its own small shadow: that is how thick it is.
+    float over=thick(q+vec2(dot(key,x),dot(key,z))*.03/max(key.y,.3),large,round_,own,old);
+    return vec4(0.,0.,0.,.3*smoothstep(.02,.3,over)*sun*(1.-smoothstep(.6,1.,old)));
+  }
+  const float E=.008;
+  float hx=thick(q+vec2(E,0.),large,round_,own,old), hz=thick(q+vec2(0.,E),large,round_,own,old), skin=smoothstep(.22,.42,old);
+  vec3 creases=blots(p.xz*1.9)-.5, m=normalize(n-(x*(max(hx,0.)-h)+z*(max(hz,0.)-h))*(.085/E)+(x*creases.r+z*creases.g)*.35*skin);
+  float l=dot(m,key), against=max(dot(way,key),0.);
+  // (#9A7338 at its edge and #E0AC48 in its middle: an art director, 2027-01-01.)
+  vec3 gold=mix(vec3(.25,.125,.03),vec3(.66,.36,.07),smoothstep(.15,.85,h));
+  gold=mix(gold,gold*vec3(.72,.66,.6),.8*skin);
+  vec3 c=gold*(glow*sun*(.12+.88*clamp(l*.9+.1,0.,1.))+shade*(.6+.7*m.y));
+  c+=gold*gold*glow*sun*against*against*.9*(1.-.7*skin);
+  // Cheese does not go green under a blue sky.
+  c.b=min(c.b,.3*c.g); c.r=max(c.r,1.5*c.g);
+  // It shines towards the sun and nowhere else, and only as long as it is wet.
+  c+=glow*sun*(1.-skin)*pow(max(dot(m,normalize(key-way+1e-5)),0.),160.)*1.3;
+  // And a little of the sky lies in it, where it is round.
+  float slip=pow(1.-max(-dot(way,m),0.),4.);
+  c=mix(c,shade*1.3,(.02+.11*slip)*(1.-skin));
+  return vec4(c,smoothstep(.0,.2,h)*mix(.5,.96,smoothstep(.1,.55,h))*(1.-smoothstep(.68,1.,old)));
 }
 `

@@ -100,3 +100,15 @@ test('what begins farther off, or ends before him, is as far away as in the whol
     for (const far of [near, (near + Math.min(until, 30)) / 2, Math.min(until, 200)]) expect(deep(part.vp, far, [part.from, part.to])).toBeCloseTo(deep(view.vp, far), 5)
   }
 })
+
+// Old snow rises towards the lens beside the path: the corner of it that was higher than where he stood had been left out, and through the hole one saw black earth (2027-01-01).
+test('the floor under the lens is whole down to the foot of the picture, also where it is higher than the one he is on', () => {
+  let n = 0
+  for (const { e, s, drawn } of ride(120, leans)) for (const under of [0.3, 0.8, 1.6]) {
+    const open = { ...e, open: 1 }, v = viewOf(open, SHAPE), falls = -v.ahead[1] + v.high * v.up[1]
+    if (falls <= 0.05) continue
+    // So far ahead the lowest line of the picture meets that floor.
+    for (const { near, free } of strips(open, seenOf(s, drawn), SHAPE, e.at[1] - under)!.filter((p) => !p.free || p.free.w > 10)) { n++; expect(near - (free ? 0 : 0.001)).toBeLessThanOrEqual(Math.max(NEAR, under / falls)) }
+  }
+  expect(n).toBeGreaterThan(20)
+})

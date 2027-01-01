@@ -59,14 +59,14 @@ const rim = ({ o, x, y, z }: Frame): [V3, number][] => Array.from({ length: 16 }
 const mix = (a: number, b: number, u: number): number => a + (b - a) * u
 const smooth = (u: number): number => { const v = Math.max(0, Math.min(1, u)); return v * v * (3 - 2 * v) }
 
-/** The parts of this picture, the later ones over the earlier. `shape`: how much wider than high it is. Null: nobody has to be seen in it. */
-export function strips(e: Eye, { balls, cheese, floor }: Seen, shape: number): Strip[] | null {
+/** The parts of this picture, the later ones over the earlier. `shape`: how much wider than high it is. `below`: how high whatever lies under the lens itself is. Null: nobody has to be seen in it. */
+export function strips(e: Eye, { balls, cheese, floor }: Seen, shape: number, below = -Infinity): Strip[] | null {
   if (!e.on) return null
   const ahead = unit(sub(e.aim, e.at)), right = unit(cross(ahead, e.up)), up = cross(right, ahead), high = Math.tan(e.wide / 2), far = dot(sub(e.on, e.at), ahead)
   if (far < 1.5) return null
   const open = e.still ? 1 : e.open ?? 0
-  // Of the floor under the lens nothing is missing at the foot of the picture.
-  const falls = -ahead[1] + high * up[1], under = falls > 0.05 ? (0.8 * (e.at[1] - floor)) / falls : Infinity
+  // Of the floor under the lens nothing is missing at the foot of the picture. (Of the one under the lens, which is not always the one he is on: where the snow rises towards it a corner of it had gone, and one saw black earth through that, 2027-01-01.)
+  const falls = -ahead[1] + high * up[1], under = falls > 0.05 ? (0.8 * (e.at[1] - Math.max(floor, below))) / falls : Infinity
   // In halves of the picture's height: where each is, and how large.
   const seen = [...balls, ...rim(cheese)].map(([m, r]) => {
     const d = sub(m, e.at), w = Math.max(dot(d, ahead), 0.8) * high

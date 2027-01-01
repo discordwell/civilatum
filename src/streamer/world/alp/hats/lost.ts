@@ -7,7 +7,8 @@ import { add, at, bump, clamp, cross, dice, fits, hilly, lerp, mul, smooth, spot
 /** The cork of a bottle that somebody opened on the bench, and drew himself a beard with: its head is burnt. The bottle sparkled, so it has a head, a neck and a skirt: straight up and down it was a tin can (a stranger before eighteen
  * black shapes, 2027-01-01). True size: 30 mm across, 44 long. */
 const squeezed = ([x, y, z]: V3): V3 => { const k = 1 + 0.012 * Math.sin(Math.atan2(z, x) * 3 + y * 4); return [x * k + 0.05 * y * y, y, z * k] }
-export const cork = fits(hat('cork', 1.12, 0.3, 0.35, {
+/* (Its weight is that of something that falls: as light as it is for its size it had hung in the air over him, like a feather, until he was up again: an art director, 2027-01-01. So with cone and nut in wild.ts.) */
+export const cork = fits(hat('cork', 1.12, 0.64, 0.35, {
   reach: 0.9, paints: { cork: 0xc79a6b, ring: 0x7d2338 },
   skins: [{
     stuff: 'cork', bone: 'pops', paint: ['cork', 'ring'], warp: squeezed, worn: (p) => smooth((p[1] - 0.86) / 0.3),

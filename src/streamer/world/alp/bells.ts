@@ -30,7 +30,7 @@ export interface Bell {
   by?(s: State): V3 | null
 }
 /** `rang`: the tick at which it rang last, 0 never; whether he is beside it still: it rings once for each time he comes; how it swings, in radians, and how fast; the same of its clapper; and since when it has its ribbon. */
-export interface BellMe { rang: number; near: boolean; swing: number; v: number; clap: number; clapV: number; tied: number }
+export interface BellMe { rang: number; near: boolean; swing: number; v: number; clap: number; clapV: number; tied: number; /** And how: to which end of its yoke, and which way it blows. */ tie?: Tied }
 export interface BellActor extends Actor<BellMe> { bell: Bell }
 
 /** The twelve, from the deepest note to the highest. */
@@ -71,7 +71,7 @@ export function strikes(s: State, b: Bell, hard: number, kind: 'bell-wind' | 'be
 
 // ---- how it is made
 
-const BRASS: RGB = [0.7, 0.51, 0.2], WORN: RGB = [0.8, 0.65, 0.33], DARK: RGB = [0.36, 0.26, 0.12], IRON = hex(0x3a3430), LARCH: RGB = [0.5, 0.42, 0.34], LEATHER: RGB = [0.3, 0.17, 0.09], RED: RGB = [0.72, 0.05, 0.07]
+const BRASS: RGB = [0.7, 0.51, 0.2], WORN: RGB = [0.8, 0.65, 0.33], DARK: RGB = [0.36, 0.26, 0.12], IRON = hex(0x3a3430), LARCH: RGB = [0.5, 0.42, 0.34], LEATHER: RGB = [0.3, 0.17, 0.09], RED: RGB = [0.66, 0.09, 0.11]
 
 /** Cast, for a bell one metre high, from the crown down: how far, how wide. Shoulder, two beads round the waist, one more over the lip; and the lip, thick and rubbed bright, where the clapper strikes. */
 const OUTSIDE: readonly (readonly [y: number, r: number, c?: RGB])[] = [
@@ -180,37 +180,59 @@ function clapper(s: Sink, c: Frame, size: number): void {
 // ---- the ribbon
 
 const WIND: V3 = unit([0.9, 0, -0.35])
+/** Which end of its yoke the ribbon is tied to, the one that is farther from him, and which way it blows: away from him, and with the wind a little. As he stands when it is tied; then it stays so. On a strap it is tied to the front of that. Under each end of a yoke stands
+ * something, and mostly it leans: so the knot sits on the side of it to which the ribbon blows, and it blows a little more that way than it would, or it had gone through the post. */
+interface Tied { end: 1 | -1; blows: readonly [x: number, z: number] }
+/** To which side of its yoke that goes. */
+const sideOf = (yaw: number, [x, , z]: V3): 1 | -1 => (Math.sin(yaw) * x + Math.cos(yaw) * z < 0 ? -1 : 1)
+/** So far beside the yoke the knot sits, in metres. */
+const BESIDE = 0.42
+function ties(s: State, b: Bell): Tied {
+  const o = crownOf(s, b), yaw = b.on?.(s)?.yaw ?? yawOf(b), him = s.fall?.him.at ?? s.ride.at, x = o[0] - him[0], z = o[2] - him[2], far = Math.hypot(x, z) || 1, near = far < 14 ? 1.5 : 0
+  const go = unit([WIND[0] * 0.5 + (x / far) * near, 0, WIND[2] * 0.5 + (z / far) * near]), along = Math.cos(yaw) * go[0] - Math.sin(yaw) * go[2], k = (b.on ? 0 : 1.3) * sideOf(yaw, go), way = unit([go[0] + Math.sin(yaw) * k, 0, go[2] + Math.cos(yaw) * k])
+  return { end: along < 0 ? -1 : 1, blows: [way[0], way[2]] }
+}
+/** So long and so wide are its two tails, in metres: 0.8 and 0.65 of a wheel, and a tenth of one. In so many pieces, so that it bends; from afar in fewer. */
+const TAILS = [[1.6, 0.2], [1.3, 0.18]] as const, PIECES = [26, 9] as const
 /** About where its ribbon flies, for whoever looks for a place from which nothing is before his face. */
 export function tailOf(s: State, b: Bell): V3 {
-  const o = crownOf(s, b), yaw = b.on?.(s)?.yaw ?? yawOf(b), end = Math.cos(yaw) * WIND[0] - Math.sin(yaw) * WIND[2] < 0 ? -1 : 1, size = sizeOf(b)
-  return add([o[0] + Math.cos(yaw) * end * 0.5 * size, o[1] - 0.6 * size, o[2] - Math.sin(yaw) * end * 0.5 * size], WIND, 0.8 * size)
+  const o = crownOf(s, b), yaw = b.on?.(s)?.yaw ?? yawOf(b), { end, blows } = bellMe(s, b.id)?.tie ?? ties(s, b), size = sizeOf(b), k = 0.52 * end * size, q = BESIDE * sideOf(yaw, [blows[0], 0, blows[1]])
+  return add([o[0] + Math.cos(yaw) * k + Math.sin(yaw) * q, o[1] - 0.5, o[2] - Math.sin(yaw) * k + Math.cos(yaw) * q], [blows[0], 0, blows[1]], 0.55)
 }
-/** Its tails: from a knot at the crown they hang down and out before the wind, and the wind goes through them in waves. */
-function ribbon(sink: Sink, knot: V3, size: number, t: number, seed: number, grown: number, moves: number): void {
-  const gust = 0.55 + 0.3 * Math.sin(t * 0.63 + seed) + 0.15 * Math.sin(t * 1.7 + seed * 2.1), side = unit(cross([0, 1, 0], WIND)), n = 11
-  for (const [tail, long, wide] of [[0, 1.95, 0.17], [1, 1.55, 0.15]] as const) {
-    const edge = (u: number): [V3, V3] => {
-      const out = long * size * u * grown, lift = 0.36 + 0.56 * gust - 0.26 * u, wave = Math.sin(u * 7.5 - t * (5.2 + tail) + seed + tail * 1.9) * (0.05 + 0.16 * u) * (0.6 + gust) + moves * 0.4 * u
-      const o = add(add(add(knot, WIND, out * lift), [0, -1, 0], out * Math.sqrt(Math.max(0.05, 1 - lift * lift))), side, (wave + (tail ? -0.1 : 0.1) * u) * size)
-      // It turns about its own length as it flies.
-      const roll = 0.5 * Math.sin(u * 4 - t * 2.6 + seed * 1.3 + tail) + tail * 0.4, across = add([side[0] * Math.sin(roll), Math.cos(roll), side[2] * Math.sin(roll)], WIND, 0.3 * lift), half = wide * size * (u < 0.06 ? 0.45 : 0.5 + 0.08 * u)
-      return [add(o, across, half), add(o, across, -half)]
-    }
-    let [a, b] = edge(0)
-    for (let i = 1; i <= n; i++) {
-      const [c, d] = edge(i / n), nrm = unit(cross(sub(c, a), sub(b, a)))
+/** Cloth: two tails from a knot with two loops. Each hangs down and is lifted the more the farther from the knot it is, and the wind runs through it in waves from the knot to its end; it turns about its own length as it flies. Every corner has the light of the bend it lies in: of
+ * eleven flat pieces with one light each it had looked like a board (two art directors, 2027-01-01). */
+function ribbon(sink: Sink, knot: V3, [wx, wz]: Tied['blows'], size: number, t: number, seed: number, grown: number, moves: number, near: boolean): void {
+  const gust = 0.5 + 0.3 * Math.sin(t * 0.63 + seed) + 0.2 * Math.sin(t * 1.7 + seed * 2.1), wind: V3 = [wx, 0, wz], side: V3 = [-wz, 0, wx], n = PIECES[near ? 0 : 1]!
+  const both = (a: V3, b: V3, c: V3, d: V3, na: V3, nc: V3): void => {
+    sink.room(12)
+    for (const k of [1, -1]) for (const [p, m] of k > 0 ? [[a, na], [b, na], [d, nc], [a, na], [d, nc], [c, nc]] as const : [[a, na], [d, nc], [b, na], [a, na], [c, nc], [d, nc]] as const) sink.corner(p[0], p[1], p[2], m[0] * k, m[1] * k, m[2] * k, RED, ALP.wool)
+  }
+  /** A band along a line, so wide at each of its points, turned about it by so much. */
+  const band = (line: readonly V3[], wide: (u: number) => number, turn: (u: number) => number, across: V3, notch = 0): void => {
+    let was: { a: V3; b: V3; m: V3 } | null = null
+    for (const [i, o] of line.entries()) {
+      const u = i / (line.length - 1), go = unit(sub(line[Math.min(line.length - 1, i + 1)]!, line[Math.max(0, i - 1)]!)), flat = unit(cross(go, across)), c = Math.cos(turn(u)), q = Math.sin(turn(u)), x = add(mul(across, c), flat, q), m = add(mul(flat, c), across, -q), half = wide(u) / 2
+      const now = { a: add(o, x, half), b: add(o, x, -half), m }
+      if (was && (!notch || i < line.length - 1)) both(was.a, was.b, now.a, now.b, was.m, now.m)
       // The end is cut like a swallow's tail.
-      const [p, q] = i === n ? [add(c, sub(c, a), 0.5), add(d, sub(d, b), 0.5)] : [c, d]
-      const deep = (Math.sin((i / n) * 7.5 - t * (5.2 + tail) + seed + tail * 1.9) * 0.12 + 0.94), tint: RGB = [RED[0] * deep, RED[1] * deep, RED[2] * deep], back: V3 = [-nrm[0], -nrm[1], -nrm[2]]
-      if (i === n) { const m = mix3(a, d, 0.5); sink.quad(a, b, m, p, nrm, tint, ALP.wool); sink.quad(b, q, m, a, nrm, tint, ALP.wool); sink.quad(p, m, b, a, back, tint, ALP.wool); sink.quad(a, m, q, b, back, tint, ALP.wool) }
-      else { sink.quad(a, b, q, p, nrm, tint, ALP.wool); sink.quad(p, q, b, a, back, tint, ALP.wool) }
-      ;[a, b] = [c, d]
+      else if (was) { const mid = add(o, go, -notch); both(was.a, mix3(was.a, was.b, 0.5), now.a, mid, was.m, now.m); both(mix3(was.a, was.b, 0.5), was.b, mid, now.b, was.m, now.m) }
+      was = now
     }
   }
-  // And the knot with its two loops.
-  ball(sink, { ...UP, o: knot }, [0.09 * size, 0.08 * size, 0.09 * size], RED, ALP.wool, 9)
-  for (const k of [-1, 1]) ball(sink, turned(add(knot, side, k * 0.13 * size), Math.atan2(-side[2], side[0]), 0, k * 0.5), [0.12 * size, 0.055 * size, 0.07 * size], RED, ALP.wool, 9)
+  for (const [tail, [long, wide]] of TAILS.entries()) {
+    const line: V3[] = [knot], step = (long * size * grown) / n
+    for (let i = 1; i <= n; i++) {
+      const u = i / n, wave = u * 7.2 - t * (5.4 + tail * 0.7) + seed + tail * 2.1, lift = 0.16 + (0.5 + 0.75 * gust) * u ** 0.7 + 0.5 * u * Math.sin(wave) * (0.5 + gust) + moves * 0.4 * u, aside = (tail ? -0.16 : 0.13) + 0.34 * u * Math.sin(wave * 0.63 + 1.3)
+      line.push(add(line[i - 1]!, unit([wind[0] * Math.sin(lift) + side[0] * aside, -Math.cos(lift), wind[2] * Math.sin(lift) + side[2] * aside]), step))
+    }
+    // Gathered where it comes out of the knot.
+    band(line, (u) => wide * size * (0.45 + 0.55 * smooth(Math.min(1, u * 7))), (u) => 0.42 * Math.sin(u * 4.4 - t * 2.3 + seed * 1.3 + tail * 1.7) * u + (tail ? -0.35 : 0.3), side, step * 1.4)
+  }
+  // The knot, and its two loops of the same cloth.
+  ball(sink, { ...UP, o: knot }, [0.065 * size, 0.06 * size, 0.065 * size], RED, ALP.wool, 9)
+  for (const k of [-1, 1]) band(Array.from({ length: near ? 15 : 7 }, (_, i): V3 => { const a = (i / (near ? 14 : 6)) * Math.PI * 2, out = 0.13 * size * (1 - Math.cos(a)), up = 0.07 * size * Math.sin(a) - 0.25 * out; return add(add(knot, side, k * out), [0, 1, 0], up) }), (u) => wide0 * size * (0.5 + 0.5 * Math.sin(Math.PI * u)), () => 0, wind)
 }
+const wide0 = 0.13
 
 // ---- it hangs
 
@@ -231,12 +253,13 @@ function catches(b: Bell, sink: Sink, s: State, o: V3, size: number, far: number
 }
 
 /** Its ribbon would fly before him: on the cairn it had lain across his face for two seconds of the finest picture there is (the lead, 2027-01-01). */
-const furled = new Map<string, boolean>()
-function crosses(s: State, b: Bell, size: number, shot: Shot): boolean {
-  const him = s.fall?.him.at ?? add(s.ride.at, [0, 2, 0]), m = tailOf(s, b), [a, c] = [0.95 * size, 0.8 * size]
-  const is = hides(m, [a, 0, 0], [0, c, 0], [0, 0, 0.5 * size], him, shot, 'lives', furled.get(b.id))
-  furled.set(b.id, is)
-  return is
+const furled = new Map<string, { is: boolean; tick: number; u: number }>()
+/** How much of it is there, 0 to 1: within a quarter of a second it is drawn in to its knot, and out again. */
+function crosses(s: State, b: Bell, shot: Shot): number {
+  const him = s.fall?.him.at ?? add(s.ride.at, [0, 2, 0]), was = furled.get(b.id), gone = was ? s.tick - was.tick : -1, is = hides(tailOf(s, b), [0.75, 0, 0], [0, 0.9, 0], [0, 0, 0.75], him, shot, 'lives', was?.is)
+  const u = gone < 0 || gone > 30 ? (is ? 0 : 1) : Math.max(0, Math.min(1, was!.u + (is ? -gone : gone) / 15))
+  furled.set(b.id, { is, tick: s.tick, u })
+  return u
 }
 function hangs(b: Bell, me: BellMe, sink: Sink, s: State, shot: Shot): void {
   const now = b.on?.(s), o = now?.at ?? b.at, yaw = now?.yaw ?? yawOf(b), size = sizeOf(b), far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), near: Near = far < 14 * size ? 0 : far < 45 * size ? 1 : 2
@@ -247,10 +270,8 @@ function hangs(b: Bell, me: BellMe, sink: Sink, s: State, shot: Shot): void {
   // The clapper hangs on a strap inside of it and comes after.
   if (b.on && near < 2) clapper(sink, turned(atIn(low, [0, -0.14 * size, 0]), yaw, me.swing + me.clap), size)
   if (me.tied) {
-    const grown = smooth((s.tick - me.tied) / 60 / 0.5)
-    // Round the end of its yoke, on the side to which the wind goes: there nothing is in its way. On a strap it is tied to the front of that.
-    const end = still.x[0] * WIND[0] + still.x[2] * WIND[2] < 0 ? -1 : 1
-    if (grown > 0.02 && !crosses(s, b, size, shot)) ribbon(sink, b.on ? atIn(low, [0, 0.02 * size, 0.36 * size]) : atIn(still, [end * 0.5 * size, 0.1 * size, 0]), size * (b.id === GREAT ? 0.7 : 1), s.tick / 60, seedOf(b.id), grown, me.swing)
+    const grown = smooth((s.tick - me.tied) / 60 / 0.5) * smooth(crosses(s, b, shot)), { end, blows } = me.tie ?? ties(s, b)
+    if (grown > 0.02) ribbon(sink, b.on ? atIn(low, [0, 0.02 * size, 0.36 * size]) : add(atIn(still, [end * 0.52 * size, -0.03 * size, 0]), still.z, BESIDE * sideOf(yaw, [blows[0], 0, blows[1]])), blows, b.id === GREAT ? 2.6 : size > 3 ? 1.5 : 1, s.tick / 60, seedOf(b.id), grown, me.swing, near === 0)
   }
 }
 
@@ -270,7 +291,7 @@ export function bell(site: Site, b: Bell): void {
         me.v += (goes < 0 ? 1 : -1) * Math.min(7, 4.6 + Math.abs(r.v) * 0.2) * Math.sqrt(2.2 / size)
         say(s, 'bell', rang(s, b.id) ? 3 : 4, o, b.note, b.id)
       }
-      if (!me.tied && rang(s, b.id)) me.tied = me.rang ? me.rang + TIES * 60 : -600
+      if (!me.tied && rang(s, b.id)) Object.assign(me, { tied: me.rang ? me.rang + TIES * 60 : -600, ...(me.rang && { tie: ties(s, b) }) })
       // As a clock's weight: three quarters of a second there and back for a cow's, twice as slow for the great one; and the wind never quite leaves it alone.
       const breeze = 0.012 * Math.sin(s.tick * 0.021 + b.note) * Math.sin(s.tick * 0.0073 + b.note * 2)
       me.v += (-stiff * (me.swing - breeze) - 0.62 * me.v) / 60
@@ -281,6 +302,8 @@ export function bell(site: Site, b: Bell): void {
       if (Math.abs(me.clap) >= 0.42) me.clapV *= -0.4
     },
     draw: (me, sink, s, shot) => hangs(b, me, sink, s, shot),
+    // The lens goes round it, and it does not stand before him: in the cellar door it had looked past the bell's lip from a metre away.
+    hides: (me) => { const f = turned(add(b.at, [0, -0.5 * size, 0]), yawOf(b), me.swing); return b.on ? [] : [{ shape: 'box', f, half: [0.5 * size, 0.55 * size, 0.5 * size], floor: 'metal' }] },
     ...(!b.on && { copies: (me: BellMe) => lies(b, me, three, who) }),
     // Whoever points at it roughly comes to it, once he is up there: from below it would only draw him under it.
     lure(_me, s) {

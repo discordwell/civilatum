@@ -59,7 +59,7 @@ export const rocks: Place = {
     const top = snowOver(site.land)
     const ice = yield* snow(site, top)
     rings(site, ice)
-    eagle(site, top)
+    eagle(site)
     yield* stones(site, top)
     cairn(site)
     yield

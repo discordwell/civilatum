@@ -1323,6 +1323,8 @@ export interface Look {
   spot?: { x: number; foot: number; top: number } | null
   /** Nobody sees it run: a picture may take as long as it needs (draw/paint.ts). */
   waits?: boolean
+  /** A cut: gather the meadow and discard unfinished shadow and cover maps from the previous view. */
+  cut?: boolean
   /** No sweeps and no shaking. */
   calm?: boolean
   /** Something over the picture was pressed: the key that does the same. Written by roll/view.tsx, for the climb's title and pause. */
@@ -1376,7 +1378,16 @@ export interface Wires {
 /** Light that falls from straight above: the middle of its pool on the ground and how wide that is, how high over it the lamp hangs, how bright it is (light, not paint: 1 is white paper, and
  * the sun is 2 to 3), and how much of it one sees in the air, 0 to 1. `flash`: a ray of sun runs through it, so far, 0 to 1 (isle/finds.ts).
  * `rises`: no lamp hangs over it; in the air it rises from what lies there and is gone further up. */
-export interface Cone { at: V3; r: number; high: number; hue: RGB; air: number; flash?: number; rises?: boolean }
+export interface Cone {
+  at: V3
+  r: number
+  high: number
+  hue: RGB
+  air: number
+  flash?: number
+  rises?: boolean
+  wick?: readonly [x: number, y: number, z: number, strength: number]
+}
 export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }
 /** Copies of one thing, for each 12 numbers of a frame, sized. `same`: they stand as they stood when he was last asked, and nobody has to look at them again. */
 export interface Many { prop: Prop; at: Float32Array; n: number; same?: boolean; /** Which one each of them is, where not always the same ones come in the same order: what is out of his way is known by it (draw/way.ts). By places/ring/meadow.ts, read by draw/crowd.ts */ who?: Int32Array }
@@ -1407,6 +1418,8 @@ export interface Eye {
   /** A film (film/) has a frame, and nobody speaks from outside of it: from so many metres off one reads what somebody says, if he is in the picture. 0: nobody says
    * anything, it is a title. Left out, all that is said within 75 m is moved into the picture. Read by places/exit/speak.ts, isle/bubble.ts and isle/story/view.ts. */
   talk?: number
+  /** Other places for the same picture, the one before them the dearest: where the lens stands level it takes the one from which one sees him, and stays there as long as one does. ride/lent.ts */
+  or?: readonly Pick<Eye, 'at' | 'aim'>[]
   /** A game's own (Game.eye): so many seconds one takes to get there, and from there; left out: as many as always (ride/lent.ts). games/alp/struck.ts */
   takes?: number
 }
