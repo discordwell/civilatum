@@ -23,9 +23,11 @@ const LAID_DOWN: readonly number[] = [ALP.wall, ALP.shingle]
 /** Metres after which the way along starts again: every tile fits into it (tiles.ts). */
 export const AGAIN = 72
 type Vec = [number, number, number]
+/** So many corners take a millisecond or two. */
+const SOME = 12_000
 
-/** For the first `n` numbers of `d`, corners as a Sink has them. */
-export function axes(d: Float32Array, n: number): Lays {
+/** For the first `n` numbers of `d`, corners as a Sink has them; it yields every so many of them. */
+export function* axes(d: Float32Array, n: number): Generator<void, Lays, void> {
   const corners = n / FLOATS, out = new Int16Array(corners * LAID)
   const v = (i: number, a: number): number => d[i * FLOATS + a]!
   const stuff = (i: number): number => d[i * FLOATS + 9]!
@@ -189,7 +191,11 @@ export function axes(d: Float32Array, n: number): Lays {
     for (let c = 0; c < 6; c++) { const [p, q] = at(c); put(i + c, p - u0, q - v0, u1 - u0, v1 - v0, own) }
   }
 
-  for (let i = 0; i + 2 < corners;) {
+  for (let i = 0, last = 0; i + 2 < corners;) {
+    if (i - last > SOME) {
+      yield
+      last = i
+    }
     const s = stuff(i)
     if (s < FROM || s > TO) { i += 3; continue }
     if (s === ALP.wall && isQuad(i) && isFlat(i)) {

@@ -137,7 +137,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
   const drawn = new Sink()
 
   // What a place sets down is drawn and taken over after the place has had its turn, shape by shape and a few triangles at a time.
-  const shapes: { who: number; shape: (s: Sink) => void; how: Still }[] = []
+  const shapes: { who: number; shape: Parameters<Site['draw']>[0]; how: Still }[] = []
   const props: { prop: Prop; f: Frame }[] = []
   const takeOver = function* (at: string): Generator<string, void, void> {
     for (const { who, shape, how } of shapes.splice(0)) {
@@ -145,7 +145,8 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
       drawn.clear()
       // What one bumps into is made of the same triangles, and keeps its corners.
       drawn.bevel = how.solid ? 0 : BEVEL
-      shape(drawn)
+      const draws = shape(drawn)
+      if (draws) for (const _ of draws) yield* rest(at)
       const temp = fleshed(drawn)
       yield* rest(at)
       if (how.solid) for (let from = 0; from < temp.n; from += some) {

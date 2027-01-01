@@ -86,7 +86,7 @@ export class Blocks {
     if (!this.comes.includes(how.there)) this.comes.push(how.there)
     const comes = this.comes.indexOf(how.there)
     // Before it is cut up: a square knows nothing of the beam that runs through it.
-    const lays = this.lays?.(d, n), squares = new Map<number, Pile>()
+    const lays = this.lays && (yield* this.lays(d, n)), squares = new Map<number, Pile>()
     for (let from = 0, to = 0; from < n; from = to) {
       if (from) yield
       const end = Math.min(n, from + THREE * 1500), packed = lays && pack(d.subarray(from, end), end - from, undefined, lays.subarray((from / FLOATS) * LAID, (end / FLOATS) * LAID))

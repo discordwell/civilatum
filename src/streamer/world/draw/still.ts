@@ -238,7 +238,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
     const some = 6000 * FLOATS
     const along = new Float32Array(mesh.n / FLOATS).fill(-1)
     for (const [at, tip] of tips) along.set(tip, at)
-    const lays = axes?.(mesh.data, mesh.n)
+    const lays = axes && (yield* axes(mesh.data, mesh.n))
     for (let i = 0; i < mesh.n; i += some) {
       const n = Math.min(some, mesh.n - i)
       gl.bindBuffer(gl.ARRAY_BUFFER, vbo)

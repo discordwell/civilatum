@@ -24,12 +24,38 @@ export function rings(points: readonly V3[], r: readonly number[], first: V3 = [
   })
 }
 
+/** What is put down in portions nobody knows beforehand. */
+class Pile<T extends Float32Array | Uint32Array> {
+  n = 0
+  constructor(public all: T) {}
+  room(more: number): void {
+    if (this.n + more <= this.all.length) return
+    const was = this.all
+    this.all = new (was.constructor as new (n: number) => T)(Math.max(was.length * 2, this.n + more))
+    this.all.set(was.subarray(0, this.n))
+  }
+  put(...some: readonly number[]): void {
+    this.room(some.length)
+    for (let i = 0; i < some.length; i++) this.all[this.n++] = some[i]!
+  }
+  now(): T { return this.all.slice(0, this.n) as T }
+}
 export class Net {
-  readonly corners: number[] = []
-  readonly order: number[] = []
+  /** WOOD numbers for each corner, and three corners for each triangle. */
+  readonly corners = new Pile(new Float32Array(1 << 16))
+  readonly order = new Pile(new Uint32Array(1 << 16))
+  /** How many corners there are. */
+  get many(): number { return this.corners.n / WOOD }
   corner(at: V3, n: V3, c: RGB, age: number, limp = 0, gives = 0): number {
-    this.corners.push(...at, ...n, ...c, age, limp, gives)
-    return this.corners.length / WOOD - 1
+    const { corners } = this
+    corners.room(WOOD)
+    const d = corners.all, i = corners.n
+    d[i] = at[0]; d[i + 1] = at[1]; d[i + 2] = at[2]
+    d[i + 3] = n[0]; d[i + 4] = n[1]; d[i + 5] = n[2]
+    d[i + 6] = c[0]; d[i + 7] = c[1]; d[i + 8] = c[2]
+    d[i + 9] = age; d[i + 10] = limp; d[i + 11] = gives
+    corners.n = i + WOOD
+    return i / WOOD
   }
   /** A skin round a line. It is open at both ends. */
   tube(line: readonly Round[], { sides, wave, paint: of }: Bark, first: V3 = [0.3, 0.2, 1]): void {
@@ -37,7 +63,7 @@ export class Net {
     line.forEach(({ at, r, age = 1, limp, gives }, i) => {
       const p = line[Math.max(i - 1, 0)]!, q = line[Math.min(i + 1, line.length - 1)]!, t = unit(sub(q.at, p.at)), slope = (q.r - p.r) / (Math.hypot(...sub(q.at, p.at)) || 1)
       x = unit(add(x, t, -dot(x, t)))
-      const z = cross(x, t), base = this.corners.length / WOOD
+      const z = cross(x, t), base = this.many
       for (let k = 0; k < sides; k++) {
         const a = (k / sides) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), out: V3 = [x[0] * c + z[0] * s, x[1] * c + z[1] * s, x[2] * c + z[2] * s]
         // Which way it looks where it goes in and out, from what lies beside it.
@@ -46,33 +72,40 @@ export class Net {
         this.corner(o, n, of?.(o, n, i, a) ?? TWIGS, age, limp, gives)
         if (!i) continue
         const j = (k + 1) % sides
-        this.order.push(base - sides + k, base - sides + j, base + j, base - sides + k, base + j, base + k)
+        this.order.put(base - sides + k, base - sides + j, base + j, base - sides + k, base + j, base + k)
       }
     })
   }
   /** A way along the top of something `r` thick, worn bare by feet: `half` how wide it is to each side at each point. It runs out into the bark at its edges. */
   strip(points: readonly V3[], { r, half, bare, edge, gives = () => 0 }: { r(i: number): number; half(i: number): number; bare(i: number): RGB; edge(at: V3, n: V3): RGB; gives?(i: number): number }): void {
     points.forEach((p, i) => {
-      const t = unit(sub(points[Math.min(i + 1, points.length - 1)]!, points[Math.max(i - 1, 0)]!)), side = unit(cross(t, [0, 1, 0])), up = cross(side, t), base = this.corners.length / WOOD, thick = r(i)
+      const t = unit(sub(points[Math.min(i + 1, points.length - 1)]!, points[Math.max(i - 1, 0)]!)), side = unit(cross(t, [0, 1, 0])), up = cross(side, t), base = this.many, thick = r(i)
       for (const k of [-1, -0.5, 0, 0.5, 1]) {
         // To each side it is as wide as it likes there.
         const w = half(i) * (Math.abs(k) === 1 ? 1 + 0.45 * hills(i * 0.9, k * 7 + points.length, 3) : 1) * k, down = thick - Math.sqrt(Math.max(0, thick * thick - w * w)), out = unit(add(up, side, w / thick)), at = add(add(p, side, w), up, -down + (Math.abs(k) === 1 ? -0.07 : k ? 0.03 : -0.01))
         this.corner(at, out, Math.abs(k) === 1 ? edge(at, out) : bare(i), Math.abs(k) === 1 ? 0.8 : 1.35, 0, gives(i))
       }
-      if (i) for (let q = 0; q < 4; q++) this.order.push(base - 5 + q, base - 5 + q + 1, base + q + 1, base - 5 + q, base + q + 1, base + q)
+      if (i) for (let q = 0; q < 4; q++) this.order.put(base - 5 + q, base - 5 + q + 1, base + q + 1, base - 5 + q, base + q + 1, base + q)
     })
   }
   skin({ at, n, order, look }: Skin & { look: Float32Array }): void {
-    const base = this.corners.length / WOOD
-    for (let i = 0; i < n; i++) this.corners.push(at[i * 3]!, at[i * 3 + 1]!, at[i * 3 + 2]!, look[i * 6]!, look[i * 6 + 1]!, look[i * 6 + 2]!, look[i * 6 + 3]!, look[i * 6 + 4]!, look[i * 6 + 5]!, 1, 0, 0)
-    for (const k of order) this.order.push(base + k)
+    const base = this.many, { corners, order: all } = this
+    corners.room(n * WOOD)
+    for (let i = 0; i < n; i++, corners.n += WOOD) {
+      corners.all.set(at.subarray(i * 3, i * 3 + 3), corners.n)
+      corners.all.set(look.subarray(i * 6, i * 6 + 6), corners.n + 3)
+      corners.all[corners.n + 9] = 1
+    }
+    all.room(order.length)
+    for (const k of order) all.all[all.n++] = base + k
   }
 }
 const TWIGS: RGB = [0.4, 0.345, 0.29]
 
 /** The branches that stand still: how thick each is, says how many corners. */
-export function limbs(net: Net, { nodes, chains }: Grown, land: Land): void {
-  for (const c of chains) {
+export function* limbs(net: Net, { nodes, chains }: Grown, land: Land): Generator<void> {
+  for (const [nth, c] of chains.entries()) {
+    if (nth % 100 === 99) yield
     const n = c.findIndex((i, k) => k > 0 && nodes[i]!.r <= STIFF), stiff = n < 0 ? c : c.slice(0, n + 1)
     if (stiff.length < 2 || (n === 1 && nodes[stiff[0]!]!.r < STIFF)) continue
     const line = stiff.map((i, k): Round => ({ at: nodes[i]!.at, r: k ? nodes[i]!.r : Math.min(nodes[i]!.r, nodes[stiff[1]!]!.r * 1.3), age: clamp((nodes[i]!.r - 0.15) / 0.75) * 0.75 + 0.2, gives: nodes[i]!.gives })), seed = nodes[stiff[0]!]!.at[0]
@@ -82,8 +115,9 @@ export function limbs(net: Net, { nodes, chains }: Grown, land: Land): void {
 }
 
 /** The net of the twigs. */
-export function twigs(net: Net, { nodes, chains }: Grown): void {
-  for (const c of chains) {
+export function* twigs(net: Net, { nodes, chains }: Grown): Generator<void> {
+  for (const [nth, c] of chains.entries()) {
+    if (nth % 100 === 99) yield
     const from = c.findIndex((i, k) => (k + 1 < c.length ? nodes[c[k + 1]!]! : nodes[i]!).r <= STIFF)
     if (from < 0 || from > c.length - 2) continue
     const own = c.slice(from), next = nodes[own[1]!]!.r
@@ -91,4 +125,4 @@ export function twigs(net: Net, { nodes, chains }: Grown): void {
   }
 }
 
-export const woodOf = (net: Net, stiff: number): Crown['wood'] => ({ corners: Float32Array.from(net.corners), order: Uint32Array.from(net.order), stiff })
+export const woodOf = (net: Net, stiff: number): Crown['wood'] => ({ corners: net.corners.now(), order: net.order.now(), stiff })

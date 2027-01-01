@@ -315,8 +315,8 @@ export interface MapDef {
   first?: readonly string[]
   /** What grows where, in the style `alp`: the painter asks once, a little at a time. alp/flora/grows.ts */
   flora?(w: World): Generator<void, Flora, void>
-  /** Says of the corners of a shape how they lie on it, along and across: only the alp wants to know (draw/alp/axes.ts). */
-  lays?(d: Float32Array, n: number): Int16Array
+  /** Says of the corners of a shape how they lie on it, along and across, a little at a time: only the alp wants to know (draw/alp/axes.ts). */
+  lays?(d: Float32Array, n: number): Generator<void, Int16Array, void>
 }
 
 /** A thing made once and set down many times. Its foot is at the origin of its frame. */
@@ -363,7 +363,8 @@ export interface Site {
   land(x: number, z: number): number
   /** Metres to the edge of the nearest road, below 0 on it. */
   road(x: number, z: number): number
-  draw(shape: (s: Sink) => void, how?: Still): void
+  /** One that takes longer than some milliseconds is a generator, and yields in between. */
+  draw(shape: (s: Sink) => void | Generator<void, void, void>, how?: Still): void
   put(prop: Prop, x: number, z: number, how?: Put): Frame
   loose(kind: LooseKind, x: number, z: number, how?: Put): void
   actor<S>(a: Actor<S>): void

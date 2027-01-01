@@ -99,13 +99,13 @@ export function honey(net: Net, land: Site['land']): void {
     return Math.max(h, -0.2)
   }
   const put = (cols: number, rows: number, f: (i: number, j: number) => { p: V3; h: number }, out: V3): void => {
-    const all = Array.from({ length: (cols + 1) * (rows + 1) }, (_, k) => f(k % (cols + 1), Math.floor(k / (cols + 1)))), g = (i: number, j: number): V3 => all[clamp(j, 0, rows) * (cols + 1) + clamp(i, 0, cols)]!.p, base = net.corners.length / WOOD
+    const all = Array.from({ length: (cols + 1) * (rows + 1) }, (_, k) => f(k % (cols + 1), Math.floor(k / (cols + 1)))), g = (i: number, j: number): V3 => all[clamp(j, 0, rows) * (cols + 1) + clamp(i, 0, cols)]!.p, base = net.many
     all.forEach(({ p, h }, k) => { const i = k % (cols + 1), j = Math.floor(k / (cols + 1)), m = unit(cross(sub(g(i + 1, j), g(i - 1, j)), sub(g(i, j + 1), g(i, j - 1)))); net.corner(p, m[0] * out[0] + m[1] * out[1] + m[2] * out[2] < 0 ? mul(m, -1) : m, [clamp(h * 1.7), 0, 0], 3) })
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
       const a = j * (cols + 1) + i, four = [a, a + 1, a + cols + 2, a + cols + 1] as const
       // What lies in the wood nobody sees.
       if (four.every((k) => all[k]!.h < -0.16)) continue
-      net.order.push(base + four[0], base + four[1], base + four[2], base + four[0], base + four[2], base + four[3])
+      net.order.put(base + four[0], base + four[1], base + four[2], base + four[0], base + four[2], base + four[3])
     }
   }
   put(72, 96, (i, j) => { const a = ((i / 72) * 2 - 1) * 3.35, q = (j / 96) * 0.995, h = thick(a, q); return { p: on(a, level + 0.06 + q * high, 0.02 + h), h } }, [ROW[0], 0.1, ROW[2]])
