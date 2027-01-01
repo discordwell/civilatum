@@ -295,6 +295,8 @@ export interface Target {
   /** Draw into it from here on; `settle` when done, before anybody reads it. */
   begin(w: number, h: number, samples?: number): void
   settle(): void
+  /** Becomes what that one of the same kind is, and is drawn into from here on. */
+  take(from: Target): void
   dispose(): void
 }
 
@@ -386,6 +388,12 @@ export function target(gl: GL, what: Kept): Target {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, many.fb)
       gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, marked ? gl.DEPTH_STENCIL_ATTACHMENT : gl.DEPTH_ATTACHMENT])
     },
+    take(from) {
+      me.begin(from.w, from.h)
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from.frame)
+      gl.blitFramebuffer(0, 0, from.w, from.h, 0, 0, from.w, from.h, (color ? gl.COLOR_BUFFER_BIT : 0) | (depth ? gl.DEPTH_BUFFER_BIT : 0), gl.NEAREST)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, plain)
+    },
     dispose() {
       drop()
       gl.deleteFramebuffer(plain)
@@ -442,6 +450,7 @@ const SHORT = 32767
 const leafy = (tip: number): number => -1 - Math.round(tip * 126)
 export const TIP = 'float tipOf(float own){ return own<0.?clamp((-own*127.-1.)/126.,0.,1.):-1.; }'
 
+const byte = (v: number): number => (v <= 0 ? 0 : v >= 1 ? 255 : (v * 255 + 0.5) | 0)
 /**
  * A Sink's corners in less room. The cheese keeps in its paint where on the cheese one is, from -1 to 1. And every flat quad gets coordinates of its own, for grain, flutes and
  * whatever else has a direction: metres along its longer side and across it, and how long and wide it is. What is no flat quad has a length of 0, and an edge that box() or
@@ -452,39 +461,42 @@ export function pack(data: Float32Array, floats: number, tips?: Float32Array, la
   const corners = floats / FLOATS
   const out = new ArrayBuffer(corners * PACKED)
   const f = new Float32Array(out), b = new Int8Array(out), u = new Uint8Array(out), h = new Int16Array(out)
-  const byte = (v: number) => (v <= 0 ? 0 : v >= 1 ? 255 : (v * 255 + 0.5) | 0)
   const paint = [0, 0, 0], lies = [0, 0, 0, 0]
   for (let i = 0, p = 0, q = 0; i < corners; i++, p += FLOATS, q += PACKED) {
-    const w = q >> 2
+    const w = q >> 2, leaf = tips !== undefined && tips[i]! >= 0
     f[w] = data[p]!
     f[w + 1] = data[p + 1]!
     f[w + 2] = data[p + 2]!
     b[q + 12] = Math.round(data[p + 3]! * 127)
     b[q + 13] = Math.round(data[p + 4]! * 127)
     b[q + 14] = Math.round(data[p + 5]! * 127)
-    if (tips && tips[i]! >= 0) b[q + 15] = leafy(tips[i]!)
-    const stuff = data[p + 9]!
-    const turn = stuff % 20 === 2 && stuff < 20
-    for (let k = 0; k < 3; k++) {
-      const c = data[p + 6 + k]!
-      u[q + 16 + k] = byte(turn ? (c + 1) / 2 : c)
+    if (leaf) b[q + 15] = leafy(tips[i]!)
+    const stuff = data[p + 9]!, c0 = data[p + 6]!, c1 = data[p + 7]!, c2 = data[p + 8]!
+    if (stuff === 2) {
+      u[q + 16] = byte((c0 + 1) / 2)
+      u[q + 17] = byte((c1 + 1) / 2)
+      u[q + 18] = byte((c2 + 1) / 2)
+    } else {
+      u[q + 16] = byte(c0)
+      u[q + 17] = byte(c1)
+      u[q + 18] = byte(c2)
     }
     u[q + 19] = stuff
     if (isGrown(data, p)) {
       readCorner(data, p, paint, lies)
       for (let k = 0; k < 3; k++) u[q + 16 + k] = byte(paint[k]!)
       h.set(lies, (q + 20) >> 1)
-    }
-  }
-  if (lays) {
-    for (let i = 0, q = 0; i < corners; i++, q += PACKED) {
+    } else if (lays && !leaf) {
       // (What has grown keeps in the same four numbers where on its leaf it lies.)
-      if ((tips && tips[i]! >= 0) || isGrown(data, i * FLOATS)) continue
-      b[q + 15] = lays[i * 5 + 4]!
-      for (let k = 0; k < 4; k++) h[(q + 20) / 2 + k] = lays[i * 5 + k]!
+      const k = i * 5, m = (q + 20) >> 1
+      h[m] = lays[k]!
+      h[m + 1] = lays[k + 1]!
+      h[m + 2] = lays[k + 2]!
+      h[m + 3] = lays[k + 3]!
+      b[q + 15] = lays[k + 4]!
     }
-    return u
   }
+  if (lays) return u
   // Quads come as a b c a c d (Sink.quad), with one normal.
   const same = (p: number, q: number, from: number, to: number): boolean => {
     for (let k = from; k < to; k++) if (data[p + k] !== data[q + k]) return false

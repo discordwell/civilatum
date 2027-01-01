@@ -1,3 +1,4 @@
+import type { Writing } from './draw/reading'
 import type { Crown } from './alp/flora/leaves'
 import type { Flora, Sown } from './alp/flora/sown'
 import type { Floor as WoodFloor } from './alp/places/wood/floor'
@@ -314,8 +315,8 @@ export interface MapDef {
   first?: readonly string[]
   /** What grows where, in the style `alp`: the painter asks once, a little at a time. alp/flora/grows.ts */
   flora?(w: World): Generator<void, Flora, void>
-  /** Says of the corners of a shape how they lie on it, along and across: only the alp wants to know (draw/alp/axes.ts). */
-  lays?(d: Float32Array, n: number): Int16Array
+  /** Says of the corners of a shape how they lie on it, along and across, a little at a time: only the alp wants to know (draw/alp/axes.ts). */
+  lays?(d: Float32Array, n: number): Generator<void, Int16Array, void>
 }
 
 /** A thing made once and set down many times. Its foot is at the origin of its frame. */
@@ -364,7 +365,8 @@ export interface Site {
   land(x: number, z: number): number
   /** Metres to the edge of the nearest road, below 0 on it. */
   road(x: number, z: number): number
-  draw(shape: (s: Sink) => void, how?: Still): void
+  /** One that takes longer than some milliseconds is a generator, and yields in between. */
+  draw(shape: (s: Sink) => void | Generator<void, void, void>, how?: Still): void
   put(prop: Prop, x: number, z: number, how?: Put): Frame
   loose(kind: LooseKind, x: number, z: number, how?: Put): void
   actor<S>(a: Actor<S>): void
@@ -607,9 +609,9 @@ export interface Body {
 
 // ---- the map, built
 
-/** Still triangles that lie in one square of the map: corners as a Sink writes them. */
-/** `lays`: what MapDef.lays says of its corners. */
-export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number; there?: Still['there']; flat?: boolean; lays?: Int16Array }
+/** Still triangles that lie in one square of the map. Of its `n` corners there is only what the card is given (draw/gpu.ts `pack`): as a Sink writes them they had been in memory twice over. Where they lie says `cornersOf`
+ * (land/blocks.ts). `says`: what is written on them. */
+export interface Block { place: number; low: V3; high: V3; n: number; packed: Uint8Array; says: readonly Writing[]; seen: number; there?: Still['there']; flat?: boolean }
 /** One prop and every copy of it: for each 12 numbers of a frame (o, x, y, z, already sized) and 3 of its tint. */
 export interface Copies { prop: Prop; place: Uint8Array; at: Float32Array; n: number }
 /**

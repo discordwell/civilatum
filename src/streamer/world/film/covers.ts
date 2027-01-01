@@ -1,6 +1,7 @@
 import { FLOATS, Sink, stamp, sub, add } from '../../deadwatch/ending/mesh'
 import { found, lengthOf, outline, outlineOf } from '../cast/craft/flesh'
 import { drawCarried } from '../isle/pocket'
+import { cornersOf, STRIDE } from '../land/blocks'
 import { boxOf } from '../land/kept'
 import { lens } from '../land/lens'
 import { boxOfOne, goings, whole, whoseIs, type Goings } from '../draw/way'
@@ -99,7 +100,7 @@ export function covers(w: World, game: Game<any>) {
       const near = Math.hypot(...[0, 1, 2].map((k) => Math.max(b.low[k]! - eye.at[k]!, 0, eye.at[k]! - b.high[k]!)))
       if (near > far + PAST) continue
       const o = [0, 1, 2].map((k) => (b.low[k]! + b.high[k]!) / 2) as unknown as V3
-      things.push({ id: `${BUILT}${w.map.places[b.place]?.id ?? b.place}`, data: b.data, from: 0, to: b.data.length, o, r: Math.hypot(...sub(b.high, b.low)) / 2 })
+      things.push({ id: `${BUILT}${w.map.places[b.place]?.id ?? b.place}`, data: cornersOf(b), from: 0, to: b.n * STRIDE, each: STRIDE, o, r: Math.hypot(...sub(b.high, b.low)) / 2 })
     }
     const stamped = (id: string, prop: Prop, f: Frame): Thing => alone(id, (s) => stamp(s, partOf(prop), f))
     for (const { j, i, r } of yards.get(yard(eye.at[0], eye.at[2])) ?? []) {

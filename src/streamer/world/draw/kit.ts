@@ -42,10 +42,14 @@ import { LAND_FRAGMENT, LAND_VERTEX } from './soil'
 import { blocks, copies, loose } from './still'
 import { FRAGMENT, NOTHING, STYLES, styled, VERTEX } from './surface'
 import { tread } from './tread'
+import { byTurns } from './turns'
 import { TUFT_FRAGMENT, TUFT_VERTEX, tufts } from './tufts'
 import { wind } from './wind'
 import { WATER_FRAGMENT, WATER_VERTEX } from './waves'
 import { wire } from './wire'
+
+/** Of what a shadow was drawn: for which sun, round where, with what matrix, and what had been cut out of the world. */
+export interface Shaded { sun: V3; middle: V3; vp: Float32Array; gone: string }
 
 /** A hobby room, a plan and a home computer have no grass, and the alp has its own (alp/). */
 const BARE: readonly Style[] = ['grey', 'card', '1985', 'alp']
@@ -129,7 +133,9 @@ export function kit(gl: GL) {
   const he = skin(gl)
   const parts = {
     skin: he, stuck: stuck(gl), troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), meadow: meadow(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl), wire: wire(gl), over: over(gl), pools: pools(gl, stream(gl), stream(gl)),
-    sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
+    sharp: target(gl, 'shadow'), moving: target(gl, 'shadow'),
+    /** Kept for some metres; `near` is what stands still in the sharp one, and only on a weaker machine (shadows.ts). */
+    wide: byTurns<Shaded>(() => target(gl, 'shadow')), near: byTurns<Shaded>(() => target(gl, 'shadow')),
     screen: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
     small: target(gl, 'picture'),
@@ -210,8 +216,8 @@ export function kit(gl: GL) {
       return troubles(gl)
     },
     map: null as ReturnType<typeof mapped> | null,
-    /** Of what the wide shadow was drawn. */
-    shadowed: null as { sun: V3; middle: V3; vp: Float32Array; empty: boolean; gone: string; /** Pictures for which the shadow of what moves in it will still do. */ waits: number } | null,
+    /** The far shadow of what moves: whether there is none, and for how many pictures it will still do. */
+    stirred: { empty: true, waits: 0 },
     dispose() {
       this.map?.dispose()
       alp?.dispose()

@@ -10,7 +10,7 @@ import { offChannel } from './works'
 
 /** Soft lumps in space, -1 to 1. */
 export function lumps(x: number, y: number, z: number, seed = 0): number {
-  const [i, j, k] = [Math.floor(x), Math.floor(y), Math.floor(z)], [u, v, w] = [x - i, y - j, z - k], s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v), r = w * w * (3 - 2 * w), n = seed * 131 + k * 7919, m = n + 7919
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), u = x - i, v = y - j, w = z - k, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v), r = w * w * (3 - 2 * w), n = seed * 131 + k * 7919, m = n + 7919
   const lo = mix(mix(hash(i, j, n), hash(i + 1, j, n), s), mix(hash(i, j + 1, n), hash(i + 1, j + 1, n), s), t)
   return mix(lo, mix(mix(hash(i, j, m), hash(i + 1, j, m), s), mix(hash(i, j + 1, m), hash(i + 1, j + 1, m), s), t), r) * 2 - 1
 }
@@ -124,20 +124,32 @@ export const PEBBLES = [1, 2, 3, 4].map(pebbles)
 export const LEDGE = { y: 79.4, low: 75.95, from: 176, up: 218, down: 322, to: 364, wide: 2.6 } as const
 export const ledge = (a: number): number => mix(LEDGE.low, LEDGE.y, Math.min(clamp((a - LEDGE.from) / (LEDGE.up - LEDGE.from)), clamp((LEDGE.to - a) / (LEDGE.to - LEDGE.down))))
 /** As the rock has it: not level anywhere. */
-const uneven = (a: number): number => ledge(a) + 0.26 * lumps(a * 0.12, 1, 1, 32) + 0.1 * lumps(a * 0.45, 2, 1, 33)
+function uneven(a: number): number {
+  // Asked for the same angle a hundred times over: once for each point of a column.
+  if (a !== asked) [asked, lies] = [a, ledge(a) + 0.26 * lumps(a * 0.12, 1, 1, 32) + 0.1 * lumps(a * 0.45, 2, 1, 33)]
+  return lies
+}
+let asked = NaN, lies = 0
 /** Its middle there. */
 export const onLedge = (a: number): V3 => { const r = POOL.r + 2.1 + 1.1 * Math.exp(-(((a - 270) / 26) ** 2)), t = (a * Math.PI) / 180; return [POOL.x + Math.cos(t) * r, ledge(a) + 0.08, POOL.z + Math.sin(t) * r] }
 /** Which block of broken rock a point of a face belongs to: a number of its own; how high in it the point is, for each leans its own way; and how far it is to the crack beside it. `soft`: over so much of a block one goes over into the next, for a net tears where it has to jump. */
 function broken(x: number, y: number, seed: number, soft: number): { own: number; lean: number; edge: number } {
-  const [i, j] = [Math.floor(x), Math.floor(y)], first = { d: 9, own: 0, lean: 0 }, second = { d: 9, own: 0, lean: 0 }
-  for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) {
-    const dx = x - (i + p + 0.12 + 0.76 * hash(i + p, j + q, seed)), dy = y - (j + q + 0.12 + 0.76 * hash(i + p, j + q, seed + 1)), d = Math.max(Math.abs(dx) + 0.25 * Math.abs(dy), Math.abs(dy) + 0.2 * Math.abs(dx))
-    if (d >= second.d) continue
-    const it = { d, own: hash(i + p, j + q, seed + 2), lean: dy * (hash(i + p, j + q, seed + 3) - 0.35) + dx * (hash(i + p, j + q, seed + 4) - 0.5) }
-    if (d < first.d) { Object.assign(second, first); Object.assign(first, it) } else Object.assign(second, it)
+  // The nearest block, and the one after it: how far off it is, which one, and how far its middle is from here.
+  const i = Math.floor(x), j = Math.floor(y)
+  let d1 = 9, p1 = 0, q1 = 0, x1 = 0, y1 = 0, d2 = 9, p2 = 0, q2 = 0, x2 = 0, y2 = 0
+  for (let q = j - 1; q <= j + 1; q++) for (let p = i - 1; p <= i + 1; p++) {
+    const dx = x - (p + 0.12 + 0.76 * hash(p, q, seed)), dy = y - (q + 0.12 + 0.76 * hash(p, q, seed + 1)), d = Math.max(Math.abs(dx) + 0.25 * Math.abs(dy), Math.abs(dy) + 0.2 * Math.abs(dx))
+    if (d >= d2) continue
+    if (d < d1) {
+      d2 = d1; p2 = p1; q2 = q1; x2 = x1; y2 = y1
+      d1 = d; p1 = p; q1 = q; x1 = dx; y1 = dy
+    } else {
+      d2 = d; p2 = p; q2 = q; x2 = dx; y2 = dy
+    }
   }
-  const edge = second.d - first.d, u = 0.5 + 0.5 * rise(0, soft, edge)
-  return { own: mix(second.own, first.own, u), lean: mix(second.lean, first.lean, u), edge }
+  const leans = (p: number, q: number, dx: number, dy: number): number => dy * (hash(p, q, seed + 3) - 0.35) + dx * (hash(p, q, seed + 4) - 0.5)
+  const edge = d2 - d1, u = 0.5 + 0.5 * rise(0, soft, edge)
+  return { own: mix(hash(p2, q2, seed + 2), hash(p1, q1, seed + 2), u), lean: mix(leans(p2, q2, x2, y2), leans(p1, q1, x1, y1), u), edge }
 }
 /** The wall at an angle round the pool (degrees, from the east by the south) and a height: how far from the pool's middle its face is. */
 export function face(a: number, y: number, top: number): number {
@@ -153,7 +165,7 @@ export function face(a: number, y: number, top: number): number {
   else r = mix(r, Math.min(r, POOL.r + 0.7 - 1.1 * wide.own - 0.45 * small.own * much - 0.6 * wide.lean + 0.35 * (1 - rise(0, 0.1, wide.edge)) + 0.22 * lumps(on * 0.8, y * 0.8, 2, 31)), way)
   return r - c * rise(0.86, 1, u) * 1.4
 }
-export function wall(s: Sink, land: (x: number, z: number) => number): void {
+export function* wall(s: Sink, land: (x: number, z: number) => number): Generator<void, void, void> {
   const [from, to] = [POOL.from + 2, POOL.to - 2], n = 210, m = 78, under = 17, at = (a: number, r: number): [number, number] => [POOL.x + Math.cos((a * Math.PI) / 180) * r, POOL.z + Math.sin((a * Math.PI) / 180) * r]
   const rows: V3[][] = []
   for (let i = 0; i <= n; i++) {
@@ -168,6 +180,7 @@ export function wall(s: Sink, land: (x: number, z: number) => number): void {
     const edge = face(a, top, top)
     for (const [u, down] of [[0.3, 0.06], [0.7, 0.02], [1, -0.35], [1.25, -1.4]] as const) { const [x, z] = at(a, mix(edge, back, u)); col.push([x, (u < 1 ? mix(top, high, u) : land(x, z)) + down, z]) }
     rows.push(col)
+    if (i % 12 === 0) yield
   }
   const M = m + 4, normal = (i: number, j: number): V3 => {
     const [a, b] = [rows[Math.min(n, i + 1)]![j]!, rows[Math.max(0, i - 1)]![j]!], [c, d] = [rows[i]![Math.min(M, j + 1)]!, rows[i]![Math.max(0, j - 1)]!]
@@ -183,8 +196,13 @@ export function wall(s: Sink, land: (x: number, z: number) => number): void {
     const c = mul(granite([p[0] * 0.55, p[1] * 0.55, p[2] * 0.55], q, 29, near > 0.4 ? 0 : 1), k * mix(1, 0.8, near) * mix(1, 0.5, foot))
     return { p, n: q, m: moss, c: moss > 0 ? mix3(c, mul(MOSS[Math.floor(clamp(1.5 + rough(p, 1.1, 28) * 3, 0, 2.99))]!, 0.8 + 0.35 * dice(p[0] * 9 + p[1] * 7)), clamp(moss * 5)) : c }
   }
-  const all = rows.map((col, i) => col.map((_, j) => corner(i, j)))
+  const all: ReturnType<typeof corner>[][] = []
+  for (const [i, col] of rows.entries()) {
+    all.push(col.map((_, j) => corner(i, j)))
+    if (i % 12 === 0) yield
+  }
   for (let i = 0; i < n; i++) for (let j = 0; j < M; j++) {
+    if (!j && i % 24 === 0) yield
     const quad = [all[i]![j]!, all[i + 1]![j]!, all[i + 1]![j + 1]!, all[i]![j + 1]!] as const
     s.room(6)
     for (const t of [[0, 2, 1], [0, 3, 2]] as const) {

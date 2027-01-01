@@ -39,9 +39,9 @@ const LONG = 6
 
 /**
  * The triangles that are left of `ix` (three corners each) when corners closer together than `grid` become one. For each of them three numbers: at which of the old corners its own lie now.
- * `whose` says which triangle of `ix` it was. `kind`: whoever differs in it never becomes one.
+ * `whose` says which triangle of `ix` it was. `kind`: whoever differs in it never becomes one. The first `thick` of them have a surface; the others are too thin for the grid and were left as they are.
  */
-export function lean(n: number, at: (i: number, axis: number) => number, ix: ArrayLike<number>, grid: number, kind: (i: number) => number = () => 0): { lies: Uint32Array; whose: Uint32Array } {
+export function lean(n: number, at: (i: number, axis: number) => number, ix: ArrayLike<number>, grid: number, kind: (i: number) => number = () => 0): { lies: Uint32Array; whose: Uint32Array; thick: number } {
   const goes = gathered(n, at, grid, kind), all = ix.length / 3
   const lies = new Uint32Array(ix.length), whose = new Uint32Array(all), thin: number[] = []
   let left = 0
@@ -57,6 +57,7 @@ export function lean(n: number, at: (i: number, axis: number) => number, ix: Arr
     if (a !== b && b !== c && a !== c) put(t, a, b, c)
     else if (Math.max(apart(a, b), apart(b, c)) > (LONG * grid) ** 2) thin.push(t)
   }
+  const thick = left
   if (thin.length) {
     // The edge of a box was round, and now it is where two of its sides meet. But a pole has no sides left to meet: it stays as it was.
     const edges = new Set<number>()
@@ -67,5 +68,45 @@ export function lean(n: number, at: (i: number, axis: number) => number, ix: Arr
       if (!edges.has(goes[i] === goes[j] ? edge(goes[j]!, goes[k]!) : edge(goes[i]!, goes[j]!))) put(t, i, j, k)
     }
   }
-  return { lies: lies.slice(0, left * 3), whose: whose.slice(0, left) }
+  return { lies: lies.slice(0, left * 3), whose: whose.slice(0, left), thick }
 }
+
+/**
+ * Of what is too thin (`lean`) only every so many-th: blades of hay, withies, straw, a bunch of stalks; and each that is left is so many times as broad, so that from far away it is as much as before. What hangs together is one, and of a
+ * few (a pole, a rope, a wire) all stay. `at`: where corner `i` lies, and `put` says where it lies now. How many triangles of `whose` are left; those come first.
+ */
+export function sparse({ lies, whose, thick }: { lies: Uint32Array; whose: Uint32Array; thick: number }, every: number, at: (i: number, axis: number) => number, put: (triangle: number, corner: number, x: number, y: number, z: number) => void): number {
+  const all = whose.length, touches = (s: number, t: number): boolean => {
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const a = lies[s * 3 + i]!, b = lies[t * 3 + j]!; if (at(a, 0) === at(b, 0) && at(a, 1) === at(b, 1) && at(a, 2) === at(b, 2)) return true }
+    return false
+  }
+  const begins: number[] = []
+  for (let t = thick; t < all; t++) if (t === thick || !(touches(t, t - 1) || (t - 2 >= begins.at(-1)! && touches(t, t - 2)))) begins.push(t)
+  if (begins.length < FEW) {
+    for (let t = thick; t < all; t++) for (let c = 0; c < 3; c++) { const i = lies[t * 3 + c]!; put(t, c, at(i, 0), at(i, 1), at(i, 2)) }
+    return all
+  }
+  let left = thick
+  for (let b = 0; b < begins.length; b += every) {
+    const from = begins[b]!, to = begins[b + 1] ?? all, o = lies[from * 3]!, [ox, oy, oz] = [at(o, 0), at(o, 1), at(o, 2)]
+    // Its line: from its first corner to the one that is farthest from that.
+    let [far, ux, uy, uz] = [0, 0, 0, 0]
+    for (let k = from * 3; k < to * 3; k++) {
+      const i = lies[k]!, x = at(i, 0) - ox, y = at(i, 1) - oy, z = at(i, 2) - oz, d = x * x + y * y + z * z
+      if (d > far) [far, ux, uy, uz] = [d, x, y, z]
+    }
+    const l = Math.sqrt(far) || 1
+    ux /= l; uy /= l; uz /= l
+    for (let t = from; t < to; t++, left++) {
+      whose[left] = whose[t]!
+      for (let c = 0; c < 3; c++) {
+        const i = lies[t * 3 + c]!, x = at(i, 0) - ox, y = at(i, 1) - oy, z = at(i, 2) - oz, on = x * ux + y * uy + z * uz, k = every - 1
+        lies[left * 3 + c] = i
+        put(left, c, ox + x + (x - ux * on) * k, oy + y + (y - uy * on) * k, oz + z + (z - uz * on) * k)
+      }
+    }
+  }
+  return left
+}
+/** Fewer thin things than these stay as they are. */
+const FEW = 24

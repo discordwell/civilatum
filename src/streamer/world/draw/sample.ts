@@ -5,6 +5,7 @@ import { cheese } from '../../roll/cheese'
 import { create } from '../../roll/engine'
 import { mouse } from '../../roll/mouse'
 import * as P from '../../roll/props'
+import { packedUp } from '../land/blocks'
 import { newWheel } from '../ride/state'
 import { STUFF, type Block, type Copies, type Eye, type MapDef, type Place, type Prop, type Put, type State, type World } from '../types'
 import { LIGHTS } from './light'
@@ -220,7 +221,7 @@ export function blockOf(s: Sink, place = 255): Block {
     low[k] = Math.min(low[k]!, s.data[i + k]!)
     high[k] = Math.max(high[k]!, s.data[i + k]!)
   }
-  return { place, low: low as unknown as V3, high: high as unknown as V3, data: s.data.slice(0, s.n), seen: 2000 }
+  return { place, low: low as unknown as V3, high: high as unknown as V3, ...packedUp(s.data.slice(0, s.n)), seen: 2000 }
 }
 
 /** He rolls along the road and leans into its bends, by the clock alone. */

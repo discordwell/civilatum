@@ -11,6 +11,7 @@
 // air:    a tap, a jump, and off a roof: how high he is over the horizon, and whether one sees the ground he comes down on.
 import { FLOATS, Sink } from '../../deadwatch/ending/mesh'
 import { GAMES } from '../games'
+import { unpacked } from '../land/blocks'
 import { buildNow } from '../land/build'
 import { lens } from '../land/lens'
 import { MAPS } from '../maps'
@@ -315,9 +316,9 @@ function around(w: World): (b: Before, s: State, e: Eye) => void {
     for (let q = 0; q < d.length; q += FLOATS) r = Math.max(r, Math.hypot(d[q]!, d[q + 1]!, d[q + 2]!))
     for (let i = 0; i < c.n; i++) { const o = i * 15, m = c.at, size = Math.hypot(m[o + 6]!, m[o + 7]!, m[o + 8]!); put([m[o]!, m[o + 1]!, m[o + 2]!], r * size, { d, from: 0, to: d.length, m, o, who: c.prop.id }) }
   }
-  for (const b of w.blocks) for (let q = 0; q < b.data.length; q += 30) {
-    const t = [0, 10, 20].map((k): V3 => [b.data[q + k]!, b.data[q + k + 1]!, b.data[q + k + 2]!]), at: V3 = [(t[0]![0] + t[1]![0] + t[2]![0]) / 3, (t[0]![1] + t[1]![1] + t[2]![1]) / 3, (t[0]![2] + t[1]![2] + t[2]![2]) / 3]
-    put(at, Math.min(40, Math.max(...t.map((v) => Math.hypot(...sub(v, at))))), { d: b.data, from: q, to: q + 30, m: null, o: 0, who: `(${w.map.places[b.place]?.id ?? 'island'})` })
+  for (const { d, b } of w.blocks.map((b) => ({ d: unpacked(b), b }))) for (let q = 0; q < d.length; q += 30) {
+    const t = [0, 10, 20].map((k): V3 => [d[q + k]!, d[q + k + 1]!, d[q + k + 2]!]), at: V3 = [(t[0]![0] + t[1]![0] + t[2]![0]) / 3, (t[0]![1] + t[1]![1] + t[2]![1]) / 3, (t[0]![2] + t[1]![2] + t[2]![2]) / 3]
+    put(at, Math.min(40, Math.max(...t.map((v) => Math.hypot(...sub(v, at))))), { d, from: q, to: q + 30, m: null, o: 0, who: `(${w.map.places[b.place]?.id ?? 'island'})` })
   }
   const kinds = new Map<LooseKind, Float32Array>(), sink = new Sink()
   return (b, s, e) => {
