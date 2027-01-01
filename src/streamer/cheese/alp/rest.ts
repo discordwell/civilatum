@@ -77,7 +77,7 @@ export const drifts: typeof Drifts.drifts = function* (...of) {
 // These belong to a map, and the cellar's has none of them.
 export const brooks: typeof Brook.brooks = (gl, w) => painted?.brooks(gl, w) ?? null
 export const groves: typeof Grove.groves = (gl, w) => painted?.groves(gl, w) ?? null
-const bare: ReturnType<typeof Crown.crowns> = { *load() {}, *leaner() {}, follow() {}, draw() {}, tries() {}, dispose() {} }
+const bare: ReturnType<typeof Crown.crowns> = { *load() {}, *leaner() {}, follow() {}, grown: () => null, draw() {}, tries() {}, dispose() {} }
 export const crowns: typeof Crown.crowns = (gl, w) => painted?.crowns(gl, w) ?? bare
 
 // ---- he

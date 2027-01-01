@@ -25,7 +25,7 @@ const AT_ONCE = 0.15, SOON = 0.3, OVER = 1.2
 const OTHER = 0.05, OLDER = 0.25, AWAY = 70
 /** How strong it is. What is there is lifted the more the less it is, as eyes get used to the dark: by that power of what part it is of the light in the open, so many times at the most; and the least there is anywhere, as such a part.
  * 0, 1, 0 is nature: there the cellar is black but for its strip of sun, and the balcony under the eaves but for what comes through its hearts. */
-const STRONG: V3 = [0.52, 10, 0.012]
+const STRONG: V3 = [0.58, 14, 0.04]
 
 /** Twelve numbers that say what shines (rust/src/light.rs), divided by how bright all of it is (glsl.ts). */
 type Light = Float32Array
@@ -71,21 +71,27 @@ export function bounce(gl: GL) {
   let turn = 0
   /** What is to be said, in pieces; what has come back; for each hand the lots that wait for it, the next one last, and where he was when that was settled. */
   let works: Generator<unknown>[] = [], arrived: { lot: Lot; light: Light; fine: number; bytes: Uint8Array }[] = [], next: Lot[][] = [], settled: { at: V3; day: Light | null; inside: Light | null } | null = null
-  let lots: Lot[] = [], whole = false, flying: number[] = [], much = 0, last = 0, left = 0
+  /** `learnt`: the crew knows the world, or what of it is round him; `whole`: all of it. */
+  let lots: Lot[] = [], learnt = false, whole = false, flying: number[] = [], much = 0, last = 0, left = 0
   /** The light of the hour and that of the cellar, and for what hour and door they were asked last. */
   let day: Light | null = null, inside: Light | null = null, shone = { hour: NaN, door: NaN }
   const took = { from: 0, hired: 0, fed: 0, learnt: 0, near: 0, all: 0, good: 0, longest: 0, slowest: '', idle: 0, sum: 0, pictures: 0 }
 
-  const stop = (): void => {
+  /** Nobody works on it any more. */
+  const rest = (): void => {
     turn++
     crew?.leave()
     world = crew = settled = null
     works = []
     arrived = []
-    lots = []
     next = []
-    whole = false
     flying = []
+    whole = learnt = false
+    for (const l of lots) l.busy = false
+  }
+  const stop = (): void => {
+    rest()
+    lots = []
     much = left = 0
     on.empty()
   }
@@ -103,7 +109,8 @@ export function bounce(gl: GL) {
   }
   /** All that has to be handed over, a piece at a time. The first of them lays it; what is near him he settles first, so that the others can begin. */
   function* tells(w: World, c: Crew, still: () => boolean): Generator<unknown> {
-    const him = at, { land } = w, everybody = Array.from({ length: c.hands }, (_, i) => i), others = c.hands > 1 ? everybody.slice(1) : everybody
+    // (Of a world that comes in two parts, as on the alp's own page, the props are asked for twice; and so they are by whoever measures, who begins again.)
+    const twice = !!BOUNCE.again || w.map.places.some((p) => p.later), him = at, { land } = w, everybody = Array.from({ length: c.hands }, (_, i) => i), others = c.hands > 1 ? everybody.slice(1) : everybody
     const said = (e: Error): void => { if (still()) console.error(`the light that comes back: ${e.message}`) }
     const lay = (part: readonly [number, number, number, number]): void => void c.ask('land', { y: land.y, tint: land.tint, side: land.side, cell: land.cell, half: land.half, part }, [], [0]).catch(said)
     const seen = yield* eyes(w), wants = wishes()
@@ -114,7 +121,8 @@ export function bounce(gl: GL) {
     lay([him[0] - NEAR, him[2] - NEAR, him[0] + NEAR, him[2] + NEAR])
     yield
     const todo = yield* feed(w, him, roughOf, grown())
-    let near = true
+    // Where there is light round him already it is all of it at once.
+    let near = !lots.length
     for (const { far, piece } of todo) {
       if (near && far > NEAR) {
         near = false
@@ -125,11 +133,10 @@ export function bounce(gl: GL) {
         yield
       }
       const p = piece()
-      // (Whoever measures wants to begin again: then it is copied.)
-      if (p) c.ask('lay', p, BOUNCE.again ? [] : [p.triangles, p.frames].flatMap((d) => (d ? [d.buffer as ArrayBuffer] : [])), [0]).catch(said)
+      if (p) c.ask('lay', p, twice ? [] : [p.triangles, p.frames].flatMap((d) => (d ? [d.buffer as ArrayBuffer] : [])), [0]).catch(said)
       yield
     }
-    if (!BOUNCE.again) keepsRough(null)
+    if (!twice) keepsRough(null)
     settle(true, seen, everybody)
   }
 
@@ -161,6 +168,7 @@ export function bounce(gl: GL) {
       if (i % 50 === 49) yield
     }
     settled = null
+    learnt = true
     whole = last
     took.learnt ||= performance.now() - took.from
   }
@@ -246,7 +254,8 @@ export function bounce(gl: GL) {
       if (w.map.id !== 'alp') { if (world) stop(); return }
       const from = performance.now(), plays = !look.waits && !look.fine
       BOUNCE.on = (small) => this.follow(w, s, { ...look, waits: !small, fine: false }, crown)
-      if (world && world.land !== w.land) stop()
+      // More of the same alp has come (land/build.ts `grown`): all of it is handed over once more, and what has light keeps it until it has a better one.
+      if (world && world !== w) { if (world.land === w.land) rest(); else stop() }
       grown = crown
       at = s.fall?.him.at ?? s.ride.at
       if (!world) start(w)
@@ -259,7 +268,7 @@ export function bounce(gl: GL) {
         const in_ = lightOf({ ...sky, glow: DARK.glow! }, hour, DARK.sun, door)
         if (!inside || unlike(inside, in_) > OTHER) inside = in_
       }
-      if (lots.length && (!settled || settled.day !== day || settled.inside !== inside || Math.hypot(at[0] - settled.at[0], at[2] - settled.at[2]) > 8)) {
+      if (learnt && (!settled || settled.day !== day || settled.inside !== inside || Math.hypot(at[0] - settled.at[0], at[2] - settled.at[2]) > 8)) {
         if (settled?.day !== day || settled.inside !== inside) took.good = 0
         settled = { at, day, inside }
         works.unshift(ranks())

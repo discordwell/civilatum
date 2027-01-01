@@ -485,7 +485,7 @@ void main(){
   r.a*=stud.z;
 #if AS_ALP
   sun*=beamA;
-  r.rgb=mix(vec3(bright(r.rgb)),r.rgb,mix(.55,.85,alpBack.x));
+  r.rgb=mix(vec3(bright(r.rgb)),r.rgb,mix(.55,.68,alpBack.x));
   r*=openA;
   vec3 lit=painted(c,n,sun,r,raw?0.:id==1.?.35:how.w);
   if(alp_||earth_){

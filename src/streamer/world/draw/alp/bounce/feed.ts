@@ -51,7 +51,7 @@ const SMALL = 1.2
 /** So many triangles at a time are two milliseconds on a slow machine. */
 const MOST = 6000
 /** The crowns of the spruces, which nobody sees: so high they begin, and so much of the sky they take where they are thickest. */
-const CROWNS = { y: 116, thick: 0.62, cell: 8 }
+const CROWNS = { y: 116, thick: 0.5, cell: 8 }
 
 export interface Piece { triangles: Float32Array; frames?: Float32Array }
 /** How a prop looks from afar, packed: kept by whoever draws it (shapes.ts). */

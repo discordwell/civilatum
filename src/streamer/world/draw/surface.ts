@@ -701,7 +701,7 @@ void main(){
 #if AS_ALP
   sun*=beamA;
   // What its neighbours throw at it has some of their colour, and not all; less of it where that is only guessed.
-  r.rgb=mix(vec3(bright(r.rgb)),r.rgb,mix(.55,.85,alpBack.x));
+  r.rgb=mix(vec3(bright(r.rgb)),r.rgb,mix(.55,.68,alpBack.x));
   r*=openA;
 #endif
 #ifdef HERO
