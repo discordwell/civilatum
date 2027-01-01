@@ -2,7 +2,8 @@ import { BLOTS } from '../marks'
 
 // Old snow and ice (ALP.snow, ALP.ice), as deep as one can look into them, for draw/surface.ts: all other stuffs are in look.ts. By places/rocks.
 //
-// What one can say with the paint: neutral is snow that light falls on; the more blue there is in it (blue less red), the deeper one looks into it; and the more red there is over the blue, the less of it is left: at .3 it is a skin of ice on the grass.
+// What one can say with the paint: neutral is snow that light falls on; the more blue there is in it (blue less red), the deeper one looks into it, from .15 on into ice; and how dark it is holds for the light that comes through it, too.
+// Two of each: what lies still has all of it, and what moves (the snow on his cheese, and pieces of it) keeps what it has had: one sees it for a second, and every letter more is paid for by whoever comes for the first time.
 
 /** Asks for COMMON before it. */
 export const HIGH = `
@@ -89,11 +90,11 @@ void cellsAt(vec3 a, vec3 b, vec3 c, int many, int eight){
     cells_[k]=vec4(mine.xyz,sqrt(next)-sqrt(mine.w));
   }
 }
-// What one sees in the ice, for its light (firnLit): how thick it is, 0 to 1 and more; what of the day stands in its cracks and bubbles; and how wet it is.
-float thick_=0., stands_=0., icy_=0., under_=1.;
+// What one sees in the ice, for its light (firnLit): how thick it is, 0 to 1 and more; what of the day stands in its cracks and bubbles; how much of all this is ice and no snow; and how dark it has been painted.
+float thick_=0., stands_=0., icy_=0., under_=1., wet_=1.;
 /** Ice one looks into. The look goes on in it, bent, and meets what is there where it is: sheets of old cracks that stand in it, and air in three depths. So they move against one another as he rides under them. */
-void iceIn(vec3 p, vec3 wide, vec3 way, float far, float deep, inout vec3 n){
-  vec3 into=refract(way,normalize(n+.35*waves_(p*.8)*.2),.77), q=p+.7*waves_(p*.23);
+void iceIn(vec3 p, vec3 n, vec3 wide, vec3 way, float far){
+  vec3 into=refract(way,normalize(n+.07*waves_(p*.8)),.77), q=p+.7*waves_(p*.23);
   float close_=1.-smoothstep(9.,30.,far);
   int three=far<9e3?3:1;
   for(int i=0;i<three;i++){
@@ -102,16 +103,17 @@ void iceIn(vec3 p, vec3 wide, vec3 way, float far, float deep, inout vec3 n){
     vec3 at=p+into*t;
     vec3 there=textureLod(marks,vec3(at.xy*vec2(.16,.19)+at.z*vec2(.11,-.14)+float(i)*.31,${BLOTS}.),1.+far*.05).rgb;
     float sheet=smoothstep(.47,.6,there.r*.6+there.g*.4);
-    stands_+=sheet*(exp(-t*.95)*(.16+.3*there.b)+.5*exp(-t*26./(1.+far*.12)));
+    float frost=textureLod(marks,vec3(at.zx*.83+at.y*.61,${BLOTS}.),far*.06).r;
+    stands_+=sheet*(exp(-t*1.5)*(.04+.55*there.b*frost*frost*2.)+.6*exp(-t*26./(1.+far*.12)));
   }
   if(close_>0.) for(int i=0;i<three;i++){
-    float d=i==0?.06:i==1?.5:1.5, large=i==0?.4:i==1?.38:.55;
+    float d=i==0?.06:i==1?.5:1.5, large=i==0?.34:i==1?.3:.42;
     vec3 b=(p+into*d)/large, g=floor(b), h=hash3(g+float(i)*17.), o=b-g-.5-.6*(h-.5);
-    float r=(.035+.15*h.x*h.x*h.x*h.x)*(.6+.8*wide.b), l=length(o);
-    stands_+=close_*step(h.y,.3+.9*(wide.g-.3))*(1.-smoothstep(r*.75,r,l))*(.6+.4*smoothstep(.3*r,.9*r,l))*(i==0?.8:i==1?.5:.3);
+    float r=(.025+.1*h.x*h.x*h.x*h.x)*(.6+.8*wide.b), l=length(o), blur=i==0?.7:i==1?.4:.1;
+    stands_+=close_*step(h.y,.25+1.3*(wide.g-.3))*(1.-smoothstep(r*blur,r,l))*(.35+.9*smoothstep(.1,.9,dot(o,vec3(0.,-1.,.3))/r+.3))*(i==0?.9:i==1?.6:.4);
   }
 }
-/** Snow of last winter: grains as large as peas, grey from the dust of the whole spring, and dished by the sun. \`deep\`: how far one looks into it. */
+/** Snow of last winter: white in the sun, grains as large as peas, dished by the sun, and in places grey from the dust of the whole spring. \`deep\`: how far one looks into it. */
 void firn(vec3 p, vec3 m, vec3 P, vec3 way, float far, float deep, inout vec3 n, inout vec3 c, inout vec4 how){
   vec3 wide=allRound(p/11.,m), mid=allRound(p/2.7,m);
   icy_=smoothstep(.1,.36,deep);
@@ -128,7 +130,7 @@ void firn(vec3 p, vec3 m, vec3 P, vec3 way, float far, float deep, inout vec3 n,
     float dust=clamp((.6*ridge+.1)*smoothstep(.53,.7,mid.r*.5+wide.g*.5)+runs*smoothstep(.52,.64,wide.b*.6+mid.b*.4),0.,1.)*(.35+.65*open_);
     // White on its crests; in the hollows it has more of the sky, and of itself.
     float low_=(1.-smoothstep(.05,.6,length(cup.xyz)))*near_*open_;
-    c*=mix(vec3(1.2,1.175,1.125),vec3(.9,.985,1.09),low_*(.35+.65*who.y))*(.96+.08*mid.b);
+    c*=mix(vec3(1.2,1.175,1.13),vec3(.97,.985,1.),low_*(.3+.7*who.y))*(.96+.08*mid.b);
     // And crumbs, as large as a paw; some of them are earth, or a little stone.
     float round_=dot(crumb.xyz,crumb.xyz);
     n=normalize(n+(-crumb.xyz+n*dot(crumb.xyz,n))*(.1+.44*lump_.x)*near_*near_*(1.-icy_));
@@ -145,18 +147,19 @@ void firn(vec3 p, vec3 m, vec3 P, vec3 way, float far, float deep, inout vec3 n,
       float along=dot(x,d);
       c=mix(c,vec3(.22,.13,.07),close_*(1.-smoothstep(.011,.019,length(x-d*along)))*step(abs(along),.19)*step(who.z,.1+.5*dust));
       // Grain beside grain, round and half clear; here and there one of dust.
-      vec3 lean=.7*(turn-.5)-1.1*grain.xyz;
-      n=normalize(n+(lean-n*dot(lean,n))*.36*close_);
-      c*=1.+close_*(.24*(turn.y-.5)-.2*dot(grain.xyz,grain.xyz)+.05);
+      vec3 lean=.95*(turn-.5)-.85*grain.xyz;
+      n=normalize(n+(lean-n*dot(lean,n))*.42*close_);
+      c*=1.+close_*(.2*(turn.y-.5)*(.4+1.2*mid.r)-.2*dot(grain.xyz,grain.xyz)+.05);
       c=mix(c,vec3(.26,.2,.15),close_*.75*step(turn.z,dust*.13)*(1.-smoothstep(.16,.4,length(grain.xyz))));
     }
     c*=mix(vec3(1.),vec3(.8,.755,.71),dust*mix(.65,.4,close_));
   }
   if(icy_>0.){
-    iceIn(p,wide,way,far,deep,n);
+    iceIn(p,n,wide,way,far);
     under_=clamp(c.b/(.84-.1*deep),0.,1.); under_*=under_;
     thick_=clamp(1.3*smoothstep(.22,1.02,deep+.34*(wide.r-.5))+.34*(wide.g-.5)+.3*(mid.g-.5)*(1.-.6*deep),0.,1.45);
     stands_*=1.-.55*smoothstep(10.,38.,far);
+    wet_=.35+1.3*smoothstep(.35,.65,mid.r*.6+wide.b*.4);
     c=mix(c,vec3(.34,.5,.56),icy_);
     how=mix(how,vec4(0.,60.,.05,.3),icy_);
   }
@@ -183,7 +186,7 @@ vec3 firnLit(vec3 lit, vec3 c, vec3 n, vec3 P, vec3 way, float far, float sun, v
   // Wet: what shines in it is the open side, if that is where it mirrors.
   vec3 up=reflect(way,n);
   float e=clamp(1.+dot(way,n),0.,1.), open_=1.-smoothstep(-1.,3.,textureLod(above,((P.xz+up.xz*7.)-overhead.xy)/overhead.z*.5+.5,3.).a-P.y-up.y*7.);
-  body+=(sky*open_+shade*.08)*(.05+1.05*e*e*e)*(1.-.65*smoothstep(28.,80.,far));
+  body+=(sky*open_+shade*.08)*(.05+1.05*e*e*e)*(1.-.65*smoothstep(28.,80.,far))*wet_;
   return mix(lit,lit*.35+body,icy_);
 }
 #endif

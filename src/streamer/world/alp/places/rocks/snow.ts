@@ -1,5 +1,5 @@
 import { along, tube, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
-import { clamp, hills, mix, rise } from '../../../land/noise'
+import { clamp, hash, hills, mix, rise } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { BACK, ENDS, onPath, PATH, ROOF, underRoof, type Ground } from './plan'
@@ -53,20 +53,17 @@ function icicle(s: Parameters<Prop['draw']>[0], i: number, segs: number, n: numb
 /** Every icicle: metres along the path, where it hangs from, how long it is. */
 export interface Icicle { s: number; at: V3; long: number }
 
-/** So thick it ends; and its line goes out and in by so much of that, finer than the net it lies on. */
+/** Metres: so thick it is where it ends; so much of that its line goes out and in, in cells so many times finer than the net it lies on; and so much higher it is drawn near there than he stands on it, for its edge is blunt and he sinks in. */
 const LIP = 0.42, FRAYS = 0.12, FINE = 3, BLUNT = 0.24
 /** How far inside of what the drift covers a point near the path is, less than nothing beside that: its roof has a skin of its own, as far back as its ends go. (Before those the drift begins behind the round of their faces.) */
 const free = (x: number, z: number): number => Math.max(-underRoof(x, z) - 0.7, -PATH.near(x, z).aside - BACK + 2)
 /** Before and behind the roof the path is open. */
 const passes = (x: number, z: number): boolean => { const p = PATH.near(x, z); return p.aside > -6 && underRoof(x, z) < 0 && p.s > ROOF.from - 7 && p.s < ROOF.to + 7 }
 /** What stands in the snow is warmer than that: round each stone it has melted, so many metres deep. */
-function melted(): Ground {
-  const all = STANDING.filter(([, , r]) => r > 0.5)
-  return (x, z) => {
-    let deep = 0
-    for (const [a, b, r] of all) { const d = Math.hypot(x - a, z - b); if (d < r + 2.4) deep = Math.max(deep, (0.5 + 0.11 * r) * (1 - rise(r - 0.3, r + 2.2, d))) }
-    return deep
-  }
+function melted(x: number, z: number): number {
+  let deep = 0
+  for (const [a, b, r] of STANDING) { const d = Math.hypot(x - a, z - b); if (d < r + 2.6) deep = Math.max(deep, (0.5 + 0.11 * r) * (1 - rise(r + 0.2, r + 2.6, d))) }
+  return deep
 }
 /** The same way in so many steps of one length. */
 function evenly(line: readonly { p: V3; deep: number }[], n: number): { p: V3; deep: number }[] {
@@ -100,13 +97,11 @@ function drift(s: Sink, points: readonly V3[], lies: Float32Array, there: Float3
   const ROUND: readonly (readonly [out: number, down: number, along: number, up: number, deep: number])[] = [[0, 0, 0.35, 0.94, 0.02], [0.1, 0.1, 0.75, 0.66, 0.08], [0.17, 0.34, 1, 0, 0.17], [0.1, 0.6, 0.6, -0.8, 0.24], [-0.16, 0.7, 0, -1, 0.3], [-0.6, 0.78, 0.3, -0.95, 0.3], [-0.85, 1.25, 1, 0, 0.3]]
   const lip = (a: At, b: At): void => {
     const rings = [a, b].map((q) => {
-      const [x, y, z] = q.p, thick = Math.max(y - ground(x, z), 0.05), swells = Math.min(1, thick / 0.3) * (1 + 0.75 * hills(x / 0.9, z / 0.9, 42) + 0.4 * hills(x / 0.34, z / 0.34, 43)), sags = 1 + 0.35 * hills(x / 0.6, z / 0.6, 44)
+      const [x, y, z] = q.p, thick = Math.max(y - ground(x, z), 0.05), swells = Math.min(1, thick / 0.3) * Math.max(0.2, 1 + 1.1 * hills(x / 1.3, z / 1.3, 42) + 0.6 * hills(x / 0.34, z / 0.34, 43)), sags = 1.12 + 0.55 * hills(x / 1.1, z / 1.1, 44)
       return ROUND.map(([o, d, along, up, deep], i): { p: V3; n: V3; c: RGB } => ({ p: [x + q.out[0] * o * (o > 0 ? swells : 1), y - d * thick * (i > 1 && i < 5 ? sags : 1), z + q.out[1] * o * (o > 0 ? swells : 1)], n: i ? unit([q.out[0] * along, up, q.out[1] * along]) : q.n, c: i ? tinted(deep, [1, 0.93, 0.82, 0.55, 0.36, 0.24, 0.2][i]!) : paint(q) }))
     })
     const [q, t] = [rings[0]!, rings[1]!]
-    for (let i = 1; i < ROUND.length; i++) {
-      for (const c of [q[i - 1]!, t[i]!, t[i - 1]!, q[i - 1]!, q[i]!, t[i]!]) put(c.p, c.n, c.c)
-    }
+    for (let i = 1; i < ROUND.length; i++) for (const c of [q[i - 1]!, t[i]!, t[i - 1]!, q[i - 1]!, q[i]!, t[i]!]) put(c.p, c.n, c.c)
   }
   /** One cell, whole or as much of it as there is. */
   const cell = (four: readonly At[]): void => {
@@ -119,7 +114,11 @@ function drift(s: Sink, points: readonly V3[], lies: Float32Array, there: Float3
     })
     s.room(ring.length * 3 + 90)
     for (let n = 2; n < ring.length; n++) for (const q of [ring[0]!, ring[n - 1]!, ring[n]!]) put(q.p, q.n, paint(q))
-    ring.forEach((q, n) => { const next = ring[(n + 1) % ring.length]!; if (q.edge && next.edge && q.high < 1.2 && next.high < 1.2) lip(q, next) })
+    ring.forEach((q, n) => { const next = ring[(n + 1) % ring.length]!; if (!q.edge || !next.edge || q.high > 1.2 || next.high > 1.2) return
+      lip(q, next)
+      const [x, , z] = q.p, d = hash(Math.round(x * 7), Math.round(z * 7), 61), out = 0.35 + 1.1 * hash(Math.round(x * 7), Math.round(z * 7), 62), [u, v] = [x + q.out[0] * out, z + q.out[1] * out]
+      if (d < 0.16) { s.room(108); crumbs(s, d * 90, 0.07 + 60 * d ** 3, [u, ground(u, v) + 0.02, v]) }
+    })
   }
   for (let j = 1; j < W - 2; j++) for (let i = 1; i < W - 2; i++) {
     const four = [j * W + i, (j + 1) * W + i, (j + 1) * W + i + 1, j * W + i + 1], least = Math.min(...four.map((k) => there[k]!)), most = Math.max(...four.map((k) => there[k]!))
@@ -135,8 +134,13 @@ function drift(s: Sink, points: readonly V3[], lies: Float32Array, there: Float3
   }
 }
 
+/** What has come off its edge and lies before it for a day: lumps of it, as large as a paw. */
+function crumbs(s: Sink, seed: number, size: number, [x, y, z]: V3): void {
+  const ring = (k: number, u: number): V3 => { const a = (k / 6) * 6.283, r = size * Math.sin(u * 2.1 + 0.25) * (0.75 + 0.5 * lump(k * 1.7, u * 3, seed, 51)); return [x + Math.cos(a) * r, y + size * 0.62 * Math.cos(u * 2.1 + 0.25) * (0.8 + 0.4 * lump(seed, k, u * 2, 52)), z + Math.sin(a) * r] }
+  skin(s, [0, 0.4, 0.75, 1].flatMap((u) => Array.from({ length: 7 }, (_, k) => ring(k % 6, u))), 7, (_p, _n, _i, j) => tinted(0.03 + 0.05 * j, 1 - 0.06 * j), ALP.snow, { round: true })
+}
 export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[]> {
-  const ground: Ground = site.land, wells = melted(), lay: Ground = (x, z) => Math.max(top(x, z) - wells(x, z), ground(x, z) - 0.14)
+  const ground: Ground = site.land, lay: Ground = (x, z) => Math.max(top(x, z) - melted(x, z), ground(x, z) - 0.14)
   // The drift and the tongue, in pieces of twelve metres; each knows one row of its neighbours.
   const D = 0.7, N = 18, W = N + 3
   for (let z0 = -366; z0 < -258; z0 += D * N) for (let x0 = 60; x0 < 274; x0 += D * N) {
@@ -145,10 +149,9 @@ export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[
     for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
       const [x, z] = [x0 + (i - 1) * D, z0 + (j - 1) * D], g = ground(x, z), h = lay(x, z), k = j * W + i
       lies[k] = h - g
-      // Its edge is blunt: he sinks in there by a hand's breadth.
       points.push([x, h + BLUNT * rise(0.1, 0.45, h - g) * (1 - rise(0.8, 2.4, h - g)), z])
       if (lies[k]! > 0) some = true
-      // It ends where it is still half a hand thick, in bays; only where a path goes over it have wheels and feet worn it down to nothing.
+      // It ends where it is still half a hand thick, in bays; where a path goes over it wheels and feet have worn it to half of that.
       there[k] = lies[k]! - LIP * (1 + 0.45 * hills(x / 2.9, z / 2.6, 41)) * (lies[k]! > 0 && lies[k]! < 1 ? 0.55 + 0.45 * rise(1, 5, site.road(x, z)) : 1)
       if (byPath) there[k] = passes(x, z) ? -1 : Math.min(there[k]!, free(x, z))
     }
@@ -176,7 +179,7 @@ export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[
   const skinned = [...rows, ...Array.from({ length: 14 }, (_, j) => Array.from({ length: S + 1 }, (_, i) => { const { x, z, way } = onPath(ROOF.from + (i / S) * long), a = mix(-1.7, -BACK, (j + 1) / 14), [u, v] = [x - way[1] * a, z + way[0] * a]; return { p: [u, lay(u, v) + 0.015, v] as V3, deep: 0 } }))]
   const roof = skinned.flat()
   for (const cols of pieces(S, 14)) {
-    site.draw((s) => skin(s, roof.map((q) => q.p), S + 1, (_p, _n, i, j) => { const { deep } = roof[j * (S + 1) + i]!; return tinted(deep, 1 - 0.3 * deep * (1 - rise(2, 14, j))) }, ALP.snow, { cols }), { seen: 900 })
+    site.draw((s) => skin(s, roof.map((q) => q.p), S + 1, (_p, _n, i, j) => { const { deep } = roof[j * (S + 1) + i]!; return tinted(deep, (1 - 0.3 * deep * (1 - rise(2, 14, j))) * (1 - 0.5 * (1 - rise(1, 6, j)))) }, ALP.snow, { cols }), { seen: 900 })
     yield
   }
   // Its two ends: one face each, from the hollow round to the top, as thick as it is there and as round as what melts is; and on behind its back wall, until the drift has it.
@@ -186,17 +189,18 @@ export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[
     // The one way from its foot behind up through the hollow to the edge, the other over the top to the same place.
     const under: { p: V3; deep: number }[] = [...[-BACK, -13.5, -11, -9.4].map((a) => { const q = behind(a); return { p: [q[0], base - 1.2, q[2]] as V3, deep: 0.5 } }), ...face.slice(0, edge + 1)]
     const over: { p: V3; deep: number }[] = [...Array.from({ length: 16 }, (_, n) => ({ p: behind(mix(-BACK, -1.9, n / 16)), deep: 0 })), ...face.slice(edge).reverse()]
-    const lower = evenly(under, 44), upper = evenly(over, 44), points: V3[] = [], deep: number[] = [], M = 16
-    for (let j = 0; j <= M; j++) for (let k = 0; k <= 44; k++) {
-      const a = lower[k]!, b = upper[k]!, long = Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1], b.p[2] - a.p[2]), r = Math.min(long / 2, 1.5)
-      // Round one corner, straight on, round the other.
-      const l = (j / M) * (Math.PI * r + long - 2 * r), far = l < (Math.PI / 2) * r ? [r - r * Math.cos(l / r), r * Math.sin(l / r)] : l < (Math.PI / 2) * r + long - 2 * r ? [r + l - (Math.PI / 2) * r, r] : [long - r + r * Math.sin((l - (Math.PI / 2) * r - long + 2 * r) / r), r * Math.cos((l - (Math.PI / 2) * r - long + 2 * r) / r)]
-      const t = long > 0.01 ? far[0]! / long : 0, round = Math.sin(Math.PI * (j / M)), o = -0.08 + far[1]! * (1 + 0.25 * hills(k / 5, j / 7, 28)) + round * Math.min(1, long / 2) * (0.9 * (licked(k * 0.42, t * long * 0.5) - 0.5) + 0.5 * hills(k / 7, t * 2, 29))
+    const [A, M] = [44, 16], lower = evenly(under, A), upper = evenly(over, A), points: V3[] = [], deep: number[] = []
+    for (let j = 0; j <= M; j++) for (let k = 0; k <= A; k++) {
+      const a = lower[k]!, b = upper[k]!, long = Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1], b.p[2] - a.p[2]), r = Math.max(0.001, Math.min(long / 2, 1.5))
+      // Round one corner, straight on, round the other: how far along from the one to the other, and how far out of the face.
+      const bend = (Math.PI / 2) * r, l = (j / M) * (2 * bend + long - 2 * r), past = (l - bend - long + 2 * r) / r
+      const [on, far] = l < bend ? [r - r * Math.cos(l / r), r * Math.sin(l / r)] : past < 0 ? [r + l - bend, r] : [long - r + r * Math.sin(past), r * Math.cos(past)], t = long > 0.01 ? on / long : 0
+      const o = -0.08 + far * (1 + 0.25 * hills(k / 5, j / 7, 28)) + Math.sin(Math.PI * (j / M)) * Math.min(1, long / 2) * (0.9 * (licked(k * 0.42, t * long * 0.5) - 0.5) + 0.5 * hills(k / 7, t * 2, 29))
       points.push([mix(a.p[0], b.p[0], t) + out[0] * o, mix(a.p[1], b.p[1], t), mix(a.p[2], b.p[2], t) + out[1] * o])
       deep.push(mix(a.deep * 0.72, 0, rise(0.1, 0.95, t)))
     }
-    site.draw((s) => skin(s, points, 45, (_p, _n, k, j) => tinted(deep[j * 45 + k]!), ALP.snow, { turn: !turn }), { seen: 900 })
-    for (const side of [turn, !turn]) site.draw((s) => skin(s, points.filter((_, n) => Math.floor(n / 45) % 4 === 0 && (n % 45) % 4 === 0), 12, WHITE, ALP.snow, { turn: side }), { solid: 'only', floor: 'snow' })
+    site.draw((s) => skin(s, points, A + 1, (_p, _n, k, j) => tinted(deep[j * (A + 1) + k]!), ALP.snow, { turn: !turn }), { seen: 900 })
+    for (const side of [turn, !turn]) site.draw((s) => skin(s, points.filter((_, n) => Math.floor(n / (A + 1)) % 4 === 0 && (n % (A + 1)) % 4 === 0), A / 4 + 1, WHITE, ALP.snow, { turn: side }), { solid: 'only', floor: 'snow' })
     yield
   }
   site.draw((s) => skin(s, rows.filter((_, j) => j % 3 === 0 || j === K).flatMap((r) => r.filter((_, i) => i % 7 === 0).map((q) => q.p)), S / 7 + 1, WHITE, ALP.snow, { turn: true }), { solid: 'only', floor: 'snow', airy: true })
