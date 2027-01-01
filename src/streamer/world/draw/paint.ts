@@ -875,15 +875,16 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const seenBy = (view: View): Lens => {
       if (out('sky')) alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine, k.screen.depth, !!(look.fine || look.waits), rimmed)
       if (steadies) [k.screen, k.spare] = [k.spare, k.screen]
+      const hides = leaves ? k.hidden.for(view) : null
       scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, much, meadow, old,
-        look.wires && (() => k.wire.draw(look.wires, view, width, height, 1 / exposure(sky, look), cost)), leaves ? k.hidden.for(view) : null)
+        look.wires && (() => k.wire.draw(look.wires, view, width, height, 1 / exposure(sky, look), cost)), hides)
       // (Before the water: what lies in a brook is seen through it.)
       if (leaves) k.hidden.looks(k.screen, view)
       // Water that runs downhill lies over all of that, and shows it.
       if (style === 'alp') k.map!.brook?.draw(style, s, view, k.screen, fine, (p) => {
         p.use()
         dressed(k)(p)
-      }, cost)
+      }, cost, hides)
       if (style === 'alp') k.map!.grove?.air(s, view, k.screen, pace.level(), (p) => {
         p.use()
         dressed(k)(p)
