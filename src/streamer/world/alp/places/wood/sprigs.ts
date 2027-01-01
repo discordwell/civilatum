@@ -133,7 +133,7 @@ const bilberry: Kind = {
       for (let i = 0; i < n; i++) { a += (i % 2 ? 1 : -1) * mix(0.3, 0.9, r()); o = [o[0] + Math.cos(a) * mix(0.28, 0.6, r()), o[1] + mix(0.55, 0.9, r()) * (1 - i * 0.05), o[2] + Math.sin(a) * mix(0.28, 0.6, r())]; points.push(o) }
       // It has edges, and where a twig goes off it is a little thicker.
       stick(p, points, (v, u) => 0.058 * (1 - 0.55 * v) * (near ? 1 : 1 + 0.25 * Math.cos(u * Math.PI * 4)), (_, v) => blend([0.3, 0.27, 0.13], [0.38, 0.47, 0.15], step(0, 0.35, v)), 0, (v) => v, [8, 3, 2][near]!)
-      const leaves = [7, 5, 3][near]!
+      const leaves = [7, 5, 4][near]!
       for (let i = 1; i <= n; i++) for (let t = 0; t < (i < 3 ? 1 : 3); t++) {
         // (Each twig has dice of its own: so it is the same bush from wherever one sees it.)
         const own = dice(1000 + k * 64 + i * 8 + t), b = a + t * 2.2 + i * 1.3 + own(), q = points[i]!, long = mix(0.7, 1.3, own()), up = mix(0.15, 0.6, own()), lean = mix(0.25, 0.9, own()) * (own() > 0.5 ? 1 : -1), bears = own() > 0.52, ripe = ((k * 14 + i * 3 + t) * 0.618) % 1, more = dice(5000 + k * 64 + i * 8 + t)
@@ -143,7 +143,7 @@ const bilberry: Kind = {
         if (!near) stick(p, [q, ...Array.from({ length: leaves }, (_, l) => end(node(l), l))], (v) => 0.03 * (1 - 0.55 * v), [0.42, 0.5, 0.17], 0, () => i / n, 3)
         for (let l = 0; l < leaves; l++) {
           const v = node(l), c = near ? end(v) : end(v, l), e = b + (l % 2 ? 1 : -1) * mix(0.6, 1.1, more()), to = unit([Math.cos(e), mix(-0.15, 0.5, more()), Math.sin(e)]), size = mix(0.34, 0.52, more()) * (near === 2 ? 1.7 : near ? 1.2 : 1), g = more()
-          leaf(p, c, to, rolled(to, unit(cross([0, 1, 0], to)), near === 2 ? 0 : lean + 0.5 * (more() - 0.5)), (x) => (near === 2 ? 0.4 * (1 - x) : 0.32), size, (_, x) => blend(blend([0.2, 0.36, 0.09], [0.45, 0.58, 0.17], g), g > 0.93 ? [0.62, 0.3, 0.12] : [0.36, 0.52, 0.16], x), near === 2 ? 2 : M.blade, near === 2 ? [1, 1] : near ? [1, 2] : [2, 4], [i / n, i / n], { fold: near ? 0.3 : 0.38, hang: near ? 0.12 : 0.24, thin: 0.75, own: near === 2 ? -1 : g })
+          leaf(p, c, to, rolled(to, unit(cross([0, 1, 0], to)), lean + 0.5 * (more() - 0.5)), () => 0.32, size, (_, x) => blend(blend([0.2, 0.36, 0.09], [0.45, 0.58, 0.17], g), g > 0.93 ? [0.62, 0.3, 0.12] : [0.36, 0.52, 0.16], x), M.blade, ([[2, 4], [1, 2], [1, 1]] as const)[near]!, [i / n, i / n], { fold: near ? 0.3 : 0.38, hang: near ? 0.12 : 0.24, thin: 0.75, own: g })
         }
         // A berry hangs under the twig, on a thread; one in six is still red, and one in ten green.
         if (bears) {
