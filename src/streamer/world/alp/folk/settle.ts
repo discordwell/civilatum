@@ -177,7 +177,9 @@ function onHim(id: Who, draw: Lift['draw']): Lift['draw'] {
     // The ear on the side of the lens: his nose points away from it, and both his eyes stay free. When he turns his head meanwhile whoever leans there comes over to the other one, upright half way.
     const ear = soft.to('ear', Math.sin(left - face) < 0 ? -1 : 1, 5), hello = rides && !p.falls && bows ? smooth((p.t - HELLO.from) / HELLO.comes) * (1 - smooth((p.t - HELLO.till) / HELLO.goes)) : 0
     // Until he sits he looks where he wants to go; then so far past the eye that one sees his face, on the side on which he is already; and the wrong way he sits backwards as it is.
-    const it = was && p.now >= was.now && p.now - was.now < 0.5 ? was : { now: p.now, past: -left, by: 0 }, to = hello > 0.5 ? face - ear * 0.5 - left : p.wrong > 0.5 || Math.abs(left) < shows ? -left : shows * (Math.sin(it.past) > 0 ? 1 : -1)
+    const late = !was || p.now < was.now || p.now - was.now > 0.5, it = late ? { now: p.now, past: -left, by: 0 } : was, to = hello > 0.5 ? face - ear * 0.5 - left : p.wrong > 0.5 || Math.abs(left) < shows ? -left : shows * (Math.sin(it.past) > 0 ? 1 : -1)
+    // Whoever has sat there for a while and was not drawn is there already.
+    if (late && p.t > 0.5) it.past = to
     if (rides) {
       it.past += turn(to - it.past) * (1 - Math.exp(-(p.now - it.now) * 6))
       it.by = turn(left + it.past)
@@ -212,7 +214,7 @@ const beside = (a: number, ahead: number, high: number, far: number): Frame => h
 export const HANGS: Readonly<Record<Who, Pick<Guest, 'wants' | 'neck' | 'back' | 'slice' | 'hangs'>>> = {
   snail: { wants: 'lettuce', neck: [1.2, 0.6, 0.2], back: [-0.92, 0.72, -0.1], slice: 0.27, hangs: (p) => (p.does === 'rides' ? beside(toLens(p), -0.36, 0.95, 0.62) : null) }, frog: { wants: 'pond', neck: [0.62, 0.66, 0.36], back: [-0.5, 0.77, 0.84], slice: 0.33 }, marmot: { wants: 'rocks', neck: [0.58, 1.9, 0.36], back: [-0.56, 1.5, 0.16], slice: 0.3 },
   hedgehog: { wants: 'hedge', neck: [0.8, 0.5, 0.34], back: [-0.72, 1.6, 0.65], slice: 0.29, hangs: (p) => (p.does === 'rides' ? beside(clamp(toLens(p), -1.3, 1.3), 0, 0.5, 1.05) : held([1, 0.27, 0], 0.95)) },
-  dormouse: { wants: 'hollow', neck: [0.7, 0.72, 0.34], back: [-0.5, 1.36, 1.4], slice: 0.32, hangs: (p) => (p.does === 'waits' ? held([1.4, 0.3, 0.36], 0.35, -0.15) : held([-0.45, 1.66, 0], 0.25, toLens(p))) },
+  dormouse: { wants: 'hollow', neck: [0.7, 0.72, 0.34], back: [-0.5, 1.36, 1.4], slice: 0.32, hangs: (p) => (p.does === 'waits' ? held([1.4, 0.3, 0.36], 0.35, -0.15) : held([-0.35, 1.56, 0], -0.1, toLens(p))) },
 }
 /** All who want to be taken somewhere. One line in the builder of the alp. */
 export function passengers(site: Site): void {

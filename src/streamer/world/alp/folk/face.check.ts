@@ -1,9 +1,9 @@
 // tsx src/streamer/world/alp/folk/face.check.ts [v] [seconds] [name]: whose picture is it? The autopilot's ride from the cellar door on, as far as it goes (default 176 s), from the eye one plays with. In every picture with somebody on his
-// hats or on the way up there: does he lie before one of the mouse's eyes, is he in one of his ears, and how large is he beside him? And does he ever jump from one tick to the next: getting on, up there, thrown, getting off? What is drawn is asked, corner by corner, and not the pose. `v`: every picture in which an eye is not free.
+// hats or on the way up there: does he lie before one of the mouse's eyes, is he in one of his ears, does he turn his back to us, and how large is he beside him? And does he ever jump from one tick to the next: getting on, up there, thrown, getting off? What is drawn is asked, corner by corner, and not the pose. `v`: every picture in which an eye is not free.
 // With a name only this one is asked, from where he waits: he gets on, rides along for six seconds, and falls off with him.
 import { add, cross, dot, FLOATS, len, mul, Sink, sub, unit } from '../../../deadwatch/ending/mesh'
 import { game } from '../../games/alp'
-import { fleshed } from '../../cast/craft/flesh'
+import { fleshed, found, lengthOf } from '../../cast/craft/flesh'
 import { framesOf } from '../../hero/bones'
 import { hero, type HeroFrames } from '../../hero'
 import { liftsOf, meOf, riders } from '../../isle/lift'
@@ -34,7 +34,7 @@ function covers(d: Float32Array, n: number, from: V3, to: V3): boolean {
   }
   return false
 }
-interface Told { ear: number; pictures: number; hidden: number; faces: number; worst: number; sat: number; high: number; wide: number }
+interface Told { ear: number; /** Pictures in which somebody looks away from the eye, once he has sat for a second. */ back: number; pictures: number; hidden: number; faces: number; worst: number; sat: number; high: number; wide: number }
 /** From his soles to the crown of his helmet, and from the edge of one ear to that of the other. */
 const him = { high: 0, ears: 0 }
 const told = new Map<string, Told>(), one = new Sink(), his = new Sink()
@@ -86,7 +86,7 @@ function look(s: State): void {
   riders(one, w, s, shot, top, frames.lid)
   const all = fleshed(one, 'outline'), right = unit(cross(e.up, unit(sub(e.at, e.aim)))), on = (d: Float32Array, n: number, way: V3): number => { let [low, high] = [Infinity, -Infinity]; for (let i = 0; i < n; i += FLOATS) { const v = d[i]! * way[0] + d[i + 1]! * way[1] + d[i + 2]! * way[2]; low = Math.min(low, v); high = Math.max(high, v) } return high - low }
   const facing = dot(unit(head[0]!.x), unit(sub(shot.at, head[0]!.o))) > 0.1, hid = facing ? Math.max(...eyesOf(head[0]!, shot.at).map((dots) => dots.filter((p) => covers(all.data, all.n, shot.at, p)).length / DOTS.length)) : 0
-  const id = up.map((a) => a.id).join('+'), t = told.get(id) ?? { ear: 0, pictures: 0, hidden: 0, faces: 0, worst: 0, sat: 0, high: 0, wide: 0 }
+  const id = up.map((a) => a.id).join('+'), t = told.get(id) ?? { ear: 0, back: 0, pictures: 0, hidden: 0, faces: 0, worst: 0, sat: 0, high: 0, wide: 0 }
   told.set(id, t)
   t.pictures++
   t.faces += +facing
@@ -97,6 +97,8 @@ function look(s: State): void {
   t.ear = Math.max(t.ear, inside / (all.n / FLOATS))
   if (loud && inside / (all.n / FLOATS) > 0.02) console.log(`  ${s.tick} ${id}: ${((inside / (all.n / FLOATS)) * 100).toFixed(0)} % of him in an ear`)
   t.worst = Math.max(t.worst, hid)
+  // The first bone of each of them looks the way he does.
+  for (let i = 0; i < one.n;) { const f = found(one.data, i); i += f ? lengthOf(f.it) : FLOATS; if (!f) continue; const m = f.bones, x: V3 = [m[0]!, m[4]!, m[8]!], o: V3 = [m[3]!, m[7]!, m[11]!], to = sub(shot.at, o); if (up.every(({ id: n }) => meOf(s, n)?.does === 'rides' && s.tick - meOf(s, n)!.since > 60) && (x[0] * to[0] + x[2] * to[2]) / Math.hypot(x[0], x[2]) / Math.hypot(to[0], to[2]) < 0) t.back++ }
   if (up.every(({ id: n }) => meOf(s, n)?.does === 'rides')) { t.sat++; t.high += on(all.data, all.n, [0, 1, 0]); t.wide += on(all.data, all.n, right) }
   if (loud && hid) console.log(`  ${s.tick} ${id}: ${(hid * 100).toFixed(0)} % of an eye, ${up.map((a) => { const me = meOf(s, a.id)!; return `${me.does} ${s.tick - me.since}` }).join(', ')}`)
 }
@@ -117,6 +119,6 @@ for (let t = 0; t < seconds * 60; t++) {
 }
 console.log(`he: ${him.high.toFixed(2)} m from sole to crown, ${him.ears.toFixed(2)} m from ear to ear`)
 let bad = 0
-for (const [id, t] of told) { bad += t.hidden; console.log(`${id.padEnd(16)} ${t.pictures} pictures, his face in ${t.faces}; AN EYE HIDDEN IN ${t.hidden}, ${(t.worst * 100).toFixed(0)} % of it at the most; ${(t.ear * 100).toFixed(0)} % of him in an ear at the most; on average ${(t.high / t.sat).toFixed(2)} m high (${(t.high / t.sat / him.high).toFixed(2)} of him), ${(t.wide / t.sat).toFixed(2)} m across the picture (${(t.wide / t.sat / him.ears).toFixed(2)} of his ears)`) }
+for (const [id, t] of told) { bad += t.hidden; console.log(`${id.padEnd(16)} ${t.pictures} pictures, his face in ${t.faces}; AN EYE HIDDEN IN ${t.hidden}, ${(t.worst * 100).toFixed(0)} % of it at the most; ${(t.ear * 100).toFixed(0)} % of him in an ear at the most; his back in ${t.back}; on average ${(t.high / t.sat).toFixed(2)} m high (${(t.high / t.sat / him.high).toFixed(2)} of him), ${(t.wide / t.sat).toFixed(2)} m across the picture (${(t.wide / t.sat / him.ears).toFixed(2)} of his ears)`) }
 for (const [id, { far, when }] of [...jumps, ...slices]) console.log(`${id.padEnd(16)} goes ${far.toFixed(2)} m in one tick at the most (${when})`)
 process.exit(bad ? 1 : 0)
