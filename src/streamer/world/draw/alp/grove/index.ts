@@ -24,7 +24,7 @@ const FINE = [44, 30, 20, 12] as const
 /** So much nearer the finer nets begin and everything ends, and so many of the small ones are left, on a weaker machine. */
 const LESS = [{ near: 1, small: 1 }, { near: 0.7, small: 0.75 }, { near: 0.45, small: 0.55 }, { near: 0.25, small: 0.35 }] as const
 /** From far off the wood is its boughs, five thousand of them: on a weaker machine every second is left from so many metres on, and then every third, each so much larger (the dark in the middle of their crown closes what is left between them); and from so many on nobody sees its floor for trunks. */
-const FAR_OFF = [{ half: Infinity, third: Infinity, floor: Infinity }, { half: 260, third: 400, floor: 130 }, { half: 190, third: 300, floor: 100 }, { half: 110, third: 160, floor: 60 }] as const, LARGER = [1, 1, 1.15, 1.25] as const
+const FAR_OFF = [{ half: Infinity, third: Infinity, floor: Infinity }, { half: 400, third: Infinity, floor: 130 }, { half: 300, third: 450, floor: 100 }, { half: 200, third: 320, floor: 60 }] as const, LARGER = [1, 1, 1.15, 1.25] as const
 /** Where the picture's depth is read. */
 const DEEP = 9
 /** What covers the ground by the thousand, and lies in squares; everything else is there once and for all. */
