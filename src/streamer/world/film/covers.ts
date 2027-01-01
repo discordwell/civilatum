@@ -4,6 +4,7 @@ import { drawCarried } from '../isle/pocket'
 import { cornersOf, STRIDE } from '../land/blocks'
 import { boxOf } from '../land/kept'
 import { lens } from '../land/lens'
+import { madeWay } from '../draw/strip'
 import { boxOfOne, goings, whole, whoseIs, type Goings } from '../draw/way'
 import { oneOf } from '../draw/troupe'
 import { room } from '../ride/careye'
@@ -77,7 +78,7 @@ export function covers(w: World, game: Game<any>) {
     const copy = (id: string, key: unknown, prop: Prop, f: Frame, thing: () => Thing): void => {
       const { mid, half } = box(prop), m = add(add(add(f.o, f.x, mid[0]), f.y, mid[1]), f.z, mid[2]), r = Math.hypot(...scaled(f.x, half[0]), ...scaled(f.y, half[1]), ...scaled(f.z, half[2]))
       if (r < SMALL || !between(m, r) || goes.of(key, m, scaled(f.x, half[0]), scaled(f.y, half[1]), scaled(f.z, half[2]), whoseIs(prop)) > 0.5) return
-      things.push(thing())
+      things.push(Object.assign(thing(), { built: true }))
     }
     const frame = (f: ArrayLike<number>, i: number): Frame => ({ o: [f[i]!, f[i + 1]!, f[i + 2]!], x: [f[i + 3]!, f[i + 4]!, f[i + 5]!], y: [f[i + 6]!, f[i + 7]!, f[i + 8]!], z: [f[i + 9]!, f[i + 10]!, f[i + 11]!] })
     /** What a sink holds now: whoever is made of bones goes one by one, the rest as it is. */
@@ -90,7 +91,7 @@ export function covers(w: World, game: Game<any>) {
         plain(i)
         const at = i
         from = i += lengthOf(one.it)
-        if (between(one.foot, one.size) && goes.of(`${id} ${k}`, ...boxOfOne(one.foot, one.size), 'lives') <= 0.5) things.push(alone(`${id}: ${one.it.id}`, (s) => outline(s, found(sink.data, at)!)))
+        if (between(one.foot, one.size) && (one.it.stays ? 0 : goes.of(`${id} ${k}`, ...boxOfOne(one.foot, one.size), 'lives')) <= 0.5) things.push(alone(`${id}: ${one.it.id}`, (s) => outline(s, found(sink.data, at)!)))
         k++
       }
       plain(sink.n)
@@ -100,7 +101,7 @@ export function covers(w: World, game: Game<any>) {
       const near = Math.hypot(...[0, 1, 2].map((k) => Math.max(b.low[k]! - eye.at[k]!, 0, eye.at[k]! - b.high[k]!)))
       if (near > far + PAST) continue
       const o = [0, 1, 2].map((k) => (b.low[k]! + b.high[k]!) / 2) as unknown as V3
-      things.push({ id: `${BUILT}${w.map.places[b.place]?.id ?? b.place}`, data: cornersOf(b), from: 0, to: b.n * STRIDE, each: STRIDE, o, r: Math.hypot(...sub(b.high, b.low)) / 2 })
+      things.push({ id: `${BUILT}${w.map.places[b.place]?.id ?? b.place}`, data: cornersOf(b), from: 0, to: b.n * STRIDE, each: STRIDE, o, r: Math.hypot(...sub(b.high, b.low)) / 2, built: true })
     }
     const stamped = (id: string, prop: Prop, f: Frame): Thing => alone(id, (s) => stamp(s, partOf(prop), f))
     for (const { j, i, r } of yards.get(yard(eye.at[0], eye.at[2])) ?? []) {
@@ -145,7 +146,7 @@ export function covers(w: World, game: Game<any>) {
     carried.clear()
     drawCarried(carried, s, shot)
     taken('who comes along', carried)
-    const { hid, near } = whoCovers(eye, things, slab, shape), land = grounded(w, eye.at, slab)
+    const { hid, near } = whoCovers(eye, things, slab, shape, w.map.level && madeWay(eye, slab.foot, shape)), land = grounded(w, eye.at, slab)
     let [all, most, by, full, what] = [0, 0, '', 0, '']
     for (const [i, n] of hid) { all += n; if (n > most) [most, by] = [n, things[i]!.id] }
     // What a place has built is all in one, walls to both sides of him and the roof, and so is a tunnel: in there he stands free. So with those it is one side of him that counts.

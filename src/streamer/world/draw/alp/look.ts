@@ -77,7 +77,7 @@ ${tiles.map((t) => `const int T_${t.toUpperCase()}=${tileNo(t)};`).join(' ')}
 const vec3 ALPS[${tiles.length}]=vec3[${tiles.length}](${list((t) => `vec3(${TILES[t].slice(0, 3).map(n1).join()})`)});
 const float DEEPS[${tiles.length}]=float[${tiles.length}](${list((t) => n1(+(TILES[t][3] === 0 && TILES[t][4] === 1 ? 0.24 : TILES[t][4] - TILES[t][3]).toFixed(3)))});
 /** A tile of its own at metres \`q\`, drawn \`size\` times as large. */
-vec4 alps(int i, vec2 q, vec2 qx, vec2 qy, float size){ vec2 m=ALPS[i].xy*size; m/=exp2(again.w); return textureGrad(alpine,vec3(q/(ALPS[i].xy*size),float(i)),qx/m,qy/m); }
+vec4 alps(int i, vec2 q, vec2 qx, vec2 qy, float size){ vec2 m=ALPS[i].xy*size; m/=again.y; return textureGrad(alpine,vec3(q/(ALPS[i].xy*size),float(i)),qx/m,qy/m); }
 vec2 leans(vec4 t, int i){ return (t.rg*2.-1.)*ALPS[i].z; }
 /** Three numbers for a thing or a cell. */
 vec3 whoIs(vec2 p){ vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973)); a+=dot(a,a.yzx+33.33); return fract((a.xxy+a.yzz)*a.zyx); }

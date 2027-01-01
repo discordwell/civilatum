@@ -313,6 +313,11 @@ export interface MapDef {
   start: Spot
   /** These are built before the others, so that what can be knocked over there has the same number whether the others come with them or later. */
   first?: readonly string[]
+  /** The eye behind him is as high as his own, keeps the horizon where it is, and looks for a clear view of him (ride/level.ts). Left out, it is low and looks up at him. */
+  level?: {
+    /** How high the grass stands at a point, in metres: an eye that waits for somebody who has fallen waits over it. */
+    grass(w: World, x: number, z: number): number
+  }
   /** What grows where, in the style `alp`: the painter asks once, a little at a time. alp/flora/grows.ts */
   flora?(w: World): Generator<void, Flora, void>
   /** Says of the corners of a shape how they lie on it, along and across, a little at a time: only the alp wants to know (draw/alp/axes.ts). */
@@ -970,6 +975,8 @@ export interface Fall {
   /** He has come down for the first time: when, from how high, and what became of it. `puff`: he bounces on; `flat`: as flat as paper; `shape`: he leaves one of himself
    * in something soft; `hole`: he is through it, hats and all. `n` is the way out of the ground there. ride/splat.ts */
   hit?: { tick: number; high: number; how: 'puff' | 'flat' | 'shape' | 'hole'; at: V3; n: V3 }
+  /** For so many ticks he has stood in the air, his face to whoever looks (ride/level.ts, FACE): whatever he does in the fall waits for as long. */
+  face?: number
   /** Something soft has him (ride/fling.ts `catchHim`): from where, and to where. */
   caught?: { from: V3; at: V3; tick: number }
   /** The cheese as one sees it, which weighs something: it skids, rocks like a coin, lies there like a stone, and is where `thing` is before he has it. Only for the eye: no rule reads it. Its
@@ -1314,7 +1321,7 @@ export interface Eye {
   on?: V3
   /** 1: whatever has a foot of its own, a flower, a tree, a post, is gone while it stands so near to the eye, nearer than he does, that it would fill the picture. ride/eye.ts */
   near?: number
-  /** The wires of the basket (STUFF.wire) between it and the eye: 0 all there, 1 gone. places/heap/inside.ts */
+  /** The wires of the basket (STUFF.wire) between it and the eye: 0 all there, 1 gone. places/heap/inside.ts. And in the style `alp` all that is built and stands right before the lens: with a roof over it that stays. ride/level.ts */
   open?: number
   /** Time stands still, and one looks at him alone: nothing needs a tree now, and what is before him goes also when it is as large as a house (draw/way.ts). isle/eyes.ts */
   still?: boolean

@@ -103,7 +103,7 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames
   const wheel = s.ride.kind === 'wheel'
   if (s.ride.kind === 'wheel') drawWheel(m, s, thing, s.ride.radius)
   // Each tick stays in the far future until the engine knows when it happens.
-  const since = (tick: number) => s.tick - tick
+  const since = (tick: number) => s.tick - tick, tumbles = since(f.tick) - (f.face ?? 0)
   const u = clamp(since(f.up) / Math.max(1, f.on - f.up))
   const t = s.tick / 60
   const down = ease((since(f.still) + 5) / 7)
@@ -126,7 +126,7 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames
     lift: 1.44, curl: 0.15, wag: 1,
   })
   // But first he looks at whoever looks at him: eyes wide, clear of the brim. That is the third of a second everybody waits for.
-  toward(p, 1 - ease((since(f.tick) - 20) / 8), {
+  toward(p, 1 - ease((tumbles - 20) / 8), {
     yaw: eye * 0.48, turn: eye * 0.52, nod: 0.1, shut: 0, wide: 1, mouth: 0.37, slip: 0.06, shell: 0.1, ears: 1, cheeks: 0,
   })
   // The flop is in the pose, so the tail can still curl up.
@@ -206,7 +206,7 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames
   // Through the roof, and nothing is left of him but the hole; his hats lie round it.
   if (landed?.gone) return local(landed.foot, [0, 1, 0])
   // The third of a second in which he looks at whoever looks at him.
-  if (wheel && (since(f.tick) < 26 || (s.tick > capOn(f) + 24 && !onFeet))) clears(p, scale(foot, size * grown(s)), shot.at)
+  if (wheel && (tumbles < 26 || (s.tick > capOn(f) + 24 && !onFeet))) clears(p, scale(foot, size * grown(s)), shot.at)
   const lid = mouse(m, s, foot, p, Math.sign(eye) || -1, shot, frames, undefined, wheel ? cap(s, f) : undefined)
   if (landed?.press) squash(m, from, foot, landed.press)
   // His helmet is still up there, and lands on them.

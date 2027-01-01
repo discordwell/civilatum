@@ -7,7 +7,7 @@ import { NEAR, type View } from './eye'
 import { bindTexture, FULL, pass, target, whole, type GL, type Pass, type Target } from './gpu'
 import { movers } from './goes'
 import { LIGHT } from './shade'
-import { NOWHERE } from './went'
+import { FLITTED, NOWHERE } from './went'
 
 /** So many pictures lie beside their place in so many ways before it begins again. So many make one that nobody sees run; and of a film, where each goes on from the one before, so many are enough. */
 const PLACES = 16
@@ -21,9 +21,15 @@ function halton(n: number, by: number): number {
 /** Farther than this in a tick, in metres, the eye has not gone there but cut; or so much turned (1 less its cosine). */
 const CUT = { metres: 1.6, turns: 0.06, ticks: 30 }
 
-/** How much of a new picture goes in, at a point that it has hit; how far what was may be from what is round about now, in spreads of that: where nothing goes and where something does. And how much of it is made crisp. */
-const NEW = 0.14, SPREAD = { still: 1.9, goes: 1.05 }
-export const CRISP = 0.22
+/**
+ * How much of a new picture goes in, at a point that it has hit; and how far what was may be from what is round about now, in spreads of that. What stands still and was there is known: it may keep nearly all it was, and only so
+ * is it crisp while one rides (1.05 for everything had taken every grain out of the ground, 2027-01-01). He is known but for his hair, and grass but for the wind in it, which is less than a point in a picture. Of what something else stood before nobody knows anything.
+ */
+const NEW = { known: 0.1, he: 0.12, sways: 0.16, else: 0.18, passes: 0.55 }, SPREAD = { known: 2.8, he: 1.7, sways: 1.9, else: 1.1 }
+/** So much of the picture's height a point goes in one picture, for that to begin and to be all there is. */
+const PASSES = { from: 0.0015, all: 0.011 }
+/** And how much of it is made crisp. */
+export const CRISP = 0.45
 
 const MIX = `
 in vec2 uv;
@@ -49,17 +55,20 @@ void main(){
   ivec2 at=ivec2(floor(p)), most_=ivec2(size)-1;
   vec2 f=p-vec2(at)-.5;
   // What is there now: of the nine points round about, each by how near it is to this one. A point of the screen is smaller than one of them.
-  float sharp=2.3*full.x*full.x/(size.x*size.x), sum=0., hit=0.;
+  float sharp=3.*full.x*full.x/(size.x*size.x), sum=0., hit=0.;
+  // And the same softly, for what has no picture before this one: else it would have steps until it has.
+  vec4 mild=vec4(0.);
   vec3 now=vec3(0.), mean=vec3(0.), two=vec3(0.);
   for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
     vec3 c=apart(texelFetch(light,clamp(at+ivec2(x,y),ivec2(0),most_),0).rgb);
     vec2 d=vec2(x,y)-f;
     float w=exp(-sharp*dot(d,d));
     now+=c*w; sum+=w; hit=max(hit,w);
+    mild+=vec4(c,1.)*exp(-1.9*dot(d,d));
     mean+=c; two+=c*c;
   }
   now/=sum;
-  float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy+how.z,vec2(.06711056,.00583715))));
+  float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+how.z);
   if(how.y>=0.){
     // Nothing has moved: all of them count the same.
     vec4 had=texelFetch(was,ivec2(gl_FragCoord.xy),0);
@@ -68,23 +77,30 @@ void main(){
     return;
   }
   vec2 by=texelFetch(ways,clamp(at,ivec2(0),most_),0).rg;
-  if(how.x<.5||by.x>${NOWHERE - 1}.){ color=vec4(whole_(now)+(grain-.5)/1023.,0.); return; }
+  if(how.x<.5||by.x>${NOWHERE - 1}.){ color=vec4(whole_(by.x>${FLITTED - 1}.&&how.x>.5?now:mild.rgb/mild.a)+(grain-.5)/1023.,0.); return; }
   mean/=9.;
-  vec2 goes=by*full;
-  float moves=smoothstep(.03,.6,length(goes));
-  vec3 wide=sqrt(max(two/9.-mean*mean,0.))*mix(${SPREAD.still},${SPREAD.goes},moves)+.0008;
+  // Whose point it is, and how sure the way (film.ts).
+  float whose=texelFetch(light,clamp(at,ivec2(0),most_),0).a;
+  vec2 trust=whose<.17?vec2(${SPREAD.he},${NEW.he}):whose>.9?vec2(${SPREAD.known},${NEW.known}):whose>.5?vec2(${SPREAD.sways},${NEW.sways}):vec2(${SPREAD.else},${NEW.else});
+  // Grass that goes by leans away from him and from the lens, and by more than the wind moves it: there it had become a watercolour. The faster it goes the more of it is new.
+  float passes=whose>.17&&whose<.9?smoothstep(${PASSES.from},${PASSES.all},length(by*vec2(full.x/full.y,1.))):0.;
+  trust=mix(trust,vec2(${SPREAD.else},${NEW.passes}),passes);
+  vec3 wide=sqrt(max(two/9.-mean*mean,0.))*trust.x+.0008;
   vec4 had=finely(uv-by);
   vec3 then=apart(had.rgb), out_=then-mean, far=abs(out_)/wide;
   float most=max(far.x,max(far.y,far.z));
   if(most>1.) then=mean+out_/most;
   // Its fourth number says how many pictures it is made of: nothing, one, two, or enough.
   float many=floor(had.a*3.+.5);
-  float much=max(${NEW}*hit,many<2.5?1./(many+2.):0.);
+  // Where what was says nothing, or something quite wrong, what is now has to do alone: softly.
+  now=mix(now,mild.rgb/mild.a,max(1.-.5*many,smoothstep(1.,3.,most)));
+  // And the farther what was lies from it, the more of what is now goes in: his paw before his belly had been a smear of both.
+  float much=max(max(trust.y*mix(hit,1.,passes),many<2.5?1./(many+2.):0.),.6*smoothstep(1.2,3.2,most));
   color=vec4(whole_(mix(then,now,much))+(grain-.5)/1023.,min(many+step(grain,.5),3.)/3.);
 }`
 
 /** One picture before this one: where from, and how large. */
-interface Before { of: World; tick: number; view: View; w: number; h: number; drawn: readonly [number, number] }
+interface Before { of: World; tick: number; view: View; w: number; h: number }
 
 export function steady(gl: GL) {
   let mixes: Pass | null = null
@@ -160,10 +176,10 @@ export function steady(gl: GL) {
       gl.uniform2f(p.at('size'), light.w, light.h)
       gl.uniform2f(p.at('full'), w, h)
       gl.uniform2f(p.at('off'), (off[0] * light.w) / 2, (off[1] * light.h) / 2)
-      gl.uniform3f(p.at('how'), +goesOn, collected ?? -1, (n % 64) * 5.588238)
+      gl.uniform3f(p.at('how'), +goesOn, collected ?? -1, (n * 0.61803399) % 1)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       two.reverse()
-      before = { of, tick, view, w, h, drawn: [light.w, light.h] }
+      before = { of, tick, view, w, h }
       return to
     },
     /** Nothing that was says anything any more. */

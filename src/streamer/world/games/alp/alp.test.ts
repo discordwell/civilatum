@@ -6,7 +6,7 @@ import { metresTo } from '../../isle/route'
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
 import { heightAt } from '../../solid/land'
-import type { Input, State, V3, World } from '../../types'
+import type { Eye, Input, State, V3, World } from '../../types'
 import { game, type Rules } from '.'
 import { hands, stand } from './hands'
 
@@ -148,4 +148,31 @@ it('whoever waits for a lift stands on the ground, and where he wants to be is g
     const [x, , z] = w.spots[name]!.at
     expect(Math.abs(w.solid.under(x, 200, z)!.y - heightAt(w.land, x, z)), name).toBeLessThan(1)
   }
+})
+
+// He had been set down in the cellar, in the dark, at the other end of the alp (whole.check, 2027-01-01).
+it('whoever is stuck twice in a row comes down on the path next to where he was', () => {
+  const { s, goes } = begins({ bells: ['yard'], at: [-232, w.solid.under(-232, 200, -102)!.y, -102, 0] }), stuck = (): void => { const at = s.ride.at; if (s.ride.kind === 'wheel') s.ride.stuck = 999; goes({ drive: 1 }, () => s.lost === s.tick, 5); expect(Math.hypot(s.safe.at[0] - at[0], s.safe.at[2] - at[2])).toBeLessThan(90) }
+  goes({}, () => false, 30)
+  stuck()
+  goes({ drive: 1 }, () => !s.fall && Math.hypot(s.ride.at[0] - s.safe.at[0], s.ride.at[2] - s.safe.at[2]) > 8, 700)
+  stuck()
+  goes({}, () => !s.fall, 600)
+  expect(Math.hypot(s.ride.at[0] + 232, s.ride.at[2] + 102)).toBeLessThan(90)
+})
+
+// In the best moment of the first minute one saw her back: she had gone on the way she had crawled before (2027-01-01).
+it('one sees the face of the snail when she is home', () => {
+  const p = w.spots['garden.gate']!, { s, r, goes } = begins({ bells: ['yard'], at: [...p.at, p.yaw] })
+  goes({}, () => false, 200)
+  const me = s.cast.snail as { does: string; at: V3; yaw: number }
+  me.at = [...s.ride.at]
+  let eye: V3 | null = null
+  const looks = (): void => { const { at, yaw } = s.ride; eye = game.eye!(r, s, w, { at: [at[0] - Math.cos(yaw) * 9, at[1] + 5, at[2] + Math.sin(yaw) * 9], aim: at, up: [0, 1, 0], wide: 0.9, shape: 16 / 9 } as Eye, 16 / 9)?.at ?? null }
+  goes('hands', () => { looks(); return me.does === 'there' }, 60 * 90)
+  expect(me.does).toBe('there')
+  goes({}, () => { looks(); return false }, 60)
+  expect(eye).toBeTruthy()
+  const to = Math.atan2(me.at[2] - eye![2], eye![0] - me.at[0])
+  expect(Math.abs(Math.atan2(Math.sin(to - me.yaw), Math.cos(to - me.yaw)))).toBeLessThan(1.4)
 })

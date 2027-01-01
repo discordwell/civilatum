@@ -1,8 +1,8 @@
 // The meadow of the alp: turf, high grass and flowers round the eye, on whatever says that something grows there (alp/flora/). In place of the island's lawn (draw/tufts.ts), and only in the style `alp`.
 import { CORNER, Plant } from '../../alp/flora/leafage'
 import { type Kind, type Near } from '../../alp/flora/plants'
-import { FLOWERS, LAYERS, MOST, type Flora } from '../../alp/flora/sown'
-import { ALL, PLANT, tuftsAt, YARD as SQUARE, yardAt } from '../../alp/flora/stands'
+import { FLOWERS, MOST, YARD as SQUARE, type Flora } from '../../alp/flora/sown'
+import { ALL, PLANT, tuftsAt, yardAt } from '../../alp/flora/stands'
 import { AGAIN as REGROWS, meadowOf } from '../../alp/flora/clocks'
 import type { State, World } from '../../types'
 import type { Cover } from '../cover'
@@ -70,7 +70,7 @@ const reach = (n: number, step: 0 | 1 | 2, near: readonly number[]): [number, nu
 const AGAIN = { goes: 1.2, turns: 0.12 }
 const NETS = [0, 1, 2] as const
 
-/** For each square of so many points of the land the most and the least of what a layer has there. */
+/** For each square of so many points of the land the most and the least of what grows there. */
 const YARD = 8
 
 /** Triangles on the card. */
@@ -310,18 +310,18 @@ export function meadow(gl: GL): Meadow {
     }, fx, fz, true)
   }
   const keep = (w: World, { layers }: Flora): void => {
-    const { side } = w.land, all = side * side * 4
+    const { side } = w.land
     if (tex) gl.deleteTexture(tex)
     land = w.land
     tex = gl.createTexture()
-    openTexture(gl, tex, gl.TEXTURE_2D_ARRAY)
-    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, side, side, LAYERS, 0, gl.RGBA, gl.UNSIGNED_BYTE, layers)
-    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k!, v!)
+    openTexture(gl, tex)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, side, side, 0, gl.RGBA, gl.UNSIGNED_BYTE, layers)
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k!, v!)
     yards = Math.ceil(side / YARD)
-    most = new Uint8Array(yards * yards * LAYERS * 4)
+    most = new Uint8Array(yards * yards * 4)
     least = most.slice().fill(255)
     for (let k = 0; k < layers.length; k++) {
-      const c = (k >> 2) % (side * side), n = Math.floor(k / all) * 4 + (k & 3), i = c % side, j = (c - i) / side, y = ((j / YARD) | 0) * yards + ((i / YARD) | 0), o = y * LAYERS * 4 + n, v = layers[k]!
+      const c = k >> 2, i = c % side, j = (c - i) / side, o = (((j / YARD) | 0) * yards + ((i / YARD) | 0)) * 4 + (k & 3), v = layers[k]!
       if (v > most[o]!) most[o] = v
       if (v < least[o]!) least[o] = v
     }
@@ -330,7 +330,7 @@ export function meadow(gl: GL): Meadow {
   const inside = (of: Uint8Array, n: number, x0: number, z0: number, x1: number, z1: number, over: (a: number, b: number) => number, from: number): number => {
     const { half, cell } = land!, on = (v: number): number => Math.min(yards - 1, Math.max(0, Math.floor((v + half) / cell / YARD)))
     let out = from
-    for (let j = on(z0); j <= on(z1); j++) for (let i = on(x0); i <= on(x1); i++) out = over(out, of[(j * yards + i) * LAYERS * 4 + n]!)
+    for (let j = on(z0); j <= on(z1); j++) for (let i = on(x0); i <= on(x1); i++) out = over(out, of[(j * yards + i) * 4 + n]!)
     return out
   }
   const rung = new Float32Array(RUNGS * 4)
@@ -414,7 +414,7 @@ export function meadow(gl: GL): Meadow {
     bind(p) {
       if (!tex) return
       if (p.at('flora')) {
-        bindTexture(gl, SLOTS.flora, tex, gl.TEXTURE_2D_ARRAY)
+        bindTexture(gl, SLOTS.flora, tex)
         p.int('flora', SLOTS.flora)
       }
       springs.bind(p, STIR)
@@ -505,10 +505,10 @@ export function meadow(gl: GL): Meadow {
         return out
       }
       // They are in the air long after he has left their stalk behind him: so they are looked for where that stands, and not among what is in the picture.
-      const flying: number[] = []
+      const flying: number[] = [], storm = +([...bald.values()].filter(({ age }) => age < FLIES).length > 3)
       for (const { x, z, v, age } of bald.values()) if (age < FLIES) {
         const all = yardAt(w, Math.floor(x / SQUARE), Math.floor(z / SQUARE))[c]!
-        for (let q = 0; q < all.length; q += PLANT) if (all[q] === x && all[q + 1] === z) flying.push(x, z, all[q + 2]!, all[q + 3]!, v[0], v[1], age, 0)
+        for (let q = 0; q < all.length; q += PLANT) if (all[q] === x && all[q + 1] === z) flying.push(x, z, all[q + 2]!, all[q + 3]!, v[0], v[1], age, storm)
       }
       let begun = false
       for (const [what, all, from, to] of [[0, stand(0), 0, near[0]], [1, stand(1), near[0], near[1]], [level ? 1 : 0, flying, 0, 1e4]] as const) if (all.length) {

@@ -6,6 +6,7 @@ import { roll } from './dice'
 import { groundAt, touching } from './ground'
 import { stays } from './hang'
 import { heaves } from './heave'
+import { FACE } from './level'
 import { say } from './moments'
 import { aside, before, headroom, open, round, walks } from './room'
 import { moved, skids, stepSkid } from './skid'
@@ -143,6 +144,9 @@ export function stepFall(w: World, s: State, near: readonly Near[]): void {
   const f = s.fall!
   const r = s.ride
   if (r.kind === 'car') return stepThrown(w, s, r, s.input, near)
+  // Where the eye waits for him (level.ts) he stands in the air for a moment, his face to it, and only then tumbles on: for him no time goes by. His wheel does not wait.
+  const waits = !!w.map.level && (f.kind === 'tip' || f.kind === 'bonk') && !f.again && !f.hit && !f.wet && f.still === LATER && (f.face ?? 0) < FACE.stays && s.tick - f.tick >= FACE.from
+  if (waits) f.face = (f.face ?? 0) + 1
   const t = (s.tick - f.tick) * DT
   moved(s, f)
   hurries(s, f)
@@ -151,7 +155,8 @@ export function stepFall(w: World, s: State, near: readonly Near[]): void {
   // Off a cliff he hangs there first, and looks at you. By his paws he has done that already.
   const hangs = f.kind === 'drop' && t < 0.3 && !f.slipped
   if (s.tick < f.up) {
-    if (!hangs) tumble(w, s, near, f)
+    if (waits) f.him = { ...f.him, at: before(w, near, f.him.at, at3(f.him.at, f.him.v, DT * FACE.drifts)) }
+    else if (!hangs) tumble(w, s, near, f)
   } else run(w, s, near, f)
   rings(s, f)
   if (t > 0.35 && s.tick < f.up && !f.wet) beside(w, near, f)

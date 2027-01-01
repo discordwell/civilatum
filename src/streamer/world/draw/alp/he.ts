@@ -93,7 +93,7 @@ vec4 round_about(float turn,float along,vec2 many){
   float other=fract(turn+.5);
   vec2 a=vec2(turn*many.x,along*many.y), b=vec2(other*many.x,a.y), ax=dFdx(a), ay=dFdy(a), bx=dFdx(b), by=dFdy(b);
   bool one=abs(ax.x)+abs(ay.x)<=abs(bx.x)+abs(by.x);
-  float finer_=exp2(again.w);
+  float finer_=again.y;
   return textureGrad(pelt,a,(one?ax:bx)*finer_,(one?ay:by)*finer_);
 }
 `
