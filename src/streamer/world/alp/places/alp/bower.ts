@@ -36,7 +36,7 @@ function grain(s: Sink, near: Near, at: V3, way: V3, long: number, tone: number,
   sheet(s, (u, v) => {
     const [w, d] = (near ? [[0, 0], [r, 0.4], [0, 1]] : [[0, 0], [0.74 * r, 0.12], [r, 0.36], [0.66 * r, 0.72], [0, 1]])[Math.round(v * (near ? 2 : 4))]! as [number, number], p = Math.cos(u * Math.PI) * w, q = Math.sin(u * Math.PI) * w
     return [0, 1, 2].map((k) => at[k]! + way[k]! * d * long + a[k]! * p + b[k]! * q) as unknown as V3
-  }, { kind: 'husk', net: [near ? 3 : 5, near ? 2 : 4], round: true, c: (_, v) => mix3(mix3(c, GREEN, 0.35), c, rise(0, 0.5, v)), sway })
+  }, { kind: 'husk', net: [near ? 3 : 4, near ? 2 : 4], round: true, c: (_, v) => mix3(mix3(c, GREEN, 0.35), c, rise(0, 0.5, v)), sway })
 }
 /** Threads that go out from the last of the stalk, and bend under what hangs at their ends: from one grain to three. `shut`: how close they still lie. */
 function ear(s: Sink, near: Near, line: ReturnType<typeof bow>, seed: number, open: number, sway: (v: number) => number): void {
@@ -48,7 +48,7 @@ function ear(s: Sink, near: Near, line: ReturnType<typeof bow>, seed: number, op
     const p = (u: number): V3 => [0, 1, 2].map((q) => at[q]! + out * (side[q]! * 0.8 * u + along[q]! * (0.75 - 0.25 * open) * u) - (q === 1 ? drop * u * u : 0)) as unknown as V3
     if (near) sheet(s, (u, w) => { const q = p(w), e = u * (near === 1 ? 0.014 : 0.026); return [q[0] + Math.sin(a) * e, q[1], q[2] + Math.cos(a) * e] }, { kind: 'blade', net: [1, near === 1 ? 2 : 1], c: RIPE, sway: sway(v) })
     else stalk(s, [p(0), p(0.5), p(1)], () => 0.012, RIPE, { round: 3, sway: sway(v) })
-    const many = near === 2 ? 1 : 1 + Math.floor(3 * dice(own + 2))
+    const many = near === 2 ? 1 : 1 + Math.floor(2.5 * dice(own + 2))
     for (let g = 0; g < many; g++) {
       const u = 1 - 0.34 * g, o = p(u), e = a + g * 2.4, way: V3 = [0.34 * Math.cos(e), -0.9, 0.34 * Math.sin(e)], m = Math.hypot(...way)
       grain(s, near, o, [way[0] / m, way[1] / m, way[2] / m], [0.36, 0.4, 0.56][near]! * (0.85 + 0.3 * dice(own + g)), dice(own + 3 + g), sway(v))
@@ -75,7 +75,7 @@ function grow(s: Sink, near: Near, one: Stalk, seed: number): void {
   stalk(s, way, (u) => 0.03 + 0.085 * Math.sin(Math.PI * Math.min(1, 0.08 + 0.9 * u)) ** 1.3, (u) => mix3(mix3(GREEN, PALE, 0.4), HUSK, 0.6 * rise(0.55, 1, u)), { round: [7, 5, 3][near]!, sway: 0.5 })
   if (near < 2) for (let i = 0; i < 5; i++) { const { at } = line(0.955 + 0.012 * i), a = i * 2.4, q: V3 = [0.3 * Math.cos(a), -0.35, 0.9], m = Math.hypot(...q); grain(s, near, [at[0] + 0.05 * Math.cos(a), at[1] + 0.05 * Math.sin(a), at[2]], [q[0] / m, q[1] / m, q[2] / m], 0.34, 0.5, 0.5) }
 }
-const BOWER: readonly Prop[] = STALKS.map((one, i) => ({ id: `alp.bower.${i}`, draw: (s) => grow(s, 0, one, i * 7 + 3), between: { upto: 60, draw: (s) => grow(s, 1, one, i * 7 + 3) }, far: (s) => grow(s, 2, one, i * 7 + 3), plain: 17, seen: 160 }))
+const BOWER: readonly Prop[] = STALKS.map((one, i) => ({ id: `alp.bower.${i}`, draw: (s) => grow(s, 0, one, i * 7 + 3), between: { upto: 60, draw: (s) => grow(s, 1, one, i * 7 + 3) }, far: (s) => grow(s, 2, one, i * 7 + 3), plain: 12.5, seen: 160 }))
 
 /**
  * Along so many metres of the round they stand in pairs of sheaves, one from each side, and cross over his head: one sees through under them to where it is light. No two beside each other are alike. In a window of the roof only a short one stands on each side, and looks away.
