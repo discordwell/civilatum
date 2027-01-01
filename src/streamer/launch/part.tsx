@@ -112,7 +112,7 @@ function Scenes() {
 
   const t = reduced && scene !== 'show' ? cover[scene] : at
   // Gone to by hand the seconds are the show's own.
-  const shown = play ? showAt(l, at) : { t: at, asks: asksAt(at), waited: 1.3 }
+  const shown = play ? showAt(l, at) : { t: at, asks: asksAt(at), waited: 0 }
   const onPress = (): void => { if (shown.asks) press({ ...pressed, [shown.asks]: shown.waited }) }
   const face = <YouFace cut at={reduced ? still : t} pose={shipping({ at: 0, take: 0, release: 0 }, shown.t, false)} mood={shown.t >= launch.slam ? 'happy' : 'neutral'} voice={{ talk: 0 }}/>
   const time = at > duration[scene] ? at % duration[scene] : at
