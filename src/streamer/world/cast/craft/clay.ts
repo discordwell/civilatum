@@ -410,9 +410,40 @@ export interface Hair {
   dense?: (p: V3) => number
   /** Only in the finest net, and it throws no shadow: on somebody smaller than a hand it would lie on himself. */
   sheer?: boolean
-  /** `hair` a blade that ends in a point, `quill` round and stiff, `feather` broad with a round end. */
-  form?: 'hair' | 'quill' | 'feather'
+  /** `hair` a blade that ends in a point, `quill` round and stiff, `feather` broad with a round end.
+   * A short `strand` carries the marks of its root like a planted lock, all on one triangle. */
+  form?: 'hair' | 'quill' | 'feather' | 'strand'
 }
+
+function strandRoot(d: Float32Array, corners: V3, w: V3, half: number) {
+  // At a moving joint even the nearest vertex can be a whole hair away. Follow the triangle at the root.
+  const joints: number[] = [], shares: number[] = [], dye = [0, half, 0, 0]
+  let light = 0
+  for (const [j, index] of corners.entries()) {
+    const i = index * NUMBERS, share = w[j]!
+    light += share * d[i + AT.open]!
+    for (const mark of [0, 2, 3]) dye[mark]! += share * d[i + AT.marks + mark]!
+    const a = d[i + AT.weights]!, b = d[i + AT.weights + 1]!
+    for (const l of [0, 1, 2]) {
+      const joint = d[i + AT.bones + l]!, part = share * (l === 0 ? a : l === 1 ? b : 1 - a - b)
+      if (part < 0.001) continue
+      const slot = joints.indexOf(joint)
+      if (slot < 0) {
+        joints.push(joint)
+        shares.push(part)
+      } else shares[slot]! += part
+    }
+  }
+  if (joints.length > 3) {
+    const order = joints.map((_, i) => i).sort((a, b) => shares[b]! - shares[a]!).slice(0, 3)
+    joints.splice(0, joints.length, ...order.map((i) => joints[i]!))
+    shares.splice(0, shares.length, ...order.map((i) => shares[i]!))
+  }
+  const sum = shares.reduce((a, b) => a + b, 0)
+  const held = shares.map((v) => v / sum)
+  return { joints, held, dye, light }
+}
+
 const ROOT = 0.34
 /** Lets hair grow on the triangles `from` to `till` of a net that is finished and shaded. */
 export function* sprout(into: Heap, from: number, till: number, { many, long, wide, way, stands = 0.35, wild = 0.25, bends = 0.4, dense, form = 'hair' }: Hair, level: number): Generator<void> {
@@ -452,7 +483,16 @@ export function* sprout(into: Heap, from: number, till: number, { many, long, wi
         bones, weights, coat, [t, own, x], marks, Math.min(0.995, open * (ROOT + (1 - ROOT) * Math.min(1, t * 1.6))))
     }
     const half = (form === 'hair' ? Math.min(broad, tall * 0.34) : broad) * 0.5 * (0.75 + 0.5 * dice())
-    if (form === 'feather') {
+    if (form === 'strand') {
+      const { joints, held, dye, light } = strandRoot(d, [ia, ib, ic], w, half)
+      const base = add(p, out, -0.006), tip = add(base, first, tall)
+      const width = Math.min(half, tall * 0.1)
+      for (const x of [-1, 1]) {
+        into.corner(add(base, side, x * width), out, joints, held, coat, [x, 0, own], dye, light * 0.98)
+      }
+      into.corner(tip, unit(add(out, go, 0.14)), joints, held, coat, [0, 1, own], dye, light)
+      ix.push(start, start + 1, start + 2)
+    } else if (form === 'feather') {
       for (const [t, b] of level > 1 ? [[0, 0.3], [0.45, 0.95], [0.8, 0.92], [0.95, 0.5]] as const : [[0, 0.4], [0.7, 1]] as const) { put(t, -1, half * b); put(t, 1, half * b) }
       put(1.02, 0, half)
       const rows = (into.next - start - 1) / 2
