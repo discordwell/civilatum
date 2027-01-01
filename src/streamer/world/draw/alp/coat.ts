@@ -74,7 +74,7 @@ Fur furAt(vec3 r,vec3 n,float along,vec2 at,int b,float j){
     float rim=smoothstep(.8,.95,at.x);
     h.long_=.03+.014*rim; h.lift=.24; h.wide=.0036;
   }else if(K==Cord){
-    h.way=vec3(1.,0.,0.); h.long_=mix(.14,.028,smoothstep(.8,4.2,along)); h.lift=.3; h.wide=mix(.009,.004,smoothstep(1.,4.5,along));
+    h.way=vec3(1.,0.,0.); h.long_=mix(.14,.04,smoothstep(.8,4.2,along))*(1.-.4*smoothstep(8.,18.,along)); h.lift=.3+.35*smoothstep(3.,6.,along); h.wide=mix(.009,.0026,smoothstep(1.,4.5,along));
   }else if(K==Brow){
     h.way=vec3(-.25,.2,side); h.long_=.036; h.lift=.3; h.wide=.0042;
   }else{
@@ -84,21 +84,22 @@ Fur furAt(vec3 r,vec3 n,float along,vec2 at,int b,float j){
   h.way/=max(length(h.way),1e-4);
   return h;
 }
-/** The colour of a hair, as light: the coat of a wood mouse, tawny, with darker ones among it and a darker back; cream below. \`own\`: which of all the hairs it is. */
-vec3 tawny(vec3 r,int b,float own,float cream){
+/** The colour of a hair, as light: the coat of a wood mouse, tawny, with darker ones among it and a darker back; cream below. \`own\`: which of all the hairs it is; \`along\`: how far down a limb. */
+vec3 tawny(vec3 r,int b,float own,float cream,float along){
   float back=K==Coat?(1.-smoothstep(-.4,-.12,r.x))*(1.-.6*smoothstep(.1,.34,abs(r.z))):b==0&&K==Face?(1.-smoothstep(.02,.16,abs(r.z)))*smoothstep(.1,.3,r.y):0.;
   vec3 brown=mix(vec3(.31,.142,.05),vec3(.55,.29,.118),own);
   brown=mix(brown,vec3(.12,.058,.027),step(.9,own)*.12);
   brown*=1.-.34*back;
   if(K==Ear) brown=mix(brown,vec3(.52,.3,.17),.5);
   if(K==Brow) brown=mix(vec3(.045,.021,.011),vec3(.12,.06,.028),own);
-  if(K==Cord) brown=mix(brown,vec3(.2,.1,.07),.5);
+  // Down the tail it is pale, and only light shows it: as dark as his coat it was stubble.
+  if(K==Cord) brown=mix(brown,mix(vec3(.2,.1,.07),vec3(.66,.43,.33),smoothstep(3.,4.6,along)),mix(.5,.85,smoothstep(3.,4.6,along)));
   return mix(brown,mix(vec3(.78,.71,.6),vec3(.86,.82,.74),own),cream);
 }
 `
 
 /** Whether there is hair at all, and how much of it, for the choice of the roots. */
-const WOOL = new Map<number, number>([[c.Face, 1.25], [c.Coat, 1], [c.Collar, 1.25], [c.Wool, 1.25], [c.Ear, 1.5], [c.Brow, 5], [c.Cord, 0.8]])
+const WOOL = new Map<number, number>([[c.Face, 1.25], [c.Coat, 1], [c.Collar, 1.25], [c.Wool, 1.25], [c.Ear, 2], [c.Brow, 5], [c.Cord, 0.8]])
 /** How thick it stands: what is it, on which bone, where in that bone's frame, and how far along a limb or how far out on an ear. */
 export function grown(kind: number, _bone: number, x: number, y: number, z: number, along: number, over = 0): number {
   const much = WOOL.get(kind) ?? 0
@@ -109,8 +110,9 @@ export function grown(kind: number, _bone: number, x: number, y: number, z: numb
     return much * (x > 0.5 || Math.hypot(x - 0.5, y, Math.abs(z) - 0.367) < 0.33 ? 2.1 : 1)
   }
   // Inside an ear is skin. At its root and on its rim there is some.
-  if (kind === c.Ear) return over > 0.5 && along < 0.88 ? 0 : much
-  if (kind === c.Cord) return along < 3.6 ? much * 2.6 : 0
+  if (kind === c.Ear) return over > 0.5 && along < 0.96 ? 0 : much
+  // Along the back of his tail it is short and fine, down to the tip.
+  if (kind === c.Cord) return along < 3.6 ? much * 2.6 : Math.cos(over * 2 * Math.PI) > 0.25 ? much * 1.3 : 0
   if (kind === c.Coat) return y > 0.46 ? 0 : much
   return much
 }
@@ -136,6 +138,12 @@ const BARE = `
     vec3 grad=-deep*to/.017-more*(q-vec3(-.3,.45,.42))/.006, m=normalize(n);
     q-=m*(deep+more);
     n=normalize(m+(grad-m*dot(m,grad)));
+  }
+  if(K==Cord){
+    // A tail of skin and no cord of three strands: round, and much thinner towards its tip.
+    float v=data.x/18., strands=1.+.056*cos(3.*(data.y+v*5.5)*6.2831853);
+    q.yz*=mix(1.,.6,smoothstep(.22,1.,v))*(1.+.05*sin(data.x*1.9+2.*sin(data.x*.7)))/strands;
+    n=vec3(0.,cos(data.y*6.2831853),sin(data.y*6.2831853));
   }
   // The strap lies in a furrow of his coat, and what grows before it falls over it.
   if(K==Tape){ float up=(1.-smoothstep(.02,.2,q.y)); q.yz=vec2(-.045,0.)+(q.yz-vec2(-.045,0.))*(1.-.006*up); }
@@ -184,7 +192,7 @@ const GROWS = `if(locks!=0){
     comb=mat3(f)*along_;
     // What is thinner than a pixel is drawn as broad as one, and is there by so much less.
     fluff=vec3(1.6+.4*clamp(wide/(px*.8),.12,1.),s,t);
-    strand=vec4(tawny(rest_,b,own,fur_.cream>.5?1.:0.),own);
+    strand=vec4(tawny(rest_,b,own,fur_.cream>.5?1.:0.,data.x),own);
     detail=vec4(px*float(${STRANDS})/max(wide,1e-5)*.5,data.w,max(long_,.045),drop);
     if(K==Coat||K==Collar){
       // What of his chest is inside his head would grow into his open mouth.
@@ -199,7 +207,7 @@ const GROWS = `if(locks!=0){
 const ENDS = `
   mood=vec4(colour.y,extra.y,extra.z,hour.z);
   looks_=vec4(gaze,hour.x);
-  if(K==Glass){ Bead e=bead_(sign(point.z)); float a=lids().y; sill=-(e.up*cos(a)-e.out_*sin(a)); }
+  if(K==Glass){ Bead e=bead_(sign(point.z)); float a=lids(sign(point.z)).y; sill=-(e.up*cos(a)-e.out_*sin(a)); }
   lid_=vec4(brim,hour.y);
   sill_=vec4(sill,0.);
   if(locks!=0){
