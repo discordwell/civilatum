@@ -127,10 +127,12 @@ void main(){
   // Turf, as one sees it between its blades, and how much of it there is; where it is thin the ground under it is earth, with the cracks, the stones and the crumbs a path has.
   float mat_, gloss=0., sheen=0.;
   vec4 grown_;
-  vec3 bare_=other==${EARTH}?beside:mix(vec3(.5,.41,.31),LOAM,.6);
+  // (Towards a path its earth has the colour of that, and gets its own within the metre in which the path is a neighbour: else there is a seam, as straight as a floor tile.)
+  float own_=other==${EARTH}?smoothstep(0.,1.,edge):1.;
+  vec3 bare_=mix(vec3(.5,.41,.31),LOAM,.6);
+  if(own_<1.) bare_=mix(beside,bare_,own_);
   c=sward(c,id,bare_,P.xz,far,px,big,mid,mat_,grown_);
-  // (Towards a path it has the colour of that, or there is a line between the two.)
-  bare_=mix(bare_,chilled(bare_,grown_),other==${EARTH}?smoothstep(0.,1.6,edge):1.);
+  bare_=mix(bare_,chilled(bare_,grown_),own_);
   bool thin_=turf&&mat_<.6, ground_=!turf||thin_;
   vec3 sward_=c;
   // Earth drinks the rain: it gets dark of it and holds little of the sky.
@@ -202,7 +204,7 @@ void main(){
   r.rgb=mix(vec3(bright(r.rgb)),r.rgb,mix(.55,.68,alpBack.x));
   r*=openA;
   // The sky that gets down to the floor of a stand has been through its blades, and is not blue any more (as in leafed, blades.ts).
-  c*=mix(vec3(1.),vec3(1.22,1.,.66),stand_*(1.-sun)*(1.-turf_));
+  c*=mix(vec3(1.),vec3(1.5,1.24,.86),stand_*(1.-sun)*(1.-turf_));
   vec3 lit=painted(c,n,sun,r,turf?.35:how.w);
   // What of the world lies in it: in the ground itself, and in the water on it, which is smoother. In a loop, or the sky stood here twice.
   vec3 wet_=reflect(way,normalize(vec3((mid.g-.5)*.12,1.,(mid.b-.5)*.12))), shows[2]=vec3[2](vec3(0.),vec3(0.));

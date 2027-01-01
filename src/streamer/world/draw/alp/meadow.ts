@@ -49,8 +49,8 @@ const TURF: readonly Rings[] = [
   [ring(0.44, 0, 8, 5, 1, 2.2, 0.5), ring(1, 6.6, 30, 4, 1, 4.8, 1.2)],
 ]
 
-/** What has fallen in the high grass (fallen.ts), at the two best qualities: some fifty blades within two wheels of him. */
-const FALLEN: readonly (Ring | null)[] = [ring(2.1, 0, 24, 3, 9, 1, 2.4), ring(2.1, 0, 12, 3, 4, 1.2, 2.4), null, null]
+/** What has fallen in the high grass (fallen.ts), at the two best qualities: some ninety blades within two wheels of him, of which one sees half. */
+const FALLEN: readonly (Ring | null)[] = [ring(1.9, 0, 20, 4, 8, 1, 2.4), ring(2.1, 0, 12, 3, 4, 1.2, 2.4), null, null]
 
 /** For each quality: up to how many metres the finest net of a plant is drawn (three wheels at the best, and the second six), the second and the last; and how many of them there are far off. */
 export const BLOOM: readonly { near: readonly [number, number, number]; far: number }[] = [

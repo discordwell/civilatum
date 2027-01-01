@@ -119,8 +119,8 @@ void main(){
   bends=.25+.85*k.y*k.y;
   // Where the snow has gone only now most of it still lies as that had pressed it, brown, and here and there a fresh one comes up through it.
   float old_=thawed(g)*step(fract(k.x*9.1+r.z*5.3),.78);
-  tall=mix(tall,mix(.22,.6,k.w),old_);
-  broad*=1.+.7*old_;
+  tall=mix(tall,mix(.35,1.05,k.w),old_);
+  broad*=1.+.1*old_;
 #endif
   tall*=size*shape.y;
   float y=ground(at);
@@ -130,8 +130,8 @@ void main(){
   vec2 b2=textureLod(bed,((at+lay.x)/lay.y+.5)/lay.z,0.).xy;
   tall*=smoothstep(.62,.74,sqrt(max(1.-dot(b2,b2),0.)));
 #ifdef HIGH
-  // On the line to him a blade is gone or lies there whole, one in fourteen, and one in eight where his wheel has just been: cut down to a stub it had been a small leaf printed on the ground (an art director, 2027-01-01).
-  float die_=fract(k.z*37.1+k.y*11.7), share_=.07+.06*clamp(st.z,0.,1.), lies_=1.-smoothstep(share_-.008,share_,die_), down_=lies_*smoothstep(.15,.7,seen.z);
+  // On the line to him a blade is gone or lies there whole, one in twenty-five, and one in ten where his wheel has just been: cut down to a stub it had been a small leaf printed on the ground (an art director, 2027-01-01).
+  float die_=fract(k.z*37.1+k.y*11.7), share_=.04+.06*clamp(st.z,0.,1.), lies_=1.-smoothstep(share_-.008,share_,die_), down_=lies_*smoothstep(.15,.7,seen.z);
   tall*=mix(1.-smoothstep(die_*.5,die_*.5+.3,seen.z),mix(1.,min(1.,2.8/tall),down_),lies_)*smoothstep(.6,1.4+.17*tall,d);
 #else
   tall*=mix(1.,.6,seen.z);
@@ -167,8 +167,9 @@ void main(){
   vec2 bent=lean*.95+way*bends*1.15;
   float much=max(length(bent),1e-3), from_=min(.38*length(lean),.6), more=min(much,MOST_-from_);
   bent/=much;
-  // Where it is pressed down it leans from its foot on, and keeps its length.
+  // Where it is pressed down it leans from its foot on, and keeps its length. But not all of them one way: that was combed hair.
   from_=mix(from_,1.52,flat_);
+  if(flat_>.05){ float a_=(k.y-.5)*2.2*flat_; bent=mat2(cos(a_),sin(a_),-sin(a_),cos(a_))*bent; }
 #ifndef HIGH
   if(hangs_>0.){ bent=normalize(mix(bent,off_way+bent*.6,clamp(hangs_*1.4,0.,1.))+1e-4); from_=mix(from_,max(from_,mix(.95,1.2,k.w)),hangs_); more=mix(more,min(more,.4),hangs_); }
 #endif
@@ -205,7 +206,8 @@ void main(){
   S=mix(S,F*(dot(F,S)<0.?-1.:1.),thin_*.75);
   S/=max(length(S),1e-3);
   vec3 N=cross(S,T);
-  float slim=(1.-up*up)*(1.+.35*up)*mix(.7,1.,min(up*3.5,1.));
+  // (What lies there shows its foot too: torn and not cut, or it was a ribbon.)
+  float slim=(1.-up*up)*(1.+.35*up)*mix(mix(.7,.12,flat_),1.,min(up*mix(3.5,5.,flat_),1.));
   // Where a pixel has one sample (../steady.ts) half a blade is never less than what none of them can miss, but at its very tip: far stalks had been rows of dots.
   float w=again.z>.5?max(broad*shape.x*slim,px*.71*min((1.-up)*7.,1.)):max(broad*shape.x,px*.62)*slim;
   vec3 P=vec3(at.x+out_.x,y-.03+high,at.y+out_.y)+S*side*w*.5;
@@ -241,7 +243,7 @@ void main(){
   // (Its lowest third is not half as light as its tip, or a stand of it glows from top to bottom.)
   c*=mix(vec3(.41,.53,.62),vec3(1.28,1.18,1.02),smoothstep(.12,.95,up));
 #else
-  c=mix(c,mix(vec3(.5,.41,.25),vec3(.37,.31,.2),own)*(.8+.4*k.w),old_);
+  c=mix(c,mix(vec3(.55,.42,.28),vec3(.4,.3,.21),own)*(.8+.4*k.w),old_);
   // Pale at its foot, where no light comes; and each tuft has a green of its own, the more of it the farther off, where one sees them and no longer their blades.
   c=mix(mix(c,vec3(.5,.5,.27),.35),c,smoothstep(0.,.3,up));
   // (From still farther all of that is less again: light tufts on dark are camouflage from the roof.)

@@ -31,7 +31,7 @@ void main(){
   // It is bent to one side, lies on what is there already, and one end of it has curled up.
   float bow=(e.z-.5)*.3*long_, t=up*2.-1.;
   vec2 q=at+way*long_*.5*t+beside*bow*(1.-t*t);
-  float pressed=clamp(stirred(q).z*1.6,0.,1.), high=.018+(.03*k.x+(.02+.1*e.w*e.w)*(1.-t*t)+.09*e.x*e.x*max(t,0.)*max(t,0.))*(1.-.85*pressed);
+  float pressed=clamp(stirred(q).z*1.6,0.,1.), high=.018+(.04*k.x+(.03+.15*e.w*e.w)*(1.-t*t)+.09*e.x*e.x*max(t,0.)*max(t,0.))*(1.-.85*pressed);
   vec2 along_=normalize(way-beside*bow*4.*t/max(long_,.1)), side_=vec2(-along_.y,along_.x);
   float w=max(broad*(1.-up*up*up)*mix(.2,1.,smoothstep(0.,.1+.1*k.x,up)),DRAWN*d*.6*min((1.-up)*7.,1.));
 #ifdef CASTS
@@ -39,7 +39,7 @@ void main(){
   q+=side_*blade.x*(w*.5+.035+high*.12)-key.xz/max(key.y,.28)*high;
   vec3 P=vec3(q.x,ground(q)+.008,q.y);
   float sun=stemmy(P+key*.3,through_(q,.05,vec2(0.)))*sunbeam(P+vec3(0.,.1,0.),vec3(0.,1.,0.));
-  K_a=vec3(blade.x,up,mix(.16,.46,sun)*size*(1.-smoothstep(9.,17.,d)));
+  K_a=vec3(blade.x,up,mix(.24,.62,sun)*size*(1.-smoothstep(9.,17.,d)));
   gl_Position=vp*vec4(P,1.);
 #else
   q+=side_*blade.x*w*.5;
