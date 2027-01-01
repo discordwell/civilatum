@@ -6,7 +6,7 @@ import { AT, NUMBERS } from '../cast/craft/clay'
 import { AFAR, coloursOf, COARSER, FIGURES, MOST_PAINTS, SAID, sculpt, type Figure } from '../cast/craft/figure'
 import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Herd } from '../types'
-import { sees, SHARP, type Planes, type View } from './eye'
+import { misses, sees, SHARP, type Falls, type Planes, type View } from './eye'
 import { slackOf, type Begin } from './goes'
 import { bindTexture, openTexture, pass, type GL, type Pass } from './gpu'
 import { lean } from './lean'
@@ -49,7 +49,7 @@ export interface One { it: Figure; row: Float32Array; foot: V3; size: number; lo
 /** `near`: his shadow falls where the sharp one is drawn; `cast`: one sees it where only the wide one is. */
 interface Placed { one: One; level: number; his: boolean; seen: boolean; near: boolean; cast: boolean; huge: boolean; gone: number }
 /** Where one looks from, and what for: `him` who is in the middle of the sharp shadow, `sun` the way to it. */
-export interface Looked { view: View; see: Planes; height: number; him: V3; sun: V3; /** The machine cannot keep up: nothing in its finest net. */ slow: boolean; /** From so many metres on the lens is so soft that the same will do (still.ts Much). */ blurs?: number; /** A film for a file: its first picture waits for the nets it needs, or everybody in it had corners for half a second. */ waits?: boolean; /** What stands before him goes (way.ts). */ goes: Goings }
+export interface Looked { /** Of his shadow near by: only if it falls into the picture. */ falls?: Falls | null; view: View; see: Planes; height: number; him: V3; sun: V3; /** The machine cannot keep up: nothing in its finest net. */ slow: boolean; /** From so many metres on the lens is so soft that the same will do (still.ts Much). */ blurs?: number; /** A film for a file: its first picture waits for the nets it needs, or everybody in it had corners for half a second. */ waits?: boolean; /** What stands before him goes (way.ts). */ goes: Goings }
 
 /** In the fourth number of this colour of a row stands how bright the lamp in it is, or its eyes are (`Mien`); in that of the others whether it is kept or uncut (figure.ts `MARK`). */
 const LAMP = LIT - PAINTS
@@ -203,7 +203,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       }
     },
     /** Who is in this picture. From number `others` on they belong to him. `herds` do not come through the sink. */
-    fill(ones: readonly One[], others: number, { view, see, height, him, sun, slow, blurs = Infinity, waits, goes }: Looked, herds: readonly Herd[] = []): void {
+    fill(ones: readonly One[], others: number, { view, see, height, him, sun, slow, blurs = Infinity, waits, goes, falls }: Looked, herds: readonly Herd[] = []): void {
       const begun = performance.now()
       if (finest !== (slow ? 1 : 2)) [finest, left] = [slow ? 1 : 2, true]
       if (missed.size) more.now(Math.max(pictures++ < FEW ? FIRST : MISSED, Math.min(250, (begun - last) / 10)))
@@ -226,7 +226,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         const seen = sees(see, x, y, z, size)
         if (seen && !nets[it.n]?.[level]) missed.set(`${it.id} ${level}`, [it, level])
         const dx = x - him[0], dy = y - him[1], dz = z - him[2], along = dx * sun[0] + dy * sun[1] + dz * sun[2]
-        const near = long(dx - along * sun[0], dy - along * sun[1], dz - along * sun[2]) < SHARP.half * 1.42 + 6 + size
+        const near = long(dx - along * sun[0], dy - along * sun[1], dz - along * sun[2]) < SHARP.half * 1.42 + 6 + size && (his || !falls || !misses(falls, x, y, z, size, size))
         // Most are higher than they are wide.
         const gone = goer(one, who, !his && !it.stays && seen && far <= goes.far() + size)
         now.push({ one, level, his, seen, near, gone, huge: size * 0.72 > HOUSE, cast: far < size * (it.afar ? (easy ? FLOCK.darker : FLOCK.dark) : easy ? DARKER : DARK) })

@@ -3,7 +3,7 @@
 import { add, dot, sub, type V3 } from '../../deadwatch/ending/mesh'
 import type { Weather } from '../types'
 import type { Piece } from './cuts'
-import { fromSun, planes, SHARP, WIDE, type View } from './eye'
+import { fromSun, planes, SHARP, WIDE, type Falls, type View } from './eye'
 import type { GL } from './gpu'
 import type { Kit } from './kit'
 import { TINY } from './moving'
@@ -22,10 +22,10 @@ export const TEXELS: readonly [number, number] = [(2 * SHARP.half) / SHARP.texel
 const NEAR_AGAIN = 4
 export const PARTS: readonly { near: number; wide: number; above: number; cover: number }[] = [{ near: 1, wide: 1, above: 1, cover: 1 }, { near: 2, wide: 5, above: 3, cover: 2 }, { near: 3, wide: 6, above: 4, cover: 3 }, { near: 4, wide: 8, above: 4, cover: 3 }]
 /** `piece`: only that one, wherever the arrow has it now. `only`: what stands still for good, or what may not; `part` of it. */
-export type Standing = (what: string, vp: Float32Array, much: Much, moving: boolean, how?: { piece?: Piece; only?: 'stays' | 'stirs'; part?: Part }) => void
+export type Standing = (what: string, vp: Float32Array, much: Much, moving: boolean, how?: { piece?: Piece; only?: 'stays' | 'stirs'; part?: Part; falls?: Falls | null }) => void
 
 /** `easy`: how weak the machine is, 1 to 3, where that is made easier for it (the alp); 0: everything is drawn when it is due. */
-export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, fine: number, cost: Counted, turns: boolean, easy: number, turn: Turn) {
+export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, fine: number, cost: Counted, turns: boolean, easy: number, turn: Turn, /** What of the sharp one is worth having: null, all of it. */ falls: Falls | null = null) {
   const level = Math.hypot(view.ahead[0], view.ahead[2]) || 1
   const ahead: V3 = [view.ahead[0] / level, 0, view.ahead[2] / level]
   // (Half as many points on a side are a quarter of what the weakest has to fill.)
@@ -87,7 +87,7 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, fine
       } else {
         k.sharp.begin(SHARP.texels, SHARP.texels)
         gl.clear(gl.DEPTH_BUFFER_BIT)
-        standing('sharp shadow', sharp, nearby, true)
+        standing('sharp shadow', sharp, nearby, true, { falls })
       }
       for (const piece of pieces) standing('sharp shadow', sharp, nearby, true, { piece })
       moving(sharp, Infinity)

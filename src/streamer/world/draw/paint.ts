@@ -85,6 +85,14 @@ function whereIs(p: V3, { vp, high }: View): [x: number, y: number, large: numbe
   return Math.abs(x - 0.5) > 1 || Math.abs(y - 0.5) > 1 ? [0, 0, 0] : [x, y, Math.min(0.9, Math.max(0.16, 2 / deep / high))]
 }
 
+/** How low the ground is that a shadow near him can fall on, and a little lower: under the hut there is none. */
+function lowest({ land: { y, side, cell, half } }: World, [x, , z]: V3): number {
+  const on = (v: number): number => Math.round((v + half) / cell), step = Math.max(1, Math.round(6 / cell)), far = Math.ceil(54 / cell)
+  let low = Infinity
+  for (let j = Math.max(0, on(z) - far); j < Math.min(side, on(z) + far); j += step) for (let i = Math.max(0, on(x) - far); i < Math.min(side, on(x) + far); i += step) if (y[j * side + i]! < low) low = y[j * side + i]!
+  return low < Infinity ? low - 4 : -100
+}
+
 /** Turns the world back to where he sits still in it, so that the pattern on what he drives stays put. */
 function heldBy({ ride }: State): Float32Array {
   const [sy, cy] = [Math.sin(ride.yaw), Math.cos(ride.yaw)]
@@ -292,7 +300,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** All that stands still, for one matrix; and crowds, if they are wanted. `what` it is for. */
   /** `soft`: what goes thin is there in some of a pixel's samples and not in others, from now on, or nothing is. */
   const soft = (on: boolean): void => { if (on) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); else gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE) }
-  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass; families?: Programs['families'] }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil' | 'part' | 'zone' | 'starts' | 'hides'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs'; /** What goes thin does so sample by sample. */ thins?: boolean; /** Without the ground and the crown of the tree, or nothing but those. */ ground?: 'without' | 'only'; /** The how manieth part of the picture this is (strip.ts), and 0 is all of it. */ nth?: number } = {}) {
+  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass; families?: Programs['families'] }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil' | 'part' | 'zone' | 'starts' | 'hides' | 'falls'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs'; /** What goes thin does so sample by sample. */ thins?: boolean; /** Without the ground and the crown of the tree, or nothing but those. */ ground?: 'without' | 'only'; /** The how manieth part of the picture this is (strip.ts), and 0 is all of it. */ nth?: number } = {}) {
     const map = k.map!
     if (piece) eye = piece.eye
     const begin = (p: Pass) => {
@@ -320,7 +328,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     if (only !== 'stirs' && ground !== 'only') {
       if (!own) begin(set.still)
       how.veil?.(false)
-      map.blocks.draw(set.still, see, eye, much, cost, { dark, gone, part, zone: how.zone, starts: how.starts, hides: how.hides, of: own ? (f) => own(f, map.copies.frames()) : undefined })
+      map.blocks.draw(set.still, see, eye, much, cost, { dark, gone, part, zone: how.zone, starts: how.starts, hides: how.hides, falls: how.falls, of: own ? (f) => own(f, map.copies.frames()) : undefined })
     }
     if (!own && ground !== 'only') begin(set.copy)
     // What can be knocked over comes with the last part of what stands for good, or by itself.
@@ -807,17 +815,20 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       k.snowed.follow(s, k.skin.cheese())
     }
     goes.look(s.tick, shotOf(eye, view, width, height), style === 'alp' ? SOFTLY : undefined)
-    k.troupe.fill(k.live.ones, k.live.others(), { goes, view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2, blurs, waits: look.fine }, herdsOf(w, s))
+    const always = '__play' in window
+    const pool = old || joined || style === 'grey' || style === 'card' ? null : k.pools.look(w, view)
+    // (In a mirror one sees what is beside the picture.)
+    const worth = style === 'alp' && !eased && !always && !look.inset ? { sees: [view, ...(pool ? [below(view, pool.at[1])] : [])].map(({ vp }) => planes(vp)), by: mul(sky.sun, -1), low: lowest(w, s.ride.at) } : null
+    k.troupe.fill(k.live.ones, k.live.others(), { goes, view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2, blurs, waits: look.fine, falls: worth }, herdsOf(w, s))
     k.over.fill(look.over, shotOf(eye, view, width, height), view)
     // Only the programs with CUT know glass that stands in the world (isle/finale). The others stay as cheap as they are.
     const cuts = k.cuts.busy(), plain = k.style(style), all = cuts || (s.cast.cursor && s.tick > READY) ? tries(k, style, plain, s, cuts, look.waits || look.fine) : plain
     // The water of the puddles too, before somebody sees one.
     if (s.tick > READY && !joined && w.map.places.some((p) => p.pools)) k.pools.program(style, false)
     const set = k.live.glass() ? { ...all, live: k.style(style, true).live } : all
-    const always = '__play' in window
     // On the alp a weaker machine has some things made easier for it; but not where somebody wants this one picture, whole.
     const easy = always ? 0 : eased, turn: Turn = { who: [k.near, k.cover.map, k.wide, k.above.map].find((t) => t?.busy) ?? null }
-    const dark = shadows(gl, k, sky, view, s.ride.at, fine, cost, !!look.well, easy, turn)
+    const dark = shadows(gl, k, sky, view, s.ride.at, fine, cost, !!look.well, easy, turn, worth)
     if (style === 'alp') lately = { s, look, sky, dark }
     const [x, z] = middle(eye.at, view.ahead)
     const [ax, az] = [eye.at[0] + view.ahead[0] * 22, eye.at[2] + view.ahead[2] * 22]
@@ -848,7 +859,6 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         k.map!.ground.bind(p, 4)
       }, undefined, undefined, { part }))
     }
-    const pool = old || joined || style === 'grey' || style === 'card' ? null : k.pools.look(w, view)
     if (pool) {
       const down = below(view, pool.at[1]), part = PUDDLE[fine]!
       const [pw, ph] = [Math.ceil(width * part), Math.ceil(height * part)]

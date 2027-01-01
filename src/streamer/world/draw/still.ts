@@ -6,7 +6,7 @@ import { STRIDE } from '../land/blocks'
 import { ALP } from '../alp/stuff'
 import { STUFF, type Block, type Copies, type LooseKind, type MapDef, type Quat, type State, type World } from '../types'
 import { familyOf, NO_COPY, REST, WOODS } from './alp/families'
-import { sees, seesBox, type Planes } from './eye'
+import { misses, sees, seesBox, type Falls, type Planes } from './eye'
 import type { Begin } from './goes'
 import type { Hides } from './hidden'
 import { bindTexture, corners, grid, openTexture, pack, PACKED, welded, type GL, type Pass } from './gpu'
@@ -292,7 +292,7 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
       for (let i = 0; i < list.length; i++) for (let grain = USUAL; grain < GRAINS.length; grain++) yield* coarser(i * GRAINS.length + grain)
     },
     /** `dark`: for a shadow. `gone`: who is not there. `of`: makes the program of a family ready; without it everything goes with `p`. */
-    draw(p: Pass, see: Planes, eye: V3, { seen, grain: [least, each] = [0, 0], leaner = 0 }: Much, cost: Counted, { dark = false, gone, part, of, zone, starts, hides }: { hides?: Hides | null; dark?: boolean; gone?: readonly Block[]; part?: Part; of?: (family: number) => Pass; zone?: Zone; starts?: () => void } = {}) {
+    draw(p: Pass, see: Planes, eye: V3, { seen, grain: [least, each] = [0, 0], leaner = 0 }: Much, cost: Counted, { dark = false, gone, part, of, zone, starts, hides, falls }: { falls?: Falls | null; hides?: Hides | null; dark?: boolean; gone?: readonly Block[]; part?: Part; of?: (family: number) => Pass; zone?: Zone; starts?: () => void } = {}) {
       seen_.length = on_.length = first_.length = noted = 0
       const low_: [number, number, number] = [0, 0, 0], high_: [number, number, number] = [0, 0, 0]
       weak = leaner > 0
@@ -305,7 +305,7 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
         }
         const dx = Math.max(b.low[0] - eye[0], 0, eye[0] - b.high[0]), dz = Math.max(b.low[2] - eye[2], 0, eye[2] - b.high[2])
         const away = dx * dx + dz * dz
-        if (away > (b.seen * seen) ** 2 || !seesBox(see, b.low, b.high) || hides?.box(b.low, b.high)) return
+        if (away > (b.seen * seen) ** 2 || !seesBox(see, b.low, b.high) || hides?.box(b.low, b.high) || (falls && missesBox(falls, b.low, b.high))) return
         const grain = Math.max(least, each * Math.sqrt(away)), own = made[i]!
         // From here on they are those of this kind of picture.
         const own_ = leaner ? USUAL : 0
@@ -322,7 +322,7 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
           if (there_.length < noted + pieces.many) { const more = new Uint8Array((noted + pieces.many) * 2); more.set(there_); there_ = more }
           for (let k = 0, at = 0; k < pieces.many; k++, at += 6) {
             for (const a of [0, 1, 2] as const) { low_[a] = pieces.box[at + a]!; high_[a] = pieces.box[at + 3 + a]! }
-            const is = (!zone || begins_(zone, eye, low_, high_) === zone.nearer) && seesBox(see, low_, high_) && !hides?.box(low_, high_)
+            const is = (!zone || begins_(zone, eye, low_, high_) === zone.nearer) && seesBox(see, low_, high_) && !hides?.box(low_, high_) && !(falls && missesBox(falls, low_, high_))
             there_[noted++] = +is
             if (!is) n -= pieces.at[k + 1]! - pieces.at[k]!
           }
@@ -433,6 +433,11 @@ function hidesTurned(hides: Hides): boolean {
   }
   return hides.box(low_, high_)
 }
+/** Whether the shadow of such a box falls beside the picture. */
+function missesBox(falls: Falls, low: V3, high: V3): boolean {
+  const x = (high[0] - low[0]) / 2, y = (high[1] - low[1]) / 2, z = (high[2] - low[2]) / 2
+  return misses(falls, low[0] + x, low[1] + y, low[2] + z, y, (a, b, c) => Math.abs(a) * x + Math.abs(b) * y + Math.abs(c) * z)
+}
 /** Whether the corner of a box that lies nearest along the way one looks is nearer than a zone goes. */
 function begins_({ ahead, upto }: Zone, eye: V3, low: V3, high: V3): boolean {
   let least = 0
@@ -441,7 +446,7 @@ function begins_({ ahead, upto }: Zone, eye: V3, low: V3, high: V3): boolean {
 }
 /** The same of a ball, for whoever draws it himself. */
 export const zoned = (z: Zone | undefined, eye: V3, mid: V3, r: number): boolean => inZone(z, mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2], r)
-export interface Drawing { /** Who lies behind what the last pictures showed is left out (hidden.ts). */ hides?: Hides | null; zone?: Zone; /** Told before the first of it is drawn, if there is any. */ starts?: () => void; dark?: boolean; above?: boolean; most?: number; goes?: Goings; veil?: (covers: boolean) => void; part?: Part; /** Makes the program ready that draws what stands there once: with it go all those at once of which there are only a few. */ once?: () => Pass; /** And this one the one for copies, after that. */ begun?: () => void; /** Makes the program of a family ready that draws copies, or what stands there once; without it all go with `p`. Whoever goes from before him goes with the rest. */ of?: (family: number, once: boolean) => Pass; /** What fades is kept for the end and laid over the picture (`glass`): the how manieth part of it this is (strip.ts), and 0 is all of it. */ panes?: number }
+export interface Drawing { /** Of a shadow: only what throws it into the picture. */ falls?: Falls | null; /** Who lies behind what the last pictures showed is left out (hidden.ts). */ hides?: Hides | null; zone?: Zone; /** Told before the first of it is drawn, if there is any. */ starts?: () => void; dark?: boolean; above?: boolean; most?: number; goes?: Goings; veil?: (covers: boolean) => void; part?: Part; /** Makes the program ready that draws what stands there once: with it go all those at once of which there are only a few. */ once?: () => Pass; /** And this one the one for copies, after that. */ begun?: () => void; /** Makes the program of a family ready that draws copies, or what stands there once; without it all go with `p`. Whoever goes from before him goes with the rest. */ of?: (family: number, once: boolean) => Pass; /** What fades is kept for the end and laid over the picture (`glass`): the how manieth part of it this is (strip.ts), and 0 is all of it. */ panes?: number }
 /** So many copies of others there have been: each has a number of its own among all of them. */
 let known = 0
 /** Every prop once, and where its copies stand. `stays`: nobody ever moves one of them. */
@@ -794,7 +799,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, first, ROW * 4, end - first, gl.RGBA, gl.FLOAT, frames, first * ROW * 16)
     },
     /** Whoever is in the picture. */
-    draw(p: Pass, see: Planes, eye: V3, { plain, seen, blurs = Infinity, grain: [least, each] = [0, 0], leaner = 0, tries = false }: Much, cost: Counted, { dark = false, above = false, most = Infinity, goes, veil, part, once, begun, of, zone, panes, starts, hides }: Drawing = {}) {
+    draw(p: Pass, see: Planes, eye: V3, { plain, seen, blurs = Infinity, grain: [least, each] = [0, 0], leaner = 0, tries = false }: Much, cost: Counted, { dark = false, above = false, most = Infinity, goes, veil, part, once, begun, of, zone, panes, starts, hides, falls }: Drawing = {}) {
       if (!all) return
       finish()
       flat.length = 0
@@ -814,7 +819,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
         if (r < Infinity) {
           const dx = x - ex, dy = y - ey, dz = z - ez, reach = balls[b + 4]! * seen + r
           // What stands before him is asked for up to eight times in a picture, and next to nothing does.
-          if (dx * dx + dy * dy + dz * dz > reach * reach || (zone?.nearer && dx * zone.ahead[0] + dy * zone.ahead[1] + dz * zone.ahead[2] - r >= zone.upto) || !sees(see, x, y, z, r) || hides?.ball(x, y, z, r)) continue
+          if (dx * dx + dy * dy + dz * dz > reach * reach || (zone?.nearer && dx * zone.ahead[0] + dy * zone.ahead[1] + dz * zone.ahead[2] - r >= zone.upto) || !sees(see, x, y, z, r) || hides?.ball(x, y, z, r) || (falls && misses(falls, x, y, z, r, r))) continue
         }
         found[many_++] = i
       }
@@ -840,8 +845,8 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
               turnedAt(frames, i * 16, k.bound)
               mine = inZone(zone, turned[0]! - eye[0], turned[1]! - eye[1], turned[2]! - eye[2], zone ? reaches(...zone.ahead) : 0)
               if (!mine && !(zone && !zone.nearer && apiece(k, q, leaner))) continue
-              if (!seesTurned(see) || (hides && hidesTurned(hides))) continue
-            } else if (!inZone(zone, dx, dy, dz, r) || hides?.ball(x, y, z, r)) continue
+              if (!seesTurned(see) || (hides && hidesTurned(hides)) || (falls && misses(falls, turned[0]!, turned[1]!, turned[2]!, reaches(0, 1, 0), reaches))) continue
+            } else if (!inZone(zone, dx, dy, dz, r) || hides?.ball(x, y, z, r) || (falls && misses(falls, x, y, z, r, r))) continue
             fades[some] = +(k.clear || (k.leafy && far - r < near * LENS))
             if (goes && (k.prop.one || far - r < near) && gone < GOING) {
               const f = i * 16, { mid, half } = k.box, axis = (a: number, by: number): V3 => [frames[f + 3 + a * 3]! * by, frames[f + 4 + a * 3]! * by, frames[f + 5 + a * 3]! * by]
@@ -902,7 +907,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
                   const b = p * 6, box = parts.box
                   for (let a = 0; a < 3; a++) { piece_.mid[a] = (box[b + a]! + box[b + 3 + a]!) / 2; piece_.half[a] = (box[b + 3 + a]! - box[b + a]!) / 2 }
                   turnedAt(frames, chosen[c]! * 16, piece_)
-                  if (!inZone(zone, turned[0]! - eye[0], turned[1]! - eye[1], turned[2]! - eye[2], zone ? reaches(...zone.ahead) : 0) || !seesTurned(see) || (hides && hidesTurned(hides))) continue
+                  if (!inZone(zone, turned[0]! - eye[0], turned[1]! - eye[1], turned[2]! - eye[2], zone ? reaches(...zone.ahead) : 0) || !seesTurned(see) || (hides && hidesTurned(hides)) || (falls && misses(falls, turned[0]!, turned[1]!, turned[2]!, reaches(0, 1, 0), reaches))) continue
                   const from = (first + parts.at[p]!) * 4, many = parts.at[p + 1]! - parts.at[p]!, last = run.first.length - 1
                   sum += many
                   if (last >= 0 && run.first[last]! + run.count[last]! * 4 === from) run.count[last]! += many
