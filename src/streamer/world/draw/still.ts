@@ -22,7 +22,7 @@ export const SEEN = 95
 /** How much of everything a picture wants: its plain versions so much nearer, and things only up to such a part of the way at which they are still seen. `grain`: corners closer together
  * than so many metres are one for it, and than so many for each metre they are away. `blurs`: from so many metres on it is out of focus, and the plain ones will do from half as far.
  * `leaner`: for a weaker machine on the alp: 1 to 3. Then copies have such grains too, there is a coarser one for what is very far, and all of them are made at once and not when there is time for it. */
-export interface Much { plain: number; seen: number; grain?: readonly [metres: number, each: number]; blurs?: number; leaner?: number; /** A pixel has one sample: what goes thin is there in some of the pictures and not in others (steady.ts). */ holes?: boolean }
+export interface Much { plain: number; seen: number; grain?: readonly [metres: number, each: number]; blurs?: number; leaner?: number; /** A pixel has one sample: what goes thin is there in some of the pictures and not in others (steady.ts). */ holes?: boolean; /** Each way of drawing there is once, also those nothing in this picture asks for. */ tries?: boolean }
 /** Only a part of it: one of so many (turns.ts). */
 export interface Part { i: number; of: number }
 /** As it lies in the shadow round him; and for a shadow far away, for the light from above and what the grass asks, and for a puddle. */
@@ -312,7 +312,7 @@ export interface Zone { ahead: V3; upto: number; nearer: boolean }
 const inZone = (z: Zone | undefined, dx: number, dy: number, dz: number, r: number): boolean => !z || (dx * z.ahead[0] + dy * z.ahead[1] + dz * z.ahead[2] - r < z.upto) === z.nearer
 /** The same of a ball, for whoever draws it himself. */
 export const zoned = (z: Zone | undefined, eye: V3, mid: V3, r: number): boolean => inZone(z, mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2], r)
-export interface Drawing { zone?: Zone; dark?: boolean; above?: boolean; most?: number; goes?: Goings; veil?: (covers: boolean) => void; part?: Part; /** Makes the program ready that draws what stands there once: with it go all those at once of which there are only a few. */ once?: () => Pass; /** And this one the one for copies, after that. */ begun?: () => void; /** Makes the program of a family ready that draws copies, or what stands there once; without it all go with `p`. Whoever goes from before him goes with the rest. */ of?: (family: number, once: boolean) => Pass }
+export interface Drawing { zone?: Zone; dark?: boolean; above?: boolean; most?: number; goes?: Goings; veil?: (covers: boolean) => void; part?: Part; /** Makes the program ready that draws what stands there once: with it go all those at once of which there are only a few. */ once?: () => Pass; /** And this one the one for copies, after that. */ begun?: () => void; /** Makes the program of a family ready that draws copies, or what stands there once; without it all go with `p`. Whoever goes from before him goes with the rest. */ of?: (family: number, once: boolean) => Pass; /** What fades is kept for the end and laid over the picture (`glass`): the how manieth part of it this is (strip.ts), and 0 is all of it. */ panes?: number }
 /** So many copies of others there have been: each has a number of its own among all of them. */
 let known = 0
 /** Every prop once, and where its copies stand. `stays`: nobody ever moves one of them. */
@@ -566,6 +566,31 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
   }
   /** What is drawn next, a list for each family and the last one for the rest: four numbers each (from which corner of its net, how many; from which copy of the list, how many), whose it is, and in which net. */
   const turns = Array.from({ length: REST + 1 }, (): { at: number[]; kinds: Kind[]; nets: WebGLVertexArrayObject[] } => ({ at: [], kinds: [], nets: [] }))
+  /** What fades in this picture and is laid over it at the end like glass, with a list of its own for each part of the picture that is drawn by itself (strip.ts): in points that are left out one had seen a sieve (two strangers,
+   * 2027-01-01). */
+  const late: ((typeof turns)[number] & { list: WebGLBuffer })[] = []
+  /** Draws what stands in such a list; `list`: where the numbers of the copies lie. */
+  const lays = (q: Pass, { at, kinds, nets }: (typeof turns)[number], list: WebGLBuffer, cost: Counted, veil?: (covers: boolean) => void): void => {
+    const airy = q.at('airy'), out = q.at('goes')
+    if (out) gl.uniform2fv(out, away)
+    let was: Kind | null = null, on: WebGLVertexArrayObject | null = null
+    for (let i = 0; i < at.length; i += 4) {
+      const k = kinds[i / 4]!, net = nets[i / 4]!
+      if (net !== on) {
+        gl.bindVertexArray((on = net))
+        // (Where the list is said anew below it has to be the one that is bound.)
+        gl.bindBuffer(gl.ARRAY_BUFFER, list)
+      }
+      if (airy && was?.airy !== k.airy) gl.uniform1f(airy, +k.airy)
+      if (was !== k) veil?.(k.r < HOUSE * 1.7)
+      was = k
+      const [first, count, from, many] = [at[i]!, at[i + 1]!, at[i + 2]!, at[i + 3]!]
+      gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, from * 4)
+      gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4, many)
+      cost.triangles += (count / 3) * many
+      cost.calls++
+    }
+  }
   /** Of those that may lie elsewhere in every picture: how they lay in the one before, here and on the card; and which of them have gone from there to where they are (goes.ts). */
   let lay0: Float32Array | null = null, then: WebGLTexture | null = null
   const went = new Uint32Array(stays ? 1 : Math.max(1, all))
@@ -615,11 +640,12 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, first, ROW * 4, end - first, gl.RGBA, gl.FLOAT, frames, first * ROW * 16)
     },
     /** Whoever is in the picture. */
-    draw(p: Pass, see: Planes, eye: V3, { plain, seen, blurs = Infinity, grain: [least, each] = [0, 0], leaner = 0 }: Much, cost: Counted, { dark = false, above = false, most = Infinity, goes, veil, part, once, begun, of, zone }: Drawing = {}) {
+    draw(p: Pass, see: Planes, eye: V3, { plain, seen, blurs = Infinity, grain: [least, each] = [0, 0], leaner = 0, tries = false }: Much, cost: Counted, { dark = false, above = false, most = Infinity, goes, veil, part, once, begun, of, zone, panes }: Drawing = {}) {
       if (!all) return
       finish()
       flat.length = 0
-      for (const t of turns) t.at.length = t.kinds.length = t.nets.length = 0
+      const pane = panes === undefined ? null : (late[panes] ??= { at: [], kinds: [], nets: [], list: gl.createBuffer()! })
+      for (const t of pane ? [...turns, ...(panes ? [pane] : late)] : turns) t.at.length = t.kinds.length = t.nets.length = 0
       away.fill(0)
       let gone = 0
       const near = goes?.far() ?? 0
@@ -682,7 +708,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
               for (let h = g; h && !less; h--) less = k.leaner?.[q]?.[h - 1]
             }
             const put = (family: number, from: number, count: number, net: WebGLVertexArrayObject): void => {
-              const t = turns[family]!
+              const t = fading && pane ? pane : turns[family]!
               t.at.push(from, count, begun, n - begun)
               t.kinds.push(k)
               t.nets.push(net)
@@ -702,30 +728,26 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       gl.bindBuffer(gl.ARRAY_BUFFER, list_)
       if (room < n) gl.bufferData(gl.ARRAY_BUFFER, (room = Math.ceil(n * 1.5)) * 4, gl.STREAM_DRAW)
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, chosen, 0, n)
-      for (let f = 0; f <= REST; f++) {
-        const { at, kinds, nets } = turns[f]!
-        if (!at.length) continue
-        const q = of ? of(f, false) : p, airy = q.at('airy'), out = q.at('goes')
-        if (out) gl.uniform2fv(out, away)
-        let was: Kind | null = null, on: WebGLVertexArrayObject | null = null
-        for (let i = 0; i < at.length; i += 4) {
-          const k = kinds[i / 4]!, net = nets[i / 4]!
-          if (net !== on) {
-            gl.bindVertexArray((on = net))
-            // (Where the list is said anew below it has to be the one that is bound.)
-            gl.bindBuffer(gl.ARRAY_BUFFER, list_)
-          }
-          if (airy && was?.airy !== k.airy) gl.uniform1f(airy, +k.airy)
-          if (was !== k) veil?.(k.r < HOUSE * 1.7)
-          was = k
-          const [first, count, from, many] = [at[i]!, at[i + 1]!, at[i + 2]!, at[i + 3]!]
-          gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, from * 4)
-          gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4, many)
-          cost.triangles += (count / 3) * many
-          cost.calls++
-        }
+      for (let f = 0; f <= REST; f++) if (turns[f]!.at.length) lays(of ? of(f, false) : p, turns[f]!, list_, cost, veil)
+      // For nobody, and only so that the card has drawn like that as well (paint.ts, `ahead`): one that is whole.
+      const any = tries && pane && !pane.at.length ? turns.find((t) => t.at.length) : null
+      if (any) {
+        pane!.at.push(...any.at.slice(0, 4))
+        pane!.kinds.push(any.kinds[0]!)
+        pane!.nets.push(any.nets[0]!)
       }
+      if (!pane?.at.length) return
+      gl.bindBuffer(gl.ARRAY_BUFFER, pane.list)
+      gl.bufferData(gl.ARRAY_BUFFER, chosen, gl.STREAM_DRAW, 0, n)
+      const q = of!(REST, false), glass = q.at('glass')
+      gl.uniform1f(glass, 1)
+      lays(q, pane, pane.list, cost, veil)
+      gl.uniform1f(glass, 0)
     },
+    /** What was not whole in that part of the picture, with the same program: over all that is there by then. */
+    glass(p: Pass, part: number, cost: Counted): void { if (late[part]?.at.length) lays(p, late[part]!, late[part]!.list, cost) },
+    /** Whether there is any in that part. */
+    fades: (part: number): boolean => !!late[part]?.at.length,
     /** Those of the first `most` that lie elsewhere than in the picture before, as they are, with how they were. `px`: points of the picture that a metre a metre away is wide. */
     went(p: Pass, begin: Begin, see: Planes, eye: V3, px: number, cost: Counted, most = all): void {
       if (!lay0 || loading) return
@@ -777,6 +799,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
     },
     dispose() {
       wanted.clear()
+      for (const { list } of late) gl.deleteBuffer(list)
       gl.deleteTexture(then)
       for (const s of shelves) {
         gl.deleteVertexArray(s.vao)

@@ -77,10 +77,11 @@ function Page() {
   /** He has been stopped, and what the window of the pause shows is still being built. */
   const waits = useCallback((): boolean => { const s = is.current?.s; return !!s && paused(s) && !ed.here(s) }, [])
   const looks = useCallback((): boolean => !!is.current && ed.sleeps(is.current.s), [])
+  const naps = useCallback((): boolean => !!is.current && !!ed.naps?.(is.current.s), [])
   const w = on?.w
   useEffect(() => {
-    if (w) void shown.then(() => ed.restOf(w, waits, looks)).then((next) => next && setOn((is) => is && (is.w === w ? { ...is, next } : is)), () => {})
-  }, [w, waits, looks])
+    if (w) void shown.then(() => ed.restOf(w, waits, looks, naps)).then((next) => next && setOn((is) => is && (is.w === w ? { ...is, next } : is)), () => {})
+  }, [w, waits, looks, naps])
   const grown = useCallback(() => {
     const now = is.current
     if (!now?.next) return
@@ -109,12 +110,12 @@ function Page() {
     }
     setOn({ ...on, s, run: on.run + 1 })
   }
-  return on && <Breaks key={on.run} then={then}><Play w={on.w} next={on.next} grown={grown} waits={waits} s={on.s} level={on.level} again={again} /></Breaks>
+  return on && <Breaks key={on.run} then={then}><Play w={on.w} next={on.next} grown={grown} waits={waits} naps={naps} s={on.s} level={on.level} again={again} /></Breaks>
 }
 
 const paused = (s: State): boolean => !!(s.game as { pause?: unknown } | null)?.pause
 
-function Play({ w, next, grown, waits, s, level, again }: { w: World; next?: World | null; grown(): void; waits(): boolean; s: State; level: number; again(): void }) {
+function Play({ w, next, grown, waits, naps, s, level, again }: { w: World; next?: World | null; grown(): void; waits(): boolean; naps(): boolean; s: State; level: number; again(): void }) {
   const { game, saves, Over } = ed
   const box = useRef<HTMLDivElement>(null)
   const [calm] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -212,7 +213,7 @@ function Play({ w, next, grown, waits, s, level, again }: { w: World; next?: Wor
   const does = useMemo((): Does => ({ press, taps, inside, squeak: () => me.current.hands?.squeak(), film, again, seen }), [press, taps, inside, film, again, seen])
   const Film = clip()?.Film
   return <div className="cheese" data-on={ed.id} ref={box}>
-    <WorldView lever={lever} world={w} next={next} grown={grown} waits={waits} indoors={() => !!ed.indoors?.(s)} opened={ed.opened} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => game.eye?.(now.game, now, w, own, shape) ?? null)}
+    <WorldView lever={lever} world={w} next={next} grown={grown} waits={waits} naps={naps} indoors={() => !!ed.indoors?.(s)} opened={ed.opened} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => game.eye?.(now.game, now, w, own, shape) ?? null)}
       look={(now) => ({ style: game.style, ...game.look?.(now.game, now, w) })} hear={(now) => game.hear?.(now.game, now, w)} sound={() => (shows.current ? null : loud.out())} drawn={first} hurry rests={() => (hands() === 'fingers' ? COOL : 0)}
       more={(sink, now, shot) => { me.current.shot = shot; game.draw?.(now.game, sink, now, w, shot) }} him={game.hero && ((sink, now, shot) => game.hero!(now.game, sink, now, w, shot))}>
       {(now, shot, look) => <Over s={now} w={w} next={next} shot={shot} look={look} level={level} shows={!!tape} does={does} />}

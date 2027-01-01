@@ -43,7 +43,7 @@ export interface Edition {
   /** The world of a round. `all`: with every place on it, or else what there is by now. */
   worldOf(level: number, all: boolean): Promise<World>
   /** The same one with all that was missing on it; null if nothing was. `waits`: nothing moves until it is there. `looks`: nobody has touched him yet. */
-  restOf(w: World, waits: () => boolean, looks: () => boolean): Promise<World | null>
+  restOf(w: World, waits: () => boolean, looks: () => boolean, naps: () => boolean): Promise<World | null>
   /** That has come while he plays: for the rules. */
   grown?(s: State, w: World, level: number): void
   /** The rules are there, and the pause can show all it has. */
@@ -57,6 +57,8 @@ export interface Edition {
   /** He begins where one sees nothing of what is outside: that comes after the first picture, and `opened` says so (world/view.tsx). */
   indoors?(s: State): boolean
   opened?(): void
+  /** Next to nothing moves for a moment, and nobody minds if a picture comes late: what has still to be done gets most of its time. */
+  naps?(s: State): boolean
   /** He has the picture to himself: what else could be read on it goes. */
   alone(s: State): boolean
   asks(s: State): Asks | null
