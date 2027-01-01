@@ -610,13 +610,17 @@ export function pack(data: Float32Array, floats: number, tips?: Float32Array, la
   return u
 }
 
+/** Where `welded` works, if it is not more than so many numbers: a thousand pieces are made so, one after the other. */
+const DESK = 1 << 18
+let desk: Uint32Array | null = null, found: Int32Array | null = null
 /**
  * Triangles with every corner once: `data` (`each` bytes a corner) without those that are the same in every number, and for each corner of a triangle which one it is. Nothing looks different for it; but a stone had each of its
  * corners worked out six times, in every picture and in every shadow of it, and lay six times on the card.
+ * What comes back is no larger than that: of the alp hundreds of them wait for one another, and with room for every corner that was there they were 250 MB more at once (2027-01-01).
  */
 export function welded(data: Uint8Array, each: number): { data: Uint8Array; ix: Uint32Array } {
-  const per = each >> 2, n = data.length / each, u = new Uint32Array(data.buffer, data.byteOffset, n * per), out = new Uint32Array(n * per), ix = new Uint32Array(n)
-  const size = 1 << Math.ceil(Math.log2(Math.max(16, n * 1.5))), slots = new Int32Array(size).fill(-1)
+  const per = each >> 2, n = data.length / each, u = new Uint32Array(data.buffer, data.byteOffset, n * per), out = n * per <= DESK ? (desk ??= new Uint32Array(DESK)) : new Uint32Array(n * per), ix = new Uint32Array(n)
+  const size = 1 << Math.ceil(Math.log2(Math.max(16, n * 1.5))), slots = size <= DESK ? (found ??= new Int32Array(DESK)).subarray(0, size).fill(-1) : new Int32Array(size).fill(-1)
   let many = 0
   for (let i = 0, p = 0; i < n; i++, p += per) {
     let h = 0
@@ -639,7 +643,7 @@ export function welded(data: Uint8Array, each: number): { data: Uint8Array; ix: 
       break
     }
   }
-  return { data: new Uint8Array(out.buffer, 0, many * each), ix }
+  return { data: new Uint8Array(out.slice(0, many * per).buffer), ix }
 }
 /** The packed corners of the bound buffer as attributes 0 to 2, and 5. */
 export function corners(gl: GL): void {

@@ -156,7 +156,8 @@ const owners = async (c, over) => {
 /** Until nothing is made in the spare moments any more, nor by the worker that makes the sounds: what it holds has been the same for five seconds. */
 const quiet = async (p) => {
   let was = -1
-  for (let same = 0, i = 0; same < 5 && i < 60; i++) {
+  // (Longer than a sound stays awake after somebody has asked for it: noise/shelf.ts.)
+  for (let same = 0, i = 0; same < 10 && i < 80; i++) {
     await p.evaluate(async () => { window.world?.run(2, ''); await window.__frame(); await new Promise((go) => setTimeout(go, 1000)) })
     const { buffers, c } = await held(p)
     await c.detach()
