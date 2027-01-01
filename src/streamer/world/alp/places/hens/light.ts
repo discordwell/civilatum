@@ -26,7 +26,6 @@ const GAPS: readonly Gap[] = [
   ...Array.from({ length: 9 }, (_, i): Gap => ({ at: [WEST + 7.5 + i * 2.9 + 0.5 * dice(i), HOUSE.floor + 5, SOUTH], n: [0, 0, 1], r: 0.2, high: 7.6 })),
   ...Array.from({ length: 5 }, (_, i): Gap => ({ at: [EAST, HOUSE.floor + 4.6, NORTH + 2 + i * 5.3 - (i > 1 ? 1.6 : 0)], n: [1, 0, 0], r: 0.2, high: 7 })),
 ]
-/** And one of them one rides through: by the window in the morning, by the hatch in the afternoon. Half as thick nobody had seen it (an art director, 2027-01-01). */
 const DUST: RGB = [1, 0.85, 0.63]
 export const shafts: Actor<{ on: true }> = {
   id: 'hens.shafts', at: [HOUSE.x, HOUSE.floor, HOUSE.z], wakes: 60, seen: 60,
@@ -38,11 +37,12 @@ export const shafts: Actor<{ on: true }> = {
     for (const [i, g] of GAPS.entries()) {
       const into = g.n[0] * sun[0] + g.n[1] * sun[1] + g.n[2] * sun[2]
       if (into < 0.06) continue
-      const wide = g.r > 1, n = wide ? 5 : 3
+      // The one by the window lies across his way, and half as thick nobody had seen it (an art director, 2027-01-01). Behind whoever comes in by the hatch its own would be a fog before the lens.
+      const wide = g.r > 1, n = wide ? 5 : 3, thick = !i ? 0.34 : wide ? 0.13 : 0.28
       for (let k = 0; k < n; k++) {
         const y = g.at[1] + (((k + 0.5) / n) * 2 - 1) * g.high * 0.5, from: V3 = [g.at[0], y, g.at[2]], long = Math.min((y - HOUSE.floor) / Math.max(sun[1], 0.05), 27)
         const breath = 1 + 0.25 * Math.sin(t * 0.7 + i * 2.3 + k) + 0.14 * Math.sin(t * 1.9 + i)
-        soft({ at: add(from, sun, -long / 2), size: Math.max(g.r, 0.34), tint: DUST, thick: (wide ? 0.34 : 0.28) * u * breath * clamp(into * 1.8) * (1 - night), odd: 0, way: mul(sun, -long / 2) })
+        soft({ at: add(from, sun, -long / 2), size: Math.max(g.r, 0.34), tint: DUST, thick: thick * u * breath * clamp(into * 1.8) * (1 - night), odd: 0, way: mul(sun, -long / 2) })
       }
     }
     // And what floats in it.

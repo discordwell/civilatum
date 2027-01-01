@@ -308,14 +308,13 @@ vec3 peaked(vec3 c, vec3 d, float px){
   vec3 air=alpSky(vec3(d.x,max(d.y,.0)*.6+.012,d.z))*mix(vec3(.62,.74,1.02),vec3(1.),ahead_*ahead_*ahead_*ahead_);
   float thick=alpPeakSky.w*(r*.021*exp(-high*.28)+.0016*r*r*.12);
   thick+=alpPeakSky.w*.3*exp(-high*1.3)*smoothstep(1.6,9.,r);
+  // And no slope is darker than what stands nearer in the same air (misty, mist.ts).
+  float near_air=600./shadeTo.w; thick+=near_air*near_air*exp(-high*.4);
   vec3 seen=mix(lit,air,1.-exp(-thick));
   // A wood is the first thing to turn blue: what stands nearer (grove/stuffs.ts, woodfar) is darker and greener than this.
   seen=mix(seen,bright(air)*vec3(.66,1.,1.34),(1.-smoothstep(.13,.24,k))*(.07+.06*min(r,4.)));
-  // At their feet it comes up out of the clouds and has their colours. It lies there as a soft bank: how far off that is, is asked round about, for with each tree's own the fog had been combed from top to bottom.
-  vec2 by_=vec2(.005,.022);
-  float about_r=m.a*.2+.2*(textureLod(around,q+vec3(by_.x,0.,0.),0.).a+textureLod(around,q-vec3(by_.x,0.,0.),0.).a+textureLod(around,q+vec3(by_.x*.4,by_.y,0.),0.).a+textureLod(around,q-vec3(by_.x*.4,by_.y,0.),0.).a);
-  float rs=${NEAR}*exp(max(about_r*2.-1.,0.)*${Math.log(FAR / NEAR).toFixed(6)}), hs=t*rs, billow_=textureLod(veil,vec2(a*1.1+time*.00006,t*3.+.2),2.).g*.6+textureLod(veil,vec2(a*2.7,t*7.+.5-time*.00004),1.5).g*.4;
-  float foot_=(.35+.65*alpPeakSky.w)*(1.3*exp(-hs*(4.6+1.3*sin(a*11.+2.*sin(a*5.)))/(1.+rs*.09)*(1.35-.7*billow_))+.3*exp(-hs*2.2))*mix(.35,1.,smoothstep(6.5,9.5,rs))*smoothstep(1.2,4.,rs)+1.6*exp(-max(high,0.)*24.);
+  // At their feet it comes up out of the clouds and has their colours. (On the near slopes it lies as a bank, below: as a veil that got thinner upwards it was combed by every single tree that stuck out of it.)
+  float foot_=(.35+.65*alpPeakSky.w)*(1.3*exp(-high*(5.5+1.5*sin(a*11.+2.*sin(a*5.)))/(1.+r*.09))+.3*exp(-high*2.2))*mix(.35,1.,smoothstep(6.5,9.5,r))*smoothstep(1.2,4.,r)*mix(.3,1.,smoothstep(4.5,7.,r))+1.6*exp(-max(high,0.)*24.);
   vec3 mist=alpFoot(d);
   seen=mix(seen,mist,1.-exp(-foot_));
   // And cloud climbs into the valleys, here high up and there not at all: no mountain stands on a line.
@@ -324,7 +323,15 @@ vec3 peaked(vec3 c, vec3 d, float px){
   float level=(-.006+.085*smoothstep(.42,.8,wide_))*smoothstep(3.6,7.5,r)*(1.+.5*smoothstep(8.,14.,r))*(1.-smoothstep(18.,25.,r))+.05*(puffs-.52)*(1.-.7*smoothstep(18.,25.,r)), under=level-t;
   float climbs=smoothstep(-.004,.014,under)*smoothstep(3.6,6.,r);
   vec3 puff=alpHollow.rgb*(.8+.3*puffs)+alpCrest.rgb*(.16+.26*(1.-smoothstep(.0,.05,under))*smoothstep(.35,.7,puffs)+.5*ahead_*ahead_*ahead_*ahead_*ahead_*ahead_);
-  seen=mix(seen,mix(puff,mist,.35),climbs*.93);
+  // The bank: it covers what stands in it, and its upper edge goes up and down in billows that take their time.
+  float billow_=textureLod(veil,vec2(round_*9.+time*.00003,t*1.7+.2),lod_+2.5).g*.6+textureLod(veil,vec2(round_*23.-time*.00005,t*4.3+.6),lod_+2.).g*.4;
+  // (How far off the slope is, is asked round about: along a slope one tree is twice as far off as the one beside it, and with each tree's own the bank was combed again.)
+  float round_r=0.;
+  for(int i=0;i<8;i++){ float w=float(i)*2.39996; round_r+=textureLod(around,vec3(clamp(q.xy+vec2(cos(w)*.011,sin(w)*.03)*sqrt((float(i)+.5)*.125),vec2(0.),vec2(1.)),half_),0.).a; }
+  round_r=${NEAR}*exp(max(round_r*.25-1.,0.)*${Math.log(FAR / NEAR).toFixed(6)});
+  float bank_=smoothstep(-.03,.045,.02+.1*smoothstep(.34,.72,wide_)+.11*(billow_-.5)-t)*smoothstep(1.2,2.6,round_r)*(1.-smoothstep(4.5,9.,round_r));
+  puff=mix(puff,alpHollow.rgb*(.86+.3*billow_)+alpCrest.rgb*(.12+.24*billow_+.4*ahead_*ahead_*ahead_*ahead_),bank_/(bank_+climbs+.001));
+  seen=mix(seen,mix(puff,mist,.35),max(climbs*.93,bank_*.94));
   return mix(c,seen,there);
 }
 `
