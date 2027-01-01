@@ -13,6 +13,7 @@ import { foams } from './foam'
 import { bindTexture, compiled, drawnWith, floats, firstPictures, holds, isFirm, isSoft, LATER, learns, piecemeal, steps, together, whole, type GL, type Pass } from './gpu'
 import { kit, mapped, type Kit, type Later, type Programs } from './kit'
 import { CONTACT } from './alp/contact'
+import type { Hides } from './hidden'
 import { rays, type Lens } from './lens'
 import { dusk } from './dusk'
 import { exposure, weather, type Seen } from './light'
@@ -291,7 +292,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** All that stands still, for one matrix; and crowds, if they are wanted. `what` it is for. */
   /** `soft`: what goes thin is there in some of a pixel's samples and not in others, from now on, or nothing is. */
   const soft = (on: boolean): void => { if (on) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); else gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE) }
-  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass; families?: Programs['families'] }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil' | 'part' | 'zone' | 'starts'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs'; /** What goes thin does so sample by sample. */ thins?: boolean; /** Without the ground and the crown of the tree, or nothing but those. */ ground?: 'without' | 'only'; /** The how manieth part of the picture this is (strip.ts), and 0 is all of it. */ nth?: number } = {}) {
+  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass; families?: Programs['families'] }, vp: Float32Array, eye: V3, much: Much, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp), how: Pick<Drawing, 'goes' | 'veil' | 'part' | 'zone' | 'starts' | 'hides'> & { /** What stands still for good, or what may not. */ only?: 'stays' | 'stirs'; /** What goes thin does so sample by sample. */ thins?: boolean; /** Without the ground and the crown of the tree, or nothing but those. */ ground?: 'without' | 'only'; /** The how manieth part of the picture this is (strip.ts), and 0 is all of it. */ nth?: number } = {}) {
     const map = k.map!
     if (piece) eye = piece.eye
     const begin = (p: Pass) => {
@@ -319,7 +320,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     if (only !== 'stirs' && ground !== 'only') {
       if (!own) begin(set.still)
       how.veil?.(false)
-      map.blocks.draw(set.still, see, eye, much, cost, { dark, gone, part, zone: how.zone, starts: how.starts, of: own ? (f) => own(f, map.copies.frames()) : undefined })
+      map.blocks.draw(set.still, see, eye, much, cost, { dark, gone, part, zone: how.zone, starts: how.starts, hides: how.hides, of: own ? (f) => own(f, map.copies.frames()) : undefined })
     }
     if (!own && ground !== 'only') begin(set.copy)
     // What can be knocked over comes with the last part of what stands for good, or by itself.
@@ -343,7 +344,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     // A tree of the alp: its wood and its leaves. It is as large as a house: he is seen through it. For the light from above it is not there, for a crown is no roof: what stood under it had been black.
     how.veil?.(false)
     firm(false)
-    if (what !== 'from above') map.crown.draw(dark ? 'dark' : what === 'cover of the grass' ? 'low' : 'look', begin, see, eye, much, what === 'what stands', cost, part, how.zone)
+    if (what !== 'from above') map.crown.draw(dark ? 'dark' : what === 'cover of the grass' ? 'low' : 'look', begin, see, eye, much, what === 'what stands', cost, part, how.zone, how.hides)
     was(`${what}: tree`)
     if (!set.land || !last || (!dark && !out('land'))) return
     firm(!!families)
@@ -387,7 +388,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** The world as one eye sees it, into a picture with its depth. */
-  function scene(k: Kit, style: Style, set: Programs, s: State, view: View, screen: Kit['screen'], width: number, height: number, samples: number, fine: number, much: Much, meadow: boolean, old: boolean, wires: (() => void) | null = null) {
+  function scene(k: Kit, style: Style, set: Programs, s: State, view: View, screen: Kit['screen'], width: number, height: number, samples: number, fine: number, much: Much, meadow: boolean, old: boolean, wires: (() => void) | null = null, hides: Hides | null = null) {
     const dress = dressed(k)
     const begin = (p: Pass, piece = 0) => {
       p.use()
@@ -419,7 +420,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     // What goes thin before him is there in some of a pixel's samples and not in others; and so is the glass of a window.
     if (samples && !old) soft(true)
-    const how = { goes: screen === k.screen ? goes : undefined, thins: samples > 0 && !old }
+    const how = { goes: screen === k.screen ? goes : undefined, thins: samples > 0 && !old, hides }
     if (view.strips) {
       // Each part of the picture by itself, and in the one where he is things begin right before him (strip.ts). Whether he is seen through them nobody asks here.
       gl.stencilMask(STRIPS)
@@ -517,7 +518,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         begin(p)
         ground.bind(p, 4)
         k.meadow.bind(p)
-      }, cost)
+      }, cost, hides)
       was('the wood')
       gl.stencilMask(0xff)
       gl.disable(gl.STENCIL_TEST)
@@ -745,6 +746,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const { samples, mixes = false, fine, much: how } = step, scale = shareOf(step, canvas.width, canvas.height)
     Object.assign(cost, { triangles: told = 0, calls: rung = 0, level: pace.level(), parts: {}, called: {} })
     const k = ready(w)
+    if (alpish) k.hidden.arrives()
     const style = look.style ?? 'trash'
     /** How weak the machine is, 1 to 3, where things are made easier for it: on the alp, and where nobody wants the best picture there is. */
     const eased = style === 'alp' && !look.fine ? pace.level() : 0
@@ -855,11 +857,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const him = whereIs(add(s.fall?.him.at ?? s.ride.at, [0, 1.7, 0]), view)
     const by = rush(s, view), streaks: Rush = fine && !look.calm ? by : [0, 0, 0]
     /** All that stands between the light and the lens, as this eye sees it. */
+    const leaves = style === 'alp' && !old && !look.fine && !look.waits && !collects
     const seenBy = (view: View): Lens => {
       if (out('sky')) alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine, k.screen.depth, !!(look.fine || look.waits), rimmed)
       if (steadies) [k.screen, k.spare] = [k.spare, k.screen]
       scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, much, meadow, old,
-        look.wires && (() => k.wire.draw(look.wires, view, width, height, 1 / exposure(sky, look), cost)))
+        look.wires && (() => k.wire.draw(look.wires, view, width, height, 1 / exposure(sky, look), cost)), leaves ? k.hidden.for(view) : null)
+      // (Before the water: what lies in a brook is seen through it.)
+      if (leaves) k.hidden.looks(k.screen, view)
       // Water that runs downhill lies over all of that, and shows it.
       if (style === 'alp') k.map!.brook?.draw(style, s, view, k.screen, fine, (p) => {
         p.use()
