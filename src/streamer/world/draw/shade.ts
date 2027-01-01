@@ -569,7 +569,7 @@ float pressed(vec3 p, vec2 to){
     vec4 s=alpStands[i];
     vec2 q=p.xz-s.xy;
     float a=dot(q,to)/s.z, c=abs(dot(q,vec2(-to.y,to.x)));
-    dark=max(dark,s.w*(.8*exp(-a*a)+.2*exp(-a*a*.3))*(1.-smoothstep(wide*.72,wide*1.3,c)));
+    dark=max(dark,s.w*(.75*exp(-a*a)+.25*exp(-a*a*.3))*(1.-smoothstep(wide*.72,wide*1.3,c)));
   }
   return dark*(1.-smoothstep(.1,.6,abs(p.y-touch.y)));
 }
@@ -583,8 +583,8 @@ float underHim(vec3 p){
   float k=max(1.-dot(o,o),0.), d=dot(q,q)/(lay.w*lay.w);
   float dark=1.-(touch.w*mix(k*k,smoothstep(0.,.8,k),.55)+.22*exp(-.8*d)*foot.w)*smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down));
 #if AS_ALP
-  // So the wide dark round it need not be as dark as on the island, where it is all there is: in trodden grass it was a black stain.
-  dark=mix(1.,dark,.72)*(1.-.8*pressed(p,to));
+  // Dark as it is there, it is no hole: in trodden grass it had been a black stain.
+  dark=.1+.9*dark*(1.-.82*pressed(p,to));
 #endif
   return dark;
 }
