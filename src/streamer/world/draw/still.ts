@@ -26,10 +26,10 @@ export interface Part { i: number; of: number }
 export const NEARBY: Much = { plain: 0.4, seen: 1 }, FAR: Much = { plain: 0.12, seen: 0.6, grain: [0.1, 0] }, OVER: Much = { plain: 0.3, seen: 0.6, grain: [0.3, 0] }, PLAINER: Much = { plain: 0.2, seen: 0.6, grain: [0, 0.006] }
 /** What stands there once lies on shelves of so many corners, many blocks on each and in the order of the list: a place is drawn with a call or two, and not with one for each of its blocks. */
 const SHELF = 1 << 18
-/** Such grains there are, in metres, the last only for a weaker machine. A block is made in each of them when somebody first looks at it from so far away, unless that would leave most of its triangles. */
-const GRAINS = [0.1, 0.3, 0.8, 1.6] as const, MOST = 0.8
+/** Such grains there are, in metres, those after the second only for a weaker machine. A block is made in each of them when somebody first looks at it from so far away, unless that would leave most of its triangles. */
+const GRAINS = [0.1, 0.3, 0.5, 0.8, 1.6] as const, MOST = 0.8
 /** Those that the best picture has too, and how many of a heap of thin things are left in the others: one of so many. */
-const USUAL = 2, EVERY = [1, 1, 4, 7] as const
+const USUAL = 2, EVERY = [1, 1, 2, 4, 7] as const
 /** Those of a copy, in metres of the thing as it was drawn. */
 const FINER = [0.03, 0.08, 0.2, 0.5] as const, EVERY_ = [2, 3, 5, 8] as const
 /** So many steps of leanness a shape of a copy has: none, and FINER. */

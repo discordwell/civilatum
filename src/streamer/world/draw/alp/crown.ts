@@ -26,9 +26,11 @@ const FEWER = [1, 1.36, 1.85] as const
 /** How many times halved they are on the alp's weaker machines (Much.leaner): in the picture, and where they only throw a shadow. */
 const HALVED = { look: [0, 1, 1, 2], dark: [0, 1, 2, 2] } as const
 /** Metres from the middle of the crown within which one looks at its bark. */
-const TRUNK = 12
+const TRUNK = 10
+/** So many times as coarse as all else it may be: most of it is behind leaves. */
+const WOODEN = [1, 1.3, 1.6, 2] as const
 /** Grains of its wood, in metres, for a weaker machine. */
-const GRAINS = [0.1, 0.25, 0.6, 1.2] as const
+const GRAINS = [0.1, 0.25, 0.4, 0.6, 1.2] as const
 /** So much nearer its plainer leaves begin there. */
 const SOONER = [1, 0.6, 0.45, 0.25] as const
 /** The rows of a leaf, from the foot of its stalk to its tip, for each of the four; and whether it has a fold down its middle. */
@@ -508,7 +510,7 @@ export function crowns(gl: GL, w: World) {
       if (!sees(see, ...mid, r)) return
       // On a weaker machine corners closer together than one can tell there are one, as everywhere (../lean.ts).
       // (Its limbs reach far out over whoever comes near: what counts is how far off the trunk is.)
-      const may = leaner ? Math.max(grain[0], grain[1] * Math.max(0, Math.hypot(mid[0] - eye[0], mid[2] - eye[2]) - TRUNK)) : 0
+      const may = leaner ? Math.max(grain[0], WOODEN[leaner]! * grain[1] * Math.max(0, Math.hypot(mid[0] - eye[0], mid[2] - eye[2]) - TRUNK)) : 0
       let net = -1
       while (net + 1 < GRAINS.length && GRAINS[net + 1]! <= may) net++
       if (net >= 0 && !plainer[net]) lists.later()
