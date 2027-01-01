@@ -20,8 +20,8 @@ const stand = (x: number, z: number, size: number, shape: Shape, yaw: number, le
 const STAND: readonly Stand[] = [
   stand(247, -262, 1, 0, 0.4, [0.03, -0.05], 1), stand(228, -318, 0.95, 1, 2.1, [-0.06, 0.07], 1.08), stand(168, -322, 1.04, 0, 4.4, [0.08, 0.03], 1.16), stand(140, -307, 0.93, 2, 1.2, [-0.03, -0.08], 1),
   stand(98, -285, 1.05, 1, 5.3, [0.05, 0.06], 0.82), stand(64, -238, 0.96, 0, 3.1, [0.02, -0.03], 1.08, true), stand(63, -196, 1.03, 2, 0.2, [0.07, 0.1], 1.16), stand(38, -180, 0.94, 1, 4, [-0.09, 0.02], 1),
-  stand(13, -142, 1.02, 0, 2.6, [0.04, 0.11], 0.82), stand(46, -102, 0.97, 2, 5.9, [-0.05, -0.04], 1.08), stand(78, -58, 1.05, 1, 1.7, [0.1, -0.03], 1), stand(59, -8, 0.95, 0, 0.9, [-0.04, 0.08], 1.16),
-  stand(67, 40, 1.01, 1, 3.5, [0.02, -0.1], 1.08), stand(33, 70, 0.96, 0, 5, [-0.02, 0.03], 1),
+  stand(13, -142, 1.02, 0, 2.6, [0.04, 0.11], 0.82), stand(46, -102, 0.97, 2, 5.9, [-0.05, -0.04], 1.08), stand(78, -58, 1.05, 1, 1.7, [0.1, -0.03], 1), stand(75, -30, 0.95, 0, 0.9, [-0.04, 0.08], 1.16),
+  stand(71, 16, 1.01, 1, 3.5, [0.02, -0.1], 1.08), stand(50, 60, 0.96, 0, 5, [-0.02, 0.03], 1),
 ]
 /** The same without their size: low grass round each. (Not among the rocks: nothing is higher there, and at the foot of the snow it is brown.) */
 export const BESIDE: readonly (readonly [x: number, z: number])[] = STAND.filter(({ z }) => z > -285).map(({ x, z }) => [x, z])
@@ -107,7 +107,7 @@ export function lanterns(site: Site): void {
     draw(me, sink, s, shot, w) {
       if (!lit(s)) return
       const all = me.home ? [...at, me.home] : at, flames = me.home ? [...wicks, add(me.home, [0, WICK[0] + 0.02, 0])] : wicks
-      all.forEach((o, i) => { const k = burns(s, i), far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), size = STAND[i]?.size ?? 1; if (k > 0.02) flame(sink, flames[i]!, size * (1 + Math.max(0, far - 34) * 0.021), k, s.tick / 60, i) })
+      all.forEach((o, i) => { const k = burns(s, i), far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), size = STAND[i]?.size ?? 1; if (k > 0.02) flame(sink, flames[i]!, size * (1 + Math.max(0, far - 30) * 0.04), k, s.tick / 60, i) })
       worms(sink, s, all, w, shot)
     },
   }
