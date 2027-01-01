@@ -41,13 +41,11 @@ export const knowing = (own?: (me: Living, s: State) => number) => (s: State): H
   return { own: me && own ? own(me, s) : 0, lands: age < 0.6 && !s.fall ? clamp(hit!.power * 1.5) * Math.exp(-age * 6) * Math.cos(age * 24) : 0, wet: me?.damp ?? 0, dark: night * night * (3 - 2 * night) }
 }
 
-/** Where a hat of the tower is, if he wears it: in metres of the hat's own frame, as large as it is drawn. */
+/** Where a hat of the tower is, in metres of the hat's own frame, as large as it is drawn; null when he does not wear it. In a fall the tower is only his head (isle/tower.ts) and they fly off it: then each is about where it sat. */
 function placeOf(s: State, id: string): Frame | null {
   const i = s.hats.indexOf(id)
   if (i < 0) return null
-  const f = towerOf(s)[i]
-  if (!f) return null
-  const k = scale / (1 + 0.052 * i)
+  const all = towerOf(s), last = all.at(-1)!, f = all[i] ?? { ...last, o: add(last.o, last.y, 0.32 * i) }, k = scale / (1 + 0.052 * i)
   return { o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }
 }
 function leaves(me: Living, g: Gone): void {
