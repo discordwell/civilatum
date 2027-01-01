@@ -14,15 +14,34 @@ export function squaresOf(b: Brick): readonly [x: number, y: number, z: number, 
   const wide = SIZES[sizeOf(b)]
   return [(b & 1023) * wide, ((b >>> 20) & 1023) * wide, ((b >>> 10) & 1023) * wide, wide]
 }
-/** Bytes of a brick, and how many there is room for. */
-const BYTES = 6 * ACROSS ** 3 * 4
+/** Texels of a brick along x, bricks there is room for, and how many of them lie in a row. */
+const LONG = 6 * ACROSS, ROW = WIDE / LONG
 export const ROOMS = LAYERS * LAYER
 /** Squares whose index lies in one layer of the picture. */
 const EACH = WIDE * HIGH
 
 export function card(gl: GL) {
-  let tex: WebGLTexture | null = null, free: number[] = []
-  const index = new Uint8Array(INDEX * EACH * 4), dirty = new Set<number>(), slots = new Map<Brick, number>()
+  let tex: WebGLTexture | null = null
+  /** In each row a bit for each place that is free; and the first row that may have one. */
+  const free = new Uint8Array(ROOMS / ROW)
+  /** The index, which of its layers the card does not know yet, where each brick lies, and how many squares ask each place. */
+  const index = new Uint8Array(INDEX * EACH * 4), dirty = new Set<number>(), slots = new Map<Brick, number>(), asked = new Uint16Array(ROOMS)
+  /** Places for so many bricks side by side, or null: then each of them gets one for itself. */
+  const places = (many: number): number | null => {
+    const bits = (1 << many) - 1
+    for (let row = 0; row < free.length; row++) if (free[row]) for (let i = 0; i + many <= ROW; i++) if (((free[row]! >> i) & bits) === bits) {
+      free[row]! &= ~(bits << i)
+      return row * ROW + i
+    }
+    return null
+  }
+  const lays = (slot: number, many: number, bytes: Uint8Array, nth: number, of: number): void => {
+    gl.pixelStorei(gl.UNPACK_ROW_LENGTH, of * LONG)
+    gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, nth * LONG)
+    gl.texSubImage3D(gl.TEXTURE_3D, 0, (slot % ROW) * LONG, (Math.floor(slot / ROW) % 50) * ACROSS, INDEX + Math.floor(slot / LAYER) * ACROSS, many * LONG, ACROSS, ACROSS, gl.RGBA, gl.UNSIGNED_BYTE, bytes)
+    gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0)
+    gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0)
+  }
   const ready = (): WebGLTexture => {
     if (tex) return tex
     tex = gl.createTexture()!
@@ -36,7 +55,8 @@ export function card(gl: GL) {
     index.fill(0)
     dirty.clear()
     slots.clear()
-    free = Array.from({ length: ROOMS }, (_, i) => ROOMS - 1 - i)
+    asked.fill(0)
+    free.fill((1 << ROW) - 1)
   }
   empty()
   return {
@@ -45,21 +65,28 @@ export function card(gl: GL) {
     empty,
     /** Bricks that are wanted no longer: their squares keep them until they have another. */
     only(bricks: ReadonlySet<Brick>): void {
-      const shown = new Set<number>()
-      for (let i = 0; i < index.length; i += 4) if (index[i + 3]) shown.add(index[i]! + index[i + 1]! * 256)
-      for (const [b, slot] of slots) if (!bricks.has(b) && !shown.has(slot)) {
+      for (const [b, slot] of slots) if (!bricks.has(b) && !asked[slot]) {
         slots.delete(b)
-        free.push(slot)
+        free[Math.floor(slot / ROW)]! |= 1 << (slot % ROW)
       }
     },
-    /** One brick out of what the crew gives, the `nth` in `bytes`. False: there is no room for it. */
-    lays(b: Brick, bytes: Uint8Array, nth: number): boolean {
-      const slot = slots.get(b) ?? free.pop()
-      if (slot === undefined) return false
-      slots.set(b, slot)
+    /** Some bricks as the crew gives them, side by side. How many there was no room for. */
+    lays(bricks: readonly Brick[], bytes: Uint8Array): number {
       openTexture(gl, ready(), gl.TEXTURE_3D)
-      gl.texSubImage3D(gl.TEXTURE_3D, 0, (slot % 8) * 6 * ACROSS, (Math.floor(slot / 8) % 50) * ACROSS, INDEX + Math.floor(slot / LAYER) * ACROSS, 6 * ACROSS, ACROSS, ACROSS, gl.RGBA, gl.UNSIGNED_BYTE, bytes, nth * BYTES)
-      return true
+      let left = 0
+      if (!bricks.some((b) => slots.has(b))) {
+        const first = places(bricks.length)
+        if (first !== null) for (const [i, b] of bricks.entries()) slots.set(b, first + i)
+      }
+      const first = slots.get(bricks[0]!) ?? NaN
+      if (bricks.every((b, i) => slots.get(b) === first + i) && (first % ROW) + bricks.length <= ROW) lays(first, bricks.length, bytes, 0, bricks.length)
+      else for (const [i, b] of bricks.entries()) {
+        const slot = slots.get(b) ?? places(1)
+        if (slot === null) { left++; continue }
+        slots.set(b, slot)
+        lays(slot, 1, bytes, i, bricks.length)
+      }
+      return left
     },
     /** Its squares ask it from now on; `counts(i)`: whether it is the one meant for square i, else only where there is none yet, or a coarser one. */
     shows(b: Brick, counts: (square: number) => boolean): void {
@@ -69,7 +96,12 @@ export function card(gl: GL) {
       for (let y = y0; y < Math.min(y0 + wide, ny); y++) for (let z = z0; z < Math.min(z0 + wide, nz); z++) for (let x = x0; x < Math.min(x0 + wide, nx); x++) {
         const i = (y * nz + z) * nx + x
         if (!counts(i) && index[i * 4 + 3] && index[i * 4 + 2]! <= size) continue
-        index.set([slot & 255, slot >> 8, size, 255], i * 4)
+        if (index[i * 4 + 3]) asked[index[i * 4]! + index[i * 4 + 1]! * 256]!--
+        asked[slot]!++
+        index[i * 4] = slot & 255
+        index[i * 4 + 1] = slot >> 8
+        index[i * 4 + 2] = size
+        index[i * 4 + 3] = 255
         dirty.add(Math.floor(i / EACH))
       }
     },

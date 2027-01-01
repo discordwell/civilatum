@@ -246,8 +246,12 @@ impl<'a> Asks<'a> {
         })
     }
 
-    /// One brick, as the card gets it. At a border with a coarser one it says what that one says there, or one would see the seam.
-    pub fn brick(&mut self, b: Brick, out: &mut [u8]) {
+    /// Some bricks, as the card gets them: side by side along x.
+    pub fn bricks(&mut self, some: &[Brick], out: &mut [u8]) {
+        for (i, b) in some.iter().enumerate() { self.brick(*b, out, i, some.len()) }
+    }
+    /// The `nth` of `many`. At a border with a coarser one it says what that one says there, or one would see the seam.
+    fn brick(&mut self, b: Brick, out: &mut [u8], nth: usize, many: usize) {
         let k = SIZES[b.size as usize];
         let last = ACROSS as i32 - 1;
         for z in 0..=last { for y in 0..=last { for x in 0..=last {
@@ -263,7 +267,7 @@ impl<'a> Asks<'a> {
             }
             let ways = if coarsest == b.size { self.answers(b.size, p) } else { self.between(coarsest, p.map(|v| (v << k) as f32)) };
             for (i, way) in ways.iter().enumerate() {
-                let at = ((z as usize * ACROSS + y as usize) * 6 * ACROSS + i * ACROSS + x as usize) * 4;
+                let at = (((z as usize * ACROSS + y as usize) * many + nth) * 6 * ACROSS + i * ACROSS + x as usize) * 4;
                 for a in 0..3 { out[at + a] = ((way[a] / MOST).clamp(0.0, 1.0).sqrt() * 255.0).round() as u8 }
                 out[at + 3] = (way[3].clamp(0.0, 1.0) * 255.0).round() as u8;
             }
@@ -310,7 +314,7 @@ mod tests {
         let c = q.map(|v| (v / SQUARE).floor() as i32);
         let b = bricks[whose[lit.world.is.room.index(c.map(|v| v as usize))] as usize];
         let mut out = [0; BYTES];
-        Asks::new(lit, plan, 1.0).brick(b, &mut out);
+        Asks::new(lit, plan, 1.0).bricks(&[b], &mut out);
         let wide = (1 << SIZES[b.size as usize]) as f32;
         let f = [0, 1, 2].map(|a| q[a] / wide - (b.at[a] * (ACROSS as i32 - 1)) as f32);
         let mut sum = [0.0; 4];
@@ -393,7 +397,7 @@ mod tests {
                 let q = [x + 32.0, 9.0, z + 32.0];
                 let b = plan.1[plan.2[lit.world.is.room.index(q.map(|v| (v / 4.0).floor() as usize))] as usize];
                 let mut out = [0; BYTES];
-                Asks::new(lit, &plan.0, 1.0).brick(b, &mut out);
+                Asks::new(lit, &plan.0, 1.0).bricks(&[b], &mut out);
                 let wide = (1 << SIZES[b.size as usize]) as f32;
                 let f = [0, 1, 2].map(|a| q[a] / wide - (b.at[a] * 4) as f32);
                 let mut sum = 0.0;
@@ -416,10 +420,10 @@ mod tests {
         let few: Vec<Brick> = plan.1.iter().copied().step_by(7).collect();
         let (mut one, mut other) = (vec![[0u8; BYTES]; few.len()], vec![[0u8; BYTES]; few.len()]);
         let mut asks = Asks::new(&mut lit, &plan.0, 0.3);
-        for (b, out) in few.iter().zip(&mut one) { asks.brick(*b, out) }
+        for (b, out) in few.iter().zip(&mut one) { asks.bricks(&[*b], out) }
         lit.shines(Light { sun: unit([0.0, 1.0, 0.0]), ..LIGHT });
         lit.shines(LIGHT);
-        for (b, out) in few.iter().zip(&mut other).rev() { Asks::new(&mut lit, &plan.0, 0.3).brick(*b, out) }
+        for (b, out) in few.iter().zip(&mut other).rev() { Asks::new(&mut lit, &plan.0, 0.3).bricks(&[*b], out) }
         assert!(one == other);
     }
 
@@ -463,9 +467,9 @@ mod tests {
         for fine in [0.3, 1.0] {
             let mut took = [(0, 0.0, 0, 0); 4];
             for (key, some) in &lots {
-                let (t, mut out) = (now(), [0; BYTES]);
+                let (t, mut out) = (now(), vec![0; BYTES * some.len()]);
                 let mut asks = Asks::new(&mut lit, &plan.0, fine);
-                for b in some { asks.brick(*b, &mut out) }
+                asks.bricks(some, &mut out);
                 let e = &mut took[key.0 as usize];
                 *e = (e.0 + some.len(), e.1 + t.elapsed().as_secs_f32(), e.2 + asks.known.len(), e.3 + asks.known.values().filter(|k| !k.buried).count());
             }
@@ -530,7 +534,7 @@ mod tests {
                     let q = add(p, n, (0.3 + 0.4 * (1 << SIZES[size as usize]) as f32).min(2.3));
                     if (0..3).any(|a| c(q)[a] < 0 || c(q)[a] >= lit.world.is.room.n[a] as i32) { [0.0; 3] } else {
                         let b = bricks[whose[lit.world.is.room.index(c(q).map(|v| v as usize))] as usize];
-                        let data = known.entry(b.packed()).or_insert_with(|| { let mut out = vec![0; BYTES]; Asks::new(&mut lit, &plan, 0.6).brick(b, &mut out); out });
+                        let data = known.entry(b.packed()).or_insert_with(|| { let mut out = vec![0; BYTES]; Asks::new(&mut lit, &plan, 0.6).bricks(&[b], &mut out); out });
                         let w = (1 << SIZES[b.size as usize]) as f32;
                         let f = [0, 1, 2].map(|a| (q[a] / w - (b.at[a] * 4) as f32).clamp(0.0, 4.0));
                         let (mut sum, mut all) = ([0.0f32; 4], 0.0);

@@ -14,16 +14,16 @@ import { eyes, feed, gaps, ROOM, wishes } from './feed'
 /** Milliseconds of a picture that are ours: until there is light round him, and then; and as many as we like where nobody plays. */
 const FIRST = 0.7, OURS = 0.22, WAITS = 400
 /** Metres round him in which all of it is laid first and has light first; and in which all has to be there before one sees any. */
-const NEAR = 44, SEEN = 26
+const NEAR = 44, SEEN = 20
 /** Lots that wait at each hand, so that none of them ever waits for the page. */
 const QUEUE = 2
-/** How many rays at first, and when another light comes, as a part of all; and seconds in which it goes over from what was guessed. */
-const SOON = 0.3, AGAIN = 0.5, OVER = 1.2
+/** How many rays right round him before one sees any, how many at first elsewhere, and how many when another light comes, as a part of all; and seconds in which it goes over from what was guessed. */
+const AT_ONCE = 0.15, SOON = 0.3, AGAIN = 0.5, OVER = 1.2
 /** By so much two lights have to differ (`unlike`), or the old one will do. */
 const OTHER = 0.05
 /** How strong it is: what comes back where there is no sky, times so much (in the open it is as it is); the shade, to that power; and the least there is anywhere, as a part of what sun and sky give. In nature it is 1, 1, 0: so the cellar
  * was black but for the strip of sun (tried in four strengths, 2027-01-01). */
-const STRONG: V3 = [2.6, 0.9, 0.012]
+const STRONG: V3 = [3.3, 0.85, 0.018]
 
 /** Twelve numbers that say what shines (rust/src/light.rs). */
 type Light = Float32Array
@@ -70,8 +70,9 @@ export function bounce(gl: GL) {
   /** What is to be done here, in pieces; what has come back; for each hand the lots that wait for it, the next one last, and where he was when that was settled. */
   let works: Generator<unknown>[] = [], arrived: { lot: Lot; light: Light; fine: number; bytes: Uint8Array }[] = [], next: Lot[][] = [], settled: { at: V3; day: Light | null; inside: Light | null } | null = null
   let lots: Lot[] = [], whole = false, flying: number[] = [], much = 0, last = 0, left = 0
-  let day: Light | null = null, inside: Light | null = null
-  const took = { from: 0, near: 0, all: 0, good: 0, longest: 0, sum: 0, pictures: 0 }
+  /** The light of the hour and that of the cellar, and for what hour and door they were asked last. */
+  let day: Light | null = null, inside: Light | null = null, shone = { hour: NaN, door: NaN }
+  const took = { from: 0, hired: 0, fed: 0, learnt: 0, near: 0, all: 0, good: 0, longest: 0, sum: 0, pictures: 0 }
 
   const stop = (): void => {
     turn++
@@ -88,10 +89,11 @@ export function bounce(gl: GL) {
   }
   const start = (w: World): void => {
     world = w
-    Object.assign(took, { from: performance.now(), near: 0, all: 0, good: 0, longest: 0, sum: 0, pictures: 0 })
+    Object.assign(took, { from: performance.now(), hired: 0, fed: 0, learnt: 0, near: 0, all: 0, good: 0, longest: 0, sum: 0, pictures: 0 })
     const mine = turn, still = (): boolean => mine === turn
     void hire().then((c) => {
       if (!still()) return c?.leave()
+      took.hired = performance.now() - took.from
       crew = c
       flying = Array.from({ length: c?.hands ?? 0 }, () => 0)
       if (c) works.push(tells(w, c, still))
@@ -104,7 +106,7 @@ export function bounce(gl: GL) {
     const lay = (part: readonly [number, number, number, number]): void => void c.ask('land', { y: land.y, tint: land.tint, side: land.side, cell: land.cell, half: land.half, part }, [], [0]).catch(said)
     const seen = yield* eyes(w), wants = wishes()
     const settle = (last: boolean, from: Float32Array, who: readonly number[]): void => void c.ask('settle', { last, eyes: from }, [], [0])
-      .then((all) => c.tell('learn', { room: ROOM, all, wishes: wants, eyes: seen }, who)).then(([plan]) => { if (plan && still()) works.push(plans(plan.bricks, plan.whose, who, last)) }).catch(said)
+      .then((all) => c.tell('learn', { room: ROOM, all, wishes: wants, eyes: seen }, who)).then(([plan]) => { if (plan && still()) works.unshift(plans(plan.bricks, plan.whose, who, last)) }).catch(said)
     c.ask('begin', { room: ROOM, gaps: gaps(), eyes: seen }, [], [0]).catch(said)
     yield
     lay([him[0] - NEAR, him[2] - NEAR, him[0] + NEAR, him[2] + NEAR])
@@ -114,6 +116,7 @@ export function bounce(gl: GL) {
     for (const { far, piece } of todo) {
       if (near && far > NEAR) {
         near = false
+        took.fed = performance.now() - took.from
         settle(false, seen.filter((_, i) => { const k = i - (i % 3); return Math.hypot(seen[k]! - him[0], seen[k + 2]! - him[2]) < NEAR / 2 }), others)
         yield
         lay([-1e4, -1e4, 1e4, 1e4])
@@ -167,6 +170,7 @@ export function bounce(gl: GL) {
     }
     settled = null
     whole = last
+    took.learnt ||= performance.now() - took.from
   }
   let counts: (b: Brick, square: number) => boolean = () => false
   const far = ({ mid, half }: Lot): number => Math.hypot(Math.max(0, Math.abs(mid[0] - at[0]) - half), Math.max(0, Math.abs(mid[1] - at[1]) - half), Math.max(0, Math.abs(mid[2] - at[2]) - half))
@@ -193,7 +197,7 @@ export function bounce(gl: GL) {
       const lot = from.pop()
       if (!lot) break
       if (lot.busy || !wants(lot)) continue
-      const light = lit(lot), fine = !lot.light ? SOON : lot.light === light ? 1 : AGAIN, mine = turn
+      const light = lit(lot), fine = !lot.light ? (took.near ? SOON : AT_ONCE) : lot.light === light ? 1 : AGAIN, mine = turn
       lot.busy = true
       flying[hand]!++
       crew.ask('shine', { light, which: Uint32Array.from(lot.bricks), fine }, [], [hand]).then((bytes) => {
@@ -205,10 +209,8 @@ export function bounce(gl: GL) {
   function lays({ lot, light, fine, bytes }: (typeof arrived)[number]): void {
     lot.busy = false
     if (!lots.includes(lot)) return
-    for (const [i, b] of lot.bricks.entries()) {
-      if (!on.lays(b, bytes, i)) left++
-      else if (!lot.light) on.shows(b, (k) => counts(b, k))
-    }
+    left += on.lays(lot.bricks, bytes)
+    if (!lot.light) for (const b of lot.bricks) on.shows(b, (k) => counts(b, k))
     const old = lot.light
     Object.assign(lot, { light, fine })
     // It is among those that still want something.
@@ -231,11 +233,15 @@ export function bounce(gl: GL) {
       grown = crown
       at = s.fall?.him.at ?? s.ride.at
       if (!world) start(w)
-      const hour = look.hour?.at ?? 0, sky = weather(w, OUTSIDE, look, s.night), now = lightOf(sky, hour)
-      if (!day || unlike(day, now) > OTHER) day = now
-      // In the cellar it is always morning, and as bright as its door stands open: one sees the room get light as he pushes it.
-      const in_ = lightOf({ ...sky, glow: DARK.glow! }, hour, DARK.sun, letsIn((s.cast['yard.door'] as { a: number } | undefined)?.a ?? Math.PI))
-      if (!inside || unlike(inside, in_) > OTHER) inside = in_
+      const hour = look.hour?.at ?? 0, door = letsIn((s.cast['yard.door'] as { a: number } | undefined)?.a ?? Math.PI)
+      if (!day || !inside || Math.abs(hour - shone.hour) > 0.002 || Math.abs(door - shone.door) > 0.02) {
+        shone = { hour, door }
+        const sky = weather(w, OUTSIDE, look, s.night), now = lightOf(sky, hour)
+        if (!day || unlike(day, now) > OTHER) day = now
+        // In the cellar it is always morning, and as bright as its door stands open: one sees the room get light as he pushes it.
+        const in_ = lightOf({ ...sky, glow: DARK.glow! }, hour, DARK.sun, door)
+        if (!inside || unlike(inside, in_) > OTHER) inside = in_
+      }
       if (lots.length && (!settled || settled.day !== day || settled.inside !== inside || Math.hypot(at[0] - settled.at[0], at[2] - settled.at[2]) > 8)) {
         settled = { at, day, inside }
         works.unshift(ranks())

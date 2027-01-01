@@ -188,7 +188,7 @@ pub unsafe extern "C" fn plan(it: *mut Hand) -> *mut Given {
 pub extern "C" fn brick() -> usize {
     BYTES
 }
-/// What the points of `many` bricks know under that light (twelve numbers, light.rs), into `out`, one brick after the other. `fine`: how many rays, 1 as many as are good for a picture.
+/// What the points of `many` bricks know under that light (twelve numbers, light.rs), into `out`, the bricks side by side along x. `fine`: how many rays, 1 as many as are good for a picture.
 ///
 /// # Safety
 /// All of that is there, and there is room for it.
@@ -197,5 +197,5 @@ pub unsafe extern "C" fn shine(it: *mut Hand, light: *const f32, which: *const u
     let (it, light, which, out) = unsafe { (&mut *it, from_raw_parts(light, 12), from_raw_parts(which, many), from_raw_parts_mut(out, many * BYTES)) };
     it.lit.shines(Light::of(light));
     let mut asks = Asks::new(&mut it.lit, &it.plan, fine);
-    for (b, out) in which.iter().zip(out.chunks_exact_mut(BYTES)) { asks.brick(Brick::of(*b), out) }
+    asks.bricks(&which.iter().map(|b| Brick::of(*b)).collect::<Vec<_>>(), out);
 }

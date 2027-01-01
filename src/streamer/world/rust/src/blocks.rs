@@ -370,9 +370,22 @@ impl World {
         Some(Self { is, top }.measured())
     }
 
-    /// Writes into each empty square how far it is to the nearest one that is not, so that a ray goes all of that in one step.
+    /// Writes into each empty square how far it is to the nearest one that is not, so that a ray goes all of that in one step. Outside of the box that has all of them it is how far that is: nearer than that there is nothing.
     fn measured(mut self) -> Self {
-        let [nx, ny, nz] = self.is.room.n.map(|v| v as i32);
+        let room = self.is.room;
+        let [nx, ny, nz] = room.n.map(|v| v as i32);
+        let (mut low, mut high) = ([i32::MAX; 3], [-1i32; 3]);
+        for s in &self.is.squares {
+            let c = room.place((s.at & PLACE) as usize);
+            for a in 0..3 { (low[a], high[a]) = (low[a].min(c[a] as i32), high[a].max(c[a] as i32)) }
+        }
+        if high[0] < 0 { return self }
+        let off = |v: i32, a: usize| (low[a] - v).max(v - high[a]).max(0);
+        for y in 0..ny { for z in 0..nz { for x in 0..nx {
+            let v = &mut self.top[((y * nz + z) * nx + x) as usize];
+            let out = off(x, 0).max(off(y, 1)).max(off(z, 2));
+            if *v < EMPTY && out > 0 { *v = (out as u16).min(EMPTY - 1) }
+        } } }
         let near = |top: &[u16], x: i32, y: i32, z: i32| -> u16 {
             // Past the end of the map nothing stands in the way.
             if x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz { return EMPTY - 1 }
@@ -381,19 +394,17 @@ impl World {
         };
         for back in [false, true] {
             let k = if back { 1 } else { -1 };
-            for i in 0..self.top.len() as i32 {
-                let i = if back { self.top.len() as i32 - 1 - i } else { i };
-                if self.top[i as usize] >= EMPTY { continue }
-                let (x, y, z) = (i % nx, i / (nx * nz), i / nx % nz);
+            let along = |a: usize| (0..=high[a] - low[a]).map(move |i| if back { high[a] - i } else { low[a] + i });
+            for y in along(1) { for z in along(2) { for x in along(0) {
+                let i = ((y * nz + z) * nx + x) as usize;
+                if self.top[i] >= EMPTY { continue }
                 let mut least = near(&self.top, x, y, z).min(near(&self.top, x + k, y, z) + 1);
                 for dx in -1..=1 {
                     least = least.min(near(&self.top, x + dx, y, z + k) + 1);
-                    for dz in -1..=1 {
-                        least = least.min(near(&self.top, x + dx, y + k, z + dz) + 1);
-                    }
+                    for dz in -1..=1 { least = least.min(near(&self.top, x + dx, y + k, z + dz) + 1) }
                 }
-                self.top[i as usize] = least.min(EMPTY - 1);
-            }
+                self.top[i] = least.min(EMPTY - 1);
+            } } }
         }
         self
     }
