@@ -32,7 +32,8 @@ export function run(site: Site): void {
   site.rail(rail)
   site.actor<Me>({
     id: 'hut.way-down', at: [40, 70, 0], wakes: 190, seen: 260,
-    begin: () => ({ was: 0, course: 0, out: 0, wave: 0 }),
+    // Not 0: that is the tick before the first one, and whoever went on from a saved run in the yard had just come out of the gutter, and was thrown nine metres (2027-01-01).
+    begin: () => ({ was: -9, course: 0, out: 0, wave: 0 }),
     step(me, s) {
       const r = s.ride, l = line()
       if (r.kind !== 'wheel') return
