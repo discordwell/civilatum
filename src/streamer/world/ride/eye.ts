@@ -318,7 +318,7 @@ export function eyeOf(w: World, s: State, shape = 1.78, calm: Calm = false, lend
   if (s.ride.kind === 'wheel') {
     const own = shown(w, s, behind(w, s, shape, calm), shape, !!calm)
     const e = kept(s, greets(w, s, lent(w, s, own, shape, !!calm, lend ? lend({ ...own, shape }) : skyEye(w, s)), shape, calm === true), shape)
-    return w.map.level ? steady(s, e, lentOf(s) === 'game' && !e.both) : e
+    return w.map.level ? steady(s, e, lentOf(s) === 'game' && !e.both && !!s.held) : e
   }
   // A car in a loop is seen from the side as well: behind it one would look at its floor.
   const own = carEye(w, s, shape, !!calm)

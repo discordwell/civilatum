@@ -174,7 +174,7 @@ export function thereEye(w: World, s: State, own: Eye): Eye | null {
     me.ways = ROUND.flatMap((k) => [k, -k]).flatMap((k) => FAR.flatMap((far) => UP.map((up) => {
       const a = away + k, large = 1 + she.high, l = far * large + she.half, o: V3 = [its[0] + Math.cos(a) * l, its[1] + up * large * (there.lies ? 1.9 : 1), its[2] + Math.sin(a) * l]
       const it = photo(own, o, he, she, shape)
-      return { o, dear: dear(it, he, she, shape, his, there.looks) + (w.map.level ? tips(it.eye) : 0) + shut(a, there.faces) + up * 0.15 + Math.abs(wrap(a - here)) * (w.map.level ? 0.5 : 0.07) }
+      return { o, dear: dear(it, he, she, shape, his, there.looks) + (w.map.level ? tips(it.eye) : 0) + shut(a, there.faces) + up * 0.15 + Math.abs(wrap(a - here)) * (w.map.level ? 0.9 : 0.07) }
     }))).sort((a, b) => a.dear - b.dear).slice(0, LOOKS)
     return me.o && kept()
   }

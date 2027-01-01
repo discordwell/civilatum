@@ -79,7 +79,7 @@ export const goesIn = (a: Eye, b: Eye, round = 0): number => (1.5 * Math.max(Mat
 const CUTS = 3.5
 const lasts = new WeakMap<State, { tick: number; at: V3; way: V3 }>()
 /** What it may hang back by, in radians, and how soon it makes up for more than that, a second: he goes before that. */
-const LAGS = 0.14, CATCHES = 7
+const LAGS = 0.38, CATCHES = 6
 /** Last of all: whoever lent it, it does not turn faster than that, or somebody who only watches gets seasick. `free`: a picture that a game has set up for itself. */
 export function steady(s: State, e: Eye, free: boolean): Eye {
   const was = lasts.get(s), gone = was ? s.tick - was.tick : 0, way = sub(e.aim, e.at)
@@ -99,7 +99,7 @@ export function madeWay({ at, on, open = 0 }: Eye, foot: V3): (p: V3) => boolean
   const a = sub(on, at), l = Math.hypot(...a) || 0.01
   return (p) => {
     const q = sub(p, at), t = Math.max((q[0] * a[0] + q[1] * a[1] + q[2] * a[2]) / l, 0.05), o: V3 = [(q[0] * l) / t - a[0], (q[1] * l) / t - a[1], (q[2] * l) / t - a[2]]
-    return (Math.hypot(Math.hypot(o[0], o[2]) / 1.45, o[1] / (Math.max(on[1] - foot[1], 0.5) * 1.22 + 0.35)) < 0.94 && t > 0.18 && t < l - 1.4 && on[1] + o[1] - foot[1] > -0.17) || (open > 0.5 && Math.hypot(...q) < 0.53 * l)
+    return (Math.hypot(o[0], o[2]) < 1.36 && t > 0.13 && t < l - 1.35 && p[1] - foot[1] > 0.12 && o[1] < 1.8 * Math.max(on[1] - foot[1], 0.5)) || (open > 0.5 && Math.hypot(...q) < 0.24 * l)
   }
 }
 
@@ -125,7 +125,7 @@ export function hides(s: State, see: Sight, eye: V3, by: V3, enough = 1): number
 }
 
 /** Across the picture beside him, in parts of the way to him, and over its middle: looks that should get farther than two thirds of the way. What stops more than one of eight of them fills the picture, and nobody looks at him any more. */
-const BESIDE = [-0.62, 0.3, 0.62, 0.92] as const, OVER = [0.16, -0.12, -0.25] as const, FULL = { far: 0.68, lets: 0.1, counts: 0.6 } as const
+const BESIDE = [-0.62, 0.3, 0.62, 0.92] as const, OVER = [0.36, 0.14, -0.1, -0.25] as const, FULL = { far: 0.78, lets: 0.13, counts: 0.6 } as const
 /** How much of the picture from `eye` something before the lens fills, over what one lets pass: 0 is nothing. */
 function fills(s: State, see: Sight, eye: V3, by: V3): number {
   const x = s.ride.at[0] + by[0] - eye[0], y = s.ride.at[1] + by[1] + 1.9 - eye[1], z = s.ride.at[2] + by[2] - eye[2]

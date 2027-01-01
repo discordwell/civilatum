@@ -1,6 +1,7 @@
 // tsx src/streamer/world/games/alp/lens.check.ts [seconds] [seed] [v]     SHAPE=0.46 a phone. All of the tour: 264 1 v
 // Where the lens stands on the alp: the ride of the autopilot from the cellar on, as the test page rides it, looked at with the eye one plays with. For every sixth second of it (the pictures of ~/brief/refs/alp-tour are those: number n is tick 360 n, seed 1), and for
 // all of it: where the horizon lies in the picture, how far down the lens looks, how much of the height he takes, how much of him is covered, what stands before the lens, and how fast it turns. `v` says each picture.
+import { lens } from '../../land/lens'
 import { buildNow } from '../../land/build'
 import { covers } from '../../film/covers'
 import { create, step } from '../../ride'
@@ -19,7 +20,7 @@ const horizon = (e: Eye): number => { const d = sub(e.aim, e.at), down = -Math.a
 const leans = (e: Eye): number => { const d = unit(sub(e.aim, e.at)), n = unit([-d[2], 0, d[0]]); return Math.asin(Math.max(-1, Math.min(1, (n[0] * e.up[0] + n[2] * e.up[2]) / Math.hypot(...e.up)))) * DEG }
 /** Where the land's own edge against the sky is, in the middle of the picture. */
 const sky = (e: Eye): number => { const d = sub(e.aim, e.at), down = -Math.atan2(d[1], Math.hypot(d[0], d[2])), line = skyline(w, e.at, Math.atan2(-d[2], d[0])); return 0.5 - Math.tan(down + Math.max(0, line)) / Math.tan(e.wide / 2) / 2 }
-interface Seen { tick: number; sky: number; who: string; horizon: number; down: number; share: number; hid: number; by: string; near: number; what: string; turns: number; leans: number; moves: number; off: number; fall: boolean; air: boolean }
+interface Seen { tick: number; sky: number; who: string; horizon: number; down: number; share: number; hid: number; by: string; near: number; what: string; turns: number; leans: number; moves: number; off: number; /** How far from the middle of the picture his head is, 1 at its edge. */ aside: number; fall: boolean; air: boolean }
 const all: Seen[] = []
 let was: Eye | null = null
 const eye = (): Eye => eyeOf(w, s, SHAPE, false, (own) => game.eye!(r, s, w, own, SHAPE))
@@ -33,7 +34,7 @@ for (let t = 1; t <= Number(seconds) * 60; t++) {
   const turns = was ? Math.acos(Math.min(1, sub(e.aim, e.at).reduce((n, k, i) => n + k * sub(was!.aim, was!.at)[i]!, 0) / l / Math.hypot(...sub(was.aim, was.at)))) * DEG * 30 : 0, moves = was ? Math.hypot(...sub(e.at, was.at)) * 30 : 0
   const look = t % 8 === 0 ? covered(s, e, SHAPE) : null, prev = all.at(-1)
   was = e
-  const q: Seen = { tick: t, sky: sky(e), who: lentOf(s) || '-', horizon: horizon(e), down: -Math.atan2(d[1], Math.hypot(d[0], d[2])) * DEG, share: shareOf(e, s) ?? 0, hid: look?.hid ?? prev?.hid ?? 0, by: look?.by ?? prev?.by ?? '', near: look?.near ?? prev?.near ?? 0, what: look?.what ?? prev?.what ?? '', turns, leans: leans(e), moves, off: Math.hypot(...sub(e.at, [s.ride.at[0], s.ride.at[1] + 2.6, s.ride.at[2]])), fall: !!s.fall, air: !!(s.ride as { air?: number }).air }
+  const at = s.fall?.him.at ?? [s.ride.at[0], s.ride.at[1] + 2.6, s.ride.at[2]], p = lens(e, 1000 * SHAPE, 1000).see(at), q: Seen = { aside: p ? Math.max(Math.abs(p.x / 500 / SHAPE - 1), Math.abs(p.y / 500 - 1)) : 9, tick: t, sky: sky(e), who: lentOf(s) || '-', horizon: horizon(e), down: -Math.atan2(d[1], Math.hypot(d[0], d[2])) * DEG, share: shareOf(e, s) ?? 0, hid: look?.hid ?? prev?.hid ?? 0, by: look?.by ?? prev?.by ?? '', near: look?.near ?? prev?.near ?? 0, what: look?.what ?? prev?.what ?? '', turns, leans: leans(e), moves, off: Math.hypot(...sub(e.at, [s.ride.at[0], s.ride.at[1] + 2.6, s.ride.at[2]])), fall: !!s.fall, air: !!(s.ride as { air?: number }).air }
   all.push(q)
   if (v && t % 360 === 0) say(q)
 }
@@ -51,6 +52,7 @@ const spans = (is: (q: Seen) => boolean): string => { const out: [number, number
 console.log('when    looks down over 14:', spans((q) => q.down > 14.2), ' he over 75:', spans((q) => q.share > 0.75), ' horizon out of 30-50:', spans((q) => q.horizon < 0.3 || q.horizon > 0.5), ' covered over 5:', spans((q) => q.hid > 0.05), ' something large before the lens:', spans((q) => q.near > 0.12))
 const fast = all.filter((q) => q.turns > 120)
 if (fast.length) console.log('turns fastest at', [...new Set(fast.map((q) => Math.round(q.tick / 30) * 30))].slice(0, 24).join(' '))
+console.log(`his head, from the middle  ${range((q) => q.aside)}   at the edge or out: ${part(plays, (q) => q.aside > 0.92)} ${spans((q) => q.aside > 0.92)}`)
 console.log(`from his head, metres  ${range((q) => q.off)}   nearer than 3.5: ${part(plays, (q) => q.off < 3.5)}   jumps (over 60 m/s): ${[...new Set(all.filter((q) => q.moves > 60).map((q) => q.tick))].join(' ') || 'none'}`)
 const why = new Map<string, number>()
 for (const q of plays) if (q.hid > 0.05) why.set(q.by, (why.get(q.by) ?? 0) + 1); else if (q.near > 0.08) why.set(`near: ${q.what}`, (why.get(`near: ${q.what}`) ?? 0) + 1)
