@@ -4,7 +4,8 @@ import { alp } from '../../map'
 import { ALL, ride } from './hands'
 
 const [only, seeds = '1'] = process.argv.slice(2), w = buildNow(alp)
-const WAYS: readonly (readonly [id: string, both: boolean])[] = [['round', true], ['short', true], ['alp.wall-top', false], ['alp.bough', false]]
+/** Whoever goes up the short one is taken by the hut's tray before he has begun (places/hut/hoist.ts): so only down. */
+const WAYS: readonly (readonly [id: string, both: boolean])[] = [['round', true], ['short', false], ['alp.wall-top', false], ['alp.bough', false]]
 for (const [id, both] of WAYS) {
   if (only && only !== id) continue
   for (const back of both ? [false, true] : [false]) for (const hand of ALL) for (let seed = 1; seed <= Number(seeds); seed++) {

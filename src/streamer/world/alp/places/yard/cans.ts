@@ -96,8 +96,8 @@ export function cans(site: Site): void {
     id: 'yard.can', at: at(4, 0, 0), half: HALF, blend: 0.5,
     eye(s): Eye | null {
       if (s.rail?.id !== BELLY.id) return null
-      const [x, y, z] = s.ride.at
-      return { at: at(-4.6, -0.7, -1.5), aim: at(6, 0.2 + 0.12 * (y - LIES.at[1]), 0.1 * (z - LIES.at[2]) + 0 * x), up: [0, 1, 0], wide: 1.02, both: true }
+      const [, y, z] = s.ride.at
+      return { at: at(-4.6, -0.7, -1.5), aim: at(6, 0.2 + 0.12 * (y - LIES.at[1]), 0.1 * (z - LIES.at[2])), up: [0, 1, 0], wide: 1.02, both: true }
     },
   })
 }

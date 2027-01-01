@@ -131,17 +131,18 @@ export const roadAt = (u: number): V3 => { const { at, r } = vineAt(u); return [
 
 /** The hollow at the foot of the trunk, and the hole over it where the owl sleeps: which way they look, how high, and half as wide and as high as they are. */
 export const HOLLOW = { round: 176, h: 2.3, wide: 1.5, high: 3.1 } as const
-export const HOLE = { round: 192, h: 11.2, wide: 1.35, high: 1.75 } as const
+export const HOLE = { round: 192, h: 11.2, wide: 1.5, high: 2.1 } as const
 
 // ---- what people have left
 
 /** The forked pole: its foot, and where the limb lies in it. */
 export const POLE = { foot: [-219.6, 0, -6.6], top: [-216.6, 85.2, -10.9] } as const satisfies Record<string, V3>
-/** The ladder: somebody has laid it from the bank into the tree. One of its poles lies over the low limb and ends on the one with the bell: on that one gets across. From where to where that is; and how far it goes on beyond, down to the bank. */
-export const POLE_OF: readonly [from: V3, to: V3] = [topAt(LOW, 9), topAt(BELL, 12.4)]
-export const LADDER = { beyond: 1.1, down: 70, wide: 5.2, foot: 6.2, r: 0.46 } as const
+/** A branch that a storm has broken off lies across the fork, long bare by now: from the low limb to the one with the bell one gets over on that. */
+export const ACROSS_: readonly [from: V3, to: V3] = [topAt(LOW, 9), topAt(BELL, 12.4)]
+/** The ladder leans on the limb with the bell, from the side of the swing: where on that, how far out its foot stands, half as wide as it is above and below, and how far it goes on over the limb. */
+export const LADDER = { on: 19, out: 15, half: [2.5, 3.2], over: 5 } as const
 /** Where whoever lets go of the swing at its highest comes down. */
 export const BASKET: V3 = [-188.5, 0, 4]
 /** The bee hives, on two beams, their boards to the sun. */
-export const HIVES = { x: -161, z: 13, yaw: -Math.PI / 4 } as const
+export const HIVES = { x: -161, z: 13, yaw: -70 * DEG } as const
 export { add, clamp, cross, dot, mul, sub, unit, type V3 }

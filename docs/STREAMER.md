@@ -153,7 +153,7 @@ fans, money and things. The score and the best were taken at Publish and nothing
 
 - **The game's window has the finished game in it**, with its name, **Play** (Enter), and what you have got to in it. Playing it is no test: there is nothing to
   report, no stamp and no Publish. It ends when you leave it (Esc), midnight waits for it as for any ride, and the next time you go on where you stood, with your
-  hats and your bells. Which game that is one word says, `FINISHED` in `builds/ladder.ts`: Big Cheese 1.0 until the alp is ready (`world/alp/`).
+  hats and your bells. Which game that is one word says, `FINISHED` in `builds/ladder.ts`: the alp (`world/alp/`).
 - **People like watching it.** With your hands on it interest goes over 95 and stays there, on every day; silence and a bored face still cost. On autopilot it
   is worth a good deal less. Everything else is worth what it was. The channel may grow to a million fans now.
 - **Claude has nothing left to do.** He lies in a deck chair where the first terminal was, once. You can still type to him (Alt+4): he answers in a line and does nothing

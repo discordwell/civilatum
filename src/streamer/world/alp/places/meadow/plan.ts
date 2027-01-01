@@ -1,14 +1,14 @@
 import type { V3 } from '../../../types'
+import { land } from '../../height'
 
 // Where everything on the high meadow is. x east, z south, metres; heights are the land's (alp/height.ts) but where it says so.
 
-/** Its middle and half its size: ten metres more to the north than on the map, for the hill Greg leans on is his. */
+/** Its middle and half its size: ten metres more to the north than on the map, for the hill Greg leans on. */
 export const FIELD = { x: -8, z: -200, rx: 98, rz: 60 } as const
 
-/** Greg: the middle of his belly, and the way he looks, over the round and the hut into the sun. The hill behind him reaches up to his rump. */
-export const GREG = { at: [-14, -215], yaw: -1.38 } as const
-/** The spur of the hill that ends at his rump: from, to, and how high it is there. */
-export const SPUR = { from: [10, -251, 89], to: [-16.6, -235.5, 86.8], flat: 3.6, wide: 15 } as const
+/** Greg: the middle of his belly, and the way he looks, over the round and the hut into the sun. From the round one has him from the side, his back in one line with the peaks behind him; the hill he leans on is as high as his rump. */
+const [GX, GZ] = [-14, -215]
+export const GREG: { at: V3; yaw: number } = { at: [GX, land(GX, GZ), GZ], yaw: -1.38 }
 
 /** The clearing of the clocks: its middle, half its length and width, and which way it runs: with the wind, into the sunrise. */
 export const GLADE = { at: [-58, -158], half: [27, 11], way: [0.88, 0.475] } as const
@@ -22,7 +22,7 @@ export const OVER: readonly [x: number, z: number] = [-16, -131]
 export interface Rack { id: string; at: readonly [x: number, z: number]; yaw: number; long: number; wide: number; high: number }
 export const RACKS: readonly Rack[] = [
   { id: 'high', at: [35, -223], yaw: -0.785, long: 13, wide: 10.6, high: 17.4 },
-  { id: 'near', at: [18.5, -203.5], yaw: -0.12, long: 8.5, wide: 7, high: 12.5 },
+  { id: 'near', at: [18.5, -206.2], yaw: -0.12, long: 8.5, wide: 7, high: 12.5 },
   { id: 'path', at: [60, -164], yaw: -0.2, long: 12, wide: 9.5, high: 17 },
   { id: 'low', at: [83, -156], yaw: 0.55, long: 10, wide: 8.5, high: 15.5 },
   { id: 'last', at: [52, -143], yaw: -0.05, long: 9.5, wide: 8, high: 14 },
@@ -37,6 +37,6 @@ export const RAKE = { at: [38, -180.6], yaw: -0.1, long: 31 } as const
 /** The post with the scythe. */
 export const POST = { at: [19.5, -176], yaw: 2.5 } as const
 /** The spring and its trough. */
-export const SPRING = { at: [-91, -213.5], yaw: -0.5 } as const
+export const SPRING = { at: [-99.5, -211.5], yaw: -0.35 } as const
 /** Where the mole is. The second hill is where the rake's handle comes down when it goes all the way over. */
-export const MOLE: readonly (readonly [x: number, z: number])[] = [[1, -177.5], [7.3, -183.7], [-3, -170.5]]
+export const MOLE: readonly (readonly [x: number, z: number])[] = [[2.6, -177.5], [7.3, -183.7], [12.5, -174.5]]

@@ -174,9 +174,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       c.draw(set.copy, see, eye, much, cost, { ...how, dark })
     }
     if (crowds) map.crowds.draw(set.copy, see, eye, much, cost, { ...how, dark }, frames)
-    // A tree of the alp: its wood and its leaves.
-    map.crown.draw(dark ? 'dark' : what === 'from above' ? 'above' : what === 'cover of the grass' ? 'low' : 'look', begin, see, eye, much, what === 'what stands', cost)
     was(what)
+    // A tree of the alp: its wood and its leaves. It is as large as a house: he is seen through it.
+    how.veil?.(false)
+    map.crown.draw(dark ? 'dark' : what === 'from above' ? 'above' : what === 'cover of the grass' ? 'low' : 'look', begin, see, eye, much, what === 'what stands', cost)
+    was(`${what}: tree`)
     if (!set.land) return
     how.veil?.(false)
     begin(set.land)

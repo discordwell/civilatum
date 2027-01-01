@@ -137,17 +137,18 @@ void main(){
 export function spun(gl: GL, { strands, drops }: Threads) {
   const buffers: WebGLBuffer[] = [], arrays: WebGLVertexArrayObject[] = []
   const buffer = (data: Float32Array): void => { const b = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); buffers.push(b) }
-  const many = (data: Float32Array, of: number): { vao: WebGLVertexArrayObject; n: number } => {
+  // (`each`, and not `of`: `of / 4` in the head of a loop is the beginning of a pattern for whoever bundles this.)
+  const many = (data: Float32Array, each: number): { vao: WebGLVertexArrayObject; n: number } => {
     const vao = gl.createVertexArray()!
     arrays.push(vao)
     gl.bindVertexArray(vao)
     buffer(data)
-    for (let i = 0; i < of / 4; i++) { gl.enableVertexAttribArray(1 + i); gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, of * 4, i * 16); gl.vertexAttribDivisor(1 + i, 1) }
+    for (let i = 0; i < each / 4; i++) { gl.enableVertexAttribArray(1 + i); gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, each * 4, i * 16); gl.vertexAttribDivisor(1 + i, 1) }
     buffer(Float32Array.of(0, 1, 2, 3))
     gl.enableVertexAttribArray(0)
     gl.vertexAttribPointer(0, 1, gl.FLOAT, false, 0, 0)
     gl.bindVertexArray(null)
-    return { vao, n: data.length / of }
+    return { vao, n: data.length / each }
   }
   const lines = many(strands, STRAND), dew = many(drops, DROP)
   let programs: { strand: Pass; drop: Pass } | null = null

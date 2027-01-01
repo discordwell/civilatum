@@ -25,6 +25,7 @@ const LOOKS: Record<Floor, Look> = {
   ice: { ground: '#bfeaf6', mark: '#ffffff', every: 1.4, draw: (c, y, n) => { line(c, 0, y + 10, 18 + 20 * dice(n), y + 26); line(c, 12, y + 8, 20, y + 14) } },
   glass: { ground: '#8fd8cf', mark: '#eafffb', every: 2.2, draw: (c, y) => { line(c, 0, y + 46, 34, y + 8, 5); line(c, 18, y + 46, 40, y + 22, 4) } },
   wet: { ground: '#d7bd8a', mark: '#9fdfe2', every: 1.2, draw: (c, y, n) => blob(c, 0, y + 4, 20 + 14 * dice(n), 3) },
+  snow: { ground: '#eef3f8', mark: '#c9d8e8', every: 0.5, draw: (c, y, n) => { c.fillStyle = '#c9d8e8'; blob(c, 0, y + 4, 5 + 5 * dice(n), 3) } },
   cloud: { ground: '#ffffff', mark: '#dfe6f5', every: 0.9, draw: (c, y, n) => { c.fillStyle = '#fff'; blob(c, 0, y + 6, 26, 14 + 6 * dice(n)) } },
 }
 /** The last seconds of what was heard: decibels, one a frame. */

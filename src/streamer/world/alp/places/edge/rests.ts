@@ -1,4 +1,4 @@
-import { add, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add } from '../../../../deadwatch/ending/mesh'
 import type { Actor, Eye, Site, State } from '../../../types'
 import { land } from '../../height'
 import { lie } from './land'
@@ -36,7 +36,7 @@ export function rest(site: Site): void {
       // Behind him and a little to his right, and slowly farther back: he small and dark, before him all of it.
       const [x, y, z] = add(p, [-5.5 - 3 * slow, 2.9 + 2.2 * slow, -9.5 - 5 * slow]), over = lie(x, z, land(x, z)) + 3.4
       // On the slope behind him it stays above the grass.
-      return { at: [x, Math.max(y, over), z], aim: add(p, [6, 2.6, 30]), up: [0, 1, 0], wide: 0.86, both: true }
+      return { at: [x, Math.max(y, over), z], aim: add(p, [6, 2.6, 30]), up: [0, 1, 0], wide: 0.86, both: true, on: add(p, [0, 2.6, 0]), near: 1 }
     },
   })
 }

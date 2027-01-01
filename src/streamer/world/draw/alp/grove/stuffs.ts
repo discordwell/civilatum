@@ -193,7 +193,7 @@ vec3 amber(vec3 P, vec3 n, vec3 paint, vec3 way){
 /** In draw/surface.ts, before anything of the island's is asked. */
 export const WOODSTUFF = `
 bool wooden(out vec4 color){
-  if(S<${ALP.spruce}.||S>${ALP.duff}.) return false;
+  if((S<${ALP.spruce}.||S>${ALP.tuft}.)&&S!=${ALP.duff}.) return false;
   vec3 way=P-eye, n=N/max(length(N),1e-5), lit;
   float far=length(way), px=sizes.z*far;
   way/=max(far,.001);

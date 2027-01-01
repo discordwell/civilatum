@@ -44,7 +44,7 @@ const lamp: Actor<LampMe> = {
   lights(me) {
     if (me.much < 0.05) return []
     // It is a flame, and never quite still.
-    return HANG.map(({ pool, r }, i) => { const k = me.much * (0.92 + 0.08 * Math.sin(me.tick / 7 + i * 2) * Math.sin(me.tick / 3.1 + i)); return { at: pool, r, high: 14.5, hue: [2.1 * k, 1.15 * k, 0.42 * k], air: 0.05 * k } })
+    return HANG.map(({ pool, r }, i) => { const k = me.much * (0.92 + 0.08 * Math.sin(me.tick / 7 + i * 2) * Math.sin(me.tick / 3.1 + i)); return { at: pool, r, high: 14.5, hue: [1.1 * k, 0.58 * k, 0.2 * k], air: 0.05 * k } })
   },
 }
 export function hangs(site: Site): void {

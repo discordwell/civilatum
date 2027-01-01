@@ -23,7 +23,7 @@ const shape = piece((s: Sink) => {
   for (const k of [-1, 1]) limb(s, bow(k), () => 0.16, each(HONEY, 3 + k), ALP.beam, 7)
   limb(s, Array.from({ length: 13 }, (_, i): V3 => [0.1 + (i / 12) * LONG, 0.36 + 0.1 * Math.sin(i * 0.8), 0.13 * Math.sin(i * 0.55)]), (u) => 0.33 - 0.06 * u, each(WOOD, 9, 0.05), ALP.beam, 10)
 })
-export interface RakeMe {
+interface RakeMe {
   /** How far its handle has come up, 0 lying, a half turn over on the other side; and how fast, in radians and seconds. */
   a: number; v: number
   /** How often somebody has rolled over it; what becomes of it this time; and since when. */
@@ -31,7 +31,7 @@ export interface RakeMe {
   /** It has struck: whom, and at which tick. */
   hit: number
 }
-export const RAKED = 'meadow.rake'
+const RAKED = 'meadow.rake'
 export const rakeOf = (s: State): RakeMe | undefined => s.cast[RAKED] as RakeMe | undefined
 
 export function rake(site: Site): void {
