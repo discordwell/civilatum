@@ -90,8 +90,8 @@ function hops(me: LiftMe, s: State, w: World): void {
   if (s.ride.kind === 'wheel') s.ride.leanV += ((s.tick % 2) * 2 - 1) * 0.22
 }
 
-/** Any water will do that is deeper than he is high (the lead, 2027-01-01; a stranger had tried six): so near it has to be, in metres, and so much lower or higher. */
-const WATER = { deep: 1.15, near: [2.5, 4.5, 6.5, 8.5], low: 12, high: 2, looks: 6 } as const
+/** Any water will do that is deeper than he is high (the lead, 2027-01-01; a stranger had tried six): so near it has to be, in metres, and so much lower or higher. So near to his own door he goes home. */
+const WATER = { deep: 1.15, near: [2.5, 4.5, 6.5, 8.5], low: 12, high: 2, looks: 6, door: 16 } as const
 function deepNear(w: World, from: V3): V3 | null {
   const deep = (x: number, z: number): number | null => { const y = waterAt(w, x, z, from[1]); return y !== null && y - (w.solid.under(x, y + 0.2, z)?.y ?? -1e3) > WATER.deep ? y : null }
   for (const r of WATER.near) for (let k = 0; k < 12; k++) {
@@ -104,7 +104,7 @@ function deepNear(w: World, from: V3): V3 | null {
 /** One long leap, a splash, and a look back. On the bank his slice hangs on its twig, as with everybody. */
 function dives(me: LiftMe, s: State, w: World): boolean {
   if (me.does !== 'rides' || s.tick % WATER.looks || s.fall || s.held || s.rail || s.tick - me.since < 60) return false
-  const at = s.ride.at, to = deepNear(w, at)
+  const at = s.ride.at, { to: home } = liftsOf(w).find((l) => l.id === 'frog')!.lift, door = typeof home === 'string' ? w.spots[home]?.at : home, to = door && flat(door, at) < WATER.door ? null : deepNear(w, at)
   if (!to) return false
   let bank: V3 = at
   for (let i = 1; i < 24; i++) { const u = i / 24, x = to[0] + (at[0] - to[0]) * u, z = to[2] + (at[2] - to[2]) * u, y = w.solid.under(x, Math.max(at[1], to[1]) + 1.5, z)?.y; if (y !== undefined && y > to[1] + 0.15 && waterAt(w, x, z, y) === null) { bank = [x, y, z]; break } }

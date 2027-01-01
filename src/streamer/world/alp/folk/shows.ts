@@ -17,6 +17,8 @@ const STOOD = 130, LOOKS = 62, WAITS = 60 * 24
 const SHOWS = [190, 260] as const
 /** So far before him she lands, and flies, in metres, at a walk and at speed; so high, and to one side: never between him and where he goes; and so near where he could cut a corner. */
 const LANDS = 8.5, LEADS = [9.5, 15] as const, CLOSE = 6.5, HIGH = 3.1, ASIDE = 2.3
+/** So far beside the way he looks, in radians, one still sees her in the picture. Where the way goes on behind him she is there, on that side, and draws him round. */
+const SEEN = 1.05, BEHIND = 1.6
 /** How fast she is, metres a second, by herself; and where he does not see her. */
 const FAST = 27, UNSEEN = { fast: 62, far: 130 }
 /** So often she looks whether he comes along; so many metres he has to have come nearer meanwhile; and so long she leaves him in peace if not, each time longer. */
@@ -78,8 +80,8 @@ export function guides(me: DawMe, s: State, w: World, g: Guide): void {
     case 'comes': {
       if (!wants && g.left < THERE) return now(me, s, 'perches')
       // He rolls: she comes along beside the way and is before him, without a stop.
-      if (Math.abs(r.v) > 3.5) { const to = ahead(g.way, p, LEADS[0] + 3); if (flat(me.at, to.at) < 9) { now(me, s, 'leads'); me.left = g.left; me.asked = s.tick } ; flies(me, w, add(beside(to), [0, 1, 0], HIGH), fast, false); return }
-      const to = ahead(g.way, p, LANDS).at, lies: V3 = (me.on ? null : inSight(w, s, g.way)) ?? [to[0], top(w, to[0], to[1] + 3, to[2]), to[2]]
+      if (Math.abs(r.v) > 3.5) { const to = draws(w, s, beside(ahead(g.way, p, LEADS[0] + 3))); if (flat(me.at, to) < 9) { now(me, s, 'leads'); me.left = g.left; me.asked = s.tick } ; flies(me, w, add(to, [0, 1, 0], HIGH), fast, false); return }
+      const to = ahead(g.way, p, LANDS).at, lies: V3 = (me.on && Math.abs(asideOf(s, to)) < SEEN ? null : inSight(w, s, g.way, !!me.on)) ?? [to[0], top(w, to[0], to[1] + 3, to[2]), to[2]]
       if (flies(me, w, lies[1] > -900 ? lies : to, fast, true)) { say(s, 'jackdaw-sets-down', 1, me.at, 0.6, DAW); now(me, s, 'waits'); me.sat = true }
       return
     }
@@ -108,7 +110,7 @@ export function guides(me: DawMe, s: State, w: World, g: Guide): void {
       // And where it bends, and before a plank or a leaf that he has to meet.
       const close = high || Math.abs(turn(way(short.at, long.at) - way(p, short.at))) > 0.4 || long.at[1] - short.at[1] > 2, to = close ? short : long
       // Never faster than he; only to get before him again she may hurry a little.
-      flies(me, w, add(close ? to.at : beside(to), [0, 1, 0], HIGH + (close ? 0.9 : 0) + 0.5 * Math.sin(s.tick * 0.05)), Math.max(5, Math.abs(r.v) * 1.25 + 1.5), false)
+      flies(me, w, add(high ? to.at : draws(w, s, close ? to.at : beside(to)), [0, 1, 0], HIGH + (close ? 0.9 : 0) + 0.5 * Math.sin(s.tick * 0.05)), Math.max(5, Math.abs(r.v) * 1.25 + 1.5), false)
       if (t % 330 === 120) say(s, DAW, 2, me.at, 0.8, DAW)
     }
   }
@@ -116,13 +118,22 @@ export function guides(me: DawMe, s: State, w: World, g: Guide): void {
 /** From here to the bell it is not simply straight on. */
 const bends = (g: Guide, p: V3): boolean => flat(g.sits, p) < g.left * 0.8 || Math.abs(g.sits[1] - p[1]) > 7
 /** Right before him, where whoever plays sees her, a little to the side to which the way goes; or nearer, or farther round, where something stands. Null: there is no room. */
-function inSight(w: World, s: State, way: readonly V3[]): V3 | null {
-  const { at, yaw } = s.ride, to = ahead(way, at, 14).at, side = Math.sign(turn(Math.atan2(at[2] - to[2], to[0] - at[0]) - yaw)) || 1
-  for (const [round, far] of [[0.18, LANDS], [-0.16, LANDS], [0.42, LANDS], [0.1, 6.4], [-0.42, LANDS], [0.3, 11.5], [-0.3, 11.5], [0.8, LANDS]] as const) {
+function inSight(w: World, s: State, way: readonly V3[], on: boolean): V3 | null {
+  const { at, yaw } = s.ride, side = Math.sign(asideOf(s, ahead(way, at, 14).at)) || 1
+  for (const [round, far] of on ? ([[SEEN, LANDS], [SEEN, 6.4], [0.8, LANDS], [0.8, 6.4], [0.55, LANDS]] as const) : [[0.18, LANDS], [-0.16, LANDS], [0.42, LANDS], [0.1, 6.4], [-0.42, LANDS], [0.3, 11.5], [-0.3, 11.5], [0.8, LANDS]] as const) {
     const x = at[0] + Math.cos(yaw + side * round) * far, z = at[2] - Math.sin(yaw + side * round) * far, y = top(w, x, at[1] + 3.5, z)
     if (Math.abs(y - at[1]) < 2.6 && !w.solid.touch([x, y + 2, z], 1).length && !w.solid.ray([at[0], at[1] + 2.4, at[2]], [x, y + 2.6, z])) return [x, y, z]
   }
   return null
+}
+/** How far beside the way he looks it is, to the left above 0. */
+const asideOf = ({ ride: { at, yaw } }: State, to: V3): number => turn(Math.atan2(at[2] - to[2], to[0] - at[0]) - yaw)
+/** There, or, when that is behind him, as far round to it as one sees her, if he can ride a bend there: not where it goes down beside him. */
+function draws(w: World, s: State, to: V3): V3 {
+  const a = asideOf(s, to), { at, yaw } = s.ride
+  if (Math.abs(a) < BEHIND) return to
+  const b = yaw + Math.sign(a) * SEEN, far = clamp(flat(to, at), CLOSE, LEADS[0]), by = (u: number): V3 => [at[0] + Math.cos(b) * far * u, at[1], at[2] - Math.sin(b) * far * u]
+  return [0.5, 1, 1.6].every((u) => { const [x, , z] = by(u); return Math.abs(top(w, x, at[1] + 3, z) - at[1]) < 1.2 + u }) ? by(1) : to
 }
 /** To the right of the way, where he does not ride through her and she does not hide where it goes. */
 const beside = ({ at, yaw }: { at: V3; yaw: number }): V3 => [at[0] + Math.sin(yaw) * ASIDE, at[1], at[2] + Math.cos(yaw) * ASIDE]
