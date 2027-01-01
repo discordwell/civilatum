@@ -1,5 +1,6 @@
 import { add, clamp, dot, mix3, sub, unit, type V3 } from '../../../../deadwatch/ending/mesh'
 import type { Eye, Site, State } from '../../../types'
+import { COCK_ID, type CockMe } from './cock'
 import { chased, flockOf } from './flock'
 import { EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, RIDGE, ROOF, SOUTH, WINDOW } from './plan'
 
@@ -50,8 +51,9 @@ export function film(site: Site): void {
   site.lens({
     id: 'hens.street', at: [-148, ROOF.ridge + 2, HOUSE.z], half: [13, 3.4, 3], blend: 0.9,
     eye(s, shape, own): Eye | null {
-      const { at: [x, y], yaw } = s.ride, deck = ROOF.ridge + RIDGE
-      return s.fall || y < deck - 0.4 || Math.cos(yaw) > -0.6 ? null : { ...own, at: [x + (shape < 1 ? 12 : 9.6), deck + 5.2, HOUSE.z + 2.7], aim: [-168, deck + 2.5, HOUSE.z - 0.9], up: [0, 1, 0], wide: shape < 1 ? 1.05 : 0.9, both: true, near: 0 }
+      const { at: [x, y], yaw } = s.ride, deck = ROOF.ridge + RIDGE, { rise = 0 } = (s.cast[COCK_ID] ?? {}) as Partial<CockMe>
+      // When he crows it looks up with him.
+      return s.fall || y < deck - 0.4 || Math.cos(yaw) > -0.6 ? null : { ...own, at: [x + (shape < 1 ? 12 : 9.6), deck + 5.2 - 2 * rise, HOUSE.z + 2.7], aim: [-168, deck + 2.5 + 5.5 * rise, HOUSE.z - 0.9], up: [0, 1, 0], wide: (shape < 1 ? 1.05 : 0.9) + 0.12 * rise, both: true, near: 0 }
     },
   })
   // She has him: one sees from below whom he sees.
