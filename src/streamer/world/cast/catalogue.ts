@@ -1,4 +1,4 @@
-import { at, stamp, type Frame, type Sink } from './paint'
+import { at, atIn, stamp, type Frame, type Sink, type V3 } from './paint'
 import { Sink as Buffer } from '../../deadwatch/ending/mesh'
 import * as C from './index'
 import * as O from './oddities'
@@ -9,6 +9,7 @@ import { finch } from './figures/finch'
 import { hamster } from './figures/hamster'
 import { peg, PEG_HATS } from './figures/peg'
 import { NECK, twin } from './figures/twin'
+import { weasel as weaselOf } from './figures/weasel'
 import { granny } from '../isle/people'
 import { mole } from './figures/mole'
 import { alone } from '../isle/pocket/draw'
@@ -43,8 +44,14 @@ const beachMouse = (s: Sink, f: Frame, p: Record<string, number>): void => twin(
 const seen = <P extends object>(draw: (s: Sink, f: Frame, p: P) => unknown, seed: number) => (s: Sink, f: Frame, p: Record<string, number>): unknown => draw(s, f, { ...p, live: watched(p, seed) } as unknown as P)
 /** The old car, awake: it looks after somebody at (x, y, z). */
 const oldCar = (s: Sink, f: Frame, p: Record<string, number>): void => C.oldCar(s, f, { ...p, live: p.now ? { now: p.now, seed: 0, him: [p.x ?? 9, p.y ?? 2.4, p.z ?? 0], me: SAME } : undefined })
+/** She lies on a line that rises at its front: `rears` 1 is upright. */
+const weasel = (s: Sink, f: Frame, p: Record<string, number>): void => {
+  const a = (p.rears ?? 0) * 1.45, l = 1.45, o: V3 = [f.o[0], f.o[1] + 0.42, f.o[2]], up = Math.sin(a), along = Math.cos(a)
+  weaselOf(s, { line: (d) => atIn({ ...f, o }, d < l ? [0.7 + (l - d) * along, (l - d) * up, 0] : [0.7 - (d - l), -0.25 * Math.min(1, (d - l) / 1.2) * (p.rears ?? 0), 0]), up: atIn({ ...f, o: [0, 0, 0] }, [-up, along, 0]), long: p.long ?? 1, looks: atIn({ ...f, o: [0, 0, 0] }, [Math.cos(p.turn ?? 0), p.nod ?? 0, -Math.sin(p.turn ?? 0)]),
+    tips: p.tips, fore: p.fore, hind: p.hind, step: p.step, gape: p.gape, mien: { shut: p.shut } })
+}
 const models = { ...C, ...O, mole: seen(mole, 0), mom: seen(C.mom, 0), kid: seen(C.kid, 0), dog: seen(C.dog, 0), cone: seen(C.cone, 0), dummy: seen(C.dummy, 0), viewer, runner, beachMouse, junior: C.duckling, pet: C.stormWall,
-  chair: C.grandma, hammer: C.grandma, knit: C.grandma, ring: C.grandma, atSea: C.bathDuck, roadTrip, team, river, mirror, passenger, greg, alive, gap, hat, lid, oldCar, finch }
+  chair: C.grandma, hammer: C.grandma, knit: C.grandma, ring: C.grandma, atSea: C.bathDuck, roadTrip, team, river, mirror, passenger, greg, alive, gap, hat, lid, oldCar, finch, weasel }
 type Model = Exclude<keyof typeof models, 'carPose' | 'headOf'>
 
 export type Pose = Record<string, number>
@@ -167,6 +174,8 @@ export const cast = [
     t => ({ slide: 0.46 * Math.sin(t * 2), bonk: Math.max(0, Math.cos(4 * t)) }), 1.194, 0.177),
   item('Alp', 'finch', 'Goldfinch', [['flies', 'Flies'], ['open', 'Wings'], ['lift', 'Lifts them', 0, -1.2, 1.2], ['bends', 'Bends them', 0, -1.2, 1.2], ['turn', 'Turn', 0, -3, 3], ['nod', 'Nod', 0, -1, 1], ['tips', 'Tips', 0, -1, 1], ['crouch', 'Crouch'],
     ['puff', 'Puff'], ['gape', 'Beak'], ['fans', 'Tail'], ['tail', 'Tail up', 0, -1, 1]], t => ({ turn: 1.1 * Math.sin(t), puff: 0.5 + 0.5 * Math.sin(t * 0.7) }), 0.7),
+  item('Alp', 'weasel', 'Weasel', [['rears', 'Upright'], ['long', 'Longer', 1, 1, 2.6], ['turn', 'Turn', 0, -1.6, 1.6], ['nod', 'Nod', 0, -1, 1], ['tips', 'Tips', 0, -1, 1], ['fore', 'Forelegs', 0, -1.6, 1], ['hind', 'Hind legs', 0, -1.6, 1], ['step', 'Step'], ['gape', 'Mouth'], ['shut', 'Lids']],
+    t => ({ rears: 0.5 - 0.5 * Math.cos(t), turn: Math.sin(t * 1.7) }), 0.7),
   item('Last Exit', 'pigeon', 'Pigeon', [['step', 'Walk', 0, 0, 6.28], ['flap', 'Flap'], ['scared', 'Fear'], ['shut', 'Lids'], look, ['left', 'Eyes left', 0, -1, 1], ['up', 'Eyes up', 0, -1, 1]], t => ({ step: t * 9 }), 0.7),
   item('Coast', 'seagull', 'Seagull', [['flap', 'Flap', 0.53], look, ['steal', 'Snatch'],
     ['prize', 'Chip', 1, 0, 1, 1], ['shut', 'Lids', 0.42], ['left', 'Eyes left', 0, -1, 1], ['up', 'Eyes up', 0, -1, 1]], t => ({ flap: 0.6 + 0.38 * Math.sin(11 * t),

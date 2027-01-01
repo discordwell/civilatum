@@ -96,13 +96,15 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, floa
     float low_=clamp(.5*hollow_+.5*(big.r-.5)+.42*(mid.g-.5)+.3*(mid.b-.5)-.3*(min(t.b,.7)-.4)+.05*furrow-.17+(id==4.?.6:0.)-.3*(1.-level_),-.6,1.);
     float dust_=(1.-smoothstep(-.2,.12,low_+.2*side))*(.6+.4*trodden_), damp_=smoothstep(.04,.34,low_);
     water_=smoothstep(.34,.56,low_+.05*(small_.g-.5))*(1.-step(.8,t.b))*level_;
-    float stone_=step(.8,t.b), rough_=mix(1.,.45,dust_);
-    n=tilted(n,(leans(t,T_SOIL)+leans(u,T_SOIL).yx*vec2(-1.,1.)*.5)*rough_*(1.-.85*water_)+leans(f,T_GRIT)*.9*near_*(1.-water_)+rut/max(length(rut),1e-4)*sign(crossing)*furrow*(1.-furrow)*.5*step(1e-4,length(rut)),qx,qy,px,py);
+    // Not every stone the tile has lies there: many along the sides and in patches, few where feet go, or the path is dotted like a dress.
+    vec3 who=whoIs(vec2(floor(t.b*200.),floor(q.x/4.5)+7.*floor(q.y/4.5)));
+    float stone_=step(.8,t.b)*step(who.z,.1+.62*smoothstep(.46,.66,small_.g*.55+mid.g*.45)+.4*side), rough_=mix(1.,.45,dust_);
+    n=tilted(n,(leans(t,T_SOIL)+leans(u,T_SOIL).yx*vec2(-1.,1.)*.5)*rough_*(1.-.85*water_)+leans(f,T_GRIT)*.9*near_*(1.-water_)+rut/max(length(rut),1e-4)*sign(crossing)*furrow*(1.-furrow)*.7*step(1e-4,length(rut)),qx,qy,px,py);
     vec3 dry=c*vec3(1.06,1.13,1.2)+.02, wet2=c*vec3(.68,.63,.57);
     vec3 col=mix(c*.92,dry,dust_)*(1.+(.9*(min(t.b,.8)-.42)+.5*(min(u.b,.8)-.42))*mix(1.,.5,dust_))*(1.+1.05*fine);
     col=mix(col,wet2*(.8+.6*min(t.b,.8)),damp_);
-    vec3 who=whoIs(vec2(floor(t.b*200.),floor(q.x/4.5)+7.*floor(q.y/4.5)));
-    col=mix(col,mix(vec3(.55,.5,.43),vec3(.74,.66,.54),who.x)*(1.+.8*fine)*(.55+.6*smoothstep(.45,.85,t.a))*mix(1.,.62,damp_),stone_);
+    // As light as the earth round them, or from afar they are holes in it.
+    col=mix(col,mix(mix(vec3(.56,.53,.49),vec3(.78,.72,.63),who.x),dry,.35)*(1.+.8*fine)*(.86+.24*smoothstep(.6,.95,t.a))*mix(1.,.62,damp_),stone_);
     // Needles, bits of straw and dead leaf: what the wind leaves lying there.
     vec4 s_=alps(T_STRAW,q*1.3+3.,qx*1.3,qy*1.3,1.);
     float litter=step(.86,s_.a)*smoothstep(.52,.72,small_.b*.5+mid.b*.5+.2*side)*near_;

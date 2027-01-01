@@ -35,10 +35,10 @@ export const PLUMAGE = `
     // Down at its root, a shadow under the end of the one before, light on its own end.
     float pale_=smoothstep(.35,.7,bright(c)), under_=over?0.:exp(-e/.26), lip_=over?exp(-e/.2):0., rib=exp(-sq(x/.03));
     seen*=1.-.45*pale_;
-    c*=1.+seen*((which-.5)*.2-.24*under_+.1*lip_-.07*rib);
+    c*=1.+seen*((which-.5)*.2-.17*under_+.07*lip_-.07*rib);
     c*=mix(1.,.74+.5*hair.r,.9-.35*pale_)*(.95+.1*tuft.r);
     open*=1.-.25*under_*seen;
-    relief=seen*(.005+.007*near_)*(over?smoothstep(0.,.34,e)*(.55+.45*(1.-4.*x*x)):.3*smoothstep(0.,.6,f-end_)*(1.-4.*x*x))+(hair.r-.5)*.005;
+    relief=seen*(.0034+.0055*near_)*(over?smoothstep(0.,.34,e)*(.55+.45*(1.-4.*x*x)):.3*smoothstep(0.,.6,f-end_)*(1.-4.*x*x))+(hair.r-.5)*.005;
     rough_=.12; wavy=.1;
     thin_=.12;
 #endif`

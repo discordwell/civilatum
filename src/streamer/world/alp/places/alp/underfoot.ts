@@ -113,9 +113,8 @@ export function gutter(site: Site, s0: number, slant: number, n: number): void {
   }, { stuff: ALP.beam, colour: (u) => (Math.abs(u * 2 - 1) < 0.6 ? DARK : GREY) }), { solid: true, floor: 'wood', seen: 120 })
 }
 export function underfoot(site: Site): void {
-  // Down from the wood to the hens: rock, root, rock, log, root, root. Their edges stand where the path itself falls away (ways.ts, `lip`), and what is round a step before that: whoever comes up shall have the slope behind him when he meets it.
-  ledge(site, { s: mark(-224, -151) - 1.2, n: 1, high: 0.4, run: 4.6 })
-  root(site, { s: mark(-247, -104) - 1.4, n: 2, high: 0.3 }, 1.2)
+  // Down from the wood to the hens: rock, rock, log, root, root, and none in a bend. Their edges stand where the path itself falls away (ways.ts, `lip`), and what is round a step before that: whoever comes up shall have the slope behind him when he meets it.
+  ledge(site, { s: mark(-224, -151) - 1.2, n: 1, high: 0.28, run: 4.6 })
   ledge(site, { s: mark(-238, -46) - 1.2, n: 3, high: 0.3, run: 5 })
   step(site, { s: mark(-243, -10) - 1.8, n: 4, high: 0.3 })
   root(site, { s: mark(-244, 61) - 1.6, n: 5, high: 0.3 }, -1.2)

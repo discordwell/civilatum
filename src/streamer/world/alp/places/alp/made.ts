@@ -16,7 +16,7 @@ const rusty = (seed: number) => (_u: number, _v: number, p: V3): RGB => mix3(IRO
 /** How it hangs: its post, how long and how high it is, where the chain is fast on the other post, and how far it opens. A small gate for people: eleven metres to him. */
 const GATE = { long: 10.6, low: 1.5, high: 11.5, half: 0.3, opens: 1.45 }
 /** `open`: how far, in radians, to either side; `v`: how fast; `shut`: the tick at which it last fell shut; `shows`: how far one sees it open, for it shivers when it has struck. */
-interface GateMe { open: number; v: number; shut: number; shows: number }
+interface GateMe { open: number; v: number; shut: number; shows: number; /** The tick at which he last leant on it. */ leans: number }
 /** Its leaf, hinges at the origin. What moves as one stiff piece is a prop: so the grain of its wood goes along with it. */
 const LEAF: Prop = { id: 'alp.gate.leaf', draw: leaf, seen: 260 }
 const WEIGHT: Prop = { id: 'alp.gate.stone', draw: (s) => rock(s, turned([0, 0, 0], 0.4), [0.95, 1.1, 0.85], 77, { net: [18, 12] }) }
@@ -47,7 +47,7 @@ export function gate(site: Site, s0: number): void {
   /** The stone at its end rises as the gate goes open. */
   const stoneAt = (me: GateMe): V3 => [over[0] + 0.12 * me.v, over[1] - 5.4 + (taut(me.shows) - closed) * 0.8, over[2] + 0.75]
   site.actor<GateMe>({
-    id: 'alp.gate', at, wakes: 70, seen: 260, begin: () => ({ open: 0, v: 0, shut: -999, shows: 0 }),
+    id: 'alp.gate', at, wakes: 70, seen: 260, begin: () => ({ open: 0, v: 0, shut: -999, shows: 0, leans: -999 }),
     copies(me) {
       const stone = stoneAt(me)
       hung.set(frame(me.shows))
@@ -61,7 +61,9 @@ export function gate(site: Site, s0: number): void {
       if (!s.fall && r.at[1] < ground + 9 && along > 0.4 && along < GATE.long + 0.6 && Math.abs(side) < reach) {
         // He leans on it with his wheel: it goes as fast as he does there, and he loses a little by it.
         const push = ((side > 0 ? -1 : 1) * (reach - Math.abs(side))) / Math.max(2.5, along), to = Math.sign(push) || 1
-        if (Math.abs(me.v) < 0.4) say(s, 'alp-gate-opens', 2, add(f.o, f.x, along), Math.min(1, Math.abs(r.v) / 9))
+        // It creaks when he comes, and not as long as he stands there.
+        if (s.tick - me.leans > 30) say(s, 'alp-gate-opens', 2, add(f.o, f.x, along), Math.min(1, Math.abs(r.v) / 9))
+        me.leans = s.tick
         me.open -= push
         me.v = -to * Math.max(Math.abs(me.v), (Math.abs(r.v) * 0.9) / Math.max(2.5, along))
         if (Math.abs(r.v) > 4) r.v *= 0.985
@@ -104,7 +106,7 @@ function links(at: Float32Array, n: number, a: V3, b: V3, sag: number): number {
 /** Water that runs: a thread of it from `a` that falls to the height `low`, thrown out so far. */
 function thread(s: Sink, a: V3, way: V3, low: number, t: number): void {
   const drop = a[1] - low
-  limb(s, [0, 0.2, 0.4, 0.6, 0.8, 1].map((v): V3 => [a[0] + way[0] * v, a[1] - drop * v * v, a[2] + way[2] * v]), (v) => 0.2 - 0.07 * v + 0.028 * Math.sin(v * 21 - t * 17), { seed: 1, segs: 8, rings: 18, stuff: ALP.dew, lump: 0.06, colour: [0.62, 0.72, 0.76] })
+  limb(s, [0, 0.2, 0.4, 0.6, 0.8, 1].map((v): V3 => [a[0] + way[0] * v, a[1] - drop * v * v, a[2] + way[2] * v]), (v) => 0.17 - 0.06 * v + 0.026 * Math.sin(v * 21 - t * 17), { seed: 1, segs: 8, rings: 18, stuff: STUFF.water, lump: 0.06, colour: [0.34, 0.45, 0.47] })
 }
 /** To the left of the path a stone that is wet the whole year; out of it a hollowed branch, under that a basin, and what it does not hold goes over the path in a gutter. On a post hangs a tin mug, for whoever is large enough. */
 export function spring(site: Site, s0: number): void {
