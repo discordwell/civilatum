@@ -4,6 +4,7 @@ import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Style, World } from '../types'
 import { above, fromAbove } from './above'
 import { alpine } from './alp'
+import { bounce } from './alp/bounce'
 import { crowns } from './alp/crown'
 import { ALP_HEAVEN } from './alp/sky'
 import { meadow } from './alp/meadow'
@@ -39,6 +40,7 @@ import { FELT } from './felt'
 import { SKY, SKY_VERTEX } from './sky'
 import { SLOTS } from './slots'
 import { LAND_FRAGMENT, LAND_VERTEX } from './soil'
+import { keepsRough } from './shapes'
 import { blocks, copies, loose } from './still'
 import { FRAGMENT, NOTHING, STYLES, styled, VERTEX } from './surface'
 import { tread } from './tread'
@@ -85,6 +87,8 @@ function programs(gl: GL, style: Style, plain?: Programs): Programs {
 
 /** The parts that one map needs. `was`: the same island before some of it had come (land/build.ts `grown`). It has the same ground and the same sea, and they are handed on. */
 export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof ground>; bay: ReturnType<typeof bays>; brook: ReturnType<typeof brooks>; grove: ReturnType<typeof groves> }) {
+  // For the light that comes back from them (alp/bounce/).
+  keepsRough(w.map.id === 'alp')
   const parts = { ground: was?.ground ?? ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies, true, w.map.lays), loose: loose(gl, w), bay: was?.bay ?? bays(gl, w), crown: crowns(gl, w) }
   const crowds = crowd(gl, w.map.lays), brook = was?.brook ?? brooks(gl, w), grove = was?.grove ?? groves(gl, w)
   return {
@@ -128,7 +132,7 @@ export function kit(gl: GL) {
   let alps: WebGLTexture | null = null, carving: ReturnType<typeof carved> | null = null
   const he = skin(gl)
   const parts = {
-    skin: he, stuck: stuck(gl), troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), meadow: meadow(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl), wire: wire(gl), over: over(gl), pools: pools(gl, stream(gl), stream(gl)),
+    skin: he, stuck: stuck(gl), troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), meadow: meadow(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), bounce: bounce(gl), lens: lens(gl), puffs: puffs(gl), wire: wire(gl), over: over(gl), pools: pools(gl, stream(gl), stream(gl)),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.

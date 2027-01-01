@@ -2,6 +2,7 @@
 //!
 //! Two levels: squares of 4 m, most of them empty, and in each that is not 8 x 8 x 8 blocks of half a metre, a bit for each. So a ray goes over what is empty in long steps. What light falls on is
 //! kept coarser, for each metre, but for each of the six ways something in it may face: a wall as thin as a board is lit on one side and dark on the other.
+use crate::light::round;
 
 pub type V3 = [f32; 3];
 
@@ -66,6 +67,8 @@ struct Sum {
     way: [i32; 3],
 }
 const NOBODY: u32 = u32::MAX;
+/// The key of a sum: its square, whether it is of the land, its metre (x, z and y, two bits each), its side.
+const LAND: u32 = 1 << 9;
 /// As much as one triangle can count in one metre; and of what lies in a metre and faces another way than most of it there has to be this part at least, or nobody asks for it.
 const MOST: f32 = 255.0;
 const WEAK: u32 = 6;
@@ -77,7 +80,6 @@ pub struct How {
     pub much: f32,
 }
 
-/// Lay the land last: how coarsely it is kept goes by whether anything stands there.
 pub struct Laying {
     room: Room,
     /// For each square its number in `full` and one more; 0 where it is empty.
@@ -137,10 +139,9 @@ impl Laying {
         self.thing[k] |= how.thing;
         let [x, y, z] = b.map(|v| v % SIDE);
         self.full[k][y] |= 1 << (z * SIDE + x);
-        let mut metre = ((y / 2) * 16 + (z / 2) * 4 + x / 2) as u32;
-        // Where there is nothing but land, pieces of two metres will do.
-        if !self.thing[k] { metre &= 0b101010 }
-        let s = self.sum(((square as u32) << 9) | (metre << 3) | side);
+        let metre = ((y / 2) * 16 + (z / 2) * 4 + x / 2) as u32;
+        // Of the land pieces of two metres will do.
+        let s = self.sum((square as u32) << 10 | if how.thing { metre << 3 } else { LAND | (metre & 0b101010) << 3 } | side);
         s.much += much;
         for a in 0..3 {
             s.paint[a] += c[a] * much;
@@ -226,11 +227,34 @@ impl Laying {
         for (i, &k) in order.iter().enumerate() {
             let (square, thing) = (self.whose[k as usize], self.thing[k as usize]);
             let full = self.full[k as usize];
-            out.squares[i] = Square { full, some: Square::metres(&full), has: 0, base: out.metres.len() as u32, at: square | u32::from(thing) << 31 };
-            while key(next) >> 9 == square {
-                let metre = key(next) >> 3;
-                let end = (next..).find(|&j| key(j) >> 3 != metre).unwrap_or(sums.len());
-                let all = || sums[next..end].iter().map(|&s| &self.sums[s as usize]);
+            out.squares[i] = Square { full, some: Square::metres(&full), has: 0, base: out.metres.len() as u32, at: square | u32::from(thing) << 31, spare: 0 };
+            // All of this square: first its things, by their metres, and then its land.
+            let end = (next..).find(|&j| key(j) >> 10 != square).unwrap_or(sums.len());
+            let mut own = [0u64; 2];
+            let mut of = [[0u8; 64]; 2];
+            for j in next..end {
+                let (land, metre, side) = ((key(j) & LAND != 0) as usize, (key(j) >> 3 & 63) as usize, key(j) & 7);
+                own[land] |= 1 << metre;
+                of[land][metre] |= 1 << side;
+            }
+            // Of each where its first one is in the list.
+            let find = |land: usize, metre: usize| {
+                let from = square << 10 | if land == 1 { LAND } else { 0 } | (metre as u32) << 3;
+                next + sums[next..end].partition_point(|&s| self.sums[s as usize].key < from)
+            };
+            let has = if thing { out.squares[i].some } else { own[1] };
+            for metre in (0..64).filter(|m| has >> m & 1 == 1) {
+                // What stands there, and the land under it to the sides that nothing of it looks to.
+                let (own, land) = (of[0][metre], of[1][if thing { metre & 0b101010 } else { metre }]);
+                let (mut some, mut n) = ([0u32; 12], 0);
+                for (k, sides) in [(0, own), (1, land & !own)] {
+                    if sides == 0 { continue }
+                    let first = find(k, if k == 1 { metre & 0b101010 } else { metre });
+                    for &s in sums[first..end].iter().take(of[k][if k == 1 { metre & 0b101010 } else { metre }].count_ones() as usize) {
+                        if sides >> (self.sums[s as usize].key & 7) & 1 == 1 { (some[n], n) = (s, n + 1) }
+                    }
+                }
+                let all = || some[..n].iter().map(|&s| &self.sums[s as usize]);
                 let most = all().map(|s| s.much).max().unwrap_or(0);
                 let (mut sides, first) = (0u32, out.ways.len() as u32);
                 for s in all().filter(|s| s.much * WEAK >= most) {
@@ -238,10 +262,10 @@ impl Laying {
                     out.ways.push(way_in(s.way.map(|v| v as f32)));
                     out.paints.push(paint_in(s.paint.map(|v| v as f32 / s.much as f32 / 1023.0)));
                 }
-                out.squares[i].has |= 1 << (metre & 63);
+                out.squares[i].has |= 1 << metre;
                 out.metres.push(first << 6 | sides);
-                next = end;
             }
+            next = end;
         }
         out
     }
@@ -283,6 +307,8 @@ struct Square {
     base: u32,
     /// By its number in the room where it is, and in the highest bit whether anything but land is in it. What is only land has pieces of two metres, else they are of one.
     at: u32,
+    /// Or eight bytes of it would be whatever had lain there before, and it goes from memory to memory byte by byte.
+    spare: u64,
 }
 impl Square {
     fn metres(full: &[u64; SIDE]) -> u64 {
@@ -482,29 +508,69 @@ impl World {
             let towards = dot(way_out(self.is.ways[id as usize]), d);
             if towards < least { (best, least) = (id, towards) }
         }
-        if least > 0.0 { return Met::Back(best) }
+        // (What just looks away is no back: a stone has more sides than one piece of it knows.)
+        if least > 0.3 { return Met::Back(best) }
         let half = wide as f32 / 4.0;
         Met::Front(Patch { id: best, mid: [0, 1, 2].map(|a| c[a] as f32 * SQUARE + m[a] as f32 + half), half })
     }
 
     /// Whatever one sees from where he rides is a front. Some shapes were made the wrong way round, and the painter never minded: what shows `eyes` (metres of the map) more often its back than its front is turned.
-    pub fn turned(&mut self, eyes: &[V3], looks: &[V3]) {
+    pub fn turned(&mut self, eyes: &[V3]) {
+        // Whoever stands in a room has all of its walls near, and nobody else sees them: he looks longer.
+        let (few, many) = (round(250), round(6000));
         let mut shows = vec![0i16; self.patches()];
         for (i, eye) in eyes.iter().enumerate() {
             let p = add(*eye, self.is.room.low, -1.0);
             if self.full(p) { continue }
             let (s, c) = (i as f32 * 2.4).sin_cos();
-            for d in looks {
-                match self.meets(p, [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c]) {
-                    Met::Front(q) => shows[q.id as usize] = shows[q.id as usize].saturating_add(1),
-                    Met::Back(id) if id != u32::MAX => shows[id as usize] = shows[id as usize].saturating_sub(1),
-                    _ => {}
+            let mut sky = 0;
+            for looks in [&few, &many] {
+                for d in looks {
+                    match self.meets(p, [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c]) {
+                        Met::Front(q) => shows[q.id as usize] = shows[q.id as usize].saturating_add(1),
+                        Met::Back(id) if id != u32::MAX => shows[id as usize] = shows[id as usize].saturating_sub(1),
+                        Met::Back(_) => {}
+                        Met::Sky => sky += 1,
+                    }
+                }
+                if sky * 10 > few.len() { break }
+            }
+        }
+        // Whatever nobody has seen goes by its neighbours that look the same way: most of them are of the same shape.
+        for _ in 0..2 {
+            let mut more = vec![];
+            for (k, square) in self.is.squares.iter().enumerate().filter(|(_, s)| s.at & THING != 0) {
+                let c = self.is.room.place((square.at & PLACE) as usize);
+                for m in (0..64).filter(|m| square.has >> m & 1 == 1) {
+                    let at = [c[0] as i32 * 4 + m % 4, c[1] as i32 * 4 + m / 16, c[2] as i32 * 4 + m / 4 % 4];
+                    for id in self.list(k, m as u32) {
+                        if shows[id as usize] != 0 { continue }
+                        let (way, mut sum) = (self.way(id), 0);
+                        for i in 0..6 {
+                            let mut beside = at;
+                            beside[i / 2] += if i % 2 == 0 { 1 } else { -1 };
+                            let c = beside.map(|v| v >> 2);
+                            if self.empty(c) { continue }
+                            let other = (self.top[self.is.room.index(c.map(|v| v as usize))] - EMPTY) as usize;
+                            let m = (beside[1] & 3) * 16 + (beside[2] & 3) * 4 + (beside[0] & 3);
+                            if self.is.squares[other].at & THING == 0 || self.is.squares[other].has >> m & 1 == 0 { continue }
+                            for id in self.list(other, m as u32) { if dot(self.way(id), way) > 0.75 { sum += shows[id as usize].signum() } }
+                        }
+                        if sum != 0 { more.push((id, sum)) }
+                    }
                 }
             }
+            for (id, sum) in more { shows[id as usize] = sum }
         }
         for (way, shows) in self.is.ways.iter_mut().zip(shows) {
             if shows < 0 { *way = (*way & 0xF000 ^ 0x1000) | (62 - (*way >> 6 & 63)) << 6 | (62 - (*way & 63)) }
         }
+    }
+    /// The patches in one piece of a square.
+    fn list(&self, square: usize, bit: u32) -> std::ops::Range<u32> {
+        let square = &self.is.squares[square];
+        let entry = self.is.metres[(square.base + (square.has & ((1u64 << bit) - 1)).count_ones()) as usize];
+        entry >> 6..(entry >> 6) + (entry & 63).count_ones()
     }
 
     pub fn patches(&self) -> usize {
@@ -540,7 +606,7 @@ const PLACE: u32 = THING - 1;
 pub mod tests {
     use super::*;
 
-    pub const LAND: How = How { thing: false, much: 1.0 };
+    pub const GROUND: How = How { thing: false, much: 1.0 };
     pub const SOME: How = How { thing: true, much: 1.0 };
     /// Four corners, seen from the side from which they go round to the left.
     pub fn quad(s: &mut Laying, [a, b, c, d]: [V3; 4], paint: V3, how: How) {
@@ -559,6 +625,22 @@ pub mod tests {
     pub fn settled(s: &Laying) -> World {
         World::of(s.settle()).unwrap()
     }
+    #[test]
+    fn land_under_a_thing_is_still_there_whichever_of_them_was_laid_first() {
+        for first in [true, false] {
+            let mut s = room();
+            let land = |s: &mut Laying| quad(s, [[-16.0, 0.3, -16.0], [-16.0, 0.3, 16.0], [16.0, 0.3, 16.0], [16.0, 0.3, -16.0]], [0.1, 0.5, 0.1], GROUND);
+            if first { land(&mut s) }
+            cube(&mut s, [0.0, 0.0, 0.0], [1.5, 3.0, 1.5], [0.6, 0.1, 0.1], false);
+            if !first { land(&mut s) }
+            let w = settled(&s);
+            for (x, z, green) in [(-9.0, 3.0, true), (-0.6, 0.7, true), (2.4, 2.2, true), (0.7, 0.7, false)] {
+                let Met::Front(p) = meets(&w, [x, 7.0, z], [x, 0.0, z]) else { panic!("there is ground at {x} {z}") };
+                assert_eq!(w.paint(p.id)[1] > w.paint(p.id)[0], green, "{x} {z}, land first: {first}");
+            }
+        }
+    }
+
     fn room() -> Laying {
         Laying::new(Room { low: [-16.0, -8.0, -16.0], n: [8, 6, 8] })
     }
@@ -612,8 +694,8 @@ pub mod tests {
         let mut w = settled(&s);
         let looks = crate::light::round(3000);
         let backs = |w: &World| looks.iter().filter(|d| matches!(w.meets(add([0.3, 1.0, 0.2], w.is.room.low, -1.0), **d), Met::Back(_))).count();
-        assert_eq!(backs(&w), looks.len());
-        w.turned(&[[0.3, 1.0, 0.2], [2.0, 2.0, -3.0]], &looks);
+        assert!(backs(&w) > looks.len() * 9 / 10);
+        w.turned(&[[0.3, 1.0, 0.2], [2.0, 2.0, -3.0]]);
         assert!(backs(&w) < looks.len() / 50, "{}", backs(&w));
     }
 

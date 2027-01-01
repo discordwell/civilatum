@@ -6,14 +6,14 @@ import type { Room } from '../../../rust/jobs'
 import type { Prop, V3, World } from '../../../types'
 
 /** The pasture with its cliffs, the needle and the wall, and as high as the ridge of the hut: what lies outside of it is sky. */
-export const ROOM: Room = { low: [-356, 0, -372], n: [188, 33, 156] }
+export const ROOM: Room = { low: [-356, 0, -372], n: [188, 31, 156] }
 
 /** How far apart points are wanted, where it is not two metres beside what stands there and four over open land (rust/src/points.rs): 0 a metre, 2 four; the last box that knows a place has it. */
 const WISHES: readonly (readonly [low: V3, high: V3, size: 0 | 1 | 2])[] = [
   // Trunks far over his head, and behind the wall.
   [[-400, 100, -400], [-120, 200, -130], 2], [[-400, 0, -400], [400, 200, -345], 2],
-  // The cellar and its door; the lane in the wood pile; the house of the hens.
-  [[-20, 20, -42], [40, 42, 56], 0], [[-62, 20, -34], [-38, 46, 54], 0], [[-168, 32, 66], [-132, 50, 94], 0],
+  // The aisle of the cellar with what stands beside it, and its door; the house of the hens.
+  [[-4, 22, -38], [22, 41, 50], 0], [[-168, 32, 66], [-132, 50, 94], 0],
   // The hollow in the apple tree; the fallen trunk; the ice cave; the ledge behind the fall; the chapel.
   [[-214, 42, -48], [-184, 60, -14], 0], [[-222, 68, -212], [-190, 81, -176], 0], [[146, 100, -330], [204, 114, -302], 0], [[150, 70, -254], [178, 94, -226], 0], [[336, 80, -210], [364, 102, -182], 0],
 ]
@@ -47,7 +47,7 @@ export const stuffs = (): Float32Array => Float32Array.from({ length: 256 }, (_,
 /** Smaller than this, in metres round its middle, it throws back nothing that anybody would see. */
 const SMALL = 1.2
 /** The crowns of the spruces, which nobody sees: so high they begin, and so much of the sky they take where they are thickest. */
-const CROWNS = { y: 126, thick: 0.82, cell: 8 }
+const CROWNS = { y: 116, thick: 0.82, cell: 8 }
 
 export interface Piece { corners: Float32Array; frames?: Float32Array }
 /** How a prop looks from afar: made by whoever draws it, before (shapes.ts). */
@@ -63,8 +63,8 @@ const reach = (d: Float32Array): number => {
   return Math.max((high - low) / 2, r)
 }
 
-/** The land is a piece of its own (`land`). `from`: where he is. */
-export function* feed(w: World, from: V3, rough: Rough = plainly): Generator<Piece> {
+/** All but the land, and how far it is from him (`from`). */
+export function feed(w: World, from: V3, rough: Rough = plainly): readonly { far: number; piece(): Piece | null }[] {
   const away = (x: number, z: number): number => Math.hypot(x - from[0], z - from[2])
   const todo: { far: number; piece(): Piece | null }[] = []
   for (const { low, high, data } of w.blocks) todo.push({ far: away(Math.min(Math.max(from[0], low[0]), high[0]), Math.min(Math.max(from[2], low[2]), high[2])), piece: () => ({ corners: data }) })
@@ -80,16 +80,12 @@ export function* feed(w: World, from: V3, rough: Rough = plainly): Generator<Pie
     } })
   }
   todo.push({ far: away(ROOFS[0]![0], ROOFS[0]![1]), piece: crowns })
-  for (const { piece } of todo.sort((a, b) => a.far - b.far)) {
-    const p = piece()
-    if (p) yield p
-  }
+  return todo.sort((a, b) => a.far - b.far)
 }
 /** A lid over the wood with holes in it, thinner towards its edge, as `roofed_` has it (grove/light.ts). */
 function crowns(): Piece {
-  const s = new Sink(), { y, thick, cell } = CROWNS, out: number[] = []
+  const { y, thick, cell } = CROWNS, out: number[] = []
   const roofed = (x: number, z: number): number => 1 - ROOFS.reduce((open, [rx, rz, r]) => { const u = Math.min(1, Math.max(0, (r - Math.hypot(x - rx, z - rz)) / SOFT)); return open * (1 - u * u * (3 - 2 * u)) }, 1)
-  void s
   for (let x = -352; x < -120; x += cell) for (let z = -310; z < -130; z += cell) {
     const much = roofed(x + cell / 2, z + cell / 2) * thick
     if (much < 0.02) continue

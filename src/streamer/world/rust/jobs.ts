@@ -10,7 +10,7 @@ export interface Jobs {
   'begin': { of: { room: Room; stuffs: Float32Array }; gives: null }
   /** Triangles as a Sink has them; with `frames`, fifteen numbers each, so many copies of them. */
   'lay': { of: { corners: Float32Array; frames?: Float32Array }; gives: null }
-  'land': { of: { y: Float32Array; tint: Float32Array; side: number; cell: number; half: number }; gives: null }
+  'land': { of: { y: Float32Array; tint: Float32Array; side: number; cell: number; half: number; /** Only so much of it: from x and z to x and z. */ part: readonly [x0: number, z0: number, x1: number, z1: number] }; gives: null }
   /** All that is laid, for everybody: it goes through the page without lying in its memory. `last`: nothing more will be laid. `eyes`: where he may be, three numbers each; what one sees from there is a front. */
   'settle': { of: { last: boolean; eyes: Float32Array }; gives: Blob }
   /** What is laid, learnt. `wishes`: boxes of the map (their lowest and highest corner) and how far apart points are wanted in them: 0 a metre, 1 two, 2 four. And where there are points in the air: each brick as one number, and for each square of the room which brick counts there. Null: it is more than there are numbers for. */
@@ -40,8 +40,8 @@ export const JOBS: { [K in keyof Jobs]: (m: Machine, of: Jobs[K]['of']) => Jobs[
     lent(m, corners, (c) => lent(m, frames, (f) => lent(m, stuffs!, (s) => m.lay(laying!, c, corners.length, f, frames.length / 15, s))))
     return null
   },
-  'land': (m, { y, tint, side, cell, half }) => {
-    lent(m, y, (h) => lent(m, tint, (t) => m.land(of(m).laying!, h, t, side, cell, half)))
+  'land': (m, { y, tint, side, cell, half, part }) => {
+    lent(m, y, (h) => lent(m, tint, (t) => m.land(of(m).laying!, h, t, side, cell, half, ...part)))
     return null
   },
   'settle': (m, { eyes }) => {

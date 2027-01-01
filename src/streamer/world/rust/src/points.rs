@@ -40,7 +40,24 @@ pub struct Plan {
     sizes: Vec<u8>,
 }
 
-const FAR: f32 = 36.0;
+const FAR: f32 = 23.0;
+const NOBODY: f32 = 90.0;
+/// Whether one of them is nearer than `reach`: only those in the boxes round it are asked.
+struct Seen {
+    reach: f32,
+    boxes: HashMap<[i32; 3], Vec<V3>>,
+}
+impl Seen {
+    fn new(eyes: &[V3], reach: f32) -> Self {
+        let mut boxes: HashMap<[i32; 3], Vec<V3>> = HashMap::new();
+        for e in eyes { boxes.entry(e.map(|v| (v / reach).floor() as i32)).or_default().push(*e) }
+        Self { reach, boxes }
+    }
+    fn near(&self, p: V3) -> bool {
+        let c = p.map(|v| (v / self.reach).floor() as i32);
+        (0..27).any(|i| self.boxes.get(&[c[0] + i % 3 - 1, c[1] + i / 3 % 3 - 1, c[2] + i / 9 - 1]).is_some_and(|some| some.iter().any(|e| { let d = add(p, *e, -1.0); dot(d, d) < self.reach * self.reach })))
+    }
+}
 /// A box of the map, by its lowest and its highest corner, and how far apart points are wanted beside the things in it: a number in SIZES.
 #[derive(Clone, Copy)]
 pub struct Wish {
@@ -51,15 +68,9 @@ pub struct Wish {
 
 impl Plan {
     /// Two metres apart beside whatever stands there, four over open land, and as the last wish says that knows the place. With it come all the bricks there are, and for each square of the room which of them counts there.
-    /// `eyes`: where he may be, in metres of the map; what is farther than FAR from all of those nobody sees from near, and points twice as far apart will do.
+    /// `eyes`: where he may be, in metres of the map; what is farther than FAR from all of those nobody sees from near, and points twice as far apart will do; beyond NOBODY the coarsest.
     pub fn of(world: &World, wishes: &[Wish], eyes: &[V3]) -> (Self, Vec<Brick>, Vec<u32>) {
-        let boxes = |p: V3| [0, 1, 2].map(|a| ((p[a] - world.is.room.low[a]) / FAR).floor() as i32);
-        let mut seen: HashMap<[i32; 3], Vec<V3>> = HashMap::new();
-        for e in eyes { seen.entry(boxes(*e)).or_default().push(*e) }
-        let near = |p: V3| {
-            let c = boxes(p);
-            (0..27).any(|i| seen.get(&[c[0] + i % 3 - 1, c[1] + i / 3 % 3 - 1, c[2] + i / 9 - 1]).is_some_and(|some| some.iter().any(|e| { let d = add(p, *e, -1.0); dot(d, d) < FAR * FAR })))
-        };
+        let seen = [FAR, NOBODY].map(|reach| Seen::new(eyes, reach));
         let n = world.is.room.n.map(|v| v as i32);
         // Squares with something in them, or right beside something: whoever asks stands a little before the thing he is about.
         let mut wants: HashMap<[i32; 3], u32> = HashMap::new();
@@ -68,10 +79,11 @@ impl Plan {
         };
         let looks = round(10);
         for (c, thing) in world.squares() {
+            if !eyes.is_empty() && !seen[1].near(add([0, 1, 2].map(|a| (c[a] as f32 + 0.5) * SQUARE), world.is.room.low, 1.0)) { continue }
             let mid = [0, 1, 2].map(|a| (c[a] as f32 + 0.5) * SQUARE);
             let size = if thing {
                 let p = add(mid, world.is.room.low, 1.0);
-                wishes.iter().rev().find(|w| (0..3).all(|a| p[a] >= w.low[a] && p[a] <= w.high[a])).map_or(if eyes.is_empty() || near(p) { 1 } else { 2 }, |w| w.size)
+                wishes.iter().rev().find(|w| (0..3).all(|a| p[a] >= w.low[a] && p[a] <= w.high[a])).map_or(if eyes.is_empty() || seen[0].near(p) { 1 } else { 2 }, |w| w.size)
             } else {
                 2
             };
@@ -89,7 +101,7 @@ impl Plan {
                 m[(a + 2) % 3] = v;
                 world.has(c, m)
             })));
-            let by = if size == 0 { 1 } else { 2 };
+            let by = if size == 2 { 2 } else { 1 };
             let sides: Vec<[bool; 3]> = (0..3).map(|a| [near(a, false, by), true, near(a, true, by)]).collect();
             for x in 0..3 { for y in 0..3 { for z in 0..3 {
                 let beside = [c[0] + x as i32 - 1, c[1] + y as i32 - 1, c[2] + z as i32 - 1];
@@ -266,7 +278,7 @@ impl<'a> Asks<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::blocks::tests::{LAND, cube, quad, settled};
+    use crate::blocks::tests::{GROUND, cube, quad, settled};
     use crate::blocks::{Laying, Room, World, unit};
     use crate::light::Light;
 
@@ -274,7 +286,7 @@ mod tests {
     /// A level field, 64 m wide, and whatever else one puts on it.
     fn field(more: impl Fn(&mut Laying)) -> World {
         let mut s = Laying::new(Room { low: [-32.0, -8.0, -32.0], n: [16, 10, 16] });
-        quad(&mut s, [[-32.0, 0.1, -32.0], [-32.0, 0.1, 32.0], [32.0, 0.1, 32.0], [32.0, 0.1, -32.0]], [0.2; 3], LAND);
+        quad(&mut s, [[-32.0, 0.1, -32.0], [-32.0, 0.1, 32.0], [32.0, 0.1, 32.0], [32.0, 0.1, -32.0]], [0.2; 3], GROUND);
         more(&mut s);
         settled(&s)
     }
@@ -400,25 +412,28 @@ mod tests {
         assert!(one == other);
     }
 
-    /// Not a test: the alp itself (`ALP=file`, what the job `settle` gives), for whoever wants to know where the time goes.
-    #[test]
-    #[ignore]
-    fn the_alp() {
+    fn the_alp_settled() -> crate::blocks::Settled {
         let all = std::fs::read(std::env::var("ALP").unwrap()).unwrap();
         let word = |i: usize| u32::from_le_bytes(all[i * 4..i * 4 + 4].try_into().unwrap()) as usize;
-        let mut is = crate::blocks::Settled::new(Room { low: [-356.0, -20.0, -372.0], n: [188, 38, 156] }, [word(0), word(1), word(2)]);
+        let mut is = crate::blocks::Settled::new(Room { low: [-356.0, 0.0, -372.0], n: [188, 31, 156] }, [word(0), word(1), word(2)]);
         let mut from = 12;
         for (at, n) in is.lists() {
             unsafe { std::ptr::copy_nonoverlapping(all[from..].as_ptr(), at, n) };
             from += n;
         }
+        is
+    }
+    /// Not a test: the alp itself (`ALP=file`, what the job `settle` gives), for whoever wants to know where the time goes.
+    #[test]
+    #[ignore]
+    fn the_alp() {
         let now = std::time::Instant::now;
         let t = now();
-        let world = World::of(is).unwrap();
+        let world = World::of(the_alp_settled()).unwrap();
         println!("top {:?}", t.elapsed());
         let t = now();
         let wish = |low, high, size| Wish { low, high, size };
-        let plan = Plan::of(&world, &[wish([-400.0, 100.0, -400.0], [-120.0, 200.0, -130.0], 2), wish([-400.0, 0.0, -400.0], [400.0, 200.0, -345.0], 2), wish([-20.0, 20.0, -42.0], [40.0, 42.0, 56.0], 0), wish([-168.0, 22.0, 66.0], [-120.0, 50.0, 102.0], 0)], &[]);
+        let plan = Plan::of(&world, &[wish([-400.0, 100.0, -400.0], [-120.0, 200.0, -130.0], 2), wish([-400.0, 0.0, -400.0], [400.0, 200.0, -345.0], 2)], &[]);
         println!("plan {:?}, bricks {:?}", t.elapsed(), [0, 1, 2, 3].map(|s| plan.1.iter().filter(|b| b.size == s).count()));
         let mut where_: std::collections::BTreeMap<String, [usize; 4]> = Default::default();
         for b in &plan.1 {
@@ -430,26 +445,21 @@ mod tests {
         for (k, v) in &where_ { println!("bricks {k}: {v:?}") }
         let mut lit = Lit::new(world);
         lit.shines(LIGHT);
-        for (name, at, many) in [("cellar", [8.0, 26.0, -20.0], 200), ("meadow", [-60.0, 76.0, -190.0], 100), ("garden", [158.0, 24.0, 100.0], 100)] {
-            let low = lit.world.is.room.low;
-            let far = |b: &Brick| { let wide = (4 << SIZES[b.size as usize]) as f32; (0..3).map(|a| (low[a] + (b.at[a] as f32 + 0.5) * wide - at[a]).powi(2)).sum::<f32>() };
-            let mut near: Vec<Brick> = plan.1.iter().copied().filter(|b| b.size < 3).collect();
-            near.sort_by(|a, b| far(a).total_cmp(&far(b)));
-            near.truncate(many);
-            near.sort_unstable();
-            let sizes = [0, 1, 2].map(|s| near.iter().filter(|b| b.size == s).count());
-            for turn in ["the first time", "again"] {
+        // A quarter of the alp, in lots of up to eight as the page asks for them: first few rays, then all.
+        let quarter = |b: &Brick| { let wide = 4 << SIZES[b.size as usize]; b.at[0] * wide > 188 * 2 && b.at[2] * wide > 156 * 2 };
+        let mut lots: std::collections::BTreeMap<(u32, [i32; 3]), Vec<Brick>> = Default::default();
+        for b in plan.1.iter().filter(|b| quarter(b)) { lots.entry((b.size, b.at.map(|v| if b.size == 3 { v } else { v >> 1 }))).or_default().push(*b) }
+        for fine in [0.3, 1.0] {
+            let mut took = [(0, 0.0, 0, 0); 4];
+            for (key, some) in &lots {
                 let (t, mut out) = (now(), [0; BYTES]);
-                let (mut points, mut rays) = (0, 0);
-                for some in near.chunks(8) {
-                    let mut asks = Asks::new(&mut lit, &plan.0, 1.0);
-                    for b in some { asks.brick(*b, &mut out) }
-                    points += asks.known.len();
-                    rays += asks.known.iter().filter(|(_, k)| !k.buried).map(|((s, _), _)| RAYS[*s as usize]).sum::<usize>();
-                }
-                let took = t.elapsed();
-                println!("shine {name} {sizes:?}, {turn}: {took:?}, {points} points, {:.0} ns for each of {rays} rays", took.as_nanos() as f32 / rays as f32);
+                let mut asks = Asks::new(&mut lit, &plan.0, fine);
+                for b in some { asks.brick(*b, &mut out) }
+                let e = &mut took[key.0 as usize];
+                *e = (e.0 + some.len(), e.1 + t.elapsed().as_secs_f32(), e.2 + asks.known.len(), e.3 + asks.known.values().filter(|k| !k.buried).count());
             }
+            println!("shine, {fine} of the rays, a quarter of the alp: {:.1} s of one hand, patches asked {:.2}", took.iter().map(|t| t.1).sum::<f32>(), lit.asked());
+            for (size, t) in took.iter().enumerate() { println!("shine  size {size}: {} bricks, {:.1} s, {:.1} ms each, {} points a brick, {} of them not buried", t.0, t.1, t.1 * 1000.0 / t.0.max(1) as f32, t.2 / t.0.max(1), t.3 / t.0.max(1)) }
         }
         let world = &lit.world;
         let rays = round(4096);
@@ -460,6 +470,70 @@ mod tests {
             for _ in 0..20 { for d in &rays { match world.meets(p, *d) { Met::Sky => sky += 1, Met::Back(_) => back += 1, _ => {} } } }
             println!("{name}: {:.0} ns a ray, sky {:.2}, back {:.3}", t.elapsed().as_nanos() as f32 / 81920.0, sky as f32 / 81920.0, back as f32 / 81920.0);
         }
+    }
+
+    /// Not a test either: the light alone as somebody sees it who stands there, white wherever light falls (`ALP=file SEE=x,y,z,x,y,z,wide OUT=file.ppm`, from where and towards what).
+    #[test]
+    #[ignore]
+    fn seen() {
+        let var = |k: &str| std::env::var(k).unwrap_or_default();
+        let numbers = |k: &str| var(k).split(',').filter_map(|v| v.parse().ok()).collect::<Vec<f32>>();
+        let world = World::of(the_alp_settled()).unwrap();
+        let see = numbers("SEE");
+        let (from, to) = ([see[0], see[1], see[2]], [see[3], see[4], see[5]]);
+        let wish = |low, high| Wish { low, high, size: 0 };
+        let fine = [wish([-20.0, 20.0, -42.0], [40.0, 42.0, 56.0]), wish([-168.0, 32.0, 66.0], [-132.0, 50.0, 94.0])];
+        let (plan, bricks, whose) = Plan::of(&world, if var("COARSE") == "1" { &[] } else { &fine }, &[]);
+        let mut lit = Lit::new(world);
+        let l = numbers("LIGHT");
+        lit.shines(Light::of(&if l.len() == 12 { l } else { vec![0.19, 0.212, 1.0, 8.9, 6.0, 3.0, 0.45, 0.55, 0.95, 1.2, 0.9, 0.8] }));
+        let (wide, high) = (384usize, 216usize);
+        let low = lit.world.is.room.low;
+        let ahead = unit(add(to, from, -1.0));
+        let right = unit([-ahead[2], 0.0, ahead[0]]);
+        let up = [right[1] * ahead[2] - right[2] * ahead[1], right[2] * ahead[0] - right[0] * ahead[2], right[0] * ahead[1] - right[1] * ahead[0]];
+        let open = (see[6] / 2.0).tan();
+        let mut known: HashMap<u32, Vec<u8>> = HashMap::new();
+        let gain = numbers("GAIN").first().copied().unwrap_or(1.0);
+        let mut out = format!("P6 {wide} {high} 255\n").into_bytes();
+        for y in 0..high { for x in 0..wide {
+            let (u, v) = (((x as f32 + 0.5) / wide as f32 * 2.0 - 1.0) * open, (1.0 - (y as f32 + 0.5) / high as f32 * 2.0) * open * high as f32 / wide as f32);
+            let d = unit(add(add(ahead, right, u), up, v));
+            let o = add(from, low, -1.0);
+            let c = match lit.world.meets(o, d) {
+                Met::Sky => [0.3, 0.45, 0.8],
+                Met::Back(_) => [0.6, 0.0, 0.6],
+                Met::Front(patch) => {
+                    let n = lit.world.way(patch.id);
+                    let far = (1..4000).map(|i| i as f32 * 0.08).find(|t| lit.world.full(add(o, d, *t))).unwrap_or(0.0);
+                    let p = add(o, d, far);
+                    let c = |q: V3| q.map(|v| (v / SQUARE).floor() as i32);
+                    let size = plan.size_at(c(add(p, n, 0.7))).unwrap_or(3);
+                    let q = add(p, n, (0.3 + 0.4 * (1 << SIZES[size as usize]) as f32).min(2.3));
+                    if (0..3).any(|a| c(q)[a] < 0 || c(q)[a] >= lit.world.is.room.n[a] as i32) { [0.0; 3] } else {
+                        let b = bricks[whose[lit.world.is.room.index(c(q).map(|v| v as usize))] as usize];
+                        let data = known.entry(b.packed()).or_insert_with(|| { let mut out = vec![0; BYTES]; Asks::new(&mut lit, &plan, 0.6).brick(b, &mut out); out });
+                        let w = (1 << SIZES[b.size as usize]) as f32;
+                        let f = [0, 1, 2].map(|a| (q[a] / w - (b.at[a] * 4) as f32).clamp(0.0, 4.0));
+                        let (mut sum, mut all) = ([0.0f32; 4], 0.0);
+                        for (i, way) in WAYS.iter().enumerate() {
+                            let k = dot(*way, n).max(0.0).powi(2);
+                            if k == 0.0 { continue }
+                            all += k;
+                            for j in 0..8 {
+                                let c = [0, 1, 2].map(|a| (f[a].floor() as usize + (j >> a & 1)).min(4));
+                                let much: f32 = (0..3).map(|a| if j >> a & 1 == 1 { f[a].fract() } else { 1.0 - f[a].fract() }).product();
+                                for a in 0..4 { sum[a] += k * much * data[((c[2] * 5 + c[1]) * 30 + i * 5 + c[0]) * 4 + a] as f32 / 255.0 }
+                            }
+                        }
+                        let sun = if var("SUN") == "1" { dot(n, lit.light().sun).max(0.0) * f32::from(u8::from(lit.world.meets(add(p, n, 0.8), lit.light().sun) == Met::Sky)) } else { 0.0 };
+                        [0, 1, 2].map(|a| (sum[a] / all).powi(2) * MOST + lit.light().shade[a] * sum[3] / all + lit.light().glow[a] * sun)
+                    }
+                }
+            };
+            out.extend(c.map(|v| { let v = v * gain; ((v / (v + 0.6)).powf(1.0 / 2.2) * 255.0) as u8 }));
+        } }
+        std::fs::write(var("OUT"), out).unwrap();
     }
 
     #[test]

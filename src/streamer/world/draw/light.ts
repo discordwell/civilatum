@@ -151,6 +151,11 @@ export function touch(w: World, s: State): { at: V3; dark: number; large: number
   const high = Math.max(0, y - foot - level)
   return { at: [x, level, z], dark: high < 3 ? 0.75 - 0.15 * high : 0.3 * Math.exp((3 - high) / 5), large: (fall ? 1.35 : 1) + 0.2 * Math.min(high, 6) }
 }
+/** What the sun and the sky give, as the shaders count it. */
+export function shines(sky: Sky): { glow: RGB; shade: RGB } {
+  const { mood } = sky, night = smooth(sky.night)
+  return { glow: light3(sky.glow, mix(mood.sun, 1.1, night), mix3(mood.warm, [1, 1, 1], night)), shade: light3(sky.shade, mix(mood.dome, 0.9, night), mood.cool) }
+}
 /** How much light the film gets. */
 export const exposure = ({ mood, night }: Sky, { blaze = 0 }: Look): number => mix(mood.film, 0.92, smooth(night)) * (1 + 0.12 * blaze)
 
@@ -269,8 +274,9 @@ export function air(gl: GL): Air {
       const airy = mix(mood.air, 1, night)
       put(2, light3(sky.top, airy), sky.clouds)
       put(3, mix3(light3(sky.low, airy), light3([sky.low[0], sky.low[1] * 0.9, sky.low[2] * 0.7], airy * 1.4), mood.gold * (1 - night)), sky.rain)
-      put(4, light3(sky.glow, mix(mood.sun, 1.1, night), mix3(mood.warm, [1, 1, 1], night)), sky.haze[0])
-      put(5, light3(sky.shade, mix(mood.dome, 0.9, night), mood.cool), sky.haze[1])
+      const { glow, shade } = shines(sky)
+      put(4, glow, sky.haze[0])
+      put(5, shade, sky.haze[1])
       put(6, ride.at, s.fall ? 0 : Math.exp(-ride.air / 9))
       put(7, [texels[0], texels[1], pixel], w.map.sea ?? NO_SEA)
       put(8, [w.land.half, w.land.cell, w.land.side], ride.kind === 'wheel' ? 1 : 2.4)

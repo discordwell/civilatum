@@ -12,7 +12,7 @@ export interface Machine {
   /** The world is laid into small blocks (blocks.rs): `room` six numbers, `corners` as a Sink has them, `frames` fifteen numbers each or none, `stuffs` five for each of 256. */
   begin(room: number): number
   lay(to: number, corners: number, floats: number, frames: number, many: number, stuffs: number): void
-  land(to: number, heights: number, tint: number, side: number, cell: number, half: number): void
+  land(to: number, heights: number, tint: number, side: number, cell: number, half: number, x0: number, z0: number, x1: number, z1: number): void
   /** All that is laid; or room for what somebody else has (`room`, and how many squares, pieces and patches). */
   settle(laying: number, eyes: number, many: number): number
   blank(room: number): number

@@ -9,7 +9,7 @@ use std::alloc::{Layout, alloc, dealloc};
 use std::slice::{from_raw_parts, from_raw_parts_mut};
 
 use blocks::{How, Laying, Room, Settled, V3, World, lin};
-use light::{Light, Lit, round};
+use light::{Light, Lit};
 use points::{Asks, BYTES, Brick, Plan, Wish};
 
 /// Sixteen, so that four numbers at once (simd128) may begin anywhere in it.
@@ -90,15 +90,16 @@ pub unsafe extern "C" fn lay(to: *mut Laying, corners: *const f32, floats: usize
     }
 }
 
-/// The land: `side` by `side` heights, `cell` metres apart, the first at (-half, -half); where there is none it is no number. `tint`: three numbers for each point.
+/// The land: `side` by `side` heights, `cell` metres apart, the first at (-half, -half); where there is none it is no number. `tint`: three numbers for each point. Only from metre `x0`, `z0` to `x1`, `z1` of the map.
 ///
 /// # Safety
 /// All of that is there, and `to` is from `begin`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn land(to: *mut Laying, heights: *const f32, tint: *const f32, side: usize, cell: f32, half: f32) {
+pub unsafe extern "C" fn land(to: *mut Laying, heights: *const f32, tint: *const f32, side: usize, cell: f32, half: f32, x0: f32, z0: f32, x1: f32, z1: f32) {
     let (to, y, tint) = unsafe { (&mut *to, from_raw_parts(heights, side * side), from_raw_parts(tint, side * side * 3)) };
-    for j in 0..side - 1 {
-        for i in 0..side - 1 {
+    let from = |v: f32| (((v + half) / cell).floor().max(0.0) as usize).min(side - 1);
+    for j in from(z0)..from(z1) {
+        for i in from(x0)..from(x1) {
             let k = [j * side + i, j * side + i + 1, (j + 1) * side + i, (j + 1) * side + i + 1];
             if k.iter().any(|&k| y[k].is_nan()) { continue }
             let p = |n: usize| [(i + n % 2) as f32 * cell - half, y[k[n]], (j + n / 2) as f32 * cell - half];
@@ -137,11 +138,9 @@ pub unsafe extern "C" fn done(it: *mut Given) {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn settle(it: *const Laying, eyes: *const f32, many: usize) -> *mut Settled {
     let Some(mut world) = World::of(unsafe { &*it }.settle()) else { return std::ptr::null_mut() };
-    world.turned(&unsafe { points(eyes, many) }, &round(LOOKS));
+    world.turned(&unsafe { points(eyes, many) });
     Box::into_raw(Box::new(world.is))
 }
-/// So many ways one looks from each of them.
-const LOOKS: usize = 700;
 unsafe fn points(at: *const f32, many: usize) -> Vec<V3> {
     unsafe { from_raw_parts(at, many * 3) }.chunks_exact(3).map(|p| [p[0], p[1], p[2]]).collect()
 }

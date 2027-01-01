@@ -5,10 +5,10 @@ import type { Jobs } from './jobs'
 type Name = keyof Jobs
 export interface Crew {
   readonly hands: number
-  /** Whoever is free does it. `over`: what goes over to them for good, and is empty here afterwards. */
-  ask<K extends Name>(what: K, of: Jobs[K]['of'], over?: Transferable[]): Promise<Jobs[K]['gives']>
-  /** All of them, each for itself: what everybody has to know. */
-  tell<K extends Name>(what: K, of: Jobs[K]['of']): Promise<Jobs[K]['gives'][]>
+  /** Whoever is free does it, or that `one`. `over`: what goes over to them for good, and is empty here afterwards. */
+  ask<K extends Name>(what: K, of: Jobs[K]['of'], over?: Transferable[], one?: number): Promise<Jobs[K]['gives']>
+  /** Some of them, each for itself: what everybody has to know. Without `who` all. */
+  tell<K extends Name>(what: K, of: Jobs[K]['of'], who?: readonly number[]): Promise<Jobs[K]['gives'][]>
   leave(): void
 }
 
@@ -41,8 +41,8 @@ export async function crew(hands = MANY()): Promise<Crew | null> {
   })
   return {
     hands,
-    ask: (what, of, over) => send(all.reduce((a, b) => (b.busy < a.busy ? b : a)), what, of, over),
-    tell: (what, of) => Promise.all(all.map((h) => send(h, what, of))),
+    ask: (what, of, over, one) => send(one === undefined ? all.reduce((a, b) => (b.busy < a.busy ? b : a)) : all[one]!, what, of, over),
+    tell: (what, of, who = all.map((_, i) => i)) => Promise.all(who.map((i) => send(all[i]!, what, of))),
     leave() {
       for (const { w } of all) w.terminate()
       for (const { no } of asked.values()) no(new Error('the crew has left'))

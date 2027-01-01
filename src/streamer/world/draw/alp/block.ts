@@ -26,6 +26,7 @@ layout(std140) uniform Alp {
   vec4 alpRim[12];   // how far out the edge of the pasture is, every seven degrees and a half from the east over the south
   vec4 alpSize;      // one over the width and the height of the picture that is drawn
   vec4 alpDrift;     // how far the clouds have gone, x and z; how much comes up over the edge; 1 if there is a picture of the sea for this eye
+  vec4 alpBack;      // how much there is of the light that comes back from everything (bounce/), 0 to 1: until then it is guessed
 };
 const vec4 ALP_SEA=vec4(${SEA.level}.,${SEA.swing}.,1./${SEA.tile}.,0.);
 /** How far inland a point is, and below nothing how far out over the clouds: near enough for a mist. */
@@ -68,7 +69,7 @@ vec3 alpFoot(vec3 d){
 }
 `
 const RIMS = 48
-export const FLOATS = (HEIGHTS * 3 + 10 + RIMS / 4) * 4
+export const FLOATS = (HEIGHTS * 3 + 11 + RIMS / 4) * 4
 
 /** So much brighter than one scattering makes it, from the horizon up: between the gold and the blue it has to be pale, or the two of them make a brown. */
 const LIFT = [1, 1.25, 1.8, 2.4, 2.6] as const
@@ -97,12 +98,14 @@ export function alpAir(gl: GL) {
     const a = (i / RIMS) * 2 * Math.PI
     d[(HEIGHTS * 3 + 8) * 4 + i] = edge(Math.cos(a) * 200, Math.sin(a) * 200) + 200
   }
+  const o = HEIGHTS * 3
   let was = NaN
   return {
+    /** How much there is of the light that comes back. */
+    back(much: number): void { d[(o + 10 + RIMS / 4) * 4] = much },
     /** `at`: the hour. `seconds`: how long the clouds have drifted. `seen`: 1 if the sea has been drawn for the eye that looks now; `size`: one over the width and the height of its picture. */
     set(at: number, seconds: number, seen: number, size: readonly [number, number] = [0, 0]): void {
       const put = (i: number, v: RGB | readonly number[], last: number): void => { d.set(v, i * 4); d[i * 4 + 3] = last }
-      const o = HEIGHTS * 3
       if (at !== was) {
         const a = airAt(at)
         table(a).forEach((c, i) => put(i, c, 0))

@@ -29,6 +29,15 @@ export interface Shaped {
 /** Where leaves begin in the mesh, and how far along its leaf each of those corners lies. */
 export type Tips = [at: number, tip: Float32Array][]
 
+/** How each prop looks from afar, for whoever works out the light that comes back from it (alp/bounce/): kept only while somebody wants it, for the one time he asks. */
+let roughly: WeakMap<object, Float32Array> | null = null
+export const keepsRough = (on: boolean): void => { roughly = on ? roughly ?? new WeakMap() : null }
+export function roughOf(prop: object): Float32Array | null {
+  const it = roughly?.get(prop) ?? null
+  roughly?.delete(prop)
+  return it
+}
+
 export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far' | 'between' | 'needles' | 'plain'>, tips: Tips): Generator<void, Shaped> {
   const lay = (data: Float32Array): void => {
     mesh.room(data.length / FLOATS)
@@ -77,6 +86,7 @@ export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far' | 'between' 
     const plain = fleshed(s, 0)
     lay(plain.data.subarray(0, plain.n))
   })
+  roughly?.set(prop, mesh.data.slice(far[0] * FLOATS, (far[0] + far[1]) * FLOATS))
   const { between } = prop
   const middling = between && run(() => {
     const s = new Sink()

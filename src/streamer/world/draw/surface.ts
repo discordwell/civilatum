@@ -263,7 +263,8 @@ void main(){
   bool thin_=S==${ALP.grown}.||S==${ALP.leaf}.||S==${ALP.petal}.;
   bool under_=S==${ALP.gill}.;
   sunHere=sunbeam(under_?P+vec3(key.x,max(key.y,.3),key.z)*2.6:thin_?P+key*.12:P,under_?vec3(0.,1.,0.):thin_&&dot(by_,key)<0.?-by_:by_);
-  roundHere=about(P,by_);
+  // (Some shapes look away from whoever stands before them, as the vault of the cellar does. What comes back is asked on the side one sees.)
+  roundHere=about(P,dot(by_,P-eye)>.25*length(P-eye)?-by_:by_);
 #endif
 #if AS_ALP && !defined(HERO) && !defined(LIVE)
   if(S==${ALP.grown}.){ grown(); return; }

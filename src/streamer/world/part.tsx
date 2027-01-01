@@ -205,6 +205,13 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       signs: () => lever.current!.signs(),
       /** The hands beside the page, with the Rust in them (rust/crew.ts): `(await world.crew()).tell('holds', null)`. */
       crew: async () => (await import('./rust/crew')).crew(),
+      /** How far the light is that comes back from everything (draw/alp/bounce/); `world.bounce(false)`: without it, as before; `world.bounce(true, 30)`: on with it for so many seconds, without drawing, or until all of it is there. */
+      async bounce(on?: boolean, seconds = 0) {
+        const { BOUNCE } = await import('./draw/alp/bounce')
+        if (on !== undefined) BOUNCE.off = !on
+        for (const end = performance.now() + seconds * 1000; performance.now() < end && !(BOUNCE.is() as { good?: number }).good; await new Promise((r) => setTimeout(r, 15))) BOUNCE.on()
+        return BOUNCE.is()
+      },
       /** With nothing written on it, or with everything again. */
       blank: (on = true) => { CHECKED.blank = on },
       /** Another light than the one that is here: `world.light({ fine: true, weather: { sun: [0, 1, 0] } })`. */

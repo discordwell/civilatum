@@ -7,6 +7,7 @@ import { SHARP } from './eye'
 import { MOST_BEAMS } from './light'
 import { BLOTS, TILES } from './marks'
 import { ALP } from './alp/block'
+import { BOUNCED } from './alp/bounce/glsl'
 import { WOODLIGHT } from './alp/grove/light'
 import { MISTY } from './alp/mist'
 
@@ -209,11 +210,20 @@ vec4 about_(vec3 p, vec3 n){
   return mix(vec4(plain,1.),vec4(back,clamp(open_*(1.-.62*deepIn(p)),.12,1.)),in_);
 #endif
 }
+#if AS_ALP
+${BOUNCED}
+#endif
 vec4 about(vec3 p, vec3 n){
+#if AS_ALP
+  // What is known need not be guessed. While it comes one goes over into the other.
+  vec4 back_=alpBack.x>0.?bounced_(p,n):vec4(0.,0.,0.,-1.);
+  if(back_.a>=0.&&alpBack.x>=1.) return back_;
+#endif
   vec4 r=about_(p,n);
 #if AS_ALP
   float roof_=roofed_(p.xz);
   if(roof_>0.) r=woodsky(r,p,n,roof_);
+  if(back_.a>=0.) r=mix(r,back_,alpBack.x);
 #endif
   return r;
 }

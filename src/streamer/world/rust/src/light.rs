@@ -87,6 +87,11 @@ impl Lit {
     pub fn light(&self) -> Light {
         self.light
     }
+    /// What part of all patches somebody has asked so far.
+    #[cfg(test)]
+    pub fn asked(&self) -> f32 {
+        self.twice.iter().filter(|v| **v != UNKNOWN).count() as f32 / self.twice.len() as f32
+    }
     /// Another light: everything is asked anew.
     pub fn shines(&mut self, light: Light) {
         if light == self.light { return }
@@ -178,7 +183,7 @@ fn across(n: V3) -> [V3; 2] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::blocks::tests::{LAND, SOME, quad, settled};
+    use crate::blocks::tests::{GROUND, SOME, quad, settled};
     use crate::blocks::{Laying, Room};
 
     #[test]
@@ -194,7 +199,7 @@ mod tests {
     #[test]
     fn an_open_field_has_all_of_the_sky_and_throws_back_its_part() {
         let mut s = Laying::new(Room { low: [-32.0, -4.0, -32.0], n: [16, 8, 16] });
-        quad(&mut s, [[-32.0, 0.2, -32.0], [-32.0, 0.2, 32.0], [32.0, 0.2, 32.0], [32.0, 0.2, -32.0]], [0.3, 0.5, 0.1], LAND);
+        quad(&mut s, [[-32.0, 0.2, -32.0], [-32.0, 0.2, 32.0], [32.0, 0.2, 32.0], [32.0, 0.2, -32.0]], [0.3, 0.5, 0.1], GROUND);
         let mut lit = Lit::new(settled(&s));
         for (light, part) in [(Light { sun: [0.0, 1.0, 0.0], glow: [0.0; 3], shade: [1.0; 3], below: [9.0; 3] }, 1.0), (Light { sun: unit([1.0, 1.0, 0.0]), glow: [2.0; 3], shade: [0.0; 3], below: [0.0; 3] }, 1.4142)] {
             lit.shines(light);
