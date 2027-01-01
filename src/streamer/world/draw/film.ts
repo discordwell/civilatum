@@ -1,6 +1,7 @@
 // From light to a picture. Between the two: the small dark where things meet (shade of corners), the light that hangs in the dusty air, the glow round what is
 // very bright, a lens that is sharp where he is, rain, and at the end the film: a curve that never burns out, and the colours somebody chose.
 import { AIR, RAYS } from './light'
+import { DARKENS, TOUCHES } from './alp/contact'
 import { ALP_FILM } from './alp/film'
 import { HEAVEN, LIGHT } from './shade'
 import { FLITTED, NOWHERE, WENT } from './went'
@@ -26,6 +27,10 @@ uniform vec2 size;    // of this picture
 uniform highp sampler2DShadow wideShade;
 ${DEEP}
 ${RAYS}
+#ifdef TOUCH
+${LIGHT}
+${TOUCHES}
+#endif
 const vec2 RING[8]=vec2[8](vec2(.35,.1),vec2(-.2,.45),vec2(-.6,-.15),vec2(.1,-.68),vec2(.74,-.3),vec2(.5,.66),vec2(-.62,.68),vec2(-.7,-.7));
 /** The middle of a dot of the picture. At half its size one is always right between two of them, and would get now the one and now the other: that drew dark level lines over the water. */
 vec2 middle(vec2 q){ vec2 s=vec2(textureSize(depth,0)); return (floor(q*s+.25)+.5)/s; }
@@ -36,6 +41,9 @@ void main(){
   vec3 p=there(uv);
   float dither=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))+again.x);
   float shut=0.;
+#ifdef TOUCH
+  shut=1.-touched_(uv,dither);
+#else
   if(far<130.){
     // The face it lies on: from the neighbours that are nearer to it in depth.
     vec3 a=there(uv+vec2(e.x,0.))-p, b=p-there(uv-vec2(e.x,0.)), c=there(uv+vec2(0.,e.y))-p, d=p-there(uv-vec2(0.,e.y));
@@ -53,6 +61,7 @@ void main(){
     }
     shut=min(shut*.21,1.)*(1.-smoothstep(70.,130.,far));
   }
+#endif
   float open_=1., lamps=0.;
   if(well.w>0.){
     // Through the basket he is in: the way from where one looks into it to where one looks out or meets something. The light comes in shafts, as broad as the gaps between
@@ -118,10 +127,21 @@ const vec2 WIDE[12]=vec2[12](vec2(.3,.1),vec2(-.25,.28),vec2(-.1,-.38),vec2(.55,
 void main(){
   vec4 me=texture(layer,uv);
   vec4 sum=vec4(me.rga,1.)*.2;
+#ifdef TOUCH
+  // Only what lies on the same face: a hand's breadth of dark before a stone is no dark on the stone.
+  ivec2 c=ivec2(gl_FragCoord.xy), most_=textureSize(layer,0)-1;
+  vec2 a=vec2(texelFetch(layer,min(c+ivec2(1,0),most_),0).b,texelFetch(layer,min(c+ivec2(0,1),most_),0).b)-me.b, b=me.b-vec2(texelFetch(layer,max(c-ivec2(1,0),0),0).b,texelFetch(layer,max(c-ivec2(0,1),0),0).b);
+  vec2 slope=vec2(abs(a.x)<abs(b.x)?a.x:b.x,abs(a.y)<abs(b.y)?a.y:b.y);
+  for(int j=-2;j<=2;j++) for(int i=-2;i<=2;i++) if(abs(i*j)<4){
+    vec4 q=texelFetch(layer,clamp(c+ivec2(i,j),ivec2(0),most_),0);
+    sum+=vec4(q.rga,1.)*max(1.-abs(q.b-me.b-dot(slope,vec2(i,j)))/(.012*me.b+.02),0.)*(1.-.09*float(i*i+j*j));
+  }
+#else
   for(int j=0;j<4;j++) for(int i=0;i<4;i++){
     vec4 q=texture(layer,uv+(vec2(i,j)-1.5)/size);
     sum+=vec4(q.rga,1.)*max(1.-abs(q.b-me.b)/(.06*me.b+.05),0.);
   }
+#endif
   float lit=sum.g/sum.a;
   if(fine>1.5){
     // The light in the air has no edges, whatever stands before it.
@@ -140,6 +160,10 @@ uniform sampler2D layer;
 uniform vec2 size;      // of the whole picture
 uniform vec4 lens;      // metres to what is sharp, how wide it is open, the most it blurs, in pixels of the whole picture; 1: what is nearer is soft too
 ${LIGHT}
+#ifdef TOUCH
+uniform sampler2D corners;
+${DARKENS}
+#endif
 ${DEEP}
 ${SOFTLY}
 void main(){
@@ -150,6 +174,9 @@ void main(){
     k=smoothstep(.4,2.,k)*max(k,.01);
     // Light that is far above white would make balls of single dots.
     vec3 c=min(unpacked(texture(layer,q).rgb),vec3(6.));
+#ifdef TOUCH
+    c=darkened(c,texture(corners,q).r);
+#endif
     sum+=vec4(c*k,k);
   }
   color=sum*.25;
@@ -253,6 +280,8 @@ vec3 curve(vec3 x){
 }
 #if AS_ALP
 ${ALP_FILM}
+${DARKENS}
+uniform float touches;   // 1: the shade of corners is the alp's own (alp/contact.ts)
 #endif
 /** The lowest quality has one sample a pixel: its steps are blurred along the edge they are on (after FXAA). */
 vec3 evened(vec3 here){
@@ -357,10 +386,18 @@ void main(){
       sum+=vec4(q.rga,1.)*w;
     }
     vec2 k=sum.rg/sum.a;
+#if AS_ALP
+    if(touches>1.5) c=vec3(k.r);
+    else if(touches>.5) c=darkened(c,k.r);
+    else{
+#endif
     // The sun shines into corners too; the sky does not.
     float lit=smoothstep(.35,1.5,bright(c)*film.x);
     float ao=mix(k.r*k.r*.35+k.r*.65,1.,hollow(eye+way*far)?1.:lit*.45);
     c*=mix(vec3(ao*.94,ao*.9+.01,ao*.96+.015),vec3(ao),ao);
+#if AS_ALP
+    }
+#endif
     vec3 d=way/length(way);
     float facing=max(dot(d,key),0.);
 #if AS_TRASH
