@@ -1,10 +1,14 @@
 import { expect, it, vi } from 'vitest'
 import { PLACES as ALL } from '../../world/alp/places'
 import { alp } from '../../world/alp/map'
+import { shotOf, viewOf } from '../../world/draw/eye'
+import { besides } from '../../world/land/beside'
 import { buildNow, grown } from '../../world/land/build'
 import { create } from '../../world/ride'
+import { eyeOf } from '../../world/ride/eye'
 import type { Place, State, World } from '../../world/types'
 import { ticked } from '../clock'
+import { free } from '../hands'
 import { inParts } from '../parts'
 import { saves } from '../save'
 import { binOf, CLATTERS, climbsOut, through } from './bin'
@@ -114,4 +118,16 @@ it('the rest of the world comes in so many pictures, and not in so many more whe
   const whole = await restOf(part, () => false, () => false)
   expect(whole!.map.places.some((p) => p.later)).toBe(false)
   expect(pictures).toBeLessThan((performance.now() - from) / 100 + 8)
+})
+
+// A stranger on a phone stood in the cellar and was told nothing: the stick lay on him, as seen from the left to the right, and so it lay nowhere; but he was above it (2027-01-01).
+it.each([[360, 640], [390, 664], [390, 844], [414, 896], [430, 932], [768, 1024], [844, 390]])('whoever holds a telephone of %i by %i is shown where his thumb goes', (wide, high) => {
+  const s = begun(first, 0), beside = besides(), seen: string[] = []
+  for (let i = 0; i < 1500; i++) {
+    ticked(game, first, s, {})
+    const e = beside(eyeOf(first, s, wide / high, false, (own) => game.eye!(rulesOf(s), s, first, own, wide / high)), s, {}, wide, high)
+    if (rulesOf(s).first?.is === 'stands') seen.push(free(shotOf(e, viewOf(e, wide / high), wide, high), s, false))
+  }
+  expect(seen.length).toBeGreaterThan(300)
+  expect(seen).not.toContain('nowhere')
 })

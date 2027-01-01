@@ -44,8 +44,8 @@ function stands(at: V3, me: BinMe): Frame {
   return { o: add(foot, along, -FOOT * k), x: along, y, z: cross(along, y) }
 }
 
-/** Ticks within which a second knock is meant; how long he is on his way in; and how long it clatters until the other page comes. */
-const MEANT = 60 * 7, FALLS = 34
+/** Ticks within which a second knock is meant; how long he is on his way in; how long after the first one it only bounces; and how long it clatters until the other page comes. */
+const MEANT = 60 * 7, FALLS = 34, BOUNCES = 80
 export const CLATTERS = 120
 export const binOf = (s: State): BinMe | undefined => s.cast[BIN] as BinMe | undefined
 /** How dark it is for whoever is in it, 0 to 1. */
@@ -102,7 +102,8 @@ export function bin(site: Site): void {
     hit(me, _i, hard, s) {
       if (me.into || s.fall || s.ride.kind !== 'wheel' || hard < 0.8) return
       const again = s.tick - me.knock, [x, , z] = s.ride.at
-      if (again < 20) return
+      // Nor is a bounce a second knock: whoever had only run against it was in the other game half a second later (a stranger, 2027-01-01).
+      if (again < BOUNCES) return
       // Twice within a few seconds is no accident.
       if (again < MEANT) {
         Object.assign(me, { into: s.tick, from: s.ride.at, lidV: 0.24 } satisfies Partial<BinMe>)

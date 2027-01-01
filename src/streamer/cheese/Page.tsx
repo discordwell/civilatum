@@ -11,7 +11,7 @@ import { WorldView, type Lever } from '../world/view'
 import { clip, fetchClip, type Tape } from './clip'
 import { since, TICK, ticked } from './clock'
 import type { Does, Edition } from './edition'
-import { handsOn } from './hands'
+import { free, handsOn } from './hands'
 import { set, type Anew, type Kept } from './save'
 import { speakers } from './speakers'
 import './page.css'
@@ -22,18 +22,6 @@ const COOL = 8.9
 const SAVES = 2000
 /** So long somebody has to have seen the window before a tap can be meant for its X: that lies where the pause was. */
 const TWICE = 500
-/** How wide the thumb's stick is, in CSS pixels, and where it may lie, as a part of the picture (page.css). */
-const STICK = 116, LIES = { home: 0.08, beside: 0.35 } as const
-/** Metres: half as wide as his cheese is, seen from behind and a little aside. */
-const HALF = 0.85
-/** Where it lies on nothing of him: at home, or beside him; and nowhere, for the moment in which he goes from the one to the other. */
-function free(shot: Shot | null, { ride: { at } }: State, left: boolean): keyof typeof LIES | 'nowhere' {
-  const him = shot?.see(at)
-  if (!shot || !him) return 'home'
-  const x = left ? shot.w - him.x : him.x, half = (HALF * shot.h) / (2 * Math.tan(shot.wide / 2) * him.far)
-  const is = (from: number): boolean => x + half < from * shot.w || x - half > from * shot.w + STICK
-  return is(LIES.home) ? 'home' : is(LIES.beside) ? 'beside' : 'nowhere'
-}
 
 /** Whoever has tapped the link twice has two of him. The run is kept by the page in which he is played, until somebody looks away; and whoever looks at one again goes on in it with what he has played in the other one meanwhile (`gone`: it is being loaded anew for that). */
 let [played, gone] = [false, false]
