@@ -135,6 +135,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       all.troupe.lives(w.map.id)
       next = null
       entire = false
+      first.begins()
       forgets(all)
     }
     return all

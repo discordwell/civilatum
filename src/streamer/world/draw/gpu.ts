@@ -62,7 +62,7 @@ const QUICK = 45
  * How much a card is given at a time. It compiles one program after the other, and whatever it says about being done (`ready`) the last of it only when something is drawn with it: up to a second for each, and for so long
  * it hears nobody, and the whole page stands still. Whoever draws with a new one while others are still on their way stands behind all of those, too. So the alp's mountains, clouds and first picture had been seven seconds
  * in one piece, and with the show after Publish they came right as he pressed (2027-01-01). Therefore all programs are asked for first, and our own work is done meanwhile (`together`); when it has them it gets one
- * thing to draw, and the next when it has done with that; and twice as many each time as long as it is quick with them, as where it had them all from another day.
+ * thing to draw, and the next when it has done with that; and more each time as long as it is quick with them, as where it had them all from another day.
  */
 function pacing(gl: GL) {
   let many = 1, fresh = 1, given: WebGLSync | null = null, at = 0, took = 0, least = Infinity
@@ -70,6 +70,8 @@ function pacing(gl: GL) {
     /** So many things it knows how to draw; and so many programs it has never drawn with. */
     get many() { return many },
     get fresh() { return fresh },
+    /** Something else comes now: that it was quick with the last one says nothing about it. The small pictures it had painted for itself had been, and then it got all the programs of the world at once. */
+    begins(): void { many = fresh = 1 },
     /** That was all for now. */
     gives(): void {
       if (given) gl.deleteSync(given)
@@ -90,7 +92,7 @@ function pacing(gl: GL) {
         const { names, all } = learns(gl), quick = took < Math.max(QUICK, least * 1.6)
         if (names.length) {
           all.push([names.splice(0).join(' '), Math.round(took)])
-          fresh = quick ? fresh * 2 : 1
+          fresh = quick ? fresh + 1 : 1
         } else many = quick ? many * 2 : 1
       }
       return took >= QUICK && now - at < took * share
@@ -147,6 +149,7 @@ export function firstPictures(gl: GL) {
   const pace = paceOf(gl)
   return {
     rests: pace.rests,
+    begins: pace.begins,
     /** One more; null: it was given up. */
     draw<T>(draws: () => T): T | null {
       bits.set(gl, { left: pace.fresh })
