@@ -46,7 +46,11 @@ const heap = (site: Site, { x, z, yaw, r, high, hole, seed }: Heap): void => {
       const k = (0.84 + 0.3 * lumps(p, 1.3, seed + 7)) * mix(0.72, 1, rise(0.06, 0.4, j / m)), pale = rise(0.25, 0.9, j / m) * (0.5 + 0.5 * Math.cos((i / n) * Math.PI * 2))
       return [mix(EARTH[0], PALE[0], pale) * k, mix(EARTH[1], PALE[1], pale) * k, mix(EARTH[2], PALE[2], pale) * k]
     }, ALP.soil, { round: true, turn: true })
-    // And crumbs of it have rolled on.
+    // It is clods, large and small, and some of them have rolled on.
+    for (let i = 0; i < 34; i++) {
+      const size = 0.07 + 0.17 * clod(i, 5) ** 2, p = at(clod(i, 6) * Math.PI * 2, 0.08 + 0.78 * clod(i, 7)), k = 0.78 + 0.34 * clod(i, 8)
+      stone(s, { seed: seed * 17 + i, r: [size * 1.2, size, size * 1.1], round: 5 }, 2, [EARTH[0] * k, EARTH[1] * k, EARTH[2] * k], ALP.soil, [p[0], p[1] + size * 0.2, p[2]])
+    }
     for (let i = 0; i < 16; i++) {
       const a = (clod(i, 1) - 0.5) * 4.4 + (i % 4 ? 0 : Math.PI), size = 0.1 + 0.24 * clod(i, 2) ** 2, o = on(a, r * (1.1 + 0.55 * Math.max(0, Math.cos(a)) + 0.5 * clod(i, 3)), () => size * 0.3), k = 0.66 + 0.3 * clod(i, 4)
       stone(s, { seed: seed * 31 + i, r: [size * 1.25, size * 0.8, size], round: 5 }, 3, [EARTH[0] * k, EARTH[1] * k, EARTH[2] * k], ALP.soil, o)

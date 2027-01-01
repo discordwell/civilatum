@@ -151,9 +151,9 @@ export function chute(site: Site, line: readonly V3[], seed: number): void {
   }
   const mid = line[Math.floor(line.length / 2)]!, hay = (fine: number) => (s: Sink): void => { coat(s, on, { nu: fine > 0.5 ? 40 : 18, nv: fine > 0.5 ? 34 : 14, many: Math.round(17000 * fine), long: 2.3, seed, wild: 0.8, wide: fine > 0.5 ? 0.036 : 0.11, deep: (_u, v) => 0.3 * (1 - smooth(Math.abs(v * 2 - 1) * 3)), flat: (u, v) => Math.max(1 - smooth((Math.abs(v * 2 - 1) - 0.3) * 4), smooth((u - 0.6) * 5)), hem: (u, v) => smooth((Math.max(Math.abs(v * 2 - 1), (u - 0.94) * 16) - 0.82) * 5.5) })
     // And single stalks lie on the path before it, fewer and fewer.
-    for (let q = 0; q < 620 * fine; q++) {
-      const m = q * 5.3 + seed * 13, end = dice(m + 7) < 0.3, u = 0.12 + 0.88 * dice(m), k = dice(m + 1) < 0.5 ? 0 : 1, [a, b] = end ? [on(0.95, u), on(0.985, u)] : [on(u, k ? 0.96 : 0.04), on(u, k)], off = unit([b[0] - a[0], 0, b[2] - a[2]]), d = 2.1 * dice(m + 2) ** 2.2 - 0.25, x = b[0] + off[0] * d, z = b[2] + off[2] * d, turn = dice(m + 3) * Math.PI * 2, way: V3 = [Math.cos(turn), 0.02, Math.sin(turn)]
-      dry(s, [x, site.land(x, z) + 0.035, z], way, [0.3 * Math.sin(m), -0.08, 0.3 * Math.cos(m)], [0, 1, 0], 0.4 + 0.9 * dice(m + 4), fine > 0.5 ? 0.02 : 0.06, mul(mix3(blade(m), DUN, 0.55), 0.8) as RGB)
+    for (let q = 0; q < 1500 * fine; q++) {
+      const m = q * 5.3 + seed * 13, end = dice(m + 7) < 0.3, u = 0.12 + 0.88 * dice(m), k = dice(m + 1) < 0.5 ? 0 : 1, [a, b] = end ? [on(0.95, u), on(0.985, u)] : [on(u, k ? 0.96 : 0.04), on(u, k)], off = unit([b[0] - a[0], 0, b[2] - a[2]]), d = 2.4 * dice(m + 2) ** 2.6 - 0.4, x = b[0] + off[0] * d, z = b[2] + off[2] * d, turn = dice(m + 3) * Math.PI * 2, way: V3 = [Math.cos(turn), 0.02, Math.sin(turn)]
+      dry(s, [x, site.land(x, z) + 0.035, z], way, [0.3 * Math.sin(m), -0.08, 0.3 * Math.cos(m)], [0, 1, 0], 0.4 + 0.9 * dice(m + 4), fine > 0.5 ? 0.02 : 0.06, mul(mix3(blade(m), DUN, 0.4), 0.84) as RGB)
     }
   }
   once(site, 'chute', mid, 0, 0, hay(1), { far: hay(0.22), plain: 66, seen: 520, floor: 'cloth', solid: (s) => skin(s, Array.from({ length: 25 }, (_, i) => Array.from({ length: 13 }, (_, j) => on(i / 24, j / 12))), PALE, ALP.straw, false) })

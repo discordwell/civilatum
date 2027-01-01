@@ -44,13 +44,18 @@ float firn(vec3 p, vec3 m, vec3 P, float far, float deep, float gone, inout vec3
   }
 #endif
   c*=mix(vec3(1.),vec3(.8,.77,.72),dust*.75);
-  c=mix(c,vec3(.44,.38,.31),top_*close_*.6*smoothstep(.755,.78,small.g*.45+grain.r*.55));
+  c=mix(c,vec3(.4,.34,.27),top_*close_*.7*smoothstep(.79,.8,small.g*.4+grain.r*.6));
   // Where it has been cut one sees the winter: each fall of snow a layer, and between two of them the dust of a fine week.
   float side=1.-smoothstep(.3,.62,abs(n.y)), l=P.y*1.15+.6*(wide.r-.5)+.25*(mid.g-.5);
   vec3 falls=textureLod(marks,vec3(l*.21,.42,${BLOTS}.),1.).rgb;
   c*=1.-side*(1.-.93*deep)*(.34*smoothstep(.56,.62,falls.r)*(1.-smoothstep(.64,.74,falls.r))+.12*(falls.g-.3));
   c*=1.+close_*(grain.g-.5)*.16+near_*(small.r-.5)*.07;
+#if defined(HERO) || defined(LIVE)
   n=embossed(n,P,(near_*.04*(small.r-.5)+close_*.014*(grain.g-.5))*(1.-smoothstep(.12,.5,deep)));
+#else
+  // (Its grain off a tile that knows its slopes: worked out from pixel to pixel it was a weave.)
+  if(close_>0.){ vec2 a=p.xz+p.y*vec2(.6,-.4), ax=dFdx(a), ay=dFdy(a); n=tilted(n,leans(alps(T_GRIT,a,ax,ay,1.3),T_GRIT)*.55*close_*(1.-smoothstep(.12,.5,deep)),ax,ay,dFdx(P),dFdy(P)); }
+#endif
   n=normalize(n+waves_(p)*(.05+.11*deep)*near_);
   // What has melted and frozen again has bubbles and long cracks in it.
   c=mix(c,c*mix(vec3(.72,.86,.95),vec3(1.25,1.12,1.04),smoothstep(.35,.7,mid.g*.6+wide.b*.45)),deep*.8);
@@ -77,7 +82,7 @@ vec3 firnLit(vec3 lit, vec3 c, vec3 n, vec3 P, vec3 way, float far, float sun, v
   lit+=c*shade*mix(vec3(.02,.05,.12),vec3(.05,.17,.27),deep)*(.35+.65*r.a);
   lit=mix(lit,lit*vec3(.8,.97,1.12),.55*(1.-sun*smoothstep(-.1,.35,l)));
   if(far<34.){
-    vec3 q=P*9.;
+    vec3 q=P*15.;
     vec3 g=floor(q), h=hash3(g);
     float spark=pow(max(dot(normalize(h-.5+n*.35),halfway(way)),0.),70.)*(1.-smoothstep(.1,.34,length(q-g-.5)));
     lit+=glow*spark*(5.5-4.*deep)*(.05+.95*sun)*(1.-smoothstep(12.,34.,far));

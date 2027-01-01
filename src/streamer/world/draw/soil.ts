@@ -404,7 +404,19 @@ void main(){
     float inset_=earth_?0.:(way_.x*255.-${INSIDE.edge}.)/${INSIDE.steps}., over_brook=way_.y>.002?G.y+${LEVEL.below}.-way_.y*${(255 / LEVEL.steps).toFixed(1)}:99., water_=0.;
     if(earth_) c=bare_;
     alpineFloor(earth_?2.:id,G.xz,P,way,far,edge,inset_,over_brook,clamp(b.a+(earth_||id==2.?.7*thawed(grown_):0.),-1.,1.),big,mid,n,c,how,openA,beamA,water_);
-    c=mix(c*over_,sward_,turf_);
+    c*=over_;
+    if((earth_||id==2.)&&far<60.&&thawed(grown_)>0.){
+      vec2 r_=rilled(G.xz);
+      if(r_.x<1.){
+        vec3 s_=blots(G.xz/1.9);
+        float left_=(1.-smoothstep(.55,1.,r_.y))*thawed(grown_), wet_=(1.-smoothstep(.14,.44,r_.x+.3*(s_.r-.5)))*left_, run_=(1.-smoothstep(.02,.1,r_.x-.13*smoothstep(.48,.66,s_.g)))*left_;
+        c*=1.-.45*wet_;
+        water_=max(water_,run_);
+        n=normalize(mix(n,normalize(flat_+.09*vec3(sin(time*6.+r_.y*190.+s_.b*9.),0.,cos(time*4.7+r_.y*130.+s_.r*7.))),run_));
+        how.xy=mix(how.xy,vec2(1.,70.),run_);
+      }
+    }
+    c=mix(c,sward_,turf_);
     if(earth_){
       // Under the turf itself the ground is as it was.
       n=normalize(mix(n,flat_,turf_));
@@ -417,10 +429,13 @@ void main(){
   // Grass that the snow has pressed flat: stalk beside stalk, pale ones over dark ones.
   float old_=!raw&&id==1.?thawed(grown_)*mat_*(1.-smoothstep(26.,48.,far)):0.;
   if(old_>.01){
+    // In tufts, with earth and the first green between them: as one sheet it was a mat.
+    vec3 tuft_=blots(G.xz/2.9);
+    old_*=.3+.7*smoothstep(.36,.56,tuft_.g*.6+tuft_.b*.4);
     // (To the south, where it goes down up here: each point by its own slope, or bent by a stroke, was marbled paper.)
     vec2 q_=vec2(G.z*.97-G.x*.24,G.x*.97+G.z*.24);
     vec2 qx_=dFdx(q_), qy_=dFdy(q_);
-    vec4 w_=alps(T_STRAW,q_,qx_,qy_,1.25);
+    vec4 w_=alps(T_STRAW,q_,qx_,qy_,.62);
     c=mix(c,mix(vec3(.25,.21,.13),vec3(.6,.52,.35),w_.b)*(.72+.5*smoothstep(.1,.7,w_.a))*(.85+.3*mid.g),old_*.9);
     n=normalize(mix(n,tilted(n,leans(w_,T_STRAW)*.6,qx_,qy_,dFdx(P),dFdy(P)),old_));
   }

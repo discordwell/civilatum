@@ -57,8 +57,8 @@ const TONGUE = track(RUN.filter(([x, z]) => x < 141 && z < -272))
 /** The heap of earth before the marmots' doors, over which one flies. */
 export const MOUND = { x: 105.6, z: -266.5 } as const
 
-/** Where the water of it runs off: out from under the tongue and down the path, which is the lowest there is; a point every hand's breadth. */
-export const RILL = rounded([[105.5, -285.6], [102, -283.9], [98.6, -281.9], [95, -280.2], [92.2, -278.5]], 0.18)
+/** Where the water of it runs off: out from under the tongue and down the path, which is the lowest there is, until the ground has drunk it. The painter winds it round the stones (draw/alp/floor.ts, `rilled`). */
+export const RILL: readonly (readonly [x: number, z: number])[] = [[105.5, -285.6], [102, -283.9], [98.6, -281.9], [95, -280.2], [92.2, -278.5]]
 
 const WEST = 126, EAST = 210
 /** What else is left of it, in the shade of a stone or a hollow: middle, half as long and as wide, which way, how thick. */

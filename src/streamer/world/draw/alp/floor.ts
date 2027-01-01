@@ -1,10 +1,23 @@
 // The ground of the alp (soil.ts, under AS_ALP): trodden earth with grit and small stones in it, gravel by the brook, rock that comes through the turf, flags with moss between them. The grass is somebody else's.
 // It is all laid on from above, in metres of the map, and rock also from the side.
+import { RILL } from '../../alp/places/rocks/plan'
 import { ALPINE_TILES } from './look'
 
 /** Which floor is what (solid/floors.ts): dirt and mud are earth, stone is rock or, where its tint is warm, gravel; sand too is gravel; road is laid with flags. */
 export const ALPINE_FLOOR = `
 ${ALPINE_TILES}
+/** The water that runs down the path from the old snow (places/rocks/plan.ts): metres to the middle of it, and how far down it that is, 0 to 1. */
+vec2 rilled(vec2 p){
+  const vec2 at[${RILL.length}]=vec2[${RILL.length}](${RILL.map(([x, z]) => `vec2(${x.toFixed(1)},${z.toFixed(1)})`).join()});
+  p+=vec2(.4*sin(p.y*1.31+.6)+.13*sin(p.y*3.7+p.x*1.1),.4*sin(p.x*1.13)+.13*sin(p.x*3.3-p.y*.9));
+  vec2 best=vec2(99.,0.);
+  for(int i=0;i<${RILL.length - 1};i++){
+    vec2 a=at[i], b=at[i+1]-a;
+    float t=clamp(dot(p-a,b)/dot(b,b),0.,1.), d=length(p-a-b*t);
+    if(d<best.x) best=vec2(d,(float(i)+t)/${RILL.length - 1}.);
+  }
+  return best;
+}
 /**
  * \`id\` is the floor, \`q\` where on the map; \`edge\` metres to the next floor, \`inset\` metres inside of a path, \`overWater\` metres over the brook beside it (alp/paths.ts), \`hollow_\` how much of a hollow it is. Out come its paint, which way it looks, how it takes the light, how open it is to sky and sun, and how much water stands on it.
  */
