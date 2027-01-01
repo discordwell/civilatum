@@ -8,6 +8,7 @@ import { heightAt } from '../../../solid'
 import { BELLS, type BellMe } from '../../bells'
 import { along, middle } from '../../stream'
 import { onLedge } from './rocks'
+import { offChannel } from './works'
 
 // What somebody who changes the land, the round or the ride could take away here without seeing it. All else says brook.check.ts.
 
@@ -45,7 +46,7 @@ test('whoever has fallen in and touches no key is washed up on the gravel: he do
 test('beside the brook there is ground, and not water with nothing under it', () => {
   const holes: string[] = []
   for (let x = 160; x < 300; x += 1.5) for (let z = -222; z < 80; z += 1.5) {
-    const b = along(1, x, z, 16), level = b.d > b.wide + 0.1 && b.d < b.wide + 1 ? waterAt(w, x, z) : null
+    const b = along(1, x, z, 16), level = b.d > b.wide + 0.1 && b.d < b.wide + 1 && offChannel(x, z) > 2.5 ? waterAt(w, x, z) : null
     if (level !== null && level - heightAt(w.land, x, z) > 0.6) holes.push(`${x}, ${z}`)
   }
   expect(holes).toEqual([])

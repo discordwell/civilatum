@@ -21,7 +21,7 @@ function under(x: number, z: number): number {
 const shore = ({ d, wide, y, even }: Brook): number => mix(Math.max(y, even), even, rise(wide + 1.5, wide + 7, d)) + 0.5
 export function land(x: number, z: number, y: number): number {
   // At its mouth the trunk lies in the shore: there the gravel stays under it as well.
-  if (z < -70 && z > -229) { const most = under(x, z), b = brook(x, z); if (y > most && b.d > b.wide) y = z < -214 ? Math.min(y, mix(most, y, rise(2, 3.6, offChannel(x, z)))) : Math.max(most, b.y + 0.3) }
+  if (z < -70 && z > -229) { const most = under(x, z), b = brook(x, z); if (y > most && b.d > b.wide) y = z < -214 ? Math.min(y, mix(most + ROOM - 0.5, y, rise(1.9, 3.2, offChannel(x, z)))) : Math.max(most, b.y + 0.3) }
   if (z < SIGHT.from[1] + 4 && z > SIGHT.to[1] - 6 && x > 184 && x < 226) {
     const [ax, az] = SIGHT.from, [bx, bz] = SIGHT.to, u = clamp((z - az) / (bz - az)), off = Math.abs(x - ax - (bx - ax) * u), most = SIGHT.low + (az - z) * SIGHT.steep + hills(x / 7, z / 7, 14) * 0.3 + Math.max(0, off - SIGHT.wide * 0.55) ** 1.5 * 0.16
     // Up to the pool again, whose edge has to hold it.
