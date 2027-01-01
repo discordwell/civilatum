@@ -20,16 +20,16 @@ interface Ring {
 /** From the deepest note to the highest, and from sunrise to evening: the day goes with the bells. */
 const RINGS: readonly Ring[] = [
   { id: 'yard', way: [[14, 34], [14.2, 42], [14, 51], [14, 60]], y: 22.5, v: 5, rings: 94, hour: 0, round: 130, over: 4 },
-  { id: 'wood', rail: ['wood.larch', 34], v: 3, rings: 183, hour: 0.04, round: 120, over: 5, mid: [-133.8, 80.2, -190.6], low: -0.24, wider: 1.25 },
-  { id: 'garden', way: [[159.5, 110.4], [161.1, 108.4], [162.6, 106.5], [163.2, 105.6]], y: 37.9, v: 4, rings: 82, hour: 0.08, round: 345, over: 2 },
-  { id: 'hens', way: [[-162, 80], [-169, 80]], y: 50.2, v: 5, rings: 176, hour: 0.12, round: 78, over: 9 },
+  { id: 'wood', rail: ['wood.larch', 34], v: 3, rings: 161, hour: 0.04, round: 120, over: 5, mid: [-133.8, 80.2, -190.6], low: -0.24, wider: 1.25 },
+  { id: 'garden', way: [[159.5, 110.4], [161.1, 108.4], [162.6, 106.5], [163.2, 105.6]], y: 37.9, v: 4, rings: 85, hour: 0.08, round: 345, over: 2 },
+  { id: 'hens', way: [[-163.2, 79.2], [-166, 80.5], [-168, 80.6]], y: 50.2, v: 4, rings: 37, hour: 0.12, round: 78, over: 9 },
   { id: 'edge', way: [[-61, 217.4], [-66, 217.4], [-73, 217.4], [-80, 217.4]], y: 21.3, v: 5, rings: 98, hour: 0.18, round: 65, over: 8 },
   { id: 'hives', way: [[-176.5, 19.8], [-173.7, 17.2], [-170.5, 14.5]], y: 52.2, v: 3, waits: 60, rings: 87, hour: 0.25, round: 312, over: 2 },
-  { id: 'fall', way: [[172.4, -252.1], [174.9, -253.9], [177.8, -255.3], [180.9, -256.1], [184, -256.1]], y: 79.6, v: 4, rings: 124, hour: 0.33, round: 225, over: 3, wider: 1.15 },
+  { id: 'fall', way: [[172.4, -252.1], [174.9, -253.9], [177.8, -255.3], [180.9, -256.1], [184, -256.1]], y: 79.6, v: 4, rings: 126, hour: 0.33, round: 225, over: 3, wider: 1.15 },
   { id: 'tree', way: [[-161.2, -6.8], [-158.3, -3.9], [-154.6, -0.6]], y: 76.9, v: 4, rings: 108, hour: 0.4, round: 215, over: 6, mid: [-153.4, 78, 0.5] },
   { id: 'mill', way: [[217.4, -85.4], [222, -80.9], [226.3, -76.5]], y: 75.1, v: 4, rings: 106, hour: 0.48, round: 205, over: 4 },
-  { id: 'greg', way: [[-14, -222], [-13.4, -211.7]], y: 95, v: 4, rings: 134, hour: 0.55, round: 226, over: 3, wider: 1.4, low: -0.27 },
-  { id: 'cairn', way: [[143.6, -276.8], [144.2, -275.7], [144.5, -274.4], [144.3, -273.2], [143.7, -272.3], [142.8, -271.6], [140.9, -271.2]], y: 107.9, v: 2.5, jumps: 90, rings: 102, hour: 0.6, round: 173, over: 0 },
+  { id: 'greg', way: [[-14, -222], [-13.4, -211.7]], y: 95, v: 4, rings: 134, hour: 0.55, round: 216, over: 9, wider: 1.4, low: -0.27 },
+  { id: 'cairn', way: [[143.6, -276.8], [144.2, -275.7], [144.5, -274.4], [144.3, -273.2], [143.7, -272.3], [142.8, -271.6], [140.9, -271.2]], y: 107.9, v: 2.5, rings: 162, hour: 0.6, round: 112, over: 0 },
   { id: 'hut', way: [[0, 42], [0, 50], [0, 56]], y: 89.63, v: 4.5, rings: 117, hour: 0.645, round: 140, over: 4 },
 ]
 const turn = ([a, b]: NonNullable<Ring['way']>): number => (Math.atan2(a![1] - b![1], b![0] - a![0]) * 180) / Math.PI
