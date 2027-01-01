@@ -4,7 +4,7 @@ import { fit, lastSeen } from './lent'
 import { covered, past, sightOf } from './sight'
 import { DT, clamp, wrap } from './tuning'
 import { faceAt, HANG, middleOf } from './hang'
-import { FALLS } from './level'
+import { FALLS, turned } from './level'
 import { around, round, type Round } from './round'
 import { cheeseOf } from './skid'
 import { headway, untilDown } from './splat'
@@ -99,14 +99,6 @@ function overGrass(w: World, f: Fall, s: State, [x, y, z]: V3, dt: number): V3 {
   const to = Math.max(w.solid.under(x, y + 1, z)?.y ?? -1e3, heightAt(w.land, x, z)) + w.map.level!.grass(w, x, z) + FALLS.over
   return to > y ? [x, mix(y, to, 1 - Math.exp(-dt * 12)), z] : f.still <= s.tick ? [x, mix(y, to, 1 - Math.exp(-dt * 2.2)), z] : [x, y, z]
 }
-/** From one way to look to another, no farther than so many radians. */
-function turned(from: V3, to: V3, most: number): V3 {
-  const a = Math.hypot(...from) || 1, b = Math.hypot(...to) || 1, off = Math.acos(clamp((from[0] * to[0] + from[1] * to[1] + from[2] * to[2]) / a / b, -1, 1))
-  if (off <= most || off < 1e-4) return to
-  const u = Math.sin(off - most) / Math.sin(off) / a * b, v = Math.sin(most) / Math.sin(off)
-  return [from[0] * u + to[0] * v, from[1] * u + to[1] * v, from[2] * u + to[2] * v]
-}
-
 /** From where it was; or, when it is a long way down, after him. */
 function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt: number): Eye {
   const him = f.him.at

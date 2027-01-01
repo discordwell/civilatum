@@ -16,7 +16,7 @@ import type { Eye, Game, Prop, State, V3, World } from '../types'
 const COLS = 96, ROWS = 54
 
 /** Triangles that lie together, and a ball round them. */
-export interface Chunk { data: Float32Array; from: number; to: number; o: V3; r: number }
+export interface Chunk { data: Float32Array; from: number; to: number; o: V3; r: number; /** It is built, and makes way for him where the painter does that (ride/level.ts). */ built?: boolean }
 
 export function chunk(data: Float32Array, from: number, to: number): Chunk {
   const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity]
@@ -170,10 +170,10 @@ type Cells = Float32Array
 const world: Cells = new Float32Array(COLS * ROWS), him: Cells = new Float32Array(COLS * ROWS)
 const p = new Float64Array(12)
 
-/** `whose`: and which of them that is, by its number. */
-function fill(cells: Cells, eye: Eye, shape: number, chunks: readonly Chunk[], whose?: Int32Array): void {
+/** `whose`: and which of them that is, by its number. `gone`: a point of what is built that is left out. */
+function fill(cells: Cells, eye: Eye, shape: number, chunks: readonly Chunk[], whose?: Int32Array, gone?: (p: V3) => boolean): void {
   cells.fill(0)
-  let number = -1
+  let number = -1, asks = false
   const back = unit(sub(eye.at, eye.aim)), right = unit(cross(eye.up, back)), up = cross(back, right)
   const ty = Math.tan(eye.wide / 2), tx = ty * shape, [ox, oy, oz] = eye.at
   const kx = COLS / 2 / tx, ky = ROWS / 2 / ty
@@ -193,12 +193,17 @@ function fill(cells: Cells, eye: Eye, shape: number, chunks: readonly Chunk[], w
       if (b < 0 || c < 0 || b + c > 1) continue
       const z = az + (bz - az) * b + (cz - az) * c, at = y * COLS + x
       if (z <= cells[at]!) continue
+      if (asks) {
+        const f = 1 / z, r = ((u - COLS / 2) / kx) * f, h = ((ROWS / 2 - v) / ky) * f
+        if (gone!([0, 1, 2].map((k) => eye.at[k]! + right[k]! * r + up[k]! * h - back[k]! * f) as unknown as V3)) continue
+      }
       cells[at] = z
       if (whose) whose[at] = number
     }
   }
-  for (const { data: d, from, to, o, r } of chunks) {
+  for (const { data: d, from, to, o, r, built } of chunks) {
     number++
+    asks = !!gone && !!built
     const [cx, cy, cz] = [o[0] - ox, o[1] - oy, o[2] - oz]
     const deep = -(cx * back[0] + cy * back[1] + cz * back[2])
     if (deep + r < NEAREST) continue
@@ -270,9 +275,9 @@ export function seen(eye: Eye, chunks: readonly Chunk[], him_: Slab, shape = 16 
 const whose = new Int32Array(COLS * ROWS)
 /** Of each of these, by its number: what part of him it hides, and what part of the picture it takes, nearer than two thirds of the way to him, on his `left` and on his `right`. What is no higher there
  * than his foot hides nothing: that is the floor he rolls on. */
-export function whoCovers(eye: Eye, chunks: readonly Chunk[], him_: Slab, shape: number): { hid: Map<number, number>; near: Map<number, { left: number; right: number }> } {
+export function whoCovers(eye: Eye, chunks: readonly Chunk[], him_: Slab, shape: number, gone?: (p: V3) => boolean): { hid: Map<number, number>; near: Map<number, { left: number; right: number }> } {
   const his = slab(eye, him_), hid = new Map<number, number>(), near = new Map<number, { left: number; right: number }>()
-  fill(world, eye, shape, chunks, whose)
+  fill(world, eye, shape, chunks, whose, gone)
   fill(him, eye, shape, [his])
   const back = unit(sub(eye.at, eye.aim)), right = unit(cross(eye.up, back)), up = cross(back, right), ty = Math.tan(eye.wide / 2), tx = ty * shape, to = sub(his.o, eye.at)
   const far = Math.max(NEAREST, -dot(to, back)), floor = him_.foot[1] + 0.6, middle = dot(to, right) / far / tx

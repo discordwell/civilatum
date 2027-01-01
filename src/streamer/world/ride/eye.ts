@@ -5,12 +5,12 @@ import type { Eye, State, V3, Wheel, World } from '../types'
 import { carEye } from './careye'
 import { outOfLeaves } from './crowns'
 import { heart } from './fall'
-import { FRAME, holds, LENS, leastOf, needs, widthFor } from './frame'
+import { FRAME, holds, LENS, leastOf, needs, topOfAll, widthFor } from './frame'
 import { deep, facing, going, plus } from './going'
 import { greets } from './guest'
-import { clears, DOWN, goesClear, hides, LEVEL, LEVEL_FRAME, LEVEL_LEANS, TURNS, unclouded, type Clear, type Clearing } from './level'
+import { clears, DOWN, goesClear, hides, LEVEL, LEVEL_FRAME, keepsSky, LEVEL_LEANS, skyline, steady, TURNS, unclouded, type Clear, type Clearing } from './level'
 import { towerHigh } from './hats'
-import { fit, lent } from './lent'
+import { fit, lent, lentOf } from './lent'
 import { inside, through, tight, type Narrow } from './narrow'
 import { lineOf, middleOf, railOf } from './rails'
 import { shown } from './show'
@@ -226,6 +226,8 @@ interface Cam {
   /** The map wants the horizon where it is (level.ts): how it gets a clear view of him then, and whether there is a roof over it, 0 to 1. */
   level: Clear | null
   roof: number
+  /** How steep up it has to look for the edge of the land before him, in radians. */
+  line: number
 }
 const cams = new WeakMap<State, Cam>()
 /** Over the picture so many looks are taken, from its middle (0) to its edges (1): what stops them nearer than he is stands before the lens. More than such a part of them is too much. */
@@ -267,7 +269,7 @@ function begin(w: World, s: State, calm: boolean): Cam {
   const level = !!w.map.level, much = about(s, calm), stand = swayed(standOf(much, level), s.ride.at, calm ? 0 : 1 - much.topples, 1.78), aside = VIEWS[0].aside + stand.round
   return { tick: s.tick, gone: 0, yaw: facing(s) + aside, turning: 0, spin: 0, faced: facing(s), at: [...middle(s, level ? 0 : towerHigh(s))], aside, view: 0, since: s.tick, cut: -99, hid: 0, back: stand.back, free: 99,
     up: stand.up, high: stand.up, much, stand, goal: stand, gaze: 0, grade: 0, winds: 0, bent: 0, down: s.fall ? 1 : 0, peek: 0, blind: false, shape: 1.78, nod: 0, nodV: 0, rush: 0, lift: 0, drop: 0, wide: stand.wide, lens: null, roll: 0, shake: 0, sky: 0, over: 1, out: 0, narrow: 0, low: 99, gate: null, push: [0, 0, 0], clear: [0, 0, 0],
-    dodge: [0, 0, 0], tall: towerHigh(s), left: stand.left, seen: s.tick, level: level ? unclouded() : null, roof: 0 }
+    dodge: [0, 0, 0], tall: towerHigh(s), left: stand.left, seen: s.tick, level: level ? unclouded() : null, roof: 0, line: -0.2 }
 }
 /** How much of the slope it goes along with. */
 const steep = ({ grade }: Cam): number => grade * (grade > 0 ? VIEW.uphill : VIEW.slopes)
@@ -315,7 +317,8 @@ const kept = (s: State, e: Eye, shape: number): Eye => (!s.fall || s.held || e.s
 export function eyeOf(w: World, s: State, shape = 1.78, calm: Calm = false, lend?: (own: Eye) => Eye | null): Eye {
   if (s.ride.kind === 'wheel') {
     const own = shown(w, s, behind(w, s, shape, calm), shape, !!calm)
-    return kept(s, greets(w, s, lent(w, s, own, shape, !!calm, lend ? lend({ ...own, shape }) : skyEye(w, s)), shape, calm === true), shape)
+    const e = kept(s, greets(w, s, lent(w, s, own, shape, !!calm, lend ? lend({ ...own, shape }) : skyEye(w, s)), shape, calm === true), shape)
+    return w.map.level ? steady(s, e, lentOf(s) === 'game' && !e.both) : e
   }
   // A car in a loop is seen from the side as well: behind it one would look at its floor.
   const own = carEye(w, s, shape, !!calm)
@@ -586,7 +589,7 @@ function wayTo(c: Cam, w: World, s: State, see: Sight, view = VIEWS[c.view]!): {
   const swings = view !== VIEWS[c.view] || s.tick - c.since < 40
   return {
     by: (t) => on(t).by,
-    at: (way, t) => plus(from(c, (swings ? on(t).face + asideOf(c, view) : c.yaw + c.turning * t * 0.7) + way.turn, c.back * way.near, c.up + Math.max(c.lift, c.peek) + way.rise), on(t).eye),
+    at: (way, t) => plus(from(c, (swings ? on(t).face + asideOf(c, view) : c.yaw + c.turning * t * 0.7) + way.turn, c.back * way.near, c.up + Math.max(c.lift, c.peek, way.rise)), on(t).eye),
   }
 }
 /** Nothing stands between the two (level.ts). */
@@ -597,6 +600,7 @@ function clearly(c: Cam, me: Clear, w: World, s: State, see: Sight, dt: number, 
   }
   goesClear(me, dt)
   const eye = stands(c)
+  if (looks) c.line = ease_(c.line, skyline(w, eye, c.yaw + me.now.turn), 2, dt * 3)
   c.free = c.back * me.now.near
   c.roof = ease_(c.roof, see(eye, [eye[0], eye[1] + 16, eye[2]]) < 1 ? 1 : 0, 7, dt)
   // From nowhere near here one sees him, and not for a moment only: wherever there is most room.
@@ -609,9 +613,10 @@ function clearly(c: Cam, me: Clear, w: World, s: State, see: Sight, dt: number, 
 const ease_ = (a: number, b: number, k: number, dt: number): number => a + (b - a) * (1 - Math.exp(-dt * k))
 /** Over his other shoulder, where it has to go a long way for a clear view on this one and there it has not. */
 function sides(c: Cam, w: World, s: State, see: Sight): void {
-  const me = c.level!, far = me.to.near < 0.7 || me.hid > 0.25 || me.to.rise > 1.5
+  // And back again when there is nothing on that side for a while: he looks into the picture from its left.
+  const me = c.level!, far = me.hid > 0.3 || me.to.near < 0.5 || (c.view === LEFT && s.tick - c.since > 240)
   me.since = far ? me.since + 6 : 0
-  if (me.since < 24 || s.tick - c.since < 90 || s.fall || s.rail) return
+  if (me.since < 30 || s.tick - c.since < 120 || s.fall || s.rail) return
   const i = c.view === 0 ? LEFT : 0, { at, by } = wayTo(c, w, s, see, VIEWS[i])
   if (goesOver(c, s, VIEWS[i]!) || [0, 0.35, 0.8].some((t) => hides(s, see, at({ turn: 0, rise: 0, near: 1 }, t), by(t), 0.02) > 0)) return
   Object.assign(c, { view: i, since: s.tick })
@@ -674,7 +679,7 @@ function blind(c: Cam, w: World, s: State, see: Sight): boolean {
 /** Where it is now: round behind him, so far back. Nearer it goes higher, by RISES at most, and looks down on him; or, under a roof, down to him. */
 const stands = (c: Cam, over = c.over): V3 => {
   const near = Math.min(c.back, c.free)
-  if (c.level) return from(c, c.yaw + c.level.now.turn, c.back * c.level.now.near, c.up + Math.max(c.lift, c.peek) + c.level.now.rise)
+  if (c.level) return from(c, c.yaw + c.level.now.turn, c.back * c.level.now.near, c.up + Math.max(c.lift, c.peek, c.level.now.rise))
   const [k, up] = [near / c.back, c.up + Math.max(c.lift, c.peek)]
   return from(c, c.yaw, near, mix(HEAD + (up - HEAD) * k, up + clamp((1 - k) / 0.4) * HIGHER * near, over))
 }
@@ -747,9 +752,9 @@ function place(c: Cam, w: World, s: State, shape: number, calm: Calm): Eye {
   const punch = calm ? 0 : 0.09 * c.rush, open = fit(c.wide, shape), { topples } = c.much, free = s.fall || s.rail || s.hang || s.held ? 1 : 0
   const sees = free ? Math.min(LENS.most, open + 0.3 * clamp((4.4 - far) / 3)) : widthFor({ at, aim: c.at, up: [0, 1, 0], wide: open }, s, leastOf(shape) * mix(1, 0.94, c.much.backs) * (1 - topples), mix(FRAME.most, 0.7, topples))
   // Where the horizon stays: as far down as its stand says, and a little more from higher up; and if he would be cut off at his foot or his ears for that it opens, and does not nod.
-  const down = c.level && !free ? clamp((c.stand.looks ?? 0) + 0.5 * Math.atan((at[1] - c.at[1] - c.stand.up) / far), DOWN.least, DOWN.most) : null
-  const opens = down === null ? sees : Math.min(LENS.most, Math.max(widthFor({ at, aim: c.at, up: [0, 1, 0], wide: open }, s, mix(LEVEL_FRAME.least, LEVEL_FRAME.most, 0) * leastOf(shape) / FRAME.least, mix(LEVEL_FRAME.most, 0.66, Math.max(topples, clamp((0.95 - c.level!.now.near) * 3)))), needs({ at, aim: c.at, up: [0, 1, 0], wide: open }, s, down)))
-  const wide = lens(c, s, opens, free ? 9 : opens > (c.lens?.wide ?? 0) ? 3.6 : c.level ? 5 : 14) + punch
+  const down = c.level && !free ? clamp((c.stand.looks ?? 0) + 0.5 * Math.atan((at[1] - c.at[1] - c.stand.up) / far), DOWN.up, Math.min(DOWN.most, keepsSky(c.line, c.lens?.wide ?? open))) : null
+  const opens = down === null ? sees : Math.min(LENS.most, Math.max(widthFor({ at, aim: c.at, up: [0, 1, 0], wide: open }, s, (LEVEL_FRAME.least * leastOf(shape)) / FRAME.least, mix(LEVEL_FRAME.most, 0.66, Math.max(topples, clamp((0.95 - c.level!.now.near) * 3)))), needs({ at, aim: c.at, up: [0, 1, 0], wide: open }, s, down)))
+  const wide = lens(c, s, opens, free ? 9 : opens > (c.lens?.wide ?? 0) ? (c.level ? 7 : 3.6) : c.level ? 5 : 14) + punch
   const half = Math.hypot(far, at[1] - c.at[1]) * Math.tan(wide / 2) * shape
   const aside = c.left * half * beside(shape)
   const on = mix(VIEW.ahead * clamp(far / c.back), 0.5, c.down)
@@ -757,7 +762,7 @@ function place(c: Cam, w: World, s: State, shape: number, calm: Calm): Eye {
   const over = mix(c.stand.over + c.gaze + steep(c) * on, 0.45, c.down)
   const aim: V3 = [c.at[0] + right[0] * past + f[0] * on, down === null ? c.at[1] + over + dips - c.drop * 1.9 - c.sky * 2.4 + nod * (far + on) : at[1] + Math.tan(nod - down) * Math.hypot(far + on, past), c.at[2] + right[2] * past + f[2] * on]
   const most = c.level ? LEVEL_LEANS : LEANS, roll = calm === true ? 0 : clamp(c.roll + rolls * SHAKES.roll, -most, most) * (far / Math.hypot(far, at[1] - c.at[1]))
-  return { at, aim, up: [right[0] * roll, 1, right[2] * roll], wide, near: 1, ...(c.level && { open: 1 - c.roof }), on: s.fall ? heart(s) : [s.ride.at[0], s.ride.at[1] + VIEW.heart, s.ride.at[2]] }
+  return { at, aim, up: [right[0] * roll, 1, right[2] * roll], wide, near: 1, ...(c.level && { open: 1 - c.roof }), on: s.fall ? heart(s) : [s.ride.at[0], s.ride.at[1] + (c.level ? (topOfAll(s)[1] - s.ride.at[1]) / 2 : VIEW.heart), s.ride.at[2]] }
 }
 
 /** He has gone over the edge of the world: out there with him, or one would look at him through all that is on it. */
@@ -768,3 +773,4 @@ function outside(at: V3, him: V3, half: number, u: number): V3 {
   to[k] = way * Math.max(way * at[k], mix(way * at[k], half + 5, u))
   return to
 }
+(globalThis as any).CLEAR = (s: State) => { const c = cams.get(s); return c?.level && JSON.stringify({ to: c.level.to, hid: +c.level.hid.toFixed(2), view: c.view, lift: +c.lift.toFixed(1), peek: +c.peek.toFixed(1), drop: +c.drop.toFixed(2), push: c.push.map((v) => +v.toFixed(1)), dodge: c.dodge.map((v) => +v.toFixed(1)), narrow: +c.narrow.toFixed(1), gate: !!c.gate }) } // TMP

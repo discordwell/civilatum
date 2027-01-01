@@ -222,5 +222,6 @@ export function comesOut(r: Rules, s: State, own: Eye): Eye | null {
   const t = s.tick - f.since, u = ease(t, 0, 110) * (1 - ease(t, 250, 380))
   if (u <= 0) return null
   const back = sub(own.at, own.aim), l = Math.hypot(back[0], back[2]) || 1
-  return { ...own, at: [own.at[0] + (back[0] / l) * 3.6 * u, own.at[1] + 1.9 * u, own.at[2] + (back[2] / l) * 3.6 * u], aim: [own.aim[0], own.aim[1] + 1.5 * u, own.aim[2]], wide: own.wide + 0.1 * u }
+  // A little farther off, for the title stands over him; and the horizon stays where it is (ride/level.ts).
+  return { ...own, at: [own.at[0] + (back[0] / l) * 1.4 * u, own.at[1] + 0.3 * u, own.at[2] + (back[2] / l) * 1.4 * u], aim: [own.aim[0], own.aim[1] + 0.3 * u, own.aim[2]] }
 }

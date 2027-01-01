@@ -512,16 +512,16 @@ float thinned(vec3 p){
 #if AS_ALP
 /**
  * On the alp nobody sees him through a thing: it is the thing that goes (the lead, 2027-01-01). How much of what is built is out of his way at \`p\`: whatever lies in the picture where he is, in an oval half as wide again as he with his wheel
- * and as high as he and whoever sits on him, and is nearer than he; and under the open sky all that is right before the lens (Eye.open). Not the ground he rolls on, nor the floor under the lens. \`n\`: the way the thing looks there.
+ * and higher than he and whoever sits on him (\`heart\` is the middle of all that here), and is nearer than he; and under the open sky all that is right before the lens (Eye.open). Not the ground he rolls on, nor the floor under the lens. \`n\`: the way the thing looks there.
  */
 float between(vec3 p, vec3 n){
   if(heart.w<.5) return 0.;
   vec3 a=heart.xyz-eye, q=p-eye;
   float l=max(length(a),.01), t=max(dot(q,a)/l,.05);
   vec3 o=q*(l/t)-a; // where he is, seen past that point
-  float off=length(vec2(length(o.xz)/1.35,o.y>0.?o.y/3.1:o.y/2.5));
+  float off=length(vec2(length(o.xz)/1.45,o.y/(max(heart.y-foot.y,.5)*1.22+.35)));
   float k=(1.-smoothstep(.82,1.06,off))*smoothstep(.06,.3,t)*(1.-smoothstep(l-1.7,l-1.1,t))*smoothstep(-.3,-.05,heart.y+o.y-foot.y);
-  float before=(1.-smoothstep(.3,.42,length(q)/l))*clamp(heart.w-1.,0.,1.)*(1.-smoothstep(.5,.8,n.y)*smoothstep(.7,1.,-q.y));
+  float before=(1.-smoothstep(.46,.6,length(q)/l))*clamp(heart.w-1.,0.,1.)*(1.-smoothstep(.5,.8,n.y)*smoothstep(.7,1.,-q.y));
   return max(k,before);
 }
 #endif
