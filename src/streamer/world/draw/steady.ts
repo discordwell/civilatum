@@ -25,7 +25,7 @@ const CUT = { metres: 1.6, turns: 0.06, ticks: 30 }
  * How much of a new picture goes in, at a point that it has hit; and how far what was may be from what is round about now, in spreads of that. What stands still and was there is known: it may keep nearly all it was, and only so
  * is it crisp while one rides (1.05 for everything had taken every grain out of the ground, 2027-01-01). He is known but for his hair, and grass but for the wind in it, which is less than a point in a picture. Of what something else stood before nobody knows anything.
  */
-const NEW = { known: 0.1, he: 0.12, sways: 0.16, else: 0.18, passes: 0.5 }, SPREAD = { known: 2.8, he: 2.5, sways: 1.9, else: 1.1 }
+const NEW = { known: 0.1, he: 0.12, sways: 0.16, else: 0.18, passes: 0.55 }, SPREAD = { known: 2.8, he: 1.7, sways: 1.9, else: 1.1 }
 /** So much of the picture's height a point goes in one picture, for that to begin and to be all there is. */
 const PASSES = { from: 0.0015, all: 0.011 }
 /** And how much of it is made crisp. */
@@ -83,7 +83,8 @@ void main(){
   float whose=texelFetch(light,clamp(at,ivec2(0),most_),0).a;
   vec2 trust=whose<.17?vec2(${SPREAD.he},${NEW.he}):whose>.9?vec2(${SPREAD.known},${NEW.known}):whose>.5?vec2(${SPREAD.sways},${NEW.sways}):vec2(${SPREAD.else},${NEW.else});
   // Grass that goes by leans away from him and from the lens, and by more than the wind moves it: there it had become a watercolour. The faster it goes the more of it is new.
-  if(whose>.17&&whose<.9) trust=mix(trust,vec2(${SPREAD.else},${NEW.passes}),smoothstep(${PASSES.from},${PASSES.all},length(by*vec2(full.x/full.y,1.))));
+  float passes=whose>.17&&whose<.9?smoothstep(${PASSES.from},${PASSES.all},length(by*vec2(full.x/full.y,1.))):0.;
+  trust=mix(trust,vec2(${SPREAD.else},${NEW.passes}),passes);
   vec3 wide=sqrt(max(two/9.-mean*mean,0.))*trust.x+.0008;
   vec4 had=finely(uv-by);
   vec3 then=apart(had.rgb), out_=then-mean, far=abs(out_)/wide;
@@ -93,7 +94,8 @@ void main(){
   float many=floor(had.a*3.+.5);
   // Where what was says nothing, or something quite wrong, what is now has to do alone: softly.
   now=mix(now,mild.rgb/mild.a,max(1.-.5*many,smoothstep(1.,3.,most)));
-  float much=max(trust.y*hit,many<2.5?1./(many+2.):0.);
+  // And the farther what was lies from it, the more of what is now goes in: his paw before his belly had been a smear of both.
+  float much=max(max(trust.y*mix(hit,1.,passes),many<2.5?1./(many+2.):0.),.6*smoothstep(1.2,3.2,most));
   color=vec4(whole_(mix(then,now,much))+(grain-.5)/1023.,min(many+step(grain,.5),3.)/3.);
 }`
 
