@@ -35,9 +35,9 @@ const FOR: Partial<Record<Cue, Partial<Lines>>> = {
   crash: { right: ['he is going to throw it', 'the laptop is next'], wrong: ['he LIKES it??', 'bro is happy it broke', 'he never wanted to code'] },
   oneshot: { wrong: ['it WORKED. why is he mad', 'claude did nothing wrong'], none: ['clap for the little guy', 'he is trying SO hard for you'] },
   launch: {
-    right: ['his face has not stopped since', 'those are ALL his teeth', 'he did THAT', 'he is going to cry', 'let him have this'],
-    wrong: ['he shipped it and hes MAD', 'its OUT. why are you mad', 'angriest launch in history'],
-    none: ['hello?? ITS OUT', 'he published a game and blinked', 'its ok you can smile now'],
+    right: ['that face has not stopped since', 'those are ALL the teeth', 'YOU did that', 'somebody get a tissue', 'let them have this'],
+    wrong: ['its OUT and that face is MAD', 'its OUT. why are you mad', 'angriest launch in history'],
+    none: ['hello?? ITS OUT', 'you published a game and blinked', 'its ok you can smile now'],
   },
   finish: {
     right: ['he beat his OWN game', 'proud dad', 'look how proud he is'],

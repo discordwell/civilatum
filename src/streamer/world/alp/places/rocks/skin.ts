@@ -20,24 +20,28 @@ export const lumps = (p: V3, size: number, seed = 0): number => {
 }
 
 export type Tint = (p: V3, n: V3, i: number, j: number) => RGB
-/** A skin over points, `wide` by `high` of them, row after row. It is seen from the side to which (along a row) x (along a column) looks; `turn`: from the other. `round`: a row ends where it begins. */
-export function skin(s: Sink, points: readonly V3[], wide: number, tint: RGB | Tint, stuff: number, { turn = false, round = false, keep }: { turn?: boolean; round?: boolean; keep?: (i: number, j: number) => boolean } = {}): void {
-  const high = points.length / wide, n: V3[] = [], c: RGB[] = [], side = turn ? -1 : 1
-  for (let j = 0; j < high; j++) for (let i = 0; i < wide; i++) {
+/** A skin over points, `wide` by `high` of them, row after row. It is seen from the side to which (along a row) x (along a column) looks; `turn`: from the other. `round`: a row ends where it begins.
+ * `cols`, `rows`: only the pieces from so many on to so many; it looks the way it does with all the others, so nobody sees where one piece ends and the next begins. */
+export interface Skin { turn?: boolean; round?: boolean; keep?: (i: number, j: number) => boolean; cols?: readonly [from: number, to: number]; rows?: readonly [from: number, to: number] }
+export function skin(s: Sink, points: readonly V3[], wide: number, tint: RGB | Tint, stuff: number, { turn = false, round = false, keep, cols: [i0, i1] = [0, wide - 1], rows: [j0, j1] = [0, points.length / wide - 1] }: Skin = {}): void {
+  const high = points.length / wide, n: V3[] = [], c: RGB[] = [], side = turn ? -1 : 1, across = i1 - i0 + 1
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
     const row = j * wide, a = round && i === 0 ? row + wide - 2 : row + Math.max(0, i - 1), b = round && i === wide - 1 ? row + 1 : row + Math.min(wide - 1, i + 1)
     const [u, v] = [sub(points[b]!, points[a]!), sub(points[Math.min(high - 1, j + 1) * wide + i]!, points[Math.max(0, j - 1) * wide + i]!)], up = mul(unit(cross(u, v)), side)
     n.push(up)
     c.push(typeof tint === 'function' ? tint(points[row + i]!, up, i, j) : tint)
   }
-  for (let j = 0; j < high - 1; j++) {
-    s.room(wide * 6)
-    for (let i = 0; i < wide - 1; i++) {
+  for (let j = j0; j < j1; j++) {
+    s.room(across * 6)
+    for (let i = i0; i < i1; i++) {
       if (keep && !keep(i, j)) continue
-      const q = [j * wide + i, j * wide + i + 1, (j + 1) * wide + i + 1, (j + 1) * wide + i]
-      for (const k of turn ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { const p = points[q[k]!]!, m = n[q[k]!]!; s.corner(p[0], p[1], p[2], m[0], m[1], m[2], c[q[k]!]!, stuff) }
+      const q = [j * wide + i, j * wide + i + 1, (j + 1) * wide + i + 1, (j + 1) * wide + i], m = (j - j0) * across + i - i0, o = [m, m + 1, m + across + 1, m + across]
+      for (const k of turn ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { const p = points[q[k]!]!, t = n[o[k]!]!; s.corner(p[0], p[1], p[2], t[0], t[1], t[2], c[o[k]!]!, stuff) }
     }
   }
 }
+/** Pieces of so many, from 0 to `all`. */
+export const pieces = (all: number, each: number): (readonly [number, number])[] => Array.from({ length: Math.ceil(all / each) }, (_, k) => [k * each, Math.min(all, (k + 1) * each)] as const)
 
 /** How a stone is cut: the planes it has broken along, how round its edges have become (small is rounder), and how rough it is. */
 export interface Stone { seed: number; r: V3; planes?: readonly (readonly [n: V3, at: number])[]; round?: number; rough?: number }
@@ -63,13 +67,14 @@ export function shapeOf({ seed, r, planes = broken(seed), round = 13, rough = 1 
 export function stone(s: Sink, it: Stone, n: number, tint: RGB | Tint, stuff: number, o: V3 = [0, 0, 0]): void {
   const at = shapeOf(it)
   for (const [x, y, z] of [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 1, 0], [0, 0, -1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [1, 0, 0], [0, -1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [0, 0, 1], [-1, 0, 0]]] as const) {
-    const points: V3[] = [], normals: V3[] = [], e = 0.6 / n
+    // One row more on each side, so that it goes on round the edge as it does here.
+    const points: V3[] = [], normals: V3[] = [], m = n + 3, grid: V3[] = []
     const dir = (u: number, v: number): V3 => unit([0, 1, 2].map((k) => x[k]! * 1 + y[k]! * Math.tan(u * 0.7854) + z[k]! * Math.tan(v * 0.7854)) as unknown as V3)
-    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
-      const [u, v] = [(2 * i) / n - 1, (2 * j) / n - 1]
-      const p = at(dir(u, v)), m = unit(cross(sub(at(dir(u + e, v)), at(dir(u - e, v))), sub(at(dir(u, v + e)), at(dir(u, v - e)))))
+    for (let j = -1; j <= n + 1; j++) for (let i = -1; i <= n + 1; i++) grid.push(at(dir((2 * i) / n - 1, (2 * j) / n - 1)))
+    for (let j = 1; j <= n + 1; j++) for (let i = 1; i <= n + 1; i++) {
+      const k = j * m + i, p = grid[k]!, out = unit(cross(sub(grid[k + 1]!, grid[k - 1]!), sub(grid[k + m]!, grid[k - m]!)))
       points.push(add(o, p))
-      normals.push(dot(m, p) < 0 ? mul(m, -1) : m)
+      normals.push(dot(out, p) < 0 ? mul(out, -1) : out)
     }
     s.room(n * n * 6)
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) for (const k of [0, 1, n + 2, 0, n + 2, n + 1]) {

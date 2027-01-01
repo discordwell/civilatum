@@ -1,6 +1,6 @@
 import { atIn, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import type { Live } from '../../cast/craft/alive'
-import { daisy, oxen, scarf, straw, type Leg } from '../../cast/figures/ox'
+import { collar, daisy, oxen, straw, type Leg } from '../../cast/figures/ox'
 import { daisySide, yawn } from '../../cast/habits'
 import { at, sized } from './bake'
 
@@ -40,6 +40,7 @@ export interface OxPose {
   fat?: number
   /** What only Greg has. */
   daisy?: boolean
+  /** The collar with the bell: it was a scarf until 2026-12-31. */
   scarf?: boolean
   /** What the others chew. */
   straw?: boolean
@@ -98,7 +99,7 @@ export function ox(s: Sink, f: Frame = WORLD, p: OxPose = {}): void {
     mien: { shut, wide: shut < 0.06 ? 0.7 : 0, gaze: p.gaze },
   })
   const graze = p.graze ?? 0
-  if (p.scarf) scarf(s, at(f, [mix(0.92, 1.12, sit), mix(1.95, 1.12, sit) - graze * 0.42, 0], (p.look ?? 0) * 0.55, 0, -0.27 + ((p.nod ?? 0) - graze) * 0.6), [Math.sin(step * 2) * 0.3 * stride, Math.sin(step) * 0.3 * stride])
+  if (p.scarf) collar(s, at(f, [mix(0.92, 1.12, sit), mix(1.95, 1.12, sit) - graze * 0.42, 0], (p.look ?? 0) * 0.55, 0, -0.27 + ((p.nod ?? 0) - graze) * 0.6), [Math.sin(step * 2) * 0.3 * stride, Math.sin(step) * 0.3 * stride])
   // From one corner of his mouth to the other: that is Greg.
   const side = p.live ? daisySide(p.live) : 1
   if (p.daisy) daisy(s, at(jaw, [0.24 + 0.2 * (1 - side * side), 0.14, 0.4 * side], -0.72 * side, 0, 0.26 - 0.49 * chew))

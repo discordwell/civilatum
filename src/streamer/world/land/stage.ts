@@ -69,7 +69,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
       if (sink.n > from) room = !last || now - last.at > 3 ? boxOf(sink.data, from, sink.n) : last
     } else {
       // Out of sight he is drawn as he is now, not as he was: only so one knows where he has got to.
-      const goes = hides && ((it: { n: number; low: V3; high: V3 }): boolean => hides(it, !!a.lure, gone.has(a.id))), it = keep(a, me, sink, s, shot, w, away, goes)
+      const goes = a.stays ? undefined : hides && ((it: { n: number; low: V3; high: V3 }): boolean => hides(it, !!a.lure, gone.has(a.id))), it = keep(a, me, sink, s, shot, w, away, goes)
       if (goes?.(it)) outOfTheWay.add(a.id)
       if (it.n) room = it
     }

@@ -76,6 +76,17 @@ export function oneOf(d: Float32Array, at: number, was?: One): One | null {
   return { it, row, foot, size, long: lengthOf(it) }
 }
 
+/** How much of each has gone out of his way, asked in the order in which they were drawn. What somebody wears goes with him: judged by its own size the collar of an ox had stayed in the air when he was gone, for a quarter
+ * of a second beside whoever was fished out of the river (2026-12-31). */
+export function goers(goes: Goings): (one: One, who: unknown, may: boolean) => number {
+  let last = 0
+  return (one, who, may) => {
+    const { it, foot, size } = one
+    if (!it.worn) last = may ? goes.of(who, ...boxOfOne(foot, size), 'lives') : 0
+    return last
+  }
+}
+
 export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
   const nets: (Net | undefined)[][] = []
   const dark = pass(gl, TOY_VERTEX, NOTHING)
@@ -191,7 +202,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       else if (left) more.later()
       last = begun
       missed.clear()
-      const now: Placed[] = []
+      const now: Placed[] = [], goer = goers(goes)
       let birds = 0
       /** Is he large enough to be seen, in which net, and by whom? */
       const place = (one: One, his: boolean, who: unknown = one): void => {
@@ -207,7 +218,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         const dx = x - him[0], dy = y - him[1], dz = z - him[2], along = dx * sun[0] + dy * sun[1] + dz * sun[2]
         const near = long(dx - along * sun[0], dy - along * sun[1], dz - along * sun[2]) < SHARP.half * 1.42 + 6 + size
         // Most are higher than they are wide.
-        const gone = his || !seen || far > goes.far() + size ? 0 : goes.of(who, ...boxOfOne(one.foot, size), 'lives')
+        const gone = goer(one, who, !his && !it.stays && seen && far <= goes.far() + size)
         now.push({ one, level, his, seen, near, gone, huge: size * 0.72 > HOUSE, cast: far < size * (it.afar ? (easy ? FLOCK.darker : FLOCK.dark) : easy ? DARKER : DARK) })
       }
       for (const [i, one] of ones.entries()) place(one, i >= others)

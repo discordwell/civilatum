@@ -79,7 +79,7 @@ export function* bench(site: Site): Generator<void, void, void> {
   site.way({ id: 'back', points: [[x0 + 1.4, y + 0.1, 50.7], [mid, y + 3.05, 50.45], [x1 - 0.4, y + 6, 50.2]], pull: 1.6 })
   layCat(site, { at: [CAT.x, y, CAT.z], yaw: 0 })
   // From the grass up to it, over the boots.
-  const a: V3 = [x0 - 20.4, 21.6, 52.2], b: V3 = [x0 + 0.5, y + 0.24, 51.3]
+  const a: V3 = [x0 - 19.6, 21.7, 54.4], b: V3 = [x0 + 0.5, y + 0.24, 51.3]
   piece(site, [a[0], a[1] - 0.05, a[2]], [b[0], b[1] - 0.05, b[2]], { c: [0.49, 0.42, 0.33], end: RINGS, stuff: ALP.board, cut: ALP.cut, high: 0.2, wide: 1.5, n: 48, square: 9, bow: 0.07, floor: 'wood' })
   site.way({ id: 'up', points: [[a[0] - 2, a[1] + 0.2, a[2] + 0.2], [a[0], a[1] + 0.2, a[2]], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.2, (a[2] + b[2]) / 2], b, [b[0] + 1.6, y, 50.8]], pull: 2.6 })
   yield

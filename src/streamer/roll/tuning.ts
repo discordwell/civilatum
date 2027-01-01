@@ -23,6 +23,9 @@ export const T = {
   hold: 1.7,
   damping: 4.25, centre: 2.5, runaway: 7, drift: 2.65,
   danger: 0.43, saved: 0.18, tip: 1, steer: 1.4, shake: 0.36, stale: 1.5,
+  // Where he comes in the plate throws him over this hard, so far over he hangs there, and behind it he comes upright this fast, and a key that is still
+  // down throws him over so much less: who answers late had swung to and fro until he fell.
+  sags: 12, hangs: 0.8, rights: 9, eases: 0.4,
   canvas: 4.4, touch: 0.12,
   cone: 1.5, hat: 0.12,
   /** How far the button at the end of the way gives. */

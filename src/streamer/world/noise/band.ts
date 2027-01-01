@@ -30,8 +30,6 @@ export interface Mood {
   /** What a game asks of its band, see Hearing in index.ts. */
   rush: number
   lost: number
-  /** So much of the band there is at most, 0 to 1 (Sounds.rich). */
-  rich?: number
   /** 1 is night. */
   night: number
   /** The line he is on (isle/lines), and the tick of the state. */
@@ -47,6 +45,7 @@ export interface Mood {
   stood?: number
   /** On the alp: how many bells have rung, and the hour (alp/hours.ts). */
   bells?: number
+  plays?: boolean
   hour?: number
 }
 export interface Band {
@@ -59,8 +58,8 @@ export interface Band {
   look?(t: number, m: Mood): void
   /** Saved, arrived, found: everybody at once. */
   glad?(t: number): void
-  /** The great bell of the alp has rung. */
-  great?(t: number): void
+  /** The great bell of the alp has rung, in that tick. */
+  great?(tick: number): void
   /** He is down: whatever it does about that. */
   fall?(t: number): void
   /** Not a sound more. */

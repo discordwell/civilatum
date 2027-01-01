@@ -34,10 +34,10 @@ export const ALP_FLOORS: Record<AlpFloor, FloorSound> = {
     strip(k) {
       const swell = lumps(k, 1.9)
       k.noise(70, 380, 0.09, (m) => 0.45 + 0.55 * swell(m))
-      k.strew(k.long * 30, () => ({ w: pebble(k.dice, 1100, 5200), gain: 0.7 * loose(k.dice, 5) }))
+      k.strew(k.long * 11, () => ({ w: pebble(k.dice, 1100, 4200), gain: 0.55 * loose(k.dice, 5) }))
       k.strew(k.long * 0.5, () => ({ w: pebble(k.dice, 700, 1600), gain: 0.9 * k.dice() }))
     },
-    body: [[150, 1.3, 1.3], [640, 1.1, 0.7], [2700, 0.9, 0.5]],
+    body: [[150, 1.3, 1.5], [520, 1.1, 0.7], [1900, 0.9, 0.25]],
     bare: 0.4, open: [2400, 6800], loud: -45, thunk: -3, hard: 0.4, dust: 'low',
     struck: [[104, 0.11, 0.55], [215, 0.06, 0.3]],
   },
@@ -88,8 +88,8 @@ export const ALP_FLOORS: Record<AlpFloor, FloorSound> = {
       k.strew(k.long * 0.4, () => ({ w: push(5 + 3 * k.dice(), k.dice, 0.3), gain: 6 + 7 * k.dice() }))
       k.strew(k.long * 3, () => ({ w: push(0.5, k.dice, 0.6), gain: 0.8 * loose(k.dice) }))
     },
-    body: [[112, 4, 1.7], [296, 5, 1.2], [705, 5, 0.6]],
-    bare: 0.12, open: [1600, 4600], loud: -41, hard: 0.65,
+    body: [[112, 4, 1.8], [262, 5, 1.2], [560, 4, 0.4]],
+    bare: 0.08, open: [1200, 3200], loud: -41, hard: 0.65,
     struck: [[112, 0.2, 0.65], [231, 0.13, 0.5], [518, 0.08, 0.3], [1040, 0.04, 0.16]],
   },
   // Split larch, one over the other, held by stones: every one of them is loose, and says so to its neighbour.
@@ -147,7 +147,7 @@ export const ALP_FLOORS: Record<AlpFloor, FloorSound> = {
       k.strew(k.long * 90, (i) => ({ w: ring(push(0.18, k.dice, 0.9), [[1700 + 2400 * k.dice(), 0.005, 0.8]], 0.008), gain: 0.55 * loose(k.dice, 3) * (0.3 + swell(i * 0.011)) }))
       k.noise(260, 900, 0.03, swell)
     },
-    body: [[330, 1.3, 0.8], [1150, 1.3, 0.8], [2800, 1.3, 0.6]],
+    body: [[300, 1.6, 1.2], [820, 1.8, 1.2], [2300, 1.3, 0.3]],
     bare: 0.4, open: [2600, 5600], loud: -45, thunk: -6, hard: 0.1, dust: 'high',
     struck: [[92, 0.07, 0.45], [480, 0.03, 0.25]],
   },
@@ -159,8 +159,8 @@ export const ALP_FLOORS: Record<AlpFloor, FloorSound> = {
       k.noise(900, 3800, 0.022, swell)
       k.noise(70, 220, 0.03)
     },
-    body: [[130, 1, 0.8], [1500, 1, 0.7], [2900, 1.2, 0.5]],
-    bare: 0.5, open: [2800, 6200], loud: -47, thunk: -8, hard: 0.03, dust: 'high',
+    body: [[130, 1, 0.5], [2600, 1, 0.6], [4600, 1.2, 0.7]],
+    bare: 0.7, open: [4200, 9500], loud: -47, thunk: -8, hard: 0.03, dust: 'high',
     struck: [[78, 0.08, 0.4]],
   },
   // A milk can, from inside: the whole belly of it speaks.
@@ -171,8 +171,8 @@ export const ALP_FLOORS: Record<AlpFloor, FloorSound> = {
       k.strew(k.long * 1.6, () => ({ w: push(3 + 3 * k.dice(), k.dice, 0.4), gain: 3 + 5 * k.dice() }))
       k.strew(k.long * 5, () => ({ w: push(0.4, k.dice, 0.4), gain: 0.5 * loose(k.dice) }))
     },
-    body: [[98, 5, 1.9], [247, 7, 1.7], [611, 7, 1.1]],
-    bare: 0.14, open: [2200, 6800], loud: -38, hard: 0.95,
+    body: [[98, 5, 1.5], [418, 8, 1.7], [1290, 9, 1.5]],
+    bare: 0.2, open: [3200, 8800], loud: -38, hard: 0.95,
     struck: [[98, 0.7, 0.6], [161, 0.55, 0.45], [247, 0.8, 0.4], [418, 0.5, 0.25], [963, 0.45, 0.16], [2140, 0.3, 0.1]],
   },
   // Short hair over something as large as a hill, warm, and it gives.

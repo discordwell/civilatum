@@ -68,11 +68,10 @@ function* jobs(band: BandId): Generator<() => void> {
   for (const id of CREATURES) yield () => void creature(id)
   for (const id of THING_IDS) for (const h of [0.1, 0.5, 1]) yield () => (knock(id, h, 0), knock(id, h, 1))
 }
-/** The first minute of the finished game first: he comes out over flagstones and rolls on earth. */
+/** The first minute of the finished game first: he comes out over flagstones and grass and rolls on earth. */
 function* alp(): Generator<() => void> {
   const under = (f: (typeof ALP_FLOOR_IDS)[number]) => () => { stripOf(f); treads(f); for (let n = 0; n < THUNKS; n++) thunkOn(f, n) }
-  yield under('flag')
-  yield under('earth')
+  for (const f of ['turf', 'flag', 'earth'] as const) yield under(f)
   const [tune, place] = [alpTune(), alpPantry()]
   for (let n = 0; n < 7; n++) { const job = place.next().value; if (job) yield job }
   yield* tune

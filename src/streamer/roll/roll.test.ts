@@ -431,3 +431,42 @@ it('whoever stands before the parked car and does what the climb tells him is ov
   }
   expect({ over: s.x > 92, falls: s.falls.length }).toEqual({ over: true, falls: 0 })
 })
+
+// Out on the island A and D steer, in here they keep him upright, and that he found out at the first bar in his way: 36 s for something as high as his knee (a stranger, 2026-12-31).
+it('leans whoever comes in once, with the key for it beside him, and nobody goes over there', () => {
+  for (const seed of [1, 2, 3, 4, 5, 6]) for (const hand of ['none', 'told', 'wrong'] as const) {
+    const s = startAt({ seed }, 0), one = teller({ lean: 0, jump: 0 })
+    let [told, lean] = [0, 0]
+    s.speed = PACE
+    while (s.x < 7.8) {
+      const tells = one.look(s, { drive: 1, lean })
+      told ||= tells.lean && s.x
+      lean = hand === 'none' ? 0 : hand === 'told' ? tells.lean : -tells.lean
+      step(s, { drive: 1, lean })
+      expect(s.fall, `${hand} ${seed} at ${s.x}`).toBeNull()
+    }
+    expect(told, `${hand} ${seed}`).toBeGreaterThan(0)
+    // Whoever does nothing at all stands upright again before the bar.
+    if (hand === 'none') while (s.x < 12) step(s, { drive: 1 })
+    if (hand === 'none') expect({ falls: s.falls.length, upright: Math.abs(s.lean) < 0.3 }).toEqual({ falls: 0, upright: true })
+  }
+})
+
+// "Space shows long before the spot and goes out at it, nobody says that he springs when one lets go": five jumps for the parked car (a stranger, 2026-12-31).
+it('has the space bar lie there from where he should press to where he should let go, with nothing on it, and spring up once he has', () => {
+  const c = courseOf({ course: 'full' })
+  for (const x of [...c.gaps.map((g) => g.from), c.things.find((t) => t.kind === 'car')!.x, c.things.find((t) => t.kind === 'bar')!.x]) {
+    const s = startAt({ seed: 3 }, x - 12), one = teller({ lean: 0, jump: 0 })
+    let [bar, seen, sprung, jump] = [null as null | { from: number; to: number }, 0, 0, false]
+    s.speed = PACE
+    while (!s.fall && s.x < x + 0.4 && s.tick < 600) {
+      const { bar: b } = one.look(s, { drive: 1, jump })
+      if (b?.sprung === null) [bar, seen] = [{ from: b.from, to: b.to }, seen + +(s.x < b.from)]
+      if (b && b.sprung !== null) sprung++
+      jump = !!b && b.sprung === null && s.x > b.from && s.x < b.to
+      step(s, { drive: 1, jump, lean: Math.abs(s.lean) > 0.2 ? -Math.sign(s.lean) : 0 })
+    }
+    expect({ x, fell: !!s.fall, early: seen > 20, springs: sprung > 5 }).toEqual({ x, fell: false, early: true, springs: true })
+    expect(c.things.filter((t) => ['cone', 'ducks', 'flag'].includes(t.kind) && t.x + t.long > bar!.from && t.x < bar!.to + 0.3 && Math.abs(t.z) < t.wide + 0.9).map((t) => t.x)).toEqual([])
+  }
+})

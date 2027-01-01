@@ -27,5 +27,7 @@ export const edge: Place = {
     mouths(site, 'edge.root.mouth', [{ at: ROOT, yaw: S - 0.13, seen: [-1.4, 16, 201], deep: 24, run: 5, least: 4 }], (s) => s.ride.kind === 'wheel' && s.tick - (s.ride.meant ?? -9999) < 400)
     site.spot('gate', 2, 160, S)
     site.spot('view', 10, 199, S)
+    // Where the jackdaw sets him down: before the root, for another try (alp/folk/fetch.ts).
+    site.spot('again', 0.9, 184, S - 0.04)
   },
 }

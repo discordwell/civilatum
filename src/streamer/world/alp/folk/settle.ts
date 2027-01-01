@@ -1,11 +1,11 @@
-import { Sink, smooth, stamp, turned } from '../../../deadwatch/ending/mesh'
+import { dice, Sink, smooth, stamp, turned, type Frame } from '../../../deadwatch/ending/mesh'
 import { edge } from '../height'
 import { say } from '../../ride/moments'
 import type { LiftMe } from '../../isle/lift'
 import { liftsOf, meOf, type Lift } from '../../isle/lift'
 import { pileOf } from '../../isle/pile'
 import type { Site, State, V3, World } from '../../types'
-import { colony, crowds } from './crowds'
+import { crowds } from './crowds'
 import { DORMOUSE } from './dormouse'
 import { fetcher } from './fetch'
 import { guest, type Guest } from '../guest'
@@ -19,11 +19,11 @@ import { SNAIL } from './snail'
 
 // Who of them waits where, where he wants to be, and what each does by himself. How they look is in their own files; how anybody gets on and rides is that of everybody (isle/lift.ts).
 //
-// Where he wants to be is a spot called `snail.home`, `frog.home`, `dormouse.home`, `hedgehog.home` or `marmot.home`, set by whoever builds that place, under whatever place it is. Until there is one it is here. It has to be within
-// fifteen metres of a path, or have one of its own: whoever is taken there is led along the paths (isle/route.ts).
+// Where he wants to be is a spot called `snail.home`, `frog.home`, `dormouse.home`, `hedgehog.home` or `marmot.home`, set by whoever builds that place, under whatever place it is. Until there is one it is here. It has to be
+// where one gets straight to it from a path: along those whoever takes him there is led (isle/route.ts).
 
 const HOMES = {
-  snail: [106, 138, -0.5], frog: [243, 35, 0], dormouse: [-223, -34, Math.PI], hedgehog: [-168, -184, -0.6], marmot: [122, -296, -Math.PI / 2],
+  snail: [106, 138, -0.5], frog: [243, 35, 0], dormouse: [-223, -34, Math.PI], hedgehog: [-164, -175.5, -1.4], marmot: [122, -296, -Math.PI / 2],
 } as const satisfies Record<string, readonly [x: number, z: number, yaw: number]>
 type Who = keyof typeof HOMES
 
@@ -32,7 +32,13 @@ const settled = new WeakSet<World>()
 function finds(w: World): void {
   if (settled.has(w)) return
   settled.add(w)
-  for (const { id, lift: l } of liftsOf(w)) if (id in HOMES) (l as { to: Lift['to'] }).to = Object.keys(w.spots).find((n) => n.endsWith(`${id}.home`) && !n.startsWith('alp.')) ?? `alp.${id}.home`
+  for (const { id, lift } of liftsOf(w)) {
+    if (!(id in HOMES)) continue
+    const l = lift as { to: Lift['to']; stays?: Lift['stays'] }, to = Object.keys(w.spots).find((n) => n.endsWith(`${id}.home`) && !n.startsWith('alp.')) ?? (id === 'marmot' && w.spots['rocks.home'] ? 'rocks.home' : `alp.${id}.home`), { at, yaw } = w.spots[to]!
+    l.to = to
+    // Whoever lies in one place for good lies in that one.
+    if (l.stays) l.stays = [at[0], at[2], yaw]
+  }
 }
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 const go = (me: LiftMe, s: State, does: LiftMe['does']): void => { me.does = does; me.since = s.tick }
@@ -44,15 +50,22 @@ function stays(me: LiftMe, s: State): void {
 /** And gets on as soon as the wheel is near enough: he does not come to it. */
 const passes = (_me: LiftMe, s: State, _w: World, far: number): boolean => far < 4.6 && Math.abs(s.ride.v) < 13
 
-/** The snail goes on, a metre in ten seconds: to the lettuces while he waits, and among them when he is there. He never turns round. */
-const PACE = 0.1 / 60
-function crawls(me: LiftMe, w: World, yaw: number): void {
-  const at: V3 = [me.at[0] + Math.cos(yaw) * PACE, me.at[1], me.at[2] - Math.sin(yaw) * PACE], y = w.solid.under(at[0], at[1] + 0.8, at[2])?.y
+/** The snail goes on, a metre in ten seconds: to the lettuces while he waits, and among them when he is there. He never turns round; but the way bends a little, and after seven minutes he comes by where he has been. */
+const PACE = 0.1 / 60, WIDE = 6.5
+function crawls(me: LiftMe, s: State, w: World): void {
+  if ((s.night ?? 0) > 0.6) return
+  // The way he goes is his own: where he looks meanwhile is that of everybody who waits (isle/lift.ts).
+  const own = (me.own ??= { yaw: me.yaw }) as { yaw: number }
+  own.yaw += PACE / WIDE
+  const at: V3 = [me.at[0] + Math.cos(own.yaw) * PACE, me.at[1], me.at[2] - Math.sin(own.yaw) * PACE], y = w.solid.under(at[0], at[1] + 0.8, at[2])?.y
+  // Something stands there: he goes round it.
   if (y !== undefined && Math.abs(y - me.at[1]) < 0.3) me.at = [at[0], y, at[2]]
+  else own.yaw += 0.02
+  if (me.does === 'there') me.yaw = own.yaw
 }
 
 /** The frog: how long he sits still up there, in ticks, from and to. And how fast he goes up: whoever sits on him goes up too, and comes down after him. */
-const STILL = [250, 520] as const, LEAPS = 9, OTHERS = 10.5
+const STILL = [230, 640] as const, LEAPS = 9, OTHERS = 10.5
 function hops(me: LiftMe, s: State, w: World): void {
   if (me.does !== 'rides') return void (me.own = undefined)
   const own = (me.own ??= { at: -1e6, next: s.tick + 200 } satisfies Jumps) as Jumps
@@ -61,7 +74,7 @@ function hops(me: LiftMe, s: State, w: World): void {
   // No two waits are equally long, and never in the air, in a fall or where the mouse has to be steady.
   if (s.fall || s.held || (s.ride.kind === 'wheel' && (s.ride.air > 0 || s.ride.danger > 0.25))) return void (own.next = s.tick + 30)
   own.at = s.tick
-  own.next = s.tick + STILL[0] + ((s.tick * 7919) % (STILL[1] - STILL[0]))
+  own.next = s.tick + STILL[0] + Math.round(dice(s.tick * 0.731 + me.nth) * (STILL[1] - STILL[0]))
   say(s, 'frog-hops', 3, me.at, 1, 'frog')
   for (const { me: o } of pileOf(w, s)) if (o.does === 'rides' && o.nth >= me.nth) {
     o.up = (o.up ?? 0) + 0.02
@@ -87,38 +100,45 @@ function pricks(me: LiftMe, s: State, w: World): void {
   }
 }
 
-/** The marmot sees everything first: how far ahead, how near somebody large has to be; and so long he is content. */
-const LOOKS = { ahead: [9, 14, 20], near: 34, again: 260 } as const
-const LARGE = /hen|cock|greg|cat|eagle/
+/** The marmot sees everything first: how far ahead, and how near somebody large has to be. Each thing once, and not again for so many ticks; and a while between any two of them. */
+const LOOKS = { ahead: [9, 14, 20], near: 34, gap: 300, again: { abyss: 1300, large: 2400, bend: 700 } } as const
+const LARGE = /hen|cock|greg|cat|eagle|owl/
 function watches(me: LiftMe, s: State, w: World): void {
-  const own = (me.own ??= { at: -1e6 } satisfies Watch) as Watch
-  if (me.does !== 'rides') return
-  if (s.tick - own.at < LOOKS.again || s.tick % 5 || s.fall || Math.abs(s.ride.v) < 2) return
-  const { at, yaw, v } = s.ride, way = v < 0 ? -1 : 1, before = (d: number): V3 => [at[0] + Math.cos(yaw) * d * way, at[1], at[2] - Math.sin(yaw) * d * way]
+  const own = (me.own ??= { at: -1e6 } satisfies Watch) as Watch & { said?: Record<string, number> }
+  if (me.does !== 'rides' || s.tick - own.at < LOOKS.gap || s.tick % 5 || s.fall || Math.abs(s.ride.v) < 2) return
+  const { at, yaw, v } = s.ride, way = v < 0 ? -1 : 1, before = (d: number): V3 => [at[0] + Math.cos(yaw) * d * way, at[1], at[2] - Math.sin(yaw) * d * way], said = (own.said ??= {}), fresh = (what: string, again: number): boolean => s.tick - (said[what] ?? -1e6) > again
+  const calls = (what: string, sees: V3): void => { own.at = said[what] = s.tick; own.sees = sees; say(s, 'marmot-whistles', 3, me.at, 1, 'marmot') }
   // The end of the world.
-  const abyss = LOOKS.ahead.map(before).find((p) => edge(p[0], p[2]) < 5)
-  // Somebody large.
-  const who = abyss ? null : w.actors.find((a) => { if (!LARGE.test(a.id) || a.id.startsWith('bell')) return false; const m = s.cast[a.id], o = (m !== undefined && a.where?.(m, w)) || a.at; return flat(o, at) < LOOKS.near })
+  const abyss = fresh('abyss', LOOKS.again.abyss) ? LOOKS.ahead.map(before).find((p) => edge(p[0], p[2]) < 5) : undefined
+  if (abyss) return calls('abyss', abyss)
+  // Somebody large: each of them once in a while.
+  for (const a of w.actors) {
+    if (!LARGE.test(a.id) || a.id.startsWith('bell') || !fresh(a.id, LOOKS.again.large)) continue
+    const m = s.cast[a.id], o = (m !== undefined && a.where?.(m, w)) || a.at
+    if (flat(o, at) < LOOKS.near) return calls(a.id, o)
+  }
   // A bend, taken fast.
-  const bend = !abyss && !who && s.ride.kind === 'wheel' && Math.abs(v) > 8 && Math.abs(s.ride.lean) > 0.3
-  if (!abyss && !who && !bend) return
-  own.at = s.tick
-  own.sees = abyss ?? who?.at ?? before(12)
-  say(s, 'marmot-whistles', 3, me.at, 1, 'marmot')
+  if (s.ride.kind === 'wheel' && Math.abs(v) > 6.5 && Math.abs(s.ride.lean) > 0.22 && fresh('bend', LOOKS.again.bend)) calls('bend', before(12))
 }
-/** The tick at which the young one has last whistled at home: all of them stand (crowds.ts). */
-const whistled = (s: State): number => { const me = meOf(s, 'marmot'); return me?.does === 'there' ? ((me.own as Watch | undefined)?.at ?? -1e6) : -1e6 }
+/** The tick at which the young one has last whistled at home: then all of them stand (places/rocks/marmots.ts). */
+export const whistled = (s: State): number => { const me = meOf(s, 'marmot'); return me?.does === 'there' ? ((me.own as Watch | undefined)?.at ?? -1e6) : -1e6 }
+
+/** What one hears of somebody who says nothing: the snail's very small "wheee" when he has never been so fast, a snore, a snuffle. Seldom, and only from near by. */
+function murmurs(me: LiftMe, s: State, what: 'wheee' | 'dozes' | 'snuffles', every: number): void {
+  if (s.tick % every || flat(me.at, s.ride.at) > 9) return
+  if (what === 'wheee' ? me.does === 'rides' && Math.abs(s.ride.v) > 7.5 : me.does !== 'flies') say(s, what, 1, me.at, 0.5, what)
+}
 
 /** What each of them does besides, every tick. */
 const DOES: Readonly<Record<Who, Partial<Lift>>> = {
   snail: {
     at: [-34, 111, 0], boards: passes,
-    step(me, s, w) { stays(me, s); if (me.does === 'waits' && s.tick > 1) crawls(me, w, me.yaw) },
-    lives(me, _s, w) { crawls(me, w, me.yaw); return true },
+    step(me, s, w) { stays(me, s); murmurs(me, s, 'wheee', 410); if (me.does === 'waits' && s.tick > 1) crawls(me, s, w) },
+    lives(me, s, w) { crawls(me, s, w); return true },
   },
-  dormouse: { at: [-58, -176, -0.6], boards: passes, step: stays, stays: [HOMES.dormouse[0], HOMES.dormouse[1], HOMES.dormouse[2]] },
+  dormouse: { at: [-58, -176, -0.6], boards: passes, step(me, s) { stays(me, s); murmurs(me, s, 'dozes', 330) }, stays: [HOMES.dormouse[0], HOMES.dormouse[1], HOMES.dormouse[2]] },
   frog: { at: [70, 128, 0.4], step: hops },
-  hedgehog: { at: [-150, 175, 1.2], step: pricks },
+  hedgehog: { at: [-147, 158.5, -1.2], step(me, s, w) { pricks(me, s, w); murmurs(me, s, 'snuffles', 470) } },
   marmot: {
     at: [66, -178, 0.6], step: watches,
     // There he keeps watch as all of them do, one after the other.
@@ -129,8 +149,8 @@ const DOES: Readonly<Record<Who, Partial<Lift>>> = {
 export const STANDS: readonly (readonly [x: number, z: number])[] = (Object.keys(HOMES) as Who[]).flatMap((id) => [DOES[id].at, HOMES[id]].flatMap((p) => (p ? [[p[0], p[1]] as const] : [])))
 const LOOK: Readonly<Record<Who, Lift>> = { snail: SNAIL, frog: FROG, dormouse: DORMOUSE, hedgehog: HEDGEHOG, marmot: MARMOT }
 
-/** How far each of them turns up there to the side on which the eye is: so one sees a face and no back. The snail least, for he wants the wind in his. */
-const TURNED: Readonly<Record<Who, number>> = { snail: 0.8, dormouse: 1.15, frog: 1, hedgehog: 1.15, marmot: 0.75 }
+/** How far each of them turns up there to the side on which the eye is: so one sees a face and no back. The snail a little less, for he wants the wind in his. */
+const TURNED: Readonly<Record<Who, number>> = { snail: 1.1, dormouse: 1.15, frog: 1, hedgehog: 1.15, marmot: 0.75 }
 const part = new Sink()
 function aside(most: number, draw: Lift['draw']): Lift['draw'] {
   const sides = new WeakMap<object, number>()
@@ -149,10 +169,14 @@ function aside(most: number, draw: Lift['draw']): Lift['draw'] {
   }
 }
 
-/** What each wants, burnt into a slice of a branch, and where that hangs on him: how far ahead his neck is, how high, how broad (alp/guest.ts). */
-const HANGS: Readonly<Record<Who, Pick<Guest, 'wants' | 'neck' | 'slice' | 'hangs'>>> = {
-  snail: { wants: 'lettuce', neck: [0.98, 0.78, 0.2], slice: 0.33 }, frog: { wants: 'pond', neck: [0.62, 0.66, 0.36], slice: 0.33 }, dormouse: { wants: 'hollow', neck: [0.7, 0.72, 0.34], slice: 0.36 },
-  hedgehog: { wants: 'hedge', neck: [0.8, 0.86, 0.34], slice: 0.38 }, marmot: { wants: 'rocks', neck: [0.36, 1.9, 0.36], slice: 0.42 },
+/** A slice of a branch that is held or leans: `up` is how far it looks to the sky (0: straight ahead), `round` how far to his left. */
+const held = (o: V3, up: number, round = 0): Frame => turned(o, Math.PI / 2 + round, -up, 0)
+/** What each wants, burnt into a slice of a branch, and where that is on him (alp/guest.ts): before his chest, clear of his fur and below his mouth. The hedgehog holds it out in his own hands. It leans on the
+ * dormouse's tail while he sleeps, and lies on his back while he rides, for that is what one sees of him then. */
+export const HANGS: Readonly<Record<Who, Pick<Guest, 'wants' | 'neck' | 'slice' | 'hangs'>>> = {
+  snail: { wants: 'lettuce', neck: [1.2, 0.6, 0.2], slice: 0.27 }, frog: { wants: 'pond', neck: [0.62, 0.66, 0.36], slice: 0.33 }, marmot: { wants: 'rocks', neck: [0.58, 1.9, 0.36], slice: 0.3 },
+  hedgehog: { wants: 'hedge', neck: [0.8, 0.5, 0.34], slice: 0.29, hangs: () => held([1, 0.27, 0], 0.95) },
+  dormouse: { wants: 'hollow', neck: [0.7, 0.72, 0.34], slice: 0.32, hangs: (p) => (p.does === 'waits' ? held([1.4, 0.3, 0.36], 0.35, -0.15) : held([-0.3, 1.2, 0], 0.94, Math.PI)) },
 }
 /** All who want to be taken somewhere. One line in the builder of the alp. */
 export function passengers(site: Site): void {
@@ -173,5 +197,4 @@ export function folk(site: Site): void {
   lifeOf(site)
   flyers(site)
   crowds(site)
-  colony(site, whistled, (w) => { finds(w); return w.spots[liftsOf(w).find((a) => a.id === 'marmot')!.lift.to as string]!.at })
 }

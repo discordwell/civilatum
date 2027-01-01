@@ -231,14 +231,14 @@ export interface Sounds {
   band?: 'organ' | 'march' | 'surf' | 'radio' | 'beeps' | 'mouth' | 'thunk' | 'line' | 'alp' | 'none'
   /** `band: 'alp'`: how many of the twelve bells have rung. With each one more joins in. noise/alp/band.ts */
   bells?: number
+  /** `band: 'alp'`: they play by themselves, slowly, all of them, whatever the wheel does: everybody is together. */
+  plays?: boolean
   /** Silence is better: the music leaves within three seconds, and comes back when this is gone. */
   hush?: boolean
   /** Inside something, or under water. */
   dull?: number
   /** The rules stand still, and it is no pause: a title. The band plays on. */
   standing?: boolean
-  /** So much of the band there is at most, 0 one of them alone, 1 everybody. By games/alp: with each bell there is more of it. noise/combo.ts */
-  rich?: number
   /** The last lap, a hurry: the marching band runs out of breath. */
   rush?: number
   /** The radio's station is lost: the storm is near. */
@@ -495,7 +495,8 @@ export interface HatMove { speed?: number; lean?: number; turn?: number; thunk?:
   /** Which way is up, as the hat sees it: for water. Written by hero/hats.ts. */ up?: V3
   /** Its paints so many times as bright: what is more than white is a light of its own (draw/toys.ts). Written by isle/finds.ts. */ blaze?: number
   /** What has become of it, whatever that is: how bald the clock is, how far the cone is open. And how hard he has just come down, how wet he is, and how dark it is, each 0 to 1. By alp/hats/live.ts */
-  own?: number; lands?: number; wet?: number; dark?: number }
+  own?: number; lands?: number; wet?: number; dark?: number
+  /** Another one sits on it: a stalk bends aside. Written by hero/hats.ts. */ under?: boolean }
 export interface Hat {
   id: string
   /** In its own frame: the origin sits on the head, y up, facing +x. `t` in seconds; a number for `move` is his speed. */
@@ -543,6 +544,8 @@ export interface Actor<S = unknown> {
   seen?: number
   /** What it draws comes all at once, and just when it is heard: near him it is drawn anew at least every second tick (land/kept.ts). */
   sudden?: boolean
+  /** It is never left out of the picture, however large it is and whatever it covers: it is what one looks at just then. By alp/bells.ts, read by land/stage.ts */
+  stays?: boolean
   /** From one picture to the next it is somewhere else, and nobody can foresee where: it is drawn anew in every one (land/stage.ts). By isle/cursor. */
   roams?: boolean
   /** How it begins: plain JSON. */
@@ -1188,6 +1191,8 @@ export interface State {
   tall?: number
   /** So much of another pose he still has, 0 to 1, for one picture and never saved: places/heap/inside.ts, where the climb hands him over. */
   lead?: { pose: Pose; much: number } | null
+  /** Who rides along has stayed behind, and sits there and waves until he is back. By places/heap/gate.ts, read by isle/pile.ts and isle/lift.ts. */
+  stays?: Frame | null
   /** Another style for everything, now: 1985, while he is behind the bank's door. places/trail/bank.ts */
   style?: Style | null
   /** Rules a bug or a game changes for the wheel, for as long as it likes: ride/wheel.ts reads them. `g` 0.3 is the moon; `sure` he cannot fall. */

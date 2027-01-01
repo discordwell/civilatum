@@ -4,7 +4,7 @@ import { mix, rise } from '../../../land/noise'
 import { throwHim } from '../../../ride/fling'
 import { say } from '../../../ride/moments'
 import { DT } from '../../../ride/tuning'
-import { STUFF, type Site, type State } from '../../../types'
+import type { Site, State } from '../../../types'
 import { ALP } from '../../stuff'
 import { BARREL, HOIST } from './plan'
 import { cap, each, GREY, HONEY, MOSS, moss, once, paler, place, ROCK, SILVER, skin, stone, WARM } from './timber'
@@ -87,10 +87,10 @@ const goes = clamp(1 - me.leaf / 90), up = r.up, fore = s.held === ID ? -0.12 : 
     },
   })
 }
-const WATER: RGB = [0.16, 0.2, 0.14]
+const WATER: RGB = [0.2, 0.27, 0.22]
 function water(sink: Sink, me: Me, s: State): void {
   const y = level(me, s), rows: V3[][] = [0, 0.22, 0.45, 0.68, 0.86, 1].map((u) => Array.from({ length: 22 }, (_, j): V3 => { const a = (j / 22) * Math.PI * 2, r = u * (BARREL.r - 0.35); return [BARREL.x + Math.cos(a) * r, Math.max(y + wave(me, s, r, a), BARREL.foot + 3), BARREL.z + Math.sin(a) * r] }))
-  skin(sink, rows, WATER, STUFF.gloss)
+  skin(sink, rows, WATER, ALP.dew)
   for (let i = 0; i < 4; i++) {
     const a = i * 2.2 + s.tick * 0.0016 * (i % 2 ? 1 : -0.7), r = 1.6 + 0.8 * i
     if (i === 0 && me.leaf) continue
@@ -147,9 +147,9 @@ export function* staves(site: Site): Generator<void, void, void> {
     for (const u of [0.08, 0.27, 0.72, 0.93]) {
       const w = wide(u) + 0.08, y = foot + high * u
       const rows = Array.from({ length: 33 }, (_, i): V3[] => { const a = (i / 32) * Math.PI * 2, q = (dy: number, dr: number): V3 => [x + Math.cos(a) * (w + dr), y + dy + 0.05 * Math.sin(a * 3), z + Math.sin(a) * (w + dr)]; return [q(0.42, 0), q(0.3, 0.2), q(-0.3, 0.2), q(-0.42, 0)] })
-      skin(s, rows, each([0.33, 0.22, 0.14], u * 100, 0.1), ALP.bark, false)
+      skin(s, rows, each([0.4, 0.3, 0.2], u * 100, 0.1), ALP.beam, false)
     }
-    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2 + 0.2; stone(s, turned([x + Math.cos(a) * 4.3, foot - 0.75, z + Math.sin(a) * 4.3], -a, 0, 0.04 * (dice(i) - 0.5)), [2, 0.85, 1.9], each(mix3(ROCK, WARM, dice(i + 4)), i), i + 700, { stuff: ALP.wall, square: 0.14 }) }
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2 + 0.2; stone(s, turned([x + Math.cos(a) * 4.3, foot - 0.75, z + Math.sin(a) * 4.3], -a, 0, 0.04 * (dice(i) - 0.5)), [2, 0.85, 1.9], each(mix3(ROCK, WARM, dice(i + 4)), i), i + 700, { stuff: ALP.rock, square: 0.14 }) }
     for (let i = 0; i < 12; i++) { const a = i * 2.4; moss(s, turned([x + Math.cos(a) * 5.6, foot - 0.2, z + Math.sin(a) * 5.6], i), 0.7 + 0.5 * dice(i), 0.4, i + 30, each(MOSS, i, 0.2)) }
   }, { seen: 300 })
   // One bumps into it from outside, and falls into it from above.

@@ -1,7 +1,6 @@
-import { add, dice, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
-import { piece, turned } from '../../../cast/paint'
+import { add, dice, turned, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { beginFall, say } from '../../../ride'
-import type { Actor, Site, State } from '../../../types'
+import type { Actor, Prop, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
 import { each, HONEY, SILVER } from '../hut/timber'
 import { MOLE, RAKE } from './plan'
@@ -11,7 +10,7 @@ import { limb } from './tools'
 
 const LONG = RAKE.long, HALF = 5.9, WOOD: RGB = [0.6, 0.52, 0.4]
 /** Its head across, its handle along x; the teeth look up. */
-const shape = piece((s: Sink) => {
+function shape(s: Sink): void {
   limb(s, [[0, 0.3, -HALF], [0.06, 0.34, 0], [0, 0.3, HALF]], () => 0.33, each(SILVER, 2), ALP.beam, 8)
   for (let i = 0; i < 12; i++) {
     // One is missing, one is new.
@@ -22,7 +21,9 @@ const shape = piece((s: Sink) => {
   const bow = (k: number): V3[] => [[0.1, 0.34, 3.2 * k], [2.2, 0.42, 2.5 * k], [4.8, 0.45, 0.9 * k], [6.6, 0.42, 0.1 * k]]
   for (const k of [-1, 1]) limb(s, bow(k), () => 0.16, each(HONEY, 3 + k), ALP.beam, 7)
   limb(s, Array.from({ length: 13 }, (_, i): V3 => [0.1 + (i / 12) * LONG, 0.36 + 0.1 * Math.sin(i * 0.8), 0.13 * Math.sin(i * 0.55)]), (u) => 0.33 - 0.06 * u, each(WOOD, 9, 0.05), ALP.beam, 10)
-})
+}
+/** It moves, but it goes to the painter as a copy and not through anybody's hands: so its grain lies along it and comes with it. */
+const RAKE_IT: Prop = { id: 'meadow.rake', draw: shape, seen: 330 }
 interface RakeMe {
   /** How far its handle has come up, 0 lying, a half turn over on the other side; and how fast, in radians and seconds. */
   a: number; v: number
@@ -38,7 +39,7 @@ export function rake(site: Site): void {
   const [x, z] = RAKE.at, y = site.land(x, z), f = turned([x, y, z], RAKE.yaw), end = add([x, y, z], f.x, LONG), other = add([x, y, z], f.x, -LONG)
   // It lies on the ground at both ends, whichever way it lies.
   const rests = Math.atan2(site.land(end[0], end[2]) - y - 0.1, LONG), beyond = Math.PI - Math.atan2(site.land(other[0], other[2]) + 1.4 - y, LONG)
-  const goes = (me: RakeMe, s: State, to: RakeMe['goes']): void => { me.goes = to; me.since = s.tick }
+  const lies = new Float32Array(12), goes = (me: RakeMe, s: State, to: RakeMe['goes']): void => { me.goes = to; me.since = s.tick }
   const actor: Actor<RakeMe> = {
     id: RAKED, at: [x, y, z], wakes: 90, seen: 330, sudden: true,
     begin: () => ({ a: rests, v: 0, n: 0, goes: 'lies', since: 0, hit: 0 }),
@@ -87,10 +88,12 @@ export function rake(site: Site): void {
       me.v = 0
       goes(me, s, 'lies')
     },
-    draw(me, sink) {
-      const c = Math.cos(me.a), n = Math.sin(me.a), up: V3 = [0, 1, 0], o = add(f.o, up, 0.05 + 0.5 * Math.max(0, -c))
-      shape(sink, { o, x: add([f.x[0] * c, 0, f.x[2] * c], up, n), y: add([-f.x[0] * n, 0, -f.x[2] * n], up, c), z: f.z })
+    copies(me) {
+      const c = Math.cos(me.a), n = Math.sin(me.a), up = 0.05 + 0.5 * Math.max(0, -c)
+      lies.set([f.o[0], f.o[1] + up, f.o[2], f.x[0] * c, n, f.x[2] * c, -f.x[0] * n, c, -f.x[2] * n, ...f.z])
+      return [{ prop: RAKE_IT, at: lies, n: 1 }]
     },
+    draw() {},
   }
   site.actor(actor)
 }

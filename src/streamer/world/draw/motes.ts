@@ -60,6 +60,9 @@ void main(){
   seen*=min(1.,size*size/(least*least)); size=max(size,least);
   // At night some of them are glow-worms.
   float worm=discNight.w*step(.93,s.y)*smoothstep(.2,.9,sin(time*(.6+s.x)+r.z*9.));
+#if AS_ALP
+  worm*=smoothstep(4.,16.,alpEdge(p.xz,along_))*float(!gnat);
+#endif
   C=vec4(mix(glow*vec3(1.,.93,.7)*2.2,vec3(2.2,3.6,.7)*2.,step(.01,worm)),clamp(seen+worm,0.,1.));
   size*=1.+worm*1.6;
   int i=int(nth+.5);

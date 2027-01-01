@@ -27,6 +27,9 @@ const sections: Section[] = [
   { id: 'tower', from: 236, to: 258, wide: 1.2, kerb: false },
 ]
 const tilts: Tilt[] = [
+  // Where he comes in the plate hangs down on one side: he leans, and the key is beside him. Out on the island A and D have steered, in here they keep him upright, and whoever found that out at the first thing
+  // in his way was stuck there for half a minute (a stranger, 2026-12-31). Nothing can happen to him here.
+  { from: 2.6, to: 7.8, by: 0.62, soft: true },
   { from: 34, to: 43, by: -0.45 }, { from: 45.5, to: 54, by: 0.5 },
   { from: 71, to: 79, by: 0.3 }, { from: 107, to: 116, by: -0.34 },
   { from: 132, to: 138, by: 0.45 }, { from: 158.6, to: 164, by: -0.36 },
@@ -57,10 +60,11 @@ const heap: Thing[] = [
   { ...plan, kind: 'ox', x: 54.4, long: 2.6, z: 3.4 },
   { ...plan, kind: 'canvas', x: 57.3, long: 7.8, wide: 1.9, tops: flat(7.8, CANVAS) },
   // the road
-  cone(72.5, 0.6), cone(75.2, -0.7), cone(77.6, 1.5), cone(79.4, 0.3), cone(83.6, 0.2),
+  // None of them on a space bar, neither before the car nor before the gap (tells.ts).
+  cone(72.5, 0.6), cone(75.2, -0.7), cone(77.6, 1.5), cone(78.4, -1.6), cone(83.6, -1.8),
   { ...plan, kind: 'car', x: 86, long: 6, z: -0.7, wide: 1.75,
     tops: [[0, 1.05], [1.2, 1.1], [1.9, 1.95], [4.2, 1.95], [4.9, 1.1], [6, 1]] },
-  cone(94.6, 0.7), cone(97.2, -0.6),
+  cone(94.6, -1.8), cone(97.2, -1.9),
   // It reaches out over the gap to him, so high that hardly anything but the thunk takes him up there. Its inner edge lies
   // within the narrower way of the ramps, which begins where it ends.
   { ...plan, kind: 'rail', x: 103.2, long: 15.6, z: -1.2, wide: 0.66, tops: [[0, 3.2], [5, 2.9], [10, 1.45], [15.6, 0]] },
@@ -163,6 +167,13 @@ const SOLID = changed(solid)
 export function tilt(c: Course, x: number) {
   const t = c.tilts.find((k) => x > k.from && x < k.to)
   return t ? t.by * ease(clamp(Math.min(x - t.from, t.to - x) / 2)) : 0
+}
+/** Metres behind a soft one in which nobody goes over either: there he comes upright by himself, whatever he still holds down. As far as the first thing in his way: with four of them every beginner fell once
+ * right behind it (roll.check.ts). */
+const RIGHTS = 9.4
+export function soft(c: Course, x: number): 'on' | 'behind' | null {
+  const t = c.tilts.find((k) => k.soft && x > k.from && x < k.to + RIGHTS)
+  return t ? (x < t.to ? 'on' : 'behind') : null
 }
 /** Metres the way drops for each metre outwards where it tilts. */
 export const STEEP = 0.45

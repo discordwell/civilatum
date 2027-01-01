@@ -327,6 +327,10 @@ void main(){
         float bed_=blots(vec2(P.y*.071,(P.x+P.z)*.004)).b;
         vec3 rock=mix(vec3(.8,.62,.5),vec3(.93,.79,.62),smoothstep(.46,.54,bed_));
         rock=mix(rock,c,.18)*(1.-.24*s.r)+vec3(.1,.09,.07)*s.g;
+#if AS_ALP
+        // Under the turf of a pasture lies earth, dark, with roots in it, and no sandstone.
+        rock=mix(vec3(.37,.29,.21),vec3(.47,.38,.28),mid.r)*(1.-.35*s.r)+.05*s.g;
+#endif
         c=mix(c,rock,steep);
       }
 #endif

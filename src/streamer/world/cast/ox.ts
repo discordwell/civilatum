@@ -1,6 +1,6 @@
 import { at, atIn, clamp, mix3, mul, pink, puff, tau, unit, type Frame, type Sink, type V3, type View } from './paint'
 import type { Live } from './craft/alive'
-import { daisy as flower, oxen, scarf, type Leg } from './figures/ox'
+import { collar, daisy as flower, oxen, type Leg } from './figures/ox'
 import { aim, type Gaze } from './pose'
 
 export interface OxPose extends View, Gaze {
@@ -73,7 +73,7 @@ export function ox(s: Sink, f: Frame, p: OxPose = {}) {
     chew: chewing + sneeze * 1.6, ears: ears - sneeze, live: p.live,
     mien: { shut: Math.max(sleep, sneeze, refuse * 0.55), wide: Math.max(leap, toss), gaze: p.live ? undefined : [0, 0] },
   })
-  if (sit < 0.7) scarf(s, stretch(at(neck, [-0.05, 0, 0]), [0.95, 0.95, 0.97]), [down * 0.658 + 0.3 * motion * Math.sin(t * 2), 0.25 * motion * Math.sin(t)])
+  if (sit < 0.7) collar(s, stretch(at(neck, [-0.05, 0, 0]), [0.95, 0.95, 0.97]), [down * 0.658 + 0.3 * motion * Math.sin(t * 2), 0.25 * motion * Math.sin(t)])
   if (tongue) puff(s, at(jaw, [0.473, 0, -0.24], 0, 0, -1.16), [0.39 * tongue, 0.105, 0.18], pink)
   if (daisy && eat < 0.99) flower(s, at(jaw, [0.24 - eat * 0.61, 0.14, 0.4 - eat * 0.48], -0.72, 0, 0.26 - 0.49 * chewing))
   const crown = at(seen, [0, 0.884, 0])

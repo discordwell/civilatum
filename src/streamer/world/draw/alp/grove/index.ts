@@ -14,7 +14,7 @@ import { alarmed } from '../../../alp/places/wood/anthill'
 import { ants } from './ants'
 import { DUST, DUST_FRAGMENT, DUST_VERTEX, PILLAR, pillar, SHAFT_FRAGMENT, SHAFT_VERTEX } from './shafts'
 import { SPRIG_FRAGMENT, SPRIG_VERTEX } from './sprig'
-import { WOODY } from './stuffs'
+import { SLOTS } from '../../slots'
 import { tiles } from './tiles'
 import { spun } from './web'
 import { webOf } from '../../../alp/places/wood/web'
@@ -49,8 +49,10 @@ export function groves(gl: GL, w: World) {
   let made: { grove: Grove; cloths: WebGLVertexArrayObject[]; pillars: WebGLVertexArrayObject; grains: WebGLVertexArrayObject; web: ReturnType<typeof spun>; ants: ReturnType<typeof ants> } | null = null
   /** The picture without its depth: that is read here. */
   const loose = gl.createFramebuffer()!
-  function* load(): Generator<void> {
+  function* load(): Generator<unknown, void, void> {
     all()
+    const paints = wooden.load()
+    paints.next()
     const grove = yield* place!.grove!(w)
     yield
     const { cloths, fine, coarse } = grove.floor, both = new Uint16Array(fine.length + coarse.length)
@@ -81,9 +83,9 @@ export function groves(gl: GL, w: World) {
     made = { grove, cloths: list, pillars, grains, web: spun(gl, grove.web), ants: ants(gl, grove.ants, grove.hill) }
     // Asked for now, they are ready before anybody meets them.
     me.tries()
-    yield* wooden.load()
+    yield* paints
   }
-  let loading: Generator<void> | null = load()
+  let loading: Generator<unknown, void, void> | null = load()
   const names = Object.keys(KINDS) as SprigKind[], nets = new Map<string, Net>(), beds = new Map<number, Bed>()
   /** A kind as the card has it, made when it is first asked for. */
   const net = (kind: SprigKind, near: Near): Net => {
@@ -136,16 +138,16 @@ export function groves(gl: GL, w: World) {
   }
   const counted: Record<string, [many: number, triangles: number]> = {}
   const me = {
-    *load(): Generator<void> {
-      while (loading && !loading.next().done) yield
+    *load(): Generator<unknown, void, void> {
+      for (let x; loading && !(x = loading.next()).done;) yield x.value
       loading = null
     },
     /** What a program that asks for the tiles has to be told. */
     bind(p: Pass): void {
       if (loading) for (const _ of me.load());
       if (!p.at('woody')) return
-      bindTexture(gl, WOODY, wooden.picture(), gl.TEXTURE_2D_ARRAY)
-      p.int('woody', WOODY)
+      bindTexture(gl, SLOTS.woody, wooden.picture(), gl.TEXTURE_2D_ARRAY)
+      p.int('woody', SLOTS.woody)
     },
     /** What hides and is hidden. `begin` gives a program what they all get. */
     draw(s: State, view: View, level: number, begin: (p: Pass) => void, cost: Counted): void {

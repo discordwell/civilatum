@@ -5,13 +5,14 @@ import { hourAt, lampAt } from '../../../roll/hours'
 import { lens } from '../../../roll/lens'
 import { drawnBy } from '../../../roll/drawn'
 import { tread } from '../../../roll/heap/tread'
-import { riding, type Pose } from '../../../roll/pose'
+import { riding, toward, type Pose } from '../../../roll/pose'
 import { helmetCone } from '../../../roll/props/road'
 import { company, himself } from '../../../roll/scene'
 import { squeaking } from '../../../roll/squeak'
 import { tell, toldNow, type Tells } from '../../../roll/tells'
 import { T } from '../../../roll/tuning'
 import type { Look as ClimbLook, Shot as ClimbShot, State as Climb } from '../../../roll/types'
+import { FACES } from '../../hero/faces'
 import { mouse, ON_CHEESE } from '../../hero/mouse'
 import { viewOf } from '../../draw/eye'
 import { crumbs } from '../../fx/landing'
@@ -22,9 +23,10 @@ import { hands } from '../../hands'
 import { himself as hero } from '../../land/stage'
 import type { Eye, Frame, Look, Shot, State, Take, V3, Wheel, World } from '../../types'
 import { isLit, up } from './awake'
-import { markOf, wantsTo } from './climbsigns'
-import { climbOf, fromFoot, gateOf, SETTLES, turnedIn, type Gate } from './gate'
-import { CLIMB } from './shape'
+import { barOf, markOf, wantsTo } from './climbsigns'
+import { climbOf, fromFoot, gateOf, GIVES, SETTLES, turnedIn, type Gate } from './gate'
+import { CLIMB, RING } from './shape'
+import { spacebar } from './spacebar'
 
 // The climb, seen: it goes on where it stands, on the top of the Heap, and the island's painter draws it with everything else. What roll/ says in its own
 // heights is lifted up there. On his way in from the gate, and out of it again, the eye swings round between him seen from behind and him seen from his side, and the
@@ -95,6 +97,40 @@ const some = ({ weather, well, lamp }: Partial<Look>, u: number): Partial<Look> 
   weather, turned: u, well: well && { ...well, much: well.much * u }, lamp: lamp && { ...lamp, hue: [lamp.hue[0] * u, lamp.hue[1] * u, lamp.hue[2] * u] },
 })
 
+/** The eye looks up at the strip and goes through the ring under it and all that hangs on it: so high over what he rolls on, and not before one has seen that they stay; so many metres before the ring it waits for that,
+ * and from this tick on, counted from the one in which they stuck to it, it comes after him. */
+const BELOW = 2.2, WAITS = { at: -4.6, till: 44, comes: 28 }
+function under({ at: [x, y, z], ...eye }: Eye, age: number): Eye {
+  const [c, n] = [Math.cos(RING.yaw), Math.sin(RING.yaw)], [dx, dz] = [x - RING.at[0], z - RING.at[2]], own = dx * c - dz * n, aside = dx * n + dz * c
+  const lags = Math.max(0, own - WAITS.at) * (1 - smooth((age - WAITS.till) / WAITS.comes)), past = own - lags
+  // And right through its middle, or its wall fills half of the picture.
+  const u = smooth(age / 16) * smooth((3.6 - past) / 2.6), over = Math.max(0, y - RING.at[1] - BELOW) * u, off = (aside - Math.max(-0.9, Math.min(0.9, aside))) * u * smooth((past + 6) / 3)
+  return { ...eye, at: [x - n * off - c * lags, y - over, z - c * off + n * lags] }
+}
+/** Ticks in which he misses his hats: he is held back by them, feels his head, looks round, and on he goes. */
+const MISSES = 98
+/** `age` ticks after they have stuck to the tape; `eye` is the bearing of whoever looks at him, who is behind him as they are. */
+function misses(me: Gate, s: State, shot: Shot): State['lead'] {
+  const age = s.tick - me.stuck, r = s.ride as Wheel
+  if (!me.hats.length || me.back || age < 0 || age > MISSES) return null
+  const [dx, dz] = [shot.at[0] - r.at[0], shot.at[2] - r.at[2]], c = Math.cos(r.yaw), n = Math.sin(r.yaw)
+  const eye = Math.atan2(-(dx * n + dz * c), dx * c - dz * n), side = Math.sign(-eye) || 1, near = side > 0 ? 0 : 1
+  const p = riding({ ...foot, x: 0, angle: r.turn, gait: r.turn * 5.4, speed: r.v })
+  const held = lasts(age, 0, GIVES + 3, 4), feels = lasts(age, GIVES + 5, MISSES - 24, 5), looks = lasts(age, GIVES + 46, MISSES, 7)
+  // They pull him back by his helmet.
+  toward(p, held, { ...FACES.strain, yaw: 0, turn: 0, roll: 0.55, fore: 0.3, nod: 0.5, shell: 0.1, slip: -0.2, hands: [[0.75, 0.5, -0.4], [0.75, 0.5, 0.4]], ears: 0.7 })
+  // Both paws up at his helmet, from the side, or they would be led round it (hero/arms.ts `outside`): nothing there.
+  const pat = Math.sin((age - GIVES) * 0.5)
+  toward(p, feels, { ...FACES.alarm, mouth: 0.25, wide: 0.8, yaw: eye * 0.24, turn: eye * 0.2, nod: 0.12, gaze: [0.6, 4, 0], splay: 1, shell: 0.03 * Math.abs(pat),
+    hands: [[0, 1 + 0.42 * Math.max(0, pat), -0.82], [0, 1 + 0.42 * Math.max(0, -pat), 0.82]] })
+  const paws: [V3, V3] = [[0.35, -0.2, -0.6], [0.35, -0.2, 0.6]]
+  paws[near] = [0.1, 1.05, -side * 0.82]
+  toward(p, looks, { ...FACES.sad, wide: 0.45, arch: 0.7, mouth: 0.1, yaw: eye * 0.42, turn: eye * 0.46, nod: 0.12, cock: -0.14 * side, gaze: [-6, 3.4, 0], you: 0.5, hands: paws, ears: -0.3, droop: 0.4 })
+  return { pose: p, much: lasts(age, 0, MISSES, 4) }
+}
+/** Up from `a` on, and down again until `b`. */
+const lasts = (t: number, a: number, b: number, soft: number): number => smooth((t - a) / soft) * smooth((b - t) / soft)
+
 /** Out here he goes over from the pose the climb has him in into his own, and in there the other way round: how he holds himself in the climb now, and how much of that is left. */
 function led(me: Gate, s: State): State['lead'] {
   const { glide, left } = me
@@ -119,10 +155,11 @@ function he(m: Sink, s: State, c: Climb, mine: ClimbLook, shot: Shot, tells: Tel
   const last = c.charge >= 1 ? c.moments.filter((o) => o.kind === 'cocked').at(-1) : undefined, [ex, ey, ez] = shot.at, below: V3 = [ex, ey - CLIMB, ez]
   const hand = {
     figure: (m: Sink, sole: Frame, pose: Pose): void => {
-      if (tells && !c.fall) wantsTo(pose, tells)
+      if (tells && !c.fall) wantsTo(pose, tells, c.charge)
       const lid = mouse(m, his, sole, pose, c.lean > 0.1 ? -1 : 1, shot)
       // One of the cones came along. He does not notice.
-      if (c.charge >= 1 && !c.air) glint(m, lid, c.tick - (last?.tick ?? c.tick), below)
+      // Not while he is told where to let go: that star had said "now!" to somebody, and it was too early.
+      if (c.charge >= 1 && !c.air && !tells?.spot) glint(m, lid, c.tick - (last?.tick ?? c.tick), below)
       if (c.hat) helmetCone(m, local(lid, [-0.08, -0.105, 0], 0.4, 0.1, 0.16))
     },
     cheese: (m: Sink, hub: Frame): void => drawWheel(m, his, hub, 1),
@@ -138,13 +175,15 @@ export function takes(w: World, s: State, own: () => Eye, look: Look, wide: numb
     const was = glide?.to === 'out' || age < BACK ? last.get(s) : undefined
     const u = glide ? turnedIn(me) : was ? 1 - smooth(age / BACK) : 0
     // Without sweeps the picture stays where it is until he is in there.
+    const comes = glide?.to === 'in' ? { ...s, act: null, acting: undefined } : null
+    if (comes && (!u || look.calm)) return { eye: under(own(), glide!.age ?? 0), look: {}, s, him: (m, shot) => hero(m, w, { ...comes, lead: misses(me!, s, shot) }, shot, look.style) }
     if (!u || look.calm) return null
     const there = was ?? seen(foot, s, look, wide, high)
-    const big = { ...s, tall: mix(1, TALL, u), lead: led(me!, s) }
+    const big = { ...(comes ?? s), tall: mix(1, TALL, u) }, his = led(me!, s)
     return {
-      eye: between(own(), s.ride.at, there.eye, was?.at ?? [0, CLIMB, 18.5], u), look: some(there.look, u), s,
+      eye: between(comes ? under(own(), glide!.age ?? 0) : own(), s.ride.at, there.eye, was?.at ?? [0, CLIMB, 18.5], u), look: some(there.look, u), s,
       others: age < BACK && me!.left?.hat ? (m) => hops(m, s, age) : undefined,
-      him: (m, shot) => hero(m, w, big, shot, look.style),
+      him: (m, shot) => hero(m, w, { ...big, lead: his ?? misses(me!, s, shot) }, shot, look.style),
     }
   }
   const filmed = look.lit ? own() : null, { eye, look: light, shot: his, mine } = seen(c, s, look, wide, high), shot = filmed ? through(his, filmed, wide / high) : his
@@ -160,7 +199,10 @@ export function takes(w: World, s: State, own: () => Eye, look: Look, wide: numb
   return {
     eye, alone: true, look: light, s: it,
     others: (m) => {
-      up(m, () => company(m, c, mine, shot))
+      up(m, () => {
+        company(m, c, mine, shot)
+        if (tells) spacebar(m, c, tells, barOf(c, tells))
+      })
       if (mark?.lands) crumbs(m, mark.lands, mark.much, eye.at)
     },
     him: (m, shot) => he(m, s, c, mine, shot, tells),

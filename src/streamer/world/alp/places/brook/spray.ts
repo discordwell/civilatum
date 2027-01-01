@@ -1,5 +1,6 @@
 import { diceOf } from '../../../land/noise'
 import { LONG, middle, POOL, RUN } from '../../stream'
+import { onLedge } from './rocks'
 import { CHANNEL, LEAK, onWheel, WHEEL } from './works'
 
 // What flies about the brook: drops, each on a way of its own over and over again, and spray that hangs in the air. The painter moves them by the clock, nobody here (draw/alp/brook.ts).
@@ -22,6 +23,9 @@ export function drops(): Float32Array {
     const a = r(0, 6.2832), v = r(1, 5.5), up = r(3, 9.5)
     list.add(fx + r(-2.6, 2.6), POOL.y + 0.1, fz + r(-1.4, 1.4), (2 * up) / 14.5, Math.cos(a) * v, up, Math.sin(a) * v, dice(), r(0.022, 0.062), 0.3, 0, 0)
   }
+  // What glints behind the water is the bell, and the drops that fall past it: small lights that come and go.
+  const [bx, by, bz] = onLedge(269)
+  for (let i = 0; i < 22; i++) list.add(bx + r(-0.95, 0.95), by + r(3, 5.7), bz - 0.7 + r(-0.1, 0.5), r(0.35, 1.3), 0, 0.01, 0, dice(), r(0.05, 0.11), 0.1, r(5, 14), 1)
   // And off every step.
   for (const { a, b } of steps) for (let i = 0; i < 46; i++) {
     const u = r(0.1, 1), side = r(-1, 1) * a.wide * 0.8, [x, z] = [b.x - a.x, b.z - a.z], l = Math.hypot(x, z), up = r(1.6, 4.6)
@@ -51,11 +55,13 @@ export function mists(): Float32Array {
   const list = new List(), dice = diceOf('mists'), r = (a: number, b: number): number => a + (b - a) * dice()
   const m = middle(0, LONG[0] - 0.3), [fx, fz] = [m.x + m.way[0] * 6.2, m.z + m.way[1] * 6.2]
   // Where it comes down it boils, white and low; over that it rises, thin, and there the bow is.
-  for (let i = 0; i < 18; i++) { const a = r(0, 6.2832), v = r(0.8, 2.6); list.add(fx + r(-3.4, 3.4), POOL.y + r(-0.2, 0.5), fz + r(-1.6, 1.6), r(1.2, 2.2), Math.cos(a) * v, r(0.9, 2.4), Math.sin(a) * v, dice(), r(1.1, 2.4), 0.35, r(0.4, 0.75), 0.15) }
+  for (let i = 0; i < 34; i++) { const a = r(0, 6.2832), v = r(0.8, 3.4); list.add(fx + r(-4.6, 4.6), POOL.y + r(-0.2, 0.7), fz + r(-2, 2), r(1.1, 2.2), Math.cos(a) * v, r(0.9, 3), Math.sin(a) * v, dice(), r(1.2, 2.9), 0.35, r(0.45, 0.85), 0.15) }
   for (let i = 0; i < 26; i++) {
     const a = r(0, 6.2832), v = r(0.6, 2.4)
     list.add(fx + r(-3, 3), POOL.y + r(0, 1.2), fz + r(-2, 2), r(4, 7), Math.cos(a) * v, r(0.8, 2.6), Math.sin(a) * v + 0.5, dice(), r(2.6, 5.4), 0.4, r(0.16, 0.34), 1)
   }
+  // And one cloud of it hangs over the gorge: from the round one sees by that where the fall is.
+  for (let i = 0; i < 14; i++) { const a = r(0, 6.2832); list.add(fx + r(-5, 5), POOL.y + r(3, 13), fz + r(0, 7), r(7, 11), Math.cos(a) * r(0.3, 1.4), r(0.9, 2.2), Math.sin(a) + 0.8, dice(), r(5, 8.5), 0.4, r(0.07, 0.14), 1) }
   for (const { a, b } of steps) for (let i = 0; i < 3; i++) list.add(b.x + r(-2, 2), b.y + 0.4, b.z + r(-1.5, 1.5), r(2.4, 4), r(-0.4, 0.4), r(0.5, 1.2), r(0, 0.8), dice(), r(1.2, 2.2), 0.4, r(0.1, 0.2), 0.25)
   // Round the foot of the wheel.
   for (let i = 0; i < 9; i++) { const [x, y, z] = onWheel(r(-0.7, 0.5), WHEEL.r + 0.3, r(-2, 2)); list.add(x, y + 0.6, z, r(2, 3.6), WHEEL.down[0] * r(0.5, 2.4), r(0.6, 1.8), WHEEL.down[2] * r(0.5, 2.4), dice(), r(1.3, 2.6), 0.35, r(0.12, 0.24), 0.8) }
