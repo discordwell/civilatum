@@ -122,7 +122,8 @@ bool covered(vec3 d){
   vec2 aside=vec2(.012,.012*half_.x/half_.y)+min(slack*z0/eye0.w/half_,.1);
   for(int i=0;i<15;i++){
     vec2 q=was+vec2(float(i%5-2)*.5,i/5-1)*aside;
-    if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) continue;
+    // What was beyond the edge of that picture nobody knows: as he turned a pale strip had come in there with the sky.
+    if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return false;
     float z=1.-textureLod(last,q,0.).r;
     // The sky; or something whose foot stands in the clouds: it takes its colour from them (mist.ts).
     if(z<2e-6||eye0.y+(rays0*vec3(q*2.-1.,1.)).y*eye0.w/z<8.) return false;

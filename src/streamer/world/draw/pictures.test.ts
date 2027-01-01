@@ -82,4 +82,6 @@ it('no family of stuffs leaves out a point', () => {
 it('whether something covered the clouds is asked only where there can be any', () => {
   const main = MARCH.slice(MARCH.indexOf('void main()'))
   expect(main.indexOf('if(covered(')).toBeGreaterThan(main.indexOf('return;'))
+  // Nor is anything taken for covered that was beyond the edge of the picture before.
+  expect(MARCH).toMatch(/if\(q\.x<0\.[^\n]*\) return false;/)
 })
