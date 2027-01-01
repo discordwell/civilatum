@@ -49,8 +49,8 @@ const ROWS: Readonly<Record<AlpStuff, Row>> = {
   fungus: ['patina', 1.4, 'grit', 0.7, 'round', 0.3, 0.16, [0.5, 42, 0.14, 0.42]], gill: ['fibre', 1.6, 'veins', 0.6, 'along', 0.5, 0.12, [0.12, 14, 0.5, 1.05]], rot: ['bark', 1, 'grit', 1.2, 'along', 1, 0.8, [0.05, 9, 0.12, 0]],
   sawn: ['board', 0.8, 'fibre', 1, 'along', 0.5, 0.7, [0.08, 12, 0.12, 0.05]], split: ['beam', 1, 'fibre', 1, 'along', 1, 1, [0.12, 14, 0.12, 0.02]], dust: ['soil', 1, 'grit', 1, 'round', 1, 1, [0.03, 8, 0.1, 0]],
   resin: ['patina', 1.4, 'grit', 0.7, 'round', 0.3, 0.16, [0.5, 42, 0.14, 0.42]], tuft: ['moss', 1, 'moss', 0.31, 'round', 0.9, 0.5, [0.03, 8, 0.7, 0.62]],
-  gneiss: ['rock', 1, 'grit', 1, 'round', 1, 0.9, [0.09, 11, 0.06, 0]],
   grown: ['veins', 1.6, 'fibre', 0.8, 'round', 1, 0.3, [0.4, 24, 0.22, 0.95]],
+  shade: ['soil', 1.3, 'grit', 1.4, 'round', 0, 0, [0, 8, 0, 0]],
 }
 const FIRST = Math.min(...Object.values(ALP)), NAMES = Object.keys(ALP) as AlpStuff[], COUNT = Math.max(...Object.values(ALP)) - FIRST + 1
 const rows = [...Array(COUNT).keys()].map((i) => ROWS[NAMES.find((n) => ALP[n] === i + FIRST)!])
@@ -458,24 +458,11 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     float deep_=k==A_HIDE?.45:1.;
     c*=mix(1.-.42*deep_,1.+.2*deep_,smoothstep(.1,.85,t.b))*(1.+.4*fine*deep_)*(1.+.22*(mid.g-.5));
     open_*=mix(.55,1.,smoothstep(.05,.7,t.a));
-  }else if(k==A_SNOW){
-    // Old snow: it has thawed and frozen again. It is of grains, in hollows and ridges, blue wherever one looks into it, and the dust of the summer lies in its hollows.
-    float low_=smoothstep(.45,.7,big.r*.5+mid.r*.5);
-    c=c*vec3(.86,.91,.98)*(.97+.16*fine+.12*(t.b-.5));
-    c=mix(c,c*vec3(.74,.86,1.06),low_*.6);
-    c=mix(c,vec3(.5,.46,.41),.22*smoothstep(.55,.75,big.g*.5+mid.g*.5)*(.5+f.b));
-    open_*=1.-.3*low_;
-    vec3 h=whoIs(floor(q*21.));
-    how.x+=7.*step(.955,h.x)*step(.86,fract(h.y+dot(way.xz,vec2(5.,3.))))*(1.-smoothstep(5.,18.,far));
   }else if(k==A_DEW){
     // One sees through it, upside down: the sky lies at its foot and the ground at its top.
     float down_=smoothstep(-.7,.75,N0.y+.25*dot(way,vec3(0.,1.,0.)));
     c=mix(vec3(.72,.82,.92),c*c*.35,down_);
     c=mix(c,vec3(.06,.08,.05),.6*pow(1.-clamp(-dot(N0,way),0.,1.),2.)*down_);
-  }else if(k==A_ICE){
-    // Clear, with white threads and clouds in it: more light comes out of it than falls on it.
-    float white_=smoothstep(.5,.78,t.b*.5+mid.g*.55), e_=clamp(-dot(N0,way),0.,1.);
-    c=mix(c*mix(vec3(.66,.86,.92),vec3(.5,.74,.8),e_),vec3(.86,.93,.97),max(white_*.75,.7*(1.-smoothstep(.0,.05,abs(t.a-.42)))));
   }
   if(k!=A_BRASS&&k!=A_IRON&&k!=A_TIN) gleam=vec3(1.);
   if((k<=A_WALL||k==A_CLAY||k==A_TIN||k==A_IRON)&&splash>0.){

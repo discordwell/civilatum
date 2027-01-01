@@ -27,7 +27,7 @@ export function snowed(m: Sink, hub: Frame, rind: number, thick: number): void {
 }
 /** What is left of it when it has met a stone: pieces that keep the round they had, lumps, and a cloud. */
 export function bursts(sink: Sink, at: V3, thick: number, t: number, seed: number): void {
-  if (t < 0 || t > 2.6) return
+  if (t < 0 || t > 2.55) return
   for (let i = 0; i < 22; i++) {
     const a = i * 0.2856 + dice(seed + i) * 0.3, up = 2.5 + 4.5 * dice(seed + i * 3), out = 1.6 + 3.8 * dice(seed + i * 5), R = 1 + thick, y = at[1] + Math.sin(a) * R * 0.8 + up * t - 7.2 * t * t, floor = at[1] - R + 0.1
     if (t > 1.9 && i % 3) continue

@@ -546,7 +546,7 @@ void main(){
   vec4 face=K==STUDS||liner||kind!=K?vec4(0.):on;
   matter(plain?FLAT:kind,q,face,own,P,far,n,c,how);
 #if AS_ALP
-  if(alp_>0&&alp_!=A_GLOW&&alp_!=HIGH_ROCK&&alp_!=HIGH_SNOW&&alp_!=HIGH_ICE) alpineLook(alp_,q3,m3,on,own,P,way,far,n,c,how,openA,beamA,gleam);
+  if(alp_>0&&alp_!=A_GLOW&&alp_!=A_SNOW&&alp_!=A_ICE&&alp_!=A_SHADE) alpineLook(alp_,q3,m3,on,own,P,way,far,n,c,how,openA,beamA,gleam);
 #endif
   // A little of each stud presses through the tape on the plate.
   if(!plain&&kind==TAPE&&n.y>.95&&abs(P.y-4.01)<.003){
@@ -573,8 +573,7 @@ void main(){
 #endif
 #if AS_ALP && !defined(HERO)
   float deep_=clamp((C.b-C.r)*2.4,0.,1.);
-  if(alp_==HIGH_ROCK) gneiss(q3,m3,P,far,n,c,how);
-  if(alp_==HIGH_SNOW) firn(q3,m3,P,far,deep_,n,c,how);
+  if(alp_==A_SNOW) firn(q3,m3,P,far,deep_,n,c,how);
 #endif
   // Rain makes everything that lies open shine.
   if(WET>0.) { how.x=max(how.x,1.1*WET*smoothstep(.3,.9,n.y)); how.y=mix(how.y,70.,WET); c*=1.-.22*WET*max(n.y,0.); }
@@ -695,8 +694,9 @@ void main(){
   }
 #endif
 #if AS_ALP && !defined(HERO)
-  if(alp_==HIGH_SNOW) lit=firnLit(lit,c,n,P,way,far,sun,r,deep_);
-  if(alp_==HIGH_ICE){
+  if(alp_==A_SNOW) lit=firnLit(lit,c,n,P,way,far,sun,r,deep_);
+  if(alp_==A_SHADE){ lit=c*shade*.4; if(film.y>.5) cover=.5; else if(((int(gl_FragCoord.x)^int(gl_FragCoord.y))&1)==0) discard; }
+  if(alp_==A_ICE){
     float body; lit=iceLit(c,n,P,way,sun,r,body);
     if(film.y>.5){ cover=max(floor(body*4.+grainy()*.9),1.)*.25; }
   }

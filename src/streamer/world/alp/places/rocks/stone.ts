@@ -15,10 +15,10 @@ const lit = (high: number) => (p: V3, n: V3): RGB => {
 }
 const boulder = (id: string, it: Stone, fine: number, seen?: number): Prop => ({
   id, floor: 'stone', ...(seen && { seen }), plain: Math.max(...it.r) * 9,
-  draw: (s) => stone(s, it, fine, lit(it.r[1]), ALP.gneiss),
-  between: { upto: Math.max(...it.r) * 30, draw: (s) => stone(s, it, Math.ceil(fine / 2), lit(it.r[1]), ALP.gneiss) },
-  far: (s) => stone(s, it, 4, lit(it.r[1]), ALP.gneiss),
-  solid: (s) => stone(s, it, 5, GNEISS, ALP.gneiss),
+  draw: (s) => stone(s, it, fine, lit(it.r[1]), ALP.rock),
+  between: { upto: Math.max(...it.r) * 30, draw: (s) => stone(s, it, Math.ceil(fine / 2), lit(it.r[1]), ALP.rock) },
+  far: (s) => stone(s, it, 4, lit(it.r[1]), ALP.rock),
+  solid: (s) => stone(s, it, 5, GNEISS, ALP.rock),
 })
 /** Eight of them, about a metre to each side, but for the last three, which are as large as they are. */
 const SMALL: readonly Prop[] = [[1, 0.62, 0.8], [1.1, 0.5, 0.95], [0.8, 0.85, 0.75], [1.25, 0.45, 0.7]].map((r, i) => ({ ...boulder(`stone${i}`, { seed: 20 + i * 9, r: r as unknown as V3, rough: 0.8 }, 7, 150), ...(i < 4 && {}) }))
@@ -32,7 +32,7 @@ const LYING: readonly Lies[] = [
   // Before the mouth of the ice, and over the spring.
   [1, 141.5, -297.5, 2.9, 1], [0, 149, -303, 1.2, 0.72], [2, 204, -311, 0.8, 0.8], [0, 211, -307.5, 2.4, 0.9], [1, 172, -309.5, 0.5, 0.55, 0.4],
   // Where it goes down to the wire.
-  [3, 226, -326, 1.3, 1], [1, 236, -322, 0.2, 1.15], [0, 229.5, -300, 2.2, 0.9], [2, 247, -309, 1.7, 1.1], [1, 262, -283, 2.8, 0.95], [0, 239.5, -276, 0.7, 0.8], [2, 243.5, -262, 0.2, 0.7],
+  [3, 226, -326, 1.3, 1], [1, 236, -322, 0.2, 1.15], [0, 229.5, -300, 2.2, 0.9], [2, 247, -309, 1.7, 1.1], [1, 262, -283, 2.8, 0.95], [0, 237.5, -277, 0.7, 0.8], [2, 239.8, -260, 0.2, 0.75],
   // The great ones under the wall.
   [3, 112, -346, 0.5, 1.35, 0.4], [0, 100, -340, 1.8, 1.2], [1, 88, -330, 0.3, 1.3], [3, 222, -345, 2.5, 1.2, 0.4], [2, 78, -300, 1.1, 0.8],
 ]
@@ -42,7 +42,7 @@ export function* stones(site: Site, top: Ground): Generator<void> {
     site.put(prop, x, z, { yaw, size, y: high * size * (1 - 2 * sunk), tint: [1, 1, 1].map((_, i) => 0.92 + 0.16 * hash(Math.round(x), Math.round(z), 3) - 0.02 * i) as unknown as RGB })
   }
   // One lies in the path, just where one comes out of the snow: whoever has got too large is brought down to his size.
-  site.draw((s) => stone(s, { seed: 911, r: [2.7, 0.62, 3.9], round: 18, rough: 0.4 }, 12, lit(0.6), ALP.gneiss, [125.4, site.land(125.4, -294.2) - 0.36, -294.2]), { solid: true, floor: 'stone', seen: 400 })
+  site.draw((s) => stone(s, { seed: 911, r: [2.7, 0.62, 3.9], round: 18, rough: 0.4 }, 12, lit(0.6), ALP.rock, [125.4, site.land(125.4, -294.2) - 0.36, -294.2]), { solid: true, floor: 'stone', seen: 400 })
   yield
   // What has broken off lies below: at the foot of the large ones, along the snow, beside the path.
   const small = (x: number, z: number, size: number): void => {

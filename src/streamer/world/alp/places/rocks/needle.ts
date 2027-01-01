@@ -1,6 +1,6 @@
 import { add, along, box, cross, dice, mul, sub, tube, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills, mix, rise } from '../../../land/noise'
-import type { Site, State } from '../../../types'
+import type { Eye, Site, State } from '../../../types'
 import { bell } from '../../bells'
 import { ALP } from '../../stuff'
 import { lump, lumps, skin, stone } from './skin'
@@ -29,7 +29,7 @@ function out(a: number, y: number): number {
   return base * sum ** (-1 / 16)
 }
 const rock = (a: number, y: number): V3 => {
-  const lean = 0.03 * (NEEDLE.y - y), p: V3 = [Math.cos(a) * 9, y, Math.sin(a) * 9], r = out(a, y) + 1.1 * lumps(p, 7, 3) + 0.4 * lumps(p, 2.2, 5) + 0.5 * (lump((y + 0.2 * p[0]) * 0.9, 1, 0.5, 8) - 0.5)
+  const lean = 0.03 * (NEEDLE.y - y), p: V3 = [Math.cos(a) * 9, y, Math.sin(a) * 9], worn = rise(NEEDLE.y - 3.4, NEEDLE.y, y), r = out(a, y) - worn * worn * (0.9 + 1.5 * lump(p[0] / 2.6, 0.5, p[2] / 2.6, 14)) + worn * 0.5 * lumps(p, 1.5, 15) + 1.2 * lumps(p, 8, 3) + 0.8 * (lump((y + 0.2 * p[0]) * 0.42, 1, 0.5, 8) - 0.5)
   return [NEEDLE.x + Math.cos(a) * r + lean, y, NEEDLE.z + Math.sin(a) * r + 0.4 * lean]
 }
 
@@ -38,20 +38,20 @@ export function* needle(site: Site): Generator<void> {
   for (const [from, to, rows, wide] of [[-62, -8, 14, 42], [-8, 24, 30, 84], [24, 54, 46, N], [54, NEEDLE.y, 50, N]] as const) {
     const points: V3[] = []
     for (let j = 0; j <= rows; j++) for (let i = 0; i <= wide; i++) points.push(rock((i / wide) * Math.PI * 2, mix(from, to, j / rows)))
-    site.draw((s) => skin(s, points, wide + 1, (p, n) => { const k = 0.86 + 0.16 * lumps(p, 9, 6) + 0.1 * n[1]; return [STONE[0] * k, STONE[1] * k, STONE[2] * k] }, ALP.gneiss, { round: true, turn: true }), { seen: 1600 })
-    if (to > 30) site.draw((s) => skin(s, points.filter((_, q) => !(q % (wide + 1) % 4) && !(Math.floor(q / (wide + 1)) % 5)), wide / 4 + 1, STONE, ALP.gneiss, { round: true, turn: true }), { solid: 'only', floor: 'stone' })
+    site.draw((s) => skin(s, points, wide + 1, (p, n) => { const k = 0.86 + 0.16 * lumps(p, 9, 6) + 0.1 * n[1]; return [STONE[0] * k, STONE[1] * k, STONE[2] * k] }, ALP.rock, { round: true, turn: true }), { seen: 1600 })
+    if (to > 30) site.draw((s) => skin(s, points.filter((_, q) => !(q % (wide + 1) % 4) && !(Math.floor(q / (wide + 1)) % 5)), wide / 4 + 1, STONE, ALP.rock, { round: true, turn: true }), { solid: 'only', floor: 'stone' })
     yield
   }
   // Its top: bare in the middle, and round it what has found a hold.
   const top: V3[] = []
   for (let j = 0; j <= 9; j++) for (let i = 0; i <= N; i++) {
-    const a = (i / N) * Math.PI * 2, edge = rock(a, NEEDLE.y), u = j / 9, x = mix(edge[0], NEEDLE.x, u), z = mix(edge[2], NEEDLE.z, u)
+    const a = (i / N) * Math.PI * 2, edge = rock(a, NEEDLE.y - 0.15), u = j / 9, x = mix(edge[0], NEEDLE.x, u), z = mix(edge[2], NEEDLE.z, u)
     top.push([x, NEEDLE.y + 0.3 * rise(0, 0.35, u) + (0.12 * hills(x / 1.7, z / 1.7, 61) + 0.2 * hills(x / 5, z / 5, 62)) * rise(0, 0.3, u) * (1 - 0.7 * rise(0.4, 0.8, u)), z])
   }
-  site.draw((s) => skin(s, top, N + 1, (p) => { const g = rise(0.05, 0.5, hills(p[0] / 3.1, p[2] / 3.1, 63)); return [mix(STONE[0], 0.34, g), mix(STONE[1], 0.42, g), mix(STONE[2], 0.17, g)] }, ALP.gneiss, { round: true, turn: true }), { solid: true, floor: 'stone', seen: 900 })
+  site.draw((s) => skin(s, top, N + 1, (p) => { const g = rise(0.05, 0.5, hills(p[0] / 3.1, p[2] / 3.1, 63)); return [mix(STONE[0], 0.34, g), mix(STONE[1], 0.42, g), mix(STONE[2], 0.17, g)] }, ALP.rock, { round: true, turn: true }), { solid: true, floor: 'stone', seen: 900 })
   // Smaller ones beside it, that did not hold out so long, and what lies on the ledges.
   for (const [i, [a, far, high, r]] of ([[0.9, 21, 34, 6.5], [2.5, 24, 12, 8], [4.1, 19, 47, 4.6], [5.4, 22, 25, 7]] as const).entries()) site.draw((s) => {
-    stone(s, { seed: 500 + i * 9, r: [r, 42, r * 0.8], round: 11, rough: 0.55 }, 22, STONE, ALP.gneiss, [NEEDLE.x + Math.cos(a) * far, high - 40, NEEDLE.z + Math.sin(a) * far])
+    stone(s, { seed: 500 + i * 9, r: [r, 42, r * 0.8], round: 11, rough: 0.55 }, 22, STONE, ALP.rock, [NEEDLE.x + Math.cos(a) * far, high - 40, NEEDLE.z + Math.sin(a) * far])
   }, { seen: 1600 })
   yield
   chapel(site)
@@ -65,11 +65,22 @@ function chapel(site: Site): void {
     // A foot of flat stones, and a sill on which one comes to land.
     for (let i = 0; i < 26; i++) {
       const u = i / 26, x = -7 + 15.5 * u, side = i % 2 ? 1 : -1
-      stone(s, { seed: 700 + i, r: [0.95 + 0.4 * dice(i), 0.4, 0.8 + 0.3 * dice(i + 5)], round: 14, rough: 0.5 }, 5, mul(STONE, 0.9 + 0.2 * dice(i + 9)) as unknown as RGB, ALP.gneiss, at(x, 0.12, side * (C.half + 0.35)))
+      stone(s, { seed: 700 + i, r: [0.95 + 0.4 * dice(i), 0.4, 0.8 + 0.3 * dice(i + 5)], round: 14, rough: 0.5 }, 5, mul(STONE, 0.9 + 0.2 * dice(i + 9)) as unknown as RGB, ALP.rock, at(x, 0.12, side * (C.half + 0.35)))
     }
-    for (let i = 0; i < 12; i++) stone(s, { seed: 740 + i, r: [1.35, 0.3, 1.2], round: 16, rough: 0.3 }, 6, mul(STONE, 0.94 + 0.16 * dice(i + 19)) as unknown as RGB, ALP.gneiss, at(2.7 + 2.2 * Math.floor(i / 3), 0.16, (i % 3 - 1) * 2.3 + 0.3 * (dice(i) - 0.5)))
+    for (let i = 0; i < 12; i++) stone(s, { seed: 740 + i, r: [1.35, 0.3, 1.2], round: 16, rough: 0.3 }, 6, mul(STONE, 0.94 + 0.16 * dice(i + 19)) as unknown as RGB, ALP.rock, at(2.7 + 2.2 * Math.floor(i / 3), 0.16, (i % 3 - 1) * 2.3 + 0.3 * (dice(i) - 0.5)))
   }, { seen: 900 })
-  site.draw((s) => box(s, { ...F, o: at(5, 0.05, 0) }, [3.6, 0.38, 3.6], STONE, ALP.gneiss), { solid: 'only', floor: 'stone' })
+  site.draw((s) => box(s, { ...F, o: at(4.4, 0.05, 0) }, [3, 0.38, 3.6], STONE, ALP.rock), { solid: 'only', floor: 'stone' })
+  // Where the wire ends somebody has laid boards out over the edge, with a beam along each side, so that no can rolls off.
+  const jetty = (s: Sink): void => {
+    for (let i = 0; i < 4; i++) box(s, { ...F, o: at(6.8 + i * 1.72, 0.36 + 0.03 * (i % 2), 0.12 * (dice(i + 33) - 0.5)) }, [0.8, 0.14, 3.2 + 0.25 * dice(i + 31)], mul(SHINGLE, 0.95 + 0.2 * dice(i + 32)) as unknown as RGB, ALP.board)
+    for (const z of [-1, 1]) {
+      beam(s, at(5.9, 0.75, z * 2.85), at(12.9, 0.78, z * 2.85), 0.6, 0.75, 81 + z)
+      beam(s, at(7.4, -3.6, z * 1.9), at(12.2, 0.05, z * 2.5), 0.7, 0.7, 84 + z)
+    }
+    beam(s, at(11.9, 0, -3), at(11.9, 0, 3), 0.7, 0.6, 88, undefined, F.x)
+  }
+  site.draw(jetty, { seen: 900 })
+  site.draw(jetty, { solid: 'only', floor: 'wood' })
   // Whitewashed by hand, every few years, over stones: no wall is even.
   const wall = (a: V3, b: V3, high: (u: number) => number, open?: (u: number, y: number) => boolean): void => site.draw((s) => {
     const [n, m] = [22, 26], points: V3[] = [], way = unit(sub(b, a)), side = cross(way, [0, 1, 0])
@@ -91,15 +102,16 @@ function chapel(site: Site): void {
     const [mid, x] = [(C.back + C.front) / 2, (C.front - C.back) / 2]
     for (const z of [-1, 1]) box(s, { ...F, o: at(mid, C.wall / 2, z * C.half) }, [x, C.wall / 2, 0.3], LIME, ALP.clay)
     box(s, { ...F, o: at(C.back, C.wall / 2, 0) }, [0.3, C.wall / 2, C.half], LIME, ALP.clay)
-    for (const z of [-1, 1]) box(s, { ...F, o: at(C.front, C.wall / 2, z * 2.7) }, [0.3, C.wall / 2, 1], LIME, ALP.clay)
+    // The door stands open a hand's breadth: light comes out, and nobody goes in.
+    box(s, { ...F, o: at(C.front + 0.3, C.wall / 2, 0) }, [0.5, C.wall / 2, C.half], LIME, ALP.clay)
   }, { solid: 'only', floor: 'stone' })
   site.draw((s) => {
     // Dark inside, and a door of three boards that has stood open since the last time.
     box(s, { ...F, o: at((C.back + C.front) / 2, 0.1, 0) }, [(C.front - C.back) / 2, 0.1, C.half - 0.2], [0.2, 0.17, 0.14], ALP.board)
     for (const [z, n] of [[-C.half + 0.35, 1], [C.half - 0.35, -1]] as const) s.quad(at(C.back + 0.3, 0, z), at(C.front - 0.3, 0, z), at(C.front - 0.3, C.wall, z), at(C.back + 0.3, C.wall, z), mul(F.z, n), [0.36, 0.31, 0.26], ALP.clay)
-    s.quad(at(C.back + 0.35, 0, -C.half), at(C.back + 0.35, 0, C.half), at(C.back + 0.35, C.ridge - 1, C.half), at(C.back + 0.35, C.ridge - 1, -C.half), F.x, [0.36, 0.31, 0.26], ALP.clay)
-    const hinge = at(C.front + 0.2, 0, -1.6), swung = turned([0, 0, 0], Math.atan2(-F.x[2], F.x[0]) + 0.42)
-    for (let i = 0; i < 3; i++) box(s, { o: add(add(hinge, swung.x, 0.52 + i * 1.02), [0, 1, 0], 2.5 + 0.1 * (i % 2)), x: swung.x, y: [0, 1, 0], z: swung.z }, [0.49, 2.4, 0.13], mul(SHINGLE, 0.95 + 0.12 * dice(i)) as unknown as RGB, ALP.board)
+    s.quad(at(C.back + 0.35, 0, -C.half), at(C.back + 0.35, 0, C.half), at(C.back + 0.35, C.wall, C.half), at(C.back + 0.35, C.wall, -C.half), F.x, [0.36, 0.31, 0.26], ALP.clay)
+    const hinge = at(C.front + 0.28, 0, -1.55), swung = turned([0, 0, 0], Math.atan2(-F.z[2], F.z[0]) + 0.3)
+    for (let i = 0; i < 3; i++) box(s, { o: add(add(hinge, swung.x, 0.52 + i * 1.02), [0, 1, 0], 2.45 + 0.35 * (i % 2)), x: [0, 1, 0], y: swung.x, z: swung.z }, [2.35 + 0.35 * (i % 2), 0.49, 0.13], mul(SHINGLE, 0.95 + 0.12 * dice(i)) as unknown as RGB, ALP.board)
     for (const y of [1.2, 3.9]) box(s, { o: add(add(add(hinge, swung.x, 1.5), swung.z, 0.17), [0, 1, 0], y), x: swung.x, y: [0, 1, 0], z: swung.z }, [1.35, 0.13, 0.05], [0.16, 0.14, 0.13], ALP.iron)
     // The porch: two posts, a beam across from which the bell hangs, and the ridge over everything.
     for (const z of [-1, 1]) {
@@ -110,7 +122,7 @@ function chapel(site: Site): void {
     }
     beam(s, at(C.back - 0.9, C.ridge - 0.4, 0), at(C.porch + 0.7, C.ridge - 0.4, 0), 0.7, 0.7, 41)
     beam(s, at(4.3, C.wall + 2.9, -2.6), at(4.3, C.wall + 2.9, 2.6), 0.95, 1.05, 43, undefined, F.x)
-    for (const z of [-0.8, 0.8]) tube(s, along([at(4.3, C.wall + 3.5, z), at(4.3, C.wall + 2.6, z), at(4.3, C.wall + 1.9, z * 0.35)], () => 0.13), { c: [0.17, 0.15, 0.14], stuff: ALP.iron, segs: 7 })
+    for (const z of [-0.8, 0.8]) tube(s, along([at(4.3, C.wall + 3.5, z), at(4.3, C.wall + 2.6, z), at(4.3, C.wall + 1.3, z * 0.3)], () => 0.13), { c: [0.17, 0.15, 0.14], stuff: ALP.iron, segs: 7 })
   }, { seen: 900 })
   site.draw((s) => {
     // Shingles split from larch: each a little different, the lower edge ragged, moss where it stays wet.
@@ -131,9 +143,11 @@ function chapel(site: Site): void {
     beam(s, t(5.1), t(7), 0.14, 0.14, 57, [0.18, 0.16, 0.15])
     beam(s, add(t(6.3), F.z, -0.55), add(t(6.36), F.z, 0.55), 0.13, 0.13, 58, [0.18, 0.16, 0.15])
   }, { seen: 1200 })
-  bell(site, { id: 'great', at: at(4.3, C.wall + 2.3, 0), note: 0, size: 5 })
+  bell(site, { id: 'great', at: at(4.3, C.wall + 1.5, 0), note: 0, size: 5 })
   lamp(site)
 }
+/** From behind the great bell, past it, back to where he has come from. */
+export const bellEye = (him: V3): Pick<Eye, 'at' | 'aim' | 'up' | 'wide'> => { const side = (him[0] - F.o[0]) * F.z[0] + (him[2] - F.o[2]) * F.z[2] > 0 ? -1 : 1; return { at: at(-1.6, 6.3, side * 6.6), aim: at(7.4, 5, -side * 1.4), up: [0, 1, 0], wide: 1.02 } }
 /** How dark it has to be before somebody lights it: 0 by day to 1. Nobody has ever seen who. */
 export const lampOf = (s: State): number => { const hour = (s.game as { hour?: number } | undefined)?.hour; return Math.max(rise(0.05, 0.5, s.night ?? 0), hour === undefined ? 0 : rise(0.6, 0.68, hour)) }
 function lamp(site: Site): void {

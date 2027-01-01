@@ -51,6 +51,8 @@ const TONGUE = track(RUN.filter(([x, z]) => x < 141 && z < -272))
 export const MOUND = { x: 105.6, z: -266.5 } as const
 
 const WEST = 126, EAST = 210
+/** What else is left of it, in the shade of a stone or a hollow: middle, half as long and as wide, which way, how thick. */
+const LEFT: readonly (readonly [x: number, z: number, long: number, wide: number, turn: number, thick: number])[] = [[151, -268, 9, 4.6, 0.3, 1.1], [90, -311, 8, 4, -0.5, 0.9], [238, -291, 7, 3.4, 0.9, 0.8], [217, -296, 5, 3, -0.2, 0.6], [74, -286, 6, 3, 0.7, 0.6], [262, -302, 8, 3.6, 1.2, 0.9], [168, -286, 6, 3.4, -0.4, 0.7]]
 /** How high over the snow one stands on the sledge, and where that waits. */
 export const SLATS = 2.7, START = { x: 193, y: 123, z: -351.5 } as const
 export type Ground = (x: number, z: number) => number
@@ -63,12 +65,18 @@ export function snowOver(ground: Ground): Ground {
     // The drift behind the wall: how far inside of its edge one is, and how thick it is there.
     const inside = Math.min(x - WEST + 3 * hills(z / 7, 3, 4), EAST - x + 3 * hills(z / 9, 5, 5) - rise(-346, -330, z) * 6, up - mix(6.4 + 1.5 * hills(x / 8, 2, 6), -9, roof))
     const drift = g + 5.2 * rise(0, 9, inside) + 1.6 * rise(-346, -362, z)
-    const over = path(clamp(p.s, 0, PATH.long)) + 10.2 + 0.17 * Math.max(up, -3) + 0.0018 * up * up, wide = rise(ROOF.from - 8, ROOF.from + 6, p.s) * (1 - rise(ROOF.to - 2, ROOF.to + 9, p.s))
+    const over = path(clamp(p.s, 0, PATH.long)) + 10.2 + 0.17 * Math.max(up, -3) + 0.0018 * up * up, wide = rise(ROOF.from - 11, ROOF.from - 1.5, p.s) * (1 - rise(ROOF.to + 1.5, ROOF.to + 11, p.s))
     let y = mix(drift, g + (over - g) * rise(0, 6, inside), wide)
     // The tongue, and the bank which the sledge throws up on the outside of its bend.
     const t = TONGUE.near(x, z), half = mix(8.5, 5.4, clamp(t.s / TONGUE.long)) + 1.3 * hills(t.s / 6, t.aside > 0 ? 8 : 4, 7), end = Math.min(half - Math.abs(t.aside), TONGUE.long - t.s)
     const tongue = t.d > 14 ? 0 : 2.3 * rise(0, 4.5, end)
     y = Math.max(y, g) + tongue * (1 - rise(0, 4, Math.max(y, g) - g))
+    for (const [px, pz, long, wide_, turn, thick] of LEFT) {
+      const [dx, dz] = [x - px, z - pz]
+      if (Math.abs(dx) > 14 || Math.abs(dz) > 14) continue
+      const [c, n] = [Math.cos(turn), Math.sin(turn)], d = 1 - Math.hypot((dx * c + dz * n) / long, (dz * c - dx * n) / wide_) + 0.22 * hills(x / 2.6, z / 2.6, 12)
+      y = Math.max(y, g + thick * rise(0, 0.55, d) - (d > 0 ? 0 : 1))
+    }
     const b = RUNS.near(x, z), bank = rise(46, 62, b.s) * (1 - rise(97, 110, b.s))
     if (b.d < 16 && bank) y += bank * (3.4 * Math.exp(-(((b.aside - 7) / 2.3) ** 2)) + 0.05 * Math.max(0, b.aside) ** 1.5 * (b.aside < 7 ? 1 : Math.max(0, 1 - (b.aside - 7) / 3)))
     // Where the sledge stands the wind has heaped it up: a hill to start from, and behind it a sill as high as its slats, up to which the path comes.

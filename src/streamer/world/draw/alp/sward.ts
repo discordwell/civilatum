@@ -7,7 +7,7 @@ import { BLOTS } from '../marks'
 const FLECK: Readonly<Record<Flower, readonly [number, number, number]>> = {
   daisy: [0.86, 0.84, 0.76], clover: [0.66, 0.34, 0.46], dandelion: [0.86, 0.6, 0.06], clock: [0.7, 0.68, 0.6], buttercup: [0.86, 0.7, 0.06], bellflower: [0.44, 0.38, 0.74], yarrow: [0.8, 0.78, 0.7], plantain: [0.42, 0.34, 0.2],
   poppy: [0.8, 0.14, 0.05], cornflower: [0.24, 0.28, 0.74], sorrel: [0.6, 0.27, 0.15], aster: [0.52, 0.4, 0.74],
-  gentian: [0.1, 0.16, 0.66], edelweiss: [0.8, 0.8, 0.74], campion: [0.78, 0.34, 0.5], houseleek: [0.58, 0.3, 0.32],
+  gentian: [0.05, 0.12, 0.66], edelweiss: [0.78, 0.8, 0.72], campion: [0.72, 0.32, 0.48], houseleek: [0.4, 0.42, 0.26],
 }
 const flecks = (n: number): string => `mat4x3(${FLOWERS.slice(n * 4, n * 4 + 4).flatMap((f) => FLECK[f]).map((v) => v.toFixed(3)).join()})`
 
@@ -40,9 +40,9 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   // Drifts of flowers keep their colour where no flower is drawn any more: as flecks, the smaller the farther off.
   if(far>18.){
     vec2 q=((p+lay.x)/lay.y+.5)/lay.z;
-    vec4 a=textureLod(flora,vec3(q,1.),0.), b=textureLod(flora,vec3(q,2.),0.), c=textureLod(flora,vec3(q,3.),0.);
-    vec3 sum=${flecks(0)}*a+${flecks(1)}*b+${flecks(2)}*c;
-    float much=dot(a+b+c,vec4(1.));
+    vec4 a=textureLod(flora,vec3(q,1.),0.), b=textureLod(flora,vec3(q,2.),0.), c=textureLod(flora,vec3(q,3.),0.), d=textureLod(flora,vec3(q,4.),0.);
+    vec3 sum=${flecks(0)}*a+${flecks(1)}*b+${flecks(2)}*c+${flecks(3)}*d;
+    float much=dot(a+b+c+d,vec4(1.));
     // Each fleck no larger than a few heads, and where a pixel is as large as that the drift is a tint.
     float spot=blots(mat2(.71,-.7,.7,.71)*p/1.27+.4).g*.55+grit.r*.45, some=mix(smoothstep(.52,.66,spot),.3,smoothstep(.06,.26,px))*min(much*1.1,.72)*smoothstep(18.,60.,far);
     over=mix(over,sum/max(much,.01),some);

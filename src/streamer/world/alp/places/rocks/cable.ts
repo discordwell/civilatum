@@ -1,5 +1,6 @@
 import { add, along, box, ball, cross, dice, mul, sub, tube, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { clamp, mix, rise } from '../../../land/noise'
+import { gentle } from '../../../ride/flow'
 import { say } from '../../../ride/moments'
 import { lineOf, onLine } from '../../../ride/rails'
 import { wrap } from '../../../ride/tuning'
@@ -19,7 +20,7 @@ const on = (d: number, side: number, y: number): V3 => [DECK.x + TO[0] * d + RIG
 const A = on(DECK.long - 1.2, 0, DECK.y + 0.12), B: V3 = [NEEDLE.x - TO[0] * 8.6, NEEDLE.y + 0.5, NEEDLE.z - TO[2] * 8.6], SAG = 4.4
 export const WIRE_LONG = Math.hypot(B[0] - A[0], B[2] - A[2])
 const hangs = (u: number, by = SAG): V3 => [mix(A[0], B[0], u), mix(A[1], B[1], u) - by * 4 * u * (1 - u), mix(A[2], B[2], u)]
-export const WIRE: Rail = { id: 'rocks.wire', kind: 'wire', points: Array.from({ length: 15 }, (_, i) => hangs(i / 14)), reach: 1.9, keen: 0.4, both: true, floor: 'metal' }
+export const WIRE: Rail = { id: 'rocks.wire', kind: 'wire', points: Array.from({ length: 15 }, (_, i) => hangs(i / 14)), reach: 2.3, keen: 0.32, both: true, floor: 'metal' }
 
 const OLD: RGB = [0.52, 0.49, 0.44], IRON: RGB = [0.17, 0.15, 0.14]
 const nail = (s: Sink, p: V3, n: V3): void => ball(s, { o: p, x: unit(cross(n, [0.3, 1, 0.2])), y: n, z: unit(cross(unit(cross(n, [0.3, 1, 0.2])), n)) }, [0.09, 0.05, 0.09], IRON, ALP.iron, 6, 0, 0.5)
@@ -46,7 +47,7 @@ export function* station(site: Site): Generator<void> {
     }
   }, { solid: true, floor: 'wood', seen: 700 })
   yield
-  site.draw((s) => {
+  const timber = (s: Sink): void => {
     for (const k of [-1, 1]) {
       beam(s, on(-0.6, k * 3.4, DECK.y - 1.2), on(DECK.long + 0.6, k * 3.4, DECK.y - 1.2), 1.5, 1.5, 3 + k)
       // Down to where the rock still holds something.
@@ -62,7 +63,18 @@ export function* station(site: Site): Generator<void> {
       beam(s, [back[0], site.land(back[0], back[2]) - 1, back[2]], on(FRAME.d - 0.6, k * FRAME.side, DECK.y + FRAME.high - 3), 1.5, 1.5, 19 + k)
     }
     beam(s, on(FRAME.d, -FRAME.side - 2.2, DECK.y + FRAME.high), on(FRAME.d, FRAME.side + 2.2, DECK.y + FRAME.high), 2.2, 2.4, 23)
-  }, { solid: true, floor: 'wood', seen: 900 })
+  }
+  site.draw(timber, { seen: 900 })
+  site.draw(timber, { solid: 'only', floor: 'wood', airy: true })
+  // Along the edges a beam lies, so that nothing rolls off; and at its end two more lead to where the wire begins.
+  const kerbs = (s: Sink): void => {
+    for (const k of [-1, 1]) {
+      beam(s, on(0.4, k * 4.3, DECK.y + 0.3), on(9.4, k * 4.3, DECK.y + 0.33), 0.75, 0.8, 61 + k)
+      beam(s, on(9.1, k * 4.4, DECK.y + 0.34), on(DECK.long - 0.3, k * 1.55, DECK.y + 0.32), 0.75, 0.8, 64 + k)
+    }
+  }
+  site.draw(kerbs, { seen: 500 })
+  site.draw(kerbs, { solid: 'only', floor: 'wood' })
   yield
   // Two stones and a ramp of three boards up to it.
   site.draw((s) => {
@@ -120,7 +132,7 @@ function wire(site: Site): void {
       // A gust says that it comes, and he who leans into it feels nothing but wind.
       const { gust } = me, t = s.tick - gust.at
       if (t === -WARNS) say(s, 'gust', 1, add(r.at, RIGHT, -9 * gust.side), 0.7)
-      if (t >= 0 && t < BLOWS) r.leanV += gust.side * gust.hard * 1.05 * Math.sin((t / BLOWS) * Math.PI) / 60
+      if (t >= 0 && t < BLOWS) r.leanV += gust.side * gust.hard * (gentle(s) ? 0.55 : 0.95) * Math.sin((t / BLOWS) * Math.PI) / 60
       if (t > BLOWS) me.gust = { at: s.tick + 300 + ((s.tick * 7919) % 240), side: (s.tick * 31) % 2 ? 1 : -1, hard: 0.8 + ((s.tick * 13) % 50) / 100 }
     },
     draw(me, sink, s, shot) {
@@ -137,7 +149,8 @@ function wire(site: Site): void {
         tube(sink, along(hold, (u) => 0.085 + 0.03 * u, TO), { c: [0.86, 0.5, 0.42], stuff: ALP.skin, segs: 7 })
       }
     },
-    body: (me): Body[] => { const f = crateFrame(me, me.free ? me.free + (me.free > 0 ? HOISTS * 60 : 0) : 0); return [{ shape: 'box', f: { ...f, o: add(f.o, f.y, 2.9) }, half: [3.1, 2.9, 2.7], floor: 'wood' }] },
+    // Up under the beam it is in nobody's way.
+    body: (me): Body[] => { if (me.free) return []; const f = crateFrame(me, 0); return [{ shape: 'box', f: { ...f, o: add(f.o, f.y, 2.9) }, half: [3.1, 2.9, 2.7], floor: 'wood' }] },
     hit(me, _i, hard, s) { if (hard < 1 || Math.abs(me.shakeV) > 0.4) return; me.shakeV += Math.min(1.6, hard * 0.22); say(s, 'knock', 1, on(8, 0, DECK.y + 3), clamp(hard / 8, 0.2, 1), 'wood') },
   })
 }
@@ -165,6 +178,12 @@ function hangsOn(me: WireMe, s: State, r: Wheel): void {
 }
 /** Over the planks hands off he comes to where the wire begins, at a walk. */
 function leads(s: State, r: Wheel, me: WireMe): void {
+  if (Math.hypot(r.at[0] - NEEDLE.x, r.at[2] - NEEDLE.z) < 11 && r.at[1] > NEEDLE.y - 2 && !r.air) {
+    if (r.v > 2.6) r.v += (2.6 - r.v) * 0.08
+    const to = Math.cos(r.yaw) * TO[0] - Math.sin(r.yaw) * TO[2] > 0 ? [NEEDLE.x - TO[0] * 1.6, NEEDLE.z - TO[2] * 1.6] : [B[0], B[2]], want = wrap(Math.atan2(r.at[2] - to[1]!, to[0]! - r.at[0]) - r.yaw)
+    if (Math.abs(s.input.lean) < 0.1 && r.v > 0.4 && Math.abs(want) < 1.4 && Math.hypot(r.at[0] - to[0]!, r.at[2] - to[1]!) > 1.5) r.yaw += clamp(want * 0.1, -0.03, 0.03)
+    return
+  }
   const d = (r.at[0] - DECK.x) * TO[0] + (r.at[2] - DECK.z) * TO[2], side = (r.at[0] - DECK.x) * RIGHT[0] + (r.at[2] - DECK.z) * RIGHT[2], going = Math.cos(r.yaw) * TO[0] - Math.sin(r.yaw) * TO[2]
   if (d < -11 || d > DECK.long || Math.abs(side) > 9 || Math.abs(r.at[1] - DECK.y) > 3 || going < 0.25 || r.air || r.v < 0.5) return
   const most = d > 2 ? 3.6 : 5.4

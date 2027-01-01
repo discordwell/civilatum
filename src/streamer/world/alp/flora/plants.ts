@@ -295,18 +295,20 @@ for (let i = 0; i < 5; i++) outlined(q, (i / 5) * TAU + seed, bowl(r * (0.96 + 0
   gentian(p, near) {
     stalk(p, near, 0.03, [0.3, 0.44, 0.16], [0.34, 0.4, 0.2])
     for (let i = 0; i < (near === 2 ? 3 : 6); i++) leaf(p, near, 0.02, i * 1.05 + 0.4, 0.5, 0.15, { rise: 0.12, hang: 0.06, fold: 0.3, spoon: 0.4, colour: [0.24, 0.42, 0.13] })
-    const long = 0.92, f = (u: number, v: number): P3 => {
-      const t = u * Math.PI, five = 0.5 + 0.5 * Math.cos(t * 5), small = 0.5 + 0.5 * Math.cos(t * 5 + Math.PI), open = step(0.72, 1, v)
-      const r = 0.05 + 0.13 * step(0, 0.7, v) + open * (0.2 * five + 0.09 * small), y = long * (Math.min(v, 0.78) / 0.78) + open * (0.05 - 0.1 * five)
-      return [Math.cos(t) * r, y - 0.12, Math.sin(t) * r]
+    // A trumpet as far as its throat, and then five lobes that lie open, each with a point, and between two of them a small tooth.
+    const long = 0.62, f = (u: number, v: number): P3 => {
+      const t = u * Math.PI, five = 0.5 + 0.5 * Math.cos(t * 5), tooth = Math.max(0, Math.cos(t * 5 + Math.PI)) ** 6, open = step(0.5, 1, v), lobe = five ** 0.62
+      const r = 0.06 + 0.13 * step(0, 0.5, v) + open * (0.05 + 0.36 * lobe + 0.09 * tooth), y = long * Math.min(v, 0.5) * 2 + 0.17 * Math.sin(open * 1.9) - open * open * (0.1 + 0.1 * five)
+      return [Math.cos(t) * r, y - 0.1, Math.sin(t) * r]
     }
-    p.sheet(f, { part: 'petal', net: [[30, 15, 5][near]!, [8, 4, 2][near]!], colour: (u, v) => {
+    p.sheet(f, { part: 'petal', net: [[40, 20, 10][near]!, [9, 4, 2][near]!], colour: (u, v) => {
       const five = 0.5 + 0.5 * Math.cos(u * Math.PI * 5)
-      return v < 0.72 ? blend([0.2, 0.26, 0.3], [0.04, 0.08, 0.56], step(0.05, 0.6, v) * (0.6 + 0.4 * five)) : blend([0.03, 0.05, 0.62], [0.06, 0.16, 0.8], step(0.72, 1, v))
-    }, thin: 0.7 })
+      // Green specks in its throat, and outside of that a blue that goes on burning in the shade.
+      return v < 0.5 ? blend([0.2, 0.28, 0.26], [0.05, 0.1, 0.58], step(0.1, 0.45, v) * (0.5 + 0.5 * five)) : blend([0.03, 0.06, 0.66], [0.08, 0.2, 0.84], step(0.5, 1, v) * (0.4 + 0.6 * five))
+    }, thin: 0.62 })
     if (near === 0) {
-      dome(p, near, 0.05, 0.06, () => [0.8, 0.82, 0.7], 0.5)
-      for (let i = 0; i < 5; i++) spike(p, [0, 0, 0], [Math.cos(i * 1.257) * 0.34, 0.94, Math.sin(i * 1.257) * 0.34], 0.42, 0.05, () => [0.2, 0.32, 0.14], { part: 'leaf', thin: 0.3 })
+      dome(p, near, 0.06, 0.07, () => [0.82, 0.84, 0.72], 0.5)
+      for (let i = 0; i < 5; i++) spike(p, [0, 0, 0], [Math.cos(i * 1.257) * 0.34, 0.94, Math.sin(i * 1.257) * 0.34], 0.32, 0.05, () => [0.2, 0.32, 0.14], { part: 'leaf', thin: 0.3 })
     }
   },
   // White felt, and in the middle of the star a few small yellow heads.
@@ -439,6 +441,6 @@ export const KINDS: readonly Kind[] = [
   kind('daisy', 0.62, [1.2, 1.9], 0.5, [1, 0.75, 0.5]), kind('clover', 0.95, [1.7, 3], 0.5, [1, 0.15, 0.35]), kind('dandelion', 1.5, [1.6, 3.4], 0.6, [1, 0.6, 0.35]), kind('clock', 1.9, [2.3, 3.5], 0.22, [1, 0, 0.2]),
   kind('buttercup', 1.05, [3.4, 6], 1, [1, 0.45, 0.5]), kind('bellflower', 1.05, [2.6, 4.6], 0.9, [1, 0, 0.1]), kind('yarrow', 1.7, [4.2, 6.6], 0.6, [1, 0.1, 0.15]), kind('plantain', 1.1, [2.6, 4.6], 0.8, [1, 0, 0.12]),
   { ...kind('poppy', 1.5, [4.4, 7], 1.1, [1, 0.7, 0.6]), fine: 2 }, kind('cornflower', 1.4, [4.4, 6.8], 0.9, [1, 0.45, 0.5]), kind('sorrel', 1.7, [5.4, 8], 0.8, [1, 0, 0.1]), kind('aster', 0.85, [1.3, 2.4], 0.4, [1, 0.8, 0.45]),
-  kind('gentian', 0.95, [0.35, 0.6], 0.15, [1, 0.3, 0.35]), kind('edelweiss', 0.95, [1.1, 1.8], 0.35, [1, 0.5, 0.4]), kind('campion', 1.9, [1, 1], 0, [1, 0, 0]), kind('houseleek', 1.7, [1, 1], 0, [1, 0, 0]),
+  kind('gentian', 0.95, [0.3, 0.6], 0.15, [1, 0.45, 0.45]), kind('edelweiss', 0.95, [1.1, 1.8], 0.35, [1, 0.5, 0.4]), kind('campion', 1.9, [1, 1], 0, [1, 0, 0]), kind('houseleek', 1.7, [1, 1], 0, [1, 0, 0]),
 ]
 export const EARED: readonly Kind[] = [other('panicle', 0.72, [5, 9], 1.2), other('timothy', 1.35, [4.6, 7.8], 0.9), other('quaking', 1.5, [3, 5], 1.2), other('straw', 3, [4, 7], 0.8), other('trefoil', 0.36, [1, 1], 0), other('moss', 1.1, [1, 1], 0), other('stone', 2.3, [1, 1], 0), other('litter', 3.4, [1, 1], 0)]

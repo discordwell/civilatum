@@ -1,4 +1,4 @@
-import { add, tube, turned, type Frame, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, along, tube, turned, type Frame, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
 import { clamp } from '../../../land/noise'
 import { say } from '../../../ride/moments'
 import { wrap } from '../../../ride/tuning'
@@ -33,8 +33,8 @@ const slab = ({ half: [x, y, z], round }: Slab, i: number): Stone => ({ seed: 30
   planes: [[[1, 0, 0], 1], [[-1, 0, 0], 1], [[0, 1, 0], 1], [[0, -1, 0], 1], [[0, 0, 1], 1], [[0, 0, -1], 1], [[1, 0, 1], 1.18 + 0.1 * Math.sin(i * 3)], [[-1, 0, 1], 1.22 + 0.1 * Math.sin(i * 5)], [[1, 0, -1], 1.15], [[-1, 0, -1], 1.14], [[1, 0.35, 0.3], 1.05], [[-0.3, -0.5, 1], 1.02]] })
 const PROPS: readonly Prop[] = SLABS.map((it, i) => ({
   id: `cairn${i}`, seen: 900,
-  draw: (s) => stone(s, slab(it, i), 14, (p, n) => { const k = 0.9 + 0.14 * lumps(p, 2.6, i) + 0.07 * n[1] + 0.12 * (((i * 7) % 5) / 4 - 0.5); return [SKIN[0] * k, SKIN[1] * k, SKIN[2] * k] }, ALP.gneiss),
-  far: (s) => stone(s, slab(it, i), 5, SKIN, ALP.gneiss),
+  draw: (s) => stone(s, slab(it, i), 14, (p, n) => { const k = 0.9 + 0.14 * lumps(p, 2.6, i) + 0.07 * n[1] + 0.12 * (((i * 7) % 5) / 4 - 0.5); return [SKIN[0] * k, SKIN[1] * k, SKIN[2] * k] }, ALP.rock),
+  far: (s) => stone(s, slab(it, i), 5, SKIN, ALP.rock),
 }))
 /** How each has tipped, along and across, and how fast; and on which he is. */
 interface Me { tips: [number, number, number, number][]; on: number }
@@ -74,7 +74,12 @@ export function cairn(site: Site): void {
   // Two sticks of larch, wedged between the last stones, and the bell between them.
   const { high } = SLABS[8]!, o: V3 = [CAIRN.x, high + 5.3, CAIRN.z], bark: RGB = [0.42, 0.36, 0.3]
   site.draw((s) => {
-    for (const [x, z, k] of [[1.9, -1.1, 0.4], [-1.7, -1.5, 0.35], [-0.2, 2, 0.32]] as const) tube(s, [0, 0.3, 0.6, 0.85, 1.12].map((u, i) => ({ o: [o[0] + x * (1 - u) + 0.1 * Math.sin(i * 2 + x), high - 0.5 + (o[1] - high + 0.7) * u, o[2] + z * (1 - u) + 0.1 * Math.cos(i * 3)] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: k * (0.75 - 0.35 * u), rz: k * (0.75 - 0.35 * u) })), { c: bark, stuff: ALP.bark, segs: 9, wave: (a, i) => 0.12 * Math.sin(a * 3 + i) })
+    for (const [x, z, k] of [[2, -1.1, 0.24], [-1.8, -1.5, 0.21], [-0.2, 2.1, 0.19]] as const) {
+      const line = Array.from({ length: 10 }, (_, i): V3 => { const u = (i / 9) * 1.16; return [o[0] + x * (1 - u) + 0.13 * Math.sin(i * 1.3 + x * 3), high - 0.5 + (o[1] - high + 0.7) * u, o[2] + z * (1 - u) + 0.13 * Math.cos(i * 1.7 + z)] })
+      tube(s, along(line, (u) => k * (1 - 0.45 * u) * (1 + 0.16 * Math.sin(u * 23 + x))), { c: bark, stuff: ALP.bark, segs: 9, wave: (a, i) => 0.1 * Math.sin(a * 2 + i) + 0.06 * Math.sin(a * 5 - i) })
+      // Where a twig was.
+      for (const i of [3, 6]) tube(s, along([line[i]!, add(line[i]!, [Math.sin(i + x), 0.5, Math.cos(i * 2 + z)], 0.5)], (u) => 0.08 - 0.05 * u), { c: bark, stuff: ALP.bark, segs: 6 })
+    }
     tube(s, [-0.35, -0.1, 0.15].map((y) => ({ o: [o[0], o[1] + y, o[2]] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 0.3, rz: 0.3 })), { c: [0.6, 0.5, 0.36], stuff: ALP.rope, segs: 10 })
   }, { seen: 500 })
   bell(site, { id: 'cairn', at: [o[0], o[1] - 0.3, o[2]], note: 10 })
@@ -84,6 +89,8 @@ function leads(s: State, on: number): void {
   const r = s.ride
   if (r.kind !== 'wheel' || r.v < 0.3) return
   const { a, r: far } = SLABS[on]!, b = Math.atan2(r.at[2] - CAIRN.z, r.at[0] - CAIRN.x), d = wrap(b - a), going = Math.cos(r.yaw) * -Math.sin(b) - Math.sin(r.yaw) * Math.cos(b)
+  // So slowly nobody could keep a wheel up on a stone that gives, if he were not careful: he is.
+  r.help = Math.max(r.help, 6)
   const most = on === 8 && d > 0.1 ? 1.3 : 3.5
   if (r.v > most) r.v += (most - r.v) * 0.09
   // Down again he goes as he likes.

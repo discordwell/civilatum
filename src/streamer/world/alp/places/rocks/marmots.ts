@@ -14,19 +14,26 @@ import { lumps, skin } from './skin'
 // The marmots on the brow: one of them always stands and looks. When he comes into sight that one whistles, and they are gone, plop, plop, plop. Whoever then waits has one of them behind him.
 
 /** Where each has its door, and how large it is; the first is the one who watches. */
-const HOMES: readonly (readonly [x: number, z: number, size: number])[] = [[117.5, -268.5, 1], [98.6, -262.5, 0.94], [111.8, -260.5, 1.04], [104.4, -256.5, 0.9], [97.4, -253, 0.98], [110.4, -251.8, 0.95], [91.4, -266.5, 0.86]]
+export const HOMES: readonly (readonly [x: number, z: number, size: number])[] = [[117.5, -268.5, 1], [98.6, -262.5, 0.94], [111.8, -260.5, 1.04], [104.4, -256.5, 0.9], [97.4, -253, 0.98], [110.4, -251.8, 0.95], [91.4, -266.5, 0.86]]
 const EARTH: RGB = [0.45, 0.35, 0.25], PALE: RGB = [0.6, 0.5, 0.38]
-/** What they have dug out, trodden flat, and the hole in the middle of it. */
+/** What they have dug out and thrown down the slope, trodden flat before the door, and the door: black. */
 const heap = (r: number, high: number, hole: number, seed: number) => (s: Parameters<Prop['draw']>[0]): void => {
-  const [n, m] = [30, 13], points: V3[] = []
-  for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) {
-    const a = (i / n) * Math.PI * 2, u = j / m, d = mix(r * (1 + 0.16 * Math.sin(a * 2 + seed) + 0.07 * Math.sin(a * 5 - seed)), hole, u), p: V3 = [Math.cos(a) * d, 0, Math.sin(a) * d], lip = hole ? 1 - 0.55 * rise(0.86, 1, u) : 1
-    points.push([p[0], high * (1 - (1 - rise(0, 0.9, u))) * lip - 0.25 * (1 - rise(0, 0.12, u)) + 0.09 * lumps([p[0] + seed * 9, 0, p[2]], 1.1, seed) * rise(0, 0.2, u), p[2]])
+  const [n, m] = [34, 16], points: V3[] = []
+  const at = (a: number, u: number): V3 => {
+    // More of it lies to one side; and nobody has made it round.
+    const far = r * (1 + 0.42 * Math.max(0, Math.cos(a)) + 0.18 * Math.sin(a * 2 + seed) + 0.1 * Math.sin(a * 5 - seed)), d = mix(far, hole * (1 + 0.14 * Math.sin(a * 3 + seed)), u), p: V3 = [Math.cos(a) * d, 0, Math.sin(a) * d]
+    const back = 1 + 0.55 * Math.max(0, -Math.cos(a)), rough = 0.34 * lumps([p[0] + seed * 9, 0, p[2]], 2.1, seed) + 0.17 * lumps([p[0], 0, p[2] + seed * 5], 0.7, seed + 3)
+    return [p[0], high * back * rise(0, 0.95, u) * (hole ? 1 - 0.3 * rise(0.88, 1, u) : 1) - 0.3 * (1 - rise(0, 0.12, u)) + high * rough * rise(0, 0.25, u), p[2]]
   }
-  if (hole) for (let j = 1; j <= 4; j++) for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2, d = hole * (1 - 0.12 * j); points.push([Math.cos(a) * d, high * 0.45 - j * 0.7, Math.sin(a) * d]) }
-  skin(s, points, n + 1, (_p, _n, i, j) => { const k = j > m ? 0.42 - 0.09 * (j - m) : 0.92 + 0.16 * Math.sin(i * 1.7 + j), pale = j > m ? 0 : rise(0.3, 0.9, j / m); return [mix(EARTH[0], PALE[0], pale) * k, mix(EARTH[1], PALE[1], pale) * k, mix(EARTH[2], PALE[2], pale) * k] }, ALP.soil, { round: true, turn: true })
+  for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) points.push(at((i / n) * Math.PI * 2, j / m))
+  if (hole) for (const [k, y] of [[0.94, 0.5], [0.8, 0.22], [0.4, 0.16], [0.01, 0.15]] as const) for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2; points.push([Math.cos(a) * hole * k, high * y, Math.sin(a) * hole * k]) }
+  skin(s, points, n + 1, (p, _n, i, j) => {
+    if (j > m) { const k = [0.3, 0.12, 0.05, 0.03][j - m - 1]!; return [EARTH[0] * k, EARTH[1] * k, EARTH[2] * k] }
+    const k = 0.84 + 0.3 * lumps(p, 1.3, seed + 7), pale = rise(0.25, 0.9, j / m) * (0.5 + 0.5 * Math.cos((i / n) * Math.PI * 2))
+    return [mix(EARTH[0], PALE[0], pale) * k, mix(EARTH[1], PALE[1], pale) * k, mix(EARTH[2], PALE[2], pale) * k]
+  }, ALP.soil, { round: true, turn: true })
 }
-const DOORS: readonly Prop[] = HOMES.map(([, , size], i) => ({ id: `burrow${i}`, seen: 260, draw: heap(3.9 * size, 0.95, 1.75 * size, i + 1) }))
+const DOORS: readonly Prop[] = HOMES.map(([, , size], i) => ({ id: `burrow${i}`, seen: 260, draw: heap(3.7 * size, 0.85, 1.7 * size, i + 1) }))
 const KICKER: Prop = { id: 'mound', seen: 400, draw: heap(5.6, 1.9, 0, 21) }
 
 /** For how each of them holds himself, from picture to picture. */
@@ -34,9 +41,9 @@ const KIN = HOMES.map(() => ({}))
 /** How far each is out of its hole, 0 to 1, and where it wants to be; how long until it moves; the tick of the last whistle; how long he has been waiting, and who looks at his back. */
 interface Me { up: number[]; to: number[]; wait: number[]; sang: number; calm: number; behind: number; fled: number }
 export function marmots(site: Site): void {
-  HOMES.forEach(([x, z], i) => site.put(DOORS[i]!, x, z, { y: 0.05, yaw: i * 1.3 }))
+  HOMES.forEach(([x, z], i) => site.put(DOORS[i]!, x, z, { y: 0.05, yaw: -1.5 + 0.5 * Math.sin(i * 2.3) }))
   site.put(KICKER, MOUND.x, MOUND.z, { y: 0 })
-  const ground = HOMES.map(([x, z]) => site.land(x, z)), mid: V3 = [105, ground[3]!, -260], leaps = RUNS.near(MOUND.x, MOUND.z).s
+  const ground = HOMES.map(([x, z]) => site.land(x, z)), mid: V3 = [105, ground[3]!, -260], leaps = RUNS.near(MOUND.x, MOUND.z).s, passes = HOMES.map(([x, z]) => RUNS.near(x, z).s)
   /** How long a row of them takes to go: ticks from one to the next. */
   const PLOP = 6
   const flees = (me: Me, s: State, order: (i: number) => number, each = PLOP): void => {
@@ -52,9 +59,9 @@ export function marmots(site: Site): void {
       const from = (i: number): number => Math.hypot(p[0] - HOMES[i]![0], p[2] - HOMES[i]![1])
       if (sledge > 0) {
         // They have seen a sledge before. They all stand, and look, until it is there.
-        if (sledge < leaps - 26 && sledge > 20) me.to.forEach((t, i) => { if (!t) { me.to[i] = 1; me.wait[i] = 10 + ((i * 37) % 50) } })
+        if (sledge < leaps - 14 && sledge > 20) me.to.forEach((t, i) => { if (!t) { me.to[i] = 1; me.wait[i] = 10 + ((i * 37) % 50) } })
         if (sledge > leaps - 44 && s.tick - me.sang > 400) { me.sang = s.tick; say(s, 'whistle', 2, [HOMES[0]![0], ground[0]! + 7, HOMES[0]![1]], 0.9, 'marmot') }
-        if (sledge > leaps - 24 && me.to.some(Boolean)) { flees(me, s, (i) => -HOMES[i]![1] - (i ? 0 : 99), 5); me.wait = me.wait.map((w) => Math.max(1, w - 6)) }
+        HOMES.forEach((_, i) => { if (me.to[i] && sledge > passes[i]! - 11) { me.to[i] = 0; me.wait[i] = 1; me.fled = s.tick } })
         me.behind = -1
       } else if (s.tick - whistled(s) < 420) {
         // The young one is home, and whistles for the first time as one of them: all of them stand.
