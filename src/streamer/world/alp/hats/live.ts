@@ -139,7 +139,7 @@ export const living: Actor<Living> = {
     // Nobody lives there. If one stands still long enough somebody looks out of it; and at the first jolt nobody lives there.
     if (has('snail')) {
       me.calm = v < 0.6 && !s.fall && !squeaked && !landed ? me.calm + 1 : 0
-      me.out += (me.calm > 210 ? 1 : 0) - me.out > 0 ? 0.006 : -0.09
+      me.out += (me.calm > 150 ? 1 : 0) - me.out > 0 ? 0.009 : -0.09
       me.out = clamp(me.out)
     }
     // Nothing sits still on spines.

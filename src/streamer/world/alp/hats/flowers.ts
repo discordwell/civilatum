@@ -126,7 +126,7 @@ export const clock = fits(hat('clock', 1.36, 0.1, 1, {
     { stuff: 'greens', paint: ['green', 'red'], worn: 1, patch: (p) => 0.2 + p[1] * 2.2, line: { path: through([0, 0, 0], [0.02, 0.2, 0.01], [0.03, 0.42, 0], [0, 0.6, 0], [0, 0.78, 0]), r: (t) => 0.062 - 0.014 * t + 0.03 * bump(t, 0.06), steps: 12, sides: 12 } },
     // The leaves that held it shut hang down.
     ...each(round(9, 0.2), (a, i) => ({ stuff: 'greens', paint: ['green', 'red'], worn: 0.3, near: 1, patch: (p: V3) => (p[1] - 0.5) * 5, line: blade([spot(a, 0.05, 0.77), spot(a, 0.13, 0.75), spot(a, 0.16, 0.66), spot(a, 0.14 + 0.03 * (i % 2), 0.54)], a, 0.03, strap, 0.006, 6, 4) } as const)),
-    { stuff: 'mushroom', paint: ['knob', 'dots'], worn: 1, patch: (p) => 0.55 + 0.6 * hilly(p[0] * 26, p[1] * 26, p[2] * 26), bead: { at: HEAD, r: [KNOB, KNOB * 0.86, KNOB], out: [0, 1, 0] } },
+    { stuff: 'mushroom', paint: ['knob', 'dots'], worn: 1, patch: (p) => 0.55 + 0.6 * hilly(p[0] * 26, p[1] * 26, p[2] * 26), bead: { at: HEAD, r: [KNOB, KNOB * 0.86, KNOB], out: [1, 0, 0] } },
     ...Array.from({ length: SEEDS }, (_, i) => {
       const w = seedWay(i), o: V3 = [HEAD[0] + w[0] * KNOB, HEAD[1] + w[1] * KNOB, HEAD[2] + w[2] * KNOB], { seed, thread, hairs } = parachute(w, o, HAIRS, i), when = goes(i)
       return [
