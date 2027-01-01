@@ -177,6 +177,10 @@ export function firstPictures(gl: GL) {
         for (const what of [gl.BLEND, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST, gl.DEPTH_TEST, gl.POLYGON_OFFSET_FILL, gl.SAMPLE_ALPHA_TO_COVERAGE]) gl.disable(what)
         gl.depthMask(true)
         gl.depthFunc(gl.LESS)
+        // (It may have been given up in the middle of a strip: strip.ts.)
+        gl.depthRange(0, 1)
+        gl.stencilMask(0xff)
+        gl.clearStencil(0)
         gl.colorMask(true, true, true, true)
         return null
       } finally {
@@ -215,16 +219,16 @@ const held = new WeakSet<GL>()
  * 2027-01-01). Which ones come first says kit.ts `indoors`. */
 export const holds = (gl: GL, on: boolean): void => void (on ? held.add(gl) : held.delete(gl))
 /** Nobody asks how the compiling went before the program is first used: asked for together, they compile together. */
-export function pass(gl: GL, vert: string, frag: string, defines: readonly string[] = []): Pass {
+export function pass(gl: GL, vert: string, frag: string, defines: readonly string[] = [], /** What its first half says of each corner, to be written down (transform feedback). */ writes: readonly string[] = []): Pass {
   let it: Pass | null = null
-  const made = (): Pass => (it ??= makes(gl, vert, frag, defines))
+  const made = (): Pass => (it ??= makes(gl, vert, frag, defines, writes))
   if (!held.has(gl)) return made()
   return {
     use: () => made().use(), ask: () => void made(), ready: () => !!it?.ready(), at: (name) => made().at(name), int: (name, v) => made().int(name, v),
     dispose: () => it?.dispose(),
   }
 }
-function makes(gl: GL, vert: string, frag: string, defines: readonly string[]): Pass {
+function makes(gl: GL, vert: string, frag: string, defines: readonly string[], writes: readonly string[]): Pass {
   const id = gl.createProgram()!
   const head = `#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2DShadow;\nprecision highp sampler2DArray;\n${
     defines.map((d) => `#define ${d}\n`).join('')}`
@@ -235,6 +239,7 @@ function makes(gl: GL, vert: string, frag: string, defines: readonly string[]): 
     gl.attachShader(id, sh)
     return sh
   })
+  if (writes.length) gl.transformFeedbackVaryings(id, writes, gl.INTERLEAVED_ATTRIBS)
   gl.linkProgram(id)
   const seen = new Map<string, WebGLUniformLocation | null>(), told = new Map<string, number>()
   const at = (name: string): WebGLUniformLocation | null => {
