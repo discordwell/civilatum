@@ -172,13 +172,20 @@ const sorrel: Kind = {
 /** A bough of a spruce: it goes out, sinks, lifts its tip, and its twigs hang from it like a curtain. Its foot is at the trunk, it goes along x; a metre of it is a metre of a bough of thirty. */
 const LONG = 30
 const twig = (p: Plant, o: P3, to: P3, across: P3, long: number, wide: number, teeth: number, tone: number, flex: number): void => {
-  // Needles to both sides: a strip with teeth, light at its tip where it has grown this year.
-  const from = p.data.length
-  p.sheet((u, v) => {
-    const w = wide * (1 - 0.72 * v) * (Math.round(v * teeth * 2) % 2 ? 0.55 : 1.1), d = v * long
-    return [o[0] + to[0] * d + across[0] * u * w, o[1] + to[1] * d + across[1] * u * w - 0.16 * v * v * long + Math.abs(u) * w * 0.25, o[2] + to[2] * d + across[2] * u * w]
-  }, { part: 'leaf', net: [2, teeth * 2], colour: (u, v) => { const c = blend(blend([0.075, 0.12, 0.05], [0.13, 0.22, 0.07], Math.abs(u)), [0.27, 0.38, 0.11], step(0.72, 1, v)); return [c[0] * tone, c[1] * tone, c[2] * tone] }, at: flex, thin: 0.35 })
-  named(p, from, M.needle)
+  const up = unit(cross(across, to)), at = (v: number): P3 => [o[0] + to[0] * v * long, o[1] + to[1] * v * long - 0.16 * v * v * long, o[2] + to[2] * v * long]
+  const green = (out: number, v: number): RGB => { const c = blend(blend([0.075, 0.12, 0.05], [0.14, 0.23, 0.075], out), [0.3, 0.42, 0.12], step(0.66, 1, v) * (0.4 + 0.6 * out)); return [c[0] * tone, c[1] * tone, c[2] * tone] }
+  const put = (q: P3, n: P3, c: RGB, u: number, v: number): void => { p.data.push(...q, flex, ...n, M.needle, ...c, 0.35, u, v) }
+  // Needles, each as long as they are: to both sides, forwards, and a row that stands up.
+  const half = (0.62 * long) / teeth
+  for (let i = 0; i < teeth; i++) for (const [k, s, h] of [[0, -1, 0.12], [1, 1, 0.12], [2, 0.12, 0.8]] as const) {
+    if (k === 2 && teeth < 3) continue
+    const v = (i + 0.15 + 0.3 * k) / teeth, c = at(v), w = wide * (1 - 0.55 * v), f = 0.62 * w
+    const tip: P3 = [c[0] + across[0] * s * w + to[0] * f + up[0] * h * w, c[1] + across[1] * s * w + to[1] * f + up[1] * h * w, c[2] + across[2] * s * w + to[2] * f + up[2] * h * w], a = at(Math.min(1, v + half / long)), b = at(Math.max(0, v - half / long * 0.55))
+    const n = unit([up[0] - across[0] * s * 0.4, up[1] - across[1] * s * 0.4, up[2] - across[2] * s * 0.4])
+    put(b, n, green(0, v), 0, 0)
+    put(a, n, green(0.2, v), 0, 0)
+    put(tip, n, green(1, v), 1, 1)
+  }
 }
 const bough: Kind = {
   near: [62, 170, 900], limp: 0.5,
@@ -188,14 +195,14 @@ const bough: Kind = {
     if (near < 2) stick(p, Array.from({ length: 6 }, (_, i) => line(i / 5)), (v) => 0.42 * (1 - 0.88 * v), [0.27, 0.2, 0.15], M.bark, (v) => v * 0.6, near ? 3 : 5)
     for (let i = 0; i < pairs; i++) for (const e of [-1, 1]) {
       const v = 0.14 + 0.84 * ((i + 0.3 * (e + 1) + 0.3 * r()) / pairs), o = line(v), long = LONG * mix(0.34, 0.13, v) * mix(0.8, 1.15, r()), to = unit([0.62, -0.28 - 0.2 * r(), e]), across = unit(cross(to, [0, 1, 0])), tone = mix(0.8, 1.2, r())
-      twig(p, o, to, across, long, long * (near === 2 ? 0.36 : 0.2), [4, 2, 1][near]!, tone, v)
+      twig(p, o, to, across, long, long * (near === 2 ? 0.4 : 0.22), [9, 5, 2][near]!, tone, v)
       // And what hangs down from it.
       if (near < 2) for (let k = 0; k < (near ? 1 : 3); k++) {
         const t = 0.3 + 0.55 * (k + r()) / (near ? 1 : 3), q: P3 = [o[0] + to[0] * long * t, o[1] + to[1] * long * t - 0.16 * t * t * long, o[2] + to[2] * long * t], down = unit([0.2 * (r() - 0.3), -1, 0.3 * (r() - 0.5)])
-        twig(p, q, down, unit([0.5, 0, r() - 0.5]), long * mix(0.4, 0.66, r()), long * 0.085, near ? 1 : 3, tone * 0.9, v)
+        twig(p, q, down, unit([0.5, 0, r() - 0.5]), long * mix(0.4, 0.66, r()), long * 0.1, near ? 3 : 6, tone * 0.9, v)
       }
     }
-    twig(p, line(0.9), unit([1, 0.1, 0]), [0, 0, 1], LONG * 0.16, LONG * 0.03, [5, 3, 1][near]!, 1.15, 1)
+    twig(p, line(0.9), unit([1, 0.1, 0]), [0, 0, 1], LONG * 0.16, LONG * 0.03, [7, 4, 2][near]!, 1.15, 1)
   },
 }
 /** A dead branch lower down, where no light comes any more: bare, broken, grey, with beards of lichen. */
@@ -236,10 +243,10 @@ const young: Kind = {
       const v = (j + 0.4) / rows, y = high * (0.07 + 0.9 * v), each = near === 2 ? 5 : 6, l0 = mix(4.6, 0.7, v ** 0.8)
       for (let i = 0; i < each; i++) {
         const a = ((i + 0.5 * (j % 2) + 0.3 * r()) / each) * 6.2832, c = Math.cos(a), s = Math.sin(a), long = l0 * mix(0.8, 1.15, r()), to = unit([c, mix(-0.12, 0.5, v), s]), side: P3 = [-s, 0, c], o: P3 = [0, y, 0], tone = mix(1.05, 1.5, r())
-        twig(p, o, to, side, long, long * (near === 2 ? 0.34 : 0.16), [4, 2, 1][near]!, tone, v * 0.7)
+        twig(p, o, to, side, long, long * (near === 2 ? 0.34 : near ? 0.18 : 0.13), [12, 6, 3][near]!, tone, v * 0.7)
         if (near < 2) for (const e of [-1, 1]) for (let k = 0; k < (near ? 1 : 2); k++) {
           const t = 0.25 + 0.22 * k + (near ? 0.2 : 0), q: P3 = [o[0] + to[0] * long * t, o[1] + to[1] * long * t - 0.16 * t * t * long, o[2] + to[2] * long * t], out = unit([c * 0.75 + side[0] * e, -0.1, s * 0.75 + side[2] * e])
-          twig(p, q, out, unit(cross(out, [0, 1, 0])), long * (0.5 - 0.1 * k), long * 0.1, near ? 1 : 2, tone, v * 0.8)
+          twig(p, q, out, unit(cross(out, [0, 1, 0])), long * (0.5 - 0.1 * k), long * 0.1, near ? 3 : 7, tone, v * 0.8)
         }
       }
     }

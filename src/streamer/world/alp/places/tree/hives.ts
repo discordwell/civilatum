@@ -1,0 +1,255 @@
+import { atIn, ball, cross, hex, tube, turned, type Frame, type Sink } from '../../../../deadwatch/ending/mesh'
+import { hash, hills, mix, rise } from '../../../land/noise'
+import { say } from '../../../ride'
+import { poise } from '../../../ride/body'
+import { lineOf, onLine, type Line } from '../../../ride/rails'
+import type { Actor, Many, Prop, RGB, Site, State } from '../../../types'
+import { bell } from '../../bells'
+import { WOOD } from '../../flora/leaves'
+import { ALP } from '../../stuff'
+import { cord, skin, stone, timber } from '../yard/form'
+import { add, clamp, HIVES, mul, sub, unit, type V3 } from './plan'
+import { rings, type Net } from './wood'
+
+// Four bee hives on two beams, their boards to the sun, painted yellow, blue, white and green so long ago that one has to guess. Before them the air is full of bees. Down one side of the highest honey has run, from under its lid to the grass: whoever rolls into
+// that sticks, and goes up it, slowly, with threads. On its lid hangs a bell. The bees make room for him; they mind only if somebody squeaks.
+
+const { x: X, z: Z, yaw: YAW } = HIVES
+/** Out of their doors, and along their row. */
+const OUT: V3 = [Math.cos(YAW), 0, -Math.sin(YAW)], ROW: V3 = [-OUT[2], 0, OUT[0]]
+interface Hive { /** Where in the row, how high its boxes are, one on the other; how it is turned a little. */ at: number; boxes: readonly number[]; paint: RGB; turn: number }
+const WIDE = 3.4, DEEP = 4.1
+/** The first is the one next to the tree, and the highest. */
+const ROW_OF: readonly Hive[] = [
+  { at: 13.4, boxes: [4.1, 4.0, 2.7], paint: hex(0xc9a440), turn: 0.03 }, { at: 4.6, boxes: [4.0, 2.7], paint: hex(0x6f9bb0), turn: -0.05 },
+  { at: -4.4, boxes: [4.1, 4.1], paint: hex(0xccc5b2), turn: 0.02 }, { at: -13.2, boxes: [4.0, 2.6, 1.4], paint: hex(0x83a06a), turn: 0.06 },
+]
+const GREY: RGB = hex(0x8c8374), CUT: RGB = hex(0xa98f66), TIN: RGB = hex(0x9a9c98)
+const point = (row: number, out: number, y: number): V3 => [X + ROW[0] * row + OUT[0] * out, y, Z + ROW[2] * row + OUT[2] * out]
+const highOf = (h: Hive): number => h.boxes.reduce((a, b) => a + b, 0)
+/** The top of the beams. */
+let level = 0
+const levelOf = (site: Pick<Site, 'land'>): number => (level = Math.max(...[-17, 0, 17].map((r) => { const p = point(r, 0, 0); return site.land(p[0], p[2]) })) + 3.4)
+const frameOf = (h: Hive, y: number): Frame => turned(point(h.at, 0, y), YAW + h.turn)
+
+function hive(s: Sink, h: Hive, n: number): void {
+  let y = level
+  const faded = (a: RGB, u: number): RGB => { const k = clamp(0.06 + 0.8 * u); return [mix(a[0], GREY[0], k), mix(a[1], GREY[1], k), mix(a[2], GREY[2], k)] }
+  h.boxes.forEach((high, i) => {
+    const f = { ...frameOf(h, y), o: add(point(h.at, 0, y), ROW, 0.06 * (hash(n, i) - 0.5)) }, p = (a: number, b: number, c: number): V3 => atIn(f, [a, b, c]), boards = Math.round(high / 2)
+    // Boards one over the other; the paint has gone where the rain runs down and the sun stands, and each has its own idea of it.
+    for (const [side, from, to, n0] of [[0, p(DEEP, 0, -WIDE), p(DEEP, 0, WIDE), f.x], [1, p(-DEEP, 0, WIDE), p(-DEEP, 0, -WIDE), mul(f.x, -1)], [2, p(DEEP, 0, WIDE), p(-DEEP, 0, WIDE), f.z], [3, p(-DEEP, 0, -WIDE), p(DEEP, 0, -WIDE), mul(f.z, -1)]] as const) for (let b = 0; b < boards; b++) {
+      const lo = (b / boards) * high - (b ? 0.02 : -0.04), hi = ((b + 1) / boards) * high + (b === boards - 1 ? -0.04 : 0.02), seed = n * 31 + i * 7 + b * 3 + side, wear = hash(seed, 5) * 0.16 + (side === 0 ? 0.1 : 0)
+      skin(s, 22, 6, (u, v) => add(add(add(from, sub(to, from), u), [0, 1, 0], mix(lo, hi, v)), n0, 0.05 * Math.sin(v * Math.PI) + 0.05 * hills(u * 6 + seed, v, 3)), { c: (u, v, q) => mul(faded(h.paint, wear + 0.75 * rise(0.12, 0.42, hills(u * 9 + seed, v * 1.6 + q[1], 9) * 0.7 + hills(u * 23 + seed, v * 3 + q[1], 5) * 0.5) + 0.55 * rise(0.35, 0, v) * rise(0.2, 0.7, hash(Math.floor(u * 14), seed)) + 0.4 * rise(0.44, 0.5, Math.abs(u - 0.5))), 0.86 + 0.14 * hash(seed, 8)), stuff: ALP.board })
+      // Dark where one box stands on the other.
+      if (b === boards - 1) s.quad(add(from, [0, 1, 0], hi - 0.02), add(to, [0, 1, 0], hi - 0.02), add(to, [0, 1, 0], hi + 0.12), add(from, [0, 1, 0], hi + 0.12), n0, [0.07, 0.055, 0.04], ALP.board)
+    }
+    // A strip to lift it by, on its two sides.
+    for (const k of [-1, 1]) timber(s, p(-1.3, high * 0.62, k * (WIDE + 0.16)), p(1.3, high * 0.62, k * (WIDE + 0.16)), { stuff: ALP.board, cut: ALP.cut, c: faded(h.paint, 0.7), end: CUT, high: 0.17, wide: 0.16, n: n * 5 + i, along: 3 })
+    y += high
+  })
+  const f = frameOf(h, level), p = (a: number, b: number, c: number): V3 => atIn(f, [a, b, c]), top = highOf(h)
+  // Its door, a slit; and the board before it, on which one lands.
+  s.quad(p(DEEP + 0.07, 0.2, 2.4), p(DEEP + 0.07, 0.2, -2.4), p(DEEP + 0.07, 0.75, -2.4), p(DEEP + 0.07, 0.75, 2.4), f.x, [0.02, 0.016, 0.012], ALP.board)
+  timber(s, p(DEEP - 0.2, 0.02, 0), p(DEEP + 2.3, -0.3, 0), { stuff: ALP.board, cut: ALP.cut, c: faded(h.paint, 0.85), end: CUT, high: 0.12, wide: 2.9, n: n + 40, along: 3 })
+  // The lid: boards with a sheet of tin over them that has been bent down at its edges, and a stone or two against the wind.
+  timber(s, p(-DEEP - 0.35, top + 0.2, 0), p(DEEP + 0.55, top + 0.2, 0), { stuff: ALP.board, cut: ALP.cut, c: GREY, end: CUT, high: 0.2, wide: WIDE + 0.35, n: n + 50, along: 4 })
+  skin(s, 16, 8, (u, v) => { const a = (u - 0.5) * 2, b = (v - 0.5) * 2, e = Math.max(rise(0.92, 1, Math.abs(a)), rise(0.92, 1, Math.abs(b))); return p(-b * (DEEP + 0.62) + 0.1, top + 0.46 - 0.34 * e + 0.035 * hills(a * 4 + n, b * 4, 7), a * (WIDE + 0.5)) }, { c: (u, v) => mul(TIN, 0.8 + 0.3 * hash(Math.floor(u * 5), n) * 0.4 + 0.12 * hills(u * 5, v * 5, n)), stuff: ALP.tin, flip: false })
+}
+
+/** The bell stands before the stones; one of them is where nobody comes by. */
+const LID = (): V3 => { const h = ROW_OF[0]!; return point(h.at, 0, level + highOf(h) + 0.47) }
+
+// ---- honey
+
+export const HONEY = 'tree.honey'
+/** Down the side of the highest hive that looks to the tree: from under its lid over the wood and the end of the beam into the grass. Points and which way is up for whoever goes there. */
+function drip(site: Pick<Site, 'land'>): { at: V3[]; up: V3[] } {
+  const h = ROW_OF[0]!, wall = h.at + WIDE + 0.1, top = level + highOf(h), foot = point(wall + 5.4, 0.4, 0), g = site.land(foot[0], foot[2])
+  const p = (row: number, y: number, out = 0.4): V3 => point(row, out, y), side = ROW, flat: V3 = [0, 1, 0], lean = unit(add(flat, side, 0.9))
+  return {
+    at: [p(wall + 6.4, site.land(...at2(p(wall + 6.4, 0)))), p(wall + 4, g + 0.05), p(wall + 1.5, g + 0.7), p(wall + 0.45, g + 2.4), p(wall + 0.35, level + 1), p(wall + 0.3, level + 4.4), p(wall + 0.3, top - 2.2), p(wall + 0.55, top - 0.2), p(wall + 0.35, top + 0.75), p(wall - 1.1, top + 0.66), p(wall - 2.4, top + 0.5)],
+    up: [flat, flat, lean, side, side, side, side, lean, unit(add(flat, side, 0.35)), flat, flat],
+  }
+}
+const at2 = (p: V3): [number, number] => [p[0], p[2]]
+const AMBER: RGB = [0.95, 0.66, 0.2]
+/**
+ * It has come out along the whole edge of the lid; it draws together as it runs, and has stopped where it got cold: each run at another height, and at its end each is a drop. Only one has got down into the grass. In the net of the tree's own painter, which knows honey
+ * (draw/alp/crown.ts): there the paint says how thick it is.
+ */
+export function honey(net: Net, land: Site['land']): void {
+  levelOf({ land })
+  const { at, up } = drip({ land }), line = at.slice(2, 8), ups = up.slice(2, 8), n = line.length - 1
+  const on = (v: number, a: readonly V3[]): V3 => { const f = clamp(v) * n, i = Math.min(n - 1, Math.floor(f)), u = f - i; return add(a[i]!, sub(a[i + 1]!, a[i]!), u) }
+  const long = 15, runs: readonly (readonly [side: number, to: number, half: number])[] = [[0.05, -0.1, 0.92], [-1.95, 0.5, 0.3], [-1.12, 0.67, 0.22], [1.35, 0.58, 0.36], [2.15, 0.74, 0.24], [-2.75, 0.8, 0.2], [2.85, 0.86, 0.16]]
+  const thick = (a: number, q: number): number => {
+    // The sheet under the lid, with a lower edge that hangs in bows.
+    let h = Math.min(0.3, 1.3 * (q - 0.845 - 0.03 * Math.cos(a * 4.3) - 0.02 * Math.sin(a * 9))) - 0.5 * rise(2.9, 3.5, Math.abs(a))
+    for (const [side, to, half] of runs) {
+      const drop = rise(to + 0.1, to + 0.03, q) * (to > 0 ? 1 : 0), wide = half * (1 + 1.1 * rise(0.74, 0.93, q) + 0.7 * drop + 0.13 * Math.sin(q * 29 + side * 4)), x = (a - side - 0.12 * Math.sin(q * 11 + side)) / wide, y = Math.max(0, to + 0.03 - q) * long / (wide * 0.9), body = 0.17 + 0.3 * half + 0.17 * drop
+      const one = body * (1 - x * x - y * y), k = 0.16, m = Math.max(k - Math.abs(h - one), 0) / k
+      h = Math.max(h, one) + m * m * k * 0.25
+    }
+    return Math.max(h, -0.14)
+  }
+  const put = (cols: number, rows: number, f: (i: number, j: number) => { p: V3; h: number }, out: (j: number) => V3): void => {
+    const all = Array.from({ length: (cols + 1) * (rows + 1) }, (_, k) => f(k % (cols + 1), Math.floor(k / (cols + 1)))), g = (i: number, j: number): V3 => all[clamp(j, 0, rows) * (cols + 1) + clamp(i, 0, cols)]!.p, base = net.corners.length / WOOD
+    all.forEach(({ p, h }, k) => { const i = k % (cols + 1), j = Math.floor(k / (cols + 1)), m = unit(cross(sub(g(i + 1, j), g(i - 1, j)), sub(g(i, j + 1), g(i, j - 1)))), o = out(j); net.corner(p, m[0] * o[0] + m[1] * o[1] + m[2] * o[2] < 0 ? mul(m, -1) : m, [clamp(h * 1.7), 0, 0], 3) })
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const a = j * (cols + 1) + i, four = [a, a + 1, a + cols + 2, a + cols + 1] as const
+      if (four.every((k) => all[k]!.h < -0.05)) continue
+      net.order.push(base + four[0], base + four[1], base + four[2], base + four[0], base + four[2], base + four[3])
+    }
+  }
+  put(72, 100, (i, j) => { const a = ((i / 72) * 2 - 1) * 3.5, q = (j / 100) * 0.985, h = thick(a, q); return { p: add(add(on(q, line), unit(on(q, ups)), -0.3 + h), OUT, a), h } }, (j) => on((j / 100) * 0.985, ups))
+  // Where it has come to in the grass.
+  const foot = at[1]!
+  put(28, 7, (i, j) => { const a = (i / 28) * Math.PI * 2, v = j / 7, r = v * (2.1 + 0.5 * Math.sin(a * 3 + 1) + 0.3 * Math.sin(a * 5)), x = foot[0] + Math.cos(a) * r, z = foot[2] + Math.sin(a) * r, h = 0.34 * Math.sqrt(Math.max(0, 1 - v * v)) - 0.04; return { p: [x, land(x, z) + h, z], h } }, () => [0, 1, 0])
+}
+
+interface StickyMe { /** How far up it he is, in metres, and how fast; -1: he is not in it. */ along: number; v: number; /** The tick at which he was last in it. */ out: number; /** Where threads hang from it, the newest last. */ holds: V3[] }
+/** Its line, as the engine's rails have theirs; but none of those would hold somebody who goes up a wall as slowly as this. */
+let line: Line | null = null
+/** Slow, however hard he pushes; and what he has touched does not let go of him at once. */
+const sticky: Actor<StickyMe> = {
+  id: HONEY, at: point(18, 0, 45), wakes: 60, seen: 90,
+  begin: () => ({ along: -1, v: 0, out: -1000, holds: [] }),
+  step(me, s) {
+    const r = s.ride
+    if (!line || r.kind !== 'wheel') return
+    if (me.along < 0) {
+      if (me.holds.length && s.tick - me.out > 55) me.holds = []
+      const o = onLine(line, 0), d = sub(r.at, o.at), goes = (Math.cos(r.yaw) * o.go[0] - Math.sin(r.yaw) * o.go[2]) * r.v
+      if (s.held || s.rail || s.fall || s.tick - me.out < 90 || Math.hypot(d[0], d[2]) > 2.4 || Math.abs(d[1]) > 1.6 || goes < 0.6) return
+      Object.assign(me, { along: 0, v: goes })
+      s.held = HONEY
+      say(s, 'honey', 2, r.at, 1, HONEY)
+    }
+    if (s.held !== HONEY) { me.along = -1; return }
+    const { drive } = s.input
+    // It gives a little at a time.
+    me.v = mix(me.v, drive > 0 ? 3.3 * (0.75 + 0.45 * Math.sin(s.tick * 0.21)) : drive < 0 ? -2.4 : 0, 0.09)
+    me.along += me.v / 60
+    me.out = s.tick
+    const p = onLine(line, me.along), side = cross(p.go, p.up)
+    const over = me.along >= line.long, back = me.along < 0
+    Object.assign(r, { at: p.at, up: over || back ? [0, 1, 0] : p.up, yaw: Math.atan2(side[0], side[2]), v: over ? 3 : back ? -2.5 : 0, side: 0, vy: 0, air: 0, lean: r.lean * 0.92, leanV: 0, floor: 'mud', crouch: 0, wait: null, danger: 0, turn: r.turn + me.v / 60 })
+    poise(r).fore = 0.5 * Math.sin(s.tick * 0.21)
+    if (over || back) { me.along = -1; s.held = null; r.help = 40 }
+    if (s.tick % 9) return
+    me.holds = [...me.holds.slice(-6), add(add(p.at, OUT, (hash(s.tick, 1) - 0.5) * 1.6), p.up, -0.1)]
+    if (s.tick % 27 === 0) say(s, 'honey', 1, p.at, 0.4, HONEY)
+  },
+  // Whoever points at it gets there.
+  lure: (me) => (me.along < 0 && line ? onLine(line, 0).at : null),
+  draw(me, sink, s) {
+    const r = s.ride
+    if (r.kind !== 'wheel' || !me.holds.length) return
+    const late = clamp((s.tick - me.out) / 55), up = r.up ?? [0, 1, 0]
+    me.holds.forEach((h, i) => {
+      const rim = add(add(r.at, up, 0.25 + 0.2 * (i % 3)), OUT, ((i % 4) - 1.5) * 0.22), d = sub(rim, h), far = Math.hypot(...d), thin = (0.13 - 0.016 * Math.min(far, 5)) * (1 - late)
+      if (far < 0.4 || thin < 0.012 || far > 9) return
+      // It hangs through, and thins out in its middle.
+      const line = [0, 0.15, 0.35, 0.5, 0.65, 0.85, 1].map((u): V3 => add(add(h, d, u), [0, -1, 0], 0.16 * far * 4 * u * (1 - u)))
+      tube(sink, rings(line, [2.1, 1.3, 0.75, 0.6, 0.7, 1.1, 1.7].map((k) => k * thin)), { c: AMBER, stuff: ALP.skin, segs: 6 })
+    })
+  },
+}
+
+// ---- bees
+
+const GOLD: RGB = hex(0xd8982a), DARK: RGB = hex(0x3a2412), WING: RGB = [0.78, 0.76, 0.7]
+/** Larger than life, as everybody small is here: nearly a metre. Her head along x. */
+const beeNear = (s: Sink): void => {
+  const at = (x: number, y = 0): Frame => turned([x, y, 0], 0)
+  ball(s, at(0.1), [0.21, 0.19, 0.19], GOLD, ALP.wool, 9)
+  ball(s, at(0.36, -0.02), [0.13, 0.13, 0.15], DARK, ALP.skin, 8)
+  tube(s, rings([[-0.02, -0.02, 0], [-0.14, -0.04, 0], [-0.26, -0.06, 0], [-0.38, -0.09, 0], [-0.5, -0.13, 0], [-0.58, -0.17, 0]], [0.09, 0.18, 0.2, 0.18, 0.12, 0.02]).map((r, i) => ({ ...r, c: i % 2 ? DARK : GOLD })), { c: GOLD, stuff: ALP.wool, segs: 9 })
+  for (const k of [-1, 1]) for (const [a, b, w] of [[0.02, 0.42, 0.17], [-0.1, 0.3, 0.12]] as const) {
+    const root: V3 = [a, 0.14, 0.08 * k], tip: V3 = [a - 0.3 * b, 0.3, k * (0.1 + b)], x: V3 = [w, 0.02, 0.02 * k], n: V3 = [0, 1, 0]
+    s.quad(add(root, x, 0.3), add(tip, x), add(tip, x, -1), add(root, x, -0.3), n, WING, ALP.petal)
+  }
+}
+/** From afar a grain of gold with the sun in it. */
+const beeFar = (s: Sink): void => ball(s, turned([-0.05, 0, 0], 0), [0.24, 0.13, 0.13], hex(0xf0c060), ALP.wool, 6)
+const BEE: Prop = { id: 'alp bee', draw: beeNear, far: beeFar, plain: 26, seen: 190 }
+const MANY = 110
+interface BeesMe { /** The tick at which somebody squeaked, and where he is now. */ cross: number; him: V3; tick: number; night: number; hums: number }
+/** Where bee number `i` is, and which way she looks. */
+function flies(i: number, t: number, out: Float64Array): number {
+  const h = ROW_OF[i % 4]!, own = hash(i, 1), T = 5.5 + 6 * hash(i, 2), u = (t / T + own) % 1, goes = u < 0.46, v = goes ? u / 0.46 : 1 - (u - 0.46) / 0.54
+  // Out quickly and up over the meadow; back low and in curls, and a moment in the air before the board.
+  const k = goes ? v * v * (1.6 - 0.6 * v) : v ** 1.3, far = 12 + 34 * hash(i, 3), turn = (hash(i, 4) - 0.5) * 2.1, w = goes ? 0.5 : 1.5
+  const door = DEEP + 0.6, a = turn * k, x = door + far * k * Math.cos(a), z = h.at + (hash(i, 5) - 0.5) * 3.6 + far * k * Math.sin(a) + w * Math.sin(t * (2.1 + own) + i) * Math.min(1, k * 6), high = 0.5 + (goes ? 15 : 9) * k * (0.35 + 0.9 * hash(i, 6)) + w * 0.6 * Math.sin(t * (3.1 + own) + i * 2)
+  out[0] = X + OUT[0] * x + ROW[0] * z
+  out[1] = level + high
+  out[2] = Z + OUT[2] * x + ROW[2] * z
+  return v < 0.03 ? 0 : 1
+}
+const places = new Float32Array(MANY * 12), a = new Float64Array(3), b = new Float64Array(3)
+const bees: Actor<BeesMe> = {
+  id: 'tree.bees', at: point(0, 12, 45), wakes: 190, seen: 0, hears: 30,
+  begin: () => ({ cross: -10000, him: [0, 0, 0], tick: 0, night: 0, hums: 0 }),
+  where: () => point(0, 6, level + 4),
+  heard(me, s) { me.cross = s.tick; say(s, 'bees', 3, s.ride.at, 1, 'cross') },
+  step(me, s) {
+    me.him = s.fall ? s.fall.him.at : add(s.ride.at, [0, 1, 0], 2.4)
+    me.tick = s.tick
+    me.night = s.night ?? 0
+    const near = Math.hypot(me.him[0] - X, me.him[2] - Z)
+    if (near < 34 && s.tick - me.hums > 150) { me.hums = s.tick; say(s, 'hum', 1, point(0, 8, level + 3), clamp(1 - near / 40), 'bees') }
+  },
+  copies(me): readonly Many[] {
+    const n = Math.round(MANY * clamp(1 - me.night * 1.6)), t = me.tick / 60, angry = clamp((s6(me) - 0) / 40)
+    let k = 0
+    for (let i = 0; i < n; i++) {
+      if (!flies(i, t, a)) continue
+      flies(i, t + 0.06, b)
+      // Room for him: they go round him as water goes round a stone.
+      for (const p of [a, b]) {
+        const dx = p[0]! - me.him[0], dy = p[1]! - me.him[1], dz = p[2]! - me.him[2], d = Math.hypot(dx, dy, dz) || 1
+        if (angry && i % 3 === 0) {
+          const q = t * (5 + 3 * hash(i, 7)) + i * 2 + (p === b ? 0.3 : 0), r = 2.2 + 1.3 * Math.sin(t * 3 + i), e = angry
+          p[0] = mix(p[0]!, me.him[0] + Math.cos(q) * r, e); p[1] = mix(p[1]!, me.him[1] + 0.5 + Math.sin(q * 1.3 + i) * 1.4, e); p[2] = mix(p[2]!, me.him[2] + Math.sin(q) * r, e)
+        } else if (d < 6) { const m = (6 - d) * 0.75 / d; p[0]! += dx * m; p[1]! += dy * m; p[2]! += dz * m }
+      }
+      const x = unit([b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]! + 1e-6]), z = unit(cross(x, [0, 1, 0])), y = cross(z, x), big = 0.92 + 0.2 * hash(i, 8)
+      places.set([a[0]!, a[1]!, a[2]!, x[0] * big, x[1] * big, x[2] * big, y[0] * big, y[1] * big, y[2] * big, z[0] * big, z[1] * big, z[2] * big], k++ * 12)
+    }
+    return [{ prop: BEE, at: places, n: k }]
+  },
+  draw() {},
+}
+/** Ticks for which they still mind: up quickly, and in the last second they think of something else. */
+const s6 = (me: BeesMe): number => { const t = me.tick - me.cross; return t < 0 || t > 330 ? 0 : Math.min(t, 330 - t) }
+
+export function* hives(site: Site): Generator<void, void, void> {
+  levelOf(site)
+  // The two beams, on blocks of what was left of a larch.
+  site.draw((s) => {
+    for (const k of [-1, 1]) timber(s, point(-18.4, k * 2.5, level - 0.85), point(18.6, k * 2.5 + 0.2, level - 0.85), { stuff: ALP.beam, cut: ALP.cut, c: GREY, end: CUT, high: 0.85, wide: 0.9, n: 60 + k, bow: 0.2, twist: 0.1, along: 12 })
+    for (const r of [-15, 0.4, 15]) for (const k of [-1, 1]) { const p = point(r + k * 0.4, k * 2.6, 0), g = site.land(p[0], p[2]); timber(s, [p[0], g - 0.7, p[2]], [p[0] + 0.05, level - 1.7, p[2]], { stuff: ALP.beam, cut: ALP.cut, c: hex(0x857865), end: CUT, high: 1.25, wide: 1.2, n: 70 + r + k, square: 2, bow: 0.04, round: 12, along: 3 }) }
+  }, { solid: true, floor: 'wood', seen: 420 })
+  yield
+  for (const [n, h] of ROW_OF.entries()) { site.draw((s) => hive(s, h, n), { solid: true, floor: 'wood', seen: 420 }); yield }
+  site.draw((s) => {
+    for (const [n, h] of ROW_OF.entries()) for (let i = 0; i < (n === 0 ? 1 : 2); i++) { const f = frameOf(h, level + highOf(h) + 0.5); stone(s, atIn(f, [n === 0 ? -2.7 : 0.8 - i * 2.4, 0.42, (n === 0 ? -1.9 : (hash(n, i) - 0.5) * 2.4)]), [1.05 - 0.2 * i, 0.62, 0.85], hex(0x8f8b82), ALP.rock, n * 3 + i, 10) }
+  }, { solid: true, floor: 'stone', seen: 300 })
+  // A bent hazel, stuck between two boxes, and the bell on it.
+  const lid = LID(), top = add(add(lid, [0, 1, 0], 6.1), OUT, -0.4)
+  site.draw((s) => {
+    cord(s, [add(add(lid, OUT, -3.9), ROW, -2.2), add(add(lid, OUT, -3.7), [0, 1, 0], 3.4), add(add(lid, OUT, -2.6), [0, 1, 0], 6.2), add(top, [0, 1, 0], 0.5), add(top, OUT, 0.35)], (u) => 0.2 - 0.09 * u, hex(0x7a6246), ALP.bark, 8)
+    cord(s, [add(top, [0, 1, 0], 0.42), top], 0.07, hex(0xa88f63), ALP.rope, 6)
+  }, { seen: 260 })
+  bell(site, { id: 'hives', at: top, note: 5 })
+  const { at, up } = drip(site)
+  line = lineOf({ id: HONEY, kind: 'slide', points: at, ups: up, reach: 0 })
+  site.actor(sticky)
+  site.actor(bees)
+  site.spot('honey', ...at2(at[2]!), Math.atan2(ROW[2], -ROW[0]))
+  site.spot('hives', ...at2(point(30, 1, 0)), Math.atan2(ROW[2], -ROW[0]))
+  site.lens({ id: HONEY, at: point(17, 0, level + 6), half: [9, 14, 9], blend: 0.9, eye: (s, shape) => (s.held === HONEY ? sticks(s, shape) : null) })
+}
+/** From the sunny side, so that one sees the hive from its door to its lid, and the threads against the light. */
+const sticks = (s: State, shape: number) => { const p = s.ride.at, r = shape < 1 ? 13 : 10.5; return { at: add(add(add(p, ROW, r * 0.75), OUT, r * 0.62), [0, 1, 0], 1.6), aim: add(add(p, ROW, -1), [0, 1, 0], 1.2), up: [0, 1, 0] as V3, wide: 0.9, on: add(p, [0, 1, 0], 1) } }

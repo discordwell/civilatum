@@ -1,0 +1,60 @@
+import { dice, mix3, turned, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { hills } from '../../../land/noise'
+import type { Prop, Site } from '../../../types'
+import { sheet } from '../../grown'
+import { stone } from '../hut/timber'
+import { BEDS, besideRun, G, ground, level, on, path, PATH } from './lay'
+import { leaf, stalk } from './leaves'
+
+// What lies about on the earth: clods as large as his head, straw under the strawberries, what has fallen off the beans, a few stones that every spring comes up with anew.
+
+const LOAM: RGB = [0.36, 0.275, 0.205]
+/** A handful of clods; the largest in the middle. */
+const clods = (n: number): Prop => {
+  const draw = (s: Sink, far: boolean): void => {
+    for (let i = 0; i < (far ? 3 : 8); i++) {
+      const own = n * 13 + i, r = (i ? 0.13 + 0.2 * dice(own) ** 2 : 0.34 + 0.16 * dice(own)), a = i * 2.4 + n, q = i ? 0.45 + 0.22 * i * (0.6 + 0.6 * dice(own + 2)) : 0, o: V3 = [Math.cos(a) * q, r * 0.42, Math.sin(a) * q], k = 0.9 + 0.3 * dice(own + 3)
+      sheet(s, (u, v) => { const b = u * Math.PI, t = v * Math.PI, d: V3 = [Math.sin(t) * Math.cos(b), Math.cos(t), Math.sin(t) * Math.sin(b)], w = r * (1 + 0.34 * hills(d[0] * 1.7 + own, d[2] * 1.7 + d[1] * 1.3, 5) + 0.16 * hills(d[0] * 3.9 + own, d[2] * 3.9 - d[1] * 3, 6)); return [o[0] + d[0] * w * 1.12, o[1] + d[1] * w * 0.84, o[2] + d[2] * w] }, { kind: 'earth', net: far ? [5, 3] : i ? [8, 5] : [13, 8], round: true, c: [LOAM[0] * k, LOAM[1] * k, LOAM[2] * k], as: (_, v) => [0, 1 - v] })
+    }
+  }
+  return { id: `garden.clods ${n}`, draw: (s) => draw(s, false), far: (s) => draw(s, true), plain: 13, seen: 70 }
+}
+const CLODS = [0, 1, 2, 3].map(clods)
+/** Straw that somebody has shaken out round the plants, three metres of it. */
+const straw = (n: number): Prop => {
+  const draw = (s: Sink, far: boolean): void => {
+    for (let i = 0; i < (far ? 14 : 46); i++) {
+      const own = n * 61 + i, a = dice(own) * 6.28, q = 1.75 * Math.sqrt(dice(own + 1)), b = dice(own + 2) * 6.28, l = 0.8 + 1.1 * dice(own + 3), y = 0.05 + 0.17 * dice(own + 4), o: V3 = [Math.cos(a) * q, y, Math.sin(a) * q], e: V3 = [Math.cos(b) * l, 0.25 * (dice(own + 5) - 0.45), Math.sin(b) * l]
+      stalk(s, [[o[0] - e[0], o[1] - e[1] * 0.4, o[2] - e[2]], [o[0], o[1] + 0.06, o[2]], [o[0] + e[0], o[1] + e[1], o[2] + e[2]]], () => (far ? 0.07 : 0.045), mix3([0.68, 0.54, 0.27], [0.5, 0.38, 0.18], dice(own + 6)), { round: far ? 3 : 4, bits: 1, kind: 'husk' })
+    }
+  }
+  return { id: `garden.straw ${n}`, draw: (s) => draw(s, false), far: (s) => draw(s, true), plain: 14, seen: 90 }
+}
+const STRAW = [0, 1, 2].map(straw)
+/** What has come down from above: a yellow leaf, red petals. */
+const fallen = (n: number): Prop => ({ id: `garden.fallen ${n}`, seen: 60, draw(s) {
+  for (let i = 0; i < 6; i++) { const own = n * 9 + i, a = i * 2.4 + n, q = 0.4 + 1.1 * dice(own); leaf(s, { kind: 'blossom', at: [Math.cos(a) * q, 0.03, Math.sin(a) * q], turn: a * 1.7, long: 0.4, wide: 0.2, up: 20 * dice(own + 1), over: 30 * (dice(own + 2) - 0.3), shape: (v) => 0.3 + 0.8 * Math.sin(v * 2.7), tip: 0.3, cup: 0.5, c: () => [0.66, 0.08, 0.04], net: [2, 2], seed: own }) }
+  if (n % 2) leaf(s, { kind: 'bean', at: [0.2, 0.05, -0.5], turn: n, long: 1.7, wide: 0.7, up: 12, over: -14, shape: (v) => 2.5 * v ** 0.5 * (1 - v) ** 0.92, tip: 0, cup: 0.5, frill: 0.12, many: 5, c: (u, v) => mix3([0.66, 0.52, 0.14], [0.46, 0.32, 0.12], Math.abs(u) * v), net: [5, 7], seed: n })
+} })
+const FALLEN = [0, 1, 2, 3].map(fallen)
+const PEBBLE = [0, 1, 2].map((n): Prop => ({ id: `garden.pebble ${n}`, seen: 90, draw: (s) => stone(s, turned([0, 0.16, 0], n), [0.42, 0.24, 0.32], mix3([0.5, 0.49, 0.47], [0.56, 0.5, 0.42], n / 2), n + 60, { fine: 9, flat: 6 }) }))
+
+export function* litter(site: Site): Generator<void, void, void> {
+  const lie = (p: Prop, s: number, t: number, size: number, up = 0, y = ground(s, t)): void => { const [x, z] = on(s, t); site.put(p, x, z, { y: y + up, abs: true, yaw: site.dice() * 6.28, size }) }
+  // Most of them where the beds slip down to the path, and along the furrow he has worn.
+  for (let i = 0; i < 170; i++) {
+    const s = -G.s + 1 + (G.s * 2 - 2) * site.dice(), side = site.dice() < 0.5 ? 1 : -1, out = PATH + 0.3 + 2.2 * site.dice() ** 2, t = path(s) + side * out
+    lie(CLODS[i % 4]!, s, t, 0.3 + 0.55 * site.dice() ** 2, 0, out < PATH + 1 ? Math.max(level(s, t), ground(s, t) - 0.35) : ground(s, t))
+  }
+  yield
+  for (let i = 0; i < 330; i++) {
+    const s = -G.s + 2 + (G.s * 2 - 4) * site.dice(), t = (site.dice() < 0.5 ? 1 : -1) * (PATH + 3 + (G.t - PATH - 4) * site.dice()), d = besideRun(s, t)
+    if (d < 1.7 || (s > 6 && t < -8)) continue
+    lie(CLODS[i % 4]!, s, t, (0.35 + 0.65 * site.dice() ** 1.5) * (d < 5 ? 1.1 : 0.9))
+  }
+  yield
+  const { berries } = BEDS
+  for (let s = berries.s[0] + 1; s < berries.s[1]; s += 2.5) for (let t = berries.t[0] + 1; t < berries.t[1] + 1; t += 2.6) lie(STRAW[Math.floor(site.dice() * 3)]!, s + site.dice(), t + site.dice(), 0.95 + 0.35 * site.dice(), 0.02)
+  for (let i = 0; i < 34; i++) { const s = -29 + 33 * site.dice(), t = (site.dice() - 0.5) * 21; lie(FALLEN[i % 4]!, s, t, 0.9 + 0.4 * site.dice(), 0.02, Math.abs(t - path(s)) < PATH ? site.land(...on(s, t)) : ground(s, t)) }
+  for (let i = 0; i < 40; i++) { const s = -G.s + G.s * 2 * site.dice(), t = path(s) + (site.dice() < 0.5 ? 1 : -1) * (PATH - 0.4 + 1.6 * site.dice()); lie(PEBBLE[i % 3]!, s, t, 0.5 + 0.9 * site.dice(), -0.05, Math.max(site.land(...on(s, t)), Math.abs(t - path(s)) > PATH + 0.6 ? ground(s, t) : -99)) }
+}

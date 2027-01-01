@@ -43,7 +43,7 @@ export const BARREL = { x: 53.8, z: 80, foot: 23.4, rim: 38.6, r: 5.1, water: 37
 /** The way down: x, how high over the ground it leads (over the shingles, or in the gutter), z. */
 export const RUN: readonly V3[] = [
   [2.6, 89.65, -49.6], [5.8, 89.55, -49.6], [9, 87.5, -49.9], [13.4, 84, -50.3], [18, roofAt(18) + 0.62, -50.6], [22.5, roofAt(22.5) + 0.6, -49.4], [27.5, roofAt(27.5) + 0.6, -46.6], [33, roofAt(33) + 0.6, -45.2], [38, roofAt(38) + 0.6, -41.4], [42, roofAt(42) + 0.6, -36],
-  [46, roofAt(46) + 0.62, -30.4], [49.6, roofAt(49.6) + 0.66, -23], [52.3, 65.6, -15.6], [53.6, 62.6, -8], [53.8, gutterAt(0) + 0.02, 0], ...[10, 20, 30, 40, 50, 60, 66.6].map((z): V3 => [53.8, gutterAt(z) + 0.02, z]),
+  [46, roofAt(46) + 0.62, -30.4], [49.4, roofAt(49.4) + 0.68, -23.6], [52.2, roofAt(52.2) + 0.86, -16.6], [53.6, 64.2, -9.6], [53.8, gutterAt(-2) + 0.02, -2], ...[10, 20, 30, 40, 50, 60, 66.6].map((z): V3 => [53.8, gutterAt(z) + 0.02, z]),
 ]
 /** The tray on a rope that carries shingles up, and mice: where it hangs, from where to where; and the boards from there up to the ridge. */
 export const HOIST = { x: 45.6, z: 64, low: 23, high: 70.6 } as const

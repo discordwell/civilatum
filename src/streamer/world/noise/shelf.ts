@@ -11,7 +11,7 @@ let fresh: string[] = []
 /** Kitchens that are at work. */
 let cooks = 0
 /** What the band plays with takes long to make: whoever is not there yet when they begin comes in later, and no picture waits for him. */
-const LATE = /^(note\.(?!whistle)|kit\.|strum\.|chuck\.|chord\.|skin\.|radio\.)/
+const LATE = /^(note\.(?!whistle)|kit\.|strum\.|chuck\.|chord\.|skin\.|radio\.|alp\.)/
 export const NOTHING: Wave = new Float32Array(1)
 
 export function kept(name: string, make: () => Wave): Wave {

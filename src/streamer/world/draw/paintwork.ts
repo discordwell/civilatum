@@ -14,7 +14,7 @@ export const SOIL: Readonly<Record<Floor, readonly [stuff: number, tint: RGB]>> 
   mud: [STUFF.dirt, hex(0x8a5a44)], road: [STUFF.road, hex(0x6f7391)], stone: [STUFF.stone, hex(0xb9b4bd)], wood: [STUFF.wood, hex(0xe0954f)],
   metal: [STUFF.metal, hex(0x9ab0c9)], card: [STUFF.card, hex(0xbd9166)], paper: [STUFF.paper, hex(0xf7f1e3)], cloth: [STUFF.cloth, hex(0xe8697a)],
   rubber: [STUFF.road, hex(0x3f4260)], ice: [STUFF.glass, hex(0xc5ecfa)], glass: [STUFF.glass, hex(0xbfe6ee)],
-  wet: [STUFF.sand, hex(0xd9b877)], cloud: [STUFF.matt, hex(0xffffff)],
+  wet: [STUFF.sand, hex(0xd9b877)], cloud: [STUFF.matt, hex(0xffffff)], snow: [STUFF.matt, hex(0xd4d9de)],
 }
 
 /** Added to the number of a floor that has its colour while the place round it is still a plan (Road.kept). */

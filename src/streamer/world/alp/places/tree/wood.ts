@@ -50,12 +50,16 @@ export class Net {
       }
     })
   }
-  /** A way along the top of something round, a little hollow in its middle: worn bare by feet. `half`: how wide it is to each side at each point. */
-  strip(points: readonly V3[], half: (i: number) => number, c: (i: number) => RGB, gives: (i: number) => number = () => 0): void {
+  /** A way along the top of something `r` thick, worn bare by feet: `half` how wide it is to each side at each point. It runs out into the bark at its edges. */
+  strip(points: readonly V3[], { r, half, bare, edge, gives = () => 0 }: { r(i: number): number; half(i: number): number; bare(i: number): RGB; edge(at: V3, n: V3): RGB; gives?(i: number): number }): void {
     points.forEach((p, i) => {
-      const t = unit(sub(points[Math.min(i + 1, points.length - 1)]!, points[Math.max(i - 1, 0)]!)), side = unit(cross(t, [0, 1, 0])), up = cross(side, t), w = half(i), base = this.corners.length / WOOD
-      for (const k of [-1, -0.4, 0.4, 1]) this.corner(add(add(p, side, k * w), up, Math.abs(k) === 1 ? -w * w * 0.32 - 0.05 : 0.02), unit(add(up, side, k * w * 0.6)), c(i), Math.abs(k) === 1 ? 0.75 : 1.4, 0, gives(i))
-      if (i) for (let q = 0; q < 3; q++) this.order.push(base - 4 + q, base - 4 + q + 1, base + q + 1, base - 4 + q, base + q + 1, base + q)
+      const t = unit(sub(points[Math.min(i + 1, points.length - 1)]!, points[Math.max(i - 1, 0)]!)), side = unit(cross(t, [0, 1, 0])), up = cross(side, t), base = this.corners.length / WOOD, thick = r(i)
+      for (const k of [-1, -0.5, 0, 0.5, 1]) {
+        // To each side it is as wide as it likes there.
+        const w = half(i) * (Math.abs(k) === 1 ? 1 + 0.45 * hills(i * 0.9, k * 7 + points.length, 3) : 1) * k, down = thick - Math.sqrt(Math.max(0, thick * thick - w * w)), out = unit(add(up, side, w / thick)), at = add(add(p, side, w), up, -down + (Math.abs(k) === 1 ? -0.07 : k ? 0.03 : -0.01))
+        this.corner(at, out, Math.abs(k) === 1 ? edge(at, out) : bare(i), Math.abs(k) === 1 ? 0.8 : 1.35, 0, gives(i))
+      }
+      if (i) for (let q = 0; q < 4; q++) this.order.push(base - 5 + q, base - 5 + q + 1, base + q + 1, base - 5 + q, base + q + 1, base + q)
     })
   }
   skin({ at, n, order, look }: Skin & { look: Float32Array }): void {

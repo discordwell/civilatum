@@ -29,6 +29,7 @@ import { mouse } from './mouse'
 import { grown } from './splat'
 import { afoot, cubeHigh, giant, GIANT, sign, tumbled } from './odd'
 import { eachFrame, type HeroFrames } from './props'
+import { snowed } from './snowed'
 import { slowly, turnsSlowly } from './springs'
 import { spread, squash, stride } from './stride'
 import { buoy } from './water'
@@ -38,6 +39,11 @@ const blank = part(m => lathe(m, { o: [0, 0, 0], x: [1, 0, 0], y: [0, 0, 1], z: 
   [[-0.49, 0.98], [-0.47, 1], [0.47, 1], [0.49, 0.98]], hex(0xffcf33), 44))
 
 export function drawWheel(m: Sink, s: State, hub: Frame, radius: number) {
+  const snow = s.ride.kind === 'wheel' && s.ride.snow
+  if (snow) {
+    radius -= snow
+    snowed(m, hub, radius, snow)
+  }
   drawStuck(m, s, hub, radius)
   if (s.bugs.includes('cubeWheel')) return stamp(m, cube, hub, radius)
   const grey = s.style === 'grey' || (!s.style && (s.map === 'grey' || s.map.startsWith('mouseGame')))
