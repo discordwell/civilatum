@@ -242,12 +242,12 @@ void main(){
     float thick=C_v.r, face_=max(-dot(way,n),.1), into=max(dot(way,key),0.), e=1.-face_;
     vec4 r=about(P,n);
     float sun=sunbeam(P+n*.05,n), l=dot(n,key);
-    vec2 seen_=vec2((Q_v.x+Q_v.z)*.09,Q_v.y*.9)+n.xy*thick*.35;
-    vec3 grain=blots(seen_), fine_=blots(seen_*vec2(1.3,4.7));
-    vec3 wood=lin(mix(vec3(.4,.31,.2),vec3(.74,.61,.42),clamp(grain.r*.6+fine_.g*.5,0.,1.)))*(glow*sun*max(l*.8+.2,0.)+(dome(n)*r.a+r.rgb)*1.3);
-    vec3 lit=wood*exp(-vec3(.16,1.15,5.5)*(thick*1.5+.1)/mix(face_,1.,.55));
+    vec2 seen_=vec2((Q_v.x+Q_v.z)*.05,Q_v.y*.5)+n.xy*thick*.3;
+    vec3 grain=blots(seen_), fine_=blots(seen_*vec2(1.3,2.3));
+    vec3 wood=lin(mix(vec3(.52,.42,.28),vec3(.72,.6,.42),clamp(grain.r*.6+fine_.g*.5,0.,1.)))*(glow*sun*max(l*.8+.2,0.)+(dome(n)*r.a+r.rgb)*1.3);
+    vec3 lit=wood*1.25*exp(-vec3(.06,.72,4.2)*(thick*1.35+.1)/mix(face_,1.,.55));
     float body=1.-exp(-thick*1.7);
-    lit+=vec3(.92,.38,.035)*body*(glow*(.16*sun*max(l,0.)+.75*into*into*into+.5*sun*smoothstep(-.1,.7,-l)+.03)+shade*.2*(.35+.65*r.a));
+    lit+=vec3(1.,.5,.06)*body*(glow*(.16*sun*max(l,0.)+.75*into*into*into+.5*sun*smoothstep(-.1,.7,-l)+.1)+shade*.27*(.4+.6*r.a));
     lit+=mirrored(reflect(way,n),r,.03)*(.04+.9*e*e*e*e)+glow*sun*(pow(max(dot(n,halfway(way)),0.),420.)*9.+pow(max(dot(n,halfway(way)),0.),40.)*.14);
     color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
     return;

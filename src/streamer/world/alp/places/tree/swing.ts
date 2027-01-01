@@ -200,7 +200,7 @@ function eye(s: State, shape: number): Eye | null {
 export function hang(site: Site): void {
   site.actor(swing)
   const at = swingAt(0)
-  mouths(site, 'tree.swing.mouth', [{ at: add(at, FLIES, -2.4), yaw: Math.atan2(-FLIES[2], FLIES[0]), seen: at, deep: 30, run: 14, least: 5 }], (s) => { const me = swingOf(s); return !me || (s.tick - me.left > T.again && Math.abs(me.a) < 0.2) })
+  mouths(site, 'tree.swing.mouth', [{ at: add(at, FLIES, -2.4), yaw: Math.atan2(-FLIES[2], FLIES[0]), seen: at, deep: 47, run: 14, least: 5 }], (s) => { const me = swingOf(s); return !me || (s.tick - me.left > T.again && Math.abs(me.a) < 0.2) })
   site.lens({ id: SWING, at: PIVOT, half: [52, 60, 52], blend: 0.9, eye })
   // Where it is tied on: three times round the limb, over a rag that has gone hard, so that it does not cut into the bark.
   site.draw((s) => {
