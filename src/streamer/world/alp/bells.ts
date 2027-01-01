@@ -157,11 +157,21 @@ function yoke(): Sink {
  * chocolate (the lead, 2027-01-01). */
 const CAST: readonly Prop[] = ROUND.map((_, i) => ({ id: `alp.bell.${i}`, draw: (s) => stamp(s, body(i, 0), UP), plain: 14, between: { upto: 45, draw: (s) => stamp(s, body(i, 1), UP) }, far: (s) => stamp(s, body(i, 2), UP), seen: 480 }))
 const YOKE: Prop = { id: 'alp.bell.yoke', draw: (s) => stamp(s, yoke(), UP), seen: 130 }
-/** Where the two of them are when it has swung so far. */
-function lies(b: Bell, swing: number, brass: Float32Array, wood: Float32Array): readonly Many[] {
-  const size = sizeOf(b), f = turned(b.at, yawOf(b), swing)
-  for (const [to, o] of [[brass, add(b.at, f.y, -0.03 * size)], [wood, b.at]] as const) to.set([...o, ...mul(f.x, size), ...mul(f.y, size), ...mul(f.z, size)])
-  return [{ prop: CAST[seedOf(b.id) % CAST.length]!, at: brass, n: 1 }, { prop: YOKE, at: wood, n: 1 }]
+/** What strikes it, on its strap, for a bell one metre high. Copies as well: what goes from before him goes with all of itself, or the clapper hangs there alone. */
+const CLAPPER: Prop = { id: 'alp.bell.clapper', draw: (s) => clapper(s, UP, 1), seen: 130 }
+/** Where the three of them are when it has swung so far, and its clapper. */
+function lies(b: Bell, { swing, clap }: BellMe, [brass, wood, iron]: readonly [Float32Array, Float32Array, Float32Array]): readonly Many[] {
+  const size = sizeOf(b), f = turned(b.at, yawOf(b), swing), to = (at: Float32Array, { x, y, z }: Frame, o: V3): void => at.set([...o, ...mul(x, size), ...mul(y, size), ...mul(z, size)])
+  to(brass, f, add(b.at, f.y, -0.03 * size))
+  to(wood, f, b.at)
+  to(iron, turned(b.at, yawOf(b), swing + clap), add(b.at, f.y, -0.17 * size))
+  return [{ prop: CAST[seedOf(b.id) % CAST.length]!, at: brass, n: 1 }, { prop: YOKE, at: wood, n: 1 }, { prop: CLAPPER, at: iron, n: 1 }]
+}
+
+function clapper(s: Sink, c: Frame, size: number): void {
+  const rod = (y: number, r: number): Ring => ({ o: add(c.o, c.y, -y * size), x: c.x, z: c.z, rx: r * size, rz: r * size })
+  tube(s, [rod(0, 0.016), rod(0.62, 0.02)], { c: LEATHER, stuff: ALP.iron, segs: 7 })
+  tube(s, [rod(0.6, 0.02), rod(0.68, 0.05), rod(0.76, 0.075), rod(0.83, 0.07), rod(0.88, 0.03), rod(0.95, 0.022)], { c: IRON, stuff: ALP.iron, segs: 12 })
 }
 
 // ---- the ribbon
@@ -223,12 +233,8 @@ function hangs(b: Bell, me: BellMe, sink: Sink, s: State, shot: Shot): void {
   const still = turned(o, yaw), f = turned(o, yaw, me.swing), low: Frame = { ...f, o: add(o, f.y, -0.03 * size) }
   if (b.on) stamp(sink, body(seedOf(b.id), near), low, size)
   catches(b, sink, s, low.o, size, far, shot.at)
-  if (near < 2) {
-    // The clapper hangs on a strap inside of it and comes after.
-    const c = turned(atIn(low, [0, -0.14 * size, 0]), yaw, me.swing + me.clap), rod = (y: number, r: number): Ring => ({ o: add(c.o, c.y, -y * size), x: c.x, z: c.z, rx: r * size, rz: r * size })
-    tube(sink, [rod(0, 0.016), rod(0.62, 0.02)], { c: LEATHER, stuff: ALP.iron, segs: 7 })
-    tube(sink, [rod(0.6, 0.02), rod(0.68, 0.05), rod(0.76, 0.075), rod(0.83, 0.07), rod(0.88, 0.03), rod(0.95, 0.022)], { c: IRON, stuff: ALP.iron, segs: 12 })
-  }
+  // The clapper hangs on a strap inside of it and comes after.
+  if (b.on && near < 2) clapper(sink, turned(atIn(low, [0, -0.14 * size, 0]), yaw, me.swing + me.clap), size)
   if (me.tied) {
     const grown = smooth((s.tick - me.tied) / 60 / 0.5)
     // Round the end of its yoke, on the side to which the wind goes: there nothing is in its way. On a strap it is tied to the front of that.
@@ -238,7 +244,7 @@ function hangs(b: Bell, me: BellMe, sink: Sink, s: State, shot: Shot): void {
 }
 
 export function bell(site: Site, b: Bell): void {
-  const size = sizeOf(b), stiff = (70 * 2.2) / size, brass = new Float32Array(12), wood = new Float32Array(12), actor: BellActor = {
+  const size = sizeOf(b), stiff = (70 * 2.2) / size, three = [new Float32Array(12), new Float32Array(12), new Float32Array(12)] as const, actor: BellActor = {
     id: BELLS + b.id, at: b.at, bell: b, wakes: 1e4, seen: 480, stays: true,
     begin: () => ({ rang: 0, near: false, swing: 0, v: 0, clap: 0, clapV: 0, tied: 0 }),
     step(me, s) {
@@ -264,7 +270,7 @@ export function bell(site: Site, b: Bell): void {
       if (Math.abs(me.clap) >= 0.42) me.clapV *= -0.4
     },
     draw: (me, sink, s, shot) => hangs(b, me, sink, s, shot),
-    ...(!b.on && { copies: (me: BellMe) => lies(b, me.swing, brass, wood) }),
+    ...(!b.on && { copies: (me: BellMe) => lies(b, me, three) }),
     // Whoever points at it roughly comes to it, once he is up there: from below it would only draw him under it.
     lure(_me, s) {
       const o = middleOf(s, b), y = s.ride.at[1]
