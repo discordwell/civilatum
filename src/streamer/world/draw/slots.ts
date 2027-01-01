@@ -12,4 +12,6 @@ export const SLOTS = {
   flora: 19,
   /** What light comes back in it, and from where (alp/bounce/). */
   bounced: 20,
+  /** The mouse's hair also grows on the ox. */
+  bristles: 21,
 } as const
