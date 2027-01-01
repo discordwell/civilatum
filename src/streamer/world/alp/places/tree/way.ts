@@ -124,7 +124,7 @@ const twig: Actor<TwigMe> = {
     if (me.loads || me.flies) return []
     const v = me.giveV, out: Body[] = []
     for (let i = 0; i < PIECES; i++) {
-      const [u0, u1] = [i / PIECES, (i + 1) / PIECES], a = twigTop(me.give, u0), b = twigTop(me.give, u1), x = unit(sub(b, a)), z = unit(cross(x, [0, 1, 0])), y = cross(z, x), u = (u0 + u1) / 2, half = mix(0.62, 0.45, u)
+      const [u0, u1] = [i / PIECES, (i + 1) / PIECES], a = twigTop(me.give, u0), b = twigTop(me.give, u1), x = unit(sub(b, a)), z = unit(cross(x, [0, 1, 0])), y = cross(z, x), u = (u0 + u1) / 2, half = mix(0.76, 0.55, u)
       const f: Frame = { o: add(mul(add(a, b), 0.5), y, -0.2), x, y, z }
       out.push({ shape: 'box', f, half: [Math.hypot(...sub(b, a)) / 2 + 0.12, 0.2, half], floor: 'wood', v: mul(v, u * u) })
     }
@@ -166,7 +166,7 @@ function walks(s: State, shape: number): Eye | null {
   if (s.rail || s.fall) return null
   const { at } = s.ride, a = topAt(BELL, ON), b = topAt(BELL, END), w = sub(b, a), l = Math.hypot(w[0], w[2]), u = ((at[0] - a[0]) * w[0] + (at[2] - a[2]) * w[2]) / (l * l), off = Math.abs((at[0] - a[0]) * w[2] - (at[2] - a[2]) * w[0]) / l
   // Thrown, one sees him from out over the valley, with the whole tree behind him.
-  if (s.held === TWIG) { const x: V3 = [w[0] / l, 0, w[2] / l], z: V3 = [-x[2], 0, x[0]], from = add(add(b, x, shape < 1 ? 7 : 4.5), z, shape < 1 ? 8 : 9.5); return { at: [from[0], b[1] + 1.5, from[2]], aim: [mix(b[0], at[0], 0.8), mix(b[1], at[1], 0.75) + 1.6, mix(b[2], at[2], 0.8)], up: [0, 1, 0], wide: 0.95, on: add(at, [0, 2, 0]) } }
+  if (s.held === TWIG) { const x: V3 = [w[0] / l, 0, w[2] / l], z: V3 = [-x[2], 0, x[0]], from = add(add(b, x, shape < 1 ? 7 : 3.6), z, shape < 1 ? 7 : 7.6); return { at: [from[0], b[1] + 1.5, from[2]], aim: [mix(b[0], at[0], 0.8), mix(b[1], at[1], 0.75) + 1.6, mix(b[2], at[2], 0.8)], up: [0, 1, 0], wide: 0.95, on: add(at, [0, 2, 0]) } }
   if ((u < 0.02 || u > 1.15 || off > 3 || at[1] < 64)) return null
   const x: V3 = [w[0] / l, 0, w[2] / l], z: V3 = [-x[2], 0, x[0]], back = shape < 1 ? 11 : 9.4
   return { at: add(add(add(at, x, -back * 0.74), z, back * 0.5), [0, 1, 0], 4), aim: add(add(at, x, 4), [0, 1, 0], 1.7), up: [0, 1, 0], wide: 0.92, on: add(at, [0, 2, 0]) }
@@ -192,7 +192,7 @@ export function ways(site: Site): void {
     floor(s, backOf(site.land), () => 0.78)
     floor(s, steps(3.5, 12.5, 0.8).map((d) => topAt(LOW, d)), () => 0.85)
     floor(s, [add(ACROSS_[0], sub(ACROSS_[1], ACROSS_[0]), -0.06), ACROSS_[0], ACROSS_[1], add(ACROSS_[0], sub(ACROSS_[1], ACROSS_[0]), 1.08)], () => 0.5, 0.05)
-    floor(s, steps(2, GIVE + 0.3, 0.8).map((d) => topAt(BELL, d)), (i) => mix(0.95, 0.62, rise(10, 44, i)))
+    floor(s, steps(2, GIVE + 0.3, 0.8).map((d) => topAt(BELL, d)), (i) => mix(1.2, 0.8, rise(10, 44, i)))
   }, { solid: 'only', floor: 'wood' })
   site.rail({ id: UP, kind: 'slide', points: up, reach: 2.2, speed: 0.8, keen: 0.22, floor: 'wood' })
   site.actor(climber)

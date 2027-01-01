@@ -1,7 +1,7 @@
 import { atIn, box, cross, hex, mix3, tube, type Frame, type Sink } from '../../../../deadwatch/ending/mesh'
 import { mouths } from '../../../isle/mouth'
 import { say } from '../../../ride'
-import { poise } from '../../../ride/body'
+import { delight, poise } from '../../../ride/body'
 import { throwHim } from '../../../ride/fling'
 import type { Actor, Eye, RGB, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
@@ -24,7 +24,7 @@ const T = {
   /** It goes no higher than that, and there it throws him; and from this angle on he flies best. */
   top: 68 * RAD, throws: 47 * RAD,
   /** How it comes to rest: with him, and without. */
-  drag: 0.02, rests: 0.34,
+  drag: 0.02, rests: 0.62,
   /** Ticks after which it will have him again. */
   again: 150,
 }
@@ -53,7 +53,7 @@ export function boardAt(a: number, tilt = 0): Frame {
 
 function gets(me: SwingMe, s: State): void {
   const r = s.ride
-  if (r.kind !== 'wheel' || s.fall || s.held || s.rail || s.tick - me.left < T.again || Math.abs(me.a) > 0.09) return
+  if (r.kind !== 'wheel' || s.fall || s.held || s.rail || s.tick - me.left < T.again || Math.abs(me.a) > 0.16) return
   const d = sub(r.at, swingAt(me.a)), flat = Math.hypot(d[0], d[2]), v: V3 = [Math.cos(r.yaw) * r.v, 0, -Math.sin(r.yaw) * r.v]
   if (flat > T.near || Math.abs(d[1]) > 2.4 || Math.abs(dot(d, ACROSS)) > BOARD[2] - 0.6 || dot(v, FLIES) < 1.2) return
   s.held = SWING
@@ -69,6 +69,8 @@ function leaves(me: SwingMe, s: State, up: number): void {
   s.held = null
   throwHim(s, add(mul(f.x, v), [0, up, 0]), true)
   if (s.ride.kind === 'wheel') Object.assign(s.ride, { yaw: Math.atan2(-FLIES[2], FLIES[0]), up: [0, 1, 0], lean: 0, leanV: 0 })
+  // Let go at speed there is nothing better, and one shall see it.
+  if (s.ride.kind === 'wheel' && Math.abs(v) > 10) delight(s.ride, 1)
   say(s, 'swing-off', 4, s.ride.at, clamp(Math.abs(v) / 24), SWING)
 }
 
@@ -193,7 +195,7 @@ function eye(s: State, shape: number): Eye | null {
 export function hang(site: Site): void {
   site.actor(swing)
   const at = swingAt(0)
-  mouths(site, 'tree.swing.mouth', [{ at: add(at, FLIES, -2.4), yaw: Math.atan2(-FLIES[2], FLIES[0]), seen: at, deep: 30, run: 14, least: 5 }], (s) => { const me = swingOf(s); return !me || (s.tick - me.left > T.again && Math.abs(me.a) < 0.12) })
+  mouths(site, 'tree.swing.mouth', [{ at: add(at, FLIES, -2.4), yaw: Math.atan2(-FLIES[2], FLIES[0]), seen: at, deep: 30, run: 14, least: 5 }], (s) => { const me = swingOf(s); return !me || (s.tick - me.left > T.again && Math.abs(me.a) < 0.2) })
   site.lens({ id: SWING, at: PIVOT, half: [52, 60, 52], blend: 0.9, eye })
   // Where it is tied on: three times round the limb, over a rag that has gone hard, so that it does not cut into the bark.
   site.draw((s) => {
