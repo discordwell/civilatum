@@ -34,7 +34,7 @@ export const game: Game<Rules> = {
   hero(r, sink, s, w, shot) { if (!r.first || !wake.hero(r.first, sink, s, w, shot)) himself(sink, w, s, shot, 'alp') },
   look: (r) => ({ style: 'alp', hour: lightAt(r.hour) }),
   // With each bell one more plays; what comes of the great one the band knows by itself (noise/alp/band.ts); and at home they play for everybody.
-  hear: (r) => ({ band: 'alp', bells: r.bells.filter((id) => id !== GREAT).length, plays: r.eve?.is === 'feast' }),
+  hear: (r) => ({ band: 'alp', bells: r.eve && r.eve.is !== 'calls' ? 12 : r.bells.filter((id) => id !== GREAT).length, plays: r.eve?.is === 'feast' }),
   goal: (r, _s) => ({ have: r.bells.length, need: Math.max(12, r.bells.length), done: false, unit: 'bells' }),
   showing: () => [],
 }

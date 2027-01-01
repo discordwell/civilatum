@@ -66,7 +66,7 @@ export function run(site: Site): void {
       // While nobody is near the water brings new ones.
       for (const [i, tick] of me.gone.entries()) if (tick && s.tick - tick > 1100 && (y < 50 || z < -20)) me.gone[i] = 0
       if (me.was === s.tick - 1 && !s.fall && z > GUTTER.south - 2) {
-        me.was = 0
+        me.was = -9
         me.out = s.tick
         throwHim(s, [0, -0.4, LEAVES], true)
         say(s, 'whee', 3, r.at)
