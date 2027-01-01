@@ -26,7 +26,7 @@ export const REVEALS: { map: () => Promise<MapDef>; style: Style; /** `life`: th
     /** So far beside him, away from us, and off the ground that is there. */
     const by = (x: number, z: number, up: number): V3 => [H[0] + x, heightAt(w.land, H[0] + x, H[2] + z) + up, H[2] + z]
     // Greg, as he is here (alp/folk/): on the island he was of felt. His head lies lower than his rump, for so does the ground.
-    const ox = turned(by(46, 13.5, -2.4), Math.PI, 0, -0.12)
+    const ox = turned(by(45, 19.5, -7.5), Math.PI, 0, -0.12)
     // Out of the cloud in the south-west, over the sea of them; over the edge, low over the grass, and up behind him. Which way it looks, in degrees from the east over the south, and how far up.
     const way: readonly [V3, V3, V3, V3] = [[-336, -13, 262], [-236, 52, 306], [-66, 42, 132], by(-3.6, -9.8, 3.7)]
     const arrives = launch.title - 0.15
@@ -43,7 +43,7 @@ export const REVEALS: { map: () => Promise<MapDef>; style: Style; /** `life`: th
         s, look: { hour: light },
         eye: { at, aim: add(at, [Math.cos(up) * Math.cos(round), Math.sin(up), Math.cos(up) * Math.sin(round)], 20), up: [0, 1, 0], wide: shape < 1.5 ? 1.05 : 0.86 },
         // He is large here, as an ox is to a mouse, and has seen it all before.
-        more: (sink) => void drawGreg(sink, ox, { now: life, turn: -0.2 - 0.34 * smooth((t - arrives) / 1.6), nod: -0.55 + 0.05 * Math.sin(life * 0.7), chew: t > arrives ? 0 : 0.5 + 0.5 * Math.sin(life * 5), lids: 0.4, earR: 0.5 * smooth((t - arrives) / 0.4) }),
+        more: (sink) => void drawGreg(sink, ox, { now: life, turn: -0.2 - 0.34 * smooth((t - arrives) / 1.6), nod: -0.7 + 0.05 * Math.sin(life * 0.7), chew: t > arrives ? 0 : 0.5 + 0.5 * Math.sin(life * 5), lids: 0.4, earR: 0.5 * smooth((t - arrives) / 0.4) }),
       }
     }
   },
