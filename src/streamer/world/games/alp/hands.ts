@@ -93,6 +93,9 @@ function climbs(w: World, from: V3, to: V3): boolean {
   }
   return true
 }
+/** He lies down for the night only where he sees the hut from, for that is the first thing he looks at in the morning (shots.ts, `dawn`); or, after so many ticks of it, where he is. (He had woken in the middle of the wood, and the jackdaw had nowhere to fly to, 2027-01-02.) */
+const HOME: V3 = [0, 74, 20], LATEST = 60 * 108
+const seesHome = (w: World, s: State): boolean => { const [x, y, z] = s.ride.at, hit = w.solid.ray([x, y + 5, z], HOME); return !hit || Math.hypot(hit.at[0], hit.at[2]) < 62 }
 /** So fast he rides along a road, metres a second. */
 const FAST = 9.5
 /** So far south the ridge goes. */
@@ -205,7 +208,7 @@ export function hands(skill: Skill = 'good', seed = 1, plan = SHOWS): Hands {
     if (r.first && r.first.is !== 'out') return { drive: 1 }
     if (r.struck?.held) return {}
     // So much for that day: he stands still, and his eyes fall shut (day.ts).
-    if (tired(r, s) && goes.up < 0 && !s.rail && !s.fall) return Math.abs(s.ride.v) > 0.3 ? { drive: -Math.sign(s.ride.v) * Math.min(1, Math.abs(s.ride.v)) } : {}
+    if (tired(r, s) && (seesHome(w, s) || s.tick - r.night > LATEST) && goes.up < 0 && !s.rail && !s.fall) return Math.abs(s.ride.v) > 0.3 ? { drive: -Math.sign(s.ride.v) * Math.min(1, Math.abs(s.ride.v)) } : {}
     if (s.held) return { drive: 1 }
     const aim = (me.aim = opening(r, s, w) ?? aims(r, s, w, leaves, about))
     if (!aim && leaves.size) leaves.clear()

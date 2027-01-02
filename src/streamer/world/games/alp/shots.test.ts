@@ -130,3 +130,24 @@ it('asks for a clip a second and a half after he has landed, and never while nob
   expect(after).toBeLessThan(150)
   expect(asks(false)).toBeUndefined()
 }, 30000)
+
+// "08 promises me the bell. 09 offers to clip something. The bird is waiting for him, but neither the mouse nor the camera has noticed" (two art directors, 2027-01-02). Whoever moves a stone in the brook, the hut, or the way of the film finds out here whether the answers still come.
+it('stays for the answer: a trout leaps beside him at the stepping stones, and in the morning the jackdaw flies to the hut and he looks after her', () => {
+  const { s, r, goes } = begins(), sees = (): Lens => new Lens(lens(eyeOf(w, s, 16 / 9, false, (from) => game.eye!(r, s, w, from, 16 / 9)), 1600, 900)), mind = (): string => (s.ride.kind === 'wheel' ? s.ride.body?.mind?.who ?? '' : '')
+  const fish = (): { tick: number; at: readonly [number, number, number] } | undefined => (s.cast.trout as { cue?: { tick: number; at: readonly [number, number, number] } } | undefined)?.cue
+  goes(() => !!fish(), 60 * 330)
+  const cue = fish()!, before = mind()
+  expect(cue).toBeTruthy()
+  goes(() => s.tick >= cue.tick + 34, 90)
+  const l = sees(), her = l.see([cue.at[0], cue.at[1] + 2, cue.at[2]]), him = l.see([s.ride.at[0], s.ride.at[1] + 2.5, s.ride.at[2]])
+  expect(before).toBe('trout')
+  expect([Math.abs(her[0]) < 0.9, Math.abs(her[1]) < 0.9, Math.abs(him[0]) < 0.75, Math.abs(her[0] - him[0]) > 0.25]).toEqual([true, true, true, true])
+  // The night is long, and nothing of it is asked about.
+  Object.assign(r, { hour: DAY.night, told: DAY.night, night: s.tick - 60 * 75 })
+  goes(() => !!r.shot?.off, 60 * 90)
+  expect(r.shot?.off).toBeTruthy()
+  goes(() => false, 150)
+  const m = sees(), home = m.see([0, 60, 20]), he = m.see([s.ride.at[0], s.ride.at[1] + 2.5, s.ride.at[2]])
+  expect(r.hour).toBeLessThan(0.1)
+  expect([Math.abs(he[0]) < 0.6, home[2] > 0, Math.abs(home[0]) < 1, home[0] * he[0] < 0]).toEqual([true, true, true, true])
+}, 60000)

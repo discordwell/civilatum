@@ -265,7 +265,7 @@ function acts(r: Rules, s: State): void {
   r.plays = at ? { at: seenBy(s, k!).put([at[0], at[1]], at[2]), side: k!.daw!, since: k!.tick, tick: s.tick } : null
   const sees = part === MISSES ? 1.35 : part === HOMEWARD ? 1.5 : DAW.seen
   if (at && s.ride.kind === 'wheel' && Math.round((sees + DAW.sees) * 60) === s.tick - k!.tick) notices(s.ride, 'jackdaw')
-  // He looks there a quarter of a second before she is out of the water: a length before him, and a little beyond his way.
+  // He looks there a quarter of a second before she is out of the water: so far before him that he has not caught up with her when she is back in it, and a little beyond his way.
   if (k?.kind === 'stands' && STANDS[k.side]!.trout && s.ride.kind === 'wheel' && s.tick - k.tick === TROUT.sees) {
     const { at: o, yaw, v } = s.ride, far = v * (TROUT.leaps / 60) + TROUT.ahead, from = where(k, s), d = unit([o[0] - from[0], 0, o[2] - from[2]])
     leaps(s, TROUT.leaps, [o[0] + Math.cos(yaw) * far + d[0] * TROUT.beyond, 0, o[2] - Math.sin(yaw) * far + d[2] * TROUT.beyond], yaw)
@@ -273,7 +273,7 @@ function acts(r: Rules, s: State): void {
   }
 }
 /** Ticks after the cut; ticks until she leaps; and metres. */
-const TROUT = { sees: 10, leaps: 16, ahead: 5.5, beyond: 2.6 } as const
+const TROUT = { sees: 10, leaps: 16, ahead: 9.4, beyond: 1.8 } as const
 /** What it has found begins here and now. */
 function begins(s: State, after?: true): Shot | null {
   const k = searches.get(s)?.best
@@ -295,12 +295,14 @@ export function step(r: Rules, s: State, w: World): void {
 /** From where one sees him wake and the hut beside him: the hut lies as far to the one side of the picture as he does to the other, and nothing with an edge is behind his head. So far off, so high, and that many radians from there. */
 const WAKES = { beside: 0.72, far: [8, 6.6, 9.6], up: [2.5, 3.6], turns: [0, 0.25, -0.25, 0.5, -0.5] } as const
 function wakesTo(s: State, w: World): Shot | null {
-  const { at } = s.ride, hut = Math.atan2(-at[2], -at[0]), see = sightOf(w, s), meets = meetsFor(w, s, true)
+  const { at } = s.ride, way = pilots.get(s)!.way(), ways = [4, 9, 15].map((d) => on(way, d)), hut = Math.atan2(-at[2], -at[0]), see = sightOf(w, s), meets = meetsFor(w, s, true)
   let best: { k: Shot; dear: number } | null = null
   for (const [side, { dawn }] of STANDS.entries()) if (dawn) for (const turn of WAKES.turns) for (const far of WAKES.far) for (const up of WAKES.up) {
     const a = hut - (WAKES.beside + turn) * dawn, off: V3 = [-Math.cos(a) * far, up, -Math.sin(a) * far], o = add(at, off)
     if (!room(w, o) || !sees(w, see, o, at)) continue
-    const dear = Math.abs(turn) + 0.6 * bars(s, meets, o, [0, 0, 0]) + 0.08 * (up - WAKES.up[0]) + 0.05 * Math.abs(far - WAKES.far[0])
+    // He rolls on, and it goes along with him: through no bank and behind no trunk.
+    const hid = ways.filter((p) => { const q = add(p, off); return !room(w, q) || !sees(w, see, q, p) }).length
+    const dear = 0.4 * hid + Math.abs(turn) + 0.6 * bars(s, meets, o, [0, 0, 0]) + 0.08 * (up - WAKES.up[0]) + 0.05 * Math.abs(far - WAKES.far[0])
     if (!best || dear < best.dear) best = { dear, k: { kind: 'stands', tick: s.tick, long: STANDS[side]!.long, side, way: [at, at], u: 0, hid: 0, off } }
   }
   return best?.k ?? null
