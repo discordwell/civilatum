@@ -713,8 +713,13 @@ ${COMBED}#if !AS_ALP
   }
 #endif
   lit+=own_;
-  if(his<.5) lit=beamed(lit,c,P,n);
-  else{
+  if(his<.5){
+#if AS_ALP
+    // When the sun is down the last light in the sky takes their fur as it takes the grass round them: on every hair at once it had been a lamp, and a sleeper lay there orange in a grey meadow (an art director, 2027-01-02).
+    if(K==Pelt||K==Quill||K==Down){ float late_=smoothstep(.02,.1,discNight.w)*(1.-moonlight); lit=mix(lit,mix(vec3(bright(lit))*vec3(1.03,.97,1.),lit,.66)*.66,late_); }
+#endif
+    lit=beamed(lit,c,P,n);
+  }else{
     lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*(.18+.75*max(dot(way,key),0.)*(1.-worn_()))+shade*.6)*(.55+.45*n.y)*.6;
     // Whoever is his wears the sun as he does (shade.ts); an eye is glass, and stays dark.
     if(K!=Eye&&K!=Glass&&K!=Water){
