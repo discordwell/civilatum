@@ -82,7 +82,7 @@ export function burLeaf(s: Sink, near: 0 | 1 | 2, { o, out, leans, size, hangs, 
   const edge = (a: number): number => size * (0.88 + 0.2 * Math.cos(a)) * (1 - 0.2 * Math.exp(-(((OPEN - Math.abs(a)) / 0.24) ** 2))) * (0.97 + 0.035 * onRib(a) + 0.02 * Math.sin(a * 4 + p2) + (near === 2 ? 0 : 0.034 * (tooth(a) - 0.6)))
   /** A point of it: which way from its tip, and how far out to its rim. */
   const at = (a: number, k: number): V3 => {
-    const r = edge(a) * k * (1 - 0.1 * k * k), heavy = hangs * k ** 2.6 * (0.86 - 0.2 * Math.cos(a * 2 + 0.4) + 0.34 * Math.sin(a + 0.3) * side)
+    const r = edge(a) * k * (1 - 0.1 * k * k), heavy = hangs * k ** 2.6 * (0.86 - 0.2 * Math.cos(a * 2 + 0.4) + 0.34 * Math.sin(a + 0.3) * side + 0.11 * Math.sin(a * 5 + p3))
     // (Where its rim stands in waves it is longer than its leaf is wide: they grow out of nothing over the last third of the way.)
     const waves = k ** 4 * (0.062 * Math.sin(a * many * 0.5 + p1) + 0.034 * Math.sin(a * many + p3 + 2 * k)) + 0.009 * k ** 9 * Math.sin(a * 23 + p2)
     const h = size * (domes * k * (1 - 0.62 * k) - heavy - 0.055 * onRib(a) * k * (1 - k ** 3) + waves)
@@ -122,8 +122,8 @@ const reed = (seed: number): Prop => {
   const draw = (plain: boolean) => (s: Sink): void => {
     for (let i = 0; i < 9; i++) {
       const a = i * 2.4 + seed, d = 1.5 * Math.sqrt(dice(seed + i)), h = 7.5 + 4.5 * dice(seed + i * 3), o: V3 = [Math.cos(a) * d, -0.6, Math.sin(a) * d], bow = (u: number): V3 => add(add(o, up, h * u), [0.5 + 0.3 * dice(i + seed), 0, 0.3], u * u), dry = dice(seed + i * 5) < 0.35, c: RGB = dry ? [0.6, 0.5, 0.3] : [0.35, 0.5, 0.17]
-      tube(s, [0, 0.33, 0.66, 1].map((u) => ({ o: bow(u), x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 0.09 - 0.05 * u, rz: 0.09 - 0.05 * u })), { c, stuff: ALP.stalk, segs: plain ? 3 : 5, caps: false })
-      for (let k = 0; k < 4; k++) { const v0 = 0.28 + 0.17 * k, p = bow(v0), t = a + k * 2.2, out = unit([Math.cos(t) + 0.9, 0, Math.sin(t) + 0.4]), side: V3 = [-out[2], 0, out[0]], l = 2.6 + 1.2 * dice(seed + i + k); sheet(s, (u, v) => add(add(add(p, out, l * v * 0.8), up, l * (0.55 * v - 0.75 * v * v)), side, u * 0.13 * Math.sin(Math.PI * (0.18 + 0.82 * v))), 1, plain ? 2 : 5, (_, v) => mix3(c, dry ? [0.68, 0.6, 0.4] : [0.5, 0.62, 0.25], v), ALP.leaf) }
+      tube(s, [0, 0.33, 0.66, 1].map((u) => ({ o: bow(u), x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 0.09 * (1 - 0.85 * u), rz: 0.09 * (1 - 0.85 * u) })), { c, stuff: ALP.stalk, segs: plain ? 3 : 5, caps: false })
+      for (let k = 0; k < 4; k++) { const v0 = 0.28 + 0.17 * k, p = bow(v0), t = a + k * 2.2, out = unit([Math.cos(t) + 0.9, 0, Math.sin(t) + 0.4]), side: V3 = [-out[2], 0, out[0]], l = 2.6 + 1.2 * dice(seed + i + k); sheet(s, (u, v) => add(add(add(p, out, l * v * 0.8), up, l * (0.55 * v - 0.75 * v * v)), side, u * 0.13 * Math.sin(Math.PI * (0.18 + 0.82 * v))), 1, plain ? 3 : 7, (_, v) => mix3(c, dry ? [0.68, 0.6, 0.4] : [0.5, 0.62, 0.25], v), ALP.leaf) }
       if (dry || i % 3 === 0) for (let k = 0; k < (plain ? 4 : 12); k++) { const p = bow(0.9 + 0.012 * k), t = k * 2.4, l = 0.9 - 0.04 * k; sheet(s, (u, v) => add(add(p, [Math.cos(t) * 0.5 + 0.35, 0.2 - 0.6 * v, Math.sin(t) * 0.5 + 0.1], l * v), [-Math.sin(t), 0, Math.cos(t)], u * 0.05 * (1 - v)), 1, 2, () => [0.42, 0.29, 0.2], ALP.straw) }
     }
   }
