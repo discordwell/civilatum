@@ -16,7 +16,7 @@ const deep = ([u, v, wide]: V3): Pocket => [u, v, wide, (wide > 0.12 ? 0.18 : 0.
 /** Balls of air that lay where the knife went: open on the flat side and on the cut. Which end of the gap, how far from the middle, how far into the cheese, across, how large. */
 const OPENED: readonly (readonly [end: 1 | -1, out: number, into: number, z: number, r: number])[] = [[1, 0.731, 0.035, half - 0.027, 0.0797], [1, 0.36, 0.022, half - 0.03, 0.088], [-1, 0.708, 0.03, -half + 0.03, 0.0925], [-1, 0.47, 0.02, half - 0.035, 0.076],
   // And small ones, that go on round the edge.
-  [1, 0.62, 0.012, -half + 0.012, 0.048], [1, 0.3, 0.014, -half + 0.014, 0.036], [-1, 0.78, 0.012, half - 0.012, 0.044], [-1, 0.33, 0.012, -half + 0.012, 0.04]]
+  [1, 0.62, 0.012, -half + 0.012, 0.048], [1, 0.3, 0.014, -half + 0.014, 0.036], [-1, 0.7, 0.012, half - 0.012, 0.042], [-1, 0.33, 0.012, -half + 0.012, 0.04]]
 const opened = (z: number, end?: 1 | -1): Pocket[] => OPENED.flatMap(([e, out, into, at, r]): Pocket[] => {
   if (end) { const wide = Math.sqrt(r * r - into * into); return e === end ? [[out, at, wide, -into / wide]] : [] }
   const under = half - Math.abs(at), wide = Math.sqrt(r * r - under * under), [s, c] = [Math.sin(T.wedge), Math.cos(T.wedge)]
