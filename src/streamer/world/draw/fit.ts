@@ -68,10 +68,34 @@ void feelsFor(vec3 q,vec3 n){
   if(K==Whisker) q=PAD*vec3(1.,1.,sign(q.z));
   feels(q,t,b,K==Mouth?-1.:K==Face||K==Thread?data.x:0.,many);
 }
-` : ''}/** Where a whisker is, \`v\` of its way out: from the pad beside his nose it goes off to the side, a good 28 degrees from the skin, then back, and hangs a little at its end. \`d\`: which side, \`j\`: which of the three. */
+` : ''}${own.lean ? `/** Where a whisker leaves his cheek: three small dimples, one a little behind the next (\`dimples\` in alp/he.ts has them too). */
+vec3 rootOf(float d,float j){ return PAD*vec3(1.,1.,d)+vec3(-.03*(1.-abs(j))-.012,.045*j-.035,d*(.03*(1.-abs(j))+.008)); }
+/** A whisker is one long bow, up and out of its dimple and then back and down, each of the three its own: the middle one is the longest, the upper one stands up most, the lower one hangs. \`turned_\`: how far down all three are turned. */
+vec3 whisker(float d,float j,float v,mat4 f,float turned_){
+  vec3 root=rootOf(d,j), q=root+moved(PAD*vec3(1.,1.,d))-PAD*vec3(1.,1.,d)+vec3(0.,.02,.05*d)*gapes();
+  q+=vec3(-(.2+.05*j)*v-(.3-.07*j)*v*v,(.07+.25*j+.16*clamp(face.w,0.,1.)*gapes())*v-(.16+.1*j)*v*v,d*((1.02-.1*abs(j)-.04*j)*v-.13*v*v));
+  q.y+=v*v*(.032*sin(extra.z*.22+d*3.+j)+extra.w)-turned_*v;
+  return q+lagsIn(f)*v*v*.22;
+}
+/** None lies across an eye, from wherever one looks: all three are turned down about their dimples, as far as the upper one has to be. Each bent by itself they had all three buckled at the same corner (two art directors, 2027-01-01). In the picture only: towards whoever looks they stay where they are. */
+float lowered(float d,mat4 f){
+  Bead e=bead_(d);
+  vec3 to=relative(f,eye)-e.o, way=to/max(length(to),.0001), right=cross(vec3(0.,1.,0.),way);
+  right/=max(length(right),.0001);
+  float most=0.;
+  for(int i=1;i<5;i++){
+    float v=.06+.12*float(i);
+    vec3 off=whisker(d,1.,v,f,0.)-e.o;
+    float aside=dot(off,right)/(.25*e.big), over=dot(off,cross(way,right))+.21*e.big*sqrt(max(0.,1.-sq(aside)));
+    most=max(most,max(over,0.)*(1.-smoothstep(.8,1.15,abs(aside)))*smoothstep(0.,.1,dot(off,way))/v);
+  }
+  // Laughing he has his cheeks over the lower half of his eyes, and his whiskers go up with them.
+  return min(most,.34)*(1.-max(0.,d*FAR))*(1.-.85*smoothstep(.45,.95,LOWS));
+}
+` : `/** Where a whisker is, \`v\` of its way out: from the pad beside his nose it goes off to the side, a good 28 degrees from the skin, then back, and hangs a little at its end. \`d\`: which side, \`j\`: which of the three. */
 vec3 whisker(float d,float j,float v,mat4 f){
   vec3 root=PAD*vec3(1.,1.,d), q=root+vec3(-.012*abs(j)-(.12+.06*j)*v-.34*v*v,.036*j-(.07+.03*abs(j))*v+(.02+.25*j*(1.-.75*max(0.,d*FAR)))*v*v,d*(.012*j+(1.-.07*abs(j))*v-.08*v*v));
-  q+=moved(root${own.lean ? '' : ',0.'})-root+vec3(0.,.02,.05*d)*gapes();
+  q+=moved(root,0.)-root+vec3(0.,.02,.05*d)*gapes();
   q.y+=v*v*(.032*sin(extra.z*.22+d*3.+j)+extra.w);
   q+=lagsIn(f)*v*v*.22;
   // None lies across an eye, from wherever one looks: it bends round under it. In the picture only: towards whoever looks it stays where it is.
@@ -82,7 +106,7 @@ vec3 whisker(float d,float j,float v,mat4 f){
   float aside=dot(off,right), over=dot(off,up)+.232*e.big*exp(-9.*sq(aside));
   return q-up*.5*(over+sqrt(over*over+.002))*(1.-smoothstep(.26,.6,abs(aside)))*smoothstep(0.,.1,dot(off,way))*smoothstep(0.,.3,v)*(1.-max(0.,d*FAR));
 }
-/** The light in his eyes stands at the same hour in both. Where in the farther one his lid would lie over it, or his forehead, it goes from there in both of them. */
+`}/** The light in his eyes stands at the same hour in both. Where in the farther one his lid would lie over it, or his forehead, it goes from there in both of them. */
 vec2 litAt(mat4 f){
   if(FAR==0.) return vec2(0.);
   Bead e=bead_(sign(FAR));
@@ -203,7 +227,10 @@ ${own.lean ? '    feelsFor(q,n);\n' : ''}    if(K==Face){
       float a=mix(l.x,l.y,lower), tilt=-(.1+.34*BROW)*d*(1.-lower)*(1.-.6*face.x);
       // Its corners go under the skin.
       q*=1.-.075*smoothstep(.72,1.,abs(q.z));
-      q.y*=1.-2.*lower; n.y*=1.-2.*lower;
+${own.lean ? `      // Half open it goes down to the middle of the eye at both corners, and at the one by his nose that made him angry, whatever he felt: that one is higher, but for where his brows are down.
+      tilt-=.72*d*(1.-lower)*HIGH_UP*smoothstep(.0,.45,a)*(1.-smoothstep(.9,1.35,a))*clamp(1.+BROW,0.,1.);
+      a+=bowed(a)*(1.-lower)*max(0.,1.-q.z*q.z);
+` : ''}      q.y*=1.-2.*lower; n.y*=1.-2.*lower;
       mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a)), lean=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt));
       q.xy=turn*q.xy; n.xy=turn*n.xy;
       q.zy=lean*q.zy; n.zy=lean*n.zy;
@@ -234,11 +261,11 @@ ${own.lean ? '    feelsFor(q,n);\n' : ''}    if(K==Face){
     else if(K==Whisker){
       // A ribbon that turns to whoever looks, a pixel and a half wide at the least; where it would be thinner there is less of it, and at its tip nothing.
       float d=sign(q.z), v=data.y;
-      vec3 a=whisker(d,data.z,v,f), b=whisker(d,data.z,v+.03,f), to=relative(f,eye)-a, across=cross(b-a,to);
-      float px=pixelOf(f,transpose(mat3(f))*(eye-f[3].xyz)), wide=.0044*(1.-.55*v)*smoothstep(-.012,.02,v);
+${own.lean ? '      float down_=lowered(d,f);\n' : ''}      vec3 a=whisker(d,data.z,v,f${own.lean ? ',down_' : ''}), b=whisker(d,data.z,v+.03,f${own.lean ? ',down_' : ''}), to=relative(f,eye)-a, across=cross(b-a,to);
+      float px=pixelOf(f,transpose(mat3(f))*(eye-f[3].xyz)), ${own.lean ? 'wide=.0038*pow(max(1.-v,0.),.7)' : 'wide=.0044*(1.-.55*v)*smoothstep(-.012,.02,v)'};
       q=a+across/max(length(across),1e-6)*data.x*max(wide,.75*px);
       n=normalize(to);
-      fluff=vec3(smoothstep(0.,.03,v)*clamp(wide/(.75*px),.42,1.)*(1.-smoothstep(.68,1.,v))*(1.-smoothstep(.013,.03,px)),0.,v);
+      fluff=vec3(smoothstep(0.,.03,v)*clamp(wide/(.75*px),${own.lean ? '.5*(1.-.6*v)' : '.42'},1.)*(1.-smoothstep(${own.lean ? '.6' : '.68'},1.,v))*(1.-smoothstep(.013,.03,px)),0.,v);
       // On the side one looks at nothing of him lies before it: it has come out of his skin and does not go back in.
       nearer=.3*smoothstep(-.02,.3,dot(normalize(vec3(.75,-.1,.65*d)),normalize(relative(f,eye)-PAD*vec3(1.,1.,d))));
     }else if(K==Thread||K==Tooth||K==Tongue||K==Mouth) mouthed(q,n);
