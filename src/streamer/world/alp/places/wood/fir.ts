@@ -73,9 +73,10 @@ const fringed = (p: Plant, plain: boolean): void => {
   const d = dice(1409), wide = (v: number): number => LONG * mix(0.12, 0.03, v) * step(-0.12, 0.14, v) * (plain ? 1.35 : 1), rows = plain ? [0.05, 0.5, 1] : [0.05, 0.34, 0.68, 1], broader = plain ? 1.5 : 1, at = (v: number, e: number): P3 => { const o = stem(v), w = wide(v) * e; return [o[0] + 0.3 * Math.abs(w), o[1] - 0.45 * Math.abs(w), o[2] + w] }
   const lit = (v: number): number => mix(0.12, 0.8, v), put = (v: number, e: number): void => { p.data.push(...at(v, e), v, ...unit([0.15, 0.9, 0.5 * e]), M.needle, ...blend(DEEP, GREEN, lit(v)), LONG, e, v) }
   for (const e of [-1, 1]) for (let i = 1; i < rows.length; i++) { const [a, b] = [rows[i - 1]!, rows[i]!]; put(a, 0); put(b, 0); put(b, e); put(a, 0); put(b, e); put(a, e) }
-  for (let i = 0, many = plain ? 9 : 16; i < many; i++) {
-    const v = 0.06 + (0.93 * (i + 0.5 + 0.9 * (d() - 0.5))) / many, e = i % 2 ? 1 : -1
-    lancet(p, at(v, e * d()), toward([DOWN, 1], [[1, 0, 0], 0.5 * (d() - 0.35)], [[0, 0, e], 0.3 * d()]), toward([[1, 0, 0], 1], [[0, 0, 1], 1.6 * (d() - 0.5)]), mix(6.2, 2.4, v) * mix(0.35, 1.3, d()), mix(0.4, 0.28, v) * broader, [0.4 * lit(v), 0.8 * lit(v)], v, d())
+  for (let i = 0, many = plain ? 11 : 20; i < many; i++) {
+    // (In twos and threes, and between them nothing: thin strands, a few of them long and most of them short. Side by side and all of a length they had been teeth.)
+    const v = Math.min(0.98, 0.06 + (0.9 * (Math.floor(i / 2.5) * 2.5 + 1.2 + 1.5 * (d() - 0.5))) / many), e = i % 2 ? 1 : -1, long = mix(8.6, 3, v) * mix(0.22, 1.15, d() ** 1.8)
+    lancet(p, at(v, e * d()), toward([DOWN, 1], [[1, 0, 0], 0.7 * (d() - 0.4)], [[0, 0, e], 0.4 * d()]), toward([[1, 0, 0], 1], [[0, 0, 1], 1.6 * (d() - 0.5)]), long, (0.2 + 0.022 * long) * broader, [0.4 * lit(v), 0.8 * lit(v)], v, d())
   }
   for (let i = 0, many = plain ? 7 : 10; i < many; i++) {
     const v = 0.08 + (0.9 * (i + 0.5 + 0.8 * (d() - 0.5))) / many, e = i % 2 ? 1 : -1, long = LONG * mix(0.3, 0.09, v) * step(-0.2, 0.2, v) * mix(0.55, 1.25, d()), fore = mix(0.5, 1, v) * mix(0.7, 1.3, d())
@@ -84,7 +85,7 @@ const fringed = (p: Plant, plain: boolean): void => {
   for (const e of [-0.5, 0.35]) spike(p, stem(0.93), toward([[1, 0.2, e], 1]), toward([[-e, 0, 1], 1]), 3.6, 0.4, [0.7, 1], 1, 0.5 + e)
 }
 export const bough: Kind = {
-  near: [62, 125, 230], limp: 0.5,
+  near: [95, 125, 230], limp: 0.5,
   draw(p, near) {
     if (near === 2) return fringed(p, false)
     const many = near ? 14 : 20

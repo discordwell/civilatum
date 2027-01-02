@@ -93,8 +93,8 @@ void main(){
   float much=sum*dt*.034*side*thick_;
   // It comes out of the mist and goes into it again.
   much*=smoothstep(1.,9.,t1)*(1.-.35*smoothstep(60.,150.,t0));
-  float cover=(1.-exp(-much))*(thick_>1.?.5:.8);
-  vec3 lit=glow*(thick_>1.?vec3(.7,.56,.36):vec3(.62,.58,.46))+shade*.05;
+  float cover=(1.-exp(-much))*(thick_>1.?.6:.95);
+  vec3 lit=glow*(thick_>1.?vec3(.7,.56,.36):vec3(.68,.57,.39))+shade*.05;
   color=vec4(packed(lit)*cover,cover);
 }`
 

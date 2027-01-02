@@ -178,10 +178,10 @@ void main(){
   }else if(m==${P.needle}.||m==${P.shoot}.){
     // A shoot is round. Beneath it is darker and has no green; its end is thin, and against the sun that burns.
     // And what is so large that it stands for many of them shows how they lie in it, side by side and forwards, as long as that is not finer than the picture.
-    float shows=m==${P.needle}.?smoothstep(2.9,4.,thin)*(1.-smoothstep(.25,.7,px)):0.;
+    float shows=m==${P.needle}.?smoothstep(2.9,4.,thin)*(1.-smoothstep(.16,.5,px)):0.;
     if(shows>0.){
-      float s=(v*thin+.5*sin(v*thin*.9+own_*40.))/1.15-abs(u)*1.7+(u<0.?.37:0.)+own_*9., h=fract(sin(floor(s)*12.9898+own_*78.2)*43758.5453), t=abs(2.*fract(s)-1.);
-      c*=mix(1.,(1.22-.85*t*t)*(.72+.5*h),shows);
+      float s=(v*thin+.7*sin(v*thin*.63+own_*40.)+.25*sin(v*thin*1.7+own_*90.))/1.15-abs(u)*1.7+(u<0.?.37:0.)+own_*9., h=fract(sin(floor(s)*12.9898+own_*78.2)*43758.5453), t=abs(2.*fract(s)-1.);
+      c*=mix(1.,(1.12-.5*t*t)*(.66+.6*h),shows);
     }
     // One by itself is darker along its twig, and has needles as long as one could see them.
     if(m==${P.needle}.) c*=mix(1.,(.74+.4*abs(u))*(.82+.36*abs(2.*fract(v*thin/.19-abs(u)*.9+own_*7.)-1.)),(1.-smoothstep(.05,.13,px))*step(thin,12.));

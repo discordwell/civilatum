@@ -43,7 +43,9 @@ const AGAIN = { goes: 1.5, turns: 0.12 }
  * From a tree that stands so many metres off one sees its boughs whole (sprigs.ts: a `spray`, and no `bough`): till there each is made of its shoots, fewer and larger ones the farther off. How far one may point away from the eye, as a cosine, before it is behind its crown.
  * And the dark in the middle of a crown is so much of its breadth where one sees into it, twice as much where its boughs are plainer, and all of it only behind whole ones, over so many metres: a broad one between real boughs is a belly.
  */
-const AFAR = { stands: KINDS.branch.near[2], away: 0.6, slim: 0.22, fills: 40 } as const
+const AFAR = { stands: KINDS.branch.near[2], away: 0.6, slim: 0.14, fills: 40 } as const
+/** At the most so many boughs have all their shoots, the nearest ones: whoever stands at the gap in the wall has five hundred of them over him. */
+const FULL = [110, 70, 40, 20] as const
 interface Net { vao: WebGLVertexArrayObject; n: number }
 interface Picked { n: number; list: Float32Array; buffer: WebGLBuffer }
 
@@ -139,7 +141,7 @@ export function groves(gl: GL, w: World) {
     const stands = AFAR.stands * nearer
     /** What hangs on a spruce: each bough with its shoots, or as one sees it from afar. */
     const hang = (list: Float32Array): void => {
-      const n = list.length / SPRIG, fine = names.indexOf('bough') * 3, plain = names.indexOf('branch') * 3 + 2, whole = names.indexOf('spray') * 3 + 2, [near0, near1, near2] = KINDS.bough.near.map((d) => d * nearer) as [number, number, number], { half, third } = FAR_OFF[level as 0]!
+      const n = list.length / SPRIG, fine = names.indexOf('bough') * 3, plain = names.indexOf('branch') * 3 + 2, whole = names.indexOf('spray') * 3 + 2, [near0, near1, near2] = KINDS.bough.near.map((d) => d * nearer) as [number, number, number], { half, third } = FAR_OFF[level as 0]!, close: [d: number, q: number][] = []
       for (let i = 0; i < n; i++) {
         const q = i * SPRIG, x = list[q]! - at[0], y = list[q + 1]! - at[1], z = list[q + 2]! - at[2], flat = x * x + z * z, d = Math.sqrt(flat + y * y)
         if (out(x, y, z, LARGE.bough * list[q + 3]! + AGAIN.goes)) continue
@@ -147,10 +149,12 @@ export function groves(gl: GL, w: World) {
         if (d >= near0 && x * Math.cos(list[q + 7]!) - z * Math.sin(list[q + 7]!) > AFAR.away * d) continue
         const every = d < half ? 1 : d < third ? 2 : 3
         if (i % every) continue
-        const to = picked[flat >= stands * stands ? whole : d >= near2 ? plain : fine + (d < near0 ? 0 : d < near1 ? 1 : 2)]!
+        if (flat < stands * stands && d < near0) { close.push([d, q]); continue }
+        const to = picked[flat >= stands * stands ? whole : d >= near2 ? plain : fine + (d < near1 ? 1 : 2)]!
         take(to, list, q)
         if (every > 1) to.list[(to.n - 1) * SPRIG + 3]! *= LARGER[every]!
       }
+      for (const [nth, [, q]] of close.sort(([a], [b]) => a - b).entries()) take(picked[fine + (nth < FULL[level as 0]! ? 0 : 1)]!, list, q)
     }
     for (const [kind, size] of Object.entries(LARGE) as [keyof typeof LARGE, number][]) if (kind !== 'bough' && standing[kind]) pick(kind, standing[kind]!, size)
     if (standing.bough) hang(standing.bough)
