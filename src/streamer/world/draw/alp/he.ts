@@ -98,7 +98,7 @@ float dimples(vec3 r){
 float nook(vec3 r){
   if(K==Face||K==Lid){
     float z=abs(r.z);
-    return 1.-.42*spot(vec2((z-.364)*5.2,r.y*5.4))*smoothstep(.31,.47,r.x)-.3*smoothstep(.13,.33,r.y)-.3*spot(vec2(z*3.,(r.y+.52)*6.))-.3*(1.-smoothstep(-.5,-.3,r.y))*(1.-smoothstep(.1,.5,r.x));
+    return 1.-.42*spot(vec2((z-.364)*5.2,r.y*5.4))*smoothstep(.31,.47,r.x)-.3*smoothstep(.13,.33,r.y)-.14*spot(vec2(z*3.,(r.y+.52)*6.))-.16*(1.-smoothstep(-.5,-.3,r.y))*(1.-smoothstep(.1,.5,r.x));
   }
   if(K==Collar) return .62;
   if(K==Coat) return 1.-.4*smoothstep(.12,.42,r.y)-.3*(1.-smoothstep(-.5,-.25,r.y));
@@ -277,7 +277,7 @@ void leathered(vec3 n,vec3 V,float px){
   vec2 q=strap?vec2(detail.x*.32,detail.y*3.4):Q.xz*1.4;
   vec4 a=texture(pelt,q*1.7,again.w), b=texture(pelt,q*.6+.4,again.w);
   float fine=1.-smoothstep(.002,.008,px);
-  vec3 c=mix(vec3(.072,.031,.0145),vec3(.155,.074,.034),sat(b.b*1.2-.1+.3*(a.a-.5)*fine));
+  vec3 c=mix(vec3(.072,.031,.0145),vec3(.155,.074,.034),sat(b.b*1.2-.1+.3*(a.a-.5)*fine))*(strap?1.5:1.);
   float edge_=strap?abs(detail.x-.5)*2.:0., seam=0.;
   vec3 m=safe(n+(vec3(a.a,a.b,b.b)-.5)*.16*fine);
   if(strap){
@@ -325,6 +325,8 @@ void main(){
   if(!lock_){ sun=sunbeam(P,n); r=about(P,n); }
   // Somebody holds a sheet of white paper beside him: hardly any light, and one always sees his face.
   vec3 all_=lamps(n);
+  // What looks down on him looks at a yellow cheese and at the lit ground: by that his jaw is warm and not grey.
+  if(K==Face||K==Lid||K==Collar) all_+=vec3(1.,.8,.55)*(glow*.1+shade*.24)*(1.-smoothstep(-.9,.05,n.y))*(1.-.75*discNight.w);
   // His cheese gets no more of it than there is light to be seen by: in the cellar it had been as bright as at noon.
   if(wheel_) lent_=lent(r);
   lamp_=his*shaded(n,sun)*(lock_?mix(.62,1.,strand_face()):looks_?1.:wheel_?.62*lent_:.62)+all_;
@@ -543,7 +545,7 @@ void main(){
   if(moonlight>0.&&!wheel_){
     float side=dot(n,key);
     float rim=sq(1.-nv)*smoothstep(-.52,.56,side+n.y*.6)*(.75+.41*sun);
-    lit+=glow*rim*moonlight*(hairy?1.15:.52);
+    lit+=glow*rim*moonlight*(hairy?1.15:K==Tape?.06:.52); // (the strap is nothing but edge: it had been a pale blue line round his jaw)
     if(K==Ear) lit+=glow*vec3(.38,.26,.21)*rim*moonlight;
     if(metal_) lit+=glow*moonlight*.48*pow(sat(dot(looks,safe(V+key))),50.);
     if(K==Ear||hairy){
