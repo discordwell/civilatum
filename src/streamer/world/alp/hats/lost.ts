@@ -145,7 +145,7 @@ const MOUTH = coil(1), OUT: V3 = [-Math.sin(MOUTH.a), 0.02, Math.cos(MOUTH.a)]
 const AHEAD: V3 = unit([OUT[0], 0, OUT[2]]), LIPS = 0.127
 /** The tube's end: which way it goes there, and the two ways across it. */
 const WAY: V3 = unit([0, 1, 2].map((k) => coil(1).o[k]! - coil(0.9985).o[k]!) as unknown as V3), ROUNDWAYS: V3 = [Math.cos(MOUTH.a), 0, Math.sin(MOUTH.a)], ACROSS: V3 = unit(add(ROUNDWAYS, WAY, -(ROUNDWAYS[0] * WAY[0] + ROUNDWAYS[2] * WAY[2]))), OVER: V3 = cross(WAY, ACROSS)
-export const snail = fits(hat('snail', 0.92, 0.45, 0.05, {
+export const snail = fits(hat('snail', 0.885, 0.45, 0.05, {
   // Its door to the side and a little ahead: so whoever lives there is seen beside it when he looks out, his two feelers up, and not before it, where he was part of a lump (2027-01-01).
   yaw: 0.65,
   reach: 1.2, cell: 0.05, easy: 1, paints: { yellow: 0xe0b83e, pale: 0xf0dfa6, band: 0x43210f, lip: 0x4a2716, skin: 0xb29a7c, back: 0x857058, eye: 0x17120f }, bones: { tenant: MOUTH.o, eyeR: [0, 0, 0], eyeL: [0, 0, 0] },
@@ -171,4 +171,4 @@ export const snail = fits(hat('snail', 0.92, 0.45, 0.05, {
   const body: Frame = { o: spot(add(from, goes, ends[0] + 0.32 * long)), x: axis([1, 0, 0]), y: axis([0, 1, 0]), z: axis([0, 0, 1]) }
   const face = at({ ...hat, o: spot(add(from, goes, ends[1] - 0.04)) }, [0, 0, 0], -Math.atan2(OUT[2], OUT[0])), feeler = (k: 1 | -1): Frame => { const f = at(face, [0.04, 0.07, 0.062 * k], 0, k * (0.3 + 0.16 * Math.sin(t * 1.3 + k)), -0.3 + 0.22 * Math.sin(t * 1.7 + k * 2)), s = Math.max(0.02, eyes); return { ...f, y: [f.y[0] * s, f.y[1] * s, f.y[2] * s] } }
   return { bones: { tenant: body, eyeR: eyes > 0.03 ? feeler(1) : gone, eyeL: eyes > 0.03 ? feeler(-1) : gone } }
-}), { crown: [[0, 0.03], [0.07, 0.19], [0.17, 0.36], [0.31, 0.52], [0.43, 0.6]] })
+}), { crown: [[0, 0.03], [0.065, 0.085], [0.135, 0.17], [0.215, 0.27], [0.325, 0.4], [0.465, 0.55]] })
