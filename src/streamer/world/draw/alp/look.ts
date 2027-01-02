@@ -5,6 +5,9 @@ import { DOOR, FLOOR, ROOM } from '../../alp/places/yard/stone'
 import { TILES, tileNo, YEARS, type Tile } from './tiles'
 
 const n1 = (v: number): string => (Number.isInteger(v) ? `${v}.` : `${v}`)
+/** For a shader: 1 where point `p` is in the cellar, and no longer some metres before its door. */
+export const cellarAt = (p: string): string =>
+  `(step(${n1(ROOM.x0 - 1)},${p}.x)*step(${p}.x,${n1(ROOM.x1 + 1)})*step(${n1(ROOM.z0 - 1)},${p}.z)*(1.-smoothstep(${n1(DOOR.out)},${n1(DOOR.out + 12)},${p}.z))*step(${n1(FLOOR - 1)},${p}.y)*step(${p}.y,${n1(ROOM.crown + 1)}))`
 /** How a pattern lies on it: along its grain, in courses down its slope, or on it from the two sides it looks to most. */
 type Lies = 'along' | 'down' | 'round'
 /**
@@ -271,7 +274,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   // (Not in the cellar: there nobody is lost among them, and in its half light a board without them was painted iron; nor does the rain get in there, so nothing of it is silver.)
   float told_=1.-smoothstep(7.,17.,far), loud_=(id.z>.74?.45:1.)*mix(k==A_SHINGLE?.14:.48,1.,told_), cellar_=0.;
   if(MAY_TIMBER&&k<=A_SHINGLE){
-    cellar_=step(${n1(ROOM.x0 - 1)},p.x)*step(p.x,${n1(ROOM.x1 + 1)})*step(${n1(ROOM.z0 - 1)},p.z)*(1.-smoothstep(${n1(DOOR.out)},${n1(DOOR.out + 12)},p.z))*step(${n1(FLOOR - 1)},p.y)*step(p.y,${n1(ROOM.crown + 1)});
+    cellar_=${cellarAt('p')};
     loud_=mix(loud_,1.,.9*cellar_);
   }
   float near_=1.-smoothstep(9.,22.,far), sunny=smoothstep(-.1,.7,dot(N0,normalize(vec3(key.x,.35,key.z))));

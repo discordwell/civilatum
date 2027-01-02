@@ -12,14 +12,37 @@ import { HATCH } from '../marks'
 import { IS } from '../said'
 import { FLOOR, THINS } from '../strip'
 import { EARTH_SHADE } from './floor'
+import { cellarAt } from './look'
 import { REDWAX } from './wax'
 
 /** Stones stand on earth and roots lie in it, and when the sun has gone they are lit as that is: beside a brown way they had been lumps of tar and cables of rubber (three art directors, 2027-01-02). By day, and by the moon, they are as they were. */
 const EVENING = `
 ${EARTH_SHADE}
-vec4 evening_(int k, vec3 even, vec3 n, vec4 r){
-  float much=(MAY_STONE&&(k==${ALP.rock}||k==${ALP.cobble}||k==${ALP.wall}||k==${ALP.flag}))||(MAY_TIMBER&&k==${ALP.bark})?smoothstep(.02,.1,discNight.w)*(1.-moonlight):0.;
-  return much<=0.?r:vec4(mix(dome(n)*r.a+r.rgb,earthLight(even,n,r,.7,.8),much),0.);
+/**
+ * Old wood where no sun gets to. It is silver, and under a blue sky silver in the shade was ink: a post before the lens or the wall of the hut had been a quarter of the picture at 25 of 255 (two art directors, 2027-01-02). In the open half of what there is down there
+ * has come off grass and earth, in the colour of the hour; an eye gets used to it, so it does not go below what shows its grain, by night either; and it comes from the side of the sun, so a fibre, a nail and the edge of a board have a light side there too.
+ * \`r\`: what stands round it; \`open_\`: how open this point of its relief is: in the cracks it stays dark. \`sun\`: how much of the sun it has; in that it stays as it was. \`much\`: 1 for wood; what stone has of it, so that the foot of a house is no navy blue under brown boards, is less.
+ */
+vec3 woodLight(vec3 even, vec3 n, vec4 r, float open_, float sun, float much){
+  vec3 sky=dome(n)*r.a+r.rgb, was=sky*open_;
+  sun*=smoothstep(-.1,.3,dot(n,key));
+  if(sun>=1.) return was;
+  float day=1.-moonlight, b=max(bright(sky),1e-4), down=.5-.5*even.y;
+  sky=mix(sky,b*mix(vec3(1.),glow/max(bright(glow),1e-4)*vec3(1.08,1.,.74),.9),(.55+.25*down)*day*much);
+  // (What is darker than its surroundings stays so: it is lifted most where there was least, and never to one tone.)
+  float least=mix((.26*bright(shade)+.54*bright(glow))*(1.-.35*smoothstep(.02,.1,discNight.w)),.13,moonlight)*much, k=b/least;
+  // Stone in an ordinary shade stays as it was.
+  if(much<1.) sun=max(sun,smoothstep(.5,1.1,k));
+  sky*=max(1.,mix(.78,1.,smoothstep(0.,1.,k))/max(k,1e-3));
+  return mix(sky*mix(1.,open_,.7)*(1.+1.3*clamp(dot(n-even,normalize(vec3(key.x,.3,key.z))),-.45,.6)),was,sun);
+}
+/** What stands round a point (\`r\`), as \`painted\` wants it, for what is not lit there as everything else is: old wood in the shade, and in the evening stone. */
+vec4 shaded_(int k, vec3 even, vec3 n, vec4 r, float open_, float sun){
+  bool stone_=MAY_STONE&&(k==${ALP.rock}||k==${ALP.cobble}||k==${ALP.wall}||k==${ALP.flag});
+  float has_=MAY_TIMBER&&k>=${ALP.beam}&&k<=${ALP.bark}?1.:stone_?.45:0., much=stone_||(MAY_TIMBER&&k==${ALP.bark})?smoothstep(.02,.1,discNight.w)*(1.-moonlight):0.;
+  vec4 own_=r;
+  if(has_>0.) r=mix(r,vec4(woodLight(even,n,r/max(open_,.05),open_,sun,has_),0.),1.-${cellarAt('P')});
+  return much<=0.?r:vec4(mix(dome(n)*r.a+r.rgb,earthLight(even,n,own_,.7,.8),much),0.);
 }
 `
 
@@ -46,7 +69,7 @@ void kin(vec3 by_){
   r.rgb=mix(vec3(bright(r.rgb)),r.rgb,mix(.55,.68,alpBack.x));
   r*=openA;
   float e=clamp(dot(n,-way),0.,1.), l=dot(n,key);
-  vec3 lit=painted(c,n,sun,evening_(k,by_,n,r),how.w)+lamplight(c,P,n)+lamped(c,P,n);
+  vec3 lit=painted(c,n,sun,shaded_(k,by_,n,r,openA,sun),how.w)+lamplight(c,P,n)+lamped(c,P,n);
   if(lamps_>0.&&how.x>0.) lit+=lampshine(n,way,max(how.y*.5,8.))*gleam*how.x*.3;
 #if OF==2
   if(k==A_LIME) lit+=c*spills_(P,n)*openA;
@@ -155,7 +178,7 @@ void kith(vec3 by_){
     r.rgb=mix(vec3(bright(r.rgb)),r.rgb,mix(.55,.68,alpBack.x));
     r*=openA;
     float e=clamp(dot(n,-way),0.,1.), l=dot(n,key);
-    lit=painted(c,n,sun,evening_(k,by_,n,r),how.w)+lamplight(c,P,n);
+    lit=painted(c,n,sun,shaded_(k,by_,n,r,openA,sun),how.w)+lamplight(c,P,n);
     if(lamps_>0.&&how.x>0.) lit+=lampshine(n,way,max(how.y*.5,8.))*gleam*how.x*(metal?.55:.3);
     if(k==A_LIME) lit+=c*spills_(P,n)*openA;
     if(!glows&&!plain) c=moonseen(c,MOON_TAKES);
