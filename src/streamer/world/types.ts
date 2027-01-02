@@ -894,8 +894,6 @@ export interface Poise {
   mind?: Mind
   /** Metres the ground has thrown him up, cheese and all, for whoever looks: the ride goes on below him as if nothing had been. By places/flips/quake.ts, drawn by land/stage.ts, and only in the tick it is from. */
   hop?: { up: number; tick: number }
-  /** So many radians less the cheese has turned for whoever looks than the ride says: while he sleeps in its gap that is straight down (games/alp/wake.ts). */
-  less?: number
 }
 
 /** The road before him; that he has just about saved it, and the breath he lets out when that happens all the time; the great laugh, and the small one of whoever is down again; and the small things in between: how it runs, somebody he sees, the peaks, the sun on his nose, a tune, the wind, the hill, whoever sits on him, you. */

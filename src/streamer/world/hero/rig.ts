@@ -14,8 +14,8 @@ import { chance } from './faces'
 import { gripOf, relative, scale, size } from './frame'
 
 const sin = Math.sin, cos = Math.cos
-/** How far his toes hang down over an edge, for each measure they stick out over it; and how much longer a leg is than it has to be to get there. */
-const CURLS = 0.75, KNEE = 1.07
+/** How much longer a leg is than it has to be to get there. */
+const KNEE = 1.07
 /** On the alp his legs grow out of the lower quarter of his belly, one on either side, and not out of its middle: there, whenever he turned his chest to us, one came out of his armpit or from under his chin, and nobody knew which (an art director, 2027-01-01). `goes`: so far
  * his pelvis turns with his chest, and `most` radians from his feet; `reaches`: and for each measure that one foot is before the other, up to `far` (20 degrees): the hip goes with the foot. `long`: a leg, thigh and shin. `haunch`: how much thicker the thigh is (draw/fit.ts). */
 const HIPS = { at: [0.03, -0.27, 0.27], goes: 0.4, most: 0.5, reaches: 0.42, far: 0.36, long: 0.56, haunch: 0.36 } as const
@@ -173,9 +173,9 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   // On the rind a sole is as round as that; in the air its toes hang down.
   const rind = !s.foot && !s.fall && s.ride.kind === 'wheel' && !s.ride.wet && !s.hang ? size * 1.25 / s.ride.radius : 0
   for (const [i, f] of feet.entries()) {
-    const high = clamp((p.feet[i]![1] + (rind ? p.feet[i]![0] ** 2 * rind * 0.5 : 0) - 0.12) * 3), curl = (rind && p.curls?.[i]) || 0, bears = (rind && p.bears?.[i]) || 0
+    const high = clamp((p.feet[i]![1] + (rind ? p.feet[i]![0] ** 2 * rind * 0.5 : 0) - 0.12) * 3), bears = (rind && p.bears?.[i]) || 0
     // What carries him is pressed flat, a tenth, and as much broader.
-    bone(m, bears ? { ...f, x: mul(f.x, 1 + 0.05 * bears), y: mul(f.y, 1 - 0.1 * bears), z: mul(f.z, 1 + 0.07 * bears) } : f, undefined, rind * (1 - high), (rind || s.fall ? 0.5 * high : 0) + CURLS * curl, p.spreads?.[i] ?? 0, bears)
+    bone(m, bears ? { ...f, x: mul(f.x, 1 + 0.05 * bears), y: mul(f.y, 1 - 0.1 * bears), z: mul(f.z, 1 + 0.07 * bears) } : f, undefined, rind * (1 - high), rind || s.fall ? 0.5 * high : 0, p.spreads?.[i] ?? 0, bears)
   }
   // (On the alp its upper end is round, like that of a thigh: thrown back it came out of his chest, and one looked into a tube that is cut off.)
   for (const d of sides) joint(m, body, shoulder(d), hands[d < 0 ? 0 : 1], p.arms, steers === null ? ELBOW(d) : [-0.3, -1, d * 1.15], s.map === 'alp' ? 0.001 : 0)
@@ -191,8 +191,7 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
       continue
     }
     const hip: V3 = [-0.07, -0.16, 0.22 * d], to = relative(body, ankle)
-    // However far he reaches over the gap, his knee stays bent a little: a leg that is straight is a stick.
-    joint(m, body, hip, to, p.bears ? Math.max(0.47, KNEE * len(sub(to, hip))) : 0.47, [1, p.bears ? 0.9 : 0.25, d * 0.54])
+    joint(m, body, hip, to, 0.47, [1, 0.25, d * 0.54])
   }
   // The cord. A ring each fingertip's width, and a last one for the knot.
   let q = relative(foot, atIn(body, [-0.11, -0.2, 0]))

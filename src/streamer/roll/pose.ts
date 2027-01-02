@@ -35,8 +35,7 @@ export interface Pose {
   /** From the ground under him, turned with the hips; and how far the toes point up. */
   feet: [V3, V3]
   toes: [number, number]
-  /** How each foot holds on (world/hero/over.ts): how far its toes curl over an edge, and how much of him stands on it, 0 to 1. Left out where nobody asks. */
-  curls?: [number, number]
+  /** How much of him stands on each foot, 0 to 1 (world/hero/stride.ts). Left out where nobody asks. */
   bears?: [number, number]
   /** How far its toes are spread, 0 to 1. Left out where nobody asks. */
   spreads?: [number, number]

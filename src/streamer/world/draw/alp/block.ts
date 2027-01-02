@@ -39,7 +39,7 @@ layout(std140) uniform Alp {
   vec4 alpWander;    // the shades of all the other clouds, far off: how far they have gone, in kilometres, x and z; how much of them there is; how near the cloud is to the sun, 1: before it
   vec4 alpBack;      // how much there is of the light that comes back from everything (bounce/), 0 to 1: until then it is guessed; and how strong it is (bounce/index.ts, STRONG)
   vec4 alpCandles[3]; // wicks, nearest first, and their strength
-  vec4 alpStands[2]; // the two spots on which his cheese stands: where, x and z; how long each is along his way; how near it is to the ground, 1: it touches (hero/rolls.ts)
+  vec4 alpStands;    // the spot on which his cheese stands: where, x and z; how long it is along his way; 1: it stands there (hero/rolls.ts)
   vec4 alpEagle;     // where the shadow of the eagle is, x and z; which way it flies, as long as its wings are open; 0: nowhere (alp/places/rocks/eagle.ts)
 };
 #define moonlight alpSize.w
@@ -104,8 +104,8 @@ vec3 alpFoot(vec3 d){
   return mix(alpHollow.rgb*.95+alpCrest.rgb*.27,alpSky(normalize(vec3(d.x,.02,d.z))),.1+.6*s*s*s);
 }
 `
-const RIMS = 48, NOWHERE = [0, 0, 1, 0, 0, 0, 1, 0] as const
-export const FLOATS = (HEIGHTS * 3 + 21 + RIMS / 4) * 4
+const RIMS = 48, NOWHERE = [0, 0, 1, 0] as const
+export const FLOATS = (HEIGHTS * 3 + 20 + RIMS / 4) * 4
 
 /** So much brighter than one scattering makes it, from the horizon up: between the gold and the blue it has to be pale, or the two of them make a brown. */
 const LIFT = [1, 1.25, 1.8, 2.4, 2.6] as const
@@ -148,9 +148,10 @@ export function alpAir(gl: GL) {
       d.fill(0, first, first + 12)
       for (let i = 0; i < lights.length; i++) d.set(lights[i]!, first + i * 4)
       const r = s.ride, on = r.kind === 'wheel' && !r.air && !s.fall
-      d.set(on ? standsOn(s, r).flatMap(({ at: [x, , z], long, much }) => [x, z, long, much]) : NOWHERE, first + 12)
+      const spot = on ? standsOn(s, r) : null
+      d.set(spot ? [spot.at[0], spot.at[2], spot.long, 1] : NOWHERE, first + 12)
       d[(o + 8 + RIMS / 4) * 4 + 2] = on ? widthOf(r) : 1
-      d.set(eagleAt(s) ?? [0, 0, 0, 0], first + 20)
+      d.set(eagleAt(s) ?? [0, 0, 0, 0], first + 16)
     },
     /** `at`: the hour. `seconds`: how long the clouds have drifted. `eye`: where from. `seen`: 1 if the sea has been drawn for the eye that looks now; `size`: one over the width and the height of its picture. */
     set(at: number, seconds: number, eye: V3, seen: number, size: readonly [number, number] = [0, 0]): void {

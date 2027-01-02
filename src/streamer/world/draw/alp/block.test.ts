@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { newWheel } from '../../ride/state'
 import { standsOn } from '../../hero/rolls'
-import type { State } from '../../types'
+import type { State, Wheel } from '../../types'
 import type { GL } from '../gpu'
 import { alpAir, ALP, FLOATS } from './block'
 
@@ -25,10 +25,10 @@ it('what the block holds lies where its name says', () => {
   air.back(0.5, [11, 12, 13])
   air.set(0.95, 10, [0, 30, 0], 1, [0.25, 0.125])
   const has = (name: string, many = 4): number[] => [...sent.slice(at[name]!, at[name]! + many)].map((v) => Math.round(v * 1e3) / 1e3)
-  const spots = s.ride.kind === 'wheel' ? standsOn(s, s.ride).flatMap(({ at: [x, , z], long, much }) => [x, z, long, much]) : []
+  const { at: [x, , z], long } = standsOn(s, s.ride as Wheel)
   expect(at.all).toBe(FLOATS)
   expect(has('alpCandles', 12)).toEqual([1, 2, 3, 0.9, 4, 5, 6, 0.8, 7, 8, 9, 0.7])
-  expect(has('alpStands', 8)).toEqual(spots.map((v) => Math.round(v * 1e3) / 1e3))
+  expect(has('alpStands')).toEqual([x, z, long, 1].map((v) => Math.round(v * 1e3) / 1e3))
   expect(has('alpEagle')).toEqual([...EAGLE])
   expect(has('alpBack')).toEqual([0.5, 11, 12, 13])
   expect(has('alpSize', 2)).toEqual([0.25, 0.125])
