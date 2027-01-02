@@ -53,6 +53,14 @@ export function bed(floor: Floor, col: number, row: number): Bed {
   return out
 }
 
+/** Which way it is open to one who stands at the edge of the wood, as an angle on the map: there no other trunk stands within so many metres. Null: it has others all round it. */
+const EDGE = { clear: 95, half: 0.95 } as const
+function openOf(t: Trunk): number | null {
+  const others = TRUNKS.filter((o) => o !== t && Math.hypot(o.x - t.x, o.z - t.z) < EDGE.clear).map((o) => Math.atan2(o.z - t.z, o.x - t.x)).sort((a, b) => a - b)
+  if (others.length < 2) return null
+  const [wide, middle] = others.map((a, i) => { const gap = (others[i + 1] ?? others[0]! + 2 * Math.PI) - a; return [gap, a + gap / 2] as const }).reduce((a, b) => (b[0] > a[0] ? b : a))
+  return wide > 2 * EDGE.half + 0.5 ? middle : null
+}
 /** What stands on a trunk: dead branches as far up as no light comes, what is left of others, and then its crown: a cone, broadest where it begins. */
 function* grows(t: Trunk, y: number, snags: List, stubs: List, boughs: List): Generator<void> {
   const dice = diceOf(`spruce ${t.x} ${t.z}`), foot = t.high * 0.27, broad = t.broad ?? 1, close = t.broad ? 0.95 * broad : 1
@@ -63,12 +71,15 @@ function* grows(t: Trunk, y: number, snags: List, stubs: List, boughs: List): Ge
   }
   for (let h = 13 + 9 * dice(); h < foot + 12; h += mix(3.4, 8.5, dice())) out(h, dice() * 6.2832, mix(0.45, 1.15, dice()) * (0.8 + 0.5 * rise(20, 70, h)), mix(-0.25, 0.3, dice()), snags)
   for (let h = 7 + 5 * dice(); h < foot; h += mix(3, 7.5, dice())) out(h, dice() * 6.2832, mix(0.5, 1.25, dice()) * mix(1, broad, 0.5), mix(-0.3, 0.5, dice()), stubs)
+  // At the edge of the wood it has had light on one side all its life, and there it is twice as thick with boughs: with those of a tree in the middle one looked between them at the dark of its crown, and the forest began with a straight upright edge (an art director, 2027-01-02).
+  const open = t.broad ? null : openOf(t), more = diceOf(`edge ${t.x} ${t.z}`)
   let turn = dice() * 6
   for (let h = foot; h < t.high * 0.965; ) {
     // Five to seven to a storey, and no two of them come out of the trunk at the same height.
     const u = (h - foot) / (t.high - foot), many = u > 0.85 ? 4 : 5 + Math.floor(dice() * 2.99), storey = mix(6.6, 2.7, u) * close
     turn += 2.4
     for (let i = 0; i < many; i++) out(h + storey * 0.9 * (dice() - 0.5), turn + ((i + 0.6 * dice()) / many) * 6.2832, mix(1.34, 0.13, u ** 0.92) * mix(0.72, 1.14, dice()) * broad, mix(-0.3, 0.66, u ** 0.8) + 0.2 * (dice() - 0.5), boughs)
+    if (open !== null) for (const k of [0.3, 0.75]) out(h + storey * (k + 0.2 * (more() - 0.5)), open + 2 * EDGE.half * (more() - 0.5), mix(1.34, 0.13, u ** 0.92) * mix(0.8, 1.06, more()), mix(-0.3, 0.66, u ** 0.8) + 0.2 * (more() - 0.5), boughs)
     h += storey
   }
   // At its top there is one shoot, upright.
