@@ -126,7 +126,7 @@ const LID = 0.65
 const overHim = (s: State, f: Fall, soon: readonly number[] = NOW): number => { const cap = f.wet ? 0 : Math.max(...soon.map((t) => capHigh(f, s.tick + t))); return cap ? Math.max(FALLEN.top, cap + LID + towerHigh(s)) : FALLEN.top }
 /** Ticks: the picture is open before it is up there, or it would have to nod after it at a hundred degrees a second. */
 const NOW = [0] as const, SOON = [0, 8, 16] as const
-/** A fall, all of it: he and his helmet, a tenth of the height free over that, and his cheese as long as it is not far off: who has fallen off what. He takes no more of the height than `fills`, and his eyes are so far from the top as `eyes` says, if all the rest leaves room for that. `most`: no wider than that for his cheese; then it is he who counts. */
+/** A fall, all of it: he and his helmet, a little of the height free over that (`over`), and his cheese as long as it is not far off: who has fallen off what. He takes no more of the height than `fills`, and his eyes are so far from the top as `eyes` says, if all the rest leaves room for that. `most`: no wider than that for his cheese; then it is he who counts. */
 const SPILL = { over: 0.07, under: 0.07, side: 0.04, tall: 1.6, broad: 1, high: 0.32, cheese: 1.08, far: [5.6, 7.4] } as const
 export function spills(at: V3, s: State, f: Fall, it: V3, shape: number, fills: number, eyes: number, most: number): { aim: V3; wide: number } {
   const him = f.him.at, off = (p: V3): number => Math.hypot(p[0] - at[0], p[2] - at[2]) || 1, l = off(him), yaw = Math.atan2(him[2] - at[2], him[0] - at[0]), k = clamp((SPILL.far[1] - Math.hypot(it[0] - him[0], it[2] - him[2])) / (SPILL.far[1] - SPILL.far[0])), free = 1 - SPILL.over - SPILL.under
