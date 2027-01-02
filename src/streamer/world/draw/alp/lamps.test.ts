@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { flameAt, nightAt } from '../../alp/hours'
 import type { Lamp, State, World } from '../../types'
-import { LAMP_BLOCK, LAMP_FLOATS, LAMPS, lampsOf, MOST_LAMPS } from './lamps'
+import { HALOS, hazes, LAMP_BLOCK, LAMP_FLOATS, LAMPS, lampsInto, lampsOf, MOST_LAMPS } from './lamps'
 
 /** A row of lanterns, and he beside it at `x`. */
 const row = Array.from({ length: 9 }, (_, i): Lamp => ({ at: [i * 31 + (i % 2) * 9, 2, 0], much: 1 }))
@@ -22,6 +22,12 @@ describe('the lamps of the alp', () => {
       expect(at(x).length).toBeLessThanOrEqual(MOST_LAMPS)
       for (const lamp of row) expect(Math.abs(light(x + 0.25, lamp) - light(x, lamp)), `at ${x}`).toBeLessThan(0.06)
     }
+  })
+  it('the haze of a flame goes with its lantern, where that is taken from before him', () => {
+    const d = new Float32Array(LAMP_FLOATS), lit = { much: 1, things: 0, he: 0, damp: 1 }, tin = { turn: 0, over: 1, under: 1 }, two: readonly Lamp[] = [{ at: [1, 2, 3], much: 1, tin }, { at: [40, 2, 3], much: 1, tin }]
+    lampsInto(d, 0, hazes(two, { of: (_who, m) => (m[0] === 1 ? 2 : 0) }), [], [], lit)
+    expect([d[7], d[15]]).toEqual([1, 0])
+    expect(HALOS).toContain('(1.-alpLamps[i*2+1].w)')
   })
   it('has as many numbers as its shader says', () => {
     const vec4s = [...LAMP_BLOCK.matchAll(/vec4 \w+(?:\[(\d+)\])?;/g)].reduce((n, m) => n + Number(m[1] ?? 1), 0)

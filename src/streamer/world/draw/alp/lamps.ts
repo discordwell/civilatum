@@ -24,7 +24,7 @@ const HIS = [[4, 0.62, -0.1], [0, 0.66, 0.1], [2, 0.42, 0.16], [3, 0.42, 0.16]] 
 const float = (n: number): string => (Number.isInteger(n) ? `${n}.` : `${n}`)
 /** The numbers of them in the block. */
 export const LAMP_BLOCK = `
-  vec4 alpLamps[${MOST_LAMPS * 2}]; // the flames nearest to him: where, and how bright (0: no more of them); how the wires of a lantern stand round it, as an angle (below ${float(-8)}: it has none), how far over and under it its tin lets the light go (a slope). Of one behind a door: the middle of the gap in x, half of it, and its z
+  vec4 alpLamps[${MOST_LAMPS * 2}]; // the flames nearest to him: where, and how bright (0: no more of them); how the wires of a lantern stand round it, as an angle (below ${float(-8)}: it has none), how far over and under it its tin lets the light go (a slope), and how far it has gone from before him. Of one behind a door: the middle of the gap in x, half of it, and its z
   vec4 alpWheel[3];  // from the world into the frame of his cheese, for its shadow: its rim is at 1
   vec4 alpBlobs[${MOST_BLOBS}]; // what throws a shadow away from the nearest flame, as balls: his chest, his head, his ears, and whoever sits there; the last number is its size, 0: no more of them
   vec4 alpNight;     // how much of a night it is, 0 until the red has gone; how much of their colour things lose by the moon, and how much he does; how damp the air is round a flame
@@ -155,7 +155,7 @@ vec3 halos_(vec3 way, float far){
     if(alpLamps[i*2+1].x<-8.) continue;
     vec3 o=a.xyz-eye;
     float b=dot(o,way), h=sqrt(max(dot(o,o)-b*b,0.)+.05);
-    sum+=a.w*(atan((far-b)/h)+atan(b/h))/h*exp(-h*.9)*vec3(1.,.56,.2);
+    sum+=a.w*(1.-alpLamps[i*2+1].w)*(atan((far-b)/h)+atan(b/h))/h*exp(-h*.9)*vec3(1.,.56,.2);
   }
   return sum*alpNight.w*.01;
 }
@@ -179,6 +179,12 @@ export function lampsOf(w: World, s: State): readonly Lamp[] {
   return all
 }
 
+/** What a stable lantern takes up round its flame, half of it, in metres. */
+const TIN: V3 = [0.9, 1.75, 0.9]
+/** The same lamps, and how far each has gone from before him. Where one was taken out of the picture because it stood between the lens and him the haze of its flame had stayed: a cloud of gold on the way, and no lamp in it (2027-01-02). */
+export const hazes = (lamps: readonly Lamp[], goes: { of(who: unknown, m: V3, x: V3, y: V3, z: V3, whose: 'lure'): number }): readonly Lamp[] =>
+  lamps.map((l) => (l.tin ? { ...l, tin: { ...l.tin, gone: Math.min(1, goes.of(`haze ${Math.round(l.at[0])} ${Math.round(l.at[2])}`, l.at, [TIN[0], 0, 0], [0, TIN[1], 0], [0, 0, TIN[2]], 'lure')) } } : l))
+
 /** Round whom the light has to go: balls, in metres. */
 type Ball = readonly [at: V3, r: number]
 /** So near to the first flame somebody sits who throws a shadow; and a hen that has come to the yard (alp/gathers.ts): how high the middle of her is, and how large. */
@@ -200,7 +206,7 @@ export function besideThem(w: World, s: State, lamps: readonly Lamp[]): Ball[] {
 export const LAMP_FLOATS = (MOST_LAMPS * 2 + 3 + MOST_BLOBS + 2) * 4
 export function lampsInto(d: Float32Array, o: number, lamps: readonly Lamp[], skins: readonly Skinned[], others: readonly Ball[], night: { much: number; things: number; he: number; damp: number }, worm: { at: V3; much: number } | null = null): void {
   d.fill(0, o, o + LAMP_FLOATS)
-  lamps.forEach(({ at, much, tin, door, small }, i) => d.set([...at, much, ...(tin ? [tin.turn, tin.over, tin.under, 0] : door ? [-9, ...door] : [-9, small ?? 0.05, 0, 1e4])], o + i * 8))
+  lamps.forEach(({ at, much, tin, door, small }, i) => d.set([...at, much, ...(tin ? [tin.turn, tin.over, tin.under, tin.gone ?? 0] : door ? [-9, ...door] : [-9, small ?? 0.05, 0, 1e4])], o + i * 8))
   let at = o + MOST_LAMPS * 8
   const mouse = skins.find((f) => f.kind === 'mouse')?.frames, cheese = skins.find((f) => f.kind === 'wheel' || f.kind === 'whole'), wheel = cheese?.frames
   if (wheel) for (let k = 0; k < 3; k++) {
