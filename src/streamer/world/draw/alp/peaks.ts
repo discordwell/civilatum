@@ -132,10 +132,12 @@ float ground_(vec2 p, float px, out float furrow){
   h+=.012*n*smoothstep(.4,1.4,steep_);
   return h;
 }
-/** How much wood there is, 0 to 1. It climbs on the ribs and leaves the furrows to the scree; towards its upper edge it gets thin. And down two of the slopes an avalanche has gone (\`lane\`: how much of it that has taken). */
+/** How much wood there is, 0 to 1. It climbs on the ribs and leaves the furrows to the scree; towards its upper edge it gets thin. On the great mountains behind the clouds it ends in one line that goes up and down by itself: there the mountain is as blue as the sky, and each
+ * hollow with trees in it over that line had been a black scrap that hung in the air (two art directors, 2027-01-02). And down two of the slopes an avalanche has gone (\`lane\`: how much of it that has taken). */
 float woods(vec2 p, float h, float steep_, float furrow, out float lane){
-  float r=length(p), line=.9+.26*soft_(p*1.7)+.13*soft_(p*6.)+.2*furrow, a=atan(p.y,p.x)+.05*soft_(p*2.6)+.012*soft_(p*11.);
+  float r=length(p), afar_=smoothstep(7.5,10.5,r), line=.9+mix(.26*soft_(p*1.7)+.13*soft_(p*6.)+.2*furrow,.3*soft_(p*.4),afar_), a=atan(p.y,p.x)+.05*soft_(p*2.6)+.012*soft_(p*11.);
   lane=0.;
+  if(afar_>0.){ float m=massif(p); h=mix(h,m,afar_); steep_=mix(steep_,length(vec2(massif(p+vec2(.12,0.))-m,massif(p+vec2(0.,.12))-m))/.12,afar_); }
   for(int i=0;i<LANES;i++){
     vec4 l=LANE[i];
     // Broad where it has broken off, narrow on its way down, and its last snow has run out in a tongue.
@@ -236,7 +238,10 @@ void main(){
   float line=1.12+.2*soft_(p*.6)+.12*soft_(p*2.7)+.05*soft_(p*9.);
   float lies=(h-line)*1.1+(n.y-.6)*1.7-f0*.42*(1.-.6*distant)+.35*distant+.2*soft_(p*21.)+.1*soft_(p*55.);
   // On ice and high up it holds on steeper walls; and a wall that is really steep is bare.
-  float snow=smoothstep(-.05,.2,lies+smoothstep(2.,3.6,h)*.35)*smoothstep(.17,.33,n.y+.07*soft_(p*13.));
+  float holds=smoothstep(.17,.33,n.y+.07*soft_(p*13.));
+  // (Close over the woods of the great mountains it lies whole: a dark hole in it was one scrap more in the air, like the woods'.)
+  if(r>7.5){ float m=massif(p)-line, whole_=smoothstep(7.5,10.5,r)*(1.-smoothstep(.5,1.3,m)); lies=mix(lies,m*2.+.1,whole_); holds=mix(holds,1.,whole_); }
+  float snow=smoothstep(-.05,.2,lies+smoothstep(2.,3.6,h)*.35)*holds;
   // Layers, each of another thickness, bent as the rock was.
   float lay=h+.16*soft_(p*1.1)+.05*soft_(p*3.7), bands=soft_(vec2(lay*17.,1.3))+.6*soft_(vec2(lay*53.,4.1+p.x*.3)), rock=.52+.13*bands+.1*soft_(p*30.)-.08*f0;
   float green=(1.-smoothstep(.7,1.15,steep_+.4*soft_(p*8.)))*(1.-smoothstep(-.12,.16,h-line+.12));

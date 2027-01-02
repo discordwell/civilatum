@@ -12,8 +12,9 @@ import { game, type Rules } from '.'
 const w = buildNow(game.map)
 
 // Turning beside it on the roof the lens went to its other side through the stone, and he stood in a round hole with a halo (two art directors, 2027-01-02).
+// (These hands because their ride goes there: ninety pictures beside it, and in seven of them through it if `stone` in ride/level.ts does not keep the lens out. Whoever moves something on the roof may have to look for others.)
 it('goes past the chimney with a cut, and never through it', () => {
-  const s: State = create(w, { seed: 1, ride: 'wheel', at: w.spots['hut.view']! }), r = (s.game = game.begin(s, w, 0)) as Rules, hand = three('turns', 1), { x, z, half, top } = CHIMNEY
+  const s: State = create(w, { seed: 1, ride: 'wheel', at: w.spots['hut.view']! }), r = (s.game = game.begin(s, w, 0)) as Rules, hand = three('turns', 126), { x, z, half, top } = CHIMNEY
   let [inside, beside] = [0, 0]
   for (let t = 1; t <= 1100; t++) {
     const keys = game.input!(r, s, w, hand.keys(w, s, r, t - 1))

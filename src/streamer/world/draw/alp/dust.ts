@@ -1,4 +1,5 @@
-// Dust, mist, powder and pollen from near by, and what falls out of them: grains, clots, crumbs, blades (spray.ts). A cloud is lumps of the ground in the light: it has a lit side and one in its own shade, it rolls as it opens, it is torn from outside inwards until nothing is left, and the sun that stands behind it comes through where it is thin.
+// Dust, mist, powder and pollen from near by, and what falls out of them: grains, clots, crumbs, blades (spray.ts). A cloud of snow is lumps in the light: it has a lit side and one in its own shade, it rolls as it opens, it is torn from outside inwards until nothing is left, and the sun that stands behind it comes through where it is thin.
+// Dust is no cloud but a veil: drawn out low along the way it goes, in threads, and what lies behind it is always seen through it. (Round and dense it had been cotton wool and popcorn: two art directors, 2027-01-02.)
 import { NEAR } from '../eye'
 import { AIR } from '../light'
 import { BLOTS } from '../marks'
@@ -18,19 +19,24 @@ out vec2 q;
 out vec3 P;
 flat out vec4 A;       // how much of its time is over, how large, how thick, its own number
 flat out vec4 C;       // its colour, what it is
-flat out vec2 L;       // sun on it, seconds
+flat out vec3 L;       // sun on it, seconds, and for how many times its height it is drawn out
 void main(){
   float t=(tick-from.w)/60., u=t/fast.w;
+  bool veil_=tint.w<.5;
   if(what.z<=0.||t<0.||u>1.){ gl_Position=GONE; return; }
   // The air holds it back at once, and takes it along.
   float slows=(1.-exp(-3.4*t))/3.4, gone=t*t/(t+.9);
   vec3 p=from.xyz+fast.xyz*slows+vec3(.84,.16,.54)*1.1*keyWind.w*gone*(tint.w==3.?1.6:tint.w==4.?.25:1.);
   float r=what.x+what.y*(1.-exp(-2.2*t))/2.2;
   // Low and broad: it runs along the ground more than it rises.
-  p.y+=r*.42;
+  p.y+=r*(veil_?.3:.42);
   q=vec2(mod(nth,2.),floor(nth*.5))*2.-1.;
-  P=p+(right*q.x+up*q.y*(tint.w<.5?.74:1.))*r;
-  A=vec4(u,r,what.z*clears(p),what.w); C=tint; L=vec2(.12+.88*sunny(p+vec3(0.,.15,0.)),t);
+  // Along the ground, as one sees that way from here; towards the lens or away from it there is less of it to see.
+  vec2 goes_=vec2(dot(fast.xyz,right),dot(fast.xyz,up)*.5);
+  float fast_=length(goes_), long_=veil_?1.+1.5*min(fast_*.5,1.)*(1.-exp(-6.*t)):1.;
+  vec2 x=veil_&&fast_>.05?goes_/fast_:vec2(1.,0.);
+  P=p+((right*x.x+up*x.y)*q.x*long_+(up*x.x-right*x.y)*q.y*(veil_?.56:1.))*r;
+  A=vec4(u,r,what.z*clears(p),what.w); C=tint; L=vec3(.12+.88*sunny(p+vec3(0.,.15,0.)),t,long_);
   gl_Position=vp*vec4(P,1.);
 }`
 export const SOFT = `
@@ -39,7 +45,7 @@ in vec2 q;
 in vec3 P;
 flat in vec4 A;
 flat in vec4 C;
-flat in vec2 L;
+flat in vec3 L;
 out vec4 color;
 ${LIGHT}
 ${HEAVEN}
@@ -56,13 +62,22 @@ float much(vec2 p, float fine){
   float r=length(p);
   return (1.-smoothstep(.1,1.,r))*1.25+(n-.5)*1.2+(m-.5)*.85*fine-mix(.14,1.15,pow(A.x,.85));
 }
+/** The same of a veil: threads along the way it goes, that thin out from behind. It goes up and down in waves, no two veils the same: drawn out flat it had a straight upper edge, as a sheet laid down (a stranger, 2027-01-02). */
+float threads(vec2 p){
+  float along_=p.x*L.z*A.y;
+  p.y+=.26*sin(along_*2.3+A.w*23.)+.13*sin(along_*4.9+A.w*51.);
+  vec2 w=vec2(p.x*L.z,p.y*.56)*A.y+A.w*vec2(5.7,3.3);
+  float n=blots(w*vec2(.24,.62)).g, m=blots(w*vec2(.5,1.9)+vec2(L.y*.1,0.)).r;
+  return (1.-length(p))*.95+(n-.5)*1.5+(m-.5)*.8+.18*p.x-mix(.02,1.,pow(A.x,.8));
+}
 void main(){
   float r=dot(q,q);
   if(r>=1.) discard;
+  bool veil_=C.w<.5;
   float at_=1./gl_FragCoord.w, room=${NEAR}/max(1.-texture(depth,gl_FragCoord.xy/size).r,1e-6)-at_;
   vec3 way=normalize(P-eye);
-  float against=max(dot(way,key),0.), d=much(q,1.), rim_=1.-smoothstep(.55,1.,r);
-  float body=smoothstep(0.,.8,d)*rim_;
+  float against=max(dot(way,key),0.), d=veil_?threads(q):much(q,1.), rim_=1.-smoothstep(veil_?.2:.55,1.,r);
+  float body=smoothstep(veil_?-.08:0.,veil_?.7:.8,d)*rim_;
   float a=body*A.z*smoothstep(0.,.05,A.x)*smoothstep(0.,1.,(room+.04)/(A.y*.95))*smoothstep(.8,2.6,at_);
   // Of a mist one sees next to nothing but against the light.
   if(C.w>.5&&C.w<1.5) a*=.22+.78*pow(against,3.);
@@ -70,10 +85,10 @@ void main(){
   if(a<.004) discard;
   // Towards the sun there is so much more of it in the way.
   vec2 to=vec2(dot(key,right),dot(key,up));
-  float before_=max(much(q+to*.34,0.),0.), lit=L.x*exp(-before_*1.5);
+  float before_=veil_?.25:max(much(q+to*.34,0.),0.), lit=L.x*exp(-before_*1.5);
   vec3 c=lin(C.rgb);
   vec3 light;
-  if(C.w<.5||C.w>3.5) light=c*(glow*(lit*.9+.12*L.x)+vec3(bright(shade))*vec3(1.02,.99,.9)*(.58+.3*q.y*up.y))+c*glow*vec3(1.1,.92,.68)*L.x*pow(against,4.)*(1.-.75*smoothstep(.1,.8,d))*2.2;
+  if(C.w<.5||C.w>3.5) light=c*(glow*(lit*.9+.12*L.x)+vec3(bright(shade))*vec3(1.02,.99,.9)*(.58+.3*q.y*up.y))+c*glow*vec3(1.1,.92,.68)*L.x*pow(against,4.)*(1.-.75*smoothstep(.1,.8,d))*1.4;
   else if(C.w<1.5) light=c*(glow*L.x*(.34+.3*lit+3.4*pow(against,5.)*(1.-.6*body))+shade*.72);
   else if(C.w<2.5){
     light=c*(glow*(lit*.7+.16*L.x+1.5*L.x*pow(against,4.)*(1.-.6*body))+shade*.72);
@@ -105,7 +120,7 @@ flat out vec3 C;
 void main(){
   float t=(tick-from.w)/60., own=what.z;
   if(what.x<=0.||t<0.||t>what.w){ gl_Position=GONE; return; }
-  bool leaf=what.y>3.5;
+  bool leaf=what.y>3.5, flake=what.y==2.;
   // Heavy, it flies, hops once, and lies. A blade sails: the air holds it, and it turns as it goes down.
   vec3 p; float turns=t;
   if(leaf){
@@ -123,13 +138,14 @@ void main(){
   size_*=smoothstep(.9,2.,far);
   float i=floor(nth*.5), v=i/4.*2.-1., u=mod(nth,2.)*2.-1.;
   q=vec2(u,v);
-  if(leaf){
+  if(leaf||flake){
     float lies=step(fast.w,t), a=own*6.283+turns*(3.+5.*own)*(1.-.0*lies), b=turns*(4.+7.*fract(own*7.))*(own<.5?1.:-1.);
     vec3 x=vec3(cos(a),0.,sin(a)), y=vec3(-x.z,0.,x.x);
     float pitch=lies>.5?0.:b;
     vec3 along=x*cos(pitch)+vec3(0.,sin(pitch),0.), n=normalize(cross(y,along));
-    float long_=what.y>5.5?size_:what.y>4.5?size_*1.3:size_, wide_=max(what.y>5.5?size_*.62:size_*(what.y>4.5?.045:.085)*(1.-.8*max(v,0.)*step(what.y,4.5)),least);
-    float bends=(what.y>4.5&&what.y<5.5?.12:.5)*(v*v)*long_*(lies>.5?.25:1.);
+    float long_=what.y>5.5?size_:what.y>4.5?size_*1.3:size_, wide_=max(flake?size_*(.3+.25*fract(own*13.))*(1.-.35*v*v):what.y>5.5?size_*.62:size_*(what.y>4.5?.045:.085)*(1.-.8*max(v,0.)*step(what.y,4.5)),least);
+    // (A flake of wax is stiff: it stays as it came off, flat, and its thin end curled up.)
+    float bends=flake?.7*max(v+.1,0.)*max(v+.1,0.)*long_:(what.y>4.5&&what.y<5.5?.12:.5)*(v*v)*long_*(lies>.5?.25:1.);
     P=p+along*v*long_+y*u*wide_+n*bends+vec3(0.,.02,0.);
     N=normalize(n-along*v*.7); X=y; Y=along;
     A=vec4(what.y,own,sunny(p+vec3(0.,.1,0.)),wide_/(DRAWN*max(far,.1)));
@@ -138,7 +154,7 @@ void main(){
     X=right; Y=up;
     P=p+(right*u+up*v)*r+vec3(0.,size_*.45,0.);
     N=-normalize(p-eye);
-    A=vec4(what.y,what.y==2.?own+turns*(.9+own):own,sunny(p+vec3(0.,.12,0.)),r/(DRAWN*max(far,.1)));
+    A=vec4(what.y,own,sunny(p+vec3(0.,.12,0.)),r/(DRAWN*max(far,.1)));
   }
   C=tint.rgb;
   gl_Position=size_<=0.?GONE:vp*vec4(P,1.);
@@ -164,7 +180,17 @@ void main(){
   vec3 way=normalize(P-eye), c=lin(C), n=normalize(N);
   float a=1., against=max(dot(way,key),0.);
   vec3 light, round_=mix(shade,vec3(bright(shade))*vec3(1.05,1.,.9),.65); // so small, it has as much light from the ground as from the sky
-  if(A.x>3.5){
+  if(A.x>1.5&&A.x<2.5){
+    // A shaving of wax: a flat flake with a torn edge, smooth above, dull and paler where it came off. (Drawn as a strip rolled up it was a small red snail: an art director, 2027-01-02.)
+    bool under_=dot(n,way)>0.;
+    if(under_) n=-n;
+    float rag=blots(q*vec2(.13,.3)+A.y*7.).g, edge=max(abs(q.x)+.5*(rag-.5),abs(q.y)+.16*(rag-.5)), soft_=1.1/max(A.w,.8);
+    a=1.-smoothstep(.86-soft_*.5,.86+soft_*.5,edge);
+    float l=dot(n,key);
+    c*=under_?1.15:.92+.25*rag;
+    // Thin as it is, the sun comes through.
+    light=c*(glow*A.z*(max(l,0.)*.85+.1+.3*max(-l,0.))+round_*(.65+.35*n.y))+glow*A.z*pow(max(dot(n,normalize(key-way+1e-5)),0.),40.)*(under_?.08:.4);
+  }else if(A.x>3.5){
     if(dot(n,way)>0.) n=-n;
     // A stalk is round.
     if(A.x>4.5&&A.x<5.5) n=normalize(n*sqrt(max(1.-q.x*q.x,.04))+X*q.x*.95);
@@ -174,21 +200,6 @@ void main(){
     if(A.x<4.5) c*=(.72+.34*smoothstep(.0,.35,abs(q.x)))*mix(1.25,.85,smoothstep(-1.,.4,q.y));
     // The sun comes through a leaf from behind, greener than it went in.
     light=c*(glow*A.z*(max(l,0.)*.85+.1)+round_*(.7+.3*n.y))+c*vec3(1.05,1.15,.5)*glow*A.z*max(-l,0.)*(A.x>4.5&&A.x<5.5?.25:.5);
-  }else if(A.x>1.5&&A.x<2.5){
-    // A shaving of wax: a narrow strip that has curled up, broad where it came off and thin where it began. One sees its edge, and the light runs along it.
-    float w=A.y*6.283, cs=cos(w), sn=sin(w), soft_=1.1/max(A.w,.8);
-    vec2 o=vec2(cs*q.x-sn*q.y,sn*q.x+cs*q.y);
-    float r=length(o);
-    // (Right in its middle there is no direction to ask for.)
-    if(r<.05) discard;
-    // Round once and a half, as a shaving does: with one turn and a hole in it it was a small red letter.
-    float u=atan(o.y,o.x)/6.2832+.5, turn_=u+clamp(floor((r-.08)/.35-u+.5),0.,1.), half_=mix(.13,.19,turn_*.6), d=(r-.08-.35*turn_)/half_;
-    a=(1.-smoothstep(1.-soft_*2.,1.+soft_,abs(d)))*smoothstep(.1,.25,turn_)*(1.-smoothstep(1.45,1.6,turn_));
-    if(a<.02) discard;
-    vec3 m=normalize((X*q.x+Y*q.y)/max(r,.05)*clamp(d,-1.,1.)-way*.75);
-    float l=dot(m,key);
-    c*=(d<0.?.6:1.)*mix(.7,1.,smoothstep(.3,1.,turn_));
-    light=c*(glow*A.z*(.15+.85*smoothstep(-.2,1.,l))+round_*(.6+.4*m.y))+glow*A.z*pow(max(dot(m,normalize(key-way+1e-5)),0.),30.)*.25;
   }else{
     // A lump: a ball pressed in here and out there.
     vec2 o=vec2(fract(A.y*5.7),fract(A.y*3.3));

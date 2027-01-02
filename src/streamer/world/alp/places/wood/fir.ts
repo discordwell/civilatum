@@ -128,12 +128,13 @@ export const spray: Kind = {
 export const CROWN = 250
 /**
  * The dark in the middle of a crown, for a spruce of 250 m: what one sees between two boughs is this and no sky. It hangs in layers as they do, or it is an egg. `u` from -1 to 1 goes round it, `v` from its foot to its top, both in the steps of `LAYERED`; y is counted from the foot of the trunk.
+ * Its storeys are no higher than two of the boughs', and each hangs in tips of its own over the one below: with four of them it had an outline as straight as a wall for fifty metres, and there, beside boughs with the sky in them, the forest began like a house (an art director, 2027-01-02).
  */
-export const LAYERED = [8, 8] as const
+export const LAYERED = [9, 20] as const
 export const within = (u: number, v: number): P3 => {
   // (Close rings at its foot: broad only an eighth of its height farther up it had been a spindle on a pole.)
-  const a = u * Math.PI, h = v ** 1.6, out = Math.abs(2 * ((v * LAYERED[1]) / 2 % 1) - 1), w = 21 * (v ? 1 : 0.4) * (1 - h) ** 0.92 * (1 + 0.05 * Math.sin(a * 3 + v * 23)) * (0.8 + 0.24 * out) + 0.3
-  return [Math.cos(a) * w, CROWN * mix(0.275, 0.985, h) - 3.5 * out * (1 - h), Math.sin(a) * w]
+  const a = u * Math.PI, h = v ** 1.6, out = Math.abs(2 * ((v * LAYERED[1]) / 2 % 1) - 1), tip = Math.sin(a * 3 + v * 61) + 0.7 * Math.sin(a * 4 - v * 97), w = 18 * (v ? 1 : 0.4) * (1 - h) ** 0.92 * (0.56 + out * (0.48 + 0.24 * tip)) + 0.3
+  return [Math.cos(a) * w, CROWN * mix(0.275, 0.985, h) - (6 + 2.4 * tip) * out * (1 - h), Math.sin(a) * w]
 }
 export const crown: Kind = {
   near: [0, 0, 1600], limp: 0,

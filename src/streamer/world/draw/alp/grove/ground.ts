@@ -2,6 +2,7 @@
 import { AIR } from '../../light'
 import { COMMON } from '../../shade'
 import { WIND } from '../../wind'
+import { EARTH_SHADE } from '../floor'
 import { MOVED, SOWN } from '../glsl'
 import { WOODEN } from './stuffs'
 import { METRES, TILE } from './tiles'
@@ -39,6 +40,7 @@ in float flat_;
 out vec4 color;
 ${COMMON}
 ${WOODEN}
+${EARTH_SHADE}
 void main(){
   vec3 way=P-eye;
   float far=length(way), px;
@@ -78,7 +80,7 @@ void main(){
   vec4 r=about(P,n);
   float hole=mix(1.,.72+.28*whole_,fine);
   flamesAt(P);
-  vec3 lit=softlit(lin(c),m,way,sun,vec4(r.rgb*hole,r.a*hole),.25);
+  vec3 lit=softlit(lin(c),m,way,sun,vec4(earthLight(n,m,r,1.,3.3)*hole,0.),.25)+lin(c)*lastLight(P.xz,sun)*(.5+.5*hole);
   if(green>0.) lit=mix(lit,softlit(lin(mossy(g.a,g.b,big))*mix(.72,1.,green)*mix(1.,mix(.35,1.05,smoothstep(.1,.55,g.b)),fine),m,way,sun,r,1.),green);
   // Between the cushions it is dark.
   lit*=besideHisFeet(P,sun)*underHim(P);

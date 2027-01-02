@@ -18,6 +18,12 @@ void main(){
   if(holes&&texelFetch(places,ivec2(floor(g)),0).g>.5) discard;
   vec4 b=texture(bed,(g+.5)/lay.z);
   vec3 n=vec3(b.x,sqrt(max(1.-b.x*b.x-b.y*b.y,.01)),b.y);
+  // Right before an edge it is still level: the slope is known every two metres, and goes over into that of the drop from there on. The last step of turf had been painted as a wall for it, in streaks, and no grass stood on it.
+  vec3 lies_=cross(dFdx(P),dFdy(P));
+  if(n.y<.86){
+    float level_=abs(lies_.y)/max(length(lies_),1e-9);
+    if(level_>n.y+.12){ n.xz*=sqrt(max(1.-level_*level_,0.)/max(1.-n.y*n.y,1e-4)); n.y=level_; }
+  }
   vec3 big=blots(P.xz/71.), mid=blots(P.xz/17.);
   float px=sizes.z*far/max(abs(way.y)*.6+.4,.2); // about how wide a pixel is here
   // Nothing grows along a ruler.
@@ -155,7 +161,7 @@ void main(){
   float openA=1., beamA=1.;
   // What lies between the blades and creeps out over the path is moss and short grass: from near by it has a nap, and ends where the last of its cushions end. Without that it was a smear of green.
   float turf_=smoothstep(.4,.9,lush_), nap_=mat_<.003?0.:1.-smoothstep(10.,24.,far);
-  vec3 flat_=n;
+  vec3 flat_=n, even_=n;
   if(nap_>0.){
     vec2 mx_=dFdx(P.xz), my_=dFdy(P.xz);
     vec4 m_=alps(T_MOSS,P.xz,mx_,my_,1.);
@@ -206,7 +212,9 @@ void main(){
   r*=openA;
   // The sky that gets down to the floor of a stand has been through its blades, and is not blue any more (as in leafed, blades.ts).
   c*=mix(vec3(1.),vec3(1.5,1.24,.86),stand_*(1.-sun)*(1.-turf_));
-  vec3 lit=painted(c,n,sun,r,turf?.35:how.w);
+  // (In the shade it is lit as earth is: floor.ts. What is dark itself, as the way along the wood, gets more of it.)
+  vec3 lit=painted(c,n,sun,ground_?vec4(earthLight(even_,n,r,id==${ROCK}?.4:1.-.8*stand_,thin_?.2:clamp(.2/max(.5*(bright(lin(paint_))+bright(c)),.01),.25,3.2)),0.):r,turf?.35:how.w);
+  if(ground_) lit+=c*lastLight(P.xz,sun);
   // What of the world lies in it: in the ground itself, and in the water on it, which is smoother. In a loop, or the sky stood here twice.
   vec3 wet_=reflect(way,normalize(vec3((mid.g-.5)*.12,1.,(mid.b-.5)*.12))), shows[2]=vec3[2](vec3(0.),vec3(0.));
   int asks=gloss>0.?2:ground_&&how.x>0.?1:0;
@@ -217,7 +225,8 @@ void main(){
     lit+=(c*.7+.05)*edge_*how.z*(shade*1.5*r.a+glow*back_*back_*1.1*(.25+.75*sun))*.6;
     if(how.x>0.){
       lit+=glow*pow(max(dot(n,halfway(way)),0.),how.y)*(how.y*.045+.25)*how.x*sun*.3;
-      lit+=shows[0]*how.x*(.04+.96*pow(max(1.-e,0.),5.))*.8;
+      // (What is only damp lies under a skin of dust: with all the blue of the sky in it the way was ink wherever the sun did not get to.)
+      lit+=mix(vec3(bright(shows[0])),shows[0],.35+.4*sun)*how.x*(.04+.96*pow(max(1.-e,0.),5.))*(.45+.35*sun);
     }
   }
   if(mat_>0.) lit=mix(lit,swardLit(c,n,way,sun,r,far,grown_,P.xz),mat_);
@@ -225,7 +234,7 @@ void main(){
     // Wet: it holds the sky, broken up.
     float slip=slanted(-way.y,3.), pool=max(smoothstep(.44,.6,mid.r*.6+big.g*.4),sheen);
     // Whoever looks down into it sees the top of the sky, and that is so blue that on dark earth it was paint: so much of it goes through brown water first.
-    vec3 holds_=mix(mix(vec3(bright(shows[1])),shows[1],.4)*vec3(1.06,1.,.9),shows[1],slip);
+    vec3 holds_=mix(mix(vec3(bright(shows[1])),shows[1],.4)*vec3(1.06,1.,.9),shows[1],slip*(.4+.6*max(sun,sheen)));
     lit=mix(lit*(1.-.45*gloss*pool),holds_+glow*pow(max(dot(wet_,key),0.),60.)*2.*sun,gloss*(.06+.94*slip)*(.3+.6*pool));
   }
   lit=beamed(lit*besideHisFeet(P,sun)+lamplight(c,P,n),c,P,n)*underHim(P);

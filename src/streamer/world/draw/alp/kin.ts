@@ -11,10 +11,21 @@ import { STUFF } from '../../types'
 import { HATCH } from '../marks'
 import { IS } from '../said'
 import { FLOOR, THINS } from '../strip'
+import { EARTH_SHADE } from './floor'
 import { REDWAX } from './wax'
+
+/** Stones stand on earth and roots lie in it, and when the sun has gone they are lit as that is: beside a brown way they had been lumps of tar and cables of rubber (three art directors, 2027-01-02). By day, and by the moon, they are as they were. */
+const EVENING = `
+${EARTH_SHADE}
+vec4 evening_(int k, vec3 even, vec3 n, vec4 r){
+  float much=(MAY_STONE&&(k==${ALP.rock}||k==${ALP.cobble}||k==${ALP.wall}||k==${ALP.flag}))||(MAY_TIMBER&&k==${ALP.bark})?smoothstep(.02,.1,discNight.w)*(1.-moonlight):0.;
+  return much<=0.?r:vec4(mix(dome(n)*r.a+r.rgb,earthLight(even,n,r,.7,.8),much),0.);
+}
+`
 
 export const KIN = `
 ${REDWAX}
+${EVENING}
 void kin(vec3 by_){
   int k=int(S+.5);
   vec3 n=by_, c=C, way=P-eye, gleam=vec3(1.);
@@ -35,8 +46,11 @@ void kin(vec3 by_){
   r.rgb=mix(vec3(bright(r.rgb)),r.rgb,mix(.55,.68,alpBack.x));
   r*=openA;
   float e=clamp(dot(n,-way),0.,1.), l=dot(n,key);
-  vec3 lit=painted(c,n,sun,r,how.w)+lamplight(c,P,n)+lamped(c,P,n);
+  vec3 lit=painted(c,n,sun,evening_(k,by_,n,r),how.w)+lamplight(c,P,n)+lamped(c,P,n);
   if(lamps_>0.&&how.x>0.) lit+=lampshine(n,way,max(how.y*.5,8.))*gleam*how.x*.3;
+#if OF==2
+  if(k==A_LIME) lit+=c*spills_(P,n)*openA;
+#endif
   c=moonseen(c,MOON_TAKES);
   // Light that comes through.
   if(how.w>.4){
@@ -69,6 +83,7 @@ export const KNOWS = {
 const is = (...of: number[]): string => of.map((n) => `k==${n}`).join('||')
 
 export const KITH = `
+${EVENING}
 void kith(vec3 by_){
   int k=int(S+.5);
   vec3 n=by_, c=C, way=P-eye, lit, gleam=vec3(1.);
@@ -107,7 +122,7 @@ void kith(vec3 by_){
     // No big face is one colour: whoever painted it mixed anew now and then, and one sees the brush close by.
     if(water||${is(ALP.glass)}){
       vec3 a=blots(q/23.+S*.13), b=blots(q.yx/2.7), brush=texture(marks,vec3((q+q.yx*vec2(.31,-.31))/3.7,${HATCH}.)).rgb;
-      float much=water?1.:.45, close_=1.-smoothstep(12.,46.,far);
+      float much=water?.3:.45, close_=1.-smoothstep(12.,46.,far);
       c*=1.+much*(.16*(a.r-.5)+.09*(a.g-.5)+.05*(b.g-.5)*close_-.018*(brush.r-.35)*close_);
       c*=mix(vec3(1.),mix(vec3(.95,.99,1.05),vec3(1.05,1.01,.93),smoothstep(.25,.75,a.g)),much);
       how.x*=.7+.6*b.b;
@@ -125,8 +140,9 @@ void kith(vec3 by_){
       // A film of it, a trough: it has ripples, and the sky in them.
       vec3 u=blots(P.xz/2.3+time*vec2(.03,.018)), v=blots(P.zx/1.1-time*vec2(.05,.03));
       if(n.y>.7){
-        n=normalize(n+vec3(u.b+v.g-1.,0.,u.g+v.b-1.)*.22);
-        c=mix(c,vec3(.93,.99,.97),max(0.,1.-abs(u.b+v.b-1.)*8.)*.3)*(.9+.16*u.g);
+        // What stands in a pan hardly moves: one looks into the dark of it, and at its far side into the sky. (With the ripples of a brook it was blue noise: an art director, 2027-01-02.)
+        n=normalize(n+vec3(u.b+v.g-1.,0.,u.g+v.b-1.)*.016);
+        c*=.34;
       }else c=mix(c,vec3(.9,1,1),smoothstep(1.3,1.7,sin(P.x*7.+P.z*12.+P.y+time*4.)*.3+sin(P.z*9.-P.x*5.+P.y*2.+time*8.)*.45+sin(P.x*4.+P.z*4.+P.y*1.5+time*6.))*.95);
     }
     c=lin(c);
@@ -139,8 +155,9 @@ void kith(vec3 by_){
     r.rgb=mix(vec3(bright(r.rgb)),r.rgb,mix(.55,.68,alpBack.x));
     r*=openA;
     float e=clamp(dot(n,-way),0.,1.), l=dot(n,key);
-    lit=painted(c,n,sun,r,how.w)+lamplight(c,P,n);
+    lit=painted(c,n,sun,evening_(k,by_,n,r),how.w)+lamplight(c,P,n);
     if(lamps_>0.&&how.x>0.) lit+=lampshine(n,way,max(how.y*.5,8.))*gleam*how.x*(metal?.55:.3);
+    if(k==A_LIME) lit+=c*spills_(P,n)*openA;
     if(!glows&&!plain) c=moonseen(c,MOON_TAKES);
     // Light that comes through.
     if(how.w>.4){
