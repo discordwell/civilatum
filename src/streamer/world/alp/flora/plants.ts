@@ -130,7 +130,7 @@ function spike(p: Plant, from: P3, d: P3, long: number, wide: number, colour: (u
 
 /** A grain: it has a belly, a little nearer to its thread than to its tip. Cut out of one triangle each, an ear of them was confetti (two art directors, 2027-01-01). */
 function grain(p: Plant, plain: boolean, from: P3, d: P3, long: number, wide: number, colour: (u: number, v: number) => RGB, at: number, hangs = 0): void {
-  const l = Math.hypot(d[0], d[2]) || 1, s = [-d[2] / l, d[0] / l] as const, rows = plain ? [0, 0.42, 1] : [0, 0.28, 0.66, 1], belly = plain ? [0, 1, 0] : [0, 0.94, 0.86, 0]
+  const l = Math.hypot(d[0], d[2]) || 1, s = [-d[2] / l, d[0] / l] as const, rows = plain ? [0, 0.42, 1] : [0, 0.24, 0.62, 1], belly = plain ? [0, 1, 0] : [0, 0.94, 0.9, 0]
   p.sheet((u, v) => { const n = v * (rows.length - 1), i = Math.min(rows.length - 2, Math.floor(n)), k = mix(rows[i]!, rows[i + 1]!, n - i) * long, w = mix(belly[i]!, belly[i + 1]!, n - i) * wide * u; return [from[0] + d[0] * k + s[0] * w, from[1] + d[1] * k, from[2] + d[2] * k + s[1] * w] }, {
     // (It is round: to its sides it looks sideways.)
     part: 'hair', net: [1, rows.length - 1], colour, at, thin: 0.5, hangs, faces: (u) => [s[0] * u * 0.85 + d[0] * 0.5, 0.5, s[1] * u * 0.85 + d[2] * 0.5] })
@@ -329,7 +329,7 @@ const EARS: Record<Other, (p: Plant, near: Near, soon?: boolean) => void> = {
         spun(p, near, t, way, [0.005, 0.006, 0.012][near]!, THREAD, [5, 2, 1][near]!)
         for (let j = 0; j < (near === 2 ? 1 + (i + k) % 2 : 1 + Math.floor(3 * roll())); j++) {
           const v = 1 - 0.27 * j, q = way(v), b = a + (j % 2 ? 1 : -1) * (0.5 + roll())
-          grain(p, near === 2 || (near === 1 && j > 0), q, [Math.cos(b) * 0.36, -0.9, Math.sin(b) * 0.36], [0.14, 0.145, 0.2][near]! * (0.85 + 0.3 * roll()), [0.02, 0.021, 0.028][near]!, (_, w) => blend(blend(UNRIPE, HUSK, ripe), [0.66, 0.55, 0.4], 0.5 * w), t, Math.max(0.001, q[1]))
+          grain(p, near === 2, q, [Math.cos(b) * 0.36, -0.9, Math.sin(b) * 0.36], [0.14, 0.145, 0.2][near]! * (0.85 + 0.3 * roll()), [0.02, 0.021, 0.028][near]!, (_, w) => blend(blend(UNRIPE, HUSK, ripe), [0.66, 0.55, 0.4], 0.5 * w), t, Math.max(0.001, q[1]))
         }
       }
     }
@@ -367,16 +367,24 @@ const EARS: Record<Other, (p: Plant, near: Near, soon?: boolean) => void> = {
     if (near < 2) for (let i = 0; i < 11; i++) { const v = 0.56 + 0.042 * i, [out, high] = bow(v); spike(p, [out, high, 0], [0.4, -0.62, i % 2 ? 0.5 : -0.5], 0.17, 0.018, () => dry, { part: 'hair', at: from, along: 2, hangs: up(v) }) }
     if (near < 2) leaf(p, near, 0.3, 2, 1.5, 0.04, { rise: 0.4, hang: 0.9, colour: dry })
   },
-  // Whorls of small red coins up a stalk: against the sun it is a lit ember in the green.
+  // Whorls of seeds round every joint of a red stalk, each with three wings like a beech nut and on a thread of its own: against the sun it is a lit ember in the green. (As coins they had been hexagons of cardboard: two art directors, 2027-01-01.)
   sorrel(p, near) {
-    stalk(p, near, 0.024, [0.42, 0.48, 0.22], [0.5, 0.4, 0.23], 1, 0.3)
-    // They hang close, a haze of them round a thin core: as a brush it had been a rusty rod.
-    p.sheet((u, v) => { const r = (near === 2 ? 0.05 : 0.035) * Math.sin(Math.PI * mix(0.08, 0.96, v)) ** 0.7 * (1.1 - 0.5 * v) * (1 + 0.25 * Math.sin(v * 31 + u * 4)); return [Math.cos(u * Math.PI) * r, 0, Math.sin(u * Math.PI) * r] }, { part: 'seed', net: [[7, 5, 3][near]!, [9, 5, 2][near]!], at: (v) => 0.6 + 0.4 * v, colour: (_, v) => blend([0.47, 0.37, 0.2], [0.58, 0.42, 0.27], v), thin: 0.6, faces: (u) => [Math.cos(u * Math.PI), 0, Math.sin(u * Math.PI)] })
-    const roll = dice(23), many = [64, 24, 6][near]!
-    for (let i = 0; i < many; i++) {
-      const v = i / many, a = i * 2.39996, t = 0.62 + 0.38 * v, out = (0.19 - 0.13 * v) * (0.5 + 0.5 * roll()), r = [0.05, 0.07, 0.12][near]! * (1.1 - 0.4 * v)
-      const o: P3 = [Math.cos(a) * out, 0.12 * roll(), Math.sin(a) * out], turn = roll() * TAU
-      p.sheet((u, w) => [o[0] + Math.cos(turn) * u * r * Math.sin(Math.PI * mix(0.15, 0.85, w)), o[1] - r * 2 * (w - 0.5), o[2] + Math.sin(turn) * u * r * Math.sin(Math.PI * mix(0.12, 0.88, w))], /* (Round in the middle from afar too: of one piece each was a brown slat, 2027-01-01.) */ { part: 'petal', net: [near ? 1 : 2, 2], colour: (_, w) => blend([0.6, 0.4, 0.28], [0.54, 0.46, 0.26], w * roll()), at: t, thin: 0.95 })
+    stalk(p, near, 0.024, [0.42, 0.48, 0.22], [0.5, 0.3, 0.2], 1, 0.3)
+    // From afar it is a haze round a thin core.
+    if (near === 2) p.sheet((u, v) => { const r = 0.05 * Math.sin(Math.PI * mix(0.08, 0.96, v)) ** 0.7 * (1.1 - 0.5 * v) * (1 + 0.25 * Math.sin(v * 31 + u * 4)); return [Math.cos(u * Math.PI) * r, 0, Math.sin(u * Math.PI) * r] }, { part: 'seed', net: [3, 2], at: (v) => 0.6 + 0.4 * v, colour: (_, v) => blend([0.42, 0.27, 0.17], [0.52, 0.29, 0.21], v), thin: 0.6, faces: (u) => [Math.cos(u * Math.PI), 0, Math.sin(u * Math.PI)] })
+    const roll = dice(23), levels = [15, 10, 5][near]!, SIZES = [0.03, 0.037, 0.045, 0.053, 0.06], RUSTY: RGB = [0.5, 0.235, 0.18], GREENISH: RGB = [0.5, 0.42, 0.22]
+    for (let k = 0; k < levels; k++) {
+      // Below the joints are far apart, towards the tip they close up, and there is less round each.
+      const v = k / levels, t = 0.6 + 0.4 * v ** 0.85, many = near === 2 ? 2 : Math.round((near ? 3 : 5) * (1.15 - 0.5 * v)), reach = 0.16 * (1.1 - 0.75 * v)
+      for (let i = 0; i < many; i++) {
+        const a = k * 2.1 + ((i + 0.6 * roll()) / many) * TAU, d = reach * (0.45 + 0.75 * roll()), up = 0.12 + 0.1 * roll(), r = SIZES[Math.floor(5 * roll())]! * [1, 1.4, 2.1][near]! * (1.1 - 0.35 * v), turn = roll() * TAU, o: P3 = [Math.cos(a) * d, up - 0.3 * d, Math.sin(a) * d], c = blend(blend(RUSTY, GREENISH, 0.8 * roll() ** 3), [0.62, 0.32, 0.22], 0.5 * roll())
+        if (!near) p.sheet((u, w) => [Math.cos(a) * d * w - Math.sin(a) * u * 0.004, 1.05 * up * Math.sin(w * 2.1) - 0.3 * d * w * w, Math.sin(a) * d * w + Math.cos(a) * u * 0.004], { part: 'stalk', net: [1, 3], colour: [0.5, 0.3, 0.2], at: t, thin: 0.3, hangs: 0.01 })
+        // Each wing is half a heart, round at its shoulder, and all of them meet in a point below.
+        for (let w = 0; w < (near === 2 ? 2 : 3); w++) {
+          const b = turn + (w * TAU) / (near === 2 ? 2 : 3), [x, z] = [Math.cos(b), Math.sin(b)]
+          p.sheet((u, h) => { const q = ((u + 1) / 2) * Math.sin(Math.PI * Math.min(1, h ** 0.72)) ** 0.8 * r, s = 0.15 * q * (u + 1); return [o[0] + x * q - z * s, o[1] - 2 * r * (h - 0.25), o[2] + z * q + x * s] }, { part: 'petal', net: [1, [4, 4, 2][near]!], colour: (u, h) => { const e = 0.72 + 0.2 * (u + 1); return [c[0] * e, c[1] * e * (1 + 0.1 * h), c[2] * e] }, at: t, thin: 0.95, hangs: Math.max(0.001, o[1]) })
+        }
+      }
     }
     if (near < 2) for (let i = 0; i < 4; i++) leaf(p, near, 0.05 + 0.12 * i, i * 2.2, 1.7 - 0.3 * i, 0.16 - 0.03 * i, { rise: 0.85, hang: 0.5, colour: [0.33, 0.45, 0.18] })
   },
