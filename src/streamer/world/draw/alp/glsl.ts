@@ -59,10 +59,10 @@ float gusts(vec2 p){
   float a=textureLod(marks,vec3(p/83.-time*vec2(.031,.019)*keyWind.w,${BLOTS}.),0.).r, b=textureLod(marks,vec3(p/27.-time*vec2(.067,.041)*keyWind.w,${BLOTS}.),0.).g;
   return smoothstep(.4,.82,a*.64+b*.42);
 }
-/** Between the blades it comes down in streaks that lie the way it shines, and in flecks. */
+/** Between the blades it comes down in flecks, twice as long as they are wide, the way it shines. (Six times as long they were the grain of a plank on every way: a stranger, 2027-01-02.) */
 float flecks(vec2 p, float lit){
   vec2 s=normalize(key.xz+1e-4), q=vec2(dot(p,vec2(-s.y,s.x)),dot(p,s));
-  float a=textureLod(marks,vec3(q*vec2(.31,.052),${BLOTS}.),0.).b, b=textureLod(marks,vec3(q*vec2(.093,.021)+.37,${BLOTS}.),0.).g;
+  float a=textureLod(marks,vec3(q*vec2(.31,.14),${BLOTS}.),0.).b, b=textureLod(marks,vec3(q*vec2(.093,.05)+.37,${BLOTS}.),0.).g;
   return clamp(lit+(a*.62+b*.38-.5)*2.6*smoothstep(0.,.35,lit)*(1.-smoothstep(.62,1.,lit)),0.,1.);
 }
 `

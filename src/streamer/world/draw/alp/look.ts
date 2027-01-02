@@ -514,7 +514,8 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     float r_=0., much=k==A_FLAG?.2:.52;
     vec4 l=mix(alps(T_LICHEN,q+stretch*.7,qx,qy,1.),vec4(.5,.5,0.,0.),chip);
     // It likes the stones that lie open, and grows for a hundred years where nobody treads.
-    col=lichened(col,l,much*smoothstep(.36,.66,big.g*.35+mid.b*.4+.25*who.y+.12*up_)*(1.-damp*.7)*(1.-dry_*.6)*(k==A_FLAG?smoothstep(.1,.7,edge<8.?1.-edge*.6:.0):1.),sunny,r_);
+    // (From across the pasture a great stone is a stone, and no confetti.)
+    col=lichened(col,l,much*(own==0.?.5:1.)*mix(1.,.45,smoothstep(26.,90.,far))*smoothstep(.36,.66,big.g*.35+mid.b*.4+.25*who.y+.12*up_)*(1.-damp*.7)*(1.-dry_*.6)*(k==A_FLAG?smoothstep(.1,.7,edge<8.?1.-edge*.6:.0):1.),sunny,r_);
     col=mix(col,col*vec3(.52,.5,.46),smoothstep(.2,.9,damp+.4*(mid.r-.5))*.75);
     float moss_=smoothstep(.5,.78,.75*damp+.3*north+.42*hollow+.28*up_*(1.-sunny*.4)+.62*(big.b-.5)+.5*(mid.g-.5)-(k==A_FLAG?.2:.06));
     vec3 green_=mix(vec3(.13,.19,.055),vec3(.43,.5,.15),clamp(f.b*1.1+.25*(t.b-.5),0.,1.));

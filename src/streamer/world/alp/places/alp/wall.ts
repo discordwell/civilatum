@@ -167,7 +167,8 @@ export function* wall(site: Site, holes: readonly (readonly [along: number, up: 
     const high = UP[Math.min(courses(d + 0.5), courses(d + 5.5))]!
     if (!high) continue
     const { x, z, yaw } = wallAt(d + 3), y = foot(site, d + 3)
-    site.draw((s) => box(s, turned([x, y + high / 2 - 1.2, z], yaw), [3.3, high / 2 + 1, HEAD - 1], [0.12, 0.11, 0.095], ALP.rock), { solid: true, floor: 'stone', seen: 420 })
+    // (Of earth and rubble, and of no rock: on that the painter lets lichen grow, and it had hung in the dark as if in the air.)
+    site.draw((s) => box(s, turned([x, y + high / 2 - 1.2, z], yaw), [3.3, high / 2 + 1, HEAD - 1], [0.22, 0.195, 0.165], ALP.soil), { solid: true, floor: 'stone', seen: 420 })
   }
   yield
   for (let d = 0, n = 0, last = 0; d < LONG - 1; n++) {
@@ -177,6 +178,14 @@ export function* wall(site: Site, holes: readonly (readonly [along: number, up: 
     if (left) { const { x, z, yaw } = wallAt(mid), turns: boolean = Math.abs(last) === i + 1 ? last > 0 : dice(n) > 0.5, leans = Math.atan((foot(site, mid + half) - foot(site, mid - half)) / (2 * half)) * (turns ? -1 : 1); site.put(SLABS[i]!, x, z, { abs: true, y: foot(site, mid) + UP[left]! + 0.52, yaw: yaw + (turns ? Math.PI : 0), tilt: [0.03 * (dice(n + 3) - 0.5), leans + 0.024 * (dice(n + 7) - 0.5)], tint: tint(n + 5000) }); last = turns ? -i - 1 : i + 1 }
     d += half * 1.97
     if (n % 30 === 0) yield
+  }
+  // Its eastern end is closed as any wall is: across each course lies a stone, its face to whoever comes up along the edge. It had been open there, and what one saw was a black box with a slab on it (two art directors, 2027-01-02).
+  {
+    const d = LONG - 2.4, { x, z, yaw } = wallAt(d), y = foot(site, d), left = Math.max(1, courses(d))
+    for (let c = 0; c < left; c++) {
+      const size = COURSES[c]! / COURSE
+      for (const [k, side] of [-1, 1].entries()) site.put(BLOCKS[(c + k * 3) % 4]!, x + Math.cos(yaw) * 0.9 + Math.sin(yaw) * side * 1.55, z - Math.sin(yaw) * 0.9 + Math.cos(yaw) * side * 1.55, { abs: true, y: y + (UP[c]! + UP[c + 1]!) / 2, size: size * 0.98, yaw: yaw + Math.PI / 2 + 0.1 * (dice(c * 5 + k) - 0.5), tilt: [-0.04, 0.05 * (dice(c * 7 + k) - 0.5)], tint: tint(c * 31 + k) })
+    }
   }
   yield
   // Ferns where it is damp, moss cushions, and the stones that have fallen, the largest farthest down the slope.
@@ -200,5 +209,5 @@ export function* wall(site: Site, holes: readonly (readonly [along: number, up: 
     if (n % 6 === 0) yield
   }
 }
-/** Only at its open ends one sees what is behind it. */
-const near = (d: number): boolean => Math.abs(d - GAP_AT) < GAP.half * 2.6
+/** Only at its open ends one sees what is behind it: in the gap, and where it ends over the abyss. */
+const near = (d: number): boolean => Math.abs(d - GAP_AT) < GAP.half * 2.6 || d > LONG - 30
