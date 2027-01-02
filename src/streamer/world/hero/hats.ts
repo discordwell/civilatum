@@ -153,7 +153,7 @@ function cocked(f: Frame, hat: Hat): Frame {
 function leans(s: State, head: Frame, below: V3, i: number): Frame {
   const turn = Math.sin(i * 4) * 0.35, [x, z] = s.sway[i] ?? [0, 0]
   if (s.map !== 'alp') return within(head, turned(zero, turn, clamp(z, -1, 1), clamp(-x, -1, 1)))
-  const [a, b] = s.sway[i - 1] ?? [0, 0], k = Math.hypot(...head.x), y = lags(s, `hat ${s.hats[i] ?? ''}`, below, add(mul(head.x, (x - a) / k), head.z, (z - b) / k))
+  const [a, b] = s.sway[i - 1] ?? [0, 0], k = Math.hypot(...head.x), y = lags(s, `hat ${s.hats[i] ?? ''}`, i, below, head, [x - a, z - b])
   const way = add(mul(head.x, Math.cos(turn)), head.z, -Math.sin(turn)), ahead = unit(add(way, y, -dot(way, y)))
   return { o: head.o, x: mul(ahead, k), y: mul(y, k), z: mul(cross(ahead, y), k) }
 }

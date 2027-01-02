@@ -700,7 +700,7 @@ const between = (y: V3): V3 => unit(add(y, [0, 1, 0]))
 const POINTED = [0.5, 0.28] as const
 /** Where somebody sits on that, which way is up for him there, and how round it is under him. */
 function seated(s: State, { dome, y, behind }: Under, rule: Seat, me: LiftMe, l: Lift, ahead: V3): { top: Seat; up: V3 } {
-  const by = between(y), from = add(add(dome.o, ahead, -behind), by, -2), on = onDome(dome, from, by) ?? { at: add(dome.o, dome.y), up: unit(dome.y) }, [a, b] = me.sway ?? [0, 0], hung = lags(s, l.id, y, mul(add(mul(rule.x, a), rule.z, b), HANGS))
+  const by = between(y), from = add(add(dome.o, ahead, -behind), by, -2), on = onDome(dome, from, by) ?? { at: add(dome.o, dome.y), up: unit(dome.y) }, [a, b] = me.sway ?? [0, 0], hung = lags(s, l.id, s.hats.length + me.nth, y, rule, [a * HANGS, b * HANGS])
   const round = dot(dome.x, dome.x) / Math.hypot(...dome.y), low = (l.sinks ?? 0) + (l.belly ?? 0) * clamp((POINTED[0] - round) / (POINTED[0] - POINTED[1]))
   return { top: { ...rule, y: hung, o: add(add(on.at, hung, rule.gap), on.up, -low) }, up: on.up }
 }
