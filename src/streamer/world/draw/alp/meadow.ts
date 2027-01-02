@@ -61,7 +61,7 @@ const GOES = 900
 const FALLEN: readonly (Ring | null)[] = [ring(1.9, 0, 20, 4, 8, 1, 2.4), ring(2.1, 0, 12, 3, 4, 1.2, 2.4), null, null]
 
 /** For each quality: up to how many metres the finest net of a plant is drawn (three wheels at the best, and the second six), the second and the last. */
-export const BLOOM: readonly { near: readonly [number, number, number] }[] = [{ near: [7.8, 16.5, 120] }, { near: [3.5, 12, 95] }, { near: [0, 10.5, 80] }, { near: [0, 8, 60] }]
+export const BLOOM: readonly { near: readonly [number, number, number] }[] = [{ near: [7.8, 16.5, 120] }, { near: [3.5, 12, 120] }, { near: [0, 10.5, 112] }, { near: [0, 8, 100] }]
 /** From so many metres on there are fewer of them, sixteen metres farther no more than that share: the same ones on every machine. */
 const FEWER = { from: 16.5, left: 0.3 }
 /** The far rings of high grass are kept in squares so many times as large. */
