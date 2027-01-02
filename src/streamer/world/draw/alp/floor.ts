@@ -82,8 +82,19 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, floa
     vec4 g=alps(T_ROCK,from_above?w.yx:w*by+big.rg*3.,from_above?wx.yx:wx*by,from_above?wy.yx:wy*by,7.3);
     vec2 leans_=leans(g,T_ROCK)*.7;
     n=tilted(n,from_above?leans_.yx:leans_,wx,wy,px,py);
+    // Right before the lens it lies over itself once more, four times as fine: its grain, its cracks, the small broken edges. There it had been a pale sheet with spots on it (an art director, 2027-01-02). At the best quality only.
+    float close_=film.y>1.5?1.-smoothstep(4.5,11.,far):0.;
+    vec4 s_=vec4(.5);
+    if(close_>0.){
+      s_=alps(T_ROCK,w.yx+7.3,wx.yx,wy.yx,.36);
+      n=tilted(n,leans(s_,T_ROCK).yx*.9*close_,wx,wy,px,py);
+      t.b+=close_*.9*(s_.b-.5);
+      open_*=mix(1.,mix(.5,1.,smoothstep(.08,.46,s_.a)),close_);
+    }
     vec4 l=alps(T_LICHEN,w,wx,wy,2.);
     c*=mix(vec3(1.1,1.,.86),vec3(.9,.96,1.04),big.r)*mix(.55,1.4,smoothstep(.14,.86,t.b*.6+g.b*.4+.3*(g.b-.5)))*(1.+.9*fine);
+    // (And no lighter there than stone is: what is pale burns out in the sun, and then there is nothing on it.)
+    c*=mix(1.,mix(.56,1.,smoothstep(.3,.66,s_.b*.62+mid.b*.38))*mix(1.,.7,smoothstep(.3,.62,bright(c))),close_);
     float r_=0.;
     c=lichened(c,l,.56*smoothstep(.44,.7,big.g*.5+mid.g*.5),.1,r_);
     float moss_=smoothstep(.45,.75,((1.-t.a)*.4+(1.-g.a)*.35)*(1.-.4*k_)+.7*(mid.g-.5)+.5*max(1.-max(edge,0.)*1.5,0.)+.5*(big.b-.5));

@@ -461,6 +461,8 @@ vec3 peaked(vec3 c, vec3 d, float px){
     seen=mix(seen,alpHollow.rgb*(.8+.3*billow_)+alpCrest.rgb*(.05+.3*sun_),lies_);
   }
   seen=mix(seen,mix(puff,mist,.35),max(climbs*.93,bank_*.94));
+  // What one sees of it between the trunks of the wood stands in the same mist as they and the wall behind them do, by the moon: there they were blue, and over them hung a piece of sharp dark forest with a straight edge below (an art director, 2027-01-02).
+  if(moonlight>0.) seen=mix(seen,woodmist(seen,400.,d,eye.y),moonlight);
   return mix(c,seen,there);
 }
 `

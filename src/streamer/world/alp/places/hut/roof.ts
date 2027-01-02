@@ -132,8 +132,8 @@ export function weights(site: Site): void {
 function lies(site: Site, at: V3, n: V3, r: V3, turn: number, seed: number): void {
   const f = flatOn(at, n, turn), c = each(mix3(ROCK, WARM, dice(seed + 9)), seed, 0.16)
   site.draw((s) => {
-    // (As near as one rolls past it, eleven corners round it had been nine straight edges: an art director, 2027-01-01.)
-    stone(s, f, r, c, seed, { fine: Math.round(15 + 6.5 * Math.max(r[0], r[2])), worn: 0.15 })
+    // (As near as one rolls past it, eleven corners round it had been nine straight edges: an art director, 2027-01-01. And where two deep faces met at a right angle a boulder ended in a block: another, 2027-01-02.)
+    stone(s, f, r, c, seed, { fine: Math.round(15 + 6.5 * Math.max(r[0], r[2])), worn: 0.2, deep: 0.84, keen: 1, flat: 6 })
     if (dice(seed * 3) > 0.45) for (let i = 0; i < 2; i++) moss(s, flatOn(add(place(f, [0, -r[1] * 0.75, 0]), [Math.cos(turn + i * 2) * r[0] * 0.95, 0, Math.sin(turn + i * 2) * r[2] * 0.95]), n), 0.7 + 0.5 * dice(seed + i), 0.35, seed + i, each(MOSS, seed + i))
   }, { seen: 480 })
   site.draw((s) => stone(s, f, r, c, seed, { fine: 6, flat: 4 }), { solid: 'only', floor: 'stone' })

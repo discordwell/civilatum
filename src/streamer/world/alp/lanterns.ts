@@ -15,7 +15,7 @@ import { ALP } from './stuff'
 
 /** One that is there three times, and never two of them in a row: its ring stands up, lies over to one side, or is gone. */
 type Shape = 0 | 1 | 2
-interface Stand { x: number; z: number; size: number; shape: Shape; yaw: number; /** How far it has sunk in on one side since somebody set it down. */ leans: readonly [pitch: number, roll: number]; /** How dark the years have made it. */ tint: number; /** It stands on a flat stone. */ stone?: true }
+interface Stand { x: number; z: number; size: number; shape: Shape; yaw: number; /** How far it has sunk in on one side since somebody set it down. */ leans: readonly [pitch: number, roll: number]; /** How dark the years have made it. */ tint: number; /** It stands on a flat stone, whatever the ground is; where that falls away under it they all do (`STEEP`). */ stone?: true }
 const stand = (x: number, z: number, size: number, shape: Shape, yaw: number, leans: Stand['leans'], tint: number, stone?: true): Stand => ({ x, z, size, shape, yaw, leans, tint, stone })
 /**
  * Beside the way from the cableway home, in the order in which they go on; the last one stands in the yard, and round it they all sit. Only where the way bends, where it goes down beside it, or where another one leaves it: every twenty metres
@@ -50,6 +50,10 @@ export const BESIDE: readonly (readonly [x: number, z: number])[] = STAND.filter
 export const gathersAt = (w: World): Spot => w.spots['yard.feast'] ?? w.spots['alp.feast'] ?? { at: [22, heightAt(w.land, 22, 82), 82], yaw: -Math.PI / 2 }
 /** The flat stone under one of them, half of it. */
 const STONE: V3 = [1.7, 0.5, 1.4]
+/** And of one that has been let into a bank: as thick as it is wide, or downhill it stuck out like a shelf. */
+const SUNK: V3 = [1.34, 1, 1.16]
+/** Where the ground falls by more than so many metres from one side of its foot to the other somebody has let a flat stone into the bank for it. (With a bit of level earth there half of it hung over its own light: two art directors, 2027-01-02.) */
+const STEEP = 0.5
 /** Ticks after the great bell at which the first one goes on, and from one to the next. Where the way home comes to the round the others begin, westward, and both rows run on at the same time; the one in the yard is the last of its own. */
 const FIRST = 300, EACH = 36, FORK = 6, HASTE = 0.55
 /** Which of them it is in that order; and after all of them the one at home. */
@@ -123,12 +127,16 @@ export function alongTheWay(): Sitting[] {
 
 export function lanterns(site: Site): void {
   // Where old snow lies they stand on that, sunk in a little: on the ground below it one of them had only its cap over it, which hung in the air.
-  const on = pathOver(site.land), home = STAND.length, at: V3[] = STAND.map(({ x, z, size, stone }) => [x, Math.max(site.land(x, z), on(x, z) - 0.12) + (stone ? STONE[1] * 1.3 * size : 0), z])
+  const on = pathOver(site.land), home = STAND.length
+  const round = (x: number, z: number, r: number): number[] => Array.from({ length: 12 }, (_, i) => site.land(x + Math.cos(i * 0.5236) * r, z + Math.sin(i * 0.5236) * r))
+  const laid = STAND.map(({ x, z, size, stone }) => { const h = round(x, z, 0.9 * size); return !!stone || Math.max(...h) - Math.min(...h) > STEEP })
+  // The stone lies so deep in the bank that uphill its upper side comes out of the turf.
+  const at: V3[] = STAND.map(({ x, z, size, stone }, i) => [x, laid[i] && !stone ? Math.max(...round(x, z, 1.15 * size)) + 0.07 : Math.max(site.land(x, z), on(x, z) - 0.12) + (stone ? STONE[1] * 1.3 * size : 0), z])
   /** The wick of each: it leans as its lantern does. */
   const wicks = STAND.map(({ size, shape, yaw, leans: [pitch, roll] }, i) => add(at[i]!, turned([0, 0, 0], yaw, pitch, roll).y, (WICK[shape] + 0.02) * size))
-  for (const [i, { x, z, size, shape, yaw, leans, tint, stone }] of STAND.entries()) {
+  for (const [i, { x, z, size, shape, yaw, leans, tint }] of STAND.entries()) {
     site.put(LANTERNS[shape]!, x, z, { size, yaw, tilt: leans, tint: [tint, tint, tint], y: at[i]![1], abs: true })
-    if (stone) site.draw((s) => rock(s, turned([x + 0.1, at[i]![1] - STONE[1] * 0.93, z], yaw + 1, leans[0], leans[1]), STONE, 77, { net: [18, 9], stuff: ALP.rock, root: 1 }), { solid: true, floor: 'stone', seen: 300 })
+    if (laid[i]) site.draw((s) => { const r = STAND[i]!.stone ? STONE : SUNK; rock(s, turned([x + 0.1, at[i]![1] - r[1] * 0.93, z], yaw + 1, leans[0], leans[1]), r, 77 + (STAND[i]!.stone ? 0 : i), { net: [18, 9], stuff: ALP.rock, root: 1 }) }, { solid: true, floor: 'stone', seen: 300 })
     // The others on a bit of level earth, or in a dent of the snow, into which they have sunk as they lean: on a slope half of a foot had stood in the air.
     else { const snow = on(x, z) > site.land(x, z) + 0.15; site.draw((s) => footing(s, snow ? on : site.land, [x, at[i]![1] + 0.04, z], 0.92 * size, i, { snow }), { seen: 200, flat: true }) }
   }

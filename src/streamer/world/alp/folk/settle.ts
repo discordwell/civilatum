@@ -6,6 +6,7 @@ import { liftsOf, meOf, type Lift, type LiftPose } from '../../isle/lift'
 import { pileOf } from '../../isle/pile'
 import { waterAt } from '../../ride/water'
 import type { Site, State, V3, World } from '../../types'
+import { SNAIL_SITS } from '../places/garden/tools'
 import { crowds } from './crowds'
 import { DORMOUSE } from './dormouse'
 import { fetcher } from './fetch'
@@ -52,20 +53,25 @@ function stays(me: LiftMe, s: State): void {
 /** And gets on as soon as the wheel is near enough: he does not come to it. */
 const passes = (_me: LiftMe, s: State, _w: World, far: number): boolean => far < 4.6 && Math.abs(s.ride.v) < 13
 
-/** The snail goes on, a metre in ten seconds: to the lettuces while he waits, and among them when he is there. He never turns round; but the way bends a little, and after seven minutes he comes by where he has been. */
+/** The snail goes on, a metre in ten seconds: to the lettuces while he waits. He never turns round; but the way bends a little, and after seven minutes he comes by where he has been. */
 const PACE = 0.1 / 60, WIDE = 6.5
 function crawls(me: LiftMe, s: State, w: World): void {
   if ((s.night ?? 0) > 0.6) return
   // The way he goes is his own: where he looks meanwhile is that of everybody who waits (isle/lift.ts).
   const own = (me.own ??= { yaw: me.yaw }) as { yaw: number }
-  // Home he goes on the way he has sat down there, and that is where one looks from: one had seen his back, the way he had crawled before (2027-01-01).
-  if (me.does === 'there' && s.tick - me.since <= 1) own.yaw = me.yaw
   own.yaw += PACE / WIDE
   const at: V3 = [me.at[0] + Math.cos(own.yaw) * PACE, me.at[1], me.at[2] - Math.sin(own.yaw) * PACE], y = w.solid.under(at[0], at[1] + 0.8, at[2])?.y
   // Something stands there: he goes round it.
   if (y !== undefined && Math.abs(y - me.at[1]) < 0.3) me.at = [at[0], y, at[2]]
   else own.yaw += 0.02
-  if (me.does === 'there') me.yaw = own.yaw
+}
+
+/** Home she sits on the lip of the basket with the salad in it (places/garden/tools.ts): in the grass she had been as large as that basket, or one did not find her (two art directors, 2027-01-02). She turns to whoever is there, but never so far that she falls in. */
+const LIP = { near: 22, turns: 0.9 } as const
+function onTheLip(me: LiftMe, s: State): void {
+  const lip = SNAIL_SITS, to = flat(s.ride.at, lip.at) < LIP.near ? turn(Math.atan2(lip.at[2] - s.ride.at[2], s.ride.at[0] - lip.at[0]) - lip.yaw) : 0
+  Object.assign(me, { at: lip.at, from: lip.at, own: { yaw: me.yaw, sits: true } })
+  me.yaw += turn(lip.yaw + clamp(to, -LIP.turns, LIP.turns) - me.yaw) * 0.1
 }
 
 /** The frog: how long he sits still up there, in ticks, from and to. And how fast he goes up: whoever sits on him goes up too, and comes down after him. */
@@ -181,8 +187,8 @@ function murmurs(me: LiftMe, s: State, what: 'wheee' | 'dozes' | 'snuffles', eve
 const DOES: Readonly<Record<Who, Partial<Lift>>> = {
   snail: {
     at: [-34, 111, 0], boards: passes,
-    step(me, s, w) { stays(me, s); murmurs(me, s, 'wheee', 410); if (me.does === 'waits' && s.tick > 1) crawls(me, s, w) },
-    lives(me, s, w) { crawls(me, s, w); return true },
+    step(me, s, w) { stays(me, s); murmurs(me, s, 'wheee', 410); if (me.does === 'waits' && s.tick > 1) crawls(me, s, w); if (me.does === 'leaves') me.lands = SNAIL_SITS.at },
+    lives(me, s) { onTheLip(me, s); return true },
   },
   dormouse: { at: [-58, -176, -0.6], boards: passes, step(me, s) { stays(me, s); murmurs(me, s, 'dozes', 330) }, stays: [HOMES.dormouse[0], HOMES.dormouse[1], HOMES.dormouse[2]] },
   frog: { at: [70, 128, 0.4], step: hops, lives: bathes },

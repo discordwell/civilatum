@@ -6,7 +6,7 @@
 // It goes through the sink as the mouse does (hero/bones.ts): nine corners a bone, of triangles without a surface. So whatever is done to a picture of corners (kept, stamped,
 // squashed, pressed flat, carried off by the arrow) is done to it as well, and the painter finds it there (draw/troupe.ts).
 import { add, cross, dot, FLOATS, hex, len, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { AT, bead, bend, creased, fold, Heap, hold, limb, melt, NUMBERS, Shape, slab, sprout, sweep, turn, vanes, warp, type Coat, type Flat, type Folds, type Hair, type Vane, type Lump, type Mesh, type Sheet } from './clay'
+import { AT, bead, bend, creased, fold, Heap, hold, limb, melt, NUMBERS, settled, Shape, slab, sprout, sweep, turn, vanes, warp, type Coat, type Flat, type Folds, type Hair, type Vane, type Lump, type Mesh, type Sheet } from './clay'
 import { COATED, leaves, plant, type Leaf, type Planted } from './plant'
 
 /**
@@ -264,6 +264,7 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
   const mesh: Mesh = { data: heap.data.slice(0, heap.n), ix: new Uint32Array(heap.ix) }
   if (it.deep) yield
   if (it.bends) for (const { from, to, stiff } of made) if (!stiff) bend(mesh.data, from, to, ...it.bends)
+  settled(mesh.data)
   return (it.meshes[level] = mesh)
 }
 

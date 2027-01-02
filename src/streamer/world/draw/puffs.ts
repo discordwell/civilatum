@@ -15,9 +15,9 @@ import { LIGHT } from './shade'
 
 /** What it is stands in its own number, two and two: a cloud or the wind, water, a flake, light in the air, rain. */
 const KINDS = `
-const int WATER=1, FLAKE=2, SHAFT=3, RAIN=4, DUST=5, SHINE=6;
+const int WATER=1, FLAKE=2, SHAFT=3, RAIN=4, DUST=5, SHINE=6, BEAM=7;
 `
-const KIND = { water: 2, flake: 4, shaft: 6, rain: 8, dust: 10, shine: 12 } as const
+const KIND = { water: 2, flake: 4, shaft: 6, rain: 8, dust: 10, shine: 12, beam: 14 } as const
 
 const VERTEX = `
 ${AIR}
@@ -33,6 +33,8 @@ out vec2 q;
 out vec4 tint;
 out vec3 lies;
 out float deep, sun, odd, big, rushes;
+flat out vec4 his_; // where his face is in the picture, and how much of that is a metre there, across and up; for a beam
+flat out float at_;  // and how far off
 out vec3 lamps; // what falls on it from above, as on the floor it comes from (cones.ts): in the stunt lot one had not seen it
 ${CONED}
 void main(){
@@ -60,6 +62,9 @@ void main(){
   sun=max(max(abs(s.x),abs(s.y)),abs(s.z))<.97?.45+.55*texture(nearShade,s*.5+.5):1.;
   tint=paint; deep=gl_Position.w; odd=way.w; big=where.w;
   lamps=coned(vec3(1.),where.xyz,vec3(0.,1.,0.));
+  vec4 face_=vp*vec4(foot.xyz+vec3(0.,2.7,0.),1.);
+  at_=max(face_.w,.1);
+  his_=vec4(face_.xy/at_,length(vec3(vp[0].x,vp[1].x,vp[2].x))/at_,length(vec3(vp[0].y,vp[1].y,vp[2].y))/at_);
 }`
 
 const FRAGMENT = `
@@ -69,6 +74,8 @@ in vec2 q;
 in vec4 tint;
 in vec3 lies;
 in float deep, sun, odd, big, rushes;
+flat in vec4 his_;
+flat in float at_;
 in vec3 lamps;
 uniform highp sampler2D depth;
 uniform sampler2DArray marks;
@@ -141,6 +148,17 @@ void shine(float world){
   if(a<.004) discard;
   color=vec4(packed(tint.rgb)*min(a,1.),1.);
 }
+/** Sun in the dust under a roof: brightest along its middle, without an edge, in a few streaks that drift; it ends softly on what it falls on, and nothing of it lies before his face. */
+void beam(float world){
+  float x=1.-q.y*q.y;
+  if(x<=0.) discard;
+  float along_=q.x*rushes*big, n=texture(marks,vec3(vec2(along_*.02+time*.006,q.y*big*.16+odd*3.1),${BLOTS}.)).r;
+  vec2 to=(gl_FragCoord.xy/size*2.-1.-his_.xy)/his_.zw;
+  float face_=1.-smoothstep(1.3,3.4,length(to*vec2(1.,.8))), before_=1.-smoothstep(-1.2,1.,deep-at_);
+  float a=tint.a*x*x*(.72+.56*n)*(1.-smoothstep(.45,1.,abs(q.x)))*clamp((world-deep)/(big*.9)+.25,0.,1.)*smoothstep(2.5,8.,deep)*(1.-.94*face_*before_);
+  if(a<.004) discard;
+  color=vec4(packed((glow*.55+shade)*lin(tint.rgb)),a);
+}
 void blown_(){
   float world=${NEAR}/max(1.-texture(depth,gl_FragCoord.xy/size).r,1e-6);
   int kind=int(odd*.5+.001); // what is handed from corner to corner is a hair less now and then
@@ -149,6 +167,7 @@ void blown_(){
   if(kind==SHAFT) { shaft(world); return; }
   if(kind==RAIN) { rain(world); return; }
   if(kind==SHINE) { shine(world); return; }
+  if(kind==BEAM) { beam(world); return; }
   if(rushes>0.){
     // Whoever wants no sweeps (calm) gets none of it.
     color=vec4(packed((glow*.55+shade)*lin(tint.rgb)),smoothstep(.2,.6,keyWind.w)*tint.a*(1.-abs(q.y))*(1.-smoothstep(.2,1.,abs(q.x)))*step(deep,world));
@@ -285,9 +304,15 @@ export function puffs(gl: GL) {
       const thin = rises ? Math.min(1, Math.max(0.28, (k - 5) / 24)) : 1
       if (air * clear > 0.02) put(mid, r * (rises ? 1.5 : 1.12), hue, air * clear * thin, [0, high / 2, 0], KIND.shaft + (rises ? 1 : sunny ? 0.25 : 0))
     }
-    const list = [...fx.puffs, ...(dry ? softNow().filter((p) => p.kind !== 'water' && p.kind !== 'shine') : softNow().filter((p) => p.kind !== 'shine'))].map((p) => [far(p.at), p] as const).filter(([k]) => k > 0.4).sort((a, b) => b[0] - a[0])
+    const list = [...fx.puffs, ...(dry ? softNow().filter((p) => p.kind !== 'water' && p.kind !== 'shine') : softNow().filter((p) => p.kind !== 'shine'))].map((p) => [far(p.at), p] as const).filter(([k, p]) => k > 0.4 || ('kind' in p && p.kind === 'beam')).sort((a, b) => b[0] - a[0])
     for (const [k, p] of list) {
       if (!('born' in p)) {
+        if (p.kind === 'beam' && p.way) {
+          // Whoever stands in it sees next to nothing of it: how far the lens is from its middle line. (By its middle alone it had been milk over all of the picture: two art directors, 2027-01-02.)
+          const l = Math.hypot(...p.way), on = [0, 1, 2].map((a) => view.at[a]! - p.at[a]!), u = Math.max(-l, Math.min(l, on.reduce((t, v, a) => t + (v * p.way![a]!) / l, 0))), off = Math.hypot(...on.map((v, a) => v - (p.way![a]! / l) * u))
+          put(p.at, p.size, p.tint, p.thick * Math.min(1, Math.max(0, off / p.size - 0.5)), p.way, p.odd + KIND.beam)
+          continue
+        }
         // Large and thick, and so it gives way only where it would lie on his face.
         put(p.at, p.size, p.tint, k < his ? p.thick * Math.min(1, Math.max(0.12, beside(p.at, k) - p.size * 0.6)) : p.thick, p.way ?? [0, 0, 0], p.odd + (p.kind ? KIND[p.kind] : 0))
         continue

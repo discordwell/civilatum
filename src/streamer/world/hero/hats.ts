@@ -7,7 +7,7 @@ import { lastSaid } from '../ride/moments'
 import { headway } from '../ride/splat'
 import type { Frame, Hat, HatMove, Profile, State, V3 } from '../types'
 import { domeOf, domeOn, roundOf, touches, type Dome } from './dome'
-import { lags } from './lags'
+import { hops, lags } from './lags'
 import type { HeroFrames } from './props'
 import { swimming } from './water'
 import { scale, size, zero } from './frame'
@@ -214,6 +214,7 @@ export function tower(m: Sink, s: State, lid: Frame, frames?: HeroFrames): V3 {
     stamp(m, work, lies)
     // And what stands on felt has sunk into it.
     o = atIn(here, [0, step(s, hat, i < n - 1 ? hatOf(s.hats[i + 1]) : undefined), 0])
+    if (i < n - 1) o = add(o, WORLD.y, hops(s, i + 1))
     last = here
     if (frames && !hat.ring) frames.seat = seatOn(hat, here, head.x) ?? frames.seat
   }

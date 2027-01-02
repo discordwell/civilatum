@@ -126,7 +126,7 @@ export const BUTTERFLIES = [
     band: (x, z, hind) => (hind ? Math.min(dot(x, z, -0.32, 0.52, 0.085), dot(x, z, -0.52, 0.3, 0.066)) : 1) }),
 ] as const
 
-// ---- the grasshopper, who is gone
+// ---- the grasshopper, who is gone. Dull as a dry leaf, and what makes one know him is drawn on him: the saddle behind his head, the long wing cases that lie over his back like a roof, and the herringbone on his thighs. (Smooth and bright he had been a locust of rubber: an art director, 2027-01-02.)
 
 type Hop = 'body' | 'head' | 'thighR' | 'thighL' | 'shinR' | 'shinL'
 const LONG: readonly Lump<Hop>[] = [{ at: [0.22, 0.52, 0], r: [0.26, 0.2, 0.15] }, { at: [-0.1, 0.5, 0], to: [-0.95, 0.42, 0], r: 0.15, thin: 0.06 }], MUG: readonly Lump<Hop>[] = [{ at: [0.52, 0.52, 0], r: [0.17, 0.22, 0.145], bone: 'head', turn: [0, 0, 0.35] }, { at: [0.6, 0.38, 0], r: [0.08, 0.11, 0.09], bone: 'head' }]
@@ -134,16 +134,21 @@ const mug = skinOf(MUG, 0.08)
 export const GRASSHOPPER = figure({
   id: 'alp.grasshopper', cell: 0.045, folds: 0.4, easy: 0.5, reach: 1.3,
   bones: { body: [0, 0, 0], head: [0.4, 0.5, 0], thighR: [0, 0, 0], thighL: [0, 0, 0], shinR: [0, 0, 0], shinL: [0, 0, 0] },
-  paints: { green: 0x6f9a35, pale: 0xc2c878, brown: 0x7c5a30, black: 0x18140e, iris: 0x6a3a18 },
+  paints: { green: 0x66883a, pale: 0xb4b577, brown: 0x6b5230, dark: 0x564020, vein: 0x4c3a22, black: 0x18140e, iris: 0x6a3a18 },
   skins: [
-    { stuff: 'chitin', paint: ['green', 'brown', 'pale'], bone: 'body', worn: 0.55, soft: 0.08, lumps: LONG, patch: (p) => 0.58 + 0.02 * p[0] - p[1] + 0.02 * Math.sin(p[0] * 30), band: (p) => p[1] - 0.42, seam: (p) => ((((p[0] + 2) * 7) % 1) - 0.5) * 0.14 + (p[0] > 0 ? 1 : 0) },
-    { stuff: 'chitin', paint: ['green', 'pale'], bone: 'head', worn: 0.5, soft: 0.08, lumps: MUG, patch: (p) => p[1] - 0.4 },
+    { stuff: 'chitin', paint: ['green', 'pale', 'dark'], bone: 'body', worn: 1, soft: 0.05, lumps: LONG, patch: (p) => p[1] - 0.4 + 0.015 * Math.sin(p[0] * 44), band: (p) => Math.abs(p[1] - 0.5 + 0.05 * p[0]) - 0.03, seam: (p) => (p[0] > 0.02 ? 1 : ((((p[0] + 2) * 9) % 1) - 0.5) * 0.11) },
+    { stuff: 'chitin', paint: ['green', 'pale', 'dark'], bone: 'head', worn: 1, soft: 0.08, lumps: MUG, patch: (p) => p[1] - 0.4, band: (p) => Math.max(Math.abs(p[1] - 0.52) - 0.022, p[0] - 0.52) },
+    // The saddle: its hem stands off his sides, and a keel runs along it.
+    { stuff: 'chitin', paint: ['green', 'pale', 'dark'], bone: 'body', worn: 1, soft: 0.03, lumps: [{ at: [0.2, 0.53, 0], r: [0.235, 0.215, 0.172] }, { at: [0.2, 0.72, 0], r: [0.22, 0.045, 0.03] }], carve: (p) => Math.max(0.4 - 0.5 * Math.abs(p[0] - 0.2) - p[1], p[0] - 0.4, 0.0 - p[0]), patch: (p) => 0.018 - Math.abs(Math.abs(p[2]) - 0.075 - 0.1 * Math.abs(p[0] - 0.2)), band: (p) => Math.abs(p[1] - 0.52) - 0.028, seam: (p) => Math.min(Math.abs(p[0] - 0.23), Math.abs(p[0] - 0.31)) },
+    // His wing cases, longer than he is.
+    { stuff: 'wing', paint: ['brown', 'green', 'vein'], bone: 'body', pair: true, table: 'case', worn: 0, soft: 0.02, lumps: [{ at: [0.08, 0.63, 0.085], to: [-1.12, 0.47, 0.05], r: 0.105, thin: 0.06 }], carve: (p) => 0.075 + 0.02 * p[0] - p[2] - 0.55 * Math.max(0, 0.66 + 0.13 * (p[0] - 0.08) - p[1]),
+      patch: (p) => p[1] - 0.6 - 0.13 * p[0], band: (p) => Math.hypot((((p[0] + 2) * 5.5) % 1) - 0.5, (p[1] - 0.53 - 0.13 * p[0]) * 14) - 0.24, seam: (p) => { const v = (p[1] - 0.13 * p[0]) * 34; return Math.min(Math.abs(v - Math.round(v)) / 34, Math.abs((((p[0] + 2) * 15 + Math.floor(v) * 0.37) % 1) - 0.5) / 15) } },
     { stuff: 'dark', paint: 'black', bone: 'head', near: 1, line: { path: (t) => { const u = t * 2 - 1; return mug([1, 0.35 + 0.018 * u * u, u * 0.12], [-1, 0, -u * 0.1], 0.002) }, r: 0.007, steps: 10, sides: 5 } },
     { stuff: 'pearl', paint: ['green', 'iris'], bone: 'head', pair: true, table: 'eye', worn: 1, bead: { at: [0.55, 0.6, 0.115], r: [0.068, 0.095, 0.055], out: [0.45, 0.12, 0.85] } },
     feelers('head', 'brown', [0.62, 0.68, 0.04], [0.9, 0.5, 0.35], 0.85, 0.012),
     ...legs('body', 'green', [[0.34, 0.1], [0.12, 0.12]], 0.42, 0.34, 0.03, [0.6, -0.1]),
-    { stuff: 'chitin', paint: ['green', 'pale'], bone: 'thighR', pair: true, table: 'thigh', worn: 0.5, soft: 0.05, patch: (p) => Math.abs(p[1]) - 0.018, lumps: [{ at: [0, 0, 0], to: [0.7, 0, 0], r: 0.11, thin: 0.04 }] },
-    { stuff: 'chitin', paint: 'brown', bone: 'shinR', pair: true, table: 'shin', worn: 0.5, line: { path: (t) => [0.76 * t, 0, 0], r: (t) => 0.03 - 0.012 * t, steps: 5, sides: 5 } },
+    { stuff: 'chitin', paint: ['green', 'pale', 'dark'], bone: 'thighR', pair: true, table: 'thigh', worn: 1, soft: 0.04, patch: (p) => 0.075 - 0.07 * p[0] - Math.abs(p[1]), band: (p) => 0.6 - p[0], seam: (p) => (p[0] > 0.56 ? 1 : Math.abs((((p[0] * 15 + Math.abs(p[1]) * 9) % 1) + 1) % 1 - 0.5) / 15), lumps: [{ at: [0.06, 0, 0], r: [0.17, 0.125, 0.07] }, { at: [0.1, 0, 0], to: [0.66, 0, 0], r: 0.088, thin: 0.034 }, { at: [0.7, 0, 0], r: [0.055, 0.05, 0.045] }] },
+    { stuff: 'chitin', paint: 'brown', bone: 'shinR', pair: true, table: 'shin', worn: 1, line: { path: (t) => [0.76 * t, 0, 0], r: (t) => 0.03 - 0.012 * t, steps: 5, sides: 5 } },
   ],
 })
 
