@@ -41,8 +41,12 @@ Fur furAt(vec3 r,vec3 n,float along,vec2 at,int b,float j){
     // Away from the tip of his nose, over the forehead and the cheeks, and there it hangs.
     h.way=r-vec3(.93,-.12,0.);
     // On cheeks, chin and jaw it is long, points out and down, and its ends stand apart: from below his jaw had been one pale plate (two art directors, 2027-01-01).
-    float jowl=(1.-smoothstep(-.14,.08,r.y))*(1.-smoothstep(.42,.72,r.x)), chin=1.-smoothstep(-.5,-.34,r.y);
+    float chin=1.-smoothstep(-.5,-.34,r.y), jowl=(1.-smoothstep(-.14,.08,r.y))*(1.-smoothstep(.42+.2*chin,.72+.2*chin,r.x));
+    // And at the front of his chin it grows forward: combed back along the bone it lay there as flat as a plate (an art director, 2027-01-02).
     h.way.y-=.6*jowl;
+    // (Short when his mouth is open: then it hangs over his chest.)
+    float calls=clamp(face.z*1.6,0.,1.);
+    h.way.x+=.9*chin*smoothstep(.34,.56,r.x)*(1.-calls);
     h.long_=mix(.13,.062,smoothstep(.22,.66,r.x))+(.14+.04*chin)*jowl+.05*(1.-jowl)*(1.-smoothstep(-.44,-.33,r.y));
     h.lift=mix(.17,.44,jowl)+.1*chin*jowl;
     // Round the eyes it is short and leaves them free.
@@ -58,10 +62,15 @@ Fur furAt(vec3 r,vec3 n,float along,vec2 at,int b,float j){
     h.long_*=1.-.74*lips; h.lift*=1.-.6*lips;
     // Under the strap it is pressed down. What grows before it falls over its front edge, no two hairs as far: of the leather one sees half. Up to the helmet, where it is short, all of it.
     float off=r.x-.187+.117*r.y, press=smoothstep(-.1,-.045,off)*(1.-smoothstep(.01,.045,off))*step(r.y,.3);
-    if(off>-.02&&r.y<.3) h.long_=min(h.long_,max(.012,off*mix(1.,1.2,jowl)+mix(-.028,.06+.12*j+.03*chin,jowl)));
+    if(off>-.02&&r.y<.3) h.long_=mix(min(h.long_,max(.012,off*mix(1.,1.2,jowl)+mix(-.028,.06+.12*j,jowl))),h.long_,chin);
+    press*=1.-chin;
     h.long_*=1.-.7*press; h.lift*=1.-.8*press;
     float snout=.065-r.y-.105*smoothstep(.14,.42,z)+j*.17;
     h.cream=smoothstep(-.05,.045,snout)*smoothstep(.03,.27,r.x+j*.13);
+    // (His upper lids are of his forehead and not of his muzzle: cream as they were the moon made two eggs of them. The lower ones are of his cheek, until they meet.)
+    // Shut, the lid is fur like the brow above it, and lies down over the lashes.
+    if(K==Lid){ h.long_=max(h.long_,.055*smoothstep(.7,.95,face.x)); h.way=mix(h.way,vec3(.1,abs(along)>1.5?.6:-.9,.55*side),.7*smoothstep(.7,.95,face.x)); }
+    if(K==Lid) h.cream=abs(along)>1.5?max(h.cream,.8)*(1.-smoothstep(.6,.9,face.x)):0.;
     h.wide=mix(.0078,.0052,max(smoothstep(.3,.66,r.x),1.-k));
   }else if(K==Collar){
     h.way=vec3(.12,-1.,0.); h.long_=.13; h.lift=.5; h.cream=smoothstep(.1,.24,r.x+j*.14);
@@ -110,7 +119,7 @@ vec3 tawny(vec3 r,int b,float own,float cream,float along){
 `
 
 /** Whether there is hair at all, and how much of it, for the choice of the roots. (A lid is cut as large as a whole ball and made small only where it is drawn: of its surface a thirtieth counts.) */
-const WOOL = new Map<number, number>([[c.Face, 1.25], [c.Coat, 1], [c.Collar, 1.25], [c.Wool, 1.25], [c.Ear, 2], [c.Lid, 0.04], [c.Brow, 5], [c.Cord, 0.8]])
+const WOOL = new Map<number, number>([[c.Face, 1.25], [c.Coat, 1], [c.Collar, 1.25], [c.Wool, 1.25], [c.Ear, 2], [c.Lid, 0.22], [c.Brow, 5], [c.Cord, 0.8]])
 /** How thick it stands: what is it, on which bone, where in that bone's frame, and how far along a limb or how far out on an ear. */
 export function grown(kind: number, _bone: number, x: number, y: number, z: number, along: number, over = 0): number {
   const much = WOOL.get(kind) ?? 0
@@ -161,12 +170,18 @@ const BARE = `
     n=vec3(0.,cos(data.y*6.2831853),sin(data.y*6.2831853));
   }
   // The strap lies in a furrow of his coat, and what grows before it falls over it.
-  if(K==Tape){ float up=(1.-smoothstep(.02,.2,q.y)); q.yz=vec2(-.045,0.)+(q.yz-vec2(-.045,0.))*(1.-.006*up); }
+  // Under his chin it is in the beard altogether: as a dark line right through that it made a mask of his face (a stranger, 2027-01-02).
+  if(K==Tape){ float up=(1.-smoothstep(.02,.2,q.y)), beard=1.-smoothstep(-.44,-.22,q.y); q.yz=vec2(-.045,0.)+(q.yz-vec2(-.045,0.))*(1.-.006*up-.05*beard); }
   if(K==Tooth) q+=vec3(-.012,.013,0.);
   if((K==Glass||K==Lid)&&face.x>.5){
     // Shut, an eye is no ball that stands out: it lies flat under its lids.
+    // And it is lit as flat as it is: with the light of a ball on it it had stayed one, smooth and bare (two art directors, 2027-01-02).
     Bead e=bead_(K==Glass?sign(point.z):sign(data.x));
-    q-=e.out_*max(dot(q-e.o,e.out_),0.)*.42*smoothstep(.5,1.,face.x);
+    float flat_=mix(.74,.3,clamp(-BROW*1.4,0.,1.))*smoothstep(.5,1.,face.x);
+    // (So near under them the ball would show through: it draws back.)
+    if(K==Glass) q-=(q-e.o)*.3*smoothstep(.85,.97,face.x);
+    q-=e.out_*max(dot(q-e.o,e.out_),0.)*flat_;
+    n=normalize(n+e.out_*dot(n,e.out_)*flat_/(1.-flat_));
   }
   // Claws, small ones: his fingers end narrower than fingers do.
   if(K==Finger&&data.y>.8) q-=normalize(n)*.013*smoothstep(.8,.97,data.y)*(1.-smoothstep(.975,1.,data.y));

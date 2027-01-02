@@ -61,12 +61,12 @@ vec3 lagsIn(mat4 f){ return transpose(mat3(f))*act(4).yzw/max(.00001,length(f[0]
 const vec3 PAD=vec3(.7,-.2,.266);
 ${own.lean ? `/** Asked before anything of his face is placed: where what it hangs on is now. */
 void feelsFor(vec3 q,vec3 n){
-  int many=K==Face?5:K==Mouth?2:K==Thread||K==Tooth||K==Whisker?1:0;
+  int many=K==Face?5:K==Mouth?2:K==Thread||K==Tooth||K==Whisker||K==Tape?1:0;
   vec3 t=vec3(0.), b=t;
   if(K==Face){ t=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))); b=cross(n,t)*.034; t*=.034; }
   if(K==Tooth) q=vec3(${LIP.tooth});
   if(K==Whisker) q=PAD*vec3(1.,1.,sign(q.z));
-  feels(q,t,b,K==Mouth?-1.:K==Face||K==Thread?data.x:0.,many);
+  feels(q,t,b,K==Mouth?-1.:K==Face||K==Thread?data.x:K==Tape?1.:0.,many);
 }
 ` : ''}${own.lean ? `/** Where a whisker leaves his cheek: three small dimples, one a little behind the next (\`dimples\` in alp/he.ts has them too). */
 vec3 rootOf(float d,float j){ return PAD*vec3(1.,1.,d)+vec3(-.03*(1.-abs(j))-.012,.045*j-.035,d*(.03*(1.-abs(j))+.008)); }
@@ -177,7 +177,11 @@ ${own.knows}void main(){
     float round_=act(b).x, toes=max(0.,q.x-.1);
     // Its lower edge, as far as it carries him: there it is dark (alp/he.ts).
     if(K==Paw) detail.z=act(b).w*(1.-smoothstep(-.066,-.03,q.y));
-    q.y-=.5*round_*q.x*q.x+toes*act(b).y;
+${own.lean ? `    // The toes of the foot that carries him hold on: their knuckles come up and their tips press into the wax (an art director, 2027-01-02).
+    float holds_=act(b).w*HIGH_UP, tip_=clamp((q.x-.17)/.13,0.,1.);
+    q.y+=holds_*(.034*sin(3.14159*min(tip_*1.25,1.))*smoothstep(-.06,.03,q.y)-.03*tip_*tip_);
+    q.x-=holds_*.018*tip_;
+` : ''}    q.y-=.5*round_*q.x*q.x+toes*act(b).y;
     q.z*=1.+act(b).z*toes*5.;
     n.x+=round_*q.x+step(.1,q.x)*act(b).y;
   }
@@ -229,6 +233,8 @@ ${own.lean ? '    feelsFor(q,n);\n' : ''}    if(K==Face){
       q*=1.-.075*smoothstep(.72,1.,abs(q.z));
 ${own.lean ? `      // Half open it goes down to the middle of the eye at both corners, and at the one by his nose that made him angry, whatever he felt: that one is higher, but for where his brows are down.
       tilt-=.72*d*(1.-lower)*HIGH_UP*smoothstep(.0,.45,a)*(1.-smoothstep(.9,1.35,a))*clamp(1.+BROW,0.,1.);
+      // Shut, both lie the same way: tilted still the upper one gaped at his nose when he laughed, and one looked at the ball in there (2027-01-02).
+      tilt*=1.-smoothstep(.72,.95,face.x)*HIGH_UP;
       a+=bowed(a)*(1.-lower)*max(0.,1.-q.z*q.z);
 ` : ''}      q.y*=1.-2.*lower; n.y*=1.-2.*lower;
       mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a)), lean=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt));
@@ -238,7 +244,9 @@ ${own.lean ? `      // Half open it goes down to the middle of the eye at both c
       q=e.o+way*(q*vec3(.179,.19,.179)*e.big);
       n=way*n;
     }else if(K==Tape){
-      float up=smoothstep(.13,.32,q.y);
+${own.lean ? `      // It lies on his cheek, whatever that does: with his mouth wide open it had hung there beside it (an art director, 2027-01-02).
+      q=moved(q);
+` : ''}      float up=smoothstep(.13,.32,q.y);
       vec3 pin=vec3(.223+(data.x-.5)*.088,.062,sign(q.z)*.681);
       vec3 cap=relative(f,pose[1][3].xyz)-vec3(-.039,.251,0.);
       vec3 on=mix(q,relative(f,(pose[1]*vec4(pin,1.)).xyz),up);

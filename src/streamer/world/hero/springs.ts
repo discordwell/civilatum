@@ -77,6 +77,12 @@ export function slowly(out: Sink, s: State, name: string, to: number, most: numb
   return now
 }
 
+/** And forgets it, by the beginning of its name: with the next question it is where it should be. */
+export function forgets(out: Sink, name: string): void {
+  const it = slow.get(out)
+  for (const k of it?.at.keys() ?? []) if (k.startsWith(name)) it!.at.delete(k)
+}
+
 interface Past { tick: number; map: string; at: number[] }
 const past = new WeakMap<Sink, Past>()
 /** What a number was so many ticks ago, for whatever hangs on him and comes after: a whip goes where its root has been. `to` is where it is now. */

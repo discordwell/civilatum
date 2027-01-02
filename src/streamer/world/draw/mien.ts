@@ -33,7 +33,9 @@ vec2 swung(vec2 q,float a){ vec2 d=q-HINGE, c=vec2(cos(a),sin(a)); return vec2(c
 /** How far the jaw has swung down, in radians. */
 float jaw(){ float g=gapes(); return -(.43*g+.06*PUCKER)*(1.+.1*sin(extra.z*.9)*smoothstep(.8,1.,g)); }
 /** The opening between its corners, 1 in the middle. */
-float parted(float z){ float u=z/MOUTH; return pow(max(0.,1.-u*u),.42); }
+${once ? `/** How much he screams: wide open, and no laugh in it. Then his mouth is round. */
+float screams(){ return HIGH_UP*smoothstep(.45,.9,gapes())*(1.-clamp(face.w*1.5,0.,1.)); }
+float parted(float z){ float u=z/MOUTH; return pow(max(0.,1.-u*u),mix(.42,.52,screams())); }` : 'float parted(float z){ float u=z/MOUTH; return pow(max(0.,1.-u*u),.42); }'}
 /** His muzzle, turned a little more to us than his head is: his nose all the way, his lips half. \`from\`: where that point lies when he does nothing. */
 vec3 cheated(vec3 q,vec3 from){
   float front=smoothstep(.36,.84,from.x);
@@ -55,9 +57,15 @@ vec3 felt_(vec3 q,float lower){
   d.z+=side*corner*(.045*up+.03*g-.115*PUCKER);
   d.x+=middle*.085*PUCKER-corner*(.018*up-.03*PUCKER);
   d.y+=(1.-lower)*middle*(.03*g+.022*GRIT);
-  // The cheeks go along: apples under the eyes when he laughs, and long ones when the jaw is down.
+${once ? `  // Screaming: the upper lip is a bow as well, and the corners come in. Flat above and below and with four corners it was a hole cut in a board (two art directors, 2027-01-02).
+  float cry_=screams();
+  d.y+=(1.-lower)*cry_*.04*sqrt(max(0.,1.-u*u))*band;
+  d.z-=side*corner*.02*cry_;
+` : ''}  // The cheeks go along: apples under the eyes when he laughs, and long ones when the jaw is down.
   float apple=exp(-sq((z-.37)/.15)-sq((y+.15)/.13))*front, joy=up*(.45+.75*g);
-  d.x+=.06*apple*joy; d.y+=.05*apple*joy; d.z+=side*.03*apple*joy;
+${once ? `  // Shut, they come up under his eyes and hold them.
+  joy+=.55*HIGH_UP*smoothstep(.6,1.,face.x)*(1.-clamp(-BROW*1.4,0.,1.));
+` : ''}  d.x+=.06*apple*joy; d.y+=.05*apple*joy; d.z+=side*.03*apple*joy;
   // Cheeks full of air.
   float puff=colour.x*exp(-sq((y+.238)*4.6)-sq((z-.433)*4.8));
   d.z+=side*z*.211*puff; d.x+=.107*puff*smoothstep(.16,.56,q.x); d.y+=.034*puff;
@@ -148,8 +156,11 @@ ${once ? `  // On the alp they go with his eyes, down when he looks down; and un
   float looks_=normalize(LOOKS).y, goes_=mix(.62*clamp(-looks_-.1,0.,.62)*(1.-.8*clamp(face.y*1.6,0.,1.)),.98*clamp(-looks_-.03,0.,.66)*(1.-.7*clamp(face.y*1.6,0.,1.)),HIGH_UP)-.12*clamp(looks_,0.,.5)-.17*WRY*d;
   // In a blink the lower one waits, and comes to meet the other only in the last third.
   shut=clamp(shut+max(d,0.)*LATER,0.,1.);
+  // Shut they meet high enough that his cheek does not hide where: a bow, as when he laughs.
+  // (With his brows down there is little room between them and the cheek: it is a little lower, and the lid stands out more, coat.ts; or he has no eye at all.)
+  meet=mix(meet,mix(max(meet,.36),.27,clamp(-BROW*1.4,0.,1.)),smoothstep(.6,1.,shut)*HIGH_UP);
   // Open as wide as he can there is still a rim of lid over the ball, or it stands before his head and not in it (a stranger, 2027-01-02). From above one sees more of the lid than of the eye, and he was sullen: there it is higher.
-  return vec2(mix(mix(1.28+.25*face.y,1.02+.12*face.y,HIGH_UP)+.1*ARCH-goes_*(1.-.6*TUCKED)+.28*TUCKED,meet-.07,smoothstep(0.,1.,shut)),mix(mix(-1.22,-1.13,HIGH_UP)-.2*face.y*(1.-.5*HIGH_UP)+.1*WRY*d,meet+.07,max(lower*.5,mix(shut,smoothstep(.62,1.,shut),HIGH_UP))));
+  return vec2(mix(mix(1.28+.25*face.y,1.02+.12*face.y,HIGH_UP)+.1*ARCH-goes_*(1.-.6*TUCKED)+.28*TUCKED,meet-.07,smoothstep(0.,1.,shut)),mix(mix(-1.22,-1.13,HIGH_UP)-.2*face.y*(1.-.5*HIGH_UP)+.1*WRY*d,meet+.07,max(lower*mix(.5,.57,HIGH_UP),mix(shut,smoothstep(.62,1.,shut),HIGH_UP))));
 }
 /** Half shut the edge of his upper lid is a bow over the ball and no shelf before it (an art director, 2027-01-01): so much higher it stands in the middle than at the corners, in radians. \`a\`: how high it stands. */
 float bowed(float a){ return .3*HIGH_UP*smoothstep(.0,.55,1.3-a)*(1.-smoothstep(.72,.98,clamp(face.x,0.,1.))); }` : `  return vec2(mix(1.28+.25*face.y+.1*ARCH,meet-.07,smoothstep(0.,1.,shut)),mix(-1.22-.2*face.y,meet+.07,max(lower*.5,shut)));

@@ -210,7 +210,8 @@ vec3 nosed(vec3 n,vec3 V,vec3 d,float sun,vec4 r,float px){
   vec2 o=vec2(z-.5,d.y+.2);
   float hole=1.-smoothstep(.0,.075,length(vec2(o.x*.8,o.y+.9*max(o.x,0.)*o.x*3.))-.13);
   hole*=smoothstep(.1,.35,d.x);
-  float groove=(1.-smoothstep(.0,.06,z))*(1.-smoothstep(-.5,-.05,d.y));
+  // A notch at its lower edge, soft: as a line down all of it it had been the seam of a mould (an art director, 2027-01-02).
+  float groove=.6*(1.-smoothstep(.0,.13,z))*(1.-smoothstep(-.85,-.45,d.y));
   vec3 c=mix(vec3(.013,.0085,.008),vec3(.05,.026,.022),(1.-smoothstep(-.9,-.1,d.y))*.8);
   c*=(.65+.5*h)*(1.-.85*hole)*(1.-.5*groove);
   float shut=(1.-hole)*(1.-.6*groove);
@@ -289,6 +290,8 @@ void leathered(vec3 n,vec3 V,float px){
     float dash=abs(fract(detail.y*46.)-.5);
     seam=(1.-smoothstep(.055,.09,abs(edge_-.66)))*(1.-smoothstep(.3,.36,dash))*smoothstep(.0,.6,fine);
     c*=1.-.4*(1.-smoothstep(.08,.16,abs(edge_-.66)))*fine;
+    // (Up to the helmet it is drawn out as far as that has gone, and its stitches were white squares beside his ear.)
+    seam*=1.-smoothstep(.0,.12,Q.y);
     c=mix(c,vec3(.5,.4,.26),seam);
   }else{ c=mix(c*1.7,vec3(.3,.2,.12),.35*b.b); lamp_+=(glow*.12+shade*.2)*smoothstep(.2,.9,length(Q.xz)); }
   paints(c,m,.15,1.);
@@ -335,8 +338,8 @@ void main(){
   // In the pool of a lantern an eye has got used to the flame: there the moon is half as strong on him, or his brown had been washed out by the two of them together.
   sun*=1.-.45*colours_;
   vec3 all_=lamps(n);
-  // What looks down on him looks at a yellow cheese and at the lit ground: by that his jaw is warm and not grey.
-  if(K==Face||K==Lid||K==Collar) all_+=vec3(1.,.8,.55)*(glow*.1+shade*.24)*(1.-smoothstep(-.9,.05,n.y))*(1.-.75*discNight.w);
+  // What looks down on him looks at red wax and at the lit ground: by that his jaw is warm and not grey. By night as well, or it was a plate of tin.
+  if(K==Face||K==Lid||K==Collar) all_+=mix(vec3(1.,.7,.47),vec3(1.,.55,.38),discNight.w)*(glow*.11+shade*.26)*(1.-smoothstep(-.9,.05,n.y))*(1.-.35*discNight.w);
   // Where the moon stands behind him somebody holds a sheet of paper on our side, or he was a dark thing in a silver meadow for half of the ride.
   if(moonlight>0.) all_+=his*moonlight*vec3(.215,.24,.265)*sat(.15-1.3*dot(V,key))*(.35+.65*smoothstep(-.35,.9,dot(n,lantern.xyz)))*(1.-.8*colours_);
   takes_=alpNight.z*(1.-.9*colours_);
@@ -382,7 +385,7 @@ void main(){
     // Sawdust hangs in it in crumbs.
     chips_=upon.z*step(.8,own)*smoothstep(.45,.6,t);
   }
-  float inner=0., bald=0.;
+  float inner=0., bald=0., lash_=0.;
   if(!lock_){
     vec3 rest_=K==Face?detail.xyz:Q;
     if(K==Ear) inner=(1.-smoothstep(.9,.985,detail.x))*smoothstep(.47,.52,detail.y);
@@ -397,12 +400,15 @@ void main(){
       else if(K==Ear){ vec3 v=Q-vec3(0.,-.36,0.); turn_=atan(v.z,v.y)*.15915; along_=length(v); many=vec2(12.,2.4); }
       else { turn_=atan(Q.z,Q.x)*.15915; along_=-Q.y; }
       if(K!=Face) turn_+=(texture(pelt,rest_.zy*.55+rest_.x*.3,again.w).b-.5)*.015;
-      vec4 hair=round_about(turn_,along_,many), locks_=round_about(turn_,along_*.4,vec2(floor(many.x*.36+.5),many.y));
+      vec4 hair=round_about(turn_,along_,many), locks_=round_about(turn_,along_*.4,K==Face?vec2(4.,.8):vec2(floor(many.x*.36+.5),many.y));
       float j=(hair.g-.4)*.8, h=hair.r*.8+locks_.g*(K==Face?mix(.12,.45,(1.-smoothstep(-.14,.08,rest_.y))*(1.-smoothstep(.42,.72,rest_.x))):.3)+.08, under_=smoothstep(.05,.55,fewer);
+      // Smaller, the strokes beside each other are one grey, and what was left of them was how each changes along its way: rings round his nose, and from below his jaw a ribbed plate (two art directors, 2027-01-02). There it has broad strokes, a tuft each, that run as far as the hair does.
+      float jaw_=K==Face?1.-smoothstep(-.14,.08,rest_.y):0., even_=jaw_*smoothstep(.005,.0105,px);
+      h=mix(h,.5+2.1*(locks_.r-.45),even_); j*=1.-.7*even_; hair=mix(hair,locks_,even_);
       Fur f=furAt(rest_,n,detail.x,detail.xy,K==Ear?2:K==Coat||K==Collar?4:0,j);
       c=tawny(rest_,K==Face?0:1,sat(h*.9),smoothstep(.3,.7,f.cream),detail.x);
       // And in tufts, as the locks over it, where he is so small that one sees no single hair: small, or at night, he had been of smooth clay (a stranger, 2027-01-02). From near they would be a marbling, and smaller still a tuft is but a few points, and he would be blotched.
-      float small_=smoothstep(.009,.016,px)*(1.-smoothstep(.02,.042,px));
+      float small_=smoothstep(.009,.016,px)*(1.-smoothstep(.02,.042,px))*(1.-jaw_);
       if(small_>0.&&(K==Face||K==Coat||K==Collar)){
         vec4 tuft_=tuft(rest_);
         float far_off=smoothstep(.015,.065,length(tuft_.xyz-d*dot(d,tuft_.xyz))), clear_=K==Face?smoothstep(.17,.4,length(rest_-vec3(.5,.004,rest_.z<0.?-.367:.367))):1.;
@@ -414,7 +420,18 @@ void main(){
       hang=safe(n+cross(n,run)*(hair.r-.45)*.5);
       if(K==Ear) seam_=.1+2.2*sq(sat(1.5*texture(pelt,vec2(turn_*9.,.37),again.w).b-.35))*(.4+hair.r);
       float ao=nook(rest_);
-      if(K==Lid) c*=mix(abs(detail.x)>1.5?.55:.16,1.,smoothstep(.1,.32,detail.y))*(1.-.45*smoothstep(.5,1.,detail.y));
+      if(K==Lid){
+        float shut_=smoothstep(.8,.97,face.x), off_=abs(detail.y-.159);
+        c*=mix(mix(abs(detail.x)>1.5?.55:.16,1.,smoothstep(.1,.32,detail.y)),mix(.8,1.,smoothstep(.0,.2,off_)),shut_)*(1.-.45*smoothstep(.5,1.,detail.y));
+        // Open, the rim of the lower one is wet skin, a fine line between fur and eye all the way round (an art director, 2027-01-02).
+        if(abs(detail.x)>1.5) c=mix(c,vec3(.19,.085,.05),.8*(1.-shut_)*(1.-smoothstep(.12,.155+1.5*px,detail.y))*(1.-smoothstep(.07,.14,abs(Q.z)-.365)));
+        // Shut, there is one dark line of lashes where the two lids meet, along the bow they meet in, a little broader towards the outer corner and gone at both ends (an art director, 2027-01-02). (There they lie over each other: from the middle of that on both are the same.)
+        if(shut_>0.){
+          float side_=(abs(Q.z)-.365)/.18, line_=max(.009+.017*smoothstep(-.7,.7,side_),px*2.6)*sqrt(max(0.,1.-side_*side_)), soft_l=px*2.5+.004;
+          lash_=shut_*(1.-smoothstep(line_-soft_l*.5,line_+soft_l,off_))*smoothstep(0.,.006,line_);
+          c=mix(c,vec3(.03,.0125,.0065),lash_);
+        }
+      }
       if(K==Face) c=mix(c,vec3(.6,.08,.04),.6*mood.x)*(1.-.4*dimples(rest_));
       c=mix(c,vec3(.33,.24,.16),upon.y*.5*smoothstep(.35,.7,hair.b)*(1.-smoothstep(-.6,.4,n.y)));
       sky_=(dome(hang)*r.a+r.rgb)*ao+lamp_;
@@ -574,10 +591,16 @@ void main(){
   if(K==Paw) lit*=mix(vec3(1.),vec3(.3,.19,.2),detail.z);
   if(wheel_) lit=lined_(lit*shaded_under(),safe(N),1.5*length(fwidth(P)));
   // And then the moon draws a line round him, on the side it stands on: over his helmet, round his ears, along the rind.
-  if(moonlight>0.&&!lock_&&!wheel_&&K!=Glass&&K!=Mouth) lit+=glow*moonlight*(1.-.5*colours_)*(.25+.75*sun)*pow(1.-nv,2.3)*smoothstep(-.25,.5,dot(n,key))*sat(.35-dot(V,key))*2.6*(K==Tape||K==Hem||K==Badge?.1:1.);
+  // (The back of an ear is seen so flat that all of it was that line: between it and his helmet there hung a white triangle. It is the edge that shines, and from there inwards it goes dark and rosy; an art director, 2027-01-02.)
+  float edge_=1.;
+  if(moonlight>0.&&!lock_&&K==Ear&&inner<1.){
+    edge_=mix(mix(.06,1.,smoothstep(.8,.985,detail.x)),1.,inner);
+    lit=mix(lit,lit*mix(vec3(.3,.23,.27),vec3(1.),edge_),(1.-inner)*min(moonlight*1.5,1.));
+  }
+  if(moonlight>0.&&!lock_&&!wheel_&&K!=Glass&&K!=Mouth) lit+=edge_*glow*moonlight*(1.-.5*colours_)*(.25+.75*sun)*pow(1.-nv,2.3)*smoothstep(-.25,.5,dot(n,key))*sat(.35-dot(V,key))*2.6*(K==Tape||K==Hem||K==Badge?.1:1.);
   if(moonlight>0.&&!wheel_){
     float side=dot(n,key);
-    float rim=sq(1.-nv)*smoothstep(-.52,.56,side+n.y*.6)*(.75+.41*sun);
+    float rim=edge_*sq(1.-nv)*smoothstep(-.52,.56,side+n.y*.6)*(.75+.41*sun);
     // (Not on his strap and his badge: they had been two strokes of chalk.)
     lit+=glow*rim*moonlight*(1.-.5*colours_)*(hairy?1.25:K==Tape||K==Hem||K==Badge?.06:.6);
     if(K==Ear) lit+=glow*vec3(.38,.26,.21)*rim*moonlight;
@@ -586,6 +609,8 @@ void main(){
     if(K==Ear||hairy) lit+=CANDLE_*wick_.w*sq(1.-nv)*sat(.48+dot(n,wick_.xyz))*(K==Ear?.82:.56);
   }
 
+  // (Dark by moonlight as well.)
+  lit*=1.-.7*lash_;
   if(!lock_){
     // Under water he is still there, and a little green.
     float deep=tide.x-P.y+.035*sin(P.x*5.+time*2.6)+.03*sin(P.z*6.-time*2.1), dived=smoothstep(0.,.12,deep);
