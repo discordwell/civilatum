@@ -8,7 +8,7 @@ import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Herd } from '../types'
 import { misses, sees, SHARP, type Falls, type Planes, type View } from './eye'
 import { slackOf, type Begin } from './goes'
-import { bindTexture, openTexture, pass, type GL, type Pass } from './gpu'
+import { bindTexture, forNobody, openTexture, pass, token, type GL, type Pass } from './gpu'
 import { lean } from './lean'
 import { spare } from './spare'
 import type { Counted } from './still'
@@ -161,6 +161,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
     cost.triangles += (one.n / 3) * n
     cost.calls++
   }
+  const someNet = (): WebGLVertexArrayObject | undefined => nets.find((own) => own?.[0])?.[0]?.vao
   /** The picture of numbers, as many rows as there are figures. */
   function send(rows: number): void {
     if (alp) [picture, other, high, room] = [other, picture, room, high]
@@ -307,7 +308,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
      * `plain`: with the coarsest nets, for a small picture. `veil`: says before each kind whether it covers him or he is seen through it (paint.ts). */
     show(p: Pass, begin: (p: Pass) => void, his: boolean, cost: Counted, { ghost = 0, behind = 0, everybody = false, plain = false, veil }: { ghost?: number; behind?: number; everybody?: boolean; plain?: boolean; veil?: (covers: boolean) => void } = {}): void {
       const mine = bands.filter((b) => b.his === his && (b.seen || everybody))
-      if (!mine.length) return
+      if (!mine.length && !forNobody(gl)) return
       begin(p)
       bindTexture(gl, RIG, picture)
       bindTexture(gl, YARN, yarn())
@@ -321,11 +322,12 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         veil?.(!b.huge)
         draw(p, b, !plain || b.level === LEANEST || b.it.reach >= GIANT ? b.level : LEAN, cost)
       }
+      if (!mine.length) token(gl, someNet())
     },
     /** Whoever one sees, as he is, with how he was (goes.ts). */
     went(p: Pass, begin: Begin, cost: Counted): void {
       const those = bands.filter((b) => b.seen)
-      if (!those.length || !other) return
+      if ((!those.length || !other) && !forNobody(gl)) return
       begin(p, slackOf(SWOLLEN, 1))
       gl.uniform1f(p.at('swells_'), SWOLLEN)
       bindTexture(gl, RIG, picture)
@@ -336,6 +338,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         gl.uniform2f(p.at('slack'), ...slackOf(SWOLLEN, b.it.reach * 0.4))
         draw(p, b, b.level >= LEAN ? b.level : b.it.afar ? AFAR : 0, cost)
       }
+      if (!those.length) token(gl, someNet())
     },
     dispose(): void {
       for (const own of nets) own?.forEach((n) => n?.drop())

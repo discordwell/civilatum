@@ -9,7 +9,7 @@ import { familyOf, NO_COPY, REST, WOODS } from './alp/families'
 import { misses, sees, seesBox, type Falls, type Planes } from './eye'
 import type { Begin } from './goes'
 import type { Hides } from './hidden'
-import { bindTexture, corners, grid, openTexture, pack, PACKED, welded, type GL, type Pass } from './gpu'
+import { bindTexture, corners, grid, openTexture, pack, PACKED, token, welded, type GL, type Pass } from './gpu'
 import { lean, sparse } from './lean'
 import { MOST_PLACES } from './light'
 import { joined, placed, type Writing } from './reading'
@@ -305,6 +305,8 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
         yield
       }
     },
+    /** One triangle, for a program that has nothing to draw yet (gpu.ts, `forNobody`): those of copies lie as these do. */
+    token(): void { token(gl, shelves[0]?.vao) },
     /** All the coarser ones, for a machine that will want them: while it waits for its programs it has time for that. */
     *leaner(): Generator<void> {
       for (let i = 0; i < list.length; i++) for (let grain = USUAL; grain < GRAINS.length; grain++) yield* coarser(i * GRAINS.length + grain)

@@ -173,6 +173,8 @@ export function kit(gl: GL) {
     spare: target(gl, 'picture'), steady: steady(gl), goes: target(gl, 'ways'), rims: rims(gl),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
     small: target(gl, 'picture'),
+    /** And one as small for whoever has gone somewhere, in a picture for nobody (paint.ts, `peek`). */
+    faint: target(gl, 'ways'),
     // For 1985, which makes something of the finished picture.
     done: target(gl, 'colour'), few: target(gl, 'colour'),
   }

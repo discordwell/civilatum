@@ -5,7 +5,7 @@
 // How a tile is made: its body is some balls that have run together (`BODY`), in a small block of space, with what the sun has to come through to each point of it (`SHADE`); then one looks through that, and wool in three sizes makes cauliflower of it (`LOOKS`).
 import { BALLS, bodyOf, cloudsAt, MOST_CLOUDS, type Cloud } from '../../alp/clouds'
 import type { V3 } from '../../types'
-import { bindTexture, floats, FULL, openTexture, pass, whole, type GL, type Pass } from '../gpu'
+import { bindTexture, drawnWith, floats, FULL, openTexture, pass, whole, type GL, type Pass } from '../gpu'
 
 /** Points of a tile, tiles in a row and rows; and of the block of space a body stands in. */
 const W = 512, H = 336, COLS = 5, ROWS = 5, BX = 64, BY = 40, BZ = 32
@@ -305,7 +305,10 @@ export function heaps(gl: GL) {
           const a = Math.atan2(job.c.at[2], job.c.at[0]), x = -Math.sin(a), z = Math.cos(a)
           work = { job, go: makes(job.c, job.age, job.tile, fleece, [sun[0] * x + sun[2] * z, sun[1], sun[0] * Math.cos(a) + sun[2] * Math.sin(a)]) }
         }
+        const knew = drawnWith(gl)
         if (work.go.next().done) { whose.done(work.job); work = null }
+        // Three programs make one, and each of them for the first time is enough for one picture.
+        if (!whole && drawnWith(gl) > knew) break
       }
       for (const id of there.keys()) if (!clouds.some((c) => c.id === id)) there.delete(id)
       let i = 0

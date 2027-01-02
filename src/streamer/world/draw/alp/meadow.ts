@@ -9,7 +9,7 @@ import type { State, World } from '../../types'
 import type { Cover } from '../cover'
 import type { V3 } from '../../../deadwatch/ending/mesh'
 import { fromSun, planes, seesBox, type Planes, type View } from '../eye'
-import { bindTexture, openTexture, pass, target, welded, type GL, type Pass } from '../gpu'
+import { bindTexture, forNobody, openTexture, pass, target, token, welded, type GL, type Pass } from '../gpu'
 import type { Hides } from '../hidden'
 import type { Counted } from '../still'
 import { NOTHING, styled } from '../surface'
@@ -754,7 +754,7 @@ export function meadow(gl: GL): Meadow {
       eases(view, level, whole)
       gather(w, view, level, whole, sun)
       if (!dots) return
-      const { darkHigh, darkBloom } = programs(), l = Math.hypot(view.ahead[0], view.ahead[2]) || 1, k = SHADE.ahead / l
+      const { darkHigh, darkBloom } = programs(), nobody = forNobody(gl), l = Math.hypot(view.ahead[0], view.ahead[2]) || 1, k = SHADE.ahead / l
       const vp = fromSun(sun, [view.at[0] + view.ahead[0] * k, ground(view.at[0] + view.ahead[0] * k, view.at[2] + view.ahead[2] * k), view.at[2] + view.ahead[2] * k], SHADE.half, SHADE.deep, dots)
       stems.begin(dots, dots)
       gl.clear(gl.DEPTH_BUFFER_BIT)
@@ -768,12 +768,13 @@ export function meadow(gl: GL): Meadow {
         p.int('cover', 9)
         gl.uniform4f(p.at('covered'), ...cover.at)
       }
-      if (darks[ALL.length]!.n) {
+      if (darks[ALL.length]!.n || nobody) {
         ready(darkHigh)
         gl.uniform4f(darkHigh.at('ring'), 1, 0, 1e4, 0)
         gl.uniform4f(darkHigh.at('shape'), 1.7, 1, 1, 0.9)
         thin(darkHigh, THINS[0]!.high)
-        many(tuft(6, 2), darks[ALL.length]!, cost)
+        if (darks[ALL.length]!.n) many(tuft(6, 2), darks[ALL.length]!, cost)
+        else token(gl, tuft(6, 2).vao)
       }
       ready(darkBloom)
       open()
@@ -783,6 +784,7 @@ export function meadow(gl: GL): Meadow {
         // The plain one of two is enough for that, as on a weaker machine. An ear throws a line and a few specks, whatever it is made of; a clock has its ball only in the last of its nets; a gentian is no higher than the turf, and of a buttercup each has all its heads.
         many(net(kind, PLAINLY.has(kind.id) || level || i >= FLOWERS.length ? 2 : 1, true), darks[i]!, cost)
       }
+      if (nobody) token(gl, net(ALL[0]!, 2, true).vao)
       gl.disable(gl.POLYGON_OFFSET_FILL)
       from = vp
     },
@@ -806,6 +808,7 @@ export function meadow(gl: GL): Meadow {
           const one = shaped(p, lies, 0)
           gl.bindVertexArray(one.vao)
           rows(p, view, see, hides, lies, one.n, cost, old)
+          if (forNobody(gl)) token(gl, one.vao)
           if (p === casts) {
             gl.disable(gl.POLYGON_OFFSET_FILL)
             gl.depthMask(true)
@@ -901,6 +904,10 @@ export function meadow(gl: GL): Meadow {
         gl.drawArraysInstanced(gl.TRIANGLES, 0, n, (all.length / 8) * each)
         cost.triangles += (n / 3) * (all.length / 8) * each
         cost.calls++
+      }
+      if (!begun && forNobody(gl)) {
+        ready(fluff)
+        token(gl, chutes[0]!.vao)
       }
       was('clocks')
     },

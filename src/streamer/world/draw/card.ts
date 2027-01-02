@@ -26,7 +26,7 @@ const ROOM = 64
 
 /** `knew`: it had all of them from another day. `now`: its clock. `aside`: does something that is not to be counted on it, for reading a shader takes us a while, and not the page. `called`: what the lower halves are called of which one knows that, by their text. */
 export function card({ knew = false, now = () => performance.now(), aside = (f) => f(), called = new Map() }: { knew?: boolean; now?: () => number; aside?: <T>(f: () => T) => T; called?: ReadonlyMap<string, string> } = {}) {
-  const firsts: First[] = [], names = new Map<number, string>()
+  const firsts: First[] = [], all: Program[] = [], names = new Map<number, string>()
   /** Until then it is at something, and hears nobody; and until then the browser reads what it has been given. */
   let busy = 0, reads = 0
   let program: Program | null = null, frame: object | null = null, drawer: object | null = null, blend = false, thin = false, func = '', equation = '', mask = '1111'
@@ -64,7 +64,8 @@ export function card({ knew = false, now = () => performance.now(), aside = (f) 
   const many = Object.create({ multiDrawArraysWEBGL: draws, multiDrawElementsWEBGL: draws, multiDrawElementsInstancedWEBGL: draws, multiDrawArraysInstancedWEBGL: draws }) as object
   const own: Record<string, unknown> = {
     isContextLost: () => false, drawArrays: draws, drawElements: draws, drawArraysInstanced: draws, drawElementsInstanced: draws,
-    createProgram: (): Program => ({ who: asks(), text: [], words: [], ready: Infinity, kinds: new Set(), layouts: new Set(), ms: 0 }),
+    createProgram(): Program { const p: Program = { who: asks(), text: [], words: [], ready: Infinity, kinds: new Set(), layouts: new Set(), ms: 0 }; all.push(p); return p },
+    deleteProgram: (p: Program) => void all.splice(all.indexOf(p), all.includes(p) ? 1 : 0),
     createShader: () => ({ text: '' }), shaderSource: (s: { text: string }, text: string) => { s.text = text }, attachShader: (p: Program, s: { text: string }) => { p.text.push(s.text) },
     linkProgram(p: Program) {
       const halves = aside(() => p.text.map(spelt)), letters = halves.reduce((n, h) => n + h.long, 0), low = p.text.at(-1)!
@@ -118,6 +119,8 @@ export function card({ knew = false, now = () => performance.now(), aside = (f) 
     gl: it_ as unknown as WebGL2RenderingContext,
     /** Every drawing so far that was the first of its kind. */
     firsts: firsts as readonly First[],
+    /** Programs it has been given that nobody has drawn with: the next one who does stands still for that. */
+    waiting: (): string[] => all.filter((p) => !p.kinds.size).map((p) => p.who),
     /** Until then it is at what it has been given. */
     get busy() { return busy },
   }

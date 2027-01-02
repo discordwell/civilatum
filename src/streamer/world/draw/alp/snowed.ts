@@ -9,7 +9,7 @@ import { thrownOf } from '../../fx/alp'
 import { CHUNKS, chunkAt, G, LUMP, type Chunk } from '../../fx/alp/thrown'
 import type { State } from '../../types'
 import { GOES, type Begin } from '../goes'
-import { bindTexture, grid, openTexture, pass, type GL, type Pass } from '../gpu'
+import { bindTexture, forNobody, grid, openTexture, pass, type GL, type Pass } from '../gpu'
 import { AIR } from '../light'
 import { COMMON } from '../shade'
 import type { Counted } from '../still'
@@ -429,31 +429,34 @@ export function snowed(gl: GL) {
       write(0, coat.data)
     },
     shadow(vp: Float32Array, cost: Counted): void {
-      if (!there()) return
+      if (!there() && !forNobody(gl)) return
+      made ??= make()
       dark.use()
       gl.uniformMatrix4fv(dark.at('vp'), false, vp)
       told(dark)
-      if (coat?.snow) some(dark, 'coat', made!.spans.coarse, cost)
+      if (coat?.snow || forNobody(gl)) some(dark, 'coat', made!.spans.coarse, cost)
       if (lumps) some(dark, 'lump', made!.spans.lump, cost)
       pieces(dark, cost, 'coarse')
       gl.bindVertexArray(null)
     },
     /** On his cheese, which is there already. */
     draw(p: Pass, begin: (p: Pass) => void, cost: Counted & { level: number }): void {
-      if (!there()) return
+      const nobody = forNobody(gl)
+      if (!there() && !nobody) return
+      made ??= make()
       begin(p)
       told(p)
       if (lumps) some(p, 'lump', made!.spans.lump, cost)
-      if (coat) {
+      if (coat || nobody) {
         // First what is laid over the cheese, the shade under a lip and the wet: so much of what is there, and a little light more; the number that says what is him stays as it is.
         gl.enable(gl.BLEND)
         gl.blendFuncSeparate(gl.ONE, gl.SRC_ALPHA, gl.ZERO, gl.ONE)
         gl.depthMask(false)
-        if (wet) some(p, 'film', made!.spans.film, cost)
-        if (coat.snow) some(p, 'under', made!.spans.under, cost)
+        if (wet || nobody) some(p, 'film', made!.spans.film, cost)
+        if (coat?.snow) some(p, 'under', made!.spans.under, cost)
         gl.depthMask(true)
         gl.disable(gl.BLEND)
-        if (coat.snow) {
+        if (coat?.snow || nobody) {
           some(p, 'coat', cost.level > 1 ? made!.spans.coarse : made!.spans.coat, cost)
           some(p, 'stuck', made!.spans.stuck, cost)
         }
@@ -463,12 +466,13 @@ export function snowed(gl: GL) {
     },
     /** How far all of it has gone since the picture before (goes.ts). */
     went(begin: Begin, cost: Counted): void {
-      if (!known || !there()) return
+      if ((!known || !there()) && !forNobody(gl)) return
+      made ??= make()
       begin(goes, [0.06, 0.06])
       told(goes)
       gl.uniformMatrix4fv(goes.at('wheel0'), false, before)
       gl.uniform1f(goes.at('then'), last)
-      if (coat?.snow) some(goes, 'coat', made!.spans.coarse, cost)
+      if (coat?.snow || forNobody(gl)) some(goes, 'coat', made!.spans.coarse, cost)
       if (lumps) some(goes, 'lump', made!.spans.lump, cost)
       // (One that has just come off was on the wheel in the picture before.)
       pieces(goes, cost, 'coarse', (c) => gl.uniformMatrix4fv(goes.at('wheel0'), false, were.get(c) ?? before))

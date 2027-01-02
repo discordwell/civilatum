@@ -12,7 +12,7 @@ import { cooled } from '../alp/passes'
 import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { aside, NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
-import { bindTexture, compiled, drawnWith, floats, firstPictures, holds, isAble, isFirm, isSoft, LATER, learns, piecemeal, steps, together, whole, type GL, type Pass } from './gpu'
+import { bindTexture, compiled, drawnWith, floats, firstPictures, forNobody, holds, isAble, isFirm, isSoft, LATER, learns, piecemeal, steps, together, whole, type GL, type Pass } from './gpu'
 import { kit, mapped, type Kit, type Later, type Programs } from './kit'
 import { CONTACT } from './alp/contact'
 import type { Hides } from './hidden'
@@ -198,23 +198,29 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     yield* own(k.pools.load(w))
     there.add(k.map!)
     joined = null
+    // What needs nothing of outside is made ready while that is still being built.
+    yield* ahead(w, null)
     // (The other places may have come meanwhile: `grow`.)
     const now = k.map!.w
     if (!now.map.places.some((p) => p.later)) yield* ahead(now)
   }
   /** The last picture there was: whoever looks ahead sees what lies there in the same light. */
-  let lately: { s: State; look: Look; sky: Parameters<Kit['air']['set']>[3]; dark: ReturnType<typeof shadows> } | null = null
+  let lately: { eye: Eye; s: State; look: Look; sky: Parameters<Kit['air']['set']>[3]; dark: ReturnType<typeof shadows> } | null = null
   /**
-   * What waits outside draws once while he is still asleep, small and for nobody, from each of `MapDef.ahead`: a card has a program ready only when it has drawn with it, and stands still for that, from a tenth of a second to a
-   * whole one. Where nobody had ever seen the alp twenty of them had fallen into the two seconds in which he rolls out of the door (2027-01-01). One new program to a picture.
+   * Whatever has a program draws once while he is still asleep, small and for nobody, one new thing to a picture: a card has a program ready only when it has drawn with it, and stands still for that, from a tenth of a second to half of
+   * one. Where nobody had ever seen the alp twenty of them had fallen into the two seconds in which he rolls out of the door (2027-01-01). `from`: what only the other places have is looked at from there (`MapDef.ahead`); null: from where
+   * he sits, and whoever has nothing to show there draws a triangle of something (gpu.ts, `forNobody`).
    */
-  function* ahead(w: World): Generator<unknown, void> {
-    for (const { at: [x, y, z], yaw } of (w.map.ahead ?? []).flatMap((id) => w.spots[id] ?? [])) {
-      const [ax, az] = [Math.cos(yaw), -Math.sin(yaw)], eye: Eye = { at: [x - ax * 9, y + 5, z - az * 9], aim: [x + ax * 20, y + 3, z + az * 20], up: [0, 1, 0], wide: 1.1 }
-      for (let missed = true; missed; ) {
+  function* ahead(w: World, from: readonly string[] | null = w.map.ahead ?? []): Generator<unknown, void> {
+    const eyes = from?.flatMap((id) => w.spots[id] ?? []).map(({ at: [x, y, z], yaw }): Eye => {
+      const [ax, az] = [Math.cos(yaw), -Math.sin(yaw)]
+      return { at: [x - ax * 9, y + 5, z - az * 9], aim: [x + ax * 20, y + 3, z + az * 20], up: [0, 1, 0], wide: 1.1 }
+    })
+    for (const eye of eyes ?? [null]) {
+      for (let all = false; !all; ) {
         // Not beside something that joins by itself, and not before the card is done with the last one.
         while (!entire || fresh || !lately || first.rests(share)) yield LATER
-        missed = first.joins(() => peek(w, eye)).missed
+        all = first.tries(() => peek(w, eye ?? lately!.eye))
         yield LATER
       }
     }
@@ -234,6 +240,20 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.map!.brook?.draw('alp', s, view, k.small, 2, begin, cost)
     k.map!.grove?.air(s, view, k.small, pace.level(), begin, cost)
     k.spray().draw(k, s, view, k.small, cost, true)
+    k.puffs.draw(k, s, view, k.small, [], true, true)
+    k.meadow.shade(w, (p, vp) => { begin(p); gl.uniformMatrix4fv(p.at('vp'), false, vp); k.map!.ground.bind(p, 4) }, view, sky.sun, pace.level(), k.cover, cost, false)
+    // (That was a shadow, and this is another one.)
+    k.snowed.shadow(view.vp, cost)
+    k.map!.crown.draw('low', begin, planes(view.vp), view.at, much, false, cost)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, k.small.frame)
+    gl.viewport(0, 0, width, height)
+    k.pools.draw('alp', () => false, (p) => { begin(p); gl.uniformMatrix4fv(p.at('vp'), false, view.vp) }, view, width, height, s, cost)
+    k.steady.tries(k.faint, k.small, view, (p, begins) => {
+      begins(p.copy, [0, 0])
+      k.map!.blocks.token()
+      k.troupe.went(p.toy, begins, cost)
+      k.snowed.went(begins, cost)
+    })
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     Object.assign(cost, had)
   }
@@ -349,6 +369,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         if (once) how.veil?.(false)
         return own(f, c.frames())
       } : undefined, panes: what === 'what stands' && much.holes ? nth : undefined })
+    }
+    // In a picture for nobody each family has something (gpu.ts).
+    if (own && what.startsWith('what stands') && ground !== 'only' && forNobody(gl)) {
+      how.starts?.()
+      for (let f = 0; f <= REST; f++) {
+        own(f, map.copies.frames())
+        map.blocks.token()
+      }
     }
     if (crowds && ground !== 'only') {
       if (own) own(REST, null)
@@ -862,7 +890,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const easy = always ? 0 : eased, turn: Turn = { who: [k.near, k.cover.map, k.wide, k.above.map].find((t) => t?.busy) ?? null }
     const parts = style !== 'alp' || always || look.fine || look.waits || look.cut ? AT_ONCE : PARTS[easy]!
     const dark = shadows(gl, k, sky, view, s.ride.at, fine, cost, !!look.well, easy, parts, turn, worth)
-    if (style === 'alp') lately = { s, look, sky, dark }
+    if (style === 'alp') lately = { eye, s, look, sky, dark }
     const [x, z] = middle(eye.at, view.ahead)
     const [ax, az] = [eye.at[0] + view.ahead[0] * 22, eye.at[2] + view.ahead[2] * 22]
     // It shows the light: when that has turned or the colour has run on, it looks again.

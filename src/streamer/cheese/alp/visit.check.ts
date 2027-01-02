@@ -20,9 +20,10 @@ const { visit } = await import('./visit'), from = performance.now()
 const args = process.argv.slice(2), pictures: Picture[] = []
 /** So many seconds he goes on after he is out of the door. */
 const RIDES = 6
-let out = 0
+let out = 0, waiting: string[] | null = null
 for await (const p of visit(on, { now: () => performance.now(), skip: (ms) => { skipped += ms } })) {
   pictures.push(p)
+  if (p.shown && p.is !== 'sleeps') waiting ??= on.waiting()
   if (p.is === 'out') out ||= p.at
   if (args.includes('first') ? p.shown : out && p.at > out + RIDES * 1000) break
 }
@@ -40,4 +41,5 @@ const dark = pictures.filter((p) => p.at < (shown[0]?.at ?? 0))
 console.log(`before the first picture ${Math.round(pictures[0]!.at - from)} ms until there is land, ${Math.round(dark.reduce((n, p) => n + p.own, 0))} ms of our own, ${dark.length} turns`)
 console.log(`first picture ${at(() => true)}, everything has joined ${at((p) => p.has === 'all')}, all of the world ${at((p) => p.whole)}, awake ${at((p) => p.is !== 'sleeps')}, out ${at((p) => p.is === 'out')}`)
 console.log(`${all.filter((f) => f.kind === 'program').length} programs and ${all.filter((f) => f.kind === 'state').length} more states of them, ${(all.reduce((n, f) => n + f.ms, 0) / 1000).toFixed(1)} s of the card; ${late.length} pictures came late, the longest ${Math.round(Math.max(0, ...gaps))} ms; ${faults} with more than they may have`)
-process.exit(faults ? 1 : 0)
+if (waiting?.length) console.log(`and as he woke ${waiting.length} had not drawn yet: ${waiting.join(', ')}`)
+process.exit(faults || waiting?.length ? 1 : 0)

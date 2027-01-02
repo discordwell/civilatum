@@ -7,7 +7,7 @@ import type { Cone, State } from '../types'
 import { below, GOLD as LEARNS } from './below'
 import { CONED } from './cones'
 import { NEAR, type View } from './eye'
-import { bindTexture, pass, type GL, type Target } from './gpu'
+import { bindTexture, forNobody, laidOver, pass, type GL, type Pass, type Target } from './gpu'
 import { AIR } from './light'
 import { BLOTS } from './marks'
 import { MELT, MELTS, MELT_VERTEX, smear } from './melt'
@@ -262,7 +262,7 @@ export function puffs(gl: GL) {
       gl.bindVertexArray(null)
       return { vao, vbo }
     }
-    return { frame: gl.createFramebuffer(), four, air, floor, melt, below: below(gl), soft: lay(SOFT, [[4, 0], [4, 4], [4, 8]], 1), flat: lay(FLOOR, [[4, 0], [4, 4], [1, 8]], 0),
+    return { frame: laidOver(gl), four, air, floor, melt, below: below(gl), soft: lay(SOFT, [[4, 0], [4, 4], [4, 8]], 1), flat: lay(FLOOR, [[4, 0], [4, 4], [1, 8]], 0),
       run: lay(MELTS, [[4, 0], [4, 4], [4, 8], [2, 12]], 0) }
   }
   const d = new Float32Array(SOFT * MOST), lit = new Float32Array(SOFT * SHINES), g = new Float32Array(MELTS * 6 * 170)
@@ -357,7 +357,7 @@ export function puffs(gl: GL) {
     /** `flits`: what flies says so in the picture's fourth number (steady.ts). `dry`: somebody else draws the water (alp/spray.ts). */
     draw(from: Shades, s: State, view: View, screen: Target, cones: readonly Cone[] = [], flits = false, dry = false) {
       const fx = fxOf(s), under = shadowNow()
-      if (!under && (!fx || (!fx.puffs.length && !fx.ruts.length && !fx.melt.length && !softNow().length && !cones.length && !fx.now && Math.abs(s.ride.v) < WIND.from))) return
+      if (!under && !forNobody(gl) && (!fx || (!fx.puffs.length && !fx.ruts.length && !fx.melt.length && !softNow().length && !cones.length && !fx.now && Math.abs(s.ride.v) < WIND.from))) return
       const k = (made ??= make())
       const strokes = from.tiles()
       // The same picture without its depth: that is read here.
@@ -381,6 +381,20 @@ export function puffs(gl: GL) {
         gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
         gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW, 0, n)
       }
+      // Each of the three in all the ways in which it is ever laid on (gpu.ts).
+      if (forNobody(gl)) for (const [p, to, each, ways] of [[k.floor, k.flat, FLOOR, [[gl.DST_COLOR, gl.SRC_COLOR], [gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA]]], [k.melt, k.run, MELTS, [[gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA]]], [k.air, k.soft, SOFT, [[gl.ONE, gl.ONE_MINUS_SRC_COLOR], [gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA], null]]] as readonly (readonly [Pass, typeof k.soft, number, readonly (readonly [number, number] | null)[]])[]) {
+        begin(p)
+        if (p.at('nearShade')) { bindTexture(gl, 3, from.sharp.depth); p.int('nearShade', 3) }
+        send(to, g, 4 * each)
+        for (const way of ways) {
+          if (way) gl.blendFunc(...way)
+          else { gl.disable(gl.BLEND); gl.colorMask(false, false, false, true) }
+          gl.drawArrays(gl.TRIANGLES, 0, 3)
+        }
+        gl.enable(gl.BLEND)
+        gl.colorMask(true, true, true, false)
+      }
+      if (forNobody(gl)) k.below.tries(view, screen)
       if (under) k.below.draw(under, view, screen, s.night ?? 0, undefined, s.map === 'alp')
       const ruts = fx ? floors(fx, s.tick) : 0
       if (ruts || fx?.now) begin(k.floor)
