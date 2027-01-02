@@ -10,7 +10,7 @@ const REACHES = 15.6
 const OVER = 0.24
 /** As light on white paper, as the film gets it: what each of them throws on the side that looks at it, and what there is on the other one; how high it stands, and how far round from the lens at the most, in radians. */
 interface Source { hue: RGB; back: RGB; high: number; round: number }
-const SKY: Source = { hue: [1.24, 0.63, 0.41], back: [0.12, 0.085, 0.22], high: 0.24, round: 1.12 }
+const SKY: Source = { hue: [1.24, 0.73, 0.5], back: [0.27, 0.22, 0.36], high: 0.3, round: 0.9 }
 const MOON: Source = { hue: [0.41, 0.41, 0.455], back: [0.078, 0.082, 0.118], high: 0.5, round: 1 }
 const LAMP: Source = { hue: [1.28, 0.73, 0.3], back: [0.07, 0.06, 0.085], high: 0.2, round: 0.86 }
 
