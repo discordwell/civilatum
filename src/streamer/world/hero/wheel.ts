@@ -19,7 +19,7 @@ import type { Frame, Shot, Sink, State, V3, Wheel, World } from '../types'
 import { over } from './act'
 import { apart, calmly, clears, holds, onRind, seen, shows, trails } from './arms'
 import { balances, LOW, saved, slipped, topples } from './balance'
-import { boarded, welcomes } from './boards'
+import { awaits, boarded, welcomes } from './boards'
 import { posed } from './worn'
 import { bird } from './bird'
 import { bone, bounds, MIEN } from './bones'
@@ -197,6 +197,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
   if (!r.air) hears(p, s, foot)
   glances(p, s, r, eye)
   if (level && !r.air && !idles.steps && !wet) thinks(p, s, r, eye, pitch, foot)
+  if (level && !s.fall) awaits(p, s, r, foot)
   welcomes(p, s, r, eye)
   // Last of all: whatever is on his mind, his steps go through all of him.
   if (gait && !r.air && !r.hurries && !s.fall && !wet && !idles.steps) carried(p, gait, v, (1 - ease(r.danger * 7)) * (1 - ease(r.crouch * 2)) * ease((age(s, 'land') - 10) / 12))

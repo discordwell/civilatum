@@ -2,7 +2,9 @@ import { add, cross, dirIn, dot, mix3, mul, Sink, smooth, stamp, turned, unit } 
 import { lastSaid, say } from '../ride/moments'
 import { backIn, onDome, type Back, type Dome } from '../hero/dome'
 import type { HeroFrames } from '../hero'
+import { landsIn } from '../hero/hats'
 import { hops, lags } from '../hero/lags'
+import { hatAt } from '../ride/hats'
 import { clamp } from '../ride/tuning'
 import { spun, toFrame } from '../ride/turns'
 import { waterAt } from '../ride/water'
@@ -264,10 +266,16 @@ const SIGN = 2.84
 
 /** Seconds in which he becomes as small as he is up there, or as large as he is down here. */
 const SHRINKS = 0.35
+/** On the alp whoever gets off stays nearly as small as he was up there until he sits on something, and some seconds more: in the air the snail had become as large as the basket she wanted to get to (two art directors, 2027-01-02). Then he grows, so slowly that nobody sees it: seconds from, to; and so much larger he may be meanwhile. */
+const GROWS = { from: 5, to: 40, meanwhile: 1.2 } as const
 /** How large he is now, as a part of what he is on the ground. */
 function sizeNow(me: LiftMe, l: Lift, s: State): number {
   const small = l.small ?? 1
   if (small === 1) return 1
+  if (s.map === 'alp' && me.got !== undefined && (me.does === 'leaves' || me.does === 'there')) {
+    const t = (s.tick - me.got) * DT, up = Math.min(1, small * GROWS.meanwhile)
+    return small + (up - small) * smooth(t / T.leave) + (1 - up) * smooth((t - GROWS.from) / (GROWS.to - GROWS.from))
+  }
   if (me.does === 'rides') return small
   const u = smooth(((s.tick - me.since) * DT) / SHRINKS)
   if (me.does === 'hops') return 1 + (small - 1) * u
@@ -286,6 +294,19 @@ function looks(w: World, s: State, me: LiftMe, tall: number): boolean {
 }
 /** His place in the ring round the mouse, so that no two of them stand in one another. */
 const round = (nth: number, far: number): [x: number, z: number] => [Math.cos(nth * 2.4 + 0.6) * far, Math.sin(nth * 2.4 + 0.6) * far]
+/** On the alp they come one after the other: hedgehog, snail, hat and half an eggshell had been in the air together, and nobody saw who catches whom (two art directors, 2027-01-02). So nobody sets out for his head while another one is on his way there or has just set out from it, nor while a hat is, nor before it has sat there
+ * for so many ticks (`settles`), nor when he rolls over one within so many seconds (`soon`: as near to his way as `near`). */
+const ONE = { settles: 21, leaves: 16, soon: 0.9, near: 2.3 } as const
+function crowded(w: World, s: State, me: LiftMe): boolean {
+  if (!w.map.level) return false
+  const hat = lastSaid(s, 'hat'), r = s.ride, [x, z] = [Math.cos(r.yaw) * r.v, -Math.sin(r.yaw) * r.v]
+  if (hat && s.tick - hat.tick < landsIn(hat.what!) + ONE.settles) return true
+  if (liftsOf(w).some((a) => { const o = meOf(s, a.id); return !!o && o !== me && (o.does === 'hops' || (o.does === 'leaves' && s.tick - o.since < ONE.leaves)) })) return true
+  return !s.auto && w.hats.some((h) => {
+    const laid = s.laid?.[h.hat], at = (!s.found.includes(h.hat) || (laid && !laid.near)) && hatAt(w, s, h)
+    return !!at && Math.abs(at[1] - r.at[1]) < 5 && [0, 0.25, 0.5, 0.75, 1].some((u) => Math.hypot(at[0] - r.at[0] - x * u * ONE.soon, at[2] - r.at[2] - z * u * ONE.soon) < ONE.near)
+  })
+}
 /** How many falls in a minute he puts up with. */
 const enough = (l: Lift): number => (l.sticks ? Infinity : T.enough + ([...l.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 3))
 
@@ -348,7 +369,10 @@ export function lift(l: Lift): LiftActor {
           me.full = s.tick
           return say(s, 'lift-full', 2, me.at, 1, l.id)
         }
-        if (now) return board(me, s, w)
+        const waits = now && crowded(w, s, me)
+        if (now && !waits) return board(me, s, w)
+        // Whoever does not run after him asks again in the next tick.
+        if (waits && boards) return
         say(s, 'lift-comes', 2, me.at, 1, l.id)
         return go(me, s, 'comes')
       }
@@ -360,7 +384,7 @@ export function lift(l: Lift): LiftActor {
           // A duckling does not let him go any more.
           return l.sticks && !full ? go(me, s, 'runs') : stays(me, s)
         }
-        if (!s.fall && t > 0.4 && (t > T.comes || far < 4.4)) return board(me, s, w)
+        if (!s.fall && t > 0.4 && (t > T.comes || far < 4.4) && !crowded(w, s, me)) return board(me, s, w)
         return walk(me, w, r.at, far > 2.6 ? Math.min(20, Math.abs(r.v) + 4.5) : 0)
       }
       case 'hops': {

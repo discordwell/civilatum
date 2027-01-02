@@ -1,11 +1,30 @@
 import { clamp, ease, mix } from '../../roll/math'
 import { between, pair, toward, type Pose } from '../../roll/pose'
 import { lastSaid } from '../ride/moments'
-import type { State, Wheel } from '../types'
+import type { Frame, State, V3, Wheel } from '../types'
 import { LOW } from './balance'
 import { FACES, turnsInto } from './faces'
+import { relative } from './frame'
 
 // Somebody jumps onto his head (isle/lift.ts): the helmet dips under it and so does all of him, he looks up at once to see who it is, and is pleased. All of it out of the moment alone.
+
+/** On the alp his eyes are with whoever wants to get on before that one sets out, go along with him through the air, and after whoever jumps off: so one sees who it is about (two art directors, 2027-01-02: "nobody looks at either of them"). So near he has to wait, in metres, and no farther round than that; and his head comes so many seconds after his eyes and goes so far. */
+const SEES = { near: 7.5, ahead: -0.1, off: 40, head: 0.08, turns: 0.4 } as const
+export function awaits(p: Pose, s: State, r: Wheel, foot: Frame): void {
+  let [best, much, t]: [V3 | null, number, number] = [null, 0, 0]
+  for (const m of Object.values(s.cast) as { does?: string; since?: number; at?: V3; nth?: number; q?: unknown; rode?: number }[]) {
+    // (Whoever wants a lift has all of these; others do things, too.)
+    if (!m?.does || !m.at || m.nth === undefined || !m.q || m.since === undefined) continue
+    const gone = s.tick - m.since, [x, , z] = relative(foot, m.at), far = Math.hypot(m.at[0] - r.at[0], m.at[2] - r.at[2])
+    const now = m.does === 'hops' ? 1 : m.does === 'leaves' ? 0.96 : m.does === 'there' && gone < SEES.off ? 0.9 * (1 - gone / SEES.off) : m.does === 'comes' ? 0.9 : m.does === 'waits' && far < SEES.near && x / (Math.hypot(x, z) || 1) > SEES.ahead ? 0.8 * ease((SEES.near - far) / 1.2) : 0
+    if (now > much) [best, much, t] = [m.at, now, gone / 60]
+  }
+  const free = much * (1 - clamp(r.danger * 5))
+  if (!best || free <= 0) return
+  const to = relative(foot, [best[0], best[1] + 0.4, best[2]]), way = clamp(Math.atan2(-to[2], to[0]), -1.6, 1.6), high = Math.atan2(to[1] - 1.5, Math.hypot(to[0], to[2]))
+  toward(p, free, { gaze: to, you: 0, mine: 1, ears: 0.6 })
+  toward(p, free * ease((t - SEES.head) / 0.16), { turn: mix(p.turn, way - p.yaw, SEES.turns), nod: p.nod + 0.3 * clamp(high, -0.5, 0.8) * (s.hats.length ? 0.5 : 1) })
+}
 
 /** Seconds since somebody has got on, and how heavy he is: a duckling 0.3, Grandma 1. */
 function since(s: State): [t: number, heavy: number] {
