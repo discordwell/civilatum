@@ -20,10 +20,10 @@ it('takes the snow up from the ground as he rolls, and he stands on what is ther
     seen.push(there(s))
     if (c && snow > 0.05) off = Math.max(off, Math.abs(standsIn(c, s.ride, s.ride.radius - snow).ground - s.ride.radius) / s.ride.radius)
   }
-  // Not all at once, and less and less of it is bare until he has been round once.
+  // Not all at once, and less and less of it is bare until he has been round once. (Between its lobes one always sees the cheese.)
   expect(seen.some((u) => u > 0.2 && u < 0.5)).toBe(true)
   for (const [i, u] of seen.entries()) if (i) expect(u).toBeGreaterThan(seen[i - 1]! - 0.02)
-  expect(seen.at(-1)).toBeGreaterThan(0.75)
+  expect(seen.at(-1)).toBeGreaterThan(0.5)
   // (Its lobes are not all as thick as the thickest, which is what the ride goes by.)
   expect(off).toBeLessThan(0.2)
 })
@@ -36,7 +36,7 @@ it('tells of every piece that comes off, also when the ride takes all of it at o
   s.ride.snow = 0
   s.tick++
   const gone = shedSince(s, s.tick - 1)
-  expect(gone.reduce((sum, it) => sum + it.to - it.from, 0)).toBeGreaterThan(4.5)
+  expect(gone.reduce((sum, it) => sum + it.to - it.from, 0)).toBeGreaterThan(3.2)
   expect(there(s)).toBe(0)
 })
 
