@@ -1,4 +1,6 @@
 import { add, atIn, clamp, dice, mix3, mul, turned, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { bone, bounds, MIEN } from '../../../hero/bones'
+import { UPRIGHT } from '../../../hero/rolls'
 import { hills, rise } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { ALP } from '../../stuff'
@@ -79,6 +81,15 @@ const kept = (id: string, how: (n: number) => Frame, coat: Coat, more: number, a
   return { id: `alp.small.${id}.${n}`, draw: draws(2), between: { upto: 30, draw: draws(1) }, far: draws(0), plain: 11, seen: 95 }
 })
 const FRONT = (): Frame => standsSo([0, 0, 0]), FLAT = (): Frame => turned([0, HALF, 0], 0, -Math.PI / 2)
+/** Those beside his own are the very wheel he rides (draw/dairy.ts, draw/alp/wheel.ts), or one would know at once which of them is his. `o`: where it stands, as `standsSo` has it; `turn`: how its picture hangs. */
+function his(m: Sink, o: V3, turn: number): void {
+  const { o: mid, x, y, z } = standsSo(o), [c, n] = [Math.cos(turn - UPRIGHT), Math.sin(turn - UPRIGHT)], f: Frame = { o: mid, x: add(mul(x, c), y, n), y: add(mul(y, c), x, -n), z }, wax = new Array<number>(MIEN).fill(0)
+  wax[0] = 0.012
+  // Its tab stands off a little, as somebody has left it.
+  wax[1] = 0.3 + 0.5 * dice(o[2])
+  bone(m, f, 'whole', f.x[1], f.y[1], f.z[1], mid[1] - o[1], wax)
+  bounds(m, f, 1, 1, 0.51)
+}
 /** What has been pulled off it lies before it and curls. */
 function curl(s: Sink, n: number): void {
   const on = (u: number, v: number): V3 => { const a = u * 5.2 + n, r = 0.16 + 0.17 * u; return [0.72 + Math.cos(a) * r, 0.03 + (v - 0.5) * 0.02 + 0.24 * v * (1 - 0.35 * u), 0.25 + Math.sin(a) * r] }
@@ -96,7 +107,7 @@ function rack(site: Site, x: number, from: number, bays: number, front: 1 | -1, 
   // To the lens it is one thing with all that lies on it: nobody bumps into a cheese on a shelf, and it had looked out from between two of them.
   const high = near ? 17.6 : 13.6, long = bays * BAY
   site.actor({ id: `cellar.rack.${seed}`, at: [x, FLOOR, from + long / 2], wakes: 90, begin: () => 0, step() {}, draw() {}, hides: () => [{ shape: 'box', f: { o: [x, FLOOR + high / 2, from + long / 2], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, half: [DEEP + 0.5, high / 2, long / 2 + 0.35], floor: 'wood' }] })
-  const levels = near ? SHELVES : SHELVES.slice(0, 4), roll = (i: number, j: number, k: number): number => dice(seed + i * 31 + j * 7 + k * 3)
+  const row: { o: V3; turn: number }[] = [], levels = near ? SHELVES : SHELVES.slice(0, 4), roll = (i: number, j: number, k: number): number => dice(seed + i * 31 + j * 7 + k * 3)
   for (let b = 0; b <= bays; b++) {
     const z = from + b * BAY
     for (const k of near ? [-1, 1] : [front]) {
@@ -113,19 +124,21 @@ function rack(site: Site, x: number, from: number, bays: number, front: 1 | -1, 
     if (near && j < 3) for (const k of j ? [-1, 1] : [1]) piece(site, [x - k * 0.78, FLOOR + y + 1.95, z - 0.1], [x - k * 0.78, FLOOR + y + 1.95, z + BAY + 0.1], { high: 0.13, wide: 0.16, c: SPRUCE, end: RINGS, stuff: ALP.board, cut: ALP.cut, n: 3, bow: 0.03, rough: 0.2, square: 9, solid: false, seen: 60 })
     for (let i = 0; i < 4; i++) {
       // In his row they stand with their picture to the front, one beside the other.
-      const row = near && !j, at: V3 = [x + (row ? 0 : 0.1 * (roll(b, j, i) - 0.5)), FLOOR + y + 0.15, z + 1.35 + i * 2.55 + (row ? 0.05 : 0.12) * (roll(b, j, i + 20) - 0.5)]
+      const first = near && !j, at: V3 = [x + (first ? 0 : 0.1 * (roll(b, j, i) - 0.5)), FLOOR + y + 0.15, z + 1.35 + i * 2.55 + (first ? 0.05 : 0.12) * (roll(b, j, i + 20) - 0.5)]
       // The gap: that was his.
-      if (row && Math.hypot(at[0] - HIS.x, at[2] - HIS.z) < 1.2) continue
-      if (!row && roll(b, j, i + 40) < 0.035) continue
-      const v = 0.84 + 0.26 * roll(b, j, i + 90), tint: RGB = [v, v, v], kind = row && b < 1 && seed === 3 ? 0 : roll(b, j, i + 130), high = { y: at[1], abs: true, tint } as const
+      if (first && Math.hypot(at[0] - HIS.x, at[2] - HIS.z) < 1.2) continue
+      if (!first && roll(b, j, i + 40) < 0.035) continue
+      const v = 0.84 + 0.26 * roll(b, j, i + 90), tint: RGB = [v, v, v], kind = first && b < 1 && seed === 3 ? 0 : roll(b, j, i + 130), high = { y: at[1], abs: true, tint } as const
+      if (first && b < 2 && seed === 3 && kind < 0.58) { row.push({ o: [at[0] + 0.1, at[1], at[2]], turn: (roll(b, j, i + 150) - 0.5) * 0.24 }); continue }
       // Whoever lies among them lies flat; those that stand look into the aisle, some of them not quite.
-      const shows = (of: readonly Prop[], turn: number): void => void site.put(of[(i + b * 3 + j + (row ? 0 : seed)) % of.length]!, at[0] + front * 0.1, at[2], { ...high, yaw: (front > 0 ? 0 : Math.PI) + turn })
-      if (row || kind < 0.42) { shows(kind < 0.58 ? SMALL.front : kind < 0.86 ? SMALL.paper : SMALL.begun, row && kind < 0.8 ? 0 : (roll(b, j, i + 140) - 0.5) * 1.5); continue }
+      const shows = (of: readonly Prop[], turn: number): void => void site.put(of[(i + b * 3 + j + (first ? 0 : seed)) % of.length]!, at[0] + front * 0.1, at[2], { ...high, yaw: (front > 0 ? 0 : Math.PI) + turn })
+      if (first || kind < 0.42) { shows(kind < 0.58 ? SMALL.front : kind < 0.86 ? SMALL.paper : SMALL.begun, first && kind < 0.8 ? 0 : (roll(b, j, i + 140) - 0.5) * 1.5); continue }
       if (kind < 0.68) { site.put((kind < 0.58 ? SMALL.flat : SMALL.pressed)[i % (kind < 0.58 ? 2 : 1)]!, at[0], at[2], { ...high, yaw: roll(b, j, i + 80) * 6.28 }); continue }
       const age = clamp((bays - b - 0.5) / bays * 3.6 + (roll(b, j, 50) - 0.5) * 1.6 + (roll(b, j, i + 60) - 0.5) * 0.5, 0, 3.49)
       site.put(CHEESES[Math.floor(age)]![(i + b * 2 + j + Math.floor(seed / 2)) % 4]!, at[0], at[2], { ...high, yaw: roll(b, j, i + 80) * 6.28, size: 0.95 + 0.09 * roll(b, j, i + 100) })
     }
   }
+  if (row.length) site.actor({ id: 'cellar.row', at: row[0]!.o, wakes: 95, begin: () => 0, step() {}, draw(_me, sink) { for (const { o, turn } of row) his(sink, o, turn) } })
 }
 
 const COPPER: RGB = [0.78, 0.4, 0.22], SOOT: RGB = [0.09, 0.075, 0.07], IRON: RGB = [0.12, 0.115, 0.11]

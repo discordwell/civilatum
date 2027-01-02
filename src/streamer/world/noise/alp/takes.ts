@@ -56,6 +56,8 @@ export const ALP_TAKES: readonly AlpTake[] = [
   // ---- the eight one hears first
   { name: 'alp.first', sec: 42, draw: (o) => trip(o, { sec: 41, keys: 'bot' }) },
   { name: 'alp.yard', sec: 40, draw: (o) => trip(o, { sec: 39, at: 'yard.gate', bells: 1, each: calm, keys: (_w, s) => ({ drive: s.tick > 560 && s.tick < 800 ? 1 : s.tick < 900 && s.tick > 800 ? -0.4 : 0, squeak: s.tick > 1500 && s.tick < 1507 }) }) },
+  // Three minutes as the autopilot rides them, from the cellar on: whoever changes what his cheese sounds like hears all of its grounds in it.
+  { name: 'alp.long', sec: 180, draw: (o) => trip(o, { sec: 179, keys: 'bot' }) },
   { name: 'alp.ride', sec: 60, draw: (o) => trip(o, { sec: 59, at: [66, -190, 0], bells: 5, hour: 0.3, keys: back() }) },
   { name: 'alp.wood', sec: 45, draw: (o) => trip(o, { sec: 44, at: [-120, -177, Math.PI], bells: 4, hour: 0.35, keys: stops(12, 34) }) },
   { name: 'alp.three', sec: 26, draw: (o) => trip(o, { sec: 25, at: 'edge.view', bells: 3, hour: 0.1, keys: stands, each: (s, w, t) => { calm(s); for (const [n, when] of [[0, 2], [3, 9], [5, 16]] as const) if (once(t, when)) ring(s, w, n) } }) },

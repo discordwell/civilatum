@@ -11,6 +11,9 @@ const GIVES = { rolls: 0.022, lands: 0.1 } as const
 /** How much of its radius it gives under itself now. */
 export const gives = (s: State, r: Wheel): number => (r.air || s.fall ? 0 : GIVES.rolls + GIVES.lands * clamp(poise(s).dent))
 
+/** So far has it turned when the labels on its sides hang upright: their picture is laid on so that one sees the peeled stretch beside it (`facePos` in draw/alp/wheel.ts), and turned by nothing its tab is straight down. */
+export const UPRIGHT = Math.atan2(0.932, 0.362)
+
 /** The ground under it in its own numbers, for the card, which pushes up whatever would be below (draw/fit.ts): how high a point of it is over that is x a + y b + z c + d. */
 export const groundIn = ({ o, x, y, z }: Frame, at: V3, up: V3): readonly [number, number, number, number] => {
   const on = (v: V3): number => v[0] * up[0] + v[1] * up[1] + v[2] * up[2]

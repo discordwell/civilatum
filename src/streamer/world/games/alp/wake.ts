@@ -1,14 +1,14 @@
 import { add, mul, smooth, sub, turned, unit, within } from '../../../deadwatch/ending/mesh'
 import { tower } from '../../hero/hats'
 import { mouse } from '../../hero/mouse'
-import { gives } from '../../hero/rolls'
+import { gives, UPRIGHT } from '../../hero/rolls'
 import { drawWheel } from '../../hero/wheel'
 import { spin } from '../../../roll/cheese'
 import { clamp, wrap } from '../../ride/tuning'
 import { say } from '../../ride/moments'
 import type { HeroFrames } from '../../hero/props'
 import type { Eye, Input, Shot, Sink, Spot, State, V3, Wheel, World } from '../../types'
-import { cheese, foot, hubOf, lid, looks, pose, T, TALL, type Bed } from './bed'
+import { cheese, foot, hubOf, lid, looks, pose, STEP, T, TALL, type Bed } from './bed'
 import { watched } from './shots'
 import type { First, Rules } from './state'
 
@@ -35,9 +35,8 @@ const spots = (w: World): { bed: Spot; aisle: Spot; door: V3; cellar: boolean } 
 
 export function begins(s: State, w: World): First {
   const { bed, cellar } = spots(w)
-  Object.assign(s.ride, { at: bed.at, yaw: facesTo(bed.yaw), turn: 0 } satisfies Partial<Wheel>)
+  Object.assign(s.ride, { at: bed.at, yaw: facesTo(bed.yaw), turn: UPRIGHT } satisfies Partial<Wheel>)
   s.held = HELD
-  s.gear = { ...s.gear, head: 'bare' }
   return { is: 'sleeps', since: s.tick, cellar }
 }
 const HELD = 'wakes'
@@ -101,14 +100,13 @@ function sleeps(f: First, s: State, w: World, t: number): void {
   s.foot = s.act = null
   if (t >= T.goes) {
     const long = T.there - T.goes, p = round(w, (t - T.goes) / long), was = round(w, Math.max(0, (t - T.goes - 1) / long))
-    return void Object.assign(ride, { at: p.at, yaw: p.yaw, turn: p.roll, v: (p.roll - was.roll) * 60, lean: 0 } satisfies Partial<Wheel>)
+    return void Object.assign(ride, { at: p.at, yaw: p.yaw, turn: UPRIGHT + p.roll, v: (p.roll - was.roll) * 60, lean: 0 } satisfies Partial<Wheel>)
   }
   const { at, rolls } = cheese(bed, t)
-  Object.assign(ride, { at, yaw: facesTo(bed.yaw), turn: rolls, v: 0, lean: 0, leanV: 0, air: 0 } satisfies Partial<Wheel>)
-  s.gear = { ...s.gear, head: 'helmet' }
+  Object.assign(ride, { at, yaw: facesTo(bed.yaw), turn: UPRIGHT + rolls, v: 0, lean: 0, leanV: 0, air: 0 } satisfies Partial<Wheel>)
   if (t < T.stands) s.foot = foot(bed, t)
   const now = (tick: number): boolean => t === tick
-  if (t > T.walks && t < T.drops && (t - T.walks) % 18 === 0) say(s, 'knock', 1, at, 0.3, 'box')
+  if (t > T.walks && t < T.drops && (t - T.walks) % STEP === 0) say(s, 'knock', 1, at, 0.3, 'box')
   if (now(T.lands)) say(s, 'land', 1, foot(bed, t).o, 0.15, 'him')
   if (now(T.down)) say(s, 'land', 2, at, 0.6, 'cheese')
   if (now(T.lid)) say(s, 'lid', 2, at, 0.7)
@@ -122,7 +120,7 @@ export function hero(f: First, sink: Sink, s: State, w: World, shot: Shot): bool
   const t = s.tick - f.since
   if (f.is !== 'sleeps' || t >= T.stands) return false
   const bed = bedOf(w), r = s.ride as Wheel, c = cheese(bed, t), hub = hubOf(bed, c), give = gives(s, r), frames: HeroFrames = {}
-  drawWheel(sink, s, within({ ...hub, o: add(hub.o, [0, 1, 0], -give) }, spin(c.rolls)), r.radius, { at: c.at, up: [0, 1, 0], give })
+  drawWheel(sink, s, within({ ...hub, o: add(hub.o, [0, 1, 0], -give) }, spin(UPRIGHT + c.rolls)), r.radius, { at: c.at, up: [0, 1, 0], give })
   const on = foot(bed, t), top = mouse(sink, { ...s, foot: on, tall: TALL }, on, pose(t, s.tick), 1, shot, frames, undefined, (head) => lid(bed, t, head))
   tower(sink, s, top, frames.body)
   return true

@@ -5,14 +5,15 @@ import { clamp } from '../../ride/tuning'
 import type { Frame, Spot, V3 } from '../../types'
 
 // Who sits there among the cheeses, and how he gets up (wake.ts says when): in a row in which a laughing mouse is printed on every one he sleeps sitting before his own, his head where its picture is. He looks at the one beside him, and at the other one,
-// yawns, and for as long as that lasts there is no telling which of them is the picture. Then he hops down, and his cheese waddles after him with his helmet on it, drops, and the helmet comes down on his head.
+// yawns as they laugh, head back and a paw at his mouth, and for as long as that lasts there is no telling which of them is the picture. Then he hops down, and his cheese waddles after him with his helmet on it, drops, and the helmet comes down on his head.
 // All of it is worked out from the tick, so a film shows the same again.
 
 /** Ticks since the game began. One sees something; he opens his eyes; looks at the one beside him, at the other one, at you; yawns; gets on his feet; hops; is down; his cheese sets out after him; steps off the shelf; is down; his helmet is on his head; he has
  * pushed it up; crouches; is off the ground; is up on it; rolls off; and stands in the aisle. */
 export const T = { dark: 12, light: 66, eyes: 130, left: 162, right: 193, you: 224, yawns: 242, up: 314, hops: 334, lands: 354, walks: 346, drops: 400, down: 420, lid: 448, sees: 464, turns: 476, leaps: 490, stands: 514, goes: 534, there: 622 } as const
 /** Metres out from where it stands on the shelf to where it comes down, and to the edge between the two; and a step of it takes so many ticks. */
-const OUT = { all: 3.3, edge: 1.75 } as const, STEP = 18
+const OUT = { all: 3.3, edge: 1.75 } as const
+export const STEP = 18
 /** Half as thick as his cheese is, and so far it leans back against the rail as long as somebody leans on it: as those beside it (alp/places/yard/cheeses.ts). */
 const HALF = 0.485, LEANS = 0.11
 /** As large as he is on his cheese, he is on the ground too. */
@@ -46,18 +47,18 @@ export function hubOf(bed: Bed, { at, leans, turns }: Stands): Frame {
   return { o: add(add(add(at, out, -edge), y, 1), z, edge), x: cross(y, z), y, z }
 }
 
-/** Where he is as long as he is not on it: his soles, or where he sits. */
-function footOf(bed: Bed, t: number): { at: V3; yaw: number } {
+/** Where he is as long as he is not on it: his soles, or where he sits; x the way he faces. */
+export function foot(bed: Bed, t: number): Frame {
   const sits: V3 = [0.8, 0, 0], edge: V3 = [1.12, 0, 0.1], down: V3 = [4.5, bed.floor - bed.at[1], 1.75], top: V3 = [OUT.all, down[1] + 2, 0]
   const u = clamp((t - T.hops) / (T.lands - T.hops)), v = clamp((t - T.leaps) / (T.stands - T.leaps))
   const at: V3 = t < T.hops ? mix3(sits, edge, ease(t, T.up, T.hops - 4)) : t < T.leaps ? add(mix3(edge, down, u), [0, 1, 0], 4 * u * (1 - u) * 0.75) : add(mix3(down, top, v), [0, 1, 0], 4 * v * (1 - v) * 0.95)
   // He startles at the thump behind him.
   const start = t >= T.down && t < T.down + 12 ? 0.16 * Math.sin((Math.PI * (t - T.down)) / 12) : 0
-  const sees = -0.5 * ease(t, T.lands - 6, T.lands + 6) * (1 - ease(t, T.turns - 4, T.turns + 6)), to = Math.atan2(-(top[2] - down[2]) * -1, top[0] - down[0])
-  const yaw = bed.yaw + (t < T.turns - 4 ? sees : lerp(sees, lerp(2.2, Math.PI / 2, ease(v, 0.1, 0.9)), ease(t, T.turns - 4, T.turns + 8))) + 0 * to
-  return { at: add(from(bed, at), [0, 1, 0], start), yaw }
+  const sees = -0.5 * ease(t, T.lands - 6, T.lands + 6) * (1 - ease(t, T.turns - 4, T.turns + 6))
+  // He looks over his shoulder first, turns round to it, and comes down the way it will roll.
+  const yaw = bed.yaw + lerp(sees, lerp(2.2, Math.PI / 2, ease(v, 0.1, 0.9)), ease(t, T.turns - 4, T.turns + 8))
+  return turned(add(from(bed, at), [0, 1, 0], start), yaw)
 }
-export const foot = (bed: Bed, t: number): Frame => { const { at, yaw } = footOf(bed, t); return turned(at, yaw) }
 
 /** His helmet, as long as it is not on his head: on his cheese, like on a bedpost, and then in the air. `head`: as it sits on him. */
 export function lid(bed: Bed, t: number, head: Frame): Frame {
@@ -76,9 +77,9 @@ export function pose(t: number, tick: number): Pose {
   const p = standing(), breath = Math.sin(tick * 0.055), sleeps = 1 - ease(t, T.eyes, T.eyes + 24)
   // Sitting: his back on his cheese, his soles to us, both paws on his belly.
   const lap: Pose['hands'] = [[0.5, -0.16 + 0.03 * breath, -0.13], [0.52, -0.2 + 0.03 * breath, 0.15]]
-  Object.assign(p, { ...FACES.calm, up: 0.49 + 0.012 * breath, yaw: 0, hips: 0, turn: 0, nod: 0.2, roll: 0.1, coil: 0.16 + 0.05 * breath, feet: pair(0.78, 0.2, 0.44), toes: [1.2 + 0.1 * Math.sin(tick * 0.05), 1.2], hands: lap, arms: 0.95, curl: 0.9, lift: -0.2, wag: 0.1, gaze: [6, 0.9, 0], you: 0, mine: 1 } satisfies Partial<Pose>)
-  // He sleeps as they laugh: his head back, and his mouth a little open.
-  toward(p, sleeps, { shut: 1, low: 0.5, arch: 0.25, mouth: 0.26 + 0.05 * breath, smile: 0.5, nod: 0.26, ears: -0.05 })
+  Object.assign(p, { ...FACES.calm, up: 0.57 + 0.012 * breath, yaw: 0, hips: 0, turn: 0, nod: 0.2, roll: 0.1, coil: 0.16 + 0.05 * breath, feet: pair(0.78, 0.2, 0.44), toes: [1.2 + 0.1 * Math.sin(tick * 0.05), 1.2], hands: lap, arms: 0.95, curl: 0.9, lift: -0.2, wag: 0.1, gaze: [6, 0.9, 0], you: 0, mine: 1 } satisfies Partial<Pose>)
+  // He sleeps as they laugh on their labels (draw/alp/label.ts): his head thrown back to that side, and his mouth open.
+  toward(p, sleeps, { shut: 1, low: 0.5, arch: 0.25, mouth: 0.44 + 0.07 * breath, smile: 0.5, yaw: -0.14, turn: -0.42, nod: 0.44, cock: 0.05, ears: -0.05 })
   // Half open; again; and then they are open.
   const opens = ease(t, T.eyes, T.eyes + 10) * 0.45 + ease(t, T.eyes + 20, T.eyes + 27) * 0.55
   if (t >= T.eyes) p.shut = clamp(1 - opens + pulse(t, T.eyes + 11, 9) + 1.3 * pulse(t, T.you + 6, 9))
@@ -91,8 +92,9 @@ export function pose(t: number, tick: number): Pose {
   toward(p, between(t, T.you, T.yawns + 4, 6), { ...FACES.unsure, turn: 0, nod: 0.1, cock: 0.14, ears: 0.1, you: 1, mine: 0 })
   // He yawns, and there are only laughing mice.
   const yawns = between(t, T.yawns, T.up - 4, 17), stretches = between(t, T.yawns + 30, T.up, 12)
-  toward(p, yawns, { ...FACES.joy, shut: 1, mouth: 1, smile: 0.4, nod: 0.36, cock: 0, turn: 0, you: 0, ears: 0.1 })
+  toward(p, yawns, { ...FACES.joy, shut: 1, mouth: 1, smile: 0.4, yaw: -0.2, turn: -0.46, nod: 0.52, cock: 0.06, you: 0, ears: 0.1, hands: [[0.84, 0.66, -0.5], lap[1]] })
   toward(p, stretches, { hands: [[0.05, 1.02, -1.02], [0.05, 1.08, 1]], arms: 1.2, splay: 1, toes: [0.7, 0.7], feet: pair(0.86, 0.22, 0.5), roll: 0.2 })
+  if (t > T.yawns + 12) p.shut = Math.max(p.shut, 1 - ease(t, T.up - 5, T.up + 4))
   // On his feet, to the edge, and down.
   const stands = ease(t, T.up, T.up + 12), crouches = between(t, T.hops - 9, T.hops + 1, 5), flies = between(t, T.hops, T.lands, 4), lands = t >= T.lands ? Math.exp(-(t - T.lands) / 6) : 0
   toward(p, stands, { ...FACES.calm, ...standing(), yaw: 0.16, turn: 0.1, nod: 0.1, hands: pair(0.3, -0.1, 0.7), ears: 0.1, gaze: [3, -1, 0], you: 0, mine: 1 })
@@ -125,7 +127,7 @@ export function pose(t: number, tick: number): Pose {
 interface Look { at: V3; aim: V3; wide: number; /** From when on it is all there is, and for how long it has been on its way. */ by: number; in: number }
 const LOOKS: readonly Look[] = [
   // Along the row, one laughing mouse after the other, to the one that does not.
-  { at: [5.5, 1.35, 10.2], aim: [0, 1.05, 9.2], wide: 0.68, by: 0, in: 1 }, { at: [5.6, 1.25, 0.5], aim: [0.2, 1.06, -0.05], wide: 0.68, by: 138, in: 142 }, { at: [5.1, 1.2, 0.35], aim: [0.3, 1.06, 0], wide: 0.66, by: T.yawns + 20, in: 120 },
+  { at: [5.5, 1.35, 10.2], aim: [0, 1.05, 9.2], wide: 0.68, by: 0, in: 1 }, { at: [5.6, 0.8, 0.45], aim: [0.2, 1.1, -0.05], wide: 0.68, by: 138, in: 142 }, { at: [5.5, 0.78, 0.25], aim: [0.3, 1.1, -0.02], wide: 0.66, by: T.yawns + 20, in: 120 },
   { at: [9.4, 0.5, 1.9], aim: [3, -0.15, 0.95], wide: 0.66, by: T.lands + 8, in: 44 }, { at: [9.2, 1.1, 2.3], aim: [3.5, 0.75, 0.3], wide: 0.78, by: T.stands + 4, in: 60 },
 ]
 /** As far as he is with it. Upright there is no room beside him: from farther off one sees at least half of who sits there. */
