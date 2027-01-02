@@ -1,12 +1,13 @@
 import { expect, it } from 'vitest'
-import { atIn, len, Sink } from '../../deadwatch/ending/mesh'
+import { atIn, FLOATS, len, mix3, Sink } from '../../deadwatch/ending/mesh'
 import { buildNow } from '../land/build'
 import { lens } from '../land/lens'
 import { create } from '../ride/engine'
 import { newMind } from '../ride/mind'
 import { park } from '../ride/park'
 import type { V3, Wheel } from '../types'
-import { framesOf } from './bones'
+import { framesOf, MARK } from './bones'
+import { relative } from './frame'
 import { wheel } from './wheel'
 
 const field = buildNow({ ...park, id: 'field', half: 200, sea: null, level: { grass: () => 0 }, land: () => 0, paint: () => ({ floor: 'grass' }), places: [], roads: [], waters: [], build: undefined, start: { at: [0, 0, 0], yaw: 0 } })
@@ -81,5 +82,35 @@ it('on the alp nobody sees his bare tail between his legs when he turns round to
       }
     }
   }
+  expect(bad).toEqual([])
+})
+
+it('on the alp no arm of his is in his open mouth, however he screams', () => {
+  // The round end of his own arm lay on his tongue when the hen had him by the cheek (two art directors, 2027-01-02): in the film in one of eleven pictures in which his mouth was open.
+  const bad: string[] = []
+  let open = 0
+  for (let side = 0; side < 12; side++) for (const lean of [-0.3, 0, 0.3]) {
+    const s = rider(), r = s.ride as Wheel, m = new Sink(), a = (side * Math.PI) / 6
+    Object.assign(r, { v: 6, lean, leanV: 0 })
+    s.act = { kind: 'flee', tick: s.tick }
+    for (let n = 0; n < 50; n++) {
+      r.turn += 24 / 60 / r.radius
+      s.tick += 2
+      const [x, y, z] = r.at
+      m.clear()
+      wheel(m, s, r, field, lens({ at: [x + 9 * Math.cos(a), y + 3, z + 9 * Math.sin(a)], aim: [x, y + 3, z], up: [0, 1, 0], wide: 0.75 }, 1600, 900))
+      let i = 0
+      while (m.data[i + 9] !== MARK) i += 3 * FLOATS
+      // What the painter is told of his mouth, and where his jaw is then (draw/mien.ts).
+      const gape = m.data[i + 8]!, f = framesOf(m)!
+      if (n < 8 || gape < 0.3) continue
+      open++
+      for (const arm of [9, 12]) for (let k = 0; k <= 12; k++) {
+        const u = k / 6, j = Math.min(1, Math.floor(u)), [ahead, up, aside] = relative(f[0]!, mix3(f[arm + j]!.o, f[arm + j + 1]!.o, u - j))
+        if (ahead > 0.42 && ahead < 0.85 && Math.abs(aside) < 0.2 && up < -0.27 && up > -0.16 - (ahead - 0.02) * Math.tan(0.17 + 0.43 * gape)) bad.push(`${side * 30} degrees round, lean ${lean}, tick ${n}: ${arm === 9 ? 'left' : 'right'} arm, ${u.toFixed(1)} of the way`)
+      }
+    }
+  }
+  expect(open).toBeGreaterThan(300)
   expect(bad).toEqual([])
 })
