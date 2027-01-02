@@ -67,8 +67,8 @@ const FROG_FIGURE = figure({
 })
 
 const ME = {}
-/** As round as that on top, in his own measure, and no more. */
-const SLIM = 0.85
+/** As round as that on top, and half as wide as that, in his own measure, and no more. */
+const SLIM = { round: 0.85, wide: 0.82 } as const
 /** How long a jump up there takes, in ticks: he goes up as whoever is thrown up does (isle/pile.ts), and that is what carries him (settle.ts). */
 export const JUMP = 36
 export interface Jumps { /** The tick at which he jumped last, and the one at which he will. */ at: number; next: number }
@@ -79,7 +79,7 @@ export function frog(s: Sink, p: LiftPose): void {
   const goes = p.does === 'runs' || p.does === 'walks', beat = goes ? (now * (p.does === 'runs' ? 2.3 : 1.2)) % 1 : 0
   const u = goes ? clamp((beat - 0.3) / 0.7) : jumps && rides ? clamp((now * 60 - jumps.at) / JUMP) : p.does === 'hops' || p.does === 'leaves' ? 0.4 : 1, up = u > 0 && u < 1 ? 4 * u * (1 - u) : 0
   const before = jumps && rides ? smooth(1 - clamp((jumps.next - now * 60) / 14)) * +(jumps.next > now * 60) : goes ? smooth(beat / 0.28) * +(beat < 0.3) : 0, after = jumps && rides && u >= 1 ? 1 - smooth((now * 60 - jumps.at - JUMP) / 16) : 0
-  const flat = p.does === 'flies' ? 1 : 0, crouch = Math.max(before * 0.2, after * 0.26, 0.12 * p.danger) + 0.01 * Math.sin(now * 1.7)
+  const flat = p.does === 'flies' ? 1 : 0, crouch = Math.max(before * 0.2, after * 0.26, 0.24 * p.squash, 0.12 * p.danger) + 0.01 * Math.sin(now * 1.7)
   const long = u > 0 && u < 1 ? smooth(u / 0.12) * smooth((1 - u) / 0.3) : flat
   // His nose goes up as he jumps and down as he lands.
   const pitch = (u > 0 && u < 1 ? 0.55 * (0.5 - u) * 1.6 - 0.5 * long : 0) - 0.62 * flat, high = goes ? up * 0.8 : 0
@@ -91,8 +91,8 @@ export function frog(s: Sink, p: LiftPose): void {
   // A frog shuts his eyes by pulling them in.
   const t = now * 0.23 + 0.4, lids = Math.max(p.asleep ?? 0, clamp(1.3 - Math.abs((t % 1) - 0.5) * 26), after > 0.6 ? 1 : 0, flat * 0.0), sunk = 0.05 * lids
   const eye = (k: number): Frame => sized(at(head, [EYE[0] - HEAD[0] - sunk * 0.3, EYE[1] - HEAD[1] - sunk, (EYE[2] - sunk * 0.4) * k]), 1 + 0.1 * long + 0.08 * p.danger)
-  // What he sits on is slim: he holds it as he would a stalk, and his toes go down along it.
-  const slim = rides && p.dome ? clamp((SLIM - dot(p.dome.x, p.dome.x) / len(p.dome.y)) * 2.5) * (1 - long) : 0
+  // What he sits on is slim: he holds it as he would a stalk, and his toes go down along it; and where it is broad on top and ends under his feet, they bend over its edge, half as far.
+  const slim = rides && p.dome ? Math.max(clamp((SLIM.round - dot(p.dome.x, p.dome.x) / len(p.dome.y)) * 2.5), 0.5 * clamp((SLIM.wide - len(p.dome.x)) * 7)) * (1 - long) : 0
   const legs = Object.fromEntries(([['R', 1], ['L', -1]] as const).flatMap(([n, k]) => {
     const hip = atIn(body, [HIP[0], HIP[1], HIP[2] * k]), shoulder = atIn(body, [SHOULDER[0], SHOULDER[1], SHOULDER[2] * k]), w = Math.sin(now * 13 + k) * 0.05 * (flat || +(p.does === 'hops'))
     // Sitting: his knees beside his ribs, his feet under him. In the air: as long as two of him.

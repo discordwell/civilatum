@@ -694,15 +694,14 @@ const faces = new WeakMap<State, { ahead: V3; shifts: Map<string, V3> }>()
 const ON_HATS = 0.4
 /** What is under somebody: how round it is, which way is up there, how far behind its highest point he sits; and is it a hat? */
 interface Under { dome: Dome; y: V3; behind: number; hat?: boolean }
-/** Halfway between straight up and the way the pile leans: there he sits, for he would like to keep upright. */
-const between = (y: V3): V3 => unit(add(y, [0, 1, 0]))
 /** Rounder than the first number on top, as the radius there in metres, and his feet go down beside it; from the second on he sits on his belly altogether. */
 const POINTED = [0.5, 0.28] as const
 /** A hat that is pointed is slimmer below its point than the egg that stands for it, by so much of that: there his feet and hands hold on to it, and not to the air beside it (a stranger, 2027-01-02). */
 const GRIPS = 0.22
 /** Where somebody sits on that, which way is up for him there, and how round it is under him. */
 function seated(s: State, { dome, y, behind, hat }: Under, rule: Seat, me: LiftMe, l: Lift, ahead: V3): { top: Seat; up: V3; dome: Dome } {
-  const by = between(y), from = add(add(dome.o, ahead, -behind), by, -2), on = onDome(dome, from, by) ?? { at: add(dome.o, dome.y), up: unit(dome.y) }, [a, b] = me.sway ?? [0, 0], hung = lags(s, l.id, s.hats.length + me.nth, y, rule, [a * HANGS, b * HANGS])
+  // On the helmet halfway between its crown and its highest point, for he would like to keep upright; on a hat or a back in the middle of it: on a crown that is flat he had sat on its edge as soon as it leaned.
+  const by = hat || !behind ? y : unit(add(y, [0, 1, 0])), from = add(add(dome.o, ahead, -behind), by, -2), on = onDome(dome, from, by) ?? { at: add(dome.o, dome.y), up: unit(dome.y) }, [a, b] = me.sway ?? [0, 0], hung = lags(s, l.id, s.hats.length + me.nth, y, rule, [a * HANGS, b * HANGS])
   const pointed = l.belly ? clamp((POINTED[0] - dot(dome.x, dome.x) / Math.hypot(...dome.y)) / (POINTED[0] - POINTED[1])) : 0, low = (l.sinks ?? 0) + (l.belly ?? 0) * pointed, k = 1 - (hat ? GRIPS * pointed : 0)
   return { top: { ...rule, y: hung, o: add(add(on.at, hung, rule.gap), on.up, -low) }, up: on.up, dome: { ...dome, x: mul(dome.x, k), z: mul(dome.z, k) } }
 }
