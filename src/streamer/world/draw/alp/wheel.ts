@@ -97,7 +97,7 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,float behind,float px){
     float curd_=(grain_.b-.5)*fine, soft_=big.b*.6+mid.b*.4;
     // Inside it is ivory and damp, towards the rind it goes to butter and then darker; the outside is a dry crust, trodden dark and smooth where his feet come down: nine times in a turn, left and right (stride.ts).
     float trod=surface==1?(1.-smoothstep(.045,.1,abs(side-.2)+.06*(mid.b-.5)))*(.5+.5*smoothstep(-.1,.75,-sign(Q.z)*cos(a*4.5))):0.;
-    vec3 base=mix(vec3(.6,.385,.15),vec3(.66,.445,.19),smoothstep(.3,.75,soft_));
+    vec3 base=mix(vec3(.61,.35,.105),vec3(.68,.45,.17),smoothstep(.3,.68,soft_));
     if(surface==2) base=mix(vec3(.62,.395,.14),mix(vec3(.71,.51,.235),vec3(.76,.595,.315),smoothstep(.1,.34,min(.5-side,1.-r))),smoothstep(.0,.08,min(.5-side,1.-r)))*mix(.7,1.,smoothstep(.02,.2,r));
     // Towards the wax it has dried and is darker.
     if(surface!=2) base=mix(base,vec3(.6,.36,.11),(surface==0?.45:.25)*smoothstep(surface==0?.6:.2,surface==0?.9:.36,surface==0?r:side));
@@ -195,7 +195,7 @@ vec3 finished_(vec3 lit){
     // (When the sun is red it takes the light there is: as bright as at noon it was a lamp over a dark brook.)
     float red_=(1.-smoothstep(.4,.53,glow.b/max(glow.r,.01)))*(1.-discNight.w);
     lit*=1.-.3*red_*sunny_cheese;
-    lit.g=max(lit.g,mix(.62,.54,red_)*lit.r); lit.r=max(lit.r,1.48*lit.g); lit.b=clamp(lit.b,mix(.2,.34,smoothstep(.06,.4,bright(lit)*film.x))*lit.g,.42*lit.g);
+    lit.g=max(lit.g,mix(.62,.54,red_)*lit.r); lit.r=max(lit.r,1.6*lit.g); lit.b=clamp(lit.b,mix(.18,.29,smoothstep(.06,.4,bright(lit)*film.x))*lit.g,.38*lit.g);
     // No brighter than butter, and never white: in full sun the cut had burnt out.
     float b_=bright(lit), most_=.8/max(film.x,.01);
     if(b_>most_){ lit*=(most_+.25*(b_-most_))/b_; b_=bright(lit); }
@@ -208,7 +208,7 @@ vec3 finished_(vec3 lit){
     float up=dot(looks,key);
     silver+=glow*.23*sq(sat(looks.y+.25*up))*(.52+.48*sat(up));
     silver+=vec3(.125,.14,.15)*sq(sat(.4+.47*up+.34*looks.y))*(1.-smoothstep(.08,.42,bright(before)));
-    lit=mix(lit,waxed?before*vec3(1.,.5,.52)+bright(before)*vec3(.06,.04,.05):bright(silver)*vec3(1.07,.82,.45),cold);
+    lit=mix(lit,waxed?before*vec3(1.,.5,.52)+bright(before)*vec3(.06,.04,.05):bright(silver)*vec3(.95,.71,.41),cold);
   }
   if(hollow_==0.) return lit;
   // So much of the light beside it that in the picture it is that much darker: the film is steeper where there is much of it.

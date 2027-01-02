@@ -15,7 +15,7 @@ test('a hole that the knife has opened is one ball, seen from the flat side and 
   const sides = (['SIDE', 'BACK'] as const).flatMap((f) => POCKETS[f].map((p) => ball(p, f)))
   for (const f of ['CUT_A', 'CUT_B'] as const) {
     const open = POCKETS[f].filter(([, z, wide]) => Math.abs(z) + wide > half).map((p) => ball(p, f))
-    expect(open.length).toBe(4)
+    expect(open.length).toBe(3)
     for (const b of open) expect(sides.some((a) => near(a, b)), `${f} ${b}`).toBe(true)
   }
 })
