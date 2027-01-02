@@ -1,12 +1,17 @@
 import { add, clamp, cross, dice, FLOATS, mix3, mul, Sink, smooth, sub, tube, turned, unit, type Frame, type RGB, type Ring, type V3 } from '../../deadwatch/ending/mesh'
 import { FEAST, goalOf, liftsOf, meOf, type LiftActor } from '../isle/lift'
 import { boxOf, holds, type Drawn } from '../land/kept'
+import { pileOf } from '../isle/pile'
+import { heart } from '../ride/fall'
+import { along } from '../ride/frame'
 import { lastSeen } from '../ride/lent'
 import { waterAt } from '../ride/water'
 import { heightAt } from '../solid'
-import type { Actor, Cone, Site, State, World } from '../types'
+import type { Actor, Cone, Shot, Site, State, World } from '../types'
 import { FLOWERS, YARD, type Flower } from './flora/sown'
 import { PLANT, yardAt } from './flora/stands'
+import { Soft } from './folk/kit'
+import { seenAt } from './folk/staged'
 import type { GuestActor } from './guest'
 import { leaf } from './places/garden/leaves'
 import { slice, string, type Want } from './slice'
@@ -18,6 +23,15 @@ const wants = (a: LiftActor): Want | null => (a as Partial<GuestActor>).guest?.w
 /** Seconds after he is there: the twig comes up, his slice hangs, the first flower opens, from one to the next, and after which nothing grows any more. */
 const T = { twig: 0.25, up: 0.9, hangs: 0.95, blooms: 1.2, each: 0.13, rests: 6 } as const
 const MANY = 13
+/** From its middle to the bark, in metres; and at most a third of what his wheel is beside it in the picture, when he rides past: it is a thing by the way, and he is what one looks at (an art director, 2027-01-01). */
+const LARGE = 0.46, WHEEL = 2.6
+/** Somebody's face: so large, in metres, with room round it, so that twig and slice are gone before they are there; and so soon they go. */
+const FACE = 1.15, GOES = 15
+/** Is that before somebody's face, in the picture? */
+function before(shot: Shot, at: V3, r: number, face: V3, room: number): boolean {
+  const p = shot.see(at), q = shot.see(face), all = shot.h / (2 * Math.tan(shot.wide / 2))
+  return !!p && !!q && p.far < q.far + 0.5 && Math.hypot(p.x - q.x, p.y - q.y) < (r * all) / p.far + (room * all) / q.far
+}
 
 /** A leaf of the garden, as what is drawn anew in each picture has to have it: both of its sides, and its colour by itself. The painter of that knows nothing of what the garden packs into a colour (grown.ts), and each leaf had shone like a lamp (2027-01-01). */
 const pressed = new Sink()
@@ -54,24 +68,24 @@ function doorOf(w: World, a: LiftActor, home: V3, twig: number): { foot: V3; ove
   return { foot: [x, (y !== undefined && Math.abs(y - home[1]) < 1.4 ? y : home[1]) - 0.1, z], over: [home[0] + (x - home[0]) * 0.55, home[1] + Math.max(a.lift.room ?? 0, a.lift.tall) + 2.2, home[2] + (z - home[2]) * 0.55] }
 }
 
-/** The twig, `t` seconds after he is there. Gives back its end. */
-function grows(sink: Sink, door: { foot: V3; over: V3 }, t: number): V3 | null {
-  const u = (t - T.twig) / T.up, grown = u >= 1 ? 1 : smooth(u)
-  return grown > 0.03 ? twig(sink, door.foot, door.over, grown) : null
-}
-/** Once all of it has grown it is one drawing that lies on the graphics card (land/kept.ts), and costs nothing any more. */
-const rested = new WeakMap<State, Map<string, { drawn: Drawn; end: V3 | null }>>(), desk = new Sink()
-function rests(sink: Sink, s: State, a: LiftActor, door: { foot: V3; over: V3 }): V3 | null {
+/** Once the twig has grown it is one drawing that lies on the graphics card (land/kept.ts), and costs nothing any more. */
+const rested = new WeakMap<State, Map<string, Drawn>>(), desk = new Sink()
+function rests(sink: Sink, s: State, id: string, draws: (sink: Sink) => void): void {
   let all = rested.get(s)
   if (!all) rested.set(s, (all = new Map()))
-  let had = all.get(a.id)
+  let had = all.get(id)
   if (!had) {
     desk.clear()
-    const end = grows(desk, door, T.rests), data = desk.data.slice(0, desk.n)
-    all.set(a.id, (had = { end, drawn: { data, n: data.length, made: 1, tick: s.tick, every: 1, soft: [], ...boxOf(data, 0, data.length) } }))
+    draws(desk)
+    const data = desk.data.slice(0, desk.n)
+    all.set(id, (had = { data, n: data.length, made: 1, tick: s.tick, every: 1, soft: [], ...boxOf(data, 0, data.length) }))
   }
-  holds(sink, had.drawn)
-  return had.end
+  holds(sink, had)
+}
+/** Everybody's face, and how much room there is round it, in metres: his, those of whoever rides along, the jackdaw's, and that of whoever lives here. */
+function faces(w: World, s: State, a: LiftActor, home: V3): (readonly [V3, number])[] {
+  const his: V3 = s.fall ? heart(s) : along(s, 3.05), daw = seenAt(s)
+  return [[his, FACE], ...pileOf(w, s).map(({ a: { lift }, me }) => [add(me.at, [0, 1, 0], lift.tall * 0.7), 0.7] as const), ...(daw ? [[add(daw, [0, 1, 0], 0.7), 0.9] as const] : []), [add(home, [0, 1, 0], a.lift.tall * 0.7), a.lift.tall * 0.3]]
 }
 
 /** Who is home, and for how many seconds. */
@@ -141,12 +155,18 @@ export function welcomes(site: Site): void {
       for (const { a, t } of those(w, s)) {
         const his = me[a.id], home = goalOf(w, a.lift, s), want = wants(a)
         if (!his || !home || Math.hypot(home[0] - shot.at[0], home[2] - shot.at[2]) > 130) continue
-        const [from, turn] = his, door = doorOf(w, a, home, turn), end = t > T.rests ? rests(sink, s, a, door) : grows(sink, door, t)
-        if (end && want && t > T.hangs) {
-          const r = 0.52, fell = 1 - Math.exp(-(t - T.hangs) * 6), now = s.tick / 60, seed = a.id.length, spin = 0.45 * Math.sin(now * 0.7 + seed) + 0.2 * Math.sin(now * 1.3 + seed * 2) + 2 * Math.PI * Math.exp(-(t - T.hangs) * 4), f: Frame = turned([end[0], end[1] - 0.25 - (r + 0.5) * fell, end[2]], from + Math.PI / 2 + spin, 0, 0.06 * Math.sin(now * 1.9 + seed))
-          slice(sink, f, want, r, true)
-          string(sink, end, end, f, r)
-        }
+        const [from, turn] = his, door = doorOf(w, a, home, turn), now = s.tick / 60, { foot, over } = door
+        // Before a face there is neither twig nor slice: it ducks as he comes past behind it, and comes up again.
+        const r = Math.min(LARGE, (WHEEL / 6) * (Math.hypot(...sub(over, shot.at)) / Math.max(1, Math.hypot(...sub(s.ride.at, shot.at))))), all = faces(w, s, a, home), hangs: V3 = [over[0], over[1] - 0.75 - r, over[2]]
+        const ducks = Soft.of(his, now).to('ducks', all.some(([face, room]) => before(shot, hangs, r, face, room) || [0.25, 0.5, 0.75, 1].some((u) => before(shot, [foot[0] + (over[0] - foot[0]) * u ** 1.7, foot[1] + (over[1] - foot[1]) * Math.sin((u * Math.PI) / 2), foot[2] + (over[2] - foot[2]) * u ** 1.7], 0.15, face, room))) ? 1 : 0, GOES)
+        const grown = smooth((t - T.twig) / T.up) * (1 - ducks)
+        if (grown < 0.03) continue
+        if (grown > 0.995 && t > T.rests) rests(sink, s, a.id, (to) => twig(to, foot, over, 1))
+        const end = grown > 0.995 && t > T.rests ? over : twig(sink, foot, over, grown), there = smooth(grown * 1.6 - 0.6)
+        if (!want || t < T.hangs || there < 0.03) continue
+        const fell = 1 - Math.exp(-(t - T.hangs) * 6), seed = a.id.length, spin = 0.45 * Math.sin(now * 0.7 + seed) + 0.2 * Math.sin(now * 1.3 + seed * 2) + 2 * Math.PI * Math.exp(-(t - T.hangs) * 4), f: Frame = turned([end[0], end[1] - 0.25 - (r + 0.5) * fell * there, end[2]], from + Math.PI / 2 + spin, 0, 0.06 * Math.sin(now * 1.9 + seed))
+        slice(sink, f, want, r * there, true)
+        string(sink, end, end, f, r * there)
       }
     },
   }

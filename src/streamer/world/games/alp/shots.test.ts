@@ -61,7 +61,7 @@ it('whatever it cuts to, he is in the picture from the first look on', () => {
 it('for whoever looks on evening and night come by themselves, and whoever takes the keys then has the morning of his bells again', () => {
   const r = { hour: 0, night: 0, dawn: 0, stood: 0, bells: ['yard', 'hut'] } as unknown as Rules, s = { tick: 0 } as State, all = hourOf(2 / 12)
   const lasts = (seconds: number, looksOn: boolean): number[] => Array.from({ length: seconds }, () => { for (let i = 0; i < 60; i++) { s.tick++; if (!filmed(r, s, looksOn)) goesTo(r, all) } return r.hour })
-  const film = lasts(60 * 7, true), glow = film.filter((h) => h > 0.65 && h < 0.77).length
+  const film = lasts(60 * 8, true), glow = film.filter((h) => h > 0.65 && h < 0.77).length
   expect(glow, 'seconds in which the peaks glow').toBeGreaterThan(60)
   expect(film.at(-1)).toBe(DAY.night)
   const his = lasts(60 * 4, false)

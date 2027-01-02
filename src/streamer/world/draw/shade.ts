@@ -50,6 +50,21 @@ vec3 airAt(vec3 d){
 #endif
 `
 
+/** Only for programs that do leave points out: three of them. */
+export const PARTLY = `
+/** What is there only so much: some of a pixel's samples have it; or, where it has one and the pictures are mixed (steady.ts), some of the pictures. */
+float partly(float much){
+  if(again.z<.5) return much;
+  if(much<1.){
+    // Of any four points in a square, and at each point in any four pictures, one each is there at a quarter, two at a half: a finer sieve than that is seen as dots.
+    ivec2 g=ivec2(gl_FragCoord.xy), h=g>>1;
+    int a=(((g.x^g.y)&1)*2+(g.y&1)+int(again.z+.5))&3, b=((h.x^h.y)&1)*2+(h.y&1);
+    if(much<=(float(a==1?2:a==2?1:a)+(float(b)+.5)*.25)*.25) discard;
+  }
+  return 1.;
+}
+`
+
 /** What all of them share: names for the materials, the tiles of strokes, light and shadow, haze, and the grey plan of a place. */
 export const COMMON = `
 ${stuffs}
@@ -94,17 +109,6 @@ float tap(highp sampler2DShadow map, vec3 uv, float texel){
 float grainy(){ return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+again.x); }
 /** In four steps, for a pixel has four samples, and never between two of them: that would be dots. Where it has one (partly) as it is. */
 float fourth(float much){ return again.z>.5?much:floor(much*4.+.5)*.25; }
-/** What is there only so much: some of a pixel's samples have it; or, where it has one and the pictures are mixed (steady.ts), some of the pictures. */
-float partly(float much){
-  if(again.z<.5) return much;
-  if(much<1.){
-    // Of any four points in a square, and at each point in any four pictures, one each is there at a quarter, two at a half: a finer sieve than that is seen as dots.
-    ivec2 g=ivec2(gl_FragCoord.xy), h=g>>1;
-    int a=(((g.x^g.y)&1)*2+(g.y&1)+int(again.z+.5))&3, b=((h.x^h.y)&1)*2+(h.y&1);
-    if(much<=(float(a==1?2:a==2?1:a)+(float(b)+.5)*.25)*.25) discard;
-  }
-  return 1.;
-}
 const vec2 DISC[16]=vec2[16](vec2(0.177,0.000),vec2(-0.226,0.207),vec2(0.035,-0.394),vec2(0.285,0.371),vec2(-0.522,-0.092),vec2(0.495,-0.315),vec2(-0.165,0.616),vec2(-0.316,-0.608),vec2(0.685,0.250),vec2(-0.712,0.294),vec2(0.343,-0.734),vec2(0.254,0.809),vec2(-0.765,-0.443),vec2(0.897,-0.197),vec2(-0.547,0.779),vec2(-0.127,-0.976));
 /** The near shadow: sharp where a thing stands on the ground, softer the further its shadow falls. */
 float softly(vec3 uv, vec3 n){

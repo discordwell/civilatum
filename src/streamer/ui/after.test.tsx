@@ -10,6 +10,8 @@ import { deliver } from '../sim/systems/inbox'
 import { MAILS } from '../content/mail'
 import { TICK_SEC } from '../sim/types'
 import { PhaseScreen } from './App'
+import { ClipPicture } from './screens/Clip'
+import { EndingScreen } from './screens/EndingScreen'
 import { act, getState, loadState, refresh } from './store'
 
 /** Claude himself is still there, in his chair. */
@@ -98,4 +100,26 @@ it('the finished game goes on where he left it, with his hats, over midnight too
   expect(input.at).toEqual(at)
   expect(input.hats).toContain('duck')
   expect(s.build.playtest!.bugs).toEqual([])
+})
+
+// On 2027-01-01 he had just taken 14,212 pieces of slop out of it, and the card after that ran the island with all of them in it.
+it('from Release on his game is the finished one wherever it stands, and nothing shows the island', () => {
+  const seen = (html: string, where: string): void => {
+    expect(html, where).toContain('titles/alp.webp')
+    expect(html, where).not.toMatch(/big-cheese-1-0|Big Cheese 1\.0/)
+  }
+  loadState(fixtureState('won'))
+  seen(renderToStaticMarkup(<EndingScreen opens="card" />), 'the card')
+  act({ type: 'clock/goOn' })
+  act({ type: 'clock/goLive' })
+  act({ type: 'desk/show', pane: 'roblox' })
+  act({ type: 'desk/air', pane: 'roblox', zone: 'fill' })
+  seen(renderToStaticMarkup(<PhaseScreen />), 'its window')
+  act({ type: 'desk/air', pane: 'gacha', zone: 'fill' })
+  seen(renderToStaticMarkup(<PhaseScreen />), 'its tile')
+  act({ type: 'desk/air', pane: 'shop', zone: 'fill' })
+  seen(renderToStaticMarkup(<PhaseScreen />), 'the page of the shop')
+  const s = getState()
+  s.audience.today.clip = { kind: 'bell', size: 20, sec: 1, expr: 'happy', source: 'roblox' }
+  seen(renderToStaticMarkup(<ClipPicture s={s} />), 'the clip of the night')
 })
