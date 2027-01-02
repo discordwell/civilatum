@@ -90,6 +90,8 @@ export function below(gl: GL) {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
     },
+    /** In a picture for nobody (gpu.ts). */
+    tries(view: View, screen: { w: number; h: number; depth: WebGLTexture | null }): void { this.draw({ at: view.at, n: [0, 1, 0], yaw: 0, high: 0, much: 1, form: 'alone' } as Below, view, screen, 0) },
     ready() { made ??= make() },
     dispose() {
       made?.p.dispose()

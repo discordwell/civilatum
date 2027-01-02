@@ -1,7 +1,7 @@
 import type { World } from '../../types'
 import { blots, hash, rise } from '../../land/noise'
 import { built } from './built'
-import { floraOf } from './grows'
+import { floraOf, unsown } from './grows'
 import { EARED, KINDS, OTHERS, type Kind } from './plants'
 import { FLOWERS, keyOf, MOST, YARD, type Flora } from './sown'
 
@@ -52,6 +52,7 @@ const LOW = OTHERS.indexOf('trefoil') + FLOWERS.length
 export function yardAt(w: World, i: number, j: number): Yard
 export function yardAt(w: World, i: number, j: number, may: boolean): Yard | null
 export function yardAt(w: World, i: number, j: number, may = true): Yard | null {
+  if (unsown(w)) return may ? ALL.map(() => new Float32Array(0)) : null
   let all = yards.get(w.land)
   if (!all) yards.set(w.land, (all = new Map()))
   const key = keyOf(i, j), had = all.get(key)

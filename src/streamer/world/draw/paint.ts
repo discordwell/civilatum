@@ -12,7 +12,7 @@ import { cooled } from '../alp/passes'
 import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { aside, NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
-import { bindTexture, compiled, drawnWith, floats, firstPictures, holds, isAble, isFirm, isSoft, LATER, learns, piecemeal, steps, together, whole, type GL, type Pass } from './gpu'
+import { bindTexture, compiled, drawnWith, floats, firstPictures, forNobody, holds, inTurn, isAble, isFirm, isSoft, LATER, learns, piecemeal, steps, together, whole, type GL, type Pass } from './gpu'
 import { kit, mapped, type Kit, type Later, type Programs } from './kit'
 import { CONTACT } from './alp/contact'
 import type { Hides } from './hidden'
@@ -103,10 +103,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** Everything that takes a while, bit by bit: painting the strokes, sending the map. Without it the first picture does it all at once. `indoors`: one sees nothing of the sky, the ground and what grows there yet, and it is
    * not waited for: `opens` has it ready while he is still inside. For the style `alp`. */
   warm(w: World, style?: Style, indoors?: boolean): Generator<unknown, void>
+  /** All of that which needs no world, for whoever is still building one: the programs are asked for, and the card paints its tiles meanwhile. For the style `alp`, `indoors`; `warm` goes on from there. */
+  begins(): Generator<unknown, void>
   /** What `warm` has left for later, until so late, or as much as is good for one picture. */
   /** So many milliseconds went into something else between two pictures, and the next one comes later for that and not for the card: how good a picture it can keep up with is found out without them. Infinity: nobody knows how many. */
   busy(ms: number): void
-  opens(until: number): void
+  /** True: there is more of it that can be done now. */
+  opens(until: number): boolean
   /** All of it is there. */
   readonly opened: boolean
   /** What of it is, for whoever measures. */
@@ -139,7 +142,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     rung = cost.calls
   }
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
-  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, busy() {}, opens() {}, opened: true, parts: 'all', tries: () => [], signs: () => [], rests: () => false, lacks: () => false, share: 0, firsts: [], cost, none: true }
+  if (!maybe) return { draw: () => null, dispose() {}, *begins() {}, *warm() {}, *grow() {}, busy() {}, opens: () => false, opened: true, parts: 'all', tries: () => [], signs: () => [], rests: () => false, lacks: () => false, share: 0, firsts: [], cost, none: true }
   const gl: GL = maybe
   /** So many are laid over each other on a page that stands still: without a card nobody waits for sixteen. */
   const stills = COLLECTS || (isSoft(gl) ? FOUR : SIXTEEN)
@@ -169,19 +172,27 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   let joined: Set<Later> | null = null, opening: Generator<unknown, void> | null = null
   const out = (part: Later): boolean => !joined || joined.has(part)
   /** One after the other, and never two in one picture: a card has a program ready only when it has drawn with it. */
-  function* rest(k: Kit, w: World): Generator<unknown, void> {
+  function* rest(k: Kit): Generator<unknown, void> {
+    /** The world as it is by then: the other places may have come meanwhile (`grow`), and who still asked for the one before got that built anew, and for three seconds there was no picture at all (2027-01-02). */
+    const here = (): World => k.map!.w
     for (const [part, needs] of k.later(k.style('alp'))) {
       for (const p of needs) p.ask()
+      if (part === 'toys') yield* k.troupe.load()
       if (part === 'sky') yield* k.alp().load(turn)
       if (part === 'meadow') k.meadow.tries()
       if (part === 'dust') {
         k.puffs.ready()
         k.spray().tries()
+        k.pools.program('alp', false)
       }
       // The ground reads what grows on it, and how that lies: without that the card had nothing to do with it, and there was none (2027-01-01).
       if (part === 'land') {
+        // Until then the card is given whatever does not need it.
+        yield* ahead(null)
+        // What grows there only the places themselves say (alp/flora/grows.ts).
+        while (here().map.places.some((p) => p.later)) yield LATER
         yield* own(k.map!.ground.load())
-        yield* own(k.meadow.load(w))
+        yield* own(k.meadow.load(here()))
       }
       yield* compiled(gl)
       if (part === 'above') k.above.forget()
@@ -190,36 +201,41 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       // Whoever draws with a new program stands behind all that are still being made: so the next ones are asked for when these have drawn.
       while (fresh) yield LATER
     }
-    yield* own(k.pools.load(w))
+    yield* own(k.pools.load(here()))
     there.add(k.map!)
     joined = null
-    // (The other places may have come meanwhile: `grow`.)
-    const now = k.map!.w
-    if (!now.map.places.some((p) => p.later)) yield* ahead(now)
+    // What needs nothing of outside is made ready while that is still being built.
+    yield* ahead(null)
+    if (!here().map.places.some((p) => p.later)) yield* ahead()
   }
   /** The last picture there was: whoever looks ahead sees what lies there in the same light. */
-  let lately: { s: State; look: Look; sky: Parameters<Kit['air']['set']>[3]; dark: ReturnType<typeof shadows> } | null = null
+  let lately: { eye: Eye; s: State; look: Look; sky: Parameters<Kit['air']['set']>[3]; dark: ReturnType<typeof shadows> } | null = null
   /**
-   * What waits outside draws once while he is still asleep, small and for nobody, from each of `MapDef.ahead`: a card has a program ready only when it has drawn with it, and stands still for that, from a tenth of a second to a
-   * whole one. Where nobody had ever seen the alp twenty of them had fallen into the two seconds in which he rolls out of the door (2027-01-01). One new program to a picture.
+   * Whatever has a program draws once while he is still asleep, small and for nobody, one new thing to a picture: a card has a program ready only when it has drawn with it, and stands still for that, from a tenth of a second to half of
+   * one. Where nobody had ever seen the alp twenty of them had fallen into the two seconds in which he rolls out of the door (2027-01-01). `from`: what only the other places have is looked at from there (`MapDef.ahead`); null: from where
+   * he sits, and whoever has nothing to show there draws a triangle of something (gpu.ts, `forNobody`).
    */
-  function* ahead(w: World): Generator<unknown, void> {
-    for (const { at: [x, y, z], yaw } of (w.map.ahead ?? []).flatMap((id) => w.spots[id] ?? [])) {
-      const [ax, az] = [Math.cos(yaw), -Math.sin(yaw)], eye: Eye = { at: [x - ax * 9, y + 5, z - az * 9], aim: [x + ax * 20, y + 3, z + az * 20], up: [0, 1, 0], wide: 1.1 }
-      for (let missed = true; missed; ) {
+  function* ahead(from: readonly string[] | null = all!.map!.w.map.ahead ?? []): Generator<unknown, void> {
+    const eyes = from?.flatMap((id) => all!.map!.w.spots[id] ?? []).map(({ at: [x, y, z], yaw }): Eye => {
+      const [ax, az] = [Math.cos(yaw), -Math.sin(yaw)]
+      return { at: [x - ax * 9, y + 5, z - az * 9], aim: [x + ax * 20, y + 3, z + az * 20], up: [0, 1, 0], wide: 1.1 }
+    })
+    for (const eye of eyes ?? [null]) {
+      for (let whole = false; !whole; ) {
         // Not beside something that joins by itself, and not before the card is done with the last one.
         while (!entire || fresh || !lately || first.rests(share)) yield LATER
-        missed = first.joins(() => peek(w, eye)).missed
+        yield* inTurn(gl)
+        whole = first.tries(() => peek(eye ?? lately!.eye))
         yield LATER
       }
     }
   }
-  function peek(w: World, eye: Eye): void {
-    const k = ready(w), { s, look, sky, dark } = lately!, set = k.style('alp'), [width, height] = [192, 108], view = viewOf(eye, width / height), had = { ...cost, parts: { ...cost.parts }, called: { ...cost.called } }
+  function peek(eye: Eye): void {
+    const k = all!, w = k.map!.w, { s, look, sky, dark } = lately!, set = k.style('alp'), [width, height] = [192, 108], view = viewOf(eye, width / height), had = { ...cost, parts: { ...cost.parts }, called: { ...cost.called } }
     k.alp().other(look.hour?.at ?? 0, s.tick / 60, eye.at)
     k.air.turns(null)
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, { texels: dark.texels, pixel: (2 * view.high) / height, fine: 2, over: k.above.over })
-    const much = { ...BEST_ALP.much, holes: true, tries: true }
+    const much = { ...BEST_ALP.much, holes: true }
     scene(k, 'alp', set, s, view, k.small, width, height, 0, 2, much, false, false)
     const begin = (p: Pass): void => {
       p.use()
@@ -228,13 +244,31 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.map!.brook?.draw('alp', s, view, k.small, 2, begin, cost)
     k.map!.grove?.air(s, view, k.small, pace.level(), begin, cost)
     k.spray().draw(k, s, view, k.small, cost, true)
+    k.puffs.draw(k, s, view, k.small, [], true, true)
+    k.meadow.shade(w, (p, vp) => { begin(p); gl.uniformMatrix4fv(p.at('vp'), false, vp); k.map!.ground.bind(p, 4) }, view, sky.sun, pace.level(), k.cover, cost, false)
+    k.dim.begin(64, 64)
+    gl.enable(gl.DEPTH_TEST)
+    k.snowed.shadow(view.vp, cost)
+    k.map!.crown.draw('low', (p) => { begin(p); gl.uniformMatrix4fv(p.at('vp'), false, view.vp); k.wind.calm(p); k.map!.ground.bind(p, 4) }, planes(view.vp), view.at, much, false, cost)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, k.small.frame)
+    gl.viewport(0, 0, width, height)
+    k.pools.draw('alp', () => false, (p) => { begin(p); gl.uniformMatrix4fv(p.at('vp'), false, view.vp) }, view, width, height, s, cost)
+    k.steady.tries(k.faint, k.small, view, (p, begins) => {
+      begins(p.copy, [0, 0])
+      // (Its two pictures too: what lies in a slot by chance may be a shadow, and then the browser refuses the drawing, and nothing has been made ready.)
+      for (const [slot, name] of [[3, 'frames'], [4, 'frames0']] as const) { bindTexture(gl, slot, k.map!.copies.frames()); p.copy.int(name, slot) }
+      k.map!.blocks.token()
+      k.troupe.went(p.toy, begins, cost)
+      k.snowed.went(begins, cost)
+    })
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     Object.assign(cost, had)
   }
   // When the graphics card has forgotten everything, the next picture makes it anew.
   const lost = (e: Event) => e.preventDefault()
   const back = () => {
-    all = next = opening = joined = null
+    all = next = opening = joined = begun = null
+    first.anew()
     tried.clear()
   }
   canvas.addEventListener('webglcontextlost', lost)
@@ -263,7 +297,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (more && w.map.id === 'alp') {
         fresh = true
         // As long as not all parts have joined, that goes on, and looks ahead when it is done (`rest`).
-        if (isFirm(gl) && !joined) opening = ahead(w)
+        if (isFirm(gl) && !joined) opening = ahead()
       } else {
         entire = false
         first.begins()
@@ -318,7 +352,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     /** Makes the program of a family ready, or the one for the rest: each draws copies, and what stands there once. */
     const own = families && ((family: number, tex: WebGLTexture | null): Pass => {
-      const p = family < REST && (family !== OTHERS || out('meadow')) ? families[family]! : set.copy
+      const p = family < REST && (family !== OTHERS || out('stuffs')) ? families[family]! : set.copy
       begin(p)
       frames(tex, p)
       firm(family < REST)
@@ -342,6 +376,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         if (once) how.veil?.(false)
         return own(f, c.frames())
       } : undefined, panes: what === 'what stands' && !!much.holes })
+    }
+    // In a picture for nobody each family has something (gpu.ts).
+    if (own && what.startsWith('what stands') && ground !== 'only' && forNobody(gl)) {
+      for (let f = 0; f <= REST; f++) {
+        own(f, map.copies.frames())
+        map.blocks.token()
+      }
     }
     if (crowds && ground !== 'only') {
       if (own) own(REST, null)
@@ -520,12 +561,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       begin(set.copy)
       bindTexture(gl, 9, c.frames())
       set.copy.int('frames', 9)
-      gl.uniform1f(set.copy.at('glass'), 2)
-      gl.colorMask(false, false, false, false)
-      c.glass(set.copy, cost)
       gl.colorMask(true, true, true, false)
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+      // (surface.ts, `paned`: of 2.25 there is only the depth.)
+      gl.uniform1f(set.copy.at('glass'), 2.25)
+      c.glass(set.copy, cost)
+      gl.uniform1f(set.copy.at('glass'), 2)
       gl.depthFunc(gl.EQUAL)
       gl.depthMask(false)
       c.glass(set.copy, cost)
@@ -779,7 +821,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const easy = always ? 0 : eased, turn: Turn = { who: [k.near, k.cover.map, k.wide, k.above.map].find((t) => t?.busy) ?? null }
     const parts = style !== 'alp' || always || look.fine || look.waits || look.cut ? AT_ONCE : PARTS[easy]!
     const dark = shadows(gl, k, sky, view, s.ride.at, fine, cost, !!look.well, easy, parts, turn, worth)
-    if (style === 'alp') lately = { s, look, sky, dark }
+    if (style === 'alp') lately = { eye, s, look, sky, dark }
     const [x, z] = middle(eye.at, view.ahead)
     const [ax, az] = [eye.at[0] + view.ahead[0] * 22, eye.at[2] + view.ahead[2] * 22]
     // It shows the light: when that has turned or the colour has run on, it looks again.
@@ -943,6 +985,18 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     finish(k, set, view, k.small, { at: [9, 0, 0, 0], has: [0, 0, 0] }, [0, 0, 0], [0, 0, 0], width, height, Math.round(at.x * dots), canvas.height - Math.round(at.y * dots) - height)
   }
 
+  /** What a first picture indoors wants before there is a world (`warm`). */
+  let begun: Generator<unknown, void> | null = null
+  function* readies(): Generator<unknown, void> {
+    // All programs are asked for at once, and by the time they are there our own work is done (gpu.ts, `pacing`).
+    holds(gl, true)
+    const k = (all ??= kit(gl)), mixes = floats(gl) && !!pace.step(true).mixes
+    for (const p of k.indoors(k.style('alp'), mixes)) p.ask()
+    holds(gl, false)
+    if (mixes) k.steady.ready()
+    yield* together(gl, k.load(turn, true, true), k.carve(turn), own(k.skin.coats()))
+  }
+
   return {
     cost, firsts: learns(gl).all,
     get share() { return share },
@@ -954,7 +1008,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (gl.isContextLost()) return null
       const asks = look.fine || look.waits
       if (!there.has(ready(w).map!) && (asks || !joined)) makes(w, look.style ?? 'trash')
-      if (entire && fresh && !asks) {
+      // (As long as there is something to come every picture is one of these. Afterwards each is whole, whatever it takes: who changes its quality sees no picture without half of what is in it.)
+      if (entire && (fresh || joined || opening) && !asks) {
         const { shot, missed } = first.joins(() => draw(w, s, eye, live, hero, look))
         // What is drawn for some pictures to come (a shadow, the picture from above) may have been drawn without them.
         if (missed && all) forgets(all)
@@ -977,21 +1032,18 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       }
       return shot
     },
+    begins: () => (begun ??= readies()),
     *warm(w, style = w.map.id === 'alp' ? 'alp' : 'trash', indoors = false) {
       if (gl.isContextLost()) return
       const alp = style === 'alp', later = alp && indoors
-      // All programs are asked for at once, and by the time they are there our own work is done (gpu.ts, `pacing`).
-      holds(gl, later)
-      const k = ready(w), set = k.style(style)
-      const mixes = later && floats(gl) && !!pace.step(alp).mixes
-      if (later) for (const p of k.indoors(set, mixes)) p.ask()
-      holds(gl, false)
-      if (mixes) k.steady.ready()
+      if (later) begun ??= readies()
+      const k = ready(w)
       k.map!.bay.wear(style)
       if (later) {
-        yield* together(gl, k.load(turn, true), k.carve(turn), own(k.skin.coats()), own(k.map!.load(true)))
+        yield* together(gl, begun!, own(k.map!.load(true)))
+        begun = null
         joined = new Set()
-        opening = rest(k, w)
+        opening = rest(k)
         return yield* compiled(gl)
       }
       if (w.map.places.some((p) => p.pools)) k.pools.program(style, false)
@@ -1006,14 +1058,17 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       // A machine that is known to be a weaker one gets what it will want there now: most of this time it waits for its programs.
       if (alp && pace.level(alp)) for (const part of [k.map!.blocks, k.map!.copies, k.map!.crown]) yield* own(part.leaner())
       yield* compiled(gl)
-      if (alp && isFirm(gl)) opening = ahead(w)
+      if (alp && isFirm(gl)) opening = ahead()
     },
     busy: (ms) => pace.busy(ms),
     opens(until) {
       // Not before the first picture is whole: the card has its hands full with that.
-      if (entire && opening && steps(opening, until)) opening = null
+      if (!entire || !opening) return false
+      const done = steps(opening, until)
+      if (done) opening = null
       // `grow` may have its turn right after this, and nobody writes into what another one has left bound.
       gl.bindVertexArray(null)
+      return !done && performance.now() >= until
     },
     get opened() { return !joined && !opening },
     get parts() { return joined ? [...joined] : 'all' },
@@ -1023,7 +1078,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (gl.isContextLost() || !all?.map || all.map.w.land !== w.land) return
       next = mapped(gl, w, all.map)
       // Whoever came along with it has no net yet, and without one he would not be seen.
-      for (const work of [next.load(), all.troupe.load()]) for (const step of work) {
+      // And what grows there is worked out before anybody asks: with the first tick some rule wants to know all of it at once (alp/flora/grows.ts), and that was nearly half a second.
+      for (const work of [next.load(), all.troupe.load(), w.map.flora?.(w) ?? []]) for (const step of work) {
         gl.bindVertexArray(null)
         yield step
       }

@@ -317,6 +317,22 @@ export function sea(gl: GL) {
     gl.disable(gl.BLEND)
     whole(gl)
   }
+  /** How much of that light comes through the clouds to each point of them: as long as it stands there, once. */
+  function shine(sun: V3): void {
+    const { hills, through, light, frame } = made!
+    gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, through, 0)
+    draws(WIDE, WIDE)
+    light.use()
+    bindTexture(gl, 1, hills)
+    light.int('hills', 1)
+    // Never flatter than this: from there on every hill lies in the shadow of the one before it.
+    const y = Math.max(sun[1], 0.11), l = Math.hypot(sun[0], y, sun[2])
+    gl.uniform3f(light.at('sun'), sun[0] / l, y / l, sun[2] / l)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    openTexture(gl, through)
+    gl.generateMipmap(gl.TEXTURE_2D)
+  }
   return {
     picture: () => picture?.color ?? null,
     /** A block of wool, for whoever else has clouds to make. */
@@ -353,25 +369,17 @@ export function sea(gl: GL) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
       for (const p of [first, wool]) p.dispose()
       made = { hills, through, fleece, march, light, frame }
+      // (Once now, with any light, so that the first picture with a sky has one thing less to make ready.)
+      yield
+      shine([0, 1, 0])
     },
     /** The clouds as this eye sees them, at half the size. `sun`: where the light comes from that one sees; `before`: the picture before this, if it says anything about this one. False where there are none. */
     look(rays: readonly number[], sun: V3, w: number, h: number, steps = 72, before?: Before): boolean {
       if (!made || !picture) return false
-      const { hills, through, fleece, march, light, frame } = made, key = sun.map((v) => v.toFixed(2)).join()
+      const { hills, through, fleece, march } = made, key = sun.map((v) => v.toFixed(2)).join()
       if (key !== lit) {
         lit = key
-        gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
-        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, through, 0)
-        draws(WIDE, WIDE)
-        light.use()
-        bindTexture(gl, 1, hills)
-        light.int('hills', 1)
-        // Never flatter than this: from there on every hill lies in the shadow of the one before it.
-        const y = Math.max(sun[1], 0.11), l = Math.hypot(sun[0], y, sun[2])
-        gl.uniform3f(light.at('sun'), sun[0] / l, y / l, sun[2] / l)
-        gl.drawArrays(gl.TRIANGLES, 0, 3)
-        openTexture(gl, through)
-        gl.generateMipmap(gl.TEXTURE_2D)
+        shine(sun)
       }
       picture.begin(w, h)
       draws(w, h)

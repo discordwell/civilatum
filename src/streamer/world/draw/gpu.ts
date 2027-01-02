@@ -64,7 +64,7 @@ export function isSoft(gl: GL): boolean {
   return /llvmpipe|swiftshader|software/i.test(String(gl.getParameter(asks ? asks.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))
 }
 
-/** What a card has compiled and for how many milliseconds it heard nobody meanwhile, for whoever measures it; the programs it was asked for, and those that have drawn for the first time since it was last asked. */
+/** What a card has compiled and for how many milliseconds it heard nobody meanwhile, for whoever measures it; the programs it was asked for, and those that have drawn for the first time, or in another way than before, since it was last asked. */
 const learned = new WeakMap<GL, { asked: string[]; names: string[]; all: [programs: string, ms: number][] }>()
 export function learns(gl: GL): { asked: string[]; names: string[]; all: [programs: string, ms: number][] } {
   if (!learned.has(gl)) learned.set(gl, { asked: [], names: [], all: [] })
@@ -130,6 +130,7 @@ export function* piecemeal<T>(gl: GL, work: Generator<unknown, T, void>, share?:
   for (let n = 1; ; n++) {
     // Asked also by whoever does not wait, so that nobody thinks it took until somebody asked.
     while (pace.rests(aside ? 0 : share()) && !aside) yield LATER
+    if (!aside) yield* inTurn(gl)
     const x = work.next()
     if (names.length || (!aside && n >= pace.many)) {
       pace.gives()
@@ -140,7 +141,7 @@ export function* piecemeal<T>(gl: GL, work: Generator<unknown, T, void>, share?:
   }
 }
 /** Several works side by side: while one of them waits for the card the others go on. */
-export function* together(gl: GL, ...works: Generator<unknown, unknown, void>[]): Generator<unknown, void, void> {
+export function* together(gl: GL, ...works: Iterator<unknown, unknown, void>[]): Generator<unknown, void, void> {
   while (works.length) {
     let waits = true
     for (const work of [...works]) {
@@ -155,69 +156,143 @@ export function* together(gl: GL, ...works: Generator<unknown, unknown, void>[])
   }
 }
 
-/** The picture that is being made bit by bit: how much may still draw for the first time in it, and whether something has. A long program counts for several: the first ten are nothing but shadows, and after them it had got
- * five long ones at once. */
-const bits = new WeakMap<GL, { left: number; some: boolean }>()
+/**
+ * What a card has made ready, and what it may make ready in this picture. It compiles a program when it draws with it, and once more for every other kind of drawing: into another kind of picture, with other blending, another mask, or
+ * with what goes thin sample by sample. All of that stands still meanwhile, up to a second for the long ones. So whoever draws is asked at the drawing itself and not when he puts a program on: counted there, a program that had nothing
+ * to draw was taken for one the card knew, and came later with four others in one picture, and of what stands before him like glass nobody had counted the two further kinds (1.8 s, 2027-01-02).
+ */
+interface Ready {
+  /** The program that is on. */
+  on: { name: string; weighs: number; had: Set<string> } | null
+  /** How much may still draw for the first time in this picture; whether something has; and whether something would have and was not drawn. */
+  left: number
+  some: boolean
+  missed: boolean
+  /** Nobody sees this picture before it is whole: then nothing of it comes onto the page. */
+  dark: boolean
+  /** It is drawn for nobody, so that the card makes ready whatever there is (`forNobody`). */
+  nobody: boolean
+  /** Something has drawn for the first time in the last picture that one sees; or since, beside it; and somebody waits for his turn to (`inTurn`). After the last two nothing does in the next one. */
+  news: boolean
+  aside: boolean
+  asks: boolean
+  /** One sees pictures by now. */
+  seen: boolean
+  /** Whether the card has drawn like this with the program that is on. */
+  knows(): boolean
+  /** The card has forgotten everything: one draws as at the very beginning. */
+  anew(): void
+}
+const readies = new WeakMap<GL, Ready>()
+/** Of what kind the pictures are that one draws into: for a card all of one kind are the same. What has none is painted once and then kept, a tile, the light on the clouds: nobody would notice that it is missing, and so it is
+ * always done. */
+const framed = new WeakMap<WebGLFramebuffer, string>()
+/** A frame for whoever lays something over the light without writing down how deep it is: in every picture the colour of that one is hung into it. */
+export function laidOver(gl: GL, kind = 'packed'): WebGLFramebuffer {
+  const frame = gl.createFramebuffer()!
+  framed.set(frame, kind)
+  return frame
+}
+let strangers = 0
+const KEPT = 'kept'
+const DRAWS = ['drawArrays', 'drawArraysInstanced', 'drawElements', 'drawElementsInstanced'] as const, MANY = ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL', 'multiDrawElementsInstancedWEBGL'] as const
+/** A long program counts for several: the first ten are nothing but shadows, and after them it had got five long ones at once. */
 const weighs = (frag: string): number => 1 + Math.floor(frag.length / 25_000)
-class Enough extends Error {}
-/** A picture that goes on while something new joins it: one program may draw for the first time in it, and whatever the others would draw is not there yet (`hush`), and somebody wants to know (`missed`). */
-const joins = new WeakMap<GL, { some: boolean; hush: boolean; missed: boolean }>()
-const DRAWS = ['drawArrays', 'drawArraysInstanced', 'drawElements', 'drawElementsInstanced'] as const
-/** The first pictures of a world: each is given up where the next program would draw for the first time, and begun anew when the card has done. Nobody sees anything before the last of them, which is whole. */
+function readyOf(gl: GL): Ready {
+  const was = readies.get(gl)
+  if (was) return was
+  const me: Ready = { on: null, left: Infinity, some: false, missed: false, dark: false, nobody: false, news: false, aside: false, asks: false, seen: false, knows: () => !!me.on?.had.has(kindNow()), anew() { [me.on, frame, blends, thin, func, mask, kind] = [null, null, false, false, '', 'all', null] } }
+  readies.set(gl, me)
+  // How one draws just now.
+  let frame: WebGLFramebuffer | null = null, blends = false, thin = false, func = '', mask = 'all', kind: string | null = null
+  const kindNow = (): string => {
+    if (kind) return kind
+    if (frame && !framed.has(frame)) framed.set(frame, `${KEPT} ${++strangers}`)
+    return (kind = `${frame ? framed.get(frame) : 'page'} ${blends ? func : ''} ${mask} ${thin}`)
+  }
+  /** Whether this drawing is done. */
+  const may = (): boolean => {
+    const { on } = me
+    if (!on || (me.dark && me.missed && !frame)) return !on
+    const how = kindNow()
+    if (on.had.has(how)) return true
+    // (Nor is the last step held back, which brings the picture onto the page.)
+    if (me.some && me.left < on.weighs && frame && !how.startsWith(KEPT)) {
+      me.missed = true
+      return false
+    }
+    on.had.add(how)
+    me.left -= on.weighs
+    me.some = true
+    if (me.left < Infinity && !me.nobody) me.news = true
+    else me.aside = true
+    learns(gl).names.push(on.name)
+    firsts.set(gl, drawnWith(gl) + 1)
+    return true
+  }
+  type Call = (...how: never[]) => void
+  const on = gl as unknown as Record<string, Call>, hears = (name: string, f: Call): void => { const own = on[name]!; on[name] = ((...how: never[]) => { f(...how); own.apply(gl, how) }) as Call }
+  hears('bindFramebuffer', (to: number, it: WebGLFramebuffer | null) => { if (to !== gl.READ_FRAMEBUFFER) [frame, kind] = [it, null] })
+  const turns = (what: number, to: boolean): void => { if (what === gl.BLEND) [blends, kind] = [to, null]; else if (what === gl.SAMPLE_ALPHA_TO_COVERAGE) [thin, kind] = [to, null] }
+  hears('enable', (what: number) => turns(what, true))
+  hears('disable', (what: number) => turns(what, false))
+  for (const name of ['blendFunc', 'blendFuncSeparate']) hears(name, (...how: number[]) => { [func, kind] = [how.join(), null] })
+  hears('colorMask', (...all: boolean[]) => { [mask, kind] = [all.every(Boolean) ? 'all' : all.map(Number).join(''), null] })
+  for (const name of DRAWS) { const draw = on[name]!; on[name] = (...how) => { if (may()) draw.apply(gl, how) } }
+  // And those that draw many at once. (The same object for everybody who asks for it.)
+  const many = gl.getExtension('WEBGL_multi_draw') as unknown as Record<string, Call> | null
+  if (many) for (const name of MANY) { const draw = many[name]!; Object.defineProperty(many, name, { configurable: true, value: (...how: never[]) => { if (may()) draw.apply(many, how) } }) }
+  return me
+}
+/** The pictures of a world while the card does not know all of it yet. */
 export function firstPictures(gl: GL) {
-  const pace = paceOf(gl)
+  const pace = paceOf(gl), ready = readyOf(gl)
+  /** So much may draw for the first time in it; the rest of what is new is not there yet. */
+  function part<T>(much: number, dark: boolean, draws: () => T, nobody = false): { shot: T; missed: boolean } {
+    Object.assign(ready, { left: much, some: !nobody && !dark && (ready.aside || ready.asks), missed: false, dark, nobody } satisfies Partial<Ready>)
+    if (!nobody) ready.news = ready.aside = ready.asks = false
+    ready.seen ||= !nobody && !dark
+    try {
+      const shot = draws()
+      return { shot, missed: ready.missed }
+    } finally {
+      if (ready.some || dark) pace.gives()
+      Object.assign(ready, { left: Infinity, some: false, missed: false, dark: false, nobody: false } satisfies Partial<Ready>)
+    }
+  }
   return {
     rests: pace.rests,
     begins: pace.begins,
-    /** One more; null: it was given up. */
+    anew: ready.anew,
+    /** One more of the first ones, of which nobody sees anything before one is whole: as much is new in each as the card is quick with. Null: it was not. */
     draw<T>(draws: () => T): T | null {
-      bits.set(gl, { left: pace.fresh, some: false })
-      try {
-        return draws()
-      } catch (e) {
-        if (!(e instanceof Enough)) throw e
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-        gl.bindVertexArray(null)
-        // What stands there once says with a whole number whose ground it is on (still.ts, `stands`), and was given up before it had taken that back: the next one that wants a broken one there was not drawn (2027-01-01).
-        gl.vertexAttrib4f(4, 0, 0, 0, 1)
-        for (const what of [gl.BLEND, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST, gl.DEPTH_TEST, gl.POLYGON_OFFSET_FILL, gl.SAMPLE_ALPHA_TO_COVERAGE]) gl.disable(what)
-        gl.depthMask(true)
-        gl.depthFunc(gl.LESS)
-        // (It may have been given up in the middle of a part of the picture.)
-        gl.depthRange(0, 1)
-        gl.stencilMask(0xff)
-        gl.clearStencil(0)
-        gl.colorMask(true, true, true, true)
-        return null
-      } finally {
-        bits.delete(gl)
-        pace.gives()
-      }
+      const { shot, missed } = part(pace.fresh, true, draws)
+      return missed ? null : shot
     },
-    /** One of those in which something joins. Six programs of the meadow in one picture were a second in which he stood still. `missed`: not all of it was there. */
-    joins<T>(draws: () => T): { shot: T; missed: boolean } {
-      const join = { some: false, hush: false, missed: false }, on = gl as unknown as Record<(typeof DRAWS)[number], ((...how: number[]) => void) | undefined>
-      joins.set(gl, join)
-      for (const n of DRAWS) {
-        const draw = gl[n] as (...how: number[]) => void
-        on[n] = (...how) => { if (!join.hush) draw.apply(gl, how) }
-      }
-      // And those that draw many at once. (The same object for everybody who asks for it.)
-      const many = gl.getExtension('WEBGL_multi_draw') as unknown as Record<string, ((...how: unknown[]) => void) | undefined> | null, MANY = ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL', 'multiDrawElementsInstancedWEBGL']
-      if (many) for (const n of MANY) {
-        const draw = many[n]!
-        Object.defineProperty(many, n, { configurable: true, value: (...how: unknown[]) => { if (!join.hush) draw.apply(many, how) } })
-      }
-      try {
-        return { shot: draws(), missed: join.missed }
-      } finally {
-        joins.delete(gl)
-        for (const n of DRAWS) delete on[n]
-        if (many) for (const n of MANY) delete many[n]
-        if (join.some) pace.gives()
-      }
-    },
+    /** One that goes on, and something new joins it: one thing. Six programs of the meadow in one picture were a second in which he stood still. `missed`: not all of it was there. */
+    joins: <T>(draws: () => T): { shot: T; missed: boolean } => part(1, false, draws),
+    /** One that nobody sees, beside those: one new thing too. Whoever has a program draws in it, also if he has nothing to show just now. False: there is more to come. */
+    tries: (draws: () => void): boolean => !part(1, false, draws, true).missed,
   }
+}
+/** Before something is painted that is kept (a tile, a map), by whoever works between the pictures: once something has drawn for the first time in this one it waits for the next, and there it has the turn. (Whoever goes through such
+ * work in one go has nobody to wait for: after so many questions, some milliseconds, it goes on.) */
+export function* inTurn(gl: GL): Generator<typeof LATER> {
+  const ready = readyOf(gl)
+  for (let n = 0; ready.seen && (ready.news || ready.aside) && n < 20_000; n++) {
+    ready.asks = true
+    yield LATER
+  }
+}
+/** Whether this picture is for nobody: then everybody draws who has a program, so that the card has it ready before one sees him; and who has nothing to show draws `token`. */
+export const forNobody = (gl: GL): boolean => !!readies.get(gl)?.nobody
+/** Whether the card has drawn in this way before with the program that is on. It would stand still for it, and there may be another way to the same picture. */
+export const known = (gl: GL): boolean => readyOf(gl).knows()
+/** One triangle of a net that is there, with the program that is on. */
+export function token(gl: GL, vao: WebGLVertexArrayObject | null | undefined): void {
+  if (!vao) return
+  gl.bindVertexArray(vao)
+  gl.drawArrays(gl.TRIANGLES, 0, 3)
 }
 
 const held = new WeakSet<GL>()
@@ -253,9 +328,11 @@ function makes(gl: GL, vert: string, frag: string, defines: readonly string[], w
     return seen.get(name)!
   }
   let known = false
+  const ready_ = readyOf(gl)
   // For whom it is, and how long its two halves are: nothing else tells them apart.
   const name = [...defines.filter((d) => !/^AS_.* 0$/.test(d)), `${vert.length}/${frag.length}`].join('+').replaceAll(' ', '=')
   learns(gl).asked.push(name)
+  const own: NonNullable<Ready['on']> = { name, weighs: weighs(frag), had: new Set() }
   const asks = gl.getExtension('KHR_parallel_shader_compile')
   const trouble = (): string | null => (gl.getProgramParameter(id, gl.LINK_STATUS) || gl.isContextLost() ? null
     : `the painter (${defines.at(-1)}): ${[...parts.map((p) => gl.getShaderInfoLog(p)), gl.getProgramInfoLog(id)].join(' ').replace(/\s+/g, ' ')}`)
@@ -278,21 +355,8 @@ function makes(gl: GL, vert: string, frag: string, defines: readonly string[], w
   return {
     ask() {},
     use() {
-      const bit = bits.get(gl), join = joins.get(gl)
-      if (join) {
-        join.hush = !known && join.some
-        if (join.hush) {
-          join.missed = true
-          return gl.useProgram(id)
-        }
-        join.some ||= !known
-      }
-      if (bit?.some && bit.left < (known ? 1 : weighs(frag))) throw new Enough()
       if (!known) {
         known = true
-        if (bit) [bit.left, bit.some] = [bit.left - weighs(frag), true]
-        learns(gl).names.push(name)
-        firsts.set(gl, drawnWith(gl) + 1)
         const wrong = trouble()
         if (wrong) throw new Error(wrong)
         for (const p of parts) gl.deleteShader(p)
@@ -304,6 +368,7 @@ function makes(gl: GL, vert: string, frag: string, defines: readonly string[], w
         if (alp !== gl.INVALID_INDEX) gl.uniformBlockBinding(id, alp, 2)
       }
       gl.useProgram(id)
+      ready_.on = own
     },
     ready,
     at,
@@ -381,7 +446,8 @@ const DEEP: readonly Kept[] = ['under', 'picture', 'high', 'shadow', 'depth']
 export const floats = (gl: GL): boolean => !!gl.getExtension('EXT_color_buffer_float')
 
 export function target(gl: GL, what: Kept): Target {
-  const plain = gl.createFramebuffer()
+  const plain = gl.createFramebuffer()!
+  framed.set(plain, what === 'depth' ? 'shadow' : what)
   const blind = what === 'shadow' || what === 'depth' || what === 'under'
   const color = blind ? null : gl.createTexture()
   const depth = DEEP.includes(what) ? gl.createTexture() : null
@@ -439,6 +505,7 @@ export function target(gl: GL, what: Kept): Target {
         had = samples
         if (samples) {
           many = { fb: gl.createFramebuffer()!, color: gl.createRenderbuffer()!, depth: gl.createRenderbuffer()! }
+          framed.set(many.fb, `${what} ${samples}`)
           gl.bindFramebuffer(gl.FRAMEBUFFER, many.fb)
           for (const [rb, format, spot] of [[many.color, inner, gl.COLOR_ATTACHMENT0], [many.depth, marked ? gl.DEPTH24_STENCIL8 : gl.DEPTH_COMPONENT24, marked ? gl.DEPTH_STENCIL_ATTACHMENT : gl.DEPTH_ATTACHMENT]] as const) {
             gl.bindRenderbuffer(gl.RENDERBUFFER, rb)

@@ -397,9 +397,17 @@ ${NAMES.map((n, i) => `  if(layer==${i}) return ${n}_(p,z);`).join('\n')}
   return vec3(0.);
 }
 uniform float dot_; // one point of the tile
+// This point and the four beside it. That there are five of them the compiler is not told: written out five times, with every tile in each, this was a third of all it had to do for somebody who comes for the first time (2027-01-02).
+uniform int five;
 void main(){
-  vec3 me=stuff(uv);
-  vec2 slope=vec2(stuff(uv+vec2(dot_,0.)).x-stuff(uv-vec2(dot_,0.)).x,stuff(uv+vec2(0.,dot_)).x-stuff(uv-vec2(0.,dot_)).x)/(2.*dot_*KIND[layer].xy*KIND[layer].z);
+  vec3 me=vec3(0.);
+  float high[5];
+  for(int i=0;i<five;i++){
+    vec3 s=stuff(uv+dot_*vec2(i==1?1.:i==2?-1.:0.,i==3?1.:i==4?-1.:0.));
+    if(i==0) me=s;
+    high[i]=s.x;
+  }
+  vec2 slope=vec2(high[1]-high[2],high[3]-high[4])/(2.*dot_*KIND[layer].xy*KIND[layer].z);
   // The steepest are as steep as they can be, and none of them lies.
   slope/=max(1.,length(slope));
   vec2 g=GOES[layer];
@@ -429,6 +437,7 @@ export function* tiles(gl: GL): Generator<unknown, WebGLTexture, void> {
     whole(gl)
     program.use()
     program.int('layer', i)
+    program.int('five', 5)
     gl.uniform1f(program.at('dot_'), 1 / SIDE)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     yield

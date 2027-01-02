@@ -23,7 +23,7 @@ import { cover } from './cover'
 import { crowd } from './crowd'
 import { CUT_GROUND, CUT_SHADOW, cutter } from './cuts'
 import { FILM } from './film'
-import { FULL, pass, piecemeal, readyWhole, target, troubles, type GL, type Pass } from './gpu'
+import { FULL, pass, piecemeal, readyWhole, target, together, troubles, type GL, type Pass } from './gpu'
 import { ground } from './ground'
 import { lens } from './lens'
 import { hidden } from './hidden'
@@ -115,7 +115,8 @@ export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof groun
     ...parts, crowds, brook, grove, w,
     /** `indoors`: of the ground there is only its shadow (paint.ts `rest`). Without that the sun had shone into the cellar right through the hill (a stranger, 2027-01-01). */
     *load(indoors = false): Generator<unknown, void, void> {
-      for (const p of [...Object.values(parts), ...(brook ? [brook] : []), ...(grove ? [grove] : [])]) yield* (p === parts.ground ? parts.ground.load(indoors) : p.load())
+      // (Side by side: while one waits for the card the others go on.)
+      yield* together(gl, ...[...Object.values(parts), ...(brook ? [brook] : []), ...(grove ? [grove] : [])].map((p) => (p === parts.ground ? parts.ground.load(indoors) : p.load())))
       if (was) yield* parts.ground.fills(w.waters)
     },
     dispose(ground = true) {
@@ -129,8 +130,9 @@ export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof groun
 
 /** So many families of stuffs there are in a cellar (alp/families.ts has them in this order). */
 const INDOORS = 3
-/** What is not there yet when whoever plays begins indoors, in the order in which it comes: first whatever moves, what the small ones are made of, and the dirt on his wheel; then what is outside. */
-export type Later = 'moves' | 'toys' | 'dirt' | 'sky' | 'dust' | 'land' | 'meadow' | 'above'
+/** What is not there yet when whoever plays begins indoors, in the order in which it comes: first what one sees in the cellar, whatever moves (the cheeses beside him), what the small ones are made
+ * of, the dirt on his wheel, the light in the door and the dust in it; then all other stuffs, the longest programs there are, while he sleeps; and what wants the land at last, for that is still being built. */
+export type Later = 'moves' | 'toys' | 'dirt' | 'sky' | 'dust' | 'stuffs' | 'land' | 'meadow' | 'above'
 
 export function kit(gl: GL) {
   readyWhole(gl)
@@ -170,6 +172,8 @@ export function kit(gl: GL) {
     spare: target(gl, 'picture'), steady: steady(gl), goes: target(gl, 'ways'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
     small: target(gl, 'picture'),
+    /** And as small ones for whoever has gone somewhere, and for a shadow, in a picture for nobody (paint.ts, `peek`). */
+    faint: target(gl, 'ways'), dim: target(gl, 'shadow'),
     // For 1985, which makes something of the finished picture.
     done: target(gl, 'colour'), few: target(gl, 'colour'),
   }
@@ -182,16 +186,17 @@ export function kit(gl: GL) {
       return [set.copy, ...(set.families?.slice(0, INDOORS) ?? [set.still]), set.him, set.skin, ...film, ...parts.lens.passes(!!set.halves), flat.still, flat.copy, flat.live, flat.land, parts.skin.dark, parts.troupe.dark]
     },
     later(set: Programs): readonly (readonly [part: Later, needs: readonly Pass[]])[] {
-      return [['moves', [set.live]], ['toys', [set.toy]], ['dirt', set.stuck && set.snowed ? [set.stuck, set.snowed, parts.snowed.dark, parts.snowed.goes] : []], ['sky', [set.sky]], ['dust', set.motes ? [set.motes] : []], ['land', [set.land, set.water]], ['meadow', [parts.cover.still, parts.cover.copy, ...(set.families?.slice(INDOORS) ?? [])]], ['above', Object.values(set.above ?? {})]]
+      return [['moves', [set.live]], ['toys', [set.toy]], ['dirt', set.stuck && set.snowed ? [set.stuck, set.snowed, parts.snowed.dark, parts.snowed.goes] : []], ['sky', [set.sky]], ['dust', set.motes ? [set.motes] : []], ['stuffs', [set.copy, ...(set.families?.slice(INDOORS) ?? [])]], ['land', [set.land, set.water]], ['meadow', [parts.cover.still, parts.cover.copy]], ['above', Object.values(set.above ?? {})]]
     },
-    /** The stack of strokes, once it is painted. `share`: whoever has time for it says how much of it the page needs (gpu.ts, `piecemeal`). `alp`: without what only the island has, its cotton wool and the black room under it. */
-    *load(share?: () => number, alp = false): Generator<unknown, void, void> {
+    /** The stack of strokes, once it is painted. `share`: whoever has time for it says how much of it the page needs (gpu.ts, `piecemeal`). `alp`: without what only the island has, its cotton wool and the black room under it.
+     * `indoors`: without the nets of those who live there; they come with what they are painted with (paint.ts, `rest`). */
+    *load(share?: () => number, alp = false, indoors = false): Generator<unknown, void, void> {
       if (!alp) {
         parts.puffs.ready()
         parts.wire.ready()
       }
       yield* parts.skin.load()
-      yield* parts.troupe.load()
+      if (!indoors) yield* parts.troupe.load()
       while (!tiles) {
         const next = drawing.next()
         if (next.done) tiles = next.value

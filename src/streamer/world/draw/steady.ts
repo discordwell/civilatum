@@ -4,7 +4,7 @@
 import { dot, sub, type V3 } from '../../deadwatch/ending/mesh'
 import type { World } from '../types'
 import { NEAR, type View } from './eye'
-import { bindTexture, FULL, pass, target, whole, type GL, type Pass, type Target } from './gpu'
+import { bindTexture, FULL, laidOver, pass, target, whole, type GL, type Pass, type Target } from './gpu'
 import { movers } from './goes'
 import { LIGHT } from './shade'
 import { FLITTED, NOWHERE } from './went'
@@ -115,7 +115,7 @@ interface Before { of: World; tick: number; view: View; w: number; h: number }
 export function steady(gl: GL) {
   let mixes: Pass | null = null
   const two: [Target, Target] = [target(gl, 'packed'), target(gl, 'packed')], ways = target(gl, 'ways')
-  const frame = gl.createFramebuffer(), who = movers(gl)
+  const frame = laidOver(gl, 'packed and ways'), who = movers(gl)
   let n = 0, before: Before | null = null
   /** From points as seen from `at` to where that view has them; as they would be if nothing were drawn beside its place. */
   const from = ({ vp, off = [0, 0] }: View, at: V3): Float32Array => {
@@ -145,6 +145,8 @@ export function steady(gl: GL) {
       const says = follows(of, tick, view, w, h)
       who.draw(to, screen, view, from({ ...view, off: view.off ?? [0, 0] }, view.at), says ? from(before!.view, view.at) : new Float32Array(16), says ? each : () => {})
     },
+    /** For nobody (gpu.ts): into a small picture of its own, and nobody has gone anywhere. */
+    tries(to: Target, screen: Target, view: View, each: Parameters<typeof who.draw>[5]): void { who.draw(to, screen, view, from(view, view.at), from(view, view.at), each) },
     /** All programs of it, asked for. */
     ready(): void {
       who.ready()
