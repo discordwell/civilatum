@@ -56,7 +56,7 @@ export async function* visit(on: ReturnType<typeof card>, clock: { now(): number
   outside.there = !sleeps(s)
   let warming: Generator<unknown, void> | null = painter.warm(world, 'alp', true), next: World | null = null, growing: Generator<unknown, void, void> | null = null, rest: Generator<string, World, void> | null = null, told = false
   const began = now()
-  let time = began, last = 0, ticks = 0, first = 0, seen = 0
+  let time = began, drawn = began, last = 0, ticks = 0, first = 0, seen = 0
   const grow = (ms: number): boolean => {
     if (!next || next === world) return false
     growing ??= painter.grow(next)
@@ -82,13 +82,13 @@ export async function* visit(on: ReturnType<typeof card>, clock: { now(): number
     return !!painter.draw(w, s, from, sink, hero, full)
   }
   for (;;) {
-    // The next picture comes with the next beat of the screen, and not before the card hears anybody again.
-    const due = Math.max(time + BEAT, Math.ceil(Math.max(now(), on.busy) / BEAT) * BEAT)
-    clock.skip(Math.max(0, due - now()))
+    // The next picture comes with the first beat of the screen after this one was done, and not before the card hears anybody again. What the page does beside its pictures can only hold it up for as long as it is at it.
+    const beat = (): number => Math.ceil((Math.max(drawn, on.busy) + 0.01) / BEAT) * BEAT
+    clock.skip(Math.max(0, beat() - now()))
     time = now()
     const own = (): void => {
       // What has still to be done goes on until the next picture comes (world/between.ts), the painter's and the land's by turns; and that waits for the card.
-      for (let more = true; more && now() < Math.max(time + BEAT, on.busy); ) {
+      for (let more = true; more && now() < beat(); ) {
         const until = now() + AT_ONCE, opens = !painter.opened && painter.opens(until), left = until - now()
         more = (left > 0 && grow(left)) || opens
         more = builds(now() + AT_ONCE) || more
@@ -102,6 +102,7 @@ export async function* visit(on: ReturnType<typeof card>, clock: { now(): number
     }
     if (warming) {
       if (steps(warming, now() + HURRY)) warming = null
+      drawn = now()
       own()
       yield { at: time, is: 'warms', shown: false, firsts: on.firsts.slice(seen), has: 0, whole: false, own: now() - time }
       seen = on.firsts.length
@@ -116,7 +117,7 @@ export async function* visit(on: ReturnType<typeof card>, clock: { now(): number
     }
     const shown = draw(), is = rulesOf(s).first?.is ?? 'rides'
     if (shown) first ||= time
-    const looks = indoorsStill(s), drew = now()
+    const looks = indoorsStill(s), drew = (drawn = now())
     if (looks) own()
     else {
       if (!painter.opened) {
@@ -125,6 +126,7 @@ export async function* visit(on: ReturnType<typeof card>, clock: { now(): number
         if (until - now() > 2) grow(until - now())
       } else grow(Math.max(SPARE, long * PART.grows))
       builds(now() + Math.max(PLAYS.ms, Math.min(PLAYS.most, long * PLAYS.its)))
+      drawn = now()
     }
     if (!told && painter.opened && !world.map.places.some((p) => p.later)) outside.there = told = true
     painter.busy(looks ? Infinity : now() - drew)

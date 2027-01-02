@@ -15,8 +15,8 @@ const aside = <T>(f: () => T): T => { const from = real(), x = f(); skipped -= r
 /** What the lower halves are called of which there are several (kit.ts). The others say by themselves where they are made. */
 const [he, toys, soil, surface, heaven, motes, film, stuck, snowed, waves] = await Promise.all([import('../../world/draw/alp/he'), import('../../world/draw/toys'), import('../../world/draw/soil'), import('../../world/draw/surface'), import('../../world/draw/alp/sky'), import('../../world/draw/motes'), import('../../world/draw/film'), import('../../world/draw/alp/stuck'), import('../../world/draw/alp/snowed'), import('../../world/draw/waves')])
 const called = new Map([[he.COAT_FRAGMENT, 'he'], [toys.TOY_FRAGMENT, 'toys'], [soil.LAND_FRAGMENT, 'land'], [surface.FRAGMENT, 'stuffs'], [surface.NOTHING, 'dark'], [heaven.ALP_HEAVEN, 'sky'], [motes.MOTE_FRAGMENT, 'motes'], [film.FILM, 'film'], [stuck.STUCK_FRAGMENT, 'stuck'], [snowed.SNOWED_FRAGMENT, 'snowed'], [waves.WATER_FRAGMENT, 'water']])
-/** `SEE=alp/brook` says by whom that one was drawn for the first time. */
-const on = card({ aside, called, sees: (f) => { if (process.env.SEE && f.who.includes(process.env.SEE)) console.log(f.who, f.what, (new Error().stack ?? '').split('\n').slice(3, 16).join('\n')) } })
+/** `SEE=alp/brook` says by whom that one was drawn for the first time; `WARM=1`: the card has all of them from another day. */
+const on = card({ knew: !!process.env.WARM, aside, called, sees: (f) => { if (process.env.SEE && f.who.includes(process.env.SEE)) console.log(f.who, f.what, (new Error().stack ?? '').split('\n').slice(3, 16).join('\n')) } })
 const { visit } = await import('./visit'), from = performance.now()
 const args = process.argv.slice(2), pictures: Picture[] = []
 /** So many seconds he goes on after he is out of the door. */
