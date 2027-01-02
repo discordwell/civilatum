@@ -91,8 +91,11 @@ void main(){
   // It comes out of the mist and goes into it again.
   much*=smoothstep(1.,9.,t1)*(1.-.35*smoothstep(60.,150.,t0));
   float cover=(1.-exp(-much))*(thick_>1.?.62:1.);
-  vec3 lit=glow*(thick_>1.?vec3(.7,.56,.36):vec3(.62,.58,.46))+shade*.05;
-  color=vec4(packed(lit),cover);
+  // When the sun has gone there is none: what was left of it stood as dark bars before the bright clouds (two art directors, 2027-01-01). The moon's stay.
+  cover*=max(smoothstep(-.02,.05,discNight.y),discNight.w);
+  // And it is laid on as light and never as paint (index.ts, the blending): whatever is behind it is as bright as it was, or brighter.
+  vec3 lit=glow*(thick_>1.?vec3(.7,.56,.36):vec3(.62,.58,.46));
+  color=vec4(packed(lit)*cover*.8,1.);
 }`
 
 export const DUST_VERTEX = `

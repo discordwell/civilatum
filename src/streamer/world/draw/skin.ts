@@ -24,8 +24,9 @@ export interface Skinned { kind: Model; frames: Float32Array; mien: Float32Array
 export function skinned(d: Float32Array, i: number, was?: Skinned): Skinned | null {
   const kind = kinds[MARK - d[i + 9]!]
   if (!kind) return null
-  const a = was?.frames ?? new Float32Array(640), mien = was?.mien ?? new Float32Array(MIEN), pale = d[i + FLOATS + 9]!
-  for (let k = 0; k < MIEN; k++) mien[k] = d[i + (2 + Math.floor(k / 3)) * FLOATS + 6 + (k % 3)]!
+  const a = was?.frames ?? new Float32Array(640), mien = was?.mien ?? new Float32Array(16), pale = d[i + FLOATS + 9]!
+  // (The last ones stand beside the fourth number of the bone: hero/bones.ts.)
+  for (let k = 0; k < MIEN; k++) mien[k] = d[i + (k < 12 ? (2 + Math.floor(k / 3)) * FLOATS + 6 + (k % 3) : FLOATS + k - 5)]!
   for (let b = 0; b < counts[kind]; b++, i += 6 * FLOATS) {
     const j = b * 16
     for (let k = 0; k < 3; k++) {
@@ -96,14 +97,16 @@ function backFrom(was: Float32Array, now: Float32Array, j: number, out: Float32A
     out[o + r * 4 + 3] = was[j + 12 + r]! - m0 * now[j + 12]! - m1 * now[j + 13]! - m2 * now[j + 14]!
   }
 }
-/** In the picture of how far he has gone he is swollen by so much, for his hair, and his cheese by so much, for what sticks to it: parts of his size, and so large is half of him; `close`: metres that the picture may be off where he is drawn as he is. Smaller than so many pixels nobody asks. */
-const WENT = { he: 0.05, cheese: 0.015, half: 0.6, close: [0.05, 0.05], least: 14, bones: 40 } as const
+/** In the picture of how far he has gone he is swollen by so much, for his hair, and his cheese by so much, for what sticks to it: parts of his size, and so large is half of him; `close`: metres that the picture may be off where he is drawn as he is. Smaller than so many pixels nobody asks. From `fine` pixels on he
+ * is drawn there in the net he has in the picture; below that in the coarsest, which is off by a tenth of what the picture may be: in the finer one, with the finest ears, and twice, he had been 60,000 triangles that nobody sees (2027-01-01). */
+const WENT = { he: 0.05, cheese: 0.015, half: 0.6, close: [0.05, 0.05], least: 14, bones: 40, fine: 560 } as const
 
 /** From so many radians a second on the holes of his cheese smear, at so many all the way: along 20 degrees of its turn. */
 const SMEAR = { from: 5, all: 7, half: Math.PI / 18 }
 
-/** His coat in the finished game (alp/coat.ts): so many locks at the most, from how large he is in the picture on all of them lie on him, how many fewer there are where he is smaller, and what part of that at each quality. */
-const LOCKS = { most: 56000, all: 620, power: 1.25, least: 0.05, level: [1, 0.5, 0.22, 0.1] } as const
+/** His coat in the finished game (alp/coat.ts): so many locks at the most, from how large he is in the picture on all of them lie on him, how many fewer there are where he is smaller, and what part of that at each quality.
+ * `bends`: where he is smaller than so many points (he rides at 300) each goes straight from its root to its tip, for its joint is off that by less than a point, and from so many on it bends as it does in a portrait: he had been 145,000 triangles. To leave out locks instead was worth a little more, and whoever laid the two pictures over each other found it (2027-01-02). */
+const LOCKS = { most: 56000, all: 620, power: 1.25, least: 0.05, level: [1, 0.5, 0.22, 0.1], bends: [312, 400] } as const
 
 export function skin(gl: GL) {
   const stock: (ReturnType<typeof cut> extends Generator<void, infer T> ? T : never)[] = []
@@ -211,8 +214,8 @@ export function skin(gl: GL) {
     if (locks && coat) {
       p.int('locks', 1)
       gl.bindVertexArray(coat.locks.vao)
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 6, locks)
-      cost.triangles += locks * 4
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, joints ? 6 : 4, locks)
+      cost.triangles += locks * (joints ? 4 : 2)
       cost.calls++
       p.int('locks', 0)
     } else for (const those of [soft > 1 && fibres, f.kind !== 'ears' && tufts]) {
@@ -242,12 +245,11 @@ export function skin(gl: GL) {
     const size = Math.max(Math.hypot(a[0]!, a[1]!, a[2]!), Math.hypot(a[4]!, a[5]!, a[6]!), Math.hypot(a[8]!, a[9]!, a[10]!))
     if (counts[f.kind] === 1) {
       const next = i + 1 < drawn ? figures[i + 1] : null
-      if (next?.kind === 'mouse') {
-        gl.uniform3fv(p.at('soleA'), next.frames, 7 * 16 + 12, 3)
-        gl.uniform3fv(p.at('soleB'), next.frames, 8 * 16 + 12, 3)
-      } else {
-        gl.uniform3f(p.at('soleA'), 0, -10000, 0)
-        gl.uniform3f(p.at('soleB'), 0, -10000, 0)
+      // His soles and his palms, for what lies under them (the last four only on the alp).
+      const at = { soleA: 7 * 16 + 12, soleB: 8 * 16 + 12, treadA: 7 * 16, treadB: 8 * 16, palmA: 5 * 16 + 12, palmB: 6 * 16 + 12 }
+      for (const [name, from] of Object.entries(at)) {
+        if (next?.kind === 'mouse') gl.uniform3fv(p.at(name), next.frames, from, 3)
+        else gl.uniform3f(p.at(name), 0, -10000, 0)
       }
     }
     return size * height / (view.high * Math.max(far, 0.01))
@@ -281,12 +283,16 @@ export function skin(gl: GL) {
     hears = { ...sewn(gl, e), spans }
     coat = { fur, locks: yield* down(gl, m, LOCKS.most, grown) }
   }
-  /** How many locks lie on him, so large and at such a quality; and tells the program. */
+  /** How many locks lie on him, so large and at such a quality, and how straight they are; and tells the program. */
   function combed(p: Pass, px: number, level: number): number {
-    const part = Math.max(LOCKS.least, Math.min(1, (px / LOCKS.all) ** LOCKS.power)) * LOCKS.level[level as 0]!
+    const part = Math.max(LOCKS.least, Math.min(1, (px / LOCKS.all) ** LOCKS.power)) * LOCKS.level[level as 0]!, u = Math.min(1, Math.max(0, (px - LOCKS.bends[0]) / (LOCKS.bends[1] - LOCKS.bends[0])))
+    joints = u > 0
     gl.uniform1f(p.at('fewer'), part)
+    gl.uniform1f(p.at('stiff'), 1 - u * u * (3 - 2 * u))
     return Math.round(LOCKS.most * part)
   }
+  /** Whether a lock has a joint in its middle in this picture. */
+  let joints = true
   return {
     /** The brushed wool, for whoever is made of some too (troupe.ts). */
     yarn: () => yarn,
@@ -315,10 +321,10 @@ export function skin(gl: GL) {
       for (let i = others; i < drawn; i++) if ((figures[i]!.kind === 'wheel' || figures[i]!.kind === 'whole') && !figures[i]!.pale) return figures[i]!.frames
       return null
     },
-    /** The same, if it is large enough in the picture for one to see what sticks to it. */
-    wheel(view: View, height: number): Float32Array | null {
-      const a = this.cheese()
-      return a && Math.hypot(a[0]!, a[1]!, a[2]!) * height / (view.high * Math.max(0.01, Math.hypot(a[12]! - view.at[0], a[13]! - view.at[1], a[14]! - view.at[2]))) > 90 ? a : null
+    /** The same, and how large it is in the picture, if that is enough for one to see what sticks to it. */
+    wheel(view: View, height: number): { frame: Float32Array; px: number } | null {
+      const a = this.cheese(), px = a ? (Math.hypot(a[0]!, a[1]!, a[2]!) * height) / (view.high * Math.max(0.01, Math.hypot(a[12]! - view.at[0], a[13]! - view.at[1], a[14]! - view.at[2]))) : 0
+      return a && px > 90 ? { frame: a, px } : null
     },
     shadow(vp: Float32Array, cost: Counted) {
       if (!drawn) return
@@ -362,7 +368,7 @@ export function skin(gl: GL) {
         if (f.pale) continue
         const size = Math.hypot(a[0]!, a[1]!, a[2]!), px = size * height / (view.high * Math.max(0.01, Math.hypot(a[12]! - view.at[0], a[13]! - view.at[1], a[14]! - view.at[2])))
         if (px < WENT.least) continue
-        const level = px < 200 ? 0 : 1
+        const level = px < WENT.fine ? 0 : 1
         if (close && n > 1) {
           const shape = written(f, level)
           if (!shape) continue

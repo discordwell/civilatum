@@ -323,6 +323,8 @@ export interface MapDef {
     /** How high the grass stands at a point, in metres: an eye that waits for somebody who has fallen waits over it. */
     grass(w: World, x: number, z: number): number
   }
+  /** What he rides here is a whole wheel, a small round cheese in red wax with a tab to pull: with a piece missing one waits for it to stop each time that comes round (user, 2027-01-01). ride/state.ts `rounded` */
+  round?: boolean
   /** So many of his hats lie on one another and no more: for the next one he lays the lowest down where that lay. And whoever rides along has his helmet to himself: they hang on his back meanwhile. Left out: as many as he has found, and
    * whoever rides along sits on top of them all. Read by ride/hats.ts. */
   wears?: number
@@ -806,8 +808,10 @@ export interface Wheel {
   back?: V3
   /** Where the road he is on leads, a little farther on, as long as he does not steer: back to there if something throws him off it. ride/lure.ts */
   onward?: V3
-  /** Nobody has bitten the wedge out of it yet: it does not thunk. */
+  /** Nobody has bitten the wedge out of it yet: it does not thunk, unless it has a tab. */
   whole?: boolean
+  /** It is whole and in wax, and the tab of its strip stands off and slaps the ground once a turn: that counts as the thunk does (MapDef.round; ride/leap.ts `beats`). */
+  tab?: boolean
   /** In the air: how the thing he left was driving, along x and z. He goes on with it until he lands. ride/wheel.ts */
   carried?: [number, number] | null
   /** Space came up in the air: when, and how far he had crouched. Just before he touches the ground it still counts. */

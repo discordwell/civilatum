@@ -97,6 +97,24 @@ export function seesBox(p: Planes, low: V3, high: V3): boolean {
   return true
 }
 
+/** Who throws a shadow into a picture: the edges of what one sees, and of what one sees in a puddle, which way the light goes, and how low the lowest ground is on which one could fall. */
+export interface Falls { sees: readonly Planes[]; by: V3; low: number }
+/** So many metres beside the picture a shadow is still worth having: a blade whose tip is in it is lit where it stands. */
+const BESIDE = 3
+/** Whether the shadow of something with its middle there, that goes `up` from it and as far as `reaches` says along each way, falls beside the picture for all of its length. */
+export function misses({ sees, by, low }: Falls, x: number, y: number, z: number, up: number, reaches: number | ((a: number, b: number, c: number) => number)): boolean {
+  const long = Math.max(0, y + up - low) / Math.max(-by[1], 0.03)
+  for (const see of sees) {
+    let out = false
+    for (let i = 0; i < see.length && !out; i += 4) {
+      const a = see[i]!, b = see[i + 1]!, c = see[i + 2]!, goes = (a * by[0] + b * by[1] + c * by[2]) * long
+      out = a * x + b * y + c * z + see[i + 3]! + (goes > 0 ? goes : 0) < -BESIDE - (typeof reaches === 'number' ? reaches : reaches(a, b, c))
+    }
+    if (!out) return false
+  }
+  return true
+}
+
 /** The sun's own view of a square `half` to each side round `middle`, kept to whole texels so that no edge crawls. */
 export function fromSun(sun: V3, middle: V3, half: number, deep: number, texels: number): Float32Array {
   const right = safe(cross([0, 1, 0], sun), [1, 0, 0])

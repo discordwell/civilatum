@@ -1,37 +1,16 @@
 import { cross, dice, sub, unit } from '../../../deadwatch/ending/mesh'
 import { flake } from '../../isle/pocket/smoke'
-import { lastSaid } from '../../ride/moments'
 import { heightAt } from '../../solid'
 import type { RGB, Shot, Sink, State, V3, World } from '../../types'
-import { bellMe, bellsOf, GREAT, middleOf, RUNS, type Bell } from '../../alp/bells'
-import { rang } from '../../alp/now'
+import { bellMe, bellsOf, middleOf, RUNS } from '../../alp/bells'
 import { ALP } from '../../alp/stuff'
 
-// What a bell does to the air: its brass flashes in the sun, so that one sees from the other end of the alp where there is one; and when it has rung, petals and seeds fly up where the ring runs through the grass, and birds go up. All of it is worked out from the tick and
-// belongs to nobody, so it is drawn by the game, anew in every picture.
+// What a bell does to the air: when it has rung, petals and seeds fly up where the ring runs through the grass, and birds go up. All of it is worked out from the tick and belongs to nobody, so it is drawn by the game, anew in every picture.
+// (What light lies on its brass says alp/bells.ts.)
 
 const seedOf = (id: string): number => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7)
 const add3 = (a: V3, b: V3, k: number): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
 const ease = (u: number): number => { const v = Math.max(0, Math.min(1, u)); return v * v * (3 - 2 * v) }
-
-/** How bright it flashes now, 0 to 1. Every few seconds, each at a pace of its own; the one he hears in the wind right then, too. */
-export function flashOf(s: State, b: Bell): number {
-  const seed = seedOf(b.id), every = 3.1 + (seed % 7) * 0.28, t = (s.tick / 60 + seed * 0.37) % every, me = bellMe(s, b.id)
-  const by = Math.sin(Math.PI * Math.min(1, t / 0.62)) ** 2 * (t < 0.62 ? 1 : 0), twice = t > 0.72 && t < 1.05 ? 0.35 * Math.sin((Math.PI * (t - 0.72)) / 0.33) ** 2 : 0
-  // As it swings the sun runs over it.
-  const swings = me ? Math.min(1, Math.abs(me.v) * 0.5) * Math.max(0, Math.cos(me.swing * 9 + 0.6)) ** 6 : 0
-  return Math.max(by, twice, swings)
-}
-/** Metres from which on it no longer gets smaller in the picture. */
-const NEAR = 34
-function flash(sink: Sink, at: V3, shot: Shot, much: number, turn: number, light: number): void {
-  const to = sub(shot.at, at), far = Math.hypot(...to), z = unit(to), x = unit(cross([0, 1, 0], z)), y = cross(z, x), r = (0.55 + Math.max(0, far - NEAR) * 0.019) * much, o = add3(at, z, 1.2 + far * 0.012)
-  const hot: RGB = [3.4 * light, 2.9 * light, 1.9 * light], point = (i: number, k: number): V3 => {
-    const a = (i * Math.PI) / 8 + turn, long = (i % 2 ? 0.075 : i % 4 ? 0.2 : i % 8 ? 0.62 : 1) * r * k
-    return add3(add3(o, x, Math.sin(a) * long), y, Math.cos(a) * long)
-  }
-  for (let i = 0; i < 16; i++) sink.quad(o, point(i + 1, 1), point(i, 1), o, z, hot, ALP.glow)
-}
 
 /** Petals, seeds, bits of hay. */
 const FLIES: readonly RGB[] = [[0.8, 0.78, 0.74], [0.78, 0.6, 0.66], [0.78, 0.7, 0.36], [0.62, 0.68, 0.3], [0.8, 0.79, 0.76]]
@@ -78,13 +57,7 @@ export function draw(sink: Sink, s: State, w: World, shot: Shot): void {
   for (const { bell: b } of bellsOf(w)) {
     const me = bellMe(s, b.id)
     if (!me) continue
-    const o = middleOf(s, b), size = b.size ?? 2.2, had = rang(s, b.id)
-    // One that is still to be had one sees from everywhere; the others hardly.
-    const much = flashOf(s, b) * (had ? 0.32 : 1) * (b.id === GREAT ? 1.5 : 1)
-    // It answers: one sees which one that was from the other side of the clouds.
-    const said = lastSaid(s, 'bell-answers', b.id), t = said ? (s.tick - said.tick) / 60 : 9
-    if (t < 1.5) flash(sink, [o[0], o[1] + 1.5, o[2]], shot, 1.9 * Math.min(1, t * 9) * ease((1.5 - t) / 1.2), 0.3 * t, 0.9)
-    else if (much > 0.03) flash(sink, [o[0], o[1] - size * 0.22, o[2]], shot, much, 0.12 + seedOf(b.id) * 0.01, 1 - 0.72 * night)
+    const o = middleOf(s, b)
     const age = (s.tick - me.rang) / 60
     if (me.rang && age < 9) {
       blown(w, [o[0], o[1], o[2]], age, me.rang + seedOf(b.id), night, before)

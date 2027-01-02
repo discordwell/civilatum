@@ -102,13 +102,14 @@ vec4 stirred(vec2 p){
  * How far the wind lays it over there, and which way. Long and slow, and over that small gusts, each a patch a wheel or two across that runs over the meadow at ${RIPPLES} metres a second: whatever stands together goes down together and comes up again, as water does. \`own\` makes one a little later and a little less limp
  * than its neighbour, and never more: when each flower shook for itself a field was a crowd (an art director, 2027-01-01).
  */
-vec2 blown(vec2 p, float own){
+vec2 blown(vec2 p, float own, float late){
   const vec2 W=vec2(.84,.54);
-  float gust=gusts(p), t=time-own*.09;
+  float gust=gusts(p), t=time-own*.09-late;
   vec2 q=p-W*${RIPPLES}.*t;
   float patch_=smoothstep(.3,.82,textureLod(marks,vec3(q/36.,${BLOTS}.),0.).g), swings=sin(dot(p,W)*1.1-t*5.2);
   return (W*(.05+.5*gust+(patch_-.3)*(.17+.28*gust)*(.85+.3*own))+(W*.6+vec2(-W.y,W.x)*.8)*swings*patch_*(.018+.035*gust))*keyWind.w+windHere(p)*.09;
 }
+vec2 blown(vec2 p, float own){ return blown(p,own,0.); }
 vec2 rung_(vec2 p){
   vec2 sum=vec2(0.);
   for(int i=0;i<${RUNGS};i++){

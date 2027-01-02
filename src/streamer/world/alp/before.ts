@@ -1,7 +1,7 @@
 import { add, clamp, sub } from '../../deadwatch/ending/mesh'
 import type { Shot, State, V3 } from '../types'
 
-// What flies about, feathers, hay, is small and light and belongs into the picture, but not before anybody's eyes: over the hen's eye lay a feather as she looked down on him, and a blade of hay over his (two art directors, 2027-01-02). draw/alp/splash.ts does the same for water and dust.
+// What flies about, hay and straw, is small and light and belongs into the picture, but not before anybody's eyes: a blade of hay had lain over his after a fall (2027-01-02). draw/alp/splash.ts does the same for water and dust, places/hens/feather.ts for feathers.
 
 /** In metres: nearer to the lens than that there is none of it, nor so near to the line from the lens to a face; and over so much more it is there again. */
 const FREE = { lens: 3, face: 0.9, over: 0.7 } as const
