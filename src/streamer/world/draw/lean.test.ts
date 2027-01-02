@@ -55,3 +55,23 @@ it('leaves the two sides of a board apart, where it is told which way each corne
   expect([1, -1].map((side) => Array.from(told.whose).filter((_, t) => at(told.lies[t * 3]!, 1) === Math.fround(side * 0.1)).length > 4)).toEqual([true, true])
   expect(told.whose.length).toBeLessThan(n / 3 / 3)
 })
+
+// On a weaker machine black rags hung in the edge of the ice: its top, its lip and the next piece of the land had each moved their corners by themselves (two art directors, 2027-01-02).
+it('opens no gap in snow: neither where two of its pieces meet, nor where its edge bends over', () => {
+  const s = new Sink(), N = 24, high = (x: number, z: number): number => 0.3 * Math.sin(x * 1.3) + 0.2 * Math.cos(z * 1.7), p = (i: number, j: number): V3 => [i * 0.25, high(i * 0.25, j * 0.25), j * 0.25]
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) s.quad(p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i + 1, j), [0, 1, 0], hex(0xffffff), 0)
+  // The edge: from there it goes down, and each of its corners looks another way than the one of the top it lies on.
+  for (let i = 0; i < N; i++) { const [a, b] = [p(i, 0), p(i + 1, 0)]; s.quad([a[0], a[1] - 0.6, 0], a, b, [b[0], b[1] - 0.6, 0], [0, 0.5, -0.87], hex(0xffffff), 0) }
+  const n = s.n / FLOATS, at = (i: number, a: number): number => s.data[i * FLOATS + a]!, all = Uint32Array.from({ length: n }, (_, i) => i)
+  /** The sides that only one triangle has. */
+  const rim = (corners: ArrayLike<number>): string[] => {
+    const many = new Map<string, number>(), name = (i: number): string => [0, 1, 2].map((a) => at(i, a).toFixed(4)).join()
+    for (let t = 0; t < corners.length; t += 3) for (let c = 0; c < 3; c++) { const key = [name(corners[t + c]!), name(corners[t + ((c + 1) % 3)]!)].sort().join(' '); many.set(key, (many.get(key) ?? 0) + 1) }
+    return [...many].filter(([, k]) => k === 1).map(([key]) => key)
+  }
+  const were = new Set(rim(all)), opened = ({ lies }: ReturnType<typeof lean>): number => rim(lies).filter((side) => !were.has(side)).length, looks = (i: number, a: number): number => at(i, 3 + a)
+  const skin = lean(n, at, all, 0.8, undefined, looks, () => true)
+  expect(opened(lean(n, at, all, 0.8, undefined, looks))).toBeGreaterThan(0)
+  expect(opened(skin)).toBe(0)
+  expect(skin.whose.length).toBeLessThan(n / 3 / 2)
+})

@@ -8,6 +8,19 @@ import { MOVED, PATCHES, SHADES, SOWN } from './glsl'
 
 /** The nearest distance at which a plant changes its net, as a part of the farthest (`handed`). */
 export const HANDS = 0.84
+/**
+ * On a weaker machine there are fewer tufts far off, and each blade of those is broader (meadow.ts, `THINS`). Every tuft has a number of its own, from 0 to 1, and those with the highest go first, one after the other over a tenth of the way: so the thinner meadow is the same one with less in it. In high grass that is the
+ * first of its dice; in the turf it comes from the square it stands in, in whole numbers, which come out the same here and on the card: there `ordered` is `order`.
+ */
+export function ordered(a: number, b: number, ring: number): number {
+  let h = Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(ring, 83492791)
+  h ^= h >>> 13
+  h = Math.imul(h, 1540483477)
+  h ^= h >>> 15
+  return (h & 1023) / 1024
+}
+/** As many times as many as there are to be are looked at: the last tenth of them is on its way. */
+export const SHARED = 1.1
 /** What a vertex of the meadow needs before it knows what it is: where in the picture's rings it stands, and on what. */
 export const PLACED = `
 ${AIR}
@@ -77,7 +90,15 @@ layout(location=4) in vec4 plant; // where its tuft stands, and two dice of that
 layout(location=4) in vec2 cell;  // the square of its ring it stands in (meadow.ts, \`lawn\`)
 #endif
 uniform vec4 shape;   // how broad, how tall, how many of them there are, how far they stand round their middle
+uniform vec4 thins;   // from how many metres on there are fewer, and from where on no fewer than how many; and how much broader they are there
 ${PLACED}
+#ifndef HIGH
+float order(ivec3 c){
+  uint h=uint(c.x*73856093)^uint(c.y*19349663)^uint(c.z*83492791);
+  h^=h>>13; h*=1540483477u; h^=h>>15;
+  return float(h&1023u)/1024.;
+}
+#endif
 out vec4 P_u, N_v, S_s, C_a;
 flat out vec2 own_;
 void none(){ gl_Position=vec4(2.,2.,2.,1.); P_u=N_v=S_s=C_a=vec4(0.); own_=vec2(0.); }
@@ -96,7 +117,12 @@ void main(){
   vec2 mid=(cell+.5+(r.xy-.5)*.96)*ring.x,
 #endif
   at=mid+(k.xy-.5)*shape.w;
-  float d=length(at-eye.xz), size=ringed(d,r.z);
+  float d=length(at-eye.xz), size=ringed(d,r.z), fewer_=smoothstep(thins.x,thins.y,d), left_=mix(1.,thins.z,fewer_)*${SHARED.toFixed(2)};
+#ifdef HIGH
+  size*=1.-smoothstep(left_-.1,left_,plant.z);
+#else
+  size*=1.-smoothstep(left_-.1,left_,order(ivec3(cell,ring.w)));
+#endif
   if(size<.02||max(abs(at.x),abs(at.y))>lay.x-2.) { none(); return; }
   vec4 g=sown(at);
   vec3 big=textureLod(marks,vec3(at/61.,${BLOTS}.),0.).rgb, small=textureLod(marks,vec3(mid/9.,${BLOTS}.),0.).rgb;
@@ -214,6 +240,7 @@ void main(){
   // (What lies there shows its foot too: torn and not cut, or it was a ribbon.)
   float slim=(1.-up*up)*(1.+.35*up)*mix(mix(.7,.12,flat_),1.,min(up*mix(3.5,5.,flat_),1.));
   // Where a pixel has one sample (../steady.ts) half a blade is never less than what none of them can miss, but at its very tip: far stalks had been rows of dots.
+  broad*=mix(1.,thins.w,fewer_);
   float w=again.z>.5?max(broad*shape.x*slim,px*.71*min((1.-up)*7.,1.)):max(broad*shape.x,px*.62)*slim;
   vec3 P=vec3(at.x+out_.x,y-.03+high,at.y+out_.y)+S*side*w*.5;
   // What lies on the ground goes up and down with it, and one over the other.
