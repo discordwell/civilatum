@@ -16,7 +16,7 @@ import { leads, restOf } from '../ride/regard'
 import { ringSeen } from '../ride/water'
 import type { Frame, Shot, Sink, State, V3, Wheel, World } from '../types'
 import { over } from './act'
-import { clears, holds, onRind, seen, shows, trails } from './arms'
+import { apart, calmly, clears, holds, onRind, seen, shows, trails } from './arms'
 import { balances, LOW, saved, slipped, topples } from './balance'
 import { boarded, welcomes } from './boards'
 import { posed } from './worn'
@@ -280,7 +280,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   if (planted) p.hands = [0, 1].map((i) => mix3(p.hands[i]!, relative(bodyOf(his, p), atIn(his, planted.paws[i]!)), planted.u)) as Pose['hands']
   // First where they should be, then on their way there: neither lies before his face.
   const acts = !!s.act && !over(s.act, s.tick), free = !acts && !planted
-  if (free && level) shows(m, s, p, eye)
+  if (free && level) shows(m, s, p, his, shot.at)
   if (free) clears(p, his, shot.at)
   const goal = p.hands
   trails(m, s, his, p, acts ? 0 : 1 - (planted?.u ?? 0))
@@ -292,7 +292,14 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
     toward(p, s.lead.much, s.lead.pose)
   }
   const begins = m.n
-  const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames, undefined, acts ? undefined : cap ?? slipped(s, r, eye), level && !planted ? (foot) => onRind(p, foot, r.air || r.ring ? null : { at: hub, radius: r.radius }) : undefined)
+  const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames, undefined, acts ? undefined : cap ?? slipped(s, r, eye), level && !planted ? (foot) => {
+    if (!acts) {
+      calmly(m, s, p)
+      clears(p, foot, shot.at)
+    }
+    onRind(p, foot, r.air || r.ring ? null : { at: hub, radius: r.radius })
+    if (!acts) apart(p, foot, shot.at)
+  } : undefined)
   glint(m, lid, cocked(s), shot.at, undefined, s.map === 'alp')
   if (star && !acts) glint(m, { ...his, o: add(atIn(his, star.at), his.y, -0.1) }, star.since, shot.at, 0, s.map === 'alp')
   if (!has('mouseGiant')) return lid
