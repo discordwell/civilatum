@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { standing } from '../../alp/folk/jackdaw'
 import { his, inside, Lens, meets, reach } from '../../alp/folk/picture'
+import { playOf } from '../../alp/folk/staged'
 import { seesHer } from '../../alp/three'
 import { brought } from '../../isle/lift'
 import { buildNow } from '../../land/build'
@@ -64,6 +65,10 @@ it('whatever it cuts to, he is in the picture from the first look on', () => {
 // In the whole of a clean sky the jackdaw had flown right behind his head, and he had a moustache of wings; and twice a scrap of one hung in at the upper edge (two art directors, 2027-01-01). Whoever moves one of these lenses moves her too.
 it('where the jackdaw has a part in a picture she is whole in it, beside him, and he sees her', () => {
   const { s, r, goes } = begins(), looks: string[] = []
+  // At sunrise, over his head, she was gone for half a second in the middle of the sky. And looked at twice in one tick, as on a fast screen, she began anew each time and never beat her wings (somebody who saw it for the first time, 2027-01-02).
+  goes(() => !!r.plays, 60 * 90)
+  for (let t = 0; r.plays; t += 3, goes(() => false, 3)) { const her = seesHer(w, s, r) && seesHer(w, s, r); if (t > 15 && r.plays) expect(her, `${(t / 60).toFixed(1)} s`).toBeTruthy() }
+  expect(playOf(s)!.beats).toBeGreaterThan(5)
   goes(() => !!r.plays && r.shot?.kind !== 'stands', 60 * 300)
   expect(r.plays).toBeTruthy()
   for (let t = 0; r.plays && t < 60 * 5; t += 3) {

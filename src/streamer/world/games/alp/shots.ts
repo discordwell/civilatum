@@ -77,7 +77,7 @@ const PARTS: Partial<Record<Kind, Part>> = {
   side: [[0, 0.84, 0.62, 140], [0.9, 0.6, 0.42, 34], [1.5, 0.5, 0.36, 25], [2.6, 0.46, 0.42, 25], [3.2, 0.5, 0.54, 60], [3.8, 0.56, 0.66, 150]],
 }
 /** And once she comes down out of the sun right behind him, so near that her claws are at his ear, and he has not seen her: the one time that she does not keep off ("keep the near miss as a single exception"). */
-const MISSES: Part = [[0, -0.5, 0.07, 130], [0.7, -0.42, 0.16, 32], [1.1, -0.42, 0.2, 16.8], [1.35, -0.31, 0.31, 15.8], [1.85, 0.02, 0.56, 18], [2.5, 0.34, 0.5, 36], [3.4, 0.42, 0.34, 78]]
+const MISSES: Part = [[0, -0.5, 0.07, 130], [0.7, -0.42, 0.16, 32], [1.1, -0.45, 0.2, 17.4], [1.35, -0.36, 0.3, 17.6], [1.85, -0.02, 0.44, 25], [2.5, 0.32, 0.46, 46], [3.4, 0.42, 0.34, 78]]
 /** She has one no more often than that, in ticks, and none before the one at sunrise; not by night, for she is black; so long after one sees her come he sees her too, a quarter of a second; and no softer may be what lies behind him, or one does not see her bill. */
 const DAW = { again: 60 * 40, first: 60 * 30, until: 0.8, seen: 0.45, sees: 0.25, soft: 0.45 } as const
 /** And where somebody has put one and it stands still: he comes to `him`, no farther off than `near` and that way, and from there on one sees him from `at`. These know what he rides on there, narrow or not. `falls`: it sees him come down there, from so high up to so low. `rail`: it goes along with him on that one, and `at` is from him. */
@@ -91,7 +91,7 @@ const STANDS: readonly (Omit<Stand, 'ahead' | 'aside' | 'up' | 'along'> & { him:
   // He has come down from there, and rolls out along the trough into the morning.
   { him: [-12, 22, 87], yaw: -2.9, near: 5, at: [-32.7, 26, 89.5], wide: 0.94, left: 0.16, low: 0.64, long: 190, takes: 0, soft: 0.4 },
   // Among the hens, who are as large as what ate his forefathers. From when he comes out beside one of them, for from behind him she is his hat (an art director, 2027-01-01), until they close in on him, for then one sees hens.
-  { him: [-124.4, 22, 102.8], yaw: 2.2, near: 4.2, at: [-136.9, 26.2, 97.8], wide: 1, left: 0.16, low: 0.66, long: 132, takes: 0, soft: 0.4 },
+  { him: [-124.4, 22, 102.8], yaw: 2.2, near: 4.2, at: [-135.4, 26.2, 96], wide: 1, left: 0.16, low: 0.66, long: 132, takes: 0, soft: 0.4 },
 ]
 /** No wall is nearer to the lens than that, in metres; and so high over its foot it is over every blade. */
 const ROOM = 1.6, OVER = 0.35

@@ -119,7 +119,8 @@ interface Play {
   /** The lens a picture ago. */
   eye: V3
   aim: V3
-  /** Her strokes, and how many they were when she rose. */
+  /** When she had a part in a picture last. Her strokes, and how many they were when she rose. */
+  acts: number
   beats: number
   rose: number
   /** She is coming in over the edge and not whole yet; when one saw her last. */
@@ -141,7 +142,7 @@ const ease = (a: number, b: number, k: number, dt: number): number => a + (b - a
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 const go = (p: Play, is: Play['is']): void => { p.is = is; p.since = p.tick; p.vain = 0; p.wrongly = 0; p.passes = false; p.goal = NaN }
 const anew = (s: State, shot: Shot, mid: V3, yaw: number): Play => ({
-  tick: s.tick, is: 'out', since: s.tick, asked: -99, seat: null, lane: null, way: NaN, side: 0, vain: 0, wrongly: 0, passes: false, mid, v: [0, 0, 0], at: [0, 2, 30], slides: [0, 0, 0], goal: NaN, drifts: 0, from: mid, off: [0, 0, 0], long: 1, aside: [0, 0], yaw, turns: 0, bank: 0, nod: 0, beats: 0, rose: 0,
+  tick: s.tick, is: 'out', since: s.tick, asked: -99, seat: null, lane: null, way: NaN, side: 0, vain: 0, wrongly: 0, passes: false, mid, v: [0, 0, 0], at: [0, 2, 30], slides: [0, 0, 0], goal: NaN, drifts: 0, from: mid, off: [0, 0, 0], long: 1, aside: [0, 0], yaw, turns: 0, bank: 0, nod: 0, acts: -9, beats: 0, rose: 0,
   eye: shot.at, aim: shot.aim, comes: false, shown: -1e9, lent: 0,
 })
 
@@ -155,7 +156,7 @@ export function staged(s: State, w: World, shot: Shot, wish: Wish): Staged | nul
   p.aim = shot.aim
   // (Somebody may have the lens for a picture or two and give it back.)
   p.lent = shot.both || shot.also || shot.still ? p.lent + Math.max(1, gone) : 0
-  if (wish.is === 'plays') return acts(p, l, s, wish, begun && !cuts ? Math.min(gone, 40) / 60 : 0)
+  if (wish.is === 'plays') return acts(p, l, s, wish, begun ? Math.min(gone, 40) / 60 : 0)
   const now: Seeks = p.lent && (cuts || p.lent > LENT) && !(wish.is === 'waits' && wish.down) ? { is: 'away' } : wish, sits = his(l, s, CLEAR.sits), flies = his(l, s, CLEAR.flies)
   if (!begun || cuts) begins(p, l, s, w, now, sits, flies)
   for (let left = Math.min(gone, 40); left > 0; left -= 2) {
@@ -172,9 +173,8 @@ export function staged(s: State, w: World, shot: Shot, wish: Wish): Staged | nul
 }
 /** She has a part in this picture: where that is somebody has worked out (games/alp/shots.ts), and here is only how she flies there. From a phone, where the picture is narrower, she may not be in it, and then not in pieces either. */
 function acts(p: Play, l: Lens, s: State, { at: to, side, since }: Wish & { is: 'plays' }, dt: number): Staged | null {
-  const first = p.is !== 'flies' || p.seat || p.since < since || !dt
-  if (first) { Object.assign(p, { is: 'flies', since, seat: null, lane: null, comes: false, beats: 0.4, rose: -9, v: [0, 0, 0], yaw: l.yaw - side * FACES } satisfies Partial<Play>); p.at = l.see(to); p.slides = [0, 0, 0] }
-  else {
+  if (p.is !== 'flies' || p.since !== since) { Object.assign(p, { is: 'flies', since, seat: null, lane: null, comes: false, beats: 0.4, rose: -9, v: [0, 0, 0], yaw: l.yaw - side * FACES } satisfies Partial<Play>); p.at = l.see(to); p.slides = [0, 0, 0] }
+  else if (dt) {
     const was = p.at
     p.at = l.see(to)
     p.slides = [0, 1, 2].map((k) => (p.at[k]! - was[k]!) / dt) as [number, number, number]
@@ -183,15 +183,17 @@ function acts(p: Play, l: Lens, s: State, { at: to, side, since }: Wish & { is: 
   p.mid = to
   p.tick = s.tick
   p.yaw += turn(l.yaw - side * FACES - p.yaw) * (1 - Math.exp(-6 * dt))
-  p.bank = ease(p.bank, -side * -0.3 - clamp(p.slides[0], -0.6, 0.6) * 0.5, 6, dt)
+  // (Hardly over to one side: both her wings are to be seen, or the one is a fan and the other a few spikes, as somebody said who saw her for the first time.)
+  p.bank = ease(p.bank, side * 0.08 - clamp(p.slides[0], -0.6, 0.6) * 0.4, 6, dt)
   p.nod = ease(p.nod, clamp(p.v[1] / 40, -0.35, 0.45), 6, dt)
   p.beats += dt * STROKES.flies * 1.25
+  p.acts = s.tick
   const [x, y, far] = p.at
-  if (far < 3 || !inside(x, y, l.round(to, reach(0.5, 0), held(p)), 0.01)) return null
+  if (far < 3 || !inside(x, y, l.round(to, reach(ACTS, 0), held(p)), 0.01)) return null
   return shows(p, l, s)
 }
-/** In such a part she looks so far round from straight away, in radians: across the picture and a little to us, so one sees breast, bill and eye. */
-const FACES = 2.02
+/** In such a part she looks so far round from straight away, in radians: half across the picture and half to us, so one sees breast, bill, eye and both her wings; and strokes so hard, or she hangs there as on a string. */
+const FACES = 2.38, ACTS = 0.7
 /** She is there, whoever looks, and goes on from there. */
 export function holds(s: State, shot: Shot, foot: V3, yaw: number): void { plays.set(s, { ...anew(s, shot, over(foot), yaw), is: 'sits', seat: foot, shown: s.tick }) }
 /** Nobody has seen her before this picture: she is where she belongs already. */
@@ -483,6 +485,7 @@ const strokes = (p: Play): number => { const t = (p.tick - p.since) / 60, up = 1
 /** Hard at it as she rises and before she sits, and in between she sails; in her lane three or four strokes, and then she sails a little. */
 function works(p: Play): number {
   const t = (p.tick - p.since) / 60, u = clamp(t / p.long)
+  if (p.acts === p.tick) return ACTS
   if (p.is === 'goes') return 0.3 + 0.3 * (1 - smooth(t / 0.6))
   if (p.comes || p.passes) return 0.15
   if (p.is === 'lands') return 0.2 + 0.5 * (1 - smooth(u / 0.35)) + 0.45 * smooth((u - 0.62) / 0.3)
