@@ -8,6 +8,7 @@ import { DT, wrap } from '../../../ride/tuning'
 import type { Actor, Body, Rail, State, Wheel, World } from '../../../types'
 import { DRESSES, hen, type HenPose } from './hen'
 import { BEND, BOWL, CLIMB, EAST, FLIGHT, GROUND, HATCH, HOUSE, LADDER, LID, lidAt, PERCH, ROOF, ROOST, SOUTH, TROUGH, WAY_IN, WINDOW } from './plan'
+import { before } from '../../before'
 import { sailing, STAYS, type Sight } from './feather'
 import { stalk, strawAt } from './straw'
 import { grain, spilt, within } from './yard'
@@ -19,7 +20,7 @@ type Does = 'walks' | 'stands' | 'pecks' | 'scratches' | 'looks' | 'stalks' | 's
 /** The numbers of a pose that go over softly into the next. */
 interface Now { ahead: number; up: number; turn: number; nod: number; cock: number; low: number; rear: number; wings: number; open: number; tail: number }
 const REST: Now = { ahead: 0, up: 0, turn: 0, nod: 0, cock: 0, low: 0, rear: 0, wings: 0, open: 0, tail: 0 }
-interface Hen {
+export interface Hen {
   x: number; y: number; z: number; yaw: number; pitch: number; v: number
   step: number
   does: Does; since: number; till: number
@@ -378,7 +379,8 @@ export const flock: Actor<Flock> = {
       const a = round - turnSeen(r) - Math.PI / 2, f = turned(add(r.at, r.up, highSeen(r) * r.radius), r.yaw, 0, 0), up = add(mul(f.y, Math.cos(r.lean)), f.z, Math.sin(r.lean)), side = add(mul(f.z, Math.cos(r.lean)), f.y, -Math.sin(r.lean)), out = add(mul(f.x, Math.cos(a)), up, Math.sin(a)), way = add(mul(f.x, -Math.sin(a)), up, Math.cos(a))
       grain(sink, { o: add(add(f.o, out, r.radius + 0.04), side, beside), x: way, y: out, z: side }, 6, 3)
     }
-    for (const f of me.flies) if (f.kind !== 'feather') flying(sink, f, now - f.tick * DT)
+    const there = before(shot, s)
+    for (const f of me.flies) if (f.kind !== 'feather') flying(sink, f, now - f.tick * DT, there)
   },
   copies: (me) => sailing(me.flies.filter((f) => f.kind === 'feather').map((f) => ({ ...f, seconds: (me.tick - f.tick) * DT })), me.sight),
   body: (me) => me.hens.filter((h) => h.does !== 'runs' && h.does !== 'starts' && h.level === 0).map((h): Body => ({ shape: 'post', f: turned([h.x, h.y + 3.2, h.z], h.yaw), half: [1.25, 3.2, 1.25], floor: 'cloth', v: [Math.cos(h.yaw) * h.v, 0, -Math.sin(h.yaw) * h.v] })),
@@ -390,7 +392,7 @@ export function poseOf(h: Hen, i: number): HenPose {
 }
 const GOLDEN: RGB = [0.95, 0.76, 0.48]
 /** Dust and straw, so many seconds after they were thrown up. What a feather does is feather.ts. */
-function flying(sink: Sink, { at, v, kind, seed }: Flock['flies'][number], t: number): void {
+function flying(sink: Sink, { at, v, kind, seed }: Flock['flies'][number], t: number, there: (p: V3) => number): void {
   if (kind === 'dust') {
     const life = 2.6 + 1.6 * dice(seed)
     if (t > life) return
@@ -399,8 +401,8 @@ function flying(sink: Sink, { at, v, kind, seed }: Flock['flies'][number], t: nu
   }
   const y = at[1] + v[1] * t - 5.5 * t * t, floor = Math.max(GROUND + strawAt(at[0], at[2]), at[1] - 1.4)
   if (t > 2.4 || (y < floor && t > 0.3)) return
-  const o: V3 = [at[0] + v[0] * t, Math.max(y, floor), at[2] + v[2] * t], a = seed * 2.1 + t * 5, go: V3 = [Math.cos(a), 0.5 * Math.sin(a * 0.7), Math.sin(a)], long = 0.7 + 1.1 * dice(seed)
-  stalk(sink, add(o, go, -long), o, add(add(o, go, long), [0, 0.15, 0]), 0.06, mix3([0.72, 0.54, 0.25], [0.8, 0.68, 0.42], dice(seed + 4)))
+  const o: V3 = [at[0] + v[0] * t, Math.max(y, floor), at[2] + v[2] * t], a = seed * 2.1 + t * 5, go: V3 = [Math.cos(a), 0.5 * Math.sin(a * 0.7), Math.sin(a)], k = there(o), long = (0.7 + 1.1 * dice(seed)) * k
+  if (k > 0.05) stalk(sink, add(o, go, -long), o, add(add(o, go, long), [0, 0.15, 0]), 0.06 * k, mix3([0.72, 0.54, 0.25], [0.8, 0.68, 0.42], dice(seed + 4)))
 }
 void hills
 void sub

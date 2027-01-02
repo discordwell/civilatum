@@ -302,7 +302,20 @@ ${own.lean ? '' : `  if(behind>0.&&b<9&&K!=Cheese&&K!=Wax&&K!=Crumb){
     if((K==Glass&&dot(to,normalize(vec3(.807,0.,.59*sign(point.z))))<.3)||(K==Lid&&dot(to,normalize(vec3(.807,0.,.59*sign(data.x))))<.3)) q*=0.;
     if((K==Nose||K==Thread||K==Tooth||K==Brow)&&to.x<-.05) q*=0.;
   }
-`}${own.bare}  Q=q; D=n;
+`}${own.lean ? `  if(K==Wax&&data.w>.5){
+    // Bend the pull tab along a circular arc. In contact it follows the tread, otherwise it curls away.
+    float lift=mien[0].y, start=.245*lift, bend=q.x*mix(-.49,.68,lift);
+    float twist=.43*lift*data.x*data.x;
+    mat2 curl=mat2(cos(twist),sin(twist),-sin(twist),cos(twist));
+    q.yz=curl*q.yz;
+    n.yz=curl*n.yz;
+    float a=start+bend, end_=a+bend;
+    mat2 turn=mat2(-cos(end_),-sin(end_),sin(end_),-cos(end_));
+    float root=.997+.017*smoothstep(0.,.2,data.x);
+    q.xy=vec2(0.,-root)-q.x*(1.-bend*bend/6.)*vec2(cos(a),sin(a))+q.y*turn[1];
+    n.xy=turn*n.xy;
+  }
+` : ''}${own.bare}  Q=q; D=n;
   if(b>=9) Q.x+=data.x*(b==21?.117:long_);
   if(thin>0.&&K==Tape){
     vec3 v=transpose(mat3(f))*(eye-f[3].xyz);

@@ -3,7 +3,7 @@ import { skyEye } from '../isle/sky'
 import { heightAt } from '../solid'
 import type { Eye, State, V3, Wheel, World } from '../types'
 import { carEye } from './careye'
-import { composes, eyesAt, himOf, keepsIn, widthFor as opensFor } from './compose'
+import { composes, eyesAt, himOf, keepsAll, keepsIn, spanOf, widthFor as opensFor } from './compose'
 import { outOfLeaves } from './crowns'
 import { heart } from './fall'
 import { along, FRAME, holds, LENS, leastOf, topOfAll, widthFor } from './frame'
@@ -332,6 +332,19 @@ function stays(s: State, e: Eye, shape: number): Eye {
 /** And whatever it has just cut to, he is in the picture. */
 const inPicture = (s: State, e: Eye, shape: number): Eye => (s.fall || s.hang || s.rail || s.held || e.both || e.still ? kept(s, e, shape) : holds(e, along(s, 2.4), shape, 0.72))
 
+/** And all of him, from the feelers of whoever sits on top down to where his cheese stands, or he alone where he sits after a fall: also in a picture that somebody else has made. Somebody has him, or he hangs there: then that one knows what it shows. */
+const wholes = new WeakMap<State, { tick: number; u: number }>()
+function whole(s: State, e: Eye): Eye {
+  const was = wholes.get(s), gone = was ? s.tick - was.tick : 0, free = !!e.part || !!e.still || !!s.hang || (!!s.held && !HIS.has(s.held)) || !!s.fall?.caught || !!s.fall?.shot || !!s.fall?.wet
+  const u = free ? 0 : !was || gone < 0 || gone > 30 ? 1 : Math.min(1, was.u + (gone * DT) / COMES)
+  wholes.set(s, { tick: s.tick, u })
+  if (!u) return e
+  const to = keepsAll(e, spanOf(s)), k = smooth(u)
+  return to === e || k === 1 ? to : { ...e, wide: mix(e.wide, to.wide, k), aim: [mix(e.aim[0], to.aim[0], k), mix(e.aim[1], to.aim[1], k), mix(e.aim[2], to.aim[2], k)] }
+}
+/** Held like that he still stands on his cheese: a bell has rung. */
+const HIS: ReadonlySet<string> = new Set(['bell'])
+
 /**
  * Where one looks from now. `shape` is how much wider than high the picture is. A game that has an eye of its own (Game.eye)
  * is asked for it with `lend`: over to it and back goes softly, as with the eyes that places lend.
@@ -341,7 +354,7 @@ export function eyeOf(w: World, s: State, shape = 1.78, calm: Calm = false, lend
     const own = shown(w, s, behind(w, s, shape, calm), shape, !!calm)
     const e = kept(s, greets(w, s, lent(w, s, own, shape, !!calm, lend ? lend({ ...own, shape }) : skyEye(w, s)), shape, calm === true), shape)
     // However softly it turns, he is in the picture, falling or not.
-    return w.map.level ? looks(s, inPicture(s, steady(s, stays(s, e, shape), !!s.hang || (lentOf(s) === 'game' && !e.both && !!s.held), !lentOf(s)), shape)) : e
+    return w.map.level ? looks(s, whole(s, inPicture(s, steady(s, stays(s, e, shape), !!s.hang || (lentOf(s) === 'game' && !e.both && !!s.held), !lentOf(s)), shape))) : e
   }
   // A car in a loop is seen from the side as well: behind it one would look at its floor.
   const own = carEye(w, s, shape, !!calm)
