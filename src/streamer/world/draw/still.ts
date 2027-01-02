@@ -262,7 +262,8 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
       s.runs = 0
     }
   }
-  /** Which of them have snow or ice in them, asked once. In their shadow they give up no more than in the best picture: a coarser one came through the snow itself here and there, and that had grey patches (2027-01-02). */
+  /** Which of them have snow or ice in them, asked once. Up to so many metres, and in their shadow, they give up hardly anything: what hangs in the lip of the ice has its root in there, and came through as soon as that sank by a hand (2027-01-02). */
+  const SKIN = 110
   const skins: (boolean | undefined)[] = []
   const hasSkin = (i: number): boolean => {
     let has = skins[i]
@@ -325,7 +326,7 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
         if (away > (b.seen * seen) ** 2 || !seesBox(see, b.low, b.high) || hides?.box(b.low, b.high) || (falls && missesBox(falls, b.low, b.high))) return
         const far = Math.sqrt(away), own = made[i]!
         let grain = Math.max(least, each * (leaner ? beyond(far) : far))
-        if (dark && leaner && grain > GRAINS[USUAL]! && hasSkin(i)) grain = GRAINS[USUAL]!
+        if (leaner && grain > GRAINS[USUAL]! && (dark || far < SKIN) && hasSkin(i)) grain = GRAINS[USUAL]!
         // From here on they are those of this kind of picture.
         const own_ = leaner ? USUAL : 0
         let q = leaner ? GRAINS.length : USUAL

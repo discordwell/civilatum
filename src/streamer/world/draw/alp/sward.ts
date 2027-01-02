@@ -8,7 +8,6 @@ export const SWARD = `
 /** What looks through between the tufts (an art director, 2027-01-01: "earth #6B5A3C may show, never green paint"). */
 const vec3 LOAM=vec3(.42,.355,.235);
 /** What snow has lain on for half a year, and what a marmot has thrown out, is colder than the dust of a path, and dark from the wet. */
-const float FILLS=0.;
 vec3 chilled(vec3 earth, vec4 g){ return mix(earth,vec3(.315,.26,.212),thawed(g)); }
 uniform vec4 thins; // where the turf has fewer tufts on a weaker machine (blades.ts)
 float lush_=0., stand_=0.; // how much grows there, 0 on a path, 1 in the turf; and how much of it is high grass
@@ -63,8 +62,10 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   // (From farther off one sees less of what lies there and more of the feet of them all: a deep green, and earth only where they stand lowest.)
   deep=mix(deep,mix(LOAM*(.6+.5*grit.g),over*.78,smoothstep(.04,.27,tuft)),smoothstep(9.,34.,far));
   float much=smoothstep(${Math.round(TUFTS * 0.33)}.,${TUFTS}.,far);
-  // Where a weaker machine has fewer of them it takes over some of their light, no more than what is missing: the hill has to stay as bright as it is.
-  much=max(much,(1.-thins.z)*smoothstep(thins.x,thins.y,far)*FILLS);
+  // Where a weaker machine has fewer of them it is the meadow for as much as they do not cover, or its hills were brown: so many are left, and each so much broader.
+  // (And lighter for it: what stands has the sun on its tips.)
+  float lacks_=(1.-min(thins.z*thins.w,1.))*smoothstep(thins.x,thins.y,far);
+  much=max(much,lacks_); over*=1.+.6*lacks_;
   vec3 c=mix(deep,over,much);
   // A field keeps something of its colour where no flower of it is drawn any more (from a hundred and twenty metres on): in flecks, as far as there is a grain to be seen. The blades over it have it on their tips (blades.ts).
   vec4 field_=fielded(p);
