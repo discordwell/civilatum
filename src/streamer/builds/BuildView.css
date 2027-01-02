@@ -914,3 +914,5 @@
 
 /* "clip that?" (world/film/): in the corner nothing else is in. */
 .bv-clip { position: absolute; top: 3.5%; right: 3%; z-index: 2 }
+/* Over the finished game at the lower edge, and not in its sky (two art directors, 2027-01-02); the lower right corner is the streamer's. */
+.bv-clip[data-low] { top: auto; right: auto; left: 3%; bottom: 4.5% }

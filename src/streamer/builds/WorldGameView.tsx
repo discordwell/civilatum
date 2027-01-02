@@ -184,7 +184,7 @@ function Play_({ g, now, broke, cfg, ...props }: PlayProps, ref: ForwardedRef<Bu
             />
           </Suspense>
         )}
-        {gl && !demo && !props.bot && <div className="bv-clip" onPointerDown={(e) => e.stopPropagation()}><Ribbon press={() => clip()} /></div>}
+        {gl && !demo && !props.bot && <div className="bv-clip" data-low={cfg.id === 'alp' || undefined} onPointerDown={(e) => e.stopPropagation()}><Ribbon press={() => clip()} /></div>}
         {film && <Suspense fallback={null}><Film tape={film} close={() => setFilm(null)} sound={() => sound?.() ?? null} /></Suspense>}
         {gl && !seen && <Card cfg={cfg} />}
         {/* On autopilot nothing of the game's own lies over it, and for its first seconds its name does. */}

@@ -1,8 +1,9 @@
 import { add, atIn, box, clamp, cross, dice, hex, mix3, Sink, sub, turned, unit, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { through } from '../../cast/craft/clay'
 import { soft } from '../../fx/memory'
-import { rise } from '../../land/noise'
+import { mix, rise } from '../../land/noise'
 import { lastSaid, say } from '../../ride/moments'
+import { both } from '../../ride/compose'
 import type { Actor, Body, Paint, Site, State } from '../../types'
 import { bell } from '../bells'
 import type { Sown } from '../flora/sown'
@@ -305,14 +306,19 @@ export function layGreg(site: Site, g: Lies): void {
       return me?.cheek && !s.fall && t >= 0 && t < T.sees && s.ride.kind === 'wheel' && Math.abs(s.ride.v) < 1.6 ? { ...cheek(s, g, me.to, me.cheek, t / T.sees), up: [0, 1, 0], wide: CHEEK.wide, both: true, soft: 0.5 } : null
     },
   })
-  // When it has rung: over him, at the face that comes round.
+  // When it has rung it stays on the side from which one has seen him laugh (games/alp/views.ts), and from there one sees both of them: him on the one side of the picture, and on the other the face that comes round and looks at him; and as that turns away again, the glowing peak over its horns. From the other side there was a strap with a stud
+  // on it, a neck, and his back (two art directors, 2027-01-02: one of five pictures never to let out of the house). That side is not to be used for anything.
   site.lens({
     id: 'greg.look', at: on([4, 19, 0]), half: [9, 9, 9], blend: 1.4,
-    eye(s) {
+    eye(s, shape, own) {
       const me = s.cast[ID] as Me | undefined
       if (!me || s.fall || looks(me, s.tick) < 0.1) return null
-      const [a, c] = inside(g, s.ride.at[0], s.ride.at[2]), y = s.ride.at[1] - g.at[1]
-      return { at: on([a - 9.4, y + 3.9, c + 4.2 * me.to]), aim: on([a + 2.4, y + 1.9, c - 2.7 * me.to]), up: [0, 1, 0], wide: 0.92, both: true }
+      const [a, c] = inside(g, s.ride.at[0], s.ride.at[2]), y = s.ride.at[1] - g.at[1], [, , poll, nose] = bones(poseOf(me, s.tick))
+      // As he rolls on over the neck it goes round with him until it is before him: else one saw his back again. And from there it is about him alone.
+      const u = rise(3.2, 8.6, a), at = on([a + mix(-9.6, 5.4, u), y + mix(3.3, 2.2, u), c - (5.6 + 2.6 * u + 3 * Math.sin(Math.PI * u)) * me.to]), he: V3 = on([a, y + 2.4, c])
+      // Its eyes and the bridge of its nose; where both are not to be had in one picture it is he who stays.
+      const two = both({ ...own, soft: undefined, softer: undefined }, at, [[he, 2.9], [mix3(on(mix3(poll, nose, 0.3)), he, u), 3]], shape)
+      return { ...two, wide: Math.min(1.12, two.wide), soft: 0.6 }
     },
   })
   // Whoever comes to him from the front sees a bell and a chest, if nobody lifts his eyes: then the lens goes down behind him and looks up.

@@ -1413,6 +1413,8 @@ export interface Eye {
   also?: V3
   /** How wide the lens is open, where it is not for the painter to say: 3 is soft behind him, and before him too. places/heap/inside.ts */
   soft?: number
+  /** And so much wider than that, or than the painter has it: something with an edge is right behind his head, and nowhere round him is a place from which there is none. ride/eye.ts */
+  softer?: number
   /** A film (film/) has a frame, and nobody speaks from outside of it: from so many metres off one reads what somebody says, if he is in the picture. 0: nobody says
    * anything, it is a title. Left out, all that is said within 75 m is moved into the picture. Read by places/exit/speak.ts, isle/bubble.ts and isle/story/view.ts. */
   talk?: number
@@ -1465,6 +1467,8 @@ export interface Game<R = unknown> {
   /** Draws him and what he rides, in place of hero/: a game in which the roof is full of oxen. */
   hero?(r: R, sink: Sink, s: State, w: World, shot: Shot): void
   bot(r: R, s: State, w: World): Input
+  /** It is that autopilot who rides now, for whoever only looks on. */
+  alone?(s: State): boolean
   /** `unit` is what is counted, in a word a sentence can take: "2 of 5 cones". Left out, builds/ladder.ts says it. */
   goal(r: R, s: State): { have: number; need: number; done: boolean; unit?: string }
   /** Seconds it goes on after its goal, for its ending (default 3). Then the stamps fall on its last picture. */

@@ -21,6 +21,8 @@ const HELD = 'bell', DOOR = 'yard'
 export const LETS = 116
 /** So long he looks up at it, and then he laughs; so long the lens stands still, and in so many it goes nearer, or is his own again where nothing holds him; and when it is over by itself. */
 const UP = 40, STILL = 73, NEARS = 48, STANDS = 84, SHOWS = 165
+/** Under these two it is over by itself only two seconds later, for whoever touches nothing, and so in the ride by itself: what one has waited for a minute for had been gone with the next look (two art directors, 2027-01-02: "hold for the answer to the question each place asks"). */
+const STAYS: ReadonlySet<string> = new Set(['hut', 'cairn']), STAYS_ON = 120
 /** By such a part of the way to him, and it turns to him by that much: the bell stays in the picture. */
 const NEARER = 0.33, ASIDE = 0.4
 /** Up to this, in metres a second, he comes to stand. */
@@ -97,7 +99,7 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   if (it.first && it.view && !it.held && t < STANDS && !s.held && free(s) && it.taken) Object.assign(it, { held: true, taken: false }), (s.held = HELD)
   const lets = (): void => { if (s.act?.kind === 'lookUp' || s.act?.kind === 'cheer') s.act = null }
   if (it.held) {
-    const over = t >= SHOWS || (t > LETS && !!(i.drive || i.lean || i.jump)) || s.held !== HELD
+    const over = t >= SHOWS + (STAYS.has(it.id) ? STAYS_ON : 0) || (t > LETS && !!(i.drive || i.lean || i.jump)) || s.held !== HELD
     if (!over) {
       slows(ride, w, Math.abs(ride.v) > 2.5 ? 0.9 : 0.86)
       return

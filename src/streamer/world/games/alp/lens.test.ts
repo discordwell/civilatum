@@ -11,22 +11,24 @@ import { game, type Rules } from '.'
 
 const w = buildNow(game.map)
 
-// Turning beside it on the roof the lens went to its other side through the stone, and he stood in a round hole with a halo (two art directors, 2027-01-02).
-// (These hands because their ride goes there: ninety pictures beside it, and in seven of them through it if `stone` in ride/level.ts does not keep the lens out. Whoever moves something on the roof may have to look for others.)
-it('goes past the chimney with a cut, and never through it', () => {
-  const s: State = create(w, { seed: 1, ride: 'wheel', at: w.spots['hut.view']! }), r = (s.game = game.begin(s, w, 0)) as Rules, hand = three('turns', 126), { x, z, half, top } = CHIMNEY
-  let [inside, beside] = [0, 0]
-  for (let t = 1; t <= 1100; t++) {
-    const keys = game.input!(r, s, w, hand.keys(w, s, r, t - 1))
-    if (!game.holds!(r, s)) step(w, s, keys)
-    game.step(r, s, w, keys)
-    if (t % 2) continue
-    const { at } = eyeOf(w, s, 16 / 9, false, (own) => game.eye!(r, s, w, own, 16 / 9)), off = Math.max(Math.abs(at[0] - x), Math.abs(at[2] - z)) - half
-    if (at[1] < top && off < 4) beside++
-    if (at[1] < top && off < 0) inside++
+// Turning beside it on the roof the lens went to its other side through the stone, and he stood in a round hole with a halo (two art directors, 2027-01-02). And where he rolls down right beside it the lens had stood in the middle of it for two seconds.
+it('goes past the chimney and never through it, and does not stand in it', () => {
+  const { x, z, half, top } = CHIMNEY
+  for (const [hand, seed] of [['w', 5], ['w', 4], ['w', 10], ['turns', 7]] as const) {
+    const s: State = create(w, { seed, ride: 'wheel', at: w.spots['hut.view']! }), r = (s.game = game.begin(s, w, 0)) as Rules, his = three(hand, seed)
+    let [inside, beside] = [0, 0]
+    for (let t = 1; t <= 1000; t++) {
+      const keys = game.input!(r, s, w, his.keys(w, s, r, t - 1))
+      if (!game.holds!(r, s)) step(w, s, keys)
+      game.step(r, s, w, keys)
+      if (t % 2) continue
+      const { at } = eyeOf(w, s, 16 / 9, false, (own) => game.eye!(r, s, w, own, 16 / 9)), off = Math.max(Math.abs(at[0] - x), Math.abs(at[2] - z)) - half
+      if (at[1] < top && off < 4) beside++
+      if (at[1] < top && off < 0) inside++
+    }
+    expect(beside, `${hand} ${seed}`).toBeGreaterThan(10)
+    expect(inside, `${hand} ${seed}`).toBe(0)
   }
-  expect(beside).toBeGreaterThan(10)
-  expect(inside).toBe(0)
 }, 60000)
 
 // Under the roof of the hens the thrown spruce and the perch ran through his head in two looks of three, whoever rode there (the same two).
