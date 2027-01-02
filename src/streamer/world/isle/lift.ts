@@ -1,6 +1,7 @@
 import { add, cross, dot, mix3, mul, Sink, smooth, stamp, turned, unit } from '../../deadwatch/ending/mesh'
 import { lastSaid, say } from '../ride/moments'
 import { domeOf, onDome, type Dome } from '../hero/dome'
+import { crownUnder, hatOf } from '../hero/hats'
 import { onHead } from '../ride/hats'
 import { clamp } from '../ride/tuning'
 import { spun, toFrame } from '../ride/turns'
@@ -694,9 +695,10 @@ function seatIn(s: State, top: V3, lid: Frame | undefined, l: Lift | undefined):
   if (!lid) return { shift: by, round: null }
   const ahead = unit([lid.x[0], 0, lid.x[2]]), behind = l?.behind ?? 0
   if (!behind || onHead(s).length) {
-    const shift = add(by, ahead, -behind * ON_HATS)
+    const flat = add(by, ahead, -behind * ON_HATS), hat = behind && s.map === 'alp' ? onHead(s).at(-1) : undefined, f = topOf(s), dome = hat ? crownUnder({ ...f, o: top }, hatOf(hat)) : null
+    const on = dome && onDome(dome, add(add(dome.o, ahead, -behind * ON_HATS), f.y, -0.01), f.y), shift = on ? add(on.at, from, -1) : flat
     faces.set(s, { ahead, shift })
-    return { shift, round: null }
+    return { shift, round: on ? { dome: dome!, up: on.up } : null }
   }
   // On the shell, so far behind its highest point, whichever way he holds his head: he had sat there as high as that point is, with daylight under him (two art directors, 2027-01-01).
   const dome = domeOf(lid), on = onDome(dome, add(add(dome.o, ahead, -behind), [0, 1, 0], -1), [0, 1, 0]) ?? { at: top, up: unit(lid.y) }, shift = add(on.at, from, -1)
