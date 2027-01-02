@@ -1,7 +1,10 @@
 import { add, cross, dice, mix3, mul, tube, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { rise } from '../../../land/noise'
 import type { Prop, Put, Site } from '../../../types'
+import { sheet as grown } from '../../grown'
 import { along, inPond, LONG, middle, POND, POOL } from '../../stream'
 import { ALP } from '../../stuff'
+import { stalk } from '../garden/leaves'
 import { STONES } from './stones'
 import { MILL, offBoards, offChannel, WHEEL } from './works'
 
@@ -52,30 +55,49 @@ const marigold = (seed: number): Prop => {
       for (let p = 0; p < 5; p++) {
         const t = (p / 5) * 6.283 + r(i) + 0.12 * r(i + p), dir = add(mul(x, Math.cos(t)), z, Math.sin(t)), aside = add(mul(x, -Math.sin(t)), z, Math.cos(t))
         // Round at its end, and hollow as a spoon.
-        sheet(s, (u, v) => add(add(add(o, dir, 0.05 + 0.34 * v * (1 - 0.2 * u * u * v)), aside, u * 0.2 * Math.sqrt(Math.sin(Math.PI * (0.1 + v * 0.77)))), lean, 0.2 * v * v + 0.09 * u * u * v), [4, 2, 1][near]!, [6, 3, 2][near]!, (u, v) => mix3([0.8, 0.6, 0.03], [0.86, 0.76, 0.07], v * (1 - 0.3 * Math.abs(u))), ALP.petal)
+        sheet(s, (u, v) => { const e = 1 - (1 - v) ** 1.5; return add(add(add(o, dir, 0.04 + 0.37 * e * (1 - 0.06 * u * u)), aside, u * 0.225 * Math.sin(Math.PI * (0.14 + 0.86 * e)) ** 0.55), lean, 0.2 * e * e + 0.1 * u * u * e - 0.05 * e ** 6) }, [4, 2, 2][near]!, [8, 4, 2][near]!, (u, v) => mix3([0.8, 0.6, 0.03], [0.86, 0.76, 0.07], v * (1 - 0.3 * Math.abs(u))), ALP.petal)
       }
       if (!plain) for (let p = 0; p < 9; p++) { const t = p * 2.4, k = 0.05 * Math.sqrt(p); tube(s, [0, 0.13].map((e) => ({ o: add(add(add(o, x, Math.cos(t) * k), z, Math.sin(t) * k), lean, e), x, z, rx: 0.022, rz: 0.03 })), { c: [0.82, 0.58, 0.05], stuff: ALP.petal, segs: 3 }) }
     }
   }
   return { id: `marigold.${seed}`, draw: draw(0), between: { upto: 50, draw: draw(1) }, far: draw(2), plain: 20, seen: 130 }
 }
-/** Its shape: a heart, with teeth, its rim turned up, folded along the ribs. `size` is half its length. */
-export const butter = (size: number, seed: number, cup = 0.34) => (u: number, v: number): V3 => {
-  const t = (v * 2 - 1) * 2.86, k = Math.abs(u), far = size * (0.86 + 0.24 * Math.cos(t)) * (1 + 0.022 * Math.sin(t * 19 + seed + 1.3 * Math.sin(t * 2.7 + seed * 3)) + 0.018 * Math.sin(t * 7.3 + seed * 5)), rib = Math.cos(t * 7.5) * 0.035 * size * k, q = k * far
-  return [Math.cos(t) * q, cup * size * k ** 2.2 + rib + 0.05 * size * Math.sin(t * 2 + seed) * k * k, Math.sin(t) * q * 0.95]
+/** A leaf of butterbur. `o`: where its stalk comes up under it; `out`: the side its tip is on; `leans` how much it looks there; `hangs`: how far its rim comes down by its own weight (less than nothing: it stands up, as a boat's does), and `domes` how high it is round its stalk, both of its size. `ribs`: they stand out of it below. */
+export interface Bur { o: V3; out: V3; leans: number; size: number; hangs: number; domes: number; seed: number; ribs?: boolean }
+/** The angle from its tip to where its two lobes meet behind the stalk, and how many ribs run out into its teeth from there. */
+const OPEN = 2.83, RIBS = 7
+/**
+ * A heart as large as a boat: seven ribs run out from its stalk, its skin is swollen between them, its rim stands in teeth and slow waves, one side hangs lower than the other, and a hand's breadth of it has turned up again. Each half is one bent sheet: cut off in straight lines, with a post for a stalk, it had been a roof of cardboard (two art directors, 2027-01-01).
+ */
+export function burLeaf(s: Sink, near: 0 | 1 | 2, { o, out, leans, size, hangs, domes, seed, ribs = true }: Bur): void {
+  const d = (k: number): number => dice(seed * 2.7 + k), n = unit(add(up, out, leans)), x = unit(cross(n, cross(out, n))), z = cross(x, n), [p1, p2] = [d(2) * 6.28, d(3) * 6.28], side = (d(5) - 0.5) * 1.6, turned = Math.sign(side) * (0.9 + 0.8 * d(6))
+  /** 1 on a rib and 0 between two of them. */
+  const onRib = (a: number): number => 0.5 + 0.5 * Math.cos((a / OPEN) * Math.PI * (RIBS - 1))
+  const edge = (a: number): number => size * (0.86 + 0.24 * Math.cos(a)) * (0.965 + 0.07 * onRib(a) + (near === 2 ? 0 : 0.015 * Math.sin(a * 14 + 1.3 * Math.sin(a * 3 + p1)) + 0.007 * Math.sin(a * 25 + p2)))
+  /** A point of it: which way from its tip, and how far out to its rim. */
+  const at = (a: number, k: number): V3 => {
+    const r = edge(a) * k * (1 - 0.12 * k * k), heavy = hangs * k ** 2.3 * (0.62 - 0.38 * Math.cos(a * 2) + 0.3 * Math.sin(a) * side)
+    const h = size * (domes * k * (1 - 0.72 * k) - heavy - 0.05 * onRib(a) * k * (1 - k ** 3) + 0.045 * k ** 4 * Math.sin(a * 5 + p1) + 0.02 * k ** 6 * Math.sin(a * 11 + p2) + 0.16 * k ** 7 * Math.max(0, Math.cos(a - turned)) ** 6)
+    return add(add(add(o, x, Math.cos(a) * r), z, Math.sin(a) * r * 0.96), n, h)
+  }
+  const rows = [[0.02, 0.24, 0.46, 0.66, 0.82, 0.93, 1], [0.03, 0.45, 0.8, 1], [0.04, 0.6, 1]][near]!, row = (v: number): number => rows[Math.round(v * (rows.length - 1))]!, own = 0.92 + 0.16 * d(7)
+  grown(s, (u, v) => at(u * OPEN, row(v)), {
+    kind: 'bur', net: [[112, 40, 16][near]!, rows.length - 1], sway: (_, v) => 0.1 + 0.08 * v, as: (u, v) => [Math.sin(u * OPEN) * row(v), 0.5 + 0.5 * Math.cos(u * OPEN) * row(v)],
+    c: (u, v) => mul(mix3(mix3([0.22, 0.37, 0.12], [0.36, 0.5, 0.17], 0.3 + 0.7 * row(v)), [0.56, 0.66, 0.34], 0.6 * onRib(u * OPEN) ** 14), own) as RGB,
+  })
+  if (near < 2 && ribs) for (let i = 0; i < RIBS; i++) stalk(s, [0.02, 0.2, 0.42, 0.66, 0.86].map((k) => add(at(((i / (RIBS - 1)) * 2 - 1) * OPEN * (i % (RIBS - 1) ? 1 : 0.94), k), n, -0.025 * size * (1 - k))), (u) => size * 0.017 * (1 - 0.86 * u), [0.5, 0.61, 0.3], { round: near ? 3 : 5, bits: near ? 1 : 2, sway: 0.1 })
 }
-/** Butterbur, as it stands at every brook up there: a leaf on a stalk as thick as his arm is long. Each is hollow where its stalk comes up, and goes down from there to a rim that hangs, more to one side than to the other. `near`: 0 all of it, 1 from across the brook, 2 far away: from the second on it had been a slab with ten corners, in every picture at the jetty. */
+/** Butterbur, as it stands at every brook up there: five leaves, each on a hollow stalk as thick as his finger is long, green, and brown only where it comes out of the ground. `near`: 0 all of it, 1 from across the brook, 2 far away. */
 const butterbur = (seed: number): Prop => {
   const r = (i: number): number => dice(seed * 4.7 + i)
   const draw = (near: 0 | 1 | 2) => (s: Sink): void => {
     for (let i = 0; i < 5; i++) {
-      const a = i * 1.9 + r(i), d = 0.8 + 2.6 * r(i + 10), h = 3.2 + 4.6 * r(i + 20), size = 2.1 + 1.8 * r(i + 30), o: V3 = [Math.cos(a) * d, h, Math.sin(a) * d], n = unit([Math.cos(a) * 0.38, 1, Math.sin(a) * 0.38]), x = unit(cross(n, cross([Math.cos(a), 0, Math.sin(a)], n))), z = cross(x, n), leaf = butter(size, seed + i, 0.26 * r(i + 40)), heavy = 0.24 + 0.3 * r(i + 50), side = r(i + 60) * 6.283
-      const f = (k: number, v: number): V3 => { const t = (v * 2 - 1) * 2.86, [p, q, w] = leaf(k, v); return [p * (1 - 0.1 * k * k), q + size * (0.16 * k * (1 - k) - heavy * k ** 2.6 * (0.6 + 0.4 * Math.cos(t - side)) + 0.07 * k ** 3 * Math.sin(t * 5 + seed + i)), w * (1 - 0.1 * k * k)] }
-      tube(s, [0, 0.4, 0.8, 1].map((u) => ({ o: [o[0] * u ** 1.6, h * u, o[2] * u ** 1.6] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 0.2 - 0.07 * u, rz: 0.2 - 0.07 * u })), { c: mix3(STALK, [0.42, 0.24, 0.2], 0.4), stuff: ALP.stalk, segs: [7, 5, 4][near]!, caps: false })
-      sheet(s, (u, v) => { const [p, q, w] = f((u + 1) / 2, v); return add(add(add(o, x, p), n, q), z, w) }, [6, 3, 1][near]!, [76, 30, 12][near]!, (u, v) => mix3(mix3([0.14, 0.27, 0.1], [0.36, 0.5, 0.19], Math.min(1, 0.15 + 0.6 * (u + 1))), [0.5, 0.58, 0.3], 0.5 * Math.max(0, Math.cos((v * 2 - 1) * 2.86 * 7.5)) ** 6), ALP.leaf)
+      const a = i * 1.9 + r(i), d = 0.8 + 2.6 * r(i + 10), high = 3.2 + 4.6 * r(i + 20), out: V3 = [Math.cos(a), 0, Math.sin(a)], o: V3 = [out[0] * d, high, out[2] * d]
+      stalk(s, [0, 0.3, 0.62, 0.88, 1].map((u): V3 => [o[0] * u ** 1.6, high * u - 0.1 * (1 - u), o[2] * u ** 1.6]), (u) => 0.1 - 0.035 * u + 0.05 * Math.exp(-((u / 0.08) ** 2)), (u) => mix3([0.44, 0.34, 0.22], [0.4, 0.52, 0.22], rise(0, 0.35, u)), { round: [8, 5, 3][near]!, bits: near ? 1 : 3, sway: (u) => 0.1 * u * u })
+      burLeaf(s, near, { o, out, leans: 0.3 + 0.2 * r(i + 40), size: 2.1 + 1.8 * r(i + 30), hangs: 0.2 + 0.16 * r(i + 50), domes: 0.2, seed: seed * 5 + i })
     }
   }
-  return { id: `butterbur.${seed}`, draw: draw(0), between: { upto: 90, draw: draw(1) }, far: draw(2), plain: 34, seen: 220 }
+  return { id: `butterbur.${seed}`, draw: draw(0), between: { upto: 80, draw: draw(1) }, far: draw(2), plain: 24, seen: 220 }
 }
 /** Sedge: a tussock whose blades hang over the water on all sides. */
 const sedge = (seed: number): Prop => {

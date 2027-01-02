@@ -26,13 +26,15 @@ export interface How {
   hangs?: number | ((v: number) => number)
   /** Which way it faces, where that is not to be seen from its shape: a stalk is drawn out along itself only later. */
   faces?: (u: number, v: number) => P3
+  /** Which u and v the painter is told, where they are not the sheet's own: a lip is the end of a bell. */
+  as?: (u: number, v: number) => readonly [u: number, v: number]
 }
 
 export class Plant {
   readonly data: number[] = []
   get triangles(): number { return this.data.length / CORNER / 3 }
   /** `f(u, v)`: where it is; u from -1 to 1. */
-  sheet(f: (u: number, v: number) => P3, { part, net: [m, n], colour, at = 2, thin = 0.5, faces, hangs = 0 }: How): void {
+  sheet(f: (u: number, v: number) => P3, { part, net: [m, n], colour, at = 2, thin = 0.5, faces, hangs = 0, as }: How): void {
     const e = 0.02
     const normal = (u: number, v: number): P3 => {
       const [a, b] = [f(u + e, v), f(u - e, v)], [c, d] = [f(u, Math.min(1, v + e)), f(u, Math.max(0, v - e))]
@@ -43,7 +45,7 @@ export class Plant {
     // At a tip, where all of u is one point, it looks the way it does a little before.
     const corner = (i: number, j: number): number[] => {
       const [u, v] = [(i / m) * 2 - 1, j / n], p = f(u, v), t = typeof at === 'number' ? at : at(v)
-      return [...p, t, ...(faces ? faces(u, v) : normal(u, Math.min(0.97, Math.max(0.03, v)))), PART[part] + Math.max(0, typeof hangs === 'number' ? hangs : hangs(v)) / (HANGS * 2), ...(typeof colour === 'function' ? colour(u, v) : colour), thin, u, v]
+      return [...p, t, ...(faces ? faces(u, v) : normal(u, Math.min(0.97, Math.max(0.03, v)))), PART[part] + Math.max(0, typeof hangs === 'number' ? hangs : hangs(v)) / (HANGS * 2), ...(typeof colour === 'function' ? colour(u, v) : colour), thin, ...(as ? as(u, v) : [u, v])]
     }
     const same = (a: number[], b: number[]): boolean => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) < 1e-6 && a[3] === b[3]
     const all = Array.from({ length: (m + 1) * (n + 1) }, (_, k) => corner(k % (m + 1), Math.floor(k / (m + 1))))
