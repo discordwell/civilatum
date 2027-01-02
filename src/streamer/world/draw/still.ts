@@ -398,6 +398,8 @@ export interface Zone { ahead: V3; upto: number; nearer: boolean }
 const inZone = (z: Zone | undefined, dx: number, dy: number, dz: number, r: number): boolean => !z || (dx * z.ahead[0] + dy * z.ahead[1] + dz * z.ahead[2] - r < z.upto) === z.nearer
 /** What is larger than so many metres is asked for with the box round it, turned as it is: in the ball round a roof lies all the house, and the far half of it had been drawn six times over as something that stands before him (2027-01-01). */
 const BOXED = 2
+/** So many times as far as its ball the corners of that box may lie from its middle, and a metre more. */
+const CORNERS = 1.75
 /** So much room is left round that for what the wind stirs: metres, and a part of its size. */
 const STIRS = { metres: 0.3, part: 0.04 } as const
 /** The box round all the corners in `mesh`, of something of size `r`. */
@@ -818,8 +820,8 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
         const x = balls[b]!, y = balls[b + 1]!, z = balls[b + 2]!, r = balls[b + 3]!
         if (r < Infinity) {
           const dx = x - ex, dy = y - ey, dz = z - ez, reach = balls[b + 4]! * seen + r
-          // What stands before him is asked for up to eight times in a picture, and next to nothing does.
-          if (dx * dx + dy * dy + dz * dz > reach * reach || (zone?.nearer && dx * zone.ahead[0] + dy * zone.ahead[1] + dz * zone.ahead[2] - r >= zone.upto) || !sees(see, x, y, z, r) || hides?.ball(x, y, z, r) || (falls && misses(falls, x, y, z, r, r))) continue
+          // What stands before him is asked for up to eight times in a picture, and next to nothing does. (With as much room as the box round each of them may have beyond its ball, which says so in the end: a row of hay had been near for the one and not for the other, and in neither picture.)
+          if (dx * dx + dy * dy + dz * dz > reach * reach || (zone?.nearer && dx * zone.ahead[0] + dy * zone.ahead[1] + dz * zone.ahead[2] - r * CORNERS - 1 >= zone.upto) || !sees(see, x, y, z, r) || hides?.ball(x, y, z, r) || (falls && misses(falls, x, y, z, r, r))) continue
         }
         found[many_++] = i
       }
