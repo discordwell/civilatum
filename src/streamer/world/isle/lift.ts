@@ -2,7 +2,7 @@ import { add, cross, dirIn, dot, mix3, mul, Sink, smooth, stamp, turned, unit } 
 import { lastSaid, say } from '../ride/moments'
 import { backIn, onDome, type Back, type Dome } from '../hero/dome'
 import type { HeroFrames } from '../hero'
-import { lags } from '../hero/lags'
+import { hops, lags } from '../hero/lags'
 import { clamp } from '../ride/tuning'
 import { spun, toFrame } from '../ride/turns'
 import { waterAt } from '../ride/water'
@@ -701,7 +701,7 @@ function seated(s: State, { dome, y, behind, hat }: Under, rule: Seat, me: LiftM
   // On the helmet halfway between its crown and its highest point, for he would like to keep upright; on a hat or a back in the middle of it: on a crown that is flat he had sat on its edge as soon as it leaned.
   const by = hat || !behind ? y : unit(add(y, [0, 1, 0])), from = add(add(dome.o, ahead, -behind), by, -2), on = onDome(dome, from, by) ?? { at: add(dome.o, dome.y), up: unit(dome.y) }, [a, b] = me.sway ?? [0, 0], hung = lags(s, l.id, s.hats.length + me.nth, y, rule, [a * HANGS, b * HANGS])
   const pointed = l.belly ? clamp((POINTED[0] - dot(dome.x, dome.x) / Math.hypot(...dome.y)) / (POINTED[0] - POINTED[1])) : 0, low = (l.sinks ?? 0) + (l.belly ?? 0) * pointed, k = 1 - (hat ? GRIPS * pointed : 0)
-  return { top: { ...rule, y: hung, o: add(add(on.at, hung, rule.gap), on.up, -low) }, up: on.up, dome: { ...dome, x: mul(dome.x, k), z: mul(dome.z, k) } }
+  return { top: { ...rule, y: hung, o: add(add(on.at, hung, rule.gap + hops(s, s.hats.length + me.nth)), on.up, -low) }, up: on.up, dome: { ...dome, x: mul(dome.x, k), z: mul(dome.z, k) } }
 }
 
 /** Those who sit on top of his hats, drawn with him: `top` is the point where the last hat ends in the picture, `lid` the crown of his helmet there, and `seat` what is round on top of it all. */
