@@ -35,31 +35,33 @@ export const MARK = { wet: 0, ring: 1, melt: 2 } as const
 
 /** Grains of the snow that has come off his wheel (sheds.ts): so many numbers each, and so many at once. */
 export const LUMP = { each: 12, most: 40 } as const
-/** And a piece of it that holds together: as it lay on the wheel (`row`: hero/snowed.ts, Shed), in which tick it came off, and the frame of the wheel then. How that went on and turned about its axle, in radians a second; how the piece flies, until it is down after so many seconds, and how it
- * lies there. `mid`: its middle, in the wheel's own numbers; `from`, `to`: from where to where round that. */
-export interface Chunk { tick: number; row: Float32Array; from: number; to: number; hub: V3; x: V3; y: V3; z: V3; rolls: V3; spin: number; mid: V3; v: V3; down: number; turns: number; rests: V3; lives: number }
-/** So many of them lie about at most. Seconds until one is all the way off the wheel; before it is down it turns to how it will lie for so long; and so long it takes to melt away at the end. */
-export const CHUNKS = 6, OFF = 0.3
-const TIPS = 0.28, MELTS = 3
+/** And a piece of it that holds together: as it lay on the wheel (`row`: hero/snowed.ts, Shed), in which tick it came off, and the frame of the wheel then; `mid`: its middle, in the wheel's own numbers; `from`, `to`: from where to where round that. `path`: where its middle is in each tick
+ * from then on, three numbers each, and where it is at last it lies. `spin`: how fast the wheel turned, in radians a second, and `turns`: it, in the air; after `down` ticks it lies on its broad side, and `rests` is up there. `lives`: seconds until nothing of it is left. */
+export interface Chunk { tick: number; row: Float32Array; from: number; to: number; x: V3; y: V3; z: V3; mid: V3; path: Float32Array; spin: number; turns: number; down: number; rests: V3; lives: number }
+/** So many of them lie about at most. Ticks until one is all the way off the wheel. */
+export const CHUNKS = 6, OFF = 18
+/** Before it is down it turns to how it will lie, for so many ticks; and for so many seconds it melts away at the end. */
+const TIPS = 17, MELTS = 3
 const turned = (v: V3, axis: V3, a: number): V3 => { const c = Math.cos(a), n = Math.sin(a), k = dot(axis, v) * (1 - c), w = cross(axis, v); return [v[0] * c + w[0] * n + axis[0] * k, v[1] * c + w[1] * n + axis[1] * k, v[2] * c + w[2] * n + axis[2] * k] }
+/** How far it has let go so many ticks after it broke, 0 to 1: it goes along with the wheel less and less. */
+export const letsGo = (ticks: number): number => easy(ticks / OFF)
 const easy = (u: number): number => { const t = Math.min(1, Math.max(0, u)); return t * t * (3 - 2 * t) }
 /** The frame of the wheel it was part of, as that stands for the piece at this tick, for the card; and how much of it is left, 0 to 1. Null: there is none yet, or none any more. */
 export function chunkAt(c: Chunk, tick: number, out = new Float32Array(16)): { frame: Float32Array; left: number } | null {
-  const t = (tick - c.tick) / 60
-  if (t < 0 || t > c.lives) return null
-  const fly = Math.min(t, c.down), way = mul(c.z, -1), u = easy(t / OFF)
-  // While it breaks off it goes along with the wheel less and less, and flies more and more.
-  const a = c.spin * Math.min(t, OFF) * (1 - 0.5 * u) + c.turns * Math.max(0, fly - OFF * 0.5), start = add(c.hub, add(add(mul(c.x, c.mid[0]), c.y, c.mid[1]), c.z, c.mid[2]))
-  let [x, y, z] = [c.x, c.y, c.z].map((v) => turned(v, way, a)) as [V3, V3, V3]
-  const on = add(add(c.hub, c.rolls, t), add(mul(turned(c.x, way, c.spin * t), c.mid[0]), turned(c.y, way, c.spin * t), c.mid[1]))
-  const free = add(add(start, c.v, fly), [0, 1, 0], -0.5 * G * fly * fly), slid = Math.max(0, t - c.down)
-  const p = add([0, 1, 2].map((k) => on[k]! + (free[k]! - on[k]!) * u) as unknown as V3, [c.v[0], 0, c.v[2]], 0.1 * (1 - Math.exp(-7 * slid)))
+  const t = tick - c.tick
+  if (t < 0 || t > c.lives * 60) return null
+  const fly = Math.min(t, c.down), last = c.path.length / 3 - 1, i = Math.min(last, Math.floor(t)), j = Math.min(last, i + 1), k = t - Math.floor(t)
+  const p = [0, 1, 2].map((a) => c.path[i * 3 + a]! + (c.path[j * 3 + a]! - c.path[i * 3 + a]!) * k) as unknown as V3
+  // How far it has turned: with the wheel at first, and then by itself.
+  let a = 0
+  for (let n = 0; n < Math.min(fly, OFF); n++) a += (c.spin + (c.turns - c.spin) * letsGo(n)) * Math.min(1, fly - n)
+  a = (a + c.turns * Math.max(0, fly - OFF)) / 60
+  let [x, y, z] = [c.x, c.y, c.z].map((v) => turned(v, mul(c.z, -1), a)) as [V3, V3, V3]
   // It comes to lie on its broad side: on the one or on the other, whichever is nearer.
-  const tips = easy((t - c.down + TIPS) / (TIPS + 0.1)), long = Math.hypot(c.mid[0], c.mid[1]) || 1, n = add(mul(x, c.mid[0] / long), y, c.mid[1] / long), to = mul(c.rests, dot(n, c.rests) < 0 ? -1 : 1), axis = cross(n, to), s = Math.hypot(...axis)
+  const tips = easy((t - c.down + TIPS) / (TIPS + 6)), long = Math.hypot(c.mid[0], c.mid[1]) || 1, n = add(mul(x, c.mid[0] / long), y, c.mid[1] / long), to = mul(c.rests, dot(n, c.rests) < 0 ? -1 : 1), axis = cross(n, to), s = Math.hypot(...axis)
   if (tips && s > 1e-4) { const by = Math.atan2(s, dot(n, to)) * tips, w = unit(axis); [x, y, z] = [x, y, z].map((v) => turned(v, w, by)) as [V3, V3, V3] }
-  const o = add(add(add(p, x, -c.mid[0]), y, -c.mid[1]), z, -c.mid[2])
-  out.set([...x, 0, ...y, 0, ...z, 0, ...o, 1])
-  return { frame: out, left: easy((c.lives - t) / MELTS) }
+  out.set([...x, 0, ...y, 0, ...z, 0, ...add(add(add(p, x, -c.mid[0]), y, -c.mid[1]), z, -c.mid[2]), 1])
+  return { frame: out, left: easy((c.lives - t / 60) / MELTS) }
 }
 
 interface Stands { at: V3; out: V3; along: V3; much: number; feet: number }
