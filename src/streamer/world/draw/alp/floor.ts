@@ -5,9 +5,40 @@ import { ALPINE_TILES } from './look'
 
 /** Flagstones with moss between them, for a path that is a `road`. There is none on the alp (2027-01-01), and as long as that is so nobody waits for them to be compiled: they are switched off. Whoever lays one puts `true` here, and `road` into what land.ts knows. */
 const FLAGS = false as boolean
+/**
+ * The light on trodden earth where no sun gets to, for the ground (land.ts) and the floor of the wood (grove/ground.ts). Two art directors, 2027-01-02: "shade lies on earth, not on tar"; at every hour the way had been blue-black there, a quarter of the picture, and had no grain. Asks for COMMON.
+ */
+/** Three patches of the last light on the way into the wood, one to two wheels wide, ahead of whoever comes in from the meadow: where, x and z, and how far they go. (A beam in the air has each of `SHAFTS`, places/wood/plan.ts; these have none.) */
+const GLINTS = [[-172.5, -167.6, 1.9], [-180.2, -165, 2.7], [-188.4, -162.4, 2]] as const
+export const EARTH_SHADE = `
+/** \`even\`: how the ground lies, \`n\`: with its crumbs; \`r\`: what stands round it; \`brown\`: how much of it is earth and no stone; \`open_\`: how much it lies open, 1 a way, 0 between blades, where it has to stay as dark as their feet are, and more than 1 what is dark itself. */
+vec3 earthLight(vec3 even, vec3 n, vec4 r, float brown, float open_){
+  vec3 sky=dome(n)*r.a+r.rgb;
+  // (The moon has a light of its own, and by that nobody sees a colour: lamps.ts.)
+  float day=1.-moonlight, b=max(bright(sky),1e-4);
+  // Most of what gets down there has come off other earth, in the colour of the hour, and a third of it at the most is blue.
+  sky=mix(sky,b*mix(vec3(1.),glow/max(bright(glow),1e-4),.85),.48*brown*day);
+  // An eye that looks into a shade gets used to it: below this it is no longer as dark as it is.
+  sky*=mix(1.,max(1.,mix(1.,(.4+.1*bright(glow))*max(open_,1.)/(film.x*b),.8)),day*min(open_,1.));
+  // And the sky is brightest round the sun: so each crumb and the lip of each crack has a light side and a dark one there too.
+  return sky*(1.+1.5*clamp(dot(n-even,normalize(vec3(key.x,.3,key.z))),-.5,.7));
+}
+/** What the sun does beside that: a narrow warm edge where its light ends, and in the red of the evening the last of it on the way into the wood. */
+vec3 lastLight(vec2 p, float sun){
+  vec3 edge_=glow*vec3(.62,.27,.05)*sun*(1.-sun)*(1.-moonlight);
+  float late=smoothstep(.02,.1,discNight.w)*(1.-moonlight);
+  vec2 d=p-vec2(${GLINTS[1][0].toFixed(1)},${GLINTS[1][1].toFixed(1)});
+  if(late<=0.||dot(d,d)>196.) return edge_;
+  const vec3 at[${GLINTS.length}]=vec3[${GLINTS.length}](${GLINTS.map(([x, z, r]) => `vec3(${x.toFixed(1)},${z.toFixed(1)},${r.toFixed(1)})`).join()});
+  float torn=blots(p/5.3).g*.6+blots(p/1.9+.3).b*.4, much=0.;
+  for(int i=0;i<${GLINTS.length};i++) much=max(much,1.-smoothstep(.55,1.05,length((p-at[i].xy)*vec2(.62,1.))/at[i].z+(torn-.5)*1.1));
+  return edge_+vec3(1.5,.72,.3)*much*late;
+}
+`
 /** Which floor is what (solid/floors.ts): dirt and mud are earth, stone is rock or, where its tint is warm, gravel; sand too is gravel; road is laid with flags. */
 export const ALPINE_FLOOR = `
 ${ALPINE_TILES}
+${EARTH_SHADE}
 /** The water that runs down the path from the old snow (places/rocks/plan.ts): metres to the middle of it, and how far down it that is, 0 to 1. */
 vec2 rilled(vec2 p){
   const vec2 at[${RILL.length}]=vec2[${RILL.length}](${RILL.map(([x, z]) => `vec2(${x.toFixed(1)},${z.toFixed(1)})`).join()});
