@@ -1,8 +1,11 @@
 // What things in the wood of the alp are made of, for draw/surface.ts and for the wood's own painter: the bark of a spruce with what grows on it, moss, needles. All of it is lit here, in the wood's own light (light.ts).
 import { ALP } from '../../../alp/stuff'
 import { LONG, ROUND } from '../../../alp/places/wood/bark'
-import { LOGWAY } from '../../../alp/places/wood/plan'
+import { KNOT, LOG, LOGBED, LOGWAY, SHAFTS } from '../../../alp/places/wood/plan'
 import { METRES, TILE } from './tiles'
+
+/** The middle of the patch of sun in the fallen trunk. */
+const KNOT_LIES = SHAFTS[KNOT.nth]!.slice(0, 3)
 
 /** It asks for COMMON before it, and for \`woody\`, the tiles. Only in a fragment. */
 export const WOODEN = `
@@ -151,30 +154,58 @@ vec3 gilled(vec3 P, vec3 n, vec3 paint, vec3 way){
   vec3 through=mix(vec3(.55,.17,.05),vec3(1.,.52,.22),rim*rim)*(.10+.42*rim*rim*rim)*(.8+1.6*into*into);
   return c*(glow*sun*through+dome(vec3(n.x,-.4,n.z))*r.a*1.2+r.rgb*2.2+(glow*sun*.05+shade*.03)*vec3(.9,1.,.6));
 }
-/** Wood that has gone soft and red and falls apart into cubes; how much light gets there stands in its paint. */
-vec3 rotten(vec3 P, vec3 n, vec2 p, float day, vec3 way, float px){
-  float out_=smoothstep(.84,1.,day);
-  // Across its torn end the wood is measured in the world: what a corner can say (a hand, along the trunk) is too coarse for it, and it had been crumpled foil, with seams (a stranger, 2027-01-01).
-  const vec2 LIES=vec2(${LOGWAY.dx.toFixed(4)},${LOGWAY.dz.toFixed(4)});
-  if(out_>0.&&abs(dot(n.xz,LIES))>.3) p=vec2(P.x*LIES.y-P.z*LIES.x+.6*dot(P.xz,LIES),P.y*1.02);
-  vec3 big=blots(p/7.), mid=blots(p/2.3+.3);
-  float fine=1.-smoothstep(.02,.12,px);
-  vec4 t=tiled(p.yx*vec2(.7,1.),${TILE.grain}.,${METRES.grain.toFixed(1)}), g=tiled(p*1.1,${TILE.moss}.,${METRES.moss.toFixed(1)});
-  // The cracks go along it and across.
-  vec2 cell=p/vec2(.62,.95)+(mid.rg-.5)*1.3, f=abs(fract(cell)-.5);
-  float crack=smoothstep(.36,.5,max(f.x,f.y));
-  vec3 c=mix(vec3(.235,.135,.085),vec3(.50,.31,.18),smoothstep(.25,.8,t.b+.4*(big.g-.5)));
-  c*=mix(1.,.25,crack*fine)*(.75+.5*mid.b);
-  vec3 m=carved(n,P,p,vec2((t.g*2.-1.)*.4,(t.r*2.-1.)*.8)*fine+(step(f.yx,f.xy))*sign(fract(cell)-.5)*crack*.5*fine);
-  float sun=sunHere, green=smoothstep(.5,.75,day*.55+.35*(g.b-.4)+(big.r-.5)*.6);
-  // Where it is torn one is out of it again: its splinters have the light of the whole sky, and are paler for it. With the little there is in the hollow they had been a torn black edge round its mouth (an art director, 2027-01-01).
-  c=mix(c,c*1.15+vec3(.05,.04,.028),out_);
-  day*=.62;
-  vec4 r=mix(vec4(shade*vec3(.12,.15,.11)*day+glow*vec3(.035,.026,.012)*day,.42*day),roundHere,.8*out_);
-  vec3 lit=softlit(lin(c),m,way,sun,r,.12);
-  if(green>0.) lit=mix(lit,softlit(lin(mossy(g.a,g.b,big)),m,way,sun,r,1.),green*.85);
-  // It is wet: the round light at its end lies along the floor.
-  lit+=(shade*.5+glow*.5)*day*.10*pow(1.-max(dot(m,-way),0.),4.)*(1.-green);
+/**
+ * The fallen trunk from inside (alp/places/wood/log.ts), and the torn wood at its ends. Its fibres run along it, and it has gone soft in stripes: brown, ochre, here and there a crack across. Its paint says how freshly it is torn there, and how deep: grey where it has stood in the rain, honey where the bark lay over it until last winter.
+ * At its foot lies the earth that has been carried in, and rises into the walls; no line says where the one ends and the other begins. (The land had looked through the bottom of it there, a stone plank cut out with scissors: two art directors, 2027-01-02.) What light there is comes from its two mouths, so whatever stands out of the wall has a side towards
+ * the day; and from the patch of sun that falls through its knot-hole. The darkest place is brown.
+ */
+vec3 rotten(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
+  vec3 L=inLog_(P);
+  const vec3 AX=vec3(${LOGWAY.dx.toFixed(4)},${(-(LOGBED[0] - LOGBED[1]) / LOGWAY.l).toFixed(4)},${LOGWAY.dz.toFixed(4)});
+  float fresh=paint.r, deep_=paint.g, day=paint.b, r_=length(L.xy), fine=1.-smoothstep(.02,.12,px);
+  // Round it, and along it; over its torn end that goes on towards its heart.
+  vec2 p=vec2(atan(L.x,L.y)*${(ROUND / (2 * Math.PI)).toFixed(4)},L.z+r_);
+  vec3 big=blots(p/vec2(7.,13.)), mid=blots(p/vec2(1.3,5.)+.3);
+  vec4 t=tiled(p*(fresh>.5?vec2(3.1,.55):vec2(1.5,.3)),${TILE.grain}.,${METRES.grain.toFixed(1)}), t2=tiled(p*vec2(.55,.09)+.37,${TILE.grain}.,${METRES.grain.toFixed(1)}), g=mossed(P,n);
+  float fibre=mix(t.b,t2.b,.35);
+  // Stripes of it are harder than others: those stand out as ridges, each as long as he is, and between them it is dark. (Longer than that they were the lines round somebody who goes very fast.)
+  float ridge=blots(vec2(p.x*.62,p.y*.13)+.17).g*.5+blots(vec2(p.x*.8,p.y*.47)+.6).b*.5;
+  vec3 c=mix(vec3(.24,.195,.145),vec3(.56,.47,.345),smoothstep(.05,.95,.5*fibre+.5*(ridge-.5)+.45*(big.g-.5)+.27));
+  c*=mix(.76,1.08,smoothstep(.22,.66,ridge))*(.88+.24*mid.b);
+  // A crack across it now and then, where it falls apart into cubes.
+  float at_=p.y/1.3+(mid.b-.5)*1.3+floor(p.x/.8+mid.r)*.37, crack=smoothstep(.44,.5,abs(fract(at_)-.5))*smoothstep(.42,.56,big.r+.4*(mid.g-.5))*(1.-fresh);
+  c*=mix(1.,.45,crack*fine);
+  // Torn: silver outside, honey within, and dark between two fibres. Who looks at its end sees its years, each broken a little higher or lower than the next, and along it the fibres themselves.
+  float end_=fresh*smoothstep(.45,.85,abs(dot(n,AX))), years=(r_+.05*sin(p.x*1.1)+.035*(mid.b-.5))*9.5, late=smoothstep(.4,.95,fract(years)), step_=blots(vec2(floor(years)*.37,p.x*.21)).g;
+  vec3 broken_=mix(vec3(.575,.55,.50),vec3(.63,.47,.31),smoothstep(.05,.75,deep_+.5*(mid.g-.5)))*mix(.55+.75*smoothstep(.15,.75,fibre),(1.08-.42*late)*(.62+.62*step_),end_);
+  c=mix(c,broken_,fresh);
+  vec3 m=carved(n,P,p,(vec2(t.r*2.-1.,0.)+.7*vec2(t2.r*2.-1.,0.)+vec2(0.,(fract(at_)-.5)*crack))*fine*mix(.9,1.2,fresh)*(1.-.75*end_));
+  m=normalize(m+end_*fine*(blots(vec2(P.x-P.z,P.y)*1.3)-.5)*.8);
+  // The earth on its floor: what lies lower than a hand over that is earth, and more where somebody has come near the wall.
+  float over=L.y+${LOG.up.toFixed(2)}-.09*L.x*L.x, earth=1.-smoothstep(.12,.8,over+.8*(big.b-.5)+.35*(mid.b-.5)+.3*(g.b-.5)*fine);
+  if(earth>0.){
+    vec4 e=tiled(P.xz,${TILE.needles}.,${METRES.needles.toFixed(1)});
+    vec3 wide=blots(P.xz/4.3+.4), own=mix(vec3(.395,.31,.225),vec3(.57,.465,.345),smoothstep(.3,.7,wide.g*.6+big.r*.4))*(1.+.75*(g.b-.45)*fine+.3*(e.b-.5)*fine);
+    // Needles lie in it, fewer and fewer the farther in; and where he rolls it is trodden hard, and paler.
+    own=mix(own,mix(vec3(.36,.27,.2),vec3(.6,.37,.2),e.a),smoothstep(.62,.75,e.b+.25*(day-.6))*fine*.8);
+    own=mix(own,vec3(.60,.47,.34)*(.85+.3*g.b),.5*(1.-smoothstep(.5,1.5,abs(L.x)+.5*(wide.r-.5))));
+    c=mix(c,own,earth);
+    m=normalize(mix(m,n+vec3(e.r*2.-1.+g.r-.5,0.,e.g*2.-1.+g.g-.5)*.55*fine,earth));
+  }
+  float sun=sunHere, knot_=exp(-(L.z-${(LOG.hole - 1).toFixed(1)})*(L.z-${(LOG.hole - 1).toFixed(1)})/9.), damp=smoothstep(.5,.74,max(day*.72*smoothstep(-1.1,.35,n.y+1.1*(mid.r-.5)),.78*knot_)+.3*(g.b-.4)+(big.r-.5)*.8-.3*(ridge-.5))*(1.-earth)*(1.-.85*fresh);
+  // How much of the day comes in to here from each of its two mouths, and how much of it falls on this side of whatever stands out.
+  float d0=exp(-max(L.z+.5,0.)/5.5), d1=exp(-max(${(LOGWAY.l + 0.5).toFixed(2)}-L.z,0.)/6.5);
+  float from_=d0*(.26+1.7*max(-dot(m,AX),0.))+d1*(.26+1.7*max(dot(m,AX),0.));
+  // (And what of the sky looks in through the hole lies round it, where the moss has come for it.)
+  vec3 pool=vec3(${KNOT_LIES.map((v) => v.toFixed(2)).join()})-P;
+  float warm=exp(-dot(pool,pool)/27.)*(.3+.7*max(dot(m,pool/max(length(pool),.1)),0.));
+  vec4 r=vec4((shade*vec3(.56,.6,.48)+glow*vec3(.29,.23,.125))*from_+glow*vec3(.35,.275,.165)*warm*(.35+.65*smoothstep(-.05,.1,discNight.y))+(shade*vec3(.5,.56,.44)+glow*vec3(.13,.115,.06))*knot_*(.3+.5*max(-dot(m,vec3(L.x*${LOGWAY.dz.toFixed(3)},L.y,-L.x*${LOGWAY.dx.toFixed(3)})/max(r_,.1)),0.))+(shade+glow)*vec3(.0265,.0235,.0175),0.);
+  // Where it is torn, or ends, one is out of it again: there it has the light of the whole sky.
+  r=mix(r,roundHere,max(.85*fresh,1.-smoothstep(-.6,.4,min(L.z,${LOGWAY.l.toFixed(2)}-L.z))));
+  vec3 lit=softlit(lin(c),m,way,sun,r,mix(.12,.2,fresh));
+  if(damp>0.) lit=mix(lit,softlit(lin(mossy(g.a,g.b,big)),m,way,sun,r,1.),damp*.85);
+  // It is damp: the round light at its end lies along the floor and the walls.
+  lit+=(shade*.5+glow*.5)*(d0+d1)*.05*pow(1.-max(dot(m,-way),0.),4.)*(1.-damp)*(1.-fresh);
   return lit;
 }
 /** The end of a trunk: a ring for every summer, dark where it grew slowly; paler outside, red at the heart, cracks that run to it, and the marks of the saw. */
@@ -313,7 +344,7 @@ vec3 wooden(inout vec3 c, inout vec3 n_, vec3 way, float far, out float back){
   else if(S==${ALP.gill}.) lit=gilled(P,n,C,way);
 #ifndef LIVE
   // (None of these is drawn anew in every picture: that are a larch that falls, its chips and its needles, and mushrooms.)
-  else if(S==${ALP.rot}.) lit=rotten(P,n,on_,C.b,way,px);
+  else if(S==${ALP.rot}.) lit=rotten(P,n,C,way,px);
   else if(S==${ALP.sawn}.) lit=ringed(P,n,C,way,px);
 #endif
   else if(S==${ALP.split}.) lit=splits(P,n,on.z>.01?on.xy:flatten(Q,M),C,own,way,px);

@@ -27,7 +27,7 @@ export const SOFT = 26
 /** Where the sun comes down between the crowns: what it falls on, and how wide it is there. Its foot stays where it is at every hour of the day; it only comes from somewhere else. */
 export const SHAFTS: readonly (readonly [x: number, y: number, z: number, r: number])[] = [
   // The fly agaric; beside the log; through the hole in it; the depth.
-  [-182, 73, -173.5, 4.6], [-216, 71.5, -186, 5.2], [-204.2, 73, -191.8, 2.7], [-262, 70, -196, 6],
+  [-182, 73, -173.5, 4.6], [-216, 71.5, -186, 5.2], [-207.8, 73.19, -195.95, 1.25], [-262, 70, -196, 6],
   // Where the ride goes into the log; the bank; under the roots, where somebody is at home; the ring.
   [-223, 75, -216, 4.6], [-196, 84, -240, 5], [-247, 72, -189, 3.6], [-241, 72, -162, 5.4],
   // Behind the web; two far ones that only give the wood its depth.
@@ -37,11 +37,14 @@ export const SHAFTS: readonly (readonly [x: number, y: number, z: number, r: num
 ]
 /** The one of them that lies across his way: one sees more of it, for he looks at it from the side and against the dark. */
 export const CROSSES = SHAFTS.findIndex(([x, , z]) => x === -193 && z === -169.4)
+/** The one that comes through the knot-hole of the fallen trunk. It has a way of its own, at every hour the same: nearly along the trunk, where the sun of the morning and the moon stand, and half steep, so that it meets him in the middle. Along the sun's it lay on the wall, and the trunk's own
+ * shadow was over it: nobody had ever seen it (2027-01-02). */
+export const KNOT = { nth: SHAFTS.findIndex(([x, , z]) => x === -207.8 && z === -195.95), from: [0.5, Math.SQRT1_2, 0.5] } as const
 /** The tangent of the height from which it comes down in here, at the least: through the gaps of the crowns the light of a low sun falls steeper than the sun stands. */
 export const STEEP = 0.66
 
-/** The fallen trunk: he rolls in at `from` and comes out at `to`, where the sun is. Its middle over the ground, how thick it is outside and how wide inside; and so many metres along it is open to the sky. */
-export const LOG = { from: [-216.6, -208] as const, to: [-196, -181] as const, up: 3.55, out: 4.9, in: 3.75, hole: 20.5 } as const
+/** The fallen trunk: he rolls in at `from` and comes out at `to`, where the sun is. Its middle over the ground, how thick it is outside and how wide inside; and so many metres along it is a knot-hole in its back. */
+export const LOG = { from: [-216.6, -208] as const, to: [-196, -181] as const, up: 3.55, out: 4.9, in: 3.75, hole: 22 } as const
 
 /** The ground under it, from one end to the other: a little downhill. */
 export const LOGBED = [74.6, 71.4] as const

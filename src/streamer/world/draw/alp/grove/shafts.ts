@@ -1,7 +1,7 @@
 // The light one sees in the air of the wood: a shaft for each place where the sun comes down (alp/places/wood/plan.ts), and the dust that hangs in it. Each is a leaning pillar whose far side is drawn; for every point of it the way of the eye through the
 // pillar is known in one go, and looked at in a few places. So it costs what a fog costs, and only where there is one.
 import { AIR } from '../../light'
-import { CROSSES } from '../../../alp/places/wood/plan'
+import { CROSSES, KNOT } from '../../../alp/places/wood/plan'
 import { NEAR } from '../../eye'
 import type { GL } from '../../gpu'
 import { BLOTS } from '../../marks'
@@ -23,7 +23,8 @@ export function pillar(): Float32Array {
 export const PILLAR = SIDES * 6 + (SIDES - 2) * 6
 
 const AXES = `
-void axes(out vec3 to, out vec3 a, out vec3 b){ to=falls_(); a=normalize(vec3(-to.z,0.,to.x)); b=cross(to,a); }
+/** (That through the knot-hole of the fallen trunk has a way of its own.) */
+void axes(int nth, out vec3 to, out vec3 a, out vec3 b){ to=nth==${KNOT.nth}?KNOT_:falls_(); a=normalize(vec3(-to.z,0.,to.x)); b=cross(to,a); }
 `
 export const SHAFT_VERTEX = `
 layout(location=0) in vec2 corner;
@@ -34,11 +35,13 @@ ${COMMON}
 ${AXES}
 flat out vec4 F;
 flat out float thick_;
+flat out int nth_;
 out vec3 at_;
 void main(){
-  thick_=gl_InstanceID==${CROSSES}?5.5:1.;
+  nth_=gl_InstanceID;
+  thick_=nth_==${CROSSES}?5.5:nth_==${KNOT.nth}?3.6:1.;
   vec3 to,a,b;
-  axes(to,a,b);
+  axes(nth_,to,a,b);
   float r=corner.x*${(2 * Math.PI / SIDES).toFixed(6)}, k=shaft.w*${WIDER};
   F=shaft;
   at_=shaft.xyz+(a*cos(r)+b*sin(r))*k*${(1 / Math.cos(Math.PI / SIDES)).toFixed(4)}+to*(corner.y>.5?${LONG}.:-shaft.w*1.4);
@@ -57,6 +60,7 @@ export const SHAFT_FRAGMENT = `
 ${AIR}
 flat in vec4 F;
 flat in float thick_;
+flat in int nth_;
 in vec3 at_;
 uniform float steps;
 out vec4 color;
@@ -65,7 +69,7 @@ ${AXES}
 ${DEPTH}
 void main(){
   vec3 to,a,b, way=normalize(at_-eye), d=eye-F.xyz;
-  axes(to,a,b);
+  axes(nth_,to,a,b);
   vec2 o=vec2(dot(d,a),dot(d,b)), w=vec2(dot(way,a),dot(way,b));
   float R=F.w*${WIDER}, A=max(dot(w,w),1e-5), B=dot(o,w), C=dot(o,o)-R*R, q=B*B-A*C;
   if(q<=0.) discard;
@@ -93,11 +97,11 @@ void main(){
   float much=sum*dt*.034*side*thick_;
   // It comes out of the mist and goes into it again.
   much*=smoothstep(1.,9.,t1)*(1.-.35*smoothstep(60.,150.,t0));
-  float cover=(1.-exp(-much))*(thick_>1.?.6:.95);
+  float cover=(1.-exp(-much))*(nth_==${CROSSES}?.6:.95);
   // When the sun has gone there is none: what was left of it stood as dark bars before the bright clouds (two art directors, 2027-01-01). The moon's stay.
   cover*=max(smoothstep(-.02,.05,discNight.y),discNight.w);
   // It is laid on as light and never as paint (\`shines\`): whatever is behind it is as bright as it was, or brighter.
-  vec3 lit=glow*mix(thick_>1.?vec3(.7,.56,.36):vec3(.68,.57,.39),vec3(.5,.55,.6),moonlight);
+  vec3 lit=glow*mix(nth_==${CROSSES}?vec3(.7,.56,.36):vec3(.68,.57,.39),vec3(.5,.55,.6),moonlight);
   color=vec4(packed(lit)*cover,1.);
 }`
 
@@ -113,7 +117,7 @@ out vec2 U;
 out vec4 C_;
 void main(){
   vec3 to,a,b;
-  axes(to,a,b);
+  axes(gl_InstanceID/${DUST},to,a,b);
   int id=gl_InstanceID%${DUST};
   vec4 r=fract(sin(vec4(float(id)*12.9898+shaft.x,float(id)*78.233+shaft.z,float(id)*37.719+shaft.x*.3,float(id)*4.137+shaft.z*.7))*43758.5453);
   float t=time*keyWind.w;

@@ -169,7 +169,7 @@ float sunbeam(vec3 p, vec3 n){
   if(roof_>0.){
     // How far before it whatever is in its way stands: a trunk forty metres off is none.
     float before_=max(a.z*.5+.5-textureLod(nearDeep,a.xy*.5+.5,0.).r,0.)*${float(2 * SHARP.deep)};
-    float in_=mix(1.,mix(sharp,1.,smoothstep(9.,16.,before_)),inner)*shafts_(p);
+    float in_=woodsun_(p,mix(1.,mix(sharp,1.,smoothstep(9.,16.,before_)),inner));
     if(roof_>=1.) return in_*sunny_(p);
     wood_=in_;
   }
