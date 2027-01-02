@@ -40,6 +40,8 @@ export const QUIET = 0.4
 export const WANDERS = { high: 0.045, round: 0.09, metres: 38 } as const
 /** Down something steep the ground right behind him is higher than he is: the lens comes round to his side, from so steep on, by so much for each of it, and by no more than that. */
 export const ASIDE = { from: 0.1, by: 1.1, most: 0.45 } as const
+/** With snow on his wheel (alp/places/rocks/roll.ts) it goes round him until one sees him from three quarters, by so many radians: then the face of the cheese and what sticks to its tread are in the same picture, and nobody asks what he rides on. From right behind it was a white pillar (two art directors, 2027-01-01). */
+export const SNOWY = 0.33
 /** The ground lifts it by no more than this; where that is not enough it goes elsewhere. Beside the stairs in the cliff it had gone up by four metres and down again within a second. And from a cheese in a coat of snow it is so much farther, for each metre that it is larger. */
 export const LIFTS = 1.7, COAT = 2.6
 /** How steep up one looks at the land's own edge against the sky, in radians, from a point and one way: below nought where it falls away. What is nearer than he is does not count. */

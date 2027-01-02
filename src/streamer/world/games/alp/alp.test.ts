@@ -2,7 +2,9 @@ import { expect, it } from 'vitest'
 import { dot, FLOATS, Sink, unit } from '../../../deadwatch/ending/mesh'
 import { bellsOf, middleOf, TWELVE } from '../../alp/bells'
 import { alpHats } from '../../alp/hats/index'
-import { cheeseOf } from '../../hero/bones'
+import { cheeseOf, kinds, MARK } from '../../hero/bones'
+import { drawWheel } from '../../hero/wheel'
+import { newWheel } from '../../ride/state'
 import { shot } from '../../hero/demo'
 import { goings, whoseIs } from '../../draw/way'
 import { brought, liftsOf } from '../../isle/lift'
@@ -56,6 +58,16 @@ it('the cheese he rides is whole, and as he gets up it stands on the stones of t
     const low = Math.min(...Array.from({ length: 60 }, (_, i) => (i - 30) * 0.105).map((a) => o[1] + x[1] * Math.sin(a) - y[1] * Math.cos(a)))
     expect(Math.abs(low - w.solid.under(o[0], o[1], o[2])!.y), `at tick ${t} it stands on nothing`).toBeLessThan(0.1)
   }
+})
+
+// The owner could not stop waiting for the wheel to stop (user, 2027-01-01); and then three clips of the show still had the wedge, for they put him on a wheel of their own.
+it('nobody on the alp rides on a cheese with a piece missing, whoever has put the scene together', () => {
+  const s = create(w, { seed: 1, ride: 'wheel' }), m = new Sink(), drawn = (): number[] => { m.clear(); drawWheel(m, s, { o: [0, 1, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, 1); return [...m.data.slice(0, m.n)].filter((_, i) => i % FLOATS === FLOATS - 1).map((k) => MARK - k) }
+  s.ride = newWheel({ at: s.ride.at, yaw: 0 })
+  expect(drawn()).toContain(kinds.indexOf('whole'))
+  expect(drawn()).not.toContain(kinds.indexOf('wheel'))
+  s.map = 'bigCheese'
+  expect(drawn()).toContain(kinds.indexOf('wheel'))
 })
 
 // Three strangers of three had rolled over the edge with W alone (2026-12-31); held back there, the next one stood still before it for forty seconds (2027-01-01).
