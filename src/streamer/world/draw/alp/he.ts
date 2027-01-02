@@ -12,6 +12,7 @@ import { LIP } from '../portrait'
 import { names } from '../sculpt'
 import { COMMON } from '../shade'
 import { COAT, COAT_VERTEX, PORTS, SHADED, STRANDS } from './coat'
+import { MOST_LAMPS } from './lamps'
 import { WHEEL } from './wheel'
 
 export { COAT_VERTEX }
@@ -62,6 +63,9 @@ vec3 lamps(vec3 n){
   wick_=vec4(flames_[0].xyz,flames_[0].w*.5);
   float flame_=bright(lanterned(vec3(1.),vec3(0.),n));
   warm_=flame_/(flame_+bright(glow)*(.25+.75*sat(dot(n,key)))*.6+.05);
+  // On the side that looks at it he has more of a flame farther off than the ground there has, and not much more of a near one: a lantern four wheels behind him had left him nothing but a thin line, and he stood before its pool as if he had been pasted there (a stranger, 2027-01-02).
+  // (Of all of them, and not of the nearest alone: half way from one to the next that would have jumped to his other side.)
+  for(int i=0;i<${MOST_LAMPS};i++){ vec4 f=flames_[i]; if(f.w>0.) fill+=CANDLE_*.95*f.w/(.7+f.w)*smoothstep(-.25,.95,dot(n,f.xyz)); }
   // What lies in the pool throws the light of it back at him, at his face most of all.
   return fill+.035*thrownBack(n)+(K==Face||K==Lid||K==Glass||K==Nose?CANDLE_*wick_.w*(.06+.1*sat(dot(n,wick_.xyz)+.6)):vec3(0.));
 }
@@ -614,7 +618,7 @@ void main(){
   // At dusk the bright sky does, where it stands behind him: on ears, helmet and fur a rim of its own colour.
   if(alpOwn[0].w>0.&&moonlight<1.&&!wheel_&&!leather_&&K!=Glass&&K!=Mouth&&K!=Badge){
     vec3 there_=safe(vec3(discNight.x,.2,discNight.z));
-    lit+=vec3(1.,.47,.3)/film.x*alpOwn[0].w*(1.-moonlight)*(hairy?.5:.34)*pow(1.-nv,2.8)*smoothstep(-.1,.7,dot(n,there_))*sat(.25-dot(V,there_));
+    lit+=vec3(1.,.47,.3)/film.x*alpOwn[0].w*(1.-moonlight)*(hairy?1.5:1.)*pow(1.-nv,2.4)*smoothstep(-.1,.6,dot(n,there_))*sat(.3-dot(V,there_));
   }
   // (Dark by moonlight as well.)
   lit*=1.-.7*lash_;
