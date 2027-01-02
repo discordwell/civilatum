@@ -73,8 +73,8 @@ function trunk(s: Sink): void {
     lid(s, Array.from({ length: M }, (_, i) => flat((i / M) * turn, 0.81)), mul(GO, way), [0.555, 0.515, 0.45], ALP.cut)
   }
   // Its bark: most of it is left below and where the sun never comes, and none of it by its ends. `holds` above 0: it is there.
-  const holds = (v: number, a: number): number => hills(v * 7.3 + 3, Math.cos(a) * 1.1 + 5, 46) * 0.8 + 0.45 * round(a, 10, v * 21, 47) + 0.13 * round(a, 34, v * 60, 48) + 0.18 - 0.42 * Math.max(0, Math.sin(a)) - 1.4 * rise(2.6, 0.5, Math.min(v, 1 - v) * LONG)
-  skin(s, 30, 62, (u, v) => { const a = (u === 1 ? 0 : u) * turn, h = holds(v, a); return point(v, a, h < 0 ? Math.max(-0.08, h * 0.5) : Math.min(0.085, h * 0.55) + 0.012 * round(a, 60, v * 90, 49)) }, { c: (u, v) => mul(mix3([0.33, 0.255, 0.195], [0.24, 0.19, 0.15], 0.5 + 0.5 * round(u * turn, 17, v * 30, 53)), holds(v, u * turn) < 0.13 ? 1.2 : 1), stuff: ALP.bark, flip: true })
+  const holds = (v: number, a: number): number => hills(v * 7.3 + 3, Math.cos(a) * 1.1 + 5, 46) * 0.8 + 0.45 * round(a, 10, v * 21, 47) + 0.2 * round(a, 34, v * 60, 48) + 0.18 - 0.42 * Math.max(0, Math.sin(a)) - 1.4 * rise(2.6, 0.5, Math.min(v, 1 - v) * LONG)
+  skin(s, 30, 62, (u, v) => { const a = (u === 1 ? 0 : u) * turn, h = holds(v, a); return point(v, a, h < 0 ? Math.max(-0.08, h * 0.6) : Math.min(0.13, h * 0.9) + 0.012 * round(a, 60, v * 90, 49)) }, { c: (u, v) => mul(mix3([0.33, 0.255, 0.195], [0.24, 0.19, 0.15], 0.5 + 0.5 * round(u * turn, 17, v * 30, 53)), holds(v, u * turn) < 0.13 ? 1.2 : 1), stuff: ALP.bark, flip: true })
   // What is left of its branches: each broken off short, thinner to its end.
   for (let i = 0; i < 8; i++) {
     const u = 0.14 + 0.095 * i, a = dice(i) * 6.28
@@ -86,7 +86,7 @@ function trunk(s: Sink): void {
   for (let i = 0, n = 0; i < 150 && n < 34; i++) {
     const u = 0.05 + 0.88 * dice(i * 1.7), a = Math.PI * (0.06 + 0.88 * dice(i + 60)), h = holds(u, a), ends = Math.min(u, 1 - u) * LONG
     if (Math.abs(Math.cos(a)) < 0.3 || h < -0.25 || hills(u * 12, a, 50) < -0.1 || ends < 2) continue
-    moss(s, point(u, a, clamp(h * 0.55, 0, 0.085)), radial(a), (0.17 + 0.36 * dice(i + 3) ** 2) * Math.min(1, ends / 5), i, 1.25)
+    moss(s, point(u, a, clamp(h * 0.9, 0, 0.13)), radial(a), (0.17 + 0.36 * dice(i + 3) ** 2) * Math.min(1, ends / 5), i, 1.25)
     n++
   }
 }
