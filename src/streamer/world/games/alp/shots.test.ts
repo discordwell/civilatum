@@ -4,6 +4,8 @@ import { his, inside, Lens, meets, reach } from '../../alp/folk/picture'
 import { playOf } from '../../alp/folk/staged'
 import { seesHer } from '../../alp/three'
 import { brought } from '../../isle/lift'
+import { forget, remember } from '../../film/memory'
+import { worth } from '../../film/worth'
 import { buildNow } from '../../land/build'
 import { lens } from '../../land/lens'
 import { create, step } from '../../ride'
@@ -77,8 +79,8 @@ it('where the jackdaw has a part in a picture she is whole in it, beside him, an
     const looks: string[] = []
     for (let t = 0; r.plays && t < 60 * 5; t += 3) {
       const her = seesHer(w, s, r), l = new Lens(lens(eyeOf(w, s, 16 / 9, false, (from) => game.eye!(r, s, w, from, 16 / 9)), 1600, 900))
-      // (In the tick in which her part begins she may still be where she was, behind the lens: that is not in the picture, and does not count as seeing her either.)
-      const there = her && l.see(her)[2] > 0
+      // (In the tick in which her part begins she is still where she was, behind the lens or far beside the picture: that does not count as seeing her.)
+      const there = t > 0 && her && l.see(her)[2] > 0
       if (there) {
         const [x, y, far] = l.see(her), side = x < l.see(s.ride.at)[0] ? 1 : -1, b = l.round(her, reach(0.4, 0), standing([0, 0, 0], l.yaw - side * 2))
         expect(inside(x, y, b, 0), `${(t / 60).toFixed(1)} s, at ${x.toFixed(2)}, ${y.toFixed(2)}, ${far.toFixed(0)} m off`).toBe(true)
@@ -106,3 +108,46 @@ it('for whoever looks on evening and night come by themselves, and whoever takes
   Object.assign(r, { hour: 0, told: undefined, night: 0, dawn: 0 })
   expect(Math.max(...lasts(60 * 10, false))).toBeCloseTo(all, 2)
 })
+
+// "clip that?" stood in the sky over his face as he landed, and over the ride that nobody plays (two art directors, 2027-01-02).
+it('asks for a clip a second and a half after he has landed, and never while nobody plays', () => {
+  const asks = (plays: boolean): number | undefined => {
+    const s = create(w, { seed: 1, ride: 'wheel', at: w.spots['meadow.view']! }), r = (s.game = game.begin(s, w, 0)) as Rules
+    forget()
+    let first: number | undefined, lands = Infinity
+    for (let t = 1; t <= 900; t++) {
+      const keys = game.input!(r, s, w, plays ? {} : game.bot(r, s, w))
+      step(w, s, keys)
+      game.step(r, s, w, keys)
+      if (t === 300) s.moments.push({ kind: 'hat', what: 'thimble', weight: 5, power: 1, tick: (lands = s.tick), at: s.ride.at })
+      remember(w, game, s, keys)
+      if (t % 12 === 0 && worth()?.words === 'clip that?') first ??= s.tick - lands
+    }
+    return first
+  }
+  const after = asks(true)
+  expect(after).toBeGreaterThanOrEqual(90)
+  expect(after).toBeLessThan(150)
+  expect(asks(false)).toBeUndefined()
+}, 30000)
+
+// "08 promises me the bell. 09 offers to clip something. The bird is waiting for him, but neither the mouse nor the camera has noticed" (two art directors, 2027-01-02). Whoever moves a stone in the brook, the hut, or the way of the film finds out here whether the answers still come.
+it('stays for the answer: a trout leaps beside him at the stepping stones, and in the morning the jackdaw flies to the hut and he looks after her', () => {
+  const { s, r, goes } = begins(), sees = (): Lens => new Lens(lens(eyeOf(w, s, 16 / 9, false, (from) => game.eye!(r, s, w, from, 16 / 9)), 1600, 900)), mind = (): string => (s.ride.kind === 'wheel' ? s.ride.body?.mind?.who ?? '' : '')
+  const fish = (): { tick: number; at: readonly [number, number, number] } | undefined => (s.cast.trout as { cue?: { tick: number; at: readonly [number, number, number] } } | undefined)?.cue
+  goes(() => !!fish(), 60 * 330)
+  const cue = fish()!, before = mind()
+  expect(cue).toBeTruthy()
+  goes(() => s.tick >= cue.tick + 34, 90)
+  const l = sees(), her = l.see([cue.at[0], cue.at[1] + 2, cue.at[2]]), him = l.see([s.ride.at[0], s.ride.at[1] + 2.5, s.ride.at[2]])
+  expect(before).toBe('trout')
+  expect([Math.abs(her[0]) < 0.9, Math.abs(her[1]) < 0.9, Math.abs(him[0]) < 0.75, Math.abs(her[0] - him[0]) > 0.25]).toEqual([true, true, true, true])
+  // The night is long, and nothing of it is asked about.
+  Object.assign(r, { hour: DAY.night, told: DAY.night, night: s.tick - 60 * 75 })
+  goes(() => !!r.shot?.off, 60 * 90)
+  expect(r.shot?.off).toBeTruthy()
+  goes(() => false, 150)
+  const m = sees(), home = m.see([0, 60, 20]), he = m.see([s.ride.at[0], s.ride.at[1] + 2.5, s.ride.at[2]])
+  expect(r.hour).toBeLessThan(0.1)
+  expect([Math.abs(he[0]) < 0.6, home[2] > 0, Math.abs(home[0]) < 1, home[0] * he[0] < 0]).toEqual([true, true, true, true])
+}, 60000)

@@ -2,8 +2,8 @@ import type { Fall, State, V3, World } from '../types'
 import { heightAt } from '../solid'
 import { meetsFor, sightOf, type Sight } from './sight'
 import { cheeseOf } from './skid'
-import { clamp } from './tuning'
-import { touched } from './level'
+import { clamp, wrap } from './tuning'
+import { bars, rounds, touched } from './level'
 
 // Where the lens stands level (level.ts) it waits for him who falls where it was. As a rule one sees him from there. But he had hung by his paws and the lens below him, and then he lay on the stone over it: two seconds of the underside of a cheese, and a post before it (two art directors, 2027-01-01: "a post hangs in the air, he in
 // the corner, from behind"). So it asks whether one does see him, and if not, from where round him: a few places in every look, and the best of them is a cut. Nobody flies through a stone to get there.
@@ -25,7 +25,7 @@ export const calm = (): Seeking => ({ bad: 0, next: 0, best: null, since: -1e6 }
 /** The same for a place that offers several (Eye.or): which of them, by its number; it stays with the one it has unless another is much better, and not at once again. `was`: null, it has none yet. */
 export function picks(w: World, s: State, all: readonly V3[], was: { i: number; since: number } | null): { i: number; since: number } {
   if (was && (s.tick - was.since < SOONEST || s.tick % 6)) return was
-  const see = sightOf(w, s), meets = meetsFor(w, s), f = s.fall, rides = s.ride.kind === 'wheel' && !f && s.tick - (s.ride.fell ?? -1e6) > FELL, him: V3 = f ? f.him.at : [s.ride.at[0], s.ride.at[1] + 2.2, s.ride.at[2]], it: V3 = f ? cheeseOf(s, f).at : [him[0], him[1] - 50, him[2]], bad = (i: number): number => badly(w, see, all[i]!, him, it) + i * 0.02 + (!rides ? 0 : LINED * touched(s, meets, all[i]!) + BEFORE * faces(s, all[i]!))
+  const see = sightOf(w, s), meets = meetsFor(w, s), airy = meetsFor(w, s, true), f = s.fall, rides = s.ride.kind === 'wheel' && !f && s.tick - (s.ride.fell ?? -1e6) > FELL, him: V3 = f ? f.him.at : [s.ride.at[0], s.ride.at[1] + 2.2, s.ride.at[2]], it: V3 = f ? cheeseOf(s, f).at : [him[0], him[1] - 50, him[2]], bad = (i: number): number => badly(w, see, all[i]!, him, it) + i * 0.02 + (!rides ? 0 : Math.max(LINED * touched(s, meets, all[i]!), EDGED * bars(s, airy, all[i]!, [0, 0, 0])) + ROUND * rounds(s, see, all[i]!, [0, 0, 0]) + BEFORE * faces(s, all[i]!))
   const now = was && all[was.i] ? bad(was.i) : Infinity
   // Hidden there he is looked for at once.
   if (now < BAD || (now < HIDDEN && s.tick - was!.since < STAYS)) return was!
@@ -34,9 +34,11 @@ export function picks(w: World, s: State, all: readonly V3[], was: { i: number; 
 }
 
 /** As long as he rides: something that runs on behind his head; and a place before him, for there his left is not the picture's left. */
-const LINED = 0.36, BEFORE = 0.45, /** For so many ticks after a fall he is still what one looks at, from wherever that was. */ FELL = 240
+const LINED = 0.7, /** And an edge in the box round his head and his hats. */ EDGED = 0.42, /** And what comes before him into the circle round his head: worse than any of that behind it. */ ROUND = 1.2, BEFORE = 0.45, /** For so many ticks after a fall he is still what one looks at, from wherever that was. */ FELL = 240
 /** How much he rides at a point, from 0 where it is beside him to 1. */
 const faces = ({ ride: { at, yaw } }: State, p: V3): number => { const x = p[0] - at[0], z = p[2] - at[2]; return clamp(((Math.cos(yaw) * x - Math.sin(yaw) * z) / (Math.hypot(x, z) || 1) - 0.3) / 0.6) }
+/** He runs for his cheese and looks at it: from beyond 72 degrees round from there one sees his back. So much that counts. */
+const BACK = { from: 1.25, to: 2.2, counts: 0.22, near: 0.9 } as const
 /** How badly one sees him from there, 0 to 1 and more: what stands before him, his own cheese, what is right before the lens; and from under him one sees his soles. */
 function badly(w: World, see: Sight, at: V3, him: V3, it: V3): number {
   const x = at[0] - him[0], z = at[2] - him[2], l = Math.hypot(x, z) || 1, [sx, sz] = [(z / l) * 0.55, (-x / l) * 0.55]
@@ -50,6 +52,7 @@ function badly(w: World, see: Sight, at: V3, him: V3, it: V3): number {
   // His cheese, as a ball, on the way from the lens to his face.
   const d: V3 = [him[0] - at[0], him[1] + 0.3 - at[1], him[2] - at[2]], far = Math.hypot(...d) || 1, c: V3 = [it[0] - at[0], it[1] - at[1], it[2] - at[2]], along = (c[0] * d[0] + c[1] * d[1] + c[2] * d[2]) / far
   if (along > 0 && along < far - 0.35) n += 0.8 * clamp((CHEESE + 0.25 - Math.hypot(c[0] - (d[0] / far) * along, c[1] - (d[1] / far) * along, c[2] - (d[2] / far) * along)) / 0.5)
+  if (Math.abs(it[1] - him[1]) < 3 && Math.hypot(it[0] - him[0], it[2] - him[2]) > BACK.near) n += BACK.counts * clamp((Math.abs(wrap(Math.atan2(z, x) - Math.atan2(it[2] - him[2], it[0] - him[0]))) - BACK.from) / (BACK.to - BACK.from))
   let close = CLOSE
   for (const t of w.solid.touch(at, CLOSE)) { const q: V3 = [t.at[0] - at[0], t.at[1] - at[1], t.at[2] - at[2]], r = Math.hypot(...q); if (r < close && -q[1] < 0.8 * r && (q[0] * d[0] + q[1] * d[1] + q[2] * d[2]) > 0.3 * r * far) close = r }
   return n + 0.6 * clamp((HIM - far) / 1.5) + 0.45 * clamp((IT - Math.hypot(...c)) / 1.2) + 0.55 * (1 - close / CLOSE) + 0.3 * clamp((him[1] - 0.2 - at[1]) / 1.2)
@@ -57,7 +60,7 @@ function badly(w: World, see: Sight, at: V3, him: V3, it: V3): number {
 
 /** Another place for the lens, if one does not see him from where it is; `held`. Asked once in each look. */
 export function seeks(w: World, s: State, f: Fall, c: Seeking, held: V3, ticks: number): V3 | null {
-  const see = sightOf(w, s), him = f.him.at, it = cheeseOf(s, f).at, flies = f.still > s.tick, v = f.him.v, soon: V3 = flies ? [him[0] + v[0] * SOON, him[1], him[2] + v[2] * SOON] : him
+  const see = sightOf(w, s), him = f.him.at, /** In his arms it stands before nobody: it had cut to elsewhere while he heaved it up. */ it: V3 = s.tick >= f.heave ? [him[0], him[1] - 50, him[2]] : cheeseOf(s, f).at, flies = f.still > s.tick, v = f.him.v, soon: V3 = flies ? [him[0] + v[0] * SOON, him[1], him[2] + v[2] * SOON] : him
   const bad = (at: V3): number => Math.max(badly(w, see, at, him, it), flies && Math.hypot(v[0], v[2]) > 2 ? 0.85 * badly(w, see, at, soon, it) : 0), now = bad(held)
   c.bad = now > BAD ? c.bad + ticks : 0
   if (c.bad < WAITS || s.tick - c.since < STAYS) return void Object.assign(c, { next: 0, best: null }), null
