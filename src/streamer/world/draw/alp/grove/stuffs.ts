@@ -2,7 +2,7 @@
 import { ALP } from '../../../alp/stuff'
 import { LONG, ROUND } from '../../../alp/places/wood/bark'
 import { KNOT, LOG, LOGBED, LOGWAY, SHAFTS } from '../../../alp/places/wood/plan'
-import { METRES, TILE } from './tiles'
+import { METRES, TILE, TO_CRACK } from './tiles'
 
 /** The middle of the patch of sun in the fallen trunk. */
 const KNOT_LIES = SHAFTS[KNOT.nth]!.slice(0, 3)
@@ -61,36 +61,46 @@ vec4 mossed(vec3 P, vec3 n){
   vec2 q=lies?P.xz:east?P.zy:P.xy, qx=lies?x.xz:east?x.zy:x.xy, qy=lies?y.xz:east?y.zy:y.xy;
   return textureGrad(woody,vec3(q*.97/${METRES.moss.toFixed(1)}+.3,${TILE.moss}.),qx*k,qy*k);
 }
-/** Bark: \`p\` is where on the trunk, round it and along it in metres, \`moss\` how green it is there. */
+/**
+ * Bark: \`p\` is where on the trunk, round it and along it in metres, \`moss\` how green it is there. Plates as high as his wheel, with cracks between them (tiles.ts, \`platesAt\`), and on each of them lie small scales: of their tile each plate has a piece of its own, so that comes back nowhere.
+ * (Those scales alone, twenty times round the trunk, had been one stamp set in rows: two art directors, 2027-01-02.)
+ */
 vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float px){
   vec3 big=blots(P.xz/5.3+P.y*.13), mid=blots(vec2(P.x+P.z,P.y)/2.1);
-  vec4 t=tiled(p,${TILE.bark}.,${METRES.bark.toFixed(4)}), g=mossed(P,n);
-  // Twenty times round the trunk, and here and there thirteen times: so nobody sees that it is always the same piece of bark.
-  vec4 t2=tiled(p*.65+vec2(0.,.37),${TILE.bark}.,${METRES.bark.toFixed(4)});
-  t=mix(t,t2,smoothstep(.4,.6,blots(vec2(P.x+P.z,P.y)/9.+.3).g*.65+blots(vec2(P.x-P.z,P.y*.7)/3.3).r*.35));
-  float fine=1.-smoothstep(.016,.10,px);
-  // Grey scales, brown where one has come off, dark between them.
-  vec3 c=mix(vec3(.31,.21,.155),vec3(.46,.37,.30),smoothstep(.25,.72,t.b+.35*(t.a-.5)));
-  c=mix(c,vec3(.45,.295,.21),smoothstep(.5,.95,t.a)*.7);
-  c*=mix(.9,mix(.42,1.1,smoothstep(.02,.42,t.b)),fine)*(.93+.14*big.r);
+  vec4 plate=tiled(p,${TILE.plates}.,${METRES.plates}.), g=mossed(P,n);
+  // (Each has its own; in a crack, where two numbers run into one another, it is dark.)
+  vec2 from_=floor(plate.a*24.+.5)*vec2(.37,.61);
+  vec2 q=p*.83+from_, qx=dFdx(p)*.83, qy=dFdy(p)*.83;
+  vec4 t=textureGrad(woody,vec3(q/${METRES.bark.toFixed(4)},${TILE.bark}.),qx*.63*exp2(again.w),qy*.63*exp2(again.w));
+  vec3 fibres=blots(p*vec2(2.7,.61)+from_*.4);
+  float fine=1.-smoothstep(.016,.10,px), plain=1.-smoothstep(.09,.34,px), toCrack=plate.b*${TO_CRACK.toFixed(2)}+(t.b-.45)*.05*fine;
+  float crack=(1.-smoothstep(.008,.07,toCrack+(fibres.g-.5)*.05))*plain, foot=(1.-smoothstep(.04,.19,toCrack))*plain;
+  // Grey scales, brown where one has come off; no plate is quite as its neighbour is.
+  vec3 c=mix(vec3(.35,.27,.215),vec3(.52,.44,.37),smoothstep(.15,.85,t.b+.14*(t.a-.5)+.4*(plate.a-.5)+.5*(fibres.g-.5)));
+  c=mix(c,vec3(.47,.335,.25),smoothstep(.55,.95,t.a)*.25+.3*smoothstep(.5,.75,fibres.r));
+  c*=1.+.28*(fibres.b-.5)*fine;
+  c*=mix(.95,mix(.62,1.1,smoothstep(.02,.42,t.b)),fine)*(.93+.14*big.r)*(1.+.22*(plate.a-.5)*plain);
+  // Down in a crack it is red and dark, and up its sides younger bark shows.
+  c=mix(c,vec3(.43,.28,.20),foot*.42);
+  c=mix(c,vec3(.175,.115,.08),crack*.8);
   // Farther off one sees no scales but how the rain has run down it for a hundred years.
   vec3 runs_=blots(vec2(p.x/16.,p.y/190.)), broad=blots(vec2(p.x/32.+.4,p.y/260.));
-  c*=mix(vec3(.58,.56,.56),vec3(1.22,1.13,1.02),smoothstep(.28,.72,runs_.r*.6+broad.g*.4));
+  c*=mix(vec3(.64,.62,.62),vec3(1.2,1.12,1.02),smoothstep(.28,.72,runs_.r*.6+broad.g*.4));
   // Lichen, in pale rounds.
-  float spots=smoothstep(.62,.7,mid.g*.7+t.a*.2+.12*big.b);
-  c=mix(c,vec3(.53,.58,.48)*(.8+.4*t.b),spots*.22*fine);
-  // On the side that never sees the sun there is moss as far up as one sees, in tongues.
+  float spots=smoothstep(.62,.7,mid.g*.7+t.a*.2+.12*big.b)*(1.-foot);
+  c=mix(c,vec3(.53,.58,.48)*(.8+.4*t.b),spots*.26*fine);
+  // On the side that never sees the sun there is moss as far up as one sees, in tongues; it fills the cracks first.
   float north=smoothstep(.1,.8,-n.z)*(1.-smoothstep(28.,62.,p.y))*smoothstep(.42,.6,blots(vec2(p.x/15.,p.y/46.)+.2).g+.12*(big.b-.5));
-  float green=smoothstep(.36,.62,max(moss,north*.62)+(g.b-.45)*.34-(t.b-.4)*.3+(mid.r-.5)*.5);
-  vec2 slope=mix((t.rg*2.-1.)*1.5,(g.rg*2.-1.)*1.2,green)*fine;
+  float green=smoothstep(.36,.62,max(moss,north*.62)+(g.b-.45)*.34-(t.b-.4)*.2+(mid.r-.5)*.5+.22*(foot-.3)*plain);
+  vec2 slope=mix((t.rg*2.-1.)*.9*fine+(plate.rg*2.-1.)*1.15*plain,(g.rg*2.-1.)*1.2*fine+(plate.rg*2.-1.)*.5*plain,green);
   vec3 m=carved(n,P,p,slope);
   float sun=sunHere;
   vec4 r=roundHere;
-  float hole=mix(1.,smoothstep(0.,.4,t.b)*.75+.25,fine);
+  float hole=mix(1.,smoothstep(0.,.4,t.b)*.5+.5,fine)*(1.-.5*crack)*(1.-.14*foot);
   // The shade under trees is no blue one: what light there is has been on needles and bark before. And it comes from where the wood is open: there every scale has an edge that catches it.
   vec3 open_=normalize(vec3(key.x,.35,key.z)), dim=dome(m)*r.a;
   float edge=max(dot(m,open_)-dot(n,open_),0.), side=max(dot(m,open_),0.), in_=roofed_(P.xz);
-  dim=mix(dim,bright(dim)*vec3(1.2,1.,.78),.72*max(in_,.55));
+  dim=mix(dim,bright(dim)*vec3(1.2,1.,.78),max(.72*max(in_,.55),foot*.9));
   vec3 lit=lin(c)*(glow*max(dot(m,key),0.)*sun+(dim+r.rgb*vec3(1.1,.97,.85))*hole+glow*vec3(1.,.86,.66)*in_*(.03*side+.2*edge*fine));
   vec2 ran=fine>0.?resin(p)*vec2((1.-green)*fine,1.):vec2(0.);
   if(ran.x>0.){
@@ -100,7 +110,7 @@ vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float p
   }
   // What is smooth of it takes a little of the sky, seen from the side.
   float e=1.-max(dot(m,-way),0.);
-  lit+=(shade*r.a+r.rgb)*.10*e*e*e*(1.-green);
+  lit+=(shade*r.a+r.rgb)*.10*e*e*e*(1.-green)*(1.-foot);
   if(green>0.) lit=mix(lit,softlit(lin(mossy(g.a,g.b,big))*mix(.45,1.,smoothstep(.1,.5,g.b))*mix(.72,1.,green),m,way,sun,r,1.),green);
   return lit;
 }
@@ -110,12 +120,12 @@ float behind(vec3 P){ return smoothstep(90.,140.,length(P.xz-eye.xz))*(1.-roofed
  * The same bark from across the pasture: plates, each as long as he is tall, and cracks between them. They go into one brown before they are finer than the picture. What stands in the paint of a trunk ends at ${LONG} m: above that it had been stripes, so how far up one is the height itself says.
  */
 vec3 barkfar(vec3 P, vec3 n, vec2 p, float px){
-  vec2 q=vec2(p.x*${(2 / ROUND).toFixed(5)},P.y/21.); // two tiles round it, so that they meet
-  vec4 t=tiled(q,${TILE.bark}.,1.);
+  vec2 q=vec2(p.x,P.y)/${METRES.plates}.;
+  vec4 t=tiled(q,${TILE.plates}.,1.);
   vec3 big=blots(vec2(p.x/${ROUND}.,P.y/71.)), broad=blots(P.xz/37.+P.y/190.);
   float fine=1.-smoothstep(.16,.5,px), in_=roofed_(P.xz);
   // (Seen from so far a crack is narrower than a point of its picture: what is left of it has to do.)
-  vec3 c=mix(vec3(.345,.285,.245),mix(vec3(.225,.18,.15),vec3(.415,.345,.29),smoothstep(.2,.8,t.b)),fine)*(.8+.4*big.r);
+  vec3 c=mix(vec3(.345,.285,.245),mix(vec3(.225,.18,.15),vec3(.415,.345,.29)*(.86+.28*t.a),smoothstep(.1,.62,t.b)),fine)*(.8+.4*big.r);
   // Lichen, on the side the weather comes from, in patches as large as a door.
   float side=smoothstep(.1,.85,dot(n,vec3(-.78,0.,-.62)));
   c=mix(c,vec3(.45,.47,.37)*(.85+.3*t.b),side*smoothstep(.36,.62,big.g+.2*(broad.r-.5))*.6);

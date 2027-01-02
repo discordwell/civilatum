@@ -1,10 +1,12 @@
-// Four tiles that the wood is covered with, drawn once by the graphics card while the page loads: the scales of a spruce, needles that have been falling for a hundred years, moss, and wood that somebody has cut along its grain. Of each point: which way
+// Five tiles that the wood is covered with, drawn once by the graphics card while the page loads: the scales of a spruce, the plates they sit on, needles that have been falling for a hundred years, moss, and wood that somebody has cut along its grain. Of each point: which way
 // it looks (xy), how high it lies, and a number that is the same for all of one scale, one needle, one star of moss.
 import { compiled, FULL, openTexture, pass, whole, type GL } from '../../gpu'
 
-export const TILE = { bark: 0, needles: 1, moss: 2, grain: 3 } as const
+export const TILE = { bark: 0, needles: 1, moss: 2, grain: 3, plates: 4 } as const
 /** Metres on a side of each. */
-export const METRES = { bark: 32 / 20, needles: 3.2, moss: 2, grain: 4 } as const
+export const METRES = { bark: 32 / 20, needles: 3.2, moss: 2, grain: 4, plates: 16 } as const
+/** In the tile of the plates: so many metres to its crack is as far as is written down there. */
+export const TO_CRACK = 0.24
 const SIDE = 512
 
 const DRAWS = `
@@ -32,14 +34,50 @@ vec2 scales(vec2 p, vec2 many, float seed, float gap){
   return vec2(in_*(.35+.42*own.w+.3*lift*lift)-(1.-in_)*.06,own.z);
 }
 vec2 barkAt(vec2 p){
-  vec2 a=scales(p,vec2(9.,6.),1.,.09), b=scales(p,vec2(14.,9.),2.,.12), c=scales(p,vec2(6.,4.),3.,.07);
+  vec2 a=scales(p,vec2(9.,6.),1.,.09), b=scales(p,vec2(14.,9.),2.,.06), c=scales(p,vec2(6.,4.),3.,.07);
   // Here the old ones hold, there they have come off and the younger ones show.
   float where_=rough_(p*vec2(5.,4.),vec2(5.,4.));
-  vec2 h=vec2(b.x*.5,b.y);
-  if(where_>.42&&a.x*.7+.12>h.x) h=vec2(a.x*.7+.12,a.y);
-  if(where_>.56&&c.x*.7+.28>h.x) h=vec2(c.x*.7+.28,c.y);
+  // (The younger ones lie close: with dark between them they had been the shells of so many tortoises.)
+  vec2 h=vec2(b.x*.42+.2,b.y);
+  if(where_>.42&&a.x*.62+.2>h.x) h=vec2(a.x*.62+.2,a.y);
+  if(where_>.56&&c.x*.66+.3>h.x) h=vec2(c.x*.66+.3,c.y);
   h.x+=(rough_(p*vec2(30.,24.),vec2(30.,24.))-.5)*.16;
   return h;
+}
+/**
+ * The plates an old trunk has grown out of: \`x\` how high, \`y\` whose, \`z\` how far to its crack. Each is two to three times as long as wide, as high as his wheel or half as high, none as the next; the cracks along the trunk are deep and wander, those across it thin, and now and then one just ends: then two plates are one. Half a trunk's round fits on the tile, so nobody sees the same one twice.
+ */
+vec3 platesAt(vec2 p){
+  const vec2 MANY=vec2(23.,9.), SIZE=vec2(${METRES.plates}.)/MANY;
+  // Nothing runs straight up it.
+  p+=vec2(rough_(p*vec2(5.,7.),vec2(5.,7.))-.5,rough_(p*vec2(6.,4.)+3.1,vec2(6.,4.))-.5)*vec2(.085,.06)+vec2(rough_(p*vec2(28.,18.)+1.7,vec2(28.,18.))-.5,rough_(p*vec2(28.,18.)+5.3,vec2(28.,18.))-.5)*vec2(.018,.022);
+  vec2 q=p*MANY, i=floor(q), f=q-i, mine=vec2(0.), at=vec2(0.);
+  float d=99.;
+  vec4 own=vec4(0.);
+  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
+    vec2 g=vec2(x,y);
+    vec4 r=toss(i+g+53.,MANY);
+    vec2 o=(g+.5+(r.xy-.5)*vec2(.62,.95)-f)*SIZE;
+    float l=dot(o*vec2(1.,.42),o*vec2(1.,.42));
+    if(l<d){ d=l; mine=o; at=g; own=r; }
+  }
+  float edge=9.;
+  for(int y=-2;y<=2;y++) for(int x=-2;x<=2;x++){
+    vec2 g=at+vec2(x,y);
+    vec4 r=toss(i+g+53.,MANY);
+    vec2 o=(g+.5+(r.xy-.5)*vec2(.62,.95)-f)*SIZE, to=(o-mine)*vec2(1.,.42);
+    float l=length(to);
+    if(l<1e-3) continue;
+    float e=dot(.5*(mine+o)*vec2(1.,.42),to/l), across=abs(to.y)/l;
+    // A crack is as wide as the two of it say; one that runs across is half as wide, and two in five of those are shut.
+    float pair=fract((own.z+r.z)*7.31+(own.w+r.w)*3.17);
+    edge=min(edge,e*(1.+1.8*smoothstep(.3,.75,across))+(.8*pair*pair-.1)*.16+step(.6,pair)*smoothstep(.4,.75,across)*.5);
+  }
+  float in_=clamp(edge/${TO_CRACK.toFixed(2)},0.,1.);
+  // It is round at its edges, leans a little to one side, and lies in layers.
+  vec2 c=mine/SIZE;
+  float lean=dot(c,own.zw-.5)*.26, layers=rough_(p*vec2(64.,22.),vec2(64.,22.));
+  return vec3((1.-(1.-in_)*(1.-in_))*(.7+.14*own.w+lean)+.14*(layers-.5),own.z,in_);
 }
 void main(){
   vec2 p=uv;
@@ -91,6 +129,11 @@ void main(){
       }
     }
     color=best;
+  }else if(which==4){
+    vec3 h=platesAt(p);
+    // (Out of its cracks a plate stands a hand's breadth: 0.11 m.)
+    vec2 d=vec2(platesAt(p+vec2(e,0.)).x-h.x,platesAt(p+vec2(0.,e)).x-h.x)*${((0.11 * SIDE) / METRES.plates).toFixed(3)};
+    color=vec4(.5-.5*d/sqrt(1.+dot(d,d)),h.z,h.y);
   }else{
     // Long fibres, a little wavy, and here and there one stands out.
     vec2 q=vec2(p.x+.012*sin(p.y*6.2832*2.)+.02*(rough_(p*vec2(6.,3.),vec2(6.,3.))-.5),p.y);
