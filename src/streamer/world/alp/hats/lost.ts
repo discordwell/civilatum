@@ -132,8 +132,8 @@ export const felt = fits(hat('felt', 0.802, 0.47, 0.77, {
   ],
 }, ({ hat, t, m }) => ({ bones: { feather: at(hat, root, 0, -0.22 * (m.lean ?? 0) + 0.03 * Math.sin(t * 3.1) + 0.01 * (m.speed ?? 0) * Math.sin(t * 17), 0.014 * (m.speed ?? 0) + 0.02 * Math.sin(t * 2.3) - 0.26 * (m.lands ?? 0)) } })), { hollow: [[0, 0.338], [0.25, 0.33], [0.51, 0.31], [0.58, 0]], crown: [[0, 0.429], [0.12, 0.514], [0.37, 0.571], [0.57, 0.629], [0.75, 1]] })
 
-/** The house of a snail, yellow, with five bands, as they sit in every hedge. It is empty. Or not (alp/hats/live.ts). */
-const TURNS = 4.6, coil = (t: number): { o: V3; r: number; a: number } => { const k = Math.exp(2.45 * (t - 1)), a = t * TURNS * tau + 0.55 - TURNS * tau, R = 0.335 * k, r = 0.262 * k * (1 + 0.1 * smooth((t - 0.965) / 0.035)); return { o: [R * Math.cos(a), 1.03 - 0.77 * k ** 0.95 - 0.02 * smooth((t - 0.9) / 0.1), R * Math.sin(a)], r, a } }
+/** The house of a snail, yellow, with five bands, as they sit in every hedge. It is empty. Or not (alp/hats/live.ts). Each turn lies half in the one before it: with a deep groove between the last and all others it had been two houses, a round one and a pointed one (an art director, 2027-01-02). */
+const TURNS = 4.6, coil = (t: number): { o: V3; r: number; a: number } => { const k = Math.exp(2.45 * (t - 1)), a = t * TURNS * tau + 0.55 - TURNS * tau, R = 0.31 * k, r = 0.285 * k * (1 + 0.05 * smooth((t - 0.965) / 0.035)); return { o: [R * Math.cos(a), 0.9 - 0.62 * k ** 0.95 - 0.02 * smooth((t - 0.9) / 0.1), R * Math.sin(a)], r, a } }
 const dotted = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 /** A bone that is not there. */
 const gone: Frame = { o: [0, 0, 0], x: [0, 0, 0], y: [0, 0, 0], z: [0, 0, 0] }
@@ -142,15 +142,15 @@ const beside = (t: number): V3 => { const { a, r } = coil(t); return [Math.cos(a
 const MOUTH = coil(1), OUT: V3 = [-Math.sin(MOUTH.a), 0.02, Math.cos(MOUTH.a)]
 /** The tube's end: which way it goes there, and the two ways across it. */
 const WAY: V3 = unit([0, 1, 2].map((k) => coil(1).o[k]! - coil(0.9985).o[k]!) as unknown as V3), ROUNDWAYS: V3 = [Math.cos(MOUTH.a), 0, Math.sin(MOUTH.a)], ACROSS: V3 = unit(add(ROUNDWAYS, WAY, -(ROUNDWAYS[0] * WAY[0] + ROUNDWAYS[2] * WAY[2]))), OVER: V3 = cross(WAY, ACROSS)
-export const snail = fits(hat('snail', 1.04, 0.45, 0.05, {
+export const snail = fits(hat('snail', 0.92, 0.45, 0.05, {
   // Its door to the side and a little ahead: so whoever lives there is seen beside it when he looks out, his two feelers up, and not before it, where he was part of a lump (2027-01-01).
   yaw: 0.65,
   reach: 1.2, cell: 0.05, easy: 1, paints: { yellow: 0xe0b83e, pale: 0xf0dfa6, band: 0x43210f, lip: 0x4a2716, skin: 0xb29a7c, back: 0x857058, eye: 0x17120f }, bones: { tenant: MOUTH.o, eyeR: [0, 0, 0], eyeL: [0, 0, 0] },
   skins: [
     // Where its bands run is in the shader, by the way round the tube; near the top it is worn pale.
-    { stuff: 'shelled', paint: ['yellow', 'pale', 'band'], worn: 1, patch: (p) => 0.45 + 1.4 * smooth((1.02 - p[1]) / 0.3), band: () => 20, line: { path: (t) => coil(t).o, r: (t) => coil(t).r, steps: 150, sides: 24, flat: beside } },
+    { stuff: 'shelled', paint: ['yellow', 'pale', 'band'], worn: 1, patch: (p) => 0.45 + 1.4 * smooth((0.89 - p[1]) / 0.25), band: () => 20, line: { path: (t) => coil(t).o, r: (t) => coil(t).r, steps: 150, sides: 24, flat: beside } },
     { stuff: 'shelled', paint: ['lip'], worn: 1, band: () => 9, line: { path: (t) => { const a = t * tau, r = MOUTH.r; return add(add(MOUTH.o, ACROSS, Math.cos(a) * r), OVER, Math.sin(a) * r) }, r: 0.026, steps: 36, sides: 8, closed: true } },
-    { stuff: 'shelled', paint: 'pale', worn: 1, band: () => 9, bead: { at: [0, 0.965, 0], r: [0.034, 0.034, 0.034], out: [1, 0, 0] } },
+    { stuff: 'shelled', paint: 'pale', worn: 1, band: () => 9, bead: { at: [0, 0.85, 0], r: [0.034, 0.034, 0.034], out: [1, 0, 0] } },
     { stuff: 'berry', paint: ['skin', 'back'], worn: -1, bone: 'tenant', aside: true, soft: 0.1, cell: 0.8, rough: (p) => 0.008 * Math.sin(p[0] * 60) * Math.sin(p[1] * 55) * Math.sin(p[2] * 60), patch: (p) => 1.2 - (p[1] - MOUTH.o[1]) * 9, lumps: [{ at: [MOUTH.o[0] - OUT[0] * 0.32, MOUTH.o[1] - 0.04, MOUTH.o[2] - OUT[2] * 0.32], to: [MOUTH.o[0] + OUT[0] * 0.02, MOUTH.o[1] - 0.03, MOUTH.o[2] + OUT[2] * 0.02], r: 0.165, thin: 0.125 }] },
     ...each(['eyeR', 'eyeL'] as const, (bone) => ({ stuff: 'berry', paint: ['skin', 'back'], worn: -1, aside: true, bone, patch: () => 0.8, table: 'hand', line: { path: (t: number): V3 => [0, t * 0.46, 0.02 * Math.sin(t * 3)], r: (t: number) => 0.042 - 0.016 * t, steps: 7, sides: 8 } } as const)),
     ...each(['eyeR', 'eyeL'] as const, (bone) => ({ stuff: 'berry', paint: 'eye', worn: -1, aside: true, bone, patch: () => 9, table: 'hand', bead: { at: [0, 0.475, 0], r: 0.056, out: [1, 0, 0] } } as const)),
@@ -166,4 +166,4 @@ export const snail = fits(hat('snail', 1.04, 0.45, 0.05, {
   const body: Frame = { o: spot(add(from, goes, ends[0] + 0.32 * long)), x: axis([1, 0, 0]), y: axis([0, 1, 0]), z: axis([0, 0, 1]) }
   const face = at({ ...hat, o: spot(add(from, goes, ends[1] - 0.04)) }, [0, 0, 0], -Math.atan2(OUT[2], OUT[0])), feeler = (k: 1 | -1): Frame => { const f = at(face, [0.04, 0.07, 0.062 * k], 0, k * (0.3 + 0.16 * Math.sin(t * 1.3 + k)), -0.3 + 0.22 * Math.sin(t * 1.7 + k * 2)), s = Math.max(0.02, eyes); return { ...f, y: [f.y[0] * s, f.y[1] * s, f.y[2] * s] } }
   return { bones: { tenant: body, eyeR: eyes > 0.03 ? feeler(1) : gone, eyeL: eyes > 0.03 ? feeler(-1) : gone } }
-}), { crown: [[0, 0.03], [0.08, 0.17], [0.2, 0.33], [0.36, 0.5], [0.5, 0.6]] })
+}), { crown: [[0, 0.03], [0.07, 0.19], [0.17, 0.36], [0.31, 0.52], [0.43, 0.6]] })
