@@ -105,8 +105,7 @@ export function Badge({ beta }: { beta: boolean }) {
     </g>
 }
 
-/** `plain`: no number under it; the finished game has none. */
-export function Logo({ id, at, beta, narrow, plain = false }: { id: string; at: number; beta: boolean; narrow: boolean; plain?: boolean }) {
+export function Logo({ id, at, beta, narrow }: { id: string; at: number; beta: boolean; narrow: boolean }) {
   const s = pop(progress(at, 0.03, .32))
   const stamp = progress(at, .26, .21)
   const badge = narrow ? '408 347' : beta ? '323 354' : '300 359'
@@ -114,8 +113,8 @@ export function Logo({ id, at, beta, narrow, plain = false }: { id: string; at: 
     <g transform={`translate(300 150) scale(${s}) translate(-300 -150)`}>
       <Words beta={beta} id={id}/>
     </g>
-    {!plain && <g transform={`translate(${badge}) scale(${1 + (1 - stamp) ** 2 * 3})`} opacity={stamp}>
+    <g transform={`translate(${badge}) scale(${1 + (1 - stamp) ** 2 * 3})`} opacity={stamp}>
       <Badge beta={beta}/>
-    </g>}
+    </g>
   </>
 }
