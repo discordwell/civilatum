@@ -171,7 +171,7 @@ export function tower(m: Sink, s: State, lid: Frame, body?: Frame) {
       continue
     }
     stamp(m, work, lies)
-    if (back && !i && !s.fall) string(m, scale(body!, 1 / size), here, rimOf(hat))
+    if (back && !i && !s.fall) string(m, scale(body!, 1 / size), here, rimOf(hat), s.sway[0]?.[1])
     o = atIn(here, [0, rises(hat, i < n - 1 ? hatOf(s.hats[i + 1]) : undefined), 0])
   }
   // Whoever rides along sits on his helmet then.

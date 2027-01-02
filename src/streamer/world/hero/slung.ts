@@ -48,13 +48,20 @@ export function between(s: State, head: Frame, body: Frame, hat: Hat, u: number)
   return { ...it, o: atIn(it, [0, -hat.tall / 2, 0]) }
 }
 
-/** His body is a ball of such half axes (roll/mouse.ts, `torso`); the cord lies so many metres outside of it, on his fur and not in it. It is of leather, as the strap of his helmet: a red one had been a drop of blood under his chin (a stranger, 2027-01-01). */
-const BODY: V3 = [0.322, 0.338, 0.312], FUR = 0.095, CORD: V3 = [0.17, 0.085, 0.06]
-/** The string: from both sides of the brim over his shoulders, and together on his white chest. */
-export function string(m: Sink, body: Frame, hat: Frame, r: number): void {
+/** His body is a ball of such half axes (roll/mouse.ts, `torso`); the band lies so many metres outside of it, pressed into his fur. It is of leather, as the strap of his helmet: a red one had been a drop of blood under his chin (a stranger, 2027-01-01). */
+const BODY: V3 = [0.322, 0.338, 0.312], FUR = 0.07, LEATHER: V3 = [0.17, 0.085, 0.05]
+/** Half as wide and as thick as it is, in metres; in so many pieces; and how far it swings aside with his hats, all of it as one bow. */
+const BAND = { wide: 0.021, thick: 0.011, pieces: 36, swings: 0.5 } as const
+/**
+ * What his hats hang by: one flat band, from the one side of the brim over his shoulder, in a bow under his chin, and up again to the other. Two round cords that met on his chest had been a black V of two pipes before his white fur (two art directors, 2027-01-01).
+ * `aside`: how far his hats sway to that side.
+ */
+export function string(m: Sink, body: Frame, hat: Frame, r: number, aside = 0): void {
   const k = Math.hypot(...body.x), on = (x: number, y: number, z: number): V3 => { const l = 1 / Math.hypot(x, y, z); return atIn(body, [x * l * (BODY[0] + FUR), y * l * (BODY[1] + FUR), z * l * (BODY[2] + FUR)]) }
-  for (const d of [1, -1]) {
-    const way = through(atIn(hat, [r * 0.55, 0.02, d * r * 0.84]), on(-0.5, 0.8, d * 0.5), on(0.1, 0.8, d * 0.72), on(0.72, 0.52, d * 0.5), on(0.98, 0.12, d * 0.03)), at = Array.from({ length: 13 }, (_, i) => way(i / 12))
-    tube(m, at.map((o, i): Ring => { const ahead = unit(add(at[Math.min(12, i + 1)]!, at[Math.max(0, i - 1)]!, -1)), x = unit(cross(ahead, unit(body.y))); return { o, x, z: unit(cross(ahead, x)), rx: 0.024 * k, rz: 0.024 * k } }), { c: CORD, stuff: ALP.rope, segs: 6 })
-  }
+  const half = (d: number): V3[] => [atIn(hat, [r * 0.55, 0.02, d * r * 0.84]), on(-0.5, 0.8, d * 0.5), on(0.1, 0.8, d * 0.72), on(0.7, 0.56, d * 0.5)]
+  const way = through(...half(1), on(0.92, 0.38, clamp(aside * BAND.swings, -0.25, 0.25)), ...half(-1).reverse()), at = Array.from({ length: BAND.pieces + 1 }, (_, i) => way(i / BAND.pieces))
+  tube(m, at.map((o, i): Ring => {
+    const ahead = unit(add(at[Math.min(BAND.pieces, i + 1)]!, at[Math.max(0, i - 1)]!, -1)), x = unit(cross(ahead, unit(add(o, body.o, -1))))
+    return { o, x, z: unit(cross(x, ahead)), rx: BAND.wide * k, rz: BAND.thick * k }
+  }), { c: LEATHER, stuff: ALP.skin, segs: 8, square: 4 })
 }
