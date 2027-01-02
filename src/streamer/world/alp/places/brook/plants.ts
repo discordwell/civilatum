@@ -73,7 +73,7 @@ export function burLeaf(s: Sink, near: 0 | 1 | 2, { o, out, leans, size, hangs, 
   const d = (k: number): number => dice(seed * 2.7 + k), n = unit(add(up, out, leans)), x = unit(cross(n, cross(out, n))), z = cross(x, n), [p1, p2] = [d(2) * 6.28, d(3) * 6.28], side = (d(5) - 0.5) * 1.6, turned = Math.sign(side) * (0.9 + 0.8 * d(6))
   /** 1 on a rib and 0 between two of them. */
   const onRib = (a: number): number => 0.5 + 0.5 * Math.cos((a / OPEN) * Math.PI * (RIBS - 1))
-  const edge = (a: number): number => size * (0.86 + 0.24 * Math.cos(a)) * (0.965 + 0.07 * onRib(a) + (near === 2 ? 0 : 0.014 * Math.sin(a * 23 + 1.3 * Math.sin(a * 3 + p1)) + 0.009 * Math.sin(a * 41 + p2)))
+  const edge = (a: number): number => size * (0.86 + 0.24 * Math.cos(a)) * (0.965 + 0.07 * onRib(a) + (near === 2 ? 0 : 0.015 * Math.sin(a * 14 + 1.3 * Math.sin(a * 3 + p1)) + 0.007 * Math.sin(a * 25 + p2)))
   /** A point of it: which way from its tip, and how far out to its rim. */
   const at = (a: number, k: number): V3 => {
     const r = edge(a) * k * (1 - 0.12 * k * k), heavy = hangs * k ** 2.3 * (0.62 - 0.38 * Math.cos(a * 2) + 0.3 * Math.sin(a) * side)
@@ -82,7 +82,7 @@ export function burLeaf(s: Sink, near: 0 | 1 | 2, { o, out, leans, size, hangs, 
   }
   const rows = [[0.02, 0.24, 0.46, 0.66, 0.82, 0.93, 1], [0.03, 0.45, 0.8, 1], [0.04, 0.6, 1]][near]!, row = (v: number): number => rows[Math.round(v * (rows.length - 1))]!, own = 0.92 + 0.16 * d(7)
   grown(s, (u, v) => at(u * OPEN, row(v)), {
-    kind: 'bur', net: [[96, 36, 14][near]!, rows.length - 1], sway: (_, v) => 0.1 + 0.08 * v, as: (u, v) => [Math.sin(u * OPEN) * row(v), 0.5 + 0.5 * Math.cos(u * OPEN) * row(v)],
+    kind: 'bur', net: [[112, 40, 16][near]!, rows.length - 1], sway: (_, v) => 0.1 + 0.08 * v, as: (u, v) => [Math.sin(u * OPEN) * row(v), 0.5 + 0.5 * Math.cos(u * OPEN) * row(v)],
     c: (u, v) => mul(mix3(mix3([0.22, 0.37, 0.12], [0.36, 0.5, 0.17], 0.3 + 0.7 * row(v)), [0.56, 0.66, 0.34], 0.6 * onRib(u * OPEN) ** 14), own) as RGB,
   })
   if (near < 2 && ribs) for (let i = 0; i < RIBS; i++) stalk(s, [0.02, 0.2, 0.42, 0.66, 0.86].map((k) => add(at(((i / (RIBS - 1)) * 2 - 1) * OPEN * (i % (RIBS - 1) ? 1 : 0.94), k), n, -0.025 * size * (1 - k))), (u) => size * 0.017 * (1 - 0.86 * u), [0.5, 0.61, 0.3], { round: near ? 3 : 5, bits: near ? 1 : 2, sway: 0.1 })

@@ -19,7 +19,7 @@ const HOW: Readonly<Record<Kind, readonly [thin: number, wax: number, wet: numbe
   lettuce: [1, 0.3, 0.5, 0], cabbage: [0.4, 0.22, 0.42, 0], pumpkin: [0.85, 0.06, 0.14, 0.9], bean: [0.95, 0.1, 0.16, 0.2], jagged: [0.75, 0.16, 0.3, 0.5], broad: [0.8, 0.06, 0.12, 0.8], feather: [0.9, 0.1, 0.2, 0.2], blade: [0.8, 0.14, 0.14, 0.1],
   petal: [0.95, 0.1, 0.1, 0], blossom: [0.9, 0.14, 0.05, 0.1], trumpet: [0.95, 0.12, 0.2, 0.3],
   stalk: [0.3, 0.1, 0.12, 1], berry: [0.35, 1, 0.34, 0], gourd: [0.06, 0.5, 0.2, 0], root: [0.12, 0.3, 0.2, 0], heart: [0, 0.03, 0, 0.3], pod: [0.6, 0.2, 0.12, 0.5], drop: [1, 1, 0, 0], husk: [0.5, 0.5, 0.05, 0.1], earth: [0, 0.03, 0, 0],
-  felt: [0.12, 0.02, 0, 1], sacking: [0.25, 0.03, 0, 0.7], plume: [0.1, 0.42, 0, 0.35], tin: [0, 1, 0.3, 0], vane: [0.8, 0.05, 0, 0.5], bur: [0.85, 0.08, 0.16, 0.5],
+  felt: [0.12, 0.02, 0, 1], sacking: [0.25, 0.03, 0, 0.7], plume: [0.1, 0.42, 0, 0.35], tin: [0, 1, 0.3, 0], vane: [0.8, 0.05, 0, 0.5], bur: [0.85, 0.08, 0.06, 0.5],
 }
 const table = (of: (k: Kind) => readonly number[], wide: number): string => `vec${wide}[${names.length}](${names.map((k) => `vec${wide}(${of(k).map((v) => v.toFixed(3)).join()})`).join()})`
 
@@ -241,7 +241,7 @@ vec3 grown(inout vec3 c, inout vec3 n, inout float sun){
     float bit=step(.86,bits.w)*(1.-smoothstep(.012,.03+px*2.,abs(off_+.12*along_*along_)))*(1.-smoothstep(.16,.24,abs(along_)))*near_;
     c=mix(c,vec3(.6,.49,.3),bit*.8);
     float stone_=step(.9,bits.z)*(1.-smoothstep(.07,.085+px*2.,length(bo*vec2(1.,1.3))))*near_;
-    c=mix(c,vec3(.5,.47,.43)*(.8+.4*bits.x),stone_);
+    c=mix(c,mix(c,vec3(.44,.39,.33),.55)*(.8+.4*bits.x),stone_);
   }
   if(kind==FELT_){
     // An old coat: threads over and under each other, worn thin and pale where it is rubbed, with fluff on it.
