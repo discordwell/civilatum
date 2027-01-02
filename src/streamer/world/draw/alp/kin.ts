@@ -298,6 +298,8 @@ void main(){
   }
   looks();
   if(glass>2.5&&glass<3.5) color.a=there_;
+  // (Before it is laid over the picture it is drawn once for its depth alone: nothing of its colour, and not with another mask, for which a card compiles the longest program there is once more.)
+  if(glass>2.1&&glass<2.4) color.a=0.;
 }
 void looks(){
 #else
