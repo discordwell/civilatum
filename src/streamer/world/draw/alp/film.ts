@@ -1,5 +1,14 @@
 // What the film makes of the light on the alp, instead of the island's (film.ts): the curve of a print, which has room for a sun and for a hollow in the shade in one picture. It wants LIGHT (shade.ts) before it.
+/** What is green has next to no colour by the moon; `dim_` is how bright it is. It wants LIGHT and ALP before it. */
+export const MOONLEAF = `
+vec3 moonleaf(vec3 c, float dim_){
+  float leaves=smoothstep(.01,.21,(c.g-max(c.r,c.b))/max(c.g,.01));
+  // (As light as all the rest that stands in the moon it was frost: a blade drinks some of it.)
+  return mix(c,dim_*vec3(.44,.63,.88),moonlight*leaves*(1.-smoothstep(.5,1.,dim_)));
+}
+`
 export const ALP_FILM = `
+${MOONLEAF}
 /** A foot, a short straight piece, and a very long shoulder: the crest of a cloud before the sun is still a cloud. */
 vec3 printed(vec3 x){
   const float M=.2, L=.3, C=1.28;
@@ -15,10 +24,7 @@ vec3 developed(vec3 c, float night){
   c=mix(c,dim_*vec3(.74,.93,1.32),blue*(1.-moonlight));
   if(moonlight>0.){
     float dark=1.-smoothstep(.015,.24,dim_);
-    float leaves=smoothstep(.01,.21,(c.g-max(c.r,c.b))/max(c.g,.01));
-    // (As light as all the rest that stands in the moon it was frost: a blade drinks some of it.)
-    vec3 dim=dim_*vec3(.44,.63,.88);
-    c=mix(c,dim,moonlight*leaves*(1.-smoothstep(.5,1.,dim_)));
+    c=moonleaf(c,dim_);
     c+=vec3(.003,.006,.014)*dark*moonlight;
   }
   // Very bright light runs out into white on every film, but by way of gold.
