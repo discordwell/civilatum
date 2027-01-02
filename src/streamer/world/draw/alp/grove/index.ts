@@ -13,7 +13,7 @@ import { styled } from '../../surface'
 import { GROUND_FRAGMENT, GROUND_VERTEX } from './ground'
 import { alarmed } from '../../../alp/places/wood/anthill'
 import { ants } from './ants'
-import { DUST, DUST_FRAGMENT, DUST_VERTEX, PILLAR, pillar, SHAFT_FRAGMENT, SHAFT_VERTEX } from './shafts'
+import { DUST, DUST_FRAGMENT, DUST_VERTEX, PILLAR, pillar, SHAFT_FRAGMENT, SHAFT_VERTEX, shines } from './shafts'
 import { SPRIG_FRAGMENT, SPRIG_VERTEX } from './sprig'
 import { SLOTS } from '../../slots'
 import { tiles } from './tiles'
@@ -248,6 +248,7 @@ export function groves(gl: GL, w: World) {
         gl.uniformMatrix4fv(p.at('vp'), false, view.vp)
       }
       web.draw(s, webOf(s), view, told, level, cost)
+      shines(gl)
       told(shaft)
       gl.uniform1f(shaft.at('steps'), [6, 5, 4, 3][level]!)
       gl.enable(gl.CULL_FACE)
@@ -258,6 +259,7 @@ export function groves(gl: GL, w: World) {
       gl.disable(gl.CULL_FACE)
       cost.triangles += (PILLAR / 3) * SHAFTS.length
       cost.calls++
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
       if (level < 2) {
         told(dust)
         gl.bindVertexArray(grains)

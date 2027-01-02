@@ -3,6 +3,7 @@
 import { AIR } from '../../light'
 import { CROSSES } from '../../../alp/places/wood/plan'
 import { NEAR } from '../../eye'
+import type { GL } from '../../gpu'
 import { BLOTS } from '../../marks'
 import { COMMON } from '../../shade'
 
@@ -50,6 +51,8 @@ uniform vec2 size;
 /** Metres along a way at which something stands. */
 float stands(vec3 way){ return ${NEAR}/max(1.-texelFetch(depth,ivec2(gl_FragCoord.xy),0).r,1e-6)/max(dot(way,ahead),.05); }
 `
+/** How a beam is laid over the picture: it adds light to what is behind it and takes none away. Laid over it like a veil it had been a dark bar before the bright mist, and in the evening before all of the sky (two art directors, 2027-01-01). Its colour comes out as strong as it is there. */
+export const shines = (gl: Pick<GL, 'blendFunc' | 'ONE' | 'ONE_MINUS_SRC_COLOR'>): void => gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR)
 export const SHAFT_FRAGMENT = `
 ${AIR}
 flat in vec4 F;
@@ -90,9 +93,9 @@ void main(){
   float much=sum*dt*.034*side*thick_;
   // It comes out of the mist and goes into it again.
   much*=smoothstep(1.,9.,t1)*(1.-.35*smoothstep(60.,150.,t0));
-  float cover=(1.-exp(-much))*(thick_>1.?.62:1.);
+  float cover=(1.-exp(-much))*(thick_>1.?.5:.8);
   vec3 lit=glow*(thick_>1.?vec3(.7,.56,.36):vec3(.62,.58,.46))+shade*.05;
-  color=vec4(packed(lit),cover);
+  color=vec4(packed(lit)*cover,cover);
 }`
 
 export const DUST_VERTEX = `
