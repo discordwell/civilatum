@@ -81,7 +81,7 @@ const NETS = [0, 1, 2] as const
 
 /** For each square of so many points of the land the most and the least of what grows there. */
 const YARD = 8
-/** The box round a ring of turf is cut into so many pieces to a side, and only those go to the card that are in the picture and behind nothing: a million triangles are five milliseconds there (2027-01-01). More pieces leave out more, and each row of them is a call of its own. */
+/** The box round a ring of what has fallen in the high grass is cut into so many pieces to a side, and only those go to the card that are in the picture and behind nothing. */
 const PIECES = 14
 /** So high over the ground and so far beside its own place a blade of turf can be. */
 const REACHES = { up: 1.7, side: 0.8 }
@@ -495,7 +495,8 @@ export function meadow(gl: GL): Meadow {
     const key = (Math.round(apart * 100) * 8192 + i + 4096) * 8192 + j + 4096, had = beds.get(key)
     if (had !== undefined) return had
     const { side, cell, half } = land!, { layers } = flora!, [x0, z0] = [i * BED.side * apart, j * BED.side * apart], more = round / 2, cells: number[] = [], y: number[] = []
-    const size = BED.side * apart, [x1, z1] = [x0 + size + more, z0 + size + more], all = [x0 - more, z0 - more, x1, z1] as const
+    // (The card mixes two points of the map for what lies between them: one more all round.)
+    const size = BED.side * apart, off = more + cell, all = [x0 - off, z0 - off, x0 + size + off, z0 + size + off] as const
     if (!inside(most, 1, ...all, Math.max, 0) || inside(least, 0, ...all, Math.min, 255) >= STAND) {
       beds.set(key, null)
       return null
