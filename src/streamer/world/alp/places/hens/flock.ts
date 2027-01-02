@@ -8,6 +8,7 @@ import { DT, wrap } from '../../../ride/tuning'
 import type { Actor, Body, Rail, State, Wheel, World } from '../../../types'
 import { DRESSES, hen, type HenPose } from './hen'
 import { BEND, BOWL, CLIMB, EAST, FLIGHT, GROUND, HATCH, HOUSE, LADDER, LID, lidAt, PERCH, ROOF, ROOST, SOUTH, TROUGH, WAY_IN, WINDOW } from './plan'
+import { before } from '../../before'
 import { COATS, feather, stalk, strawAt } from './straw'
 import { grain, spilt, within } from './yard'
 
@@ -375,8 +376,8 @@ export const flock: Actor<Flock> = {
       const a = round - turnSeen(r) - Math.PI / 2, f = turned(add(r.at, r.up, highSeen(r) * r.radius), r.yaw, 0, 0), up = add(mul(f.y, Math.cos(r.lean)), f.z, Math.sin(r.lean)), side = add(mul(f.z, Math.cos(r.lean)), f.y, -Math.sin(r.lean)), out = add(mul(f.x, Math.cos(a)), up, Math.sin(a)), way = add(mul(f.x, -Math.sin(a)), up, Math.cos(a))
       grain(sink, { o: add(add(f.o, out, r.radius + 0.04), side, beside), x: way, y: out, z: side }, 6, 3)
     }
-    const faces: V3[] = [s.fall ? add(s.fall.him.at, [0, 0.3, 0]) : add(s.ride.at, [0, 2.9, 0]), ...(shot.also ? [shot.also] : [])]
-    for (const f of me.flies) flying(sink, f, now - f.tick * DT, (p) => unseen(shot.at, faces, p))
+    const there = before(shot, s)
+    for (const f of me.flies) flying(sink, f, now - f.tick * DT, there)
   },
   body: (me) => me.hens.filter((h) => h.does !== 'runs' && h.does !== 'starts' && h.level === 0).map((h): Body => ({ shape: 'post', f: turned([h.x, h.y + 3.2, h.z], h.yaw), half: [1.25, 3.2, 1.25], floor: 'cloth', v: [Math.cos(h.yaw) * h.v, 0, -Math.sin(h.yaw) * h.v] })),
 }
@@ -386,12 +387,6 @@ export function poseOf(h: Hen, i: number): HenPose {
   return { at: [h.x, h.y, h.z], yaw: h.yaw, pitch: h.pitch, step: h.step, stride: d * 0.58 * walks, head: [n.ahead + bob, n.up], turn: n.turn, nod: n.nod, cock: n.cock, open: n.open, wings: n.wings * 0.8 + (n.wings > 0.3 ? 0.12 * Math.sin(h.step * 12) : 0), wide: runs, shut: h.does === 'sits' && n.low > 1 ? 1 : 0, low: n.low, rear: n.rear, tail: n.tail, thinks: h.does === 'looks' && h.v < 0.3 ? 0.9 : 0, size: [1.04, 0.97, 1][i] }
 }
 const GOLDEN: RGB = [0.95, 0.76, 0.48]
-/** How much of a feather there is at a point, 0 to 1: none right before the lens, and none before his face or hers, over whose eye one had lain as she looked down on him (two art directors, 2027-01-02). In metres. */
-const SEES = { lens: 3, face: 0.9, over: 0.7 } as const
-function unseen(eye: V3, faces: readonly V3[], p: V3): number {
-  const d = sub(p, eye)
-  return faces.reduce((least, face) => { const to = sub(face, eye), l = Math.hypot(...to) || 1, u = clamp((d[0] * to[0] + d[1] * to[1] + d[2] * to[2]) / l / l), off = Math.hypot(d[0] - to[0] * u, d[1] - to[1] * u, d[2] - to[2] * u); return Math.min(least, clamp((off - SEES.face) / SEES.over)) }, clamp((Math.hypot(...d) - SEES.lens) / SEES.over))
-}
 /** Where something light is, so many seconds after it was thrown up: feathers take their time. */
 function flying(sink: Sink, { at, v, kind, seed }: Flock['flies'][number], t: number, there: (p: V3) => number): void {
   if (kind === 'dust') {
