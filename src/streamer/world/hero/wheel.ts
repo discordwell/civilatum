@@ -38,7 +38,7 @@ import { eachFrame, type HeroFrames } from './props'
 import { gives, groundIn } from './rolls'
 import { snowOn, standsIn } from './snowed'
 import { carried, freesChin, paces, turnsOut } from './soles'
-import { slowly, turnsSlowly } from './springs'
+import { overShoulder, slowly, turnsSlowly } from './springs'
 import { spread, squash, stride } from './stride'
 import { buoy } from './water'
 
@@ -272,7 +272,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   if (ringSeen(s, r)) buoy(m, road, r, s.tick)
   // His own upright: whoever looks at him looks from the same side, however far he leans.
   const upright = { ...road, o: foot.o }
-  const eye = bearing(upright, shot)
+  const eye = level ? overShoulder(m, s, bearing(upright, shot)) : bearing(upright, shot)
   // Stiff as it is, it stands on two wires: they bend whichever way he throws himself, and in the air it looks up.
   if (s.gear?.flamingo) return bird(m, r.body ? local(foot, [0, 0, 0], 0, r.body.over * 0.36, -r.body.fore * 0.3) : foot, {
     turn: eye * 0.33, nod: 0.07 * Math.sin(s.tick / 6) + 0.05 * Math.min(8, r.air), wobble: r.lean * -0.46 + 0.05 * Math.sin(s.tick / 3.1) * Math.min(1, Math.abs(r.v) / 8),
@@ -286,7 +286,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   if (shakes !== null && !r.air && !s.act) shakesEars(p, shakes, eye)
   if (has('mouseMissing')) return sign(m, s, foot)
   posed(p, s)
-  turnsSlowly(m, s, p)
+  turnsSlowly(m, s, p, level && !r.air)
   levels(p, upright, foot)
   const mine = size * grown(s)
   const his = scale(foot, mine)
