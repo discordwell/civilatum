@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { box, hex, Sink, stamp, tube, turned, WORLD, type V3 } from '../../../deadwatch/ending/mesh'
 import { ALP } from '../../alp/stuff'
+import { skin, timber } from '../../alp/places/yard/form'
 import { STEP } from '../gpu'
 import { axes, LAID } from './axes'
 
@@ -37,6 +38,16 @@ describe('how a thing lies on its own axes', () => {
     for (const c of skin) expect(c.wide).toBeLessThan(0)
     expect(Math.max(...skin.map((c) => c.across))).toBeCloseTo(-skin[0]!.wide, 1)
     for (const c of lids) expect(Math.hypot(c.along, c.across)).toBeCloseTo(Math.hypot(c.at[0], c.at[2]), 1)
+  })
+  // The racks of the cellar, the benches, the tub: nothing of them had known its grain, and that ran across the staves (an art director, 2027-01-02).
+  it('knows the grain of whatever is built with the tools of the yard, seen from either side', () => {
+    for (const flip of [false, true]) {
+      const all = read((s) => skin(s, 3, 4, (u, v) => [u, v * 5, 0.1 * Math.sin(u * 3)], { c: wood, stuff: ALP.board, flip }))
+      for (const c of all) { expect(c.along).toBeCloseTo(c.at[1], 1); expect(c.long).toBeCloseTo(5, 1) }
+    }
+    const beam = read((s) => timber(s, [1, 2, 3], [1, 2, 15], { high: 0.4, wide: 0.5, c: wood, stuff: ALP.beam, cut: ALP.cut, n: 3 }))
+    for (const c of beam.filter((c) => c.long > 0)) expect(c.along).toBeCloseTo(c.at[2] - 3, 0)
+    expect(beam.every((c) => c.long)).toBe(true)
   })
   for (const inside of [false, true]) it(`lays the courses of a vault along it, one over the other round its arch, seen from ${inside ? 'inside' : 'outside'}`, () => {
     const at = (u: number, z: number): V3 => [Math.cos(Math.PI * u) * 10, 5 + Math.sin(Math.PI * u) * 10, z], n = 12
