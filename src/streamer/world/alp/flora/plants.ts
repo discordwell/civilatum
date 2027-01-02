@@ -275,11 +275,12 @@ const HEADS: Record<Flower, (p: Plant, near: Near, soon?: boolean) => void> = {
     }
   },
   poppy(p, near) {
-    stalk(p, near, [0.018, 0.034, 0.05][near]!, near ? [0.28, 0.36, 0.17] : [0.42, 0.5, 0.26])
+    // As thick as it is on a real one, a fifteenth of the flower, and lighter and redder than the grass it stands in: thin and green it was not to be seen there, and two red heads hung in the air (an art director, 2027-01-02).
+    stalk(p, near, [0.036, 0.046, 0.055][near]!, near ? [0.28, 0.36, 0.17] : [0.5, 0.54, 0.3], near ? undefined : [0.56, 0.5, 0.3])
     // Nearly black at its heart, then the red of an ox's blood, and vermilion only out at the rim.
     const red = (u: number, v: number): RGB => blend(blend([0.15, 0.035, 0.06], [0.56, 0.115, 0.09], step(0.1, 0.26, v + 0.03 * Math.sin(u * 9))), [0.76, 0.26, 0.15], step(0.25, 1, v) * (1 - Math.abs(u) * 0.35))
     // Two broad petals outside and two within that stand steeper, each a third of the way round and more, so that they overlap round its heart.
-    for (let k = 0; k < 4; k++) { const inner = k > 1; silk(p, k * Math.PI + (inner ? 1.72 : 0.1), 0.66 * (inner ? 0.95 : 1.05), [[30, 7], [18, 4], [8, 2]][near] as [number, number], { half: inner ? 1.2 : 1.4, cup: inner ? 0.78 : 0.5, turns: inner ? 0.06 : 0.15, ruffled: [0.08, 0.06, 0][near]!, seed: 91 + k, colour: red }) }
+    for (let k = 0; k < 4; k++) { const inner = k > 1; silk(p, k * Math.PI + (inner ? 1.72 : 0.1), 0.66 * (inner ? 0.95 : 1.05), [[44, 6], [18, 4], [8, 2]][near] as [number, number], { half: inner ? 1.2 : 1.4, cup: inner ? 0.78 : 0.5, turns: inner ? 0.06 : 0.15, ruffled: [0.08, 0.06, 0][near]!, seed: 91 + k, colour: red }) }
     if (near < 2) {
       // What they sit on: the end of the stalk grown broad. (Without it one saw the flat foot of the urn from below.)
       p.sheet((u, v) => { const r = mix(0.02, 0.07, v ** 2.2); return [Math.cos(u * Math.PI) * r, -0.1 + 0.085 * v, Math.sin(u * Math.PI) * r] }, { part: 'stalk', net: [near ? 6 : 12, near ? 2 : 5], colour: (_, v) => blend([0.4, 0.49, 0.25], [0.3, 0.36, 0.2], v), at: 2, thin: 0.2, hangs: 0.001 })
