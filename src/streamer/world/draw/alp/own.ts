@@ -14,6 +14,8 @@ const SKY: Source = { hue: [1.24, 0.73, 0.5], back: [0.27, 0.22, 0.36], high: 0.
 const MOON: Source = { hue: [0.41, 0.41, 0.455], back: [0.078, 0.082, 0.118], high: 0.5, round: 1 }
 const LAMP: Source = { hue: [1.28, 0.73, 0.3], back: [0.07, 0.06, 0.085], high: 0.2, round: 0.86 }
 
+/** And what one twice as far off still gives his other cheek, where it stands on that side. */
+const GLEAMS: RGB = [0.38, 0.2, 0.08]
 export interface Own { /** Towards it, from him. */ to: V3; /** How much of what is held beside him by day it has taken the place of, 0 to 1. */ much: number; hue: RGB; back: RGB }
 /** Where the last of the day is, and where the moon stands. Each keeps its place while the one goes and the other comes: the sky itself turns round from the one to the other in one step. */
 const MOONSIDE = airAt(HOURS.night).disc
@@ -52,7 +54,12 @@ export function ownLight(hour: number, eye: V3, him: V3, lamps: readonly Lamp[])
   const side = (of: (a: (typeof all)[number]) => number): number => sum((a) => of(a) * a.part ** 3) / (sum((a) => a.part ** 3) || 1)
   const b = Math.atan2(eye[2] - him[2], eye[0] - him[0]) + side((a) => a.round), high = side((a) => a.of.high)
   const mixed = (k: 'hue' | 'back'): RGB => [0, 1, 2].map((i) => sum((a) => a.of[k][i as 0] * (k === 'hue' ? a.more : 1))) as unknown as RGB
-  return { to: [Math.cos(high) * Math.cos(b), Math.sin(high), Math.cos(high) * Math.sin(b)], much, hue: mixed('hue'), back: mixed('back') }
+  // (He rides before its pool and one sees the two of them together: with nothing of it on him he had been pasted there. A stranger, 2027-01-02.)
+  const gleam = Math.min(1, lamps.reduce((n, { at: [x, y, z], much: bright }) => {
+    const [lx, lz] = [x - him[0], z - him[2]], beyond = (Math.cos(b) * lx + Math.sin(b) * lz) / Math.max(Math.hypot(lx, lz), 1e-3)
+    return n + onHim(Math.hypot(lx, y - him[1], lz) / 2) * Math.min(1, bright / 5) * (1 - soft(-0.5, 0.4, beyond))
+  }, 0)), back = mixed('back').map((v, i) => v + GLEAMS[i as 0] * gleam) as unknown as RGB
+  return { to: [Math.cos(high) * Math.cos(b), Math.sin(high), Math.cos(high) * Math.sin(b)], much, hue: mixed('hue'), back }
 }
 
 /** The numbers of it in the block of the alp, and as the shaders ask it. */

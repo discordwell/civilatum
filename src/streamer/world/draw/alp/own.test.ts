@@ -21,6 +21,11 @@ it('between two lanterns he has a side too', () => {
   const { to } = ownLight(1, eye(0), him, [lantern(-2, -4), lantern(1, 8)])
   expect(Math.abs(to[2])).toBeGreaterThan(0.4)
 })
+it('one farther off, behind his other side, warms that and not the one the moon is on', () => {
+  const none = ownLight(1, eye(0), him, []), some = ownLight(1, eye(0), him, [lantern(-12 * none.to[0], -12 * none.to[2])].map((l) => ({ ...l, at: [l.at[0] * 1.6, l.at[1], l.at[2] * 1.6] as V3 })))
+  expect(some.hue).toEqual(none.hue)
+  expect(some.back[0] - none.back[0]).toBeGreaterThan(0.05)
+})
 it('by day there is none of it', () => { for (const hour of [0, 0.3, 0.45, 0.6]) expect(ownLight(hour, eye(1), him, [lantern(3, 0)]).much).toBe(0) })
 it('it never jumps: not as the lens goes round him, nor as the evening goes by', () => {
   const far = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
