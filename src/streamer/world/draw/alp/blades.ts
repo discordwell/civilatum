@@ -219,7 +219,12 @@ void main(){
   bent/=much;
   // Where it is pressed down it leans from its foot on, and keeps its length. But not all of them one way: that was combed hair.
   from_=mix(from_,1.52,flat_);
-  if(flat_>.05){ float a_=(k.y-.5)*1.1*flat_; bent=mat2(cos(a_),sin(a_),-sin(a_),cos(a_))*bent; }
+  // (Most of them the way he went: that is a track (stir.ts). Each its own way they were cuttings that somebody had dropped.)
+  if(flat_>.05){
+    float a_=(k.y-.5)*.9*flat_, went_=length(st.xy);
+    if(went_>.15) bent=normalize(mix(bent,st.xy/went_,.75*flat_)+1e-4);
+    bent=mat2(cos(a_),sin(a_),-sin(a_),cos(a_))*bent;
+  }
 #ifndef HIGH
   if(hangs_>0.){ bent=normalize(mix(bent,off_way+bent*.6,clamp(hangs_*1.4,0.,1.))+1e-4); from_=mix(from_,max(from_,mix(.95,1.2,k.w)),hangs_); more=mix(more,min(more,.4),hangs_); }
 #endif
