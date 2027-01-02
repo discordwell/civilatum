@@ -490,7 +490,7 @@ export const ENDINGS: readonly EndingText[] = [
   { when: 'late', title: 'Fashionably Late', text: 'It took you {day} days to get up there. The mouse needs a minute and a half.' },
   { when: 'broke', title: 'Ramen Launch', text: 'Big Cheese is out and you have {money} left. Claude is on unpaid leave.' },
   // "Buddy, money is not my problem" (research/chat.md, Clip Arcade 3:44).
-  { when: 'rich', title: 'Money Is Not My Problem', text: 'You shipped it with {money} in the bank. Only the cheese has holes.' },
+  { when: 'rich', title: 'Money Is Not My Problem', text: 'You shipped it with {money} in the bank. Only the cheese is in the red.' },
   { when: 'fell', title: 'Long Way Down', text: 'You fell {fall} meters in one go. You left that in.' },
   { when: 'ball', title: 'One Good Ball', text: 'A single ball paid you {win}. The cheese is on the house.' },
   { when: 'bugs', title: 'Quality Control', text: 'You found {bugs} bugs. {playing} people are looking for the rest.' },
