@@ -59,7 +59,7 @@ const BAND = { wide: 0.021, thick: 0.011, pieces: 36, swings: 0.5 } as const
 export function string(m: Sink, body: Frame, hat: Frame, r: number, aside = 0): void {
   const k = Math.hypot(...body.x), on = (x: number, y: number, z: number): V3 => { const l = 1 / Math.hypot(x, y, z); return atIn(body, [x * l * (BODY[0] + FUR), y * l * (BODY[1] + FUR), z * l * (BODY[2] + FUR)]) }
   const half = (d: number): V3[] => [atIn(hat, [r * 0.55, 0.02, d * r * 0.84]), on(-0.5, 0.8, d * 0.5), on(0.1, 0.8, d * 0.72), on(0.7, 0.56, d * 0.5)]
-  const way = through(...half(1), on(0.92, 0.38, clamp(aside * BAND.swings, -0.25, 0.25)), ...half(-1).reverse()), at = Array.from({ length: BAND.pieces + 1 }, (_, i) => way(i / BAND.pieces))
+  const way = through(...half(1), on(0.89, 0.47, clamp(aside * BAND.swings, -0.25, 0.25)), ...half(-1).reverse()), at = Array.from({ length: BAND.pieces + 1 }, (_, i) => way(i / BAND.pieces))
   tube(m, at.map((o, i): Ring => {
     const ahead = unit(add(at[Math.min(BAND.pieces, i + 1)]!, at[Math.max(0, i - 1)]!, -1)), x = unit(cross(ahead, unit(add(o, body.o, -1))))
     return { o, x, z: unit(cross(x, ahead)), rx: BAND.wide * k, rz: BAND.thick * k }

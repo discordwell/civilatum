@@ -143,11 +143,11 @@ Bead bead_(float d){
 vec2 lids(float d){
   float shut=clamp(face.x,0.,1.), lower=clamp(LOWS,0.,1.), meet=mix(-.3,.42,lower);
 ${once ? `  // On the alp they go with his eyes, down when he looks down; and under the brow that is up one eye is a little wider than the other.
-  float looks_=normalize(LOOKS).y, goes_=mix(.62*clamp(-looks_-.1,0.,.62)*(1.-.8*clamp(face.y*1.6,0.,1.)),.82*clamp(-looks_-.06,0.,.66)*(1.-.7*clamp(face.y*1.6,0.,1.)),HIGH_UP)-.12*clamp(looks_,0.,.5)-.17*WRY*d;
+  float looks_=normalize(LOOKS).y, goes_=mix(.62*clamp(-looks_-.1,0.,.62)*(1.-.8*clamp(face.y*1.6,0.,1.)),.98*clamp(-looks_-.03,0.,.66)*(1.-.7*clamp(face.y*1.6,0.,1.)),HIGH_UP)-.12*clamp(looks_,0.,.5)-.17*WRY*d;
   // In a blink the lower one waits, and comes to meet the other only in the last third.
   shut=clamp(shut+max(d,0.)*LATER,0.,1.);
   // Open as wide as he can there is still a rim of lid over the ball, or it stands before his head and not in it (a stranger, 2027-01-02). From above one sees more of the lid than of the eye, and he was sullen: there it is higher.
-  return vec2(mix(mix(1.28+.25*face.y,1.12+.1*face.y,HIGH_UP)+.1*ARCH-goes_*(1.-.6*TUCKED)+.28*TUCKED,meet-.07,smoothstep(0.,1.,shut)),mix(-1.22-.2*face.y+.1*WRY*d,meet+.07,max(lower*.5,mix(shut,smoothstep(.62,1.,shut),HIGH_UP))));
+  return vec2(mix(mix(1.28+.25*face.y,1.02+.12*face.y,HIGH_UP)+.1*ARCH-goes_*(1.-.6*TUCKED)+.28*TUCKED,meet-.07,smoothstep(0.,1.,shut)),mix(mix(-1.22,-1.13,HIGH_UP)-.2*face.y*(1.-.5*HIGH_UP)+.1*WRY*d,meet+.07,max(lower*.5,mix(shut,smoothstep(.62,1.,shut),HIGH_UP))));
 }
 /** Half shut the edge of his upper lid is a bow over the ball and no shelf before it (an art director, 2027-01-01): so much higher it stands in the middle than at the corners, in radians. \`a\`: how high it stands. */
 float bowed(float a){ return .3*HIGH_UP*smoothstep(.0,.55,1.3-a)*(1.-smoothstep(.72,.98,clamp(face.x,0.,1.))); }` : `  return vec2(mix(1.28+.25*face.y+.1*ARCH,meet-.07,smoothstep(0.,1.,shut)),mix(-1.22-.2*face.y,meet+.07,max(lower*.5,shut)));

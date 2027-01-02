@@ -144,7 +144,8 @@ const vec3 DENT=vec3(.36,.42,-.5);
 const BARE = `
   if(K==Stitch||K==Seam||K==Patch) q*=0.;
   // His lips are no thread: they lie in the hair.
-  if(K==Thread) q-=normalize(n)*.0092;
+  // (But never thinner than a point of the picture: by night, and small, he had a tooth and no mouth. A stranger, 2027-01-02.)
+  if(K==Thread) q-=normalize(n)*max(0.,.0092-.55*pixelOf(f,transpose(mat3(f))*(eye-f[3].xyz)));
   if(b==1&&(K==Hat||K==Badge)){
     vec3 to=q-DENT;
     float deep=.05*exp(-dot(to,to)/.034), more=.012*exp(-dot(q-vec3(-.3,.45,.42),q-vec3(-.3,.45,.42))/.012);

@@ -170,7 +170,7 @@ vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r){
   float white=smoothstep(.86,.97,edge_);
   vec3 pale=mix(vec3(.55,.5,.44),vec3(.48,.24,.18),smoothstep(1.05,1.7,edge_)*.7);
   // It lies in his head: towards the corners it is darker, or it is a ball that somebody has put there.
-  float in_head=smoothstep(.2,.97,dot(d,vec3(.807,0.,d.z<0.?-.59:.59)));
+  float in_head=smoothstep(.3,1.,dot(d,vec3(.807,0.,d.z<0.?-.59:.59)));
   c=mix(c,pale*mix(vec3(.3,.22,.19),vec3(1.),in_head)*(glow*sun*smoothstep(-.3,.9,dot(n,key))+sky_*r.a+r.rgb+lamp_),white);
   // The lids stand before the sky, and throw a shadow on the ball.
   vec3 hinge=safe(cross(lid_.xyz,sill_.xyz)), brim_=lid_.xyz;
@@ -473,7 +473,7 @@ void main(){
       plus_=glow*vec3(.55,.12,.05)*sat(-dot(V,key))*pow(1.-nv,2.2)*(.3+.7*sun)*.8*(1.-.7*moonlight);
       over_=bald;
     }
-  }else if(K==Thread){ skin_=mix(vec3(.17,.082,.066),vec3(.115,.05,.042),mood.w); rough=.42; shine_=.8; over_=1.; }
+  }else if(K==Thread){ skin_=mix(vec3(.12,.062,.052),vec3(.085,.041,.035),mood.w); rough=.42; shine_=.8; over_=1.; }
   else if(K==Tooth){
     // A gnawing tooth: yellow where it comes out of the gum, clear at its edge, and with fine lines down it.
     skin_=mix(vec3(.72,.55,.29),vec3(.8,.74,.6),smoothstep(-.8,.5,-d.y))*(1.-.09*(.5+.5*sin(d.z*21.+3.*texture(pelt,Q.zy*2.,again.w).b)));
