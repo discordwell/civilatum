@@ -50,7 +50,7 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,float px){
   // (Broad and shallow, no two alike. Cut out of one tile with a sharp edge each had been the same worm, a dozen of them in rows.)
   float dent=smoothstep(.5-.07*age_,.86-.09*age_,.55*mid.b+.45*big.b+.25*(big.r-.5))*tread;
 
-  vec3 bump=(vec3(big.b,mid.b,big.a)-.5)*vec3(.125,.12,.035)+(tiny.rgb-.5)*.085*fine;
+  vec3 bump=(vec3(big.b,mid.b,big.a)-.5)*vec3(.125,.12,.035)+(tiny.rgb-.5)*.05*fine;
   bump+=across*(.047*thumb.y+.062*mould*face_)+round_*(scuff*.19+.026*thumb.y);
   vec3 dye=vec3(.236,.009,.012)*(1.+.27*(big.b-.5)+.12*(mid.b-.5)+.045*(tiny.b-.5));
   dye*=1.-.09*thumb.x-.14*mould+.039*thumb.y-.14*dent;
@@ -105,13 +105,14 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,float px){
     float a=atan(Q.x,-Q.y);
     float part=min(-a,a+1.2566+.13*Q.z+.016*sin(Q.z*52.)+.02*(mid.b-.5));
     float open_=smoothstep(-aa,aa,part);
-    float bites=.0065*sin(a*11.+2.1*face_)+.0055*sin(a*27.+1.3*face_)+.0025*sin(a*71.+face_)+.006*(mid.b-.5);
+    // (No two bites alike, and not the same on both sides: as even as they were they had been piped on. A stranger, 2027-01-02.)
+    float bites=(.008*sin(a*(9.+2.3*face_)+2.1*face_)+.006*sin(a*(23.-3.7*face_)+1.3*face_)+.003*sin(a*61.+face_))*(.9+.8*sin(a*5.3+1.9*face_))+.009*(mid.b-.5);
     float seam=side-.074-open_*(.013+bites)+.005*(big.b-.5);
     float rim_=max(seam,-part), gapes=smoothstep(-.035,0.,part);
     vec3 off=seam>-part?vec3(0.,0.,face_):round_*(a>-.6?1.:-1.);
     float strip=1.-smoothstep(-aa,aa,seam), channel=(1.-smoothstep(.002,.011+aa,abs(seam)))*(1.-gapes), rolled=exp(-sq((seam+.015)/(.007+aa)))*(1.-gapes), rise=sat(.016/aa);
     // Its edge has rolled over, as thick as a fingernail, and is dark cherry down the inside.
-    float lip=gapes*exp(-sq((rim_-.012)/(.009+.5*aa))), wall=gapes*smoothstep(-.014-aa,-.008,rim_)*(1.-smoothstep(-.002,.004+aa,rim_)), pulled=open_*(1.-smoothstep(-aa,aa,rim_+.01));
+    float lip=gapes*(.85+.45*sin(a*7.3+3.1*face_))*exp(-sq((rim_-.012)/(.009+.5*aa))), wall=gapes*smoothstep(-.014-aa,-.008,rim_)*(1.-smoothstep(-.002,.004+aa,rim_)), pulled=open_*(1.-smoothstep(-aa,aa,rim_+.01));
     dye*=(1.+strip*.23-.58*channel+.16*rolled)*(1.-.66*exp(-sq((a+.078)/.144))*strip);
     dye=mix(dye*(1.+.22*lip),vec3(.075,.004,.004),.85*wall);
     bump*=1.-.74*pulled;
@@ -129,6 +130,8 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,float px){
       float over=.024*clamp(dot(from,off)/max(dot(from,m),.25),0.,2.4), shadow_=sun*smoothstep(0.,.006,over)*(1.-smoothstep(.45*over,over+.004+aa,deep));
       vec3 cream=mix(vec3(.77,.63,.36),vec3(.8,.585,.25),smoothstep(.005,.05,deep+.03*(mid.b-.5)))*(1.+.1*(mid.b-.5)+.12*(tiny.b-.5)*fine);
       cream*=(1.-.62*shadow_)*(1.-.4*exp(-deep/.011))*(1.-.5*hole);
+      // And so does the tab that stands over it.
+      cream*=1.-.6*(1.-smoothstep(.25,.43,-a))*(1.-smoothstep(.05,.11,side));
       dye=mix(dye,cream,pulled);
       bump+=pulled*(hole*.5*(round_*eye_.x+vec3(0.,0.,eye_.y))/large-(tiny.rgb-.5)*.16*fine);
       rough=mix(rough,.34+.12*mid.b,pulled);
@@ -146,6 +149,7 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,float px){
   also_=glow*vec3(.29,.006,.009)*edgeLight*wax_*sun;
   vec3 source=mix(lantern.xyz,wick_.xyz,smoothstep(0.,.1,wick_.w));
   float shine=pow(sat(dot(w,safe(V+source))),52.);
+  also_+=satin(w,safe(V*.8+source+vec3(0.,.55,0.)));
   // (Not by the moon: there it was two lilac patches, and the one line is all the sheen there is.)
   also_+=lamp_*vec3(1.,.82,.68)*shine*mix(.025,.23,wax_)*(1.-.75*thumb.x)*(1.-.85*moonlight*(1.-colours_));
   // A lantern stands in the wax as a small gold light.
