@@ -6,14 +6,16 @@ export type Ways = (i: number, axis: number) => number
 const OUT = 0.3, APART = -0.1
 /** Where a corner goes that is not needed any more: to the first one that came near it. With `ways` only along its own surface, and never to one that looks the other way: else the two sides of a board, or the inside and the outside of a
  * milk can, had become one sheet with holes in it. */
-function gathered(n: number, at: (i: number, axis: number) => number, grid: number, kind: (i: number) => number, ways?: Ways): Uint32Array {
-  const goes = new Uint32Array(n)
+function gathered(n: number, at: (i: number, axis: number) => number, grid: number, kind: (i: number) => number, ways?: Ways, cloth?: Cloth | null): Uint32Array {
+  const goes = new Uint32Array(n), stays = cloth?.stays, first = cloth?.first
   for (let i = 0; i < n; i++) goes[i] = i
   const size = 1 << Math.ceil(Math.log2(Math.max(16, n * 2))), slots = new Int32Array(size), cells = new Int32Array(n * 4)
   // Twice, the second time half a step further: two that lay on either side of a line become one then.
   for (const step of [0, 0.5]) {
     slots.fill(-1)
-    for (let i = 0; i < n; i++) {
+    // (Of a cloth whoever stays has his place before the others look for one.)
+    for (let turn = stays ? 0 : 1; turn < 2; turn++) for (let i = 0; i < n; i++) {
+      if (first && (first[i] !== i || stays![i] === turn)) continue
       const to = goes[i]!
       // Whoever has gone to another goes where that one goes, who came before him.
       if (to !== i) {
@@ -26,10 +28,10 @@ function gathered(n: number, at: (i: number, axis: number) => number, grid: numb
         const c = slots[slot]! * 4
         if (cells[c] !== x || cells[c + 1] !== y || cells[c + 2] !== z || cells[c + 3] !== k) continue
         if (ways && !alike(ways, at, i, slots[slot]!, grid * OUT)) continue
-        goes[i] = slots[slot]!
+        if (!stays?.[i]) goes[i] = slots[slot]!
         break
       }
-      if (goes[i] !== i) continue
+      if (goes[i] !== i || slots[slot]! >= 0) continue
       slots[slot] = i
       const c = i * 4
       cells[c] = x
@@ -38,7 +40,40 @@ function gathered(n: number, at: (i: number, axis: number) => number, grid: numb
       cells[c + 3] = k
     }
   }
+  if (first) for (let i = 0; i < n; i++) goes[i] = goes[first[i]!]!
   return goes
+}
+/** A cloth: for each corner the first one of it that lies in the same place, and whether it stays where it is. */
+interface Cloth { first: Uint32Array; stays: Uint8Array; ways: Ways }
+/**
+ * Snow and ice are one skin over something dark, and no gap may open in it. Each corner had gone its own way, also of those that lie in one place and look a little apart: where the top of the roof of ice meets its lip, and where one piece of the land ends and the next begins, hung black rags (two art directors, 2027-01-02). So in
+ * a cloth all corners of one place go together, by the way they look on average; and whoever lies on its rim stays, for what is sewn to it there knows nothing of this. `is`: who is of it.
+ */
+function clothOf(n: number, at: Ways, ix: ArrayLike<number>, ways: Ways, is: (i: number) => boolean): Cloth {
+  const first = new Uint32Array(n), stays = new Uint8Array(n), mean = new Float32Array(n * 3)
+  const size = 1 << Math.ceil(Math.log2(Math.max(16, n * 2))), slots = new Int32Array(size).fill(-1), place = new Float32Array(3), bits = new Int32Array(place.buffer)
+  for (let i = 0; i < n; i++) {
+    first[i] = i
+    if (!is(i)) continue
+    for (let a = 0; a < 3; a++) place[a] = at(i, a) + 0
+    let slot = (Math.imul(bits[0]!, 73856093) ^ Math.imul(bits[1]!, 19349663) ^ Math.imul(bits[2]!, 83492791))
+    for (slot = (slot ^ (slot >>> 15)) & (size - 1); slots[slot]! >= 0; slot = (slot + 1) & (size - 1)) {
+      const j = slots[slot]!
+      if (at(j, 0) !== at(i, 0) || at(j, 1) !== at(i, 1) || at(j, 2) !== at(i, 2)) continue
+      first[i] = j
+      break
+    }
+    if (first[i] === i) slots[slot] = i
+    for (let a = 0; a < 3; a++) mean[first[i]! * 3 + a]! += ways(i, a)
+  }
+  for (let i = 0; i < n * 3; i += 3) { const l = Math.hypot(mean[i]!, mean[i + 1]!, mean[i + 2]!) || 1; for (let a = 0; a < 3; a++) mean[i + a]! /= l }
+  const sides = new Map<number, number>()
+  for (let t = 0; t < ix.length; t += 3) if (is(ix[t]!)) for (let c = 0; c < 3; c++) {
+    const a = first[ix[t + c]!]!, b = first[ix[t + ((c + 1) % 3)]!]!, key = Math.min(a, b) * n + Math.max(a, b)
+    if (a !== b) sides.set(key, (sides.get(key) ?? 0) + 1)
+  }
+  for (const [key, many] of sides) if (many === 1) stays[Math.floor(key / n)] = stays[key % n] = 1
+  return { first, stays, ways: (i, a) => (is(i) ? mean[i * 3 + a]! : ways(i, a)) }
 }
 /** Whether one may stand for the other. */
 function alike(ways: Ways, at: Ways, i: number, j: number, out: number): boolean {
@@ -51,9 +86,10 @@ const LONG = 6
 /**
  * The triangles that are left of `ix` (three corners each) when corners closer together than `grid` become one. For each of them three numbers: at which of the old corners its own lie now.
  * `whose` says which triangle of `ix` it was. `kind`: whoever differs in it never becomes one. `ways`: see `gathered`. The first `thick` of them have a surface; the others are too thin for the grid and were left as they are.
+ * `cloth`: who is of a skin in which no gap may open; he becomes one only with others of it.
  */
-export function lean(n: number, at: (i: number, axis: number) => number, ix: ArrayLike<number>, grid: number, kind: (i: number) => number = () => 0, ways?: Ways): { lies: Uint32Array; whose: Uint32Array; thick: number } {
-  const goes = gathered(n, at, grid, kind, ways), all = ix.length / 3
+export function lean(n: number, at: (i: number, axis: number) => number, ix: ArrayLike<number>, grid: number, kind: (i: number) => number = () => 0, ways?: Ways, cloth?: (i: number) => boolean): { lies: Uint32Array; whose: Uint32Array; thick: number } {
+  const skin = cloth && ways ? clothOf(n, at, ix, ways, cloth) : null, goes = gathered(n, at, grid, skin ? (i) => kind(i) * 2 + +cloth!(i) : kind, skin?.ways ?? ways, skin), all = ix.length / 3
   const lies = new Uint32Array(ix.length), whose = new Uint32Array(all), thin: number[] = []
   let left = 0
   const put = (t: number, a: number, b: number, c: number): void => {
@@ -66,7 +102,7 @@ export function lean(n: number, at: (i: number, axis: number) => number, ix: Arr
   for (let t = 0; t < all; t++) {
     const a = goes[ix[t * 3]!]!, b = goes[ix[t * 3 + 1]!]!, c = goes[ix[t * 3 + 2]!]!
     if (a !== b && b !== c && a !== c) put(t, a, b, c)
-    else if (Math.max(apart(a, b), apart(b, c)) > (LONG * grid) ** 2) thin.push(t)
+    else if (!cloth?.(ix[t * 3]!) && Math.max(apart(a, b), apart(b, c)) > (LONG * grid) ** 2) thin.push(t)
   }
   const thick = left
   if (thin.length) {

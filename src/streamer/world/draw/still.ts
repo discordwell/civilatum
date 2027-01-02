@@ -57,6 +57,9 @@ function set(packed: Uint8Array, d: Float32Array, f: number): Uint8Array {
   }
   return out
 }
+/** As if it were so far away: on a weaker machine nothing within three wheels of him gives up a corner, and behind that it begins by and by. The grain of the log he lies down beside had gone in steps, and its light in patches (2027-01-02). */
+const OWN = [18, 40] as const
+const beyond = (far: number): number => far * Math.min(1, Math.max(0, (far - OWN[0]) / (OWN[1] - OWN[0])))
 /** Milliseconds of a picture that go into them on a weaker machine, for as long as one is missed: it has no moment to spare, and needs them most of all. */
 const AT_ONCE = 4
 /** Such a part of its surface a thing has to keep: of wire netting whose corners become one there is soon only a fifth, and what is left is torn. */
@@ -73,10 +76,12 @@ function surface(at: Float32Array): number {
   }
   return all
 }
+/** Whether a corner is of a skin in which no gap may open (lean.ts). */
+const isSkin = (packed: Uint8Array, k: number): boolean => { const of = packed[k * PACKED + 19]!; return of === ALP.snow || of === ALP.ice }
 /** What is left of corners as the card has them (PACKED bytes each, three to a triangle) when those closer together than `grain` are one, and of thin things one of `every`; `weak`: for a weaker machine, each on its own surface; null if that is most of them, or if it is not the same thing any more (`whole`). */
 function leaned(packed: Uint8Array, grain: number, every: number, weak: boolean, whole = 0): Uint8Array | null {
   const at = new Float32Array(packed.buffer, packed.byteOffset, packed.byteLength / 4), n = packed.length / PACKED
-  const where = (k: number, a: number): number => at[k * STRIDE + a]!, side = new Int8Array(packed.buffer, packed.byteOffset), less = lean(n, where, Uint32Array.from({ length: n }, (_, k) => k), grain, undefined, weak ? (k, a) => side[k * PACKED + 12 + a]! / 127 : undefined), { lies, whose, thick } = less
+  const where = (k: number, a: number): number => at[k * STRIDE + a]!, side = new Int8Array(packed.buffer, packed.byteOffset), cloth = weak ? (k: number): boolean => isSkin(packed, k) : undefined, less = lean(n, where, Uint32Array.from({ length: n }, (_, k) => k), grain, undefined, weak ? (k, a) => side[k * PACKED + 12 + a]! / 127 : undefined, cloth), { lies, whose, thick } = less
   const broad = every > 1 ? new Float32Array((whose.length - thick) * 9) : null
   const left = broad ? sparse(less, every, where, (t, c, ...p) => broad.set(p, ((t - thick) * 3 + c) * 3)) : whose.length
   if (left * 3 > n * MOST) return null
@@ -257,6 +262,18 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
       s.runs = 0
     }
   }
+  /** Which of them have snow or ice in them, asked once. In their shadow they give up no more than in the best picture: a coarser one came through the snow itself here and there, and that had grey patches (2027-01-02). */
+  const skins: (boolean | undefined)[] = []
+  const hasSkin = (i: number): boolean => {
+    let has = skins[i]
+    if (has === undefined) {
+      const { packed } = list[i]!
+      has = false
+      for (let k = 0; k < packed.length / PACKED && !has; k += 3) has = isSkin(packed, k)
+      skins[i] = has
+    }
+    return has
+  }
   /** Those somebody would have liked to have: number of the block, times the grains there are, and which. */
   const wanted = new Set<number>()
   function* coarser(which: number): Generator<void> {
@@ -306,7 +323,9 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
         const dx = Math.max(b.low[0] - eye[0], 0, eye[0] - b.high[0]), dz = Math.max(b.low[2] - eye[2], 0, eye[2] - b.high[2])
         const away = dx * dx + dz * dz
         if (away > (b.seen * seen) ** 2 || !seesBox(see, b.low, b.high) || hides?.box(b.low, b.high) || (falls && missesBox(falls, b.low, b.high))) return
-        const grain = Math.max(least, each * Math.sqrt(away)), own = made[i]!
+        const far = Math.sqrt(away), own = made[i]!
+        let grain = Math.max(least, each * (leaner ? beyond(far) : far))
+        if (dark && leaner && grain > GRAINS[USUAL]! && hasSkin(i)) grain = GRAINS[USUAL]!
         // From here on they are those of this kind of picture.
         const own_ = leaner ? USUAL : 0
         let q = leaner ? GRAINS.length : USUAL
@@ -865,7 +884,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
             who[some] = i
             // Which of its shapes; and how lean it may be there, in the metres in which it was drawn.
             let g = 0
-            if (leaner && k.r) for (const grain = (Math.max(least, each * far) * k.r) / r; g < FINER.length && FINER[g]! <= grain;) g++
+            if (leaner && k.r) for (const grain = (Math.max(least, each * beyond(far)) * k.r) / r; g < FINER.length && FINER[g]! <= grain;) g++
             if (once && k.once && !fades[some] && (far > APART || far - r >= near)) {
               let less: Leaner | null = null
               for (let h = g; h >= 0 && !less; h--) less = k.once[i - k.from]![q]?.[h] ?? null
