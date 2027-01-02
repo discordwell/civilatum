@@ -83,8 +83,7 @@ export function composes(at: V3, him: Him, wide: number, shape: number, left: nu
 
 /** So much of the picture's height is free over the feelers of whoever sits highest, and under his cheese where its shadow lies: 54 and 72 points of 900 (two art directors, 2027-01-02: "the frog's face is cut off by the edge"). */
 export const ROOM = { over: 0.06, under: 0.08 } as const
-/** All of him, whoever sets up a picture: as wide as that, or as much wider as it takes until there is room over who sits on him and under his cheese; and which way it looks then. `low`: his middle lies so far from the top, if not where he always is. `from`: the lowest thing that has to be in it lies so high over the ground, for a portrait;
- * left out it is the ground itself. */
+/** All of him, whoever sets up a picture: as wide as that, or as much wider as it takes until there is room over who sits on him and under his cheese; and which way it looks then. `low`: his middle lies so far from the top, if not where he always is. */
 export function holdsAll(at: V3, him: Him, wide: number, shape: number, left: number, low?: number): { yaw: number; tilt: number; wide: number } {
   const C = composedFor(shape), where = low ?? (half(C.eyes) + half(C.sole)) / 2, foot = steep(at, him.sole), top = steep(at, [him.top[0], him.top[1] + him.more, him.top[2]])
   let t = Math.tan(wide / 2)
@@ -111,8 +110,8 @@ export function portrait(at: V3, him: Him, shape: number, left: number, foot: nu
 /** As far as his hands reach to each side of his nose, and a little, in metres. */
 const HANDS = 1.75
 /** From a point that a place has chosen he is as large as always and stands where he always does, and looks into the wide side: for an eye that goes along with him and is his own in all but where it is. */
-export function asAlways(own: Eye, s: State, at: V3, shape: number, high = half(WIDE.high)): Eye {
-  const him = himOf(s), wide = widthFor(at, him, high, shape), { yaw } = s.ride, x = him.eyes[0] - at[0], z = him.eyes[2] - at[2], l = Math.hypot(x, z) || 1, side = (Math.cos(yaw) * -z - Math.sin(yaw) * x) / l, a = composes(at, him, wide, shape, LEFT * clamp(side * 2.5, -1, 1) * broad(shape))
+export function asAlways(own: Eye, s: State, at: V3, shape: number): Eye {
+  const him = himOf(s), wide = widthFor(at, him, half(WIDE.high), shape), { yaw } = s.ride, x = him.eyes[0] - at[0], z = him.eyes[2] - at[2], l = Math.hypot(x, z) || 1, side = (Math.cos(yaw) * -z - Math.sin(yaw) * x) / l, a = composes(at, him, wide, shape, LEFT * clamp(side * 2.5, -1, 1) * broad(shape))
   return { ...own, at, up: [0, 1, 0], wide, aim: [at[0] + Math.cos(a.yaw) * 10, at[1] + Math.tan(a.tilt) * 10, at[2] + Math.sin(a.yaw) * 10] }
 }
 /** What has to be in a picture from its lowest point to its highest: he on his cheese and whoever sits on him; or he alone, lying or sitting there after a fall, his middle so high over what he sits on and the tips of his ears so high over that. */
