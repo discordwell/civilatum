@@ -24,20 +24,23 @@ export function sheet(s: Sink, at: (u: number, v: number) => V3, across: number,
   for (let j = 0; j < down; j++) for (let i = 0; i < across; i++) for (const q of [all[j]![i]!, all[j]![i + 1]!, all[j + 1]![i + 1]!, all[j]![i]!, all[j + 1]![i + 1]!, all[j + 1]![i]!]) s.corner(...q.p, ...q.n, q.c, stuff)
 }
 
-/** One frond of a fern: it rises, bows over and hangs, and to both sides stand its feathers, shorter and shorter, each with teeth. */
-function frond(s: Sink, turn: number, long: number, rises: number, seed: number, plain: boolean): void {
-  const [c, n] = [Math.cos(turn), Math.sin(turn)], out: V3 = [c, 0, n], side: V3 = [-n, 0, c], spine = (u: number): V3 => { const d = long * (0.72 * u + 0.12 * Math.sin(u * 3)), h = long * (rises * u - (rises + 0.12) * u * u * u); return add(add(mul(out, d) as V3, up, h), side, long * 0.05 * Math.sin(u * 2.4 + seed)) }
-  const pairs = plain ? 9 : 19, wide = long * 0.24
-  tube(s, [0, 0.25, 0.5, 0.75, 1].map((u) => ({ o: spine(u), x: side, z: unit(cross(side, out)), rx: 0.055 * (1 - u * 0.8), rz: 0.055 * (1 - u * 0.8) })), { c: STALK, stuff: ALP.stalk, segs: plain ? 3 : 4, caps: false })
+/** One frond of a fern: it rises, bows over and hangs, and to both sides stand its feathers, shorter and shorter, and each of them is a row of round lobes that hang a little to its tip. (With teeth of one corner each it had been sawn out of cardboard, as large as he is, where one goes in behind the fall.) */
+function frond(s: Sink, turn: number, long: number, rises: number, seed: number, near: 0 | 1 | 2): void {
+  const plain = near === 2, [c, n] = [Math.cos(turn), Math.sin(turn)], out: V3 = [c, 0, n], side: V3 = [-n, 0, c], spine = (u: number): V3 => { const d = long * (0.72 * u + 0.12 * Math.sin(u * 3)), h = long * (rises * u - (rises + 0.12) * u * u * u); return add(add(mul(out, d) as V3, up, h), side, long * 0.05 * Math.sin(u * 2.4 + seed)) }
+  const pairs = plain ? 9 : 17, wide = long * 0.25, LOBES = 5, ROWS = near ? 5 : LOBES * 3
+  tube(s, [0, 0.25, 0.5, 0.75, 1].map((u) => ({ o: spine(u), x: side, z: unit(cross(side, out)), rx: 0.05 * (1 - u * 0.8), rz: 0.05 * (1 - u * 0.8) })), { c: STALK, stuff: ALP.stalk, segs: plain ? 3 : 5, caps: false })
   for (let i = 0; i < pairs; i++) for (const k of [1, -1]) {
-    const u = 0.14 + (0.85 * (i + 0.25 * (k > 0 ? 1 : 0))) / pairs, o = spine(u), next = spine(Math.min(1, u + 0.02)), go = unit([next[0] - o[0], next[1] - o[1], next[2] - o[2]]), l = wide * Math.sin(Math.PI * Math.min(1, 0.16 + u * 0.86)) ** 0.8 * (0.92 + 0.16 * dice(seed + i)), to = unit(add(add(mul(side, k), go, 0.42), up, -0.14 - 0.12 * dice(seed + i * 2)))
-    const w = Math.max(long * 0.03, (long * 0.5) / pairs) * (plain ? 1.5 : 0.92), across = unit(cross(to, cross(side, go)))
-    sheet(s, (a, v) => add(add(add(o, to, l * v), across, a * w * Math.sin(Math.PI * Math.min(1, 0.22 + 0.78 * v)) * (plain ? 1 : 1 - 0.32 * Math.abs(Math.sin(v * 17)))), up, -0.12 * l * v * v), 1 + (plain ? 0 : 1), plain ? 2 : 6, (_, v) => mix3(mix3(FERN, DEEP, 0.55 * (1 - v)), YOUNG, u * 0.55 * v), ALP.leaf)
+    const own = dice(seed + i * 7 + k), u = 0.14 + (0.85 * (i + 0.25 * (k > 0 ? 1 : 0))) / pairs, o = spine(u), next = spine(Math.min(1, u + 0.02)), go = unit([next[0] - o[0], next[1] - o[1], next[2] - o[2]]), l = wide * Math.sin(Math.PI * Math.min(1, 0.16 + u * 0.86)) ** 0.8 * (0.88 + 0.24 * own), to = unit(add(add(mul(side, k), go, 0.36 + 0.2 * own), up, -0.1 - 0.2 * dice(seed + i * 2)))
+    const w = Math.max(long * 0.03, (long * 0.5) / pairs) * (plain ? 1.5 : 1.02), across = unit(cross(to, cross(side, go))), face = unit(cross(across, to)), outline = (v: number): number => Math.sin(Math.PI * Math.min(1, 0.24 + 0.76 * v)) ** 0.85
+    // How far a lobe goes out at a place along it, 0 in the cut between two of them.
+    const lobe = (v: number): number => { if (near) return 0.6; const q = (v * LOBES) % 1, b = 2 * q - 1; return Math.sqrt(Math.max(0, 1 - b * b * 0.97)) }
+    sheet(s, (a, v) => { const r = plain ? 1 : 0.5 + 0.5 * lobe(v), e = Math.abs(a); return add(add(add(add(o, to, l * (v + (plain ? 0 : 0.045 * e * lobe(v)))), across, a * w * outline(v) * r), up, -(0.13 + 0.16 * own) * l * v * v), face, -0.18 * w * e * e * outline(v) * r) }, 1 + (plain ? 0 : 1), plain ? 2 : ROWS,
+      (a, v) => { const base = mix3(mix3(FERN, DEEP, 0.55 * (1 - v)), YOUNG, u * 0.55 * v); return plain ? base : mix3(mix3(base, YOUNG, 0.4 * (1 - Math.min(1, Math.abs(a) * 3))), DEEP, 0.5 * (1 - lobe(v)) * Math.abs(a)) }, ALP.leaf)
   }
 }
 const fern = (seed: number): Prop => {
-  const draw = (plain: boolean) => (s: Sink): void => { const many = 8 + Math.floor(dice(seed) * 4); for (let i = 0; i < many; i++) frond(s, (i / many) * 6.283 + dice(seed + i) * 0.7, 4.6 + 2.6 * dice(seed + i * 3), 0.78 + 0.35 * dice(seed + i * 5), seed + i, plain) }
-  return { id: `fern.${seed}`, draw: draw(false), far: draw(true), plain: 24, seen: 170 }
+  const draw = (near: 0 | 1 | 2) => (s: Sink): void => { const many = 8 + Math.floor(dice(seed) * 4); for (let i = 0; i < many; i++) frond(s, (i / many) * 6.283 + dice(seed + i) * 0.7, 4.6 + 2.6 * dice(seed + i * 3), 0.78 + 0.35 * dice(seed + i * 5), seed + i, near) }
+  return { id: `fern.${seed}`, draw: draw(0), between: { upto: 24, draw: draw(1) }, far: draw(2), plain: 10, seen: 170 }
 }
 /** Marsh marigold: round leaves that shine, and flowers as yellow as anything can be. */
 const marigold = (seed: number): Prop => {
@@ -128,6 +131,8 @@ function atMill(x: number, z: number): boolean {
   const [dx, dz] = [x - MILL.at[0], z - MILL.at[2]], out = dx * WHEEL.axis[0] + dz * WHEEL.axis[2], down = dx * WHEEL.down[0] + dz * WHEEL.down[2]
   return Math.abs(out) < MILL.deep + 3 && down > -MILL.long - 3 && down < MILL.long + 7
 }
+/** Before the ledge behind the fall (`brook.ledge`, index.ts). */
+const WAY_IN = [164.4, -238.4] as const
 export function* plants(site: Site): Generator<void> {
   /** Nothing grows up through a bridge: so wide each of them is that it keeps off its boards. */
   const put = (prop: Prop, x: number, z: number, how: Put): void => { if (offBoards(x, z).d > 0.2 + (how.size ?? 1) * (burs.includes(prop) ? 2.2 : 0.9)) site.put(prop, x, z, how) }
@@ -138,7 +143,8 @@ export function* plants(site: Site): Generator<void> {
   // Ferns round the fall, thick in its spray, and in the shade of the gorge.
   for (let i = 0; i < 46; i++) {
     const a = (r(-28, 206) * Math.PI) / 180, d = POOL.r + r(1.4, 8), x = POOL.x + Math.cos(a) * d, z = POOL.z + Math.sin(a) * d, b = along(1, x, z)
-    if (b.d < b.wide + 0.8 || !free(x, z, 1.4)) continue
+    // (Where one goes in behind the water he had sat in the middle of one.)
+    if (b.d < b.wide + 0.8 || !free(x, z, 1.4) || Math.hypot(x - WAY_IN[0], z - WAY_IN[1]) < 6) continue
     put(some(ferns), x, z, { yaw: r(0, 6.28), size: r(0.55, 1.15), y: -0.15 })
   }
   for (let i = 0; i < 60; i++) { const at = r(40, 170), [x, z] = bank(1, at, site.dice() < 0.5 ? 1 : -1, r(1.5, 9)); if (free(x, z, 2)) put(some(ferns), x, z, { yaw: r(0, 6.28), size: r(0.4, 0.95), y: -0.12 }) }

@@ -47,6 +47,19 @@ function ballOf(cuts: number): Tri[] {
   balls.set(cuts, all)
   return all
 }
+/** A corner of a skin that is rock here and moss there: how much moss there is, `m`. */
+interface Mossy { p: V3; n: V3; c: RGB; m: number }
+/** A triangle of it, cut in two where moss ends. A triangle can only be of one stuff, and given whole to one or the other the edge of every cushion was a saw (behind the fall one sits right before it). */
+export function parted(three: readonly [Mossy, Mossy, Mossy], limit: number, put: (t: readonly [Mossy, Mossy, Mossy], green: boolean) => void): void {
+  const green = three.map(({ m }) => m > limit), many = green.filter(Boolean).length
+  if (many % 3 === 0) return put(three, many === 3)
+  // The one that is on its own side of it, and the other two as they follow it round.
+  const i = green.indexOf(many === 1), a = three[i]!, b = three[(i + 1) % 3]!, c = three[(i + 2) % 3]!
+  const cut = (o: Mossy): Mossy => { const u = (limit - a.m) / (o.m - a.m); return { p: mix3(a.p, o.p, u), n: unit(mix3(a.n, o.n, u)), c: mix3(a.c, o.c, u), m: limit } }, [ab, ac] = [cut(b), cut(c)]
+  put([a, ab, ac], many === 1)
+  put([ab, b, c], many !== 1)
+  put([ab, c, ac], many !== 1)
+}
 export interface Hewn { seed: number; /** How high it is for its width, and how even its top. */ high: number; flat?: number; /** How round the water has made it: 0 as it broke, 1 a pebble. */ worn: number; moss: number; /** Its colour: 0 as granite is, else so much lighter or darker. */ tone?: number }
 /** How far out a stone goes in a direction: a ball that many planes have cut, and where two of them meet it is rounded. */
 function reach({ seed, flat = 0, worn }: Hewn): (d: V3) => number {
@@ -65,7 +78,7 @@ function reach({ seed, flat = 0, worn }: Hewn): (d: V3) => number {
 }
 /** `root`: so much deeper it goes on in the bed of the brook (foot.ts). */
 export function stone(s: Sink, how: Hewn, cuts: number, root = 2.3): void {
-  const out = reach(how), { high, seed, moss, tone = 1 } = how, done = new Map<string, { p: V3; n: V3; c: RGB; m: number }>()
+  const out = reach(how), { high, seed, moss, tone = 1 } = how, done = new Map<string, Mossy>()
   const place = (d: V3): V3 => { const k = out(d); return rooted(d, [d[0] * k, d[1] * k * high, d[2] * k], root) }
   const corner = (d: V3) => {
     const key = d.map((v) => Math.round(v * 5000)).join()
@@ -83,9 +96,8 @@ export function stone(s: Sink, how: Hewn, cuts: number, root = 2.3): void {
     return c
   }
   for (const t of ballOf(cuts)) {
-    const [a, b, c] = t.map(corner) as [ReturnType<typeof corner>, ReturnType<typeof corner>, ReturnType<typeof corner>], stuff = a.m + b.m + c.m > 0.12 ? ALP.moss : ALP.rock
-    s.room(3)
-    for (const { p, n, c: k } of [a, b, c]) s.corner(p[0], p[1], p[2], n[0], n[1], n[2], k, stuff)
+    s.room(9)
+    parted(t.map(corner) as unknown as [Mossy, Mossy, Mossy], 0.04, (all, green) => { for (const { p, n, c: k } of all) s.corner(p[0], p[1], p[2], n[0], n[1], n[2], k, green ? ALP.moss : ALP.rock) })
   }
 }
 const boulder = (id: string, how: Hewn): Prop => ({ id, floor: 'stone', solid: (s) => stone(s, { ...how, moss: 0 }, 2, 0), draw: (s) => stone(s, how, 4), far: (s) => stone(s, how, 2), plain: 38 })
@@ -191,7 +203,7 @@ export function* wall(s: Sink, land: (x: number, z: number) => number): Generato
     const [a, b] = [rows[Math.min(n, i + 1)]![j]!, rows[Math.max(0, i - 1)]![j]!], [c, d] = [rows[i]![Math.min(M, j + 1)]!, rows[i]![Math.max(0, j - 1)]!]
     return unit(cross(sub(a, b), sub(c, d)))
   }
-  const corner = (i: number, j: number): { p: V3; n: V3; c: RGB; m: number } => {
+  const corner = (i: number, j: number): Mossy => {
     const p = rows[i]![j]!, q = normal(i, j), near = Math.exp(-((Math.hypot(p[0] - POOL.x, p[2] - (POOL.z - POOL.r)) / 9) ** 2))
     const inwards = Math.hypot(p[0] - POOL.x, p[2] - POOL.z), out = [rows[i]![Math.max(0, j - 2)]!, rows[i]![Math.min(M, j + 2)]!, rows[Math.max(0, i - 2)]![j]!, rows[Math.min(n, i + 2)]![j]!].reduce((sum, o) => sum + inwards - Math.hypot(o[0] - POOL.x, o[2] - POOL.z), 0) / 4
     // Under the ledge it is always wet: nearly black, and green along its upper edge.
@@ -209,11 +221,11 @@ export function* wall(s: Sink, land: (x: number, z: number) => number): Generato
   for (let i = 0; i < n; i++) for (let j = 0; j < M; j++) {
     if (!j && i % 24 === 0) yield
     const quad = [all[i]![j]!, all[i + 1]![j]!, all[i + 1]![j + 1]!, all[i]![j + 1]!] as const
-    s.room(6)
+    s.room(36)
     for (const t of [[0, 2, 1], [0, 3, 2]] as const) {
-      const green = t.reduce<number>((sum, q) => sum + quad[q]!.m, 0) > 0.25, [a, b, c] = t.map((q) => quad[q]!.p) as [V3, V3, V3], g = cross(sub(b, a), sub(c, a)), side = dot(g, quad[t[0]]!.n) < 0 ? -1 : 1, own = unit(mul(g, side))
+      const three = t.map((q) => quad[q]!) as unknown as [Mossy, Mossy, Mossy], [a, b, c] = three.map((q) => q.p) as [V3, V3, V3], g = cross(sub(b, a), sub(c, a)), own = unit(mul(g, dot(g, three[0].n) < 0 ? -1 : 1))
       // Broken rock has edges; only under moss it is round.
-      for (const q of t) { const { p, n: k, c: colour } = quad[q]!, m = green ? k : unit(add(mul(k, 0.5), own, 0.5)); s.corner(p[0], p[1], p[2], m[0], m[1], m[2], colour, green ? ALP.moss : ALP.rock) }
+      parted(three, 0.083, (all, green) => { for (const { p, n: k, c: colour } of all) { const m = green ? k : unit(add(mul(k, 0.5), own, 0.5)); s.corner(p[0], p[1], p[2], m[0], m[1], m[2], colour, green ? ALP.moss : ALP.rock) } })
     }
   }
 }
