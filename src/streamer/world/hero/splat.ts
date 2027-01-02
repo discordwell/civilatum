@@ -6,6 +6,7 @@ import { along } from '../ride/turns'
 import type { Fall, Frame, Shot, State, V3 } from '../types'
 import { chance, FACES, turnsInto } from './faces'
 import { bearing } from './frame'
+import { letsGo } from './hang'
 
 // What a long way down makes of him (ride/splat.ts): how he falls, how he lies there, and how he gets out of that again; and his helmet, which has a mind of its own.
 
@@ -16,8 +17,8 @@ export function grown(s: State): number {
   return 1 + 0.25 * Math.max(1 - ease((s.tick - f.up) / 12), ease((s.tick - f.on + 10) / 10))
 }
 
-/** On his back in the air, everything he has reaches for where he came from. `slipped`: for a moment he still holds on to what is not there any more, and looks at you. */
-export function dives(p: Pose, s: State, f: Fall, much: number) {
+/** On his back in the air, everything he has reaches for where he came from. `slipped`: for a moment he still holds on to what is not there any more, and looks at you; `d`, as on the alp: on which side of him that was (hero/hang.ts). */
+export function dives(p: Pose, s: State, f: Fall, much: number, d = 0) {
   if (much <= 0) return
   const t = (s.tick - f.tick) / 60, a = s.tick * 0.52
   const hand = (i: 0 | 1): V3 => [0.72 + 0.3 * Math.sin(a + i * 2.4), 0.72 + 0.28 * Math.cos(a + i * 2.4), (i * 2 - 1) * (0.72 + 0.16 * Math.sin(a * 0.7 + i))]
@@ -26,8 +27,9 @@ export function dives(p: Pose, s: State, f: Fall, much: number) {
     shell: 0.1 + 0.03 * Math.sin(a * 2), slip: 0.24, hands: [hand(0), hand(1)], feet: [foot(0), foot(1)], toes: [0.6, 0.6], arms: 1, curl: 0.1, lift: 0.9, wag: 1 })
   // Something bears him (isle/meets/): so that was it, and it was not so bad.
   toward(p, f.him.v[1] > -6 && t > 0.8 && !f.slipped ? much : 0, { hands: pair(0.05, 0.25, 1), mouth: 0.3, shut: 0.75, wide: 0, ears: -0.35, wag: 0.1, feet: pair(0.3, 0.02, 0.36) })
+  if (d) p.spreads = [0, 0]
   const still = f.slipped ? 1 - ease((t - 0.34) / 0.22) : 0
-  toward(p, still * much, { hands: [[0.5, 1.15, -0.62], [0.42, 1.3, 0.5]], feet: pair(0.12, -0.05, 0.27), mouth: 0.1, ears: -0.5, turn: 0, nod: 0.22, cock: 0.16, wag: 0.2 })
+  toward(p, still * much, { hands: [[0.5, 1.15, -0.62], [0.42, 1.3, 0.5]], feet: pair(0.12, -0.05, 0.27), ...(d && letsGo(d, 0.4 * Math.sin(s.tick * 1.3))), mouth: 0.1, ears: -0.5, turn: 0, nod: 0.22, cock: 0.16, wag: 0.2 })
 }
 
 /** How he is pressed, along his own front, height and width. */

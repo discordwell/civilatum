@@ -152,6 +152,7 @@ ${own.knows}void main(){
     // A sole lies on what he stands on, round as that is; lifted, its toes hang.
     float round_=act(b).x, toes=max(0.,q.x-.1);
     q.y-=.5*round_*q.x*q.x+toes*act(b).y;
+    q.z*=1.+act(b).z*toes*5.;
     n.x+=round_*q.x+step(.1,q.x)*act(b).y;
   }
   if(K==Paw||K==Finger) detail.w=act(3).z;

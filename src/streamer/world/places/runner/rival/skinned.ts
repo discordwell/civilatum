@@ -112,7 +112,7 @@ export function plain({ kind, all }: Bones, close = false): Plain[] {
       q = [0.046 + (d * reach) / bend + y * d, 0.021 + ((c - 1) * reach) / bend + y * c, q[2] + u * (0.08 + v * 0.02 - v * 0.19 * Math.min(grip, 0))]
       n = [c * n[0] + d * n[1], c * n[1] - d * n[0], n[2]]
     }
-    if (close && kind === 'mouse' && (b === 7 || b === 8)) q = [q[0], q[1] - 0.5 * all[b]!.act[0] * q[0] * q[0] - Math.max(0, q[0] - 0.1) * all[b]!.act[1], q[2]]
+    if (close && kind === 'mouse' && (b === 7 || b === 8)) q = [q[0], q[1] - 0.5 * all[b]!.act[0] * q[0] * q[0] - Math.max(0, q[0] - 0.1) * all[b]!.act[1], q[2] * (1 + all[b]!.act[2] * Math.max(0, q[0] - 0.1) * 5)]
     if (b >= 9 && kind === 'mouse') {
       const j = Math.min(Math.floor(u), b === 21 ? 17 : 1), t = u - j, g0 = all[b + j]!, g1 = all[b + j + 1]!, by = sub(g1.o, g0.o), span = len(by), a0 = mul(unit(g0.x), span), a1 = mul(unit(g1.x), span)
       f = blend(g0, g1, t)

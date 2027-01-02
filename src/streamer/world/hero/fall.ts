@@ -13,6 +13,7 @@ import type { Driver } from './car'
 import { chance, FACES, turnsInto } from './faces'
 import { bearing, relative, scale, size, squash, tumbling } from './frame'
 import type { HeroFrames } from './props'
+import { sideOf, under } from './hang'
 import { mouse } from './mouse'
 import { cap, dives, grown, lies } from './splat'
 import { drawWheel } from './wheel'
@@ -100,6 +101,9 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames
   // For the rules he was already over to the side when he let go; one has seen him over his cheese, and from there he is thrown, in a quarter of a second.
   const skid = f.kind === 'tip' && skidOf(s)
   if (skid) him.o = add(him.o, [skid.out[0], 0, skid.out[1]], ease((s.tick - f.tick) / 15) - 1)
+  // He has hung there by one paw, and for a moment he goes on hanging so (hero/hang.ts).
+  const hung = f.slipped && s.map === 'alp' ? sideOf(him.z, f.slipped.out) : 0
+  if (hung) Object.assign(him, under(him, hung, f.slipped!.out, 1 - ease((s.tick - f.tick - 8) / 16)))
   const wheel = s.ride.kind === 'wheel'
   if (s.ride.kind === 'wheel') drawWheel(m, s, thing, s.ride.radius)
   // Each tick stays in the far future until the engine knows when it happens.
@@ -171,7 +175,7 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames
   toward(p, ease((since(f.on) + 7) / 7), standing())
 
   // A long way down, on his back.
-  if (wheel && f.still > s.tick) dives(p, s, f, ease((him.x[1] - 0.45) / 0.4) || (f.slipped ? 1 : 0))
+  if (wheel && f.still > s.tick) dives(p, s, f, ease((him.x[1] - 0.45) / 0.4) || (f.slipped ? 1 : 0), hung)
   const landed = wheel ? lies(p, s, f, shot) : null
 
   // As he springs up he unfolds again. At touchdown his centre is a standing
