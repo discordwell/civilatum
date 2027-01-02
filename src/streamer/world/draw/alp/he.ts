@@ -533,7 +533,9 @@ void main(){
   // Snow and sawdust stick to what is damp and has been on the ground.
   if(snow_>0.) lit=mix(lit,painted(white_,n,sun,r,.7)+snows,snow_);
   if(chips_>0.) lit=mix(lit,painted(vec3(.72,.5,.27),n,sun,r,soft_)+crumbs,chips_);
-  if(wheel_) lit*=shaded_under();
+  // The foot that carries has the same dark line on its own lower edge: from as low as the lens stands one does not see the rind it stands on.
+  if(K==Paw) lit*=mix(vec3(1.),vec3(.3,.19,.2),detail.z);
+  if(wheel_) lit=lined_(lit*shaded_under(),safe(N),1.5*length(fwidth(P)));
   if(moonlight>0.&&!wheel_){
     float side=dot(n,key);
     float rim=sq(1.-nv)*smoothstep(-.52,.56,side+n.y*.6)*(.75+.41*sun);

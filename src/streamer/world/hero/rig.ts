@@ -162,7 +162,7 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   for (const [i, f] of feet.entries()) {
     const high = clamp((p.feet[i]![1] + (rind ? p.feet[i]![0] ** 2 * rind * 0.5 : 0) - 0.12) * 3), curl = (rind && p.curls?.[i]) || 0, bears = (rind && p.bears?.[i]) || 0
     // What carries him is pressed flat, a tenth, and as much broader.
-    bone(m, bears ? { ...f, x: mul(f.x, 1 + 0.05 * bears), y: mul(f.y, 1 - 0.1 * bears), z: mul(f.z, 1 + 0.07 * bears) } : f, undefined, rind * (1 - high), (rind || s.fall ? 0.5 * high : 0) + CURLS * curl, p.spreads?.[i] ?? 0)
+    bone(m, bears ? { ...f, x: mul(f.x, 1 + 0.05 * bears), y: mul(f.y, 1 - 0.1 * bears), z: mul(f.z, 1 + 0.07 * bears) } : f, undefined, rind * (1 - high), (rind || s.fall ? 0.5 * high : 0) + CURLS * curl, p.spreads?.[i] ?? 0, bears)
   }
   for (const d of sides) joint(m, body, shoulder(d), hands[d < 0 ? 0 : 1], p.arms, steers === null ? ELBOW(d) : [-0.3, -1, d * 1.15])
   // His belly is as round below as a ball: his pelvis is which way round it the two hips are.

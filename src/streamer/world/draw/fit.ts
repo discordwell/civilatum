@@ -151,6 +151,8 @@ ${own.knows}void main(){
   if(b==7||b==8){
     // A sole lies on what he stands on, round as that is; lifted, its toes hang.
     float round_=act(b).x, toes=max(0.,q.x-.1);
+    // Its lower edge, as far as it carries him: there it is dark (alp/he.ts).
+    if(K==Paw) detail.z=act(b).w*(1.-smoothstep(-.066,-.03,q.y));
     q.y-=.5*round_*q.x*q.x+toes*act(b).y;
     q.z*=1.+act(b).z*toes*5.;
     n.x+=round_*q.x+step(.1,q.x)*act(b).y;
