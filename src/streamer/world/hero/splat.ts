@@ -44,6 +44,9 @@ export function lies(p: Pose, s: State, f: Fall, shot: Shot): Lies | null {
   const eye = bearing(landed.foot, shot), u = ease((out + 4) / 7), said = ease((out - 9) / 7), well = [FACES.sheepish, FACES.unsure, FACES.proud][Math.floor(chance(f.tick) * 3)]!
   toward(p, u, { ...turnsInto(FACES.alarm, well, said), yaw: eye, hips: eye, turn: 0, nod: 0.08, cock: 0.18 * said, roll: 0, up: 0.56, fore: 0, slip: 0, ears: 0.9 - 0.6 * said, dizzy: 0, you: 1, hands: pair(0.2, mix(-0.3, 0.28, between(out, 10, 26, 6)), mix(0.62, 0.98, said)),
     feet: pair(0.06, 0.08, 0.26), toes: [0, 0], wag: 0.1, lift: 0 })
+  // On the alp by what became of him: is he round again? Both paws feel. And out of the shape he has left in the ground he comes as out of a cake.
+  if (s.map === 'alp' && f.hit?.how === 'flat') toward(p, said, { hands: pair(0.5, -0.1 + 0.07 * Math.sin(out * 0.9), 0.3), nod: -0.2, you: ease((out - 15) / 3), gaze: [1, 0.3, 0] })
+  if (s.map === 'alp' && f.hit?.how === 'shape') toward(p, said, { ...FACES.glad, hands: pair(0.1, 0.95, 1.18), arms: 1.15, splay: 1, feet: pair(0.06, 0.08, 0.4) })
   toward(p, ease((s.tick - f.up + 7) / 4), { you: 0, gaze: [5, 0.2, 0] })
   return landed
 }
