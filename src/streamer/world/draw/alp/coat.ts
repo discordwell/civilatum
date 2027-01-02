@@ -209,8 +209,8 @@ const BARE = `
   comb=mat3(f)*way_;
   // Which of his ears it is: -1 the left one.
   if(K==Ear) strand=vec4(0.,0.,float(b)*2.-5.,0.);
-  // And where a point of his face is seen from the ball of the eye on its side, in parts of how large that is.
-  if(b==0&&K==Face){ Bead e=bead_(sign(rest_.z)); strand=vec4((q-e.o)/(vec3(.179,.19,.179)*e.big),0.); }
+  // And where a point of his face is seen from the ball of the eye on its side, in parts of how large that is; outwards, or between the two sides it went once through both balls, and there was a crack over his nose.
+  if(b==0&&K==Face){ float d=rest_.z<0.?-1.:1.; Bead e=bead_(d); strand=vec4((q-e.o)*vec3(1.,1.,d)/(vec3(.179,.19,.179)*e.big),0.); }
 `
 const GROWS = `if(locks!=0){
     // What is so far round him that not even its tip looks over his outline is not worth any of this: a sixth of them.
@@ -247,7 +247,8 @@ const GROWS = `if(locks!=0){
     // What is thinner than a pixel is drawn as broad as one, and is there by so much less.
     fluff=vec3(1.6+.4*clamp(wide/(px*.8),.12,1.),s,t);
     // (Between two tufts it is warm and not grey: there the light comes through hair.)
-    strand=vec4(tawny(rest_,b,own,fur_.cream>.5?1.:0.,data.x)*pow(vec3(1.-heap*(.4*gap*(1.-.75*t)+.13*tuft_.w)),vec3(.8,1.15,1.5))*(K==Face?folds_(rest_,stills()):1.),own);
+    // (The tuft in his ear stands before its hollow, and as dark as the rest of it there it was a few strokes of a pen.)
+    strand=vec4(tawny(rest_,b,own,fur_.cream>.5?1.:0.,data.x)*pow(vec3(1.-heap*(.4*gap*(1.-.75*t)+.13*tuft_.w)),vec3(.8,1.15,1.5))*(K==Face?folds_(rest_,stills()):K==Ear&&data.y>.5?1.9:1.),own);
     detail=vec4(px*float(${STRANDS})/max(wide,1e-5)*.5,data.w,max(long_,.045),drop);
     if(K==Coat||K==Collar){
       // What of his chest is inside his head would grow into his open mouth.

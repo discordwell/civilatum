@@ -74,8 +74,9 @@ const PLAYS: Record<Exclude<Muse, 'road'>, (p: Pose, n: Now) => void> = {
     toward(p, between(n.t, n.long, 0.1), { ...FACES.blows, cheeks: 0.7 * (1 - ease((n.t - 0.12) / 0.2)), wry: 0.4 * n.other, lop: 0.35 * n.other * between(n.t, 0.5, 0.08, 0.1), nod: p.nod + 0.06 })
   },
   // First nothing moves; and then all of him laughs, arms wide, head back.
+  // (And it goes as a laugh goes, in a third of a second: shut his eyes had been, and open in the next picture.)
   laughs(p, n) {
-    const u = between(n.t, n.long, 0.14), out = ease((n.t - 0.2) / 0.12), beat = Math.abs(Math.sin(n.t * 13)), wide = out * ease((n.long - n.t) / 0.3)
+    const left = n.long - n.t, u = ease(n.t / 0.14) * ease(left / 0.34), out = ease((n.t - 0.2) / 0.12), beat = Math.abs(Math.sin(n.t * 13)), wide = out * ease(left / 0.46)
     toward(p, n.eyes, { you: 1 })
     toward(p, u, { ...turnsInto(FACES.holds, FACES.joy, out), ...toUs(n), ...(n.s.input.drive >= 0 && { yaw: n.eye * mix(0.4, 0.7, out), turn: n.eye * mix(0.5, 0.24, out) }), nod: 0.06 + 0.6 * Math.max(0, n.pitch) + 0.12 * out + 0.05 * beat, wry: 0.25 * n.other, ears: mix(0.7, 0.35 + 0.3 * beat, out), cock: 0.08 * n.other * Math.sin(n.t * 6.5), shell: 0.09 * beat * out, mouth: mix(0, 0.86 + 0.14 * beat, out) })
     p.up += 0.05 * beat * wide
