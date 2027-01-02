@@ -80,7 +80,7 @@ export function groves(gl: GL, w: World) {
       buffer(gl.ARRAY_BUFFER, c.data)
       attribute(0, 3, FLOOR, 0)
       attribute(1, 2, FLOOR, 3)
-      attribute(2, 3, FLOOR, 5)
+      attribute(2, 4, FLOOR, 5)
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, order)
       if (i % 12 === 11) yield
     }

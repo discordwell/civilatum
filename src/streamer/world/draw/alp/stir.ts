@@ -7,9 +7,11 @@ import { bindTexture, openTexture, type GL, type Pass } from '../gpu'
 /** Points on a side, and metres from one to the next. The square goes round and round under the whole map. */
 const DOTS = 96, STEP = 0.5
 /** How stiff a spot is, how soon it comes to rest, and in how many seconds what lies flat has got up by two thirds. */
-const STIFF = 26, DAMP = 1.9, RISES = 6
-/** Metres round his wheel in which it is pushed, and in which it lies flat: a track as wide as his cheese. */
-const PUSH = 2.3, FLAT = 1.2
+const STIFF = 26, DAMP = 1.9, RISES = 8
+/** Metres round his wheel in which it is pushed, and in which it lies flat: a track a hand broader than his cheese, or the blades beside it close over it before anybody has seen it. */
+const PUSH = 2.3, FLAT = 1.45
+/** How far what lies flat leans the way he went. As long as it lies it does: a track has a direction (two art directors, 2027-01-02). */
+const COMBED = 0.9
 /** Ticks made up for at once, at the most: whoever looks again after a minute sees what the last second has done. */
 const MOST = 90
 const DT = 1 / 60
@@ -17,7 +19,7 @@ const DT = 1 / 60
 export function stir(gl: GL) {
   const tex = gl.createTexture()
   /** Which way it leans (x, z), how fast that changes, how flat it lies. */
-  const x = new Float32Array(DOTS * DOTS), z = x.slice(), u = x.slice(), v = x.slice(), flat = x.slice(), data = new Float32Array(DOTS * DOTS * 4)
+  const x = new Float32Array(DOTS * DOTS), z = x.slice(), u = x.slice(), v = x.slice(), flat = x.slice(), wayX = x.slice(), wayZ = x.slice(), data = new Float32Array(DOTS * DOTS * 4)
   openTexture(gl, tex)
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, DOTS, DOTS, 0, gl.RGBA, gl.FLOAT, data)
   for (const [k, w] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k!, w!)
@@ -31,7 +33,7 @@ export function stir(gl: GL) {
     for (let k = 0; k < x.length; k++) {
       const a = x[k]!, b = z[k]!
       if (!a && !b && !flat[k]) continue
-      const c = (u[k]! - STIFF * a * DT) * drag, d = (v[k]! - STIFF * b * DT) * drag
+      const lies = flat[k]! * COMBED, c = (u[k]! - STIFF * (a - wayX[k]! * lies) * DT) * drag, d = (v[k]! - STIFF * (b - wayZ[k]! * lies) * DT) * drag
       u[k] = c
       v[k] = d
       x[k] = a + c * DT
@@ -45,7 +47,7 @@ export function stir(gl: GL) {
   }
   /** Something round is at (px, pz), and has come from (vx, vz) metres a tick. */
   const push = (px: number, pz: number, vx: number, vz: number, wide: number, low: number): void => {
-    const fast = Math.min(1, Math.hypot(vx, vz) / 0.12)
+    const speed = Math.hypot(vx, vz), fast = Math.min(1, speed / 0.12)
     for (let j = Math.floor((pz - wide) / STEP); j <= (pz + wide) / STEP; j++) for (let i = Math.floor((px - wide) / STEP); i <= (px + wide) / STEP; i++) {
       const [dx, dz] = [i * STEP - px, j * STEP - pz], far = Math.hypot(dx, dz)
       if (far > wide) continue
@@ -57,7 +59,10 @@ export function stir(gl: GL) {
       v[k]! += (tz - z[k]!) * soon * 9
       x[k]! += (tx - x[k]!) * soon * 0.5
       z[k]! += (tz - z[k]!) * soon * 0.5
-      if (far < low) flat[k] = Math.max(flat[k]!, Math.min(1, (low - far) / (low * 0.45)))
+      if (far < low) {
+        flat[k] = Math.max(flat[k]!, Math.min(1, (low - far) / (low * 0.45)))
+        if (speed > 0.01) [wayX[k], wayZ[k]] = [vx / speed, vz / speed]
+      }
       awake = true
     }
   }
@@ -66,7 +71,7 @@ export function stir(gl: GL) {
       const { ride, fall, tick } = s, on = fall ? cheeseOf(s, fall).at : ride.at
       const fresh = !last || last.w !== w || tick < last.tick || Math.hypot(on[0] - last.x, on[2] - last.z) > (tick - last.tick + 1) * 1.2
       if (fresh) {
-        for (const a of [x, z, u, v, flat]) a.fill(0)
+        for (const a of [x, z, u, v, flat, wayX, wayZ]) a.fill(0)
         last = { w, tick, x: on[0], z: on[2] }
         awake = false
       }

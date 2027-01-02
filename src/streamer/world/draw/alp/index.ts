@@ -50,6 +50,7 @@ export function alpine(gl: GL) {
     other(at: number, seconds: number, eye: V3): void { air.set(at, seconds, eye, 0) },
     back: air.back,
     stands: air.stands,
+    own: air.own,
     lamps: air.lamps,
     /** For whatever stands in the clouds with its foot (mist.ts). */
     laps(p: Pass): void {

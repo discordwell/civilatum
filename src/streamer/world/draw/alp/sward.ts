@@ -27,7 +27,9 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   float hem_=g.w+2.1*smoothstep(.42,.7,small.r*.6+mid.g*.4)+(small.g-.5)*2.4+(small.b-.5)*1.2;
   float worn=smoothstep(-.9,.9,hem_);
   lush_=g.y*worn;
-  mat_=smoothstep(.12,.55,lush_+(fine.g-.5)*.35*(1.-smoothstep(.02,.1,px)));
+  // (From afar a path has no line for an edge either, but a hand's breadth of short dry grass.)
+  float off_=smoothstep(14.,30.,far);
+  mat_=smoothstep(mix(.12,.04,off_),mix(.55,.95,off_),lush_+(fine.g-.5)*mix(.35*(1.-smoothstep(.02,.1,px)),.5,off_));
   stand_=smoothstep(1.2,2.4,g.x);
   float tuft=mix(tufty(p),.7,stand_), wide_=1.-smoothstep(.25,.9,px);
   // Right before the lens the gaps between the tufts are the earth of a path, with its crumbs and cracks and what lies on them (floor.ts, land.ts): painted here they were a brown smear.
@@ -35,7 +37,8 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   // (On every machine: at the weaker qualities the ground had been as light as the thick grass taken together, with strokes painted on it, and where the blades went it was a pale floor with tufts stuck in it. Two art directors, 2027-01-02.)
   float gap_=mix(smoothstep(-.02,.24,tuft+(fine.g-.5)*.3),1.,smoothstep(12.,30.,far));
   // Nor is there moss under the last tufts before a path, or where the snow has only just gone: as a green smear it crept out between them.
-  gap_*=mix(smoothstep(.3,1.5,hem_)*(1.-stand_)*(1.-.85*thawed(g)),1.,smoothstep(9.,24.,far));
+  // (Nor where next to nothing grows: there it had been a dark green smear out on the way.)
+  gap_*=mix(smoothstep(.9,1.9,hem_)*smoothstep(.4,.8,g.y)*(1.-stand_)*(1.-.85*thawed(g)),1.,smoothstep(9.,24.,far));
   mat_*=gap_; lush_*=gap_;
   // Between the blades: moss where it is damp, straw, the dark.
   vec3 deep=mix(vec3(.33,.3,.15),vec3(.26,.35,.12),smoothstep(.3,.62,g.z+(fine.r-.5)*.5));

@@ -154,6 +154,8 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,float px){
   also_+=lamp_*vec3(1.,.82,.68)*shine*mix(.025,.23,wax_)*(1.-.75*thumb.x)*(1.-.85*moonlight*(1.-colours_));
   // A lantern stands in the wax as a small gold light.
   if(lamps_>0.) also_+=lampshine(w,-V,46.)*.12*wax_*(1.-.6*thumb.x);
+  // And gold along its edge where it looks at one that stands behind it.
+  also_+=CANDLE_*.42*wick_.w/(.35+wick_.w)*fres*fres*sat(.2+dot(w,wick_.xyz))*wax_;
   // In the shade it is the light that has gone through the cheese that one sees: under a blue sky it had been putty.
   also_+=dye*(1.-wax_)*(1.-paper_)*(bright(glow)*.11+bright(shade)*.1)*vec3(1.12,.94,.6)*(1.-sun*sat(dot(w,key)));
   if(moonlight>0.){

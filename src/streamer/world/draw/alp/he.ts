@@ -12,6 +12,7 @@ import { LIP } from '../portrait'
 import { names } from '../sculpt'
 import { COMMON } from '../shade'
 import { COAT, COAT_VERTEX, PORTS, SHADED, STRANDS } from './coat'
+import { MOST_LAMPS } from './lamps'
 import { WHEEL } from './wheel'
 
 export { COAT_VERTEX }
@@ -62,10 +63,9 @@ vec3 lamps(vec3 n){
   wick_=vec4(flames_[0].xyz,flames_[0].w*.5);
   float flame_=bright(lanterned(vec3(1.),vec3(0.),n));
   warm_=flame_/(flame_+bright(glow)*(.25+.75*sat(dot(n,key)))*.6+.05);
-  // Under an overhang he still sees a strip of sky above the horizon.
-  float open_=smoothstep(-.46,.95,dot(n,key)+n.y*.72);
-  fill+=moonlight*vec3(.15,.185,.23)*open_*(.92-.42*sat(wick_.w))*(1.-.45*colours_);
-  if(K==Face||K==Lid||K==Glass) fill+=moonlight*vec3(.04,.055,.078);
+  // On the side that looks at it he has more of a flame farther off than the ground there has, and not much more of a near one: a lantern four wheels behind him had left him nothing but a thin line, and he stood before its pool as if he had been pasted there (a stranger, 2027-01-02).
+  // (Of all of them, and not of the nearest alone: half way from one to the next that would have jumped to his other side.)
+  for(int i=0;i<${MOST_LAMPS};i++){ vec4 f=flames_[i]; if(f.w>0.) fill+=CANDLE_*.95*f.w/(.7+f.w)*smoothstep(-.25,.95,dot(n,f.xyz)); }
   // What lies in the pool throws the light of it back at him, at his face most of all.
   return fill+.035*thrownBack(n)+(K==Face||K==Lid||K==Glass||K==Nose?CANDLE_*wick_.w*(.06+.1*sat(dot(n,wick_.xyz)+.6)):vec3(0.));
 }
@@ -282,7 +282,7 @@ void leathered(vec3 n,vec3 V,float px){
   vec2 q=strap?vec2(detail.x*.32,detail.y*3.4):Q.xz*1.4;
   vec4 a=texture(pelt,q*1.7,again.w), b=texture(pelt,q*.6+.4,again.w);
   float fine=1.-smoothstep(.002,.008,px);
-  vec3 c=mix(vec3(.072,.031,.0145),vec3(.155,.074,.034),sat(b.b*1.2-.1+.3*(a.a-.5)*fine))*(strap?1.5:1.);
+  vec3 c=mix(vec3(.072,.031,.0145),vec3(.155,.074,.034),sat(b.b*1.2-.1+.3*(a.a-.5)*fine))*(strap?.95:1.);
   float edge_=strap?abs(detail.x-.5)*2.:0., seam=0.;
   vec3 m=safe(n+(vec3(a.a,a.b,b.b)-.5)*.16*fine);
   if(strap){
@@ -295,7 +295,8 @@ void leathered(vec3 n,vec3 V,float px){
     c=mix(c,vec3(.5,.4,.26),seam);
   }else{ c=mix(c*1.7,vec3(.3,.2,.12),.35*b.b); lamp_+=(glow*.12+shade*.2)*smoothstep(.2,.9,length(Q.xz)); }
   paints(c,m,.15,1.);
-  flashes(m,.46,.035*(1.-seam));
+  // (Hardly any of it: at night the moon stood in it from ear to chin, a white bar beside his cheek. Two art directors, 2027-01-02.)
+  flashes(m,.46,.012*(1.-seam)*(1.-.8*moonlight));
   shows(reflect(-V,m),.5,.025*(1.-seam));
 }
 `
@@ -335,13 +336,13 @@ void main(){
   if(!lock_){ sun=sunbeam(P,n); r=about(P,n); }
   // Somebody holds a sheet of white paper beside him: hardly any light, and one always sees his face.
   flamesAt(P);
-  // In the pool of a lantern an eye has got used to the flame: there the moon is half as strong on him, or his brown had been washed out by the two of them together.
+  // By night the light that is meant for him is his moon (own.ts). Of the one in the sky he has a third, so that one sees him ride through shadows, and less in the pool of a lantern; with all of it he was a white mouse wherever no tree stood before it. As an edge he has all of it.
+  float edges_=sun;
+  if(!wheel_) sun*=mix(1.,.35,moonlight);
   sun*=1.-.45*colours_;
   vec3 all_=lamps(n);
   // What looks down on him looks at red wax and at the lit ground: by that his jaw is warm and not grey. By night as well, or it was a plate of tin.
   if(K==Face||K==Lid||K==Collar) all_+=mix(vec3(1.,.7,.47),vec3(1.,.55,.38),discNight.w)*(glow*.11+shade*.26)*(1.-smoothstep(-.9,.05,n.y))*(1.-.35*discNight.w);
-  // Where the moon stands behind him somebody holds a sheet of paper on our side, or he was a dark thing in a silver meadow for half of the ride.
-  if(moonlight>0.) all_+=his*moonlight*vec3(.215,.24,.265)*sat(.15-1.3*dot(V,key))*(.35+.65*smoothstep(-.35,.9,dot(n,lantern.xyz)))*(1.-.8*colours_);
   takes_=alpNight.z*(1.-.9*colours_);
   // His cheese gets no more of it than there is light to be seen by: in the cellar it had been as bright as at noon.
   if(wheel_) lent_=lent(r);
@@ -351,8 +352,10 @@ void main(){
   vec3 white_=vec3(.8,.82,.86), snows=vec3(0.), crumbs=D*.2;
 
   // ---- hair: a lock, or what is painted under the locks along the way it lies
+  // (What comes from all of the sky has no side: of that half, as soon as there is a light that has one.)
+  float open_=1.-.6*alpOwn[0].w;
   bool hairy=lock_&&!dew;
-  vec3 hang=n, run=vec3(1.,0.,0.), sky_=D+lamp_;
+  vec3 hang=n, run=vec3(1.,0.,0.), sky_=D*open_+lamp_;
   float far_=fluff.z, own=.5, keep=1.;
   if(dew){
     // Dew: a lens as large as a pin's head, bright above from the ground's side and with the sun in it.
@@ -434,7 +437,7 @@ void main(){
       }
       if(K==Face) c=mix(c,vec3(.6,.08,.04),.6*mood.x)*(1.-.4*dimples(rest_));
       c=mix(c,vec3(.33,.24,.16),upon.y*.5*smoothstep(.35,.7,hair.b)*(1.-smoothstep(-.6,.4,n.y)));
-      sky_=(dome(hang)*r.a+r.rgb)*ao+lamp_;
+      sky_=(dome(hang)*r.a+r.rgb)*ao*open_+lamp_;
       far_=mix(h,.45,.6*under_); own=hair.g; keep=mix(1.,ao,.45);
     }
   }
@@ -502,6 +505,8 @@ void main(){
       rough*=1.-.4*upon.x;
       // Against the sun small things are red at their edge.
       plus_=glow*vec3(.55,.12,.05)*sat(-dot(V,key))*pow(1.-nv,2.2)*(.3+.7*sun)*.8*(1.-.7*moonlight);
+      // And a flame comes through them, as through a hand that is held before it: the one that went by it had stayed mauve (two art directors, 2027-01-02).
+      if(lamps_>0.) plus_+=lanterned(vec3(0.),skin_*vec3(.6,.4,.2),n);
       over_=bald;
     }
   }else if(K==Thread){ skin_=mix(vec3(.12,.062,.052),vec3(.085,.041,.035),mood.w); rough=.42; shine_=.8; over_=1.; }
@@ -597,18 +602,24 @@ void main(){
     edge_=mix(mix(.06,1.,smoothstep(.8,.985,detail.x)),1.,inner);
     lit=mix(lit,lit*mix(vec3(.3,.23,.27),vec3(1.),edge_),(1.-inner)*min(moonlight*1.5,1.));
   }
-  if(moonlight>0.&&!lock_&&!wheel_&&K!=Glass&&K!=Mouth) lit+=edge_*glow*moonlight*(1.-.5*colours_)*(.25+.75*sun)*pow(1.-nv,2.3)*smoothstep(-.25,.5,dot(n,key))*sat(.35-dot(V,key))*2.6*(K==Tape||K==Hem||K==Badge?.1:1.);
+  if(moonlight>0.&&!lock_&&!wheel_&&K!=Glass&&K!=Mouth) lit+=edge_*glow*moonlight*(1.-.5*colours_)*(.25+.75*edges_)*pow(1.-nv,4.5)*smoothstep(-.25,.5,dot(n,key))*sat(.35-dot(V,key))*3.4*(leather_?0.:K==Badge?.1:1.);
   if(moonlight>0.&&!wheel_){
     float side=dot(n,key);
-    float rim=edge_*sq(1.-nv)*smoothstep(-.52,.56,side+n.y*.6)*(.75+.41*sun);
+    // (An edge, and no veil: broad as it was it lay over his brow and his helmet as chalk.)
+    float rim=1.6*edge_*pow(1.-nv,7.)*smoothstep(-.52,.56,side+n.y*.6)*(.75+.41*edges_);
     // (Not on his strap and his badge: they had been two strokes of chalk.)
-    lit+=glow*rim*moonlight*(1.-.5*colours_)*(hairy?1.25:K==Tape||K==Hem||K==Badge?.06:.6);
+    lit+=glow*rim*moonlight*(1.-.5*colours_)*(hairy?1.25:leather_?0.:K==Badge?.06:.6);
     if(K==Ear) lit+=glow*vec3(.38,.26,.21)*rim*moonlight;
     if(metal_) lit+=glow*moonlight*.48*pow(sat(dot(looks,safe(V+key))),50.);
     // And on the side of a flame gold lies along it: the two of them side by side on him, where he rides out of the one into the other.
     if(K==Ear||hairy) lit+=CANDLE_*wick_.w*sq(1.-nv)*sat(.48+dot(n,wick_.xyz))*(K==Ear?.82:.56);
   }
 
+  // At dusk the bright sky does, where it stands behind him: on ears, helmet and fur a rim of its own colour.
+  if(alpOwn[0].w>0.&&moonlight<1.&&!wheel_&&!leather_&&K!=Glass&&K!=Mouth&&K!=Badge){
+    vec3 there_=safe(vec3(discNight.x,.2,discNight.z));
+    lit+=vec3(1.,.47,.3)/film.x*alpOwn[0].w*(1.-moonlight)*(hairy?1.5:1.)*pow(1.-nv,2.4)*smoothstep(-.1,.6,dot(n,there_))*sat(.3-dot(V,there_));
+  }
   // (Dark by moonlight as well.)
   lit*=1.-.7*lash_;
   if(!lock_){
