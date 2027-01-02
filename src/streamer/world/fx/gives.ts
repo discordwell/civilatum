@@ -4,7 +4,7 @@ import { flowing } from '../ride/flow'
 import { skidOf } from '../ride/skid'
 import { headway } from '../ride/splat'
 import { known, TWICE } from '../../roll/knows'
-import { fromThunk, nearThunk, wouldLand } from '../ride/leap'
+import { beats, fromThunk, nearThunk, wouldLand } from '../ride/leap'
 import type { Moment, State, V3, Wheel, World } from '../types'
 import { CONFETTI, CRUMBS, GIVES, RUNS, type Bit, type Gives } from './floors'
 import { lay, next, pm, puff, rut, throwPiece, type Fx, type Lands } from './memory'
@@ -351,7 +351,7 @@ function over(w: World, s: State, r: Wheel): Lands | null {
  */
 const SOFT = 0.55
 function mark(fx: Fx, w: World, s: State, r: Wheel, ticks: number): void {
-  const on = !s.fall && !s.held && !s.rail && !r.air && !r.whole && !r.wet && r.v > 1.5 && !s.odd?.noJump && (r.wait || (s.input.jump && r.crouch > 0.12))
+  const on = !s.fall && !s.held && !s.rail && !r.air && beats(r) && !r.wet && r.v > 1.5 && !s.odd?.noJump && (r.wait || (s.input.jump && r.crouch > 0.12))
   fx.marked = on ? Math.min(12, fx.marked + ticks) : 0
   if (!on) return void (fx.now = null)
   const t = fromThunk(r), round = (2 * Math.PI * r.radius) / r.v

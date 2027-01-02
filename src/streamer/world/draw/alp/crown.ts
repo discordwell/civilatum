@@ -36,6 +36,8 @@ const WOODEN = [1, 1.3, 1.6, 2] as const
 const DIMLY = [0, 0.1, 0.25, 0.4] as const
 /** Grains of its wood, in metres, for a weaker machine. */
 const GRAINS = [0.1, 0.25, 0.4, 0.6, 1.2] as const
+/** On a good machine such a part of what one could not tell there: at all of it the twigs before the sky were others. */
+const WHOLE = 0.5
 /** So much nearer its plainer leaves begin there. */
 const SOONER = [1, 0.6, 0.45, 0.25] as const
 /** The rows of a leaf, from the foot of its stalk to its tip, for each of the four; and whether it has a fold down its middle. */
@@ -185,13 +187,15 @@ void main(){
 #else
   float sun=P_s.w;
 #endif
-  vec3 l=lin(c), t=sieved(l)*1.12;
+  flamesAt(P);
+  vec3 own=lin(c), l=moonseen(own,MOON_TAKES), t=sieved(l)*1.12;
   float open_=C_o.a;
   vec3 lit=leafed(l,t,n,way,sun,.3+.7*open_,thin,wax);
   // In a crown the light goes from leaf to leaf: what has been through one lights the next.
   lit+=l*glow*vec3(.42,.5,.13)*(.1+.34*open_)*(.6+.4*n.y);
   // A wet shine of the sky on the upper side, seen flat.
   if(!under){ float e=1.-max(dot(-way,n),0.); lit+=airAt(normalize(vec3(way.x,abs(way.y)*.3+.25,way.z)))*e*e*e*.16*open_; }
+  if(lamps_>0.) lit+=lanterned(own,sieved(own)*thin,n);
   color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
 }`
 
@@ -304,14 +308,14 @@ void main(){
   c=lin(c);
   r.a*=dark*mix(.12,1.,shut);
   sun*=mix(.4,1.,shut);
+  flamesAt(P);
   vec3 lit=painted(c,n,sun*mix(dark,1.,.35),r,fur*.5);
   // What the leaves over it have let through, and what the grass throws up.
   lit+=c*dark*(shade*vec3(.16,.16,.14)*(.75+.25*n.y)+glow*(vec3(.3,.36,.1)*.2*(.6+.4*n.y)+vec3(.34,.33,.15)*.22*(.55-.45*n.y)));
   // At its edge against the light, where it is rough, and in the moss.
   float e=1.-max(dot(-way,n),0.), into=max(dot(way,key),0.);
   lit+=(c*1.4+.012)*glow*sun*e*e*e*into*(.7+2.2*fur);
-  if(alpCandles[0].w>0.) lit+=candleOn(c,P,n,.45);
-  lit=hazy(lit*besideHisFeet(P,sun)*underHim(P),far,way,P.y);
+  lit=hazy((lit*besideHisFeet(P,sun)+lamplight(c,P,n))*underHim(P),far,way,P.y);
 #ifdef HOLES
   // Where a pixel has one sample only, there is nothing to go thin in: it is there, or it is not; or it is in some of the pictures (steady.ts).
   if(again.z>.5){ if(gone_>0.) partly(1.-gone_); }else if(gone_>.5) discard;
@@ -525,9 +529,9 @@ export function crowns(gl: GL, w: World) {
       const q = what === 'dark' ? p.darkWood : what === 'low' ? p.low : (holes ? Math.hypot(...([0, 1, 2] as const).map((a) => round[0]!.mid[a] - eye[a])) > round[0]!.r + THIN : seen > 0.5) ? p.wood : (holed ??= pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, [...styled('alp'), 'HOLES']))
       const { mid, r } = round[what === 'look' ? 0 : 1]!
       if (!zoned(zone, eye, mid, r) || !sees(see, ...mid, r) || hides?.ball(...mid, r)) return
-      // On a weaker machine corners closer together than one can tell there are one, as everywhere (../lean.ts).
-      // (Its limbs reach far out over whoever comes near: what counts is how far off the trunk is.)
-      const may = leaner ? Math.max(what === 'look' ? 0 : DIMLY[leaner]!, grain[0], WOODEN[leaner]! * grain[1] * Math.max(0, Math.hypot(mid[0] - eye[0], mid[2] - eye[2]) - TRUNK)) : 0
+      // Corners closer together than one can tell there are one, as everywhere (../lean.ts): from the other end of the alp it had been 104,000 triangles, as from below (2027-01-01).
+      // (Its limbs reach far out over whoever comes near: on a weaker machine what counts is how far off the trunk is, on a good one how far off the nearest of them.)
+      const may = leaner ? Math.max(what === 'look' ? 0 : DIMLY[leaner]!, grain[0], WOODEN[leaner]! * grain[1] * Math.max(0, Math.hypot(mid[0] - eye[0], mid[2] - eye[2]) - TRUNK)) : what === 'look' ? WHOLE * grain[1] * (Math.hypot(mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2]) - r) : 0
       let net = -1
       while (net + 1 < GRAINS.length && GRAINS[net + 1]! <= may) net++
       if (net >= 0 && !plainer[net]) lists.later()

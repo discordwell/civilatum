@@ -133,6 +133,7 @@ void main(){
   if(leaf.y!=0.) n=pressed(n,P,front_?leaf.y:-leaf.y);
   if(leaf.x<0.) discard;
   r*=leaf.z;
+  flamesAt(P);
   if(m==${P.bark}.){
     // Cracks along it, and here and there grey where lichen begins.
     vec3 q=blots(P.xz*.7+P.y*.31), q2=blots(vec2(P.x+P.y,P.z-P.y)*2.9);
@@ -150,7 +151,8 @@ void main(){
       }else if(m==${P.moss}.) c*=1.+near_*(.35*(1.-smoothstep(.0,.35,abs(u)))-.12);
       else if(m==${P.cap}.) c*=.9+.2*blots(P.xz*1.3+P.y).g;
     }
-    vec3 l=lin(c);
+    // (By the moon a fern had stayed as green as glass, for what comes through it was asked with all of its colour.)
+    vec3 l=moonseen(lin(c),min(MOON_TAKES*1.5,1.));
     lit=softlit(l,n,way,sun,r,m==${P.needle}.?.42:thin);
     // A leaf is thin: whoever looks at its shaded side sees the sky of the other one through it. Without that every fern had been black against the sky.
     bool leafy=m==0.||m==2.||(m>${P.blade - 0.5}&&m<${P.plume - 0.5});

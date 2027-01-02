@@ -86,3 +86,58 @@ export function* dairy(m: Sculpt, whole: boolean) {
   m.part(whole ? 'whole' : 'wheel', start)
   yield
 }
+
+// The alp's uncut cheese. One continuous surface from pole to pole, through a broad, nearly flat tread.
+export function roundWax(m: Sculpt, level: number) {
+  const slices = [52, 100, 184][level]
+  const rings = [[0, 0.62], [0, 0.54, 0.62, 0.633], [0, 0.32, 0.54, 0.604, 0.62, 0.633]][level]
+  const face = rings.length, bend = [4, 7, 11][level]
+  const tread = [[0.083, 0.055, 0], [0.083, 0.055, 0], [0.17, 0.083, 0.07, 0.055, 0]][level]
+  const steps = face + bend + tread.length, start = m.count
+  const profile = Array.from({ length: steps + 1 }, (_, i) => {
+    if (i < face) {
+      const r = rings[i], inset = r <= 0.62 ? 0.003 : 0
+      return { r, z: 0.496 - 0.033 * r * r - inset, dr: 1, dz: -0.066 * r }
+    }
+    if (i > face + bend) {
+      const z = tread[i - face - bend - 1]
+      return { r: 1 - 0.046 * z * z, z, dr: 0.092 * z, dz: -1 }
+    }
+    const t = (i - face) / bend, u = 1 - t
+    const curve = (a: number, b: number, c: number, d: number) => ({
+      p: u ** 3 * a + 3 * u * t * (u * b + t * c) + t ** 3 * d,
+      slope: u * u * (b - a) + 2 * t * u * (c - b) + t * t * (d - c),
+    })
+    const r = curve(0.78, 0.952, 0.994, 0.9971), z = curve(0.476, 0.467, 0.385, 0.25)
+    return { r: r.p, z: z.p, dr: r.slope, dz: z.slope }
+  })
+  const ring = (u: number, v: number, normal = false): V3 => {
+    const side = v < 0.5 ? -1 : 1, a = tau * u
+    const { r, z, dr, dz } = profile[Math.round(steps * (1 - Math.abs(2 * v - 1)))]
+    const l = Math.hypot(dr, dz)
+    const lift = z < 0.06 ? 0.011 * Math.min(1, Math.max(0, (0.8 - u) * 80), u * 80) : 0
+    const radius = normal ? -dz / l : r + lift
+    const x = Math.sin(a) * radius, y = -Math.cos(a) * radius
+    if (normal) return [x, y, side * dr / l]
+    // Both stickers curl at the same corner of the drawing.
+    const corner = side * (0.362 * x + 0.932 * y) * 0.8 + (0.932 * x - 0.362 * y) * 0.6
+    const lip = r === 0.62 ? 0.014 * Math.max(0, (corner - 0.603) / 0.017) ** 2 : 0
+    return [x, y, side * (z + lip)]
+  }
+  m.patch(0, c.Wax, slices, steps * 2, ring, () => [0], false, (u, v) => ring(u, v, true))
+  pullTab(m, level)
+  return { start, n: m.count - start }
+}
+
+// The tab at turn zero (user, 2027-01-01). Straight here. The skin bends it down to the wheel in fit.ts.
+function pullTab(m: Sculpt, level: number) {
+  const w = [8, 12, 20][level], h = [8, 14, 22][level]
+  const circle = (q: number) => Math.sign(q) * Math.sqrt(Math.abs(q))
+  const flap = (u: number, v: number): V3 => {
+    const a = tau * u, z = circle(Math.sin(a)), top = circle(Math.cos(a))
+    const tip = Math.max(0, (v - 0.78) / 0.22)
+    const width = (0.063 + 0.022 * v) * Math.sqrt(Math.max(0, 1 - tip * tip))
+    return [v * 0.352, (0.0125 * top + 0.005 * z * z) * (1 - tip ** 6), width * z]
+  }
+  m.patch(0, c.Wax, w, h, flap, (u, v) => [v, circle(Math.cos(tau * u)), circle(Math.sin(tau * u)), 1])
+}

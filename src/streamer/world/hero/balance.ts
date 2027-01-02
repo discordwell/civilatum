@@ -24,7 +24,7 @@ function over(s: State, r: Wheel): number {
 const quick = (t: number, i: number): number => 0.6 * Math.sin(t * 23 + i * 2.1) + 0.4 * Math.sin(t * 37 + i)
 const slow = (t: number, i: number): number => 0.6 * Math.sin(t * 7.3 + i * 2.6) + 0.4 * Math.sin(t * 11.9 + i * 4)
 
-/** `proudly`: deep in a bend that holds he turns round to us. */
+/** `proudly`: deep in a bend that holds he turns round to us. (Not on the alp; there his tail hangs the deeper the higher his arm goes: both up, they were a loop of rope, 2027-01-02.) */
 export function balances(p: Pose, s: State, r: Wheel, eye: number, proudly = true) {
   const t = s.tick / 60, far = over(s, r), k = Math.abs(far), side = Math.sign(far) || 1
   const works = ease((k - 0.05) / 0.3), much = ease((k - 0.3) / 0.45)
@@ -36,7 +36,7 @@ export function balances(p: Pose, s: State, r: Wheel, eye: number, proudly = tru
     const high = mix(-0.55, -0.12, works) + 1.0 * much + goes + 0.13 * works * slow(t, 0) + shakes * quick(t, 0)
     const low = mix(-0.55, -0.42, works) + 0.2 * much - goes * 0.5 + 0.13 * works * slow(t, 1) + shakes * quick(t, 1)
     holds(p, works * 0.92, eye, { left: side > 0 ? high : low, right: side > 0 ? low : high, far: mix(0.9, 1.2, much), tilt: r.lean + p.side })
-    toward(p, works, { ...FACES.works, gaze: [4, -0.6, side * 1.4], ears: 0.25 + 0.5 * much, splay: 0.3 + 0.5 * much, lift: 0.28 * much, wag: 0.5 })
+    toward(p, works, { ...FACES.works, gaze: [4, -0.6, side * 1.4], ears: 0.25 + 0.5 * much, splay: 0.3 + 0.5 * much, lift: (proudly ? 0.28 : -0.42) * much, wag: 0.5 })
   }
   if (!proudly) return
   // Deep in a bend, and it holds: did you see that?

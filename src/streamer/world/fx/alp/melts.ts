@@ -16,11 +16,12 @@ const WARM = { from: 8.45, over: 0.9, flow: 0.9 } as const
 const SOON = 0.95, COOLS = 0.975, LEAST = 0.16
 /** So many metres of his way it runs, and so many seconds it takes until there is enough of it again. */
 const GUSH = { long: 4.8, rests: 6 } as const
-/** In metres: from one stroke to the next (half a wheel), how long it is, and half as wide as it is; and the seconds it lies there. */
-const STROKE = { every: [0.6, 1.2], long: [0.28, 0.75], half: [0.075, 0.12], lasts: 4 } as const
+/** In metres: how long a stroke is, half as wide as it is, and how much dry ground there is before the next one; and the seconds it lies there. Spoonfuls, and never one that runs into the next: that was a yellow stripe to the edge of the
+ * picture (two art directors, 2027-01-01). */
+export const STROKE = { long: [0.22, 0.55], half: [0.055, 0.1], dry: [0.35, 0.8], lasts: 3 } as const
 
-export interface Runs { warm: number; /** Metres this gush has still to go; and the tick from which on there may be another. */ left: number; again: number; /** Metres to the next stroke; and how much of a drop there is. */ next: number; owes: number }
-export const cold = (): Runs => ({ warm: 0, left: 0, again: 0, next: 0, owes: 0 })
+export interface Runs { warm: number; /** Metres this gush has still to go; and the tick from which on there may be another. */ left: number; again: number; /** Metres to the end of the next stroke, and how long that one is; and how much of a drop there is. */ next: number; long: number; owes: number }
+export const cold = (): Runs => ({ warm: 0, left: 0, again: 0, next: 0, long: 0, owes: 0 })
 
 export function melts(t: Thrown, w: World, s: State, p: Step, me: Runs, next: () => number): void {
   const r = s.ride, on = p.rides && !p.air && !p.iron && p.deep < 0.02 && r.kind === 'wheel' && !r.snow
@@ -39,9 +40,11 @@ export function melts(t: Thrown, w: World, s: State, p: Step, me: Runs, next: ()
   me.next -= go
   // (In the grass it only drips: over the tufts it lay like a board.)
   if (me.next <= 0 && p.floor !== 'grass') {
-    me.next = from(STROKE.every)
-    const long = from(STROKE.long), at = add(add(p.at, p.right, edgeAt(r) * 0.8 + (next() - 0.5) * 0.56), p.ahead, -0.06 * way), to = add(add(at, p.ahead, -way * long), p.right, (next() - 0.5) * 0.3 * long)
+    const long = me.long || STROKE.long[0], at = add(add(p.at, p.right, edgeAt(r) * 0.8 + (next() - 0.5) * 0.56), p.ahead, -0.06 * way), to = add(add(at, p.ahead, -way * long), p.right, (next() - 0.5) * 0.3 * long)
     mark(t, p.tick, to, at, p.up, from(STROKE.half), 1, STROKE.lasts, next(), MARK.melt)
+    me.long = from(STROKE.long)
+    // (It is laid from its end back, and is round at both: half its width goes beyond each.)
+    me.next = from(STROKE.dry) + me.long
   }
   me.owes += go * (1.6 + 1.6 * Math.abs(outside))
   for (; me.owes >= 1; me.owes--) {

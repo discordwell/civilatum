@@ -3,6 +3,7 @@
 import { AIR, RAYS } from './light'
 import { DARKENS, TOUCHES } from './alp/contact'
 import { ALP_FILM } from './alp/film'
+import { HALOS } from './alp/lamps'
 import { SHAFT, SHAFT_SEEN } from './alp/shaft'
 import { HEAVEN, LIGHT } from './shade'
 import { FLITTED, NOWHERE, WENT } from './went'
@@ -174,9 +175,12 @@ void main(){
     float far=metres(q), k=softly(far);
     k=smoothstep(.4,2.,k)*max(k,.01);
     // Light that is far above white would make balls of single dots.
-    vec3 c=min(unpacked(texture(layer,q).rgb),vec3(6.));
+    vec3 c=unpacked(texture(layer,q).rgb);
 #ifdef TOUCH
-    c=darkened(c,texture(corners,q).r);
+    // But the sun is no dot: cut down to six it was a flat disc, and had no glow.
+    c=darkened(min(c,vec3(far>8e3?40.:6.)),texture(corners,q).r);
+#else
+    c=min(c,vec3(6.));
 #endif
     sum+=vec4(c*k,k);
   }
@@ -292,6 +296,7 @@ uniform float touches;   // 1: the shade of corners is the alp's own (alp/contac
 #ifndef PRINTS
 ${SHAFT}
 ${SHAFT_SEEN}
+${HALOS}
 #endif
 #endif
 /** The lowest quality has one sample a pixel: its steps are blurred along the edge they are on (after FXAA). */
@@ -444,6 +449,7 @@ void main(){
   }
 #if AS_ALP
   if(gap.z>0.) c+=shaft_(way,far,fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))+again.x));
+  if(alpNight.w>0.&&alpLamps[0].w>0.){ float l=length(way); c+=halos_(way/l,far*l); }
 #endif
   if(has.y>.5){
     vec4 s=texture(soft,uv);

@@ -1,9 +1,10 @@
 // The brook of the alp (Place.runs). It is drawn when everything else is in the picture and has settled: that picture is copied, and the water is laid over it, so that it can show what is behind it, bent, and what is over it, upside down.
 // First whatever stands near it is made wet, then comes its skin, then what leaps, flies and hangs in the air.
-import type { State, Stream, Style, World } from '../../types'
+import type { State, Stream, Style, V3, World } from '../../types'
 import { planes, seesBox, type View } from '../eye'
 import { foams } from '../foam'
 import { bindTexture, compiled, FULL, grid, openTexture, pass, target, whole, type GL, type Pass, type Target } from '../gpu'
+import type { Hides } from '../hidden'
 import { rays } from '../lens'
 import type { Counted } from '../still'
 import { styled } from '../surface'
@@ -140,14 +141,16 @@ export function brooks(gl: GL, w: World) {
       loading = null
     },
     /** `begin` gives a program what they all get. `fine`: 0 to 2, how good the picture is; at 0 nothing is copied, and one looks through it as through a pane. */
-    draw(style: Style, s: State, view: View, screen: Target, fine: number, begin: (p: Pass) => void, cost: Counted): void {
+    draw(style: Style, s: State, view: View, screen: Target, fine: number, begin: (p: Pass) => void, cost: Counted, /** Who lies behind what the last pictures showed (hidden.ts). */ hides: Hides | null = null): void {
       if (loading) for (const _ of this.load());
       const { stream, nets, races, leaps, drops, mists, ...tex } = made!, see = planes(view.vp), { map } = stream
-      const here = nets.filter((_, i) => seesBox(see, stream.nets[i]!.low, stream.nets[i]!.high))
+      const sees = (low: V3, top: V3): boolean => seesBox(see, low, top) && !hides?.box(low, top), inside = nets.filter((_, i) => seesBox(see, stream.nets[i]!.low, stream.nets[i]!.high)), here = inside.filter((net) => { const { low, high } = stream.nets[nets.indexOf(net)]!; return !hides?.box(low, high) })
       // Whoever has none of it in sight pays nothing for it.
-      if (!here.length && !stream.leaps.some(({ edge, falls }) => seesBox(see, [edge[0]![0] - REACH, edge[0]![1] - falls - 2, edge[0]![2] - REACH], [edge[0]![0] + REACH, edge[0]![1] + 3, edge[0]![2] + REACH]))) return
+      const falling = stream.leaps.map(({ edge, falls }) => sees([edge[0]![0] - REACH, edge[0]![1] - falls - 2, edge[0]![2] - REACH], [edge[0]![0] + REACH, edge[0]![1] + 3, edge[0]![2] + REACH]))
       const away = ({ low, high: top }: Stream['nets'][number]): number => Math.hypot(Math.max(low[0] - view.at[0], 0, view.at[0] - top[0]), Math.max(low[2] - view.at[2], 0, view.at[2] - top[2]))
-      const near = Math.min(...here.map((net) => away(stream.nets[nets.indexOf(net)]!)), Infinity)
+      // (What is wet beside it may look out from behind what hides the water.)
+      const near = Math.min(...inside.map((net) => away(stream.nets[nets.indexOf(net)]!)), Infinity)
+      if (!here.length && !falling.includes(true) && near >= WETS) return
       const p = of(style), plain = fine < 1, [wide, high] = [screen.w, screen.h]
       const told = (q: Pass): void => {
         begin(q)
@@ -220,16 +223,22 @@ export function brooks(gl: GL, w: World) {
         gl.disable(gl.DEPTH_TEST)
       }
       gl.colorMask(true, true, true, false)
-      const flies = (q: Pass, n: number, vao: WebGLVertexArrayObject, corners: boolean): void => {
+      const flies = (q: Pass, n: number, vao: WebGLVertexArrayObject, corners: boolean, first = 0): void => {
         told(q)
         gl.uniformMatrix4fv(q.at('vp'), false, view.vp)
         gl.bindVertexArray(vao)
         if (corners) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n)
-        else gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, 0)
+        else gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, first * 2)
         cost.triangles += corners ? n * 2 : n / 3
         cost.calls++
       }
-      flies(p.leap, leaps.n, leaps.vao, false)
+      // Of the sheets only those that are in the picture, each is as long as the next in that net.
+      for (let i = 0, each = leaps.n / falling.length; i < falling.length; i++) if (falling[i]) {
+        let to = i + 1
+        while (falling[to]) to++
+        flies(p.leap, each * (to - i), leaps.vao, false, each * i)
+        i = to
+      }
       flies(p.drop, plain ? Math.ceil(drops.n / 3) : drops.n, drops.vao, true)
       if (!plain) {
         // Where they are is another place in every picture: that is said after them.

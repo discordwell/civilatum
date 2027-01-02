@@ -1,5 +1,5 @@
-// What is kept for some metres and then drawn anew: the wide shadow, the world from above, the cover of the grass, what stands still in the shadow round him. On a good machine each is drawn whole as soon as it is due. A
-// weaker one draws it a part at a time, one part in a picture, while the one before is still shown: whole they came three in one picture now and then, and that was three times as heavy as all others (2027-01-01).
+// What is kept for some metres and then drawn anew: the wide shadow, the world from above, the cover of the grass, what stands still in the shadow round him. On the alp each is
+// drawn a part at a time, one part in a picture, while the one before is still shown: whole they came three in one picture now and then, and that was three times as heavy as all others (2027-01-01).
 import type { Target } from './gpu'
 import type { Part } from './still'
 

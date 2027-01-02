@@ -44,12 +44,13 @@ function shingle(s: Sink, { u, z, wide, long, seed, c, curl, skew, split }: Shin
     const rows = [0, 0.62, 1].map((v, r): V3[] => {
       const x = (v - 1) * long + slip, base = 0.05 + 0.42 * v
       const top = Array.from({ length: cols + 1 }, (_, j): V3 => {
-        const w = (b + ((a - b) * j) / cols) * wide, across = w / wide
+        const w = (a + ((b - a) * j) / cols) * wide, across = w / wide
         const y = base + thick * (r === 2 ? 0.72 : 1) + curl * (4 * across * across + v * v * 0.8) + 0.045 * hills(across * 5 + seed, v * 2 + seed * 0.3, 41)
         return [x * cs - w * sn + (r === 2 ? 0.16 * (dice(seed + j * 3 + i) - 0.6) : 0), y, w * cs + x * sn]
       })
       const low = base + curl * (r === 2 ? 1.4 : 0.4)
-      return [...top, [x, low - 0.02, a * wide + x * sn], [x, low - 0.02, b * wide + x * sn]]
+      // (Round from its one side over its back to the other, as `skin` wants it. The other way round every shingle looked into the house: the roof was lit from below, black in the sun, until one was so far off that the plain ones came.)
+      return [...top, [x, low - 0.02, b * wide + x * sn], [x, low - 0.02, a * wide + x * sn]]
     }).map((r) => r.map(([x, y, w]): V3 => [x + u, y, w + z]))
     // (One colour from its head to its foot: of two there was a straight edge across every row of them, like a pane laid over the roof.)
     skin(s, rows, (_, j) => (j < cols ? c : paler(c, 0.8)), ALP.shingle)
