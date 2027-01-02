@@ -291,7 +291,8 @@ void leathered(vec3 n,vec3 V,float px){
     c=mix(c,vec3(.5,.4,.26),seam);
   }else{ c=mix(c*1.7,vec3(.3,.2,.12),.35*b.b); lamp_+=(glow*.12+shade*.2)*smoothstep(.2,.9,length(Q.xz)); }
   paints(c,m,.15,1.);
-  flashes(m,.46,.035*(1.-seam));
+  // (Hardly any of it: at night the moon stood in it from ear to chin, a white bar beside his cheek. Two art directors, 2027-01-02.)
+  flashes(m,.46,.012*(1.-seam)*(1.-.8*moonlight));
   shows(reflect(-V,m),.5,.025*(1.-seam));
 }
 `
@@ -595,13 +596,13 @@ void main(){
     edge_=mix(mix(.06,1.,smoothstep(.8,.985,detail.x)),1.,inner);
     lit=mix(lit,lit*mix(vec3(.3,.23,.27),vec3(1.),edge_),(1.-inner)*min(moonlight*1.5,1.));
   }
-  if(moonlight>0.&&!lock_&&!wheel_&&K!=Glass&&K!=Mouth) lit+=edge_*glow*moonlight*(1.-.5*colours_)*(.25+.75*edges_)*pow(1.-nv,4.5)*smoothstep(-.25,.5,dot(n,key))*sat(.35-dot(V,key))*3.4*(K==Tape||K==Hem||K==Badge?.1:1.);
+  if(moonlight>0.&&!lock_&&!wheel_&&K!=Glass&&K!=Mouth) lit+=edge_*glow*moonlight*(1.-.5*colours_)*(.25+.75*edges_)*pow(1.-nv,4.5)*smoothstep(-.25,.5,dot(n,key))*sat(.35-dot(V,key))*3.4*(leather_?0.:K==Badge?.1:1.);
   if(moonlight>0.&&!wheel_){
     float side=dot(n,key);
     // (An edge, and no veil: broad as it was it lay over his brow and his helmet as chalk.)
     float rim=1.6*edge_*pow(1.-nv,7.)*smoothstep(-.52,.56,side+n.y*.6)*(.75+.41*edges_);
     // (Not on his strap and his badge: they had been two strokes of chalk.)
-    lit+=glow*rim*moonlight*(1.-.5*colours_)*(hairy?1.25:K==Tape||K==Hem||K==Badge?.06:.6);
+    lit+=glow*rim*moonlight*(1.-.5*colours_)*(hairy?1.25:leather_?0.:K==Badge?.06:.6);
     if(K==Ear) lit+=glow*vec3(.38,.26,.21)*rim*moonlight;
     if(metal_) lit+=glow*moonlight*.48*pow(sat(dot(looks,safe(V+key))),50.);
     // And on the side of a flame gold lies along it: the two of them side by side on him, where he rides out of the one into the other.
