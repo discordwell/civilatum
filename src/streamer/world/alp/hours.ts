@@ -50,14 +50,14 @@ const DAY: readonly Key[] = [
   { at: 0.7, round: 206, high: 15, seen: -1.6, night: 0.12, light: { top: [0.26, 0.31, 0.56], low: [0.82, 0.55, 0.52], glow: [0.62, 0.5, 0.56], shade: [0.5, 0.53, 0.82], clouds: 0.35 }, far: [160, 2600], mood: { sun: 1.2, film: 0.92, gold: 0, dust: 0.5 },
     belt: 1, airy: -0.8, bright: 27, tint: [1.08, 0.88, 1], full: 1.35, flare: [1.6, 0.62, 0.3], peak: [4.6, 0.92, 0.3], peakSky: [0.17, 0.2, 0.42], heap: [4.4, 1.05, 0.42], crest: [0.44, 0.34, 0.45], hollow: [0.185, 0.25, 0.49], deep: [0.075, 0.115, 0.28], glare: 0.5, haze: 1, rose: 1, dusk: 0.035, stars: 0.08, cirrus: 1, mist: 0.5, wisps: 0.6 },
   { at: 0.83, round: 47, high: 20, seen: 13, night: 0.75,
-    light: { top: [0.12, 0.16, 0.36], low: [0.36, 0.34, 0.5], glow: [0.64, 0.75, 0.94],
+    light: { top: [0.12, 0.16, 0.36], low: [0.36, 0.34, 0.5], glow: [0.68, 0.8, 1],
       shade: [0.21, 0.29, 0.5], clouds: 0.3 },
     far: [160, 2600], mood: { sun: 1, film: 1.05, gold: 0, dust: 0.25 },
     belt: 0.6, airy: -4.5, bright: 34, tint: [0.8, 0.9, 1.3], full: 1.1, flare: [0.5, 0.6, 0.85], peak: [0.2, 0.25, 0.4], peakSky: [0.06, 0.085, 0.19], heap: [0.15, 0.19, 0.32], crest: [0.24, 0.3, 0.48], hollow: [0.075, 0.1, 0.2], deep: [0.03, 0.045, 0.11], glare: 0.3, haze: 0.8, rose: 1, dusk: 0, stars: 0.7, cirrus: 0.4, mist: 0.6, wisps: 0.5 },
   // More stars than one has ever seen, and a moon that is enough to go by.
   // (It stands where the sun of the morning stood, so it comes across every way too, and at the title it is high on the left: opposite the red of the evening, as a full one does. From there it shines on him from the front as often as from behind: with the third more that it had had in the south-west that was a grey day.)
   { at: 1, round: 47, high: 22, seen: 19, night: 1,
-    light: { top: [0.07, 0.1, 0.26], low: [0.2, 0.26, 0.46], glow: [0.76, 0.89, 1.12],
+    light: { top: [0.07, 0.1, 0.26], low: [0.2, 0.26, 0.46], glow: [0.83, 0.97, 1.21],
       shade: [0.185, 0.26, 0.46], clouds: 0.25 },
     far: [160, 2800], mood: { sun: 1.1, film: 1.05, gold: 0, dust: 0.25 },
     belt: 0, airy: -5.5, bright: 22, tint: [0.62, 0.85, 1.5], full: 1.1, flare: [0.6, 0.72, 1],

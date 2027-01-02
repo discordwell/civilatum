@@ -324,6 +324,8 @@ void main(){
   // In the pool of a lantern an eye has got used to the flame: there the moon is half as strong on him, or his brown had been washed out by the two of them together.
   sun*=1.-.45*colours_;
   vec3 all_=lamps(n);
+  // Where the moon stands behind him somebody holds a sheet of paper on our side, or he was a dark thing in a silver meadow for half of the ride.
+  if(moonlight>0.) all_+=his*moonlight*vec3(.215,.24,.265)*sat(.15-1.3*dot(V,key))*(.35+.65*smoothstep(-.35,.9,dot(n,lantern.xyz)))*(1.-.8*colours_);
   takes_=alpNight.z*(1.-.9*colours_);
   // His cheese gets no more of it than there is light to be seen by: in the cellar it had been as bright as at noon.
   if(wheel_) lent_=lent(r);
@@ -543,6 +545,8 @@ void main(){
   if(snow_>0.) lit=mix(lit,painted(white_,n,sun,r,.7)+snows,snow_);
   if(chips_>0.) lit=mix(lit,painted(vec3(.72,.5,.27),n,sun,r,soft_)+crumbs,chips_);
   if(wheel_) lit*=shaded_under();
+  // And then the moon draws a line round him, on the side it stands on: over his helmet, round his ears, along the rind.
+  if(moonlight>0.&&!lock_&&K!=Glass&&K!=Mouth) lit+=glow*moonlight*(1.-.5*colours_)*(.25+.75*sun)*pow(1.-nv,2.3)*smoothstep(-.25,.5,dot(n,key))*sat(.35-dot(V,key))*2.6*(wheel_?.7:K==Tape||K==Hem||K==Badge?.1:1.);
   if(moonlight>0.&&!wheel_){
     float side=dot(n,key);
     float rim=sq(1.-nv)*smoothstep(-.52,.56,side+n.y*.6)*(.75+.41*sun);
