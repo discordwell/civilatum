@@ -72,9 +72,9 @@ export function reaches(p: Pose, at: number, r: Wheel, mine: number, dips: numbe
 /** The foot that goes on ahead with the edge is the last one to let go, and before it does a paw is down there beside it (`at`: so far beyond the edge; `side`: in radii from the middle, on the red rim, or his own leg hides it): 60 ms at a trot, in radians of the turn from when to when. So nobody
  * has to guess what holds him while that foot is on its way back (an art director, 2027-01-01). Standing he needs none, and at a gallop nobody would see it. */
 const PAW = { at: 0.3, side: 0.47, from: -0.36, to: 0.16, soft: 0.16, slow: 1.6, fast: 8 } as const
-/** Where that paw lies, over the place he stands on and in his own measure, and how much it does; `near`: which one, 0 or 1. */
-export function props(r: Wheel, mine: number, dips: number, near: 0 | 1): { paw: 0 | 1; at: V3; much: number } | null {
+/** Where that paw lies, over the place he stands on and in his own measure, and how much it does. `eye`: whoever looks, round from where he goes: it is the paw on that side; from before him and from behind it would lie right before his leg, and the two were one. */
+export function props(r: Wheel, mine: number, dips: number, eye: number): { paw: 0 | 1; at: V3; much: number } | null {
   if (r.air || r.whole || r.danger || r.v < PAW.slow || r.v > PAW.fast) return null
-  const a = wrap(turnSeen(r) - Math.PI), much = ease((a - PAW.from) / PAW.soft + 1) * (1 - ease((a - PAW.to) / PAW.soft)), to = a + T.wedge + PAW.at, radius = r.radius / mine
+  const near = eye < 0 ? 1 : 0, a = wrap(turnSeen(r) - Math.PI), much = ease((a - PAW.from) / PAW.soft + 1) * (1 - ease((a - PAW.to) / PAW.soft)) * ease((Math.abs(Math.sin(eye)) - 0.45) / 0.25), to = a + T.wedge + PAW.at, radius = r.radius / mine
   return much > 0 ? { paw: near, at: [radius * Math.sin(to), radius * (Math.cos(to) - 1) + dips + 0.07, (near * 2 - 1) * PAW.side * radius], much } : null
 }

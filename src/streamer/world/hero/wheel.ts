@@ -257,7 +257,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   turnsSlowly(m, s, p)
   levels(p, upright, foot)
   if (level && !r.air && !steps) turnsOut(p)
-  const mine = size * grown(s), paw = level && !r.wet && !r.ring && !s.gifts?.in && !s.act && !planted ? props(r, mine, (r.radius / mine) * (1 - Math.cos(dipsAt(r.turn) * 0.68)), eye < 0 ? 1 : 0) : null
+  const mine = size * grown(s), paw = level && !r.wet && !r.ring && !s.gifts?.in && !s.act && !planted ? props(r, mine, (r.radius / mine) * (1 - Math.cos(dipsAt(r.turn) * 0.68)), eye) : null
   // (For it he bends down a little further, from the hips.)
   if (paw) p.roll -= 0.22 * paw.much
   const his = scale(foot, mine)
