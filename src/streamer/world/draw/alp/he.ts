@@ -424,7 +424,7 @@ void main(){
         float shut_=smoothstep(.8,.97,face.x), off_=abs(detail.y-.159);
         c*=mix(mix(abs(detail.x)>1.5?.55:.16,1.,smoothstep(.1,.32,detail.y)),mix(.8,1.,smoothstep(.0,.2,off_)),shut_)*(1.-.45*smoothstep(.5,1.,detail.y));
         // Open, the rim of the lower one is wet skin, a fine line between fur and eye all the way round (an art director, 2027-01-02).
-        if(abs(detail.x)>1.5) c=mix(c,vec3(.3,.105,.065),(1.-shut_)*(1.-smoothstep(.12,.17+2.*px,detail.y))*(1.-smoothstep(.07,.14,abs(Q.z)-.365)));
+        if(abs(detail.x)>1.5) c=mix(c,vec3(.19,.085,.05),.8*(1.-shut_)*(1.-smoothstep(.12,.155+1.5*px,detail.y))*(1.-smoothstep(.07,.14,abs(Q.z)-.365)));
         // Shut, there is one dark line of lashes where the two lids meet, along the bow they meet in, a little broader towards the outer corner and gone at both ends (an art director, 2027-01-02). (There they lie over each other: from the middle of that on both are the same.)
         if(shut_>0.){
           float side_=(abs(Q.z)-.365)/.18, line_=max(.009+.017*smoothstep(-.7,.7,side_),px*2.6)*sqrt(max(0.,1.-side_*side_)), soft_l=px*2.5+.004;

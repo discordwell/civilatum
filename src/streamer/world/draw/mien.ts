@@ -156,6 +156,8 @@ ${once ? `  // On the alp they go with his eyes, down when he looks down; and un
   float looks_=normalize(LOOKS).y, goes_=mix(.62*clamp(-looks_-.1,0.,.62)*(1.-.8*clamp(face.y*1.6,0.,1.)),.98*clamp(-looks_-.03,0.,.66)*(1.-.7*clamp(face.y*1.6,0.,1.)),HIGH_UP)-.12*clamp(looks_,0.,.5)-.17*WRY*d;
   // In a blink the lower one waits, and comes to meet the other only in the last third.
   shut=clamp(shut+max(d,0.)*LATER,0.,1.);
+  // Shut they meet high enough that his cheek does not hide where: a bow, as when he laughs.
+  meet=mix(meet,max(meet,.36),smoothstep(.6,1.,shut)*HIGH_UP);
   // Open as wide as he can there is still a rim of lid over the ball, or it stands before his head and not in it (a stranger, 2027-01-02). From above one sees more of the lid than of the eye, and he was sullen: there it is higher.
   return vec2(mix(mix(1.28+.25*face.y,1.02+.12*face.y,HIGH_UP)+.1*ARCH-goes_*(1.-.6*TUCKED)+.28*TUCKED,meet-.07,smoothstep(0.,1.,shut)),mix(mix(-1.22,-1.13,HIGH_UP)-.2*face.y*(1.-.5*HIGH_UP)+.1*WRY*d,meet+.07,max(lower*mix(.5,.57,HIGH_UP),mix(shut,smoothstep(.62,1.,shut),HIGH_UP))));
 }
