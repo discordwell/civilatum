@@ -31,8 +31,8 @@ export function lens(gl: GL) {
     corners: pass(gl, FULL, CORNERS), even: pass(gl, FULL, EVEN), soft: pass(gl, FULL, SOFT), blur: pass(gl, FULL, BLUR), down: pass(gl, FULL, DOWN), up: pass(gl, FULL, UP),
   } : null
   /** Those of the alp, which has a soft dark of its own where two things meet (alp/contact.ts). */
-  let own_: Record<'corners' | 'even' | 'soft', Pass> | null = null
-  const own = () => (own_ ??= { corners: pass(gl, FULL, CORNERS, ['TOUCH']), even: pass(gl, FULL, EVEN, ['TOUCH']), soft: pass(gl, FULL, SOFT, ['TOUCH']) })
+  let own_: Record<'corners' | 'even' | 'soft' | 'blur', Pass> | null = null
+  const own = () => (own_ ??= { corners: pass(gl, FULL, CORNERS, ['TOUCH']), even: pass(gl, FULL, EVEN, ['TOUCH']), soft: pass(gl, FULL, SOFT, ['TOUCH']), blur: pass(gl, FULL, BLUR, ['TURNS']) })
   const pics = rich ? { corners: target(gl, 'soft'), even: target(gl, 'soft'), soft: target(gl, 'soft'), blurred: target(gl, 'soft'), again: target(gl, 'soft') } : null
   const halo: Target[] = rich ? Array.from({ length: HALVES }, () => target(gl, 'light')) : []
   const one = () => gl.drawArrays(gl.TRIANGLES, 0, 3)
@@ -44,13 +44,13 @@ export function lens(gl: GL) {
     /** All it draws with, on the alp or elsewhere. */
     passes: (alp = false): readonly Pass[] => Object.values({ ...p, ...(alp && rich ? own() : {}) }),
     corners: () => pics?.even.color ?? null, soft: () => pics?.again.color ?? null, halo: () => halo[0]?.color ?? null,
-    /** `fine`: 0 nothing of it, 1 what is cheap, 2 all. `sharp`: metres to him. `finds`: he is what one looks at (Eye.both). `alp`: how weak the machine is there, and the near shadow. */
-    through(screen: Target, wideShade: WebGLTexture | null, view: View, fine: number, sharp: number, soft?: number, finds = false, alp: { level: number; nearShade: WebGLTexture | null } | null = null): Lens {
+    /** `fine`: 0 nothing of it, 1 what is cheap, 2 all. `sharp`: metres to him. `finds`: he is what one looks at (Eye.both). `alp`: how weak the machine is there, the near shadow, and which of the pictures that are laid over each other this is. */
+    through(screen: Target, wideShade: WebGLTexture | null, view: View, fine: number, sharp: number, soft?: number, finds = false, alp: { level: number; nearShade: WebGLTexture | null; nth: number } | null = null): Lens {
       const { w, h } = screen, small = finds && soft === undefined ? smooth((FINDS.from - FINDS.tall / (2 * sharp * view.high)) / (FINDS.from - FINDS.to)) : 0
       const open = OPEN * Math.min(1.7, Math.max(0.6, 0.52 / view.high)) * (soft ?? 0.3 + 0.7 * smooth((5.6 - sharp) / 2.6))
       const at: Lens['at'] = [sharp, (Math.max(open, FINDS.by * sharp * small) * h) / 1080, (MOST * h) / 1080, soft ? 1 : 0]
       if (!p || !pics || !fine) return { at, has: [0, 0, 0] }
-      const touches = !!alp && !CONTACT.off, { corners, even, soft: softens } = touches ? own() : p
+      const touches = !!alp && !CONTACT.off, { corners, even, soft: softens } = touches ? own() : p, blur = alp ? own().blur : p.blur
       gl.disable(gl.DEPTH_TEST)
       gl.disable(gl.BLEND)
       whole(gl)
@@ -88,13 +88,14 @@ export function lens(gl: GL) {
         gl.uniform2f(softens.at('size'), w, h)
         gl.uniform4f(softens.at('lens'), ...at)
         one()
-        p.blur.use()
+        blur.use()
         for (const [from, to, most] of [[pics.soft, pics.blurred, at[2]], [pics.blurred, pics.again, at[2] * 0.5]] as const) {
           to.begin(w2, h2)
-          p.blur.use()
-          read(p.blur, 'layer', 1, from.color)
-          gl.uniform2f(p.blur.at('size'), w2, h2)
-          gl.uniform1f(p.blur.at('most'), most)
+          blur.use()
+          read(blur, 'layer', 1, from.color)
+          gl.uniform2f(blur.at('size'), w2, h2)
+          gl.uniform1f(blur.at('most'), most)
+          if (alp) { const a = alp.nth * 2.39996 + (to === pics.again ? 1.2 : 0); gl.uniform2f(blur.at('turn'), Math.cos(a), Math.sin(a)) }
           one()
         }
       }
