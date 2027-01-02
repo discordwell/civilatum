@@ -320,6 +320,21 @@ it('whoever steers a little at a bank he does not get up is not left standing th
   expect(longest / 60).toBeLessThan(9)
 })
 
+// The bell of the ox was drawn anew in every picture and so had one colour, as fresh from the mould beside the others (an art director, 2027-01-02): only what is copies gets what it is made of.
+it('hangs the bells of whoever moves as it hangs the others, cast and where he is now, and that of the ox alone has been out in the rain', () => {
+  const { s, goes } = begins()
+  goes({}, () => false, 30)
+  const old: string[] = []
+  for (const a of bellsOf(w)) {
+    const hangs = a.copies!(s.cast[a.id] as never), brass = hangs[0]!, at = a.bell.on?.(s)?.at ?? a.bell.at
+    expect(hangs, a.bell.id).toHaveLength(a.bell.on ? 2 : 3)
+    for (const k of [0, 1, 2] as const) expect(Math.abs(brass.at[k]! - at[k]), a.bell.id).toBeLessThan(0.15 * (a.bell.size ?? 2.2))
+    if (brass.prop.id.includes('rained')) old.push(a.bell.id)
+  }
+  expect(bellsOf(w).filter((a) => a.bell.on).map((a) => a.bell.id).sort()).toEqual(['greg', 'tree', 'wood'])
+  expect(old).toEqual(['greg'])
+})
+
 // What stands between the lens and him is taken out of the picture, and so was a lantern there; but its flame, which is drawn by somebody else, hung in the air by itself (2027-01-01).
 it('a flame is in the picture as long as its lantern is, and no longer', () => {
   const { s, goes } = begins({ bells: [...TWELVE], hour: 0.76, eve: 'back', at: [62, 23, 78, 3.1] }), lanterns = w.actors.find((a) => a.id === 'alp.lanterns')!, sink = new Sink()

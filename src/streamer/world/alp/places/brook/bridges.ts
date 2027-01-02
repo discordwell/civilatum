@@ -1,8 +1,9 @@
-import { add, cross, dice, mix3, mul, turned, unit, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, cross, dice, mix3, mul, sub, turned, unit, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import type { Site } from '../../../types'
 import { trodden } from '../../foot'
 import { ALP } from '../../stuff'
 import { rock } from '../alp/forms'
+import { hewn } from '../hut/timber'
 import { STONES } from './stones'
 import { BLACK, aged, beam, board, GREEN, moss } from './timber'
 import { BRIDGES, TRUNK } from './works'
@@ -13,10 +14,8 @@ const up: V3 = [0, 1, 0]
 function bridge(s: Sink, { a, b, half }: (typeof BRIDGES)[number], seed: number, land: (x: number, z: number) => number): void {
   const go = unit([b[0] - a[0], 0, b[2] - a[2]]), side = cross(go, up), long = Math.hypot(b[0] - a[0], b[2] - a[2]), sag = (u: number): number => -0.32 * Math.sin(u * Math.PI)
   // Two trunks, and planks across them, each as long as it came.
-  for (const k of [-1, 1]) for (let i = 0; i < 3; i++) {
-    const p = (u: number): V3 => add(add(mix3(a, b, u), up, sag(u) - 0.95), side, k * half * 0.62)
-    beam(s, { a: p(i / 3), b: p((i + 1) / 3), w: 0.62, h: 0.6, c: aged(seed + k, 0, 0.9), seed: seed + k * 3, cracks: 2, off: 0.5, ends: i === 1 ? null : undefined })
-  }
+  // (Each is one tree from bank to bank: of three pieces it had a seam in its middle, an art director, 2027-01-02.)
+  for (const k of [-1, 1]) hewn(s, { o: add(add(mix3(a, b, 0.5), up, -0.88), side, k * half * 0.62), x: unit(sub(b, a)), y: up, z: side }, { half: [long / 2, 0.6, 0.62], c: aged(seed + k, 0, 0.9), seed: seed + k * 3, e: 0.2, rough: 0.07, bow: sag(0.5), every: 2.4 })
   for (let at = 0.2, i = 0; at < long - 0.4; i++) {
     const w = 1.15 + 0.75 * dice(seed + i), u = (at + w / 2) / long, n = seed + i * 1.3, loose = (dice(n + 2) - 0.5) * 0.07
     board(s, { o: add(add(mix3(a, b, u), up, sag(u) - 0.2 + 0.05 * dice(n + 1)), side, (dice(n + 3) - 0.5) * 0.35), x: unit(add(side, go, loose)), y: up, z: unit(add(go, side, -loose)) }, [half + 0.25 * dice(n + 4), 0.17, w / 2 - 0.05], i % 7 === 5 ? mix3(aged(n), [0.56, 0.44, 0.29], 0.5) : aged(n, 0.05), n)

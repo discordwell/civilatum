@@ -136,7 +136,7 @@ export function* staves(site: Site): Generator<void, void, void> {
   /** The damp climbs in them from below, in each one to another height, and fades out: all to one height it had been a band of glass round the foot of the barrel (two art directors, 2027-01-02). */
   const shape = (s: Sink, sides: number, steps: number): void => {
     for (let i = 0; i < sides; i++) {
-      const [a, b] = [i + 0.02, i + 0.98].map((v) => (v / sides) * Math.PI * 2), up = 0.35 * (dice(i) - 0.5), c = each(mix3(SILVER, [0.3, 0.28, 0.2], 0.35), i, 0.2)
+      const [a, b] = [i + 0.02, i + 0.98].map((v) => (v / sides) * Math.PI * 2), /* Cooped level, and worn since: as unlike as pickets its rim had teeth (an art director, 2027-01-02). */ up = 0.09 * (dice(i) - 0.5), c = each(mix3(SILVER, [0.3, 0.28, 0.2], 0.35), i, 0.2)
       const damp = 0.1 + 0.15 * dice(i + 90), us = [0, 0.3, 0.55, 0.78, 1].map((k) => k * damp).concat(Array.from({ length: steps - 1 }, (_, k) => 0.34 + (0.66 * (k + 1)) / (steps - 1))), wet = mix3(c, MOSS, 0.4)
       const rows = us.map((u): V3[] => { const w = wide(u), y = foot + (high + up) * u, p = (ang: number, q: number): V3 => [x + Math.cos(ang) * q, y, z + Math.sin(ang) * q]; return [p(b!, w - 0.02), p((a! + b!) / 2, w + 0.06), p(a!, w - 0.02), p(a!, w - 0.62), p(b!, w - 0.62)] })
       skin(s, rows, (k) => (k < 4 ? mix3(c, [wet[0] * 0.7, wet[1] * 0.7, wet[2] * 0.7], [1, 0.72, 0.4, 0.14][k]!) : c), ALP.beam)
