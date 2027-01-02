@@ -326,7 +326,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   // ---- the relief
   vec4 t=alps(ta,q+stretch,qx,qy,A.y), t2=vec4(.5);
   // (What is lighter than the board keeps most of its strength: those are the fibres the sun has bleached, and without them silver was beige.)
-  if(MAY_TIMBER&&k<=A_SHINGLE&&!end_) t=.5+(t-.5)*vec4(vec2(mix(.5,1.,told_)),(t.b>.5?.85:mix(.62,.42,smoothstep(3.5,9.,far)))*loud_,mix(.35,1.,told_));
+  if(MAY_TIMBER&&k<=A_SHINGLE&&!end_) t=.5+(t-.5)*vec4(vec2(mix(.5,1.,told_)),(t.b>.5?.85:mix(.7,k==A_SHINGLE?.42:.6,smoothstep(3.5,9.,far)))*loud_,mix(.35,1.,told_));
   float deep=DEEPS[ta]*A.y*B.y;
   vec2 slope=leans(t,ta)*B.y;
   vec4 f=vec4(.5);
