@@ -67,7 +67,7 @@ const JACKDAW = figure({
   id: 'alp.jackdaw', cell: 0.13, reach: 5.6, stays: true,
   bones: { body: [0, 0, 0], neck: [0.95, 3.02, 0], head: HEAD, bill: [2.0, 3.48, 0], eyeR: EYE, eyeL: [EYE[0], EYE[1], -EYE[2]], tail: [-1.55, 2.0, 0], foldR: [0.75, 2.9, 0.6], foldL: [0.75, 2.9, -0.6],
     rootR: WING[0]!, rootL: left(WING[0]!), w1R: WING[0]!, w1L: left(WING[0]!), w2R: WING[1]!, w2L: left(WING[1]!), w3R: WING[2]!, w3L: left(WING[2]!), thighR: [0, 0, 0], thighL: [0, 0, 0], shankR: [0, 0, 0], shankL: [0, 0, 0], footR: [0, 0, 0], footL: [0, 0, 0] },
-  paints: { black: 0x2c2938, grey: 0x5f7299, gloss: 0x42567c, horn: 0x26252c, pale: 0xdbe5ee, pupil: 0x08080a, lid: 0x454954, gape: 0x8a4a4a },
+  paints: { black: 0x2c2938, grey: 0x5f7299, gloss: 0x42567c, horn: 0x26252c, pale: 0xb4c3d2, pupil: 0x08080a, lid: 0x454954, gape: 0x8a4a4a },
   skins: [
     { stuff: 'plume', paint: ['black', 'grey', 'gloss'], seam: CLOSE, soft: 0.3, lumps: BODY, hair: { ...lie, dense: (p) => 1 + 1.2 * clamp((p[0] - 0.9) * 1.6) },
       // The grey goes from behind her eye over the nape, and stops where the back begins.
@@ -77,7 +77,7 @@ const JACKDAW = figure({
     { stuff: 'chitin', paint: 'horn', worn: 0.45, bone: 'bill', table: 'bill2', soft: 0.08, cell: 0.5, lumps: [{ at: [2.02, 3.44, 0], to: [2.76, 3.385, 0], r: 0.14, thin: 0.03 }], carve: (p) => p[1] - 3.468 + 0.05 * (p[0] - 2) },
     { stuff: 'wetskin', paint: 'gape', bone: 'bill', table: 'bill2', near: 1, lumps: [{ at: [2.05, 3.45, 0], to: [2.5, 3.43, 0], r: 0.07, thin: 0.04 }], cell: 0.5 },
     { stuff: 'plume', paint: 'black', bone: 'head', pair: true, near: 1, vanes: row(5, [1.98, 3.66, 0.06], [1.98, 3.5, 0.2], [1, -0.06, 0.05], [1, 0.02, 0.12], () => 0.42, 0.085, [0, 0.8, 0.6], 0.08) },
-    { stuff: 'pearl', paint: ['lid', 'pale', 'pupil'], bone: 'eyeR', pair: true, table: 'eye', bead: { at: EYE, r: [0.175, 0.175, 0.105], out: [0.42, 0.06, 0.9] } },
+    { stuff: 'pearl', paint: ['lid', 'pale', 'pupil'], bone: 'eyeR', pair: true, table: 'eye', bead: { at: EYE, r: [0.16, 0.16, 0.1], out: [0.42, 0.06, 0.9] } },
     { stuff: 'plume', paint: DARK, bone: 'tail', table: 'tail', vanes: [...row(6, [-1.5, 2.06, 0.05], [-1.45, 1.98, 0.32], [-1, -0.28, 0.03], [-1, -0.3, 0.2], () => 1.95, 0.44, [-0.2, 1, 0], 0.03), ...row(6, [-1.5, 2.05, -0.05], [-1.45, 1.97, -0.32], [-1, -0.28, -0.03], [-1, -0.3, -0.2], () => 1.95, 0.44, [-0.2, 1, 0], 0.03)] },
     ...wing,
     { stuff: 'plume', paint: 'black', bone: 'thighR', pair: true, table: 'leg', soft: 0.1, lumps: [{ at: [0, 0, 0], to: [THIGH * 0.92, 0, 0], r: 0.38, thin: 0.15 }], hair: { many: 190, long: 0.42, wide: 0.17, stands: 0.2, wild: 0.3, form: 'feather', way: () => [1, 0, 0] } },
@@ -140,7 +140,7 @@ export function jackdaw(s: Sink, { frame: given, ...d }: Daw): void {
     return { [`thigh${n}`]: sized(l.upper, SIZE), [`shank${n}`]: sized(l.lower, SIZE), [`foot${n}`]: f < 0.5 ? { ...frame, o: add(l.end, given.y, -0.1) } : sized(framed(l.end, mix3(mul3(given.x, -1), add(mul3(given.x, -0.5), given.y, -1), hang), mix3(mul3(given.y, -1), given.x, hang)), SIZE) }
   }
   show(s, JACKDAW, { body, neck, head, bill, eyeR: eye(1), eyeL: eye(-1), tail: sized(at(body, [-1.55, 2.0, 0], 0.05 * Math.sin(d.now * 1.1), 0, 0.21 * f - 0.1 * work * Math.cos(a) + 0.1 * reach), [1, 1, 1 + (0.15 + 0.75 * hang) * f]), ...side(1), ...side(-1), ...leg(1), ...leg(-1) },
-    { shut: d.shut, gaze: d.gaze ?? [0, 0], wide: 1.1 })
+    { shut: d.shut, gaze: d.gaze ?? [0, 0], wide: 0.6 })
 }
 const mul3 = (v: V3, k: number): V3 => [v[0] * k, v[1] * k, v[2] * k]
 export const standing = (o: V3, yaw: number): Frame => at({ ...WORLD, o }, [0, 0, 0], yaw)
