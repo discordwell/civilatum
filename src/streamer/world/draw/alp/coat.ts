@@ -203,6 +203,10 @@ const BARE = `
     way_=fur_.way;
   }
   comb=mat3(f)*way_;
+  // Which of his ears it is: -1 the left one.
+  if(K==Ear) strand=vec4(0.,0.,float(b)*2.-5.,0.);
+  // And where a point of his face is seen from the ball of the eye on its side, in parts of how large that is.
+  if(b==0&&K==Face){ Bead e=bead_(sign(rest_.z)); strand=vec4((q-e.o)/(vec3(.179,.19,.179)*e.big),0.); }
 `
 const GROWS = `if(locks!=0){
     // What is so far round him that not even its tip looks over his outline is not worth any of this: a sixth of them.

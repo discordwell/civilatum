@@ -164,6 +164,8 @@ Bead bead_(float d){
   e.big=(1.+.07*face.y)*(1.-.1*far_);
   return e;
 }
+/** On the alp his eyes look no farther down than that, the sine of it: farther his cheek had cut off his pupil. */
+const float DOWNS=-.37;
 /** How high the edge of the upper lid stands in front, and of the lower one, in radians over the middle of the eye. Closed they meet; pushed up from below, in a bow. */
 vec2 lids(float d){
   float shut=clamp(face.x,0.,1.), lower=clamp(LOWS,0.,1.), meet=mix(-.3,.42,lower);
@@ -175,7 +177,10 @@ ${once ? `  // On the alp they go with his eyes, down when he looks down; and un
   // (With his brows down there is little room between them and the cheek: it is a little lower, and the lid stands out more, coat.ts; or he has no eye at all.)
   meet=mix(meet,mix(max(meet,.36),.27,clamp(-BROW*1.4,0.,1.)),smoothstep(.6,1.,shut)*HIGH_UP);
   // Open as wide as he can there is still a rim of lid over the ball, or it stands before his head and not in it (a stranger, 2027-01-02). From above one sees more of the lid than of the eye, and he was sullen: there it is higher.
-  return vec2(mix(mix(1.28+.25*face.y,1.02+.12*face.y,HIGH_UP)+.1*ARCH-goes_*(1.-.6*TUCKED)+.28*TUCKED,meet-.07,smoothstep(0.,1.,shut)),mix(mix(-1.22,-1.13,HIGH_UP)-.2*face.y*(1.-.5*HIGH_UP)+.1*WRY*d,meet+.07,max(lower*mix(.5,.57,HIGH_UP),mix(shut,smoothstep(.62,1.,shut),HIGH_UP))));
+  float sill_=mix(mix(-1.22,-1.13,HIGH_UP)-.2*face.y*(1.-.5*HIGH_UP)+.1*WRY*d,meet+.07,max(lower*mix(.5,.57,HIGH_UP),mix(shut,smoothstep(.62,1.,shut),HIGH_UP)));
+  // And the lower one stays under his pupil: it goes down with his eye as he looks down, and only as he shuts it the two meet over it (two art directors, 2027-01-02).
+  sill_-=HIGH_UP*(1.-smoothstep(.5,.85,shut))*max(0.,sill_-asin(clamp(looks_,DOWNS,.8))+.6-.16*face.y);
+  return vec2(mix(mix(1.28+.25*face.y,1.02+.12*face.y,HIGH_UP)+.1*ARCH-goes_*(1.-.6*TUCKED)+.28*TUCKED,meet-.07,smoothstep(0.,1.,shut)),sill_);
 }
 /** Half shut the edge of his upper lid is a bow over the ball and no shelf before it (an art director, 2027-01-01): so much higher it stands in the middle than at the corners, in radians. \`a\`: how high it stands. */
 float bowed(float a){ return .3*HIGH_UP*smoothstep(.0,.55,1.3-a)*(1.-smoothstep(.72,.98,clamp(face.x,0.,1.))); }` : `  return vec2(mix(1.28+.25*face.y+.1*ARCH,meet-.07,smoothstep(0.,1.,shut)),mix(-1.22-.2*face.y,meet+.07,max(lower*.5,shut)));
@@ -189,6 +194,7 @@ vec3 gazes(Bead e,mat4 f,float d){
 ${once ? `  // On the alp one sees what he looks at: held so near to us they had looked at us all the time, whatever he thought of (34 pictures of 44, 2027-01-01).
   float SEEN=mix(.66,d*FAR>0.?.46:.58,abs(FAR));` : '  float SEEN=mix(.5,d*FAR>0.?.1:.4,abs(FAR));'}
   if(a>SOCKET) to=normalize(e.out_*sin(a-SOCKET)+to*sin(SOCKET));
+  if(HIGH_UP>0.&&to.y<DOWNS) to=vec3(to.xz*sqrt(1.-DOWNS*DOWNS)/max(length(to.xz),.01),DOWNS).xzy;
   vec3 v=normalize(relative(f,eye)-e.o);
   float b=acos(clamp(dot(to,v),-1.,1.));
   if(b>SEEN&&dot(v,e.out_)>-.35) to=normalize(to*sin(SEEN)+v*sin(b-SEEN));

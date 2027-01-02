@@ -38,8 +38,8 @@ function blink(tick: number): number {
   return Math.max(lid(at), chance(cell + 0.5) < 0.3 ? lid(at + 15) : 0)
 }
 
-/** On the alp it is a blink of an eye and no shutter: so many ticks to shut (75 ms), to rest (35) and to open (115), and his right eye so much later (12). */
-const BLINKS = { shuts: 4.5, rests: 2.1, opens: 6.9, later: 0.72 } as const
+/** On the alp it is a blink of an eye and no shutter: so many ticks to shut (90 ms), to rest (35) and to open (140), and his right eye so much later (12). */
+const BLINKS = { shuts: 5.4, rests: 2.1, opens: 8.4, later: 0.72 } as const
 function blinks(tick: number): number {
   const cell = Math.floor(tick / 168), at = (cell + 0.12 + 0.72 * chance(cell)) * 168, { shuts, rests, opens } = BLINKS
   const lid = (from: number): number => { const t = tick - from; return t < shuts ? clamp(t / shuts) : clamp(1 - (t - shuts - rests) / opens) }

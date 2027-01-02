@@ -432,7 +432,12 @@ void main(){
           c=mix(c,vec3(.03,.0125,.0065),lash_);
         }
       }
-      if(K==Face) c=mix(c,vec3(.6,.08,.04),.6*mood.x)*(1.-.4*dimples(rest_))*folds_(rest_,still_);
+      if(K==Face){
+        c=mix(c,vec3(.6,.08,.04),.6*mood.x)*(1.-.4*dimples(rest_))*folds_(rest_,still_);
+        // Where it lies against the ball of his eye it is the rim of a lid, warm and wet, and round that a little in the shade: cut off bare, his cheek had sliced through the iris (two art directors, 2027-01-02).
+        float ball_=length(strand.xyz), rim_=1.-smoothstep(.035,.075+1.5*px/.18,ball_-1.);
+        c=mix(c*mix(.7,1.,smoothstep(1.02,1.3,ball_)),vec3(.25,.085,.045),.85*rim_);
+      }
       c=mix(c,vec3(.33,.24,.16),upon.y*.5*smoothstep(.35,.7,hair.b)*(1.-smoothstep(-.6,.4,n.y)));
       sky_=(dome(hang)*r.a+r.rgb)*ao+lamp_;
       far_=mix(h,.45,.6*under_); own=hair.g; keep=mix(1.,ao,.45);
