@@ -165,7 +165,7 @@ ${own.knows}void main(){
       // Pulled long a limb gets thinner, and its wool stays wool.
       long_=.5*(distance(pose[b][3].xyz,pose[b+1][3].xyz)+distance(pose[b+1][3].xyz,pose[b+2][3].xyz))/max(.0001,length(pose[4][0].xyz));
       q.yz*=clamp(sqrt((b<15?.46:.3)/max(long_,.05)),.78,1.12);
-      // A haunch (hero/rig.ts): round where it lies in his belly, and thick down to his knee.
+      // A haunch (hero/rig.ts): round where it lies in his belly, and thick down to his knee. An arm is only round there.
       if(act(b).x>0.) q.yz*=(1.+act(b).x*exp(-sq((data.x-.45)*2.)))*sqrt(clamp(data.x*3.+.02,0.,1.));
     }
     f=pose[b+j];

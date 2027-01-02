@@ -164,7 +164,8 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
     // What carries him is pressed flat, a tenth, and as much broader.
     bone(m, bears ? { ...f, x: mul(f.x, 1 + 0.05 * bears), y: mul(f.y, 1 - 0.1 * bears), z: mul(f.z, 1 + 0.07 * bears) } : f, undefined, rind * (1 - high), (rind || s.fall ? 0.5 * high : 0) + CURLS * curl, p.spreads?.[i] ?? 0, bears)
   }
-  for (const d of sides) joint(m, body, shoulder(d), hands[d < 0 ? 0 : 1], p.arms, steers === null ? ELBOW(d) : [-0.3, -1, d * 1.15])
+  // (On the alp its upper end is round, like that of a thigh: thrown back it came out of his chest, and one looked into a tube that is cut off.)
+  for (const d of sides) joint(m, body, shoulder(d), hands[d < 0 ? 0 : 1], p.arms, steers === null ? ELBOW(d) : [-0.3, -1, d * 1.15], s.map === 'alp' ? 0.001 : 0)
   // His belly is as round below as a ball: his pelvis is which way round it the two hips are.
   const own = s.map === 'alp', pelvis = clamp(HIPS.goes * wrap(p.yaw - p.hips), -HIPS.most, HIPS.most) + clamp(HIPS.reaches * (p.feet[1][0] - p.feet[0][0]), -HIPS.far, HIPS.far) - wrap(p.yaw - p.hips)
   const round = ([x, y, z]: V3): V3 => [x * cos(pelvis) + z * sin(pelvis), y, z * cos(pelvis) - x * sin(pelvis)]

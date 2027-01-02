@@ -38,7 +38,7 @@ function hanging(p: Pose, s: State, h: Hang, eye: number) {
 
 /** On the alp: he hangs by the one paw that is on the cheese's side of him, and it lies on the lower red rim of the cheese; so far towards whoever looks, in radians round it. All of him hangs under that paw: `tilts` radians, his head away from the cheese and its brim clear of that paw, `off` metres farther out and `sags` lower than the rules
  * have him, until he slips and they have him that low themselves; `keeps`: with the last finger they would have him farther from the cheese than his arm is long. Both paws on the rim, and that right beside his head, had been pushed out of his cheeks to the same side and held nothing (an art director, 2027-01-01). */
-const HOLDS = { round: 0.42, tilts: 0.52, off: 0.14, sags: 0.16, keeps: 0.2, far: 1.0 } as const
+const HOLDS = { round: 0.42, tilts: 0.52, off: 0.14, sags: 0.16, keeps: 0.2, far: 1.075 } as const
 /** His frame as he hangs under that paw, out of the one in which the rules have him upright; `much` of it, and so long as it lasts after he has let go (hero/fall.ts). */
 export function under({ o, x, y, z }: Frame, d: number, out: readonly [number, number], much: number): Frame {
   const a = -d * HOLDS.tilts * much, [c, n] = [Math.cos(a), Math.sin(a)], k = HOLDS.off * much

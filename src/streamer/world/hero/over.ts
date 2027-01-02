@@ -24,6 +24,8 @@ export function tipped([x, y, z]: V3, slope: number, much: number): { at: V3; sl
 /** His hips go a part of the way his chest goes, and so does each foot, on its own spot: with both feet straight on and his chest to us he stood there screwed together, one thigh before the other. */
 const TURNS = { goes: 0.75, most: 0.85 } as const
 export function turnsOut(p: Pose): void {
+  // (Astride in the water, a leg down on either side, he would have them in the cheese.)
+  if (Math.min(p.feet[0][1], p.feet[1][1]) < -0.15) return
   const a = clamp(TURNS.goes * p.yaw, -TURNS.most, TURNS.most) * (1 - clamp(Math.abs(p.hips) * 3)), [c, n] = [Math.cos(a), Math.sin(a)]
   p.hips += a
   p.feet = p.feet.map(([x, y, z]): V3 => [x * c - z * n, y, z * c + x * n]) as Pose['feet']

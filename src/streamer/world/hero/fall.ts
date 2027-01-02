@@ -62,7 +62,7 @@ const WELL = [FACES.proud, FACES.sheepish, FACES.phew, FACES.glad] as const
 const AFTER: Partial<Record<Fall['kind'], (near: 0 | 1, k: number) => Partial<Pose>>> = {
   // Tipped over: he meant to sit down. Leant back on one paw, one leg over the other, and its toes go up and down.
   tip: (near, k) => {
-    const d = near ? 1 : -1, back: V3 = [-0.5, -0.36, -d * 0.84], knee: V3 = [0.52, -0.24, d * 0.36], under: V3 = [0.92, 0.12, -d * 0.12], over: V3 = [0.84, 0.46, d * 0.02]
+    const d = near ? 1 : -1, back: V3 = [-0.42, -0.2, -d * 0.88], knee: V3 = [0.52, -0.24, d * 0.36], under: V3 = [0.92, 0.12, -d * 0.12], over: V3 = [0.84, 0.46, d * 0.02]
     return { ...turnsInto(FACES.whistles, FACES.proud, ease((k - 32) / 7)), hands: near ? [back, knee] : [knee, back], feet: near ? [under, over] : [over, under], toes: near ? [1.2, 1 + 0.3 * Math.sin(k * 0.5)] : [1 + 0.3 * Math.sin(k * 0.5), 1.2], roll: 0.44, nod: -0.16, cock: d * 0.2, arms: 1.05, splay: 0, turn: d * 0.5 * (1 - ease((k - 30) / 6)), you: ease((k - 28) / 4) }
   },
   // Come down much too hard: and he stands it. Well, sits.
