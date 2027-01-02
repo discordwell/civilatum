@@ -21,7 +21,9 @@ uniform vec4 mien[4];
 // How he is drawn from three quarters (hero/cheat.ts): which eye is the farther one and how much of all that there is, and how far his muzzle goes to the near side and down.
 #define FAR colour.z
 #define ASIDE colour.w
-#define DOWN_ act(3).x
+#define DOWN_ max(act(3).x,0.)
+// Below nothing: so far, in radians, his muzzle turns up to whoever looks down on him.
+#define TURNS_UP max(-act(3).x,0.)
 `
 
 /** All of it, in two ways. `once`: every point of his face that is asked for, up to five of them, in one loop whose end no compiler can know: written out wherever somebody asks, as the island has it, it stands there eleven times. */
@@ -29,9 +31,12 @@ export const faceOf = (once: boolean): string => `
 const float LIP=${LIP.y}, MOUTH=${LIP.wide};
 const vec2 HINGE=vec2(.02,-.16);
 float gapes(){ return max(clamp(face.z,0.,1.),.17*GRIT); }
+${once ? `/** How much his mouth is shut, on the alp: then it is one line from corner to corner, and round a tune or a breath alone his lips come together (two art directors, 2027-01-02). */
+float stills(){ return HIGH_UP*(1.-smoothstep(.03,.17,gapes())); }
+float pouts(){ return PUCKER*(1.-.8*stills()); }` : 'float pouts(){ return PUCKER; }'}
 vec2 swung(vec2 q,float a){ vec2 d=q-HINGE, c=vec2(cos(a),sin(a)); return vec2(c.x*d.x-c.y*d.y,c.y*d.x+c.x*d.y)+HINGE; }
 /** How far the jaw has swung down, in radians. */
-float jaw(){ float g=gapes(); return -(.43*g+.06*PUCKER)*(1.+.1*sin(extra.z*.9)*smoothstep(.8,1.,g)); }
+float jaw(){ float g=gapes(); return -(.43*g+.06*pouts())*(1.+.1*sin(extra.z*.9)*smoothstep(.8,1.,g)); }
 /** The opening between its corners, 1 in the middle. */
 ${once ? `/** How much he screams: wide open, and no laugh in it. Then his mouth is round. */
 float screams(){ return HIGH_UP*smoothstep(.45,.9,gapes())*(1.-clamp(face.w*1.5,0.,1.)); }
@@ -39,14 +44,18 @@ float parted(float z){ float u=z/MOUTH; return pow(max(0.,1.-u*u),mix(.42,.52,sc
 /** His muzzle, turned a little more to us than his head is: his nose all the way, his lips half. \`from\`: where that point lies when he does nothing. */
 vec3 cheated(vec3 q,vec3 from){
   float front=smoothstep(.36,.84,from.x);
-${once ? `  // The skin round his nearer eye stays where it is: taken along it had cut across the ball (two art directors, 2027-01-01).
+${once ? `  // Seen from above his lips are under his nose, and he had no mouth: his muzzle turns up, nose and lips together.
+  float a=front*TURNS_UP;
+  vec2 o=vec2(.4,-.14), d=q.xy-o;
+  q.xy=o+vec2(cos(a)*d.x-sin(a)*d.y,sin(a)*d.x+cos(a)*d.y);
+  // The skin round his nearer eye stays where it is: taken along it had cut across the ball (two art directors, 2027-01-01).
   front*=mix(1.,smoothstep(.17,.38,length(from-vec3(.508,.004,from.z<0.?-.367:.367))),HIGH_UP);
 ` : ''}  return q+front*vec3(-.05*abs(FAR),-DOWN_*mix(.45,1.,smoothstep(-.4,-.14,from.y)),ASIDE);
 }
 /** lower: 1 for what belongs to the jaw. Before his muzzle is turned (cheated below). */
 vec3 felt_(vec3 q,float lower){
   float side=q.z<0.?-1.:1., z=abs(q.z), rest=q.z, front=smoothstep(.08,.4,q.x), g=gapes();
-  float grin=face.w+WRY*side*.55, up=max(grin,0.);
+${once ? '  float still_=stills(), grin=face.w+WRY*side*mix(.55,.34,still_)+.8*still_*min(face.w,0.), up=max(grin,0.), pout_=pouts();' : '  float grin=face.w+WRY*side*.55, up=max(grin,0.), pout_=PUCKER;'}
   float y=q.y;
   // The corners go up and out, or down, and the lips between them in a bow; round a whistle they come together.
   float u=z/MOUTH, band=exp(-sq((y-LIP)/.15))*front;
@@ -54,10 +63,13 @@ vec3 felt_(vec3 q,float lower){
   float middle=exp(-sq(z/.13)-sq((y-LIP)/.1))*front;
   vec3 d=vec3(0.);
   d.y+=bow*(.1*grin+.02*up*g)-middle*.026*up;
-  d.z+=side*corner*(.045*up+.03*g-.115*PUCKER);
-  d.x+=middle*.085*PUCKER-corner*(.018*up-.03*PUCKER);
+  d.z+=side*corner*(.045*up+.03*g-.115*pout_);
+  d.x+=middle*.085*pout_-corner*(.018*up-.03*pout_);
   d.y+=(1.-lower)*middle*(.03*g+.022*GRIT);
-${once ? `  // Screaming: the upper lip is a bow as well, and the corners come in. Flat above and below and with four corners it was a hole cut in a board (two art directors, 2027-01-02).
+${once ? `  // Shut and not glad it is the same line turned over, its middle up; and what he is not sure of he says with all of his lips, a little aside.
+  d.y+=still_*middle*.05*clamp(-face.w*2.6,0.,1.);
+  d.z+=still_*WRY*.05*band*(1.-smoothstep(1.,2.1,u));
+  // Screaming: the upper lip is a bow as well, and the corners come in. Flat above and below and with four corners it was a hole cut in a board (two art directors, 2027-01-02).
   float cry_=screams();
   d.y+=(1.-lower)*cry_*.04*sqrt(max(0.,1.-u*u))*band;
   d.z-=side*corner*.02*cry_;
@@ -113,9 +125,12 @@ void mouthed(inout vec3 q,inout vec3 n){
     uv=vec2(cos(data.y*6.2831853),sin(data.y*6.2831853));
     q=moved(q${once ? '' : ',data.x'})+n*(.0125-.004*g+.0012*sin(data.y*106.81))+vec3(.004,0.,0.);
   }else if(K==Tooth){
-    vec3 r=moved(vec3(${LIP.tooth})${once ? '' : ',0.'});
+${once ? `    // Shut, one sees the lower third of it, out from under the upper lip: it lies back against the lower one, round at its corners. Before his lips it was a peg (two art directors, 2027-01-02).
+    float still_=stills(), low_=max(-q.y,0.);
+    vec3 shut_=vec3(q.x*.013+.9*min(q.y*.03-.01,0.)-.013,(q.y+.3*low_*sq(sq(q.z)))*.03-.017,q.z*(1.-.16*low_*low_)*.043);
+` : ''}    vec3 r=moved(vec3(${LIP.tooth})${once ? '' : ',0.'});
     q=r+vec3(.006,-.03,0.)${once ? '+vec3(-.07,.035,0.)*TUCKED' : ''}+vec3(q.x*.021+.3*q.y*.05,q.y*.05,q.z*.045);
-    uv=vec2(0.,1.);
+${once ? '    q=mix(q,r+shut_+vec3(-.07,.035,0.)*TUCKED,still_);\n' : ''}    uv=vec2(0.,1.);
   }else if(K==Tongue){
     // It lies in the jaw and goes down with it; its tip comes up when he calls out.
     float tip=smoothstep(-.2,1.,q.x);

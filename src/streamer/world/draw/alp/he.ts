@@ -330,7 +330,7 @@ void main(){
   float px=length(fwidth(Q)), nv=sat(dot(n,V)), alpha=1.;
   bool lock_=fluff.x>1.2, dew=lock_&&detail.w>.5, wheel_=K==Wax||K==Cheese||K==Crumb, looks_=K==Face||K==Lid||K==Glass||K==Nose;
   // A lock has been lit where it stands (coat.ts): \`D\` is the light of the sky there, and how much sun it has is with its colour.
-  float sun=strand.a;
+  float sun=strand.a, still_=1.-smoothstep(.03,.17,max(face.z,.17*GRIT)); // how much his mouth is shut (\`stills\` in mien.ts)
   vec4 r=vec4(D*.4,1.);
   if(!lock_){ sun=sunbeam(P,n); r=about(P,n); }
   // Somebody holds a sheet of white paper beside him: hardly any light, and one always sees his face.
@@ -432,7 +432,7 @@ void main(){
           c=mix(c,vec3(.03,.0125,.0065),lash_);
         }
       }
-      if(K==Face) c=mix(c,vec3(.6,.08,.04),.6*mood.x)*(1.-.4*dimples(rest_));
+      if(K==Face) c=mix(c,vec3(.6,.08,.04),.6*mood.x)*(1.-.4*dimples(rest_))*folds_(rest_,still_);
       c=mix(c,vec3(.33,.24,.16),upon.y*.5*smoothstep(.35,.7,hair.b)*(1.-smoothstep(-.6,.4,n.y)));
       sky_=(dome(hang)*r.a+r.rgb)*ao+lamp_;
       far_=mix(h,.45,.6*under_); own=hair.g; keep=mix(1.,ao,.45);
@@ -504,11 +504,13 @@ void main(){
       plus_=glow*vec3(.55,.12,.05)*sat(-dot(V,key))*pow(1.-nv,2.2)*(.3+.7*sun)*.8*(1.-.7*moonlight);
       over_=bald;
     }
-  }else if(K==Thread){ skin_=mix(vec3(.12,.062,.052),vec3(.085,.041,.035),mood.w); rough=.42; shine_=.8; over_=1.; }
+  }else if(K==Thread){ skin_=mix(mix(vec3(.12,.062,.052),vec3(.085,.041,.035),mood.w),vec3(.042,.018,.0095),still_); rough=.42; shine_=.8; over_=1.; }
   else if(K==Tooth){
     // A gnawing tooth: yellow where it comes out of the gum, clear at its edge, and with fine lines down it.
     skin_=mix(vec3(.72,.55,.29),vec3(.8,.74,.6),smoothstep(-.8,.5,-d.y))*(1.-.09*(.5+.5*sin(d.z*21.+3.*texture(pelt,Q.zy*2.,again.w).b)));
-    rough=.2; shine_=1.4; fills=1.-.62*smoothstep(.1,.95,d.y); over_=1.;
+    // Shut, it comes out of the dark under his lip.
+    skin_*=mix(vec3(1.),vec3(.92,1.03,1.06)*(1.-.8*smoothstep(.42,.66,detail.y)),still_);
+    rough=.2; shine_=1.4; fills=1.-.62*smoothstep(.1,.95,d.y)*(1.-still_); over_=1.;
   }else if(K==Tongue){
     skin_=vec3(.56,.13,.115)*(1.-.35*exp(-sq(d.z*7.))*smoothstep(.2,.7,d.y))*(.85+.3*texture(pelt,Q.xz*3.,again.w).a);
     rough=.3; shine_=1.5; fills=.55+.45*smoothstep(-.3,.6,d.x); over_=1.;

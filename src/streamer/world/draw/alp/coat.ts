@@ -98,6 +98,11 @@ Fur furAt(vec3 r,vec3 n,float along,vec2 at,int b,float j){
   h.way/=max(length(h.way),1e-4);
   return h;
 }
+/** The fold in which his lips lie when they are shut: dark along the line, a hair of shadow under it, and a dent at each corner, where they go into his muzzle. */
+float folds_(vec3 r,float still){
+  float off=r.y-LIP, u=abs(r.z)/MOUTH, wide=off<0.?.03:.013, line=exp(-sq(off/wide))*(1.-smoothstep(.72,1.12,u)), dent=exp(-sq(off/.03)-sq((u-1.04)/.14));
+  return 1.-still*step(.3,r.x)*(.42*line+.3*dent);
+}
 /** Hair as long as that stands in tufts: from a root to the middle of the one it belongs to, and a number of that one's own. */
 vec4 tuft(vec3 r){
   vec3 at=r*9.+.45*sin(r.yzx*17.+1.3), cell=floor(at);
@@ -155,7 +160,12 @@ const BARE = `
   if(K==Stitch||K==Seam||K==Patch) q*=0.;
   // His lips are no thread: they lie in the hair.
   // (But never thinner than a point of the picture: by night, and small, he had a tooth and no mouth. A stranger, 2027-01-02.)
-  if(K==Thread) q-=normalize(n)*max(0.,.0092-.55*pixelOf(f,transpose(mat3(f))*(eye-f[3].xyz)));
+  if(K==Thread){
+    float px=pixelOf(f,transpose(mat3(f))*(eye-f[3].xyz));
+    // Shut it is the line of his smile: in a shallow fold, and thinner towards both ends.
+    q-=normalize(n)*mix(max(0.,.0092-.55*px),.0125-max(.0068,.62*px)*mix(.3,1.,sqrt(max(0.,1.-sq(point.z/MOUTH)))),stills());
+    q.x-=.005*stills();
+  }
   if(b==1&&(K==Hat||K==Badge)){
     vec3 to=q-DENT;
     float deep=.05*exp(-dot(to,to)/.034), more=.012*exp(-dot(q-vec3(-.3,.45,.42),q-vec3(-.3,.45,.42))/.012);
@@ -172,7 +182,7 @@ const BARE = `
   // The strap lies in a furrow of his coat, and what grows before it falls over it.
   // Under his chin it is in the beard altogether: as a dark line right through that it made a mask of his face (a stranger, 2027-01-02).
   if(K==Tape){ float up=(1.-smoothstep(.02,.2,q.y)), beard=1.-smoothstep(-.44,-.22,q.y); q.yz=vec2(-.045,0.)+(q.yz-vec2(-.045,0.))*(1.-.006*up-.05*beard); }
-  if(K==Tooth) q+=vec3(-.012,.013,0.);
+  if(K==Tooth) q+=vec3(-.012,.013,0.)*(1.-stills());
   if((K==Glass||K==Lid)&&face.x>.5){
     // Shut, an eye is no ball that stands out: it lies flat under its lids.
     // And it is lit as flat as it is: with the light of a ball on it it had stayed one, smooth and bare (two art directors, 2027-01-02).
@@ -229,7 +239,7 @@ const GROWS = `if(locks!=0){
     // What is thinner than a pixel is drawn as broad as one, and is there by so much less.
     fluff=vec3(1.6+.4*clamp(wide/(px*.8),.12,1.),s,t);
     // (Between two tufts it is warm and not grey: there the light comes through hair.)
-    strand=vec4(tawny(rest_,b,own,fur_.cream>.5?1.:0.,data.x)*pow(vec3(1.-heap*(.4*gap*(1.-.75*t)+.13*tuft_.w)),vec3(.8,1.15,1.5)),own);
+    strand=vec4(tawny(rest_,b,own,fur_.cream>.5?1.:0.,data.x)*pow(vec3(1.-heap*(.4*gap*(1.-.75*t)+.13*tuft_.w)),vec3(.8,1.15,1.5))*(K==Face?folds_(rest_,stills()):1.),own);
     detail=vec4(px*float(${STRANDS})/max(wide,1e-5)*.5,data.w,max(long_,.045),drop);
     if(K==Coat||K==Collar){
       // What of his chest is inside his head would grow into his open mouth.

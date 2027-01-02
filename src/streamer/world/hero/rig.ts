@@ -69,11 +69,13 @@ const ABOVE = { small: 0.3, laugh: 0.5, over: 0.24 } as const
 const above = (high: number, mouth: number): number => ease(clamp((high - mix(ABOVE.small, ABOVE.laugh, clamp((mouth - 0.35) / 0.3))) / ABOVE.over))
 
 const opens = (mouth: number, pucker: number): number => (pucker > 0.55 ? Math.max(SLIT, mouth) : mouth < SLIT ? 0 : mouth)
+/** From so high on over his nose, as the sine of that angle, his muzzle turns up to whoever looks, and that far over it by so many radians: his lips lie under it, and with his head bent down he had none (two art directors, 2027-01-02). */
+const TURNS_UP = { from: 0.14, over: 0.36, most: 0.26 } as const
 
 /** How far his mouth is open in this picture, and how much of it is out of sight because one looks down on him. eek! With all he has: as wide as it goes. */
-function agape(head: Frame, p: Pose, s?: State, viewer?: V3): { open: number; hides: number } {
+function agape(head: Frame, p: Pose, s?: State, viewer?: V3): { open: number; hides: number; high: number } {
   const mouth = Math.max(p.mouth, 0.96 * (s ? cries(s) : 0)), high = s?.map === 'alp' && viewer ? unit(relative(head, viewer))[1] : 0, hides = above(high, mouth)
-  return { open: opens(mouth * (1 - 0.9 * hides), p.pucker * (1 - hides)), hides }
+  return { open: opens(mouth * (1 - 0.9 * hides), p.pucker * (1 - hides)), hides, high }
 }
 
 export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number, kind: Model,
@@ -82,7 +84,7 @@ export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number
   const bare = s && ['box', 'bare', 'cowboy'].includes(headgear(s))
   // (And his eyes shut tight when he squeaks.)
   const cry = s ? cries(s) : 0, alp = s?.map === 'alp', shutBy = (blink: number): number => Math.max(p.shut, (1 - Math.min(1, p.wide * (p.mine ? 3 : 1))) * blink, 0.94 * cry), shut = shutBy(alp ? blinks(tick) : blink(tick))
-  const { open, hides } = agape(head, p, s, viewer)
+  const { open, hides, high } = agape(head, p, s, viewer)
   // (With something else on his mind than us he does not blink when he is frightened: half over he had looked sleepy.)
   // 0 head, 1 lid, 2 & 3 ears. Spare row of each matrix carries the expression.
   // Alone he is content; when he is frightened that is gone. Whatever else he feels the pose says (faces.ts).
@@ -96,7 +98,7 @@ export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number
     const ear = ears[i]!
     const f = hide ? scale(ear, 0) : ear
     if (d < 0) bone(m, f, undefined, box ? 2 : +!!bare, p.dizzy, tick, motion.whisker)
-    else bone(m, f, undefined, down * (1 - hides), motion.belly, +!!s?.gear?.goldPaws, bite)
+    else bone(m, f, undefined, down * (1 - hides) - TURNS_UP.most * ease((high - TURNS_UP.from) / TURNS_UP.over), motion.belly, +!!s?.gear?.goldPaws, bite)
   }
 }
 
