@@ -147,7 +147,7 @@ function round(s: State, way: readonly V3[], on: boolean): V3[] {
 /** How far beside the way he looks it is, to the left above 0. */
 const asideOf = ({ ride: { at, yaw } }: State, to: V3): number => turn(Math.atan2(at[2] - to[2], to[0] - at[0]) - yaw)
 /** How she is held for it. On the bell and before him she calls with all of her: wings out, head up. */
-export function showsHer(me: DawMe, sink: Sink, s: State, { frame, mid, flies, works, tuck, feet }: Staged, shut: number): void {
+export function showsHer(me: DawMe, sink: Sink, s: State, { frame, mid, flies, works, tuck, feet, flap }: Staged, shut: number): void {
   const t = (s.tick - me.since) / 60, time = s.tick / 60, { at: [x, y, z] } = s.ride, head: V3 = [mid[0] + frame.x[0] * 1.2, mid[1] + 0.7, mid[2] + frame.x[2] * 1.2], d = sub([x, y + 2.4, z], head), to = turn(Math.atan2(-d[2], d[0]) - Math.atan2(-frame.x[2], frame.x[0])), up = Math.atan2(d[1], Math.hypot(d[0], d[2]))
   const common = { me, now: time, shut, step: undefined, reach: 0, frame, tuck, feet }
   if (!flies) {
@@ -158,5 +158,5 @@ export function showsHer(me: DawMe, sink: Sink, s: State, { frame, mid, flies, w
   }
   // Ahead of him she looks back whether he comes, and only now and then where she flies; and when she calls it is to him.
   const c = ((s.tick - me.since - FLYING.at) % FLYING.every) / 60, calls = me.does === 'leads' && c >= 0 && c < CALL * 2 ? Math.abs(Math.sin((c / CALL) * Math.PI)) : 0, back = Math.max(smooth((Math.sin(time * 1.3) + 0.55) * 4), Math.min(1, calls * 3))
-  jackdaw(sink, { ...common, flies: 1, flap: time * 1.9, works, gape: calls * 0.9, look: [clamp(to, -2, 2) * back, clamp(up, -0.5, 0.3) * 0.6 * back, 0] })
+  jackdaw(sink, { ...common, flies: 1, flap, works, gape: calls * 0.9, look: [clamp(to, -2, 2) * back, clamp(up, -0.5, 0.3) * 0.6 * back, 0] })
 }

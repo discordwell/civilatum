@@ -4,6 +4,7 @@ import { tallAt } from '../../alp/flora/grows'
 import { HALT } from '../../isle/halt'
 import { justThere } from '../../isle/lift'
 import { bodyOf } from '../../ride/body'
+import { notices } from '../../ride/mind'
 import { composes, himOf } from '../../ride/compose'
 import { fit } from '../../ride/lent'
 import { skyline } from '../../ride/level'
@@ -26,9 +27,9 @@ export type Kind = 'front' | 'side' | 'face' | 'above' | 'stands' | 'other'
 export interface Pilot { tick: number; narrow: number; arrives: number; way(): V3[] }
 export const pilots = new WeakMap<State, Pilot>()
 /** `way`: where he will ride, a point every two metres; `u`: how far along it he is, in metres; `side`: which of them, and on which side of him; `hid`: for so many ticks he has not been seen from there. */
-export interface Shot { kind: Kind; tick: number; long: number; side: number; way: V3[]; u: number; hid: number; /** It came right after the one on his other side. */ after?: true }
-/** Since when one sees him as always, and what there was before that, the last one first. */
-export interface Row { since: number; was: Kind[] }
+export interface Shot { kind: Kind; tick: number; long: number; side: number; way: V3[]; u: number; hid: number; /** It came right after the one on his other side. */ after?: true; /** The jackdaw has a part in it, and looks to that side of the picture. */ daw?: 1 | -1 }
+/** Since when one sees him as always, and what there was before that, the last one first; and when the jackdaw had her last part. */
+export interface Row { since: number; was: Kind[]; daw?: number }
 
 /** He had the keys in this tick: nobody plays. */
 export const watched = (s: State): boolean => { const gone = s.tick - (pilots.get(s)?.tick ?? -9); return gone >= 0 && gone <= 1 }
@@ -64,14 +65,26 @@ const VIEWS: Readonly<Record<Exclude<Kind, 'stands'>, readonly Stand[]>> = {
     { ahead: 3.8, aside: 6, up: 1.9, wide: 0.96, left: 0.14, long: 60 * 7, along: 1, takes: 0, soft: 1 },
   ],
 }
+/** A part for the jackdaw, whom he sees then and looks after: where she is in the picture, across it and up it from -1 to 1, and how many metres before the lens, at so many seconds. */
+type Part = readonly (readonly [seconds: number, across: number, up: number, far: number])[]
+/** The third that he leaves free is hers: out of the distance, along with him for two seconds, half a wheel and more from whoever sits on him, and off again. (Two art directors, 2027-01-01: in the whole clean sky she had flown right behind his head, and he had a moustache of wings. And: "stage the pair as two".) For a picture in which he is
+ * right of the middle; where he is left of it she is on the other side. */
+const PARTS: Partial<Record<Kind, Part>> = {
+  front: [[0, -0.66, 0.6, 120], [0.75, -0.5, 0.36, 27], [1.3, -0.46, 0.3, 20.5], [2.3, -0.5, 0.36, 21], [2.9, -0.56, 0.5, 46], [3.6, -0.64, 0.66, 150]],
+  side: [[0, 0.84, 0.62, 140], [0.9, 0.6, 0.42, 34], [1.5, 0.5, 0.36, 25], [2.6, 0.46, 0.42, 25], [3.2, 0.5, 0.54, 60], [3.8, 0.56, 0.66, 150]],
+}
+/** And once she comes down out of the sun right behind him, so near that her claws are at his ear, and he has not seen her: the one time that she does not keep off ("keep the near miss as a single exception"). */
+const MISSES: Part = [[0, -0.5, 0.07, 130], [0.7, -0.42, 0.16, 32], [1.1, -0.36, 0.1, 16.8], [1.35, -0.27, 0.2, 15.8], [1.85, 0.02, 0.56, 18], [2.5, 0.34, 0.5, 36], [3.4, 0.42, 0.34, 78]]
+/** She has one no more often than that, in ticks; not by night, for she is black; and so long after one sees her come he sees her too, a quarter of a second. */
+const DAW = { again: 60 * 40, until: 0.8, seen: 0.45, sees: 0.25 } as const
 /** And where somebody has put one and it stands still: he comes to `him`, no farther off than `near` and that way, and from there on one sees him from `at`. These know what he rides on there, narrow or not. `falls`: it sees him come down there, from so high up to so low. `rail`: it goes along with him on that one, and `at` is from him. */
-const STANDS: readonly (Omit<Stand, 'ahead' | 'aside' | 'up' | 'along'> & { him: V3; yaw: number; near: number; at: V3; falls?: readonly [from: number, to: number]; rail?: string })[] = [
+const STANDS: readonly (Omit<Stand, 'ahead' | 'aside' | 'up' | 'along'> & { him: V3; yaw: number; near: number; at: V3; falls?: readonly [from: number, to: number]; rail?: string; daw?: Part })[] = [
   // Up with the winch, as the hut has it too (alp/places/hut/lenses.ts); but there one goes over to it softly, and through the washing.
   { him: [46, 23, 67], yaw: 0, near: 9, rail: 'hut.hoist', at: [-7.7, 3, 1.7], wide: 0.94, left: 0.1, long: 60 * 9, takes: 0, soft: 1 },
   // Off the end of the ridge, past the geraniums and all the hearts of the balcony.
   { him: [0, 60, 63], yaw: 0, near: 9, falls: [88, 31], at: [3, 48, 88], wide: 0.66, left: 0.08, low: 0.55, long: 180, takes: 0, soft: 0.3 },
   // Up from the boards onto the trunk he turns round: behind him the sun comes up, and before him lies all of the ridge.
-  { him: [1, 89.6, -47], yaw: 2.3, near: 2.6, at: [-7.5, 92.1, -57.5], wide: 0.98, left: 0.2, low: 0.66, long: 200, takes: 0, soft: 0.4 },
+  { him: [1, 89.6, -47], yaw: 2.3, near: 2.6, at: [-7.5, 92.1, -57.5], wide: 0.98, left: 0.2, low: 0.66, long: 200, takes: 0, soft: 0.4, daw: MISSES },
   // He has come down from there, and rolls out along the trough into the morning.
   { him: [-12, 22, 87], yaw: -2.9, near: 5, at: [-32.7, 26, 89.5], wide: 0.94, left: 0.16, low: 0.64, long: 190, takes: 0, soft: 0.4 },
   // Among the hens, who are as large as what ate his forefathers.
@@ -191,6 +204,41 @@ function finds(s: State, w: World, kinds: readonly Exclude<Kind, 'stands'>[], wa
   if (all > it.much) Object.assign(it, { best: k, much: all })
   return false
 }
+/** Where she is in it after so many seconds; her path is round where a point of it lies. Null: it is over. */
+function partAt(part: Part, t: number, side: number): [number, number, number] | null {
+  let i = 0
+  while (i < part.length - 2 && part[i + 1]![0] < t) i++
+  const [a, b] = [part[i]!, part[i + 1]!]
+  if (t > b[0]) return null
+  const before = part[i - 1] ?? a, after = part[i + 2] ?? b, h = b[0] - a[0], u = (t - a[0]) / h
+  const at = (k: 1 | 2 | 3): number => { const p = k === 3 ? (v: number) => Math.log(v) : (v: number) => v, m = (p(b[k]) - p(before[k])) / (b[0] - before[0] || 1) * h, n = (p(after[k]) - p(a[k])) / (after[0] - a[0]) * h, v = (2 * u ** 3 - 3 * u * u + 1) * p(a[k]) + (u ** 3 - 2 * u * u + u) * m + (3 * u * u - 2 * u ** 3) * p(b[k]) + (u ** 3 - u * u) * n; return k === 3 ? Math.exp(v) : v }
+  return [at(1) * side, at(2), at(3)]
+}
+const partOf = (k: Shot): Part | undefined => (k.kind === 'stands' ? STANDS[k.side]!.daw : PARTS[k.kind])
+/** A point of the picture in the world, in a wide window: in any other he stands elsewhere, and she beside him. */
+function put(e: Eye, [x, y, far]: readonly [number, number, number]): V3 {
+  const f = unit(sub(e.aim, e.at)), r = unit([-f[2], 0, f[0]]), u: V3 = [-r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1]], t = Math.tan(e.wide / 2) * far
+  return [0, 1, 2].map((i) => e.at[i]! + f[i]! * far + r[i]! * x * t * (16 / 9) + u[i]! * y * t) as unknown as V3
+}
+/** She has a part in it, if there is one, if the last is long enough ago, and if nothing stands where she would be. */
+function casts(r: Rules, s: State, w: World, k: Shot): Shot {
+  const part = partOf(k), row = r.row!
+  if (!part || s.tick - (row.daw ?? -1e6) < DAW.again || r.hour > DAW.until) return k
+  const e = eye({ ...r, shot: k }, s, { at: [0, 0, 0], aim: [1, 0, 0], up: [0, 1, 0], wide: 1 }, 16 / 9), left = standOf(k).left, side = k.kind === 'stands' || (k.kind === 'front' ? left < 0 : left > 0) ? 1 : -1
+  if (!e) return k
+  for (const t of [0.5, 0.9, 1.4, 2, 2.6]) { const p = partAt(part, t, side), q = p && put(e, p); if (q && p![2] < 60 && (w.solid.ray(e.at, q) || w.solid.touch(q, 3).length || (w.solid.under(q[0], q[1] + 20, q[2])?.y ?? -1e3) + tallAt(w, q[0], q[2]) + 3 > q[1])) return k }
+  row.daw = s.tick
+  // She looks to where he is.
+  return { ...k, daw: k.kind === 'stands' ? 1 : part[2]![1] * side < 0 ? 1 : -1 }
+}
+/** And there she is now; he sees her a quarter of a second after we do. */
+function acts(r: Rules, s: State): void {
+  const k = r.shot, part = k?.daw && partOf(k), t = k ? (s.tick - k.tick) * DT : 0, e = part ? eye(r, s, { at: [0, 0, 0], aim: [1, 0, 0], up: [0, 1, 0], wide: 1 }, 16 / 9) : null
+  const at = part && e ? partAt(part, t, k!.kind === 'stands' ? 1 : part[2]![1] < 0 === k!.daw! > 0 ? 1 : -1) : null
+  r.plays = at ? { at: put(e!, at), side: k!.daw!, since: k!.tick, tick: s.tick } : null
+  const sees = part === MISSES ? 1.35 : DAW.seen
+  if (at && s.ride.kind === 'wheel' && Math.round((sees + DAW.sees) * 60) === s.tick - k!.tick) notices(s.ride, 'jackdaw')
+}
 /** What it has found begins here and now. */
 function begins(s: State, after?: true): Shot | null {
   const k = searches.get(s)?.best
@@ -202,9 +250,15 @@ const SPECIAL = ['side', 'front', 'above', 'face'] as const
 const AHEAD = 42
 
 export function step(r: Rules, s: State, w: World): void {
+  const was = r.shot
+  next(r, s, w)
+  if (r.shot && r.shot !== was) r.shot = casts(r, s, w, r.shot)
+  acts(r, s)
+}
+function next(r: Rules, s: State, w: World): void {
   const row = (r.row ??= { since: s.tick, was: [] }), k = r.shot
-  if (!watched(s)) return void Object.assign(r, { shot: null, row: { since: s.tick, was: row.was } } satisfies Partial<Rules>)
-  const ends = (next: Shot | null = null): void => void Object.assign(r, { shot: next, row: { since: s.tick, was: (k && k.kind !== 'other' ? [k.kind, ...row.was] : row.was).slice(0, 6) } } satisfies Partial<Rules>)
+  if (!watched(s)) return void Object.assign(r, { shot: null, row: { ...row, since: s.tick } } satisfies Partial<Rules>)
+  const ends = (next: Shot | null = null): void => void Object.assign(r, { shot: next, row: { ...row, since: s.tick, was: (k && k.kind !== 'other' ? [k.kind, ...row.was] : row.was).slice(0, 6) } } satisfies Partial<Rules>)
   const stand = (i: number): Shot => ({ kind: 'stands', tick: s.tick, long: STANDS[i]!.long, side: i, way: [s.ride.at, s.ride.at], u: 0, hid: 0 })
   const { at, v } = s.ride
   // These two see what nobody else does just then: how he falls, and how he goes up.
