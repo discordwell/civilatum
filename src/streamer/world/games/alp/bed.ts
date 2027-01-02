@@ -137,7 +137,7 @@ interface Look { at: V3; aim: V3; wide: number; /** From when on it is all there
 const LOOKS: readonly Look[] = [
   // Along the row, one laughing mouse after the other, to the one that does not.
   { at: [5.5, 1.35, 10.2], aim: [0, 1.05, 9.2], wide: 0.68, by: 0, in: 1 }, { at: [5.6, 0.8, 0.45], aim: [0.2, 1.1, -0.05], wide: 0.68, by: T.eyes + 8, in: T.eyes + 12 }, { at: [5.5, 0.78, 0.25], aim: [0.3, 1.1, -0.02], wide: 0.66, by: T.yawns + 20, in: 120 },
-  { at: [9.4, 0.5, 1.9], aim: [3, -0.15, 0.95], wide: 0.66, by: T.lands + 8, in: 44 }, { at: [9.2, 1.1, 2.3], aim: [3.5, 0.75, 0.3], wide: 0.78, by: T.stands + 4, in: 60 },
+  { at: [9.4, 0.5, 1.9], aim: [3, -0.15, 0.95], wide: 0.66, by: T.lands + 8, in: 44 }, { at: [9.6, 0.75, 2.2], aim: [3.4, 0.4, 0.6], wide: 0.82, by: T.leaps + 3, in: 30 }, { at: [9.2, 1.1, 2.3], aim: [3.5, 0.75, 0.3], wide: 0.78, by: T.stands + 10, in: 26 },
 ]
 /** As far as he is with it. Upright there is no room beside him: from farther off one sees at least half of who sits there. */
 export function looks(bed: Bed, t: number, shape: number): { at: V3; aim: V3; wide: number } {
