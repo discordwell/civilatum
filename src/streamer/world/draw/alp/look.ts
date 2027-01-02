@@ -265,7 +265,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   // Wood has a near and a far: its lines are a third as black as they were, for the light from the side shows how deep they are; every fourth piece is a quiet one; and from six wheels on only its tone is left. Several hundred black
   // lines, as strong at the ridge as before the lens, had been louder than he (two art directors, 2027-01-02).
   // (Not in the cellar: there nobody is lost among them, and in its half light a board without them was painted iron; nor does the rain get in there, so nothing of it is silver.)
-  float told_=1.-smoothstep(7.,17.,far), loud_=(id.z>.74?.45:1.)*mix(k==A_SHINGLE?.14:.26,1.,told_), cellar_=0.;
+  float told_=1.-smoothstep(7.,17.,far), loud_=(id.z>.74?.45:1.)*mix(k==A_SHINGLE?.14:.48,1.,told_), cellar_=0.;
   if(MAY_TIMBER&&k<=A_SHINGLE){
     cellar_=step(${n1(ROOM.x0 - 1)},p.x)*step(p.x,${n1(ROOM.x1 + 1)})*step(${n1(ROOM.z0 - 1)},p.z)*(1.-smoothstep(${n1(DOOR.out)},${n1(DOOR.out + 12)},p.z))*step(${n1(FLOOR - 1)},p.y)*step(p.y,${n1(ROOM.crown + 1)});
     loud_=mix(loud_,1.,.9*cellar_);
@@ -332,7 +332,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   // ---- the relief
   vec4 t=alps(ta,q+stretch,qx,qy,A.y), t2=vec4(.5);
   // (What is lighter than the board keeps most of its strength: those are the fibres the sun has bleached, and without them silver was beige.)
-  if(MAY_TIMBER&&k<=A_SHINGLE&&!end_) t=.5+(t-.5)*vec4(vec2(mix(.5,1.,told_)),(t.b>.5?.85:mix(mix(.7,k==A_SHINGLE?.42:.6,smoothstep(3.5,9.,far)),1.,cellar_))*loud_,mix(.35,1.,told_));
+  if(MAY_TIMBER&&k<=A_SHINGLE&&!end_) t=.5+(t-.5)*vec4(vec2(mix(k==A_SHINGLE?.5:.8,1.,told_)),(t.b>.5?.85:mix(mix(.7,k==A_SHINGLE?.42:.6,smoothstep(3.5,9.,far)),1.,cellar_))*loud_,mix(.35,1.,told_));
   float deep=DEEPS[ta]*A.y*B.y;
   vec2 slope=leans(t,ta)*B.y;
   vec4 f=vec4(.5);
@@ -370,8 +370,8 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     // (Silver, and a shade warm: the sky makes it blue by itself. Blue of its own it was navy in every shadow, and the boards of the mill were streaks of ink: an art director, 2027-01-01.)
     vec3 dry=mix(vec3(.965,.95,.915)*(.06+bright_),vec3(.535,.525,.505),.35), warm_=c*mix(vec3(.79,.82,.91),vec3(.94,.96,1.),max(dry_,fresh?.7:0.));
     // (Its lines had thrown the sky back to all sides; with a third of them left a roof in the sun was as brown as a new one.)
-    if(k<=A_SHINGLE&&!end_) dry*=mix(vec3(1.),vec3(.95,1.,1.07),sunny);
-    vec3 col=mix(warm_,dry,rain*.96)*(k==A_SHINGLE?.96+.05*id.x+.16*(air_.g-.5):.8+.27*id.x+.24*(air_.g-.5));
+    if(k<=A_SHINGLE&&!end_) dry*=mix(vec3(1.),vec3(.975,1.,1.03),sunny);
+    vec3 col=mix(warm_,dry,rain*.96)*(k==A_SHINGLE?.86+.05*id.x+.16*(air_.g-.5):.8+.27*id.x+.24*(air_.g-.5));
     if(end_){
       // Cut across: rings round a heart that does not lie in the middle, rays, and checks from it outwards.
       vec3 light_=mix(c,vec3(1.1,.97,.84)*bright_,fresh?.4:.7);
