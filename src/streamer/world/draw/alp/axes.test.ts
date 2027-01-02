@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { box, hex, Sink, stamp, tube, turned, WORLD, type V3 } from '../../../deadwatch/ending/mesh'
 import { ALP } from '../../alp/stuff'
+import { skin, timber } from '../../alp/places/yard/form'
 import { STEP } from '../gpu'
-import { axes, LAID } from './axes'
+import { axes, LAID, pieceOf } from './axes'
 
 // The axes are read off the order in which the drawing tools put their corners down. Whoever changes that order sees nothing break but the grain of all timber.
 
@@ -27,7 +28,25 @@ describe('how a thing lies on its own axes', () => {
     // From one end to the other, whichever it begins at: but the same one all round.
     const sides = all.filter((c) => c.long > 0), way = Math.sign((sides[0]!.along - 6) * z(sides[0]!))
     for (const c of sides) expect(c.along).toBeCloseTo(6 + way * z(c), 1)
-    expect(new Set(all.map((c) => c.own)).size).toBe(1)
+    // One tree, and a number for each of its four sides.
+    expect(new Set(all.map((c) => pieceOf(c.own))).size).toBe(1)
+    expect(new Set(sides.map((c) => c.own)).size).toBe(4)
+  })
+  it('knows the four sides of a beam that an axe has squared, and how large its ends are, wherever their fans begin', () => {
+    // Half as high and half as wide as it is, and so much of each edge is off.
+    const [h, w, e] = [0.2, 1.5, 0.05], round = [[h, w - e], [h - e, w], [e - h, w], [-h, w - e], [-h, e - w], [e - h, -w], [h - e, -w], [h, e - w]] as const
+    for (const mid of [true, false]) {
+      const all = read((s) => {
+        for (let i = 0; i < 3; i++) for (let k = 0; k < 8; k++) { const at = (n: number, j: number): V3 => [n * 4, ...round[j % 8]!]; for (const p of [at(i, k), at(i, k + 1), at(i + 1, k + 1), at(i, k), at(i + 1, k + 1), at(i + 1, k)]) s.corner(...p, 0, ...round[k]!, wood, ALP.board) }
+        for (const [x, n] of [[0, -1], [12, 1]] as const) for (let k = mid ? 0 : 1; k < (mid ? 8 : 7); k++) for (const p of [mid ? [0, 0] as const : round[0]!, round[k]!, round[(k + 1) % 8]!]) s.corner(x, ...p, n, 0, 0, wood, ALP.cut)
+      })
+      const sides = all.filter((c) => c.long > 0), ends = all.filter((c) => c.long < 0)
+      expect(new Set(all.map((c) => pieceOf(c.own))).size).toBe(1)
+      for (const c of sides) { expect(c.long).toBeCloseTo(12, 1); expect(c.wide).toBeGreaterThan(0); expect(c.across).toBeLessThanOrEqual(c.wide + 0.01) }
+      expect([...new Set(sides.map((c) => +c.wide.toFixed(1)))].sort()).toEqual([0.3, 3])
+      expect(ends).toHaveLength(mid ? 48 : 36)
+      for (const c of ends) { expect([-c.long, c.wide].sort().map((x) => +x.toFixed(1))).toEqual([0.4, 3]); expect(Math.hypot(c.along, c.across)).toBeCloseTo(Math.hypot(c.at[1], c.at[2]), 1) }
+    }
   })
   it('goes along a trunk from ring to ring and once round it, and its lids are ends with the heart in the middle', () => {
     const all = read((s) => tube(s, [[0, 2], [3, 1.5], [9, 1]].map(([y, r]) => ({ o: [0, y!, 0] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: r!, rz: r! })), { c: wood, stuff: ALP.bark, segs: 16 }))
@@ -37,6 +56,16 @@ describe('how a thing lies on its own axes', () => {
     for (const c of skin) expect(c.wide).toBeLessThan(0)
     expect(Math.max(...skin.map((c) => c.across))).toBeCloseTo(-skin[0]!.wide, 1)
     for (const c of lids) expect(Math.hypot(c.along, c.across)).toBeCloseTo(Math.hypot(c.at[0], c.at[2]), 1)
+  })
+  // The racks of the cellar, the benches, the tub: nothing of them had known its grain, and that ran across the staves (an art director, 2027-01-02).
+  it('knows the grain of whatever is built with the tools of the yard, seen from either side', () => {
+    for (const flip of [false, true]) {
+      const all = read((s) => skin(s, 3, 4, (u, v) => [u, v * 5, 0.1 * Math.sin(u * 3)], { c: wood, stuff: ALP.board, flip }))
+      for (const c of all) { expect(c.along).toBeCloseTo(c.at[1], 1); expect(c.long).toBeCloseTo(5, 1) }
+    }
+    const beam = read((s) => timber(s, [1, 2, 3], [1, 2, 15], { high: 0.4, wide: 0.5, c: wood, stuff: ALP.beam, cut: ALP.cut, n: 3 }))
+    for (const c of beam.filter((c) => c.long > 0)) expect(c.along).toBeCloseTo(c.at[2] - 3, 0)
+    expect(beam.every((c) => c.long)).toBe(true)
   })
   for (const inside of [false, true]) it(`lays the courses of a vault along it, one over the other round its arch, seen from ${inside ? 'inside' : 'outside'}`, () => {
     const at = (u: number, z: number): V3 => [Math.cos(Math.PI * u) * 10, 5 + Math.sin(Math.PI * u) * 10, z], n = 12
