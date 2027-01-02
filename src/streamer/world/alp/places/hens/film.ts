@@ -95,6 +95,6 @@ export function film(site: Site): void {
       return { ...own, at: add(aim, sub(at, aim), shape < 1 && shot !== 'room' && shot !== 'ladder' ? 1.35 : 1), aim, up: [0, 1, 0], wide: shape < 1 ? wide * 1.25 : wide, both: true, also: them, near: 0 }
     },
   })
-  // And who is in there without anybody after him.
-  site.lens({ id: 'hens.home', at: [HOUSE.x, HOUSE.floor + 4, HOUSE.z], half: [HOUSE.hx + 1, 6, HOUSE.hz + 1], blend: 0.9, eye: home })
+  // And who is in there without anybody after him. In and out of the room with a cut: softly it had gone round him through the wall.
+  site.lens({ id: 'hens.home', at: [HOUSE.x, HOUSE.floor + 4, HOUSE.z], half: [HOUSE.hx + 1, 6, HOUSE.hz + 1], blend: 0, eye: home })
 }
