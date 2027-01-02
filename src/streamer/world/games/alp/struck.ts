@@ -39,10 +39,13 @@ export function comes(r: Rules, s: State): void {
   if (!free) return
   for (const id of Object.keys(VIEWS)) if (!r.bells.includes(id) && !(r.away?.id === id && s.tick - r.away.tick < AGAIN) && coming(s, id)) return void (r.comes = { id, tick: s.tick, seen: s.tick, view: VIEWS[id]!.view })
 }
+/** No lens sets out for a bell that is farther off than this, in metres. */
+const REACH = 24
 /** He rides at the place from which it rings, and is so near to it that the lens has to set out. */
 function coming(s: State, id: string): boolean {
   const { him, comes, far = WHEELS } = VIEWS[id]!, { at, yaw, v } = s.ride, x = him[0] - at[0], z = him[2] - at[2], d = Math.hypot(x, z)
-  if (comes) return comes(s)
+  // And only near it: the one behind the fall said from where on and not up to where, and in the vault of ice, sixty metres farther up, the lens had set out for the brook, and he was a dot in the picture (two art directors, 2027-01-02).
+  if (comes) return Math.hypot(x, at[1] - him[1], z) < REACH && comes(s)
   const on = (Math.cos(yaw) * x - Math.sin(yaw) * z) * Math.sign(v || 1), aside = Math.abs(Math.cos(yaw) * z + Math.sin(yaw) * x)
   return d < Math.max(far, Math.abs(v) * SETS) && Math.abs(at[1] - him[1]) < 4 && Math.abs(v) > 0.3 && (on > d * 0.6 || d < 1.5) && aside < 3.4
 }
