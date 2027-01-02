@@ -35,7 +35,7 @@ const ROLLING: readonly LooseKind[] = [0.34, 0.5, 0.66].map((r, i) => ({
 /** Where they have come to lie: beside the path, a few together, before the ice, at the foot of the cairn. */
 const ROLLED: readonly (readonly [x: number, z: number, kind: number])[] = [
   [131.5, -302.6, 1], [132.6, -303.4, 0], [130.6, -303.5, 2], [143.6, -309.8, 0], [144.5, -310.6, 1], [207.5, -317.9, 1], [208.6, -317.3, 0], [209.4, -318.4, 2], [231.5, -311.7, 1], [232.4, -312.8, 0], [243.8, -292.5, 2], [243.2, -291.3, 0],
-  [133.6, -277.5, 1], [132.8, -276.6, 0], [149.6, -271.3, 2], [150.2, -270.2, 0], [112.2, -283.9, 1],
+  [133.6, -277.5, 1], [132.8, -276.6, 0], [149.6, -271.3, 2], [150.2, -270.2, 0],
 ]
 /** Which, where, which way, how large, and how deep it sits in the ground (a part of its height). */
 type Lies = readonly [kind: number, x: number, z: number, yaw: number, size: number, sunk?: number]

@@ -13,7 +13,7 @@ import { MATTER } from './matter'
 import { COMMON } from './shade'
 import { CARDBOARD } from './surface'
 import { TREAD } from './tread'
-import { SHADES, SOWN } from './alp/glsl'
+import { PATCHES, SHADES, SOWN } from './alp/glsl'
 import { SWARD } from './alp/sward'
 import { BREEZE } from './tufts'
 import { VERGE } from './verge'
@@ -82,6 +82,7 @@ ${FRAYS}
 #endif
 #if AS_ALP
 ${SOWN}
+${PATCHES}
 ${SHADES}
 ${SWARD}
 ${ALPINE_FLOOR}
