@@ -1,8 +1,8 @@
 import { add, dice, mix3, mul, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
-import { blots, rise } from '../../../land/noise'
+import { blots, hills, rise } from '../../../land/noise'
 import { STUFF, type Site } from '../../../types'
 import { ALP } from '../../stuff'
-import { BALCONY, ROOF, roofAt, WALL } from './plan'
+import { BALCONY, LANES, laneOn, laneUp, PILE, ROOF, roofAt, WALL } from './plan'
 import { BURNT, CUT, DARK, DRY, each, GREY, hewn, HONEY, LIME, MOSS, once, paler, place, ROCK, SILVER, skin, stone, WARM } from './timber'
 
 // The walls: below stones without mortar, whitewashed once, a long time ago; above them larch, hewn and locked at the corners, silver where the weather comes from, burnt brown by the sun to the south, honey under the eaves.
@@ -22,7 +22,17 @@ function face(s: Sink, f: Frame, w: number, h: number, c: RGB, seed: number, stu
   s.room(N * 3)
   last.forEach((p, i) => { const q = last[(i + 1) % N]!, n = unit(add(f.z, add(mul(add(p, q), 0.5), mid, -1), 0.09)); for (const v of [mid, p, q]) s.corner(v[0], v[1], v[2], n[0], n[1], n[2], c, stuff) })
 }
+/** The same as one sees it from a hand's breadth away, where a way goes along under it: round at its edges, with the blows of the hammer in its face. With ten corners each of them had been a hexagon of cement there. */
+function nearFace(s: Sink, f: Frame, w: number, h: number, c: RGB, seed: number, stuff: number): void {
+  const N = 20, out = 0.16 + 0.26 * dice(seed + 11), corner = 0.3 + 0.35 * dice(seed + 2), rows = [[-0.7, 1], [0.08 * out, 0.985], [0.6 * out, 0.93], [0.93 * out, 0.8], [1.07 * out, 0.42], [1.1 * out, 0.02]] as const
+  skin(s, rows.map(([z, k], j) => Array.from({ length: N }, (_, i): V3 => {
+    const a = (i / N) * Math.PI * 2, [x, y] = [Math.cos(a), Math.sin(a)], p = 2.6 + 5 * corner, r = (Math.abs(x) ** p + Math.abs(y) ** p) ** (-1 / p) * (1 + 0.035 * hills(x * 1.7 + seed, y * 1.7, 41) + 0.02 * hills(x * 4.1, y * 4.1 + seed, 42)), [u, v] = [Math.max(-1.01, Math.min(1.01, x * r)) * k, Math.max(-1.01, Math.min(1.01, y * r)) * k]
+    return place(f, [u * w, v * h, z + (j > 0 ? 0.07 * hills(u * w * 0.9 + seed * 1.3, v * h * 0.9, 43) + 0.03 * hills(u * w * 2.6, v * h * 2.6 + seed, 44) : 0)])
+  })), (i) => (i > 0 ? c : paler(c, 0.55)), stuff)
+}
 interface Wall { o: V3; /** The way it runs, as one stands before it: to the right. */ yaw: number; long: number; low(u: number): number; high: number; holes?: readonly (readonly [u0: number, u1: number, y0: number, y1: number])[]; lime: number; /** Behind the wood it never gets wet: no moss, only old lime. */ dry?: true }
+/** Along the ways in the wood (pile.ts), as far up as one sees from there. */
+const besideLane = ([, y, z]: V3): boolean => z > PILE.north - 1 && z < LANES.from + 2 && y > (z < LANES.turn ? LANES.nest : laneUp(z)) - 1.6 && y < (z < LANES.turn ? LANES.nest : Math.min(laneOn(z), laneUp(z) + 4)) + 6.5
 /** Course upon course, the large ones below and at the corners. */
 function* stones(site: Site, { o, yaw, long, low, high, holes = [], lime, dry }: Wall): Generator<void, void, void> {
   const all: { f: Frame; w: number; h: number; c: RGB; seed: number }[] = [], g = turned(o, yaw)
@@ -42,7 +52,7 @@ function* stones(site: Site, { o, yaw, long, low, high, holes = [], lime, dry }:
   yield
   for (let from = 0; from < all.length; from += 60) {
     const some = all.slice(from, from + 60)
-    site.draw((s) => some.forEach(({ f, w, h, c, seed }) => face(s, f, w, h, c, seed, dry ? ALP.clay : ALP.rock)), { seen: 420 })
+    site.draw((s) => some.forEach(({ f, w, h, c, seed }) => (dry && besideLane(f.o) ? nearFace(s, f, w, h, c, seed, ALP.lime) : face(s, f, w, h, c, seed, dry ? ALP.clay : ALP.rock))), { seen: 420 })
     yield
   }
 }

@@ -175,7 +175,9 @@ function life(site: Site): void {
       if (!me.since) return Math.hypot(s.ride.at[0] + 46, s.ride.at[2] - 47) < 46 && s.ride.at[1] < 30 ? [{ at: [LANES.wall, laneUp(41.5), 41.8], r: 2.7, high: 8, hue: [2.1 - 1.4 * (s.night ?? 0), 1.7 - 1.2 * (s.night ?? 0), 1.1 - 0.7 * (s.night ?? 0)], air: 0.3 }] : []
       const k = 1 - 0.88 * (s.night ?? 0), [, y, z] = s.ride.at
       const near = HOLES.map(([hz, hy, r], i) => ({ i, hz, hy, r, far: Math.hypot(hz - z, (hy - 2 - y) * 1.5) })).filter((h) => h.far < 20).sort((a, b) => a.far - b.far).slice(0, 3)
-      return [...near.map(({ hz, hy, r, far }): Cone => { const up = Math.abs(hy - laneOn(hz)) < 4 || hy > 47, b = k * 1.5 * (1 - rise(12, 20, far)); return { at: [up ? LANES.out + 0.5 : LANES.wall - 0.4, up ? laneOn(hz) : laneUp(hz), hz - 0.9], r: r * 1.5, high: 9, hue: [b * 1.2, b * 1.02, b * 0.78], air: 0 } }),
+      return [...near.map(({ hz, hy, r, far }): Cone => { const up = Math.abs(hy - laneOn(hz)) < 4 || hy > 47, b = k * 2.3 * (1 - rise(12, 20, far)); return { at: [up ? LANES.out + 0.5 : LANES.wall - 0.4, up ? laneOn(hz) : laneUp(hz), hz - 0.9], r: r * 1.5, high: 9, hue: [b * 1.2, b * 1.02, b * 0.78], air: 0 } }),
+        // And the day that comes down from the eaves into the gap along the wall goes along over him: he had ridden between black walls there, from one spot to the next.
+        { at: [(LANES.wall + LANES.out) / 2, y - 0.3, z - 1.2 * Math.sin(s.ride.yaw)], r: 8.5, high: 11, hue: [0.95 * k + 0.06, 0.88 * k + 0.07, 0.76 * k + 0.1], air: 0 },
         { at: [NEST[0], NEST[1], NEST[2]], r: 2.9, high: 12, hue: [2.5 * k + 0.12, 2.05 * k + 0.14, 1.45 * k + 0.2], air: 0.22 * k }]
     },
     draw(me, sink, s) {
