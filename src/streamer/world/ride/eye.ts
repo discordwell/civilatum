@@ -703,7 +703,8 @@ function sides(c: Cam, w: World, s: State, see: Sight): void {
   if (s.fall || s.rail || s.held || s.hang || s.ride.kind !== 'wheel') return again()
   const meets = meetsFor(w, s, true), runs = (i: number, t: number, way = FREE): number => { const { view, more } = SHOULDERS[i]!, { at, by } = wayTo(c, w, s, see, VIEWS[view], more); return bars(s, meets, at(way, t), by(t)) }
   it.n = (it.n + 1) % SHOULDER.ahead.length
-  it.bad += (Math.max(runs(it.i, SHOULDER.ahead[it.n]!, me.to), me.hid > SPOILT ? 0.8 : 0) - it.bad) * SHOULDER.learns
+  // (Under a roof there are beams and shelves on every side: there it goes over only for what stands before him. In the cellar it had swung to and fro in the first ten seconds of the game.)
+  it.bad += (Math.max(c.roof > 0.5 ? 0 : runs(it.i, SHOULDER.ahead[it.n]!, me.to), me.hid > SPOILT ? 0.8 : 0) - it.bad) * SHOULDER.learns
   it.soft += (clamp(it.bad / 0.6) - it.soft) * (it.bad > it.soft ? 0.1 : 0.05)
   if (kept < SHOULDER.stays || s.tick < me.holds) return again()
   /** Only to where one sees him on the way there and for a while after that, and nothing stands before the lens. */
