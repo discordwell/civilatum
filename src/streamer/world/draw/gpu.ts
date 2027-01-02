@@ -130,6 +130,7 @@ export function* piecemeal<T>(gl: GL, work: Generator<unknown, T, void>, share?:
   for (let n = 1; ; n++) {
     // Asked also by whoever does not wait, so that nobody thinks it took until somebody asked.
     while (pace.rests(aside ? 0 : share()) && !aside) yield LATER
+    if (!aside) yield* inTurn(gl)
     const x = work.next()
     if (names.length || (!aside && n >= pace.many)) {
       pace.gives()
@@ -174,6 +175,10 @@ interface Ready {
   /** Something has drawn for the first time since the last picture that one sees began; and somebody waits for his turn to (`inTurn`): then nothing does in the next one. */
   news: boolean
   asks: boolean
+  /** One sees pictures by now. */
+  seen: boolean
+  /** Whether the card has drawn like this with the program that is on. */
+  knows(): boolean
   /** The card has forgotten everything: one draws as at the very beginning. */
   anew(): void
 }
@@ -195,7 +200,7 @@ const weighs = (frag: string): number => 1 + Math.floor(frag.length / 25_000)
 function readyOf(gl: GL): Ready {
   const was = readies.get(gl)
   if (was) return was
-  const me: Ready = { on: null, left: Infinity, some: false, missed: false, dark: false, nobody: false, news: false, asks: false, anew() { [me.on, frame, blends, thin, func, mask, kind] = [null, null, false, false, '', 'all', null] } }
+  const me: Ready = { on: null, left: Infinity, some: false, missed: false, dark: false, nobody: false, news: false, asks: false, seen: false, knows: () => !!me.on?.had.has(kindNow()), anew() { [me.on, frame, blends, thin, func, mask, kind] = [null, null, false, false, '', 'all', null] } }
   readies.set(gl, me)
   // How one draws just now.
   let frame: WebGLFramebuffer | null = null, blends = false, thin = false, func = '', mask = 'all', kind: string | null = null
@@ -242,6 +247,7 @@ export function firstPictures(gl: GL) {
   function part<T>(much: number, dark: boolean, draws: () => T, nobody = false): { shot: T; missed: boolean } {
     Object.assign(ready, { left: much, some: !nobody && !dark && (ready.news || ready.asks), missed: false, dark, nobody } satisfies Partial<Ready>)
     if (!nobody) ready.news = ready.asks = false
+    ready.seen ||= !nobody && !dark
     try {
       const shot = draws()
       return { shot, missed: ready.missed }
@@ -269,13 +275,15 @@ export function firstPictures(gl: GL) {
  * work in one go has nobody to wait for: after so many questions, some milliseconds, it goes on.) */
 export function* inTurn(gl: GL): Generator<typeof LATER> {
   const ready = readyOf(gl)
-  for (let n = 0; ready.news && n < 20_000; n++) {
+  for (let n = 0; ready.seen && ready.news && n < 20_000; n++) {
     ready.asks = true
     yield LATER
   }
 }
 /** Whether this picture is for nobody: then everybody draws who has a program, so that the card has it ready before one sees him; and who has nothing to show draws `token`. */
 export const forNobody = (gl: GL): boolean => !!readies.get(gl)?.nobody
+/** Whether the card has drawn in this way before with the program that is on. It would stand still for it, and there may be another way to the same picture. */
+export const known = (gl: GL): boolean => readyOf(gl).knows()
 /** One triangle of a net that is there, with the program that is on. */
 export function token(gl: GL, vao: WebGLVertexArrayObject | null | undefined): void {
   if (!vao) return

@@ -10,7 +10,7 @@ import { kinds, MARK, MIEN, STEP, type Model } from '../hero/bones'
 import type { View } from './eye'
 import { WHERE } from './fit'
 import { slackOf, type Begin } from './goes'
-import { bindTexture, openTexture, pass, type GL, type Pass } from './gpu'
+import { bindTexture, forNobody, known, openTexture, pass, type GL, type Pass } from './gpu'
 import { pattern } from './pattern'
 import { fineEars } from './portrait'
 import { Sculpt } from './sculpt'
@@ -189,8 +189,13 @@ export function skin(gl: GL) {
     gl.uniform4fv(p.at('mien[0]'), f.mien)
   }
 
+  /** The picture's fourth number is 0 where he is: a fibre takes away from it what it covers. */
+  const lays = (): void => {
+    gl.enable(gl.BLEND)
+    gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA)
+  }
   /** `soft`: what is laid over him when he is there: his whiskers and tufts (1), and all his down (2). */
-  function draw(p: Pass, f: Skinned, level: number, cost: Counted, soft: 0 | 1 | 2 = 0, through = false, locks = 0) {
+  function draw(p: Pass, f: Skinned, level: number, cost: Counted, soft: 0 | 1 | 2 = 0, through = false, locks = 0, mine = false) {
     const model = stock[level]!
     const wax = alp && f.kind === 'whole' ? coat : null
     const { start, n } = wax ? wax.wheels[level] : model.parts[f.kind]
@@ -209,6 +214,12 @@ export function skin(gl: GL) {
       p.int('nearest', 0)
     }
     const own = hears && lives(p) && counts[f.kind]! > 1 && level ? model.parts.ears : null
+    // For a card another way of blending is another program, and his is the longest there is. So until it has made that one ready, for nobody (gpu.ts), he is laid on like his hair: whole, and it is the same picture point by point.
+    const laid = lives(p) && mine && !known(gl) && !forNobody(gl)
+    if (laid) {
+      lays()
+      gl.uniform1f(p.at('laid_'), 1)
+    }
     if (own && hears) {
       some({ start, n: own.start - start })
       some({ start: own.start + own.n, n: start + n - own.start - own.n })
@@ -216,10 +227,12 @@ export function skin(gl: GL) {
       some(hears.spans[level]!)
       gl.bindVertexArray(model.vao)
     } else some({ start, n })
+    if (laid) {
+      gl.disable(gl.BLEND)
+      gl.uniform1f(p.at('laid_'), 0)
+    }
     if (counts[f.kind] === 1 || (!soft && !locks)) return
-    gl.enable(gl.BLEND)
-    // The picture's fourth number is 0 where he is: a fibre takes away from it what it covers.
-    gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA)
+    lays()
     const { fibres, tufts } = model
     p.int('down', f.kind === 'ears' ? -4 : counts[f.kind])
     if (locks && coat) {
@@ -374,7 +387,7 @@ export function skin(gl: GL) {
         const close = counts[f.kind] === 1 ? 550 : 390
         if (lives(p) && !ghost) {
           const hairs = counts[f.kind] === 1 ? 0 : combed(p, px, cost.level)
-          draw(p, f, px < 60 || (cost.level >= 2 && px < 200) ? 0 : px > close * 0.8 ? 2 : 1, cost, 1, false, hairs)
+          draw(p, f, px < 60 || (cost.level >= 2 && px < 200) ? 0 : px > close * 0.8 ? 2 : 1, cost, 1, false, hairs, his)
           continue
         }
         // On a slow machine he goes without his down, but close by his outline stays round.

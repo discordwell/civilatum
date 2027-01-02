@@ -106,6 +106,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** Everything that takes a while, bit by bit: painting the strokes, sending the map. Without it the first picture does it all at once. `indoors`: one sees nothing of the sky, the ground and what grows there yet, and it is
    * not waited for: `opens` has it ready while he is still inside. For the style `alp`. */
   warm(w: World, style?: Style, indoors?: boolean): Generator<unknown, void>
+  /** All of that which needs no world, for whoever is still building one: the programs are asked for, and the card paints its tiles meanwhile. For the style `alp`, `indoors`; `warm` goes on from there. */
+  begins(): Generator<unknown, void>
   /** What `warm` has left for later, until so late, or as much as is good for one picture. */
   /** So many milliseconds went into something else between two pictures, and the next one comes later for that and not for the card: how good a picture it can keep up with is found out without them. Infinity: nobody knows how many. */
   busy(ms: number): void
@@ -143,7 +145,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     rung = cost.calls
   }
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
-  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, busy() {}, opens: () => false, opened: true, parts: 'all', tries: () => [], signs: () => [], rests: () => false, lacks: () => false, share: 0, firsts: [], cost, none: true }
+  if (!maybe) return { draw: () => null, dispose() {}, *begins() {}, *warm() {}, *grow() {}, busy() {}, opens: () => false, opened: true, parts: 'all', tries: () => [], signs: () => [], rests: () => false, lacks: () => false, share: 0, firsts: [], cost, none: true }
   const gl: GL = maybe
   /** So many are laid over each other on a page that stands still: without a card nobody waits for sixteen. */
   const stills = COLLECTS || (isSoft(gl) ? FOUR : SIXTEEN)
@@ -178,6 +180,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   function* rest(k: Kit): Generator<unknown, void> {
     /** The world as it is by then: the other places may have come meanwhile (`grow`), and who still asked for the one before got that built anew, and for three seconds there was no picture at all (2027-01-02). */
     const here = (): World => k.map!.w
+    yield* k.load(turn, true)
     for (const [part, needs] of k.later(k.style('alp'))) {
       for (const p of needs) p.ask()
       if (part === 'sky') yield* k.alp().load(turn)
@@ -185,9 +188,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (part === 'dust') {
         k.puffs.ready()
         k.spray().tries()
+        k.pools.program('alp', false)
       }
       // The ground reads what grows on it, and how that lies: without that the card had nothing to do with it, and there was none (2027-01-01).
       if (part === 'land') {
+        // Until then the card is given whatever does not need it.
+        yield* ahead(null)
+        // What grows there only the places themselves say (alp/flora/grows.ts).
+        while (here().map.places.some((p) => p.later)) yield LATER
         yield* own(k.map!.ground.load())
         yield* own(k.meadow.load(here()))
       }
@@ -262,7 +270,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   // When the graphics card has forgotten everything, the next picture makes it anew.
   const lost = (e: Event) => e.preventDefault()
   const back = () => {
-    all = next = opening = joined = null
+    all = next = opening = joined = begun = null
     first.anew()
     tried.clear()
   }
@@ -347,7 +355,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     /** Makes the program of a family ready, or the one for the rest: each draws copies, and what stands there once. */
     const own = families && ((family: number, tex: WebGLTexture | null): Pass => {
-      const p = family < REST && (family !== OTHERS || out('meadow')) ? families[family]! : set.copy
+      const p = family < REST && (family !== OTHERS || out('stuffs')) ? families[family]! : set.copy
       begin(p)
       frames(tex, p)
       firm(family < REST)
@@ -1056,6 +1064,18 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     finish(k, set, view, k.small, { at: [9, 0, 0, 0], has: [0, 0, 0] }, [0, 0, 0], [0, 0, 0], width, height, Math.round(at.x * dots), canvas.height - Math.round(at.y * dots) - height)
   }
 
+  /** What a first picture indoors wants before there is a world (`warm`). */
+  let begun: Generator<unknown, void> | null = null
+  function* readies(): Generator<unknown, void> {
+    // All programs are asked for at once, and by the time they are there our own work is done (gpu.ts, `pacing`).
+    holds(gl, true)
+    const k = (all ??= kit(gl)), mixes = floats(gl) && !!pace.step(true).mixes
+    for (const p of k.indoors(k.style('alp'), mixes)) p.ask()
+    holds(gl, false)
+    if (mixes) k.steady.ready()
+    yield* together(gl, k.load(turn, true, true), k.carve(turn), own(k.skin.coats()))
+  }
+
   return {
     cost, firsts: learns(gl).all,
     get share() { return share },
@@ -1091,19 +1111,16 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       }
       return shot
     },
+    begins: () => (begun ??= readies()),
     *warm(w, style = w.map.id === 'alp' ? 'alp' : 'trash', indoors = false) {
       if (gl.isContextLost()) return
       const alp = style === 'alp', later = alp && indoors
-      // All programs are asked for at once, and by the time they are there our own work is done (gpu.ts, `pacing`).
-      holds(gl, later)
-      const k = ready(w), set = k.style(style)
-      const mixes = later && floats(gl) && !!pace.step(alp).mixes
-      if (later) for (const p of k.indoors(set, mixes)) p.ask()
-      holds(gl, false)
-      if (mixes) k.steady.ready()
+      if (later) begun ??= readies()
+      const k = ready(w)
       k.map!.bay.wear(style)
       if (later) {
-        yield* together(gl, k.load(turn, true), k.carve(turn), own(k.skin.coats()), own(k.map!.load(true)))
+        yield* together(gl, begun!, own(k.map!.load(true)))
+        begun = null
         joined = new Set()
         opening = rest(k)
         return yield* compiled(gl)

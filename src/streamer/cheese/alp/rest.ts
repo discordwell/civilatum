@@ -8,10 +8,12 @@ import type * as Peaks from '../../world/draw/alp/peaks'
 import type * as Sea from '../../world/draw/alp/sea'
 import type * as Heaps from '../../world/draw/alp/heaps'
 import type * as Spray from '../../world/draw/alp/spray'
+import type * as Relief from '../../world/draw/relief'
 import type * as Veil from '../../world/draw/alp/veil'
 import type * as Pools from '../../world/draw/pools'
 import type * as Thrown from '../../world/fx/alp'
 import type * as Evening from '../../world/games/alp/evening'
+import type * as Ups from '../../world/games/alp/ups'
 import type * as Bored from '../../world/hero/bored'
 import type * as Pair from '../../world/isle/pair'
 import type * as Carried from '../../world/isle/pocket'
@@ -21,15 +23,15 @@ import { axle, bottom } from '../../world/isle/pocket/kind'
 // What comes with the places besides them, because nobody needs it in the cellar: how peaks, clouds, meadow, brook, puddles, tree and wood are painted, and what he throws up; of him what he carries, and what he does when nobody does anything for a
 // minute; of the game the hats, the evening, and the eye that looks at two. vite.config.ts (`ALP`) puts this in its place where it is asked for. Until it is there nothing of it is, and nobody can tell.
 
-type Painted = typeof Fields & typeof Brook & typeof Crown & typeof Grove & typeof Meadows & typeof Peaks & typeof Pools & typeof Sea & typeof Spray & typeof Veil & typeof Heaps
+type Painted = typeof Fields & typeof Brook & typeof Crown & typeof Grove & typeof Meadows & typeof Peaks & typeof Pools & typeof Sea & typeof Spray & typeof Veil & typeof Heaps & typeof Relief
 let painted: Painted | null = null
-let evening: typeof Evening | null = null, idle: typeof Bored | null = null, pair: typeof Pair | null = null, carried: typeof Carried | null = null, thrown: typeof Thrown | null = null
+let evening: typeof Evening | null = null, idle: typeof Bored | null = null, pair: typeof Pair | null = null, carried: typeof Carried | null = null, thrown: typeof Thrown | null = null, ups: typeof Ups | null = null
 export let alpHats: typeof Hats.alpHats = []
 export async function fetchRest(): Promise<void> {
-  const draw = Promise.all([import('../../world/draw/alp/spray'), import('../../world/alp/flora/fields'), import('../../world/draw/alp/brook'), import('../../world/draw/alp/crown'), import('../../world/draw/alp/grove'), import('../../world/draw/alp/meadow'), import('../../world/draw/alp/peaks'), import('../../world/draw/pools'), import('../../world/draw/alp/sea'), import('../../world/draw/alp/veil'), import('../../world/draw/alp/heaps')])
-  const [all, hats, ...rest] = await Promise.all([draw, import('../../world/alp/hats/index'), import('../../world/games/alp/evening'), import('../../world/hero/bored'), import('../../world/isle/pair'), import('../../world/isle/pocket'), import('../../world/fx/alp')])
+  const draw = Promise.all([import('../../world/draw/alp/spray'), import('../../world/alp/flora/fields'), import('../../world/draw/alp/brook'), import('../../world/draw/alp/crown'), import('../../world/draw/alp/grove'), import('../../world/draw/alp/meadow'), import('../../world/draw/alp/peaks'), import('../../world/draw/pools'), import('../../world/draw/alp/sea'), import('../../world/draw/alp/veil'), import('../../world/draw/alp/heaps'), import('../../world/draw/relief')])
+  const [all, hats, ...rest] = await Promise.all([draw, import('../../world/alp/hats/index'), import('../../world/games/alp/evening'), import('../../world/hero/bored'), import('../../world/isle/pair'), import('../../world/isle/pocket'), import('../../world/fx/alp'), import('../../world/games/alp/ups')])
   alpHats = hats.alpHats
-  ;[evening, idle, pair, carried, thrown] = rest
+  ;[evening, idle, pair, carried, thrown, ups] = rest
   painted = Object.assign({}, ...all) as Painted
 }
 
@@ -84,6 +86,12 @@ export function spray(gl: GL): ReturnType<typeof Spray.spray> {
 }
 export const throwsOn: typeof Thrown.throwsOn = (...how) => thrown?.throwsOn(...how)
 export const shaking: typeof Thrown.shaking = (s) => thrown?.shaking(s) ?? null
+export const thrownOf: typeof Thrown.thrownOf = (s) => thrown?.thrownOf(s)
+/** The relief of stuffs that nobody in the cellar is made of. */
+export const reliefs: typeof Relief.reliefs = function* (...of) {
+  while (!painted) yield LATER
+  return yield* painted.reliefs(...of)
+}
 /** Where the flowers stand: worked out as the meadow is laid, and that is one of those who wait. */
 export const fields: typeof Fields.fields = function* (...of) {
   while (!painted) yield
@@ -107,8 +115,10 @@ export const recovers: typeof Bored.recovers = (...how) => idle?.recovers(...how
 export const shakesEars: typeof Bored.shakesEars = (...how) => idle?.shakesEars(...how)
 export const bored: typeof Bored.bored = (...how) => idle?.bored(...how) ?? {}
 
-// ---- the game: it is evening when all the bells have rung, and two are looked at when somebody has been brought home
+// ---- the game: the ways up to the bells, for whoever shows him one; it is evening when all the bells have rung, and two are looked at when somebody has been brought home
 
+export const upTo: typeof Ups.upTo = (...of) => ups?.upTo(...of) ?? null
+export const onUp: typeof Ups.onUp = (...of) => ups?.onUp(...of) ?? -1
 export const onwardEye: typeof Pair.onwardEye = (...of) => pair?.onwardEye(...of) ?? null
 export const thereEye: typeof Pair.thereEye = (...of) => pair?.thereEye(...of) ?? null
 export const step: typeof Evening.step = (...of) => evening?.step(...of)

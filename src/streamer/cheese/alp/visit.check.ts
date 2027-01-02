@@ -34,12 +34,12 @@ for (const [i, p] of pictures.entries()) {
   // (Of the first one nobody has seen anything before.)
   const those = firm(p), wrong = !!pictures[i - 1]?.shown && (p.is === 'sleeps' ? those.length > 1 : those.length > 0)
   if (wrong) faults++
-  if (wrong || (args.includes('all') && (those.length || !p.shown))) console.log(`${s(p.at)} s ${wrong ? '!' : ' '} ${p.shown ? p.is.padEnd(6) : p.is === 'warms' ? 'warms ' : 'dark  '} ${String(Math.round((pictures[i + 1]?.at ?? p.at) - p.at)).padStart(5)} ms (ours ${String(Math.round(p.own)).padStart(3)})  ${those.map((f) => `${f.who} [${f.kind === 'state' ? f.what : 'new'}]`).join(' ; ')}`)
+  if (wrong || (args.includes('all') && (those.length || !p.shown))) console.log(`${s(p.at)} s ${wrong ? '!' : ' '} ${p.shown ? p.is.padEnd(6) : p.is === 'warms' || p.is === 'builds' ? p.is.padEnd(6) : 'dark  '} ${String(Math.round((pictures[i + 1]?.at ?? p.at) - p.at)).padStart(5)} ms (ours ${String(Math.round(p.own)).padStart(3)})  ${those.map((f) => `${f.who} [${f.kind === 'state' ? f.what : 'new'}]`).join(' ; ')}`)
 }
 const shown = pictures.filter((p) => p.shown), at = (f: (p: Picture) => boolean): string => { const p = shown.find(f); return p ? `${s(p.at).trim()} s` : 'never' }
 const gaps = shown.slice(1).map((p, i) => p.at - shown[i]!.at), late = gaps.filter((g) => g > 45), all = pictures.flatMap(firm)
 const dark = pictures.filter((p) => p.at < (shown[0]?.at ?? 0))
-console.log(`before the first picture ${Math.round(pictures[0]!.at - from)} ms until there is land, ${Math.round(dark.reduce((n, p) => n + p.own, 0))} ms of our own, ${dark.length} turns`)
+console.log(`before the first picture ${Math.round((pictures.find((p) => p.is !== 'builds') ?? pictures[0]!).at - from)} ms until there is land, ${Math.round(dark.reduce((n, p) => n + p.own, 0))} ms of our own, ${dark.length} turns`)
 console.log(`first picture ${at(() => true)}, everything has joined ${at((p) => p.has === 'all')}, all of the world ${at((p) => p.whole)}, awake ${at((p) => p.is !== 'sleeps')}, out ${at((p) => p.is === 'out')}`)
 console.log(`${all.filter((f) => f.kind === 'program').length} programs and ${all.filter((f) => f.kind === 'state').length} more states of them, ${(all.reduce((n, f) => n + f.ms, 0) / 1000).toFixed(1)} s of the card; ${late.length} pictures came late, the longest ${Math.round(Math.max(0, ...gaps))} ms; ${faults} with more than they may have`)
 if (waiting?.length) console.log(`and as he woke ${waiting.length} had not drawn yet: ${waiting.join(', ')}`)

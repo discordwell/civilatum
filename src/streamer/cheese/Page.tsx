@@ -7,7 +7,7 @@ import { hands } from '../world/hands'
 import { eyeOf } from '../world/ride'
 import { CANNOT } from '../world/sorry'
 import type { Shot, State, World } from '../world/types'
-import { WorldView, type Lever } from '../world/view'
+import { prepares, WorldView, type Lever } from '../world/view'
 import { clip, fetchClip, type Tape } from './clip'
 import { since, TICK, ticked } from './clock'
 import type { Does, Edition } from './edition'
@@ -40,6 +40,8 @@ export function opens(edition: Edition): void {
   // It begins before React does.
   void ed.worldOf(there?.level ?? 0, !!there?.level || !!last || !!asked()).catch(() => {})
   if (asked()) void ed.sent?.soon()
+  // Whoever is here for the first time begins indoors.
+  if (!last && !asked() && ed.indoors) prepares()
   window.removeEventListener('error', lost, true)
   createRoot(document.getElementById('root')!).render(<Page />)
 }

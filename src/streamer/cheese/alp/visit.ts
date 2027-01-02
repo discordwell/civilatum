@@ -34,19 +34,26 @@ export interface Picture {
 }
 /** A screen shows sixty pictures a second. Slices and turns: view.tsx and ../parts.ts. */
 const BEAT = 1000 / 60, W = 3456, H = 1944
-const HURRY = 70, LOOKS = 8, SPARE = 4, PART = { looks: 0.4, grows: 0.25 }, PLAYS = { ms: 5, its: 0.3, most: 120 }
+const HURRY = 70, BUILDS = 40, LOOKS = 8, SPARE = 4, PART = { looks: 0.4, grows: 0.25 }, PLAYS = { ms: 5, its: 0.3, most: 120 }
 /** So long after the cellar stands the rest of the page has come. */
 const COMES = 300
 
 /** Picture after picture, for as long as anybody asks; he holds W from when he stands. `clock`: what time it is there, and how one lets some of it go by. */
 export async function* visit(on: ReturnType<typeof card>, clock: { now(): number; skip(ms: number): void }): AsyncGenerator<Picture, never, void> {
   const { now } = clock
-  const building = buildWorld({ ...alp, first: FIRST, places: PLACES })
-  let world: World | null = null
-  for (let b = building.next(); !world; b = building.next()) if (b.done) world = b.value
-  const s = begun(world, 0), canvas = { width: W, height: H, clientWidth: W, clientHeight: H, getContext: () => on.gl, addEventListener() {}, removeEventListener() {} } as unknown as HTMLCanvasElement
-  outside.there = !sleeps(s)
+  const canvas = { width: W, height: H, clientWidth: W, clientHeight: H, getContext: () => on.gl, addEventListener() {}, removeEventListener() {} } as unknown as HTMLCanvasElement
   const painter = paint(canvas), sink = new Moving(), beside = besides()
+  // The cellar is built while the card has its first programs (view.tsx, `prepares`).
+  const building = buildWorld({ ...alp, first: FIRST, places: PLACES }), soon = painter.begins()
+  let world: World | null = null
+  for (let open = false; !world; ) {
+    const at = now()
+    open ||= steps(soon, at + LOOKS)
+    for (const until = now() + BUILDS; !world && now() < until; ) { const b = building.next(); if (b.done) world = b.value }
+    yield { at, is: 'builds', shown: false, firsts: [], has: 0, whole: false, own: now() - at }
+  }
+  const s = begun(world, 0)
+  outside.there = !sleeps(s)
   let warming: Generator<unknown, void> | null = painter.warm(world, 'alp', true), next: World | null = null, growing: Generator<unknown, void, void> | null = null, rest: Generator<string, World, void> | null = null, told = false
   const began = now()
   let time = began, last = 0, ticks = 0, first = 0, seen = 0

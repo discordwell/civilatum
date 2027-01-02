@@ -133,8 +133,9 @@ export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof groun
 
 /** So many families of stuffs there are in a cellar (alp/families.ts has them in this order). */
 const INDOORS = 3
-/** What is not there yet when whoever plays begins indoors, in the order in which it comes: first whatever moves, what the small ones are made of, and the dirt on his wheel; then what is outside. */
-export type Later = 'moves' | 'toys' | 'dirt' | 'sky' | 'dust' | 'land' | 'meadow' | 'above'
+/** What is not there yet when whoever plays begins indoors, in the order in which it comes: first whatever moves, what the small ones are made of, the dirt on his wheel, and all other stuffs, the longest programs there are, while
+ * he sleeps in the dark; then the sky and what is in the air; and what wants the land at last, for that is still being built. */
+export type Later = 'moves' | 'toys' | 'dirt' | 'stuffs' | 'sky' | 'dust' | 'land' | 'meadow' | 'above'
 
 export function kit(gl: GL) {
   readyWhole(gl)
@@ -160,7 +161,7 @@ export function kit(gl: GL) {
   let spinning: ReturnType<typeof clouds> | null = null
   let wool: WebGLTexture | null = null
   let alp: ReturnType<typeof alpine> | null = null, sprays: ReturnType<typeof spray> | null = null
-  let tiles: WebGLTexture | null = null, relief: WebGLTexture | null = null
+  let tiles: WebGLTexture | null = null, relief: WebGLTexture | null = null, bare = false
   /** Only where the alp is drawn: nobody else pays for them. */
   let alps: WebGLTexture | null = null, carving: ReturnType<typeof carved> | null = null
   const he = skin(gl)
@@ -188,23 +189,25 @@ export function kit(gl: GL) {
       return [set.copy, ...(set.families?.slice(0, INDOORS) ?? [set.still]), set.him, set.skin, ...film, ...parts.lens.passes(!!set.halves), flat.still, flat.copy, flat.live, flat.land, parts.skin.dark, parts.troupe.dark]
     },
     later(set: Programs): readonly (readonly [part: Later, needs: readonly Pass[]])[] {
-      return [['moves', [set.live, parts.rims.program()]], ['toys', [set.toy]], ['dirt', set.stuck && set.snowed ? [set.stuck, set.snowed, parts.snowed.dark, parts.snowed.goes] : []], ['sky', [set.sky]], ['dust', set.motes ? [set.motes] : []], ['land', [set.land, set.water]], ['meadow', [parts.cover.still, parts.cover.copy, ...(set.families?.slice(INDOORS) ?? []), ...(set.wooden ? [set.wooden] : [])]], ['above', Object.values(set.above ?? {})]]
+      return [['moves', [set.live, parts.rims.program()]], ['toys', [set.toy]], ['dirt', set.stuck && set.snowed ? [set.stuck, set.snowed, parts.snowed.dark, parts.snowed.goes] : []], ['stuffs', [set.copy, ...(set.families?.slice(INDOORS) ?? []), ...(set.wooden ? [set.wooden] : [])]], ['sky', [set.sky]], ['dust', set.motes ? [set.motes] : []], ['land', [set.land, set.water]], ['meadow', [parts.cover.still, parts.cover.copy]], ['above', Object.values(set.above ?? {})]]
     },
-    /** The stack of strokes, once it is painted. `share`: whoever has time for it says how much of it the page needs (gpu.ts, `piecemeal`). `alp`: without what only the island has, its cotton wool and the black room under it. */
-    *load(share?: () => number, alp = false): Generator<unknown, void, void> {
+    /** The stack of strokes, once it is painted. `share`: whoever has time for it says how much of it the page needs (gpu.ts, `piecemeal`). `alp`: without what only the island has, its cotton wool and the black room under it.
+     * `indoors`: without what a first picture of a cellar does not ask for, the small ones and the relief of their stuffs; all of it comes when it is asked for again. */
+    *load(share?: () => number, alp = false, indoors = false): Generator<unknown, void, void> {
       if (!alp) {
         parts.puffs.ready()
         parts.wire.ready()
       }
       yield* parts.skin.load()
-      yield* parts.troupe.load()
+      if (!indoors) yield* parts.troupe.load()
       while (!tiles) {
         const next = drawing.next()
         if (next.done) tiles = next.value
         else yield
       }
+      bare = indoors && !relief
       // Somebody else may have asked for all of it meanwhile, and has it.
-      if (!relief) {
+      if (!relief && !indoors) {
         const all = yield* piecemeal(gl, baking, share)
         relief ??= all
       }
@@ -239,7 +242,7 @@ export function kit(gl: GL) {
     },
     /** Who is drawn has been made by then, in pieces (paint.ts, `warm`, `makes`, `grow`): to ask for it here as well was a tenth of a second in one of the first pictures, for somebody who was not to be seen for long. */
     tiles() {
-      if (!tiles || !relief) for (const _ of this.load(undefined, true));
+      if (!tiles || (!relief && !bare)) for (const _ of this.load(undefined, true));
       return tiles
     },
     style(id: Style, cut = false): Programs {

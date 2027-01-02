@@ -68,6 +68,13 @@ function taken(world: World): Easel | null {
   return e
 }
 
+/** One that waits for its world: what the card needs for a cellar of the alp it can have while that is still being built (draw/paint.ts, `begins`). */
+let early: Omit<Easel, 'world'> | null = null
+export function prepares(): void {
+  const canvas = document.createElement('canvas'), painter = paint(canvas), work = painter.begins()
+  const mine = (early = { canvas, painter }), goes = (): void => { if (early === mine && !steps(work, performance.now() + LOOKS)) requestAnimationFrame(goes) }
+  goes()
+}
 /** A view that is there and can lend its canvas: a second one with all of a map on it would take as much room again, and as long to get ready. */
 const lenders = new Map<World['land'], () => Loan>()
 export interface Loan extends Easel {
@@ -152,8 +159,10 @@ export function WorldView({ world, next, grown, waits, looks, indoors, opened, f
     }
     const beside = besides()
     const was = taken(now.current.world)
-    let canvas = was?.canvas ?? document.createElement('canvas')
-    let painter = was?.painter ?? paint(canvas)
+    const ready = was ? null : early
+    early = null
+    let canvas = (was ?? ready)?.canvas ?? document.createElement('canvas')
+    let painter = (was ?? ready)?.painter ?? paint(canvas)
     if (painter.none) setCannot(true)
     // Strokes and maps are made bit by bit before the first picture.
     let warming: Generator<unknown, void> | null = was ? null : painter.warm(now.current.world, typeof now.current.look === 'function' ? undefined : now.current.look.style, now.current.indoors?.())

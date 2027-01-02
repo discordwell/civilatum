@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { brotliCompress } from 'node:zlib'
-import { build, defineConfig, runnerImport, type Plugin } from 'vite'
+import { build, defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { rust } from './scripts/rust.mjs'
 
@@ -119,10 +119,11 @@ const HIM: readonly (readonly [what: RegExp, whom: RegExp])[] = [
 const ALP: readonly (readonly [where: 'rest' | 'never', what: RegExp, whom: RegExp])[] = [
   ['rest', /\/alp\/hats\/index$|^\.\/evening$/, /\/world\/games\/alp\/(rules|eye)\.ts$/], ['rest', /\/isle\/pair$/, /\/world\/games\/alp\/eye\.ts$/],
   ['rest', /^\.\/alp\/(brook|crown|grove|meadow|spray)$|^\.\/pools$/, /\/world\/draw\/kit\.ts$/], ['rest', /^\.\/(heaps|peaks|sea|veil)$/, /\/world\/draw\/alp\/index\.ts$/],
+  ['rest', /^\.\/relief$/, /\/world\/draw\/kit\.ts$/], ['rest', /\/fx\/alp$/, /\/world\/draw\/alp\/snowed\.ts$/], ['rest', /^\.\/ups$/, /\/world\/games\/alp\/guide\.ts$/],
   ['rest', /^\.\/fields$/, /\/world\/alp\/flora\/grows\.ts$/], ['rest', /^\.\/bored$|\/fx\/alp$/, /\/world\/hero\/wheel\.ts$/], ['rest', /^\.\/alp$/, /\/world\/fx\/draw\.ts$/], ['rest', HIM[0][0], HIM[0][1]],
   ['never', /^\.\/(wire|clouds|bay|tufts)$/, /\/world\/draw\/kit\.ts$/], ['never', /^\.\/hem$/, /\/world\/draw\/ground\.ts$/], ['never', /^\.\/oddstuff$/, /\/world\/draw\/toys\.ts$/], ['never', /\/signs\/(cry|hand)$|\/home\/bib$/, /\/world\/land\/stage\.ts$/],
   ['never', /^\.\/hand$|\/signs(\/names)?$/, /\/world\/(signs\/cry|draw\/reading|isle\/pile|isle\/story\/asleep)\.ts$/],
-  ['never', /^\.\/careye$/, /\/world\/ride\/eye\.ts$/], ['never', /\/figures\/float$/, /\/world\/hero\/water\.ts$/], ['never', /^\.\/hands$/, /\/world\/games\/alp\/index\.ts$/], ['never', /^\.\/bird$/, /\/world\/hero\/(wheel|mouse)\.ts$/], ...HIM.slice(1).map(([what, whom]) => ['never', what, whom] as const),
+  ['never', /^\.\/careye$/, /\/world\/ride\/eye\.ts$/], ['never', /\/figures\/float$/, /\/world\/hero\/water\.ts$/], ['never', /^\.\/hands$/, /\/world\/games\/alp\/index\.ts$/], ['never', /^\.\/shots$/, /\/world\/games\/alp\/(eye|index|rules|wake)\.ts$/], ['never', /^\.\/bird$/, /\/world\/hero\/(wheel|mouse)\.ts$/], ...HIM.slice(1).map(([what, whom]) => ['never', what, whom] as const),
 ]
 
 /** What lies over the picture in games and places that are not on the alp, and how it looks. */
@@ -131,6 +132,7 @@ const LOOKS = /^\.\/(games\/(lastExit|coneRally)\/over|isle\/(isle|trash)|places
 /** Of these somebody in the first picture needs a line (how large a tile is, how the sky asks for the peaks), and all else in them is for later. A bundler puts a file where somebody needs a line of it, with all there is in it: so he gets a copy of his own. */
 const LINES: readonly (readonly [what: RegExp, whom: RegExp])[] = [
   [/^\.\/(peaks|heaps)$/, /\/world\/draw\/alp\/sky\.ts$/], [/^\.\/pools$/, /\/world\/draw\/paint\.ts$/], [/^\.\/tiles$|\/places\/wood\/bark$/, /\/world\/draw\/alp\/grove\/stuffs\.ts$/],
+  [/\/folk\/greg$/, /\/world\/games\/alp\/rules\.ts$/],
 ]
 
 /**
@@ -193,21 +195,14 @@ function onlyAsked(game: Game | null): Plugin {
 /** What a place of the alp sets down on its ground, or has somebody else draw there, by the names of types.ts `Place`. */
 const SETS = new Set(['build', 'more', 'crown', 'grove', 'runs', 'now', 'Over', 'covers', 'takes', 'hear', 'leads', 'flora'])
 /**
- * The alp's places for its first picture: of each there is its ground, what the ground is made of, its ways and what grows there, for nobody sees more of them from the cellar; and the cellar and the yard are whole
- * (cheese/alp/places.ts). Nobody who builds a place has to know of this: `build` and its like are taken out of a second copy of its index.ts, `?ground`, and with them goes whatever only they need. What grows there are
- * numbers, but whoever says them has his animals and hats in the same file: so every place is asked here, and only the numbers go along (cheese/alp/flora.ts).
+ * The alp's places for its first picture: of each there is its ground, what the ground is made of and its ways, for nobody sees more of them from the cellar; and the cellar and the yard are whole
+ * (cheese/alp/places.ts). Nobody who builds a place has to know of this: `build` and its like are taken out of a second copy of its index.ts, `?ground`, and with them goes whatever only they need.
  */
 function groundOnly(game: Game | null): Plugin {
   const places = resolve(root, 'src/streamer/world/alp/places')
   return {
     name: 'cheese-ground-only',
     enforce: 'pre',
-    async load(id) {
-      if (game !== 'cheese' || !id.endsWith('/cheese/alp/flora.ts')) return
-      const { PLACES } = (await runnerImport<{ PLACES: readonly { id: string; flora?: unknown }[] }>(`${places}/index.ts`)).module
-      // To the centimetre, and what is ten metres or more to ten of them: nothing grows more exactly than that.
-      return `export const FLORA = ${JSON.stringify(Object.fromEntries(PLACES.map((p) => [p.id, p.flora])), (_, v) => (typeof v === 'number' ? (Math.abs(v) < 10 ? Math.round(v * 100) / 100 : Math.round(v * 10) / 10) : v))}`
-    },
     async resolveId(source, importer) {
       if (game !== 'cheese' || !importer) return
       if (source === '../../world/alp/places' && importer.endsWith('/cheese/alp/places.ts')) return `${places}/index.ts?ground`

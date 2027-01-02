@@ -9,6 +9,7 @@ import type { wire as Wire } from '../../world/draw/wire'
 import type { bird as Bird } from '../../world/hero/bird'
 import type * as Cars from '../../world/hero/car'
 import type { hands as Hands } from '../../world/games/alp/hands'
+import type * as Shots from '../../world/games/alp/shots'
 import type { bib as Bib } from '../../world/isle/home/bib'
 import type * as Drives from '../../world/ride/car'
 import type { carEye as CarEye } from '../../world/ride/careye'
@@ -40,6 +41,9 @@ export const car: typeof Cars.car = none, newCar: typeof Drives.newCar = none, s
 
 /** And nobody plays for him here: the one who can knows every way up to every bell, and brought half the garden along. */
 export const hands: typeof Hands = () => Object.assign(() => ({}), { aim: null, gave: [], goes: { narrow: 0, arrives: 0 }, way: () => [] })
+
+/** Nor does anybody film him while he rides by himself: he does not. */
+export const pilots: typeof Shots.pilots = new WeakMap(), watched: typeof Shots.watched = () => false, step: typeof Shots.step = () => {}, eye: typeof Shots.eye = () => null
 
 /** Of cotton wool, glazed clay, jelly, tinplate, plywood and crumpled paper nobody is made here; but what reads their skins reads fur and horn too. */
 export const ODD_STUFFS = ''

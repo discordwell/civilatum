@@ -158,13 +158,17 @@ function* grows(w: World): Generator<void, Flora, void> {
   made.set(land, all)
   return all
 }
+/** As long as not all places have come nobody knows what grows: they say it themselves, and it is worked out once (`flora`). Then nothing does, and from the cellar nobody sees that. */
+export const unsown = (w: World): boolean => w.map.places.some((p) => p.later)
 /** How high the grass stands at a point, in metres: for the ear (it rustles from two metres on), and for whoever wants to know whether somebody is hidden in it. */
 export function tallAt(w: World, x: number, z: number): number {
+  if (unsown(w)) return 0
   const { side, cell, half } = w.land, on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell)))
   return (floraOf(w).layers[(on(z) * side + on(x)) * 4]! / 255) * MOST
 }
 /** And how dense it is there, 0 to 1. */
 export function thickAt(w: World, x: number, z: number): number {
+  if (unsown(w)) return 0
   const { side, cell, half } = w.land, on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell)))
   return floraOf(w).layers[(on(z) * side + on(x)) * 4 + 1]! / 255
 }
