@@ -659,8 +659,8 @@ export function meadow(gl: GL): Meadow {
     cost.calls++
   }
   /** How a kind stands, for either of its programs. */
-  const stood = (p: Pass, { tall, limp, looks, folds = [0, 0] }: Kind, i: number, larger: number): void => {
-    gl.uniform4f(p.at('whose'), i < FLOWERS.length ? 0 : i >= LOW ? 2 : 1, limp, ...folds)
+  const stood = (p: Pass, { tall, limp, looks, ages, folds = [0, 0] }: Kind, i: number, larger: number): void => {
+    gl.uniform4f(p.at('whose'), i < FLOWERS.length ? (ages ? 0.25 : 0) : i >= LOW ? 2 : 1, limp, ...folds)
     gl.uniform3f(p.at('looks'), ...looks)
     gl.uniform3f(p.at('stands'), tall[0], tall[1], larger)
   }
