@@ -82,10 +82,10 @@ function wedges(p: Plant, inner: number, outer: number, seed: number): void {
   }
 }
 /**
- * A petal as a piece of a bowl, for a poppy or a buttercup: `half` is how far round it goes to each side (radians), `cup` how steep its bowl is, `turns` how far its rim goes out again, `pinch` how round its corners are, `ruffled` how wavy it is towards the rim. Cut out of a flat sheet it had been a red handkerchief.
+ * A petal as a piece of a bowl, for a buttercup: `half` is how far round it goes to each side (radians), `cup` how steep its bowl is, `turns` how far its rim goes out again, `pinch` how round its corners are, `ruffled` how wavy it is towards the rim.
  */
 function fan(p: Plant, turn: number, size: number, net: readonly [number, number], { half, cup, turns = 0.08, pinch = 0.3, ruffled = 0, seed, part, colour, thin = 0.9, from = [0, 0, 0], at = 2 }: {
-  half: number; cup: number; turns?: number; pinch?: number; ruffled?: number; seed: number; part: 'silk' | 'gloss'; colour: (u: number, v: number) => RGB; thin?: number; from?: P3; at?: number
+  half: number; cup: number; turns?: number; pinch?: number; ruffled?: number; seed: number; part: 'gloss'; colour: (u: number, v: number) => RGB; thin?: number; from?: P3; at?: number
 }): void {
   const roll = dice(seed), [a, b, c] = [roll() * TAU, roll() * TAU, roll() - 0.5]
   p.sheet((i, v) => {
@@ -94,6 +94,18 @@ function fan(p: Plant, turn: number, size: number, net: readonly [number, number
     const way = turn + u * half * (0.5 + 0.5 * step(0, 0.55, w)), out = size * (s * (1 - 0.18 * cup * s * s) + 0.5 * wave), up = size * (cup * (1 + 0.25 * c) * s ** 1.8 - turns * s ** 7 + wave)
     return [from[0] + Math.cos(way) * out, from[1] + up, from[2] + Math.sin(way) * out]
   }, { part, net, colour, thin, at, hangs: from[1] })
+}
+/**
+ * A petal of silk, for a poppy: all of its rim is one round line, out from its foot on one side and back to it on the other, in soft waves, for it has lain crumpled in its bud. `half` is how far round it goes to each side (radians), `cup` how steep its bowl is, `turns` how far its rim goes out again. With corners between rim and sides it had been a red handkerchief, from below above all (two art directors, 2027-01-01).
+ */
+function silk(p: Plant, turn: number, size: number, net: readonly [number, number], { half, cup, turns, ruffled, seed, colour }: { half: number; cup: number; turns: number; ruffled: number; seed: number; colour: (u: number, v: number) => RGB }): void {
+  const roll = dice(seed), [a, b, c, d] = [roll() * TAU, roll() * TAU, roll() - 0.5, roll() * TAU]
+  p.sheet((i, v) => {
+    // (Towards its two sides the columns of its net lie closer together: there the rim comes down.)
+    const u = Math.sin((i * Math.PI) / 2), calm = 1 - u ** 4, w = endwards(v, 1.45), rim = Math.max(0, 1 - Math.abs(u) ** 3.3) ** 0.42 * (1 + ruffled * calm * (0.8 * Math.sin(u * 3.9 + b) + 0.45 * Math.sin(u * 8.3 + a) + 0.16 * Math.sin(u * 16 + d))), s = 0.05 + 0.95 * w * rim
+    const wave = ruffled * 1.1 * s ** 3 * (0.3 + 0.7 * calm) * (Math.sin(u * 5.3 + a + s) + 0.5 * Math.sin(u * 10.7 + b) + 0.2 * Math.sin(u * 19 + d)), way = turn + u * half * (0.42 + 0.58 * step(0, 0.6, w)) + 0.05 * Math.sin(s * 5 + a), out = size * (s * (1 - 0.16 * cup * s * s) + 0.35 * wave)
+    return [Math.cos(way) * out, size * (cup * (1 + 0.25 * c) * s ** 1.7 - turns * s ** 6 + wave) - 0.03, Math.sin(way) * out]
+  }, { part: 'silk', net, colour, thin: 0.95 })
 }
 /** The green cup under a head. */
 function cup(p: Plant, near: Near, r: number, deep: number, colour: RGB = LEAF, open = 1): void {
@@ -251,9 +263,10 @@ const HEADS: Record<Flower, (p: Plant, near: Near, soon?: boolean) => void> = {
   },
   poppy(p, near) {
     stalk(p, near, [0.018, 0.034, 0.05][near]!, near ? [0.28, 0.36, 0.17] : [0.42, 0.5, 0.26])
-    const red = (u: number, v: number): RGB => blend(blend([0.13, 0.03, 0.06], [0.6, 0.12, 0.08], step(0.16, 0.36, v + 0.03 * Math.sin(u * 9))), [0.68, 0.22, 0.13], v * (1 - Math.abs(u) * 0.4))
-    // Two broad petals outside and two within that stand steeper, each a third of the way round and more: like silk that has been crumpled in a bud and not ironed.
-    for (let k = 0; k < 4; k++) { const inner = k > 1; fan(p, k * Math.PI + (inner ? 1.7 : 0.1), 0.66 * (inner ? 0.94 : 1.04), [[18, 7], [8, 3], [3, 2]][near] as [number, number], { half: inner ? 1.16 : 1.34, cup: inner ? 0.74 : 0.5, turns: inner ? 0.05 : 0.13, pinch: near ? 0.45 : 0.6, ruffled: near ? 0.03 : 0.05, seed: 91 + k, part: 'silk', colour: red, thin: 0.95, from: [0, -0.03, 0] }) }
+    // Nearly black at its heart, then the red of an ox's blood, and vermilion only out at the rim.
+    const red = (u: number, v: number): RGB => blend(blend([0.13, 0.03, 0.06], [0.45, 0.09, 0.08], step(0.14, 0.34, v + 0.03 * Math.sin(u * 9))), [0.74, 0.25, 0.15], step(0.3, 1, v) * (1 - Math.abs(u) * 0.35))
+    // Two broad petals outside and two within that stand steeper, each a third of the way round and more, so that they overlap round its heart.
+    for (let k = 0; k < 4; k++) { const inner = k > 1; silk(p, k * Math.PI + (inner ? 1.72 : 0.1), 0.66 * (inner ? 0.95 : 1.05), [[30, 7], [18, 4], [8, 2]][near] as [number, number], { half: inner ? 1.2 : 1.4, cup: inner ? 0.78 : 0.5, turns: inner ? 0.06 : 0.15, ruffled: [0.055, 0.045, 0][near]!, seed: 91 + k, colour: red }) }
     if (near < 2) {
       // The urn in its middle, and its lid with the rays on it.
       p.sheet((u, v) => { const r = 0.085 * Math.sin(Math.PI * mix(0.16, 0.62, v)) * (v > 0.95 ? 1.12 : 1); return [Math.cos(u * Math.PI) * r, 0.17 * v - 0.02, -Math.sin(u * Math.PI) * r] }, { part: 'stalk', net: [near ? 6 : 10, near ? 2 : 4], colour: (_, v) => blend([0.36, 0.44, 0.22], [0.46, 0.52, 0.3], v), at: 2, thin: 0.15, hangs: 0.001 })
