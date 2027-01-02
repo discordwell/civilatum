@@ -105,7 +105,8 @@ float quiet(vec3 P, out float beside){
   float sunny_=max(dot(u,key)/max(length(u),.01),0.);
   sunny_*=sunny_*sunny_;
   vec2 e=vec2((beside-1.1*nose)/(5.2+1.1*abs(nose)),(off.y-.3)/4.5)/(1.+.55*sunny_);
-  return (1.-smoothstep(.45,1.,length(e)))*smoothstep(.3,.9,t)*(1.-.6*(1.-sunny_)*smoothstep(2.2,4.6,t))*(1.-smoothstep(0.,.7,discNight.w));
+  // (Two thirds of it: since he rides on red wax he stands out of the green by his colour, and all of it took the sun out of a meadow that is there to be looked at.)
+  return .65*(1.-smoothstep(.45,1.,length(e)))*smoothstep(.3,.9,t)*(1.-.6*(1.-sunny_)*smoothstep(2.2,4.6,t))*(1.-smoothstep(0.,.7,discNight.w));
 }
 /** And so much its stems lean away from his outline, which way: eighteen degrees at it, and none two wheels beside it. */
 vec2 parted(vec3 P, float beside){
