@@ -401,11 +401,13 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
         vec2 at_=vec2(on.x*2.<size.x?.85:size.x-.85,on.y*2.<size.y?size.y*.24:size.y*.76)+(id.xy-.5)*.16, o=on.xy-at_;
         float r=length(o), g=length(dq);
         if(g>.3){ vec2 dn=dq/g; float a=dot(o,dn), b=abs(dot(o,vec2(-dn.y,dn.x))+.03*sin(a*7.)); col=mix(col,vec3(.2,.13,.09),.62*(1.-smoothstep(.03,.12,b))*step(0.,a)*exp(-a*.9)*(1.-dry_*.7)); }
-        float head=1.-smoothstep(.1,.115+fwidth(r),r);
-        col=mix(col*(1.-.6*(1.-smoothstep(.1,.24,r))),vec3(.2,.16,.14)*(.7+f.b),head);
+        // Each was driven in by itself: none is as large or as rusty as the next, and it lies flush in the board, with the light on its lip towards the sun. (All of them alike, black, in a black ring, they were blots: an art director, 2027-01-02.)
+        vec3 one_n=whoIs(id.zx*41.+vec2(on.x*2.<size.x?3.:7.,on.y*2.<size.y?1.:5.));
+        float wide_n=.075+.03*one_n.x, head=1.-smoothstep(wide_n,wide_n*1.12+fwidth(r),r), lip_=head*smoothstep(wide_n*.62,wide_n*.95,r)*step(one_n.z,.75);
+        col=mix(col*(1.-.3*(1.-smoothstep(wide_n,wide_n+.05,r))),mix(vec3(.37,.345,.325),vec3(.36,.27,.21),one_n.y)*(.72+.56*f.b),head);
         n=normalize(mix(n,N0,head));
-        n=tilted(n,o/.11*.7*head,qx,qy,px,py);
-        how.xy=mix(how.xy,vec2(.6,30.),head);
+        n=tilted(n,o/wide_n*.55*lip_,qx,qy,px,py);
+        how.xy=mix(how.xy,vec2(.45,26.),head);
       }
       col*=1.+seen_*(.07-.4*smoothstep(.2,.84,year_)*(1.-smoothstep(.92,1.,year_)));
       if(eye_<1.6){
