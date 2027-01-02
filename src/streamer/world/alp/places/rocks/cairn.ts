@@ -1,5 +1,5 @@
 import { add, along, box, dice, sub, tube, turned, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
-import { clamp, hills } from '../../../land/noise'
+import { clamp, hills, mix, rise } from '../../../land/noise'
 import { say } from '../../../ride/moments'
 import { wrap } from '../../../ride/tuning'
 import type { Body, Many, Prop, Site, State } from '../../../types'
@@ -87,12 +87,13 @@ export function cairn(site: Site): void {
     const rim = Array.from({ length: N }, (_, i) => {
       const a = (i / N) * Math.PI * 2, [c, n] = [Math.cos(a), Math.sin(a)], k = (Math.abs(c) ** 4 + Math.abs(n) ** 4) ** (-1 / 4) * 0.97, at = add(add(add(f.o, f.y, half[1]), f.x, c * k * half[0]), f.z, n * k * half[2]), d: V3 = [at[0] - f.o[0], 0, at[2] - f.o[2]], l = Math.hypot(d[0], d[2])
       // Where it stands out of the ground higher than that one sees how thick it is.
-      const stands = at[1] - site.land(at[0], at[2]), up = Math.max(-0.1, Math.min(stands + 0.02 + 0.1 * (dice(i * 3) - 0.6), 0.44 + 0.2 * hills(c * 2, n * 2, 81)))
-      return { at, out: [d[0] / l, 0, d[2] / l] as V3, up, far: 0.55 + Math.max(0, up) * 1.9 * (0.8 + 0.5 * dice(i * 5)) + 0.35 * hills(c * 3, n * 3, 82) }
+      const stands = at[1] - site.land(at[0], at[2]), up = Math.max(-0.1, mix(stands + 0.01 + 0.06 * hills(c * 4, n * 4, 81), 0.2 + 0.08 * hills(c * 2, n * 2, 81), rise(0.4, 0.66, stands)))
+      return { at, out: [d[0] / l, 0, d[2] / l] as V3, up, far: 0.75 + Math.max(0, up) * 2.6 + 0.3 * hills(c * 3, n * 3, 82) }
     })
     const point = (i: number, j: number): V3 => {
       const { at, out, up, far } = rim[many(i)]!, k = ROWS[j]!, x = at[0] + out[0] * k * far, z = at[2] + out[2] * k * far, low = site.land(x, z)
-      return [x, low - 0.06 + (up + 0.06) * (k <= 0 ? 1 : (1 - k) ** 1.5) + (k > 0 && k < 1 ? 0.07 * hills(x * 1.6, z * 1.6, 83) : 0), z]
+      // (Its inner seam goes down into the stone, or it looks out where that falls away behind its edge.)
+      return [x, low - 0.06 - (k < 0 ? 0.34 : 0) + (up + 0.06) * (k <= 0 ? 1 : (1 - k) ** 1.5) + (k > 0 && k < 1 ? 0.07 * hills(x * 1.6, z * 1.6, 83) : 0), z]
     }
     skin(s, N, ROWS.length - 1, (u, v) => point(Math.round(u * N), Math.round(v * (ROWS.length - 1))), { stuff: ALP.moss, c: (_u, _v, p) => { const k = 0.86 + 0.3 * hills(p[0] * 0.9, p[2] * 0.9, 84); return [0.34 * k, 0.37 * k, 0.15 * k] } })
     for (let i = 0; i < N; i += 3) if (dice(i * 7 + 1) > 0.42 && Math.hypot(rim[i]!.at[0] - WAY[2]![0], rim[i]!.at[2] - WAY[2]![2]) > 2.6) {
