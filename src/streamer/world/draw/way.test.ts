@@ -122,8 +122,8 @@ test('wire right before the lens goes whole and softly, however long it is; fart
   expect(near.at(-1)).toBe(2)
   // First it gets thinner, and then it goes: nothing of it jumps.
   expect(Math.max(...near.slice(1).map((u, i) => u - near[i]!))).toBeLessThan(0.2)
-  for (let i = 0; i < 20; i++) net(200 + i, -3.5)
-  expect(net(221, -3.5)).toBe(0)
+  for (let i = 0; i < 20; i++) net(200 + i, 3)
+  expect(net(221, 3)).toBe(0)
   for (let i = 0; i < 20; i++) net(300 + i, -6, [-5, 1.95, 0])
   expect(net(321, -6, [-5, 1.95, 0])).toBe(0)
 })
