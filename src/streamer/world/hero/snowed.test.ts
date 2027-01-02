@@ -64,3 +64,13 @@ it('lies all the way round, and is torn only where the tab of the wax stands off
   expect(s.ride.snow).toBeGreaterThan(THICKEST / 2)
   expect(bare.every((i) => Math.min(i, ROUND - i) <= 3), bare.join()).toBe(true)
 })
+// The last pieces had stood on both sides of his cheese like white slippers (two art directors, 2027-01-02).
+it('draws back onto the tread as it thaws: the last of it hangs over neither side', () => {
+  const s = begins()
+  for (let i = 0; i < 60 * 20 && (s.ride.snow ?? 0) < THICKEST - 0.001; i++) { step(w, s, { drive: 1 }); snowOn(s) }
+  const over = (): number => { const c = snowOn(s)!; return Math.max(...Array.from({ length: ROUND }, (_, i) => (c.data[i * OF]! > 0.01 ? Math.max(c.data[i * OF + 1]!, c.data[i * OF + 2]!) : -1))) }
+  expect(over()).toBeGreaterThan(0.05)
+  for (let i = 0; i < 60 * 20 && (s.ride.snow ?? 0) > THICKEST * 0.45; i++) { step(w, s, { drive: 1 }); snowOn(s) }
+  expect(s.ride.snow).toBeGreaterThan(0)
+  expect(over()).toBeLessThan(0)
+})

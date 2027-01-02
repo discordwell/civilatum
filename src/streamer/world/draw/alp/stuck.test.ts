@@ -20,3 +20,7 @@ test('the next bump has them off', () => {
   const it = rolls('grass', 40), bump = { kind: 'land', tick: it.tick + 1, power: 0.4 } as Moment
   expect(long(sticks({ tick: it.tick + 1, moments: [bump] }, { turn: it.turn, air: 0, floor: 'stone' }, at, it))).toBe(0)
 })
+// Blades that stayed on were strokes of a pen on the red wax, in six pictures of an art director's (2027-01-02).
+test('off the grass a blade is gone after a turn or two', () => {
+  expect(long(rolls('dirt', 3, rolls('grass', 40)))).toBe(0)
+})

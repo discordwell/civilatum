@@ -11,8 +11,10 @@ import { STUFF } from '../../types'
 import { HATCH } from '../marks'
 import { IS } from '../said'
 import { FLOOR, THINS } from '../strip'
+import { REDWAX } from './wax'
 
 export const KIN = `
+${REDWAX}
 void kin(vec3 by_){
   int k=int(S+.5);
   vec3 n=by_, c=C, way=P-eye, gleam=vec3(1.);
@@ -41,6 +43,8 @@ void kin(vec3 by_){
     vec3 through=MAY_LEAFY&&k==${ALP.leaf}?mix(c,vec3(1.5,1.4,.24)*bright(c),.6)*2.1:MAY_LEAFY&&k==${ALP.petal}?c*1.25:c*.6;
     lit+=through*glow*(how.w-.3)*1.5*(.35+.65*sun)*max(-l*.7+.3,0.)*(.4+.6*pow(max(dot(way,key),0.),3.));
   }
+  // (Of what is in red wax, and not of the paper on it.)
+  if(MAY_STONE&&k==${ALP.wax}) lit=mix(lit,redwax(lit.r,.07*(.3+.7*r.a)/film.x),smoothstep(.55,.8,1.-max(c.g,c.b)/max(c.r,1e-4))*(1.-.7*sun*smoothstep(-.1,.45,l)));
   // The nap at the edge of things holds the light: of the sun when it stands behind them, else of the sky.
   float edge=pow(1.-e,3.), back=max(dot(way,key)*.6+.4,0.);
   lit+=(c*.7+.05)*edge*how.z*(shade*1.5*r.a+glow*back*back*1.1*(.25+.75*sun));
