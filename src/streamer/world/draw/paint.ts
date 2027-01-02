@@ -402,6 +402,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.uniformMatrix4fv(p.at('vp'), false, view.vp)
       dress(p)
     }
+    /** There is a meadow in this picture (alp/meadow.ts), and what makes its programs ready. */
+    const grassed = style === 'alp' && !wires && out('meadow'), sown = (p: Pass): void => {
+      begin(p)
+      k.map!.ground.bind(p, 4)
+    }
     const pieces = k.cuts.pieces(view.at)
     screen.begin(width, height, samples)
     gl.enable(gl.DEPTH_TEST)
@@ -460,8 +465,16 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       }
       gl.depthRange(0, 1)
       gl.stencilMask(COVERS)
-      standing('what stands', k, set, view.vp, view.at, much, true, dress, undefined, undefined, { ...how, veil, ground: 'only' })
-    } else standing('what stands', k, set, view.vp, view.at, much, true, dress, undefined, undefined, { ...how, veil })
+    } else if (grassed) standing('what stands', k, set, view.vp, view.at, much, true, dress, undefined, undefined, { ...how, veil, ground: 'without' })
+    // The blades before the ground they stand on. Out beyond the cliffs the ground has holes, so its program may leave a point out, and what it has done with one the card knows only when it has painted it: where the ground came first all of it was painted,
+    // under ten blades of high grass too, and that was half of what the chip had to do for a picture (on the owner's Mac, 2027-01-01). Now it finds at each point that somebody stands there already.
+    if (grassed) {
+      // What of it stands before him hides him, and he is not seen through it: a mouse in the grass is no glass. On the line to him it lies down (alp/glsl.ts, `sight`).
+      veil(true)
+      k.meadow.draw(k.map!.w, sown, view, pace.level(), k.cover, cost, was, hides)
+      veil(false)
+    }
+    standing('what stands', k, set, view.vp, view.at, much, true, dress, undefined, undefined, { ...how, veil, ...((view.strips || grassed) && { ground: 'only' }) })
     gl.stencilMask(0xff)
     gl.disable(gl.STENCIL_TEST)
     // And every piece the arrow has in its hand, with whatever lives on it.
@@ -510,19 +523,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       else k.grass.flowers(p, from, ground.lawn, cost)
     }
     was('grass and water')
-    if (style === 'alp' && !wires && out('meadow')) {
-      // What of it stands before him hides him, and he is not seen through it: a mouse in the grass is no glass. On the line to him it lies down (alp/glsl.ts, `sight`).
+    if (grassed) {
       gl.enable(gl.STENCIL_TEST)
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE)
       gl.stencilMask(COVERS)
       veil(true)
-      k.meadow.draw(k.map!.w, (p) => {
-        begin(p)
-        ground.bind(p, 4)
-      }, view, pace.level(), k.cover, cost, was, hides)
+      k.meadow.lies(sown, view, pace.level(), k.cover, cost, was, hides)
       k.map!.grove?.draw(s, view, pace.level(), much, (p) => {
-        begin(p)
-        ground.bind(p, 4)
+        sown(p)
         k.meadow.bind(p)
       }, cost, hides)
       was('the wood')
