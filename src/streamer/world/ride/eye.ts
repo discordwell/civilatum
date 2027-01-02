@@ -9,7 +9,7 @@ import { heart } from './fall'
 import { along, FRAME, holds, LENS, leastOf, topOfAll, widthFor } from './frame'
 import { deep, facing, going, plus } from './going'
 import { greets } from './guest'
-import { clears, CLOSER, goesClear, hides, HIGHEST, ASIDE, COAT, KEEPS, LEVEL, LEVEL_LEANS, LIFTS, looks, QUIET, WANDERS, SKY, skyline, SLOPES, steady, TURNS, unclouded, spoils, underSky, type Clear, type Clearing, type Stops } from './level'
+import { clears, CLOSER, goesClear, hides, HIGHEST, ASIDE, COAT, KEEPS, LEVEL, LEVEL_LEANS, LIFTS, looks, QUIET, WANDERS, SKY, skyline, SLOPES, SNOWY, steady, TURNS, unclouded, spoils, underSky, type Clear, type Clearing, type Stops } from './level'
 import { towerHigh } from './hats'
 import { fit, lent, lentOf } from './lent'
 import { inside, through, tight, type Narrow } from './narrow'
@@ -233,6 +233,8 @@ interface Cam {
   /** Which way is up for him, eased: what throws him about for a moment does not move the lens. And how steep it goes down before him, for one along. */
   stance: V3
   descends: number
+  /** How far it has gone round him because there is snow on his wheel, 0 to 1. */
+  snowy: number
   /** How steep up it has to look for the edge of the land before him, in radians. */
   line: number
 }
@@ -278,7 +280,7 @@ function begin(w: World, s: State, calm: boolean): Cam {
   const level = !!w.map.level, much = about(s, calm), stand = swayed(standOf(much, level), s.ride.at, calm ? 0 : 1 - much.topples, 1.78), aside = VIEWS[0].aside + stand.round
   return { tick: s.tick, gone: 0, yaw: facing(s) + aside, turning: 0, spin: 0, faced: facing(s), at: [...middle(s, level ? 0 : towerHigh(s))], aside, view: 0, since: s.tick, cut: -99, hid: 0, back: stand.back, free: 99,
     up: stand.up, high: stand.up, much, stand, goal: stand, gaze: 0, grade: 0, winds: 0, bent: 0, down: s.fall ? 1 : 0, peek: 0, blind: false, shape: 1.78, nod: 0, nodV: 0, rush: 0, lift: 0, drop: 0, wide: stand.wide, lens: null, roll: 0, shake: 0, sky: 0, over: 1, out: 0, narrow: 0, low: 99, gate: null, push: [0, 0, 0], clear: [0, 0, 0],
-    dodge: [0, 0, 0], tall: towerHigh(s), left: stand.left, seen: s.tick, level: level ? unclouded() : null, roof: 0, climb: 0, lag: 0, stance: [0, 1, 0], descends: 0, line: -0.2 }
+    dodge: [0, 0, 0], tall: towerHigh(s), left: stand.left, seen: s.tick, level: level ? unclouded() : null, roof: 0, climb: 0, lag: 0, stance: [0, 1, 0], descends: 0, snowy: 0, line: -0.2 }
 }
 /** How much of the slope it goes along with. */
 const steep = ({ grade, level }: Cam): number => grade * (level ? (grade > 0 ? 0 : SLOPES.down) : grade > 0 ? VIEW.uphill : VIEW.slopes)
@@ -385,9 +387,10 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number, calm: boolea
   const goes = mix(1, VIEW.sways, smooth((c.winds - 0.12) / 0.3) * (1 - smooth((Math.abs(c.bent) / (c.winds + 0.01) - 0.35) / 0.4)))
   if (c.level) {
     c.descends = ease(c.descends, falls || rail || r.air ? 0 : Math.max(0, -climbs(r)), 2)
+    c.snowy = ease(c.snowy, !falls && !rail && s.ride.kind === 'wheel' && s.ride.snow ? 1 : 0, s.ride.kind === 'wheel' && s.ride.snow ? 5 : 1.6)
     c.stance = [0, 1, 2].map((k) => ease(c.stance[k]!, r.up[k]!, 4)) as unknown as V3
   }
-  const aside = clamp((c.descends - ASIDE.from) * ASIDE.by, 0, ASIDE.most) * (1 - topples), rounder = (a: Stand): Stand => (aside ? { ...a, round: a.round + aside } : a)
+  const aside = Math.max(clamp((c.descends - ASIDE.from) * ASIDE.by, 0, ASIDE.most), SNOWY * c.snowy) * (1 - topples), rounder = (a: Stand): Stand => (aside ? { ...a, round: a.round + aside } : a)
   const stand = (c.stand = rounder(swayed(standOf(c.much, !!c.level), s.ride.at, still, c.shape)))
   c.goal = rounder(swayed(standOf(now, !!c.level), s.ride.at, still, c.shape))
   // Whoever sits on him comes into the picture with him, and he stays where he was in it.

@@ -64,8 +64,8 @@ const VIEWS: Readonly<Record<Exclude<Kind, 'stands'>, readonly Stand[]>> = {
     { ahead: 3.8, aside: 6, up: 1.9, wide: 0.96, left: 0.14, long: 60 * 7, along: 1, takes: 0, soft: 1 },
   ],
 }
-/** And where somebody has put one and it stands still: he comes to `him`, no farther off than `near` and that way, and from there on one sees him from `at`. These know what he rides on there, narrow or not. `falls`: it sees him come down there, from so high up to so low. `rail`: it goes along with him on that one, and `at` is from him. */
-const STANDS: readonly (Omit<Stand, 'ahead' | 'aside' | 'up' | 'along'> & { him: V3; yaw: number; near: number; at: V3; falls?: readonly [from: number, to: number]; rail?: string })[] = [
+/** And where somebody has put one and it stands still: he comes to `him`, no farther off than `near` and that way, and from there on one sees him from `at`. These know what he rides on there, narrow or not. `falls`: it sees him come down there, from so high up to so low. `rail`: it goes along with him on that one, and `at` is from him; so it is where it `goes` with him anyhow. */
+const STANDS: readonly (Omit<Stand, 'ahead' | 'aside' | 'up' | 'along'> & { him: V3; yaw: number; near: number; at: V3; falls?: readonly [from: number, to: number]; rail?: string; goes?: true })[] = [
   // Up with the winch, as the hut has it too (alp/places/hut/lenses.ts); but there one goes over to it softly, and through the washing.
   { him: [46, 23, 67], yaw: 0, near: 9, rail: 'hut.hoist', at: [-7.7, 3, 1.7], wide: 0.94, left: 0.1, long: 60 * 9, takes: 0, soft: 1 },
   // Off the end of the ridge, past the geraniums and all the hearts of the balcony.
@@ -74,6 +74,8 @@ const STANDS: readonly (Omit<Stand, 'ahead' | 'aside' | 'up' | 'along'> & { him:
   { him: [1, 89.6, -47], yaw: 2.3, near: 2.6, at: [-7.5, 92.1, -57.5], wide: 0.98, left: 0.2, low: 0.66, long: 200, takes: 0, soft: 0.4 },
   // He has come down from there, and rolls out along the trough into the morning.
   { him: [-12, 22, 87], yaw: -2.9, near: 5, at: [-32.7, 26, 89.5], wide: 0.94, left: 0.16, low: 0.64, long: 190, takes: 0, soft: 0.4 },
+  // Up on the old snow for the first time, with a coat of it on his wheel: from before him and three quarters, the whole slope he has come up falls away behind him, and down there lies the old roof.
+  { him: [108.6, 101.6, -283.5], yaw: 0.35, near: 1.7, goes: true, at: [3.1, 2.75, -7.3], wide: 0.86, left: -0.14, low: 0.6, long: 132, takes: 0, soft: 0.7 },
   // Among the hens, who are as large as what ate his forefathers.
   { him: [-126.5, 22, 100], yaw: 2.2, near: 4, at: [-136.9, 26.2, 97.8], wide: 1, left: 0.1, low: 0.66, long: 215, takes: 0, soft: 0.4 },
 ]
@@ -124,7 +126,7 @@ function place(k: Shot, u: number): V3 {
 }
 
 /** And where it is now. */
-const where = (k: Shot, s: State): V3 => (k.kind === 'stands' && STANDS[k.side]!.rail ? add(s.ride.at, STANDS[k.side]!.at) : place(k, k.u))
+const where = (k: Shot, s: State): V3 => (k.kind === 'stands' && (STANDS[k.side]!.rail || STANDS[k.side]!.goes) ? add(s.ride.at, STANDS[k.side]!.at) : place(k, k.u))
 
 /** Whether one sees him from there: his face, his heart and both sides of his head, over every blade and past everything that stands. */
 function sees(w: World, see: Sight, o: V3, him: V3): boolean {
