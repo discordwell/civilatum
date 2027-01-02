@@ -244,12 +244,11 @@ export function skin(gl: GL) {
     const size = Math.max(Math.hypot(a[0]!, a[1]!, a[2]!), Math.hypot(a[4]!, a[5]!, a[6]!), Math.hypot(a[8]!, a[9]!, a[10]!))
     if (counts[f.kind] === 1) {
       const next = i + 1 < drawn ? figures[i + 1] : null
-      if (next?.kind === 'mouse') {
-        gl.uniform3fv(p.at('soleA'), next.frames, 7 * 16 + 12, 3)
-        gl.uniform3fv(p.at('soleB'), next.frames, 8 * 16 + 12, 3)
-      } else {
-        gl.uniform3f(p.at('soleA'), 0, -10000, 0)
-        gl.uniform3f(p.at('soleB'), 0, -10000, 0)
+      // His soles and his palms, for what lies under them (the last four only on the alp).
+      const at = { soleA: 7 * 16 + 12, soleB: 8 * 16 + 12, treadA: 7 * 16, treadB: 8 * 16, palmA: 5 * 16 + 12, palmB: 6 * 16 + 12 }
+      for (const [name, from] of Object.entries(at)) {
+        if (next?.kind === 'mouse') gl.uniform3fv(p.at(name), next.frames, from, 3)
+        else gl.uniform3f(p.at(name), 0, -10000, 0)
       }
     }
     return size * height / (view.high * Math.max(far, 0.01))

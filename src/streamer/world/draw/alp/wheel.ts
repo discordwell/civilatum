@@ -3,7 +3,7 @@ import { half } from '../dairy'
 import { POCKETED } from './pockets'
 
 export const WHEEL = `
-uniform vec3 soleA,soleB;
+uniform vec3 soleA,soleB,treadA,treadB,palmA,palmB; // where his soles and his palms are; and which way each sole points, as long as he is large
 ${POCKETED}
 /** How much light comes through cheese that is so thick, from the side that has the sun: blue is gone first. */
 vec3 melts(float thick){ return exp(-max(thick,0.)*vec3(4.6,7.,21.)); }
@@ -203,6 +203,20 @@ vec3 finished_(vec3 lit){
   lit=mix(lit,waxed?before*vec3(1.15,.58,.83):silver,cold);
   pocket=mix(pocket,inside*.32+bright(inside)*vec3(.67,.72,.86),cold);
   return hollow_>0.?mix(lit,pocket,hollow_):lit;
+}
+/** Close round whatever of him lies on it a warm dark line, two points wide, as no soft shade says it: this foot stands, that one is on its way (an art director, 2027-01-01; about #653927 in the sun). w: how wide two points are here. */
+float round_(vec3 at,vec3 along,float wide,vec3 up,float w){
+  vec3 v=P-at; float off=dot(v,up), l=max(length(along),.001);
+  v-=up*off;
+  vec3 x=along/l, z=cross(x,up);
+  // A sole: its heel narrow, its toes broad. A palm is round.
+  float u=dot(v,x)/l, t=dot(v,z)/l, broad=wide>0.?.088+.05*smoothstep(-.2,.2,u):.095, e=(length(vec2((u-.035*step(.001,wide))/(wide>0.?.25:.095),t/broad))-1.)*broad*l;
+  // Dark from under it outwards: as a line round it it was a ring of its own wherever a foot stands on its toes.
+  return (1.-smoothstep(.3*w,1.3*w,e))*(1.-smoothstep(wide>0.?.1:.16,wide>0.?.16:.24,abs(off)/l));
+}
+vec3 lined_(vec3 c,vec3 up,float w){
+  float much=max(max(round_(soleA,treadA,1.,up,w),round_(soleB,treadB,1.,up,w)),max(round_(palmA,treadA,0.,up,w),round_(palmB,treadB,0.,up,w)));
+  return mix(c,c*vec3(.2,.12,.16),.85*much);
 }
 /** Under his feet it is dark. */
 float shaded_under(){

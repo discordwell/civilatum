@@ -151,7 +151,10 @@ ${own.knows}void main(){
   if(b==7||b==8){
     // A sole lies on what he stands on, round as that is; lifted, its toes hang.
     float round_=act(b).x, toes=max(0.,q.x-.1);
+    // Its lower edge, as far as it carries him: there it is dark (alp/he.ts).
+    if(K==Paw) detail.z=act(b).w*(1.-smoothstep(-.066,-.03,q.y));
     q.y-=.5*round_*q.x*q.x+toes*act(b).y;
+    q.z*=1.+act(b).z*toes*5.;
     n.x+=round_*q.x+step(.1,q.x)*act(b).y;
   }
   if(K==Paw||K==Finger) detail.w=act(3).z;
@@ -162,6 +165,8 @@ ${own.knows}void main(){
       // Pulled long a limb gets thinner, and its wool stays wool.
       long_=.5*(distance(pose[b][3].xyz,pose[b+1][3].xyz)+distance(pose[b+1][3].xyz,pose[b+2][3].xyz))/max(.0001,length(pose[4][0].xyz));
       q.yz*=clamp(sqrt((b<15?.46:.3)/max(long_,.05)),.78,1.12);
+      // A haunch (hero/rig.ts): round where it lies in his belly, and thick down to his knee. An arm is only round there.
+      if(act(b).x>0.) q.yz*=(1.+act(b).x*exp(-sq((data.x-.45)*2.)))*sqrt(clamp(data.x*3.+.02,0.,1.));
     }
     f=pose[b+j];
     float t=data.x-float(j);

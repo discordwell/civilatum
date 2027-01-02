@@ -104,6 +104,15 @@ function loose(f: Frame, s: State, i: number, k: number) {
     roll * (1 - off) + TAU * hop + rocks * 0.35 * Math.cos(gone * 0.09 + i)), k)
 }
 
+/** On the alp felt gives under the hat that stands on it: that one has sunk in by so many metres, a thirtieth of a wheel, and the felt is a little flatter as long as it stands there, and much flatter for a tenth of a second as it arrives (two art directors, 2027-01-01: "a hat that does not give").
+ * (Whoever rides along sits on his helmet, and the hats hang on his back then.) */
+const DEEP = 0.07
+function carries(s: State, soft: number, i: number, n: number): number {
+  if (s.map !== 'alp' || s.fall || i >= n - 1) return 0
+  const last = lastSaid(s, 'hat'), came = last && i === n - 2 ? (s.tick - last.tick - landsIn(last.what!)) / 60 : 9
+  return soft * (0.05 + (came >= 0 && came < 0.5 ? 0.16 * Math.exp(-came * 9) * Math.cos(came * 17) : 0))
+}
+
 /** What his hats notice of him. */
 function moveOf(s: State): HatMove {
   const { ride } = s
@@ -160,7 +169,7 @@ export function tower(m: Sink, s: State, lid: Frame, body?: Frame) {
     // What is soft bends to where the next one leans; the uppermost lags behind itself.
     const [vx, vz] = s.swayV[i] ?? [0, 0]
     const gives = (v: number) => clamp(v, -0.45, 0.45), bend = i < n - 1 ? [gives(dot(next.y, axis.x)), gives(dot(next.y, axis.z))] as const : [gives(-vx * 0.09), gives(-vz * 0.09)] as const
-    const here = squashed(scale({ ...axis, o }, k), pressed(s, i, hat.soft ?? 0, move.thunk)), lies = s.fall ? loose(here, s, i, k) : here
+    const here = squashed(scale({ ...axis, o }, k), pressed(s, i, hat.soft ?? 0, move.thunk) + carries(s, hat.soft ?? 0, i, n)), lies = s.fall ? loose(here, s, i, k) : here
     const up = unit([lies.x[1], lies.y[1], lies.z[1]])
     work.clear()
     hat.draw(work, s.tick / 60, { ...move, ...hat.knows?.(s), up, under: i < n - 1, bend: s.fall || swims ? undefined : bend, works: i === s.hats.length - 1 && s.top ? s.top.on : undefined })
@@ -172,7 +181,8 @@ export function tower(m: Sink, s: State, lid: Frame, body?: Frame) {
     }
     stamp(m, work, lies)
     if (back && !i && !s.fall) string(m, scale(body!, 1 / size), here, rimOf(hat))
-    o = atIn(here, [0, rises(hat, i < n - 1 ? hatOf(s.hats[i + 1]) : undefined), 0])
+    // And what stands on felt has sunk into it.
+    o = atIn(here, [0, rises(hat, i < n - 1 ? hatOf(s.hats[i + 1]) : undefined) - (s.map === 'alp' && i < n - 1 ? DEEP * (hat.soft ?? 0) : 0), 0])
   }
   // Whoever rides along sits on his helmet then.
   return s.slung?.back ? head.o : o

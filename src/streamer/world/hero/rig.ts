@@ -1,6 +1,6 @@
 import { add, atIn, cross, len, mix3, mul, sub, unit, within, WORLD } from '../../deadwatch/ending/mesh'
 import { local } from '../../roll/head'
-import { clamp, ease, mix } from '../../roll/math'
+import { clamp, ease, mix, wrap } from '../../roll/math'
 import type { Pose } from '../../roll/pose'
 import { cries } from '../signs/cry'
 import type { Frame, Sink, State, V3 } from '../types'
@@ -16,6 +16,9 @@ import { gripOf, relative, scale, size } from './frame'
 const sin = Math.sin, cos = Math.cos
 /** How far his toes hang down over an edge, for each measure they stick out over it; and how much longer a leg is than it has to be to get there. */
 const CURLS = 0.75, KNEE = 1.07
+/** On the alp his legs grow out of the lower quarter of his belly, one on either side, and not out of its middle: there, whenever he turned his chest to us, one came out of his armpit or from under his chin, and nobody knew which (an art director, 2027-01-01). `goes`: so far
+ * his pelvis turns with his chest, and `most` radians from his feet; `reaches`: and for each measure that one foot is before the other, up to `far` (20 degrees): the hip goes with the foot. `long`: a leg, thigh and shin. `haunch`: how much thicker the thigh is (draw/fit.ts). */
+const HIPS = { at: [0.03, -0.27, 0.27], goes: 0.4, most: 0.5, reaches: 0.42, far: 0.36, long: 0.56, haunch: 0.36 } as const
 const sides = [-1, 1] as const
 type Follow = typeof still
 
@@ -104,9 +107,10 @@ function earOf(head: Frame, d: number, ears: number, droop: number, swing: numbe
 /** Where what he holds goes through his hand (draw/fit.ts). */
 export const HELD = [0.07, -0.1] as const
 
-function joint(m: Sink, body: Frame, a: V3, b: V3, length: number, bend: V3) {
+/** `thigh`: how much thicker than an arm of wool it is where it begins. */
+function joint(m: Sink, body: Frame, a: V3, b: V3, length: number, bend: V3, thigh = 0) {
   const mid = elbow(a, b, length, bend), delta = sub(b, a), across = cross(delta, bend)
-  bone(m, within(body, section(a, sub(mid, a), across)))
+  bone(m, within(body, section(a, sub(mid, a), across)), undefined, thigh)
   bone(m, within(body, section(mid, delta, across)))
   bone(m, within(body, section(b, sub(b, mid), across)))
 }
@@ -158,11 +162,21 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   for (const [i, f] of feet.entries()) {
     const high = clamp((p.feet[i]![1] + (rind ? p.feet[i]![0] ** 2 * rind * 0.5 : 0) - 0.12) * 3), curl = (rind && p.curls?.[i]) || 0, bears = (rind && p.bears?.[i]) || 0
     // What carries him is pressed flat, a tenth, and as much broader.
-    bone(m, bears ? { ...f, x: mul(f.x, 1 + 0.05 * bears), y: mul(f.y, 1 - 0.1 * bears), z: mul(f.z, 1 + 0.07 * bears) } : f, undefined, rind * (1 - high), (rind || s.fall ? 0.5 * high : 0) + CURLS * curl)
+    bone(m, bears ? { ...f, x: mul(f.x, 1 + 0.05 * bears), y: mul(f.y, 1 - 0.1 * bears), z: mul(f.z, 1 + 0.07 * bears) } : f, undefined, rind * (1 - high), (rind || s.fall ? 0.5 * high : 0) + CURLS * curl, p.spreads?.[i] ?? 0, bears)
   }
-  for (const d of sides) joint(m, body, shoulder(d), hands[d < 0 ? 0 : 1], p.arms, steers === null ? ELBOW(d) : [-0.3, -1, d * 1.15])
+  // (On the alp its upper end is round, like that of a thigh: thrown back it came out of his chest, and one looked into a tube that is cut off.)
+  for (const d of sides) joint(m, body, shoulder(d), hands[d < 0 ? 0 : 1], p.arms, steers === null ? ELBOW(d) : [-0.3, -1, d * 1.15], s.map === 'alp' ? 0.001 : 0)
+  // His belly is as round below as a ball: his pelvis is which way round it the two hips are.
+  const own = s.map === 'alp', pelvis = clamp(HIPS.goes * wrap(p.yaw - p.hips), -HIPS.most, HIPS.most) + clamp(HIPS.reaches * (p.feet[1][0] - p.feet[0][0]), -HIPS.far, HIPS.far) - wrap(p.yaw - p.hips)
+  const round = ([x, y, z]: V3): V3 => [x * cos(pelvis) + z * sin(pelvis), y, z * cos(pelvis) - x * sin(pelvis)]
   for (const d of sides) {
     const ankle = atIn(feet[d < 0 ? 0 : 1]!, [-0.061, 0.012, 0])
+    if (own) {
+      const hip = round([HIPS.at[0], HIPS.at[1], HIPS.at[2] * d]), to = relative(body, ankle)
+      // His knees go out to both sides and ahead.
+      joint(m, body, hip, to, Math.max(HIPS.long, KNEE * len(sub(to, hip))), round([0.8, 0.3, 0.8 * d]), HIPS.haunch)
+      continue
+    }
     const hip: V3 = [-0.07, -0.16, 0.22 * d], to = relative(body, ankle)
     // However far he reaches over the gap, his knee stays bent a little: a leg that is straight is a stick.
     joint(m, body, hip, to, p.bears ? Math.max(0.47, KNEE * len(sub(to, hip))) : 0.47, [1, p.bears ? 0.9 : 0.25, d * 0.54])
