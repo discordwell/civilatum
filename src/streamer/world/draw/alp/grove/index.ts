@@ -253,7 +253,10 @@ export function groves(gl: GL, w: World) {
       gl.enable(gl.CULL_FACE)
       gl.cullFace(gl.FRONT)
       gl.bindVertexArray(pillars)
+      // Light added to what is there, the less the brighter that is already.
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR)
       gl.drawArraysInstanced(gl.TRIANGLES, 0, PILLAR, SHAFTS.length)
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
       gl.cullFace(gl.BACK)
       gl.disable(gl.CULL_FACE)
       cost.triangles += (PILLAR / 3) * SHAFTS.length

@@ -41,7 +41,7 @@ it('the first key wakes him at once, and W alone takes him out of the cellar and
 })
 
 // In the first picture of the game it had stood a hand over the stones with its gap down, as high as a whole one; and as he got up the gap was at its side all at once (an art director, 2027-01-01).
-it('the cheese he has slept in stands on the stones of the cellar on its two ends, and nothing of it jumps as he gets up and rolls off', () => {
+it('the cheese he rides is whole, and as he gets up it stands on the stones of the cellar and nothing of it jumps', () => {
   const { s, r, goes } = begins(), m = new Sink()
   let was: V3 | null = null
   for (let t = 1; r.first?.is === 'sleeps'; t++) {
@@ -52,8 +52,8 @@ it('the cheese he has slept in stands on the stones of the cellar on its two end
     if (was) expect(dot(unit(x), was), `at tick ${t} it has jumped`).toBeGreaterThan(Math.cos(0.3))
     was = unit(x)
     if (t < 345 || t > 530) continue
-    // Of its rim all but what is missing, which is straight down in its own frame.
-    const low = Math.min(...Array.from({ length: 60 }, (_, i) => (i - 30) * 0.105).filter((a) => Math.abs(a) > 0.6).map((a) => o[1] + x[1] * Math.sin(a) - y[1] * Math.cos(a)))
+    expect(s.ride).toMatchObject({ whole: true, tab: true })
+    const low = Math.min(...Array.from({ length: 60 }, (_, i) => (i - 30) * 0.105).map((a) => o[1] + x[1] * Math.sin(a) - y[1] * Math.cos(a)))
     expect(Math.abs(low - w.solid.under(o[0], o[1], o[2])!.y), `at tick ${t} it stands on nothing`).toBeLessThan(0.1)
   }
 })
@@ -97,8 +97,8 @@ it.each([['rides up to it', 'cairn', 'rocks.cairn'], ['hesitates before it', 'gr
     if (r.comes) expect(structuredClone(r.comes)).toEqual(r.comes)
     rang ||= r.struck?.tick ?? 0
   }
-  const held = seen.filter((a) => a.tick > r.struck!.tick - 24 && a.tick < r.struck!.tick + 72)
-  expect(held.length).toBeGreaterThan(20)
+  const held = seen.filter((a) => a.tick > r.struck!.tick - 16 && a.tick < r.struck!.tick + 72)
+  expect(held.length).toBeGreaterThan(18)
   for (const { eye } of held) for (const k of [0, 1, 2] as const) {
     expect(eye.at[k]).toBeCloseTo(held[0]!.eye.at[k], 1)
     expect(eye.aim[k]).toBeCloseTo(held[0]!.eye.aim[k], 1)

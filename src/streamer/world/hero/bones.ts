@@ -64,7 +64,7 @@ function frameAt(d: Float32Array, at: number): Frame {
 }
 /** The frame of the first cheese in there: it turns with it. */
 export function cheeseOf(m: Sink, from = 0): Frame | null {
-  for (let i = from; i < m.n; i += 3 * FLOATS) if (m.data[i + 9] === MARK - kinds.indexOf('wheel')) return frameAt(m.data, i)
+  for (let i = from; i < m.n; i += 3 * FLOATS) if (m.data[i + 9] === MARK - kinds.indexOf('wheel') || m.data[i + 9] === MARK - kinds.indexOf('whole')) return frameAt(m.data, i)
   return null
 }
 /** What the painter is handed (draw/skin.ts), read back: the frames of the first mouse in there. 0 head, 1 helmet, 2 3 ears, 4 chest, 5 6 paws, 7 8 soles; then three a limb: arms, legs; and the tail. */

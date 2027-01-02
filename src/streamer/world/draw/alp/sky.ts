@@ -95,15 +95,23 @@ void main(){
   float px=sizes.z;
   vec3 c=alpSky(d);
   if(alpHollow.w>0.) c+=stars(d,px)*alpHollow.w*smoothstep(-.01,.12,d.y);
-  // The sun is round wherever it stands in the picture, and never a white hole: gold to its rim, and what is round it glows (block.ts).
+  // The sun has no edge: white where it is, then gold, and somewhere the sky again. Drawn as a disc it had been a marble lying on the sky (an art director, 2027-01-01). That it eats the edge of whatever stands before it is the glow of the film
+  // (film.ts, DOWN and UP): what is so bright runs over, and where a cloud, a post or an ear covers it there is nothing to run over.
   vec3 disc=discNight.xyz;
   // (Measured in the picture and not as an angle: at its edge both would be eggs.)
   vec2 half_=vec2(length(rays[0]),length(rays[1]));
   vec3 stands=disc*rays;
   vec2 from_=stands.z>.01?(at-stands.xy/(half_*half_*stands.z))*half_:vec2(9.);
   float off=length(from_), night=discNight.w;
-  if(night<.5) c+=alpFlare.rgb*vec3(14.,13.,10.)*(1.-min(alpCool.w*1.15,1.))*(1.-smoothstep(.0066-px,.0098+px,off));
-  else{
+  if(night<.5){
+    // (A bell curve has an edge, where it ends: this falls off ever more slowly, as light does in a lens.) Low as it stands in the morning its air takes the blue out of the sky round it. A high one, which one knows by
+    // its light being white, burns hotter and glows less far: with as much round it, it had eaten half of the blue.
+    float low_=1.-smoothstep(.1,.45,alpFlare.b/max(alpFlare.r,.01));
+    c*=mix(vec3(1.),pow(alpFlare.rgb/max(alpFlare.r,.01),vec3(.5)),.9*low_*exp(-off*9.));
+    // (The film makes gold of what is very bright: by day that had been a cream ring round the white.)
+    c+=alpFlare.rgb*vec3(1.,.97,mix(1.9,.86,low_))*(1.-min(alpCool.w*1.15,1.))*(mix(170.,42.,low_)*pow(1.+off*off*40000.,-mix(1.5,.74,low_))+mix(.2,.8,low_)*exp(-off*9.));
+  }else{
+    c+=alpFlare.rgb*.12/(1.+off*off*900.);
     float r=.0155, in_=1.-smoothstep(r-px,r+px,off);
     if(in_>0.){
       vec2 o=from_/r;

@@ -4,7 +4,7 @@ import { haltOf, nextOne } from '../../isle/next'
 import { HALT } from '../../isle/halt'
 import { facesOn } from '../../ride/pen'
 import { standsStill } from '../../ride/lent'
-import { newWheel } from '../../ride/state'
+import { newWheel, rounded } from '../../ride/state'
 import { say } from '../../ride/moments'
 import { wearsLast } from '../../ride/hats'
 import type { Input, State, V3, World } from '../../types'
@@ -39,6 +39,7 @@ export function begin(s: State, w: World, kept?: unknown): Rules {
     if (was.at) {
       const [x, y, z, yaw] = was.at, at: V3 = [x, w.solid.under(x, y + 1.5, z)?.y ?? w.solid.under(x, 1e3, z)?.y ?? y, z]
       s.ride = newWheel({ at, yaw })
+      rounded(w, s)
       s.safe = { at, yaw }
     }
   // Only from where the map begins: on the test page one may begin anywhere.
