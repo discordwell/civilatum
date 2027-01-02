@@ -68,7 +68,12 @@ float egged(vec3 o, vec3 d, vec3 at_, vec3 r, inout vec3 n_){
 }
 /** He in an eye: his wheel, his belly, his face, two ears and the helmet, no more than one makes out in there. a: whether he is there at all. */
 vec4 himIn(vec3 o, vec3 d){
-  vec3 at_=foot.xyz, hub=at_+vec3(0.,1.3,0.), f=vec3(cos(tide.z),0.,-sin(tide.z)), s=vec3(-f.z,0.,f.x), n_=vec3(0.,1.,0.), m=n_, c=vec3(0.);
+  // He is in it nearer than he is, and stands on the line of its mountains, or he would be a dot on the lower lid and his wheel behind it.
+  vec3 off_=foot.xyz+vec3(0.,2.3,0.)-o;
+  float far_=length(off_);
+  off_.y=.42*length(off_.xz);
+  off_*=min(far_,2.6+.22*max(far_-2.6,0.))/max(length(off_),.01);
+  vec3 at_=o+off_-vec3(0.,2.3,0.), hub=at_+vec3(0.,1.3,0.), f=vec3(cos(tide.z),0.,-sin(tide.z)), s=vec3(-f.z,0.,f.x), n_=vec3(0.,1.,0.), m=n_, c=vec3(0.);
   // Nobody looks for him where he cannot be.
   vec3 to=at_+vec3(0.,2.3,0.)-o;
   float along=dot(to,d);
@@ -90,7 +95,7 @@ vec4 himIn(vec3 o, vec3 d){
   t=egged(o,d,at_+vec3(0.,4.2,0.)+f*.05,vec3(.72,.46,.72),m);
   if(t>0.&&t<best){ best=t; n_=m; c=vec3(.95,.62,.05); }
   if(best>9e3) return vec4(0.);
-  return vec4(c*(glow*max(dot(n_,key),0.)+shade*(.7+.3*n_.y)),1.);
+  return vec4(c*(glow*max(dot(n_,key),0.)+shade*(.7+.3*n_.y))*vec3(1.35,1.1,.82),1.);
 }
 #endif
 `
