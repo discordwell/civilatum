@@ -121,8 +121,8 @@ function rung(r: Rules, s: State, w: World, id: string): void {
   const first = !r.bells.includes(id)
   if (first) r.bells.push(id)
   r.told = undefined
-  // Not over the title, and not over him while he looks up and laughs, nor over the ox who looks at him.
-  r.strap = Math.max(s.tick + (first ? struck.LETS : 0), id === 'greg' ? s.tick + SEEN : 0, r.title ? r.title + wake.TITLE - 20 : 0)
+  // Not over the title, and not over him while he looks up and laughs, nor over the ox who looks at him. And while nobody plays nobody counts: in the film it had lain across the ox as a thing of the world, and slid away with the next picture (two art directors, 2027-01-02).
+  r.strap = shots.watched(s) ? 0 : Math.max(s.tick + (first ? struck.LETS : 0), id === 'greg' ? s.tick + SEEN : 0, r.title ? r.title + wake.TITLE - 20 : 0)
   struck.strikes(r, s, w, id, first)
   if (first && r.bells.length >= those(w) && !r.eve) r.eve = { is: 'calls', tick: s.tick, shown: 0 }
 }
@@ -132,7 +132,7 @@ function stands(r: Rules, s: State, w: World): void {
   // Nobody listens while somebody gets off.
   const still = !justThere(w, s, HALT + 60) && s.ride.kind === 'wheel' && Math.abs(s.ride.v) < 0.5 && !s.fall && !s.held && !s.hang && !s.ride.air && !r.first?.is.startsWith('s')
   r.stood = still ? r.stood + 1 : 0
-  if (r.stood === COUNTS && !r.first && r.strap <= s.tick) r.strap = s.tick
+  if (r.stood === COUNTS && !r.first && r.strap <= s.tick && !shots.watched(s)) r.strap = s.tick
   if (r.strap && s.tick - r.strap > STRAP) r.strap = 0
   if (r.stood < LISTENS || s.tick - r.wind < AGAIN) return
   // In the evening it is the one over there; and when that has rung, the one at home.

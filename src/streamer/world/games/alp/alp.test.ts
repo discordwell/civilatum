@@ -43,6 +43,24 @@ it('the first key wakes him at once, and W alone takes him out of the cellar and
   expect(goes({ drive: 1 }, () => r.bells.length > 0, 60 * 30)).toBeLessThan(60 * 30)
 })
 
+// It had lain across the ox in the film, as if it hung there, and slid away with the next picture (two art directors, 2027-01-02).
+it('the twelve on their strap come up for whoever plays and has rung one, and not while nobody plays', () => {
+  const comes = (plays: boolean): boolean => {
+    const s = create(w, { seed: 1, ride: 'wheel' }), r = (s.game = game.begin(s, w, 0)) as Rules
+    let [rang, seen] = [0, false]
+    for (let t = 0; t < 60 * 60 && (!rang || s.tick < rang + 600); t++) {
+      const k = game.input!(r, s, w, plays ? { drive: 1 } : game.bot(r, s, w))
+      if (!game.holds!(r, s)) step(w, s, k)
+      game.step(r, s, w, k)
+      if (r.bells.length) rang ||= s.tick
+      seen ||= r.strap > 0
+    }
+    expect(rang, 'nobody has rung a bell').toBeGreaterThan(0)
+    return seen
+  }
+  expect([comes(true), comes(false)]).toEqual([true, false])
+})
+
 // The jackdaw sets him down on a new wheel, and that had a piece missing for one picture: whoever gives him one does not think of it (an agent, 2027-01-02).
 it('his cheese is whole in every picture, also when the jackdaw has fetched him out of the clouds', () => {
   const { s, goes } = begins({ at: [...game.map.start.at, 0], hour: 0.3 }), does = (): string => (s.cast.jackdaw as { does: string }).does

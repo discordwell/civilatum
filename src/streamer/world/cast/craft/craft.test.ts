@@ -3,7 +3,7 @@ import { atIn, FLOATS, hex, Sink, stamp, turned, WORLD, type V3 } from '../../..
 import { clouded, kept, uncut } from '../../draw/kept'
 import '../figures'
 import '../../alp/folk'
-import { NUMBERS } from './clay'
+import { AT, HOLDS, NUMBERS } from './clay'
 import { AFAR, FIGURES, sculpt, show, type Figure } from './figure'
 import { fleshed, found, lengthOf } from './flesh'
 
@@ -54,6 +54,16 @@ function sculptNow(one: Figure, level: number) {
     if (step.done) return step.value
   }
 }
+// The ribbon of a hat came through its brim as a red thorn: the card leaves out a bone that holds a corner by next to nothing, and its share had been missing (an art director, 2027-01-02).
+it('no corner of anybody is held by so little that the card would leave that out', () => {
+  const less: string[] = []
+  for (const one of FIGURES) {
+    const { data } = sculptNow(one, 0)
+    for (let i = AT.weights; i < data.length; i += NUMBERS) for (const share of [data[i + 1]!, 1 - data[i]! - data[i + 1]!]) if (share > 1e-6 && share <= HOLDS) less.push(one.id)
+  }
+  expect([...new Set(less)]).toEqual([])
+})
+
 it.each(FIGURES.map((f) => [f.id, f] as const))('%s: its nets are whole, and coarser from afar', (_, one) => {
   const nets = [0, 1, 2].map((level) => sculptNow(one, level)), foot = one.bones[one.names[0]!]!
   for (const { data, ix } of nets) {

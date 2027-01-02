@@ -124,8 +124,8 @@ export function gutter(site: Site, s0: number, slant: number, n: number): void {
     return [o[0] + Math.cos(yaw) * q * wide, o[1] + h - 0.45 * rise(0.72, 0.96, Math.abs(v * 2 - 1)), o[2] - Math.sin(yaw) * q * wide]
   }
   site.draw((s) => net(s, 20, 24, (u, v) => { const q = u * 2 - 1; return at(q * (1 + 0.05 * hills(v * 7, q, n)), v, across(Math.abs(q)) + 0.025 * hills(v * 30, u * 5, n)) }, { stuff: ALP.beam, colour: (u, v) => { const e = Math.abs(u * 2 - 1); return e < 0.46 ? WET : e < 0.74 ? mix3(GREY, BARK, 0.35 + 0.3 * hills(v * 9, e, n + 3)) : BARK } }), { solid: true, floor: 'wood', seen: 120 })
-  // And what runs in it.
-  site.draw((s) => net(s, 4, 24, (u, v) => at((u * 2 - 1) * 0.36, v, 0.115 + 0.008 * Math.sin(v * 46 + u * 3)), { stuff: STUFF.water, colour: [0.24, 0.3, 0.28] }), { seen: 60, flat: true })
+  // And what runs in it. (That it is browner than it is blue tells the painter that it runs over wood: draw/alp/kin.ts.)
+  site.draw((s) => net(s, 4, 24, (u, v) => at((u * 2 - 1) * 0.36, v, 0.115 + 0.008 * Math.sin(v * 46 + u * 3)), { stuff: STUFF.water, colour: [0.33, 0.28, 0.2] }), { seen: 60, flat: true })
 }
 /** Where each of them lies, in metres along the round. */
 const AT = { upper: mark(-224, -151) - 1.2, lower: mark(-238, -46) - 1.8, log: mark(-243, -10) - 1.8, first: mark(-244, 61) - 1.6, second: mark(-214, 134) - 1.4, ditch: mark(...DITCH), gutter: 521 } as const

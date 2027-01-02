@@ -1,4 +1,5 @@
 // The heaven of the alp, behind everything that has been drawn: air, stars, the sun or the moon, thin cloud high up, the peaks, and before them the sea of clouds.
+import { WOODMIST } from './grove/light'
 import { AIR } from '../light'
 import { BLOTS } from '../marks'
 import { HEAVEN, LIGHT } from '../shade'
@@ -14,6 +15,7 @@ uniform sampler2D clouded_, veil;
 out vec4 color;
 ${LIGHT}
 ${HEAVEN}
+${WOODMIST}
 ${PEAKED}
 ${HEAPED}
 vec3 blots(vec2 p, float lod){ return textureLod(marks,vec3(p,${BLOTS}.),lod).rgb; }

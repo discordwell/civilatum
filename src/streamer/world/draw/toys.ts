@@ -1,6 +1,6 @@
 // How everybody but the mouse looks: rubber, plastic, wood, wool, worn velvet, felt, thread and wire, all in one program. What a skin is of and what lies on it (a seam, a patch, how
 // worn it is) comes with its corners (cast/craft/clay.ts), who it is and what his face does from his row in the picture of bones (troupe.ts).
-import { AT, NUMBERS } from '../cast/craft/clay'
+import { AT, HOLDS, NUMBERS } from '../cast/craft/clay'
 import { FLAMINGO_EYE, MOST_PAINTS, STUFFS } from '../cast/craft/figure'
 import { COATS, COAT_STUFFS, COMBED, COMBS } from './coats'
 import { ALP } from './alp/block'
@@ -79,9 +79,10 @@ void main(){
   int row=first+gl_InstanceID;
   vec4 a=vec4(0.),b=a,c=a;
   bone(row,bones.x,weights.x,a,b,c);
-  if(weights.y>.001) bone(row,bones.y,weights.y,a,b,c);
+  // (Nobody holds a corner by less than that: clay.ts, settled.)
+  if(weights.y>${HOLDS}) bone(row,bones.y,weights.y,a,b,c);
   float last=1.-weights.x-weights.y;
-  if(last>.001) bone(row,bones.z,last,a,b,c);
+  if(last>${HOLDS}) bone(row,bones.z,last,a,b,c);
   vec4 p=vec4(point,1.);
   P=vec3(dot(a,p),dot(b,p),dot(c,p));
   // A parachute of the dandelion clock that has flown is nowhere (alp/hats/flowers.ts).
@@ -143,8 +144,8 @@ void main(){
   if(stood>=0){
     a=vec4(0.); b=a; c=a;
     before_(stood,bones.x,weights.x,a,b,c);
-    if(weights.y>.001) before_(stood,bones.y,weights.y,a,b,c);
-    if(last>.001) before_(stood,bones.z,last,a,b,c);
+    if(weights.y>${HOLDS}) before_(stood,bones.y,weights.y,a,b,c);
+    if(last>${HOLDS}) before_(stood,bones.z,last,a,b,c);
     was_=vec3(dot(a,p),dot(b,p),dot(c,p));
   }
   now_=P-eye; then_=was_-eye;
@@ -716,8 +717,15 @@ ${COMBED}#if !AS_ALP
   }
 #endif
   lit+=own_;
-  if(his<.5) lit=beamed(lit,c,P,n);
-  else{
+  if(his<.5){
+#if AS_ALP
+    // When the sun is down the last light in the sky takes their fur as it takes the grass round them: on every hair at once it had been a lamp, and a sleeper lay there orange in a grey meadow (an art director, 2027-01-02).
+    if(K==Pelt||K==Quill||K==Down){ float late_=smoothstep(.02,.1,discNight.w)*(1.-moonlight); lit=mix(lit,mix(vec3(bright(lit))*vec3(1.03,.97,1.),lit,.66)*.66,late_); }
+    // Under the collar of the ox, where that comes off his neck as he looks round, it is dim and not black: one had looked into a hole there (two art directors, 2027-01-02).
+    if(K==Leather) lit=max(lit,c*(shade*.5+glow*.07));
+#endif
+    lit=beamed(lit,c,P,n);
+  }else{
     lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*(.18+.75*max(dot(way,key),0.)*(1.-worn_()))+shade*.6)*(.55+.45*n.y)*.6;
     // Whoever is his wears the sun as he does (shade.ts); an eye is glass, and stays dark.
     if(K!=Eye&&K!=Glass&&K!=Water){
@@ -798,8 +806,8 @@ ${GROWN_COVER}
 #if AS_ALP
   // He has a thin dark line round him (film.ts); round every hair of a dandelion clock it made a black ball of it.
   if(K==Down&&his>.5&&ghost<=0.) color.a=SOLID;
-  // Whoever else has a coat is written as he is: the soft dark leaves it alone then (alp/contact.ts), between the tufts of the ox it had drawn stripes.
-  if(his<.5&&color.a>.95&&(K==Hide||K==Coat||K==Pelt)) color.a=0.;
+  // Whoever else has a coat is written as he is: the soft dark leaves it alone then (alp/contact.ts), between the tufts of the ox it had drawn stripes, and across three chicks (an art director, 2027-01-02).
+  if(his<.5&&color.a>.95&&(K==Hide||K==Coat||K==Pelt||K==Down||K==Leather)) color.a=0.;
 #endif
 #endif
 }`
