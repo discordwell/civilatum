@@ -9,6 +9,7 @@ import type { Input, State, V3, Wheel, World } from '../../types'
 import type { Rules } from './state'
 import { tired } from './day'
 import { STEP } from './shots'
+import { wrap } from '../../ride/tuning'
 import { onUp, upTo } from './ups'
 
 // Somebody who knows what one does here: the autopilot, and the three people of the check. Where he wants to go is one function of the state (`aims`); how well he gets there is his own affair (`SKILLS`).
@@ -95,7 +96,11 @@ function climbs(w: World, from: V3, to: V3): boolean {
 }
 /** He lies down for the night only where he sees the hut from, for that is the first thing he looks at in the morning (shots.ts, `dawn`); or, after so many ticks of the night, where he is. (He had woken in the middle of the wood, and the jackdaw had nowhere to fly to, 2027-01-02.) */
 const HOME: V3 = [0, 74, 20], LATEST = 60 * 80
-const seesHome = (w: World, s: State): boolean => { const [x, y, z] = s.ride.at, hit = w.solid.ray([x, y + 5, z], HOME); return !hit || Math.hypot(hit.at[0], hit.at[2]) < 62 }
+const seesHome = (w: World, s: State): boolean => {
+  const { at: [x, y, z], yaw } = s.ride, off = Math.abs(wrap(Math.atan2(z - HOME[2], HOME[0] - x) - yaw)), hit = w.solid.ray([x, y + 5, z], HOME)
+  // And so that it lies before him and to one side: then he can look there, and one sees his face as he does.
+  return off > 0.4 && off < 1.5 && (!hit || Math.hypot(hit.at[0], hit.at[2]) < 62)
+}
 /** So fast he rides along a road, metres a second. */
 const FAST = 9.5
 /** So far south the ridge goes. */

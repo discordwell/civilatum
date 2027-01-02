@@ -82,7 +82,7 @@ const PARTS: Partial<Record<Kind, Part>> = {
 /** And once she comes down out of the sun right behind him, so near that her claws are at his ear, and he has not seen her: the one time that she does not keep off ("keep the near miss as a single exception"). */
 const MISSES: Part = [[0, -0.5, 0.07, 130], [0.7, -0.42, 0.16, 32], [1.1, -0.45, 0.2, 17.4], [1.35, -0.36, 0.3, 17.6], [1.85, -0.02, 0.44, 25], [2.5, 0.32, 0.46, 46], [3.4, 0.42, 0.34, 78]]
 /** In the morning: down from over him, and away to where the hut lies. His eyes are only just open then. */
-const HOMEWARD: Part = [[1, 0.06, 0.82, 30], [1.6, 0.16, 0.64, 20], [2.2, 0.3, 0.5, 23], [3, 0.46, 0.4, 48], [3.9, 0.56, 0.32, 110], [5, 0.62, 0.28, 240]]
+const HOMEWARD: Part = [[1, 0.06, 0.88, 30], [1.6, 0.16, 0.76, 20], [2.2, 0.3, 0.68, 24], [3, 0.44, 0.64, 48], [3.9, 0.54, 0.61, 110], [5, 0.6, 0.58, 240]]
 /** She has one no more often than that, in ticks, and none before the one at sunrise; not by night, for she is black; so long after one sees her come he sees her too, a quarter of a second; and no softer may be what lies behind him, or one does not see her bill. */
 const DAW = { again: 60 * 40, first: 60 * 30, until: 0.8, seen: 0.45, sees: 0.25, soft: 0.45 } as const
 /** And where somebody has put one and it stands still: he comes to `him`, no farther off than `near` and that way, and from there on one sees him from `at`. These know what he rides on there, narrow or not. `falls`: it sees him come down there, from so high up to so low. `rail`: it goes along with him on that one, and `at` is from him; so it is where it `goes` with him anyhow. */
@@ -299,16 +299,18 @@ export function step(r: Rules, s: State, w: World): void {
   acts(r, s)
 }
 /** From where one sees him wake and the hut beside him: the hut lies as far to the one side of the picture as he does to the other, and nothing with an edge is behind his head. So far off, so high, and that many radians from there. */
-const WAKES = { beside: 0.72, far: [8, 6.6, 9.6], up: [2.5, 3.6], turns: [0, 0.25, -0.25, 0.5, -0.5] } as const
+const WAKES = { beside: 0.72, nose: 1.3, far: [8, 6.6, 9.6], up: [2.5, 3.6], turns: [0, 0.25, -0.25, 0.5, -0.5] } as const
 function wakesTo(s: State, w: World): Shot | null {
-  const { at } = s.ride, way = pilots.get(s)!.way(), ways = [4, 9, 15].map((d) => on(way, d)), hut = Math.atan2(-at[2], -at[0]), see = sightOf(w, s), meets = meetsFor(w, s, true)
+  const { at, yaw } = s.ride, way = pilots.get(s)!.way(), ways = [4, 9, 15].map((d) => on(way, d)), hut = Math.atan2(-at[2], -at[0]), see = sightOf(w, s), meets = meetsFor(w, s, true)
   let best: { k: Shot; dear: number } | null = null
   for (const [side, { dawn }] of STANDS.entries()) if (dawn) for (const turn of WAKES.turns) for (const far of WAKES.far) for (const up of WAKES.up) {
     const a = hut - (WAKES.beside + turn) * dawn, off: V3 = [-Math.cos(a) * far, up, -Math.sin(a) * far], o = add(at, off)
     if (!room(w, o) || !sees(w, see, o, at)) continue
     // He rolls on, and it goes along with him: through no bank and behind no trunk.
     const hid = ways.filter((p) => { const q = add(p, off); return !room(w, q) || !sees(w, see, q, p) }).length
-    const dear = 0.4 * hid + Math.abs(turn) + 0.6 * bars(s, meets, o, [0, 0, 0]) + 0.08 * (up - WAKES.up[0]) + 0.05 * Math.abs(far - WAKES.far[0])
+    // Three quarters round from his nose, on the side to which that points: nearer to it he has the hut behind him, and from the other side one sees the back of his head while he looks home.
+    const nose = Math.acos(clamp(-(Math.cos(yaw) * Math.cos(a) - Math.sin(yaw) * Math.sin(a)), -1, 1))
+    const dear = 0.4 * hid + 0.5 * Math.abs(nose - WAKES.nose) + Math.abs(turn) + 0.6 * bars(s, meets, o, [0, 0, 0]) + 0.08 * (up - WAKES.up[0]) + 0.05 * Math.abs(far - WAKES.far[0])
     if (!best || dear < best.dear) best = { dear, k: { kind: 'stands', tick: s.tick, long: STANDS[side]!.long, side, way: [at, at], u: 0, hid: 0, off } }
   }
   return best?.k ?? null
