@@ -3,7 +3,8 @@
 import { add, dot, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { FAMILIES, OTHERS, REST, WOODS } from './alp/families'
 import { worn } from './alp/worn'
-import { candlesOf, conesOf } from './cones'
+import { besideThem, lampsOf } from './alp/lamps'
+import { conesOf } from './cones'
 import { herdsOf } from './crowd'
 import type { Piece } from './cuts'
 import { cooled } from '../alp/passes'
@@ -415,6 +416,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       begin(p)
       k.map!.ground.bind(p, 4)
     }
+    /** What the wood wants besides: where somebody has gone through what grows. */
+    const wooded = (p: Pass): void => { sown(p); k.meadow.bind(p) }
     const pieces = k.cuts.pieces(view.at)
     screen.begin(width, height, samples)
     gl.enable(gl.DEPTH_TEST)
@@ -488,6 +491,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       // What of it stands before him hides him, and he is not seen through it: a mouse in the grass is no glass. On the line to him it lies down (alp/glsl.ts, `sight`).
       veil(true)
       k.meadow.draw(k.map!.w, sown, view, pace.level(), k.cover, cost, was, hides)
+      k.map!.grove?.firs(view, pace.level(), wooded, cost)
+      was('the wood')
       gl.stencilMask(0)
       for (const lays of then) lays()
       gl.depthRange(0, 1)
@@ -551,10 +556,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.stencilMask(COVERS)
       veil(true)
       k.meadow.lies(sown, view, pace.level(), k.cover, cost, was, hides)
-      k.map!.grove?.draw(s, view, pace.level(), much, (p) => {
-        sown(p)
-        k.meadow.bind(p)
-      }, cost, hides)
+      k.map!.grove?.draw(s, view, pace.level(), wooded, cost, hides)
       was('the wood')
       gl.stencilMask(0xff)
       gl.disable(gl.STENCIL_TEST)
@@ -867,7 +869,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     const alp = style === 'alp' ? k.alp() : null, hour = look.hour?.at ?? 0
     alp?.back(...k.bounce.much())
-    alp?.stands(s, candlesOf(w, s))
+    alp?.stands(s)
+    const lamps = alp ? lampsOf(w, s) : []
+    alp?.lamps(hour, lamps, k.live.skins, besideThem(w, s, lamps))
     alp?.other(hour, s.tick / 60, eye.at)
     // In its shadow a thing is no finer than it is itself.
     dark.draw((what, vp, how, moving, { piece, ...only } = {}) => standing(what, k, dark.flat, vp, eye.at, { ...how, grain: [how.grain?.[0] ?? 0, grain] }, moving, k.wind.calm, piece, undefined, only), was)

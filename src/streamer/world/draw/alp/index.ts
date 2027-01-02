@@ -49,6 +49,7 @@ export function alpine(gl: GL) {
     other(at: number, seconds: number, eye: V3): void { air.set(at, seconds, eye, 0) },
     back: air.back,
     stands: air.stands,
+    lamps: air.lamps,
     /** For whatever stands in the clouds with its foot (mist.ts). */
     laps(p: Pass): void {
       bindTexture(gl, SLOTS.laps, clouds.picture())

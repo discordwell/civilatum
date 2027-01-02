@@ -16,4 +16,5 @@ export const SLOTS = {
   grown: 21, crowns: 22,
   /** The mouse's hair also grows on the ox. */
   bristles: 23,
+  label: 24,
 } as const

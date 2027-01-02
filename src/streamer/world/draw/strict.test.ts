@@ -30,3 +30,9 @@ it('no two pictures that one shader may read at once lie in the same slot', () =
   const slots = [0, 1, 2, 3, 12, ...Object.values(SLOTS)]
   expect(new Set(slots).size).toBe(slots.length)
 })
+
+it('whoever is lit by lamplight on the alp has asked first which flames are there', () => {
+  // The snow on his wheel had come after the lanterns had become flames, and lay blue in the middle of their gold (2027-01-02).
+  const wrong = Object.entries(files).filter(([file, text]) => file.startsWith('./alp/') && text.includes('void main(') && /\b(lamplight|lanterned|lampshine)\(/.test(text) && !text.includes('flamesAt(P)')).map(([file]) => file)
+  expect(wrong).toEqual([])
+})

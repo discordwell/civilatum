@@ -3,6 +3,7 @@
 import { AIR } from '../../light'
 import { CROSSES } from '../../../alp/places/wood/plan'
 import { NEAR } from '../../eye'
+import type { GL } from '../../gpu'
 import { BLOTS } from '../../marks'
 import { COMMON } from '../../shade'
 
@@ -50,6 +51,8 @@ uniform vec2 size;
 /** Metres along a way at which something stands. */
 float stands(vec3 way){ return ${NEAR}/max(1.-texelFetch(depth,ivec2(gl_FragCoord.xy),0).r,1e-6)/max(dot(way,ahead),.05); }
 `
+/** How a beam is laid over the picture: it adds light to what is behind it and takes none away. Laid over it like a veil it had been a dark bar before the bright mist, and in the evening before all of the sky (two art directors, 2027-01-01). Its colour comes out as strong as it is there. */
+export const shines = (gl: Pick<GL, 'blendFunc' | 'ONE' | 'ONE_MINUS_SRC_COLOR'>): void => gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR)
 export const SHAFT_FRAGMENT = `
 ${AIR}
 flat in vec4 F;
@@ -90,12 +93,12 @@ void main(){
   float much=sum*dt*.034*side*thick_;
   // It comes out of the mist and goes into it again.
   much*=smoothstep(1.,9.,t1)*(1.-.35*smoothstep(60.,150.,t0));
-  float cover=(1.-exp(-much))*(thick_>1.?.62:1.);
+  float cover=(1.-exp(-much))*(thick_>1.?.6:.95);
   // When the sun has gone there is none: what was left of it stood as dark bars before the bright clouds (two art directors, 2027-01-01). The moon's stay.
   cover*=max(smoothstep(-.02,.05,discNight.y),discNight.w);
-  // And it is laid on as light and never as paint (index.ts, the blending): whatever is behind it is as bright as it was, or brighter.
-  vec3 lit=glow*(thick_>1.?vec3(.7,.56,.36):vec3(.62,.58,.46));
-  color=vec4(packed(lit)*cover*.8,1.);
+  // It is laid on as light and never as paint (\`shines\`): whatever is behind it is as bright as it was, or brighter.
+  vec3 lit=glow*mix(thick_>1.?vec3(.7,.56,.36):vec3(.68,.57,.39),vec3(.5,.55,.6),moonlight);
+  color=vec4(packed(lit)*cover,1.);
 }`
 
 export const DUST_VERTEX = `
@@ -126,7 +129,7 @@ void main(){
   float seen=(.16+.9*flash)*(.5+1.4*into*into*into)*(1.-smoothstep(.6,1.,length(q)/shaft.w))*smoothstep(1.2,3.,far)*(1.-smoothstep(50.,80.,far));
   seen*=min(1.,size*size/(px*px)*1.6);
   size=max(size,px);
-  C_=vec4(glow*vec3(1.5,1.35,.95),seen);
+  C_=vec4(glow*mix(vec3(1.5,1.35,.95),vec3(1.2),moonlight),seen*(1.-.6*moonlight));
   int i=int(nth+.5);
   U=vec2(float(i&1),float(i>>1))*2.-1.;
   gl_Position=seen<.01?vec4(2.,2.,2.,1.):vp*vec4(P+(right*U.x+up*U.y)*size,1.);

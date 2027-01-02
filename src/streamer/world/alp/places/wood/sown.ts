@@ -3,8 +3,9 @@ import { diceOf, hash, hills, mix, rise } from '../../../land/noise'
 import { girth, leanAt } from './bark'
 import { ground, type Floor } from './floor'
 import { AGARIC, ANTHILL, flat, HEDGEHOG, inside, LOG, RING, SHAFTS, TRUNKS, type Trunk } from './plan'
-import { CROWN, type SprigKind } from './sprigs'
-import type { Land, V3 } from '../../../types'
+import { CROWN } from './fir'
+import type { SprigKind } from './sprigs'
+import type { Land } from '../../../types'
 
 // Where each thing of sprigs.ts stands. What is small and there by the thousand is worked out a square at a time, when somebody comes near it; what is large somebody has set down (HAND), or it grows out of a trunk.
 
@@ -52,21 +53,27 @@ export function bed(floor: Floor, col: number, row: number): Bed {
   return out
 }
 
-/** What stands on a trunk: dead branches as far up as no light comes, and then its crown. */
-function* grows(t: Trunk, y: number, snags: List, boughs: List): Generator<void> {
-  const dice = diceOf(`spruce ${t.x} ${t.z}`), foot = t.high * 0.27, broad = t.broad ?? 1, close = t.broad ? 0.62 * broad : 1
+/** What stands on a trunk: dead branches as far up as no light comes, what is left of others, and then its crown: a cone, broadest where it begins. */
+function* grows(t: Trunk, y: number, snags: List, stubs: List, boughs: List): Generator<void> {
+  const dice = diceOf(`spruce ${t.x} ${t.z}`), foot = t.high * 0.27, broad = t.broad ?? 1, close = t.broad ? 0.95 * broad : 1
   const out = (h: number, a: number, size: number, up: number, list: List): void => {
     const r = girth(t, a, h) * 0.92, [lx, , lz] = leanAt(t, h), c = Math.cos(a), s = Math.sin(a)
     // Its x goes out from the trunk, turned about an upright that may lean: that is how steep it stands there.
     list.add(t.x + lx + c * r, y + h, t.z + lz + s * r, size, [-c * up, 1, -s * up], -a)
   }
-  for (let h = 13 + 9 * dice(); h < foot + 16; h += mix(3.4, 8.5, dice())) out(h, dice() * 6.2832, mix(0.45, 1.15, dice()) * (0.8 + 0.5 * rise(20, 70, h)), mix(-0.25, 0.3, dice()), snags)
+  for (let h = 13 + 9 * dice(); h < foot + 12; h += mix(3.4, 8.5, dice())) out(h, dice() * 6.2832, mix(0.45, 1.15, dice()) * (0.8 + 0.5 * rise(20, 70, h)), mix(-0.25, 0.3, dice()), snags)
+  for (let h = 7 + 5 * dice(); h < foot; h += mix(3, 7.5, dice())) out(h, dice() * 6.2832, mix(0.5, 1.25, dice()) * mix(1, broad, 0.5), mix(-0.3, 0.5, dice()), stubs)
   let turn = dice() * 6
-  for (let h = foot; h < t.high * 0.97; h += mix(5.6, 2.6, h / t.high) * close) {
-    const u = (h - foot) / (t.high - foot), many = u > 0.8 ? 4 : 5
-    turn += 0.7
-    for (let i = 0; i < many; i++) out(h + 2.4 * (dice() - 0.5), turn + ((i + 0.5 * dice()) / many) * 6.2832, mix(1.32, 0.14, u ** 0.9) * mix(0.78, 1.12, dice()) * (0.62 + 0.38 * rise(0, 0.12, u)) * broad, mix(-0.12, 0.62, u) + 0.16 * (dice() - 0.5), boughs)
+  for (let h = foot; h < t.high * 0.965; ) {
+    // Five to seven to a storey, and no two of them come out of the trunk at the same height.
+    const u = (h - foot) / (t.high - foot), many = u > 0.85 ? 4 : 5 + Math.floor(dice() * 2.99), storey = mix(6.6, 2.7, u) * close
+    turn += 2.4
+    for (let i = 0; i < many; i++) out(h + storey * 0.9 * (dice() - 0.5), turn + ((i + 0.6 * dice()) / many) * 6.2832, mix(1.34, 0.13, u ** 0.92) * mix(0.72, 1.14, dice()) * broad, mix(-0.3, 0.66, u ** 0.8) + 0.2 * (dice() - 0.5), boughs)
+    h += storey
   }
+  // At its top there is one shoot, upright.
+  const [lx, , lz] = leanAt(t, t.high)
+  boughs.add(t.x + lx * 0.965, y + t.high * 0.965, t.z + lz * 0.965, 0.2 * broad, [-9, 1, 0], 0)
   yield
 }
 
@@ -78,24 +85,20 @@ const HAND: readonly (readonly [kind: SprigKind, x: number, z: number, size: num
   ['bilberry', -163.5, -177.5, 0.72], ['bilberry', -192, -160.5, 0.92, 2], ['bilberry', -206, -163.5, 0.75, 1], ['bilberry', -233, -190, 0.9, 1], ['bilberry', -252, -192.5, 1, 3], ['bilberry', -256, -187, 0.85], ['bilberry', -246, -209, 0.95, 2], ['bilberry', -249, -196, 0.7, 4], ['bilberry', -180, -224, 1], ['bilberry', -212, -166, 0.7],
   ['young', -207, -161.5, 0.62], ['young', -252, -158, 0.8, 1], ['young', -270, -194, 1.05, 2], ['young', -222, -236, 0.55], ['young', -160, -222, 0.95, 1], ['young', -278, -162, 0.8], ['young', -230, -170, 0.5, 2], ['young', -292, -196, 1.2], ['young', -290, -224, 1], ['young', -184, -254, 0.7],
 ]
-/** A spruce behind the wall: up to `from` metres from its middle it has branches of its own (alp/places/alp/forest.ts), and from there on these. */
-export interface Outer { middle: V3; from: number; boughs: Float32Array; crown: Float32Array }
-export interface Standing { all: Partial<Record<SprigKind, Float32Array>>; outer: readonly Outer[] }
+export type Standing = Partial<Record<SprigKind, Float32Array>>
 /** Everything large, once. */
 export function* standing(land: Land, floor: Floor): Generator<void, Standing> {
-  const { y } = ground(land), lists = { fern: new List(), bilberry: new List(), young: new List(), snag: new List(), bough: new List(), crown: new List(), bonnet: new List() }
+  const { y } = ground(land), lists = { fern: new List(), bilberry: new List(), young: new List(), snag: new List(), stub: new List(), bough: new List(), crown: new List(), bonnet: new List() }
   for (const t of TRUNKS) {
-    yield* grows(t, y(t.x, t.z), lists.snag, lists.bough)
+    yield* grows(t, y(t.x, t.z), lists.snag, lists.stub, lists.bough)
     lists.crown.add(t.x, y(t.x, t.z), t.z, t.high / CROWN, [t.lean[0] / 100, 1, t.lean[1] / 100], t.x)
   }
-  const outer: Outer[] = []
+  // And those behind the wall (alp/places/alp/forest.ts has their trunks).
   for (const t of FOREST) {
-    const foot = y(t.x, t.z), boughs = new List(), crown = new List()
-    yield* grows(t, foot, new List(), boughs)
+    const foot = y(t.x, t.z), wide = (238 * (t.broad ?? 1)) / t.high
+    yield* grows(t, foot, lists.snag, lists.stub, lists.bough)
     // As high as its tree, and as wide as its boughs want it: that is how long its upright is.
-    const wide = (238 * (t.broad ?? 1)) / t.high
-    crown.add(t.x, foot, t.z, t.high / CROWN, [(t.lean[0] / 100) * wide, wide, (t.lean[1] / 100) * wide], t.x)
-    outer.push({ middle: [t.x, foot + t.high / 2 - 1.5, t.z], from: t.near, boughs: boughs.done(), crown: crown.done() })
+    lists.crown.add(t.x, foot, t.z, t.high / CROWN, [(t.lean[0] / 100) * wide, wide, (t.lean[1] / 100) * wide], t.x)
   }
   for (const [kind, x, z, size, turn = 0] of HAND) lists[kind as 'fern'].add(x, floor.at(x, z).y - 0.05, z, size, [0, 1, 0], turn)
   // The ring: seventeen of them, all of one age, round nothing. And some on what has fallen.
@@ -114,5 +117,5 @@ export function* standing(land: Land, floor: Floor): Generator<void, Standing> {
     if (x > -196 && x < -150 && z > -184 && z < -160) continue
     lists[kind].add(x, q.y - 0.05, z, kind === 'young' ? mix(0.5, 1.2, dice()) : kind === 'fern' ? mix(0.65, 1.1, dice()) : mix(0.55, 1, dice()), [0, 1, 0], dice() * 6.2832)
   }
-  return { all: Object.fromEntries(Object.entries(lists).map(([k, l]) => [k, l.done()])), outer }
+  return Object.fromEntries(Object.entries(lists).map(([k, l]) => [k, l.done()]))
 }

@@ -204,6 +204,7 @@ void main(){
   vec3 way=P-eye, m=M/max(length(M),1e-6), flat_=N/max(length(N),1e-6);
   float far=length(way);
   way/=max(far,.001);
+  flamesAt(P);
   if(what_==${WHAT.under}){
     if(abs(atan(Q.x,-Q.y))<${f(T.wedge)}) discard;
     float k=1.-H.x;
