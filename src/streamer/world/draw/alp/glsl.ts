@@ -84,7 +84,7 @@ vec2 patched(vec2 p, float gust, float d){
   // Before the lens more of them lie in the dark, and ten to thirty metres on more in the light: so it is a verge of honey behind a broad cool foreground, from wherever one looks.
   float much=smoothstep(-.07,.11,b.g-a.g+.2*(a.g+b.g-1.)-.05+.11*smoothstep(7.,17.,d)), one_=smoothstep(.44,.54,textureLod(marks,vec3(mat2(.8,-.6,.6,.8)*q/47.+.3,${BLOTS}.),0.).g);
   // (Right before the lens none burns: what is bright in a picture is he.)
-  float near_=smoothstep(3.,11.,d);
+  float near_=smoothstep(4.,15.,d);
   return mix(vec2(much*mix(.5,1.,near_),one_*much*near_),FAR_,gone_);
 }
 /**

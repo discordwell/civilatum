@@ -353,7 +353,7 @@ export interface Prop {
   needles?: boolean
   /** It hangs high up in a tree: for the light from above it is not there, or each had laid a black spot on whatever is under it. Read by draw/still.ts. */
   hangs?: true
-  /** Where it would go out of his way it only gets thinner, and one still sees that it is there: wire. Read by draw/still.ts. */
+  /** Where it would go out of his way it only gets thinner, and one still sees that it is there: wire. On the alp what of it is right before the lens is gone, wherever he is. Read by draw/still.ts. */
   thins?: true
   /** He can steer to it, as Actor.lure: it goes from before him only where it hides him or is right before the lens, and beside him it stays. Read by draw/way.ts. */
   lures?: true

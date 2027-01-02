@@ -250,7 +250,8 @@ void main(){
   vec3 c=mix(vec3(.285,.435,.135),vec3(.395,.515,.165),clamp(own*.7+dry*.6,0.,1.));
   float straw=step(.94-.06*clamp(dry,0.,1.),fract(own*11.3+k.x));
 #endif
-  // (Behind him a yellow one would be a needle.)
+  // (Behind him one blade is nearly the green of the next, or the wall of them is as full of lines as he is; and a yellow one would be a needle.)
+  c=mix(c,vec3(.335,.465,.155),.55*calm);
   straw*=1.-.8*calm;
   c=mix(c,vec3(.72,.6,.36),straw*.85);
 #ifdef HIGH
