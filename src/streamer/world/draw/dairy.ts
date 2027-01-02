@@ -130,14 +130,14 @@ export function roundWax(m: Sculpt, level: number) {
 }
 
 // The tab at turn zero (user, 2027-01-01). Straight here. The skin bends it down to the wheel in fit.ts.
+// Wax somebody has torn: as broad as the strip it is the end of, torn off slantwise, thin towards its end and hollow across. With a round end, as thick all along, it was the stick of a lolly (two art directors, 2027-01-02).
 function pullTab(m: Sculpt, level: number) {
   const w = [8, 12, 20][level], h = [8, 14, 22][level]
   const circle = (q: number) => Math.sign(q) * Math.sqrt(Math.abs(q))
   const flap = (u: number, v: number): V3 => {
-    const a = tau * u, z = circle(Math.sin(a)), top = circle(Math.cos(a))
-    const tip = Math.max(0, (v - 0.78) / 0.22)
-    const width = (0.063 + 0.022 * v) * Math.sqrt(Math.max(0, 1 - tip * tip))
-    return [v * 0.352, (0.0125 * top + 0.005 * z * z) * (1 - tip ** 6), width * z]
+    const a = tau * u, z = circle(Math.sin(a)), top = circle(Math.cos(a)), late = v * v
+    const torn = 0.17 * (z + 1) / 2 + 0.03 * Math.sin(z * 4.3 + 0.8) + 0.03, width = 0.074 + 0.012 * Math.sin(v * 5.2 + 0.4) * v
+    return [v * 0.362 * (1 - late * Math.max(0, torn)), 0.0125 * top * (1 - 0.62 * late) + 0.034 * late * (1 - z * z), width * z]
   }
   m.patch(0, c.Wax, w, h, flap, (u, v) => [v, circle(Math.cos(tau * u)), circle(Math.sin(tau * u)), 1])
 }

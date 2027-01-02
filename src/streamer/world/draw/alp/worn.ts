@@ -1,11 +1,11 @@
 import { smooth } from '../../../deadwatch/ending/mesh'
-import { THICKEST } from '../../hero/snowed'
+import { snowOn } from '../../hero/snowed'
 import { waterAt } from '../../ride/water'
 import type { State, Wheel, World } from '../../types'
 
 // What sticks to him on the alp: he is wet when he has been in the brook, dusty from the path, there is sawdust on him where somebody has sawn, and snow by the rocks. A little of each, and it goes again.
 
-export interface Worn { wet: number; dust: number; chips: number; snow: number; /** On his cheese, and on nothing else: how much rime there is, and how far that has thawed to drops. */ rime: number; drops: number }
+export interface Worn { wet: number; dust: number; chips: number; snow: number; /** On his cheese, and on nothing else: how much rime there is, and how far that has thawed to drops. */ rime: number; drops: number; /** Place by place round it what has packed there, and how wet the wax is (hero/snowed.ts, `packed`); null: neither. */ crust: Uint32Array | null }
 /** Where snow lies, or sawdust: only the place itself knows. `rocks` and `wood` say it here: `lies('snow', x, z, 14)`. */
 const lying: { what: 'chips' | 'snow'; x: number; z: number; r: number }[] = []
 export const lies = (what: 'chips' | 'snow', x: number, z: number, r: number): void => void lying.push({ what, x, z, r })
@@ -14,7 +14,7 @@ const SOON = { wet: [0.35, 45], dust: [40, 30], chips: [5, 25], snow: [4, 22] } 
 /** How much rime there is, and how far it has thawed, by how much snow the ride says is on his wheel: with half of it the wax is white wherever rime finds hold, and out in the grass it is drops after three seconds and gone after six, with the last of the snow (an art director, 2027-01-02: for a quarter of a minute his cheese had been salami).
  * (Asked of the ride and not counted here: whoever looks at him only in the middle of it, as a film does, finds as much.) */
 const rimeOn = (r: Wheel | null): Pick<Worn, 'rime' | 'drops'> => {
-  const part = Math.min(1, (r?.snow ?? 0) / THICKEST), rime = smooth(part * 2)
+  const part = Math.min(1, r?.snow ?? 0), rime = smooth(part * 2)
   return { rime, drops: r?.floor === 'snow' ? 0 : rime * smooth((1 - part) * 2) }
 }
 /** Seconds in which the one goes over into the other, for a knock has a good part of the snow off at once. */
@@ -27,7 +27,8 @@ const has = new WeakMap<State, Worn & { tick: number }>()
 /** As it is at this tick: it goes on from the last picture of the same run, and a new run begins clean. */
 export function worn(w: World, s: State): Worn {
   let it = has.get(s)
-  if (!it || s.tick < it.tick) has.set(s, (it = { wet: 0, dust: 0, chips: 0, snow: 0, ...rimeOn(s.ride.kind === 'wheel' ? s.ride : null), tick: s.tick }))
+  if (!it || s.tick < it.tick) has.set(s, (it = { wet: 0, dust: 0, chips: 0, snow: 0, ...rimeOn(s.ride.kind === 'wheel' ? s.ride : null), crust: null, tick: s.tick }))
+  it.crust = snowOn(s)?.packed ?? null
   const past = Math.min(s.tick - it.tick, 600) * DT
   if (!past) return it
   it.tick = s.tick

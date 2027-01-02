@@ -843,7 +843,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.skin.fill(k.live.skins, k.live.otherSkins(), s.ride.kind === 'wheel' && !s.fall && !s.held ? s.ride.v / s.ride.radius : 0, style === 'alp' ? worn(w, s) : undefined)
     if (style === 'alp' && out('dirt')) {
       k.stuck.follow(s)
-      k.snowed.follow(s, k.skin.cheese())
+      k.snowed.follow(s)
     }
     goes.look(s.tick, shotOf(eye, view, width, height), style === 'alp' ? SOFTLY : undefined)
     const always = '__play' in window

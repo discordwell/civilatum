@@ -6,12 +6,14 @@ uniform sampler2D paperLabel;
 float took, lent_=1.;
 ${WAXED}
 
-vec4 all3(vec3 q,vec3 d){
+vec4 all3(vec3 q,vec3 d,float blurs){
   vec3 a=d*d;
   a*=a;
   a/=max(dot(a,vec3(1.)),1e-4);
-  return texture(pelt,q.yz,again.w)*a.x+texture(pelt,q.zx+.37,again.w)*a.y+texture(pelt,q.xy+.71,again.w)*a.z;
+  blurs+=again.w;
+  return texture(pelt,q.yz,blurs)*a.x+texture(pelt,q.zx+.37,blurs)*a.y+texture(pelt,q.xy+.71,blurs)*a.z;
 }
+vec4 all3(vec3 q,vec3 d){ return all3(q,d,0.); }
 
 // The pad of a thumb has dulled the bloom. Its whorls show only across a light.
 vec2 printAt(vec2 p,float fine){
@@ -58,6 +60,14 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,float px){
   dye=mix(dye,vec3(.33,.245,.165),upon.y*tread*.34*smoothstep(.3,.65,mid.b+.2*tiny.b));
   float rough=mix(.39,.264,polish)+.13*thumb.x+.08*rub+.05*(mid.b-.5)+.09*upon.y;
   float mirror=.023, glint=.032;
+  // Where snow has lain on the tread the wax is wet: darker, and it shines.
+  if(rimed.z>0.){
+    float damp=roundAt(1,atan(Q.x,-Q.y))*(1.-smoothstep(.33,.45,side+.16*(mid.b-.5)))*smoothstep(-.12,.16,mid.b+.4*big.b-.55);
+    dye*=1.-.36*damp;
+    rough=mix(rough,.15,.75*damp);
+    mirror+=.016*damp;
+    glint+=.03*damp;
+  }
   took=mix(.75*smoothstep(.62,.88,r),1.,tread);
 
   inSun_=sun*smoothstep(-.1,.45,dot(n,key))*(1.-moonlight);
@@ -88,17 +98,16 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,float px){
   }
 
   if(detail.w>.5){
-    float grip=smoothstep(.52,.6,detail.x)*(1.-smoothstep(.82,.88,detail.x));
-    float rib=exp(-sq(2.4*sin(28.*detail.x)))*grip;
-    float liner=1.-smoothstep(-.61,-.38,detail.y);
-    dye=mix(vec3(.42,.016,.022)*(1.+.55*rib),vec3(.78,.48,.18),liner);
-    dye*=.69+.31*smoothstep(0.,.24,detail.x);
-    // It is as thick as a nail, and at its rim the light comes through.
-    float thin=smoothstep(.7,.97,max(abs(detail.z),smoothstep(.9,1.,detail.x)));
-    dye*=1.+.55*thin*(1.-liner);
-    wax_=1.-liner;
-    bump=vec3(.27*rib,.015,.045*detail.z);
-    rough=.32-.05*rib+.09*liner;
+    // Wax on both sides, and only at its root, where it has lain on the cheese, is its inside still buttery. (Yellow all the way it was a stick of wood; two art directors, 2027-01-02.)
+    float inner=1.-smoothstep(-.61,-.38,detail.y), rib=exp(-sq(2.4*sin(19.*detail.x+2.*detail.z)))*smoothstep(.3,.5,detail.x), smear=inner*(1.-smoothstep(.1,.62,detail.x+.35*(mid.b-.5)+.16*abs(detail.z)));
+    dye=mix(vec3(.3,.011,.014)*(1.+.3*rib),vec3(.37,.03,.028),inner);
+    dye=mix(dye,vec3(.78,.5,.2),.8*smear)*(.69+.31*smoothstep(0.,.24,detail.x));
+    // At its edge it is thin, and the light comes through.
+    float thin=smoothstep(.72,.97,max(abs(detail.z),smoothstep(.86,1.,detail.x)));
+    dye*=1.+.55*thin;
+    wax_=1.-.8*smear;
+    bump=vec3(.2*rib,.02*(mid.b-.5),.05*detail.z);
+    rough=.33-.05*rib+.05*inner;
     took=0.;
   }else if(side<.2){
     // The pulled fifth: \`part\` is how far inside its two ends a point lies, \`seam\` how far outside its sides, \`rim_\` how far it is over the nearest edge of the wax. Torn and not sawn: long soft bites.
