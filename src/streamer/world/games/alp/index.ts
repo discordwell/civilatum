@@ -8,7 +8,7 @@ import * as air from './air'
 import { hands, type Hands } from './hands'
 import { Over } from './Over'
 import { begin, keep, key, keys, step } from './rules'
-import { pilots } from './shots'
+import { pilots, watched } from './shots'
 import type { Rules } from './state'
 import * as wake from './wake'
 import { eye } from './eye'
@@ -34,6 +34,7 @@ export const game: Game<Rules> = {
     pilots.set(s, { tick: s.tick, ...own.goes, way: () => me.way(s, w) })
     return keys
   },
+  alone: watched,
   draw: (_r, sink, s, w, shot) => air.draw(sink, s, w, shot),
   hero(r, sink, s, w, shot) { if (!r.first || !wake.hero(r.first, sink, s, w, shot)) himself(sink, w, s, shot, 'alp') },
   look: (r, s) => ({ style: 'alp', hour: lightAt(r.hour), gap: gapOf(s) }),

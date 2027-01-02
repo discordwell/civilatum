@@ -14,6 +14,8 @@ const RARE = 4, SAYS = 6 * 60, REST = 3 * 60 * 60
 /** Nobody is asked before he can ride: "clip what? I have only just learned to push a stick" (a stranger on a phone, in his seventh second, 2026-12-31). Ticks after his first key; and what he is asked about first has
  * thrown him, or all but, and need not be as rare. */
 const LEARNS = 40 * 60, THROWN: ReadonlySet<What> = new Set(['save', 'tip', 'fall', 'splash']), FIRST = 3
+/** Ticks he has to be on the ground again: on the island it is said at once, and on the alp a second and a half after he has landed, for over his face as he lands it is the one thing one reads (two art directors, 2027-01-02). A hop over a root is none. */
+const LANDED = { island: 24, alp: 90 } as const, HOP = 8
 let said = -1e9
 let now: { worth: Worth; tick: number } | null = null
 let looked = 0
@@ -111,6 +113,8 @@ export function worth(): Worth | null {
   if (!m) return null
   if (whose !== m.s) (whose = m.s), (said = -1e9), (now = null), (looked = 0), (kept = null)
   const { tick } = m.s
+  // Somebody rides for whoever only looks on: nobody is there who would want one, and a film has nothing written on it (the same two).
+  if (m.game?.alone?.(m.s)) return (now = null)
   // Over the ending nobody says anything.
   const end = finaleOf(m.s)
   if (end?.phase && !end.done) return null
@@ -128,9 +132,10 @@ export function worth(): Worth | null {
   if (m.last - said < REST || m.last - looked < 30) return null
   looked = m.last
   // Not while he flies or lies there: it is over when he rolls again.
-  for (let t = m.last; t > m.last - 24 && t >= m.first; t--) if (m.at(t)[AIR] || m.at(t)[FALL]) return null
+  const alp = !!m.w?.map.level
+  for (let t = m.last; t > m.last - (alp ? LANDED.alp : LANDED.island) && t >= m.first; t--) if (m.at(t)[AIR]! > (alp && t < m.last - LANDED.island ? HOP : 0) || m.at(t)[FALL]) return null
   const from = Math.max(m.last - 9 * 60, m.first)
-  const g = greats(m, from, m.last).filter((x) => (anew ? THROWN.has(x.what) && x.worth >= FIRST : x.worth >= RARE) && x.to < m.last - 20 && x.to > m.last - 210).at(-1)
+  const g = greats(m, from, m.last).filter((x) => (anew ? THROWN.has(x.what) && x.worth >= FIRST : x.worth >= RARE) && x.to < m.last - 20 && x.to > m.last - (alp ? 270 : 210)).at(-1)
   if (!g) return null
   said = m.last
   now = { worth: { words: 'clip that?', what: g.what }, tick: m.last }

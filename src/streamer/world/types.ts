@@ -1467,6 +1467,8 @@ export interface Game<R = unknown> {
   /** Draws him and what he rides, in place of hero/: a game in which the roof is full of oxen. */
   hero?(r: R, sink: Sink, s: State, w: World, shot: Shot): void
   bot(r: R, s: State, w: World): Input
+  /** It is that autopilot who rides now, for whoever only looks on. */
+  alone?(s: State): boolean
   /** `unit` is what is counted, in a word a sentence can take: "2 of 5 cones". Left out, builds/ladder.ts says it. */
   goal(r: R, s: State): { have: number; need: number; done: boolean; unit?: string }
   /** Seconds it goes on after its goal, for its ending (default 3). Then the stamps fall on its last picture. */

@@ -4,6 +4,8 @@ import { his, inside, Lens, meets, reach } from '../../alp/folk/picture'
 import { playOf } from '../../alp/folk/staged'
 import { seesHer } from '../../alp/three'
 import { brought } from '../../isle/lift'
+import { forget, remember } from '../../film/memory'
+import { worth } from '../../film/worth'
 import { buildNow } from '../../land/build'
 import { lens } from '../../land/lens'
 import { create, step } from '../../ride'
@@ -106,3 +108,25 @@ it('for whoever looks on evening and night come by themselves, and whoever takes
   Object.assign(r, { hour: 0, told: undefined, night: 0, dawn: 0 })
   expect(Math.max(...lasts(60 * 10, false))).toBeCloseTo(all, 2)
 })
+
+// "clip that?" stood in the sky over his face as he landed, and over the ride that nobody plays (two art directors, 2027-01-02).
+it('asks for a clip a second and a half after he has landed, and never while nobody plays', () => {
+  const asks = (plays: boolean): number | undefined => {
+    const s = create(w, { seed: 1, ride: 'wheel', at: w.spots['meadow.view']! }), r = (s.game = game.begin(s, w, 0)) as Rules
+    forget()
+    let first: number | undefined, lands = Infinity
+    for (let t = 1; t <= 900; t++) {
+      const keys = game.input!(r, s, w, plays ? {} : game.bot(r, s, w))
+      step(w, s, keys)
+      game.step(r, s, w, keys)
+      if (t === 300) s.moments.push({ kind: 'hat', what: 'thimble', weight: 5, power: 1, tick: (lands = s.tick), at: s.ride.at })
+      remember(w, game, s, keys)
+      if (t % 12 === 0 && worth()?.words === 'clip that?') first ??= s.tick - lands
+    }
+    return first
+  }
+  const after = asks(true)
+  expect(after).toBeGreaterThanOrEqual(90)
+  expect(after).toBeLessThan(150)
+  expect(asks(false)).toBeUndefined()
+}, 30000)
