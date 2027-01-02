@@ -16,7 +16,7 @@ test('from afar an ear sits on its stalk: no piece of that is so long that it ru
     }
     const rows = [...stalk].sort((a, b) => a - b)
     for (const at of heads) {
-      const over = rows.find((r) => r >= at - 1e-6), under = rows.findLast((r) => r <= at + 1e-6)!
+      const over = rows.find((r) => r >= at - 1e-6), under = rows.filter((r) => r <= at + 1e-6).at(-1)!
       if (over !== undefined && over - under > 0.5) loose.push(`${id}${soon ? ', on a weaker machine' : ''}: at ${at.toFixed(2)} its stalk is one piece from ${under} to ${over}`)
     }
   }

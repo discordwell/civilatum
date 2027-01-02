@@ -416,6 +416,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       begin(p)
       k.map!.ground.bind(p, 4)
     }
+    /** What the wood wants besides: where somebody has gone through what grows. */
+    const wooded = (p: Pass): void => { sown(p); k.meadow.bind(p) }
     const pieces = k.cuts.pieces(view.at)
     screen.begin(width, height, samples)
     gl.enable(gl.DEPTH_TEST)
@@ -489,6 +491,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       // What of it stands before him hides him, and he is not seen through it: a mouse in the grass is no glass. On the line to him it lies down (alp/glsl.ts, `sight`).
       veil(true)
       k.meadow.draw(k.map!.w, sown, view, pace.level(), k.cover, cost, was, hides)
+      k.map!.grove?.firs(view, pace.level(), wooded, cost)
+      was('the wood')
       gl.stencilMask(0)
       for (const lays of then) lays()
       gl.depthRange(0, 1)
@@ -552,10 +556,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.stencilMask(COVERS)
       veil(true)
       k.meadow.lies(sown, view, pace.level(), k.cover, cost, was, hides)
-      k.map!.grove?.draw(s, view, pace.level(), much, (p) => {
-        sown(p)
-        k.meadow.bind(p)
-      }, cost, hides)
+      k.map!.grove?.draw(s, view, pace.level(), wooded, cost, hides)
       was('the wood')
       gl.stencilMask(0xff)
       gl.disable(gl.STENCIL_TEST)

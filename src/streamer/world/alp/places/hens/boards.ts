@@ -1,7 +1,7 @@
 import { add, clamp, cross, dice, mix3, mul, sub, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills } from '../../../land/noise'
 import { ALP } from '../../stuff'
-import { cap, CUT, GREY, paler, place, SILVER } from '../hut/timber'
+import { cap, CUT, GREY, outwards, paler, place, SILVER } from '../hut/timber'
 
 // Boards that somebody painted red, once. Where the rain runs down them, at their feet and along their edges the paint has gone, and the wood under it is silver.
 
@@ -35,9 +35,10 @@ export function tinted(s: Sink, rows: readonly (readonly V3[])[], tone: (i: numb
     for (const at of [i * m + k, i * m + k1, (i + 1) * m + k1, (i + 1) * m + k]) for (let c = 0; c < 3; c++) normal[at * 3 + c] += v[c]!
   }
   s.room((n - 1) * m * 6)
+  const out = closed ? outwards(rows, normal) : 1
   for (let i = 0; i < n - 1; i++) for (let k = 0; k < cols; k++) {
     const k1 = (k + 1) % m
-    for (const [q, j] of [[i, k], [i, k1], [i + 1, k1], [i, k], [i + 1, k1], [i + 1, k]] as const) { const at = (q * m + j) * 3, o = Math.hypot(normal[at]!, normal[at + 1]!, normal[at + 2]!) || 1, p = rows[q]![j]!; s.corner(p[0], p[1], p[2], normal[at]! / o, normal[at + 1]! / o, normal[at + 2]! / o, tint[q]![j]!, stuff) }
+    for (const [q, j] of [[i, k], [i, k1], [i + 1, k1], [i, k], [i + 1, k1], [i + 1, k]] as const) { const at = (q * m + j) * 3, o = (Math.hypot(normal[at]!, normal[at + 1]!, normal[at + 2]!) || 1) * out, p = rows[q]![j]!; s.corner(p[0], p[1], p[2], normal[at]! / o, normal[at + 1]! / o, normal[at + 2]! / o, tint[q]![j]!, stuff) }
   }
 }
 /** A sawn board that lies along x in its frame, y out of it. */
