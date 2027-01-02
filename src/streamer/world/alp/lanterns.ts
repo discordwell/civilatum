@@ -1,9 +1,9 @@
-import {
-  add, cross, dice, smooth, sub, tube, turned, unit, type RGB, type Ring, type Sink, type V3,
-} from '../../deadwatch/ending/mesh'
+import { add, cross, dice, Sink, smooth, stamp, sub, tube, turned, unit, type RGB, type Ring, type V3 } from '../../deadwatch/ending/mesh'
+import { inHisWay } from '../draw/way'
 import { heightAt } from '../solid'
-import type { Actor, Cone, Prop, Shot, Site, Spot, State, World } from '../types'
+import type { Actor, Cone, Lamp, Prop, Shot, Site, Spot, State, World } from '../types'
 import { footing } from './foot'
+import { flameAt } from './hours'
 import { lit, told } from './now'
 import { rock } from './places/alp/forms'
 import { pathOver } from './places/rocks/plan'
@@ -60,15 +60,20 @@ const lantern = (shape: Shape, plain: boolean) => (s: Sink): void => {
   const thick = plain ? 0.07 : 0.045, segs = plain ? 3 : 6, round = plain ? 4 : 10
   for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2 + 0.4, c = Math.cos(a), z = Math.sin(a), all: V3[] = [[c * 0.76, 0.5, z * 0.76], [c * 0.82, 1.2, z * 0.82], [c * 0.78, 2, z * 0.78], [c * 0.6, 2.54, z * 0.6]], path = plain ? [all[0]!, all[3]!] : all; tube(s, path.map((o) => ({ o, x: [1, 0, 0], z: [0, 0, 1], rx: thick, rz: thick })), { c: TIN, stuff: ALP.iron, segs }) }
   if (shape > 1) return
-  // `over`: lying down it rests on the brim of its cap.
+  // `over`: lying down it rests on the brim of its cap. (Both its ends go into that: they had ended a hand beside it, in the air.)
   const over = shape ? 1.78 : 0, [c, d] = [Math.cos(over), Math.sin(over)]
-  tube(s, Array.from({ length: round + 1 }, (_, i) => { const a = (i / round) * Math.PI, [p, q] = [Math.cos(a), Math.sin(a)]; return { o: [p * 0.72, 2.6 + q * 1.35 * c, q * 1.35 * d], x: [p, q * c, q * d], z: [0, -d, c], rx: thick * 0.9, rz: thick * 0.9 } }), { c: TIN, stuff: ALP.iron, segs })
+  tube(s, Array.from({ length: round + 1 }, (_, i) => { const a = (i / round) * Math.PI, [p, q] = [Math.cos(a), Math.sin(a)]; const w = 0.58 + 0.16 * Math.min(1, q * 2.2); return { o: [p * w, 2.56 + q * 1.38 * c, q * 1.38 * d], x: [p, q * c, q * d], z: [0, -d, c], rx: thick * 0.9, rz: thick * 0.9 } }), { c: TIN, stuff: ALP.iron, segs })
 }
-const LANTERNS: readonly Prop[] = ([0, 1, 2] as const).map((shape) => ({ id: `alp.lantern.${shape}`, draw: lantern(shape, false), far: lantern(shape, true), solid: (s) => tube(s, [{ o: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.86, rz: 0.86 }, { o: [0, 3.2, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.7, rz: 0.7 }], { c: TINS[0]!, segs: 8 }), floor: 'metal', seen: 420 }))
+const LANTERNS: readonly Prop[] = ([0, 1, 2] as const).map((shape) => ({ id: `alp.lantern.${shape}`, draw: lantern(shape, false), far: lantern(shape, true), solid: (s) => tube(s, [{ o: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.86, rz: 0.86 }, { o: [0, 3.2, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.7, rz: 0.7 }], { c: TINS[0]!, segs: 8 }), floor: 'metal', seen: 420, lures: true }))
+/** The box it stands in, from its middle, for whoever asks whether it hides him. */
+const HALF: V3 = [0.9, 1.75, 0.9]
 
-const flame = (sink: Sink, o: V3, k: number, much: number, t: number, seed: number): void => {
-  const lick = 0.06 * Math.sin(t * 7 + seed) + 0.03 * Math.sin(t * 13 + seed * 2), rows: readonly (readonly [number, number, number])[] = [[0, 0.03, 0.5], [0.12, 0.13, 0.75], [0.28, 0.15, 1], [0.5, 0.1, 1], [0.74, 0.04, 0.9], [0.86, 0.005, 0.8]]
-  tube(sink, rows.map(([y, r, h]): Ring => ({ o: [o[0] + lick * y * y * 1.6 * k, o[1] + y * k * (0.7 + 0.3 * much), o[2] + lick * y * 0.5 * k], x: [1, 0, 0], z: [0, 0, 1], rx: r * k * much, rz: r * k * much, c: [5.2 * h * much, 3.1 * h * h * much, 1.1 * h * h * h * much] })), { c: [5, 3, 1], stuff: ALP.glow, segs: 9 })
+/** How thick a flame is at each part of its height: a drop that runs out into a point. And how bright: dark and red at the wick, where it drinks, and white from its middle on. */
+const thick = (y: number): number => 0.155 * Math.sin(Math.PI * Math.min(1, 0.06 + y * 1.25) ** 0.7) * (1 - y) ** 0.35 + 0.012 * (1 - y), white = (y: number): number => 0.42 + 0.58 * Math.min(1, y / 0.42) ** 1.3
+const flame = (sink: Sink, o: V3, k: number, much: number, t: number, seed: number, far = 0): void => {
+  // (A tube has one colour from ring to ring: with five of them there had been a line across it, as on a bulb. Who is far away sees none.)
+  const lick = 0.06 * Math.sin(t * 7 + seed) + 0.03 * Math.sin(t * 13 + seed * 2), N = far > 45 ? 5 : far > 14 ? 14 : 36
+  tube(sink, Array.from({ length: N + 1 }, (_, i): Ring => { const y = i / N, h = white(y + 0.5 / N), r = thick(y) * k * much; return { o: [o[0] + lick * y * y * 1.3 * k, o[1] + y * 0.88 * k * (0.7 + 0.3 * much), o[2] + lick * y * 0.4 * k], x: [1, 0, 0], z: [0, 0, 1], rx: r, rz: r, c: [5 * h * much, 3.75 * h * h * much, 1.05 * h ** 4 * much] } }), { c: [5, 3.6, 1], stuff: ALP.glow, segs: far > 45 ? 6 : 12 })
 }
 
 /** Between them, low in the grass: each a point that comes and goes, no larger than a grain: a stranger had seen green hexagons as large as his head (2026-12-31). */
@@ -104,21 +109,16 @@ export function lanterns(site: Site): void {
     else { const snow = on(x, z) > site.land(x, z) + 0.15; site.draw((s) => footing(s, snow ? on : site.land, [x, at[i]![1] + 0.04, z], 0.92 * size, i, { snow }), { seen: 200, flat: true }) }
   }
   const lights = (s: State): Cone[] => {
-    const [x, , z] = s.ride.at
-    return at.flatMap((o, i) => {
-      const k = burns(s, i)
-      return k > 0.02 && Math.hypot(o[0] - x, o[2] - z) < 95 ? [shines(o, k, wicks[i]!)] : []
-    })
+    const [x, , z] = s.ride.at, as = 1 - flameAt(told(s).hour ?? 0)
+    return as ? at.flatMap((o, i) => { const k = burns(s, i) * as; return k > 0.02 && Math.hypot(o[0] - x, o[2] - z) < 95 ? [shines(o, k)] : [] }) : []
   }
+  const lamps = (s: State): Lamp[] => STAND.flatMap(({ size, yaw }, i) => { const k = burns(s, i) * flameAt(told(s).hour ?? 0); return k > 0.02 ? [flameOf(wicks[i]!, size, k, yaw)] : [] })
   const actor: Actor<{ home: V3 | null }> = {
     id: 'alp.lanterns', at: [60, 0, -100], wakes: 1e4, seen: 1e4, roams: true,
     begin: () => ({ home: null }),
     step(me, _s, w) { me.home ??= gathersAt(w).at },
-    lights(me, s) {
-      const all = lights(s), k = burns(s, home)
-      if (me.home && k > 0.02) all.push(shines(me.home, k * 1.1, add(me.home, [0, WICK[0] + 0.02, 0])))
-      return all
-    },
+    lights: (me, s) => { const all = lights(s), k = burns(s, home) * (1 - flameAt(told(s).hour ?? 0)); return me.home && k > 0.02 ? [...all, shines(me.home, k * 1.1)] : all },
+    lamps: (me, s) => { const all = lamps(s), k = burns(s, home) * flameAt(told(s).hour ?? 0); return me.home && k > 0.02 ? [...all, flameOf(add(me.home, [0, WICK[0] + 0.02, 0]), 1, k * 1.1, HOME_YAW)] : all },
     draw(me, sink, s, shot, w) {
       if (burns(s, 0) < 0.02 && !lit(s)) return
       const all = me.home ? [...at, me.home] : at, flames = me.home ? [...wicks, add(me.home, [0, WICK[0] + 0.02, 0])] : wicks
@@ -126,25 +126,31 @@ export function lanterns(site: Site): void {
       all.forEach((o, i) => {
         const k = burns(s, i)
         if (k <= 0.02) return
-        const far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2])
-        const size = (STAND[i]?.size ?? 1) * (1 + Math.max(0, far - 30) * (lit(s) ? 0.04 - 0.025 * night : 0.01))
-        const strength = k * (1 - 0.33 * night * smooth((far - 25) / 95))
-        flame(sink, flames[i]!, size, strength, s.tick / 60, i)
+        const far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), own = STAND[i]?.size ?? 1
+        // Where the lantern is not in the picture because he stands behind it, its flame is not either: it had hung in the air by itself (2027-01-01).
+        if (inHisWay(turned(o, 0, 0, 0), [0, HALF[1] * own, 0], [HALF[0] * own, HALF[1] * own, HALF[2] * own], shot, 'lure')) return
+        const size = own * (1 + Math.max(0, far - 30) * (lit(s) ? 0.04 - 0.025 * night : 0.01))
+        flame(sink, flames[i]!, size, k * (1 - 0.33 * night * smooth((far - 25) / 95)), s.tick / 60, i, far)
       })
       worms(sink, s, all, w, shot)
     },
   }
   site.actor(actor)
 }
-/** Its pool lies deeper than its foot, for most of them stand on a slope: a metre and a half below the middle of a pool there is no light at all (draw/cones.ts), and that had been a straight line across the snow and his cheese. On the level it
- * is eleven metres wide. */
+/** In the red of the evening: a pool from above. It lies deeper than its foot, for most of them stand on a slope: a metre and a half below the middle of a pool there is no light at all (draw/cones.ts), and that had been a straight line across
+ * the snow and his cheese. On the level it is eleven metres wide. */
 const DEEP = 3.5
-const shines = (o: V3, k: number, wick: V3): Cone => ({
-  at: [o[0], o[1] - DEEP, o[2]], r: 16, high: 5.5 + DEEP, hue: [3.5 * k, 2 * k, 0.77 * k], air: 0.06,
-  wick: [wick[0], wick[1] + 0.34, wick[2], k],
-})
+const shines = (o: V3, k: number): Cone => ({ at: [o[0], o[1] - DEEP, o[2]], r: 16, high: 5.5 + DEEP, hue: [3.5 * k, 2 * k, 0.77 * k], air: 0.06 })
+/** At night: the middle of the flame over its wick, and the tin it burns in, as `lantern` makes it: its brim is a good half as far out as it is over the flame, and its font keeps the ground right round it dark. */
+const flameOf = ([x, y, z]: V3, size: number, k: number, yaw: number): Lamp => ({ at: [x, y + 0.36 * size, z], much: BRIGHT * k, tin: { turn: 0.4 - yaw, over: 1.05, under: 1.25 } })
+const BRIGHT = 6.8, HOME_YAW = 0.5
+/** One that somebody has set down where no place stands for it: all of it, and its flame. */
+export const standing = (sink: Sink, at: V3, yaw: number): void => stamp(sink, whole(), turned(at, yaw, 0, 0))
+export const burning = (sink: Sink, at: V3, k: number, t: number): void => flame(sink, add(at, [0, WICK[0] + 0.02, 0]), 1, k, t, 3)
+const kept: Sink[] = []
+function whole(): Sink { if (!kept[0]) lantern(0, false)((kept[0] = new Sink())); return kept[0]! }
 /** The one at home, where the yard has none of its own. */
 export function homeLantern(site: Site, x: number, z: number): void {
-  site.put(LANTERNS[0]!, x, z, { yaw: 0.5 })
+  site.put(LANTERNS[0]!, x, z, { yaw: HOME_YAW })
   site.spot('feast', x, z, -Math.PI / 2)
 }

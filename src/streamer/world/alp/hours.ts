@@ -99,6 +99,14 @@ export function airAt(at: number): AlpAir {
   for (const k of LIGHTS) out[k] = mix3(a[k], b[k], u)
   return out as unknown as AlpAir
 }
+/** What the night does beside its light, 0 to 1, and nothing of it before the red has gone (`night` is 0.12 there): how much of one it is (`moonlight` in the shaders); how much of its colour a thing loses by the moon, and how much he does; and
+ * how damp the air is round a flame. */
+export function nightAt(at: number): { much: number; things: number; he: number; damp: number } {
+  const u = clamp((at - HOURS.evening) / 0.13), much = u * u * (3 - 2 * u)
+  return { much, things: 0.56 * much, he: 0.35 * much, damp: much }
+}
+/** Which of the two a lamp is at an hour: 0 up to the red of the evening, where it lights as it always has (a cone from above, draw/cones.ts; and he has the lamp on his helmet), and right after that 1, a flame (draw/alp/lamps.ts). */
+export const flameAt = (at: number): number => { const u = clamp((at - HOURS.evening) / 0.03); return u * u * (3 - 2 * u) }
 /** The four suns whose shadows lie on the peaks for good (draw/alp/peaks.ts), and how much of each there is at an hour. */
 export const SUNS: readonly V3[] = [towards(10, 15), towards(132, 38), towards(206, 5), towards(150, 19)]
 export function sunsAt(at: number): [number, number, number, number] {

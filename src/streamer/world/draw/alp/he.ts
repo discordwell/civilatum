@@ -53,22 +53,18 @@ float flash(vec3 n,vec3 V,vec3 H,float rough){ return gloss(sat(dot(n,H)),sat(do
 
 const HAIR = `
 ${SHADED}/** What all the lamps there are throw on a white thing that looks that way: it goes in beside the light of the sky, and each stuff answers it in its own colour. */
-vec4 wick_;
+vec4 wick_; // the flame that is nearest to him: which way, and how much of it
 vec3 lamps(vec3 n){
-  vec3 fill=portable(vec3(1.),P,n);
+  vec3 fill=lamplight(vec3(1.),P,n);
   wick_=vec4(0.);
-  if(moonlight==0.&&alpCandles[0].w==0.) return fill;
-  wick_=candleAt(P);
-  float l=dot(n,wick_.xyz);
-  float bounce=.094+.235*max(-n.y,0.);
-  if(K==Face||K==Lid||K==Glass||K==Nose) bounce+=.081+.12*sat(l+.6);
+  if(moonlight==0.) return fill;
+  wick_=vec4(flames_[0].xyz,flames_[0].w*.5);
   // Under an overhang he still sees a strip of sky above the horizon.
-  if(moonlight>0.){
-    float open_=smoothstep(-.46,.95,dot(n,key)+n.y*.72);
-    fill+=moonlight*vec3(.15,.185,.23)*open_*(.92-.42*sat(wick_.w));
-    if(K==Face||K==Lid||K==Glass) fill+=moonlight*vec3(.04,.055,.078);
-  }
-  return fill+flameHue*wick_.w*(bounce+smoothstep(-.4,.98,l)*.89);
+  float open_=smoothstep(-.46,.95,dot(n,key)+n.y*.72);
+  fill+=moonlight*vec3(.15,.185,.23)*open_*(.92-.42*sat(wick_.w));
+  if(K==Face||K==Lid||K==Glass) fill+=moonlight*vec3(.04,.055,.078);
+  // What lies in the pool throws the light of it back at him, at his face most of all.
+  return fill+.035*thrownBack(n)+(K==Face||K==Lid||K==Glass||K==Nose?CANDLE_*wick_.w*(.06+.1*sat(dot(n,wick_.xyz)+.6)):vec3(0.));
 }
 /** A lock on his head: that is his face. */
 float strand_face(){ return K==Face?1.:0.; }
@@ -85,7 +81,7 @@ vec3 threads(vec3 c,vec3 n,vec3 T,vec3 V,float sun,vec3 sky,float t,float own){
   lit+=glow*on*c*.62*pow(sqrt(max(0.,1.-b*b)),17.)*t;
   // Before the sun: a seam of gold.
   float ahead=pow(sat(dot(-V,key)*.62+.38),3.), rim=pow(1.-sat(abs(nv)),1.35);
-  lit+=glow*(.4+.6*sun)*(c*2.4+vec3(.62,.36,.13))*ahead*rim*(.2+2.3*t*t)*sinV*worn_();
+  lit+=glow*(.4+.6*sun)*(c*2.4+mix(vec3(.62,.36,.13),vec3(.4),moonlight))*ahead*rim*(.2+2.3*t*t)*sinV*worn_();
   return lit;
 }
 /** How his own shape keeps the sky off him. */
@@ -289,6 +285,9 @@ void leathered(vec3 n,vec3 V,float px){
 
 export const COAT_FRAGMENT = `
 ${AIR}
+// How much of his colours the moon takes here: half, for he is what one looks at, and nothing where a lamp is on him.
+float takes_=0.;
+#define MOON_TAKES takes_
 ${COMMON}
 ${names}
 #define PORT in
@@ -318,7 +317,9 @@ void main(){
   vec4 r=vec4(D*.4,1.);
   if(!lock_){ sun=sunbeam(P,n); r=about(P,n); }
   // Somebody holds a sheet of white paper beside him: hardly any light, and one always sees his face.
+  flamesAt(P);
   vec3 all_=lamps(n);
+  takes_=alpNight.z*(1.-.9*colours_);
   // His cheese gets no more of it than there is light to be seen by: in the cellar it had been as bright as at noon.
   if(wheel_) lent_=lent(r);
   lamp_=his*shaded(n,sun)*(lock_?mix(.62,1.,strand_face()):looks_?1.:wheel_?.62*lent_:.62)+all_;
@@ -392,7 +393,7 @@ void main(){
       far_=mix(h,.45,.6*under_); own=hair.g; keep=mix(1.,ao,.45);
     }
   }
-  if(hairy) lit=threads(c,hang,run,V,sun,sky_,far_,own)*keep;
+  if(hairy) lit=threads(moonseen(c,takes_),hang,run,V,sun,sky_,far_,own)*keep;
 
   // ---- the sun that comes to it from behind: through an ear, and through the edges of his cheese, or into its holes (wheel.ts, \`finds\`)
   float behind_=0.;
@@ -446,6 +447,8 @@ void main(){
       vec3 blood=mix(vec3(1.05,.2,.075),vec3(1.2,.42,.2),smoothstep(.25,.85,length(q)));
       blood=mix(blood,vec3(.62,.045,.03),v*.8)*(.8+.4*blot.b)*mix(.55,1.,smoothstep(.1,.5,length(q)));
       plus_=skin_*(glow*.16*sun+shade*.2)*pow(1.-nv,2.)+glow*blood*sat(-dot(n,key))*behind_*.75*(1.-.8*moonlight);
+      // And from a candle behind it, as warm as through a hand.
+      if(lamps_>0.) plus_+=lanterned(vec3(0.),skin_*vec3(.42,.2,.13),n);
       rough=.5; shine_=.7; fills=1.-.45*folds; over_=inner;
     }
     if(K!=Ear){
@@ -474,7 +477,7 @@ void main(){
     over_=smoothstep(0.,.15,max(face.z,GRIT));
   }
   if(over_>0.){
-    lit=mix(under,flesh(skin_,m,V,fsun,r,rough,shine_)*fills+plus_,over_);
+    lit=mix(under,flesh(moonseen(skin_,takes_),m,V,fsun,r,rough,shine_)*fills+plus_,over_);
     much_*=fills*over_; flash1*=fills*over_*(K==Mouth?.8:1.);
   }
 
@@ -500,7 +503,7 @@ void main(){
       vec3 warm=paint_*(shade*.64+glow*.58*sun*smoothstep(-.2,.65,dot(looks,key)));
       lit=mix(lit,warm+paint_*lamp_,.67*moonlight);
       float lip=pow(1.-nv,2.)*smoothstep(-.5,.65,dot(n,wick_.xyz));
-      lit+=flameHue*wick_.w*lip*.5;
+      lit+=CANDLE_*wick_.w*lip*.5;
     }
     if(wheel_) lit=waxen(lit);
     lit+=also_;
@@ -521,7 +524,7 @@ void main(){
     lit+=glow*sun*gold*much;
     if(wick_.w>0.){
       float glint=pow(sat(dot(at1_,safe(V+wick_.xyz))),metal_?96.:44.);
-      lit+=flameHue*wick_.w*glint*(metal_?.78:.13);
+      lit+=CANDLE_*wick_.w*glint*(metal_?.78:.13);
     }
   }
   if(wheel_){
@@ -540,11 +543,8 @@ void main(){
     lit+=glow*rim*moonlight*(hairy?1.15:.52);
     if(K==Ear) lit+=glow*vec3(.38,.26,.21)*rim*moonlight;
     if(metal_) lit+=glow*moonlight*.48*pow(sat(dot(looks,safe(V+key))),50.);
-    if(K==Ear||hairy){
-      float edge=sq(1.-nv)*sat(.48+dot(n,wick_.xyz));
-      lit+=flameHue*wick_.w*edge*(K==Ear?.82:.56);
-      if(K==Ear) lit+=wick_.w*vec3(.105,.014,.003)*sat(-dot(V,wick_.xyz));
-    }
+    // And on the side of a flame gold lies along it: the two of them side by side on him, where he rides out of the one into the other.
+    if(K==Ear||hairy) lit+=CANDLE_*wick_.w*sq(1.-nv)*sat(.48+dot(n,wick_.xyz))*(K==Ear?.82:.56);
   }
 
   if(!lock_){

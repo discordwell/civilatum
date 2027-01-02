@@ -45,7 +45,9 @@ float shafts_(vec3 p){
 vec4 woodsky(vec4 r, vec3 p, vec3 n, float roof_){
   float side=.5+.5*dot(n,normalize(vec3(key.x,.25,key.z)));
   vec3 round_=shade*vec3(.045,.072,.05)+glow*vec3(.10,.088,.045)*side*side*side;
-  return mix(r,vec4(r.rgb*.5+round_,r.a*(.23+.21*max(n.y,0.))),roof_);
+  // (By the moon nobody sees green, and under the crowns it is dark but not black: an eye has got used to it.)
+  round_=mix(round_,vec3(bright(round_))*vec3(.75,1.,1.35),moonlight);
+  return mix(r,vec4(r.rgb*.5+round_,r.a*(mix(.23,.62,moonlight)+.21*max(n.y,0.))),roof_);
 }
 /** What hangs in the air between the trunks: so much of the way through the wood goes the eye, and what stands farther off is paler, in a green that has come through needles. \`far\` metres along \`way\`. */
 vec3 woodmist(vec3 c, float far, vec3 way, float y){
@@ -62,6 +64,8 @@ vec3 woodmist(vec3 c, float far, vec3 way, float y){
   float s=max(dot(way,discNight.xyz),0.);
   // Green near the ground, and warmer the more sun there is behind it.
   vec3 air=(shade*vec3(.135,.25,.205)+glow*vec3(.050,.055,.026)+glow*vec3(.34,.27,.13)*pow(s,4.))*(.7+.6*smoothstep(-.1,.35,way.y));
-  return mix(c,air,f);
+  // At night the moon hangs in it, and the trunks stand before that one behind the other.
+  air=mix(air,shade*vec3(.55,.66,.78)+glow*(.05+.24*s*s*s*s),moonlight);
+  return mix(c,air,mix(f,min(f*1.5,.9),moonlight));
 }
 `

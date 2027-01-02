@@ -105,6 +105,7 @@ void main(){
     c*=.84+.16*sin(L.y*21.+sin(L.x*3.))*(1.-smoothstep(.2,1.,L.x))-.2*(1.-smoothstep(-1.,-.4,L.x));
   }
   // They lie on his cheese, and it throws its own colour at them.
+  flamesAt(P);
   vec3 lit=painted(c,n,sun,r,soft)+c*(shaded(n,sun)*.62+(glow*.1+shade*.12)*vec3(1.,.66,.24))*lent(r);
   float back=max(-dot(n,key),0.);
   // What is thin lets the sun through.

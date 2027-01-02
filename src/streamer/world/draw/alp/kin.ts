@@ -34,22 +34,8 @@ void kin(vec3 by_){
   r*=openA;
   float e=clamp(dot(n,-way),0.,1.), l=dot(n,key);
   vec3 lit=painted(c,n,sun,r,how.w)+lamplight(c,P,n)+lamped(c,P,n);
-  if((MAY_TIMBER||MAY_LEAFY)&&moonlight>0.&&P.z>23.&&P.z<59.&&abs(P.y-64.)<15.&&abs(abs(P.x)-29.)<11.){
-    // The lit wall and ceiling behind the open sash, then both sills.
-    vec3 room=P-vec3(-31.8,64.2,41.8);
-    float inner=smoothstep(23.,27.,P.z)*(1.-smoothstep(46.,48.,P.z))*(1.-smoothstep(8.,11.,abs(P.x+29.)));
-    float wood=inner*(1.-smoothstep(10.,15.,abs(room.y)))*1170./(70.+dot(room,room));
-    vec3 pane=vec3(abs(P.x)-29.,P.y-64.,P.z-48.);
-    float spill=1.-smoothstep(4.,10.,length(pane));
-    lit+=c*flameHue*(wood+spill*(.69+2.1*max(-n.z,0.)))*moonlight;
-  }
-  if(MAY_STONE&&moonlight>0.&&k==A_FLAG&&abs(P.x-14.)<14.&&abs(P.z-50.)<12.){
-    // The bottom of the door stands out from the sill as it leans open.
-    float x=P.x-14., z=P.z-50.-.36*x;
-    float slit=(1.-smoothstep(4.,5.3+.45*abs(z),abs(x)))*exp(-abs(z)*.75);
-    float spill=(1.-smoothstep(3.,7.,abs(x-.4*z-2.)))*exp(-abs(z)*.26);
-    lit+=c*flameHue*(5.*slit+1.2*spill)*moonlight*max(n.y,0.);
-  }
+  if(lamps_>0.&&how.x>0.) lit+=lampshine(n,way,max(how.y*.5,8.))*gleam*how.x*.3;
+  c=moonseen(c,MOON_TAKES);
   // Light that comes through.
   if(how.w>.4){
     vec3 through=MAY_LEAFY&&k==${ALP.leaf}?mix(c,vec3(1.5,1.4,.24)*bright(c),.6)*2.1:MAY_LEAFY&&k==${ALP.petal}?c*1.25:c*.6;
@@ -146,6 +132,8 @@ void kith(vec3 by_){
     r*=openA;
     float e=clamp(dot(n,-way),0.,1.), l=dot(n,key);
     lit=painted(c,n,sun,r,how.w)+lamplight(c,P,n);
+    if(lamps_>0.&&how.x>0.) lit+=lampshine(n,way,max(how.y*.5,8.))*gleam*how.x*(metal?.55:.3);
+    if(!glows&&!plain) c=moonseen(c,MOON_TAKES);
     // Light that comes through.
     if(how.w>.4){
       vec3 through=${is(ALP.leaf)}?mix(c,vec3(1.5,1.4,.24)*bright(c),.6)*2.1:${is(ALP.petal)}?c*1.25:isle?c*c:c*.6;
@@ -188,13 +176,15 @@ void kith(vec3 by_){
       float who=fract(sin(dot(floor(P*.31),vec3(12.9898,78.233,37.719)))*43758.5453);
       // (A lamp stands somewhere behind it: here it is lighter and there less, or it is a yellow board.)
       lit=mix(lit,vec3(1.9,1.02,.36)/film.x*(.3+1.1*smoothstep(.25,.75,blots(q/5.5).r)),smoothstep(who*.05+.02,who*.05+.06,discNight.w)*step(who,.84));
-    }
-    if(${is(STUFF.window)}&&moonlight>0.&&P.z>40.){
-      float flicker=1.+.022*sin(2.*time)+.019*sin(3.7*time);
-      vec2 d=(P.xy-vec2(29.,63.))/vec2(5.,6.5);
-      float pane=.57+.77*exp(-dot(d,d)*1.5);
-      float fire=pane*flicker*(.78+.4*blots(q/3.).r);
-      lit=mix(lit,flameHue*fire/film.x,moonlight);
+      // At night somebody is at home: a lamp stands on the table behind the curtains, to the left and low, and they hang in folds to both sides of it. (In the gable one window is shut, and there is one to the east: alp/places/hut/walls.ts.)
+      if(moonlight>0.){
+      vec2 w=vec2(abs(M.x)>.5?(P.z-14.)/8.:(P.x-24.1)/9.6,abs(M.x)>.5?(P.y-54.)/9.:(P.y-59.4)/11.);
+      float fold_=.5+.5*cos(w.x*74.+2.2*sin(w.x*19.)), hangs_=smoothstep(.2,.27,abs(w.x-.5)+.035*sin(w.y*7.)*(1.-w.y));
+      vec2 at=(w-vec2(.43,.3))*vec2(1.,1.15);
+      float lamp=.2+1.25*exp(-dot(at,at)*7.);
+      vec3 in_=vec3(2.3,1.12,.34)*lamp*mix(1.,.34+.34*fold_,hangs_)*(.9+.2*blots(q/3.).r);
+      lit=mix(lit,in_/film.x,moonlight);
+      }
     }
   }
 #ifdef COPY
@@ -240,7 +230,7 @@ void his(vec3 by_){
   float e=clamp(dot(n,toEye),0.,1.), l=dot(n,key);
   vec2 lies=inwards(e);
   // Wherever he goes somebody holds a soft lamp for him, a little above the eye: in the shade one still sees his face.
-  vec3 lit=painted(c,n,sun,r,how.w)*1.1+c*(glow*.42+shade*.65)*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.))+lamplight(c,P,n);
+  vec3 lit=painted(c,n,sun,r,how.w)*1.1+c*(glow*.42+shade*.65)*(1.-.85*moonlight)*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.))+lamplight(c,P,n);
   if(how.w>.4) lit+=c*c*glow*(how.w-.3)*1.5*(.35+.65*sun)*max(-l*.7+.3,0.)*(.4+.6*pow(max(dot(way,key),0.),3.));
   float edge=pow(1.-e,3.), back=max(dot(way,key)*.6+.4,0.);
   lit+=(c*.7+.05)*edge*how.z*(shade*1.5*r.a+glow*back*back*1.1*(.25+.75*sun));
@@ -283,6 +273,7 @@ void main(){
   // Asked where the thing itself is, and not where each of its fibres looks: those lay in shadows of their own, as dark flecks. What is thin, a leaf or a petal, has its other side not in its own shadow; and a hat lets the
   // sun that falls on it through to what hangs under it.
   vec3 by_=N/max(length(N),.00001);
+  flamesAt(P);
   bool thin_=MAY_GROWN&&S==${ALP.grown}.||MAY_LEAFY&&(S==${ALP.leaf}.||S==${ALP.petal}.);
   bool under_=MAY_WOODS&&S==${ALP.gill}.;
   sunHere=sunbeam(under_?P+vec3(key.x,max(key.y,.3),key.z)*2.6:thin_?P+key*.12:P,under_?vec3(0.,1.,0.):thin_&&dot(by_,key)<0.?-by_:by_);

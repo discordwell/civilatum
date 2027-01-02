@@ -3,6 +3,7 @@
 import { AIR, RAYS } from './light'
 import { DARKENS, TOUCHES } from './alp/contact'
 import { ALP_FILM } from './alp/film'
+import { HALOS } from './alp/lamps'
 import { SHAFT, SHAFT_SEEN } from './alp/shaft'
 import { HEAVEN, LIGHT } from './shade'
 import { FLITTED, NOWHERE, WENT } from './went'
@@ -286,6 +287,7 @@ uniform float touches;   // 1: the shade of corners is the alp's own (alp/contac
 #ifndef PRINTS
 ${SHAFT}
 ${SHAFT_SEEN}
+${HALOS}
 #endif
 #endif
 /** The lowest quality has one sample a pixel: its steps are blurred along the edge they are on (after FXAA). */
@@ -438,6 +440,7 @@ void main(){
   }
 #if AS_ALP
   if(gap.z>0.) c+=shaft_(way,far,fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))+again.x));
+  if(alpNight.w>0.&&alpLamps[0].w>0.){ float l=length(way); c+=halos_(way/l,far*l); }
 #endif
   if(has.y>.5){
     vec4 s=texture(soft,uv);

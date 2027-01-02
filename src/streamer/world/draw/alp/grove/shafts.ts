@@ -91,8 +91,9 @@ void main(){
   // It comes out of the mist and goes into it again.
   much*=smoothstep(1.,9.,t1)*(1.-.35*smoothstep(60.,150.,t0));
   float cover=(1.-exp(-much))*(thick_>1.?.62:1.);
-  vec3 lit=glow*(thick_>1.?vec3(.7,.56,.36):vec3(.62,.58,.46))+shade*.05;
-  color=vec4(packed(lit),cover);
+  // (By the moon it is silver, and there is less of it.)
+  vec3 lit=glow*mix(thick_>1.?vec3(.7,.56,.36):vec3(.62,.58,.46),vec3(.42,.46,.5),moonlight)+shade*.05;
+  color=vec4(packed(lit),cover*(1.-.45*moonlight));
 }`
 
 export const DUST_VERTEX = `
@@ -123,7 +124,7 @@ void main(){
   float seen=(.16+.9*flash)*(.5+1.4*into*into*into)*(1.-smoothstep(.6,1.,length(q)/shaft.w))*smoothstep(1.2,3.,far)*(1.-smoothstep(50.,80.,far));
   seen*=min(1.,size*size/(px*px)*1.6);
   size=max(size,px);
-  C_=vec4(glow*vec3(1.5,1.35,.95),seen);
+  C_=vec4(glow*mix(vec3(1.5,1.35,.95),vec3(1.2),moonlight),seen*(1.-.6*moonlight));
   int i=int(nth+.5);
   U=vec2(float(i&1),float(i>>1))*2.-1.;
   gl_Position=seen<.01?vec4(2.,2.,2.,1.):vp*vec4(P+(right*U.x+up*U.y)*size,1.);

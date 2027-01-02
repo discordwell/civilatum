@@ -133,6 +133,7 @@ void main(){
   if(leaf.y!=0.) n=pressed(n,P,front_?leaf.y:-leaf.y);
   if(leaf.x<0.) discard;
   r*=leaf.z;
+  flamesAt(P);
   if(m==${P.bark}.){
     // Cracks along it, and here and there grey where lichen begins.
     vec3 q=blots(P.xz*.7+P.y*.31), q2=blots(vec2(P.x+P.y,P.z-P.y)*2.9);

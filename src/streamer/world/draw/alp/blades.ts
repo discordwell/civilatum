@@ -256,7 +256,8 @@ void main(){
 #endif
   // The sun makes the tips and not the whole blade: pale where it gets to them, and as they were where the next one stands before it. The greens of the game beside ours go up to 0.83 of full light and ours had ended at 0.55, from the same dark (an art
   // director, 2027-01-01). From afar it is less again, or the hill flickers.
-  c=mix(c,vec3(.92,.94,.64),.76*smoothstep(.42,.95,up)*clamp(sun,0.,1.)*mix(1.,.45,smoothstep(60.,140.,d)));
+  // (At night it is the moon's silver, and that is no paint: a candle beside it shows the blade as it is. So it comes below.)
+  c=mix(c,vec3(.92,.94,.64),.76*smoothstep(.42,.95,up)*clamp(sun,0.,1.)*mix(1.,.45,smoothstep(60.,140.,d))*(1.-moonlight));
   // The last hand's breadth of the tip is often dry.
   c=mix(c,vec3(.68,.56,.3),smoothstep(.86,1.,up)*step(.6,fract(own*3.3))*.6);
   c*=1.+mix(.3,.46,smoothstep(20.,60.,d))*gusts(at)*up;
@@ -311,13 +312,19 @@ void main(){
     float a=abs(v), veins=.5+.5*cos(a*31.4);
     c*=1.+near_*(.2*rib-.1*(1.-veins)*(1.-rib)+.12*smoothstep(.86,1.,a));
   }
-  vec3 l=lin(c), t=sieved(l);
+  if(moonlight>0.) flamesAt(P);
+  vec3 own=lin(c), l=own;
+  // The moon lies on the tips, as silver and not as paint: where a candle is near that outshines it, or the two of them had made pink straw.
+  if(moonlight>0.) l=mix(l,vec3(.83,.87,.37),moonlight*.76*smoothstep(.42,.95,u)*clamp(S_s.w,0.,1.)*mix(1.,.45,smoothstep(60.,140.,far))*(1.-.85*smoothstep(0.,1.6,lamps_)));
+  vec3 t=sieved(l);
   vec3 lit=leafed(l,t,n,way,S_s.w,C_a.a,mix(.95,.6,rib*near_),.16);
 #ifndef FALLEN
   // Most of them stand edge-on to a low sun and had hardly any of it, each by itself; a meadow throws it to and fro between its tips, so where it gets to at all it is light whatever way a blade looks. (Paler paint alone had brought the
   // tips from 0.65 to 0.71 of full light; in the game beside ours they are at 0.83. Measured, 2027-01-01.)
   // Right before the lens much less of it: what is bright in a picture is he.
   lit+=l*glow*S_s.w*.54*smoothstep(.2,.9,u)*mix(.4,1.,smoothstep(4.,16.,far));
+  // Where the moon does not get to a meadow is blue, down to its foot, and no hole: by the wall, in the high grass, one had seen nothing at all.
+  lit+=l*shade*moonlight*1.1*(.45+.55*u)*(1.-.75*clamp(S_s.w,0.,1.));
   // Dew: here and there a drop hangs on it, and in one of them stands the sun.
   if(far<16.){
     float at=u*own_.x*3.1+own_.y, id=floor(at);
@@ -349,10 +356,12 @@ void main(){
     lit+=pulse*vec3(2.,3.3,.44)*(body+.21*exp(-abs(along_)*7.));
   }
 #endif
-  if(alpCandles[0].w>0.){
-    vec3 warm=mix(l,t,.55)*vec3(1.24,.83,1.);
-    lit+=candleOn(warm,P,n,.86)*mix(.26,.98,u);
-  }
+  // In the pool of a lantern it is green and gold again, for a lamp shows what a thing is (lamps.ts). Between the others its foot stands in the dark there too.
+  if(lamps_>0.) lit+=lanterned(own,sieved(own)*.45,n)*mix(.2+.4*C_a.a,.88,smoothstep(.1,.85,u));
+#ifndef FALLEN
+  // Right under his wheel it is dark at night too, or he had hovered over a silver meadow.
+  if(moonlight>0.) lit*=mix(1.,underHim(P),moonlight);
+#endif
 #ifdef TURF
   // Far off a blade goes less than a point with the wind: where it was one knows, as of the ground it stands on, and it need not be new in each picture (steady.ts). Without that the slopes shimmered. One by one, or there would be a line.
   float still_=step(24.+22.*fract(own_.y*.37),far);

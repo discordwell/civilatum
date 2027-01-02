@@ -631,6 +631,9 @@ ${ODD_STUFFS}${FINERY}${GROWN}${PLUMAGE}${COAT_STUFFS}${STUFFING}
   // A fold is darker, and redder: the light in it has come through the stuff.
   if(his>.5) r.rgb=mix(r.rgb,vec3(bright(r.rgb)),.45)*.75; // whatever colour the roof over them has (surface.ts)
   r.a*=open; r.rgb*=.4+.6*open;
+#if AS_ALP
+  flamesAt(P);
+#endif
   vec3 lit=painted(c,n,sun,r,soft)*dull;
 #if !AS_ALP
   // Yellow vinyl does not go green under a blue sky where it is rubbed pale either (what is pure yellow: \`golden\` in shade.ts).
@@ -641,7 +644,12 @@ ${ODD_STUFFS}${FINERY}${GROWN}${PLUMAGE}${COAT_STUFFS}${STUFFING}
 #endif
   lit*=mix(pow(max(c,vec3(.02)),vec3(.32)),vec3(1.),smoothstep(.1,.85,open));
   // Whoever sits on him stands in the lamp that is held for him, at its edge.
-  if(his>.5) lit=lit*1.04+c*(glow*.2+shade*.42)*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.));
+#if AS_ALP
+  float held_=1.-.8*moonlight;
+#else
+  const float held_=1.;
+#endif
+  if(his>.5) lit=lit*1.04+c*(glow*.2+shade*.42)*held_*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.));
   else lit*=besideHisFeet(P,sun)*underHim(P);
   // Rubber and wax let the light in at their edges and out again on the other side.
   if(K==Rubber||K==Hard) lit+=c*c*glow*soft*(.2+.8*sun)*(.34*pow(1.-e,2.)*sat(.6-l)+.16*sat(-l));
