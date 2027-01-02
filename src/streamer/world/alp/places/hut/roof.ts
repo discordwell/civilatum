@@ -111,9 +111,9 @@ function firm(s: Sink): void {
   }
 }
 
-/** The poles that hold the shingles down, x from the ridge and from where to where; and between them the ways that are kept free. */
+/** The poles that hold the shingles down, x from the ridge and from where to where; and between them the ways that are kept free. (Three had gone on under the boards of the roofers, which lie no higher than they do, and come through them in a point: an art director, 2027-01-02.) */
 const POLES: readonly (readonly [x: number, from: number, to: number])[] = [
-  [13, -30, -6], [12.6, 6, 32], [13.4, 33.5, 57], [27.5, -38, -9.5], [28, 10, 37], [27.6, 39, 57.5], [42, -22, 2], [41.6, 3.5, 26], [41.4, 47, 58.4],
+  [13, -24.4, -6], [12.6, 6, 32], [13.4, 33.5, 57], [27.5, -38, -9.5], [28, 13, 37], [27.6, 39, 57.5], [42, -22, 2], [41.6, 3.5, 26], [41.4, 53.9, 58.5],
   [-13, -57, -31], [-12.6, -29, -3], [-13.2, -1, 25], [-12.7, 27, 56], [-27.6, -58.6, -33], [-28.2, -31.5, -2], [-27.5, 0, 27], [-28, 29, 57.5], [-41.8, -58.2, -30], [-41.4, -28, 0], [-42, 1.5, 30], [-41.5, 32, 58.6],
 ]
 export function weights(site: Site): void {

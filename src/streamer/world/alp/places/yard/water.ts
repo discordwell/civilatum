@@ -66,7 +66,7 @@ function trough(site: Site): void {
 function planks(site: Site): void {
   const { x0, x1, rim, foot, half, z } = TROUGH, lies = [0, 0.235, 0.515, 0.745, 1].map((u) => foot + (rim - foot) * u), WOOD: RGB = [0.47, 0.45, 0.41], NEW: RGB = [0.56, 0.49, 0.38]
   // The lower one lies the nearer it is to black with the wet that gets out at the joints.
-  const tone = (i: number, n: number): RGB => mul(i === 2 && n === 1 ? NEW : mix3(WET, WOOD, [0.28, 0.62, 0.94, 0.86][i]!), 1 + (i % 2 ? 0.08 : -0.08))
+  const tone = (i: number, n: number): RGB => mul(i === 2 && n === 1 ? NEW : mix3(WET, WOOD, [0.4, 0.68, 0.94, 0.88][i]!), 1 + (i % 2 ? 0.08 : -0.08))
   const plank = (a: V3, b: V3, i: number, n: number): void => piece(site, a, b, { c: tone(i, n), end: RINGS, stuff: ALP.board, cut: ALP.cut, high: (lies[i + 1]! - lies[i]!) / 2 - 0.005 - 0.025 * dice(i * 3 + n), wide: 0.2, square: 9, rough: i < 3 ? 0.75 : 0.45, bow: i < 3 ? 0.05 : 0.02, along: n > 1 ? 4 : 22, n: 41 + i + n * 5, solid: false, seen: 500 })
   for (let i = 0; i < 4; i++) {
     const y = (lies[i]! + lies[i + 1]!) / 2
@@ -75,11 +75,13 @@ function planks(site: Site): void {
     for (const [x, n] of [[x0 + 0.7, 2], [x1 - 1, 3]] as const) plank([x, y, z - half + 0.42], [x, y, z + half - 0.42], i, n)
   }
   for (const k of [-1, 1]) for (const [n, x] of [-34.6, -27.2, -19.4, -12.2].entries()) piece(site, [x, foot - 1.4, z + k * (half + 0.14)], [x + 0.06 + 0.16 * dice(n + k + 5), rim - 0.85 - 0.5 * dice(n * 3 + k), z + k * (half + 0.14)], { c: [0.36, 0.33, 0.285], end: RINGS, stuff: ALP.beam, cut: ALP.cut, high: 0.36 + 0.12 * dice(n * 5 + k), wide: 0.15, square: 5, rough: 1.1, bow: 0.12, thin: 0.84, n: 61 + n + k * 4, solid: false, seen: 320 })
+  // Two nails to a plank, and not one of them where the other is.
+  site.draw((s) => { for (const k of [-1, 1]) for (const [n, x] of [-34.6, -27.2, -19.4, -12.2].entries()) for (let i = 0; i < 6; i++) { const d = dice(n * 7 + i * 3 + k); stone(s, [x + 0.2 + 0.26 * (d - 0.5), lies[i >> 1]! + (lies[(i >> 1) + 1]! - lies[i >> 1]!) * (0.28 + 0.44 * (i % 2) + 0.1 * (d - 0.5)), z + k * (half + 0.27)], [0.1, 0.1, 0.06], [0.16, 0.13, 0.11], ALP.iron, n + i, 6) } }, { seen: 90 })
   // Where it gets out it is green: flat in the joints, along them, most of it in the lowest.
   site.draw((s) => {
     for (let n = 0; n < 30; n++) {
       const k = n % 2 ? 1 : -1, row = dice(n * 3) < 0.66 ? 1 : 2, x = x0 + 1.5 + (x1 - x0 - 3) * ((n + 1.6 * dice(n + 20)) / 31), up = unit([0, 0.5, 0.87 * k])
-      cushion(s, { o: [x, lies[row]! - 0.05, z + k * (half - 0.02)], x: [1, 0, 0], y: up, z: cross([1, 0, 0], up) }, { along: 0.3 + 1.5 * dice(n + 40) ** 2.4, across: 0.09 + 0.2 * dice(n + 50) ** 2, high: 0.1 + 0.05 * dice(n + 70), seed: n + 400, c: mul([0.34, 0.41, 0.14], 0.85 + 0.3 * dice(n + 60)) })
+      cushion(s, { o: [x, lies[row]! - 0.03, z + k * (half - 0.06)], x: [1, 0, 0], y: up, z: cross([1, 0, 0], up) }, { along: 0.3 + 1.5 * dice(n + 40) ** 2.4, across: 0.09 + 0.2 * dice(n + 50) ** 2, high: 0.1 + 0.05 * dice(n + 70), seed: n + 400, c: mul([0.34, 0.41, 0.14], 0.85 + 0.3 * dice(n + 60)) })
     }
   }, { seen: 120 })
 }

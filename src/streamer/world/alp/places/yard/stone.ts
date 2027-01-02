@@ -32,14 +32,20 @@ function limed(along: number, up: number, n: number): { out: number; light: numb
   return { out: 0.3 * k + 0.2 * (own - 0.5) * k + 0.05 * hills(along * 1.3, up * 1.3, n), light: 0.66 + 0.34 * k + 0.09 * (own - 0.5) }
 }
 /** Of a wall or a vault laid by hand: where a point of it lies, so many metres up it and along it, which way it looks there, and how many metres go up it in all. */
-interface Laid { at(up: number, along: number): V3; out(up: number, along: number): V3; high: number; from: number; to: number; seed: number; /** A stone is left out. */ free?(up: number, along: number): boolean; /** So fine is one up there, in pieces across it: 6 where one stands before it. */ fine(up: number): number }
+interface Laid { at(up: number, along: number): V3; out(up: number, along: number): V3; high: number; from: number | ((row: number) => number); to: number | ((row: number) => number); seed: number; /** Two walls that meet at a corner have courses of the same height: they say the same number here. */ rows?: number; /** A stone is left out. */ free?(up: number, along: number): boolean; /** So fine is one up there, in pieces across it: 6 where one stands before it. */ fine(up: number): number }
+/** From where to where each course goes up. */
+function rowsOf(high: number, seed: number): { low: number; tall: number }[] {
+  const all: { low: number; tall: number }[] = []
+  for (let low = 0; low < high - 0.1;) { const t = 1.55 + 1.15 * hash(all.length, seed, 1), tall = high - low - t < 1 ? high - low : t; all.push({ low, tall }); low += tall }
+  return all
+}
 /**
  * The stones of the cellar, one by one, as in the chimney: each rests on the one below, has a face that somebody has struck flat, a few pieces off its edges, and round it a joint as deep as a finger is wide. What is left of the lime lies on them in patches.
  * (Under its many coats of lime the wall had been a row of soft pillows, without one edge and one joint: two art directors, 2027-01-02.)
  */
-function courses(site: Site, { at, out, high, from, to, seed, free, fine }: Laid): void {
-  for (let low = 0, row = 0; low < high - 0.1; row++) {
-    const t = 1.55 + 1.15 * hash(row, seed, 1), tall = high - low - t < 1 ? high - low : t, line = (z: number, n: number): number => (n && n < 99 ? 0.13 * hills(z * 0.35, n * 2.3 + seed, 5) : 0), last = low + tall > high - 0.1, n = fine(low + tall / 2)
+function courses(site: Site, { at, out, high, from: begins, to: ends, seed, rows = seed, free, fine }: Laid): void {
+  for (const [row, { low, tall }] of rowsOf(high, rows).entries()) {
+    const from = typeof begins === 'number' ? begins : begins(row), to = typeof ends === 'number' ? ends : ends(row), line = (z: number, n: number): number => (n && n < 99 ? 0.13 * hills(z * 0.35, n * 2.3 + seed, 5) : 0), last = low + tall > high - 0.1, n = fine(low + tall / 2)
     const all: { a: number; b: number; i: number; /** From where to where it goes up, in its course. */ v0: number; v1: number }[] = []
     for (let a = from - 1.4 * hash(row, seed, 2), i = 0, put = 0; a < to - 0.05; put++) {
       const b = a + tall * (0.8 + 1.5 * hash(put, row, seed) ** 1.4), [x0, x1] = [Math.max(a, from), to - b < 0.9 ? to : b], at = 0.36 + 0.28 * hash(put, row, seed + 7)
@@ -70,7 +76,22 @@ function courses(site: Site, { at, out, high, from, to, seed, free, fine }: Laid
         skin(s, m, w, put, { c: (_u, _v, q) => mul(mix3(c, LIME, clamp(1.2 * limeAt(q))), own * (q[1] > 34 ? 1 - 0.3 * rise(34, 41, q[1]) : 1)), stuff: LIMEWASH, flip: true })
       }
     }, { floor: 'stone', seen: 95 })
-    low += tall
+  }
+}
+/** Where the wall goes round a corner into the door stand large stones that one sees from both sides, one lying this way and the next that way. So far does that of a course reach along the wall, and so far into the door. */
+const CORNERS = 31, turnsAt = (row: number): readonly [wall: number, door: number] => { const k = 0.85 + 0.3 * hash(row, CORNERS, 2); return row % 2 ? [2.75 * k, 1.6 * k] : [1.5 * k, 2.9 * k] }
+const FOOT = FLOOR - 0.6, JAMB = DOOR.side - FOOT
+/** (With two walls that only ended at one another the corner was a line drawn with a ruler, and the stones a paper on it: an art director, 2027-01-02.) */
+function corners(s: Sink): void {
+  for (const [jamb, k] of [[DOOR.from, -1], [DOOR.to, 1]] as const) for (const [row, { low, tall }] of rowsOf(ROOM.crown - FOOT, CORNERS).entries()) {
+    if (low + tall > JAMB + 0.1) continue
+    const d = (i: number): number => hash(row * 7 + i, k + 5, 83), [wall, door] = turnsAt(row), out = 0.16 + 0.1 * d(1), half: V3 = [(wall + out) / 2, tall / 2 - 0.035, (door + out) / 2], mid: V3 = [jamb + (k * (wall - out)) / 2, FOOT + low + tall / 2, DOOR.in + (door - out) / 2]
+    const c = mix3([0.6, 0.545, 0.46], [0.54, 0.505, 0.43], d(2)), own = 0.86 + 0.28 * d(3), p = 7 + 6 * d(4)
+    const ROWS = [[-1, 0.7], [-1, 0.955], [-0.9, 1], [-0.3, 1.004], [0.35, 1.002], [0.9, 1], [1, 0.95], [1, 0.7]] as const
+    skin(s, 24, ROWS.length - 1, (u, v) => {
+      const a = (u === 1 ? 0 : u) * 2 * Math.PI, [y, w] = ROWS[Math.round(v * (ROWS.length - 1))]!, x = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** (2 / p) * w, z = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** (2 / p) * w, rough = 0.05 * hills(x * 1.7 + row * 3, y * 1.5 + z * 1.9, 84 + k)
+      return [mid[0] + x * (half[0] + rough), mid[1] + y * half[1], mid[2] + z * (half[2] + rough)]
+    }, { c: (_u, _v, q) => mul(mix3(c, LIME, clamp(1.2 * limeAt(q))), own), stuff: LIMEWASH, flip: true })
   }
 }
 /** How much of its lime a point of the cellar has kept, 0 to 1: in patches, more of it in the vault than at the foot. */
@@ -132,8 +153,10 @@ export function* walls(site: Site): Generator<void, void, void> {
     side(DOOR.to, -1)
     skin(s, 10, 22, (u, v) => { const a = Math.PI * v; return [midX - Math.cos(a) * halfX, DOOR.side + Math.sin(a) * (DOOR.top - DOOR.side), deep(u)] }, { c: (_u, _v, p) => mul(LIME, limed(p[2], p[0] * 1.4, 15).light * 0.94), stuff: LIMEWASH })
   }, { floor: 'stone', seen: 300 })
-  courses(site, { at: (up, z) => [DOOR.from, 21.5 + up, z], out: () => [1, 0, 0], high: DOOR.side - 21.5, from: DOOR.in, to: DOOR.out - 0.2, seed: 25, fine: () => 6 })
-  courses(site, { at: (up, z) => [DOOR.to, 21.5 + up, DOOR.in + DOOR.out - 0.2 - z], out: () => [-1, 0, 0], high: DOOR.side - 21.5, from: DOOR.in, to: DOOR.out - 0.2, seed: 27, fine: () => 6 })
+  const inward = (row: number): number => DOOR.in + turnsAt(row)[1]
+  courses(site, { at: (up, z) => [DOOR.from, FOOT + up, z], out: () => [1, 0, 0], high: JAMB, from: inward, to: DOOR.out - 0.2, seed: 25, rows: CORNERS, fine: () => 6 })
+  courses(site, { at: (up, z) => [DOOR.to, FOOT + up, DOOR.in + DOOR.out - 0.2 - z], out: () => [-1, 0, 0], high: JAMB, from: DOOR.in, to: (row) => DOOR.out - 0.2 - turnsAt(row)[1], seed: 27, rows: CORNERS, fine: () => 6 })
+  site.draw(corners, { floor: 'stone', seen: 95 })
   // Its sill, hollow from two hundred years of boots.
   site.draw((s) => {
     const y = (x: number, z: number): number => FLOOR + 0.02 - 0.16 * Math.exp(-(((x - 13.4) / 2.6) ** 2)) - 0.25 * rise(49.2, 50.6, z)
@@ -206,10 +229,10 @@ export function* cellar(site: Site): Generator<void, void, void> {
     end(x0 - 0.5, x1 + 0.5, () => FLOOR - 0.6, z0, false, 24)
   }, { floor: 'stone', seen: 130 })
   yield
-  const vaulted = (x: number): number => spring + (crown - spring) * Math.sqrt(Math.max(0, 1 - ((x - mid) / half) ** 2)), foot = FLOOR - 0.6
-  for (const [from, to] of [[x0 - 0.2, DOOR.from], [DOOR.to, x1 + 0.2]] as const) courses(site, { at: (up, x) => [x, foot + up, z1], out: () => [0, 0, -1], high: crown - foot, from, to, seed: 9 + to, fine: () => 6, free: (up, x) => foot + up > vaulted(x) + 1 })
+  const vaulted = (x: number): number => spring + (crown - spring) * Math.sqrt(Math.max(0, 1 - ((x - mid) / half) ** 2)), lines = rowsOf(crown - FOOT, CORNERS), beside = (row: number): number => (lines[row]!.low + lines[row]!.tall > JAMB + 0.1 ? 0 : turnsAt(row)[0])
+  for (const [from, to] of [[x0 - 0.2, (row: number) => DOOR.from - beside(row)], [(row: number) => DOOR.to + beside(row), x1 + 0.2]] as const) courses(site, { at: (up, x) => [x, FOOT + up, z1], out: () => [0, 0, -1], high: crown - FOOT, from, to, seed: typeof to === 'number' ? 47 : 18, rows: CORNERS, fine: () => 6, free: (up, x) => FOOT + up > vaulted(x) + 1 })
   courses(site, { at: (up, x) => [x, DOOR.top + 0.1 + up, z1], out: () => [0, 0, -1], high: 1.9, from: DOOR.from, to: DOOR.to, seed: 15, fine: () => 4 })
-  courses(site, { at: (up, x) => [x0 + x1 - x, foot + up, z0], out: () => [0, 0, 1], high: crown - foot, from: x0 - 0.2, to: x1 + 0.2, seed: 21, fine: () => 4, free: (up, x) => foot + up > vaulted(x) + 1 })
+  courses(site, { at: (up, x) => [x0 + x1 - x, FOOT + up, z0], out: () => [0, 0, 1], high: crown - FOOT, from: x0 - 0.2, to: x1 + 0.2, seed: 21, fine: () => 4, free: (up, x) => FOOT + up > vaulted(x) + 1 })
   site.draw((s) => {
     const g: RGB = [0.5, 0.5, 0.5]
     s.quad([x0 - 1, 20, z0], [x1 + 1, 20, z0], [x1 + 1, 43, z0], [x0 - 1, 43, z0], [0, 0, 1], g, 0)
