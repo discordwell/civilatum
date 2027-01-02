@@ -7,7 +7,7 @@ import { beginFall } from './fall'
 import { ebb, flow, flowing, gentle } from './flow'
 import { groundAt } from './ground'
 import { catches } from './hang'
-import { fly, inAir, jump, rises } from './leap'
+import { beats, fly, inAir, jump, rises } from './leap'
 import { say } from './moments'
 import { onward } from './onward'
 import { turnsOut } from './pen'
@@ -334,9 +334,10 @@ function travel(w: World, s: State, r: Wheel, key: Key, on: Rest | null): void {
     r.at[2] - n * along + c * r.side * dt + flow[1] * DT * r.wet]
   const was = Math.floor(r.turn / (2 * Math.PI))
   r.turn += (r.v / r.radius) * dt
-  if (Math.floor(r.turn / (2 * Math.PI)) === was || r.air || r.whole) return
+  if (Math.floor(r.turn / (2 * Math.PI)) === was || r.air || !beats(r)) return
   say(s, s.carry?.says ?? 'thunk', 1, r.at, clamp(Math.abs(r.v) / 10))
-  r.leanV += (roll(s) - 0.5) * 0.25 * clamp(Math.abs(r.v) / 8) * feel(s).wobble
+  // A tab slaps and nothing else: a whole wheel goes as round as it looks.
+  if (!r.whole) r.leanV += (roll(s) - 0.5) * 0.25 * clamp(Math.abs(r.v) / 8) * feel(s).wobble
 }
 
 /** How a body that moves carries a point of it, round its middle too: metres a second along x and z. */

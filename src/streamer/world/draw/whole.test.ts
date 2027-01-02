@@ -12,6 +12,8 @@ const card = new Proxy({
 // Its strokes are drawn with a pen, and there is none either.
 vi.mock('./marks', async (real) => ({ ...await real<object>(), marks: function* () { return {} } }))
 
+vi.mock('./alp/print', () => ({ printedLabel: () => ({}) }))
+
 // The apple tree was in no film: its leaves were made by nobody but `warm`, and the page that makes the films asks the painter for its pictures only (2027-01-01).
 it('whoever asks for one picture has all of the world in it, also where nobody has warmed the painter', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }))

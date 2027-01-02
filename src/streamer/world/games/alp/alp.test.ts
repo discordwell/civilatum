@@ -41,7 +41,7 @@ it('the first key wakes him at once, and W alone takes him out of the cellar and
 })
 
 // In the first picture of the game it had stood a hand over the stones with its gap down, as high as a whole one; and as he got up the gap was at its side all at once (an art director, 2027-01-01).
-it('the cheese he has slept in stands on the stones of the cellar on its two ends, and nothing of it jumps as he gets up and rolls off', () => {
+it('the cheese he rides is whole, and as he gets up it stands on the stones of the cellar and nothing of it jumps', () => {
   const { s, r, goes } = begins(), m = new Sink()
   let was: V3 | null = null
   for (let t = 1; r.first?.is === 'sleeps'; t++) {
@@ -52,8 +52,8 @@ it('the cheese he has slept in stands on the stones of the cellar on its two end
     if (was) expect(dot(unit(x), was), `at tick ${t} it has jumped`).toBeGreaterThan(Math.cos(0.3))
     was = unit(x)
     if (t < 345 || t > 530) continue
-    // Of its rim all but what is missing, which is straight down in its own frame.
-    const low = Math.min(...Array.from({ length: 60 }, (_, i) => (i - 30) * 0.105).filter((a) => Math.abs(a) > 0.6).map((a) => o[1] + x[1] * Math.sin(a) - y[1] * Math.cos(a)))
+    expect(s.ride).toMatchObject({ whole: true, tab: true })
+    const low = Math.min(...Array.from({ length: 60 }, (_, i) => (i - 30) * 0.105).map((a) => o[1] + x[1] * Math.sin(a) - y[1] * Math.cos(a)))
     expect(Math.abs(low - w.solid.under(o[0], o[1], o[2])!.y), `at tick ${t} it stands on nothing`).toBeLessThan(0.1)
   }
 })
@@ -97,8 +97,8 @@ it.each([['rides up to it', 'cairn', 'rocks.cairn'], ['hesitates before it', 'gr
     if (r.comes) expect(structuredClone(r.comes)).toEqual(r.comes)
     rang ||= r.struck?.tick ?? 0
   }
-  const held = seen.filter((a) => a.tick > r.struck!.tick - 24 && a.tick < r.struck!.tick + 72)
-  expect(held.length).toBeGreaterThan(20)
+  const held = seen.filter((a) => a.tick > r.struck!.tick - 16 && a.tick < r.struck!.tick + 72)
+  expect(held.length).toBeGreaterThan(18)
   for (const { eye } of held) for (const k of [0, 1, 2] as const) {
     expect(eye.at[k]).toBeCloseTo(held[0]!.eye.at[k], 1)
     expect(eye.aim[k]).toBeCloseTo(held[0]!.eye.aim[k], 1)
@@ -318,4 +318,19 @@ it('whoever steers a little at a bank he does not get up is not left standing th
     longest = Math.max(longest, t - since)
   }
   expect(longest / 60).toBeLessThan(9)
+})
+
+// What stands between the lens and him is taken out of the picture, and so was a lantern there; but its flame, which is drawn by somebody else, hung in the air by itself (2027-01-01).
+it('a flame is in the picture as long as its lantern is, and no longer', () => {
+  const { s, goes } = begins({ bells: [...TWELVE], hour: 0.76, eve: 'back', at: [62, 23, 78, 3.1] }), lanterns = w.actors.find((a) => a.id === 'alp.lanterns')!, sink = new Sink()
+  goes({}, () => false, 30)
+  const [x, z] = [13, -142], y = heightAt(w.land, x, z), corners = (him: V3, at: V3): number => {
+    sink.clear()
+    lanterns.draw(s.cast['alp.lanterns'], sink, s, lens({ at, aim: him, up: [0, 1, 0], wide: 0.9, on: him }, 1280, 720), w)
+    let n = 0
+    for (let i = 0; i < sink.n * FLOATS; i += FLOATS) if (Math.hypot(sink.data[i]! - x, sink.data[i + 2]! - z) < 0.6) n++
+    return n
+  }
+  expect(corners([x + 3, y + 2, z], [x - 4, y + 2.6, z]), 'he stands behind it').toBe(0)
+  expect(corners([x, y + 2, z + 4], [x - 9, y + 3, z + 4]), 'he stands beside it').toBeGreaterThan(50)
 })

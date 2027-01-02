@@ -198,6 +198,7 @@ void main(){
     sheen=water_*water_;
   }
   c=lin(c);
+  flamesAt(P);
   // Grass throws its shadow far over the path, for the sun stands low.
   float sun=sunbeam(P,n)*beam*stemmy(P,flecks(P.xz,through_(P.xz,.05,b.xy)))*beamA;
   vec4 r=about(P,n);
@@ -223,7 +224,9 @@ void main(){
   if(gloss>0.){
     // Wet: it holds the sky, broken up.
     float slip=slanted(-way.y,3.), pool=max(smoothstep(.44,.6,mid.r*.6+big.g*.4),sheen);
-    lit=mix(lit*(1.-.45*gloss*pool),shows[1]+glow*pow(max(dot(wet_,key),0.),60.)*2.*sun,gloss*(.06+.94*slip)*(.3+.6*pool));
+    // Whoever looks down into it sees the top of the sky, and that is so blue that on dark earth it was paint: so much of it goes through brown water first.
+    vec3 holds_=mix(mix(vec3(bright(shows[1])),shows[1],.4)*vec3(1.06,1.,.9),shows[1],slip);
+    lit=mix(lit*(1.-.45*gloss*pool),holds_+glow*pow(max(dot(wet_,key),0.),60.)*2.*sun,gloss*(.06+.94*slip)*(.3+.6*pool));
   }
   lit=beamed(lit*besideHisFeet(P,sun)+lamplight(c,P,n),c,P,n)*underHim(P);
   // No streak on the floor is brighter than he is, however low the sun stands.

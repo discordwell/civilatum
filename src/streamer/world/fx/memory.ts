@@ -49,8 +49,8 @@ export const COLD = 3.4
 
 /** Something soft that is there for one picture only: whoever knows anew each time where it is says it while the picture is being gathered (isle/pocket/smoke.ts). `way`: it is a streak, and this is half of it.
  * `kind`: `water` tears into rags and drops the less `thick` it is, and is as long as its `way`; a `flake` is a bit of paper or a petal, `way` half its length and `odd` how far it has turned about that; `rain` is a drop
- * that falls along its `way`. */
-export interface Soft { at: V3; size: number; tint: RGB; thick: number; odd: number; way?: V3; kind?: 'water' | 'flake' | 'rain' }
+ * that falls along its `way`; `shine` is light and nothing that hangs there: round, without an edge, `tint` as bright as it is (above 1 too), and it is no thinner where it touches what shines. */
+export interface Soft { at: V3; size: number; tint: RGB; thick: number; odd: number; way?: V3; kind?: 'water' | 'flake' | 'rain' | 'shine' }
 const softs: Soft[] = []
 export const soft = (p: Soft): void => void softs.push(p)
 export const softNow = (): readonly Soft[] => softs
