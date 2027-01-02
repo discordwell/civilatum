@@ -32,6 +32,8 @@ export interface Pose {
   /** From his middle, turned with the chest; and how long his arms are, which shows in his elbows. */
   hands: [V3, V3]
   arms: number
+  /** On the alp: on which side of him, for whoever looks, his right hand comes out: 1 the right one, -1 the left one; the other hand on the other (world/hero/arms.ts). Left out where nobody asks. */
+  aside?: 1 | -1
   /** From the ground under him, turned with the hips; and how far the toes point up. */
   feet: [V3, V3]
   toes: [number, number]
