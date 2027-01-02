@@ -171,18 +171,19 @@ export function rounds(s: State, see: Sight, eye: V3, by: V3): number {
   return hid / RING.length
 }
 
-/** What stands right behind his head, or behind whoever sits up there, is his hat: a post, a pole, up to so many metres beyond him, with air so far to both sides of it (an art director, 2027-01-01: "the post behind his head"). A wall or a hill is none. It counts so little that the lens goes a step aside for it, and not round him. */
-const HAT = { near: 1.4, far: 15, air: 1.7, counts: 0.13 } as const
+/** What stands right behind his head, or behind whoever sits up there, is his hat: a post, a pole, up to so many metres beyond him, that stands so much nearer than what one sees so far to both sides of it (an art director, 2027-01-01: "the post behind his head"). A wall or a hill is none. It counts so little that the lens goes a step aside for it, and not round him. */
+const HAT = { near: 1.4, far: 15, aside: 1.7, before: 3, counts: 0.13 } as const
 /** Whether he wears one, seen from `eye`, 0 to 1; `by`: so far on he will be. */
 export function wears(s: State, see: Sight, eye: V3, by: V3): number {
   const top = topOfAll(s), x = s.ride.at[0] + by[0] - eye[0], z = s.ride.at[2] + by[2] - eye[2], far = Math.hypot(x, z) || 1, [rx, rz] = [-z / far, x / far]
-  const behind = (y: number, aside: number): boolean => {
+  // How far beyond him something is, 0 to 1 of those metres.
+  const beyond = (y: number, aside: number): number => {
     const at = (d: number): V3 => { const k = 1 + d / far; return [eye[0] + x * k + rx * aside, eye[1] + (y - eye[1]) * k, eye[2] + z * k + rz * aside] }
-    return see(at(HAT.near), at(HAT.far)) < 1
+    return see(at(HAT.near), at(HAT.far))
   }
   // His own head, and whoever sits highest, if somebody does.
-  const head = s.ride.at[1] + by[1] + CIRCLE.at + 0.3
-  for (const y of top[1] + by[1] > head + 1.2 ? [head, top[1] + by[1] - 0.2] : [head]) if (behind(y, 0) && !behind(y, HAT.air) && !behind(y, -HAT.air)) return 1
+  const head = s.ride.at[1] + by[1] + CIRCLE.at + 0.3, gap = HAT.before / (HAT.far - HAT.near)
+  for (const y of top[1] + by[1] > head + 1.2 ? [head, top[1] + by[1] - 0.2] : [head]) { const it = beyond(y, 0) + gap; if (it < 1 + gap && beyond(y, HAT.aside) >= Math.min(1, it) && beyond(y, -HAT.aside) >= Math.min(1, it)) return 1 }
   return 0
 }
 
