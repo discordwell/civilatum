@@ -501,6 +501,8 @@ void main(){
       rough*=1.-.4*upon.x;
       // Against the sun small things are red at their edge.
       plus_=glow*vec3(.55,.12,.05)*sat(-dot(V,key))*pow(1.-nv,2.2)*(.3+.7*sun)*.8*(1.-.7*moonlight);
+      // And a flame comes through them, as through a hand that is held before it: the one that went by it had stayed mauve (two art directors, 2027-01-02).
+      if(lamps_>0.) plus_+=lanterned(vec3(0.),skin_*vec3(.6,.3,.16),n);
       over_=bald;
     }
   }else if(K==Thread){ skin_=mix(vec3(.12,.062,.052),vec3(.085,.041,.035),mood.w); rough=.42; shine_=.8; over_=1.; }
