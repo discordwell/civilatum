@@ -100,7 +100,7 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,float behind,float px){
     vec3 base=mix(vec3(.6,.385,.15),vec3(.66,.445,.19),smoothstep(.3,.75,soft_));
     if(surface==2) base=mix(vec3(.62,.395,.14),mix(vec3(.71,.51,.235),vec3(.76,.595,.315),smoothstep(.1,.34,min(.5-side,1.-r))),smoothstep(.0,.08,min(.5-side,1.-r)))*mix(.7,1.,smoothstep(.02,.2,r));
     // Towards the wax it has dried and is darker.
-    if(surface!=2) base=mix(base,vec3(.6,.36,.11),.5*smoothstep(surface==0?.6:.2,surface==0?.9:.36,surface==0?r:side));
+    if(surface!=2) base=mix(base,vec3(.6,.36,.11),(surface==0?.45:.25)*smoothstep(surface==0?.6:.2,surface==0?.9:.36,surface==0?r:side));
     base*=mix(vec3(1.),vec3(.8,.68,.5),trod);
     base*=1.+.1*(mid.b-.5)+.16*curd_-.1*smoothstep(.64,.8,tiny.b)*fine*(1.-trod);
     // From as near as in a portrait the cut has pores, each with its dark side, and fine cracks where it has dried.
@@ -189,18 +189,19 @@ vec3 dulled(vec3 world_){
 vec3 finished_(vec3 lit){
   float cold=moonlight*(1.-smoothstep(0.,1.55,wick_.w));
   vec3 before=lit;
-  // In the sun it is butter and no egg: of a red light its green and its blue keep a part.
+  // In the sun it is butter and no egg: of a red light its green and its blue keep a part, and of a blue one its red.
   if(waxed) lit.b=min(lit.b,.55*lit.g+.014*lit.r);
   else{
     // (When the sun is red it takes the light there is: as bright as at noon it was a lamp over a dark brook.)
-    float red_=(1.-smoothstep(.42,.62,glow.b/max(glow.r,.01)))*(1.-discNight.w);
+    float red_=(1.-smoothstep(.4,.53,glow.b/max(glow.r,.01)))*(1.-discNight.w);
     lit*=1.-.3*red_*sunny_cheese;
-    lit.g=max(lit.g,mix(.62,.54,red_)*lit.r); lit.b=clamp(lit.b,mix(.2,.3,smoothstep(.06,.4,bright(lit)*film.x))*lit.g,.5*lit.g);
+    lit.g=max(lit.g,mix(.62,.54,red_)*lit.r); lit.r=max(lit.r,1.48*lit.g); lit.b=clamp(lit.b,mix(.2,.34,smoothstep(.06,.4,bright(lit)*film.x))*lit.g,.42*lit.g);
     // No brighter than butter, and never white: in full sun the cut had burnt out.
-    float b_=bright(lit), most_=.72/max(film.x,.01);
+    float b_=bright(lit), most_=.8/max(film.x,.01);
     if(b_>most_){ lit*=(most_+.25*(b_-most_))/b_; b_=bright(lit); }
-    // In the shade it is butter still, and where it is dark amber: under a blue sky it had been khaki.
-    lit=mix(lit,b_*mix(vec3(1.95,.76,.22),vec3(1.6,.9,.34),smoothstep(.03,.28,b_*film.x)),(1.-sunny_cheese)*.6);
+    // Where it is dark it is amber: under a blue sky it had been khaki.
+    float dim_=1.-smoothstep(.08,.42,b_*film.x);
+    lit=mix(lit,b_*mix(vec3(1.72,.87,.22),vec3(1.96,.75,.16),dim_),(1.-sunny_cheese)*.8*dim_);
   }
   if(cold>0.){
     vec3 silver=mix(before,bright(before)*vec3(1.1,1.,.88),.65);
