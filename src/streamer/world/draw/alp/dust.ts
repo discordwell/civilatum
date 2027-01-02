@@ -62,8 +62,10 @@ float much(vec2 p, float fine){
   float r=length(p);
   return (1.-smoothstep(.1,1.,r))*1.25+(n-.5)*1.2+(m-.5)*.85*fine-mix(.14,1.15,pow(A.x,.85));
 }
-/** The same of a veil: threads along the way it goes, that thin out from behind. */
+/** The same of a veil: threads along the way it goes, that thin out from behind. It goes up and down in waves, no two veils the same: drawn out flat it had a straight upper edge, as a sheet laid down (a stranger, 2027-01-02). */
 float threads(vec2 p){
+  float along_=p.x*L.z*A.y;
+  p.y+=.26*sin(along_*2.3+A.w*23.)+.13*sin(along_*4.9+A.w*51.);
   vec2 w=vec2(p.x*L.z,p.y*.56)*A.y+A.w*vec2(5.7,3.3);
   float n=blots(w*vec2(.24,.62)).g, m=blots(w*vec2(.5,1.9)+vec2(L.y*.1,0.)).r;
   return (1.-length(p))*.95+(n-.5)*1.5+(m-.5)*.8+.18*p.x-mix(.02,1.,pow(A.x,.8));
