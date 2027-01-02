@@ -20,7 +20,7 @@ vec3 allRound(vec3 p, vec3 m){
 export const WHITED = `
 vec3 whited(vec3 lit, vec3 c, float sun_){
   float b=max(bright(lit),1e-4), m=max(c.r,max(c.g,c.b)), white_=1.-smoothstep(.16,.4,(m-min(c.r,min(c.g,c.b)))/max(m,.01));
-  return mix(mix(lit,b*vec3(.86,.985,1.3),.72)*1.36,lit,max(sun_,1.-white_))+c*glow*vec3(.8,.84,1.)*.08;
+  return mix(mix(lit,b*vec3(.87,1.1,1.5),.74)*1.44,lit,max(sun_,1.-white_))+c*glow*vec3(.8,.84,1.)*.08;
 }
 `
 export const EMBOSSED = `
@@ -87,13 +87,13 @@ float trackIn(vec3 P, inout vec3 n){
   if(u<-.05||u>1.05||P.x<98.||P.x>134.) return 0.;
   vec2 x=vec2(P.x-(106.231+u*(7.11+u*(8.774+u*(-22.572+u*24.447)))),(7.11+u*(17.548+u*(-67.716+u*97.788)))/-55.);
   float aside=x.x/sqrt(1.+x.y*x.y), rut=abs(aside)-2.2, deep=exp(-rut*rut*26.);
-  n=normalize(n-vec3(1.,0.,-x.y)*sign(aside)*rut*deep*2.);
+  n=normalize(n-vec3(1.,0.,-x.y)*sign(aside)*rut*deep*4.6);
   // Two feet side by side before, and two one behind the other after that, and then a leap.
   float z=P.z+293.+1.9*sin(P.x*.21), leap=P.x/1.9, k=fract(leap)*1.9;
   vec2 o=vec2(9.);
   for(int i=0;i<4;i++){ vec2 at=vec2(k,z)-(i==0?vec2(.3,.1):i==1?vec2(.62,-.06):i==2?vec2(1.02,.24):vec2(1.06,-.2)); if(dot(at,at)<dot(o,o)) o=at; }
   float foot_=exp(-dot(o*vec2(1.,1.5),o*vec2(1.,1.5))*75.);
-  n=normalize(n-vec3(o.x,0.,o.y)*foot_*5.);
+  n=normalize(n-vec3(o.x,0.,o.y)*foot_*8.);
   return max(deep*.8,foot_);
 }
 /** Snow of last winter: white in the sun, grains as large as peas, dished by the sun, and in places grey from the dust of the whole spring. \`deep\`: how far one looks into it. */
@@ -115,7 +115,7 @@ void firn(vec3 p, vec3 m, vec3 P, vec3 way, float far, float deep, inout vec3 n,
     float wave_=dot(P.xz,blown)*6.4+5.*wide.b+1.6*mid.r, field_=smoothstep(.4,.62,wide.g*.7+mid.b*.3)*near_*open_;
     float track_=near_*open_*trackIn(P,n);
     n=normalize(n-vec3(blown.x,0.,blown.y)*(cos(wave_)+.45*cos(2.*wave_+.7))*.13*field_);
-    c*=1.+field_*.035*sin(wave_+.5)-.1*track_;
+    c*=(1.+field_*.075*sin(wave_+.5))*(1.-.2*track_);
     float ridge=1.-smoothstep(0.,.42,cup.w), runs=1.-smoothstep(.04,.2,abs(fract(p.y*.55+wide.r*1.7+mid.g*.35)-.5));
     n=normalize(n+(cup.xyz-n*dot(cup.xyz,n))*(.25+.75*who.x)*smoothstep(.3,.62,wide.r)*smoothstep(-.06,.2,cup.w)*mix(1.5,2.4,smoothstep(6.,20.,far))*near_*open_);
     float dust=clamp((.6*ridge+.1)*smoothstep(.53,.7,mid.r*.5+wide.g*.5)+runs*smoothstep(.52,.64,wide.b*.6+mid.b*.4),0.,1.)*(.35+.65*open_);

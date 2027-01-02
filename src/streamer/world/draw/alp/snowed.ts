@@ -57,8 +57,8 @@ vec2 hills(vec3 p,mat3 how,int first,int many){
   return sum;
 }
 vec4 laid(float a){ vec4 s=texture(coat,vec2(a/6.2831853+${f(0.5 / ROUND)},row_.x)); s.x*=row_.y; return s; }
-/** What ends somewhere round the wheel does not end in a straight line across it: in so many radians later or earlier there. */
-float torn(float v){ return .1*sin(v*3.9+1.)+.035*sin(v*9.1+2.5); }
+/** What ends somewhere round the wheel does not end in a straight line across it: all of it lies so many radians earlier or later there. (It is the net that is bent. Where the end ran through it from corner to corner it had teeth.) */
+float torn(float v){ return .045*sin(v*3.9+1.)+.018*sin(v*9.1+2.5); }
 /** None there, and none beside it: a corner that hangs together with one that is there must not be thrown out of the picture, or a pane of snow stands in the air between the two. */
 bool none(float a){ float m=0.; for(int k=-2;k<=2;k++) m=max(m,laid(a+float(k)*${f((2 * Math.PI) / ROUND)}).x); return m<.004; }
 /** His cheese, which it lies on, \`x\` metres along it: from its axle over its side to its edge (1.), and on over half of the tread: how far out it is there, and how far to the side; the wax round the edge stands a little over both. And which way is out. */
@@ -81,6 +81,7 @@ vec3 coatAt(float a,float v,vec4 s,bool back,out vec3 out_,out float d){
   else if(at_<1.+over){ float w=(at_-1.)/over*1.5708; b=vec2(1.,.505); o=vec2(t*pow(sin(w),.62),side*pow(max(cos(w),0.),.62)); }
   else{ b=rind(at_-over).xy; o=vec2(t,0.); }
   vec2 n=o/max(length(o),1e-4), q=b+(back?vec2(0.):o*lip);
+  a-=torn(v);
   vec3 r_=vec3(sin(a),-cos(a),0.), p=r_*q.x+vec3(0.,0.,k*q.y);
   out_=r_*n.x+vec3(0.,0.,k*n.y);
   if(back){ out_=-out_; return p; }
@@ -116,12 +117,14 @@ void main(){
   int nth=stuck?int(at.z+.5):0;
   vec4 own_=STUCK[nth];
   float a=stuck?own_.x:at.x*6.2831853, over_=stuck?own_.y:at.y, d=0., t=1., sunk_=0., size=0.;
-  vec4 s=laid(a+(lump?0.:torn(over_)));
+  vec4 s=laid(a);
   vec3 q, out_, dir=normalize(lump?at:vec3(1.)), u_=normalize(cross(dir,vec3(.31,.9,.17))), w_=cross(dir,u_), three[3]=vec3[3](vec3(0.),vec3(0.),vec3(0.));
   if(under||film){
     // A strip on the cheese: from under the lip a hand's breadth inwards; or all that a piece has lain on.
     t=s.x;
-    float k=at.y<0.?-1.:1., x=abs(at.y), e=k<0.?s.y:s.z, from_=under?begins(e,t)+.02-.13*x:mix(1.5,1.-e,x);
+    float k=at.y<0.?-1.:1., x=abs(at.y), e=k<0.?s.y:s.z;
+    a-=torn(under?k:at.y);
+    float from_=under?begins(e,t)+.02-.13*x:mix(1.5,1.-e,x);
     // (Where the edge lies on the tread the shoulder has to come off again.)
     vec4 b=rind(under&&from_>1.?max(from_-shoulder(t),1.):from_);
     three[0]=vec3(sin(a)*b.x,-cos(a)*b.x,k*b.y)+vec3(sin(a)*b.z,-cos(a)*b.z,k*b.w)*.005;
@@ -135,7 +138,7 @@ void main(){
       vec3 o_;
       float d_=0.;
       if(lump){ three[i]=lumpAt(normalize(dir+(i==1?u_:i==2?w_:vec3(0.))*.12)); o_=dir; }
-      else{ float a_=i==1?a+.03:a, v=i==2?over_+(abs(over_)>.06?-.03*sign(over_):.03):over_; three[i]=coatAt(a_,v,i==0?s:laid(a_+torn(v)),what_==${WHAT.back},o_,d_); }
+      else{ float a_=i==1?a+.03:a, v=i==2?over_+(abs(over_)>.06?-.03*sign(over_):.03):over_; three[i]=coatAt(a_,v,i==0?s:laid(a_),what_==${WHAT.back},o_,d_); }
       if(i==0){ out_=o_; d=d_; t=lump?1.:s.x; sunk_=lump?0.:sunk; }
     }
   }
@@ -175,7 +178,7 @@ void main(){
   if(what_<=${WHAT.back}&&high<least) P+=normalize(floor_.xyz*inverse(mat3(wheel)))*(least*exp(max(high,-1.)/least-1.)-high);
   N=mat3(wheel)*M;
   // The rind is wet only where there is no snow any more.
-  bool gone=film?s.x>.02||s.w<.01:stuck?t<.07:t<.004&&none(a+torn(over_));
+  bool gone=film?s.x>.02||s.w<.01:stuck?t<.07:t<.004&&none(a);
   gl_Position=gone?vec4(2.,2.,2.,1.):vp*vec4(P,1.);
 #ifdef GOES
   now_=P-eye; then_=(wheel0*vec4(q,1.)).xyz-eye;

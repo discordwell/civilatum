@@ -1,4 +1,4 @@
-import { along, ball, tube, unit, WORLD, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { along, ball, mix3, tube, unit, WORLD, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { clamp, hash, hills, mix, rise } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { ALP } from '../../stuff'
@@ -9,6 +9,8 @@ import { STANDING } from './stone'
 // The last snow: a drift under the wall, a tongue of it down the slope, and the roof it has made over the path, hollow underneath, with icicles along its edge.
 
 const WHITE: RGB = [0.8, 0.82, 0.84], DEEP: RGB = [0.3, 0.55, 0.74]
+/** Of snow that is as thin as a finger one sees the earth it lies on. */
+const SLUSH: RGB = [0.44, 0.39, 0.35]
 const tinted = (deep: number, k = 1): RGB => [mix(WHITE[0], DEEP[0], deep) * k, mix(WHITE[1], DEEP[1], deep) * k, mix(WHITE[2], DEEP[2], deep) * k]
 
 /** The roof cut across: metres to the right of the path's middle (to the south, where it is open), and over it; and how deep the ice is one looks into there. From the foot of its back wall up, out to its edge, round that and back over the top. */
@@ -104,7 +106,7 @@ function drift(s: Sink, part: 'top' | 'lip', points: readonly V3[], lies: Float3
       return ROUND.map(([o, d, along, up, grey], i): { p: V3; n: V3; c: RGB } => {
         const [u, v] = [x + q.out[0] * o * runs, z + q.out[1] * o * runs]
         // (As the ground goes there, or on a slope it would end in the air or under it.)
-        return { p: [u, i ? ground(u, v) + thick * (1 - d) : q.p[1], v], n: i ? unit([q.out[0] * along, up, q.out[1] * along]) : q.n, c: i ? tinted(0.04 * i, 0.86 * grey) : paint(q) }
+        return { p: [u, i ? ground(u, v) + thick * (1 - d) : q.p[1], v], n: i ? unit([q.out[0] * along, up, q.out[1] * along]) : q.n, c: i ? mix3(tinted(0.02 * i, 0.9 * grey), SLUSH, rise(1.6, 4, i)) : paint(q) }
       })
     })
     const [q, t] = [rings[0]!, rings[1]!]
@@ -128,7 +130,7 @@ function drift(s: Sink, part: 'top' | 'lip', points: readonly V3[], lies: Float3
     ring.forEach((q, n) => { const next = ring[(n + 1) % ring.length]!; if (!q.edge || !next.edge || q.high > 1.2 || next.high > 1.2) return
       lip(q, next)
       const [x, , z] = q.p, d = hash(Math.round(x * 7), Math.round(z * 7), 61), out = 0.35 + 1.1 * hash(Math.round(x * 7), Math.round(z * 7), 62), [u, v] = [x + q.out[0] * out, z + q.out[1] * out]
-      if (d < 0.13) { s.room(180); crumbs(s, d * 90, [0.05, 0.05, 0.09, 0.17][Math.floor(d * 30)]! * (0.85 + 0.3 * hash(Math.round(x * 7), Math.round(z * 7), 63)), [u, ground(u, v), v]) }
+      if (d < 0.07) { s.room(504); crumbs(s, d * 90, [0.045, 0.07, 0.055, 0.1, 0.17][Math.floor(d * 71)]! * (0.85 + 0.3 * hash(Math.round(x * 7), Math.round(z * 7), 63)), [u, ground(u, v), v]) }
     })
   }
   for (let j = 1; j < W - 2; j++) for (let i = 1; i < W - 2; i++) {
@@ -148,14 +150,14 @@ function drift(s: Sink, part: 'top' | 'lip', points: readonly V3[], lies: Float3
 
 /** What has come off its edge and lies before it for a day, in three sizes, two or three that have melted into one: round, for the sun has been at it, and sunk in a little. (With six corners they were tiles and ice cubes: two art directors, 2027-01-01.) */
 function crumbs(s: Sink, seed: number, size: number, [x, y, z]: V3): void {
-  const AROUND = 10, LAYERS = [0, 0.5, 0.95, 1.3], also = 0.55 + 0.6 * lump(seed, 1.3, 0.5, 53), turn = 6.3 * lump(seed, 7.1, 0.5, 54), c = Math.cos(turn), n = Math.sin(turn)
-  const at = (k: number, u: number): V3 => {
-    const a = (k / AROUND) * 6.283, [i, j, up] = [Math.sin(u) * Math.cos(a), Math.sin(u) * Math.sin(a), Math.cos(u)]
+  const large = size > 0.12, AROUND = large ? 14 : 8, LAYERS = large ? 6 : 3, also = 0.55 + 0.6 * lump(seed, 1.3, 0.5, 53), turn = 6.3 * lump(seed, 7.1, 0.5, 54), c = Math.cos(turn), n = Math.sin(turn)
+  const at = (k: number, j: number): V3 => {
+    const a = (k / AROUND) * 6.283, u = (j / LAYERS) * 1.8, [i, l, up] = [Math.sin(u) * Math.cos(a), Math.sin(u) * Math.sin(a), Math.cos(u)], on = i * c + l * n
     // Two balls side by side, and the skin round both of them.
-    const r = size * (0.86 + 0.28 * lump(k * 0.9 * +(k < AROUND), u * 2, seed, 51)) * (1 + also * (i * c + j * n) ** 2 * (i * c + j * n > 0 ? 0.9 : 0.35))
-    return [x + i * r, y + size * (0.74 * up - 0.12), z + j * r]
+    const r = size * (0.84 + 0.3 * lump(2 + 1.1 * Math.cos(a), 2 + 1.1 * Math.sin(a), seed + u, 51)) * (1 + also * on * on * (on > 0 ? 0.9 : 0.35))
+    return [x + i * r, y + size * (0.72 * up + 0.02), z + l * r]
   }
-  skin(s, LAYERS.flatMap((u) => Array.from({ length: AROUND + 1 }, (_, k) => at(k % AROUND, u * 1.35))), AROUND + 1, (_p, _n, _i, j) => tinted(0.02 * j, 1 - 0.05 * j), ALP.snow, { round: true })
+  skin(s, Array.from({ length: LAYERS + 1 }, (_, j) => Array.from({ length: AROUND + 1 }, (_, k) => at(k % AROUND, j))).flat(), AROUND + 1, (_p, _n, _i, j) => tinted(0, 1 - (0.14 * j) / LAYERS), ALP.snow, { round: true })
 }
 export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[]> {
   const ground: Ground = site.land, lay: Ground = (x, z) => Math.max(top(x, z) - melted(x, z), ground(x, z) - 0.14)

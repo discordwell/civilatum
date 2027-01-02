@@ -24,7 +24,7 @@ const TOUCHES = 0.16
 const LOBES: readonly (readonly [to: number, thick: number, left: number, right: number])[] = [[0.2, 0.84, -0.075, 0.13], [0.43, 1, 0.15, -0.08], [0.61, 0.7, -0.13, -0.11], [0.83, 0.94, -0.07, 0.17], [1, 0.78, 0.1, -0.095]]
 export const PIECES = LOBES.length
 /** It keeps so far away from the gap, in radians; between two lobes it is so much thinner and narrower, over so many radians. */
-const EDGE = T.wedge + 0.07, NECK = { thin: 0.34, narrow: 0.07, wide: 0.13 } as const
+const EDGE = T.wedge + 0.1, NECK = { thin: 0.34, narrow: 0.07, wide: 0.13 } as const
 /** While it comes on it is so much narrower at first, and as it thaws it draws back by so much. */
 const COMES = 0.3, DRAWS = 0.055
 /** As it thaws it gets thinner by such a part, and then the last of it falls off. */
