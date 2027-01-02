@@ -74,7 +74,7 @@ vec3 coatAt(float a,float v,vec4 s,bool back,out vec3 out_,out float d){
   float t=s.x, k=v<0.?-1.:1., over=shoulder(t), from_=begins(v<0.?s.y:s.z,t), at_=mix(from_,1.5+over,pow(1.-abs(v),1.5));
   d=at_-from_;
   // Its edge is as round as it is thick.
-  float there_=smoothstep(0.,.03,t), side=(.03+.2*t)*there_+.001, wide=.025+.55*t, thick_=max(t,.001), m=1.-min(d/wide,1.), lip=sqrt(max(1.-m*m,0.));
+  float there_=smoothstep(0.,.03,t), side=(.03+.2*t)*there_+.001, wide=.04+.8*t, thick_=max(t,.001), m=1.-min(d/wide,1.), lip=sqrt(max(1.-m*m,0.));
   vec2 b, o;
   if(at_<1.){ b=rind(at_).xy; o=vec2(0.,side); }
   else if(at_<1.+over){ float w=(at_-1.)/over*1.5708; b=vec2(1.,.505); o=vec2(thick_*pow(sin(w),.62),side*pow(max(cos(w),0.),.62)); }

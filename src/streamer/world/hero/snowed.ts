@@ -6,7 +6,7 @@ import { turnSeen } from './rolls'
 
 // Snow that sticks to his cheese. How much of it there is the ride says (Wheel.snow; the rule is alp/places/rocks/roll.ts); where on the wheel it lies, for the eye alone, is said here, and draw/alp/snowed.ts paints it.
 //
-// It is a cheese with snow on it, and nothing else (two art directors, 2027-01-01: "a mouse on a potato"). So it lies on the tread, in a few broad lobes with cheese between them, and for more than half of the round it ends before the edge: there one sees yellow, holes and the red of the rind, straight from the front and from behind too, where a coat all the way
+// It is a cheese with snow on it, and nothing else (two art directors, 2027-01-01: "a mouse on a potato"). So it lies on the tread, in a few broad lobes with narrow waists between them, one of them torn, and for more than half of the round it ends before the edge: there one sees yellow, holes and the red of the rind, straight from the front and from behind too, where a coat all the way
 // round had still been a white pillar. Here and there a lobe hangs over the side as a lip. The gap stays open. Each lobe is one piece: it comes on where he has touched the snow, and it comes off in one (fx/alp/sheds.ts) and leaves the rind wet.
 
 /** As thick as it gets, in metres: an eighth of his wheel. */
@@ -21,10 +21,11 @@ const HALF = 0.5
 /** Radians he sinks in to each side of where he touches it. */
 const TOUCHES = 0.16
 /** The lobes, round from the one edge of the gap to the other: each begins and ends after such a part of the way, is so thick for the thickest of them, and reaches so far over his two sides. */
-const LOBES: readonly (readonly [from: number, to: number, thick: number, left: number, right: number])[] = [[0, 0.16, 0.8, -0.14, 0.12], [0.215, 0.42, 1, 0.14, -0.17], [0.49, 0.6, 0.62, -0.2, -0.15], [0.655, 0.835, 0.96, -0.16, 0.16], [0.89, 1, 0.74, 0.1, -0.19]]
+const LOBES: readonly (readonly [from: number, to: number, thick: number, left: number, right: number])[] = [[0, 0.18, 0.78, -0.23, 0.12], [0.18, 0.43, 1, 0.14, -0.25], [0.43, 0.6, 0.62, -0.27, -0.2], [0.64, 0.84, 0.94, -0.25, 0.16], [0.84, 1, 0.7, 0.1, -0.26]]
 export const PIECES = LOBES.length
-/** It keeps so far away from the gap, in radians; and towards its two ends a lobe is narrower by so much on either side. */
-const EDGE = T.wedge + 0.11, ROUNDS = 0.26
+/** It keeps so far away from the gap, in radians; where it ends it is narrower by so much on either side; and where two lobes hang together it is so much thinner and narrower, over so many radians: there the yellow of the tread and its holes are seen to both sides of it. (As five lobes that had nothing to
+ * do with one another they were pillows.) */
+const EDGE = T.wedge + 0.11, ROUNDS = 0.2, WAIST = { thin: 0.5, narrow: 0.15, wide: 0.15 } as const
 /** While it comes on it is so much narrower at first, and as it thaws it draws back by so much. */
 const COMES = 0.3, DRAWS = 0.055
 /** As it thaws it gets thinner by such a part, and then the last of it falls off. */
@@ -72,11 +73,12 @@ const LONG = 2 * Math.PI - 2 * EDGE, MIDS = LOBES.map(([from, to]) => EDGE + (LO
 const PIECE = Array.from({ length: ROUND }, (_, i) => LOBES.findIndex(([from, to]) => { const u = (i * EACH - EDGE) / LONG; return u >= from && u <= to }))
 /** What each place is like when there is all of it: how thick for the thickest, and how far in over each side. */
 const [HIGH, ...SIDES] = ((): readonly [Float32Array, Float32Array, Float32Array] => {
-  const own = [1, 2, 3].map(() => new Float32Array(ROUND)) as [Float32Array, Float32Array, Float32Array], wander = [waves(97, 5, 13), waves(11, 4, 17), waves(53, 4, 17)]
+  const own = [1, 2, 3].map(() => new Float32Array(ROUND)) as [Float32Array, Float32Array, Float32Array], wander = [waves(97, 5, 13), waves(11, 5, 27), waves(53, 5, 27)]
   for (let i = 0; i < ROUND; i++) {
     const a = clamp(i * EACH, MIDS[0]!, MIDS.at(-1)!), n = clamp(MIDS.findIndex((m) => m >= a), 1, PIECES - 1), u = ease((a - MIDS[n - 1]!) / (MIDS[n]! - MIDS[n - 1]!))
-    own[0][i] = mix(LOBES[n - 1]![2], LOBES[n]![2], u) * (1 + 0.06 * wander[0]![i]!)
-    for (const j of [1, 2] as const) own[j][i] = mix(LOBES[n - 1]![j + 2]!, LOBES[n]![j + 2]!, u) + 0.04 * wander[j]![i]!
+    const waist = Math.max(...LOBES.slice(1).map(([from], k) => (from === LOBES[k]![1] ? Math.exp(-(((i * EACH - EDGE - LONG * from) / WAIST.wide) ** 2)) : 0)))
+    own[0][i] = mix(LOBES[n - 1]![2], LOBES[n]![2], u) * (1 - WAIST.thin * waist) * (1 + 0.06 * wander[0]![i]!)
+    for (const j of [1, 2] as const) own[j][i] = mix(LOBES[n - 1]![j + 2]!, LOBES[n]![j + 2]!, u) - WAIST.narrow * waist + 0.065 * wander[j]![i]!
   }
   return own
 })()
@@ -147,7 +149,7 @@ function lay({ on, here, damp, thick, thaws }: Coat, data: Float32Array, only = 
   for (let i = 0, k = 0; i < ROUND; i++, k += OF) {
     // Where it ends it is as round as it is thick, from above too. (Thin at its beginning it was crumpled paper.)
     const near = 1 - Math.min(1, bare[i]! / wide)
-    data[k] = is(i) ? thick * here[i]! * HIGH[i]! * (1 - near * near) ** 0.8 : 0
+    data[k] = is(i) ? thick * here[i]! * HIGH[i]! * (1 - near * near) ** 1.1 : 0
     for (const j of [0, 1] as const) data[k + 1 + j] = clamp(SIDES[j]![i]! - draws - ROUNDS * near ** 2, -HALF + 0.04, HALF)
     data[k + 3] = is(i) ? ease(thaws) : damp[i]!
   }
