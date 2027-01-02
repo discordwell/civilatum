@@ -25,7 +25,10 @@ float thawed(vec4 g){ return smoothstep(.84,.95,g.z)*(1.-smoothstep(.3,.46,g.x))
  * Short turf is no lawn: it stands in tufts a foot or a hand wide, and between them it is low and the earth looks through. 0 between two of them, 1 in the middle of one. The blades (blades.ts) and the ground they stand on (sward.ts) ask the same, so nobody sees where the ones end and the other begins.
  */
 float tufty(vec2 p){
-  return smoothstep(.27,.73,textureLod(marks,vec3(mat2(.8,.6,-.6,.8)*p/15.,${BLOTS}.),0.).g*.6+textureLod(marks,vec3(mat2(.45,-.89,.89,.45)*p/10.7+.3,${BLOTS}.),0.).b*.4);
+  // (Not everywhere alike: two thirds of a pasture are closed, and only here and there the earth looks through in a few spots together, from a third of a wheel to three wheels wide. Spread evenly, and all of one size, they were a carpet with moth holes (an art director, 2027-01-02).)
+  vec3 a=textureLod(marks,vec3(mat2(.8,.6,-.6,.8)*p/15.,${BLOTS}.),0.).rgb, b=textureLod(marks,vec3(mat2(.45,-.89,.89,.45)*p/10.7+.3,${BLOTS}.),0.).rgb;
+  float closed_=smoothstep(.4,.62,textureLod(marks,vec3(mat2(.6,-.8,.8,.6)*p/67.+.6,${BLOTS}.),0.).r*.5+a.r*.5), thick_=a.g*.5+b.b*.28+b.r*.22;
+  return smoothstep(mix(.33,.06,closed_),mix(.74,.68,closed_),thick_);
 }
 /** How high it stands there in all, of its own height. */
 float rises(float tuft){ return .45+.95*tuft; }
@@ -34,6 +37,26 @@ float between_(vec2 p, float up, float high){
   vec2 to=key.xz/max(key.y,.2);
   float a=rises(tufty(p+to*.3))*high-up-.3, b=rises(tufty(p+to*.75))*high-up-.75;
   return 1.-.78*smoothstep(-.1,.3,max(a,b));
+}
+/**
+ * Along a path the turf ends in tufts, and each of them grows out of one root (two art directors, 2027-01-02: "cut blades on sand, without a root and without a shade"): a handful of blades that go up and out from there, and a dark foot. Every ring of blades asks for the root of the square it stands in, and so does the
+ * ground, which paints that foot and the shade beside it (\`rooted\`): so it is the same tuft from near by and from across the path. x, y: where the root is; z: how large its tuft is, 0 where there is turf and no such tuft, below 0 where there is none; w: how many of the blades there stay turf, 0 to 1; \`grows\`: what \`sown\` says there.
+ */
+const float ROOTS=.64;
+vec4 rootAt(vec2 cell, out vec4 grows){
+  vec4 h=fract(vec4(cell.xyx,cell.x+cell.y)*vec4(.1031,.1030,.0973,.1099)); h+=dot(h,h.wzxy+33.33); h=fract((h.xxyz+h.yzzw)*h.zywx);
+  vec2 at=(cell+.5+(h.xy-.5)*.9)*ROOTS;
+  grows=sown(at);
+  if(grows.w>4.2||grows.x>3.4||thawed(grows)>.3) return vec4(at,0.,1.);
+  vec3 small=textureLod(marks,vec3(at/9.,${BLOTS}.),0.).rgb;
+  float hem=grows.w+2.1*smoothstep(.42,.7,small.r*.6+textureLod(marks,vec3(at/17.,${BLOTS}.),0.).g*.4)+(small.g-.5)*2.4+(small.b-.5)*1.2;
+  // (Right beside a path there is no other grass than this, however far its hem has run out there: turf that ended on it showed a row of bare feet.)
+  if(hem>1.5+.6*h.w&&grows.w>.9+.5*h.y) return vec4(at,0.,1.);
+  // (Fewer and smaller the farther out on the path: in its middle none.)
+  // (And out there a few together, trodden low: one by one at even steps they had been planted.)
+  float much=smoothstep(-.9,1.1,hem)*smoothstep(.02,.3,grows.y), out_=1.-smoothstep(.1,.9,hem);
+  much*=mix(1.,1.25*smoothstep(.55,.68,small.b),out_);
+  return vec4(at,h.z<much*much*1.35?mix(.4,1.,min(much,1.))*(.5+.9*h.w*h.w+.2*h.x):-1.,.85*smoothstep(.15,1.3,hem)*smoothstep(.2,1.3,grows.w));
 }
 float tallAt(vec2 p){ return textureLod(flora,((p+lay.x)/lay.y+.5)/lay.z*vec2(1.,.5),0.).x*${MOST}.; }
 /** What colour the field there has from afar (alp/flora/fields.ts), and how full of it it is. */
@@ -64,6 +87,21 @@ float flecks(vec2 p, float lit){
   vec2 s=normalize(key.xz+1e-4), q=vec2(dot(p,vec2(-s.y,s.x)),dot(p,s));
   float a=textureLod(marks,vec3(q*vec2(.31,.14),${BLOTS}.),0.).b, b=textureLod(marks,vec3(q*vec2(.093,.05)+.37,${BLOTS}.),0.).g;
   return clamp(lit+(a*.62+b*.38-.5)*2.6*smoothstep(0.,.35,lit)*(1.-smoothstep(.62,1.,lit)),0.,1.);
+}
+/** What the tufts along a path leave of the sun (x) and of the sky (y) on the earth between them: a dark foot where their blades come out of it, and the shade they throw, in streaks. */
+vec2 rooted(vec2 p){
+  vec2 to=normalize(key.xz+1e-4), q=p+to*.16, first=floor(q/ROOTS-.5);
+  float long_=clamp(.42/max(key.y,.2),.5,1.15), foot_=0., shade_=0.;
+  for(int i=0;i<4;i++){
+    vec4 grows;
+    vec4 root=rootAt(first+vec2(i&1,i>>1),grows);
+    if(root.z<=0.) continue;
+    vec2 d=p-root.xy;
+    float l=length(d)/root.z, ahead_=-dot(d,to)/root.z, side_=dot(d,vec2(-to.y,to.x))/root.z, t=ahead_/long_, blades_=.5+.5*sin(side_/max(ahead_+.12,.05)*13.+root.x*37.);
+    foot_=max(foot_,1.-smoothstep(.04,.29,l));
+    shade_=max(shade_,smoothstep(-.1,.06,ahead_)*(1.-smoothstep(.35,1.,t))*(1.-smoothstep(.45,1.,abs(side_)/(.1+.42*max(ahead_,0.))))*mix(1.,blades_,smoothstep(.1,.5,t)));
+  }
+  return vec2(1.-max(.78*foot_,.62*shade_),1.-.42*foot_*foot_-.06*shade_);
 }
 `
 

@@ -877,6 +877,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const lamps = alp ? lampsOf(w, s) : []
     worms = alp?.worms(w, s, eye.at) ?? []
     alp?.lamps(hour, hazes(lamps, goes), k.live.skins, besideThem(w, s, lamps), alp.shines(worms, s.fall?.him.at ?? s.ride.at))
+    alp?.own(hour, eye.at, s.fall?.him.at ?? s.ride.at, lamps)
     alp?.other(hour, s.tick / 60, eye.at)
     // In its shadow a thing is no finer than it is itself.
     dark.draw((what, vp, how, moving, { piece, ...only } = {}) => standing(what, k, dark.flat, vp, eye.at, { ...how, grain: [how.grain?.[0] ?? 0, grain] }, moving, k.wind.calm, piece, undefined, only), was)

@@ -208,6 +208,8 @@ void main(){
   // Grass throws its shadow far over the path, for the sun stands low.
   float sun=sunbeam(P,n)*beam*stemmy(P,flecks(P.xz,through_(P.xz,.05,b.xy)))*beamA;
   vec4 r=about(P,n);
+  // Each tuft along a path has its foot in the dark, and its shade beside it (glsl.ts).
+  if(far<30.&&grown_.y>.004&&grown_.w<5.){ vec2 left_=mix(rooted(P.xz),vec2(1.),smoothstep(20.,30.,far)); sun*=left_.x; openA*=left_.y; }
   r.rgb=mix(vec3(bright(r.rgb)),r.rgb,mix(.55,.68,alpBack.x));
   r*=openA;
   // The sky that gets down to the floor of a stand has been through its blades, and is not blue any more (as in leafed, blades.ts).

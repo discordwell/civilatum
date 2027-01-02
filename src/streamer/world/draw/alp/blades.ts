@@ -69,13 +69,19 @@ float room(vec2 p, float y){
   vec2 w=vec2(.16,-.1)/covered.z;
   return min(textureLod(cover,v,0.).r,min(textureLod(cover,v+w,0.).r,textureLod(cover,v-w,0.).r))*${COVER_DEEP}.+covered.w-y;
 }
-/** At how much of its way up, from foot to tip, a blade has bent so far: nearly straight at its foot, and the more the thinner it gets. */
+/** At how much of its way up, from foot to tip, a blade has bent so far: nearly straight at its foot, and the more the thinner it gets. In high grass most of it in the upper third, as its own weight does it (an art director, 2027-01-02: "a wall of little straight edges"). */
+#ifdef HIGH
+const vec2 BOWS=vec2(.333,.0444); // the middle of it from 0 to u, and half of how far it strays from that, squared: of u to the second
+float curls(float u){ return u*u; }
+#else
+const vec2 BOWS=vec2(.444,.044);  // and of u to the 1.25th
 float curls(float u){ return u*sqrt(sqrt(u)); }
+#endif
 /**
  * Where a blade is \`u\` of its way up, along and up, for one a metre long: it leans \`a\` at its foot and has turned \`b\` more at its tip (radians). It is as long however much it bends, and it bends along all of itself: it had gone up like a stick and broken over in its last two pieces (an art director: "bends at elbows", 2027-01-01).
  */
 vec2 arched(float a, float b, float u){
-  float k=curls(u), c=a+b*k*.444, l=u*(1.-.044*b*b*k*k);
+  float k=curls(u), c=a+b*k*BOWS.x, l=u*(1.-BOWS.y*b*b*k*k);
   return vec2(sin(c),cos(c))*l;
 }
 /** How much light of the sky is left between so many metres of grass over a point. */
@@ -103,10 +109,11 @@ out vec4 P_u, N_v, S_s, C_a;
 flat out vec2 own_;
 void none(){ gl_Position=vec4(2.,2.,2.,1.); P_u=N_v=S_s=C_a=vec4(0.); own_=vec2(0.); }
 // How far over a blade goes at the most, radians: no more than 18 degrees from one of its joints to the next, of which it has six in the high grass near by and four in the turf (meadow.ts).
+// And how broad it still is towards its tip, of what it would be (what stands before the sky ends in a hair), and at its foot (where one sees that on a path it comes out of the earth, and was not cut off over it).
 #ifdef HIGH
-const float MOST_=1.72;
+const float MOST_=1.55, SHARP_=.66, FOOT_=.7;
 #else
-const float MOST_=1.25;
+const float MOST_=1.25, SHARP_=1., FOOT_=.42;
 #endif
 void main(){
 #ifdef HIGH
@@ -117,6 +124,19 @@ void main(){
   vec2 mid=(cell+.5+(r.xy-.5)*.96)*ring.x,
 #endif
   at=mid+(k.xy-.5)*shape.w;
+  vec4 g=sown(at);
+#ifndef HIGH
+  // Along a path it gathers to tufts, each from one root (\`rootAt\`); as far off as one sees single blades.
+  // (Not every one of them: between the tufts short turf goes on for a step, or they stood there like something somebody has planted.)
+  vec4 root_=vec4(0.,0.,0.,1.);
+  if(ring.x<.5&&g.w<5.5&&g.x<3.6){
+    vec4 grows_;
+    root_=rootAt(floor(mid/ROOTS),grows_);
+    if(fract(k.y*9.7+k.w*2.3)<root_.w) root_.z=0.;
+    else if(root_.z<0.) { none(); return; }
+    if(root_.z>0.){ at=root_.xy+(k.xy-.5)*mix(.3,.13,root_.w)*root_.z; g=grows_; }
+  }
+#endif
   float d=length(at-eye.xz), size=ringed(d,r.z), fewer_=smoothstep(thins.x,thins.y,d), left_=mix(1.,thins.z,fewer_)*${SHARED.toFixed(2)};
 #ifdef HIGH
   size*=1.-smoothstep(left_-.1,left_,plant.z);
@@ -124,7 +144,6 @@ void main(){
   size*=1.-smoothstep(left_-.1,left_,order(ivec3(cell,ring.w)));
 #endif
   if(size<.02||max(abs(at.x),abs(at.y))>lay.x-2.) { none(); return; }
-  vec4 g=sown(at);
   vec3 big=textureLod(marks,vec3(at/61.,${BLOTS}.),0.).rgb, small=textureLod(marks,vec3(mid/9.,${BLOTS}.),0.).rgb;
   float tall, broad, bends, px=DRAWN*d;
 #ifdef HIGH
@@ -144,15 +163,19 @@ void main(){
   float rim_=clamp(length(from_mid),0.,1.3), pocket_=smoothstep(.62,1.05,rim_);
   if(k.y*k.y+rim_<.26) { none(); return; }
   tall*=mix(1.08,.84,rim_*rim_)*mix(.9,1.12,f_.z);
-  bends*=mix(.35,1.5,smoothstep(.2,.9,rim_));
+  bends*=mix(.8,1.45,smoothstep(.2,.9,rim_));
 #else
   // Under a stand there is none of it but at its edge. And towards the path it thins out in bays.
   float hem_=g.w+2.1*smoothstep(.42,.7,small.r*.6+textureLod(marks,vec3(at/17.,${BLOTS}.),0.).g*.4)+(small.g-.5)*2.4+(small.b-.5)*1.2, worn=smoothstep(-.9,.9,hem_);
   // Where there is little of it whole tufts are missing, and not blades out of each: a blade alone on the bare path looked like litter.
   float tuft=tufty(at);
-  if(hem_<-.1||g.y*worn*shape.z*(.62+.7*tuft)<k.z*.3+.7*fract(r.z*7.3+r.w*3.1)||g.x>3.6+k.x) { none(); return; }
-  tall=min(g.x,1.05)*mix(.6,1.15,k.w*k.w*.7+.3*r.w)*mix(.6,1.,worn)*rises(tuft);
-  broad=mix(.022,.046,k.x);
+  bool rooted_=root_.z>0.;
+  // (Of all the blades that gather at one root some twenty stay, in whatever ring: so many there are in \`ring.x\` squared.)
+  if(rooted_?fract(k.z*5.3+k.x*3.7)*(1.-root_.w)>7.6*ring.x*ring.x*(.4+.7*root_.z):(ring.x<.5?hem_<1.05||g.w<.5:hem_<-.1)||g.y*worn*shape.z*(.62+.7*tuft)<k.z*.3+.7*fract(r.z*7.3+r.w*3.1)||g.x>3.6+k.x) { none(); return; }
+  tall=rooted_?clamp(g.x,.62,1.05)*(.25+.85*root_.z)*mix(1.3,.66,k.w*k.w)*mix(.62,1.12,k.z):min(g.x,1.05)*mix(.6,1.15,k.w*k.w*.7+.3*r.w)*mix(.6,1.,worn)*rises(tuft);
+  broad=mix(.022,.046,k.x)*(rooted_?.74:1.);
+  // Of a tuft one blade in five is last year's, and lies low.
+  float dead_=rooted_?step(.8,fract(k.x*13.3+k.z*5.1)):0.;
   bends=.25+.85*k.y*k.y;
   // Where the snow has gone only now most of it still lies as that had pressed it, brown, and here and there a fresh one comes up through it.
   float old_=thawed(g)*step(fract(k.x*9.1+r.z*5.3),.78);
@@ -169,8 +192,14 @@ void main(){
   // (Right before an edge it is still level: land.ts.)
   if(up_<.86){ vec2 rise_=vec2(ground(at+vec2(.3,0.))-ground(at-vec2(.3,0.)),ground(at+vec2(0.,.3))-ground(at-vec2(0.,.3)))/.6; up_=max(up_,1./sqrt(1.+dot(rise_,rise_))); }
   // Where the ground is so steep that it is rock (land.ts, bare_ there: the same sum) none of it stands but along the hem: it had gone on there for five degrees more, as cut slivers on what looked like concrete (an art director, 2027-01-01).
-  if(up_<.86&&.775-up_+.22*(textureLod(marks,vec3(at/17.,${BLOTS}.),0.).r-.5)+.12*(textureLod(marks,vec3(at/71.,${BLOTS}.),0.).b-.5)>.012) { none(); return; }
-  tall*=mix(.55,1.,smoothstep(.62,.74,up_));
+  // (And it does not end there as if cut with scissors: the last of it is short and yellow, and a few stand out on the bare earth.)
+  float bares_=0.;
+  if(up_<.9){
+    float bare_=.775-up_+.22*(textureLod(marks,vec3(at/17.,${BLOTS}.),0.).r-.5)+.12*(textureLod(marks,vec3(at/71.,${BLOTS}.),0.).b-.5);
+    if(bare_>.012+.07*k.z*k.z*k.z) { none(); return; }
+    bares_=smoothstep(-.06,.02,bare_);
+  }
+  tall*=mix(.55,1.,smoothstep(.62,.74,up_))*(1.-.5*bares_);
 #ifdef HIGH
   // On the line to him a blade is gone or lies there whole, one in twenty-five, and one in ten where his wheel has just been: cut down to a stub it had been a small leaf printed on the ground (an art director, 2027-01-01).
   float die_=fract(k.z*37.1+k.y*11.7), share_=.04+.06*clamp(st.z,0.,1.), lies_=1.-smoothstep(share_-.008,share_,die_), down_=lies_*smoothstep(.15,.7,seen.z);
@@ -184,8 +213,8 @@ void main(){
   float own_way=step(.87,fract(k.y*7.7+r.w*3.3)), turn=small.b*12.57+big.g*6.28+(k.y-.5)*mix(1.5,6.28,own_way), up=blade.y, side=blade.x;
   vec2 way=vec2(cos(turn),sin(turn));
 #ifdef HIGH
-  // (A few seed stems stand through it as they like.)
-  way=normalize(mix(from_mid*1.6+.7*(f_.zw-.5),way,mix(.18,.9,step(.9,k.w)))+1e-4);
+  // All of it has grown up under one wind, and each fan is a sweep of its own in that: whoever stands in it goes the way of his neighbours. (A few seed stems stand through it as they like: with one in ten of them, and each fan out to all its sides, the strokes crossed wherever one looked.)
+  way=normalize(mix(vec2(.84,.54)*1.25+from_mid*.8+1.3*(f_.zw-.5),way,mix(.13,.8,step(.965,k.w)))+1e-4);
 #endif
   vec2 wind=blown(at,k.w)+rung_(at);
   float flat_=clamp(st.z,0.,1.)*.93;
@@ -201,14 +230,14 @@ void main(){
   float beside_, quiet_=quiet(vec3(at.x,y+.6*tall,at.y),beside_);
   vec2 parts_=quiet_>0.?parted(vec3(at.x,y+.6*tall,at.y),beside_):vec2(0.);
   bends*=1.-.5*length(parts_);
-  vec2 lean=mix(way*(.05+.12*k.z+.4*smoothstep(.1,1.,rim_))*(1.-.7*length(parts_))+wind*.62+push+parts_*.42,vec2(cos(k.w*41.),sin(k.w*41.)),down_);
+  vec2 lean=mix(way*(.2+.1*k.z+.3*smoothstep(.1,1.,rim_)+.25*f_.y)*(1.-.7*length(parts_))+wind*.62+push+parts_*.42,vec2(cos(k.w*41.),sin(k.w*41.)),down_);
 #else
   // (That lies every way, and more of it down the slope.)
   vec2 lean=way*mix(.32,.8,old_)+wind*.5*(1.-old_)+push*.8+b2*1.1*old_;
-  // Where a path begins it hangs over its edge, tuft by tuft: nothing holds it up on that side.
+  // Where a path begins it hangs over its edge, tuft by tuft: nothing holds it up on that side. (That is for what stands too far off to have a root of its own.)
   // So far it leans out: ten to twenty-five degrees over the ground, and longer than the rest of it, for nobody mows there.
   // The last row all of it, or a single one stood up on the way; behind that four out of five.
-  float last_=1.-smoothstep(.5,1.7,hem_), hangs_=last_*(1.-smoothstep(1.2,2.6,g.w))*mix(smoothstep(.1,.4,r.w)*step(k.x,.8),1.,smoothstep(.6,.95,last_));
+  float last_=root_.w<1.?0.:1.-smoothstep(.5,1.7,hem_), hangs_=last_*(1.-smoothstep(1.2,2.6,g.w))*mix(smoothstep(.1,.4,r.w)*step(k.x,.8),1.,smoothstep(.6,.95,last_));
   vec2 off_way=vec2(0.);
   if(hangs_>0.){ off_way=vec2(g.w-sown(at+vec2(.7,0.)).w,g.w-sown(at+vec2(0.,.7)).w); off_way*=hangs_/max(length(off_way),.15); tall*=1.+hangs_*(.35+1.1*k.y); }
 #endif
@@ -219,8 +248,27 @@ void main(){
   bent/=much;
   // Where it is pressed down it leans from its foot on, and keeps its length. But not all of them one way: that was combed hair.
   from_=mix(from_,1.52,flat_);
-  if(flat_>.05){ float a_=(k.y-.5)*1.1*flat_; bent=mat2(cos(a_),sin(a_),-sin(a_),cos(a_))*bent; }
+  // (Most of them the way he went: that is a track (stir.ts). Each its own way they were cuttings that somebody had dropped.)
+  if(flat_>.05){
+    float a_=(k.y-.5)*.9*flat_, went_=length(st.xy);
+    if(went_>.15) bent=normalize(mix(bent,st.xy/went_,.75*flat_)+1e-4);
+    bent=mat2(cos(a_),sin(a_),-sin(a_),cos(a_))*bent;
+  }
 #ifndef HIGH
+  if(rooted_){
+    // Up and out from its root to all sides, the inner ones nearly upright and the outer ones forty degrees over the ground, a little more of them towards the path, where nothing stands beside them; and each bends over along all of itself.
+    // Nor is it a star: what grew on one side had the light, or the better ground.
+    vec2 own_=fract(root_.xy*vec2(7.31,5.77)+root_.yx*vec2(3.1,1.7));
+    float way_=own_.x*6.2832+(k.y-.5)*mix(2.6,6.2832,own_.y);
+    vec2 off_=clamp(vec2(g.w-sown(at+vec2(.7,0.)).w,g.w-sown(at+vec2(0.,.7)).w),-1.,1.);
+    // (What moves it is added to how far it leans: so it goes over through the upright, and does not turn round where it stands.)
+    float leans_=mix(.06,.78,k.w)+(1.-root_.w)*.3*k.w+.55*dead_, bows_=mix(.25,1.05,k.x*k.x+.2*k.z)*mix(1.,.6,k.w);
+    vec2 over_=normalize(vec2(cos(way_),sin(way_))+off_*.5)*(leans_+bows_)+wind*.5+push*1.1;
+    float all_=max(length(over_),1e-3);
+    bent=over_/all_;
+    all_=min(all_,1.7);
+    from_=mix(all_*leans_/(leans_+bows_),1.5,flat_); more=min(all_-all_*leans_/(leans_+bows_),MOST_);
+  }
   if(hangs_>0.){ bent=normalize(mix(bent,off_way+bent*.6,clamp(hangs_*1.4,0.,1.))+1e-4); from_=mix(from_,max(from_,mix(.95,1.2,k.w)),hangs_); more=mix(more,min(more,.4),hangs_); }
 #endif
   more*=1.-flat_;
@@ -257,7 +305,7 @@ void main(){
   S/=max(length(S),1e-3);
   vec3 N=cross(S,T);
   // (What lies there shows its foot too: torn and not cut, or it was a ribbon.)
-  float slim=(1.-up*up)*(1.+.35*up)*mix(mix(.7,.12,flat_),1.,min(up*mix(3.5,5.,flat_),1.));
+  float slim=(1.-up*up)*(1.+.35*up)*mix(1.,SHARP_,smoothstep(.45,.9,up))*mix(mix(FOOT_,.12,flat_),1.,min(up*mix(3.5,5.,flat_),1.));
   // Where a pixel has one sample (../steady.ts) half a blade is never less than what none of them can miss, but at its very tip: far stalks had been rows of dots.
   broad*=mix(1.,thins.w,fewer_);
   float w=again.z>.5?max(broad*shape.x*slim,px*.71*min((1.-up)*7.,1.)):max(broad*shape.x,px*.62)*slim;
@@ -300,18 +348,21 @@ void main(){
   float straw=step(.94-.06*clamp(dry,0.,1.),fract(own*11.3+k.x));
 #else
   vec3 c=mix(vec3(.285,.435,.135),vec3(.395,.515,.165),clamp(own*.7+dry*.6,0.,1.));
-  float straw=step(.94-.06*clamp(dry,0.,1.),fract(own*11.3+k.x));
+  float straw=max(step(.94-.06*clamp(dry,0.,1.),fract(own*11.3+k.x)),dead_);
 #endif
   // (Behind him one blade is nearly the green of the next, or the wall of them is as full of lines as he is; and a yellow one would be a needle.)
   c=mix(c,vec3(.335,.465,.155),.55*calm);
   straw*=1.-.8*calm;
-  c=mix(c,vec3(.72,.6,.36),straw*.85);
+  // (It dries from its tip down, and its foot is the last to go: as gold from top to bottom they had been paper.)
+  c=mix(c,vec3(.69,.58,.37),straw*.85*smoothstep(-.05,.75,up));
 #ifdef HIGH
   // Deep and blue at its foot, warm and light at its tip: that is what gives a meadow its depth, from the hill too (Codex's meadow had it, 2026-12-31).
   // (Its lowest third is not half as light as its tip, or a stand of it glows from top to bottom.)
   c*=mix(mix(vec3(.41,.53,.62),vec3(.62,.69,.71),calm),mix(vec3(1.28,1.18,1.02),vec3(1.15,1.09,1.),calm),smoothstep(.12,.95,up));
 #else
   c=mix(c,mix(vec3(.55,.42,.28),vec3(.4,.3,.21),own)*(.8+.4*k.w),old_);
+  // Before it ends at a bare spot it is thin and yellow.
+  c=mix(c,vec3(.47,.47,.215),max(.55*(1.-smoothstep(.12,.55,tuft)),.7*bares_));
   // Pale at its foot, where no light comes; and each tuft has a green of its own, the more of it the farther off, where one sees them and no longer their blades.
   c=mix(mix(c,vec3(.5,.5,.27),.35),c,smoothstep(0.,.3,up));
   // (From still farther all of that is less again: light tufts on dark are camouflage from the roof.)
@@ -328,6 +379,12 @@ void main(){
   c=mix(c,vec3(.92,.94,.64),.76*smoothstep(.42,.95,up)*clamp(sun,0.,1.)*mix(1.,.45,smoothstep(60.,140.,d))*(1.-moonlight));
   // The last hand's breadth of the tip is often dry.
   c=mix(c,vec3(.68,.56,.3),smoothstep(.86,1.,up)*step(.6,fract(own*3.3))*.6*(1.-.7*calm));
+  // And when the sun has gone the bright sky over there still lies on the tips that look that way, straw on moss: of the tufts one in four, in patches, and none behind him. So one sees on the meadow too where the light comes from (two art directors, 2027-01-02).
+  if(afterglow>0.){
+    vec2 there_=normalize(discNight.xz);
+    float last_=afterglow*step(.75,fract(r.x*7.3+r.w*3.9))*smoothstep(.4,.95,up)*smoothstep(-.5,.3,dot(out_,there_)/max(length(out_),1e-3))*mix(.35,1.,lies.x)*(1.-min(calm*1.6,1.));
+    c=mix(c,vec3(.97,.74,.45),.9*last_); sun=max(sun,1.7*last_);
+  }
   c*=1.+mix(.3,.46,smoothstep(20.,60.,d))*gust_*up;
   P_u=vec4(P,up);
   N_v=vec4(N,side);

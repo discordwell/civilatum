@@ -1,10 +1,10 @@
-// Four tiles that the wood is covered with, drawn once by the graphics card while the page loads: the scales of a spruce, needles that have been falling for a hundred years, moss, and wood that somebody has cut along its grain. Of each point: which way
+// Five tiles that the wood is covered with, drawn once by the graphics card while the page loads: the scales of a spruce, the needles of an anthill and of a bough, moss, wood that somebody has cut along its grain, and the needles on the floor. Of each point: which way
 // it looks (xy), how high it lies, and a number that is the same for all of one scale, one needle, one star of moss.
 import { compiled, FULL, openTexture, pass, whole, type GL } from '../../gpu'
 
-export const TILE = { bark: 0, needles: 1, moss: 2, grain: 3 } as const
+export const TILE = { bark: 0, needles: 1, moss: 2, grain: 3, litter: 4 } as const
 /** Metres on a side of each. */
-export const METRES = { bark: 32 / 20, needles: 3.2, moss: 2, grain: 4 } as const
+export const METRES = { bark: 32 / 20, needles: 3.2, moss: 2, grain: 4, litter: 1.6 } as const
 const SIDE = 512
 
 const DRAWS = `
@@ -87,6 +87,32 @@ void main(){
         if(h>best.z){
           vec2 out_=o/max(d,.04);
           best=vec4(.5+.5*(out_*.5*smoothstep(.03,.2,d)+vec2(-out_.y,out_.x)*u*.6),min(h,1.),r.z);
+        }
+      }
+    }
+    color=best;
+  }else if(which==4){
+    // What a tree has let fall on the ground (an art director, 2027-01-02: "needles like noodles, each as thick as his fingers, one arc, one colour"): a quarter of a metre long and as thin as a whisker, straight, blunt at the foot where two of them hang together, and sharp at the tip.
+    // Nine layers; each of the upper ones has fewer than the one below, so whoever takes away the lower ones (ground.ts) has single whole needles left and no scraps.
+    const float LEFT[9]=float[9](.95,.95,.95,.95,.9,.78,.6,.42,.26);
+    vec4 best=vec4(.5,.5,0.,.5);
+    for(int l=0;l<9;l++){
+      vec2 many=vec2(l<5?8.:7.), q=p*many+vec2(float(l)*.37,float(l)*.61), i=floor(q);
+      for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
+        vec2 g=vec2(x,y);
+        vec4 r=toss(i+g+float(l)*31.,many), s=toss(i+g+float(l)*31.+7.,many);
+        if(s.z>LEFT[l]) continue;
+        // (One in three is broken, and all that is left of some is a crumb: of whole ones alone it was chopped straw.)
+        bool bit_=fract(s.y*7.7+s.w*3.1)<(l>5?.55:.3);
+        float long_=(.82+.8*s.x)*(bit_?.2+.35*s.w:1.)*many.x/8., a=r.z*6.2832, open_=.04+.12*r.w*r.w;
+        for(int k=0;k<2;k++){
+          if(k==1&&(bit_||s.w<.36)) break;
+          float b=a+(k==0?-open_:open_), own=long_*(k==0?1.:.84+.2*s.w);
+          vec2 to=vec2(cos(b),sin(b)), o=q-i-g-.5-(r.xy-.5)+.5*long_*vec2(cos(a),sin(a));
+          float t=dot(o,to), side=dot(o,vec2(-to.y,to.x))-(s.x-.5)*.14*t*(own-t);
+          if(t<0.||t>own) continue;
+          float u=side/(.032*many.x/8.*(1.-.72*smoothstep(.62*own,own,t)));
+          if(abs(u)<1.) best=vec4(.5+.5*u*vec2(-to.y,to.x)*.92,(float(l)+.3+.6*sqrt(1.-u*u)-.25*float(k))/9.,fract(s.y+.17*float(k)));
         }
       }
     }

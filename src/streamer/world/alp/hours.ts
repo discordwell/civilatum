@@ -107,7 +107,7 @@ export function airAt(at: number): AlpAir {
  * how damp the air is round a flame. */
 export function nightAt(at: number): { much: number; things: number; he: number; damp: number } {
   const u = clamp((at - HOURS.evening) / 0.13), much = u * u * (3 - 2 * u)
-  return { much, things: 0.56 * much, he: 0.22 * much, damp: much }
+  return { much, things: 0.56 * much, he: 0.1 * much, damp: much }
 }
 /** Which of the two a lamp is at an hour: 0 up to the red of the evening, where it lights as it always has (a cone from above, draw/cones.ts; and he has the lamp on his helmet), and right after that 1, a flame (draw/alp/lamps.ts). */
 export const flameAt = (at: number): number => { const u = clamp((at - HOURS.evening) / 0.03); return u * u * (3 - 2 * u) }

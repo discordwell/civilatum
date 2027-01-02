@@ -7,8 +7,8 @@ import { inLog, LOG, LOGWAY, ROOFS, TRUNKS } from './plan'
 /** Squares of the cloth: so many metres on a side, and from one corner to the next. */
 export const CLOTH = 16, STEP = 0.5
 const N = CLOTH / STEP
-/** Numbers of a corner: where it is; how the cloth slopes there in x and z; how much moss there is, how much of a path it is, and how high it lies over the land: so far it can be pressed down. */
-export const CORNER = 8
+/** Numbers of a corner: where it is; how the cloth slopes there in x and z; how much moss there is, how much of a path it is, and how high it lies over the land: so far it can be pressed down; and how many needles have been swept together there (`heap`). */
+export const CORNER = 9
 
 /** How much of the wood's floor there is at a point: it ends in bays. */
 export function carpet(x: number, z: number): number {
@@ -21,6 +21,11 @@ const foot = (x: number, z: number): number => {
   let k = 0
   for (const t of TRUNKS) { const d = Math.abs(x - t.x) + Math.abs(z - t.z); if (d < t.r * 6) k = Math.max(k, 1 - rise(t.r * 1.2, t.r * 3.6, Math.hypot(x - t.x, z - t.z))) }
   return k
+}
+/** Where needles stay lying that rain and feet have moved, 0 to 1: against a trunk and its roots, along the fallen one, and a little along both sides of a path. */
+export function heap(x: number, z: number, path: number): number {
+  const [ahead, aside] = inLog(x, z), log = ahead > -2 && ahead < LOGWAY.l + 2 ? 1 - rise(LOG.out - 0.6, LOG.out + 3, aside) : 0
+  return Math.max(foot(x, z), log, 0.55 * rise(-1.5, 0, path) * (1 - rise(0.8, 2.8, path)))
 }
 /** 0 needles to 1 moss. `path`: metres beside the nearest path. */
 export function moss(x: number, z: number, path: number): number {
@@ -81,11 +86,11 @@ export function* floor(land: Land): Generator<void, Floor> {
   for (let cz = -20; cz <= -8; cz++) for (let cx = -20; cx <= -7; cx++) {
     const [x0, z0] = [cx * CLOTH, cz * CLOTH]
     if (![0, 0.5, 1].some((u) => [0, 0.5, 1].some((v) => carpet(x0 + u * CLOTH, z0 + v * CLOTH) > 0.02))) continue
-    const data = new Float32Array((N + 1) * (N + 1) * CORNER), more: [number, number, number][] = []
+    const data = new Float32Array((N + 1) * (N + 1) * CORNER), more: [number, number, number, number][] = []
     for (let j = 0; j < wide; j++) for (let i = 0; i < wide; i++) {
-      const q = at(x0 + (i - 1) * STEP, z0 + (j - 1) * STEP)
+      const [px, pz] = [x0 + (i - 1) * STEP, z0 + (j - 1) * STEP], q = at(px, pz)
       h[j * wide + i] = q.y
-      more.push([q.moss, clamp(1 - q.path / 2), q.y - y(x0 + (i - 1) * STEP, z0 + (j - 1) * STEP)])
+      more.push([q.moss, clamp(1 - q.path / 2), q.y - y(px, pz), heap(px, pz, q.path)])
     }
     let [low, high] = [Infinity, -Infinity]
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
