@@ -268,7 +268,8 @@ vec3 woodfar(vec3 c, float far, vec3 way, float y){
  * dark between two tufts and under the bough above; and whether it is a cone that hangs there. A tuft is two and a half metres, and whatever is finer goes before it is as fine as a pixel. \`needles\`: how far those stand out here, about 0, for whoever is near enough to see them.
  */
 vec3 frayed(float u, float v, float along, float px, float own, float needles){
-  float s=along/2.5-u*1.5+own*7., f=fract(s), h=fract(sin(floor(s)*12.9898+own*78.2)*43758.5453), calm=smoothstep(.45,1.2,px), fine=1.-smoothstep(.09,.24,px);
+  // (At no even spaces: that had been a comb.)
+  float s=(along+.8*sin(along*.71+own*33.)+.2*sin(along*1.9+own*17.))/2.5-u*1.5+own*7., f=fract(s), h=fract(sin(floor(s)*12.9898+own*78.2)*43758.5453), calm=smoothstep(.45,1.2,px), fine=1.-smoothstep(.09,.24,px);
   float tuft=mix(1.-pow(abs(2.*f-1.),1.7),.6,calm), twig=abs(2.*fract(s*3.4+u*1.3+.35*sin(s*5.1+own*40.))-1.)*(.45+.55*h);
   // No two boughs have the same outline, and none an even one: here it is broad, and there something has broken off.
   float ends=(.56+.44*tuft*mix(.45,1.,h))*(.8+.2*sin(along*.83+own*51.)*sin(along*.31+own*29.))-.13*twig*fine+.42*needles, out_=u/max(ends,.05);

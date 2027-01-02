@@ -82,6 +82,16 @@ vec3 stemmed_(inout vec3 c, inout vec3 n, float u, float v, float own, float px,
   n=normalize(n+normalize(cross(vec3(0.,1.,0.),n)+1e-4)*u*.8);
   return vec3(edge,0.,mix(.85,1.12,smoothstep(.2,.8,v)));
 }
+/** A shoot of a fir from near by: needles, close beside each other, forwards and out, each as long as it likes, round at its end, and the bark of the shoot between their feet. The strip is as broad as they are (alp/places/wood/fir.ts), and where they are finer than the picture it is only round. */
+vec3 needled(inout vec3 c, float u, float v, float own, float long_, float px){
+  float a=abs(u), side=u<0.?0.:3.7, e=max((v*long_-long_+.34)/.34,0.), round_=sqrt(max(1.-e*e,0.)), by=1.-smoothstep(.018,.04,px);
+  float s=(v*long_-a*.2)/.07+side+own*11., k=floor(s), h=die_(k+side,own), t=a/max(round_,.02), half_=(.45-.3*t*t)*step(t,.62+.38*h);
+  // (Its feet stand so close that nobody looks through between them.)
+  float edge=max(half_-abs(s-k-.5),.34*round_-a);
+  c*=mix(1.,(.74+.5*h)*(.76+.4*t),by);
+  c=mix(c,vec3(.3,.2,.12),by*(1.-smoothstep(.05,.13,a))*(1.-.8*v)*.6);
+  return vec3(mix(.84*round_-a,edge,by),0.,1.);
+}
 /** Which way the end of a berry looks that has the crown on it: down and to one side, for none hangs straight. */
 vec3 askew(float own){ return normalize(vec3(cos(own*43.),-.62,sin(own*43.))); }
 /** A berry is a ball: which way it looks at this point (\`n\` comes in as the way to the lens). Its little crown stands out of its outline. */
