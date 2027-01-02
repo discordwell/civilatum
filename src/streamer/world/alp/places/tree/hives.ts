@@ -148,8 +148,8 @@ export function* honey(net: Net, land: Site['land']): Generator<void, void, void
   for (const n of [2, 3]) { const [side, to, half] = runs[n]!, long = 0.7 + 0.3 * n; runny(([[0, 0.05], [0.07, 0.1], [0.2, 0.06], [0.42, 0.03], [0.7, 0.022], [0.84, 0.03], [0.92, 0.066], [0.975, 0.05], [1, 0.01]] as const).map(([u, r]): Bit => [side + 0.07 * Math.sin(to * 7 + side), level + 0.06 + (to + 0.03) * high - long * u, 0.16 + half * 0.5, r]), 10) }
   yield
   yield* put(72, 22, (i, j) => {
-    const a = (i / 72) * Math.PI * 2, v = Math.sin((j / 22) * Math.PI * 0.5), r = v * POOL_R * (1 + 0.05 * hills(Math.cos(a) * 1.3 + 3, Math.sin(a) * 1.3, 5)), x = pool.at[0] + Math.cos(a) * r, z = pool.at[2] + Math.sin(a) * r, h = lies(x, z, v)
-    // Its rim goes down into the earth.
+    const a = (i / 72) * Math.PI * 2, v = Math.sin((j / 22) * Math.PI * 0.5), r = v * POOL_R * (0.94 + 0.17 * hills(Math.cos(a) * 1.3 + 3, Math.sin(a) * 1.3, 5) + 0.06 * hills(Math.cos(a) * 3.1, Math.sin(a) * 3.1 + 7, 9)), x = pool.at[0] + Math.cos(a) * r, z = pool.at[2] + Math.sin(a) * r, h = lies(x, z, v)
+    // Its rim goes down into the earth, in bays and tongues, for it ran where the ground let it: as a circle it was a plate (a stranger, 2027-01-02).
     return { p: [x, land(x, z) + h - 0.3 * v ** 14, z], h }
   }, [0, 1, 0], 1)
 }
