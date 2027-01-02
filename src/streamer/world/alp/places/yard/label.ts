@@ -3,7 +3,7 @@ import { label as printed } from '../../../draw/alp/label'
 import { ALP } from '../../stuff'
 
 // THE LAUGHING MOUSE as it is printed on the cheeses in the cellar, in corners: what stands on a shelf has no picture of its own to show. It is the very drawing of draw/alp/label.ts, whichever that is: it gets a canvas that only remembers
-// what is filled on it, and each of those shapes is cut into strips. (Strokes, clips and letters of a font it does not know: whoever draws the label with those gives it a way to.)
+// what is filled and stroked on it, and each of those shapes is cut into strips. (Clips, gradients and the letters of a font it does not know, and leaves out.)
 
 type P2 = readonly [x: number, y: number]
 /** One colour, and the lines round it: what lies inside an odd number of them is filled. */
@@ -12,7 +12,19 @@ interface Flat { c: RGB; lines: P2[][]; large: number }
 export const WIDE = 0.62
 const SIZE = 1000
 
-/** A curve in so many pieces. */
+/** A curve by its points, the first of them where it begins, in so many pieces. */
+const curve = (ends: readonly P2[], k: number): P2[] => Array.from({ length: k }, (_, n) => {
+  let on = ends
+  for (const t = (n + 1) / k; on.length > 1;) on = on.slice(1).map(([x, y], j): P2 => [on[j]![0] + (x - on[j]![0]) * t, on[j]![1] + (y - on[j]![1]) * t])
+  return on[0]!
+})
+/** A line so broad, as what lies round it. */
+function broad(line: readonly P2[], half: number): P2[][] {
+  const n = line.length, shut = n > 2 && Math.hypot(line[0]![0] - line[n - 1]![0], line[0]![1] - line[n - 1]![1]) < 1e-3, p = shut ? line.slice(0, -1) : line, m = p.length
+  const side = (k: number): P2[] => p.map(([x, y], i) => { const [a, b] = shut ? [p[(i + m - 1) % m]!, p[(i + 1) % m]!] : [p[Math.max(0, i - 1)]!, p[Math.min(m - 1, i + 1)]!], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [x - ((b[1] - a[1]) / l) * half * k, y + ((b[0] - a[0]) / l) * half * k] })
+  return m < 2 ? [] : shut ? [side(1), side(-1)] : [[...side(1), ...side(-1).reverse()]]
+}
+/** What is written in a path. */
 function path(d: string, k: number): P2[][] {
   const out: P2[][] = [], words = d.match(/[a-zA-Z]|-?[\d.]+(?:e-?\d+)?/g) ?? []
   let [i, by, at, line] = [0, '', [0, 0] as P2, [] as P2[]]
@@ -22,14 +34,10 @@ function path(d: string, k: number): P2[][] {
     if (by === 'Z' || by === 'z') { by = ''; continue }
     if (by === 'M') { line = [(at = point())]; out.push(line); by = 'L'; continue }
     if (by === 'L') { line.push((at = point())); continue }
-    const many = by === 'C' ? 2 : by === 'Q' ? 1 : NaN
-    if (!many) throw new Error(`The label has a ${by} in it, and nobody here knows that`)
+    const many = by === 'C' ? 2 : by === 'Q' ? 1 : 0
+    if (!many) return out
     const ends = [at, ...Array.from({ length: many + 1 }, point)]
-    for (let n = 1; n <= k; n++) {
-      let on: P2[] = ends
-      for (const t = n / k; on.length > 1;) on = on.slice(1).map(([x, y], j): P2 => [on[j]![0] + (x - on[j]![0]) * t, on[j]![1] + (y - on[j]![1]) * t])
-      line.push(on[0]!)
-    }
+    line.push(...curve(ends, k))
     at = ends.at(-1)!
   }
   return out
@@ -41,22 +49,34 @@ function flats(k: number): Flat[] {
   let [m, lines]: [readonly number[], P2[][]] = [[1, 0, 0, 1, 0, 0], []]
   const on = ([x, y]: P2): P2 => [m[0]! * x + m[2]! * y + m[4]!, m[1]! * x + m[3]! * y + m[5]!]
   const by = (a: number, b: number, c: number, d: number, e: number, f: number): void => void (m = [m[0]! * a + m[2]! * b, m[1]! * a + m[3]! * b, m[0]! * c + m[2]! * d, m[1]! * c + m[3]! * d, m[0]! * e + m[2]! * f + m[4]!, m[1]! * e + m[3]! * f + m[5]!])
-  const canvas = {
-    fillStyle: '#000000',
+  const last = (): P2[] => lines.at(-1) ?? (lines.push([]), lines.at(-1)!), wide = (): number => Math.sqrt(Math.abs(m[0]! * m[3]! - m[1]! * m[2]!)), colour = (c: unknown): RGB => { const [, h] = /^#([0-9a-f]{6})/i.exec(String(c)) ?? [, String(c).replace(/^#(.)(.)(.)$/, '$1$1$2$2$3$3')]; return mul(hex(parseInt(h!, 16) || 0), 0.84) }
+  const paint = (c: unknown, own: P2[][]): void => {
+    const area = own.reduce((n, l) => n + Math.abs(l.reduce((a, [x, y], i) => { const [u, v] = l[(i + 1) % l.length]!; return a + x * v - u * y }, 0)) / 2, 0)
+    if (area > 0) out.push({ c: colour(c), lines: own, large: area / (SIZE * SIZE) })
+  }
+  const told = (what: unknown): P2[][] => (what && typeof what === 'object' ? path((what as { d: string }).d, k).map((l) => l.map(on)) : lines), bends = (...ends: P2[]): void => { const l = last(); l.push(...curve([l.at(-1) ?? on(ends[0]!), ...ends.map(on)], k)) }
+  const canvas: Record<string, unknown> = {
+    fillStyle: '#000000', strokeStyle: '#000000', lineWidth: 1,
     save: () => void kept.push(m), restore: () => void (m = kept.pop() ?? m),
-    scale: (x: number, y: number) => by(x, 0, 0, y, 0, 0), translate: (x: number, y: number) => by(1, 0, 0, 1, x, y), rotate: (a: number) => by(Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0),
-    beginPath: () => void (lines = []), closePath() {},
-    ellipse(x: number, y: number, w: number, h: number, turn = 0) { const n = Math.max(8, Math.min(12 * k, Math.round(k * 2.2 * Math.sqrt(Math.max(w, h))))), [c, s] = [Math.cos(turn), Math.sin(turn)]; lines.push(Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * Math.PI, [u, v] = [Math.cos(a) * w, Math.sin(a) * h]; return on([x + u * c - v * s, y + u * s + v * c]) })) },
-    arc(x: number, y: number, r: number) { canvas.ellipse(x, y, r, r) },
-    fill(what?: { d: string } | string) {
-      const own = what && typeof what === 'object' ? path(what.d, k).map((l) => l.map(on)) : lines, area = own.reduce((n, l) => n + Math.abs(l.reduce((a, [x, y], i) => { const [u, v] = l[(i + 1) % l.length]!; return a + x * v - u * y }, 0)) / 2, 0)
-      out.push({ c: mul(hex(parseInt(canvas.fillStyle.slice(1), 16)), 0.84), lines: own, large: area / (SIZE * SIZE) })
+    scale: (x: number, y: number) => by(x, 0, 0, y, 0, 0), translate: (x: number, y: number) => by(1, 0, 0, 1, x, y), rotate: (a: number) => by(Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0), transform: by,
+    beginPath: () => void (lines = []), closePath() { const l = last(); if (l.length) { l.push(l[0]!); lines.push([]) } },
+    moveTo: (x: number, y: number) => void lines.push([on([x, y])]), lineTo: (x: number, y: number) => void last().push(on([x, y])),
+    quadraticCurveTo: (a: number, b: number, x: number, y: number) => bends([a, b], [x, y]), bezierCurveTo: (a: number, b: number, c: number, d: number, x: number, y: number) => bends([a, b], [c, d], [x, y]),
+    ellipse(x: number, y: number, w: number, h: number, turn = 0, from = 0, to = 2 * Math.PI) {
+      const part = Math.min(1, Math.abs(to - from) / (2 * Math.PI)), n = Math.ceil(part * Math.max(8, Math.min(12 * k, Math.round(k * 2.2 * Math.sqrt(Math.max(w, h)))))), [c, s] = [Math.cos(turn), Math.sin(turn)]
+      const round = Array.from({ length: n + 1 }, (_, i) => { const a = from + ((to - from) * i) / n, [u, v] = [Math.cos(a) * w, Math.sin(a) * h]; return on([x + u * c - v * s, y + u * s + v * c]) })
+      if (part < 1) last().push(...round); else lines.push(round)
     },
+    arc: (x: number, y: number, r: number, from?: number, to?: number) => (canvas.ellipse as (...a: unknown[]) => void)(x, y, r, r, 0, from, to),
+    rect: (x: number, y: number, w: number, h: number) => void lines.push(([[x, y], [x + w, y], [x + w, y + h], [x, y + h]] as P2[]).map(on)),
+    fill: (what?: unknown) => paint(canvas.fillStyle, told(what)),
+    stroke: (what?: unknown) => { for (const l of told(what)) paint(canvas.strokeStyle, broad(l, (Number(canvas.lineWidth) * wide()) / 2)) },
   }
   // A path is made of its words, and a real one never tells them again.
   const all = globalThis as unknown as Record<string, unknown>, was = all.Path2D
   all.Path2D = class { constructor(readonly d: string) {} }
-  try { printed(canvas as unknown as CanvasRenderingContext2D, SIZE) } finally { all.Path2D = was }
+  // (Whatever else is asked of it is left out: a label that lacks something is better than no cellar.)
+  try { printed(new Proxy(canvas, { get: (o, key) => o[key as string] ?? (() => undefined) }) as unknown as CanvasRenderingContext2D, SIZE) } finally { all.Path2D = was }
   return out
 }
 
