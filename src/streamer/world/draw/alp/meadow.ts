@@ -88,6 +88,8 @@ export const reach = (n: number, step: 0 | 1 | 2, near: readonly number[]): [num
   const { fine = 1, gone = 1, ends = 1 } = ALL[n]!, end = (i: number): number => near[i]! * (i === 2 ? gone * ends : fine) * (n >= LOW ? NEARER : n >= FLOWERS.length && !i ? EAR : 1)
   return [step ? end(step - 1) : 0, end(step)]
 }
+/** Flowers that throw the shadow of their plainest net, at every quality. */
+const PLAINLY: ReadonlySet<string> = new Set(['clock', 'gentian', 'buttercup'])
 const AGAIN = { goes: 1.2, turns: 0.12 }, BROADER = AGAIN.turns * 0.7
 /** No two flowers at one door stand farther from each other. */
 const DOOR = 12
@@ -778,8 +780,8 @@ export function meadow(gl: GL): Meadow {
       gl.uniform4f(darkBloom.at('ring'), 1, 0, 1e4, 0)
       for (const [i, kind] of ALL.entries()) if (darks[i]!.n) {
         stood(darkBloom, kind, i, 1)
-        // The plain one of two is enough for that, as on a weaker machine. An ear throws a line and a few specks, whatever it is made of; a clock has its ball only in the last of its nets.
-        many(net(kind, kind.id === 'clock' || level || i >= FLOWERS.length ? 2 : 1, true), darks[i]!, cost)
+        // The plain one of two is enough for that, as on a weaker machine. An ear throws a line and a few specks, whatever it is made of; a clock has its ball only in the last of its nets; a gentian is no higher than the turf, and of a buttercup each has all its heads.
+        many(net(kind, PLAINLY.has(kind.id) || level || i >= FLOWERS.length ? 2 : 1, true), darks[i]!, cost)
       }
       gl.disable(gl.POLYGON_OFFSET_FILL)
       from = vp
