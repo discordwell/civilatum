@@ -19,7 +19,7 @@ import { GOING } from './way'
 import { MATTER } from './matter'
 import { READ } from './reading'
 import { IS } from './said'
-import { COMMON } from './shade'
+import { COMMON, PARTLY } from './shade'
 import { WIND } from './wind'
 import { WOODEN, WOODSTUFF } from './alp/grove/stuffs'
 
@@ -254,7 +254,8 @@ out vec4 color;
 const vec4 FEEL[${feel.length}]=vec4[${feel.length}](${feel.join()});
 ${MAY}
 ${COMMON}
-#if !OF || defined(WAY)
+#if (!OF || defined(WAY)) && !defined(HERO)
+${PARTLY}
 uniform float glass; // where a pixel has one sample (steady.ts), of what fades before him or before the lens: 1 only what is whole, 2 only what is not, which is laid over the picture at the end; 0: points of it are left out;
 // 3: what stands round the free place before him, for a picture of its own (rims.ts); 4: his floor alone, in the free place too
 float there_=1.; // how much of it is there
@@ -267,7 +268,7 @@ float paned(float cover){
 #endif
 #if AS_ALP
 // The alp's own way through, for each of its programs with what that one needs and no more (alp/kin.ts).
-#if OF<5 && !defined(HERO)
+#if (OF<5 || ANY_OTHER) && !defined(HERO)
 ${MATTER}
 #ifdef LIVE
 ${ALPINE_LIVE}
@@ -275,7 +276,7 @@ ${ALPINE_LIVE}
 ${ALPINE}
 #endif
 #endif
-#if !OF
+#if ANY_OTHER
 ${HIGH}
 #endif
 #if !defined(HERO) && !defined(LIVE) && (!OF || OF==5)
@@ -287,7 +288,7 @@ ${WOODSTUFF}
 #endif
 #ifdef HERO
 ${HIS}
-#elif !OF
+#elif ANY_OTHER
 ${SHAFT}
 ${KITH}
 #elif OF<5
@@ -337,7 +338,7 @@ void main(){
   bool ice=K==ICE;
   if(ice||(K>36.5&&K<39.5)) K=MATT;
 #ifndef HERO
-  if(!own_&&cutaway(P)) discard;
+  LEAVES_OUT(!own_&&cutaway(P))
 #ifdef CUT
 #ifdef LIVE
   if(pane!=(panes>.5)) discard;
