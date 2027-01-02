@@ -85,7 +85,9 @@ void main(){
   float along_;
   seen*=smoothstep(-2.,9.,alpEdge(p.xz,along_))*mix(1.,.35,smoothstep(-.2,-.02,way.y));
   // They are the brighter the more they have the sun behind them, and at night they sleep.
-  if(gnat){ seen=swarm.w*(1.-discNight.w)*(.16+.84*lit)*(.3+.7*to*to)*step(.6,far); size=.045+.02*s.x; }
+  // (Before the open sky there is nothing that would make one shine: there it is a small dark speck, or the swarm by the trough was a cloud of round white dots: an art director, 2027-01-02.)
+  float dark_=0.;
+  if(gnat){ dark_=smoothstep(-.02,.05,way.y); seen=swarm.w*(1.-discNight.w)*mix((.16+.84*lit)*(.3+.7*to*to),.8,dark_)*step(.6,far); size=mix(.026+.012*s.x,.019+.009*s.x,dark_); }
 #endif
   // And none is smaller than a pixel and a half: it is weaker instead.
   float least=1.5*DRAWN*far;
@@ -97,6 +99,9 @@ void main(){
   float worm=discNight.w*step(.93,s.y)*smoothstep(.2,.9,sin(time*(.6+s.x)+r.z*9.));
 #endif
   C=vec4(mix(glow*vec3(1.,.93,.7)*2.2,vec3(2.2,3.6,.7)*2.,step(.01,worm)),clamp(seen+worm,0.,1.));
+#if AS_ALP
+  C.rgb=mix(C.rgb,(glow*.1+shade*.3)*vec3(.3,.25,.22),dark_);
+#endif
   size*=1.+worm*1.6;
   U=vec2(float((i<<1)&2),float(i&2))*2.-1.;
   gl_Position=C.a<.01?vec4(2.,2.,2.,1.):vp*vec4(p+(right*U.x+up*U.y)*size*vec3(1.),1.);
