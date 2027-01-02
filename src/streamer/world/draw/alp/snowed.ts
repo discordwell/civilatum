@@ -210,7 +210,7 @@ void main(){
     vec3 b=allRound(Q/.83,m);
     // It dries from the middle in, and last where the snow has been thickest.
     float wet=smoothstep(.0,.34,H.z-.62*b.g-.2*(1.-H.x))*(1.-smoothstep(.9,1.,H.x))*(1.-smoothstep(.0,.03,H.y));
-    color=vec4(glow*sunbeam(P,flat_)*pow(max(dot(normalize(flat_+.16*(b-.5)),halfway(way)),0.),70.)*wet*.5+shade*wet*.05,1.-.34*wet);
+    color=vec4(glow*sunbeam(P,flat_)*pow(max(dot(normalize(flat_+.16*(b-.5)),halfway(way)),0.),70.)*wet*.07+shade*wet*.02,1.-.34*wet);
     return;
   }
   bool lump=what_==${WHAT.lump};
