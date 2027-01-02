@@ -64,7 +64,7 @@ it('whatever it cuts to, he is in the picture from the first look on', () => {
 // In the whole of a clean sky the jackdaw had flown right behind his head, and he had a moustache of wings; and twice a scrap of one hung in at the upper edge (two art directors, 2027-01-01). Whoever moves one of these lenses moves her too.
 it('where the jackdaw has a part in a picture she is whole in it, beside him, and he sees her', () => {
   const { s, r, goes } = begins(), looks: string[] = []
-  goes(() => r.shot?.kind === 'front' && !!r.plays, 60 * 200)
+  goes(() => !!r.plays && r.shot?.kind !== 'stands', 60 * 300)
   expect(r.plays).toBeTruthy()
   for (let t = 0; r.plays && t < 60 * 5; t += 3) {
     const her = seesHer(w, s, r), l = new Lens(lens(eyeOf(w, s, 16 / 9, false, (from) => game.eye!(r, s, w, from, 16 / 9)), 1600, 900))
