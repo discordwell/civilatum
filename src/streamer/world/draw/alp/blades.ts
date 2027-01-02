@@ -234,12 +234,13 @@ void main(){
 #endif
   float gust_=gusts(at), side_, calm=quiet(P,side_);
   vec2 lies=patched(at,gust_,d);
-  // In the quiet no blade throws its shadow on the next: one even light from foot to tip.
+  // In the quiet no blade throws its shadow on the next: it is one even light, little darker at its foot than at its tip. (Dark altogether it was a wall, and the meadow gloomy: what a stranger saw.)
   // (Less of it where one looks into the sun, for there it comes through them.)
   float into_=max(dot(normalize(P-eye),key),0.);
-  sun=mix(sun*patchy(lies),past_*mix(.14,.42,up)/(1.+3.*into_*into_*into_),calm);
+  into_*=into_*into_;
+  sun=mix(sun*patchy(lies),past_*mix(.21,.42,up)/(1.+2.6*into_),calm);
   // And the dark side of a clump has less of the sky.
-  open_*=mix(mix(.74,1.,lies.x),.9-.25*into_*into_*into_,calm);
+  open_=mix(open_*mix(.78,1.,lies.x),.84-.2*into_,calm);
   // Fresh or parched, blue or yellow in its green, straw of last year. All of it close together: what is bright in a picture is he, and a flower (the art director, 2027-01-01).
   float dry=(1.-smoothstep(.2,.62,g.z))*.5+(big.r-.5)*.7, own=fract(k.z*7.3+r.x*3.1);
 #ifdef HIGH
@@ -257,7 +258,7 @@ void main(){
 #ifdef HIGH
   // Deep and blue at its foot, warm and light at its tip: that is what gives a meadow its depth, from the hill too (Codex's meadow had it, 2026-12-31).
   // (Its lowest third is not half as light as its tip, or a stand of it glows from top to bottom.)
-  c*=mix(vec3(.41,.53,.62),vec3(1.28,1.18,1.02),smoothstep(.12,.95,up));
+  c*=mix(mix(vec3(.41,.53,.62),vec3(.62,.69,.71),calm),mix(vec3(1.28,1.18,1.02),vec3(1.15,1.09,1.),calm),smoothstep(.12,.95,up));
 #else
   c=mix(c,mix(vec3(.55,.42,.28),vec3(.4,.3,.21),own)*(.8+.4*k.w),old_);
   // Pale at its foot, where no light comes; and each tuft has a green of its own, the more of it the farther off, where one sees them and no longer their blades.

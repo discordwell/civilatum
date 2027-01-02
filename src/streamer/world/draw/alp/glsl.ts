@@ -85,7 +85,7 @@ vec2 patched(vec2 p, float gust, float d){
   float much=smoothstep(-.07,.11,b.g-a.g+.2*(a.g+b.g-1.)-.05+.11*smoothstep(7.,17.,d)), one_=smoothstep(.44,.54,textureLod(marks,vec3(mat2(.8,-.6,.6,.8)*q/47.+.3,${BLOTS}.),0.).g);
   // (Right before the lens none burns: what is bright in a picture is he.)
   float near_=smoothstep(4.,15.,d);
-  return mix(vec2(much*mix(.5,1.,near_),one_*much*near_),FAR_,gone_);
+  return mix(vec2(much*mix(.72,1.,near_),one_*much*near_),FAR_,gone_);
 }
 /**
  * How quiet it is there, 0 to 1: behind him and a wheel and a half ahead of his nose, as the lens sees it, all of it is of one middle tone, whatever way he rides. It belongs to the line from the lens through him and goes along with it, so wide and so soft that nobody sees it come. What stands far behind him has its light again.
@@ -104,7 +104,7 @@ float quiet(vec3 P, out float beside){
   // (Wider and deeper where one looks into the sun: he has his shade side to us there, and all that stands behind him burns.)
   float sunny_=max(dot(u,key)/max(length(u),.01),0.);
   sunny_*=sunny_*sunny_;
-  vec2 e=vec2((beside-1.3*nose)/(4.5+1.3*abs(nose)),(off.y-.3)/4.5)/(1.+sunny_);
+  vec2 e=vec2((beside-1.1*nose)/(5.2+1.1*abs(nose)),(off.y-.3)/4.5)/(1.+.55*sunny_);
   return (1.-smoothstep(.45,1.,length(e)))*smoothstep(.3,.9,t)*(1.-.6*(1.-sunny_)*smoothstep(2.2,4.6,t))*(1.-smoothstep(0.,.7,discNight.w));
 }
 /** And so much its stems lean away from his outline, which way: eighteen degrees at it, and none two wheels beside it. */
@@ -114,7 +114,7 @@ vec2 parted(vec3 P, float beside){
   return vec2(-u.z,u.x)/max(length(u.xz),.05)*clamp(beside/.7,-1.,1.)*(1.-smoothstep(1.,4.6,abs(beside)))*smoothstep(.98,1.1,t)*(1.-smoothstep(2.4,3.8,t));
 }
 /** How much of the sun is left on something green there. */
-float patchy(vec2 lies){ return mix(mix(.15,.8,lies.x),1.2,lies.y); }
+float patchy(vec2 lies){ return mix(mix(.2,.8,lies.x),1.2,lies.y); }
 `
 
 /** What grows near by throws a shadow of its own: a picture of it from the sun (meadow.ts, `shade`), that moves as it moves. */
