@@ -16,11 +16,11 @@ vec3 allRound(vec3 p, vec3 m){
   return texture(marks,vec3(p.zy,${BLOTS}.)).rgb*a.x+texture(marks,vec3(p.xz+.37,${BLOTS}.)).rgb*a.y+texture(marks,vec3(p.xy+.71,${BLOTS}.)).rgb*a.z;
 }
 `
-/** Old snow under the sky: what light there is has gone from grain to grain and comes from all round, from the red clouds too, so in the shade it is a pale grey blue, and lighter than anything beside it. With the blue of the sky alone it was the fullest blue in the game (two art directors, 2027-01-01: "a bath towel"). `sun_`: how much of the sun it has. */
+/** Old snow under the sky: what light there is has gone from grain to grain and comes from all round, from the red clouds too, so in the shade it is a pale grey blue, and lighter than anything beside it; what lies in it, a needle, earth, keeps its colour. With the blue of the sky alone it was the fullest blue in the game (two art directors, 2027-01-01: "a bath towel"). `sun_`: how much of the sun it has. */
 export const WHITED = `
 vec3 whited(vec3 lit, vec3 c, float sun_){
-  float b=bright(lit);
-  return mix(mix(vec3(b),lit,.4)*vec3(1.34,1.33,1.36),lit,sun_)+c*glow*vec3(.8,.84,1.)*.08;
+  float b=max(bright(lit),1e-4), m=max(c.r,max(c.g,c.b)), white_=1.-smoothstep(.16,.4,(m-min(c.r,min(c.g,c.b)))/max(m,.01));
+  return mix(mix(lit,b*vec3(.86,.985,1.3),.72)*1.36,lit,max(sun_,1.-white_))+c*glow*vec3(.8,.84,1.)*.08;
 }
 `
 export const EMBOSSED = `
@@ -140,7 +140,7 @@ void firn(vec3 p, vec3 m, vec3 P, vec3 way, float far, float deep, inout vec3 n,
         for(int i=0;i<2;i++){
           float t=q.x/long_*.5+.5, y=q.y-(who.y-.5)*.5*long_*t*t, lies=smoothstep(.0,.05,t)*(1.-smoothstep(.9,1.,t)), out_=smoothstep(.2,.55,t);
           c*=1.-.3*lies*(1.-smoothstep(0.,.03,abs(y+.008)));
-          c=mix(c,vec3(.185,.092,.05)*(.8+.5*out_),close_*lies*(.35+.65*out_)*(1.-smoothstep(fine*.6,fine*1.5,abs(y))));
+          c=mix(c,vec3(.31,.165,.095)*(.8+.5*out_),close_*lies*(.35+.65*out_)*(1.-smoothstep(fine*.6,fine*1.5,abs(y))));
           q.x+=long_; q=mat2(.955,-.296,.296,.955)*q; q.x-=long_*.9;
         }
       }
