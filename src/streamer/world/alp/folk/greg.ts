@@ -74,7 +74,7 @@ interface Me {
   pose?: GregPose
 }
 /** So many ticks after it has rung that begins, and is over. */
-const LOOKS = 45 + T.round + T.eye
+const LOOKS = 45 + T.round + T.eye, MEETS = 130
 export const SEEN = LOOKS + T.sees
 /** In and out: longer out than in. */
 const breathes = (t: number): number => Math.sin(t * 0.0185 + 0.4 * Math.sin(t * 0.0185))
@@ -149,9 +149,10 @@ export function greg(g: Lies): Actor<Me> {
       }
       // Once it has rung nobody rolls on over his neck before he has been looked at: with W held he comes to rest at the strap, and whoever steers there goes at a walk. (A wall had turned him along itself and down the side.)
       // S, and he is free. He is not stuck either: the engine had fetched whoever pushed on for five seconds.
-      if (rides && s.ride.kind === 'wheel' && me.rang && s.tick - me.rang < LOOKED && a > 1 && s.input.drive >= 0) {
-        // (And as long as the two look at each other he hardly moves at all, or his wheel stands before the ox's nose.)
-        s.ride.v = Math.min(s.ride.v, s.input.lean ? (s.tick - me.rang < SEEN ? 0.2 : 0.9) : Math.cos(s.ride.yaw - g.yaw) > 0.6 ? Math.max(0, (4.6 - a) * 2.4) : 0.9)
+      // And from when that head comes round until one has seen his eye he holds his place, whichever way he steers: he had rolled out of the picture, or before the ox's nose.
+      const since = s.tick - me.rang, meets = me.rang > 0 && since > MEETS && since < SEEN && a > -3
+      if (rides && s.ride.kind === 'wheel' && me.rang && since < LOOKED && (meets || a > 1) && s.input.drive >= 0) {
+        s.ride.v = meets ? clamp(s.ride.v, -0.2, 0.2) : Math.min(s.ride.v, s.input.lean ? 0.9 : Math.cos(s.ride.yaw - g.yaw) > 0.6 ? Math.max(0, (4.6 - a) * 2.4) : 0.9)
         s.ride.stuck = 0
       }
       // One ear each for whatever makes a noise; his head follows only so far.
