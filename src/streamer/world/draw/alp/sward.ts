@@ -51,7 +51,8 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   vec3 over=mix(low_,tall_,high_)*(.88+.5*(fine.r-.5)+.36*(blots(mat2(.6,.8,-.8,.6)*p/27.).b-.5)+.7*(grit.b-.5)*(1.-smoothstep(.04,.2,px)));
   // (Where few blades stand on it the ground is what one sees, and light tufts on dark were camouflage.)
   // Nor is it seen from far: there it is a breath lighter and darker, and from the roof the pasture had been army cloth (a stranger, 2027-01-01).
-  float calm_=smoothstep(75.,145.,far);
+  // (Nor where a weaker machine has few blades left over it: there they had been dark strokes in rows, like scales.)
+  float lacks_=(1.-min(thins.z*thins.w,1.))*smoothstep(thins.x,thins.y,far), calm_=max(smoothstep(75.,145.,far),min(lacks_*1.9,1.));
   over*=mix(.8,mix(mix(.42,1.05,smoothstep(.08,.72,tuft)),mix(.7,.88,tuft),calm_),wide_);
   over*=.94+.3*gusts(p);
   // Where snow has lain it lies flat and brown, as it was in October.
@@ -64,8 +65,7 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   float much=smoothstep(${Math.round(TUFTS * 0.33)}.,${TUFTS}.,far);
   // Where a weaker machine has fewer of them it is the meadow for as much as they do not cover, or its hills were brown: so many are left, and each so much broader.
   // (And lighter for it: what stands has the sun on its tips.)
-  float lacks_=(1.-min(thins.z*thins.w,1.))*smoothstep(thins.x,thins.y,far);
-  much=max(much,lacks_); over*=1.+.6*lacks_;
+  much=max(much,min(lacks_*1.5,1.)); over*=1.+.4*lacks_;
   vec3 c=mix(deep,over,much);
   // A field keeps something of its colour where no flower of it is drawn any more (from a hundred and twenty metres on): in flecks, as far as there is a grain to be seen. The blades over it have it on their tips (blades.ts).
   vec4 field_=fielded(p);

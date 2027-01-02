@@ -55,9 +55,9 @@ export interface Thins { from: number; to: number; left: number; broad: number }
 /** For each quality, the best first. Three wheels round him (`OWN`) nothing is ever missing. (Of high grass more is left, and slimmer: it stands before the sky, and broad it was maize.) */
 export const THINS: readonly { turf: Thins; high: Thins }[] = [
   { turf: { from: 18, to: 36, left: 1, broad: 1 }, high: { from: 16, to: 34, left: 1, broad: 1 } },
-  { turf: { from: 18, to: 36, left: 0.5, broad: 1.6 }, high: { from: 16, to: 34, left: 0.62, broad: 1.3 } },
-  { turf: { from: 16, to: 30, left: 0.32, broad: 1.95 }, high: { from: 13, to: 28, left: 0.48, broad: 1.45 } },
-  { turf: { from: 14, to: 26, left: 0.22, broad: 2.3 }, high: { from: 11, to: 24, left: 0.4, broad: 1.55 } },
+  { turf: { from: 18, to: 36, left: 0.5, broad: 1.6 }, high: { from: 16, to: 34, left: 0.72, broad: 1.15 } },
+  { turf: { from: 16, to: 30, left: 0.32, broad: 1.95 }, high: { from: 13, to: 28, left: 0.58, broad: 1.25 } },
+  { turf: { from: 14, to: 26, left: 0.22, broad: 2.3 }, high: { from: 11, to: 24, left: 0.48, broad: 1.35 } },
 ]
 /** Metres beyond him, three times the width of his wheel, to which everything is there, as long as he is no farther from the lens than that. And the lens for which all of these metres are meant: for a longer one they are more, by how large things are in the picture. */
 const OWN = { round: 8, upto: 26 }, LENS = 0.514
@@ -68,7 +68,7 @@ const GOES = 900
 const FALLEN: readonly (Ring | null)[] = [ring(1.9, 0, 20, 4, 8, 1, 2.4), ring(2.1, 0, 12, 3, 4, 1.2, 2.4), null, null]
 
 /** For each quality: up to how many metres the finest net of a plant is drawn (three wheels at the best, and the second six), the second and the last. */
-export const BLOOM: readonly { near: readonly [number, number, number] }[] = [{ near: [7.8, 16.5, 120] }, { near: [3.5, 12, 120] }, { near: [0, 10.5, 112] }, { near: [0, 7, 110] }]
+export const BLOOM: readonly { near: readonly [number, number, number] }[] = [{ near: [7.8, 16.5, 120] }, { near: [5.5, 16.5, 120] }, { near: [0, 15, 115] }, { near: [0, 11, 110] }]
 /** From so many metres on there are fewer of them, sixteen metres farther no more than that share: the same ones on every machine. */
 const FEWER = { from: 16.5, left: 0.3 }
 /** The far rings of high grass are kept in squares so many times as large. */
