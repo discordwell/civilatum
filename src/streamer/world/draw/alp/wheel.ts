@@ -195,13 +195,13 @@ vec3 finished_(vec3 lit){
     // (When the sun is red it takes the light there is: as bright as at noon it was a lamp over a dark brook.)
     float red_=(1.-smoothstep(.4,.53,glow.b/max(glow.r,.01)))*(1.-discNight.w);
     lit*=1.-.3*red_*sunny_cheese;
-    lit.g=max(lit.g,mix(.56,.52,red_)*lit.r); lit.r=max(lit.r,1.52*lit.g); lit.b=clamp(lit.b,mix(.26,.34,smoothstep(.06,.4,bright(lit)*film.x))*lit.g,.42*lit.g);
+    lit.g=max(lit.g,mix(.56,.52,red_)*lit.r); lit.r=max(lit.r,1.52*lit.g); lit.b=clamp(lit.b,mix(.2,.34,smoothstep(.06,.4,bright(lit)*film.x))*lit.g,.42*lit.g);
     // No brighter than butter, and never white: in full sun the cut had burnt out.
     float b_=bright(lit), most_=.72/max(film.x,.01);
     if(b_>most_){ lit*=(most_+.5*(b_-most_))/b_; b_=bright(lit); }
     // Where it is dark it is amber: under a blue sky it had been khaki.
     float dim_=1.-smoothstep(.08,.42,b_*film.x);
-    lit=mix(lit,b_*mix(vec3(1.72,.87,.22),vec3(1.96,.75,.36),dim_),(1.-sunny_cheese)*.8*dim_);
+    lit=mix(lit,b_*mix(vec3(1.72,.87,.22),vec3(1.82,.81,.24),dim_),(1.-sunny_cheese)*.8*dim_);
   }
   if(cold>0.){
     vec3 silver=mix(before,bright(before)*vec3(1.1,1.,.88),.65);
