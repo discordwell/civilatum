@@ -1,11 +1,14 @@
 import { expect, it } from 'vitest'
 import { box, WORLD } from '../../deadwatch/ending/mesh'
 import { buildNow } from '../land/build'
+import { lens } from '../land/lens'
 import type { Eye, Input, Lens, MapDef, Site, State, V3, World } from '../types'
 import { create, step } from './engine'
 import { eyeOf } from './eye'
 import { beginFall } from './fall'
 import { park } from './park'
+import { cheeseOf } from './skid'
+import { capHigh } from './splat'
 
 // What two art directors would never let out of the house (2027-01-01): "the best moment of the ride ends in its worst picture", each time through one thing that stands between him and the lens.
 
@@ -61,7 +64,8 @@ it('stays over him who lies on something high, and does not go down to the groun
     const e = eyeOf(w, s)
     if (!s.fall || s.fall.still > s.tick || s.fall.him.at[1] < 5) continue
     lies++
-    if (e.at[1] < s.fall.him.at[1]) under++
+    // Heaving it up and hopping onto it he is higher than the lens for a moment; the cheese never is.
+    if (e.at[1] < (s.tick < s.fall.heave ? s.fall.him.at : cheeseOf(s, s.fall).at)[1]) under++
   }
   expect(lies).toBeGreaterThan(30)
   expect(under).toBe(0)
@@ -81,4 +85,27 @@ it('comes down beside him after a deep fall, and sees his face and not his helme
   expect(last).toBeTruthy()
   expect(last!.beside).toBeGreaterThan(4)
   expect(last!.over).toBeLessThan(3)
+})
+
+// Of six falls that two art directors looked at three were "a brown ball": his helmet up in the air was cut off by the edge, and as he ran for his wheel one saw his back (2027-01-02). Whoever moves the lens in a fall, the helmet or his wheel finds it out here.
+it('has his helmet and his cheese in the picture of a fall, and stands where he looks when he goes for that', () => {
+  const w = field(() => {})
+  for (const [kind, lean] of [['tip', 1], ['tip', -1], ['bonk', 0], ['drop', 0]] as const) {
+    let [flew, cut, gone, runs, back] = [0, 0, 0, 0, 0]
+    ride(w, -40, 460, (t) => ({ drive: t < 90 ? 1 : 0 }), (e, s, t) => {
+      if (t === 90) { s.ride.lean = 0.3 * lean; beginFall(w, s, kind) }
+      const f = s.fall
+      if (!f || s.tick >= f.on - 10) return
+      const shot = lens(e, 1600, 900), him = f.him.at, it = cheeseOf(s, f).at, high = capHigh(f, s.tick), lid = shot.see([him[0], him[1] + high + 0.5, him[2]]), cheese = shot.see(it)
+      if (high) { flew++; if (!lid || lid.y < 0 || lid.y > 900) cut++ }
+      if (!cheese || cheese.x < 0 || cheese.x > 1600 || cheese.y < 0 || cheese.y > 900) gone++
+      if (s.tick < f.up || s.tick >= f.heave || Math.hypot(it[0] - him[0], it[2] - him[2]) < 1) return
+      runs++
+      if (Math.cos(Math.atan2(it[2] - him[2], it[0] - him[0]) - Math.atan2(e.at[2] - him[2], e.at[0] - him[0])) < 0) back++
+    })
+    expect(flew, kind).toBeGreaterThan(20)
+    expect(cut, `${kind}: ticks without his helmet`).toBe(0)
+    expect(gone, `${kind}: ticks without his cheese`).toBeLessThan(4)
+    expect(back, `${kind}: ticks of ${runs} from behind`).toBe(0)
+  }
 })

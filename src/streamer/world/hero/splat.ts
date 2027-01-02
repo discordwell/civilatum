@@ -1,7 +1,7 @@
 import { add, cross, len, mix3, turned, unit } from '../../deadwatch/ending/mesh'
 import { clamp, ease, mix, TAU } from '../../roll/math'
 import { between, pair, standing, toward, type Pose } from '../../roll/pose'
-import { CAP, PEELS, capOff, capOn, falls, headway, outOf } from '../ride/splat'
+import { CAP, PEELS, capOff, capOn, capUp, falls, headway, outOf, rises } from '../ride/splat'
 import { along } from '../ride/turns'
 import type { Fall, Frame, Shot, State, V3 } from '../types'
 import { chance, FACES, turnsInto } from './faces'
@@ -90,10 +90,6 @@ function down(p: Pose, s: State, f: Fall): Lies | null {
   return { foot: stands(1, add(h.at, n, 0.03 + 0.8 * Math.sin(Math.PI * out))), press: [1, Math.max(0.05, high), 1], gone: peeks <= 0 }
 }
 
-/** So high over his head it goes, in so many ticks. */
-const UP = { high: 2.1, ticks: 30 }
-const rises = (ticks: number): number => UP.high * (1 - (1 - clamp(ticks / UP.ticks)) ** 2)
-
 /** It flies off. After a plain fall straight up, once over, and down on him where he sits, over his eyes (hero/fall.ts); else it comes down beside him on its round side, and rings and rocks
  * until he has fetched it. */
 export function cap(s: State, f: Fall): ((lid: Frame) => Frame) | undefined {
@@ -105,7 +101,7 @@ export function cap(s: State, f: Fall): ((lid: Frame) => Frame) | undefined {
 function above(lid: Frame, f: Fall, tick: number, back: number): Frame {
   const k = len(lid.x), off = capOff(f), down = clamp((tick - f.still) / (capOn(f) - f.still))
   // Down as things fall, and turned over by then.
-  const high = rises(Math.min(tick, f.still) - off) * (1 - down * down) * (1 - back), way = 0.5 * clamp((Math.min(tick, f.still) - off) / UP.ticks), over = TAU * mix(way, 1, down)
+  const high = rises(Math.min(tick, f.still) - off) * (1 - down * down) * (1 - back), way = 0.5 * capUp(f, tick), over = TAU * mix(way, 1, down)
   const over_: V3 = [f.him.at[0], f.him.at[1] + 0.75, f.him.at[2]]
   const o = add(mix3(lid.o, over_, ease((tick - off) / 6) * (1 - ease(Math.max(down * 1.3 - 0.3, back)))), [0, 1, 0], high)
   const f1 = turned(o, Math.atan2(lid.z[0], lid.z[2]) + 0.5 * Math.sin(over), over * (1 - back), 0.35 * Math.sin(over) * (1 - back))

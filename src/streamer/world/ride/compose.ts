@@ -1,6 +1,8 @@
 import { cross, dot, sub, unit } from '../../deadwatch/ending/mesh'
-import type { Eye, State, V3 } from '../types'
+import type { Eye, Fall, State, V3 } from '../types'
 import { highest, LENS } from './frame'
+import { towerHigh } from './hats'
+import { capHigh } from './splat'
 import { clamp, wrap } from './tuning'
 
 // Where he stands in the picture, on a map whose lens stands level (MapDef.level: the alp). "Frame from the mouse's eyes and the lowest point of the cheese" (an art director, 2027-01-01): of forty-four pictures of a ride his wheel reached the lowest tenth in thirteen, for
@@ -118,8 +120,34 @@ export function asAlways(own: Eye, s: State, at: V3, shape: number): Eye {
 export interface Span { low: V3; top: V3; /** By so much the lowest of him is nearer to the lens than that, in metres: the near edge of his cheese. */ near: number }
 const NEARER = 0.85
 export const FALLEN = { low: 0.72, top: 1.25 } as const
+/** Half of his helmet, and a little. */
+const LID = 0.65
+/** So high over his middle is the highest of him: the tips of his ears, or his helmet up there with all his hats on it. It is the joke of the fall, and it had been out of the picture for nine tenths of a second (two art directors, 2027-01-02). */
+const overHim = (s: State, f: Fall, soon: readonly number[] = NOW): number => { const cap = f.wet ? 0 : Math.max(...soon.map((t) => capHigh(f, s.tick + t))); return cap ? Math.max(FALLEN.top, cap + LID + towerHigh(s)) : FALLEN.top }
+/** Ticks: the picture is open before it is up there, or it would have to nod after it at a hundred degrees a second. */
+const NOW = [0] as const, SOON = [0, 8, 16] as const
+/** A fall, all of it: he and his helmet, a tenth of the height free over that, and his cheese as long as it is not far off: who has fallen off what. He takes no more of the height than `fills`, and his eyes are so far from the top as `eyes` says, if all the rest leaves room for that. `most`: no wider than that; then it is he who counts. */
+const SPILL = { over: 0.1, under: 0.09, side: 0.05, tall: 1.6, broad: 1, high: 0.32, cheese: 1.08, far: [5.6, 7.4] } as const
+export function spills(at: V3, s: State, f: Fall, it: V3, shape: number, fills: number, eyes: number, most: number): { aim: V3; wide: number } {
+  const him = f.him.at, off = (p: V3): number => Math.hypot(p[0] - at[0], p[2] - at[2]) || 1, l = off(him), yaw = Math.atan2(him[2] - at[2], him[0] - at[0]), k = clamp((SPILL.far[1] - Math.hypot(it[0] - him[0], it[2] - him[2])) / (SPILL.far[1] - SPILL.far[0])), free = 1 - SPILL.over - SPILL.under
+  const top = steep(at, [him[0], him[1] + overHim(s, f, SOON), him[2]]), feet = steep(at, [him[0], him[1] - FALLEN.low, him[2]]), face = steep(at, [him[0], him[1] + SPILL.high, him[2]])
+  // His cheese, as far to the side of him as one sees it, and the near edge of it; what is behind the lens is not in the picture.
+  const d = off(it), side = wrap(Math.atan2(it[2] - at[2], it[0] - at[0]) - yaw), is = d > 2.2 && Math.abs(side) < 1.1 && Math.abs(it[1] - him[1]) < 4 ? k : 0, round = Math.atan(SPILL.cheese / d), own = Math.atan(SPILL.broad / l)
+  const within = (u: number): { t: number; aside: number; low: number } => {
+    const low = mix(feet, Math.min(feet, Math.atan2(it[1] - SPILL.cheese - at[1], Math.max(1, d - 0.6))), u), left = Math.min(-own, mix(-own, side - round, u)), right = Math.max(own, mix(own, side + round, u))
+    return { low, aside: (left + right) / 2, t: Math.max(SPILL.tall / fills / 2 / Math.hypot(l, him[1] - at[1]), Math.tan((top - low) / 2) / free, Math.tan((right - left) / 2) / shape / (1 - 2 * SPILL.side)) }
+  }
+  // So much of it as there is room for.
+  const widest = Math.tan(most / 2)
+  let u = is
+  for (let i = 0; i < 6 && u > 0.02 && within(u).t > widest; i++) u *= 0.72
+  const { t: asks, aside, low } = within(u > 0.02 ? u : 0), t = Math.min(asks, widest)
+  let tilt = face + Math.atan((2 * eyes - 1) * t)
+  for (let i = 0; i < 3; i++) { const over = lies(top, tilt, t) - SPILL.over, under = 1 - SPILL.under - lies(low, tilt, t); tilt -= Math.atan((over < 0 ? over : under < 0 ? -under : 0) * 2 * t) }
+  return { wide: 2 * Math.atan(t), aim: [at[0] + Math.cos(yaw + aside) * l, at[1] + Math.tan(clamp(tilt, -1.4, 1.4)) * l, at[2] + Math.sin(yaw + aside) * l] }
+}
 export function spanOf(s: State): Span {
-  if (s.fall) { const [x, y, z] = s.fall.him.at; return { low: [x, y - FALLEN.low, z], top: [x, y + FALLEN.top, z], near: 0.3 } }
+  if (s.fall) { const [x, y, z] = s.fall.him.at; return { low: [x, y - FALLEN.low, z], top: [x, y + overHim(s, s.fall), z], near: 0.3 } }
   const { sole, top, more } = himOf(s)
   return { low: sole, top: [top[0], top[1] + more, top[2]], near: NEARER * (s.ride.kind === 'wheel' ? s.ride.radius : 1) }
 }

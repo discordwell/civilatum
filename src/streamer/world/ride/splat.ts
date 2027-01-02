@@ -32,6 +32,18 @@ export function capOff(f: Fall): number {
 export const falls = (f: Fall): boolean => (!f.again || f.wet) && !f.caught && !f.shot && f.kind !== 'thrown' && (!f.hit || f.hit.how === 'puff')
 /** The tick at which he has it over his eyes; far in the future as long as nobody knows. */
 export const capOn = (f: Fall): number => (falls(f) && f.still < 1e8 ? f.still + (f.wet ? 9 : 15) : 1e9)
+/** So high over his head it goes, in so many ticks. */
+const UP = { high: 2.1, ticks: 30 } as const
+export const rises = (ticks: number): number => UP.high * (1 - (1 - clamp(ticks / UP.ticks)) ** 2)
+/** How far it is on its way: up there half round, and the other half on its way down to him. */
+export const capUp = (f: Fall, tick: number): number => clamp((Math.min(tick, f.still) - capOff(f)) / UP.ticks)
+/** How high over the middle of him it is, in metres, as long as it is in the air; and nought, when he wears it or it lies there: for the lens, for it belongs into the picture (ride/compose.ts). */
+export function capHigh(f: Fall, tick: number): number {
+  const off = capOff(f), gone = tick - off
+  if (gone < 0) return 0
+  if (!falls(f)) return gone < CAP ? 0.5 + (f.hit && f.hit.how !== 'puff' && f.kind !== 'drop' ? rises(f.hit.tick - f.tick - 4) * (1 - gone / CAP) : 0) + 1.7 * Math.sin((Math.PI * gone) / CAP) : 0
+  return tick < capOn(f) ? 0.75 + rises(Math.min(tick, f.still) - off) * (1 - clamp((tick - f.still) / (capOn(f) - f.still)) ** 2) : 0
+}
 /** What one hears of all that. */
 export function rings(s: State, f: Fall): void {
   if (!f.wet && s.tick === (falls(f) ? capOn(f) : capOff(f) + CAP) && s.tick < f.up + 4) say(s, 'lid', 1, f.hit?.at ?? f.him.at)
