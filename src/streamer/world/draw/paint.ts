@@ -123,6 +123,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   share: number
   /** The card is at its first pictures, or the page has its turn. */
   rests(): boolean
+  /** Somebody in the last picture is still coarser than he should be there (troupe.ts): whoever shows one picture and then, at once, another asks before he shows it. */
+  lacks(): boolean
   /** What was compiled for them, and for how many milliseconds the card heard nobody. */
   firsts: readonly [programs: string, ms: number][]
   /** This browser has no WebGL2: it draws nothing, ever. */
@@ -138,7 +140,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     rung = cost.calls
   }
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
-  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, busy() {}, opens() {}, opened: true, parts: 'all', tries: () => [], signs: () => [], rests: () => false, share: 0, firsts: [], cost, none: true }
+  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, busy() {}, opens() {}, opened: true, parts: 'all', tries: () => [], signs: () => [], rests: () => false, lacks: () => false, share: 0, firsts: [], cost, none: true }
   const gl: GL = maybe
   /** So many are laid over each other on a page that stands still: without a card nobody waits for sixteen. */
   const stills = COLLECTS || (isSoft(gl) ? FOUR : SIXTEEN)
@@ -884,7 +886,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     /** All that stands between the light and the lens, as this eye sees it. */
     const leaves = style === 'alp' && !old && !look.fine && !look.waits && !collects
     const seenBy = (view: View): Lens => {
-      if (out('sky')) alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine, k.screen.depth, !!(look.fine || look.waits), rimmed)
+      if (out('sky')) alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine, k.screen.depth, !!(look.fine || look.waits || (look.cut && pace.level() < 2)), rimmed)
       if (steadies) [k.screen, k.spare] = [k.spare, k.screen]
       const hides = leaves ? k.hidden.for(view) : null
       scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, much, meadow, old,
@@ -996,6 +998,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     get share() { return share },
     set share(to) { share = to },
     rests: () => first.rests(share),
+    lacks: () => !!all?.troupe.lacks(),
     /** Until its first picture is whole there is none (null), unless somebody asks for this one and no other: a film, a strip of pictures. */
     draw(w, s, eye, live, hero, look) {
       if (gl.isContextLost()) return null

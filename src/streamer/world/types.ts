@@ -1323,7 +1323,7 @@ export interface Look {
   spot?: { x: number; foot: number; top: number } | null
   /** Nobody sees it run: a picture may take as long as it needs (draw/paint.ts). */
   waits?: boolean
-  /** A cut: gather the meadow and discard unfinished shadow and cover maps from the previous view. */
+  /** A cut: gather the meadow and discard unfinished shadow and cover maps from the previous view; and the clouds over the peaks are there at once, where the machine is not one of the weakest (they come slowly otherwise). */
   cut?: boolean
   /** No sweeps and no shaking. */
   calm?: boolean

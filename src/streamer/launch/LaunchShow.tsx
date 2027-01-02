@@ -105,7 +105,7 @@ export function LaunchShow({ at: now, life = now, asks, waited, onPress, l, name
             <div className="st-picture" hidden={!where} style={on}>
               <Pictures t={at} life={life} w={fit.w} h={fit.h} bw={on.width} bh={on.height} still={still} run={run} late={late}/>
             </div>
-            <div className="st-sheet st-front" style={sheet}><Arrow t={at}/><Left t={at}/><Title t={at}/></div>
+            <div className="st-sheet st-front" style={sheet}><Arrow t={at}/><Left t={at}/><Title t={at} high={fit.h / fit.k / PAGE.h}/></div>
           </div>}
         </div>
       </div>

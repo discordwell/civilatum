@@ -202,6 +202,8 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         if (it.afar) yield* net(it, AFAR)
       }
     },
+    /** Somebody in the last picture has a coarser net than he should have there: the finer one is not made yet. */
+    lacks: (): boolean => missed.size > 0,
     /** Who is in this picture. From number `others` on they belong to him. `herds` do not come through the sink. */
     fill(ones: readonly One[], others: number, { view, see, height, him, sun, slow, blurs = Infinity, waits, goes, falls }: Looked, herds: readonly Herd[] = []): void {
       const begun = performance.now()
