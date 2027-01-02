@@ -68,14 +68,21 @@ float egged(vec3 o, vec3 d, vec3 at_, vec3 r, inout vec3 n_){
 }
 /** He in an eye: his wheel, his belly, his face, two ears and the helmet, no more than one makes out in there. a: whether he is there at all. */
 vec4 himIn(vec3 o, vec3 d){
-  vec3 at_=foot.xyz, hub=at_+vec3(0.,1.3,0.), f=vec3(cos(tide.z),0.,-sin(tide.z)), s=vec3(-f.z,0.,f.x), n_=vec3(0.,1.,0.), m=n_, c=vec3(0.);
+  // He is in it nearer than he is, and stands on the line of its mountains, or he would be a dot on the lower lid and his wheel behind it.
+  vec3 off_=foot.xyz+vec3(0.,2.3,0.)-o;
+  float far_=length(off_);
+  off_.y=.42*length(off_.xz);
+  off_*=min(far_,2.6+.22*max(far_-2.6,0.))/max(length(off_),.01);
+  vec3 at_=o+off_-vec3(0.,2.3,0.), hub=at_+vec3(0.,1.3,0.), f=vec3(cos(tide.z),0.,-sin(tide.z)), s=vec3(-f.z,0.,f.x), n_=vec3(0.,1.,0.), m=n_, c=vec3(0.);
   // Nobody looks for him where he cannot be.
   vec3 to=at_+vec3(0.,2.3,0.)-o;
   float along=dot(to,d);
   if(along<0.||length(to-d*along)>3.4) return vec4(0.);
   float best=1e4, t;
   t=egged(o,d,hub,vec3(1.3)-.8*abs(s),m);
-  if(t>0.&&t<best){ best=t; n_=m; vec3 q=o+d*t-hub; c=mix(vec3(.93,.55,.09),vec3(.62,.05,.03),smoothstep(1.1,1.18,length(q-s*dot(q,s)))); }
+  if(t>0.&&t<best){ best=t; n_=m; vec3 q=o+d*t-hub; float out_=length(q-s*dot(q,s));
+    // His cheese in its red wax, with the label on its side (alp/wheel.ts, label.ts).
+    c=mix(mix(vec3(1.,.52,.04),vec3(.96,.86,.62),smoothstep(.52,.6,out_)),vec3(.36,.016,.018),smoothstep(.98,1.06,out_)); }
   t=egged(o,d,at_+vec3(0.,3.,0.),vec3(.5,.62,.5),m);
   if(t>0.&&t<best){ best=t; n_=m; c=mix(vec3(.42,.2,.08),vec3(.9,.78,.6),smoothstep(.2,.7,dot(m,f))); }
   t=egged(o,d,at_+vec3(0.,3.8,0.)+f*.1,vec3(.7,.6,.7),m);
@@ -88,7 +95,7 @@ vec4 himIn(vec3 o, vec3 d){
   t=egged(o,d,at_+vec3(0.,4.2,0.)+f*.05,vec3(.72,.46,.72),m);
   if(t>0.&&t<best){ best=t; n_=m; c=vec3(.95,.62,.05); }
   if(best>9e3) return vec4(0.);
-  return vec4(c*(glow*max(dot(n_,key),0.)+shade*(.7+.3*n_.y)),1.);
+  return vec4(c*(glow*max(dot(n_,key),0.)+shade*(.7+.3*n_.y))*vec3(1.35,1.1,.82),1.);
 }
 #endif
 `
@@ -241,7 +248,8 @@ export const COAT_STUFFS = `
     soft=1.; shine=mix(.22,1.5,worn); tight=mix(14.,90.,worn); mirror_=mix(.15,1.1,worn);
     float k=max(marks_.z<8.?marks_.z:.13,.004), cell=cracked(Q/k), bump=smoothstep(0.,.34,cell), seen=1.-smoothstep(.12,.5,px/k);
     relief=k*.09*bump*seen;
-    c*=mix(1.,.86+.16*bump,seen)*(.8+.38*tuft.r);
+    // (The grain of a nose says so itself how wide it is; it has to be seen from as far off as his eye.)
+    c*=mix(1.,mix(.86,.78,step(marks_.z,1.))+mix(.16,.27,step(marks_.z,1.))*bump,seen)*(.8+.38*tuft.r);
     c=mix(c,c*vec3(1.2,.72,.66),(1.-smoothstep(.2,.8,open))*.5);
     glint=.35+.65*nap.r; rough_=.08*(1.-worn); wavy=.08;
   }else if(K==Hoof){

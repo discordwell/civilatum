@@ -32,6 +32,11 @@ function comes(m: Mind, is: Muse, who?: string): void {
   if (is === 'grins' || is === 'laughs') m.since = 0
   Object.assign(m, { is, at: 0, nth: m.nth + 1, lasts: ticks(is, m.nth + 1), who })
 }
+/** Somebody is there whom he should see now: he looks after him, unless something has him that is more than a thought (games/alp/shots.ts). */
+export function notices(r: Wheel, who: string): void {
+  const m = poise(r).mind
+  if (m && !r.danger && m.is !== 'laughs' && m.is !== 'glad') comes(m, 'sees', who)
+}
 /** Where whoever he looks after is now. */
 export const whereIs = (s: State, who: string | undefined): V3 | null => {
   const at = who === undefined ? null : (s.cast[who] as { at?: unknown } | undefined)?.at
