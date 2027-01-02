@@ -118,6 +118,8 @@ void main(){
   }
   // And of the heads some are half open, and a few all but shut.
   float l_=length(o.xz), past_=l_-whose.z, fold_=whose.w*smoothstep(.58,.97,fract(k.x*7.71+k.w*3.13));
+  // At night all of them are half shut, each as far as it likes.
+  if(moonlight>0.) fold_=max(fold_,whose.w*moonlight*mix(.5,.95,fract(k.x*3.37+k.w*5.19)));
   if(pos.w>1.5&&past_>0.&&fold_>0.){
     vec2 e=o.xz/l_;
     // (One side of it is ahead of the other, or it is a shuttlecock.)
@@ -299,6 +301,8 @@ void main(){
     float pale=dot(lit,vec3(.048,.82,.096));
     vec3 blue=pale*vec3(.61,.84,1.23);
     if(petal_) blue+=lit.r*vec3(.064,.004,.007);
+    // (A daisy has a yellow heart by the moon too: grey to the heart they had been cut out of tin.)
+    if(m==3.) blue=mix(blue,bright(lit)*vec3(1.3,1.,.46),.85);
     lit=mix(lit,blue,moonlight*(1.-.7*colours_));
   }
   if(lamps_>0.) lit+=lanterned(own,through,n)*(.4+.6*C_a.a);
