@@ -1,4 +1,4 @@
-import { add, cross, dice, dot, mul, sub, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, cross, dot, mul, sub, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { clamp, hash, hills, mix, rise } from '../../../land/noise'
 import { ALP } from '../../stuff'
 import { barked, LONG, mossy, ROUND } from './bark'
@@ -106,7 +106,7 @@ const SHELLS = 5
 /** How far shell `n` stands out at an end: long fibres in groups, here a slab and there a gap, hairs between them; and the farther in the shorter, for there it has rotted longest. */
 const stands = (a: number, n: number, k: number): number => {
   const long = 0.5 + 0.5 * round(a, 26, 111 + k * 9 + n), thin = 0.5 + 0.5 * round(a, 150, 113 + k * 9 + n), gone = rise(0.28, 0.5, round(a, 15, 171 + k * 9 + n))
-  return wood(a, k) - 0.12 - 0.1 * n + 0.46 * long * long + 0.2 * thin ** 2 * long - 0.5 * gone
+  return wood(a, k) - 0.12 - 0.1 * n + 0.42 * long * long + 0.34 * thin ** 3 * (0.35 + long) - 0.5 * gone
 }
 /** From so far back on the bark over its broken edge, then shell by shell in, up and down each, into the hollow. */
 function* lip(s: Sink, k: number, point: Point, hollow_: (ahead: number, a: number) => V3, radial: (a: number) => V3): Generator<void> {
@@ -128,15 +128,6 @@ function* lip(s: Sink, k: number, point: Point, hollow_: (ahead: number, a: numb
     // (Of two that meet at a corner each has the paint of its own stuff: bark up to its broken edge, wood from there on.)
     paint: (i, j, p, n) => { const { v, a, t } = all[j]![i]!; return j < 2 ? bark(a, v, p, n) : torn(rise(1, 0.86, t), rise(0.05, 0.5, t), v) },
   })
-  // And single splinters, each as long as it likes: three sides, and a point.
-  s.room(90 * 9)
-  for (let n = 0; n < 90; n++) {
-    const d = (q: number): number => dice(n * 7.3 + k * 91 + q), a = angle(d(1)), t = 0.04 + 0.7 * d(2) ** 1.5, v = along(k, stands(a, Math.floor(t * SHELLS), k)) - e * 0.14, r = mix(outer(a, v) - 0.2, inner(a, v), t)
-    if (LOG.up + Math.sin(a) * r < 0.35) continue
-    const foot = point(v, a, r), long = 0.2 + 0.6 * d(3) ** 2.6, w = 0.06 + 0.07 * d(4), side = cross(radial(a), X), go = unit(add(add(mul(X, e), radial(a), 0.35 * (d(5) - 0.4)), side, 0.3 * (d(6) - 0.5))), tip = add(foot, go, long)
-    const three = [0, 1, 2].map((q): V3 => { const b = q * 2.094 + d(7) * 6; return add(add(foot, radial(a), Math.cos(b) * w * 0.55), side, Math.sin(b) * w * 1.7) }), c = torn(1, rise(0.05, 0.5, t), v)
-    for (let q = 0; q < 3; q++) { const [x, y] = [three[q]!, three[(q + 1) % 3]!], m = unit(cross(sub(y, x), sub(tip, x))), f = Math.sign(dot(m, sub(x, foot))) || 1; for (const o of [x, y, tip]) s.corner(o[0], o[1], o[2], m[0] * f, m[1] * f, m[2] * f, c, ALP.rot) }
-  }
 }
 /** The bark has grown up round the branch that was there, and made a rim; the branch has rotted out of it. */
 function* knot(s: Sink, point: Point, hollow_: (ahead: number, a: number) => V3, radial: (a: number) => V3): Generator<void> {

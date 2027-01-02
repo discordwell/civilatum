@@ -165,7 +165,7 @@ vec3 gilled(vec3 P, vec3 n, vec3 paint, vec3 way){
   return c*(glow*sun*through+dome(vec3(n.x,-.4,n.z))*r.a*1.2+r.rgb*2.2+(glow*sun*.05+shade*.03)*vec3(.9,1.,.6));
 }
 /**
- * The fallen trunk from inside (alp/places/wood/log.ts), and the torn wood at its ends. Its fibres run along it, and it has gone soft in stripes: brown, ochre, here and there a crack across. Its paint says how freshly it is torn there, and how deep: grey where it has stood in the rain, honey where the bark lay over it until last winter.
+ * The fallen trunk from inside (alp/places/wood/log.ts), and the torn wood at its ends. Its fibres run along it, and it has gone soft in stripes: brown, ochre, hard ridges and dark between them. Its paint says how freshly it is torn there, and how deep: grey where it has stood in the rain, honey where the bark lay over it until last winter.
  * At its foot lies the earth that has been carried in, and rises into the walls; no line says where the one ends and the other begins. (The land had looked through the bottom of it there, a stone plank cut out with scissors: two art directors, 2027-01-02.) What light there is comes from its two mouths, so whatever stands out of the wall has a side towards
  * the day; and from the patch of sun that falls through its knot-hole. The darkest place is brown.
  */
@@ -182,25 +182,22 @@ vec3 rotten(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
   float ridge=blots(vec2(p.x*.62,p.y*.13)+.17).g*.5+blots(vec2(p.x*.8,p.y*.47)+.6).b*.5;
   vec3 c=mix(vec3(.24,.195,.145),vec3(.56,.47,.345),smoothstep(.05,.95,.5*fibre+.5*(ridge-.5)+.45*(big.g-.5)+.27));
   c*=mix(.76,1.08,smoothstep(.22,.66,ridge))*(.88+.24*mid.b);
-  // A crack across it now and then, where it falls apart into cubes.
-  float at_=p.y/1.3+(mid.b-.5)*1.3+floor(p.x/.8+mid.r)*.37, crack=smoothstep(.44,.5,abs(fract(at_)-.5))*smoothstep(.42,.56,big.r+.4*(mid.g-.5))*(1.-fresh);
-  c*=mix(1.,.45,crack*fine);
   // Torn: silver outside, honey within, and dark between two fibres. Who looks at its end sees its years, each broken a little higher or lower than the next, and along it the fibres themselves.
   float end_=fresh*smoothstep(.45,.85,abs(dot(n,AX))), years=(r_+.05*sin(p.x*1.1)+.035*(mid.b-.5))*9.5, late=smoothstep(.4,.95,fract(years)), step_=blots(vec2(floor(years)*.37,p.x*.21)).g;
-  vec3 broken_=mix(vec3(.575,.55,.50),vec3(.63,.47,.31),smoothstep(.05,.75,deep_+.5*(mid.g-.5)))*mix(.55+.75*smoothstep(.15,.75,fibre),(1.08-.42*late)*(.62+.62*step_),end_);
+  vec3 broken_=mix(vec3(.575,.55,.50),vec3(.63,.47,.31),smoothstep(.05,.75,deep_+.5*(mid.g-.5)))*mix(.55+.75*smoothstep(.15,.75,fibre),(1.1-.24*late)*(.74+.42*step_)*(1.-.5*(1.-smoothstep(.012,.05,abs(fract(p.x*.29+.16*(mid.r-.5)+.1*step_)-.5)*3.4))),end_);
   c=mix(c,broken_,fresh);
-  vec3 m=carved(n,P,p,(vec2(t.r*2.-1.,0.)+.7*vec2(t2.r*2.-1.,0.)+vec2(0.,(fract(at_)-.5)*crack))*fine*mix(.9,1.2,fresh)*(1.-.75*end_));
+  vec3 m=carved(n,P,p,(vec2(t.r*2.-1.,0.)+.7*vec2(t2.r*2.-1.,0.))*fine*mix(.9,1.2,fresh)*(1.-.75*end_));
   m=normalize(m+end_*fine*(blots(vec2(P.x-P.z,P.y)*1.3)-.5)*.8);
   // The earth on its floor: what lies lower than a hand over that is earth, and more where somebody has come near the wall.
   float over=L.y+${LOG.up.toFixed(2)}-.09*L.x*L.x, earth=1.-smoothstep(.12,.8,over+.8*(big.b-.5)+.35*(mid.b-.5)+.3*(g.b-.5)*fine);
   if(earth>0.){
     vec4 e=tiled(P.xz,${TILE.needles}.,${METRES.needles.toFixed(1)});
-    vec3 wide=blots(P.xz/4.3+.4), own=mix(vec3(.395,.31,.225),vec3(.57,.465,.345),smoothstep(.3,.7,wide.g*.6+big.r*.4))*(1.+.75*(g.b-.45)*fine+.3*(e.b-.5)*fine);
+    vec3 wide=blots(P.xz/4.3+.4), own=mix(vec3(.395,.31,.225),vec3(.57,.465,.345),smoothstep(.3,.7,wide.g*.6+big.r*.4))*(1.+.5*(blots(P.xz*1.9+.3).g-.5)+.45*(e.b-.5)*fine);
     // Needles lie in it, fewer and fewer the farther in; and where he rolls it is trodden hard, and paler.
     own=mix(own,mix(vec3(.36,.27,.2),vec3(.6,.37,.2),e.a),smoothstep(.62,.75,e.b+.25*(day-.6))*fine*.8);
-    own=mix(own,vec3(.60,.47,.34)*(.85+.3*g.b),.5*(1.-smoothstep(.5,1.5,abs(L.x)+.5*(wide.r-.5))));
+    own=mix(own,vec3(.60,.47,.34)*(.85+.3*wide.b),.5*(1.-smoothstep(.5,1.5,abs(L.x)+.5*(wide.r-.5))));
     c=mix(c,own,earth);
-    m=normalize(mix(m,n+vec3(e.r*2.-1.+g.r-.5,0.,e.g*2.-1.+g.g-.5)*.55*fine,earth));
+    m=normalize(mix(m,n+vec3(e.r*2.-1.,0.,e.g*2.-1.)*.6*fine,earth));
   }
   float sun=sunHere, knot_=exp(-(L.z-${(LOG.hole - 1).toFixed(1)})*(L.z-${(LOG.hole - 1).toFixed(1)})/9.), damp=smoothstep(.5,.74,max(day*.72*smoothstep(-1.1,.35,n.y+1.1*(mid.r-.5)),.78*knot_)+.3*(g.b-.4)+(big.r-.5)*.8-.3*(ridge-.5))*(1.-earth)*(1.-.85*fresh);
   // How much of the day comes in to here from each of its two mouths, and how much of it falls on this side of whatever stands out.
