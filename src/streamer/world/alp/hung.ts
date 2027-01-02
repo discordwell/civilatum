@@ -20,6 +20,8 @@ export interface Hung {
   burns?(s: State): number
   /** How strong the pool of it is by day and in the red of the evening, 1 as the yard's two. At night it is the flame itself that lights what is round it. */
   strong?: number
+  /** How far its wick is turned up at night, 1 as all the others; less for a night light over somebody who sleeps. */
+  wick?: number
   seen?: number
 }
 interface Sways { much: number; tick: number; /** How far it hangs over, to two sides, and how fast that changes. */ over: [number, number]; v: [number, number]; knocked: number }
@@ -27,7 +29,7 @@ interface Sways { much: number; tick: number; /** How far it hangs over, to two 
 const FLAME = 2.5
 const flickers = (tick: number, at: V3, much: number): number => 1 - much + much * Math.sin(tick / 7 + at[0]) * Math.sin(tick / 3.1 + at[2])
 const atDusk = (s: State): number => ((s.night ?? 0) > 0.08 ? 1 : 0)
-export function hung(site: Site, { id, at, pool, r, burns = atDusk, strong = 1, seen = 330 }: Hung): void {
+export function hung(site: Site, { id, at, pool, r, burns = atDusk, strong = 1, wick = 1, seen = 330 }: Hung): void {
   site.actor<Sways>({
     id, at, wakes: Math.min(190, seen), seen,
     begin: () => ({ much: 0, tick: 0, over: [0, 0], v: [0, 0], knocked: -999 }),
@@ -62,7 +64,7 @@ export function hung(site: Site, { id, at, pool, r, burns = atDusk, strong = 1, 
     lamps(me, s) {
       const as = flameAt(told(s).hour ?? 0)
       // It swings with what it burns in.
-      return me.much < 0.05 || !as ? [] : [{ at: [at[0] + FLAME * me.over[0], at[1] - FLAME, at[2] + FLAME * me.over[1]], much: 7 * as * me.much * flickers(me.tick, at, 0.05), tin: { turn: Math.PI / 4, over: 0.55, under: 0.95 } }]
+      return me.much < 0.05 || !as ? [] : [{ at: [at[0] + FLAME * me.over[0], at[1] - FLAME, at[2] + FLAME * me.over[1]], much: 7 * wick * as * me.much * flickers(me.tick, at, 0.05), tin: { turn: Math.PI / 4, over: 0.55, under: 0.95 } }]
     },
   })
 }

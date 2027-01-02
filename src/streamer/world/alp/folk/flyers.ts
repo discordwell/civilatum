@@ -4,6 +4,7 @@ import { figure, show, type Figure, type Skin } from '../../cast/craft/figure'
 import { at, atIn } from '../../cast/paint'
 import { say } from '../../ride/moments'
 import type { Site, State, V3 as P, World } from '../../types'
+import { FLIERS, fliers, type Flies } from '../worms'
 import { BUTTERFLIES } from './insects'
 import { looking, Pen, rolled, sizedBy } from './pen'
 import { fliesNear } from './staged'
@@ -123,14 +124,13 @@ const WORM = figure({
   ],
   afar: [{ stuff: 'hard', paint: 'lamp', bone: 'lamp', line: { path: (t) => [-0.1 - 0.1 * t, -0.02, 0], r: (t) => 0.055 * Math.sin(Math.PI * (0.12 + 0.76 * t)), steps: 4, sides: 7 } }],
 })
-const SQUARE = 15, WORMS = 1, NEAR = 3
-interface WormMe { tick: number; night: number; him: V3; /** How long he has stood still, and how far they have come to him: 0 to 1. */ still: number; come: number }
-/** One here, one there, over the grass, wherever it is dark. Each goes out and on again, and whoever stands still has them round him. A dark one nobody sees: he would only be a fly. */
+interface WormMe extends Flies { /** How long he has stood still. */ still: number }
+/** The beetles themselves: where each is, and how bright its lamp, says alp/worms.ts, and the painter draws that as a light (draw/motes.ts). A dark one nobody sees: he would only be a fly. */
 function glowworms(site: Site): void {
   let world: World | null = null
   const pen = new Pen(WORM as unknown as Figure, { lamp: [2.4, 3.6, 0.9] })
   site.actor<WormMe>({
-    id: 'glowworms', at: [0, 0, 0], wakes: 1e5, seen: 1e5, roams: true,
+    id: FLIERS, at: [0, 0, 0], wakes: 1e5, seen: 1e5, roams: true,
     begin: () => ({ tick: 0, night: 0, him: [0, 0, 0], still: 0, come: 0 }),
     step(me, s, w) {
       world = w
@@ -143,23 +143,10 @@ function glowworms(site: Site): void {
     draw() {},
     herds(me) {
       pen.n = 0
-      const w = world
-      if (me.night > 0.02 && w) {
-        const now = me.tick / 60, [i, j] = [Math.floor(me.him[0] / SQUARE), Math.floor(me.him[2] / SQUARE)]
-        for (let b = j - NEAR; b <= j + NEAR; b++) for (let a = i - NEAR; a <= i + NEAR; a++) for (let k = 0; k < WORMS; k++) {
-          const id = Math.abs(a * 131 + b * 47 + k * 17) + 5, lit = me.night * smooth(0.5 + 0.75 * Math.sin(now * (0.9 + 0.5 * dice(id + 7)) + id)) * (0.75 + 0.5 * dice(id + 8))
-          if (lit < 0.06) continue
-          const x0 = (a + dice(id + 1)) * SQUARE, z0 = (b + dice(id + 2)) * SQUARE, g = w.solid.under(x0, me.him[1] + 40, z0), y0 = g?.y ?? 0
-          if (g?.floor !== 'grass' || y0 < 4) continue
-          // Those from close by get to him; from farther away they are still on their way.
-          const come = smooth(me.come * 1.5 - Math.hypot(x0 - me.him[0], z0 - me.him[2]) / 95), wide = 2.2 + 3.4 * dice(id + 5)
-          const go = (at_: number): V3 => {
-            const t = at_ * 0.22 + dice(id) * 40, turn = id * 2.4 + at_ * (0.25 + 0.2 * dice(id + 4))
-            return mix3([x0 + 3 * Math.sin(t * 1.3), y0 + 1.1 + 1.6 * dice(id + 3) + 0.7 * Math.sin(t * 3.1), z0 + 3 * Math.cos(t)], [me.him[0] + Math.cos(turn) * wide, me.him[1] + 0.8 + 3.6 * dice(id + 6) + 0.4 * Math.sin(t * 4), me.him[2] + Math.sin(turn) * wide], come)
-          }
-          const o = go(now), q = go(now + 0.1), f = looking(o, [q[0] - o[0] + 1e-4, (q[1] - o[1]) * 0.5 + 0.004, q[2] - o[2]]), beat = 0.5 + 0.9 * Math.sin(now * 119 + id)
-          pen.put(sizedBy(f, 0.6), (n) => (n === 'lamp' ? sizedBy({ ...f, o: atIn(f, [-0.09, -0.012, 0]) }, lit * 1.25) : n === 'wingR' ? -beat : n === 'wingL' ? beat : 0), id)
-        }
+      for (const { id, at: o, next: q } of world ? fliers(world, me) : []) {
+        const f = looking(o, [q[0] - o[0] + 1e-4, (q[1] - o[1]) * 0.5 + 0.004, q[2] - o[2]]), beat = 0.5 + 0.9 * Math.sin((me.tick / 60) * 119 + id)
+        // (Its lamp is the light itself: a bead with seven sides before that had been a hexagon.)
+        pen.put(sizedBy(f, 0.6), (n) => (n === 'lamp' ? sizedBy({ ...f, o: atIn(f, [-0.09, -0.012, 0]) }, 0.3) : n === 'wingR' ? -beat : n === 'wingL' ? beat : 0), id)
       }
       return [pen.done()]
     },

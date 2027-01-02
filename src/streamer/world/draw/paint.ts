@@ -3,7 +3,8 @@
 import { add, dot, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { FAMILIES, OTHERS, REST, WOODS } from './alp/families'
 import { worn } from './alp/worn'
-import { besideThem, lampsOf } from './alp/lamps'
+import type { Worm } from '../alp/worms'
+import { besideThem, hazes, lampsOf } from './alp/lamps'
 import { conesOf } from './cones'
 import { herdsOf } from './crowd'
 import type { Piece } from './cuts'
@@ -148,6 +149,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   const pace = easing(isFirm(gl), isAble(gl)), rush = rushing(), goes = goings()
   /** What stands still and is not there in this picture (Still.there). */
   let gone: readonly Block[] = []
+  /** The glow-worms in this picture. */
+  let worms: readonly Worm[] = []
   /** Where in the last picture something lay like glass over what is behind it. */
   let rimmed: Part | null = null
   const falls = dusk()
@@ -633,10 +636,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       bay(true)
       gl.colorMask(true, true, true, true)
     }
-    if (set.motes && fine > 1 && out('dust')) {
+    // (A weaker machine has no dust in the light. But it has the glow-worms: under the spruces they are what shows the way.)
+    if (set.motes && (fine > 1 || worms.length) && out('dust')) {
       begin(set.motes)
       gl.colorMask(true, true, true, false)
-      drawMotes(gl, set.motes, view, cost, style === 'alp' ? k.alp().swarm(s.ride.at) : undefined)
+      drawMotes(gl, set.motes, view, cost, style === 'alp' ? k.alp().swarm(s.ride.at) : undefined, worms, fine > 1)
       gl.colorMask(true, true, true, true)
     }
     was('he')
@@ -871,7 +875,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     alp?.back(...k.bounce.much())
     alp?.stands(s)
     const lamps = alp ? lampsOf(w, s) : []
-    alp?.lamps(hour, lamps, k.live.skins, besideThem(w, s, lamps))
+    worms = alp?.worms(w, s, eye.at) ?? []
+    alp?.lamps(hour, hazes(lamps, goes), k.live.skins, besideThem(w, s, lamps), alp.shines(worms, s.fall?.him.at ?? s.ride.at))
     alp?.other(hour, s.tick / 60, eye.at)
     // In its shadow a thing is no finer than it is itself.
     dark.draw((what, vp, how, moving, { piece, ...only } = {}) => standing(what, k, dark.flat, vp, eye.at, { ...how, grain: [how.grain?.[0] ?? 0, grain] }, moving, k.wind.calm, piece, undefined, only), was)
