@@ -493,7 +493,7 @@ void main(){
   bool metal_=K==Hat||K==Badge, leather_=K==Tape||K==Hem, painted_=metal_||leather_||wheel_;
   if(metal_) enamelled(n,V,px);
   else if(leather_) leathered(n,V,px);
-  else if(wheel_) wheeled(n,d,V,sun,r,behind_,px);
+  else if(wheel_) wheeled(n,d,V,sun,behind_,px);
   if(painted_){
     lit=(painted(paint_,looks,sun,r,waxy)+paint_*lamp_)*keeps;
     if(metal_&&moonlight>0.){
