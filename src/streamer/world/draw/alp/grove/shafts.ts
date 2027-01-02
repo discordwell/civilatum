@@ -1,5 +1,5 @@
 // The light one sees in the air of the wood: a shaft for each place where the sun comes down (alp/places/wood/plan.ts), and the dust that hangs in it. Each is a leaning pillar whose far side is drawn; for every point of it the way of the eye through the
-// pillar is known in one go, and looked at in a few places. So it costs what a fog costs, and only where there is one.
+// pillar is known in one go, and looked at in a few places. So it costs what a fog costs, and only where there is one. Both are laid over the picture as light, `s+d-sd` (index.ts): what is there already is never darker for it.
 import { AIR } from '../../light'
 import { CROSSES } from '../../../alp/places/wood/plan'
 import { NEAR } from '../../eye'
@@ -92,7 +92,7 @@ void main(){
   much*=smoothstep(1.,9.,t1)*(1.-.35*smoothstep(60.,150.,t0));
   float cover=(1.-exp(-much))*(thick_>1.?.62:1.);
   vec3 lit=glow*(thick_>1.?vec3(.7,.56,.36):vec3(.62,.58,.46))+shade*.05;
-  color=vec4(packed(lit),cover);
+  color=vec4(packed(lit)*cover,0.);
 }`
 
 export const DUST_VERTEX = `
@@ -138,5 +138,5 @@ ${DEPTH}
 void main(){
   float r=dot(U,U), a=C_.a*exp(-r*2.6)*(1.-smoothstep(.7,1.,r));
   if(a<.004||${NEAR}/max(1.-texelFetch(depth,ivec2(gl_FragCoord.xy),0).r,1e-6)<${NEAR}/max(1.-gl_FragCoord.z,1e-6)) discard;
-  color=vec4(packed(C_.rgb),min(a,1.));
+  color=vec4(packed(C_.rgb)*min(a,1.),0.);
 }`

@@ -152,7 +152,15 @@ void main(){
 #if !OF
   for(int k=0;k<${GOING};k++) if(int(goes[k].x)==i+1) gone_=goes[k].y;
   // Wire only gets thinner (Prop.thins).
-  if(gone_<0.){ p+=n*.03*gone_; gone_=0.; }
+  if(gone_<0.){
+    p+=n*.03*gone_;
+#ifdef ON_ALP
+    // And what of it is right before the lens goes, mesh by mesh: one of them had stood in the sky as a bent black pipe (two art directors, 2027-01-02).
+    gone_=1.-smoothstep(3.,4.4,length(p-eye));
+#else
+    gone_=0.;
+#endif
+  }
 #endif
   p.y+=swell(o.xz)*1.5;
 #ifdef BOTH

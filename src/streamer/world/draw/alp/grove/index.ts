@@ -248,6 +248,8 @@ export function groves(gl: GL, w: World) {
         gl.uniformMatrix4fv(p.at('vp'), false, view.vp)
       }
       web.draw(s, webOf(s), view, told, level, cost)
+      // Light in the air only ever adds to what is behind it. Laid over the picture in its own colour it was darker than the clouds as soon as the sun had gone: black bars between the trunks (two art directors, 2027-01-02).
+      gl.blendFunc(gl.ONE_MINUS_DST_COLOR, gl.ONE)
       told(shaft)
       gl.uniform1f(shaft.at('steps'), [6, 5, 4, 3][level]!)
       gl.enable(gl.CULL_FACE)
