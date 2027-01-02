@@ -53,12 +53,17 @@ const HEDGEHOG_FIGURE = figure({
 })
 
 const ME = {}
+/** Up there he takes half a step so often a second, now with the one foot and now with the other, for so much of the time between two; so high, so far aside and ahead. And so much of the lean of what is under him he takes back, for he would like to stand upright. */
+const STEPS = { often: 0.62, takes: 0.2, high: 0.2, aside: 0.3, ahead: 0.16 } as const, LEANS = 0.5
+const own_ = (me?: object): number => ((me as { nth?: number } | undefined)?.nth ?? 0) * 0.37
 export function hedgehog(s: Sink, p: LiftPose): void {
   const { now } = p, own = Soft.of(p.me ?? ME, now), rides = p.does === 'rides', air = p.does === 'flies', walks = p.does === 'runs' || p.does === 'walks'
   // Rolled up: in the air, where he has fallen, and before every bend.
   const ball = own.to('ball', air ? 1 : p.does === 'sits' ? 1 - smooth((p.t - 0.35) / 0.35) : clamp((p.danger - 0.55) * 3), 14), sorry = own.to('sorry', rides ? 1 : p.does === 'cross' ? 1 : 0.35, 3)
+  // Half a step to one side, and half a one back: what he stands on is never still.
+  const beat = rides && !ball ? now * STEPS.often + own_(p.me) : 0, nth = Math.floor(beat), step_ = rides && !ball ? Math.sin(Math.PI * clamp((beat - nth) / STEPS.takes)) : 0, foot = nth % 2 ? 1 : -1
   const c = now * 13, bob = walks ? Math.abs(Math.sin(c)) * 0.07 : 0, b = breath(now, 3)
-  const body = at(WORLD, [0, bob, 0], walks ? 0.06 * Math.sin(c) : 0, walks ? 0.07 * Math.cos(c) : -0.1 * p.lean, 0), mid = at(body, MIDDLE, 0, 0, 0.03 * Math.sin(now * 0.8) + (rides ? -0.04 : 0))
+  const body = at(WORLD, [0, bob, 0], walks ? 0.06 * Math.sin(c) : 0, walks ? 0.07 * Math.cos(c) : -(rides ? LEANS : 0.1) * p.lean + 0.05 * foot * step_, 0), mid = at(body, MIDDLE, 0, 0, 0.03 * Math.sin(now * 0.8) + (rides ? -0.04 : 0))
   const him = p.him && !p.asleep ? regard({ now, seed: 3, him: p.him, me: p.me ?? ME }, at(body, HEAD), 0.5) : regard({ now, seed: 3, him: null, me: p.me ?? ME }, at(body, HEAD), 0.4)
   // So sorry: he looks up from below, to one side, and draws his head in.
   const shy = Math.sin(now * 0.7) > -0.2 ? 0.16 : -0.14, head = at(body, [HEAD[0] - 0.3 * ball - 0.05 * sorry, HEAD[1] - 0.16 * ball - 0.035 * sorry, 0], him.turn * 0.8 + shy * sorry * (1 - ball), 0.1 * shy * sorry, him.nod * 0.3 - 0.12 * sorry - 1.1 * ball + (walks ? 0.05 * Math.sin(c * 2) : 0))
@@ -68,7 +73,7 @@ export function hedgehog(s: Sink, p: LiftPose): void {
   // He holds his own hands.
   const hold = (k: number): V3 => (walks ? add(atIn(body, [0.52, 0.12, 0.3 * k]), [0.24 * Math.cos(c + (k > 0 ? 0 : Math.PI)), 0.12 * Math.max(0, Math.sin(c + (k > 0 ? 0 : Math.PI))), 0]) : atIn(body, [0.86 - 0.35 * ball, 0.3 + 0.02 * Math.sin(now * 5) * sorry, 0.075 * k]))
   const stand = (k: number): V3 => { const at_ = stands(k); return rides && p.dome ? against(p.dome, at_, 0.12 + 0.12 * ball).at : at_ }
-  const stands = (k: number): V3 => (walks ? add([-0.25, 0.08, 0.38 * k], [0.26 * Math.cos(c + (k > 0 ? Math.PI : 0)), 0.12 * Math.max(0, Math.sin(c + (k > 0 ? Math.PI : 0))), 0]) : [0.42 - 0.2 * ball, 0.09 + 0.12 * ball, 0.33 * k])
+  const stands = (k: number): V3 => (rides && k === foot && step_ > 0 ? [0.42 - 0.2 * ball + STEPS.ahead * step_ * (nth % 4 < 2 ? 1 : -1), 0.09 + STEPS.high * step_, (0.33 + STEPS.aside * step_) * k] : walks ? add([-0.25, 0.08, 0.38 * k], [0.26 * Math.cos(c + (k > 0 ? Math.PI : 0)), 0.12 * Math.max(0, Math.sin(c + (k > 0 ? Math.PI : 0))), 0]) : [0.42 - 0.2 * ball, 0.09 + 0.12 * ball, 0.33 * k])
   const limb = (from: V3, to: V3, way: V3): [Frame, Frame, Frame] => bow(from, elbowOf(from, to, way, 0.07), to), arms = [1, -1].map((k) => limb(atIn(body, [0.5, 0.46, 0.34 * k]), hold(k), [-0.3, -0.5, 0.9 * k])), legs = [1, -1].map((k) => limb(atIn(body, [0.05, 0.3, 0.36 * k]), stand(k), [0.3, 0.1, k]))
   const [[armR, armR2, armR3], [armL, armL2, armL3]] = arms as [[Frame, Frame, Frame], [Frame, Frame, Frame]], [[legR, legR2, legR3], [legL, legL2, legL3]] = legs as [[Frame, Frame, Frame], [Frame, Frame, Frame]]
   const toe: V3 = walks ? [1, 0, 0] : unit([0.55, 0.85, 0]), finger = (k: number): V3 => (walks ? [1, -0.1, 0] : [0.5, 0.35, -0.75 * k])

@@ -77,6 +77,20 @@ export function slowly(out: Sink, s: State, name: string, to: number, most: numb
   return now
 }
 
+interface Soft { tick: number; map: string; at: number; v: number }
+const softs = new WeakMap<Sink, Map<string, Soft>>()
+/** A number that goes after where it should be as something heavy does: it sets out softly, arrives softly and does not go past. `quick` a second: it has got nine tenths of the way after four times its inverse. */
+export function softly(out: Sink, s: State, name: string, to: number, quick: number): number {
+  let all = softs.get(out)
+  if (!all) softs.set(out, (all = new Map()))
+  const was = all.get(name), gone = was && was.map === s.map ? s.tick - was.tick : -1
+  if (!was || gone < 0 || gone > 10) return all.set(name, { tick: s.tick, map: s.map, at: to, v: 0 }), to
+  // (Worked out, and not stepped: however quick it is it does not overshoot.)
+  const t = gone / 60, off = was.at - to, b = was.v + quick * off, k = Math.exp(-quick * t)
+  Object.assign(was, { tick: s.tick, at: to + (off + b * t) * k, v: (was.v - quick * b * t) * k })
+  return was.at
+}
+
 /** And forgets it, by the beginning of its name: with the next question it is where it should be. */
 export function forgets(out: Sink, name: string): void {
   const it = slow.get(out)
@@ -101,10 +115,24 @@ export function ago(out: Sink, s: State, name: string, to: number, most = 16): (
   return (ticks) => { const i = Math.min(most - 1, Math.max(0, Math.floor(ticks))), u = Math.min(1, Math.max(0, ticks - i)); return at[i]! + (at[Math.min(most - 1, i + 1)]! - at[i]!) * u }
 }
 
+/** On the alp: on which side of him whoever looks at him is, in radians, without the jump from half a turn to the one side to half a turn to the other. The lens had hung about right behind him, and each time it passed there he turned once round himself, 330 degrees in three tenths of a second, and back again
+ * (an art director, 2027-01-02: "with no push and no swing out of it"). He looks over the shoulder he is looking over until it has gone so far past. Where the film has cut he is at once as he belongs: that is a jump of more than so much in a tick. */
+const PAST = 0.6, CUT = 0.35
+const looksOver = new WeakMap<Sink, { tick: number; map: string; eye: number }>()
+export function overShoulder(out: Sink, s: State, eye: number): number {
+  const was = looksOver.get(out), gone = was && was.map === s.map ? s.tick - was.tick : -1, by = was ? wrap(eye - was.eye) : 0
+  let now = gone < 0 || gone > 10 || Math.abs(by) > CUT + 0.05 * gone ? eye : was!.eye + by
+  if (Math.abs(now) > Math.PI + PAST) now = wrap(now)
+  looksOver.set(out, { tick: s.tick, map: s.map, eye: now })
+  return now
+}
+
 /** So far a part of him turns or moves in one tick at the most, in radians and in his measure. */
 const MOST = { yaw: 0.15, turn: 0.18, hips: 0.26, side: 0.16, roll: 0.16, cock: 0.16, nod: 0.18, fore: 0.12 } as const
+/** With his feet on something and without a push his head goes no faster than 540 degrees a second, chest and neck together: so much of the above each of them has then. */
+const CALM = 0.47
 /** Nobody snaps round. The eye passes right behind him and he looks over his other shoulder, S goes down, a fall is over: he gets there, but he turns. How low he is pressed is not
  * among them: a landing shows in the very same picture. */
-export function turnsSlowly(out: Sink, s: State, p: Pose) {
-  for (const k in MOST) p[k as keyof typeof MOST] = slowly(out, s, k, p[k as keyof typeof MOST], MOST[k as keyof typeof MOST], k === 'yaw' || k === 'hips')
+export function turnsSlowly(out: Sink, s: State, p: Pose, calmly = false) {
+  for (const k in MOST) p[k as keyof typeof MOST] = slowly(out, s, k, p[k as keyof typeof MOST], MOST[k as keyof typeof MOST] * (calmly && (k === 'yaw' || k === 'turn') ? CALM : 1), k === 'yaw' || k === 'hips')
 }

@@ -18,6 +18,9 @@ const BLADES = 0.5
 const SUN = 0.25
 /** Metres: from here on it goes, and there it has gone. */
 const GOES = [50, 90] as const
+/** The pinch where his cheese stands, for its edge is round and the light got in under it: on a path in the sun the ground was as bright right under the red as beside it, and one could not say whether he stood or flew (two art directors, 2027-01-02). From the middle of the spot it is `much` dark as far as `in`, in metres, and gone at `out`, whatever the
+ * sun does there; and only on what lies as high as he stands. In the air there is none (alpStands.w): then his shadow waits on the ground for him (hero/mark.ts). */
+const PINCH = { in: 0.34, out: 0.78, much: 0.72, high: [0.1, 0.45] } as const
 /** His coat is full of bumps: how many metres over it one looks round, and how much of what one finds he gets. */
 const COAT = { over: 0.016, much: 0.7 }
 
@@ -116,9 +119,11 @@ float touched_(vec2 uv, float dither){
   float sky=bright(shade)*.8, sun=bright(glow)*turned*lit*sunny_(P);
   dark*=1.-${SUN}*sun/(sun+sky);
   // Nothing falls on what shines by itself (at night a lawn in the light of a lamp is brighter than moon and sky make it, and does not shine); and what is nearly black gets little more, or it is a hole: so it was in the straw under his wheel, and in the shade of a garden bed.
+  // (His wheel itself has none of it.)
+  float pinch_=him_?0.:${PINCH.much}*alpStands.w*(1.-smoothstep(${PINCH.in},${PINCH.out},length(P.xz-alpStands.xy)))*(1.-smoothstep(${PINCH.high[0]},${PINCH.high[1]},abs(P.y-touch.y)));
   float seen_=bright(unpacked(here.rgb));
   dark*=(1.-smoothstep(1.1,2.2,seen_/(sun+sky+bright(glow)*.15))*smoothstep(.2,.6,seen_*film.x))*mix(.45,1.,smoothstep(.0004,.007,seen_*film.x));
-  return 1.-dark*(1.-smoothstep(${GOES[0]}.,${GOES[1]}.,far));
+  return 1.-max(dark*(1.-smoothstep(${GOES[0]}.,${GOES[1]}.,far)),pinch_);
 }
 `
 

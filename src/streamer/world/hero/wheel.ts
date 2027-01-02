@@ -12,13 +12,14 @@ import { drawStuck, roundAt } from '../isle/pocket/draw'
 import { bodyOf as poise, leanOf } from '../ride/body'
 import { cocked, glint } from './glint'
 import { SAID } from '../ride/moments'
+import { lifted, rollsAt } from '../ride/rails'
 import { leads, restOf } from '../ride/regard'
 import { ringSeen } from '../ride/water'
 import type { Frame, Shot, Sink, State, V3, Wheel, World } from '../types'
 import { over } from './act'
 import { apart, calmly, clears, holds, onRind, seen, shows, trails } from './arms'
 import { balances, LOW, saved, slipped, topples } from './balance'
-import { boarded, welcomes } from './boards'
+import { awaits, boarded, welcomes } from './boards'
 import { posed } from './worn'
 import { bird } from './bird'
 import { bone, bounds, MIEN } from './bones'
@@ -36,8 +37,8 @@ import { afoot, cubeHigh, giant, GIANT, sign, tumbled } from './odd'
 import { eachFrame, type HeroFrames } from './props'
 import { gives, groundIn } from './rolls'
 import { snowOn, standsIn } from './snowed'
-import { freesChin, turnsOut } from './soles'
-import { slowly, turnsSlowly } from './springs'
+import { carried, freesChin, paces, turnsOut } from './soles'
+import { overShoulder, slowly, softly, turnsSlowly } from './springs'
 import { spread, squash, stride } from './stride'
 import { buoy } from './water'
 
@@ -126,12 +127,13 @@ function asks(p: Pose, s: State) {
 
 /** How he holds himself on top of the cheese, one thing over the other. What comes back: paws that have to be where they are, and what else his idea wants. */
 function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: number, foot: Frame): Idles {
-  const t = s.tick / 60, v = Math.abs(r.v)
-  const { drive } = s.input, level = !!w.map.level
+  const t = s.tick / 60, v = Math.abs(r.v), level = !!w.map.level
+  // In a lift there is nothing to push against.
+  const drive = level && lifted(w, s) ? 0 : s.input.drive
   const near = eye < 0 ? 1 : -1
   // Three quarters of his face, so that one sees what he feels while he watches the road; from there it is another 20 degrees to you, and his eyes (`glances`).
   Object.assign(p, { ...FACES.calm, yaw: eye * 0.27, turn: eye * (0.53 + 0.035 * Math.sin(t * 1.1) + 0.025 * Math.sin(t * 2.7)), gaze: [6, 0.8, 0] })
-  stride(p, s, r, t, drive < 0, level)
+  const gait = level ? paces(p, s, r, t, drive < 0) : stride(p, s, r, t, drive < 0)
   const soles = [...p.feet] as Pose['feet'], toes = [...p.toes] as Pose['toes']
   p.cock += 0.05 * Math.sin(t * 1.7)
   p.nod += 0.05 * Math.sin(t * 1.3 + 1)
@@ -175,7 +177,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
   // Space is down: small, wound up, teeth together, and his eyes on where he wants to go.
   toward(p, ease(r.crouch), { ...FACES.strain, roll: -0.5, up: 0.5, coil: 1, nod: 0.06, slip: 0, shell: -0.06,
     hands: pair(-0.18, -0.02, 0.8), feet: pair(0, 0.075, 0.37), ears: -1, curl: 0.13, lift: -0.21, gaze: [6, 2.4, 0], you: 0 })
-  if (r.air) leaps(p, s, r, eye, pitch)
+  if (r.air) leaps(p, s, r, eye, pitch, level ? soonDown(w, r) : undefined)
   else {
     if (!wet && !r.ring && !idles.steps) {
       // Whatever the shoulders do, keep the weight-bearing foot on its mark.
@@ -190,12 +192,15 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
       if (Math.min(age(s, 'pancake'), age(s, 'imprint'), age(s, 'through')) < 320) asks(p, s)
       else recovers(p, age(s, 'up'), eye, 1 - clamp(v * 2))
     }
-    lands(p, s)
+    lands(p, s, level)
   }
   if (!r.air) hears(p, s, foot)
   glances(p, s, r, eye)
   if (level && !r.air && !idles.steps && !wet) thinks(p, s, r, eye, pitch, foot)
+  if (level && !s.fall) awaits(p, s, r, foot)
   welcomes(p, s, r, eye)
+  // Last of all: whatever is on his mind, his steps go through all of him.
+  if (gait && !r.air && !r.hurries && !s.fall && !wet && !idles.steps) carried(p, gait, v, (1 - ease(r.danger * 7)) * (1 - ease(r.crouch * 2)) * ease((age(s, 'land') - 10) / 12))
   return idles
 }
 
@@ -211,27 +216,40 @@ function keepsHisFace(p: Pose, eye: number, pitch: number, hats: number) {
 /** How far into the gap he is that has come round to his feet, in radians: 0, it is somewhere else. */
 const dipsAt = (turn: number): number => clamp(T.wedge - Math.abs(wrap(turn - Math.PI)), 0, T.wedge)
 
+/** How far it is down from there, in metres, and in how many seconds he will have come down, in the air. */
+const overGround = (w: World, r: Wheel): number => r.at[1] - (w.solid.under(r.at[0], r.at[1] + 0.5, r.at[2])?.y ?? -Infinity)
+/** How hard it pulls him down meanwhile, in metres a second and second: something between his own jump, which is quicker down than up, and a plain fall. */
+const PULL = 26
+function soonDown(w: World, r: Wheel): number {
+  // (Under the hut the land has a hole, and no height.)
+  const over = overGround(w, r), high = over > 0 ? over : 0
+  return (r.vy + Math.sqrt(r.vy * r.vy + 2 * PULL * Math.min(high, 200))) / PULL
+}
+
+/** On the alp the cheese leans over as something of eight kilos does: on the ridge of the roof it had swung from one side to the other and back in two tenths of a second (an art director, 2027-01-02: "over three tenths at least"). So quick (`softly`), and so much quicker when it is about to go over, for then one has to see it. The rules know nothing of it. */
+const LEANS = { quick: 10, danger: 60 } as const
 /** In the air he is over his cheese and upright, however it leans: carried along with its lean he swung metres out of the picture. Before he is down again he is back in its lean, and
  * where nobody can know that he is about to land, a moment after. */
-function above(m: Sink, s: State, w: World, r: Wheel, road: Frame, hub: Frame, seat: Frame): Frame {
-  const high = r.vy < 0 ? r.at[1] - (w.solid.under(r.at[0], r.at[1] + 0.5, r.at[2])?.y ?? -Infinity) : 9
+function above(m: Sink, s: State, w: World, r: Wheel, road: Frame, hub: Frame, seat: Frame, tilt: number): Frame {
+  const high = r.vy < 0 ? overGround(w, r) : 9
   const k = slowly(m, s, 'over', r.air ? ease((r.air - 1) / 8) * ease(high / 0.8) : 0, 0.24)
   if (!k) return seat
-  const f = local(road, WORLD.o, 0, leanOf(r) * (1 - k))
+  const f = local(road, WORLD.o, 0, tilt * (1 - k))
   return { ...f, o: mix3(seat.o, add(hub.o, road.y, Math.hypot(...sub(seat.o, hub.o))), k) }
 }
 
 export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?: HeroFrames) {
   // With snow on it he stands on that and it rolls on that, as thick as it is there (and pressed in by a fiftieth under his weight).
-  const all = r.radius, coat = snowOn(s), on = coat && standsIn(coat, r, all - (r.snow ?? 0), leanOf(r))
+  const tilt = w.map.level ? softly(m, s, 'lean', leanOf(r), LEANS.quick + LEANS.danger * r.danger) : leanOf(r)
+  const all = r.radius, coat = snowOn(s), on = coat && standsIn(coat, r, all - (r.snow ?? 0), tilt)
   if (on) r = { ...r, radius: on.soles }
   if (w.map.level) {
     const aside = slowly(m, s, 'ledge', s.rail || r.wet ? 0 : inward(w, r), 0.03)
     if (aside) r = { ...r, at: [r.at[0] + Math.sin(r.yaw) * aside, r.at[1], r.at[2] + Math.cos(r.yaw) * aside] }
   }
+  // So fast his feet have to go as it rolls under them, and not as fast as he is carried.
+  if (w.map.level && s.rail) r = { ...r, v: rollsAt(w, s, r) }
   const road = ground(r.at, r.yaw, r.up)
-  // Out of trouble it snaps upright (ride/body.ts).
-  const tilt = leanOf(r)
   // Into the gap it sinks a little, and over what sticks in there it climbs.
   // On the alp there is none, and it is heavy: it gives where it stands (rolls.ts). On a wire, in the water and under a coat of snow it does not.
   const level = !!w.map.level, give = level && !s.rail && !r.wet && !r.snow && !r.air ? gives(s, r) : 0
@@ -254,11 +272,11 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
     const [x, y, z] = sub(seat.o, r.at)
     seat.o = add(r.at, [x * spread, y * squash, z * spread])
   }
-  const foot = has('mouseWalks') ? afoot(s, r, w) : above(m, s, w, r, road, hub, seat)
+  const foot = has('mouseWalks') ? afoot(s, r, w) : above(m, s, w, r, road, hub, seat, tilt)
   if (ringSeen(s, r)) buoy(m, road, r, s.tick)
   // His own upright: whoever looks at him looks from the same side, however far he leans.
   const upright = { ...road, o: foot.o }
-  const eye = bearing(upright, shot)
+  const eye = level ? overShoulder(m, s, bearing(upright, shot)) : bearing(upright, shot)
   // Stiff as it is, it stands on two wires: they bend whichever way he throws himself, and in the air it looks up.
   if (s.gear?.flamingo) return bird(m, r.body ? local(foot, [0, 0, 0], 0, r.body.over * 0.36, -r.body.fore * 0.3) : foot, {
     turn: eye * 0.33, nod: 0.07 * Math.sin(s.tick / 6) + 0.05 * Math.min(8, r.air), wobble: r.lean * -0.46 + 0.05 * Math.sin(s.tick / 3.1) * Math.min(1, Math.abs(r.v) / 8),
@@ -272,7 +290,8 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   if (shakes !== null && !r.air && !s.act) shakesEars(p, shakes, eye)
   if (has('mouseMissing')) return sign(m, s, foot)
   posed(p, s)
-  turnsSlowly(m, s, p)
+  // (Nearly over he throws himself round: that has a reason.)
+  turnsSlowly(m, s, p, level && !r.air && !r.danger)
   levels(p, upright, foot)
   const mine = size * grown(s)
   const his = scale(foot, mine)
