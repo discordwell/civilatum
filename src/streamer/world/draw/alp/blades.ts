@@ -342,12 +342,12 @@ void main(){
 #endif
   if(moonlight>0.){
     float silver=dot(lit,vec3(.12,.79,.09));
-    vec3 blue=silver*mix(vec3(.52,.8,1.08),vec3(.66,.89,1.13),u);
+    vec3 blue=silver*mix(vec3(.52,.8,1.08),vec3(.84,1.13,1.42),u*u);
     // Where a lamp burns an eye has got used to that, and the silver under it is a breath: with all of it the two of them had made pink straw.
     lit=mix(lit,blue*(1.-.8*colours_),moonlight);
   }
 #ifdef HIGH
-  if(moonlight>0.&&fract(own_.y*43.7)<.0022&&far<36.){
+  if(moonlight>0.&&fract(own_.y*43.7)<.0034&&far<36.){
     // A worm stays on the blade that carries it through a gust.
     float on_=.38+.42*fract(own_.y*6.87);
     float beat=sin(1.45*time+own_.y)*.5+.5;
