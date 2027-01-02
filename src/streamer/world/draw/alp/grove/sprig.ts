@@ -183,6 +183,8 @@ void main(){
       float s=(v*thin+.5*sin(v*thin*.9+own_*40.))/1.15-abs(u)*1.7+(u<0.?.37:0.)+own_*9., h=fract(sin(floor(s)*12.9898+own_*78.2)*43758.5453), t=abs(2.*fract(s)-1.);
       c*=mix(1.,(1.22-.85*t*t)*(.72+.5*h),shows);
     }
+    // One by itself is darker along its twig, and has needles as long as one could see them.
+    if(m==${P.needle}.) c*=mix(1.,(.74+.4*abs(u))*(.82+.36*abs(2.*fract(v*thin/.19-abs(u)*.9+own_*7.)-1.)),(1.-smoothstep(.05,.13,px))*step(thin,12.));
     if(!front_) c=mix(c,mix(c,vec3(bright(c))*vec3(.9,.98,1.02),.6)*.85,1.-back_);
     vec3 here_=back_<1.?hazy((seeps(lin(c),n,front_,sun,r,v)+softlit(lin(c),n,way,sun,r,mix(.16,.62,v*v))+lamplight(lin(c),P,n))*underHim(P),far,way,P.y):vec3(0.);
     here_+=west_*(lin(c)*.9+.02+.13*v*v*step(thin,12.))*(1.-back_);

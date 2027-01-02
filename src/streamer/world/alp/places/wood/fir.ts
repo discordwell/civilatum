@@ -20,14 +20,15 @@ const needles = (p: Plant, n: P3, [foot, end]: Lit, flex: number, own: number, p
   return (q: P3, look: P3, by: number, u: number, v: number): void => { const c = blend(blend(DEEP, GREEN, Math.min(1, mix(foot, end, v))), FRESH, v * v * end * mix(0.25, 0.85, own)); p.data.push(...q, flex, ...unit(add(up, look, by)), part, c[0] * k, c[1] * k, c[2] * k, long, u, v + sign) }
 }
 /**
- * A shoot, with as many needles round it as it has: a finger, as broad at its blunt end as where it begins. `to` is where it goes, `side` which way it is broad; its two sides look away from each other, or it were a strip of paper. (As kites and as pointed things they had been the leaves of ivy, of holly and of bamboo.)
- * `cut`: near by, its needles are cut out of its rim (draw/alp/grove/cut.ts).
+ * A shoot, with as many needles round it as it has: a finger, all but as broad towards its end as where it begins, and then round. `to` is where it goes, `side` which way it is broad; its two sides look away from each other, or it were a strip of paper. (Broad before their middle or pointed from their foot on, they had been the leaves of ivy, of holly and of bamboo.)
+ * `cut`: near by, its needles are cut out of its rim, and its end with them (draw/alp/grove/cut.ts).
  */
 const finger = (p: Plant, o: P3, to: P3, side: P3, long: number, wide: number, lit: Lit, flex: number, own: number, cut = false): void => {
-  const put = needles(p, cross(side, to), lit, flex, own, cut ? M.shoot : M.needle, long), tip = add(add(o, to, long), DOWN, 0.07 * long), blunt = cut ? 1 : 0.6
-  const at = (e: number, v: number): void => put(v ? add(tip, side, e * wide * blunt) : add(o, side, e * wide * 0.85), side, 0.75 * e, e, v)
-  at(-1, 0); at(1, 0); at(1, 1)
-  at(-1, 0); at(1, 1); at(-1, 1)
+  const put = needles(p, cross(side, to), lit, flex, own, cut ? M.shoot : M.needle, long), on = (v: number): P3 => add(add(o, to, v * long), DOWN, 0.07 * v * v * long), last = cut ? 1 : 0.74
+  const at = (e: number, v: number): void => put(add(on(v), side, e * wide * (cut ? 1 : v ? 0.9 : 0.72)), side, 0.75 * e, e, v)
+  at(-1, 0); at(1, 0); at(1, last)
+  at(-1, 0); at(1, last); at(-1, last)
+  if (!cut) { at(-1, last); at(1, last); put(on(1), to, 0.4, 0, 1) }
 }
 /** What is so far off that one sees no end of it: one triangle, broad where it begins. */
 const spike = (p: Plant, o: P3, to: P3, side: P3, long: number, wide: number, lit: Lit, flex: number, own: number): void => {
@@ -50,18 +51,18 @@ const twig = (p: Plant, o: P3, to: P3, up: P3, { long, size, lit: [from, till], 
   const light = (t: number): number => mix(from, till, t)
   if (!near) stick(p, [o, at(0.45), at(0.95)], (v) => 0.075 * Math.min(1, 0.4 + long / 9) * (1 - 0.75 * v), TWIG, M.bark, () => flex, 3)
   // The spaces differ by two fifths, and of each pair one is longer than the other.
-  for (let t = (apart * (0.4 + 0.5 * d()) * size) / long, big = d() > 0.5 ? 1 : -1; t < 0.95; t += (apart * size * mix(0.6, 1.4, d())) / long, big = d() > 0.35 ? -big : big) for (const e of [-1, 1]) {
-    const l = Math.min(most * size, 0.48 * (1 - t) * long + 0.6 * size) * (e === big ? 1.1 : 0.72) * mix(0.82, 1.15, d()), way = toward([to, 0.8], [across, e * mix(0.55, 0.75, d())], [up, 0.28 * (d() - 0.4)], [DOWN, 0.06])
-    finger(p, at(t), way, toward([unit(cross(up, way)), 1], [up, 0.7 * (d() - 0.5)]), l, half, [light(t), Math.min(1, light(t) + 0.35)], flex, d(), cut)
+  for (let t = (apart * (0.4 + 0.5 * d()) * size) / long, big = d() > 0.5 ? 1 : -1; t < 0.95; t += (apart * size * mix(0.5, 1.5, d())) / long, big = d() > 0.35 ? -big : big) for (const e of [-1, 1]) {
+    const l = Math.min(most * size, 0.48 * (1 - t) * long + 0.6 * size) * (e === big ? 1.12 : 0.7) * mix(0.72, 1.18, d()), way = toward([to, 0.8], [across, e * mix(0.45, 0.85, d())], [up, 0.6 * (d() - 0.45)], [DOWN, 0.06])
+    finger(p, at(t), way, toward([unit(cross(up, way)), 1], [up, 1.1 * (d() - 0.5)]), l, half, [light(t), Math.min(1, light(t) + 0.35)], flex, d(), cut)
   }
   // Its own end goes on. From farther off it is one shoot from end to end.
   const own = near ? 0.06 : 0.8
   finger(p, at(own), toward([to, 1], [DOWN, near ? sags * 0.9 : 2 * sags]), toward([across, 1], [up, 0.4 * (d() - 0.5)]), near ? long * 0.97 : 0.2 * long + 0.7 * size, half * (near ? 0.8 : 1), [light(own), till], flex, 0.5 + 0.5 * d(), cut)
-  for (let k = 0; k < hangs; k++) {
-    const a = d() * 6.28, side: P3 = [Math.cos(a), 0, Math.sin(a)], q = at(0.14 + (0.8 * (k + d())) / hangs), way = toward([DOWN, 1], [to, 0.35 * d()], [across, 0.4 * (d() - 0.5)]), l = size * mix(1.4, 3.6, d()), lit: Lit = [0.35 * light(0.5), 0.75 * light(0.7)]
-    if (near) { lancet(p, q, way, side, l, half * 1.15, lit, flex, d()); continue }
+  // (From one that hangs itself nothing hangs.)
+  for (let k = to[1] < -0.45 ? hangs : 0; k < hangs; k++) {
+    const a = d() * 6.28, side: P3 = [Math.cos(a), 0, Math.sin(a)], q = at(0.12 + (0.66 * (k + d())) / hangs), way = toward([DOWN, 1], [to, 0.35 * d()], [across, 0.4 * (d() - 0.5)]), l = size * mix(1.4, 3.6, d()), lit: Lit = [0.35 * light(0.5), 0.75 * light(0.7)]
     finger(p, q, way, side, l, half * 0.9, lit, flex, d(), cut)
-    for (const e of [-1, 1]) finger(p, add(q, way, l * mix(0.2, 0.6, d())), toward([way, 1], [side, 0.5 * e]), side, l * mix(0.25, 0.45, d()), half * 0.8, lit, flex, d(), cut)
+    if (!near) for (const e of [-1, 1]) finger(p, add(q, way, l * mix(0.2, 0.6, d())), toward([way, 1], [side, 0.5 * e]), side, l * mix(0.25, 0.45, d()), half * 0.8, lit, flex, d(), cut)
   }
 }
 /** The line of its stem, from the trunk out: it sinks, and lifts its tip again. */
@@ -83,7 +84,7 @@ const fringed = (p: Plant, plain: boolean): void => {
   for (const e of [-0.5, 0.35]) spike(p, stem(0.93), toward([[1, 0.2, e], 1]), toward([[-e, 0, 1], 1]), 3.6, 0.4, [0.7, 1], 1, 0.5 + e)
 }
 export const bough: Kind = {
-  near: [62, 150, 230], limp: 0.5,
+  near: [62, 125, 230], limp: 0.5,
   draw(p, near) {
     if (near === 2) return fringed(p, false)
     const many = near ? 14 : 20
