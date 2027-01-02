@@ -69,13 +69,19 @@ float room(vec2 p, float y){
   vec2 w=vec2(.16,-.1)/covered.z;
   return min(textureLod(cover,v,0.).r,min(textureLod(cover,v+w,0.).r,textureLod(cover,v-w,0.).r))*${COVER_DEEP}.+covered.w-y;
 }
-/** At how much of its way up, from foot to tip, a blade has bent so far: nearly straight at its foot, and the more the thinner it gets. */
+/** At how much of its way up, from foot to tip, a blade has bent so far: nearly straight at its foot, and the more the thinner it gets. In high grass most of it in the upper third, as its own weight does it (an art director, 2027-01-02: "a wall of little straight edges"). */
+#ifdef HIGH
+const vec2 BOWS=vec2(.333,.0444); // the middle of it from 0 to u, and half of how far it strays from that, squared: of u to the second
+float curls(float u){ return u*u; }
+#else
+const vec2 BOWS=vec2(.444,.044);  // and of u to the 1.25th
 float curls(float u){ return u*sqrt(sqrt(u)); }
+#endif
 /**
  * Where a blade is \`u\` of its way up, along and up, for one a metre long: it leans \`a\` at its foot and has turned \`b\` more at its tip (radians). It is as long however much it bends, and it bends along all of itself: it had gone up like a stick and broken over in its last two pieces (an art director: "bends at elbows", 2027-01-01).
  */
 vec2 arched(float a, float b, float u){
-  float k=curls(u), c=a+b*k*.444, l=u*(1.-.044*b*b*k*k);
+  float k=curls(u), c=a+b*k*BOWS.x, l=u*(1.-BOWS.y*b*b*k*k);
   return vec2(sin(c),cos(c))*l;
 }
 /** How much light of the sky is left between so many metres of grass over a point. */
@@ -104,9 +110,9 @@ flat out vec2 own_;
 void none(){ gl_Position=vec4(2.,2.,2.,1.); P_u=N_v=S_s=C_a=vec4(0.); own_=vec2(0.); }
 // How far over a blade goes at the most, radians: no more than 18 degrees from one of its joints to the next, of which it has six in the high grass near by and four in the turf (meadow.ts).
 #ifdef HIGH
-const float MOST_=1.72;
+const float MOST_=1.55, SHARP_=.66, FOOT_=.7;
 #else
-const float MOST_=1.25;
+const float MOST_=1.25, SHARP_=1., FOOT_=.42;
 #endif
 void main(){
 #ifdef HIGH
@@ -144,7 +150,7 @@ void main(){
   float rim_=clamp(length(from_mid),0.,1.3), pocket_=smoothstep(.62,1.05,rim_);
   if(k.y*k.y+rim_<.26) { none(); return; }
   tall*=mix(1.08,.84,rim_*rim_)*mix(.9,1.12,f_.z);
-  bends*=mix(.35,1.5,smoothstep(.2,.9,rim_));
+  bends*=mix(.8,1.45,smoothstep(.2,.9,rim_));
 #else
   // Under a stand there is none of it but at its edge. And towards the path it thins out in bays.
   float hem_=g.w+2.1*smoothstep(.42,.7,small.r*.6+textureLod(marks,vec3(at/17.,${BLOTS}.),0.).g*.4)+(small.g-.5)*2.4+(small.b-.5)*1.2, worn=smoothstep(-.9,.9,hem_);
@@ -184,8 +190,8 @@ void main(){
   float own_way=step(.87,fract(k.y*7.7+r.w*3.3)), turn=small.b*12.57+big.g*6.28+(k.y-.5)*mix(1.5,6.28,own_way), up=blade.y, side=blade.x;
   vec2 way=vec2(cos(turn),sin(turn));
 #ifdef HIGH
-  // (A few seed stems stand through it as they like.)
-  way=normalize(mix(from_mid*1.6+.7*(f_.zw-.5),way,mix(.18,.9,step(.9,k.w)))+1e-4);
+  // All of it has grown up under one wind, and each fan is a sweep of its own in that: whoever stands in it goes the way of his neighbours. (A few seed stems stand through it as they like: with one in ten of them, and each fan out to all its sides, the strokes crossed wherever one looked.)
+  way=normalize(mix(vec2(.84,.54)*1.25+from_mid*.8+1.3*(f_.zw-.5),way,mix(.13,.8,step(.965,k.w)))+1e-4);
 #endif
   vec2 wind=blown(at,k.w)+rung_(at);
   float flat_=clamp(st.z,0.,1.)*.93;
@@ -201,7 +207,7 @@ void main(){
   float beside_, quiet_=quiet(vec3(at.x,y+.6*tall,at.y),beside_);
   vec2 parts_=quiet_>0.?parted(vec3(at.x,y+.6*tall,at.y),beside_):vec2(0.);
   bends*=1.-.5*length(parts_);
-  vec2 lean=mix(way*(.05+.12*k.z+.4*smoothstep(.1,1.,rim_))*(1.-.7*length(parts_))+wind*.62+push+parts_*.42,vec2(cos(k.w*41.),sin(k.w*41.)),down_);
+  vec2 lean=mix(way*(.2+.1*k.z+.3*smoothstep(.1,1.,rim_)+.25*f_.y)*(1.-.7*length(parts_))+wind*.62+push+parts_*.42,vec2(cos(k.w*41.),sin(k.w*41.)),down_);
 #else
   // (That lies every way, and more of it down the slope.)
   vec2 lean=way*mix(.32,.8,old_)+wind*.5*(1.-old_)+push*.8+b2*1.1*old_;
@@ -262,7 +268,7 @@ void main(){
   S/=max(length(S),1e-3);
   vec3 N=cross(S,T);
   // (What lies there shows its foot too: torn and not cut, or it was a ribbon.)
-  float slim=(1.-up*up)*(1.+.35*up)*mix(mix(.7,.12,flat_),1.,min(up*mix(3.5,5.,flat_),1.));
+  float slim=(1.-up*up)*(1.+.35*up)*mix(1.,SHARP_,smoothstep(.45,.9,up))*mix(mix(FOOT_,.12,flat_),1.,min(up*mix(3.5,5.,flat_),1.));
   // Where a pixel has one sample (../steady.ts) half a blade is never less than what none of them can miss, but at its very tip: far stalks had been rows of dots.
   broad*=mix(1.,thins.w,fewer_);
   float w=again.z>.5?max(broad*shape.x*slim,px*.71*min((1.-up)*7.,1.)):max(broad*shape.x,px*.62)*slim;
