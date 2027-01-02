@@ -329,5 +329,5 @@ function lamp(site: Site): void {
   }, { seen: 200 })
   hung(site, { id: 'tree.hives.lamp', at, pool: beside(DEEP + 1.5, site.land(at[0], at[2]), 1.75), r: 12 })
 }
-/** From the sunny side, so that one sees the hive from its door to its lid, and the threads against the light. */
-const sticks = (s: State, shape: number) => { const p = s.ride.at, r = shape < 1 ? 13 : 10.5; return { at: add(add(add(p, ROW, r * 0.75), OUT, r * 0.62), [0, 1, 0], 1.6), aim: add(add(p, ROW, -1), [0, 1, 0], 1.2), up: [0, 1, 0] as V3, wide: 0.9, on: add(p, [0, 1, 0], 1) } }
+/** From the sunny side, with the honey running down beside him and his head before the meadow and not before the boards; and it leans over with him by sixteen degrees: upright he hung there head down, off a black box, and one took three looks to find his face (two art directors, 2027-01-02: one of five pictures never to let out of the house); and leaning twice as far "the world is on its side, I am lost" (somebody who had never seen it). */
+const sticks = (s: State, shape: number) => { const p = s.ride.at, k = shape < 1 ? 1.24 : 1; return { at: add(add(add(p, ROW, 5.9 * k), OUT, 7.4 * k), [0, 1, 0], 1.2), aim: add(add(p, ROW, 1), [0, 1, 0], 0.8), up: add([0, 1, 0], ROW, 0.28), wide: 0.88, on: add(p, [0, 1, 0], 1) } }

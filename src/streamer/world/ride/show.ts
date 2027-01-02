@@ -1,5 +1,6 @@
 import { heightAt } from '../solid'
 import type { Eye, Fall, Hang, State, V3, World } from '../types'
+import { spills } from './compose'
 import { fit, lastSeen } from './lent'
 import { covered, past, sightOf } from './sight'
 import { DT, clamp, wrap } from './tuning'
@@ -68,6 +69,10 @@ const T = {
   clear: 0.95,
   beside: 3.4,
   rounds: 1.5,
+  /** And where the lens stands level no farther round than that, 81 degrees: when he runs for it and heaves it up, he looks at it, and from beyond there one sees his back (two art directors, 2027-01-02). It has until then for it. */
+  cheek: 1.42,
+  /** And there no nearer than that, for he heaves it up and it stands before him; from when he is up it goes there as fast as it has to. */
+  arms: 1.28,
   /** From his soles to his ears he is so many metres, lying or sitting, and takes so much of the height; but no lens is narrower than this. */
   tall: 1.6,
   fills: 0.45,
@@ -119,8 +124,8 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   if (w.map.level && c.off && f.still <= s.tick) Object.assign(c, { held: c.eye.at, off: null, free: 1, dove: s.tick })
   if (w.map.level && !c.off && !f.wet) {
     const to = seeks(w, s, f, (c.seeks ??= unseeking()), c.held, dt / DT)
-    // A cut, and he is in the middle of it.
-    if (to) return (c.held = to), { at: to, aim: [him[0], him[1] + 0.35, him[2]], up: [0, 1, 0], wide: fit(0.82, shape), on: him }
+    // A cut, and from its first picture on all of it is in there.
+    if (to) return (c.held = to), { at: to, ...spills(to, s, f, cheeseOf(s, f).at, shape, FALLS.fills, FALLS.eyes, FALLS.wide), up: [0, 1, 0], on: him }
   }
   // He tumbles towards it, and it had come close to see his face: it gives way, or it would have to whirl round after him.
   const level = !!w.map.level, room = level ? FALLS.near : T.room
@@ -131,10 +136,12 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   }
   // Out from behind his wheel.
   const it = cheeseOf(s, f).at, [hx, hz] = [c.held[0] - him[0], c.held[2] - him[2]], [ix, iz] = [it[0] - him[0], it[2] - him[2]]
-  if (!c.off && Math.hypot(ix, iz) < T.beside && Math.hypot(ix, iz) > 0.2) {
-    const off = wrap(Math.atan2(hz, hx) - Math.atan2(iz, ix)), miss = T.clear - Math.abs(off)
-    if (miss > 0) {
-      const by = (Math.sign(off) || 1) * Math.min(miss, (level ? FALLS.turns * 0.7 : T.rounds) * dt), [n, m] = [Math.sin(by), Math.cos(by)], to: V3 = [him[0] + hx * m - hz * n, c.held[1], him[2] + hx * n + hz * m]
+  // (As long as he tumbles his face is turned to where it stands: round to his cheek it goes when he has landed.)
+  const lies = Math.hypot(ix, iz), lands = level && f.still <= s.tick
+  if (!c.off && lies > (level ? 0.5 : 0.2) && (level || lies < T.beside)) {
+    const off = wrap(Math.atan2(hz, hx) - Math.atan2(iz, ix)), near = lies < T.beside ? (lands ? T.arms : T.clear) - Math.abs(off) : 0, miss = near > 0 ? near : lands ? Math.min(0, T.cheek - Math.abs(off)) : 0
+    if (miss) {
+      const by = (Math.sign(off) || 1) * clamp(miss, -FALLS.round * dt, (level && s.tick < f.up ? FALLS.turns * 0.7 : T.rounds) * dt), [n, m] = [Math.sin(by), Math.cos(by)], to: V3 = [him[0] + hx * m - hz * n, c.held[1], him[2] + hx * n + hz * m]
       if (sightOf(w, s)(him, to) === 1 && floorOf(w, [to[0], to[1] + 1, to[2]]) < to[1] - 0.5) c.held = to
     }
   }
@@ -159,15 +166,16 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   // It turns after him a little late, and sooner the nearer it is.
   const begins = clamp((s.tick - f.tick) / T.turns)
   // Where the lens stands level his eyes have their place in the picture, and it looks a little to where his cheese has gone; held upright there is no room for that, and he had been cut off at its side.
-  const off_ = Math.hypot(at[0] - him[0], at[2] - him[2]), by = Math.min(FALLS.past, FALLS.aside / (Math.hypot(ix, iz) || 1)) * clamp((shape - 0.8) / 0.7), looks: V3 = level && !c.off ? [him[0] + ix * by, him[1] + FALLS.high + (FALLS.eyes - 0.5) * 2 * Math.tan(c.eye.wide / 2) * off_, him[2] + iz * by] : [him[0], him[1] + (c.off ? 0.1 : 0.2), him[2]]
+  const all = level && !c.off ? spills(at, s, f, it, shape, FALLS.fills, FALLS.eyes, FALLS.wide) : null, looks: V3 = all?.aim ?? [him[0], him[1] + (c.off ? 0.1 : 0.2), him[2]]
   const goes = mix3(c.eye.aim, looks, 1 - Math.exp(-dt * (c.off ? 22 : 15) * begins))
   const aim = level && !c.off ? add(at, turned(sub(c.eye.aim, c.eye.at), sub(goes, at), FALLS.turns * (s.tick - (c.dove ?? -1e6) < FALLS.rights ? 2.6 : 1) * dt)) : goes
   const far = Math.hypot(...sub(him, at))
-  const wide = fit(c.off ? mix(0.95, 0.8, near) : clamp(2 * Math.atan(T.tall / (level ? FALLS.fills : T.fills) / 2 / Math.max(far, 1)), T.narrow, own.wide), shape)
+  const wide = all?.wide ?? fit(c.off ? mix(0.95, 0.8, near) : clamp(2 * Math.atan(T.tall / T.fills / 2 / Math.max(far, 1)), T.narrow, own.wide), shape)
   const up: V3 = c.off ? mix3([0, 1, 0], along(headway(f)), clamp((at[1] - him[1]) / far) ** 2 * 0.8) : mix3(c.eye.up, [0, 1, 0], 1 - Math.exp(-dt * 7))
   // However fast he goes, all of him stays in it: it closes no more than it has turned after him.
-  const [a, h] = [sub(aim, at), sub(him, at)], off = Math.acos(clamp((a[0] * h[0] + a[1] * h[1] + a[2] * h[2]) / (Math.hypot(...a) * Math.hypot(...h) || 1), -1, 1))
-  return { at, aim, up, wide: Math.max(mix(c.eye.wide, wide, 1 - Math.exp(-dt * 5)), Math.min(level ? Math.max(own.wide, FALLS.opens) : own.wide, 2 * (off + (T.tall * 0.6) / Math.max(far, 1)))), on: him }
+  // (Where the lens stands level it does not look right at him but at all of it.)
+  const [a, h] = [sub(aim, at), sub(all?.aim ?? him, at)], off = Math.acos(clamp((a[0] * h[0] + a[1] * h[1] + a[2] * h[2]) / (Math.hypot(...a) * Math.hypot(...h) || 1), -1, 1))
+  return { at, aim, up, wide: Math.max(mix(c.eye.wide, wide, 1 - Math.exp(-dt * (!all ? 5 : wide > c.eye.wide ? FALLS.back[0] : FALLS.back[1]))), all ? Math.min(FALLS.opens, all.wide * 0.8 + 2 * off) : Math.min(own.wide, 2 * (off + (T.tall * 0.6) / Math.max(far, 1)))), on: him }
 }
 
 /** It has gone down after him, and is not back yet. */
@@ -236,7 +244,7 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
   }
   if (f && c.fall !== f.from.at[0] + f.from.at[2]) Object.assign(c, { fall: f.from.at[0] + f.from.at[2], held: c.eye.at, off: null, free: 1, hid: 0, k: 1, hung: undefined, lost: false, seeks: undefined, dove: undefined })
   // It stays until he is up and runs, for he has something to say about it (hero/fall.ts); with something in between it gives him back at once.
-  const stays = f && (s.tick < f.up || (w.map.level && s.tick < f.still + FALLS.stays)) && !c.lost
+  const stays = f && (s.tick < f.up || (w.map.level && s.tick < f.on - FALLS.hops)) && !c.lost
   if (stays && c.k > 0) {
     c.gives = null
     c.eye = after(c, w, s, f, shape, own, dt)

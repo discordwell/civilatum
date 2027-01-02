@@ -5,6 +5,8 @@ import { AGARIC, ANTHILL, CLEARING, inLog, LOG, LOGBED, LOGWAY, TRUNKS } from '.
 // The land of the wood: what is dug into the alp's own there, and heaped on it; and its paths.
 
 const near = (x: number, z: number, [a, b]: readonly [number, number], r: number): number => 1 - rise(0, r, Math.hypot(x - a, z - b))
+/** The way through the trunk hollows the ground out (`dish`), and the trunk does not go down with it: at both its mouths there had been a step of two thirds of a metre, and whoever held W stood before a dark pipe (2027-01-02). By so much, in metres, the earth in the middle of that way is higher there (some of it is lost between the corners of the land). */
+const SILL = 1
 export function land(x: number, z: number, y: number): number {
   // Every trunk stands on a hump of its own.
   for (const t of TRUNKS) if (Math.abs(x - t.x) < t.r * 4) y += 1.3 * near(x, z, [t.x, t.z], t.r * 3.4)
@@ -14,7 +16,7 @@ export function land(x: number, z: number, y: number): number {
   y = mix(y, CLEARING.y + hills(x / 14, z / 14, 82) * 0.35, open)
   // The bed of the log, and before it and behind it a hollow that leads in and out.
   const [ahead, aside] = inLog(x, z), u = ahead / LOGWAY.l
-  if (u > -0.35 && u < 1.35 && aside < 13) y = mix(mix(LOGBED[0], LOGBED[1], u), y, Math.max(rise(LOG.out + 1.2, 12, aside), rise(0, 0.33, -u), rise(1, 1.33, u)))
+  if (u > -0.35 && u < 1.35 && aside < 13) y = mix(mix(LOGBED[0], LOGBED[1], u) + SILL * Math.max(0, 1 - (aside / 3.2) ** 2), y, Math.max(rise(LOG.out + 1.2, 12, aside), rise(0, 0.33, -u), rise(1, 1.33, u)))
   y += (ANTHILL.high * 0.22) * near(x, z, [ANTHILL.x, ANTHILL.z], ANTHILL.r * 1.5)
   return y
 }

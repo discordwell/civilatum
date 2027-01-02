@@ -316,6 +316,20 @@ export function whoCovers(eye: Eye, chunks: readonly Chunk[], him_: Slab, shape:
   }
   return { hid, near, round, cut }
 }
+/** So much farther away than what is beside it, in metres and as a part of how far off that is, and there is an edge between the two; and what is so many metres beyond him is soft in every picture, and no bar behind his head. */
+const EDGE = { more: 0.7, part: 0.1, deep: 17 } as const
+/** What has a hard edge in a small picture round his head (`eye` looks at that and is no wider): how long those edges are, 1 from side to side or from top to bottom, and which of these has most of them, by its number. `far`: how far off he is. */
+export function edges(eye: Eye, shape: number, chunks: readonly Chunk[], far: number, gone?: (p: V3) => boolean): { long: number; i: number } {
+  fill(world, eye, shape, chunks, whose, gone)
+  const by = new Map<number, number>()
+  const between = (a: number, b: number, much: number): void => {
+    const [za, zb] = [world[a] ? 1 / world[a]! : Infinity, world[b] ? 1 / world[b]! : Infinity], near = Math.min(za, zb)
+    if (near < far + EDGE.deep && Math.max(za, zb) - near > EDGE.more + EDGE.part * near) { const i = whose[za < zb ? a : b]!; by.set(i, (by.get(i) ?? 0) + much) }
+  }
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { const i = y * COLS + x; if (x + 1 < COLS) between(i, i + 1, 1 / ROWS); if (y + 1 < ROWS) between(i, i + COLS, 1 / COLS) }
+  const [i, most] = [...by].sort((a, b) => b[1] - a[1])[0] ?? [-1, 0]
+  return { long: most ? [...by.values()].reduce((a, b) => a + b, 0) : 0, i }
+}
 /** How near to a point the nearest triangle of these comes, and which of them it is. Not what lies under it, as the floor does: steeper down than that one does not look. `ahead`: and only what is not beside that way or behind it. */
 export function nearest(p: V3, chunks: readonly Chunk[], reach: number, ahead?: V3): { far: number; i: number } {
   let [best, which] = [reach, -1]

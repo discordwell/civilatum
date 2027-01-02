@@ -300,7 +300,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
         </>}
       </WorldView>
       {face && <div className="world-face" />}
-      <div style={{ position: 'absolute', top: 14, left: 14 }}><Ribbon press={clip} /></div>
+      <div data-low={world.map.level ? true : undefined} style={{ position: 'absolute', left: 14, ...(world.map.level ? { bottom: 16 } : { top: 14 }) }}><Ribbon press={clip} /></div>
     </div>
     {film && <Suspense fallback={null}><Film tape={film} close={() => { held.current.clear(); setFilm(null) }} sound={query.get('mute') === '1' ? undefined : loud.out} /></Suspense>}
     {!bare && <aside>

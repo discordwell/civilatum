@@ -133,6 +133,6 @@ export function tape(): Tape | null {
   }
 }
 /** The same, still being written: for whoever only looks at the last ticks. */
-export const lately = (): { w: World | null; s: State; first: number; last: number; ran: number; moments: readonly Told[]; at(tick: number): Float64Array } | null =>
-  memory.s && { w: memory.w, s: memory.s, first: memory.first, last: memory.last, ran: memory.ran, moments: memory.moments, at: row }
+export const lately = (): { w: World | null; game: Game<any> | null; s: State; first: number; last: number; ran: number; moments: readonly Told[]; at(tick: number): Float64Array } | null =>
+  memory.s && { w: memory.w, game: memory.game, s: memory.s, first: memory.first, last: memory.last, ran: memory.ran, moments: memory.moments, at: row }
 

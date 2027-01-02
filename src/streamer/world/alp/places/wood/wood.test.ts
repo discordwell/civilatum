@@ -2,13 +2,14 @@ import { expect, it } from 'vitest'
 import { buildNow } from '../../../land/build'
 import { MAPS } from '../../../maps'
 import { create, step } from '../../../ride'
+import { eyeOf } from '../../../ride/eye'
 import { heightAt } from '../../../solid'
 import type { V3 } from '../../../types'
 import { FLOATS, Sink } from '../../../../deadwatch/ending/mesh'
 import { CORNER, Plant } from '../../flora/leafage'
 import { footOf, girth, leanAt, trunk } from './bark'
 import { FOREST } from '../alp/forest'
-import { TRUNKS } from './plan'
+import { inLog, LOG, LOGWAY, TRUNKS } from './plan'
 import { KINDS } from './sprigs'
 import { WOODEN_PART } from './strips'
 
@@ -85,3 +86,23 @@ it('has crowns that are broadest where they begin', () => {
     expect(broad[0], `the spruce at ${t.x}, ${t.z}`).toBeGreaterThan(0.93 * Math.max(...broad))
   }
 })
+
+// At both its mouths there was a step of two thirds of a metre: whoever held W stood before a dark pipe with his back to us, and nobody knew that one can ride through it (two art directors, 2027-01-02).
+it('lets him through the hollow trunk from both its ends with W alone, and in there one sees his face before the light', () => {
+  const w = buildNow(MAPS.alp!)
+  for (const way of [1, -1]) {
+    const end = way > 0 ? LOG.from : LOG.to, x = end[0] - LOGWAY.dx * way * 9, z = end[1] - LOGWAY.dz * way * 9
+    const s = create(w, { seed: 1, ride: 'wheel', at: { at: [x, w.solid.under(x, 90, z)!.y, z], yaw: Math.atan2(-LOGWAY.dz * way, LOGWAY.dx * way) } })
+    let [before, inside, t] = [0, 0, 0]
+    const gone = (): number => { const [ahead] = inLog(s.ride.at[0], s.ride.at[2]); return way > 0 ? ahead : LOGWAY.l - ahead }
+    for (; t < 600 && gone() < LOGWAY.l + 3; t++) {
+      step(w, s, { drive: 1 })
+      const e = eyeOf(w, s), on = gone()
+      if (on < 3 || on > LOGWAY.l - 4) continue
+      inside++
+      if ((Math.cos(s.ride.yaw) * (e.at[0] - s.ride.at[0]) - Math.sin(s.ride.yaw) * (e.at[2] - s.ride.at[2])) > 4) before++
+    }
+    expect(t, `way ${way}`).toBeLessThan(600)
+    expect(before / inside).toBeGreaterThan(0.95)
+  }
+}, 30000)

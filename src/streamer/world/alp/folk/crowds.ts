@@ -107,24 +107,31 @@ export const TROUT = figure({
 /** Which pools have some: a point in each, so far up and down from there they go, and how many. The deep ones: he is five metres long. */
 const POOLS: readonly (readonly [x: number, z: number, long: number, many: number])[] = [[182.5, -238, 9, 4], [181.5, -166, 7, 3], [209, -70, 8, 4], [271, 68, 7, 3]]
 const LEAP = 1.15
+interface Shoal { tick: number; him: V3; /** One of them leaps there and then because the film asks for it, and which way; and where whoever looks after her sees her (ride/mind.ts). */ cue?: { tick: number; at: V3; yaw: number }; at?: V3 }
+/** For the film (games/alp/shots.ts): in so many ticks one of the nearest pool leaps out of the water there, however high `at` is. */
+export function leaps(s: State, after: number, at: V3, yaw: number): void {
+  const me = s.cast.trout as Shoal | undefined, y = middle(1, along(1, at[0], at[2]).i).y
+  if (me) Object.assign(me, { cue: { tick: s.tick + after, at: [at[0], y, at[2]], yaw }, at: [at[0], y + 1.6, at[2]] } satisfies Partial<Shoal>)
+}
 function trout(site: Site): void {
   const pen = new Pen(TROUT as unknown as Figure), all = POOLS.flatMap(([x, z, long, many], n) => { const i = along(1, x, z).i; return Array.from({ length: many }, (_, k) => ({ k: n * 7 + k, i, long, y: middle(1, i).y })) })
   /** One of them jumps, now and then: seconds since he left the water. */
   const jump = (k: number, now: number): number => { const every = 13 + 9 * dice(k + 3), t = now + 31 * dice(k), slot = Math.floor(t / every); return dice(slot * 3 + k) < 0.6 ? t - slot * every : 99 }
-  site.actor<{ tick: number; him: V3 }>({
+  site.actor<Shoal>({
     id: 'trout', at: [205, 60, -120], wakes: 260, seen: 260, roams: true,
     begin: () => ({ tick: 0, him: [0, 0, 0] }),
     step(me, s) {
       me.tick = s.tick
       me.him = s.ride.at
+      if (me.cue) { const t = s.tick - me.cue.tick; if (!t) say(s, 'trout', 1, me.cue.at, 0.8, 'trout'); if (t === Math.round(LEAP * 60)) say(s, 'splash', 1, me.cue.at, 0.5); if (t > LEAP * 60 + 30) delete me.cue, delete me.at }
       for (const f of all) { const t = jump(f.k, s.tick / 60), was = jump(f.k, (s.tick - 1) / 60); if (t < 0.02 && was > t) say(s, 'trout', 1, where(f, s.tick / 60).o, 0.6, 'trout'); if (t >= LEAP && was < LEAP) say(s, 'splash', 1, where(f, s.tick / 60).o, 0.4) }
     },
     draw() {},
     herds(me) {
       pen.n = 0
-      const now = me.tick / 60
+      const now = me.tick / 60, cue = me.cue && me.tick >= me.cue.tick && me.tick < me.cue.tick + LEAP * 60 ? me.cue : null, her = cue && all.reduce((a, b) => (gap(a, cue.at, now) < gap(b, cue.at, now) ? a : b))
       for (const f of all) {
-        const { o, yaw } = where(f, now), t = jump(f.k, now), u = t / LEAP, air = u < 1, far = Math.hypot(o[0] - me.him[0], o[2] - me.him[2])
+        const mine = f === her ? cue! : null, { o, yaw } = mine ? { o: mine.at, yaw: mine.yaw } : where(f, now), t = mine ? (me.tick - mine.tick) / 60 : jump(f.k, now), u = t / LEAP, air = u < 1, far = Math.hypot(o[0] - me.him[0], o[2] - me.him[2])
         // Against the water, always, just fast enough to stay. Somebody comes: gone, a length farther.
         const wag = Math.sin(now * (air ? 21 : 5 + 5 * clamp(1 - far / 9)) + f.k) * (air ? 0.5 : 0.24), p: V3 = air ? [o[0] + Math.cos(yaw) * 3.6 * u, f.y - 0.6 + 14 * u * (1 - u), o[2] - Math.sin(yaw) * 3.6 * u] : o, g = rolled(looking(p, [Math.cos(yaw), air ? 1.4 - 2.8 * u : 0.02, -Math.sin(yaw)]), air ? 0.7 * Math.sin(u * 5) : 0.06 * Math.sin(now + f.k))
         const rear = at(g, [-0.8, 0, 0], -wag), tail = at(rear, [-1.2, 0, 0], -wag * 1.3)
@@ -133,6 +140,7 @@ function trout(site: Site): void {
       return [pen.done()]
     },
   })
+  const gap = (f: (typeof all)[number], p: V3, now: number): number => { const { o } = where(f, now); return Math.hypot(o[0] - p[0], o[2] - p[2]) }
   function where({ k, y, i, long }: (typeof all)[number], now: number): { o: V3; yaw: number } {
     const t = now * 0.13 + dice(k + 9) * 20, m = middle(1, i + long * Math.sin(t)), side = ((dice(k + 5) - 0.5) * 0.9 + 0.12 * Math.sin(t * 2.3)) * m.wide
     // His head upstream.

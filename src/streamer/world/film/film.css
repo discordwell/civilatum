@@ -68,6 +68,11 @@
 @keyframes film-ribbon-in { 0% { transform: translateY(-160%) rotate(-9deg); opacity: 0 } 100% { transform: rotate(-2deg); opacity: 1 } }
 @keyframes film-ribbon-out { 0% { transform: rotate(-2deg); opacity: 1 } 100% { transform: translateY(-160%) rotate(4deg); opacity: 0 } }
 .film-ribbon.film-ribbon[data-goes] { animation: film-ribbon-out 0.26s ease-in both }
+/* At the lower edge of the picture it comes up from there: whoever lays it down there says `data-low`. */
+[data-low] .film-ribbon.film-ribbon { animation-name: film-ribbon-up }
+[data-low] .film-ribbon.film-ribbon[data-goes] { animation-name: film-ribbon-down }
+@keyframes film-ribbon-up { 0% { transform: translateY(170%) rotate(5deg); opacity: 0 } 100% { transform: rotate(-2deg); opacity: 1 } }
+@keyframes film-ribbon-down { 0% { transform: rotate(-2deg); opacity: 1 } 100% { transform: translateY(170%) rotate(3deg); opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { .film-flash, .film-hint { animation-duration: 0.01s, 0.01s } .film-ribbon.film-ribbon { animation: none } }
 
 /* A phone lying: there is no room under it, so they stand beside it. */

@@ -209,9 +209,9 @@ export function rope(s: Sink, line: readonly V3[], r: number): void {
 function eye(s: State, shape: number): Eye | null {
   const me = swingOf(s)
   if (!me || s.held !== SWING) return null
-  const [x, y, z] = s.ride.at, out = me.a, side = shape < 1 ? 0.6 : 2.6
-  // Behind him; going out it comes after him, high over the valley it stands over him and looks past him down onto the clouds.
-  const back = 9.6 + 1.6 * clamp(Math.abs(me.v) * 1.5), up = 2.6 + 3.4 * clamp(out / T.top) - 0.6 * clamp(-out / T.top)
+  const [x, y, z] = s.ride.at, out = me.a, side = shape < 1 ? 0.6 : 5.4
+  // Behind him and thirty degrees to his side, for the label of his wheel (from right behind it was a red block, two art directors, 2027-01-02); going out it comes after him, high over the valley it stands over him and looks past him down onto the clouds, but not so high that one sees nothing but his helmet.
+  const back = 9.6 + 1.6 * clamp(Math.abs(me.v) * 1.5), up = 2.6 + 2.1 * clamp(out / T.top) - 0.6 * clamp(-out / T.top)
   const at = add(add([x, y + up, z], FLIES, -back), ACROSS, -side), aim = add([x, y + 1.7 - 2.6 * clamp(out / T.top) - 3 * clamp(-out / T.top), z], FLIES, 5)
   return { at, aim, up: [0, 1, 0], wide: 0.92, on: [x, y + 2, z] }
 }

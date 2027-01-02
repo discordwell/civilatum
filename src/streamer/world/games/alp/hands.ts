@@ -9,6 +9,7 @@ import type { Input, State, V3, Wheel, World } from '../../types'
 import type { Rules } from './state'
 import { tired } from './day'
 import { STEP } from './shots'
+import { wrap } from '../../ride/tuning'
 import { onUp, upTo } from './ups'
 
 // Somebody who knows what one does here: the autopilot, and the three people of the check. Where he wants to go is one function of the state (`aims`); how well he gets there is his own affair (`SKILLS`).
@@ -55,7 +56,7 @@ export function aims(r: Rules, s: State, w: World, leaves: ReadonlySet<string> =
 type Stop = { leap: V3 } | { by: readonly (readonly [x: number, z: number])[]; id: string } | { guest: string } | { home: string } | { bell: string }
 export const SHOWS: readonly Stop[] = [
   // (Round the milk can, or he is in it for three seconds, and nobody sees him.)
-  { id: 'yard', by: [[20, 76]] }, { bell: 'hut' }, { leap: [0, 22, 96] }, { id: 'hens', by: [[-34, 80], [-66, 106], [-87, 141], [-112, 116], [-131, 92], [-112, 116], [-87, 141]] }, { guest: 'snail' }, { guest: 'frog' }, { home: 'snail' }, { id: 'bridge', by: [[152, 97], [204, 149], [238, 84], [207, 20], [205, 3], [229, 2], [249, -6]] }, { home: 'frog' },
+  { id: 'yard', by: [[20, 76]] }, { bell: 'hut' }, { leap: [0, 22, 96] }, { id: 'hens', by: [[7, 86], [-12, 90], [-36, 92], [-66, 106], [-87, 141], [-112, 116], [-131, 92], [-112, 116], [-87, 141]] }, { guest: 'snail' }, { guest: 'frog' }, { home: 'snail' }, { id: 'bridge', by: [[152, 97], [204, 149], [238, 84], [207, 20], [205, 3], [229, 2], [249, -6]] }, { home: 'frog' },
   { id: 'brook', by: [[248, -60], [195, -170]] }, { bell: 'cairn' }, { bell: 'greg' }, { guest: 'dormouse' }, { home: 'dormouse' },
 ]
 const LONG = 60 * 90, BY = 9
@@ -92,6 +93,13 @@ function climbs(w: World, from: V3, to: V3): boolean {
     y = g
   }
   return true
+}
+/** He lies down for the night only where he sees the hut from, for that is the first thing he looks at in the morning (shots.ts, `dawn`); or, after so many ticks of the night, where he is. (He had woken in the middle of the wood, and the jackdaw had nowhere to fly to, 2027-01-02.) */
+const HOME: V3 = [0, 74, 20], LATEST = 60 * 80
+const seesHome = (w: World, s: State): boolean => {
+  const { at: [x, y, z], yaw } = s.ride, off = Math.abs(wrap(Math.atan2(z - HOME[2], HOME[0] - x) - yaw)), hit = w.solid.ray([x, y + 5, z], HOME)
+  // And so that it lies before him and to one side: then he can look there, and one sees his face as he does.
+  return off > 0.4 && off < 1.5 && (!hit || Math.hypot(hit.at[0], hit.at[2]) < 62)
 }
 /** So fast he rides along a road, metres a second. */
 const FAST = 9.5
@@ -205,7 +213,7 @@ export function hands(skill: Skill = 'good', seed = 1, plan = SHOWS): Hands {
     if (r.first && r.first.is !== 'out') return { drive: 1 }
     if (r.struck?.held) return {}
     // So much for that day: he stands still, and his eyes fall shut (day.ts).
-    if (tired(r, s) && goes.up < 0 && !s.rail && !s.fall) return Math.abs(s.ride.v) > 0.3 ? { drive: -Math.sign(s.ride.v) * Math.min(1, Math.abs(s.ride.v)) } : {}
+    if (tired(r, s) && (seesHome(w, s) || s.tick - r.night > LATEST) && goes.up < 0 && !s.rail && !s.fall) return Math.abs(s.ride.v) > 0.3 ? { drive: -Math.sign(s.ride.v) * Math.min(1, Math.abs(s.ride.v)) } : {}
     if (s.held) return { drive: 1 }
     const aim = (me.aim = opening(r, s, w) ?? aims(r, s, w, leaves, about))
     if (!aim && leaves.size) leaves.clear()
