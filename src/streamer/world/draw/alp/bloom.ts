@@ -305,6 +305,7 @@ void main(){
     if(m==3.) blue=mix(blue,bright(lit)*vec3(1.3,1.,.46),.85);
     lit=mix(lit,blue,moonlight*(1.-.7*colours_));
   }
-  if(lamps_>0.) lit+=lanterned(own,through,n)*(.4+.6*C_a.a);
+  // (And the blue of the moon goes from it there, as from the grass: what is blue itself had stayed cold in the middle of the gold.)
+  if(lamps_>0.) lit=lit*(1.-.65*colours_*moonlight)+lanterned(own,through,n)*(.4+.6*C_a.a);
   color=vec4(packed(hazy(lit,far,way,P.y)),SWAYS);
 }`

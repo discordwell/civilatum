@@ -151,7 +151,7 @@ export function welcomes(site: Site): void {
     // The sun is on the two of them; and when that has gone, a candle: in the blue of the evening the dormouse had been as yellow as a lemon, and nothing was there to say why (two art directors, 2027-01-02).
     lights: (_me, s): Cone[] => (world ? those(world, s) : []).flatMap(({ a, t }) => {
       const k = Math.min(1, t * 1.6, (FEAST + 0.6 - t) * 1.1), home = k > 0 && goalOf(world!, a.lift, s)
-      const c = mix3([2.6, 2, 1.2], [1.3, 0.72, 0.26], flameAt(told(s).hour ?? 0))
+      const c = mix3([2.6, 2, 1.2], [0.75, 0.42, 0.15], flameAt(told(s).hour ?? 0))
       return home ? [{ at: home, r: 3.4 + (a.lift.reach ?? 1) * 0.5, high: 15, hue: [c[0] * k, c[1] * k, c[2] * k], air: 0.34 * k, sunny: true }] : []
     }),
     draw(me, sink, s, shot, w) {

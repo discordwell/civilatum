@@ -69,7 +69,7 @@ function eye(s: Sink, f: Frame, k: number, open: number): void {
 const mul3 = (p: V3, k: number): V3 => [p[0] * k, p[1] * k, p[2] * k]
 
 /** Where that lantern hangs: how high over the floor of the hollow, which way from its middle, and how far. */
-const LAMP = [5.7, 186, 1.2] as const
+const LAMP = [6.3, 186, 1.2] as const
 export function lives(site: Site): void {
   site.actor(owl)
   // Where the dormouse wants to be: in the hollow, on the moss.
@@ -82,7 +82,7 @@ export function lives(site: Site): void {
   }, { seen: 60 })
   // Somebody has hung a lantern under the ceiling of the hollow, over whoever sleeps there: from dusk on its lips are warm and its back is dark, and one sees from the path that somebody is at home. Without it the dormouse was lemon yellow in a black hole, and nothing was there to say why (two art directors, 2027-01-02).
   const hook = beside(...LAMP), door = beside(0, HOLLOW.round, 3.2)
-  site.draw((s) => cord(s, flowing([beside(LAMP[0] + 1, LAMP[1], LAMP[2] - 0.1), beside(LAMP[0] + 0.5, LAMP[1], LAMP[2] + 0.08), hook], 3), 0.07, [0.13, 0.12, 0.115], ALP.iron, 6), { seen: 60 })
-  hung(site, { id: 'tree.lamp', at: hook, pool: [door[0], site.land(door[0], door[2]), door[2]], r: 7, wick: 0.5 })
+  site.draw((s) => cord(s, flowing([beside(LAMP[0] + 0.7, LAMP[1], LAMP[2] - 0.1), beside(LAMP[0] + 0.35, LAMP[1], LAMP[2] + 0.08), hook], 3), 0.07, [0.13, 0.12, 0.115], ALP.iron, 6), { seen: 60 })
+  hung(site, { id: 'tree.lamp', at: hook, pool: [door[0], site.land(door[0], door[2]), door[2]], r: 7, wick: 0.7 })
   site.spot('hollow', ...((p: V3): [number, number] => [p[0], p[2]])(beside(0, HOLLOW.round, 11)), LOOKS + Math.PI)
 }

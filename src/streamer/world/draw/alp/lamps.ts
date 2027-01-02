@@ -13,7 +13,7 @@ const SEEN = 96
 /** And so many glow-worms (alp/worms.ts). */
 export const MOST_WORMS = 24
 /** How far its light goes, in metres, and the colour of it: that of a candle as a film shows it. */
-const REACH = 17, CANDLE: RGB = [1, 0.52, 0.16]
+const REACH = 17, CANDLE: RGB = [1, 0.545, 0.17]
 /** How soon it grows weaker: a part for each square metre. In nature that would be five times as much, and on a film the pool would be a white spot with nothing round it. And how far round a thing it reaches, for the lit haze comes from all sides. */
 const FALLS = 0.045, WRAPS = 0.22
 /** How large the flame is, for the edge of a shadow: sharp right behind a thing and soft farther off. */
@@ -132,7 +132,7 @@ vec3 lanterned(vec3 c, vec3 gone, vec3 n){
   return sum*CANDLE_+glows_;
 }
 /** And what all that lies in the pool throws back at whoever stands in it, from below most of it. */
-vec3 thrownBack(vec3 n){ return lamps_*(.62-.38*n.y)*vec3(1.,.52,.16); }
+vec3 thrownBack(vec3 n){ return lamps_*(.62-.38*n.y)*CANDLE_; }
 /** And how it lies in something smooth: \`tight\` as for the sun. */
 vec3 lampshine(vec3 n, vec3 way, float tight){
   float sum=0.;
