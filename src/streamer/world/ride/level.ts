@@ -228,6 +228,12 @@ export function clears(c: Clear, s: State, see: Sight, stops: Stops, at: (way: C
     if (most < Math.min(enough, MUCH)) for (const t of fulls) { if (most + f >= enough) break; f = Math.max(f, full(way, t)) }
     return Math.min(1, most + f)
   }
+  /** Whether something thick lies between where it is and there, round him. */
+  const stone = (to: Clearing): boolean => {
+    if (s.fall || Math.abs(c.now.turn - to.turn) < SLIDES) return false
+    const [a, m, b] = [0, 0.5, 1].map((u) => at({ turn: c.now.turn + (to.turn - c.now.turn) * u, rise: c.now.rise + (to.rise - c.now.rise) * u, near: c.now.near + (to.near - c.now.near) * u }, 0)) as [V3, V3, V3]
+    return through(see, a, m, b)
+  }
   const home = c.to === FREE, again = (): void => void Object.assign(c, { next: 0, best: null })
   if (s.ride.kind === 'wheel' && s.ride.trouble) c.holds = s.tick + HOLDS
   for (let i = s.moments.length - 1, m; (m = s.moments[i]) && s.tick - m.tick < 6; i--) if (HAPPENS.has(m.kind)) c.holds = m.tick + HOLDS
@@ -241,10 +247,7 @@ export function clears(c: Clear, s: State, see: Sight, stops: Stops, at: (way: C
   const now = hid(c.to, NOW), comes = Math.max(now, hid(c.to, SOON)), here = Math.min(1, comes + Math.max(...c.full.filter((f) => f !== undefined))), own = here + Math.min(cost(c.to) * DEAR, LOST.dear), hurries = comes > 0.1
   Object.assign(c, { hid: here, gone: now, comes })
   // To the other side of something thick it goes with a cut, also if that has come between the two only on its way: past the chimney it had gone through the chimney, and for a quarter of a second he stood in a round hole in the stone (two art directors, 2027-01-02).
-  if (now < MUCH && Math.abs(c.now.turn - c.to.turn) > SLIDES && !s.fall) {
-    const [a, m, b] = [0, 0.5, 1].map((u) => at({ turn: c.now.turn + (c.to.turn - c.now.turn) * u, rise: c.now.rise + (c.to.rise - c.now.rise) * u, near: c.now.near + (c.to.near - c.now.near) * u }, 0)) as [V3, V3, V3]
-    if (through(see, a, m, b)) Object.assign(c, { now: { ...c.to }, v: { turn: 0, rise: 0, near: 0 }, until: s.tick + LOST.stays })
-  }
+  if (now < MUCH && stone(c.to)) Object.assign(c, { now: { ...c.to }, v: { turn: 0, rise: 0, near: 0 }, until: s.tick + LOST.stays })
   // It has only just cut to there: not two cuts one after the other.
   if (Math.abs(c.now.turn) > LOST.far && s.tick < c.until && now < 0.6) return again()
   if ((home && here < LETS) || (!hurries && s.tick < c.holds && here < HOLDS_AT)) return again()
@@ -256,7 +259,7 @@ export function clears(c: Clear, s: State, see: Sight, stops: Stops, at: (way: C
     if (dear >= bound) {
       const { best } = c
       if (!best || best.hid >= lets) return again()
-      const to = cost(best.way) ? best.way : FREE, cuts = Math.abs(c.now.turn) > LOST.far && Math.abs(to.turn - c.now.turn) > LOST.far
+      const to = cost(best.way) ? best.way : FREE, cuts = (Math.abs(c.now.turn) > LOST.far && Math.abs(to.turn - c.now.turn) > LOST.far) || stone(to)
       return void Object.assign(c, { to, hid: Math.max(0, best.hid - cost(best.way) * DEAR), next: 0, best: null, full: [], until: s.tick + STICKS, ...(cuts && { now: { ...to }, v: { turn: 0, rise: 0, near: 0 } }) })
     }
     c.next++
