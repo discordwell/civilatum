@@ -215,12 +215,12 @@ export function tower(m: Sink, s: State, lid: Frame, frames?: HeroFrames): V3 {
     // And what stands on felt has sunk into it.
     o = atIn(here, [0, step(s, hat, i < n - 1 ? hatOf(s.hats[i + 1]) : undefined), 0])
     last = here
+    if (frames && !hat.ring) frames.seat = seatOn(hat, here, head.x) ?? frames.seat
   }
   const on = n ? hatOf(s.hats[n - 1]) : null
-  if (frames && on && last) frames.seat = seatOn(on, last, head.x) ?? frames.seat
   if (alp && flying && s.load && frames?.seat) {
-    const hat = hatOf(flying), y = unit(frames.seat.y), f: Frame = on && last ? { ...last, o: atIn(last, [0, step(s, on, hat), 0]) } : { ...head, o: add(touches(frames.seat, y), y, foot(s, hat)) }, there = seatOn(hat, f, head.x)
-    if (there) frames.seat = jumps(frames.seat, there, clamp((s.tick - flies!.tick) / landsIn(flying)))
+    const hat = hatOf(flying), y = unit(frames.seat.y), f: Frame = on && last ? { ...last, o: atIn(last, [0, step(s, on, hat), 0]) } : { ...head, o: add(touches(frames.seat, y), y, foot(s, hat)) }, there = (!hat.ring && seatOn(hat, f, head.x)) || frames.seat
+    frames.seat = jumps(frames.seat, there, clamp((s.tick - flies!.tick) / landsIn(flying)))
   }
   return o
 }
