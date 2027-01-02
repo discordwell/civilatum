@@ -398,8 +398,8 @@ function flying(sink: Sink, { at, v, kind, seed }: Flock['flies'][number], t: nu
   if (kind === 'straw') {
     const y = at[1] + v[1] * t - 5.5 * t * t, floor = Math.max(GROUND + strawAt(at[0], at[2]), at[1] - 1.4)
     if (t > 2.4 || (y < floor && t > 0.3)) return
-    const o: V3 = [at[0] + v[0] * t, Math.max(y, floor), at[2] + v[2] * t], a = seed * 2.1 + t * 5, go: V3 = [Math.cos(a), 0.5 * Math.sin(a * 0.7), Math.sin(a)], long = 0.7 + 1.1 * dice(seed)
-    return stalk(sink, add(o, go, -long), o, add(add(o, go, long), [0, 0.15, 0]), 0.06, mix3([0.72, 0.54, 0.25], [0.8, 0.68, 0.42], dice(seed + 4)))
+    const o: V3 = [at[0] + v[0] * t, Math.max(y, floor), at[2] + v[2] * t], a = seed * 2.1 + t * 5, go: V3 = [Math.cos(a), 0.5 * Math.sin(a * 0.7), Math.sin(a)], k_ = there(o), long = (0.7 + 1.1 * dice(seed)) * k_
+    return void (k_ > 0.05 && stalk(sink, add(o, go, -long), o, add(add(o, go, long), [0, 0.15, 0]), 0.06 * k_, mix3([0.72, 0.54, 0.25], [0.8, 0.68, 0.42], dice(seed + 4))))
   }
   const life = 5 + 2 * dice(seed), k = 1 - Math.exp(-t * 2.6), sway = 0.9 * Math.sin(t * 2.1 + seed), y = at[1] + v[1] * k * 0.55 - 0.85 * Math.max(0, t - 0.3)
   if (t > life || y < GROUND - 0.2) return
