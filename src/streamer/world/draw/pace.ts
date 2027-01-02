@@ -92,8 +92,8 @@ function remember(key: string, level: number) {
   try { localStorage.setItem(key, JSON.stringify({ level, day: Date.now() / 864e5 })) } catch { /* A window that keeps nothing begins at the top each time. */ }
 }
 
-/** One list of steps, and where on it this machine is. `key`: under which the browser keeps that; `begins`: where it begins when nothing is kept. */
-function ladder(steps: readonly Step[], key: string, begins: () => number) {
+/** One list of steps, and where on it this machine is. `key`: under which the browser keeps that; `begins`: where it begins when nothing is kept; `able`: see easing. */
+function ladder(steps: readonly Step[], key: string, begins: () => number, able: boolean) {
   const last_ = steps.length - 1, at = (level: number): number => Math.max(0, steps.findIndex((x) => x.level >= level))
   // &quality=0 to 3 holds it there, for whoever measures; and who wants another one on the same page writes it into the address (scripts/lean.mjs).
   const held = (): string | undefined => /[?&]quality=([0-3])/.exec(location.search)?.[1]
@@ -134,7 +134,7 @@ function ladder(steps: readonly Step[], key: string, begins: () => number) {
           // No tab sleeps twice in a row. Down as far as it goes; if that does not help it comes back up like from any other step.
           before = gap
           from = on
-          on = last_
+          on = able && on < at(1) ? at(1) : last_
           row = 0
           tries = false
           up = time + wait
@@ -214,10 +214,12 @@ function ladder(steps: readonly Step[], key: string, begins: () => number) {
  * `firm`: on this card every program has to be made ready once more for another number of samples, all together for as long as the first time: whoever was too slow for the best picture stood still for four seconds
  * right after the first one, and was not faster for it (2027-01-01). There the page keeps the number it begins with, and what is too much is taken from the points instead. The next visit begins with what this one has found.
  */
-export function easing(firm = false) {
+/** `able`: on this card level 1 has never been too much. If six pictures in a row stand still there, somebody else draws on it as well: on the owner's Mac that is the test of another game, several times an hour, and each time his own had gone to the
+ * plainest picture at once, and came back from it only after half a minute (2027-01-01). So it goes to level 1, and further only if that does not help either. */
+export function easing(firm = false, able = false) {
   const now = remembered(KEPT) ?? first(), begins = STEPS[Math.min(STEPS.length - 1, Number(/[?&]quality=([0-3])/.exec(location.search)?.[1] ?? now))]!.samples
   // Each world has a list of its own: what the alp takes says little about the island. Whoever comes from there to the alp for the first time begins with what was good enough on it.
-  const isle = ladder(firm ? STEPS.map((x) => ({ ...x, samples: begins })) : STEPS, KEPT, first), high = ladder(ALPS, `${KEPT}/alp`, () => now)
+  const isle = ladder(firm ? STEPS.map((x) => ({ ...x, samples: begins })) : STEPS, KEPT, first, able), high = ladder(ALPS, `${KEPT}/alp`, () => now, able)
   let there = false
   const of = (alp: boolean) => (alp ? high : isle)
   return {

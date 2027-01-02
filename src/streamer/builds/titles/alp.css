@@ -1,0 +1,32 @@
+.tc-alp {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+}
+/* In an upright box he and the head of the ox stay in it, and the peak goes. */
+.tc-alp > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 61% 70%;
+}
+/* On a tile it is as small as the tile. */
+@container (max-width: 420px) {
+  .tc-alp > .alp-title {
+    font-size: 6.6cqw;
+  }
+}
+/* The living one is there. */
+.tc-alp[data-gone] > img {
+  animation: tc-alp-goes .7s ease-out forwards;
+}
+.tc-alp[data-gone] > .alp-title {
+  animation: tc-alp-goes 1.3s 3.6s ease-in-out forwards;
+}
+@keyframes tc-alp-goes {
+  to {
+    opacity: 0;
+  }
+}

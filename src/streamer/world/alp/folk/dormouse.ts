@@ -224,12 +224,6 @@ const pillow: readonly V3[] = [
   [1.06, 0.329, 0.528], [0.883, 0.447, 0.815], [0.561, 0.59, 0.882],
 ]
 
-/** His back over his loins, for what lies on it while he rides (alp/guest.ts). */
-export function onLoins({ dome }: LiftPose): Frame {
-  const f = dome ? lying(dome, LIES)?.(-0.24) : null
-  return at(f ?? turned([-0.3, 0, 0], 0), [0, 1.24, 0])
-}
-
 // The limbs follow the bend a moment after the cheek. When the hats straighten up they swing past.
 const sway = new WeakMap<object, { time: number; angle: number; speed: number }>()
 function following({ me, now }: LiftPose, lean: number): number {

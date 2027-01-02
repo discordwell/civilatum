@@ -26,8 +26,9 @@ const ROOM = 0.15
 /** What is not cut off where things begin comes up over so many metres, at the most over that part of what there is before it; and right before the lens, where all is soft, over fewer: of two walls of ice behind one another in there one
  * would see the nearer one alone (rims.ts). */
 const COMES = { his: 0.3, sky: 0.5, lens: 0.2, part: 0.4 } as const
-/** So wide the rim is, in halves of the picture's height: seven hundredths of all of it. And how round the free place is. What is whole though it stands before him is so high over his floor, and from so high on nothing is. */
-const RIM = { wide: 0.14, round: 1, comes: COMES.his } as const, WHOLE = { to: 0.2, none: 0.5 } as const
+/** So wide the rim is, in halves of the picture's height: seven hundredths of all of it. And how round the free place is. What is whole though it stands before him is so high over his floor, and from so high on nothing is. (A quarter of
+ * his wheel: with a tenth the rim of the gutter on the roof was half wood and half glass, with a stair between the two and a black hole in it. Whoever rolls behind a rim is hidden by it as far as it goes, and stands the better for it: 2027-01-01.) */
+const RIM = { wide: 0.14, round: 1, comes: COMES.his } as const, WHOLE = { to: 0.5, none: 0.9 } as const
 /** So large the parts of him are, in metres: his head, his helmet, his ears, his chest and his soles; the tip of whatever sits on him; and how far he is all round where nobody has drawn him. And half of how broad his cheese is. */
 const HIS = { head: 0.62, helmet: 0.64, ear: 0.44, chest: 0.5, sole: 0.2, tip: 0.1, all: 1.2 } as const, BROAD = 0.45
 /** His helmet may leave him: farther than that from his head it is somebody else. */

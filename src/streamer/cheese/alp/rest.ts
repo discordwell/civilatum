@@ -68,7 +68,7 @@ export function heaps(gl: GL): ReturnType<typeof Heaps.heaps> {
 }
 export function meadow(gl: GL): Meadows.Meadow {
   const it = soon(() => painted?.meadow(gl)), now = it.now
-  return { ...it, has: (w) => !!now()?.has(w), follow: (...all) => now()?.follow(...all), shade: (...all) => now()?.shade(...all), bind: (p) => now()?.bind(p), draw: (...all) => now()?.draw(...all), tries: () => now()?.tries() }
+  return { ...it, has: (w) => !!now()?.has(w), follow: (...all) => now()?.follow(...all), shade: (...all) => now()?.shade(...all), bind: (p) => now()?.bind(p), draw: (...all) => now()?.draw(...all), lies: (...all) => now()?.lies(...all), tries: () => now()?.tries() }
 }
 /** The puddles on the way: nobody looks for them before all of it is there (draw/paint.ts). */
 export function pools(...of: Parameters<typeof Pools.pools>): ReturnType<typeof Pools.pools> {

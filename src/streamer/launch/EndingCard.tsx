@@ -30,7 +30,7 @@ export interface RunReceipt {
 }
 
 export interface EndingCardProps {
-  /** The running game with its title. The part supplies TitleCard here. */
+  /** The finished game with its title (ui/screens/EndingScreen.tsx). */
   game: ReactNode
   name: string
   ending: EndingText

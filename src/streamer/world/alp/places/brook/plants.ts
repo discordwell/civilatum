@@ -61,7 +61,7 @@ const marigold = (seed: number): Prop => {
 }
 /** Its shape: a heart, with teeth, its rim turned up, folded along the ribs. `size` is half its length. */
 export const butter = (size: number, seed: number, cup = 0.34) => (u: number, v: number): V3 => {
-  const t = (v * 2 - 1) * 2.86, k = Math.abs(u), far = size * (0.86 + 0.24 * Math.cos(t)) * (1 + 0.025 * Math.sin(t * 19 + seed)), rib = Math.cos(t * 7.5) * 0.035 * size * k, q = k * far
+  const t = (v * 2 - 1) * 2.86, k = Math.abs(u), far = size * (0.86 + 0.24 * Math.cos(t)) * (1 + 0.022 * Math.sin(t * 19 + seed + 1.3 * Math.sin(t * 2.7 + seed * 3)) + 0.018 * Math.sin(t * 7.3 + seed * 5)), rib = Math.cos(t * 7.5) * 0.035 * size * k, q = k * far
   return [Math.cos(t) * q, cup * size * k ** 2.2 + rib + 0.05 * size * Math.sin(t * 2 + seed) * k * k, Math.sin(t) * q * 0.95]
 }
 /** Butterbur, as it stands at every brook up there: a leaf on a stalk as thick as his arm is long. Each is hollow where its stalk comes up, and goes down from there to a rim that hangs, more to one side than to the other. `near`: 0 all of it, 1 from across the brook, 2 far away: from the second on it had been a slab with ten corners, in every picture at the jetty. */
@@ -72,7 +72,7 @@ const butterbur = (seed: number): Prop => {
       const a = i * 1.9 + r(i), d = 0.8 + 2.6 * r(i + 10), h = 3.2 + 4.6 * r(i + 20), size = 2.1 + 1.8 * r(i + 30), o: V3 = [Math.cos(a) * d, h, Math.sin(a) * d], n = unit([Math.cos(a) * 0.38, 1, Math.sin(a) * 0.38]), x = unit(cross(n, cross([Math.cos(a), 0, Math.sin(a)], n))), z = cross(x, n), leaf = butter(size, seed + i, 0.26 * r(i + 40)), heavy = 0.24 + 0.3 * r(i + 50), side = r(i + 60) * 6.283
       const f = (k: number, v: number): V3 => { const t = (v * 2 - 1) * 2.86, [p, q, w] = leaf(k, v); return [p * (1 - 0.1 * k * k), q + size * (0.16 * k * (1 - k) - heavy * k ** 2.6 * (0.6 + 0.4 * Math.cos(t - side)) + 0.07 * k ** 3 * Math.sin(t * 5 + seed + i)), w * (1 - 0.1 * k * k)] }
       tube(s, [0, 0.4, 0.8, 1].map((u) => ({ o: [o[0] * u ** 1.6, h * u, o[2] * u ** 1.6] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 0.2 - 0.07 * u, rz: 0.2 - 0.07 * u })), { c: mix3(STALK, [0.42, 0.24, 0.2], 0.4), stuff: ALP.stalk, segs: [7, 5, 4][near]!, caps: false })
-      sheet(s, (u, v) => { const [p, q, w] = f((u + 1) / 2, v); return add(add(add(o, x, p), n, q), z, w) }, [5, 3, 1][near]!, [36, 22, 12][near]!, (u, v) => mix3(mix3([0.14, 0.27, 0.1], [0.36, 0.5, 0.19], Math.min(1, 0.15 + 0.6 * (u + 1))), [0.5, 0.58, 0.3], 0.5 * Math.max(0, Math.cos((v * 2 - 1) * 2.86 * 7.5)) ** 6), ALP.leaf)
+      sheet(s, (u, v) => { const [p, q, w] = f((u + 1) / 2, v); return add(add(add(o, x, p), n, q), z, w) }, [6, 3, 1][near]!, [76, 30, 12][near]!, (u, v) => mix3(mix3([0.14, 0.27, 0.1], [0.36, 0.5, 0.19], Math.min(1, 0.15 + 0.6 * (u + 1))), [0.5, 0.58, 0.3], 0.5 * Math.max(0, Math.cos((v * 2 - 1) * 2.86 * 7.5)) ** 6), ALP.leaf)
     }
   }
   return { id: `butterbur.${seed}`, draw: draw(0), between: { upto: 90, draw: draw(1) }, far: draw(2), plain: 34, seen: 220 }
