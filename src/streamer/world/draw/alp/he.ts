@@ -385,7 +385,7 @@ void main(){
     // Sawdust hangs in it in crumbs.
     chips_=upon.z*step(.8,own)*smoothstep(.45,.6,t);
   }
-  float inner=0., bald=0.;
+  float inner=0., bald=0., lash_=0.;
   if(!lock_){
     vec3 rest_=K==Face?detail.xyz:Q;
     if(K==Ear) inner=(1.-smoothstep(.9,.985,detail.x))*smoothstep(.47,.52,detail.y);
@@ -404,7 +404,8 @@ void main(){
       float j=(hair.g-.4)*.8, h=hair.r*.8+locks_.g*(K==Face?mix(.12,.45,(1.-smoothstep(-.14,.08,rest_.y))*(1.-smoothstep(.42,.72,rest_.x))):.3)+.08, under_=smoothstep(.05,.55,fewer);
       // Smaller, the strokes beside each other are one grey, and what was left of them was how each changes along its way: rings round his nose, and from below his jaw a ribbed plate (two art directors, 2027-01-02). There it has broad strokes, a tuft each, that run as far as the hair does.
       float jaw_=K==Face?1.-smoothstep(-.14,.08,rest_.y):0., even_=jaw_*smoothstep(.005,.0105,px);
-      if(even_>0.){
+      // (Asked for all of his face and not only where it counts: between a point that asks and one beside it that does not, a picture's slope is no number.)
+      if(K==Face){
         vec4 broad_=round_about(turn_,along_,vec2(4.,.3));
         h=mix(h,.5+2.1*(broad_.r-.45),even_); j*=1.-.7*even_; hair=mix(hair,broad_,even_);
       }
@@ -426,10 +427,13 @@ void main(){
       if(K==Lid){
         float shut_=smoothstep(.8,.97,face.x), off_=abs(detail.y-.159);
         c*=mix(mix(abs(detail.x)>1.5?.55:.16,1.,smoothstep(.1,.32,detail.y)),mix(.8,1.,smoothstep(.0,.2,off_)),shut_)*(1.-.45*smoothstep(.5,1.,detail.y));
+        // Open, the rim of the lower one is wet skin, a fine line between fur and eye all the way round (an art director, 2027-01-02).
+        if(abs(detail.x)>1.5) c=mix(c,vec3(.3,.105,.065),(1.-shut_)*(1.-smoothstep(.12,.17+2.*px,detail.y))*(1.-smoothstep(.07,.14,abs(Q.z)-.365)));
         // Shut, there is one dark line of lashes where the two lids meet, along the bow they meet in, a little broader towards the outer corner and gone at both ends (an art director, 2027-01-02). (There they lie over each other: from the middle of that on both are the same.)
         if(shut_>0.){
           float side_=(abs(Q.z)-.365)/.18, line_=max(.009+.017*smoothstep(-.7,.7,side_),px*2.6)*sqrt(max(0.,1.-side_*side_)), soft_l=px*2.5+.004;
-          c=mix(c,vec3(.03,.0125,.0065),shut_*(1.-smoothstep(line_-soft_l*.5,line_+soft_l,off_))*smoothstep(0.,.006,line_));
+          lash_=shut_*(1.-smoothstep(line_-soft_l*.5,line_+soft_l,off_))*smoothstep(0.,.006,line_);
+          c=mix(c,vec3(.03,.0125,.0065),lash_);
         }
       }
       if(K==Face) c=mix(c,vec3(.6,.08,.04),.6*mood.x)*(1.-.4*dimples(rest_));
@@ -602,6 +606,8 @@ void main(){
     if(K==Ear||hairy) lit+=CANDLE_*wick_.w*sq(1.-nv)*sat(.48+dot(n,wick_.xyz))*(K==Ear?.82:.56);
   }
 
+  // (Dark by moonlight as well.)
+  lit*=1.-.7*lash_;
   if(!lock_){
     // Under water he is still there, and a little green.
     float deep=tide.x-P.y+.035*sin(P.x*5.+time*2.6)+.03*sin(P.z*6.-time*2.1), dived=smoothstep(0.,.12,deep);
