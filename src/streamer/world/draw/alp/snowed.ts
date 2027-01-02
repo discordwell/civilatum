@@ -149,7 +149,7 @@ void main(){
     // One end of it is in the snow up to its middle; the other rises.
     vec3 x=normalize(three[1]-q), to=x*cos(own_.z)+cross(M,x)*sin(own_.z);
     float l=at.x, rise=max(l-.35,0.), broad=BROAD[nth];
-    q+=(to*(l-.3)+cross(M,to)*(at.y*broad/own_.w*(1.-pow(l,2.4))+.14*l*l))*own_.w+M*(-.008+.6*own_.w*rise*rise+.3*broad*(1.-abs(at.y)));
+    q+=(to*(l-.3)+cross(M,to)*(at.y*broad/own_.w*(1.-pow(l,2.4))+.14*l*l))*own_.w+M*((broad>.03?.035*smoothstep(0.,.3,l):-.006)+.6*own_.w*rise*rise+.3*broad*(1.-abs(at.y)));
     M=normalize(M-to*rise+cross(M,to)*at.y*.5);
     d=l; sunk_=broad;
   }
@@ -234,11 +234,11 @@ void main(){
   mm+=(cup.xyz-m*dot(cup.xyz,m))*.6*dent*near_;
   mm-=(crumb.xyz-m*dot(crumb.xyz,m))*.8*some*(1.-smoothstep(.3,.55,length(crumb.xyz)))*near_;
   vec3 lean=.9*(turn-.5)-.7*grain.xyz;
-  mm+=(lean-m*dot(lean,m))*.46*close_;
+  mm+=(lean-m*dot(lean,m))*.38*close_;
   mm=normalize(mm);
   // (A grain has turned since it was part of the wheel: what it does to its light is taken over as it is.)
   vec3 n=lump?normalize(flat_+(mm-m)*.8):normalize(mat3(wheel)*mm);
-  n=embossed(n,P,(.045*(mid.r-.5)+near_*.045*(small.r-.5))*(lump?.5:1.));
+  n=embossed(n,P,(.045*(mid.r-.5)+near_*.03*(small.r-.5))*(lump?.5:1.));
   float deep_=clamp(.8*H.w+.5*low_+.6*(.5-mid.r)*near_+.9*(.48-small.r)*near_,0.,1.);
   vec3 c=vec3(.84,.825,.8)*mix(vec3(1.),vec3(.8,.84,.9),deep_);
   c*=1.+near_*some*.08*(.3-length(crumb.xyz))+close_*(.36*(turn.y-.5)-.3*dot(grain.xyz,grain.xyz)+.05);
