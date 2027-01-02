@@ -144,7 +144,7 @@ function* ridge(site: Site): Generator<void, void, void> {
   // Two trunks, squared with the axe on three sides. Nobody has walked here for years, but for whoever hung the bell.
   for (const [a, b, seed] of [[north, gap, 3], [on, 36, 5], [35.4, south, 8]] as const) {
     const o: V3 = [0, y - 1, (a + b) / 2]
-    once(site, 'ridge', o, -Math.PI / 2, 0, (s) => hewn(s, turned(o, -Math.PI / 2), { half: [(b - a) / 2, 1, half], c: each(SILVER, seed, 0.08), seed, e: 0.24, rough: 0.09, every: 2.6 }),
+    once(site, 'ridge', o, -Math.PI / 2, 0, (s) => hewn(s, turned(o, -Math.PI / 2), { half: [(b - a) / 2, 1, half], c: each(SILVER, seed, 0.08), seed, e: 0.12, rough: 0.09, every: 2.6 }),
       { seen: 900, floor: 'wood', solid: (s) => hewn(s, turned(o, -Math.PI / 2), { half: [(b - a) / 2, 1, half], c: SILVER, seed, e: 0.1, rough: 0, every: 200 }) })
   }
   site.draw((s) => {
@@ -158,7 +158,7 @@ function* ridge(site: Site): Generator<void, void, void> {
   }, { seen: 200 })
   yield
   // At its very end over the yard a block is pinned across it: from there one looks, and does not go on.
-  site.draw((s) => { hewn(s, turned([0, y + 0.42, south - 0.38], 0), { half: [1.15, 0.42, 0.42], c: each(SILVER, 9), seed: 9, e: 0.16 }) }, { solid: true, floor: 'wood', seen: 500 })
+  site.draw((s) => { hewn(s, turned([0, y + 0.42, south - 0.38], 0), { half: [1.15, 0.42, 0.42], c: each(SILVER, 9), seed: 9, e: 0.05, every: 0.8 }) }, { solid: true, floor: 'wood', seen: 500 })
   // The boards the roofers stand on: they lie across it, on two trestles, and none is as long as the next.
   const { west, east, north: from, south: to } = DECK, wide = (east - west) / 2, mid = (east + west) / 2
   const boards = Math.round((to - from) / 3)
@@ -216,8 +216,14 @@ function chimney(site: Site): void {
       if (row && row < lines.length - 3) cushion(s, { o: place(f, [u, line(side, row, u) + 0.05, -0.16]), x: f.x, y: add(mul(f.y, n[1]), f.z, n[2]), z: cross(f.x, add(mul(f.y, n[1]), f.z, n[2])) }, { along: long, across: 0.15 + 0.1 * dice(i + 61), high: 0.16, seed: i + 90, c: each(MOSS, i + 3, 0.25) })
     }
     s.quad([x - half + 0.8, top - 3.6, z - half + 0.8], [x + half - 0.8, top - 3.6, z - half + 0.8], [x + half - 0.8, top - 3.6, z + half - 0.8], [x - half + 0.8, top - 3.6, z + half - 0.8], [0, 1, 0], [0.03, 0.03, 0.03], ALP.rock)
-    // Four stones at its corners, and a slab over them that somebody has weighted with another.
-    for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) stone(s, turned([x + a * (half - 0.9), top - 2.4, z + b * (half - 0.9)], a + b), [0.85, 1.15, 0.8], each([0.3, 0.28, 0.26], a * 2 + b), a * 3 + b, { stuff: ALP.rock, fine: 8, square: 0.2 })
+    // Four stones at its corners, or two that lie on one another, and a slab over them that somebody has weighted with another. Each lies on a face as broad as itself and bears with one: on round ones the slab had balanced on four points (an art director, 2027-01-02).
+    for (const [n, [a, b, parts]] of ([[1, 1, 1], [1, -1, 2], [-1, 1, 2], [-1, -1, 1]] as const).entries()) {
+      const from = top - 3.45, to = top - 1.3
+      for (let i = 0; i < parts; i++) {
+        const split = 0.58 + 0.1 * dice(n), y0 = from + (to - from) * (i ? split : 0) - 0.03, y1 = from + (to - from) * (i || parts < 2 ? 1 : split), w = 0.86 + 0.16 * dice(n * 3 + i)
+        laid(s, turned([x + a * (half - 1), 0, z + b * (half - 1)], (a + b) * 0.8 + n * 0.5 + i * 0.7), { low: () => y0, high: () => y1, left: () => -w, right: () => w, deep: 0.74 + 0.16 * dice(n * 5 + i), out: 0, c: each([0.3, 0.28, 0.26], n * 2 + i), seed: 700 + n * 7 + i, fine: 11, whole: true })
+      }
+    }
     stone(s, turned([x, top - 1, z], 0.05, 0.02, 0.03), [half + 0.9, 0.42, half + 0.7], each(ROCK, 3), 77, { fine: 14, flat: 5, square: 0.12 })
     stone(s, turned([x + 0.7, top - 0.1, z - 0.3], 1), [1.5, 0.75, 1.2], each(WARM, 5), 78)
     for (let i = 0; i < 5; i++) moss(s, turned([x + (dice(i) - 0.5) * 6, top - 0.62, z + (dice(i + 5) - 0.5) * 6], i), 0.8, 0.3, i + 50)
@@ -251,7 +257,7 @@ function cote(site: Site): void {
   site.draw((s) => {
     for (const k of [1, -1]) {
       const { f, half: h } = between([k * half, roofAt(half) - 1, z], [k * (half - 0.25), high - 0.4, z], [1, 0, 0])
-      hewn(s, f, { half: [h, 0.42, 0.42], c: each(SILVER, k + 3), seed: k + 2, e: 0.12 })
+      hewn(s, f, { half: [h, 0.42, 0.42], c: each(SILVER, k + 3), seed: k + 2, e: 0.06 })
       for (const d of [-1, 1]) { const b = between([k * half, roofAt(half) + 0.6, z + d * 2.8], [k * (half - 0.1), high - 4.2, z + d * 0.2], [1, 0, 0]); hewn(s, b.f, { half: [b.half, 0.26, 0.24], c: each(GREY, k + d), seed: k * 2 + d, e: 0.07 }) }
       const e = between([k * 3.7, high - 0.75, z], [0, high + 1.25, z])
       for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) {
@@ -259,7 +265,7 @@ function cote(site: Site): void {
         hewn(s, { ...e.f, o: at }, { half: [1.05, 0.07, 0.55], c: each(r === 1 && i === 2 ? FRESH : SILVER, r * 7 + i + k, 0.2), seed: r * 5 + i, e: 0.03, rough: 0.03, stuff: ALP.shingle, ragged: 0.14 })
       }
     }
-    hewn(s, turned([0, high - 0.6, z], 0), { half: [half + 0.9, 0.42, 0.42], c: SILVER, seed: 5, e: 0.12 })
+    hewn(s, turned([0, high - 0.6, z], 0), { half: [half + 0.9, 0.42, 0.42], c: SILVER, seed: 5, e: 0.06 })
     hewn(s, turned([0, high + 1.4, z], Math.PI / 2), { half: [2.7, 0.2, 0.3], c: GREY, seed: 6, e: 0.08 })
   }, { solid: true, floor: 'wood', seen: 900 })
 }

@@ -143,18 +143,19 @@ const PAINTED: Record<Tile, string> = {
   float grain=hill(p,443.,14), knot=crags(p,5.,12);
   vec2 v=q*vec2(1.044,.972);
   float d=length(v);
-  float radius=d*(1.+.064*knot)+.006*hill(p,6.,22)+.0023*hill(p,26.,18);
+  float radius=d*(1.+.064*knot)+.006*hill(p,6.,22)+.0042*hill(p,26.,18);
   float age=yearsOf(radius*z.x)+.042*grain;
   // Each year begins light and ends dark, and then at once the next one.
   float year=fract(age), wood=smoothstep(.3,.86,year)*(1.-smoothstep(.93,1.,year))*(.72+.4*sin(floor(age)*2.4)), early=hair(year-.14,.3);
   float rays=hill(v/max(.001,d)*.29,142.,12);
   float saw=band(p.y*156.+p.x*28.+3.*dot(q,q)+.29*knot,.235);
   float split=0.;
-  float bend=hill(p,24.,7)+.4*hill(p,71.,8)+.22*grain;
+  float bend=hill(p,24.,7)+.6*hill(p,71.,8)+.3*grain;
   for(int i=0;i<9;i++){
     float k=float(i), a=k*2.42+1.79+.183*cos(4.7*k);
     vec2 u=vec2(cos(a),sin(a));
-    float x=dot(q,u), y=dot(q,vec2(-u.y,u.x))+.011*knot+.006*bend;
+    // It looks for its way towards the heart: from year to year it gives a little to one side, and no two of them run alike. (Drawn with a ruler it had been the slot of a screw: an art director, 2027-01-02.)
+    float x=dot(q,u), y=dot(q,vec2(-u.y,u.x))+.011*knot+.013*bend+.03*hill(vec2(x*.9+k*.19,k*.11),9.,41)+.004*(fract(age*.5+k*.3)-.5);
     float start=i<3?.011:fract(k*.733)*.24+.114;
     float end=i<3?.16+.095*k:.58;
     float reach=smoothstep(start,start+.052,x)*(1.-smoothstep(end-.06,end,x));
@@ -163,6 +164,9 @@ const PAINTED: Record<Tile, string> = {
     float width=i<3?.002+.003*hair(x,.23):.001+.004*smoothstep(start,end,x);
     width*=1.+.62*knot+.48*bend;
     split=max(split,hair(y,width+.0011)*reach);
+    // And where the wood is harder on one side it forks, and one of the two soon ends.
+    float fork=start+.3*(end-start), on_=x-fork, side=fract(k*.618)>.5?1.:-1.;
+    split=max(split,.85*hair(y+side*.42*on_+.01*bend,width*.55+.0009)*smoothstep(0.,.008,on_)*(1.-smoothstep(.05,.1,on_)));
   }
   float pith=hair(d,.022);
   float heart=smoothstep(.19,.41,radius+.044*knot)+.17*knot;
