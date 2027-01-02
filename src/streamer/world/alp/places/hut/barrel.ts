@@ -135,7 +135,7 @@ export function* staves(site: Site): Generator<void, void, void> {
   const wide = (u: number): number => r * (0.9 + 0.17 * Math.sin(Math.PI * (0.12 + 0.76 * u)))
   const shape = (s: Sink, sides: number, steps: number): void => {
     for (let i = 0; i < sides; i++) {
-      const [a, b] = [i + 0.02, i + 0.98].map((v) => (v / sides) * Math.PI * 2), up = 0.35 * (dice(i) - 0.5), c = each(mix3(SILVER, [0.3, 0.28, 0.2], 0.35), i, 0.2)
+      const [a, b] = [i + 0.02, i + 0.98].map((v) => (v / sides) * Math.PI * 2), /* Cooped level, and worn since: as unlike as pickets its rim had teeth (an art director, 2027-01-02). */ up = 0.09 * (dice(i) - 0.5), c = each(mix3(SILVER, [0.3, 0.28, 0.2], 0.35), i, 0.2)
       const rows = Array.from({ length: steps + 1 }, (_, k): V3[] => { const u = k / steps, w = wide(u), y = foot + (high + up) * u, p = (ang: number, q: number): V3 => [x + Math.cos(ang) * q, y, z + Math.sin(ang) * q]; return [p(b!, w - 0.02), p((a! + b!) / 2, w + 0.06), p(a!, w - 0.02), p(a!, w - 0.62), p(b!, w - 0.62)] })
       skin(s, rows, (k) => (k === 0 ? paler(mix3(c, MOSS, 0.4), 0.7) : c), ALP.beam)
       cap(s, rows[steps]!, [0, 1, 0], mix3(c, HONEY, 0.15), ALP.cut)
