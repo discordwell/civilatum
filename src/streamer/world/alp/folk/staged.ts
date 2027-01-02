@@ -12,7 +12,7 @@ import { EDGE, hides, his, inside, Lens, meets, MID, reach, RIM, type Box, type 
 //
 // She leads from perch to perch, and is seen sitting: on a post, a stone, or beside the way, six to twelve wheels ahead, whole, in the right third of the picture if there is a place, her head turned back to him (perches.ts). When he is four wheels away she flies on. As long as there is nothing to sit on, in a meadow as high
 // as houses or round a bend, she flies ahead of him, small and beside his helmet (lanes.ts). She never comes before him nor over the edge: she comes out of the distance, whole from the first moment on, and into the distance she goes, where
-// there is no room for her any more or the lens belongs to somebody else (two art directors, 2027-01-01: a scrap of wing at the upper edge in two pictures of 66, and "a whole bird can leave beautifully"). Only the very first time, with nobody looking on but whoever plays, she comes over the lens.
+// there is no room for her any more or the lens belongs to somebody else (two art directors, 2027-01-01: a scrap of wing at the upper edge in two pictures of 66, and "a whole bird can leave beautifully").
 // And a picture that somebody has composed may have a part for her (`plays`, games/alp/shots.ts): there she is where it says.
 //
 // It lives beside the state, as an eye does (ride/eye.ts): it goes on by the ticks that have passed, and begins afresh with a new run. So nothing in the rules may ask where she is drawn.
@@ -77,8 +77,6 @@ const OVER = 48, WRONGLY = 40
 const DEEP = { far: 150, fast: 135, high: [0.16, 0.3, 0.45] } as const, COMES = 4.2
 /** And so she goes: up and away on her side of him, at last as fast as that, in metres a second; how soon she is, and how soon she is as high as that; and so far off she is gone. */
 const GOES = { fast: 210, soon: 1.75, high: 0.52, rises: 3, far: 190 } as const
-/** Her great entrance, once: when he has not seen her yet; from over the lens, so many metres before it, and so high, in halves of the picture, that her shadow is there a quarter of a second before her; so fast away from the lens, in metres a second, for so many seconds, and then to her place. */
-const SWEEP = { near: 7, high: 2.3, slow: 6, over: 0.42 } as const
 /** Strokes in a second: as she rises, in her lane, and before she sits down; and for so many seconds she is at it as she rises. Her feet hang down for the first of them, and with the second she draws them up. */
 const STROKES = { rises: 3.3, flies: 1.9, lands: 2.9, for: 0.9 } as const
 /** Farther than that, in metres, she is so small that it does not matter where she sits. */
@@ -124,9 +122,7 @@ interface Play {
   /** Her strokes, and how many they were when she rose. */
   beats: number
   rose: number
-  /** When she swept over it, and the tick of this sweep, or 0; she is coming in and not whole yet; when one saw her last. */
-  swept: number
-  sweeps: number
+  /** She is coming in over the edge and not whole yet; when one saw her last. */
   comes: boolean
   shown: number
   /** For so many ticks the lens has belonged to somebody else. */
@@ -144,14 +140,14 @@ const turn = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 const ease = (a: number, b: number, k: number, dt: number): number => a + (b - a) * (1 - Math.exp(-k * dt))
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 const go = (p: Play, is: Play['is']): void => { p.is = is; p.since = p.tick; p.vain = 0; p.wrongly = 0; p.passes = false; p.goal = NaN }
-const anew = (s: State, shot: Shot, mid: V3, yaw: number, was?: Play): Play => ({
+const anew = (s: State, shot: Shot, mid: V3, yaw: number): Play => ({
   tick: s.tick, is: 'out', since: s.tick, asked: -99, seat: null, lane: null, way: NaN, side: 0, vain: 0, wrongly: 0, passes: false, mid, v: [0, 0, 0], at: [0, 2, 30], slides: [0, 0, 0], goal: NaN, drifts: 0, from: mid, off: [0, 0, 0], long: 1, aside: [0, 0], yaw, turns: 0, bank: 0, nod: 0, beats: 0, rose: 0,
-  eye: shot.at, aim: shot.aim, swept: was && was.tick <= s.tick ? was.swept : -1e9, sweeps: 0, comes: false, shown: -1e9, lent: 0,
+  eye: shot.at, aim: shot.aim, comes: false, shown: -1e9, lent: 0,
 })
 
 /** Where one sees her in this picture, and how; null: not at all. */
 export function staged(s: State, w: World, shot: Shot, wish: Wish): Staged | null {
-  const l = new Lens(shot), had = plays.get(s), gone = had ? s.tick - had.tick : 0, begun = !!had && gone >= 0 && gone <= 40, p = begun ? had : anew(s, shot, over(s.ride.at), l.yaw, had)
+  const l = new Lens(shot), had = plays.get(s), gone = had ? s.tick - had.tick : 0, begun = !!had && gone >= 0 && gone <= 40, p = begun ? had : anew(s, shot, over(s.ride.at), l.yaw)
   if (!begun) plays.set(s, p)
   // A lens that is somewhere else from one picture to the next: there nobody sees how she got there.
   const cuts = begun && gone > 0 && (len(sub(shot.at, p.eye)) > 1.2 + gone * 0.9 || dot(unit(sub(shot.aim, shot.at)), unit(sub(p.aim, p.eye))) < Math.cos(0.12 + gone * 0.07))
@@ -166,7 +162,7 @@ export function staged(s: State, w: World, shot: Shot, wish: Wish): Staged | nul
     const ticks = Math.min(2, left)
     p.tick = s.tick - left + ticks
     if (now.is === 'leads') heads(p, s.ride.yaw + shown(p, now.round), ticks / 60)
-    // At a bell nobody has told her a way, and over his head to there, or over the lens, she flies in a lane as well: once she had none, and lost her tail and her legs for the rest of the day.
+    // At a bell nobody has told her a way, and over his head to there she flies in a lane as well: once she had none, and lost her tail and her legs for the rest of the day.
     else if (now.is === 'there' || now.is === 'waits') p.way = bearing(s, now.is === 'there' ? now.at : now.on[0] ?? s.ride.at)
     decides(p, l, s, w, now, sits, flies)
     moves(p, l, s.ride.at, sits, flies, ticks / 60)
@@ -177,7 +173,7 @@ export function staged(s: State, w: World, shot: Shot, wish: Wish): Staged | nul
 /** She has a part in this picture: where that is somebody has worked out (games/alp/shots.ts), and here is only how she flies there. From a phone, where the picture is narrower, she may not be in it, and then not in pieces either. */
 function acts(p: Play, l: Lens, s: State, { at: to, side, since }: Wish & { is: 'plays' }, dt: number): Staged | null {
   const first = p.is !== 'flies' || p.seat || p.since < since || !dt
-  if (first) { Object.assign(p, { is: 'flies', since, seat: null, lane: null, sweeps: 0, comes: false, swept: s.tick, beats: 0.4, rose: -9, v: [0, 0, 0], yaw: l.yaw - side * FACES } satisfies Partial<Play>); p.at = l.see(to); p.slides = [0, 0, 0] }
+  if (first) { Object.assign(p, { is: 'flies', since, seat: null, lane: null, comes: false, beats: 0.4, rose: -9, v: [0, 0, 0], yaw: l.yaw - side * FACES } satisfies Partial<Play>); p.at = l.see(to); p.slides = [0, 0, 0] }
   else {
     const was = p.at
     p.at = l.see(to)
@@ -197,10 +193,9 @@ function acts(p: Play, l: Lens, s: State, { at: to, side, since }: Wish & { is: 
 /** In such a part she looks so far round from straight away, in radians: across the picture and a little to us, so one sees breast, bill and eye. */
 const FACES = 2.02
 /** She is there, whoever looks, and goes on from there. */
-export function holds(s: State, shot: Shot, foot: V3, yaw: number): void { plays.set(s, { ...anew(s, shot, over(foot), yaw, plays.get(s)), is: 'sits', seat: foot, shown: s.tick }) }
+export function holds(s: State, shot: Shot, foot: V3, yaw: number): void { plays.set(s, { ...anew(s, shot, over(foot), yaw), is: 'sits', seat: foot, shown: s.tick }) }
 /** Nobody has seen her before this picture: she is where she belongs already. */
 function begins(p: Play, l: Lens, s: State, w: World, wish: Seeks, h: readonly Box[], air: readonly Box[]): void {
-  p.sweeps = 0
   p.comes = false
   p.lane = null
   if (wish.is === 'leads') p.way = s.ride.yaw + shown(p, wish.round)
@@ -271,7 +266,7 @@ function decides(p: Play, l: Lens, s: State, w: World, wish: Seeks, h: readonly 
   if (p.is === 'lands' && whole && crosses(p, l, p.seat!, h)) return into(p, l, s, w, beyond(l, p.seat!, h))
   // He is not there yet, and it is still that way: there she sits. And on her way there she thinks better of it only when she would not be seen.
   if (whole && (p.is === 'lands' || (far > NEAR.at && (off < WRONG || p.tick - p.since < SITS)))) return
-  const perch = p.is === 'flies' && p.tick - p.since < (p.sweeps ? FLIES * 2 : FLIES) ? null : perchOf(l, s, w, wish.way, wish.exactly, way, h, NEAR.at + NEAR.more + Math.abs(s.ride.v) * NEAR.soon, (q) => !gone(p, l) && crosses(p, l, q, h))
+  const perch = p.is === 'flies' && p.tick - p.since < FLIES ? null : perchOf(l, s, w, wish.way, wish.exactly, way, h, NEAR.at + NEAR.more + Math.abs(s.ride.v) * NEAR.soon, (q) => !gone(p, l) && crosses(p, l, q, h))
   const round = !!perch && !gone(p, l) && crosses(p, l, perch, h)
   if (perch && !round) return lands(p, l, s, w, perch, h)
   const lane = laneOf(l, s, w, p.way, wish.exactly, air, h, gone(p, l) ? null : p.is === 'flies' && !p.wrongly ? p.lane : hers(l.see(p.mid), air))
@@ -303,32 +298,15 @@ function bell(p: Play, l: Lens, s: State, w: World, at: V3, stays: boolean, h: r
   } else if (!good || out) leaves(p, l)
   else lands(p, l, s, w, at, h)
 }
-/** The first time he sees her, and he rolls, she comes over the lens. */
-const missed = (p: Play, s: State): boolean => p.swept < 0 && Math.abs(s.ride.v) > 3.5 && !s.ride.air && !s.fall
-/** Into the picture, to there: from behind whoever looks, over the lens, large, and away, that one time; else out of the distance. */
-function enters(p: Play, l: Lens, s: State, w: World, [x, y, far]: readonly [number, number, number]): void {
-  const sweeps = missed(p, s), near = sweeps ? SWEEP.near : Math.max(24, far)
-  p.sweeps = 0
-  const from = sweeps ? null : DEEP.high.map((up): In => [clamp(x * 1.15, -0.8, 0.8), clamp(y + up, 0.1, 0.84)]).find((q) => clearTo(w, l, l.put(q, DEEP.far)))
-  if (from) {
-    p.at = [from[0], from[1], Math.max(DEEP.far, far * 1.6)]
-    p.mid = l.put(from, p.at[2])
-    p.slides = [0, 0, -DEEP.fast]
-    p.v = mul(l.ahead, -DEEP.fast)
-    p.yaw = l.yaw + (Math.sign(x) || 1) * 1.9
-    p.comes = false
-    return
-  }
-  // Large as she is there, she comes in on that side of him where there is more room, in the middle of it, wherever she goes then.
-  const head = his(l, s, CLEAR.flies)[0]!
-  p.at = [sweeps ? (1 - head.right > head.left + 1 ? head.right + 1 : head.left - 1) / 2 : clamp(x, -0.72, 0.72), sweeps ? SWEEP.high : 1.3, near]
-  p.slides = [0, -COMES, sweeps ? SWEEP.slow : 0]
-  p.mid = l.put(p.at as unknown as In, near)
-  p.v = add(mul(l.up, -COMES * l.tall * near), l.ahead, sweeps ? SWEEP.slow : 0)
-  // (From behind she was a lump without a head: across the picture one sees her bill.)
-  p.yaw = l.yaw - (sweeps ? 1.1 : 0.5) * (Math.sign(x) || 1)
-  if (sweeps) p.swept = p.sweeps = p.tick
-  p.comes = true
+/** Into the picture, to there: out of the distance; or, where a hill or a house fills it, down over its upper edge. */
+function enters(p: Play, l: Lens, w: World, [x, y, far]: readonly [number, number, number]): void {
+  const from = DEEP.high.map((up): In => [clamp(x * 1.15, -0.8, 0.8), clamp(y + up, 0.1, 0.84)]).find((q) => clearTo(w, l, l.put(q, DEEP.far))), near = Math.max(24, far)
+  p.comes = !from
+  p.at = from ? [from[0], from[1], Math.max(DEEP.far, far * 1.6)] : [clamp(x, -0.72, 0.72), 1.3, near]
+  p.slides = from ? [0, 0, -DEEP.fast] : [0, -COMES, 0]
+  p.mid = l.put(p.at as unknown as In, p.at[2])
+  p.v = from ? mul(l.ahead, -DEEP.fast) : mul(l.up, -COMES * l.tall * near)
+  p.yaw = l.yaw + (Math.sign(x) || 1) * (from ? 1.9 : -0.5)
 }
 /** Nothing stands before her over there, neither a house nor a hill. */
 function clearTo(w: World, l: Lens, q: V3): boolean {
@@ -351,11 +329,9 @@ const beyond = (l: Lens, seat: V3, h: readonly Box[]): Lane => { const a = hers(
 function lands(p: Play, l: Lens, s: State, w: World, seat: V3, h: readonly Box[], down = false): void {
   const to = over(seat), a = l.see(to)
   if (!gone(p, l) && crosses(p, l, seat, h)) return into(p, l, s, w, beyond(l, seat, h))
-  // Over the lens she comes into the air first, and then sees where she sits down.
-  if (gone(p, l) && missed(p, s)) return into(p, l, s, w, { k: a[0] < 0 ? -1 : 1, y: clamp(a[1], 0.25, 0.5), far: clamp(a[2], 18, 24) })
-  if (down && p.is === 'sits') { p.comes = true; p.sweeps = 0; p.v = [0, 3, 0] }
-  else if (gone(p, l)) enters(p, l, s, w, l.see(to))
-  else { p.comes = false; p.sweeps = 0; if (p.is === 'sits') rises(p) }
+  if (down && p.is === 'sits') { p.comes = true; p.v = [0, 3, 0] }
+  else if (gone(p, l)) enters(p, l, w, a)
+  else { p.comes = false; if (p.is === 'sits') rises(p) }
   const d = len(sub(to, p.mid))
   p.from = p.mid
   p.off = p.v
@@ -369,14 +345,13 @@ function into(p: Play, l: Lens, s: State, w: World, lane: Lane): void {
   p.lane = lane
   p.vain = 0
   if (p.is === 'flies') return
-  if (gone(p, l)) enters(p, l, s, w, [clamp(towards(l, s.ride.at, p.way, lane.far), -0.7, 0.7), lane.y, lane.far])
+  if (gone(p, l)) enters(p, l, w, [clamp(towards(l, s.ride.at, p.way, lane.far), -0.7, 0.7), lane.y, lane.far])
   else {
     if (p.is === 'sits') rises(p)
     const a = l.see(p.mid), b = l.see(add(p.mid, p.v, 0.02))
     p.at = a
     p.slides = [(b[0] - a[0]) / 0.02, (b[1] - a[1]) / 0.02, (b[2] - a[2]) / 0.02]
     p.comes = false
-    p.sweeps = 0
   }
   p.seat = null
   go(p, 'flies')
@@ -469,16 +444,12 @@ function keepsLane(p: Play, l: Lens, him: V3, h: readonly Box[], air: readonly B
   // How fast that goes across the picture: she does not run after it.
   p.drifts = ease(p.drifts, p.goal === p.goal ? clamp((gx - p.goal) / dt, -2, 2) : 0, 12, dt)
   p.goal = gx
-  // Over the lens first, and then away.
-  const nears = p.sweeps > 0 && (p.tick - p.sweeps) / 60 < SWEEP.over
-  if (nears) gx = x
   const goals = [gx, gy + 0.02 * Math.sin(t * 1.35 + 1), gf]
   for (const k of [0, 1, 2] as const) {
     const o = STIFF[k], most = k === 2 ? Math.max(MOST[2], far * 1.7) : MOST[k]
     v[k] = clamp(v[k] + (o * o * (goals[k]! - a[k]) - 2 * o * (v[k] - (k ? 0 : p.drifts))) * dt, -most, most)
     // Coming in she is not slowed down at the edge.
     if (k === 1 && p.comes) v[1] = -COMES
-    if (k === 2 && nears) v[2] = SWEEP.slow
     a[k] += v[k] * dt
   }
   if (p.comes && (inside(a[0], a[1], b) || a[1] < -0.2)) { p.comes = false; v[1] *= 0.4 }
@@ -512,8 +483,8 @@ function works(p: Play): number {
   if (p.is === 'lands') return 0.2 + 0.5 * (1 - smooth(u / 0.35)) + 0.45 * smooth((u - 0.62) / 0.3)
   return clamp(0.12 + 0.34 * smooth((Math.sin((p.tick / 60) * 1.9) + 0.25) * 2) + Math.max(0, p.slides[1]) * 0.3 + 0.4 * (1 - smooth(t / 0.5)), 0.1, 0.85)
 }
-/** As she comes down over the lens; over the edge, like a stone, so that it cuts her for no longer than it has to; and a little whenever she sails to a perch. */
-const tucks = (p: Play): number => { const t = (p.tick - p.since) / 60; return p.is === 'goes' ? 0 : p.comes && !p.sweeps ? 0.8 : p.sweeps ? 1 - smooth((t - 0.35) / 0.5) : p.is === 'lands' ? 0.35 * Math.sin(Math.PI * clamp((t / p.long - 0.2) / 0.5)) : 0 }
+/** Over the edge, like a stone, so that it cuts her for no longer than it has to; and a little whenever she sails to a perch. */
+const tucks = (p: Play): number => { const t = (p.tick - p.since) / 60; return p.comes ? 0.8 : p.is === 'lands' ? 0.35 * Math.sin(Math.PI * clamp((t / p.long - 0.2) / 0.5)) : 0 }
 const held = (p: Play): Frame => at(standing([0, 0, 0], p.yaw), [0, 0, 0], 0, p.bank, p.nod)
 function shows(p: Play, l: Lens, s: State): Staged | null {
   if (p.is === 'out') return null
