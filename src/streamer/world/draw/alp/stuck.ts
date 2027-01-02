@@ -19,6 +19,8 @@ const KINDS = Object.keys(MANY) as Kind[]
 const ALL = KINDS.reduce((n, k) => n + MANY[k], 0), LONG = MANY.crumb + MANY.grit
 /** Metres rolled on a lawn until most of what can stick there does, and until most of it has gone somewhere else; and how many of its turns something takes to come off, or on. */
 const SOON = { on: 0.16, off: 0.05 } as const
+/** Where his cheese is smaller than so many points the largest crumb is twelve wide, and most of them three: 128 triangles each had been 25,000 on every picture (2027-01-01). */
+const PLAIN = 600
 /** Blades and petals at once, and how many of those are petals: with more of them it was a print on the cheese and nothing that sticks to it (an art director, 2027-01-01). */
 const MOST = { long: 3, petal: 1 } as const
 
@@ -114,8 +116,8 @@ void main(){
   color=vec4(packed(lit+lamped(c,P,n)+lamplight(c,P,n)),0.);
 }`
 
-/** A pebble: an octahedron cut finer twice, and then bitten here and there. */
-function lump(): number[] {
+/** A pebble: an octahedron cut finer so many times, and then bitten here and there. */
+function lump(times: number): number[] {
   const out: number[] = [], bump = ([x, y, z]: V3): V3 => { const k = 1 + 0.2 * Math.sin(x * 3.4 + 1) * Math.cos(y * 2.9) + 0.14 * Math.sin(z * 4.7 + x * 4) - 0.12 * Math.max(0, y * z); return [x * k, y * k, z * k] }
   const ends: V3[] = [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]]
   const cut = (a: V3, b: V3, c: V3, deep: number): void => {
@@ -123,7 +125,7 @@ function lump(): number[] {
     const mid = (p: V3, q: V3): V3 => unit([p[0] + q[0], p[1] + q[1], p[2] + q[2]]), [ab, bc, ca] = [mid(a, b), mid(b, c), mid(c, a)]
     for (const [p, q, r] of [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]] as const) cut(p, q, r, deep - 1)
   }
-  for (const [i, a] of ends.entries()) for (const top of [1, -1]) { const b = ends[(i + 1) % 4]!; if (top > 0) cut(a, b, [0, 0, top], 2); else cut(b, a, [0, 0, top], 2) }
+  for (const [i, a] of ends.entries()) for (const top of [1, -1]) { const b = ends[(i + 1) % 4]!; if (top > 0) cut(a, b, [0, 0, top], times); else cut(b, a, [0, 0, top], times) }
   return out
 }
 /** Five steps along, one across: -1 to 1 both. */
@@ -189,12 +191,12 @@ interface Sticks { here: Float32Array; to: Uint8Array; turn: number; tick: numbe
 const has = new WeakMap<State, Sticks>()
 
 export function stuck(gl: GL) {
-  let made: { vao: WebGLVertexArrayObject; how: WebGLBuffer; firsts: readonly { from: number; n: number; first: number; many: number }[]; at: Float32Array; buffers: WebGLBuffer[] } | null = null
+  let made: { vao: WebGLVertexArrayObject; how: WebGLBuffer; firsts: readonly { from: number; n: number; first: number; many: number }[]; /** A pebble that is no larger than a few points. */ plain: { from: number; n: number }; at: Float32Array; buffers: WebGLBuffer[] } | null = null
   function make(): NonNullable<typeof made> {
-    const [pebble, long, round] = [lump(), leaf(6), leaf(4)], at = places(), vao = gl.createVertexArray()!, buffers = [0, 1, 2].map(() => gl.createBuffer()!)
+    const [pebble, plain, long, round] = [lump(2), lump(1), leaf(6), leaf(4)], at = places(), vao = gl.createVertexArray()!, buffers = [0, 1, 2].map(() => gl.createBuffer()!)
     gl.bindVertexArray(vao)
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers[0]!)
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([...pebble, ...long, ...round]), gl.STATIC_DRAW)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([...pebble, ...long, ...round, ...plain]), gl.STATIC_DRAW)
     gl.enableVertexAttribArray(0)
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0)
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers[1]!)
@@ -210,7 +212,7 @@ export function stuck(gl: GL) {
       first += many
       return it
     })
-    return { vao, how: buffers[2]!, firsts, at, buffers }
+    return { vao, how: buffers[2]!, firsts, plain: { from: p + l + o, n: plain.length / 3 }, at, buffers }
   }
   return {
     /** What is on it at this tick: what has come round to the ground has taken something along, or lost it. */
@@ -244,15 +246,15 @@ export function stuck(gl: GL) {
       gl.bindBuffer(gl.ARRAY_BUFFER, made.how)
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, it.here)
     },
-    /** `wheel`: the frame of his cheese in this picture. */
-    draw(p: Pass, wheel: Float32Array, cost: Counted): void {
+    /** `wheel`: the frame of his cheese in this picture; `px`: how large that is. */
+    draw(p: Pass, wheel: Float32Array, px: number, cost: Counted): void {
       if (!made) return
       const m = new Float32Array(16)
       // The fourth numbers of a frame are used for other things (skin.ts).
       for (let i = 0; i < 16; i++) m[i] = i % 4 === 3 ? +(i === 15) : wheel[i]!
       gl.uniformMatrix4fv(p.at('wheel'), false, m)
       gl.bindVertexArray(made.vao)
-      const { firsts, buffers, how } = made, some = ({ from, n, first, many }: (typeof firsts)[number]): void => {
+      const { buffers, how, plain } = made, firsts = px < PLAIN ? made.firsts.map((f) => (f.from ? f : { ...f, ...plain })) : made.firsts, some = ({ from, n, first, many }: (typeof firsts)[number]): void => {
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers[1]!)
         gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, first * 32)
         gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 32, first * 32 + 16)

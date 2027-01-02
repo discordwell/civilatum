@@ -124,6 +124,7 @@ ${COMMON}
 ${COAT}
 uniform int locks;     // 1: what is drawn now are his locks
 uniform float fewer;   // of all the locks there are this part is drawn, and each is so much broader
+uniform float stiff;   // 1: each goes straight to its tip, and has no joint in its middle (skin.ts, \`combed\`); 0: it is bent
 uniform vec4 breeze;   // the wind where he is, over the land: which way, how hard; how much dew there is
 float some(float n){ return fract(sin(n*91.3458)*47453.5453); }
 const vec3 DENT=vec3(.36,.42,-.5);
@@ -167,21 +168,23 @@ const BARE = `
   comb=mat3(f)*way_;
 `
 const GROWS = `if(locks!=0){
+    // What is so far round him that not even its tip looks over his outline is not worth any of this: a sixth of them.
+    if(K==Face||K==Coat||K==Collar){ vec3 to_=transpose(mat3(f))*(eye-f[3].xyz)-q*dot(f[0].xyz,f[0].xyz); if(dot(normalize(n),to_)<-.8*length(to_)){ gl_Position=vec4(2.,2.,2.,1.); return; } }
     int corner=int(nth+.5);
-    float t=float(corner/2)*.5, s=float(corner%2)*2.-1., a=data.z*6.2831853, own=some(data.z+data.w*3.1), wet=upon.x;
+    float t=float(corner/2)*(stiff<1.?.5:1.), bent=mix(t*t,t,stiff), s=float(corner%2)*2.-1., a=data.z*6.2831853, own=some(data.z+data.w*3.1), wet=upon.x;
     vec3 n_=normalize(n), aside=cross(n_,way_), waves=sin(rest_.zxy*31.+rest_.yzx*15.)+.45*sin(rest_.yzx*67.-rest_.xyz*36.);
     // Whoever stands beside each other bends the same way: that is what makes a coat of hairs.
     vec3 way=normalize(way_+aside*(dot(waves,vec3(.15,.13,.1))+(data.z-.5)*mix(.34,.18,wet))+way_*.0001);
     // One in eight is a guard hair: longer than the rest, thin, and it stands off. By those his outline is soft.
     float guard=step(.88,data.w)*(1.-.8*wet)*(K==Ear||K==Brow||K==Paw?.4:1.), long_=fur_.long_*(.62+.62*own)*(1.+.42*guard), lift=(fur_.lift*(.8+.3*data.w+.2*waves.y)+.2*guard)*(1.-.6*wet);
     // Up from the skin and then over: a lock is bent.
-    vec3 hang=lagsIn(f), out_=way*(t*.86+.14*t*t)+n_*lift*t*(1.12-.62*t)+aside*.16*cos(a*2.)*t*t;
+    vec3 hang=lagsIn(f), out_=way*(t*.86+.14*bent)+n_*lift*(1.12*t-.62*bent)+aside*.16*cos(a*2.)*bent;
     // The wind goes over him in gusts, and what lies in its way stands up.
     vec3 air_=transpose(mat3(f))*vec3(breeze.x,0.,breeze.y)/max(length(f[0].xyz),1e-4);
     float gust=breeze.z*(.55+.45*sin(time*2.3+dot(f[3].xyz+q,vec3(1.7,.6,1.3))))*(1.+.35*sin(time*11.+a));
     hang+=(air_+n_*.45*max(0.,-dot(air_,way)))*gust*.5;
     hang-=n_*min(0.,dot(n_,hang));
-    q+=long_*(out_-n_*.09+hang*t*t);
+    q+=long_*(out_-n_*.09+hang*bent);
     vec3 v=transpose(mat3(f))*(eye-f[3].xyz)-q*dot(f[0].xyz,f[0].xyz), along_=way*(.86+.28*t)+n_*lift*(1.12-1.24*t)+hang*2.*t, turned_=cross(v,along_), across=turned_/max(length(turned_),1e-6);
     // Not quite to us: each lies as it lies.
     across=normalize(across+aside*.55*sign(dot(across,aside)+1e-5));
@@ -190,7 +193,7 @@ const GROWS = `if(locks!=0){
     float drop=step(fract(data.w*97.31),.011*alpDeep.w*(1.-discNight.w)*(1.-smoothstep(.0022,.0034,px)))*(K==Face?step(rest_.x,.3):K==Coat||K==Collar?1.:0.);
     q+=(max(long_,.045)-long_)*drop*(way*t+n_*.3*t);
     wide=mix(wide,.0095,drop);
-    q+=across*s*max(wide*(1.-.72*t*t*(1.-drop)),px*.8);
+    q+=across*s*max(wide*(1.-mix(.72,.55,stiff)*bent*(1.-drop)),px*.8);
     comb=mat3(f)*along_;
     // What is thinner than a pixel is drawn as broad as one, and is there by so much less.
     fluff=vec3(1.6+.4*clamp(wide/(px*.8),.12,1.),s,t);
