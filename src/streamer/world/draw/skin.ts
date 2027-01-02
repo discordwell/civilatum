@@ -44,9 +44,6 @@ export function skinned(d: Float32Array, i: number, was?: Skinned): Skinned | nu
 /** His ears on the alp, seen from afar and from near: so many points round each, and from its back over the rim into it. */
 const EARS = [[170, 14], [340, 24]] as const
 
-/** From so many pixels on he is drawn in his finest net on the alp, and his cheese: 90,000 triangles more, and with fewer pixels than that they are smaller than one. */
-const FINE = { he: 560, cheese: 440 } as const
-
 /** What has been cut, as the card wants it. */
 function sewn(gl: GL, m: Sculpt) {
   const vao = gl.createVertexArray()!, vertices = gl.createBuffer(), indices = gl.createBuffer()
@@ -108,7 +105,7 @@ const SMEAR = { from: 5, all: 7, half: Math.PI / 18 }
 
 /** His coat in the finished game (alp/coat.ts): so many locks at the most, from how large he is in the picture on all of them lie on him, how many fewer there are where he is smaller, and what part of that at each quality.
  * `bends`: where he is smaller than so many points (he rides at 300) each goes straight from its root to its tip, for its joint is off that by less than a point, and from so many on it bends as it does in a portrait: he had been 145,000 triangles. To leave out locks instead was worth a little more, and whoever laid the two pictures over each other found it (2027-01-02). */
-const LOCKS = { most: 56000, all: 620, power: 1.25, least: 0.05, level: [1, 0.5, 0.22, 0.1], bends: [390, 600] } as const
+const LOCKS = { most: 56000, all: 620, power: 1.25, least: 0.05, level: [1, 0.5, 0.22, 0.1], bends: [312, 400] } as const
 
 export function skin(gl: GL) {
   const stock: (ReturnType<typeof cut> extends Generator<void, infer T> ? T : never)[] = []
@@ -355,7 +352,7 @@ export function skin(gl: GL) {
         const close = counts[f.kind] === 1 ? 550 : 390
         if (lives(p) && !ghost) {
           const hairs = counts[f.kind] === 1 ? 0 : combed(p, px, cost.level)
-          draw(p, f, px < 60 || (cost.level >= 2 && px < 200) ? 0 : px > FINE[counts[f.kind] === 1 ? 'cheese' : 'he'] ? 2 : 1, cost, 1, false, hairs)
+          draw(p, f, px < 60 || (cost.level >= 2 && px < 200) ? 0 : px > close * 0.8 ? 2 : 1, cost, 1, false, hairs)
           continue
         }
         // On a slow machine he goes without his down, but close by his outline stays round.
