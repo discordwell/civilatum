@@ -3,6 +3,7 @@ import { narrow } from '../../../ride/narrow'
 import type { Place, V3 } from '../../../types'
 import { bell } from '../../bells'
 import { chicks } from '../../folk'
+import { sixth } from './brood'
 import { cock } from './cock'
 import { eggs } from './egg'
 import { lost } from './feather'
@@ -41,6 +42,7 @@ export const hens: Place = {
     // At night they are under the white one.
     site.actor(chicks({ at: [-124, site.land(-124, 128), 128], home: [ROOST[0]![0], site.land(...ROOST[0]!), ROOST[0]![1]], range: 44 }))
     site.actor(eggs)
+    sixth(site)
     site.actor(shafts)
     site.actor(haze)
     film(site)
@@ -56,8 +58,8 @@ export const hens: Place = {
     site.spot('ladder', LADDER[0][0], LADDER[0][2] + 5, N)
     site.spot('in', HATCH.x, HOUSE.z + 9, N, HOUSE.floor + 0.2)
     site.spot('ridge', ROOF.east - 2.5, HOUSE.z, W, ROOF.ridge + 1)
-    // The sixth nest: whoever looks for a warm belly is at home there (alp/folk/chicks.ts).
-    site.spot('chicks', CHICKS[0], CHICKS[2], -N, CHICKS[1] + 0.5)
+    // Before the sixth nest (brood.ts).
+    site.spot('chicks', CHICKS[0] - 6.4, CHICKS[2] + 3.9, 0.5, CHICKS[1] + 0.1)
     site.spot('nests', -152.8, 77.6, 1.5, HOUSE.floor + 0.3)
     site.spot('planks', -104.8, 118.8, 2.25)
     site.spot('trunk', TRUNK[0][0] + 1, TRUNK[0][2] + 0.5, -0.48, TRUNK[0][1] + 1.6)
