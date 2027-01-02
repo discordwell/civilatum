@@ -146,7 +146,8 @@ function both(w: World): Scene {
         ? { round: 68, up: 4, far: 21 + nears, wide: 0.56 + 0.18 * slim, x: 0.47 + 0.06 * slim, y: 0.35 + 0.07 * slim }
         : { round: 80, up: 4.8, far: 19.5 + nears, wide: 0.44, x: Math.max(0.675, 0.065 + 1.06 / shape), y: 0.616 + 0.03 * smooth((BROAD - shape) / 0.2) }
       return {
-        at, round: 125, v: 0, turn: 4.6, ...(t < TURNS ? { act: looks, acting: { seen: looks, from: null, tick: -900 } } : { act: turns, acting: { seen: turns, from: looks, tick: turns.tick } }),
+        // (So that one can read what stands on his cheese.)
+        at, round: 125, v: 0, turn: 7.6, ...(t < TURNS ? { act: looks, acting: { seen: looks, from: null, tick: -900 } } : { act: turns, acting: { seen: turns, from: looks, tick: turns.tick } }),
         eye: { ...sees(add(at, [0, 2, 0]), view, shape), soft: 1.2, on: add(at, [0, 2.2, 0]) },
       }
     },

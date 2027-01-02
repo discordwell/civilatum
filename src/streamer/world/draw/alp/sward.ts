@@ -3,13 +3,13 @@
 import { BLOTS } from '../marks'
 import { TUFTS } from './glsl'
 
-/** Asks for SOWN and COMMON before it. */
+/** Asks for SOWN, PATCHES and COMMON before it. */
 export const SWARD = `
 /** What looks through between the tufts (an art director, 2027-01-01: "earth #6B5A3C may show, never green paint"). */
 const vec3 LOAM=vec3(.42,.355,.235);
 /** What snow has lain on for half a year, and what a marmot has thrown out, is colder than the dust of a path, and dark from the wet. */
 vec3 chilled(vec3 earth, vec4 g){ return mix(earth,vec3(.315,.26,.212),thawed(g)); }
-float lush_=0., stand_=0.; // how much grows there, 0 on a path, 1 in the turf; and how much of it is high grass
+float lush_=0., stand_=0., gust_=0.; // how much grows there, 0 on a path, 1 in the turf; and how much of it is high grass
 /**
  * What lies there, as paint. \`own\`: what soil.ts would have painted; \`earth\`: what the path beside it is made of. Says how much of it is turf (mat_), and what grows there.
  */
@@ -51,7 +51,8 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   // Nor is it seen from far: there it is a breath lighter and darker, and from the roof the pasture had been army cloth (a stranger, 2027-01-01).
   float calm_=film.y>1.5?smoothstep(75.,145.,far):1.;
   over*=mix(.8,mix(mix(.42,1.05,smoothstep(.08,.72,tuft)),mix(.7,.88,tuft),calm_),wide_);
-  over*=.94+.3*gusts(p);
+  gust_=gusts(p);
+  over*=.94+.3*gust_;
   // Where snow has lain it lies flat and brown, as it was in October.
   float old_=thawed(g);
   deep=mix(deep,vec3(.43,.37,.25)*(.5+.55*fine.b+.3*grit.g),old_*.8);
@@ -87,6 +88,9 @@ vec3 swardLit(vec3 c, vec3 n, vec3 way, float sun, vec4 r, float far, vec4 g, ve
   float high=min(g.x,1.05), low_=1.-smoothstep(1.2,2.4,g.x);
   c=moonseen(c,MOON_TAKES);
   if(film.y>1.5&&low_>0.&&far<160.) sun*=mix(1.,between_(p,mix(.04,rises(tufty(p))*high,smoothstep(65.,140.,far)),high),low_*(1.-smoothstep(85.,160.,far)));
+  // And in the same patches of light as what grows on it, and the same quiet behind him.
+  float side_, calm=quiet(eye+way*far,side_);
+  sun*=mix(patchy(patched(p,gust_,far)),.5,calm);
   float into=max(dot(way,key),0.), slip=slanted(-dot(way,n),3.), off=smoothstep(4.,34.,far);
   vec3 gone=pow(max(c,vec3(1e-4)),vec3(.72,.7,.95))*vec3(1.02,1.12,.5);
   vec3 lit=glow*sun*(c*(.3+.55*max(dot(n,key),0.))+gone*off*(.1+.5*into*into*into)*(.4+.6*slip));
