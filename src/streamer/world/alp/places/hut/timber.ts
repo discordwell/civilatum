@@ -135,7 +135,8 @@ export function pole(s: Sink, f: Frame, { half, r, c, seed, stuff = ALP.beam, si
     })
     const stump = all(f, [ring(0, k * 0.34), ring(k * proud, k * (proud < 0.3 ? 0.27 : 0.2))])
     skin(s, stump, paler(c, 0.8), stuff)
-    cap(s, stump[1]!, unit(sub(stump[1]![0]!, stump[0]![0]!)), end, ALP.cut)
+    // (What is cut off flush has gone grey with the pole: left as light as a fresh cut it was a disc somebody had stuck on.)
+    cap(s, stump[1]!, unit(sub(stump[1]![0]!, stump[0]![0]!)), proud < 0.3 ? paler(c, 0.84) : end, ALP.cut)
   }
 }
 /** A stone: a ball from which a few flat pieces have broken off. `r` half of each way, `flat` how many of them; `fine` how many corners go round it. `worn`: so soft the edges of those pieces have become, of its size; but one in four of them is what the last frost has split off, and sharp. */
