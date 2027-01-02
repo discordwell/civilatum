@@ -88,6 +88,8 @@ void main(){
     vec2 w_;
     vec3 T_, head=stemmed(at,r,k,tall,limp,1.,stirred(at),seen,w_,T_);
     bowed=bows(at,y,head);
+    // (An ear that would have to duck goes whole: pressed down into the turf its grains had lain there as yellow diamonds.)
+    if(ear_&&bowed<.6) { none(); return; }
     stem*=bowed;
   }
   // What is heavy and sits at the end of something follows a gust an eighth of a second behind its stalk: so much it still leans the way the wind was then.
@@ -138,7 +140,7 @@ void main(){
   }else{
     // All of it grows by the same: when only the heads did, those on branches sat beside them (an art director: "heads apparently separated from their stalks", 2027-01-01).
     o.y-=lifted;
-    o*=grows*mix(.55,1.,bowed)*smoothstep(0.,.9,opened);
+    o*=grows*(ear_?smoothstep(.6,.95,bowed):mix(.55,1.,bowed))*smoothstep(0.,.9,opened);
     // What stands in the turf is as high as that: where it is short, at the rim, clover had hung over it on stalks too thin to see.
     if(whose.x>1.5&&tint.a>.05) o.y*=mix(.42,1.,smoothstep(.3,.75,g.x));
     if(part<.5&&hangs==0.) o.xz*=max(1.,px*(again.z>.5?.7:.55)/max(length(o.xz),.004));
@@ -261,7 +263,7 @@ void main(){
   vec3 l=lin(c);
   // A green thing lets yellow green through, a petal its own colour, only deeper.
   // White silk against the sun is not white but a lit grey, and dark where one petal lies on the next: near its foot.
-  vec3 gone=silk_?l*vec3(1.6,.95,.9)*mix(.4,1.,smoothstep(.12,.7,v)):bell_?l*vec3(1.1,.98,1.05)*mix(.68,1.1,smoothstep(.1,.9,v)):petal_?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*mix(.45,.72,smoothstep(.1,.75,v)):sieved(l);
+  vec3 gone=silk_?l*vec3(1.6,.95,.9)*mix(.45,1.,smoothstep(.1,.5,v)):bell_?l*vec3(1.1,.98,1.05)*mix(.68,1.1,smoothstep(.1,.9,v)):petal_?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*mix(.45,.72,smoothstep(.1,.75,v)):sieved(l);
   if(petal_){
     l*=mix(.66,.94,smoothstep(0.,.55,v))*(m==1.||ray_?1.-.12*u*u:1.);
     // However red it is, some of the other light comes through: pure red has no folds and no form.

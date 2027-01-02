@@ -105,7 +105,7 @@ function silk(p: Plant, turn: number, size: number, net: readonly [number, numbe
   const roll = dice(seed), [a, b, c, d] = [roll() * TAU, roll() * TAU, roll() - 0.5, roll() * TAU]
   p.sheet((i, v) => {
     const u = sideways(i), calm = 1 - u ** 4, w = endwards(v, 1.45), rim = rounded(u) * (1 + ruffled * calm * (0.8 * Math.sin(u * 3.9 + b) + 0.45 * Math.sin(u * 8.3 + a) + 0.16 * Math.sin(u * 16 + d))), s = 0.05 + 0.95 * w * rim
-    const wave = ruffled * 1.1 * s ** 3 * (0.3 + 0.7 * calm) * (Math.sin(u * 5.3 + a + s) + 0.5 * Math.sin(u * 10.7 + b) + 0.2 * Math.sin(u * 19 + d)), way = turn + u * half * (0.42 + 0.58 * step(0, 0.6, w)) + 0.05 * Math.sin(s * 5 + a), out = size * (s * (1 - 0.16 * cup * s * s) + 0.35 * wave)
+    const wave = ruffled * 1.1 * s ** 3 * (0.3 + 0.7 * calm) * (Math.sin(u * 5.3 + a + s) + 0.55 * Math.sin(u * 10.7 + b) + 0.34 * Math.sin(u * 17 + d)), way = turn + u * half * (0.42 + 0.58 * step(0, 0.6, w)) + 0.05 * Math.sin(s * 5 + a), out = size * (s * (1 - 0.16 * cup * s * s) + 0.35 * wave)
     return [Math.cos(way) * out, size * (cup * (1 + 0.25 * c) * s ** 1.7 - turns * s ** 6 + wave) - 0.03, Math.sin(way) * out]
   }, { part: 'silk', net, colour, thin: 0.95 })
 }
@@ -150,7 +150,7 @@ function trefoil(p: Plant, near: Near, at: number, from: P3, r: number, turn: nu
   for (let i = 0; i < 3; i++) {
     const f = outward({ turn: turn + (i / 3) * TAU, from, fold: 0.3, along: (v) => [r * v * (1 - 0.06 * v), r * (tilt * v + 0.16 * v - 0.3 * v * v)], wide: near === 2 || (near && !soon) ? (v) => r * (v < 0.3 ? 0.12 : v < 0.8 ? 0.56 : near === 2 ? 0.46 : 0.36) : (v) => r * 0.6 * Math.sin(Math.PI * Math.min(0.5, 0.06 + v * 0.7)) * Math.sqrt(Math.max(0, 1 - Math.max(0, (v - 0.62) / 0.385) ** 2)) })
     p.sheet(near ? f : (u, v) => f(u, endwards(v, 1.4) * (1 - 0.13 * (1 - Math.abs(u)) ** 1.5 * step(0.55, 1, v))), {
-      part: 'leaf', net: [near ? 2 : 4, [5, 2, 1][near]!], colour: (u, v) => blend(blend([0.34, 0.49, 0.16], [0.42, 0.56, 0.2], v), [0.52, 0.64, 0.4], near === 2 ? 0.15 : 0.55 * Math.max(0, 1 - Math.abs(v - 0.62 + Math.abs(u) * 0.22) * 9)), at, thin: 0.55 })
+      part: 'leaf', net: [near ? 2 : 4, [5, 2, 1][near]!], colour: (u, v) => blend(blend([0.34, 0.49, 0.16], [0.42, 0.56, 0.2], v), [0.52, 0.64, 0.4], near === 2 ? 0.15 : 0.55 * Math.max(0, 1 - Math.abs(v - 0.62 + Math.abs(u) * 0.22) * 9)), at, /* (It glows as the turf round it does: darker than that it had been dark scraps over the grass against the sun.) */ thin: 1 })
   }
 }
 
@@ -266,10 +266,12 @@ const HEADS: Record<Flower, (p: Plant, near: Near, soon?: boolean) => void> = {
   poppy(p, near) {
     stalk(p, near, [0.018, 0.034, 0.05][near]!, near ? [0.28, 0.36, 0.17] : [0.42, 0.5, 0.26])
     // Nearly black at its heart, then the red of an ox's blood, and vermilion only out at the rim.
-    const red = (u: number, v: number): RGB => blend(blend([0.13, 0.03, 0.06], [0.45, 0.09, 0.08], step(0.14, 0.34, v + 0.03 * Math.sin(u * 9))), [0.74, 0.25, 0.15], step(0.3, 1, v) * (1 - Math.abs(u) * 0.35))
+    const red = (u: number, v: number): RGB => blend(blend([0.15, 0.035, 0.06], [0.56, 0.115, 0.09], step(0.1, 0.26, v + 0.03 * Math.sin(u * 9))), [0.76, 0.26, 0.15], step(0.25, 1, v) * (1 - Math.abs(u) * 0.35))
     // Two broad petals outside and two within that stand steeper, each a third of the way round and more, so that they overlap round its heart.
-    for (let k = 0; k < 4; k++) { const inner = k > 1; silk(p, k * Math.PI + (inner ? 1.72 : 0.1), 0.66 * (inner ? 0.95 : 1.05), [[30, 7], [18, 4], [8, 2]][near] as [number, number], { half: inner ? 1.2 : 1.4, cup: inner ? 0.78 : 0.5, turns: inner ? 0.06 : 0.15, ruffled: [0.055, 0.045, 0][near]!, seed: 91 + k, colour: red }) }
+    for (let k = 0; k < 4; k++) { const inner = k > 1; silk(p, k * Math.PI + (inner ? 1.72 : 0.1), 0.66 * (inner ? 0.95 : 1.05), [[30, 7], [18, 4], [8, 2]][near] as [number, number], { half: inner ? 1.2 : 1.4, cup: inner ? 0.78 : 0.5, turns: inner ? 0.06 : 0.15, ruffled: [0.08, 0.06, 0][near]!, seed: 91 + k, colour: red }) }
     if (near < 2) {
+      // What they sit on: the end of the stalk grown broad. (Without it one saw the flat foot of the urn from below.)
+      p.sheet((u, v) => { const r = mix(0.02, 0.07, v ** 2.2); return [Math.cos(u * Math.PI) * r, -0.1 + 0.085 * v, Math.sin(u * Math.PI) * r] }, { part: 'stalk', net: [near ? 6 : 12, near ? 2 : 5], colour: (_, v) => blend([0.4, 0.49, 0.25], [0.3, 0.36, 0.2], v), at: 2, thin: 0.2, hangs: 0.001 })
       // The urn in its middle, and its lid with the rays on it.
       p.sheet((u, v) => { const r = 0.085 * Math.sin(Math.PI * mix(0.16, 0.62, v)) * (v > 0.95 ? 1.12 : 1); return [Math.cos(u * Math.PI) * r, 0.17 * v - 0.02, -Math.sin(u * Math.PI) * r] }, { part: 'stalk', net: [near ? 6 : 10, near ? 2 : 4], colour: (_, v) => blend([0.36, 0.44, 0.22], [0.46, 0.52, 0.3], v), at: 2, thin: 0.15, hangs: 0.001 })
       p.sheet((u, v) => [Math.cos(u * Math.PI) * 0.088 * (1 - v), 0.152 + 0.022 * v, -Math.sin(u * Math.PI) * 0.088 * (1 - v)], { part: 'stalk', net: [near ? 6 : 16, 1], colour: (u) => (Math.round((u + 1) * 8) % 2 ? [0.2, 0.15, 0.16] : [0.5, 0.52, 0.34]), at: 2, thin: 0.1, hangs: 0.001 })
@@ -374,17 +376,17 @@ const EARS: Record<Other, (p: Plant, near: Near, soon?: boolean) => void> = {
     stalk(p, near, 0.024, [0.42, 0.48, 0.22], [0.5, 0.3, 0.2], 1, 0.3)
     // From afar it is a haze round a thin core.
     if (near === 2) p.sheet((u, v) => { const r = 0.05 * Math.sin(Math.PI * mix(0.08, 0.96, v)) ** 0.7 * (1.1 - 0.5 * v) * (1 + 0.25 * Math.sin(v * 31 + u * 4)); return [Math.cos(u * Math.PI) * r, 0, Math.sin(u * Math.PI) * r] }, { part: 'seed', net: [3, 2], at: (v) => 0.6 + 0.4 * v, colour: (_, v) => blend([0.42, 0.27, 0.17], [0.52, 0.29, 0.21], v), thin: 0.6, faces: (u) => [Math.cos(u * Math.PI), 0, Math.sin(u * Math.PI)] })
-    const roll = dice(23), levels = [15, 10, 5][near]!, SIZES = [0.03, 0.037, 0.045, 0.053, 0.06], RUSTY: RGB = [0.5, 0.235, 0.18], GREENISH: RGB = [0.5, 0.42, 0.22]
+    const roll = dice(23), levels = [15, 10, 8][near]!, SIZES = [0.03, 0.037, 0.045, 0.053, 0.06], RUSTY: RGB = [0.5, 0.235, 0.18], GREENISH: RGB = [0.5, 0.42, 0.22]
     for (let k = 0; k < levels; k++) {
       // Below the joints are far apart, towards the tip they close up, and there is less round each.
-      const v = k / levels, t = 0.6 + 0.4 * v ** 0.85, many = near === 2 ? 2 : Math.round((near ? 3 : 5) * (1.15 - 0.5 * v)), reach = 0.16 * (1.1 - 0.75 * v)
+      const v = k / levels, t = 0.6 + 0.4 * v ** 0.85, many = near === 2 ? 2 : Math.round((near ? 3 : 5) * (1.15 - 0.5 * v)), reach = (near === 2 ? 0.1 : 0.16) * (1.1 - 0.75 * v)
       for (let i = 0; i < many; i++) {
-        const a = k * 2.1 + ((i + 0.6 * roll()) / many) * TAU, d = reach * (0.45 + 0.75 * roll()), up = 0.12 + 0.1 * roll(), r = SIZES[Math.floor(5 * roll())]! * [1, 1.4, 2.1][near]! * (1.1 - 0.35 * v), turn = roll() * TAU, o: P3 = [Math.cos(a) * d, up - 0.3 * d, Math.sin(a) * d], c = blend(blend(RUSTY, GREENISH, 0.8 * roll() ** 3), [0.62, 0.32, 0.22], 0.5 * roll())
+        const a = k * 2.1 + ((i + 0.6 * roll()) / many) * TAU, d = reach * (0.45 + 0.75 * roll()), up = 0.12 + 0.1 * roll(), r = SIZES[Math.floor(5 * roll())]! * [1, 1.4, 1.75][near]! * (1.1 - 0.35 * v), turn = roll() * TAU, o: P3 = [Math.cos(a) * d, up - 0.3 * d, Math.sin(a) * d], c = blend(blend(RUSTY, GREENISH, 0.8 * roll() ** 3), [0.62, 0.32, 0.22], 0.5 * roll())
         if (!near) p.sheet((u, w) => [Math.cos(a) * d * w - Math.sin(a) * u * 0.004, 1.05 * up * Math.sin(w * 2.1) - 0.3 * d * w * w, Math.sin(a) * d * w + Math.cos(a) * u * 0.004], { part: 'stalk', net: [1, 3], colour: [0.5, 0.3, 0.2], at: t, thin: 0.3, hangs: 0.01 })
         // Each wing is half a heart, round at its shoulder, and all of them meet in a point below.
         for (let w = 0; w < (near === 2 ? 2 : 3); w++) {
           const b = turn + (w * TAU) / (near === 2 ? 2 : 3), [x, z] = [Math.cos(b), Math.sin(b)]
-          p.sheet((u, h) => { const q = ((u + 1) / 2) * Math.sin(Math.PI * Math.min(1, h ** 0.72)) ** 0.8 * r, s = 0.15 * q * (u + 1); return [o[0] + x * q - z * s, o[1] - 2 * r * (h - 0.25), o[2] + z * q + x * s] }, { part: 'petal', net: [1, [4, 4, 2][near]!], colour: (u, h) => { const e = 0.72 + 0.2 * (u + 1); return [c[0] * e, c[1] * e * (1 + 0.1 * h), c[2] * e] }, at: t, thin: 0.95, hangs: Math.max(0.001, o[1]) })
+          p.sheet((u, h) => { const q = ((u + 1) / 2) * Math.sin(Math.PI * Math.min(1, h ** 0.72)) ** 0.8 * r, s = 0.15 * q * (u + 1); return [o[0] + x * q - z * s, o[1] - 2 * r * (h - 0.25), o[2] + z * q + x * s] }, { part: 'petal', net: [1, [4, 4, 3][near]!], colour: (u, h) => { const e = 0.72 + 0.2 * (u + 1); return [c[0] * e, c[1] * e * (1 + 0.1 * h), c[2] * e] }, at: t, thin: 0.95, hangs: Math.max(0.001, o[1]) })
         }
       }
     }
@@ -456,8 +458,8 @@ export interface Kind { id: Flower | Other; /** `soon`: for a weaker machine, wh
 const kind = (id: Flower, apart: number, tall: readonly [number, number], limp: number, looks: Kind['looks']): Kind => ({ id, draw: HEADS[id], apart, tall, limp, looks })
 const other = (id: Other, apart: number, tall: readonly [number, number], limp: number): Kind => ({ id, draw: EARS[id], apart, tall, limp, looks: [1, 0, 0.2] })
 export const KINDS: readonly Kind[] = [
-  { ...kind('daisy', 0.62, [1.2, 1.9], 0.5, [1, 0.75, 0.5]), folds: [0.11, 1] }, kind('clock', 1.9, [2.3, 3.5], 0.22, [1, 0, 0.2]), { ...kind('buttercup', 0.9, [2.5, 4.4], 1, [1, 0.45, 0.5]), fine: 0.8, folds: [0.05, 0.75] }, kind('bellflower', 0.92, [2.2, 4.8], 0.9, [1, 0, 0.1]),
-  { ...kind('poppy', 1.5, [3.3, 7], 1.1, [1, 0.7, 0.6]), fine: 1.6, folds: [0.1, 0.8] }, { ...kind('gentian', 0.54, [0.22, 0.46], 0.15, [1, 0.35, 0.95]), fine: 0.6, gone: 0.3, folds: [0.1, 1.3] }, kind('edelweiss', 0.95, [1.1, 1.8], 0.35, [1, 0.5, 0.4]),
+  { ...kind('daisy', 0.62, [1.2, 1.9], 0.5, [1, 0.75, 0.5]), folds: [0.11, 1] }, kind('clock', 1.9, [2.3, 3.5], 0.22, [1, 0, 0.2]), { ...kind('buttercup', 0.9, [2.5, 4.4], 1, [1, 0.45, 0.95]), fine: 0.8, folds: [0.05, 0.75] }, { ...kind('bellflower', 0.92, [2.2, 4.8], 0.9, [1, 0, 0.1]), fine: 1.25 },
+  { ...kind('poppy', 1.5, [3.3, 7], 1.1, [1, 0.7, 0.6]), fine: 1.6, folds: [0.1, 0.5] }, { ...kind('gentian', 0.54, [0.22, 0.46], 0.15, [1, 0.35, 0.95]), fine: 0.6, gone: 0.3, folds: [0.1, 1.3] }, kind('edelweiss', 0.95, [1.1, 1.8], 0.35, [1, 0.5, 0.4]),
 ]
 /** Up to thirty wheels all of them are there; then one after the other is gone, and the stand's own tips are its outline. */
 const HAZE = 0.8
