@@ -4,7 +4,7 @@ import { bodyOf } from '../../roll/mouse'
 import { toward, type Pose } from '../../roll/pose'
 import type { Frame, Sink, State, V3 } from '../types'
 import { headOn, relative } from './frame'
-import { slowly } from './springs'
+import { forgets, slowly } from './springs'
 
 // His arms on top of the cheese: how they are held out, how they come after him, and that they never lie before his face.
 
@@ -53,22 +53,33 @@ function bent(from: V3, hand: V3, to: V3, long: number, much: number): V3 {
   const deep = dot(reach, to), rest = sub(reach, mul(to, deep)), has = Math.sqrt(Math.max(0, long ** 2 - dot(rest, rest)))
   return add(from, mix3(reach, add(mul(rest, Math.min(1, long / (len(rest) || 1))), to, clamp(deep, -has, has)), much))
 }
+/** Has whoever looks been somewhere else a moment ago, more than a fifth of a right angle and a little for each tick in between? A film has cut: then his arms are where they are seen from here, and do not come over from where they were for another lens. */
+const CUT = { jumps: 0.32, goes: 0.05 } as const
+const from = new WeakMap<Sink, { tick: number; way: number }>()
+function cuts(out: Sink, s: State, foot: Frame, at: V3): void {
+  const [x, , z] = relative(foot, at), way = Math.atan2(z, x), was = from.get(out)
+  from.set(out, { tick: s.tick, way })
+  if (!was || Math.abs(wrap(way - was.way)) < CUT.jumps + CUT.goes * clamp(s.tick - was.tick, 0, 10)) return
+  forgets(out, 'arm ')
+  for (const m of [goesBy, held, swings]) m.delete(out)
+}
 const goesBy = new WeakMap<Sink, 1 | -1>()
 /** From beside him his near arm was lost in the fur of his belly, and what was left of it was a paw that hung between his belly and his feet, pink and by itself (two art directors, 2027-01-02). So each hand comes out past him on a side of its own, whoever looks from wherever: the near one behind him and the far
  * one before him or the other way about, its elbow bent, and its arm leaves him above half his height. What he holds out farther or higher than that stays there; and on its way from one side to the other a hand goes over his chest. */
 export function shows(out: Sink, s: State, p: Pose, foot: Frame, at: V3): void {
+  cuts(out, s, foot, at)
   // From before and from behind the right arm is on its own side anyhow: `beside` is how far he has turned from that.
   const { to, right, up } = sight(p, foot, at), own = right[2], was = goesBy.get(out), way = Math.abs(own) < Math.sin(SHOWS.past) && was ? was : own < 0 ? -1 : 1, beside = 1 - clamp(Math.abs(own) * 1.4), l = looked(p, foot, at)
   goesBy.set(out, way)
   p.aside = way
   p.hands = [0, 1].map((i) => {
     const d = i * 2 - 1, side = way * d, from = shoulder(d), hand = p.hands[i]!, is = dot(hand, right), high = dot(hand, up), far = SHOWS.far * beside * clamp(-3 * dot(from, to)), long = SHOWS.long + far
-    const push = slowly(out, s, `shows ${i}`, side * Math.max(0, SHOWS.out + far - side * is) * (1 - SHOWS.swings * clamp(side * is)), SHOWS.goes), least = Math.max(mix(APART.under, SHOWS.high + SHOWS.swings * (high + 0.1), beside), lowest(is + push))
+    const push = slowly(out, s, `arm out ${i}`, side * Math.max(0, SHOWS.out + far - side * is) * (1 - SHOWS.swings * clamp(side * is)), SHOWS.goes), least = Math.max(mix(APART.under, SHOWS.high + SHOWS.swings * (high + 0.1), beside), lowest(is + push))
     // As high as that, but not before his face: then lower, as far as it has to, for out there it may hang.
     const reaches = (to_: number): V3 => bent(from, add(add(hand, right, push), up, to_ - high), to, long, clamp((Math.abs(push) + Math.abs(to_ - high)) * 5))
     let goal = Math.max(high, least)
     while (l && goal > APART.under && lies(l, d, p.arms, ...reaches(goal)) > 0.01) goal -= 0.06
-    return reaches(high + slowly(out, s, `high ${i}`, Math.max(goal, lowest(is + push)) - high, SHOWS.goes))
+    return reaches(high + slowly(out, s, `arm up ${i}`, Math.max(goal, lowest(is + push)) - high, SHOWS.goes))
   }) as [V3, V3]
 }
 /** Out of there, wherever anything else has put it: aside, where it is on its own side of him, and only on its way from one to the other up. */
