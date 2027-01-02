@@ -1,4 +1,4 @@
-import { add, clamp, dice, mix3, smooth, unit, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, clamp, dice, mix3, smooth, sub, unit, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import type { Vane } from '../../cast/craft/clay'
 import { figure, show, type Figure, type Skin } from '../../cast/craft/figure'
 import { at, atIn } from '../../cast/paint'
@@ -6,6 +6,7 @@ import { say } from '../../ride/moments'
 import type { Site, State, V3 as P, World } from '../../types'
 import { BUTTERFLIES } from './insects'
 import { looking, Pen, rolled, sizedBy } from './pen'
+import { fliesNear } from './staged'
 
 // Those who are in the air: a swallow, who has four mouths to fill under the eaves; and at night the glow-worms, who come to whoever stands still, and a moth that will not leave the lantern.
 
@@ -64,6 +65,8 @@ const EAVES = { at: [43.1, 62.6, 24] as V3, yaw: 0 }
 /** She comes home so often, in seconds, and stays so long. */
 const ROUND = 23, FEEDS = 2.3
 interface AirMe { tick: number; him: V3; fed: number }
+/** Nearer to the lens than that, in metres, she does not come while the jackdaw is in the air before it. */
+const APART = 34
 /** Where she is, a time ago or now: out over the yard and the edge, low over the path, up again, and in under the roof. */
 function flight(now: number): { o: V3; home: number } {
   const slot = Math.floor(now / ROUND), w = now - slot * ROUND, a = slot * 2.4, out: V3 = add(EAVES.at, [1.5, -0.5, -0.9])
@@ -74,6 +77,7 @@ function flight(now: number): { o: V3; home: number } {
 }
 function swallow(site: Site): void {
   const pen = new Pen(SWALLOW as unknown as Figure)
+  let lens: V3 = [0, 0, 0], away = 0
   site.actor<AirMe>({
     id: 'swallows', at: [92, 45, 58], wakes: 280, seen: 320, roams: true,
     begin: () => ({ tick: 0, him: [0, 0, 0], fed: 0 }),
@@ -82,7 +86,9 @@ function swallow(site: Site): void {
       me.him = s.ride.at
       if (flight(s.tick / 60).home && !flight((s.tick - 1) / 60).home) say(s, 'nestlings', 1, EAVES.at, 1, 'swallow')
     },
-    draw(me, sink, _s, shot) {
+    draw(me, sink, s, shot) {
+      lens = shot.at
+      away += ((fliesNear(s) ? 1 : 0) - away) * 0.08
       if (Math.hypot(shot.at[0] - EAVES.at[0], shot.at[1] - EAVES.at[1], shot.at[2] - EAVES.at[2]) > 130) return
       // Somebody comes: all of them are mouth. Nobody comes: four beaks over the edge.
       const now = me.tick / 60, f: Frame = at({ ...WORLD, o: EAVES.at }, [0, 0, 0], EAVES.yaw), p = flight(now + 0.6).o, calls = smooth(1 - Math.hypot(p[0] - EAVES.at[0], p[1] - EAVES.at[1], p[2] - EAVES.at[2]) / 16)
@@ -92,7 +98,7 @@ function swallow(site: Site): void {
     herds(me) {
       pen.n = 0
       const now = me.tick / 60
-      const { o, home } = flight(now), b = flight(now + 0.06).o, c = flight(now + 0.2).o, way: V3 = home ? [-1, 0.75, 0] : [b[0] - o[0] + 1e-3, b[1] - o[1], b[2] - o[2]], next: V3 = [c[0] - b[0], c[1] - b[1], c[2] - b[2]]
+      const { o: o0, home } = flight(now), d = sub(o0, lens), far = Math.hypot(...d) || 1, o = home ? o0 : add(o0, d, (Math.max(0, APART - far) / far) * away), b = flight(now + 0.06).o, c = flight(now + 0.2).o, way: V3 = home ? [-1, 0.75, 0] : [b[0] - o0[0] + 1e-3, b[1] - o0[1], b[2] - o0[2]], next: V3 = [c[0] - b[0], c[1] - b[1], c[2] - b[2]]
       // She leans into every bend, and strokes only when she climbs.
       const bend = home ? 0 : clamp((way[0] * next[2] - way[2] * next[0]) / ((Math.hypot(way[0], way[2]) * Math.hypot(next[0], next[2]) || 1) * 0.16), -1.2, 1.2), beat = home ? 0.9 : 0.12 + (0.18 + 0.75 * smooth(0.5 + way[1] * 2.5)) * Math.sin(now * 31), f = rolled(looking(o, way), bend * 0.9), k = 1.12
       const wing = (side: 1 | -1): [Frame, Frame] => { const g = sizedBy(f, k), w1 = rolled({ ...g, o: atIn(g, [SHOULDER[0], SHOULDER[1], SHOULDER[2] * side]) }, -side * beat), w2 = rolled({ ...w1, o: atIn(w1, [0, 0, (ELBOW[2] - SHOULDER[2]) * side]) }, -side * (home ? -1.4 : 0.1 + 0.4 * beat)); return [w1, w2] }

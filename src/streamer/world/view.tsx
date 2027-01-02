@@ -307,7 +307,7 @@ export function WorldView({ world, next, grown, waits, naps, indoors, opened, fr
   }, [world.land, lever])
   const seen = shown && lookOf(look, shown.s, shown.shot.w)
   return <div className="world-view" ref={box}>
-    {cannot && <Suspense fallback={null}><Cannot /></Suspense>}
+    {cannot && <Suspense fallback={null}><Cannot map={world.map.id} /></Suspense>}
     {shown && seen && <Suspense fallback={null}>
       {world.map.places.map(({ id, Over }) => Over && <Over key={id} s={shown.s} w={world} shot={shown.shot} look={seen} sound={sound} talking={talking} />)}
     </Suspense>}

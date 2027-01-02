@@ -1,8 +1,8 @@
 // tsx src/streamer/world/alp/onward.check.ts [w|turns|bells|all] [minutes] [anywhere] [v] [of=<part of a place's name>]
 // Does he always get on? Three who know nothing ride the alp: one holds W and nothing else, one holds W and turns now and then as a beginner does, one rides at the next bell he sees. From twelve places each, or, with `anywhere`, from forty-eight points of the land that nobody has chosen.
 // It counts, while W is held and nobody else has him in hand: the seconds in which he makes no way, the longest of them, turns of more than a right angle that nobody asked for, and how often he rides back along his own track; then falls, and how often he went over the edge. For the one with the bells: how many, and the time from one to the next. `v` says where.
-// `TRACE=hens.view:215:225` says twice a second what goes on there then.
-// It rides in as many processes as the machine has room for, and takes half a minute.
+// `TRACE=hens.view:215:225` says twice a second what goes on there then; `SEED=100` are twelve other rides from the same places (one run counts five bells more or less than the next).
+// The one with the bells goes after the jackdaw where one sees her in the picture, and not where the rules have her; with `told` he knows where that is, whether one sees her or not (so it was counted until 2027-01-01: 56 bells in ten minutes; by what was in the picture it had been 29). It rides in as many processes as the machine has room for, and takes a minute or two.
 import { spawn } from 'node:child_process'
 import { availableParallelism } from 'node:os'
 import { buildNow } from '../land/build'
@@ -11,7 +11,7 @@ import { roadAt } from '../ride/pull'
 import { wrap } from '../ride/tuning'
 import type { Spot, V3, Wheel, World } from '../types'
 import { game, type Rules } from '../games/alp'
-import { anywhere, HANDS, PLACES, three, type Hand } from './three'
+import { anywhere, HANDS, PLACES, seesHer, three, type Hand } from './three'
 
 const trace = process.env.TRACE?.split(':')
 interface Ridden { hand: Hand; from: string; held: number; still: number; longest: number; turned: number; back: number; falls: number; over: number; lost: number; metres: number; bells: number[]; tells: string[] }
@@ -21,12 +21,14 @@ function ride(w: World, hand: Hand, from: string, at: Spot, minutes: number, see
   const out: Ridden = { hand, from, held: 0, still: 0, longest: 0, turned: 0, back: 0, falls: 0, over: 0, lost: 0, metres: 0, bells: [], tells: [] }
   const tells = (what: string): void => { out.tells.push(`${(s.tick / 60).toFixed(1)}s ${what} at ${s.ride.at.map(Math.round)}`) }
   let rests = { at: s.ride.at, tick: 0 }, last = s.ride.at, asked = -1e9, turnTold = -1e9, backTold = -1e9, wasOver = false
+  let her: V3 | null = null
   const yaws: { yaw: number; free: boolean }[] = [], track: { at: V3; yaw: number; tick: number }[] = []
   for (let t = 0; t < minutes * 3600; t++) {
-    const i = his.keys(w, s, r, t)
+    const i = his.keys(w, s, r, t, told ? undefined : her)
     const woke = !r.first, k = game.input!(r, s, w, i)
     step(w, s, k)
     game.step(r, s, w, k)
+    if (hand === 'bells' && !told && t % 2 === 0) her = seesHer(w, s, r)
     if (trace && from === trace[0] && t % 30 === 0 && t / 60 >= Number(trace[1]) && t / 60 <= Number(trace[2])) { const d = s.cast.jackdaw as { does: string; at: V3; peace?: number }, g = r.guide; console.error((t / 60).toFixed(1), s.ride.at.map(Math.round).join(), 'yaw', s.ride.yaw.toFixed(1), 'v', s.ride.v.toFixed(1), JSON.stringify(i), 'to', his.to().about, his.to().at?.map(Math.round).join(), (s.ride as Wheel).gets?.is ?? '', s.fall ? 'fall' : '', 'she', d.does, d.at.map(Math.round).join(), 'peace', Math.max(0, Math.round(((d.peace ?? 0) - t) / 60)), g ? `${g.id} ${Math.round(g.left)}: ${g.way.slice(0, 7).map((p) => `${Math.round(p[0])},${Math.round(p[2])}`).join(' ')}` : '-') }
     if (s.fall?.tick === s.tick) out.falls++
     if (s.lost === s.tick) { out.lost++; tells('set back') }
@@ -69,12 +71,12 @@ function ride(w: World, hand: Hand, from: string, at: Spot, minutes: number, see
 
 // ---- who rides what, and the table
 
-const [which = 'all', minutes = which === 'bells' ? '10' : '5', ...more] = process.argv.slice(2), v = more.includes('v'), wild = more.includes('anywhere'), shard = process.env.SHARD?.split('/').map(Number)
+const [which = 'all', minutes = which === 'bells' ? '10' : '5', ...more] = process.argv.slice(2), v = more.includes('v'), told = more.includes('told'), wild = more.includes('anywhere'), shard = process.env.SHARD?.split('/').map(Number)
 if (shard) {
   const w = buildNow(game.map), from: (readonly [string, Spot])[] = wild ? anywhere(w, 48).map((p, i) => [`${i} (${Math.round(p.at[0])}, ${Math.round(p.at[2])})`, p] as const) : PLACES.map((id) => [id, w.spots[id]!] as const)
   const of_ = more.find((m) => m.startsWith('of='))?.slice(3) ?? ''
   let n = 0
-  for (const hand of HANDS) if (which === 'all' || which === hand) for (const [id, at] of from) if (n++ % shard[1]! === shard[0] && id.includes(of_)) process.stdout.write(JSON.stringify(ride(w, hand, id, at, Number(minutes), n)) + '\n')
+  for (const hand of HANDS) if (which === 'all' || which === hand) for (const [id, at] of from) if (n++ % shard[1]! === shard[0] && id.includes(of_)) process.stdout.write(JSON.stringify(ride(w, hand, id, at, Number(minutes), n + Number(process.env.SEED ?? 0))) + '\n')
 } else {
   const many = Math.max(1, Math.min(8, availableParallelism() - 1)), all: Ridden[] = []
   await Promise.all(Array.from({ length: many }, (_, i) => new Promise<void>((done) => {

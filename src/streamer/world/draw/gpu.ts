@@ -52,6 +52,12 @@ export function isFirm(gl: GL): boolean {
   return /metal|vulkan|apple/i.test(String(gl.getParameter(asks ? asks.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))
 }
 
+/** A card that can do more than the plainest picture, whatever happens: Apple's for its computers (pace.ts, `able`). Chrome says which one it is. */
+export function isAble(gl: GL): boolean {
+  const asks = gl.getExtension('WEBGL_debug_renderer_info')
+  return /apple m\d/i.test(String(gl.getParameter(asks ? asks.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))
+}
+
 /** Whether there is no card, and the machine paints by itself: every picture takes a second or more. */
 export function isSoft(gl: GL): boolean {
   const asks = gl.getExtension('WEBGL_debug_renderer_info')

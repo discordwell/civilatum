@@ -10,7 +10,7 @@ import { cooled } from '../alp/passes'
 import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { aside, NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
-import { bindTexture, compiled, drawnWith, floats, firstPictures, holds, isFirm, isSoft, LATER, learns, piecemeal, steps, together, whole, type GL, type Pass } from './gpu'
+import { bindTexture, compiled, drawnWith, floats, firstPictures, holds, isAble, isFirm, isSoft, LATER, learns, piecemeal, steps, together, whole, type GL, type Pass } from './gpu'
 import { kit, mapped, type Kit, type Later, type Programs } from './kit'
 import { CONTACT } from './alp/contact'
 import type { Hides } from './hidden'
@@ -144,7 +144,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   const gl: GL = maybe
   /** So many are laid over each other on a page that stands still: without a card nobody waits for sixteen. */
   const stills = COLLECTS || (isSoft(gl) ? FOUR : SIXTEEN)
-  const pace = easing(isFirm(gl)), rush = rushing(), goes = goings()
+  const pace = easing(isFirm(gl), isAble(gl)), rush = rushing(), goes = goings()
   /** What stands still and is not there in this picture (Still.there). */
   let gone: readonly Block[] = []
   /** Where in the last picture something lay like glass over what is behind it. */
@@ -410,6 +410,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.uniformMatrix4fv(p.at('vp'), false, view.vp)
       dress(p)
     }
+    /** There is a meadow in this picture (alp/meadow.ts), and what makes its programs ready. */
+    const grassed = style === 'alp' && !wires && out('meadow'), sown = (p: Pass): void => {
+      begin(p)
+      k.map!.ground.bind(p, 4)
+    }
     const pieces = k.cuts.pieces(view.at)
     screen.begin(width, height, samples)
     gl.enable(gl.DEPTH_TEST)
@@ -424,7 +429,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE)
     gl.stencilMask(COVERS)
     veil(false)
-    if (k.live.some() && out('moves')) {
+    const moves = (): void => {
+      if (!k.live.some() || !out('moves')) return
       begin(set.live)
       if (samples && !old) soft(true)
       k.live.seen(planes(view.vp), view.at, TINY.seen * much.plain, cost)
@@ -432,6 +438,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (out('toys')) k.troupe.show(set.toy, begin, false, cost, { everybody: screen === k.small, veil })
       was('what moves')
     }
+    // The order on the alp: first whatever is whole, the blades with it, and then what may leave points out (the floor cut out of what stands round him, hair and feathers, leaves cut from a strip, the ground with its holes). As long as everything is whole the
+    // chip asks who is in front and paints only him; at the first program that may leave a point out it has to paint all it has by then, and again after each. In another order it painted the yard three times over (on the owner's Mac, 2027-01-02).
+    if (!grassed) moves()
+    /** What is left for after the blades. */
+    const then: (() => void)[] = []
     // What goes thin before him is there in some of a pixel's samples and not in others; and so is the glass of a window.
     if (samples && !old) soft(true)
     const how = { goes: screen === k.screen ? goes : undefined, thins: samples > 0 && !old, hides }
@@ -461,15 +472,31 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         standing('what stands', k, set, vp, view.at, much, true, dress, undefined, planes(i ? cropped(vp, [left, low, right, top]) : vp), { ...how, ground: 'without', nth: i + 1, zone: { ...zone, nearer: true } })
         // And the floor he rolls on, as far as it comes.
         const floor = floorOf(gl, view, i, width, height)
-        if (floor) {
+        const lays = (): void => {
+          if (!floor) return
+          gl.stencilFunc(gl.EQUAL, i * STRIP, STRIPS)
           gl.depthRange(floor.from, floor.to)
           before(k, set, view, much, floor, 4)
         }
+        if (grassed) then.push(lays)
+        else lays()
       }
       gl.depthRange(0, 1)
       gl.stencilMask(COVERS)
-      standing('what stands', k, set, view.vp, view.at, much, true, dress, undefined, undefined, { ...how, veil, ground: 'only' })
-    } else standing('what stands', k, set, view.vp, view.at, much, true, dress, undefined, undefined, { ...how, veil })
+    } else if (grassed) standing('what stands', k, set, view.vp, view.at, much, true, dress, undefined, undefined, { ...how, veil, ground: 'without' })
+    if (grassed) {
+      // What of it stands before him hides him, and he is not seen through it: a mouse in the grass is no glass. On the line to him it lies down (alp/glsl.ts, `sight`).
+      veil(true)
+      k.meadow.draw(k.map!.w, sown, view, pace.level(), k.cover, cost, was, hides)
+      gl.stencilMask(0)
+      for (const lays of then) lays()
+      gl.depthRange(0, 1)
+      gl.stencilMask(COVERS)
+      veil(false)
+      moves()
+      veil(false)
+    }
+    standing('what stands', k, set, view.vp, view.at, much, true, dress, undefined, undefined, { ...how, veil, ...((view.strips || grassed) && { ground: 'only' }) })
     gl.stencilMask(0xff)
     gl.disable(gl.STENCIL_TEST)
     // And every piece the arrow has in its hand, with whatever lives on it.
@@ -518,19 +545,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       else k.grass.flowers(p, from, ground.lawn, cost)
     }
     was('grass and water')
-    if (style === 'alp' && !wires && out('meadow')) {
-      // What of it stands before him hides him, and he is not seen through it: a mouse in the grass is no glass. On the line to him it lies down (alp/glsl.ts, `sight`).
+    if (grassed) {
       gl.enable(gl.STENCIL_TEST)
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE)
       gl.stencilMask(COVERS)
       veil(true)
-      k.meadow.draw(k.map!.w, (p) => {
-        begin(p)
-        ground.bind(p, 4)
-      }, view, pace.level(), k.cover, cost, was, hides)
+      k.meadow.lies(sown, view, pace.level(), k.cover, cost, was, hides)
       k.map!.grove?.draw(s, view, pace.level(), much, (p) => {
-        begin(p)
-        ground.bind(p, 4)
+        sown(p)
         k.meadow.bind(p)
       }, cost, hides)
       was('the wood')

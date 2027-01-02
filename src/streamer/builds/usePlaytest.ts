@@ -54,8 +54,6 @@ export interface BuildViewProps {
    * playtests, whose packing panel sat under the window's own report and dock.
    */
   onTheRoad?: boolean
-  /** The picture opens when the autopilot has played for so many seconds, past the game's own title. */
-  underWay?: number
   /**
    * A demo, not a playtest (the Roblox window between playtests): the picture drives on under a small AUTOPILOT
    * tag, and none of the run's HUD or its rear cam is drawn. Read once, when the view starts. (play-w3f defect 6: after

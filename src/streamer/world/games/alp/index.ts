@@ -8,6 +8,7 @@ import * as air from './air'
 import { hands, type Hands } from './hands'
 import { Over } from './Over'
 import { begin, keep, key, keys, step } from './rules'
+import { pilots } from './shots'
 import type { Rules } from './state'
 import * as wake from './wake'
 import { eye } from './eye'
@@ -29,7 +30,9 @@ export const game: Game<Rules> = {
   bot(r, s, w) {
     let own = bots.get(s)
     if (!own) bots.set(s, (own = hands('average', s.seed)))
-    return own(r, s, w)
+    const keys = own(r, s, w), me = own
+    pilots.set(s, { tick: s.tick, ...own.goes, way: () => me.way(s, w) })
+    return keys
   },
   draw: (_r, sink, s, w, shot) => air.draw(sink, s, w, shot),
   hero(r, sink, s, w, shot) { if (!r.first || !wake.hero(r.first, sink, s, w, shot)) himself(sink, w, s, shot, 'alp') },

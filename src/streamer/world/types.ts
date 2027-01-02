@@ -1386,6 +1386,8 @@ export interface Cone {
   air: number
   flash?: number
   rises?: boolean
+  /** It is the sun's: one sees it before what is dark, and nothing of it before the sky. */
+  sunny?: boolean
   wick?: readonly [x: number, y: number, z: number, strength: number]
 }
 export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }
@@ -1418,6 +1420,8 @@ export interface Eye {
   /** A film (film/) has a frame, and nobody speaks from outside of it: from so many metres off one reads what somebody says, if he is in the picture. 0: nobody says
    * anything, it is a title. Left out, all that is said within 75 m is moved into the picture. Read by places/exit/speak.ts, isle/bubble.ts and isle/story/view.ts. */
   talk?: number
+  /** Which take it is of a film: from one to another, and back to none, it is a cut, however near the two stand (ride/level.ts `steady`). games/alp/shots.ts */
+  take?: number
   /** Other places for the same picture, the one before them the dearest: where the lens stands level it takes the one from which one sees him, and stays there as long as one does. ride/lent.ts */
   or?: readonly Pick<Eye, 'at' | 'aim'>[]
   /** A game's own (Game.eye): so many seconds one takes to get there, and from there; left out: as many as always (ride/lent.ts). games/alp/struck.ts */

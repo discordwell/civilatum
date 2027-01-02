@@ -9,7 +9,7 @@ import type { CSSProperties, RefObject } from 'react'
 import { BUGS, TIERS, buildOfTier, mayLeave, onWorld, reportable } from '../../../builds'
 import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
-import { hasFeature } from '../../../builds/ladder'
+import { FINISHED, FINISHED_TIER, hasFeature } from '../../../builds/ladder'
 import { COVER } from '../../../builds/Overlays'
 import type { FeatureId } from '../../../builds'
 import { FINISHED_TEXT, PLAYTEST_TEXT } from '../../../content/screens'
@@ -50,11 +50,15 @@ const BUG_SAY = 'BUG. {bug}'
  * The build playing itself between playtests: no bugs on (they show only when you play), a new drive each time, from the
  * road (its packing panel sat under the window's buttons), drawn as a demo with none of a live run's HUD, so a playtest
  * that ended reads as over (play-w3f defect 6).
+ *
+ * The finished one goes on where he left it. Before he has played it he would lie asleep in a dark cellar, for nobody is there to wake him: then it begins
+ * before the door, in the first sun (`yard.view` on the alp).
  */
+const OUTSIDE = { at: [14, 22.4, 56], yaw: -Math.PI / 2 } as const
 function Idle({ s, cover, spot }: { s: GameState; cover: Cover | null; spot: ReturnType<typeof onPublish> }) {
   const [run, setRun] = useState(0)
   const tier = shownTier(s)
-  const input = useMemo(() => ({ tier, seed: 101 + run * 7919, bugs: [], ...carried(getState(), tier), at: null }), [tier, run])
+  const input = useMemo(() => ({ tier, seed: 101 + run * 7919, bugs: [], ...carried(getState(), tier), at: tier === FINISHED_TIER && !getState().build.memory[FINISHED] ? OUTSIDE : null }), [tier, run])
   return (
     <div className="rb-game idle" aria-hidden>
       <BuildView input={input} bot demo onTheRoad keys={false} cover={cover} spot={spot} coverNow={faceNow(s, 'roblox')} corner={faceCorner(s, 'roblox')} onReport={() => setRun((r) => r + 1)} />

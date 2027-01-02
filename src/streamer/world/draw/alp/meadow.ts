@@ -107,7 +107,10 @@ export interface Meadow {
   shade(w: World, begin: (p: Pass, vp: Float32Array) => void, view: View, sun: V3, level: number, cover: Cover, cost: Counted, whole: boolean): void
   /** What a program that asks for it has to be told: the soil too. */
   bind(p: Pass): void
+  /** What stands in it, before the ground it stands on is painted (paint.ts). */
   draw(w: World, begin: (p: Pass) => void, view: View, level: number, cover: Cover, cost: Counted, was: (what: string) => void, /** Who lies behind what the last pictures showed (hidden.ts). */ hides?: Hides | null): void
+  /** And what lies on the ground, after that: it is laid over its light. */
+  lies(begin: (p: Pass) => void, view: View, level: number, cover: Cover, cost: Counted, was: (what: string) => void, hides?: Hides | null): void
   /** Makes every program there is of it (kit.ts `tries`). */
   tries(): void
   dispose(): void
@@ -596,6 +599,19 @@ export function meadow(gl: GL): Meadow {
     const { side, cell, half, y } = land!
     return y[Math.min(side - 1, Math.max(0, Math.round((z + half) / cell))) * side + Math.min(side - 1, Math.max(0, Math.round((x + half) / cell)))] || 0
   }
+  /** Makes a program of it ready, and a ring of blades. */
+  const readies = (begin: (p: Pass) => void, cover: Cover) => (p: Pass): void => {
+    begin(p)
+    me.bind(p)
+    bindTexture(gl, 9, cover.depth)
+    p.int('cover', 9)
+    gl.uniform4f(p.at('covered'), ...cover.at)
+  }
+  const shaped = (p: Pass, r: Ring, i: number): Net => {
+    gl.uniform4f(p.at('ring'), r.apart, r.from, r.to, i)
+    gl.uniform4f(p.at('shape'), r.broad, r.tall, r.many, r.round)
+    return tuft(r.blades, r.bent)
+  }
   const me: Meadow = {
     *load(w) {
       if (!w.map.flora || land === w.land) return
@@ -691,23 +707,10 @@ export function meadow(gl: GL): Meadow {
       gl.disable(gl.POLYGON_OFFSET_FILL)
       from = vp
     },
-    draw(w, begin, view, level, cover, cost, was, hides = null) {
+    lies(begin, view, level, cover, cost, was, hides = null) {
       if (!tex) return
-      const { turf, high, bloom, fluff, fallen, casts } = programs()
-      const ready = (p: Pass): void => {
-        begin(p)
-        me.bind(p)
-        bindTexture(gl, 9, cover.depth)
-        p.int('cover', 9)
-        gl.uniform4f(p.at('covered'), ...cover.at)
-      }
-      const shaped = (p: Pass, r: Ring, i: number): Net => {
-        gl.uniform4f(p.at('ring'), r.apart, r.from, r.to, i)
-        gl.uniform4f(p.at('shape'), r.broad, r.tall, r.many, r.round)
-        return tuft(r.blades, r.bent)
-      }
-      const see = planes(view.vp)
-      // First what lies on the earth, for the rest stands over it: the shadows take from the ground's light, and leave alone what the picture knows of it.
+      const { fallen, casts } = programs(), ready = readies(begin, cover), see = planes(view.vp)
+      // The shadows take from the ground's light, and leave alone what the picture knows of it.
       const lies = FALLEN[level]
       if (lies) {
         const old = (x0: number, z0: number, x1: number, z1: number): boolean => inside(most, 0, x0, z0, x1, z1, Math.max, 0) > (1.2 / MOST) * 255 || inside(most, 2, x0, z0, x1, z1, Math.max, 0) > 0.84 * 255
@@ -733,6 +736,10 @@ export function meadow(gl: GL): Meadow {
         }
         was('what has fallen')
       }
+    },
+    draw(w, begin, view, level, cover, cost, was, hides = null) {
+      if (!tex) return
+      const { turf, high, bloom, fluff } = programs(), ready = readies(begin, cover), see = planes(view.vp)
       const { out } = wedge(view, 0), { near } = BLOOM[level]!
       sifted.n = 0
       const grass = HIGH[level]!.map(({ from, to, round }, i) => sift(sheaves[i]!, view.at, out, from * BED.inner - 0.02 - round * 0.71, to * BED.outer + round * 0.71, 0, 2, i > 2)), flowers = picked.map((p, i) => {

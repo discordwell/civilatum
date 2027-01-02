@@ -131,7 +131,6 @@
   width: max(100cqw, 136.1cqh);
   aspect-ratio: 400 / 294;
   transform: translateY(-50%);
-  background-size: 800% 100%;
 }
 .ln-player, .ln-dave, .ln-box {
   position: absolute;
