@@ -44,8 +44,8 @@ const AGAIN = { goes: 1.5, turns: 0.12 }
  * And the dark in the middle of a crown is so much of its breadth where one sees into it, twice as much where its boughs are plainer, and all of it only behind whole ones, over so many metres: a broad one between real boughs is a belly.
  */
 const AFAR = { stands: KINDS.branch.near[2], away: 0.6, slim: 0.14, fills: 40 } as const
-/** At the most so many boughs have all their shoots, the nearest ones: whoever stands at the gap in the wall has five hundred of them over him. */
-const FULL = [110, 70, 40, 20] as const
+/** At the most so many boughs have all their shoots, the nearest ones, and so many more the broader ones: whoever stands under the crowns has a thousand of them over him. */
+const FULL = [{ all: 100, broad: 250 }, { all: 70, broad: 180 }, { all: 40, broad: 110 }, { all: 20, broad: 60 }] as const
 interface Net { vao: WebGLVertexArrayObject; n: number }
 interface Picked { n: number; list: Float32Array; buffer: WebGLBuffer }
 
@@ -149,12 +149,13 @@ export function groves(gl: GL, w: World) {
         if (d >= near0 && x * Math.cos(list[q + 7]!) - z * Math.sin(list[q + 7]!) > AFAR.away * d) continue
         const every = d < half ? 1 : d < third ? 2 : 3
         if (i % every) continue
-        if (flat < stands * stands && d < near0) { close.push([d, q]); continue }
-        const to = picked[flat >= stands * stands ? whole : d >= near2 ? plain : fine + (d < near1 ? 1 : 2)]!
+        if (d < near1) { close.push([d, q]); continue }
+        const to = picked[flat >= stands * stands ? whole : d >= near2 ? plain : fine + 2]!
         take(to, list, q)
         if (every > 1) to.list[(to.n - 1) * SPRIG + 3]! *= LARGER[every]!
       }
-      for (const [nth, [, q]] of close.sort(([a], [b]) => a - b).entries()) take(picked[fine + (nth < FULL[level as 0]! ? 0 : 1)]!, list, q)
+      const { all, broad } = FULL[level as 0]!
+      for (const [nth, [d, q]] of close.sort(([a], [b]) => a - b).entries()) take(picked[fine + (nth < all && d < near0 ? 0 : nth < all + broad ? 1 : 2)]!, list, q)
     }
     for (const [kind, size] of Object.entries(LARGE) as [keyof typeof LARGE, number][]) if (kind !== 'bough' && standing[kind]) pick(kind, standing[kind]!, size)
     if (standing.bough) hang(standing.bough)
