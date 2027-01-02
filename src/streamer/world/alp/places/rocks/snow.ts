@@ -226,7 +226,7 @@ export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[
     for (const side of [turn, !turn]) site.draw((s) => skin(s, points.filter((_, n) => Math.floor(n / (A + 1)) % 4 === 0 && (n % (A + 1)) % 4 === 0), A / 4 + 1, WHITE, ALP.snow, { turn: side }), { solid: 'only', floor: 'snow' })
     yield
   }
-  site.draw((s) => skin(s, rows.filter((_, j) => j % 3 === 0 || j === K).flatMap((r) => r.filter((_, i) => i % 7 === 0).map((q) => q.p)), S / 7 + 1, WHITE, ALP.snow, { turn: true }), { solid: 'only', floor: 'snow', airy: true })
+  site.draw((s) => skin(s, rows.filter((_, j) => j % 3 === 0 || j === K).flatMap((r) => r.filter((_, i) => i % 7 === 0).map((q) => q.p)), S / 7 + 1, WHITE, ALP.snow, { turn: true }), { solid: 'only', floor: 'snow' })
   yield
   // Icicles hang in families: where the water runs to there is one, and round it smaller ones.
   const all: Icicle[] = []

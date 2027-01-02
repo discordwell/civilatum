@@ -7,11 +7,11 @@ import type { Shot, State, V3, World } from '../types'
 /** All of him as he is drawn: points all round him, round his cheese, and of whatever he wears and whoever rides along. For the checks that ask whether all of that is in the picture. */
 export interface Figure { him: V3[]; cheese: V3[]; /** Hats, and whoever sits on him. */ tops: V3[]; /** The middle between his eyes, and his soles. */ eyes: V3; soles: V3[] }
 
-/** His parts as balls, which bone and how large, as in draw/strip.ts; and his ears, paws and soles as they are seen. */
+/** His parts as balls, which bone and how large, as in draw/focus.ts; and his ears, paws and soles as they are seen. */
 const PARTS = [[0, 0.6], [1, 0.62], [2, 0.42], [3, 0.42], [4, 0.48], [5, 0.16], [6, 0.16], [7, 0.2], [8, 0.2]] as const
 /** What the painter reads and nobody sees: so many corners a bone has, and so many bones he. */
 const CORNERS = 6, OURS = 40, BROAD = 0.45
-/** Farther than that from his head his helmet has left him, and is somebody else (draw/strip.ts). */
+/** Farther than that from his head his helmet has left him, and is somebody else (draw/focus.ts). */
 const LOST = 0.9
 const around = (o: V3, r: number): V3[] => [[r, 0, 0], [-r, 0, 0], [0, r, 0], [0, -r, 0], [0, 0, r], [0, 0, -r]].map((d) => add(o, d as unknown as V3))
 
