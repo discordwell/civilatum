@@ -21,7 +21,7 @@ vec3 waxen(vec3 lit,vec3 n,float open_){
   float to=.5+.3*dot(n,from)+.2*clamp(dot(P-pose[0][3].xyz,from)/max(length(pose[0][0].xyz),.01),-1.,1.);
   float least=mix(.22,.98,to*to)*(.4+.6*open_)/film.x, e=lit.r*mix(1.,.62,moonlight*(1.-colours_)), sunny=smoothstep(.14,.36,e*film.x)*mix(1.,inSun_,.7)*(1.-moonlight);
   vec3 red=mix(redwax(e,.236*least),mix(lit,e*vec3(1.,.046,.06),.68),sunny);
-  vec3 hue=glow/max(glow.r,max(glow.g,glow.b)), dry=paint_*least*mix(vec3(1.),hue,.55)*(1.-.35*moonlight);
+  vec3 hue=glow/max(glow.r,max(glow.g,glow.b)), dry=paint_*least*1.3*mix(vec3(1.),hue,.55)*(1.-.35*moonlight);
   // (And by day it is ivory, under a blue sky too.)
   vec3 page=mix(sqrt(lit*lit+dry*dry),lit,.8*inSun_*(1.-moonlight))*mix(vec3(1.05,1.,.87),vec3(1.),moonlight);
   return mix(mix(lit,page,paper_),red,wax_);

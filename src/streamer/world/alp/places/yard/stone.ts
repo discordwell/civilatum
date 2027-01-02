@@ -95,6 +95,8 @@ export function* walls(site: Site): Generator<void, void, void> {
   }, { solid: true, floor: 'stone', seen: 300 })
 }
 
+/** The flagstones of the cellar. (Laid so that he stands on one of them where he comes down from his shelf, `OUT` in games/alp/bed.ts, and where he stands in the aisle: he had stood over the black joint between two. Two art directors, 2027-01-02.) */
+export const CELLAR: { at: Point; round: Point[] }[] = paving([ROOM.x0 - 5, ROOM.z0 - 5, ROOM.x1 + 5, ROOM.z1 + 5], 6.4, 0.16, 105)
 /** The cellar's own stone: what is under one's wheel, the vault and its four arches. */
 // It is limed over and over again: one still sees the stones under it, but no moss gets hold there.
 export function* cellar(site: Site): Generator<void, void, void> {
@@ -102,8 +104,7 @@ export function* cellar(site: Site): Generator<void, void, void> {
   const inner = (_u: number, _v: number, p: V3): RGB => mul(mix3(washed(p[0] + 90, p[1] * 0.8 + 6, p[2], 0), [0.36, 0.34, 0.31], 0.5 * rise(31, 41, p[1])), 0.84)
   // Under the walls too: a stone whose middle lies behind one is there all the same, and where it was left out he stood on black (2027-01-01).
   // And under the sill, cut off there: between the last of them and the sill he had rolled over black earth.
-  // (Laid so that he stands on a stone where he comes down from his shelf, `OUT` in games/alp/bed.ts, and where he stands in the aisle: he had stood over the black joint between two of them. Two art directors, 2027-01-02.)
-  const stones = paving([x0 - 5, z0 - 5, x1 + 5, z1 + 5], 6.4, 0.16, 105).map((it) => ({ ...it, round: it.round.map(([x, z]): Point => [x, Math.min(z, z1 + 0.7)]) })).filter(({ round }) => round.some(([, z]) => z < z1 + 0.5))
+  const stones = CELLAR.map((it) => ({ ...it, round: it.round.map(([x, z]): Point => [x, Math.min(z, z1 + 0.7)]) })).filter(({ round }) => round.some(([, z]) => z < z1 + 0.5))
   for (let i = 0; i < stones.length; i += 24) {
     site.draw(function* (s) {
       for (const [k, { at, round }] of stones.slice(i, i + 24).entries()) {
