@@ -177,7 +177,11 @@ ${own.knows}void main(){
     float round_=act(b).x, toes=max(0.,q.x-.1);
     // Its lower edge, as far as it carries him: there it is dark (alp/he.ts).
     if(K==Paw) detail.z=act(b).w*(1.-smoothstep(-.066,-.03,q.y));
-    q.y-=.5*round_*q.x*q.x+toes*act(b).y;
+${own.lean ? `    // The toes of the foot that carries him hold on: their knuckles come up and their tips press into the wax (an art director, 2027-01-02).
+    float holds_=act(b).w*HIGH_UP, tip_=clamp((q.x-.17)/.13,0.,1.);
+    q.y+=holds_*(.034*sin(3.14159*min(tip_*1.25,1.))*smoothstep(-.06,.03,q.y)-.03*tip_*tip_);
+    q.x-=holds_*.018*tip_;
+` : ''}    q.y-=.5*round_*q.x*q.x+toes*act(b).y;
     q.z*=1.+act(b).z*toes*5.;
     n.x+=round_*q.x+step(.1,q.x)*act(b).y;
   }

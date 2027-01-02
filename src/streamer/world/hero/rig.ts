@@ -128,6 +128,18 @@ function joint(m: Sink, body: Frame, a: V3, b: V3, length: number, bend: V3, thi
   bone(m, within(body, section(b, sub(b, mid), across)))
 }
 
+/** One leg on the alp, seen from his chest: from where to where, how long it is and which way its knee goes. His belly is as round below as a ball, and his pelvis is which way round it the two hips are; his knees go out to both sides and ahead. */
+function legOf(p: Pose, body: Frame, ankle: V3, d: number): { hip: V3; to: V3; long: number; bend: V3 } {
+  const pelvis = clamp(HIPS.goes * wrap(p.yaw - p.hips), -HIPS.most, HIPS.most) + clamp(HIPS.reaches * (p.feet[1][0] - p.feet[0][0]), -HIPS.far, HIPS.far) - wrap(p.yaw - p.hips)
+  const round = ([x, y, z]: V3): V3 => [x * cos(pelvis) + z * sin(pelvis), y, z * cos(pelvis) - x * sin(pelvis)], hip = round([HIPS.at[0], HIPS.at[1], HIPS.at[2] * d]), to = relative(body, ankle)
+  return { hip, to, long: Math.max(HIPS.long, KNEE * len(sub(to, hip))), bend: round([0.8, 0.3, 0.8 * d]) }
+}
+/** Where his knees are, in the world. */
+export const kneesOf = (p: Pose, foot: Frame, body: Frame): V3[] => sides.map((d, i) => {
+  const { hip, to, long, bend } = legOf(p, body, atIn(local(local(foot, WORLD.o, p.hips), p.feet[i]!, 0, 0, p.toes[i]), [-0.061, 0.012, 0]), d)
+  return atIn(body, elbow(hip, to, long, bend))
+})
+
 /** Ticks after his hips: where it grows out of him, and at its tip. But never so far behind, in radians, that it comes before his face while the eye goes round him. */
 const TAIL = { root: 3, tip: 10, most: 0.4 } as const
 
@@ -179,15 +191,12 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   }
   // (On the alp its upper end is round, like that of a thigh: thrown back it came out of his chest, and one looked into a tube that is cut off.)
   for (const d of sides) joint(m, body, shoulder(d), hands[d < 0 ? 0 : 1], p.arms, steers === null ? ELBOW(d) : [-0.3, -1, d * 1.15], s.map === 'alp' ? 0.001 : 0)
-  // His belly is as round below as a ball: his pelvis is which way round it the two hips are.
-  const own = s.map === 'alp', pelvis = clamp(HIPS.goes * wrap(p.yaw - p.hips), -HIPS.most, HIPS.most) + clamp(HIPS.reaches * (p.feet[1][0] - p.feet[0][0]), -HIPS.far, HIPS.far) - wrap(p.yaw - p.hips)
-  const round = ([x, y, z]: V3): V3 => [x * cos(pelvis) + z * sin(pelvis), y, z * cos(pelvis) - x * sin(pelvis)]
+  const own = s.map === 'alp'
   for (const d of sides) {
     const ankle = atIn(feet[d < 0 ? 0 : 1]!, [-0.061, 0.012, 0])
     if (own) {
-      const hip = round([HIPS.at[0], HIPS.at[1], HIPS.at[2] * d]), to = relative(body, ankle)
-      // His knees go out to both sides and ahead.
-      joint(m, body, hip, to, Math.max(HIPS.long, KNEE * len(sub(to, hip))), round([0.8, 0.3, 0.8 * d]), HIPS.haunch)
+      const { hip, to, long, bend } = legOf(p, body, ankle, d)
+      joint(m, body, hip, to, long, bend, HIPS.haunch)
       continue
     }
     const hip: V3 = [-0.07, -0.16, 0.22 * d], to = relative(body, ankle)
