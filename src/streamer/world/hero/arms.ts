@@ -1,4 +1,4 @@
-import { add, atIn, dot, len, mix3, mul, sub, unit } from '../../deadwatch/ending/mesh'
+import { add, atIn, cross, dot, len, mix3, mul, sub, unit, WORLD } from '../../deadwatch/ending/mesh'
 import { clamp, ease, mix, wrap } from '../../roll/math'
 import { bodyOf } from '../../roll/mouse'
 import { toward, type Pose } from '../../roll/pose'
@@ -35,20 +35,63 @@ export function holds(p: Pose, u: number, eye: number, { left, right, far = 1.05
   toward(p, u, { hands: [hand(-1), hand(1)] })
 }
 
-/** On the alp: so many radians at the least lie between an arm and the line from whoever looks; so much of a turn his shoulders have for it in a tick; and before they go round by the other way the eye has to be so far past that line. */
-const SHOWS = { off: 0.95, turns: 0.07, past: 0.2 } as const
-const goesBy = new WeakMap<Sink, number>()
-/** An arm that points at whoever looks is a paw without an arm, and the one behind him is none at all: from the side one saw a ball with a head (two art directors, 2027-01-01). So both go round together as on one stick, the near one back and the far one ahead or the other way
- * about, until each comes out on its own side of him. `eye`: whoever looks, round from where he goes. What he holds before him or behind him stays there. */
-export function shows(out: Sink, s: State, p: Pose, eye: number): void {
-  // How far that stick is from the line of sight, either end of it.
-  const off = wrap(2 * (eye - p.yaw + Math.PI / 2)) / 2, was = goesBy.get(out) ?? 0, way = Math.abs(off) < SHOWS.past && was ? was : Math.sign(off) || 1
+/** On the alp: how far out past the middle of him a hand is, seen from whoever looks (his belly is 0.45 wide to each side), and how high up it at the least, where its arm comes out from before him; the far one so much farther, or one would see its hand without an arm; how long his arm is then, for his elbow stays bent; how quickly it goes there in a
+ * tick; how far past the line of sight the eye has to be before the two change sides; and how much of its swing a hand that is led there keeps, or he is a scarecrow. */
+const SHOWS = { out: 0.8, far: 0.1, high: 0.2, long: 0.87, goes: 0.07, past: 0.34, swings: 0.35 } as const
+/** Between his belly and his feet there is no hand (`hero/paws.check.ts`): so near the middle of him, in the picture, it is over his chest, and so far out it may hang. */
+const APART = { chest: 0.5, free: 0.74, over: 0.2, under: -0.75 } as const
+const lowest = (off: number): number => mix(APART.over, APART.under, clamp((Math.abs(off) - APART.chest) / (APART.free - APART.chest)))
+/** Who looks at him, seen from his chest: which way that is, and what is to the right and what is up in the picture, however he leans. */
+function sight(p: Pose, foot: Frame, at: V3): { to: V3; right: V3; up: V3 } {
+  const body = bodyOf(foot, p), to = unit(relative(body, at)), right = unit(cross(relative(body, add(body.o, WORLD.y)), to))
+  return { to, right, up: cross(to, right) }
+}
+/** An arm no longer than that: what is too much is given back towards whoever looks or away from him, where nobody sees it, and only then sideways. */
+function bent(from: V3, hand: V3, to: V3, long: number, much: number): V3 {
+  const reach = sub(hand, from)
+  if (len(reach) <= long) return hand
+  const deep = dot(reach, to), rest = sub(reach, mul(to, deep)), has = Math.sqrt(Math.max(0, long ** 2 - dot(rest, rest)))
+  return add(from, mix3(reach, add(mul(rest, Math.min(1, long / (len(rest) || 1))), to, clamp(deep, -has, has)), much))
+}
+const goesBy = new WeakMap<Sink, 1 | -1>()
+/** From beside him his near arm was lost in the fur of his belly, and what was left of it was a paw that hung between his belly and his feet, pink and by itself (two art directors, 2027-01-02). So each hand comes out past him on a side of its own, whoever looks from wherever: the near one behind him and the far
+ * one before him or the other way about, its elbow bent, and its arm leaves him above half his height. What he holds out farther or higher than that stays there; and on its way from one side to the other a hand goes over his chest. */
+export function shows(out: Sink, s: State, p: Pose, foot: Frame, at: V3): void {
+  // From before and from behind the right arm is on its own side anyhow: `beside` is how far he has turned from that.
+  const { to, right, up } = sight(p, foot, at), own = right[2], was = goesBy.get(out), way = Math.abs(own) < Math.sin(SHOWS.past) && was ? was : own < 0 ? -1 : 1, beside = 1 - clamp(Math.abs(own) * 1.4), l = looked(p, foot, at)
   goesBy.set(out, way)
-  const turn = slowly(out, s, 'shows', way * Math.max(0, SHOWS.off - way * off), SHOWS.turns)
+  p.aside = way
   p.hands = [0, 1].map((i) => {
-    const from = shoulder(i * 2 - 1), [x, y, z] = sub(p.hands[i]!, from), a = turn * Math.min(1, (Math.abs(z) / (Math.hypot(x, z) || 1)) ** 2), [c, n] = [Math.cos(a), Math.sin(a)]
-    return add(from, [x * c - z * n, y, z * c + x * n])
+    const d = i * 2 - 1, side = way * d, from = shoulder(d), hand = p.hands[i]!, is = dot(hand, right), high = dot(hand, up), far = SHOWS.far * beside * clamp(-3 * dot(from, to)), long = SHOWS.long + far
+    const push = slowly(out, s, `shows ${i}`, side * Math.max(0, SHOWS.out + far - side * is) * (1 - SHOWS.swings * clamp(side * is)), SHOWS.goes), least = Math.max(mix(APART.under, SHOWS.high + SHOWS.swings * (high + 0.1), beside), lowest(is + push))
+    // As high as that, but not before his face: then lower, as far as it has to, for out there it may hang.
+    const reaches = (to_: number): V3 => bent(from, add(add(hand, right, push), up, to_ - high), to, long, clamp((Math.abs(push) + Math.abs(to_ - high)) * 5))
+    let goal = Math.max(high, least)
+    while (l && goal > APART.under && lies(l, d, p.arms, ...reaches(goal)) > 0.01) goal -= 0.06
+    return reaches(high + slowly(out, s, `high ${i}`, Math.max(goal, lowest(is + push)) - high, SHOWS.goes))
   }) as [V3, V3]
+}
+/** Out of there, wherever anything else has put it: aside, where it is on its own side of him, and only on its way from one to the other up. */
+function led(hand: V3, side: number, { right, up }: { right: V3; up: V3 }): V3 {
+  const off = dot(hand, right), high = dot(hand, up)
+  if (side * off < 0.2) return add(hand, up, Math.max(0, lowest(off) - high))
+  return add(hand, right, side * Math.max(0, mix(APART.free, APART.chest, clamp((high - APART.under) / (APART.over - APART.under))) - side * off))
+}
+export function apart(p: Pose, foot: Frame, at: V3): void {
+  const see = sight(p, foot, at)
+  p.hands = p.hands.map((hand, i) => led(hand, (p.aside ?? 0) * (i * 2 - 1), see)) as [V3, V3]
+}
+/** So far a hand goes in a tick at the most, seen from his chest: as fast as when he rows for his life. Where an arm had two ways past his face it had been here in one picture and there in the next, one measure and a half away. */
+const QUICKEST = 0.24
+const held = new WeakMap<Sink, { tick: number; map: string; hands: Pose['hands'] }>()
+export function calmly(out: Sink, s: State, p: Pose): void {
+  const was = held.get(out), gone = was && was.map === s.map ? s.tick - was.tick : -1
+  if (was && gone >= 0 && gone <= 10) p.hands = [0, 1].map((i) => {
+    const way = sub(p.hands[i]!, was.hands[i]!), far = len(way), most = QUICKEST * gone
+    return far > most ? add(was.hands[i]!, way, most / far) : p.hands[i]!
+  }) as [V3, V3]
+  // (Whoever draws the same tick twice sees the same.)
+  held.set(out, { tick: s.tick, map: s.map, hands: p.hands })
 }
 
 interface Swing { tick: number; map: string; x: [V3, V3]; v: [V3, V3] }
@@ -121,19 +164,25 @@ function lies(l: Look, d: number, arm: number, x: number, y: number, z: number):
   return way.most
 }
 
-/** From his shoulder: at his hip, behind his back, before his belly, and across it. */
-const RESTS = [[-0.2, -0.62, 0.52], [-0.78, -0.4, 0.24], [0.5, -0.62, 0.1], [0.46, -0.5, -0.5]] as const
-/** Whatever he does with them: an arm or a paw that would lie before eyes, nose or mouth goes out past them, from where whoever plays looks; and if there is no way out, to
- * where it rests. `goal`: where they are on their way to, and in nobody's way; then they are only further on. `foot` in his measure. */
-export function clears(p: Pose, foot: Frame, at: V3, goal?: Pose['hands']) {
+/** Whoever looks at his face, seen from his chest; null where he has turned away, for there is nothing to hide. */
+function looked(p: Pose, foot: Frame, at: V3): Look | null {
   const body = bodyOf(foot, p), head = headOn(foot, p), size = len(body.x), eye = relative(body, at), face = relative(body, atIn(head, FACE))
   const to = sub(face, eye), deep = len(to), along = mul(to, 1 / deep), seen = [head.x, head.z].map((v) => dot(v, sub(atIn(head, FACE), at)) / (len(v) * deep * size)) as [number, number]
-  // Turned away there is nothing to hide.
   const much = ease((0.86 - seen[0]) / 0.34)
-  if (much <= 0) return
-  const l: Look = { eye, along, deep, room: mix(ROOM.front, ROOM.side, Math.abs(seen[1])) * mix(0.8, 1, much) }
+  return much > 0 ? { eye, along, deep, room: mix(ROOM.front, ROOM.side, Math.abs(seen[1])) * mix(0.8, 1, much) } : null
+}
+
+/** From his shoulder: at his hip, behind his back, before his belly, and across it. */
+const RESTS = [[-0.2, -0.62, 0.52], [-0.78, -0.4, 0.24], [0.5, -0.62, 0.1], [0.46, -0.5, -0.5]] as const
+/** On the alp: out beside him on its own side, level and hanging, in the picture. */
+const beside = ({ right, up }: { right: V3; up: V3 }, side: number): V3[] => [[0.85, -0.2], [0.8, -0.45], [0.76, -0.7]].map(([out, high]) => add(mul(right, side * out!), up, high!))
+/** Whatever he does with them: an arm or a paw that would lie before eyes, nose or mouth goes out past them, from where whoever plays looks; and if there is no way out, to
+ * where it rests. `goal`: where they are on their way to, and in nobody's way; then they are only further on. `foot` in his measure. On the alp (`aside`) that is beside him and never before his belly, where it was a paw between his legs. */
+export function clears(p: Pose, foot: Frame, at: V3, goal?: Pose['hands']) {
+  const l = looked(p, foot, at), see = p.aside && sight(p, foot, at)
+  if (!l) return
   for (const i of [0, 1] as const) {
-    const d = i * 2 - 1, from = shoulder(d)
+    const d = i * 2 - 1, from = shoulder(d), side = (p.aside ?? 0) * d
     if (lies(l, d, p.arms, ...p.hands[i]) < 0.01) continue
     let hand = p.hands[i]
     if (goal) {
@@ -148,13 +197,14 @@ export function clears(p: Pose, foot: Frame, at: V3, goal?: Pose['hands']) {
       hand = add(hand, [way.x, way.y, way.z], (way.most / way.share) * 0.8)
       const reach = sub(hand, from), long = len(reach)
       if (long > 1.45) hand = add(from, reach, 1.45 / long)
+      if (see) hand = led(hand, side, see)
     }
     // No way out: as far as it has to towards a place where it rests, whichever takes it out of the way soonest.
     let least = lies(l, d, p.arms, ...hand)
     if (least > 0.03) {
       const stuck = hand
-      for (const rest of RESTS) for (let k = 1; k <= 6; k++) {
-        const to = mix3(stuck, add(from, [rest[0], rest[1], d * rest[2]]), k / 6), most = lies(l, d, p.arms, ...to)
+      for (const rest of see ? beside(see, side) : RESTS.map(([x, y, z]) => add(from, [x, y, d * z]))) for (let k = 1; k <= 6; k++) {
+        const to = mix3(stuck, rest, k / 6), most = lies(l, d, p.arms, ...to)
         if (most < least - 0.02) [hand, least] = [to, most]
         if (most < 0.03) break
       }
@@ -197,7 +247,7 @@ function pressed(v: V3, r: number, { at, r: [a, b, c] }: { at: readonly number[]
   return k >= 1 ? [0, v] : [(1 - k) * Math.min(p, q, s), unit([x / (p * p) + 1e-4, y / (q * q), z / (s * s)])]
 }
 /** Past an ear an arm goes in front of it, unless it is well behind it already. */
-function beside([x, y, z]: V3, r: number): [number, V3] {
+function alongEar([x, y, z]: V3, r: number): [number, V3] {
   const in_ = clamp((1 - Math.hypot(y / EAR.high, z / EAR.wide)) * 5), far = EAR.thick + r, front = x > -0.1
   return [in_ * Math.max(0, front ? far - x : far * 0.6 + x), [front ? 1 : -1, 0, 0]]
 }
@@ -230,7 +280,7 @@ export function outside(p: Pose, foot: Frame, head: Frame, lid: Frame, grown: re
       for (const [at, r, much] of [[mid, 0.12, 0.5], [mix3(mid, hand, 0.35), 0.12, 0.68], [mix3(mid, hand, 0.7), 0.12, 0.85], [hand, 0.14, 1], [add(hand, way, 0.12), 0.09, 1], [add(hand, way, 0.23), 0.05, 1]] as const) {
         const world = atIn(body, at)
         press(head, pressed(relative(head, world), r, SKULL), much)
-        press(ears[i]!, beside(relative(ears[i]!, world), r * 0.8), much)
+        press(ears[i]!, alongEar(relative(ears[i]!, world), r * 0.8), much)
         if (!worn) continue
         const v = relative(lid, world)
         const [deep, way] = v[1] > 0 ? pressed(v, r, SHELL) : [0, v]
