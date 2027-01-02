@@ -96,10 +96,12 @@ void main(){
   R_o*=fir_?1.:how.w>.5?mix(.42,1.,clamp(pos.y*1.7,0.,1.)):norm.w>${WOODEN_PART.bark - 0.5}&&norm.w<${WOODEN_PART.bark + 0.5}?1.:mix(.55,1.,smoothstep(0.,2.4,tall));
   west_=vec3(0.);
   if(fir_&&norm.w<${WOODEN_PART.spray - 0.5}){
-    vec2 to_=key.xz/max(length(key.xz),.01), off_=P.xz-eye.xz;
-    float into=max(dot(off_,to_)/max(length(off_),.01),0.), faces=max(dot(x.xz,to_),0.);
+    vec2 to_=discNight.xz/max(length(discNight.xz),.01), off_=P.xz-eye.xz;
+    off_/=max(length(off_),.01);
+    // (Through one that points at him, or away from him, he looks at the rest of its crown.)
+    float into=max(dot(off_,to_),0.), aside=1.-abs(dot(x.xz,off_)), faces=max(dot(x.xz,to_),0.);
     // (By day that is only blue, and there is a sun.)
-    west_=alpSky(normalize(vec3(to_.x,.12,to_.y)))*(1.-.9*smoothstep(.12,.34,key.y))*pos.w*pos.w*(.2+.8*faces+1.4*into*into*fract(lies.y*.5+.25));
+    west_=alpSky(normalize(vec3(to_.x,.12,to_.y)))*(1.-.9*smoothstep(.1,.3,discNight.y)*(1.-discNight.w))*pos.w*pos.w*(.1+.8*faces+1.5*into*into*aside*aside);
   }
   lies_=lies;
   own_=own;
@@ -122,7 +124,7 @@ ${CUT}
 #endif
 /** A shoot is a brush and no leaf: some of what falls on its upper side comes out below, and the more the nearer to its end. Without that a fir had been black for whoever stands under it. */
 vec3 seeps(vec3 c, vec3 n, bool front_, float sun, vec4 r, float v){
-  return c*(dome(vec3(0.,1.,0.))*r.a*.3+dome(-n)*vec3(1.1,1.2,.6)*r.a*.4*v+(front_?0.:.5)*glow*sun*(.2+.8*max(dot(-n,key),0.))*vec3(.95,1.05,.6));
+  return c*(dome(vec3(0.,1.,0.))*vec3(.85,1.,1.25)*r.a*.75+dome(-n)*vec3(1.1,1.2,.6)*r.a*.4*v+(front_?0.:.5)*glow*sun*(.2+.8*max(dot(-n,key),0.))*vec3(.95,1.05,.6));
 }
 void main(){
   vec3 P=P_m.xyz, way=P-eye, n=N_t.xyz, c=C_s.rgb;
@@ -183,8 +185,8 @@ void main(){
     }
     if(!front_) c=mix(c,mix(c,vec3(bright(c))*vec3(.9,.98,1.02),.6)*.85,1.-back_);
     vec3 here_=back_<1.?hazy((seeps(lin(c),n,front_,sun,r,v)+softlit(lin(c),n,way,sun,r,mix(.16,.62,v*v))+lamplight(lin(c),P,n))*underHim(P),far,way,P.y):vec3(0.);
-    here_+=west_*(lin(c)*.9+.035)*(1.-back_);
-    color=vec4(packed(back_>0.?mix(here_,crowned(c,n,P,way,far,px,.3+.5*v)+west_*(lin(c)*.9+.035),back_):here_),SOLID);
+    here_+=west_*(lin(c)*.9+.02+.13*v*v*step(thin,12.))*(1.-back_);
+    color=vec4(packed(back_>0.?mix(here_,crowned(c*1.17,n,P,way,far,px,.36+.5*v)+west_*(lin(c)*.9+.02+.13*v*v*step(thin,12.)),back_):here_),SOLID);
     return;
   }
 #ifndef WHOLE
