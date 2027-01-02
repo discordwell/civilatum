@@ -96,7 +96,8 @@ const grins = (since: number): number => Math.max(...FACE.grins.map((from) => ri
 /** Once in each stretch of `every` ticks, never at the same distance: 0 to 1 and back, `long` ticks. */
 const nowAndThen = (t: number, every: number, long: number): number => { const nth = Math.floor(t / every), u = (t - (nth + 0.1 + 0.75 * dice(nth * 1.7 + every)) * every) / long; return u > 0 && u < 1 ? Math.sin(Math.PI * u) : 0 }
 
-function poseOf(me: Me, t: number): GregPose {
+/** `solid`: for whoever rides on him, and not for the eye. His head goes along with his jaw only for the eye, or the ride by itself goes another way with every change of that. */
+function poseOf(me: Me, t: number, solid = false): GregPose {
   const u = me.stops > t ? 0 : (me.chews % T.chew) / T.chew, round = looks(me, t), turned_ = Math.min(1, round * 3), ear = Math.floor(t / FACE.flicks) % 2, flick = nowAndThen(t, FACE.flicks, FACE.flick), pricks = rise(0, 7, t - me.hears) * (1 - rise(80, 130, t - me.hears)), fly = t - me.fly, strike = clamp((fly - 14) / 7) * clamp((44 - fly) / 20)
   // Down, over to the side, and closed again on its way back.
   const goesOn = (t / T.chew) * Math.PI * 2, grin = grins(t - me.rang), chews = (u_: number): number => Math.max(0, Math.sin(u_))
@@ -104,7 +105,7 @@ function poseOf(me: Me, t: number): GregPose {
   const swallows = me.stops > t ? Math.sin(clamp((me.stops - t - 20) / 60) * Math.PI) : 0
   return {
     now: t / 60, breath: breathes(t), chew: 0.15 * swallows + open, slide,
-    turn: me.turn * (1 - round) + round * AROUND * me.to, nod: me.nod * (1 - round) - 0.12 * swallows + 0.46 * round + FACE.nods * mix(Math.sin(u * Math.PI * 2), Math.sin(goesOn), turned_), tilt: 0.06 * round * me.to + FACE.sways * turned_ * Math.sin(goesOn * 0.5 + 0.6),
+    turn: me.turn * (1 - round) + round * AROUND * me.to, nod: me.nod * (1 - round) - 0.12 * swallows + 0.46 * round + (solid ? 0 : FACE.nods * mix(Math.sin(u * Math.PI * 2), Math.sin(goesOn), turned_)), tilt: 0.06 * round * me.to + FACE.sways * turned_ * Math.sin(goesOn * 0.5 + 0.6),
     // To look at him he opens his eyes a little more; and once, in the middle of it, he shuts them slowly.
     lids: Math.max(0.5 - 0.4 * round - 0.26 * pricks * (1 - round) + 0.75 * round * Math.max(0, 1 - Math.abs(t - me.rang - 45 - T.round - T.shuts) / T.lids), 0.95 * Math.sqrt(nowAndThen(t, FACE.blinks, FACE.shuts))),
     left: -0.35 * round * me.to, up: 0.3 * round, earR: me.earR * (1 - pricks) + 1.15 * pricks + 0.35 * shiver(fly - 4) - (ear ? 1.1 * flick : 0), earL: me.earL * (1 - pricks) + 1.15 * pricks - 0.35 * shiver(fly - 9) - (ear ? 0 : 1.1 * flick), hang: 0.25 * (1 - round) * (1 - pricks) - 0.3 * pricks,
@@ -184,7 +185,7 @@ export function greg(g: Lies): Actor<Me> {
       const lifts = LIFT * breathes(me.t), v: V3 = [0, LIFT * (breathes(me.t + 1) - breathes(me.t)) * 60, 0], round = looks(me, me.t)
       const out: Body[] = SPINE.map(([x, y, r]) => ({ shape: 'ball', f: turned(atIn(f, [x, y + lifts - r - 0.04 - (me.t - me.on < 20 ? 0.1 * clamp(1 - Math.abs(x - me.at) / 2.5) : 0), 0]), g.yaw), half: [r, r, r], floor: 'cloth', v }))
       // Neck and head, wherever they are.
-      const [neck, throat, poll, nose] = bones(poseOf(me, me.t))
+      const [neck, throat, poll, nose] = bones(poseOf(me, me.t, true))
       const between = (a: V3, b: V3, u: number): V3 => add(a, sub(b, a), u)
       for (const [q, r] of [[between(neck, throat, 0.35), 3], [between(neck, throat, 1), 2.6], [between(poll, nose, 0.05), 2.3], [between(poll, nose, 0.45), 1.8], [between(poll, nose, 0.85), 1.4]] as const) out.push({ shape: 'ball', f: turned(atIn(f, q), g.yaw), half: [r, r, r], floor: 'cloth' })
       return out
