@@ -275,7 +275,7 @@ function plank(site: Site): void {
   const at = (x: number, y: number, z: number): V3 => place(f, [x, y + sag * (1 - (x / half) ** 2), z])
   for (const k of [-1, 1]) once(site, 'plank', f.o, yaw, roll, (s) => hewn(s, { ...f, o: place(f, [k * 0.3, -0.2, k * 1.02]) }, { half: [half + 0.9, 0.2, 0.98], c: each(SILVER, k + 7, 0.1), seed: k + 80, e: 0.05, bow: sag, every: 2.4, stuff: ALP.board, ragged: 0.2 }), { seen: 700 })
   once(site, 'slats', f.o, yaw + Math.PI / 2, 0, (s) => { for (let i = 0; i < 15; i++) { const o = at(-half + 1.6 + i * ((half * 2 - 3) / 14), 0.05, 0.12 * (dice(i) - 0.5)); hewn(s, turned(o, yaw + Math.PI / 2 + 0.06 * (dice(i + 3) - 0.5)), { half: [1.75, 0.07, 0.17], c: each(HONEY, i, 0.2), seed: i, e: 0.03, rough: 0.02, every: 4 }) } }, { seen: 260 })
-  site.draw((s) => { for (let i = 0; i < 8; i++) { const [p, q] = [i, i + 1].map((n) => -half + (n * half) / 4); s.quad(at(p!, 0.03, -2), at(q!, 0.03, -2), at(q!, 0.03, 2), at(p!, 0.03, 2), f.y, SILVER, ALP.board) } }, { solid: 'only', floor: 'wood', airy: true })
+  site.draw((s) => { for (let i = 0; i < 8; i++) { const [p, q] = [i, i + 1].map((n) => -half + (n * half) / 4); s.quad(at(p!, 0.03, -2), at(q!, 0.03, -2), at(q!, 0.03, 2), at(p!, 0.03, 2), f.y, SILVER, ALP.board) } }, { solid: 'only', floor: 'wood' })
 }
 
 export function* roof(site: Site): Generator<void, void, void> {

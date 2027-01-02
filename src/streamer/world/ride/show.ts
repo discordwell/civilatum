@@ -49,6 +49,8 @@ interface Show {
   goes?: Round
 }
 const shows = new WeakMap<State, Show>()
+/** Metres in the third of a second in which it is beside him who hangs there. */
+const RACES = 4.5
 /** So many metres between two looks he does not fall. */
 const ELSEWHERE = 12, /** And where the lens stands level, if he falls there. */ SET = 4
 const T = {
@@ -234,7 +236,8 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
       return [x, mix(c.from.at[1], eye.at[1], u * u), z]
     }
     // With a wall in between it goes through nothing: it waits until he has it, and is there.
-    if (c.k === 0) c.cuts = calm || [0.25, 0.5, 0.75, 1].some((u) => past(sightOf(w, s), way(u - 0.25), way(u)) < 1)
+    // (Nor does it race there over a long way, where the lens stands level: that was no cut and no move.)
+    if (c.k === 0) c.cuts = calm || (!!w.map.level && Math.hypot(...sub(c.from.at, eye.at)) > RACES) || [0.25, 0.5, 0.75, 1].some((u) => past(sightOf(w, s), way(u - 0.25), way(u)) < 1)
     if (c.cuts && s.hang.phase === 'over') return (c.eye = c.from)
     c.k = c.cuts ? 1 : Math.min(1, c.k + dt / (T.there + 0.05 * Math.abs(c.goes!.turn)))
     const u = smooth(c.k)

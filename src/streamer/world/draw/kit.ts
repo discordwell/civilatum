@@ -3,7 +3,7 @@
 import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Style, World } from '../types'
 import { above, fromAbove } from './above'
-import { FAMILIES, WOODS } from './alp/families'
+import { FAMILIES } from './alp/families'
 import { alpine } from './alp'
 import { bounced } from './alp/bounce/later'
 import { triangles } from './alp/bounce/triangles'
@@ -37,7 +37,6 @@ import { FINER } from './paintwork'
 import { OLD_COLOURS, OLD_SCREEN } from './old'
 import { pools } from './pools'
 import { puffs } from './puffs'
-import { rims } from './rims'
 import { skin } from './skin'
 import { TOY_FRAGMENT, TOY_VERTEX } from './toys'
 import { troupe } from './troupe'
@@ -68,7 +67,6 @@ export interface Programs {
   /** On the alp: for each family of stuffs its own, and `still` and `copy` are for the rest (alp/families.ts). */
   families: readonly Pass[] | null
   /** That of the wood once more, for what stands before him: the one for the rest does not know how a trunk is painted, and beside the log a blue pane had hung in the picture (three people, 2027-01-01). */
-  wooden: Pass | null
   /** The film in two halves, where the last pictures are mixed in between them (steady.ts): on the alp. */
   halves: { lights: Pass; prints: Pass } | null
   /** What sticks to his cheese, on the alp (alp/stuck.ts). */
@@ -86,7 +84,6 @@ function programs(gl: GL, style: Style, plain?: Programs): Programs {
     still: both ?? pass(gl, VERTEX, FRAGMENT, s),
     copy: both ?? pass(gl, VERTEX, FRAGMENT, [...s, 'COPY']),
     families: both && FAMILIES.map((_, i) => pass(gl, VERTEX, FRAGMENT, [...s, `OF ${i + 1}`, 'COPY', 'BOTH'])),
-    wooden: both && pass(gl, VERTEX, FRAGMENT, [...s, `OF ${WOODS + 1}`, 'COPY', 'BOTH', 'WAY']),
     live: pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE']),
     skin: plain?.skin ?? (style === 'alp' ? pass(gl, COAT_VERTEX, COAT_FRAGMENT, s) : pass(gl, FIT, FELT, s)),
     toy: pass(gl, TOY_VERTEX, TOY_FRAGMENT, s),
@@ -170,7 +167,7 @@ export function kit(gl: GL) {
     wide: byTurns<Shaded>(() => target(gl, 'shadow')), near: byTurns<Shaded>(() => target(gl, 'shadow')),
     screen: target(gl, 'picture'),
     /** Where the last pictures are mixed in, the two change places in each: its depth is that of the picture before, and its colours take what the first half of the film makes. */
-    spare: target(gl, 'picture'), steady: steady(gl), goes: target(gl, 'ways'), rims: rims(gl),
+    spare: target(gl, 'picture'), steady: steady(gl), goes: target(gl, 'ways'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
     small: target(gl, 'picture'),
     // For 1985, which makes something of the finished picture.
@@ -185,7 +182,7 @@ export function kit(gl: GL) {
       return [set.copy, ...(set.families?.slice(0, INDOORS) ?? [set.still]), set.him, set.skin, ...film, ...parts.lens.passes(!!set.halves), flat.still, flat.copy, flat.live, flat.land, parts.skin.dark, parts.troupe.dark]
     },
     later(set: Programs): readonly (readonly [part: Later, needs: readonly Pass[]])[] {
-      return [['moves', [set.live, parts.rims.program()]], ['toys', [set.toy]], ['dirt', set.stuck && set.snowed ? [set.stuck, set.snowed, parts.snowed.dark, parts.snowed.goes] : []], ['sky', [set.sky]], ['dust', set.motes ? [set.motes] : []], ['land', [set.land, set.water]], ['meadow', [parts.cover.still, parts.cover.copy, ...(set.families?.slice(INDOORS) ?? []), ...(set.wooden ? [set.wooden] : [])]], ['above', Object.values(set.above ?? {})]]
+      return [['moves', [set.live]], ['toys', [set.toy]], ['dirt', set.stuck && set.snowed ? [set.stuck, set.snowed, parts.snowed.dark, parts.snowed.goes] : []], ['sky', [set.sky]], ['dust', set.motes ? [set.motes] : []], ['land', [set.land, set.water]], ['meadow', [parts.cover.still, parts.cover.copy, ...(set.families?.slice(INDOORS) ?? [])]], ['above', Object.values(set.above ?? {})]]
     },
     /** The stack of strokes, once it is painted. `share`: whoever has time for it says how much of it the page needs (gpu.ts, `piecemeal`). `alp`: without what only the island has, its cotton wool and the black room under it. */
     *load(share?: () => number, alp = false): Generator<unknown, void, void> {

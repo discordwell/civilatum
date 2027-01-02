@@ -1,5 +1,4 @@
 import { add, cross, dot, mul, Sink, stamp, sub, unit } from '../../deadwatch/ending/mesh'
-import { madeWay, seenOf } from '../draw/strip'
 import { framesOf } from '../hero/bones'
 import { cornersOf, STRIDE } from '../land/blocks'
 import type { Eye, State, V3, World } from '../types'
@@ -39,7 +38,7 @@ export function outlines(w: World) {
       if (!c) { one.clear(); stamp(one, partOf(prop), { o: [f[i]!, f[i + 1]!, f[i + 2]!], x: [f[i + 3]!, f[i + 4]!, f[i + 5]!], y: [f[i + 6]!, f[i + 7]!, f[i + 8]!], z: [f[i + 9]!, f[i + 10]!, f[i + 11]!] }); made.set(key, (c = Object.assign(chunk(one.data.slice(0, one.n), 0, one.n), { id: prop.id, built: true }))) }
       if (c.r > SMALL && Math.hypot(...sub(c.o, eye.at)) - c.r < reach) chunks.push(c)
     }
-    const { long, i } = edges(near, (x1 - x0) / (y1 - y0), chunks, far, madeWay(eye, seenOf(s, sink), shape))
+    const { long, i } = edges(near, (x1 - x0) / (y1 - y0), chunks, far)
     return { long, what: chunks[i]?.id ?? '' }
   }
 }

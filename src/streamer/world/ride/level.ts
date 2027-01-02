@@ -109,8 +109,11 @@ const CALMLY = TURNS * 0.55
 const CUTS = [5, 2.6] as const
 const lasts = new WeakMap<State, { tick: number; eye: Eye; /** Where he was then. */ him: V3 }>(), where = (s: State): V3 => (s.fall ? s.fall.him.at : s.ride.at)
 /** What one saw last, all done. And what one sees now: eye.ts says so at the very end. */
-export const lastLook = (s: State): { eye: Eye; him: V3 } | undefined => { const l = lasts.get(s); return l && s.tick - l.tick >= 0 && s.tick - l.tick < 9 ? l : undefined }
+export const lastLook = (s: State): { eye: Eye; him: V3 } | undefined => { const l = seen.get(s) ?? lasts.get(s); return l && s.tick - l.tick >= 0 && s.tick - l.tick < 9 ? l : undefined }
 export const looks = (s: State, eye: Eye): Eye => (lasts.set(s, { tick: s.tick, eye, him: where(s) }), eye)
+/** And that is what is shown, if it is not the same (glide.ts). */
+const seen = new WeakMap<State, { tick: number; eye: Eye; him: V3 }>()
+export const saw = (s: State, eye: Eye): Eye => (seen.set(s, { tick: s.tick, eye, him: where(s) }), eye)
 /** Where it would have been in the last look, had nothing held it back. */
 const asked = new WeakMap<State, V3>()
 /** How far round him it is, as an angle on the map. */

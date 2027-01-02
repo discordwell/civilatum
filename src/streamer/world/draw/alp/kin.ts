@@ -10,7 +10,6 @@ import { ALP } from '../../alp/stuff'
 import { STUFF } from '../../types'
 import { HATCH } from '../marks'
 import { IS } from '../said'
-import { FLOOR, THINS } from '../strip'
 import { EARTH_SHADE } from './floor'
 import { REDWAX } from './wax'
 
@@ -280,29 +279,14 @@ void his(vec3 by_){
   float under=tide.x-P.y+.035*sin(P.x*5.+time*2.6)+.03*sin(P.z*6.-time*2.1), dived=smoothstep(0.,.12,under);
   lit=mix(lit,mix(vec3(.06,.45,.5),top,.35)*(shade+glow*.3),dived*.62);
   lit=mix(lit,(glow+shade)*.9,(1.-smoothstep(.03,.055,abs(under-.02)))*.9);
-  // The picture knows where he is by its fourth number: nothing here, and 1 everywhere else. (Nobody sees him through a thing up here, it goes: strip.ts.)
+  // The picture knows where he is by its fourth number: nothing here, and 1 everywhere else. (Nobody sees him through a thing up here: the lens goes round it, ride/glide.ts.)
   color=vec4(packed(lit),0.);
 }
 `
 
-/** And where each of them begins. What stands still and is of no family has to give way before him, too (../strip.ts, ../rims.ts); and so has what is of the wood, in a program of its own for that (WAY, ../kit.ts). */
+/** And where each of them begins. */
 export const ALPS_OWN = `
-#if (!OF || defined(WAY)) && !defined(LIVE) && !defined(HERO)
-${THINS}
-void looks();
 void main(){
-  if(glass>2.5){
-    float far=1./gl_FragCoord.w;
-    bool floor_=over_(far)<${FLOOR};
-    if(gone_>.98||(glass>3.5?!floor_:floor_||thins(far,0.)<.004)) discard;
-  }
-  looks();
-  if(glass>2.5&&glass<3.5) color.a=there_;
-}
-void looks(){
-#else
-void main(){
-#endif
   // Asked where the thing itself is, and not where each of its fibres looks: those lay in shadows of their own, as dark flecks. What is thin, a leaf or a petal, has its other side not in its own shadow; and a hat lets the
   // sun that falls on it through to what hangs under it.
   vec3 by_=N/max(length(N),.00001);

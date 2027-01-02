@@ -102,7 +102,7 @@ function leaning(site: Site): void {
   for (const [i, [p, q]] of [[a, b] as const, onto].entries()) {
     const { f, half, yaw, roll } = between(p, q), g: Frame = { ...f, o: add(f.o, f.y, -0.2) }, w = i ? 1.45 : 2.1
     for (const k of i ? [0] : [1, -1]) once(site, 'leans', g.o, yaw, roll, (s) => hewn(s, { ...g, o: place(g, [0.5 * k, 0, k * 1.06]) }, { half: [half + 0.6, 0.2, i ? w : 1.02], c: i ? SILVER : each([0.6, 0.52, 0.41], k + 4), seed: 77 + i + k, stuff: ALP.board, e: 0.06, bow: i ? 0 : -0.2, every: 3, ragged: 0.25 }), { seen: 500 })
-    site.draw((s) => s.quad(place(f, [-half - 0.5, 0, -w]), place(f, [half + 0.5, 0, -w]), place(f, [half + 0.5, 0, w]), place(f, [-half - 0.5, 0, w]), f.y, GREY, ALP.board), { solid: 'only', floor: 'wood', airy: true })
+    site.draw((s) => s.quad(place(f, [-half - 0.5, 0, -w]), place(f, [half + 0.5, 0, -w]), place(f, [half + 0.5, 0, w]), place(f, [-half - 0.5, 0, w]), f.y, GREY, ALP.board), { solid: 'only', floor: 'wood' })
   }
   // They lie on a pole from the rail to a peg in the wall.
   site.draw((s) => pole(s, turned([b[0] - 1.2, TOP - 0.44, 53], Math.PI / 2, 0, 0.012), { half: 5, r: [0.42, 0.34], c: GREY, seed: 6, sides: 8, crook: 0.12, stuff: ALP.bark }), { seen: 400 })
@@ -182,7 +182,7 @@ function* flowers(site: Site): Generator<void, void, void> {
       for (const x of [a + 1.6, b - 1.6]) hewn(s, turned([x, TOP + 0.06, front + 1], Math.PI / 2), { half: [1.4, 0.05, 0.22], c: [0.17, 0.16, 0.155], seed: x, stuff: ALP.iron, e: 0.02, every: 9 })
     }
   }, { seen: 420 })
-  site.draw((s) => { for (const [a, b] of BOXES) s.quad([a, TOP - 0.45, front + 0.9], [b, TOP - 0.45, front + 0.9], [b, TOP - 0.45, z + 1.6], [a, TOP - 0.45, z + 1.6], [0, 1, 0], GREY, ALP.soil) }, { solid: 'only', floor: 'dirt', airy: true })
+  site.draw((s) => { for (const [a, b] of BOXES) s.quad([a, TOP - 0.45, front + 0.9], [b, TOP - 0.45, front + 0.9], [b, TOP - 0.45, z + 1.6], [a, TOP - 0.45, z + 1.6], [0, 1, 0], GREY, ALP.soil) }, { solid: 'only', floor: 'dirt' })
   yield
   for (const [i, [a, b]] of BOXES.entries()) { const n = Math.round((b - a) / 2.15); for (let j = 0; j < n; j++) site.put(kinds[(i + j * 2) % 3]!, a + ((j + 0.5) * (b - a)) / n + 0.3 * (dice(i * 9 + j) - 0.5), z + 0.55 * (dice(i * 7 + j) - 0.5), { y: TOP - 0.5, abs: true, yaw: dice(i * 5 + j) * 6.28, size: 0.86 + 0.3 * dice(i * 3 + j) }) }
   site.actor<Shy>({

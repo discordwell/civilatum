@@ -2,6 +2,7 @@ import { add, dot } from '../../deadwatch/ending/mesh'
 import { heightAt } from '../solid'
 import type { Frame, State, V3, World } from '../types'
 import { bodiesNear } from './bodies'
+import { throughSofts } from './softs'
 import { toFrame } from './turns'
 
 // What the eye cannot look through: the still world, and whatever stands about and is as big as he is: a letter of a title, an ox,
@@ -13,6 +14,8 @@ interface Box { f: Frame; half: V3 }
 const BIG = 1
 /** Farther from him than this it cannot be in between. */
 const NEAR = 26
+/** Metres a second: whoever is faster is gone again. */
+const WALKS = 3.5
 /** Ticks for which a loose thing has lain still. */
 const RESTS = 12
 /** Where something large will be in so many seconds the eye does not stay. */
@@ -31,7 +34,8 @@ function standing(w: World, s: State, loose: boolean, firm = false): Box[] {
   for (const { actor, body: { f, half, shape, v } } of bodiesNear(w, s)) {
     if (firm && actor.roams) continue
     const h: V3 = shape === 'box' ? half : shape === 'post' ? [half[0], half[1], half[0]] : [half[0] * 0.8, half[0] * 0.8, half[0] * 0.8]
-    if (big(h) && near(f.o) && !(v && Math.hypot(...v) > 0.5)) out.push({ f, half: h })
+    // (Where nothing makes way for him a hen that walks is between them as well.)
+    if (big(h) && near(f.o) && !(v && Math.hypot(...v) > (w.map.level ? WALKS : 0.5))) out.push({ f, half: h })
   }
   const him = s.fall ? s.fall.him.at : add(s.ride.at, [0, 1.9, 0])
   for (const a of w.actors) {
@@ -41,7 +45,7 @@ function standing(w: World, s: State, loose: boolean, firm = false): Box[] {
       if (!near(f.o)) continue
       out.push({ f, half })
       // And all it will drive through, but not when he himself is right before it: from inside one sees out.
-      const goes: Box | null = v && Math.hypot(...v) > 0.5 ? { f: { ...f, o: add(f.o, v, COMES / 2) }, half: half.map((h, k) => h + Math.abs(dot(v, [f.x, f.y, f.z][k]!)) * COMES / 2) as unknown as V3 } : null
+      const goes: Box | null = v && Math.hypot(...v) > (w.map.level ? WALKS : 0.5) ? { f: { ...f, o: add(f.o, v, COMES / 2) }, half: half.map((h, k) => h + Math.abs(dot(v, [f.x, f.y, f.z][k]!)) * COMES / 2) as unknown as V3 } : null
       if (goes && !within(goes, him)) out.push(goes)
     }
   }
@@ -111,7 +115,8 @@ export function sightOf(w: World, s: State, loose = true, firm = false): Sight {
     const hit = w.solid.ray(a, b, false, !s.fall)
     let u = hit ? Math.hypot(hit.at[0] - a[0], hit.at[1] - a[1], hit.at[2] - a[2]) / (Math.hypot(d[0], d[1], d[2]) || 1) : 1
     for (const box of boxes) u = Math.min(u, into(box, a, d))
-    return u
+    // Where nothing makes way for him what one rolls through hides him too.
+    return w.map.level && u > 0.1 ? Math.min(u, throughSofts(w, a, b)) : u
   }
 }
 
@@ -140,4 +145,10 @@ export function covered(see: Sight, him: V3, eye: V3): boolean {
 export const meetsFor = (w: World, s: State, all = false): ((a: V3, b: V3) => number) => (a, b) => {
   const hit = w.solid.ray(a, b, false, !all), far = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
   return !hit || hit.at[1] < heightAt(w.land, hit.at[0], hit.at[2]) + 0.4 || (hit.n[1] > 0.6 && hit.at[1] < s.ride.at[1] + 0.5) ? far : Math.hypot(hit.at[0] - a[0], hit.at[1] - a[1], hit.at[2] - a[2])
+}
+
+/** It stands in the middle of something closed, a chimney, a beam: on the way from there to him one comes out of that and goes into nothing. Right beside him a wall counts as what stands beside him, and a lens in the stone behind it had taken that for a clear view (2027-01-02). Where one comes out; null: it stands in the open. */
+export function leaves(w: World, s: State, p: V3): V3 | null {
+  const him: V3 = [s.ride.at[0], s.ride.at[1] + 2.9, s.ride.at[2]], out = w.solid.ray(p, him, false, true), into = out && w.solid.ray(p, him, true, true), far = (q: V3): number => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])
+  return out && (!into || far(into.at) > far(out.at) + 0.05) ? out.at : null
 }

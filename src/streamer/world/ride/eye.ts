@@ -8,14 +8,16 @@ import { outOfLeaves } from './crowns'
 import { heart } from './fall'
 import { along, FRAME, holds, LENS, leastOf, topOfAll, widthFor } from './frame'
 import { deep, facing, going, plus } from './going'
+import { glides } from './glide'
 import { greets } from './guest'
-import { bars, clears, CLOSER, FREE, goesClear, hides, HIGHEST, ASIDE, COAT, KEEPS, LEVEL, LEVEL_LEANS, LIFTS, looks, QUIET, WANDERS, SKY, skyline, SLOPES, SNOWY, steady, TURNS, unclouded, spoils, underSky, type Clear, type Clearing, type Stops } from './level'
+import { bars, clears, CLOSER, FREE, goesClear, hides, HIGHEST, ASIDE, COAT, KEEPS, lastLook, LEVEL, LEVEL_LEANS, LIFTS, looks, QUIET, WANDERS, SKY, skyline, SLOPES, SNOWY, steady, TURNS, unclouded, spoils, underSky, type Clear, type Clearing, type Stops } from './level'
 import { towerHigh } from './hats'
 import { fit, lent, lentOf } from './lent'
 import { inside, through, tight, type Narrow } from './narrow'
 import { lineOf, middleOf, railOf } from './rails'
 import { shown } from './show'
-import { covered, filled, gapOf, meetsFor, past, sightOf, type Sight } from './sight'
+import { gapToSofts, learns } from './softs'
+import { covered, filled, gapOf, leaves, meetsFor, past, sightOf, type Sight } from './sight'
 import { DT, FEEL, FLOOR, G, clamp, follows, wrap } from './tuning'
 import { upright } from './turns'
 
@@ -357,10 +359,11 @@ const HIS: ReadonlySet<string> = new Set(['bell'])
  */
 export function eyeOf(w: World, s: State, shape = 1.78, calm: Calm = false, lend?: (own: Eye) => Eye | null): Eye {
   if (s.ride.kind === 'wheel') {
+    if (w.map.level) learns(w)
     const own = shown(w, s, behind(w, s, shape, calm), shape, !!calm)
     const e = kept(s, greets(w, s, lent(w, s, own, shape, !!calm, lend ? lend({ ...own, shape }) : skyEye(w, s)), shape, calm === true), shape)
     // However softly it turns, he is in the picture, falling or not.
-    return w.map.level ? looks(s, whole(s, inPicture(s, steady(s, stays(s, e, shape), !!s.hang || (lentOf(s) === 'game' && !e.both && !!s.held), !lentOf(s)), shape))) : e
+    return w.map.level ? glides(w, s, looks(s, whole(s, inPicture(s, steady(s, stays(s, e, shape), !!s.hang || (lentOf(s) === 'game' && !e.both && !!s.held), !lentOf(s)), shape))), shape) : e
   }
   // A car in a loop is seen from the side as well: behind it one would look at its floor.
   const own = carEye(w, s, shape, !!calm)
@@ -659,7 +662,7 @@ const stopsFor = (w: World, s: State, see: Sight): Stops => (a, b) => {
 /** How near the lens would stand to anything there, 0 from KEEPS on, 1 right at it. Not what lies under it, the ground, a floor; nor what it has behind it, for that is not in the picture. */
 function near(w: World, p: V3, him: V3, gap: (p: V3, most: number) => number): number {
   const x = him[0] - p[0], y = him[1] - p[1], z = him[2] - p[2], l = Math.hypot(x, y, z) || 1
-  let least = gap(p, KEEPS)
+  let least = Math.min(gap(p, KEEPS), gapToSofts(w, p, him, KEEPS))
   for (const { at } of w.solid.touch(p, least)) { const far = Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]); if (far < least && p[1] - at[1] < UNDER * far && (at[0] - p[0]) * x + (at[1] - p[1]) * y + (at[2] - p[2]) * z > AHEAD * far * l) least = far }
   return 1 - least / KEEPS
 }
@@ -684,11 +687,6 @@ function clearly(c: Cam, me: Clear, w: World, s: State, see: Sight, dt: number, 
     if (best.room > c.free + 1 && best.i !== c.view) cut(c, s, see, best.i), (c.level = unclouded())
   }
 }
-/** It stands in the middle of something closed, a chimney, a beam: on the way from there to him one comes out of that and goes into nothing. Right beside him a wall counts as what stands beside him, and a lens in the stone behind it had taken that for a clear view (2027-01-02). Where one comes out; null: it stands in the open. */
-function leaves(w: World, s: State, p: V3): V3 | null {
-  const him: V3 = [s.ride.at[0], s.ride.at[1] + 2.9, s.ride.at[2]], out = w.solid.ray(p, him, false, true), into = out && w.solid.ray(p, him, true, true), far = (q: V3): number => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])
-  return out && (!into || far(into.at) > far(out.at) + 0.05) ? out.at : null
-}
 /** So far before the face of it. */
 const OUT_ = 0.4
 const ease_ = (a: number, b: number, k: number, dt: number): number => a + (b - a) * (1 - Math.exp(-dt * k))
@@ -697,6 +695,7 @@ const ease_ = (a: number, b: number, k: number, dt: number): number => a + (b - 
  * There it stays for more than a second, and goes home to his right when that has been free for a while: he looks into the picture from its left. Two art directors, 2027-01-02: "give the camera a clear side to escape to".
  */
 function sides(c: Cam, w: World, s: State, see: Sight): void {
+  if (sideways(c, w, s, see)) return
   const me = c.level!, it = c.side, kept = s.tick - c.since, again = (): void => void Object.assign(it, { next: 1, best: null })
   // (Somebody has cut it to another of its views meanwhile.)
   if (c.view !== SHOULDERS[it.i]!.view) Object.assign(it, { i: Math.max(0, SHOULDERS.findIndex(({ view }) => view === c.view)), more: 0 })
@@ -713,9 +712,14 @@ function sides(c: Cam, w: World, s: State, see: Sight): void {
     return [0.35, 0.8].every((t) => { const eye = at(FREE, t); return !leaves(w, s, eye) && hides(s, see, eye, by(t), 0.02) === 0 && spoils(s, see, stops, (p, him) => near(w, p, him, gap), eye, by(t), lets) < lets })
   }
   const goes = (i: number): void => { const { view, more } = SHOULDERS[i]!; Object.assign(it, { i, more, bad: 0 }); Object.assign(c, { view, since: s.tick }); again() }
+  const wish = wishes.get(s), wanted = wish && s.tick - wish.tick < WISH && s.tick >= wish.tick ? wish.side : 0
+  if (wanted && wanted !== Math.sign(VIEWS[c.view]!.aside)) {
+    const i = SHOULDERS.findIndex(({ view }, i) => Math.sign(VIEWS[view]!.aside) === wanted && clear(i, SHOULDER.lets))
+    if (i >= 0) return goes(i)
+  }
   if (it.bad < SHOULDER.bad) {
     again()
-    if (it.i && kept > SHOULDER.home && !goesOver(c, s, VIEWS[0]) && it.n === 0 && SHOULDER.ahead.every((t) => !runs(0, t)) && clear(0, 0.06)) goes(0)
+    if (!(wanted < 0) && it.i && kept > SHOULDER.home && !goesOver(c, s, VIEWS[0]) && it.n === 0 && SHOULDER.ahead.every((t) => !runs(0, t)) && clear(0, 0.06)) goes(0)
     return
   }
   // Two in each look.
@@ -732,6 +736,21 @@ function sides(c: Cam, w: World, s: State, see: Sight): void {
   again()
   if (best) goes(best.i)
 }
+/** While the film, a game or a place looks at him from elsewhere his own lens waits on the side of his way from which that looks, and gets him back there: to the other side nobody cuts (two art directors, 2027-01-02). Home it goes from there by and by, as from any other shoulder. */
+function sideways(c: Cam, w: World, s: State, see: Sight): boolean {
+  const seen = lastLook(s)
+  if (!seen || (seen.eye.take === undefined && !lentOf(s)) || s.ride.kind !== 'wheel' || s.fall || s.rail) return false
+  const { yaw } = s.ride, right = (seen.eye.at[0] - seen.him[0]) * Math.sin(yaw) + (seen.eye.at[2] - seen.him[2]) * Math.cos(yaw), now = Math.sign(VIEWS[c.view]!.aside)
+  if (Math.abs(right) < 1 || Math.sign(right) === now) return true
+  const all = SHOULDERS.map((to, i) => ({ ...to, i })).filter(({ view }) => Math.sign(VIEWS[view]!.aside) !== now), free = all.find(({ view, more }) => { const { at, by } = wayTo(c, w, s, see, VIEWS[view], more); return [0, 0.5].every((t) => hides(s, see, at(FREE, t), by(t), 0.1) < 0.1) }) ?? all[0]!
+  c.side = { i: free.i, more: free.more, bad: 0, soft: 0, n: 0, next: 1, best: null }
+  cut(c, s, see, free.view)
+  if (c.level) c.level = unclouded()
+  return true
+}
+/** The film would rather see him from that side of his way next, 1 his right: in good time his lens goes over to it, softly, and nobody has to cut there. It is asked that for so many ticks. */
+const wishes = new WeakMap<State, { side: number; tick: number }>(), WISH = 420
+export const wishesSide = (s: State, side: number): void => void wishes.set(s, { side, tick: s.tick })
 const LEFT = 2
 /** Behind him to his right, where it is at home, and to his left; and at each side two that are farther round: 40, 54 and 69 degrees beside his way on the right, 36, 50 and 64 on the left. So much more one likes the first. */
 const SHOULDERS = [{ view: 0, more: 0, cost: 0 }, { view: 0, more: 0.25, cost: 0.04 }, { view: 0, more: 0.5, cost: 0.1 }, { view: LEFT, more: 0, cost: 0.04 }, { view: LEFT, more: 0.25, cost: 0.06 }, { view: LEFT, more: 0.5, cost: 0.12 }] as const

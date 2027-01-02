@@ -312,7 +312,7 @@ export function air(gl: GL): Air {
       const { well, lamp } = look
       put(16, lamp?.at ?? [0, 0, 0], lamp?.reach ?? 0)
       put(17, lamp?.hue ?? [0, 0, 0], party)
-      put(18, [look.blaze ?? 0, reading?.u ?? 1, Number(reading?.blank ?? false)], from.near ?? 0)
+      put(18, [look.blaze ?? 0, reading?.u ?? 1, Number(reading?.blank ?? false)], look.style === 'alp' ? 0 : from.near ?? 0)
       const under = touch(w, s)
       put(19, under.at, under.dark)
       put(20, lantern(from.at, s.fall?.him.at ?? ride.at, sky.sun), under.large)

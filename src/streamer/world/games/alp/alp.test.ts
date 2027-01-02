@@ -6,7 +6,6 @@ import { cheeseOf, kinds, MARK } from '../../hero/bones'
 import { drawWheel } from '../../hero/wheel'
 import { newWheel } from '../../ride/state'
 import { shot } from '../../hero/demo'
-import { goings, whoseIs } from '../../draw/way'
 import { brought, liftsOf } from '../../isle/lift'
 import { metresTo, wayTo } from '../../isle/route'
 import { steer } from '../../isle/steer'
@@ -273,34 +272,6 @@ it('whoever is stuck twice in a row comes down on the path next to where he was'
   expect(Math.hypot(s.ride.at[0] + 232, s.ride.at[2] + 102)).toBeLessThan(90)
 })
 
-// Four seconds after the cairn had rung its clapper hung there between two sticks with no bell round it, for each was asked by itself whether it takes too much of the picture; and a fifth of a second after the ring the bell hung there without its yoke (2027-01-01).
-it('a bell stays beside him however large it is, and where it goes from before him its clapper and its yoke go too', () => {
-  const a = bellsOf(w).find((b) => b.bell.id === 'cairn')!, o = a.bell.at, goneAt = { brass: 0, alone: 0, beside: 0 }, all = goings()
-  let pictures = 0
-  const boxOf = ({ draw, within }: Prop): { mid: V3; half: V3 } => {
-    if (within) return within
-    const s = new Sink(), low = [9, 9, 9], high = [-9, -9, -9]
-    draw(s)
-    for (let i = 0; i < s.n; i += FLOATS) for (const k of [0, 1, 2]) { low[k] = Math.min(low[k]!, s.data[i + k]!); high[k] = Math.max(high[k]!, s.data[i + k]!) }
-    return { mid: low.map((l, k) => (l + high[k]!) / 2) as unknown as V3, half: low.map((l, k) => (high[k]! - l) / 2) as unknown as V3 }
-  }
-  for (let round = 0; round < 48; round++) for (const off of [0, 1.5, 3, 4.5]) for (const far of [7, 10, 14]) {
-    const yaw = (round / 48) * 2 * Math.PI, him: V3 = [o[0] + off, o[1] - 2, o[2]], shot = { ...lens({ at: [him[0] + Math.cos(yaw) * far, him[1] + 2, him[2] + Math.sin(yaw) * far], aim: him, up: [0, 1, 0], wide: 0.9 }, 1600, 900), on: him }
-    all.look(1000 * ++pictures, shot)
-    const [brass, wood, iron] = a.copies!({ ...a.begin(() => 0.5), swing: 0.2, clap: -0.2 }).map(({ prop, at, who }) => {
-      const { mid, half } = boxOf(prop), axis = (k: number, by: number): V3 => [at[3 * k + 3]! * by, at[3 * k + 4]! * by, at[3 * k + 5]! * by], [x, y, z] = [0, 1, 2].map((k) => axis(k, mid[k]!)) as [V3, V3, V3]
-      return all.of(prop.one ? `${prop.one} ${who![0]}` : prop.id, [0, 1, 2].map((k) => at[k]! + x[k]! + y[k]! + z[k]!) as unknown as V3, axis(0, half[0]), axis(1, half[1]), axis(2, half[2]), whoseIs(prop), !!prop.one) > 0
-    })
-    if (brass) goneAt.brass++
-    if (brass !== iron || brass !== wood) goneAt.alone++
-    // Nothing of it is between the two: the lens looks along it.
-    if (brass && off === 4.5 && Math.abs(Math.sin(yaw)) > 0.9) goneAt.beside++
-  }
-  expect(goneAt.brass).toBeGreaterThan(20)
-  expect(goneAt.beside).toBe(0)
-  expect(goneAt.alone).toBe(0)
-})
-
 // In the best moment of the first minute one saw her back: she had gone on the way she had crawled before (2027-01-01).
 it('one sees the face of the snail when she is home', () => {
   const p = w.spots['garden.gate']!, { s, r, goes } = begins({ bells: ['yard'], at: [...p.at, p.yaw] })
@@ -358,8 +329,8 @@ it('hangs the bells of whoever moves as it hangs the others, cast and where he i
   expect(old).toEqual(['greg'])
 })
 
-// What stands between the lens and him is taken out of the picture, and so was a lantern there; but its flame, which is drawn by somebody else, hung in the air by itself (2027-01-01).
-it('a flame is in the picture as long as its lantern is, and no longer', () => {
+// A lantern that stood between the lens and him had been taken out of the picture, and its flame, which is drawn by somebody else, hung in the air by itself (2027-01-01). Now both stay, wherever he is (2027-01-02).
+it('a flame is in the picture whether he stands behind its lantern or beside it', () => {
   const { s, goes } = begins({ bells: [...TWELVE], hour: 0.76, eve: 'back', at: [62, 23, 78, 3.1] }), lanterns = w.actors.find((a) => a.id === 'alp.lanterns')!, sink = new Sink()
   goes({}, () => false, 30)
   const [x, z] = [46, -102], y = heightAt(w.land, x, z), corners = (him: V3, at: V3): number => {
@@ -369,6 +340,6 @@ it('a flame is in the picture as long as its lantern is, and no longer', () => {
     for (let i = 0; i < sink.n * FLOATS; i += FLOATS) if (Math.hypot(sink.data[i]! - x, sink.data[i + 2]! - z) < 0.6) n++
     return n
   }
-  expect(corners([x + 3, y + 2, z], [x - 4, y + 2.6, z]), 'he stands behind it').toBe(0)
+  expect(corners([x + 3, y + 2, z], [x - 4, y + 2.6, z]), 'he stands behind it').toBeGreaterThan(50)
   expect(corners([x, y + 2, z + 4], [x - 9, y + 3, z + 4]), 'he stands beside it').toBeGreaterThan(50)
 })
