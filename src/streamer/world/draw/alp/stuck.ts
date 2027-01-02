@@ -170,7 +170,7 @@ export function places(): Float32Array {
     } else if (kind === 'grit') { a = gap + 0.1 + rnd() * (2 * Math.PI - 2 * gap - 0.2); z = (rnd() < 0.75 ? (rnd() < 0.5 ? -1 : 1) * (0.36 + 0.09 * rnd()) : (rnd() * 2 - 1) * 0.3); r = Math.abs(z) > 0.34 ? 1.009 : 0.997; large = 0.003 + 0.007 * rnd() ** 2 }
     else {
       large = kind === 'blade' ? 0.07 + 0.12 * rnd() : 0.042 + 0.022 * rnd()
-      // (On the tread and over the red edge, where the grass has been: of those on a flat side one in the cheese saw a green line.)
+      // (Most on the tread and over the red edge, where the grass has been: one on a flat side is easily taken for a green line in the cheese.)
       const flat = rnd() < (kind === 'petal' ? 0.5 : 0.12)
       for (let tries = 0; tries < 40; tries++) {
         a = gap + 0.25 + rnd() * (2 * Math.PI - 2 * gap - 0.5)
