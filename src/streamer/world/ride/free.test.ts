@@ -105,7 +105,8 @@ it('has his helmet and his cheese in the picture of a fall, and stands where he 
     })
     expect(flew, kind).toBeGreaterThan(20)
     expect(cut, `${kind}: ticks without his helmet`).toBe(0)
-    expect(gone, `${kind}: ticks without his cheese`).toBeLessThan(4)
+    // (For a quarter of a second it may bounce under the edge: to have that in it too the lens had opened so far that he was a speck.)
+    expect(gone, `${kind}: ticks without his cheese`).toBeLessThan(15)
     expect(back, `${kind}: ticks of ${runs} from behind`).toBe(0)
   }
 })

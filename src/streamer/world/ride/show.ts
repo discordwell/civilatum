@@ -125,7 +125,7 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   if (w.map.level && !c.off && !f.wet) {
     const to = seeks(w, s, f, (c.seeks ??= unseeking()), c.held, dt / DT)
     // A cut, and from its first picture on all of it is in there.
-    if (to) return (c.held = to), { at: to, ...spills(to, s, f, cheeseOf(s, f).at, shape, FALLS.fills, FALLS.eyes, Math.max(own.wide, FALLS.opens)), up: [0, 1, 0], on: him }
+    if (to) return (c.held = to), { at: to, ...spills(to, s, f, cheeseOf(s, f).at, shape, FALLS.fills, FALLS.eyes, FALLS.wide), up: [0, 1, 0], on: him }
   }
   // He tumbles towards it, and it had come close to see his face: it gives way, or it would have to whirl round after him.
   const level = !!w.map.level, room = level ? FALLS.near : T.room
@@ -136,9 +136,10 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   }
   // Out from behind his wheel.
   const it = cheeseOf(s, f).at, [hx, hz] = [c.held[0] - him[0], c.held[2] - him[2]], [ix, iz] = [it[0] - him[0], it[2] - him[2]]
-  const lies = Math.hypot(ix, iz)
+  // (As long as he tumbles his face is turned to where it stands: round to his cheek it goes when he has landed.)
+  const lies = Math.hypot(ix, iz), lands = level && f.still <= s.tick
   if (!c.off && lies > (level ? 0.5 : 0.2) && (level || lies < T.beside)) {
-    const off = wrap(Math.atan2(hz, hx) - Math.atan2(iz, ix)), near = lies < T.beside ? (level ? T.arms : T.clear) - Math.abs(off) : 0, miss = near > 0 ? near : level ? Math.min(0, T.cheek - Math.abs(off)) : 0
+    const off = wrap(Math.atan2(hz, hx) - Math.atan2(iz, ix)), near = lies < T.beside ? (lands ? T.arms : T.clear) - Math.abs(off) : 0, miss = near > 0 ? near : lands ? Math.min(0, T.cheek - Math.abs(off)) : 0
     if (miss) {
       const by = (Math.sign(off) || 1) * clamp(miss, -FALLS.round * dt, (level && s.tick < f.up ? FALLS.turns * 0.7 : T.rounds) * dt), [n, m] = [Math.sin(by), Math.cos(by)], to: V3 = [him[0] + hx * m - hz * n, c.held[1], him[2] + hx * n + hz * m]
       if (sightOf(w, s)(him, to) === 1 && floorOf(w, [to[0], to[1] + 1, to[2]]) < to[1] - 0.5) c.held = to
@@ -165,7 +166,7 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   // It turns after him a little late, and sooner the nearer it is.
   const begins = clamp((s.tick - f.tick) / T.turns)
   // Where the lens stands level his eyes have their place in the picture, and it looks a little to where his cheese has gone; held upright there is no room for that, and he had been cut off at its side.
-  const all = level && !c.off ? spills(at, s, f, it, shape, FALLS.fills, FALLS.eyes, Math.max(own.wide, FALLS.opens)) : null, looks: V3 = all?.aim ?? [him[0], him[1] + (c.off ? 0.1 : 0.2), him[2]]
+  const all = level && !c.off ? spills(at, s, f, it, shape, FALLS.fills, FALLS.eyes, FALLS.wide) : null, looks: V3 = all?.aim ?? [him[0], him[1] + (c.off ? 0.1 : 0.2), him[2]]
   const goes = mix3(c.eye.aim, looks, 1 - Math.exp(-dt * (c.off ? 22 : 15) * begins))
   const aim = level && !c.off ? add(at, turned(sub(c.eye.aim, c.eye.at), sub(goes, at), FALLS.turns * (s.tick - (c.dove ?? -1e6) < FALLS.rights ? 2.6 : 1) * dt)) : goes
   const far = Math.hypot(...sub(him, at))
