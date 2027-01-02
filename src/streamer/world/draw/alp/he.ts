@@ -117,14 +117,15 @@ vec3 flesh(vec3 c,vec3 n,vec3 V,float sun,vec4 r,float rough,float shine_){
   shows(reflect(-V,n),rough,mix(.03,.35,pow(1.-sat(dot(n,V)),5.))*(1.-.7*rough)*shine_);
   return c*(glow*turn*sun+dome(n)*r.a+r.rgb+lamp_)+c*vec3(.5,.1,.06)*(glow*sun*.25*(1.-abs(l))+shade*.16*r.a);
 }
-/** Veins in an ear: they come out of its root, fork, and get thinner. q: where on it, from the root. */
+/** Vessels in an ear: three come out of its root, wander, and fork twice, each somewhere else, and get thinner until they are gone. q: where on it, from the root, and a little beside that, or they lie as straight as the spokes of a wheel. */
 float veins(vec2 q){
   float r=length(q), a=atan(q.x,q.y), v=0.;
-  for(int i=0;i<5;i++){
-    float k=float(i)-2., way=k*.36+.13*sin(k*5.1+r*6.3)+.05*sin(r*17.+k*3.), wide=.02*(1.-.62*r)/max(r,.12);
-    v=max(v,(1.-smoothstep(wide*.25,wide,abs(a-way)))*(1.-smoothstep(.78,.92,r)));
-    float from=.26+.09*fract(k*.37+.5), fork=way+(mod(float(i),2.)<.5?1.:-1.)*max(r-from,0.)*.62;
-    v=max(v,.7*(1.-smoothstep(wide*.2,wide*.72,abs(a-fork)))*smoothstep(from,from+.04,r)*(1.-smoothstep(.66,.84,r)));
+  a+=.16*sin(q.y*9.+q.x*4.)+.07*sin(q.x*21.-q.y*13.);
+  for(int i=0;i<6;i++){
+    // Two of them to each: the vessel itself, and the twig that leaves it.
+    float k=floor(float(i)*.5)-1., twig=mod(float(i),2.), from=.2+.13*fract(k*.37+.6), out_=max(r-from,0.), way=k*.46-.06+.1*sin(k*5.1+r*5.)+twig*(k==0.?-1.:k)*(.55*out_+.9*out_*out_);
+    float wide=(.021-.007*twig)*(1.-.7*r)/max(r,.12), ends=.9-.14*fract(k*.61+twig*.43+.2);
+    v=max(v,(1.-.35*twig)*(1.-smoothstep(wide*.2,wide,abs(a-way)))*smoothstep(from*twig,from*twig+.05,r)*(1.-smoothstep(ends-.3,ends,r)));
   }
   return v;
 }
@@ -488,18 +489,23 @@ void main(){
       rough=.4;
     }else{
       // An ear: thin, warm, and one sees the blood in it when the sun is behind.
-      vec2 q=vec2(Q.z*1.12,Q.y+.42);
-      float v=veins(q)*fine*mix(.32,1.,sat(-dot(n,key)*1.6)), folds=(1.-smoothstep(.2,.55,length(q)))*.5;
-      skin_=mix(vec3(.6,.34,.255),vec3(.5,.19,.14),sat(folds+.75*(blot.b-.35)+.2*(cells.b-.5)));
-      // At its edge it is so thin that one sees through to the hair behind; and all of it has a down like a peach.
-      skin_=mix(skin_,vec3(.62,.41,.29),smoothstep(.6,.95,detail.x)*.6)*(.93+.14*cells.a*fine);
-      skin_=mix(skin_,vec3(.36,.075,.065),v*.42);
+      float in_=strand.z;
+      vec2 hub=vec2(Q.z+in_*.07,Q.y+.06), q=vec2(Q.z*in_*1.12+.16,Q.y+.47);
+      // How deep in its hollow: at the rim as pale as a peach, down there a dusky rose.
+      float deep=1.-smoothstep(.04,.4,length(hub)+.07*(blot.b-.5)), v=veins(q)*fine*mix(.3,1.,sat(-dot(n,key)*1.6)), folds=.75*deep;
+      skin_=mix(vec3(.79,.43,.315),vec3(.5,.165,.125),sat(deep+.3*(blot.b-.45)+.12*(cells.b-.5)));
+      skin_*=.92+.15*cells.a*fine;
+      skin_=mix(skin_,vec3(.42,.085,.065),v*.34);
+      // The rim stands round it, and throws its shadow down into it on the side of the sun.
+      vec3 to_sun=safe(key*mat3(pose[strand.z<0.?2:3]));
+      vec2 p_=vec2(Q.z/.37,Q.y/.395), l_=to_sun.zy; float flat_=max(length(l_),.05), along_=dot(p_,l_)/flat_, goes_=-along_+sqrt(max(0.,along_*along_+1.-dot(p_,p_)));
+      fsun*=mix(1.,smoothstep(-.03,.05,to_sun.x/flat_*goes_*.38-(.125-Q.x)),step(0.,to_sun.x)*(1.-smoothstep(.85,1.,dot(p_,p_))));
       // From behind: the sun that falls on its other side.
-      vec3 blood=mix(vec3(1.05,.2,.075),vec3(1.2,.42,.2),smoothstep(.25,.85,length(q)));
-      blood=mix(blood,vec3(.62,.045,.03),v*.8)*(.8+.4*blot.b)*mix(.55,1.,smoothstep(.1,.5,length(q)));
+      vec3 blood=mix(vec3(.72,.18,.1),vec3(1.16,.47,.25),1.-deep);
+      blood=mix(blood,vec3(.42,.04,.03),v*.9)*(.8+.4*blot.b)*mix(.55,1.,smoothstep(.1,.5,length(q)));
       plus_=skin_*(glow*.16*sun+shade*.2)*pow(1.-nv,2.)+glow*blood*sat(-dot(n,key))*behind_*.75*(1.-.8*moonlight);
       // And from a candle behind it, as warm as through a hand.
-      if(lamps_>0.) plus_+=lanterned(vec3(0.),skin_*vec3(.42,.2,.13),n);
+      if(lamps_>0.) plus_+=lanterned(vec3(0.),skin_*vec3(.36,.21,.15)*(1.-.3*deep)*(1.-.5*v),n);
       rough=.5; shine_=.7; fills=1.-.45*folds; over_=inner;
     }
     if(K!=Ear){

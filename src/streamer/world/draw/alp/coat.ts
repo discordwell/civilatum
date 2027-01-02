@@ -87,8 +87,11 @@ Fur furAt(vec3 r,vec3 n,float along,vec2 at,int b,float j){
     // On its rim no two of them are as long.
     float rim=smoothstep(.8,.95,at.x);
     h.long_=.03+rim*(.002+.034*(j+.5)*(j+.5)); h.lift=.24+.1*rim; h.wide=.0036+.002*rim;
+    // And out of its root, before the hollow, stands a tuft of his coat.
+    if(at.y>.5&&at.x<.9){ h.way=vec3(.45,1.,b==2?-.6:.6); h.long_=.24+.16*j; h.lift=.5+.3*j; h.wide=.0062; }
   }else if(K==Cord){
-    h.way=vec3(1.,0.,0.); h.long_=mix(.14,.04,smoothstep(.8,4.2,along))*(1.-.4*smoothstep(8.,18.,along)); h.lift=.3+.35*smoothstep(3.,6.,along); h.wide=mix(.009,.0026,smoothstep(1.,4.5,along));
+    h.way=vec3(1.,0.,0.); // His coat runs out onto it, lying along it, shorter and thinner the farther out, and no two hairs as far.
+    h.long_=mix(.15,.034,smoothstep(2.6,6.4,along+j*1.6))*(1.-.4*smoothstep(8.,18.,along)); h.lift=.2+.4*smoothstep(4.4,7.,along); h.wide=mix(.0085,.0026,smoothstep(2.6,6.,along));
   }else if(K==Brow){
     h.way=vec3(-.25,.2,side); h.long_=.036; h.lift=.3; h.wide=.0042;
   }else{
@@ -115,7 +118,7 @@ vec3 tawny(vec3 r,int b,float own,float cream,float along){
   vec3 brown=mix(vec3(.31,.142,.05),vec3(.55,.29,.118),own);
   brown=mix(brown,vec3(.12,.058,.027),step(.9,own)*.12);
   brown*=1.-.34*back;
-  if(K==Ear) brown=mix(brown,vec3(.52,.3,.17),.5);
+  if(K==Ear) brown=mix(brown,vec3(.6,.35,.19),.55);
   if(K==Brow) brown=mix(vec3(.045,.021,.011),vec3(.12,.06,.028),own);
   // Down the tail it is pale, and only light shows it: as dark as his coat it was stubble.
   if(K==Cord) brown=mix(brown,vec3(.66,.43,.33),.85*smoothstep(4.2,6.6,along));
@@ -126,7 +129,7 @@ vec3 tawny(vec3 r,int b,float own,float cream,float along){
 /** Whether there is hair at all, and how much of it, for the choice of the roots. (A lid is cut as large as a whole ball and made small only where it is drawn: of its surface a thirtieth counts.) */
 const WOOL = new Map<number, number>([[c.Face, 1.25], [c.Coat, 1], [c.Collar, 1.25], [c.Wool, 1.25], [c.Ear, 2], [c.Lid, 0.22], [c.Brow, 5], [c.Cord, 0.8]])
 /** How thick it stands: what is it, on which bone, where in that bone's frame, and how far along a limb or how far out on an ear. */
-export function grown(kind: number, _bone: number, x: number, y: number, z: number, along: number, over = 0): number {
+export function grown(kind: number, bone: number, x: number, y: number, z: number, along: number, over = 0): number {
   const much = WOOL.get(kind) ?? 0
   if (kind === c.Face) {
     // Nothing on his nose, nothing in his eyes, and what is under the helmet nobody sees.
@@ -136,8 +139,8 @@ export function grown(kind: number, _bone: number, x: number, y: number, z: numb
   }
   // On a lid it is short and stays off its edge.
   if (kind === c.Lid) return over < 0.3 ? 0 : much
-  // Inside an ear is skin. At its root and on its rim there is some.
-  if (kind === c.Ear) return over > 0.5 && along < 0.96 ? 0 : much
+  // Inside an ear is skin. On its rim there is some, and a tuft at its root, where it comes out of his head.
+  if (kind === c.Ear) return over < 0.5 || along > 0.96 ? much : Math.hypot(y + 0.3, z * (bone === 2 ? -1 : 1) + 0.15) < 0.085 && along < 0.9 ? 0.8 : 0
   // Along the back of his tail it is short and fine, down to the tip.
   if (kind === c.Cord) return along < 4 ? much * 2.8 : along < 6.6 ? much * (2.8 - 0.9 * (along - 4)) : Math.cos(over * 2 * Math.PI) > 0.25 ? much * 1.3 : 0
   if (kind === c.Coat) return y > 0.46 ? 0 : much

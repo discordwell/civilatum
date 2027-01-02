@@ -3,8 +3,8 @@ import { dairy } from './dairy'
 import { portrait } from './portrait'
 import type { Sculpt } from './sculpt'
 
-export function* pattern(m: Sculpt) {
-  yield* portrait(m)
+export function* pattern(m: Sculpt, alp = false) {
+  yield* portrait(m, alp)
   yield
   yield* body(m)
   yield
