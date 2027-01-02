@@ -5,7 +5,7 @@
 import { dice } from '../../../deadwatch/ending/mesh'
 import { T } from '../../../roll/tuning'
 import { groundIn } from '../../hero/rolls'
-import { OF, ROUND, snowOn, type Coat } from '../../hero/snowed'
+import { LIES, OF, ROUND, snowOn, type Coat } from '../../hero/snowed'
 import { thrownOf } from '../../fx/alp'
 import { CHUNKS, chunkAt, G, LUMP, type Chunk } from '../../fx/alp/thrown'
 import type { State } from '../../types'
@@ -242,7 +242,7 @@ void main(){
   n=embossed(n,P,(.05*(mid.r-.5)+near_*.036*crumbly*(small.r-.5))*(lump?.5:1.));
   float deep_=clamp(.8*H.w+.5*low_+.6*(.5-mid.r)*near_+.9*(.48-small.r)*near_,0.,1.);
   vec3 c=vec3(.84,.825,.8)*mix(vec3(1.),vec3(.8,.84,.9),deep_);
-  c*=1.+near_*some*.08*(.3-length(crumb.xyz))+close_*(.36*(turn.y-.5)-.3*dot(grain.xyz,grain.xyz)+.05);
+  c*=1.+near_*some*.08*(.3-length(crumb.xyz))+close_*(.22*(turn.y-.5)-.17*dot(grain.xyz,grain.xyz)+.03);
   // It has rolled over a path: a little earth.
   float dirty=smoothstep(.48,.66,wide.g*.6+mid.r*.4);
   c=mix(c,c*vec3(.8,.73,.64),dirty*.75*smoothstep(.35,.6,small.g));
@@ -381,7 +381,7 @@ export function snowed(gl: GL) {
   }
   const onWheel = (p: Pass): void => sits(p, wheel, ground, 0, 1, 1)
   /** In which frame it is and over which ground, which row of the picture says what it is like, how much of it there is; whether it is something of his; and from where to where round the wheel it goes. */
-  function sits(p: Pass, frame: Float32Array, over: readonly number[], row: number, much: number, his: number, ends: readonly [number, number] = [0, 2 * Math.PI]): void {
+  function sits(p: Pass, frame: Float32Array, over: readonly number[], row: number, much: number, his: number, ends: readonly [number, number] = LIES): void {
     gl.uniformMatrix4fv(p.at('wheel'), false, frame)
     gl.uniform4f(p.at('floor_'), ...(over as [number, number, number, number]))
     gl.uniform2f(p.at('row_'), (row + 0.5) / ROWS, much)

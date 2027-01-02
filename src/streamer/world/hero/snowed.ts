@@ -23,9 +23,9 @@ const TOUCHES = 0.16
 /** The lobes, round from the one edge of the gap to the other: each begins and ends after such a part of the way, is so thick for the thickest of them, and reaches so far over his two sides. */
 const LOBES: readonly (readonly [from: number, to: number, thick: number, left: number, right: number])[] = [[0, 0.18, 0.78, -0.23, 0.12], [0.18, 0.43, 1, 0.14, -0.25], [0.43, 0.6, 0.62, -0.27, -0.2], [0.64, 0.84, 0.94, -0.25, 0.16], [0.84, 1, 0.7, 0.1, -0.26]]
 export const PIECES = LOBES.length
-/** It keeps so far away from the gap, in radians; where it ends it is narrower by so much on either side; and where two lobes hang together it is so much thinner and narrower, over so many radians: there the yellow of the tread and its holes are seen to both sides of it. (As five lobes that had nothing to
+/** It keeps so far away from the gap, in radians; where it ends it is narrower by so much on either side; and where two lobes hang together it is so much thinner and narrower, by more on the one side at this one and on the other at the next, or it was an hourglass; over so many radians: there the yellow of the tread and its holes are seen to both sides of it. (As five lobes that had nothing to
  * do with one another they were pillows.) */
-const EDGE = T.wedge + 0.11, ROUNDS = 0.2, WAIST = { thin: 0.5, narrow: 0.15, wide: 0.15 } as const
+const EDGE = T.wedge + 0.11, ROUNDS = 0.2, WAIST = { thin: 0.5, narrow: [0.03, 0.27], wide: 0.15 } as const
 /** While it comes on it is so much narrower at first, and as it thaws it draws back by so much. */
 const COMES = 0.3, DRAWS = 0.055
 /** As it thaws it gets thinner by such a part, and then the last of it falls off. */
@@ -76,9 +76,9 @@ const [HIGH, ...SIDES] = ((): readonly [Float32Array, Float32Array, Float32Array
   const own = [1, 2, 3].map(() => new Float32Array(ROUND)) as [Float32Array, Float32Array, Float32Array], wander = [waves(97, 5, 13), waves(11, 5, 27), waves(53, 5, 27)]
   for (let i = 0; i < ROUND; i++) {
     const a = clamp(i * EACH, MIDS[0]!, MIDS.at(-1)!), n = clamp(MIDS.findIndex((m) => m >= a), 1, PIECES - 1), u = ease((a - MIDS[n - 1]!) / (MIDS[n]! - MIDS[n - 1]!))
-    const waist = Math.max(...LOBES.slice(1).map(([from], k) => (from === LOBES[k]![1] ? Math.exp(-(((i * EACH - EDGE - LONG * from) / WAIST.wide) ** 2)) : 0)))
+    const waists = LOBES.slice(1).map(([from], k) => (from === LOBES[k]![1] ? Math.exp(-(((i * EACH - EDGE - LONG * from) / WAIST.wide) ** 2)) : 0)), waist = Math.max(...waists), at = waists.indexOf(waist)
     own[0][i] = mix(LOBES[n - 1]![2], LOBES[n]![2], u) * (1 - WAIST.thin * waist) * (1 + 0.06 * wander[0]![i]!)
-    for (const j of [1, 2] as const) own[j][i] = mix(LOBES[n - 1]![j + 2]!, LOBES[n]![j + 2]!, u) - WAIST.narrow * waist + 0.065 * wander[j]![i]!
+    for (const j of [1, 2] as const) own[j][i] = mix(LOBES[n - 1]![j + 2]!, LOBES[n]![j + 2]!, u) - WAIST.narrow[(at + j) % 2]! * waist + 0.065 * wander[j]![i]!
   }
   return own
 })()
@@ -155,6 +155,8 @@ function lay({ on, here, damp, thick, thaws }: Coat, data: Float32Array, only = 
   }
 }
 
+/** From which point round the wheel to which there can be any: over the gap there is none, and right beside it. */
+export const LIES: readonly [number, number] = [EDGE - EACH, 2 * Math.PI - EDGE + EACH]
 /** How thick it lies there, in metres. */
 const thickAt = ({ data }: Coat, a: number): number => {
   const u = ((a / EACH) % ROUND + ROUND) % ROUND, i = Math.floor(u)
