@@ -295,16 +295,18 @@ function looks(w: World, s: State, me: LiftMe, tall: number): boolean {
 /** His place in the ring round the mouse, so that no two of them stand in one another. */
 const round = (nth: number, far: number): [x: number, z: number] => [Math.cos(nth * 2.4 + 0.6) * far, Math.sin(nth * 2.4 + 0.6) * far]
 /** On the alp they come one after the other: hedgehog, snail, hat and half an eggshell had been in the air together, and nobody saw who catches whom (two art directors, 2027-01-02). So nobody sets out for his head while another one is on his way there or has just set out from it, nor while a hat is, nor before it has sat there
- * for so many ticks (`settles`), nor when he rolls over one within so many seconds (`soon`: as near to his way as `near`). */
-const ONE = { settles: 21, leaves: 16, soon: 0.9, near: 2.3 } as const
+ * for so many ticks (`settles`), nor while one lies before him that he can have within so many seconds (`soon`; so near he has it, `near`, and no farther round than `ahead`: on his way there he turns). */
+const ONE = { settles: 21, leaves: 16, soon: 0.7, near: 2.3, ahead: 0.3 } as const
 function crowded(w: World, s: State, me: LiftMe): boolean {
   if (!w.map.level) return false
-  const hat = lastSaid(s, 'hat'), r = s.ride, [x, z] = [Math.cos(r.yaw) * r.v, -Math.sin(r.yaw) * r.v]
+  const hat = lastSaid(s, 'hat'), r = s.ride, v = Math.abs(r.v), way = r.v < 0 ? r.yaw + Math.PI : r.yaw
   if (hat && s.tick - hat.tick < landsIn(hat.what!) + ONE.settles) return true
   if (liftsOf(w).some((a) => { const o = meOf(s, a.id); return !!o && o !== me && (o.does === 'hops' || (o.does === 'leaves' && s.tick - o.since < ONE.leaves)) })) return true
   return !s.auto && w.hats.some((h) => {
     const laid = s.laid?.[h.hat], at = (!s.found.includes(h.hat) || (laid && !laid.near)) && hatAt(w, s, h)
-    return !!at && Math.abs(at[1] - r.at[1]) < 5 && [0, 0.25, 0.5, 0.75, 1].some((u) => Math.hypot(at[0] - r.at[0] - x * u * ONE.soon, at[2] - r.at[2] - z * u * ONE.soon) < ONE.near)
+    if (!at || Math.abs(at[1] - r.at[1]) > 5) return false
+    const [x, z] = [at[0] - r.at[0], at[2] - r.at[2]], far = Math.hypot(x, z)
+    return far < ONE.near || (far < ONE.near + v * ONE.soon && (x * Math.cos(way) - z * Math.sin(way)) / far > ONE.ahead)
   })
 }
 /** How many falls in a minute he puts up with. */
