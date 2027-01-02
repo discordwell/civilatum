@@ -1,4 +1,5 @@
 import { box, hex, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { at as atFrame } from '../../cast/paint'
 import { hills } from '../../land/noise'
 import type { Actor, MapDef, State } from '../../types'
 import { alp } from '../map'
@@ -12,6 +13,7 @@ import { gregsBank, layGreg } from './greg'
 import { cock, hen } from './hens'
 import { drawGreg } from './shapes/ox'
 import { COCK, drawHen, type Dress } from './shapes/hen'
+import { jackdaw } from './jackdaw'
 
 // A piece of pasture of their own for the great ones, to look at them while one makes them: `?game=streamer&only=world&map=alp.folk&style=alp&still=1`. From a script
 // `world.state().cast['stage.greg'].pose = { turn: 0.4 }` says what one does, and where: `at`, `yaw`.
@@ -53,6 +55,8 @@ export const stage: MapDef = {
       const dresses: Dress[] = ['white', 'brown', 'speckled']
       dresses.forEach((dress, i) => site.actor(poser(`hen${i}`, [60 + i * 9, land(60 + i * 9, 40), 40], 0.4, (s, f, p, st) => drawHen(s, f, { ...p, dress, seed: i, now: st.tick / 60 }))))
       site.actor(poser('cock', [87, land(87, 40), 40], 0.4, (s, f, p, st) => drawHen(s, f, { ...p, now: st.tick / 60 }, COCK)))
+      // The jackdaw, as she sits and as she flies: pose = { flap: 0.25, works: 0.5, tuck: 0, feet: 0, turn: 1.2, nod: 0, bank: -0.3, rise: 0.1 }.
+      for (const [i, id] of ['daw', 'dawflies'].entries()) site.actor(poser(id, [110 + i * 20, land(110 + i * 20, 40) + i * 5, 40], 0, (s, f, p, st, me) => jackdaw(s, { frame: atFrame(f, [0, 0, 0], 0, p.bank ?? 0, p.rise ?? 0), me, now: st.tick / 60, flies: i, flap: p.flap ?? 0.2, works: p.works ?? 0.4, tuck: p.tuck ?? 0, feet: p.feet ?? 1 - i, reach: 0, gape: p.gape ?? 0, shut: 0, look: [p.turn ?? 0, p.nod ?? 0, p.tilt ?? 0] })))
       site.actor(poser('greg', [0, land(0, 0), 0], -0.35, (s, f, p, st) => drawGreg(s, f, { ...p, now: p.now ?? st.tick / 60 })))
     },
   }],

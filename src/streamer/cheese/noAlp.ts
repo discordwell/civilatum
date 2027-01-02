@@ -16,7 +16,7 @@ const never = (): never => { throw new Error('There is no alp on the island.') }
 export const alpine: typeof Alpine = never, tiles: typeof Tiles = never, spray: typeof Spray = never
 export const ALP_HEAVEN: typeof Heaven = '', COAT_VERTEX: typeof CoatV = '', COAT_FRAGMENT: typeof CoatF = '', STUCK_VERTEX: typeof StuckV = '', STUCK_FRAGMENT: typeof StuckF = ''
 export const stuck: typeof Stuck = () => ({ follow() {}, draw() {}, dispose() {} }) as unknown as ReturnType<typeof Stuck>
-export const meadow: typeof Meadow = () => ({ *load() {}, has: () => false, follow() {}, shade() {}, bind() {}, draw() {}, tries() {}, dispose() {} })
+export const meadow: typeof Meadow = () => ({ *load() {}, has: () => false, follow() {}, shade() {}, bind() {}, draw() {}, lies() {}, tries() {}, dispose() {} })
 export const crowns: typeof Crowns = () => ({ *load() {}, *leaner() {}, follow() {}, grown: () => null, draw() {}, tries() {}, dispose() {} })
 export const brooks: typeof Brooks = () => null
 export const groves: typeof Groves = () => null

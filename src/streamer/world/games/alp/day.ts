@@ -20,9 +20,25 @@ export function goesTo(r: Rules, hour: number, quick = 1): void {
   r.told = r.hour
 }
 
+/**
+ * While nobody plays the day goes by itself, and a little faster: whoever looks on for some minutes sees the peaks glow, and then the night. So much of the day in a second up to each hour: he comes to the snow in the last high sun, and the peaks glow for a minute and a half, from the ox on. (They had glowed from the snow on, and the darkest places came at the darkest hour: two art directors, 2027-01-01.) At night he sleeps after a minute and a half, and it is morning.
+ * Whoever takes the keys in the middle of that has the hour there is, and from then on the day of his bells; but in the evening, with bells still to ring, it gets dark and then light again first. */
+const GOES: readonly (readonly [till: number, runs: number])[] = [[0.35, 0.003], [0.45, 0.0026], [0.62, 0.0018], [0.72, 0.00095], [DAY.night, 0.0042]]
+const LOOKS = { least: 60 * 80, most: 60 * 120 } as const, SOON = { least: 60 * 6, most: 60 * 14 } as const
+export function filmed(r: Rules, s: State, on: boolean): boolean {
+  if (r.told !== undefined && r.told !== r.hour) return true
+  if (r.night || r.dawn) return nights(r, s, on ? LOOKS : SOON), true
+  if (!on && r.hour <= DAY.late + 0.02) return false
+  r.hour = r.told = Math.min(DAY.night, r.hour + ((GOES.find(([till]) => r.hour < till)?.[1] ?? 1) * (on ? 1 : 3)) / 60)
+  if (r.hour >= DAY.night) r.night = s.tick
+  return true
+}
+/** He has seen enough of the night. */
+export const tired = (r: Rules, s: State): boolean => !!r.night && !r.eve && !r.dawn && s.tick - r.night > LOOKS.least
+
 /** A night is over when he has rested: he stands still for a moment, his eyes fall shut, and it is morning. Ticks: how long the night is at least, how long he stands, how long it stays dark, and how long somebody who never stands has to wait. */
 const NIGHT = { least: 60 * 150, stands: 150, shut: 100, most: 60 * 420 } as const
-export function nights(r: Rules, s: State): void {
+export function nights(r: Rules, s: State, { least, most }: { least: number; most: number } = NIGHT): void {
   if (r.dawn) {
     if (s.tick - r.dawn === NIGHT.shut / 2) Object.assign(r, { hour: DAY.sunrise, told: DAY.sunrise, night: 0 } satisfies Partial<Rules>)
     if (s.tick - r.dawn >= NIGHT.shut) r.dawn = 0
@@ -37,7 +53,7 @@ export function nights(r: Rules, s: State): void {
   }
   goesTo(r, DAY.night, 2)
   const age = s.tick - r.night
-  if ((age > NIGHT.least && r.stood > NIGHT.stands) || age > NIGHT.most) r.dawn = s.tick
+  if ((age > least && r.stood > NIGHT.stands) || age > most) r.dawn = s.tick
 }
 /** How far his eyes are shut, 0 to 1. */
 export const shut = (r: Rules, s: State): number => { const u = r.dawn ? (s.tick - r.dawn) / NIGHT.shut : 1; return u >= 1 ? 0 : Math.min(1, u * 2.6, (1 - u) * 2.6) }

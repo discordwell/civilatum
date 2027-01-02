@@ -7,6 +7,7 @@ import { floraOf } from '../flora/grows'
 import { KINDS } from '../flora/plants'
 import { yardAt } from '../flora/stands'
 import { BEE, BUTTERFLIES, GRASSHOPPER, LADYBIRD } from './insects'
+import { fliesNear } from './staged'
 import { HIDDEN, looking as framed, Pen, sizedBy } from './pen'
 
 // Who lives in the grass: bees that know where they are going, butterflies that do not, ladybirds that climb to the tip of a blade and open their wings, and a grasshopper who is gone. They are wherever there are flowers, on the flowers that
@@ -100,6 +101,8 @@ export function life(): Actor<LifeMe> {
   /** Nobody comes nearer to the lens than that: whoever is about to gives way before it. How far he has had to go is in `gave`. */
   const FREE = 5
   let gave = 0
+  /** The jackdaw is in the air before him: then they sit on their flowers until she is gone, 0 to 1. */
+  let calm = 0, last = -1
   const clear = (o: V3): V3 => {
     const d = lens ? Math.hypot(o[0] - lens[0], o[1] - lens[1], o[2] - lens[2]) : 99
     gave = Math.max(0, FREE - d)
@@ -125,19 +128,19 @@ export function life(): Actor<LifeMe> {
     const leaves = home(slot + 1), comes = home(slot), u = leaves || comes ? clamp((u0 * 1.5) / 3.6 + Math.max(0, sits) / 3.6) : u0, from: V3 = comes ? off : a.at, to: V3 = leaves ? off : b.at
     // At home nobody sees her.
     if (leaves && u >= 1) return
-    const up = leaves ? 0 : shy(me, to, 4.2), pen = bees[sq.seed % 3 === 0 ? 1 : 0]!, k = smooth(u), flying = u < 1 || up > 0.03, a_ = now * (flying ? 3 : 1.5) + who * 2 + slot, high = 0.7 + 0.6 * dice(slot + who)
+    const up = leaves ? 0 : shy(me, to, 4.2) * (1 - calm), pen = bees[sq.seed % 3 === 0 ? 1 : 0]!, k = smooth(u), flying = (u < 1 && calm < 0.95) || up > 0.03, a_ = now * (flying ? 3 : 1.5) + who * 2 + slot, high = 0.7 + 0.6 * dice(slot + who)
     // It is a straight line, for they know the way; and then it goes round on the head with its nose in it.
-    const o = clear(add(between(from, to, k), [0.16 * Math.cos(a_) * (1 - up) + 0.9 * up * Math.cos(now * 5 + who), 4 * k * (1 - k) * high + 1.5 * up + (flying ? 0.12 * Math.sin(now * 17 + who) : 0) - 0.12 * +!flying, 0.16 * Math.sin(a_) * (1 - up) + 0.9 * up * Math.sin(now * 5 + who)])), flies = flying || gave > 0.05
+    const o = clear(add(between(between(from, to, k), leaves ? from : to, calm), [0.16 * Math.cos(a_) * (1 - up) + 0.9 * up * Math.cos(now * 5 + who), 4 * k * (1 - k) * high * (1 - calm) + 1.5 * up + (flying ? 0.12 * Math.sin(now * 17 + who) : 0) - 0.12 * +!flying, 0.16 * Math.sin(a_) * (1 - up) + 0.9 * up * Math.sin(now * 5 + who)])), flies = flying || gave > 0.05
     const way: V3 = u < 1 ? [to[0] - from[0] + 0.01, 0.12, to[2] - from[2]] : [-Math.sin(a_), flies ? 0.1 : -0.35 + 0.1 * Math.sin(sits * 21), Math.cos(a_)]
     const f = framed(o, way, [0, 1, 0]), beat = flies ? 0.35 + 0.95 * Math.sin(now * 163 + who) : 0.12 + 0.06 * Math.max(0, Math.sin(sits * 9)) * Math.sin(now * 90)
     pen.put(f, (n) => (n === 'wingR' ? -beat : n === 'wingL' ? beat : n === 'belly' ? { ...f, o: atIn(f, [-0.16, 0.42, 0]), x: unit(add(f.x, f.y, 0.22 * Math.sin(now * (flies ? 4 : 13) + who))) } : 0), who)
   }
   function butterfly(me: LifeMe, sq: Square, who: number, now: number): void {
-    const { from, to, u, sits, slot } = trip(sq, who + 40, me.sleeps ? 5 : now, 7 + 4 * dice(who + sq.seed + 3), 3.1), up = shy(me, to.at, 5.5), n = (who + sq.seed) % flies.length, pen = flies[n]!, size = [0.95, 1.15, 1.35][n]!
-    const flown = !me.sleeps && (u < 1 || up > 0.03), k = me.sleeps ? 1 : smooth(u), t = now + who * 3
+    const { from, to, u, sits, slot } = trip(sq, who + 40, me.sleeps ? 5 : now, 7 + 4 * dice(who + sq.seed + 3), 3.1), up = shy(me, to.at, 5.5) * (1 - calm), n = (who + sq.seed) % flies.length, pen = flies[n]!, size = [0.95, 1.15, 1.35][n]!
+    const flown = !me.sleeps && ((u < 1 && calm < 0.95) || up > 0.03), k = me.sleeps ? 1 : smooth(u), t = now + who * 3
     // They fly as if somebody changed his mind for them, four times a second.
-    const strays: V3 = [Math.sin(t * 3.1) + 0.6 * Math.sin(t * 7.3), 0.7 * Math.sin(t * 5.3) + 0.5 * Math.abs(Math.sin(t * 11)), Math.cos(t * 2.7) + 0.6 * Math.sin(t * 6.1)], loose = flown ? 4 * k * (1 - k) * (u < 1 ? 1 : 0) + up : 0
-    const o = clear(add(add(between(from.at, to.at, k), strays, 0.62 * loose), [0, 1, 0], 2.3 * 4 * k * (1 - k) * +(u < 1) + 2.4 * up - 0.42 * size)), goes = flown || (gave > 0.05 && !me.sleeps), turn = goes ? 0.7 * Math.sin(t * 2.3) : 0
+    const strays: V3 = [Math.sin(t * 3.1) + 0.6 * Math.sin(t * 7.3), 0.7 * Math.sin(t * 5.3) + 0.5 * Math.abs(Math.sin(t * 11)), Math.cos(t * 2.7) + 0.6 * Math.sin(t * 6.1)], loose = flown ? 4 * k * (1 - k) * (u < 1 ? 1 - calm : 0) + up : 0
+    const o = clear(add(add(between(between(from.at, to.at, k), to.at, calm), strays, 0.62 * loose), [0, 1, 0], 2.3 * 4 * k * (1 - k) * +(u < 1) * (1 - calm) + 2.4 * up - 0.42 * size)), goes = flown || (gave > 0.05 && !me.sleeps), turn = goes ? 0.7 * Math.sin(t * 2.3) : 0
     const line: V3 = u < 1 ? [to.at[0] - from.at[0] + 0.01, 0.25, to.at[2] - from.at[2]] : [Math.cos(slot * 2.4), 0.18, Math.sin(slot * 2.4)], c = Math.cos(turn), z = Math.sin(turn)
     const f = sizedBy(framed(o, [line[0] * c - line[2] * z, line[1], line[0] * z + line[2] * c], [0, 1, 0]), size)
     // In the sun it opens and shuts, slowly, and now and then it stays open for a while.
@@ -229,7 +232,12 @@ export function life(): Actor<LifeMe> {
         say(s, 'grasshopper', 1, h as V3, 1, 'grasshopper')
       })
     },
-    draw(_me, _sink, _s, shot) { lens = shot.at },
+    draw(_me, _sink, s, shot) {
+      lens = shot.at
+      const dt = last < 0 || s.tick < last || s.tick - last > 30 ? 9 : (s.tick - last) / 60
+      last = s.tick
+      calm += ((fliesNear(s) ? 1 : 0) - calm) * (1 - Math.exp(-4 * dt))
+    },
     herds(me) {
       const w = world
       for (const p of all) p.n = 0

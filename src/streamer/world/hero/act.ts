@@ -14,7 +14,7 @@ export const acts = {
     'climb',   // Alternate paws, opposite feet.
   ],
   'Looks & signs': [
-    'look',    // Looks straight at the player. With act.what 'hi' he waves as well, and neither paw is before his face.
+    'look',    // Looks straight at the player. With act.what 'hi' he waves as well, and neither paw is before his face; with 'glad' he is glad that somebody is there.
     'lookUp',  // Follows the car that never came down. With act.at he turns to that, and his face stays to be seen: a bell. games/alp/struck.ts
     'hat',     // Up at what he has on his head, out of the corners of his eyes: it stays where it is. Then at you.
     'under',   // At what he stands on: down before his feet, and a little to both sides. isle/finale
@@ -150,7 +150,7 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
         feet: [[0.71, 0.18 - 0.36 * k, -0.43], [0.71, 0.18 + 0.36 * k, 0.43]], toes: [1.18, 1.18], lift: -0.42 }
     }
     case 'look': {
-      const look = { ...front, ...FACES.calm, ears: 0.34, wag: 0, dizzy: 0, shell: 0 }
+      const look = { ...front, ...(a.what === 'glad' ? turnsInto(FACES.calm, FACES.glad, ease((t - 0.3) / 0.25)) : FACES.calm), ears: 0.34, wag: 0, dizzy: 0, shell: 0 }
       if (a.what !== 'hi') return look
       // The paw that is nearer to us, beside his ear and not before it.
       const wags = Math.sin(13 * t), left = Math.sin(eye) > 0, up: V3 = [0.2, 0.86 + 0.2 * wags, 1.42 - 0.1 * wags], out: V3 = [0.12, 0.02, 1.16]

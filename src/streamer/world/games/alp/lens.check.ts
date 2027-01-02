@@ -10,6 +10,7 @@ import { shareOf } from '../../ride/frame'
 import { lentOf } from '../../ride/lent'
 import { skyline } from '../../ride/level'
 import type { Eye, State, V3 } from '../../types'
+import { pilots } from './shots'
 import { game, type Rules } from '.'
 
 const [seconds = '120', seed = '1', v] = process.argv.slice(2), SHAPE = Number(process.env.SHAPE ?? 16 / 9), DEG = 180 / Math.PI
@@ -27,6 +28,8 @@ const eye = (): Eye => eyeOf(w, s, SHAPE, false, (own) => game.eye!(r, s, w, own
 const say = (q: Seen): void => console.log(`${String(q.tick / 360).padStart(4)} ${String(q.tick).padStart(6)} ${q.who.padEnd(12)} horizon ${f(q.horizon * 100, 0)}  sky ${f(q.sky * 100, 0)}  down ${f(q.down)}  he ${f(q.share * 100, 0)}  hid ${f(q.hid * 100, 0)} ${q.hid > 0.02 ? q.by : '-'}  near ${f(q.near * 100, 0)} ${q.near > 0.05 ? q.what : '-'}  leans ${f(q.leans)}${q.fall ? '  falls' : ''}`)
 for (let t = 1; t <= Number(seconds) * 60; t++) {
   const keys = game.input!(r, s, w, game.bot(r, s, w))
+  // The lens of whoever plays, and not the film (shots.ts).
+  pilots.delete(s)
   if (!game.holds!(r, s)) step(w, s, keys)
   game.step(r, s, w, keys)
   if (t % 2) continue

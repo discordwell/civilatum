@@ -4,7 +4,7 @@
 // H hides the controls. Play goes from Publish into the directory. Any key there brings up the ending.
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { TitleCard, still } from '../builds/titles'
-import type { CHANNELS } from '../content/login'
+import type { Taken } from './strips/scenes'
 import { DEFAULT_CHANNEL } from '../identity/channel'
 import { YouFace } from '../ui/senses/YouFace'
 import { shipping } from '../ui/windows/facecam/you'
@@ -38,7 +38,7 @@ const Strip = lazy(() => import('./strips/Strip'))
 /** `scene=strip&feed=gary`: what strips/shoot.mjs takes its pictures from. */
 export default function LaunchPart() {
   return params.get('scene') === 'strip'
-    ? <Suspense fallback={null}><Strip feed={params.get('feed') as keyof typeof CHANNELS | 'greg'}/></Suspense>
+    ? <Suspense fallback={null}><Strip feed={params.get('feed') as Taken}/></Suspense>
     : <Scenes/>
 }
 
@@ -122,7 +122,7 @@ function Scenes() {
         {built && <LaunchShow at={shown.t} life={at} asks={shown.asks} waited={shown.waited} onPress={onPress} l={l} name={name} face={face} run={run} still={quiet} late={params.has('drawn') ? -1 : Infinity}/>}
       </div>}
       {scene === 'site' && <AllPlaying at={t} name={name} playing={playing} still={reduced}/>}
-      {scene === 'card' && <EndingCard game={<TitleCard build="bigCheese" at={still + t}/>}
+      {scene === 'card' && <EndingCard game={<TitleCard build="alp" at={still}/>}
         name={name} ending={ending} receipt={receipt} onGoOn={() => change('show')} onNewRun={() => change('show')}/>}
     </div>
     {!solo && <div className="ln-controls" onClick={e => {

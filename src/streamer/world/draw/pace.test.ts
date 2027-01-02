@@ -37,6 +37,20 @@ it('is back at the best picture within a minute after something else has held th
   expect(JSON.parse([...kept.values()][0]!).level).toBe(0)
 })
 
+// The owner's Mac, on which another game was being tested: six pictures of a fifth of a second, and his had no shadows and no meadow for half a minute (2027-01-01).
+it('a good card on which somebody else draws for a while goes down one level, and to the plainest only if that is no help', () => {
+  const pace = easing(true, true), long = (n: number): void => { for (let i = 0; i < n; i++) pace.now((t += 240), true) }
+  let t = 0
+  const quickly = (seconds: number): void => { for (const end = t + seconds * 1000; t < end;) pace.now((t += 16.7), true) }
+  quickly(5)
+  long(9)
+  expect(pace.level()).toBe(1)
+  quickly(40)
+  expect(pace.step(true)).toMatchObject({ level: 0, scale: 0.66 })
+  long(20)
+  expect(pace.level()).toBe(3)
+})
+
 it('finds the picture a slow machine can keep up with, and seldom tries a better one', () => {
   const pace = easing(), slow = (level: number): number => [44, 28, 16.7, 16.7][level]!
   let t = plays(pace, 0, 5, slow)

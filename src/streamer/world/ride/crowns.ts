@@ -6,7 +6,7 @@ import type { Prop, State, V3, World } from '../types'
 export const isTree = (id: string): boolean => /(tree|poplar|fir)$/i.test(id)
 export interface Crown { x: number; z: number; low: number; high: number; r: number }
 /** How wide a tree is, and from which height on, as it is drawn: from far away it is drawn plain, and just as wide. */
-function shapeOf(prop: Prop): { r: number; low: number; high: number } {
+export function shapeOf(prop: Prop): { r: number; low: number; high: number } {
   const s = new Sink()
   ;(prop.far ?? prop.draw)(s)
   let [r, low, high] = [0, Infinity, 0]

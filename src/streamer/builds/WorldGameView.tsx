@@ -9,7 +9,7 @@ import { moment, wouldStamp } from './core'
 import { GameWindow } from './GameWindow'
 import { drawsGl } from './drawsGl'
 import { playtestReport } from './playtest'
-import { still, TitleCard } from './titles'
+import { Alp, still, TitleCard } from './titles'
 import type { TitleBuild } from './titles'
 import type { BuildConfig, WorldTest } from './types'
 import { usePlaytest, type BuildViewHandle, type BuildViewProps } from './usePlaytest'
@@ -34,15 +34,6 @@ const LOADING: Record<TitleBuild, string> = {
 }
 const FAILED = 'It did not load. Reload the page: you go on from here.'
 
-/** The autopilot plays so many seconds of it before the first picture, a slice at a time. */
-async function playedFor(sec: number, s: WorldTest, g: Loaded): Promise<WorldTest> {
-  for (let i = 0; i < sec * 60; i++) {
-    stepWorldTest(s, g, botWorld(s, g), true)
-    if (i % 10 === 0) await rest()
-  }
-  return s
-}
-
 /** Seconds he looks at you before he yawns, and to the next look. */
 const YAWNS = { after: 6, every: 9 }
 
@@ -63,30 +54,29 @@ function listening(s: State, sec: number, gone: number | null): State {
 interface Got {
   which: string
   g: Loaded | null
-  begun?: WorldTest
 }
 
 /** So often a game may break and begin anew; after that its window says that it has crashed (ui/windows/BodyBoundary.tsx). */
 const BREAKS = 2
 
 export const WorldGameView = forwardRef<BuildViewHandle, Props>(function WorldGameView(props, ref) {
-  const { cfg, input, underWay } = props
+  const { cfg, input } = props
   const { id } = cfg
   const { level = 0 } = input
   const which = `${id} ${level}`
-  const [got, setGot] = useState<Got>(() => ({ which, g: underWay ? null : loaded(id, level) }))
+  const [got, setGot] = useState<Got>(() => ({ which, g: loaded(id, level) }))
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let here = true
-    const begin = async (): Promise<void> => {
-      const g = await load(id, level, rest)
-      const begun = underWay ? await playedFor(underWay, createWorldTest(cfg, input, g), g) : undefined
-      if (here) setGot({ which, g, begun })
-    }
-    begin().catch((e) => {
-      console.error(e)
-      if (here) setFailed(true)
-    })
+    load(id, level, rest).then(
+      (g) => {
+        if (here) setGot({ which, g })
+      },
+      (e) => {
+        console.error(e)
+        if (here) setFailed(true)
+      },
+    )
     return () => {
       here = false
     }
@@ -96,7 +86,7 @@ export const WorldGameView = forwardRef<BuildViewHandle, Props>(function WorldGa
   const now = useRef<WorldTest | null>(null)
   const [broke, setBroke] = useState<Broke>({ times: 0, test: null })
   if (!g) return <Wait ref={ref} failed={failed} {...props} />
-  const play = <Play key={`${g.w.map.id} ${broke.times}`} ref={ref} g={g} begun={got.begun} now={now} broke={broke} {...props} />
+  const play = <Play key={`${g.w.map.id} ${broke.times}`} ref={ref} g={g} now={now} broke={broke} {...props} />
   // Whatever breaks in a game, on the screen or in its rules, is not the end of the playtest.
   return broke.times < BREAKS ? <Breaks key={broke.times} then={() => setBroke({ times: broke.times + 1, test: now.current })}>{play}</Breaks> : play
 })
@@ -105,9 +95,9 @@ interface Broke {
   times: number
   test: WorldTest | null
 }
-type PlayProps = Props & { g: Loaded; begun?: WorldTest; now: MutableRefObject<WorldTest | null>; broke: Broke }
+type PlayProps = Props & { g: Loaded; now: MutableRefObject<WorldTest | null>; broke: Broke }
 
-function Play_({ g, begun, now, broke, cfg, ...props }: PlayProps, ref: ForwardedRef<BuildViewHandle>) {
+function Play_({ g, now, broke, cfg, ...props }: PlayProps, ref: ForwardedRef<BuildViewHandle>) {
   const { input, demo = false, cover = null, sound, talking = false, paused = false, waits = false } = props
   /** When you began to type, and when you were done, by the page's clock. */
   const typed = useRef<{ at: number; done: number | null } | null>(null)
@@ -133,7 +123,7 @@ function Play_({ g, begun, now, broke, cfg, ...props }: PlayProps, ref: Forwarde
     moment(s, { kind: 'wow', t: s.t, weight: 4 })
   }
   const { state, advance, report } = usePlaytest<WorldTest>({ ...props, keys: props.keys !== false && !film, from }, ref, {
-    begin: () => begun ?? createWorldTest(cfg, input, g),
+    begin: () => createWorldTest(cfg, input, g),
     onKey: (_, s, e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return
       if (e.key.toLowerCase() === 'c' && !s.world.inside) return clip(s)
@@ -196,7 +186,9 @@ function Play_({ g, begun, now, broke, cfg, ...props }: PlayProps, ref: Forwarde
         )}
         {gl && !demo && !props.bot && <div className="bv-clip" onPointerDown={(e) => e.stopPropagation()}><Ribbon press={() => clip()} /></div>}
         {film && <Suspense fallback={null}><Film tape={film} close={() => setFilm(null)} sound={() => sound?.() ?? null} /></Suspense>}
-        {gl && !seen && <Card cfg={cfg} bare={props.underWay !== undefined} />}
+        {gl && !seen && <Card cfg={cfg} />}
+        {/* On autopilot nothing of the game's own lies over it, and for its first seconds its name does. */}
+        {gl && seen && demo && cfg.id === 'alp' && <Alp gone />}
       </div>
     </GameWindow>
   )
@@ -204,7 +196,7 @@ function Play_({ g, begun, now, broke, cfg, ...props }: PlayProps, ref: Forwarde
 const Play = forwardRef(Play_)
 
 /** Before there is anything to play. Esc ends a playtest here too. */
-const Wait = forwardRef<BuildViewHandle, Props & { failed: boolean }>(function Wait({ failed, cfg, input, underWay, onReport, keys, paused }, ref) {
+const Wait = forwardRef<BuildViewHandle, Props & { failed: boolean }>(function Wait({ failed, cfg, input, onReport, keys, paused }, ref) {
   const over = useRef(false)
   const quit = (): void => {
     if (over.current) return
@@ -225,15 +217,13 @@ const Wait = forwardRef<BuildViewHandle, Props & { failed: boolean }>(function W
   }, [listens])
   return (
     <div className={`bv bv-${cfg.id}`} data-phase="loading">
-      <Card cfg={cfg} failed={failed} bare={underWay !== undefined} />
+      <Card cfg={cfg} failed={failed} />
     </div>
   )
 })
 
-/** `bare`: whoever shows it has put a title on it already. */
-function Card({ cfg, failed = false, bare = false }: { cfg: BuildConfig; failed?: boolean; bare?: boolean }) {
+function Card({ cfg, failed = false }: { cfg: BuildConfig; failed?: boolean }) {
   const build = cfg.id as TitleBuild
-  if (bare) return <div className="bv-wait bare" />
   return (
     <div className="bv-wait">
       <TitleCard build={build} at={still} loading />

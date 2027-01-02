@@ -17,6 +17,7 @@ import { eyeOf } from '../../ride/eye'
 import { composedFor, GIVE } from '../../ride/compose'
 import { lentOf } from '../../ride/lent'
 import type { Eye, State, V3, Wheel, World } from '../../types'
+import { pilots } from './shots'
 import { game, type Rules } from '.'
 
 const args = process.argv.slice(2), opt = (k: string): string => args.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1) ?? '', seconds = Number(args.find((a) => /^\d+$/.test(a)) ?? 40), v = args.includes('v')
@@ -33,6 +34,8 @@ function rides(w: World, id: string, hand: (typeof HANDS)[number] | 'tour', long
   let was: { e: Eye; x: number; y: number } | null = null
   for (let t = 1; t <= long * 60; t++) {
     const i = game.input!(r, s, w, his ? his.keys(w, s, r, t - 1) : game.bot(r, s, w))
+    // The lens of whoever plays, and not the film (shots.ts).
+    pilots.delete(s)
     if (!game.holds!(r, s)) step(w, s, i)
     game.step(r, s, w, i)
     if (t % 2) continue

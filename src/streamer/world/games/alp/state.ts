@@ -1,6 +1,7 @@
 import type { Told } from '../../alp/now'
 import type { Mark } from '../../isle/halt'
 import type { V3 } from '../../types'
+import type { Row, Shot } from './shots'
 import type { View } from './views'
 
 // What the game on the alp keeps of its own in State.game: plain JSON.
@@ -61,6 +62,9 @@ export interface Rules extends Told {
   found?: Record<string, { at: V3; metres: number }>
   /** The world stands still, he looks at you, and the twelve hang there; `n`: for so many steps already. */
   pause: { n: number } | null
+  /** While nobody plays (shots.ts): from where one sees him just now, and how long already as always. */
+  shot?: Shot | null
+  row?: Row
   /** The title is over the picture, since that tick; 0: it is not. */
   title: number
 }
