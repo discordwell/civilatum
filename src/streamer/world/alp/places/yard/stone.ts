@@ -31,6 +31,50 @@ function limed(along: number, up: number, n: number): { out: number; light: numb
   const k = rise(0, 0.62, Math.min(Math.min(u, 1 - u) * long, Math.min(v, 1 - v) * COURSE)), own = hash(i, row, n)
   return { out: 0.3 * k + 0.2 * (own - 0.5) * k + 0.05 * hills(along * 1.3, up * 1.3, n), light: 0.66 + 0.34 * k + 0.09 * (own - 0.5) }
 }
+/** Of a wall or a vault laid by hand: where a point of it lies, so many metres up it and along it, which way it looks there, and how many metres go up it in all. */
+interface Laid { at(up: number, along: number): V3; out(up: number, along: number): V3; high: number; from: number; to: number; seed: number; /** A stone is left out. */ free?(up: number, along: number): boolean; /** So fine is one up there, in pieces across it: 6 where one stands before it. */ fine(up: number): number }
+/**
+ * The stones of the cellar, one by one, as in the chimney: each rests on the one below, has a face that somebody has struck flat, a few pieces off its edges, and round it a joint as deep as a finger is wide. What is left of the lime lies on them in patches.
+ * (Under its many coats of lime the wall had been a row of soft pillows, without one edge and one joint: two art directors, 2027-01-02.)
+ */
+function courses(site: Site, { at, out, high, from, to, seed, free, fine }: Laid): void {
+  for (let low = 0, row = 0; low < high - 0.1; row++) {
+    const t = 1.55 + 1.15 * hash(row, seed, 1), tall = high - low - t < 1 ? high - low : t, line = (z: number, n: number): number => (n && n < 99 ? 0.13 * hills(z * 0.35, n * 2.3 + seed, 5) : 0), last = low + tall > high - 0.1, n = fine(low + tall / 2)
+    const all: { a: number; b: number; i: number; /** From where to where it goes up, in its course. */ v0: number; v1: number }[] = []
+    for (let a = from - 1.4 * hash(row, seed, 2), i = 0, put = 0; a < to - 0.05; put++) {
+      const b = a + tall * (0.8 + 1.5 * hash(put, row, seed) ** 1.4), [x0, x1] = [Math.max(a, from), to - b < 0.9 ? to : b], at = 0.36 + 0.28 * hash(put, row, seed + 7)
+      // Where nothing as high as the course lay at hand he took two flat ones: a wall of bricks has none.
+      if (x1 - x0 > 1.5 && tall > 1.75 && hash(put, row, seed + 6) > 0.72) all.push({ a: x0, b: x1, i: i++, v0: 0, v1: at }, { a: x0, b: x1, i: i++, v0: at, v1: 1 })
+      else all.push({ a: x0, b: x1, i: i++, v0: 0, v1: 1 })
+      a = x1
+    }
+    const floor = low, lower = row, upper = last ? 99 : row + 1
+    for (let g = 0; g < all.length; g += 10) site.draw((s) => {
+      for (const { a, b, i, v0: below, v1: above } of all.slice(g, g + 10)) {
+        if (b - a < 0.3 || free?.(floor + tall / 2, (a + b) / 2)) continue
+        const d = (k: number): number => hash(i * 7 + k, row, seed + 31), lime = 0.025 + 0.055 * d(1), far = 0.12 + 0.19 * d(2), tilt = [0.2 * (d(3) - 0.5), 0.15 * (d(4) - 0.5)] as const, p = 4.4 + 9 * d(5) ** 1.5, lean = 0.5 * (d(6) - 0.5)
+        // What has broken off it: two planes that go over a corner and an edge.
+        const off = [7, 11].map((k) => { const w = d(k) * 6.2832; return { x: Math.cos(w), y: Math.sin(w), from: 0.5 + 0.45 * d(k + 1), fall: 0.16 + 0.34 * d(k + 2) } })
+        const c = mix3(mix3([0.5, 0.455, 0.385], [0.44, 0.43, 0.405], d(20)), [0.5, 0.41, 0.3], d(21) > 0.82 ? 0.6 : 0), own = 0.84 + 0.3 * d(22)
+        // Its rows lie close at the rim, for there it turns; the outermost goes back into the wall.
+        const ring = (u: number, m: number): number => { const k = Math.round(u * m), q = [0, 0.01, 0.1]; return k < 3 ? q[k]! : m - k < 3 ? 1 - q[m - k]! : 0.1 + (0.8 * (k - 2)) / (m - 4) }
+        const m = n > 5 ? 7 : 5, w = n > 5 ? 6 : 5
+        const put = (u0: number, v0: number): V3 => {
+          const u = ring(u0, m), v = ring(v0, w), deep = u0 < 1e-6 || v0 < 1e-6 || u0 > 1 - 1e-6 || v0 > 1 - 1e-6, x = u * 2 - 1, y = v * 2 - 1, most = Math.max(Math.abs(x), Math.abs(y), 1e-4), k = most * (Math.abs(x) ** p + Math.abs(y) ** p) ** (-1 / p), [x1, y1] = [x * k, y * k]
+          const z = (a + b) / 2 + x1 * ((b - a) / 2 - 0.05) + lean * y1 * 0.5 * (Math.abs(x1) < 0.999 ? 1 : 0.6), [g0, g1] = [floor + line(z, lower), floor + tall + line(z, upper)], h0 = g0 + (g1 - g0) * below + lime, h1 = g0 + (g1 - g0) * above - lime * (0.6 + 1.1 * d(8)), up = h0 + (h1 - h0) * (y1 * 0.5 + 0.5)
+          let h = far + tilt[0] * x1 + tilt[1] * y1 + 0.05 * hills(x1 * 1.6 + i * 3, y1 * 1.6 + row * 5, seed)
+          for (const o of off) h -= o.fall * Math.max(0, x1 * o.x + y1 * o.y - o.from)
+          h = deep ? -0.2 : Math.max(0.02, h - 0.09 * rise(0.9, 1, Math.max(Math.abs(x1), Math.abs(y1))))
+          return add(at(up, z), out(up, z), h)
+        }
+        skin(s, m, w, put, { c: (_u, _v, q) => mul(mix3(c, LIME, clamp(1.25 * limeAt(q))), own * (q[1] > 34 ? 1 - 0.3 * rise(34, 41, q[1]) : 1)), stuff: LIMEWASH, flip: true })
+      }
+    }, { floor: 'stone', seen: 95 })
+    low += tall
+  }
+}
+/** How much of its lime a point of the cellar has kept, 0 to 1: in patches, more of it in the vault than at the foot. */
+const limeAt = ([x, y, z]: V3): number => rise(0.5, 0.72, 0.5 + 0.36 * hills(x * 0.16 + z * 0.19, y * 0.24, 64) + 0.17 * hills(x * 0.6 + z * 0.7, y * 0.9, 65) + 0.1 * rise(24, 33, y) - 0.05)
 /** How far a stone of the wall stands out. */
 const bulge = (x: number, y: number): number => 0.26 * hills(x * 0.32, y * 0.46, 71) + 0.13 * hills(x * 0.9, y * 1.1, 72)
 
@@ -83,11 +127,13 @@ export function* walls(site: Site): Generator<void, void, void> {
   // The way through it: its sides and what is over one's head, white, rubbed grey at the height of a hip and a milk can.
   site.draw((s) => {
     const deep = (u: number): number => DOOR.out + 0.3 + (DOOR.in - DOOR.out - 0.6) * u, rubbed = (y: number): number => 1 - 0.2 * Math.exp(-(((y - 27) / 2.6) ** 2))
-    const side = (x: number, k: 1 | -1): void => skin(s, 14, 30, (u, v) => { const y = 21.5 + (DOOR.side - 21.5) * v, z = deep(u); return [x + k * (limed(z, y, 11 + k).out - 0.3), y, z] }, { c: (_u, _v, p) => mul(LIME, limed(p[2], p[1], 11 + k).light * rubbed(p[1]) * 0.94), stuff: LIMEWASH, flip: k < 0 })
+    const side = (x: number, k: 1 | -1): void => skin(s, 2, 8, (u, v) => [x, 21.5 + (DOOR.side - 21.5) * v, deep(u)], { c: (_u, _v, p) => mix3([0.34, 0.3, 0.245], [0.52, 0.5, 0.45], limeAt(p)), stuff: LIMEWASH, flip: k < 0 })
     side(DOOR.from, 1)
     side(DOOR.to, -1)
     skin(s, 10, 22, (u, v) => { const a = Math.PI * v; return [midX - Math.cos(a) * halfX, DOOR.side + Math.sin(a) * (DOOR.top - DOOR.side), deep(u)] }, { c: (_u, _v, p) => mul(LIME, limed(p[2], p[0] * 1.4, 15).light * 0.94), stuff: LIMEWASH })
   }, { floor: 'stone', seen: 300 })
+  courses(site, { at: (up, z) => [DOOR.from, 21.5 + up, z], out: () => [1, 0, 0], high: DOOR.side - 21.5, from: DOOR.in, to: DOOR.out - 0.2, seed: 25, fine: () => 6 })
+  courses(site, { at: (up, z) => [DOOR.to, 21.5 + up, DOOR.in + DOOR.out - 0.2 - z], out: () => [-1, 0, 0], high: DOOR.side - 21.5, from: DOOR.in, to: DOOR.out - 0.2, seed: 27, fine: () => 6 })
   // Its sill, hollow from two hundred years of boots.
   site.draw((s) => {
     const y = (x: number, z: number): number => FLOOR + 0.02 - 0.16 * Math.exp(-(((x - 13.4) / 2.6) ** 2)) - 0.25 * rise(49.2, 50.6, z)
@@ -122,16 +168,19 @@ export function* cellar(site: Site): Generator<void, void, void> {
     const a = Math.PI * (1 - (u - wall) / (1 - 2 * wall))
     return [mid + Math.cos(a) * (half - r), spring + Math.sin(a) * (crown - spring - r), z]
   }
-  const ROUND = 82, under = (u: number, z: number): { out: number; light: number } => limed(z, u * ROUND, 3)
-  const lies = (u: number, z: number): V3 => {
-    const p = vault(z, 0)(u), k = under(u, z).out, [nx, ny] = p[1] <= spring ? [Math.sign(mid - p[0]), 0] : [(mid - p[0]) / half, (spring - p[1]) / (crown - spring)], l = Math.hypot(nx, ny) || 1
-    return [p[0] + (nx / l) * k, p[1] + (ny / l) * k, z]
+  // Once over it, by its own metres.
+  const over = Array.from({ length: 241 }, (_, i) => vault(0, 0)(i / 240)), far = over.reduce<number[]>((all, p, i) => [...all, i ? all[i - 1]! + Math.hypot(p[0] - over[i - 1]![0], p[1] - over[i - 1]![1]) : 0], []), round = far.at(-1)!
+  const along = (d: number): { p: V3; n: V3 } => {
+    let i = Math.min(239, Math.floor((d / round) * 240))
+    while (i > 0 && far[i]! > d) i--
+    while (i < 239 && far[i + 1]! < d) i++
+    const [a, b] = [over[i]!, over[i + 1]!], [x, y] = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(x, y) || 1
+    return { p: mix3(a, b, (d - far[i]!) / l), n: [y / l, -x / l, 0] }
   }
-  for (let i = 0; i < 8; i++) {
-    const a = z0 + ((z1 - z0) * i) / 8, deep = (z1 - z0) / 8
-    site.draw((s) => skin(s, 126, 15, (u, v) => lies(u, a + deep * v), { c: (u, v, p) => mul(inner(u, v, p), under(u, a + deep * v).light), stuff: LIMEWASH, flip: true }), { floor: 'stone', seen: 95 })
-    yield
-  }
+  const mortar = (_u: number, _v: number, p: V3): RGB => mix3([0.34, 0.3, 0.245], [0.52, 0.5, 0.45], limeAt(p))
+  for (let i = 0; i < 4; i++) site.draw((s) => skin(s, 42, 3, (u, v) => { const { p } = along(round * u); return [p[0], p[1], z0 + ((z1 - z0) * (i + v)) / 4] }, { c: mortar, stuff: LIMEWASH, flip: true }), { floor: 'stone', seen: 95 })
+  courses(site, { at: (up, z) => { const { p } = along(up); return [p[0], p[1], z] }, out: (up) => along(up).n, high: round, from: z0, to: z1, seed: 3, fine: (up) => (up < 12 || up > round - 12 ? 6 : 4) })
+  yield
   // The stone behind it, plain, and there from any distance: on a weak machine the far end of the vault is not drawn, and there one had looked out into the meadow; nor is it for the far shadow, and without the house over it the sun
   // had shone through it (a stranger, 2027-01-01).
   site.draw((s) => {
@@ -150,12 +199,17 @@ export function* cellar(site: Site): Generator<void, void, void> {
   site.draw((s) => {
     const top = (x: number): number => spring + (crown - spring) * Math.sqrt(Math.max(0, 1 - ((x - mid) / half) ** 2)) + 0.6
     const end = (a: number, b: number, low: (x: number) => number, z: number, flip: boolean, nu: number): void =>
-      skin(s, nu * 3, 28, (u, v) => { const x = a + (b - a) * u, y = low(x) + Math.max(0.05, top(x) - low(x)) * v; return [x, y, z + (flip ? -1 : 1) * limed(x, y, 9).out] }, { c: (u, v, p) => mul(inner(u, v, p), limed(p[0], p[1], 9).light), stuff: LIMEWASH, flip })
+      skin(s, nu, 6, (u, v) => { const x = a + (b - a) * u, y = low(x) + Math.max(0.05, top(x) - low(x)) * v; return [x, y, z] }, { c: mortar, stuff: LIMEWASH, flip })
     end(x0 - 0.5, DOOR.from, () => FLOOR - 0.6, z1, true, 14)
     end(DOOR.to, x1 + 0.5, () => FLOOR - 0.6, z1, true, 10)
     end(DOOR.from, DOOR.to, arch, z1, true, 12)
     end(x0 - 0.5, x1 + 0.5, () => FLOOR - 0.6, z0, false, 24)
   }, { floor: 'stone', seen: 130 })
+  yield
+  const vaulted = (x: number): number => spring + (crown - spring) * Math.sqrt(Math.max(0, 1 - ((x - mid) / half) ** 2)), foot = FLOOR - 0.6
+  for (const [from, to] of [[x0 - 0.2, DOOR.from], [DOOR.to, x1 + 0.2]] as const) courses(site, { at: (up, x) => [x, foot + up, z1], out: () => [0, 0, -1], high: crown - foot, from, to, seed: 9 + to, fine: () => 6, free: (up, x) => foot + up > vaulted(x) + 1 })
+  courses(site, { at: (up, x) => [x, DOOR.top + 0.1 + up, z1], out: () => [0, 0, -1], high: 1.9, from: DOOR.from, to: DOOR.to, seed: 15, fine: () => 4 })
+  courses(site, { at: (up, x) => [x0 + x1 - x, foot + up, z0], out: () => [0, 0, 1], high: crown - foot, from: x0 - 0.2, to: x1 + 0.2, seed: 21, fine: () => 4, free: (up, x) => foot + up > vaulted(x) + 1 })
   site.draw((s) => {
     const g: RGB = [0.5, 0.5, 0.5]
     s.quad([x0 - 1, 20, z0], [x1 + 1, 20, z0], [x1 + 1, 43, z0], [x0 - 1, 43, z0], [0, 0, 1], g, 0)

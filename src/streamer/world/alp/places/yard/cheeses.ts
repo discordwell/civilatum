@@ -4,7 +4,7 @@ import { UPRIGHT } from '../../../hero/rolls'
 import { hills, rise } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { ALP } from '../../stuff'
-import { cord, lathe, skin, stone } from './form'
+import { cord, lathe, lid, skin, stone } from './form'
 import { label, side } from './label'
 import { piece, thing } from './lay'
 import { FLOOR, ROOM } from './stone'
@@ -192,6 +192,18 @@ function rag(s: Sink, wide: number, before: number, behind: number, over: number
   }, { c: (_u, v) => mul(c, 1 + 0.06 * hills(v * 20, n, n)), stuff: ALP.wool, flip })
 }
 
+/** A skimmer, as it hangs: its dish below, looking into the room, and a flat handle that ends in a hook over its peg. */
+function skimmer(s: Sink): void {
+  const beat = (x: number, y: number): number => 0.02 * hills(x * 1.9, y * 1.9, 4)
+  skin(s, 30, 8, (u, v) => { const a = u * 2 * Math.PI, r = 1.78 * Math.min(1, v * 1.06), lip = v > 0.95 ? -0.07 : 0; return [Math.cos(a) * r, Math.sin(a) * r, 0.34 * (r / 1.78) ** 2 + beat(Math.cos(a) * r, Math.sin(a) * r) + lip] }, { c: (_u, v) => mul(COPPER, v > 0.9 ? 1.15 : 0.95), stuff: ALP.brass, flip: true })
+  // Its holes, in rings, by eye.
+  for (let i = 0; i < 31; i++) { const ring = i < 1 ? 0 : i < 7 ? 1 : i < 18 ? 2 : 3, a = ((i * 2 * Math.PI) / [1, 6, 11, 13][ring]!) + ring, r = ring * 0.43, [x, y] = [Math.cos(a) * r, Math.sin(a) * r], z = 0.34 * (r / 1.78) ** 2 + beat(x, y) + 0.02, q = 0.085 + 0.02 * dice(i); lid(s, Array.from({ length: 8 }, (_, k): V3 => [x + Math.cos((k / 8) * 6.2832) * q, y + Math.sin((k / 8) * 6.2832) * q, z]), [0, 0, 1], [0.03, 0.02, 0.016], ALP.soil) }
+  const half = (y: number): number => 0.17 + 0.16 * rise(3.4, 1.2, y) + 0.05 * rise(9, 11, y)
+  skin(s, 8, 16, (u, v) => { const a = u * 2 * Math.PI, y = 0.95 + 10.1 * v; return [Math.cos(a) * half(y) + 0.02 * hills(y, 2, 8), y, 0.27 + 0.1 * rise(2.2, 1.2, y) + Math.sin(a) * 0.07] }, { c: mul(IRON, 1.5), stuff: ALP.iron, flip: true })
+  cord(s, [[0, 10.9, 0.28], [0, 11.5, 0.3], [0, 11.85, 0.05], [0, 11.6, -0.25], [0, 11.2, -0.3]], 0.12, mul(IRON, 1.5), ALP.iron, 7)
+  for (const y of [1.15, 1.5]) stone(s, [0, y, 0.44], [0.1, 0.1, 0.06], COPPER, ALP.brass, 3, 7)
+  cord(s, [[0, 11.55, -0.9], [0, 11.62, 0.55]], 0.2, [0.5, 0.38, 0.24], ALP.beam, 8)
+}
 export function* store(site: Site): Generator<void, void, void> {
   const back = ROOM.z0 + 4
   rack(site, HIS.x, back, 6, 1, 3)
@@ -210,6 +222,8 @@ export function* store(site: Site): Generator<void, void, void> {
     skin(s, 10, 5, (u, v) => { const a = u * 2 * Math.PI, k = Math.sin(Math.PI * (0.08 + 0.84 * v)) ** 0.5; return [(v - 0.5) * 2.9, 0.22 + Math.sin(a) * 0.17 * k, Math.cos(a) * 0.5 * k] }, { c: [0.5, 0.36, 0.2], stuff: ALP.board, flip: true })
     for (let i = 0; i < 60; i++) { const x = (dice(i) - 0.5) * 2.3, z = (dice(i + 70) - 0.5) * 0.7; cord(s, [[x, 0.1, z], [x * 1.05, -0.28, z * 1.25 + 0.05]], 0.035, [0.6, 0.54, 0.4], ALP.straw, 3) }
   }, seen: 50 }, [0, 0.03])
+  // What the kettle is skimmed with hangs beside the door, over his head: the morning stands in it. (That wall had been one black sheet: an art director, 2027-01-02.)
+  thing(site, 'cellar.skimmer', [5.3, FLOOR + 7.3, ROOM.z1 - 0.62], Math.PI, { draw: skimmer, seen: 90 }, [0, 0.05])
   // A lantern on a long hook from the vault.
   thing(site, 'cellar.lantern', [19.4, FLOOR + 14.6, 22.7], 0.3, { draw: (s) => lantern(s), seen: 90 })
   site.draw((s) => cord(s, [[19.4, 41, 22.52], [19.4, FLOOR + 15.3, 22.5], [19.4, FLOOR + 14.72, 22.54], [19.4, FLOOR + 14.58, 22.7], [19.4, FLOOR + 14.72, 22.88]], 0.075, IRON, ALP.iron, 6), { seen: 90 })

@@ -286,10 +286,12 @@ ${GROWN}
 ${WOODEN}
 ${WOODSTUFF}
 #endif
+#if (ANY_OTHER || OF==2) && !defined(HERO)
+${SHAFT}
+#endif
 #ifdef HERO
 ${HIS}
 #elif ANY_OTHER
-${SHAFT}
 ${KITH}
 #elif OF<5
 ${KIN}

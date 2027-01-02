@@ -187,7 +187,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     else if(am.x>am.z){ q=aside; q2=am.y>am.z?above_:ahead_; next_=max(am.y,am.z); }
     else { q=ahead_; q2=am.y>am.x?above_:aside; next_=max(am.y,am.x); }
     two=.5*smoothstep(.62,1.,next_/max(most,1e-3));
-    if(MAY_STONE&&k==A_ROCK&&own!=0.){
+    if(MAY_STONE&&(k==A_ROCK||k==A_LIME)&&own!=0.){
       // Each stone is turned in its own way, and every other one is a mirror image: nothing on one is seen again on the next.
       float a=own*57., c_=cos(a), s_=sin(a), m_=fract(own*29.+.5)>.5?1.:-1.;
       q=vec2(c_*q.x-s_*q.y,(s_*q.x+c_*q.y)*m_); q2=vec2(c_*q2.x-s_*q2.y,(s_*q2.x+c_*q2.y)*m_);
@@ -433,11 +433,15 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     vec4 b=alps(T_FIBRE,q.yx,qx.yx,qy.yx,2.6);
     float lift=.62*t.b+.5*(mid.r-.5)+.42*(big.g-.5)+.16*fine, old_=smoothstep(.48,.515,lift), off_=smoothstep(.545,.585,lift), rim=(old_*(1.-old_)+off_*(1.-off_))*4.;
     // (The stone under it is a shade darker and no more: with the relief of a boulder in it each patch was a black blot in the half light, and the brush had combed the whole wall: an art director, 2027-01-01.)
+// Where no lime has held (whoever builds says it by the colour) it is a stone that somebody has struck: broken faces, grit, a vein, and nothing of the brush.
+    float bare_=1.-smoothstep(.5,.58,max(c.r,c.g)*.9+.1*lift);
+    vec3 stone=c*(1.+1.1*(t.b-.5)+.75*fine+.2*(mid.g-.5));
     vec3 col=c*(.97+.1*(b.b-.5)+.34*fine+.2*(mid.g-.5)+.22*(t.b-.5));
     col=mix(col,c*vec3(.95,.9,.79)*(.96+.24*fine+.08*(b.b-.5)),old_);
     col=mix(col,c*vec3(.87,.82,.74)*mix(.88,1.12,t.b)*(1.+.45*fine),off_);
-    n=tilted(n,leans(b,T_FIBRE).yx*.12*(1.-off_)+leans(t,ta)*mix(.26,.4,off_),qx,qy,px,py);
-    open_*=mix(.78,1.,smoothstep(.1,.5,t.a))*(1.-.22*rim*near_);
+    col=mix(col,stone,bare_);
+    n=tilted(n,leans(b,T_FIBRE).yx*.12*(1.-max(off_,bare_))+leans(t,ta)*mix(mix(.26,.4,off_),.75,bare_),qx,qy,px,py);
+    open_*=mix(mix(.78,.6,bare_),1.,smoothstep(.1,.5,t.a))*(1.-.22*rim*near_*(1.-bare_));
     c=col;
   }else if(MAY_STONE&&k==A_CRUST){
     vec4 l=alps(T_LICHEN,q*1.9+stretch,qx*1.9,qy*1.9,1.);
