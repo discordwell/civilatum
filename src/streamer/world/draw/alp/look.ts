@@ -213,6 +213,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   // ---- how the tree has grown: its years, wherever somebody has cut through them, and what goes round its branches
   float years_=0., sides_=0., eye_=9.;
   vec2 branch_=vec2(9.);
+#if OF==0||OF==1
   if(MAY_TIMBER&&k<=A_SHINGLE&&!end_&&lies==0){
     float w_=max(size.y,.2), v=q.y-(side_?w_*.5:0.);
     if(many_){
@@ -254,6 +255,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
       years_=yearsOf(max(r,0.));
     }
   }
+#endif
   vec2 qx=dFdx(q), qy=dFdy(q), rx=dFdx(q2), ry=dFdy(q2);
   if(length(qx)+length(qy)>3.*(length(px)+length(py))+1e-6){ qx=vec2(length(px),0.); qy=vec2(0.,length(py)); }
   vec2 sunq=runs(key-n*dot(key,n),n,qx,qy,px,py)/max(dot(n,key),.1), dq=runs(vec3(0.,-1.,0.),n,qx,qy,px,py);
@@ -398,14 +400,15 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     // It begins in the joints and at the edges, and goes down from there as the water does; high up on the sunny side there is none.
     float drip_=blots(vec2((p.x+p.z*.8)/3.1,p.y/21.)).g, joint_=1.-smoothstep(0.,side_?.55*min(1.,size.y*.3):.55,min(edge,seam_));
     float algae=smoothstep(.5,.95,wetness+.45*joint_+.9*(drip_-.55)+.4*(.5-t.b)+.35*fine)*clamp(damp*2.+north*.8,0.,1.)*(.35+.65*max(joint_,damp));
-    if(k==A_SHINGLE) algae=max(algae*.6,smoothstep(.55,.85,.62*north+.75*(big.b-.5)+.8*(mid.r-.5)+.5*(1.-smoothstep(0.,.5,min(edge,butt)))+.3*hollow));
+    if(k==A_SHINGLE) algae=max(algae*.6,smoothstep(.55,.85,.62*north+.75*(big.b-.5)+.8*(mid.r-.5)+.5*(1.-smoothstep(0.,.5,min(edge,butt)))+.3*hollow)*mix(.3,1.,1.-smoothstep(.05,.7,min(edge,butt)+.5*(t.b-.5))));
     float tuft=fresh?0.:algae*smoothstep(.2,.6,algae+.3*(f.b-.5));
     vec4 l=near_>0.||k==A_SHINGLE||k==A_BEAM?alps(T_LICHEN,q*.93+stretch*1.7,qx,qy,.8):vec4(0.);
     float r_=0.;
     if(!fresh&&!end_) col=lichened(col,l,(.36*rain*smoothstep(.45,.75,big.b*.6+mid.b*.4)+(k==A_SHINGLE?.16:0.))*step(dry_,.5),sunny*step(.6,id.y),r_);
     col=mix(col,mix(vec3(.2,.25,.09),vec3(.42,.47,.16),clamp(f.b*1.2-.1,0.,1.))*(.7+.5*t.b),tuft*.68);
-    how.z=mix(how.z,.6,tuft); how.w=mix(how.w,.4,tuft);
-    how.x*=.4+1.1*t.b*(1.-tuft);
+    // (It lies flat on the wood, a stain more than a fur: with a nap as of moss it held the sky, and seen along a roof in the shade each patch was teal: two art directors, 2027-01-02.)
+    how.z=mix(how.z,.05,max(tuft,.6*algae)); how.w=mix(how.w,.12,tuft);
+    how.x*=.4+1.1*t.b*(1.-max(tuft,.8*algae));
     c=col;
   }else if(MAY_TIMBER&&k==A_BARK){
     vec3 air_=blots(q/39.+own*3.);
