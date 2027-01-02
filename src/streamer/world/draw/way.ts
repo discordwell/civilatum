@@ -37,6 +37,15 @@ export const outOfTheWay = new Set<string>()
  * sees is why one looks at that picture at all; `soft`: as all, but however large it is, for the eye does not see it; `tree`. */
 export type Whose = 'all' | 'lure' | 'lives' | 'soft' | 'tree'
 export const whoseIs = (p: Pick<Prop, 'id' | 'solid' | 'lures'>): Whose => (p.lures ? 'lure' : isTree(p.id) ? 'tree' : p.solid ? 'all' : 'soft')
+/** What is thin (Prop.thins: a field of wire netting, a rope) is no house however long it is, and nearer to the lens than this, in metres, two wheels, it is a black bar over half of the picture, its foot of glass where the lens begins to see (two art directors, 2027-01-02). There it does not only get thinner
+ * but goes, all of it; unless it is so near to him, or he would ride at what nobody sees. */
+const WIRE = { lens: 4, back: 5.5, him: 2.6 } as const
+export function atTheLens(m: V3, axes: readonly V3[], him: V3, shot: Shot, was = false): boolean {
+  const off = (p: V3): { far: number; to: V3 } => { const d = sub(p, m), near = axes.reduce((q, a) => { const l = len(a) || 1, u = dot(d, a) / l; return add(q, a, Math.max(-l, Math.min(l, u)) / l) }, m); return { far: len(sub(p, near)), to: near } }
+  const lens = off(shot.at), d = sub(lens.to, shot.at), him_ = sub(him, shot.at)
+  // (And not when it lies behind the lens.)
+  return lens.far < (was ? WIRE.back : WIRE.lens) && (lens.far < 1 || dot(d, him_) > -0.25 * len(d) * len(him_)) && off(him).far > WIRE.him
+}
 /** Has it to go? `m` is its middle, the others half of its sides; `him`: the middle of him, two metres over his foot; `was`: it is gone already. */
 export function hides(m: V3, x: V3, y: V3, z: V3, him: V3, shot: Shot, whose: Whose, was = false): boolean {
   if (Math.max(len(x), len(y), len(z)) > (shot.still ? HOUSE * STILL : whose === 'all' || whose === 'lure' ? HOUSE : LARGE)) return false
@@ -116,6 +125,14 @@ export function goings() {
     },
     /** Nothing farther from the eye than that can hide him. */
     far: (): number => (shot ? len(sub(him, shot.at)) : 0),
+    /** How much of what is thin has gone: as far as 1 it only gets thinner, and from there to 2 it goes (surface.ts). */
+    thin(who: unknown, m: V3, x: V3, y: V3, z: V3): number {
+      if (!shot || !softly) return this.of(who, m, x, y, z, 'all')
+      const key = `thin ${who}`, o = all.get(key), is = atTheLens(m, [x, y, z], him, shot, o?.is), u = Math.max(0, Math.min(1, (o?.u ?? 0) + (o?.tick === now ? 0 : is ? step : -step)))
+      if (u || is) all.set(key, { u, is, goes: is, tick: now, picture, last: now })
+      else all.delete(key)
+      return u + Math.max(u, this.of(who, m, x, y, z, 'all'))
+    },
     /** How much of it is gone, 0 to 1. `one`: it is of several pieces, and the first that asks in a picture has the answer for all of them. */
     of(who: unknown, m: V3, x: V3, y: V3, z: V3, whose: Whose, one = false): number {
       if (!shot) return 0

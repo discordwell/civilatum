@@ -115,3 +115,15 @@ test('on the alp what he stands on never goes, however it is tilted, and what ha
   expect(was).toBe(1)
   expect(back).toBe(0)
 })
+// A field of the hens' fence stood on the line of the lens: a black pipe with three corners over the whole height of a lovely morning, its lower half of glass (two art directors, 2027-01-02).
+test('wire right before the lens goes whole and softly, however long it is; farther off it stays, and so it does near him', () => {
+  const all = goings(), net = (tick: number, x: number, at = him): number => { all.look(tick, { ...shot, on: at }, SOFTLY); return all.thin('net', [x, 6, 0], [0.4, 0, 0], [0, 6, 0], [0, 0, 7.5]) }
+  const near = Array.from({ length: 20 }, (_, i) => net(100 + i, -7))
+  expect(near.at(-1)).toBe(2)
+  // First it gets thinner, and then it goes: nothing of it jumps.
+  expect(Math.max(...near.slice(1).map((u, i) => u - near[i]!))).toBeLessThan(0.2)
+  for (let i = 0; i < 20; i++) net(200 + i, -3.5)
+  expect(net(221, -3.5)).toBe(0)
+  for (let i = 0; i < 20; i++) net(300 + i, -6, [-5, 1.95, 0])
+  expect(net(321, -6, [-5, 1.95, 0])).toBe(0)
+})
