@@ -97,7 +97,7 @@ export function holdsAll(at: V3, him: Him, wide: number, shape: number, left: nu
 }
 /** His face, both hands, what he stands on and all of whoever sits on him, and no more: the rest of his cheese is out of it. `foot`: so high over the ground that begins. */
 export function portrait(at: V3, him: Him, shape: number, left: number, foot: number): { yaw: number; tilt: number; wide: number } {
-  const on: V3 = [0, 1, 2].map((k) => him.sole[k]! + (him.eyes[k]! - him.sole[k]!) * (foot / EYES)) as unknown as V3, low = steep(at, on), top = steep(at, [him.top[0], him.top[1] + ROOM.more, him.top[2]]), flat = Math.hypot(him.eyes[0] - at[0], him.eyes[2] - at[2]) || 1
+  const on: V3 = [0, 1, 2].map((k) => him.sole[k]! + (him.eyes[k]! - him.sole[k]!) * (foot / EYES)) as unknown as V3, low = steep(at, on), top = steep(at, [him.top[0], him.top[1] + TIPS, him.top[2]]), flat = Math.hypot(him.eyes[0] - at[0], him.eyes[2] - at[2]) || 1
   // His foot is at the edge of it and the tips of the feelers are `over` under the other: of a picture that looks up by `tilt`, half as high as `t`.
   let tilt = (low + top) / 2, t = 1
   for (let i = 0; i < 6; i++) {
@@ -107,8 +107,15 @@ export function portrait(at: V3, him: Him, shape: number, left: number, foot: nu
   const wide = clamp(2 * Math.atan(t), LENS.least, LENS.most), side = Math.atan(left * Math.tan(wide / 2) * shape)
   return { wide, tilt, yaw: Math.atan2(him.eyes[2] - at[2], him.eyes[0] - at[0]) + side }
 }
+/** In a portrait there is less room over the feelers than ROOM has, or it is one of the sky. */
+const TIPS = 0.3
 /** As far as his hands reach to each side of his nose, and a little, in metres. */
 const HANDS = 1.75
+/** From a point that a place has chosen he is as large as always and stands where he always does, and looks into the wide side: for an eye that goes along with him and is his own in all but where it is. */
+export function asAlways(own: Eye, s: State, at: V3, shape: number, high = half(WIDE.high)): Eye {
+  const him = himOf(s), wide = widthFor(at, him, high, shape), { yaw } = s.ride, x = him.eyes[0] - at[0], z = him.eyes[2] - at[2], l = Math.hypot(x, z) || 1, side = (Math.cos(yaw) * -z - Math.sin(yaw) * x) / l, a = composes(at, him, wide, shape, LEFT * clamp(side * 2.5, -1, 1) * broad(shape))
+  return { ...own, at, up: [0, 1, 0], wide, aim: [at[0] + Math.cos(a.yaw) * 10, at[1] + Math.tan(a.tilt) * 10, at[2] + Math.sin(a.yaw) * 10] }
+}
 /** What has to be in a picture from its lowest point to its highest: he on his cheese and whoever sits on him; or he alone, lying or sitting there after a fall, his middle so high over what he sits on and the tips of his ears so high over that. */
 export interface Span { low: V3; top: V3; /** By so much the lowest of him is nearer to the lens than that, in metres: the near edge of his cheese. */ near: number }
 const NEARER = 0.85

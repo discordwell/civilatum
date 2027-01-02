@@ -1,9 +1,9 @@
 import { add, clamp, dot, mix3, sub, unit, type V3 } from '../../../../deadwatch/ending/mesh'
-import { both as pictures } from '../../../ride/compose'
+import { asAlways, both as pictures } from '../../../ride/compose'
 import type { Eye, Site, State } from '../../../types'
 import { COCK_ID, type CockMe } from './cock'
 import { chased, flockOf } from './flock'
-import { BEND, COCK_AT, EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, RIDGE, ROOF, SOUTH, WINDOW } from './plan'
+import { BEND, COCK_AT, EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, NORTH, RIDGE, ROOF, SOUTH, WEST, WINDOW } from './plan'
 
 // The eyes of the fright. Whoever is run after is seen from before or from the side, or one would not see by whom: his own eye is where they are.
 
@@ -45,6 +45,17 @@ const EYES: Readonly<Record<Shot, (him: V3, them: V3) => readonly [at: V3, aim: 
   room: (him) => [CORNER, add(him, [-1, 0.5, 0.8]), long(CORNER, him, 0.27)],
   window: (him) => both(STRAW, him, [EAST, WINDOW.sill + 3, WINDOW.z]),
 }
+/** In the house whoever goes along behind him has the thrown spruce and the perch behind his head all the time, and the nests before the lens: in all six pictures of a ride (two art directors, 2027-01-02). Both lie from west to east, and whoever looks along them has them beside him. So the lens stands at one end of the room or the
+ * other, goes along with him and turns with nobody; which of these it is, ride/seeks.ts says. How far off from him, to the east and to the south, and how high. */
+const ENDS: readonly V3[] = [[-8.5, 4.6, 0], [7.6, 3.6, 7.6], [-6.5, 3.4, 0], [3.3, 3.6, 5.7], [-5.6, 4.6, -5.2], [5.2, 4.6, -5.2]]
+/** So near to the walls it may stand, and to the one with the nests, whose lid had filled a quarter of the picture; and nearer to him it is higher, and looks over what stands beside him. */
+const WALL = 1.5, NESTS = 7, LEAST = 7
+function home(s: State, shape: number, own: Eye): Eye | null {
+  const { at } = s.ride, [x, y, z] = at
+  if (s.fall || s.rail || s.hang || s.held || s.ride.kind !== 'wheel' || x < WEST || x > EAST || z < NORTH || z > SOUTH - 1.2 || y < HOUSE.floor - 0.6 || y > HOUSE.floor + 1) return null
+  const [first, ...or] = ENDS.map(([dx, up, dz]) => { const ox = clamp(x + dx, WEST + WALL, EAST - WALL), oz = clamp(z + dz, NORTH + NESTS, SOUTH - WALL); return asAlways(own, s, [ox, y + up + 0.35 * Math.max(0, LEAST - Math.hypot(ox - x, oz - z)), oz], shape) })
+  return { ...first!, or }
+}
 export function film(site: Site): void {
   // The postcard, with a long lens, for that makes giants of them: whoever stands still on the path sees what goes about behind the wire.
   site.lens({ id: 'hens.card', at: [-103, 27, 155], half: [7, 7, 7], blend: 1.6, idle: 0.8, eye: (s, shape, own) => (s.fall ? null : { ...own, at: [-95.7, 25.4, 176.8], aim: [-130.6, 30.9, 116.2], up: [0, 1, 0], wide: shape < 1 ? 0.72 : 0.47, both: true }) })
@@ -80,4 +91,6 @@ export function film(site: Site): void {
       return { ...own, at: add(aim, sub(at, aim), shape < 1 && shot !== 'room' && shot !== 'ladder' ? 1.35 : 1), aim, up: [0, 1, 0], wide: shape < 1 ? wide * 1.25 : wide, both: true, also: them, near: 0 }
     },
   })
+  // And who is in there without anybody after him.
+  site.lens({ id: 'hens.home', at: [HOUSE.x, HOUSE.floor + 4, HOUSE.z], half: [HOUSE.hx + 1, 6, HOUSE.hz + 1], blend: 0.9, eye: home })
 }
