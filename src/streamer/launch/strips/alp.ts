@@ -34,7 +34,7 @@ const cheese = (sink: Sink, s: State, o: V3, yaw: number, roll: number, lean = 0
 /** He without it, with his soles at the origin of `f`, as `p` has him. */
 function posed(sink: Sink, s: State, f: Frame, p: Pose, shot: Shot, frames: HeroFrames = {}): HeroFrames {
   const lid = mouse(sink, { ...s, act: null, foot: f }, f, p, 1, shot, frames)
-  tower(sink, s, lid, frames.body)
+  tower(sink, s, lid, frames)
   return frames
 }
 /** Arms in the air, legs still running. */

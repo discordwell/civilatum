@@ -3,6 +3,7 @@ import { local } from '../../roll/head'
 import type { Pose } from '../../roll/pose'
 import { block, ink, oak, white } from '../../roll/props/kit'
 import { STUFF, type Frame, type Sink, type V3 } from '../types'
+import type { Dome } from './dome'
 import { scale, size } from './frame'
 import { small } from './round'
 
@@ -19,6 +20,8 @@ export interface HeroFrames {
   /** His head, looking along +x, and the crown of his helmet: for what a ride has left on him (worn.ts). */
   head?: Frame
   lid?: Frame
+  /** What is round on top of it all, for whoever sits there: the crown of the last hat, or of his helmet. By hats.ts */
+  seat?: Dome
   /** At the black centre of the mouth, x out, for the last push of the camera. */
   mouth?: Frame
 }

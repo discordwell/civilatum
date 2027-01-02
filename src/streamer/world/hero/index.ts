@@ -21,14 +21,14 @@ export function hero(sink: Sink, s: State, w: World, shot: Shot, frames: HeroFra
   if (s.foot) {
     const lid = onFoot(sink, s, s.foot, shot, frames)
     knitted(sink, s, start)
-    return tower(sink, s, lid, frames.body)
+    return tower(sink, s, lid, frames)
   }
   if (s.ride.kind === 'car') {
     const from = sink.n
     const driver = car(sink, s, s.ride, shot)
     const lid = s.fall ? fall(sink, s, s.fall, shot, frames, driver)
       : mouse(sink, s, driver.foot, driver.p, Math.sign(driver.eye) || -1, shot, frames, driver.reins)
-    const top = tower(sink, s, lid, frames.body)
+    const top = tower(sink, s, lid, frames)
     if (!s.bugs.includes('hugeCar')) return top
     // He and it and everything on his head, so much too big.
     const grown = (p: ArrayLike<number>, i = 0) => [0, 1, 2].map((k) => s.ride.at[k] + (p[i + k] - s.ride.at[k]) * HUGE) as unknown as V3
@@ -38,7 +38,7 @@ export function hero(sink: Sink, s: State, w: World, shot: Shot, frames: HeroFra
   } else {
     const lid = s.fall ? fall(sink, s, s.fall, shot, frames) : s.hang ? hang(sink, s, s.ride, s.hang, shot, frames) : wheel(sink, s, s.ride, w, shot, frames)
     knitted(sink, s, start)
-    return tower(sink, s, lid, frames.body)
+    return tower(sink, s, lid, frames)
   }
 }
 export { mirror, type Expression } from './mirror'

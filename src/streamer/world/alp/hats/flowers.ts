@@ -1,4 +1,4 @@
-import type { Frame } from '../../types'
+import type { Frame, Hat } from '../../types'
 import { each, hat, round } from '../../hats/millinery'
 import { at, blade, bump, clamp, dice, fits, hilly, hinged, leafy, outward, smooth, spoon, spot, strap, tau, through, type V3 } from './make'
 
@@ -88,7 +88,7 @@ const daisy = (i: number) => {
     }),
   ] as const
 }
-export const daisies = fits(hat('daisies', 0.16, 0.14, 1, {
+export const daisies: Hat = { ...fits(hat('daisies', 0.16, 0.14, 1, {
   reach: 1.25, cell: 0.05, paints: { white: 0xefe9da, pink: 0xe58aa2, yolk: 0xf0b01c, rust: 0xb8741a, green: 0x6d9440, dark: 0x4c6d30 },
   skins: [
     ...Array.from({ length: DAISIES }, (_, i) => daisy(i)).flat(),
@@ -98,7 +98,7 @@ export const daisies = fits(hat('daisies', 0.16, 0.14, 1, {
       return { stuff: 'greens', paint: ['green', 'dark'], worn: 1, patch: (p: V3) => 0.5 + 0.8 * hilly(p[0] * 5, p[1] * 5, p[2] * 5, i), line: { path: through(spot(a, ROUND - 0.02, 0.14 + tips(a)), spot(a - 0.18, ROUND - 0.02, y + tips(a - 0.18)), spot((a + b) / 2, ROUND + 0.015, y - 0.02 + tips((a + b) / 2)), spot(b + 0.12, ROUND - 0.01, y + 0.01 + tips(b + 0.12)), spot(b - 0.1, ROUND + 0.03, y + 0.02 + tips(b - 0.1)), spot(b - 0.1 - end, ROUND + 0.05 + end * 0.2, y - 0.04 + 0.2 * end * dice(i + 60) + tips(b - 0.1 - end))), r: (t: number) => 0.028 - 0.007 * t, steps: 12, sides: 6 } } as const
     }),
   ],
-}), { hollow: [[0, 0.68], [0.05, 0.64], [0.09, 0.5]], crown: [[0, 0.6], [0.1, 0.75]] })
+}), { hollow: [[0, 0.68], [0.05, 0.64], [0.09, 0.5]], crown: [[0, 0.6], [0.1, 0.75]] }), ring: true }
 
 /** The clock of a dandelion, on what is left of its stalk. In the wind one parachute after the other lets go (alp/hats/live.ts says how many have, the vertex leaves them out: draw/toys.ts); when he stands still none does. Bald it is a pincushion with freckles. */
 export const SEEDS = 104
