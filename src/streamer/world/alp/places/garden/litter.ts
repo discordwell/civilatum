@@ -74,18 +74,20 @@ export function petals(next: () => number): { s: number; t: number; yaw: number;
   }
   return down
 }
-/** A leaf of the beans that has gone yellow: dry, so its rim has rolled in and its tip curled up, one side more than the other. */
+/** A leaf of the beans that has gone yellow. It lies as a leaf lies that has come down: its rib arched, its two halves bowed down from that, so that it touches the ground with one side and its tip and there is air under the rest; its other margin has rolled back a little. (Folded up along its rib, with its foot bent down, it was a paper bag: two art directors, 2027-01-02.) */
 const yellow = (n: number): Prop => {
   const draw = (s: Sink, far: boolean): void => {
     const own = n * 31, long = 1.5 + 0.2 * dice(own), side = n > 1 ? 1 : -1, [c, q] = [Math.cos(n * 1.9), Math.sin(n * 1.9)]
     sheet(s, (u, v) => {
       // A heart with a drawn-out tip, all of its outline one bent line.
-      const a = Math.abs(u), w = 0.64 * long * 0.62 * (Math.sin(Math.PI * Math.min(1, 0.04 + 0.96 * v ** 0.62)) ** 0.78) * (1 + 0.05 * Math.sin(v * 9 + own + u)), rolled = rise(0.55, 1, a) ** 1.5 * (u * side > 0 ? 0.3 : 0.14) + 0.03 * Math.sin(v * 9 + u * 4 + own) * a
-      const x = long * (v - 0.5) * (1 - 0.1 * v * v) - 0.1 * a * a * (1 - v) * long, y = 0.05 + 0.1 * Math.sin(Math.PI * v) + 0.34 * rise(0.66, 1, v) ** 1.7 + a * w * 0.34 + rolled, z = u * w * (1 - 0.5 * rolled) + side * 0.12 * v * v
+      const a = Math.abs(u), w = 0.64 * long * 0.62 * (Math.sin(Math.PI * Math.min(1, 0.04 + 0.96 * v ** 0.62)) ** 0.78) * (1 + 0.05 * Math.sin(v * 9 + own + u) + 0.03 * Math.sin(v * 21 + own * 3 + u * 2)), back = u * side > 0
+      // (Between two of its veins it is a little higher.)
+      const rib = 0.05 + 0.27 * Math.sin(Math.PI * clamp(0.1 + 0.9 * v)) ** 0.8 + 0.07 * rise(0.82, 1, v), falls = (back ? 0.3 : 0.46) * w * a ** 1.9, curls = back ? 0.16 * w * rise(0.62, 1, a) ** 1.6 : 0, quilted = 0.012 * Math.sin(v * 24 - a * 7) * Math.sin(Math.PI * Math.min(1, a * 1.15))
+      const x = long * (v - 0.5) * (1 - 0.06 * v * v) - 0.1 * a * a * (1 - v) * long, y = Math.max(rib - falls + curls + quilted, 0.02 + 0.01 * a), z = u * w * (1 - 0.2 * a * a) + side * 0.12 * v * v
       return [0.2 + x * c - z * q, y, -0.5 + x * q + z * c]
     }, { kind: 'bean', net: far ? [6, 11] : [14, 30], c: (u, v) => mix3(mix3([0.66, 0.52, 0.14], [0.52, 0.47, 0.16], rise(0.3, 0.7, dice(own + 3) + 0.5 * Math.sin(v * 4 + u * 2))), [0.4, 0.25, 0.1], clamp(0.75 * rise(0.7, 1, Math.abs(u)) * (0.5 + 0.5 * Math.sin(v * 11 + own)) + 0.7 * rise(0.86, 1, v))) })
     // The stalk it hung on.
-    stalk(s, [[0.2 - 0.52 * long * c, 0.06, -0.5 - 0.52 * long * q], [0.2 - 0.75 * long * c, 0.1, -0.5 - 0.75 * long * q], [0.2 - 0.95 * long * c + 0.1, 0.05, -0.5 - 0.95 * long * q]], (u) => 0.03 + 0.012 * u, [0.5, 0.42, 0.18], { round: far ? 3 : 6, bits: far ? 1 : 3 })
+    stalk(s, [[0.2 - 0.5 * long * c, 0.13, -0.5 - 0.52 * long * q], [0.2 - 0.75 * long * c, 0.1, -0.5 - 0.75 * long * q], [0.2 - 0.95 * long * c + 0.1, 0.05, -0.5 - 0.95 * long * q]], (u) => 0.03 + 0.012 * u, [0.5, 0.42, 0.18], { round: far ? 3 : 6, bits: far ? 1 : 3 })
   }
   return { id: `garden.yellow ${n}`, draw: (s) => draw(s, false), far: (s) => draw(s, true), plain: 26, seen: 60 }
 }

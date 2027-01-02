@@ -47,7 +47,7 @@ export const wood: Place = {
       site.draw((s) => roots(s, t, site.land, site.road), { solid: true, floor: 'wood', seen: 160 })
       yield
     }
-    site.draw(log, { floor: 'wood', seen: 260 })
+    site.draw((s) => log(s, site.land), { floor: 'wood', seen: 260 })
     site.draw(hollow, { solid: 'only', floor: 'wood' })
     // The eye goes through it behind him.
     narrow({ x: (LOG.from[0] + LOG.to[0]) / 2, z: (LOG.from[1] + LOG.to[1]) / 2, yaw: LOGAXIS.yaw, wide: 2 * LOG.in, long: LOGWAY.l, low: 4.9 })

@@ -59,7 +59,7 @@ function* shell(s: Sink, net: Net, stiff: number): Generator<void, void, void> {
   const c = net.corners.all, order = net.order.all, grey: RGB = [0.4, 0.4, 0.4]
   s.room(stiff)
   // Not what moves, and not the honey.
-  const moves = (i: number): boolean => c[order[i]! * WOOD + 11]! > 0 || c[order[i]! * WOOD + 9]! > 2
+  const moves = (i: number): boolean => c[order[i]! * WOOD + 11]! > 0 || c[order[i]! * WOOD + 9]! > 2.5
   for (let t = 0; t < stiff; t += 3) {
     if (t % 30_000 === 0) yield
     if (moves(t) || moves(t + 1) || moves(t + 2)) continue

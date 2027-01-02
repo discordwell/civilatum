@@ -8,6 +8,7 @@ import type { V3 } from '../../../types'
 import { FLOATS, Sink } from '../../../../deadwatch/ending/mesh'
 import { CORNER, Plant } from '../../flora/leafage'
 import { footOf, girth, leanAt, trunk } from './bark'
+import { lies } from './floor'
 import { FOREST } from '../alp/forest'
 import { inLog, LOG, LOGWAY, TRUNKS } from './plan'
 import { KINDS } from './sprigs'
@@ -106,3 +107,13 @@ it('lets him through the hollow trunk from both its ends with W alone, and in th
     expect(before / inside).toBeGreaterThan(0.95)
   }
 }, 30000)
+
+// Before the mouth of the fallen trunk the needles had ended in a dead straight line across the way, a hand deep (somebody who had never seen it, 2027-01-02).
+it('has a carpet of needles that runs out before the hollow trunk and is not cut off there', () => {
+  for (const aside of [-2, -1, 0, 1, 2]) for (const [from, way] of [[LOG.from, -1], [LOG.to, 1]] as const) {
+    const on = (out: number): number => lies(from[0] + LOGWAY.dx * way * out + LOGWAY.dz * aside, from[1] + LOGWAY.dz * way * out - LOGWAY.dx * aside, 0, 0)
+    for (let out = -2; out < 6; out += 0.1) expect(Math.abs(on(out + 0.1) - on(out)), `${out.toFixed(1)} m out, ${aside} aside`).toBeLessThan(0.05)
+    expect(on(5)).toBeGreaterThan(0.03)
+    expect(on(-2)).toBeLessThan(0)
+  }
+})

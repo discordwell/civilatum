@@ -1,11 +1,13 @@
-import { add, cross, dice, mix3, mul, sub, turned, unit, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, cross, dice, mix3, mul, sub, turned, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { clamp, hills, rise } from '../../../land/noise'
 import type { Site } from '../../../types'
 import { trodden } from '../../foot'
 import { ALP } from '../../stuff'
 import { rock } from '../alp/forms'
 import { hewn } from '../hut/timber'
+import { cord, lid, skin } from '../yard/form'
 import { STONES } from './stones'
-import { BLACK, aged, beam, board, GREEN, moss } from './timber'
+import { BLACK, aged, beam, board, moss } from './timber'
 import { BRIDGES, TRUNK } from './works'
 
 // How one gets over the brook: two bridges of planks, a trunk that has fallen across the gorge, and the stepping stones (stones.ts).
@@ -45,22 +47,52 @@ function lies(s: Sink, { a, b, half }: (typeof BRIDGES)[number], seed: number, l
   }
 }
 
-/** The trunk across the gorge: a young spruce that came down one winter, its bark half gone, moss where it is damp, stubs of its branches; it is thinner over there. */
+/** The line of its upper side from bank to bank, and how thick it is there: `u` from 0 to 1. */
+const line = (u: number): V3 => { const f = clamp(u) * (TRUNK.length - 1), i = Math.min(TRUNK.length - 2, Math.floor(f)); return mix3(TRUNK[i]!, TRUNK[i + 1]!, f - i) }
+const thick = (u: number): number => 1.32 - 0.42 * u + 0.9 * Math.exp(-u * 22)
+const GO = unit([TRUNK.at(-1)![0] - TRUNK[0]![0], -0.03, TRUNK.at(-1)![2] - TRUNK[0]![2]]), SIDE = unit(cross(GO, up)), TOP = cross(SIDE, GO), LONG = Math.hypot(...sub(TRUNK.at(-1)!, TRUNK[0]!))
+/** Out of its middle, `a` from its right side up over its back. */
+const radial = (a: number): V3 => add(mul(SIDE, Math.cos(a)), TOP, Math.sin(a))
+const round = (a: number, many: number, on: number, seed: number): number => hills((Math.cos(a) * many) / 6 + on, (Math.sin(a) * many) / 6 - on * 0.3, seed)
+/** A point of its wood, `out` metres over it; `ahead`: metres that it is farther on than `u` says, where it has broken. */
+const point = (u: number, a: number, out: number, ahead = 0): V3 => add(add(add(line(u), TOP, -thick(u)), radial(a), thick(u) * (1 + 0.03 * Math.sin(a * 5 + u * 24) + 0.035 * round(a, 9, u * 9, 41)) + out), GO, ahead)
+/**
+ * The trunk across the gorge: a young spruce that came down one winter. Two skins: wood, silver where nothing covers it; and over that its bark, which rises out of the wood and goes down into it again, so that where it has come off its edge is a line of its own and no row of squares. It is wood all through: both its ends are broken, and one sees its years there.
+ * (Of fourteen sides, in patches of three by three, and open at its ends, it had been a sliced sleeve: two art directors, 2027-01-02.)
+ */
 function trunk(s: Sink): void {
-  const n = 34, m = 14, at = (u: number): V3 => { const f = u * (TRUNK.length - 1), i = Math.min(TRUNK.length - 2, Math.floor(f)); return mix3(TRUNK[i]!, TRUNK[i + 1]!, f - i) }, go = unit([TRUNK.at(-1)![0] - TRUNK[0]![0], -0.03, TRUNK.at(-1)![2] - TRUNK[0]![2]]), side = unit(cross(go, up)), top = cross(side, go)
-  const r = (u: number): number => 1.32 - 0.42 * u + 0.9 * Math.exp(-u * 22), rows = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => {
-    const u = i / n, a = (j / m) * Math.PI * 2, d = add(side.map((v) => v * Math.cos(a)) as unknown as V3, top, Math.sin(a)), bare = dice(Math.floor(i / 3) * 3 + Math.floor(j / 3) * 17) < 0.4 + 0.25 * Math.sin(a), k = r(u) * (1 + 0.035 * Math.sin(a * 5 + i * 0.7) + (bare ? -0.05 : 0.02 * Math.sin(a * 13 + i)))
-    return { p: add(add(at(u), top, -r(u)), d, k), d, c: bare ? aged(i * 0.3 + Math.floor(j / 3), 0.1, 1.05) : mix3([0.3, 0.235, 0.18], [0.2, 0.16, 0.13], dice(i * 3 + j)), bare }
-  }))
-  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
-    const q = [rows[i]![j]!, rows[i + 1]![j]!, rows[i + 1]![j + 1]!, rows[i]![j + 1]!] as const
-    s.room(6)
-    for (const k of [0, 1, 2, 0, 2, 3] as const) s.corner(...q[k].p, ...q[k].d, q[k].c, q[0].bare ? ALP.beam : ALP.bark)
+  const c: RGB = [0.545, 0.52, 0.475], turn = 2 * Math.PI, N = 30, M = 28
+  /** How far round a broken end has split off: a few years of it more here, fewer there, and on one side a whole slab. */
+  const split = (a: number, end: number): number => 0.1 * round(a, 14, end, 42) + 0.07 * round(a, 50, end, 43) - 0.42 * rise(0.25, 0.8, Math.cos(a - 2.1 - end * 2.6))
+  const at = (u: number, v: number): V3 => { const a = (u === 1 ? 0 : u) * turn, e = v < 0.5 ? 0 : 1, near = Math.max(0, 1 - (Math.min(v, 1 - v) * LONG) / 0.9); return point(v, a, -0.045 * rise(0.72, 1, near), (e ? 1 : -1) * split(a, e) * near) }
+  skin(s, M, N, at, { c: (u, v) => mul(c, 0.92 + 0.14 * round(u * turn, 11, v * 13, 44) + 0.06 * round(u * turn, 40, v * 3, 45)), stuff: ALP.beam, flip: true })
+  // Where it broke: from that rim in and a little down, and then across, with its years round its heart.
+  for (const e of [0, 1]) {
+    const v = e, way = e ? 1 : -1, rim = (a: number): V3 => at(a / turn, v), flat = (a: number, k: number): V3 => add(add(add(line(v), TOP, -thick(v)), radial(a), thick(v) * k), GO, -0.13 * way)
+    skin(s, M, 3, (u, w) => { const a = (u === 1 ? 0 : u) * turn, q = Math.round(w * 3); return q === 0 ? rim(a) : q === 3 ? flat(a, 0.8) : add(mix3(rim(a), flat(a, 0.8), q * 0.36), GO, way * (0.09 * round(a, 60, q + e * 3, 51) - 0.05)) }, { c: (u) => mul([0.56, 0.475, 0.36], 0.86 + 0.24 * round(u * turn, 40, e, 52)), stuff: ALP.beam, flip: !e })
+    lid(s, Array.from({ length: M }, (_, i) => flat((i / M) * turn, 0.81)), mul(GO, way), [0.555, 0.515, 0.45], ALP.cut)
   }
-  for (let i = 0; i < 9; i++) { const u = 0.12 + 0.09 * i, a = dice(i) * 6.28, d = add(side.map((v) => v * Math.cos(a)) as unknown as V3, top, Math.sin(a) * 0.8), o = add(at(u), top, -r(u)); if (Math.sin(a) > 0.55) continue; beam(s, { a: add(o, d, r(u) * 0.7), b: add(add(o, d, r(u) + 0.7 + 1.3 * dice(i + 9)), go, 0.5), w: 0.13, h: 0.13, c: aged(i), seed: i, cracks: 0 }) }
-  for (let i = 0; i < 40; i++) { const u = dice(i * 1.7), a = Math.PI * (0.15 + 0.7 * dice(i + 60)), d = add(side.map((v) => v * Math.cos(a)) as unknown as V3, top, Math.sin(a)); if (Math.abs(Math.cos(a)) < 0.35) continue; moss(s, add(add(at(u), top, -r(u)), d, r(u)), unit(d), 0.35 + 0.7 * dice(i + 3) ** 2, i) }
-  void GREEN
+  // Its bark: most of it is left below and where the sun never comes, and none of it by its ends. `holds` above 0: it is there.
+  const holds = (v: number, a: number): number => hills(v * 7.3 + 3, Math.cos(a) * 1.1 + 5, 46) * 0.8 + 0.45 * round(a, 10, v * 21, 47) + 0.2 * round(a, 34, v * 60, 48) + 0.18 - 0.42 * Math.max(0, Math.sin(a)) - 1.4 * rise(2.6, 0.5, Math.min(v, 1 - v) * LONG)
+  skin(s, 30, 62, (u, v) => { const a = (u === 1 ? 0 : u) * turn, h = holds(v, a); return point(v, a, h < 0 ? Math.max(-0.08, h * 0.6) : Math.min(0.13, h * 0.9) + 0.012 * round(a, 60, v * 90, 49)) }, { c: (u, v) => mul(mix3([0.33, 0.255, 0.195], [0.24, 0.19, 0.15], 0.5 + 0.5 * round(u * turn, 17, v * 30, 53)), holds(v, u * turn) < 0.13 ? 1.2 : 1), stuff: ALP.bark, flip: true })
+  // What is left of its branches: each broken off short, thinner to its end.
+  for (let i = 0; i < 8; i++) {
+    const u = 0.14 + 0.095 * i, a = dice(i) * 6.28
+    if (Math.sin(a) > 0.55) continue
+    const o = point(u, a, -0.2), long = 0.55 + 0.9 * dice(i + 9) ** 2, go = unit(add(radial(a), GO, 0.55)), r = 0.1 + 0.05 * dice(i + 5), end = add(o, go, long)
+    cord(s, [o, add(o, go, long * 0.55), add(end, TOP, -0.06 * long), add(add(end, go, 0.1), TOP, -0.08)], (v) => r * (v < 0.3 ? 1.35 : v < 0.9 ? 0.9 : 0.25), mul(c, 0.86), ALP.beam, 7)
+  }
+  // Moss, where the wet stays: along the upper edge of its bark and in what has split, in cushions no larger than he is, close together here and none there, each smaller towards the ends, and none by the break.
+  for (let i = 0, n = 0; i < 150 && n < 34; i++) {
+    const u = 0.05 + 0.88 * dice(i * 1.7), a = Math.PI * (0.06 + 0.88 * dice(i + 60)), h = holds(u, a), ends = Math.min(u, 1 - u) * LONG
+    if (Math.abs(Math.cos(a)) < 0.3 || h < -0.25 || hills(u * 12, a, 50) < -0.1 || ends < 2) continue
+    moss(s, point(u, a, clamp(h * 0.9, 0, 0.13)), radial(a), (0.17 + 0.36 * dice(i + 3) ** 2) * Math.min(1, ends / 5), i, 1.25)
+    n++
+  }
 }
+/** What he rolls on: the same trunk, plainer, without what grows on it. */
+const plain = (s: Sink): void => skin(s, 14, 24, (u, v) => point(v, (u === 1 ? 0 : u) * 2 * Math.PI, 0), { c: [0.5, 0.5, 0.5], stuff: 0, flip: true })
+
 export function* bridges(site: Site): Generator<void> {
   for (const [i, b] of BRIDGES.entries()) {
     site.draw((s) => bridge(s, b, 700 + i * 60, site.land), { solid: true, floor: 'wood', seen: 260 })
@@ -70,7 +102,8 @@ export function* bridges(site: Site): Generator<void> {
     site.way({ id: b.id, points: [b.a, b.b], pull: b.half * 2 })
     yield
   }
-  site.draw(trunk, { solid: true, floor: 'wood', seen: 300 })
+  site.draw(trunk, { seen: 300 })
+  site.draw(plain, { solid: 'only', floor: 'wood' })
   site.way({ id: 'brook.trunk', points: TRUNK, pull: 2 })
   site.way({ id: 'brook.steps', points: [[166.4, 66.95, -173.2], ...STONES.filter((s) => s.flat).map(({ x, z, top }): V3 => [x, top, z]), [194.4, 66.9, -169.7]], pull: 3 })
 }

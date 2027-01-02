@@ -194,6 +194,8 @@ function bell(p: Plant, near: Near, at: number, to: P3, a: number, { long, looks
     }, { ...how, net: near ? [2, 4] : [4, 6], colour: (u, v) => blend(tint(1), LIP, Math.max(step(0.45, 1, Math.abs(u)) * step(0, 0.4, v), step(0.55, 1, along(v)))), as: (u, v) => [(b0 + u * half) / Math.PI, body + (1 - body) * v] })
   }
 }
+/** A gentian's trumpet: how large it is, and of that how long its tube, which ends after so much of its length. The painter shuts it again by these (draw/alp/bloom.ts). */
+export const TRUMPET = { size: 0.6, long: 0.84, mouth: 0.56 } as const
 /** `soon`: for a weaker machine, whose second net is drawn from nearer by, and has to be as plain as it was. */
 const HEADS: Record<Flower, (p: Plant, near: Near, soon?: boolean) => void> = {
   daisy(p, near, soon) {
@@ -256,13 +258,13 @@ const HEADS: Record<Flower, (p: Plant, near: Near, soon?: boolean) => void> = {
   },
   bellflower(p, near, soon) {
     // (Its stalk is paler than the turf: as dark as that, and seen from above, it had been bells without stems.)
-    stalk(p, near, [0.016, 0.02, 0.028][near]!, [0.45, 0.55, 0.27], [0.47, 0.5, 0.36])
+    stalk(p, near, [0.019, 0.028, 0.038][near]!, [0.45, 0.55, 0.27], [0.5, 0.56, 0.36], 1, 0.75, BOWS)
     // Four of them, no two alike: one hangs and looks a little outwards, one looks at whoever comes, a young one is narrow and its lips still close over its mouth, and one has been open for long. Also from afar, each in its place: when two of them came only as he came, they popped out of the clouds.
     for (const [at, to, a, it] of [
       [1, [0.12, 0.05, 0], 0, { long: 0.46, looks: 0.42, wide: 0.44, lip: 0.34, curl: 1.9, seed: 3 }], [0.87, [-0.17, 0.12, 0.15], 2.4, { long: 0.41, looks: 1.1, wide: 0.52, lip: 0.38, curl: 1.5, seed: 8 }],
       [0.76, [0.02, 0.12, -0.25], 4.7, { long: 0.42, looks: 0.2, wide: 0.31, lip: 0.36, curl: -1.25, seed: 15 }], [0.64, [0.25, 0.12, 0.12], 0.5, { long: 0.38, looks: 0.75, wide: 0.47, lip: 0.4, curl: 2.5, seed: 21 }],
     ] as const) {
-      branch(p, near, at, to, near ? 0.018 : 0.014, [0.42, 0.48, 0.3], -0.05)
+      branch(p, near, at, to, [0.019, 0.026, 0.032][near]!, [0.46, 0.53, 0.31], -0.05)
       // (The dark within is the painter's: draw/alp/bloom.ts.)
       bell(p, near, at, to, a, it, soon)
       if (near === 0) {
@@ -306,28 +308,38 @@ const HEADS: Record<Flower, (p: Plant, near: Near, soon?: boolean) => void> = {
       for (let i = 0; i < 5; i++) for (const side of near ? [0] : [-1, 0, 1]) leaf(p, near, 0.06 + i * 0.09, i * 2.3 + side * 0.5, (1.35 - i * 0.12) * (side ? 0.62 : 1), near ? 0.17 : 0.09, { rise: 0.75, hang: 0.55, colour: [0.32, 0.46, 0.2] })
     }
   },
-  // Its trumpet is longer than its stalk: a tube with five folds in it, and at its mouth five lobes that bend back, each with a point and a keel, and between two of them a small tooth. As long as he is from his chin to his belt, and no larger.
+  // A trumpet on a stalk one sees over the turf, with two pairs of small leaves on it: a green sleeve holds its lowest fifth, from there it widens all the way to its mouth, and there five lobes bend back, no two alike, two of them over their neighbours. On its own short stalk down in the grass it hung in the air, a cone with straight flutes (two art directors, 2027-01-02).
+  // How old each is, whether it is still shut, nods away or is over, is the painter's (`AGES`, draw/alp/bloom.ts), by the dice of its plant and in all three nets.
   gentian(p, near) {
-    stalk(p, near, 0.024, [0.3, 0.4, 0.17], [0.32, 0.36, 0.2])
-    for (let i = 0; i < (near === 2 ? 2 : 6); i++) leaf(p, near, 0.02, i * 1.05 + 0.4, 0.44 + 0.08 * (i % 2), 0.11, { rise: 0.2, hang: 0.1, fold: 0.3, spoon: 0.4, colour: [0.25, 0.39, 0.14] })
-    const size = 0.6, long = 0.84, mouth = 0.56
-    /** Of each lobe: how long it is, how far it rolls back, how far it is turned to one side. */
-    const own = [[1, 1, 0.1], [0.84, 1.5, -0.12], [1.12, 0.7, 0.05], [0.93, 1.25, 0.14], [1.06, 0.95, -0.08]] as const
+    // (Its joints lie closer together towards its head, where one that nods has bent over: of three even pieces it had had a knee.)
+    const thick = [0.021, 0.021, 0.03][near]!, joint = (v: number): number => 1 - (1 - v) ** 1.6, round = (u: number): P3 => [Math.cos(u * Math.PI), 0, Math.sin(u * Math.PI)]
+    p.sheet((u, v) => { const [x, , z] = near ? [u, 0, 0] : round(u); return [x * thick * (1 + 0.1 * v), 0, z * thick] }, { part: 'stalk', net: near ? [1, near === 1 ? 7 : 4] : [6, 9], colour: (_, v) => blend([0.3, 0.42, 0.17], [0.38, 0.42, 0.24], v), at: joint, thin: 0.35, faces: near ? () => [0, 0, 0] : round })
+    if (near < 2) for (const [at, a] of [[0.36, 0.5], [0.68, 2.1]] as const) for (const k of [0, 1]) leaf(p, near, at + k * 0.012, a + k * Math.PI, 0.34, 0.085, { rise: 0.8, hang: 0.55, fold: 0.3, spoon: 0.4, colour: [0.28, 0.42, 0.15] })
+    for (let i = 0; i < [5, 3, 2][near]!; i++) leaf(p, near, 0.02, i * 2.4 + 0.4, 0.44 + 0.08 * (i % 2), 0.11, { rise: 0.24, hang: 0.1, fold: 0.3, spoon: 0.4, colour: [0.25, 0.39, 0.14] })
+    const { size, long, mouth } = TRUMPET
+    /** Of each lobe: how long it is, how far it bends back, how far it is turned to one side, and how far it lies over its neighbours. */
+    const own = [[1.04, 1, 0.1, 0], [0.8, 1.5, -0.2, 0.05], [1.2, 0.6, 0.06, -0.01], [0.92, 1.3, 0.22, 0.055], [1.1, 0.85, -0.08, 0.01]] as const
+    /** How far its wall stands from its middle, so much of the way up to its mouth. */
+    const wall = (t: number): number => 0.078 + 0.108 * step(0.02, 0.62, t) ** 0.9 + 0.022 * step(0.8, 1, t)
     const f = (u: number, v: number): P3 => {
       // `s`: 0 in the middle of a lobe, 1 between two of them, and below 0 on its one side.
-      const w = u * 2.5 + 5, n = Math.round(w), q = (w - n) * 2, s = Math.abs(q), [much, curls, aside] = own[n % 5]!, tube = Math.min(1, v / mouth), open = Math.max(0, (v - mouth) / (1 - mouth))
-      // A club and no cone: narrow where the green holds it, widest over its middle, drawn in under its mouth, and five folds down all of it.
-      const belly = 0.052 + 0.155 * Math.sin((Math.PI / 2) * Math.min(1, tube * 1.18)) ** 1.5 - 0.034 * step(0.66, 0.96, tube) + 0.014 * step(0.94, 1, tube), pleat = 1 - 0.2 * s ** 2.4 * step(0.16, 0.7, tube) * (1 - open)
-      // Out of the mouth each lobe goes up, over and back in one arc, as broad as a thumb nail and with a short point; between two of them stands a small tooth.
-      const reach = 0.41 * much * (Math.max(0, 1 - s ** 1.8) ** 0.62 + 0.14 * Math.max(0, 1 - s * 4)) + 0.07 * Math.max(0, 1 - ((1 - s) / 0.3) ** 2), bend = curls * 1.9 + 0.5 * s, t = open * bend, r = belly * pleat + (reach * (Math.cos(0.8) - Math.cos(0.8 + t))) / bend, y = long * tube - 0.1 + (reach * (Math.sin(0.8 + t) - Math.sin(0.8))) / bend + 0.05 * open * s * s
-      const a = (n / 2.5) * Math.PI + (q / 5) * Math.PI * (1 + 0.16 * open * (1 - s)) + aside * open * (1 - s * s)
+      const w = u * 2.5 + 5, n = Math.round(w), q = (w - n) * 2, s = Math.abs(q), [much, curls, aside, over] = own[n % 5]!, tube = Math.min(1, v / mouth), open = Math.max(0, (v - mouth) / (1 - mouth))
+      const pleat = 1 - 0.13 * s ** 2.4 * step(0.25, 0.8, tube) * (1 - open)
+      // Out of the mouth each lobe goes up and out and a little back in one arc, as broad as a thumb nail and with a short point; between two of them stands a small tooth.
+      const reach = 0.43 * much * (Math.max(0, 1 - s ** 2) ** 0.6 + 0.12 * Math.max(0, 1 - s * 4)) + 0.07 * Math.max(0, 1 - ((1 - s) / 0.3) ** 2), bend = 0.95 + 0.42 * curls + 0.3 * s, t = open * bend, r = wall(tube) * pleat + (reach * (Math.cos(0.55) - Math.cos(0.55 + t))) / bend, y = long * tube - 0.1 + (reach * (Math.sin(0.55 + t) - Math.sin(0.55))) / bend + (0.05 * s * s + over * (1 - s ** 4)) * open
+      const a = (n / 2.5) * Math.PI + (q / 5) * Math.PI * (1 + 0.24 * open * (1 - s ** 3)) + aside * open * (1 - s * s)
       return [Math.cos(a) * r * size, y * size, Math.sin(a) * r * size]
     }
     // From afar one sees its lit lobes: with the dark of its tube in it a slope of them was a flock of birds.
     // (The throat, its specks, the stripes outside and the light on its edge are the painter's: draw/alp/bloom.ts.)
-    p.sheet(f, { part: 'trumpet', net: [[60, 30, 20][near]!, [13, 5, 3][near]!], colour: (_, v) => near === 2 ? blend([0.13, 0.2, 0.47], [0.27, 0.4, 0.76], v) : blend([0.1, 0.15, 0.376], [0.172, 0.286, 0.627], step(0.3, 0.72, v)), thin: 0.42 })
-    // The calyx: a green sleeve with five teeth, a third of the way up.
-    if (near < 2) for (let i = 0; i < 5; i++) spike(p, [Math.cos(i * 1.257) * 0.03, -0.06, Math.sin(i * 1.257) * 0.03], [Math.cos(i * 1.257) * 0.3, 0.95, Math.sin(i * 1.257) * 0.3], 0.25, 0.034, (_, v) => blend([0.27, 0.37, 0.16], [0.24, 0.26, 0.2], v), { part: 'leaf', along: near ? 2 : 4, thin: 0.25 })
+    p.sheet(f, { part: 'trumpet', net: [[60, 30, 20][near]!, [13, 5, 3][near]!], colour: (_, v) => near === 2 ? (v < 0.2 ? [0.3, 0.42, 0.2] : blend([0.15, 0.21, 0.49], [0.27, 0.4, 0.77], v)) : blend([0.135, 0.185, 0.45], [0.2, 0.31, 0.68], step(0.3, 0.72, v)), thin: 0.42 })
+    // The calyx: a green sleeve round its lowest fifth, shut at the bottom right where the stalk comes in (a head that leans had shown an open pipe beside it), and five teeth on it that stand off a little.
+    const rows = [-0.085, -0.058, 0.06, 0.2]
+    if (near < 2) p.sheet((u, v) => {
+      const b = u * Math.PI, tooth = Math.max(0, Math.cos(b * 2.5) ** 2 * 1.4 - 0.4), n = v * (rows.length - 1), k = Math.min(rows.length - 2, Math.floor(n)), last = k === rows.length - 2 ? n - k : 0, y = mix(rows[k]!, rows[k + 1]!, (n - k) * (last ? tooth : 1))
+      const r = mix(0.016, wall(Math.max(0, (y / size + 0.1) / long)) * size + 0.014 + 0.026 * last * tooth, step(rows[0]!, rows[1]!, y))
+      return [Math.cos(b) * r, y, Math.sin(b) * r]
+    }, { part: 'leaf', net: [near ? 10 : 30, 3], colour: (_, v) => blend([0.33, 0.45, 0.2], [0.29, 0.34, 0.2], v), thin: 0.25 })
   },
   // White felt, and in the middle of the star a few small yellow heads.
   edelweiss(p, near) {
@@ -483,12 +495,12 @@ const EARS: Record<Other, (p: Plant, near: Near, soon?: boolean) => void> = {
 }
 
 /** How a kind stands: metres from one to the next where it is densest, how high it is (from, to), how much of the wind it takes, where its head looks (up, to the sun, any way), and how large its head is where it stands far off. */
-export interface Kind { id: Flower | Other; /** `soon`: for a weaker machine, where its plainest net is drawn from near by already. */ draw: (p: Plant, near: Near, soon?: boolean) => void; apart: number; tall: readonly [number, number]; limp: number; looks: readonly [up: number, sun: number, any: number]; /** Its finer nets are drawn from so many times as far: it is large, or its last one would be there before he is, whom the lens has eight metres away (`reach`, draw/alp/meadow.ts). */ fine?: number; /** In groups of a few, far from each other, and not all over. */ groups?: true; /** Some of its heads are half open, and a few all but shut: what is farther from its middle than so many metres folds up by so many radians at the most. */ folds?: readonly [from: number, most: number]; /** From so many times as far as the others it is gone, and only the colour of its field is left: it is small and dark. */ gone?: number; /** From so many times as far there is none, and till then as many as of the others. */ ends?: number }
+export interface Kind { id: Flower | Other; /** `soon`: for a weaker machine, where its plainest net is drawn from near by already. */ draw: (p: Plant, near: Near, soon?: boolean) => void; apart: number; tall: readonly [number, number]; limp: number; looks: readonly [up: number, sun: number, any: number]; /** Its finer nets are drawn from so many times as far: it is large, or its last one would be there before he is, whom the lens has eight metres away (`reach`, draw/alp/meadow.ts). */ fine?: number; /** In groups of a few, far from each other, and not all over. */ groups?: true; /** Some of its heads are half open, and a few all but shut: what is farther from its middle than so many metres folds up by so many radians at the most. */ folds?: readonly [from: number, most: number]; /** Some are still buds, one nods away, one is over (`AGES`, draw/alp/bloom.ts). */ ages?: true; /** From so many times as far as the others it is gone, and only the colour of its field is left: it is small and dark. */ gone?: number; /** From so many times as far there is none, and till then as many as of the others. */ ends?: number }
 const kind = (id: Flower, apart: number, tall: readonly [number, number], limp: number, looks: Kind['looks']): Kind => ({ id, draw: HEADS[id], apart, tall, limp, looks })
 const other = (id: Other, apart: number, tall: readonly [number, number], limp: number): Kind => ({ id, draw: EARS[id], apart, tall, limp, looks: [1, 0, 0.2] })
 export const KINDS: readonly Kind[] = [
   { ...kind('daisy', 0.62, [1.2, 1.9], 0.5, [1, 0.75, 0.5]), folds: [0.11, 1] }, kind('clock', 1.9, [2.3, 3.5], 0.22, [1, 0, 0.2]), { ...kind('buttercup', 0.9, [2.5, 4.4], 1, [1, 0.45, 0.95]), fine: 1, folds: [0.05, 0.75] }, { ...kind('bellflower', 0.92, [2.2, 4.8], 0.9, [1, 0, 0.1]), fine: 1.25 },
-  { ...kind('poppy', 1.5, [3.3, 7], 1.1, [1, 0.7, 0.6]), fine: 1.6, folds: [0.1, 0.5] }, { ...kind('gentian', 0.54, [0.22, 0.46], 0.15, [1, 0.35, 0.7]), fine: 0.84, gone: 0.3, folds: [0.1, 1.3] }, kind('edelweiss', 0.95, [1.1, 1.8], 0.35, [1, 0.5, 0.4]),
+  { ...kind('poppy', 1.5, [3.3, 7], 1.1, [1, 0.7, 0.6]), fine: 1.6, folds: [0.1, 0.5] }, { ...kind('gentian', 0.5, [0.78, 1.22], 0.3, [1, 0.3, 1.1]), fine: 0.84, gone: 0.3, ages: true }, kind('edelweiss', 0.95, [1.1, 1.8], 0.35, [1, 0.5, 0.4]),
 ]
 /** Up to thirty wheels all of them are there; then one after the other is gone, and the stand's own tips are its outline. */
 const HAZE = 0.8

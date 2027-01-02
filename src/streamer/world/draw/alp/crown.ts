@@ -1,6 +1,6 @@
 // The crowns of the alp: leaves one by one, on twigs that bend. A place hands over where its handfuls of leaves grow (`Place.crown`, alp/flora/leaves.ts); here each becomes six leaves with a stalk, a fold and a tip that hangs, which turn their faces to the
 // light, tremble, and let it through. Squares of the crown go into the picture finer or plainer by how far off they are.
-import { SPRAY, WOOD, type Crown, type Now } from '../../alp/flora/leaves'
+import { INSIDE, SPRAY, WOOD, type Crown, type Now } from '../../alp/flora/leaves'
 import type { State, V3, World } from '../../types'
 import { sees, type Planes } from '../eye'
 import { COVER_DEEP } from '../cover'
@@ -36,6 +36,8 @@ const WOODEN = [1, 1.3, 1.6, 2] as const
 const DIMLY = [0, 0.1, 0.25, 0.4] as const
 /** Grains of its wood, in metres, for a weaker machine. */
 const GRAINS = [0.1, 0.25, 0.4, 0.6, 1.2] as const
+/** In those finer than this its honey stays as it is. */
+const RUNS = 0.5
 /** On a good machine such a part of what one could not tell there: at all of it the twigs before the sky were others. */
 const WHOLE = 0.5
 /** So much nearer its plainer leaves begin there. */
@@ -224,6 +226,12 @@ uniform float looks;
 void main(){
   vec3 P=pos;
   if(own.x+own.y>0.) P+=sways(pos,own.x,own.y,gusts(pos),shakes(pos));
+  if(own.x<0.){
+    // One drop of the honey gets longer, and lets go, and comes up again; what it has let go of falls into what lies below (places/tree/hives.ts: -1 to 0 how much of the thread hangs on the drop, -2 what falls). Everything of it in the first two seconds of nine.
+    float t=mod(time,9.), long_=smoothstep(0.,1.3,t)*(1.-smoothstep(1.3,1.4,t)), springs=t>1.4?-.3*exp(-(t-1.4)*5.)*cos((t-1.4)*16.):0.;
+    if(own.x>-1.5) P.y+=own.x*.13*(long_+springs);
+    else P.y-=t<1.35||t>2.7?80.:.13+8.*(t-1.35)*(t-1.35);
+  }
 #ifdef DARK
   gl_Position=vp*vec4(P,1.);
 #ifdef LOW
@@ -239,8 +247,8 @@ void main(){
     vec3 h=heart.xyz-eye, to=P-eye;
     float l=max(length(h),.1), a=dot(to,h)/l, off=length(to-h/l*a);
     gone_=(1.-smoothstep(1.5+.05*a,2.6+.05*a,off))*step(.2,a)*(1.-smoothstep(l*.86,l*.98,a));
-    // What of the honey lies in the grass lies under him and not before him: with a hole in it that had been a banana skin round black earth (2027-01-01).
-    if(tint.a>2.5) gone_*=smoothstep(-1.1,-.4,P.y-heart.y);
+    // What of the honey lies on something lies before him only for whoever sees it from behind: in the grass it had had a hole in it, and on the hive a run of it was cut off in the middle, beside him (2027-01-01, 2027-01-02). Only its strings hang free.
+    if(tint.a>2.5&&tint.b<.5) gone_*=step(0.,dot(norm,to));
   }
   N_v=norm;
   C_v=tint.rgb;
@@ -259,7 +267,7 @@ ${PARTLY}
 ${BARKED}
 void main(){
   vec3 P=P_a.xyz, way=P-eye, n=N_v/max(length(N_v),1e-3), m=n, c=C_v;
-  float far=length(way), age=min(P_a.w,1.), bare=smoothstep(1.02,1.3,P_a.w), px=sizes.z*far;
+  float far=length(way), age=min(P_a.w,1.), bare=smoothstep(1.02,1.3,P_a.w), inside=smoothstep(1.3,1.6,P_a.w), lies_in=inside*clamp((P_a.w-${INSIDE[0].toFixed(1)})*${(1 / (INSIDE[1] - INSIDE[0])).toFixed(2)},0.,1.), px=sizes.z*far;
   way/=max(far,.001);
   // Once for both, bark and honey: written out in each of them it is twice as long to compile.
   float sun=sunbeam(P,m);
@@ -270,23 +278,38 @@ void main(){
     // it there is, in metres; what lies under it, wood or earth; and whether it hangs there as a thread. Nothing in it is uneven: with grain in its skin it had been plastic with dots on it (an art director, twice).
     float face_=max(-dot(way,n),.06), e=1.-face_, string_=C_v.b, l=dot(n,key);
     // How far the light goes through it: bent at its skin, never flatter than so, down to what it lies on and up again; and through a thread once, at its middle as far as that is thick.
-    float in_=sqrt(1.-(1.-face_*face_)*.44), path=C_v.r*mix(mix(1.5,2.1,C_v.g)/in_,in_,string_);
+    float in_=sqrt(1.-(1.-face_*face_)*.44), path=C_v.r*mix(mix(1.85,2.1,C_v.g)/in_,1.5*in_,string_);
     // What gets through: of a finger of it next to everything but the blue, gold; of an arm a quarter, the brown of tea (#F2B23C and #8A4A0C over something pale).
     vec3 thin_=mix(mix(vec3(1.),vec3(.96,.53,.075),smoothstep(0.,.08,path)),vec3(.3,.09,.009),smoothstep(.1,.52,path));
     // Behind it: the boards, with their grain, out of place by as much as it bends the light; straw and earth; or, behind a thread, all that is round about, drawn together in its middle as in a glass rod, and dark at its two edges.
     float grain=blots(mix(vec2((Q_v.x+Q_v.z)*.04,Q_v.y*.9)+n.xy*C_v.r*.9,Q_v.xz*.35,C_v.g)).r;
-    vec3 lies_=lin(mix(mix(vec3(.58,.54,.42),vec3(.78,.72,.56),smoothstep(.2,.8,grain)),vec3(.88,.81,.68)*(.94+.12*grain),C_v.g));
-    vec3 behind=lies_*(glow*sun*max(l*.8+.2,0.)+(dome(n)*r.a+r.rgb)*1.25);
+    vec3 lies_=mix(vec3(.58,.54,.42),vec3(.78,.72,.56),smoothstep(.2,.8,grain));
+    // What has run out lies on trodden earth, now a finger deep and now a hand: there it is tea, here gold, and where it ends it is clear, and the earth under it only wet. (Over something as pale as paper it was orange enamel: two art directors, 2027-01-02. With crumbs that one can count it was a pizza.)
+    if(C_v.g>.5){
+      vec3 own_=blots(Q_v.xz*.19+.2), crumbs=blots(Q_v.xz*.83+n.xz*.3);
+      path=max(path*(.8+.42*smoothstep(.2,.8,own_.g)),.05);
+      thin_=mix(mix(vec3(1.),vec3(1.,.67,.15),smoothstep(0.,.055,path)),vec3(.47,.15,.014),smoothstep(.12,.62,path));
+      lies_=mix(vec3(.50,.40,.27),vec3(.72,.59,.42),smoothstep(0.,.06,C_v.r))*(1.+(.5*(crumbs.g-.5)+.34*(blots(Q_v.xz*2.9+n.xz*.3).r-.5))*(1.-.75*smoothstep(.08,.3,path)));
+    }
+    lies_=lin(lies_);
+    // (In it light goes from one side to the other: a shadow on what has run out is soft and warm, and never the blue of the sky.)
+    vec3 round_=dome(n)*r.a+r.rgb;
+    round_=mix(round_,bright(round_)*vec3(1.25,.97,.62),.85*C_v.g);
+    vec3 behind=lies_*(glow*mix(sun*max(l*.8+.2,0.),.38,.3*C_v.g)+round_*1.25);
     // (Of the sky only how bright it is: blue through gold is green.)
     vec3 rod=vec3(1.06,.97,.82)*(bright(airAt(normalize(vec3(way.x,.18-way.y*.3,way.z))))*.95+bright(shade)*.35)*max(r.a,.4)*smoothstep(.06,.55,face_);
     vec3 lit=mix(behind,rod,string_)*thin_;
     // Light that has got into it, and comes out where it is thin and turned away from the sun, as from wax; and next to nothing everywhere else, or it is paint.
     float away=smoothstep(.05,.85,-dot(normalize(n.xz+1e-4),normalize(key.xz+1e-4)))*mix(1.-n.y*n.y,1.,string_), into=max(dot(way,key),0.);
     vec3 gold=mix(vec3(.89,.44,.045),vec3(.27,.075,.006),smoothstep(.1,.42,path));
-    lit+=gold*(1.-exp(-path*5.))*(glow*sun*(.05+.05*max(l,0.)+.34*away+.9*into*into*into)+(shade*.4*r.a+r.rgb*.6)*.42);
+    lit+=gold*(1.-exp(-path*5.))*(1.-.2*C_v.g)*(glow*sun*(.05+.05*max(l,0.)+(.34+.3*string_)*away+.9*into*into*into)+(shade*.4*r.a+r.rgb*.6)*.42);
     // The sky on it, faint and warm (as much of it as on water, and blue over gold was mauve), and the sun as one thin line along a thread, one small pool on what lies flat.
     float h_=max(dot(n,halfway(way)),0.);
-    lit+=mirrored(reflect(way,n),r,.02)*vec3(1.,.86,.62)*(.03+.38*e*e*e*e*e)+glow*sun*(pow(h_,500.)*4.+pow(h_,90.)*.07);
+    lit+=mirrored(reflect(way,n),r,.02)*mix(vec3(1.,.86,.62),vec3(1.,.93,.76),C_v.g)*(.03+.10*C_v.g+.38*e*e*e*e*e)+glow*sun*(pow(h_,500.)*4.+pow(h_,90.)*.07);
+    // And the brightest of the sky over it, as one soft crescent where it bulges: by that one sees that it is wet.
+    float over_=max(dot(n,normalize(vec3(0.,1.15,0.)-way+.35*key)),0.);
+    lit+=vec3(1.,.84,.52)*(shade*.55+glow*.3)*max(r.a,.35)*(.9*smoothstep(.97,.998,over_)+.24*pow(over_,22.))*(1.-.85*C_v.g);
+    lit+=gold*(shade*.6+glow*.25)*max(r.a,.35)*e*e*.55;
     // By the moon it is brown, and only a lantern shows that it is gold: what gets through to the wood and back, light at its edge and dark where it is thick; what stays in it and glows; and the flame that lies in its skin. (Left all its yellow at night it had been a lemon on a blue meadow.)
     lit=mix(lit,bright(lit)*vec3(1.,.66,.3)*.55,.9*moonlight);
     if(lamps_>0.) lit+=lanterned(lies_*thin_*mix(.72,.3,smoothstep(.1,.3,path))*(1.-.6*string_)+gold*.12,gold*(1.-exp(-path*7.))*.4,n)+lampshine(n,way,90.)*.5;
@@ -295,10 +318,10 @@ void main(){
     return;
   }
   // Moss is what is greener than bark can be.
-  float moss=smoothstep(.02,.12,c.g-max(c.r,c.b)*1.02)*(1.-bare), rough=mix(.2,1.,age)*(1.-bare)*(1.-.75*moss);
+  float moss=smoothstep(.02,.12,c.g-max(c.r,c.b)*1.02)*(1.-bare), rough=max(mix(.2,1.,age)*(1.-bare)*(1.-.75*moss),.55*inside);
   // The thinner the wood the smaller its scales.
   vec2 h=barked(Q_v,n,age>.55?1.:1.9,rough*mix(.75,.35,moss));
-  vec3 a=blots(vec2(Q_v.x+Q_v.z*.7,Q_v.y-Q_v.z*.4)*.23), b=blots(vec2(Q_v.x-Q_v.z*.6,Q_v.y+Q_v.x*.3)*1.3), f=blots(vec2(Q_v.x*.8-Q_v.z,Q_v.y*.35)*5.1);
+  vec3 a=blots(vec2(Q_v.x+Q_v.z*.7,Q_v.y-Q_v.z*.4)*.23), b=blots(vec2(Q_v.x-Q_v.z*.6,Q_v.y+Q_v.x*.3)*1.3), f=blots(mix(vec2(Q_v.x*.8-Q_v.z,Q_v.y*.35)*5.1,Q_v.xz*2.3,step(.6,abs(N_v.y))));
   float deep=smoothstep(.1,.42,h.x), up=N_v.y;
   // Every scale has a grey of its own; in the cracks it is red brown and dark.
   vec3 wood=c*(.84+.36*h.y*rough+.1*(1.-rough))*mix(vec3(1.),vec3(1.06,1.,.93),a.r);
@@ -308,23 +331,28 @@ void main(){
   vec3 d=blots(vec2(Q_v.x*.9+Q_v.z*.5,Q_v.y*.8+Q_v.z*.6)*.93), g=blots(vec2(Q_v.x*.7-Q_v.z*.8,Q_v.y+Q_v.z*.2)*2.9);
   float lies=smoothstep(.5,.72,d.g*.55+g.r*.3+a.g*.25)*(.45+.55*deep)*(1.-moss)*(1.-bare)*smoothstep(.12,.4,age);
   wood=mix(wood,mix(vec3(.49,.5,.42),vec3(.55,.47,.27),smoothstep(.6,.78,a.b))*(.82+.36*g.b),lies*.5);
-  // Deep in a hollow nothing grows, and nobody sees what is there.
-  float shut=smoothstep(.02,.11,bright(C_v));
-  wood=mix(c,wood,shut);
   // Moss fills the cracks first, and then covers the scales.
-  float fur=smoothstep(.25,.75,moss*1.25-.35*h.x+.25*(b.g-.5))*shut;
+  float fur=smoothstep(.16,.84,moss*1.25-.35*h.x+.16*(b.g-.5)+.34*(f.g-.5)); // (and frays: in patches of one size it was the coat of a soldier)
   vec3 green_=mix(vec3(.17,.25,.07),vec3(.4,.46,.13),clamp(b.g*.9+.3*(f.g-.5)+.15*up,0.,1.));
   // Bare wood is silver, with lines of honey along its grain.
   c=mix(wood,green_,fur);
-  c=mix(c,C_v*(.84+.34*f.r+.12*(a.g-.5)),bare);
+  // (Its grain twice, neither of them so small that one sees the same piece again: inside the trunk that had been knitted.)
+  if(bare>0.){
+    vec2 q_=mix(vec2(Q_v.x*.8-Q_v.z,Q_v.y*.3),Q_v.xz*.8,step(.6,abs(N_v.y)));
+    float grain=blots(q_*.41+.1).g*.4+blots(q_*1.27).r*.3+blots(q_*vec2(5.3,1.1)).b*.3;
+    c=mix(c,C_v*mix(.8+.42*grain+.12*(a.g-.5),.45+1.1*smoothstep(.2,.8,grain),inside),bare);
+  }
   n=normalize(mix(n,m+vec3(b.r-.5,.25,b.b-.5)*.9+vec3(f.g-.5,0.,f.r-.5)*.8,fur*.8));
   float dark=mix(.5+.5*deep,1.,max(fur,1.-rough));
   c=lin(c);
-  r.a*=dark*mix(.12,1.,shut);
-  sun*=mix(.4,1.,shut);
+  // (In the hollow there is less of the day the deeper in one looks, and never none: what has come in goes on from wall to wall, and is warm by then.)
+  r.a*=dark*(1.-.86*lies_in);
+  sun*=1.-.7*lies_in;
   vec3 lit=painted(c,n,sun*mix(dark,1.,.35),r,fur*.5);
   // What the leaves over it have let through, and what the grass throws up.
   lit+=c*dark*(shade*vec3(.16,.16,.14)*(.75+.25*n.y)+glow*(vec3(.3,.36,.1)*.2*(.6+.4*n.y)+vec3(.34,.33,.15)*.22*(.55-.45*n.y)));
+  // (Most of all when the sun has just gone: then somebody has lit the lamp in there, and it is the only warm thing far and wide.)
+  lit+=c*inside*mix(1.,.6,lies_in)*(glow*vec3(.25,.16,.075)+shade*vec3(.15,.11,.08))*(1.+2.3*afterglow);
   // At its edge against the light, where it is rough, and in the moss.
   float e=1.-max(dot(-way,n),0.), into=max(dot(way,key),0.);
   lit+=(c*1.4+.012)*glow*sun*e*e*e*into*(.7+2.2*fur);
@@ -483,12 +511,16 @@ export function crowns(gl: GL, w: World) {
   /** What stands still of it first, as in the whole one, and each corner of that on its own surface; the thousands of twigs are only thinned. */
   function* thinned(grain: number): Generator<void> {
     const { corners, order, stiff } = crown!.wood, n = corners.length / WOOD, at = (i: number, a: number): number => corners[i * WOOD + a]!, ways = (i: number, a: number): number => corners[i * WOOD + 3 + a]!
-    const still = lean(n, at, order.subarray(0, stiff), grain, undefined, ways).lies
+    // (Honey hangs there in threads as thin as a finger, and he with his nose before it: with its corners laid together by a hand it was splinters on every weaker machine, 2027-01-02.)
+    const wood_: number[] = [], honey: number[] = []
+    for (let t = 0; t < stiff; t += 3) (grain < RUNS && at(order[t]!, 9) > 2.5 ? honey : wood_).push(order[t]!, order[t + 1]!, order[t + 2]!)
+    const still = lean(n, at, wood_, grain, undefined, ways).lies
     yield
-    const moves = lean(n, at, order.subarray(stiff), grain).lies, all = new Uint32Array(still.length + moves.length)
+    const moves = lean(n, at, order.subarray(stiff), grain).lies, stands = still.length + honey.length, all = new Uint32Array(stands + moves.length)
     all.set(still)
-    all.set(moves, still.length)
-    plainer.push({ vao: limbs(all), stiff: still.length, all: all.length })
+    all.set(honey, still.length)
+    all.set(moves, stands)
+    plainer.push({ vao: limbs(all), stiff: stands, all: all.length })
   }
   /** Numbers `from` on, so many. */
   const run = ({ first, n }: Net, from: number, many: number, cost: Counted, list: WebGLBuffer | null): void => {
