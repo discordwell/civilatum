@@ -4,6 +4,7 @@ import type { Car, Moment, State } from '../types'
 import { creature, SPEAKERS, talk, TUNED, type Creature, type SpeakerId } from './cast'
 import type { Wave } from './dsp'
 import { thunkOn, type Under } from './floors'
+import { slapOn } from './slap'
 import { knock, thingOf } from './knocks'
 import type { Kind } from './mixer'
 import { squeak } from './words'
@@ -85,7 +86,7 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
   switch (m.kind) {
     // ---- the ride
     case 'thunk':
-      return m.weight === 1 ? [] : [{ w: thunkOn(under, take), kind: 'ground', gain: 1.5, weight: 3 }, ...named('leap', take, 1, 1, { weight: 3 })]
+      return m.weight === 1 ? [] : [{ w: ride.kind === 'wheel' && ride.tab ? slapOn(under, take) : thunkOn(under, take), kind: 'ground', gain: 1.5, weight: 3 }, ...named('leap', take, 1, 1, { weight: 3 })]
     case 'jump': return [...named('hop', take, 1, 0.55 + 0.45 * p), ...(p > 0.75 && take % 3 === 0 ? [him(squeak('straining', take), 0.4)] : [])]
     case 'hop': return named('hop', take, 1, what ? 0.6 * p : 0.8, { rate: what ? 1.25 : 0.72 })
     case 'land':

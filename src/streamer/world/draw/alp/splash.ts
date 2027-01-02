@@ -254,8 +254,6 @@ void main(){
   // Dew flashes, each at a moment of its own; and a spark of iron is a light, white first and then red.
   if(C.z>2.5) c+=glow*(.2+.8*C.x)*pow(.5+.5*sin(C.y*38.+C.w*40.),6.)*5.;
   else if(C.z>1.5) c=mix(vec3(22.,13.,5.),vec3(7.,1.5,.2),clamp(C.y*3.4,0.,1.));
-  // Melted cheese is no water: one does not see through it, and the light that has gone in comes out of it gold.
-  if(C.z<-.5) c=vec3(1.,.55,.09)*(glow*C.x*(.35+.65*max(dot(n,key),0.)+1.5*against*against*(1.-.5*b))+shade*(.8+.3*n.y))+airAt(reflect(way,n))*fresnel*.4+glow*C.x*pow(max(dot(n,normalize(key-way+1e-5)),0.),60.)*1.4;
   // As large as an eye, right before the lens, it would be all one sees.
   a*=mix(1.,.5,B.y)*B.w*smoothstep(1.8,4.2,at_);
   color=vec4(packed(c),a);

@@ -40,6 +40,8 @@ export interface Rig {
   /** The hand on all of it, and its top: less of both in a car. */
   hand(car: boolean, t: number): void
   roll: ReturnType<typeof rolling>
+  /** The same under a cheese in wax: no edge in it. */
+  wax: ReturnType<typeof rolling>
   tyre: ReturnType<typeof rolling>
   skids: ReturnType<typeof tyres>
   walk: ReturnType<typeof hooves>
@@ -96,7 +98,7 @@ export function rig({ ctx, dest }: Out): Rig {
       air.gain.setTargetAtTime(car ? -3 : 0, t, 0.1)
       loud.gain.setTargetAtTime(car ? 1.35 * LOUD : LOUD, t, 0.1)
     },
-    roll: rolling(mx), tyre: rolling(mx, 1500), skids: tyres(mx), walk: hooves(mx), always: always(mx), air: breaths(mx), mouth: null, beeper: null, engine: null,
+    roll: rolling(mx), wax: rolling(mx, 2600), tyre: rolling(mx, 1500), skids: tyres(mx), walk: hooves(mx), always: always(mx), air: breaths(mx), mouth: null, beeper: null, engine: null,
     others: new Map(), alp: null, band: { id: 'none', it: null },
   }
 }

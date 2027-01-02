@@ -13,6 +13,7 @@ import { hero, type HeroFrames } from '../../world/hero'
 import { FACES } from '../../world/hero/faces'
 import { tower } from '../../world/hero/hats'
 import { mouse } from '../../world/hero/mouse'
+import { UPRIGHT } from '../../world/hero/rolls'
 import { drawWheel } from '../../world/hero/wheel'
 import { himself } from '../../world/land/stage'
 import type { Shot, State, World } from '../../world/types'
@@ -88,7 +89,7 @@ const PEAK: V3 = [140.87, 114.75, -274.3], DRIFT: V3 = [151, 99.7, -268], FROM =
 const lagsalot: Scene = {
   on: 'alp', at: { at: [142, 110, -271], yaw: 2.9 }, hats: ['husk'], hour: 0.42, warm: 20,
   tick(s, f) {
-    stands(s, add(PEAK, [0, 0.35 - (f > 7 ? 40 : 0), 0]), goes(right(FROM)), { lean: -0.5 * part(f, 4, 6.5), turn: 0.3 * Math.sin(f * TAU / 5) })
+    stands(s, add(PEAK, [0, 0.35 - (f > 7 ? 40 : 0), 0]), goes(right(FROM)), { lean: -0.5 * part(f, 4, 6.5), turn: UPRIGHT + 0.3 * Math.sin(f * TAU / 5) })
     s.act = { kind: f < 5 ? 'cheer' : 'fly', tick: 0 }
   },
   eye(i, _s, w) { const p = lands(i, w); return i < 10 ? framed(p.eye, FROM, 2, 0.27, 0.66, 8) : framed(ground(w, DRIFT, 3), 10, 1.6, 0.27, 0.68, 5.4) },

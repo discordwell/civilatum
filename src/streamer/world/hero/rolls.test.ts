@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { Sink } from '../../deadwatch/ending/mesh'
+import { Sink, unit } from '../../deadwatch/ending/mesh'
 import { fx } from '../fx'
 import { buildNow } from '../land/build'
 import { lens } from '../land/lens'
@@ -8,10 +8,10 @@ import { eyeOf } from '../ride/eye'
 import { park } from '../ride/park'
 import type { Input, State, Wheel } from '../types'
 import { cheeseOf } from './bones'
-import { gives, highSeen, standsOn, turnSeen } from './rolls'
 import { hero } from './index'
 
 const w = buildNow({ ...park, id: 'small', half: 60, sea: null, level: { grass: () => 0 }, paint: () => ({ floor: 'grass' }), places: [], roads: [], waters: [], start: { at: [0, 0, 0], yaw: 0 } })
+const round = buildNow({ ...w.map, round: true })
 const keys = (t: number): Input => ({ drive: 1, lean: Math.sin(t / 40) * 0.6, jump: t % 200 > 150 })
 
 it('what his cheese weighs is for the eye alone: whoever draws it in every tick rides the very same ride as whoever never looks', () => {
@@ -30,19 +30,19 @@ it('what his cheese weighs is for the eye alone: whoever draws it in every tick 
   expect(JSON.stringify(ride(true).ride)).toBe(JSON.stringify(ride(false).ride))
 })
 
-it('over the gap it always stands on something, and never goes round backwards', () => {
-  const s = create(w, { seed: 1, ride: 'wheel' }), r = s.ride as Wheel
-  Object.assign(r, { v: 7, air: 0 })
-  let was = -Infinity
-  for (let a = -Math.PI; a < Math.PI; a += 0.02) {
-    r.turn = a
-    expect(turnSeen(r), `at ${a}`).toBeGreaterThan(was)
-    was = turnSeen(r)
-    expect(Math.max(...standsOn(s, r).map((o) => o.much)), `at ${a} it hangs in the air`).toBeGreaterThan(0.99)
-    // Never lower than its own two ends let it, but for what they give.
-    expect(highSeen(r) - gives(s, r)).toBeGreaterThan(0.76)
+// With a piece missing one waited for it to stop each time that came round (user, 2027-01-02).
+it('on the alp it goes as round as it looks: at a walk its axle stays where it is for a whole turn, and its tab is down when the beat is', () => {
+  const s = create(round, { seed: 1, ride: 'wheel' }), r = s.ride as Wheel, m = new Sink(), beats: number[] = []
+  const drawn = () => { m.clear(); hero(m, s, round, lens(eyeOf(round, s, 1.6), 1600, 1000)); return cheeseOf(m)! }
+  for (let t = 0; t < 900 && beats.length < 3; t++) {
+    step(round, s, { drive: r.v < 1.5 ? 1 : 0 })
+    // Its tab is where its own y points down from (Wheel.turn).
+    if (s.moments.some((e) => e.kind === 'thunk' && e.tick === s.tick)) beats.push(unit(drawn().y)[1])
   }
-  // And as it is drawn: with the gap down its axle is lower than on its round.
-  const axleAt = (turn: number): number => { const m = new Sink(); r.turn = turn; hero(m, s, w, lens(eyeOf(w, s, 1.6), 1600, 1000)); return cheeseOf(m)!.o[1] - r.at[1] }
-  expect(axleAt(Math.PI) - axleAt(0)).toBeGreaterThan(0.14)
+  expect(beats.length).toBe(3)
+  for (const up of beats) expect(up, 'the beat comes and the tab is not down').toBeGreaterThan(0.98)
+  // Upright, for as he balances it goes up and down with his lean.
+  Object.assign(r, { lean: 0, leanV: 0, v: 1.5 })
+  const high = Array.from({ length: 60 }, (_, i) => { r.turn = (i / 60) * 2 * Math.PI; return drawn().o[1] })
+  expect(Math.max(...high) - Math.min(...high)).toBeLessThan(0.01)
 })

@@ -119,13 +119,8 @@ void main(){
     if(lines.y<8.) P-=normalize(N)*wrap_.y*.078*(1.-smoothstep(.0,.3,gap));
     // And where his cheese stands (hero/rolls.ts) the hair lies down under it, all of its length, and the skin gives by a fiftieth of a wheel: the rim had gone into it as into water, and nobody saw where the weight goes in (two art directors, 2027-01-01).
     // (Right under it nobody sees that: it goes a hand farther than the wheel does, and there each hair leans out from it.)
-    float press_=0.;
-    vec2 goes_=vec2(cos(tide.z),-sin(tide.z)), from_=vec2(0.);
-    for(int i=0;i<2;i++){
-      vec2 o_=P.xz-alpStands[i].xy;
-      float along=dot(o_,goes_)/(alpStands[i].z*1.5+.1), aside=abs(dot(o_,vec2(-goes_.y,goes_.x))), much=alpStands[i].w*exp(-along*along)*(1.-smoothstep(alpSize.z+.05,alpSize.z+.5,aside));
-      if(much>press_){ press_=much; from_=o_; }
-    }
+    vec2 goes_=vec2(cos(tide.z),-sin(tide.z)), from_=P.xz-alpStands.xy;
+    float along=dot(from_,goes_)/(alpStands.z*1.5+.1), aside=abs(dot(from_,vec2(-goes_.y,goes_.x))), press_=alpStands.w*exp(-along*along)*(1.-smoothstep(alpSize.z+.05,alpSize.z+.5,aside));
     press_*=1.-smoothstep(.5,1.,abs(P.y-touch.y));
     P.y-=press_*(lines.y<8.?.05+.12*wrap_.y:.05);
     if(lines.y<8.) P.xz+=from_/max(length(from_),.05)*press_*wrap_.y*.1;

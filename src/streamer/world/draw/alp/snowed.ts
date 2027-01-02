@@ -3,7 +3,6 @@
 // It is one net, bent into its shape on the card in the wheel's own frame: so its grain and its dents go round with it, and a piece that comes off is the very one that was there and fits into the place it has left.
 // Nothing of it is ever thrown away point by point (no `discard`): where there is none its corners lie under the cheese, or are not drawn.
 import { dice } from '../../../deadwatch/ending/mesh'
-import { T } from '../../../roll/tuning'
 import { groundIn } from '../../hero/rolls'
 import { LIES, OF, ROUND, snowOn, type Coat } from '../../hero/snowed'
 import { thrownOf } from '../../fx/alp'
@@ -21,7 +20,7 @@ import { CELLS, EMBOSSED, GRAINS, WHITED } from './high'
 /** What is drawn: the coat; of a piece that has come off the side that lay on the cheese; the shade under its lip; the wet rind where a piece has gone; the grains; and what has stuck in it. */
 const WHAT = { coat: 0, back: 1, under: 2, film: 3, lump: 4, stuck: 5 } as const
 /** What he has rolled over and what has stuck in it: round the wheel, where across it (as `at` says), which way it lies, how long it is, and how broad: needles of a spruce, which fall in twos. */
-const STUCK = [[2.45, -0.42, 2.3, 0.2, 0.016], [2.45, -0.42, 2.62, 0.18, 0.016], [3.9, 0.36, -0.7, 0.19, 0.016], [3.9, 0.36, -1.05, 0.2, 0.016], [4.75, -0.12, 1.2, 0.21, 0.016], [4.75, -0.12, 0.9, 0.17, 0.016]] as const
+const STUCK = [[5.01, -0.42, 2.3, 0.2, 0.016], [5.01, -0.42, 2.62, 0.18, 0.016], [0.17, 0.36, -0.7, 0.19, 0.016], [0.17, 0.36, -1.05, 0.2, 0.016], [1.02, -0.12, 1.2, 0.21, 0.016], [1.02, -0.12, 0.9, 0.17, 0.016]] as const
 const f = (v: number): string => (Number.isInteger(v) ? `${v}.` : `${v}`), ROWS = 1 + CHUNKS
 
 export const SNOWED_VERTEX = `
@@ -273,13 +272,10 @@ void main(){
 
 /** How finely it is laid out: from each edge to the middle; a grain. In shadows, and where he is small, every second corner does. */
 const NET = { across: 16, ball: 2 } as const
-/** From which place round the wheel to which: over the gap there is no net. (Even, for there is one with every second of them.) */
-const FROM = 2 * Math.floor(T.wedge / ((4 * Math.PI) / ROUND)), TO = ROUND - FROM
-
 /** A net of quads, `w` points round the wheel by `h` across it, a row of these after the other, beginning at `first`; every `step`th of them. One strip across the wheel after the other, so that some places of it are a piece of the list. */
 function quads(first: number, w: number, h: number, step = 1): number[] {
   const out: number[] = []
-  for (let i = FROM; i < TO; i += step) for (let j = 0; j + step < h; j += step) {
+  for (let i = 0; i < ROUND; i += step) for (let j = 0; j + step < h; j += step) {
     const [a, b, c, d] = [first + j * w + i, first + j * w + i + step, first + (j + step) * w + i, first + (j + step) * w + i + step]
     out.push(a, b, c, c, b, d)
   }
@@ -391,10 +387,10 @@ export function snowed(gl: GL) {
   }
   /** What has come off: both sides of it, for it has one where it lay on the cheese. */
   function pieces(p: Pass, cost: Counted, from: 'coat' | 'coarse', each?: (c: Chunk, frame: Float32Array) => void): void {
-    const step = from === 'coarse' ? 2 : 1, strip = (made!.spans[from][1] * step) / (TO - FROM), each_ = (2 * Math.PI) / ROUND
+    const step = from === 'coarse' ? 2 : 1, strip = (made!.spans[from][1] * step) / ROUND, each_ = (2 * Math.PI) / ROUND
     for (const { chunk, frame, row, left } of chunks) {
       // From the place before its first one to the one after its last.
-      const [a, b] = [Math.floor((chunk.from / each_ - 1 - FROM) / step), Math.ceil((chunk.to / each_ + 1 - FROM) / step)].map((v) => Math.max(0, Math.min((TO - FROM) / step, v))) as [number, number], span: Span = [made!.spans[from][0] + a * strip, (b - a) * strip]
+      const [a, b] = [Math.floor((chunk.from / each_ - 1) / step), Math.ceil((chunk.to / each_ + 1) / step)].map((v) => Math.max(0, Math.min(ROUND / step, v))) as [number, number], span: Span = [made!.spans[from][0] + a * strip, (b - a) * strip]
       sits(p, frame, [0, 0, 0, 9], row, left, 0, [chunk.from - each_, chunk.to + each_])
       each?.(chunk, frame)
       for (const what of ['coat', 'back'] as const) some(p, what, span, cost)

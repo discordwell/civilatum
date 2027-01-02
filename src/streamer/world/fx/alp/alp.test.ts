@@ -4,7 +4,7 @@ import { MAPS } from '../../maps'
 import { create, step } from '../../ride'
 import type { State } from '../../types'
 import { thrownOf, throwsOn, type Thrown } from '.'
-import { MARK } from './thrown'
+import { BIT } from './thrown'
 
 const w = buildNow(MAPS.alp!)
 /** Down the gravel into the pool under the fall, and drawn only every so many ticks. */
@@ -34,15 +34,15 @@ it('throws as much for whoever draws fifteen pictures a second as for whoever dr
   expect(few.drops.n / all.drops.n).toBeLessThan(1.15)
 })
 
-// It had lain behind him as one yellow stripe up to the edge of the picture (two art directors, 2027-01-01).
-it('lets the cheese run in spoonfuls, and there is dry ground between any two of them', () => {
-  const s: State = create(w, { seed: 1, ride: 'wheel', at: w.spots['rocks.ice']! })
-  for (let i = 0; i < 60 * 13; i++) { step(w, s, { drive: 1 }); throwsOn(w, s) }
-  const { data, each, n } = thrownOf(s)!.marks, strokes: { from: [number, number]; to: [number, number] }[] = []
-  for (let o = 0; o < Math.min(n * each, data.length); o += each) {
-    const [ax, , az, , bx, , bz] = data.subarray(o, o + 7) as unknown as number[]
-    if (data[o + 12] === MARK.melt && ax !== bx) strokes.push({ from: [ax!, az!], to: [bx!, bz!] })
-  }
-  expect(strokes.length).toBeGreaterThan(4)
-  for (const [i, b] of strokes.entries()) if (i) expect(Math.hypot(b.from[0] - strokes[i - 1]!.to[0], b.from[1] - strokes[i - 1]!.to[1])).toBeGreaterThan(0.3)
+// Wax leaves nothing behind (user, 2027-01-02): what comes off it does so in a fall.
+it('leaves shavings of its wax where he falls and nowhere else', () => {
+  const s: State = create(w, { seed: 1, ride: 'wheel', at: w.spots['meadow.view']! }), curls = (): number => { const { data, each, n } = thrownOf(s)!.bits; return Array.from({ length: Math.min(n, data.length / each) }, (_, i) => +(data[i * each + 9] === BIT.curl)).reduce((a, b) => a + b, 0) }
+  const goes = (ticks: number, jumps = false): void => { for (let i = 0; i < ticks; i++) { step(w, s, { drive: 1, jump: jumps && i % 90 > 60 }); throwsOn(w, s) } }
+  goes(600, true)
+  expect(s.fall).toBeNull()
+  expect(curls()).toBe(0)
+  Object.assign(s.ride, { lean: 1.5 })
+  goes(70)
+  expect(s.fall).toBeTruthy()
+  expect(curls()).toBeGreaterThan(3)
 })

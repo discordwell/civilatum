@@ -9,7 +9,7 @@ import {
   STREAM_MOMENT_CHAT as STREAM,
   WAY_CHAT,
 } from '../../../content/chat'
-import { BELL_CHAT, SOLD_CHAT } from '../../../content/after'
+import { ALP_SLAP, BELL_CHAT, SOLD_CHAT } from '../../../content/after'
 import { TRUST_CHAT, UNASKED_BUG_CHAT } from '../../../content/allowed'
 import type { BurstCue, MomentChat } from '../../../content/chat'
 import type { BugId } from '../../../builds'
@@ -104,7 +104,7 @@ const MOMENT: Record<MomentKind, Answer> = {
     return null
   },
   save: row(TEST.save),
-  thunk: row(TEST.thunk),
+  thunk: (s) => row(buildOf(s) === 'alp' ? ALP_SLAP : TEST.thunk),
   hat: row(TEST.hat),
   mark: row(TEST.mark),
   beat: null, // stage.ts

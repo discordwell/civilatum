@@ -39,7 +39,7 @@ layout(std140) uniform Alp {
   vec4 alpHeap;      // the sun on the clouds that stand over the peaks; how much of the glow round the sun turns to rose
   vec4 alpWander;    // the shades of all the other clouds, far off: how far they have gone, in kilometres, x and z; how much of them there is; how near the cloud is to the sun, 1: before it
   vec4 alpBack;      // how much there is of the light that comes back from everything (bounce/), 0 to 1: until then it is guessed; and how strong it is (bounce/index.ts, STRONG)
-  vec4 alpStands[2]; // the two spots on which his cheese stands: where, x and z; how long each is along his way; how near it is to the ground, 1: it touches (hero/rolls.ts)
+  vec4 alpStands;    // the spot on which his cheese stands: where, x and z; how long it is along his way; 1: it stands there (hero/rolls.ts)
   vec4 alpEagle;     // where the shadow of the eagle is, x and z; which way it flies, as long as its wings are open; 0: nowhere (alp/places/rocks/eagle.ts)
   ${LAMP_BLOCK}
 };
@@ -106,9 +106,9 @@ vec3 alpFoot(vec3 d){
   return mix(alpHollow.rgb*.95+alpCrest.rgb*.27,alpSky(normalize(vec3(d.x,.02,d.z))),.1+.6*s*s*s);
 }
 `
-const RIMS = 48, NOWHERE = [0, 0, 1, 0, 0, 0, 1, 0] as const
+const RIMS = 48, NOWHERE = [0, 0, 1, 0] as const
 /** Where the lamps begin: behind everything else. */
-const LIT = (HEIGHTS * 3 + 18 + RIMS / 4) * 4
+const LIT = (HEIGHTS * 3 + 17 + RIMS / 4) * 4
 export const FLOATS = LIT + LAMP_FLOATS
 
 /** So much brighter than one scattering makes it, from the horizon up: between the gold and the blue it has to be pale, or the two of them make a brown. */
@@ -149,9 +149,10 @@ export function alpAir(gl: GL) {
     /** Where his cheese stands, and how wide; and where the shadow of the eagle is. */
     stands(s: State): void {
       const first = (o + 15 + RIMS / 4) * 4, r = s.ride, on = r.kind === 'wheel' && !r.air && !s.fall
-      d.set(on ? standsOn(s, r).flatMap(({ at: [x, , z], long, much }) => [x, z, long, much]) : NOWHERE, first)
+      const spot = on ? standsOn(s, r) : null
+      d.set(spot ? [spot.at[0], spot.at[2], spot.long, 1] : NOWHERE, first)
       d[(o + 8 + RIMS / 4) * 4 + 2] = on ? widthOf(r) : 1
-      d.set(eagleAt(s) ?? [0, 0, 0, 0], first + 8)
+      d.set(eagleAt(s) ?? [0, 0, 0, 0], first + 4)
     },
     /** The flames that are near him, and who stands before them (lamps.ts). */
     lamps(at: number, lamps: readonly Lamp[], skins: readonly Skinned[], others: readonly (readonly [V3, number])[]): void { lampsInto(d, LIT, lamps, skins, others, nightAt(at)); },

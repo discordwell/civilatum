@@ -65,6 +65,8 @@ export function step(w: World, s: State, input: Input = {}): void {
   stepCarried(w, s, squeaked)
   stepPlace(w, s)
   keepSafe(w, s)
+  // Whoever has given him a new wheel in this tick has not thought of it: one picture showed it with a piece missing.
+  rounded(w, s)
 }
 
 function ridden(w: World, s: State, now: Required<Input>, near: ReturnType<typeof bodiesNear>): void {

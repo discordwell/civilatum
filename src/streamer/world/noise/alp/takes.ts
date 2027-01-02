@@ -56,6 +56,8 @@ export const ALP_TAKES: readonly AlpTake[] = [
   // ---- the eight one hears first
   { name: 'alp.first', sec: 42, draw: (o) => trip(o, { sec: 41, keys: 'bot' }) },
   { name: 'alp.yard', sec: 40, draw: (o) => trip(o, { sec: 39, at: 'yard.gate', bells: 1, each: calm, keys: (_w, s) => ({ drive: s.tick > 560 && s.tick < 800 ? 1 : s.tick < 900 && s.tick > 800 ? -0.4 : 0, squeak: s.tick > 1500 && s.tick < 1507 }) }) },
+  // Three minutes as the autopilot rides them, from the cellar on: whoever changes what his cheese sounds like hears all of its grounds in it.
+  { name: 'alp.long', sec: 180, draw: (o) => trip(o, { sec: 179, keys: 'bot' }) },
   { name: 'alp.ride', sec: 60, draw: (o) => trip(o, { sec: 59, at: [66, -190, 0], bells: 5, hour: 0.3, keys: back() }) },
   { name: 'alp.wood', sec: 45, draw: (o) => trip(o, { sec: 44, at: [-120, -177, Math.PI], bells: 4, hour: 0.35, keys: stops(12, 34) }) },
   { name: 'alp.three', sec: 26, draw: (o) => trip(o, { sec: 25, at: 'edge.view', bells: 3, hour: 0.1, keys: stands, each: (s, w, t) => { calm(s); for (const [n, when] of [[0, 2], [3, 9], [5, 16]] as const) if (once(t, when)) ring(s, w, n) } }) },
@@ -67,7 +69,7 @@ export const ALP_TAKES: readonly AlpTake[] = [
   { name: 'alp.night', sec: 31, draw: (o) => trip(o, { sec: 30, at: [-170, 20, Math.PI / 2], hour: 1, keys: stands }) },
   { name: 'alp.squeak', sec: 12, draw: (o) => trip(o, { sec: 11, at: [0, 218, -Math.PI / 2], hour: 0.35, keys: (_w, s) => ({ squeak: [60, 330].some((k) => s.tick >= k && s.tick < k + 6) }) }) },
   ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n): AlpTake => ({ name: `alp.tune.${n}`, sec: 41, draw: (o) => scene(o, 'wheel', (t) => (t < 39 ? { v: 7, lean: 0, floor: 'cloud' } : null), { style: 'alp', band: 'alp', bells: n }) })),
-  ...ALP_FLOOR_IDS.map((f): AlpTake => ({ name: `alp.floor.${f}`, sec: 7, draw: (o) => scene(o, 'wheel', (t) => (t < 6.6 ? { v: 2.5 + 1.4 * t, lean: 0, floor: f as 'dirt' } : null), quiet) })),
+  ...ALP_FLOOR_IDS.map((f): AlpTake => ({ name: `alp.floor.${f}`, sec: 7, draw: (o) => scene(o, 'wheel', (t, s) => (Object.assign(s.ride, { whole: true, tab: true }), t < 6.6 ? { v: 2.5 + 1.4 * t, lean: 0, floor: f as 'dirt' } : null), quiet) })),
   ...VOICE_IDS.map((id): AlpTake => ({ name: `alp.one.${id}`, sec: 8, draw: ({ ctx, dest }) => { let at = 0.1; for (let n = 0; at < 6; n++) { const w = voice(id, n), src = ctx.createBufferSource(); src.buffer = bufferOf(w); src.connect(dest); src.start(at); at += w.length / 44100 + 0.35 } } })),
   ...(['zither', 'squeeze', 'fiddle', 'yodel', 'yodeler', 'alphorn'] as PlayerId[]).map((who): AlpTake => ({ name: `alp.plays.${who}`, sec: 8, draw: ({ ctx, dest }) => { [60, 64, 67, 72, 76, 79].forEach((m, i) => { const { w, rate } = note(who, who === 'alphorn' ? m - 12 : m), src = ctx.createBufferSource(); src.buffer = bufferOf(w); src.playbackRate.value = rate; src.connect(dest); src.start(0.1 + i * 1.2) }) } })),
 ]

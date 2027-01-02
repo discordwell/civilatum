@@ -1,7 +1,6 @@
 import { dice, mul } from '../../../deadwatch/ending/mesh'
 import type { State, World } from '../../types'
 import { heard, rolls, scrapes } from './ground'
-import { cold, melts, type Runs } from './melts'
 import { sheds } from './sheds'
 import { thrown, type Thrown } from './thrown'
 import { crown, drips, parts, shaken, splashes } from './water'
@@ -18,12 +17,10 @@ const SHAKES = { after: 26, long: 26 } as const
 /** Whoever has not drawn for longer than this begins anew: it would all be over anyhow. */
 const LONG = 90
 
-interface Alive { thrown: Thrown; last: Step; seen: number; /** How wet he is, and when he came out of it. */ soaked: number; out: number; was: number; runs: Runs }
+interface Alive { thrown: Thrown; last: Step; seen: number; /** How wet he is, and when he came out of it. */ soaked: number; out: number; was: number }
 const kept = new WeakMap<State, Alive>()
 /** What flies now, for whoever paints it. */
 export const thrownOf = (s: State): Thrown | undefined => kept.get(s)?.thrown
-/** How warm his cheese is as long as it runs, 0 to 1. */
-export const warmOf = (s: State): number => { const runs = kept.get(s)?.runs; return runs?.left ? runs.warm : 0 }
 /** How far he has got with shaking his ears, 0 to 1; or null. */
 export function shaking(s: State): number | null {
   const me = kept.get(s), age = me?.out ? s.tick - me.out - SHAKES.after : -1
@@ -45,7 +42,6 @@ function tick(w: World, s: State, me: Alive, p: Step): void {
     if (p.rides && shakes >= 0 && shakes < 1) shaken(t, w, p, Math.sin(Math.PI * clamp(shakes)), next)
   }
   rolls(t, w, s, p, next)
-  melts(t, w, s, p, me.runs, next)
   if (s.fall) scrapes(t, w, s, p, next)
   me.last = p
 }
@@ -53,7 +49,7 @@ export function throwsOn(w: World, s: State): void {
   const was = kept.get(s), gone = was ? s.tick - was.last.tick : -1
   if (gone === 0) return
   const p = stepAt(w, s, gone > 0 && gone <= LONG ? was!.last : undefined)
-  if (!was || gone < 0 || gone > LONG || Math.hypot(p.at[0] - was.last.at[0], p.at[2] - was.last.at[2]) > 1.2 * gone + 4) return void kept.set(s, { thrown: thrown(), last: p, seen: s.tick, soaked: 0, out: 0, was: 0, runs: cold() })
+  if (!was || gone < 0 || gone > LONG || Math.hypot(p.at[0] - was.last.at[0], p.at[2] - was.last.at[2]) > 1.2 * gone + 4) return void kept.set(s, { thrown: thrown(), last: p, seen: s.tick, soaked: 0, out: 0, was: 0 })
   for (const q of between(w, was.last, p)) tick(w, s, was, q)
   let own = s.tick * 53 + s.seed * 7
   sheds(was.thrown, w, s, p, was.seen, () => dice(++own))
