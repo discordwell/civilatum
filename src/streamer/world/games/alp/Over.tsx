@@ -3,6 +3,7 @@ import { TWELVE } from '../../alp/bells'
 import { Cap, useHands, type KeyName } from '../../hands'
 import type { Look, Shot, State, World } from '../../types'
 import { shut } from './day'
+import { Name } from './Name'
 import { STRAP } from './rules'
 import type { Rules } from './state'
 import { asks, dark, TITLE } from './wake'
@@ -16,7 +17,7 @@ const soft = (u: number): number => u * u * (3 - 2 * u)
 /** The title: two words, for as long as one needs to read them. */
 const Title: FC<{ t: number }> = ({ t }) => {
   const u = soft(shown(t, TITLE, 70, 80)), drift = t / TITLE
-  return <h1 className="alp-title" style={{ opacity: u, letterSpacing: `${0.2 + 0.05 * drift}em` }}><span>BIG</span> <span>CHEESE</span></h1>
+  return <Name style={{ opacity: u, letterSpacing: `${0.2 + 0.05 * drift}em` }} />
 }
 
 /** A slice of a branch, as whoever wants a lift has one round his neck (alp/slice.ts), and what the key is called is burnt into it; the long key is a split of it. */

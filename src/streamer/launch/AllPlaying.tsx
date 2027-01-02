@@ -11,6 +11,7 @@ import { Icon } from '../ui/icons'
 import '../ui/windows/facecam/facecam.css'
 import { Box, Dave } from './Cameos'
 import { MiniGame, type Feed } from './MiniGame'
+import { PACE } from './strips/reel'
 import { Name } from './Name'
 import { useStill } from './still'
 import { useUnit } from './unit'
@@ -29,6 +30,8 @@ const titles = {
 const order = ['gary', 'lagsalot', 'chum', 'slots', 'bigTony', 'code', 'telly', 'mine'] as const
 const turnSec = 2.75
 export const directorySec = turnSec * order.length
+/** So many seconds into his turn one sees who is under the fin (strips/reel.ts). */
+const SEEN = .75
 const viewers = { gary: 61204, bigTony: 730, lagsalot: 1285, chum: 8127, slots: 40111, code: 219, telly: 16504 }
 
 function Clock({ at }: { at: number }) {
@@ -52,7 +55,7 @@ function Punchline({ feed, at, turn }: { feed: Feed; at: number; turn: number })
         style={{ scale: String(1 + Math.sin(progress(turn, 1.23, .32) * Math.PI) * .3) }}>{distance} m</b>
     }
     case 'chum':
-      return <Lines start={1} lines={turn < .62 ? ['hi mouse'] : ['hi mouse', 'MOUSE']}/>
+      return <Lines start={1} lines={turn < SEEN ? ['hi mouse'] : ['hi mouse', 'MOUSE']}/>
     case 'bigTony':
       return <div className="lg-board">
         <div><b>Step 1</b> be a mouse</div>
@@ -70,15 +73,15 @@ function Punchline({ feed, at, turn }: { feed: Feed; at: number; turn: number })
   }
 }
 
-const Channel = memo(function Channel({ feed, at, turn }: { feed: Feed; at: number; turn: number }) {
+const Channel = memo(function Channel({ feed, at, turn, still }: { feed: Feed; at: number; turn: number; still: boolean }) {
   const info = CHANNELS[feed]
   const name = 'name' in info ? info.name : character(feed).name
   const on = turn >= 0
-  const angry = feed === 'lagsalot' && turn > .77 || feed === 'chum' && turn > .62 || feed === 'telly' && on
+  const angry = feed === 'lagsalot' && turn > .77 || feed === 'chum' && turn > SEEN || feed === 'telly' && on
   const mood = angry ? 'frustrated' : feed === 'telly' ? 'bored' : on || feed === 'gary' ? 'happy' : 'neutral'
   return <article className="ln-feed" data-feed={feed} data-on={on}>
     <div className="ln-video">
-      <MiniGame at={at} feed={feed} turn={turn}/>
+      <MiniGame at={at} feed={feed} turn={turn} still={still}/>
       {feed === 'slots' ? <Dave at={at} awake={on}/> : feed === 'code' ? <Box at={at} done={turn > .7}/> :
         <div className="ln-player">
           {feed === 'telly' && on && <div className="ln-tears"/>}
@@ -123,7 +126,7 @@ const Feeds = memo(function Feeds({ at, name, still }: { at: number; name: strin
       const since = at % directorySec - i * turnSec
       const turn = still ? 1.7 : since >= 0 && since < turnSec ? since : -1
       return feed === 'mine' ? <Mine key={feed} name={name} turn={turn}/> :
-        <Channel key={feed} feed={feed} turn={turn} at={at + i * 1.7}/>
+        <Channel key={feed} feed={feed} turn={turn} at={at + i * 1.7} still={still}/>
     })}
   </div>
 })
@@ -153,6 +156,6 @@ export function AllPlaying({ at, name, playing, still: hold }: {
       <h1>Big Cheese</h1> by <Name name={name}/>
       <strong>{fmtInt(playing)} playing now</strong>
     </header>
-    <Feeds name={name} still={still} at={still ? 1.7 : Math.floor(at * 12) / 12}/>
+    <Feeds name={name} still={still} at={still ? 1.7 : Math.floor(at * PACE) / PACE}/>
   </div>
 }

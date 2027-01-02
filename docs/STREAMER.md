@@ -129,10 +129,10 @@ The two buttons are yours (Enter, P, Space or a click); the show stands still fo
 always. How many wishlists and reviews there are in the end comes from the viewers (`comesOf`, `launch/timing.ts`), and the days after go on from there. Chat goes along with every beat and types nothing in the two silences; the light wants THRILLED at the end; your
 face looks at what everybody looks at. The pictures are of whole worlds and are got ready from the moment everything is tested (`launch/ready.ts`): where there is no WebGL 2, or one of them is not there in time, the same beats are drawn (`launch/steam/Drawn.tsx`), and with less motion they are stills.
 The shop is called Steam and is ours to look at: a kettle for its mark, dark where one sells and paper where one buys. Then Streamr.tv, where every channel of the first screen plays your
-game, each in another place of it (strips of pictures taken from the game, `launch/strips/`), and yours is OFFLINE, until a key. Then the picture to post: the finished game itself, on autopilot, with its
+game, the finished one, each in another place and at another hour of the alp (clips of sixteen pictures taken from the game, `launch/strips/`; the AI's own is no better for it), and yours is OFFLINE, until a key. Then the picture to post: the finished game, he on the ox in the last sun (`builds/titles/Alp.tsx`), with its
 title, your channel's name and your face on it, a line about something this run did, and the run's receipt (its longest
 fall, the bugs found, how often chat typed FASTER, the best score so far). Both fill a window of any shape
-(`launch/unit.ts`). **Keep playing** (Enter) there is the next day; **New run**, the second button, asks once. A reload in the show comes back paused at its second, also while it waits for a button, and after it to
+(`launch/unit.ts`). W there begins to play it, in the same picture, and Esc leaves it. **Keep playing** (Enter) is the next day; **New run**, the second button, asks once. A reload in the show comes back paused at its second, also while it waits for a button, and after it to
 Streamr.tv, until you have pressed one of the two (`launch/`, `ui/screens/EndingScreen.tsx`).
 
 Nothing else ends a run (user, 2026-12-19: "let's not have a time limit or fail state"): no day is the last, and dead
@@ -155,7 +155,8 @@ fans, money and things. The score and the best were taken at Publish and nothing
 
 - **The game's window has the finished game in it**, with its name, **Play** (Enter), and what you have got to in it. Playing it is no test: there is nothing to
   report, no stamp and no Publish. It ends when you leave it (Esc), midnight waits for it as for any ride, and the next time you go on where you stood, with your
-  hats and your bells. Which game that is one word says, `FINISHED` in `builds/ladder.ts`: the alp (`world/alp/`).
+  hats and your bells. Which game that is one word says, `FINISHED` in `builds/ladder.ts`: the alp (`world/alp/`). While nobody plays it rides by itself, its name over it for the first seconds.
+  From Release on nothing shows the island any more: wherever the finished game stands still, until its first live picture is there, without WebGL 2, on a tile, on the shop's page or in the night's clip, it is that one picture of itself (`builds/titles/Alp.tsx`).
 - **People like watching it.** With your hands on it interest goes over 95 and stays there, on every day; silence and a bored face still cost. On autopilot it
   is worth a good deal less. Everything else is worth what it was. The channel may grow to a million fans now.
 - **Claude has nothing left to do.** He lies in a deck chair where the first terminal was, once. You can still type to him (Alt+4): he answers in a line and does nothing
@@ -1332,6 +1333,7 @@ judging to you, so its exit code says nothing.
 | `builds/layout.check.mjs` | On the builds' part page: no word or key of a game stands behind the window's own buttons, under your face or past the edge, with no key pressed, with W alone, and to the game's end. |
 | `builds/keys.check.mjs` | The keys of the car prototypes' old engine. |
 | `builds/shots.mjs` | Takes the still pictures of your games for the work row and the night's clip (`ui/desk/stills/`) again. Run it when a game looks different. |
+| `launch/strips/shoot.mjs` | Takes the clips of Streamr.tv after the show, and the picture of the finished game, from the games again (`launch/strips/scenes.ts`, `alp.ts` say what is in them). Run it when the alp or the mouse looks different. |
 | `roll/listen.check.mjs` | What Big Cheese sounds like, in numbers: levels beside the desk's, the thunk on the beat, every note in its key, the creak by the lean. Writes the tune, a climb, each sound and the title as `.wav` files to listen to. |
 | `world/noise/noise.check.mjs` | The same for the open world: five minutes of everything, a minute on the island, more of it with all keys at once, each game played by its bot, every sound that has a name. The board for ears is `?game=streamer&only=world-noise`. |
 | `ui/senses/bench/stream.mjs` | A stream played through the senses bridge, with the fakes or with recorded audio. |

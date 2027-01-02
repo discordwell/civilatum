@@ -2,9 +2,10 @@
 import { TitleCard, still } from '../builds/titles'
 import { CANNOT } from './sorry'
 
-export function Cannot() {
+/** `map`: the one he would have been on. */
+export function Cannot({ map }: { map: string }) {
   return <div className="world-cannot">
-    <TitleCard build="bigCheese" at={still} />
+    <TitleCard build={map === 'alp' ? 'alp' : 'bigCheese'} at={still} />
     <CannotLine />
   </div>
 }
