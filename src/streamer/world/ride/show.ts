@@ -69,8 +69,10 @@ const T = {
   clear: 0.95,
   beside: 3.4,
   rounds: 1.5,
-  /** And where the lens stands level no farther round than that, 70 degrees: when he runs for it and heaves it up, he looks at it, and from beyond there one sees his back (two art directors, 2027-01-02). It has until then for it. */
-  cheek: 1.22,
+  /** And where the lens stands level no farther round than that, 81 degrees: when he runs for it and heaves it up, he looks at it, and from beyond there one sees his back (two art directors, 2027-01-02). It has until then for it. */
+  cheek: 1.42,
+  /** And there no nearer than that, for he heaves it up and it stands before him; from when he is up it goes there as fast as it has to. */
+  arms: 1.28,
   /** From his soles to his ears he is so many metres, lying or sitting, and takes so much of the height; but no lens is narrower than this. */
   tall: 1.6,
   fills: 0.45,
@@ -136,9 +138,9 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   const it = cheeseOf(s, f).at, [hx, hz] = [c.held[0] - him[0], c.held[2] - him[2]], [ix, iz] = [it[0] - him[0], it[2] - him[2]]
   const lies = Math.hypot(ix, iz)
   if (!c.off && lies > (level ? 0.5 : 0.2) && (level || lies < T.beside)) {
-    const off = wrap(Math.atan2(hz, hx) - Math.atan2(iz, ix)), near = lies < T.beside ? T.clear - Math.abs(off) : 0, miss = near > 0 ? near : level ? Math.min(0, T.cheek - Math.abs(off)) : 0
+    const off = wrap(Math.atan2(hz, hx) - Math.atan2(iz, ix)), near = lies < T.beside ? (level ? T.arms : T.clear) - Math.abs(off) : 0, miss = near > 0 ? near : level ? Math.min(0, T.cheek - Math.abs(off)) : 0
     if (miss) {
-      const by = (Math.sign(off) || 1) * clamp(miss, -FALLS.round * dt, (level ? FALLS.turns * 0.7 : T.rounds) * dt), [n, m] = [Math.sin(by), Math.cos(by)], to: V3 = [him[0] + hx * m - hz * n, c.held[1], him[2] + hx * n + hz * m]
+      const by = (Math.sign(off) || 1) * clamp(miss, -FALLS.round * dt, (level && s.tick < f.up ? FALLS.turns * 0.7 : T.rounds) * dt), [n, m] = [Math.sin(by), Math.cos(by)], to: V3 = [him[0] + hx * m - hz * n, c.held[1], him[2] + hx * n + hz * m]
       if (sightOf(w, s)(him, to) === 1 && floorOf(w, [to[0], to[1] + 1, to[2]]) < to[1] - 0.5) c.held = to
     }
   }
