@@ -34,11 +34,16 @@ vec3 pressed(vec3 n, vec3 P, float h){
   return n/max(length(n),1e-9);
 }`
 
+/** How old a daisy is, 0 to 1, by the dice of its plant, and whether it has had its time: the vertex asks it for its petals, the fragment for its heart. */
+const AGED = `
+float aged(float own){ return fract(own*13.71); }
+float spent(float own){ return smoothstep(.9,.93,aged(own)); }`
+
 export const BLOOM_VERTEX = `
 layout(location=0) in vec4 pos;   // from the axis of its stalk, and how far up that is; 2: on the head
 layout(location=1) in vec4 norm;  // which way it faces, what it is made of, and behind the point how high a branch lifts it (leafage.ts, CORNER)
 layout(location=2) in vec4 tint;  // its colour, how much light goes through
-layout(location=3) in vec2 lies;  // across and along
+layout(location=3) in vec2 lies;  // across and along; of the petals of a daisy and of a buttercup the how manieth it is, twice, before that
 layout(location=4) in vec4 plant; // where it stands, and two dice of its own (alp/flora/stands.ts)
 layout(location=5) in float opened; // 1, but while it comes up at somebody's door (alp/homes.ts)
 uniform vec4 whose;   // how it stands: 0 a flower, 1 grass in ear, 2 something in the turf; how limp it is; from how far out its head folds up, and how far one does that is all but shut, in radians
@@ -46,6 +51,7 @@ uniform vec3 stands;  // how high, from and to; how much larger it is far off
 uniform vec3 looks;   // up, to the sun, any way
 ${PLACED}
 ${STEMMED}
+${AGED}
 out vec4 P_m, N_t, C_a, Q_s;
 out vec2 lies_;
 flat out float own_;
@@ -103,7 +109,8 @@ void main(){
   vec3 A=vec3(way.x,0.,way.y);
   A=A-T*dot(A,T);
   A/=max(length(A),.05);
-  vec3 B=cross(A,T), o=pos.xyz, faces_=norm.xyz;
+  vec3 B=cross(A,T), o=pos.xyz, faces_=norm.xyz, worn_=vec3(1.);
+  vec2 on_leaf=lies;
   // No three neighbours are the same (two art directors, 2027-01-01: "the same folded cup a hundred times"), near by or from afar, for all three nets ask the same dice. Whatever branches off at one height stands where it likes round the stalk, and is as large as it likes.
   if(whose.x<1.5&&pos.w<=1.&&(hangs>0.||part==2.)){
     vec2 dice_=fract(sin(vec2(pos.w*91.7+k.x*57.3,pos.w*47.1+k.x*131.9))*4375.85);
@@ -113,12 +120,28 @@ void main(){
     faces_.xz=about_*faces_.xz;
     // And a bell has opened as far as it has got.
     if(part==11.) o+=faces_*smoothstep(.25,.95,lies.y)*(fract(dice_.y*7.3)-.45)*.075;
+    // (And one in seven is not there: so each stalk has an outline of its own.)
+    if(whose.x<.5&&dice_.y<.14) large_=0.;
     o*=large_;
     lifted*=large_;
   }
-  // And of the heads some are half open, and a few all but shut.
-  float l_=length(o.xz), past_=l_-whose.z, fold_=whose.w*smoothstep(.58,.97,fract(k.x*7.71+k.w*3.13));
-  if(pos.w>1.5&&past_>0.&&fold_>0.){
+  // And of the heads some are half open, a few all but shut, and of daisies one in twelve has had its time: its petals hang, brown at their ends, and some of them are gone.
+  bool ray_=part==7.;
+  float fades=pos.w>1.5&&whose.w>0.&&(ray_||part==3.||part==1.)?spent(k.x):0., l_=length(o.xz), past_=l_-whose.z, fold_=mix(whose.w*smoothstep(.58,.97,fract(k.x*7.71+k.w*3.13)),-.8,fades);
+  if(ray_||part==9.){
+    // No petal is like the next, and none like the one in its place in the next plant.
+    float nth_=floor(lies.y*.5);
+    vec2 p_=fract(sin(vec2(nth_*12.99+k.x*78.23+pos.w*3.1,nth_*39.35+k.z*27.17+pos.w*5.3))*4375.85);
+    on_leaf.y-=2.*nth_;
+    if(ray_){
+      o*=p_.x<.05+.3*fades?0.:1.-.22*fades*p_.x;
+      o.y+=max(l_-.07,0.)*((p_.y-.5)*.5-.12*step(.9,p_.y));
+      worn_=mix(vec3(1.),vec3(.72,.55,.38),fades*(.35+.65*on_leaf.y*p_.y));
+    }else o.xz*=p_.x<.03&&pos.w>1.5?0.:1.+.16*(p_.y-.5)*on_leaf.y;
+  }
+  // The heart of a young one is flat, that of an old one a cone.
+  if(part==3.&&whose.w>0.) o.y*=mix(mix(.5,1.,smoothstep(.3,.45,aged(k.x))),1.4,fades);
+  if(pos.w>1.5&&past_>0.&&fold_!=0.){
     vec2 e=o.xz/l_;
     // (One side of it is ahead of the other, or it is a shuttlecock.)
     fold_*=1.+.28*sin(atan(e.y,e.x)*2.+k.z*6.28)+.12*sin(atan(e.y,e.x)*7.+k.x*40.);
@@ -168,9 +191,9 @@ void main(){
   // No two of a field are alike, and those that stand lower stand in the shade of the others: one even colour had been a cloth.
   // (White has no shades of its own: they had made it mauve and grey.)
   float one_=whose.x<.5?1.:0., much_=one_*smoothstep(.1,.35,max(tint.r,max(tint.g,tint.b))-min(tint.r,min(tint.g,tint.b)));
-  C_a=vec4(tint.rgb*(1.+(k.x-.5)*mix(mix(.22,.1,one_),.3,much_))*(1.+(vec3(r.x,k.z,r.y)-.5)*mix(mix(.1,.02,one_),.17,much_))*mix(1.,mix(mix(.92,.72,much_),1.08,k.w),one_),under_(over_,1.)*(whose.x>1.5?.9:1.));
+  C_a=vec4(tint.rgb*worn_*(1.+(k.x-.5)*mix(mix(.22,.1,one_),.3,much_))*(1.+(vec3(r.x,k.z,r.y)-.5)*mix(mix(.1,.02,one_),.17,much_))*mix(1.,mix(mix(.92,.72,much_),1.08,k.w),one_),under_(over_,1.)*(whose.x>1.5?.9:1.));
   Q_s=vec4(pos.xyz,sun);
-  lies_=lies;
+  lies_=on_leaf;
   own_=k.x;
   gl_Position=vp*vec4(P,1.);
 #endif
@@ -185,6 +208,7 @@ out vec4 color;
 ${COMMON}
 ${LEAFLIGHT}
 ${PRESSED}
+${AGED}
 /** A crease: sharp along the top, and soft between two of them. */
 float creased(vec2 p){ return 1.-abs(textureLod(marks,vec3(p,${BLOTS}.),0.).b-.5)*2.6; }
 void main(){
@@ -204,6 +228,8 @@ void main(){
       vec2 w=vec2(u*26.,v*19.), i=floor(w);
       vec3 h=fract(sin(vec3(dot(i,vec2(12.99,78.23)),dot(i,vec2(39.35,11.13)),dot(i,vec2(73.16,52.24))))*43758.55);
       float speck=(1.-smoothstep(.16,.3,length(fract(w)-.3-.4*h.xy)))*step(.35,h.z)*smoothstep(.2,.36,v)*(1.-smoothstep(.56,.7,v));
+      // (And over its mouth a ring where the light gets in, paler than its lips: a dark hole had been a star on a cone.)
+      c=mix(c,vec3(.44,.53,.84),.42*smoothstep(.34,.52,v)*(1.-smoothstep(.56,.72,v)));
       c=mix(c*mix(.8,1.,smoothstep(.3,.6,v)),vec3(.37,.48,.26),speck*.85*near_);
     }else c=mix(c,vec3(.25,.29,.25),.7*(1.-smoothstep(.1,.45,s))*(1.-smoothstep(.42,.72,v)));
     c=mix(c,vec3(.369,.482,.816),.8*smoothstep(.84,1.,v)*(1.-smoothstep(.75,.95,s)));
@@ -228,10 +254,10 @@ void main(){
     c*=1.+near_*(.1*folds-.16*(1.-crumple))*smoothstep(.1,.4,v);
     wax=.11;
   }else if(gloss_){
-    high=.0008*(cos(u*21.+v*1.5)+.6*cos(u*37.))*smoothstep(.1,.4,v)*(front_?1.:-1.);
+    high=.0008*(cos(u*21.+v*1.5)+.6*cos(u*37.))*smoothstep(.1,.4,v)*(front_?1.:-.35);
     // Within it is varnished, outside it is not.
     wax=front_?.62*smoothstep(.2,.45,v):.06;
-    if(!front_) c*=mix(vec3(.74,.8,.62),vec3(.97,.97,.92),smoothstep(0.,.75,v))*(1.-.1*near_*smoothstep(.5,1.,cos(u*19.)));
+    if(!front_) c*=mix(vec3(.84,.88,.7),vec3(1.,1.,.94),smoothstep(0.,.6,v))*(1.-.045*near_*smoothstep(.5,1.,cos(u*19.)));
   }else if(m==2.&&thin>.3){
     // A leaf is pressed up between its veins. Above they lie in it, below they stand out of it, and there it is paler and has no shine.
     float rib=1.-smoothstep(.02,.1,abs(u)), at=(v*2.2-abs(u)*.8)*26., veins=smoothstep(.66,1.,cos(at))*(1.-smoothstep(.7,2.,fwidth(at)));
@@ -244,14 +270,16 @@ void main(){
     float f=cos(u*25.+v*1.5)*.5+cos(u*47.+1.-v*2.)*.3;
     c*=1.+near_*.13*f*(1.-.5*v);
     thin*=mix(1.,mix(.75,1.,smoothstep(0.,.4,v)),near_);
-  }else if(near_>0.&&m==3.){
-    // Hundreds of small flowers, in the two spirals they stand in.
-    float a=atan(Q_s.z,Q_s.x), q=sqrt(max(1.-v,0.))*9.;
-    vec2 w=vec2(a*13./6.2832+q,a*21./6.2832-q);
-    vec2 o=fract(w)-.5;
-    float dot_=1.-smoothstep(.1,.5,length(o));
-    c*=mix(1.,mix(.5,1.3,dot_),near_);
-    n=normalize(n+near_*(1.-dot_)*.7*vec3(o.x,0.,o.y));
+  }else if(m==3.){
+    // Hundreds of small flowers, in the two spirals they stand in. They open from the rim inwards: of a young one only a ring is open and its middle is green and tight, of the next all but a few, and of an old one nothing is left but its seeds. (One pattern, as even as the holes of a loudspeaker, had been stamped into every one: two art directors, 2027-01-02.)
+    float age_=aged(own_), old_=spent(own_), a=atan(Q_s.z,Q_s.x), q=sqrt(max(1.-v,0.))*9., rough_=textureLod(marks,vec3(Q_s.xz*2.3+own_*7.1,${BLOTS}.),0.).g-.5;
+    vec2 w=vec2(a*13./6.2832+q,a*21./6.2832-q), i=floor(w), o=fract(w)-.5;
+    float h=fract(sin(dot(i,vec2(12.99,78.23))+own_*9.)*4375.85), open_=max(smoothstep(-.1,.1,1.-v-mix(.74,.16,smoothstep(.3,.5,age_))+rough_*.35+(h-.5)*.16),old_);
+    o+=(vec2(h,fract(h*7.7))-.5)*.34*open_;
+    float dot_=1.-smoothstep(.12,mix(.42,.6,h*open_),length(o));
+    c*=mix(vec3(.84,.9,.62),mix(vec3(1.08,1.,.86),vec3(.74,.6,.75),old_),open_)*(1.+.5*rough_)*mix(.66,1.,smoothstep(0.,.22,v));
+    c*=mix(1.,mix(mix(.8,.62,open_),mix(1.06,1.24,open_),dot_)*mix(1.,.8+.4*h,open_),near_);
+    n=normalize(n+near_*(1.-dot_)*mix(.25,.55,open_)*vec3(o.x,0.,o.y));
   }else if(near_>0.&&m==5.){
     float a=atan(Q_s.z,Q_s.x), dot_=length(fract(vec2(a*16./6.2832+floor(v*34.)*.5,v*34.))-.5);
     c*=mix(1.,mix(1.1,.86,smoothstep(.15,.6,dot_)),near_);
@@ -291,14 +319,21 @@ void main(){
     float white_=smoothstep(.6,.82,min(l.r,min(l.g,l.b))/max(max(l.r,max(l.g,l.b)),.001));
     lit=mix(lit,bright(lit)*mix(vec3(1.02,1.,.95),glow/max(bright(glow),.001),mix(.85,.3,smoothstep(.56,.74,glow.b/max(glow.r,.001)))),.85*white_);
   }
+  // A buttercup seen from below is a lit shade and no scrap of tin: the sky over it comes through.
+  if(gloss_&&!front_) lit+=gone*airAt(vec3(way.x,max(way.y,.25),way.z))*.8*C_a.a;
   // When the sun has gone all the light is blue, and a blue flower threw back every bit of it: a field of them shone as if each had a lamp in it. It is as dark as the grass it stands in, and greyer.
   float dusk_=(1.-smoothstep(.35,1.1,bright(glow)))*smoothstep(.1,.5,1.-l.g/max(l.b,1e-3));
   lit=mix(lit,bright(lit)*vec3(.95,.97,1.2),.35*dusk_)*(1.-.5*dusk_);
+  // But the sky behind it still comes through where it is thin: a bell has a dark heart and a rim of light, the more the more of the sky stands behind it. (Two hundred of them had been one flat blue.)
+  if(bell_||m==6.) lit+=l*vec3(1.5,1.3,1.15)*alpSky(normalize(vec3(way.x,max(way.y,.04),way.z)))*dusk_*(1.-.8*moonlight)*mix(.12,1.25,smoothstep(.35,1.,v))*mix(.55,1.3,fract(own_*5.3))*(front_?1.:.6);
   if(moonlight>0.){
     float pale=dot(lit,vec3(.048,.82,.096));
     vec3 blue=pale*vec3(.61,.84,1.23);
     if(petal_) blue+=lit.r*vec3(.064,.004,.007);
-    lit=mix(lit,blue,moonlight*(1.-.7*colours_));
+    // White is the lightest thing there is in a meadow, by the moon too: as grey as the grass it had been cut from the same tin.
+    if(petal_) blue*=1.+.75*smoothstep(.5,.75,min(l.r,min(l.g,l.b))/max(max(l.r,max(l.g,l.b)),.001));
+    // (A daisy has a yellow heart at night as well, or it is a grating.)
+    lit=mix(lit,blue,moonlight*(1.-.7*colours_)*(m==3.?.6:1.));
   }
   if(lamps_>0.) lit+=lanterned(own,through,n)*(.4+.6*C_a.a);
   color=vec4(packed(hazy(lit,far,way,P.y)),SWAYS);

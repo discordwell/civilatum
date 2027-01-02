@@ -16,7 +16,7 @@ vec3 swayed(vec3 p){
 const names = Object.keys(KINDS) as Kind[]
 /** What each lets through, how waxy it is, how much of it is wet, and how rough it is seen from the side (hairs). */
 const HOW: Readonly<Record<Kind, readonly [thin: number, wax: number, wet: number, hairy: number]>> = {
-  lettuce: [1, 0.3, 0.5, 0], cabbage: [0.4, 0.22, 0.42, 0], pumpkin: [0.85, 0.06, 0.14, 0.9], bean: [0.95, 0.1, 0.16, 0.2], jagged: [0.75, 0.16, 0.3, 0.5], broad: [0.8, 0.06, 0.12, 0.8], feather: [0.9, 0.1, 0.2, 0.2], blade: [0.8, 0.14, 0.14, 0.1],
+  lettuce: [1, 0.3, 0.5, 0], cabbage: [0.4, 0.22, 0.42, 0], pumpkin: [0.85, 0.06, 0.14, 0.9], bean: [0.95, 0.1, 0.16, 0.2], jagged: [0.75, 0.16, 0.16, 0.5], broad: [0.8, 0.06, 0.12, 0.8], feather: [0.9, 0.1, 0.2, 0.2], blade: [0.8, 0.14, 0.14, 0.1],
   petal: [0.95, 0.1, 0.1, 0], blossom: [0.9, 0.14, 0.05, 0.1], trumpet: [0.95, 0.12, 0.2, 0.3],
   stalk: [0.3, 0.1, 0.12, 1], berry: [0.35, 1, 0.34, 0], gourd: [0.06, 0.5, 0.2, 0], root: [0.12, 0.3, 0.2, 0], heart: [0, 0.03, 0, 0.3], pod: [0.6, 0.2, 0.12, 0.5], drop: [1, 1, 0, 0], husk: [0.5, 0.5, 0.05, 0.1], earth: [0, 0.03, 0, 0],
   felt: [0.12, 0.02, 0, 1], sacking: [0.25, 0.03, 0, 0.7], plume: [0.1, 0.42, 0, 0.35], tin: [0, 1, 0.3, 0], vane: [0.8, 0.05, 0, 0.5], bur: [0.85, 0.08, 0.06, 0.5],
@@ -123,13 +123,17 @@ vec3 grown(inout vec3 c, inout vec3 n, inout float sun){
   }else if(kind==PUMPKIN_||kind==BUR_){
     // Of both the veins run out from where the stalk is, like the fingers of a hand: of butterbur nearly all the way round.
     bool bur_=kind==BUR_;
-    float r; vec4 k=fingered(vec2(uv.x,uv.y*2.-(bur_?1.:.62))+vec2((b.r-.5)*.05,(b.g-.5)*.05),7.,bur_?2.83:2.35,.045,r);
+    float r; vec4 k=fingered(vec2(uv.x,uv.y*2.-(bur_?1.:.62))+vec2(b.r-.5,b.g-.5)*(bur_?.018:.05),7.,bur_?2.83:2.35,bur_?.038:.045,r);
     vein=k.x;
     float net=thread(b.b,.07)*.6+thread(d_.r,.08)*.4*fine_;
     vec3 h1=hilly(q/1.9+own_*5.1,vec3(0.,0.,1.));
-    tilt=(.045*k.zw/large+h1.xy/1.9*.09)*lift;
-    c=mix(c,vec3(.6,.7,.38),vein*.8);
-    c=mix(c,c*1.2,net*.4*near_);
+    tilt=((bur_?.07:.045)*k.zw/large+h1.xy/1.9*(bur_?.05:.09))*lift;
+    // (Of butterbur only the seven great ribs are pale; the others one sees by how the skin stands up between them. All of one strength they had been cracks in paint: an art director, 2027-01-02.)
+    float great_=smoothstep(.6,.95,vein);
+    c=bur_?mix(c,vec3(.56,.63,.35),.23*vein+.45*great_):mix(c,vec3(.6,.7,.38),vein*.8);
+    c=mix(c,c*1.2,net*(bur_?.2:.4)*near_);
+    // And towards its rim it is thin.
+    if(bur_) thin*=mix(.7,1.25,smoothstep(.3,1.,r));
     // White flecks where the veins fork, as they all have.
     if(!bur_) c=mix(c,vec3(.62,.68,.52),smoothstep(.6,.72,a.b)*smoothstep(.45,.6,b.r)*.22*(1.-vein));
     else if(under_){ c=mix(c,vec3(bright(c))*vec3(1.,1.06,.84),.25)*1.06; wax*=.2; }
