@@ -1413,6 +1413,8 @@ export interface Eye {
   also?: V3
   /** How wide the lens is open, where it is not for the painter to say: 3 is soft behind him, and before him too. places/heap/inside.ts */
   soft?: number
+  /** And so much wider than that, or than the painter has it: something with an edge is right behind his head, and nowhere round him is a place from which there is none. ride/eye.ts */
+  softer?: number
   /** A film (film/) has a frame, and nobody speaks from outside of it: from so many metres off one reads what somebody says, if he is in the picture. 0: nobody says
    * anything, it is a title. Left out, all that is said within 75 m is moved into the picture. Read by places/exit/speak.ts, isle/bubble.ts and isle/story/view.ts. */
   talk?: number
