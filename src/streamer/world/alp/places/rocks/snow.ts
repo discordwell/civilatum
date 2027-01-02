@@ -55,8 +55,8 @@ function icicle(s: Parameters<Prop['draw']>[0], i: number, segs: number, n: numb
 /** Every icicle: metres along the path, where it hangs from, how long it is. */
 export interface Icicle { s: number; at: V3; long: number }
 
-/** Metres: so thick it is where it ends; so much of that its line goes out and in, in cells so many times finer than the net it lies on; and so much higher it is drawn near there than he stands on it, for its edge is blunt and he sinks in. */
-const LIP = 0.42, FRAYS = 0.12, FINE = 3, BLUNT = 0.24
+/** Metres: as thick it still is where that line goes; so much of that its line goes out and in, in cells so many times finer than the net it lies on; and so much higher it is drawn near there than he stands on it, for its edge is blunt and he sinks in. */
+const LIP = 0.3, FRAYS = 0.12, FINE = 3, BLUNT = 0.24
 /** How far inside of what the drift covers a point near the path is, less than nothing beside that: its roof has a skin of its own, as far back as its ends go. (Before those the drift begins behind the round of their faces.) */
 const free = (x: number, z: number): number => Math.max(-underRoof(x, z) - 0.7, -PATH.near(x, z).aside - BACK + 2)
 /** Before and behind the roof the path is open. */
@@ -80,7 +80,7 @@ function evenly(line: readonly { p: V3; deep: number }[], n: number): { p: V3; d
     return { p: [mix(a.p[0], b.p[0], t), mix(a.p[1], b.p[1], t), mix(a.p[2], b.p[2], t)], deep: mix(a.deep, b.deep, t) }
   })
 }
-/** A piece of the drift, as far as it is `there`, cut off along that line; or what is along the line, for who is near: its lip, round, hollow underneath, wet, and the lumps before it. */
+/** A piece of the drift, as far as it is `there`, cut off along that line; or what is along the line, for who is near: its lip, which runs out into the ground, and the lumps before it. */
 function drift(s: Sink, part: 'top' | 'lip', points: readonly V3[], lies: Float32Array, there: Float32Array, W: number, ground: Ground): void {
   interface At { p: V3; n: V3; out: readonly [number, number]; high: number; there: number }
   const known = new Map<number, At>()
@@ -96,12 +96,16 @@ function drift(s: Sink, part: 'top' | 'lip', points: readonly V3[], lies: Float3
   const put = (p: V3, n: V3, c: RGB): void => s.corner(p[0], p[1], p[2], n[0], n[1], n[2], c, ALP.snow)
   // (Towards its edge it is greyer: wet, and thin enough for the earth to be seen in it.)
   const paint = (q: At): RGB => tinted(0, 1 - 0.14 * (1 - rise(0.3, 1.5, q.high)))
-  /** From its upper edge out, round and in under it: how far out, how deep down (in parts of how thick it is), which way it looks, and how far one looks into it. */
-  const ROUND: readonly (readonly [out: number, down: number, along: number, up: number, deep: number])[] = [[0, 0, 0.35, 0.94, 0.02], [0.1, 0.1, 0.75, 0.66, 0.08], [0.17, 0.34, 1, 0, 0.17], [0.1, 0.6, 0.6, -0.8, 0.24], [-0.16, 0.7, 0, -1, 0.3], [-0.8, 1.15, 0.8, -0.6, 0.3]]
+  /** From where it is still as thick as the lip out to where there is nothing: how far out, how deep down (in parts of how thick it is there), which way it looks, and how grey it is there. It runs out flat into the wet ground, and a little under that. (Round and hollow underneath, as snow is, one saw a black hem all the way along it: two art directors, 2027-01-01.) */
+  const ROUND: readonly (readonly [out: number, down: number, along: number, up: number, grey: number])[] = [[0, 0, 0.3, 0.95, 1], [0.1, 0.22, 0.62, 0.78, 0.97], [0.21, 0.55, 0.78, 0.62, 0.9], [0.32, 0.84, 0.6, 0.8, 0.78], [0.47, 1.12, 0.42, 0.9, 0.62]]
   const lip = (a: At, b: At): void => {
     const rings = [a, b].map((q) => {
-      const [x, y, z] = q.p, thick = Math.max(y - ground(x, z), 0.05), swells = Math.min(1, thick / 0.3) * Math.max(0.2, 1 + 1.1 * hills(x / 1.3, z / 1.3, 42) + 0.6 * hills(x / 0.34, z / 0.34, 43)), sags = 1.12 + 0.55 * hills(x / 1.1, z / 1.1, 44)
-      return ROUND.map(([o, d, along, up, deep], i): { p: V3; n: V3; c: RGB } => ({ p: [x + q.out[0] * o * (o > 0 ? swells : 1), y - d * thick * (i > 1 && i < 5 ? sags : 1), z + q.out[1] * o * (o > 0 ? swells : 1)], n: i ? unit([q.out[0] * along, up, q.out[1] * along]) : q.n, c: i ? tinted(deep, [1, 0.93, 0.82, 0.55, 0.36, 0.2][i]!) : paint(q) }))
+      const [x, , z] = q.p, thick = Math.max(q.p[1] - ground(x, z), 0.05), runs = Math.max(0.45, 1 + 0.9 * hills(x / 1.3, z / 1.3, 42) + 0.5 * hills(x / 0.34, z / 0.34, 43))
+      return ROUND.map(([o, d, along, up, grey], i): { p: V3; n: V3; c: RGB } => {
+        const [u, v] = [x + q.out[0] * o * runs, z + q.out[1] * o * runs]
+        // (As the ground goes there, or on a slope it would end in the air or under it.)
+        return { p: [u, i ? ground(u, v) + thick * (1 - d) : q.p[1], v], n: i ? unit([q.out[0] * along, up, q.out[1] * along]) : q.n, c: i ? tinted(0.04 * i, 0.86 * grey) : paint(q) }
+      })
     })
     const [q, t] = [rings[0]!, rings[1]!]
     for (let i = 1; i < ROUND.length; i++) for (const c of [q[i - 1]!, t[i]!, t[i - 1]!, q[i - 1]!, q[i]!, t[i]!]) put(c.p, c.n, c.c)
@@ -124,7 +128,7 @@ function drift(s: Sink, part: 'top' | 'lip', points: readonly V3[], lies: Float3
     ring.forEach((q, n) => { const next = ring[(n + 1) % ring.length]!; if (!q.edge || !next.edge || q.high > 1.2 || next.high > 1.2) return
       lip(q, next)
       const [x, , z] = q.p, d = hash(Math.round(x * 7), Math.round(z * 7), 61), out = 0.35 + 1.1 * hash(Math.round(x * 7), Math.round(z * 7), 62), [u, v] = [x + q.out[0] * out, z + q.out[1] * out]
-      if (d < 0.13) { s.room(72); crumbs(s, d * 90, 0.07 + 110 * d ** 3, [u, ground(u, v) + 0.02, v]) }
+      if (d < 0.13) { s.room(180); crumbs(s, d * 90, [0.05, 0.05, 0.09, 0.17][Math.floor(d * 30)]! * (0.85 + 0.3 * hash(Math.round(x * 7), Math.round(z * 7), 63)), [u, ground(u, v), v]) }
     })
   }
   for (let j = 1; j < W - 2; j++) for (let i = 1; i < W - 2; i++) {
@@ -142,10 +146,16 @@ function drift(s: Sink, part: 'top' | 'lip', points: readonly V3[], lies: Float3
   }
 }
 
-/** What has come off its edge and lies before it for a day: lumps of it, as large as a paw. */
+/** What has come off its edge and lies before it for a day, in three sizes, two or three that have melted into one: round, for the sun has been at it, and sunk in a little. (With six corners they were tiles and ice cubes: two art directors, 2027-01-01.) */
 function crumbs(s: Sink, seed: number, size: number, [x, y, z]: V3): void {
-  const ring = (k: number, u: number): V3 => { const a = (k / 6) * 6.283, r = size * Math.sin(u * 2.35) * (0.75 + 0.5 * lump(k * 1.7, u * 3, seed, 51)); return [x + Math.cos(a) * r, y + size * 0.62 * Math.cos(u * 2.35) * (0.8 + 0.4 * lump(seed, u ? k : 0, u * 2, 52)), z + Math.sin(a) * r] }
-  skin(s, [0, 0.45, 1].flatMap((u) => Array.from({ length: 7 }, (_, k) => ring(k % 6, u))), 7, (_p, _n, _i, j) => tinted(0.03 + 0.07 * j, 1 - 0.09 * j), ALP.snow, { round: true })
+  const AROUND = 10, LAYERS = [0, 0.5, 0.95, 1.3], also = 0.55 + 0.6 * lump(seed, 1.3, 0.5, 53), turn = 6.3 * lump(seed, 7.1, 0.5, 54), c = Math.cos(turn), n = Math.sin(turn)
+  const at = (k: number, u: number): V3 => {
+    const a = (k / AROUND) * 6.283, [i, j, up] = [Math.sin(u) * Math.cos(a), Math.sin(u) * Math.sin(a), Math.cos(u)]
+    // Two balls side by side, and the skin round both of them.
+    const r = size * (0.86 + 0.28 * lump(k * 0.9 * +(k < AROUND), u * 2, seed, 51)) * (1 + also * (i * c + j * n) ** 2 * (i * c + j * n > 0 ? 0.9 : 0.35))
+    return [x + i * r, y + size * (0.74 * up - 0.12), z + j * r]
+  }
+  skin(s, LAYERS.flatMap((u) => Array.from({ length: AROUND + 1 }, (_, k) => at(k % AROUND, u * 1.35))), AROUND + 1, (_p, _n, _i, j) => tinted(0.02 * j, 1 - 0.05 * j), ALP.snow, { round: true })
 }
 export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[]> {
   const ground: Ground = site.land, lay: Ground = (x, z) => Math.max(top(x, z) - melted(x, z), ground(x, z) - 0.14)
