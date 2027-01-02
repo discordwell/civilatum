@@ -218,9 +218,11 @@ const dipsAt = (turn: number): number => clamp(T.wedge - Math.abs(wrap(turn - Ma
 
 /** How far it is down from there, in metres, and in how many seconds he will have come down, in the air. */
 const overGround = (w: World, r: Wheel): number => r.at[1] - (w.solid.under(r.at[0], r.at[1] + 0.5, r.at[2])?.y ?? -Infinity)
+/** How hard it pulls him down meanwhile, in metres a second and second: something between his own jump, which is quicker down than up, and a plain fall. */
 const PULL = 26
 function soonDown(w: World, r: Wheel): number {
-  const high = Math.max(0, overGround(w, r))
+  // (Under the hut the land has a hole, and no height.)
+  const over = overGround(w, r), high = over > 0 ? over : 0
   return (r.vy + Math.sqrt(r.vy * r.vy + 2 * PULL * Math.min(high, 200))) / PULL
 }
 
