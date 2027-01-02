@@ -19,13 +19,13 @@ const WALKS = { short: 16, long: 8, from: 1.7, swings: 0.24, least: 0.85, high: 
 /** More than six steps a second nobody can follow, and he ran in one and the same pose for eight tenths of a second (an art director, 2027-01-02): from so many m/s on (`from`) he lets the wax go by under both his soles for two of the eight steps, low, a fifth of a second or so, and then runs the rest; where that would be over too soon, for four of them (`longer`). It begins when the tab has slapped the ground. */
 const SLIDES = { from: 3.8, longer: 8.6, within: 0.12 } as const
 
-/** Where he is in his gait: how far over in this step, which foot it is that stands, and how far in a slide he is, 0 to 1, or -1. */
-export interface Gait { u: number; stands: 0 | 1; slides: number; fast: number }
+/** Where he is in his gait: how far over in this step, which foot it is that stands, how far in a slide he is, 0 to 1, or -1; and how far round his wheel is. */
+export interface Gait { u: number; stands: 0 | 1; slides: number; fast: number; round: number }
 interface Foot { angle: number; high: number }
 const rest = (a: number, by: number): number => ((a % by) + by) % by
 
 /** Both his feet on a wheel that has turned so far: radians from its top, + ahead, and how high, 0 to 1. Through the first `slid` steps of a turn he slides: an even number, or he would begin to run on the wrong foot. */
-function feetOn(turn: number, steps: number, swings: number, slid: 0 | 2 | 4): { feet: [Foot, Foot]; gait: Omit<Gait, 'fast'> } {
+function feetOn(turn: number, steps: number, swings: number, slid: 0 | 2 | 4): { feet: [Foot, Foot]; gait: Omit<Gait, 'fast' | 'round'> } {
   const step = (2 * Math.PI) / steps, at = turn / step, j = Math.floor(at), u = at - j, stands = rest(j, 2) as 0 | 1, now = rest(j, steps), feet: [Foot, Foot] = [{ angle: 0, high: 0 }, { angle: 0, high: 0 }]
   if (now < slid) {
     // The wax goes, and they stay: where the last step has left them.
@@ -56,7 +56,7 @@ export function paces(p: Pose, s: State, r: Wheel, t: number, backwards: boolean
     p.hands[i] = [0.16 - swing * 1.1, -0.1 - swing * 0.5, side * 0.7]
     ;(p.bears ??= [0, 0])[i] = clamp(1 - high * 4)
   }
-  p.up += 0.04 * Math.sin(t * 4) + STANDS.higher + 0.09 * (1 - pace) + (gait.slides < 0 ? 0.12 * pace * Math.sin(Math.PI * gait.u) : 0)
+  p.up += 0.04 * Math.sin(t * 4) + STANDS.higher + 0.09 * (1 - pace) + (gait.slides < 0 ? 0.15 * pace * Math.sin(Math.PI * gait.u) : 0)
   p.roll = -pace * (0.21 + push * 0.11)
   p.fore = 0.1 * pace
   p.nod = 0.1 - p.roll
@@ -64,19 +64,21 @@ export function paces(p: Pose, s: State, r: Wheel, t: number, backwards: boolean
   p.ears = pace * (0.28 * Math.sin((gait.stands + gait.u) * Math.PI + 0.8) * clamp((13 - v) / 5) - 0.05)
   p.curl = 0.77 - 0.21 * pace
   p.wag = 0.4 + 0.26 * pace
-  return { ...gait, fast }
+  return { ...gait, fast, round: r.turn / (2 * Math.PI) }
 }
 /** What the rest of him does with that: low over both feet while the wax goes by, in his knees and nowhere else (pressed together, his face came down over his near arm, and that went down over the label), his tail thrown up, and up again into the next steps; and with every step from one foot to the other, arms against legs.
  * `much`: 0 where something else has him. */
-const GOES = { low: 0.24, arms: 0.12, tail: 0.5, side: 0.085, beats: 0.2 } as const
-export function carried(p: Pose, { u, stands, slides, fast }: Gait, v: number, much: number): void {
+const GOES = { low: 0.32, arms: 0.12, tail: 0.5, side: 0.085, beats: 0.2, /** And once in a turn of the wheel, broadly, for six steps a second are too quick for his arms: one up and the other down, and his hips to that side. */ swings: 0.34, sways: 0.1 } as const
+export function carried(p: Pose, { u, stands, slides, fast, round }: Gait, v: number, much: number): void {
   const pace = clamp(Math.abs(v) / 1.8) * much, low = slides < 0 ? 0 : ease(slides / 0.3) * ease((1 - slides) / 0.4) * fast * much, beat = slides < 0 ? Math.sin(Math.PI * u) * (stands ? 1 : -1) * pace : 0
   p.up -= GOES.low * low
-  p.side += GOES.side * beat
+  const swing = pace * Math.sin(2 * Math.PI * (round - 0.25))
+  p.side += GOES.side * beat + GOES.sways * swing
+  p.cock -= 0.5 * GOES.sways * swing
   p.lift += GOES.tail * low
   p.ears += 0.35 * low
   p.splay = Math.max(p.splay, low)
-  p.hands = p.hands.map(([x, y, z], i): V3 => [x, y + GOES.arms * low + GOES.beats * beat * (i ? -1 : 1), z * (1 + 0.1 * low)]) as Pose['hands']
+  p.hands = p.hands.map(([x, y, z], i): V3 => [x, y + GOES.arms * low + (GOES.beats * beat + GOES.swings * swing) * (i ? -1 : 1), z * (1 + 0.1 * low)]) as Pose['hands']
 }
 
 /** His hips go a part of the way his chest goes, and so does each foot, on its own spot: with both feet straight on and his chest to us he stood there screwed together, one thigh before the other. */
