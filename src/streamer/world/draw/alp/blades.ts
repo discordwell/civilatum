@@ -379,6 +379,12 @@ void main(){
   c=mix(c,vec3(.92,.94,.64),.76*smoothstep(.42,.95,up)*clamp(sun,0.,1.)*mix(1.,.45,smoothstep(60.,140.,d))*(1.-moonlight));
   // The last hand's breadth of the tip is often dry.
   c=mix(c,vec3(.68,.56,.3),smoothstep(.86,1.,up)*step(.6,fract(own*3.3))*.6*(1.-.7*calm));
+  // And when the sun has gone the bright sky over there still lies on the tips that look that way, straw on moss: of the tufts one in four, in patches, and none behind him. So one sees on the meadow too where the light comes from (two art directors, 2027-01-02).
+  if(afterglow>0.){
+    vec2 there_=normalize(discNight.xz);
+    float last_=afterglow*step(.75,fract(r.x*7.3+r.w*3.9))*smoothstep(.4,.95,up)*smoothstep(-.5,.3,dot(out_,there_)/max(length(out_),1e-3))*mix(.35,1.,lies.x)*(1.-min(calm*1.6,1.));
+    c=mix(c,vec3(.97,.74,.45),.9*last_); sun=max(sun,1.7*last_);
+  }
   c*=1.+mix(.3,.46,smoothstep(20.,60.,d))*gust_*up;
   P_u=vec4(P,up);
   N_v=vec4(N,side);

@@ -9,6 +9,7 @@ import { floats, type GL } from '../gpu'
 import { clamp } from '../../land/noise'
 import type { Skinned } from '../skin'
 import { LAMP_BLOCK, LAMP_FLOATS, LAMPS, lampsInto } from './lamps'
+import { OWN, OWN_BLOCK, OWN_FLOATS, ownInto, ownLight } from './own'
 import { skyAt } from './scatter'
 
 /** Where the block is bound: `Air` is 0, `Cuts` 1 (gpu.ts). */
@@ -41,13 +42,13 @@ layout(std140) uniform Alp {
   vec4 alpBack;      // how much there is of the light that comes back from everything (bounce/), 0 to 1: until then it is guessed; and how strong it is (bounce/index.ts, STRONG)
   vec4 alpStands;    // the spot on which his cheese stands: where, x and z; how long it is along his way; 1: it stands there (hero/rolls.ts)
   vec4 alpEagle;     // where the shadow of the eagle is, x and z; which way it flies, as long as its wings are open; 0: nowhere (alp/places/rocks/eagle.ts)
-  ${LAMP_BLOCK}
+  ${LAMP_BLOCK}${OWN_BLOCK}
 };
 /** How much of a night it is by the moon: 0 until the red has gone (nightAt in alp/hours.ts). Whatever a program does for the night hangs on it. */
 #define moonlight alpNight.x
 /** And how much of the dusk, from the last five degrees of the sun until the moon is up: then a green thing has no light of its own any more. */
 #define afterglow (smoothstep(.02,.12,discNight.w)*(1.-moonlight))
-${LAMPS}const vec4 ALP_SEA=vec4(${SEA.level}.,${SEA.swing}.,1./${SEA.tile}.,0.);
+${LAMPS}${OWN}const vec4 ALP_SEA=vec4(${SEA.level}.,${SEA.swing}.,1./${SEA.tile}.,0.);
 /** How far inland a point is, and below nothing how far out over the clouds: near enough for a mist. */
 float alpEdge(vec2 p, out float along){
   float a=atan(p.y,p.x)*${(48 / (2 * Math.PI)).toFixed(5)}+48.;
@@ -111,7 +112,7 @@ vec3 alpFoot(vec3 d){
 const RIMS = 48, NOWHERE = [0, 0, 1, 0] as const
 /** Where the lamps begin: behind everything else. */
 const LIT = (HEIGHTS * 3 + 17 + RIMS / 4) * 4
-export const FLOATS = LIT + LAMP_FLOATS
+export const FLOATS = LIT + LAMP_FLOATS + OWN_FLOATS
 
 /** So much brighter than one scattering makes it, from the horizon up: between the gold and the blue it has to be pale, or the two of them make a brown. */
 const LIFT = [1, 1.25, 1.8, 2.4, 2.6] as const
@@ -158,6 +159,8 @@ export function alpAir(gl: GL) {
     },
     /** The flames that are near him, and who stands before them; and the glow-worm that shines on something (lamps.ts). */
     lamps(at: number, lamps: readonly Lamp[], skins: readonly Skinned[], others: readonly (readonly [V3, number])[], worm: { at: V3; much: number } | null = null): void { lampsInto(d, LIT, lamps, skins, others, nightAt(at), worm); },
+    /** The light that is meant for him, from the last of the sun on (own.ts). */
+    own(at: number, eye: V3, him: V3, lamps: readonly Lamp[]): void { ownInto(d, LIT + LAMP_FLOATS, ownLight(at, eye, him, lamps)) },
     /** `at`: the hour. `seconds`: how long the clouds have drifted. `eye`: where from. `seen`: 1 if the sea has been drawn for the eye that looks now; `size`: one over the width and the height of its picture. */
     set(at: number, seconds: number, eye: V3, seen: number, size: readonly [number, number] = [0, 0]): void {
       const put = (i: number, v: RGB | readonly number[], last: number): void => { d.set(v, i * 4); d[i * 4 + 3] = last }

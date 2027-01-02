@@ -659,11 +659,15 @@ ${ODD_STUFFS}${FINERY}${GROWN}${PLUMAGE}${COAT_STUFFS}${STUFFING}
   lit*=mix(pow(max(c,vec3(.02)),vec3(.32)),vec3(1.),smoothstep(.1,.85,open));
   // Whoever sits on him stands in the lamp that is held for him, at its edge.
 #if AS_ALP
-  float held_=1.-.8*moonlight;
+  float held_=1.-alpOwn[0].w;
 #else
   const float held_=1.;
 #endif
   if(his>.5) lit=lit*1.04+c*(glow*.2+shade*.42)*held_*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.));
+#if AS_ALP
+  // (From the last of the sun on in the light that is meant for him, own.ts.)
+  if(his>.5&&held_<1.) lit+=c*ownLight(n)*(.8-.8*held_);
+#endif
   else lit*=besideHisFeet(P,sun)*underHim(P);
   // Rubber and wax let the light in at their edges and out again on the other side.
   if(K==Rubber||K==Hard) lit+=c*c*glow*soft*(.2+.8*sun)*(.34*pow(1.-e,2.)*sat(.6-l)+.16*sat(-l));

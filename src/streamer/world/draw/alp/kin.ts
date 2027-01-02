@@ -263,7 +263,9 @@ void his(vec3 by_){
   float e=clamp(dot(n,toEye),0.,1.), l=dot(n,key);
   vec2 lies=inwards(e);
   // Wherever he goes somebody holds a soft lamp for him, a little above the eye: in the shade one still sees his face.
-  vec3 lit=painted(c,n,sun,r,how.w)*1.1+c*(glow*.42+shade*.65)*(1.-.85*moonlight)*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.))+lamplight(c,P,n);
+  vec3 lit=painted(c,n,sun,r,how.w)*1.1+c*(glow*.42+shade*.65)*(1.-alpOwn[0].w)*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.))+lamplight(c,P,n);
+  // (From the last of the sun on it is the light that is meant for him, own.ts.)
+  if(alpOwn[0].w>0.) lit+=c*ownLight(n)*.8*alpOwn[0].w;
   if(how.w>.4) lit+=c*c*glow*(how.w-.3)*1.5*(.35+.65*sun)*max(-l*.7+.3,0.)*(.4+.6*pow(max(dot(way,key),0.),3.));
   float edge=pow(1.-e,3.), back=max(dot(way,key)*.6+.4,0.);
   lit+=(c*.7+.05)*edge*how.z*(shade*1.5*r.a+glow*back*back*1.1*(.25+.75*sun));
