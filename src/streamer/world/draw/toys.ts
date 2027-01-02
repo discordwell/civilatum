@@ -10,7 +10,7 @@ import { FINERY, FINERY_LIGHT, FINERY_WAYS } from './alp/finery'
 import { GROWN, GROWN_COVER, GROWN_LIGHT } from './grown'
 import { AIR, MOST_PLACES } from './light'
 import { ODD_STUFFS, ODD_WAYS } from './oddstuff'
-import { COMMON } from './shade'
+import { COMMON, PARTLY } from './shade'
 import { STUFFED, STUFFING } from './stuffs'
 import { CARDBOARD } from './surface'
 
@@ -174,6 +174,7 @@ float stitch(vec2 q){
 export const TOY_FRAGMENT = `
 ${AIR}
 ${COMMON}
+${PARTLY}
 #if !AS_ALP
 ${CARDBOARD}
 ${KNIT}
@@ -266,7 +267,7 @@ vec4 lips(vec2 m, float gape, float smile, float seed, float px, bool marker){
 
 void main(){
   bool odd_=K>=Cotton&&K<Cloth, cut_=also>99.5, kept_=mod(also,100.)>49.5, storm_=cut_&&kept_; // the storm itself is never eaten by the storm
-  if(his<.5&&!cut_&&cutaway(P)) discard;
+  LEAVES_OUT(his<.5&&!cut_&&cutaway(P))
 #if !AS_ALP
   if((K==Soap||K==Glass)&&dot(N,P-eye)>0.) discard; // one sees only the near side of a bowl or a bubble, of water in a bowl only the far one, and its top
   if(K==Water&&M.y<.5&&dot(N,P-eye)<0.) discard;

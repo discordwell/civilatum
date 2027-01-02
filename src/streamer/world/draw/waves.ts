@@ -96,7 +96,7 @@ vec3 ceiling(vec3 way, float far, vec2 lean, float px){
   return hazy(c,far,way,P.y);
 }
 void main(){
-  if(cutaway(P,true)) discard;
+  LEAVES_OUT(cutaway(P,true))
   vec3 way=P-eye;
   float far=length(way);
   way/=max(far,.001);
