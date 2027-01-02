@@ -15,7 +15,7 @@ import { fit, lent, lentOf } from './lent'
 import { inside, through, tight, type Narrow } from './narrow'
 import { lineOf, middleOf, railOf } from './rails'
 import { shown } from './show'
-import { covered, filled, gapOf, past, sightOf, type Sight } from './sight'
+import { covered, filled, gapOf, meetsFor, past, sightOf, type Sight } from './sight'
 import { DT, FEEL, FLOOR, G, clamp, follows, wrap } from './tuning'
 import { upright } from './turns'
 
@@ -666,7 +666,7 @@ function clearly(c: Cam, me: Clear, w: World, s: State, see: Sight, dt: number, 
   if (looks && !s.fall && !s.rail) {
     const { at, by } = wayTo(c, w, s, see)
     const full = filled(w, s), gap = gapOf(w, s), over = s.ride.at[1] > heightAt(w.land, s.ride.at[0], s.ride.at[2]) - 1
-    clears(me, s, see, stopsFor(w, s, see), at, by, (p) => w.solid.touch(p, 0.35).length > 0 || full(p, 0.6) || (over && p[1] < heightAt(w.land, p[0], p[2]) + 0.3), (p, him) => near(w, p, him, gap), c.roof > 0.5, sightOf(w, s, true, true))
+    clears(me, s, see, stopsFor(w, s, see), meetsFor(w, s, true), at, by, (p) => w.solid.touch(p, 0.35).length > 0 || full(p, 0.6) || (over && p[1] < heightAt(w.land, p[0], p[2]) + 0.3), (p, him) => near(w, p, him, gap), c.roof > 0.5, sightOf(w, s, true, true))
   }
   goesClear(me, dt)
   const eye = stands(c)
@@ -690,8 +690,8 @@ function sides(c: Cam, w: World, s: State, see: Sight): void {
   const i = c.view === 0 ? LEFT : 0, { at, by } = wayTo(c, w, s, see, VIEWS[i])
   if (goesOver(c, s, VIEWS[i]!)) return
   // Only to where it is much better than here, all the way there and for a while after that.
-  const gap = gapOf(w, s), stops = stopsFor(w, s, see), lets = back ? 0.04 : Math.min(0.12, me.hid - 0.14)
-  for (const t of [0.35, 0.8]) { const eye = at({ turn: 0, rise: 0, near: 1 }, t); if (hides(s, see, eye, by(t), 0.02) > 0 || spoils(s, see, stops, (p, him) => near(w, p, him, gap), eye, by(t)) > lets) return }
+  const gap = gapOf(w, s), stops = stopsFor(w, s, see), meets = meetsFor(w, s, true), lets = back ? 0.04 : Math.min(0.12, me.hid - 0.14)
+  for (const t of [0.35, 0.8]) { const eye = at({ turn: 0, rise: 0, near: 1 }, t); if (hides(s, see, eye, by(t), 0.02) > 0 || spoils(s, see, stops, meets, (p, him) => near(w, p, him, gap), eye, by(t)) > lets) return }
   Object.assign(c, { view: i, since: s.tick })
 }
 const LEFT = 2

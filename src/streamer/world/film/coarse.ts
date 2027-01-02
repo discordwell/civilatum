@@ -317,7 +317,7 @@ export function whoCovers(eye: Eye, chunks: readonly Chunk[], him_: Slab, shape:
   return { hid, near, round, cut }
 }
 /** So much farther away than what is beside it, in metres and as a part of how far off that is, and there is an edge between the two; and what is so many metres beyond him is soft in every picture, and no bar behind his head. */
-const EDGE = { more: 0.7, part: 0.1, deep: 20 } as const
+const EDGE = { more: 0.7, part: 0.1, deep: 17 } as const
 /** What has a hard edge in a small picture round his head (`eye` looks at that and is no wider): how long those edges are, 1 from side to side or from top to bottom, and which of these has most of them, by its number. `far`: how far off he is. */
 export function edges(eye: Eye, shape: number, chunks: readonly Chunk[], far: number, gone?: (p: V3) => boolean): { long: number; i: number } {
   fill(world, eye, shape, chunks, whose, gone)

@@ -9,6 +9,8 @@ import { chunk, edges, partOf, type Chunk } from './coarse'
 
 /** A quarter of his wheel, in metres; his ears reach so far from the middle of his head; and so far beyond him one asks. */
 const MORE = 0.5, EARS = 1, BEYOND = 22, SMALL = 0.3
+/** What grows, lies about or is as thin as a wire has no hard edge, nor has a roof he rides on, shingle beside shingle: neither of two art directors has ever marked one of those behind his head. */
+const SOFT = /bean|lettuce|strawberry|carrot|pumpkin|parasol|sedge|thistle|leaf|butterbur|nettle|straw|grass|fern|flower|reed|moss|twig|hay|herb|\.net|\.lies\.|alp\.stone|shingles|\.row\./
 
 export function outlines(w: World) {
   const made = new Map<string, Chunk & { id: string }>(), one = new Sink()
@@ -30,7 +32,7 @@ export function outlines(w: World) {
       if ((b.there && !b.there(s)) || Math.hypot(...[0, 1, 2].map((i) => Math.max(b.low[i]! - eye.at[i]!, 0, eye.at[i]! - b.high[i]!))) > reach) continue
       chunks.push({ id: `built in ${w.map.places[b.place]?.id ?? b.place}`, data: (k.data ??= cornersOf(b)), from: 0, to: b.n * STRIDE, each: STRIDE, o: [0, 1, 2].map((i) => (b.low[i]! + b.high[i]!) / 2) as unknown as V3, r: Math.hypot(...sub(b.high, b.low)) / 2, built: true })
     }
-    for (const [j, { prop, at: f, n }] of w.copies.entries()) for (let i = 0; i < n * 15; i += 15) {
+    for (const [j, { prop, at: f, n }] of w.copies.entries()) if (!SOFT.test(prop.id)) for (let i = 0; i < n * 15; i += 15) {
       if (Math.abs(f[i]! - eye.at[0]) > reach + 12 || Math.abs(f[i + 2]! - eye.at[2]) > reach + 12) continue
       const key = `${j} ${i}`
       let c = made.get(key)

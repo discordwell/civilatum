@@ -1,7 +1,7 @@
 // tsx src/streamer/world/games/alp/all.check.ts [tour] [played] [hands] [falls] [v] [of=<part of a name>]     left out: all four. SHAPE=0.46 a phone held upright.
 // Is ALL of him in the picture: from the tips of the feelers of whoever sits on top down to where his cheese stands, as the painter draws him (film/figure.ts), five times a second? How much is free over, under and beside him, in points of a picture 900 high; how large he is; and after a fall
 // where his eyes are and whether the whole of him, sitting, is in it. And as two art directors asked it of every picture (2027-01-02): does one see an eye of his, has he turned his face to the lens, is his wheel more than its tread, and is his outline free, or does something with a hard edge run
-// through a box round his head and his hats (film/outline.ts)? `tour`: the ride by itself, 400 s, seed 1, in PARTS; of it also the sixty-six pictures (n is tick 360 n). `played`: W held for 20 s in the twelve rides they look at, at their hour. `hands`: three hands from twelve places. `falls`: each kind of
+// through a box round his head and his hats (film/outline.ts)? `tour`: the ride by itself from the cellar to the next morning, 605 s, seed 1, in PARTS; of it also sixty-six pictures, as the art directors get them (n is tick 550 n), and the minutes from 40 to 58 of those. `played`: W held for 20 s in the twelve rides they look at, at their hour. `hands`: three hands from twelve places. `falls`: each kind of
 // fall at six places. About a minute, in as many processes as there is room for.
 import { spawn } from 'node:child_process'
 import { availableParallelism } from 'node:os'
@@ -32,7 +32,7 @@ const SITS = [0.5, 0.6] as const
 interface Look { ride: string; tick: number; who: string; is: 'rides' | 'falls' | 'sits' | 'held'; over: number; under: number; left: number; right: number; high: number; eyes: number; small: number; top: 'him' | 'tops'; /** How much of the eye one sees best, 0 to 1; how far his nose points past the lens and how far beside the way he rolls that stands, in degrees; for so many ticks he has been turned away; how long the edges round his head are, and whose. */ eye: number; nose: number; tread: number; away: number; edge: number; what: string; /** In a fall: how much is free over his helmet, wherever that is, and whether his cheese is in the picture, to its middle. */ lid: number; cheese: boolean }
 type Job = { kind: 'tour' | 'played' | 'hands' | 'falls'; id: string; /** Which part of the long ride it looks at, and the hour of a short one. */ part?: number; hour?: number; hand?: (typeof HANDS)[number]; fall?: Fall['kind']; seed: number }
 const args = process.argv.slice(2), v = args.includes('v'), all_ = ['tour', 'played', 'hands', 'falls'] as const, asks = all_.filter((k) => args.includes(k)), kinds = asks.length ? asks : all_, of = args.find((a) => a.startsWith('of='))?.slice(3) ?? ''
-const PARTS = 6, LONG = 400 * 60, PLAYED = [['yard.view', 0], ['brook.view', 0], ['edge.view', 0], ['wood.view', 0], ['garden.gate', 0.35], ['meadow.view', 0.35], ['rocks.ice', 0.35], ['hens.in', 0.35], ['rocks.view', 0.58], ['tree.view', 0.58], ['hut.view', 0.7], ['edge.view', 0.7]] as const, FALLS: readonly Fall['kind'][] = ['tip', 'bonk', 'drop', 'thrown', 'squash', 'splash'], WHERE = ['yard.view', 'hens.trough', 'hens.in', 'meadow.view', 'rocks.view', 'brook.view'] as const
+const PARTS = 8, LONG = 66 * 550, PLAYED = [['yard.view', 0], ['brook.view', 0], ['edge.view', 0], ['wood.view', 0], ['garden.gate', 0.35], ['meadow.view', 0.35], ['rocks.ice', 0.35], ['hens.in', 0.35], ['rocks.view', 0.58], ['tree.view', 0.58], ['hut.view', 0.7], ['edge.view', 0.7]] as const, FALLS: readonly Fall['kind'][] = ['tip', 'bonk', 'drop', 'thrown', 'squash', 'splash'], WHERE = ['yard.view', 'hens.trough', 'hens.in', 'meadow.view', 'rocks.view', 'brook.view'] as const
 const jobs: Job[] = ([
   ...Array.from({ length: PARTS }, (_, part): Job => ({ kind: 'tour', id: 'start', part, seed: 1 })), ...PLAYED.map(([id, hour]): Job => ({ kind: 'played', id, hour, seed: 1 })), ...WHERE.flatMap((id, i) => FALLS.map((fall, k): Job => ({ kind: 'falls', id, fall, seed: i * 6 + k + 1 }))),
   ...PLACES.flatMap((id, i) => HANDS.map((hand, k): Job => ({ kind: 'hands', id, hand, seed: i * 3 + k + 1 }))),
@@ -52,7 +52,7 @@ function rides(w: World, { kind, id, hand, fall, seed, part = 0, hour }: Job): L
     if (fall && t === 100 && !s.fall) beginFall(w, s, fall)
     if (t % 2 || t < from - 600) continue
     const e = eyeOf(w, s, SHAPE, false, (own) => game.eye!(r, s, w, own, SHAPE))
-    if (t % EVERY || t <= from || r.first || r.title) continue
+    if ((t % EVERY && (kind !== 'tour' || t % 550)) || t <= from || r.first || r.title) continue
     const shot = lens(e, WIDE, HIGH), f = figureOf(w, s, shot, ...sinks)
     if (!f) continue
     const see = (l: readonly V3[]): { x: number; y: number }[] => l.map((p) => shot.see(p) ?? { x: -9e3, y: 9e3 }), him = see(f.him), /** In a fall his hats leave him, and it is he alone. */ tops = s.fall ? [] : see(f.tops), tops_ = s.fall ? [] : f.tops, cheese = s.fall ? [] : see(f.cheese), body = [...him, ...tops, ...cheese]
@@ -95,7 +95,9 @@ if (process.env.RIDER) {
   for (const who of [...new Set(upright.map((q) => q.who))].sort()) row(`  ${who}`, upright.filter((q) => q.who === who))
   const tell_ = (title: string, l: readonly Look[]): void => { if (l.length) console.log(`${title.slice(0, 30).padEnd(31)}${String(l.length).padStart(5)}${faces.map((n) => pc(l, sees[n]!).padStart(18)).join('')}`) }
   console.log(`\n${''.padEnd(31)}looks${faces.map((n) => n.padStart(18)).join('')}`)
-  tell_('the sixty-six', looks.filter((q) => q.ride.startsWith('tour') && q.tick % 360 === 0))
+  const film = looks.filter((q) => q.ride.startsWith('tour'))
+  tell_('the sixty-six', film.filter((q) => q.tick % 550 === 0))
+  tell_('from 40 to 58 of them', film.filter((q) => q.tick >= 40 * 550 && q.tick <= 58 * 550))
   for (const kind of kinds) { const l = looks.filter((q) => q.ride.startsWith(kind)); tell_(kind, l); for (const how of ['rides', 'held', 'falls', 'sits'] as const) tell_(`  ${how}`, l.filter((q) => q.is === how)) }
   for (const id of [...new Set(looks.filter((q) => q.ride.startsWith('played')).map((q) => q.ride))]) tell_(`  ${id.slice(7)}`, looks.filter((q) => q.ride === id))
   for (const who of [...new Set(upright.map((q) => q.who))].sort()) tell_(`  ${who}`, upright.filter((q) => q.who === who))
@@ -106,5 +108,5 @@ if (process.env.RIDER) {
   const ends = [...new Set(looks.filter((q) => q.is === 'sits').map((q) => q.ride))].filter((n) => !n.startsWith('tour')).map((n) => looks.filter((q) => q.ride === n && q.is === 'sits').at(-1)!)
   if (ends.length) console.log(`\nhe sits: of ${ends.length} falls all of him is in the last picture of ${ends.filter((q) => q.over >= 0 && q.under >= 0 && q.left >= 0 && q.right >= 0).length}, with room under him in ${ends.filter((q) => q.under >= FREE.under).length}; his eyes at ${SITS.map((k) => k * 100).join(' to ')} % of the height in ${ends.filter((q) => q.eyes >= SITS[0] && q.eyes <= SITS[1]).length}; middle ${(ends.map((q) => q.eyes).sort((a, b) => a - b)[ends.length >> 1]! * 100).toFixed(0)}`)
   const tell = (q: Look): string => `${q.ride.padEnd(26)}${String(q.tick).padStart(6)} ${q.is.padEnd(6)}${q.who.padEnd(18)} over ${q.over.toFixed(0).padStart(5)} (${q.top}) under ${q.under.toFixed(0).padStart(5)} beside ${Math.min(q.left, q.right).toFixed(0).padStart(5)}  high ${(q.high * 100).toFixed(0).padStart(3)}  eyes ${(q.eyes * 100).toFixed(0).padStart(3)}  eye ${q.eye.toFixed(1)} nose ${q.nose.toFixed(0).padStart(3)} tread ${q.tread.toFixed(0).padStart(2)}${q.edge > FACE.edge ? ` EDGE ${q.edge.toFixed(1)} ${q.what}` : ''}`
-  if (v) { console.log(''); for (const q of looks.sort((a, b) => a.ride.localeCompare(b.ride) || a.tick - b.tick)) if ((q.is !== 'falls' && names.some((n) => is[n]!(q))) || (q.is === 'sits' && ends.includes(q)) || !sees['an eye, and free']!(q) || q.tick % 360 === 0) console.log(tell(q)) }
+  if (v) { console.log(''); for (const q of looks.sort((a, b) => a.ride.localeCompare(b.ride) || a.tick - b.tick)) if ((q.is !== 'falls' && names.some((n) => is[n]!(q))) || (q.is === 'sits' && ends.includes(q)) || !sees['an eye, and free']!(q) || q.tick % 550 === 0) console.log(tell(q)) }
 }

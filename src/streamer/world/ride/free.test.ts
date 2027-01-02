@@ -93,7 +93,7 @@ it('has his helmet and his cheese in the picture of a fall, and stands where he 
   for (const [kind, lean] of [['tip', 1], ['tip', -1], ['bonk', 0], ['drop', 0]] as const) {
     let [flew, cut, gone, runs, back] = [0, 0, 0, 0, 0]
     ride(w, -40, 460, (t) => ({ drive: t < 90 ? 1 : 0 }), (e, s, t) => {
-      if (t === 90) { s.ride.lean = 0.3 * lean; beginFall(w, s, kind) }
+      if (t === 90 && s.ride.kind === 'wheel') { s.ride.lean = 0.3 * lean; beginFall(w, s, kind) }
       const f = s.fall
       if (!f || s.tick >= f.on - 10) return
       const shot = lens(e, 1600, 900), him = f.him.at, it = cheeseOf(s, f).at, high = capHigh(f, s.tick), lid = shot.see([him[0], him[1] + high + 0.5, him[2]]), cheese = shot.see(it)

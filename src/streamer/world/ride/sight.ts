@@ -136,8 +136,8 @@ export function covered(see: Sight, him: V3, eye: V3): boolean {
   return past(see, him, eye) < 1 || [-0.6, 0, 0.6].every((k) => see([him[0] + x * k, him[1] + 0.3, him[2] + z * k], eye) < 1)
 }
 
-/** How far it is to what stands behind him there, and no ground or floor is that (level.ts, `lined`). */
-export const meetsFor = (w: World, s: State): ((a: V3, b: V3) => number) => (a, b) => {
-  const hit = w.solid.ray(a, b, false, true), far = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
+/** How far it is to what stands behind him there, and no ground or floor is that (level.ts, `lined`). `all`: what is airy too, for behind his head a brace is a brace. */
+export const meetsFor = (w: World, s: State, all = false): ((a: V3, b: V3) => number) => (a, b) => {
+  const hit = w.solid.ray(a, b, false, !all), far = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
   return !hit || hit.at[1] < heightAt(w.land, hit.at[0], hit.at[2]) + 0.4 || (hit.n[1] > 0.6 && hit.at[1] < s.ride.at[1] + 0.5) ? far : Math.hypot(hit.at[0] - a[0], hit.at[1] - a[1], hit.at[2] - a[2])
 }
