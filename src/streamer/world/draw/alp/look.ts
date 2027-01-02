@@ -494,13 +494,14 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     // From across the pasture it is one soft green: the dark between its cushions had been the net on the back of a snake (an art director, 2027-01-01).
     float calm_=.8*smoothstep(14.,46.,far), tip_=mix(clamp(t.b*1.05+.5*fine,0.,1.),.5+.5*(mid.b-.5),calm_);
     n=normalize(mix(n,N0,calm_*.8)+vec3(0.,.6*calm_,0.));
-    vec3 dark=c*vec3(.34,.42,.3), light_=c*vec3(1.6,1.44,.96)+vec3(.06,.055,0.);
+    // (Darker than that between its cushions, a level one was the skin of a reptile: a stranger, 2027-01-02.)
+    vec3 dark=c*vec3(.56,.64,.44), light_=c*vec3(1.5,1.38,.92)+vec3(.05,.046,0.);
     vec3 col=mix(dark,light_,smoothstep(.14,.82,tip_+.35*(big.g-.5)));
     // Here it is thirsty, and there it has fruit: a red breath over the green.
     col=mix(col,vec3(bright(col))*vec3(1.4,1.14,.56),.4*smoothstep(.55,.75,big.r*.6+mid.b*.4));
     c=mix(col,col*vec3(1.22,.92,.7),.25*smoothstep(.62,.75,mid.g));
     c=mix(c,(dark+light_)*.5,.55*calm_);
-    open_*=mix(mix(.3,1.,smoothstep(.0,.55,t.a)),.9,calm_);
+    open_*=mix(mix(.52,1.,smoothstep(.0,.55,t.a)),.9,calm_);
   }else if(MAY_EARTH&&k==A_SOIL){
     float stone2=step(.8,t.b);
     vec3 col=c*mix(.6,1.32,clamp(t.b*1.2,0.,1.))*(1.+.8*fine);

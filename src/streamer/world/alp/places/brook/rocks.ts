@@ -182,6 +182,8 @@ export function face(a: number, y: number, top: number): number {
   else r = mix(r, Math.min(r, POOL.r + 0.7 - 1.1 * wide.own - 0.45 * small.own * much - 0.6 * wide.lean + 0.35 * (1 - rise(0, 0.1, wide.edge)) + 0.22 * lumps(on * 0.8, y * 0.8, 2, 31)), way)
   return r - c * rise(0.86, 1, u) * 1.4
 }
+/** Degrees from either end of the wall within which it is worn smooth, and from which on it is broken rock. */
+const ENDS = [20, 34] as const
 export function* wall(s: Sink, land: (x: number, z: number) => number): Generator<void, void, void> {
   const [from, to] = [POOL.from + 2, POOL.to - 2], n = 210, m = 78, under = 17, at = (a: number, r: number): [number, number] => [POOL.x + Math.cos((a * Math.PI) / 180) * r, POOL.z + Math.sin((a * Math.PI) / 180) * r]
   const rows: V3[][] = []
@@ -199,6 +201,15 @@ export function* wall(s: Sink, land: (x: number, z: number) => number): Generato
     rows.push(col)
     if (i % 12 === 0) yield
   }
+  // At its two ends, where it is low, its rows lie close together and its columns as far apart as ever: each crease that ran aslant there was a saw of spikes, right beside whoever goes in behind the water (two art directors and a stranger, 2027-01-02). There its columns lean on one another.
+  for (let pass = 0; pass < 10; pass++) {
+    const was = rows.map((col) => col.slice())
+    for (let i = 1; i < n; i++) {
+      const a = mix(from, to, i / n), much = 1 - rise(ENDS[0], ENDS[1], Math.min(a - from, to - a))
+      if (much > 0) for (let j = 0; j < rows[i]!.length; j++) { const [p, q] = [was[i - 1]![j]!, was[i + 1]![j]!]; rows[i]![j] = mix3(was[i]![j]!, mul(add(p, q), 0.5), 0.5 * much) }
+    }
+  }
+  yield
   const M = m + 4, normal = (i: number, j: number): V3 => {
     const [a, b] = [rows[Math.min(n, i + 1)]![j]!, rows[Math.max(0, i - 1)]![j]!], [c, d] = [rows[i]![Math.min(M, j + 1)]!, rows[i]![Math.max(0, j - 1)]!]
     return unit(cross(sub(a, b), sub(c, d)))
