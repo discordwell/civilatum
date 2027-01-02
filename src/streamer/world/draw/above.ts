@@ -58,7 +58,7 @@ out vec4 color;
 ${COMMON}
 ${LIT}
 void main(){
-  if(cutaway(P,true)) discard;
+  LEAVES_OUT(cutaway(P,true))
   vec2 g=(P.xz+lay.x)/lay.y;
   vec4 b=texture(bed,(g+.5)/lay.z);
   vec3 c=texelFetch(floors,clamp(ivec2(floor(g*FINER_+.5)),ivec2(0),textureSize(floors,0)-1),0).rgb;

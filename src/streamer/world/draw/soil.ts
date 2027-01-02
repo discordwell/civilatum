@@ -94,7 +94,7 @@ void main(){
   vec3 way=P-eye;
   float far=length(way);
   way/=max(far,.001);
-  if(cutaway(P,true)) discard;
+  LEAVES_OUT(cutaway(P,true))
   vec3 G=whence(P); // where that was before somebody carried it off
   vec2 g=(G.xz+lay.x)/lay.y;
   if(holes&&texelFetch(places,ivec2(floor(g)),0).g>.5) discard;
