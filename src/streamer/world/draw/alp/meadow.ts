@@ -179,6 +179,7 @@ export function meadow(gl: GL): Meadow {
         const u = Math.min(1, (time - less.since) / GOES), k = u * u * (3 - 2 * u)
         less.now = to.map((v, i) => less.was[i]! + (v - less.was[i]!) * k)
         less.goes = u < 1
+        if (!less.goes) less.was = less.now
       }
     }
     const own = him ? Math.min(OWN.upto, Math.hypot(him[0] - view.at[0], him[2] - view.at[2])) + OWN.round : 0, zoom = Math.min(3, Math.max(0.7, LENS / view.high))
@@ -268,7 +269,7 @@ export function meadow(gl: GL): Meadow {
       more.set(sifted.list)
       sifted.list = more
     }
-    const all = sifted.list
+    const all = sifted.list, sure = thins ? thins.left * SHARED : Infinity, begins = thins ? thins.from * thins.from : 0
     if (whole) {
       all.set(plants.subarray(0, n * PLANT), first * PLANT)
       sifted.n += n
@@ -277,7 +278,7 @@ export function meadow(gl: GL): Meadow {
     let o = first * PLANT
     for (let q = 0; q < n * PLANT; q += PLANT) {
       const px = plants[q]!, pz = plants[q + 1]!, x = px - ex, z = pz - ez, d = x * x + z * z
-      if (d < near || d > far || (thins && plants[q + 2]! >= shareAt(thins, Math.sqrt(d)))) continue
+      if (d < near || d > far || (plants[q + 2]! >= sure && d > begins && plants[q + 2]! >= shareAt(thins!, Math.sqrt(d)))) continue
       // So far beside it they had been gathered.
       const beside = most + AGAIN.goes + Math.sqrt(d) * BROADER
       if (out(x, z, 0) && out(x, z, Math.min(beside, reach || 1 + (1.15 * MOST * layers[(Math.round((pz + half) / cell) * side + Math.round((px + half) / cell)) * 4]!) / 255))) continue
@@ -402,15 +403,16 @@ export function meadow(gl: GL): Meadow {
       }
     })
   }
-  const stands = (w: World, view: View, _level: number, whole: boolean): void => {
-    const { out, squares } = wedge(view), [ex, , ez] = view.at
+  const stands = (w: World, view: View, level: number, whole: boolean): void => {
+    const { out, squares } = wedge(view), [ex, , ez] = view.at, most = { ...highs, left: Math.max(THINS[level]!.high.left, less.was[6]!, less.now[6]!) }
     HIGH.forEach(({ apart, from, to }, n) => {
       const size = n > 2 ? SQUARE * BROAD : SQUARE, first = Math.max(0, from * 0.84 - AGAIN.goes) ** 2, last = (to * 1.04 + AGAIN.goes) ** 2
       squares(size, to, (i, j, away, r) => {
         if (away + r < from * 0.8 - AGAIN.goes) return
         const tufts = tuftsAt(w, i, j, apart, size, whole || away - r < SOWS.near)
         if (!tufts) return void waits[1]!.push({ away, sow: () => { tuftsAt(w, i, j, apart, size) } })
-        if (n > 1) return lay(sheaves[n]!, tufts)
+        // Of a whole square so far off the first ones; which of them exactly each blade knows.
+        if (n > 1) return lay(sheaves[n]!, tufts, most.left < 1 ? below(tufts, shareAt(most, Math.max(0, away - r - AGAIN.goes))) : tufts.length)
         for (let q = 0; q < tufts.length; q += PLANT) {
           const x = tufts[q]! - ex, z = tufts[q + 1]! - ez, d = x * x + z * z
           if (d < last && d > first && !out(x, z, 2 + AGAIN.goes)) take(sheaves[n]!, tufts, q)
@@ -545,13 +547,14 @@ export function meadow(gl: GL): Meadow {
   }
   /** Squares of a ring in which a tuft stands, two numbers each, and how high the ground is there; and the box round all of its blades. */
   interface Bed { cells: Int16Array; /** The number of each (`shareAt`), the lowest first. */ own: Float32Array; y: Float32Array; low: V3; high: V3 }
+  const PLACES = BED.side * BED.side, order_ = new Uint32Array(PLACES)
   /** Null: nothing grows in it. */
   const beds = new Map<number, Bed | null>()
   /** Bed (i, j) of a ring: no two of them, of whatever quality, stand equally far apart. */
   const bedAt = ({ apart, round }: Ring, nth: number, i: number, j: number): Bed | null => {
     const key = (Math.round(apart * 100) * 8192 + i + 4096) * 8192 + j + 4096, had = beds.get(key)
     if (had !== undefined) return had
-    const { side, cell, half } = land!, { layers } = flora!, [x0, z0] = [i * BED.side * apart, j * BED.side * apart], more = round / 2, tufts: { a: number; b: number; own: number; y: number }[] = []
+    const { side, cell, half } = land!, { layers } = flora!, [x0, z0] = [i * BED.side * apart, j * BED.side * apart], more = round / 2
     // (The card mixes two points of the map for what lies between them: one more all round.)
     const size = BED.side * apart, off = more + cell, all = [x0 - off, z0 - off, x0 + size + off, z0 + size + off] as const
     if (!inside(most, 1, ...all, Math.max, 0) || inside(least, 0, ...all, Math.min, 255) >= STAND) {
@@ -562,6 +565,7 @@ export function meadow(gl: GL): Meadow {
     const full = inside(least, 1, ...all, Math.min, 255) > 0 && inside(most, 0, ...all, Math.max, 0) < STAND
     /** Which points of the map the card mixes what grows there from. */
     const from = (v: number): number => Math.max(0, Math.floor((v + half) / cell)), to = (v: number): number => Math.min(side - 1, Math.floor((v + half) / cell) + 1)
+    let many = 0
     for (let b = 0; b < BED.side; b++) for (let a = 0; a < BED.side; a++) {
       const [x, z] = [x0 + a * apart, z0 + b * apart], [a0, a1, b0, b1] = [from(x - more), to(x + apart + more), from(z - more), to(z + apart + more)]
       let [grows, low] = full ? [1, 0] : [0, 255]
@@ -571,11 +575,20 @@ export function meadow(gl: GL): Meadow {
         low = Math.min(low, layers[k]!)
       }
       if (!grows || low >= STAND) continue
-      const [p, q] = [i * BED.side + a, j * BED.side + b]
-      tufts.push({ a: p, b: q, own: ordered(p, q, nth), y: between(x + apart / 2, z + apart / 2) })
+      // (Its number and its place in the bed in one, so that they can be put in order as plain numbers: there are thousands of beds.)
+      order_[many++] = ordered(i * BED.side + a, j * BED.side + b, nth) * 1024 * PLACES + b * BED.side + a
     }
-    tufts.sort((p, q) => p.own - q.own)
-    const reach = more + BED.r, y = Float32Array.from(tufts, (t) => t.y), bed = tufts.length ? { cells: Int16Array.from(tufts.flatMap(({ a, b }) => [a, b])), own: Float32Array.from(tufts, (t) => t.own), y, low: [x0 - reach, Math.min(...y) + BED.up - BED.r, z0 - reach] as V3, high: [x0 + size + reach, Math.max(...y) + BED.up + BED.r, z0 + size + reach] as V3 } : null
+    const list = order_.subarray(0, many).sort(), cells = new Int16Array(many * 2), own = new Float32Array(many), y = new Float32Array(many)
+    let [least_, most_] = [Infinity, -Infinity]
+    for (let k = 0; k < many; k++) {
+      const at = list[k]! % PLACES, a = i * BED.side + (at % BED.side), b = j * BED.side + Math.floor(at / BED.side), high = (y[k] = between((a + 0.5) * apart, (b + 0.5) * apart))
+      cells[k * 2] = a
+      cells[k * 2 + 1] = b
+      own[k] = Math.floor(list[k]! / PLACES) / 1024
+      if (high < least_) least_ = high
+      if (high > most_) most_ = high
+    }
+    const reach = more + BED.r, bed = many ? { cells, own, y, low: [x0 - reach, least_ + BED.up - BED.r, z0 - reach] as V3, high: [x0 + size + reach, most_ + BED.up + BED.r, z0 + size + reach] as V3 } : null
     // He goes round all of it, and nobody wants to keep every place he has been at.
     if (beds.size > BED.kept) beds.clear()
     beds.set(key, bed)
@@ -807,7 +820,7 @@ export function meadow(gl: GL): Meadow {
       const { out } = wedge(view, 0), near = nearNow()
       sifted.n = 0
       const fewer = highs.left < 1 ? highs : null
-      const grass = HIGH.map(({ from, to, round }, i) => sift(sheaves[i]!, view.at, out, from * BED.inner - 0.02 - round * 0.71, to * BED.outer + round * 0.71, 0, 2, i > 2 && !fewer, fewer)), flowers = picked.map((p, i) => {
+      const grass = HIGH.map(({ from, to, round }, i) => sift(sheaves[i]!, view.at, out, from * BED.inner - 0.02 - round * 0.71, to * BED.outer + round * 0.71, 0, 2, i > 2, i > 2 ? null : fewer)), flowers = picked.map((p, i) => {
         const [from, to] = reach(Math.floor(i / 3), (i % 3) as 0 | 1 | 2, near)
         return sift(p, view.at, out, from * HANDS - 0.05, to * (i % 3 === 2 ? BED.outer : 1) + 0.05, ALL[Math.floor(i / 3)]!.tall[1] * 1.6 + 1, 1)
       })
