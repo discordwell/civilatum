@@ -75,7 +75,9 @@ vec4 himIn(vec3 o, vec3 d){
   if(along<0.||length(to-d*along)>3.4) return vec4(0.);
   float best=1e4, t;
   t=egged(o,d,hub,vec3(1.3)-.8*abs(s),m);
-  if(t>0.&&t<best){ best=t; n_=m; vec3 q=o+d*t-hub; c=mix(vec3(.93,.55,.09),vec3(.62,.05,.03),smoothstep(1.1,1.18,length(q-s*dot(q,s)))); }
+  if(t>0.&&t<best){ best=t; n_=m; vec3 q=o+d*t-hub; float out_=length(q-s*dot(q,s));
+    // His cheese in its red wax, with the label on its side (alp/wheel.ts, label.ts).
+    c=mix(mix(vec3(1.,.52,.04),vec3(.96,.86,.62),smoothstep(.52,.6,out_)),vec3(.36,.016,.018),smoothstep(.98,1.06,out_)); }
   t=egged(o,d,at_+vec3(0.,3.,0.),vec3(.5,.62,.5),m);
   if(t>0.&&t<best){ best=t; n_=m; c=mix(vec3(.42,.2,.08),vec3(.9,.78,.6),smoothstep(.2,.7,dot(m,f))); }
   t=egged(o,d,at_+vec3(0.,3.8,0.)+f*.1,vec3(.7,.6,.7),m);
