@@ -556,7 +556,14 @@ void main(){
     }
   }
   if(wheel_){
-    snow_=took*upon.w*smoothstep(.45,.75,mid_.b+.25*tiny_.b)*.9;
+    if(rimed.x+rimed.y>0.){
+      vec2 rime_=rimeAt(length(Q.xy),abs(Q.z),blot_);
+      bool flat_=bend_<.01&&abs(d.z)>.7;
+      vec3 key_=safe(key*mat3(pose[0]));
+      float turn_=atan(Q.x,-Q.y);
+      snow_=rime_.x*.92;
+      lit=dropped(lit*mix(vec3(1.),vec3(.62,.66,.86),rime_.y),flat_?Q.xy:vec2(turn_,Q.z),flat_?key_.xy:vec2(dot(key_.xy,vec2(cos(turn_),sin(turn_))),key_.z),sun,px);
+    }
     chips_=upon.z*took*(smoothstep(.6,.72,all3(Q*24.,d).b+.4*(mid_.b-.5))*(1.-smoothstep(.01,.03,px))+.25*smoothstep(.01,.03,px))*.7;
     white_=vec3(.78,.8,.83); snows=lamp_*.8; crumbs=vec3(0.); soft_=.3;
   }
