@@ -40,11 +40,10 @@ const ROUND_HOME: readonly Stand[] = [
 /** And one beside each of the two tracks that go off it, to the tree and to the honey: whoever comes by there sees where they go. */
 const ASIDE: readonly Stand[] = [stand(-207.3, -50.1, 0.96, 1, 3.9, [-0.04, 0.05], 1), stand(-184, 13, 1, 0, 2.2, [0.05, 0.06], 1.08)]
 const STAND: readonly Stand[] = [...WAY_HOME, ...ROUND_HOME, ...ASIDE]
+/** Which point of the round is the nearest to there. */
+const near = (x: number, z: number): number => ROUND.points.reduce((m, p, i, all) => (Math.hypot(p[0] - x, p[2] - z) < Math.hypot(all[m]![0] - x, all[m]![2] - z) ? i : m), 0)
 /** The stretch of the round along which that second row stands. */
-export function wayOut(): readonly V3[] {
-  const near = ({ x, z }: Stand): number => ROUND.points.reduce((m, p, i, all) => (Math.hypot(p[0] - x, p[2] - z) < Math.hypot(all[m]![0] - x, all[m]![2] - z) ? i : m), 0)
-  return ROUND.points.slice(near(ROUND_HOME[0]!), near(ROUND_HOME.at(-1)!))
-}
+export const wayOut = (): readonly V3[] => { const [a, b] = [ROUND_HOME[0]!, ROUND_HOME.at(-1)!]; return ROUND.points.slice(near(a.x, a.z), near(b.x, b.z)) }
 /** The same without their size: low grass round each. (Not among the rocks: nothing is higher there, and at the foot of the snow it is brown.) */
 export const BESIDE: readonly (readonly [x: number, z: number])[] = STAND.filter(({ z }) => z > -285).map(({ x, z }) => [x, z])
 /** Where they come together at home, and the way that is open: a place says it with `yard.feast`. */
@@ -109,7 +108,6 @@ export function alongTheWay(): Sitting[] {
     const l = Math.hypot(b.x - a.x, b.z - a.z) || 1
     for (let k = 0; k < BETWEEN; k++) { const own = i * 97 + k * 7, u = dice(own + 1), side = (dice(own + 2) - 0.5) * 9; out.push({ x: a.x + (b.x - a.x) * u + ((b.z - a.z) / l) * side, z: a.z + (b.z - a.z) * u - ((b.x - a.x) / l) * side, own, much: (s) => burns(s, i) }) }
   }
-  const near = (x: number, z: number): number => ROUND.points.reduce((m, p, i, all) => (Math.hypot(p[0] - x, p[2] - z) < Math.hypot(all[m]![0] - x, all[m]![2] - z) ? i : m), 0)
   let gone = 0, own = 5000
   for (let i = near(...DIM.from); i < near(...DIM.to); i++) {
     const [a, b] = [ROUND.points[i]!, ROUND.points[i + 1]!], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1
