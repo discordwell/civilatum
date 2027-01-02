@@ -209,9 +209,9 @@ function above(m: Sink, s: State, w: World, r: Wheel, road: Frame, hub: Frame, s
 }
 
 export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?: HeroFrames) {
-  // With snow on it he stands on that and it rolls on that, as thick as it is there (and pressed in by a fiftieth under his weight); and where it has packed the gap shut there is none to sink into or to hop over.
+  // With snow on it he stands on that and it rolls on that, as thick as it is there (and pressed in by a fiftieth under his weight).
   const all = r.radius, coat = snowOn(s), on = coat && standsIn(coat, r, all - (r.snow ?? 0), leanOf(r))
-  if (on) r = { ...r, radius: on.soles, whole: r.whole || on.shut }
+  if (on) r = { ...r, radius: on.soles }
   if (w.map.level) {
     const aside = slowly(m, s, 'ledge', s.rail || r.wet ? 0 : inward(w, r), 0.03)
     if (aside) r = { ...r, at: [r.at[0] + Math.sin(r.yaw) * aside, r.at[1], r.at[2] + Math.cos(r.yaw) * aside] }

@@ -1,27 +1,25 @@
 import { dice } from '../../deadwatch/ending/mesh'
-import { clamp, ease, mix, wrap } from '../../roll/math'
-import { T } from '../../roll/tuning'
+import { clamp, ease, mix } from '../../roll/math'
 import type { State, Wheel } from '../types'
-import { turnSeen } from './rolls'
 
 // Snow that sticks to his cheese. How much of it there is the ride says (Wheel.snow; the rule is alp/places/rocks/roll.ts); where on the wheel it lies, for the eye alone, is said here, and draw/alp/packed.ts paints it.
 //
 // It comes on where he has touched the snow, from the ground up behind him, over the top and down before him. At each place round the wheel it reaches from somewhere on his left side over the tread to somewhere on his right one, and
-// has no gap in between: so there is never a hole in the middle of it with the rind in it. It thaws from those two edges, and then it comes off in pieces, one after the other, the one over the gap first (fx/alp/sheds.ts).
+// has no gap in between: so there is never a hole in the middle of it with the rind in it. It thaws from those two edges, and then it comes off in pieces, one after the other (fx/alp/sheds.ts).
 
 /** So many places round the wheel know for themselves what lies there. */
 export const ROUND = 128
-/** Radians from one to the next. Where one is: round the wheel from the middle of the gap, as his holes are (draw/alp/pockets.ts). */
+/** Radians from one to the next. Where one is: round the wheel from the tab of its wax (types.ts `turn`). */
 const EACH = (2 * Math.PI) / ROUND
 /** Of each: how thick it lies there, in metres; how far in over his left and his right side it reaches, in radii (less than nothing: it ends on the tread already, HALF is all of it); and how wet it is, 0 to 1. */
 export const OF = 4
 const HALF = 0.5
 /** Radians he sinks in to each side of where he touches it. */
 const TOUCHES = 0.16
-/** Over the gap and so much to each side of it lies one piece; and round the rest so many. */
-const ARCH = T.wedge + 0.14, PIECES = 7
-/** With less snow on him than so many metres the arch over the gap falls in, and then the pieces come off, the first of them here and the last there. */
-const HOLDS = { arch: 0.24, from: 0.17, to: 0.035 } as const
+/** So many pieces lie round it. */
+const PIECES = 8
+/** With so many metres of snow left on him the first of them comes off, and with so many the last. */
+const HOLDS = { from: 0.2, to: 0.035 } as const
 /** How far it reaches over his sides, for so many metres of snow: while it comes on, and as it goes. */
 const REACH = { on: [[0, -0.02], [0.3, 0.1], [0.8, 0.2], [1.6, 0.24]], off: [[0, -0.42], [0.06, -0.24], [0.13, -0.07], [0.22, 0.05], [0.45, 0.15], [0.8, 0.2], [1.6, 0.24]] } as const
 /** In ticks: until it is as thick where he has touched it as everywhere else; until it has become thawing snow, and until it is fresh again. */
@@ -56,14 +54,12 @@ function waves(seed: number, from: number, to: number): Float32Array {
   return out
 }
 const [LEFT, RIGHT, LUMPS] = [waves(11, 1, 6), waves(53, 1, 6), waves(97, 3, 12)], GNAWED = [waves(131, 7, 19), waves(173, 7, 19)] as const
-/** To which piece each place belongs, 0: the arch; and which of them goes when. */
+/** To which piece each place belongs, no two of them equally long; and which of them goes when. */
 const PIECE = Array.from({ length: ROUND }, (_, i) => {
-  const a = wrap(i * EACH), from = a < 0 ? a + 2 * Math.PI : a
-  if (Math.abs(a) < ARCH) return 0
-  const u = ((from - ARCH) / (2 * Math.PI - 2 * ARCH)) * PIECES, n = Math.floor(u)
-  return 1 + clamp(n + Number(u - n > 0.78 + 0.3 * dice(n * 5 + 3)) - Number(u - n < 0.22 * dice(n * 5 - 2)), 0, PIECES - 1)
+  const u = (i / ROUND) * PIECES, n = Math.floor(u)
+  return (n + Number(u - n > 0.78 + 0.3 * dice(n * 5 + 3)) - Number(u - n < 0.22 * dice(n * 5 - 2)) + PIECES) % PIECES
 })
-const GOES = Array.from({ length: PIECES + 1 }, (_, i) => (i ? mix(HOLDS.from, HOLDS.to, ((i * 3) % PIECES) / (PIECES - 1)) : HOLDS.arch))
+const GOES = Array.from({ length: PIECES }, (_, i) => mix(HOLDS.from, HOLDS.to, ((i * 3) % PIECES) / (PIECES - 1)))
 
 function along(table: readonly (readonly [number, number])[], x: number): number {
   const i = Math.max(1, table.findIndex(([at]) => at >= x)), [[a, from], [b, to]] = [table[i - 1]!, table[i]!]
@@ -92,7 +88,7 @@ export function snowOn(s: State): Coat | null {
   }
   it.thaws = clamp(it.thaws + (grows ? -past / TAKES.fresh : falls ? past / TAKES.thaws : 0))
   // (When the ride takes all of it off him at once, as it does where he falls or meets a stone, that is every piece.)
-  if (falls) for (let n = 0; n <= PIECES; n++) if (snow < GOES[n]!) comesOff(it, n, s.tick)
+  if (falls) for (let n = 0; n < PIECES; n++) if (snow < GOES[n]!) comesOff(it, n, s.tick)
   for (let i = 0; i < ROUND; i++) it.here[i] = it.on[i] ? Math.min(1, it.here[i]! + past / TAKES.on) : 0
   Object.assign(it, { tick: s.tick, turn, snow })
   while (it.shed.length > PIECES * 2) it.shed.shift()
@@ -106,8 +102,8 @@ export function shedSince(s: State, tick: number): readonly Shed[] {
   return has.get(s)?.shed.filter((it) => it.tick > tick) ?? []
 }
 function comesOff(it: Coat, n: number, tick: number): void {
-  // Round from the middle of the gap; and the arch over it from one side of that to the other.
-  const gone = Array.from({ length: ROUND }, (_, k) => (n ? k : k - ROUND / 2)).filter((i) => PIECE[(i + ROUND) % ROUND] === n && it.on[(i + ROUND) % ROUND])
+  // From half a turn before its middle on, or the one that lies over the tab had been in two.
+  const from = Math.round(((n + 0.5) / PIECES - 0.5) * ROUND), gone = Array.from({ length: ROUND }, (_, k) => from + k).filter((i) => PIECE[(i + ROUND) % ROUND] === n && it.on[(i + ROUND) % ROUND])
   for (const i of gone) it.on[(i + ROUND) % ROUND] = 0
   if (gone.length) it.shed.push({ tick, from: gone[0]! * EACH, to: gone.at(-1)! * EACH, thick: it.thick })
 }
@@ -132,17 +128,16 @@ const thickAt = ({ data }: Coat, a: number): number => {
   const u = ((a / EACH) % ROUND + ROUND) % ROUND, i = Math.floor(u)
   return mix(data[i * OF]!, data[((i + 1) % ROUND) * OF]!, u - i)
 }
-/** What he and his cheese stand on under a coat of snow: metres from the axle to the ground, as it leans, and to his soles; and whether the gap is packed shut. */
-export interface Stands { ground: number; soles: number; shut: boolean }
+/** What he and his cheese stand on under a coat of snow: metres from the axle to the ground, as it leans, and to his soles. */
+export interface Stands { ground: number; soles: number }
 /** Its shoulder, from his side up to the tread, in so many places; and how far out to the side it stands, as draw/alp/snowed.ts has it (`coatAt`). */
 const SHOULDER = [0, 0.3, 0.6, 0.9, 1.2, Math.PI / 2] as const
 const smooth = (a: number, b: number, x: number): number => ease((x - a) / (b - a))
 /** `tilt`: how far it leans. */
 export function standsIn(it: Coat, r: Wheel, rind: number, tilt = 0): Stands {
-  const shut = it.here[0]! > 0.5, turn = turnSeen(shut ? { ...r, whole: true } : r), [c, n] = [Math.cos(tilt), Math.abs(Math.sin(tilt))]
+  const { turn } = r, [c, n] = [Math.cos(tilt), Math.abs(Math.sin(tilt))]
   let ground = 0
   for (let d = -0.6; d <= 0.6; d += 0.06) {
-    if (!shut && Math.abs(wrap(turn + d)) <= T.wedge) continue
     const a = turn + d, t = thickAt(it, a), lies = (out: number, z: number): void => void (ground = Math.max(ground, out * Math.cos(d) * c + z * n))
     lies(rind, 0.45 * rind)
     if (t < 0.01) continue
@@ -159,5 +154,5 @@ export function standsIn(it: Coat, r: Wheel, rind: number, tilt = 0): Stands {
   }
   let soles = 0
   for (let d = -0.1; d <= 0.1; d += 0.05) soles = Math.max(soles, thickAt(it, turn + Math.PI + d))
-  return { ground: ground || rind, soles: rind + soles, shut }
+  return { ground: ground || rind, soles: rind + soles }
 }

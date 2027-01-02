@@ -1,8 +1,7 @@
-// What he leaves lying on the ground of the alp and on its water (spray.ts): the wet his wheel rolls out, the spot where a drop has come down, the ring it makes, and cheese that has run. Each is laid on whatever the picture shows there, point by point, by how far off that is.
+// What he leaves lying on the ground of the alp and on its water (spray.ts): the wet his wheel rolls out, the spot where a drop has come down, and the ring it makes. Each is laid on whatever the picture shows there, point by point, by how far off that is.
 import { AIR } from '../light'
 import { BLOTS } from '../marks'
 import { HEAVEN, LIGHT } from '../shade'
-import { MELTED } from './melt'
 import { FLIES, SUNNY } from './splash'
 import { NEAR } from '../eye'
 
@@ -25,7 +24,7 @@ void main(){
   vec3 along=atB.xyz-atA.xyz;
   float l=length(along);
   vec3 x=l>1e-3?along/l:normalize(cross(how.xyz,vec3(.31,.1,.9))), z=cross(x,how.xyz);
-  float more=what.x>.5&&what.x<1.5?how.w*(.3+2.2*sqrt(W.w)):how.w*1.35;
+  float more=what.x>.5?how.w*(.3+2.2*sqrt(W.w)):how.w*1.35;
   vec2 q=vec2(mod(nth,2.),floor(nth*.5))*2.-1.;
   vec3 p=mix(atA.xyz,atB.xyz,q.x*.5+.5)+x*q.x*more+z*q.y*more+how.xyz*.03;
   gl_Position=vp*vec4(p,1.);
@@ -45,7 +44,6 @@ uniform highp sampler2D depth;
 uniform mat3 rays;
 uniform vec2 size;
 vec3 blots(vec2 p){ return texture(marks,vec3(p,${BLOTS}.)).rgb; }
-${MELTED}
 void main(){
   vec2 here=gl_FragCoord.xy/size;
   vec3 ray=rays*vec3(here*2.-1.,1.), p=eye+ray*(${NEAR}/max(1.-textureLod(depth,here,0.).r,1e-6)), d=p-A.xyz, along=Z.xyz-A.xyz;
@@ -53,20 +51,11 @@ void main(){
   if(abs(up_)>.3) discard;
   float l=dot(along,along), u=l>1e-5?dot(d,along)/l:0.;
   // A band is laid piece by piece, and each has only its own stretch: where one lay over the next they had added up, and it glowed.
-  if(W.y<1.5&&(u<0.||u>=1.)) discard;
+  if(u<0.||u>=1.) discard;
   vec3 from=d-along*u;
   from-=N.xyz*dot(from,N.xyz);
   float r=length(from);
   vec3 way=normalize(ray);
-  if(W.y>1.5){
-    if(up_>.12||up_<-.15) discard;
-    float half_=max(sqrt(l)*.5,N.w), round_=step(l,1e-4);
-    vec3 x=round_>.5?normalize(cross(N.xyz,vec3(.31,.1,.9))):along/sqrt(l), z=cross(x,N.xyz), mid=d-along*.5;
-    vec4 c=molten(p,N.xyz,x,z,vec2(dot(mid,x),dot(mid,z)),vec2(half_,N.w),up_,round_,W.z,W.w,way);
-    if(c.a<.01) discard;
-    color=vec4(packed(c.rgb)*c.a,1.-c.a);
-    return;
-  }
   if(W.y>.5){
     // A ring runs out from where it fell: its slope shows now more of the sky, now less.
     float at_=N.w*(.15+2.*sqrt(W.w)), wave=(r-at_)/(.035+.05*W.w), k=exp(-wave*wave*.5)*wave*1.4*(1.-W.w)*(1.-W.w)*Z.w*(1.-smoothstep(.05,.14,abs(up_)));

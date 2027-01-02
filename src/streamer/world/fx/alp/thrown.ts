@@ -23,14 +23,14 @@ export class Row {
   clear(): void { [this.n, this.till, this.turns] = [0, -1, this.turns + 1] }
 }
 
-/** A drop is round and clear; a thread is water that has just torn off and draws together into beads; a spark glows; dew only glints; gold is melted cheese. */
-export const DROP = { gold: -1, bead: 0, thread: 1, spark: 2, dew: 3 } as const
+/** A drop is round and clear; a thread is water that has just torn off and draws together into beads; a spark glows; dew only glints. */
+export const DROP = { bead: 0, thread: 1, spark: 2, dew: 3 } as const
 /** Dust, spray that hangs, snow that glitters, pollen; and the old dust of a cellar, which one sees only in the sun. */
 export const SOFT = { dust: 0, mist: 1, powder: 2, pollen: 3, old: 4 } as const
-/** What falls and lies there: a grain of the ground, a clot of wet earth, a crumb of cheese, one of snow; a blade of grass, a stalk of straw, a petal. */
-export const BIT = { grain: 0, clot: 1, crumb: 2, snow: 3, blade: 4, straw: 5, petal: 6 } as const
-/** What lies flat: wet on the ground, the ring a drop makes on water, and cheese that has run. */
-export const MARK = { wet: 0, ring: 1, melt: 2 } as const
+/** What falls and lies there: a grain of the ground, a clot of wet earth, a curl of red wax, a crumb of snow; a blade of grass, a stalk of straw, a petal. */
+export const BIT = { grain: 0, clot: 1, curl: 2, snow: 3, blade: 4, straw: 5, petal: 6 } as const
+/** What lies flat: wet on the ground, and the ring a drop makes on water. */
+export const MARK = { wet: 0, ring: 1 } as const
 
 /** Snow that has come off his wheel in one piece (sheds.ts): so many numbers each, and so many at once. */
 export const LUMP = { each: 12, most: 40 } as const

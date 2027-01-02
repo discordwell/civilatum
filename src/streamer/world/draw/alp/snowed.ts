@@ -18,8 +18,8 @@ import { NOTHING } from '../surface'
 import { SHADED } from './coat'
 import { CELLS, EMBOSSED, GRAINS } from './high'
 
-/** What is drawn: the coat, the arch over the gap as one sees it from inside, the dark under its lip, the lumps, and three blades of grass. */
-const WHAT = { coat: 0, arch: 1, under: 2, lump: 3, blade: 4 } as const
+/** What is drawn: the coat, the dark under its lip, the lumps, and three blades of grass. */
+const WHAT = { coat: 0, under: 1, lump: 2, blade: 3 } as const
 /** Grass he has rolled over and that has stuck in it by its foot: round the wheel, where across it (as `at` says), which way it lies, and how long it is. */
 const BLADES = [[1.95, 0.16, 0.5, 0.42], [4.2, -0.62, 2.3, 0.34], [5.35, 0.6, -0.7, 0.38]] as const
 const f = (v: number): string => (Number.isInteger(v) ? `${v}.` : `${v}`)
@@ -90,14 +90,6 @@ vec3 coatAt(float a,float v,vec4 s,out vec3 out_,out float d){
   sunk=clamp(-.9*h.x*thick_-.6*h.y,0.,1.);
   return p;
 }
-/** From inside the gap: what hangs over it. */
-vec3 archAt(vec2 g,out float t){
-  float a=g.x*${f(T.wedge + 0.03)}, z=g.y;
-  vec4 s=laid(a);
-  t=s.x;
-  float r=1.-mix(s.y,s.z,z*.5+.5)-(1.-z*z)*(.07+.03*sin(a*7.+z*3.)+.03*sin(a*4.-z*6.+1.));
-  return vec3(sin(a),-cos(a),0.)*max(r,.3)+vec3(0.,0.,z*.5);
-}
 vec3 lumpAt(vec3 d){
   float o=own.y*91.;
   vec3 q=d*(1.+hills(d,mat3(1.4,3.1,7.3,o,o*1.7,o*.3,.34,.2,.09),3,3).x);
@@ -119,12 +111,12 @@ vec3 flown(float tick,out mat3 lies,out float size){
   return p;
 }
 void main(){
-  bool lump=what_==${WHAT.lump}, arch=what_==${WHAT.arch}, under=what_==${WHAT.under};
+  bool lump=what_==${WHAT.lump}, under=what_==${WHAT.under};
   bool blade=what_==${WHAT.blade};
   const vec4 BLADES[${BLADES.length}]=vec4[${BLADES.length}](${BLADES.map((b) => `vec4(${b.map(f).join()})`).join()});
   vec4 own_=BLADES[blade?int(at.z+.5):0];
-  float a=arch?at.x*${f(T.wedge + 0.03)}:blade?own_.x:at.x*6.2831853, over_=blade?own_.y:at.y, d=0., t=1., sunk_=0., size=0.;
-  vec4 s=laid(a+(arch||under?0.:torn(over_)));
+  float a=blade?own_.x:at.x*6.2831853, over_=blade?own_.y:at.y, d=0., t=1., sunk_=0., size=0.;
+  vec4 s=laid(a+(under?0.:torn(over_)));
   vec3 q, out_, dir=normalize(lump?at:vec3(1.)), u_=normalize(cross(dir,vec3(.31,.9,.17))), w_=cross(dir,u_), three[3]=vec3[3](vec3(0.),vec3(0.),vec3(0.));
   if(under){
     // A strip on the cheese, from under the lip a hand's breadth inwards.
@@ -142,9 +134,8 @@ void main(){
       vec3 o_;
       float d_=0., t_=s.x;
       if(lump){ three[i]=lumpAt(normalize(dir+(i==1?u_:i==2?w_:vec3(0.))*.12)); o_=dir; }
-      else if(arch){ three[i]=archAt(at.xy+(i==1?vec2(at.x<0.?.05:-.05,0.):i==2?vec2(0.,at.y<0.?.05:-.05):vec2(0.)),t_); o_=vec3(-three[0].xy,0.); d_=.1+(1.-abs(at.y))*.3; }
       else{ float a_=i==1?a+.03:a, v=i==2?over_+(abs(over_)>.06?-.03*sign(over_):.03):over_; three[i]=coatAt(a_,v,i==0?s:laid(a_+torn(v)),o_,d_); }
-      if(i==0){ out_=o_; d=d_; t=t_; sunk_=lump||arch?0.:sunk; }
+      if(i==0){ out_=o_; d=d_; t=t_; sunk_=lump?0.:sunk; }
     }
   }
   q=three[0];
@@ -182,7 +173,7 @@ void main(){
   float high=dot(floor_.xyz,q)+floor_.w, least=.05;
   if(what_==${WHAT.coat}&&high<least) P+=normalize(floor_.xyz*inverse(mat3(wheel)))*(least*exp(max(high,-1.)/least-1.)-high);
   N=mat3(wheel)*M;
-  gl_Position=(blade?t<.12:t<.004&&none(a+(arch||under?0.:torn(over_))))?vec4(2.,2.,2.,1.):vp*vec4(P,1.);
+  gl_Position=(blade?t<.12:t<.004&&none(a+(under?0.:torn(over_))))?vec4(2.,2.,2.,1.):vp*vec4(P,1.);
 #ifdef GOES
   now_=P-eye; then_=(wheel0*vec4(q,1.)).xyz-eye;
 #endif
@@ -205,7 +196,6 @@ void main(){
   float far=length(way);
   way/=max(far,.001);
   if(what_==${WHAT.under}){
-    if(abs(atan(Q.x,-Q.y))<${f(T.wedge)}) discard;
     float k=1.-H.x;
     color=vec4(vec3(1.-.62*k*k*smoothstep(0.,.07,H.y)),1.);
     return;
@@ -252,9 +242,8 @@ void main(){
   float soak=clamp(H.z*(.12+1.1*(1.-smoothstep(.02,.24,H.x+.3*(small.g-.5)))+.9*(mid.g-.45)),0.,1.);
   c=mix(c,c*vec3(.56,.625,.665),soak);
   float l=dot(n,key);
-  // (Under its own lip, and in the gap.)
+  // (Under its own lip.)
   float in_=lump?1.:mix(.58,1.,smoothstep(0.,.1,H.x));
-  if(what_==${WHAT.arch}) in_*=.72;
   vec3 lit=painted(c,n,sun,r,.55);
   // The light goes a little way into it and comes out blue; and where the sun is not there is only the sky.
   lit+=c*glow*vec3(.75,.85,1.08)*.08;
@@ -273,12 +262,12 @@ void main(){
   lit+=glow*sun*soak*pow(max(dot(n,halfway(way)),0.),50.)*.8;
   lit+=lamped(c,P,n)+lamplight(c,P,n);
   // (Only the last finger's breadth: as far in as a hand it was cling film.)
-  float there=lump||what_==${WHAT.arch}?1.:1.-soak*(1.-smoothstep(.0,.03+.05*mid.r,H.x))*.65;
+  float there=lump?1.:1.-soak*(1.-smoothstep(.0,.03+.05*mid.r,H.x))*.65;
   color=vec4(packed(lit)*there,lump?SOLID:there);
 }`
 
-/** How finely it is laid out: round the wheel, and from each edge to the middle; the arch; a lump. In shadows, and where he is small, every second of them does. */
-const NET = { across: 20, arch: [14, 8], ball: 2 } as const
+/** How finely it is laid out: round the wheel, and from each edge to the middle; a lump. In shadows, and where he is small, every second of them does. */
+const NET = { across: 20, ball: 2 } as const
 
 /** A net of quads, \`w\` by \`h\` points beginning at \`first\`; every \`step\`th of them. */
 function quads(first: number, w: number, h: number, step = 1): number[] {
@@ -289,16 +278,13 @@ function quads(first: number, w: number, h: number, step = 1): number[] {
   }
   return out
 }
-function net(): { points: Float32Array; list: Uint16Array; spans: Record<'coat' | 'coarse' | 'arch' | 'under' | 'blade' | 'lump', readonly [from: number, n: number]> } {
-  const points: number[] = [], list: number[] = [], spans = {} as ReturnType<typeof net>['spans'], { across, arch: [aw, ah] } = NET
+function net(): { points: Float32Array; list: Uint16Array; spans: Record<'coat' | 'coarse' | 'under' | 'blade' | 'lump', readonly [from: number, n: number]> } {
+  const points: number[] = [], list: number[] = [], spans = {} as ReturnType<typeof net>['spans'], { across } = NET
   const adds = (name: keyof typeof spans, them: readonly number[]): void => { spans[name] = [list.length, them.length]; list.push(...them) }
   for (let j = -across; j <= across; j++) for (let i = 0; i <= ROUND; i++) points.push(i / ROUND, j / across, 0)
   adds('coat', quads(0, ROUND + 1, 2 * across + 1))
   adds('coarse', quads(0, ROUND + 1, 2 * across + 1, 2))
   let first = points.length / 3
-  for (let j = 0; j <= ah; j++) for (let i = 0; i <= aw; i++) points.push((i / aw) * 2 - 1, (j / ah) * 2 - 1, 0)
-  adds('arch', quads(first, aw + 1, ah + 1))
-  first = points.length / 3
   const sides: number[] = []
   for (const k of [-1, 1]) {
     const from = points.length / 3
@@ -413,7 +399,7 @@ export function snowed(gl: GL) {
       dark.use()
       gl.uniformMatrix4fv(dark.at('vp'), false, vp)
       told(dark)
-      if (coat) for (const what of ['coarse', 'arch', 'blade'] as const) some(dark, what === 'coarse' ? 'coat' : what, made.spans[what], cost)
+      if (coat) for (const what of ['coarse', 'blade'] as const) some(dark, what === 'coarse' ? 'coat' : what, made.spans[what], cost)
       if (lumps) some(dark, 'lump', made.spans.lump, cost)
       gl.bindVertexArray(null)
     },
@@ -431,7 +417,6 @@ export function snowed(gl: GL) {
         some(p, 'under', made.spans.under, cost)
         gl.depthMask(true)
         gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA)
-        some(p, 'arch', made.spans.arch, cost)
         some(p, 'coat', cost.level > 1 ? made.spans.coarse : made.spans.coat, cost)
         gl.disable(gl.BLEND)
         some(p, 'blade', made.spans.blade, cost)
@@ -445,7 +430,7 @@ export function snowed(gl: GL) {
       told(goes)
       gl.uniformMatrix4fv(goes.at('wheel0'), false, before)
       gl.uniform1f(goes.at('then'), last)
-      if (coat) for (const what of ['coarse', 'arch'] as const) some(goes, what === 'coarse' ? 'coat' : what, made.spans[what], cost)
+      if (coat) some(goes, 'coat', made.spans.coarse, cost)
       if (lumps) some(goes, 'lump', made.spans.lump, cost)
       gl.bindVertexArray(null)
     },
