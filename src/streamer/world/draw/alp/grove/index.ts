@@ -171,6 +171,36 @@ export function groves(gl: GL, w: World) {
     }
     for (const { n, list, buffer } of picked) if (n) { gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, list.subarray(0, n * SPRIG), gl.DYNAMIC_DRAW) }
   }
+  /** What is whole of all that grows, or the rest of it. */
+  const grown = (whole: boolean, view: View, level: number, begin: (p: Pass) => void, cost: Counted): void => {
+    gather(made!.grove, view, level)
+    const p = all()[whole ? 'whole' : 'sprig']
+    let begun = false
+    for (const [i, kind] of names.entries()) for (const near of [0, 1, 2] as const) {
+      const { n, buffer } = picked[i * 3 + near]!
+      if (!n || whole !== (near > 0 && (kind === 'bough' || kind === 'branch' || kind === 'young'))) continue
+      if (!begun) begin(p)
+      begun = true
+      const { limp, thins = 1 } = KINDS[kind] as Kind, one = net(kind, near), ends = KINDS[kind === 'bough' || kind === 'branch' ? 'spray' : kind].near[2]
+      gl.uniform4f(p.at('how'), limp, ends * (level ? 0.5 + 0.5 * LESS[level as 0]!.near : 1), thins < 1 ? 1.6 : 1, Number(kind === 'star' || kind === 'feather'))
+      gl.uniform1f(p.at('broad'), BROAD[kind] ?? 0.4)
+      // The rim of a bough from afar fills a part of a pixel (sprig.ts). Whose the pixel is stays as it was: that is what its last number says to the film.
+      const soft = kind === 'spray'
+      if (soft) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
+      gl.colorMask(true, true, true, !soft)
+      gl.bindVertexArray(one.vao)
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+      attribute(4, 4, SPRIG, 0, 1)
+      attribute(5, 4, SPRIG, 4, 1)
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, one.n, n)
+      gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
+      cost.triangles += (one.n / 3) * n
+      cost.calls++
+      counted[`${kind} ${near}`] = [n, (one.n / 3) * n]
+    }
+    gl.colorMask(true, true, true, true)
+    gl.bindVertexArray(null)
+  }
   const counted: Record<string, [many: number, triangles: number]> = {}
   const me = {
     *load(): Generator<unknown, void, void> {
@@ -184,6 +214,11 @@ export function groves(gl: GL, w: World) {
       if (!p.at('woody')) return
       bindTexture(gl, SLOTS.woody, wooden.picture(), gl.TEXTURE_2D_ARRAY)
       p.int('woody', SLOTS.woody)
+    },
+    /** The firs but for the nearest: they are whole, and come with whatever else is (paint.ts). */
+    firs(view: View, level: number, begin: (p: Pass) => void, cost: Counted): void {
+      if (loading) for (const _ of me.load());
+      grown(true, view, level, begin, cost)
     },
     /** What hides and is hidden. `begin` gives a program what they all get. */
     draw(s: State, view: View, level: number, begin: (p: Pass) => void, cost: Counted, hides?: Hides | null): void {
@@ -201,36 +236,7 @@ export function groves(gl: GL, w: World) {
         cost.triangles += (far ? floor.coarse.length : floor.fine.length) / 3
         cost.calls++
       }
-      const { sprig, whole } = all()
-      gather(grove, view, level)
-      // What is whole comes first: so much of the rest lies behind it.
-      for (const p of [whole, sprig]) {
-        let begun = false
-        for (const [i, kind] of names.entries()) for (const near of [0, 1, 2] as const) {
-          const { n, buffer } = picked[i * 3 + near]!
-          if (!n || (p === whole) !== (near > 0 && (kind === 'bough' || kind === 'branch' || kind === 'young'))) continue
-          if (!begun) begin(p)
-          begun = true
-          const { limp, thins = 1 } = KINDS[kind] as Kind, one = net(kind, near), ends = KINDS[kind === 'bough' || kind === 'branch' ? 'spray' : kind].near[2]
-          gl.uniform4f(p.at('how'), limp, ends * (level ? 0.5 + 0.5 * LESS[level as 0]!.near : 1), thins < 1 ? 1.6 : 1, Number(kind === 'star' || kind === 'feather'))
-          gl.uniform1f(p.at('broad'), BROAD[kind] ?? 0.4)
-          // The rim of a bough from afar fills a part of a pixel (sprig.ts). Whose the pixel is stays as it was: that is what its last number says to the film.
-          const soft = kind === 'spray'
-          if (soft) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
-          gl.colorMask(true, true, true, !soft)
-          gl.bindVertexArray(one.vao)
-          gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-          attribute(4, 4, SPRIG, 0, 1)
-          attribute(5, 4, SPRIG, 4, 1)
-          gl.drawArraysInstanced(gl.TRIANGLES, 0, one.n, n)
-          gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
-          cost.triangles += (one.n / 3) * n
-          cost.calls++
-          counted[`${kind} ${near}`] = [n, (one.n / 3) * n]
-        }
-      }
-      gl.colorMask(true, true, true, true)
-      gl.bindVertexArray(null)
+      grown(false, view, level, begin, cost)
       made!.ants.draw(alarmed(s), view, begin, level, cost)
     },
     /** What one sees in the air, over all that is there: when the picture is settled. */
