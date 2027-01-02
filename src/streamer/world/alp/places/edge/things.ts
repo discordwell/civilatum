@@ -60,9 +60,9 @@ export function* stands(site: Site): Generator<void, void, void> {
       const many = 8, leaves = Array.from({ length: many }, (_, i) => (8 + i * 4) / (line.length - 1))
       gnarled(s, line, (u) => 1.25 - 0.45 * u + 0.1 * Math.sin(u * 23) + 0.1 * Math.max(...leaves.map((v) => Math.exp(-(((u - v) / 0.045) ** 2)))), 3, 24)
       for (let i = 0; i < many; i++) {
-        // It comes out of the thick one in a shoulder, and has gone its own way ever since.
+        // It comes out of the thick one in a shoulder (and begins deep enough in there that nobody sees where), and has gone its own way ever since.
         const at = line[8 + i * 4]!, a = dice(i) * 6.28, k = i % 2 ? 1 : -1, off = (q: number): number => 0.5 * (dice(i * 3 + q) - 0.5)
-        gnarled(s, flowing([add(at, [0, -0.1, k * 0.35]), add(at, [Math.cos(a) * 1.2, -0.5, k * 1.6]), add(at, [Math.cos(a) * 2.2 + off(1), -1.3 - 0.6 * dice(i + 3), k * 2.6 + off(2)]), add(at, [Math.cos(a) * 2.9 + off(3), -2.5 - dice(i + 5), k * 3.1 + off(4)]), add(at, [Math.cos(a) * 3.4, -3.9 - dice(i + 5), k * 3.6])], 5), (u) => (0.46 - 0.34 * u) * (0.7 + 0.5 * dice(i + 8)) * (1 + 1.3 * Math.exp(-u * 11)) * (1 + 0.1 * Math.sin(u * 19 + i)), i + 5, 11)
+        gnarled(s, flowing([at, add(at, [Math.cos(a) * 1.2, -0.5, k * 1.6]), add(at, [Math.cos(a) * 2.2 + off(1), -1.3 - 0.6 * dice(i + 3), k * 2.6 + off(2)]), add(at, [Math.cos(a) * 2.9 + off(3), -2.5 - dice(i + 5), k * 3.1 + off(4)]), add(at, [Math.cos(a) * 3.4, -3.9 - dice(i + 5), k * 3.6])], 5), (u) => (0.46 - 0.34 * u) * (0.7 + 0.5 * dice(i + 8)) * (1 + 0.8 * Math.exp(-(((u - 0.16) / 0.1) ** 2))) * (1 + 0.1 * Math.sin(u * 19 + i)), i + 5, 11)
       }
     },
     solid: (s) => cord(s, line, (u) => 1.25 - 0.45 * u, SILVER, 0, 10), floor: 'wood', seen: 420,

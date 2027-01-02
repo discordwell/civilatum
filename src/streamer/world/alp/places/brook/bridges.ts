@@ -70,7 +70,7 @@ function trunk(s: Sink): void {
   for (const e of [0, 1]) {
     const v = e, way = e ? 1 : -1, rim = (a: number): V3 => at(a / turn, v), flat = (a: number, k: number): V3 => add(add(add(line(v), TOP, -thick(v)), radial(a), thick(v) * k), GO, -0.13 * way)
     skin(s, M, 3, (u, w) => { const a = (u === 1 ? 0 : u) * turn, q = Math.round(w * 3); return q === 0 ? rim(a) : q === 3 ? flat(a, 0.8) : add(mix3(rim(a), flat(a, 0.8), q * 0.36), GO, way * (0.09 * round(a, 60, q + e * 3, 51) - 0.05)) }, { c: (u) => mul([0.56, 0.475, 0.36], 0.86 + 0.24 * round(u * turn, 40, e, 52)), stuff: ALP.beam, flip: !e })
-    lid(s, Array.from({ length: M }, (_, i) => flat((i / M) * turn, 0.81)), mul(GO, way), [0.585, 0.53, 0.44], ALP.cut)
+    lid(s, Array.from({ length: M }, (_, i) => flat((i / M) * turn, 0.81)), mul(GO, way), [0.555, 0.515, 0.45], ALP.cut)
   }
   // Its bark: most of it is left below and where the sun never comes, and none of it by its ends. `holds` above 0: it is there.
   const holds = (v: number, a: number): number => hills(v * 7.3 + 3, Math.cos(a) * 1.1 + 5, 46) * 0.8 + 0.45 * round(a, 10, v * 21, 47) + 0.13 * round(a, 34, v * 60, 48) + 0.18 - 0.42 * Math.max(0, Math.sin(a)) - 1.4 * rise(2.6, 0.5, Math.min(v, 1 - v) * LONG)
