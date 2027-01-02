@@ -16,6 +16,8 @@ import { filled, leaves, sightOf, type Sight } from './sight'
 const HID = 0.34, SEEN = 0.12, /** And with so much of him hidden it waits for nothing. */ MUCH = 0.6
 /** For so many ticks something may cross him, if it is gone again by then; and so many seconds ahead one asks that. */
 const CROSSES = 13, SOON = 0.22, COMES = [0.2, 0.45, 0.75] as const
+/** And for so many a part of his face may be behind something. */
+const BRUSHES = 54
 /** From one cut to the next, and after one that anybody else has made, so many ticks at least (a second and a half); and only when he has been hidden for that long, sooner. */
 const APART = 90, LONG = 40
 /** Ticks from one search to the next. */
@@ -57,27 +59,31 @@ interface Glide {
   /** His height, a little behind him; and the tick from which on it may look for another place again. */
   y: number
   next: number
+  /** For so many ticks something has lain over a part of his face. */
+  brush: number
 }
 const all = new WeakMap<State, Glide>()
 /** What it is at: for whoever measures it. */
 export const glideOf = (s: State): Glide | undefined => all.get(s)
 
 /** Of him, from the middle of his cheese to his helmet, and across: what has to be seen, and how much each counts. */
-const FACE = 2.85, PARTS = [[0.5, 0.5, 0.7], [1.3, 0.6, 1], [2.1, 0.4, 1], [FACE, 0.5, 2], [3.3, 0.35, 1.2]] as const, SIDES = [0, 1, -1] as const, THICK = 1
+const FACE = 2.85, PARTS = [[0.5, 0.5, 0.7], [1.3, 0.6, 1], [2.1, 0.4, 1], [FACE, 0.5, 2], [3.3, 0.35, 1.2]] as const, SIDES = [0, 1, -1] as const, THICK = 1, /** He is so thick; but what he has before his very nose covers it. */ NOSE = 0.55
 /** How much of him is behind something, seen from there, 0 to 1. `by`: so far on he will be. */
-export function hiddenFrom(s: State, see: Sight, eye: V3, by: V3 = [0, 0, 0]): number {
+export const hiddenFrom = (s: State, see: Sight, eye: V3, by?: V3): number => before(s, see, eye, by).hid
+/** The same, and whether any of it lies over his face. */
+function before(s: State, see: Sight, eye: V3, by: V3 = [0, 0, 0]): { hid: number; face: boolean } {
   const r = s.ride as Wheel, at = add(r.at, by), [ux, uy, uz] = r.up, far = Math.hypot(eye[0] - at[0], eye[2] - at[2]) || 1, sx = (eye[2] - at[2]) / far, sz = -(eye[0] - at[0]) / far, more = 2 * (r.radius - 1)
   let [hid, sum, face] = [0, 0, 0]
   for (const [up, wide, much] of PARTS) for (const side of SIDES) {
     const h = up > 1.5 ? up + more : up * r.radius, p: V3 = [at[0] + ux * h + sx * side * wide, at[1] + uy * h, at[2] + uz * h + sz * side * wide], l = Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2])
     sum += much
-    if (see(eye, p) * l < l - THICK) (hid += much), up === FACE && face++
+    if (see(eye, p) * l < l - (up === FACE ? NOSE : THICK)) (hid += much), up === FACE && face++
   }
   // With a post before his nose one does not see him, however much there is of him beside it.
-  return face > 1 ? Math.max(hid / sum, 0.25 * face) : hid / sum
+  return { hid: face > 1 ? Math.max(hid / sum, 0.25 * face) : hid / sum, face: face > 0 }
 }
 /** How much of his cheese is behind something, 0 to 1. */
-function wheelHid(s: State, see: Sight, eye: V3): number {
+export function wheelHid(s: State, see: Sight, eye: V3): number {
   const { at, radius } = s.ride as Wheel, far = Math.hypot(eye[0] - at[0], eye[2] - at[2]) || 1, sx = (eye[2] - at[2]) / far, sz = -(eye[0] - at[0]) / far
   let n = 0
   for (const [side, up] of [[0, 0.4], [0.7, 0.9], [-0.7, 0.9], [0, 1.6]] as const) { const p: V3 = [at[0] + sx * side, at[1] + up * radius, at[2] + sz * side], l = Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]); if (see(eye, p) * l < l - 0.6) n++ }
@@ -102,7 +108,7 @@ const THROUGH = 2.2
 const JUMPS = 1.6
 export function glides(w: World, s: State, e: Eye, shape: number): Eye {
   const was = all.get(s), gone = was ? s.tick - was.tick : 0, r = s.ride, his = !s.fall && !s.hang && !s.rail && r.kind === 'wheel' && !e.still
-  const g: Glide = was && gone >= 0 && gone < 30 ? was : { tick: s.tick, at: e.at, him: r.at, shown: e, flies: 1, hid: 0, cut: -1e6, air: -1e6, waits: 0, held: null, since: 0, clear: 0, back: -1, y: r.at[1], next: 0, lift: 0 }
+  const g: Glide = was && gone >= 0 && gone < 30 ? was : { tick: s.tick, at: e.at, him: r.at, shown: e, flies: 1, hid: 0, cut: -1e6, air: -1e6, waits: 0, held: null, since: 0, clear: 0, back: -1, y: r.at[1], next: 0, lift: 0, brush: 0 }
   if (g !== was) all.set(s, g)
   const last = { at: g.shown.at, him: g.him }
   /** Another place, if there is one; asked no oftener than that. */
@@ -113,8 +119,11 @@ export function glides(w: World, s: State, e: Eye, shape: number): Eye {
     const went = sub(r.at, g.him), flew = sub(sub(e.at, g.at), went), jumps = Math.hypot(...flew) > JUMPS
     if ((r as Wheel).air > LANDS.air) g.air = s.tick
     g.y += (r.at[1] - g.y) * (1 - Math.exp((-DROPS * gone) / 60))
-    const see = sightOf(w, s), full = filled(w, s), k = (SOON * 60) / gone, by = mul(went, k), /** On its way back from somewhere it would go through him. */ through = Math.hypot(e.at[0] - r.at[0], e.at[2] - r.at[2]) < THROUGH && Math.abs(e.at[1] - r.at[1] - 2) < 3.5, now = through || full(e.at, 0.2) ? 1 : hiddenFrom(s, see, e.at), since = s.tick - g.cut, may = since >= APART && s.tick - g.air > LANDS.after
-    const hold = (held: Held & { in: boolean }, cuts = held.in): void => void Object.assign(g, { held, since: s.tick, hid: 0, clear: 0, back: -1, waits: 0, y: r.at[1], ...(cuts && { cut: s.tick }) })
+    const see = sightOf(w, s), full = filled(w, s), k = (SOON * 60) / gone, by = mul(went, k), /** On its way back from somewhere it would go through him. */ through = Math.hypot(e.at[0] - r.at[0], e.at[2] - r.at[2]) < THROUGH && Math.abs(e.at[1] - r.at[1] - 2) < 3.5, asked = through || full(e.at, 0.2) ? { hid: 1, face: true } : before(s, see, e.at), here = g.held && g.back < 0 ? before(s, see, g.held.stands ?? add(g.shown.at, went)) : asked, since = s.tick - g.cut, may = since >= APART && s.tick - g.air > LANDS.after
+    // A pole over half of his nose for as long as he stands there is as bad as one over all of him.
+    g.brush = here.face ? g.brush + gone : 0
+    const now = !g.held && g.brush > BRUSHES ? Math.max(asked.hid, HID + 0.1) : asked.hid
+    const hold = (held: Held & { in: boolean }, cuts = held.in): void => void Object.assign(g, { held, since: s.tick, hid: 0, brush: 0, clear: 0, back: -1, waits: 0, y: r.at[1], ...(cuts && { cut: s.tick }) })
     if (!g.held) {
       // (Nor to where one does not see him.)
       const then = jumps && may ? 0.9 * hiddenFrom(s, see, add(e.at, mul(went, 24 / gone)), mul(went, 24 / gone)) : 0
@@ -131,7 +140,7 @@ export function glides(w: World, s: State, e: Eye, shape: number): Eye {
     } else if (g.back < 0) {
       // Along with him it would go into a wall: there it stops, and looks after him.
       if (!g.held.stands && inStone(w, s, add(g.shown.at, went), 0.3)) g.held = { ...g.held, stands: sub(g.shown.at, [0, g.lift, 0]) }
-      const own = g.shown.at, to = g.held.stands ? own : add(own, went), hid = full(to, 0.1) ? 1 : hiddenFrom(s, see, to)
+      const own = g.shown.at, to = g.held.stands ? own : add(own, went), hid = full(to, 0.1) ? 1 : Math.max(here.hid, g.brush > BRUSHES ? HID + 0.1 : 0)
       g.waits += gone
       g.clear = now < SEEN ? g.clear + gone : 0
       g.hid = hid > HID ? g.hid + gone : 0
