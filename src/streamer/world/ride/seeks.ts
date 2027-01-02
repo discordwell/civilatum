@@ -14,6 +14,8 @@ const TURNS = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, Math.PI
 const LOOKS = 9, BAD = 0.34, WAITS = 5, BETTER = 0.22, STAYS = 42, /** From so much on he is as good as hidden, and for no longer than so many ticks. */ HIDDEN = 0.6, SOONEST = 12
 /** Half of how broad his cheese is, all round; and metres from the lens in which something is right before it. */
 const CHEESE = 0.95, CLOSE = 2.6, /** And nearer than this it is not to be to him, nor to his cheese, for there he goes next: he had walked up to the lens and got on his wheel two metres from it. */ HIM = 3.9, IT = 3.3
+/** What a look beside him counts that does not get there, and the one at his cheese. */
+const BESIDE = { counts: 0.13, cheese: 0.24 } as const
 /** So many seconds on he still has to be seen, for he is flying. */
 const SOON = 0.35
 
@@ -40,6 +42,11 @@ function badly(w: World, see: Sight, at: V3, him: V3, it: V3): number {
   const x = at[0] - him[0], z = at[2] - him[2], l = Math.hypot(x, z) || 1, [sx, sz] = [(z / l) * 0.55, (-x / l) * 0.55]
   let n = 0
   for (const [side, up] of [[0, 0.5], [1, 0.35], [-1, 0.35], [0, 1]] as const) if (see([him[0] + sx * side, him[1] + up, him[2] + sz * side], at) < 1) n += 0.3
+  // What stands right beside him takes more of the picture than he does, and of his cheese, which is half of the joke, one sees nothing: a post of the hay rack (2027-01-02).
+  // (Also what is airy, and no wall for the lens where he rides.)
+  const open = (p: V3): boolean => see(p, at) === 1 && !w.solid.ray(at, p)
+  for (const k of [-4.2, -2.6, 2.6, 4.2]) if (!open([him[0] + sx * k, him[1] + 0.4, him[2] + sz * k])) n += BESIDE.counts
+  if (Math.abs(it[1] - him[1]) < 3 && !open([it[0], it[1] + 0.7, it[2]])) n += BESIDE.cheese
   // His cheese, as a ball, on the way from the lens to his face.
   const d: V3 = [him[0] - at[0], him[1] + 0.3 - at[1], him[2] - at[2]], far = Math.hypot(...d) || 1, c: V3 = [it[0] - at[0], it[1] - at[1], it[2] - at[2]], along = (c[0] * d[0] + c[1] * d[1] + c[2] * d[2]) / far
   if (along > 0 && along < far - 0.35) n += 0.8 * clamp((CHEESE + 0.25 - Math.hypot(c[0] - (d[0] / far) * along, c[1] - (d[1] / far) * along, c[2] - (d[2] / far) * along)) / 0.5)
