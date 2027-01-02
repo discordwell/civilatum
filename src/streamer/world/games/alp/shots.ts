@@ -75,8 +75,8 @@ const PARTS: Partial<Record<Kind, Part>> = {
 }
 /** And once she comes down out of the sun right behind him, so near that her claws are at his ear, and he has not seen her: the one time that she does not keep off ("keep the near miss as a single exception"). */
 const MISSES: Part = [[0, -0.5, 0.07, 130], [0.7, -0.42, 0.16, 32], [1.1, -0.42, 0.2, 16.8], [1.35, -0.31, 0.31, 15.8], [1.85, 0.02, 0.56, 18], [2.5, 0.34, 0.5, 36], [3.4, 0.42, 0.34, 78]]
-/** She has one no more often than that, in ticks; not by night, for she is black; and so long after one sees her come he sees her too, a quarter of a second. */
-const DAW = { again: 60 * 40, until: 0.8, seen: 0.45, sees: 0.25 } as const
+/** She has one no more often than that, in ticks; not by night, for she is black; so long after one sees her come he sees her too, a quarter of a second; and no softer may be what lies behind him, or one does not see her bill. */
+const DAW = { again: 60 * 40, until: 0.8, seen: 0.45, sees: 0.25, soft: 0.45 } as const
 /** And where somebody has put one and it stands still: he comes to `him`, no farther off than `near` and that way, and from there on one sees him from `at`. These know what he rides on there, narrow or not. `falls`: it sees him come down there, from so high up to so low. `rail`: it goes along with him on that one, and `at` is from him. */
 const STANDS: readonly (Omit<Stand, 'ahead' | 'aside' | 'up' | 'along'> & { him: V3; yaw: number; near: number; at: V3; falls?: readonly [from: number, to: number]; rail?: string; daw?: Part })[] = [
   // Up with the winch, as the hut has it too (alp/places/hut/lenses.ts); but there one goes over to it softly, and through the washing.
@@ -298,7 +298,7 @@ function next(r: Rules, s: State, w: World): void {
 export function eye(r: Rules, s: State, own: Eye, shape: number): Eye | null {
   const k = r.shot
   if (!k || !watched(s)) return null
-  const v = standOf(k), at = where(k, s), wide = fit(v.wide, shape), him = himOf(s, 0, [0, 1, 0]), base = { ...own, at, up: [0, 1, 0] as V3, wide, both: true, near: undefined, on: add(s.ride.at, [0, 2, 0]), takes: v.takes, take: k.tick, soft: v.soft }
+  const v = standOf(k), at = where(k, s), wide = fit(v.wide, shape), him = himOf(s, 0, [0, 1, 0]), base = { ...own, at, up: [0, 1, 0] as V3, wide, both: true, near: undefined, on: add(s.ride.at, [0, 2, 0]), takes: v.takes, take: k.tick, soft: k.daw ? Math.min(v.soft, DAW.soft) : v.soft }
   // His face is all of it: between his eyes and the crown of his helmet, and the rest of him is out of it.
   if (k.kind === 'face') { const d = sub(add(him.eyes, [0, -0.25, 0]), at), l = Math.hypot(d[0], d[2]), a = Math.atan2(d[2], d[0]) + Math.atan(v.left * Math.tan(wide / 2) * shape); return { ...base, aim: [at[0] + Math.cos(a) * l, at[1] + d[1], at[2] + Math.sin(a) * l] } }
   const { yaw, tilt } = composes(at, him, wide, shape, v.left), m = mix3(him.eyes, him.sole, 0.5)
