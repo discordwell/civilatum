@@ -44,13 +44,13 @@ import { buoy } from './water'
 const blank = part(m => lathe(m, { o: [0, 0, 0], x: [1, 0, 0], y: [0, 0, 1], z: [0, -1, 0] },
   [[-0.49, 0.98], [-0.47, 1], [0.47, 1], [0.49, 0.98]], hex(0xffcf33), 44))
 
-// The free end leads the joint by a sixth of a radian. It folds against the tread and rebounds on the way out.
+// The free end leads the joint by a sixth of a radian. It folds against the tread and rebounds on the way out. Up where he stands it lies flat too, under his feet: beside one of them it had stood up as a yellow thread (an art director, 2027-01-02).
 export function tabLift(turn: number, speed: number): number {
   const phase = wrap(turn + 0.17), after = phase * (Math.sign(speed) || 1)
   const fast = ease(Math.abs(speed) / 7)
   const out = (after - 0.61) / 0.22, back = (after - 1) / 0.2
   const spring = 0.54 * Math.exp(-out * out) - 0.16 * Math.exp(-back * back)
-  return ease((Math.abs(phase) - 0.2) / 0.54) * (1 + fast * (spring + 0.12))
+  return ease((Math.abs(phase) - 0.2) / 0.54) * (1 + fast * (spring + 0.12)) * ease((Math.abs(wrap(turn + 0.17 - Math.PI)) - 0.5) / 0.45)
 }
 
 /** `on`: the ground it stands on, and how much it gives there (rolls.ts). */
