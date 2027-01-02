@@ -209,10 +209,12 @@ const PAINTED: Record<Tile, string> = {
   vec3 a=facet(p+.05*w,3,12), b=facet(p+.04*w,8,7);
   float r1=rough(p,ivec2(5),19)-.5, r2=rough(p,ivec2(17),23)-.5, r3=rough(p,ivec2(51),29)-.5;
   float layers=hills(vec2(p.x,p.y+.12*w.x),ivec2(2,19),41)-.5;
-  float seam=cells(p+.05*w,ivec2(2,3),61).y, crack=(1.-smoothstep(.006,.028,seam))*smoothstep(.42,.6,hills(p,ivec2(4),66));
+  // A few hair cracks that wander and run out. (Along the seams of large cells they had corners, as no crack in a stone has.)
+  vec3 line=strokes(p+.11*w+.02*(rough(p,ivec2(19),62)-.5),z.x,7,.5,1.5,.7,2.2,61);
+  float crack=soft(line.x,.006+.03*taper(line.y)*line.z)*smoothstep(0.,.25,min(line.y,1.-line.y));
   float pit=smoothstep(.62,.8,rough(p+.3,ivec2(26),71));
-  float h=.16*a.x+.09*b.x+.16*r1+.07*r2+.03*r3+.05*layers-.1*crack-.02*pit;
-  float tone=.5+.2*r1+.24*r2+.24*r3+.12*(a.z-.5)+.09*(b.z-.5)+.14*layers+.05*a.y-.32*crack-.1*pit;
+  float h=.16*a.x+.09*b.x+.16*r1+.07*r2+.03*r3+.05*layers-.06*crack-.02*pit;
+  float tone=.5+.2*r1+.24*r2+.24*r3+.12*(a.z-.5)+.09*(b.z-.5)+.14*layers+.05*a.y-.26*crack-.1*pit;
   return vec3(h,tone,-1.);`,
 
   grit: `

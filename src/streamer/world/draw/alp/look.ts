@@ -116,6 +116,12 @@ vec3 lichened(vec3 c, vec4 l, float much, float sunny, inout float rough_){
  */
 export const ALPINE = `
 ${ALPINE_TILES}
+/** How high a point stands over what the picture from above shows there. That ends somewhere: towards its edge nothing changes any more. And under a low roof it shows the roof: there nobody knows how high one is. */
+float footAt(vec2 xz, float y){
+  vec2 o=(xz-overhead.xy)/overhead.z;
+  float out_=max(abs(o.x),abs(o.y)), over_=y-textureLod(above,o*.5+.5,1.).a;
+  return mix(max(over_,0.),9.,max(smoothstep(.6,.94,out_),1.-smoothstep(-1.2,-.4,over_)));
+}
 /** A direction that is one thing for the whole of a piece which runs along \`g\`, whichever of its two ends one stands at. */
 vec3 heartOf(vec3 g, vec3 id, bool thin_){
   g=normalize(g+1e-5);
@@ -179,6 +185,11 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     else if(am.x>am.z){ q=aside; q2=am.y>am.z?above_:ahead_; next_=max(am.y,am.z); }
     else { q=ahead_; q2=am.y>am.x?above_:aside; next_=max(am.y,am.x); }
     two=.5*smoothstep(.62,1.,next_/max(most,1e-3));
+    if(MAY_STONE&&k==A_ROCK&&own!=0.){
+      // Each stone is turned in its own way, and every other one is a mirror image: nothing on one is seen again on the next.
+      float a=own*57., c_=cos(a), s_=sin(a), m_=fract(own*29.+.5)>.5?1.:-1.;
+      q=vec2(c_*q.x-s_*q.y,(s_*q.x+c_*q.y)*m_); q2=vec2(c_*q2.x-s_*q2.y,(s_*q2.x+c_*q2.y)*m_);
+    }
   }
   if(MAY_TIMBER&&end_&&k<=A_SHINGLE){
     // A pole is a whole tree, and its heart lies a little beside its middle. What was sawn or squared has it where its sides say, and of three boards in four that is outside of them. What is thicker than the tile gets narrower years.
@@ -251,15 +262,11 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   float foot_=9.;
   // Timber that nobody has let stand in the rain is given in the colour of honey: that is how whoever builds says it.
   float most_=max(c.r,max(c.g,c.b)), dry_=MAY_TIMBER&&k<=A_SHINGLE?smoothstep(.34,.5,(most_-min(c.r,min(c.g,c.b)))/max(most_,.02)):0.;
-  if(overhead.z>0.){
-    vec2 o=(p.xz+N0.xz*.7-overhead.xy)/overhead.z;
-    float out_=max(abs(o.x),abs(o.y));
-    if(out_<.95&&N0.y<.8){
-      // The picture from above ends somewhere: towards its edge nothing changes any more.
-      // And under a low roof it shows the roof: there nobody knows how high one is.
-      float over_=p.y-textureLod(above,o*.5+.5,1.).a;
-      foot_=mix(max(over_,0.),9.,max(smoothstep(.6,.94,out_),1.-smoothstep(-1.2,-.4,over_)));
-    }
+  if(overhead.z>0.&&N0.y<.8){
+    // (Asked twice, one hand out of it and two: under the edge of a slab the first look falls on that edge, and on its way down there it is once as high as this point. Taken for wet ground that was a dark frame of moss on two
+    // stones of the chimney, two art directors, 2027-01-02. And the more something looks up the less it has a foot: at one slope all at once the moss of a boulder ended in a line.)
+    vec2 to_=N0.xz/max(length(N0.xz),.35);
+    foot_=mix(max(footAt(p.xz+to_*.7,p.y),footAt(p.xz+to_*1.3,p.y)),9.,smoothstep(.45,.8,N0.y));
   }
   // A stone as large as his head is dry a thumb's breadth over the earth.
   if(loose_) foot_=foot_*5.+.25;
@@ -458,8 +465,10 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
       if(k==A_ROCK){
         // And once more, seven times as large: a cliff has shelves and shades of its own, and nobody sees the small ones come back.
         vec4 g=alps(T_ROCK,q.yx,qx.yx,qy.yx,7.3);
-        d=d*.62+g.b*.38+.24*(g.b-.5);
-        n=tilted(n,leans(g,T_ROCK).yx*.6,qx,qy,px,py);
+        // (But not its cracks: so large they would be as wide as a hand.)
+        float l_=max(g.b,.37);
+        d=d*.62+l_*.38+.24*(l_-.5);
+        n=tilted(n,leans(g,T_ROCK).yx*.6*smoothstep(.24,.37,g.b),qx,qy,px,py);
       }
     }
     col*=mix(.56,1.4,smoothstep(.14,.86,d))*(1.+(k==A_FLAG?.55:.85)*fine);
