@@ -224,6 +224,12 @@ uniform float looks;
 void main(){
   vec3 P=pos;
   if(own.x+own.y>0.) P+=sways(pos,own.x,own.y,gusts(pos),shakes(pos));
+  if(own.x<0.){
+    // One drop of the honey gets longer, and lets go, and comes up again; what it has let go of falls into what lies below (places/tree/hives.ts: -1 to 0 how much of the thread hangs on the drop, -2 what falls). Everything of it in the first two seconds of nine.
+    float t=mod(time,9.), long_=smoothstep(0.,1.3,t)*(1.-smoothstep(1.3,1.4,t)), springs=t>1.4?-.3*exp(-(t-1.4)*5.)*cos((t-1.4)*16.):0.;
+    if(own.x>-1.5) P.y+=own.x*.13*(long_+springs);
+    else P.y-=t<1.35||t>2.7?80.:.13+8.*(t-1.35)*(t-1.35);
+  }
 #ifdef DARK
   gl_Position=vp*vec4(P,1.);
 #ifdef LOW
@@ -270,12 +276,20 @@ void main(){
     // it there is, in metres; what lies under it, wood or earth; and whether it hangs there as a thread. Nothing in it is uneven: with grain in its skin it had been plastic with dots on it (an art director, twice).
     float face_=max(-dot(way,n),.06), e=1.-face_, string_=C_v.b, l=dot(n,key);
     // How far the light goes through it: bent at its skin, never flatter than so, down to what it lies on and up again; and through a thread once, at its middle as far as that is thick.
-    float in_=sqrt(1.-(1.-face_*face_)*.44), path=C_v.r*mix(mix(1.5,2.1,C_v.g)/in_,in_,string_);
+    float in_=sqrt(1.-(1.-face_*face_)*.44), path=C_v.r*mix(mix(1.85,2.1,C_v.g)/in_,1.5*in_,string_);
     // What gets through: of a finger of it next to everything but the blue, gold; of an arm a quarter, the brown of tea (#F2B23C and #8A4A0C over something pale).
     vec3 thin_=mix(mix(vec3(1.),vec3(.96,.53,.075),smoothstep(0.,.08,path)),vec3(.3,.09,.009),smoothstep(.1,.52,path));
     // Behind it: the boards, with their grain, out of place by as much as it bends the light; straw and earth; or, behind a thread, all that is round about, drawn together in its middle as in a glass rod, and dark at its two edges.
     float grain=blots(mix(vec2((Q_v.x+Q_v.z)*.04,Q_v.y*.9)+n.xy*C_v.r*.9,Q_v.xz*.35,C_v.g)).r;
-    vec3 lies_=lin(mix(mix(vec3(.58,.54,.42),vec3(.78,.72,.56),smoothstep(.2,.8,grain)),vec3(.88,.81,.68)*(.94+.12*grain),C_v.g));
+    vec3 lies_=mix(vec3(.58,.54,.42),vec3(.78,.72,.56),smoothstep(.2,.8,grain));
+    // What has run out lies on trodden earth, now a finger deep and now a hand: there it is tea, here gold, and where it ends it is clear, and the earth under it only wet. (Over something as pale as paper it was orange enamel: two art directors, 2027-01-02. With crumbs that one can count it was a pizza.)
+    if(C_v.g>.5){
+      vec3 own_=blots(Q_v.xz*.19+.2), crumbs=blots(Q_v.xz*.83+n.xz*.3);
+      path*=.72+.62*smoothstep(.2,.8,own_.g);
+      thin_=mix(mix(vec3(1.),vec3(.98,.64,.15),smoothstep(0.,.1,path)),vec3(.46,.155,.018),smoothstep(.14,.62,path));
+      lies_=mix(vec3(.27,.205,.14),vec3(.54,.425,.28),smoothstep(.01,.1,C_v.r))*(.86+.28*crumbs.g);
+    }
+    lies_=lin(lies_);
     vec3 behind=lies_*(glow*sun*max(l*.8+.2,0.)+(dome(n)*r.a+r.rgb)*1.25);
     // (Of the sky only how bright it is: blue through gold is green.)
     vec3 rod=vec3(1.06,.97,.82)*(bright(airAt(normalize(vec3(way.x,.18-way.y*.3,way.z))))*.95+bright(shade)*.35)*max(r.a,.4)*smoothstep(.06,.55,face_);
@@ -283,10 +297,14 @@ void main(){
     // Light that has got into it, and comes out where it is thin and turned away from the sun, as from wax; and next to nothing everywhere else, or it is paint.
     float away=smoothstep(.05,.85,-dot(normalize(n.xz+1e-4),normalize(key.xz+1e-4)))*mix(1.-n.y*n.y,1.,string_), into=max(dot(way,key),0.);
     vec3 gold=mix(vec3(.89,.44,.045),vec3(.27,.075,.006),smoothstep(.1,.42,path));
-    lit+=gold*(1.-exp(-path*5.))*(glow*sun*(.05+.05*max(l,0.)+.34*away+.9*into*into*into)+(shade*.4*r.a+r.rgb*.6)*.42);
+    lit+=gold*(1.-exp(-path*5.))*(1.-.45*C_v.g)*(glow*sun*(.05+.05*max(l,0.)+(.34+.3*string_)*away+.9*into*into*into)+(shade*.4*r.a+r.rgb*.6)*.42);
     // The sky on it, faint and warm (as much of it as on water, and blue over gold was mauve), and the sun as one thin line along a thread, one small pool on what lies flat.
     float h_=max(dot(n,halfway(way)),0.);
-    lit+=mirrored(reflect(way,n),r,.02)*vec3(1.,.86,.62)*(.03+.38*e*e*e*e*e)+glow*sun*(pow(h_,500.)*4.+pow(h_,90.)*.07);
+    lit+=mirrored(reflect(way,n),r,.02)*vec3(1.,.86,.62)*(.03+.05*C_v.g+.38*e*e*e*e*e)+glow*sun*(pow(h_,500.)*4.+pow(h_,90.)*.07);
+    // And the brightest of the sky over it, as one soft crescent where it bulges: by that one sees that it is wet.
+    float over_=max(dot(n,normalize(vec3(0.,1.15,0.)-way+.35*key)),0.);
+    lit+=vec3(1.,.84,.52)*(shade*.55+glow*.3)*max(r.a,.35)*(.9*smoothstep(.97,.998,over_)+.24*pow(over_,22.))*(1.-.85*C_v.g);
+    lit+=gold*(shade*.6+glow*.25)*max(r.a,.35)*e*e*.55;
     // By the moon it is brown, and only a lantern shows that it is gold: what gets through to the wood and back, light at its edge and dark where it is thick; what stays in it and glows; and the flame that lies in its skin. (Left all its yellow at night it had been a lemon on a blue meadow.)
     lit=mix(lit,bright(lit)*vec3(1.,.66,.3)*.55,.9*moonlight);
     if(lamps_>0.) lit+=lanterned(lies_*thin_*mix(.72,.3,smoothstep(.1,.3,path))*(1.-.6*string_)+gold*.12,gold*(1.-exp(-path*7.))*.4,n)+lampshine(n,way,90.)*.5;

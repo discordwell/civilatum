@@ -358,9 +358,9 @@ vec3 wooden(inout vec3 c, inout vec3 n_, vec3 way, float far, out float back){
   else if(S==${ALP.sawn}.) lit=ringed(P,n,C,way,px);
 #endif
   else if(S==${ALP.split}.) lit=splits(P,n,on.z>.01?on.xy:flatten(Q,M),C,own,way,px);
+  else if(S==${ALP.resin}.) lit=amber(P,n,C,way); // (and what of the honey hangs on his wheel)
 #ifndef LIVE
   else if(S==${ALP.dust}.) lit=sawdust(P,n,C,way,px);
-  else if(S==${ALP.resin}.) lit=amber(P,n,C,way);
   else if(S==${ALP.duff}.) lit=piled(P,n,C,way,px);
 #endif
   else {
@@ -368,8 +368,9 @@ vec3 wooden(inout vec3 c, inout vec3 n_, vec3 way, float far, out float back){
     lit=softlit(lin(C),n,way,sunHere,roundHere,.9);
   }
   // (Bark, a fungus and rot bring their own light along: by the moon nobody sees what is brown in it, either.)
-  lit=mix(lit,bright(lit)*vec3(.82,.97,1.2),.85*moonlight);
-  c=vec3(.12,.1,.07);
+  bool amber_=S==${ALP.resin}.;
+  lit=mix(lit,bright(lit)*(amber_?vec3(1.05,.85,.6):vec3(.82,.97,1.2)),.85*moonlight);
+  c=amber_?lin(C):vec3(.12,.1,.07);
   n_=N;
   return lit;
 }
