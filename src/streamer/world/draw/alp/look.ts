@@ -197,8 +197,12 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     // A pole is a whole tree, and its heart lies a little beside its middle. What was sawn or squared has it where its sides say, and of three boards in four that is outside of them. What is thicker than the tile gets narrower years.
     vec2 o=on.xy-(vec2(fract(own*7.31+.5),fract(own*3.17+.5))-.5)*size*.26;
     if(abs(size.x-size.y)>.02){
-      vec3 h_=heartOf(cross(gx_,gy_),id,min(size.x,size.y)<.8&&max(size.x,size.y)>1.6*min(size.x,size.y));
-      o=on.xy-vec2(dot(h_,normalize(ga_+1e-6)),dot(h_,normalize(gb_+1e-6)));
+      // (Every triangle of it has to say the same. Each works out from its own corners which way the end lies, and those are rounded: in a small one that is two parts in a hundred, and with a heart nearly three metres off each had years of its own, like the slices of a cake, an art director, 2027-01-02. So the face says which way it looks, and the other way is
+      // taken in steps.)
+      vec3 h_=heartOf(m3,id,min(size.x,size.y)<.8&&max(size.x,size.y)>1.6*min(size.x,size.y)), a_=floor(ga_*12.+.5)+1e-4;
+      a_=normalize(a_-m3*dot(a_,m3)+1e-5);
+      vec3 b_=cross(m3,a_);
+      o=on.xy-vec2(dot(h_,a_),dot(h_,b_)*(dot(b_,gb_)<0.?-1.:1.));
     }
     float l=length(o), extra=max(l-2.7,0.), a=own*31.;
     o*=min(1.,(2.7+extra/(1.+extra*1.23))/max(l,.01));
